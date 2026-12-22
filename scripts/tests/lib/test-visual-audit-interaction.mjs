@@ -248,8 +248,9 @@ test('review example outline:示範文字、說明字、位移不改骨架;元�
   const table = async ({ size = 12, color = 'rgb(0, 0, 255)', cell = '' }) => {
     await page.setContent(`<div id="storybook-root"><div data-frame><p class="document-text">尺寸</p><table class="document-table"><tbody>
       <tr><td><div style="font-size:${size}px;line-height:1.5">24px</div>${cell}</td><td><button style="background:${color};border:0;padding:8px">新增任務</button></td></tr></tbody></table></div></div>`)
-    await page.evaluate(async (chunk) => {
-      const { DocTable } = await import(chunk)
+    await page.evaluate(async () => {
+      // 字面字串 = 上面的 DOC_CHUNK(治理 harness 只准字面字串的 import())
+      const { DocTable } = await import('data:text/javascript,export function DocTable(){}')
       const frame = { tag: 0, type: () => null, return: null }
       const story = { tag: 0, type: () => null, return: frame }
       const cells = [...document.querySelectorAll('.document-table *')].map((el) => ({ el, props: {} }))
@@ -259,7 +260,7 @@ test('review example outline:示範文字、說明字、位移不改骨架;元�
       document.querySelector('.document-text').__reactFiber$x = { tag: 5, return: story, memoizedProps: {} }
       document.querySelector('.document-table').__reactFiber$x = { tag: 5, return: layout, memoizedProps: {} }
       for (const { el, props } of cells) el.__reactFiber$x = { tag: 5, return: el.matches('button') ? button : layout, memoizedProps: el.matches('button') ? {} : props }
-    }, DOC_CHUNK)
+    })
     return page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks: [DOC_CHUNK] })
   }
   const spec = await table({})

@@ -664,8 +664,8 @@
         },
         {
           "kind": "hook",
-          "ref": "check_consumer_app_invariants.sh## Pattern 1: <RadioGroupItem>",
-          "note": "RadioGroupItem 沒包 SelectionItem"
+          "ref": "check_consumer_app_invariants.sh## Pattern 1:<RadioGroupItem>",
+          "note": "RadioGroupItem 沒寫 label"
         },
         {
           "kind": "hook",

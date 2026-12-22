@@ -61,12 +61,13 @@ const work = mkdtempSync(join(tmpdir(), 'ci-control-scope-'))
 try {
   mkdirSync(join(work, 'scripts/gates/browser'), { recursive: true })
   symlinkSync(join(ROOT, 'scripts/lib'), join(work, 'scripts/lib'))
+  symlinkSync(join(ROOT, 'scripts/gates/static'), join(work, 'scripts/gates/static'))
   writeFileSync(join(work, 'package.json'), JSON.stringify({ type: 'module', scripts: { 'test:a': scripts['test:a'] } }))
   const step = (body, env, script) => {
     writeFileSync(join(work, A), body)
     const file = join(work, 'step.sh')
     writeFileSync(file, script)
-    return spawnSync(process.execPath, [join(ROOT, 'scripts/gates/static/ci-tail-keep-annotations.mjs'), '--shell', file], { cwd: work, env: { ...process.env, ...env }, encoding: 'utf8' })
+    return spawnSync(process.execPath, ['scripts/gates/static/ci-tail-keep-annotations.mjs', '--shell', file], { cwd: work, env: { ...process.env, ...env }, encoding: 'utf8' })
   }
   const say = "console.log('跑了', process.argv.slice(2).join(' ') || '判定')"
   const env = { [CONTROL_SCOPE_ENV]: JSON.stringify({ [A]: 'drop' }) }

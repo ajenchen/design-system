@@ -10964,7 +10964,14 @@
         "整段拿掉或改寫到別處、上層又沒有人宣告的段,每次列出段名、句數與原本的實作(只列、不擋;原本引它的檢查引文對不上時照樣紅);--judge 的四處帶到半句別的字的引文縮回量得到的那幾句",
         "併入整合分支兩次(802148e29、8acaf27f6)後對 main 重判:規則有改的 22 段逐段看過實作後各寫一次理由,--base=origin/main 與 --selftest 結束碼 0;沒宣告的閘 31 → 30 支",
         "記追蹤(都照實寫在該段的判定理由裡):TimePicker「Esc 之後值還在」、輸入法組字中按快速鍵、Select「值不在選項裡」現在沒有格子量;英文詞中間插一個字會多判一次(多判、不漏判),判不修",
-        "合回後要做:所有包合完再跑 tmp/merge168/goals/migrate-implements.mjs(不帶略過清單),清掉其他包帶進來的舊寫法,再 --update-baseline 與 governance:generate"
+        "合回後要做:所有包合完再跑 tmp/merge168/goals/migrate-implements.mjs(不帶略過清單),清掉其他包帶進來的舊寫法,再 --update-baseline 與 governance:generate",
+        "0.1.0-beta.168 b168-rules:還沒宣告出處的 30 支檢查清空(27 支補宣告、3 支由判定程式認成工具);gatesWithoutImplements 名單移除,沒宣告直接紅",
+        "0.1.0-beta.168 b168-rules 存量抽樣(固定種子 20261222;沒判過的段 60、半守段裡沒人判的句 60、記成只有文字的 40):判定照舊規則查的 0 件;規則範例、檢查註解或修法訊息舊的 9 件,已修。0 件的 95% 上限:兩組各約 4.9%、一組約 7.2%;要開瀏覽器的檢查沒有實跑",
+        "0.1.0-beta.168 b168-rules:40 筆裡 13 筆記成「只有文字」其實有檢查在判,12 段補宣告;implements-trace.mjs --judge 遇到檢查寫了段名卻沒宣告的段就不收(記成只有文字、整段判過都一樣);現有 1,148 段裡 169 段有這種檢查,改到時才逼著補",
+        "0.1.0-beta.168 b168-rules 同型掃描(把規格與教學的範例餵給會擋的寫入檢查):六處檢查擋掉規格自己標正確的寫法,檢查已改、正反例都進測試;另有範例與修法訊息是舊的,已改",
+        "0.1.0-beta.168 b168-rules:接手核對點出的六句宣告(寫機器擋、實際擋不到)改成只引擋得到的字,其餘列成 AI 要做",
+        "0.1.0-beta.168 b168-rules:612 筆範例片段對撞結果逐筆讀完(兩個工作階段分讀 558 筆,判讀檔 judgement*.json);擋錯共四處,都在版面間距檢查,已改並加正反例。沒掃的兩類:讀不出來的 64 段範例、要開瀏覽器的檢查",
+        "defense-health/list-growth/valueRoles/30"
       ],
       "verifiedAt": "2f991b841",
       "quoteCoverage": [
@@ -12891,7 +12898,8 @@
         "2026-12-22 查 M13「只改說法」25/66 是不是誤擋:判不了。帳本只存次數,協調者查過自己的對話紀錄與交接檔,沒有任何一則被 M13 擋下的原句,拿不回來。這一版不改 M13 的判準",
         "接著做(還沒做):帳本以後把被擋那一句的前 60 字一起存,只存在私人紀錄,不進公開檔;有原句之後再判 M13 是誤擋還是真的該改",
         "2026-12-22 release:status 在 f9febe3c6 的輸出(只讀,exit 0):治理佔比量不到(第 106 行),上限其餘 32.2% 已寫,有沒有超過判不了;結束前檢查每一支與只改說法比例都量不到(第 100、101 行);13 筆沒載入 hook(第 94 行)。要等有載入 hook、對話紀錄完整的工作階段記過帳,仍未做完",
-        "2026-12-22 readout2 包實跑:只有草稿、沒有改檔的包,agent-token-readback.mjs --usage-for 寫出的 usage.split 是 null,merge-point --check-draft 不收(/usage/split:must be object);要改成分得出類別,或分不出時也過得了格式檢查"
+        "2026-12-22 readout2 包實跑:只有草稿、沒有改檔的包,agent-token-readback.mjs --usage-for 寫出的 usage.split 是 null,merge-point --check-draft 不收(/usage/split:must be object);要改成分得出類別,或分不出時也過得了格式檢查",
+        "2026-12-22 第一筆人工逐次判定(一台只接設計系統的協作機):寫入前擋下 8 次,4 次該擋(其中 2 次是故意放的違規探針)、4 次誤擋(都是批次目標判不出來)。樣本太少,G-05 不能關;帳本仍沒有「該不該擋」一欄"
       ],
       "verifiedAt": "2f991b841",
       "parts": [
@@ -36691,7 +36699,8 @@
         "defense-health/check-total/ci-jobs/48",
         "2026-12-22 fix2 包,.mjs 支數:916 → 910(收掉 6 支這一版新加、只差檔名的配對測試)。仍比 0.1.0-beta.167 的 895 多 15。還有 137 支只呼叫一次 runGateSelftestMeta 的外殼,其中 105 支除了檔名與時間上限逐字相同。做法已有:同族那一支連著呼叫多支閘,配對由 scripts/lib/gate-meta-test-inventory.mjs discoverGateMetaTestPairs 認,配對數不變。這一版不整批收:一次動 105 支會重排夜間 7 條分道與每條的時間上限,跟同時在改檢查的幾包撞同一份名單;發布後照族分批收,每批跑 infra/governance/test/harness-registry.test.mjs 與 audit-gate-meta-test-coverage --check",
         "2026-12-22 fix2 包,ci.yml job 數 47 → 48:多的是 build-reference-artifact(b9d3da17b)。判保留:像素基準的六片原本各建一份參考範例,現在只建一次。併進 build-browser-artifact 會讓所有等候候選建置的瀏覽器 job 一起多等參考建置;併回六片就是退回重建六次",
-        "2026-12-22 fix2 包修核對出的一條:批次操作列那支瀏覽器檢查原本併進 PR 的 verify-static 會跑、但沒裝 Chromium 的那支測試,改掛夜間瀏覽器分道的 test-action-bar-toolbar;ci-gate-coverage 加第三條,同樣掛錯會在本機就紅並指名"
+        "2026-12-22 fix2 包修核對出的一條:批次操作列那支瀏覽器檢查原本併進 PR 的 verify-static 會跑、但沒裝 Chromium 的那支測試,改掛夜間瀏覽器分道的 test-action-bar-toolbar;ci-gate-coverage 加第三條,同樣掛錯會在本機就紅並指名",
+        "2026-12-22 逐筆判定寫入前檢查:寫入前擋下 8 次(對 4、誤擋 4),回覆結束前擋 4 次(都對);另有 53 次檢查根本沒啟動(工作目錄在子資料夾),這種在現有讀數裡看不到,會被當成「沒擋」。G-21 不能關:還要在帳本加「該不該擋」與「沒啟動幾次」"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -38517,7 +38526,12 @@
         "2026-12-22 拿產品 main d6418294 的 563 支檔,出貨的檢查新舊兩版各跑一次:多擋 60 支。34 支是設計系統誤擋(不必寫標記的檔因標記格式被擋 24、範例被設計系統改名或併掉 9、自己定位的兩個小視窗 1),修好後 0 支;另有 16 支已登記的檔因說明換了路徑重新被擋,修好後 0 支。真的要產品改的列在交件說明,產品 patch 另交。",
         "2026-12-22 量法有一個洞,補上了:前一條規則擋下時,同一支檢查後面的規則不會跑,所以修好誤擋後又露出 4 支產品真的要改的(PageHistory、EditorPage、平台檢查範例的疊層,規格頁 ImportTags 的動畫時間)。",
         "2026-12-22 範例改名對照表 packages/design-system/ds-story-moves.json:上一版 1,267 個範例名、現在 1,205 個,拿掉的 136 個全部登記;少登記一筆,release-notes-coverage 就紅並印出要補的那一行。",
-        "2026-12-22 這一版的發版說明修前 132,026 字元,超過 125,000;套上這份草稿後 104,060。帳本再長三成是 111,242(過),再長五成是 120,951(紅)。上限 125,000 是查別的專案遇到的錯誤訊息得來,沒有實際打 GitHub API 驗。"
+        "2026-12-22 這一版的發版說明修前 132,026 字元,超過 125,000;套上這份草稿後 104,060。帳本再長三成是 111,242(過),再長五成是 120,951(紅)。上限 125,000 是查別的專案遇到的錯誤訊息得來,沒有實際打 GitHub API 驗。",
+        "2026-12-22 登記比對改成認「哪條規則 + 哪一行內容」,不再逐條維護改過的字。產品 main d6418294 登記的 37 份裡,只因為換字而對不上的 18 筆全部對上;剩下對不上的都是新規則多抓到的、或這一版不再報的。",
+        "2026-12-22 找漏擋,兩種找法。(1) 把出貨檢查自己測試裡印出的報告兩兩互換(登記的是一份、實際印另一份):修之前 46,210 組漏 398 組,修完 47,278 組漏 0 組;這個數字只涵蓋檢查自己測試裡有的報告。(2) 核對時改真的檔案再重播,又找到四種漏擋:內容印在「→」後面、登記的那一行自己有「→」、括號裡換成帶數字的另一段程式、修好的那一筆沒有記號而清不掉。四種都改成照擋,各有一組改檔案再重播的測試。都還沒出貨。",
+        "2026-12-22 七支檢查的發現原本沒有記號(萬用字元、範例登記、豁免清單、檔案清單外層、選取色、頁面原型、範例標記),補「• 」;以前沒有記號的登記照樣對得上。產品 main 的 37 份登記在新版重跑,對得上的仍是 23 份,跟修之前同一批。",
+        "2026-12-22 lint:imports 多印三種提醒(分組標題裡的按鈕、列與標籤裡手刻的圖示鈕、手刻的關閉鈕),判定跟 inline-action-hand-craft-invariant.mjs 同一份。產品 281 支檔原本列 13 筆:7 筆對、6 筆不是行內動作鈕;修完判準只印那 7 筆,不擋。",
+        "2026-12-22 同族量過 167 與 168:把文字與兩顆小按鈕放進會截斷的元件,只有不能收合的 SidebarGroupLabel 是 167 正常、168 才掉到下一行;能收合的在 167 就已經掉行,其餘 22 種位置兩版一樣。"
       ],
       "verifiedAt": "2f991b841",
       "doneRef": "0.1.0-beta.168"
@@ -38529,7 +38543,7 @@
       "kind": "user-directed",
       "status": "in-progress",
       "order": 136,
-      "orderReason": "排 0.1.0-beta.168:四件都做了;只剩側欄「＋」點下去要不要先出右上角那張選單,尚未得到使用者回覆",
+      "orderReason": "排 0.1.0-beta.168:五件都做了;側欄「＋」的三張成品圖 user 2026-12-22T17:18:46Z 在頁面上回「可以」,只等 CI 綠",
       "rootCause": "calendar-sidebar-lacks-add-source-and-dialog-has-extra-fields",
       "goalLink": {
         "none": "行事曆範例與元件的畫面內容,由 user 選;八塊量的是治理與檢查本身,沒有這個組成"
@@ -38566,6 +38580,14 @@
           "goal": {
             "notTaken": "同 source[0]"
           }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "選乙，而且要有搜尋框，預設會放建議的source，所以按照ds規範選項會有「suggestion 」的區塊小標，然後是單選，所以不會顯示已經選過的選項，然後前綴一樣會有色票只是不是checkbox,反而跟新增來源的那個選顏色的選項類似，",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 轉述成品頁留言 2026-12-22T15:30:18Z(user 寫在「側欄的＋」那題乙的圖上,逐字;不在對話紀錄裡)",
+          "goal": {
+            "notTaken": "同 source[0]"
+          }
         }
       ],
       "suggestion": "① 側欄「來源」那一區的標題右邊放「新增來源」,點下去是右上角「來源」用的同一套選單,程式只有一份;② 新增來源對話框只有名稱與選顏色;③ 活動的類別可以清空,清空後畫「-」;④ 三件各給 user 看真實截圖;⑤ 選顏色的選單每個選項前面放色票、後面是顏色名稱,跟狀態點同一格,選完欄位上同樣長相",
@@ -38578,7 +38600,12 @@
         "清空後 patch 的 categoryId 與 color 都是 null、不是省略:月、週、日、議程四種檢視的畫法跟沒有類別相同(test-calendar-layout.mjs S9,附突變);calendar-month-invariant.mjs DT-clear 在真畫面按 ×,交回 null、事件顏色回到來源色",
         "scripts/gates/browser/calendar-side-column-align-invariant.mjs SC4:側欄「＋」與每一列的 ⋯ 對齊、按下去開對話框;SC5:對話框只有兩欄、加完側欄多一列而且顏色相符",
         "順便修好兩個焦點問題(同一條操作路徑量到的):從選單底部的按鈕開對話框,Esc 收起後焦點掉到頁面最外層(減少動態時每次都會);多選選單底部的按鈕按 Enter 沒反應,反而切換了反白的那一項。escape-and-focus-contract-invariant.mjs F-menu-select、F-menu-select-still、E-menu-footer-enter,4 個突變各紅在該紅的那幾格",
-        "對話框底部比上方寬:上 12、下 48,是所有對話框共用的留白(--layout-space-bottom),不是這個對話框的最小高度;沒有改"
+        "對話框底部比上方寬:上 12、下 48,是所有對話框共用的留白(--layout-space-bottom),不是這個對話框的最小高度;沒有改",
+        "2026-12-22:user 17:18:46Z 在頁面留言對三張成品圖(桌機、手機、挑完之後)回「可以」",
+        "2026-12-22 74d22ea4a:上一輪 CI 兩格紅燈的根因修好:色票等選單進場動畫收完再量(對照:動畫拉長不等 → 紅、照等 → 綠);版面底邊的檢查補驗「點了只換畫面」換出來的分區,議程那筆登記重新量得到(對照 β2),登記不變",
+        "2026-12-22 74d22ea4a:新測試範例補進無障礙基線的範例清單(整套重掃 1211 則;新範例 2 處是側欄小標與「沒有選項」的淡灰字,已定案;既有數字都不動)",
+        "2026-12-22 74d22ea4a:側欄的＋先出選單(SelectMenu 組成,沒有新元件):搜尋框、「建議」小標、色票加名稱的單選清單、底部「新增來源」。calendar-side-column-align-invariant SC6 全程用鍵盤走,附 3 個弄壞的對照;SC4、SC5 照舊",
+        "2026-12-22 74d22ea4a:產品只有建議清單、沒接搜尋時,都加過了顯示「沒有選項」,不是「輸入關鍵字搜尋」(範例「新增來源選單只有建議」的互動測試)"
       ],
       "quoteCoverage": [
         {
@@ -38588,7 +38615,7 @@
           "landed": [
             {
               "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:185",
-              "anchor": "SOURCE-ADD-ENTRY"
+              "anchor": "SOURCE-ADD-ENTRY(定)"
             }
           ],
           "reason": "「好奇現在行事曆的sidebar的新增來源長怎樣？」:原本側欄沒有;現在標題列右側有「＋」,截圖已交協調者給 user",
@@ -38600,20 +38627,46 @@
         {
           "source": 0,
           "sentence": "我記得當初選擇來源按鈕放在右上角的時候有定義過點下去的選單,",
-          "state": "open",
-          "reason": "「我記得當初選擇來源按鈕放在右上角的時候有定義過點下去的選單,」:查證屬實,選單沿用那一份。接手 BL-838(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:186",
+              "anchor": "SOURCE-ADD-MENU(定)"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-parts.spec.md:58",
+              "anchor": "側欄＋的選單"
+            }
+          ],
+          "reason": "「我記得當初選擇來源按鈕放在右上角的時候有定義過點下去的選單,」:查證後給 user 選,user 選「先出選單」;側欄的＋現在先出選單,內容照 user 2026-12-22 的留言"
         },
         {
           "source": 0,
           "sentence": "行事曆的新增來源放在sidebar時也應該是套用一樣的選單，對吧？",
-          "state": "open",
-          "reason": "「行事曆的新增來源放在sidebar時也應該是套用一樣的選單，對吧？」:側欄的「＋」跟右上角選單底部的「新增來源」開同一個對話框、程式一份;點「＋」時要不要先出右上角那張選單,尚未得到使用者回覆。接手 BL-838(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:186",
+              "anchor": "SOURCE-ADD-MENU(定)"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-parts.spec.md:58",
+              "anchor": "側欄＋的選單"
+            }
+          ],
+          "reason": "「行事曆的新增來源放在sidebar時也應該是套用一樣的選單，對吧？」:查證後給 user 選,user 選「先出選單」;側欄的＋現在先出選單,內容照 user 2026-12-22 的留言"
         },
         {
           "source": 0,
           "sentence": "查證",
-          "state": "open",
-          "reason": "「查證」:查證結果寫在 evidence 第一條。接手 BL-838(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:185",
+              "anchor": "SOURCE-ADD-ENTRY(定)"
+            }
+          ],
+          "reason": "「查證」:側欄原本沒有新增入口;查證結果寫在決策紀錄那一列"
         },
         {
           "source": 1,
@@ -38622,7 +38675,7 @@
           "landed": [
             {
               "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:184",
-              "anchor": "COLOR-CLEAR"
+              "anchor": "COLOR-CLEAR(定)"
             },
             {
               "at": "packages/design-system/src/components/Calendar/calendar.spec.md:376",
@@ -38648,8 +38701,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:186",
-              "anchor": "SOURCE-ADD-FORM"
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:187",
+              "anchor": "SOURCE-ADD-FORM(定)"
             }
           ],
           "reason": "「新增來源那個 modal,應該只要兩個欄位即可吧？」:對話框只有「名稱」「顏色」兩欄",
@@ -38664,8 +38717,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:186",
-              "anchor": "SOURCE-ADD-FORM"
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:187",
+              "anchor": "SOURCE-ADD-FORM(定)"
             }
           ],
           "reason": "「一個是名稱，一個是選顏色」:兩欄就是「名稱」與「顏色」",
@@ -38684,8 +38737,8 @@
               "anchor": "選顏色的選單 = 前綴色票 + 顏色名稱"
             },
             {
-              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:187",
-              "anchor": "SOURCE-COLOR-SWATCH"
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:188",
+              "anchor": "SOURCE-COLOR-SWATCH(定)"
             }
           ],
           "reason": "「為何顏色選單不能是文字選項前綴圖示是色票？」:顏色選單改成顏色名稱前面加色票",
@@ -38709,6 +38762,22 @@
             "verdict": "做到",
             "by": "規格核對代理"
           }
+        },
+        {
+          "source": 4,
+          "sentence": "選乙，而且要有搜尋框，預設會放建議的source，所以按照ds規範選項會有「suggestion 」的區塊小標，然後是單選，所以不會顯示已經選過的選項，然後前綴一樣會有色票只是不是checkbox,反而跟新增來源的那個選顏色的選項類似，",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:186",
+              "anchor": "SOURCE-ADD-MENU(定)"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-parts.spec.md:58",
+              "anchor": "側欄＋的選單"
+            }
+          ],
+          "reason": "「選乙，而且要有搜尋框，預設會放建議的source，所以按照ds規範選項會有「suggestion 」的區塊小標，然後是單選，所以不會顯示已經選過的選項，然後前綴一樣會有色票只是不是checkbox,反而跟新增來源的那個選顏色的選項類似，」:側欄的＋先出選單,由上到下是搜尋框、「建議」小標、色票加名稱的單選清單;加過的不列、沒有勾選框(calendar-side-column-align-invariant SC6 量)"
         }
       ],
       "verifiedAt": "2f991b841"
@@ -40800,7 +40869,7 @@
       "id": "BL-849",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "dropped",
       "valueGate": "②",
       "rootCause": "content-debt-reworded-lines-expire-after-168",
       "goalLink": {
@@ -40814,7 +40883,8 @@
         "2026-12-22 規格核對點名:scripts/governance-check.mjs 的註解寫「再下一版刪掉那幾列」,但沒有待辦接手;0.1.0-beta.168 的升級說明也沒寫這個過渡會到期(這一版已補上)。",
         "2026-12-22 查過:產品 repo 的 main 在 0.1.0-beta.167,governance/content-debt-baseline.json 還有 9 行含 codex-ssot-output。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "droppedReason": "2026-12-22 不用做了:b168-quiet 的 three-fixes(4fc810376)把改過的字那張清單整張拿掉,登記比對改認「哪條規則 + 哪一行內容」,沒有要刪的列"
     },
     {
       "id": "BL-850",
@@ -41733,6 +41803,104 @@
         "修後真瀏覽器實測:新增一則、沒有違規 2.0 秒,只動 3 列;只有已定案淡灰字的照數登記;淡灰字混別的顏色拒寫、檔案不動",
         "同一次作答照出 R9 誤擋兩次(搜尋框疊篩選列、會捲動的案件摘要):同樣兩份檔,舊判法擋、新判法放行;單列標題列、浮層裡、前面沒有頁首的照擋;DS、真實產品與作答成品 802 個檔前後判定相同"
       ]
+    },
+    {
+      "id": "BL-869",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "①",
+      "title": "版面間距檢查對捲動區與對話框裡的清單判得不準:正確的被擋、混了別的內容卻放行",
+      "rootCause": "list-region-evidence-imprecise-in-scroll-and-dialog",
+      "goalLink": {
+        "block": "ssot",
+        "component": "ssot-judged"
+      },
+      "orderReason": "排 0.1.0-beta.168。該做的項照排程規則排這一版;產品目前沒有回報這幾種",
+      "suggestion": "捲動區裡帶上下 8px 的那一格,直屬內容全是選單項目、語意清單或零件列才放行;對話框裡標成清單的那一格同樣看內容",
+      "evidence": [
+        "scroll-area.spec.md「內層 div 帶內距」寫 py-2 是正確做法,產品照寫只有選單項目會過,其他清單被擋",
+        "放過的寫法一:ScrollArea 裡一格 py-2 放說明文字、輸入框,只要有一個選單項目就放行",
+        "放過的寫法二:對話框裡標 data-layout-region=\"unbounded\" 的一格其實是輸入框也放行"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-870",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "valueGate": "recordOnly",
+      "rootCause": "edit-approval-preflight-misreads-scratch-heredoc",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-stop"
+      },
+      "title": "產品原始碼核准檢查誤擋:指令只寫暫存資料夾,卻被判成要改 apps/__bulk_target__.tsx",
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:改用寫檔工具就過,約多花 1–2 分鐘、2,661 token)",
+      "suggestion": "兩種寫法會誤擋:(a) 檔名由 grep -l 管線交給 sed,就算只挑範例檔也判成改原始碼;(b) 同一則指令裡有 for 迴圈加 grep -q,又用 heredoc 寫暫存檔時,判不出寫到哪就當成批次改原始碼。每個寫入目標都解得出來、而且都在 repo 外時放行。把這則指令加進那支檢查的測試",
+      "evidence": [
+        "2026-12-22T15:50:28Z 擋下 1 次:grep -rl … --include=*.anatomy.stories.tsx | xargs sed -i,改成逐一列檔名就過",
+        "2026-12-22T15:14:23Z 擋下 1 次,reason=NO_USER_MESSAGE;最小重現:for i in $(seq 1 5); do grep -q . /tmp/f && break; done 與寫暫存檔同一則指令"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-871",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "valueGate": "recordOnly",
+      "rootCause": "zsh-hint-shown-on-bash-host",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-stop"
+      },
+      "title": "Linux 雲端機的 shell 是 bash,每則含 $ 或 * 的指令仍被提醒要寫 emulate sh",
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:不擋,只是每次多一段字)。這一版不做:要先放寬 hook 的環境變數名單,那是檢查的安全設定,協調者說不在使用者同意的範圍",
+      "suggestion": "check_bash_command_shape.sh 只看指令文字,不看這台機器用哪個 shell。SHELL 是 bash / sh 時不出聲,zsh 或看不到時照舊。前提是 hook 看得到 SHELL:現在環境變數放行名單(provider-hook-output-transport.mjs 的 ALLOWED_PROVIDER_HOOK_ENVIRONMENT_NAMES)沒有它,要先加。測試兩面:test_check_bash_command_shape.sh Test 5;在 bash 照做反而會多一行 command not found",
+      "evidence": [
+        "2026-12-22 本機(/bin/bash)一個工作階段提醒超過 130 次,全部不適用;第一行寫 emulate sh 2>/dev/null 也照樣提醒。逐筆在交件的 hook-log.tsv"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-872",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "valueGate": "①",
+      "rootCause": "doc-table-columns-squeezed-at-phone-width",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "title": "手機寬看說明表格:有些欄被擠到一行只剩三四個字,外框明明可以左右捲",
+      "orderReason": "排 0.1.0-beta.168。①:用手機看說明頁的人看得到;該做的項照排程規則排這一版",
+      "suggestion": "做法已經試完:DocTable 本來就能橫向捲,只是手機寬時表格跟外框一樣窄,說明欄先被壓扁。讓表格照內容要的寬排、最多 760(typography.spec.md「表格至少這麼寬」),放不下在框裡捲;390 寬 27 則剩 2 則(Field、FileViewer 總覽,型別欄太長,要另定),桌機 571 頁不變。同一筆也把 Calendar「近午夜的短事件」改成維持最小寬 480、橫向捲,並把手機寬兩格加進 scroll-area-tab-stop 閘(修前建置會紅)。成品在 workspace 交件夾 next/phone-tables.bundle,那裡還有一處寫死 48rem 要改成 max-md。另把「窄畫面並排改上下、不能縮的示範用 WideFigure」寫進範例規則;Pagination 兩則在手機寬會收起每頁筆數選單,一起看",
+      "evidence": [
+        "2026-12-22 在 390 寬掃 415 則設計規格頁:有文字被擠到寬 60px 以下、四行以上的有 27 則(改前就有)。清單在交件的 overflow-390.tsv 第三欄。展示與設計原則頁沒有全掃"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-873",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "valueGate": "recordOnly",
+      "rootCause": "demo-frame-padding-hardcoded",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "title": "設計規格頁框住示範的外框還有約 45 處寫死內距,沒有用文件樣式的距離",
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly)。協調者 2026-12-22 決定這一版不做,額度留給發版;還沒動手",
+      "suggestion": "範圍:16 個檔 44 筆,清單 workspace claude/b168-rules 的 b168-rules/demo-frame-paddings.json(行號以 DS c9358e24d 為準)。照 layoutSpace.spec.md:47:示範框四邊 loose,最上面是文字時上方 tight。先找 stories-helpers 有沒有現成的示範框;沒有而重複三處以上才收一個,不進公開匯出。不動:carousel.anatomy:165、產品畫面固定值、正在示範間距或尺寸的樣本;dropdown-menu.anatomy:502、542 與 item-anatomy.stories:743、1417 先看畫面。寫成變數或拆成多行的 class 清單沒掃到,要再找一次。擴 story-layer-drift-invariant 擋回來,附弄壞會紅的對照;元件本身 0 差異",
+      "evidence": [
+        "2026-12-22 規則機掃描:44 筆、16 個檔(demo-frame-paddings.json);這一包沒有另外重掃"
+      ],
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [

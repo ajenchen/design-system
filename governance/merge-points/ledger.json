@@ -56904,6 +56904,130 @@
           "at": "2026-12-22T14:39:54.266Z"
         },
         {
+          "pkg": "b168-fix4",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "不適用",
+            "G5": "不適用",
+            "G6": "不適用",
+            "G7": "不適用",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用",
+            "G19": "不適用",
+            "G20": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 0,
+            "derived": []
+          },
+          "consumerImpact": {
+            "files": 5,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 900000,
+            "wallMinutes": 100,
+            "governanceSharePercent": 90,
+            "source": "派工單沒有寫花費;這裡是估計,請協調者換成派工實際值"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+          },
+          "at": "2026-12-22T18:09:07.094Z"
+        },
+        {
+          "pkg": "b168-hooks",
+          "goals": {
+            "G1": "滿足",
+            "G2": "部分",
+            "G3": "不適用",
+            "G4": "部分",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "部分",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用",
+            "G19": "不適用",
+            "G20": "不適用"
+          },
+          "items": {
+            "G2": "BL-804",
+            "G4": "BL-804",
+            "G12": "BL-872"
+          },
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 1,
+            "derived": [
+              {
+                "decision": "桌機看得到的變化只有 TimePicker 兩頁:色彩對照表改 padded 版面(由置中變靠左、三個欄位變寬)、尺寸對照表標籤欄加寬。DataTable 容器高度只改窄畫面",
+                "item": "BL-872"
+              }
+            ]
+          },
+          "consumerImpact": {
+            "files": 38,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "b168-hooks-states.json",
+                "diffs": 0,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 900000,
+            "metric": "fresh",
+            "wallMinutes": 125,
+            "governanceSharePercent": 50,
+            "source": "派工單沒寫四項預算;牆鐘取自「目標完成時間 17:15Z」,其餘是實作者交件時補填的估計,不是開工前定的"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+          },
+          "at": "2026-12-22T18:09:07.094Z"
+        },
+        {
           "pkg": "bl338",
           "goals": {
             "G1": "不適用",
@@ -57326,6 +57450,80 @@
             "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
           },
           "at": "2026-12-22T15:44:44.690Z"
+        },
+        {
+          "pkg": "calendar-add-source",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "滿足",
+            "G9": "滿足",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足",
+            "G19": "滿足",
+            "G20": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 3,
+            "derived": [
+              {
+                "decision": "點一個來源就直接加進側欄並收起選單,不用再按確認",
+                "item": "BL-838"
+              },
+              {
+                "decision": "選單底部保留「新增來源」,開原本的名稱與顏色對話框",
+                "item": "BL-838"
+              },
+              {
+                "decision": "從選單挑的也跳「已新增」提示,跟對話框建立完一樣",
+                "item": "BL-838"
+              }
+            ]
+          },
+          "consumerImpact": {
+            "files": 7,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "state-compare.json",
+                "diffs": 16,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 3000000,
+            "metric": "total",
+            "wallMinutes": 105,
+            "governanceSharePercent": 0,
+            "source": "派工單沒有寫預算;這裡是實作者事後填的估計,不是量到的花費"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+          },
+          "at": "2026-12-22T18:09:07.094Z"
         },
         {
           "pkg": "cdocs",
@@ -63394,6 +63592,64 @@
           "at": "2026-12-20T16:47:25.483Z"
         },
         {
+          "pkg": "rules",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 1,
+            "derived": [
+              {
+                "decision": "空狀態範例卡片的左右內距改照版面間距",
+                "item": "BL-311"
+              }
+            ]
+          },
+          "consumerImpact": {
+            "files": 76,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 12,
+            "tokens": 12000000,
+            "metric": "total",
+            "wallMinutes": 150,
+            "governanceSharePercent": 100,
+            "source": "協調者派工:可以自己開子代理平行做,每個改動要有沒參與的人核一次"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+          },
+          "at": "2026-12-22T18:09:04.277Z"
+        },
+        {
           "pkg": "schedule-cause",
           "goals": {
             "G1": "滿足",
@@ -64345,6 +64601,68 @@
           "at": "2026-12-22T17:23:32.791Z"
         },
         {
+          "pkg": "three-fixes",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "滿足",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 2,
+            "derived": [
+              {
+                "decision": "標題列裡的按鈕對既有產品只提醒、不擋",
+                "item": "BL-837"
+              },
+              {
+                "decision": "影片資料夾只放行 docs/film/<片名>/video/,不整個 docs/film 都放行",
+                "item": "BL-837"
+              }
+            ]
+          },
+          "consumerImpact": {
+            "files": 7,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 1370739,
+            "metric": "fresh",
+            "wallMinutes": 145,
+            "governanceSharePercent": 100,
+            "source": "實際值,從對話紀錄算:2026-12-22 14:39 UTC 收到指示起到第一次交件,加上 17:05 UTC 起改核對的兩個必修;代幣是新讀與輸出的合計(不含快取重讀),含同時做的產品 patch。沒有派出別的 agent。"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+          },
+          "at": "2026-12-22T18:09:04.277Z"
+        },
+        {
           "pkg": "thresholds-1",
           "goals": {
             "G1": "滿足",
@@ -65246,6 +65564,10 @@
               "item": "BL-770"
             },
             {
+              "pkg": "b168-hooks",
+              "item": "BL-804"
+            },
+            {
               "pkg": "prune",
               "item": "BL-804"
             },
@@ -65265,6 +65587,10 @@
             {
               "pkg": "al2",
               "item": "BL-828"
+            },
+            {
+              "pkg": "b168-hooks",
+              "item": "BL-804"
             },
             {
               "pkg": "checks1",
@@ -65481,6 +65807,10 @@
             {
               "pkg": "b168-fix2-speed",
               "item": "BL-804"
+            },
+            {
+              "pkg": "b168-hooks",
+              "item": "BL-872"
             },
             {
               "pkg": "film-style",

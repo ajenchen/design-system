@@ -10,7 +10,7 @@
   "contractDigest": "sha256:b07158a6c88a7150fe2344e5e280a50c1b3a91ef358d4e00ef929cd28466ada6",
   "files": [
     {
-      "hash": "sha256:54c354c74fee1946d2da4c0afbaf9b36744935d28a304e503c674b4eb43fda99",
+      "hash": "sha256:2cd09136f3635ce6cc0fabce5839b0f320bdc7664355f3bb886c7b401959e4ec",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 58071,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d8c845a521081e0d139dfe311bfe6f391d8663b6811a17f44da1cf52cfac3c9f",
+      "hash": "sha256:861f8df84d82fdcc969a886b7f916a233a764f9ec74882b5c8b234b3d12a11fe",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 139165,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:0de523be9053b60f531bff8c51b9b19554c34b3393d7ecbbb45ef8d19e8177a0",
+  "inputDigest": "sha256:54e7d52971943ac2868c300977b2750d2a0b77537c8a797c25774f583223c202",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:171d1410adca80ed095304fb42e5daa28f3eca7c073124bc8f9b616249fdc12c",
+  "snapshotDigest": "sha256:0c73982d1ecad4e9ec5473c5ba59724cc8e0990dee8e50d0ef44e9b42ca793a0",
   "sources": [
     {
       "hash": "sha256:e44838be7299e67bd838fdab020d31cae28d32c5ccf088d0da4f78b3af29feb7",
@@ -610,7 +610,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 4,
-      "hash": "sha256:059ffa40f8f05efd1bfdbca3c9ce7a81e30b74e2606e632fdf087fd04bc1da07",
+      "hash": "sha256:dc3823b69abca7f7d694653dbab61c09001d9ded018dcecd64373019fafd5e2d",
       "id": "canonical-adapter-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -699,7 +699,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 30,
-      "hash": "sha256:02890d56ca5c34ddcfa956866c35a1550e71e7c15ffd5dddabd65fa5f8256022",
+      "hash": "sha256:4d46c82eb01191da1ce196d524f722fb4fc94f24ff17ec3123bd335071846290",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -738,12 +738,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3c159acae1a4f348ff0d91e3a00cf7175d58c97ed76ca787c47db8614fdf453a",
+      "hash": "sha256:c6090b3c5a6f3f328775aa926393258a75b9d7ad6edabdd370dd1f2d9562049e",
       "id": "claude-instruction-adapter",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/adapters/claude-root-instructions.md",
-      "size": 3708,
+      "size": 3763,
       "type": "file"
     },
     {
@@ -3231,7 +3231,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 1,
-      "hash": "sha256:a761bd7793381b0a0066462e7eb208f11856c0c9471942986f8904768f093906",
+      "hash": "sha256:4746ff06e76b20842f4e0c835afe81bb1630d4b30537304568567ee5da6af9ed",
       "id": "provider-neutral-merge-point-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3545,7 +3545,7 @@
         "scripts/generated/"
       ],
       "files": 1018,
-      "hash": "sha256:bf031e0466e55bc2f26df19bafd1602fdf928c4699de34eda23c24f56ad8caeb",
+      "hash": "sha256:da873a232cb6021a2a893094a64a6722375086baebba76fc9983aa86e0411bc2",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
