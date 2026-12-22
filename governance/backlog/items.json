@@ -13390,10 +13390,10 @@
               "anchor": "lines: minutes >= 2 * CALENDAR_SLOT_MINUTES ? 2 : 1,"
             }
           ],
-          "reason": "問句;答案(四家都一律寫字)寫進規格的世界級對照,實作改成每一塊至少寫一行",
+          "reason": "「他們會讓時間很短的事件完全看不到文字嗎？」:問句;答案(四家都一律寫字)寫進規格的世界級對照,實作改成每一塊至少寫一行",
           "review": {
             "verdict": "做到",
-            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 1 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,work/calshort 9477e4d4)"
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 1 列(規格核對,2026-12-10,work/calshort 9477e4d4)"
           }
         },
         {
@@ -13414,10 +13414,10 @@
               "anchor": "export const CALENDAR_TIME_EVENT_MIN_MINUTES = CALENDAR_SLOT_MINUTES"
             }
           ],
-          "reason": "問句;答案(不靠格子最小高度,靠事件方塊最小高度)寫進規格,實作照做法甲把事件方塊最小高度設成 30 分",
+          "reason": "「還是他們透過格子的最小高度來solve這件事？」:問句;答案(不靠格子最小高度,靠事件方塊最小高度)寫進規格,實作照做法甲把事件方塊最小高度設成 30 分",
           "review": {
             "verdict": "做到",
-            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 2 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,work/calshort 9477e4d4);落地做到,記錄 M-a(落地處行號 calendar-geometry.ts:145 → :154)已在草稿修正、合回點核對過"
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 2 列(規格核對,2026-12-10,work/calshort 9477e4d4);落地做到,記錄 M-a(落地處行號 calendar-geometry.ts:145 → :154)已在草稿修正、合回點核對過"
           }
         },
         {
@@ -13438,10 +13438,10 @@
               "anchor": "中文帳號預設 = 短事件畫成 30 分大小"
             }
           ],
-          "reason": "前半(29 = 下限)寫進時間格規格與 SLOT-29 列;後半是問句,Google 公告原文(中文帳號預設畫成 30 分大小 = 甲)寫進規格出處",
+          "reason": "「「一格半小時 29px 是你定過的」我其實沒有很堅持這個，我覺得只要不小於這個就是可以接受的，其實，然後google calenadar邏輯應該比較接近甲？」:前半(29 = 下限)寫進時間格規格與 SLOT-29 列;後半是問句,Google 公告原文(中文帳號預設畫成 30 分大小 = 甲)寫進規格出處",
           "review": {
             "verdict": "做到",
-            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 3 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,work/calshort 9477e4d4)"
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 3 列(規格核對,2026-12-10,work/calshort 9477e4d4)"
           }
         },
         {
@@ -13462,10 +13462,10 @@
               "anchor": "現行取 29、不因短事件加高"
             }
           ],
-          "reason": "前半核准做法甲 → SHORT-30(定) 與規格、程式;後半是問句,協調者回答維持 29,規格寫明現行取 29、不因短事件加高",
+          "reason": "「可以照你建議，所以你認為不用調整格子高度？」:前半核准做法甲 → SHORT-30(定) 與規格、程式;後半是問句,協調者回答維持 29,規格寫明現行取 29、不因短事件加高",
           "review": {
             "verdict": "做到",
-            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 4 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,work/calshort 9477e4d4)"
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 4 列(規格核對,2026-12-10,work/calshort 9477e4d4)"
           }
         },
         {
@@ -13490,10 +13490,10 @@
               "anchor": "paddingBottom: pastMidnightPx }}"
             }
           ],
-          "reason": "核准 AI 建議的丙(依最晚事件多留)並附條件「不違背世界級」;協調者核對三家做丙、沒有一家往上挪 → 規格「事件方塊」位置改寫成丙並引原話、決策總帳 MIDNIGHT-EXTEND 列,版面不壓回 24:00、時間格底下多留最晚那一塊超出的高度",
+          "reason": "「確定不違背世界級的設計就照你建議」:核准 AI 建議的丙(依最晚事件多留)並附條件「不違背世界級」;協調者核對三家做丙、沒有一家往上挪 → 規格「事件方塊」位置改寫成丙並引原話、決策總帳 MIDNIGHT-EXTEND 列,版面不壓回 24:00、時間格底下多留最晚那一塊超出的高度",
           "review": {
             "verdict": "做到",
-            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 5 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,work/calshort 9477e4d4)"
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 5 列(規格核對,2026-12-10,work/calshort 9477e4d4)"
           }
         },
         {
@@ -13514,10 +13514,10 @@
               "anchor": "top-[calc(var(--calendar-grid-line)/-2)]"
             }
           ],
-          "reason": "問句;答案:原本「在整點線下 4、24 高的框裡置中」是 AI 推導(研究 8.2 比照週數框),沒給 user 選過 —— 寫進規格;查證後給 user 選,user 選壓線(下一句),規格與時間欄改成字的中心壓在整點線上",
+          "reason": "「為何左側時間對齊的是方格不是格線？」:問句;答案:原本「在整點線下 4、24 高的框裡置中」是 AI 推導(研究 8.2 比照週數框),沒給 user 選過 —— 寫進規格;查證後給 user 選,user 選壓線(下一句),規格與時間欄改成字的中心壓在整點線上",
           "review": {
             "verdict": "做到",
-            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 6 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,work/calshort 9477e4d4)"
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 6 列(規格核對,2026-12-10,work/calshort 9477e4d4)"
           }
         },
         {
@@ -13534,10 +13534,10 @@
               "anchor": "壓線 = Toast UI、MUI X(兩家都不寫 0 時"
             }
           ],
-          "reason": "問句;四家實測與出處寫進規格「時間欄」與決策總帳(壓線 Toast UI、MUI X;字在格子裡 FullCalendar、React Big Calendar;Google 官方截圖壓線、Apple / Outlook / Notion 查不到一手來源 —— 見 calshort-impl.md 待 user 第 3 題)",
+          "reason": "「世界級的設計是？」:問句;四家實測與出處寫進規格「時間欄」與決策總帳(壓線 Toast UI、MUI X;字在格子裡 FullCalendar、React Big Calendar;Google 官方截圖壓線、Apple / Outlook / Notion 查不到一手來源 —— 見 calshort-impl.md 待 user 第 3 題)",
           "review": {
             "verdict": "做到",
-            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 7 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,work/calshort 9477e4d4)"
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 7 列(規格核對,2026-12-10,work/calshort 9477e4d4)"
           }
         },
         {
@@ -13554,10 +13554,10 @@
               "anchor": "有方塊畫過 24:00 時那一條照畫、底下多留一段"
             }
           ],
-          "reason": "問句;答案:丙只把捲動區底部加高,格子仍到 24:00 為止,欄線是每一格的右框線所以停在 24:00、24:00 那條線照畫;照現況不延伸(協調者向 user 說明)",
+          "reason": "「以及為何這種情況格線不繼續延伸？」:問句;答案:丙只把捲動區底部加高,格子仍到 24:00 為止,欄線是每一格的右框線所以停在 24:00、24:00 那條線照畫;照現況不延伸(協調者向 user 說明)",
           "review": {
             "verdict": "做到",
-            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 8 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,work/calshort 9477e4d4)"
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 8 列(規格核對,2026-12-10,work/calshort 9477e4d4)"
           }
         },
         {
@@ -13570,10 +13570,10 @@
               "anchor": "四家實測都停在 24:00,照現況不延伸"
             }
           ],
-          "reason": "問句;四家實測(週檢視捲到底量欄界線像素)都停在 24:00,沒有一家往下延伸 —— 寫進決策總帳;數字與截圖見 calshort-shots/timelabel-ref.json、timelabel-ref-*-bottom.png",
+          "reason": "「世界級的設計是？」:問句;四家實測(週檢視捲到底量欄界線像素)都停在 24:00,沒有一家往下延伸 —— 寫進決策總帳;數字與截圖見 calshort-shots/timelabel-ref.json、timelabel-ref-*-bottom.png",
           "review": {
             "verdict": "做到",
-            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 9 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,work/calshort 9477e4d4)"
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 9 列(規格核對,2026-12-10,work/calshort 9477e4d4)"
           }
         },
         {
@@ -13598,10 +13598,10 @@
               "anchor": "check('V14'"
             }
           ],
-          "reason": "user 選壓線:規格「時間欄」改寫並引選項原文、拿掉這句的【AI 推導】;決策總帳 HOUR-LABEL-ON-LINE(定);時間欄字的中心壓在整點線上、0 時不寫字;月曆閘 V14(兩面對照:改前 V14 紅、改後綠)",
+          "reason": "「壓在整點線上（建議）」:user 選壓線:規格「時間欄」改寫並引選項原文、拿掉這句的【AI 推導】;決策總帳 HOUR-LABEL-ON-LINE(定);時間欄字的中心壓在整點線上、0 時不寫字;月曆閘 V14(兩面對照:改前 V14 紅、改後綠)",
           "review": {
             "verdict": "做到",
-            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 10 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,work/calshort 9477e4d4)"
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 10 列(規格核對,2026-12-10,work/calshort 9477e4d4)"
           }
         },
         {
@@ -13626,10 +13626,10 @@
               "anchor": "detailWidth: 360"
             }
           ],
-          "reason": "user 嫌 288 太窄、要一個合適的寬 → 寬改 360(值住 calendar-geometry.ts,詳情 PopoverContent 讀它;Popover 預設 288 不動);規格「事件詳情浮層」寬引原話;月曆閘 DT-width 規格 360、突變「回到 288」→ DT-width 紅;截圖 calshort-shots/detail-width-before-288-*.png / detail-width-after-360-*.png",
+          "reason": "「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」:user 嫌 288 太窄、要一個合適的寬 → 寬改 360(值住 calendar-geometry.ts,詳情 PopoverContent 讀它;Popover 預設 288 不動);規格「事件詳情浮層」寬引原話;月曆閘 DT-width 規格 360、突變「回到 288」→ DT-width 紅;截圖 calshort-shots/detail-width-before-288-*.png / detail-width-after-360-*.png",
           "review": {
             "verdict": "做到",
-            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 11 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,work/calshort 9477e4d4)"
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 11 列(規格核對,2026-12-10,work/calshort 9477e4d4)"
           }
         },
         {
@@ -13650,10 +13650,10 @@
               "anchor": "寬 = 360(版面間距用大檔"
             }
           ],
-          "reason": "問句;協調者回同意、轉為指示 → 決策總帳 DT-WIDTH-360(定)(取代 DT-SPLIT(定)「寬回到 Popover 預設 288」這半句,DT-SPLIT 其餘不變);設計規格「事件詳情開著」說明跟著改",
+          "reason": "「還是詳情先選360？」:問句;協調者回同意、轉為指示 → 決策總帳 DT-WIDTH-360(定)(取代 DT-SPLIT(定)「寬回到 Popover 預設 288」這半句,DT-SPLIT 其餘不變);設計規格「事件詳情開著」說明跟著改",
           "review": {
             "verdict": "做到",
-            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 12 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,work/calshort 9477e4d4);落地做到,記錄 M-b(sourceAdd 出處改寫成另一則訊息)已在草稿修正、合回點核對過"
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 12 列(規格核對,2026-12-10,work/calshort 9477e4d4);落地做到,記錄 M-b(sourceAdd 出處改寫成另一則訊息)已在草稿修正、合回點核對過"
           }
         }
       ],
@@ -18551,8 +18551,9 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Opus 5.5 claude-opus-5-5,2026-12-11):逐列對原話讀落地處原文與判定表，依據見 tmp/work-2026-11-25-backup/notes/b162/reports/linkcal-review.md 第一張表「BL-435」與「再驗(d334c07e)」"
-          }
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作,2026-12-11):逐列對原話讀落地處原文與判定表，依據見 tmp/work-2026-11-25-backup/notes/b162/reports/linkcal-review.md 第一張表「BL-435」與「再驗(d334c07e)」"
+          },
+          "reason": "「照你建議，所以消費者可以選擇預設開啟哪個對吧？」:落地處見 landed"
         },
         {
           "source": 0,
@@ -18574,8 +18575,9 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Opus 5.5 claude-opus-5-5,2026-12-11):逐列對原話讀落地處原文與判定表，依據見 tmp/work-2026-11-25-backup/notes/b162/reports/linkcal-review.md 第一張表「BL-435」與「再驗(d334c07e)」"
-          }
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作,2026-12-11):逐列對原話讀落地處原文與判定表，依據見 tmp/work-2026-11-25-backup/notes/b162/reports/linkcal-review.md 第一張表「BL-435」與「再驗(d334c07e)」"
+          },
+          "reason": "「我覺得ds可以預設開啟月？」:落地處見 landed"
         },
         {
           "source": 1,
@@ -18593,8 +18595,9 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Opus 5.5 claude-opus-5-5,2026-12-11):逐列對原話讀落地處原文與判定表，依據見 tmp/work-2026-11-25-backup/notes/b162/reports/linkcal-review.md 第一張表「BL-435」與「再驗(d334c07e)」"
-          }
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作,2026-12-11):逐列對原話讀落地處原文與判定表，依據見 tmp/work-2026-11-25-backup/notes/b162/reports/linkcal-review.md 第一張表「BL-435」與「再驗(d334c07e)」"
+          },
+          "reason": "「可以」:落地處見 landed"
         }
       ],
       "verifiedAt": "84eb821f7",
@@ -32609,13 +32612,12 @@
     {
       "id": "BL-732",
       "oldIds": [],
-      "askUser": true,
       "title": "產品自寫 z-index 與動效(z-50 / z-[999] / style zIndex;transition / duration-[…] / animate-…)沒有寫給產品的規格,也就沒有出貨檢查:elevation.spec.md「疊放順序」只登記 packages/design-system/src/ 裡的 z-*,motion.spec.md「開合動畫:何時播、怎麼收尾」只規定 DS 元件 —— 要不要訂寫給產品的規則(與接著的出貨檢查)由 user 定",
       "kind": "engineering",
       "rootCause": "consumer-zindex-motion-no-product-facing-spec",
       "status": "open",
       "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.168。依 BL-804 source[7]，與其餘已併入的治理工作同版處理。依已核准行為驗證。產品新規則仍須另有決策依據。",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-22「第四題可以照你建議，但消費者要有足夠的客製化空間」:規則已定,寫進規格並接檢查)",
       "goalLink": {
         "block": "quality",
         "component": "quality-downstream-ai"
@@ -32623,9 +32625,42 @@
       "suggestion": "(1) 問 user(產品 / UI 規格的取捨):產品程式可不可以自寫 z-index 與開合 / 轉場動效。若定成「產品不自寫,疊放交給元件與 elevation 層級表、開合動畫交給元件」,把產品端那一句寫進 elevation.spec.md「疊放順序」與 motion.spec.md 各一段;若定成可以,寫明產品可用的值(層級表哪幾列、哪幾個時長 token)。(2) 規則定了才加檢查:看文字判得出的寫法(z-50 / z-[…] / style zIndex;transition / duration-[…] / animate-…)加進出貨 hook,兩面對照寫進 hook 測試;覆蓋表 z-index / motion 兩塊缺口由理由改成指到本項的 item。 (3) 定案時同一輪改覆蓋表 scripts/data/consumer-uiux-coverage.json elevation-layer 族(:319)與 motion 族(:1020)的根不變式措辭,與「規格沒有寫給產品的規則」一致(0.1.0-beta.168 規格核對第二輪 eng32c-review2.md T5)。",
       "evidence": [
         "2026-12-19 包 eng32c 覆蓋表(scripts/data/consumer-uiux-coverage.json)z-index 族與 motion 族的缺口:packages/design-system/src/tokens/elevation/elevation.spec.md:170「全 DS 唯一一張層級表(SSOT):packages/design-system/src/ 裡每一處 z-* …都登記在這裡」只管 DS 原始碼;packages/design-system/src/tokens/motion/motion.spec.md:123 開合動畫「只有三份 SSOT 可以宣告,元件只寫幾何」只管 DS 元件;utility-registry 沒有 motion 類。兩塊都沒有寫給產品的規格可對,所以不能直接加檢查;表上兩塊暫寫理由指本項佔號,合回取號後改成 item(合回工具會印殘留佔號)。 依據:BL-717 source[0] 原話(檢查要「舉一反三囊括所有 UI/UX」)與 G7「待辦是乾淨且最新且沒有遺漏的」(BL-213 source[5]);原話不在本項重登記(已在 BL-717 / goal-coverage G7)。",
-        "2026-12-22 consumer 包:查過決策紀錄與待辦原話,user 沒拍過這題;不自己定。各家做法:Atlassian https://atlassian.design/components/eslint-plugin-design-system/usage 的 no-global-z-index「Disallow `z-index` values above 10. Global layer ordering is handled by the browser top layer.」與 use-tokens-motion「Enforces usage of motion design tokens rather than hard-coded duration and easing values.」;MUI https://github.com/mui/material-ui/blob/master/docs/data/material/customization/z-index/z-index.md 只給一張層級表、不建議單改其中一個值;Carbon https://carbondesignsystem.com/elements/motion/overview/ 產品自己做動效用它的時長與曲線 token。產品現況:apps 裡全域級的 z-40 / z-50 / z-[46] / z-[47] 共 7 處、transition 類 8 處。建議:局部疊放(z-10 以內)可以自寫,蓋過整頁的層級只用 DS 浮層元件;自做轉場可以,時長用 DS token。"
+        "2026-12-22 consumer 包:查過決策紀錄與待辦原話,user 沒拍過這題;不自己定。各家做法:Atlassian https://atlassian.design/components/eslint-plugin-design-system/usage 的 no-global-z-index「Disallow `z-index` values above 10. Global layer ordering is handled by the browser top layer.」與 use-tokens-motion「Enforces usage of motion design tokens rather than hard-coded duration and easing values.」;MUI https://github.com/mui/material-ui/blob/master/docs/data/material/customization/z-index/z-index.md 只給一張層級表、不建議單改其中一個值;Carbon https://carbondesignsystem.com/elements/motion/overview/ 產品自己做動效用它的時長與曲線 token。產品現況:apps 裡全域級的 z-40 / z-50 / z-[46] / z-[47] 共 7 處、transition 類 8 處。建議:局部疊放(z-10 以內)可以自寫,蓋過整頁的層級只用 DS 浮層元件;自做轉場可以,時長用 DS token。",
+        "2026-12-22 user 定案:產品自己畫面裡的小疊放可以自己寫層級;蓋住整頁的一律用設計系統的浮層元件;動畫時間用設計系統定義的值。前提是產品要有足夠的客製空間,檢查只擋真的會壞的寫法"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "第四題可以照你建議，但消費者要有足夠的客製化空間",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T11:36:32.944Z(雲端 session,user 親口,答決策清單「產品可不可以自己寫疊放層級與動畫時間」)",
+          "goal": {
+            "notTaken": "一條產品端規則的取捨,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "第3題可以照你建議，但消費者要有足夠的客製化空間",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T11:39:51.032Z(雲端 session,user 親口,同一題再答一次)",
+          "goal": {
+            "notTaken": "同 source[0]"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "第四題可以照你建議，但消費者要有足夠的客製化空間",
+          "state": "open",
+          "reason": "「第四題可以照你建議，但消費者要有足夠的客製化空間」:規則與檢查由對照那台寫,寫完看規格與檢查各一處。接手 BL-732(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 1,
+          "sentence": "第3題可以照你建議，但消費者要有足夠的客製化空間",
+          "state": "open",
+          "reason": "「第3題可以照你建議，但消費者要有足夠的客製化空間」:同上一句。接手 BL-732(本項,排 0.1.0-beta.168、該做的項)"
+        }
+      ]
     },
     {
       "id": "BL-733",
@@ -33592,7 +33627,7 @@
               "anchor": "cn(!plain && 'contents', disabled && plain ? 'text-fg-disabled' : 'text-fg-muted', lineEndTextClass)"
             }
           ],
-          "reason": "「這是預設值，消費者可以再客製化」:字級與弱化色掛在裝字的那一層(display:contents),是預設;傳入的元素自帶字級 / 顏色時照它自己。row-suffix-first-line-invariant 字級那一段的對照組量「自帶字級的元素蓋得過」(瀏覽器,交 CI)",
+          "reason": "「可以，這是預設值，消費者可以再客製化對吧？」:「這是預設值，消費者可以再客製化」:字級與弱化色掛在裝字的那一層(display:contents),是預設;傳入的元素自帶字級 / 顏色時照它自己。row-suffix-first-line-invariant 字級那一段的對照組量「自帶字級的元素蓋得過」(瀏覽器,交 CI)",
           "review": {
             "verdict": "做到",
             "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/work-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-754 第 2 列判「做到」;修正再驗者(work-process「每一包」第 4 點;沒參與 row 實作,2026-12-20):tmp/work-2026-11-25-backup/notes/b168/row/row-b-review.md「一、要協調者寫回的 13 列 review」BL-754 第 2 列只換行號(menu-item.tsx:300,修前 :295;合成行尾逐段判 menu-item.tsx:295-296)"
@@ -33612,7 +33647,7 @@
               "anchor": "每一列都有的標籤"
             }
           ],
-          "reason": "「照 DS 規格第 4 題，這兩個詞應該放在」:協調者這一句後來更正 —— 位置照 row-suffix.spec.md 第 3 / 4 題分:外部只有部分列才有、補充名字 → 名字後面(第 4 題);9 人每一列都有、要上下比較 → 第一行行尾(第 3 題)。規格本來就這樣寫,本項不改位置規則",
+          "reason": "「「外部」「9 人」的位置:照 DS 規格第 4 題，這兩個詞應該放在「名字後面」,不是放在行尾。」:「照 DS 規格第 4 題，這兩個詞應該放在」:協調者這一句後來更正 —— 位置照 row-suffix.spec.md 第 3 / 4 題分:外部只有部分列才有、補充名字 → 名字後面(第 4 題);9 人每一列都有、要上下比較 → 第一行行尾(第 3 題)。規格本來就這樣寫,本項不改位置規則",
           "review": {
             "verdict": "做到",
             "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/work-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-754 第 3 列判「做到」(tmp/work-2026-11-25-backup/notes/b168/row/row-b-review.md 第一節:不變)"
@@ -33628,7 +33663,7 @@
               "anchor": "MenuItem 的名字後面(`labelEndContent`)"
             }
           ],
-          "reason": "「位置正由 BL-370 在這一版做」:BL-370 已在這一版做完並合進整合分支(MenuItem labelEndContent,DropdownMenu / Command 的選項同名轉給它)",
+          "reason": "「MenuItem 的「名字後面」位置正由 BL-370 在這一版做。」:「位置正由 BL-370 在這一版做」:BL-370 已在這一版做完並合進整合分支(MenuItem labelEndContent,DropdownMenu / Command 的選項同名轉給它)",
           "review": {
             "verdict": "做到",
             "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/work-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-754 第 4 列判「做到」(tmp/work-2026-11-25-backup/notes/b168/row/row-b-review.md 第一節:不變)"
@@ -33644,7 +33679,7 @@
               "anchor": "0.1.0-beta.168/MenuItem.labelEndContent-descriptionLineEndContent"
             }
           ],
-          "reason": "「做好之後我會一起告訴 workspace 改放那裡」:隨 npm 出貨的變更帳本這一版那一節已登記 MenuItem labelEndContent(本包另登記行尾字級 0.1.0-beta.168/row-line-end-text-size),workspace 升版時照表改;協調者合回後另回 workspace TT:外部改放 labelEndContent、9 人留第一行行尾",
+          "reason": "「做好之後我會一起告訴 workspace 改放那裡。」:「做好之後我會一起告訴 workspace 改放那裡」:隨 npm 出貨的變更帳本這一版那一節已登記 MenuItem labelEndContent(本包另登記行尾字級 0.1.0-beta.168/row-line-end-text-size),workspace 升版時照表改;協調者合回後另回 workspace TT:外部改放 labelEndContent、9 人留第一行行尾",
           "review": {
             "verdict": "做到",
             "by": "規格核對者(work-process「每一包」第 2 點;沒參與 row 實作;a41912bd0addd88b0,2026-12-20):tmp/work-2026-11-25-backup/notes/b168/row/row-review.md「一、13 列逐句覆蓋判定」BL-754 第 5 列判「做到」(tmp/work-2026-11-25-backup/notes/b168/row/row-b-review.md 第一節:不變)"
@@ -33688,7 +33723,7 @@
               "anchor": "不在格裡另放 item-anatomy 的 ItemContent"
             }
           ],
-          "reason": "「有沒有答應做config讓消費者可以換成大頭像」:沒有答應做設定(evidence[1])。表格格子裡的頭像大小照 user 2026-12-04 採納的 data-table.spec.md「十一之一」跟整張表的對齊走 —— 置中的表用大頭像、靠上的表用小頭像(item-anatomy.spec.md「Avatar 尺寸選擇」同一句),使用端不另外換成大頭像;格子裡另放 ItemContent 由 reading-context-invariant S5 擋。0.1.0-beta.168 row 包這一列原本寫的「使用端用根匯出的 ItemAvatar mode=block + ItemContent 在 DataTableCellContent 裡自組」是 AI 推導、與該規格相反,ci5 包(8f81478b7)撤回,並拿掉夾具 f_selfavatar 與 data-table-invariants I57 (d)",
+          "reason": "「以及當初你到底有沒有答應做config讓消費者可以換成大頭像？」:「有沒有答應做config讓消費者可以換成大頭像」:沒有答應做設定(evidence[1])。表格格子裡的頭像大小照 user 2026-12-04 採納的 data-table.spec.md「十一之一」跟整張表的對齊走 —— 置中的表用大頭像、靠上的表用小頭像(item-anatomy.spec.md「Avatar 尺寸選擇」同一句),使用端不另外換成大頭像;格子裡另放 ItemContent 由 reading-context-invariant S5 擋。0.1.0-beta.168 row 包這一列原本寫的「使用端用根匯出的 ItemAvatar mode=block + ItemContent 在 DataTableCellContent 裡自組」是 AI 推導、與該規格相反,ci5 包(8f81478b7)撤回,並拿掉夾具 f_selfavatar 與 data-table-invariants I57 (d)",
           "review": {
             "verdict": "做到",
             "by": "ci5 規格核對者(work-process「每一包」第 2 點;Claude Opus 5.5 子代理,協調者 9ad80e37 派工;沒參與 ci5 實作;2026-12-20):tmp/work-2026-11-25-backup/notes/b168/ci5/ci5-review.md「一、BL-754 第 7 列逐句判定」判「做到」——新 reason 六段逐段屬實;landed 三個錨點(data-table.spec.md:348 / item-anatomy.spec.md:642 / reading-context-invariant.mjs:209)在 8f81478b7 逐字找得到"
@@ -36027,12 +36062,29 @@
           "goal": {
             "notTaken": "同 source[0]:公開前檢查這一件事的範圍,最有效率與 G1、永遠自動與 G4 同向;不另開目標"
           }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "第六題完全不影響作者和協作者效率就照你建議",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T11:36:32.944Z(雲端 session,user 親口,答「每天自動掃公開內容」)",
+          "goal": {
+            "notTaken": "公開前檢查這一件事的範圍,同 source[0]"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "之前說要每天少違規字詞的那題目，如果完全不影響作者和協作者效率就照你建議",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T11:39:51.032Z(雲端 session,user 親口,同一題再答一次)",
+          "goal": {
+            "notTaken": "同 source[0]"
+          }
         }
       ],
       "evidence": [
         "scripts/tools/public-push-check.mjs 與 .husky/pre-push(f92e80487):推送前只掃公開 repo 還沒有的 commit;2026-12-22 首次實推被擋下 1 處、改字後通過(5ef85a9e3)",
         "2026-12-22 查:私有 repo 的掃描程式與每日掃描在交接分支,main 上還沒有(git log origin/main -- apps/repo-health/scripts/public-push-scan.mjs 無結果)",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "2026-12-22 user 同意每天自動掃一次公開內容,前提是完全不影響作者與協作者效率:排程在背景跑、不進必過檢查、沒命中不通知任何人"
       ],
       "quoteCoverage": [
         {
@@ -36082,6 +36134,18 @@
             }
           ],
           "reason": "「但儘管要確保這件事，依然也要確保違規字相關檢查是最有效率的且不會浪費所有作者和協作者等人的時間的最佳實務」:只掃新的 commit,同一個 head 掃過就沿用"
+        },
+        {
+          "source": 2,
+          "sentence": "第六題完全不影響作者和協作者效率就照你建議",
+          "state": "open",
+          "reason": "「第六題完全不影響作者和協作者效率就照你建議」:排程背景跑、不擋任何人;等這一版合併後開 PR 進私有 repo 的主線。接手 BL-807(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 3,
+          "sentence": "之前說要每天少違規字詞的那題目，如果完全不影響作者和協作者效率就照你建議",
+          "state": "open",
+          "reason": "「之前說要每天少違規字詞的那題目，如果完全不影響作者和協作者效率就照你建議」:同上一句。接手 BL-807(本項,排 0.1.0-beta.168、該做的項)"
         }
       ],
       "oldIds": [],
@@ -36210,47 +36274,163 @@
           "goal": {
             "notTaken": "Dev Mode 與流程畫布這個產品功能的範圍;「全盤檢查」「各種情境」與 G12 同向,不另開目標"
           }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "我知道資源有限，但哪邊可以讓使用者等待哪邊不行，其實也是使用體驗的一環吧？要如何取得平衡是要研究思考的吧？且也要避免等待卻沒有回饋讓人誤以為是bug的情況吧？反正這些都是目標的冰山一角，我只是想確保你有顧慮到而已",
+          "ref": "session b982087c-d420-56c2-8028-92a83c51aeef 2026-12-22T04:40:39.860Z user 訊息(實作途中補充)",
+          "goal": false
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "第五題少的那七項目，除非我有主動親口要求，否則都先不做，我有要求的反而是跟 task app ui flow story... session溝通過的備註功能",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T11:36:32.944Z(雲端 session,user 親口,答「Dev Mode 少的七項要不要補」)",
+          "goal": {
+            "notTaken": "產品功能的範圍,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "第4題少的那七項目，除非我有主動親口要求，否則都先不做，我有要求的反而是跟 task app ui flow story... session溝通過的備註功能",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T11:39:51.032Z(雲端 session,user 親口,同一題再答一次)",
+          "goal": {
+            "notTaken": "同 source[1]"
+          }
         }
       ],
-      "suggestion": "獨立 session 在自己的機器上做(量效能要安靜的機器):① 面板標出 DS 公開元件;② 情境 × 操作矩陣與效能基準,改完同法再量;③ 已知六個工具缺陷(窄寬度標籤重疊、縮放重寫畫面外標題列、Dev Mode 搶焦點、兩個滑過才出現的控制項、keepToast、取景太慢)全修;④ 能驗證的原則擴進既有檢查。交件後由沒參與的人複驗。另外要 user 選的功能範圍 —— 要 user 選:Figma Dev Mode 有、我們沒有的七項要不要補。建議只補第 1 項,其餘不補。① 元件用法程式碼:補 —— 打開 Storybook 內建的 Code 面板(共用設定加 docs.codePanel: true 一行),點任何範例就看得到可以貼的 JSX;Figma 用 Code Connect、Zeplin 用 Connected Components 做同一件事。② px / rem 切換:不補 —— 我們每個值旁邊都標 token,工程師該複製的是 token,不是換算後的數字(Figma、Zeplin 可切換單位)。③ 版本差異:不補 —— Storybook 看的就是已寫好的程式,差異在 PR 與畫面比對頁已經看得到(Figma 的 Compare changes、Zeplin 的 Version Diff 是因為設計稿沒有 PR)。④ 註記:不補 —— 說明寫在範例與規格頁,跟著程式走,不會漏更新。⑤ 下載圖示:不補 —— 圖示來自圖示套件,工程師用名字引用,下載檔案反而會跟套件脫節。⑥ 可開工狀態:不補 —— 進到 Storybook 的都是已經可以用的元件。⑦ 編輯器與 AI 連線:不補 —— 元件、規格與 AI 用的說明檔已經隨套件裝進產品 repo,編輯器與 AI 直接讀得到",
+      "suggestion": "獨立 session 在自己的機器上做(量效能要安靜的機器):① 面板標出 DS 公開元件;② 情境 × 操作矩陣與效能基準,改完同法再量;③ 已知六個工具缺陷(窄寬度標籤重疊、縮放重寫畫面外標題列、Dev Mode 搶焦點、兩個滑過才出現的控制項、keepToast、取景太慢)全修;④ 能驗證的原則擴進既有檢查。交件後由沒參與的人複驗。Figma Dev Mode 有、我們沒有的七項(元件用法程式碼、px / rem 切換、版本差異、註記、下載圖示、可開工狀態、編輯器與 AI 連線)user 2026-12-22 定案:沒有親口要求的都先不做;要做的是備註功能,在 BL-815",
       "evidence": [
         "2026-12-22 查:面板只顯示標籤名與 data-slot(packages/storybook-config/addons/ds-devmode/utils/layers.ts:132),認不出是哪個元件",
         "2026-12-22 使用真實流程(16 則 Tasks 操作流程)量到:check-canvas 只過 1/16(860px 以下標籤重疊)、check-gestures 每則 28 項過 27、check-handoff 13/16(差 12.5px)、整套重播檢查 20 分鐘(同時有其他工作)",
         "2026-12-22 misc 包:讀官方文件比對。Figma:https://help.figma.com/hc/en-us/articles/15023124644247-Guide-to-Dev-Mode (「You can select the language and units」「Compare changes」「annotations」「downloadable assets」「ready for development」)、https://help.figma.com/hc/en-us/articles/15023202277399-Use-code-snippets-in-Dev-Mode 。Zeplin(只看到搜尋摘要,內文沒讀到):https://support.zeplin.io/en/articles/928653-developing-web-projects-using-zeplin 、https://support.zeplin.io/en/articles/8513323-spotting-changes-in-components-with-version-diff 。Penpot 檢閱面板有 HTML / SVG / CSS 程式碼與匯出,沒提單位切換、版本差異與狀態:https://help.penpot.app/user-guide/dev-tools/ 。Storybook Code 面板:https://storybook.js.org/docs/writing-docs/code-panel 。編輯器與 AI 連線:https://developers.figma.com/docs/figma-mcp-server/ (「gives AI agents the design context they need to generate code from your Figma files」)",
         "現況:Dev Mode 面板固定標「單位 px」(packages/storybook-config/addons/ds-devmode/Panel.tsx);已安裝的 Storybook docs 外掛在 docs.codePanel 沒開時不顯示 Code 面板,共用設定(packages/storybook-config/preview.tsx)沒開。Storybook 11 的文件寫「The Code panel is enabled by default when @storybook/addon-docs is installed」,所以日後升到 11 會自己出現,不想要才要關",
         "DS 既有立場:governance/planning/ds-devmode.md.completed.20260424.md:20 只定了「Figma Dev Mode 等級」這個目標,沒列哪些功能算在內;為什麼收斂不了:補第 1 項,範例下方會多一個 Code 面板分頁顯示 JSX,不補就維持現在只有樣式;其餘六項各會在面板多一個控制項或一段資訊,補不補都說得通,要看 user 想讓工程師在這裡做到哪一步",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "普查 1188 則範例的 29097 個手寫標籤:修前標錯 328 個,修後 0 個;DataTable 內部的標示由約 19000 降到約 3900,分不出是誰的內容就不標",
+        "一般範例(大型表格)開 Dev Mode,對照上一版交件:直接點 p50 一般電腦 309→226 毫秒、降速 4 倍 1768→670 毫秒;先滑過再點 144→95、1013→452 毫秒;捲動掉格 163→71",
+        "17 則真實流程、106 格取景全部成功;check-canvas、check-gestures、check-handoff、check-tokens 各 17/17",
+        "test-devmode-visual 兩份同時跑、連跑五輪共 10 次都是 12/12;元件名稱檔延遲 0.8 與 2.5 秒時 check-handoff 仍通過"
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "現在 dev mode 和 UI flow 相關技能和相關畫布大概都有一定的完成度",
-          "state": "open",
-          "reason": "「現在 dev mode 和 UI flow 相關技能和相關畫布大概都有一定的完成度」:現況描述;本項從現在的完成度往上做。接手 BL-809(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/FlowCanvas.tsx:623",
+              "anchor": "<Waiting"
+            }
+          ],
+          "reason": "「現在 dev mode 和 UI flow 相關技能和相關畫布大概都有一定的完成度」:是現況說明,在既有外掛與技能上改,沒有另做一套"
         },
         {
           "source": 0,
           "sentence": "但希望選中的元件若是 ds 公開元件的話也能夠在面板上看出來是什麼元件，確保視覺美觀符合當前面板一致的設計語言",
-          "state": "open",
-          "reason": "「但希望選中的元件若是 ds 公開元件的話也能夠在面板上看出來是什麼元件，確保視覺美觀符合當前面板一致的設計語言」:面板標出選中的是哪個 DS 公開元件,判準取自公開匯出本身,用面板現有的排版與 token 畫。接手 BL-809(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/utils/component.ts:146",
+              "anchor": "export function identify(el: Element): Identity"
+            }
+          ],
+          "reason": "「但希望選中的元件若是 ds 公開元件的話也能夠在面板上看出來是什麼元件」:名稱取自套件公開匯出,沿用面板既有的字級、間距與 token 底色"
         },
         {
           "source": 0,
           "sentence": "並確認到底還有多少bug以及效能待改善以及體驗要改善的地方？",
-          "state": "open",
-          "reason": "「並確認到底還有多少bug以及效能待改善以及體驗要改善的地方？」:情境 × 操作矩陣逐格操作、效能前後對照、同類一次修完。接手 BL-809(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/scene.ts:199",
+              "anchor": "const laneOf"
+            }
+          ],
+          "reason": "「並確認到底還有多少bug以及效能待改善以及體驗要改善的地方？」:修掉六項已知缺陷與另外九項;量不到的列在交件報告"
         },
         {
           "source": 0,
           "sentence": "全盤檢查，尤其捲動、拖拉、平移以及選取元件的回饋速度等等，包括所有會影響體驗的部分包括效能等等",
-          "state": "open",
-          "reason": "「全盤檢查，尤其捲動、拖拉、平移以及選取元件的回饋速度等等，包括所有會影響體驗的部分包括效能等等」:情境 × 操作矩陣逐格操作、效能前後對照、同類一次修完。接手 BL-809(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/tests/test-devmode-visual.mjs:507",
+              "anchor": "async function checkWaiting(origin)"
+            }
+          ],
+          "reason": "「全盤檢查，尤其捲動、拖拉、平移以及選取元件的回饋速度等等」:十種情境乘十二種操作實際走過,前後同方法量效能"
         },
         {
           "source": 0,
           "sentence": "反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/Waiting.tsx:6",
+              "anchor": "export function Waiting("
+            }
+          ],
+          "reason": "「反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好」:觸控、鍵盤、窄畫面、慢網路與斷線都有對應行為與檢查;實體裝置沒量到"
+        },
+        {
+          "source": 1,
+          "sentence": "我知道資源有限，但哪邊可以讓使用者等待哪邊不行，其實也是使用體驗的一環吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/FlowCanvas.tsx:623",
+              "anchor": "<Waiting"
+            }
+          ],
+          "reason": "「我知道資源有限，但哪邊可以讓使用者等待哪邊不行，其實也是使用體驗的一環吧？」:點選、滑過、拖曳、縮放不等;短暫等待先給能用的內容;最重的取景留在建置時"
+        },
+        {
+          "source": 1,
+          "sentence": "要如何取得平衡是要研究思考的吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/Waiting.tsx:6",
+              "anchor": "export function Waiting("
+            }
+          ],
+          "reason": "「要如何取得平衡是要研究思考的吧？」:逐個等待點走查並決定何時提示、何時可重試,逐列寫在交件報告「等待時的回饋」"
+        },
+        {
+          "source": 1,
+          "sentence": "且也要避免等待卻沒有回饋讓人誤以為是bug的情況吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/tests/test-devmode-visual.mjs:507",
+              "anchor": "async function checkWaiting(origin)"
+            }
+          ],
+          "reason": "「且也要避免等待卻沒有回饋讓人誤以為是bug的情況吧？」:圖片、連線、規格、原型卡住或失敗都有說明和重試,拿掉任一處檢查會紅"
+        },
+        {
+          "source": 1,
+          "sentence": "反正這些都是目標的冰山一角，我只是想確保你有顧慮到而已",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/FlowCanvas.tsx:623",
+              "anchor": "<Waiting"
+            }
+          ],
+          "reason": "「反正這些都是目標的冰山一角，我只是想確保你有顧慮到而已」:列為驗收主軸,另查鍵盤、觸控、窄畫面與斷線"
+        },
+        {
+          "source": 2,
+          "sentence": "第五題少的那七項目，除非我有主動親口要求，否則都先不做，我有要求的反而是跟 task app ui flow story... session溝通過的備註功能",
           "state": "open",
-          "reason": "「反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好」:16 則真實流程當負載驗收,沒過與沒量到的照實列。接手 BL-809(本項,排 0.1.0-beta.168、該做的項)"
+          "reason": "「第五題少的那七項目，除非我有主動親口要求，否則都先不做，我有要求的反而是跟 task app ui flow story... session溝通過的備註功能」:七項都先不做,已從建議拿掉;備註功能在 BL-815 做完、等 user 看成品圖。接手 BL-809(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 3,
+          "sentence": "第4題少的那七項目，除非我有主動親口要求，否則都先不做，我有要求的反而是跟 task app ui flow story... session溝通過的備註功能",
+          "state": "open",
+          "reason": "「第4題少的那七項目，除非我有主動親口要求，否則都先不做，我有要求的反而是跟 task app ui flow story... session溝通過的備註功能」:同上一句。接手 BL-809(本項,排 0.1.0-beta.168、該做的項)"
         }
       ],
       "verifiedAt": "2f991b841"
@@ -36731,6 +36911,22 @@
           "goal": {
             "notTaken": "範例頁的文字樣式這一件事;樣式只留一份正本與 G2 同向,不另開目標"
           }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "我不是說所有都要套用嗎？\n套用的同時也要確保這些樣式有ssot",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T11:36:32.944Z(雲端 session,user 親口,重申全部套用、樣式要一份正本)",
+          "goal": {
+            "notTaken": "同 source[1],範例頁的文字樣式這一件事"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "這個問題就是全部storybook都要套用",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T11:36:32.944Z(雲端 session,user 親口,同一則後半,說明上一個問題要的就是全部套用)",
+          "goal": {
+            "notTaken": "同 source[1]"
+          }
         }
       ],
       "suggestion": "① 正本 packages/design-system/src/styles/document.css(標題 1–4、內文、清單、連結、程式碼、引言、表格、圖說),值全部來自 token;② 文件總頁與單頁範例的共用零件只套樣式名,不另寫一份;③ 逐頁換完,量測把「範例頁的字級、行高、間距都跟正本一樣」擋住;④ 一起收同族:說明表的捲動外殼(BL-780、BL-656)、段落距離(BL-826)、週末日期(BL-827)、看不清的深字色(BL-824);⑤ 給 user 看成品圖,不再逐張問基準",
@@ -36758,6 +36954,24 @@
           "sentence": "一律全部換成文件樣式，確保樣式SSOT",
           "state": "open",
           "reason": "「一律全部換成文件樣式，確保樣式SSOT」:正本、共用零件與檢查先做,再逐頁換。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 2,
+          "sentence": "我不是說所有都要套用嗎？",
+          "state": "open",
+          "reason": "「我不是說所有都要套用嗎？」:正本已在 packages/design-system/src/stories-helpers/document.css,逐頁換由兩台機器分 A–L、M–Z 做。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 2,
+          "sentence": "套用的同時也要確保這些樣式有ssot",
+          "state": "open",
+          "reason": "「套用的同時也要確保這些樣式有ssot」:樣式只住那一份,規則只住 typography.spec.md「文件樣式」;檢查擋各頁自己寫字級與沒有樣式的段落。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 3,
+          "sentence": "這個問題就是全部storybook都要套用",
+          "state": "open",
+          "reason": "「這個問題就是全部storybook都要套用」:範圍是全部 Storybook 範例頁,不留例外頁。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
         }
       ],
       "verifiedAt": "2f991b841"
@@ -37013,6 +37227,1376 @@
         "2026-12-22 獨立核對 BL-817 時全庫盤點:A、B、C 三張表共 25 處還自己寫,D 表不用處理",
         "scripts/governance-check.mjs:746"
       ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-838",
+      "oldIds": [],
+      "title": "行事曆側欄補上「新增來源」並用右上角同一套選單;新增來源對話框只留名稱與選顏色兩欄;活動類別可以清空",
+      "kind": "user-directed",
+      "status": "in-progress",
+      "order": 136,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-22「新增來源那個 modal,應該只要兩個欄位即可吧？一個是名稱，一個是選顏色」)",
+      "rootCause": "calendar-sidebar-lacks-add-source-and-dialog-has-extra-fields",
+      "goalLink": {
+        "none": "行事曆範例與元件的畫面內容,由 user 選;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "好奇現在行事曆的sidebar的新增來源長怎樣？\n我記得當初選擇來源按鈕放在右上角的時候有定義過點下去的選單,\n行事曆的新增來源放在sidebar時也應該是套用一樣的選單，對吧？查證",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T11:36:32.944Z(雲端 session,user 親口,問側欄的新增來源)",
+          "goal": {
+            "notTaken": "一個元件的畫面內容,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "第一題照你建議\n第3題可以照你建議，但消費者要有足夠的客製化空間",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T11:39:51.032Z(雲端 session,user 親口,答「活動類別可不可以清空」)",
+          "goal": {
+            "notTaken": "同 source[0]"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "新增來源那個 modal,應該只要兩個欄位即可吧？一個是名稱，一個是選顏色",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T11:40:34.940Z(雲端 session,user 親口,看過對話框現況後說)",
+          "goal": {
+            "notTaken": "同 source[0]"
+          }
+        }
+      ],
+      "suggestion": "① 側欄「來源」那一區的標題右邊放「新增來源」,點下去是右上角「來源」用的同一套選單,程式只有一份;② 新增來源對話框只有名稱與選顏色;③ 活動的類別可以清空,清空後畫「-」;④ 三件各給 user 看真實截圖",
+      "evidence": [
+        "2026-12-22 協調者查證:右上角有選單、側欄沒有新增入口;calendar.stories.tsx AddEventSourceDialog 目前先選種類再選一本或貼網址,跟 user 要的兩欄不同;packages/design-system/src/components/Calendar/calendar-event-source.tsx",
+        "found-by/user"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "好奇現在行事曆的sidebar的新增來源長怎樣？",
+          "state": "open",
+          "reason": "「好奇現在行事曆的sidebar的新增來源長怎樣？」:已回答:側欄現在沒有新增來源;做好後附截圖。接手 BL-838(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 0,
+          "sentence": "我記得當初選擇來源按鈕放在右上角的時候有定義過點下去的選單,",
+          "state": "open",
+          "reason": "「我記得當初選擇來源按鈕放在右上角的時候有定義過點下去的選單,」:查證屬實,選單沿用那一份。接手 BL-838(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 0,
+          "sentence": "行事曆的新增來源放在sidebar時也應該是套用一樣的選單，對吧？",
+          "state": "open",
+          "reason": "「行事曆的新增來源放在sidebar時也應該是套用一樣的選單，對吧？」:對,側欄用同一套選單、程式只有一份。接手 BL-838(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 0,
+          "sentence": "查證",
+          "state": "open",
+          "reason": "「查證」:查證結果寫在 evidence 第一條。接手 BL-838(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 1,
+          "sentence": "第一題照你建議",
+          "state": "open",
+          "reason": "「第一題照你建議」:活動類別可以清空。接手 BL-838(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 1,
+          "sentence": "第3題可以照你建議，但消費者要有足夠的客製化空間",
+          "state": "open",
+          "reason": "「第3題可以照你建議，但消費者要有足夠的客製化空間」:這一句是另一題,記在 BL-732。接手 BL-838(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 2,
+          "sentence": "新增來源那個 modal,應該只要兩個欄位即可吧？",
+          "state": "open",
+          "reason": "「新增來源那個 modal,應該只要兩個欄位即可吧？」:對話框只留兩欄。接手 BL-838(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 2,
+          "sentence": "一個是名稱，一個是選顏色",
+          "state": "open",
+          "reason": "「一個是名稱，一個是選顏色」:兩欄就是名稱與選顏色。接手 BL-838(本項,排 0.1.0-beta.168、該做的項)"
+        }
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-839",
+      "oldIds": [],
+      "title": "多台一起做時,user 對任何一台說的每一則都要對到待辦並追到收尾:合回點逐台對,送出了卻沒進到對話的也抓得到",
+      "kind": "user-directed",
+      "status": "in-progress",
+      "order": 137,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-22「確保所有我要求的東西都有好好追蹤直到完美收尾」)",
+      "rootCause": "user-messages-to-other-sessions-not-reconciled-at-merge-point",
+      "goalLink": {
+        "none": "八塊的「不遺漏」由合回點的訊息登記管,只管協調的那一台;這項把同一條擴到每一台,組成欄沒有單列"
+      },
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "確保你和其他所有 session都沒有因為我直接傳送訊息而造成該做的任務遺漏、中斷或是換掉，確保所有我要求的東西都有好好追蹤直到完美收尾",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T11:55:54.089Z(雲端 session,user 親口,工作途中送來)",
+          "goal": {
+            "notTaken": "多台協作時訊息登記這一件事,不遺漏與 G7 同向,不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "那五件事我不是都回答過你了嗎？你要不要查證？你是不是都把我的話當耳邊風",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T11:27:51.850Z(雲端 session,user 親口,協調者把答過的題又拿去問)",
+          "goal": {
+            "notTaken": "出題前先讀完訊息這一件事,與 G3 同向"
+          }
+        }
+      ],
+      "suggestion": "① 清點工具收進 repo:讀對話紀錄與排隊紀錄,列每則的送出時間、收到時間、有沒有進到對話;② 合回點 manifest.sessions 的每一台可附清點檔,每則都要對到待辦的 source 或標非任務,沒對到 → 紅;送出了卻沒進到對話 → 紅;③ 協調者把題目給 user 前先讀完佇列、重跑清點,答過的不再問;④ 收尾時交一份總帳:每則原話 → 待辦 → 狀態 → 證據",
+      "evidence": [
+        "2026-12-22 協調者查證:user 14:32–17:05(台灣)送的五則,協調那一台 19:36 才收到,中間照舊把第四題列成沒回答;送出時間在對話紀錄的排隊紀錄裡,進到對話的時間晚了約五小時",
+        "2026-12-22 十一台各自清點中,工具 v2 在交接夾 tools/asks-extract.py",
+        "found-by/user-followup"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "確保你和其他所有 session都沒有因為我直接傳送訊息而造成該做的任務遺漏、中斷或是換掉，確保所有我要求的東西都有好好追蹤直到完美收尾",
+          "state": "open",
+          "reason": "「確保你和其他所有 session都沒有因為我直接傳送訊息而造成該做的任務遺漏、中斷或是換掉，確保所有我要求的東西都有好好追蹤直到完美收尾」:十一台都在清點,中斷過的逐台確認接回;檢查加進合回點。接手 BL-839(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 1,
+          "sentence": "那五件事我不是都回答過你了嗎？",
+          "state": "open",
+          "reason": "「那五件事我不是都回答過你了嗎？」:查證屬實:答案早就送出,協調者晚了約五小時才收到。接手 BL-839(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 1,
+          "sentence": "你要不要查證？",
+          "state": "open",
+          "reason": "「你要不要查證？」:已查,根因寫在 evidence 第一條。接手 BL-839(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 1,
+          "sentence": "你是不是都把我的話當耳邊風",
+          "state": "open",
+          "reason": "「你是不是都把我的話當耳邊風」:出題前先讀完佇列並重跑清點,寫進 suggestion ③。接手 BL-839(本項,排 0.1.0-beta.168、該做的項)"
+        }
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-840",
+      "oldIds": [],
+      "title": "樹狀清單一開始是空的,之後才有資料時,沒有任何一列能用 Tab 走進去",
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "tree-roving-tabindex-not-seeded-when-initially-empty",
+      "valueGate": "①",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "orderReason": "排 0.1.0-beta.168。①:先空後載入的樹(一般產品的常態)鍵盤進不去",
+      "suggestion": "可走到的那一列不要只在掛載時決定:列出現而沒有任何一列是 Tab 進入點時,第一列補上。加一則先空後載入的探針,按 Tab 要進到第一列;弄壞 → 紅",
+      "evidence": [
+        "2026-12-22 核對時發現:packages/design-system/src/components/TreeView/tree-view.tsx 的 Tab 進入點只在掛載時決定",
+        "found-by/review"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-841",
+      "title": "規格正本從頭收斂一次:同一件事只留一個主人,並落實使用者逐題的取捨",
+      "kind": "user-directed",
+      "status": "in-progress",
+      "order": 138,
+      "orderReason": "排 0.1.0-beta.168(BL-808 的規格那一半;使用者 2026-12-22 逐題回覆)",
+      "rootCause": "spec-same-rule-many-owners",
+      "oldIds": [],
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "評分和滑桿和分段控制沒有純顯示的定義嗎？\n04-001,05-003,06-001,08-002,03-009,02-032,01-002,14-061都照你建議\n還有其他題目？\n02-031 我們當初不是有規範過不在意手機嗎？手機就是直接沿用桌機的 ui/ux？為何還要問我？\n14-015具體說明\n02-045其他產品怎麼做？通常星等是必填吧？所以選了本來就不能清除？查證\n03-012 都用tertiary\n03-013可以停用也可以在此情況隱藏按鈕，看怎樣好照你建議，但反正滑到日期都會解釋為何不能點\n03-017照你建議\n06-008照你建議\n06-011看怎樣符合我們一致的ds設計語言且不違背世界級的設計就照你建議\n07-019甲\n09-011照你建議\n10-008預設乙，但消費者想要再補上大標題也不限制吧？\n10-018照你建議\n10-019整個ds應該有定義過三種尺寸的用槍時機吧？查證\n14-018看不懂你在講什麼，圖解\n14-021圖解\n15-006照你建議",
+          "ref": "session session_01HSRtrBuZR74hNEEXuVtMg2 2026-12-22T05:41:18.944Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "逐題的設計取捨;要求規格一致與 G9 同向,不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "我認為輪播元件可以照你建議，但是\n為何我們輪播會提供箭頭在外的範例以及白底的範例？\n此外表示這個輪播元件也會跟 toast/alert一樣會有固定套用dark/light mode的設計？取決於其底色？還是怎樣？\n02-003研究一下純顯示是否直接跟唯讀一樣的顯示值的方式即可，不延伸其他問題包括對齊問題似乎就可以一致？可能更ssot?然後滑桿按照類似邏輯應該也是顯示值即可？\n02-045照你建議\n10-019主內容預設用sm",
+          "ref": "session session_01HSRtrBuZR74hNEEXuVtMg2 2026-12-22T06:31:54.743Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "逐題的設計取捨;要求規格一致與 G9 同向,不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "為何行尾的字體大小不同？合理原因是什麼？",
+          "ref": "session session_01HSRtrBuZR74hNEEXuVtMg2 2026-12-22T08:00:14.560Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "逐題的設計取捨;要求規格一致與 G9 同向,不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "我還是覺得你這個範例很怪\n\n通常右邊會有箭頭的選項都是 key value的設計\n然後會把value和箭頭一起放在按鈕列吧？然後你這個同類型項目的選單一下右邊放tag一下放按鈕，根本沒有規律，實務設計上根本不會這樣做好嗎？你做這些有按照設計和工作規範在做嗎",
+          "ref": "session session_01HSRtrBuZR74hNEEXuVtMg2 2026-12-22T08:09:18.837Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "逐題的設計取捨;要求規格一致與 G9 同向,不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "但底下是照片其實就是跟深色模式一樣用淺色點吧？這樣是否更ssot?像我們的輪播不是都會蓋一在照片上層深色遮罩嗎？仔細研究查證",
+          "ref": "session session_01HSRtrBuZR74hNEEXuVtMg2 2026-12-22T09:53:10.973Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "逐題的設計取捨;要求規格一致與 G9 同向,不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "還是可以ai或人為根據背景圖片自動判斷要用深色模式還是淺色模式？\n看底下是照片或是頁面或是卡片怎樣最ssot?",
+          "ref": "session session_01HSRtrBuZR74hNEEXuVtMg2 2026-12-22T10:19:51.574Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "逐題的設計取捨;要求規格一致與 G9 同向,不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "我的意思是輪播整個東西不是也可以固定主題嗎？\n如果背景是淺色的，那就固定light主題的樣子，所以下方圓點和左右箭頭都會是跟卡片，淺色模式一樣\n如果背景是深色的，那就是固定dark主題的樣子，所以下方圓點和左右箭頭都會是跟卡片，深色模式一樣\n這樣的話怎樣最ssot?合理吧？",
+          "ref": "session session_01HSRtrBuZR74hNEEXuVtMg2 2026-12-22T10:26:39.304Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "逐題的設計取捨;要求規格一致與 G9 同向,不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "不太想要帶一塊底色，然後我覺得有照片的輪播預設應該固定深色主題，然後應該建議操盤手自己產出不會跟 UI 混在一起的素材？\n反正確保我們這邊有一致的ds設計語言且SSOT",
+          "ref": "session session_01HSRtrBuZR74hNEEXuVtMg2 2026-12-22T10:33:38.812Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "逐題的設計取捨;要求規格一致與 G9 同向,不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "都照你建議圓點帶底好了，確保最SSOT \n此外，箭頭按鈕應該沒有陰影對吧？確認一下？",
+          "ref": "session session_01HSRtrBuZR74hNEEXuVtMg2 2026-12-22T10:46:55.658Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "逐題的設計取捨;要求規格一致與 G9 同向,不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "為何按鈕列不是跟前面兩行垂直置中？",
+          "ref": "session session_01HSRtrBuZR74hNEEXuVtMg2 2026-12-22T10:47:47.971Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "逐題的設計取捨;要求規格一致與 G9 同向,不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "「確認過了：箭頭在平常、滑過、聚焦時都沒有陰影，深淺色模式都一樣，程式碼裡也沒有。這點我會寫進檢查。接著做帶底的圓點。」為何需要檢查？",
+          "ref": "session session_01HSRtrBuZR74hNEEXuVtMg2 2026-12-22T10:48:42.680Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "逐題的設計取捨;要求規格一致與 G9 同向,不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "那個圓點的設計規格包括間距給我一下，用圖解",
+          "ref": "session session_01HSRtrBuZR74hNEEXuVtMg2 2026-12-22T10:49:41.436Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "逐題的設計取捨;要求規格一致與 G9 同向,不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "為何這個左右內距不是一樣都是6？理由是什麼？",
+          "ref": "session session_01HSRtrBuZR74hNEEXuVtMg2 2026-12-22T10:51:42.119Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "逐題的設計取捨;要求規格一致與 G9 同向,不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "是否只有背景是照片的才需要在圓點外包一個底？然後背景是照片的上下頁切換按鈕客製化一下把邊框拿掉？\n\n然後上下頁切換座落在一般頁面上不是座落在背景上的按鈕配色就直接按照ds的配色不用客製化？但按鈕一樣可以維持圓形\n\n反正概念就是關於顏色的部分，我們有做了一些客製化來確保在有背景的底可以在各種情況清楚顯示，同時也讓操盤手可以選適合的輪播主題來搭配首圖，然後非背景圖的情境配色就是按照ds原則，只是在形狀上承襲了輪播的樣式來讓體驗一致\n\n合理嗎",
+          "ref": "session session_01HSRtrBuZR74hNEEXuVtMg2 2026-12-22T11:09:41.520Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "逐題的設計取捨;要求規格一致與 G9 同向,不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "墊的那個底跟照片上按鈕的底的color token是同一個對嗎？\n\n好奇黑色圓點和白色圓點對齊的是？",
+          "ref": "session session_01HSRtrBuZR74hNEEXuVtMg2 2026-12-22T11:16:20.796Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "逐題的設計取捨;要求規格一致與 G9 同向,不另開目標"
+          }
+        }
+      ],
+      "suggestion": "題目都已照使用者回覆做進程式與規格;剩下併進這一版並過 CI。",
+      "evidence": [
+        "約 100 份規格逐份讀過,467 條只改文字的重複、過期、互相矛盾已收斂,對照表隨交件;檢查 governance:check、owner-claims 通過",
+        "found-by/not-user-followup: 使用者逐題回覆我列出的規格取捨,不是追問已回報的事"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "評分和滑桿和分段控制沒有純顯示的定義嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:91",
+              "anchor": "view = 同一個值、沒有灰框"
+            },
+            {
+              "at": "packages/design-system/src/components/Slider/slider.spec.md:213",
+              "anchor": "來源:user 2026-12-22「02-003"
+            },
+            {
+              "at": "packages/design-system/src/components/Rating/rating.spec.md:54",
+              "anchor": "`<Field mode=\"readonly\">` 與 `<Field mode=\"view\">` 內自動成立"
+            }
+          ],
+          "reason": "「評分和滑桿和分段控制沒有純顯示的定義嗎？」:答:評分原本有唯讀精簡版、沒寫純顯示;滑桿與分段控制兩種都沒有。使用者隨後定案:兩種狀態都只顯示值,三份規格都補上"
+        },
+        {
+          "source": 0,
+          "sentence": "04-001,05-003,06-001,08-002,03-009,02-032,01-002,14-061都照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:362",
+              "anchor": "寬見下方「寬」(360)"
+            },
+            {
+              "at": "packages/design-system/src/components/Dialog/dialog.spec.md:161",
+              "anchor": "超過 3 步或接近全螢幕的流程照「禁止事項」改獨立頁面"
+            },
+            {
+              "at": "packages/design-system/src/components/Button/button.spec.md:229",
+              "anchor": "點下去就執行，**後面**沒有下一層確認"
+            },
+            {
+              "at": "packages/design-system/src/components/InlineEdit/inline-edit.tsx:458",
+              "anchor": "? (isEmpty ? (editable ? placeholder : readonlyEmptyDisplay) : String(value))"
+            },
+            {
+              "at": "packages/design-system/src/components/Select/select.spec.md:32",
+              "anchor": "Select **只有一條實作**"
+            },
+            {
+              "at": "packages/design-system/src/components/DatePicker/date-picker.tsx:654",
+              "anchor": "還沒選日、今天又不可選時先選的時間:記著等選日"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:198",
+              "anchor": "垂直輪播改在右側中央直排(user 2026-12-22"
+            }
+          ],
+          "reason": "「04-001,05-003,06-001,08-002,03-009,02-032,01-002,14-061都照你建議」:逐題照建議落地:行事曆寬度、對話框步驟上限、按鈕確認的寫法、手機下拉沒選時顯示提示字、日期欄不把不可選的今天寫進去、就地編輯不可改時顯示「-」。14-061 沒有這一題,推測是 14-016(直向輪播的指示點)的筆誤,照 14-016 的建議做"
+        },
+        {
+          "source": 0,
+          "sentence": "還有其他題目？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:91",
+              "anchor": "view = 同一個值、沒有灰框"
+            },
+            {
+              "at": "packages/design-system/src/components/Rating/rating.spec.md:183",
+              "anchor": "來源:user 2026-12-22「02-045照你建議」"
+            },
+            {
+              "at": "packages/design-system/src/components/Tabs/tabs.spec.md:138",
+              "anchor": "10-019主內容預設用sm"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:159",
+              "anchor": "投影片以文字為主(顧客評語、公告卡)時用"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:198",
+              "anchor": "垂直輪播改在右側中央直排(user 2026-12-22"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:115",
+              "anchor": "| 文字卡(`arrowPlacement=\"outside\"` 時的預設) | `inherit` |"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:167",
+              "anchor": "- **站在照片上的底色與邊框**:`bg-surface-raised`(不透明)"
+            }
+          ],
+          "reason": "「還有其他題目？」:答:有,還有 7 題(02-003、02-045、10-019、14-015、14-016、14-018、14-021),已逐題附圖說明,使用者都回覆了"
+        },
+        {
+          "source": 0,
+          "sentence": "02-031 我們當初不是有規範過不在意手機嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Select/select.spec.md:32",
+              "anchor": "Select **只有一條實作**"
+            }
+          ],
+          "reason": "「02-031 我們當初不是有規範過不在意手機嗎？」:答:對,規範早就有,是我漏查。單選下拉改成手機沿用桌機那一套"
+        },
+        {
+          "source": 0,
+          "sentence": "手機就是直接沿用桌機的 ui/ux？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Select/select.spec.md:32",
+              "anchor": "Select **只有一條實作**"
+            }
+          ],
+          "reason": "「手機就是直接沿用桌機的 ui/ux？」:答:對。單選下拉只留一條實作,不分裝置"
+        },
+        {
+          "source": 0,
+          "sentence": "為何還要問我？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Select/select.spec.md:32",
+              "anchor": "我們當初不是有規範過不在意手機嗎？"
+            }
+          ],
+          "reason": "「為何還要問我？」:答:不該問,規範已經有答案。原話與原因記在 select.spec"
+        },
+        {
+          "source": 0,
+          "sentence": "14-015具體說明",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:115",
+              "anchor": "| 文字卡(`arrowPlacement=\"outside\"` 時的預設) | `inherit` |"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:247",
+              "anchor": "**照片上自己帶底**:整排點墊一塊不透明的"
+            }
+          ],
+          "reason": "「14-015具體說明」:答:14-015 是指示點放在頁面底色上看不見。後來定案:指示點自己帶底,顏色由整個輪播的主題決定"
+        },
+        {
+          "source": 0,
+          "sentence": "02-045其他產品怎麼做？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Rating/rating.spec.md:183",
+              "anchor": "來源:user 2026-12-22「02-045照你建議」"
+            }
+          ],
+          "reason": "「02-045其他產品怎麼做？」:答:Ant Design 預設可以再點一次清除;查證結果寫在 rating.spec 的清除段"
+        },
+        {
+          "source": 0,
+          "sentence": "通常星等是必填吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Rating/rating.spec.md:183",
+              "anchor": "來源:user 2026-12-22「02-045照你建議」"
+            }
+          ],
+          "reason": "「通常星等是必填吧？」:答:不一定。必填與選填都有,所以依欄位是不是必填分開定"
+        },
+        {
+          "source": 0,
+          "sentence": "所以選了本來就不能清除？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Rating/rating.spec.md:183",
+              "anchor": "來源:user 2026-12-22「02-045照你建議」"
+            }
+          ],
+          "reason": "「所以選了本來就不能清除？」:答:必填的評過不能清,選填的再點同一顆就清除"
+        },
+        {
+          "source": 0,
+          "sentence": "查證",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Rating/rating.spec.md:183",
+              "anchor": "來源:user 2026-12-22「02-045照你建議」"
+            }
+          ],
+          "reason": "「查證」:查證了 Ant Design 的評分元件,來源連結寫在 rating.spec 的清除段"
+        },
+        {
+          "source": 0,
+          "sentence": "03-012 都用tertiary",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/TimePicker/time-picker.spec.md:174",
+              "anchor": "user 2026-12-22「03-012 都用tertiary」"
+            }
+          ],
+          "reason": "「03-012 都用tertiary」:已落到規格與程式,見落地處"
+        },
+        {
+          "source": 0,
+          "sentence": "03-013可以停用也可以在此情況隱藏按鈕，看怎樣好照你建議，但反正滑到日期都會解釋為何不能點",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/TimePicker/now-button.tsx:3",
+              "anchor": "現在不可選時停用,Tooltip 說明原因"
+            }
+          ],
+          "reason": "「03-013可以停用也可以在此情況隱藏按鈕，看怎樣好照你建議，但反正滑到日期都會解釋為何不能點」:已落到規格與程式,見落地處"
+        },
+        {
+          "source": 0,
+          "sentence": "03-017照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DatePicker/date-picker.stories.tsx:485",
+              "anchor": "export const ArrowDownOpensNonTypeable"
+            }
+          ],
+          "reason": "「03-017照你建議」:已落到規格與程式,見落地處"
+        },
+        {
+          "source": 0,
+          "sentence": "06-008照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SelectMenu/select-menu.spec.md:69",
+              "anchor": "選項數量的門檻只寫在這裡"
+            }
+          ],
+          "reason": "「06-008照你建議」:已落到規格與程式,見落地處"
+        },
+        {
+          "source": 0,
+          "sentence": "06-011看怎樣符合我們一致的ds設計語言且不違背世界級的設計就照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SelectMenu/select-menu.spec.md:382",
+              "anchor": "**勾選 / 取消反白的那一項**"
+            }
+          ],
+          "reason": "「06-011看怎樣符合我們一致的ds設計語言且不違背世界級的設計就照你建議」:已落到規格與程式,見落地處"
+        },
+        {
+          "source": 0,
+          "sentence": "07-019甲",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SortableList/sortable-list.spec.md:90",
+              "anchor": "可點的列(例:固定在第一個的檢視,點了照樣切過去)維持正文色"
+            }
+          ],
+          "reason": "「07-019甲」:已落到規格與程式,見落地處"
+        },
+        {
+          "source": 0,
+          "sentence": "09-011照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/TreeView/tree-view.spec.md:437",
+              "anchor": "或宣告 `acceptsChildren` 的空資料夾"
+            }
+          ],
+          "reason": "「09-011照你建議」:已落到規格與程式,見落地處"
+        },
+        {
+          "source": 0,
+          "sentence": "10-008預設乙，但消費者想要再補上大標題也不限制吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md:48",
+              "anchor": "**預設:頁首放麵包屑,末位就是頁名,主區不再放大標題**"
+            }
+          ],
+          "reason": "「10-008預設乙，但消費者想要再補上大標題也不限制吧？」:答:不限制。預設只放麵包屑,要再放大標題也可以,規格寫明不禁止"
+        },
+        {
+          "source": 0,
+          "sentence": "10-018照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Tabs/tabs.spec.md:45",
+              "anchor": "同一個客戶、工作區底下的平行內容用 Tabs"
+            }
+          ],
+          "reason": "「10-018照你建議」:已落到規格與程式,見落地處"
+        },
+        {
+          "source": 0,
+          "sentence": "10-019整個ds應該有定義過三種尺寸的用槍時機吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Tabs/tabs.spec.md:138",
+              "anchor": "10-019主內容預設用sm"
+            }
+          ],
+          "reason": "「10-019整個ds應該有定義過三種尺寸的用槍時機吧？」:答:有,三種尺寸的用途表在 tabs.spec 的 Size 段;主內容區當時沒寫,使用者隨後定用 sm"
+        },
+        {
+          "source": 0,
+          "sentence": "查證",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Tabs/tabs.spec.md:138",
+              "anchor": "10-019主內容預設用sm"
+            }
+          ],
+          "reason": "「查證」:查證結果:三種尺寸的用途表已在 tabs.spec 的 Size 段;主內容區原本沒寫,使用者隨後定用 sm"
+        },
+        {
+          "source": 0,
+          "sentence": "14-018看不懂你在講什麼，圖解",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:159",
+              "anchor": "投影片以文字為主(顧客評語、公告卡)時用"
+            }
+          ],
+          "reason": "「14-018看不懂你在講什麼，圖解」:答:14-018 是箭頭壓到文字。附圖說明後使用者同意照建議:文字卡的箭頭移到外側"
+        },
+        {
+          "source": 0,
+          "sentence": "14-021圖解",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:167",
+              "anchor": "- **站在照片上的底色與邊框**:`bg-surface-raised`(不透明)"
+            }
+          ],
+          "reason": "「14-021圖解」:答:14-021 是深色模式的箭頭底色半透明,疊在照片上看不清。附圖說明後使用者同意照建議:改成不透明"
+        },
+        {
+          "source": 0,
+          "sentence": "15-006照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field.spec.md:468",
+              "anchor": "user 2026-12-22「15-006照你建議」= 維持現狀"
+            }
+          ],
+          "reason": "「15-006照你建議」:已落到規格與程式,見落地處"
+        },
+        {
+          "source": 1,
+          "sentence": "我認為輪播元件可以照你建議，但是",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:198",
+              "anchor": "垂直輪播改在右側中央直排(user 2026-12-22"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:115",
+              "anchor": "| 文字卡(`arrowPlacement=\"outside\"` 時的預設) | `inherit` |"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:159",
+              "anchor": "投影片以文字為主(顧客評語、公告卡)時用"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:167",
+              "anchor": "- **站在照片上的底色與邊框**:`bg-surface-raised`(不透明)"
+            }
+          ],
+          "reason": "「我認為輪播元件可以照你建議，但是」:已落到規格與程式,見落地處"
+        },
+        {
+          "source": 1,
+          "sentence": "為何我們輪播會提供箭頭在外的範例以及白底的範例？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:159",
+              "anchor": "投影片以文字為主(顧客評語、公告卡)時用"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:115",
+              "anchor": "| 文字卡(`arrowPlacement=\"outside\"` 時的預設) | `inherit` |"
+            }
+          ],
+          "reason": "「為何我們輪播會提供箭頭在外的範例以及白底的範例？」:答:投影片是文字時箭頭疊上去會蓋住字,所以放外側;評語卡的底是頁面底色不是照片,白點會看不見"
+        },
+        {
+          "source": 1,
+          "sentence": "此外表示這個輪播元件也會跟 toast/alert一樣會有固定套用dark/light mode的設計？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:115",
+              "anchor": "| 文字卡(`arrowPlacement=\"outside\"` 時的預設) | `inherit` |"
+            }
+          ],
+          "reason": "「此外表示這個輪播元件也會跟 toast/alert一樣會有固定套用dark/light mode的設計？」:答:照片輪播整個固定深色主題,文字卡輪播跟著頁面走(當時只有指示點那一塊,後來使用者改成整個輪播)"
+        },
+        {
+          "source": 1,
+          "sentence": "取決於其底色？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:115",
+              "anchor": "| 文字卡(`arrowPlacement=\"outside\"` 時的預設) | `inherit` |"
+            }
+          ],
+          "reason": "「取決於其底色？」:答:對,看投影片是照片、亮底素材還是文字卡,由 Carousel 的 theme 指定"
+        },
+        {
+          "source": 1,
+          "sentence": "還是怎樣？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:115",
+              "anchor": "| 文字卡(`arrowPlacement=\"outside\"` 時的預設) | `inherit` |"
+            }
+          ],
+          "reason": "「還是怎樣？」:答:照片固定深色主題,亮底素材可固定淺色,文字卡跟著頁面走"
+        },
+        {
+          "source": 1,
+          "sentence": "02-003研究一下純顯示是否直接跟唯讀一樣的顯示值的方式即可，不延伸其他問題包括對齊問題似乎就可以一致？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:91",
+              "anchor": "view = 同一個值、沒有灰框"
+            },
+            {
+              "at": "packages/design-system/src/components/Slider/slider.spec.md:213",
+              "anchor": "來源:user 2026-12-22「02-003"
+            }
+          ],
+          "reason": "「02-003研究一下純顯示是否直接跟唯讀一樣的顯示值的方式即可，不延伸其他問題包括對齊問題似乎就可以一致？」:答:可以。唯讀與純顯示用同一個值,差別只有唯讀那圈灰底框;對齊沒有另外動"
+        },
+        {
+          "source": 1,
+          "sentence": "可能更ssot?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:91",
+              "anchor": "view = 同一個值、沒有灰框"
+            }
+          ],
+          "reason": "「可能更ssot?」:答:對。三個控件改成共用同一條規則,只寫在 field-controls 的 Mode 段"
+        },
+        {
+          "source": 1,
+          "sentence": "然後滑桿按照類似邏輯應該也是顯示值即可？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Slider/slider.spec.md:213",
+              "anchor": "來源:user 2026-12-22「02-003"
+            }
+          ],
+          "reason": "「然後滑桿按照類似邏輯應該也是顯示值即可？」:答:對。滑桿只顯示數值,區間寫「20 – 60」"
+        },
+        {
+          "source": 1,
+          "sentence": "02-045照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Rating/rating.spec.md:183",
+              "anchor": "來源:user 2026-12-22「02-045照你建議」"
+            }
+          ],
+          "reason": "「02-045照你建議」:已落到規格與程式,見落地處"
+        },
+        {
+          "source": 1,
+          "sentence": "10-019主內容預設用sm",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Tabs/tabs.spec.md:138",
+              "anchor": "10-019主內容預設用sm"
+            }
+          ],
+          "reason": "「10-019主內容預設用sm」:已落到規格與程式,見落地處"
+        },
+        {
+          "source": 2,
+          "sentence": "為何行尾的字體大小不同？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:96",
+              "anchor": "行尾的純文字"
+            }
+          ],
+          "reason": "「為何行尾的字體大小不同？」:答:範例把文字放進了只給按鈕、箭頭、快捷鍵的位置,那一格不替文字調字級。範例改掉,規則本來就在 row-suffix"
+        },
+        {
+          "source": 2,
+          "sentence": "合理原因是什麼？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:96",
+              "anchor": "行尾的純文字"
+            }
+          ],
+          "reason": "「合理原因是什麼？」:答:沒有合理原因,是範例放錯位置"
+        },
+        {
+          "source": 3,
+          "sentence": "我還是覺得你這個範例很怪",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Menu/menu-item.spec.md:113",
+              "anchor": "同一組選項右邊放同一種東西"
+            },
+            {
+              "at": "packages/design-system/src/components/Menu/menu-item.stories.tsx:188",
+              "anchor": "export const DisabledRowDimsOnce"
+            }
+          ],
+          "reason": "「我還是覺得你這個範例很怪」:認同。範例拆成操作選單與合約清單兩份真實選單"
+        },
+        {
+          "source": 3,
+          "sentence": "通常右邊會有箭頭的選項都是 key value的設計",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Menu/menu-item.spec.md:113",
+              "anchor": "同一組選項右邊放同一種東西"
+            }
+          ],
+          "reason": "「通常右邊會有箭頭的選項都是 key value的設計」:答:對。會打開下一層的選項,值與箭頭放在一起,寫進 menu-item"
+        },
+        {
+          "source": 3,
+          "sentence": "然後會把value和箭頭一起放在按鈕列吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Menu/menu-item.spec.md:113",
+              "anchor": "同一組選項右邊放同一種東西"
+            }
+          ],
+          "reason": "「然後會把value和箭頭一起放在按鈕列吧？」:答:對,值與箭頭都放在列尾"
+        },
+        {
+          "source": 3,
+          "sentence": "然後你這個同類型項目的選單一下右邊放tag一下放按鈕，根本沒有規律，實務設計上根本不會這樣做好嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Menu/menu-item.spec.md:113",
+              "anchor": "同一組選項右邊放同一種東西"
+            },
+            {
+              "at": "packages/design-system/src/components/Menu/menu-item.stories.tsx:188",
+              "anchor": "export const DisabledRowDimsOnce"
+            }
+          ],
+          "reason": "「然後你這個同類型項目的選單一下右邊放tag一下放按鈕，根本沒有規律，實務設計上根本不會這樣做好嗎？」:認同。規則寫進 menu-item:同一組選項右邊只放同一種東西;範例照改"
+        },
+        {
+          "source": 3,
+          "sentence": "你做這些有按照設計和工作規範在做嗎",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Menu/menu-item.spec.md:113",
+              "anchor": "同一組選項右邊放同一種東西"
+            },
+            {
+              "at": "packages/design-system/src/components/Menu/menu-item.stories.tsx:188",
+              "anchor": "export const DisabledRowDimsOnce"
+            }
+          ],
+          "reason": "「你做這些有按照設計和工作規範在做嗎」:答:那則範例沒有照「範例用真實產品情境」做,已重做並補上規則"
+        },
+        {
+          "source": 4,
+          "sentence": "但底下是照片其實就是跟深色模式一樣用淺色點吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:113",
+              "anchor": "| 照片、影片(箭頭疊在內容上時的預設) | `dark` |"
+            }
+          ],
+          "reason": "「但底下是照片其實就是跟深色模式一樣用淺色點吧？」:答:對。照片輪播固定用深色主題,點跟頁面上的用同一個顏色"
+        },
+        {
+          "source": 4,
+          "sentence": "這樣是否更ssot?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:113",
+              "anchor": "| 照片、影片(箭頭疊在內容上時的預設) | `dark` |"
+            }
+          ],
+          "reason": "「這樣是否更ssot?」:答:是。原本照片上另外指定白色,現在只剩一種顏色來源"
+        },
+        {
+          "source": 4,
+          "sentence": "像我們的輪播不是都會蓋一在照片上層深色遮罩嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:133",
+              "anchor": "元件不替照片加遮罩,也不判斷照片明暗"
+            }
+          ],
+          "reason": "「像我們的輪播不是都會蓋一在照片上層深色遮罩嗎？」:答:不是,元件本身沒有遮罩,那層是主視覺範例為了文字自己畫的;規格寫明元件不加遮罩"
+        },
+        {
+          "source": 4,
+          "sentence": "仔細研究查證",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:113",
+              "anchor": "| 照片、影片(箭頭疊在內容上時的預設) | `dark` |"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:133",
+              "anchor": "元件不替照片加遮罩,也不判斷照片明暗"
+            }
+          ],
+          "reason": "「仔細研究查證」:查了自己的程式與 Toast、檔案檢視的做法,也讀了 Bootstrap、Carbon、Ant Design、Swiper、Apple 的原始資料"
+        },
+        {
+          "source": 5,
+          "sentence": "還是可以ai或人為根據背景圖片自動判斷要用深色模式還是淺色模式？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:133",
+              "anchor": "元件不替照片加遮罩,也不判斷照片明暗"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:130",
+              "anchor": "**照片怎麼準備**(user 2026-12-22"
+            }
+          ],
+          "reason": "「還是可以ai或人為根據背景圖片自動判斷要用深色模式還是淺色模式？」:答:技術上可以,但不做。同一組照片逐張判斷會讓顏色跳來跳去,跨網域的圖也讀不到像素;改成整個輪播選一次主題,並寫明照片怎麼準備"
+        },
+        {
+          "source": 5,
+          "sentence": "看底下是照片或是頁面或是卡片怎樣最ssot?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:109",
+              "anchor": "主題設在整個輪播上,只設一次"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:113",
+              "anchor": "| 照片、影片(箭頭疊在內容上時的預設) | `dark` |"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:115",
+              "anchor": "| 文字卡(`arrowPlacement=\"outside\"` 時的預設) | `inherit` |"
+            }
+          ],
+          "reason": "「看底下是照片或是頁面或是卡片怎樣最ssot?」:答:主題設在整個輪播一次最一致:照片固定深色、文字卡跟著頁面走"
+        },
+        {
+          "source": 6,
+          "sentence": "我的意思是輪播整個東西不是也可以固定主題嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:109",
+              "anchor": "主題設在整個輪播上,只設一次"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.stories.tsx:249",
+              "anchor": "export const ThemeCoversWholeCarousel"
+            }
+          ],
+          "reason": "「我的意思是輪播整個東西不是也可以固定主題嗎？」:答:對,照做。主題改設在整個輪播,箭頭、指示點、照片上的字一起跟著走"
+        },
+        {
+          "source": 6,
+          "sentence": "如果背景是淺色的，那就固定light主題的樣子，所以下方圓點和左右箭頭都會是跟卡片，淺色模式一樣",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:114",
+              "anchor": "| 整組都是亮底素材(白底商品照、明亮的風景) | `light` |"
+            }
+          ],
+          "reason": "「如果背景是淺色的，那就固定light主題的樣子，所以下方圓點和左右箭頭都會是跟卡片，淺色模式一樣」:照做:theme 寫 light,箭頭與指示點跟淺色模式的卡片一樣"
+        },
+        {
+          "source": 6,
+          "sentence": "如果背景是深色的，那就是固定dark主題的樣子，所以下方圓點和左右箭頭都會是跟卡片，深色模式一樣",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:113",
+              "anchor": "| 照片、影片(箭頭疊在內容上時的預設) | `dark` |"
+            }
+          ],
+          "reason": "「如果背景是深色的，那就是固定dark主題的樣子，所以下方圓點和左右箭頭都會是跟卡片，深色模式一樣」:照做:預設就是 dark,箭頭與指示點跟深色模式的卡片一樣"
+        },
+        {
+          "source": 6,
+          "sentence": "這樣的話怎樣最ssot?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:109",
+              "anchor": "主題設在整個輪播上,只設一次"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.stories.tsx:249",
+              "anchor": "export const ThemeCoversWholeCarousel"
+            }
+          ],
+          "reason": "「這樣的話怎樣最ssot?」:答:你這個做法最一致,主題只在一個地方設定;有範例守著"
+        },
+        {
+          "source": 6,
+          "sentence": "合理吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:109",
+              "anchor": "主題設在整個輪播上,只設一次"
+            }
+          ],
+          "reason": "「合理吧？」:答:合理,照做"
+        },
+        {
+          "source": 7,
+          "sentence": "不太想要帶一塊底色，然後我覺得有照片的輪播預設應該固定深色主題，然後應該建議操盤手自己產出不會跟 UI 混在一起的素材？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:247",
+              "anchor": "**照片上自己帶底**:整排點墊一塊不透明的"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:113",
+              "anchor": "| 照片、影片(箭頭疊在內容上時的預設) | `dark` |"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:130",
+              "anchor": "**照片怎麼準備**(user 2026-12-22"
+            }
+          ],
+          "reason": "「不太想要帶一塊底色，然後我覺得有照片的輪播預設應該固定深色主題，然後應該建議操盤手自己產出不會跟 UI 混在一起的素材？」:照片輪播預設固定深色主題、規格加上照片怎麼準備都照做;墊底色這一點使用者看過並排圖後改為要墊(下一則)"
+        },
+        {
+          "source": 7,
+          "sentence": "反正確保我們這邊有一致的ds設計語言且SSOT",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:109",
+              "anchor": "主題設在整個輪播上,只設一次"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.stories.tsx:249",
+              "anchor": "export const ThemeCoversWholeCarousel"
+            }
+          ],
+          "reason": "「反正確保我們這邊有一致的ds設計語言且SSOT」:照做:三種顏色只由同一個主題設定決定,有範例守著"
+        },
+        {
+          "source": 8,
+          "sentence": "都照你建議圓點帶底好了，確保最SSOT",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:247",
+              "anchor": "**照片上自己帶底**:整排點墊一塊不透明的"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.stories.tsx:249",
+              "anchor": "export const ThemeCoversWholeCarousel"
+            }
+          ],
+          "reason": "「都照你建議圓點帶底好了，確保最SSOT」:照做:照片上的指示點整排墊一塊不透明的底,跟箭頭同一個底色(頁面與卡片上要不要墊,最後一則改成不墊)"
+        },
+        {
+          "source": 8,
+          "sentence": "此外，箭頭按鈕應該沒有陰影對吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:166",
+              "anchor": "- 為什麼 tertiary:`border-border`、無陰影"
+            }
+          ],
+          "reason": "「此外，箭頭按鈕應該沒有陰影對吧？」:答:對,沒有陰影。深淺色、平常、滑過、聚焦都實量過"
+        },
+        {
+          "source": 8,
+          "sentence": "確認一下？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:166",
+              "anchor": "- 為什麼 tertiary:`border-border`、無陰影"
+            }
+          ],
+          "reason": "「確認一下？」:確認過:陰影全部是 none,程式碼裡也沒有"
+        },
+        {
+          "source": 9,
+          "sentence": "為何按鈕列不是跟前面兩行垂直置中？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.stories.tsx:102",
+              "anchor": "按鈕比一行字高,對「品名 + 價格」兩行的中間"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:16",
+              "anchor": "**一句話**:放在某一行的東西對那一行"
+            }
+          ],
+          "reason": "「為何按鈕列不是跟前面兩行垂直置中？」:答:範例沒照既有規則。按鈕比一行字高時本來就該對兩行的中間,範例已改"
+        },
+        {
+          "source": 10,
+          "sentence": "「確認過了：箭頭在平常、滑過、聚焦時都沒有陰影，深淺色模式都一樣，程式碼裡也沒有。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:166",
+              "anchor": "- 為什麼 tertiary:`border-border`、無陰影"
+            }
+          ],
+          "reason": "「「確認過了：箭頭在平常、滑過、聚焦時都沒有陰影，深淺色模式都一樣，程式碼裡也沒有。」:使用者引用我上一則回覆的原文,不是要求"
+        },
+        {
+          "source": 10,
+          "sentence": "這點我會寫進檢查。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.stories.tsx:249",
+              "anchor": "export const ThemeCoversWholeCarousel"
+            }
+          ],
+          "reason": "「這點我會寫進檢查。」:使用者引用我上一則回覆的原文;那條檢查已拿掉"
+        },
+        {
+          "source": 10,
+          "sentence": "接著做帶底的圓點。」",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:247",
+              "anchor": "**照片上自己帶底**:整排點墊一塊不透明的"
+            }
+          ],
+          "reason": "「接著做帶底的圓點。」」:使用者引用我上一則回覆的原文,不是要求"
+        },
+        {
+          "source": 10,
+          "sentence": "為何需要檢查？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.stories.tsx:249",
+              "anchor": "export const ThemeCoversWholeCarousel"
+            }
+          ],
+          "reason": "「為何需要檢查？」:答:不需要。沒有人改過陰影,也沒有出過錯,多一條檢查只增加維護;已拿掉,範例只守主題與底色"
+        },
+        {
+          "source": 11,
+          "sentence": "那個圓點的設計規格包括間距給我一下，用圖解",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:247",
+              "anchor": "**照片上自己帶底**:整排點墊一塊不透明的"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.anatomy.stories.tsx:343",
+              "anchor": "p-1.5(四邊 6px)"
+            }
+          ],
+          "reason": "「那個圓點的設計規格包括間距給我一下，用圖解」:已給圖解:底高 18、四邊內距 6、點 6、間距 6、目前這張寬 24、離邊 12"
+        },
+        {
+          "source": 12,
+          "sentence": "為何這個左右內距不是一樣都是6？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:247",
+              "anchor": "**照片上自己帶底**:整排點墊一塊不透明的"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.anatomy.stories.tsx:343",
+              "anchor": "p-1.5(四邊 6px)"
+            }
+          ],
+          "reason": "「為何這個左右內距不是一樣都是6？」:答:沒有好理由,已改成四邊都是 6"
+        },
+        {
+          "source": 12,
+          "sentence": "理由是什麼？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:247",
+              "anchor": "**照片上自己帶底**:整排點墊一塊不透明的"
+            }
+          ],
+          "reason": "「理由是什麼？」:答:原本左右 8 是照一般膠囊形的習慣抓的,沒有根據;改成 6 之後頭尾的點跟圓角同圓心,到邊緣每個方向等距"
+        },
+        {
+          "source": 13,
+          "sentence": "是否只有背景是照片的才需要在圓點外包一個底？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:117",
+              "anchor": "**站在照片上才客製**"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:247",
+              "anchor": "**照片上自己帶底**:整排點墊一塊不透明的"
+            }
+          ],
+          "reason": "「是否只有背景是照片的才需要在圓點外包一個底？」:答:對。指示點只有站在照片上才墊底,放在文字卡或頁面上不墊"
+        },
+        {
+          "source": 13,
+          "sentence": "然後背景是照片的上下頁切換按鈕客製化一下把邊框拿掉？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:121",
+              "anchor": "| 照片上(`theme` 是 `dark` 或 `light`) |"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:167",
+              "anchor": "- **站在照片上的底色與邊框**:`bg-surface-raised`(不透明)"
+            }
+          ],
+          "reason": "「然後背景是照片的上下頁切換按鈕客製化一下把邊框拿掉？」:照做:照片上的箭頭拿掉邊框,底不透明"
+        },
+        {
+          "source": 13,
+          "sentence": "然後上下頁切換座落在一般頁面上不是座落在背景上的按鈕配色就直接按照ds的配色不用客製化？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:122",
+              "anchor": "| 頁面或卡片上(`theme=\"inherit\"`"
+            }
+          ],
+          "reason": "「然後上下頁切換座落在一般頁面上不是座落在背景上的按鈕配色就直接按照ds的配色不用客製化？」:照做:站在頁面上的箭頭就是一般的 tertiary 按鈕,只換成圓形;照片輪播把箭頭放外側時也算站在頁面上"
+        },
+        {
+          "source": 13,
+          "sentence": "但按鈕一樣可以維持圓形",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:122",
+              "anchor": "| 頁面或卡片上(`theme=\"inherit\"`"
+            }
+          ],
+          "reason": "「但按鈕一樣可以維持圓形」:已落到規格與程式,見落地處"
+        },
+        {
+          "source": 13,
+          "sentence": "反正概念就是關於顏色的部分，我們有做了一些客製化來確保在有背景的底可以在各種情況清楚顯示，同時也讓操盤手可以選適合的輪播主題來搭配首圖，然後非背景圖的情境配色就是按照ds原則，只是在形狀上承襲了輪播的樣式來讓體驗一致",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:117",
+              "anchor": "**站在照片上才客製**"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.stories.tsx:249",
+              "anchor": "export const ThemeCoversWholeCarousel"
+            }
+          ],
+          "reason": "「反正概念就是關於顏色的部分，我們有做了一些客製化來確保在有背景的底可以在各種情況清楚顯示，同時也讓操盤手可以選適合的輪播主題來搭配首圖，然後非背景圖的情境配色就是按照ds原則，只是在形狀上承襲了輪播的樣式來讓體驗一致」:照這個原則寫進規格:站在照片上才客製,其餘照 DS;由 theme 與 arrowPlacement 自動判斷"
+        },
+        {
+          "source": 13,
+          "sentence": "合理嗎",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:117",
+              "anchor": "**站在照片上才客製**"
+            }
+          ],
+          "reason": "「合理嗎」:答:合理。Apple 內建的頁面指示點也分有底、沒底兩種"
+        },
+        {
+          "source": 14,
+          "sentence": "墊的那個底跟照片上按鈕的底的color token是同一個對嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:247",
+              "anchor": "**照片上自己帶底**:整排點墊一塊不透明的"
+            },
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:167",
+              "anchor": "- **站在照片上的底色與邊框**:`bg-surface-raised`(不透明)"
+            }
+          ],
+          "reason": "「墊的那個底跟照片上按鈕的底的color token是同一個對嗎？」:答:對,都是 --surface-raised,程式共用同一個常數"
+        },
+        {
+          "source": 14,
+          "sentence": "好奇黑色圓點和白色圓點對齊的是？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:249",
+              "anchor": "**點的顏色只有一種寫法**"
+            }
+          ],
+          "reason": "「好奇黑色圓點和白色圓點對齊的是？」:答:對齊主要文字色 --foreground,跟箭頭圖示同一個;深色主題是白、淺色主題是 #262626"
+        }
+      ],
+      "goalLink": {
+        "none": "規格文字的收斂,八塊量的是治理與檢查本身,沒有對應的組成"
+      },
       "verifiedAt": "2f991b841"
     }
   ],
@@ -39599,6 +41183,12 @@
       "reason": "問第 7 題內容與為什麼還要那麼久;已用當天的輪數與原因回覆,並改成收齊一批才推",
       "goal": false,
       "landing": "packages/design-system/ds-canonical/rules/work-process.md:53"
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "quote": "再給我看一次要決策的",
+      "reason": "重列決策清單,已列;他接著逐題回答",
+      "goal": false
     }
   ]
 }

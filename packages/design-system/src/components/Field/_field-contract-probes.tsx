@@ -243,16 +243,24 @@ const truncationCases: { key: string; expect: 'tooltip' | 'none'; narrow?: boole
   { key: 'plain-in-truncated', expect: 'tooltip', control: <div className="truncate text-body"><TruncatedText>{TRUNCATION_TITLE}</TruncatedText></div> },
   { key: 'input-view-short', expect: 'none', control: <Input mode="view" value="結帳流程改版" onChange={() => {}} /> },
   { key: 'input-readonly-short', expect: 'none', control: <Input aria-label="工作項目標題" mode="readonly" value="結帳流程改版" onChange={() => {}} /> },
+  // 密碼:唯讀放不下也不出提示(出了就是把遮住的值印出來)
+  { key: 'input-readonly-password', expect: 'none', control: <Input aria-label="API 金鑰" type="password" mode="readonly" value="demo-key-0123456789-0123456789-0123456789" onChange={() => {}} /> },
   { key: 'input-edit-long', expect: 'none', control: <Input aria-label="工作項目標題" value={TRUNCATION_TITLE} onChange={() => {}} /> },
   { key: 'number-view-short', expect: 'none', control: <NumberInput mode="view" value={42} onChange={() => {}} /> },
   { key: 'link-disabled-short', expect: 'none', control: <LinkInput aria-label="規格連結" mode="disabled" value="https://acme.example" onChange={() => {}} /> },
   { key: 'plain-in-block-short', expect: 'none', control: <div className="text-body"><TruncatedText>結帳流程改版</TruncatedText></div> },
 ]
+// 每一個欄位都要有讀屏名稱(沒有包 Field、畫面上也沒有標籤);`plain-*` 不是欄位,不給
+const TRUNCATION_NAMES: Record<string, string> = { input: '工作項標題', number: '預算金額', link: '規格連結', select: '訂閱方案', date: '上線時間', range: '活動期間' }
+const named = (key: string, control: React.ReactNode) => {
+  const name = TRUNCATION_NAMES[key.split('-')[0]]
+  return name && React.isValidElement<{ 'aria-label'?: string }>(control) ? React.cloneElement(control, { 'aria-label': name }) : control
+}
 export function ValueTruncationTooltipProbe() {
   return (
     <div className="flex flex-col items-start gap-[var(--layout-space-tight)]">
       {truncationCases.map((c) => (
-        <div key={c.key} data-tooltip-case={c.key} data-expect={c.expect} className={c.narrow ? 'w-24' : 'w-44'}>{c.control}</div>
+        <div key={c.key} data-tooltip-case={c.key} data-expect={c.expect} className={c.narrow ? 'w-24' : 'w-44'}>{named(c.key, c.control)}</div>
       ))}
     </div>
   )

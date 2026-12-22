@@ -131,6 +131,7 @@ import { FROZEN_LIST_DUE_KEY, FROZEN_LIST_SOURCES_KEY, GENERIC_READER, frozenLis
 import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, defenseRowOwnFile, isCompatible, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from '../../lib/defense-trigger-model.mjs'
 import { REGISTRY_FILE, changedRuleUnits, extraDeclaredUnits, judgeChangedRules, judgeSectionText, judgedUnits, logicOf, markdownRange, pendingUnitCounts, ruleUnits, textOnlyFragments, textOnlyRest, unguardedSentences, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, generatorTripwires, tripwireFiles, hashSection, kindOf, markdownSection, parseImplements, parseTakesOver, quoteInSection, ownSection, sectionOf, takeOverCoverage, vanishedRules, verifyDeclarations } from '../../lib/implements-trace.mjs'
 import { spawnSync } from 'node:child_process'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -1275,9 +1276,9 @@ if (!SELFTEST && !UPDATE) {
     traceDiff.status = `量不到(${String(error?.message ?? error).split('\n')[0].slice(0, 120)})`
   }
   if (mergeBase) {
-    const names = git(['diff', '--name-only', mergeBase])
+    const names = git(['diff', '--name-only', '-z', mergeBase])
     if (!names.ok) instrumentFail(`git diff --name-only ${mergeBase} 失敗:${names.err.trim().slice(0, 160)}`)
-    const changedFiles = new Set(names.out.split('\n').filter(Boolean))
+    const changedFiles = new Set(splitNulPaths(names.out))
     // 合併基底那一份跟著改名走(lib/git-path-at-rev.mjs):搬檔 PR 裡用新路徑讀不到(搬走了 ≠ 新增)。null 只在合併基底確定沒有這個檔;其餘讀不到 = 量具失效。
     const basePaths = createGitPathReader({ root: ROOT })
     const atBase = (path) => {

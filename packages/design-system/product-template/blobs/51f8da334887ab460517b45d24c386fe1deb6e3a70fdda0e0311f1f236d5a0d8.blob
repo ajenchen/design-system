@@ -4182,6 +4182,7 @@ const interpretReplayResult = ({ hook, status, stdout, stderr }) => {
 // 記下違規的「定位指紋」—— hook 輸出逐行正規化(路徑去掉 repo / 暫存根、數字一律換成 #,不靠行號),
 // 以多重集合比對。基準內的不擋;多出來的照擋;基準裡已經不存在的要求移除(只准縮小)。
 // 基準檔只能經 `npm run governance:debt` 改:entriesSha256 對不上 = 手改 → 擋。沒有基準檔 = 行為同以前(全擋)。
+const contentDebtFingerprint = (text) => sha256(text).slice(0, 16)
 const contentDebtByFingerprint = (left, right) => compareUtf8Bytes(left.fingerprint, right.fingerprint)
   || compareUtf8Bytes(left.text, right.text)
   || (left.registration ?? 0) - (right.registration ?? 0)
@@ -4222,7 +4223,7 @@ const contentDebtItems = (detail) => {
   const lines = String(detail || '').split(/\r?\n/).map((line) => normalizeContentDebtText(line, roots)).filter(Boolean)
   const texts = lines.length ? lines : ['<no detail>']
   return texts
-    .map((text) => ({ fingerprint: sha256(text).slice(0, 16), text: text.slice(0, 240) }))
+    .map((text) => ({ fingerprint: contentDebtFingerprint(text), text: text.slice(0, 240) }))
     .sort(contentDebtByFingerprint)
 }
 // 同一份報告的顯示版(只進訊息,不進基準):逐行與 contentDebtItems 同一個指紋,但保留報告順序與原文
@@ -4234,9 +4235,9 @@ const contentDebtReportLines = (detail) => {
     if (!text) return []
     let line = String(raw)
     for (const root of roots) line = line.split(`${root}/`).join('').split(root).join('<root>')
-    return [{ fingerprint: sha256(text).slice(0, 16), line: line.replace(/\s+/g, ' ').trim() }]
+    return [{ fingerprint: contentDebtFingerprint(text), line: line.replace(/\s+/g, ' ').trim() }]
   })
-  return rows.length ? rows : [{ fingerprint: sha256('<no detail>').slice(0, 16), line: '<no detail>' }]
+  return rows.length ? rows : [{ fingerprint: contentDebtFingerprint('<no detail>'), line: '<no detail>' }]
 }
 // 多重集合差:left 中多於 right 的那些(依指紋計數)。
 const contentDebtMinus = (left, right) => {
@@ -4331,7 +4332,38 @@ if (pathEntryExists(contentDebtBaselineFile)) {
     contentDebtBaselineError = error?.message || String(error)
   }
 }
-const contentDebtBaselineByKey = new Map((contentDebtBaseline?.entries || []).map((entry) => [contentDebtEntryKey(entry), entry]))
+// 檢查的固定說明行改過字(from → to;to = null 是整行拿掉)時,登記過的基準照新字比:違規沒變,只是說明換字,
+// 不該讓產品升級被「基準裡已不存在」或「基準外的新行」擋住。檔案本身不改,下一次 --prune / --record 寫檔時才換成新字。
+// 字 = 正規化後那一行(數字換成 #)。清單只放「上一個 npm 版還會印舊字」的改動:升級只保證從上一版上來
+//(ds-canonical/references/props-naming.md「相容政策」規則 4),含這次改字的版本發布後,再下一版刪掉那幾列。
+// 0.1.0-beta.168(BL-818):兩行指到作者電腦的暫存檔,別人的電腦沒有那個檔。
+const CONTENT_DEBT_REWORDED_LINES = [
+  {
+    hook: 'check_consumer_app_invariants.sh',
+    from: '完整 SSOT → DS package ds-story-manifest.json + codex M# synthesis output /tmp/codex-ssot-output.txt',
+    to: '完整 SSOT → DS package ds-story-manifest.json',
+  },
+  {
+    hook: 'check_consumer_app_invariants.sh',
+    from: 'Per-bug fix paths → /tmp/codex-ssot-output.txt(M# codex synthesis #-#-#)',
+    to: null,
+  },
+]
+const rewordContentDebtEntry = (entry) => {
+  const reworded = new Map(CONTENT_DEBT_REWORDED_LINES
+    .filter((line) => line.hook === entry.hook)
+    .map((line) => [contentDebtFingerprint(line.from), line.to]))
+  if (!entry.items.some((item) => reworded.has(item.fingerprint))) return entry
+  const items = entry.items.flatMap((item) => {
+    if (!reworded.has(item.fingerprint)) return [item]
+    const to = reworded.get(item.fingerprint)
+    return to === null ? [] : [{ ...item, fingerprint: contentDebtFingerprint(to), text: to.slice(0, 240) }]
+  })
+  return { ...entry, items: items.sort(contentDebtByFingerprint) }
+}
+const contentDebtRecordedEntries = (contentDebtBaseline?.entries || []).map(rewordContentDebtEntry)
+const contentDebtRewordedCells = contentDebtRecordedEntries.filter((entry, index) => entry !== contentDebtBaseline.entries[index]).length
+const contentDebtBaselineByKey = new Map(contentDebtRecordedEntries.map((entry) => [contentDebtEntryKey(entry), entry]))
 // 有基準或要算提案 / 列清單(--list 也要完整,才會等於 --record 登記的集合)時,每個檔案的每支 hook 都要
 // 重播完(不能停在第一個違規),比對才完整。
 const completeContentReplay = Boolean(contentDebtBaseline) || contentDebtProposalMode !== undefined
@@ -4905,7 +4937,7 @@ const contentReplayComplete = Boolean(verifiedReplayCorpus)
 const sourceFileSet = new Set(sourceFiles.map((file) => relative(repo, file).replaceAll('\\', '/')))
 const contentDebtStale = []
 if (contentDebtBaseline && contentReplayComplete) {
-  for (const entry of contentDebtBaseline.entries) {
+  for (const entry of contentDebtRecordedEntries) {
     const pairKnown = !sourceFileSet.has(entry.file) || contentDebtReplayedPairs.has(contentDebtPairKey(entry.file, entry.hook, entry.event))
     if (!pairKnown) continue
     const stale = contentDebtMinus(entry.items, contentDebtObserved.get(contentDebtEntryKey(entry))?.items || [])
@@ -5341,6 +5373,7 @@ if (contentDebtProposalMode === 'list') {
       summary: {
         added,
         removed,
+        reworded: contentDebtRewordedCells,
         entries: entries.length,
         findings: entries.reduce((total, entry) => total + entry.items.length, 0),
         registration: added ? registrations.at(-1) : null,

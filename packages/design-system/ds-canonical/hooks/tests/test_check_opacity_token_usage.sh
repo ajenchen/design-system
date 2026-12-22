@@ -240,7 +240,7 @@ EOF_PATTERN_FIXTURES
 run_hook "$FP71" 'const a = <div className="bg-surface text-fg whitespace-nowrap"><span className="text-on-emphasis">ok</span></div>'
 expect_pass_silent "white / black 只擋色值 utility:whitespace / text-on-emphasis → silent"
 run_hook "$FP71" 'const a = <button className="bg-on-emphasis/60 hover:bg-on-emphasis/80 hover:bg-primary-hover" />'
-expect_pass_silent "疊在圖片上的點 hover:bg-on-emphasis/80(Carousel)與 -hover token → silent"
+expect_pass_silent "疊在圖片上的 hover:bg-on-emphasis/80 與 -hover token → silent"
 # BL-713:產品 .css 的寫死圓角 / 字級換算成等價 utility 再判(lib/_css_utility_view.sh);var() / theme 入口不算
 run_hook "/repo/apps/web/src/doc.css" '.doc-chip { border-radius: 6px; font-size: 13px; }'
 expect_warn ".css 寫死 border-radius: 6px → block" "[radius arbitrary] rounded-[6px]"

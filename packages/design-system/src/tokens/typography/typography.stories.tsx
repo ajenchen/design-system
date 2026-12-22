@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Tokens/Typography',
@@ -24,8 +26,8 @@ function TypeRow({ utility, meta, sample }: { utility: string; meta: string; sam
     <div className="grid items-baseline gap-x-6 gap-y-1 border-b border-border py-4 last:border-0"
       style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))' }}>
       <div>
-        <code className="block text-caption font-medium text-fg-secondary">{utility}</code>
-        <span className="text-caption text-fg-muted">{meta}</span>
+        <SpecLabel as="div" className="font-mono">{utility}</SpecLabel>
+        <SpecLabel as="div">{meta}</SpecLabel>
       </div>
       <div className={utility}>{sample}</div>
     </div>
@@ -79,9 +81,9 @@ export const FontWeight: Story = {
         // @layout-space-magic-ok: 字重表列內(樣字 ↔ 名稱)/ 列內距 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
         <div key={weight} className="flex flex-wrap items-baseline gap-6 border-b border-border py-3 last:border-0">
           <div className="w-44 shrink-0">
-            <code className="text-caption font-medium text-fg-secondary">{label}</code>
+            <SpecLabel className="font-mono">{label}</SpecLabel>
             {/* @layout-space-magic-ok: 樣字 ↔ 字重名行內 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
-            <span className="ml-2 text-caption text-fg-muted">{weight}</span>
+            <SpecLabel className="ml-2">{weight}</SpecLabel>
           </div>
           <p className={`text-body ${cls}`}>
             此專案將永久刪除。
@@ -103,19 +105,19 @@ export const LineHeight: Story = {
   },
   render: () => (
     <div className="flex max-w-2xl flex-wrap gap-[var(--layout-space-loose)]">
-      <div className="w-64 max-w-full">
-        <p className="mb-[var(--layout-space-tight)]">段落 · 預設行高 1.5</p>
+      <ExampleGroup className="w-64 max-w-full">
+        <ExampleCaption>段落 · 預設行高 1.5</ExampleCaption>
         <p className="text-body rounded-md bg-neutral-hover p-[var(--layout-space-loose)]">
           匯出完成後，我們會將下載連結寄到你的信箱。連結有效期限為七天。
         </p>
-      </div>
-      <div>
-        <p className="mb-[var(--layout-space-tight)]">固定高度的單行文字 · 行高 1.3</p>
+      </ExampleGroup>
+      <ExampleGroup>
+        <ExampleCaption>固定高度的單行文字 · 行高 1.3</ExampleCaption>
         <div className="flex h-8 items-center rounded-md bg-neutral-hover px-[var(--layout-space-loose)]">
           <span className="text-body leading-compact">匯出完成</span>
         </div>
-        <code className="text-caption text-fg-secondary">text-body leading-compact</code>
-      </div>
+        <SpecLabel as="div" className="font-mono">text-body leading-compact</SpecLabel>
+      </ExampleGroup>
     </div>
   ),
 }

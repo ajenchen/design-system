@@ -6,7 +6,7 @@ import { WidthContainer } from './width-container'
 import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
  * WidthContainer 設計原則 —— 何時用 / 何時不用 / 和相近的寬度設定怎麼選。完整規則見 `width-container.spec.md`。
@@ -75,7 +75,7 @@ export const UsageGuidance: Story = {
           </Region>
           <ExampleCaption warn>同樣是 400px，表單右側留下大片空白。</ExampleCaption>
         </TutorialRule>
-        <p>主區或面板已用 WidthContainer 時，拿掉外層另加的左右內距，避免窄處重複留白。</p>
+        <DocText>主區或面板已用 WidthContainer 時，拿掉外層另加的左右內距，避免窄處重複留白。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>

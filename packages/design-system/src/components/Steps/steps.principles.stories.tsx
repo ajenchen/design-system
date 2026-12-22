@@ -2,7 +2,7 @@ import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Steps, StepItem, StepLabel, StepDescription } from './steps'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<typeof Steps> = {
   title: 'Design System/Components/Steps/設計原則',
@@ -20,7 +20,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>流程有明確起點、終點和目前位置時使用。標題要能辨認步驟，有額外準備事項才補說明，見<StoryLink kind="Design System/Components/Steps/設計規格" name="指示點與標題對齊">商家開通範例</StoryLink>。</p>
+        <DocText>流程有明確起點、終點和目前位置時使用。標題要能辨認步驟，有額外準備事項才補說明，見<StoryLink kind="Design System/Components/Steps/設計規格" name="指示點與標題對齊">商家開通範例</StoryLink>。</DocText>
         <TutorialList>
           <li>
             <StoryLink kind="Design System/Components/Steps/展示" name="預設">申請帳號</StoryLink>要先填完聯絡資料，才能繼續設定帳號。

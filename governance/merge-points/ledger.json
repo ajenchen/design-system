@@ -56437,21 +56437,21 @@
           "pkg": "coordinator",
           "goals": {
             "G1": "滿足",
-            "G2": "滿足",
+            "G2": "不適用",
             "G3": "滿足",
-            "G4": "滿足",
+            "G4": "不適用",
             "G5": "滿足",
             "G6": "不適用",
             "G7": "滿足",
             "G8": "不適用",
-            "G9": "滿足",
+            "G9": "不適用",
             "G10": "不適用",
             "G11": "不適用",
-            "G12": "滿足",
+            "G12": "不適用",
             "G13": "不適用",
             "G14": "不適用",
             "G15": "不適用",
-            "G16": "滿足",
+            "G16": "不適用",
             "G17": "不適用",
             "G18": "不適用"
           },
@@ -56466,7 +56466,7 @@
             "unmeasured": false
           },
           "stateCompare": {
-            "required": false,
+            "required": true,
             "submitted": false,
             "receipts": []
           },
@@ -56483,7 +56483,7 @@
             "overreach": null,
             "reason": "沒有規格核對報告(manifest noReport:協調者的登記,由下一輪核對者一起看)"
           },
-          "at": "2026-12-22T11:26:07.472Z"
+          "at": "2026-12-22T12:11:52.002Z"
         },
         {
           "pkg": "coordtk",
@@ -56591,6 +56591,64 @@
             "reason": "沒有規格核對報告(manifest noReport:依 user 原話直接合，不另做規格核對(user 2026-12-20「他做得很好，你直接合就好了」,登記在 BL-776 source[3]))"
           },
           "at": "2026-12-20T11:06:38.839Z"
+        },
+        {
+          "pkg": "devmode-ux",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "滿足",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 1,
+            "b": 0,
+            "c": 2
+          },
+          "consumerImpact": {
+            "files": 1,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "dev-state-compare.json",
+                "diffs": 30,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 3,
+            "tokens": 2760000,
+            "metric": "fresh",
+            "wallMinutes": 355,
+            "governanceSharePercent": 15,
+            "source": "沒有派工上限:使用者說 token 沒有上限但要有效率使用。這裡填的是到交件為止的實際用量,治理佔比是估計"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:獨立核對報告在交接夾 reviews/devmode.md,草稿已照改)"
+          },
+          "at": "2026-12-22T12:11:52.002Z"
         },
         {
           "pkg": "dsrc",
@@ -56750,6 +56808,69 @@
             "reason": "reports/film-style-review.md:「做多 N 處」寫了 2 行(一份報告只寫一行)"
           },
           "at": "2026-12-19T19:00:54.302Z"
+        },
+        {
+          "pkg": "fix2",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 8,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 27,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "state-compare.json",
+                "diffs": 334,
+                "unexplained": 0
+              },
+              {
+                "path": "state-compare-field.json",
+                "diffs": 18,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 2200000,
+            "metric": "fresh",
+            "wallMinutes": 310,
+            "governanceSharePercent": 35,
+            "source": "使用者:token 沒有上限但要有效率使用;這裡填的是這台到交件為止的實際用量(新處理 token 約 215 萬、牆鐘約 5 小時、沒有另派代理),治理佔比照派工單"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:獨立核對報告在交接夾 reviews/fix2-text4.md,草稿已照改)"
+          },
+          "at": "2026-12-22T12:11:52.002Z"
         },
         {
           "pkg": "found",
@@ -57244,6 +57365,71 @@
             "reason": "../hooks/hooks-r2.md:沒寫「做多 N 處」"
           },
           "at": "2026-12-22T05:12:47.168Z"
+        },
+        {
+          "pkg": "landing-spec",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "部分",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {
+            "G4": "BL-808"
+          },
+          "basis": {
+            "a": 0,
+            "b": 11,
+            "c": 1
+          },
+          "consumerImpact": {
+            "files": 10,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "receipts/CarouselShow.json",
+                "diffs": null,
+                "unexplained": null
+              },
+              {
+                "path": "receipts/CarouselSpec.json",
+                "diffs": null,
+                "unexplained": null
+              }
+            ],
+            "reason": "2 份收據在合回這台讀不到(差異數量不到)"
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 3000000,
+            "wallMinutes": 480,
+            "governanceSharePercent": 10,
+            "source": "派工單沒有寫數字;這裡是實作者照實際工作量補的上限,協調者有原本的數字請換掉"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:獨立核對報告在交接夾 reviews/spec3.md,草稿已照改)"
+          },
+          "at": "2026-12-22T12:11:52.002Z"
         },
         {
           "pkg": "lg2",
@@ -59121,6 +59307,10 @@
             {
               "pkg": "hook3a",
               "item": "BL-760"
+            },
+            {
+              "pkg": "landing-spec",
+              "item": "BL-808"
             },
             {
               "pkg": "merge",

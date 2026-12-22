@@ -278,7 +278,7 @@ CONTENT=$(echo "$CONTENT" | tr '\n' ' ')
 # Global escape — file-wide allowlist
 if grep -q '@ds-misuse-allow:' <<<"$CONTENT"; then exit 0; fi
 
-# 違規輸出(.tsx 跑完全部 pattern、.css 只跑 Pattern 8 後都走這裡;文字是產品欠債指紋的一部分,不改字)
+# 違規輸出(.tsx 跑完全部 pattern、.css 只跑 Pattern 8 後都走這裡;文字是產品欠債指紋的一部分:要改字,同一個 commit 在 scripts/governance-check.mjs 的 CONTENT_DEBT_REWORDED_LINES 加一列)
 _r3_emit_and_exit() {
 if [ -n "$VIOLATIONS" ]; then
   cat >&2 << EOF
@@ -294,7 +294,6 @@ $(echo -e "$VIOLATIONS")
   修法 2 選 1:
     (a) 改用 DS canonical pattern(per file:line cited spec).
     (b) Escape:加 \`// @ds-misuse-allow: <rationale>\` 顯式 documented per file OR per line.
-
 EOF
   exit 2
 fi
@@ -308,7 +307,7 @@ _r3_has() { local word; for word in "$@"; do case "$CONTENT" in *"$word"*) retur
 
 VIOLATIONS=""
 
-# Pattern 8 的判準與訊息(.tsx 與 .css 共用同一份;訊息是欠債指紋的一部分,不改字)
+# Pattern 8 的判準與訊息(.tsx 與 .css 共用同一份;訊息是欠債指紋的一部分,改字同上一段)
 R3_P8_RE='\b[a-z][a-z-]*-\[(#[0-9a-fA-F]{3,8}|rgb|rgba|hsl|hsla)[(]?|\btext-\[[0-9]|\bshadow-(sm|md|lg|xl|2xl)\b'
 R3_P8_MSG="  - 硬寫色值/字級/shadow 繞過 DS token(bg-[#hex] / text-[14px] / shadow-md)→ 改 semantic color token / text-body 等 typography token / shadow-[var(--elevation-N)](per ui-development.md「Tailwind 5 條核心」rule 3)\n"
 # .css(2026-12-19,BL-713):產品樣式表只跑 Pattern 8 —— @apply 那一行原樣判,原生 font-size 寫死的值經 lib/_css_utility_view.sh

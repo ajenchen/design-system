@@ -23,6 +23,7 @@ import { spawnSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
 import { HUMAN_ONLY_SCOPES, corpusTextsFrom, coverageTakerProblems, deferralProblems, deferralStatusLines, deferrals, openCoverageProblems, openCoverageUnits, scheduleHealthLines, scheduleRequirementProblems, scheduleRequirements, scheduledVersion, scheduledVersionLabel, userVerbatimQuotes, withScheduledVersion } from '../../lib/schedule-deferral.mjs'
 
@@ -48,8 +49,8 @@ export function readPair({ root = ROOT, base = 'origin/main' } = {}) {
 }
 const texts = (root, after = null) => {
   const files = new Map()
-  const ls = spawnSync('git', ['ls-files', 'governance/memory'], { cwd: root, encoding: 'utf8' })
-  for (const p of ls.stdout.split('\n').filter(Boolean)) files.set(p, () => { try { return readFileSync(join(root, p), 'utf8') } catch { return '' } })
+  const ls = spawnSync('git', ['ls-files', '-z', 'governance/memory'], { cwd: root, encoding: 'utf8' })
+  for (const p of splitNulPaths(ls.stdout)) files.set(p, () => { try { return readFileSync(join(root, p), 'utf8') } catch { return '' } })
   const extra = after ? after.items.flatMap((i) => (i.source ?? []).map((q) => q.quote)) : []
   // 套用後正本的 source 也算(這個 PR 才記進正本的 user 原話);新寫進來的 source 本身由 quotes 包的判準(verifyQuotesAgainstTranscripts)把關
   return [...corpusTextsFrom({ files, readFile: (f) => readFileSync(f, 'utf8') }), ...extra]

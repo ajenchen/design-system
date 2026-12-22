@@ -44,6 +44,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from './direct-run.mjs'
+import { splitNulPaths } from './git-nul-paths.mjs'
 import { scriptPathsByName } from './script-placement.mjs'
 import { hasWords, splitSentences, uncoveredSentences } from './sentence-segments.mjs'
 
@@ -944,7 +945,7 @@ if (isDirectRun(import.meta.url)) {
   const DECLARING = ['scripts', 'packages/design-system/tools', HOOKS_DIR, SKILLS_DIR, '.github/workflows', '.husky', REGISTRY_FILE]
   const declaringFiles = async () => {
     const { execFileSync } = await import('node:child_process')
-    return execFileSync('git', ['grep', '-l', '@implements', '--', ...DECLARING], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean)
+    return splitNulPaths(execFileSync('git', ['grep', '-l', '-z', '@implements', '--', ...DECLARING], { cwd: ROOT, encoding: 'utf8' }))
   }
   const checkFiles = arg('check-files')
   if (checkFiles) {

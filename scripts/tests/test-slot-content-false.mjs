@@ -4,6 +4,7 @@
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#邊界狀態 「- **條件渲染的圖**(`{cond && <CarouselItem>}`):沒畫出來的不算進「第 N 張,共 M 張」;用 Fragment 包起來的逐張算(同 Steps)。」
  * @implements packages/design-system/src/components/Steps/steps.spec.md#邊界案例 「- **條件渲染的步驟**(`{cond && <StepItem>}`):沒畫出來的不佔序號、不算進總數,最後一個畫出來的步驟後面沒有連接線;用 Fragment 包起來的步驟逐一算(同 Tabs、Toolbar 攤平子項)。」
  * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#邊界案例 「**Info fields 缺值**:default fields 永遠 render,缺資料(沒給、`null` 或空字串;consumer `fields` 的值同一個判斷)顯半形 `-` placeholder(`text-foreground`——對齊 DS 空值顯示 canonical:不可編輯供檢視的空值同 readonly 值色;section 結構不收合);consumer `fields` label 撞 default 時 consumer 值 win(dedup canonical,詳 `profile-card.tsx`)」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值(2026-07-08 user 拍板 — 半形 hyphen + editable × surface 分流) 「| 不可編輯 — 停用 | mode='disabled' | **半形 `-` + `text-fg-disabled`**,欄位寫了提示字也不畫 |」
  * @gate-contract
  *   保證: DS 元件判「這個位置有沒有東西要畫」時,傳 `false` 跟沒傳一樣(`packages/design-system/src/lib/slot-content.ts` hasSlotContent;
  *         BL-766,0.1.0-beta.168;同一個判準 BL-370 規格核對必修 2 在 menu-item.tsx 先立)。
@@ -14,7 +15,8 @@
  *             Switch 的 description、MenuItem 的 tag、DropdownMenuItem 的 badge / tag、SelectMenu 的 footer、思考過程的 currentStep、
  *             AppShell 的 agent 與右側面板 footer;另有一格「真的有東西」的對照(badge 傳 <span>)必須跟不傳不同 —— 量具看得到差別。
  *             ChipGroup 溢出選單、RadioGroup 檢視文字、AgentConversation 最後一則、Field 的標籤與說明、一個步驟的名稱 / 說明 / 內容:用 Fragment 包起來跟直接寫一樣;
- *             Select 檢視 / 唯讀沒有值時,有沒有寫 placeholder 都畫「-」。
+ *             工具列的收合鈕與「⋯」、行事曆的「…」:固定項目是 Fragment 包著沒成立的條件時跟沒給一樣(不常駐);
+ *             Select 檢視 / 唯讀沒有值時,以及每一種欄位停用又沒有值時,有沒有寫 placeholder 都畫「-」。
  *             Steps / Carousel 的條件步驟、條件圖片同樣逐字相同(序號與總數不數空位;包在 Fragment 裡的攤平來數)。
  *         (B) 型別掃描:DS 原始碼(不含範例)裡每一個 `x != null` / `x !== undefined` / `x == null` / `x === undefined`,
  *             x 的型別同時可以是 `false` 與 ReactElement(= ReactNode 位置)的,只准三種:同一串 && / || 裡同一個 x 也排掉了 false / boolean;
@@ -24,7 +26,7 @@
  *   紅: 對照組 —— 把 hasSlotContent 改回 `node != null`(突變 SELFTEST_MUTANT)時 (A) 的 badge / label / 插槽格逐一紅;
  *       Steps / Carousel 改回「連空位一起數」(COUNT_MUTANT)時它們那幾格逐一紅;
  *       (B) 在掃描輸入多塞一行 `badge != null` 的假檔必紅;ALLOW 裡有一格在原始碼找不到(行被改掉了)→ 紅(表不准放著過期)。
- *       ProfileCard 不把空字串當缺值、Select 檢視畫提示字(FIELD_MUTANT)時它們那幾格逐一紅;攤平看不進 Fragment(FRAGMENT_MUTANT)時 Fragment 那幾格逐一紅;
+ *       ProfileCard 不把空字串當缺值、Select / Input / Textarea 檢視、停用畫提示字(FIELD_MUTANT)時它們那幾格逐一紅;攤平看不進 Fragment(FRAGMENT_MUTANT)時 Fragment 那幾格逐一紅;
  *   綠: node --test 全過。純靜態(esbuild + react-dom/server、TypeScript 型別檢查),不開瀏覽器、不讀時間。
  *   不涵蓋: Tabs 的 endContent={false}(DOM 刻意跟不傳不同,理由在 ALLOW 表);浮層的 Portal 與右側面板的寬在靜態渲染下用替身(render-in-place),真實位置與寬由瀏覽器閘量。
  */
@@ -57,6 +59,8 @@ import { SurfaceHeader } from '@/design-system/patterns/overlay-surface/overlay-
 import { AppShellAsideHeaderContent } from '@/design-system/components/AppShell/app-shell-aside-header'
 import { CalendarEventSourceItem } from '@/design-system/components/Calendar/calendar-event-source'
 import { Command, CommandList, CommandItem } from '@/design-system/components/Command/command'
+import { Calendar, CalendarOverflowMenu, CalendarTitle } from '@/design-system/components/Calendar/calendar'
+import { Toolbar, ToolbarGroup, ToolbarItem, ToolbarOverflowMenu } from '@/design-system/patterns/action-bar/toolbar'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
@@ -69,6 +73,14 @@ import { Steps, StepItem, StepLabel, StepDescription, StepContent } from '@/desi
 import { Carousel, CarouselContent, CarouselItem } from '@/design-system/components/Carousel/carousel'
 import { ProfileCard } from '@/design-system/components/ProfileCard/profile-card'
 import { Select } from '@/design-system/components/Select/select'
+import { Input } from '@/design-system/components/Input/input'
+import { Textarea } from '@/design-system/components/Textarea/textarea'
+import { NumberInput } from '@/design-system/components/NumberInput/number-input'
+import { LinkInput } from '@/design-system/components/LinkInput/link-input'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/design-system/components/Field/field'
 
 const wrap = (el) => <TooltipProvider>{el}</TooltipProvider>
@@ -94,7 +106,32 @@ const PLANS = [<RadioGroupItem key="free" value="free" label="免費版" />, <Ra
 const talk = (...children) => <AgentConversation>{children}</AgentConversation>
 const TALK = [<AgentMessage key="q" role="user">這週有幾筆逾期?</AgentMessage>, <AgentMessage key="a" role="agent">共 3 筆<AgentToolbar><Button size="xs" variant="text">複製</Button></AgentToolbar></AgentMessage>]
 const wrapped = (nodes) => <React.Fragment key="f">{nodes}</React.Fragment>
+const unmet = <>{false}{null}</>
+const bold = <ToolbarItem priority={1} menuItem={<DropdownMenuItem>粗體</DropdownMenuItem>}><Button variant="text" size="sm">粗體</Button></ToolbarItem>
+const groupMenu = (children) => <Toolbar aria-label="訊息格式"><ToolbarGroup overflow={{ label: '更多格式', icon: Star, children }}>{bold}</ToolbarGroup></Toolbar>
+const endMenu = (children) => <Toolbar aria-label="訊息格式">{bold}<ToolbarOverflowMenu>{children}</ToolbarOverflowMenu></Toolbar>
+const monthMenu = (children) => <Calendar events={[]} defaultReferenceDate={new Date(2026, 9, 1)} toolbar={<><CalendarTitle /><CalendarOverflowMenu>{children}</CalendarOverflowMenu></>} />
 const statusSelect = (mode, props) => <Select mode={mode} options={LABELS} value="" onChange={noop} aria-label="類型" {...props} />
+// 停用又沒有值的每一種欄位:[名字, 畫法, 沒寫提示字時的 props, 提示字]
+const DISABLED_EMPTY = [
+  ['Input', (p) => <Input disabled aria-label="專案名稱" {...p} />, '例:付款改版'],
+  ['Input(Field 停用)', (p) => <Field disabled><FieldLabel>專案名稱</FieldLabel><Input {...p} /></Field>, '例:付款改版'],
+  ['Textarea', (p) => <Textarea disabled aria-label="說明" {...p} />, '補充背景'],
+  ['Select(文字)', (p) => statusSelect('disabled', p), '選擇類型'],
+  ['Select(標籤)', (p) => statusSelect('disabled', { display: 'tag', ...p }), '選擇類型'],
+  ['NumberInput', (p) => <NumberInput disabled aria-label="數量" {...p} />, '0'],
+  ['LinkInput', (p) => <LinkInput disabled aria-label="連結" value="" onChange={noop} {...p} />, 'https://'],
+  ['Combobox', (p) => <Combobox disabled aria-label="標籤" options={LABELS} value={[]} onChange={noop} {...p} />, '選擇標籤'],
+  ['DatePicker', (p) => <DatePicker disabled aria-label="到期日" {...p} />, '選擇日期'],
+  ['DatePicker.Range', (p) => <DatePicker.Range disabled aria-label="期間" {...p} />, ['開始日', '結束日']],
+  // 只填一端:空的那一端也是「停用又沒有值」(2026-12-22 規格核對抓到)
+  ['DatePicker.Range(只有開始)', (p) => <DatePicker.Range disabled aria-label="期間" value={['2026-01-05', null]} onChange={noop} {...p} />, ['開始日', '結束日']],
+  ['DatePicker.Range(只有結束)', (p) => <DatePicker.Range disabled aria-label="期間" value={[null, '2026-01-05']} onChange={noop} {...p} />, ['開始日', '結束日']],
+  ['TimePicker', (p) => <TimePicker disabled aria-label="時間" {...p} />, '選擇時間'],
+  ['PeoplePicker', (p) => <PeoplePicker disabled aria-label="負責人" people={[]} value={null} onChange={noop} {...p} />, '選擇負責人'],
+]
+// 停用來自外層 Field(自己沒寫 disabled)也一樣;Select 那兩格用 mode、Input 上面已有一格,不重複
+DISABLED_EMPTY.push(...DISABLED_EMPTY.filter(([n]) => !/^(Select|Input)/.test(n)).map(([n, draw, placeholder]) => [n + ' · 外層 Field 停用', (p) => <Field disabled><FieldLabel>專案</FieldLabel>{draw({ disabled: undefined, ...p })}</Field>, placeholder]))
 // 每格:[名字, 不傳, 傳 false]
 const CASES = [
   ['Button badge', <Button>匯出</Button>, <Button badge={false}>匯出</Button>],
@@ -141,9 +178,15 @@ const CASES = [
   ['Fragment Field 的標籤與說明', <Field><FieldLabel>專案名稱</FieldLabel><button type="button">付款改版</button><FieldDescription>最多 40 字</FieldDescription><FieldError>名稱重複</FieldError></Field>,
     <Field><><FieldLabel>專案名稱</FieldLabel><button type="button">付款改版</button></><><FieldDescription>最多 40 字</FieldDescription><FieldError>名稱重複</FieldError></></Field>],
   ...['vertical', 'horizontal'].map((o) => ['Fragment Steps ' + o + ' 的名稱、說明與內容', stepParts(o, PARTS), stepParts(o, wrapped(PARTS))]),
+  // 固定項目整段沒成立(Fragment 包著 false)= 沒有固定項目:「⋯」不常駐(打開會是空的)、選單裡不多一條分隔線
+  ['Fragment 群組收合鈕的固定項目沒成立', groupMenu(undefined), groupMenu(unmet)],
+  ['Fragment 工具列末端「⋯」的固定項目沒成立', endMenu(undefined), endMenu(unmet)],
+  ['Fragment 行事曆「…」的固定項目沒成立', monthMenu(undefined), monthMenu(unmet)],
   // 只供檢視的 Select 沒有值時畫「-」,欄位上寫了提示字也一樣(field-controls.spec.md「null / undefined 值」)
   ...['view', 'readonly'].flatMap((mode) => [['文字', {}], ['標籤', { display: 'tag' }], ...(mode === 'view' ? [['有箭頭', { showDisplayEndIcon: true }]] : [])]
     .map(([n, props]) => ['Select ' + mode + ' 空值有提示字(' + n + ')', statusSelect(mode, props), statusSelect(mode, { ...props, placeholder: '選擇類型' })])),
+  // 停用又沒有值一律畫「-」,欄位上寫了提示字也一樣(同一節;2026-12-22 user「停用一律畫橫線」)
+  ...DISABLED_EMPTY.map(([n, draw, placeholder]) => ['停用空值 ' + n, draw({}), draw({ placeholder })]),
   // 同一件事的另一種空值:空字串 / null 的欄位跟沒填一樣顯示占位(profile-card.spec.md「Info fields 缺值」)
   ['ProfileCard 預設欄位空字串', <ProfileCard name="Alice Chen" />, <ProfileCard name="Alice Chen" defaultFieldValues={{ employeeNumber: '' }} />],
   ['ProfileCard 狀態訊息空字串', <ProfileCard name="Alice Chen" status="busy" />, <ProfileCard name="Alice Chen" status="busy" statusMessage="" />],
@@ -156,11 +199,13 @@ const SENSE = ['Button badge 有東西', <Button>匯出</Button>, <Button badge=
 // 浮層與面板那幾格真的畫出了內容(浮層沒展開 / 面板回 null 時,不傳與傳 false 當然相同 = 沒有眼睛)
 const VISIBLE = {
   'DropdownMenuItem badge': '搜尋', 'DropdownMenuItem tag': '收件匣', 'SelectMenu footer': '資安',
-  'Fragment ChipGroup 溢出選單的項目數': '3', 'Fragment RadioGroup 檢視的已選文字': '專業版', 'Fragment AgentConversation 最後一則的工具列': '共 3 筆', 'Fragment Field 的標籤與說明': '名稱重複', 'Fragment Steps vertical 的名稱、說明與內容': '公司名稱欄位', 'Fragment Steps horizontal 的名稱、說明與內容': '基本資料', 'Select readonly 空值有提示字(文字)': '>-<',
+  'Fragment ChipGroup 溢出選單的項目數': '3', 'Fragment 群組收合鈕的固定項目沒成立': '更多格式', 'Fragment 工具列末端「⋯」的固定項目沒成立': '更多操作', 'Fragment 行事曆「…」的固定項目沒成立': '更多操作', 'Fragment RadioGroup 檢視的已選文字': '專業版', 'Fragment AgentConversation 最後一則的工具列': '共 3 筆', 'Fragment Field 的標籤與說明': '名稱重複', 'Fragment Steps vertical 的名稱、說明與內容': '公司名稱欄位', 'Fragment Steps horizontal 的名稱、說明與內容': '基本資料', 'Select readonly 空值有提示字(文字)': '>-<', ...Object.fromEntries(DISABLED_EMPTY.map(([n]) => ['停用空值 ' + n, /^(Input|Textarea)/.test(n) ? 'placeholder="-"' : '>-<'])),
   'Carousel 條件圖片': '共 2 張', 'Steps vertical 中間的條件步驟': '確認並送出',
   'AgentPanel 思考過程 currentStep': '已讀取 48 筆待辦', 'AppShell 右側面板 footer': '付款頁在 Safari 白畫面',
 }
-const out = { visible: VISIBLE, cases: CASES.map(([name, a, b]) => ({ name, absent: html(a), falsy: html(b) })), sense: { name: SENSE[0], absent: html(SENSE[1]), present: html(SENSE[2]) } }
+// 停用但有值:不帶「-」那個提示字(畫面看不出來,讀屏會多念;2026-12-22 逐狀態對照抓到)
+const FILLED = { Input: html(<Input disabled aria-label="專案名稱" value="付款改版" onChange={noop} />), Textarea: html(<Textarea disabled aria-label="說明" value="補充背景" onChange={noop} />) }
+const out = { visible: VISIBLE, filled: FILLED, cases: CASES.map(([name, a, b]) => ({ name, absent: html(a), falsy: html(b) })), sense: { name: SENSE[0], absent: html(SENSE[1]), present: html(SENSE[2]) } }
 export { out }
 `
 
@@ -181,11 +226,15 @@ export const FRAGMENT_MUTANT = [
   { filter: /lib[\\/]flatten-children\.ts$/, swaps: [['child.type === React.Fragment', 'false']] },
 ]
 
-/** ProfileCard 改回修前「只有 null / undefined 才算缺、產品欄位不看」、Select 改回修前「檢視也畫提示字」的突變(對照組) */
+/** ProfileCard 改回修前「只有 null / undefined 才算缺、產品欄位不看」、Select / Input / Textarea 改回修前「檢視、停用也畫提示字」的突變(對照組) */
 export const FIELD_MUTANT = [
   { filter: /ProfileCard[\\/]profile-card\.tsx$/, swaps: [["(value: React.ReactNode) => value == null || value === ''", '(value: React.ReactNode) => value == null'],
     ['f.value === FIELD_PLACEHOLDER || isMissingFieldValue(f.value)', 'f.value === FIELD_PLACEHOLDER']] },
-  { filter: /Select[\\/]select\.tsx$/, swaps: [["const emptyText = resolvedMode === 'disabled' ? placeholder ?? emptyDisplay : emptyDisplay", 'const emptyText = placeholder ?? emptyDisplay']] },
+  { filter: /Select[\\/]select\.tsx$/, swaps: [['function ReadonlyDisplay({', 'function ReadonlyDisplay({ placeholder,'], ['<ReadonlyDisplay mode=', '<ReadonlyDisplay placeholder={placeholder} mode='],
+    ['const emptyDisplay = useFieldEmptyDisplay()', 'const dash = useFieldEmptyDisplay(), emptyDisplay = placeholder ?? dash']] },
+  ...['Input[\\\\/]input', 'Textarea[\\\\/]textarea'].map((file) => ({ filter: new RegExp(`[\\\\/]${file}\\.tsx$`), swaps: [["resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder", 'props.placeholder']] })),
+  { filter: /DatePicker[\\/]date-picker\.tsx$/, swaps: [['{ formatOptions, locale, format }) : emptyDisplay}\n              </TruncatedText>\n              <ArrowRight', '{ formatOptions, locale, format }) : resolvedPlaceholder[0]}\n              </TruncatedText>\n              <ArrowRight'],
+    ['{endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : emptyDisplay}', '{endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : resolvedPlaceholder[1]}']] },
 ]
 
 /** mutate:false = 現行;true = SELFTEST_MUTANT;'count' = COUNT_MUTANT;'field' = FIELD_MUTANT;'fragment' = FRAGMENT_MUTANT */
@@ -371,6 +420,10 @@ if (isMain || process.env.NODE_TEST_CONTEXT) {
     const problems = caseProblems(out)
     assert.deepEqual(problems, [], problems.map((p) => `${p.name}:${p.problem}`).join('\n'))
     assert.ok(out.cases.length >= 32, `格數 ${out.cases.length}`)
+    for (const [name, value] of [['Input', '付款改版'], ['Textarea', '補充背景']]) {
+      assert.ok(out.filled[name].includes(value), `停用有值的 ${name} 沒畫出值(儀器失效):${out.filled[name]}`)
+      assert.ok(!out.filled[name].includes('placeholder='), `停用有值的 ${name} 不該帶提示字:${out.filled[name]}`)
+    }
   })
 
   test('(A) 對照組:hasSlotContent 改回 != null 時 badge / 字 / 插槽格逐一紅', async () => {
@@ -393,14 +446,14 @@ if (isMain || process.env.NODE_TEST_CONTEXT) {
   test('(A) 對照組:攤平看不進 Fragment 時,Fragment 那幾格逐一紅、其他格不變', async () => {
     const out = await measure({ mutate: 'fragment' })
     const expected = out.cases.map((c) => c.name).filter((name) => name.includes('Fragment ')) // Steps / Carousel 也用同一支 flattenChildren
-    assert.equal(expected.length, 9, `Fragment 的格數 ${expected.length}(應 9)`)
+    assert.equal(expected.length, 12, `Fragment 的格數 ${expected.length}(應 12)`)
     assert.deepEqual(caseProblems(out).map((p) => p.name), expected)
   })
 
-  test('(A) 對照組:ProfileCard 不把空字串當缺值、Select 檢視也畫提示字時,那幾格逐一紅、其他格不變', async () => {
+  test('(A) 對照組:ProfileCard 不把空字串當缺值、檢視與停用也畫提示字時,那幾格逐一紅、其他格不變', async () => {
     const out = await measure({ mutate: 'field' })
-    const expected = out.cases.map((c) => c.name).filter((name) => /^(ProfileCard|Select) /.test(name))
-    assert.equal(expected.length, 9, `ProfileCard / Select 的格數 ${expected.length}(應 9)`)
+    const expected = out.cases.map((c) => c.name).filter((name) => /^(ProfileCard |Select |停用空值 (Input|Textarea|Select|DatePicker\.Range\(只有))/.test(name))
+    assert.equal(expected.length, 19, `ProfileCard / Select / 停用空值的格數 ${expected.length}(應 19)`)
     assert.deepEqual(caseProblems(out).map((p) => p.name), expected)
   })
 

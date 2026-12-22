@@ -16,7 +16,7 @@ import {
 } from './sidebar'
 import { MAIN_NAV } from '@/design-system/stories-helpers/data/sidebar-nav'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Sidebar/設計原則',
@@ -76,7 +76,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>使用者需要在收件匣、團隊和設定等頁面之間來回切換時，把主要入口放在側欄。</p>
+        <DocText>使用者需要在收件匣、團隊和設定等頁面之間來回切換時，把主要入口放在側欄。</DocText>
         <TutorialList>
           <li>頻繁切換頁面，收合後仍<StoryLink kind="Design System/Components/Sidebar/展示" name="完整佈局">保留導覽圖示</StoryLink>。每個圖示直達一頁，滑過或聚焦時只提示名稱。</li>
           <li>收成圖示時，隱藏群組標題和整棵專案樹。按側欄開關或 Cmd/Ctrl+B 展開後再瀏覽階層。</li>

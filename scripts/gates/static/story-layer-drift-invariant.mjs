@@ -202,6 +202,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { documentTextHits } from '../../lib/document-text-hits.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -2121,9 +2122,9 @@ export function resolveBase(repo, argv, env) {
 
 /** 某個 commit 那棵樹裡、範圍內的 story(路徑 + 原文);一次 git cat-file --batch 讀完。 */
 export function treeAtCommit(repo, commit) {
-  const ls = git(repo, ['ls-tree', '-r', '--name-only', commit, '--', 'packages/design-system/src'])
+  const ls = git(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', 'packages/design-system/src'])
   if (!ls.ok) throw new InstrumentError(`讀不到 ${commit} 的檔案清單:${ls.err.trim().slice(0, 160)}`)
-  const files = ls.out.split('\n').filter((f) => /\.stories\.tsx$/.test(f)).sort()
+  const files = splitNulPaths(ls.out).filter((f) => /\.stories\.tsx$/.test(f)).sort()
   const batch = spawnSync('git', ['cat-file', '--batch'], { cwd: repo, input: files.map((f) => `${commit}:${f}`).join('\n') + '\n', maxBuffer: 256 * 1024 * 1024 })
   if (batch.error || batch.status !== 0) throw new InstrumentError(`讀不到 ${commit} 的 story 原文(git cat-file --batch)`)
   const buf = batch.stdout

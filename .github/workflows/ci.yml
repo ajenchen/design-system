@@ -93,7 +93,7 @@ jobs:
   # 這裡紅 → 每個瀏覽器 job 都不會跑(GitHub 對 needs 失敗的 job 給 skipped),必過的 Verify(--fan-in)與全套(--full-suite)都判紅,
   # 不會被當成依改動略過的綠(判定表:scripts/tests/gates/static/test-ci-steps-for-changes.mjs)。
   # 不在這裡共用的建置:verify-static(TypeScript 嚴格證明與 manifest / llms / 第三方聲明要它自己的工作樹)、pack-release-candidate(發布位元組
-  # 與 release.yml 同一個 job 建與打包)、verify-nightly-harness-for-changes(只 build:lib)、三個 DataTable job 的參考(main)建置。
+  # 與 release.yml 同一個 job 建與打包)、verify-nightly-harness-for-changes(只 build:lib)、參考(main)建置(build-reference-artifact 與兩個 DataTable job)。
   build-browser-artifact:
     name: Build browser artifact(build:lib + Storybook,shared by browser jobs)
     runs-on: ubuntu-24.04
@@ -128,6 +128,83 @@ jobs:
         with:
           name: browser-build
           path: ${{ runner.temp }}/browser-build
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+
+  build-reference-artifact:
+    # DataTable 逐像素基準(verify-browser-datatable-baseline)六片比的是同一份參考 Storybook:這裡建一次、上傳,六片下載(2026-12-22)。
+    # 建置那一步跟 verify-browser-datatable / -pinned 的逐字相同(infra/governance/test/ci-workflow-scope.test.mjs 驗);那兩個 job 各只有一格,照舊自己建。
+    # 這一輪沒選到像素基準時:job 照樣成功、每一步都略過(只付開機的幾秒)。條件不寫在 job 的 if —— fan-in 把沒被 ci-scope 點名的 skipped 判紅。
+    name: Build reference artifact(main Storybook,shared by the pixel baseline shards)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    needs: ci-scope
+    env:
+      REFERENCE_WANTED: ${{ contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-baseline') }}
+    steps:
+      - name: Checkout reviewed source
+        if: env.REFERENCE_WANTED == 'true'
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          # 參考建置要 origin/main 那一個 commit 的樹
+          fetch-depth: 0
+
+      - name: Setup Node
+        if: env.REFERENCE_WANTED == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        if: env.REFERENCE_WANTED == 'true'
+        run: npm run --silent setup:dependencies
+
+      - name: Build the reference (main) Storybook the pixel baseline compares against
+        if: env.REFERENCE_WANTED == 'true'
+        run: |
+          set -euo pipefail
+          REF_SHA="$(git rev-parse origin/main)"
+          echo "reference = $REF_SHA"
+          git worktree add tmp/ref-src "$REF_SHA"
+          # 2026-09-23:同一份 lock ⇒ 同一棵樹。參考樹的 lock 與候選相同時,直接共用候選已驗證安裝的 node_modules
+          #(symlink),不再第二次安裝與稽核 —— 否則「比 main」這個 job 就綁死在「main 裝得起來」上:供應鏈閘在
+          # main 上紅(上游 npm 發版讓釘死的字串失效)時,連修它的 PR 都因為這一步過不了(#153 第一輪),
+          # 而 main 只能經 PR 修 —— 結構性自鎖。lock 不同(候選改了相依)才照舊走受管的 bootstrap 重裝參考樹,
+          # 不用裸 `npm ci`:scripts/gates/static/audit-workflow-security.mjs 對裸 npm ci 判 WF-LIFECYCLE / WF-SIGNATURE-AUDIT /
+          # WF-VULNERABILITY-AUDIT,那一行曾讓「Verify authority candidate without credentials」在每支 PR 都紅(#126 / #127)。
+          if cmp -s package-lock.json tmp/ref-src/package-lock.json; then
+            echo "reference lock == candidate lock → 共用已驗證的 node_modules"
+            ln -s "$PWD/node_modules" tmp/ref-src/node_modules
+          else
+            # 2026-09-29(ad442603 首跑):lock 不同時原本跑**參考樹自己的** bootstrap —— 候選一改相依(本 PR 加 eslint / react-remove-scroll),
+            # 就落到 main 上那份不認得 09-28 新通報形狀的舊 bootstrap,整個 job 死在安裝(與上面 2026-09-23 那條同一種自鎖,只是換一個分支)。
+            # 改用**候選(HEAD)的**治理程式對參考樹安裝(`--root=`),弱點稽核走 report-render-only-reference:參考樹是無憑證、
+            # 用完即丟的渲染容器(只為建一份 Storybook 給比值當分母),與 visual-regression.yml 重拍歷史參考樹同一套政策與理由;
+            # 完整性(lock 精確安裝 / 簽章 / attestation)照舊擋。
+            echo "reference lock != candidate lock → 用候選的治理程式對參考樹安裝(弱點只報告)"
+            node "$GITHUB_WORKSPACE/scripts/gates/static/setup-authority-governance.mjs" --dependencies-only --root=tmp/ref-src --vulnerability-policy=report-render-only-reference
+          fi
+          # build-info.json 的 commit 要是參考樹(REF_SHA),不是觸發這次 workflow 的合併提交:參考樹裡跑的是 main 那份 gen-build-info,
+          # 它先取 GITHUB_SHA(2026-12-05 BL-261 前的寫法;HEAD 版已改成先問樹的 git HEAD)→ 明確給 REF_SHA,新舊兩版都記對。
+          (cd tmp/ref-src && npm run build:lib && GITHUB_SHA="$REF_SHA" npm run build-storybook)
+          mv tmp/ref-src/storybook-static tmp/ref-storybook
+          # 先解開 symlink 再移除 worktree:不讓任何遞迴刪除有機會跟著連結走到候選的 node_modules
+          [ -L tmp/ref-src/node_modules ] && rm tmp/ref-src/node_modules
+          git worktree remove --force tmp/ref-src
+
+      - name: Pack the shared reference Storybook
+        if: env.REFERENCE_WANTED == 'true'
+        run: node scripts/lib/browser-build-artifact.mjs --pack-reference="$RUNNER_TEMP/reference-storybook"
+
+      - name: Upload the shared reference Storybook artifact
+        if: env.REFERENCE_WANTED == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: reference-storybook
+          path: ${{ runner.temp }}/reference-storybook
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
@@ -1306,7 +1383,7 @@ jobs:
   verify-browser-datatable-baseline:
     # BL-168 第 0 項(2026-12-04;governance/planning/2026-12-01-datatable-row-height.md 第 5.1 節):DataTable 逐像素基準對照閘。
     # 要保證的性質:候選建置裡「畫面有變的範例集合」= scripts/data/data-table-baseline-declared.json 這一次生效的筆數(候選有、合併基底那一份沒有的)。
-    # 基準 = 下一步的參考建置(origin/main;與 verify-browser-datatable / -pinned 那一步逐字相同)。pull_request 簽出的是合併提交,
+    # 基準 = build-reference-artifact 建的參考(origin/main;與 verify-browser-datatable / -pinned 那一步逐字相同)。pull_request 簽出的是合併提交,
     # 它的第一個父就是 origin/main = 合併基底;閘讀參考建置的 build-info.json 直接比 commit,不是合併基底 = INSTRUMENT-FAIL。
     # 每支 PR 都跑、不加路徑條件:候選條件之外,這次改過的範例檔也會被開來看,而且 DS 任何檔都可能動到表格的畫面。
     # 成本(2026-12-04 本機 Apple 晶片、機器負載 18–33 時實測,出貨的單一 origin 版全跑四組 770 項、不分片):e765cb7fd 對 ae2a92f0e 2,189 秒(36.5 分)、
@@ -1316,7 +1393,7 @@ jobs:
     name: Verify browser(DataTable pixel baseline gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: [ci-scope, build-browser-artifact]
+    needs: [ci-scope, build-browser-artifact, build-reference-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-baseline')
     strategy:
       fail-fast: false
@@ -1353,39 +1430,16 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      # 參考建置(main):與 verify-browser-datatable 同名步驟同一段(為什麼要比 main、lock 相同時共用 node_modules 的理由寫在那裡);
-      # 本 job 拿它當逐像素基準(合併基底),六片各建一份、平行跑。
-      - name: Build the reference (main) Storybook the pixel baseline compares against
-        run: |
-          set -euo pipefail
-          REF_SHA="$(git rev-parse origin/main)"
-          echo "reference = $REF_SHA"
-          git worktree add tmp/ref-src "$REF_SHA"
-          # 2026-09-23:同一份 lock ⇒ 同一棵樹。參考樹的 lock 與候選相同時,直接共用候選已驗證安裝的 node_modules
-          #(symlink),不再第二次安裝與稽核 —— 否則「比 main」這個 job 就綁死在「main 裝得起來」上:供應鏈閘在
-          # main 上紅(上游 npm 發版讓釘死的字串失效)時,連修它的 PR 都因為這一步過不了(#153 第一輪),
-          # 而 main 只能經 PR 修 —— 結構性自鎖。lock 不同(候選改了相依)才照舊走受管的 bootstrap 重裝參考樹,
-          # 不用裸 `npm ci`:scripts/gates/static/audit-workflow-security.mjs 對裸 npm ci 判 WF-LIFECYCLE / WF-SIGNATURE-AUDIT /
-          # WF-VULNERABILITY-AUDIT,那一行曾讓「Verify authority candidate without credentials」在每支 PR 都紅(#126 / #127)。
-          if cmp -s package-lock.json tmp/ref-src/package-lock.json; then
-            echo "reference lock == candidate lock → 共用已驗證的 node_modules"
-            ln -s "$PWD/node_modules" tmp/ref-src/node_modules
-          else
-            # 2026-09-29(ad442603 首跑):lock 不同時原本跑**參考樹自己的** bootstrap —— 候選一改相依(本 PR 加 eslint / react-remove-scroll),
-            # 就落到 main 上那份不認得 09-28 新通報形狀的舊 bootstrap,整個 job 死在安裝(與上面 2026-09-23 那條同一種自鎖,只是換一個分支)。
-            # 改用**候選(HEAD)的**治理程式對參考樹安裝(`--root=`),弱點稽核走 report-render-only-reference:參考樹是無憑證、
-            # 用完即丟的渲染容器(只為建一份 Storybook 給比值當分母),與 visual-regression.yml 重拍歷史參考樹同一套政策與理由;
-            # 完整性(lock 精確安裝 / 簽章 / attestation)照舊擋。
-            echo "reference lock != candidate lock → 用候選的治理程式對參考樹安裝(弱點只報告)"
-            node "$GITHUB_WORKSPACE/scripts/gates/static/setup-authority-governance.mjs" --dependencies-only --root=tmp/ref-src --vulnerability-policy=report-render-only-reference
-          fi
-          # build-info.json 的 commit 要是參考樹(REF_SHA),不是觸發這次 workflow 的合併提交:參考樹裡跑的是 main 那份 gen-build-info,
-          # 它先取 GITHUB_SHA(2026-12-05 BL-261 前的寫法;HEAD 版已改成先問樹的 git HEAD)→ 明確給 REF_SHA,新舊兩版都記對。
-          (cd tmp/ref-src && npm run build:lib && GITHUB_SHA="$REF_SHA" npm run build-storybook)
-          mv tmp/ref-src/storybook-static tmp/ref-storybook
-          # 先解開 symlink 再移除 worktree:不讓任何遞迴刪除有機會跟著連結走到候選的 node_modules
-          [ -L tmp/ref-src/node_modules ] && rm tmp/ref-src/node_modules
-          git worktree remove --force tmp/ref-src
+      # 參考建置(合併基底的 Storybook)在 build-reference-artifact 建一次,六片下載同一份(2026-12-22 前六片各建一份)。
+      # 逐檔核對後才放到 tmp/ref-storybook;它是不是合併基底由下面的閘讀 build-info.json 判。
+      - name: Download the shared reference Storybook artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: reference-storybook
+          path: ${{ runner.temp }}/reference-storybook
+
+      - name: Restore the shared reference Storybook
+        run: node scripts/lib/browser-build-artifact.mjs --restore-reference="$RUNNER_TEMP/reference-storybook"
 
       - name: DataTable pixel baseline gate (browser)
         env:
@@ -4296,7 +4350,7 @@ jobs:
     name: Verify(tsc + tests + compile + build)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: [ci-scope, build-browser-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
+    needs: [ci-scope, build-browser-artifact, build-reference-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
       - name: Checkout reviewed source
@@ -4347,7 +4401,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    needs: [verify, ci-scope, build-browser-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
+    needs: [verify, ci-scope, build-browser-artifact, build-reference-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
       - name: Checkout reviewed source

@@ -4,7 +4,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { Pagination } from './pagination'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 type InspectorArgs = {
   page: number
@@ -22,14 +23,9 @@ type InspectorStory = StoryObj<InspectorArgs>
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div>
-      <H3>分頁列</H3>
-      <Desc>
-        頁碼與前後箭頭用 sm 按鈕。一般頁碼用 text，目前頁用 secondary，最小寬度等於按鈕高度。
-        showTotal 顯示資料範圍，pageSizeOptions 提供每頁筆數選單。
-      </Desc>
+    <ExampleSection title="分頁列" description="頁碼與前後箭頭用 sm 按鈕。一般頁碼用 text，目前頁用 secondary，最小寬度等於按鈕高度。 showTotal 顯示資料範圍，pageSizeOptions 提供每頁筆數選單。">
       <Pagination total={240} defaultPage={5} showTotal pageSizeOptions={[10, 20, 50]} />
-    </div>
+    </ExampleSection>
   ),
 }
 
@@ -56,7 +52,7 @@ export const ColorMatrix: Story = {
   render: () => (
     <div>
       <Desc>目前頁的文字和框線同色。一般頁碼預留透明框線，換頁時按鈕不會位移。</Desc>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-[var(--layout-space-loose)]">
         {/* 選中樣式的出處:semantic.css「選中狀態」段 */}
         <DocTable>
           <thead>

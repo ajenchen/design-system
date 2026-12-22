@@ -3,8 +3,8 @@
 //   看 MenuItem「設計規格」那幾則;本元件沒有自己的 variant / size / color。
 //   本檔保留 Overview + StateBehavior(列的幾種狀態與拖曳中的樣子)+ Accessibility 三則。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/SortableList/設計規格',
@@ -17,32 +17,29 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>清單與項目</H3>
-        <Desc>
-          <code>SortableList</code> 管理可拖曳項目的順序與讀屏播報。每一列用 <code>SortableListItem</code>，自訂列可用 <code>useSortableListItem(id)</code> 連接把手。
-        </Desc>
-      </div>
+      <ExampleSection
+        title="清單與項目"
+        description={<><code>SortableList</code> 管理可拖曳項目的順序與讀屏播報。每一列用 <code>SortableListItem</code>，自訂列可用 <code>useSortableListItem(id)</code> 連接把手。</>}
+      />
 
-      <div>
-        <H3>Props 速查</H3>
-        <DocTable>
+      <ExampleSection title="Props 速查">
+        <DocTable aria-label="SortableList 屬性表">
             <thead><tr><Th>零件</Th><Th>Prop</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
-              <tr><Td mono>SortableList</Td><Td mono>items</Td><Td mono>必填</Td><Td>依序列出可拖曳項目的 id，排除鎖定項目</Td></tr>
-              <tr><Td mono>SortableList</Td><Td mono>onReorder(next, move)</Td><Td mono>必填</Td><Td>放下且順序改變時才呼叫。用 next 更新清單，move 提供移動項目和起訖位置。</Td></tr>
-              <tr><Td mono>SortableList</Td><Td mono>getItemName / itemKind</Td><Td mono>必填</Td><Td>讀出畫面上的名稱與種類。找不到名稱時回傳 undefined，只讀種類與位置。</Td></tr>
+              <tr><Td mono>SortableList</Td><Td mono>items</Td><Td>必填</Td><Td>依序列出可拖曳項目的 id，排除鎖定項目</Td></tr>
+              <tr><Td mono>SortableList</Td><Td mono>onReorder(next, move)</Td><Td>必填</Td><Td>放下且順序改變時才呼叫。用 next 更新清單，move 提供移動項目和起訖位置。</Td></tr>
+              <tr><Td mono>SortableList</Td><Td mono>getItemName / itemKind</Td><Td>必填</Td><Td>讀出畫面上的名稱與種類。找不到名稱時回傳 undefined，只讀種類與位置。</Td></tr>
               <tr><Td mono>SortableList</Td><Td mono>gutter</Td><Td mono>'surface'</Td><Td>預設上下留 8px，左右對齊面板標題。自訂列自行安排間距時傳 none。</Td></tr>
-              <tr><Td mono>SortableList</Td><Td mono>escapeLayerElement</Td><Td mono>清單本身</Td><Td>面板另有搜尋框或新增按鈕時傳入面板根節點，讓 Esc 在整個面板都能取消拖曳。</Td></tr>
+              <tr><Td mono>SortableList</Td><Td mono>escapeLayerElement</Td><Td>清單本身</Td><Td>面板另有搜尋框或新增按鈕時傳入面板根節點，讓 Esc 在整個面板都能取消拖曳。</Td></tr>
               <tr><Td mono>SortableList</Td><Td mono>announceOrder</Td><Td mono>items</Td><Td>念「第 n 項,共 m 項」用的完整順序(清單只列出其中一部分時傳)</Td></tr>
-              <tr><Td mono>SortableListItem</Td><Td mono>dragHandleLabel</Td><Td mono>必填</Td><Td>把手的讀屏名稱</Td></tr>
+              <tr><Td mono>SortableListItem</Td><Td mono>dragHandleLabel</Td><Td>必填</Td><Td>把手的讀屏名稱</Td></tr>
               <tr><Td mono>SortableListItem</Td><Td mono>startIcon / endContent</Td><Td mono>—</Td><Td>名稱前的圖示 / 右端後綴(不傳就沒有,眼睛不是必帶的)</Td></tr>
               <tr><Td mono>SortableListItem</Td><Td mono>onSelect + selectLabel</Td><Td mono>—</Td><Td>同時提供才可點擊整列</Td></tr>
               <tr><Td mono>SortableListItem</Td><Td mono>selected</Td><Td mono>false</Td><Td>只有可點擊的列能標為選中</Td></tr>
               <tr><Td mono>SortableListItem</Td><Td mono>locked</Td><Td mono>false</Td><Td>鎖頭、名稱停用色、不能拖</Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -51,9 +48,8 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>列的狀態</H3>
-        <DocTable>
+      <ExampleSection title="列的狀態">
+        <DocTable aria-label="SortableList 列狀態表">
             <thead><tr><Th>狀態</Th><Th>畫面反應</Th><Th>範例</Th></tr></thead>
             <tbody>
               <tr><Td>不能點的列</Td><Td>沒有滑過底色、游標不變;把手與後綴各自有自己的滑過</Td><Td><StoryLink kind="Design System/Components/SortableList/展示" name="帶後綴的列">帶後綴的列</StoryLink></Td></tr>
@@ -62,14 +58,12 @@ export const StateBehavior: Story = {
               <tr><Td>鎖定</Td><Td>把手位換成 16px 鎖頭(fg-muted)、名稱停用色、不能拖,別列排不到它的位置</Td><Td><StoryLink kind="Design System/Components/SortableList/展示" name="看板欄位順序">看板欄位順序</StoryLink></Td></tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>拖曳中</H3>
-        <Desc>
-          按住把手移動 8px 後開始拖曳。原位顯示半透明的列，其他列隨指標移動讓出空間。單點把手不會觸發列的操作。
-        </Desc>
-      </div>
+      <ExampleSection
+        title="拖曳中"
+        description="按住把手移動 8px 後開始拖曳。原位顯示半透明的列，其他列隨指標移動讓出空間。單點把手不會觸發列的操作。"
+      />
     </ExampleStack>
   ),
 }
@@ -77,7 +71,7 @@ export const StateBehavior: Story = {
 export const Accessibility: Story = {
   name: '無障礙與鍵盤',
   render: () => (
-    <DocTable>
+    <DocTable aria-label="SortableList 無障礙行為表">
         <thead><tr><Th>項目</Th><Th>行為</Th></tr></thead>
         <tbody>
           <tr><Td>列</Td><Td>role="presentation";外層不是 listbox / menu</Td></tr>

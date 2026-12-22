@@ -48,7 +48,7 @@ FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
 case "$FILE" in *.stories.tsx) ;; *) exit 0 ;; esac
 if ! governance_hook_grep_q 'overlay-open scope matcher failed' "$FILE" -qE '\.stories\.tsx$'; then exit 0; fi
 
-CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null) \
+CONTENT=$(printf '%s' "$INPUT" | jq -r ".tool_input.new_string // .tool_input.content // $GOVERNANCE_JQ_EDITS_TEXT" 2>/dev/null) \
   || governance_hook_integrity_fail 'overlay-open content extraction failed'
 # 寫入後才跑,Edit / MultiEdit 只收到改到的片段:開啟機制常在別行 → 判磁碟上寫完的整檔。
 EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \

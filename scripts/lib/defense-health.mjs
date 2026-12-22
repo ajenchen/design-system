@@ -81,6 +81,7 @@ import { candidateMutantSources, ciJobKeys, ciStepRoles, formatOverlapLines, job
 import { failureClassFindings, formatFailureClassCoverageLines, readFailureClassCoverage as readFailureClassCoverageAt } from './failure-class-coverage.mjs'
 import { formatConsumerLedgerLines, readConsumerLedger as readConsumerLedgerAt } from './consumer-exemptions.mjs'
 import { FROZEN_LIST_DUE_KEY, judgeDue, locateList, splitListId } from './frozen-list-due.mjs'
+import { parseNameStatusZ, splitNulPaths } from './git-nul-paths.mjs'
 import { createGitPathReader } from './git-path-at-rev.mjs'
 import { PLACE_LABEL, PLACEMENT_BLIND, placementFindings } from './check-placement.mjs'
 import { corpusTextsFrom, deferrals, reasonOf, scheduledVersionLabel, versionNumber } from './schedule-deferral.mjs'
@@ -455,8 +456,8 @@ export function readGoalReviewBase(git, base, tip = 'HEAD') {
     if (git(['merge-base', '--is-ancestor', second, 'origin/main'])?.ok) continue
     const subject = git(['log', '-1', '--format=%s', sha])
     const entry = { sha, subject: subject?.ok ? String(subject.stdout).trim() : '' }
-    const side = git(['diff', '--name-only', `${first}...${second}`])
-    const files = side?.ok ? String(side.stdout).split('\n').map((file) => file.trim()).filter(Boolean) : null
+    const side = git(['diff', '--name-only', '-z', `${first}...${second}`])
+    const files = side?.ok ? splitNulPaths(side.stdout) : null
     if (files?.length && files.every((file) => file === GOAL_COVERAGE_FILE)) own.push(entry)
     else outstanding.push(entry)
   }
@@ -555,9 +556,9 @@ export function goalGapHandover({ head, version, backlogItems, corpusTexts = [] 
  * 正本 source 由 deferrals 從 before 自己收)。git ls-files 失敗 → 丟錯(呼叫端記量不到)。
  */
 export function readDeferralCorpus(root = REPO_ROOT) {
-  const listed = spawnSync('git', ['ls-files', 'governance/memory'], { cwd: root, encoding: 'utf8' })
+  const listed = spawnSync('git', ['ls-files', '-z', 'governance/memory'], { cwd: root, encoding: 'utf8' })
   if (listed.status !== 0) throw new Error(`git ls-files governance/memory 失敗:${String(listed.stderr || '').trim()}`)
-  const files = new Map(listed.stdout.split('\n').filter(Boolean).map((path) => [path, () => readFileSync(join(root, path), 'utf8')]))
+  const files = new Map(splitNulPaths(listed.stdout).map((path) => [path, () => readFileSync(join(root, path), 'utf8')]))
   return corpusTextsFrom({ files, readFile: (path) => readFileSync(path, 'utf8') })
 }
 
@@ -1383,16 +1384,14 @@ export function readThresholdLedger(root) {
   return { state: 'read', unsourced: unsourced.length, roles: roles.length, byKind }
 }
 
-/** git log --format=%x1e%cI --name-status 的輸出 → [{ at, files: [{ status, path }] }];讀不出時間的 commit 讓整份變 null(量不到)。純函式。 */
+/** git log -z --format=%x1e%cI --name-status 的輸出 → [{ at, files: [{ status, path }] }];讀不出時間或檔案欄位的 commit 讓整份變 null(量不到)。純函式。 */
 export function parseBranchChanges(stdout) {
   const commits = []
   for (const chunk of String(stdout ?? '').split('\x1e').map((part) => part.trim()).filter(Boolean)) {
-    const [head, ...lines] = chunk.split('\n')
+    const [head] = chunk.split('\0', 1)
     const at = new Date(head.trim())
     if (Number.isNaN(at.getTime())) return null
-    const files = lines.map((line) => line.split('\t')).filter((cells) => cells.length >= 2 && /^[A-Z]/.test(cells[0]))
-      .map((cells) => ({ status: cells[0][0], path: cells[cells.length - 1] }))
-    commits.push({ at, files })
+    try { commits.push({ at, files: parseNameStatusZ(chunk.slice(head.length)) }) } catch { return null }
   }
   return commits
 }
@@ -1939,9 +1938,9 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   let healthRun
   try { healthRun = governanceHealthLastRun() } catch (error) { healthRun = { state: 'unreadable', reason: error.message } }
   health.aiSkills = dueAiSkills({ branchCommits, deepAuditLastAt: lastAudit, governanceHealthLastRun: healthRun, now })
-  const changes = git(['log', '--format=%x1e%cI', '--name-status', 'origin/main..HEAD'])
+  const changes = git(['log', '-z', '--format=%x1e%cI', '--name-status', 'origin/main..HEAD'])
   health.humanRowsDeclared = humanRows.length
-  health.humanReviews = dueHumanReviews({ rows: humanRows, branchChanges: changes?.ok ? parseBranchChanges(changes.stdout) : null, lastRun: skillLastRun, folderOnMain: (dir) => { const listed = git(['ls-tree', '-d', '--name-only', 'origin/main', '--', dir]); return listed?.ok ? String(listed.stdout).trim() === dir : null } })
+  health.humanReviews = dueHumanReviews({ rows: humanRows, branchChanges: changes?.ok ? parseBranchChanges(changes.stdout) : null, lastRun: skillLastRun, folderOnMain: (dir) => { const listed = git(['ls-tree', '-d', '-z', '--name-only', 'origin/main', '--', dir]); return listed?.ok ? splitNulPaths(listed.stdout)[0] === dir : null } })
   try { health.thresholds = thresholdLedger() } catch (error) { health.thresholds = { state: 'unreadable', reason: error.message } }
   // 只印不擋的三個讀數(BL-337 / BL-350 / BL-341 G-13;不進 findings,見 summarizeAdapterFailures 上方說明)
   if (readAdapterFailures) { try { health.adapterFailures = readAdapterFailures() } catch (error) { health.adapterFailures = { state: 'unreadable', reason: error.message } } }
@@ -2489,9 +2488,9 @@ export const CHECK_TOTAL_SUBJECTS = [
   { id: 'scripts-mjs', plain: 'scripts 下的 .mjs 支數(含子資料夾)' },
   { id: 'ci-jobs', plain: 'ci.yml 頂層 job 數' },
 ]
-/** `git ls-tree -r --name-only <rev> -- scripts` 的輸出 → .mjs 支數;0 支 = 證明不了讀得到,回 null(臨時查詢回 0 筆先證明拿得到資料,M32)。 */
+/** `git ls-tree -r --name-only -z <rev> -- scripts` 的輸出 → .mjs 支數;0 支 = 證明不了讀得到,回 null(臨時查詢回 0 筆先證明拿得到資料,M32)。 */
 export function countScriptsMjs(stdout) {
-  const count = String(stdout ?? '').split('\n').filter((line) => /\.mjs$/.test(line.trim())).length
+  const count = splitNulPaths(stdout).filter((path) => path.endsWith('.mjs')).length
   return count > 0 ? count : null
 }
 /** 解析後的 workflow → 頂層 job 數;沒有 jobs 物件或 0 個 = null(量不到)。 */
@@ -2547,7 +2546,7 @@ export function readCheckTotal({ git, tags, ciWorkflowFile = 'ci.yml', loadYaml 
   const latest = Array.isArray(tags) && tags.length ? tags[tags.length - 1].version : null
   const baseRef = latest ? `v${latest}` : null
   const measure = (rev) => {
-    const tree = git(['ls-tree', '-r', '--name-only', rev, '--', 'scripts'])
+    const tree = git(['ls-tree', '-r', '--name-only', '-z', rev, '--', 'scripts'])
     const shown = git(['show', `${rev}:.github/workflows/${ciWorkflowFile}`])
     let jobs = null
     if (shown?.ok) { try { jobs = countCiJobs(loadYaml(String(shown.stdout ?? ''))) } catch { jobs = null } }

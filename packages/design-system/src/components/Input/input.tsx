@@ -202,7 +202,9 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     }, [isControlled, showDisplaySpan, defaultValue, setResolved])
     // innerRef 供 reset bridge 取 form,同時轉發 forwardRef ref
     // 唯讀的值放不下(user 2026-12-22「要，滑過顯示全文」):只有唯讀量;編輯中不量、不出提示。輸入框的字不在 textContent 裡,換值靠 deps 重量
-    const isReadonlyValue = resolvedMode === 'readonly' && displayValue != null
+    // 密碼不出提示、純顯示也不畫明文(input.spec.md「密碼不外露」)
+    const isMasked = props.type === 'password'
+    const isReadonlyValue = resolvedMode === 'readonly' && displayValue != null && !isMasked
     const { ref: truncationRef, isTruncated } = useTruncated<HTMLInputElement>({
       measure: (el) => isReadonlyValue && el.scrollWidth > el.clientWidth,
       deps: [isReadonlyValue ? displayValue : null, showDisplaySpan],
@@ -266,7 +268,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 長值被裁掉就再也讀不到。改消費 truncated-text primitive(截斷才顯,未截斷靜默)。 */}
             {displayValue == null
               ? emptyDisplay
-              : <TruncatedText>{displayValue}</TruncatedText>}
+              : <TruncatedText>{isMasked ? '••••••••' : displayValue}</TruncatedText>}
           </span>
         </div>
       )
@@ -319,6 +321,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 hug && '[field-sizing:content] w-auto min-w-0',
               )}
               {...props}
+              // 停用又沒有值畫「-」,不畫提示字(field-controls.spec.md「null / undefined 值」);仍是原生輸入元素,框高與計數不變
+              placeholder={resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder}
               // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
               // 開始編輯就收掉「超過上限」那一行(form-validation.spec.md 規則 5)
               onChange={(e) => {

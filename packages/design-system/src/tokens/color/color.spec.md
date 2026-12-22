@@ -205,6 +205,8 @@ Semantic token 按**載體類型**分成四個 family,**family 之間的 token �
 | **Border**(邊框 / 分隔)| `--border`, `--border-hover`, `--divider` | 視覺分隔線、容器邊框 | `--border`, `--border-hover` |
 | **Ring**(聚焦環)| `--ring` | `focus-visible` 的聚焦環 | `--ring` |
 
+不是顏色、但跟著主題切換的一顆:`--seam-yield` = 相連的兩格共用一條線時,被蓋住的那格裁掉多寬。深色的 `--surface` 與 `--border` 半透明,兩格各畫一條會疊亮,所以深色 = 一個欄位框寬;淺色不透明、蓋得住,沒有值(不裁)。只有 FieldControlGroup 與 SegmentedControl 用(`../../styles/base.css` `seam-yield-left` / `seam-yield-right`),產品不讀。
+
 **跨 family 借用是 smell**,即使「剛好是我想要的顏色」。曾經踩過的例子:
 
 > **Case**:Slider disabled 的 Range(填充段)一開始寫成 `bg-fg-disabled`。理由:`--fg-disabled`(neutral-6)剛好是我想要的「比 track 深但比文字淺」的灰度。但 `--fg-disabled` 語意是「**disabled 文字的前景色**」,拿來當 bg 等於借 fg token 當 bg 用。
@@ -783,7 +785,7 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 
 - 錨例(2026-09-25 Calendar 非當月格借透明底配對、2026-09-07 已按下切換鈕借 neutral-1)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 - **能不能當可互動元素的靜止底**:`--secondary` 可以 —— 「Static Subtle Background」段表格 `bg-secondary` 列定義它「存在且微淡可辨 — 元素是正常狀態,但需要退後一級」;`--muted` 不可以 —— 同表 `bg-muted` 列定義它「靜態非互動 surface — 退化 / placeholder / locked 視覺」。
-- 疊層只用在「底」:彩色 / 色相色的底、元件自己的填色都換色,不疊(理由見本檔開頭「架構流派定位」)。底色本身換不掉的圖片 / 媒體,改元素自己的不透明度(例:Carousel 圓點,`carousel.spec.md`「視覺規格(photo overlay convention)」)。
+- 疊層只用在「底」:彩色 / 色相色的底、元件自己的填色都換色,不疊(理由見本檔開頭「架構流派定位」)。底色本身換不掉的圖片 / 媒體,元素自己墊一塊不透明的底,再改自己的不透明度(例:Carousel 圓點墊 `bg-surface-raised`、三態 60 / 80 / 100%,`carousel.spec.md`「視覺規格(photo overlay convention)」)。
 - 「底」用疊層是**刻意偏離** Atlassian:[atlassian.design/foundations/elevation](https://atlassian.design/foundations/elevation) 原文 "Elevations use surface color changes to communicate hovered and pressed states"(表面換成 `elevation.surface.hovered` 這類配對 token)。換色派的其他家也沒有「表面疊、其他換」的先例,只有 Material 3 全面疊層([state layers](https://m3.material.io/foundations/interaction/states/state-layers))。畫面效果有前例:Ant 表格列把「表面 + 一層」先算成實心值再換上去([table style](https://github.com/ant-design/ant-design/blob/master/components/table/style/index.ts),`colorFillAlterSolid`)、Adobe Spectrum 2 表格列同理([TableView.tsx](https://github.com/adobe/react-spectrum/blob/main/packages/%40react-spectrum/s2/src/TableView.tsx),`colorMix`)。
 - 填色需要的配對還不存在 → 依命名 `--{底}-hover` / `--{底}-active` 新增,值取同一條色階的下一階(2026-09-25 依此新增 `--secondary-hover` / `--secondary-active`);同值不同名照樣分開建(下方「禁止事項」;例 `--secondary-active` 與 `--border` 同為 neutral-5)。按壓怎麼走由各家族自己定(飽和色見「互動狀態推導」;中性見下方階梯表)。
 

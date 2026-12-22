@@ -50,7 +50,7 @@ FILE=$(jq -r '.tool_input.file_path // ""' <<<"$INPUT" 2>/dev/null)
 # Only check addon main files
 if ! grep -qE '/(\.storybook|storybook-config)/addons/[^/]+/[a-zA-Z]+\.(ts|tsx)$' <<<"$FILE"; then exit 0; fi
 
-CONTENT=$(jq -r '.tool_input.new_string // .tool_input.content // ""' <<<"$INPUT" 2>/dev/null)
+CONTENT=$(jq -r ".tool_input.new_string // .tool_input.content // $GOVERNANCE_JQ_EDITS_TEXT" <<<"$INPUT" 2>/dev/null)
 [ -z "$CONTENT" ] && exit 0
 CONTENT=$(governance_real_markers "$CONTENT")
 
@@ -113,7 +113,7 @@ FILE=$(jq -r '.tool_input.file_path // ""' <<<"$INPUT" 2>/dev/null)
 # valid ESM」),8.x 的「必用 .cjs」翻轉成「不准 .cjs、ESM 裡不准用沒定義的 CJS 全域」。SSOT 見訊息內的 memory 路徑。
 if ! grep -qE '/addons/[^/]+/preset\.(ts|js|mjs|cjs)$' <<<"$FILE"; then exit 0; fi
 
-CONTENT=$(jq -r '.tool_input.new_string // .tool_input.content // ""' <<<"$INPUT" 2>/dev/null)
+CONTENT=$(jq -r ".tool_input.new_string // .tool_input.content // $GOVERNANCE_JQ_EDITS_TEXT" <<<"$INPUT" 2>/dev/null)
 [ -z "$CONTENT" ] && exit 0
 CONTENT=$(governance_real_markers "$CONTENT")
 

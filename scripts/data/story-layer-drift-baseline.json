@@ -17,9 +17,9 @@
     "hardcoded-spacing": 0,
     "div-heading": 0,
     "unknown-typography": 0,
-    "document-text": 400,
+    "document-text": 209,
     "story-counter-example": 0,
-    "layout-space-magic-ok": 179,
+    "layout-space-magic-ok": 175,
     "story-product-text": 0
   },
   "files": {
@@ -290,8 +290,8 @@
       "layout-space-magic-ok": {
         "count": 2,
         "hits": [
-          "477845bc4648",
-          "e7035f58379d"
+          "e7035f58379d",
+          "f87840f11db2"
         ]
       }
     },
@@ -299,9 +299,9 @@
       "layout-space-magic-ok": {
         "count": 3,
         "hits": [
-          "2a3d2a7e2791",
           "473afdb386ed",
-          "8683ee03168a"
+          "8683ee03168a",
+          "dc068a236f84"
         ]
       }
     },
@@ -750,77 +750,7 @@
         ]
       }
     },
-    "packages/design-system/src/components/Menu/menu-item.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "48ba55febe98",
-          "64e439923bb4"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Notice/notice.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 5,
-        "hits": [
-          "0c53f234c72c",
-          "527d437a931c",
-          "d8684e15136b",
-          "d87d1aa16b45",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Notice/notice.principles.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "89274163a670",
-          "af869cb0a7c4",
-          "b0c7ca550d36"
-        ]
-      }
-    },
-    "packages/design-system/src/components/NumberInput/number-input.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "54208ab4b48f"
-        ]
-      }
-    },
-    "packages/design-system/src/components/OverflowIndicator/overflow-indicator.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 7,
-        "hits": [
-          "0c53f234c72c",
-          "4ed9066f8ccc",
-          "55fd3570b95c",
-          "c2500b804b49",
-          "c38fc82bc9cf",
-          "d87d1aa16b45",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/OverflowIndicator/overflow-indicator.principles.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "052057374ebc",
-          "7cab7d6705f5",
-          "a45afb9a1446"
-        ]
-      }
-    },
     "packages/design-system/src/components/OverflowIndicator/overflow-indicator.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "1f0ae33eaede",
-          "d06330bd8dde"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 4,
         "hits": [
@@ -839,51 +769,6 @@
         ]
       }
     },
-    "packages/design-system/src/components/PeoplePicker/people-picker.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 5,
-        "hits": [
-          "0b877e9590fc",
-          "5d83f1cc3939",
-          "69e865caeab8",
-          "95c4b2dcc70b",
-          "f0e7fbc7be06"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Popover/popover.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 5,
-        "hits": [
-          "1f05c12e8dbe",
-          "1f05c12e8dbe",
-          "780a160c4a19",
-          "848f8fc39508",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Popover/popover.principles.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "e8309d490109"
-        ]
-      }
-    },
-    "packages/design-system/src/components/ProfileCard/profile-card.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 6,
-        "hits": [
-          "0c53f234c72c",
-          "1f05c12e8dbe",
-          "1f05c12e8dbe",
-          "848f8fc39508",
-          "d87d1aa16b45",
-          "d87d1aa16b45"
-        ]
-      }
-    },
     "packages/design-system/src/components/ProfileCard/profile-card.stories.tsx": {
       "layout-space-magic-ok": {
         "count": 1,
@@ -893,134 +778,10 @@
       }
     },
     "packages/design-system/src/components/ProgressBar/progress-bar.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "2e240207c3fe",
-          "89935ffec8d2"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 1,
         "hits": [
           "f8358395a924"
-        ]
-      }
-    },
-    "packages/design-system/src/components/ScrollArea/scroll-area.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "0c53f234c72c",
-          "5345fc992a4b",
-          "56cef25be213"
-        ]
-      }
-    },
-    "packages/design-system/src/components/ScrollArea/scroll-area.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "adab99211232",
-          "f0fb1dcabd4a"
-        ]
-      }
-    },
-    "packages/design-system/src/components/SegmentedControl/segmented-control.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 6,
-        "hits": [
-          "0c53f234c72c",
-          "1f05c12e8dbe",
-          "396dd4d1ccbd",
-          "8eefd1162175",
-          "976d3673b11a",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/SegmentedControl/segmented-control.principles.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "934f8907b202"
-        ]
-      }
-    },
-    "packages/design-system/src/components/SelectMenu/select-menu.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 12,
-        "hits": [
-          "0c53f234c72c",
-          "4108af3acdee",
-          "5fadbe831b56",
-          "6fea2ee5e3a7",
-          "8eefd1162175",
-          "9aa79e0a76c2",
-          "ccc450ab103f",
-          "d87d1aa16b45",
-          "d87d1aa16b45",
-          "d87d1aa16b45",
-          "e7d5081e65f9",
-          "f2ca4d90c707"
-        ]
-      }
-    },
-    "packages/design-system/src/components/SelectMenu/select-menu.principles.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "81d8f2d5a200"
-        ]
-      }
-    },
-    "packages/design-system/src/components/SelectMenu/select-menu.stories.tsx": {
-      "document-text": {
-        "count": 4,
-        "hits": [
-          "095e81c7ab97",
-          "09c5eb4855ca",
-          "8946782a0dcd",
-          "e2c7114d04ca"
-        ]
-      }
-    },
-    "packages/design-system/src/components/SelectionControl/selection-item.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 6,
-        "hits": [
-          "677f6a3fa2f3",
-          "677f6a3fa2f3",
-          "8909bb5721ac",
-          "d87d1aa16b45",
-          "d87d1aa16b45",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/SelectionControl/selection-item.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "4e5a94a3ecff"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Separator/separator.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "0c53f234c72c",
-          "2435a2f3e910"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Separator/separator.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "0593fe074e3d",
-          "c33170a995a4"
         ]
       }
     },
@@ -1032,57 +793,6 @@
         ]
       }
     },
-    "packages/design-system/src/components/Sheet/sheet.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 6,
-        "hits": [
-          "01914a2ac917",
-          "0c53f234c72c",
-          "1f05c12e8dbe",
-          "23807158dedc",
-          "c4f0a9c3e433",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Sheet/sheet.principles.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "065c56f8a073",
-          "24ed3988231f",
-          "28843341d027"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Sidebar/sidebar.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 13,
-        "hits": [
-          "00765ba9c846",
-          "0c53f234c72c",
-          "15e0dd443179",
-          "4bcc9d092bc7",
-          "4e5a94a3ecff",
-          "6d99ac102096",
-          "d87d1aa16b45",
-          "d87d1aa16b45",
-          "d87d1aa16b45",
-          "d87d1aa16b45",
-          "df573eb62c70",
-          "e15624743852",
-          "eaffbba036b3"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Sidebar/sidebar.principles.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "a9cf655d4a17"
-        ]
-      }
-    },
     "packages/design-system/src/components/Sidebar/sidebar.stories.tsx": {
       "layout-space-magic-ok": {
         "count": 1,
@@ -1091,22 +801,7 @@
         ]
       }
     },
-    "packages/design-system/src/components/Skeleton/skeleton.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "0c53f234c72c"
-        ]
-      }
-    },
     "packages/design-system/src/components/Skeleton/skeleton.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "a5a1a279cad3",
-          "febd9b5f66a5"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 3,
         "hits": [
@@ -1125,13 +820,6 @@
       }
     },
     "packages/design-system/src/components/Slider/slider.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "c1cb5973b1ed",
-          "d1438f1efe24"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 4,
         "hits": [
@@ -1151,134 +839,11 @@
         ]
       }
     },
-    "packages/design-system/src/components/SortableList/sortable-list.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "2048b845bd31",
-          "da3faab657d7"
-        ]
-      }
-    },
-    "packages/design-system/src/components/SplitButton/split-button.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "0c53f234c72c",
-          "848f8fc39508"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Steps/steps.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 6,
-        "hits": [
-          "0c53f234c72c",
-          "122d00b6ada8",
-          "1f05c12e8dbe",
-          "d87d1aa16b45",
-          "d87d1aa16b45",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Steps/steps.principles.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "c12dc75b3f63"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Tabs/tabs.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 11,
-        "hits": [
-          "0c53f234c72c",
-          "1f05c12e8dbe",
-          "5dcd923f7dd2",
-          "69e865caeab8",
-          "8d489b499ce8",
-          "8d489b499ce8",
-          "c2500b804b49",
-          "c2500b804b49",
-          "d87d1aa16b45",
-          "d87d1aa16b45",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Tabs/tabs.principles.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "c9faff246a60"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Textarea/textarea.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 6,
-        "hits": [
-          "28fad6d02443",
-          "59fdb7aa18af",
-          "7f49096a38e5",
-          "8fe0e2b9d361",
-          "9a28ec5bacbb",
-          "9b17eea1dac8"
-        ]
-      }
-    },
-    "packages/design-system/src/components/TimePicker/time-picker.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 10,
-        "hits": [
-          "1f55061a47cb",
-          "2737dd59f882",
-          "3cb7fd29e6f2",
-          "4710c335e4ed",
-          "4d3cfd9daa21",
-          "66c8eba303c7",
-          "89bdc1e33bde",
-          "a996fdc8c755",
-          "b4a90ffe2f6d",
-          "c077ae313bc3"
-        ]
-      }
-    },
-    "packages/design-system/src/components/TimePicker/time-picker.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "18756072370b",
-          "b172b5da2bfe"
-        ]
-      }
-    },
     "packages/design-system/src/components/TimePicker/time-picker.stories.tsx": {
       "layout-space-magic-ok": {
         "count": 1,
         "hits": [
           "ed0d4093a9b6"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Toast/toast.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "02bd5fb6f261",
-          "d87d1aa16b45",
-          "d87d1aa16b45"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Toast/toast.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "3b7bdf56307c",
-          "67034916ef82"
         ]
       }
     },
@@ -1298,33 +863,7 @@
         ]
       }
     },
-    "packages/design-system/src/components/TreeView/tree-view.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 12,
-        "hits": [
-          "0c53f234c72c",
-          "1f05c12e8dbe",
-          "1f05c12e8dbe",
-          "2efbc3b9a67a",
-          "3b12e10cf9c8",
-          "63b5fa3c493a",
-          "80d1e41b9831",
-          "c2500b804b49",
-          "d87d1aa16b45",
-          "d87d1aa16b45",
-          "def2855d981b",
-          "e3f9788f2d9b"
-        ]
-      }
-    },
     "packages/design-system/src/components/TreeView/tree-view.principles.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "4c42f7a83f66",
-          "989d1cd1368d"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 2,
         "hits": [
@@ -1334,12 +873,6 @@
       }
     },
     "packages/design-system/src/components/TreeView/tree-view.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "ba732dd729b2"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 6,
         "hits": [
@@ -1349,24 +882,6 @@
           "d6b46713a6c6",
           "fb0a24fc5c28",
           "fb0a24fc5c28"
-        ]
-      }
-    },
-    "packages/design-system/src/components/WidthContainer/width-container.anatomy.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "060c8d0fa9e3",
-          "0c53f234c72c",
-          "24d7ba909996"
-        ]
-      }
-    },
-    "packages/design-system/src/components/WidthContainer/width-container.principles.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "62b2128ee608"
         ]
       }
     },
@@ -1453,13 +968,6 @@
       }
     },
     "packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "6bee2ddee750",
-          "6bee2ddee750"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 2,
         "hits": [
@@ -1469,13 +977,6 @@
       }
     },
     "packages/design-system/src/patterns/overlay-surface/overlay-surface.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "abb71df893fc",
-          "abb71df893fc"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 2,
         "hits": [
@@ -1484,59 +985,41 @@
         ]
       }
     },
-    "packages/design-system/src/patterns/resize-handle/resize-handle.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "adc50699fb0b"
-        ]
-      }
-    },
     "packages/design-system/src/tokens/color/color.stories.tsx": {
       "document-text": {
         "count": 1,
         "hits": [
-          "4e5a94a3ecff"
+          "57067efa8732"
         ]
       },
       "layout-space-magic-ok": {
-        "count": 25,
+        "count": 21,
         "hits": [
-          "443bd92dcede",
+          "2b15d43a8dae",
           "494cf51f5c1e",
+          "4b7b8eb03a8e",
+          "543443875c48",
+          "6390b3a86010",
+          "6802ff6ff84d",
+          "6d93106355e7",
           "6f6c02a5d6e5",
+          "6f7a2d44843f",
           "70d4d558d2e5",
-          "7c38921e9c70",
-          "89ba5bfbaa76",
           "8b4dc944e7fb",
           "8bc05710d959",
+          "8eaaf284303a",
           "924bef2ce598",
-          "9b3abc7a54f8",
           "a8236a0a64ee",
-          "abbfa64b127f",
-          "ade2f781b0d1",
           "b0d45d326249",
           "bc33784e6030",
           "c79a01f45a7c",
-          "ceadf735bfa7",
-          "ceadf735bfa7",
-          "ceadf735bfa7",
-          "cee296476be7",
           "d0bf2d4c66e7",
-          "dd2e350000fb",
-          "e0256bf1fdf9",
           "e7724323469d",
           "feb53b34028a"
         ]
       }
     },
     "packages/design-system/src/tokens/density/density.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "8ce013b964be"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 5,
         "hits": [
@@ -1549,12 +1032,6 @@
       }
     },
     "packages/design-system/src/tokens/elevation/elevation.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "fd66c49d8147"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 1,
         "hits": [
@@ -1563,12 +1040,6 @@
       }
     },
     "packages/design-system/src/tokens/motion/motion.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "c147c1f9748f"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 1,
         "hits": [
@@ -1576,30 +1047,7 @@
         ]
       }
     },
-    "packages/design-system/src/tokens/opacity/opacity.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "9523b80e6546"
-        ]
-      }
-    },
-    "packages/design-system/src/tokens/radius/radius.stories.tsx": {
-      "document-text": {
-        "count": 1,
-        "hits": [
-          "9766ab6d4923"
-        ]
-      }
-    },
     "packages/design-system/src/tokens/typography/typography.stories.tsx": {
-      "document-text": {
-        "count": 2,
-        "hits": [
-          "11b49b292999",
-          "61e7fe01d556"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 7,
         "hits": [
@@ -1607,22 +1055,13 @@
           "3eb7dedab145",
           "488ce9809756",
           "5d63266b68b4",
+          "87b2334f7aad",
           "8b4433cf395d",
-          "e7724323469d",
-          "f7821f2e46c5"
+          "e7724323469d"
         ]
       }
     },
     "packages/design-system/src/tokens/uiSize/uiSize.stories.tsx": {
-      "document-text": {
-        "count": 4,
-        "hits": [
-          "4ceef1c35982",
-          "4ceef1c35982",
-          "9766ab6d4923",
-          "c84b7e96d69c"
-        ]
-      },
       "layout-space-magic-ok": {
         "count": 4,
         "hits": [

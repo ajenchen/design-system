@@ -32,6 +32,7 @@ import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { realMarkers } from '../../lib/real-marker.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
@@ -114,8 +115,8 @@ export function findEmptyCompositePromises(files) {
 }
 
 function trackedSourceFiles() {
-  const out = execFileSync('git', ['ls-files', 'packages/design-system/src'], { cwd: ROOT, encoding: 'utf8' })
-  return out.split('\n')
+  const out = execFileSync('git', ['ls-files', '-z', 'packages/design-system/src'], { cwd: ROOT, encoding: 'utf8' })
+  return splitNulPaths(out)
     .filter((p) => /\.(tsx|ts)$/.test(p))
     .map((p) => ({ path: p, source: readFileSync(join(ROOT, p), 'utf8') }))
 }

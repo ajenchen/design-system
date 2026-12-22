@@ -217,6 +217,7 @@
     "check:knowledge-prune/D8": "prune",
     "check:knowledge-prune/D9": "prune",
     "ci-job:build-browser-artifact": "ci-infra",
+    "ci-job:build-reference-artifact": "ci-infra",
     "ci-job:ci-scope": "pr-ci-surface",
     "ci-job:container-closed-git": "release-install",
     "ci-job:full-suite": "pr-ci-surface",
