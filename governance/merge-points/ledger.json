@@ -36662,21 +36662,31 @@
       "ci": {
         "runId": "51159616694",
         "firstReadback": "failure",
-        "rounds": 1,
+        "rounds": 3,
         "roundsRead": {
           "state": "measured",
-          "rounds": 1,
-          "green": false,
+          "rounds": 3,
+          "green": true,
           "runs": [
             {
               "id": "51159616694",
               "sha": "1944b5225e1efe4f49b110ea91d3fbf0724af6b3",
               "attempts": 1,
               "conclusion": "failure"
+            },
+            {
+              "id": "51165835121",
+              "sha": "da0d8f2c6f65d2a780a12dc56c5f80a4c440b205",
+              "attempts": 2,
+              "conclusion": "success"
             }
           ],
           "shas": [
-            "1944b5225e1efe4f49b110ea91d3fbf0724af6b3"
+            "1944b5225e1efe4f49b110ea91d3fbf0724af6b3",
+            "5aab876b40b944d20fed2ec79b14a88310910e22",
+            "9dc354d966bb6404a7cfe6c036a01bdf239647a6",
+            "da0d8f2c6f65d2a780a12dc56c5f80a4c440b205",
+            "f16344ab6d30174aef75f93e061f3fa27d7d89d1"
           ],
           "closed": true,
           "earlier": []

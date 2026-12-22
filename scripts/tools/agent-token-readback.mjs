@@ -1865,7 +1865,7 @@ async function fillSessions(args) {
  * roundRangeOf(I/O 注入 git):回 { shas, closed } —— shas = [ciHead?, head, 之後的修正 commit…];closed = head 之後已經有下一個合回
  *(第二個 parent 不在 origin/main 上的 merge commit,或帶 Merge-Package 尾行的 commit),範圍到它之前為止;還沒有 = 範圍沒收(後面可能還會再推)。
  * head 不在 tip 的第一父鏈上、但在歷史裡(整條分支後來被別條線當第二 parent 合進去;0.1.0-beta.168 的 168-mp-ci6)→ 帶 viaMerge
- * 才沿合進來的那一側算,範圍到那個 merge 之前為止(closed)。只有帳本裡的 head 帶它(--record 已驗過它帶進合回);一般查詢不帶,包內 commit 不會被當成合回點。head 不在 tip 的歷史裡 / git 失敗 → null(量不到)。
+ * 才沿合進來的那一側算,範圍到那個 merge 之前為止(closed);同一側後面又推了修正、分幾次合進來的(168-mp-next17),每一次都算進來。只有帳本裡的 head 帶它(--record 已驗過它帶進合回);一般查詢不帶,包內 commit 不會被當成合回點。head 不在 tip 的歷史裡 / git 失敗 → null(量不到)。
  */
 export function roundRangeOf(git, { head, ciHead = null, tip = 'HEAD', viaMerge = false }) {
   if (!/^[0-9a-f]{40}$/.test(String(head ?? ''))) return null
@@ -1876,9 +1876,9 @@ export function roundRangeOf(git, { head, ciHead = null, tip = 'HEAD', viaMerge 
     .map(([sha, parents, body]) => ({ sha, parents: String(parents ?? '').trim().split(/\s+/), body }))
   if (rows.length && rows[0].parents[0] !== head) {
     const has = (parent) => git(['merge-base', '--is-ancestor', head, parent])?.ok
-    const side = viaMerge ? rows.map((row) => row.parents.slice(1).find(has)).find(Boolean) : null
-    const range = side ? roundRangeOf(git, { head, ciHead, tip: side, viaMerge }) : null
-    return range && { ...range, closed: true }
+    const sides = viaMerge ? [...new Set(rows.flatMap((row) => row.parents.slice(1).filter(has)))] : []
+    const ranges = sides.map((side) => roundRangeOf(git, { head, ciHead, tip: side, viaMerge })).filter(Boolean)
+    return ranges.length ? { shas: [...new Set(ranges.flatMap((range) => range.shas))], closed: true } : null
   }
   const shas = [...(ciHead && ciHead !== head ? [ciHead] : []), head]
   for (const { sha, parents: [, second], body } of rows) {
