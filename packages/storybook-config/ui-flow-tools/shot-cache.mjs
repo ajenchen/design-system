@@ -12,9 +12,32 @@ const sha = (...parts) => {
   return hash.digest('hex')
 }
 const text = /\.(?:m?js|css|html|json|svg)$/
-const token = /[\w@.~-]+\.[a-z0-9]{2,5}\b/gi
+const token = /[\p{L}\p{N}_@.~-]+\.[a-z0-9]{2,5}\b/giu
 // Vite 與 Storybook 的檔名是「名稱-8 碼以上雜湊.副檔名」或「名稱.雜湊.副檔名」。
 const plain = (name) => name.replace(/[-.][\w-]{8,}(?=(?:\.\w+)+$)/, '')
+
+// 元件說明（__docgenInfo）只供文件頁使用，而且每次建置列出聯集型別的順序都可能不同。
+// 內容照樣比對，只忽略順序。
+export function steady(body) {
+  const mark = '__docgenInfo={'
+  let out = ''
+  let from = 0
+  for (let at; (at = body.indexOf(mark, from)) >= 0; ) {
+    let end = at + mark.length
+    let quote = ''
+    for (let depth = 1; depth && end < body.length; end++) {
+      const c = body[end]
+      if (c === '\\') end++
+      else if (quote) quote = c === quote ? '' : quote
+      else if (c === '"' || c === "'" || c === '`') quote = c
+      else if (c === '{') depth++
+      else if (c === '}') depth--
+    }
+    out += body.slice(from, at) + mark + body.slice(at + mark.length, end).split(/[\s,|{}[\]<>]+/).sort().join()
+    from = end
+  }
+  return out + body.slice(from)
+}
 
 /** 讀一次靜態站的檔案清單。內容在第一次用到時才讀。 */
 export async function openBuild(root) {
@@ -30,7 +53,7 @@ export async function openBuild(root) {
     let item = files.get(path)
     if (!item) {
       const bytes = readFileSync(join(root, path))
-      const body = text.test(path) ? bytes.toString('utf8') : undefined
+      const body = text.test(path) ? steady(bytes.toString('utf8')) : undefined
       const refs = new Set()
       if (body !== undefined)
         for (const [name] of body.matchAll(token)) for (const ref of named.get(name) ?? []) refs.add(ref)
