@@ -2022,6 +2022,63 @@ run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
 );'
 expect_block "BL166-3e. 檔案清單旁邊並排的不是上傳控件 → BLOCK"
 
+# ── 一排 Tag(BL-711 / BL-755 同族;產品端 168 候選實測誤擋):tag.spec.md「圓角與間距」「Tag 與 Tag 之間：gap-1（4px）」──
+tag_row() { run_hook "Write" "$APP_TSX" "content" "$2"; "$1" "$3"; }
+ROW='<div className="flex flex-wrap gap-1">'
+tag_row expect_silent "export const A = () => $ROW<Tag>財務</Tag><Tag>急件</Tag></div>;" "TR1. 直接並排的兩顆 Tag → silent"
+tag_row expect_silent "export const A = () => $ROW{tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>;" "TR2. map 出來的 Tag → silent"
+tag_row expect_silent "export const A = () => $ROW{tags.map((t) => (
+  <Tooltip key={t.id}><TooltipTrigger asChild><Tag>{t.name}</Tag></TooltipTrigger><TooltipContent>{t.note}</TooltipContent></Tooltip>
+))}</div>;" "TR3. 每顆 Tag 外面包 Tooltip → silent"
+# 欄位裡的 Tag 區:內容先存成變數,每顆由同檔函式畫,最後一格是打字的地方(combobox.spec.md「邊界案例」Empty)
+FIELD='export function Recipients() {
+  const plain = (r: Row) => {
+    const onKey = () => { return null }
+    if (!r.tip) return <Tag key={r.id} onKeyDown={onKey}>{r.name}</Tag>
+    const t = <Tag key={r.id}>{r.name}</Tag>
+    return <Tooltip key={r.id}><TooltipTrigger asChild>{t}</TooltipTrigger><TooltipContent>{r.tip}</TooltipContent></Tooltip>
+  }
+  const box = (<span className="flex flex-1"><input aria-label="收件人" /></span>)
+  const cells = rows.map((r) => (r.bad ? BAD(r) : plain(r)))
+  cells.splice(cells.length, 0, box)
+  return <div className={cn(error && "border-error", "flex w-full flex-wrap items-center gap-1 rounded-md border")}>{cells}</div>
+}
+function BAD(r: Row) { return <Button>{r.name}</Button> }'
+tag_row expect_silent "${FIELD//BAD(r)/plain(r)}" "TR4. 欄位的 Tag 區:變數 + 同檔函式 + 打字那一格 → silent"
+tag_row expect_block "$(sed 's/^function BAD.*//; s/^export function/function BAD(r: Row) { return <Button>{r.name}<\/Button> }\nexport function/' <<<"$FIELD")" "TR5. 同一份,其中一種會畫成 Button → BLOCK"
+tag_row expect_block "${FIELD//<input aria-label=\"收件人\" \/>/收件人}" "TR6. 加進去的那一格不是打字的地方 → BLOCK"
+# 同一組 class 包別的內容照擋
+tag_row expect_block "export const A = () => $ROW<Tag>財務</Tag><Button>編輯</Button></div>;" "TR7. Tag 與 Button 混排 → BLOCK"
+tag_row expect_block "export const A = () => $ROW{people.map((p) => <span key={p}>{p}</span>)}</div>;" "TR8. 一般內容 → BLOCK"
+tag_row expect_block "export const A = () => $ROW{children}<Tag>財務</Tag><Tag>急件</Tag></div>;" "TR9. 裡面有看不出畫什麼的內容 → BLOCK"
+tag_row expect_block "export const A = () => $ROW 部門<Tag>財務</Tag><Tag>急件</Tag></div>;" "TR10. 裡面有直接寫的字 → BLOCK"
+tag_row expect_block "export const A = () => <div className=\"flex flex-col gap-1\"><Tag>財務</Tag><Tag>急件</Tag></div>;" "TR11. 直排 → BLOCK"
+tag_row expect_block "export const A = () => <div className=\"flex flex-wrap gap-2\"><Tag>財務</Tag><Tag>急件</Tag></div>;" "TR12. 間距不是 4px → BLOCK"
+
+# ── 同一個值在 .tsx 與 .css 同一個判定(BL-713;產品端 168 候選實測:膠囊 .tsx 放行、.css 擋下)──
+# 每一列:名稱 | .tsx 的 class | .css 的宣告 | 兩邊共同的判定
+while IFS='|' read -r name cls css verdict; do
+  run_hook "Write" "$APP_TSX" "content" "export const A = () => <a href=\"/d\" className=\"$cls\">文件</a>;"
+  "expect_$verdict" "CSS=TSX $name(.tsx)→ $verdict"
+  run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" ".doc { $css }"
+  "expect_$verdict" "CSS=TSX $name(.css)→ $verdict"
+done <<'PAIRS'
+膠囊圖示與字 4px|inline-flex items-center gap-1 rounded-md|display: inline-flex; align-items: center; gap: 4px; border-radius: var(--radius-md)|silent
+同上,8px|inline-flex items-center gap-2|display: inline-flex; align-items: center; gap: .5rem|silent
+左右外距 1px|inline-flex mx-px|display: inline-flex; margin: 0 1px|silent
+膠囊左右留白 6px|inline-flex items-center gap-1 px-1.5|display: inline-flex; align-items: center; gap: 4px; padding: 0 6px|block
+膠囊間距 12px|inline-flex items-center gap-3|display: inline-flex; align-items: center; gap: 12px|block
+沒有對齊|inline-flex gap-1|display: inline-flex; gap: 4px|block
+一般橫排|flex items-center gap-1|display: flex; align-items: center; gap: 4px|block
+PAIRS
+# 一塊宣告不能借隔壁那一塊的 inline-flex;@apply 與宣告同一個判定
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" '.a { display: inline-flex; align-items: center; gap: 4px } .b { display: grid; gap: 4px }'
+expect_block "CSS1. 同一行另一塊的 gap 沒有自己的證據 → BLOCK"
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" '.a { @apply inline-flex items-center gap-1; }'
+expect_silent "CSS2. @apply inline-flex items-center gap-1 → silent"
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" '.a { @apply grid gap-1; }'
+expect_block "CSS3. @apply grid gap-1 → BLOCK"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

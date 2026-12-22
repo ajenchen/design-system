@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 234,
-      "hash": "sha256:7c6b0109c03a22bd334127174be3348e666dc528243e75991c3f6717444fb934",
+      "hash": "sha256:efa10cdb72fb8ecd7cf93c370fdbcab3792d2891027b0e582e26a73be1c272fd",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:e5707aead93b9027fbaf3c63fd6db729dcaa3a190821730256100d57d13ad3f6",
+      "hash": "sha256:9ecc4c80b72569024f472b9209af8ac8e696ff2bf1cb0bc9d2e2c791b65b8b1e",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -727,21 +727,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:5eacf8aea74818e3217713a80a3d737dd641c558475ae38a8516759b5a136d7c",
+      "hash": "sha256:7569902a6d7226dac933477c5e6316a0ead88ac90b7e19228d376bbb5694beab",
       "id": "design-system-utility-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/src/tokens/utility-registry.json",
-      "size": 33173,
+      "size": 34283,
       "type": "file"
     },
     {
-      "hash": "sha256:f43e3772db098c46211b04329c63408f01c47e6a3cf7a06bcdab98f600f5d54c",
+      "hash": "sha256:0cdc3a8c223a180e58d4ba15c73d1802025d3937c1218c1c5d19e3fadc5ec9b4",
       "id": "design-system-utility-registry-schema",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/src/tokens/utility-registry.schema.json",
-      "size": 22337,
+      "size": 23282,
       "type": "file"
     },
     {
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1034,
-      "hash": "sha256:5a67e7ea78994f7bf4d11df7c5e79a30adf3c5abf9392c6c875e2edf4af27080",
+      "hash": "sha256:4a51907f5d4071348a3d2c03ee0124bae75c728480892de6103a4d0840245b53",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
