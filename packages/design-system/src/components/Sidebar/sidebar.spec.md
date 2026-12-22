@@ -297,6 +297,8 @@ Modal header(A 家族,`SurfaceHeader`)用 **padding-based**(`py-[var(--layout-sp
 
 只是用來分組下方 children（沒有自己的頁面）的項目，**必須用 SidebarGroup + SidebarGroupLabel**。`SidebarGroupLabel` 在 icon 模式自動隱藏，子 items 照常顯示；`SidebarMenuItem` 則會變成死 icon。
 
+**標題太長 → 截成一行,滑過看全文**,可收合與不可收合同一種。【AI 推導:`../../patterns/element-anatomy/item-anatomy.spec.md`「單行截斷 → tooltip(截斷才顯;2026-07-28)」】標題仍要盡量短:觸控裝置沒有滑過。
+
 ### 規則 3：TreeView 在 icon 模式整個隱藏
 
 不做 icon 化、不做 flyout、不做 popover。Tree 無法壓縮成單排 icon，所以 icon 模式下整段隱藏。

@@ -2,6 +2,7 @@
 /**
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「兩顆按鈕是兩件事、兩個位置。「恢復預設」= 回到**產品存的那一份**」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「「清除全部」= 清掉全部條件(篩選回到 `createEmptyFilterTree(mode)`、排序回到 `[]`),「加篩選 / 加排序」那一排**靠最右**(左右兩端對齊,右緣貼 SurfaceBody 內距右緣)」
+ * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#v3 變動 changelog 「**`time` 欄不進篩選面板的欄位清單**」
  * @gate-contract
  *   保證: DataTable 排序面板(`DataTableSortManager`)與篩選面板(`DataTableFilterPanel`)的「恢復預設」與「清除全部」照
  *        `packages/design-system/src/components/DataTable/data-table.spec.md` L4「Header 恢復預設 / 清除全部」:
@@ -49,6 +50,7 @@
  *            那個群組的「加入巢狀篩選」;移除空群組 → 下一個群組的刪除鈕(空群組 = 「移除空群組」)→ 上一個 → 「加入群組」。都不是 body。
  *        (9) 篩選求值的空值(2026-12-22;filter-operators.spec.md 第 8 節):同一份 `evaluateTree` 原始碼 —— 空陣列 = 沒有設定;空白的數字格不是 0,
  *            「等於 / 大於 / 大於等於 / 小於 / 小於等於」都不命中(「不等於」未定案、不判);選了又全部取消的值([])= 沒填,不參與求值。
+ *        (10) 只有時間的欄不進篩選的欄位清單(filter-operators.spec.md「2026-05-02 v3 datetime 拍板」第 13 項;套日期的條件必定 0 筆)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS,含修前寫法:排序面板以 onReset 有無當「重置」渲染閘、
  *        兩個面板都沒有「清除全部」、欄位顯示面板以 resettable 開關 + 有隱藏欄當渲染閘、按下 = 全部顯示、只比也只還原顯示不管順序、
  *        按下不還原順序、搜尋要另外開才有、拖曳要另外開才有、拖曳在 consumer 的 columnOrder 上找位置、沒寫到的欄不列出來),
@@ -653,6 +655,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, CELL_NUMBER, 'return Number(value)'),
   },
   {
+    id: 'filter-time-column-listed',
+    what: '修前:只有時間的欄也列出來(條件是日期的,永遠 0 筆)',
+    file: FILTER,
+    expectRed: ['filter-no-time-column'],
+    apply: (src) => replaceOnce(src, /    if \(type === 'time'\) continue\n/, ''),
+  },
+  {
     id: 'eval-empty-list-complete',
     what: '修前:條件的值是 [] 時還算填齊了',
     file: TREE,
@@ -681,6 +690,7 @@ const SAVED_SORT = [{ id: 'priority', desc: true }, { id: 'dueDate', desc: false
 const FILTER_COLS = [
   { accessorKey: 'name', header: '名稱', meta: { type: 'string', filterable: true } },
   { accessorKey: 'category', header: '類別', meta: { type: 'select', filterable: true, options: [{ value: 'Electronics', label: 'Electronics' }, { value: 'Furniture', label: 'Furniture' }] } },
+  { accessorKey: 'standup', header: '站立會議', meta: { type: 'time', filterable: true } },
 ]
 const SAVED_FILTER = { mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: 'c1', field: 'category', op: 'is', value: ['Electronics'] }] }
 const MODIFIED_FILTER = { mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: 'c1', field: 'category', op: 'is', value: ['Furniture'] }] }
@@ -1449,6 +1459,15 @@ async function runChecks(page) {
     if (!landing) throw new InstrumentError(`(7) 場景 ${sc} 量不到落點(scene-host 不在)`)
     // 只判落點:「恢復預設」在不在由 (1)–(5) 那幾列判 —— 這一列若也要求它在,把它藏起來的突變會連帶紅這一列(selftest 抓到,2026-12-10)
     check(id, 'contract', title, landing.where === want, { reset: ready.reset, ...landing })
+  }
+  // ── (10) 只有時間的欄不進欄位清單 ──
+  {
+    await scene('filter-modified')
+    await d.focus('[role="combobox"]')
+    await d.press('Enter')
+    await page.waitForSelector('[role="option"]')
+    const names = await page.evaluate(() => [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent.trim()))
+    check('filter-no-time-column', 'contract', '篩選的欄位清單有「名稱」「類別」,沒有只有時間的「站立會議」', names.includes('名稱') && names.includes('類別') && !names.includes('站立會議'), { names })
   }
   // ── (8) 刪掉一條:焦點接到下一條 → 上一條 → 加條件鈕 ──
   for (const [sc, index, id, count, want, title] of [
