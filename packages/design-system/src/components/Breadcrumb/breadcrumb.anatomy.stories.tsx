@@ -70,7 +70,7 @@ export const Overview: Story = {
               <tr><Td mono>Breadcrumb</Td><Td>外層 nav,aria-label="麵包屑"</Td><Td mono>&lt;nav&gt;</Td></tr>
               <tr><Td mono>BreadcrumbList</Td><Td>flex 容器</Td><Td mono>&lt;ol&gt;</Td></tr>
               <tr><Td mono>BreadcrumbItem</Td><Td>單一層級</Td><Td mono>&lt;li&gt;</Td></tr>
-              <tr><Td mono>BreadcrumbLink</Td><Td>可點擊的上層 / 中層</Td><Td mono>&lt;a&gt;</Td></tr>
+              <tr><Td mono>BreadcrumbLink</Td><Td>可點擊的上層 / 中層；沒有 href 時只顯示文字</Td><Td mono>&lt;a&gt;；沒有 href 為 &lt;span&gt;</Td></tr>
               <tr><Td mono>BreadcrumbPage</Td><Td>當前頁(最末項,不可點擊)</Td><Td mono>&lt;span role="link" aria-disabled="true" aria-current="page"&gt;</Td></tr>
               <tr><Td mono>BreadcrumbSeparator</Td><Td>ChevronRight 分隔符</Td><Td mono>&lt;li role="presentation"&gt;</Td></tr>
               <tr><Td mono>BreadcrumbEllipsis</Td><Td>中間層過多時可點擊展開的省略符</Td><Td mono>&lt;button type="button"&gt;</Td></tr>
@@ -364,7 +364,7 @@ export const Accessibility = {
         <div>
           <p><strong>鍵盤</strong>:</p>
           <TutorialList>
-            <li>按 Tab 依序聚焦上層連結與省略按鈕，焦點框向外延伸 2px。</li>
+            <li>按 Tab 依序聚焦上層連結與省略按鈕，焦點框向外延伸 2px。沒有連結的層級只顯示文字，Tab 會跳過。</li>
             <li>按 Enter 前往連結或開啟選單，按 Esc 關閉選單。</li>
           </TutorialList>
         </div>

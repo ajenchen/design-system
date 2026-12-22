@@ -721,9 +721,12 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
                     // 選錯)。value 含 search 子字串,cmdk filter 照樣命中;onSelect closure 讀 search
                     // 不受影響。
                     value={`__create__${search}`}
+                    // 單選:建立 = 選定,跟選既有選項一樣收起(關鍵字由「浮層關閉 → 清空」清);2026-12-22 前只清關鍵字、清單不收(產品端回報)。
+                    // 多選:清空、不收,接著挑下一個(select-menu.spec.md「搜尋關鍵字何時保留、何時清空」選建立列那一列)
                     onSelect={() => {
                       onCreate?.(search.trim())
-                      setSearch('')
+                      if (multiple) setSearch('')
+                      else setOpen(false)
                     }}
                   >
                     {createLabel(search.trim())}

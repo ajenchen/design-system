@@ -12,6 +12,7 @@ import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETAC
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
+import { isHandingBackToastFocus } from "@/design-system/lib/toast-focus"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { OverlayAnchorScope, elementOfVirtual, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useRegisterVirtualAnchor, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
@@ -403,6 +404,8 @@ const PopoverContent = React.forwardRef<
   const handleInteractOutside: NonNullable<PopoverContentProps["onInteractOutside"]> = (e) => {
     droppedPress.noteHandled(e.detail.originalEvent)
     if (isInChildLayer(contentRef.current, e.detail.originalEvent)) { e.preventDefault(); return }
+    // 焦點在通知(Toast)裡時打開這一層:通知先把焦點還給頁面,那一下不是使用者離開(lib/toast-focus.ts);點通知本身照舊收起
+    if (isHandingBackToastFocus()) { e.preventDefault(); return }
     onInteractOutside?.(e)
     if (!e.defaultPrevented) interactedOutsideRef.current = true
   }
