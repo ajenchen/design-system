@@ -74,6 +74,10 @@ printf 'export const bad: any = 1\n' > "$FILE"; expect 2 any
 printf 'export const n: number = 1 // the API may return: any shape\n' > "$FILE"; expect 0 any-in-trailing-comment
 printf 'export const V = () => <div>{/* props: any were removed */}</div>\n' > "$FILE"; expect 0 any-in-jsx-comment
 printf 'export const bad: any = 1 // legacy\n' > "$FILE"; expect 2 any-code-with-trailing-comment
+printf 'export const hint = "accepts: any shape, cast as any"\n' > "$FILE"; expect 0 any-inside-string
+printf 'export const V = () => <p>Allowed: any file</p>\n' > "$FILE"; expect 0 any-in-jsx-text
+printf 'export const bad = parse("x") as any as Row\n' > "$FILE"; expect 2 any-cast-after-string
+printf "export type Bad = Record<'a', any>\n" > "$FILE"; expect 2 any-record-with-string-key
 printf 'export const ok: any = 1 // any-allow: third-party callback payload is untyped upstream\n' > "$FILE"; expect 0 any-allow-same-line
 printf "export const ok: any = parse('any-allow: third-party callback payload')\n" > "$FILE"; expect 2 any-allow-inside-string
 printf '<div className="flex gap-2 px-[var(--layout-space-loose)] hover:bg-neutral-hover rounded-md" />\n' > "$FILE"; expect 2 raw-row
