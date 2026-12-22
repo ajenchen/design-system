@@ -148,6 +148,7 @@ import {
   writeProductCandidateReceipt,
 } from '../../../scripts/tools/release-orchestrator.mjs'
 import { MODE_IDS } from '../../../scripts/lib/registry-install-verification.mjs'
+import { permissionBitsBind, withPermissionBits } from '../../../scripts/lib/permission-bits.mjs'
 import { productAwaitingProblems } from '../../../packages/design-system/tools/changes/ledger.mjs'
 
 const GOVERNANCE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -3313,6 +3314,15 @@ test('混合紅(0.1.0-beta.168):一格儀器失效 + 一格逾時 —— 儀器�
 })
 
 test('BL-542 第 1 點:發布之後把 session 專案資料夾同步到發布的 commit(兩樹更新);沒同步 = readback 沒完成,同步不了 = 紅', () => {
+  // ③ 的「平台鎖」靠權限位元造;root 會略過權限位元 → 整則改在拿掉那項能力的子行程裡跑(判定同一份,不略過)
+  if (!permissionBitsBind()) {
+    const { command, args } = withPermissionBits(process.execPath, ['--test-reporter=tap', '--test-name-pattern=^BL-542 第 1 點', fileURLToPath(import.meta.url)])
+    const { NODE_TEST_CONTEXT: _outerRunner, ...env } = process.env
+    const child = spawnSync(command, args, { cwd: ROOT, encoding: 'utf8', env })
+    assert.equal(child.status, 0, `${child.stdout}${child.stderr}`)
+    assert.match(child.stdout, /^# pass 1$/m, `子行程要真的跑過這一則:${child.stdout}`)
+    return
+  }
   // ① 判定表(純函式)
   const S = { publishedSha: 'p'.repeat(40), head: 'h'.repeat(40), headContainsPublished: false, dirtyLines: 0, publishedPresent: true, localMain: 'm'.repeat(40), localMainIsAncestor: true, changes: [] }
   for (const [label, over, action, reason] of [

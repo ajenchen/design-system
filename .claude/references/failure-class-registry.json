@@ -4137,9 +4137,9 @@
  },
  {
   "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2",
-  "sha": "2aad29342c76",
+  "sha": "54b90076bc8e",
   "rest": true,
-  "reason": "引文以外的句子判過、不必另加檢查:「溢出模式的幾何」那一條加的 v6 捲動區撐到邊由 header-tabs-slot-invariants W2-溢出 守(本段 @implements 引文;menu 那一則量捲動區外框貼 header 左緣、⌄ 左緣貼捲動區外框右緣);其餘是指向 tabs.spec.md 的出處與閘的對照組說明(0.1.0-beta.168 BL-632 改寫時判);0.1.0-beta.168 --tabs-inset 改名 --tab-inset(token 分類表登記)時重判:只換變數名,仍只有文字"
+  "reason": "引文以外的句子判過、不必另加檢查:「溢出模式的幾何」那一條加的 v6 捲動區撐到邊由 header-tabs-slot-invariants W2-溢出 守(本段 @implements 引文;menu 那一則量捲動區外框貼 header 左緣、⌄ 左緣貼捲動區外框右緣);其餘是指向 tabs.spec.md 的出處與閘的對照組說明(0.1.0-beta.168 BL-632 改寫時判);0.1.0-beta.168 --tabs-inset 改名 --tab-inset(token 分類表登記)時重判:只換變數名,仍只有文字;2026-12-22 重判(0.1.0-beta.168 BL-269、BL-057 只補 user 逐字原話、規範字沒變時判):判定不變"
  },
  {
   "ref": "packages/design-system/src/components/FileViewer/file-viewer.spec.md#Filmstrip 規則",
