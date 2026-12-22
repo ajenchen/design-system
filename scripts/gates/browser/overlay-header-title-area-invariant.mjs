@@ -43,6 +43,7 @@ import {
   launchBrowserOrSkip,
   requireFreshStorybookBuild,
 } from '../../lib/launch-browser.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 
 const ROOT = process.cwd()
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
@@ -262,6 +263,9 @@ async function runTooltip(page, sv, sabotageCss) {
       instrument.push(`${story}:${error.message}`)
       continue
     }
+    // 放不放得下靠字寬:中文不是真的中文字型畫的就是前提不成立(BL-276)
+    const font = await probeCjkFont(page)
+    if (!font.ok) { instrument.push(`${story}:${describeCjkFont(font)}`); continue }
     const names = (await page.evaluate(readTexts, { cols: target.cols })).map((c) => c.name)
     if (names.length < target.min) instrument.push(`${story}:只量到 ${names.length} 格(下限 ${target.min})`)
     for (const name of names) {

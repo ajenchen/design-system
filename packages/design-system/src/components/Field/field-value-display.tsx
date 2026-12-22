@@ -7,6 +7,7 @@
  */
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { useFieldContext, fieldEmptyColorClass, useFieldEmptyDisplay } from './field-context'
 import { fieldWrapperStyles } from './field-wrapper'
 
@@ -21,7 +22,7 @@ export const FieldValueDisplay = React.forwardRef<HTMLDivElement, FieldValueDisp
   ({ mode, size, text, className, ...props }, ref) => {
     const fieldCtx = useFieldContext()
     const emptyDisplay = useFieldEmptyDisplay()
-    const isEmpty = text === null || text === undefined || text === ''
+    const isEmpty = !hasSlotContent(text) || text === ''
     const readonlyProps = mode === 'readonly' ? { 'data-readonly': 'true', tabIndex: 0 } : {}
     return (
       <div
