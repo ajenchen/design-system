@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // @takes-over packages/design-system/ds-canonical/references/spec-rules.md#SSOT 結構規則 「Own 方寫深度 section;被指方寫一行 pointer(**reciprocal 必須存在,不可單向**)」
 // @takes-over packages/design-system/ds-canonical/references/spec-rules.md#SSOT 結構規則 「Pointer 必須明確指出 anchor spec + section 名稱」
-// @implements packages/design-system/ds-canonical/references/spec-rules.md#SSOT 結構規則 「Pointer 必須明確指出 anchor spec」
 // @implements packages/design-system/ds-canonical/references/spec-rules.md#SSOT 結構規則 「被指方寫一行 pointer(**reciprocal 必須存在,不可單向**)」
 /**
  * @gate-contract

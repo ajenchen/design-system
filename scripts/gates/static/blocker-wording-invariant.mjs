@@ -9,8 +9,9 @@
  *   紅:   改了字 / 拿掉一行卻沒登記;to 那一行現在印不出來(登記寫錯字)。
  *   綠:   字沒變,或都登記了。數字不算字(指紋把數字換成 #),只改行號不必登記。
  *   儀器失效(exit 2): 找不到上一個發布 tag、讀不到 tag 上的 hook、一行說明字都抽不出來。
- *   只看得到: hook 本體裡固定的字 —— cat 的 heredoc、echo 與單引號 printf 的字串、`X="${X}…"` / `X="  - …"` 這種累加訊息。帶變數的那一行指紋隨內容變,登記不了,只印支數;
- *             內嵌 python / perl 與 lib 裡組出來的訊息不看(靠改的人)。
+ *   只看得到: hook 本體裡固定的字 —— cat 的 heredoc、echo 與 printf 的字串、add_violation 的參數、`X="${X}…"` / `X="  - …"` 這種累加訊息(可以跨行),整支 .py 的中文字串。
+ *             帶變數的行:變數只會是數字的登記得了(to 寫 #);變數是別的內容,指紋跟著內容變,登記不了,改了只逐行列出來。
+ *             固定字改成「變數 + 同一段字」算沒變,也列出來給人看。一行都抽不到的 hook 會點名;內嵌 python / perl 與 lib 裡組出來的訊息不看(靠改的人)。
  *   不看的行: 儀器失效的回報(GOVERNANCE_INTEGRITY、… without diagnostic)—— 那是檢查壞了,不會登記成欠債。
  *   修法: 照印出來的那一行,在 CONTENT_DEBT_REWORDED_LINES 加 { hook, from, to }。
  *
@@ -35,11 +36,22 @@ const unescapeShell = (text) => text.replace(/\\(["`$\\])/g, '$1')
 const isDynamic = (text) => /(^|[^\\])(\$[\w({]|`)/.test(text)
 
 /** 一支 hook 的原始碼 → { fixed: 固定的說明行(已正規化), dynamic: 帶變數、登記不了的行 } */
-export function wordingOf(source) {
+export function wordingOf(source, hook = '') {
   const fixed = new Set(), dynamic = new Set()
+  if (hook.endsWith('.py')) {
+    const code = source.replace(/"""[\s\S]*?"""/g, '').replace(/^\s*#.*$/gm, '')
+    // 相鄰的字串會接成一句;只收有中文的(英文的是儀器失效回報與程式用的字)
+    for (const m of code.matchAll(/f?"(?:[^"\\\n]|\\.)*"(?:\s*f?"(?:[^"\\\n]|\\.)*")*/g)) {
+      const parts = [...m[0].matchAll(/(f?)"((?:[^"\\\n]|\\.)*)"/g)]
+      const text = parts.map((part) => part[2]).join('')
+      if (!/[^\x00-\x7f]/.test(text)) continue
+      for (const line of text.split('\\n')) if (line.trim()) (parts.some((part) => part[1]) && /\{\w/.test(line) ? dynamic : fixed).add(normalizeWording(line))
+    }
+    return { fixed, dynamic }
+  }
   const add = (raw) => {
     if (!raw.trim()) return
-    if (isDynamic(raw)) { dynamic.add(normalizeWording(raw)); return }
+    if (isDynamic(raw)) { dynamic.add(normalizeWording(raw.replace(/\\"/g, '"'))); return }
     const text = normalizeWording(unescapeShell(raw))
     if (text) fixed.add(text)
   }
@@ -55,18 +67,32 @@ export function wordingOf(source) {
       }
       continue
     }
-    const echo = line.match(/^\s*echo\s+(["'])(.*)\1\s*(?:>&2)?\s*$/)
+    const violation = line.match(/\badd_violation\s+(?:"((?:[^"\\]|\\.)*)"|'([^']*)')/)
+    if (violation) { if (violation[2] !== undefined) fixed.add(normalizeWording(`- ${violation[2]}`)); else add(`- ${violation[1]}`); continue }
+    // 跨行累加:X="${X}⏎  - …",收到關引號為止
+    if (/^\s*(?:.*\s)?([A-Z][A-Z0-9_]*)="\$\{\1\}[^"]*$/.test(line)) {
+      for (i += 1; i < lines.length; i += 1) {
+        const end = lines[i].search(/(?<!\\)"/)
+        add(end < 0 ? lines[i] : lines[i].slice(0, end))
+        if (end >= 0) break
+      }
+      continue
+    }
+    const echo = line.match(/^\s*echo\s+(["'])(.*)\1\s*(?:>&2)?\s*(?:#.*)?$/)
     if (echo) { if (echo[1] === "'") { const text = normalizeWording(echo[2]); if (text) fixed.add(text) } else add(echo[2]); continue }
     // 寫在同一行中間的 echo(例 `[ -n "$X" ] && { echo "字" >&2; … }`):要有 >&2 才是印給人看的
     for (const m of line.matchAll(/(?:[;{&|]|\bthen|\bdo|\belse)\s*echo\s+(?:"((?:[^"\\]|\\.)*)"|'([^']*)')\s*>&2/g)) {
       if (m[2] !== undefined) { const text = normalizeWording(m[2]); if (text) fixed.add(text) } else add(m[1])
     }
     // printf '固定字\n…' 變數:%s 那一行帶變數,其餘照固定字看
-    const printed = line.match(/^\s*printf\s+'([^']*)'/)
-    if (printed && !/"governanceContext"/.test(printed[1])) {
-      for (const part of printed[1].split('\\n')) { if (/%[sdq]/.test(part)) dynamic.add(normalizeWording(part)); else { const text = normalizeWording(part.replace(/%%/g, '%')); if (/[^\x00-\x7f]|[A-Za-z]{4}/.test(text)) fixed.add(text) } }
-      continue
+    const printed = [...line.matchAll(/(^|[;{&|)]|\bthen|\bdo|\belse)\s*printf\s+(?:'([^']*)'|"((?:[^"\\]|\\.)*)")([^;|]*)/g)]
+      .filter((m) => m[1] === '' || m[4].includes('>&2')).map((m) => m[2] ?? m[3]).filter((format) => !/"governanceContext"/.test(format))
+    for (const format of printed) for (const part of format.split('\\n')) {
+      if (/%[sdq]/.test(part) || isDynamic(part)) { dynamic.add(normalizeWording(part)); continue }
+      const text = normalizeWording(part.replace(/%%/g, '%'))
+      if (/[^\x00-\x7f]|[A-Za-z]{4}/.test(text)) fixed.add(text)
     }
+    if (printed.length) continue
     const piled = line.match(/^\s*([A-Z][A-Z0-9_]*)="(?:\$\{\1\})?(\s*-\s.*)"\s*(?:;;)?\s*$/)
     if (piled) for (const part of piled[2].split('\\n')) add(part)
   }
@@ -83,25 +109,28 @@ const stillPrintable = (text, dynamic) => [...dynamic].some((line) => {
 /** before / after = Map(hook 檔名 → 原始碼);rows = CONTENT_DEBT_REWORDED_LINES */
 export function judgeWording({ before, after, rows }) {
   const problems = []
-  let compared = 0, dynamicChanged = 0
-  const added = []
+  let compared = 0
+  const added = [], dynamicChanged = [], viaVariable = [], blind = []
   for (const [hook, source] of before) {
-    const old = wordingOf(source), now = wordingOf(after.get(hook) ?? '')
+    const old = wordingOf(source, hook), now = wordingOf(after.get(hook) ?? '', hook)
     compared += old.fixed.size
+    if (!old.fixed.size) blind.push(hook)
     for (const text of old.fixed) {
-      if (now.fixed.has(text) || stillPrintable(text, now.dynamic)) continue
-      if (!rows.some((row) => row.hook === hook && row.from === text)) problems.push(`${hook}:上一版會印「${text}」,現在不印了,卻沒有登記 from`)
+      if (now.fixed.has(text) || rows.some((row) => row.hook === hook && row.from === text)) continue
+      if (stillPrintable(text, now.dynamic)) viaVariable.push(`${hook}:${text}`)
+      else problems.push(`${hook}:上一版會印「${text}」,現在不印了,卻沒有登記 from`)
     }
     for (const text of now.fixed) if (!old.fixed.has(text) && !rows.some((row) => row.hook === hook && [row.to].flat().includes(text))) added.push(`${hook}:${text}`)
-    dynamicChanged += [...old.dynamic].filter((text) => !now.dynamic.has(text)).length
+    dynamicChanged.push(...[...old.dynamic].filter((text) => !now.dynamic.has(text)).map((text) => `${hook}:${text}`))
   }
   for (const row of rows) {
+    const now = wordingOf(after.get(row.hook) ?? '', row.hook)
     for (const to of [row.to].flat()) {
       if (to === null) continue
-      if (!wordingOf(after.get(row.hook) ?? '').fixed.has(to)) problems.push(`${row.hook}:登記的 to「${to}」現在印不出來,字要跟 hook 一模一樣(數字寫 #)`)
+      if (!now.fixed.has(to) && !stillPrintable(to, now.dynamic)) problems.push(`${row.hook}:登記的 to「${to}」現在印不出來,字要跟 hook 一模一樣(數字寫 #)`)
     }
   }
-  return { problems, compared, dynamicChanged, added }
+  return { problems, compared, dynamicChanged, added, viaVariable, blind }
 }
 
 /** 從檢查器原始碼讀出對照表(檢查器一載入就會跑,不能 import) */
@@ -123,13 +152,13 @@ export function readRewordedRows(source) {
 
 function selftest() {
   const hook = (lines) => ['#!/bin/bash', '# 註解裡的字不算', ...lines].join('\n')
-  const old = hook(['cat >&2 << EOF', '  照 app-shell.spec.md L205-219 改', '  $FILE 這一行帶變數', 'EOF', 'VIOLATIONS="${VIOLATIONS}  - 手刻按鈕 → 用 <Button>\\n"', "echo '固定字'"])
+  const old = hook(['cat >&2 << EOF', '  照規格第 205-219 行改', '  $FILE 這一行帶變數', 'EOF', 'VIOLATIONS="${VIOLATIONS}  - 手刻按鈕 → 用 <Button>\\n"', "echo '固定字'"])
   const cases = [
     ['字沒變 → 綠', old, old, [], 0],
-    ['只改行號 → 綠', old, old.replace('L205-219', 'L300-310'), [], 0],
+    ['只改行號 → 綠', old, old.replace('205-219', '300-310'), [], 0],
     ['只改註解與帶變數的行 → 綠', old, old.replace('註解裡的字不算', '改過').replace('這一行帶變數', '改過'), [], 0],
-    ['heredoc 改字沒登記 → 紅', old, old.replace('L205-219', '「Main slot」'), [], 1],
-    ['heredoc 改字有登記 → 綠', old, old.replace('L205-219', '「Main slot」'), [{ hook: 'a.sh', from: '照 app-shell.spec.md L#-# 改', to: '照 app-shell.spec.md「Main slot」 改' }], 0, true],
+    ['heredoc 改字沒登記 → 紅', old, old.replace('第 205-219 行', '「Main slot」那段'), [], 1],
+    ['heredoc 改字有登記 → 綠', old, old.replace('第 205-219 行', '「Main slot」那段'), [{ hook: 'a.sh', from: '照規格第 #-# 行改', to: '照規格「Main slot」那段改' }], 0, true],
     ['累加訊息改字沒登記 → 紅', old, old.replace('手刻按鈕', '自己畫的按鈕'), [], 1],
     ['單引號 echo 拿掉、登記 null → 綠', old, old.replace("echo '固定字'", ''), [{ hook: 'a.sh', from: '固定字', to: null }], 0],
     ['登記在別支 hook → 紅', old, old.replace("echo '固定字'", ''), [{ hook: 'b.sh', from: '固定字', to: null }], 1],
@@ -140,6 +169,10 @@ function selftest() {
     ['開頭改成變數、後半也改字 → 紅', hook(["echo 'DS primitive 要寫出處標記才放行'"]), hook(["printf '%s 要寫出處標記才能過\\n' \"$X\" >&2"]), [], 1],
     ['一行拆成兩行、to 寫一串 → 綠', hook(["echo '一行字'"]), hook(["echo '前半'", "echo '後半'"]), [{ hook: 'a.sh', from: '一行字', to: ['前半', '後半'] }], 0],
     ['一串裡有一行印不出來 → 紅', hook(["echo '一行字'"]), hook(["echo '前半'"]), [{ hook: 'a.sh', from: '一行字', to: ['前半', '後半'] }], 1],
+    ['add_violation 改字沒登記 → 紅', hook(["  add_violation '手刻選單列;改用選單元件'"]), hook(["  add_violation '手刻選單列;改用 MenuItem'"]), [], 1],
+    ['跨行累加改字沒登記 → 紅', hook(['  WHY="${WHY}', '  - 自己寫開著的框色"']), hook(['  WHY="${WHY}', '  - 自己寫打開時的框色"']), [], 1],
+    ['分支裡的 printf 改字沒登記 → 紅', hook(["  x) printf '固定的說明\\n' >&2 ;;"]), hook(["  x) printf '改過的說明\\n' >&2 ;;"]), [], 1],
+    ['固定字換成帶行號的一行、to 寫 # → 綠', hook(["echo '分隔線黏按鈕,請改用分隔元件'"]), hook(['echo "分隔線旁邊是按鈕(第 ${LINE} 行),請改用分隔元件"']), [{ hook: 'a.sh', from: '分隔線黏按鈕,請改用分隔元件', to: '分隔線旁邊是按鈕(第 # 行),請改用分隔元件' }], 0],
     ['to 寫錯字 → 紅', old, old, [{ hook: 'a.sh', from: '更早的字', to: '現在印不出的字' }], 1],
   ]
   let bad = 0
@@ -169,10 +202,14 @@ function main() {
   const before = new Map(hooksOf(show(MANIFEST)).map((hook) => [hook, show(`${HOOKS}/${hook}`)]))
   const after = new Map(hooksOf(readFileSync(join(ROOT, MANIFEST), 'utf8')).map((hook) => [hook, readFileSync(join(ROOT, HOOKS, hook), 'utf8')]))
   const rows = readRewordedRows(readFileSync(join(ROOT, CHECKER), 'utf8'))
-  const { problems, compared, dynamicChanged, added } = judgeWording({ before, after, rows })
+  const { problems, compared, dynamicChanged, added, viaVariable, blind } = judgeWording({ before, after, rows })
   if (!compared) throw new Error('一行固定的說明字都抽不出來 —— hook 的寫法變了,抽字的程式要跟著改')
-  console.log(`擋人訊息:${tag} → 工作樹,${before.size} 支會在產品重播的 hook、${compared} 行固定說明字;帶變數、登記不了的行有 ${dynamicChanged} 行變了`)
-  if (added.length) console.log(`  多出來的固定字 ${added.length} 行(新規則不必登記;既有訊息多印了幾行,要寫進那一筆的 to,to 可以是一串):\n${added.map((text) => `    · ${text}`).join('\n')}`)
+  console.log(`擋人訊息:${tag} → 工作樹,${before.size} 支會在產品重播的 hook、${compared} 行固定說明字`)
+  const list = (title, items) => { if (items.length) console.log(`  ${title} ${items.length}:\n${items.map((text) => `    · ${text}`).join('\n')}`) }
+  list('一行固定字都抽不到、等於沒看的 hook', blind)
+  list('帶變數的行改了(變數只有數字的要登記;其他登記不了,產品升級時要重新登記那一格)', dynamicChanged)
+  list('固定字改成帶變數、代進去同一句,當成沒變', viaVariable)
+  list('多出來的固定字(新規則不必登記;既有訊息多印了幾行,要寫進那一筆的 to,to 可以是一串)', added)
   for (const problem of problems) console.log(`  ✗ ${problem}`)
   if (problems.length) {
     console.log(`\n✗ ${problems.length} 筆。違規沒變、只是說明換字時,在 ${CHECKER} 的 CONTENT_DEBT_REWORDED_LINES 加一列;不登記,產品登記過的欠債會對不上、升級被擋`)

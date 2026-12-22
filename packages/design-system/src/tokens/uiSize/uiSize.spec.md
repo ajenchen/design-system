@@ -415,4 +415,5 @@ const ICON_ONLY_PX = {
 - `segmented-control.spec.md`
 - `selection-item.spec.md`
 - `slider.spec.md`
+- `textarea.spec.md`
 - `token-system.spec.md`
