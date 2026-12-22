@@ -21,42 +21,32 @@ benchmark:
 
 > 寬度軸:`width="fill|hug"`(default fill;hug = 依內容收縮,detail pane inline metadata 用)— SSOT → `Field/field-controls.spec.md`「寬度軸(width: fill / hug)」。
 
-Select 是**單選下拉的表單 control**——從 3+ 選項中挑恰好一個，選項收在 dropdown 內展開。**裝置自適應雙路徑**:觸控裝置(`pointer: coarse`)走原生 `<select>` 取平台原生 picker;桌機走自建 combobox(`role="combobox"` + Radix Popover + Command 渲染 SelectMenu)。詳下方「實作:裝置自適應雙路徑」段。
+Select 是**單選下拉的表單 control**——從 3+ 選項中挑恰好一個，選項收在 dropdown 內展開。自建 combobox(`role="combobox"` + Radix Popover + Command 渲染 SelectMenu),手機與桌機同一條,見下方「單一路徑（不分裝置）」。
 
 共用規則見 `field-controls.spec.md`。本文件只記錄 Select 特有的原則。
 
 **Layout Family**：本元件是 `components/Field/field-controls.spec.md` 所擁有的 **Family 4（Field control layout）** 消費者。結構繼承其 `fieldWrapperStyles + [startIcon?] [<editable>] [endAction?]` 規格,視覺對齊 Family 1（Menu item）讓 SelectMenu trigger + options 連續一致。
 
-## 實作：裝置自適應雙路徑
+## 單一路徑（不分裝置）
 
-`Select` public component 在 render 時用 `useIsTouchDevice()`（內部 `matchMedia('(pointer: coarse)')`）分流（`select.tsx`）：
+Select **只有一條實作**,觸控裝置看到的跟桌機一樣:同一個觸發欄位、同一套 SelectMenu 浮層(搜尋、選項的頭像 / 描述 / 分組都在)。規則與 user 原話的唯一住所 = `../Combobox/combobox.spec.md`「單一路徑（不分裝置）」;user 2026-12-22 對「Select 在手機上要不要留原生下拉」回:「我們當初不是有規範過不在意手機嗎？手機就是直接沿用桌機的 ui/ux？為何還要問我？」。在那之前觸控裝置走原生 `<select>`,已移除。
 
-| 裝置 | 路徑 | 實作 | 為什麼 |
-|---|---|---|---|
-| 觸控（`pointer: coarse`，手機 / 平板）| `NativeSelect` | 真原生 `<select>` + CSS 客製 trigger | 行動裝置的原生 picker（iOS wheel / Android dialog）是平台最佳 a11y + 操作體驗，自建選單無法取代 |
-| 桌機（精確指標）| `CustomSelect` | 自建 combobox（`role="combobox"` + Radix Popover + Command + SelectMenu）| 桌機需可控渲染：搜尋輸入、選項內頭像 / 描述 / 分組、自訂鍵盤導覽——原生 `<select>` 都做不到 |
+閘:`scripts/gates/browser/combobox-single-path-invariant.mjs`(觸控模擬下同時量 Combobox 與 Select)。
 
-**此分流是「裝置」軸，與 `searchable` 正交**：`searchable` 只決定桌機 combobox 的 trigger 要不要顯搜尋輸入框，**不**決定走原生還是 combobox。一個不可搜尋的桌機 Select 仍是完整自建 combobox（可捲動 / 點選，只是沒搜尋框）。
+### 原生表單參與(hidden input mirror,2026-07-13 D2;`.claude/logs/D2-decision.txt` 記為 user 拍板、沒有原話 —— 2026-12-19 改標 AI 推導,BL-269)
 
-### 原生表單參與(desktop hidden input mirror,2026-07-13 D2;`.claude/logs/D2-decision.txt` 記為 user 拍板、沒有原話 —— 2026-12-19 改標 AI 推導,BL-269)
-
-`name` / `required` / `form` 在型別 allowlist 內(`SelectProps` 以 `Pick<SelectHTMLAttributes>` 顯式允收,2026-07-14 API 策展 D),兩路徑提交語義必須一致(歷史上桌機靜默丟棄 name、mobile 生效 — 此不對稱從未被拍板,屬 footgun,2026-07-13 修):
-
-| 路徑 | 機制 |
-|---|---|
-| 觸控(NativeSelect)| 真原生 `<select>`,`name` / `required` / `form` 直接生效 |
-| 桌機(CustomSelect)| **visually-hidden `<input>` 鏡像**(`aria-hidden` + `tabIndex={-1}` + opacity-0,絕對定位於 trigger 內):`value` 單向鏡射受控 state,`name` / `form` forward → 裸 `<form>` submit 收得到值;顯式 `required` prop forward → 原生 required 擋 submit |
+`name` / `required` / `form` 在型別 allowlist 內(`SelectProps` 以 `Pick<SelectHTMLAttributes>` 顯式允收,2026-07-14 API 策展 D),靠一顆 **visually-hidden `<input>` 鏡像**生效(`aria-hidden` + `tabIndex={-1}` + opacity-0,絕對定位於 trigger 內):`value` 單向鏡射受控 state,`name` / `form` forward → 裸 `<form>` submit 收得到值;顯式 `required` prop forward → 原生 required 擋 submit。
 
 **設計規則**:
 
-- **型別 = allowlist,不 extends 全開(2026-07-14 API 策展 D,原記 user 拍板全部收窄,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)**:`SelectProps` 只 `Pick<>` 兩路徑皆有實作出口的原生屬性(`id`/`className`/`style`/`name`/`form`/`required`/`disabled`/`onFocus`/`onBlur`/`onKeyDown`/`aria-label`/`aria-describedby`/`aria-errormessage` + mobile-only `autoFocus`/`autoComplete` + `data-*` passthrough);「型別承諾 ≠ 實作出口」者(`multiple`/`aria-labelledby`/`tabIndex` 等)不進型別,需要時先接線(兩路徑等效)再入表 — 完整盤點依據見 `select.tsx` SelectProps docblock
+- **型別 = allowlist,不 extends 全開(2026-07-14 API 策展 D,原記 user 拍板全部收窄,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)**:`SelectProps` 只 `Pick<>` 有實作出口的原生屬性(`id`/`className`/`style`/`name`/`form`/`required`/`disabled`/`onFocus`/`onBlur`/`onKeyDown`/`aria-label`/`aria-describedby`/`aria-errormessage` + `data-*` passthrough);「型別承諾 ≠ 實作出口」者(`multiple`/`aria-labelledby`/`tabIndex` 等)不進型別,需要時先接線再入表 — 完整盤點依據見 `select.tsx` SelectProps docblock
 - **單向 projection,非第二 SSOT(M17)**:mirror 的 value 恆來自既有 canonical state(`useControllable`);唯一寫回通道是瀏覽器 autofill,且僅在 match 既有非 disabled option 時經 canonical setter 生效(MUI SelectInput 同款 guard,https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/Select/SelectInput.js#L484-L495)
 - **空值 = `value=''`**:無選擇時送空字串,**不** default 第一項——採 MUI 式**單一 hidden input**而非 Radix BubbleSelect 完整 `<select>` option tree(後者無空 option 時 default 第一項,radix-ui/primitives issue #3521 documented footgun;2026-07-13 codex 辯論 verdict)
 - **原生 required 僅收顯式 `required` prop**(裸表單 opt-in):`<Field required>` 的 context required 續走 `aria-required` + `useFormValidation`(RHF)方法論(`form-validation.spec.md` 規則 1-9),不對既有 Field+RHF consumer 注入瀏覽器原生 bubble
-- **a11y 不變**:mirror `aria-hidden` + 不入 Tab 序,semantics 仍由 `role="combobox"` trigger own;顯式 `required` prop 同步進 trigger `aria-required`(對齊 mobile 原生 `<select required>` 播報)
-- **副作用(升級)**:`useFormValidation` 規則 8(focus-first-error 以 DOM name 定位)桌機 Select 現在可被定位——focus 落 mirror → trigger `focus-within` 顯示 focus 邊框,不再落入 v1 邊界 (b)「控件沒有帶 name 的元素就不移焦點」那一支
+- **a11y 不變**:mirror `aria-hidden` + 不入 Tab 序,semantics 仍由 `role="combobox"` trigger own;顯式 `required` prop 同步進 trigger `aria-required`
+- **副作用(升級)**:`useFormValidation` 規則 8(focus-first-error 以 DOM name 定位)Select 可被定位——focus 落 mirror → trigger `focus-within` 顯示 focus 邊框,不再落入 v1 邊界 (b)「控件沒有帶 name 的元素就不移焦點」那一支
 
-**世界級對照**:MUI Select 非原生模式同步 opacity-0 hidden input 攜 `name`/`required`(官方測試涵蓋 required 阻止提交 + FormData 值,[github.com/mui/material-ui Select.test.js](https://github.com/mui/material-ui/blob/master/packages/mui-material/src/Select/Select.test.js))/ React Spectrum [HiddenSelect](https://github.com/adobe/react-spectrum/blob/main/packages/%40react-aria/select/src/HiddenSelect.tsx) / Headless UI Listbox `name` → [hidden input kept in sync](https://headlessui.com/react/listbox#using-with-html-forms)。也有做法是完全不送原生表單、只靠框架的表單狀態;本 DS 因型別已承諾 `name`/`form`/`required`,「同一 public API 依裝置改變提交語義」比補 projection 更危險(codex verdict),故補鏡像。
+**世界級對照**:MUI Select 非原生模式同步 opacity-0 hidden input 攜 `name`/`required`(官方測試涵蓋 required 阻止提交 + FormData 值,[github.com/mui/material-ui Select.test.js](https://github.com/mui/material-ui/blob/master/packages/mui-material/src/Select/Select.test.js))/ React Spectrum [HiddenSelect](https://github.com/adobe/react-spectrum/blob/main/packages/%40react-aria/select/src/HiddenSelect.tsx) / Headless UI Listbox `name` → [hidden input kept in sync](https://headlessui.com/react/listbox#using-with-html-forms)。也有做法是完全不送原生表單、只靠框架的表單狀態;本 DS 因型別已承諾 `name`/`form`/`required`,型別收了卻不生效比補鏡像更危險(codex verdict),故補鏡像。
 
 ---
 
@@ -80,7 +70,7 @@ Select 是**單選下拉的表單 control**——從 3+ 選項中挑恰好一個
 
 ### 歷史
 
-原刻意 controlled-only(「內部狀態複雜易 race」);**2026-05-21 D3 audit** per Dim 26 verify + user 拍板(決策三照 AI 建議)補 `defaultValue` + 互斥 signal — NativeSelect / CustomSelect 統一走既有 `useControllable` hook,`valueProp !== undefined` 為 controlled signal(M17 SSOT)。
+原刻意 controlled-only(「內部狀態複雜易 race」);**2026-05-21 D3 audit** per Dim 26 verify + user 拍板(決策三照 AI 建議)補 `defaultValue` + 互斥 signal — 走既有 `useControllable` hook,`valueProp !== undefined` 為 controlled signal(M17 SSOT)。
 
 ### Open-pair 例外:open 軸維持 uncontrolled-only(2026-06-12 deep-audit R2 補)
 
@@ -96,7 +86,7 @@ Select 是**單選下拉的表單 control**——從 3+ 選項中挑恰好一個
 - **Toolbar / filter 的選擇**：table 上方的 category filter、sort by、狀態篩選
 - **Table cell 的 inline edit**：工單式 task 的 status / priority / assignee（見下文「即時 vs on-submit」）
 - **選項 label 自帶語意**：國家、類別、時區——使用者看 label 就知道要選什麼，不需要額外 description
-- **選項 10+ 且不需搜尋**：時區、國家這類使用者熟悉的清單，靠捲動瀏覽即可定位（type-to-jump 逐字定位只有手機原生 `<select>` 才有；桌機是自建 combobox，非搜尋模式無逐字定位，選項偏多時建議直接開 searchable）
+- **選項 10+ 且不需搜尋**：時區、國家這類使用者熟悉的清單，靠捲動瀏覽即可定位（非搜尋模式沒有逐字定位，選項偏多時建議直接開 searchable）
 
 ## 何時不用
 
@@ -205,19 +195,17 @@ Select 的值套用時機是**由 onChange handler 的副作用決定**，不是
 - ❌ **不需要 searchable**：label 是流暢自然語言、品類名稱，且選項數量在捲動可輕鬆掃完的範圍
   - `Electronics`、`Furniture`、`Food`
   - `Draft` / `In progress` / `Done`
-  - 國家英文名（清單不長時捲動即可；注意桌機自建 combobox 無逐字定位，國家這類長清單仍建議開 searchable）
+  - 國家英文名（清單不長時捲動即可；注意非搜尋模式無逐字定位，國家這類長清單仍建議開 searchable）
 
 ### 次要啟發：選項數量
 
 數量只是啟發，主判準永遠是 label 性質。
 
-- **< 10** + 自然語言 label → 不開
-- **10-50** → 往搜尋傾斜（但仍看 label 性質）
-- **> 50** → 幾乎必開
+門檻住 `../SelectMenu/select-menu.spec.md`「何時開搜尋」。
 
 ### 為什麼不用純數量 threshold
 
-- 100 個 `a` / `b` / `c` / ... 因 label 有序好掃，捲動定位心智成本低（手機原生 `<select>` 另有 type-to-jump 加成；桌機若清單真的很長仍可開 searchable）
+- 100 個 `a` / `b` / `c` / ... 因 label 有序好掃，捲動定位心智成本低（清單真的很長仍可開 searchable）
 - 5 個 `SKU-4837` / `SKU-8210` / ... 需要搜尋（使用者記不起哪個代碼對應哪個產品）
 
 純量化規則會誤判這兩端。label 性質是唯一可靠的主判準。
@@ -243,28 +231,24 @@ Select 的值套用時機是**由 onChange handler 的副作用決定**，不是
 
 **`selectedItemRenderer` 優先於兩種顯示模式**(2026-07-08 A 案回歸修正):設定時已選值改渲 consumer renderer 輸出(status icon+text / PersonDisplay 等),且 **edit / view / readonly / disabled 4 mode 共享同一 renderer**(`field-controls.spec.md` 共享 contract (a),禁 edit-only)。renderer 輸出屬「值內容」— `mode="view"` 照常渲染(無 chrome 無 chevron);與 affordance(chevron/outline)分層見 `field.spec.md` L6。
 
-**雙分支同 SSOT(2026-08-05 修)**:觸控 NativeSelect edit 有值時同樣渲 renderer 輸出為可見層(native `<select>` 沿 tag 模式既有透明 overlay pattern,tap 開原生 picker;空值走原生 placeholder)——先前 native edit 只顯 option 純文字,PeoplePicker 手機單人因此無 avatar = touch 分支漏接 display 層(canonical 違反)。**Root invariant:display-layer renderer props 必雙分支(Custom/Native)同消費;新增 renderer-affecting prop 必同步 NativeSelect。**
-
 ### plain 模式
 
-- 桌面使用 custom trigger + SelectMenu；觸控裝置使用 NativeSelect 的純文字 + ChevronDown(`selectedItemRenderer` 設定時觸控同渲 renderer 輸出,見「雙分支同 SSOT」段)
 - **Icon-binding 矩陣**(icon kind canonical,2026-05-09 clarified):
 
 | Icon 角色 | Prop | 語意 | 色彩 | 優先序 |
 |---|---|---|---|---|
 | **Indicator icon**(field-level leading hint)| `startIcon` | 提示 field 類型 / 屬性(`Mail` / `Globe` / `Lock` / `Flag`),與選中值無關 | muted(對齊 `Input.startIcon` search-icon pattern)| 設定時恆顯,優先 |
 | **Value icon**(代表選中項)| `option.icon`(per-option)| 隨 selected option 變動 | fg-default(對齊 `MenuItem.startIcon` 跨元件 SSOT);選項帶 `iconClassName` 時欄位上同樣套(與選單列同色,2026-11-26 前欄位上沒套);編輯 / 檢視 / 唯讀 / 停用都畫(`field-controls.spec.md` 共享 contract (a);2026-11-27 前只有編輯態畫,workspace H33),停用時 fg-disabled 勝出(M24,同選單列的停用列)| `startIcon` unset 時 fallback |
-| **Value 前綴節點**(代表選中項,2026-11-26,workspace F 組 F4-2)| `option.startContent`(per-option;例:工作項類型方塊)| 隨 selected option 變動;欄位上的值前綴 = 選中項的前綴(AI 推導,沿用上一列同一條規則)| 節點自帶(停用時外層帶 fg-disabled,給沒自帶顏色的部分繼承【AI 推導 2026-11-27:同 `selectedItemRenderer` 唯讀 / 停用路徑的外層】)| `startIcon` unset 且選中項沒有 `icon` 時;桌機與觸控(NativeSelect)兩條分支、四個 mode 都畫(「雙分支同 SSOT」段;上一列同一條) |
+| **Value 前綴節點**(代表選中項,2026-11-26,workspace F 組 F4-2)| `option.startContent`(per-option;例:工作項類型方塊)| 隨 selected option 變動;欄位上的值前綴 = 選中項的前綴(AI 推導,沿用上一列同一條規則)| 節點自帶(停用時外層帶 fg-disabled,給沒自帶顏色的部分繼承【AI 推導 2026-11-27:同 `selectedItemRenderer` 唯讀 / 停用路徑的外層】)| `startIcon` unset 且選中項沒有 `icon` 時;四個 mode 都畫(上一列同一條) |
 
 兩 prop 不互斥——同時設定時 `startIcon` 勝(渲染分支見 `select.tsx`)。
 
 ### tag 模式
 
-- 桌面使用 Tag 呈現選中值並由 custom trigger 開啟 SelectMenu；觸控裝置才在 Tag 上疊隱藏的 native select overlay
-- 觸控 overlay 路徑的 Tag 設為 `pointer-events-none`，點擊穿透到底層 select
+- 用 Tag 呈現選中值,由觸發欄位開啟 SelectMenu
 - edit 模式：Tag + ChevronDown + 可選 clear(可搜尋時打開換成搜尋圖示、關上換回,2026-12-09;規則住 `../Field/field-controls.spec.md`「下拉箭頭（Select / Combobox）與類型身份 indicator」段)
 - readonly：Tag 顯示，**ChevronDown 不顯示**（純值、不可開選單）；disabled：Tag 顯示 + **ChevronDown 保留**（類型身份 indicator，fg-disabled），不可開選單
-- **選項顏色 `tagVariant`**(2026-11-25 型別收窄):= Tag 的 `color`,只收 `CategoricalColor` —— `'neutral'` 或 12 個類別色相(唯一住所 `../../tokens/categorical-color.ts`)。欄位上(編輯 / 唯讀 / 停用 / 檢視 / 手機原生)與選單列都從同一個取值處拿顏色(`select.tsx` `optionTagColor`);沒給或認不得的值(JS、`as` 繞過型別):欄位上是 neutral Tag、選單列是純文字。修前型別收任何字串、內部再轉型成五色 —— 轉型只在型別層,執行期仍把原字串交給 Tag:13 個合法值本來就畫得出顏色,認不得的字讓 Tag 沒有底色。顏色是 Select 的 wrapper 專屬欄位,**不上擴到 SelectMenu primitive**(`select.tsx` `SelectOption` 上方的 M30 註解;Combobox / PeoplePicker 的 Tag 不畫類別色)【AI 推導 2026-11-25:Calendar 事件詳情「顏色」欄要用 Select 選出全部類別色(Calendar 規格事件詳情「內文欄位」表的「顏色」列),工程上選「留在 wrapper、只把型別收成 `CategoricalColor`」,消費端不必改用新欄位名】。對照表:`select.anatomy.stories.tsx` 色彩對照表「tag 模式的選項顏色(全部類別色)」,play 量每列 Tag 的底色 / 字色 = 該色 token;型別守門 = 同檔的 `@ts-expect-error`(`npm run typecheck:stories`,型別放寬回 string 就編不過)。
+- **選項顏色 `tagVariant`**(2026-11-25 型別收窄):= Tag 的 `color`,只收 `CategoricalColor` —— `'neutral'` 或 12 個類別色相(唯一住所 `../../tokens/categorical-color.ts`)。欄位上(編輯 / 唯讀 / 停用 / 檢視)與選單列都從同一個取值處拿顏色(`select.tsx` `optionTagColor`);沒給或認不得的值(JS、`as` 繞過型別):欄位上是 neutral Tag、選單列是純文字。修前型別收任何字串、內部再轉型成五色 —— 轉型只在型別層,執行期仍把原字串交給 Tag:13 個合法值本來就畫得出顏色,認不得的字讓 Tag 沒有底色。顏色是 Select 的 wrapper 專屬欄位,**不上擴到 SelectMenu primitive**(`select.tsx` `SelectOption` 上方的 M30 註解;Combobox / PeoplePicker 的 Tag 不畫類別色)【AI 推導 2026-11-25:Calendar 事件詳情「顏色」欄要用 Select 選出全部類別色(Calendar 規格事件詳情「內文欄位」表的「顏色」列),工程上選「留在 wrapper、只把型別收成 `CategoricalColor`」,消費端不必改用新欄位名】。對照表:`select.anatomy.stories.tsx` 色彩對照表「tag 模式的選項顏色(全部類別色)」,play 量每列 Tag 的底色 / 字色 = 該色 token;型別守門 = 同檔的 `@ts-expect-error`(`npm run typecheck:stories`,型別放寬回 string 就編不過)。
 
 ---
 
@@ -281,7 +265,7 @@ Select 的值套用時機是**由 onChange handler 的副作用決定**，不是
 - 只在 edit 模式顯示
 - 清單開著時按它:**清完收起**(2026-12-09 起;單選 = 選了空值,跟選完一項一樣收起)。2026-12-09 前寫「反白回第一列」(K2),那條現在只管多選與下一條的 `Backspace`
 - `clearable`(可搜尋與否皆同):關鍵字空白時按 `Backspace` = 清值(同 × 清的東西、反白回第一列、讀屏念「已移除『X』」;**清單不收**,與 × 不同 —— 打字中按 `Backspace` 就關清單太突兀,【AI 推導,維持現狀】);不可搜尋時 = 清單關著、焦點在欄位本身(開著時焦點在浮層裡,與不可搜尋的 Combobox 同一格;2026-10-21 前程式多了「可搜尋」的條件,不可搜尋 + 可清除按了不清,r1b fields F3);**沒開 clearable 時 `Backspace` 不清值** —— 必須有值的欄位 Backspace 不能做出 × 做不到的事(下方「何時開 clearable」)。規則與哪幾項是 AI 推導住 `../SelectMenu/select-menu.spec.md`「A11y 預設」Keyboard `Backspace` 列(2026-10-07 待辦總帳 K1)
-- **清除後焦點**:按鈕隨清除卸載 —— 焦點在它身上(鍵盤按 `Enter` / 空白、Chrome 滑鼠按下)時交回觸發欄位(原生 `<select>` 路徑交回那顆 `<select>`),不掉到 `body`;可搜尋而且浮層開著、欄位內搜尋框握著焦點時按它,清完收起、搜尋框隨收起卸載,焦點回觸發欄位(2026-12-09 前清單不收、焦點留在搜尋框)。交接只有一支 `../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`(Combobox / TimePicker / DatePicker 同用);四種搜尋框位置的焦點表住 `../SelectMenu/select-menu.spec.md`「A11y 預設」Focus 段。2026-09-30 前:鍵盤按「清除選取」後焦點落在 `body`(實測,PeoplePicker 單人「一鍵清空」)。
+- **清除後焦點**:按鈕隨清除卸載 —— 焦點在它身上(鍵盤按 `Enter` / 空白、Chrome 滑鼠按下)時交回觸發欄位,不掉到 `body`;可搜尋而且浮層開著、欄位內搜尋框握著焦點時按它,清完收起、搜尋框隨收起卸載,焦點回觸發欄位(2026-12-09 前清單不收、焦點留在搜尋框)。交接只有一支 `../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`(Combobox / TimePicker / DatePicker 同用);四種搜尋框位置的焦點表住 `../SelectMenu/select-menu.spec.md`「A11y 預設」Focus 段。2026-09-30 前:鍵盤按「清除選取」後焦點落在 `body`(實測,PeoplePicker 單人「一鍵清空」)。
 
 **何時開 clearable**：
 - 「無選擇」是有效狀態（選填欄位、可清除的 filter）→ 開
@@ -319,16 +303,16 @@ Select 的值套用時機是**由 onChange handler 的副作用決定**，不是
 
 - **搜尋結果空**:dropdown 顯一列 `MenuItem message` 的 `emptyText`(預設「沒有選項」,可覆寫;與 1 筆結果等高、無最小高度、不用 `Empty`)——只在真的沒有任何可選時;遠端搜尋還沒打字是建議群組或「輸入關鍵字搜尋」提示列,不是「沒有選項」。SSOT `select-menu.spec.md`「Empty state」「Suggestions」
 - **disabled 選項**:`option.disabled` forward 至 menu item——不可點選,鍵盤導覽自動跳過(cmdk `aria-disabled` 行為)
-- **大量選項**:選單在高度上限內捲動 —— 預設半列原則(最後一列切在半列),`maxHeight`(數字 px 或字串)取代預設、不超出可用高(桌機;手機走原生 `<select>` 不適用;理由與公式住 `../Command/command.spec.md`「清單捲動上限(半列原則)」,參數轉給 `../SelectMenu/select-menu.spec.md`「清單的高度上限」),長清單開 `searchable`(見「Searchable 開啟判斷」);上千個、開得慢再加 `virtualScroll`(預設關;`../SelectMenu/select-menu.spec.md`「長清單只畫看得到的列」)
-- **浮層最小寬度(`minWidth`,2026-11-26,產品 canary 回報 C1)**:桌機原樣轉給 SelectMenu,只能把下限往上拉(有效下限 = max(觸發欄位寬, 15rem, minWidth)),規則住 `../SelectMenu/select-menu.spec.md`「視覺 vs 語意」;手機走原生 `<select>` 不適用
-- **空值**:無選擇時顯 placeholder(沒傳時 DS 預設「選擇…」,省略號是單一字元,同全 DS;觸控 `display="tag"` 那一處 2026-12-01 前寫成三個英文句點「選擇...」,現在與其他處相同;觸控與桌機每一處都經 I18nProvider `select.placeholder` 換。可搜尋時搜尋框的提示字「搜尋…」與讀屏名稱「搜尋選項」、清除鈕「清除選取」同樣經 `select.searchPlaceholder` / `select.searchAriaLabel` / `select.clear`,0.1.0-beta.158 起);「無選擇是有效狀態」場景開 `clearable`(見「Clearable」)
+- **大量選項**:選單在高度上限內捲動 —— 預設半列原則(最後一列切在半列),`maxHeight`(數字 px 或字串)取代預設、不超出可用高(理由與公式住 `../Command/command.spec.md`「清單捲動上限(半列原則)」,參數轉給 `../SelectMenu/select-menu.spec.md`「清單的高度上限」),長清單開 `searchable`(見「Searchable 開啟判斷」);上千個、開得慢再加 `virtualScroll`(預設關;`../SelectMenu/select-menu.spec.md`「長清單只畫看得到的列」)
+- **浮層最小寬度(`minWidth`,2026-11-26,產品 canary 回報 C1)**:原樣轉給 SelectMenu,只能把下限往上拉(有效下限 = max(觸發欄位寬, 15rem, minWidth)),規則住 `../SelectMenu/select-menu.spec.md`「視覺 vs 語意」
+- **空值**:無選擇時顯 placeholder(沒傳時 DS 預設「選擇…」,省略號是單一字元,同全 DS;經 I18nProvider `select.placeholder` 換。可搜尋時搜尋框的提示字「搜尋…」與讀屏名稱「搜尋選項」、清除鈕「清除選取」同樣經 `select.searchPlaceholder` / `select.searchAriaLabel` / `select.clear`,0.1.0-beta.158 起);「無選擇是有效狀態」場景開 `clearable`(見「Clearable」)
 
 ---
 
 ## 禁止事項
 
 - ❌ `startIcon` 不可用於 tag 模式——Tag 本身已有視覺標記，startIcon 是冗餘的
-- ❌ 在**觸控裝置**自建 dropdown——手機 / 平板必走原生 `<select>`（平台 picker 的 a11y + 操作體驗最佳）；桌機才走自建 combobox（見「實作：裝置自適應雙路徑」）
+- ❌ 為觸控裝置另寫一條實作或換成原生 `<select>`（見「單一路徑（不分裝置）」）
 - ❌ 讓使用者搞不清楚是即時還是 on-submit——用 label / 按鈕位置明確傳達
 - ❌ 把「決策節點」選擇塞進 Select（付款方式、訂閱方案）——使用者需要對比評估，用 RadioGroup
 
@@ -352,7 +336,7 @@ Select 是 **Field Controls family 成員**——互動狀態(focus / invalid / 
 
 ## A11y 預設
 
-**ARIA / Pattern**:依裝置分兩條路徑。桌機(非觸控)觸發點是容器 `<div>`,標記 `role="combobox"` + `aria-expanded` / `aria-haspopup="listbox"`,選項在浮層 listbox 裡;searchable 模式時容器內另放可打字篩選的 `<input>`(開啟時實際聚焦的元素,帶 `aria-activedescendant` 指向反白的選項,規則 `../SelectMenu/select-menu.spec.md`「A11y 預設」Focus 段;accessible name 直接接在 input 本身:有 Field label 時 `aria-labelledby` 指向之、consumer `aria-label` 優先,兩者皆無時 fallback「搜尋選項」——與 Combobox 搜尋框 `searchAriaLabel` 同 canonical；這顆 input 不寫 `tabIndex`,但它只在開啟時存在,開著按 Tab 由下方 Keyboard 的 Tab 列接管(選定 + 收起 + 走到下一格),所以不會變成第二個 Tab 停靠點 —— 與 Combobox 欄位內搜尋框 `tabIndex=-1`「單一鍵盤聚焦點」同一個結果,2026-10-07 補記)。手機(觸控)改用瀏覽器原生 `<select>` element,直接取得作業系統內建的無障礙與 picker。兩路徑皆由 Field wrapper 補 `aria-invalid` / `aria-required` / `aria-describedby` / `aria-errormessage`。
+**ARIA / Pattern**:觸發點是容器 `<div>`,標記 `role="combobox"` + `aria-expanded` / `aria-haspopup="listbox"`,選項在浮層 listbox 裡;searchable 模式時容器內另放可打字篩選的 `<input>`(開啟時實際聚焦的元素,帶 `aria-activedescendant` 指向反白的選項,規則 `../SelectMenu/select-menu.spec.md`「A11y 預設」Focus 段;accessible name 直接接在 input 本身:有 Field label 時 `aria-labelledby` 指向之、consumer `aria-label` 優先,兩者皆無時 fallback「搜尋選項」——與 Combobox 搜尋框 `searchAriaLabel` 同 canonical；這顆 input 不寫 `tabIndex`,但它只在開啟時存在,開著按 Tab 由下方 Keyboard 的 Tab 列接管(選定 + 收起 + 走到下一格),所以不會變成第二個 Tab 停靠點 —— 與 Combobox 欄位內搜尋框 `tabIndex=-1`「單一鍵盤聚焦點」同一個結果,2026-10-07 補記)。由 Field wrapper 補 `aria-invalid` / `aria-required` / `aria-describedby` / `aria-errormessage`。
 
 **Keyboard 行為**:
 
@@ -365,7 +349,7 @@ Select 是 **Field Controls family 成員**——互動狀態(focus / invalid / 
 - 字母鍵(searchable,焦點在觸發點本身、選單關著:Tab 進來、Esc 收起、選完 / 清空之後)— 打開選單,這個字進搜尋框;輸入法第一鍵同樣(2026-10-07 待辦總帳 K3,規則住 `../SelectMenu/select-menu.spec.md`「A11y 預設」Keyboard 段)
 - Backspace(clearable,關鍵字空白;不可搜尋時清單關著)— 清掉值,清的東西同清除 ×,但清單不收(見上方「Clearable」)
 
-**Focus**:欄位外框的焦點指示(含關閉時的觸發器、選單開著時、唯讀態)照 `../Field/field.spec.md`「A11y 預設」Focus 段,本元件不重述(owner = `ds-canonical/references/focus-canonical.md` 規則二「Field 家族控件本身」列 + 「唯讀的 Field 控件」列;本段重述時的兩次更正原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。打開時焦點去哪、開著點欄位關不關,全欄位家族一條,住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」(可搜尋 = 能打字:開著點欄位不關、打開時箭頭換成搜尋圖示,`../Field/field-controls.spec.md`「下拉箭頭」段)。Select 自己的部分:**選單開著時**可搜尋 → 焦點在欄位內的搜尋輸入框(插入點控件;滑鼠點選項與 `Enter` 相同,收起前焦點不離開它,`../SelectMenu/select-menu.spec.md`「A11y 預設」Focus 段),不可搜尋 → 焦點搬進浮層;**關閉時**觸發器本身是焦點站(`tabIndex=0`,選完 / Esc 後 Radix 把焦點還給它;按 Tab 收起時焦點直接走到下一格,不回觸發器)。手機原生 `<select>` 另有系統 focus ring。閘:`virtual-cursor-modality-invariant.mjs` G 段(Select / SelectMenu / PeoplePicker)、H 段(DatePicker / TimePicker / Combobox 觸發器);唯讀 `readonly-focus-pointer-invariant.mjs`。
+**Focus**:欄位外框的焦點指示(含關閉時的觸發器、選單開著時、唯讀態)照 `../Field/field.spec.md`「A11y 預設」Focus 段,本元件不重述(owner = `ds-canonical/references/focus-canonical.md` 規則二「Field 家族控件本身」列 + 「唯讀的 Field 控件」列;本段重述時的兩次更正原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。打開時焦點去哪、開著點欄位關不關,全欄位家族一條,住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」(可搜尋 = 能打字:開著點欄位不關、打開時箭頭換成搜尋圖示,`../Field/field-controls.spec.md`「下拉箭頭」段)。Select 自己的部分:**選單開著時**可搜尋 → 焦點在欄位內的搜尋輸入框(插入點控件;滑鼠點選項與 `Enter` 相同,收起前焦點不離開它,`../SelectMenu/select-menu.spec.md`「A11y 預設」Focus 段),不可搜尋 → 焦點搬進浮層;**關閉時**觸發器本身是焦點站(`tabIndex=0`,選完 / Esc 後 Radix 把焦點還給它;按 Tab 收起時焦點直接走到下一格,不回觸發器)。閘:`virtual-cursor-modality-invariant.mjs` G 段(Select / SelectMenu / PeoplePicker)、H 段(DatePicker / TimePicker / Combobox 觸發器);唯讀 `readonly-focus-pointer-invariant.mjs`。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 

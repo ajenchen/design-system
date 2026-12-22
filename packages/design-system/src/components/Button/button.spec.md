@@ -225,7 +225,7 @@ Variant 控制**視覺強調等級**（visual weight），不決定語意意圖�
 
 | 組合 | 使用場景 |
 |------|----------|
-| `primary` + `danger` | **立即且不可逆**——點下去就發生，前面沒有任何確認步驟 |
+| `primary` + `danger` | **立即且不可逆**——點下去就執行，**後面**沒有下一層確認（例：確認對話框的最後一顆） |
 | `secondary` + `danger` | 有警示意圖，但點下去**還可以反悔**——後面還有一層確認 |
 | `text` + `danger` | 低強調的危險操作——工具列刪除 icon（有後續確認）|
 
@@ -460,7 +460,7 @@ Button 在 `<Field>` 裡、沒有框(`text` / `link`)且不是只有圖示時另
 
 - ❌ 同一操作區不得超過一個 `primary`——超過一個時使用者無法判斷主次
 - ❌ 卡片清單的重複 CTA 不得用 `primary`——頁面充斥填滿按鈕會稀釋 primary 的信號強度，改用 `tertiary`
-- ❌ `primary` + `danger` 前面不得有任何確認步驟——它本身就是最後一步
+- ❌ `primary` + `danger` 按下去之後不得再跳確認——它本身就是最後一步
 - ❌ icon-only 不得省略 `aria-label`——tooltip 由元件自動產生，但 `aria-label` 是必要輸入
 - ❌ 不得引用 `lucide-react` 以外的 icon
 - ❌ `startIcon` 不得放超過一個

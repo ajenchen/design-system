@@ -266,8 +266,8 @@ Tab 聚焦觸發區，方向鍵在選項間移動，Enter 選取，Esc 關閉。
 
 **連帶影響**:`PeoplePicker` 內部就是包 `<Combobox>`(自己沒有原生 picker),所以它的觸控選單一併
 變成同一套浮層;`DataTable` 的多選儲存格靠 `defaultOpen` / `onOpenChange` 進出編輯,這兩個 prop
-在舊的觸控路徑不被消費,現在恢復作用。`Select` 有自己的 `NativeSelect`(單選退原生 picker),
-**不在本次範圍**,維持不變。
+在舊的觸控路徑不被消費,現在恢復作用。`Select` 當時留著原生 picker,
+2026-12-22 也收成同一條(`../Select/select.spec.md`「單一路徑（不分裝置）」)。
 
 **閘**:`scripts/gates/browser/combobox-single-path-invariant.mjs` —— 在 `hasTouch + isMobile`(`(pointer: coarse)`
 為真)的瀏覽器 context 下確認欄位裡沒有原生 `<select>`、點下去開的是 cmdk 浮層、且搜尋 / 全選 footer /

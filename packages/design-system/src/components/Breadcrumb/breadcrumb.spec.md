@@ -43,6 +43,10 @@ Breadcrumb 顯示「當前頁面在資訊階層中的位置」，同時提供快
 - **檔案管理器類 UI**（folder 路徑）
 - **電商多層分類**（Home / Electronics / Phones / iPhone 15）
 
+### 和頁面標題怎麼放
+
+**預設:頁首放麵包屑,末位就是頁名,主區不再放大標題**(`../AppShell/app-shell.spec.md`「主區只有一塊內容時,不在主區重複放標題與說明」)。要再放一個大標題也可以,不禁止;字級搭配與「兩處同字」見「Title-breadcrumb-end 同步 canonical」。沒有頁首的獨立頁,麵包屑在內容頂端、下面接標題。user 2026-12-22:「10-008預設乙，但消費者想要再補上大標題也不限制吧？」
+
 ## 何時不用
 
 下表是**預設建議**(沒有特別理由時這樣做),不是禁令;產品可依情境調整(user 2026-12-01 原話「然後認為不該限制的就不要禁止」,全文見待辦總帳 `governance/backlog/items.json` BL-160)。
@@ -196,6 +200,8 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 - Per-item width(flex-shrink hierarchy)無世界級 source 可考(**unverified**)— 本 DS 自有設計,依據詳上方「為何 flex-shrink hierarchy 不用 fixed max-width」
 
 ## Title-breadcrumb-end 同步 canonical(2026-05-10 新增)
+
+主區要不要放大標題見「何時用」的「和頁面標題怎麼放」;放了就照這裡。
 
 **Breadcrumb 末位 `<BreadcrumbPage>` 文字 = page title `<h2>` / `<h3>` / `<h4>` 內容**。兩處必共享同一頁面 identity，禁止同頁出現兩個互相矛盾的名稱。
 

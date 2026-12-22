@@ -54,7 +54,7 @@ Steps 只解決「有順序、有進度、步數有限且明確」的場景。�
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 跳頁面 / 切 view | `Tabs` / `Breadcrumb` | Tabs 平行切換、Breadcrumb 表達位置,Steps 表達進度 |
+| 切平行內容 / 回上層 | `Tabs` / `Breadcrumb` | Tabs 平行切換、Breadcrumb 表達位置,Steps 表達進度 |
 | 選一個值 | `RadioGroup` / `SegmentedControl` / `Select` | Steps 不是選擇器,是進度指示 |
 | 時間軸歷史事件 | `Timeline`(未來獨立元件)| Steps 表達「任務進度」,Timeline 表達「時序紀錄」,語意不同 |
 | 分段表單佈局(不需進度感)| Form layout pattern + heading | 純分段不等於有進度順序 |
@@ -356,7 +356,7 @@ hit-area-canonical 找例外理由,但根本沒有外擴這回事。
 - 水平模式用在步驟 ≤ 5、不需要 per-step content 的場景
 
 ❌ **Don't**
-- 用 Steps 切換沒有進度的頁面或分頁(用 Tabs / Breadcrumb)
+- 用 Steps 切換沒有進度的平行內容(用 Tabs)
 - 用 Steps 做 selection(用 Radio / SegmentedControl / SelectMenu)
 - 水平模式塞 `<StepContent>`(會被忽略)
 - 每個 StepItem 手動傳 state 管理狀態(用 parent `completedValues` / `errorValues`)

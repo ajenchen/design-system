@@ -526,8 +526,7 @@ function DetachOnDragLink() {
 // ── 對話框裡的更新表單(R-return / R4-dialog / R4-one-layer / R9-* / R4-saved)──
 // 受控 open、沒有 DialogTrigger(WM 13 支對話框表單的寫法);onSubmit 是 async(await 期間 = 忙碌)。送出鈕用 DS Button:
 // loading 接 isSubmitting、disabled 接 submitDisabled;consumer 的 onClick 計數「這一下有沒有真的落到按鈕上」。
-// 「控件自己的彈出層開著時 Esc 只關彈出層」那一列用可打字的 DatePicker(本 harness 的 context 開 hasTouch 給 R2d-touch 用,
-// pointer: coarse 成立 → Select 會走原生 <select> 路徑,沒有彈出層可量)。
+// 「控件自己的彈出層開著時 Esc 只關彈出層」那一列用可打字的 DatePicker。
 function DialogForm() {
   const [open, setOpen] = React.useState(false)
   const [submits, setSubmits] = React.useState(0)

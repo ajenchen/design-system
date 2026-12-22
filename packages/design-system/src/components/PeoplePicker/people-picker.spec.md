@@ -116,7 +116,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 | 資料類型 | **人員**（含 Avatar） | 任意（純文字）| 任意（純文字）|
 | 單選 / 多選 | 兩者皆支援（value 類型決定）| 單選 | 多選 |
 | 視覺 prefix | Avatar（必備） | 可選 startIcon | 無 |
-| 底層實作 | Popover + Command + SelectMenu | 桌機自建 listbox（`role="combobox"` div + cmdk SelectMenu，`select.tsx` CustomSelect）/ 觸控 native `<select>`(`select.tsx` NativeSelect) | 自建 listbox（`role="combobox"` div + cmdk SelectMenu + Tag overlay，`combobox.tsx` CustomCombobox）,不分裝置同一條(2026-09-18 移除原生分支,`../Combobox/combobox.spec.md`「單一路徑（不分裝置）」) |
+| 底層實作 | Popover + Command + SelectMenu | 自建 listbox（`role="combobox"` div + cmdk SelectMenu，`select.tsx`）,不分裝置同一條(`../Select/select.spec.md`「單一路徑（不分裝置）」) | 自建 listbox（`role="combobox"` div + cmdk SelectMenu + Tag overlay，`combobox.tsx` CustomCombobox）,不分裝置同一條(2026-09-18 移除原生分支,`../Combobox/combobox.spec.md`「單一路徑（不分裝置）」) |
 | 搜尋 | 永遠啟用（人名本質）；single = inline-trigger（wrap `<Select searchable>`），multi 預設 panel-top（`searchIn='menu'`，`searchIn='trigger'` opt-in）— 對齊下方「搜尋型態 SSOT canonical」表 | 可選 `searchable`（單選短列表 → inline-trigger only）| 可選 `searchable` + `searchIn='menu' \| 'trigger'`（多選 → 兩種模式）|
 
 **搜尋型態 SSOT canonical**（A1-A5 spec,2026-05-11;2026-05-12 補 PeoplePicker multi `searchIn` opt-in）：
@@ -219,15 +219,15 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 
 ---
 
-## 觸控裝置(native 分支)
+## 觸控裝置
 
-觸控裝置(`(pointer: coarse)`,`use-is-touch-device.ts`)上**單人**(wrapped Select)切至 native 分支(下拉 = 原生 `<select>` picker);**多人**(wrapped Combobox)不分裝置只有自建浮層一條路(2026-09-18 起,`../Combobox/combobox.spec.md`「單一路徑（不分裝置）」)。**Display 層與桌機同 SSOT — 「Trigger display SSOT canonical table」§B-§D 對觸控同樣成立**(2026-08-05 user 回答 AI 選項題的原話「你能確保完全不動到桌機，然後手機上自動把多選 people picker 改成 combobox的型態？基本上所有樣式互動都是combobox 的SSOT,不要再另外造輪子」;單人分支照同一原則延伸 = AI 推導,2026-12-06 knowledge-prune 補原話;先前 native 分支硬編碼純文字/文字 Tag,手機 edit 單人無 avatar、多人掉回矩形 pill = canonical 違反,已修):
+**單人**(wrapped Select)與**多人**(wrapped Combobox)都不分裝置,只有自建浮層一條路(`../Combobox/combobox.spec.md`「單一路徑（不分裝置）」)。**Display 層與桌機同 SSOT — 「Trigger display SSOT canonical table」§B-§D 對觸控同樣成立**(2026-08-05 user 回答 AI 選項題的原話「你能確保完全不動到桌機，然後手機上自動把多選 people picker 改成 combobox的型態？基本上所有樣式互動都是combobox 的SSOT,不要再另外造輪子」;單人分支照同一原則延伸 = AI 推導,2026-12-06 knowledge-prune 補原話;先前 native 分支硬編碼純文字/文字 Tag,手機 edit 單人無 avatar、多人掉回矩形 pill = canonical 違反,已修):
 
-- **單人 edit**:avatar + 人名(`selectedItemRenderer` 經 NativeSelect 透明 overlay pattern,見 `select.spec.md`「雙分支同 SSOT」);無 inline search,tap 開原生選單
+- **單人 edit**:avatar + 人名,點欄位開同一套清單(搜尋、頭像都在)
 - **多人 edit → 跟桌機一樣(2026-12-20 改;取代 2026-08-05 的自動降階 pill)**:觸控多選不看裝置,照 consumer 給的 `multiDisplay` —— 預設頭像堆疊 + 圓形 +N,移除 × 照桌機是滑過才出現(觸控上點一下就是滑過,`../../styles/base.css` 的 hover 變體,BL-006);明寫 `multiDisplay='pill'` 時手機與桌機都是 pill。form / table-cell / inline-edit / toolbar 都一樣,沒有觸控分支。**user 原話**(2026-12-20,逐字,協調者 session 9ad80e37;回答協調者的選項題「乙:改成跟桌機一樣，用頭像疊在一起顯示。缺點是在手機上比較容易誤刪。」):「改成跟桌機一樣」。這則**取代**前一個決定:2026-08-05 觸控多選在 form surface 自動降階為既有 `multiDisplay='pill'`、table-cell / inline-edit / toolbar 維持 stack(那次的原話見上段「你能確保完全不動到桌機，然後手機上自動把多選 people picker 改成 combobox的型態？基本上所有樣式互動都是combobox 的SSOT,不要再另外造輪子」;當時的理由是 stack 的移除鈕要滑過才出現、觸控沒有滑過,而讓每個 avatar 恆顯 X 視覺過載 —— 前半句在 2026-12-04 觸控也有滑過之後不成立)。**已知代價**(選項題裡寫明「缺點是在手機上比較容易誤刪」,user 照選):移除 × 平時透明,手指直接點到 × 的位置時 × 現身與移除同時發生,比 pill 容易誤刪。
 - **顯示層 pointer 契約**:renderer 輸出套「抬升 z-10 + pointer-events-none + 按鈕 `[&_button]` 回收」三件套 — pill 上的 X 照常可點(移除成員);新增成員是點欄位開同一套自訂浮層(Combobox 沒有原生路徑,見 `combobox.spec.md`「單一路徑(不分裝置)」;2026-09-18 更正經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
-- **選單**:單人觸控走原生 `<select>` picker(Select 的觸控路徑,`../Select/select.spec.md`「實作:裝置自適應雙路徑」);原生選項無法渲 avatar 屬平台限制。多人(Combobox)觸控開的是與桌機同一套自建浮層,avatar + description 選項照常(本段兩處 2026-10-21 更正的原句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
-- 一鍵清空 X(`clearable`):單人由基座 native 分支(NativeSelect)自行渲染;多人與桌機同一個 Combobox 觸發區,觸控同樣可用
+- **選單**:單人與多人在觸控上開的都是與桌機同一套自建浮層,avatar + description 選項照常(本段 2026-10-21 更正的原句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
+- 一鍵清空 X(`clearable`):與桌機同一個觸發區,觸控同樣可用
 
 ---
 

@@ -523,7 +523,10 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   const popupKeys = useSelectMenuPopupKeys({
     open, multiple, isSelected, commit: handleSelect, close: () => setOpen(false),
     // 反白列的 data-value(cmdk 已 trim)→ 可選選項值;建立列 / disabled 不算 —— Tab 不替使用者建立新選項
-    resolveOptionValue: (dataValue) => visibleOptions.find((o) => !o.disabled && o.value.trim() === dataValue)?.value,
+    // 「不限」列(只有多選有)不在 visibleOptions 裡,空白鍵一樣要能勾
+    resolveOptionValue: (dataValue) =>
+      visibleOptions.find((o) => !o.disabled && o.value.trim() === dataValue)?.value ??
+      (unrestricted && unrestrictedValue.trim() === dataValue ? unrestrictedValue : undefined),
   })
 
   // 觸發欄位 + 清單浮層 = 同一個欄位:兩邊掛同一組 focus / blur、關的那一下補量(lib/composite-field-focus.ts;Select / Combobox 的 onBlur 經這裡)

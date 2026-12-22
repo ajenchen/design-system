@@ -19,6 +19,10 @@
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Prev/Next 檔案切換(idle-fade,同 Carousel) 「用鍵盤按到底的那一顆留著、變成可聚焦的停用,焦點離開才收」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#狀態處理的職責邊界 「`allowDownload={false}` 時不提下載(`previewUnavailableNoDownload`)」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag(v3 已 ship) 「直到指標座標真的改變才依 hover 重新顯示(瞬間,不淡入)。」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「**勾選 / 取消反白的那一項**,與 Enter 相同,清單不收起;焦點在全選按鈕時是按那顆按鈕」
+ * @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#結構 「名稱在不能點的列用停用色,可點的列(例:固定在第一個的檢視,點了照樣切過去)維持正文色」
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「`inside`(成為子 node;有子項的列,或宣告 `acceptsChildren` 的空資料夾」
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#鍵盤重排(2026-07-14 v1) 「移入上一個 sibling(需為 folder,含宣告 `acceptsChildren` 的空資料夾」
  * @gate-contract
  *   保證: 每一支 story 載入(含 play)之後,若沒有宣告 `parameters.demoFocus = 'keep'`,畫面上不會留著一個被瀏覽器判成
  *        鍵盤焦點(`:focus-visible`)而且真的畫出 outline 的元素 —— 示範 = 滑鼠使用者(user 2026-09-23:「我不要用滑鼠看

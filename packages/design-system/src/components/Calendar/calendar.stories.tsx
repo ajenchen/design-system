@@ -297,7 +297,7 @@ function TaskExtraFields({ event, update }: { event: CalendarEvent; update: (pat
           onCommit={(next) => setMeta({ status: next })}
           renderRead={(value) => <Select mode="view" display="tag" size="sm" value={value} options={TASK_STATUSES} />}
           renderEdit={(p) => (
-            <Select autoFocus display="tag" size={p.size} value={p.value} options={TASK_STATUSES} defaultOpen onChange={(next) => { p.onChange(next as string); p.commit() }} />
+            <Select display="tag" size={p.size} value={p.value} options={TASK_STATUSES} defaultOpen onChange={(next) => { p.onChange(next as string); p.commit() }} />
           )}
         />
       </Field>
