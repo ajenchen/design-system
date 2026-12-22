@@ -979,6 +979,12 @@ expect_block "84b. C28 DataTable 欄 cell 回傳 '—' → BLOCK" '空值自己�
 run_hook "$PROD_TSX" "import { DescriptionItem } from '@qijenchen/design-system'
 export const D = () => <><DescriptionItem label=\"Owner\">{owner}</DescriptionItem><span>{note ?? 'N/A'}</span></>"
 expect_silent "84c. C28 傳原值、一般內文 <span> 的 N/A → 不報"
+run_hook "$PROD_TSX" "import { Select, SelectItem } from '@qijenchen/design-system'
+export const D = () => <Select defaultValue=\"n/a\"><SelectItem value=\"n/a\">不適用</SelectItem></Select>"
+expect_silent "84d. C28 選項的識別值 n/a → 不報"
+run_hook "$PROD_TSX" "import { Input, SelectItem } from '@qijenchen/design-system'
+export const D = () => <><SelectItem value=\"none\">不適用</SelectItem><Input value={owner ?? 'N/A'} /></>"
+expect_block "84e. C28 欄位顯示值寫 'N/A' → BLOCK" '空值自己寫'
 # C29 送出鈕手寫 trim 停用條件
 run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
 export const S = () => <Button type=\"submit\" disabled={!title.trim()}>建立</Button>"
@@ -1023,6 +1029,10 @@ run_hook "/Users/x/proj/apps/web/src/globals.css" "@import 'tailwindcss';
 @import '@qijenchen/design-system/styles/tokens';
 .scroll-hover { font-size: 13px; }"
 expect_block "88c. 主題入口檔裡一般規則 font-size: 13px → BLOCK" '硬寫色值/字級/shadow'
+run_hook "$PROD_CSS" 'html { font-size: 100%; }'
+expect_silent "88c2. font-size: 100% = 跟父層一樣大 → silent"
+run_hook "$PROD_CSS" 'html { font-size: 62.5%; }'
+expect_block "88c3. font-size: 62.5% → BLOCK" '硬寫色值/字級/shadow'
 run_hook "$PROD_CSS" '.scroll-hover { font-size: 13px; }'
 expect_block "88d. 一般 .css 同一行 font-size: 13px → BLOCK" '硬寫色值/字級/shadow'
 
@@ -1098,6 +1108,10 @@ run_hook "$PROD_TSX" "export const A = () => (
 expect_block "90a. style 文字色 hex,指出行號" '第 2 行'
 run_hook "$PROD_TSX" "export const A = ({ on }: P) => <p style={{ display: 'flex', backgroundColor: on ? 'rgb(1, 2, 3)' : undefined }}>x</p>"
 expect_block "90b. 三元式其中一邊寫死 rgb" 'style={{ … }} 寫死色值'
+run_hook "$PROD_TSX" "export const A = ({ hue, a }: P) => <p style={{ backgroundColor: \`hsl(\${hue} 58% 50%)\`, color: \`rgba(0, 0, 0, \${a})\` }}>x</p>"
+expect_silent "90b2. 含插值的樣板字串(資料帶進來的顏色)→ silent"
+run_hook "$PROD_TSX" "export const A = () => <p style={{ backgroundColor: \`hsl(210 58% 50%)\` }}>x</p>"
+expect_block "90b3. 沒有插值的樣板字串 = 寫死" 'style={{ … }} 寫死色值'
 run_hook "$PROD_TSX" "export const A = () => <p style={{ fontSize: 13 }}>x</p>"
 expect_silent "90c. style 字級由 typography-inline-style 擋,這裡不重報"
 run_hook "$PROD_TSX" "// style={{ color: '#fff' }}

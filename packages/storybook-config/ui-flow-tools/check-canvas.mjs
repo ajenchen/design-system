@@ -1,10 +1,8 @@
-import { createRequire } from 'node:module'
-import { resolve } from 'node:path'
 import { checkFlow, checkRoute } from './check-flow.mjs'
 import { localPage, storyUrl } from './local-storybook.mjs'
 import { readFile } from 'node:fs/promises'
+import { launchBrowser } from './browser.mjs'
 import assert from 'node:assert/strict'
-const { chromium } = createRequire(resolve('package.json'))('playwright')
 const [, , input, file] = process.argv
 assert.ok(input && file, 'node check-canvas.mjs <本機 iframe.html 含 id> <graph.json>')
 const url = storyUrl(input)
@@ -13,7 +11,7 @@ url.searchParams.delete('args')
 url.searchParams.set('viewMode', 'story')
 const graph = JSON.parse(await readFile(file, 'utf8'))
 checkFlow(graph)
-const browser = await chromium.launch()
+const browser = await launchBrowser()
 const errors = []
 try {
   const p = await localPage(browser, url, { viewport: { width: 1440, height: 935 }, locale: 'zh-TW' }, errors)

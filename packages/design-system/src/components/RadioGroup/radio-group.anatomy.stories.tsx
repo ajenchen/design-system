@@ -2,7 +2,7 @@ import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { RadioGroup, RadioGroupItem } from './radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -50,19 +50,8 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
   lg: { controlPx: 20, dotPx: 10, controlToken: 'h-5 w-5' },
 }
 
-const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
-  <div className="flex flex-col gap-0.5 mt-2">
-    {([['border', 'bdr'], ['bg', 'bg'], ['dot', 'dot']] as const).map(([key, label]) => (
-      <span key={key} className="inline-flex items-center gap-1 text-caption">
-        <Swatch value={colors[key]} size="sm" />
-        <span className="inline-flex items-baseline gap-1">
-          <span className="text-fg-muted w-5 shrink-0">{label}</span>
-          <span className="font-mono text-fg-secondary">{colors[key]}</span>
-        </span>
-      </span>
-    ))}
-  </div>
-)
+/** 色彩對照表每格要註記的顏色(鍵, 標籤)。 */
+const TOKEN_ROWS = [['border', 'bdr'], ['bg', 'bg'], ['dot', 'dot']] as const
 
 const TokenValue = ({ value }: { value: string }) => (
   <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
@@ -246,14 +235,14 @@ const InspectorInner = () => {
 
           {/* Blueprint — control with label */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-caption">
+            <SpecLabel as="div" className="flex items-center gap-4">
               {[{ c: Z.control, l: 'Control' }, { c: Z.dot, l: 'Dot' }, { c: Z.gap, l: 'Gap' }, { c: Z.label, l: 'Label' }].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}
-            </div>
+            </SpecLabel>
             <div className="flex items-center">
               <div className="flex items-center overflow-hidden" style={{ height: 56, outline: `2px solid ${Z.dim.outline}` }}>
                 {/* Control zone */}
@@ -339,35 +328,36 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="圓框與圓點" description="選取後底色維持不變，圓框與圓點改用主色。" />
-      <DocTable>
-          <thead><tr><Th>狀態</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
-          <tbody>
-            {CHECKED_STATES.map((c) => (
-              <tr key={c}>
-                <Td mono>{c}</Td>
-                {STATES.map((st) => {
-                  const isChecked = c === 'checked'
-                  const isDisabled = st === 'disabled'
-                  return (
-                    <Td key={st} className="min-w-[160px]">
-                      <RadioGroup aria-label="選項色彩" defaultValue={isChecked ? 'demo' : undefined}>
-                        <RadioGroupItem
-                          value="demo"
-                          disabled={isDisabled}
-                          aria-label={`${c} ${st} Radio`}
-                        />
-                      </RadioGroup>
-                      <TokenAnnotation colors={TOKEN_MAP[c][st]} />
-                    </Td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </DocTable>
+      <ExampleSection title="圓框與圓點" description="選取後底色維持不變，圓框與圓點改用主色。">
+        <DocTable>
+            <thead><tr><Th>狀態</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
+            <tbody>
+              {CHECKED_STATES.map((c) => (
+                <tr key={c}>
+                  <Td mono>{c}</Td>
+                  {STATES.map((st) => {
+                    const isChecked = c === 'checked'
+                    const isDisabled = st === 'disabled'
+                    return (
+                      <Td key={st} className="min-w-[160px]">
+                        <RadioGroup aria-label="選項色彩" defaultValue={isChecked ? 'demo' : undefined}>
+                          <RadioGroupItem
+                            value="demo"
+                            disabled={isDisabled}
+                            aria-label={`${c} ${st} Radio`}
+                          />
+                        </RadioGroup>
+                        <TokenAnnotation colors={TOKEN_MAP[c][st]} rows={TOKEN_ROWS} />
+                      </Td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </DocTable>
 
-      {/* Token summary */}
+        {/* Token summary */}
+      </ExampleSection>
       <ExampleSection title="Token 摘要">
         <DocTable>
             <thead><tr><Th>屬性</Th><Th>Unchecked</Th><Th>Checked</Th><Th>Disabled（共用）</Th></tr></thead>
@@ -400,49 +390,50 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="尺寸與列高" description="sm 和 md 的圓框同為 16px，單行列高分別對齊相同尺寸的 Input。" />
-      {/* Token table */}
-      <DocTable>
-          <thead><tr>
-            <Th>屬性</Th>
-            {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
-          </tr></thead>
-          <tbody>
-            {([
-              { label: '控件尺寸', fn: (s: SizeSpec) => ({ token: s.controlToken, sub: `${s.controlPx}px` }) },
-              { label: 'Dot 尺寸', fn: (s: SizeSpec) => ({ token: `${s.dotPx}px`, sub: 'filled circle' }) },
-              { label: '形狀', fn: () => ({ token: 'rounded-full', sub: '9999px' }) },
-              { label: 'Item 字體', fn: (_: SizeSpec, sz: SizeKey) => ({ token: sz === 'lg' ? 'text-body-lg' : 'text-body', sub: sz === 'lg' ? '16px' : '14px' }) },
-              { label: 'Item 間距', fn: () => ({ token: 'gap-2', sub: '8px (control-label)' }) },
-            ]).map((row) => (
-              <tr key={row.label}>
-                <Td>{row.label}</Td>
-                {SIZES.map((sz) => {
-                  const spec = SIZE_SPECS[sz]
-                  const { token, sub } = row.fn(spec, sz)
-                  return (
-                    <Td key={sz} mono>
-                      <div className="text-fg-secondary">{token}</div>
-                      <SpecLabel as="div">{sub}</SpecLabel>
-                    </Td>
-                  )
-                })}
-              </tr>
-            ))}
-            {/* SelectionItem padding formula */}
-            <tr>
-              <Td>Item padding</Td>
-              {SIZES.map((sz) => (
-                <Td key={sz} mono>
-                  <div className="text-fg-secondary">py = (field-height − 一行文字高度) / 2</div>
-                  <SpecLabel as="div">單行 = field-height-{sz}</SpecLabel>
-                </Td>
+      <ExampleSection title="尺寸與列高" description="sm 和 md 的圓框同為 16px，單行列高分別對齊相同尺寸的 Input。">
+        {/* Token table */}
+        <DocTable>
+            <thead><tr>
+              <Th>屬性</Th>
+              {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
+            </tr></thead>
+            <tbody>
+              {([
+                { label: '控件尺寸', fn: (s: SizeSpec) => ({ token: s.controlToken, sub: `${s.controlPx}px` }) },
+                { label: 'Dot 尺寸', fn: (s: SizeSpec) => ({ token: `${s.dotPx}px`, sub: 'filled circle' }) },
+                { label: '形狀', fn: () => ({ token: 'rounded-full', sub: '9999px' }) },
+                { label: 'Item 字體', fn: (_: SizeSpec, sz: SizeKey) => ({ token: sz === 'lg' ? 'text-body-lg' : 'text-body', sub: sz === 'lg' ? '16px' : '14px' }) },
+                { label: 'Item 間距', fn: () => ({ token: 'gap-2', sub: '8px (control-label)' }) },
+              ]).map((row) => (
+                <tr key={row.label}>
+                  <Td>{row.label}</Td>
+                  {SIZES.map((sz) => {
+                    const spec = SIZE_SPECS[sz]
+                    const { token, sub } = row.fn(spec, sz)
+                    return (
+                      <Td key={sz} mono>
+                        <div className="text-fg-secondary">{token}</div>
+                        <SpecLabel as="div">{sub}</SpecLabel>
+                      </Td>
+                    )
+                  })}
+                </tr>
               ))}
-            </tr>
-          </tbody>
-        </DocTable>
+              {/* SelectionItem padding formula */}
+              <tr>
+                <Td>Item padding</Td>
+                {SIZES.map((sz) => (
+                  <Td key={sz} mono>
+                    <div className="text-fg-secondary">py = (field-height − 一行文字高度) / 2</div>
+                    <SpecLabel as="div">單行 = field-height-{sz}</SpecLabel>
+                  </Td>
+                ))}
+              </tr>
+            </tbody>
+          </DocTable>
 
-      {/* Visual preview */}
+        {/* Visual preview */}
+      </ExampleSection>
       <ExampleSection title="預覽">
         <div className="flex gap-8">
           {SIZES.map((sz) => (

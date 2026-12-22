@@ -514,7 +514,7 @@ function LayerNav({
   emit: Emit
   pinned: boolean
 }) {
-  const { path, children, peers, page, more } = context
+  const { path, children, peers, page, more, names } = context
   const parts = children.length ? children : peers
   const relation = children.length ? '子層' : '同層'
   const current = path.at(-1)!
@@ -613,6 +613,11 @@ function LayerNav({
           </button>
         )}
       </div>
+      {names === 'failed' && (
+        <div className="note" role="status">
+          設計系統元件名稱讀取失敗，請關閉再開啟 Dev Mode 重試。
+        </div>
+      )}
       {expanded && (
         <div ref={trail} className="trail" aria-label="圖層路徑">
           {path.slice(0, -1).map((node, index) =>

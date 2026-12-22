@@ -4,10 +4,16 @@ import { stripTypeScriptTypes } from 'node:module'
 import test from 'node:test'
 
 const source = new URL('../addons/ds-devmode/utils/component.ts', import.meta.url)
-const { componentNames, componentOf, identify, loadComponents, setComponentSource } = existsSync(source)
+const { addComponentSource, componentNames, componentOf, componentsFailed, componentsReady, identify, loadComponents } = existsSync(source)
   ? await import(
       'data:text/javascript;base64,' +
-        Buffer.from(stripTypeScriptTypes(readFileSync(source, 'utf8'))).toString('base64')
+        Buffer.from(
+          // 預設來源是安裝的套件，這裡由 installed 代替。
+          stripTypeScriptTypes(readFileSync(source, 'utf8')).replace(
+            "import('@qijenchen/design-system')",
+            'globalThis.installed()',
+          ),
+        ).toString('base64')
     )
   : await import('../dist/addons/ds-devmode/utils/component.js')
 
@@ -17,7 +23,10 @@ const forward = { $$typeof: Symbol.for('react.forward_ref'), render: a }
 const [Field, Dialog, DialogTrigger, DataTable, Pagination] = Array.from({ length: 5 }, () => () => {})
 const exports = { Button: forward, Field, Dialog, DialogTrigger, SheetTrigger: DialogTrigger, DataTable, Pagination }
 const Product = () => {}
-setComponentSource(async () => ({
+// 設計系統的 Storybook 同時有原始碼和安裝的套件兩份元件。
+const InstalledButton = () => {}
+globalThis.installed = async () => ({ Button: InstalledButton })
+addComponentSource(async () => ({
   ...exports,
   buttonVariants: () => {},
   AGENT_WIDTH: 320,
@@ -34,7 +43,7 @@ function tree(...items) {
     const { type, props, key } = item.$$typeof && 'props' in item ? item : element(item)
     const host = typeof type === 'string'
     parent = { tag: host ? 5 : 0, type, elementType: type, memoizedProps: props, key, return: parent, alternate: null }
-    if (host) hosts[type] = { __reactFiber$x1: parent, contains: () => true }
+    if (host) hosts[type] = { __reactFiber$x1: parent, contains: () => true, closest: (name) => (name === type ? {} : null) }
   }
   return hosts
 }
@@ -89,11 +98,58 @@ test('使用者傳入的圖示依點選到的控制項說明位置', () => {
   assert.deepEqual(identify(svg), {})
   assert.deepEqual(componentOf(svg, button), { within: 'Button' })
   assert.deepEqual(componentOf(button, button), { component: 'Button' })
+  // 使用者自己寫的文字不標；使用者自己的按鈕被觸發器接手時，裡面的圖示也不標。
+  const own = tree(element(forward, { children: element('span') }), 'button', element('span'))
+  assert.deepEqual(componentOf(own.span, own.button), {})
+  const mine = element('button', { children: element('svg') })
+  const adopted = tree(element(DialogTrigger, { asChild: true, children: mine }), mine, mine.props.children)
+  assert.deepEqual(componentOf(adopted.button, adopted.button), { component: 'DialogTrigger / SheetTrigger' })
+  assert.deepEqual(componentOf(adopted.svg, adopted.button), {})
 })
 
-test('不是 React 畫的元素不標，匯出載入失敗也不影響量測', async () => {
+test('原始碼和安裝的套件都認得出', () => {
+  assert.deepEqual(identify(tree(forward, 'button').button), { component: 'Button' })
+  assert.deepEqual(identify(tree(InstalledButton, 'button').button), { component: 'Button' })
+})
+
+test('容器改過鍵值或拆開清單後，內容仍屬於使用的人', () => {
+  const mine = element('p', { children: '內容' })
+  const Item = () => {}
+  const slides = element(Dialog, { children: [element(Item, { children: mine })] })
+  assert.deepEqual(identify(tree(slides, 'div', element(Item, { children: mine, index: 0 }, '.0'), 'section', mine).p), {})
+})
+
+test('觸發器複製使用者的原生標籤後，標籤裡的內容不算觸發器內部', () => {
+  const icon = element('svg')
+  const link = element('a', { href: '#', children: icon })
+  const trigger = element(DialogTrigger, { asChild: true, children: link })
+  const copy = element('a', { ...link.props, onClick: a, className: 'x' })
+  const { a: host, svg } = tree(trigger, copy, icon)
+  assert.deepEqual(identify(host), { component: 'DialogTrigger / SheetTrigger' })
+  assert.deepEqual(identify(svg), {})
+})
+
+test('元件收到會產生內容的函式時，最外層照標，裡面不猜', () => {
+  const table = element(DataTable, { columns: [{ id: 'name', cell: (row) => row.name }] })
+  const { div, span } = tree(table, 'div', () => {}, 'span')
+  assert.deepEqual([identify(div), identify(span)], [{ component: 'DataTable' }, {}])
+  // 事件處理和設定函式不產生內容。
+  const plain = element(DataTable, { columns: [], onSelect: a, setOpen: a })
+  assert.deepEqual(identify(tree(plain, 'div', 'span').span), { within: 'DataTable' })
+})
+
+test('不是 React 畫的元素不標；名稱讀取失敗時說得出來，之後可重試', async () => {
   assert.deepEqual(identify({}), {})
-  setComponentSource(() => Promise.reject(Error('offline')))
+  assert.deepEqual([componentsReady(), componentsFailed()], [true, false])
+  let offline = true
+  addComponentSource(async () => {
+    if (offline) throw Error('offline')
+    return {}
+  })
   await loadComponents()
-  assert.deepEqual(identify(tree(forward, 'button').button), {})
+  assert.deepEqual([componentsReady(), componentsFailed()], [false, true])
+  assert.deepEqual(identify(tree(forward, 'button').button), { component: 'Button' })
+  offline = false
+  await loadComponents()
+  assert.deepEqual([componentsReady(), componentsFailed()], [true, false])
 })
