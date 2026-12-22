@@ -394,7 +394,8 @@ test('readDefenseHealth(BL-313 接線):合回點紀錄、凍結名單(git show o
 test('合併前停點的停點登記在機器正本:release-workflow.json 合併那一步 stops 有它、release-orchestrator 呼叫 defenseMergeStop', () => {
   const workflow = JSON.parse(readFileSync(new URL('../../../infra/governance/release-workflow.json', import.meta.url), 'utf8'))
   // 0.1.0-beta.167(BL-545):合併那一步另登記產品候選驗證的停點(判定在 release-orchestrator.mjs productCandidateCoverage);防線健康這一個照舊要在
-  assert.deepEqual(workflow.steps.find((step) => step.id === 'merge').stops, ['defense-escalation-untracked', 'product-verification-missing'])
+  // 0.1.0-beta.168:再加「公開文字還沒掃」的停點(判定在 scripts/tools/public-push-check.mjs 的紀錄)
+  assert.deepEqual(workflow.steps.find((step) => step.id === 'merge').stops, ['defense-escalation-untracked', 'product-verification-missing', 'public-text-unscanned'])
   assert.equal(workflow.steps.filter((step) => step.stops).length, 1, '只有合併那一步有停點')
   const orchestrator = readFileSync(new URL('../../tools/release-orchestrator.mjs', import.meta.url), 'utf8')
   assert.match(orchestrator, /defenseMergeStop\(report\.defenseHealth\)/)

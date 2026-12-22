@@ -286,6 +286,12 @@ export const UI_GEOMETRY_PROBE = (contract) => {
             if (popup && row.contains(popup)) continue
             const r = shown(el)
             if (!r || !el.checkVisibility({ opacityProperty: true })) continue
+            // 規格管的是有自己盒子的控件(Button / Input / Select …)。可點的標題與行內動作鈕是一行字的一部分:
+            // 沒有內距、框線、底色,也不高於最小的欄位高 → 不量;被撐高就照量。
+            const cs = getComputedStyle(el)
+            const boxless = ['Top', 'Right', 'Bottom', 'Left'].every((side) => parseFloat(cs[`padding${side}`]) === 0 && parseFloat(cs[`border${side}Width`]) === 0)
+              && /^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor)
+            if (boxless && r.height <= tokenPx(el, '--field-height-xs') + 0.5) continue
             seen.add(el)
             out.push({ ...describe(el, r), height: r.height, expectedPx: tokenPx(el, rule.token), target: rule.select })
           }

@@ -430,6 +430,7 @@
     "gate:scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/sortable-list-invariant.mjs": "ui-render",
+    "gate:scripts/gates/browser/split-button-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/steps-connector-geometry-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/steps-content-follows-current-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/story-demo-focus-invariant.mjs": "ui-render",

@@ -63,7 +63,8 @@ SplitButton 是**一顆做主動作的鈕 + 一顆開選單的箭頭鈕,併成�
 
 - **外側維持 Button 的圓角**(`rounded-md`),只有交接處兩邊是直角。
 - **字、主圖示、內距、高度都是 Button 的**:本元件不改任何一半的字級、主圖示尺寸、左右內距(text 型箭頭鈕的寬是唯一例外,見表)。
-- **滑過 / 聚焦 / 選單開著的那一半往上疊**:secondary / tertiary 滑過時框變色,疊在上面那一半的框才完整露出;焦點框也不被另一半蓋住。Ant compact(疊層:滑過 > 聚焦 > 平常,[來源](https://github.com/ant-design/ant-design/blob/master/components/style/compact-item.ts#L34-L47))、Primer ButtonGroup([來源](https://github.com/primer/react/blob/main/packages/react/src/ButtonGroup/ButtonGroup.module.css#L36))、shadcn button-group([來源](https://ui.shadcn.com/r/styles/new-york-v4/button-group.json),`focus-visible:z-10`)都這樣做。【AI 推導:user 沒有逐字定這一條,是讓「共用一條框」在滑過時成立的必要條件】
+- **滑過 / 選單開著的那一半往上疊**:secondary / tertiary 滑過時框變色,疊在上面那一半的框才完整露出。Ant compact(疊層:滑過 > 聚焦 > 平常,[來源](https://github.com/ant-design/ant-design/blob/master/components/style/compact-item.ts#L34-L47))、Primer ButtonGroup([來源](https://github.com/primer/react/blob/main/packages/react/src/ButtonGroup/ButtonGroup.module.css#L36))、shadcn button-group([來源](https://ui.shadcn.com/r/styles/new-york-v4/button-group.json),`focus-visible:z-10`)都這樣做。【AI 推導:user 沒有逐字定這一條,是讓「共用一條框」在滑過時成立的必要條件】
+- **鍵盤焦點框往內畫**:另一半緊貼著(淨空 0),往外畫會壓在它上面 —— 照 `../../../ds-canonical/references/focus-canonical.md`「問題二」(四周淨空 < 4px 才往內);primary 的底色就是主色,藍線看不見,用同檔「填色元素上的內描邊」那條白線。【AI 推導:套用既有的焦點框規則;2026-12-22 前寫的是往外畫、靠往上疊露出,`focus-geometry-browser-audit.mjs` 量到壓到另一半】
 - **箭頭鈕的寬不另開 token**:text 型 = `DISCLOSURE_INDICATOR_SIZE`(與箭頭盒同一個值);primary / secondary / tertiary = Button `iconOnly` 的正方形(寬 = 欄位高)。
 
 ## 箭頭
@@ -77,7 +78,7 @@ SplitButton 是**一顆做主動作的鈕 + 一顆開選單的箭頭鈕,併成�
 - **只有箭頭那一半開選單**;主鈕永遠做主動作,不開選單、也不因為「上次選了哪一項」改成開選單。開關狀態(`aria-haspopup` / `aria-expanded` / `data-state`)只在箭頭鈕上。
 - **以整組為基準**:DS 動作選單的預設方向(下方、起始邊對齊,`OVERLAY_PREFERRED_PLACEMENT.dropdownMenu`),**起始邊對齊整組的起始邊**(不是箭頭鈕的起始邊);與整組的間距 = `OVERLAY_SIDE_OFFSET` 8;空間不夠照 DropdownMenu 既有的翻轉與推回視窗內。
 - **寬度照 DS 動作選單的規則、基準換成整組**:最窄 = max(180, 整組寬),內容長再變寬(180 = `DROPDOWN_MENU_MIN_WIDTH_PX`,規則住 `../DropdownMenu/dropdown-menu.spec.md`「浮層規格」最小寬度那一列)。【AI 推導:「寬度就是按照ds規則」+「與整組為定為基準」合起來的讀法;Carbon 同一型的做法是選單寬 = 整組寬、整組最窄 160([來源](https://github.com/carbon-design-system/carbon/blob/main/packages/react/src/components/ComboButton/index.tsx#L120-L131)、[來源](https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/combo-button/_combo-button.scss#L30-L35))】
-- **實作**:Radix 選單只能拿觸發鈕(箭頭)定位,本元件量整組與箭頭鈕的位置,傳 `align="start"`、`alignOffset` = −(箭頭鈕離整組起始邊的距離)、`minWidth` = 整組寬給 `DropdownMenuContent`;整組大小一變(字變長、版面縮)就重量。右到左排版量的是右緣。
+- **實作**:Radix 選單只能拿觸發鈕(箭頭)定位,本元件量整組與箭頭鈕的位置,用 DS 動作選單的預設對齊(`start`),再傳 `alignOffset` = −(箭頭鈕離整組起始邊的距離;`../../tokens/elevation/overlay-geometry.ts` `groupAlignOffset`)、`minWidth` = 整組寬給 `DropdownMenuContent`;整組大小一變(字變長、版面縮)就重量。右到左排版量的是右緣。
 - 選單裡放 `DropdownMenuItem` / `DropdownMenuRadioGroup` 等,規則照 DropdownMenu。工具列「換樣式」那一型用 `DropdownMenuRadioGroup`,勾選目前的樣式。
 
 ---
@@ -152,7 +153,7 @@ ref 指向整組的外層 `div`。外層 `className` 給整組(例:放進標題�
 | 平常 | 兩半各自是 Button 的靜止樣子 |
 | 滑過 | 只有滑過的那一半是 Button 的滑過樣子,並往上疊 |
 | 選單開著 | 箭頭鈕維持滑過樣子(Button「開啟中 = 自己的 hover」)並往上疊;主鈕照常 |
-| 鍵盤聚焦 | 該半邊的焦點框,往上疊 |
+| 鍵盤聚焦 | 該半邊的焦點框,往內畫(「四型的組成」焦點框那一條) |
 | 停用 | 兩半一起停用(Button `disabled`);不提供只停一半 |
 | 直排 ButtonGroup 裡 | 整組撐滿、主鈕吃剩下的寬,箭頭照舊 |
 

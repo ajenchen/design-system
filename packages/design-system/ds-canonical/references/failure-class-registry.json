@@ -2022,6 +2022,7 @@
      "test-sizing-props-invariant.mjs",
      "test-skipped-release-upgrade.mjs",
      "test-sortable-list-invariant.mjs",
+     "test-split-button-invariant.mjs",
      "test-steps-connector-geometry-invariant.mjs",
      "test-steps-content-follows-current-invariant.mjs",
      "test-story-demo-focus-invariant.mjs",
@@ -2200,7 +2201,13 @@
   {"ref":"packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查","sha":"55fde770b24e","quote":"- 範本、npm 套件、Storybook 都由 main 的同一個 commit 產生,不另掃;跳過檢查或從網頁貼上去的,由私有 repo 的定時掃描找出來。","reason":"定時掃描在私有 repo,本 repo 看不到它的結果,由擁有者收通知。"},
   {"ref":"packages/design-system/src/components/CircularProgress/circular-progress.spec.md#Do / Don't","sha":"0c5bc9c77f57","quote":"- 不要自行替圖示加上 `animate-spin` 來表示載入中。需要獨立的載入指示時，使用 `CircularProgress` 並省略 `value`。","reason":"範例審查時，先看是否需要獨立的載入指示，再核對元件與 value 的用法。A.3 會攔截手寫的全版載入遮罩，未檢查任意圖示上的旋轉動畫或進度值。"},
   {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Size","sha":"c8ec97a70b74","quote":"在 `DropdownMenuContent` 設定 `size`（預設 `md`）。選單列和子選單透過共用的 `RowSizeProvider` 沿用這個尺寸。","reason":"選單列和子選單的尺寸要對照 DropdownMenuContent 與 RowSizeProvider 的傳值。現有 menu-switch 量測列尾開關與第一行文字是否對齊，未驗證預設尺寸與子選單繼承。"},
-  {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#Size（sm / md / lg）— 透過 SidebarProvider 一次設定","sha":"3d79be6659bc","quote":"如同在 `DropdownMenuContent` 統一設定選單列尺寸，側欄只需在 `SidebarProvider` 設定一次 `size`（預設 `\"md\"`）。`SidebarMenuButton`、`SidebarGroupLabel` 和 `SidebarMenuSkeleton` 未指定 `size` 時，都會繼承這個設定。","reason":"審查時分別核對選單按鈕、群組標題和骨架列是否沿用側欄尺寸，並保留個別列覆寫。R8 量測收合寬度與圖示位置，未驗證三種列的預設值與繼承順序。"},
+  {
+   "ref": "packages/design-system/src/components/Sidebar/sidebar.spec.md#Size（sm / md / lg）— 透過 SidebarProvider 一次設定",
+   "sha": "a3659281218a",
+   "quote": "footer user 行 = **帳號入口**,點開**帳號選單(`DropdownMenu`)**;職稱/email/員工編號等身份資訊歸帳號選單頂部 `DropdownMenuLabel` 第二行(`text-caption`)。",
+   "reason": "2026-12-22:這版只統一員工編號的用字,規則沒變;頁尾單行由 sidebar-footer-two-line 的登記檢查擋,選單裡放哪些身份資訊由審查看"
+  },
+  {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#Size（sm / md / lg）— 透過 SidebarProvider 一次設定","sha":"a3659281218a","quote":"如同在 `DropdownMenuContent` 統一設定選單列尺寸，側欄只需在 `SidebarProvider` 設定一次 `size`（預設 `\"md\"`）。`SidebarMenuButton`、`SidebarGroupLabel` 和 `SidebarMenuSkeleton` 未指定 `size` 時，都會繼承這個設定。","reason":"審查時分別核對選單按鈕、群組標題和骨架列是否沿用側欄尺寸，並保留個別列覆寫。R8 量測收合寬度與圖示位置，未驗證三種列的預設值與繼承順序。"},
   {
    "ref": "packages/design-system/ds-canonical/rules/spec-rules.md#與 Storybook 交叉檢閱",
    "sha": "fbce94df3cc7",
@@ -2788,7 +2795,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#When to run",
-   "sha": "606dcaf1f549",
+   "sha": "744dd8909f3f",
    "reason": "何時跑的條件各由所指的檢查判(session_start Check 1 / 2、validate-memory-contract、防線健康零捕獲候選),這段只是把它們列在一處的指標,本身沒有另外的機械面(合回點 2026-12-16 重判:這版多列的「CI 貴又零捕獲」與 `--record-verdict` 判定紀錄也都是防線健康自己的鍵與指令,仍是指標;同日合回 quotes 後再判:多列的「整理 goals 到期」也是防線健康 goalsHealth 算出、鍵 `defense-health/skill-due/knowledge-prune/goals-<句數>`,仍是指標)"
   },
   {
@@ -2905,7 +2912,7 @@
   },
   {
    "ref": "packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序",
-   "sha": "1dc9626de22c",
+   "sha": "529abbc4d98f",
    "rest": true,
    "reason": "「畫在遮罩上面的就能操作」那一段 DS 元素的規則句由 layer-order-invariant C3 守(只量 Dialog);使用端疊在遮罩上的元素那一句引 dialog.spec.md「並存」遮罩與 toast.spec.md「落點」〔UD-H31〕正本、沒有閘量;其餘句子是出處(user 2026-12-16 原話)、改動前的漂移紀錄、世界級對照、實作指向與 portalContainer 舞台的例外說明,沒有可判的條件;2026-12-17 重判(BL-510):第 1 列加 AppShell / ScrollArea 兩個成員與「捲動區的焦點框圖層」一句 —— 成員與值由 layer-order-invariant 靜態掃描對,那一句是這兩個 z-[1] 為什麼在表上的說明;框畫不畫得出來由 scroll-area-tab-stop-invariant (C) 量、捲軸與把手誰收由 sidebar-handle-scrollbar-hit-invariant H1 量;2026-12-20 重判(BL-023):第 10 列與兩對沿用列改成拖曳影像經 lib/drag-overlay-portal.tsx portal 到 body —— 「元件不直接寫 <DragOverlay>」由 layer-order-invariant S6 守(@implements 已引),拖影外層在 body 底下、帶原物那一區的 data-theme / data-ui-size / data-layout-space 由 drag-runtime-contract C6 量(DataTable);「就地渲染的成員要寫放進容器時的結果」那條規則句拿掉第 10 列是因為它不再就地渲染;其餘改動是修前經過的說明,沒有新的可判條件"
   },
@@ -2983,7 +2990,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D1 — Duplicate across homes",
-   "sha": "16e9df586d52",
+   "sha": "86cbd568e6e5",
    "rest": true,
    "reason": "檢查重疊候選的讀法(判法住 scripts/lib/defense-overlap.mjs,由 test-defense-overlap 守);其餘是 AI 判 Rule-of-3 的步驟"
   },
@@ -3121,31 +3128,31 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
-   "sha": "4fb26fc981db",
+   "sha": "300cd70e1799",
    "quote": "聚焦後方向鍵 / PageUp/Down / Home/End / 空白鍵捲動表身、不改選取,步距同瀏覽器原生的量級(2026-12-14 起停點不是捲動盒本身,這幾個鍵由元件代為捲動盒,← / → 經 `applyScrollX`,見「三、三區域架構」Body viewport「鍵盤」)。",
    "reason": "data-table-header-scroll-sync A5 只量「從各站按 → / ↓ 捲得到最右欄與最後一列」,會改選取的站只記不判;PageUp/Down / Home/End / 空白鍵與步距沒有閘量(2026-12-16 BL-011 判);2026-12-20 重判(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判):判定不變"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
-   "sha": "4fb26fc981db",
+   "sha": "300cd70e1799",
    "quote": "2026-12-14 起(照 AG 37 結構)捲動區的 Tab 停點是捲動盒裡、表頭與所有列之後的一個停點(`[data-datatable-scroll-stop]`;捲動盒本身不是停點),三類的先後同 main:表頭控件 → 列勾選框 → 捲動區;勾選欄在黏住的左面板,聚焦它只會直向捲、不會橫向捲,所以勾選模式照樣給停點。",
    "reason": "A5 量「勾選 / 單選表的捲動區是停點、根節點與捲動區不成連續兩站」;停點在 DOM 的位置與三類的先後沒有閘逐站量(2026-12-16 BL-011 判);2026-12-18 重判(BL-673):只把「sticky 左 lane」改成「黏住的左面板」,要求沒變,仍沒有閘逐站量;2026-12-20 重判(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判):判定不變"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
-   "sha": "4fb26fc981db",
+   "sha": "300cd70e1799",
    "quote": "**格內控件的 Tab 順序同 main**:DOM 是每一側一整塊(2026-12-18 BL-673 起:左面板各列 → 中面板各列 → 右面板各列;2026-12-14 到那之前是每列一個列元素、逐列穿插),停點在所有列之後;捲動盒裡按 Tab / Shift+Tab 時元件照 main 的順序找下一站 —— 表頭控件 → 左面板各列 → 捲動區停點 → 中面板各列 → 右面板各列,到頭由瀏覽器從捲動盒 DOM 的同一頭往外走(`data-table.tsx` `onBodyTabKey`;閘 I60「按下 Space 後焦點離開」那條的前提就是從列勾選框按 Tab 落在另一顆列勾選框,不是就判儀器失效)。",
    "reason": "左 / 中 / 右之間的 Tab 先後(onBodyTabKey)沒有閘逐站量;I60 只把「從列勾選框按 Tab 落在另一顆列勾選框」當前提(2026-12-16 BL-011 判);2026-12-18 重判(BL-673):DOM 由逐列穿插改成每一側一整塊,Tab 的先後不變(改前改後 77 則範例逐狀態對照焦點落點差異 0),仍沒有閘逐站量;2026-12-20 重判(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判):判定不變"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
-   "sha": "4fb26fc981db",
+   "sha": "300cd70e1799",
    "quote": "讀屏的瀏覽順序照 DOM:每一側一整塊(左面板全部的列、中面板、右面板;2026-12-18 BL-673 起,與改成單一捲動盒之前的三容器相同),同一列的三段帶同一個 `aria-rowindex`;AG 37 是逐列,差異登記在「與標竿的差異」捲動機制 (5)。",
    "reason": "說明讀屏順序就是 DOM 順序,沒有另外的行為可判;2026-12-18 重判(BL-673):順序由逐列改成每一側一整塊(同三容器),同一列三段帶同一個 aria-rowindex 由 data-table-invariants 量,先後本身沒有閘量;2026-12-20 重判(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判):判定不變"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
-   "sha": "4fb26fc981db",
+   "sha": "300cd70e1799",
    "quote": "方向以「這一下按的是不是 Tab、有沒有 Shift」判(`data-table.tsx` `onBodyFocusIn`;從 body 進來沒有前一個焦點、對話框把 Tab 繞回頭尾時前一個焦點的位置與方向相反,所以不看前一個焦點在表的前面還後面);從瀏覽器網址列或 iframe 外按 Tab 進來時頁面收不到那一下按鍵,照瀏覽器的落點。閘 I32 步驟 8。",
    "reason": "方向怎麼判是實作說明(為什麼不看前一個焦點的位置);從網址列或 iframe 外按 Tab 進來頁面收不到按鍵,自動化瀏覽器也造不出那一下,沒有閘量;同一句的閘指向(I32 步驟 8)是出處不是要求(2026-12-17 BL-011 判);2026-12-20 重判(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判):判定不變"
   },
@@ -3157,13 +3164,13 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#Row drag",
-   "sha": "d02984b0cc66",
+   "sha": "c202619a4aa9",
    "quote": "- **Virtualization 整合**(v3 2026-05-05):enableRowDrag 自動把 overscan 拉到 `Math.max(overscan, 5)` +",
    "reason": "拖曳時預掛列數下限 5 是實作參數,沒有閘單獨量它(I53 量的是拖曳中新掛上的列有沒有被量、位置有沒有被拉回,2026-12-17 BL-011 判)"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#Row drag",
-   "sha": "d02984b0cc66",
+   "sha": "c202619a4aa9",
    "quote": "+ `modifiers={[snapToCursorModifier]}`(ghost top-left 對齊 cursor,不鎖軸)。",
    "reason": "拖影對齊游標左上、不鎖軸是 dnd-kit modifier 的設定說明,沒有閘單獨量(2026-12-17 BL-011 判)"
   },
@@ -3485,7 +3492,7 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/skills/ui-flow/SKILL.md#交付",
-  "sha": "f3168d6345d4",
+  "sha": "c419da6e1c37",
   "reason": "交付者要依實際原型判斷主要任務、哪些分支會改變決定，以及重播結果是否符合產品規格。套件的 check-flow.mjs 驗證流程結構，check-canvas.mjs 量測畫布，兩者都無法判斷是否漏掉產品情境。"
  },
  {
@@ -4239,7 +4246,120 @@
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M20","sha":"92ada94b52ab","quote":"**Threshold 數值 SSOT**:`session_start_governance_check.sh`(檔頭「Checks + thresholds」註解 + Check 1 / 7)+ `governance/memory/contract.json`(memory 索引上限)+ `check_file_size_budget.sh` case 表(各檔行數上限);本 M-rule 不重述具體 cap,避免多 home 漂移。","reason":"指向句:門檻數值只住句中三處正本,本列不重述;不重述這件事由改 M-rule 的人寫的當下照做,沒有檢查擋。0.1.0-beta.168 合回點 mp-ci5 只拿掉句尾 2026-05-22 的沿革括號(開場固定載入 A6 超限),要求沒變"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M20","sha":"92ada94b52ab","quote":"**Rule**:AI reply 含「下個 session」「context budget」「省工」且前 1 turn user 已說「全部做完」/「繼續」/「沒理由不做」→ 寫的當下自查:真 prereq 寫出缺的 deliverable,否則照做。","reason":"只有文字:AI 寫的當下自查(本句明寫);原本只提醒的 stop_self_audit.sh Mechanism 11 重播 8 則 0 則真推託,依 hooks/README.md 第 5 條退場(0.1.0-beta.168 hook3b,BL-760);拿額度當砍範圍理由的那一種由下一句的 Mechanism 11b 擋"},
   {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#問句必正面回答,禁虛構矛盾(原 Sub-rule 3)","sha":"7b22e09a7710","reason":"只有文字:答覆開頭表態與歸因引原話由 AI 寫的當下自查(本節明寫「機器不判」);原本只提醒的 stop_self_audit.sh Mechanism 8 / 9 依 hooks/README.md 第 5 條退場(Mechanism 9 重播 237 則徵詢句 159 則會提醒、Mechanism 8 的 7 則命中 0 則真升格;0.1.0-beta.168 hook3b,BL-760)"},
-  {"ref":"packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md#Dim 2 — Layout primitive 消費(清單 SSOT = `packages/design-system/ds-canonical/references/build-ui-canonicals.md`「Layout primitive 特別子集」)","sha":"cbed98a761ed","reason":"只有文字:本維由 product-ui-audit 稽核時 AI 逐段對表判讀(對應哪個 primitive、為什麼沒用;沒有 primitive 可用記成 pattern 缺口);寫入當下 check_ds_anchor_preflight.sh 的「第一期 WARN 純手刻嫌疑」判不出有沒有現成 primitive,已拿掉(4590 筆寫入 0 筆命中;0.1.0-beta.168 hook3b,BL-760)"}
+  {"ref":"packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md#Dim 2 — Layout primitive 消費(清單 SSOT = `packages/design-system/ds-canonical/references/build-ui-canonicals.md`「Layout primitive 特別子集」)","sha":"cbed98a761ed","reason":"只有文字:本維由 product-ui-audit 稽核時 AI 逐段對表判讀(對應哪個 primitive、為什麼沒用;沒有 primitive 可用記成 pattern 缺口);寫入當下 check_ds_anchor_preflight.sh 的「第一期 WARN 純手刻嫌疑」判不出有沒有現成 primitive,已拿掉(4590 筆寫入 0 筆命中;0.1.0-beta.168 hook3b,BL-760)"},
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#Story Auto-Compile 結構化 canonical;keys 對齊 split-button.tsx 的 splitButtonMeta。",
+   "sha": "71705d883ddf",
+   "reason": "檔頭的結構化資料由 Story Auto-Compile 的對齊檢查與 splitButtonMeta 比鍵名;這行只是說明"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#定位",
+   "sha": "3ffed05aa05c",
+   "rest": true,
+   "reason": "主鈕執行動作、只有箭頭開選單由 split-button-invariant.mjs 量;其餘是版型歸屬、實作基礎與出處原話,審查時讀"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#為什麼是獨立元件、名字叫 SplitButton(分類與命名;AI 推導 2026-12-21)",
+   "sha": "5028c296a5eb",
+   "rest": true,
+   "reason": "分類與命名的理由與對照,沒有可量的條件"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#四型的組成",
+   "sha": "9ab3c566b559",
+   "rest": true,
+   "reason": "接縫、圓角、箭頭鈕寬、往上疊由 split-button-invariant.mjs 量;「字、主圖示、內距、高度都是 Button 的」與不另開 token 是寫法約束,審查時看"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#箭頭",
+   "sha": "f49c8c5e7fda",
+   "rest": true,
+   "reason": "盒與線粗由 split-button-invariant.mjs 量;與 BL-043 不衝突那段是理由"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#選單",
+   "sha": "cc7fc7084917",
+   "rest": true,
+   "reason": "起始邊、間距、最窄由 split-button-invariant.mjs 量;翻轉與推回照 DropdownMenu 自己的檢查,其餘是實作說明與選單內容的指標"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#何時用",
+   "sha": "a04a31dc7456",
+   "reason": "什麼動作適合放一組要讀產品情境才判得出來"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#何時不用",
+   "sha": "b15143f7ef10",
+   "reason": "該改用哪個元件要讀選單項目的語意;危險動作由型別擋(variant 不收 danger)"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#近親元件分界",
+   "sha": "a91716c619d2",
+   "reason": "三種鈕的分界表;SplitButton 那一欄的行為由定位、選單、A11y 三段的檢查量,其餘兩欄由 Button 的規則管"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#API",
+   "sha": "e7f7991438ce",
+   "reason": "參數表由型別檢查(build:lib)與字表鍵檢查守,說明文字沒有另外可量的條件"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#狀態",
+   "sha": "19fd1a47bc52",
+   "rest": true,
+   "reason": "滑過往上疊、開著往上疊、整組停用、直排撐滿由 split-button-invariant.mjs 量;各半的顏色是 Button 自己的狀態,不提供只停一半與載入中的理由是說明"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#世界級對照(2026-12-21 讀過原始碼)",
+   "sha": "86b62f6ccbb6",
+   "reason": "外部原始碼的對照表與出處"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#禁止事項",
+   "sha": "32c4b400826c",
+   "reason": "主鈕不開選單由 split-button-invariant.mjs 量、iconOnly 缺 aria-label 由型別擋;自己拼一組、選單放無關項目要讀語意"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#空值 / 驗證",
+   "sha": "a75e760c244c",
+   "reason": "說明本元件是動作鈕、不是欄位,所以沒有空值與驗證行為可量"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設",
+   "sha": "9af6834fb0ac",
+   "rest": true,
+   "reason": "兩個停點、名字、aria 屬性、Enter / ↓ / Esc 由 split-button-invariant.mjs 用真鍵盤量;提示文字與選單內的鍵盤照 Tooltip、DropdownMenu 的檢查"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#相關",
+   "sha": "aa92e51a660e",
+   "reason": "只列要一起讀的規格檔,本段沒有任何要求;路徑存在由文件連結檢查看"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 0 — Baseline scan(AUTO)",
+   "sha": "5d517c9ea2c1",
+   "reason": "跑技能時先記的基準數字;每一列標明讀哪支程式的輸出,讀不到寫量不到,沒有程式讀這份報告"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 1 — 10 維 scan(D1–D10,並行 sub-agent)",
+   "sha": "ca7ac037c02c",
+   "reason": "候選由所指的程式列,AI 逐維判並回報有候選 / 無候選 / 儀器全盲;漏回報哪一維由讀報告的人看"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 2 — Triage + authority classification",
+   "sha": "3862f3a752aa",
+   "reason": "每個候選選哪一種處置要讀它擋的是什麼;退場前的機械證明住在所指的程式"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 3 — Apply P0 + P1 fixes(分組 commit)",
+   "sha": "a15a08eb732b",
+   "reason": "合併或改寫後的四個案例要依規則內容設計,由做的人跑並寫進報告"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#Row drag",
+   "sha": "c202619a4aa9",
+   "quote": "閘:`scripts/gates/browser/data-table-invariants.mjs` G1–G7(第一列、自動捲回頂、表頭、表格外、原位放開、一般落點、自動捲動後落點 = 指標底下那一列、列界前半像素與恰好在列界;原始碼規則式五個對照組)+ I53「拖曳中往下捲 / 往上捲:落點線所在的列 = 指標底下那一列」兩條(跟內容長、虛擬捲動的第一行夾具,拖曳中才捲進來的列量過之後指標底下恰好一列、落點線就在那一列;2026-12-02 第六輪)+ `scripts/tests/gates/browser/test-data-table-invariants.mjs` ㉕(注入範圍含第一行夾具)。",
+   "reason": "指向哪幾格在量,是出處不是要求"
+  }
  ],
  "frozenListDue": {
   "infra/governance/baseline/a11y-baseline.json#fingerprints": {
@@ -4691,6 +4811,9 @@
   }
  },
  "frozenListSources": {
+  "infra/governance/test/ci-workflow-scope.test.mjs": {
+   "why": "「只准 / 只准縮」是 CI 設定只能有一種寫法、只准加速不准降級的斷言,本檔沒有逐筆欠債名單"
+  },
   "governance/backlog/goal-coverage.json": {
    "why": "目標缺口表:「只准變短」在 means 欄描述 rule-placement.md 的例外名單;本檔的缺口不是帶到期日的欠債名單 —— 每個缺口必須指向未結待辦(scripts/generators/backlog.mjs --check,待辦結了就紅),缺口數變多由 scripts/lib/defense-health.mjs FROZEN_LIST_FILES 要點名"
   },

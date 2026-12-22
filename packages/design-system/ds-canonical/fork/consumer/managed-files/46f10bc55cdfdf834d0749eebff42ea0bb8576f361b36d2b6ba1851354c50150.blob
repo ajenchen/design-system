@@ -358,6 +358,7 @@ export function createIsolatedGovernanceNpmEnvironment(baseEnvironment = process
  * main run 46884480200 兩個 job 是 326 秒與 592 秒之後才回報 EIDLETIMEOUT —— 上限短於這段,npm 還沒回報就被砍,
  * runClosedInstallStepWithTransientRetry 便沒有錯誤碼可判、重試也跟著失效(BL-121)。15 分 = 實測最長一次的 1.5 倍(BL-190)。
  */
+// @value-source: governance/backlog/items.json 「setup:dependencies 跑 npm ci 的逾時是 15 分鐘(runClosedBootstrapStep)」
 export const BOOTSTRAP_STEP_TIMEOUT_MS = 15 * 60 * 1_000
 
 export function runClosedBootstrapStep(command, args, {

@@ -665,7 +665,7 @@
             "timeoutMs": 480000
           }
         ],
-        "totalTimeoutMs": 10620000,
+        "totalTimeoutMs": 10920000,
         "members": [
           "scripts/tests/gates/browser/test-action-bar-toolbar-invariant.mjs",
           "scripts/tests/gates/browser/test-button-variant-invariant.mjs",
@@ -678,6 +678,7 @@
           "scripts/tests/gates/browser/test-sidebar-main-follows-selection-invariant.mjs",
           "scripts/tests/gates/browser/test-sidebar-menu-keyboard-invariant.mjs",
           "scripts/tests/gates/browser/test-sidebar-standalone-collapse-invariant.mjs",
+          "scripts/tests/gates/browser/test-split-button-invariant.mjs",
           "scripts/tests/gates/browser/test-tabs-reorder-invariant.mjs",
           "scripts/tests/gates/browser/test-tree-view-keyboard-route-invariant.mjs",
           "scripts/tests/gates/browser/test-tree-view-move-menu-invariant.mjs",

@@ -822,6 +822,8 @@ test('event-group runner parses and materializes once, preserves order, and sepa
     'scripts/lib/release-consent-language.mjs',
     'scripts/lib/direct-run.mjs',
     'scripts/lib/browser-gate-markers.mjs',
+    'scripts/lint-ds-internal-imports.mjs',
+    'scripts/lib/consumer-output-roots.mjs',
   ]) await copy(path)
 
   const hookDirectory = resolve(fixture, 'packages/design-system/ds-canonical/hooks')

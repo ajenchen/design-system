@@ -2895,6 +2895,9 @@ jobs:
           # 表單範例放進卡片(2026-11-10 FORM-EXAMPLE-CARD 甲;user 10-21「Q5可以基於你的建議」、10-28「頁面上的卡片照你建議」):Field 表單驗證 ×2、
           # Rating 包在 Field 內、Select 隨 form 送出 —— 送出鈕往上找卡片、卡片內上 / 左 / 下 = loose(md / lg 量像素)。修前 main 8eb473c7 建置 4 處都沒有卡片(紅)。
           npm run test:form-example-card
+          # 分割按鈕(split-button.spec.md「四型的組成」「箭頭」「選單」「A11y 預設」):接縫、圓角、鈕寬、線粗、選單對齊與間距量像素,
+          # 停點、名字、Enter / ↓ / Esc 用真鍵盤。--selftest = 判定表 + 頁面上弄壞四種各自要紅。本機實測:判定 + --selftest 約 30 秒。
+          npm run test:split-button
           # DataTable 放進 Field = 整塊控件、表格寬 = 控件列寬、欄長滿(data-table.spec.md「十之一、放進 Field」;BL-123):夾具五格(直排 / 標籤在左 / 有分頁列 /
           # consumer 寫寬照 consumer / Field 外不受影響)+ Dialog「開著換寬度」切任務(lg)的子任務表。每次都跑對照組:控件列裡的表格改回依內容寬 → 四格必紅。
           # --selftest 是判定表、不開瀏覽器。CI 未實測時間(本機沙箱起不了 Chromium)。

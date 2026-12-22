@@ -112,6 +112,7 @@ export const SCHEDULE_EXCEPTION_KINDS = Object.freeze(['user 原話', '外部依
 const kindKey = (kind) => (/^user ?原話$/.test(kind) ? 'user 原話' : /^human-?only$/i.test(kind) ? 'human-only' : kind)
 const VERSION_IN_TEXT_RE = /0\.1\.0-beta\.(\d+)/
 
+// @value-source: packages/design-system/ds-canonical/hooks/check_consumer_code_quality.sh 「冒號後至少 8 個字,與本檔 has_rationale 同一個門檻」
 const OWN_QUOTE_MIN_CHARS = 8
 const isGoalTagged = (source) => typeof source?.goal === 'string' || Array.isArray(source?.goal)
 /** 同一份正本只建一次接手索引。③ 的來源與「分診不符」必須依同一份原話判斷。 */
