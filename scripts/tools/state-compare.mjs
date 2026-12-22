@@ -135,6 +135,7 @@ export function receiptProblems(receipt, { release = currentRelease() } = {}) {
 }
 
 // ── 拍 ─────────────────────────────────────────────────────────────────────
+const VIEW = { width: 1280, height: 800 }
 const SHOT_CSS = '*,*::before,*::after{caret-color:transparent!important}'
 
 export async function shoot({ storybook, out, filter = [], themes = ['light', 'dark'], staticOnly = false, jobs = 1, cells = 6, tabs = 5, injectCss = '', injectJs = '', log = console.log }) {
@@ -156,7 +157,7 @@ export async function shoot({ storybook, out, filter = [], themes = ['light', 'd
   const worker = async () => {
     const browser = await launchBrowser({})
     try {
-      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, reducedMotion: 'reduce' })
+      const ctx = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 1, reducedMotion: 'reduce' })
       const page = await ctx.newPage()
       // pendingTimers:提示、名片滑過後要等 500 毫秒才開,只等幾個影格永遠拍不到。等不到靜止 = 這一格沒量到(記進 states 的 error),不當成拍到
       let unsettled = null
@@ -164,11 +165,29 @@ export async function shoot({ storybook, out, filter = [], themes = ['light', 'd
         const r = await settleAfterInteraction(page, { frames, pendingTimers: true })
         unsettled = r.ok ? null : `版面沒有靜止${r.pendingTimers?.length ? `(還有 ${r.pendingTimers.join(' / ')} 毫秒的計時器在排隊)` : ''}`
       }
+      // 整頁都要比到:把視窗拉到內容那麼高再拍。不用 fullPage —— 它在截圖那一刻臨時改視窗大小,浮層會當成觸發鈕離開畫面而先藏起來,焦點掉到 body,焦點框拍不拍得到看運氣
+      const fitPage = async () => {
+        for (let i = 0; i < 4; i++) {
+          const height = await page.evaluate(() => document.documentElement.scrollHeight)
+          if (height <= page.viewportSize().height) return
+          await page.setViewportSize({ ...VIEW, height })
+          await settle()
+        }
+      }
+      const focusSpot = () => page.evaluate(() => {
+        const a = document.activeElement
+        if (!a || a === document.body) return 'body'
+        const r = a.getBoundingClientRect()
+        const name = a.getAttribute('aria-label') ?? a.getAttribute('data-cell-id') ?? a.id ?? ''
+        return `${a.tagName.toLowerCase()}[${a.getAttribute('role') ?? ''}]${name ? `"${name.slice(0, 40)}"` : ''}@${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)}`
+      })
       const record = async (key, file) => {
+        if (!unsettled) await fitPage()
         if (unsettled) { states[key] = { error: unsettled }; return }
         // 一直轉的動畫(轉圈、骨架)停在第 0 秒、清掉光柵快取再拍:同一份建置拍兩次才會逐像素相同,比對就不用替雜訊放寬容差
         try { await prepareStableScreenshot(page, { label: key }) } catch (e) { states[key] = { error: `畫面沒有穩定:${String(e.message).slice(0, 80)}` }; return }
-        await page.screenshot({ path: join(out, file), fullPage: true }) // 整頁:視窗以下的改動也要比到
+        const focus = await focusSpot()
+        await page.screenshot({ path: join(out, file) })
         let aria
         try {
           aria = await page.locator('body').ariaSnapshot({ timeout: 5000 })
@@ -176,21 +195,18 @@ export async function shoot({ storybook, out, filter = [], themes = ['light', 'd
           states[key] = { shot: file, error: `讀屏樹讀取失敗:${String(e.message).slice(0, 60)}` }
           return
         }
-        const focus = await page.evaluate(() => {
-          const a = document.activeElement
-          if (!a || a === document.body) return 'body'
-          const r = a.getBoundingClientRect()
-          const name = a.getAttribute('aria-label') ?? a.getAttribute('data-cell-id') ?? a.id ?? ''
-          return `${a.tagName.toLowerCase()}[${a.getAttribute('role') ?? ''}]${name ? `"${name.slice(0, 40)}"` : ''}@${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)}`
-        })
+        const after = await focusSpot()
+        if (after !== focus) { states[key] = { shot: file, error: `拍圖時焦點自己跑掉(${focus} → ${after}):這一格沒量到` }; return }
         states[key] = { shot: file, aria, focus }
       }
       const open = async (id, theme) => {
+        await page.setViewportSize(VIEW)
         await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:${theme}`, { timeout: 20000, notFound: server.notFound, settleFrames: 10, pendingTimers: true })
         await page.evaluate((t) => { document.documentElement.dataset.theme = t }, theme)
         await page.addStyleTag({ content: SHOT_CSS + injectCss })
         if (injectJs) await page.evaluate(injectJs)
         await settle(10)
+        await fitPage()
         await parkPointer(page)
       }
       const targets = () => page.evaluate((cells) => {
@@ -376,6 +392,11 @@ async function selftest() {
       d = diffDirs({ base: join(tmp, 'p0'), head: join(tmp, name) })
       expect(d.counts.shots > 0 && d.diffs.length === d.counts.shots && d.diffs.every((x) => x.detail.startsWith(`${px} 像素不同`)), `視窗以下的${what} → 紅(${d.diffs[0]?.detail ?? '0 差異'})`)
     }
+    // 拍圖那一刻不能動到焦點:開著日曆、焦點在日期格上的一頁比視窗高(拍的時候改視窗大小 → 浮層先藏起來、焦點掉到 body)
+    const tall = { ...low, filter: ['design-system-components-datepicker-設計規格--calendar-tokens'] }
+    for (const name of ['t0', 't1', 't2']) await shoot({ ...tall, out: join(tmp, name) })
+    const kept = ['t0', 't1', 't2'].flatMap((name) => Object.values(JSON.parse(readFileSync(join(tmp, name, 'states.json'), 'utf8')).states))
+    expect(kept.length === 3 && kept.every((x) => !x.error && x.focus.startsWith('button[]')), `拍比視窗高的一頁 3 次 → 焦點都留在日期格(${kept.map((x) => x.error ?? x.focus).join(' / ')})`)
     await shoot({ ...opt, out: join(tmp, 'c'), injectCss: ':is([role="cell"],[role="gridcell"],button):hover{background:rgb(255,0,255)!important}' })
     d = diffDirs({ base: join(tmp, 'a'), head: join(tmp, 'c') })
     const px = d.diffs.filter((x) => x.key.endsWith('|pixel'))
