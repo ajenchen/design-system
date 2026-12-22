@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import * as ScrollAreaPrimitive from '@radix-ui/react-scroll-area'
 import { cn } from '@/lib/utils'
@@ -6,7 +5,7 @@ import { cn } from '@/lib/utils'
 /**
  * ScrollArea — 自訂樣式的捲動區(Radix ScrollArea primitive 包裝)
  *
- * 世界級對照:shadcn `ScrollArea` / Ant Design scrollable 容器的 pattern。
+ * 實作 = Radix ScrollArea primitive 的包裝。
  *
  * ── 為什麼需要 ScrollArea ──
  * Native scrollbar 跨 OS 不一致:
@@ -53,12 +52,21 @@ const ScrollArea = React.forwardRef<
      *  (role=menu 等)的純結構 wrapper 時傳 null,完全省略 tabindex,避免在 composite 直屬樹
      *  插入不合法的可聚焦 generic div。 */
     viewportTabIndex?: 0 | -1 | null
+    /** 捲動區的名稱(有具體語意時給,例「留言列表」)。名稱與 `role="region"` 掛在真正捲動、會聚焦的 Viewport 上,而且只在捲得動時掛;
+     *  放得下時不是捲動區,兩者都不掛(scroll-area.spec.md「A11y 預設」,BL-781)。明傳 region 以外的 `role` 時,`role` 與名稱照原樣留在根層。 */
+    'aria-label'?: string
+    /** 同 `aria-label`,名稱由畫面上的標題提供時用。 */
+    'aria-labelledby'?: string
   }
->(({ className, children, fillX, fillY, viewportTabIndex, ...props }, ref) => {
-  // 不傳 viewportTabIndex 時才量(量的是 viewport 本身捲不捲得動);傳了就照傳的值,不掛觀察器
+>(({ className, children, fillX, fillY, viewportTabIndex, role, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, ...props }, ref) => {
+  // 捲動區的名稱(BL-781):掛在根層 = 名稱掛在不聚焦的 div 上,鍵盤停到 Viewport 時念不到;沒有 role 的 div 又不准有名稱(ARIA generic)
+  const ownRole = role !== undefined && role !== 'region'
+  const named = !ownRole && !!(ariaLabel || ariaLabelledby)
+  // 不傳 viewportTabIndex、或有名稱時才量(量的是 viewport 本身捲不捲得動);其餘照傳的值,不掛觀察器
   const [viewport, setViewport] = React.useState<HTMLDivElement | null>(null)
-  const overflows = useViewportOverflows(viewportTabIndex === undefined ? viewport : null)
+  const overflows = useViewportOverflows(viewportTabIndex === undefined || named ? viewport : null)
   const tabIndex = viewportTabIndex === undefined ? (overflows ? 0 : undefined) : (viewportTabIndex ?? undefined)
+  const names = { 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby }
   return (
   <ScrollAreaPrimitive.Root
     ref={ref}
@@ -75,6 +83,7 @@ const ScrollArea = React.forwardRef<
       'has-[>[data-radix-scroll-area-viewport]:focus-visible]:after:focus-ring-inset',
       className,
     )}
+    {...(ownRole ? { role, ...names } : undefined)}
     {...props}
   >
     {/* Viewport canonical(2026-04-23):Root 用 `flex flex-col`,Viewport 用 `flex-1 min-h-0`。
@@ -89,6 +98,7 @@ const ScrollArea = React.forwardRef<
     <ScrollAreaPrimitive.Viewport
       ref={setViewport}
       tabIndex={tabIndex}
+      {...(named && overflows ? { role: 'region', ...names } : undefined)}
       className={cn(
         'flex-1 min-h-0 w-full rounded-[inherit] isolate focus-visible:focus-ring-inset',
         fillX && '[&>div]:!block [&>div]:!w-full [&>div]:!min-w-0',
@@ -140,7 +150,8 @@ function useViewportOverflows(viewport: HTMLElement | null) {
 
 const ScrollBar = React.forwardRef<
   React.ElementRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>,
-  React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>
+  // asChild Omit(BL-705):子固定是滑塊,傳了合併到的是滑塊、軌道整個不見
+  Omit<React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>, 'asChild'>
 >(({ className, orientation = 'vertical', ...props }, ref) => (
   <ScrollAreaPrimitive.ScrollAreaScrollbar
     ref={ref}
@@ -154,12 +165,13 @@ const ScrollBar = React.forwardRef<
       className,
     )}
     {...props}
+    asChild={false}
   >
     {/* Thumb 用 scrollbar-thumb / -hover semantic alias(2026-05-09 抽 SSOT,跟 DataTable 原生捲軸的 scrollbar-color
          共享 token;DataTable 沒有自繪捲軸,scroll-area.spec.md「視覺 token」Thumb bg 列)。Token 值仍 = `--border` / `--border-hover`(neutral-5/-6)— 世界級 SaaS
-         (Linear / Notion / Figma / macOS)scrollbar thumb 慣例「很淡、幾乎看不見,hover 略深」。
+         scrollbar thumb 要「很淡、幾乎看不見,hover 略深」。
          前身直接 `bg-border` borrowing(2026-04 ship)→ semantic alias 收斂 SSOT(避免 thumb 視覺
-         未來演化時誤動 Field/Input/Checkbox border 視覺)。對齊 shadcn ScrollArea source `bg-border`。 */}
+         未來演化時誤動 Field/Input/Checkbox border 視覺)。 */}
     <ScrollAreaPrimitive.ScrollAreaThumb
       className={cn('relative flex-1 rounded-full bg-[var(--scrollbar-thumb)] hover:bg-[var(--scrollbar-thumb-hover)]')}
     />

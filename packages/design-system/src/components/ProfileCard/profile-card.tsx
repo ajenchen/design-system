@@ -3,9 +3,7 @@
  * 理由:avatar.spec.md「Avatar HoverCard 原則」(「任何 person avatar,hover 必出現 ProfileCard(HoverCard)」)要求 consumer 直接
  * import ProfileCard + ProfileCardDefaultActions 組 HoverCard — 按 ui-development.md
  * 唯一判準(DS 想讓 consumer 直接用 = public)internal 標記是 governance bug;
- * 世界級對照:Atlassian ProfileCard 同為 public standalone。
  */
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { MessageCircle, Phone } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -135,11 +133,8 @@ export interface ProfileCardLabels {
 // 狀態五組字與 Avatar 設計規格「Status 形狀(五態)」表同一組(線上 / 忙碌 / 請勿打擾 / 離開 / 離線);「ID」是通用縮寫,不翻。
 // 2026-10-20 前寫死英文 Online / Away / Busy / Offline / Status message / Employee number / View more、不能覆寫(獨立驗證 OV-10)。
 // `satisfies` 不用型別標註:理由同上方 DEFAULT_ACTION_LABELS
-// 請勿打擾的字抽成常數:鍵名有連字號,下面 t() 若寫 DEFAULT_LABELS.status['do-not-disturb'](方括號取值),
-// i18n 目錄掃描(scripts/lib/i18n-catalog.mjs)只認點號取值與常數名,會把這個預設字當成寫死的中文;寫常數名兩處共用同一份字
-const DO_NOT_DISTURB_LABEL = '請勿打擾'
 const DEFAULT_LABELS = {
-  status: { online: '線上', away: '離開', busy: '忙碌', 'do-not-disturb': DO_NOT_DISTURB_LABEL, offline: '離線' },
+  status: { online: '線上', away: '離開', busy: '忙碌', 'do-not-disturb': '請勿打擾', offline: '離線' },
   statusMessage: '狀態訊息',
   id: 'ID',
   employeeNumber: '員工編號',
@@ -249,7 +244,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
         online: labelsOverride?.status?.online ?? t('profile-card', 'statusOnline', DEFAULT_LABELS.status.online),
         away: labelsOverride?.status?.away ?? t('profile-card', 'statusAway', DEFAULT_LABELS.status.away),
         busy: labelsOverride?.status?.busy ?? t('profile-card', 'statusBusy', DEFAULT_LABELS.status.busy),
-        'do-not-disturb': labelsOverride?.status?.['do-not-disturb'] ?? t('profile-card', 'statusDoNotDisturb', DO_NOT_DISTURB_LABEL),
+        'do-not-disturb': labelsOverride?.status?.['do-not-disturb'] ?? t('profile-card', 'statusDoNotDisturb', DEFAULT_LABELS.status['do-not-disturb']),
         offline: labelsOverride?.status?.offline ?? t('profile-card', 'statusOffline', DEFAULT_LABELS.status.offline),
       },
     }

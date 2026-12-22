@@ -2,11 +2,11 @@
   "note": "豁免標記到期複查的棘輪。這裡記的是「目前已知的無主(無日期無指標)/ 過期(日期超過 N 天)」標記。數字只准往下 —— 新增的無主、新過期的會讓 exemption-expiry-invariant.mjs 變紅。修好(補日期 / 指標、或拿掉豁免)之後跑 --update-baseline 重記。key 不含行號;改了標記的字仍沒補日期會以新 key 變紅,那是刻意的。",
   "generatedBy": "scripts/tools/exemption-expiry-invariant.mjs --update-baseline",
   "reviewAfterDays": 180,
-  "recordedAt": "2026-12-21",
-  "count": 347,
+  "recordedAt": "2026-12-22",
+  "count": 339,
   "byKind": {
-    "unanchored": 335,
-    "expired": 12
+    "unanchored": 328,
+    "expired": 11
   },
   "entries": [
     {
@@ -906,14 +906,6 @@
       "hint": "// code-quality-allow: long-function — 13-operator switch dispatch table,table-driven 重構會把 op-specif"
     },
     {
-      "key": "escape|packages/design-system/src/components/DateGrid/date-grid.tsx|@benchmark-unverified-blanket|bc74cd52e8c8",
-      "family": "escape",
-      "file": "packages/design-system/src/components/DateGrid/date-grid.tsx",
-      "marker": "@benchmark-unverified-blanket",
-      "kind": "expired",
-      "hint": "// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually"
-    },
-    {
       "key": "cq|packages/design-system/src/components/DateGrid/date-grid.tsx|code-quality-allow|32ef3df4e312",
       "family": "cq",
       "file": "packages/design-system/src/components/DateGrid/date-grid.tsx",
@@ -1274,14 +1266,6 @@
       "hint": "// code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state "
     },
     {
-      "key": "escape|packages/design-system/src/components/Notice/notice.anatomy.stories.tsx|@anatomy-rationale|d8c890de9829",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Notice/notice.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // ColorMatrix represented as VariantIconMap — Notice 不擁有底色 / 邊框,只 // 負責 layo"
-    },
-    {
       "key": "cq|packages/design-system/src/components/NumberInput/number-input.tsx|code-quality-allow|32ef3df4e312",
       "family": "cq",
       "file": "packages/design-system/src/components/NumberInput/number-input.tsx",
@@ -1432,14 +1416,6 @@
       "marker": "code-quality-allow",
       "kind": "unanchored",
       "hint": "// code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state "
-    },
-    {
-      "key": "escape|packages/design-system/src/components/ProgressBar/progress-bar.anatomy.stories.tsx|@anatomy-rationale|79412a5067a4",
-      "family": "escape",
-      "file": "packages/design-system/src/components/ProgressBar/progress-bar.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // SizeMatrix N/A — Track 高度固定 4px(無 size prop),與 Material / Carbon / // Atla"
     },
     {
       "key": "cq|packages/design-system/src/components/Rating/rating.tsx|code-quality-allow|32ef3df4e312",
@@ -1666,14 +1642,6 @@
       "hint": "// code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state "
     },
     {
-      "key": "escape|packages/design-system/src/components/Tag/tag.anatomy.stories.tsx|@anatomy-rationale|c45a37f093dc",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Tag/tag.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // StateBehavior covered by ColorMatrix「Dismiss 按鈕色彩」段(default / // hover / a"
-    },
-    {
       "key": "escape|packages/design-system/src/components/Tag/tag.principles.stories.tsx|@principles-rationale|3a6ac714e876",
       "family": "escape",
       "file": "packages/design-system/src/components/Tag/tag.principles.stories.tsx",
@@ -1738,28 +1706,12 @@
       "hint": "// code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state "
     },
     {
-      "key": "escape|packages/design-system/src/components/Toast/toast.anatomy.stories.tsx|@anatomy-rationale|525a4a980619",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Toast/toast.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // SizeMatrix N/A — Toast 消費 Notice primitive,固定 md tier(text-body 14px、 // p"
-    },
-    {
       "key": "cq|packages/design-system/src/components/Toast/toast.tsx|code-quality-allow|bc7951a83b5c",
       "family": "cq",
       "file": "packages/design-system/src/components/Toast/toast.tsx",
       "marker": "code-quality-allow",
       "kind": "unanchored",
       "hint": "// code-quality-allow: dead-export — public API surface — consumer-exposed for future use"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Tooltip/tooltip.anatomy.stories.tsx|@anatomy-rationale|a3d28acb3868",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Tooltip/tooltip.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // ColorMatrix N/A — Tooltip 色彩固定(--tooltip bg + white text,內部 wrapper // 強制 "
     },
     {
       "key": "escape|packages/design-system/src/components/Tooltip/tooltip.principles.stories.tsx|@principles-rationale|2039ed47628b",
@@ -1914,14 +1866,6 @@
       "hint": "// code-quality-allow: dead-export — public API surface — consumer-exposed for future use"
     },
     {
-      "key": "escape|packages/design-system/src/patterns/action-bar/action-bar.spec.md|@benchmark-unverified-blanket|e515118e377d",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/action-bar/action-bar.spec.md",
-      "marker": "@benchmark-unverified-blanket",
-      "kind": "unanchored",
-      "hint": "<!-- @benchmark-unverified-blanket: body 含 pattern 級 world-class 對照(世界級對照表 L17-24 + Variant narrow-s"
-    },
-    {
       "key": "escape|packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md|@benchmark-unverified|881e4af639d9",
       "family": "escape",
       "file": "packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md",
@@ -1984,14 +1928,6 @@
       "marker": "@benchmark-unverified",
       "kind": "unanchored",
       "hint": "本 DS 採 density-prop 派(A 派),跟 Material / Carbon / Ant 對齊。`mode` 比 `dense` 更 self-documenting。 <!-- @b"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@anatomy-exempt|ce0e7545effb",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@anatomy-exempt",
-      "kind": "unanchored",
-      "hint": "// @anatomy-exempt: Item Anatomy pattern spec 的教學 story,使用 raw <table> 呈現 token/align/primitive 對照表("
     },
     {
       "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e51d106f2046",

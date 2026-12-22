@@ -334,7 +334,7 @@ function bind(page) {
     const data = await page.evaluate(() => {
       const pop = document.querySelector('[role="dialog"][aria-label="歷史對話"]')
       const items = pop ? [...pop.querySelectorAll('[cmdk-item]')] : []
-      return { open: !!pop, rows: items.map((i) => i.textContent?.trim() ?? ''), current: items.filter((i) => i.querySelector('[role="presentation"][data-selected]')).map((i) => i.textContent?.trim() ?? '') }
+      return { open: !!pop, rows: items.map((i) => i.textContent?.trim() ?? ''), current: items.filter((i) => i.querySelector('[data-selected=""]')).map((i) => i.textContent?.trim() ?? '') }
     })
     // 等歷史浮層**本身**卸載(收起動畫播完)才往下,不用固定睡眠(舊:300ms —— 2026-11-27 PR #174 CI [1440px] S14 假紅:
     // 慢機器上 300ms + 送出一則訊息之後它還在淡出,下一步數到的對話框多一個;檔頭 --slow-close 兩面對照)。

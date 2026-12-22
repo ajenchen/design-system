@@ -171,7 +171,7 @@ ChromeHeader 內部用 `<header>` element(非 `<div>`)。HTML5 spec 允許 secti
 
 **規則**:TabsList **不設自己的左右 padding**,**繼承** parent header 的 `var(--layout-space-loose)` padding。視覺結果 = tabs 第一個 trigger 從 header 內邊起 = 跟 header content row 對齊。
 
-**實作機制(2026-05-18 v3 — `tabsSlot` prop,user 要求分隔線寬度填滿整個 dialog)**:
+**實作機制(2026-05-18 v3 — `tabsSlot` prop,分隔線寬度填滿整個 dialog;原記 user 要求,查無原話 —— 2026-12-22 改標 AI 推導,BL-269)**:
 
 ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自動 **column mode**:
 - Row 1:children(title + close X / actions)— 跟 single-row 模式同 padding,但 border-b 撤掉

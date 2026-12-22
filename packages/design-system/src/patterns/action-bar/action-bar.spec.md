@@ -1,4 +1,3 @@
-<!-- @benchmark-unverified-blanket: body 含 pattern 級 world-class 對照(世界級對照表 L17-24 + Variant narrow-scope 對照 L141-156:Material/VS Code/Figma/Atlassian/Polaris/Linear/GitHub/Gmail/Notion/MUI/Carbon),為 named-reference 級而非 per-source URL/#L/snapshot cite,故 file-level 標 unverified-blanket。 -->
 
 # Action Bar 設計原則
 
@@ -18,10 +17,7 @@ Button 元件層規則（variant、size、icon、狀態）見 `button.spec.md`�
 
 | 我們的 canonical | 對照 world-class |
 |------------------|-----------------|
-| Toolbar(純工具按鈕群)| Material Toolbar / VS Code EditorToolbar / Figma ToolbarLeft / Atlassian Appbar |
-| Action bar(業務操作列,primary CTA 結尾)| Polaris `ActionList / PageActions` / Linear Cmd+K bar / GitHub `toolbar` + `Save` grouping |
 | Search + filter(左搜尋右操作)| Ant Design Pro `ListToolBar`:沒有標題時搜尋放左(<https://github.com/ant-design/pro-components/blob/ba6475b38d361274b885b6bb00b1da30a8779eda/src/table/components/ListToolBar/index.tsx#L273-L276>)、篩選與操作放右(同檔 <https://github.com/ant-design/pro-components/blob/ba6475b38d361274b885b6bb00b1da30a8779eda/src/table/components/ListToolBar/index.tsx#L285-L291>)/ Carbon DataTable toolbar:常駐搜尋 `inline-size: 100%`(<https://github.com/carbon-design-system/carbon/blob/46d83f265dbaf78871e553c63b9f03c9d32f7c74/packages/styles/scss/components/data-table/action/_data-table-action.scss#L290-L293>)、工具列內容靠右 `justify-content: flex-end`(同檔 <https://github.com/carbon-design-system/carbon/blob/46d83f265dbaf78871e553c63b9f03c9d32f7c74/packages/styles/scss/components/data-table/action/_data-table-action.scss#L56-L58>)。搜尋框寬度的依據見第七節「搜尋框」 |
-| Overflow rule(space 不足)| Material M3 menu anchor / Atlassian overflow menu |
 
 ---
 
@@ -70,7 +66,7 @@ Search 的角色**不由「產品核心是不是搜尋」決定**，而由——
 | 跨頁跳轉（結果點擊後跳走） | **工具** | App header search、Cmd+K、跨 workspace 文件 search |
 | 搜尋結果頁面（結果是操作對象） | **業務** | 結果頁本身支援圈選、批次處理；搜尋是進入該操作流程的入口 |
 
-**Gmail 陷阱**：Gmail 核心任務是處理信件，但 header search 點擊結果後跳去那封信——是 wayfinding，是**工具**。把「產品核心」當判斷依據會讓所有 search 都算成業務，角色分類失效。
+**信箱陷阱**：信箱的核心任務是處理信件，但 header search 點擊結果後跳去那封信——是 wayfinding，是**工具**。把「產品核心」當判斷依據會讓所有 search 都算成業務，角色分類失效。
 
 **擺放**：
 - 業務 search → 業務層，和 filter / sort / group 同區
@@ -120,7 +116,7 @@ Search 的角色**不由「產品核心是不是搜尋」決定**，而由——
 | **Variant 選擇** | 以有框 variant（primary、secondary、tertiary）為主,`text` 用於視覺重量最低的輔助操作。有框操作定義「這是操作區的重心」,text 是補充,不是預設。可切換按鈕維持其 variant + 加 `pressed` toggle(非換成 checked variant) |
 | **全局排序** | 先對所有可見業務按鈕做全局排序：`primary > secondary > tertiary > text`；靠右對齊時 primary 在業務層最右，靠左對齊時 primary 在業務層最左（工具層永遠在業務層右側，見第二節）。正確排序後有框操作自然在前、text 在後，不需要額外的集中規則。切換按鈕（維持 variant + `pressed` toggle）依預設（未啟用）狀態的 variant 決定排序位置 |
 | **danger 位置** | `danger` 不影響跨 variant 排序。同 variant 內，danger 排在非 danger 之後（遠離主要焦點）。`primary+danger` 不受此規則影響——在刪除確認等場景中，破壞性操作本身就是主要動作 |
-| **danger 可見性** | 破壞性操作預設收進溢出選單。只有同時滿足**高頻**（使用者每次進入此畫面都可能用到）且**可逆**（有 undo 或垃圾桶機制）時，才值得攤開為可見按鈕。頻率不夠高或不可逆的破壞性操作，攤開只會增加誤觸風險（Gmail 的教訓：Delete 從預設可見改為隱藏，因為誤觸是最大客訴） |
+| **danger 可見性** | 破壞性操作預設收進溢出選單。只有同時滿足**高頻**（使用者每次進入此畫面都可能用到）且**可逆**（有 undo 或垃圾桶機制）時，才值得攤開為可見按鈕。頻率不夠高或不可逆的破壞性操作，攤開只會增加誤觸風險 |
 | **功能性分群** | 排序完成後，依功能關係在適當位置加分隔線形成群組；**不要先定義群組再各自排序**（會導致多個 primary 競爭焦點） |
 | **溢出位置** | 溢出按鈕（···）排除在全局排序之外，永遠放在所屬群組末端或工具層末端 |
 | **Size** | Toolbar 用小尺寸維持緊湊；form / dialog 用中尺寸配合表單元素的高度 |
@@ -138,7 +134,7 @@ Search 的角色**不由「產品核心是不是搜尋」決定**，而由——
 - `pressedTone="emphasis"`（**button.tsx 預設**）→ `bg-primary-subtle` + `text-primary`（藍底 + 藍色 icon），存在感強。secondary / tertiary / text 三者在此 tone 下視覺相同
 - `pressedTone="neutral"` → `bg-neutral-selected`（灰底 + 原色 icon），低調但仍可辨識
 
-**Variant 選擇 narrow scope**(2026-05-20 codex Layer B D1 verdict + WebFetch ≥ 5 world-class):
+**Variant 選擇 narrow scope**(2026-05-20):
 
 | Context | Variant | Cite |
 |---|---|---|
@@ -147,13 +143,6 @@ Search 的角色**不由「產品核心是不是搜尋」決定**，而由——
 | 純動作工具(無 state)/ 低重量輔助 | `text` | 既有 default |
 
 **Rationale**:dense data toolbar 已自帶 affordance + active state 由 pressed/chips/badges 顯示,trigger 用 low visual weight `text` 不該放大重量。`tertiary` 反而留給 standalone 場景(無 toolbar 上下文,trigger 是唯一 state carrier)。
-
-**World-class consensus(2026-05-20 WebFetch verified)**:
-- MUI Data Grid toolbar = `baseIconButton`(text-equivalent)/ active filters 用 toolbar chips 顯示
-- Polaris IndexFilters = toggle button + panel,active filters 用 badges/tags
-- Carbon dense toolbar = icon-only button + ghost variant
-- Linear filter button = low weight + filter chips 顯示 conditions
-- Notion DB view settings = compact button + 不放大重量
 
 (2026-05-20 退役的過寬舊寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 
@@ -294,7 +283,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 - **長度**(垂直軸唯一定義):**線長 = 所在那一列「最高元件」的高度 − 內縮 8px,不短於地板 16px,垂直置中**。基準是最高元件而非容器,故同列每條線必然等長(不參差),換尺寸階時自動跟著走:xs 24→16 / sm 28→20 / md 32→24 / lg 密度 36→28,比值 0.67–0.78。inset 8px 是我們尺寸階唯一可行值(世界級「撐滿再減」的兩家各減 16px,但最小控件 32px;套到我們 24px 的 xs 階只剩 8px,比 Button 圖示 16px 還矮一半)。min 16px 不是新常數,是**本公式在最小控件階的取值**(`--field-height-xs` 24px − 8px),故地板永不覆寫公式,只在「容器宣稱高度比自身內容還矮」時(如 `ItemSuffix` 的 `h-[1lh]`=21px 卻裝 24px 控件)修回誠實值;`--field-height-xs` 不隨 density 縮放,min 在任何密度成立。**數值只住 `components/Button/button-group.tsx`**:內縮寫在 ButtonDivider 內層的元件內變數 `--button-divider-inset`(主人開頭;改名經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段),地板寫成 `calc(var(--field-height-xs) - var(--button-divider-inset))`;只有這條線自己讀、不隨密度切換,所以不開全系統的 token(`tokens/token-system.spec.md` 判斷流程第 0 題;2026-11-11 user 拍板 token 第 3 題「3全收」從 `uiSize.css` 收回,算式不變)。閘:`scripts/tests/test-action-divider-placement.mjs`(寫法與值)、`scripts/gates/browser/measure-action-dividers.mjs`(像素)。
 - **前提**:必須住在**自動高度的 cluster** 內。直接置於固定高度容器(48/56px chrome header)時基準會退化成容器高 —— CSS 無法在容器有明確高度時看見「最高手足」。
 - **水平間距** = 自身兩端各 4px 於 `gap-2` 容器 → 兩側各 8+4 = 12px 對稱。
-- **世界級對照**(長度):做過真工具列的四家全部矮於控件,無一等高 —— VS Code 固定 16px(`height:16px`,同檔 `.codicon` 亦 16px,https://github.com/microsoft/vscode/blob/main/src/vs/base/browser/ui/actionbar/actionbar.css)/ Primer `ActionBar.VerticalDivider` 固定 20px + `margin-top: calc((控件高 − 20px)/2)` 置中(https://github.com/primer/react/blob/main/packages/react/src/ActionBar/ActionBar.module.css)/ Fluent `ToolbarDivider` 因 Toolbar `alignItems:center` 落在 `minHeight: 20px` 地板(https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-divider/library/src/components/Divider/useDividerStyles.styles.ts)/ JetBrains `ActionToolbarImpl` 以最高按鈕反推(maxButtonHeight − 5px)。等長於控件的先例(Ant `Space.Compact` / Chakra `Group attached` / SLDS button-group / Atlassian split button)全屬**控件內部接縫**——線就是控件自己的邊框,與群組分隔線是不同問題。語意依據:Fluent「block dividers → strict distinction;inset → imply closer relationships」+ Material「full width 分隔不相關大區塊,inset 分隔區塊內相關內容」;工具列的兩個 action 群是同列近親 → 屬 inset 定義域。
+- **世界級對照**(長度):做過真工具列的四家全部矮於控件,無一等高 —— VS Code 固定 16px(`height:16px`,同檔 `.codicon` 亦 16px,https://github.com/microsoft/vscode/blob/main/src/vs/base/browser/ui/actionbar/actionbar.css)/ Primer `ActionBar.VerticalDivider` 固定 20px + `margin-top: calc((控件高 − 20px)/2)` 置中(https://github.com/primer/react/blob/main/packages/react/src/ActionBar/ActionBar.module.css)/ Fluent `ToolbarDivider` 因 Toolbar `alignItems:center` 落在 `minHeight: 20px` 地板(https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-divider/library/src/components/Divider/useDividerStyles.styles.ts)/ JetBrains `ActionToolbarImpl` 以最高按鈕反推(maxButtonHeight − 5px)。等長於控件的線全屬**控件內部接縫**——線就是控件自己的邊框,與群組分隔線是不同問題。語意依據:Fluent「block dividers → strict distinction;inset → imply closer relationships」;工具列的兩個 action 群是同列近親 → 屬 inset 定義域。
 - **禁**:`h-full` / 手寫任何高度 class / 單側 margin / 用 `<Separator>` 畫 action region 群組線。
 
 ---
@@ -391,7 +380,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 | 空間連下限都放不下 | 標題列:按鈕照「操作群」列收,收完仍放不下時 hook 回 `overflowsAfterCollapse`,再窄怎麼辦由消費端定(同本列 C30)。搜尋框:DS **只做到搜尋框縮到下限**,不收合搜尋框(user 2026-09-16:「然後我們目前先做到「縮到下限」即可」);再窄時的 RWD 由**消費端**自己定義:依自己的各種尺寸決定操作群哪些收進「…」溢出(做法照上方「降級」與「群組溢出的操作列」)。user 2026-11-26 第五輪決策卡 C30 留言(逐字,問句):「應該是消費者自己去定義 rwd吧？反正搜尋框是 flex?然後消費者根據各種尺寸去決定操作群哪些要收進...裡面？」;協調者回覆同意、DS 不另做收合(問句的判讀 = AI)| 消費端自己定義 RWD 時可參考的世界級做法(不是 DS 待辦)是「收成放大鏡、點了展開」:Carbon 表格工具列搜尋預設收合、聚焦展開、展開後 `inline-size: 100%`(<https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/data-table/action/_data-table-action.scss>);Polaris IndexFilters 小螢幕以搜尋鈕切到 Filtering 模式、查詢欄佔整列(<https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/IndexFilters/IndexFilters.tsx>);MUI Data Grid 快速篩選有觸發鈕展開 / 收合(<https://github.com/mui/mui-x/blob/master/packages/x-data-grid/src/components/quickFilter/QuickFilter.tsx>) |
 
 **值住哪裡**:上限、下限都是版面組合值,**不建 token** —— `tokens/token-system.spec.md`「判斷流程」第 0 題:消費者只算 DS 元件與產品端程式,stories / 範例重複不算(只有展示頁用到的值放 `stories-helpers/`);世界級同樣沒有「工具列搜尋最小寬」token(Carbon 用通用版面尺寸、Polaris 用通用寬度刻度)。DS 示範的四份工具列共用 `stories-helpers/scene/data-toolbar.tsx`,值在那裡定一次;標題下限與補到 loose 的外距同理(住 `stories-helpers/scene/title-row.ts`,DS 示範的標題列都消費它);產品端自己的工具列 / 標題列依本表自訂。
-**與 Field 寬度軸的關係**:`field-controls.spec.md`「寬度軸」的 `hug`(toolbar 內 field 依內容收縮)是給狀態篩選這類**依內容定寬**的控件;搜尋框要**撐開到上限**,兩者不衝突。撐開的依據:Carbon 表格工具列搜尋展開後與常駐時都是 `inline-size: 100%`(<https://github.com/carbon-design-system/carbon/blob/46d83f265dbaf78871e553c63b9f03c9d32f7c74/packages/styles/scss/components/data-table/action/_data-table-action.scss#L147-L149>、<https://github.com/carbon-design-system/carbon/blob/46d83f265dbaf78871e553c63b9f03c9d32f7c74/packages/styles/scss/components/data-table/action/_data-table-action.scss#L290-L293>);Polaris Filters 查詢欄 `.SearchField { flex: 1; }`(<https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Filters/Filters.module.css#L18-L20>);Primer 篩選樣式「let the input use the full width available」,範圍逐字是「since even a few qualifiers can fill the field」(篩選查詢欄,<https://primer.style/product/scenario-patterns/filter>)。本 DS 在撐開之外加上限,與 Fluent 2 SearchBox `maxWidth: '468px'` 同一種做法(值與其他家的固定寬見上表「上限」列)。Linear 與 Notion 不屬撐開派,是收合型:Linear 要按「`Cmd/Ctrl` `F`」才出現,「The search bar will appear in the top right corner next to the Display Options button.」(<https://linear.app/docs/search>);Notion「To search a database, select 🔍 at the top of the database and enter a query.」(<https://www.notion.com/help/views-filters-and-sorts>)—— 跟上表「空間連下限都放不下」那一列的「收成放大鏡、點了展開」同類。
+**與 Field 寬度軸的關係**:`field-controls.spec.md`「寬度軸」的 `hug`(toolbar 內 field 依內容收縮)是給狀態篩選這類**依內容定寬**的控件;搜尋框要**撐開到上限**,兩者不衝突。撐開的依據:Carbon 表格工具列搜尋展開後與常駐時都是 `inline-size: 100%`(<https://github.com/carbon-design-system/carbon/blob/46d83f265dbaf78871e553c63b9f03c9d32f7c74/packages/styles/scss/components/data-table/action/_data-table-action.scss#L147-L149>、<https://github.com/carbon-design-system/carbon/blob/46d83f265dbaf78871e553c63b9f03c9d32f7c74/packages/styles/scss/components/data-table/action/_data-table-action.scss#L290-L293>);Polaris Filters 查詢欄 `.SearchField { flex: 1; }`(<https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Filters/Filters.module.css#L18-L20>);Primer 篩選樣式「let the input use the full width available」,範圍逐字是「since even a few qualifiers can fill the field」(篩選查詢欄,<https://primer.style/product/scenario-patterns/filter>)。本 DS 在撐開之外加上限(值與其他家的固定寬見上表「上限」列)。Linear 與 Notion 不屬撐開派,是收合型:Linear 要按「`Cmd/Ctrl` `F`」才出現,「The search bar will appear in the top right corner next to the Display Options button.」(<https://linear.app/docs/search>);Notion「To search a database, select 🔍 at the top of the database and enter a query.」(<https://www.notion.com/help/views-filters-and-sorts>)—— 跟上表「空間連下限都放不下」那一列的「收成放大鏡、點了展開」同類。
 
 ---
 

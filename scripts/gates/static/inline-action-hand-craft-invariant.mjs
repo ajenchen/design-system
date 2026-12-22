@@ -3,19 +3,23 @@
  * @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Inline action 共用元件 「**Host 走宣告式 API**(`inlineActions?: InlineActionConfig[]` / `endAction?: InlineActionConfig | InlineActionConfig[]` prop)— 不自刻 button JSX。」 sha:f2ecc08d860c
  * @implements-reviewed 2026-12-18: 這段改了三處 ——「`endAction?: InlineActionConfig | InlineActionConfig[]` prop」(Field 收一顆或陣列)、「`ItemInlineAction` / `ItemInlineActionButton` 自 0.1.0-beta.168 起公開(root 入口匯出)」、「用途只有一個:使用端在宿主 slot 裡畫框內小鈕」;本閘判的是宿主子樹裡手刻的圖示鈕,宣告式陣列與公開零件都不是手刻(--selftest 7 種合法寫法 0 筆照舊),判定不用改
  * @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Dismiss canonical 「自刻 `<button><X /></button>` — 繞過 `ItemInlineAction` / Button `dismiss` 的 a11y + 尺寸自動化」 sha:2b54525e04c4
+ * @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Escape hatch 「**`Button` 不放進宿主的這兩種 slot(`endSlot` / `inlineActionsSlot`)**」 sha:31b29370cc7b
+ * @implements packages/design-system/src/components/Input/input.spec.md#endAction 的常見模式 「**不要改用 `endSlot` + `Button`**」 sha:e20828fa2184
  * @gate-contract
  *   保證: DS 原始碼(packages/design-system/src/**\/*.tsx,含 stories)裡沒有「手刻的行內動作鈕」——
  *         (A) 只放圖示的原生 `<button>`(inline-action.spec.md「Dismiss canonical — X close only」的「❌ 禁止」:「自刻 `<button><X /></button>`」);
  *         (B) 放在列 / 項目宿主(TreeItem / MenuItem / SidebarMenuButton / Tag / Chip / Breadcrumb …)子樹裡的
- *             icon-only `<Button>` 或原生 `<button>`(inline-action.spec.md「Real case 表(所有 DS 用法一覽)」、「Inline action 共用元件」段「Host 走宣告式 API … 不自刻 button JSX」)。
+ *             icon-only `<Button>` 或原生 `<button>`(inline-action.spec.md「Real case 表(所有 DS 用法一覽)」、「Inline action 共用元件」段「Host 走宣告式 API … 不自刻 button JSX」);
+ *         (E) 寫在宿主 slot(Input / NumberInput 的 `endSlot`、TreeItem / SidebarMenuButton 的 `inlineActionsSlot`)裡的 icon-only `<Button>`
+ *             (inline-action.spec.md「Escape hatch」;2026-12-22 BL-704。同名 slot 掛在別的元件上不算 —— 產品自己的區段標題列 `endSlot` 放 Button 是對的)。
  *         合法例外只准寫在 ALLOWLIST,每筆帶理由與 spec 出處;清單裡對不到任何命中的條目 = 過期豁免 → 紅。
  *   紅: --selftest 把合成的「TreeItem 裡的 <button><Trash2/></button>」「MenuItem 裡的 <Button iconOnly>」
- *       「Tag 裡 DropdownMenuTrigger asChild 包的 <Button iconOnly>」「抄 primitive 形狀(span 底色層 + 圖示)的原生鈕」
+ *       「Tag 裡 DropdownMenuTrigger asChild 包的 <Button iconOnly>」「TreeItem inlineActionsSlot / Input endSlot 裡的 <Button iconOnly>」「抄 primitive 形狀(span 底色層 + 圖示)的原生鈕」
  *       餵進同一支分析器,每筆都必須被指名;把允許清單清空後,真實原始碼必須恰好抓到清單裡那幾筆(證明豁免的是真的存在的東西);
  *       過期的允許清單條目必須紅;primitive 自己那顆 <button>(item-anatomy.tsx)在解除排除後必須被抓到(證明偵測看得到它守護的形狀)。
  *   綠: 現行 DS 原始碼 0 筆違規;selftest 的合法寫法(`ItemInlineActionButton`、工具列裡的 `<Button iconOnly>`、
- *        `SidebarMenuButton asChild` 包的整列 <button>、帶文字的 <button>、`rowActions` / `inlineActionsSlot` 這種
- *        以屬性傳入的內容(本閘不往屬性裡看;slot 裡放什麼由 spec「Escape hatch」規則管)、DataTable rowActions)必須 0 筆;
+ *        `SidebarMenuButton asChild` 包的整列 <button>、帶文字的 <button>、slot 裡的 `ItemInlineActionButton`、
+ *        別的元件的 `endSlot`、DataTable rowActions)必須 0 筆;
  *        掃到 0 個檔或 0 顆按鈕 = 儀器失效(紅),不讀成通過;純靜態分析、不讀時間也不開瀏覽器,重複跑結果相同。
  */
 // ═══════════════════════════════════════════════════════════════════════════
@@ -28,7 +32,7 @@
 //   「Real case 表(所有 DS 用法一覽)」(哪些宿主是 Inline Action、哪些是 Button)/「Same-row consistency rule(防混用)」同列不得混用
 //   「Escape hatch — config 表達不出時的 10% case」宿主 slot 是逃生口;slot 裡的框內小鈕用公開的 ItemInlineAction / ItemInlineActionButton、
 //   `Button` 不放進框內 / 列內 slot(2026-12-18 改寫;之前那段寫「可用 `<Button iconOnly variant="text" />` 經宿主的 slot 傳入」,長相其實不同一套,
-//   workspace 0.1.0-beta.162 尋找列回報)。本閘不往屬性裡看,slot 內容不在判定範圍(見下方 (B))
+//   workspace 0.1.0-beta.162 尋找列回報)。2026-12-22 起由下方 (E) 判
 // 尺寸 / 命中區的 owner:`ds-canonical/references/hit-area-canonical.md`(滑過底色的形狀 ≡ 命中區;TreeItem 列 18 / lg 22)。
 //
 // 為什麼需要(2026-09-24 → 09-27,待辦總帳 N22):TreeView 的展開箭頭 2026-09-26 之前是一顆手刻的 16×16 `<button>`
@@ -44,9 +48,11 @@
 //       實測 2026-09-27:全 DS 只有 2 顆命中,兩顆都有 spec 明文(ALLOWLIST)。
 //   (B) icon-only 的 `<Button>`(有 `iconOnly`,或沒有子節點但有 startIcon / endIcon)或 (A) 形狀的原生鈕,
 //       往上找祖先 JSX 元素碰到 ROW_HOSTS 之一 —— 這些宿主的行內動作在 spec 是宣告式 API 或內建 primitive。
-//       走到 JSX 屬性就停(以 prop 傳入的是 spec「Escape hatch」段的逃生口,不算子樹;slot 裡放什麼由該段規則管,本閘不判);宿主 `asChild` 直接包的那顆不算(那是整列本身)。
+//       走到 JSX 屬性就停(以 prop 傳入的不算子樹;宿主 slot 由 (E) 判);宿主 `asChild` 直接包的那顆不算(那是整列本身)。
 //       為何零誤判:ROW_HOSTS 只放 spec Real case 表明寫「Inline Action」的宿主;DataTable rowActions / FileItem actions /
 //       對話框 header actions 這些 spec 明寫「Button」的位置**不在**清單裡。實測 2026-09-27:0 筆。
+//   (E) icon-only 的 `<Button>` 往上第一個碰到的 JSX 屬性是 ROW_SLOTS 列的宿主 slot。選單觸發這類也不例外(spec 範例用 ItemInlineActionButton overlayTrigger)。
+//       實測 2026-12-22:DS 0 筆;workspace 1 處 2 顆(共用編輯器的尋找列,已回報過,改用 endAction 陣列),另 2 處是產品自己的 SectionHeader.endSlot(不算)。
 //   (C) ALLOWLIST 每筆 `file#icon` 必須對得到至少一筆命中;對不到 = 豁免對象已經不存在 → 紅(過期豁免比沉默貴,M37)。
 //   (D) 掃到 0 個檔 / 0 顆按鈕 → 儀器失效紅(M37:沒量到 ≠ 沒發生)。
 //
@@ -160,6 +166,19 @@ function buttonIconOnly(node) {
   return null
 }
 
+/** 框內 / 列內的宿主 slot(inline-action.spec.md「Escape hatch」):裡面的小圖示鈕用 ItemInlineAction / ItemInlineActionButton,不放 Button iconOnly。 */
+const ROW_SLOTS = { endSlot: new Set(['Input', 'NumberInput']), inlineActionsSlot: new Set(['TreeItem', 'SidebarMenuButton', 'SidebarMenuSubButton']) }
+/** (E):這顆寫在哪個宿主 slot 的屬性值裡(往上第一個碰到的屬性;同名的 slot 掛在別的元件上不算)。回「宿主.slot」或 null。 */
+function rowSlotOf(node) {
+  for (let p = node.parent; p; p = p.parent) {
+    if (!ts.isJsxAttribute(p)) continue
+    const name = p.name.getText()
+    const host = p.parent.parent.tagName.getText()
+    return Object.hasOwn(ROW_SLOTS, name) && ROW_SLOTS[name].has(host) ? `${host}.${name}` : null
+  }
+  return null
+}
+
 /** (B):往上找 ROW_HOSTS;碰到 JSX 屬性就停(slot 逃生口);宿主 asChild 直接包的那顆不算。回宿主標籤名或 null。 */
 function rowHostAncestor(node) {
   let child = node
@@ -204,6 +223,8 @@ export function analyzeSource(rel, text, { includePrimitive = false } = {}) {
         if (nativeIcon) kind.push('native-icon-only')
         const host = rowHostAncestor(node)
         if (host) kind.push('row-host-button')
+        const slot = buttonIcon ? rowSlotOf(node) : null
+        if (slot) kind.push(`slot-button:${slot}`)
         if (kind.length) {
           const line = sf.getLineAndCharacterOfPosition(node.getStart()).line + 1
           findings.push({ file: rel, line, kind, tag, icon, host, key: `${rel}#${icon}`, snippet: node.getText().split('\n')[0].slice(0, 100) })
@@ -283,7 +304,10 @@ function selftest() {
   write('src/good/aschild-row.tsx', `${head}export const H = () => (<SidebarMenuButton asChild>\n  <button type="button"><ItemAvatar alt="Alan" /><span>Alan</span></button>\n</SidebarMenuButton>)\n`)
   write('src/good/text.tsx', `${head}export const I = () => (<MenuItem><button type="button">儲存</button></MenuItem>)\n`)
   write('src/good/row-actions.tsx', `${head}export const J = () => (<DataTable rowActions={() => <Button iconOnly variant="text" size="xs" startIcon={Pencil} aria-label="編輯" />} />)\n`)
-  write('src/good/slot.tsx', `${head}export const K = () => (<TreeItem id="k" label="k" inlineActionsSlot={<Button iconOnly variant="text" startIcon={X} aria-label="清除" />} />)\n`)
+  write('src/bad/slot.tsx', `${head}export const K = () => (<TreeItem id="k" label="k" inlineActionsSlot={<Button iconOnly variant="text" startIcon={X} aria-label="清除" />} />)\n`)
+  write('src/bad/field-slot.tsx', `${head}export const M = ({ q }) => (<Input endSlot={q && <span><Button iconOnly variant="text" size="xs" startIcon={X} aria-label="清除" /></span>} />)\n`)
+  write('src/good/slot.tsx', `${head}export const N = () => (<Input endSlot={<ItemInlineActionButton icon={X} aria-label="清除" />} />)\n`)
+  write('src/good/other-slot.tsx', `${head}export const O = () => (<SectionHeader endSlot={<Button iconOnly variant="text" startIcon={X} aria-label="新增" />} />)\n`)
   write('src/good/empty.tsx', `${head}export const L = () => (<TreeItem id="l" label="l"><button type="button" aria-label="鍵盤" className="absolute inset-0 opacity-0" /></TreeItem>)\n`)
   try {
     const r = scan(fixtureRoot)
@@ -294,13 +318,15 @@ function selftest() {
     expect(kinds('bad/tag-trigger.tsx') === 'row-host-button' && byFile('bad/tag-trigger.tsx')[0]?.host === 'Tag', `bad/tag-trigger 應 row-host-button(宿主 Tag),實得「${kinds('bad/tag-trigger.tsx')}」`)
     expect(kinds('bad/primitive-copy.stories.tsx') === 'native-icon-only', `bad/primitive-copy 應 native-icon-only,實得「${kinds('bad/primitive-copy.stories.tsx')}」`)
     expect(kinds('bad/map-in-host.tsx') === 'row-host-button' && byFile('bad/map-in-host.tsx')[0]?.host === 'SidebarMenuButton', `bad/map-in-host 應 row-host-button(宿主 SidebarMenuButton),實得「${kinds('bad/map-in-host.tsx')}」`)
-    for (const good of ['good/primitive.tsx', 'good/toolbar.tsx', 'good/aschild-row.tsx', 'good/text.tsx', 'good/row-actions.tsx', 'good/slot.tsx', 'good/empty.tsx']) {
+    expect(kinds('bad/slot.tsx') === 'slot-button:TreeItem.inlineActionsSlot', `bad/slot 應 slot-button:TreeItem.inlineActionsSlot,實得「${kinds('bad/slot.tsx')}」`)
+    expect(kinds('bad/field-slot.tsx') === 'slot-button:Input.endSlot', `bad/field-slot 應 slot-button:Input.endSlot,實得「${kinds('bad/field-slot.tsx')}」`)
+    for (const good of ['good/primitive.tsx', 'good/toolbar.tsx', 'good/aschild-row.tsx', 'good/text.tsx', 'good/row-actions.tsx', 'good/slot.tsx', 'good/other-slot.tsx', 'good/empty.tsx']) {
       expect(byFile(good).length === 0, `${good} 應 0 筆,實得 ${JSON.stringify(byFile(good).map(describe))}`)
     }
-    expect(r.findings.length === 5, `合成夾具應恰好 5 筆違規,實得 ${r.findings.length}`)
+    expect(r.findings.length === 7, `合成夾具應恰好 7 筆違規,實得 ${r.findings.length}`)
     // 4. 允許清單的兩面:對得到 → 不算違規;對不到 → 過期紅;缺理由 → 拒收
     const ev = evaluate(r.findings, [{ key: 'src/bad/tree-native.tsx#Trash2', reason: 'r', spec: 's' }, { key: 'src/nowhere.tsx#X', reason: 'r', spec: 's' }])
-    expect(ev.violations.length === 4 && ev.allowedHits === 1 && JSON.stringify(ev.stale) === JSON.stringify(['src/nowhere.tsx#X']), `evaluate 應 4 違規 / 1 豁免 / 1 過期,實得 ${JSON.stringify({ v: ev.violations.length, a: ev.allowedHits, s: ev.stale })}`)
+    expect(ev.violations.length === 6 && ev.allowedHits === 1 && JSON.stringify(ev.stale) === JSON.stringify(['src/nowhere.tsx#X']), `evaluate 應 6 違規 / 1 豁免 / 1 過期,實得 ${JSON.stringify({ v: ev.violations.length, a: ev.allowedHits, s: ev.stale })}`)
     let threw = false
     try { evaluate(r.findings, [{ key: 'src/bad/tree-native.tsx#Trash2', reason: '', spec: 's' }]) } catch { threw = true }
     expect(threw, '空 reason 的允許清單條目應拒收(丟例外)')
@@ -316,7 +342,7 @@ function selftest() {
     for (const p of problems) console.error(`  · ${p}`)
     process.exit(1)
   }
-  console.log(`✓ inline-action-hand-craft-invariant --selftest:5 筆合成違規全部指名、7 種合法寫法 0 筆、允許清單兩面(對得到 / 過期 / 缺理由)、primitive 形狀可見、真實原始碼清空清單後恰好命中 ${allowKeys.length} 筆`)
+  console.log(`✓ inline-action-hand-craft-invariant --selftest:7 筆合成違規全部指名、8 種合法寫法 0 筆、允許清單兩面(對得到 / 過期 / 缺理由)、primitive 形狀可見、真實原始碼清空清單後恰好命中 ${allowKeys.length} 筆`)
 }
 
 // ── CLI ───────────────────────────────────────────────────────────────────────

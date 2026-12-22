@@ -193,6 +193,8 @@ export const SurfaceBody = React.forwardRef<
       'relative flex min-h-0 flex-1 flex-col',
       'after:pointer-events-none after:absolute after:inset-0 after:z-[1]',
       'has-[>[data-slot=surface-body]:focus-visible]:after:focus-ring-inset',
+      // 使用端對捲動層傳 `hidden` = 整個 body 收起:外層跟著不佔位(BL-802;不然留下一塊 flex-1 的空外層)
+      'has-[>[data-slot=surface-body][hidden]]:hidden',
     )}
   >
     <div

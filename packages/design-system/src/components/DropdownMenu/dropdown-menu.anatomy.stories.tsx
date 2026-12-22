@@ -11,6 +11,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, PropRow, Swatch, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/DropdownMenu/設計規格',
@@ -167,7 +168,7 @@ export const Overview = {
 
       {/* Props */}
       <ExampleSection title="Props">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>元件</Th><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -203,7 +204,8 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </div>
   ),
@@ -503,7 +505,7 @@ export const ColorMatrix = {
       <ExampleStack>
         <ExampleSection title="選項的狀態色彩" description="對照各種選項的背景和文字色。切換深色模式時，色塊會一起更新。" />
     {/* Item / Checkbox */}
-    <div className="overflow-x-auto">
+    <ScrollArea>
       <table className="border-collapse">
         <thead><tr><Th>Item 類型</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
         <tbody>
@@ -544,11 +546,12 @@ export const ColorMatrix = {
           ))}
         </tbody>
       </table>
-    </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
 
     {/* Danger */}
     <ExampleSection title="danger item (text-error)">
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse">
           <thead><tr><Th>Item 類型</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
           <tbody>
@@ -571,13 +574,14 @@ export const ColorMatrix = {
             </tr>
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </ExampleSection>
       </ExampleStack>
 
       {/* Icon color rules */}
       <ExampleSection title="Icon 色彩原則">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Icon 角色</Th><Th>顏色 Token</Th><Th>範例</Th></tr></thead>
             <tbody>
@@ -598,7 +602,8 @@ export const ColorMatrix = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </div>
   ),
@@ -617,7 +622,7 @@ export const SizeMatrix = {
     <ExampleStack>
       <ExampleSection title="尺寸與間距" description="Content 的 size 統一控制選項尺寸，列高隨密度調整。" />
     {/* Token comparison table */}
-    <div className="overflow-x-auto">
+    <ScrollArea>
       <table className="border-collapse text-caption">
         <thead><tr>
           <Th>屬性</Th>
@@ -649,11 +654,12 @@ export const SizeMatrix = {
           ))}
         </tbody>
       </table>
-    </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
 
     {/* Floating layer shared specs */}
     <ExampleSection title="浮層規格（所有 size 共用）">
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="text-caption border-collapse">
           <thead><tr><Th>屬性</Th><Th>Token</Th><Th>值</Th></tr></thead>
           <tbody>
@@ -671,7 +677,8 @@ export const SizeMatrix = {
             ))}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </ExampleSection>
 
     {/* Visual preview: all sizes side by side */}

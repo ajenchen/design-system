@@ -1,8 +1,7 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
-// @anatomy-rationale:
+// @anatomy-rationale: 規則主人 = packages/design-system/src/components/Tag/tag.spec.md
 //   StateBehavior covered by ColorMatrix「Dismiss 按鈕色彩」段(default /
 //     hover / active × subtle / solid 兩模式)。Tag 本身是非互動展示元件
-//     ——沒有 hover / focus / active state(對齊 Material Chip / Ant Tag 慣例),
+//     ——沒有 hover / focus / active state,
 //     唯一 interactive 部位是 onRemove button,其狀態色彩集中於 ColorMatrix 比拆 5. 直觀。
 import type { Meta } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
@@ -19,6 +18,7 @@ import {
 } from '@/design-system/tokens/categorical-color'
 import { BpZone, PropRow, Swatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Tag/設計規格',
@@ -192,7 +192,7 @@ export const Overview = {
 
       {/* Props table */}
       <ExampleSection title="Props">
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tag 變體對照表(可橫向捲動)">
+        <ScrollArea aria-label="Tag 變體對照表(可橫向捲動)">
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -208,7 +208,8 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </div>
   ),
@@ -391,7 +392,7 @@ export const ColorMatrix = {
 
       {/* Subtle */}
       <ExampleSection title="Subtle（預設）">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse">
             <thead>
               <tr>
@@ -427,12 +428,13 @@ export const ColorMatrix = {
               })}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* Solid */}
       <ExampleSection title="Solid">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse">
             <thead>
               <tr>
@@ -467,12 +469,13 @@ export const ColorMatrix = {
               })}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* Dismiss action colors */}
       <ExampleSection title="Dismiss 按鈕色彩" description={<>Neutral subtle 走 inline-action 預設色階;有色 subtle / solid 則繼承宿主文字色。Subtle 背景使用 neutral-hover/active,solid 背景使用宿主色相的 hover/active token。</>}>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse text-caption">
             <thead><tr><Th>模式</Th><Th>狀態</Th><Th>Icon 色</Th><Th>Hover 背景</Th></tr></thead>
             <tbody>
@@ -500,7 +503,8 @@ export const ColorMatrix = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -517,7 +521,7 @@ export const SizeMatrix = {
       <ExampleSection title="Size Token 對照" description="搭配欄位時選擇同名尺寸。lg 與 md 的標籤等大，高度獨立於欄位。" />
 
       {/* Token comparison table */}
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse text-caption">
           <thead><tr>
             <Th>屬性</Th>
@@ -558,11 +562,12 @@ export const SizeMatrix = {
             </tr>
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
 
       {/* Visual preview */}
       <ExampleSection title="預覽">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse">
             <thead><tr>
               <Th>Variant</Th>
@@ -587,7 +592,8 @@ export const SizeMatrix = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </ExampleStack>
   ),

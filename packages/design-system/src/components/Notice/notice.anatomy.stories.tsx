@@ -1,5 +1,4 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
-// @anatomy-rationale:
+// @anatomy-rationale: 規則主人 = packages/design-system/src/components/Notice/notice.spec.md
 //   ColorMatrix represented as VariantIconMap — Notice 不擁有底色 / 邊框,只
 //     負責 layout + status icon 選擇。色彩由消費方(Alert subtle shell、Toast
 //     solid bg + data-theme)決定;icon 色 token 由 SUBTLE_ICON_COLOR 對照表
@@ -7,8 +6,7 @@
 //     等同於 ColorMatrix 的功能。Solid 色彩請查 alert.anatomy / toast.anatomy。
 //   SizeMatrix N/A — Notice 是 Toast / Alert 共用的 layout primitive,固定
 //     md tier(text-body 14px、px-4 py-3、gap-2、icon 16px),不隨 density 縮放
-//     ——通知是跨 density 一致的訊息載體,業界共識(Polaris / Material 同樣
-//     單一 size)。Inspector 已展示尺寸藍圖。
+//     ——通知是跨 density 一致的訊息載體,單一 size。Inspector 已展示尺寸藍圖。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import {
@@ -27,6 +25,7 @@ import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { H3, Desc, Td, Th, Swatch } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Internal/Notice/設計規格',
@@ -103,7 +102,7 @@ export const Overview: Story = {
 
       <div>
         <H3>Slot 對照</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -146,12 +145,13 @@ export const Overview: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -212,7 +212,8 @@ export const Overview: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -326,7 +327,7 @@ export const VariantIconMap: Story = {
       <div>
         <H3>預設圖示與顏色</H3>
         <Desc>下表列出淺底 Alert 的圖示色。實心底色由外層主題決定，見<StoryLink kind="Design System/Components/Alert/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -386,7 +387,8 @@ export const VariantIconMap: Story = {
               })}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
     </ExampleStack>
@@ -420,7 +422,7 @@ export const StateBehavior: Story = {
       <div>
         <H3>關閉按鈕的顏色</H3>
         <Desc>按鈕使用 Button 的 dismiss 樣式，圖示為 16px。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -472,7 +474,8 @@ export const StateBehavior: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>

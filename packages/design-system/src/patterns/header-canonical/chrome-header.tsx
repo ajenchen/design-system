@@ -215,8 +215,9 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
               「toggle button的容器右側應該要有分隔線吧該分隔線在sidebar收合時，會跟sidebar右側的分隔線連成一線」
               → 線要從頁首頂一路畫到底線,底線下面就是側欄的右邊線。只畫控制項那一段(items-center 下左格高 = 鈕高 28)上下會各斷約 10px。
               畫法:self-stretch 撐滿內容框;-mt-px 往上抵掉頁首的 pt-px(否則頁首頂那 1 列沒有線);
-              自己再補 pt-px,置中格才跟右邊那一格同一個(總高 − 2,鈕中線 = 總高 ÷ 2,同檔頭契約)。 */}
-          <div className="-mt-px flex w-[var(--sidebar-width-icon)] shrink-0 items-center justify-center self-stretch border-r border-divider pt-px">
+              自己再補 pt-px,置中格才跟右邊那一格同一個(總高 − 2,鈕中線 = 總高 ÷ 2,同檔頭契約)。
+              data-header-rail:不帶樣式的記號,閘 header-tabs-slot-invariants H4 靠它認左格(不認框線 class,BL-653)。 */}
+          <div data-header-rail="" className="-mt-px flex w-[var(--sidebar-width-icon)] shrink-0 items-center justify-center self-stretch border-r border-divider pt-px">
             {leadingRail}
           </div>
           {/* Main:flex-1 + px-loose(沿用 header 既有左右 padding canonical)+ gap-2 */}

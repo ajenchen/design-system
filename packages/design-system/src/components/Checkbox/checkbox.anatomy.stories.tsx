@@ -5,6 +5,7 @@ import { CheckboxGroup } from './checkbox-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { PropRow, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Checkbox/設計規格',
@@ -170,7 +171,7 @@ export const Overview = {
 
       {/* Props table */}
       <ExampleSection title="Props">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -188,7 +189,8 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </div>
   ),
@@ -367,7 +369,7 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleSection title="勾選與互動狀態" description="半選與全選共用底色，以橫槓和勾號區分。">
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse">
           <thead><tr><Th>State</Th>{INTERACTION_STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
           <tbody>
@@ -389,7 +391,8 @@ export const ColorMatrix = {
             ))}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </ExampleSection>
   ),
 }
@@ -405,7 +408,7 @@ export const SizeMatrix = {
       <ExampleSection title="方框、圖示與列高" />
 
       {/* Token comparison table */}
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse text-caption">
           <thead><tr>
             <Th>屬性</Th>
@@ -431,11 +434,12 @@ export const SizeMatrix = {
             ))}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
 
       {/* Visual preview: unchecked + checked per size */}
       <ExampleSection title="預覽">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse">
             <thead><tr>
               <Th>Size</Th>
@@ -457,7 +461,8 @@ export const SizeMatrix = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </ExampleStack>
   ),

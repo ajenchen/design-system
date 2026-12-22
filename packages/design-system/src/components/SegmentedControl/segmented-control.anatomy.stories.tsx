@@ -11,6 +11,7 @@ import { AlignLeft, AlignCenter, AlignRight, List, LayoutGrid, Calendar } from '
 import { SegmentedControl, SegmentedControlItem } from './segmented-control'
 import { Badge } from '@/design-system/components/Badge/badge'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta<React.ComponentProps<typeof SegmentedControl> & { iconOnly?: boolean }> = {
   title: 'Design System/Components/SegmentedControl/設計規格',
@@ -37,7 +38,7 @@ export const Overview: Story = {
 
       <div>
         <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -61,7 +62,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -120,7 +122,7 @@ export const SizeMatrix: Story = {
     <div className="flex flex-col gap-8">
       <div>
         <H3>四種尺寸與欄位高度</H3>
-        <div className="overflow-x-auto mb-4">
+        <ScrollArea className="mb-4">
           <table className="text-caption border-collapse">
             <thead><tr><Th>Size</Th><Th>Token</Th><Th>Padding</Th><Th>字體</Th><Th>Icon</Th></tr></thead>
             <tbody>
@@ -130,7 +132,8 @@ export const SizeMatrix: Story = {
               <tr><Td mono>lg</Td><Td mono>--field-height-lg</Td><Td mono>px-3</Td><Td>text-body-lg</Td><Td mono>20</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
         <div className="flex flex-col gap-4">
           {(['xs', 'sm', 'md', 'lg'] as const).map(size => (
             <div key={size} className="flex items-center gap-4">
@@ -154,7 +157,7 @@ export const StateBehavior: Story = {
     <div className="flex flex-col gap-8">
       <div>
         <H3>視覺狀態對照</H3>
-        <div className="overflow-x-auto mb-4">
+        <ScrollArea className="mb-4">
           <table className="text-caption border-collapse">
             <thead><tr><Th>State</Th><Th>Bg</Th><Th>Text</Th><Th>Border</Th><Th>Z-index</Th></tr></thead>
             <tbody>
@@ -164,7 +167,8 @@ export const StateBehavior: Story = {
               <tr><Td>Disabled</Td><Td>bg-surface(不變)</Td><Td>text-fg-disabled</Td><Td>border-border(不變,hover 鎖定)</Td><Td>—</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-4">
             <span className="text-caption text-fg-muted w-32">可選取</span>

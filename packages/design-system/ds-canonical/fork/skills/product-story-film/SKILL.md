@@ -96,7 +96,7 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 
 0. **準備**
    - 把 repo 複製到 scratch，依 lockfile 安裝，把產品跑起來。
-   - `bash scripts/init_project.sh <workdir> <repo副本>`：建立專案資料夾，把剪輯引擎複製進 `<workdir>/video/`，並在那裡依 lockfile 安裝套件（這是唯一安裝引擎套件的步驟）。
+   - `bash scripts/init_project.sh <workdir> <repo副本>`：建立專案資料夾，把剪輯引擎複製進 `<workdir>/video/`，並在那裡依 lockfile 安裝套件；設計系統用產品 repo 鎖的那一版（引擎自己不帶版本）。這是唯一安裝引擎套件的步驟。
 1. **研究與選題**：先把產品弄懂，再決定要講什麼故事。任何產品都一樣（一個 app、一組相連的產品、一個工具或一項能力）：產品檔案寫完才選故事。
    - **先讀產品 repo 的 `docs/film/product-facts.md`**（沒有就照 `references/product-facts-template.md` 建一份）：
      - 觀眾、旁白、已經認可的成片，是已經定案的事。

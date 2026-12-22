@@ -3,9 +3,9 @@
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#Link 狀態 「**連結盒子 = 網址文字本身**：連結只有文字那麼寬，太長時縮到欄寬並截斷；不撐滿整行」 sha:9ccf38c58b40
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#Link 狀態 「**點擊範圍 = 框裡 Pencil 以外全部**」 sha:9ccf38c58b40
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#Link 狀態 「**能編輯的地方,Pencil = 滑鼠唯一的編輯入口**」 sha:9ccf38c58b40
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Navigate-valued cell 通用類別 「試算表模式格游標停在這格時 Enter / F2 = 焦點進到格裡的連結(不是進編輯),Tab 到 Pencil,F2 / Esc 回格導覽」 sha:b728be18a921
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Navigate-valued cell 通用類別 「試算表模式格游標停在這格時 Enter / F2 = 焦點進到格裡的連結(不是進編輯),Tab 到 Pencil,F2 / Esc 回格導覽」 sha:1701395da768
  * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),data-table.spec.md#Navigate-valued cell 通用類別 規範字沒變,判定不用改;改到的字:「**可開啟的文字欄(`type: 'title'` + `meta.onRowOpen(row)` / `meta.getRowHref(row)`;user 2026-11-27 定案(原話(逐字)」「就是要跟網址欄同一套，只是因為詳情都是內部連結，所以標題預設是foreground顏色,hover才會變成link的顏色」「,對話紀錄 e3ca5721-1922-4648-86a1-bae64e9f6a55.jsonl:5263),2026-11-29 實作;消費者依情境選用)**:值是一段文字、點了開該筆詳情的欄(例:任務標題)= **與網址欄同一套** —— 點文字開詳情(點擊範圍同第 1 條:格裡鉛筆以外,滑過整格就是滑過它)、能編輯時滑過出現鉛筆、點鉛筆才編輯,第 1–4 條全繼承;**因詳情是內部連結,標題靜止為 foreground 字色(`text-foreground`)、滑過才換連結色**(`text-primary`,`../../tokens/color/color.spec.md`」「文字連結」「那一列)。」
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式 「**格裡的控件自己畫焦點框時,格游標框不畫;格游標跟著鍵盤焦點走**」 sha:838dc3892bdb
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式 「**格裡的控件自己畫焦點框時,格游標框不畫;格游標跟著鍵盤焦點走**」 sha:8fcb53476c50
  * @implements-reviewed 2026-12-17: 這版只改「格裡的控件自己畫焦點框時」那一列最後說明實作位置的一句(新字「實作:圖層根節點上的標記(`data-table-interaction-layer.tsx` `useCellControlFocusMark`,焦點 / 按鍵 / 指標按下後、下一次繪製前重讀)+ `data-table.css` 據此收起 + `data-table.tsx` 根節點 `onFocus`;2026-12-17 起不寫成掛在表格根節點的 `:has()`(格游標在時每插 / 拔一個節點整張表重算樣式,`data-table-scroll-performance.spec.md` 六之三)」):收起規則從掛在表格根節點的 `:has()` 改成圖層根節點上的標記,什麼時候收起、什麼時候回來都沒變(BL-011);本檔引的句子與判定都沒動
  * @implements-reviewed 2026-12-12: 段內「控件的懸停回饋形狀 ≡ 命中區」「判斷流程」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
  * @implements-reviewed 2026-12-12: 「**連結盒子 = 網址文字本身**：連結只有文字那麼寬，太長時縮到欄寬並截斷；不撐滿整行」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
@@ -13,6 +13,8 @@
  * @implements-reviewed 2026-12-12: 「**格裡的控件自己畫焦點框時,格游標框不畫;格游標跟著鍵盤焦點走**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-11: 「Navigate-valued cell 通用類別」換行那句改成「換行欄讓不寫 `verticalAlign` 的表照第一行規則靠上」並補「明寫 `"middle"` 照做置中,BL-428」(0.1.0-beta.162);只動換行欄的垂直對齊說明,本檔判的連結盒子寬度、點擊範圍、鉛筆入口與試算表 Enter / F2 沒變,判定不用改
  * @implements-reviewed 2026-12-12: 段內前置節點那句的出處改寫成「同一支閘的 L13」(L13 是本閘的案例編號,原寫法被 owner-claims C6(f) 當成解析不到檔的行號;BL-315 搬檔改寫到這一行的腳本路徑後才算新寫的行),規則沒改,判定不用改
+ * @implements-reviewed 2026-12-22: 「2026-10-28 user 選乙'(原話」補上逐字(BL-269);本檔引的句子一字未改
+ * @implements-reviewed 2026-12-22: 「user 2026-09-26 同意三條改法(原話」補上逐字(BL-269);本檔引的句子一字未改
  * @gate-contract
  *   保證: LinkInput 各模式與表格連結格的連結盒子只有網址文字那麼寬;網址框裡鉛筆以外點了開連結、鉛筆是滑鼠唯一的編輯入口(L2 / L10,2026-11-06 起);試算表 Enter / F2 進到格裡的控件、F2 / Esc 回格導覽;一般模式編輯結束焦點回打開編輯的那個東西;每種格的編輯器名字 = 欄標題(而且欄標題不是型別註記);鉛筆是 16px 無框行內按鈕;不合法網址存進去顯示成一般文字;
  *        2026-10-21 起(r1b DT-01 / DT-02 / DT-03 / NEW-1 / DT-07):連結(表格兩種模式、LinkInput 唯讀 / 檢視)與可拖的欄頭,鍵盤焦點框四邊真的畫出來(截圖比對,L8);

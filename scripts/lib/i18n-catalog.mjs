@@ -147,13 +147,21 @@ function valueTypeText(checker, type, where) {
 const lit = (node) => (node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) ? node.text : null)
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 
+/** 取屬性:`X.y` 或 `X['y-z']`(字串字面值的鍵;BL-749)→ 屬性名;不是這兩種 → null */
+const accessKey = (node) => (ts.isPropertyAccessExpression(node) ? node.name.text : ts.isElementAccessExpression(node) ? lit(node.argumentExpression) : null)
+/** 識別字或取屬性:預設字可以跟到宣告的寫法 */
+const isRef = (node) => ts.isIdentifier(node) || accessKey(node) !== null
+/** 取屬性節點拿符號用的那一個子節點 */
+const symbolNode = (node) => (ts.isPropertyAccessExpression(node) ? node.name : ts.isElementAccessExpression(node) ? node.argumentExpression : node)
+
 /** 走到宣告的初始值(別名 → 原宣告;變數 → initializer;物件屬性 → initializer;`as` / `satisfies` 包著的剝掉)。 */
 function initializerOf(checker, node) {
-  // `X.y`:先從物件那一側的初始值按屬性名找(常數標成介面型別時,屬性的符號會指到介面宣告、不是物件字面值)
-  if (ts.isPropertyAccessExpression(node)) {
+  // `X.y` / `X['y']`:先從物件那一側的初始值按屬性名找(常數標成介面型別時,屬性的符號會指到介面宣告、不是物件字面值)
+  const key = accessKey(node)
+  if (key !== null) {
     const obj = initializerOf(checker, node.expression)
     if (obj && ts.isObjectLiteralExpression(obj)) {
-      const prop = obj.properties.find((p) => ts.isPropertyAssignment(p) && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) && p.name.text === node.name.text)
+      const prop = obj.properties.find((p) => ts.isPropertyAssignment(p) && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) && p.name.text === key)
       if (prop) {
         let init = prop.initializer
         while (init && (ts.isAsExpression(init) || ts.isSatisfiesExpression(init) || ts.isParenthesizedExpression(init))) init = init.expression
@@ -161,7 +169,7 @@ function initializerOf(checker, node) {
       }
     }
   }
-  let sym = checker.getSymbolAtLocation(ts.isPropertyAccessExpression(node) ? node.name : node)
+  let sym = checker.getSymbolAtLocation(symbolNode(node))
   if (!sym) return null
   if (sym.flags & ts.SymbolFlags.Alias) sym = checker.getAliasedSymbol(sym)
   const decl = sym.valueDeclaration ?? sym.declarations?.[0]
@@ -179,7 +187,7 @@ function markDefaultsObject(checker, expr, mark, seen = new Set()) {
   while (node && (ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node))) node = node.expression
   if (!node || seen.has(node)) return
   seen.add(node)
-  if (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) {
+  if (isRef(node)) {
     const init = initializerOf(checker, node)
     if (init) markDefaultsObject(checker, init, mark, seen)
     return
@@ -188,7 +196,7 @@ function markDefaultsObject(checker, expr, mark, seen = new Set()) {
   if (ts.isObjectLiteralExpression(node)) {
     for (const p of node.properties) {
       if (ts.isSpreadAssignment(p)) markDefaultsObject(checker, p.expression, mark, seen)
-      else if (ts.isPropertyAssignment(p) && (ts.isIdentifier(p.initializer) || ts.isPropertyAccessExpression(p.initializer))) markDefaultsObject(checker, p.initializer, mark, seen)
+      else if (ts.isPropertyAssignment(p) && isRef(p.initializer)) markDefaultsObject(checker, p.initializer, mark, seen)
     }
   }
 }
@@ -198,7 +206,7 @@ function markDefaultValue(checker, expr, mark) {
   mark(expr)
   let node = expr
   while (node && (ts.isAsExpression(node) || ts.isParenthesizedExpression(node))) node = node.expression
-  if (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) {
+  if (isRef(node)) {
     const init = initializerOf(checker, node)
     if (init) mark(init)
   }
@@ -208,7 +216,7 @@ function markDefaultValue(checker, expr, mark) {
 function defaultTextOf(checker, node) {
   let n = node
   while (n && (ts.isAsExpression(n) || ts.isParenthesizedExpression(n))) n = n.expression
-  if (ts.isIdentifier(n) || ts.isPropertyAccessExpression(n)) { const init = initializerOf(checker, n); if (init) return defaultTextOf(checker, init) }
+  if (isRef(n)) { const init = initializerOf(checker, n); if (init) return defaultTextOf(checker, init) }
   return n.getText()
 }
 

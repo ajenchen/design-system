@@ -1,14 +1,14 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
-// @anatomy-rationale:
+// @anatomy-rationale: 規則主人 = packages/design-system/src/components/Toast/toast.spec.md
 //   SizeMatrix N/A — Toast 消費 Notice primitive,固定 md tier(text-body 14px、
 //     px-4 py-3、icon 16px),不提供 size prop——通知是跨 density 一致的訊息
-//     載體(對齊 Polaris / Material / Sonner 共識)。Toast 本身無尺寸決策,
+//     載體。Toast 本身無尺寸決策,
 //     由 sonner Provider 控制 viewport position 與 stacking。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { toast, Toaster } from './toast'
 import { Button } from '@/design-system/components/Button/button'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Toast/設計規格',
@@ -32,7 +32,7 @@ export const Overview: Story = {
 
       <div>
         <H3>通知參數（ToastOptions）</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Field</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -47,7 +47,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -130,7 +131,7 @@ export const ContainerArchitecture: Story = {
       <div>
         <H3>陰影跟著頁面，文字配合底色</H3>
         <Desc>把陰影放在最外層，可避免亮色頁面上的深色通知套用過重的陰影。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Layer</Th><Th>Class</Th><Th>作用</Th></tr></thead>
             <tbody>
@@ -139,7 +140,8 @@ export const ContainerArchitecture: Story = {
               <tr><Td>3. Theme layer</Td><Td mono>data-theme + text-foreground</Td><Td>依內容主題決定圖示與文字顏色</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </ExampleStack>
   ),
@@ -151,7 +153,7 @@ export const ColorMatrix: Story = {
     <ExampleStack>
       <div>
         <H3>各類通知的底色與內容主題</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Variant</Th><Th>Bg</Th><Th>data-theme</Th><Th>視覺</Th></tr></thead>
             <tbody>
@@ -162,7 +164,8 @@ export const ColorMatrix: Story = {
               <tr><Td mono>error</Td><Td><TokenCell token="--error" display="bg-error(outer)" /></Td><Td mono>"dark"(inner)</Td><Td>橘底白字</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
         <p className="text-footnote text-fg-muted mt-3">neutral/success 的 bg + data-theme 在同一層,因為 <code>bg-surface-raised</code> 需要跟 data-theme 一起翻轉。</p>
       </div>
 
@@ -193,7 +196,7 @@ export const StateBehavior: Story = {
     <div className="flex flex-col gap-10">
       <div>
         <H3>顯示與關閉</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>階段</Th><Th>觸發</Th><Th>行為</Th><Th>Token / 數值</Th></tr></thead>
             <tbody>
@@ -203,7 +206,8 @@ export const StateBehavior: Story = {
               <tr><Td mono>Pause on hover</Td><Td>Hover 任一 toast</Td><Td>暫停倒數，移開後繼續</Td><Td mono>sonner 預設開啟</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>

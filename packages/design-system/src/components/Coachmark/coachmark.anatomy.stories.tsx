@@ -7,6 +7,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Coachmark/設計規格',
@@ -62,7 +63,7 @@ export const Overview: Story = {
 
       <div>
         <H3>各區顯示條件</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>區塊</Th><Th>條件渲染</Th><Th>Padding</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -71,12 +72,13 @@ export const Overview: Story = {
               <tr><Td>Footer</Td><Td mono>step || onSkip || onNext || onPrev</Td><Td mono>PopoverFooter(px-loose py-tight)</Td><Td>justify-between(不是 justify-end);上方不畫分隔線(PopoverFooter 預設有,這裡用 !border-t-0 拿掉)</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -101,7 +103,8 @@ export const Overview: Story = {
               <tr><Td mono>className</Td><Td mono>string</Td><Td mono>'w-80 p-0 overflow-hidden'</Td><Td>預設寬 320px(比 Popover 的 w-72 寬,因放 media + 多行文字)</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -155,7 +158,7 @@ export const Inspector: Story = {
 
         <div>
           <H3>檢閱設定</H3>
-          <div className="overflow-x-auto">
+          <ScrollArea>
             <table className="text-caption border-collapse w-full">
               <thead><tr><Th>類別</Th><Th>Token / 值</Th></tr></thead>
               <tbody>
@@ -181,7 +184,8 @@ export const Inspector: Story = {
                 <tr><Td>Layout-space</Td><Td mono>繼承 Popover(鎖 layout-space md;ui-size 跟觸發點那一區)</Td></tr>
               </tbody>
             </table>
-          </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         </div>
       </div>
     )
@@ -199,7 +203,7 @@ export const ColorMatrix: Story = {
         <Desc>
           背景、邊框與陰影沿用 Popover。圖片區另有底色，步驟計數採次要文字色。
         </Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>區塊</Th><Th>Token</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -211,7 +215,8 @@ export const ColorMatrix: Story = {
               <tr><Td>Step 計數</Td><Td><TokenCell token="--fg-secondary" display="text-fg-secondary" /></Td><Td>footer 左側數字(tabular-nums)</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -226,7 +231,7 @@ export const SizeMatrix: Story = {
       <div>
         <H3>卡片寬度與圖片高度</H3>
         <Desc>預設寬度為 <code>w-80</code>（320px）。圖片高度等於可用寬度除以 <code>mediaRatio</code>，超出範圍的部分會裁掉。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>用途</Th><Th>mediaRatio</Th><Th>圖片寬 320px 時的高度</Th></tr></thead>
             <tbody>
@@ -235,7 +240,8 @@ export const SizeMatrix: Story = {
               <tr><Td>方形插圖</Td><Td mono>1</Td><Td>320px</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -308,7 +314,7 @@ export const StateBehavior: Story = {
           <Desc>
             計數靠左，按鈕靠右。沒有計數與可用動作時省略頁腳。
           </Desc>
-          <div className="overflow-x-auto">
+          <ScrollArea>
             <table className="text-caption border-collapse">
               <thead><tr><Th>情境</Th><Th>Footer 渲染</Th></tr></thead>
               <tbody>
@@ -319,7 +325,8 @@ export const StateBehavior: Story = {
                 <tr><Td>isLastStep + onNext + onPrev</Td><Td>「上一步」與「完成」</Td></tr>
               </tbody>
             </table>
-          </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         </div>
 
       </div>

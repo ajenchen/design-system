@@ -1,11 +1,10 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
-// @anatomy-rationale:
+// @anatomy-rationale: 規則主人 = packages/design-system/src/components/Tooltip/tooltip.spec.md
 //   ColorMatrix N/A — Tooltip 色彩固定(--tooltip bg + white text,內部 wrapper
 //     強制 data-theme="dark"),無 variant × state 色彩矩陣。所有色彩 token 已
 //     於 Inspector「Token Details」面板列出。
 //   SizeMatrix N/A — Tooltip 不提供 size prop;尺寸固定 text-body(14px)+
-//     px-3 py-2 + max-w-[280px],對齊 Polaris / Material / Atlassian「tooltip
-//     是 micro UI、不縮放」共識。
+//     px-3 py-2 + max-w-[280px]
+//     ——tooltip 是 micro UI、不縮放。
 //   StateBehavior represented as PlacementReference + Inspector — Tooltip 無
 //     hover / focus / active(自身就是 hover affordance);實際行為差異在
 //     placement(top / right / bottom / left + 動畫方向)由 PlacementReference(3.)
@@ -19,6 +18,7 @@ import { Button } from '../Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { PropRow, Swatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, SectionDescription } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Tooltip/設計規格',
@@ -109,7 +109,7 @@ export const Overview = {
 
       {/* Composition parts */}
       <ExampleSection title="組合零件">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>零件</Th><Th>元素</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -123,12 +123,13 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* Props */}
       <ExampleSection title="Props（TooltipContent）">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -143,7 +144,8 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       <ExampleSection title="連續查看提示" paragraph>
@@ -317,7 +319,7 @@ export const PlacementReference = {
       <ExampleSection title="動畫" description="依實際顯示方向滑入。">
         {/* 表格與它下方那句說明是 labeling(說明級的字替緊鄰的表格補一句)→ tight(layoutSpace.spec.md「親疏 3 級」Functional 交互的 labeling) */}
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Side</Th><Th>進場動畫</Th><Th>出場動畫</Th></tr></thead>
             <tbody>
@@ -332,7 +334,8 @@ export const PlacementReference = {
               <tr><Td mono>共通</Td><Td mono>fade-in-0 + zoom-in-95</Td><Td mono>fade-out-0 + zoom-out-95</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
         <SectionDescription>縮放原點由 --radix-tooltip-content-transform-origin 決定。</SectionDescription>
         </div>
       </ExampleSection>

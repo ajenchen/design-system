@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from "react"
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group"
 import { Circle } from "lucide-react"
@@ -20,7 +19,7 @@ import { hasSlotContent } from '@/design-system/lib/slot-content'
 // RadioGroup mode='view' 時:Group 不渲染 Radix primitive(無 radio 視覺),
 // 改由 RadioGroup 本體 walk props.children,找 control.value === selectedValue 的
 // SelectionItem,把它的 label 渲染為單一純文字 span(其他選項不顯示)。
-// 對齊 Carbon read-only single-select(只顯示 selected 內容)+ Airtable / Notion read-only。
+// 唯讀單選只顯示選中的內容。
 // 實作在 RadioGroup forwardRef 內(見下方 mode === 'view' 分支)。
 
 // ── RadioGroup ──────────────────────────────────────────────────────────────
@@ -35,7 +34,7 @@ export interface RadioGroupProps
    *   edit     — 一般可互動 RadioGroup(預設)
    *   view     — **純展示**:不渲染 Radix Root / 任何 radio 視覺;RadioGroup 本體 walk
    *              children,僅 control.value === group.value 那筆把 label 渲染為純文字 span。
-   *              對齊 Carbon read-only / DataTable single-select cell read mode。
+   *              同 DataTable 單選格的唯讀長相。
    *   readonly — standalone:ReadonlyContext 傳 items 鎖互動保留視覺;Field 內:灰框 + 選中項 label(不渲染 radio 群組)
    *   disabled — 同 RadioGroupPrimitive.Root disabled 屬性
    */
@@ -118,7 +117,7 @@ const RadioGroup = React.forwardRef<
     else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = element
   }, [ref])
   // mode='view' — 純展示 selected option 的 label,不渲染任何 radio control 視覺。
-  // 對齊 Carbon read-only single-select(只顯示 selected 內容)+ Airtable / Notion read-only。
+  // 唯讀單選只顯示選中的內容。
   // 實作:walk children 找 control.value === selectedValue 的 SelectionItem,render label plain text。
   // (不用 context dispatch 給 RadioGroupItem — SelectionItem layout wrapper 仍會渲染所有 item label)
   // 2026-07-04 修:view / readonly-in-Field 分支的 <div> 原丟棄剩餘 props(id/data-*/aria-*)

@@ -14,6 +14,7 @@ import { DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from 
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 /**
  * SplitButton 設計規格 —— 四型的接縫、箭頭鈕的寬、選單以整組為基準。
@@ -204,12 +205,13 @@ export const SizeMatrix: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="四個尺寸" description="高度、字級、主圖示與內距都是 Button 的。有字的箭頭鈕是正方形；只有圖示的箭頭鈕寬同箭頭（xs、sm、md 是 10，lg 是 12）。" />
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse text-caption">
           <thead><tr><Th>尺寸</Th><Th>有字(tertiary)</Th><Th>箭頭鈕 寬 × 高</Th><Th>只有圖示(text)</Th><Th>箭頭鈕 寬 × 高</Th><Th>箭頭盒</Th></tr></thead>
           <tbody>{SIZES.map((s) => <SizeRow key={s} size={s} />)}</tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </ExampleStack>
   ),
 }
@@ -275,7 +277,7 @@ export const StateBehavior: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="哪一半變、誰往上疊" description="兩半各自是 Button 的狀態。滑過、鍵盤聚焦、選單開著的那一半往上疊，共用的框與焦點框才完整露出。" />
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse text-caption">
           <thead><tr><Th>狀態</Th><Th>主鈕</Th><Th>箭頭鈕</Th><Th>範例</Th></tr></thead>
           <tbody>
@@ -286,7 +288,8 @@ export const StateBehavior: Story = {
             <tr><Td>停用</Td><Td>停用(兩半一起)</Td><Td>停用(兩半一起;不提供只停一半)</Td><Td><SplitButton variant="tertiary" size="sm" disabled disabledReason="報表還在產生中" menuLabel="其他匯出格式" menu={EXPORT_MENU}>匯出 Excel</SplitButton></Td></tr>
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
       <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
         <SplitButton variant="secondary" menuLabel="更多建立方式" menu={CREATE_MENU}>建立任務</SplitButton>
         <SplitButton variant="tertiary" menuLabel="更多建立方式" menu={CREATE_MENU}>建立任務</SplitButton>

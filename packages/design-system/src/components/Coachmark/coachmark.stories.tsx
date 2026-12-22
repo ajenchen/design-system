@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Sparkles, Bot, Users, FolderPlus, Keyboard, MousePointer2, Command, Save } from 'lucide-react'
@@ -45,7 +44,7 @@ export const FeatureDiscovery: Story = {
   },
 }
 
-// ── Multi-step Tour: Linear/Notion/Figma onboarding ─────────────────────────
+// ── Multi-step Tour ─────────────────────────
 
 const tourSteps = [
   {
@@ -80,7 +79,6 @@ const tourSteps = [
  * `open=false`)→ Radix 內部動畫未結束前無法相信新 Coachmark 的 open=true;step-1 Coachmark
  * Radix 狀態 race → 直接不開,使用者看到按了「下一步」卡片就不見。
  * 修法:**只 active step render Coachmark wrapper**,Radix 每 step 視為 fresh mount,無 race。
- * 對齊 Ant Tour / Shepherd.js / Joyride 世界級多步驟 tour pattern。
  * 錨點:目前那一步的錨點是卡片的觸發點(點它開關卡片);其他錨點點下去 = 在那一步打開卡片(2026-10-28,錨點不再是點了沒反應的按鈕;
  * 同設計原則頁「點錨點看卡片」)。導覽結束後不另做「重新開始」入口(user 08-07「讓使用者去找原本的觸發點不好嗎？」)。
  */
@@ -137,7 +135,7 @@ export const MultiStepTour: Story = {
   render: () => <StepTour steps={tourSteps} kind="new-features" />,
 }
 
-// ── Multi-step Tips: 鍵盤快捷鍵教學(Linear / Figma 風格)───────────────────
+// ── Multi-step Tips: 鍵盤快捷鍵教學 ───────────────────
 
 const tipSteps = [
   {
@@ -213,7 +211,7 @@ function SwimlaneIllustration() {
 }
 
 /**
- * Jira 式 Sprint 看板頁 + 右下角的新功能介紹:不傳錨點(children),卡片進頁面就出現(這裡受控;非受控傳 defaultOpen)。
+ * Sprint 看板頁 + 右下角的新功能介紹:不傳錨點(children),卡片進頁面就出現(這裡受控;非受控傳 defaultOpen)。
  * 「儲存檢視」跳一則 Toast:Toast 暫時蓋在卡片上、消失後卡片完整露出(兩邊都不讓位,toast.spec.md「落點」〔UD-H31〕)。
  */
 function SprintBoardPage() {

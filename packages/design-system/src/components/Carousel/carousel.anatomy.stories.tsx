@@ -11,6 +11,7 @@ import {
 import { CITY_PHOTOS, demoPhoto } from './_carousel-demo'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Carousel/設計規格',
@@ -69,7 +70,7 @@ export const Overview: Story = {
 
       <div>
         <H3>結構說明</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>區塊</Th><Th>角色</Th><Th>關鍵 CSS</Th></tr></thead>
             <tbody>
@@ -81,12 +82,13 @@ export const Overview: Story = {
               <tr><Td mono>CarouselDots</Td><Td>底部中央指示器(scrollSnaps &gt; 1 才渲染)</Td><Td mono>absolute bottom-3 left-1/2</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>屬性速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -100,7 +102,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -175,7 +178,7 @@ export const ColorMatrix: Story = {
       <div>
         <H3>切換箭頭</H3>
         <Desc>預設使用圓形 tertiary 按鈕，底色和邊框沿用 Button，沒有額外陰影。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>State</Th><Th>Fill</Th><Th>Stroke</Th><Th>Shadow</Th><Th>Opacity</Th></tr></thead>
             <tbody>
@@ -216,13 +219,14 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>照片上的指示點</H3>
         <Desc>目前的指示點較寬，指標移入時保持原色。其他指示點在移入時提高不透明度。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>State</Th><Th>Width × Height</Th><Th>Fill</Th><Th>視覺樣本</Th></tr></thead>
             <tbody>
@@ -258,7 +262,8 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -275,7 +280,7 @@ export const SizeMatrix: Story = {
       <div>
         <H3>固定尺寸</H3>
         <Desc>箭頭沿用按鈕尺寸，指示點維持固定大小。圖片高度由外層版面或長寬比決定。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>元素</Th><Th>Size</Th><Th>理由</Th></tr></thead>
             <tbody>
@@ -317,7 +322,8 @@ export const SizeMatrix: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),

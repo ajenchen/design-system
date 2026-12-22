@@ -11,6 +11,7 @@ import {
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, PropRow, Swatch, TkVal, TokenAnnotation, INPUT_ZONES as Z } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/DatePicker/設計規格',
@@ -106,7 +107,7 @@ const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) =
 
 // 「月曆與日期格配色」對照表的 class 欄:直接讀 DateGrid 畫格陣用的那一份(DATE_GRID_CLASSNAMES 等),不手抄 ——
 // 先前手抄的星期列 h-7、面板 p-3 在實作改掉後一直留在這張表上(BL-384)。`pick` 只從同一串裡挑出這一列要看的那幾個 class。
-// 不換行(同 Td):長 class 串由表格外層的 overflow-x-auto 橫向捲動;break-all 會把這一欄擠成一字一行(實量頁高 911 → 6634)。
+// 不換行(同 Td):長 class 串由表格外層的 ScrollArea 橫向捲動;break-all 會把這一欄擠成一字一行(實量頁高 911 → 6634)。
 const pick = (classes: string, keep: (token: string) => boolean = () => true) =>
   classes.split(/\s+/).filter((token) => token && keep(token)).join(' ')
 const ClassTd = ({ entries }: { entries: Array<[key: string, classes: string]> }) => (
@@ -200,7 +201,7 @@ export const Overview = {
 
       {/* Props table */}
       <ExampleSection title="Props">
-        <div tabIndex={0} aria-label="DatePicker 屬性表" className="overflow-x-auto">
+        <ScrollArea aria-label="DatePicker 屬性表">
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -221,7 +222,8 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </div>
   ),
@@ -447,7 +449,7 @@ export const ColorMatrix = {
 
       {/* Edit mode states */}
       <ExampleSection title="edit 模式 — 狀態變化">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse">
             <thead><tr><Th>State</Th><Th>預覽</Th><Th>色彩 Token</Th></tr></thead>
             <tbody>
@@ -471,12 +473,13 @@ export const ColorMatrix = {
               })}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* readonly & disabled */}
       <ExampleSection title="readonly / disabled — 單一視覺狀態">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse">
             <thead><tr><Th>Mode</Th><Th>預覽</Th><Th>色彩 Token</Th></tr></thead>
             <tbody>
@@ -493,12 +496,13 @@ export const ColorMatrix = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* Icon color rules */}
       <ExampleSection title="Icon 色彩規則">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse text-caption">
             <thead><tr><Th>元素</Th><Th>角色</Th><Th>default</Th><Th>hover</Th><Th>disabled</Th></tr></thead>
             <tbody>
@@ -518,7 +522,8 @@ export const ColorMatrix = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -535,7 +540,7 @@ export const SizeMatrix = {
       <ExampleSection title="Size Token 對照" description="欄位與同尺寸按鈕等高。lg 的圖示從 16px 增至 20px。" />
 
       {/* Token comparison table */}
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse text-caption">
           <thead><tr>
             <Th>屬性</Th>
@@ -567,11 +572,12 @@ export const SizeMatrix = {
             ))}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
 
       {/* Visual preview — all sizes × all modes */}
       <ExampleSection title="預覽 — Size × Mode">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse">
             <thead><tr>
               <Th>Size</Th>
@@ -594,7 +600,8 @@ export const SizeMatrix = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -640,7 +647,7 @@ export const StateBehavior = {
 
         {/* Format options */}
         <ExampleSection title="日期格式與語系">
-          <div className="overflow-x-auto">
+          <ScrollArea>
             <table className="border-collapse text-caption">
               <thead><tr><Th>設定</Th><Th>readonly 預覽</Th><Th>view 預覽</Th></tr></thead>
               <tbody>
@@ -678,7 +685,8 @@ export const StateBehavior = {
                 </tr>
               </tbody>
             </table>
-          </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         </ExampleSection>
 
         {/* DatePicker.Range view:formatRange(date-picker.spec.md「區間檢視合併(formatRange)」) */}
@@ -686,7 +694,7 @@ export const StateBehavior = {
           title="區間檢視 — formatRange 把起訖寫成一段（同一天合併）"
           description="formatRange 僅在 view 且兩端都有值時合併。相同的日期只顯示一次，跨日保留兩個日期。"
         >
-          <div className="overflow-x-auto">
+          <ScrollArea>
             <table className="border-collapse text-caption">
               <thead><tr><Th>行程</Th><Th>預設（兩段）</Th><Th>formatRange</Th></tr></thead>
               <tbody>
@@ -699,7 +707,8 @@ export const StateBehavior = {
                 ))}
               </tbody>
             </table>
-          </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
           <span className="text-[11px] text-fg-muted">合併與退回兩段時日期都寫成兩位數月日（瀏覽器在區間裡丟掉的零補回）、時間 12 / 24 小時跟語系（zh-TW「上午10:00」、en-US「10:00 AM」）—— 與預設兩段同一套寫法；判定表見 date-picker.spec.md「區間檢視合併（formatRange）」。結束日照舊是「含」。</span>
         </ExampleSection>
 
@@ -758,7 +767,7 @@ export const CalendarTokens = {
             <details className="mt-[var(--layout-space-loose)]">
               <summary className="cursor-pointer text-body font-medium text-primary">查看 DateGrid 實際套用的樣式</summary>
               <span className="text-caption font-medium text-fg-secondary block mb-2">日期格狀態</span>
-              <div tabIndex={0} aria-label="日期格狀態設計變數表" className="overflow-x-auto">
+              <ScrollArea aria-label="日期格狀態設計變數表">
                 <table className="border-collapse text-caption w-full">
                   <thead><tr><Th>State</Th><Th>視覺</Th><Th>Token / Class</Th><Th>備註</Th></tr></thead>
                   <tbody>
@@ -818,10 +827,11 @@ export const CalendarTokens = {
                     </tr>
                   </tbody>
                 </table>
-              </div>
+                <ScrollBar orientation="horizontal" />
+              </ScrollArea>
 
               <span className="text-caption font-medium text-fg-secondary block mb-2 mt-6">其他區塊</span>
-              <div tabIndex={0} aria-label="日期面板區塊設計變數表" className="overflow-x-auto">
+              <ScrollArea aria-label="日期面板區塊設計變數表">
                 <table className="border-collapse text-caption w-full">
                   <thead><tr><Th>區塊</Th><Th>Token / Class</Th><Th>說明</Th></tr></thead>
                   <tbody>
@@ -852,7 +862,8 @@ export const CalendarTokens = {
                     </tr>
                   </tbody>
                 </table>
-              </div>
+                <ScrollBar orientation="horizontal" />
+              </ScrollArea>
 
             </details>
           </div>

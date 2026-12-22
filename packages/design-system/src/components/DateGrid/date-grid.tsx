@@ -2,7 +2,6 @@
  * @internal — DS-internal 單元(per `packages/design-system/ds-canonical/rules/ui-development.md` Public vs Internal canonical;spec frontmatter `isInternal`)。
  * 不進 root barrel front-door;由 DatePicker wrap 消費,end-user app 請用 wrapper 元件。
  */
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // M22 retrofit DONE 2026-05-03 v11(real source URLs added inline at lines 38 + 111)
 import * as React from 'react'
 import { DayPicker, Nav } from 'react-day-picker'
@@ -85,7 +84,7 @@ export const RANGE_TRACK_CLASSNAMES = Object.freeze({
 })
 
 // 框的顏色與粗細逐字沿用單日 hover 圈(day_button 的 hover:ring-[1.5px] hover:ring-primary-hover):同一套語言,
-// 不新增第二種「暫定」表達(user 2026-09-23 Q2 拍板選實線,不用 Ant v4 / MUI 的虛線)。
+// 不新增第二種「暫定」表達(user 2026-09-23 Q2 拍板選實線,不用虛線)。
 // **用 ring(box-shadow)畫、不用 border**:瀏覽器把 border-width 1.5px 在 DPR 1 取整成 1px(閘實測 computed 1px),
 // box-shadow 不取整 —— 只有這樣才跟 hover 圈同一種筆觸(同色、同粗、同反鋸齒),不是「看起來差不多」。
 const PREVIEW_FRAME = cn(
@@ -583,8 +582,8 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
   // 上面兩支都不管這條路:離開最外圈那一天時 relatedTarget 落在縫或角裡 → leave 被吞(欠著);接著指標走出 <table>,
   // 已經沒有任何一天會再收到 leave、也沒有 td / th 會收到 mouseover —— 預覽框就一直卡在上一天(實測:從 6/13 每步 1px
   // 往右移到浮層外 20px,停 2 秒仍是 5/4→6/13;一次跳出去則會清,因為 day button 的 leave 直接落在格陣外、照常轉發)。
-  // 本檔「只在指標真的離開整張格陣時才清」的判準本來就涵蓋這條,缺的是實作:MUI X 在月份容器掛
-  // `onMouseLeave: () => setRangePreviewDay(null)`(上方同一條連結),09-24 照 MUI 做「縫裡不清」時沒一起做這一半。
+  // 本檔「只在指標真的離開整張格陣時才清」的判準本來就涵蓋這條,缺的是實作:月份容器離開時
+  // 也要清(上方那條連結的寫法),09-24 做「縫裡不清」時沒一起做這一半。
   // 只在「欠著」時補送:一次跳出去的那條路,day button 的 leave 已經照常轉發過,不重送。
   // 兩張月曆並排時每張各是一張格陣,兩張之間的空白 = 離開格陣(date-picker.spec.md「滑鼠離開日期格區」)。
   const handleGridMouseLeave =
@@ -616,7 +615,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
   // 世界級:React Aria 預設就是「在月曆裡、但不在按鈕上放開 = 確認正在預覽的區間」(`useRangeCalendar.ts#L23-L32` 預設 `select`:
   // "select the currently hovered range of dates."、`#L80-L86` 的條件 `!target.closest('button, [role="button"]')`,
   // https://github.com/adobe/react-spectrum/blob/4dd44e0f400636a87a9ad4390903e78c5ae6113c/packages/react-aria/src/calendar/useRangeCalendar.ts#L80-L86 );
-  // MUI X、Chakra 在縫裡點沒反應(R21 實測)—— 本 DS 取前者,理由是 user 的原則:滑過有變化的地方,點下去要有反應(待辦總帳 N50)。
+  // 也有做法是縫裡點沒反應(R21 實測)—— 本 DS 取前者,理由是 user 的原則:滑過有變化的地方,點下去要有反應(待辦總帳 N50)。
   const handleGridClick =
     onDayMouseLeave &&
     ((event: React.MouseEvent<HTMLTableElement>) => {
@@ -662,9 +661,8 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
       locale={dateFnsLocale}
       weekStartsOn={resolvedWeekStartsOn}
       // 兩月以上**不渲染鄰月日子**(2026-09-23 user 拍板):同一天會在相鄰兩張月曆各出現一次,區間 track / 端點藍圓 /
-      // 預覽框就被畫兩次(user 圖一:4/26 在四月與五月面板各一顆藍圓)。MUI X(calendars > 1 時 filler 格 opacity 0,
-      // 原註解「otherwise the same day would be rendered in two calendars」)/ Polaris(空格)/ flatpickr(hidden)與
-      // react-day-picker 自家預設都不顯示;consumer 傳 showOutsideDays 也不放行(MUI 同樣忽略)。單月照舊(預設顯示、淡字)。
+      // 預覽框就被畫兩次(user 圖一:4/26 在四月與五月面板各一顆藍圓)。
+      // react-day-picker 自家預設也不顯示;consumer 傳 showOutsideDays 也不放行。單月照舊(預設顯示、淡字)。
       // 一條原則(2026-09-24 user 拍板):鄰月日子只在「同一天不會被畫兩次」時顯示;八家對照 → date-grid.spec.md「鄰月日子:一條原則」。
       showOutsideDays={(numberOfMonths ?? 1) > 1 ? false : showOutsideDays}
       numberOfMonths={numberOfMonths}
@@ -685,7 +683,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
         ...classNames,
       }}
       // ── SR label 中文 defaults(2026-07-05,RDP labels API 正門)──
-      // 對齊 MUI X localeText「預設可覆寫」idiom + 2026-07-04 全庫 SR label 中文
+      // 預設可覆寫;2026-07-04 全庫 SR label 中文
       // canonical(commit 241676c6):DS 給中文 default,consumer 傳 labels 逐鍵覆寫(i18n)。
       // 禁在 components override 內 spread 後 hardcode aria-label — 會蓋死此覆寫通道
       // (2026-07-05 修正 07-04 的錯誤修法:中文要走 labels 正門,不是蓋 RDP 算好的值)。

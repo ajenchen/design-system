@@ -4,6 +4,7 @@ import { useArgs } from 'storybook/preview-api'
 import { InlineEdit } from './inline-edit'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 // 就地編輯無 disabled 態的世界級對照(cite,per M22):
 //   MUI X isCellEditable/cellMode https://mui.com/x/react-data-grid/editing/
@@ -84,7 +85,7 @@ export const Inspector: StoryObj<InspectorArgs> = {
 
 function PropertyTable() {
   return (
-    <div className="max-w-[860px] overflow-x-auto" tabIndex={0} role="region" aria-label="InlineEdit 屬性表">
+    <ScrollArea className="max-w-[860px]" aria-label="InlineEdit 屬性表">
       <table className="w-full">
         <thead>
           <tr className="border-b-2 border-border text-left">
@@ -108,7 +109,8 @@ function PropertyTable() {
           <PropRow name="label" type="string" def="—" desc="用於編輯按鈕和輸入框的無障礙名稱。" />
         </tbody>
       </table>
-    </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
   )
 }
 
@@ -119,7 +121,7 @@ export const ColorMatrix: Story = {
       <p className="text-body text-fg-secondary">
         檢視時滑過只改底色，鍵盤聚焦才顯示邊框。編輯時沿用對應欄位的色彩。
       </p>
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="InlineEdit 色彩表">
+      <ScrollArea aria-label="InlineEdit 色彩表">
         <table className="w-full text-caption">
           <thead>
             <tr className="border-b-2 border-border text-left">
@@ -134,7 +136,8 @@ export const ColorMatrix: Story = {
             <tr><td className="p-2 font-mono">edit</td><td className="p-2 font-mono">--surface</td><td className="p-2 font-mono">--border / --primary focus</td><td className="p-2 font-mono">--foreground</td></tr>
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </div>
   ),
 }

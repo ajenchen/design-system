@@ -15,6 +15,7 @@ import {
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Sheet/設計規格',
@@ -71,7 +72,7 @@ export const Overview: Story = {
       </div>
       <div>
         <H3>屬性速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>屬性</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -83,7 +84,8 @@ export const Overview: Story = {
               <tr><Td mono>onPointerDownOutside</Td><Td mono>(e) =&gt; void</Td><Td mono>—</Td><Td>點擊外部 callback,preventDefault 阻止關閉</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -160,7 +162,7 @@ export const ColorMatrix: Story = {
     <div className="flex flex-col gap-8">
       <div>
         <H3>遮罩與面板色彩</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>層</Th><Th>Token</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -173,7 +175,8 @@ export const ColorMatrix: Story = {
               <tr><Td>Shadow</Td><Td mono>--elevation-200</Td><Td>浮層 elevation</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -186,7 +189,7 @@ export const SizeMatrix: Story = {
       <div>
         <H3>面板寬度</H3>
         <Desc>右側面板占滿可用高度。調整寬度時，畫布至少保留四分之一給遮罩。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>設定</Th><Th>實際寬度</Th></tr></thead>
             <tbody>
@@ -194,7 +197,8 @@ export const SizeMatrix: Story = {
               <tr><Td mono>{'width={512}'}</Td><Td>取 512px 和畫布寬度 75% 之中較小的值，不受 28rem 限制。</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),

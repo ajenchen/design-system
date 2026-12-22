@@ -1,7 +1,6 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
-// @anatomy-rationale:
-//   SizeMatrix N/A — Track 高度固定 4px(無 size prop),與 Material / Carbon /
-//     Atlassian 共識一致(progress bar 是 micro-indicator,size 由 affix 文字 /
+// @anatomy-rationale: 規則主人 = packages/design-system/src/components/ProgressBar/progress-bar.spec.md
+//   SizeMatrix N/A — Track 高度固定 4px(無 size prop)
+//     (progress bar 是 micro-indicator,size 由 affix 文字 /
 //     icon 決定行高,track 本體不縮放)。
 //   StateBehavior represented as AffixBehavior — ProgressBar 的非互動元件,沒
 //     有 hover / focus / active / disabled。實際「狀態」是 status prop(inProgress /
@@ -15,6 +14,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { H3, Desc, Th, Td, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/ProgressBar/設計規格',
@@ -67,7 +67,7 @@ export const Overview = {
       {/* Props 速查 */}
       <div>
         <H3>Props</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -92,7 +92,8 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -244,7 +245,7 @@ export const ColorMatrix = {
       <div>
       <H3>Status × Token 對照</H3>
       <Desc>軌道顏色固定，成功和失敗時可在右側顯示同色圖示。</Desc>
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse text-caption">
           <thead>
             <tr>
@@ -275,7 +276,8 @@ export const ColorMatrix = {
             ))}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
       </div>
 
     </div>

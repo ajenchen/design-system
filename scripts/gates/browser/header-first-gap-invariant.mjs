@@ -680,9 +680,11 @@ export const pageKit = () => {
   // 格子(layoutSpace.spec.md 總原則 ③ 第 2 條 (a)「同一種有框的格子橫著並排兩格以上」):回傳 el 裡同一橫排、同寬同高、左右不重疊的
   // 有框格子最多幾格(按鈕 / 欄位這類控件不算;看不見的不算)。看板的灰底格子靠這個認 —— 標 bounded 的那一層自己沒有外框時,
   // layout-body-edges 用它驗標記實不實、也用它把格子排在「一串」前面判(③ 第 4 條判的順序)【AI 推導 2026-12-05】
+  // 有框的格子 / 條目(gridOf 與 layout-body-edges 的 framedAll 同讀):表格的外框線畫在最上層的 ::after,元素自己量不到邊框,先認標記(BL-681)
+  const framedCell = (f) => (f.dataTable || f.framed) && !f.control && !f.fieldControl
   const gridOf = (el) => {
     const cells = [...el.querySelectorAll('*')].filter(vis).map((n) => ({ f: feat(n), r: n.getBoundingClientRect() }))
-      .filter((c) => c.f.framed && !c.f.control && !c.f.fieldControl)
+      .filter((c) => framedCell(c.f))
     let best = 0
     for (const c of cells) {
       const lefts = cells.filter((o) => Math.abs(o.r.top - c.r.top) <= 1 && Math.abs(o.r.width - c.r.width) <= 1 && Math.abs(o.r.height - c.r.height) <= 1)
@@ -693,7 +695,7 @@ export const pageKit = () => {
     }
     return best
   }
-  return { vis, transparent, effBg, LIST_ROLE, feat, isThing, boxedOf, topOf, bottomOf, scrollBody, scrollOffset, findHeader, findBody, bodyFor, collectThings, nextBlock, footerAfter, framedControl, gridOf }
+  return { vis, transparent, effBg, LIST_ROLE, feat, isThing, boxedOf, topOf, bottomOf, scrollBody, scrollOffset, findHeader, findBody, bodyFor, collectThings, nextBlock, footerAfter, framedControl, framedCell, gridOf }
 }
 
 /** 把 pageKit 裝進目前頁面(window.__layoutKit);每次換頁後、量之前呼叫。 */

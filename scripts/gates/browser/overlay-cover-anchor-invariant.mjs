@@ -130,6 +130,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /useAnchorVisibility<HTMLDivElement>\("popover", !coverAnchor && hideWhenDetached, collisionPadding\)/, 'useAnchorVisibility<HTMLDivElement>("popover", false, collisionPadding)'),
   },
   {
+    id: 'plain-shown-off-anchor',
+    what: 'DS 把 Radix 藏掉的蓋回可見時,浮層離開錨點 40px(看得到、點得到,只有位置錯)',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['P-plain-sliver'],
+    apply: (src) => replaceOnce(src, /node\.toggleAttribute\(SHOWN, (.+)\)\n/, (_, cond) => `node.toggleAttribute(SHOWN, ${cond})\n    node.style.marginLeft = node.hasAttribute(SHOWN) ? "40px" : ""\n`),
+  },
+  {
     id: 'plain-ds-never-hides',
     what: 'DS 只把 Radix 藏掉的蓋回可見、自己從不判看不到 —— 錨點離視窗邊只露不到 8px、整個捲出捲動區或沒有版面時浮層照畫',
     file: 'lib/overlay-anchor-visibility.ts',
@@ -380,8 +387,11 @@ async function runChecks(page) {
   const shown = +(ps.cell.b - CLIP.y).toFixed(1)
   // 前提:錨點只露一小條在捲動區裡,而且少於 Radix 扣的 collisionPadding(PAD)—— 不然量不到「扣邊距」這件事
   if (!(ps.cell.t < CLIP.y && shown > 0 && shown < PAD)) throw new InstrumentError(`P-plain-sliver 前提沒成立:錨點要只露 0–${PAD}px 在捲動區頂之下(實得 ${shown}px,錨點 ${ps.cell.t}–${ps.cell.b})`)
-  check('P-plain-sliver', 'contract', `一般擺法:錨點只露 ${SLIVER}px 在捲動區裡(少於 collisionPadding ${PAD})→ 照畫、點得到`,
-    ps.visible && ps.clickable, { visible: ps.visible, clickable: ps.clickable, shownPx: shown, cell: ps.cell })
+  // 位置照一般擺法(同 R 列):頂邊 = 錨點底邊 + 8、水平置中 —— 看得到、點得到但畫在別處也是錯的(BL-650)
+  const psWant = { l: clamp(ps.cell.l + ps.cell.w / 2 - ps.c.w / 2, PAD, VIEWPORT.width - PAD - ps.c.w), t: ps.cell.b + 8 }
+  check('P-plain-sliver', 'contract', `一般擺法:錨點只露 ${SLIVER}px 在捲動區裡(少於 collisionPadding ${PAD})→ 照畫、點得到、貼在錨點下方 8 且水平置中`,
+    ps.visible && ps.clickable && Math.abs(ps.c.l - psWant.l) <= 1 && Math.abs(ps.c.t - psWant.t) <= 1,
+    { visible: ps.visible, clickable: ps.clickable, want: psWant, got: { l: ps.c.l, t: ps.c.t }, shownPx: shown, cell: ps.cell })
   await page.evaluate(() => { document.getElementById('scroller').scrollTop = 200 })
   await page.waitForFunction(() => document.getElementById('scroller').scrollTop === 200, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('捲動區捲不到 200') })
   await settle()

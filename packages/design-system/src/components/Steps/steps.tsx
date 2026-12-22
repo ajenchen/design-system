@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // code-quality-allow: file-size — foundational composite(Steps + StepItem + orientation/state/connector 邏輯緊密耦合,拆檔會讓 props drilling 複雜化超過可讀 gain)
 import * as React from 'react'
 import { Check, X } from 'lucide-react'
@@ -331,7 +330,7 @@ const Steps = React.forwardRef<HTMLOListElement, StepsProps>(
           {cloned}
         </StepIndexContext.Provider>,
       )
-      // Horizontal connectors are now INSIDE each StepItem (Ant Design pattern),
+      // Horizontal connectors are now INSIDE each StepItem,
       // not between items. No interleaving needed.
     })
 
@@ -374,7 +373,7 @@ const stepItemVariants = cva('group/step-item outline-none', {
     orientation: {
       // pb-6 on li provides spacing for next item; connector is absolute within li
       vertical: 'relative flex flex-col',
-      // Ant Design pattern:flex-1 等寬;Connector 在 item 內部(不是 items 之間的獨立元素)。
+      // flex-1 等寬;Connector 在 item 內部(不是 items 之間的獨立元素)。
       // 最後一步 = 跟前面每一步一起分寬、但最多長到自己的自然寬(`last:max-w-max`):
       // - 寬度夠時:分到的寬 > 自然寬 → 夾在自然寬,多出來的由前面每一步(連接線)吃掉 = 修前 `last:flex-none` 的畫面,一模一樣;
       // - 放不下時:最後一步也縮、和前面每一步一樣寬,步驟名一起截斷。修前是 `last:flex-none last:shrink-0`(不准縮),
@@ -528,8 +527,8 @@ function StepItemHeader({ children, className, style }: { children: React.ReactN
       aria-disabled={item.disabled || undefined}
       // 沒有 aria-expanded / aria-controls(2026-09-30 拿掉,2026-07-05 `7e69aad7` 加的):header 不是開合鈕 ——
       // 點它是「跳到那一步」(value 移過去、內容跟著 value 走),不是切換一塊內容的顯示;WAI-ARIA disclosure 的
-      // trigger 語意套在它身上會讓讀屏把導覽念成開合。目前那一步由 li 的 aria-current="step" 說出來(Carbon ProgressIndicator /
-      // Cloudscape Wizard 同款,出處在 steps.spec.md「A11y 預設」)。
+      // trigger 語意套在它身上會讓讀屏把導覽念成開合。目前那一步由 li 的 aria-current="step" 說出來
+      // (出處在 steps.spec.md「A11y 預設」)。
       className={cn(
         // leading-compact:scanning-family header 行高 = 1.3(item-anatomy.spec.md「兩種閱讀模式」掃描模式 label 行高)。
         // 設在 header 而非 li 根 → prefix h-[1lh] + 水平 connector h-[1lh] + label(StepLabel 亦 leading-compact)
@@ -551,7 +550,7 @@ function StepItemHeader({ children, className, style }: { children: React.ReactN
             ? undefined
           : isHere
             // 目前那一步:一般箭頭游標 —— 它不是被禁止,只是「你就在這裡」
-            //(待辦總帳 N44;Carbon 目前那一步同為 `cursor: default`,出處在 steps.spec.md「目前那一步可不可以點」)。
+            //(待辦總帳 N44;出處在 steps.spec.md「目前那一步可不可以點」)。
             // 不抑制焦點框:鍵盤跳過來時焦點停在這一列(見上方 tabIndex 註解),框照全域 :focus-visible 畫、rounded-md 給框圓角。
             ? 'rounded-md'
             // @focus-suppress N — 不適用(不可操作 → 問題一);承擔者:鎖住的步驟(停用 / linear 未解鎖)不可聚焦 → 問題一
@@ -642,7 +641,7 @@ function VerticalConnectorLine() {
   )
 }
 
-// ── Horizontal layout (Ant Design pattern) ──────────────────────────────
+// ── Horizontal layout ──────────────────────────────
 //
 // Connector 在 **item 內部**(不是 items 之間的獨立元素):
 //   Step (flex-1): [indicator][gap][label][gap][──connector──]

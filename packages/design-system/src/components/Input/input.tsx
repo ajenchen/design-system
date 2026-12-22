@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
@@ -66,7 +65,6 @@ export interface InputProps
   /**
    * Loading 狀態(async 驗證 / debounce fetch 中)。
    * - **input 保持可編輯**(user 可以邊改邊讀,debounce 場景 UX 最好)
-   * - 世界級對照:Ant Input.Search 派(input editable during loading);非 Material readonly 派
    * - 自動在 endAction slot 塞 `<CircularProgress size={iconSize}/>`(與 endAction prop 互斥)
    * - 宣告 `aria-busy="true"` 讓 screen reader 感知處理中
    */
@@ -76,7 +74,7 @@ export interface InputProps
    * - `'fill'`(預設)— 撐滿容器
    * - `'hug'` — 跟內容:寬度 = 內容寬(value / placeholder 文字寬)+ startIcon + endAction + padding。
    *   使用 CSS `field-sizing: content`(Chrome 123+ / Safari 17.4+;Firefox 還在實驗)。
-   *   **使用情境**:Inline edit(VS Code setting row / Figma property toolbar number input)、ZoomInput(FileViewer
+   *   **使用情境**:Inline edit、ZoomInput(FileViewer
    *   縮放比例:輸入「100%」自動縮到三位數寬)、Tag / Chip 內 inline rename。**不要用在**表單 Field(欄寬要對齊,不該隨值跳動)。
    *   **fallback**:不支援 `field-sizing` 的瀏覽器退化為 `w-auto`(外框縮到內容尺寸,input 為 min-w-0,依 content/placeholder 撐寬)。
    * - 數字 — 固定寬(px;窄容器裡不超出容器)。工具列裡的搜尋框、篩選列的條件欄這類「要固定寬」的地方用它,
@@ -133,14 +131,14 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const hug = width === 'hug'
     // ── FieldContext 自動讀取(在 <Field> 內時,invalid / disabled / mode / chrome 由 context 接管) ──
     const fieldCtx = useFieldContext()
-    // 2026-05-31 #11/#12:size + disabled 從 Field context cascade(對齊 NumberInput number-input.tsx#NumberInput
-    // + MUI FormControl)。原 Input 不讀 fieldCtx.size/disabled → <Field size="lg"> / <Field disabled> 對 Input 無效。
+    // 2026-05-31 #11/#12:size + disabled 從 Field context cascade(對齊 NumberInput number-input.tsx#NumberInput)。
+    // 原 Input 不讀 fieldCtx.size/disabled → <Field size="lg"> / <Field disabled> 對 Input 無效。
     const size = useResolvedFieldSize(sizeProp)
     const disabled = useResolvedFieldDisabled(disabledProp)
     // chrome 透傳:per-prop override context;context 沒值則 'default'
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > Field 的 view / readonly / disabled > readOnly > 'edit';Field 的 edit 不蓋 readOnly,BL-364)。
-    // loading 期間 input 保持可編輯(Ant Input.Search 派),只用 aria-busy + endAction Spinner,不動 mode。
+    // loading 期間 input 保持可編輯,只用 aria-busy + endAction Spinner,不動 mode。
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
     const emptyDisplay = useFieldEmptyDisplay()
     const isEditable = resolvedMode === 'edit'
@@ -164,7 +162,6 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     ) : null
 
     // ── view mode(+ readonly 空值)純展示,渲染 <span> 取代 <input> ──
-    // 對齊 Carbon read-only / PatternFly inline-edit hidden-input / Cloudscape display-mode
     // 2026-07-08 user 拍板:readonly 空值也走 view-span 顯 '-'(readonly **有值** 仍走下方
     // native <input readOnly> 保留選取/複製語意 — field-controls.spec.md「null / undefined 值」)。
     // 2026-07-14 audit Dim 26(dual-mode coherence):uncontrolled `defaultValue` 也要被
@@ -250,8 +247,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <span
             className={cn(
               bareInputStyles,
-              // B1 fix(2026-05-05):view mode 單行 ellipsis 截斷(對齊 Notion / Airtable / Linear
-              //   cell display canonical:single-line value 過長 → ellipsis。Textarea view 走 wrap path,
+              // B1 fix(2026-05-05):view mode 單行 ellipsis 截斷
+              //   (single-line value 過長 → ellipsis。Textarea view 走 wrap path,
               //   不在此處;Input view 永遠 single-line。)
               'min-w-0',
               displayValue == null && fieldEmptyColorClass(resolvedMode),
@@ -357,7 +354,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
 Input.displayName = 'Input'
 
 // Phase B1(2026-05-05):InputDisplay 退場。改用 `<Input mode="view" value={...} />`
-// 對齊 Carbon read-only / PatternFly inline-edit hidden-input / Cloudscape display-mode 統一 mode 模型。
+// 統一 mode 模型。
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // 2026-07-05 Phase 2 fill(deep-audit A.1b):variants 按 input.tsx variant jsdoc、sizes 按

@@ -398,7 +398,7 @@
     },
     "audit_post_report_validator": {
       "dims": [],
-      "note": "2026-05-17 ship;governance-only — validates `/design-system-audit` final report quality(NO-SAMPLE / 全 dim coverage(數字以 SKILL.md 表為準) / audit-prompts.md coverage / @benchmark-unverified-blanket debt drift),emit prune-chain-trigger signal。不屬 component scope"
+      "note": "2026-05-17 ship;governance-only — validates `/design-system-audit` final report quality(NO-SAMPLE / 全 dim coverage(數字以 SKILL.md 表為準) / audit-prompts.md coverage),emit prune-chain-trigger signal。不屬 component scope"
     },
     "tab_lg_chrome_header_equal": {
       "dims": [

@@ -58,7 +58,7 @@ export const Overview: Story = {
         <H3>捲動區 ScrollArea</H3>
         <Desc>外層決定可用尺寸，內容在內層捲動。捲軸疊在內容上方，不會改變欄寬。</Desc>
         {/* doc-table:規格說明對照(說明文字非業務資料)— raw table 為 anatomy doc-table 慣例,不消費 DataTable */}
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -76,13 +76,14 @@ export const Overview: Story = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>捲軸 ScrollBar</H3>
         {/* doc-table:規格說明對照(說明文字非業務資料)— raw table 為 anatomy doc-table 慣例,不消費 DataTable */}
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -94,7 +95,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </ExampleStack>
   ),
@@ -130,7 +132,7 @@ export const ColorMatrix: Story = {
     <div>
       <H3>軌道與滑塊顏色</H3>
       <Desc>軌道保持透明。只有指標移到滑塊上時，滑塊才會加深。</Desc>
-      <div className="overflow-x-auto">
+      <ScrollArea>
         {/* doc-table:規格說明對照(說明文字非業務資料)— raw table 為 anatomy doc-table 慣例,不消費 DataTable */}
         <table className="border-collapse">
           <thead><tr><Th>元素</Th><Th>預設</Th><Th>指標移入</Th></tr></thead>
@@ -147,7 +149,8 @@ export const ColorMatrix: Story = {
             </tr>
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </div>
   ),
 }
@@ -158,7 +161,7 @@ export const SizeMatrix: Story = {
     <div>
       <H3>捲軸尺寸</H3>
       <Desc>兩個方向的捲軸厚度都固定為 10px，不隨內容字級或頁面密度改變。</Desc>
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="text-caption border-collapse">
           <thead><tr><Th>部位</Th><Th>尺寸</Th><Th>樣式</Th></tr></thead>
           <tbody>
@@ -168,7 +171,8 @@ export const SizeMatrix: Story = {
             <tr><Td>滑塊端點</Td><Td>全圓角</Td><Td mono>rounded-full</Td></tr>
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </div>
   ),
 }

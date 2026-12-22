@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import * as SwitchPrimitives from '@radix-ui/react-switch'
 import { Check } from 'lucide-react'
@@ -56,7 +55,7 @@ import { hasSlotContent } from '@/design-system/lib/slot-content'
 const switchVariants = cva(
   [
     'group peer inline-flex shrink-0 cursor-pointer items-center rounded-full',
-    // @hover-transition-allow: 這條過渡的主人是 checked ↔ unchecked 的狀態切換(Ant / Material 的核取框與切換鈕同樣會動),
+    // @hover-transition-allow: 這條過渡的主人是 checked ↔ unchecked 的狀態切換,
     //   不是 hover;而且它是控件大小的點目標,不是指標掃過去的列面。hover 一律瞬間的規則見 tokens/motion/motion.spec.md。
     'transition-colors duration-150',
     'disabled:cursor-not-allowed disabled:opacity-disabled',
@@ -66,14 +65,14 @@ const switchVariants = cva(
     'data-[state=unchecked]:bg-border',
     'data-[state=checked]:bg-primary',
     // 選中之上的 hover = 同色相升 hover 階(2026-07-06 user 掃出 Switch 是「藍色選中家族」
-    // 唯一漏網:Checkbox checked hover 早有同款、Ant Switch checked hover = colorPrimaryHover
-    // 源碼實錘;順修 meta states 宣稱 'hover' 但 code 原本零 hover 樣式的 claim-vs-code 落差)。
+    // 唯一漏網:Checkbox checked hover 早有同款;
+    // 順修 meta states 宣稱 'hover' 但 code 原本零 hover 樣式的 claim-vs-code 落差)。
     // unchecked hover:border(n-5)→ border-hover(n-6)深一階,對齊 Checkbox 未選 hover
-    // 加深一階慣例 + Ant unchecked hover(colorTextTertiary 加深)同方向。
+    // 加深一階慣例。
     // `disabled:` 前綴把 hover 升階擋掉:Radix 的 disabled Switch 是 `<button disabled>`,
     // 而 `:disabled` 不會關掉 `:hover` —— 沒擋的話停在一個「按不動」的 Switch 上 track 仍會變深,
     // 等於用視覺回饋承諾了一個不存在的互動。Checkbox 早有同款守衛(`checkbox.tsx:36`
-    // `disabled:hover:border-transparent`),Ant Switch 也是 `&:hover:not(&-disabled)`。
+    // `disabled:hover:border-transparent`)。
     'data-[state=unchecked]:hover:bg-border-hover disabled:data-[state=unchecked]:hover:bg-border',
     'data-[state=checked]:hover:bg-primary-hover disabled:data-[state=checked]:hover:bg-primary',
     // readOnly 同一道守衛(switch.spec.md 狀態表 Readonly 列「hover 不升階」):上面 `data-[readonly=true]:pointer-events-none`
@@ -137,7 +136,7 @@ export interface SwitchProps
    * Field mode(2026-05-05 Phase B3 align):
    *   edit     — 一般可互動 Switch(預設)
    *   view  — **純展示**:渲染 勾/叉 icon(無互動 primitive、無 input chrome);
-   *              對齊 Carbon read-only / DataTable boolean cell。
+   *              同 DataTable boolean cell。
    *              `view` 完全無 toggle 形體;`readonly` 視場景(field-types.ts)。
    *   readonly — standalone 同 readOnly prop(保留視覺鎖互動);Field 內 = 灰框 + 勾/叉 icon
    *   disabled — 同 disabled prop
@@ -371,7 +370,7 @@ const Switch = React.forwardRef<
     if (!hasSlotContent(effectiveLabel)) return rootEl
 
     // 有 label → 包 <label> + codified 樣式 = 一列設定列(item anatomy:[content: 標題 + 說明] [suffix: 開關])
-    // Switch 慣例：label 在左、switch 在列尾（對齊 iOS / Polaris / Material 標準;2026-10-21 S1 甲)
+    // Switch 慣例：label 在左、switch 在列尾（2026-10-21 S1 甲)
     // label 行第一行對齊 switch 中線：容器用 items-start + switch 包一行高格子(line-slot,styles/base.css)
     // 整列 `flex`(不是 inline-flex):撐滿父層 → 開關在列尾、點列上任何地方都切換(S1 甲「整列可點」),
     // 父層若是 items-start 的 flex 欄,要讓這一列撐開(switch.spec.md「label / description 整合」)。

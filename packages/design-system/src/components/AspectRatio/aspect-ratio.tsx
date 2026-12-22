@@ -1,11 +1,10 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import * as AspectRatioPrimitive from '@radix-ui/react-aspect-ratio'
 
 /**
  * AspectRatio — 固定長寬比容器(Radix AspectRatio primitive 薄包裝)
  *
- * 世界級對照:shadcn `AspectRatio` / Ant 無獨立元件(CSS 方案)/ Material 無
+ * 實作 = Radix AspectRatio primitive 的薄包裝
  *
  * ── 為什麼需要 ──
  * CSS `aspect-ratio` 屬性雖然現代瀏覽器都支援,但 Radix primitive 提供 SSR-safe
@@ -28,7 +27,7 @@ import * as AspectRatioPrimitive from '@radix-ui/react-aspect-ratio'
 
 export type AspectRatioProps = React.ComponentPropsWithoutRef<typeof AspectRatioPrimitive.Root>
 
-// shadcn canonical:顯式 forwardRef + displayName(雖 Radix primitive 已 forwardRef,
+// 顯式 forwardRef + displayName(雖 Radix primitive 已 forwardRef,
 // 此 wrapper 確保本 DS 每個 named export 在 Inspector 顯示正確 displayName,
 // 且 props passthrough + ref 行為在 code 層面明確可見)
 const AspectRatio = React.forwardRef<

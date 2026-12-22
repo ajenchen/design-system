@@ -5,7 +5,7 @@
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則:一段話 + 五條 「其餘的底照 ③ 不收尾:表格區(有框的表格與它的控件列 —— 整頁尺度、沒有 footer 也 `tight`)、清單、條目串、垂直置中的狀態、撐滿剩下高度的欄位(`loose`,③ 第 2 條),以及貼內容的小容器沒有 footer 的那一邊。」 sha:e486f9a4e260
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則:一段話 + 五條 「**撐滿剩下高度的欄位**是唯一一格只看底的:它是最後一個時,框(含框下的說明 / 錯誤 / 字數)本身就撐到底,底那一邊跟左右一樣 `loose`(④ 不收尾);頂與欄位間距照舊(它仍是控件,在最前面時頂照第 1 條)。」 sha:e486f9a4e260
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 — 拆兩個 distinct 概念 「撐滿剩下高度的欄位由 Field 根自己帶 `data-field-fill`(不是邊緣標記,理由與三種情況見「元件角色」最後一段;BL-775)。」 sha:672ef5a91cc5
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#判斷 3 題(scope-relative) 「**撐滿剩下高度的欄位的記號**(0.1.0-beta.168 BL-775)【AI 推導,工程落地】:同一個理由(欄位是控件、不是 region)不寫 `data-layout-region`,改由 Field 的根在控件登記撐滿時自己帶 `data-field-fill`(`../../components/Field/field.tsx`;登記入口只有一個 —— 公開的 `useFieldFillHeight`,`../../components/Field/field-context.ts`),登記同時讓 Field 長高與帶記號,不會只做一半。」 sha:dd8d421d8007
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#判斷 3 題(scope-relative) 「**撐滿剩下高度的欄位的記號**(0.1.0-beta.168 BL-775)【AI 推導,工程落地】:同一個理由(欄位是控件、不是 region)不寫 `data-layout-region`,改由 Field 的根在控件登記撐滿時自己帶 `data-field-fill`(`../../components/Field/field.tsx`;登記入口只有一個 —— 公開的 `useFieldFillHeight`,`../../components/Field/field-context.ts`),登記同時讓 Field 長高與帶記號,不會只做一半。」 sha:39e6606647f7
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#範例 5:Dialog body 最後 field → body 底 「DialogBody 是「擋住頁面」的容器(`data-layout-body="fill"`),最後是一般元素時容器自己給 48 —— 是此規則的實作,非 Dialog 例外;最後換成有框的表格時同一個容器給 `loose`(第 2 列);最後的欄位撐滿剩下高度時(Textarea `height="fill"`、產品控件呼叫 `useFieldFillHeight`)也給 `loose`(總原則 ④ 不收尾,BL-775)」 sha:fc1b9824ac53
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 1 列(**結論留白**)= ④ 收尾 —— 讀得完的內容最後是一般元素、容器是整頁尺度或後面接 footer → `bottom`」 sha:672ef5a91cc5
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 2 列(**Spatial 邊界**)= ③ 第 2 條「一整塊」(bounded region → 容器底)」 sha:672ef5a91cc5
@@ -21,6 +21,7 @@
  * @implements-reviewed 2026-12-11: 同段引用的範例行號因 BL-427 在 app-shell.stories.tsx 的 import 多兩行,從「app-shell.stories.tsx:183」改成「app-shell.stories.tsx:185」,指的仍是同一個範例;規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-20: layoutSpace.spec.md「規則 4」「容器自己判」段補撐滿欄位記號 data-field-fill(不是邊緣標記)、範例 5 補撐滿欄位給 loose(0.1.0-beta.168 BL-775);同 PR 判定跟著加:角色 fill-field(量 Field 根的外框、底 loose、記號不實 = 欄位沒撐到底 → 紅)與 --selftest 判定表 fill-field 四格兩面、沒記號的一般欄位照舊 48、欄位下面還空 30px 紅;引用的五句一字未改
  * @implements-reviewed 2026-12-21: 同一段「AgentPanel 規格例外」引用的 agent-panel.tsx 行號因 vis3 包(dc064b96f)在該檔加一行 import(hasSlotContent),那一行原封不動往下移一行,引用跟著改(owner-claims C6 --fix-moved-cites);規則意思沒變,判定不用改
+ * @implements-reviewed 2026-12-22: 撐滿的欄位那一句補「在 `<Field>` 裡」的範圍(BL-786);記號仍是 `data-field-fill`,本檔判定不用改
  * @gate-contract
  *   保證: 建置好的 Storybook 裡全部 story 逐則開、不抽樣,下面這些入口看得到的每一個會給上下內距的容器:開頁就看得到的;
  *         story 根節點裡每個 aria-haspopup="dialog" 觸發點點開之後的;每個一般按鈕(button / role=button,同一則裡字一樣的只點第一個,
@@ -728,7 +729,7 @@ export const probeContainer = ({ k, followStep, exSel }) => {
             trailing: trailing ? round(trailing.getBoundingClientRect().top - rr[rr.length - 1].bottom) : null, trailingDesc: trailing ? desc(trailing) : null,
             padTop: round(Math.min(...pads.map((p) => p[0]))), padBottom: round(Math.min(...pads.map((p) => p[1]))),
             bleed: round(Math.max(...rr.map((r) => Math.max(r.left - innerL, innerR - r.right)))),
-            framedAll: rows.every((row) => { const f = K.feat(row); return f.framed && !f.control && !f.fieldControl }),
+            framedAll: rows.every((row) => K.framedCell(K.feat(row))),
             actionAll: rows.every(iconOnly), formAny: rows.some(formy), actionAllPre: rows.every(iconOnlyPre), formAnyPre: rows.some(formyPre),
             startsBody: rows[0].contains(first.el) || first.el.contains(rows[0]),
             firstTop: round(rr[0].top - topEdge), endGap: round(e - lastB),
@@ -2385,6 +2386,31 @@ async function selftestBrowser(browser, server, ex) {
     const onRing = fake.regions.filter((g) => g.desc.includes('data-data-table-outer')).map((g) => g.ring), offRing = fakeOff.regions.filter((g) => g.desc.includes('data-data-table-outer')).map((g) => g.ring)
     if (!(onRing.length === 1 && onRing[0] === true && offRing.length === 1 && offRing[0] === false && !offRed.some((s) => s.includes('它有框')))) problems.push(`表格外框線(畫在最上層)應量得到、線寬設 0 應量不到且不紅「它有框」;實得 有線 ${JSON.stringify(onRing)} 沒線 ${JSON.stringify(offRing)} 紅 ${JSON.stringify(offRed)}`)
     else out('  ✓ 外框線畫在最上層:表格那一圈量得到(改標 unbounded 才紅得出來);同一張表把線寬設 0 → 量不到、不紅「它有框」')
+    // 並排的框(BL-681,2026-12-22):無框的外層裡並排兩張各自有外框線的表格 —— 外框線畫在表格自己最上層(::after),兩張都要認成「有框」、外層才算 bounded、綠。
+    // 對照組把兩張的 data-data-table-outer 拿掉(= 修前:並排的格只讀元素自己的 border,看不到那一圈)→ 外層紅「量不到完整外框」
+    const pairOf = (dropMark) => async (p) => p.evaluate((drop) => {
+      const t = document.querySelector('[data-data-table-outer][data-layout-region]')
+      if (!t) return
+      const box = document.createElement('div')
+      box.setAttribute('data-layout-region', 'bounded')
+      box.className = 'ctl-framed-pair'
+      box.style.cssText = 'display:flex;gap:16px;align-items:flex-start'
+      t.replaceWith(box)
+      for (const el of [t, t.cloneNode(true)]) {
+        el.removeAttribute('data-layout-region')
+        el.style.flex = '1 1 0'
+        el.style.minWidth = '0'
+        if (drop) el.removeAttribute('data-data-table-outer')
+        box.append(el)
+      }
+    }, dropMark)
+    const pairRed = async (drop) => {
+      const got = (await measureStory(page, server.origin, server.notFound, SIDEBAR_STORY, 'md', { exSel, triggers: false, beforeMeasure: pairOf(drop) })).regions.filter((g) => g.desc.includes('ctl-framed-pair'))
+      return { n: got.length, red: judgeRegions(got) }
+    }
+    const pairNow = await pairRed(false), pairPre = await pairRed(true)
+    if (!(pairNow.n === 1 && !pairNow.red.length && pairPre.n === 1 && pairPre.red.some((s) => s.includes('量不到完整外框')))) problems.push(`並排兩張有外框線的表格:外層標 bounded 應綠、拿掉外框記號應紅「量不到完整外框」;實得 ${JSON.stringify(pairNow)} / ${JSON.stringify(pairPre)}`)
+    else out('  ✓ 並排的框:兩張表格各自的外框線(畫在最上層)都認得 → 外層 bounded 綠;拿掉外框記號(修前)→ 紅「量不到完整外框」')
     const real = await measureStory(page, server.origin, server.notFound, SIDEBAR_STORY, 'md', { exSel, triggers: false })
     const rRed = judgeRegions(real.regions)
     if (rRed.length || !real.regions.some((r) => r.mark === 'unbounded') || !real.regions.some((r) => r.mark === 'bounded')) problems.push(`Sidebar 混合內容的標記現況應綠且兩種都有;實得 ${JSON.stringify(rRed)} / ${real.regions.length} 處`)

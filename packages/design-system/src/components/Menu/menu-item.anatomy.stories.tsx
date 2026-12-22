@@ -11,6 +11,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/design-system/componen
 import { Swatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 // Avatar is now passed as AvatarData (data object), rendered internally by MenuItem
 
 const meta: Meta = {
@@ -233,7 +234,7 @@ export const Overview = {
 
       {/* Props */}
       <ExampleSection title="Props">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -262,7 +263,8 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
         <p>列尾對齊前綴。大頭像搭配說明時，列尾通常對齊頭像中心。若已有行尾標記，常駐操作移到第一行最右側。只在滑過時顯示的操作仍對齊頭像，出現時暫時隱藏行尾標記。</p>
       </ExampleSection>
     </div>
@@ -524,7 +526,7 @@ export const ColorMatrix = {
 
     {/* Single-select */}
     <ExampleSection title="單選（selected = bg-neutral-selected）">
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse">
           <thead><tr><Th>State</Th><Th>預覽</Th><Th>Token</Th></tr></thead>
           <tbody>
@@ -553,12 +555,13 @@ export const ColorMatrix = {
             ))}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </ExampleSection>
 
     {/* Multi-select */}
     <ExampleSection title="多選（selected = checkbox 勾選，背景不變）">
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse">
           <thead><tr><Th>State</Th><Th>預覽</Th><Th>Token</Th></tr></thead>
           <tbody>
@@ -588,7 +591,8 @@ export const ColorMatrix = {
             ))}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </ExampleSection>
 
     {/* Header */}
@@ -626,7 +630,7 @@ export const SizeMatrix = {
     <div className="flex flex-col gap-8">
       <ExampleSection title="尺寸與間距" description="單行列高對應 field-height，隨頁面密度調整。">
       {/* Token comparison table */}
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse text-caption">
           <thead><tr>
             <Th>屬性</Th>
@@ -663,7 +667,8 @@ export const SizeMatrix = {
             </tr>
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
       </ExampleSection>
 
       {/* Avatar sizing */}
@@ -671,7 +676,7 @@ export const SizeMatrix = {
         title="頭像尺寸與對齊"
         description="只要有一列同時放頭像和說明，整份選單都用大頭像。子選單獨立判斷。小頭像最多 24 px，對齊第一行。"
       >
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse text-caption">
             <thead><tr>
               <Th>頭像用途</Th>
@@ -696,7 +701,8 @@ export const SizeMatrix = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* Visual preview per size */}

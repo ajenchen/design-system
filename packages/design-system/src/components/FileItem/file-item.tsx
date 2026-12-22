@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { Paperclip, Download, RotateCw } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -61,8 +60,8 @@ export interface FileItemProps extends Omit<React.HTMLAttributes<HTMLDivElement>
   mode?: 'compact' | 'rich'
   /**
    * 清單所在的 surface context（2026-06-03 codify rich-borderless）：
-   * - `form`（預設）：rich = border card（自立輪廓，Slack/Notion/Linear attachment 慣例）
-   * - `upload-manager`：rich = **無邊框**（Google Drive/Dropbox 上傳管理面板 —— 面板自身已是容器，
+   * - `form`（預設）：rich = border card（自立輪廓）
+   * - `upload-manager`：rich = **無邊框**（面板自身已是容器，
    *   card border 多餘 = 雙層容器）；avatar 作每筆 item 視覺邊界。compact 的進度條/灰底不受 surface 影響
    *   （由 status 決定）。
    * surface-driven（非 status-driven）：避免 form 內 rich 上傳中變無邊框、存好變 card 的邊框閃爍。
@@ -86,8 +85,8 @@ export interface FileItemProps extends Omit<React.HTMLAttributes<HTMLDivElement>
    * - `onRetry`:有值時,`status="error"` 的紅 ✗ icon 在 row hover 時換成 RotateCw ⟲
    *   button;click 觸發 onRetry。無值保持 passive 紅 ✗。
    *
-   * 世界級對照:Gmail / Slack / Dropbox 附件的 passive 狀態 → hover 變 action
-   * 的 UX,使用者知道檔案狀態且能立即行動。
+   * 靜止是 passive 狀態 → hover 變 action,
+   * 使用者知道檔案狀態且能立即行動。
    */
   onDownload?: () => void
   onRetry?: () => void
@@ -223,7 +222,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     //   rich 沒有說明 → 對檔名那一行。列尾放的東西都 ≤ 24px(百分比字、16 的狀態圖示、Button xs)。
 
     // Status slot 幾何(2026-04-23 user 統一):rich + compact 都用 `var(--field-height-xs)`(24)
-    // 容器,裡面 Button xs iconOnly variant="text"(auto data-unbounded)。
+    // 容器,裡面 Button xs iconOnly variant="text"。
     // Compact 不影響 row 高度 = ItemSuffix 是一行高格子(styles/base.css `line-slot`),24 的容器在格子裡
     // 置中溢出、不撐高列(同 compact row 內容高),視覺與命中區仍 24(命中 ≡ 可視,見
     // ds-canonical/references/hit-area-canonical.md;2026-09-24 把原文的「touch target」正名為命中區)。
@@ -243,7 +242,6 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
 
     const statusSlot = statusConfig ? (
       <span
-        data-unbounded="true"
         className="relative inline-flex items-center justify-center shrink-0"
         style={{ width: slotHw, height: slotHw }}
       >
@@ -309,12 +307,9 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
             **只包 `actions`、不包整個 suffix**:suffix 裡的 `{progress}%` 與被動狀態圖示是唯讀
             metadata,item-anatomy「suffix 可以塞什麼」表明寫唯讀 metadata「不搶 row click target」
             = 點它仍該開整列,所以那兩個不進這層。
-            這一層的 `data-unbounded` 是 0.1.0-beta.168 前負外距寫法留下的標記(當時 ItemSuffix 的 `[&>[data-unbounded]]` 只認直接子元素,由本層承接負 margin);
-            現在 ItemSuffix 是一行高格子(styles/base.css `line-slot`),24 高的鈕在格子裡置中溢出、不撐高 compact 列,FileItem 這邊已沒有樣式靠這個標記。
-            包這一層時實測 compact / rich / upload-manager 三則的列高、suffix 高、鈕的座標與尺寸改前改後逐項相同。 */}
+            ItemSuffix 是一行高格子(styles/base.css `line-slot`),24 高的鈕在格子裡置中溢出、不撐高 compact 列。 */}
         {actions && (
           <span
-            data-unbounded="true"
             data-file-item-actions=""
             className="inline-flex items-center gap-2"
           >
@@ -326,7 +321,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
 
     // content row — 消費 ItemContent primitive(封裝 label + desc + mt-gap token SSOT)。
     // 兩 mode 共用:primitive 改 → 兩 mode 同步,不需 grep。
-    // typography:scanning mode(2026-04-23 user 指示)—— label body(14/1.3) + desc caption(12/1.3);
+    // typography:scanning mode(file-item.spec.md「Typography」)—— label body(14/1.3) + desc caption(12/1.3);
     // row 本身加 `leading-compact` 配合 scanning idiom(同 MenuItem row)。
     const contentRow = (
       <div className="flex items-start gap-2">
@@ -373,8 +368,8 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     ) : null
 
     // ── rich(含縮圖完整呈現)——AR17 canonical:surface=form 加邊框 card / surface=upload-manager 無邊框 ──
-    // Rich surface=form 是「檔案 card」風格,外框讓每個 row 視覺上是獨立 card(Slack / Notion /
-    // Linear attachment 慣例);surface=upload-manager 無邊框,avatar 作 item 邊界(面板自身是容器,
+    // Rich surface=form 是「檔案 card」風格,外框讓每個 row 視覺上是獨立 card;
+    // surface=upload-manager 無邊框,avatar 作 item 邊界(面板自身是容器,
     // 見 file-item.spec.md「邊框 / 背景」表)
     if (isRich) {
       return (

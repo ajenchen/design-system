@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // code-quality-allow: file-size — Select 含 3 子元件(NativeSelect/CustomSelect/ReadonlyDisplay)+ helpers + 4-mode renderer + Field SSOT consumption,split-into-files 會破壞 file-local helper closure
 // @renderer-symmetry-allow: 2026-07-08 WM 戰役 A 案回歸修正 — ReadonlyDisplay 現已消費 selectedItemRenderer(view bare-span / D-path / readonly / disabled 四分支),對齊 field-controls.spec.md 共享 contract (a)「view/readonly/disabled/edit 4 mode 共享同一 renderer」。前 note「display→edit unify deferred」已兌現(值內容層);chrome 結構 unify(D-path)仍為 opt-in showDisplayEndIcon。
 import * as React from 'react'
@@ -139,8 +138,8 @@ export interface SelectProps
   value?: string | null
   /** Uncontrolled 初始值(2026-05-21 D3 audit add per user 決策三照 AI 建議、並要求都做到好)。
    *  不傳 `value` 時 Select 自管 internal state,以 `defaultValue` 為初始值,選變更時 fire `onChange`
-   *  callback 通知 consumer(但 state 仍歸 Select)。對齊 Radix Select(`defaultValue`)+ shadcn Input
-   *  (`defaultValue`)+ React `<input>` dual-mode canonical。
+   *  callback 通知 consumer(但 state 仍歸 Select)。同 Radix Select
+   *  與 React `<input>` 的 `defaultValue` 雙模式。
    *  互斥規則:同時傳 `value` + `defaultValue` 走 controlled(value 勝),`defaultValue` 僅 first-mount 用。 */
   defaultValue?: string | null
   onChange?: (value: string) => void
@@ -160,17 +159,17 @@ export interface SelectProps
    *  規則住 `ds-canonical/references/props-naming.md`「尺寸參數」第 8 條)。手機走原生 `<select>`,不適用。 */
   minWidth?: number
   /** 「這個值」在讀取 / 驗證 / 儲存(Field 家族 `loading` SSOT,`field-controls.spec.md`「Loading state」;2026-09-09 user 拍板
-   *  收窄語意,與 Input `loading` 同義):觸發點右側、ChevronDown 左邊放列圖示尺寸的 CircularProgress(react-select / Atlassian
-   *  的順序:清除 → 轉圈 → 箭頭)+ 觸發點 `aria-busy`;選單照常可開、可選。**不是**選項載入 —— 選項載入用 `optionsLoading`。 */
+   *  收窄語意,與 Input `loading` 同義):觸發點右側、ChevronDown 左邊放列圖示尺寸的 CircularProgress(順序:
+   *  清除 → 轉圈 → 箭頭)+ 觸發點 `aria-busy`;選單照常可開、可選。**不是**選項載入 —— 選項載入用 `optionsLoading`。 */
   loading?: boolean
   /** 選項清單載入中(2026-09-09 user 拍板改名自 `loading`)。Forward 給 SelectMenu SSOT:指示**只在選單內**(沒有可顯示選項時
    *  一列「載入選項中」訊息列 + listbox `aria-busy`),觸發點不轉圈;本機過濾已有選項時保留、遠端搜尋抓資料中舊選項不顯示
    *  (`select-menu.spec.md`「Loading」「遠端搜尋」)。 */
   optionsLoading?: boolean
   /** 遠端搜尋時傳 `false`:不在本機用搜尋字過濾、伺服器回什麼列什麼;抓資料中(`optionsLoading`)舊結果不顯示、關鍵字空時顯示 `suggestions`
-   *  (SSOT select-menu.spec.md「遠端搜尋」;對應 react-select `filterOption: null` / Ant `filterOption={false}`)。 */
+   *  (SSOT select-menu.spec.md「遠端搜尋」)。 */
   filterOption?: boolean
-  /** 搜尋字改變時回呼(含清空);遠端搜尋搭配 `filterOption={false}` + `optionsLoading`(對齊 react-select / MUI `onInputChange`)。 */
+  /** 搜尋字改變時回呼(含清空);遠端搜尋搭配 `filterOption={false}` + `optionsLoading`。 */
   onSearchChange?: (value: string) => void
   /** 遠端搜尋、關鍵字空時顯示的建議清單(部分選項;DS 自動包成「建議」群組,讓使用者知道選項不只這幾筆)。只在 `filterOption={false}`
    *  生效;SSOT `select-menu.spec.md`「Suggestions」。 */
@@ -180,7 +179,7 @@ export interface SelectProps
   /** 遠端搜尋、關鍵字空、沒有建議也沒在載入時的提示列文案(預設「輸入關鍵字搜尋」;forward 給 SelectMenu) */
   searchHintText?: string
   /** Initial open state(uncontrolled)。對齊 Radix Popover defaultOpen canonical;DataTable cell-as-input
-   *  click → 1 step open menu(Airtable / Notion canonical),consumer pass `defaultOpen` 達成。
+   *  click → 1 step open menu,consumer pass `defaultOpen` 達成。
    *  Note:Native Select(mobile)無 popover 概念,此 prop 僅 Custom path 生效。 */
   defaultOpen?: boolean
   /** open state 變更 callback(對齊 Radix Popover onOpenChange canonical)。
@@ -211,8 +210,7 @@ export interface SelectProps
   selectedItemRenderer?: (selectedOpt: SelectOption) => React.ReactNode
   /** 搜尋無結果提示(2026-07-04 Q4 拍板接線 — 原 spec 宣稱可覆寫但 prop 從未轉發)。
    *  Forward 給 SelectMenu primitive SSOT(default 在 SelectMenu 層「沒有符合的選項」);
-   *  僅 Custom path(searchable dropdown)生效,Native path 無搜尋空狀態。
-   *  對齊 MUI noOptionsText / Ant notFoundContent / Polaris emptyState 三家公開覆寫點共識。 */
+   *  僅 Custom path(searchable dropdown)生效,Native path 無搜尋空狀態。 */
   emptyText?: string
   /**
    * 可建立新選項(creatable,2026-07-18 決策11 user 拍板 forward 到 Select)。**需搭配 `searchable`**
@@ -361,7 +359,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
   // div,焦點所在的 input 無 name)— aria-labelledby 接 FieldLabel labelId、consumer aria-label
   // 優先(對齊 trigger div 同款 guard),兩者皆無時 fallback aria-label「搜尋選項」(對齊
   // combobox.tsx searchAriaLabel canonical default);**不**依賴 placeholder 當 label;overlay
-  // span aria-hidden + pointer-events-none。APG「combobox role 移到 input 本身」屬中期重構另案。
+  // span aria-hidden + pointer-events-none。「combobox role 移到 input 本身」屬中期重構另案。
   if (searchable && open) {
     const triggerEmptyPlaceholder = placeholder || defaultSearchPlaceholder
     const showSelectedOverlay = !search && selectedLabel
@@ -625,7 +623,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, SelectProps>(
     const { t } = useI18n()
     const error = useResolvedFieldInvalid(errorProp)
     const disabled = useResolvedFieldDisabled(disabledProp)
-    // 2026-05-31 #11:size 從 Field context cascade(對齊 Input/NumberInput + MUI FormControl)
+    // 2026-05-31 #11:size 從 Field context cascade(對齊 Input/NumberInput)
     const size = useResolvedFieldSize(sizeProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode(prop > 有效 disabled > fieldCtx.mode > 'edit');修 <Field mode="view"> 漏 cascade
     const resolvedMode = useResolvedFieldMode({ mode, disabled })
@@ -755,7 +753,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
     const { t } = useI18n()
     const error = useResolvedFieldInvalid(errorProp)
     const disabled = useResolvedFieldDisabled(disabledProp)
-    // 2026-05-31 #11:size 從 Field context cascade(對齊 Input/NumberInput + MUI FormControl)
+    // 2026-05-31 #11:size 從 Field context cascade(對齊 Input/NumberInput)
     const size = useResolvedFieldSize(sizeProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode(prop > 有效 disabled > fieldCtx.mode > 'edit');修 <Field mode="view"> 漏 cascade
     const resolvedMode = useResolvedFieldMode({ mode, disabled })
@@ -1047,7 +1045,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
             // 別吃掉搜尋框的 Space/Enter → 正確 guard = !open(關閉才攔;開啟後不干擾 input 輸入)。
             if (!open) { e.preventDefault(); setOpen(true) }
           }
-          // APG combobox 展開鍵:ArrowDown 也可開(對齊 combobox.tsx 同 pattern;open 後不攔讓方向鍵導覽選單)
+          // 展開鍵:ArrowDown 也可開(對齊 combobox.tsx 同 pattern;open 後不攔讓方向鍵導覽選單)
           if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setOpen(true) }
           if (e.key === 'Escape' && !e.defaultPrevented) setOpen(false) // 已被上層浮層(停用選項的原因 Tooltip)用掉的那一下不關選單:第一下只收原因(BL-003)
         }}

@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補) 「| 40 | **Title 命名 quality** | 依 `story-rules.md`「Title 命名」區分類別。」 sha:1f0a2cde1edf
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「可能放不下的表格包 `ScrollArea` 加一條橫向 `ScrollBar`，不手寫 `overflow-x-auto`。」 sha:e5c3ada96c1b
 // @implements-reviewed 2026-12-20: 「區分類別」由各類 title 格式判定。名稱和佔位範例僅核對可辨認的模式，能否辨認真實任務仍需盲評。
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 41 | **Story name jargon**」 sha:1f0a2cde1edf
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 42 | **範例佔位符 / 抽象代號**」 sha:1f0a2cde1edf
 // @implements-reviewed 2026-12-20: 「依 `story-rules.md`」收回命名分工，檢查仍涵蓋分類、術語和佔位文字。
 // @implements-reviewed 2026-12-12: 段內「禁 spec 內部代號」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
 // @implements-reviewed 2026-12-12: 第 40 列的出處行號「L18-22」改指段名「Title 命名」(行號引用解析不到檔;BL-315 搬檔改寫到這一行的腳本路徑後 owner-claims C6(f) 擋新寫的行),規則沒改,判定不用改
+// @implements-reviewed 2026-12-22: 「鍵盤停點由元件依捲不捲得動決定，手寫的只在量到的那個寬度成立。」由 scroll-area-tab-stop-invariant 同一頁量窄 / 寬兩種視窗守;本檔只擋手寫的那一種(BL-780)
 /**
  * audit-story-quality.mjs — Deterministic DS-wide story title + name + jargon scan
  *
@@ -20,6 +22,8 @@
  *   - Dim 40: Title canonical format(Components/Internal 4-part / Tokens/Patterns 3-part)
  *   - Dim 41: name: field jargon(L1-L9 / canonical / spec X / Stream Y / W1-W6 / Phase N)
  *   - Dim 42: Placeholder / abstract codes(Lorem ipsum / Option A/B/C / Hello World / 按鈕一 / Test 1)
+ *
+ *   - 手寫的表格捲動區(2026-12-22 BL-780):`overflow-x-auto` 包 `<table>` → 改用 ScrollArea + 橫向 ScrollBar(停點由元件量)
  *
  * Audit dims that REQUIRE this script(per design-system-audit/SKILL.md):
  *   - Sub-agent MUST chain `node scripts/gates/static/audit-story-quality.mjs --check`
@@ -88,7 +92,7 @@ const ENGLISH_WHITELIST = new Set(['Default','Primary','Secondary','FAQ','AppShe
 const report = {
   ts: new Date().toISOString(),
   scope: { total_story_files: storyFiles.length, manual_story_files: manualStoryFiles.length },
-  violations: { title_canonical: [], name_jargon: [], name_pure_english: [], placeholder: [], name_mixed_english: [], name_verification_intent: [], name_css_jargon: [] },
+  violations: { title_canonical: [], name_jargon: [], name_pure_english: [], placeholder: [], name_mixed_english: [], name_verification_intent: [], name_css_jargon: [], table_scroll_hand_written: [] },
   totals: { titles_scanned: 0, names_scanned: 0, names_mixed_scanned: 0 },
 }
 
@@ -195,6 +199,15 @@ for (const f of storyFiles) {
   }
 }
 
+// 手寫的表格捲動區(BL-780):<div … overflow-x-auto …> 裡第一個東西就是 <table>。停點寫不寫死都只在量到的那個寬度成立
+const TABLE_SCROLL_RE = /<div\b(?=[^>]*\boverflow-(?:x-)?(?:auto|scroll)\b)[^>]*>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)*<table\b/g
+for (const f of storyFiles) {
+  const src = fs.readFileSync(f, 'utf-8')
+  for (const m of src.matchAll(TABLE_SCROLL_RE)) {
+    report.violations.table_scroll_hand_written.push({ file: path.relative(ROOT, f), line: src.slice(0, m.index).split('\n').length, value: '手寫捲動區包表格,改用 <ScrollArea>…<ScrollBar orientation="horizontal" /></ScrollArea>' })
+  }
+}
+
 // 2026-06-07 fix:--check 模式純讀(CI gate / codex read-only env)→ 不寫 git-tracked log,完全不碰 tree。
 // 對齊 dispatch-audit-dims.mjs 的 `if (!CHECK)` write-gate(原本無條件寫,--check 也動檔)。
 if (!CHECK) {
@@ -218,7 +231,8 @@ const totalViolations =
   report.violations.placeholder.length +
   report.violations.name_mixed_english.length +
   report.violations.name_verification_intent.length +
-  report.violations.name_css_jargon.length
+  report.violations.name_css_jargon.length +
+  report.violations.table_scroll_hand_written.length
 
 console.log('═════════════════════════════════════════════════')
 console.log(`▶ Story Quality Audit — DS-wide deterministic scan`)
@@ -233,11 +247,12 @@ console.log(`   Placeholder violations: ${report.violations.placeholder.length}`
 console.log(`   Name mixed-English violations: ${report.violations.name_mixed_english.length}(Dim 41b,掃 ${report.totals.names_mixed_scanned} names)`)
 console.log(`   Name verification-intent violations: ${report.violations.name_verification_intent.length}(禁「(Tag 對齊)」類驗證備註)`)
 console.log(`   Name CSS-jargon violations: ${report.violations.name_css_jargon.length}(禁 Tailwind class / CSS 屬性當 caption)`)
+console.log(`   Hand-written table scroll violations: ${report.violations.table_scroll_hand_written.length}(表格捲動區用 ScrollArea)`)
 console.log('═════════════════════════════════════════════════')
 
 if (totalViolations > 0) {
   console.error('\n❌ Violations detected:')
-  for (const cat of ['title_canonical', 'name_jargon', 'name_pure_english', 'placeholder', 'name_mixed_english', 'name_verification_intent', 'name_css_jargon']) {
+  for (const cat of ['title_canonical', 'name_jargon', 'name_pure_english', 'placeholder', 'name_mixed_english', 'name_verification_intent', 'name_css_jargon', 'table_scroll_hand_written']) {
     if (report.violations[cat].length) {
       console.error(`\n  [${cat}]`)
       for (const v of report.violations[cat].slice(0, 10)) console.error(`    ${v.file}:${v.line} — ${v.name || v.value}${v.rule ? ` (${v.rule})` : ''}`)

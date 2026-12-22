@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
@@ -128,7 +127,7 @@ export const TypedClearable: Story = {
   },
 }
 
-/* ── DatePicker.Range — Ant-style 區間選擇(2026-04-21 新增)── */
+/* ── DatePicker.Range — 區間選擇(2026-04-21 新增)── */
 export const RangePicker: Story = {
   name: '訂機票與住宿的起訖日期',
   parameters: { docs: { description: { story: '點出發日查看灰底連起的已選日期。住宿日期從空白開始，先選入住日再選退房日。' } } },

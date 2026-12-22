@@ -174,7 +174,7 @@ const settle = async (label) => {
 // 「已選項」= 各元件語意上的選中項;「游標項」= cmdk data-selected / Radix data-highlighted
 // `items` 列出所有可當游標的列;`isTrulySelected(el)` 分辨「選中」與「游標」——cmdk 把游標寫成 aria-selected,
 // 真選中在內層 MenuItem 的 data-selected=""(menu-item.tsx)或 Radix 的 aria-checked。
-const CMDK = { items: '[cmdk-item]', cursorAttr: '[data-selected="true"]', truly: ':scope > [role="presentation"][data-selected=""]' }
+const CMDK = { items: '[cmdk-item]', cursorAttr: '[data-selected="true"]', truly: ':scope > [data-selected=""]' } // 內層 MenuItem 的選中記號(cmdk 的游標值是 "true",不會撞);不認 role:列上有操作鈕的清單內層是 gridcell(BL-790)
 const RADIX = { cursorAttr: '[data-highlighted]', truly: ':scope[aria-checked="true"]' }
 const TARGETS = [
   { name: 'Select', id: 'design-system-components-select-展示--modes',

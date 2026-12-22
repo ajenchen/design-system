@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import {
   TransformWrapper,
@@ -12,7 +11,7 @@ import type { FileRendererProps } from './file-viewer-types'
  * ImageRenderer — FileViewer 的圖片 renderer。
  *
  * ── 世界級 zoom semantic canonical(2026-04-21 重寫)──
- * Figma / Preview.app / Adobe Acrobat / Google Drive 共通:
+ * 三個定義:
  *   - `100%` = image natural pixel size(**非** CSS contain-scaled)
  *   - 開圖預設 fit-to-page(image 自動 fit,zoom input 顯示 fit % 如 40%)
  *   - `fit-to-width` = image width 填滿 container width(portrait 會 overflow 垂直)
@@ -27,7 +26,6 @@ import type { FileRendererProps } from './file-viewer-types'
  * ── 為什麼消費 react-zoom-pan-pinch ──
  * Zoom + pan 是行為 primitive;自寫 pinch / wheel 踩大量 edge case
  * (trackpad vs mouse / momentum / bounds),library 是 canonical 解法
- * (世界級 Figma Community / Miro embed / PhotoSwipe 同類流派)。
  */
 
 const MIN_SCALE = 0.1 // 10%
@@ -51,7 +49,7 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
   const handleImageLoadRafIdRef = React.useRef<number>(0)
   React.useEffect(() => () => { if (handleImageLoadRafIdRef.current) cancelAnimationFrame(handleImageLoadRafIdRef.current) }, [])
   // Q2 RWD:track「user 最後一次的 zoom 意圖」— fit-page / fit-width 自動 reflow,manual 不動。
-  // 對齊 Apple Photos / Drive canonical:resize 時若 user 在 fit mode → recompute,manual zoom → 維持。
+  // resize 時若 user 在 fit mode → recompute,manual zoom → 維持。
   const lastFitModeRef = React.useRef<FitMode | 'manual'>('fit-page')
   // 區分「user wheel/pinch」vs「programmatic centerView」— lib onTransform 兩者都觸發,
   // 用 flag 防 programmatic 的 onTransform 誤標 mode = manual。
@@ -116,7 +114,7 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
     })
   }, [computeFitScale, clampToPct, onZoomChange])
 
-  // Q2 RWD:container resize 時若在 fit mode 重算 — 對齊 Apple Photos / Drive canonical
+  // Q2 RWD:container resize 時若在 fit mode 重算
   // rAF debounce:drag window edge 期間 ResizeObserver 連續 fire 數十次,
   // 合併到下一 frame 只觸發一次 → 避免 race / 過多 centerView animation 互相打斷。
   React.useEffect(() => {
@@ -137,7 +135,7 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
         if (mode === 'manual') {
           // 2026-07-08 Q2 補洞(user:畫布在各種情況都能完美適應(轉述)):manual zoom 下容器 resize
           //(InfoPanel 開合 / Filmstrip 增減 / 視窗 RWD / 裝置旋轉 — 同一咽喉點全涵蓋)
-          // = **scale 不變、視覺中心點保持**(Figma / Photoshop canonical;原本 early-return
+          // = **scale 不變、視覺中心點保持**(原本 early-return
           // 什麼都不做 → transform 座標絕對值,容器變窄內容偏移)。
           // 幾何:舊容器中心對到的內容點 (cx,cy),resize 後把同一內容點放到新容器中心。
           const api = apiRef.current
@@ -168,7 +166,7 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
     }
   }, [loaded, computeFitScale, clampToPct, onZoomChange])
 
-  // Q3 雙擊 toggle fit ↔ 100%(對齊 Apple Photos / Preview.app / Imgur / PhotoSwipe canonical)
+  // Q3 雙擊 toggle fit ↔ 100%
   const handleDoubleClick = React.useCallback(() => {
     if (!loaded) return
     const fitScale = computeFitScale('fit-page')
@@ -230,21 +228,21 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
         maxScale={MAX_SCALE}
         centerOnInit
         centerZoomedOut
-        // Teams 對標(2026-04-23):image viewer 走 chat-app lightbox 慣例 —
+        // image viewer 走 chat-app lightbox 慣例(2026-04-23)—
         // drag 時 image 保持在 canvas bounds 內(zoom-fit 時 drag 無意義,zoom-in 時 drag pan 有限制)。
-        // `limitToBounds=true` 跟 Microsoft Teams / Slack / iOS Photos 等 chat-lightbox 互動一致,
-        // 避免 Figma-canvas 式「可 drag 到任意位置」的無界體驗混淆 viewer 語境。
+        // `limitToBounds=true`:
+        // 避免畫布式「可 drag 到任意位置」的無界體驗混淆 viewer 語境。
         limitToBounds={true}
         // Wheel zoom canonical:
-        // - `step: 0.03` = 每 tick ~3% scale,對齊 Figma / Preview.app 細緻度
-        //   (原 0.1 = 10% 太粗,接近 Google Slides 離散慣例)
+        // - `step: 0.03` = 每 tick ~3% scale
+        //   (原 0.1 = 10% 太粗)
         // - wheel zoom = `scale + delta × step` 加法線性(handleCalculateWheelZoom,
         //   dist/index.esm.js:1265;非 multiplicative/log —— 乘算 exp 只用於 setup smooth 的按鈕 zoom path)
         // 註:lib 型別無 `smoothStep` / `smoothScroll` key(僅 setup `smooth?:boolean` 走按鈕 exp、
         // 不影響 wheel);trackpad 平滑度目前無對應 wheel prop 可調
         wheel={{ step: 0.03 }}
         // Q3 雙擊改自定 handler:lib `mode: 'reset'` 永遠 reset 到 initialScale=1 → 100%,
-        // 失去 fit ↔ 100% toggle UX(Apple Photos / Drive canonical)。disabled lib 預設 + 自定 onDoubleClick。
+        // 失去 fit ↔ 100% toggle UX。disabled lib 預設 + 自定 onDoubleClick。
         doubleClick={{ disabled: true }}
         onTransform={handleTransformed}
       >

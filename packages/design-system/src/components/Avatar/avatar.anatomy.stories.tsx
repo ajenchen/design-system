@@ -19,6 +19,7 @@ import {
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { TkVal, PropRow } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 // 量測頁的人員頭像也帶名片(avatar.spec.md「Avatar HoverCard 原則」適用範圍無例外;登記簿 B21「我說所有」):名片讀共用名錄,
 // 名片裡的頭像與觸發點是同一張臉(或同樣沒有圖)。實體頭像(icon / 組織)照 avatar.spec.md:78 不接;沒有任何身分資料的頭像
@@ -148,7 +149,7 @@ export const Overview = {
 
       {/* Props Table */}
       <ExampleSection title="Props">
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Avatar 屬性表(可橫向捲動)">
+        <ScrollArea aria-label="Avatar 屬性表(可橫向捲動)">
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -169,7 +170,8 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </div>
   ),
@@ -373,7 +375,7 @@ export const ColorMatrix = {
 
     {/* Subtle */}
     <ExampleSection title="Subtle（預設）">
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse">
           <thead>
             <tr>
@@ -413,12 +415,13 @@ export const ColorMatrix = {
             })}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </ExampleSection>
 
     {/* Solid */}
     <ExampleSection title="Solid">
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse">
           <thead>
             <tr>
@@ -455,7 +458,8 @@ export const ColorMatrix = {
             })}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </ExampleSection>
     </ExampleStack>
   ),
@@ -472,7 +476,7 @@ export const SizeMatrix = {
       <ExampleSection title="尺寸對照表" description="以 px 指定 size，或用 fill 填滿父容器。圖示和首字會等比例縮放。" />
 
     {/* Token calculation table */}
-    <div className="overflow-x-auto">
+    <ScrollArea>
       <table className="border-collapse text-caption">
         <thead>
           <tr>
@@ -534,11 +538,12 @@ export const SizeMatrix = {
           </tr>
         </tbody>
       </table>
-    </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
 
     {/* Visual preview */}
     <ExampleSection title="預覽">
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse">
           <thead>
             <tr>
@@ -589,7 +594,8 @@ export const SizeMatrix = {
             </tr>
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </ExampleSection>
     </ExampleStack>
   ),
@@ -620,7 +626,7 @@ export const StateBehavior = {
       {/* 刻意示範 fallback chain:失敗 URL / 無 src 各列**必須**維持原樣(降級行為規格,
           2026-07-08 demo 人像真實化 sweep 豁免保留;ColorMatrix / SizeMatrix 的 Text 列同理 —
           color / text-mode 軸只在無圖時可見) */}
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse text-caption">
           <thead><tr><Th>來源</Th><Th>渲染</Th><Th>條件</Th></tr></thead>
           <tbody>
@@ -648,7 +654,8 @@ export const StateBehavior = {
             </tr>
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
       </ExampleSection>
 
       <ExampleSection

@@ -424,6 +424,7 @@
     "endsWith": [
      ".spec.md"
     ],
+    "newFolder": true,
     "source": {
      "file": "AGENTS.md",
      "quote": "merge 前 invoke `/component-quality-gate`"
@@ -2198,6 +2199,7 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/ds-canonical/skills/product-story-film/SKILL.md#新片流程","sha":"3533073dd236","reason":"只有文字:選題、寫腳本、拍、剪的順序由 AI 照做。其中「準備」那一步的 init_project.sh(引擎用產品鎖的設計系統版本、依鎖檔安裝)由同技能的 scripts/tests/test_init_project.sh 端到端驗,CI 的 verify-static 每次跑。"},
   {"ref":"packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查","sha":"55fde770b24e","quote":"清單是私密的,只在私有 repo 的 Actions secret;本 repo 不放清單、不寫出是哪些字,結果只看第幾條與位置,命中就直接改掉。","reason":"改掉命中的地方由寫的人做,推送前的檢查只指出位置。本 repo 沒有清單,所以也沒有東西能驗有沒有把字寫出來。"},
   {"ref":"packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查","sha":"55fde770b24e","quote":"- 範本、npm 套件、Storybook 都由 main 的同一個 commit 產生,不另掃;跳過檢查或從網頁貼上去的,由私有 repo 的定時掃描找出來。","reason":"定時掃描在私有 repo,本 repo 看不到它的結果,由擁有者收通知。"},
   {"ref":"packages/design-system/src/components/CircularProgress/circular-progress.spec.md#Do / Don't","sha":"0c5bc9c77f57","quote":"- 不要自行替圖示加上 `animate-spin` 來表示載入中。需要獨立的載入指示時，使用 `CircularProgress` 並省略 `value`。","reason":"範例審查時，先看是否需要獨立的載入指示，再核對元件與 value 的用法。A.3 會攔截手寫的全版載入遮罩，未檢查任意圖示上的旋轉動畫或進度值。"},
@@ -2287,24 +2289,24 @@
   {"ref":"packages/design-system/src/components/Command/command.spec.md#邊界案例","sha":"0aca9e75886d","quote":"**例外**:上一條「滑鼠移到停用項上:清掉反白」","reason":"BL-134 判:例外的標題與指向上一條;「清掉的反白不補,直到使用者按鍵」由 virtual-cursor-modality-invariant (I) 量(同檔 @implements 引文)(2026-12-20 menus 包);2026-12-20 重判(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判):判定不變"},
   {"ref":"packages/design-system/src/components/Command/command.spec.md#邊界案例","sha":"0aca9e75886d","quote":";判準 = 清掉之後還沒有新的鍵盤輸入(`command-pointer-release.ts` `cursorStaysReleased`)。","reason":"BL-134 判:判準的實作指向;結果(沒按鍵前不補、按鍵後從頭 / 尾開始)由 virtual-cursor-modality-invariant (I)1–3 量(2026-12-20 menus 包);2026-12-20 重判(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判):判定不變"},
   {"ref":"packages/design-system/src/components/SelectMenu/select-menu.spec.md#邊界案例","sha":"6fd24bb4fedb","quote":"(與 DropdownMenu 一致;owner `../Command/command.spec.md`「邊界案例」「滑鼠移到停用項上:清掉反白」,BL-134)。","reason":"BL-134 判:指向行為 owner(command.spec.md「邊界案例」),不是另一條規則;SelectMenu 上的行為由 virtual-cursor-modality-invariant (I)「SelectMenu 選項狀態」量(同檔 @implements 引文)(2026-12-20 menus 包)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"、`tag` 右邊) |","reason":"BL-370 判:DropdownMenu 的 badge 排在 tag 右邊由 dropdown-menu.tsx `lineEnd = <>{tag}{badge}</>` 寫死;範例 BadgeOnAvatarRowsOpen 的團隊列有 tag + badge(0.1.0-beta.168 row 包 2026-12-20 加,給行尾字級段量合成行尾的字),row-suffix-first-line-invariant 位置段只量 badge 在第一行行尾、沒量先後;照 AGENTS.md「小修不新寫閘」不另加(2026-12-20 menus 包)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"沒有第二行行尾的列,`tag` 照舊住 MenuItem 自己的後綴容器(畫面相同)。","reason":"BL-370 判:「畫面相同」由交件時的逐狀態對照(state-compare 收據,base 起點 vs 本包)一次量過,沒有常駐閘;住後綴容器時念在說明後面由 row-suffix-first-line-invariant 讀屏順序段量(同檔 @implements 引文)(2026-12-20 menus 包)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"列尾裡有 > 24px 的東西 + 說明的列(列尾也跟前綴那條線、不在第一行)一樣;出現的條件不另寫,跟著列尾有沒有出現走(裡面選單開著、宿主另加的出現條件也算)。","reason":"BL-370 判:同一套機制(ItemSuffix 量自己的寬、出現時標 data-row-end-shown,base.css line-end-swap 只看這個記號與列尾高不高);hover-reveal-no-reserve-invariant 的 swap 表面量了滑過(H)、鍵盤(K)、選單的方向鍵反白(V,宿主另加的條件)、列尾裡的選單開著(O)四種出現條件;只剩「列尾 > 24px + 說明」那一種沒有範例另量,照 AGENTS.md「小修不新寫閘」不另加(2026-12-20 menus 包 BL-370 規格核對修正)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"不另傳參數,放進哪個位置就定了。","reason":"BL-370 判:API 的形狀(沒有這個參數),由型別層(npm run build:lib)擋;沒有可量的畫面行為(2026-12-20 menus 包 BL-370 成組切換)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"所以這種列的行尾只放狀態(時間、未讀數),操作都放列尾。","reason":"AI 仍要做:寫大前綴 + 說明、列尾滑過才出現的列時,行尾只放時間、未讀數這類狀態,操作(鈕、選單)放列尾 —— 行尾在列尾出現時會藏起、滑鼠點不到;元件不擋、沒有閘(2026-12-20 menus 包 BL-370 成組切換)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"實作:`ItemSuffix` 量自己的寬、出現時在自己身上標 `data-row-end-shown`,行尾的藏起只住 `../../styles/base.css` `line-end-swap`。","reason":"BL-370 判:實作位置的指向,不是畫面規則;行為本身由同段成組切換那一條的 @implements(hover-reveal-no-reserve-invariant swap 表面)量(2026-12-20 menus 包 BL-370 成組切換)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"範例:`Patterns/Item Anatomy`「滑過才出現的操作:行尾讓位給列尾」、`Command`「對話列的封存鈕」。","reason":"BL-370 判:範例的指向;兩則範例就是 hover-reveal-no-reserve-invariant swap 表面量的頁(2026-12-20 menus 包 BL-370 成組切換)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"- 0.1.0-beta.168(BL-370)起提供:MenuItem 的名字後面(`labelEndContent`)與第二行行尾(`descriptionLineEndContent`),DropdownMenu / Command 的選項同名轉給它;DropdownMenu 的 `badge` 改放第一行行尾、`tag` 的右邊(之前組進 `endContent`:小前綴的列畫面相同,大頭像 + 說明的列它跟著列尾落到兩行字中間);「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換(上一條)。讀屏念選項的順序照畫面由左而右、由上而下:名字、名字後面、第一行行尾、說明、第二行行尾(有第二行行尾的列;沒有的列第一行行尾住後綴容器,念在說明後面)。","reason":"BL-370 判:版本紀錄(哪一版起提供、修前長怎樣);位置本身由 row-suffix-first-line-invariant 位置段量(同段表格各列的 @implements 引文);句末加「成組切換(上一條)」的版本紀錄(2026-12-20 menus 包 BL-370 成組切換)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"【AI 推導,2026-12-20:三家藏起的那一格都不留位置 —— Fluent Northstar 藏起的 header media 套 `screenReaderContainerStyles`(1px、`position: 'absolute'`)、content media `display: 'none'`([來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/themes/teams/components/List/listItemStyles.ts#L21-L29);[樣式來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/utils/accessibility/Styles/accessibilityStyles.ts#L3-L13));Fluent 2 Tree 動作出現時不畫 `aside` 那一格(`useTreeItemLayout` 只在 `isActionsVisible` 為 false 時給 `aside` slot,[來源](https://github.com/microsoft/fluentui/blob/f16a9bb9a30ef8c648e4c38056d0fcf810078b92/packages/react-components/react-tree/library/src/components/TreeItemLayout/useTreeItemLayout.tsx));Atlassian 側欄列滑過 / 焦點時 `elemAfter` 改 `display: none`,原註解「remove elemAfter to make more space for actionsOnHover」([來源](https://bitbucket.org/atlassian/atlassian-frontend-mirror/src/baca770d717216f68e5636da40c1113b09319cf0/navigation/side-nav-items/src/ui/menu-item/menu-item.tsx));下一節「沒出現時不佔位」寫的是動作鈕,行尾這一條另有上面的依據,不是外推】","reason":"BL-370 規格核對修正(2026-12-20 menus 包)判:出處說明(三家一手出處與它們怎麼藏),沒有可判的條件;它支持的規則句「行尾怎麼藏」由 hover-reveal-no-reserve-invariant 量(同段 @implements)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"【AI 推導:只藏一個,留下的那一個對自己那一行、列尾對兩行中間,又是本節開頭「兩者都在右邊,一個對某一行、一個對前綴;高低不同,畫面就亂」;Northstar 兩個都藏(同上)】","reason":"BL-370 規格核對修正(2026-12-20 menus 包)判:出處說明(由本節開頭「一條限制」與 Northstar 推出),沒有可判的條件;它支持的「藏哪幾個」由 hover-reveal-no-reserve-invariant 量兩個行尾(同段 @implements)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"DropdownMenuItem 沒有放滑過才出現列尾的位置(它的列尾只組 `endIcon` 與 `shortcut`),不會發生成組切換,它的 `badge` 照常顯示。","reason":"BL-370 規格核對再驗必修 1(c)(2026-12-20 menus 包)判:元件 API 的事實陳述(dropdown-menu.tsx 的 DropdownMenuItem props 不開放 endContent、列尾由 endIcon / shortcut 組成),型別層就沒有放滑過才出現列尾的路,沒有畫面條件可量;成組切換本身由 hover-reveal-no-reserve-invariant 量(同段 @implements)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"【AI 推導:DS 既有 `../../components/FileItem/file-item.spec.md`「hover-swap 不改變 SR 語意」;鍵盤反白這一列就會藏起,拿掉的話讀屏走到這一列時正好念不到時間與未讀數;外部各家不一(Northstar 時間照念、`screenReaderContainerStyles` 註解「Visually hides elements which remain visible for screen reader」;它的 content media、Fluent 2、Atlassian 拿掉),DS 既有立場優先(`../../../ds-canonical/rules/meta-patterns.md` M23)】","reason":"BL-370 規格核對修正(2026-12-20 menus 包)判:出處說明(DS 既有立場與外部各家不一),沒有可判的條件;它支持的「讀屏」由 hover-reveal-no-reserve-invariant 量 display / visibility(同段 @implements)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"【一手:Atlassian「If there is a nested open popup, and both `actionsOnHover` and `elemAfter` exist, we want to hide the `elemAfter`.」(同上來源)】","reason":"BL-370 規格核對修正(2026-12-20 menus 包)判:一手出處引文,沒有可判的條件;它支持的「裡面的選單開著」由 hover-reveal-no-reserve-invariant 的 O 態量(同段 @implements)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"、`tag` 右邊) |","reason":"BL-370 判:DropdownMenu 的 badge 排在 tag 右邊由 dropdown-menu.tsx `lineEnd = <>{tag}{badge}</>` 寫死;範例 BadgeOnAvatarRowsOpen 的團隊列有 tag + badge(0.1.0-beta.168 row 包 2026-12-20 加,給行尾字級段量合成行尾的字),row-suffix-first-line-invariant 位置段只量 badge 在第一行行尾、沒量先後;照 AGENTS.md「小修不新寫閘」不另加(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"沒有第二行行尾的列,`tag` 照舊住 MenuItem 自己的後綴容器(畫面相同)。","reason":"BL-370 判:「畫面相同」由交件時的逐狀態對照(state-compare 收據,base 起點 vs 本包)一次量過,沒有常駐閘;住後綴容器時念在說明後面由 row-suffix-first-line-invariant 讀屏順序段量(同檔 @implements 引文)(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"列尾裡有 > 24px 的東西 + 說明的列(列尾也跟前綴那條線、不在第一行)一樣;出現的條件不另寫,跟著列尾有沒有出現走(裡面選單開著、宿主另加的出現條件也算)。","reason":"BL-370 判:同一套機制(ItemSuffix 量自己的寬、出現時標 data-row-end-shown,base.css line-end-swap 只看這個記號與列尾高不高);hover-reveal-no-reserve-invariant 的 swap 表面量了滑過(H)、鍵盤(K)、選單的方向鍵反白(V,宿主另加的條件)、列尾裡的選單開著(O)四種出現條件;只剩「列尾 > 24px + 說明」那一種沒有範例另量,照 AGENTS.md「小修不新寫閘」不另加(2026-12-20 menus 包 BL-370 規格核對修正)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"不另傳參數,放進哪個位置就定了。","reason":"BL-370 判:API 的形狀(沒有這個參數),由型別層(npm run build:lib)擋;沒有可量的畫面行為(2026-12-20 menus 包 BL-370 成組切換)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"所以這種列的行尾只放狀態(時間、未讀數),操作都放列尾。","reason":"AI 仍要做:寫大前綴 + 說明、列尾滑過才出現的列時,行尾只放時間、未讀數這類狀態,操作(鈕、選單)放列尾 —— 行尾在列尾出現時會藏起、滑鼠點不到;元件不擋、沒有閘(2026-12-20 menus 包 BL-370 成組切換)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"實作:`ItemSuffix` 量自己的寬、出現時在自己身上標 `data-row-end-shown`,行尾的藏起只住 `../../styles/base.css` `line-end-swap`。","reason":"BL-370 判:實作位置的指向,不是畫面規則;行為本身由同段成組切換那一條的 @implements(hover-reveal-no-reserve-invariant swap 表面)量(2026-12-20 menus 包 BL-370 成組切換)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"範例:`Patterns/Item Anatomy`「滑過才出現的操作:行尾讓位給列尾」、`Command`「對話列的封存鈕」。","reason":"BL-370 判:範例的指向;兩則範例就是 hover-reveal-no-reserve-invariant swap 表面量的頁(2026-12-20 menus 包 BL-370 成組切換)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"- 0.1.0-beta.168(BL-370)起提供:MenuItem 的名字後面(`labelEndContent`)與第二行行尾(`descriptionLineEndContent`),DropdownMenu / Command 的選項同名轉給它;DropdownMenu 的 `badge` 改放第一行行尾、`tag` 的右邊(之前組進 `endContent`:小前綴的列畫面相同,大頭像 + 說明的列它跟著列尾落到兩行字中間);「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換(上一條)。讀屏念選項的順序照畫面由左而右、由上而下:名字、名字後面、第一行行尾、說明、第二行行尾(有第二行行尾的列;沒有的列第一行行尾住後綴容器,念在說明後面)。","reason":"BL-370 判:版本紀錄(哪一版起提供、修前長怎樣);位置本身由 row-suffix-first-line-invariant 位置段量(同段表格各列的 @implements 引文);句末加「成組切換(上一條)」的版本紀錄(2026-12-20 menus 包 BL-370 成組切換)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"【AI 推導,2026-12-20:三家藏起的那一格都不留位置 —— Fluent Northstar 藏起的 header media 套 `screenReaderContainerStyles`(1px、`position: 'absolute'`)、content media `display: 'none'`([來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/themes/teams/components/List/listItemStyles.ts#L21-L29);[樣式來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/utils/accessibility/Styles/accessibilityStyles.ts#L3-L13));Fluent 2 Tree 動作出現時不畫 `aside` 那一格(`useTreeItemLayout` 只在 `isActionsVisible` 為 false 時給 `aside` slot,[來源](https://github.com/microsoft/fluentui/blob/f16a9bb9a30ef8c648e4c38056d0fcf810078b92/packages/react-components/react-tree/library/src/components/TreeItemLayout/useTreeItemLayout.tsx));Atlassian 側欄列滑過 / 焦點時 `elemAfter` 改 `display: none`,原註解「remove elemAfter to make more space for actionsOnHover」([來源](https://bitbucket.org/atlassian/atlassian-frontend-mirror/src/baca770d717216f68e5636da40c1113b09319cf0/navigation/side-nav-items/src/ui/menu-item/menu-item.tsx));下一節「沒出現時不佔位」寫的是動作鈕,行尾這一條另有上面的依據,不是外推】","reason":"BL-370 規格核對修正(2026-12-20 menus 包)判:出處說明(三家一手出處與它們怎麼藏),沒有可判的條件;它支持的規則句「行尾怎麼藏」由 hover-reveal-no-reserve-invariant 量(同段 @implements)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"【AI 推導:只藏一個,留下的那一個對自己那一行、列尾對兩行中間,又是本節開頭「兩者都在右邊,一個對某一行、一個對前綴;高低不同,畫面就亂」;Northstar 兩個都藏(同上)】","reason":"BL-370 規格核對修正(2026-12-20 menus 包)判:出處說明(由本節開頭「一條限制」與 Northstar 推出),沒有可判的條件;它支持的「藏哪幾個」由 hover-reveal-no-reserve-invariant 量兩個行尾(同段 @implements)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"DropdownMenuItem 沒有放滑過才出現列尾的位置(它的列尾只組 `endIcon` 與 `shortcut`),不會發生成組切換,它的 `badge` 照常顯示。","reason":"BL-370 規格核對再驗必修 1(c)(2026-12-20 menus 包)判:元件 API 的事實陳述(dropdown-menu.tsx 的 DropdownMenuItem props 不開放 endContent、列尾由 endIcon / shortcut 組成),型別層就沒有放滑過才出現列尾的路,沒有畫面條件可量;成組切換本身由 hover-reveal-no-reserve-invariant 量(同段 @implements)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"【AI 推導:DS 既有 `../../components/FileItem/file-item.spec.md`「hover-swap 不改變 SR 語意」;鍵盤反白這一列就會藏起,拿掉的話讀屏走到這一列時正好念不到時間與未讀數;外部各家不一(Northstar 時間照念、`screenReaderContainerStyles` 註解「Visually hides elements which remain visible for screen reader」;它的 content media、Fluent 2、Atlassian 拿掉),DS 既有立場優先(`../../../ds-canonical/rules/meta-patterns.md` M23)】","reason":"BL-370 規格核對修正(2026-12-20 menus 包)判:出處說明(DS 既有立場與外部各家不一),沒有可判的條件;它支持的「讀屏」由 hover-reveal-no-reserve-invariant 量 display / visibility(同段 @implements)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"【一手:Atlassian「If there is a nested open popup, and both `actionsOnHover` and `elemAfter` exist, we want to hide the `elemAfter`.」(同上來源)】","reason":"BL-370 規格核對修正(2026-12-20 menus 包)判:一手出處引文,沒有可判的條件;它支持的「裡面的選單開著」由 hover-reveal-no-reserve-invariant 的 O 態量(同段 @implements)"},
   {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#一翻兩瞪眼:這樣東西放哪","sha":"5e62bb8e43cb","quote":"(緊貼操作、或滑過會換成操作的狀態,算同一組 —— 「換成操作的狀態」= 狀態本身就是這個操作的前一態,滑過換成它自己的下一步,如 FileItem 的 ✓ → 下載、✗ → 重試;時間、未讀數滑過被整列的操作取代不算,它們是第 3 題、照「一條限制」倒數第二列成組切換【AI 推導,2026-12-20 BL-370,出處四條:本表第 3 題那一列的例子欄點名「時間、狀態、未讀數」,答案第一行行尾 / 第二行行尾;本檔「一條限制」表倒數第二列專講操作出現時行尾藏起、操作放列尾;`governance/backlog/items.json` BL-370 suggestion「「滑過 / 聚焦時行尾藏起、列尾出現」做成一組開關」、title「滑過時用列尾取代行尾」;FileItem 的互換是「狀態 icon 自動換成「相應的操作」」(`../../components/FileItem/file-item.spec.md`「Status ↔ Action hover-swap」)】) | **列尾** | ×、⋯、開關、勾選、下拉、前往箭頭、快捷鍵;FileItem 的百分比與 ✓ / ✗ |","reason":"BL-370 規格核對修正(2026-12-20 menus 包)判:分類判準(第 2 題括號「換成操作的狀態」的範圍)與出處,寫給放東西的人讀;沒有元件或閘能判「這樣東西算不算狀態的下一步」,AI 照它選位置"},
   {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#世界級對照","sha":"60faec858777","quote":"藏起的方式:Northstar 滑過時第一行尾改成讀屏可讀的隱藏(`...screenReaderContainerStyles`)、第二行尾 `display: 'none'`(同上 listItemStyles 來源第 22–26 行);本 DS 兩行都用「看不見、讀屏念得到」那一種(寬 0 + 透明),列聚焦時讀屏念得到時間與未讀數。","reason":"BL-370 判:世界級對照的引文與本 DS 的取捨說明;取捨本身(寬 0 + 透明、不用 display:none)由 hover-reveal-no-reserve-invariant swap 表面量(2026-12-20 menus 包 BL-370 成組切換)"},
-  {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關)","sha":"4f9dacad1662","quote":"名字太長時名字先截斷 |","reason":"BL-370 判:截斷是 ItemContent 名字後面既有的排法(row-suffix.spec.md「列後面的東西:三個位置」),MenuItem 只轉參數、沒改排法;本包沒另量截斷(2026-12-20 menus 包)"},
-  {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關)","sha":"4f9dacad1662","quote":"名字設成可換行(`labelMaxLines=\"none\"`)的列不放名字後面,改放 `tag`。","reason":"AI 仍要做:寫選單項時,名字設成可換行的列不放 labelEndContent、改放 tag(它會排在名字那一塊的右邊);元件不擋、沒有閘(2026-12-20 menus 包 BL-370)"},
-  {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關)","sha":"4f9dacad1662","quote":"停用的列這兩個位置跟後綴一樣吃 `opacity-disabled`。","reason":"BL-370 判:menu-item.tsx `dim()` 實作;沒有常駐閘量停用列這兩個位置的透明度,照 AGENTS.md「小修不新寫閘」不另加(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關)","sha":"3bd50b8f5667","quote":"名字太長時名字先截斷 |","reason":"BL-370 判:截斷是 ItemContent 名字後面既有的排法(row-suffix.spec.md「列後面的東西:三個位置」),MenuItem 只轉參數、沒改排法;本包沒另量截斷(2026-12-20 menus 包)"},
+  {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關)","sha":"3bd50b8f5667","quote":"名字設成可換行(`labelMaxLines=\"none\"`)的列不放名字後面,改放 `tag`。","reason":"AI 仍要做:寫選單項時,名字設成可換行的列不放 labelEndContent、改放 tag(它會排在名字那一塊的右邊);元件不擋、沒有閘(2026-12-20 menus 包 BL-370)"},
+  {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關)","sha":"3bd50b8f5667","quote":"停用的列這兩個位置跟後綴一樣吃 `opacity-disabled`。","reason":"BL-370 判:menu-item.tsx `dim()` 實作;沒有常駐閘量停用列這兩個位置的透明度,照 AGENTS.md「小修不新寫閘」不另加(2026-12-20 menus 包)"},
   {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 佈局","sha":"4bfcd60c0387","quote":"- suffix：走 item prop（`shortcut` / `endIcon` → MenuItem `endContent` 正規 slot，真正靠右對齊列尾;見「快捷鍵提示 API」段）;","reason":"BL-370 判:API 對照(哪個 prop 進哪個位置);列尾的位置由 row-suffix-first-line-invariant 量(DropdownMenu 各則),這一句本身是說明(2026-12-20 menus 包)"},
   {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 佈局","sha":"4bfcd60c0387","quote":"、排在它右邊(0.1.0-beta.168 起;`../../patterns/element-anatomy/row-suffix.spec.md`「列後面的東西:三個位置」)。","reason":"BL-370 判:先後由 dropdown-menu.tsx `lineEnd` 寫死、範例 BadgeOnAvatarRowsOpen 的團隊列有 tag + badge(0.1.0-beta.168 row 包 2026-12-20 加,給行尾字級段量合成行尾的字),沒量;其餘是版本與指向(2026-12-20 menus 包)"},
   {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 佈局","sha":"4bfcd60c0387","quote":"小前綴的列它和列尾都在第一行,畫面與之前組進 `endContent` 時相同。","reason":"BL-370 判:「畫面相同」由交件時的逐狀態對照(state-compare 收據)一次量過,沒有常駐閘(2026-12-20 menus 包)"},
@@ -2853,7 +2855,7 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0",
-   "sha": "7f37620719ad",
+   "sha": "8dea3873707b",
    "rest": true,
    "reason": "只認一家標竿的理由、版本與原始碼出處;data-table-pinned-alignment 守引文那句,其餘是對照說明;2026-12-15 重判:第 4 條 BL-543 加的「消費端跟著改的型別」(產品直接相依 react-table 要同一大版、codemod upgrade 會改範圍)由 scripts/tests/test-design-system-codemod.mjs 量,其餘仍是說明;2026-12-16 重判:BL-011 改寫現況段與差異表「捲動機制」列(結構相同、兩招效能手法與試過拿掉的兩面量測、量到的數字與圖層),套件版本升 react-virtual ^3.15.1;結構錯位由 data-table-pinned-alignment 守、快捲 checkerboard 由 data-table-scroll-perception 量,其餘是出處與量測紀錄;2026-12-17 重判:差異表「捲動機制」列加第 (3) 招(捲動中,捲動方向那一側的緩衝掛到 20 列)與重量後的數字,末格由「未達標」改成「技術差異」;這一招有沒有掛由 data-table-overscan-adaptive-invariant A6 守(宣告在 data-table-scroll-performance.spec.md「預掛緩衝」),本段新增的仍是出處與量測紀錄;2026-12-18 重判(BL-673):現況段與差異表「捲動機制」列改成每一側一整塊黏住的面板(第 (5) 點)與面板後的四組同機數字,「還看得見的」改成面板後的張數與 user 選 B;結構錯位仍由 data-table-pinned-alignment 守,其餘是出處與量測紀錄;同日再判:第 (5) 點補一句列在讀屏樹裡的先後(由逐列變成每一側一整塊),是結構說明,讀屏樹改前改後的比對在證據檔 4-3;2026-12-19(規格核對後,BL-709 這一包):差異表加「欄虛擬化」「列虛擬化的最低列數」兩列,表頭補一句這兩列是讀 37.0.0 原始碼與官方文件判的、沒有實測;兩列都是差異登記與理由(寬表的橫向捲動與初次掛載沒有量),沒有新的可判條件 2026-12-20(BL-709 r5)重判:差異表「捲動機制」列最後一格補最後一輪的結果(15 格達標 10 格、沒到的 5 格寫成已知取捨),量測紀錄,規則句沒動。同日規格核對 N2 輪替重量後「捲動機制」那一句改成 15 格達標 11 格,量測紀錄,規則句沒動。"
   },
@@ -2919,7 +2921,7 @@
   },
   {
    "ref": "packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序",
-   "sha": "529abbc4d98f",
+   "sha": "d4844dddcdd2",
    "rest": true,
    "reason": "「畫在遮罩上面的就能操作」那一段 DS 元素的規則句由 layer-order-invariant C3 守(只量 Dialog);使用端疊在遮罩上的元素那一句引 dialog.spec.md「並存」遮罩與 toast.spec.md「落點」〔UD-H31〕正本、沒有閘量;其餘句子是出處(user 2026-12-16 原話)、改動前的漂移紀錄、世界級對照、實作指向與 portalContainer 舞台的例外說明,沒有可判的條件;2026-12-17 重判(BL-510):第 1 列加 AppShell / ScrollArea 兩個成員與「捲動區的焦點框圖層」一句 —— 成員與值由 layer-order-invariant 靜態掃描對,那一句是這兩個 z-[1] 為什麼在表上的說明;框畫不畫得出來由 scroll-area-tab-stop-invariant (C) 量、捲軸與把手誰收由 sidebar-handle-scrollbar-hit-invariant H1 量;2026-12-20 重判(BL-023):第 10 列與兩對沿用列改成拖曳影像經 lib/drag-overlay-portal.tsx portal 到 body —— 「元件不直接寫 <DragOverlay>」由 layer-order-invariant S6 守(@implements 已引),拖影外層在 body 底下、帶原物那一區的 data-theme / data-ui-size / data-layout-space 由 drag-runtime-contract C6 量(DataTable);「就地渲染的成員要寫放進容器時的結果」那條規則句拿掉第 10 列是因為它不再就地渲染;其餘改動是修前經過的說明,沒有新的可判條件"
   },
@@ -3123,13 +3125,13 @@
   },
   {
    "ref": "packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設",
-   "sha": "0dcc15d85780",
+   "sha": "d87af057b373",
    "quote": "內距請放在內容上、不放在 ScrollArea 本身:本身有內距時框圖層畫在外框內緣,與 Viewport 的框分成兩圈",
    "reason": "寫給使用端的用法建議(內距放哪)。框畫不畫得出來由 scroll-area-tab-stop-invariant (C) 量;使用端把內距放在 ScrollArea 本身時只是多一圈,沒有閘擋(2026-12-16 BL-510 判;DS 內唯一這樣寫的反例範例已改成內距放在內容上)"
   },
   {
    "ref": "packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設",
-   "sha": "0dcc15d85780",
+   "sha": "d87af057b373",
    "quote": "- **捲軸疊在捲動內容上面**:捲軸浮出時畫在所有捲動內容上面:內容裡黏頂、帶 z 值的列(看板範例的欄頭列)也在它底下,滑塊整條拖得到 —— 與原生捲軸相同【AI 推導 2026-12-17:上一條框圖層把捲動內容收成一層(Viewport `isolate`)的連帶結果;在那之前這種列會蓋掉直捲軸最上面那一段。閘 `scripts/gates/browser/board-scroll-edge-invariant.mjs` 量得到(headerUnderBar),只印不擋】。",
    "reason": "捲軸在黏頂列上面是 Viewport `isolate` 的連帶結果,沒有「該擋」的條件:board-scroll-edge-invariant 把捲軸浮在欄頭列上的取樣點另計(headerUnderBar)、只印,擋的是被卡片蓋到(headerCovered)與對照組量不到(2026-12-17 BL-510 判)"
   },
@@ -3832,31 +3834,31 @@
  },
  {
   "ref": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding",
-  "sha": "a155122bb0f3",
+  "sha": "1d908f8e2286",
   "quote": "不在 FieldGroup 或外層 div 寫 `max-w-*`。",
   "reason": "AI 仍要做:範例與產品頁限表單寬時照這句改用 WidthContainer;機器分不出一個 max-w-* 是不是在限表單寬(單一欄位窄框、示意框、模擬窄區塊也用 max-w-*)"
  },
  {
   "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody",
-  "sha": "fd93cd3e6d41",
+  "sha": "bd12fd1aa928",
   "quote": "**裡面要最大寬時**(BL-630)",
   "reason": "條目名與待辦編號(出處標記),不是要求;同句後半由 header-content-sides-invariant.mjs 宣告、版心 region 量"
  },
  {
   "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody",
-  "sha": "fd93cd3e6d41",
+  "sha": "bd12fd1aa928",
   "quote": "何時包、公式與量法只住 `../../components/WidthContainer/width-container.spec.md`「版面規則」浮層 body 那一條,本檔不重述。",
   "reason": "指向唯一住處,不是要求"
  },
  {
   "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody",
-  "sha": "fd93cd3e6d41",
-  "quote": "外層只畫框:ref / className / tabIndex / role / `aria-*` / `data-*`、`data-slot=\"surface-body\"` / `data-layout-body` 都在捲動層,使用端寫法不變;外層把 flex 鏈接下去(`flex-1 min-h-0 flex-col`)。",
+  "sha": "bd12fd1aa928",
+  "quote": "外層只畫框:ref / className / tabIndex / role / `aria-*` / `data-*`、`data-slot=\"surface-body\"` / `data-layout-body` 都在捲動層,使用端寫法不變;",
   "reason": "AI 仍要做:改 SurfaceBody 的人不得把使用端的 props 搬到外層框圖層(在 overlay-surface.tsx 的 SurfaceBody 裡)。可量的部分已有機械面:props 型別仍是捲動層的 HTMLAttributes、ref 轉給捲動層(build:lib 型別層);scroll-area-tab-stop-invariant.mjs (C) 用 `[data-slot=\"surface-body\"][tabindex=\"0\"]` 找到並聚焦的就是捲動層、外層的框要在它聚焦時畫出來;flex 鏈斷掉時主體不捲,由 overlay 高度與 layout-body-edges 的量測量到。這一句本身沒有另外的判定(BL-510,2026-12-20)"
  },
  {
   "ref": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody",
-  "sha": "fd93cd3e6d41",
+  "sha": "bd12fd1aa928",
   "quote": "閘 `scroll-area-tab-stop-invariant.mjs` (C) 量 test-only 範例「內文捲動(焦點框量測)」四邊。",
   "reason": "指向句:指出量它的閘與 test-only 範例,不是要求;閘腳本在不在由 check-dangling-infra-ref.mjs 查(BL-510,2026-12-20)"
  },
@@ -3911,7 +3913,8 @@
  {
   "ref": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#前綴比兩行字高:字對前綴置中",
   "sha": "56603df81582",
-  "reason": "前綴比兩行字高時文字欄對前綴置中(justify-center + minHeight = 前綴高)的條件與寫法;用到它的三處(ProfileCard 頭像那一列、FileItem rich、HoverCard repo 卡片範例)各自照寫法寫,畫面由像素基線守;「前綴高 > 名字一行 + 間距 + 說明一行」這個條件目前沒有程式量,也沒有程式宣告實作這一段(0.1.0-beta.168 BL-608 改名時判)。0.1.0-beta.168 BL-620 補「三個邊界」:說明可以不傳、FileItem rich 有進度條是本節的例外,兩條只改歸屬、程式與畫面不變(ProfileCard 沒有 subtitle 本來就 justify-center + minHeight 64;FileItem 有進度條本來就 justify-between);清單列用 size 換欄超過兩行字高那一條由 item-anatomy.tsx ItemAvatar 做(只在換欄 + 有說明時寫前綴 / 列尾高與文字欄 minHeight,DS 與產品目前沒有換欄的列、畫面不變),改前改後由 align 包交件在既有建置模擬實量;換欄那一態的量測閘(擴 row-suffix-first-line 或新格)記成追蹤項,本段仍只有文字"
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:前綴比兩行字高時文字欄對前綴置中(justify-center + minHeight = 前綴高)的條件與寫法;用到它的三處(ProfileCard 頭像那一列、FileItem rich、HoverCard repo 卡片範例)各自照寫法寫,畫面由像素基線守;三處各自是不是「前綴高 > 兩行字高」沒有程式量(0.1.0-beta.168 BL-608 改名時判)。0.1.0-beta.168 BL-620 補「三個邊界」:說明可以不傳、FileItem rich 有進度條是本節的例外,兩條只改歸屬、程式與畫面不變(ProfileCard 沒有 subtitle 本來就 justify-center + minHeight 64;FileItem 有進度條本來就 justify-between);清單列用 size 換欄超過兩行字高那一條由 item-anatomy.tsx ItemAvatar 做(只在換欄 + 有說明時寫前綴 / 列尾高與文字欄 minHeight,DS 與產品目前沒有換欄的列、畫面不變),換欄那一態由 row-suffix-first-line-invariant 量(前綴段 tallBoxes 那一則:兩個對齊盒 = max(兩行字高, 頭像直徑),對照組 r;本段 @implements 引文,0.1.0-beta.168 BL-770)"
  },
  {
   "ref": "packages/design-system/src/components/Rating/rating.spec.md#Props",
@@ -3962,7 +3965,7 @@
  },
  {
   "ref": "packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線",
-  "sha": "70a18de10d79",
+  "sha": "b58bfe96a97f",
   "rest": true,
   "reason": "引文以外的句子判過、不必另加檢查:原則與錨線表各列的中線由各家族自己的閘量,各自宣告在元件規格的段(row-suffix-first-line-invariant、data-table-invariants I14、overlay-header-title-area-invariant / overlay-header-actions-invariant、description-item-first-line-invariant、tag-field-vertical-inset、steps-connector-geometry-invariant);例外兩條指向 item-anatomy.spec.md「24px 閾值對齊規則」與 data-table.spec.md「垂直對齊 verticalAlign」,各有自己的閘;上層具名預設表與呼叫處清單是住處清單;底層兩份的展開值由 scripts/tests/test-line-anchor-utilities.mjs 守(本段的 @implements 引文)(0.1.0-beta.168 BL-599 新寫本段時判)"
  },
@@ -3996,7 +3999,7 @@
   "ref": "packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Escape hatch",
   "sha": "31b29370cc7b",
   "rest": true,
-  "reason": "引文以外的句子判過、不必另加檢查:check_canonical_propagation.sh E.2 守「app-code 不可直接 import 宿主的接線零件」那一句(本段 @implements 引文;hooks:test E.2.1–E.2.8,含排除清單讀不到時 exit 70);其餘是宣告式優先、何時改用 slot 的說明、宿主對照表、範例程式碼、世界級對照與理由,沒有可判的條件;「slot 裡用公開 ItemInlineAction / ItemInlineActionButton、不傳 size」「Button 不放進宿主的 endSlot / inlineActionsSlot」目前沒有閘(inline-action-hand-craft-invariant 不分析 slot 內容,記追蹤),AI 在使用端寫 slot 時照做(0.1.0-beta.168 fieldacts 改寫時判)"
+  "reason": "引文以外的句子判過、不必另加檢查:check_canonical_propagation.sh E.2 守「app-code 不可直接 import 宿主的接線零件」那一句(本段 @implements 引文;hooks:test E.2.1–E.2.8,含排除清單讀不到時 exit 70);其餘是宣告式優先、何時改用 slot 的說明、宿主對照表、範例程式碼、世界級對照與理由,沒有可判的條件;「Button 不放進宿主的 endSlot / inlineActionsSlot」由 inline-action-hand-craft-invariant (E) 守(本段的 @implements 引文;0.1.0-beta.168 BL-704);「slot 裡用公開 ItemInlineAction / ItemInlineActionButton、不傳 size」的不傳 size 沒有閘,AI 在使用端寫 slot 時照做"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/ui-development.md#Public component vs Internal primitive canonical",
@@ -4017,7 +4020,8 @@
  {
   "ref": "packages/design-system/src/components/Input/input.spec.md#endAction 的常見模式",
   "sha": "e20828fa2184",
-  "reason": "Input 右側 inline action 的常見寫法(清除、顯示密碼、尋找列上一筆 / 下一筆)與範例表,沒有另外可判的條件:陣列與 disabled 由型別層擋;「不要 endSlot + Button」目前沒有閘(同 inline-action.spec.md「Escape hatch」,記追蹤),AI 在使用端照寫(0.1.0-beta.168 fieldacts 改寫時判;同版收尾尋找列那一列拿掉沒出處的 VS Code 對照、改指 inline-action.spec.md「一顆或多顆、單顆停用」,仍只有文字、判定不變)"
+  "rest": true,
+  "reason": "引文以外的句子判過、不必另加檢查:Input 右側 inline action 的常見寫法(清除、顯示密碼、尋找列上一筆 / 下一筆)與範例表,沒有另外可判的條件:陣列與 disabled 由型別層擋;「不要改用 endSlot + Button」由 inline-action-hand-craft-invariant (E) 守(本段的 @implements 引文;0.1.0-beta.168 BL-704),使用端沒有這支閘、AI 照寫(0.1.0-beta.168 fieldacts 改寫時判;同版收尾尋找列那一列拿掉沒出處的 VS Code 對照、改指 inline-action.spec.md「一顆或多顆、單顆停用」,仍只有文字、判定不變)"
  },
  {
   "ref": "packages/design-system/src/components/NumberInput/number-input.spec.md#禁止事項",
@@ -4109,7 +4113,7 @@
  },
  {
   "ref": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2",
-  "sha": "c4fe6841a6df",
+  "sha": "2aad29342c76",
   "rest": true,
   "reason": "引文以外的句子判過、不必另加檢查:「溢出模式的幾何」那一條加的 v6 捲動區撐到邊由 header-tabs-slot-invariants W2-溢出 守(本段 @implements 引文;menu 那一則量捲動區外框貼 header 左緣、⌄ 左緣貼捲動區外框右緣);其餘是指向 tabs.spec.md 的出處與閘的對照組說明(0.1.0-beta.168 BL-632 改寫時判);0.1.0-beta.168 --tabs-inset 改名 --tab-inset(token 分類表登記)時重判:只換變數名,仍只有文字"
  },
@@ -4127,7 +4131,7 @@
  },
  {
   "ref": "packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲動區撐到邊界",
-  "sha": "7d65cadfda68",
+  "sha": "0cd94c7ed731",
   "rest": true,
   "reason": "引文以外的句子判過、不必另加檢查:怎麼判(第一個邊界要貼著捲動區、≥ 2px 紅、同邊裁切層不算)由 board-scroll-edge-invariant D 段守(本段 @implements 引文;目標 = FileViewer 縮圖列、選單本體、對話框內容,修前縮圖列必紅);規則的說明、四種做法與 DS 實例、由來是 AI 寫任何捲動區時照著做的寫法(新寫捲動區時選四種之一),D 段只量三個實例、不量全 DS(0.1.0-beta.168 BL-632 新寫時判);2026-12-18 BL-651 補不貼邊放法一句(邊界 = 灰線端點、不是容器框線),同樣判過:E 段 Tabs 單獨使用本來就量到 Tabs 外框,D 段不含該放法(理由見 board-scroll-edge-invariant.mjs 的 @implements-reviewed)"
  },
@@ -4160,7 +4164,7 @@
  },
  {
   "ref": "packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton",
-  "sha": "986772e86b00",
+  "sha": "58bdc00c1fac",
   "rest": true,
   "reason": "引文以外的句子判過、不必另加檢查:Aside body padding 段尾加的一句(內容自帶的留白放在捲動內容裡、不放在 aside 捲動區外面,指向 scroll-area.spec.md 通用規則)是 consumer 在 aside 裡放內容時照做的寫法,app-shell-aside-footer-invariant 管的 footer 那一句一字未改(同檔 @implements-reviewed 2026-12-17)(0.1.0-beta.168 BL-632 加句時判);AppShellAside「標題下限(`titleMinWidth`)」一段(0.1.0-beta.168 BL-710 第三輪加、第四輪補前提)裡,保證句「右側整組 + 3 × loose ≤ widthRange.min 時 … × 右邊留標頭內距 loose」由 header-tabs-slot-invariants X 段守(同句 @implements),算式說明、前提外交消費端、寬鬆密度的例子與不收合的依據是 AI 改 AppShellAside 標頭時照著讀的文字,不另加檢查(第四輪判);0.1.0-beta.168 BL-633 把前提外那一句改成「超過多少就擠出多少:超出不到 loose 時擠進右內距,超出更多時 × 會被擠出面板、點不到」(實量寬鬆密度最窄 200 + 三顆時 × 被擠出 17px),仍是前提外交消費端的說明;同段「右側操作不收合」加一句三個容器的 actions 跟預設會收合的 Toolbar 一起看過、維持不收(那一格 shrink-0、Toolbar 量不到變窄),是 AI 選放法時照著讀的文字,都不另加檢查"
  },
@@ -4236,17 +4240,16 @@
   {"ref":"packages/design-system/src/components/Field/field.spec.md#產品自己寫的控件怎麼接 aria-*(2026-11-26)","sha":"b83b408c935f","quote":"範例 `../Textarea/textarea.stories.tsx`「撐滿對話框的高度」;自訂控件的量測夾具 `scripts/test-fixtures/textarea-fill-height/fixture.tsx`(`?","reason":"只有文字:指向別處的路標(範例 / 夾具 / 閘 / 規則住處),沒有可判的畫面條件;指到的檔存在由 code-pointer-liveness 與 audit-spec-deadlinks 守(0.1.0-beta.168 row 包,2026-12-20)"},
   {"ref":"packages/design-system/src/components/Field/field.spec.md#產品自己寫的控件怎麼接 aria-*(2026-11-26)","sha":"b83b408c935f","quote":"custom=1`,閘 `scripts/gates/browser/textarea-fill-height-invariant.mjs`)。","reason":"只有文字:指向別處的路標(範例 / 夾具 / 閘 / 規則住處),沒有可判的畫面條件;指到的檔存在由 code-pointer-liveness 與 audit-spec-deadlinks 守(0.1.0-beta.168 row 包,2026-12-20)"},
   {"ref":"packages/design-system/src/components/Field/field.spec.md#產品自己寫的控件怎麼接 aria-*(2026-11-26)","sha":"b83b408c935f","quote":"**命名**(3 重 test):① 既有詞彙 —— 值沿用 `height=\"fill\"` 的 `fill`(`../../../ds-canonical/references/props-naming.md`「尺寸參數」,該列已有世界級依據),前綴沿用同檔 `useField…` 家族(`useFieldState`),動作只有一個所以不叫 `register…`(登記函式本身不外露);② 世界級 —— 五家欄位外殼都沒有撐滿的公開參數(2026-12-20 讀 main 原始碼,待辦 BL-775 evidence[4]):shadcn Field <https://raw.githubusercontent.com/shadcn-ui/ui/main/apps/v4/registry/new-york-v4/ui/field.tsx>、Radix FormField <https://raw.githubusercontent.com/radix-ui/primitives/main/packages/react/form/src/form.tsx>、MUI FormControl <https://raw.githubusercontent.com/mui/material-ui/master/packages/mui-material/src/FormControl/FormControl.js>、Ant Form.Item <https://raw.githubusercontent.com/ant-design/ant-design/master/components/form/style/index.ts>、Polaris Labelled <https://raw.githubusercontent.com/Shopify/polaris/main/polaris-react/src/components/Labelled/Labelled.tsx>,所以這一題沿用 `fill` 這個值已有的依據、不另找名字;③ 同字別義 —— `data-layout-body=\"fill\"`(容器撐滿)與它同一個意思(撐滿可用的高度),DS 裡沒有別的 `useFieldFill…`。","reason":"只有文字:命名的三重 test 與世界級出處(useFieldFillHeight 這個名字怎麼來),沒有可判的條件;名字本身由型別層擋(0.1.0-beta.168 row 包,2026-12-20)"},
-  {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關)","sha":"4f9dacad1662","quote":"圖示不改顏色","reason":"只有文字:圖示不改顏色 —— 行尾字級段只量字級與直接裝的字的顏色,圖示顏色沒有一格量;改圖示顏色要動元件程式、會被規格核對看到(0.1.0-beta.168 row 包,2026-12-20)"},
-  {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關)","sha":"4f9dacad1662","quote":"子選單觸發項的目前的值(`DropdownMenuSubTrigger` `value`)在列尾,照舊跟名字一樣大。","reason":"只有文字:子選單列尾的目前的值照舊(本包沒改 dropdown-menu.tsx 那一段),它在列尾、不在行尾字級段量的範圍;沒有常駐閘(0.1.0-beta.168 row 包,2026-12-20)"},
-  {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關)","sha":"4f9dacad1662","quote":"規則住 `../../patterns/element-anatomy/row-suffix.spec.md`「怎麼寫」的行尾字級那一條(0.1.0-beta.168 BL-754)。","reason":"只有文字:指向別處的路標(範例 / 夾具 / 閘 / 規則住處),沒有可判的畫面條件;指到的檔存在由 code-pointer-liveness 與 audit-spec-deadlinks 守(0.1.0-beta.168 row 包,2026-12-20)"},
+  {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關)","sha":"3bd50b8f5667","quote":"子選單觸發項的目前的值(`DropdownMenuSubTrigger` `value`)在列尾,照舊跟名字一樣大。","reason":"只有文字:子選單列尾的目前的值照舊(本包沒改 dropdown-menu.tsx 那一段),它在列尾、不在行尾字級段量的範圍;沒有常駐閘(0.1.0-beta.168 row 包,2026-12-20)"},
+  {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關)","sha":"3bd50b8f5667","quote":"規則住 `../../patterns/element-anatomy/row-suffix.spec.md`「怎麼寫」的行尾字級那一條(0.1.0-beta.168 BL-754)。","reason":"只有文字:指向別處的路標(範例 / 夾具 / 閘 / 規則住處),沒有可判的畫面條件;指到的檔存在由 code-pointer-liveness 與 audit-spec-deadlinks 守(0.1.0-beta.168 row 包,2026-12-20)"},
   {"ref":"packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Suffix block formula 的 `2px` 也 tokenize(2026-04-23)","sha":"d35f8bb7f634","quote":"(同一份 `descriptionTextClass`;規則住 `row-suffix.spec.md`「列後面的東西:三個位置」「怎麼寫」的行尾字級那一條,本檔不重述)","reason":"只有文字:指向別處的路標(範例 / 夾具 / 閘 / 規則住處),沒有可判的畫面條件;指到的檔存在由 code-pointer-liveness 與 audit-spec-deadlinks 守(0.1.0-beta.168 row 包,2026-12-20)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"子選單列尾的目前的值(主題 › 深色)照舊跟名字一樣大(它在列尾、不在行尾)","reason":"只有文字:子選單列尾的目前的值照舊(本包沒改 dropdown-menu.tsx 那一段),它在列尾、不在行尾字級段量的範圍;沒有常駐閘(0.1.0-beta.168 row 包,2026-12-20)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"(產品要別的字級就傳帶字級的元素),圖示不改顏色","reason":"只有文字:給使用端的寫法提示(要別的字級就傳帶字級的元素;「蓋得過」本身由行尾字級段的自帶字級探針量)與圖示不改顏色(沒有一格量圖示顏色)(0.1.0-beta.168 row 包,2026-12-20)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"字級表只住 `item-anatomy.tsx` `descriptionTextClass`(說明那一行共用同一份)。","reason":"只有文字:實作住處的指向(字級表只有一份),沒有可判的畫面條件;兩條路徑同一份由行尾字級段在 ItemContent 與 MenuItem 兩邊量同一張表(0.1.0-beta.168 row 包,2026-12-20)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"【0.1.0-beta.168 BL-754,user 2026-12-19 核准協調者寫的這一句(字級那半句),原話逐字:先問「行尾預設字體大小跟description 差不多即可吧？」","reason":"只有文字:出處與 user 原話的紀錄(誰在哪天說了什麼、修前長怎樣),沒有可判的條件;引文逐字由 backlog 逐句覆蓋與 M36 規格核對靠人(0.1.0-beta.168 row 包,2026-12-20)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":",再答「可以，這是預設值，消費者可以再客製化對吧？」","reason":"只有文字:出處與 user 原話的紀錄(誰在哪天說了什麼、修前長怎樣),沒有可判的條件;引文逐字由 backlog 逐句覆蓋與 M36 規格核對靠人(0.1.0-beta.168 row 包,2026-12-20)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"(問句;客製化 = 上面「傳入的元素自帶字級時照它自己」)。","reason":"只有文字:出處與 user 原話的紀錄(誰在哪天說了什麼、修前長怎樣),沒有可判的條件;引文逐字由 backlog 逐句覆蓋與 M36 規格核對靠人(0.1.0-beta.168 row 包,2026-12-20)"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"46795ba3a138","quote":"修前寫「字級同那一行」,MenuItem 的 `tag` 純文字也沒套弱化色(BL-754 R2,程式違規格)】","reason":"只有文字:出處與 user 原話的紀錄(誰在哪天說了什麼、修前長怎樣),沒有可判的條件;引文逐字由 backlog 逐句覆蓋與 M36 規格核對靠人(0.1.0-beta.168 row 包,2026-12-20)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"子選單列尾的目前的值(主題 › 深色)照舊跟名字一樣大(它在列尾、不在行尾)","reason":"只有文字:子選單列尾的目前的值照舊(本包沒改 dropdown-menu.tsx 那一段),它在列尾、不在行尾字級段量的範圍;沒有常駐閘(0.1.0-beta.168 row 包,2026-12-20)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"(產品要別的字級就傳帶字級的元素)","reason":"只有文字:給使用端的寫法提示(要別的字級就傳帶字級的元素;「蓋得過」本身由行尾字級段的自帶字級探針量)(0.1.0-beta.168 row 包,2026-12-20)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"字級表只住 `item-anatomy.tsx` `descriptionTextClass`(說明那一行共用同一份)。","reason":"只有文字:實作住處的指向(字級表只有一份),沒有可判的畫面條件;兩條路徑同一份由行尾字級段在 ItemContent 與 MenuItem 兩邊量同一張表(0.1.0-beta.168 row 包,2026-12-20)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"【0.1.0-beta.168 BL-754,user 2026-12-19 核准協調者寫的這一句(字級那半句),原話逐字:先問「行尾預設字體大小跟description 差不多即可吧？」","reason":"只有文字:出處與 user 原話的紀錄(誰在哪天說了什麼、修前長怎樣),沒有可判的條件;引文逐字由 backlog 逐句覆蓋與 M36 規格核對靠人(0.1.0-beta.168 row 包,2026-12-20)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":",再答「可以，這是預設值，消費者可以再客製化對吧？」","reason":"只有文字:出處與 user 原話的紀錄(誰在哪天說了什麼、修前長怎樣),沒有可判的條件;引文逐字由 backlog 逐句覆蓋與 M36 規格核對靠人(0.1.0-beta.168 row 包,2026-12-20)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"(問句;客製化 = 上面「傳入的元素自帶字級時照它自己」)。","reason":"只有文字:出處與 user 原話的紀錄(誰在哪天說了什麼、修前長怎樣),沒有可判的條件;引文逐字由 backlog 逐句覆蓋與 M36 規格核對靠人(0.1.0-beta.168 row 包,2026-12-20)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","quote":"修前寫「字級同那一行」,MenuItem 的 `tag` 純文字也沒套弱化色(BL-754 R2,程式違規格)】","reason":"只有文字:出處與 user 原話的紀錄(誰在哪天說了什麼、修前長怎樣),沒有可判的條件;引文逐字由 backlog 逐句覆蓋與 M36 規格核對靠人(0.1.0-beta.168 row 包,2026-12-20)"},
   {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#世界級對照","sha":"60faec858777","quote":"- **行尾字級**:行尾的字跟第二行同一級、比名字小 —— Fluent Northstar(Teams 主題 ListItem)第一行行尾 `headerMediaFontSize: siteVariables.fontSizes.small,`,第二行 `contentFontSize` 也是 small(12;[來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/themes/teams/components/List/listItemVariables.ts));Fluent 2 web 選單項的 secondaryContent `...typographyStyles.caption1,`(12,選項字 14;[來源](https://cdn.jsdelivr.net/npm/@fluentui/react-menu@9.25.10/lib/components/MenuItem/useMenuItemStyles.styles.raw.js));Ant Design 選單項 extra `fontSize: token.fontSizeSM,`(12,選項字 14;[來源](https://unpkg.com/antd@6.7.2/es/dropdown/style/index.js))。","reason":"只有文字:世界級對照的引文與本 DS 的取捨,沒有可判的條件;連結形狀由 test:benchmark-citation 守,引文對不對靠規格核對(0.1.0-beta.168 row 包,2026-12-20)"},
   {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#世界級對照","sha":"60faec858777","quote":"對照:Material 3 選單項行尾更小(`var(--md-sys-typescale-label-small-size, 0.6875rem)`,[來源](https://unpkg.com/@material/web@2.5.0/menu/internal/menuitem/menu-item-styles.css));Primer ActionList 的 TrailingVisual 跟名字一樣大(`font-size: var(--text-body-size-medium);`,[來源](https://github.com/primer/react/blob/b2b9b1cb1193958f790ea5bb6dfaf157ed77d6ac/packages/react/src/ActionList/ActionList.module.css))。","reason":"只有文字:世界級對照的引文與本 DS 的取捨,沒有可判的條件;連結形狀由 test:benchmark-citation 守,引文對不對靠規格核對(0.1.0-beta.168 row 包,2026-12-20)"},
   {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#世界級對照","sha":"60faec858777","quote":"本 DS 取「跟說明同一級」(user 2026-12-19 核准,出處見上方「怎麼寫」的行尾字級那一條)。","reason":"只有文字:世界級對照的引文與本 DS 的取捨,沒有可判的條件;連結形狀由 test:benchmark-citation 守,引文對不對靠規格核對(0.1.0-beta.168 row 包,2026-12-20)"},
@@ -4254,8 +4257,8 @@
   {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則:一段話 + 五條","sha":"e486f9a4e260","quote":";內容自己就說明只有這些(撐滿的表格、垂直置中的狀態、撐滿到按鈕列上方的欄位)時不需要這一拍 —— 撐滿的欄位下面再留 48,看的人只會不明白為什麼留一塊空白。","reason":"只有文字:不收尾的理由(為什麼撐滿的東西下面不再留收尾的一拍),沒有可判的條件;它支持的規則句由 layout-body-edges / textarea-fill-height 量(0.1.0-beta.168 row 包,2026-12-20)"},
   {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則:一段話 + 五條","sha":"e486f9a4e260","quote":"撐滿剩下高度的欄位不收尾(底 `loose`,修前 48)【AI 推導,依本條「為什麼」;0.1.0-beta.168 BL-775,起因是產品回報撐滿的名單框底下留 48】:不收尾清單原本漏列這一格,是落地缺口、不是新取捨;user 2026-12-20 的話是問句,逐字:「但其實就是用撐滿高度的表格去推敲吧？」","reason":"只有文字:出處與 user 原話的紀錄(誰在哪天說了什麼、修前長怎樣),沒有可判的條件;引文逐字由 backlog 逐句覆蓋與 M36 規格核對靠人(0.1.0-beta.168 row 包,2026-12-20)"},
   {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則:一段話 + 五條","sha":"e486f9a4e260","quote":"「而且如果實際上是撐滿的邏輯但下方又留48px反而在視覺上會讓人不明白為何要留一塊空白吧」「好奇問一下，所以自定義撐滿的元件也是類似邏輯嗎」「所以其實就是如果知道元件是撐滿的，就會套用規則的意思」;要這一版修好(逐字節錄)「我想要這版修好，…我預期應該是小修即可達到吧？」。","reason":"只有文字:出處與 user 原話的紀錄(誰在哪天說了什麼、修前長怎樣),沒有可判的條件;引文逐字由 backlog 逐句覆蓋與 M36 規格核對靠人(0.1.0-beta.168 row 包,2026-12-20)"},
-  {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#判斷 3 題(scope-relative)","sha":"dd8d421d8007","quote":"(包括產品自己用 `grow` / `h-full` 撐高、沒呼叫的)","reason":"只有文字:沒呼叫就不算撐滿,自己用 grow / h-full 撐高的照一般欄位 —— 判定只看有沒有登記(textarea-fill-height F8 量沒登記的那一面),grow / h-full 寫法本身沒有另一格量(0.1.0-beta.168 row 包,2026-12-20)"},
-  {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#判斷 3 題(scope-relative)","sha":"dd8d421d8007","quote":"Field 以外自己撐滿的大區塊不在這一條,照 ③ 判。","reason":"只有文字:範圍說明(Field 以外的大區塊照總原則 ③ 判,layout-body-edges 量),本句沒有另外的條件(0.1.0-beta.168 row 包,2026-12-20)"},
+  {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#判斷 3 題(scope-relative)","sha":"39e6606647f7","quote":"(包括產品自己用 `grow` / `h-full` 撐高、沒呼叫的)","reason":"只有文字:沒呼叫就不算撐滿,自己用 grow / h-full 撐高的照一般欄位 —— 判定只看有沒有登記(textarea-fill-height F8 量沒登記的那一面),grow / h-full 寫法本身沒有另一格量(0.1.0-beta.168 row 包,2026-12-20)"},
+  {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#判斷 3 題(scope-relative)","sha":"39e6606647f7","quote":"Field 以外自己撐滿的大區塊不在這一條,照 ③ 判。","reason":"只有文字:範圍說明(Field 以外的大區塊照總原則 ③ 判,layout-body-edges 量),本句沒有另外的條件(0.1.0-beta.168 row 包,2026-12-20)"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M20","sha":"92ada94b52ab","quote":"**Threshold 數值 SSOT**:`session_start_governance_check.sh`(檔頭「Checks + thresholds」註解 + Check 1 / 7)+ `governance/memory/contract.json`(memory 索引上限)+ `check_file_size_budget.sh` case 表(各檔行數上限);本 M-rule 不重述具體 cap,避免多 home 漂移。","reason":"指向句:門檻數值只住句中三處正本,本列不重述;不重述這件事由改 M-rule 的人寫的當下照做,沒有檢查擋。0.1.0-beta.168 合回點 mp-ci5 只拿掉句尾 2026-05-22 的沿革括號(開場固定載入 A6 超限),要求沒變"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M20","sha":"92ada94b52ab","quote":"**Rule**:AI reply 含「下個 session」「context budget」「省工」且前 1 turn user 已說「全部做完」/「繼續」/「沒理由不做」→ 寫的當下自查:真 prereq 寫出缺的 deliverable,否則照做。","reason":"只有文字:AI 寫的當下自查(本句明寫);原本只提醒的 stop_self_audit.sh Mechanism 11 重播 8 則 0 則真推託,依 hooks/README.md 第 5 條退場(0.1.0-beta.168 hook3b,BL-760);拿額度當砍範圍理由的那一種由下一句的 Mechanism 11b 擋"},
   {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#問句必正面回答,禁虛構矛盾(原 Sub-rule 3)","sha":"7b22e09a7710","reason":"只有文字:答覆開頭表態與歸因引原話由 AI 寫的當下自查(本節明寫「機器不判」);原本只提醒的 stop_self_audit.sh Mechanism 8 / 9 依 hooks/README.md 第 5 條退場(Mechanism 9 重播 237 則徵詢句 159 則會提醒、Mechanism 8 的 7 則命中 0 則真升格;0.1.0-beta.168 hook3b,BL-760)"},
@@ -4372,7 +4375,22 @@
    "sha": "c202619a4aa9",
    "quote": "閘:`scripts/gates/browser/data-table-invariants.mjs` G1–G7(第一列、自動捲回頂、表頭、表格外、原位放開、一般落點、自動捲動後落點 = 指標底下那一列、列界前半像素與恰好在列界;原始碼規則式五個對照組)+ I53「拖曳中往下捲 / 往上捲:落點線所在的列 = 指標底下那一列」兩條(跟內容長、虛擬捲動的第一行夾具,拖曳中才捲進來的列量過之後指標底下恰好一列、落點線就在那一列;2026-12-02 第六輪)+ `scripts/tests/gates/browser/test-data-table-invariants.mjs` ㉕(注入範圍含第一行夾具)。",
    "reason": "指向哪幾格在量,是出處不是要求"
-  }
+  },
+  {"ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody","sha":"bd12fd1aa928","rest":true,"reason":"引文以外的句子判過、不必另加檢查:外層框圖層帶來的兩件事(body 裡 absolute 的定位基準、z-index 只在 body 內比)是 CSS 的既定結果,寫給使用端知道;傳 `hidden` 時外層一起不佔位由 overlay-surface.tsx 的 `has-[>[hidden]]:hidden` 做,DS 內沒有這樣用的地方、沒有閘量(BL-802,2026-12-22)"},
+  {"ref":"packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設","sha":"d87af057b373","rest":true,"reason":"引文以外的句子判過、不必另加檢查:「有語意的捲動區要給名稱」由 AI 在使用端判斷(哪一塊有語意只有內容知道);名稱與 role 掛在哪一層由 scroll-area-tab-stop-invariant 的名稱那一格量(本段 @implements 引文);明傳其他 role 時留在根層由 scroll-area.tsx 分流,DS 內沒有這樣用的地方;其餘是出處與世界級對照(0.1.0-beta.168,2026-12-22,BL-781)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫","sha":"b4e835348d1a","rest":true,"reason":"引文以外的句子判過、不必另加檢查:行尾沒寫顏色的元素與圖示跟著弱化色由 row-suffix-first-line-invariant 的顏色探針量(本段 @implements 引文);「字級掛在裝字的那一層、不掛那一格」由同一支閘的行尾中線與字級兩段一起守;圖示那半句的出處說明沒有可判的條件(0.1.0-beta.168,2026-12-22,BL-787)"},
+  {"ref":"packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#視覺 Token","sha":"bd718223cb74","reason":"只有文字:尺寸 → 字級 / 圖示 / 高度的對照表與寫法。圖示只收 LucideIcon、不收尺寸由型別層擋;asChild 也由 DS 把圖示畫在字前面住 breadcrumb.tsx 一處(兩條分支共用),AI 仍要做的是使用端不要把圖示塞進連結的字裡(0.1.0-beta.168,2026-12-22,BL-671)"},
+  {"ref":"packages/design-system/src/components/Command/command.spec.md#A11y 預設","sha":"e53ad1028b1d","rest":true,"reason":"引文以外的句子判過、不必另加檢查:鍵盤路徑由 virtual-cursor-modality-invariant 與 roving-list-keyboard 的判定表守,焦點不搬走由 searchable-menu-focus-invariant 量;列上有操作鈕改成 grid 由 audit-a11y 的 axe 守(option 裡有可操作的東西 → nested-interactive;grid / row / gridcell 缺一層 → required-children / required-parent),本段的 @implements 引文;勾選清單的列不放操作鈕由 AI 寫的時候照做(0.1.0-beta.168,2026-12-22,BL-790)"},
+  {"ref":"packages/design-system/src/components/DescriptionList/description-list.spec.md#無障礙","sha":"3eafb43e1b56","reason":"只有文字:語意標籤、讀屏敘事與空值符號的規則。空值由元件自己畫、取 field-wrapper.tsx 的同一個常數,使用端不用傳;本次只補兩處出處的指向(0.1.0-beta.168,2026-12-22,BL-269)"},
+  {"ref":"packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md#States","sha":"740fdb5194d2","reason":"只有文字:各狀態的邊框 / 疊放 / 底色由 field-control-group.tsx 的選擇器做,說明為什麼這樣選;本次只改出處標示(查無原話,改標 AI 推導)(0.1.0-beta.168,2026-12-22,BL-269)"},
+  {"ref":"packages/design-system/src/components/FileItem/file-item.spec.md#Typography（兩 mode 都 scanning typography）","sha":"1c5e58b0b726","reason":"只有文字:兩種模式的字級與行高表,由 file-item.tsx 傳 ItemContent mode=\"scanning\" 一處決定;本次只改出處標示(查無原話,改標 AI 推導)(0.1.0-beta.168,2026-12-22,BL-269)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Icon 色彩原則","sha":"8fc217e98073","reason":"只有文字:圖示跟旁邊的字同色與各種列內元素的顏色 / 字級對照表;行尾那幾列由 row-suffix-first-line-invariant 的顏色與字級兩段量(規則住 row-suffix.spec.md),本表的列尾目前的值沒有另一格量(0.1.0-beta.168,2026-12-22,BL-784)"},
+  {"ref":"packages/design-system/src/components/Avatar/avatar.spec.md#Solid（`solid=true`）","sha":"44d1c9b75dbc","reason":"只有文字:底色與字色各一張表都住 categorical-color.ts,門檻由 categorical-color-invariants I4 現算現比;本段只說 Avatar 用同一份,本次只補原話住哪(0.1.0-beta.168,2026-12-22,BL-269)"},
+  {"ref":"packages/design-system/src/components/Calendar/calendar.spec.md#定位","sha":"28fa0e95aa44","reason":"只有文字:這個元件是什麼、分兩段實作、各檢視的規格住哪一份檔,沒有可判的條件;本次只補原話住哪(0.1.0-beta.168,2026-12-22,BL-269)"},
+  {"ref":"packages/design-system/src/components/Combobox/combobox.spec.md#Loading(2026-09-09:兩件事 = user 原話「但這跟選單的內容讀取是兩件事欸」;拆成兩個字 = AI 建議、user 採納「Props改名照你建議」)","sha":"80eb6dac3e74","reason":"只有文字:兩個 prop 各管什麼、轉給誰畫;選項載入指示只在選單內由 menu-message-row-invariant 量(規則住 select-menu.spec.md),本次只補原話住哪(0.1.0-beta.168,2026-12-22,BL-269)"},
+  {"ref":"packages/design-system/src/components/Select/select.spec.md#Loading(2026-09-09:兩件事 = user 原話「但這跟選單的內容讀取是兩件事欸」;拆成兩個字 = AI 建議、user 採納「Props改名照你建議」)","sha":"61056ef42760","reason":"只有文字:兩個 prop 各管什麼、轉給誰畫;選項載入指示只在選單內由 menu-message-row-invariant 量(規則住 select-menu.spec.md),本次只補原話住哪(0.1.0-beta.168,2026-12-22,BL-269)"},
+  {"ref":"packages/design-system/src/components/DataTable/data-table.spec.md#Navigate-valued cell 通用類別","sha":"1701395da768","quote":"演進:2026-10-13 前是 Button `xs iconOnly tertiary`(24px 有框;出自 05ad90c3 2026-05-04,沒有寫理由)→ 2026-10-13 改成行內小按鈕 `ItemInlineAction`(16、無框)→ 2026-10-28 user 選乙'(原話「Q4用乙'」,24 無框;理由見 inline-action 實例表該列)。","reason":"只有文字:編輯入口的演進紀錄,沒有可判的條件;現行形狀由 data-table-link-cell-invariant 量。本次只補原話(0.1.0-beta.168,2026-12-22,BL-269)"},
+  {"ref":"packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式","sha":"8fcb53476c50","quote":"**來源**:user 2026-09-26 同意三條改法(原話「確保符合我們一致的設計語言且不違背世界級的設計且都有確保整個ds 是SSOT,避免漂移就照你建議做」,待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` X35 / L7)。","reason":"只有文字:出處,沒有可判的條件。本次只補原話(0.1.0-beta.168,2026-12-22,BL-269)"}
  ],
  "frozenListDue": {
   "infra/governance/baseline/a11y-baseline.json#fingerprints": {

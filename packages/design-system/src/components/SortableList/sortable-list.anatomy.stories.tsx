@@ -5,6 +5,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/SortableList/設計規格',
@@ -26,7 +27,7 @@ export const Overview: Story = {
 
       <div>
         <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>零件</Th><Th>Prop</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -43,7 +44,8 @@ export const Overview: Story = {
               <tr><Td mono>SortableListItem</Td><Td mono>locked</Td><Td mono>false</Td><Td>鎖頭、名稱停用色、不能拖</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -55,7 +57,7 @@ export const StateBehavior: Story = {
     <div className="flex flex-col gap-10">
       <div>
         <H3>列的狀態</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>狀態</Th><Th>畫面反應</Th><Th>範例</Th></tr></thead>
             <tbody>
@@ -65,7 +67,8 @@ export const StateBehavior: Story = {
               <tr><Td>鎖定</Td><Td>把手位換成 16px 鎖頭(fg-muted)、名稱停用色、不能拖,別列排不到它的位置</Td><Td><StoryLink kind="Design System/Components/SortableList/展示" name="看板欄位順序">看板欄位順序</StoryLink></Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
@@ -81,7 +84,7 @@ export const StateBehavior: Story = {
 export const Accessibility: Story = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="overflow-x-auto">
+    <ScrollArea>
       <table className="text-caption border-collapse">
         <thead><tr><Th>項目</Th><Th>行為</Th></tr></thead>
         <tbody>
@@ -93,6 +96,7 @@ export const Accessibility: Story = {
           <tr><Td>播報</Td><Td>讀屏會報出提起、移動位置、放下或取消。例如「已移動行事曆，第 1 項，共 4 項」。</Td></tr>
         </tbody>
       </table>
-    </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
   ),
 }

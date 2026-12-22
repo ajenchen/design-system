@@ -67,7 +67,9 @@
  *   - 步驟名:預設環境變數裡沒有步驟名或 job 顯示名(https://docs.github.com/en/actions/reference/workflows-and-actions/variables):
  *     GITHUB_JOB "The job_id of the current job."、GITHUB_ACTION "GitHub removes special characters, and uses the name `__run`
  *     when the current step runs a script without an `id`." —— 標題 = `<job_id>/<步驟 id>`;沒有 id 的步驟用
- *     `<job_id>/__run_N <腳本第一個非註解行>`。註解本身掛在該 job 的 check run 上(check run 名 = job 顯示名)。
+ *     `<job_id>/__run_N(步驟第一行:<腳本第一個非註解行>)`。註解本身掛在該 job 的 check run 上(check run 名 = job 顯示名)。
+ *     為什麼標明「步驟第一行」:它只用來認是哪一步,不是失敗的那一條指令 —— 沒標明時被讀成「Playwright 安裝失敗」查錯三輪(BL-324);
+ *     失敗在哪一條看訊息本身(輸出的最後幾行)。
  *
  * 已知邊界:(a) 步驟用 `::stop-commands::` 停了指令又沒恢復就結束,runner 不會處理本腳本那一行(等同現況:只有 exit code);
  * (b) 步驟在背景留下活過步驟的行程時,bash 結束後最多等 DRAIN_MS 讓管線讀完就收尾,不讓背景行程把步驟卡住
@@ -133,10 +135,10 @@ export function cleanLine(raw) {
   return clip(shown.trimEnd(), LINE_CHAR_LIMIT)
 }
 
-/** 純函式:標題 `<job_id>/<步驟 id>`,沒有 id 時 `<job_id>/__run_N <腳本第一個非註解行>` */
+/** 純函式:標題 `<job_id>/<步驟 id>`,沒有 id 時 `<job_id>/__run_N(步驟第一行:<腳本第一個非註解行>)` */
 export function stepTitle({ job, action, script }) {
   const first = String(script ?? '').split('\n').map((line) => line.trim()).find((line) => line !== '' && !line.startsWith('#')) ?? ''
-  const step = action && !action.startsWith('__') ? action : [action || '__run', clip(first, 120)].filter(Boolean).join(' ')
+  const step = action && !action.startsWith('__') ? action : `${action || '__run'}${first ? `(步驟第一行:${clip(first, 120)})` : ''}`
   return clip(`${job || 'job'}/${step}`, ANNOTATION_TITLE_LIMIT)
 }
 
@@ -320,7 +322,7 @@ function selftest() {
   check('內文跳脫來回一致、去色碼、\\r 只留最後一段、指令行不放', escapedNote && escapedNote.message.endsWith('\n100% done\nstep 2\n紅字') && !escapedNote.message.includes('s3cret') && !escapedNote.message.includes('::notice'), escapedNote?.message)
   check('沒有輸出也照實說', parse(failureAnnotation({ exitCode: 5, lines: ['', '::endgroup::'], title: 'j/s', sawError: false }))?.message === '結束碼 5;這一步沒有任何輸出')
   check('標題:有 id 用 id', stepTitle({ job: 'verify-browser-x', action: 'gate', script: 'echo a' }) === 'verify-browser-x/gate')
-  check('標題:沒有 id 用 __run_N + 第一個非註解行', stepTitle({ job: 'verify-browser-x', action: '__run_7', script: '\n  # 量測\n\nnode scripts/x.mjs --check\n' }) === 'verify-browser-x/__run_7 node scripts/x.mjs --check')
+  check('標題:沒有 id 用 __run_N,並寫明後面是步驟第一行(不是失敗的指令)', stepTitle({ job: 'verify-browser-x', action: '__run_7', script: '\n  # 量測\n\nnode scripts/x.mjs --check\n' }) === 'verify-browser-x/__run_7(步驟第一行:node scripts/x.mjs --check)')
 
   // ── shell 模式(CLI,與 workflow 同一條呼叫形狀:node <本檔> --shell <暫存腳本>)──
   const dir = mkdtempSync(join(tmpdir(), 'ci-tail-keep-annotations-'))
@@ -342,7 +344,7 @@ function selftest() {
     const expectedStdout = Array.from({ length: TAIL_LINE_LIMIT - 1 }, (_, i) => `line ${60 - TAIL_LINE_LIMIT + 2 + i}`)
     const noteLines = failNote ? failNote.message.split('\n').slice(1) : []
     check('失敗:註解內容 = 最後幾行(含 stderr)', noteLines.length === TAIL_LINE_LIMIT && noteLines.includes('boom on stderr') && JSON.stringify(noteLines.filter((line) => line.startsWith('line '))) === JSON.stringify(expectedStdout), failNote?.message.slice(0, 200))
-    check('失敗:標題 = job/__run_N + 第一行', failNote?.title === 'verify-browser-x/__run_7 for ((i=1; i<=60; i++)); do echo "line $i"; done', failNote?.title)
+    check('失敗:標題 = job/__run_N(步驟第一行:…)', failNote?.title === 'verify-browser-x/__run_7(步驟第一行:for ((i=1; i<=60; i++)); do echo "line $i"; done)', failNote?.title)
     const ok = run('ok', 'echo fine\n')
     check('成功:結束碼 0、沒有註解', ok.status === 0 && ok.notes.length === 0 && ok.stdout === 'fine\n', ok.stdout)
     const named = run('named', 'echo "::error title=gate::already named"\nexit 1\n')

@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { EMPTY_DISPLAY } from '@/design-system/components/Field/field-wrapper' // @empty-display-allow: DescriptionList 不是 Field 家族,不在 useFieldEmptyDisplay 的「可編輯表格格子 → 空白」分流裡,一律畫 DS 的空值符號;經那支 hook 取的話,放進可編輯格子開出來的浮層(人員格 → 名片 → ProfileCard)會因 context 穿過 Portal 而畫成空白(2026-11-27 新增,s3spec 規格核對必修 3)
@@ -6,7 +5,7 @@ import { EMPTY_DISPLAY } from '@/design-system/components/Field/field-wrapper' /
 /**
  * DescriptionList — 唯讀 label + value 展示
  *
- * HTML 語義：dl + dt + dd（跟 Atlassian、Shopify Polaris 對齊）。
+ * HTML 語義：dl + dt + dd。
  *
  * ── Typography（兩個方向都一致）──
  * label (dt): text-body (14px) text-fg-secondary (neutral-8)
@@ -17,8 +16,7 @@ import { EMPTY_DISPLAY } from '@/design-system/components/Field/field-wrapper' /
  * vertical（預設）：label 在上 / value 在下，適合長 value（地址、bio、說明段落）、
  *                   form-like 資訊展示
  * horizontal     ：label 左 / value 右對齊，適合短 value 的 metadata 列
- *                   （檔案資訊、訂單詳情、settings summary）— Google Drive /
- *                   Notion file info panel 模式
+ *                   （檔案資訊、訂單詳情、settings summary）
  *
  * ── divided（horizontal 專用，預設 false）──
  * 每個 item 下方加 `border-b border-divider`，rows 視覺對齊。長列表、key 長度

@@ -156,6 +156,8 @@ Family 4 的 Input / Select 視覺對齊 Family 1 的 menu-item(高度、字體�
 1. **清單列有說明、而且前綴或列尾裝的東西比 24px 高**(大頭像、縮圖、欄位高的下拉、28 的角色鈕):前綴(與同一列的列尾、選項列的控件)對「名字 + 間距 + 說明」整塊的中線 —— `item-anatomy.spec.md`「24px 閾值對齊規則」(公式與「Avatar 尺寸選擇」)。
 2. **表格內容高度可以預期**(不寫 `verticalAlign`:沒有可編輯欄、也沒有換行欄;寫 `"middle"`:產品宣告列高不因內容而變,可編輯的表除外):整列置中 —— `data-table.spec.md`「垂直對齊 `verticalAlign`」;單行時兩者逐像素相同(閘 I51)。
 
+**不在本條範圍**:夾在一句話裡、不放進格子(`line-slot`)的轉圈 —— 它是行內文字的一部分,對的是小寫字母高的中線(`vertical-align: middle`),`../../components/CircularProgress/circular-progress.spec.md`「視覺與幾何鐵律」的 `align-middle`。放進一列的前綴 / 列尾格子裡時照本條。
+
 **程式寫法兩層**:
 
 - **底層兩份,只住 `styles/base.css`**(底層只開設計上真的存在的量,不准有只一處用的開關):

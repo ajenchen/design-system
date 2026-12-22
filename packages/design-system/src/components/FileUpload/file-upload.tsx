@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { Upload as UploadIcon, X } from 'lucide-react'
@@ -22,13 +21,12 @@ import {
 /**
  * FileUpload — 拖放 / 點擊上傳區塊
  *
- * 世界級對照:Ant Design `Upload.Dragger`、Polaris `DropZone`、Material community MUI-File-Input。
  * 與本 DS 既有 FileItem(顯示已上傳檔案)配對 — 這裡 own「上傳觸發 + 拖放偵測」；
  * 上傳後可由 `files` 走內建 FileItem 清單，也可由 consumer 自行組合 FileItem。
  *
  * ── 4 狀態(2026-06-03 修正)──
  * idle     (default) — border-dashed border-border  bg-surface
- * hover = drag-over  — border-primary-hover(統一,純 border-driven,底維持 surface;2026-07-06 對齊 Ant colorPrimaryHover)
+ * hover = drag-over  — border-primary-hover(統一,純 border-driven,底維持 surface;2026-07-06)
  * loading            — CircularProgress;cursor-progress(無 pointer-events-none)
  * disabled           — bg-disabled + 文字 fg-disabled(語意 token,非 opacity)+ cursor-not-allowed
  *
@@ -77,7 +75,7 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   maxSize?: number
   disabled?: boolean
   /**
-   * 觸發外觀(2026-06-03 加,M21 prop-variant + Ant `Upload`(button)/`Upload.Dragger`(dropzone)先例):
+   * 觸發外觀(2026-06-03 加,M21 prop-variant):
    * - `dropzone`(預設):大拖放區 + 點擊,支援 drag-and-drop。
    * - `button`:緊湊 Button 觸發(form-friendly,省空間),click-only(無拖放區)。
    * 兩者共用 onUpload / onReject / files 清單渲染;都可放進 Field control slot。
@@ -199,7 +197,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     const fileListLabel = t('file-upload', 'fileListLabel', '已上傳的檔案')
     const inputRef = React.useRef<HTMLInputElement>(null)
     const [isDragOver, setDragOver] = React.useState(false)
-    // drag enter/leave 深度計數(react-dropzone / Mantine Dropzone 同款):跨進內部子元素時
+    // drag enter/leave 深度計數:跨進內部子元素時
     // 瀏覽器發「子 dragenter → 外層 dragleave」成對事件,+1/−1 抵銷後計數仍 > 0 = 沒離開。
     // 不依賴 e.relatedTarget —— Safari/WebKit 的 dragleave relatedTarget 恆 null,guard 法必失效。
     const dragDepth = React.useRef(0)
@@ -332,7 +330,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       ) : null
       return (
         <FileItem
-          // grid 的每一列只放一格,列的直接子元素是 gridcell(Fluent List 多動作列與 React Aria GridList 同構,出處見 spec)
+          // grid 的每一列只放一格,列的直接子元素是 gridcell(對照與出處見 spec)
           role={rowKeyboard ? 'gridcell' : undefined}
           mode={fileListMode}
           name={f.name}
@@ -358,7 +356,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     const fileListNode = !hasFiles ? null : rowKeyboard ? (
       // 列上有按鈕的清單用 grid / row / gridcell 身分(file-upload.spec.md「A11y 預設 › 檔案清單鍵盤」;W3C:listbox 的選項裡不能互動,
       // 「To present a list of interactive elements, see the Grid Pattern」)。用 div 不用 ul / li:HTML 的 ul / li
-      // 不允許改成 grid / row 角色(W3C ARIA in HTML 允許角色表;React Aria GridList 同樣渲染 div)。
+      // 不允許改成 grid / row 角色(W3C ARIA in HTML 允許角色表)。
       // 宣告了 composite 角色就得真的有方向鍵 —— 處理程式 = 上方 handleFileListKeyDownCapture
       // (keyboard-model-canonical.md「宣告了 composite 角色,就必須真的實作那套鍵盤」)。
       <div
@@ -499,7 +497,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           'cursor-pointer',
           // idle:--border(元件邊框,非 --divider 分隔線 — 2026-06-03 Q2 token 修正)+ surface 底
           'border-border bg-surface',
-          // hover = drag-over 統一(2026-06-03 Q2-A 純 border-driven,對齊 Ant Dragger colorPrimaryHover):
+          // hover = drag-over 統一(2026-06-03 Q2-A 純 border-driven):
           // 兩者都 → primary-hover 邊框(2026-07-06 修:註解與 spec 一直宣稱 colorPrimaryHover、
           // code 卻寫 base = claim-vs-code 反向 drift;瞬時態歸 hover 階,雙向全掃唯一 B 類違規),
           // 底色維持 surface(不變 bg)。state 信號靠邊框,非底色。

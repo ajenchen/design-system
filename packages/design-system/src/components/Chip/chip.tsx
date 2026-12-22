@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group'
 import { cva } from 'class-variance-authority'
@@ -49,7 +48,6 @@ const CHIP_REVEAL = { itemSelector: '[data-slot="chip"]', selectedAttribute: { n
  *
  * ── Size ──
  *   單一 size = h-field-sm（28/32 density-aware）
- *   對齊 Material 3 / Atlassian / Polaris 世界級共識
  *
  * ── State ──
  *   default   bg-surface border-border text-fg-secondary
@@ -81,13 +79,12 @@ const chipVariants = cva(
     // selected: 文字 + 邊框都用 primary base,底色維持 bg-surface 不變
     //   ── pill 風格 canonical 選中規則,跟 SegmentedControl 完全一致(SSOT = semantic.css「選中狀態」段):
     //      primary base 同時染文字和線條;底色不改 (不用 primary-subtle)。
-    //   2026-07-06 user 拍板:持續選中 hover 階 → base — Ant(pagination/tabs/input focus 全 base)/
-    //   Atlassian(selected = brand 同顆)/ Material 3(active tab = primary)三家實錘「瞬時弱、持續強」;
+    //   2026-07-06 user 拍板:持續選中 hover 階 → base —「瞬時弱、持續強」;
     //   hover 階專屬瞬時態(hover/預覽),持續選中站 base。
     'data-[state=on]:border-primary data-[state=on]:text-primary',
     // 選中之上的 hover = 同色相升 hover 階(2026-07-06 user 拍板;Button pressed hover
-    // data-[state=on]:hover:text-primary-hover 家族 + Ant active 頁 hover = colorPrimaryHover
-    // 同派)。原本靠 CSS 平手 source-order 讓選中「碰巧」贏過未選 hover(靜止無回饋)= 脆弱,
+    // data-[state=on]:hover:text-primary-hover 家族
+    // 同一條)。原本靠 CSS 平手 source-order 讓選中「碰巧」贏過未選 hover(靜止無回饋)= 脆弱,
     // 顯式宣告一併解掉。
     'data-[state=on]:hover:border-primary-hover data-[state=on]:hover:text-primary-hover',
     // disabled：cursor-not-allowed + 鎖 hover 不變色
@@ -340,7 +337,7 @@ const ScrollChipGroup = React.forwardRef<
 ScrollChipGroup.displayName = 'ScrollChipGroup'
 
 // ── MenuChipGroup ────────────────────────────────────────────────────────────
-// Show-all navigator pattern (Chrome tab dropdown / VS Code editor tabs):
+// Show-all navigator pattern:
 //   - Menu 永遠顯示全部 chips:多選用 DropdownMenuCheckboxItem + checked、單選用 DropdownMenuItem + selected 反映 selection
 //   - 點 menu item = toggle selection;捲到中央由 useRevealSelected 看選中狀態做(直接點 chip / 方向鍵同一條,
 //     2026-11-11 前捲動只寫在這裡的選單處理程式 → 直接點同一個 chip 不捲,user 回報的不一致)

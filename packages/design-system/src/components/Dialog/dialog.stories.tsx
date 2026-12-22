@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Archive, ChevronUp, ChevronDown, MoreVertical, User, Bell, BellOff, Palette, Globe, SearchX, Trash2, Webhook } from 'lucide-react'
@@ -24,7 +23,7 @@ import { SidebarProvider, SidebarGroup, SidebarGroupContent, SidebarMenu, Sideba
 import { samplePersonCard, demoPersonPhoto, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
 
 /**
- * 通知設定 —— 對話框裡直接改的設定列(對齊 Gmail 通知設定 / macOS 系統設定 / Notion 偏好設定)
+ * 通知設定 —— 對話框裡直接改的設定列
  *
  * 一列一個開關 = 自帶標題的 `<Switch label description>`(switch.spec.md「設定列 vs 水平 Field」,2026-10-21 S1 甲):
  * 標題 + 說明在左、開關在列尾對齊標題第一行、整列可點、讀屏名稱只念標題;單行列高 = 欄位高(2026-10-27 Q6 甲),
@@ -398,8 +397,7 @@ function TagPickerDialog() {
         </DialogHeader>
         <DialogBody className="!px-0">
           {/* 上下:CommandList 自帶邊緣標記 unbounded,body 頂與底由容器自己判成 0(layoutSpace.css;頂部判法略過 cmdk 的讀屏標籤),只撤左右。
-              小 item 純文字 label → 選單列(世界級 Linear Cmd+K / Polaris OptionList /
-              Atlassian Modal+Menu 共通 pattern:menu-like 內容在 dialog 內用 menu primitive)。
+              小 item 純文字 label → 選單列(menu-like 內容在 dialog 內用 menu primitive)。
               容器用 Command(cmdk)而不是裸 MenuItem + `role="list"`:
               menu-item.spec.md「何時用 / 何時不用」禁止裸用 MenuItem(會失去鍵盤與焦點管理),而且 MenuItem 帶
               `role="option"`,外層若是 `role="list"` 是壞掉的無障礙父子關係(option 的合法父層是 listbox)。
@@ -439,7 +437,7 @@ function TagPickerDialog() {
 function ListBodyDialogs({ membersOpen = false }: { membersOpen?: boolean }) {
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)] items-start">
-      {/* 大 item:頭像 32 + title + description(頭像大小照 item-anatomy.spec.md「Avatar 尺寸選擇」快速找 md;對齊 user 期望 + Material M3 + FileItem rich) */}
+      {/* 大 item:頭像 32 + title + description(頭像大小照 item-anatomy.spec.md「Avatar 尺寸選擇」快速找 md;對齊 user 期望 + FileItem rich) */}
       <Dialog defaultOpen={membersOpen}>
         <DialogTrigger asChild>
           <Button variant="tertiary">查看成員</Button>
@@ -470,11 +468,10 @@ function ListBodyDialogs({ membersOpen = false }: { membersOpen?: boolean }) {
       {!membersOpen && (
         <>
           {/* 中 item:title+desc + 右側直接 Switch 設定(in-modal 操作,不 navigate)
-              user Image 9 指出 modal 內 list item 通常可直接被設定 — 對齊 Gmail 通知設定 /
-              macOS System Preferences / Notion preferences 的 in-modal pattern */}
+              user Image 9 指出 modal 內 list item 通常可直接被設定 */}
           <NotificationSettings />
 
-          {/* 小 item:純文字 label(對齊 Linear Cmd+K 密集);勾選暫存、按「套用」才寫回(overlay-surface.spec.md「暫存選擇 + Save CTA 才 commit → Dialog + MenuItem」) */}
+          {/* 小 item:純文字 label(密集);勾選暫存、按「套用」才寫回(overlay-surface.spec.md「暫存選擇 + Save CTA 才 commit → Dialog + MenuItem」) */}
           <TagPickerDialog />
         </>
       )}
@@ -494,7 +491,7 @@ export const ListBody = {
   render: () => <ListBodyDialogs />,
 }
 
-// 主體只有空狀態(2026-11-27,產品 canary 回報 H10):從分享連結打開一筆已經不存在的任務(Jira / Linear 打開已刪除的議題連結時的「找不到」)。
+// 主體只有空狀態(2026-11-27,產品 canary 回報 H10):從分享連結打開一筆已經不存在的任務。
 // 主體只放一個 Empty、不寫任何 class:DialogBody 內層撐滿主體可視高(ScrollArea fillY + 內層 min-h-full),由 layoutSpace.css 讓它在可視區正中、上下同值
 // (empty.spec.md「垂直定位」有框 → 垂直置中;垂直置中的狀態不套規則 4 的結論留白)。高度用預設 fill:同一個對話框找得到時換成任務內容(dialog.spec.md「高度軸」)。
 // 沒有可做的事 → 頁尾只有「關閉」;開啟時焦點落在它(dialog.spec.md「A11y 預設」開啟落點)。閘:header-first-gap 的 dialog-empty-centered。
@@ -532,7 +529,7 @@ export const EmptyBody = {
 }
 
 // 標頭操作(actions slot,2026-07-08 WM 戰役 codify — 關閉鈕分隔線 SSOT 化)
-// 真實場景:任務詳情 modal(Jira / Linear / Asana 任務檢視)— header 級 上一筆 / 下一筆 + ⋮ 更多操作,操作對象是「dialog 承載的這筆任務」本身。
+// 真實場景:任務詳情 modal — header 級 上一筆 / 下一筆 + ⋮ 更多操作,操作對象是「dialog 承載的這筆任務」本身。
 // - `<DialogHeader actions={…}>`:DS 自動在 actions 與內建 Close X 之間放 `<ButtonDivider>`(action-bar.spec.md「五、分隔線規則」第 3 條誤觸保護);
 //   Consumer 禁自刻 cluster + divider。按鈕 = `variant="text" iconOnly`(不撐高 48px chrome header;action-bar「溢出按鈕一律最低視覺重量」)。
 // - 2026-10-28 前三顆都沒有行為(稽核 M097):上一筆 / 下一筆真的換任務(到頭到尾停用)、⋮ 打開 DropdownMenu;
@@ -606,7 +603,7 @@ export const HeaderActions = {
 }
 
 // 大檔位 lg —— 有一件東西本身就寬:這裡是一張表格(dialog.spec.md「寬度檔位」選檔規則「有一件很寬 → lg」)。
-// 真實場景:匯入 CSV 之前的預覽(Jira / Linear / Asana 匯入流程「確認要匯入哪些」那一步):表格列出解析出來的任務,按「匯入」才寫進專案。
+// 真實場景:匯入 CSV 之前的預覽(「確認要匯入哪些」那一步):表格列出解析出來的任務,按「匯入」才寫進專案。
 // 只有文字的對話框不用 lg;表格在 lg 放不下、又不能橫向捲動時才往上一檔 xl。開啟期間內容不變 → hug(spec「高度軸」)。
 type ImportPreviewRow = { id: string; title: string; assignee: string; status: string; due: string }
 const IMPORT_PREVIEW_ROWS: ImportPreviewRow[] = [
@@ -934,7 +931,7 @@ function focusRowOpener(scope: HTMLElement | null, recorded: HTMLElement | null,
 }
 
 // 並排編輯面板 —— 對話框裡能單獨關掉的一欄(dialog.spec.md「欄內標頭(DialogPaneHeader)」的「能單獨關掉的並排面板 → closable」,待辦 BL-065)。
-// 真實場景:專案設定裡的「任務類型設定」(Jira 工作流程的狀態、Linear 團隊設定的 Workflow):左欄是「任務」這個類型的狀態,點狀態名稱在右側打開
+// 真實場景:專案設定裡的「任務類型設定」(工作流程的狀態):左欄是「任務」這個類型的狀態,點狀態名稱在右側打開
 // 編輯面板;面板佔一個欄位、不是浮層,可以單獨關掉。對話框自己的 × 照留在全寬標題列(同段「每個能被單獨關掉的容器各有一顆」)。
 // 組合照 overlay-surface.spec.md「兩欄 dialog 組合 canonical」第 1–4 條:① 兩欄各自的 ScrollArea(內距放進內層 data-layout-body="fill");
 // ② 面板 <aside> 自持 border-l border-divider,從 body 頂貫到底;面板自己掛標頭 + 頁腳,所以本身照 SurfaceBody 的父層契約 flex-col + min-h-0 + overflow-hidden(overlay-surface.tsx#SurfaceBody;視窗矮到放不下標頭 + 頁腳時頁腳不畫到對話框外,dialog.spec.md「父層契約」、閘 dialog-height-invariant H5);③ 面板的「重設 / 儲存」= 欄內 DialogFooter,釘在面板底;④ 標題列全寬。
@@ -1229,8 +1226,8 @@ export const SidePanelInDialog = {
 }
 
 // 設定子頁 —— 欄裡換成下一層時的返回鈕(dialog.spec.md「欄內標頭(DialogPaneHeader)」的「子頁的返回鈕 → onBack」,待辦 BL-038;
-// overlay-surface.spec.md「左導覽 + 右內容」最後一條)。真實場景:個人設定的「通知」可以依專案另外選通知管道(Slack 的頻道通知、
-// Asana / Linear 的專案通知設定),點專案名稱進那個專案的子頁。版面 = 上一則「超大檔位:兩欄個人設定」(同一個 SettingsSectionNav、
+// overlay-surface.spec.md「左導覽 + 右內容」最後一條)。真實場景:個人設定的「通知」可以依專案另外選通知管道,
+// 點專案名稱進那個專案的子頁。版面 = 上一則「超大檔位:兩欄個人設定」(同一個 SettingsSectionNav、
 // 同一份 PersonalSettingsSection),右欄差在用欄內標頭(overlay-surface.spec.md「左導覽 + 右內容」右欄寫法 (a)):這一欄有子頁,
 // 上一層也用欄內標頭,標題位置才不會在進出子頁時跳(dialog.spec.md 同段);換分類時標題同一個位置,所以四個分類都用它。
 // 子頁:返回鈕在標題同一列最前面(onBack,不讓標頭變高);上一層保持掛載、只隱藏,返回時才找得回進來的那一格(同段「焦點交接」)。
@@ -1373,7 +1370,7 @@ export const SettingsSubPage = {
 }
 
 // 開著換寬度 —— 同一個「新增」對話框切「事件 / 任務」,寬度跟著換檔(dialog.spec.md「動畫」表「開著換寬」列;motion.spec.md「在畫面上變化」)。
-// 真實場景:行事曆頁首的「新增」(下游 workspace 行事曆 2026-11-29 回報的同一個情境;Google Calendar 建立面板也有「活動 / 工作」切換)。
+// 真實場景:行事曆頁首的「新增」(下游 workspace 行事曆 2026-11-29 回報的同一個情境)。
 // 事件 = 幾個欄位疊成一欄 → md;任務 = 下面多一張子任務表 → lg(選檔規則「有一件很寬 → lg」)。類型用 SegmentedControl
 //(segmented-control.spec.md「選了之後下方欄位跟著變的 form section」;Field + 類型的寫法同 Tabs 展示「新增檢視」對話框)。
 // 切換時外框在 250ms 內滑到新寬、中心不動 —— Dialog 內建,這裡只改 width;系統開「減少動態」時直接換。

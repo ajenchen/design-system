@@ -161,6 +161,41 @@ export const FOCUS_SCOPE_BRANCH_FLOOR_ENV = Object.freeze({
 })
 
 /**
+ * React 開發版:esbuild 把 `process.env.NODE_ENV` 定成 production(bundleDsHarness),StrictMode 的「掛載時 effect 多跑一次」只在開發版發生 ——
+ * 這裡在打包時把 react / react-dom / scheduler 發行檔裡的 `process.env.NODE_ENV` 換成 "development",只動這三個套件,DS 原始碼與其他依賴照 production。
+ * (2026-12-22 由 overlay-placement-invariant.mjs 搬來;下面的 --react19-strict 也用它。)
+ */
+export const REACT_DEV_ENV = Object.freeze({
+  id: 'react-development',
+  title: 'React 開發版(StrictMode 的 effect 重跑只在開發版)',
+  filter: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/](cjs[\\/])?[^\\/]+\.js$/,
+  apply: (src) => src.replace(/process\.env\.NODE_ENV/g, '"development"'),
+})
+/** 使用端範本裝的 React 19(root `npm ci` 一起裝,版本照鎖檔);DS 鎖檔是 React 18 時,要量 React 19 才有的行為就從這裡解析。 */
+export const REACT19_TEMPLATE = Object.freeze({ dir: join(REPO_ROOT, 'apps/template'), packages: ['react', 'react-dom'] })
+
+/**
+ * `--react19-strict`(2026-12-22,BL-666):同一支閘改在**使用端開發模式**下跑 —— React 19 開發版 + 每個 createRoot 外面包 `<StrictMode>`。
+ * 為什麼:React 19 的 StrictMode 掛載時會「拔掉再掛回 ref、effect 清掉再跑一次」,錨點、量尺寸、焦點歸還這類靠 ref / effect 記東西的元件只在這裡壞
+ *(BL-277、BL-665 都是使用端先看到);DS 鎖檔 React 18 的正式模式永遠量不到。Storybook 是正式建置,掛了 StrictMode 也不會重放,所以只能在這條車道量。
+ * 怎麼跑:任何用 `bundleDsHarness` + `createRoot` 的瀏覽器閘加這個旗標就換過去,閘自己不用改;哪幾支在 CI 也跑這一趟、哪幾支不跑與理由 = scripts/gates/static/ds-range-latest-root.mjs RANGE_LATEST_LANE 的 `strict` 那一格。
+ * 有沒有真的換過去由 mountHarness 在頁面上量(React ≥ 19、探針的 ref 掛了 2 次),不成立 = 儀器失效,不會安靜地量回 React 18。
+ */
+export const REACT19_STRICT = process.argv.includes('--react19-strict')
+const STRICT_CLIENT = 'ds-harness:react19-strict-client'
+const STRICT_CLIENT_SOURCE = `
+import { StrictMode, createElement, version } from 'react'
+import { createRoot as createReactRoot } from 'react-dom/client'
+const seen = (window.__dsReact19Strict = { version, refAttach: 0 })
+const probe = (el) => { if (el) seen.refAttach += 1 }
+createReactRoot(document.createElement('div')).render(createElement(StrictMode, null, createElement('span', { ref: probe })))
+export function createRoot(container, options) {
+  const root = createReactRoot(container, options)
+  return { render: (el) => root.render(createElement(StrictMode, null, el)), unmount: () => root.unmount() }
+}
+`
+
+/**
  * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string, depEnv?: typeof POINTERDOWN_OUTSIDE_ENV, resolveFrom?: { dir: string, packages: string[] } }} options
  *   harness 的 import 以 DS 原始碼目錄為 resolveDir:寫 `@/design-system/components/...` 或 `./components/...` 都可以。
  *   `resolveFrom`(2026-12-18,BL-665):`resolveFrom.packages` 列的套件(含子路徑,例 `react-dom/client`)不論誰 import,一律從 `dir` 往上解析 ——
@@ -174,10 +209,17 @@ export const FOCUS_SCOPE_BRANCH_FLOOR_ENV = Object.freeze({
  */
 export async function bundleDsHarness({ root, harness, harnessName, mutate, depEnv, resolveFrom, platform = 'browser', format = 'iife' }) {
   const srcDir = dsSourceDir(root)
+  const strict = REACT19_STRICT && platform === 'browser' && !resolveFrom
+  const envs = [depEnv, strict ? REACT_DEV_ENV : null].filter(Boolean)
+  if (strict) {
+    if (!harness.includes("'react-dom/client'")) throw new InstrumentError(`${harnessName}:--react19-strict 換不過去 —— harness 沒有 import 'react-dom/client'`)
+    harness = harness.replace("'react-dom/client'", `'${STRICT_CLIENT}'`)
+    if (!(Number.parseInt(radixOverlayVersions(root).react ?? '0', 10) >= 19)) resolveFrom = REACT19_TEMPLATE
+  }
   /** 外掛裡突變函式丟的第一個錯(esbuild 只會給我們包過的 Build failed,這裡留原本那一個) */
   let mutateError = null
-  /** depEnv 改到的發行檔(打包完驗:一個都沒碰到 = 環境沒套上) */
-  const envLoaded = []
+  /** 每個依賴環境改到的發行檔(打包完驗:一個都沒碰到 = 環境沒套上) */
+  const envLoaded = new Map(envs.map((env) => [env, 0]))
   /** resolveFrom 改解析到的檔(打包完驗:一個都沒有 = 沒套上) */
   const redirected = []
   const redirectFilter = resolveFrom
@@ -213,12 +255,16 @@ export async function bundleDsHarness({ root, harness, harnessName, mutate, depE
               return { path: hit.path }
             })
           }
-          if (depEnv) {
-            b.onLoad({ filter: depEnv.filter }, (args) => {
+          if (strict) {
+            b.onResolve({ filter: new RegExp(`^${STRICT_CLIENT}$`) }, () => ({ path: STRICT_CLIENT, namespace: 'ds-harness' }))
+            b.onLoad({ filter: /./, namespace: 'ds-harness' }, () => ({ contents: STRICT_CLIENT_SOURCE, loader: 'js', resolveDir: srcDir }))
+          }
+          for (const env of envs) {
+            b.onLoad({ filter: env.filter }, (args) => {
               const src = readFileSync(args.path, 'utf8')
               let contents
-              try { contents = depEnv.apply(src, args.path) } catch (error) { mutateError ??= error; throw error }
-              envLoaded.push(args.path)
+              try { contents = env.apply(src, args.path) } catch (error) { mutateError ??= error; throw error }
+              envLoaded.set(env, envLoaded.get(env) + 1)
               return { contents, loader: 'js', resolveDir: dirname(args.path) }
             })
           }
@@ -243,7 +289,7 @@ export async function bundleDsHarness({ root, harness, harnessName, mutate, depE
   }
   const foreign = foreignModulesInMeta(result.metafile, { cwd: root, root: REPO_ROOT, allow: [root] })
   if (foreign.length) throw new InstrumentError(`${harnessName}:前提不成立:打包進這棵樹與本 repo 以外的 node_modules 檔 ${foreign.length} 個(例 ${foreign.slice(0, 3).join('、')})—— 不是同一份依賴`)
-  if (depEnv && !envLoaded.length) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${harnessName}:依賴環境「${depEnv.title}」沒有碰到任何發行檔(harness 沒打包 popover / dialog?)—— 環境沒套上`)
+  for (const [env, hits] of envLoaded) if (!hits) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${harnessName}:依賴環境「${env.title}」沒有碰到任何發行檔(harness 沒打包 popover / dialog?)—— 環境沒套上`)
   if (resolveFrom && !redirected.length) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${harnessName}:resolveFrom(${resolveFrom.packages.join(' / ')} 從 ${resolveFrom.dir})一個都沒解析到 —— 沒套上`)
   return result.outputFiles[0].text
 }
@@ -338,5 +384,9 @@ export async function mountHarness(page, code, readySelector, { capMs = 10_000 }
   await page.addScriptTag({ content: code })
   await page.waitForSelector(readySelector, { timeout: capMs })
     .catch(() => { throw new InstrumentError(`harness 沒有渲染出來${pageErrors.length ? `(頁面例外:${pageErrors[0]})` : ''}`) })
+  if (REACT19_STRICT && code.includes('__dsReact19Strict')) {
+    const ok = await page.waitForFunction(() => Number.parseInt(window.__dsReact19Strict?.version ?? '0', 10) >= 19 && window.__dsReact19Strict.refAttach === 2, null, { timeout: capMs }).then(() => true, () => false)
+    if (!ok) throw new InstrumentError(`--react19-strict 沒有真的套上:${JSON.stringify(await page.evaluate(() => window.__dsReact19Strict ?? null))}(要 React ≥ 19、探針 ref 掛 2 次)`)
+  }
   return { pageErrors, dispose: () => page.off('pageerror', onError) }
 }

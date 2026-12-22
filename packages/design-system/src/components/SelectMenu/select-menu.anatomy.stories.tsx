@@ -11,6 +11,7 @@ import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-grou
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/SelectMenu/設計規格',
@@ -91,7 +92,7 @@ export const Overview: Story = {
 
         <div>
           <H3>主要參數</H3>
-          <div className="overflow-x-auto">
+          <ScrollArea>
             <table className="text-caption border-collapse">
               <thead>
                 <tr>
@@ -188,7 +189,8 @@ export const Overview: Story = {
                 </tr>
               </tbody>
             </table>
-          </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         </div>
       </div>
     )
@@ -456,7 +458,7 @@ export const SizeMatrix: Story = {
           <Desc>
             搜尋框與選項共用 size，實際高度隨觸發區的密度變化。表列數值採用標準密度。
           </Desc>
-          <div className="overflow-x-auto">
+          <ScrollArea>
             <table className="text-caption border-collapse">
               <thead>
                 <tr>
@@ -491,7 +493,8 @@ export const SizeMatrix: Story = {
                 </tr>
               </tbody>
             </table>
-          </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         </div>
 
         <div>

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「TabsList **不設自己的左右 padding**,**繼承** parent header 的 `var(--layout-space-loose)` padding。」 sha:c4fe6841a6df
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「TabsList **不設自己的左右 padding**,**繼承** parent header 的 `var(--layout-space-loose)` padding。」 sha:2aad29342c76
 // @implements-reviewed 2026-12-17: 只把頁首注入給 menu 模式捲動容器的 CSS 變數名 `--tabs-inset` 改成 `--tab-inset`(token 分類表登記、開頭照主人 Tabs 的 --tab-;BL-632 合回後 token-creation-invariant C1 / C2 紅),注入對象、值與幾何都不變,本檔判定不用改
 // @implements-reviewed 2026-12-17: Rule W2「溢出模式的幾何 = 獨立使用的幾何」加了 v6「捲動區撐到邊、兩端內距放進捲動內容」(BL-632):本檔同一個 PR 改判定 —— W2-溢出 menu 那一則加「捲動區外框左緣 = header 左緣」「⌄ 左緣 = 捲動區外框右緣」、拿掉「⌄ 左緣 − 捲動區內容框右緣 = loose」,W4 menu 格改量「鈕左緣 = 捲動區外框右緣、外框左內距 = 焦點框位置」,對照組 G(捲動區退回修前)必紅;本檔引用的那一句一字未改
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「**捲動區撐到邊、兩端內距放進捲動內容**」 sha:c4fe6841a6df
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「**捲動區撐到邊、兩端內距放進捲動內容**」 sha:2aad29342c76
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「menu 模式的捲動區左邊撐到容器邊」 sha:d5fcbc3d5b11
 // @implements-reviewed 2026-12-17: 「焦點框不壓字」補兩句(BL-632 同族):表格「溢出模式的捲動容器」列改寫 scroll 模式預留寬 = 箭頭實際寬 + 4、淡出從箭頭內緣開始;「溢出模式的捲動區撐到邊」段尾加 menu 模式遮罩兩端全透明段只留推到容器外的那一段。本檔判的是捲動區外框到頁首邊 / ⌄ 的幾何與底線像素,不看遮罩看得見的邊,判定不用改(那兩句由 board-scroll-edge-invariant E 段判)
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「右邊撐到 ⌄ / 尾端插槽的左緣」 sha:d5fcbc3d5b11
@@ -14,9 +14,11 @@
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「線從頁首頂一路畫到底線,底線下面接側欄的右邊線;只畫控制項那一段(左格高 = 鈕高)上下會斷開。畫法:左格撐滿頁首的內容框、往上抵掉頁首的 `pt-px`(否則頁首頂那 1 列沒有線),自己再補 `pt-px` —— 置中格跟右邊那一格同一個(總高 − 2),控制項中線照樣 = 總高 ÷ 2」 sha:a5a4c851f8a8
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「展開時線一樣是整條」 sha:a5a4c851f8a8
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末) 「**`leadingRail` 左格 —— 右邊線從頁首頂畫到底線**(0.1.0-beta.168 補齊)」 sha:a5a4c851f8a8
-// @implements packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton 「右側整組 + 3 × loose ≤ widthRange.min 時,面板在 widthRange 裡任一寬,右側整組都不被擠出面板、× 右邊留標頭內距 loose」 sha:3c2fa3778c68
+// @implements packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton 「右側整組 + 3 × loose ≤ widthRange.min 時,面板在 widthRange 裡任一寬,右側整組都不被擠出面板、× 右邊留標頭內距 loose」 sha:8c93ede5fc49
 // @implements-reviewed 2026-12-20: 「標題下限」前提外那一句改寫(BL-633 第十八條 evidence):原「× 仍會擠進右內距」改成「超過多少就擠出多少:超出不到 loose 時擠進右內距,超出更多時 × 會被擠出面板、點不到;面板開寬時標題與 × 照常」;本閘 X 段只量前提內那一句(同句 @implements,一字未改)、前提外交消費端不量;同段「右側操作不收合」另加一句三個容器的 actions 跟預設會收合的 Toolbar 一起看過、維持不收(本閘不量收合),判定不用改
 // @implements-reviewed 2026-12-19: Layer 3 的 contentRowRef 那一段加一句(預設用 Toolbar,BL-633);本閘量 tabsSlot 與左格,不量收合,判定不用改:「標題列要收合按鈕時,預設把 `<Toolbar>`(`../action-bar/toolbar.tsx`,2026-12-19 BL-633:產品只給按鈕、分群與 priority,收合鈕、選單、分隔線、工具列鍵盤由它做)放進 children,它自己量自己的寬,不需要這個 ref;`Toolbar` 包不住、要自己接 hook 時,才把 `useOverflowCollapse` 的 `containerRef` 給它(`../action-bar/action-bar.spec.md` 七」「量法」「:hook 量容器寬與直接子項);`ref` 在 `tabsSlot` 模式是外層直向的 header,接上去量到的是兩列的外框。」
+// @implements-reviewed 2026-12-22: 只改出處標示,新字「分隔線寬度填滿整個 dialog;原記 user 要求,查無原話」(BL-269);W2 的幾何一字未改
+// @implements-reviewed 2026-12-22: 只改出處標示,新字「2026-07-17 原記 user 拍板,查無原話」(BL-269);本檔引的句子一字未改
 // Header tabsSlot W2 invariants test — 守 header-canonical.spec.md Rule W1/W2 的 render-level 契約
 // (契約實體 = chrome-header.tsx HEADER_TABS_SLOT_WRAPPER_CLASS `[&_[data-tabs-inset]]:px-[...]`
 //  + tabs.tsx 在要吃內距的那一層標 data-tabs-inset(TABS_INSET_ATTR;2026-11-29 v5,之前注入在 data-slot="tabs-list")):
@@ -1029,7 +1031,7 @@ if (!SELFTEST) {
 //        每一列都要是線:跟往右 3 欄的背景差 ≥ MIN_DIVIDER_CONTRAST,底線那一列(兩邊都是線)直接算線。
 //        儀器前提:底線那一列對它上面 2 列的背景差 ≥ MIN_DIVIDER_CONTRAST,不然分不出線與背景 = 儀器失效。
 // 對照組(--selftest):注入 header{padding-top:0} = 修前 → H1 每個有底線的框都紅、H2 兩種密度各至少一對紅;
-//   注入 header > .border-r{align-self:center;margin-top:0}(左格只有鈕高 = BL-634 時的樣子)→ 兩種密度的 H4-左格、H4-連成一線(收合)都紅。
+//   注入 header > [data-header-rail]{align-self:center;margin-top:0}(左格只有鈕高 = BL-634 時的樣子)→ 兩種密度的 H4-左格、H4-連成一線(收合)都紅。
 const HEADER_STORIES = [
   { id: 'design-system-patterns-header-anatomy--single-row', label: '單列' },
   { id: 'design-system-patterns-action-bar--structure', label: '動作列結構(三個頁首,字鈕 + 圖示鈕)', ink: true },
@@ -1038,9 +1040,11 @@ const HEADER_STORIES = [
   { id: 'design-system-patterns-header-anatomy--with-tabs', label: 'tabsSlot 第一列' },
 ]
 const H_CONTROL = { tag: '〔對照 H:拿掉抵回底線的 1px〕', css: 'header{padding-top:0!important}' }
-const H4_CONTROL = { tag: '〔對照 H4:左格只有鈕高〕', css: 'header > .border-r{align-self:center!important;margin-top:0!important}' }
+const H4_CONTROL = { tag: '〔對照 H4:左格只有鈕高〕', css: 'header > [data-header-rail]{align-self:center!important;margin-top:0!important}' }
 /** H4-連成一線:收合後往底線下面看幾列(側欄的右邊線) */
 const RAIL_BELOW = 40
+/** BL-653:拿掉左格記號 → H4-左格 必須記儀器失效並指名(不得整段跳過) */
+const H4_MARKER_CONTROL_TAG = '〔對照 H4:左格記號拿掉〕'
 const hControlMisses = []
 
 /** 頁首框與框裡的控制項(story 已載入) */
@@ -1057,7 +1061,7 @@ async function readHeaderFrames() {
       if (!header) continue
       const fr = el.getBoundingClientRect()
       // leadingRail 左格 = 撐滿頁首的一欄(H4 量),不是控制項;裡面的鈕照樣在下面的 querySelectorAll 裡
-      const railEl = el === header ? header.querySelector(':scope > .border-r') : null
+      const railEl = el === header ? header.querySelector(':scope > [data-header-rail]') : null
       let rail = null
       if (railEl) {
         const rr = railEl.getBoundingClientRect(), cs = getComputedStyle(railEl)
@@ -1088,9 +1092,9 @@ async function readHeaderFrames() {
  */
 async function railLineGaps(below) {
   const g = await page.evaluate(() => {
-    const h = [...document.querySelectorAll('header[class~="h-[var(--chrome-header-height)]"]')].find((x) => x.querySelector(':scope > .border-r'))
+    const h = [...document.querySelectorAll('header[class~="h-[var(--chrome-header-height)]"]')].find((x) => x.querySelector(':scope > [data-header-rail]'))
     if (!h) return null
-    const hr = h.getBoundingClientRect(), rr = h.querySelector(':scope > .border-r').getBoundingClientRect()
+    const hr = h.getBoundingClientRect(), rr = h.querySelector(':scope > [data-header-rail]').getBoundingClientRect()
     return { x: Math.round(rr.right) - 1, top: Math.round(hr.top), h: Math.round(hr.height) }
   })
   if (!g) return { error: '找不到 leadingRail 的頁首' }
@@ -1118,8 +1122,8 @@ async function measureRailLine(label) {
   const fmtGaps = (r) => r.gaps.map(([a, b]) => (a === b ? `y ${a}` : `y ${a}–${b}`)).join('、')
   record('H4-連成一線', `${label} 展開:左格右邊線(x ${open.x})從框頂到底線 ${open.rows} 列都是線`, open.gaps.length === 0, `斷在 ${fmtGaps(open)}(相對框頂)`)
   const clicked = await page.evaluate(() => {
-    const h = [...document.querySelectorAll('header[class~="h-[var(--chrome-header-height)]"]')].find((x) => x.querySelector(':scope > .border-r'))
-    const b = h?.querySelector(':scope > .border-r button')
+    const h = [...document.querySelectorAll('header[class~="h-[var(--chrome-header-height)]"]')].find((x) => x.querySelector(':scope > [data-header-rail]'))
+    const b = h?.querySelector(':scope > [data-header-rail] button')
     if (!b) return false
     b.click()
     return true
@@ -1128,10 +1132,10 @@ async function measureRailLine(label) {
   // 等「側欄收合完成」這個狀態本身(寬度過渡 200ms):側欄右緣 = 左格右緣,而且連兩個影格不再動(M32 第四題:不睡固定時間)
   const settled = await page.waitForFunction(() => {
     const sb = document.querySelector('[data-app-shell-panel="menu"]')
-    const h = [...document.querySelectorAll('header[class~="h-[var(--chrome-header-height)]"]')].find((x) => x.querySelector(':scope > .border-r'))
+    const h = [...document.querySelectorAll('header[class~="h-[var(--chrome-header-height)]"]')].find((x) => x.querySelector(':scope > [data-header-rail]'))
     if (!sb || !h) return false
     const right = sb.getBoundingClientRect().right
-    const ok = sb.getAttribute('data-state') === 'collapsed' && Math.abs(right - h.querySelector(':scope > .border-r').getBoundingClientRect().right) < 0.01
+    const ok = sb.getAttribute('data-state') === 'collapsed' && Math.abs(right - h.querySelector(':scope > [data-header-rail]').getBoundingClientRect().right) < 0.01
     const w = window
     const same = ok && w.__railLast === right
     w.__railLast = right
@@ -1213,6 +1217,8 @@ async function runHeaderRound(tag = '', beforeSettle = null, { stories = HEADER_
       if (!(await loadStory(story.id, label, { waitFor: 'header', beforeSettle, query: `&globals=${encodeURIComponent(`density:${density}`)}` }))) continue
       const frames = await readHeaderFrames()
       if (frames.length === 0) { instrumentFailures.push(`✗ H | ${label} | 找不到頁首框([class~="h-[var(--chrome-header-height)]"])`); continue }
+      // 有左格的範例(railLine)一定要認得到左格:認不到 = 下面 H4-左格 會整段跳過,記儀器失效、不當通過
+      if (story.railLine && !frames.some((f) => f.rail)) instrumentFailures.push(`✗ H4-左格 | ${label} | 有 leadingRail 的頁首裡找不到左格([data-header-rail])`)
       frames.forEach((f, k) => {
         const where = `${label} 框${k + 1}(${f.mode})`
         const wantBorder = f.mode === 'tabsSlot 第一列' ? 0 : 1
@@ -1265,6 +1271,15 @@ if (!SELFTEST) {
       const want = inv === 'H4-連成一線' ? `〔${density}〕${H4_CONTROL.tag} 收合` : `〔${density}〕${H4_CONTROL.tag}`
       if (!reds4.some((f) => f.startsWith(`✗ ${inv} |`) && f.includes(want))) hControlMisses.push(`${inv} | ${H4_CONTROL.tag}〔${density}〕(沒紅)`)
     }
+  }
+  // 記號拿掉 → 兩種密度都要是「H4-左格 找不到左格」的儀器失效;這一趟的其他紅(左格被當成控制項,H1)不計
+  const mark = { inst: instrumentFailures.length, fail: failures.length, pass: passes.length }
+  await runHeaderRound(H4_MARKER_CONTROL_TAG, (p) => p.evaluate(() => document.querySelectorAll('[data-header-rail]').forEach((el) => el.removeAttribute('data-header-rail'))), { stories: HEADER_STORIES.filter((x) => x.railLine), railLine: false })
+  const lost = instrumentFailures.splice(mark.inst)
+  failures.splice(mark.fail)
+  passes.splice(mark.pass)
+  for (const density of ['md', 'lg']) {
+    if (!lost.some((f) => f.startsWith('✗ H4-左格 |') && f.includes(`〔${density}〕${H4_MARKER_CONTROL_TAG}`))) hControlMisses.push(`H4-左格 | ${H4_MARKER_CONTROL_TAG}〔${density}〕(找不到左格卻沒記儀器失效)`)
   }
 }
 
@@ -1394,7 +1409,7 @@ if (SELFTEST) {
   missing.push(...xControlMisses)
   if (!PARITY_OK) missing.push('能力等價 | 對照組(見上方 ✗ selftest 能力等價)')
   if (missing.length === 0) {
-    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;menu 捲動區退回修前 → W2-溢出 撐到邊兩條與 W4 menu 格都紅;清空 overlay → W3 兩條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅;拿掉抵回底線的 1px → H1 每個有底線的頁首框、H2 兩種密度都紅;左格只有鈕高 → H4-左格、H4-連成一線(收合)兩種密度都紅;右側面板標題下限改回固定 160 → X 窄面板帶操作的四格都紅 —— 儀器有效`)
+    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;menu 捲動區退回修前 → W2-溢出 撐到邊兩條與 W4 menu 格都紅;清空 overlay → W3 兩條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅;拿掉抵回底線的 1px → H1 每個有底線的頁首框、H2 兩種密度都紅;左格只有鈕高 → H4-左格、H4-連成一線(收合)兩種密度都紅;左格記號拿掉 → H4-左格 兩種密度都記儀器失效;右側面板標題下限改回固定 160 → X 窄面板帶操作的四格都紅 —— 儀器有效`)
     process.exit(0)
   }
   console.log(`\n✗ selftest:下列對照組該紅卻沒紅 —— 那一段的綠燈不算證據:\n  ${missing.join('\n  ')}`)

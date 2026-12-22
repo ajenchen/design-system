@@ -2,7 +2,6 @@
  * @internal — DS-internal 單元(per `packages/design-system/ds-canonical/rules/ui-development.md` Public vs Internal canonical;spec frontmatter `isInternal`)。
  * 不進 root barrel front-door;由 DropdownMenu / SelectMenu 等 menu 類 DS 元件 wrap 消費,end-user app 請用 wrapper 元件。
  */
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
@@ -157,7 +156,7 @@ export interface MenuItemProps
   /**
    * **第一行行尾**(Tag / Badge / 狀態;使用者會上下比較、每一列同一個位置找的東西),靠右、對第一行。
    * 純文字(字串 / 數字)預設弱化色(`text-fg-muted`;停用的列照停用字色)、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14,沒有說明的列也照這張表);
-   * 傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己,圖示不改顏色(row-suffix.spec.md「列後面的東西:三個位置」)。
+   * 傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己,沒寫顏色的元素與圖示跟著弱化色(row-suffix.spec.md「怎麼寫」)。
    */
   tag?: React.ReactNode
   /**
@@ -279,20 +278,14 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     const dim = (node: React.ReactNode) =>
       disabled && hasSlotContent(node) ? <span className="inline-flex items-center gap-2 opacity-disabled text-fg-disabled">{node}</span> : node
     const lineEndsInContent = !!description && hasSlotContent(descriptionLineEndContent)
-    // 第一行行尾的純文字(row-suffix.spec.md「行尾的純文字」那一條;0.1.0-beta.168 BL-754):字級 = 這一列說明的字級、字串 / 數字套弱化色;
-    // 掛在裝字的那一層(元素包 contents、不成盒),所以元素自帶的字級 / 顏色照它自己、圖示不變色。排進 ItemContent 的那一條由 ItemContent 自己包(同一份 descriptionTextClass)
+    // 第一行行尾裝字的那一層(row-suffix.spec.md「行尾的純文字」那一條;0.1.0-beta.168 BL-754 / BL-787):字級 = 這一列說明的字級、顏色 = 弱化色,
+    // 都靠繼承給(不成盒,格子的一行高不變)—— 直接傳的字、沒寫字級 / 顏色的元素與圖示跟著它,自帶字級 / 顏色的照它自己;陣列與合成的行尾
+    //(DropdownMenuItem 的 `<>{tag}{badge}</>`)裡的字一樣弱化。排進 ItemContent 的那一條由 ItemContent 自己包,結果相同(同一份 descriptionTextClass)。
+    // 停用的列不套弱化色:照列的停用字色(M24 停用 > 弱化)
     const lineEndTextClass = descriptionTextClass(readingMode, sizeKey === 'lg' ? 'lg' : 'md')
-    const lineEndText = (node: React.ReactNode): React.ReactNode => {
-      if (!hasSlotContent(node)) return node
-      // 合成的行尾(DropdownMenuItem 把 `tag` 與 `badge` 合成 `<>{tag}{badge}</>`)逐一判:字串 / 數字那一段一樣是純文字、一樣弱化,
-      // 元素那一段照它自己 —— 不因外面包了一層 fragment 就整段當成元素(0.1.0-beta.168 row 包核對必修 ①)
-      if (React.isValidElement<{ children?: React.ReactNode }>(node) && node.type === React.Fragment) {
-        return React.Children.toArray(node.props.children).map((part, index) => <React.Fragment key={index}>{lineEndText(part)}</React.Fragment>)
-      }
-      const plain = typeof node === 'string' || typeof node === 'number'
-      // 停用的列不套弱化色:照列的停用字色(M24 停用 > 弱化;修前 `tag` 繼承列根的 text-fg-disabled,停用那一態不因本條改變)
-      return <span {...{ [LINE_END_TEXT_ATTR]: '' }} className={cn(plain ? !disabled && 'text-fg-muted' : 'contents', lineEndTextClass)}>{node}</span>
-    }
+    const lineEndText = (node: React.ReactNode): React.ReactNode => hasSlotContent(node)
+      ? <span {...{ [LINE_END_TEXT_ATTR]: '' }} className={cn('contents', !disabled && 'text-fg-muted', lineEndTextClass)}>{node}</span>
+      : node
 
     // 列尾盒裡有 > 24px 的東西(欄位高的下拉等)+ 說明 → 列尾也對兩行字中間,不論前綴(row-suffix.spec.md「列尾對哪裡」;BL-449)
     const rowEndRef = React.useRef<HTMLDivElement | null>(null)
@@ -405,7 +398,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           // 歷史:2026-08-11 曾加 `focus-visible:bg-neutral-selected-focus`(深一階),因本節點非可聚焦從未生效,
           // 2026-09-06 移除;2026-09-09「底色當游標」整類撤回(focus-canonical 來源總帳)。
           !disabled && selected && 'bg-neutral-selected',
-          // disabled 用 cursor-not-allowed(對齊 Button + Material/Polaris/Atlassian);
+          // disabled 用 cursor-not-allowed(對齊 Button);
           // pointer-events-none 會讓 cursor 失效,改用 aria-disabled + onClick guard
           disabled && 'text-fg-disabled cursor-not-allowed',
           className,

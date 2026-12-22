@@ -112,7 +112,7 @@ description 降一級：sm/md 的 label 14px → description 12px；lg 的 label
 
 - 大頭像 + 說明的列同時有 `tag` 與 `endContent` / 開關時,後者排在第一行行尾、`tag` 的右邊,這一列不放列尾(同上規格「這樣東西放哪」第 1 題),不會出現兩種高度。`endContent` 只裝一顆滑過才出現的 `<ItemSuffix hoverReveal>` 除外(下一條的成組切換)。
 - 名字後面、第二行行尾(0.1.0-beta.168,BL-370):同名轉給 `ItemContent`。有第二行行尾的列,`tag`(與照第 1 題排在它右邊的操作)也由 `ItemContent` 排,兩個行尾右緣對成一直線;大頭像 + 說明的列這時不放列尾,`endContent` / 開關排在第一行行尾最右邊(不論有沒有 `tag`)。名字設成可換行(`labelMaxLines="none"`)的列不放名字後面,改放 `tag`。停用的列這兩個位置跟後綴一樣吃 `opacity-disabled`。「滑過時用列尾取代行尾」的成組切換(0.1.0-beta.168):有 `tag` 或第二行行尾、`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 時(不論前綴),`tag` 進內容欄的行尾、那一顆直接當列尾,收起時不佔位;大頭像 + 說明的列它跟頭像那條線、出現時行尾藏起、收起時回來,小前綴的列並存;不另傳參數(同上規格「怎麼寫」)。
-- `tag` 的純文字(字串 / 數字)弱化色、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14);傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己,圖示不改顏色。子選單觸發項的目前的值(`DropdownMenuSubTrigger` `value`)在列尾,照舊跟名字一樣大。規則住 `../../patterns/element-anatomy/row-suffix.spec.md`「怎麼寫」的行尾字級那一條(0.1.0-beta.168 BL-754)。
+- `tag` 的純文字(字串 / 數字)弱化色、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14);傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己,沒寫顏色的元素與圖示跟著弱化色(停用的列照停用字色)。子選單觸發項的目前的值(`DropdownMenuSubTrigger` `value`)在列尾,照舊跟名字一樣大。規則住 `../../patterns/element-anatomy/row-suffix.spec.md`「怎麼寫」的行尾字級那一條(0.1.0-beta.168 BL-754)。
 - 後綴放的東西 ≤ 24px 高(Tag、箭頭、Badge、計數、快捷鍵、開關)。比 24 高的東西(縮圖、疊起來的 badge、多行字)沒有位置可放:不要塞進 `endContent`;那種列多半是頁面上的列,以 slot 零件組(item-anatomy.spec.md 判斷流程「頁面上、overlay body 內」那一支)。
 - 2026-12-09 前本段標題是「Suffix 對齊(實作限制)」,寫「後綴寫死一行高、對第一行」;大頭像 + 說明、右邊只有 `endContent` / 開關的列,列尾由第一行改跟頭像(DS 內沒有這種列的範例,畫面不變);同一列還有 `tag` 的照舊在第一行。
 

@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { User } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -239,7 +238,6 @@ export function avatarStackCutoutStyle(sizePx: number): React.CSSProperties {
 /**
  * @internal
  * 堆疊列(每一項的父層)。`isolate` = 疊放順序只在這一列裡比,不跟頁面上其他層(黏住的表頭等)比;
- * 對齊 Primer `.AvatarStack { isolation: isolate }`(`AvatarStack.module.css` L12)。
  */
 export const AVATAR_STACK_CLASS = 'isolate'
 /**
@@ -288,7 +286,6 @@ export interface AvatarProps extends React.HTMLAttributes<HTMLDivElement> {
   status?: PresenceStatus
   /**
    * 未讀 / 通知計數 badge,顯示在 avatar **右上角**。
-   * 世界級對照:chat app(iMessage / Slack thread / LINE / WhatsApp)一律右上角。
    * 位置語義:右上 = "關於此對話的新事件數量"(使用者聚焦於「有多少未處理」);
    * 與右下的 presence 共存不衝突(不同角、不同語義)。
    * `> 99` 自動顯示 "99+"(交給內部 Badge 的 `max` 行為)。
@@ -332,8 +329,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
     // 2026-07-05 D4:imgError 隨 src 變更 reset — 原 state 首次 onError 後永久 true,consumer 之後
     // 換有效新 src(重傳頭像 / signed URL 刷新)時 showImage 永遠 false,<img> 不再掛載 → 新圖
     // 永不嘗試載入、終身卡 initials fallback。React 官方 adjust-state-on-prop-change 寫法
-    //(render-time derived reset,較 useEffect 少一輪 render);對齊 Radix useImageLoadingStatus /
-    // MUI useLoaded 皆隨 src reset 的 canonical。
+    //(render-time derived reset,較 useEffect 少一輪 render);換 src 就重設。
     const [prevSrc, setPrevSrc] = React.useState(src)
     if (prevSrc !== src) {
       setPrevSrc(src)
@@ -483,15 +479,14 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
     // tabIndex,non-focusable `<div>` 會讓 keyboard-only user 無法 reach popover(WCAG 2.1.1)。
     // 解:`tabIndex=0` + `role="img"` + `aria-label` + focus ring(focus 時 Radix 自動開卡)。
     // **不掛 `role="button"` / `aria-haspopup`**(2026-07-06 拆除):原本宣告了卻沒有
-    // Enter/Space 行為、沒有 aria-expanded = 對 AT 的空承諾;對齊 Radix hover-card 官方
-    // (刻意零 popup ARIA,hover card 定位 sighted-user 輔助)+ GitHub hovercard(trigger
-    // 純連結無 popup ARIA)。若無 hoverCard 則維持純展示 `<div>`。
+    // Enter/Space 行為、沒有 aria-expanded = 對 AT 的空承諾;hover card 只輔助
+    // 看得到畫面的人,觸發點刻意不帶 popup ARIA。若無 hoverCard 則維持純展示 `<div>`。
     // **`role="img"`(2026-07-07 CI axe 補修)**:aria-label 在無 role 的 generic `<div>` 上
     // 是 ARIA 禁用組合(axe aria-prohibited-attr,serious;2026-07-06 拆 role="button" 後裸露)。
     // Avatar 語義本質 = 身份圖像 → `role="img"` 讓 aria-label 合法、子孫自動 presentational、
-    // 且不對 AT 承諾任何互動行為 — 與「拆假承諾」拍板意圖一致(emoji span / MUI Avatar img alt 同款語義)。
+    // 且不對 AT 承諾任何互動行為 — 與「拆假承諾」拍板意圖一致。
     // a11y:role="img" 讓子孫 presentational → 內層 Badge 的 count 語義被壓平,SR 讀不到。
-    // 解:badgeCount 併入外層 aria-label(對齊 Slack「單一 accessible name 含未讀數」做法)。
+    // 解:badgeCount 併入外層 aria-label。
     const focusableProps = hoverCard
       ? {
           tabIndex: 0,
@@ -538,8 +533,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
           {status && (
             <PresenceDotShape status={status} sizePx={dotSize} className="absolute" style={{ right: dotInset, bottom: dotInset }} />
           )}
-          {/* Count badge:top-right(chat 未讀 / 通知計數 — 世界級對照 iMessage /
-              Slack thread / LINE / WhatsApp)。消費 DS Badge(critical variant);
+          {/* Count badge:top-right(chat 未讀 / 通知計數)。消費 DS Badge(critical variant);
               與頭像之間的縫同樣從圓上挖出來(外層 span 供 ResizeObserver 量膠囊的寬高) */}
           {showBadge && (
             <span ref={badgeRef} className="absolute -top-1 -right-1 inline-flex">
@@ -558,7 +552,6 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
     // DataTable scrolling 期間跳 HoverCard wrapper(Portal + useDocumentTheme observer 是
     // Roadmap 重渲 hotspot,per codex Layer C 分析)。scroll 結束 → context flips false →
     // re-render 接回完整 HoverCard tree(ProfileCard 仍可 hover 顯示)。
-    // 對齊 AG Grid `deferRender` for slow React cell components / MUI X DataGrid scroll-defer。
     if (!hoverCard || isTableScrolling) return baseEl
 
     return (

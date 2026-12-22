@@ -9,6 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Switch, type SwitchProps } from './switch'
 import { H3, Desc, Td, Th, Swatch, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Switch/設計規格',
@@ -33,7 +34,7 @@ export const Overview: Story = {
 
       <div>
         <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -51,7 +52,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -102,7 +104,7 @@ export const SizeMatrix: Story = {
       <div>
         <H3>軌道與圓鈕尺寸</H3>
         <Desc>軌道寬度是高度的兩倍。sm 與 md 的開關一樣大，設定列高度不同。</Desc>
-        <div className="overflow-x-auto mb-4">
+        <ScrollArea className="mb-4">
           <table className="text-caption border-collapse">
             <thead><tr><Th>Size</Th><Th>軌道高 × 寬（px）</Th><Th>Thumb 直徑</Th><Th>白色圓</Th><Th>Check icon</Th><Th>配對 field</Th></tr></thead>
             <tbody>
@@ -110,7 +112,8 @@ export const SizeMatrix: Story = {
               <tr><Td mono>lg</Td><Td mono>24 × 48</Td><Td mono>24</Td><Td mono>20</Td><Td mono>16</Td><Td>field-lg</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
         <div className="flex items-center gap-8 border border-border rounded-md p-4">
           <div className="flex flex-col items-center gap-2">
             <Switch size="sm" defaultChecked aria-label="sm 尺寸開啟狀態 Switch" />
@@ -137,7 +140,7 @@ export const StateBehavior: Story = {
       <div>
         <H3>視覺狀態對照</H3>
         <Desc>滑鼠移過時，關閉與開啟分別用 <code>bg-border-hover</code> 和 <code>bg-primary-hover</code>。唯讀與停用時不變色。<StoryLink kind="Design System/Components/Switch/展示" name="搭配標籤">試著關閉通知，查看保留的偏好</StoryLink></Desc>
-        <div className="overflow-x-auto mb-4">
+        <ScrollArea className="mb-4">
           <table className="text-caption border-collapse">
             <thead><tr><Th>State</Th><Th>Track</Th><Th>Thumb</Th><Th>Check icon</Th></tr></thead>
             <tbody>
@@ -148,7 +151,8 @@ export const StateBehavior: Story = {
               <tr><Td>Readonly(standalone)</Td><Td>正常顏色</Td><Td>正常視覺</Td><Td>視 on/off</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
         <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
           <Switch defaultChecked label="訂單狀態通知" />
           <Switch label="到貨提醒" />

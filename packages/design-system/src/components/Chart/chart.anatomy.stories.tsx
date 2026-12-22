@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // @anatomy-rationale:
 //   SizeMatrix N/A — Chart 寬度由 ResponsiveContainer 自動填滿父層,高度由
 //     consumer className 決定(無離散 size tier)。資料密度由 categorical token
@@ -31,6 +30,7 @@ import {
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { StoryLink, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { AREA_FILL_OPACITY, AREA_STROKE_WIDTH, PIE_ANIMATION_BEGIN } from './_chart-style'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Chart/設計規格',
@@ -40,7 +40,7 @@ export default meta
 type Story = StoryObj
 
 // ── Sample data ────────────────────────────────────────────────────────────
-// 真實業務場景:六個月網站流量(對標 Vercel Analytics dashboard)
+// 真實業務場景:六個月網站流量
 
 const visitorData = [
   { month: '1 月', desktop: 186, mobile: 80 },
@@ -56,10 +56,10 @@ const visitorConfig = {
   mobile:  { label: '行動版',  color: 'var(--chart-2)' },
 } satisfies ChartConfig
 
-// 訂閱方案分布(對標 Stripe dashboard)
+// 訂閱方案分布
 const subscriptionData = [
   // nameKey='tier' 的值必須等於 subscriptionConfig 的 key(小寫);顯示標籤由 config.label 提供
-  //   (shadcn pie canonical:data 的 nameKey 欄位 = 小寫 config key,如 { browser: 'chrome' })。
+  //   (data 的 nameKey 欄位 = 小寫 config key,如 { browser: 'chrome' })。
   //   曾用大寫 'Free' → getPayloadConfig 以 'Free' 查 config 落空 → 圖例標籤全空(2026-07-13 修)。
   { tier: 'free',       users: 820, fill: 'var(--color-free)' },
   { tier: 'pro',        users: 340, fill: 'var(--color-pro)' },
@@ -100,7 +100,7 @@ export const Overview: Story = {
 
       <div>
         <H3>API 速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Export</Th><Th>角色</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -113,7 +113,8 @@ export const Overview: Story = {
               <tr><Td mono>ChartStyle</Td><Td>系列配色</Td><Td>由 ChartContainer 自動套用</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </ExampleStack>
   ),
@@ -214,7 +215,7 @@ export const CategoryTokens: Story = {
       <div>
         <H3>五種系列色</H3>
         <Desc>使用圖表專屬色，避免按鈕等互動元件換色時改變資料系列的意義。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Token</Th><Th>淺色</Th><Th>深色</Th><Th>建議</Th></tr></thead>
             <tbody>
@@ -225,7 +226,8 @@ export const CategoryTokens: Story = {
               <tr><Td><TokenCell token="--chart-5" display="fill-chart-5" /></Td><Td mono>deep-orange-6</Td><Td mono>deep-orange-6</Td><Td>第五類別</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -238,7 +240,7 @@ export const ColorMatrix: Story = {
       <div>
         <H3>座標、提示與圖例</H3>
         <Desc>長條圖以色帶標示指向的區域，折線圖則顯示一條比網格更深的線。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>區塊</Th><Th>Token / utility</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -256,7 +258,8 @@ export const ColorMatrix: Story = {
               <tr><Td>滑過指示(折線等的線)</Td><Td><TokenCell token="--border" display="stroke-border" /></Td><Td>比網格線高一階,看得出是滑過指示、不是網格</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
     </div>
