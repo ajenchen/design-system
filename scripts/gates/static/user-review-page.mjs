@@ -499,8 +499,14 @@ export function inferredRule(specText, line, rule) {
   if (rule === undefined) return text.includes('【AI 推導')
   const at = text.indexOf(rule)
   if (at < 0) return false
-  const end = text.indexOf('。', at + rule.length)
-  return text.slice(text.lastIndexOf('。', at) + 1, end < 0 ? text.length : end + 1).includes('【AI 推導')
+  // 句子到句號為止;句號後面緊接著的括號、來源註記還是在講這一句(「…撐滿。(【AI 推導】…)」)
+  const stop = text.indexOf('。', at + rule.length)
+  const tail = stop < 0 ? '' : /^\s*(?:[(（【][^。]*。?)*/.exec(text.slice(stop + 1))[0]
+  if ((text.slice(text.lastIndexOf('。', at) + 1, stop < 0 ? text.length : stop + 1) + tail).includes('【AI 推導')) return true
+  // 標記寫在這一段的開頭:緊接在上面的引言行(>),或這一節的標題
+  const lines = String(specText).split('\n')
+  for (let k = line - 2; k >= 0 && lines[k].startsWith('>'); k--) if (lines[k].includes('【AI 推導')) return true
+  return (lines.slice(0, line - 1).findLast((l) => /^#{1,6}\s/.test(l)) ?? '').includes('【AI 推導')
 }
 export const RESTORED_ROUTE = '畫面回到上一版(例:依賴升版的回歸在這版修回)要證就寫 imperceptible:同機量測拍得到那個畫面或互動的場景(scripts/data/visual-assertions.json)、前後差異 ≤ 門檻才不上頁;拍不到就上頁'
 /**
@@ -617,6 +623,35 @@ function cssBlocks(text) {
   }
   return out
 }
+const DOC_TAG = /^(?:a|p|h[1-6]|ul|ol|li|code|pre|kbd|strong|em|blockquote|hr|table|caption|thead|tbody|tfoot|tr|th|td|figcaption)$/
+const SPACING_ONLY = (decls) => decls.split(';').map((d) => d.trim()).filter(Boolean).every((d) => /^margin(-[a-z-]+)?\s*:/.test(d) || /^@apply(\s+document-[a-z0-9-]+)+$/.test(d))
+/**
+ * 說明樣式裡的巢狀規則會套到放在說明版面裡的元件:對象要是說明文字的標籤(段落、清單、表格格子…)或 document-* 的節點;
+ * 只排間距的不限對象(範例被推開,樣子沒變)。回第一條不合的選擇器;都合回 null。
+ */
+function nestedLeak(body) {
+  for (const [head, inner] of cssBlocks(body)) {
+    if (!inner) continue
+    const selector = head.split(';').pop().trim()
+    const deeper = nestedLeak(inner)
+    if (deeper) return deeper
+    if (/^@(media|supports)\b/.test(selector)) continue
+    let depth = 0
+    const parts = ['']
+    for (const ch of selector) { if (ch === '(') depth += 1; if (ch === ')') depth -= 1; if (depth === 0 && /[\s>+~]/.test(ch)) { if (parts.at(-1)) parts.push('') } else parts[parts.length - 1] += ch }
+    const compounds = parts.filter(Boolean)
+    if (compounds.length === 1 && compounds[0].startsWith('&')) continue // 自己(&:is(ol)、&::before)
+    const own = inner.replace(/[^;{}]*\{[^{}]*\}/g, '')
+    if (SPACING_ONLY(own)) continue
+    const names = (c) => [...c.replace(/\[[^\]]*\]/g, '').replace(/::?[a-z-]+/g, ' ').matchAll(/[.#]?[A-Za-z][\w-]*/g)].map((m) => m[0])
+    const attrs = (selector.match(/\[[^\]]*\]/g) ?? []).filter((a) => !a.startsWith('[data-document-'))
+    const isDoc = (n) => DOC_TAG.test(n) || n.startsWith('.document-')
+    const last = names(compounds.at(-1))
+    const inTable = compounds.slice(0, -1).flatMap(names).some((n) => /^(thead|tbody|tfoot|tr)$/.test(n))
+    if (attrs.length || last.some((n) => !isDoc(n)) || (!last.length && !inTable)) return selector
+  }
+  return null
+}
 /**
  * 這份樣式檔是不是只給說明文字用:每一段都是 `@utility document-*`,或 :root 裡只有 --document-* 變數;而且元件、範例檔沒有用到這些樣式名
  *(styleUsers = 用到的元件程式檔;說明頁排版模組與範例檔不列 —— 範例檔自己用到的那幾處由標準圖的範例骨架比)。回 null 或原因。
@@ -625,7 +660,12 @@ export function docStyleProblem(baseText, headText, styleUsers) {
   const names = new Set()
   for (const text of [baseText, headText]) for (const [head, body] of cssBlocks(text)) {
     const utility = /^@utility\s+(\S+)$/.exec(head)?.[1]
-    if (utility && DOC_STYLE_NAME.test(utility)) { names.add(utility); continue }
+    if (utility && DOC_STYLE_NAME.test(utility)) {
+      const leak = nestedLeak(body)
+      if (leak) return `${utility} 裡的「${leak.slice(0, 40)}」不是說明文字的節點 —— 可能改到放在裡面的元件`
+      names.add(utility)
+      continue
+    }
     if (head === ':root') {
       const other = body.split(';').map((d) => d.trim()).filter(Boolean).find((d) => !d.startsWith('--document-'))
       if (!other) continue
@@ -2068,7 +2108,7 @@ export function cardCoverage(items, cards, left = {}, judge) {
     if (why && code.length && !judge.unseen(item)) {
       // 元件畫面有變又不給看,要寫得出依據:user 說過的,或上一版就有的規則。寫不出 = 推的 → 一定放進「要你看」
       const basis = basisList(given.basis)
-      const wrong = basis.map((b) => (b.inferred ? '依據寫的是推的' : judge.basis(b))).filter(Boolean)
+      const wrong = basis.map((b) => (b.inferred ? '依據寫的是推的' : judge.basis(b, [item]))).filter(Boolean)
       if (!basis.length || wrong.length) {
         problems.push(`「${item.id}」改到元件畫面卻不給看,${wrong.length ? wrong[0] : '只寫了理由、沒寫依據'} —— 有 user 原話就寫 basis: { said: "BL-###", quote };照上一版就有的規則修就寫 basis: { rule: "<檔>.spec.md", quote };都沒有 = 是推的,放進「要你看」並在卡片寫 basis: { inferred: "<推的那一句>" }`)
         continue
@@ -2092,21 +2132,33 @@ const basisList = (basis) => (Array.isArray(basis) ? basis : basis ? [basis] : [
 export function cardJudge({ ctx, rows = [] }) {
   const code = (item) => item.candidates.filter((c) => c.type === 'file' && !CARD_TEXT_FILE.test(c.path))
   return {
-    basis: (b) => {
+    basis: (b, items = null) => {
       if (typeof b?.inferred === 'string' && b.inferred.trim()) return null
       if (typeof b?.quote !== 'string' || b.quote.trim().length < 2) return '依據沒寫 quote(逐字)'
+      const touched = (items ?? []).flatMap(code)
       if (b.said) {
         const item = ctx.backlog.get(b.said)
         if (!item) return `依據寫的 ${b.said} 不在待辦正本`
         const said = verbatimOnRecord(item, b.quote)
         if (!said.ok) return `${b.said}:${said.reason}`
-        return isQuestionInContext(said.text, b.quote) ? `${b.said} 的「${b.quote.slice(0, 20)}…」是問句,不是拍板` : null
+        if (isQuestionInContext(said.text, b.quote)) return `${b.said} 的「${b.quote.slice(0, 20)}…」是問句,不是拍板`
+        // 別項的原話不能拿來當這一項的依據:帳本條目寫了那個編號,或改到這些檔的 commit 寫了
+        const named = (text) => new RegExp(`${b.said}(?!\\d)`).test(text)
+        const related = !touched.length || (items ?? []).some((i) => i.id === b.said || named(JSON.stringify((i.rows ?? []).map((r) => r.entry ?? {})))) || touched.some((c) => (ctx.commitsTouching?.(c.path) ?? []).some((m) => named(m.message)))
+        return related ? null : `${b.said} 跟這一項對不起來(帳本條目與改到 ${touched[0].path} 的 commit 都沒寫 ${b.said})`
       }
       if (b.rule) {
+        if (!/\.spec\.md$/.test(b.rule)) return `${b.rule} 不是規格檔 —— 規則要引 <檔>.spec.md 裡的那一句`
         const base = ctx.readBase(b.rule)
         const line = base === null ? -1 : base.split('\n').findIndex((l) => l.includes(b.quote))
         if (line < 0) return `${b.rule} 上一版沒有「${b.quote.slice(0, 20)}…」這句 —— 這一版才寫的規則不能當依據`
-        return inferredRule(base, line + 1, b.quote) ? `${b.rule} 那句規則標了【AI 推導】—— 是推的` : null
+        if (inferredRule(base, line + 1, b.quote)) return `${b.rule} 那句規則標了【AI 推導】—— 是推的`
+        if (!touched.length) return null
+        const now = ctx.readHead(b.rule)
+        const at = now === null ? -1 : now.split('\n').findIndex((l) => l.includes(b.quote))
+        if (at < 0) return `${b.rule} 這一版拿掉了「${b.quote.slice(0, 20)}…」這句 —— 規則改了就不是照舊`
+        const why = touched.map((candidate) => specRestoredRelation({ specPath: b.rule, line: at + 1, specHead: now, rule: b.quote, candidate, ctx }))
+        return why.includes(null) ? null : why[0]
       }
       return '依據要寫 said(user 原話)、rule(上一版就有的規則)或 inferred(推的)'
     },
@@ -2171,7 +2223,7 @@ export function buildCards({ spec, readImage, items, version, base, head, repo, 
   for (const c of all) {
     const basis = basisList(c.basis)
     if (!basis.length) problems.push(`卡片「${c.id}」沒寫依據(basis):user 原話、上一版就有的規則,或寫明是推的`)
-    for (const b of basis) { const why = judge.basis(b); if (why) problems.push(`卡片「${c.id}」:${why}`) }
+    for (const b of basis) { const why = judge.basis(b, (c.items ?? []).map((id) => byId.get(id)).filter(Boolean)); if (why) problems.push(`卡片「${c.id}」:${why}`) }
     if ((c.shots ?? []).length && c.shots.every((s) => !s.before) && !c.compared && (c.items ?? []).some((id) => byId.has(id) && judge.existed(byId.get(id)))) {
       problems.push(`卡片「${c.id}」只有這一版的圖,可是元件上一版就有 —— 放改之前的圖,或在 compared 寫跟上一版同一個元件比出什麼(有哪些線、間距、顏色也變了)`)
     }
@@ -2914,6 +2966,9 @@ function selftest() {
     eq(run(good.replace('--document-measure', '--field-height-md')), false, ':root 裡改到元件的變數')
     eq(run(good, () => ['packages/design-system/src/components/X/x.tsx']), false, '元件用到了說明文字的樣式')
     eq(run(good, () => null), false, '查不到誰在用(量不到不當成沒有)')
+    eq(run(readFileSync(new URL(`../../../${css}`, import.meta.url), 'utf8')), true, '真的那一份樣式檔')
+    eq(['& button { height: 99px; }', '& * { color: red; }', '& > [role="tab"] { color: red; }', '& .ds-chip { gap: 0; }'].map((rule) => run(good.replace('& > a { color: red; }', rule))), [false, false, false, false], '說明樣式裡的巢狀規則改到裡面的元件')
+    eq(run(good.replace('& > a { color: red; }', '& > :where(* + *) { margin-block-start: 8px; }')), true, '只排子元素的間距')
     eq(run(good, () => [], '@utility field-text {\n}\n'), false, '這一版拿掉了元件的樣式')
   })
   t('BL-540 docs-only 排版小工具:document / section-heading 算說明排版、demo-actions 不算;examples/ 的每一支都要歸一邊(新檔漏列 → 紅)', () => {
@@ -2959,6 +3014,9 @@ function selftest() {
     eq(run('X 的線撐滿頁首。'), true, '一般規則')
     eq(run('X 的線撐滿頁首【AI 推導】。'), false, '推的規則')
     eq(run('X 的線撐滿頁首。別的線畫一半【AI 推導】。'), true, '推的是另一句')
+    eq(run('X 的線撐滿頁首。(【AI 推導】照側欄推的)'), false, '標記寫在句號後面的括號')
+    eq(inferredRule('## 線\n\n> 本段【AI 推導】\nX 的線撐滿頁首。', 4, 'X 的線撐滿頁首'), true, '標記寫在緊接上面的引言')
+    eq(inferredRule('## 線【AI 推導】\n\nX 的線撐滿頁首。', 3, 'X 的線撐滿頁首'), true, '標記寫在這一節的標題')
   })
   t('(d) imperceptible:同機量測 tag ↔ head 每張 ≤ 門檻 → 不上頁;超過 / 沒量測 / 沒拍 tag / head 那份過期 / 儀器不同 / 缺圖 / 沒場景 / 尺寸不同 → 上頁', () => {
     const rp = { skip: 'imperceptible' }
@@ -3302,10 +3360,11 @@ function selftest() {
     const A = paint([TEXT, COMP])
     const B = paint([TEXT, COMP, [60, 115, 60, 20]])
     const files = { 'a.png': A, 'b.png': B, 'same.png': A, 'wide.png': framedCrop(A, { x: 0, y: 0, w: 20, h: 20 }) }
-    const items = [{ id: 'X', candidates: [{ type: 'file', path: 'packages/design-system/src/components/Tag/tag.tsx' }] }, { id: 'Y', candidates: [{ type: 'spec', path: 'packages/design-system/src/components/Tag/tag.spec.md' }] }]
+    const items = [{ id: 'X', candidates: [{ type: 'file', path: TSX }] }, { id: 'Y', candidates: [{ type: 'spec', path: 'packages/design-system/src/components/Tag/tag.spec.md' }] }]
     const good = { id: 'c1', items: ['X'], title: '標籤的叉叉變大', where: '標籤,有叉叉的那一種', now: '叉叉 12', change: '叉叉 16', why: '跟其他行尾圖示一樣大', shots: [{ before: 'a.png', after: 'b.png', caption: '同一個範例' }], source: ['tag.spec.md:12'], basis: { said: B1, quote: '高度改成 28 就對了' } }
     // 依據判定用正本那一支(cardJudge),看得見 / 上一版有沒有 / 標準圖這三件由各格指定
-    const judge = { ...cardJudge({ ctx: ctx() }), unseen: () => false, existed: () => false, baseline: () => ({ show: true }) }
+    const by = (id) => cardJudge({ ctx: ctx({ commitsTouching: () => [{ sha: 'a'.repeat(40), date: '2026-12-07T15:00', message: `高度(${id})` }] }) })
+    const judge = { ...by(B1), unseen: () => false, existed: () => false, baseline: () => ({ show: true }) }
     const make = (over = {}, spec = {}) => buildCards({ spec: { cards: [{ ...good, ...over }], ...spec }, readImage: (f) => files[f] ?? null, items, version: '9.9.9', base: 'v9', head: 'c'.repeat(40), repo: '/r', sameMachine: { base: 'v9', head: 'c'.repeat(40) }, judge: { ...judge, ...(spec.judge ?? {}) } })
     const check = (r) => [...r.problems, ...cardProblems(r.html, r.manifest), ...pageProblems(r.html, r.manifest, { currentHead: 'c'.repeat(40), readImage: (src) => r.assets.get(src) ?? null })]
     const red = (r, word, why) => eq(check(r).some((p) => p.includes(word)), true, why)
@@ -3331,6 +3390,8 @@ function selftest() {
     red(leave({ inferred: '線要從頂畫到底' }), '依據寫的是推的', '推的不給看 → 紅')
     red(leave({ said: B1, quote: '線要撐滿' }), '原話不在該項', '原話對不上 → 紅')
     red(leave({ said: B4, quote: '高度改成 28 就對了吧' }), '是問句', '問句不是拍板 → 紅')
+    eq(by(B2).basis({ said: B1, quote: '高度改成 28 就對了' }, [items[0]])?.includes('跟這一項對不起來'), true, '拿別項的原話當依據 → 紅')
+    red(leave({ rule: 'AGENTS.md', quote: '設計系統的規則' }), '不是規格檔', '隨便引一份文件 → 紅')
     red(leave({ rule: SPEC_PATH, quote: '高 28。' }), '上一版沒有', '這一版才寫的規則 → 紅')
     eq(check(leave({ rule: SPEC_PATH, quote: '按 Esc 只關最內層' })), [], '照上一版就有的規則修 → 綠')
     eq(check(leave({ said: B1, quote: '高度改成 28 就對了' })), [], 'user 說過 → 綠')

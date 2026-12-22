@@ -114,6 +114,9 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
   // 最寬 100% 跟沒寫、最窄 auto 跟 0 一樣(差別只在內容太長時,那時看得到的是有沒有凸出外層,outlineOf 另記)
   const WIDTHS = ['width', 'min-width', 'max-width', 'flex-grow', 'flex-basis', 'grid-template-columns']
   const setWidth = (el) => { const map = el.computedStyleMap?.(); return map ? WIDTHS.map((name) => String(map.get(name) ?? '').replace(/^100%$/, name === 'max-width' ? 'none' : '100%').replace(/^auto$/, name === 'min-width' ? '0px' : 'auto')).join(',') : '' }
+  // 樣式表寫的左右外距、順序與絕對定位:有字的那一棵不記量到的左右位置(會跟著字變),改了外距或靠邊的方向要看得出來
+  const PLACES = ['margin-left', 'margin-right', 'order', 'left', 'right']
+  const setPlace = (el) => { const map = el.computedStyleMap?.(); const free = getComputedStyle(el).position === 'static'; return map ? PLACES.map((name, i) => (i > 2 && free ? '' : String(map.get(name) ?? ''))).join(',').replace(/^0px,0px,0,(auto|),(auto|)$/, '') : '' }
   const textStyle = (cs) => [cs.fontFamily.split(',')[0], px(cs.fontSize), cs.fontWeight, px(cs.lineHeight), cs.color, cs.textDecorationLine, cs.fontStyle, cs.letterSpacing].join(',')
   // 行內的字量到的外框是字身高(17),同一行改成區塊後是行高(21),畫面一樣:都換成行高
   const boxOfLine = (el, cs) => {
@@ -148,13 +151,13 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
     const width = still && !boxless ? near(b.width) : ''
     const top = (k) => (k.still && still ? near(k.top - b.top) : '')
     const left = (k) => (k.still && still ? near(k.left - b.left) : '')
-    const s = hashText([...look, setWidth(el), text ? '' : width, '(', ...kids.map((k) => `${k.s}@${top(k)}${text ? '' : `/${left(k)}`}${Math.min(k.right, down.clip) > b.right + 1 ? '>' : ''}`), ')'].join('|'))
+    const s = hashText([...look, setWidth(el), text ? '' : width, '(', ...kids.map((k) => `${k.s}@${top(k)}${text ? `~${k.place}` : `/${left(k)}`}${Math.min(k.right, down.clip) > b.right + 1 ? '>' : ''}`), ')'].join('|'))
     // 字也一樣的那一種:字、量到的寬高與位置全部相同(同一個寬度換寫法、多一個不影響畫面的屬性都不算變)
     const words = own ? [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('|') + (el.value ?? '') + (el.getAttribute('placeholder') ?? '') : ''
     const same = hashText([...look, words, width, '(', ...kids.map((k) => `${k.same}@${top(k)}/${left(k)}`), ')'].join('|'))
     const n = outline.length - at
     outline[at] = [s, n, same]
-    const it = { s, same, n, text, still, top: b.top, left: b.left, right: b.right, el, kids }
+    const it = { s, same, n, text, still, place: setPlace(el), top: b.top, left: b.left, right: b.right, el, kids }
     info.set(el, it)
     return it
   }
@@ -175,11 +178,15 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
   const CLEAR = /^rgba\(.*, 0\)$|^transparent$/
   const arranges = (el) => ['DIV', 'SECTION'].includes(el.tagName) && !el.getAttribute('role') && byPage(el) && CLEAR.test(getComputedStyle(el).backgroundColor) && ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
   const partOf = (el) => { const it = info.get(el); return it ? { s: it.s, same: it.same, ...(arranges(el) ? { kids: it.kids.map((k) => partOf(k.el)).filter(Boolean) } : {}) } : null }
+  // 說明版面自己的底色與框線(表格格子、行內程式碼、引文、說明字)不數:新舊兩版說明字的寫法不同,數了會把「說明換樣式」當成範例少一塊
+  const FURNITURE = new Set(['TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD', 'CODE', 'PRE', 'KBD', 'BLOCKQUOTE', 'HR', 'HTML', 'BODY'])
   const roots = []
   const rootEls = []
   // 說明表格的格子是說明排版,不是範例:格子跟著說明字變寬變高,裡面的元件沒變。元件自己的表格(最近的 table 沒有 document-table)照算範例
   // 整塊都由說明頁排版元件畫的(色樣、圖例),或說明表格的格子裡沒有任何元件:也不是範例
-  const drawnByDoc = (el) => [el, ...el.querySelectorAll('*')].every(el.closest('.document-table') ? byPage : (n) => doc.has(writer(n)))
+  // 格子裡由範例檔自己畫的色塊、外框仍是範例(顏色對照表就是這樣畫的);說明排版元件畫的不是
+  const isPainted = (el) => { const cs = getComputedStyle(el); return !CLEAR.test(cs.backgroundColor) || ['Top', 'Right', 'Bottom', 'Left'].some((side) => cs[`border${side}Style`] !== 'none' && parseFloat(cs[`border${side}Width`]) > 0) }
+  const drawnByDoc = (el) => [el, ...el.querySelectorAll('*')].every((n) => doc.has(writer(n)) || (el.closest('.document-table') && byPage(n) && (FURNITURE.has(n.tagName) || !isPainted(n))))
   const docCell = (el) => ['TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD', 'COLGROUP', 'COL'].includes(el.tagName) && Boolean(el.closest('table')?.classList.contains('document-table'))
   const visit = (el) => {
     if (SKIP.has(el.tagName) || hidden(el)) return
@@ -189,16 +196,13 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
   }
   for (const child of document.body.children) visit(child)
   if (!reactSeen && !roots.length) return { roots: null, docText, problem: '頁上找不到 React 渲染的內容' }
-  // 說明版面自己的底色與框線(表格格子、行內程式碼、引文、說明字)不數:新舊兩版說明字的寫法不同,數了會把「說明換樣式」當成範例少一塊
-  const FURNITURE = new Set(['TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD', 'CODE', 'PRE', 'KBD', 'BLOCKQUOTE', 'HR', 'HTML', 'BODY'])
   const PIECE = 'button, input, select, textarea, img, svg, canvas, video, [role]'
   const census = {}
   for (const el of document.body.querySelectorAll('*')) {
     if (SKIP.has(el.tagName) || el.closest('svg') !== (el.tagName.toLowerCase() === 'svg' ? el : null)) continue
     const b = el.getBoundingClientRect()
     if (b.width <= 1 || b.height <= 1 || hidden(el) || FURNITURE.has(el.tagName) || hasDoc(el)) continue
-    const cs = getComputedStyle(el)
-    const painted = !CLEAR.test(cs.backgroundColor) || ['Top', 'Right', 'Bottom', 'Left'].some((side) => cs[`border${side}Style`] !== 'none' && parseFloat(cs[`border${side}Width`]) > 0)
+    const painted = isPainted(el)
     if (painted && !el.matches(PIECE) && byPage(el)) continue // 範例檔、說明頁自己畫的外框
     const key = el.matches(PIECE) ? (el.getAttribute('role') ?? el.tagName.toLowerCase()) : painted ? 'painted' : null
     if (key) census[key] = (census[key] ?? 0) + 1

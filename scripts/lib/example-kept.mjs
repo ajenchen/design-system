@@ -8,7 +8,7 @@
 //   head.roots[].part = 新版每一塊範例的指紋;base.outline = 舊版整頁每個元素的指紋,照文件順序。
 //   指紋有兩種(不看字的 s、連字與量到的寬度也算的 same),有一種相同就是沒變。
 // 找法:照順序往下找,同一處不重複配。範例檔自己寫的排列用 div 對不上時,改要求它裡面的每一個都找得到。
-// 舊版有、新版拿掉的範例看 census(按鈕、圖示、有底色的塊 … 的個數):少了就是結構變了。
+// 多一塊、少一塊看 census(按鈕、圖示、有底色的塊 … 的個數):骨架只問「新的在舊的找不找得到」,多一顆一樣的按鈕找得到。
 // 量不到(沒記、頁上沒有範例)回 null,呼叫端不當成「沒變」。兩面測試:user-review-page.mjs --selftest「BL-540」。
 
 /** 舊版有、新版少了的東西。回 [{ kind, before, after }];任一邊沒量 → null。 */
@@ -36,6 +36,8 @@ export function examplesKept(base, head) {
   if (changed.length) return { kept: false, detail: `${changed.length} / ${roots.length} 塊範例的樣子或結構跟舊版不同:${changed.slice(0, 3).join('、')}` }
   const lost = piecesLost(base.census, head.census)
   if (!lost) return { kept: null, detail: '量測沒數範例裡的東西,看不出舊版的範例有沒有被拿掉' }
+  const gained = piecesLost(head.census, base.census)
+  if (gained.length) return { kept: false, detail: `這一版的範例多了:${gained.slice(0, 4).map((l) => `${l.kind} ${l.after} → ${l.before}`).join('、')}` }
   if (lost.length) return { kept: false, detail: `舊版有的範例少了:${lost.slice(0, 4).map((l) => `${l.kind} ${l.before} → ${l.after}`).join('、')}` }
   return { kept: true, detail: roots.length ? `${roots.length} 塊範例的樣子與結構都跟舊版一樣` : '這一頁只有說明,沒有範例' }
 }

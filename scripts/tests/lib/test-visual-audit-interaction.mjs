@@ -210,10 +210,10 @@ test('review example outline:示範文字、說明字、位移不改骨架;元�
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 800, height: 600 } })
   // React 會在元素上掛 __reactFiber$;這裡手掛,說明字與範例各有自己的元件
-  const measure = async ({ intro = '說明', introSize = 12, name = '無線耳機', color = 'rgb(0, 0, 255)', pad = 8, icon = 'M0 0h8', extra = '', track = 200, shell = '', width = 'auto', row = 'row' }) => {
+  const measure = async ({ intro = '說明', introSize = 12, name = '無線耳機', color = 'rgb(0, 0, 255)', pad = 8, icon = 'M0 0h8', extra = '', track = 200, shell = '', width = 'auto', row = 'row', align = '' }) => {
     await page.setContent(`<div id="storybook-root"><div data-story>
       <p class="document-text" style="font-size:${introSize}px;line-height:1.37">${intro}</p>
-      <div data-story style="${shell}"><button style="display:inline-flex;width:${width};flex-direction:${row};background:${color};color:#fff;padding:${pad}px;border:0;border-radius:4px"><svg width="16" height="16" viewBox="0 0 16 16"><path d="${icon}"/></svg>${name}</button></div>
+      <div data-story style="${shell}"><button style="display:inline-flex;width:${width};flex-direction:${row};background:${color};color:#fff;padding:${pad}px;border:0;border-radius:4px"><svg width="16" height="16" viewBox="0 0 16 16"><path d="${icon}"/></svg><span style="${align}">${name}</span></button></div>
       <div data-own style="width:${track}px;height:4px;background:#ddd"></div>${extra}</div></div>`)
     await page.evaluate(() => {
       const story = { tag: 0, type: () => null, return: null }
@@ -235,15 +235,18 @@ test('review example outline:示範文字、說明字、位移不改骨架;元�
   assert.equal(await kept({ width: '240px' }), false, '元件寫死的寬度變了')
   assert.equal(await kept({ row: 'row-reverse' }), false, '圖示與字左右對調')
   assert.equal(await kept({ extra: '<button data-own style="background:red">多一顆</button>' }), false, '多一個元件')
+  assert.equal(examplesKept(await measure({ width: '240px' }), await measure({ width: '240px', name: '降噪耳機', align: 'margin-left:auto' })).kept, false, '按鈕旁的字靠到另一邊(外距變了)')
+  const twin = '<div data-story><button style="display:inline-flex;background:rgb(0, 0, 255);color:#fff;padding:8px;border:0">送出</button></div>'
+  assert.equal(examplesKept(await measure({ extra: twin }), await measure({ extra: twin + twin })).kept, false, '多一顆長得一樣的按鈕')
   const more = await measure({ extra: '<button data-own style="background:red">多一顆</button>' })
   assert.equal(examplesKept(more, base).kept, false, '舊版有的範例被拿掉')
   assert.equal(examplesKept({ ...base, outline: null }, base).kept, null, '沒量到不當成沒變')
 
   // 說明表格:外面包著 Storybook 的框,格子裡的字由這一頁寫 → 不是範例;格子裡的元件照比
   const DOC_CHUNK = 'data:text/javascript,export function DocTable(){}'
-  const table = async ({ size = 12, color = 'rgb(0, 0, 255)' }) => {
+  const table = async ({ size = 12, color = 'rgb(0, 0, 255)', cell = '' }) => {
     await page.setContent(`<div id="storybook-root"><div data-frame><p class="document-text">尺寸</p><table class="document-table"><tbody>
-      <tr><td><div style="font-size:${size}px;line-height:1.5">24px</div></td><td><button style="background:${color};border:0;padding:8px">新增任務</button></td></tr></tbody></table></div></div>`)
+      <tr><td><div style="font-size:${size}px;line-height:1.5">24px</div>${cell}</td><td><button style="background:${color};border:0;padding:8px">新增任務</button></td></tr></tbody></table></div></div>`)
     await page.evaluate(async (chunk) => {
       const { DocTable } = await import(chunk)
       const frame = { tag: 0, type: () => null, return: null }
@@ -260,6 +263,8 @@ test('review example outline:示範文字、說明字、位移不改骨架;元�
   }
   const spec = await table({})
   assert.equal(spec.roots.length, 1, '說明表格裡只有按鈕是範例')
+  const swatch = async (bg) => table({ cell: `<div style="width:40px;height:16px;background:${bg}"></div>` })
+  assert.equal(examplesKept(await swatch('rgb(0, 160, 0)'), await swatch('rgb(0, 120, 0)')).kept, false, '說明表格裡範例檔自己畫的色塊換色')
   assert.equal(examplesKept(spec, await table({ size: 14 })).kept, true, '說明表格的字變大')
   assert.equal(examplesKept(spec, await table({ color: 'rgb(0, 0, 200)' })).kept, false, '說明表格裡的按鈕換色')
 })
