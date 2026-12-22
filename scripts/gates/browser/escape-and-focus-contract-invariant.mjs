@@ -3269,7 +3269,7 @@ async function runChecks(page, only) {
 
   // ── F-menu-select / F-menu-select-still ──
   // 兩種使用者各走一次:有收起動畫(對話框打開那一刻選單還在淡出 —— 注入一段收起動畫)、減少動態(沒有動畫,選單當下整個拿掉;本頁沒載 DS 樣式 = 這一種)
-  const menuSelectRun = async (exitCss) => {
+  const closeDialogFromMenu = async (exitCss) => {
     const exitTag = exitCss ? await page.addStyleTag({ content: exitCss }) : null
     await scene('menuSelect')
     await d.click('[data-menu-trigger]')
@@ -3281,14 +3281,15 @@ async function runChecks(page, only) {
     await exitTag?.evaluate((el) => el.remove())
     return after
   }
-  const MENU_SELECT_TITLE = (who) => `按鈕觸發的 SelectMenu 底部按鈕在同一刻收起選單、打開受控 Dialog(${who})→ Esc 關閉後焦點回觸發鈕「來源」(修前 body)`
   await part(async () => {
-  s = await menuSelectRun('@keyframes menu-exit { from { opacity: 1 } to { opacity: 0 } } [data-radix-popper-content-wrapper] > [data-state="closed"] { animation: menu-exit 300ms }')
-  check('F-menu-select', 'contract', MENU_SELECT_TITLE('選單有收起動畫'), !s.dialog && s.active === 'BUTTON:來源', s)
+  s = await closeDialogFromMenu('@keyframes menu-exit { from { opacity: 1 } to { opacity: 0 } } [data-radix-popper-content-wrapper] > [data-state="closed"] { animation: menu-exit 300ms }')
+  check('F-menu-select', 'contract', '按鈕觸發的 SelectMenu 底部按鈕在同一刻收起選單、打開受控 Dialog(選單有收起動畫)→ Esc 關閉後焦點回觸發鈕「來源」(修前 body)',
+    !s.dialog && s.active === 'BUTTON:來源', s)
   })
   await part(async () => {
-  s = await menuSelectRun(null)
-  check('F-menu-select-still', 'contract', MENU_SELECT_TITLE('減少動態,選單當下拿掉'), !s.dialog && s.active === 'BUTTON:來源', s)
+  s = await closeDialogFromMenu(null)
+  check('F-menu-select-still', 'contract', '按鈕觸發的 SelectMenu 底部按鈕在同一刻收起選單、打開受控 Dialog(減少動態,選單當下拿掉)→ Esc 關閉後焦點回觸發鈕「來源」(修前 body)',
+    !s.dialog && s.active === 'BUTTON:來源', s)
   })
 
   await part(async () => {
