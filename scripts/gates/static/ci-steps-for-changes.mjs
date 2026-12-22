@@ -117,7 +117,7 @@ import { gateMetaSelftestTargets } from '../../lib/gate-meta-test-inventory.mjs'
 import { stripCodeCommentLines } from '../../lib/script-placement.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmdirSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { cpus, loadavg, tmpdir } from 'node:os'
 import { dirname, join, normalize, relative, resolve } from 'node:path'
@@ -127,7 +127,7 @@ import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
 import { cheapLineVerdict, cheapStaticSelection, cheapStaticThreshold, classifyStep, GITHUB, LOCAL, measurementsOf, mergePointBudget, mergePointPart, mergePointSelection, NO_CI_REASON, PLACEMENT_BLIND, PLACEMENT_LEDGER, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
-import { formatSummary, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
+import { formatSummary, isFailureLine, plainLine, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const require = createRequire(join(ROOT, 'package.json'))
@@ -737,16 +737,27 @@ export function resolveExtensionless(target) {
   return [`${target}.js`, `${target}.cjs`, `${target}.mjs`, `${target}.json`, `${target}/index.js`].find(isFile) ?? target
 }
 
-export function importClosure(file, seen = new Set()) {
+const ignoredCache = new Map()
+let trackedSet = null
+/** 被 .gitignore 忽略 = 上一次執行留在工作副本裡的產物(scripts/.gate-bundles/ 的打包檔、dist),不是原始碼;CI 的乾淨 checkout 沒有它。 */
+export function gitIgnored(file) {
+  trackedSet ??= new Set(git('ls-files', '-z').split('\0'))
+  if (trackedSet.has(file) || file.startsWith('..')) return false
+  if (!ignoredCache.has(file)) ignoredCache.set(file, spawnSync('git', ['check-ignore', '-q', '--', file], { cwd: ROOT }).status === 0)
+  return ignoredCache.get(file)
+}
+
+/** 殘留產物不進閉包(gitIgnored):跑過拖曳單元測試的副本上,打包檔裡的路徑字面會讓 job 多選(BL-680) */
+export function importClosure(file, seen = new Set(), ignored = gitIgnored) {
   if (seen.has(file)) return seen
   const abs = join(ROOT, file)
-  if (!existsSync(abs) || !statSync(abs).isFile()) return seen
+  if (!existsSync(abs) || !statSync(abs).isFile() || ignored(file)) return seen
   seen.add(file)
   if (!/\.(?:mjs|cjs|js)$/.test(file)) return seen
   const text = readFileSync(abs, 'utf8')
   for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) {
     const target = relative(ROOT, resolve(dirname(abs), m[1].replace(/[?#].*$/, '')))
-    importClosure(resolveExtensionless(target), seen)
+    importClosure(resolveExtensionless(target), seen, ignored)
   }
   return seen
 }
@@ -2145,8 +2156,11 @@ export function acquireLock(dir, name, { mkdir = (d) => mkdirSync(d), rmdir = (d
  * 每步跑完比一次,跟開跑時不同 = 跑的期間有人改了檔或換了 commit,後面的結果驗的不是同一份內容 —— 剩下的步驟不跑、記 SKIP,
  * 回傳的 changedMidRun 讓收據記成 dirty(merge-point 拒收)。錨:0.1.0-beta.166 install 包第五趟收據跑在實作者同時在改檔的工作樹上,
  * 後段結果作廢、約 80 分鐘白跑(協調者 2026-12-15 通知)—— 提早停,省下的是後面那段白跑。
+ * rerunAtBase(BL-745):(unit) → 同一筆在包基底重跑的 { exit, log }(量不到 = null)。只問 --package 的「全庫行」:它讀整個 repo,
+ * 整合分支基底本來就紅時每一包都會紅。基底也紅、而且這一包沒有多出失敗行 → 記 BASE_RED「基底已紅、沿用」,照印、不算這一包的紅;
+ * 基底綠、量不到、或多出基底沒有的失敗行 → 照舊 FAIL。
  */
-export function runUnits(units, { logDir, root = ROOT, baseEnv = process.env, print = console.log, fingerprint = null, load = () => loadavg()[0], cores = cpus().length, autoPrep = AUTO_PREP } = {}) {
+export function runUnits(units, { logDir, root = ROOT, rerunAtBase = null, baseEnv = process.env, print = console.log, fingerprint = null, load = () => loadavg()[0], cores = cpus().length, autoPrep = AUTO_PREP } = {}) {
   mkdirSync(logDir, { recursive: true })
   const results = []
   // 沙箱的家目錄不可寫:npm 快取沒指定就放暫存區(npm pack / install 那幾步;CI 照預設)
@@ -2202,14 +2216,20 @@ export function runUnits(units, { logDir, root = ROOT, baseEnv = process.env, pr
     const loadRange = [loadStart, load()].map((x) => Number(x.toFixed(1)))
     const highLoad = isHighLoad(loadRange, cores)
     const why = exit === 0 ? null : instrumentFailure(exit, readFileSync(logPath, 'utf8'), { highLoad })
-    const status = exit === 0 ? 'OK' : why ? 'UNMEASURED' : 'FAIL'
+    let status = exit === 0 ? 'OK' : why ? 'UNMEASURED' : 'FAIL'
+    const atBase = status === 'FAIL' && rerunAtBase && isWholeRepoLine(u) && !u.prep?.length ? rerunAtBase({ ...u, scriptPath }) : null
+    if (atBase?.exit) {
+      const added = addedFailureLines(readFileSync(logPath, 'utf8'), atBase.log)
+      if (!added.length) status = 'BASE_RED'
+      else print(`基底也紅,但這一包多出 ${added.length} 行失敗,照算這一包的紅:${added.slice(0, 3).join(' / ')}`)
+    }
     const loadNote = highLoad ? `;負載 ${loadRange.join('→')} / ${cores} 核` : ''
-    print(`${{ OK: 'OK  ', FAIL: 'FAIL', UNMEASURED: '沒量到' }[status]} ${label}(${seconds}s,exit ${exit}${loadNote})${why ? `【${why}】` : ''}日誌:${logPath}`)
+    print(`${{ OK: 'OK  ', FAIL: 'FAIL', UNMEASURED: '沒量到', BASE_RED: '基底已紅、沿用' }[status]} ${label}(${seconds}s,exit ${exit}${loadNote})${why ? `【${why}】` : ''}日誌:${logPath}`)
     if (status !== 'OK') {
       // BL-495:印失敗行與其段落 + 最後幾行(scripts/lib/output-summary.mjs),不是只印最後 5 行 —— 違規清單、stack 常在最後 5 行之前;全文在 logPath
       for (const line of formatSummary(readFileSync(logPath, 'utf8'), { path: logPath })) print(`       │ ${line}`)
     }
-    results.push({ ...u, status, exit, seconds, logPath, scriptPath, ...(highLoad ? { load: loadRange, cores } : {}), ...(why ? { why } : {}) })
+    results.push({ ...u, status, exit, seconds, logPath, scriptPath, ...(status === 'BASE_RED' ? { baseExit: atBase.exit } : {}), ...(highLoad ? { load: loadRange, cores } : {}), ...(why ? { why } : {}) })
     if (frozen !== null && !changedMidRun && fingerprint() !== frozen) {
       changedMidRun = u.index
       print(`STOP 工作樹在第 ${u.index} 步跑完時跟開跑時不同 —— 剩下的步驟不跑(這張收據記成 dirty,交件會被拒收)`)
@@ -2238,6 +2258,48 @@ export function treeFingerprint(root = ROOT, { exclude = [] } = {}) {
   return `${run(['rev-parse', 'HEAD']).trim()} ${hash.digest('hex')}`
 }
 
+/** --package 才本機跑的便宜全庫行(plan 的 part 以「全庫行 」起頭):讀整個 repo,紅不一定是這一包弄的 */
+export const isWholeRepoLine = (unit) => String(unit.part ?? '').startsWith('全庫行 ')
+
+/** 這一包的失敗行裡、基底那一趟沒有的(數字當同一個:筆數與行號會跟著別處的改動動;暫存路徑拿掉) */
+export function addedFailureLines(headLog, baseLog) {
+  const lines = (log) => String(log).split('\n').filter(isFailureLine).map((line) => plainLine(line).trim())
+  const shape = (line) => line.replace(/(?:\/[^\s/:]+)+\/(?=(?:scripts|packages|governance|infra|apps|template|\.github)\/)/g, '').replace(/\d+/g, '#')
+  const known = new Set(lines(baseLog).map(shape))
+  return lines(headLog).filter((line) => !known.has(shape(line)))
+}
+
+/** 基底 worktree 的 node_modules:第三方連回這一份,workspace 自己的套件連到基底那一份(否則量的是這一包改過的套件) */
+function linkModules(from, to, root, tree) {
+  mkdirSync(to, { recursive: true })
+  for (const name of readdirSync(from)) {
+    const real = realpathSync(join(from, name))
+    if (name.startsWith('@')) linkModules(join(from, name), join(to, name), root, tree)
+    else symlinkSync(real.includes('/node_modules/') ? real : join(tree, relative(root, real)), join(to, name))
+  }
+}
+
+/** runUnits 的 rerunAtBase:第一次要用時才在暫存區開包基底的 worktree,跑同一支步驟腳本;開不起來或儀器失效 → null。close 拆掉 worktree。 */
+export function baseRerunner(base, { root = ROOT, env = process.env, print = console.log } = {}) {
+  let tree
+  const open = () => {
+    const dir = join(realpathSync(mkdtempSync(join(tmpdir(), 'ci-steps-base-'))), 'repo')
+    const made = spawnSync('git', ['worktree', 'add', '--detach', '--quiet', dir, base], { cwd: root, encoding: 'utf8' })
+    if (made.status !== 0) { print(`基底 ${base} 的 worktree 開不起來,全庫行的紅照舊算這一包的:${made.stderr.trim()}`); return null }
+    if (existsSync(join(root, 'node_modules'))) linkModules(join(root, 'node_modules'), join(dir, 'node_modules'), realpathSync(root), dir)
+    return dir
+  }
+  const run = (unit) => {
+    if (tree === undefined) tree = open()
+    if (!tree) return null
+    const r = spawnSync('bash', ['-eo', 'pipefail', '--', unit.scriptPath], { cwd: unit.cwd ? join(tree, unit.cwd) : tree, env: { ...env, ...unit.env }, encoding: 'utf8', maxBuffer: GIT_OUTPUT_MAX_BYTES })
+    const log = `${r.stdout}${r.stderr}`
+    return r.error || !Number.isInteger(r.status) || (r.status && instrumentFailure(r.status, log)) ? null : { exit: r.status, log }
+  }
+  run.close = () => { if (tree) spawnSync('git', ['worktree', 'remove', '--force', tree], { cwd: root }); tree = null }
+  return run
+}
+
 /** 本機檢查收據的工具名(scripts/schemas/shared-drafts.schema.json $defs/localChecks 的 tool 欄 const;兩邊同一字串) */
 export const RECEIPT_TOOL = 'ci-steps-for-changes --run'
 /**
@@ -2252,6 +2314,8 @@ export function buildReceipt({ base, head, dirty, files, results, exitCode, mode
     tool: RECEIPT_TOOL, mode, base, head, dirty: Boolean(dirty), files, steps: results.length,
     ok: count('OK'), fails: count('FAIL'), skipped: count('SKIP'), unmeasured: count('UNMEASURED'), exitCode,
     failed: results.filter((r) => r.status === 'FAIL').map(label),
+    // 全庫行在包的基底就紅(runUnits 的 rerunAtBase):不算這一包的紅,列出來給協調者修整合分支;沒有就不寫
+    ...(count('BASE_RED') ? { baseRed: results.filter((r) => r.status === 'BASE_RED').map(label) } : {}),
     skippedSteps: results.filter((r) => r.status === 'SKIP').map(label),
     // 量不到(儀器失效:缺前置、沙箱、高負載逾時)—— 不算過也不算紅;merge-point 依 placement.ciReadable 判交 CI 量或明列給人看
     unmeasuredSteps: results.filter((r) => r.status === 'UNMEASURED').map((r) => `${label(r)}【${r.why}】`),
@@ -2264,7 +2328,7 @@ export function buildReceipt({ base, head, dirty, files, results, exitCode, mode
     // 唯一的逐步秒數欄(0.1.0-beta.167;只記真的跑了的 OK / FAIL):job = ci.yml 的 job 鍵、step = ci.yml 原步驟名(拆成幾筆時同一個名字),
     // 跨包那幾行 part「cross」、hook 測試全套 part「full」。合回點由 agent-token-readback --record --receipts 記進那一筆的 ciCost.local:
     // check-placement 取它判本機 / GitHub(receiptSeconds),defense-health localVsCiSteps 拿它對 CI 同一步的秒數
-    stepSeconds: results.filter((r) => ['OK', 'FAIL'].includes(r.status) && Number.isFinite(r.seconds)).map((r) => ({ job: r.job, step: r.ciStep ?? r.step, ...(r.part ? { part: r.part } : {}), seconds: r.seconds, status: r.status })),
+    stepSeconds: results.filter((r) => ['OK', 'FAIL', 'BASE_RED'].includes(r.status) && Number.isFinite(r.seconds)).map((r) => ({ job: r.job, step: r.ciStep ?? r.step, ...(r.part ? { part: r.part } : {}), seconds: r.seconds, status: r.status === 'BASE_RED' ? 'FAIL' : r.status })),
     // 分工依據(讀了哪份合回點帳本、有沒有可讀回的 CI、門檻);沒讀帳本(舊呼叫)沒有這一欄
     ...(placement ? { placement } : {}),
   }
@@ -2285,9 +2349,10 @@ export function receiptPlacement({ ledger, measurements, cheap = null, cheapCap 
  */
 export function runSummary(results, { ciReadable = false } = {}) {
   const count = (s) => results.filter((r) => r.status === s).length
-  const lines = [`DONE fails=${count('FAIL')} ok=${count('OK')} skipped=${count('SKIP')} 沒量到=${count('UNMEASURED')}(共 ${results.length} 步)`]
+  const lines = [`DONE fails=${count('FAIL')} ok=${count('OK')} skipped=${count('SKIP')} 沒量到=${count('UNMEASURED')}${count('BASE_RED') ? ` 基底已紅=${count('BASE_RED')}` : ''}(共 ${results.length} 步)`]
   if (results.changedMidRun) lines.push(`  STOP 第 ${results.changedMidRun} 步跑完時工作樹跟開跑時不同:這一趟驗的不是同一份內容,在凍結的 commit 上重跑`)
   for (const r of results.filter((x) => x.status === 'FAIL')) lines.push(`  FAIL [${r.index}] ${r.jobName} › ${r.step} → ${r.logPath}`)
+  for (const r of results.filter((x) => x.status === 'BASE_RED')) lines.push(`  基底已紅、沿用 [${r.index}] ${r.jobName} › ${r.step}(包的基底跑同一行也紅,exit ${r.baseExit};不算這一包的紅,要在整合分支修)→ ${r.logPath}`)
   for (const r of results.filter((x) => x.status === 'UNMEASURED')) lines.push(`  沒量到 [${r.index}] ${r.jobName} › ${r.step}:${r.why}(不算過;${ciReadable ? '交 PR CI 量' : '讀不到 CI,要人看'})→ ${r.logPath}`)
   for (const r of results.filter((x) => x.status === 'SKIP')) lines.push(`  SKIP [${r.index}] ${r.jobName} › ${r.step}:${r.skip}(本機沒驗,只能看 CI)`)
   const exitCode = count('FAIL') || results.changedMidRun ? 1 : count('UNMEASURED') && !ciReadable ? 2 : 0
@@ -2485,7 +2550,7 @@ cli: if (isDirectRun(import.meta.url)) {
     if (NO_CI) console.log(`--no-ci：${NO_CI_REASON}，缺測仍列入收據`)
     else if (PACKAGE_ONLY || MERGE_POINT) console.log(`本機 / GitHub 分工(${MERGE_POINT ? '--merge-point' : '--package'},scripts/lib/check-placement.mjs;帳本 ${relative(ROOT, resolve(ledgerPath))}):${measurements.ciReadable ? `門檻 ${measurements.threshold ? `${measurements.threshold.seconds} 秒(依合回點 ${measurements.threshold.runs.map((r) => r.id).join('、')})` : '量不到'}${measurements.blind.length ? `;秒數判不了(${measurements.blind.map((code) => PLACEMENT_BLIND[code]?.label ?? code).join('、')})→ 只看秒數的步驟留本機` : ''};交 PR CI ${units.filter((u) => u.skip?.startsWith(MERGE_POINT ? MERGE_POINT_TO_CI : PACKAGE_TO_CI)).length} 筆` : '沒有可讀回的 CI → 全部本機(完整檢查)'}`)
     if (PACKAGE_ONLY && measurements.ciReadable) {
-      const cheapUnits = units.filter((u) => !u.skip && String(u.part ?? '').startsWith('全庫行 '))
+      const cheapUnits = units.filter((u) => !u.skip && isWholeRepoLine(u))
       const local = [...cheapPlacement.values()].filter((v) => v.place === LOCAL)
       const blind = [...cheapPlacement.values()].filter((v) => v.place === GITHUB && !Number.isFinite(v.seconds)).length
       console.log(`便宜全庫靜態(--package,scripts/lib/check-placement.mjs cheapStaticSelection):${cheap.state === 'measured' ? cheap.why : `沒量到 —— ${cheap.why}(全庫行照舊交 PR CI)`};${cheapCap.state === 'measured' ? cheapCap.why : `總量上限沒量到 —— ${cheapCap.why}(便宜行照舊交 PR CI)`};全庫行 ${cheapPlacement.size} 行裡包收據本機跑 ${cheapUnits.length} 行(預估 ${local.filter((v) => Number.isFinite(v.seconds)).reduce((sum, v) => sum + v.seconds, 0).toFixed(1)} 秒;量不到 ${blind} 行)${cheapUnits.length ? `:${cheapUnits.map((u) => u.part.slice('全庫行 '.length)).join(' / ')}` : ''}`)
@@ -2500,7 +2565,8 @@ cli: if (isDirectRun(import.meta.url)) {
     process.once('exit', releaseLock)
     for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) process.once(sig, () => { releaseLock(); process.exit(code) })
     let results
-    try { results = runUnits(units, { logDir, fingerprint: () => treeFingerprint(ROOT, { exclude: [logDir] }) }) } finally { releaseLock() }
+    const rerunAtBase = PACKAGE_ONLY && !head ? baseRerunner(argValue('--base') ?? 'HEAD') : null
+    try { results = runUnits(units, { logDir, rerunAtBase, fingerprint: () => treeFingerprint(ROOT, { exclude: [logDir] }) }) } finally { rerunAtBase?.close(); releaseLock() }
     const { lines, exitCode } = runSummary(results, { ciReadable: measurements.ciReadable })
     for (const line of lines) console.log(line)
     if (results.changedMidRun) console.log(`  現在的 HEAD ${git('rev-parse', 'HEAD').trim()};未提交改動與沒被忽略的未追蹤檔:${git('status', '--porcelain').trim().split('\n').filter(Boolean).join('、') || '(無 —— 換了 commit)'}`)

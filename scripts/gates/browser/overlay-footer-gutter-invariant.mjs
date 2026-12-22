@@ -101,6 +101,7 @@
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, ownSurfacePosition, parkPointer, settleAfterInteraction, StoryRenderInstrumentError, requireStorybookBuild, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { GEOMETRY_TOLERANCE_PX as TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
@@ -453,6 +454,8 @@ const coveredWhere = [] // 被蓋住的是哪幾格(2026-10-01:逐一點名,數�
 const crashed = []
 /** 儀器失效:沒量到的 story(不是產品判定)。 */
 const instrumentFailures = []
+/** 中文字型前提(BL-276):「hug 按鈕不被擠」量按鈕字放不放得下,靠中文字寬;第一則開好的 story 確認一次,不成立 = 儀器失效 */
+let cjkFont = null
 let cursor = 0
 const browsers = []
 try {
@@ -493,6 +496,11 @@ try {
         }
         // openStory 成功 = Storybook 回報 finished、畫面是 sb-show-main、render-health(含 #error-message)前後兩次都過 ——
         // 這裡不再另查 `.sb-show-errordisplay`:那段檢查在真實流程裡不可能觸發(見檔頭),錯誤畫面一律由上面的分界判定。
+        if (!cjkFont) {
+          cjkFont = await probeCjkFont(page, { within: '#storybook-root' })
+          if (!cjkFont.ok) instrumentFailures.push({ story: s.id, detail: describeCjkFont(cjkFont) })
+          else console.log(describeCjkFont(cjkFont))
+        }
         const collect = async (how) => {
           if (SELFTEST) { await page.evaluate(BREAK ? BREAKS[BREAK].inject : SHIFT); await page.waitForTimeout(30) }
           const found = await page.evaluate(PROBE)

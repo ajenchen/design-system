@@ -31,6 +31,7 @@
           "packages/design-system/ds-canonical/hooks/lib/_turn_boundary.sh",
           "packages/design-system/ds-canonical/hooks/record_release_consent.sh",
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
+          "packages/design-system/ds-canonical/hooks/tests/test_check_propose_discipline.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh"
         ]
@@ -63,8 +64,7 @@
         "path": "packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs",
         "sha256": "365a3c6d87b55a8982903f449028739dcde59dda90442d330ecc3d5496c37617",
         "consumers": [
-          "packages/design-system/ds-canonical/hooks/check_codex_brief_invariants.sh",
-          "packages/design-system/ds-canonical/hooks/stop_self_audit.sh"
+          "packages/design-system/ds-canonical/hooks/check_codex_brief_invariants.sh"
         ]
       },
       {
@@ -95,6 +95,7 @@
         "path": "packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs",
         "sha256": "022b7e527cc7a76e9cda3b02a7ad05d8a5e57c36646755448a2ff68fd9afa7c5",
         "consumers": [
+          "packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh",
           "packages/design-system/ds-canonical/hooks/check_consumer_code_quality.sh",
           "packages/design-system/ds-canonical/hooks/check_item_list_gap.sh",
           "packages/design-system/ds-canonical/hooks/check_story_invariants.sh",
@@ -664,7 +665,7 @@
             "timeoutMs": 480000
           }
         ],
-        "totalTimeoutMs": 10620000,
+        "totalTimeoutMs": 10920000,
         "members": [
           "scripts/tests/gates/browser/test-action-bar-toolbar-invariant.mjs",
           "scripts/tests/gates/browser/test-button-variant-invariant.mjs",
@@ -677,6 +678,7 @@
           "scripts/tests/gates/browser/test-sidebar-main-follows-selection-invariant.mjs",
           "scripts/tests/gates/browser/test-sidebar-menu-keyboard-invariant.mjs",
           "scripts/tests/gates/browser/test-sidebar-standalone-collapse-invariant.mjs",
+          "scripts/tests/gates/browser/test-split-button-invariant.mjs",
           "scripts/tests/gates/browser/test-tabs-reorder-invariant.mjs",
           "scripts/tests/gates/browser/test-tree-view-keyboard-route-invariant.mjs",
           "scripts/tests/gates/browser/test-tree-view-move-menu-invariant.mjs",

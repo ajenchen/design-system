@@ -15,7 +15,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { assertNoSymlinkPath, canonicalRepositoryRoot } from '../../refresh-fork-launchers.mjs'
@@ -1120,10 +1120,23 @@ function verifyGitBoundary() {
   gitBoundaryVerified = true
 }
 
-function gitPaths(args) {
+/**
+ * git commit -a / git commit <路徑> 不用真正的 index 提交,而是另開一份暫時的(GIT_INDEX_FILE 指到 index.lock / next-index-*.lock),
+ * 而且提交期間鎖住真正的那一份。本閘只讀寫真正的 index:看不到這次要提交的改動、重產的結果也進不了這個 commit,
+ * 於是「沒有改到治理檔」靜默放行(2026-12-22:pkg/b168 f58ac1644 就這樣帶著過期的快照推上去,CI 才紅)。
+ * 回傳暫時 index 的絕對路徑;用真正的 index(git add 之後 git commit、amend、merge)= null。
+ */
+export function temporaryCommitIndex(value, root = ROOT) {
+  if (!value) return null
+  const path = resolve(root, value)
+  return basename(path) === 'index' ? null : path
+}
+
+function gitPaths(args, { indexFile = null } = {}) {
   verifyGitBoundary()
   const result = runClosedGit(args, {
     cwd: ROOT,
+    ...(indexFile ? { runner: (command, argv, options) => spawnSync(command, argv, { ...options, env: { ...options.env, GIT_INDEX_FILE: indexFile } }) } : {}),
     maxOutputBytes: 16 * 1024 * 1024,
     timeoutMs: 30_000,
   })
@@ -1309,6 +1322,14 @@ function checkUnchangedMetadata(graph, stage, staged) {
 }
 
 function precommit(graph) {
+  const indexFile = temporaryCommitIndex(process.env.GIT_INDEX_FILE)
+  if (indexFile) {
+    const pending = affectedStages(graph, gitPaths(['diff', '--cached', '--name-only', '--no-renames', '-z'], { indexFile }))
+    if (pending.length) {
+      throw new Error(`這次提交改到治理來源(${pending.map((stage) => stage.id).join(', ')}),但用的是 git commit -a 或 git commit <路徑>:衍生檔重產不進這個 commit。先 git add 要提交的檔,再不帶 -a / 路徑跑 git commit`)
+    }
+    return
+  }
   // --no-renames:改名要同時列出離開的舊路徑與進來的新路徑,舊路徑所屬的階段才知道少了一個輸入
   const staged = gitPaths(['diff', '--cached', '--name-only', '--no-renames', '-z'])
   const affected = affectedStages(graph, staged)

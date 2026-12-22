@@ -14,7 +14,7 @@
  * ── 消費的 SSOT ──
  * - components: [Button, ButtonGroupContext, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent]
  * - patterns: [action-bar]
- * - tokens: [DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX, rounded-md(Button 外側), OVERLAY_SIDE_OFFSET(選單內建)]
+ * - tokens: [DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX, rounded-md(Button 外側), OVERLAY_SIDE_OFFSET(選單內建), groupAlignOffset]
  * - spec refs: [split-button.spec.md, button.spec.md「下拉箭頭的尺寸」「iconOnly 的邊界」, dropdown-menu.spec.md 寬度]
  */
 import * as React from 'react'
@@ -24,6 +24,7 @@ import { Button, ButtonGroupContext } from '@/design-system/components/Button/bu
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { useResolvedFieldSize } from '@/design-system/components/Field/field-context'
 import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
+import { groupAlignOffset } from '@/design-system/tokens/elevation/overlay-geometry'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 export type SplitButtonSize = 'xs' | 'sm' | 'md' | 'lg'
@@ -89,12 +90,16 @@ const DISCLOSURE_ARROW: Record<SplitButtonSize, LucideIcon> = {
   xs: makeDisclosureArrow('xs'), sm: makeDisclosureArrow('sm'), md: makeDisclosureArrow('md'), lg: makeDisclosureArrow('lg'),
 }
 
-// 滑過 / 聚焦 / 開著的那一半往上疊:共用的框(secondary / tertiary)與焦點框完整露出,不被另一半蓋住
+// 滑過 / 開著的那一半往上疊:共用的框(secondary / tertiary)完整露出,不被另一半蓋住
 // (世界級對照與來源住 split-button.spec.md「四型的組成」滑過往上疊那一條)
-const RAISE_ACTIVE_HALF = 'relative hover:z-10 focus-visible:z-10'
+const RAISE_ACTIVE_HALF = 'relative hover:z-10'
+// 焦點框往內畫:另一半緊貼著(淨空 0 < 4px),往外會壓在它上面(focus-canonical.md「問題二」);
+// primary 的底色就是主色,藍線畫在上面看不見 → 用填色元素的白線
+const halfFocusRing = (variant: NonNullable<SplitButtonProps['variant']>) =>
+  variant === 'primary' ? 'focus-visible:focus-ring-inset-emphasis' : 'focus-visible:focus-ring-inset'
 
-/** 選單以整組為基準:箭頭鈕離整組起始邊多遠(選單往回移這麼多)、整組多寬(選單最窄 = 它)。 */
-interface GroupGeometry { alignOffset: number; width: number }
+/** 選單以整組為基準:箭頭鈕離整組起始邊多遠(選單往回移這麼多,`groupAlignOffset`)、整組多寬(選單最窄 = 它)。 */
+interface GroupGeometry { triggerInset: number; width: number }
 
 function useGroupGeometry(group: React.RefObject<HTMLDivElement | null>, trigger: React.RefObject<HTMLButtonElement | null>) {
   const [geometry, setGeometry] = React.useState<GroupGeometry | null>(null)
@@ -107,10 +112,10 @@ function useGroupGeometry(group: React.RefObject<HTMLDivElement | null>, trigger
       const g = root.getBoundingClientRect()
       const a = arrow.getBoundingClientRect()
       const rtl = getComputedStyle(root).direction === 'rtl'
-      // 起始邊:左到右 = 左緣,右到左 = 右緣。選單 align="start" 先貼箭頭鈕的起始邊,再往回移到整組的起始邊。
+      // 起始邊:左到右 = 左緣,右到左 = 右緣。選單(DS 預設 align = start)先貼箭頭鈕的起始邊,再往回移到整組的起始邊。
       const inset = rtl ? g.right - a.right : a.left - g.left
-      const next = { alignOffset: -Math.round(inset), width: Math.round(g.width) }
-      setGeometry((prev) => (prev && prev.alignOffset === next.alignOffset && prev.width === next.width ? prev : next))
+      const next = { triggerInset: Math.round(inset), width: Math.round(g.width) }
+      setGeometry((prev) => (prev && prev.triggerInset === next.triggerInset && prev.width === next.width ? prev : next))
     }
     read()
     if (typeof ResizeObserver === 'undefined') return
@@ -133,7 +138,7 @@ const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>((props, r
   const variant = iconOnly ? 'text' : (variantProp ?? 'tertiary')
   const arrowLabel = menuLabel ?? t('split-button', 'more', '更多選項')
 
-  // 直排 ButtonGroup 注入「撐滿」:整組撐滿、主鈕吃剩下的寬,箭頭照舊;兩半自己不讀這個 context
+  // 直排 ButtonGroup 注入「撐滿」:整組撐滿、主鈕吃剩下的寬(再窄也不小於自己的內容,button.spec.md「橫排裡不被擠」),箭頭照舊;兩半自己不讀這個 context
   const groupCtx = React.useContext(ButtonGroupContext)
   const fill = groupCtx.width === 'fill'
 
@@ -146,9 +151,10 @@ const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>((props, r
   }, [ref])
   const geometry = useGroupGeometry(groupRef, triggerRef)
 
-  // 只有圖示的箭頭鈕:寬 = 箭頭寬、高 = 按鈕高、沒有內距(split-button.spec.md「四型的組成」)
+  // 只有圖示的箭頭鈕:寬 = 箭頭寬、高 = 按鈕高、沒有內距(split-button.spec.md「四型的組成」);
+  // 左右的透明框也拿掉 —— 留著會吃掉 2px,箭頭就比按鈕的內容盒寬
   const textArrowStyle: React.CSSProperties | undefined = variant === 'text'
-    ? { width: DISCLOSURE_INDICATOR_SIZE[resolvedSize], aspectRatio: 'auto' }
+    ? { width: DISCLOSURE_INDICATOR_SIZE[resolvedSize], aspectRatio: 'auto', borderInlineWidth: 0 }
     : undefined
 
   return (
@@ -178,7 +184,7 @@ const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>((props, r
               onClick={onClick}
               disabled={disabled}
               disabledReason={disabledReason}
-              className={cn('rounded-e-none', RAISE_ACTIVE_HALF)}
+              className={cn('rounded-e-none', RAISE_ACTIVE_HALF, halfFocusRing(variant))}
             />
           ) : (
             <Button
@@ -188,7 +194,7 @@ const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>((props, r
               onClick={onClick}
               disabled={disabled}
               disabledReason={disabledReason}
-              className={cn('rounded-e-none', RAISE_ACTIVE_HALF, fill && 'flex-1 shrink')}
+              className={cn('rounded-e-none', RAISE_ACTIVE_HALF, halfFocusRing(variant), fill && 'grow')}
             >
               {children}
             </Button>
@@ -207,6 +213,7 @@ const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>((props, r
               className={cn(
                 'rounded-s-none',
                 RAISE_ACTIVE_HALF,
+                halfFocusRing(variant),
                 'data-[state=open]:z-10',
                 // secondary / tertiary:箭頭往回疊 1px,兩半共用交接處那一條框
                 (variant === 'secondary' || variant === 'tertiary') && '-ms-px',
@@ -217,7 +224,7 @@ const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>((props, r
       </ButtonGroupContext.Provider>
       {/* 選單以整組為基準:下方、與整組起始邊對齊(DS 預設 side / align / 間距 8 / 翻轉照 DropdownMenuContent);
           最窄 = max(180, 整組寬),內容長再變寬(dropdown-menu.spec.md 寬度那條,基準換成整組) */}
-      <DropdownMenuContent align="start" alignOffset={geometry?.alignOffset ?? 0} minWidth={geometry?.width}>
+      <DropdownMenuContent alignOffset={groupAlignOffset(geometry?.triggerInset ?? 0)} minWidth={geometry?.width}>
         {menu}
       </DropdownMenuContent>
     </DropdownMenu>

@@ -359,6 +359,7 @@ export async function shapeTable(contract) {
         </style><header data-slot="chrome-header" style="height:${header}px">
           <button style="height:${red ? 32 : 28}px">新增任務</button>
           <button role="tab">清單</button><button><span data-avatar-size="24">帳號</span></button>
+          <button style="all:unset;display:flex;height:24px">專案討論</button><button style="all:unset;display:grid;height:16px;width:16px">改名</button>
         </header>
         <button data-sidebar="menu-button" data-sidebar-size="md" style="height:${row}px">收件匣</button>
         <div class="row" style="gap:${gap}px">${FIELD}<button>新增</button></div>`)
@@ -377,6 +378,14 @@ export async function shapeTable(contract) {
           bad.push(`[④ ${id}] 量值 ${value}px、基準 ${token}px 應${red ? '擋下' : '放行'}，量到 ${j.counts[id]} 筆，違規 ${JSON.stringify(hits)}`)
         }
       }
+    }
+    // 可點的標題、行內動作鈕不量(上面那兩顆,計數仍是 1);同一顆被撐高,或變成有內距的鈕,就要量到並紅
+    for (const [what, style] of [['沒有盒子但撐高到 32px', 'height:32px'], ['24px 但有內距', 'height:24px;box-sizing:border-box;padding:0 8px']]) {
+      await page.setContent(`<!doctype html><style>:root{--chrome-header-height:48px;--field-height-xs:24px;--field-height-sm:28px;--field-height-md:32px;--field-height-lg:36px;--layout-space-loose:16px}</style>
+        <header data-slot="chrome-header" style="height:48px"><button style="all:unset;display:flex;${style}">專案討論</button></header>`)
+      const j = judgeUiGeometry(await page.evaluate(PROBE, contract), contract)
+      const hits = j.violations.filter((v) => v.id === 'chrome-header-control-height')
+      if (j.counts['chrome-header-control-height'] !== 1 || hits.length !== 1) bad.push(`[④ 頁首控件 ${what}] 應量到 1 個並擋下,量到 ${j.counts['chrome-header-control-height']} 個、違規 ${hits.length}`)
     }
     for (const [what, html, redGap, wantCount] of SHAPE_TABLE) {
       await page.setContent(`<!doctype html><html><head><style>${SHAPE_CSS}</style></head><body>${html}</body></html>`)

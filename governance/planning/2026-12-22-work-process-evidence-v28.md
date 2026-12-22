@@ -21,15 +21,15 @@
 - 交件夾的放法各包本來就一致(`tmp/merge<版>/<包>/`,草稿 `<包>.json`、交件報告檔名含 handin、核對報告檔名含 review),只是沒寫在流程裡;寫下來之後 `scripts/lib/defense-health.mjs` `handinsAwaitingReview` 在 `release:status` 列出漏派的包與交件時間(只印不擋)。
 - 兩面對照:`scripts/tests/lib/test-defense-health.mjs`「BL-744 …」—— 有草稿與交件報告、沒有核對報告 → 列出;有核對報告 / 已在合回點帳本 / 沒有交件報告 → 不列。
 
-## 4. 搬出來的版本紀錄(v23–v25,逐字)
+## 4. 搬出來的版本紀錄(v24–v26,逐字;v23 在 v27 證據檔第 5 節)
 
 | 版本 | 日期 | 改了什麼 | 證據 |
 |---|---|---|---|
-| v23 | 2026-12-19 | 便宜全庫靜態在總量上限內本機跑(包收據、合回點推前);紅了只推修正;儀器宣告不是被測物記沒量到;排隊清工具取的死號 | `governance/planning/2026-12-19-work-process-evidence-v23.md` |
 | v24 | 2026-12-20 | 每版目標覆蓋核對不指定模型(拿掉 reviewerModel) | `governance/planning/2026-12-20-work-process-evidence-v24.md` |
 | v25 | 2026-12-20 | 目標覆蓋核對綁最終 head、逐句達標才合併 | `governance/planning/2026-12-19-work-process-evidence-bl719.md` |
+| v26 | 2026-12-20 | 加「派工單」:派工帶共用規則一行;途中新項預設只記錄 | `governance/planning/2026-12-20-work-process-evidence-v26.md` |
 
 ## 5. 開場固定載入檔實測
 
-- 改前四檔(AGENTS.md + CLAUDE.md + rules/meta-patterns.md + rules/work-process.md)= 84794 bytes = 上限(`scripts/gates/static/check-agents-bootstrap.mjs` `OPENING_FILES_MAX_BYTES`)。
-- 改後 = 84789 bytes,沒有超過上限,上限不動(第 4 節三列搬出 544 bytes,抵掉本版新增的句子與一列版本紀錄)。
+- 改前四檔(AGENTS.md + CLAUDE.md + rules/meta-patterns.md + rules/work-process.md)= 84784 bytes(v27 之後);上限 84794(`scripts/gates/static/check-agents-bootstrap.mjs` `OPENING_FILES_MAX_BYTES`)。
+- 改後 = 84781 bytes,沒有超過上限,上限不動(第 4 節三列搬出、搬移說明寫短,抵掉本版新增的句子與一列版本紀錄)。

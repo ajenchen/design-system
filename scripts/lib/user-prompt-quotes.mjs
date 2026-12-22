@@ -272,25 +272,44 @@ export function verifyQuotesAgainstTranscripts(quotes, { transcripts = [], roots
 // ── 沒登記的 user 訊息(BL-314 第 3 列「確保所有任務的目標都有涵括我的原話」;規格核對 2026-12-15 M1)──────────────────
 // 只驗「已登記的要逐字」擋不到「user 說過、跟任務有關的話根本沒進任何一項」。這一支把 user 本人送出的每一則訊息,
 // 對正本全部 source / userHold / parts.userQuote 與「非任務」標記(items.json 的 nonTaskPrompts:session、原句、理由):
-//   登記過 = 訊息與某一則原話互相包含(原話不短於 QUOTE_MIN_CHARS 才拿子字串比,更短的要整則相等);
-//   標過非任務 = 訊息與某一筆標記的原句互相包含(同一條規則);
+//   登記過 / 標過非任務 = coveringRegistrations 對得到(同一條規則):
+//     登記寫了時間(ref 裡的 ISO 時間 / 標記的 at),而且那個時間的訊息真的含那句 → 只蓋那一則,不蓋同一個 session 裡剛好帶同幾個字的別則;
+//     沒寫時間、或那個時間找不到對得上的訊息 → 退回字面比:整則相等、訊息整則在登記句裡,或登記的幾句合起來不短於訊息的一半
+//     (原話不短於 QUOTE_MIN_CHARS 才拿子字串比)。錨:2026-12-20 登記過的「root cause?」讓後面兩則長訊息都算登記過(BL-774)。
 //   兩者都不是、拿掉空白後不短於 QUOTE_MIN_CHARS、也不是純確認詞(release-workflow.json courtesyTails 與標點組成)→ 未判。
 // 判「跟任務有沒有關」是協調者的事:未判的一律列出,登記進某一項的 source,或標非任務並寫理由,不判不收(merge-point --apply)。
 // 只看 kind 'user'(轉進來的訊息不是 user 在這個 session 說的,由登記那一關的「轉述」規則管)。
 
-/** 正本裡已登記的原話(source / userHold / parts.userQuote)與非任務標記的比對鍵。 */
-export function judgedPromptKeys(doc) {
-  const registered = []
+const ISO_TIME = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?/g
+/** 正本裡每一筆已登記的原話(source / userHold / parts.userQuote)與非任務標記:{ key, times, judged(判過是不是長期目標), where }。 */
+export function promptRegistrations(doc) {
+  const rows = []
+  const add = (quote, when, judged, where) => { const key = quoteKey(quote); if (key) rows.push({ key, times: String(when ?? '').match(ISO_TIME) ?? [], judged, where }) }
   for (const item of doc.items || []) {
-    for (const source of item.source || []) registered.push(quoteKey(source.quote))
-    if (item.userHold) registered.push(quoteKey(item.userHold.quote))
-    for (const part of item.parts || []) if (part.userQuote) registered.push(quoteKey(part.userQuote))
+    ;(item.source || []).forEach((source, index) => add(source.quote, source.ref, 'goal' in source, `${item.id} source[${index}]`))
+    if (item.userHold) add(item.userHold.quote, item.userHold.ref, 'goal' in item.userHold, `${item.id} userHold`)
+    for (const part of item.parts || []) if (part.userQuote) add(part.userQuote, null, false, `${item.id} parts`)
   }
-  const nonTask = (doc.nonTaskPrompts || []).map((mark) => quoteKey(mark.quote))
-  return { registered: registered.filter(Boolean), nonTask: nonTask.filter(Boolean) }
+  for (const mark of doc.nonTaskPrompts || []) add(mark.quote, mark.at, 'goal' in mark, 'nonTaskPrompts')
+  return rows
 }
 
 const mutual = (promptKey, key) => keyMatches(promptKey, key) || (promptKey.length >= QUOTE_MIN_CHARS && key.includes(promptKey))
+const saidAt = (prompt, row) => row.times.some((time) => String(prompt.at ?? '').startsWith(time))
+
+/** 一批 user 訊息對登記:回傳 (prompt) → 蓋得到它的登記(空 = 沒登記)。規則見上面「登記過」。純函式。 */
+export function coveringRegistrations(prompts, registrations) {
+  const users = prompts.filter((prompt) => prompt.kind === 'user').map((prompt) => ({ at: prompt.at, key: quoteKey(prompt.text) }))
+  const pinned = new Set(registrations.filter((row) => row.times.length && users.some((prompt) => saidAt(prompt, row) && mutual(prompt.key, row.key))))
+  return (prompt) => {
+    const key = quoteKey(prompt.text)
+    const near = registrations.filter((row) => mutual(key, row.key) && (!pinned.has(row) || saidAt(prompt, row) || row.key === key))
+    if (near.some((row) => pinned.has(row) || row.key.includes(key))) return near
+    const said = new Uint8Array(key.length)
+    for (const row of near) for (let at = key.indexOf(row.key); at >= 0; at = key.indexOf(row.key, at + 1)) said.fill(1, at, at + row.key.length)
+    return said.reduce((sum, hit) => sum + hit, 0) * 2 >= key.length ? near : []
+  }
+}
 
 /** 純確認詞:拿掉 courtesyTails 裡的詞、標點與空白之後什麼都不剩。 */
 export function isAcknowledgementOnly(text, policy = loadConsentPolicy()) {
@@ -304,7 +323,7 @@ export function isAcknowledgementOnly(text, policy = loadConsentPolicy()) {
  * 回傳 [{ at, text }](照訊息順序;同一則字重複送兩次只列一次)。
  */
 export function unjudgedPrompts(prompts, doc, policy = loadConsentPolicy()) {
-  const { registered, nonTask } = judgedPromptKeys(doc)
+  const covering = coveringRegistrations(prompts, promptRegistrations(doc))
   const seen = new Set()
   const out = []
   for (const prompt of prompts) {
@@ -312,7 +331,7 @@ export function unjudgedPrompts(prompts, doc, policy = loadConsentPolicy()) {
     const key = quoteKey(prompt.text)
     if (key.length < QUOTE_MIN_CHARS || seen.has(key) || isAcknowledgementOnly(prompt.text, policy)) continue
     seen.add(key)
-    if (registered.some((k) => mutual(key, k)) || nonTask.some((k) => mutual(key, k))) continue
+    if (covering(prompt).length) continue
     out.push({ at: prompt.at, text: prompt.text })
   }
   return out
@@ -328,13 +347,7 @@ export function unjudgedPrompts(prompts, doc, policy = loadConsentPolicy()) {
  * 回傳 [{ at, text, matches: ['BL-xxx source[n]' | 'BL-xxx userHold' | 'BL-xxx parts' | 'nonTaskPrompts'] }]。
  */
 export function goalUnjudgedPrompts(prompts, doc, policy = loadConsentPolicy()) {
-  const registrations = []
-  for (const item of doc.items || []) {
-    ;(item.source || []).forEach((source, index) => registrations.push({ key: quoteKey(source.quote), judged: 'goal' in source, where: `${item.id} source[${index}]` }))
-    if (item.userHold) registrations.push({ key: quoteKey(item.userHold.quote), judged: 'goal' in item.userHold, where: `${item.id} userHold` })
-    for (const part of item.parts || []) if (part.userQuote) registrations.push({ key: quoteKey(part.userQuote), judged: false, where: `${item.id} parts` })
-  }
-  for (const mark of doc.nonTaskPrompts || []) registrations.push({ key: quoteKey(mark.quote), judged: 'goal' in mark, where: 'nonTaskPrompts' })
+  const covering = coveringRegistrations(prompts, promptRegistrations(doc))
   const seen = new Set()
   const out = []
   for (const prompt of prompts) {
@@ -342,7 +355,7 @@ export function goalUnjudgedPrompts(prompts, doc, policy = loadConsentPolicy()) 
     const key = quoteKey(prompt.text)
     if (key.length < QUOTE_MIN_CHARS || seen.has(key) || isAcknowledgementOnly(prompt.text, policy)) continue
     seen.add(key)
-    const matches = registrations.filter((entry) => entry.key && mutual(key, entry.key))
+    const matches = covering(prompt)
     if (!matches.length || matches.some((entry) => entry.judged)) continue
     out.push({ at: prompt.at, text: prompt.text, matches: [...new Set(matches.map((entry) => entry.where))] })
   }

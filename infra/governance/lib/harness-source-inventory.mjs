@@ -2213,9 +2213,7 @@ export function validateHarnessSourceInventory(inventory, {
     const absolute = resolveRegularRepoFile(repoRoot, item.path, 'Harness canonical hook static helper')
     invariant(sha256(readFileSync(absolute)) === item.sha256, `Harness canonical hook static-helper digest drifted:${item.path}`)
     const helperName = basename(item.path)
-    const discoveredConsumers = canonicalHookShellPaths
-      .filter(path => canonicalHookShellSources.get(path).includes(helperName))
-      .sort(compareUtf8Bytes)
+    const discoveredConsumers = deriveCanonicalHookStaticHelperConsumers(item.path, { repoRoot })
     for (const consumer of item.consumers) {
       invariant(
         canonicalHookShellSources.has(consumer),
@@ -2410,6 +2408,14 @@ export function validateHarnessSourceInventory(inventory, {
     invariant(commandKey(command) === commandKey(memberCommand(path)), `Harness direct source uses a non-canonical argv:${path}`)
   }
   return true
+}
+
+/** 哪些現行 hook 腳本(.sh)引用這支 helper。由檔案推導:產生器寫進 inventory、validateHarnessSourceInventory 用同一支驗。 */
+export function deriveCanonicalHookStaticHelperConsumers(helperPath, { repoRoot = DEFAULT_HARNESS_SOURCE_REPO_ROOT } = {}) {
+  const helperName = basename(helperPath)
+  return canonicalActiveHookFiles(repoRoot, name => name.endsWith('.sh'), 'Harness canonical active shell')
+    .filter(path => readFileSync(resolve(repoRoot, path), 'utf8').includes(helperName))
+    .sort(compareUtf8Bytes)
 }
 
 export function harnessSuiteCommand(suiteId) {

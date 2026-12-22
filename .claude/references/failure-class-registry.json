@@ -766,8 +766,8 @@
    "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
    "implements": [
     "@implements AGENTS.md#失敗記憶索引 「型別以 `npm run build:lib` 為準,runtime 需 storybook」 sha:acac421518c5",
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:202847d1006e",
-    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:a2e73f262aad",
+    "@implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改",
     "@implements-reviewed 2026-12-13: AGENTS.md「失敗記憶索引」工具靜默陷阱那一格這版加了 zsh 第四種形狀「變數名 `path` 蓋掉 PATH」(0.1.0-beta.162 收尾實測、0.1.0-beta.163 開工時寫進 AGENTS.md(5cbf2f25),user 交代;詳情住 historical-bugs.md,格子裡只留形狀、不另寫解法,開場檔字數上限);本處引文那一句字沒變、意思沒變,判定不用改"
    ]
@@ -779,8 +779,8 @@
    "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
    "implements": [
     "@implements AGENTS.md#失敗記憶索引 「型別以 `npm run build:lib` 為準,runtime 需 storybook」 sha:acac421518c5",
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:202847d1006e",
-    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:a2e73f262aad",
+    "@implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改",
     "@implements-reviewed 2026-12-13: AGENTS.md「失敗記憶索引」工具靜默陷阱那一格這版加了 zsh 第四種形狀「變數名 `path` 蓋掉 PATH」(0.1.0-beta.162 收尾實測、0.1.0-beta.163 開工時寫進 AGENTS.md(5cbf2f25),user 交代;詳情住 historical-bugs.md,格子裡只留形狀、不另寫解法,開場檔字數上限);本處引文那一句字沒變、意思沒變,判定不用改"
    ]
@@ -1477,8 +1477,8 @@
    ],
    "deviation": "GitHub 端的 ruleset / required check / 環境設定不經 commit 也會被改(T3),但 live 比對 desired/github.json「design-system-authority」的 check-branch-protection.mjs --check 目前沒有任何排程或發版步驟在跑(只有不連網的配對測試在 PR);歸位 = 排程 workflow 帶唯讀 token 跑它、連 2 次綠",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:202847d1006e",
-    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:a2e73f262aad",
+    "@implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1492,8 +1492,8 @@
    ],
    "deviation": "GitHub 端的 ruleset / required check / 環境設定不經 commit 也會被改(T3),但 live 比對 desired/github.json「product-consumer」的 check-branch-protection.mjs --check 目前沒有任何排程或發版步驟在跑(只有不連網的配對測試在 PR);歸位 = 排程 workflow 帶唯讀 token 跑它、連 2 次綠",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:202847d1006e",
-    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:a2e73f262aad",
+    "@implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1507,8 +1507,8 @@
    ],
    "deviation": "GitHub 端的 ruleset / required check / 環境設定不經 commit 也會被改(T3),但 live 比對 desired/github.json「published-template」的 check-branch-protection.mjs --check 目前沒有任何排程或發版步驟在跑(只有不連網的配對測試在 PR);歸位 = 排程 workflow 帶唯讀 token 跑它、連 2 次綠",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:202847d1006e",
-    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:a2e73f262aad",
+    "@implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1521,8 +1521,8 @@
     "scripts/tools/release-orchestrator.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
-    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:a2e73f262aad",
+    "@implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1535,8 +1535,8 @@
     "scripts/tools/release-orchestrator.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
-    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:a2e73f262aad",
+    "@implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1549,8 +1549,8 @@
     "scripts/gates/static/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
-    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:a2e73f262aad",
+    "@implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1563,8 +1563,8 @@
     "scripts/gates/static/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
-    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:a2e73f262aad",
+    "@implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1577,8 +1577,8 @@
     "scripts/gates/static/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
-    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:a2e73f262aad",
+    "@implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1591,8 +1591,8 @@
     "scripts/gates/static/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
-    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:a2e73f262aad",
+    "@implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1605,8 +1605,8 @@
     "scripts/gates/static/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
-    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:a2e73f262aad",
+    "@implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1619,8 +1619,8 @@
     "scripts/gates/static/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
-    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:a2e73f262aad",
+    "@implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1633,8 +1633,8 @@
     "scripts/gates/static/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:202847d1006e",
-    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:a2e73f262aad",
+    "@implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1648,8 +1648,8 @@
     "scripts/gates/static/provider-view-group-reachability-invariant.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「provider adapter(`packages/governance/canonical/providers.json` 會產生檢視的每個 provider 的產生檢視)」 sha:202847d1006e",
-    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「provider adapter(`packages/governance/canonical/providers.json` 會產生檢視的每個 provider 的產生檢視)」 sha:a2e73f262aad",
+    "@implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   },
@@ -1663,8 +1663,8 @@
     "scripts/gates/static/provider-view-group-reachability-invariant.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「provider adapter(`packages/governance/canonical/providers.json` 會產生檢視的每個 provider 的產生檢視)」 sha:202847d1006e",
-    "@implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「provider adapter(`packages/governance/canonical/providers.json` 會產生檢視的每個 provider 的產生檢視)」 sha:a2e73f262aad",
+    "@implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改",
     "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
    ]
   }
@@ -2023,6 +2023,7 @@
      "test-sizing-props-invariant.mjs",
      "test-skipped-release-upgrade.mjs",
      "test-sortable-list-invariant.mjs",
+     "test-split-button-invariant.mjs",
      "test-steps-connector-geometry-invariant.mjs",
      "test-steps-content-follows-current-invariant.mjs",
      "test-story-demo-focus-invariant.mjs",
@@ -2201,7 +2202,13 @@
   {"ref":"packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查","sha":"55fde770b24e","quote":"- 範本、npm 套件、Storybook 都由 main 的同一個 commit 產生,不另掃;跳過檢查或從網頁貼上去的,由私有 repo 的定時掃描找出來。","reason":"定時掃描在私有 repo,本 repo 看不到它的結果,由擁有者收通知。"},
   {"ref":"packages/design-system/src/components/CircularProgress/circular-progress.spec.md#Do / Don't","sha":"0c5bc9c77f57","quote":"- 不要自行替圖示加上 `animate-spin` 來表示載入中。需要獨立的載入指示時，使用 `CircularProgress` 並省略 `value`。","reason":"範例審查時，先看是否需要獨立的載入指示，再核對元件與 value 的用法。A.3 會攔截手寫的全版載入遮罩，未檢查任意圖示上的旋轉動畫或進度值。"},
   {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Size","sha":"c8ec97a70b74","quote":"在 `DropdownMenuContent` 設定 `size`（預設 `md`）。選單列和子選單透過共用的 `RowSizeProvider` 沿用這個尺寸。","reason":"選單列和子選單的尺寸要對照 DropdownMenuContent 與 RowSizeProvider 的傳值。現有 menu-switch 量測列尾開關與第一行文字是否對齊，未驗證預設尺寸與子選單繼承。"},
-  {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#Size（sm / md / lg）— 透過 SidebarProvider 一次設定","sha":"3d79be6659bc","quote":"如同在 `DropdownMenuContent` 統一設定選單列尺寸，側欄只需在 `SidebarProvider` 設定一次 `size`（預設 `\"md\"`）。`SidebarMenuButton`、`SidebarGroupLabel` 和 `SidebarMenuSkeleton` 未指定 `size` 時，都會繼承這個設定。","reason":"審查時分別核對選單按鈕、群組標題和骨架列是否沿用側欄尺寸，並保留個別列覆寫。R8 量測收合寬度與圖示位置，未驗證三種列的預設值與繼承順序。"},
+  {
+   "ref": "packages/design-system/src/components/Sidebar/sidebar.spec.md#Size（sm / md / lg）— 透過 SidebarProvider 一次設定",
+   "sha": "a3659281218a",
+   "quote": "footer user 行 = **帳號入口**,點開**帳號選單(`DropdownMenu`)**;職稱/email/員工編號等身份資訊歸帳號選單頂部 `DropdownMenuLabel` 第二行(`text-caption`)。",
+   "reason": "2026-12-22:這版只統一員工編號的用字,規則沒變;頁尾單行由 sidebar-footer-two-line 的登記檢查擋,選單裡放哪些身份資訊由審查看"
+  },
+  {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#Size（sm / md / lg）— 透過 SidebarProvider 一次設定","sha":"a3659281218a","quote":"如同在 `DropdownMenuContent` 統一設定選單列尺寸，側欄只需在 `SidebarProvider` 設定一次 `size`（預設 `\"md\"`）。`SidebarMenuButton`、`SidebarGroupLabel` 和 `SidebarMenuSkeleton` 未指定 `size` 時，都會繼承這個設定。","reason":"審查時分別核對選單按鈕、群組標題和骨架列是否沿用側欄尺寸，並保留個別列覆寫。R8 量測收合寬度與圖示位置，未驗證三種列的預設值與繼承順序。"},
   {
    "ref": "packages/design-system/ds-canonical/rules/spec-rules.md#與 Storybook 交叉檢閱",
    "sha": "fbce94df3cc7",
@@ -2795,7 +2802,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#When to run",
-   "sha": "606dcaf1f549",
+   "sha": "744dd8909f3f",
    "reason": "何時跑的條件各由所指的檢查判(session_start Check 1 / 2、validate-memory-contract、防線健康零捕獲候選),這段只是把它們列在一處的指標,本身沒有另外的機械面(合回點 2026-12-16 重判:這版多列的「CI 貴又零捕獲」與 `--record-verdict` 判定紀錄也都是防線健康自己的鍵與指令,仍是指標;同日合回 quotes 後再判:多列的「整理 goals 到期」也是防線健康 goalsHealth 算出、鍵 `defense-health/skill-due/knowledge-prune/goals-<句數>`,仍是指標)"
   },
   {
@@ -2888,9 +2895,9 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7",
-   "sha": "3fc4b36fe3b3",
+   "sha": "2685c3807569",
    "rest": true,
-   "reason": "傳輸步驟與出處;check_session_message_route.sh 寫入前守「本機桌面 session 第一步就走 ListAgents → SendMessage」(BL-718),stop_self_audit.sh Mechanism 10 守「沒依序試過兩條就請 user 轉傳」;「寫明兩條各自的錯誤」那半句與「交接筆記的傳訊管道照這樣寫」由 AI 照做"
+   "reason": "傳輸步驟與出處;check_session_message_route.sh 寫入前守「本機桌面 session 第一步就走 ListAgents → SendMessage」(BL-718),stop_self_audit.sh Mechanism 10 守「沒依序試過兩條就請 user 轉傳」;「寫明兩條各自的錯誤」那半句與「交接筆記的傳訊管道照這樣寫」由 AI 照做;2026-12-22 重判:只加「工具名照登記這兩支 hook 的 provider 寫」的說明、「往回看幾輪」改指 stop_self_audit.sh 的常數,要做的事沒變"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type",
@@ -2912,7 +2919,7 @@
   },
   {
    "ref": "packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序",
-   "sha": "1dc9626de22c",
+   "sha": "529abbc4d98f",
    "rest": true,
    "reason": "「畫在遮罩上面的就能操作」那一段 DS 元素的規則句由 layer-order-invariant C3 守(只量 Dialog);使用端疊在遮罩上的元素那一句引 dialog.spec.md「並存」遮罩與 toast.spec.md「落點」〔UD-H31〕正本、沒有閘量;其餘句子是出處(user 2026-12-16 原話)、改動前的漂移紀錄、世界級對照、實作指向與 portalContainer 舞台的例外說明,沒有可判的條件;2026-12-17 重判(BL-510):第 1 列加 AppShell / ScrollArea 兩個成員與「捲動區的焦點框圖層」一句 —— 成員與值由 layer-order-invariant 靜態掃描對,那一句是這兩個 z-[1] 為什麼在表上的說明;框畫不畫得出來由 scroll-area-tab-stop-invariant (C) 量、捲軸與把手誰收由 sidebar-handle-scrollbar-hit-invariant H1 量;2026-12-20 重判(BL-023):第 10 列與兩對沿用列改成拖曳影像經 lib/drag-overlay-portal.tsx portal 到 body —— 「元件不直接寫 <DragOverlay>」由 layer-order-invariant S6 守(@implements 已引),拖影外層在 body 底下、帶原物那一區的 data-theme / data-ui-size / data-layout-space 由 drag-runtime-contract C6 量(DataTable);「就地渲染的成員要寫放進容器時的結果」那條規則句拿掉第 10 列是因為它不再就地渲染;其餘改動是修前經過的說明,沒有新的可判條件"
   },
@@ -2990,7 +2997,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D1 — Duplicate across homes",
-   "sha": "16e9df586d52",
+   "sha": "86cbd568e6e5",
    "rest": true,
    "reason": "檢查重疊候選的讀法(判法住 scripts/lib/defense-overlap.mjs,由 test-defense-overlap 守);其餘是 AI 判 Rule-of-3 的步驟"
   },
@@ -3128,31 +3135,31 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
-   "sha": "4fb26fc981db",
+   "sha": "300cd70e1799",
    "quote": "聚焦後方向鍵 / PageUp/Down / Home/End / 空白鍵捲動表身、不改選取,步距同瀏覽器原生的量級(2026-12-14 起停點不是捲動盒本身,這幾個鍵由元件代為捲動盒,← / → 經 `applyScrollX`,見「三、三區域架構」Body viewport「鍵盤」)。",
    "reason": "data-table-header-scroll-sync A5 只量「從各站按 → / ↓ 捲得到最右欄與最後一列」,會改選取的站只記不判;PageUp/Down / Home/End / 空白鍵與步距沒有閘量(2026-12-16 BL-011 判);2026-12-20 重判(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判):判定不變"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
-   "sha": "4fb26fc981db",
+   "sha": "300cd70e1799",
    "quote": "2026-12-14 起(照 AG 37 結構)捲動區的 Tab 停點是捲動盒裡、表頭與所有列之後的一個停點(`[data-datatable-scroll-stop]`;捲動盒本身不是停點),三類的先後同 main:表頭控件 → 列勾選框 → 捲動區;勾選欄在黏住的左面板,聚焦它只會直向捲、不會橫向捲,所以勾選模式照樣給停點。",
    "reason": "A5 量「勾選 / 單選表的捲動區是停點、根節點與捲動區不成連續兩站」;停點在 DOM 的位置與三類的先後沒有閘逐站量(2026-12-16 BL-011 判);2026-12-18 重判(BL-673):只把「sticky 左 lane」改成「黏住的左面板」,要求沒變,仍沒有閘逐站量;2026-12-20 重判(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判):判定不變"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
-   "sha": "4fb26fc981db",
+   "sha": "300cd70e1799",
    "quote": "**格內控件的 Tab 順序同 main**:DOM 是每一側一整塊(2026-12-18 BL-673 起:左面板各列 → 中面板各列 → 右面板各列;2026-12-14 到那之前是每列一個列元素、逐列穿插),停點在所有列之後;捲動盒裡按 Tab / Shift+Tab 時元件照 main 的順序找下一站 —— 表頭控件 → 左面板各列 → 捲動區停點 → 中面板各列 → 右面板各列,到頭由瀏覽器從捲動盒 DOM 的同一頭往外走(`data-table.tsx` `onBodyTabKey`;閘 I60「按下 Space 後焦點離開」那條的前提就是從列勾選框按 Tab 落在另一顆列勾選框,不是就判儀器失效)。",
    "reason": "左 / 中 / 右之間的 Tab 先後(onBodyTabKey)沒有閘逐站量;I60 只把「從列勾選框按 Tab 落在另一顆列勾選框」當前提(2026-12-16 BL-011 判);2026-12-18 重判(BL-673):DOM 由逐列穿插改成每一側一整塊,Tab 的先後不變(改前改後 77 則範例逐狀態對照焦點落點差異 0),仍沒有閘逐站量;2026-12-20 重判(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判):判定不變"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
-   "sha": "4fb26fc981db",
+   "sha": "300cd70e1799",
    "quote": "讀屏的瀏覽順序照 DOM:每一側一整塊(左面板全部的列、中面板、右面板;2026-12-18 BL-673 起,與改成單一捲動盒之前的三容器相同),同一列的三段帶同一個 `aria-rowindex`;AG 37 是逐列,差異登記在「與標竿的差異」捲動機制 (5)。",
    "reason": "說明讀屏順序就是 DOM 順序,沒有另外的行為可判;2026-12-18 重判(BL-673):順序由逐列改成每一側一整塊(同三容器),同一列三段帶同一個 aria-rowindex 由 data-table-invariants 量,先後本身沒有閘量;2026-12-20 重判(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判):判定不變"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設",
-   "sha": "4fb26fc981db",
+   "sha": "300cd70e1799",
    "quote": "方向以「這一下按的是不是 Tab、有沒有 Shift」判(`data-table.tsx` `onBodyFocusIn`;從 body 進來沒有前一個焦點、對話框把 Tab 繞回頭尾時前一個焦點的位置與方向相反,所以不看前一個焦點在表的前面還後面);從瀏覽器網址列或 iframe 外按 Tab 進來時頁面收不到那一下按鍵,照瀏覽器的落點。閘 I32 步驟 8。",
    "reason": "方向怎麼判是實作說明(為什麼不看前一個焦點的位置);從網址列或 iframe 外按 Tab 進來頁面收不到按鍵,自動化瀏覽器也造不出那一下,沒有閘量;同一句的閘指向(I32 步驟 8)是出處不是要求(2026-12-17 BL-011 判);2026-12-20 重判(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判):判定不變"
   },
@@ -3164,13 +3171,13 @@
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#Row drag",
-   "sha": "d02984b0cc66",
+   "sha": "c202619a4aa9",
    "quote": "- **Virtualization 整合**(v3 2026-05-05):enableRowDrag 自動把 overscan 拉到 `Math.max(overscan, 5)` +",
    "reason": "拖曳時預掛列數下限 5 是實作參數,沒有閘單獨量它(I53 量的是拖曳中新掛上的列有沒有被量、位置有沒有被拉回,2026-12-17 BL-011 判)"
   },
   {
    "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#Row drag",
-   "sha": "d02984b0cc66",
+   "sha": "c202619a4aa9",
    "quote": "+ `modifiers={[snapToCursorModifier]}`(ghost top-left 對齊 cursor,不鎖軸)。",
    "reason": "拖影對齊游標左上、不鎖軸是 dnd-kit modifier 的設定說明,沒有閘單獨量(2026-12-17 BL-011 判)"
   },
@@ -3329,7 +3336,7 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
-  "sha": "4bf51300b546",
+  "sha": "a605cdb47e58",
   "quote": "**非必修發現**以合回草稿交件",
   "reason": "AI 仍要做:實作者 / 審查者交件時把非必修發現寫進合回草稿(newItems / backlog)。merge-point --check-draft 只驗草稿裡寫了的項目(形狀、valueGate),看不到報告裡哪條發現沒進草稿;報告標「記追蹤」的那幾條由 --report 逐行對(merge-point.mjs 另有宣告)"
  },
@@ -3407,31 +3414,31 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "3a69dde4e80f",
+  "sha": "cb2492b9eccb",
   "quote": "全套只在 CI 跑",
   "reason": "(v23 起推送前至少跑 --merge-point --cheap-static 的便宜那組,合計不超過總量上限 = 每個合回點預期省下的 CI 秒數,check-placement mergePointBudget saved)AI 仍要做:合回點 AI 在本機只跑 ci-steps-for-changes.mjs --merge-point 判本機的那幾步(合回新產生的變動,與輸入是全庫、逐行本機秒數累加在預算 B 內的靜態檢查),不在本機跑全套(合回點回報的檢查表)。工具只列與跑,AI 有沒有在合回點用它、有沒有另跑全套,沒有閘量"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "3a69dde4e80f",
+  "sha": "cb2492b9eccb",
   "quote": "→ 推送 → 讀回 CI",
   "reason": "AI 仍要做:協調者跑完本機那幾步後推送、讀回 CI(合回點回報的 CI 第一次讀回)。ci-steps-for-changes.mjs --merge-point 只列與跑本機那幾步(另有宣告),推送與讀回是協調者的動作,沒有閘量"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "3a69dde4e80f",
+  "sha": "cb2492b9eccb",
   "quote": "CI 紅:先找根因 → 修 → 再驗 → 只推修正、不夾下一包(新紅才不會被延續的紅淹沒)",
   "reason": "AI 仍要做:協調者在合回點推送時,上一輪 CI 紅了就只推修正、不夾下一包(合回點帳本 merges 一筆一包、ci.firstFailures 讀回)。推送是協調者手動做的,沒有閘量推了哪幾包;0.1.0-beta.168 有 15 輪帶著已知紅推出(governance/planning/2026-12-19-work-process-evidence-v23.md 第 1 節)"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "3a69dde4e80f",
+  "sha": "cb2492b9eccb",
   "quote": "本機全套抓得到的 CI 都抓得到(見「依據」)",
   "reason": "理由句:指向「依據」段的實測(v4、v18),說明為什麼全套只在 CI 跑,不是另一個要求;句子本身沒有可判的條件"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "3a69dde4e80f",
+  "sha": "cb2492b9eccb",
   "quote": "共用的只有待辦正本:各包在自己的改動裡直接改那一列(`../templates/consumer-governance.md`「Backlog and handoff」),合回時逐塊解衝突、再跑 `npm run governance:check`",
   "reason": "AI 仍要做:使用端的 AI 在自己的 PR 改待辦正本那一列、合回時逐塊解衝突再跑 governance:check。DS repo 沒有使用端的待辦正本,也沒有閘量使用端怎麼合"
  },
@@ -3443,9 +3450,9 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#版本紀錄",
-  "sha": "9f192edb5db5",
+  "sha": "bd4345dd31e9",
   "rest": true,
-  "reason": "版本紀錄每列是改版紀錄(版本 / 日期 / 改了什麼 / 證據檔),不是要求;形式由 work-process-ssot-invariant.mjs W1 量(檔頭版本 = 最後一列、各欄不空、證據欄指到存在的 governance/planning 檔);2026-12-17 重判:v1–v8 八列逐字搬到 v21 證據檔第 6 節、表上留一行指向(開場固定載入要回到上限內),留下的各列與形式不變;2026-12-19 重判(v23,0.1.0-beta.168 wp21):v9–v22 十四列逐字搬到 v23 證據檔第 6 節、表上只留 v23 一列與指向(開場固定載入要回到上限內),形式不變;2026-12-19 規格核對必修 1、2 重判:v23 那一列的說明改成「在總量上限內」「清工具取的死號」,版號、日期、證據欄不變,仍是改版紀錄"
+  "reason": "版本紀錄每列是改版紀錄(版本 / 日期 / 改了什麼 / 證據檔),不是要求;形式由 work-process-ssot-invariant.mjs W1 量(檔頭版本 = 最後一列、各欄不空、證據欄指到存在的 governance/planning 檔);2026-12-17 重判:v1–v8 八列逐字搬到 v21 證據檔第 6 節、表上留一行指向(開場固定載入要回到上限內),留下的各列與形式不變;2026-12-19 重判(v23,0.1.0-beta.168 wp21):v9–v22 十四列逐字搬到 v23 證據檔第 6 節、表上只留 v23 一列與指向(開場固定載入要回到上限內),形式不變;2026-12-19 規格核對必修 1、2 重判:v23 那一列的說明改成「在總量上限內」「清工具取的死號」,版號、日期、證據欄不變,仍是改版紀錄;2026-12-22 重判(v28):v24–v26 三列逐字搬到 v28 證據檔第 4 節、搬移說明寫短、加 v28 一列,形式不變"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名",
@@ -3492,7 +3499,7 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/skills/ui-flow/SKILL.md#交付",
-  "sha": "f3168d6345d4",
+  "sha": "c419da6e1c37",
   "reason": "交付者要依實際原型判斷主要任務、哪些分支會改變決定，以及重播結果是否符合產品規格。套件的 check-flow.mjs 驗證流程結構，check-canvas.mjs 量測畫布，兩者都無法判斷是否漏掉產品情境。"
  },
  {
@@ -3517,51 +3524,57 @@
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
-  "sha": "4bf51300b546",
+  "sha": "a605cdb47e58",
   "quote": "各欄怎麼填只寫在 `scripts/schemas/shared-drafts.schema.json`",
   "reason": "指向句:三欄怎麼填的住處。scripts/gates/static/merge-point.mjs --check-draft 照這份 schema 驗形狀、另以 draftAlignmentProblems 判內容(另有宣告);「只寫在」這個住處限制本身沒有閘量,句子沒有另外可判的條件"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
-  "sha": "4bf51300b546",
+  "sha": "a605cdb47e58",
   "quote": "規格逐項判「做到 / 漏做 / 做錯 / 做多」,每項附 檔:行;基準同第 1 點,user 類的報告第一張表 = 逐句覆蓋表逐列判定",
   "reason": "AI 仍要做:規格核對者在核對報告逐項判定、附 檔:行,user 類的報告第一張表照逐句覆蓋表逐列判。沒有閘讀核對報告;判定寫回正本後,已結 user 項每列要有 review「做到」由 scripts/generators/backlog.mjs 量(同一句後半另有宣告)"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
-  "sha": "4bf51300b546",
+  "sha": "a605cdb47e58",
   "quote": "同時逐列判草稿的 `goalAlignment` / `consumerImpact` / `basis`(同意 / 不同意 + 檔:行)",
   "reason": "AI 仍要做:規格核對者在核對報告逐列寫同意 / 不同意與 檔:行。scripts/gates/static/merge-point.mjs 只驗實作者交的三欄本身(形狀、錨點、該寫的列),草稿與合回紀錄都沒有核對者判定的欄位,沒有閘量"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
-  "sha": "4bf51300b546",
+  "sha": "a605cdb47e58",
+  "quote": "(到「紅」為止 DS repo 專用;使用端照「本機檢查」5 項)",
+  "reason": "範圍標示,不是另一個要求:後面整句(逐狀態對照收據)由 merge-point.mjs --check-draft 與 state-compare.mjs 守(各有宣告),兩支都只在 DS repo;使用端沒有這兩支,交件前跑「本機檢查」那 5 項"
+ },
+ {
+  "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
+  "sha": "a605cdb47e58",
   "quote": "有逐狀態對照收據的,逐處差異判原因跟規格對不對得上,對不上 = 做錯",
   "reason": "AI 仍要做:規格核對者讀收據的差異清單(state-compare.mjs --diff 印的每一處與原因),逐處對規格判原因成不成立,寫進核對報告。scripts/gates/static/merge-point.mjs 的 stateCompareProblems 只驗每處差異有寫原因(另有宣告),原因對不對得上規格要讀規格判,沒有閘量"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#每一包",
-  "sha": "4bf51300b546",
+  "sha": "a605cdb47e58",
   "quote": "不另建流程工具(`scripts/gates/static/ci-steps-for-changes.mjs`、`scripts/gates/static/merge-point.mjs`、`scripts/tools/state-compare.mjs` 除外)、不另加審查輪數",
   "reason": "AI 仍要做:協調者與實作者不在交接夾或暫存區另寫流程工具、不另加審查輪數(派工與交件時照做)。哪一支程式算「流程工具」要人判,審查輪數寫在派工單與報告裡,沒有閘量;例外的三支都在 repo、由各自的 --selftest 守"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "3a69dde4e80f",
+  "sha": "cb2492b9eccb",
   "quote": "同一個 commit 更新正本裡指向它的落地處",
   "reason": "AI 仍要做:搬段落與更新正本落地處放在同一個 commit。scripts/gates/static/merge-point.mjs 的 itemsDirectEditProblems / landingMoveProblems 按這一包的改動區間(base..head)判是不是搬段落(另有宣告),不分 commit,量不到是不是同一個 commit"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "3a69dde4e80f",
+  "sha": "cb2492b9eccb",
   "quote": "每版推最後一輪前做一次目標覆蓋核對:由沒參與這一版規劃的模型",
   "reason": "AI 仍要做:協調者推最後一輪前派一位沒參與這一版規劃的模型做覆蓋核對。scripts/lib/defense-health.mjs 只量這一版有沒有核對紀錄(本段「沒有這一版的紀錄」那一句)與合回點帳本有沒有包名 goal-review 的那一包(不比模型,BL-753 ①),量不到派工時點、也量不到那個模型有沒有參與規劃"
  },
  {
   "ref": "packages/design-system/ds-canonical/rules/work-process.md#合回點",
-  "sha": "3a69dde4e80f",
-  "quote": "goals[] 的全部目標句往下重拆(包 × 目標表是輸入之一,不取代重拆),固定回答三題 ——(A)這一版有沒有機制接手了原本由 AI 或人寫的產出,那份產出的規則逐句點過了沒;(B)哪幾支檢查還在判回覆用字、誤擋多少;(C)哪幾道檢查連續沒抓到真問題或誤擋過半、治理佔了多少",
-  "reason": "AI 仍要做:核對的模型從 goals[] 每一句往下重拆、回答三題,寫進 goal-coverage.json 的 review。infra/governance/schemas/goal-coverage.schema.json 只要求 review.answers 有 A / B / C 三欄字串(scripts/generators/backlog.mjs --check 驗形狀),重拆的範圍與三題答得對不對沒有閘量"
+  "sha": "cb2492b9eccb",
+  "quote": "goals[] 的全部目標句往下重拆(包 × 目標表是輸入之一,不取代重拆),用 `GOVERNANCE_FULL_OUTPUT=1 npm run release:status` 讀完整輸出,固定回答三題 ——(A)這一版有沒有機制接手了原本由 AI 或人寫的產出,那份產出的規則逐句點過了沒;(B)哪幾支檢查還在判回覆用字、誤擋多少;(C)哪幾道檢查連續沒抓到真問題或誤擋過半、治理佔了多少",
+  "reason": "AI 仍要做:核對的模型從 goals[] 每一句往下重拆、回答三題,寫進 goal-coverage.json 的 review。infra/governance/schemas/goal-coverage.schema.json 只要求 review.answers 有 A / B / C 三欄字串(scripts/generators/backlog.mjs --check 驗形狀),重拆的範圍、讀的是不是完整輸出、三題答得對不對沒有閘量"
  },
  {
   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳",
@@ -4246,7 +4259,120 @@
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M20","sha":"92ada94b52ab","quote":"**Threshold 數值 SSOT**:`session_start_governance_check.sh`(檔頭「Checks + thresholds」註解 + Check 1 / 7)+ `governance/memory/contract.json`(memory 索引上限)+ `check_file_size_budget.sh` case 表(各檔行數上限);本 M-rule 不重述具體 cap,避免多 home 漂移。","reason":"指向句:門檻數值只住句中三處正本,本列不重述;不重述這件事由改 M-rule 的人寫的當下照做,沒有檢查擋。0.1.0-beta.168 合回點 mp-ci5 只拿掉句尾 2026-05-22 的沿革括號(開場固定載入 A6 超限),要求沒變"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M20","sha":"92ada94b52ab","quote":"**Rule**:AI reply 含「下個 session」「context budget」「省工」且前 1 turn user 已說「全部做完」/「繼續」/「沒理由不做」→ 寫的當下自查:真 prereq 寫出缺的 deliverable,否則照做。","reason":"只有文字:AI 寫的當下自查(本句明寫);原本只提醒的 stop_self_audit.sh Mechanism 11 重播 8 則 0 則真推託,依 hooks/README.md 第 5 條退場(0.1.0-beta.168 hook3b,BL-760);拿額度當砍範圍理由的那一種由下一句的 Mechanism 11b 擋"},
   {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#問句必正面回答,禁虛構矛盾(原 Sub-rule 3)","sha":"7b22e09a7710","reason":"只有文字:答覆開頭表態與歸因引原話由 AI 寫的當下自查(本節明寫「機器不判」);原本只提醒的 stop_self_audit.sh Mechanism 8 / 9 依 hooks/README.md 第 5 條退場(Mechanism 9 重播 237 則徵詢句 159 則會提醒、Mechanism 8 的 7 則命中 0 則真升格;0.1.0-beta.168 hook3b,BL-760)"},
-  {"ref":"packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md#Dim 2 — Layout primitive 消費(清單 SSOT = `packages/design-system/ds-canonical/references/build-ui-canonicals.md`「Layout primitive 特別子集」)","sha":"cbed98a761ed","reason":"只有文字:本維由 product-ui-audit 稽核時 AI 逐段對表判讀(對應哪個 primitive、為什麼沒用;沒有 primitive 可用記成 pattern 缺口);寫入當下 check_ds_anchor_preflight.sh 的「第一期 WARN 純手刻嫌疑」判不出有沒有現成 primitive,已拿掉(4590 筆寫入 0 筆命中;0.1.0-beta.168 hook3b,BL-760)"}
+  {"ref":"packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md#Dim 2 — Layout primitive 消費(清單 SSOT = `packages/design-system/ds-canonical/references/build-ui-canonicals.md`「Layout primitive 特別子集」)","sha":"cbed98a761ed","reason":"只有文字:本維由 product-ui-audit 稽核時 AI 逐段對表判讀(對應哪個 primitive、為什麼沒用;沒有 primitive 可用記成 pattern 缺口);寫入當下 check_ds_anchor_preflight.sh 的「第一期 WARN 純手刻嫌疑」判不出有沒有現成 primitive,已拿掉(4590 筆寫入 0 筆命中;0.1.0-beta.168 hook3b,BL-760)"},
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#Story Auto-Compile 結構化 canonical;keys 對齊 split-button.tsx 的 splitButtonMeta。",
+   "sha": "71705d883ddf",
+   "reason": "檔頭的結構化資料由 Story Auto-Compile 的對齊檢查與 splitButtonMeta 比鍵名;這行只是說明"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#定位",
+   "sha": "3ffed05aa05c",
+   "rest": true,
+   "reason": "主鈕執行動作、只有箭頭開選單由 split-button-invariant.mjs 量;其餘是版型歸屬、實作基礎與出處原話,審查時讀"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#為什麼是獨立元件、名字叫 SplitButton(分類與命名;AI 推導 2026-12-21)",
+   "sha": "5028c296a5eb",
+   "rest": true,
+   "reason": "分類與命名的理由與對照,沒有可量的條件"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#四型的組成",
+   "sha": "9ab3c566b559",
+   "rest": true,
+   "reason": "接縫、圓角、箭頭鈕寬、往上疊由 split-button-invariant.mjs 量;「字、主圖示、內距、高度都是 Button 的」與不另開 token 是寫法約束,審查時看"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#箭頭",
+   "sha": "f49c8c5e7fda",
+   "rest": true,
+   "reason": "盒與線粗由 split-button-invariant.mjs 量;與 BL-043 不衝突那段是理由"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#選單",
+   "sha": "cc7fc7084917",
+   "rest": true,
+   "reason": "起始邊、間距、最窄由 split-button-invariant.mjs 量;翻轉與推回照 DropdownMenu 自己的檢查,其餘是實作說明與選單內容的指標"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#何時用",
+   "sha": "a04a31dc7456",
+   "reason": "什麼動作適合放一組要讀產品情境才判得出來"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#何時不用",
+   "sha": "b15143f7ef10",
+   "reason": "該改用哪個元件要讀選單項目的語意;危險動作由型別擋(variant 不收 danger)"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#近親元件分界",
+   "sha": "a91716c619d2",
+   "reason": "三種鈕的分界表;SplitButton 那一欄的行為由定位、選單、A11y 三段的檢查量,其餘兩欄由 Button 的規則管"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#API",
+   "sha": "e7f7991438ce",
+   "reason": "參數表由型別檢查(build:lib)與字表鍵檢查守,說明文字沒有另外可量的條件"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#狀態",
+   "sha": "19fd1a47bc52",
+   "rest": true,
+   "reason": "滑過往上疊、開著往上疊、整組停用、直排撐滿由 split-button-invariant.mjs 量;各半的顏色是 Button 自己的狀態,不提供只停一半與載入中的理由是說明"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#世界級對照(2026-12-21 讀過原始碼)",
+   "sha": "86b62f6ccbb6",
+   "reason": "外部原始碼的對照表與出處"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#禁止事項",
+   "sha": "32c4b400826c",
+   "reason": "主鈕不開選單由 split-button-invariant.mjs 量、iconOnly 缺 aria-label 由型別擋;自己拼一組、選單放無關項目要讀語意"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#空值 / 驗證",
+   "sha": "a75e760c244c",
+   "reason": "說明本元件是動作鈕、不是欄位,所以沒有空值與驗證行為可量"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設",
+   "sha": "9af6834fb0ac",
+   "rest": true,
+   "reason": "兩個停點、名字、aria 屬性、Enter / ↓ / Esc 由 split-button-invariant.mjs 用真鍵盤量;提示文字與選單內的鍵盤照 Tooltip、DropdownMenu 的檢查"
+  },
+  {
+   "ref": "packages/design-system/src/components/SplitButton/split-button.spec.md#相關",
+   "sha": "aa92e51a660e",
+   "reason": "只列要一起讀的規格檔,本段沒有任何要求;路徑存在由文件連結檢查看"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 0 — Baseline scan(AUTO)",
+   "sha": "5d517c9ea2c1",
+   "reason": "跑技能時先記的基準數字;每一列標明讀哪支程式的輸出,讀不到寫量不到,沒有程式讀這份報告"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 1 — 10 維 scan(D1–D10,並行 sub-agent)",
+   "sha": "ca7ac037c02c",
+   "reason": "候選由所指的程式列,AI 逐維判並回報有候選 / 無候選 / 儀器全盲;漏回報哪一維由讀報告的人看"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 2 — Triage + authority classification",
+   "sha": "3862f3a752aa",
+   "reason": "每個候選選哪一種處置要讀它擋的是什麼;退場前的機械證明住在所指的程式"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 3 — Apply P0 + P1 fixes(分組 commit)",
+   "sha": "a15a08eb732b",
+   "reason": "合併或改寫後的四個案例要依規則內容設計,由做的人跑並寫進報告"
+  },
+  {
+   "ref": "packages/design-system/src/components/DataTable/data-table.spec.md#Row drag",
+   "sha": "c202619a4aa9",
+   "quote": "閘:`scripts/gates/browser/data-table-invariants.mjs` G1–G7(第一列、自動捲回頂、表頭、表格外、原位放開、一般落點、自動捲動後落點 = 指標底下那一列、列界前半像素與恰好在列界;原始碼規則式五個對照組)+ I53「拖曳中往下捲 / 往上捲:落點線所在的列 = 指標底下那一列」兩條(跟內容長、虛擬捲動的第一行夾具,拖曳中才捲進來的列量過之後指標底下恰好一列、落點線就在那一列;2026-12-02 第六輪)+ `scripts/tests/gates/browser/test-data-table-invariants.mjs` ㉕(注入範圍含第一行夾具)。",
+   "reason": "指向哪幾格在量,是出處不是要求"
+  }
  ],
  "frozenListDue": {
   "infra/governance/baseline/a11y-baseline.json#fingerprints": {
@@ -4265,15 +4391,6 @@
   "infra/governance/baseline/visual/targeted/cell-picker-offset/baseline-pre-d-path-impl.json#viewport": {
    "kind": "record",
    "why": "同一份量測擷取的視窗設定,紀錄,不是名單"
-  },
-  "infra/governance/test/ci-workflow-scope.test.mjs#FONT_PREMISE_UNCLASSIFIED": {
-   "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "還沒逐支判定靠不靠中文字寬的瀏覽器閘(2026-12-06 凍結,BL-276;「只准縮」),改呼叫 probeCjkFont 或寫 @font-independent 才清得掉;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
-   "reader": {
-    "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
-   }
   },
   "infra/governance/visual-baseline-review-policy.json#human": {
    "kind": "record",
@@ -4707,6 +4824,9 @@
   }
  },
  "frozenListSources": {
+  "infra/governance/test/ci-workflow-scope.test.mjs": {
+   "why": "「只准 / 只准縮」是 CI 設定只能有一種寫法、只准加速不准降級的斷言,本檔沒有逐筆欠債名單"
+  },
   "governance/backlog/goal-coverage.json": {
    "why": "目標缺口表:「只准變短」在 means 欄描述 rule-placement.md 的例外名單;本檔的缺口不是帶到期日的欠債名單 —— 每個缺口必須指向未結待辦(scripts/generators/backlog.mjs --check,待辦結了就紅),缺口數變多由 scripts/lib/defense-health.mjs FROZEN_LIST_FILES 要點名"
   },
@@ -4837,11 +4957,6 @@
    "lists": [
     "scripts/data/layout-body-edges-exceptions.json#pending",
     "scripts/data/layout-body-edges-exceptions.json#triggers"
-   ]
-  },
-  "scripts/lib/cjk-font-probe.mjs": {
-   "lists": [
-    "infra/governance/test/ci-workflow-scope.test.mjs#FONT_PREMISE_UNCLASSIFIED"
    ]
   },
   "scripts/lib/deep-audit-ci-attestation.mjs": {

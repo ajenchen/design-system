@@ -255,6 +255,10 @@ try {
 {
   const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../../..')
   // 腳本路徑寫成靜態字面值、以 cwd 定位(治理來源政策 harness-source-inventory:Node argv 的腳本運算元必須可審閱,計算出來的路徑不算)
+  for (const args of [['--judge=pixels'], ['--judge=content', '--update-baseline']]) {
+    const bad = spawnSync(process.execPath, ['scripts/gates/browser/visual-audit.mjs', '--static', ...args], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 })
+    ok(bad.status === 1 && /--judge 只收 all \/ stability \/ content/.test(bad.stderr), `${args.join(' ')} → 開始前就停(exit 1)`)
+  }
   const runCli = (base) => spawnSync(process.execPath, ['scripts/gates/browser/visual-audit.mjs', '--static', '--scope=changed', '--no-diff', '--no-a11y', `--base=${base}`], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 })
   const bad = runCli('no-such-ref-for-control')
   ok(bad.status === 1 && /INSTRUMENT-FAIL:--base=no-such-ref-for-control/.test(bad.stderr), `--base 指到不存在的 ref → exit 1 + INSTRUMENT-FAIL 指名(不退回 origin/main 猜;實得 exit ${bad.status})`)

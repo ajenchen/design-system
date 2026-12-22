@@ -1,6 +1,6 @@
 # @implements AGENTS.md#Git / release canonical 「protected `main` + required CI 不可繞過」 sha:c1bed065ce5e
 # @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496);本宣告引的那一句仍留在 AGENTS.md、一字未改,判定不用改
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)」 sha:202847d1006e
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)」 sha:a2e73f262aad
 # @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
 # @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);PR 判定就在本檔已跑的 test:gate-reachability,本檔宣告的 PR CI 必過那一層沒變,判定不用改
 # @implements packages/design-system/ds-canonical/skills/product-story-film/SKILL.md#Preconditions 「會開瀏覽器的工具（capture、lint、stills、cues、render）都經 `scripts/playwright_launch.cjs` 開 Chromium：依序找工作資料夾（從目前目錄往上）、全域模組資料夾（`NODE_PATH`）、skill 所在的 repo，用第一份瀏覽器真的裝好的 Playwright；都沒裝時，錯誤訊息列出每一份試過的」 sha:e211b3bd0cb9
@@ -2895,6 +2895,9 @@ jobs:
           # 表單範例放進卡片(2026-11-10 FORM-EXAMPLE-CARD 甲;user 10-21「Q5可以基於你的建議」、10-28「頁面上的卡片照你建議」):Field 表單驗證 ×2、
           # Rating 包在 Field 內、Select 隨 form 送出 —— 送出鈕往上找卡片、卡片內上 / 左 / 下 = loose(md / lg 量像素)。修前 main 8eb473c7 建置 4 處都沒有卡片(紅)。
           npm run test:form-example-card
+          # 分割按鈕(split-button.spec.md「四型的組成」「箭頭」「選單」「A11y 預設」):接縫、圓角、鈕寬、線粗、選單對齊與間距量像素,
+          # 停點、名字、Enter / ↓ / Esc 用真鍵盤。--selftest = 判定表 + 頁面上弄壞四種各自要紅。本機實測:判定 + --selftest 約 30 秒。
+          npm run test:split-button
           # DataTable 放進 Field = 整塊控件、表格寬 = 控件列寬、欄長滿(data-table.spec.md「十之一、放進 Field」;BL-123):夾具五格(直排 / 標籤在左 / 有分頁列 /
           # consumer 寫寬照 consumer / Field 外不受影響)+ Dialog「開著換寬度」切任務(lg)的子任務表。每次都跑對照組:控件列裡的表格改回依內容寬 → 四格必紅。
           # --selftest 是判定表、不開瀏覽器。CI 未實測時間(本機沙箱起不了 Chromium)。
@@ -4631,6 +4634,7 @@ jobs:
           bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree < /dev/null
           node scripts/gates/static/compile-stories.mjs --all --check --migration-debt-ratchet
           node scripts/gates/static/code-quality-audit.mjs --scope=all --check
+          node scripts/gates/static/code-quality-audit.mjs --selftest
           node scripts/gates/static/plugin-structure-validate.mjs
           node scripts/tests/test-2-scenario-architecture.mjs
           node scripts/tests/test-fork-governance.mjs

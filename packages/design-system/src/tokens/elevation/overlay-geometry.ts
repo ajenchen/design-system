@@ -237,6 +237,14 @@ export function fieldMenuAlign(anchor: OverlayRect, width: number, container: Ov
 }
 
 /**
+ * @internal 觸發點只是一組控件的其中一顆、選單要以整組為基準時(SplitButton:箭頭鈕開選單,起始邊對齊整組),交給 Radix 的 `alignOffset`。
+ * Radix 的 `align="start"` 先貼觸發點的起始邊,再往回移「觸發點離整組起始邊的距離」(`triggerInset`,右到左排版量的是右緣)。
+ */
+export function groupAlignOffset(triggerInset: number): number {
+  return triggerInset > 0 ? -Math.round(triggerInset) : 0
+}
+
+/**
  * 左右側浮層要不要改擺、改擺到哪(純函式)。回 `null` = 首選側或它的對側放得下 → 照 Radix(首選側放不下由碰撞翻到對側),畫面與改前相同。
  * 兩側都放不下:依序 **下方 → 上方**(align 跟著錨點在容器裡的位置,`anchorAlign`;`container` 不給 = 視窗);
  * 四側都放不下 → **空間最大的一側**,`sideOffset` 改成把浮層推回視窗內、離邊 `padding` 要的量(負值 = 蓋住錨點一部分;推回左右側時 align 照原本的)。

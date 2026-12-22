@@ -311,6 +311,7 @@
     "test:header-first-gap": "node scripts/gates/browser/header-first-gap-invariant.mjs && node scripts/gates/browser/header-first-gap-invariant.mjs --selftest",
     "test:header-content-sides": "node scripts/gates/browser/header-content-sides-invariant.mjs && node scripts/gates/browser/header-content-sides-invariant.mjs --selftest",
     "test:layout-body-edges": "node scripts/gates/browser/layout-body-edges-invariant.mjs && node scripts/gates/browser/layout-body-edges-invariant.mjs --selftest",
+    "test:split-button": "node scripts/gates/browser/split-button-invariant.mjs && node scripts/gates/browser/split-button-invariant.mjs --selftest",
     "test:form-example-card": "node scripts/gates/browser/form-example-card-invariant.mjs && node scripts/gates/browser/form-example-card-invariant.mjs --selftest",
     "test:data-table-in-field-width": "node scripts/gates/browser/data-table-in-field-width-invariant.mjs && node scripts/gates/browser/data-table-in-field-width-invariant.mjs --selftest",
     "test:sidebar-main-follows-selection": "node scripts/gates/browser/sidebar-main-follows-selection-invariant.mjs && node scripts/gates/browser/sidebar-main-follows-selection-invariant.mjs --selftest",

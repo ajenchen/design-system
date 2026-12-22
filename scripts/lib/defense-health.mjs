@@ -49,9 +49,9 @@
 //
 // 規則出處(段落改一字 → 紅,lib/implements-trace.mjs)。值綁句子:有 @value-source 的常數(下方 DEFENSE_ESCALATE_NON_GREEN_STREAK /
 // SCAN_SIMILAR_BUGS_FIX_COMMITS)不再寫 value:,一個常數一種標記;SHOULD_FIRE_MIN 是別名、@value-source 掃不到,留 value:
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:202847d1006e
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:a2e73f262aad
 // @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 value:SHOULD_FIRE_MIN sha:202847d1006e
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 value:SHOULD_FIRE_MIN sha:a2e73f262aad
 // @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 sha:4b340ec1b3f7
 // @implements-reviewed 2026-12-08: M10 這版在第 3 維後加了「每版做一次並留紀錄」一句(每版一次目標覆蓋核對,機械面是防線健康的目標缺口行,由 BL-341 G2 落地);本檔宣告實作的那一句沒變,判定不用改
@@ -68,7 +68,7 @@
 // BL-706:同一份對話紀錄記了好幾筆的讀數只算一次(countLedgerReadings);判不出是哪一份紀錄的帶值讀數記量不到,不當成 0
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由 `scripts/tools/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0」 sha:510710efeb16
 // @implements-reviewed 2026-12-16: 合回 hooks 後 gate-reachability「改到的句子要有著落」逐句交代:「檢查的帳」第二條整句算改到(過半那一項加「這一版不滿 10 次就往前逐版加總到滿 10 次再判」),第三條加 retiredIn 一句。本檔真的在量的補宣告:checkLedger 的三種發現(stop-reword / zero-true-block / governance-share)進 findings,defenseMergeStop 對沒有未結待辦點名的發現一律停;governance-share 量的就是「其餘」= 不是 user 點名的治理那一份的佔比;stopChecks 有 retiredIn 的那一支在 pooledStopReadings 與連續零真擋兩處都跳過、不再點名。「在 `stopChecks` 記 `retiredIn`」是放寬或移除時 AI 要寫的欄位,沒寫的照判回覆文字算(fail-closed),沒有閘量有沒有寫,登 textOnlyRules
-// @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`(`release:status` 靠它列漏派核對的包)」 sha:52696e479700
+// @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`」 sha:a605cdb47e58
 // @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」 sha:cb2492b9eccb
 // @implements-reviewed 2026-12-16: 合回 quotes(v19)後「合回點」每版目標覆蓋核對那一句改成「從同檔 goals[] 的全部目標句往下重拆」並加包 × 目標表,整句算改到。本檔真的在量的只有核對模型:goalReviewRun 從合回點紀錄裡包名 goal-review 那一包讀出對話紀錄的模型,不等於 reviewerModel → goal-review/model-<版號> 發現(合併前停)。沒參與這一版規劃、推最後一輪前派、怎麼重拆與三題的內容本檔量不到(review.answers 有 A / B / C 三欄只是 goal-coverage.schema.json 的形狀),登 textOnlyRules
 // @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」那句沒變;alignmentReadings 讀合回點帳本 alignments 的 conflicts 只印「同目標不同項 N 個」讀數、不出發現,帳本形狀沒變,判定不用改
@@ -89,6 +89,7 @@ import { fileURLToPath } from 'node:url'
 
 import { expectedCiJobNames } from './ci-full-suite.mjs'
 import { debtIdsOf, debtQuota, judgeDue } from './implements-debt.mjs'
+import { registeredHookNames } from './hook-fire-observability.mjs'
 import { candidateMutantSources, ciJobKeys, ciStepRoles, formatOverlapLines, jobFamily, measureOverlap, scheduledRunsToRead, STEP_SEPARATOR, zeroCatchSteps } from './defense-overlap.mjs'
 import { failureClassFindings, formatFailureClassCoverageLines, readFailureClassCoverage as readFailureClassCoverageAt } from './failure-class-coverage.mjs'
 import { formatConsumerLedgerLines, readConsumerLedger as readConsumerLedgerAt } from './consumer-exemptions.mjs'
@@ -227,6 +228,7 @@ export function classifyShouldFire({ file, runs, min = SHOULD_FIRE_MIN }) {
 }
 
 /**
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「鍵只寫是哪一種發現,會漂的讀數放明細(點名不因讀數變動而失效);凍結名單長度、檢查總量例外,讀數留在鍵裡:名單只准縮、總量變多要重判,再變一次就再停一次。」 sha:a2e73f262aad
  * 鍵的寫法:defense-health/<種類>/<對象>(與 cost 包 FINDING_KEY_PREFIX 同一格式)。鍵只表示「是哪一種發現」,
  * 會隨 CI 讀數漂的數字放 detail(BL-348,2026-12-08:ci-headroom/<job 數> 在 161 收尾 22 → 18 → 19 每變一次就要重點名;
  * zero-catch/<候選數> 同族)。凍結名單變長 list-growth/<名單>/<長度> 的長度刻意留在鍵裡:名單只准縮,已點名的長度再變長是新的違反,要重新點名。
@@ -652,6 +654,32 @@ export function goalsHealth({ head, base = null, baseState = 'read' }) {
 }
 
 /**
+ * 包 × 目標表每包一列的讀數(純函式;寫入者 merge-point.mjs --apply;只印、不進 findings —— 交件與合回已經擋,這裡是合回後看得到):
+ *   goals(BL-707):判部分 / 違反的列,接手項還沒結的逐目標列出;指到正本沒有的號 = 對不回;undated = 逐包累加之前寫的舊列,時間量不到;
+ *   stateCompare(BL-708):改到預覽看得見的檔卻沒交收據的包;要不要交、或差異幾處讀不到的包;
+ *   overreach(BL-752):規格核對判做多的包與報告;沒有那一欄或寫明量不到的包。量不到都不當成 0。
+ */
+const alignmentRows = (packages, byId) => {
+  const names = (test) => packages.filter(test).map((row) => row.pkg)
+  const gaps = packages.flatMap((row) => Object.entries(row.goals ?? {}).filter(([, verdict]) => verdict === '部分' || verdict === '違反')
+    .map(([goal, verdict]) => ({ goal, verdict, pkg: row.pkg, item: row.items?.[goal] ?? null, status: byId ? byId.get(row.items?.[goal])?.status ?? null : undefined })))
+  return {
+    undated: names((row) => !row.at),
+    goalGaps: { total: gaps.length, open: gaps.filter((gap) => gap.status && gap.status !== 'done' && gap.status !== 'dropped'), unresolved: byId ? gaps.filter((gap) => gap.status === null) : null },
+    stateCompare: {
+      missing: names(({ stateCompare: x }) => x?.required === true && !x.submitted),
+      unmeasured: names(({ stateCompare: x }) => !x || x.required === null || x.receipts?.some((receipt) => receipt.diffs === null)),
+      unexplained: packages.filter(({ stateCompare: x }) => x?.receipts?.some((receipt) => receipt.unexplained > 0)).map((row) => row.pkg),
+    },
+    overreach: {
+      found: packages.filter((row) => row.review?.overreach > 0).map((row) => ({ pkg: row.pkg, count: row.review.overreach, where: row.review.where ?? null })),
+      noReport: names((row) => row.review?.reports === 0),
+      unmeasured: names((row) => row.review?.reports !== 0 && !Number.isInteger(row.review?.overreach)),
+    },
+  }
+}
+
+/**
  * 每版目標覆蓋核對(C)題的讀數(純函式;holistic §5「防線健康」):goalLink 判 none 的比例與最常見的理由(待辦正本)、
  * 這一版合回點的包 × 目標表(合回點紀錄 alignments,merge-point --apply 寫)裡 basis 判 c 的數量、consumerImpact 量不到的包。
  * backlogItems 讀不到 = goalLink 量不到;ledger 讀不到 / 這一版沒有表 = 表量不到(版上有合回點才算缺)。
@@ -671,9 +699,68 @@ export function alignmentReadings({ ledger, version, backlogItems }) {
       basisC: (table.packages ?? []).reduce((sum, pkg) => sum + (pkg?.basis?.c ?? 0), 0),
       consumerUnmeasured: (table.packages ?? []).filter((pkg) => pkg?.consumerImpact?.unmeasured).map((pkg) => pkg.pkg),
       conflicts: table.conflicts?.length ?? 0,
+      rows: alignmentRows(table.packages ?? [], Array.isArray(backlogItems) ? new Map(backlogItems.map((item) => [item.id, item])) : null),
     } : null,
     tableMissing: !table && (ledger === null || ledger === undefined ? null : mergedThisVersion),
   }
+}
+
+/** alignmentRows → release:status 的行(純函式):有要看的才印 ⚠️;量不到的包照列,不說成沒有。 */
+export function alignmentRowLines({ undated, goalGaps, stateCompare, overreach }) {
+  const list = (pkgs) => (pkgs.length ? `${pkgs.length} 包(${pkgs.join('、')})` : '0 包')
+  const byGoal = Object.entries(Object.groupBy(goalGaps.open, (gap) => gap.goal)).sort((a, b) => Number(a[0].slice(1)) - Number(b[0].slice(1)))
+    .map(([goal, gaps]) => `${goal}:${[...new Set(gaps.map((gap) => gap.item))].join('、')}`)
+  const open = goalGaps.unresolved === null ? '待辦正本讀不到,接手項結了沒判不了' : `接手項還沒結 ${goalGaps.open.length} 列${byGoal.length ? `(${byGoal.join(';')})` : ''}${goalGaps.unresolved.length ? `;對不回正本 ${goalGaps.unresolved.length} 列(${goalGaps.unresolved.map((gap) => `${gap.pkg} ${gap.goal} ${gap.item ?? '沒寫'}`).join('、')})` : ''}`
+  const needsLook = stateCompare.missing.length || stateCompare.unexplained.length
+  return [
+    `   ${goalGaps.unresolved?.length ? '⚠️' : 'ⓘ'} 包 × 目標表:判部分 / 違反 ${goalGaps.total} 列,${open}${undated.length ? `;沒記時間(舊列)${list(undated)}` : ''}`,
+    `   ${needsLook ? '⚠️' : 'ⓘ'} 逐狀態對照收據:改到畫面卻沒交 ${list(stateCompare.missing)}${stateCompare.unexplained.length ? `、有差異沒說明 ${list(stateCompare.unexplained)}` : ''}、量不到 ${list(stateCompare.unmeasured)}`,
+    `   ${overreach.found.length ? '⚠️' : 'ⓘ'} 規格核對判做多:${overreach.found.length ? overreach.found.map((row) => `${row.pkg} ${row.count} 處${row.where ? `(${row.where.join('、')})` : '(帳本沒記報告檔名)'}`).join('、') : '沒有讀到'}、量不到 ${list(overreach.unmeasured)}、沒有核對報告 ${overreach.noReport.length} 包`,
+  ]
+}
+
+/** 寫入前 hook 擋下帳每一列的欄位(寫入者 = agent-token-readback.mjs;擋下 = 後五種相加)。 */
+const PRE_TOOL_STOP_FIELDS = Object.freeze(['blocks', 'retried', 'switched', 'acted', 'rewordOnly', 'noReply', 'fresh'])
+/**
+ * 寫入前 hook 擋下帳的讀數(純函式;BL-501;只印,名單交 /knowledge-prune D2):每支擋了幾次、擋下後那一步做了什麼。
+ * 重複記的同一份對話紀錄照 countLedgerReadings 只算一次;窗不明的那幾筆不加、只數筆數。
+ * 判法:擋下後全都只回文字或沒回覆 = 'words'(沒有換到動作,判改判或降成提醒);過半是同一件事再送一次 = 'retried'(修好重送或原封重送,帳本分不出 → 逐次讀);其餘 = 'acted'。
+ * 誤擋率量不到:帳本只認得下一步做了什麼,不知道那一次該不該擋。沒有擋下紀錄 ≠ 沒擋過;guards(沒有 CI 那一份的動作守門)零紀錄不得當退場理由。
+ * @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D2 — Dead & stale 「**寫入前 hook 先讀 `release:status` 防線健康「寫入前 hook 擋下帳」那一行**(DS repo 專用;從合回點紀錄算,不靠遙測):全都只回文字的 → 判改判或降成提醒;過半是同一件事再送的 → 逐次讀是修好重送還是誤擋;沒有擋下紀錄的不等於沒擋過,其中沒有 CI 那一份的動作守門不得據以退場」 sha:d579568842ea
+ * registered = PreToolUse 登記的 hook 名(帶 .sh);guards = failure-class-registry hookActionGuards 的鍵。讀不到 → null。
+ */
+export function preToolStopReading({ merges, registered, guards }) {
+  if (!Array.isArray(merges) || !Array.isArray(registered) || !Array.isArray(guards)) return null
+  const readings = countLedgerReadings(merges)
+  const tableOf = (reading) => (reading.kind === 'coordinator' ? merges[reading.merge]?.coordinator : merges[reading.merge]?.packages?.[reading.pkg])?.preToolStops
+  const withTable = readings.filter((reading) => tableOf(reading) && typeof tableOf(reading) === 'object')
+  if (!withTable.length) return { versions: [], rows: [], skipped: 0, silent: { guards: [], others: [] } }
+  const rows = new Map()
+  const add = (table, sign) => {
+    for (const [hook, row] of Object.entries(table ?? {})) {
+      if (!rows.has(hook)) rows.set(hook, Object.fromEntries(PRE_TOOL_STOP_FIELDS.map((field) => [field, 0])))
+      for (const field of PRE_TOOL_STOP_FIELDS) rows.get(hook)[field] += sign * (Number.isFinite(row?.[field]) ? row[field] : 0)
+    }
+  }
+  const usable = withTable.filter((reading) => !reading.unclear)
+  for (const reading of usable) { add(tableOf(reading), 1); for (const k of reading.minus) add(tableOf(readings[k]), -1) }
+  const bare = (hook) => hook.replace(/\.(?:sh|mjs|js|py)$/, '')
+  const verdictOf = (row) => (row.rewordOnly + row.noReply >= row.blocks ? 'words' : row.retried * 2 > row.blocks ? 'retried' : 'acted')
+  const seen = [...rows].filter(([, row]) => row.blocks > 0).map(([hook, row]) => ({ hook, ...row, verdict: verdictOf(row), guard: guards.map(bare).includes(hook) })).sort((x, y) => y.blocks - x.blocks)
+  const silent = registered.filter((hook) => !seen.some((row) => row.hook === bare(hook)))
+  return {
+    versions: [...new Set(withTable.map((reading) => reading.version))], rows: seen, skipped: withTable.length - usable.length,
+    silent: { guards: silent.filter((hook) => guards.includes(hook)).map(bare), others: silent.filter((hook) => !guards.includes(hook)).map(bare) },
+  }
+}
+/** preToolStopReading → release:status 那一行(純函式)。 */
+export function formatPreToolStopLine(reading) {
+  if (!reading) return '   ⚠️ 寫入前 hook 擋下帳:量不到(合回點紀錄、hook 登記或動作守門名單讀不到)'
+  if (!reading.versions.length) return '   ⚠️ 寫入前 hook 擋下帳:量不到(合回點紀錄沒有任何一筆帶 preToolStops)'
+  const label = { words: '沒有換到動作 → 判改判或降成提醒', retried: '過半是同一件事再送一次 → 逐次讀', acted: '換到了動作' }
+  const rows = reading.rows.map((row) => `${row.hook} ${row.blocks} 次(改做別的 ${row.acted}、換工具 ${row.switched}、同一件事再送 ${row.retried}、只回文字或沒回覆 ${row.rewordOnly + row.noReply};${label[row.verdict]})`)
+  return `   ${reading.rows.some((row) => row.verdict !== 'acted') ? '⚠️' : 'ⓘ'} 寫入前 hook 擋下帳(${reading.versions.join('、')},交 /knowledge-prune D2):${rows.length ? rows.join(';') : '記到 0 次擋下'}`
+    + `;沒有擋下紀錄(≠ 沒擋過)—— 動作守門 ${reading.silent.guards.length} 支(沒有 CI 那一份,不得據以退場)${reading.silent.guards.length ? `:${reading.silent.guards.join('、')}` : ''},另 ${reading.silent.others.length} 支(會擋的由 CI 重播同一支)${reading.skipped ? `;${reading.skipped} 筆窗不明沒加` : ''};誤擋率帳本量不到`
 }
 
 /** 包名 goal-review 的每版覆蓋核對,在合回點紀錄裡讀到的模型(純函式)。ledger 讀不到 = null;這一版沒有那一包 = { found: false }。 */
@@ -891,8 +978,8 @@ export function checkLedger({ ledger, version, backlogItems = null, stopChecks =
   const shareUnmeasured = `${FINDING_KEY_PREFIX}unmeasured/governance-share/${version ?? 'unknown'}`
   if (!version) findings.push({ kind: 'unmeasured', key: shareUnmeasured, detail: '治理佔比:這一版的版號讀不到' })
   else if (!share.ok) findings.push({ kind: 'unmeasured', key: shareUnmeasured, detail: `治理佔比量不到:${share.reason}` })
-  else if (!limit) findings.push({ kind: 'unmeasured', key: shareUnmeasured, detail: `治理佔比 ${share.otherPercent}%,但 ${MERGE_POINT_LEDGER} caps 沒有這一版的計畫值、也沒有預設上限 —— 量不到,不當成沒超${plan?.reason ? `(計畫寫:${plan.reason})` : ''}` })
-  else if (share.otherPercent > limit.percent) findings.push({ kind: 'governance-share', key: shareKey, detail: `這一版「不是 user 點名的治理」佔 ${share.otherPercent}%,超過 ${limit.from} 的 ${limit.percent}%` })
+  else if (!limit) findings.push({ kind: 'unmeasured', key: shareUnmeasured, detail: `治理佔比 ${share.comparedPercent}%,但 ${MERGE_POINT_LEDGER} caps 沒有這一版的計畫值、也沒有預設上限 —— 量不到,不當成沒超${plan?.reason ? `(計畫寫:${plan.reason})` : ''}` })
+  else if (share.comparedPercent > limit.percent) findings.push({ kind: 'governance-share', key: shareKey, detail: `這一版「不是 user 點名的治理」佔 ${share.comparedPercent}%${share.coordinatorLed ? '(主體由協調者自己做,協調者那一份分不出、沒算進來)' : ''},超過 ${limit.from} 的 ${limit.percent}%` })
   return {
     ok: true, version: current, versions, stops, pooled, untagged, stopChecksRead: Boolean(stopChecks),
     reviews: current ? reviewsOf(current) : null,
@@ -952,6 +1039,8 @@ export function versionSkills(merges) {
  * 治理佔比(純函式;規劃 2.C「治理佔比怎麼算」)。merges = 合回點紀錄(可以是全部;version = 要算的那一版,省略 = 最後一筆的版);
  * readings = countLedgerReadings(merges)(省略就自己算);backlogItems = 待辦正本 items。
  * 每包:產品類 = split.product;其餘新處理 token 算「user 點名的治理」(backlog 有 user 類項或 valueGate ①②③)或「其餘」;協調者算「其餘」。
+ * 這一版的包只有每版目標覆蓋核對(GOAL_REVIEW_PACKAGE)= 主體是協調者自己做的(hotfix;0.1.0-beta.163 / 164 / 166 三版都是):協調者那一份混著主體,
+ * 分不出多少是治理 → coordinatorLed,跟上限比的是扣掉協調者的 comparedPercent,協調者另外印(BL-338;有別的包時協調者照算「其餘」)。
  * 同一份對話紀錄記了好幾筆:每筆只算比被它取代的那幾筆多出來的部分(countLedgerReadings;同一個工作階段 = 取最後一筆,各工作階段相加,BL-706)。
  * 讀不到(包沒有 split / backlog 欄、待辦讀不到、這一版 0 筆、帶值的讀數判不出怎麼去重、讀數前面有沒讀到的空檔)→ ok:false,不當成 0。
  */
@@ -1004,7 +1093,8 @@ export function governanceShare({ merges, backlogItems, version = undefined, rea
   const pct = (value) => Math.round((value / total) * 1000) / 10
   const sessions = new Set(coordinatorReadings.flatMap((reading) => reading.ids)).size
   const superseded = coordinatorReadings.reduce((sum, reading) => sum + reading.minus.length, 0)
-  return { ok: true, total, product, named, other, coordinatorFresh, productPercent: pct(product), namedPercent: pct(named), otherPercent: pct(other), coordinatorSessions: sessions, coordinatorSuperseded: superseded, coordinatorAgents: own.reduce((sum, merge) => sum + (merge.coordinatorAgents?.length ?? 0), 0) }
+  const coordinatorLed = own.every((merge) => (merge.packages ?? []).every((pkg) => pkg?.name === GOAL_REVIEW_PACKAGE))
+  return { ok: true, total, product, named, other, coordinatorFresh, coordinatorLed, productPercent: pct(product), namedPercent: pct(named), otherPercent: pct(other), comparedPercent: pct(coordinatorLed ? other - coordinatorFresh : other), coordinatorSessions: sessions, coordinatorSuperseded: superseded, coordinatorAgents: own.reduce((sum, merge) => sum + (merge.coordinatorAgents?.length ?? 0), 0) }
 }
 
 /**
@@ -1471,7 +1561,7 @@ export function formatCheckLedgerLines(account, health = {}) {
   const plan = account.plan
   const planText = plan ? `;版預算 總量 ${n(plan.freshTokens)}、其餘佔比 ${plan.otherSharePercent === null ? '量不到' : `${plan.otherSharePercent}%`}` : ';caps 沒有這一版的版預算'
   if (!share?.ok) lines.push(`      治理佔比:量不到(${share?.reason || '沒有讀回'})${planText}`)
-  else lines.push(`      治理佔比:產品類 ${share.productPercent}%、user 點名的治理 ${share.namedPercent}%、其餘 ${share.otherPercent}%(含協調者 ${n(share.coordinatorFresh)}${share.coordinatorSuperseded ? `;協調者 ${share.coordinatorSessions} 個工作階段,同一份紀錄的累計讀數只算最後一筆(取代 ${share.coordinatorSuperseded} 筆)` : ''}${share.coordinatorAgents ? `;派給協調者的 ${share.coordinatorAgents} 支代理不在紀錄裡,其餘偏低` : ''});總量 ${n(share.total)}${planText}${account.limit ? `;上限 ${account.limit.percent}%(${account.limit.from})` : ''}`)
+  else lines.push(`      治理佔比:產品類 ${share.productPercent}%、user 點名的治理 ${share.namedPercent}%、其餘 ${share.otherPercent}%${share.coordinatorLed ? `(主體由協調者自己做 → 跟上限比的是扣掉協調者的 ${share.comparedPercent}%)` : ''}(含協調者 ${n(share.coordinatorFresh)}${share.coordinatorSuperseded ? `;協調者 ${share.coordinatorSessions} 個工作階段,同一份紀錄的累計讀數只算最後一筆(取代 ${share.coordinatorSuperseded} 筆)` : ''}${share.coordinatorAgents ? `;派給協調者的 ${share.coordinatorAgents} 支代理不在紀錄裡,其餘偏低` : ''});總量 ${n(share.total)}${planText}${account.limit ? `;上限 ${account.limit.percent}%(${account.limit.from})` : ''}`)
   return lines
 }
 
@@ -1511,7 +1601,7 @@ export function formatDefenseHealthLines(health) {
   const zero = health?.zeroCatch
   if (!zero?.ok) lines.push(`   ⚠️ 零捕獲退場候選:量不到(${zero?.reason || '沒有讀回'})`)
   else {
-    lines.push(`   ⓘ 零捕獲退場候選(最近 ${zero.prs} 個 PR 的 ${zero.window} 次 PR CI 有 ${zero.failedRuns} 次失敗、${zero.cancelledRuns} 次被取代;下列步驟在這些 run 裡跑完至少 ${zero.minOpportunities} 次、一次都沒擋過;退不退場交 /knowledge-prune 判,有候選而沒有未結待辦點名 → 合併前停):${zero.candidates.length} 步` +
+    lines.push(`   ⓘ 零捕獲退場候選(最近 ${zero.prs} 個 PR 的 ${zero.window} 次 PR CI 有 ${zero.failedRuns} 次失敗、${zero.cancelledRuns} 次被取代;下列步驟在這些 run 裡跑完至少 ${zero.minOpportunities} 次、一次都沒擋過;退不退場交 /knowledge-prune 判,有候選而沒有未結待辦點名 → 合併前停):${zero.candidates.length} 步${zero.prerequisites ? `(不算 ${zero.prerequisites} 個建置前提步驟)` : ''}` +
       (zero.candidates.length ? `,例 ${zero.candidates.slice(0, 6).join('、')}${zero.candidates.length > 6 ? ' …' : ''}` : ''))
     if (zero.unmeasured?.length) lines.push(`   ⚠️ 零捕獲量不到(跑完不到 ${zero.minOpportunities} 次,沒觀察到 ≠ 沒擋過,不列候選):${zero.unmeasured.length} 步,例 ${zero.unmeasured.slice(0, 4).map((row) => `${row.key}(${row.opportunities} 次)`).join('、')}${zero.unmeasured.length > 4 ? ' …' : ''}`)
   }
@@ -1578,7 +1668,9 @@ export function formatDefenseHealthLines(health) {
     const link = align.goalLink ? `goalLink 判 none ${align.goalLink.none}/${align.goalLink.total}${align.goalLink.topReasons.length ? `(最常見:${align.goalLink.topReasons.map(([reason, count]) => `「${reason.slice(0, 24)}」×${count}`).join('、')})` : ''}` : 'goalLink 量不到'
     const tbl = align.table ? `包 × 目標表 ${align.table.packages} 包:basis 判 c ${align.table.basisC} 個、使用端欄量不到 ${align.table.consumerUnmeasured.length} 包、同目標不同項 ${align.table.conflicts} 個` : align.tableMissing ? '包 × 目標表:這一版有合回點卻沒有' : align.tableMissing === null ? '包 × 目標表量不到' : '包 × 目標表:這一版還沒有合回點'
     lines.push(`   ${align.tableMissing !== false || align.table?.consumerUnmeasured?.length ? '⚠️' : 'ⓘ'} 每版目標覆蓋核對(C)讀數:${link};${tbl}`)
+    if (align.table) lines.push(...alignmentRowLines(align.table.rows))
   }
+  if (health && 'preToolStops' in health) lines.push(formatPreToolStopLine(health.preToolStops))
   const merges = health?.mergePoints
   if (!merges?.ok) lines.push(`   ⚠️ 合回點趨勢:量不到(${merges?.reason || '沒有讀回'})`)
   if (merges?.ok || merges?.trend?.length) {
@@ -1754,22 +1846,30 @@ function readOverlap({ historyError, history, scheduleFiles, ciWorkflowFile, rea
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readConsumerLedger = () => readConsumerLedgerAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, readHookLatencyReading = null, readHookDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, HOOK_REPLAY_BASELINE_FILE), 'utf8')), readHandins = null, readVerdicts = () => JSON.parse(readFileSync(join(REPO_ROOT, DEFENSE_VERDICTS_FILE), 'utf8')), componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), readGoalDeferralCorpus = () => readDeferralCorpus(REPO_ROOT), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readHookRegistrations = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/hooks/registrations.json'), 'utf8')), readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readConsumerLedger = () => readConsumerLedgerAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, readHookLatencyReading = null, readHookDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, HOOK_REPLAY_BASELINE_FILE), 'utf8')), readHandins = null, readVerdicts = () => JSON.parse(readFileSync(join(REPO_ROOT, DEFENSE_VERDICTS_FILE), 'utf8')), componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), readGoalDeferralCorpus = () => readDeferralCorpus(REPO_ROOT), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
   // 檢查重疊(BL-420)的排程那一份:排程監看列出的每一支 workflow(monitors 讀不到 = 排程不量,scheduled 記 null)
   const scheduleFiles = monitors ? [...new Set(Object.values(monitors).map((monitor) => monitor?.file).filter(Boolean))].sort() : null
+  // 合併後在 main 上補跑的(monitor.standIn,release-orchestrator listScheduledWorkflows)跟排程跑同一份 workflow,一起算(BL-746)
+  const standInFiles = (scheduleFiles || []).filter((file) => Object.values(monitors).some((monitor) => monitor?.file === file && monitor.standIn))
   const first = githubBatch([
     ...workflowRunFiles.map((file) => `${base}/${encodeURIComponent(file)}/runs?event=workflow_run&status=completed&per_page=100`),
     `${base}/${encodeURIComponent(ciWorkflowFile)}/runs?event=pull_request&status=completed&per_page=100&page=1`,
     ...(scheduleFiles || []).map((file) => `${base}/${encodeURIComponent(file)}/runs?event=schedule&status=completed&per_page=${CI_HISTORY_WINDOW}`),
+    ...standInFiles.map((file) => `${base}/${encodeURIComponent(file)}/runs?event=repository_dispatch&branch=main&status=completed&per_page=${CI_HISTORY_WINDOW}`),
   ])
   // 0 筆 ≠ 沒跑過(同 PR CI):排程清單 0 筆或篩選沒生效 = 那一支讀不到
   const scheduleLists = (scheduleFiles || []).map((file, index) => {
-    const response = first[workflowRunFiles.length + 1 + index]
-    const body = response?.ok ? parseJson(response) : null
-    const runs = Array.isArray(body?.workflow_runs) && body.workflow_runs.length && body.workflow_runs.every((run) => run.event === 'schedule' && lower(run.status) === 'completed') ? body.workflow_runs : null
+    const listOf = (response, event) => {
+      const body = response?.ok ? parseJson(response) : null
+      return Array.isArray(body?.workflow_runs) && body.workflow_runs.every((run) => run.event === event && lower(run.status) === 'completed' && (event === 'schedule' || run.head_branch === 'main')) ? body.workflow_runs : null
+    }
+    const cron = listOf(first[workflowRunFiles.length + 1 + index], 'schedule')
+    // 補跑 0 筆是常態(沒人按過);讀不到則整支算讀不到,不拿少一塊的歷史當全份
+    const standIn = standInFiles.includes(file) ? listOf(first[workflowRunFiles.length + 1 + scheduleFiles.length + standInFiles.indexOf(file)], 'repository_dispatch') : []
+    const runs = cron?.length && standIn ? [...cron, ...standIn] : null
     return { file, picked: runs ? scheduledRunsToRead(runs) : null }
   })
   let overlapHistory = null
@@ -1936,6 +2036,12 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   }
   let failureRegistry = null
   try { failureRegistry = readFailureRegistry() } catch { failureRegistry = null }
+  // BL-501:寫入前 hook 擋下帳(登記名單與動作守門名單讀不到 = 量不到)
+  {
+    let registrations = null
+    try { registrations = readHookRegistrations() } catch { registrations = null }
+    health.preToolStops = preToolStopReading({ merges: ledger?.merges, registered: registrations && registeredHookNames(registrations, 'PreToolUse'), guards: failureRegistry?.hookActionGuards && Object.keys(failureRegistry.hookActionGuards) })
+  }
   health.frozenListDue = frozenListDueFindings({ registry: failureRegistry, today: now.toISOString().slice(0, 10), backlogItems, readText: readRepoText })
   // 檢查的帳(BL-338;C2):合回點紀錄 + 待辦正本 + stopChecks(failure-class-registry.json;stop 包同版加)
   health.checkLedger = ledger ? checkLedger({ ledger, version, backlogItems, stopChecks: failureRegistry?.stopChecks ?? null }) : { ok: false, reason: `讀不到 ${MERGE_POINT_LEDGER}` }
@@ -2339,7 +2445,10 @@ const lastVersions = (tags, current, count) => [...new Set([...tags.map((tag) =>
  * BL-350:下游產品回報(kind consumer-report)每版新收 / 做完 / 仍未結,與同一個元件(或同一個 rootCause)第二次回來(純函式)。
  * 新收 = 收到那天(itemReceivedOn)對到的版;做完 = doneRef 是版號的那一版(doneRef 是 commit 的記「版號讀不到」);仍未結 = 那一版新收、現在還沒 done / dropped。
  * components = 設計系統元件名(packages/design-system/src/components 的資料夾名);標題裡以整字出現就算那個元件。
+ * installBroken(BL-518)= 「下游裝不起來 / 升不上去」這一類單獨計數:不分 kind(DS 自己先查到的、user 交代的 hotfix 都算),evidence 有一條整條等於
+ * INSTALL_BROKEN_MARKER 的就算;一筆標記都沒有 = 量不到,不印成 0。
  */
+export const INSTALL_BROKEN_MARKER = 'failure-class/downstream-install-upgrade-broken'
 export function consumerReportTrend({ items, tags, version, components = [], recent = 3 }) {
   if (!Array.isArray(items)) return { ok: false, reason: '待辦正本讀不到' }
   if (!Array.isArray(tags) || !tags.length) return { ok: false, reason: '讀不到發布 tag 的日期(git for-each-ref refs/tags/v*),分不了版' }
@@ -2362,7 +2471,12 @@ export function consumerReportTrend({ items, tags, version, components = [], rec
   const recentSet = new Set(versions)
   const recurring = [...groups].filter(([, list]) => list.length >= 2 && list.some((item) => recentSet.has(versionOfDate(itemReceivedOn(item), tags, version))))
     .map(([subject, list]) => ({ subject, ids: list.map((item) => item.id), count: list.length })).sort((a, b) => b.count - a.count)
-  return { ok: true, total: reports.length, open: reports.filter((item) => !CLOSED_STATUSES.has(item.status)).map((item) => item.id), rows, recurring, undated, doneWithoutVersion }
+  const broken = items.filter((item) => (item?.evidence || []).includes(INSTALL_BROKEN_MARKER))
+  const installBroken = broken.length ? {
+    total: broken.length, open: broken.filter((item) => !CLOSED_STATUSES.has(item.status)).map((item) => item.id),
+    rows: versions.map((v) => ({ version: v, ids: broken.filter((item) => versionOfDate(itemReceivedOn(item), tags, version) === v).map((item) => item.id) })),
+  } : null
+  return { ok: true, total: reports.length, installBroken, open: reports.filter((item) => !CLOSED_STATUSES.has(item.status)).map((item) => item.id), rows, recurring, undated, doneWithoutVersion }
 }
 
 export function formatConsumerReportLines(trend) {
@@ -2373,6 +2487,9 @@ export function formatConsumerReportLines(trend) {
   if (trend.recurring.length) lines.push(`      同一個元件或根因第二次回來(最近 ${trend.rows.length} 版有新收的):${trend.recurring.slice(0, 6).map((group) => `${group.subject} ${group.count} 次(${group.ids.join('、')})`).join(';')}${trend.recurring.length > 6 ? ' …' : ''}`)
   if (trend.doneWithoutVersion.length) lines.push(`      做完但 doneRef 不是版號(分不了版):${trend.doneWithoutVersion.join('、')}`)
   if (trend.undated.length) lines.push(`      收到那天分不了版(沒有 source 日期,evidence 也沒有完整日期;資料夾名裡的不算),不在上面任何一版的新收裡:${trend.undated.join('、')}`)
+  const broken = trend.installBroken
+  lines.push(broken ? `      下游裝不起來 / 升不上去(共 ${broken.total} 筆、未結 ${broken.open.length}${broken.open.length ? `:${broken.open.join('、')}` : ''};不分誰先發現):${broken.rows.map((row) => `${row.version} ${row.ids.length} 件${row.ids.length ? `(${row.ids.join('、')})` : ''}`).join(' → ')}`
+    : `      下游裝不起來 / 升不上去:量不到(沒有任何一項的 evidence 有整條「${INSTALL_BROKEN_MARKER}」)`)
   return lines
 }
 
@@ -2719,6 +2836,7 @@ export function localVsCiSteps({ stepSeconds, jobs, doc, top = 10 }) {
  *   overlap   —— 檢查重疊的候選 A 步驟(overlapVerdict candidates 的 a;鍵 = job 顯示名去後綴 › 步驟名,同 defense-health/overlap/<鍵>;定義同上)。
  * 一列 = { kind, key, verdict: keep / merge / retire / move(放錯時機)/ remind(降成提醒), reason, window: { prs, runs }(判定時的窗), commit(判定時 HEAD,40 碼),
  *   fingerprint(判定時那一段定義的雜湊前 16 碼,verdictFingerprint), at }。
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲、檢查重疊、貴又零捕獲判「留」記進 `governance/defense-verdicts/verdicts.json`,被判的那一段沒變就不再列。」 sha:a2e73f262aad
  * 寫入者只有 `node scripts/lib/defense-health.mjs --record-verdict=<ci-cost|zero-catch|overlap> --key=<鍵> --verdict=<keep|merge|retire|move|remind> --reason=<理由> --prs=<n> --runs=<n>`
  *(commit 與 fingerprint 由程式算,不手填;定義在現在的 ci.yml 找不到 → 不寫)。同一個鍵多列 → 最後一列算。只有 keep 會讓候選不再列:
  * 其他四種判了要做,那一段還在且沒變 = 還沒做,照列。紀錄讀不到或形狀錯、現在的 ci.yml 讀不到 → 一列都不拿掉(讀不到 ≠ 都判過)。
@@ -2749,6 +2867,11 @@ function stepOfKey(doc, key) {
     const jobKey = Object.hasOwn(jobs, jobPart) ? jobPart : keyOf?.(jobPart)
     const step = jobKey && Array.isArray(jobs[jobKey]?.steps) ? jobs[jobKey].steps.find((item) => item?.name === stepName) : null
     if (step) return { jobKey, step }
+    // 重疊的鍵已去掉分片 / 格名後綴(jobFamily),分片寫在 name 樣板裡的 job(例:`X(${{ matrix.shard }})`)要用同一支函式去掉再比;
+    // 同一族有兩個以上 job 都有這一步 → 認不出是哪一個,不猜。
+    const family = Object.entries(jobs).filter(([jobName, job]) => jobFamily(String(job?.name ?? jobName).replace(/\$\{\{[\s\S]*?\}\}/g, '1/1')) === jobPart)
+      .map(([jobName, job]) => ({ jobKey: jobName, step: Array.isArray(job?.steps) ? job.steps.find((item) => item?.name === stepName) : null })).filter((hit) => hit.step)
+    if (family.length === 1) return family[0]
   }
   return null
 }

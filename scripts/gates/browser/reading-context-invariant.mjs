@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @font-independent: Range 與字寬只用來找一格內容的左緣(離格子左緣的距離)與右緣(靠右的欄離格子右緣的距離);靠左排的左緣、靠右排的右緣都不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/Field/field.spec.md#閱讀情境 「跟一般輸入框同位置、同寬,不外伸;離標籤欄 12 | 左右各外伸 `--field-bleed`;標籤下緣 ↔ 框上緣 4(`gap-1`)」 sha:6b9176b292db
  * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#editable 閘 「範圍裡只要有一個 InlineEdit,不能改的值**一律** `editable={false}`」 sha:96cc386a4c57

@@ -213,6 +213,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { AxeBuilder } from '@axe-core/playwright'
 import { PNG } from 'pngjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 
@@ -526,6 +527,8 @@ const WEEK_BOX_PROBE = () => {
 // ── 判定 ────────────────────────────────────────────────────────────────────
 const results = [] // { id, ok, msg }
 const instrumentFails = []
+/** 中文字型前提(BL-276):DT-tip 要中文事件標題被截斷才量得到,靠中文字寬;第一則 story 開好就確認一次,不成立 = 儀器失效 */
+let cjkFont = null
 const check = (id, ok, msg) => { results.push({ id, ok, msg }); console.log(`${ok ? '✓' : '✗'} [${id}] ${msg}`) }
 
 const zhLong = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
@@ -644,6 +647,11 @@ async function open(id, { args = null, label = id, mutate = null, density = 'md'
       },
       probe: PROBE,
     })
+    if (!cjkFont) {
+      cjkFont = await probeCjkFont(on, { within: '#storybook-root' })
+      if (!cjkFont.ok) instrumentFails.push({ cell: '中文字型前提', detail: cjkFont.instrument })
+      else console.log(describeCjkFont(cjkFont))
+    }
     if (opened.probe?.missing) { instrumentFails.push({ cell: label, detail: `靜止時 ${opened.probe.missing} 不見了` }); return null }
     return opened.probe
   } catch (error) {

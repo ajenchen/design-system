@@ -2311,6 +2311,35 @@ test('讀全部排程監看:只讀、兩批平行;0 筆靠「同一條查詢對�
     assert.equal(batches[0].length, LISTING.workflows.length * 2)
   }
 
+  // ⑤' 合併後在 main 上補跑(repository_dispatch)跟下一次 cron 等價(BL-746):補跑綠 → 歸零;補跑紅 → 照加;分支 push 的綠、讀不到的補跑都不算
+  {
+    const standInPath = /^repos\/o\/r\/actions\/workflows\/([^/]+)\/runs\?event=repository_dispatch&branch=main&per_page=5$/
+    const standInRun = (id, at, conclusion, extra = {}) => ({ ...scheduledRun(id, at, conclusion), event: 'repository_dispatch', head_branch: 'main', ...extra })
+    const listing = { ...LISTING, workflows: [{ ...DAILY, standIn: true }, WEEKLY] }
+    const readNightly = (standIn, streakTotal = 70) => {
+      const { github, calls } = fakeGitHub([[recent, runsBody(dailyRuns, 142)], [standInPath, standIn],
+        [greens, runsBody([scheduledRun(41, '2026-08-05T03:02:47Z', 'success')], 35)], [streak, runsBody([], streakTotal)], [jobs, { jobs: [] }]])
+      const out = readScheduledMonitors('o/r', { github, now: MONITOR_NOW, listing, cronAdded: CRON_ADDED })
+      assert.equal(calls.filter(path => standInPath.test(path)).length, 1, '只問收得到補跑的那一支')
+      return out.monitors['nightly.yml']
+    }
+    assert.equal(readNightly(runsBody([], 0)).nonGreenStreak, 70, '對照組:沒有補跑 = 修前的讀數')
+    const green = readNightly(runsBody([standInRun(900, '2026-10-14T09:30:00Z', 'success')]))
+    assert.equal(green.verdict, 'green')
+    assert.match(green.detail, /main 上補跑的/)
+    const red = readNightly(runsBody([standInRun(900, '2026-10-14T09:30:00Z', 'failure')]))
+    assert.equal(red.nonGreenStreak, 71, '補跑紅也是 main 上的一次沒綠')
+    const before = readNightly(runsBody([standInRun(901, '2026-10-12T09:30:00Z', 'success')]))
+    assert.equal(before.nonGreenStreak, 2, '補跑綠之後的排程又紅兩次 → 從補跑那次起算')
+    for (const bad of [runsBody([standInRun(902, '2026-10-14T09:30:00Z', 'success', { event: 'push' })]), runsBody([standInRun(903, '2026-10-14T09:30:00Z', 'success', { head_branch: 'pkg/x' })]), { ok: false, code: 502, text: '{}' }]) {
+      assert.equal(readNightly(bad).nonGreenStreak, 70, '不是 main 上的補跑、或讀不到 → 照修前')
+    }
+    // cron 停了(該跑沒跑)時,補跑的綠不能證明 cron 還活著
+    const stopped = fakeGitHub([[recent, runsBody([scheduledRun(1, '2026-10-01T07:00:00Z', 'success')], 40)], [standInPath, runsBody([standInRun(900, '2026-10-14T09:30:00Z', 'success')])],
+      [greens, runsBody([scheduledRun(1, '2026-10-01T07:00:00Z', 'success')], 1)], [meta, { state: 'disabled_inactivity', created_at: '2026-05-25T00:00:00Z' }]])
+    assert.equal(readScheduledMonitors('o/r', { github: stopped.github, now: MONITOR_NOW, listing, cronAdded: CRON_ADDED }).monitors['nightly.yml'].kind, 'stale')
+  }
+
   // ⑥ 「綠過沒有」對每一支都回 0 筆:讀取端不得自己認定「已證明」—— 只講最近幾次,不講「全部 N 次」
   //   (判定表只驗了 classify 收到 proven 之後怎麼講;這裡驗 proven 是讀取端照實算出來的,M32 參數邊界)
   {

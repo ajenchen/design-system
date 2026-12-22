@@ -282,7 +282,7 @@ if [ "$TOOL_NAME" = "Bash" ]; then
   case "$COMMAND" in
     *public-push-check.mjs*--text*) ;;
     *gh*api*repos/ajenchen/design-system/*|*gh*api*repos/ajenchen/ds-product-template/*)
-      if [ -f "${GOVERNANCE_PROJECT_DIR:-${CLAUDE_PROJECT_DIR:-.}}/scripts/tools/public-push-check.mjs" ] \
+      if [ -f "${GOVERNANCE_PROJECT_DIR:-.}/scripts/tools/public-push-check.mjs" ] \
         && grep -Eq 'repos/ajenchen/(design-system|ds-product-template)/(issues|pulls|releases)' <<<"$COMMAND" \
         && grep -Eq "(-f|-F|--field|--raw-field)[ =]?[\"']?(body|title|name)=|--input" <<<"$COMMAND"; then
         cat >&2 <<EOF

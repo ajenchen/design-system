@@ -88,6 +88,7 @@ import { dirname, isAbsolute, join } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { launchBrowserOrSkip, openStory, StoryRenderInstrumentError, requireStorybookBuild, requireFreshStorybookBuild, settleAfterInteraction, waitForFocusStable, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -134,9 +135,16 @@ const page = await context.newPage()
 
 /** --selftest 下這一頁要注入哪一種破法(每一段量測前設定;各段只打自己那一組) */
 let currentBreak = null
+/** 中文字型前提(BL-276):L13e 要中文標題換成兩行才量得到,靠中文字寬;第一則 story 開好就確認一次,不成立 = 儀器失效 */
+let cjkFont = null
 const open = async (url, waitFor) => {
   try {
     await openStory(page, `${server.origin}/${url}`, { waitFor, settleFrames: 10, notFound: server.notFound })
+    if (!cjkFont) {
+      cjkFont = await probeCjkFont(page, { within: '#storybook-root' })
+      if (!cjkFont.ok) instrument('中文字型前提', cjkFont.instrument)
+      else console.log(describeCjkFont(cjkFont))
+    }
     if (SELFTEST && currentBreak) await injectBreaks(currentBreak)
     return true
   } catch (error) {
