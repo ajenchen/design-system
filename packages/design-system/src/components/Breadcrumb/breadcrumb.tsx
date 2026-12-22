@@ -150,7 +150,7 @@ export interface BreadcrumbItemSpec {
   asChild?: boolean
   /**
    * 起始 icon(per `ui-development.md`「元件 Props 命名」:slot 只接 icon → `startIcon`)。
-   * 業界慣例:Breadcrumb 首項用 Home icon 強化視覺錨點。
+   * 首項用 Home icon,讓人一眼認出路徑的起點。
    * 內部消費 `BREADCRUMB_ICON_SIZE[size]` SSOT(sm/md=16, lg=20,對齊 uiSize.spec.md Icon Size Tier)。
    * Consumer **不傳** size,DS 統一管。
    */
