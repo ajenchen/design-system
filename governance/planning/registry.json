@@ -589,6 +589,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Evidence for work-process.md v26 (BL-782 (4)): a new 派工單 section after 適用 — every dispatch prompt (or the dispatch file it points to) carries the line 共用規則:work-process.md「派工單」, enforced by check_audit_sample_escape.sh before dispatch; findings made mid-package default to recordOnly and the next version. Records the two user quotes of 2026-12-20, the 44 ③ items without their own quote counted in 0.1.0-beta.168 (37 still open and red under the new ownQuoteProblems check), the four process violations and the two wrong coordinator instructions, the root cause (shared rules lived in the handoff folder, which 適用 forbids), the M29 owner table, the two-sided hook and merge-point controls, and the opening-files byte cap measurement. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-22-work-process-evidence-v28.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v28: the DS-repo-only scope of the state-compare receipt moves to the start of the sentence (BL-676); the per-version goal-coverage review reads GOVERNANCE_FULL_OUTPUT=1 output (BL-523 (3)); the hand-in folder layout that release:status reads to list packages handed in without a spec check (BL-744). Records where each problem was observed and the before/after output counts. Reference only; the rule lives in work-process.md."
     }
   ]
 }

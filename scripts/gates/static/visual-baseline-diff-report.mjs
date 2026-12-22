@@ -43,6 +43,7 @@ import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
 import pixelmatch from 'pixelmatch'
 import { runClosedGit } from '../../../packages/governance/src/closed-tool-execution.mjs'
+import { resolveRuntimeEvidencePath } from '../../lib/governance-runtime-evidence.mjs'
 import { PIXEL_DIFF_PCT_BUDGET } from '../../lib/visual-audit-exit-policy.mjs'
 
 // 用 fileURLToPath,不用 URL.pathname:本 repo 路徑含中文,pathname 會留著百分號編碼(2026-09-22 實測 ENOENT)
@@ -52,7 +53,8 @@ const ARGS = process.argv.slice(2)
 const arg = (flag, fallback = null) => { const i = ARGS.indexOf(flag); return i >= 0 ? ARGS[i + 1] : fallback }
 const SELFTEST = ARGS.includes('--selftest')
 const OLD_REF = arg('--old-ref', 'HEAD')
-const OUT = arg('--out', join(ROOT, '.git/governance-runtime/evidence/visual/baseline-diff'))
+// 用到才算:git worktree 的 .git 是檔不是資料夾(BL-765),位置由共用的 resolver 問 git
+const outDirectory = () => arg('--out') ?? resolveRuntimeEvidencePath({ repoRoot: ROOT, relativePath: 'visual/baseline-diff' })
 const NEW_DIR = arg('--new-dir', null)
 const OLD_DIR = arg('--old-dir', null)
 const SINCE_REF = arg('--since-ref', null)
@@ -199,6 +201,7 @@ function main() {
   if (SELFTEST) { selftest(); return }
   const scenarios = JSON.parse(readFileSync(join(ROOT, 'scripts/data/visual-assertions.json'), 'utf8')).scenarios || []
   const index = buildStoryTitleIndex(collectStoryFiles(join(ROOT, 'packages/design-system/src')))
+  const OUT = outDirectory()
   mkdirSync(OUT, { recursive: true })
   const oldDir = mkdtempSync(join(tmpdir(), 'baseline-old-'))
   const rows = []

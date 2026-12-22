@@ -2976,16 +2976,18 @@ test('BL-340 選項 B:Full suite 必過檢查 —— 名字依 mode 分流、alw
     for (const [id, other] of Object.entries(doc?.jobs ?? {})) {
       if (file === 'ci.yml' && id === FULL_SUITE_JOB) continue
       const one = expectedCiJobNames({ jobs: { [id]: { name: other?.name, strategy: other?.strategy } } }, { scopeCondition: null })
-      if (one.names) continue
-      if (/bytes/.test(one.why ?? '')) { tooLong.push(`${file} ${id}:${one.why}`); continue }
-      // 只有 include 的 matrix(expectedCiJobNames 不展):名字裡的 ${{ matrix.x }} 逐筆代換 include 的值,同樣量長度
+      // 展開後的每個名字在這裡直接量一次(BL-522 補審 (a)):不只靠 expectedCiJobNames 自己的上限判斷
+      if (one.names) { tooLong.push(...one.names.filter((name) => Buffer.byteLength(name, 'utf8') > GITHUB_JOB_NAME_MAX_BYTES).map((name) => `${file} ${id}:${name}`)); continue }
+      if (one.reason === 'job-name-too-long') { tooLong.push(`${file} ${id}:${one.why}`); continue }
+      // 只有 include 的 matrix(expectedCiJobNames 不展):名字裡的 ${{ matrix.x }} 逐筆代換 include 的值,同樣量長度;
+      // 名字沒有運算式時 GitHub 把 include 那一筆的值接在後面「名字 (值, 值)」(BL-522 補審 (c):量模板本身會少算這一截)
       const include = other?.strategy?.matrix?.include
       const keys = Object.keys(other?.strategy?.matrix ?? {})
       const template = String(other?.name ?? id)
       const expressions = [...template.matchAll(/\$\{\{\s*([^}]*?)\s*\}\}/g)].map((m) => m[1])
       if (Array.isArray(include) && keys.length === 1 && expressions.every((e) => /^matrix\.[\w-]+$/.test(e))) {
         for (const row of include) {
-          const name = template.replace(/\$\{\{\s*matrix\.([\w-]+)\s*\}\}/g, (_, key) => String(row?.[key]))
+          const name = expressions.length ? template.replace(/\$\{\{\s*matrix\.([\w-]+)\s*\}\}/g, (_, key) => String(row?.[key])) : `${template} (${Object.values(row ?? {}).join(', ')})`
           if (Buffer.byteLength(name, 'utf8') > GITHUB_JOB_NAME_MAX_BYTES) tooLong.push(`${file} ${id}:${name}`)
         }
         continue

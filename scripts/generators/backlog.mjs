@@ -5,9 +5,10 @@
  * @implements-reviewed 2026-12-15: 相容政策段這版加的是規則 1 的「外部套件換大版的宣告」一條(「`externalMajors`」「有沒有 `fix` 都要寫」),是條目上給升版指令讀的欄位;本程式守「done 的待辦要有帳本條目」,判定不用改
  * @implements-reviewed 2026-12-20: 相容政策段只在「發布說明與消費端」第一句前後加段落標記「<!-- release-notes:start -->」「<!-- release-notes:end -->」並在那一句後換行(BL-328 / G-29:讓 release-github-release.mjs 的 @takes-over 只圈那一句),規則文字一字未改,本檔判定不用改
  * @implements AGENTS.md#自主執行 canonical 「③ user 明確要求(附原話 檔:行)」 sha:ca7e5f2b251f
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「協調者寫回 `review`(`governance/backlog/README.md` 第 11 條)」 sha:4bf51300b546
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「協調者寫回 `review`(`governance/backlog/README.md` 第 11 條)」 sha:52696e479700
  * @implements-reviewed 2026-12-16: 「每一包」v21(BL-509 (2))第 1 點加「交件另附逐狀態對照收據」、第 2 點加「有逐狀態對照收據的,逐處差異判原因跟規格對不對得上,對不上 = 做錯」、第 7 點例外加「`scripts/tools/state-compare.mjs` 除外」;本檔引的那句一字未改,判定不用改
  * @implements-reviewed 2026-12-16: 合回 quotes(v19)後 gate-reachability「改到的句子要有著落」逐句交代:第 2 點那一句因句尾加「同時逐列判草稿的」三欄而整句算改到;本檔 quoteCoverageProblems 對已結的 user 類項(coverageRequirement 為 closed)逐列要 review.verdict 為做到,沒寫回 → --check 紅,這是寫回 review 的下限。未結項的判定、核對報告第一張表的樣子、逐列判草稿三欄本檔量不到,登 textOnlyRules
+ * @implements-reviewed 2026-12-22: 住處「v28(2026-12-22)」「每一包」第 1 點把逐狀態對照那一句的範圍移到句首(「(到「紅」為止 DS repo 專用;使用端照「本機檢查」5 項)改到預覽看得見的元件原始碼」,句尾的「(DS repo 專用)」拿掉,BL-676),句末加「交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`」(BL-744);本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
  * @gate-contract
  *   保證: 待辦正本 governance/backlog/items.json 欄位合 schema、同一根因 / 同一句原話只有一項、user 的時機保留寫成 userHold、
  *         待辦只住這裡(單一住處)、做完的對到變更帳本、給 user 的視圖是最新的;user 類待辦的原話每一句逐字、照順序列在逐句覆蓋表,

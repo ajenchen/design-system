@@ -1046,12 +1046,6 @@
         "rejects": "hook 邏輯本體(住 ds-canonical/hooks)"
       },
       {
-        "path": ".ignore",
-        "kind": "file",
-        "category": "root-config",
-        "accepts": "rg / fd 預設略過的路徑 = 本檔推出的生成輸出(BL-495;內容由 renderGeneratedOutputIgnore 產生、repository-hygiene-invariant R11 擋)"
-      },
-      {
         "path": ".storybook",
         "kind": "directory",
         "category": "product-source",
@@ -1133,6 +1127,12 @@
         "kind": "file",
         "category": "root-config",
         "accepts": "Git 忽略規則"
+      },
+      {
+        "path": ".ignore",
+        "kind": "file",
+        "category": "root-config",
+        "accepts": "rg / fd 預設略過的路徑 = 本檔推出的生成輸出(BL-495;內容由 renderGeneratedOutputIgnore 產生、repository-hygiene-invariant R11 擋)"
       },
       {
         "path": ".node-version",
