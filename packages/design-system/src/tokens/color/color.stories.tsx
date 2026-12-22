@@ -176,7 +176,7 @@ export const Surface: Story = {
   parameters: {
     docs: {
       description: {
-        story: '從下到上依序是頁面、內容區和浮層。遮罩、提示框與照片上的按鈕另有專用底色。',
+        story: '從下到上依序是頁面、內容區和浮層。遮罩與提示框另有專用底色。',
       },
     },
   },
@@ -187,7 +187,7 @@ export const Surface: Story = {
         <SwatchBg bg="var(--surface)"        bordered token="bg-surface"        desc="卡片、側欄、表格" />
         <SwatchBg bg="var(--surface-raised)" bordered token="bg-surface-raised" desc="對話框、浮動面板、選單" />
       </div>
-      <div className="grid grid-cols-3 gap-[var(--layout-space-loose)]">
+      <div className="grid grid-cols-2 gap-[var(--layout-space-loose)] max-w-sm">
         <SwatchBg bg="var(--overlay)" bordered token="bg-overlay" desc="對話框後方的遮罩" />
         <ExampleGroup>
           <div className="h-14 w-full rounded-md flex items-center justify-center" style={{ background: 'var(--tooltip)' }}>
@@ -196,12 +196,6 @@ export const Surface: Story = {
           <SpecLabel as="div" className="font-mono">bg-tooltip</SpecLabel>
           <SpecLabel as="div">提示框的不透明底色</SpecLabel>
         </ExampleGroup>
-        {/* 半透明的白,墊在深色上才看得出透明度 */}
-        <SwatchBg
-          bg="linear-gradient(var(--surface-on-photo), var(--surface-on-photo)), var(--tooltip)"
-          token="bg-surface-on-photo"
-          desc="照片、影片上的按鈕"
-        />
       </div>
     </div>
   ),
