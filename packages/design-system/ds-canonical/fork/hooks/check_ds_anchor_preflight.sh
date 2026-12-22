@@ -18,8 +18,8 @@
 # 結果 2026-05-26 product-workspace App.tsx mock-drift 沒被攔 → user 抓「肌肉沒長出來」。
 # 本 hook 將「propose / write 視覺結構 前必 grep DS spec.md / canonical story」從 mindset 升 mechanical。
 #
-# Detection:scan transcript 過去 ~30 turns:
-#   (a) 有 Grep / Read tool call hit `node_modules/@qijenchen/design-system/src/**/*.spec.md` OR
+# Detection:scan transcript 過去 ~30 turns(子代理在副本裡寫檔時 = 子代理自己的對話紀錄,run-provider-hook.mjs siblingWriterTranscript):
+#   (a) 有 Grep / Read tool call(或 shell 的 cat / sed -n / grep … 讀檔)hit `node_modules/@qijenchen/design-system/src/**/*.spec.md` OR
 #       `**/*.stories.tsx`(canonical baseline) → PASS
 #   (b) 無 → P0 BLOCKER(exit 2),並在 stderr 印出「grep canonical → 3-column owner table」的修法。
 #
@@ -175,8 +175,11 @@ CANONICAL_TRACE=$(printf '%s' "$RECENT_TRANSCRIPT" | \
     .message.content // empty |
     if type == "array" then
       (.[]? | select(.type == "tool_use") |
-        select(.name == "Grep" or .name == "Read" or .name == "Glob") |
-        .input | tostring)
+        if .name == "Grep" or .name == "Read" or .name == "Glob" then (.input | tostring)
+        # 用 shell 讀也是讀(BL-798:自動模式下多半用 cat / sed -n / grep 讀檔);只收「讀檔指令 … 規格 / 範例路徑」那一段,git add 那種只提到路徑的不算
+        elif .name == "Bash" then ((.input.command? // "") | strings
+          | [match("(^|[\\s;&|(])(cat|sed\\s+-n|head|tail|less|awk|grep|rg|git\\s+(-C\\s+\\S+\\s+)?(show|grep))\\s[^;&|\\n]*node_modules/@qijenchen/design-system/src/[^;&|\\n]*\\.(spec\\.md|stories\\.tsx)"; "g").string] | join("\n"))
+        else empty end)
     else empty
     end' 2>/dev/null) || governance_hook_integrity_fail 'DS anchor transcript query failed'
 HAS_CANONICAL_READ=$(printf '%s' "$CANONICAL_TRACE" | \

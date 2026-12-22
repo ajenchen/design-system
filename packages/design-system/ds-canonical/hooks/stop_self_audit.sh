@@ -17,7 +17,8 @@
 # @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
 # @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#引原話或規格行當依據前 「拿 user 舊話當理由去擋 / 撤回 / 擴大這次的工作時,先寫一行「原題:」」 sha:2462ec4c026c
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「停在該處、在完成報告寫明擋在哪一步與理由,也不轉交 user 代打」 sha:85332b8248b2
-# @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7 「兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳」 sha:3fc4b36fe3b3
+# @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7 「兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳」 sha:2685c3807569
+# @implements-reviewed 2026-12-22: BL-522 (2) Step 7「傳輸」只加一句「工具名照登記這兩支 hook 的那個 provider 寫;別的 provider 用自己對等的工具」,先試哪條、兩條都不通才轉傳的要求一字未改;判定不變
 # @implements-reviewed 2026-12-19: Step 7 傳輸那句前面加了「本機桌面 session 第一步就走」(由 check_session_message_route.sh 寫入前守);被拒後依序試兩條、兩條都不通才轉傳那段字沒變,Mechanism 10 判定不用改
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」 sha:92ada94b52ab
 # @implements-reviewed 2026-12-20: M20 Sub-rule M33 的 Rule 句改成「寫的當下自查」+ Mechanism 11b(BL-760 hook3b 讓只提醒的 Mechanism 11 退場);本檔宣告實作的「要「發版」前…自我稽核紀錄」那一句沒變,Mechanism 12 判定不變
@@ -129,8 +130,10 @@ if [ -n "$PEER_PROVIDER$PEER_CLI$PEER_LOCAL_EXECUTABLE$PEER_REPLY_PREFIX" ] \
   fi
 fi
 
-json_array_to_ere() {
-  node -- "$HOOK_DIR/lib/provider-marker-regex.mjs" discovery "$1" 2>/dev/null
+json_array_to_ere() {  # 用 jq 不用 node:每次 Stop 都要跑,node 啟動一次約 50 毫秒、jq 約 5 毫秒(BL-641)
+  jq -enr --arg raw "$1" '$raw | fromjson
+    | if type == "array" and length > 0 and all(.[]; type == "string" and length > 0)
+      then map(gsub("(?<c>[.*+?^${}()|\\[\\]\\\\])"; "\\\(.c)")) | join("|") else error("invalid markers") end' 2>/dev/null
 }
 
 PEER_DISCOVERY_RE=""
@@ -153,10 +156,11 @@ U8C_CONT="[$(printf '\200')-$(printf '\277')]"
 U8C="([$(printf '\001')-$(printf '\177')]|[$(printf '\302')-$(printf '\337')]${U8C_CONT}|[$(printf '\340')-$(printf '\357')]${U8C_CONT}{2}|[$(printf '\360')-$(printf '\364')]${U8C_CONT}{3})"
 
 governance_hash_prefix() {
-  if command -v shasum >/dev/null 2>&1; then
-    shasum -a 256 | awk '{print substr($1, 1, 16)}'
-  elif command -v sha256sum >/dev/null 2>&1; then
+  # sha256sum 先:shasum 是 perl 腳本,啟動約 20 毫秒,每次 Stop 至少算一次(BL-641)
+  if command -v sha256sum >/dev/null 2>&1; then
     sha256sum | awk '{print substr($1, 1, 16)}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 | awk '{print substr($1, 1, 16)}'
   else
     governance_hook_integrity_fail 'self-audit SHA-256 command is unavailable'
   fi
@@ -187,12 +191,22 @@ HASH_PROBE=$(printf 'self-audit-integrity-probe' | governance_hash_prefix) \
 TURN_MARKS=""
 WAKE_START_LINE=0
 REPLY_START_LINE=0
+# USER_SAID_LINES = user 本人說過話的每一行(回合起點那種 human + 回合中途送來的 queued_command);只給「user 說了什麼」用,
+# 不移動切片。TURN_USER_TEXT = 本回合 user 說的每一句(起點那一筆 + 之後送來的;BL-700,先前只讀起點那一筆,中途說的整則看不到)。
+USER_SAID_LINES=""
+TURN_USER_TEXT=""
 if [ -n "${TRANSCRIPT_PATH:-}" ] && [ -f "${TRANSCRIPT_PATH:-}" ]; then
   TURN_MARKS=$(governance_turn_marks "$TRANSCRIPT_PATH") \
     || governance_hook_integrity_fail 'self-audit turn boundary classification failed'
   LAST_USER_LINE=$(governance_turn_last "$TURN_MARKS" human)
   WAKE_START_LINE=$(governance_turn_last "$TURN_MARKS" human wake)
   REPLY_START_LINE=$(governance_turn_last "$TURN_MARKS" human wake feedback meta)
+  QUEUED_HUMAN_LINES=$(governance_queued_human_lines "$TRANSCRIPT_PATH") \
+    || governance_hook_integrity_fail 'self-audit queued user message classification failed'
+  USER_SAID_LINES=$(printf '%s\n%s\n' "$(governance_turn_lines "$TURN_MARKS" human)" "$QUEUED_HUMAN_LINES" | grep -E '^[0-9]+$' | sort -n)
+  if [ "${LAST_USER_LINE:-0}" -gt 0 ]; then
+    TURN_USER_TEXT=$(governance_texts_at_lines "$TRANSCRIPT_PATH" $(awk -v from="$LAST_USER_LINE" '$1 >= from + 0' <<< "$USER_SAID_LINES"))
+  fi
 fi
 
 # `THIS_TURN_TOOLS` = 本回合(LAST_USER_LINE 之後)的 transcript 切片:驗證、擋下、推播 / 提問這類「做過什麼」的證據。
@@ -503,16 +517,11 @@ fi
 #   (3) 整段沒有「原題:」。只引不限制、限制但沒引原話,一律放行。
 # 用 LC_ALL=C + 字面子字串(index/substr):hook 在 C locale 跑,多位元組字元放進 [^」] 會被切成單一位元組而失準。
 QUOTE_LIMIT_RE='不動|不改|撤回|擱置|不准|不得|一律不|改回原樣'
-QUOTE_CUR_USER=""
-if [ -n "${TRANSCRIPT_PATH:-}" ] && [ -f "${TRANSCRIPT_PATH:-}" ] && [ "${LAST_USER_LINE:-0}" -gt 0 ]; then
-  QUOTE_CUR_USER=$(sed -n "${LAST_USER_LINE}p" "$TRANSCRIPT_PATH" 2>/dev/null | \
-    jq -r '.message.content as $c | if ($c|type)=="string" then $c else ($c[]?.text // empty) end' 2>/dev/null)
-fi
 if [ -n "$LAST_ASSISTANT" ] \
   && LC_ALL=C grep -qF '「' <<< "$LAST_ASSISTANT" \
   && LC_ALL=C grep -qE "$QUOTE_LIMIT_RE" <<< "$LAST_ASSISTANT" \
   && ! LC_ALL=C grep -qE '原題(:|：)' <<< "$LAST_ASSISTANT" \
-  && CUR_USER="$QUOTE_CUR_USER" LC_ALL=C awk -v R="$QUOTE_LIMIT_RE" '
+  && CUR_USER="$TURN_USER_TEXT" LC_ALL=C awk -v R="$QUOTE_LIMIT_RE" '
     function strip(t,   a, b, out) {
       out = ""
       while ((a = index(t, "「")) > 0) {
@@ -1176,7 +1185,7 @@ if [ -f "$RELEASE_SELF_AUDIT_SCRIPT" ] && [ ! -L "$RELEASE_SELF_AUDIT_SCRIPT" ];
   RSA_FROM="${LAST_USER_LINE:-0}"
   RSA_SLICE=""
   RSA_REPLY="$LAST_ASSISTANT"
-  RSA_USER=""
+  RSA_USER='[]'  # 本回合 user 說的每一句各一格(JSON 陣列;接成一段就認不出單獨一句「發版」,BL-700)
   if [ -n "${TRANSCRIPT_PATH:-}" ] && [ -f "${TRANSCRIPT_PATH:-}" ] && [ "$RSA_FROM" -gt 0 ]; then
     RSA_FEEDBACK_LINES=$(governance_turn_lines "$TURN_MARKS" feedback meta | awk -v from="$RSA_FROM" '$1 > from + 0' | tr '\n' ' ')
     if [ -n "$RSA_FEEDBACK_LINES" ]; then
@@ -1188,10 +1197,6 @@ if [ -f "$RELEASE_SELF_AUDIT_SCRIPT" ] && [ ! -L "$RELEASE_SELF_AUDIT_SCRIPT" ];
     RSA_SLICE=$(tail -n +$((RSA_FROM + 1)) "$TRANSCRIPT_PATH" 2>/dev/null)
     RSA_REPLY="$(governance_assistant_text_after "$TRANSCRIPT_PATH" "$RSA_FROM")
 ${LAST_ASSISTANT}"
-    RSA_USER=$(sed -n "${LAST_USER_LINE}p" "$TRANSCRIPT_PATH" 2>/dev/null | jq -r '
-      .message.content as $c
-      | if ($c | type) == "string" then $c
-        else ([$c[]? | select(type == "object" and .type == "text") | (.text? | strings)] | join("\n")) end' 2>/dev/null)
   fi
   RSA_SCAN=0
   LC_ALL=C grep -qE '「|『|“' <<< "$RSA_REPLY" && RSA_SCAN=1
@@ -1199,6 +1204,11 @@ ${LAST_ASSISTANT}"
     RSA_SCAN=1
   fi
   if [ "$RSA_SCAN" = "1" ]; then
+    if [ "${LAST_USER_LINE:-0}" -gt 0 ]; then
+      RSA_USER=$(awk -v from="$LAST_USER_LINE" '$1 >= from + 0' <<< "$USER_SAID_LINES" | while read -r line; do
+        governance_texts_at_lines "$TRANSCRIPT_PATH" "$line" | jq -Rs .
+      done | jq -sc .) || governance_hook_integrity_fail 'release self-audit user messages could not be encoded'
+    fi
     RSA_CHANNELS='{"delivered":[],"options":[]}'
     if [ -n "$RSA_SLICE" ]; then
       RSA_CHANNELS=$(jq -R -s -c '
@@ -1215,7 +1225,7 @@ ${LAST_ASSISTANT}"
           }' <<< "$RSA_SLICE") \
         || governance_hook_integrity_fail 'release self-audit channel extraction failed'
     fi
-    RSA_INPUT=$(jq -nc --arg reply "$RSA_REPLY" --arg user "$RSA_USER" --argjson channels "$RSA_CHANNELS" \
+    RSA_INPUT=$(jq -nc --arg reply "$RSA_REPLY" --argjson user "$RSA_USER" --argjson channels "$RSA_CHANNELS" \
       '{reply: $reply, currentUser: $user, delivered: $channels.delivered, options: $channels.options}') \
       || governance_hook_integrity_fail 'release self-audit input could not be encoded'
     RSA_OUT=$(node "$RELEASE_SELF_AUDIT_SCRIPT" stop-check <<< "$RSA_INPUT" 2>/dev/null)
@@ -1247,12 +1257,7 @@ if [ -n "$LAST_ASSISTANT" ]; then
   ASK_ROUTE_ROOT="$(governance_corpus_root 2>/dev/null)" \
     || governance_hook_integrity_fail 'ask-route SSOT repository root is unavailable'
   # 本回合 user 原話(BL-330):小標題若只是在複述 user 的問題,不算請 user 決定 —— 判法在 lib/ask-route.mjs restatedHeadingLines。
-  ASK_ROUTE_USER_TEXT=""
-  if [ -n "${TRANSCRIPT_PATH:-}" ] && [ -f "${TRANSCRIPT_PATH:-}" ] && [ "${LAST_USER_LINE:-0}" -gt 0 ]; then
-    ASK_ROUTE_USER_TEXT=$(sed -n "${LAST_USER_LINE}p" "$TRANSCRIPT_PATH" | jq -r '
-      (.message.content? // "") | if type == "string" then . elif type == "array" then ([.[]? | select(type == "object" and .type? == "text") | .text? // empty] | join("\n")) else "" end' 2>/dev/null) \
-      || ASK_ROUTE_USER_TEXT=""
-  fi
+  ASK_ROUTE_USER_TEXT="$TURN_USER_TEXT"
   # 經環境變數交進去:Harness 守門不准 node 呼叫後面接任何 < 轉向(分不出是不是從 stdin 讀程式碼),fd 3 的 here-string 會被當成 stdin 程式碼擋下
   export ASK_ROUTE_USER_TEXT
   ASK_ROUTE_OUT=$(printf '%s' "$LAST_ASSISTANT" | node -- "$HOOK_DIR/lib/ask-route.mjs" --root "$ASK_ROUTE_ROOT" --user-text-env ASK_ROUTE_USER_TEXT 2>/dev/null)
@@ -1612,6 +1617,8 @@ push_tool_surface() {
 push_call_evidence() {
   local transcript="${1:-}"
   [ -n "$transcript" ] && [ -f "$transcript" ] || { echo none; return 0; }
+  # 整份紀錄沒出現過這個名字 = 從沒呼叫過;不必啟動 python(BL-641,每次 Stop 省約 30 毫秒)
+  grep -qF '"PushNotification"' "$transcript" || { echo none; return 0; }
   command -v python3 >/dev/null 2>&1 || {
     # 沒有 python3:退回舊的兩段式比對(只分得出 observed / none)
     if grep -qE '"type"[[:space:]]*:[[:space:]]*"tool_use"[^}]*"name"[[:space:]]*:[[:space:]]*"PushNotification"|"name"[[:space:]]*:[[:space:]]*"PushNotification"[^}]*"type"[[:space:]]*:[[:space:]]*"tool_use"' "$transcript" 2>/dev/null; then
@@ -1814,28 +1821,18 @@ if [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ]; then
   # 而且每次 Stop 都重算、重寫一次警告 —— 2026-12-13 晚上 user 睡著後只說過兩句,每則背景通知仍被注入
   # 「User trigger-phrase 累計 N 次」「Topic「hook」repeated Nx」,次數由 11 一路長到 47。
   # 判法:回合分類共用 lib/_turn_boundary.sh(human = user 本人);
-  #   計數 = 最近 200 行裡的 human 紀錄;
+  #   計數 = 最近 200 行裡 user 本人說的話(human 紀錄 + 回合中途送來的 queued_command,BL-700);
   #   提醒 = 最後一個 human 之後還沒有背景通知 / 別的代理訊息 / hook 回饋(= 這一句之後的第一次 Stop),而且這一句本身含觸發字 / 該主題字。
   M3_TOTAL_LINES=$(wc -l < "$TRANSCRIPT_PATH" 2>/dev/null | tr -d ' ')
   M3_WINDOW_START=$(( ${M3_TOTAL_LINES:-0} - 199 ))
   [ "$M3_WINDOW_START" -lt 1 ] && M3_WINDOW_START=1
-  M3_HUMAN_LINES=$(governance_turn_lines "$TURN_MARKS" human | awk -v s="$M3_WINDOW_START" '$1 >= s' | tr '\n' ' ')
-  m3_texts() {  # stdin = transcript 的若干行;印出 user 訊息文字
-    jq -R -r 'fromjson? | select(type == "object") | (.message? // {}) | .content? // empty
-      | if type == "string" then . else (.[]? | select(type == "object") | .text? // empty | strings) end' 2>/dev/null
-  }
-  USER_MSGS=""
-  if [ -n "${M3_HUMAN_LINES// /}" ]; then
-    USER_MSGS=$(tail -n +"$M3_WINDOW_START" "$TRANSCRIPT_PATH" 2>/dev/null \
-      | awk -v s="$M3_WINDOW_START" -v lines="$M3_HUMAN_LINES" \
-          'BEGIN { n = split(lines, a, " "); for (i = 1; i <= n; i++) want[a[i]] = 1 } ((NR + s - 1) in want)' \
-      | m3_texts)
-  fi
+  USER_MSGS=$(governance_texts_at_lines "$TRANSCRIPT_PATH" $(awk -v s="$M3_WINDOW_START" '$1 >= s + 0' <<< "$USER_SAID_LINES"))
   M3_LATEST_HUMAN=""
   M3_FRESH_HUMAN=0
-  if [ "${LAST_USER_LINE:-0}" -gt 0 ] && [ "$LAST_USER_LINE" -gt "$(governance_turn_last "$TURN_MARKS" wake feedback)" ]; then
+  M3_LAST_SAID=$(tail -n 1 <<< "$USER_SAID_LINES")
+  if [ "${M3_LAST_SAID:-0}" -gt "$(governance_turn_last "$TURN_MARKS" wake feedback)" ]; then
     M3_FRESH_HUMAN=1
-    M3_LATEST_HUMAN=$(sed -n "${LAST_USER_LINE}p" "$TRANSCRIPT_PATH" 2>/dev/null | m3_texts)
+    M3_LATEST_HUMAN=$(governance_texts_at_lines "$TRANSCRIPT_PATH" "$M3_LAST_SAID")
   fi
 
   # Detect M13/M19-style trigger phrases repeated across turns

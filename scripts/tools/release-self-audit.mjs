@@ -65,7 +65,7 @@
  *        exit 0 = 零未解;1 = 有未解(紀錄照寫,stop-check 會引用它列的項目);2 = 寫不出紀錄(儀器失效)
  *   node scripts/tools/release-self-audit.mjs verify [--json]   讀現有紀錄、對現在的 HEAD 驗 (a)(b)(c);exit 0 / 1
  *   node scripts/tools/release-self-audit.mjs stop-check        給 Stop hook 用:stdin 一個 JSON
- *        {reply, delivered[], options[], currentUser};exit 0 = 放行、2 = 擋(stdout 帶 reason)、1 = 輸入壞掉
+ *        {reply, delivered[], options[], currentUser(一句,或本回合每一句一格的陣列)};exit 0 = 放行、2 = 擋(stdout 帶 reason)、1 = 輸入壞掉
  */
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
@@ -353,16 +353,20 @@ export function consentRequestInSentence(sentence, policy = loadConsentPolicy(),
 }
 
 /**
- * @param {{reply?: string, delivered?: string[], options?: string[], currentUser?: string}} input
+ * @param {{reply?: string, delivered?: string[], options?: string[], currentUser?: string | string[]}} input
+ *        currentUser 是陣列 = 本回合 user 說的每一句(回合中途也會送來,BL-700):一句一句判,不接成一段 ——「發版」接在別句後面就不是單獨的同意了。
  * @param {{narrowing?: boolean, directModifier?: boolean}} [rules] 規則開關,只給對照組用(見 consentRequestInSentence);正式呼叫不傳
  * @returns {{asking: boolean, acknowledged?: boolean, matches: Array<{channel: string, sentence: string, phrase: string}>}}
  */
 export function detectConsentRequest({ reply = '', delivered = [], options = [], currentUser = '' } = {}, policy = loadConsentPolicy(), { narrowing = true, directModifier = true } = {}) {
   // 受理排除只看 user 自己打的字(BL-014 同族):本輪「user 訊息」其實是背景通知 / 跨 session / 代理訊息時,裡面的「發版」
   // 不是 user 剛說的同意,AI 回覆若在要同意照樣要看紀錄。
-  if (typeof currentUser === 'string' && currentUser.trim()
-    && classifyConsentPrompt(userVoiceOfPrompt(currentUser, policy), policy).verdict === 'consent') {
-    return { asking: false, acknowledged: true, matches: [] }
+  // 從最後一句往前看:先遇到同意 = 在受理;先遇到「先不要發 / 等…再發」= 前面的同意不算;其他的話跳過。
+  for (const said of (Array.isArray(currentUser) ? currentUser : [currentUser]).slice().reverse()) {
+    if (typeof said !== 'string' || !said.trim()) continue
+    const { verdict } = classifyConsentPrompt(userVoiceOfPrompt(said, policy), policy)
+    if (verdict === 'consent') return { asking: false, acknowledged: true, matches: [] }
+    if (verdict === 'withdraw' || verdict === 'deferred') break
   }
   const matches = []
   const scan = (channel, text) => {

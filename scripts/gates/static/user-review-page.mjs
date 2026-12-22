@@ -22,17 +22,18 @@
  * 接手(meta-patterns M7 子規則「接手不取代」):這份頁原本由 AI 照下面那段規則手寫,改由本檔產生骨架後,那段每一句不是機器擋
  * (本檔 / review-page-guard.mjs 的 @implements 引文)就是 AI 仍要做(failure-class-registry.json textOnlyRules 帶 quote 的列)。
  * @takes-over packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目」 sha:d5606223b45e
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目」 sha:d5606223b45e
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放」 sha:d5606223b45e
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「字型邊緣差異由 AI 逐張自查」 sha:d5606223b45e
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每張「之後」圖附量到的數字對規則」 sha:d5606223b45e
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「候選與分類由 `node scripts/gates/static/user-review-page.mjs` 從 PR 對上一個發布 tag 的差異機器算出,不給看的理由寫在帳本條目 `reviewPage` 欄、驗得過才不上頁(欄位 → `references/props-naming.md`「相容政策」發版說明登記規則第 6 條)。」 sha:d5606223b45e
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「查證頁 / 對照頁 / 研究頁同一條範圍」 sha:d5606223b45e
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「基準圖候選也由同一支 `scripts/gates/static/user-review-page.mjs` 算(上一個發布 tag 以來有變的每一張),不給看的理由同樣寫帳本 `reviewPage`。」 sha:d5606223b45e
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「禁止只丟代號」 sha:d5606223b45e
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「非寫不可的識別碼(檔名、編號、指令)緊跟中文解釋(memory 同檔 Sub-rule 1)。」 sha:d5606223b45e
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「檢視頁與決策頁的「要你決定」每一題標目標版本(這一版的改動由它代表 = 這一版;其餘照待辦那一項排程欄的「排 版號」;都沒有 = 沒標目標版本),頁上可以有別版的題目。」 sha:d5606223b45e
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目」 sha:be59fe444d87
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目」 sha:be59fe444d87
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放」 sha:be59fe444d87
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「字型邊緣差異由 AI 逐張自查」 sha:be59fe444d87
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每張「之後」圖附量到的數字對規則」 sha:be59fe444d87
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「候選與分類由 `node scripts/gates/static/user-review-page.mjs` 從 PR 對上一個發布 tag 的差異機器算出,不給看的理由寫在帳本條目 `reviewPage` 欄、驗得過才不上頁(欄位 → `references/props-naming.md`「相容政策」發版說明登記規則第 6 條)。」 sha:be59fe444d87
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「查證頁 / 對照頁 / 研究頁同一條範圍」 sha:be59fe444d87
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「基準圖候選也由同一支 `scripts/gates/static/user-review-page.mjs` 算(上一個發布 tag 以來有變的每一張),不給看的理由同樣寫帳本 `reviewPage`。」 sha:be59fe444d87
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「禁止只丟代號」 sha:be59fe444d87
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「非寫不可的識別碼(檔名、編號、指令)緊跟中文解釋(memory 同檔 Sub-rule 1)。」 sha:be59fe444d87
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「檢視頁與決策頁的「要你決定」每一題標目標版本(這一版的改動由它代表 = 這一版;其餘照待辦那一項排程欄的「排 版號」;都沒有 = 沒標目標版本),頁上可以有別版的題目。」 sha:be59fe444d87
+ * @implements-reviewed 2026-12-22: 段落第 4 點加三句 —— 傳檔工具送頁也擋、派代理做頁時派工單直接寫產生器指令、發布後在網址用手機寬度看(BL-725);本檔是那條產生器指令本身,引的各句沒變,判定不用改
  * @implements-reviewed 2026-12-16: 段落第 1 點把目標版本的來源從待辦標題的「目標 版號」改成待辦那一項排程欄的「排 版號」(同一個值只留一種讀法):判定 decisionVersion 與「已定案、下一版做」那一行改讀 scripts/lib/schedule-deferral.mjs scheduledVersionLabel,selftest「預定版本只讀排程欄」對照組(標題寫一版、排程欄寫另一版 → 照排程欄);第 1 點「DS repo 專用」那一句同步改寫法(textOnlyRules quote 同步);其餘引文的判定不用改
  * @implements-reviewed 2026-12-15: 段落第 1 點改成「每一題標目標版本」「頁上可以有別版的題目」(BL-540 依 source[2] 撤回「別版的待決題不放」):判定在 decisionsByVersion / run()(selftest「BL-540」兩面);轉述只答那一版與「它改的規格」由 AI 做(textOnlyRules);同日第 1 點再加一句「DS repo 專用」與使用端替代做法(本產生器只在 DS repo;使用端由 AI 逐題標版本、寫出它改的規格),本檔判定不變;其餘引文的判定不用改
  * @implements-reviewed 2026-12-08: 段落加了第 6 點「頁面要有手機版面」(骨架加 viewport 與長字換行、selftest 兩面)與「整頁的字(產生器寫死的字與 AI 填的說明都算)」(產生器寫死的字還不符,BL-328 待修);原有五條引文的判定不用改
@@ -108,8 +109,9 @@
  *   node scripts/gates/static/user-review-page.mjs --selftest
  *   node scripts/gates/static/user-review-page.mjs --page --out=<html> --images=<json>       {"<項目 id>": [{ "src", "caption", "width"? }]}(width = 顯示寬,兩倍解析度的圖填像素寬的一半) 補充的圖只能這樣放進骨架(ai-note 不准放圖)
  * 寫入當下另有 check_review_page_publish.sh(發布前同一套判定,hooks/lib/review-page-guard.mjs)。
- * 受保護的發布路:claude-artifacts publish_version / publish_files / edit_version、Claude Docs batch / update / create。
- * 不受保護(寫明,不假裝有):聊天回覆裡的圖與連結(回覆文字沒有 PreToolUse 可掛)、推播(只帶一句話與連結)、upload_asset 上傳的素材
+ * 受保護的發布路:claude-artifacts publish_version / publish_files / edit_version、Claude Docs batch / update / create、
+ * 傳檔工具 SendUserFile(BL-725:像檢視頁的 .html 一律擋,產生器出的也擋 —— 手機的檔案檢視只顯示原始碼)。
+ * 不受保護(寫明,不假裝有):聊天回覆裡的圖與連結(回覆文字沒有 PreToolUse 可掛)、推播(只帶一句話與連結)、upload_asset 上傳的素材與傳檔送的圖
  * (只是圖檔,要進頁面仍得經產生器的 --images)、Netlify 預覽連結本身(那是產品,不是檢視頁)。hook 只在 Claude Code 生效,且要合進 main、
  * 主資料夾同步之後才生效;其他 provider 與這之前發的頁不受它保護。
  */

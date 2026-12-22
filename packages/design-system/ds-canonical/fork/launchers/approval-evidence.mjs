@@ -69,19 +69,44 @@ function toolResultText(content) {
 // 放大視窗不放寬任何判準,只是把判準本來就該讀到的輸入還原;檔案本來就整份讀進記憶體,額外成本只有解析。
 const TRANSCRIPT_PARSE_WINDOWS = [4, 16, 64, 256].map((mib) => mib * 1024 * 1024)
 
-// 送進模型的那則 prompt 由誰送(BL-NEW cronconsent,2026-12-18):Claude Code 在每一筆 prompt 紀錄上寫來源欄位。
-// 對照(本機紀錄實測,2.1.33x–2.1.347):user 打的 = turnOrigin "human"(桌面 promptSource "sdk"、CLI "typed" / "queued",
-// origin.kind "human")。確認不了(unlabeled):`claude -p` / Agent SDK 送的 prompt = turnOrigin "sdk" —— 呼叫的可能是 user,也可能是
-// 代理(2026-12-18 規格核對 r1 必修 2:本機兩批 turnOrigin "sdk" 都是代理跑的 `claude -p`,session 205ad1f5 與量具 3256d4c3),
-// 欄位分不出是誰 → 發版同意的來源核對不收;2026-12-20 起(BL-699)核准閘的 userVoiceText 與 _turn_boundary.sh 的 human-text 也不收,兩條路一致
-// (讀過的紀錄:本機 Codex 200 份 role=user 595 筆沒有任何來源欄位 = unlabeled;本機 Claude Desktop 的 user 打的字 = turnOrigin human;
-// 雲端 session 的紀錄本機讀不到,沒量到)。_turn_boundary.sh 的 marks(回合切片)照舊把 sdk 當回合起點。不是 user 打的:排程觸發
-// (turnOrigin "scheduled"、promptSource "system"、wakeupSource、isMeta)、別的 session / 代理(turnOrigin "peer"、origin.kind "peer")、
-// 背景工作通知(turnOrigin "task_notification"、origin.kind "task-notification")、宿主合成的提醒(turnOrigin "host_synthetic")、
-// 壓縮摘要(isCompactSummary / isVisibleInTranscriptOnly;摘要的 turnOrigin 沿用被摘要那一回合,可能是 "human")。
-// turnOrigin 是白名單:新出現的來源值一律不算 user(寧可少認,不可把機器送的字認成 user 說的)。
-const HUMAN_TURN_ORIGINS = new Set(['human'])
-const UNCONFIRMED_TURN_ORIGINS = new Set(['sdk'])
+// 送進模型的那則 prompt 由誰送(2026-12-18 cronconsent;BL-693 / BL-699,2026-12-22):Claude Code 在每一筆 prompt 紀錄上寫來源欄位。
+// 下面這張表是唯一住所,node(promptRecordOrigin)與 bash(_turn_boundary.sh 的 jq,用 sed 取出這幾行)讀同一份位元組,不再各寫一次。
+// 由上往下,第一條符合的算數;沒有一條符合 = 沒有來源欄位(舊版紀錄、子代理派工單、Codex 紀錄)→ unlabeled、回合起點照內文判。
+//   origin = 是不是 user 打的(user / not-user / unlabeled:分不出是誰);kind = 回合切片的種類(human / wake / meta,定義見 _turn_boundary.sh 檔頭)。
+//   條件只有四種:is(值相等)、in(在清單裡)、notIn(是字串而且不在清單裡)、string(是字串)。originKind = origin.kind(有 origin 物件沒寫 kind → "無")。
+// 量過的紀錄(只讀欄位):桌面 user 打的 = turnOrigin human + promptSource sdk;CLI = promptSource typed / queued;雲端 session(entrypoint
+// remote_mobile,2026-12-22 實測)= turnOrigin human + promptSource sdk + origin.kind human,AI 忙時送來的 = queued_command(下方);
+// Codex 200 份 595 筆沒有任何來源欄位。turnOrigin sdk = `claude -p` / Agent SDK 送的,呼叫的可能是 user 也可能是代理 → 確認不了。
+// 排程叫醒(wakeupSource / turnOrigin scheduled)的 kind 是 wake 不是 meta:它在沒人看著的時候叫醒 AI 回一則,跟背景通知一樣要自己推播。
+// 壓縮摘要排第一:它的 turnOrigin 沿用被摘要那一回合。turnOrigin 是白名單:新出現的值一律不算 user(寧可少認,不可把機器送的字認成 user 說的)。
+// 格式:每一行都要是合法 JSON(bash 直接交給 jq),最後一列不帶逗號。
+const PROMPT_ORIGIN_RULES = [
+  {"field":"isCompactSummary","is":true,"origin":"not-user","kind":"meta","reason":"對話壓縮摘要"},
+  {"field":"isVisibleInTranscriptOnly","is":true,"origin":"not-user","kind":"meta","reason":"對話壓縮摘要"},
+  {"field":"wakeupSource","string":true,"origin":"not-user","kind":"wake","reason":"排程觸發(wakeupSource={value})"},
+  {"field":"turnOrigin","in":["task_notification","peer","scheduled"],"origin":"not-user","kind":"wake","reason":"turnOrigin={value}"},
+  {"field":"originKind","in":["task-notification","peer"],"origin":"not-user","kind":"wake","reason":"origin.kind={value}"},
+  {"field":"turnOrigin","notIn":["human","sdk"],"origin":"not-user","kind":"meta","reason":"turnOrigin={value}"},
+  {"field":"originKind","notIn":["human"],"origin":"not-user","kind":"meta","reason":"origin.kind={value}"},
+  {"field":"promptSource","is":"system","origin":"not-user","kind":"meta","reason":"系統送出的 prompt(promptSource=system)"},
+  {"field":"isMeta","is":true,"origin":"not-user","kind":"meta","reason":"系統注入(isMeta)"},
+  {"field":"sourceToolUseID","string":true,"origin":"not-user","kind":"meta","reason":"掛在工具呼叫上的注入"},
+  {"field":"turnOrigin","is":"sdk","origin":"unlabeled","kind":"human","reason":"turnOrigin=sdk(claude -p / SDK 送的,分不出是 user 還是代理)"},
+  {"field":"turnOrigin","is":"human","origin":"user","kind":"human","reason":"turnOrigin=human"},
+  {"field":"originKind","is":"human","origin":"user","kind":"human","reason":"origin.kind=human"}
+]
+
+function promptOriginRule(record) {
+  const originKind = record.origin && typeof record.origin === 'object' ? record.origin.kind ?? '無' : null
+  for (const rule of PROMPT_ORIGIN_RULES) {
+    const value = rule.field === 'originKind' ? originKind : record[rule.field]
+    const text = typeof value === 'string'
+    if ('is' in rule ? value === rule.is : rule.in ? rule.in.includes(value) : rule.notIn ? text && !rule.notIn.includes(value) : text) {
+      return { ...rule, reason: rule.reason.replace('{value}', value) }
+    }
+  }
+  return null
+}
 
 /**
  * 這筆紀錄的來源判定(唯一住所;userVoiceText、發版同意的來源核對、merge-point 的原話核對都經這一支)。
@@ -106,23 +131,8 @@ export function promptRecordOrigin(record) {
   if (typeof record.type === 'string' && record.type !== 'user') return { origin: 'not-user', reason: `紀錄型別 ${record.type}` }
   const message = record.message || record
   if (message?.role !== 'user') return { origin: 'not-user', reason: '不是 user 角色的紀錄' }
-  // 順序只影響 reason 寫哪一條(結果都是 not-user):先寫最能說明來源的那一條
-  if (record.isCompactSummary === true || record.isVisibleInTranscriptOnly === true) return { origin: 'not-user', reason: '對話壓縮摘要' }
-  if (typeof record.wakeupSource === 'string') return { origin: 'not-user', reason: `排程觸發(wakeupSource=${record.wakeupSource})` }
-  if (typeof record.turnOrigin === 'string' && !HUMAN_TURN_ORIGINS.has(record.turnOrigin) && !UNCONFIRMED_TURN_ORIGINS.has(record.turnOrigin)) {
-    return { origin: 'not-user', reason: `turnOrigin=${record.turnOrigin}` }
-  }
-  if (record.origin && typeof record.origin === 'object' && record.origin.kind !== 'human') {
-    return { origin: 'not-user', reason: `origin.kind=${record.origin.kind ?? '無'}` }
-  }
-  if (record.promptSource === 'system') return { origin: 'not-user', reason: '系統送出的 prompt(promptSource=system)' }
-  if (record.isMeta === true) return { origin: 'not-user', reason: '系統注入(isMeta)' }
-  if (typeof record.sourceToolUseID === 'string') return { origin: 'not-user', reason: '掛在工具呼叫上的注入' }
-  if (UNCONFIRMED_TURN_ORIGINS.has(record.turnOrigin)) {
-    return { origin: 'unlabeled', reason: `turnOrigin=${record.turnOrigin}(claude -p / SDK 送的,分不出是 user 還是代理)` }
-  }
-  if (typeof record.turnOrigin === 'string') return { origin: 'user', reason: `turnOrigin=${record.turnOrigin}` }
-  if (record.origin?.kind === 'human') return { origin: 'user', reason: 'origin.kind=human' }
+  const rule = promptOriginRule(record)
+  if (rule) return { origin: rule.origin, reason: rule.reason }
   return { origin: 'unlabeled', reason: '紀錄沒有來源欄位(舊版紀錄或子代理派工單)' }
 }
 
@@ -137,7 +147,7 @@ export function promptRecordOrigin(record) {
 export function userVoiceText(record) {
   if (promptRecordOrigin(record).origin === 'not-user') return ''
   // BL-699:`claude -p` / Agent SDK 送的 prompt(turnOrigin sdk)分不出是 user 還是代理 → 不當成 user 的話(發版同意同判)
-  if (record?.type !== 'attachment' && UNCONFIRMED_TURN_ORIGINS.has(record?.turnOrigin)) return ''
+  if (record?.type !== 'attachment' && record?.turnOrigin === 'sdk') return ''
   const message = record?.message || record
   const text = message?.role === 'user'
     ? textContent(message.content).trim()
@@ -2287,6 +2297,43 @@ export function isGovernedApprovalTarget(path) {
   return !/(?:\.stories\.tsx$|\.test\.|\.spec\.ts$|\/scripts\/|\/stories-helpers\/)/u.test(value)
 }
 
+// BL-764(2026-12-22):核准閘要保證的是「repo 裡的產品檔沒有未授權的改動」,原本只看路徑長相 —— 暫存資料夾裡的測試夾具
+// (scratchpad/fx/apps/demo/src/App.tsx)也被擋。受管路徑再多問一句:它落在哪一份工作樹裡?從路徑往上找第一個存在的祖先
+// (經符號連結就看實體)、再往上找 .git;整條都沒有 = 不在任何一份 repo 裡 → 不是這道閘的對象。
+// 任何 repo(session 專案、worktree、副本、子模組)都照擋,不分是不是「本 repo」(分錯會放行)。讀不到 → 當成在 repo 裡(fail closed)。
+// 相對路徑 = 相對 session 專案(正式入口轉交時的寫法),一律在 repo 裡。
+export function isOutsideEveryWorktree(path) {
+  let current = String(path || '')
+  if (!current.startsWith('/')) return false
+  for (let depth = 0; depth < 256; depth += 1) {
+    try {
+      return gitTopLevel(realpathSync(current)) === null
+    } catch (error) {
+      if (error?.code !== 'ENOENT' && error?.code !== 'ENOTDIR') return false
+      // 指向不存在地方的符號連結:寫下去會寫到連結指的那裡,不能只看它的上一層
+      try {
+        if (lstatSync(current).isSymbolicLink()) return false
+      } catch (linkError) {
+        if (linkError?.code !== 'ENOENT' && linkError?.code !== 'ENOTDIR') return false
+      }
+    }
+    const parent = resolvePath(current, '..')
+    if (parent === current) return false
+    current = parent
+  }
+  return false
+}
+
+// 同一條指令可能先造出一份工作樹、再寫進去(`git clone . /tmp/c && sed -i … /tmp/c/apps/x.tsx`):判定當下那個目錄還不存在,
+// 上面那支看起來像在 repo 外 → 指令裡有這類動作時,一律照受管判(不套用 repo 外放行)。
+const SHELL_MAY_CREATE_WORKTREE = /\bgit\b[^\n;|&]*\s(?:clone|init|worktree|submodule|checkout-index)\b|--open-copy\b|(?:^|[\s;|&(`"'/\\])(?:cp\s+(?:-\S+\s+)*-[A-Za-z]*[aRr]|(?:rsync|mv|ln|ditto)\s)/u
+
+// 這批寫入目標裡真正歸核准閘管的(路徑長相 + 在某一份工作樹裡)。hook 與正式入口 run-provider-hook.mjs 都用這一支。
+export function governedWriteTargets(paths, { command = '' } = {}) {
+  const governed = paths.filter(isGovernedApprovalTarget)
+  return SHELL_MAY_CREATE_WORKTREE.test(command) ? governed : governed.filter((path) => !isOutsideEveryWorktree(path))
+}
+
 // heredoc 主體若只是「資料」—— 接收者是 cat / tee,而且結果沒有再接管線 —— 主體裡出現的路徑就不是寫入目標:
 // `cat > $TMPDIR/notes.md <<'EOF'` 的筆記裡提到某個 .tsx,原本會被當成要寫那個 .tsx 而擋下(N47 ④ 同族,
 // 2026-10-07 複核二)。接收者是 shell / 直譯器 / git apply / patch,或結果再接管線(`cat <<EOF | bash`)時,
@@ -2532,7 +2579,8 @@ function governedTargetsUnderDirectory(directory, isDirectory, copySource = null
 // - 目的地是既有目錄(或以 / 結尾)、來源不以 / 結尾 → 寫到 <目的地>/<來源名稱>;
 // - 來源以 / 結尾(rsync / BSD cp 的「複製內容」)、來源有萬用字元 / 變數、或目的地不是既有目錄 → 寫到目的地本身。
 // 讀不懂的形狀(-t / -T 目的地旗標、目的地是變數或萬用字元、少於兩個路徑)回 null,交回原本的保守判法。
-const SHELL_COPY_WORDS = new Set(['cp', 'rsync', 'install'])
+// ln 同族(BL-229,2026-12-22):`ln -sf <檔> <受管檔>` 把受管檔換成連結 = 寫目的地;來源只是被指到。
+const SHELL_COPY_WORDS = new Set(['cp', 'rsync', 'install', 'ln'])
 const SHELL_UNRESOLVED_WORD = /[$*?{}`]/u
 
 function copyWrittenDirectories(segment, workingDirectories, isDirectory, home = process.env.HOME || '/') {
@@ -2645,6 +2693,26 @@ function xargsRunsNonWriting(raw) {
 // find 不帶執行 / 刪除 / 寫檔動作(-exec / -execdir / -ok / -okdir / -delete / -fprint* / -fls)時只列檔,也算「不寫」
 //(BL-222 核對 N1:`find src -name x.tsx | head; node … > $TMPDIR/out` 原本把 find 的目錄參數當成整批寫入而擋下)。
 // 結果餵給 xargs / while read 時由 resultsFeedAnotherCommand 整段照舊算。
+// -exec / -execdir / -ok / -okdir 跑的全是「不寫」的指令(`find . -name x -exec grep -l y {} +`)也算只列檔(BL-796,2026-12-22;
+// 2026-12-15 記為「同族沒改」的那一種)。指令名稱帶路徑、會把第二個檔名當輸出檔的(uniq)、讀不出收尾的 `;` / `+` → 照舊算會寫。
+const FIND_EXEC_ACTION = /(?:^|\s)-(?:exec|execdir|ok|okdir)(?=\s|$)/u
+function findExecRunsNonWriting(text) {
+  if (text.split(/\s/u, 1)[0] !== 'find' || /(?:^|\s)-(?:delete|fprint|fprint0|fprintf|fls)(?:\s|$)/u.test(text)) return false
+  const words = shellWords(text)
+  if (!words) return false
+  for (let index = 1; index < words.length; index += 1) {
+    if (!/^-(?:exec|execdir|ok|okdir)$/u.test(words[index])) continue
+    const start = index + 1
+    while (index < words.length && words[index] !== ';' && words[index] !== '+') index += 1
+    const command = words.slice(start, index)
+    if (index >= words.length || !command.length || command[0].includes('/') || XARGS_OPERAND_COUNT_WRITES.has(command[0])) return false
+    if (command.some((_, offset) => words.expands[start + offset]) || !nonWritingSegment(command.map((word) => (
+      /^[\w./@:+,%=^{}-]+$/u.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`
+    )).join(' '))) return false
+  }
+  return true
+}
+
 const FIND_WRITING_ACTION = /(?:^|\s)-(?:exec|execdir|ok|okdir|delete|fprint|fprint0|fprintf|fls)(?:\s|$)/u
 
 // 程序替換(`<(…)`、`>(…)`)會在這一段裡執行任意指令 → 不算「不寫」。指令替換(`$(…)`、反引號)裡面若也全是「不寫」的指令
@@ -2657,7 +2725,7 @@ function nonWritingSegment(segment) {
   const text = substitutions.stripped
   const word = text.split(/\s/u, 1)[0]
   const listsOnly = SHELL_NON_WRITING_SEGMENT.test(text)
-    || (word === 'find' && !FIND_WRITING_ACTION.test(text))
+    || (word === 'find' && (!FIND_WRITING_ACTION.test(text) || findExecRunsNonWriting(text)))
     || sedPrintsOnly(text)
     || awkPrintsOnly(text)
     || linterReportsOnly(text)
@@ -3214,6 +3282,64 @@ function withoutLeadingNeutralStatements(text) {
     rest = rest.slice(end + 1)
   }
   return rest
+}
+
+// BL-764 / BL-796(2026-12-22):同一條指令裡先給字面值、後面再用的變數(`SC=/tmp/…; cd "$SC" && cat > apps/x.tsx`、
+// `D=/tmp/x.diff; git apply "$D"`)原本當成「沒展開的字」:cd 不算數 → 後面的相對路徑照 session 專案解析而誤擋;補丁檔讀不到 →
+// 退回整批寫入。這裡把那個值代回去再判。只代「判得準」的:整段就是一個 `名稱=值`(前面可有 export)、在最外層(不在 if / 迴圈 /
+// 函式 / 子 shell / 管線裡,前一個分隔是 `;` 或換行)、值沒有展開而且只有一般路徑字元、整條指令只指派這一次、名稱沒被
+// read / for / printf -v / unset 這類動到、整條沒有 eval / source。只代到它後面的段;單引號裡的不代。其餘照舊當沒展開的字。
+const SHELL_OPENING_STATEMENT = /^(?:(?:if|for|while|until|case|select|function)\b|[({]|[A-Za-z_][\w-]*\s*\(\s*\))/u
+const SHELL_CLOSING_STATEMENT = /^(?:fi|done|esac)\b|^[)}]|[)}]\s*$/u
+function inlineLiteralAssignments(text) {
+  if (!/(?:^|[\n;])\s*(?:export\s+)?[A-Za-z_]\w*=/u.test(text) || /(?:^|[\s;|&(])(?:eval|source|\.)\s/u.test(text)) return text
+  const split = splitShellSegments(text)
+  if (!split) return text
+  const joined = split.segments.map((segment, index) => segment + (split.separators[index] ?? '')).join('')
+  if (joined !== text) return text
+  const values = new Map()
+  let depth = 0
+  const output = split.segments.map((raw, index) => {
+    let segment = raw
+    if (values.size && /\$/u.test(raw)) {
+      let quote = null
+      segment = ''
+      for (let cursor = 0; cursor < raw.length;) {
+        const character = raw[cursor]
+        if (character === '\\' && quote !== "'") {
+          segment += raw.slice(cursor, cursor + 2)
+          cursor += 2
+          continue
+        }
+        if ((character === "'" || character === '"') && (quote === null || quote === character)) quote = quote ? null : character
+        const reference = character === '$' && quote !== "'"
+          ? /^\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})/u.exec(raw.slice(cursor)) : null
+        if (reference && values.has(reference[1] || reference[2])) {
+          segment += values.get(reference[1] || reference[2])
+          cursor += reference[0].length
+          continue
+        }
+        segment += character
+        cursor += 1
+      }
+    }
+    const statement = segment.trim()
+    if (SHELL_OPENING_STATEMENT.test(statement)) depth += 1
+    const before = index ? split.separators[index - 1] : '\n'
+    const assignment = depth === 0 && (before === ';' || before === '\n') && split.separators[index] !== '|'
+      ? /^(?:export\s+)?([A-Za-z_]\w*)=/u.exec(statement) : null
+    if (assignment) {
+      const [prefix, name] = assignment
+      const read = readShellWord(statement, prefix.length)
+      const assigned = text.match(new RegExp(`(?<![\\w$])${name}(?:\\[[^\\]]*\\])?\\+?=`, 'gu')) || []
+      const touched = new RegExp(`\\b(?:read|for|select|unset|mapfile|readarray|getopts|declare|local|typeset|let|printf\\s+-v)\\b[^;\\n|&]*\\b${name}\\b`, 'u')
+      if (read && !read.expands && read.end === statement.length && /^[\w./@:+,%-]+$/u.test(read.word)
+        && assigned.length === 1 && !touched.test(text)) values.set(name, read.word)
+    }
+    if (depth > 0 && SHELL_CLOSING_STATEMENT.test(statement)) depth -= 1
+    return segment
+  })
+  return values.size ? output.map((segment, index) => segment + (split.separators[index] ?? '')).join('') : text
 }
 
 // 能 cd 進去 = 是目錄且有執行(搜尋)權限 —— cd 成功的條件本身(BL-274,M37)。
@@ -3820,7 +3946,7 @@ export function bashCommandWriteTargets(command, cwd, options = {}) {
 // 判不出真正寫入目的地的指令一律照修前擋)。
 export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistingDirectory } = {}) {
   const extracted = extractInterpreterHeredocs(withoutInertHeredocBodies(String(command || '')))
-  let text = extracted.text
+  let text = inlineLiteralAssignments(extracted.text)
   const scripts = extracted.scripts
   const home = process.env.HOME || '/'
   const originalDirectory = typeof cwd === 'string' && cwd.startsWith('/') ? cwd : process.cwd()
@@ -3945,18 +4071,24 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
     }
     return names.length ? names : ['REPLY']
   }
+  // for 清單裡的指令替換全是「不寫」的指令(`for f in $(ls "$OUT")`)→ true;沒有指令替換也是 true;讀不懂 → false。
+  const loopListOnlyReads = (segment) => {
+    const substitutions = commandSubstitutions(segment)
+    return Boolean(substitutions) && substitutions.bodies.every(nonWritingCommandList)
+  }
   // for 迴圈:清單裡的字只有在迴圈本體可能把它寫掉時才算目標(BL-274)。本體 = loopBodyIsReadOnly → 清單只是被讀的檔名。
-  // 清單裡有指令替換、找不到配對的 done、結果又餵給別的指令 → 照舊算。
+  // 清單裡的指令替換會寫 / 讀不懂、找不到配對的 done、結果又餵給別的指令 → 照舊算。
   const loopListIsReadOnly = (index) => {
     const header = /^for\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\b/u.exec(segments[index])
-    if (!header || !reliable || resultsFeedAnotherCommand || /\$\(|`/u.test(segments[index])) return false
+    if (!header || !reliable || resultsFeedAnotherCommand || !loopListOnlyReads(segments[index])) return false
     return loopBodyIsReadOnly(index, [header[1]])
   }
   // 列檔結果餵給另一個指令(xargs / while read / find -exec·-ok / `for x in $(…)`)→ 每段的目錄參數都可能被寫。
   // BL-274 / BL-234:`-ok` 要是獨立的字 —— 原本 `echo ff-ok` 的「-ok 」也命中,整串的 `git fetch <另一份複本>` 被當成整批寫入。
   // BL-274(2026-12-15):接手的指令不寫(xargs 跑唯讀指令、while read 的本體全是唯讀)→ 不算餵給會寫的指令。每一處 xargs / while read
   // 都要在某一段的開頭被認出來而且唯讀;出現在別處(引號裡、指令替換裡、`grep -n xargs`)或讀不懂 → 照舊算(fail-closed)。
-  // 同族沒改的兩種(find -exec 跑唯讀指令、`for x in $(…)` 本體唯讀)照舊算,判定與數字見 BL-274 2026-12-15 evidence。
+  // BL-796(2026-12-22):剩下的同族兩種也照同一個判法 —— find -exec 跑唯讀指令(findExecRunsNonWriting)、`for x in $(…)` 的清單
+  // 與本體都唯讀。原本指令尾端一個 `for f in $(ls "$OUT"); do tail -1 …` 就讓整條每一段的 `.` 都算整批寫入(合回點唯讀檢查被擋的那一則)。
   const WHILE_READ = /\bwhile\s+read\b/gu
   const xargsFeedsWriter = /\bxargs\b/u.test(text) && !(reliable && rawSegments.every((raw, index) => (
     !segments[index] || !/\bxargs\b/u.test(raw) || (isXargsSegment(index) && xargsRunsNonWriting(raw))
@@ -3968,8 +4100,37 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
   const whileReadCount = (text.match(WHILE_READ) || []).length
   const whileFeedsWriter = whileReadCount > 0
     && !(reliable && whileReadCount === whileHeaders.length && whileHeaders.every((index) => readOnlyWhileHeaders.has(index)))
-  const resultsFeedAnotherCommand = xargsFeedsWriter || whileFeedsWriter
-    || /(?:^|\s)-(?:exec|execdir|ok|okdir)(?:\s|$)|\bfor\s+[A-Za-z_]\w*\s+in\b[^;\n]*(?:\$\(|`)/u.test(text)
+  const findFeedsWriter = FIND_EXEC_ACTION.test(text)
+    && !(reliable && rawSegments.every((raw, index) => !segments[index] || !FIND_EXEC_ACTION.test(raw) || findExecRunsNonWriting(segments[index])))
+  const FOR_SUBSTITUTION = /\bfor\s+([A-Za-z_]\w*)\s+in\b[^;\n]*(?:\$\(|`)/gu
+  const forSubstitutionCount = (text.match(FOR_SUBSTITUTION) || []).length
+  const forHeaders = segments.flatMap((segment, index) => (new RegExp(`^${FOR_SUBSTITUTION.source}`, 'u').test(segment) ? [index] : []))
+  const forFeedsWriter = forSubstitutionCount > 0
+    && !(reliable && forSubstitutionCount === forHeaders.length && forHeaders.every((index) => (
+      loopListOnlyReads(segments[index]) && loopBodyIsReadOnly(index, [/^for\s+(\w+)/u.exec(segments[index])[1]])
+    )))
+  const resultsFeedAnotherCommand = xargsFeedsWriter || whileFeedsWriter || findFeedsWriter || forFeedsWriter
+  // BL-229(2026-12-22):重導目的地就是迴圈變數本身(`for f in $(git diff --name-only …); do git show ":2:$f" > "$f"; done`、
+  // `… | while read -r f; do … > "$f"`)—— 寫到哪由清單決定,字面上沒有任何路徑,原本算出 0 個目標而放行。
+  // 目的地以迴圈變數開頭、而且結尾也是它或受管副檔名 → 每個可能的工作目錄底下的受管根目錄都算目標(fail closed)。
+  // 前面還有別的字(`> "$OUT/$f"`)、或結尾是別的副檔名(`> "$f.log"`)不算;變數是在迴圈外由指令替換指派的(`f=$(…); … > "$f"`)
+  // 仍看不到(已知漏擋,寫在 hook 檔頭)。清單是字面檔名的迴圈由上面的 loopListIsReadOnly 那條算,不經過這裡。
+  const loopVariables = new Set([
+    ...forHeaders.map((index) => /^for\s+(\w+)/u.exec(segments[index])[1]),
+    ...whileHeaders.flatMap((index) => whileReadVariables(index) || []),
+  ])
+  if (loopVariables.size) {
+    for (const segment of segments) {
+      for (const operand of (segment && redirectOperands(segment)) || []) {
+        const variable = /^\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})(.*)$/su.exec(operand)
+        if (!variable || !loopVariables.has(variable[1] || variable[2])) continue
+        if (variable[3] && !SHELL_GOVERNED_EXTENSION.test(variable[3])) continue
+        for (const current of workingDirectories) {
+          for (const target of governedTargetsUnderDirectory(current, isDirectory)) targets.add(target)
+        }
+      }
+    }
+  }
   for (const [segmentIndex, segment] of segments.entries()) {
     if (!segment) continue
     const change = directoryChange(segment, home)
@@ -3995,6 +4156,17 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
         continue
       }
       // 讀不懂重導(引號沒收尾、ANSI-C 引號)→ 落到下面整段掃描(修前判法)
+    }
+    // `git diff --output=<檔> -- <src>`:只寫 --output 指的那個檔,後面的路徑是要看的內容(BL-229)
+    const gitOutput = /^git\s.*?(\s--output(?:=|\s+)([\w./@:+,%-]+))(?=\s|$)/u.exec(segment)
+    if (gitOutput && reliable && !resultsFeedAnotherCommand && nonWritingSegment(segment.replace(gitOutput[1], ''))) {
+      const operands = redirectOperands(segment)
+      if (operands) {
+        for (const operand of [...operands, gitOutput[2]]) {
+          if (SHELL_GOVERNED_EXTENSION.test(operand)) addWordTargets(operand, workingDirectories)
+        }
+        continue
+      }
     }
     const segmentDirectories = [...workingDirectories]
     // `git -C <目錄>` 的目錄寫不定(`$X`、`~-`)→ 這段解析出的受管目標都不確定
@@ -4047,10 +4219,24 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
     if (SHELL_COPY_WORDS.has(word) && !resultsFeedAnotherCommand) {
       const writtenDirectories = copyWrittenDirectories(segment, segmentDirectories, isDirectory, home)
       if (writtenDirectories) {
+        // 只讀的來源不是寫入目標(BL-764,2026-12-22:把元件檔複製到暫存區被當成寫那個元件檔):寫到的就是上面算出的每一個目的地,
+        // 目的地是檔名就算那個檔。帶指令替換的段讀不全 → 照舊逐字掃。
+        const destinationsOnly = !/\$\(|`/u.test(segment)
         for (const { directory, source } of writtenDirectories) {
+          if (destinationsOnly && SHELL_GOVERNED_EXTENSION.test(directory) && !isDirectory(directory)) {
+            addSegmentTarget(directory)
+            continue
+          }
           for (const target of governedTargetsUnderDirectory(directory, isDirectory, source)) addSegmentTarget(target)
         }
         directoryArguments = false
+        const redirected = destinationsOnly ? redirectOperands(segment) : null
+        if (redirected) {
+          for (const operand of redirected) {
+            if (SHELL_GOVERNED_EXTENSION.test(operand)) addWordTargets(operand, segmentDirectories)
+          }
+          continue
+        }
       }
     }
     for (const token of `${segment}\n${scriptText}`.split(/[\s'"`(),<>=\\]+/u)) {
@@ -4101,8 +4287,8 @@ if (invokedAsCli()) {
   const readHookInput = process.argv.includes('--hook-input-stdin')
   const operationOnly = process.argv.includes('--operation-only')
   if (process.argv.includes('--governed-target')) {
-    // 測試用(hook 測試 §18n):印出單一路徑是否為本閘的受管目標,讓 shell 測試不必用 node -e 內嵌程式碼
-    process.stdout.write(`${isGovernedApprovalTarget(argument('--governed-target') || '')}\n`)
+    // 印出單一路徑是否為本閘的受管目標:hook 對 Edit / Write 的檔案路徑問這一支;hook 測試 §18n 也用
+    process.stdout.write(`${governedWriteTargets([argument('--governed-target') || '']).length > 0}\n`)
     process.exit(0)
   }
   if (process.argv.includes('--bash-write-targets')) {
@@ -4110,7 +4296,8 @@ if (invokedAsCli()) {
     let targets
     try {
       const hookInput = JSON.parse(readFileSync(0, 'utf8'))
-      targets = bashCommandWriteTargets(hookInput?.tool_input?.command, hookInput?.cwd)
+      const command = String(hookInput?.tool_input?.command || '')
+      targets = governedWriteTargets(bashCommandWriteTargets(command, hookInput?.cwd), { command })
     } catch (error) {
       process.stderr.write(`bash write target extraction failed:${error?.message || 'unknown'}\n`)
       process.exit(3)

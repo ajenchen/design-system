@@ -1810,6 +1810,18 @@ function siblingCheckoutRoot(payload) {
   return sibling ? { root: sibling.root, realTarget: sibling.realTargets[sibling.realTargets.length - 1] } : null
 }
 
+// 寫這個檔的人自己的對話紀錄:子代理(payload 帶 agent_id)的紀錄在 <主 session 紀錄去掉 .jsonl>/subagents/agent-<agent_id>.jsonl
+//(Claude Code 的存放位置;payload 的 transcript_path 是主 session 那一份,看不到子代理讀過什麼);不是子代理 = transcript_path 本身。
+// 找不到 → 空字串(那幾支照舊延後並通知,不猜)。
+function siblingWriterTranscript(payload) {
+  const own = typeof payload.transcript_path === 'string' ? payload.transcript_path.trim() : ''
+  if (!own) return ''
+  if (payload.agent_id === undefined || payload.agent_id === null) return own
+  if (typeof payload.agent_id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(payload.agent_id) || !own.endsWith('.jsonl')) return ''
+  const candidate = join(own.slice(0, -'.jsonl'.length), 'subagents', `agent-${payload.agent_id}.jsonl`)
+  return existsSync(candidate) ? candidate : ''
+}
+
 // 每一個寫入目標都落在同一份副本(同一組根 commit、不是 session 專案、不在 session 專案底下)才回副本根目錄;
 // 有任何一個落在 session 專案或別處 → null(照 session 專案的規則跑)。Edit / Write 一個目標,Bash 可能多個(BL-222)。
 function siblingRootForTargets(targets) {
@@ -1857,11 +1869,11 @@ async function bashSiblingCheckoutRoot(payload) {
     const helperPath = resolve(helperRoot, 'lib/approval-evidence.mjs')
     if (!isContainedPath(helperRoot, helperPath)) return null
     const helper = await import(pathToFileURL(helperPath).href)
-    if (typeof helper.isGovernedApprovalTarget !== 'function' || typeof helper.bashCommandWriteAnalysis !== 'function') return null
+    if (typeof helper.governedWriteTargets !== 'function' || typeof helper.bashCommandWriteAnalysis !== 'function') return null
     // 判不出實際寫到哪(沒展開的 $X / ~- 落在受管範圍的樣子、cd - / popd 回到原目錄)→ 不延後,照修前擋(BL-222 必修 1(c))
     const analysis = helper.bashCommandWriteAnalysis(command, cwd)
     if (!analysis || analysis.uncertain !== false || !Array.isArray(analysis.targets)) return null
-    const targets = analysis.targets.filter((path) => helper.isGovernedApprovalTarget(path))
+    const targets = helper.governedWriteTargets(analysis.targets, { command })
     return siblingRootForTargets(targets)
   } catch {
     return null
@@ -2305,16 +2317,18 @@ if (!hookStrictIntegrity && batchMode) {
 // 一般模式整批放行、閘根本沒跑。哪些工具算發布、閘讀哪些欄位,只住閘自己的 lib(review-page-guard.mjs 的 PUBLISH_TOOLS /
 // DOCS_TOOLS 與 publishedTexts / allStrings),這裡讀同一份清單,不另抄工具名:
 //   - 正規化時把這些工具的 tool_input 換成空物件(它們不寫 repo 檔,不得產生「改到的檔」);
-//   - 轉交:artifact 三支照閘讀的 title / content / files / edits;Claude Docs 三支的參數形狀不固定、閘讀全部字串(allStrings),整份轉交。
+//   - 轉交:artifact 三支照閘讀的 title / content / files / edits / slug;Claude Docs 三支的參數形狀不固定、閘讀全部字串(allStrings),整份轉交。
 // 載不到閘的 lib → 照改前(publish_version 會被閘以「判不到內容」擋、不會變鬆)。
 let publishToolKind = null
-if (typeof input.tool_name === 'string' && input.tool_name.startsWith('mcp__')) {
+// SendUserFile(BL-725):傳檔也是發布,files 是要送的檔不是「改到的檔」—— 同一個理由原樣轉交(files / caption),由閘判是不是檢視頁。
+if (typeof input.tool_name === 'string' && (input.tool_name.startsWith('mcp__') || input.tool_name === 'SendUserFile')) {
   try {
     const guardRoot = resolve(hookCorpusSnapshot.root, registry.canonical.roots.hooks)
     const guardPath = resolve(guardRoot, 'lib/review-page-guard.mjs')
     if (isContainedPath(guardRoot, guardPath) && existsSync(guardPath)) {
       const guard = await import(pathToFileURL(guardPath).href)
       if (Array.isArray(guard.PUBLISH_TOOLS) && guard.PUBLISH_TOOLS.includes(input.tool_name)) publishToolKind = 'artifact'
+      else if (typeof guard.SEND_FILE_TOOL === 'string' && guard.SEND_FILE_TOOL === input.tool_name) publishToolKind = 'send-file'
       else if (typeof guard.isDocsTool === 'function' ? guard.isDocsTool(input.tool_name) : (Array.isArray(guard.DOCS_TOOLS) && guard.DOCS_TOOLS.includes(input.tool_name))) publishToolKind = 'docs'
     }
   } catch {
@@ -2396,16 +2410,21 @@ if (singleHookMode) {
       }),
     }))
     .filter((item) => item.eligibility.eligible)
-  // 副本裡要讀對話紀錄判定的 hook(registrations.json 有宣告 transcript 的:核准閘、ds-anchor)照舊不派工。
+  // 副本裡要讀 **user 授權** 的 hook(registrations.json 宣告 transcript: stable-required 的檔案寫入閘 = 核准閘)不派工。
   // 依據:F3 落地前的小樣本離線重放(gate-census C 組風險 ①)—— 今天工作流程子代理在副本改 DS 原始碼的真實 Edit / Write
   // 抽 20 筆,不論拿子代理自己的對話紀錄、還是官方文件寫的主 session 對話紀錄餵核准閘,20 筆全擋
   //(EXACT_UI_UX_TARGET_BINDING_MISSING 等):子代理的授權證據還沒有傳進來的方式。直接打開 = 所有工作流程的
-  // DS 改動卡死;所以這兩道閘在副本的覆蓋維持改前(沒有),判準一個字都沒動,session 專案裡照常擋。
+  // DS 改動卡死;所以核准閘在副本的覆蓋維持改前(沒有),判準一個字都沒動,session 專案裡照常擋。
   // 不是靜默:同一 session、同一群告訴模型一次(firstAdapterNotice)。授權證據帶得進來之後拿掉這段即可。
+  // transcript: optional 的寫入閘(check_ds_anchor_preflight.sh)看的不是授權,是「寫的人自己先讀過 DS 規格沒有」——
+  // 證據就在寫的人自己的對話紀錄裡(siblingWriterTranscript),照跑(BL-798,2026-12-22;先前一起被拿掉,副本裡等於沒這道檢查)。
   let siblingDeferredHooks = []
   if (siblingCheckoutActive) {
-    siblingDeferredHooks = selectedRegistrations.filter(readsConversation).map((item) => item.descriptor.hook)
-    selectedRegistrations = selectedRegistrations.filter((item) => !readsConversation(item))
+    const writerTranscript = siblingWriterTranscript(input)
+    const deferred = (item) => readsConversation(item) && (item.descriptor.transcript !== 'optional' || !writerTranscript)
+    if (writerTranscript) input.transcript_path = writerTranscript
+    siblingDeferredHooks = selectedRegistrations.filter(deferred).map((item) => item.descriptor.hook)
+    selectedRegistrations = selectedRegistrations.filter((item) => !deferred(item))
   } else if (tool === 'Bash' && !hookStrictIntegrity) {
     // BL-222(2026-12-03):同一道閘對 Bash 的判定也照上面延後 —— 只限「Edit / Write 在副本裡會被延後的那幾支」
     //(讀對話紀錄、且也登記在檔案寫入工具上:核准閘),而且這個 Bash 指令的受管寫入全在同一份副本裡。
@@ -2422,7 +2441,7 @@ if (singleHookMode) {
   }
   if (siblingDeferredHooks.length
     && firstAdapterNotice(`sibling-deferred\0${requestedEvent}\0${requestedGroupText}`)) {
-    const notice = `副本寫檔:${siblingDeferredHooks.join('、')} 要讀對話紀錄判定授權,子代理的授權證據還帶不進副本,`
+    const notice = `副本寫檔:${siblingDeferredHooks.join('、')} 要讀對話紀錄,子代理的證據帶不進副本(核准閘讀 user 授權;其他幾支找不到寫的人自己的對話紀錄才會列在這裡),`
       + '這幾支在副本裡不執行(Bash 寫入照同一支 helper 算出寫到哪,全部落在同一份副本才延後,任何一個在 session 專案或算不出來就照擋;'
       + '判準未動;授權由合回時的規格核對判)。'
       + '同組其他 hook 照常執行。同一 session 只通知一次。'
@@ -2474,7 +2493,12 @@ if (event === 'PreToolUse' && selectedRegistrations.some(({ descriptor }) => des
 if (publishToolKind === 'docs') {
   Object.assign(compactToolInput, rawToolInput)
 } else if (publishToolKind === 'artifact') {
-  for (const field of ['title', 'content', 'files', 'edits']) {
+  // slug(BL-725):帶了 = 蓋掉舊網址那一份,閘擋檢視頁這樣發
+  for (const field of ['title', 'content', 'files', 'edits', 'slug']) {
+    if (rawToolInput[field] !== undefined) compactToolInput[field] = rawToolInput[field]
+  }
+} else if (publishToolKind === 'send-file') {
+  for (const field of ['files', 'caption']) {
     if (rawToolInput[field] !== undefined) compactToolInput[field] = rawToolInput[field]
   }
 }
@@ -3031,14 +3055,14 @@ async function blindGateContext() {
     const helperPath = resolve(hookRoot, 'lib/approval-evidence.mjs')
     if (!isContainedPath(hookRoot, helperPath)) throw new Error('approval evidence helper escaped the hook root')
     const helper = await import(pathToFileURL(helperPath).href)
-    if (typeof helper.isGovernedApprovalTarget !== 'function' || typeof helper.bashCommandWriteTargets !== 'function') {
+    if (typeof helper.governedWriteTargets !== 'function' || typeof helper.bashCommandWriteTargets !== 'function') {
       throw new TypeError('approval evidence scope exports are missing')
     }
     const candidates = [
       ...changedFiles.map((file) => resolve(PROJECT_ROOT, file.path)),
       ...(command ? helper.bashCommandWriteTargets(command, normalizedBase.cwd || PROJECT_ROOT) : []),
     ]
-    governedTargets = candidates.filter((path) => helper.isGovernedApprovalTarget(path))
+    governedTargets = helper.governedWriteTargets(candidates, { command })
   } catch (error) {
     warnDegraded(`missing-tool scope helper unavailable (gate treated as in scope): ${String(error?.message || error).slice(0, 200)}`)
     governedTargets = null

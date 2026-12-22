@@ -323,7 +323,8 @@ fi
 # recorded as closed while dimensions 64/66 stayed unpassed (2026-08-02). The rule is not "coverage
 # must be complete" — closing incomplete is legitimate — it is "an incomplete verdict must be stated
 # in the report", so silence can never imply completion.
-ACTIVE_RUN_MANIFEST="$PROJECT_DIR/.git/governance-runtime/evidence/deep-audit/active-run.json"
+# git 目錄用 rev-parse 問(git worktree 的 .git 是檔不是資料夾,BL-765);問不到就照一般 clone 的位置
+ACTIVE_RUN_MANIFEST="$(git -C "$PROJECT_DIR" rev-parse --absolute-git-dir 2>/dev/null || printf '%s/.git' "$PROJECT_DIR")/governance-runtime/evidence/deep-audit/active-run.json"
 if [ "${DIM_COUNT:-0}" -ge 10 ] && [ "$IS_FINAL_REPORT" -eq 1 ] && [ -f "$ACTIVE_RUN_MANIFEST" ]; then
   # The active-run guard mirrors Validator R's existence guard: with no deep-audit run in flight
   # there is no machine verdict to compare prose against, and blocking every large report until the

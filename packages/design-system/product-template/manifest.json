@@ -515,7 +515,7 @@
     },
     {
       "path": ".agents/skills/propose-options/SKILL.md",
-      "sha256": "3fdaa89b39bbedfac0943a0e03bebd81217c94c6f6176007b5a8fa551ad7bbb6",
+      "sha256": "92eef86cf1ba07b7f3a3b7d3d2180d19b5dbc1f9a5cee6c786cccd24f8b9f1d5",
       "mode": "644"
     },
     {
@@ -1120,7 +1120,7 @@
     },
     {
       "path": ".claude/skills/propose-options/SKILL.md",
-      "sha256": "891a704c8bfe680e935c52a8d51bc4654bb8fabe256e00a40aae5c750a5febdb",
+      "sha256": "e03d391a43f2e1ca98137bdadd73d70b4aaf8053c24356ea0b3d45e0ae9040cd",
       "mode": "644"
     },
     {
@@ -1415,7 +1415,7 @@
     },
     {
       "path": "governance/bin/approval-evidence.mjs",
-      "sha256": "72e87430cfe9a707de75e2aa8de5bb2f80003ba57bd4267051451230a99d06bc",
+      "sha256": "02edabd6ee8ec48506f5422a3c1cd9cfe2f221cc2f7cdaa8a0817a77401fb5ab",
       "mode": "644"
     },
     {
@@ -1475,7 +1475,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "5da61e0d20da272d2692b6217df30358229bf31c9d11535962e65b0e3184638b",
+      "sha256": "f5faec9476ec6f419a2295f975d5b160eea68545da8edb5f45853e66c5b7b4ac",
       "mode": "644"
     },
     {

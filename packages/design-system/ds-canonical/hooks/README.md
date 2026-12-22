@@ -7,7 +7,7 @@
 每個 hook 是一個 shell / python script，必要的複雜機械判斷放在同一 canonical tree 的 static Node helper，由 provider adapter 在支援的 tool event 上觸發:
 - **PreToolUse**:tool 執行前(可 block 或 inject context)
 - **PostToolUse**:tool 執行後(通常 inject 提醒 / warning)
-- **Stop**:turn 結束(sanity / harvest / metric capture)
+- **Stop**:turn 結束(sanity / harvest / metric capture)。子代理結束(SubagentStop)刻意不登記(BL-226):Stop 會擋的檢查判的是給 user 的那則回覆(推播、拍板題、發版同意、中文人話),子代理的回報收件人是協調者,由 `rules/work-process.md`「每一包」第 2 點的審查核對;平台給 SubagentStop 的 `transcript_path` 又是主對話的紀錄(子代理自己的在 `agent_transcript_path`,<https://code.claude.com/docs/en/hooks#subagentstop-input>),照現在的讀法會拿主對話去判子代理。子代理寫的檔照樣過寫入前後的檢查與 CI。
 - **SessionStart**:session 開始(governance check)
 
 **核心特徵**:**不依賴 AI 自律**,tool 層強制執行;規則可用 `grep` / 條件判斷自動驗證。
