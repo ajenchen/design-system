@@ -1101,13 +1101,13 @@ function Toolbar({ items, width, remount }) {
 function Store() {
   const [there, setThere] = React.useState(!window.__storeLater)
   React.useEffect(() => { window.__addStore = () => setThere(true) }, [])
-  return there ? <button style={{ height: ${RAIL.cell}, padding: 0, border: 0, margin: 0 }}>商店</button> : null
+  return there ? <button style={{ height: ${RAIL.cell}, flexShrink: 0, padding: 0, border: 0, margin: 0 }}>商店</button> : null
 }
 function Rail({ pins, height }) {
   const { containerRef, registerItem, registerTrigger } = useOverflowCollapse({ orientation: 'vertical' })
   return (
     <div ref={containerRef} data-rail="" style={{ display: 'flex', flexDirection: 'column', rowGap: ${STRICT_GAP}, height, width: 48, boxSizing: 'border-box' }}>
-      <div data-rail-built-in="" style={{ height: ${RAIL.builtIn} }}>內建</div>
+      <div data-rail-built-in="" style={{ height: ${RAIL.builtIn}, flexShrink: 0 }}>內建</div>
       {pins.map((id, i) => <button key={id} data-strict-item={id} data-strict-form="full" ref={registerItem(i)} style={{ height: ${RAIL.cell}, padding: 0, border: 0, margin: 0 }}>{id}</button>)}
       <button ref={registerTrigger()} data-strict-trigger="" style={{ height: ${STRICT_TRIGGER_W}, padding: 0, border: 0, margin: 0 }}>更多</button>
       <Store />
