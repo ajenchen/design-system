@@ -623,6 +623,8 @@ const alignmentRows = (packages, byId) => {
     .map(([goal, verdict]) => ({ goal, verdict, pkg: row.pkg, item: row.items?.[goal] ?? null, status: byId ? byId.get(row.items?.[goal])?.status ?? null : undefined })))
   return {
     undated: names((row) => !row.at),
+    // AI 自己推導的設計決定是哪幾個(G-33;basis.derived;只有個數的舊列 = 量不到是哪幾個)
+    derived: { decisions: packages.flatMap((row) => (row.basis?.derived ?? []).map((one) => ({ pkg: row.pkg, ...one, status: byId?.get(one.item)?.status ?? null }))), unnamed: names((row) => row.basis?.c > 0 && !row.basis.derived) },
     goalGaps: { total: gaps.length, open: gaps.filter((gap) => gap.status && gap.status !== 'done' && gap.status !== 'dropped'), unresolved: byId ? gaps.filter((gap) => gap.status === null) : null },
     stateCompare: {
       missing: names(({ stateCompare: x }) => x?.required === true && !x.submitted),
@@ -664,7 +666,7 @@ export function alignmentReadings({ ledger, version, backlogItems }) {
 }
 
 /** alignmentRows → release:status 的行(純函式):有要看的才印 ⚠️;量不到的包照列,不說成沒有。 */
-export function alignmentRowLines({ undated, goalGaps, stateCompare, overreach }) {
+export function alignmentRowLines({ undated, goalGaps, stateCompare, overreach, derived = { decisions: [], unnamed: [] } }) {
   const list = (pkgs) => (pkgs.length ? `${pkgs.length} 包(${pkgs.join('、')})` : '0 包')
   const byGoal = Object.entries(Object.groupBy(goalGaps.open, (gap) => gap.goal)).sort((a, b) => Number(a[0].slice(1)) - Number(b[0].slice(1)))
     .map(([goal, gaps]) => `${goal}:${[...new Set(gaps.map((gap) => gap.item))].join('、')}`)
@@ -674,17 +676,20 @@ export function alignmentRowLines({ undated, goalGaps, stateCompare, overreach }
     `   ${goalGaps.unresolved?.length ? '⚠️' : 'ⓘ'} 包 × 目標表:判部分 / 違反 ${goalGaps.total} 列,${open}${undated.length ? `;沒記時間(舊列)${list(undated)}` : ''}`,
     `   ${needsLook ? '⚠️' : 'ⓘ'} 逐狀態對照收據:改到畫面卻沒交 ${list(stateCompare.missing)}${stateCompare.unexplained.length ? `、有差異沒說明 ${list(stateCompare.unexplained)}` : ''}、量不到 ${list(stateCompare.unmeasured)}`,
     `   ${overreach.found.length ? '⚠️' : 'ⓘ'} 規格核對判做多:${overreach.found.length ? overreach.found.map((row) => `${row.pkg} ${row.count} 處${row.where ? `(${row.where.join('、')})` : '(帳本沒記報告檔名)'}`).join('、') : '沒有讀到'}、量不到 ${list(overreach.unmeasured)}、沒有核對報告 ${overreach.noReport.length} 包`,
+    `   ⓘ AI 推導的設計決定 ${derived.decisions.length} 個有記是哪一個${derived.decisions.length ? `(${derived.decisions.map((one) => `${one.pkg}「${one.decision.slice(0, 30)}」→${one.item ?? '沒指項'}${one.status ? ` ${one.status}` : ''}`).join('、')})` : ''}、只存個數的舊列 ${list(derived.unnamed)}`,
   ]
 }
 
 /** 寫入前 hook 擋下帳每一列的欄位(寫入者 = agent-token-readback.mjs;擋下 = 後五種相加)。 */
 const PRE_TOOL_STOP_FIELDS = Object.freeze(['blocks', 'retried', 'switched', 'acted', 'rewordOnly', 'noReply', 'fresh'])
+/** 「同一件事再送」的細分(寫入者 PRETOOL_RETRY_FIELDS;舊筆沒有 = 量不到):照改 / 只換寫法 / 讀不到兩份內容。 */
+const PRE_TOOL_RETRY_FIELDS = Object.freeze(['fixed', 'reworded', 'unread'])
 /**
  * 寫入前 hook 擋下帳的讀數(純函式;BL-501;只印,名單交 /knowledge-prune D2):每支擋了幾次、擋下後那一步做了什麼。
  * 重複記的同一份對話紀錄照 countLedgerReadings 只算一次;窗不明的那幾筆不加、只數筆數。這幾版裡有一段沒讀到(空檔,或整筆沒有對話紀錄)→ floor 列出來,
  * 次數只是下限(跟 versionStops 同一套判斷;BL-338)。
- * 判法:擋下後全都只回文字或沒回覆 = 'words'(沒有換到動作,判改判或降成提醒);過半是同一件事再送一次 = 'retried'(修好重送或原封重送,帳本分不出 → 逐次讀);其餘 = 'acted'。
- * 誤擋率量不到:帳本只認得下一步做了什麼,不知道那一次該不該擋。沒有擋下紀錄 ≠ 沒擋過;guards(沒有 CI 那一份的動作守門)零紀錄不得當退場理由。
+ * 判法:擋下後全都只回文字或沒回覆 = 'words'(沒有換到動作,判改判或降成提醒);過半是同一件事再送一次 = 'retried'(交付物有沒有變看 fixed / reworded);其餘 = 'acted'。
+ * 誤擋只有下限:reworded = 再送時剝掉註解、空白、引號後內容沒變(只換寫法就放行 = 誤擋或繞過);改了內容的那幾次該不該擋,帳本不知道。沒有擋下紀錄 ≠ 沒擋過;guards(沒有 CI 那一份的動作守門)零紀錄不得當退場理由。
  * @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D2 — Dead & stale 「**寫入前 hook 先讀 `release:status` 防線健康「寫入前 hook 擋下帳」那一行**(DS repo 專用;從合回點紀錄算,不靠遙測):全都只回文字的 → 判改判或降成提醒;過半是同一件事再送的 → 逐次讀是修好重送還是誤擋;沒有擋下紀錄的不等於沒擋過,其中沒有 CI 那一份的動作守門不得據以退場」
  * registered = PreToolUse 登記的 hook 名(帶 .sh);guards = failure-class-registry hookActionGuards 的鍵。讀不到 → null。
  */
@@ -697,8 +702,8 @@ export function preToolStopReading({ merges, registered, guards }) {
   const rows = new Map()
   const add = (table, sign) => {
     for (const [hook, row] of Object.entries(table ?? {})) {
-      if (!rows.has(hook)) rows.set(hook, Object.fromEntries(PRE_TOOL_STOP_FIELDS.map((field) => [field, 0])))
-      for (const field of PRE_TOOL_STOP_FIELDS) rows.get(hook)[field] += sign * (Number.isFinite(row?.[field]) ? row[field] : 0)
+      if (!rows.has(hook)) rows.set(hook, Object.fromEntries([...PRE_TOOL_STOP_FIELDS, ...PRE_TOOL_RETRY_FIELDS].map((field) => [field, 0])))
+      for (const field of [...PRE_TOOL_STOP_FIELDS, ...PRE_TOOL_RETRY_FIELDS]) rows.get(hook)[field] += sign * (Number.isFinite(row?.[field]) ? row[field] : 0)
     }
   }
   const usable = withTable.filter((reading) => !reading.unclear)
@@ -719,7 +724,7 @@ export function formatPreToolStopLine(reading) {
   if (!reading) return '   ⚠️ 寫入前 hook 擋下帳:量不到(合回點紀錄、hook 登記或動作守門名單讀不到)'
   if (!reading.versions.length) return '   ⚠️ 寫入前 hook 擋下帳:量不到(合回點紀錄沒有任何一筆帶 preToolStops)'
   const label = { words: '沒有換到動作 → 判改判或降成提醒', retried: '過半是同一件事再送一次 → 逐次讀', acted: '換到了動作' }
-  const rows = reading.rows.map((row) => `${row.hook} ${row.blocks} 次(改做別的 ${row.acted}、換工具 ${row.switched}、同一件事再送 ${row.retried}、只回文字或沒回覆 ${row.rewordOnly + row.noReply};${label[row.verdict]})`)
+  const rows = reading.rows.map((row) => `${row.hook} ${row.blocks} 次(改做別的 ${row.acted}、換工具 ${row.switched}、同一件事再送 ${row.retried}${row.retried ? `〔照改 ${row.fixed}、只換寫法 ${row.reworded}、量不到 ${row.retried - row.fixed - row.reworded}〕` : ''}、只回文字或沒回覆 ${row.rewordOnly + row.noReply};${label[row.verdict]})`)
   return `   ${reading.rows.some((row) => row.verdict !== 'acted') ? '⚠️' : 'ⓘ'} 寫入前 hook 擋下帳(${reading.versions.join('、')},交 /knowledge-prune D2):${rows.length ? rows.join(';') : '記到 0 次擋下'}`
     + `;沒有擋下紀錄(≠ 沒擋過)—— 動作守門 ${reading.silent.guards.length} 支(沒有 CI 那一份,不得據以退場)${reading.silent.guards.length ? `:${reading.silent.guards.join('、')}` : ''},另 ${reading.silent.others.length} 支(會擋的由 CI 重播同一支)${reading.skipped ? `;${reading.skipped} 筆窗不明沒加` : ''}${reading.floor.length ? `;次數是下限:合回點 ${reading.floor.join('、')} 有一段沒讀到` : ''};誤擋率帳本量不到`
 }
@@ -824,13 +829,61 @@ export function countLedgerReadings(merges) {
 /** 讀數的擋下帳(協調者那一份或那一包的 stops;沒有 = undefined)。 */
 const readingStops = (merges, reading) => (reading.kind === 'coordinator' ? merges[reading.merge]?.coordinator?.stops : merges[reading.merge]?.packages?.[reading.pkg]?.stops)
 
+/** 本 repo 掛在 .claude/settings.json 的 hook 入口。 */
+export const REPO_HOOK_ENTRY = 'run-provider-hook.mjs'
+/** 工作階段的起點有沒有掛本 repo 的 hook(I/O):起點資料夾自己的 .claude/settings.json 裡有本 repo 的入口。資料夾已不在 = null(量不到)。 */
+export function startLoadsHooks(cwd) {
+  if (typeof cwd !== 'string' || !existsSync(cwd)) return null
+  try { return readFileSync(join(cwd, '.claude/settings.json'), 'utf8').includes(REPO_HOOK_ENTRY) } catch { return false }
+}
+/** 工作階段起點 = 紀錄裡第一個 cwd(I/O;讀不到 = null)。 */
+export function sessionStartFolder(sessionFile) {
+  try {
+    for (const line of readFileSync(sessionFile, 'utf8').split('\n')) if (line.includes('"cwd"')) { const cwd = JSON.parse(line).cwd; if (cwd) return cwd }
+  } catch { /* 讀不到 = 量不到 */ }
+  return null
+}
+/** 這個工作階段的主紀錄(I/O):~/.claude/projects/<起點>/<CLAUDE_CODE_SESSION_ID>.jsonl;沒有 = null。 */
+export function currentSessionFile({ env = process.env, home = homedir() } = {}) {
+  const id = String(env.CLAUDE_CODE_SESSION_ID ?? '')
+  const root = join(home, '.claude/projects')
+  if (!/^[0-9A-Za-z][\w.-]*$/.test(id) || !existsSync(root)) return null
+  return readdirSync(root).map((name) => join(root, name, `${id}.jsonl`)).find((file) => existsSync(file)) ?? null
+}
+/** 載入判定(純函式):結束前檢查跑過 = loaded;起點沒掛 = absent;起點有掛但還沒看到它跑、或起點讀不到 = unknown(量不到)。 */
+export const hookLoadState = ({ start = null, stopRuns = 0 } = {}) => (stopRuns > 0 ? 'loaded' : start === false ? 'absent' : 'unknown')
+/**
+ * 合回點那一筆的主 session 有沒有載入本 repo 的 hook(純函式;G-05)。多 repo 的雲端工作階段開在各 checkout 的上一層,不讀各 repo 的 hook ——
+ * 那一段的擋下 0 次是「沒有東西會擋」,不是「沒犯」。讀 contextCost.hookLoad(寫入者 agent-token-readback.mjs)。
+ * 沒有這一欄的舊筆只在四個條件都成立時推定沒載入:有工具呼叫、hook 注入 0 字、除 SessionStart 外沒有任何 hook 延遲、擋下帳是空的;其餘 = unknown。
+ */
+export function hookLoadOf(merge) {
+  const cost = merge?.contextCost
+  if (!cost) return 'unknown'
+  if (cost.hookLoad) return hookLoadState(cost.hookLoad)
+  const others = Object.keys(cost.hookLatency?.byEvent ?? {}).filter((event) => !event.startsWith('SessionStart'))
+  return cost.toolCalls > 0 && cost.hookContext?.chars === 0 && !others.length && !Object.keys(merge.coordinator?.stops ?? {}).length ? 'absent' : 'unknown'
+}
+/** 這一版沒載入 hook 的合回點 → release:status 那一行(純函式;沒有 = 不印)。 */
+export function formatHookLoadLines(merges, version) {
+  const absent = (merges ?? []).filter((merge) => merge?.version === version && hookLoadOf(merge) === 'absent').map((merge) => merge.id)
+  return absent.length ? [`   ⚠️ 沒載入 hook 的合回點 ${absent.length} 筆(${absent.length > 2 ? `${absent[0]} … ${absent.at(-1)}` : absent.join('、')}):那幾段的「擋下 0 次」是沒有 hook 在跑,不是沒犯;要有 hook,用只接這一個 repo 的新工作階段開工`] : []
+}
+/** 現在這個工作階段有沒有載入 hook(I/O;找不到紀錄 = null)。 */
+export function readSessionHookLoad(options = {}) {
+  const file = currentSessionFile(options)
+  if (!file) return null
+  const stopRuns = readFileSync(file, 'utf8').split('\n').filter((line) => line.includes('"stop_hook_summary"') && line.includes(REPO_HOOK_ENTRY)).length
+  return { state: hookLoadState({ start: startLoadsHooks(sessionStartFolder(file)), stopRuns }), stopRuns }
+}
+
 /**
  * 一版的擋下帳(純函式;BL-706)。readings = countLedgerReadings(merges);這一版每筆加自己的擋下帳、減掉被它取代的那幾筆。
  * 回 null(這一版沒有任何一筆有擋下帳 = C1 之前的紀錄)或 { 檢查 id: { blocks, amended, acted, rewordOnly, noReply, fresh, unmeasured? } }:
  * 量不到的讀數(unclear)在哪幾支擋過(blocks > 0),那幾支就帶 unmeasured = 理由(值不可信,不當成 0、也不當成沒過半)。
  * 這一版有一筆讀數前面有空檔(gap)→ 每一列都帶 unmeasured,表本身也帶不列舉的 unmeasured = 理由:空檔裡擋過的那一支可能根本不在表上,
  * pooledStopReadings 往回加到這一版、碰到表上沒有的那一支也要停(沒觀察到 ≠ 沒發生,M37 第八種形狀)。
- * 這一版有一筆整筆沒有對話紀錄(unmeasured.transcript;BL-773)→ 同上。
+ * 這一版有一筆整筆沒有對話紀錄(unmeasured.transcript;BL-773)、或那個工作階段沒載入 hook(hookLoadOf)→ 同上。
  */
 export function versionStops(merges, readings, version) {
   const own = readings.filter((reading) => reading.version === version)
@@ -852,7 +905,8 @@ export function versionStops(merges, readings, version) {
   }
   // 整筆沒有對話紀錄(BL-773 --no-transcript)的合回點:那一段擋過什麼沒看到,跟空檔同一種量不到
   const blind = merges.find((merge) => merge?.version === version && merge.unmeasured?.transcript)
-  const gap = own.find((item) => item.gap)?.gap ?? (blind ? `合回點 ${blind.id} 沒有對話紀錄(${blind.unmeasured.transcript})` : undefined)
+  const unhooked = merges.find((merge) => merge?.version === version && hookLoadOf(merge) === 'absent')
+  const gap = own.find((item) => item.gap)?.gap ?? (blind ? `合回點 ${blind.id} 沒有對話紀錄(${blind.unmeasured.transcript})` : unhooked ? `合回點 ${unhooked.id} 的工作階段沒載入 hook` : undefined)
   if (gap) {
     for (const row of Object.values(out)) row.unmeasured ??= gap
     Object.defineProperty(out, 'unmeasured', { value: gap, enumerable: false })
@@ -1547,7 +1601,7 @@ function formatProtectionLines(protections) {
 }
 
 export function formatDefenseHealthLines(health) {
-  const lines = ['   防線健康(規則 = rule-placement.md「觸發層級」;讀不到標「量不到」,不當成 0)']
+  const lines = ['   防線健康(規則 = rule-placement.md「觸發層級」;讀不到標「量不到」,不當成 0)', ...formatVersionProgressLines(health?.progress)]
   const schedule = health?.schedules
   if (!schedule) lines.push('   ⚠️ 排程升級:量不到(排程監看沒有讀回)')
   else {
@@ -1650,11 +1704,11 @@ export function formatDefenseHealthLines(health) {
     lines.push(`   ${align.tableMissing !== false || align.table?.consumerUnmeasured?.length ? '⚠️' : 'ⓘ'} 每版目標覆蓋核對(C)讀數:${link};${tbl}`)
     if (align.table) lines.push(...alignmentRowLines(align.table.rows))
   }
-  if (health && 'preToolStops' in health) lines.push(formatPreToolStopLine(health.preToolStops))
+  if (health && 'preToolStops' in health) lines.push(formatPreToolStopLine(health.preToolStops), ...(health.hookLoadLines ?? []))
   const merges = health?.mergePoints
   if (!merges?.ok) lines.push(`   ⚠️ 合回點趨勢:量不到(${merges?.reason || '沒有讀回'})`)
   if (merges?.ok || merges?.trend?.length) {
-    const rounds = (p) => p.ciRounds === null ? (p.ciRoundsState === 'pending' ? '(尚未結束)' : '(輪數量不到)')
+    const rounds = (p) => p.ciRounds === null ? (p.ciRoundsState === 'pending' ? '(尚未結束)' : p.ciRoundsState === 'cancelled' ? '(被下一次推送取消)' : '(輪數量不到)')
       : `(${p.ciRounds} 輪${p.ciRoundsState === 'measured' ? p.ciGreen ? '到綠' : '仍未綠' : '，未核實終態'})`
     if (!merges.ok) lines.push(`   ⚠️ 僅列已記錄的合回點，區間不完整${merges.partialFindings?.length ? '。觀察到 ' + merges.partialFindings.map((f) => f.key).join('、') : ''}`)
     const fmt = (value) => (Number.isFinite(value) ? value.toLocaleString('en-US') : '量不到')
@@ -2027,6 +2081,13 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   let gatingNames = null
   try { gatingNames = expectedCiJobNames(readWorkflowDoc(ciWorkflowFile) ?? null).gating ?? null } catch { gatingNames = null }
   try { health.ciRedUnread = readCiRedUnread({ repository, ciWorkflowFile, githubBatch, git, ledger, gatingNames }) } catch (error) { health.ciRedUnread = { state: 'unreadable', reason: error instanceof Error ? error.message : String(error) } }
+  // G-09:這一版走到哪(只印不擋;上一版 = 版號比這一版小的最新 tag)
+  {
+    const previous = tagDates?.filter((tag) => !version || compareVersions(tag.version, version) < 0).at(-1) ?? null
+    const at = previous ? git(['log', '-1', '--format=%cI', `v${previous.version}`]) : null
+    health.progress = versionProgress({ version, backlogItems, ledger, releasedAt: at?.ok ? String(at.stdout).trim() : null, handins: health.handins, ciRedUnread: health.ciRedUnread, now })
+    health.hookLoadLines = formatHookLoadLines(ledger?.merges, version)
+  }
   health.findings = defenseFindings(health, backlogItems)
   // 顯示用的舊欄位跟停點同一個判法(避免「處理中:BL-x」與停點列出同一項並存)
   const trackedOf = (key) => health.findings.find((item) => item.key === key)?.trackedBy ?? (Array.isArray(backlogItems) ? [] : null)
@@ -3104,15 +3165,18 @@ export function readHookLatency({ folders, readBaseline, now = new Date(), home 
 /** release:status 的讀法:主資料夾(GOVERNANCE_RELEASE_CONSENT_DIR 往上兩層的 git 目錄所在,同 readMainFolderLag)與這一份 checkout 的對話紀錄,基準讀 HOOK_LATENCY_BASELINE_FILE。 */
 export function readLocalHookLatency({ env = process.env, now = new Date() } = {}) {
   const gitDir = mainFolderGitDir(env)
-  return readHookLatency({ folders: [gitDir ? dirname(gitDir) : null, REPO_ROOT], readBaseline: () => JSON.parse(readFileSync(join(REPO_ROOT, HOOK_LATENCY_BASELINE_FILE), 'utf8')), now })
+  const reading = readHookLatency({ folders: [gitDir ? dirname(gitDir) : null, REPO_ROOT], readBaseline: () => JSON.parse(readFileSync(join(REPO_ROOT, HOOK_LATENCY_BASELINE_FILE), 'utf8')), now })
+  return { ...reading, session: readSessionHookLoad({ env }) }
 }
 
 export function formatHookLatencyLines(reading) {
   if (reading === undefined) return []
-  if (!reading?.ok) return [`   ⚠️ hook 延遲(BL-526):儀器量不到(${reading?.reason || '沒有讀回'})`]
+  const session = reading?.session === undefined ? [] : [{ loaded: `   ⓘ 這個工作階段有載入本 repo 的 hook(結束前檢查跑過 ${reading.session?.stopRuns} 次)`, absent: '   ⚠️ 這個工作階段沒載入本 repo 的 hook(起點資料夾沒有掛):下面的擋下、延遲讀數不含這一段;要有 hook,用只接這一個 repo 的新工作階段開工' }[reading.session?.state]
+    ?? `   ⚠️ 這個工作階段有沒有載入 hook:量不到(${reading.session ? '起點有掛或讀不到,還沒看到結束前檢查跑過' : '找不到這個工作階段的對話紀錄'})`]
+  if (!reading?.ok) return [...session, `   ⚠️ hook 延遲(BL-526):儀器量不到(${reading?.reason || '沒有讀回'})`]
   const n = (value) => (Number.isFinite(value) ? Math.round(value).toLocaleString('en-US') : '量不到')
   const mark = reading.regressed.length ? '🔴' : reading.unmeasured.length ? '⚠️' : 'ⓘ'
-  const lines = [`   ${mark} hook 延遲(BL-526;基準與門檻 = ${HOOK_LATENCY_BASELINE_FILE}:比基準慢 ${reading.ratio} 倍以上列到期、樣本不到 ${reading.minSamples} 次量不到;窗 ${reading.window};每版目標覆蓋核對 (C)「治理佔了多少」讀這一行):` +
+  const lines = [...session, `   ${mark} hook 延遲(BL-526;基準與門檻 = ${HOOK_LATENCY_BASELINE_FILE}:比基準慢 ${reading.ratio} 倍以上列到期、樣本不到 ${reading.minSamples} 次量不到;窗 ${reading.window};每版目標覆蓋核對 (C)「治理佔了多少」讀這一行):` +
     reading.rows.map((row) => `${row.group} p50 ${n(row.p50)} / p90 ${n(row.p90)} ms(基準 ${n(row.base.p50Ms)} / ${n(row.base.p90Ms)};${row.n} 次${row.biased ? ',只含有出聲的' : ''})${row.state === 'regressed' ? ' 變慢' : row.state === 'unmeasured' ? ' 樣本不足、量不到' : ''}`).join(';') +
     (reading.incompleteStops ? `;另 ${reading.incompleteStops} 次 Stop 有一組沒記 durationMs(等多久量不到,不當成短)` : '')]
   if (reading.others.length) lines.push(`      沒有基準的群組(只列讀數):${reading.others.slice(0, 6).map((row) => `${row.group} p50 ${n(row.p50)} / p90 ${n(row.p90)}(${row.n} 次${row.biased ? ',有出聲的' : ''})`).join(';')}`)
@@ -3164,6 +3228,51 @@ export function handinsAwaitingReview({ folders, ledger = null, version = null }
     waiting.push({ name, handedInAt: new Date(Math.max(...[...drafts, ...reports].map((file) => file.mtimeMs))).toISOString() })
   }
   return { ok: true, waiting: waiting.sort((a, b) => a.handedInAt.localeCompare(b.handedInAt)) }
+}
+/**
+ * 這一版走到哪(純函式;G-09;只印不擋)。全部從既有資料算,不多要人填:releasedAt = 上一版 tag 的時間;待辦正本(排這一版的 = scheduledVersionLabel、
+ * 做完的 = doneRef);合回點帳本;health.handins / ciRedUnread。四段:等使用者 = 未結又要 user 決定的;等實作 = 其餘未結;
+ * 等核對 = 交件沒派核對 + 每包最後一次合回沒有核對結果;等 CI = 最後一筆合回點那一輪還沒跑完,或這條分支最新一次推送還在跑。卡在哪 = 實作 → 核對 → CI → 使用者
+ * 第一個不是 0 的(後段等前段)。推估 = 未結 ÷(這一版做完的 ÷ 天數):照過去速度外推,不含等 CI 與等使用者,不是承諾。
+ */
+export function versionProgress({ version, backlogItems, ledger, releasedAt, handins = null, ciRedUnread: ci = null, now = new Date() }) {
+  if (!version || !Array.isArray(backlogItems) || !Array.isArray(ledger?.merges)) return { ok: false, reason: '待辦正本、合回點帳本或版號讀不到' }
+  const DAY = 86_400_000
+  const round = (value) => Math.round(value * 10) / 10
+  const since = Date.parse(releasedAt ?? '')
+  const days = Number.isFinite(since) ? round((now.getTime() - since) / DAY) : null
+  const open = backlogItems.filter((item) => OPEN_STATUSES.has(item?.status) && scheduledVersionLabel(item) === version)
+  const user = open.filter((item) => item.askUser === true || item.kind === 'user-decision')
+  const asked = open.map((item) => ({ id: item.id, on: itemReceivedOn(item) })).filter((item) => item.on).map((item) => ({ ...item, days: Math.floor((now.getTime() - Date.parse(item.on)) / DAY) })).sort((a, b) => b.days - a.days)
+  const merges = ledger.merges.filter((merge) => merge?.version === version)
+  const last = new Map()
+  for (const merge of merges) for (const pkg of merge.packages ?? []) last.set(pkg.name, { name: pkg.name, reviewed: Number.isInteger(pkg.requiredFixes), wall: pkg.wallMinutes ?? last.get(pkg.name)?.wall ?? null })
+  const packages = [...last.values()]
+  const ciPending = merges.at(-1)?.ci?.roundsRead?.state === 'pending' && !['green', 'read-back', 'red-unread', 'advisory-red'].includes(ci?.state)
+  const stages = { implement: open.length - user.length, review: packages.filter((pkg) => !pkg.reviewed).length + (handins?.ok ? handins.waiting.length : 0), ci: ci?.state === 'running' || ciPending ? 1 : 0, user: user.length }
+  const timed = packages.filter((pkg) => Number.isFinite(pkg.wall)).sort((a, b) => b.wall - a.wall)
+  const ciRows = merges.filter((merge) => Number.isInteger(merge.ci?.rounds) && Number.isFinite(merge.ciCost?.after?.wallMinutes))
+  const done = backlogItems.filter((item) => item?.status === 'done' && item.doneRef === version).length
+  const perDay = days > 0 && done ? done / days : null
+  return {
+    ok: true, version, days, open: open.length, done, stages, at: ['implement', 'review', 'ci', 'user'].find((key) => stages[key]) ?? null, userItems: user.map((item) => item.id),
+    asked: { medianDays: median(asked.map((item) => item.days)), oldest: asked[0] ?? null, undated: open.length - asked.length },
+    slowest: timed.slice(0, 3).map((pkg) => ({ name: pkg.name, hours: round(pkg.wall / 60) })), untimed: packages.length - timed.length,
+    ci: { merges: merges.length, firstGreen: merges.filter((merge) => merge.ci?.firstReadback === 'success').length, waitHours: ciRows.length ? round(ciRows.reduce((sum, merge) => sum + merge.ci.rounds * merge.ciCost.after.wallMinutes, 0) / 60) : null, cancelled: merges.filter((merge) => merge.ci?.roundsRead?.state === 'cancelled').length, unmeasured: merges.filter((merge) => !ciRows.includes(merge) && merge.ci?.roundsRead?.state !== 'cancelled').length },
+    etaDays: perDay && open.length ? round(open.length / perDay) : null,
+  }
+}
+export function formatVersionProgressLines(progress) {
+  if (progress === undefined) return []
+  if (!progress?.ok) return [`   ⚠️ 這一版走到哪:量不到(${progress?.reason || '沒有讀回'})`]
+  const n = (value, unit = '') => (Number.isFinite(value) ? `${value}${unit}` : '量不到')
+  const label = { implement: '等實作', review: '等核對', ci: '等 CI', user: '等使用者' }
+  const { stages, asked, ci } = progress
+  return [
+    `   ⓘ 這一版走到哪(${progress.version}):上一版發布後第 ${n(progress.days)} 天,做完 ${progress.done} 項、還有 ${progress.open} 項;現在卡在${progress.at ? label[progress.at] : '沒有未結的,可以收尾'}(等實作 ${stages.implement} 項、等核對 ${stages.review} 包、等 CI ${stages.ci} 輪、等使用者 ${stages.user} 項${progress.userItems.length ? `:${progress.userItems.join('、')}` : ''})`,
+    `      未結的從提出到現在:中位 ${n(asked.medianDays, ' 天')}${asked.oldest ? `、最久 ${asked.oldest.id} ${asked.oldest.days} 天` : ''}${asked.undated ? `、提出日期量不到 ${asked.undated} 項` : ''};最久的三包(含暫停):${progress.slowest.length ? progress.slowest.map((pkg) => `${pkg.name} ${pkg.hours} 小時`).join('、') : '量不到'}${progress.untimed ? `(另 ${progress.untimed} 包沒有時間,可能更久)` : ''}`,
+    `      為什麼久:合回 ${ci.merges} 次、CI 首輪綠 ${ci.firstGreen} 次、等 CI 合計至少 ${n(ci.waitHours, ' 小時')}、被下一次推送取消 ${ci.cancelled} 次${ci.unmeasured ? `(另 ${ci.unmeasured} 次量不到沒加)` : ''};照這一版到現在的速度,未結的還要約 ${progress.open ? n(progress.etaDays, ' 天') : '0 天'}(推估,不含等 CI 與等使用者)`,
+  ]
 }
 /** 每個工作樹的 tmp/merge<版>/<包>/ 底下有哪些檔(只看一層;沒有 tmp/merge* = 空清單)。 */
 export function readHandinFolders(roots) {

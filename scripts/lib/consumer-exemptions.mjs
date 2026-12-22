@@ -38,6 +38,8 @@ export const EXEMPTION_MARKER_SOURCE = String.raw`(?:@((?:[a-z][a-z0-9]*-)+(?:ok
 const NOT_RECEIVED = '沒收到'
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const countOf = (value) => Number.isInteger(value) && value >= 0
+/** governance:check 自己那道(規則 GOV-UNDEFINED-UTILITY-001)在 blockedByCheck 的鍵:「事件:hook」= UNDEFINED_UTILITY_DEBT_EVENT:UNDEFINED_UTILITY_DEBT_HOOK。 */
+export const UNDEFINED_UTILITY_CHECK = 'governance:check:undefined-tailwind-utility'
 
 /** 收據(外層來源 + 產品 governance:check --json 原文)形狀不對的地方;空陣列 = 可讀。 */
 export function receiptProblems(envelope) {
@@ -55,16 +57,38 @@ export function receiptProblems(envelope) {
     problems.push('report 不是 governance:check --json 的形狀(schemaVersion / ok / evidence / diagnostics)')
     return problems
   }
-  const exemptions = report.evidence.exemptions
-  if (!isObject(exemptions) || !countOf(exemptions.total) || !isObject(exemptions.byMarker)) problems.push('report.evidence.exemptions 缺 total / byMarker')
-  else if (Object.values(exemptions.byMarker).some((n) => !countOf(n))) problems.push('report.evidence.exemptions.byMarker 的值要是非負整數')
-  const blocked = report.evidence.contentDebt?.blockedByCheck
-  if (blocked !== undefined && (!isObject(blocked) || Object.values(blocked).some((row) => !isObject(row) || !countOf(row.cells) || !countOf(row.lines)))) {
-    problems.push('report.evidence.contentDebt.blockedByCheck 每格要有 cells / lines 非負整數')
+  // 每一欄各自指名(JSON.stringify(undefined) = undefined,印成「沒有這一欄」)
+  const needCount = (value, field) => { if (!countOf(value)) problems.push(`${field} 要是非負整數,實得 ${value === undefined ? '沒有這一欄' : JSON.stringify(value)}`) }
+  const ranVersion = report.evidence.release?.designSystem
+  if (typeof ranVersion !== 'string' || !ranVersion) problems.push('缺 report.evidence.release.designSystem(讀不到產品實際裝的 DS 版)')
+  else if (envelope.dsVersion && envelope.dsVersion !== ranVersion) problems.push(`dsVersion 寫 ${envelope.dsVersion},report.evidence.release.designSystem 是 ${ranVersion}(版本不符)`)
+  const replay = report.evidence.staticReplay
+  if (!isObject(replay)) problems.push('缺 report.evidence.staticReplay')
+  else {
+    needCount(replay.hookExecutions, 'report.evidence.staticReplay.hookExecutions')
+    if (typeof replay.skippedForPreexistingBlocker !== 'boolean') problems.push('report.evidence.staticReplay.skippedForPreexistingBlocker 要是 true / false')
+    if (!Array.isArray(replay.hooks)) problems.push('缺 report.evidence.staticReplay.hooks')
   }
+  const exemptions = report.evidence.exemptions
+  if (!isObject(exemptions)) problems.push('缺 report.evidence.exemptions')
+  else {
+    needCount(exemptions.total, 'report.evidence.exemptions.total')
+    if (!isObject(exemptions.byMarker)) problems.push('缺 report.evidence.exemptions.byMarker')
+    else {
+      const counts = Object.entries(exemptions.byMarker)
+      for (const [marker, n] of counts) needCount(n, `report.evidence.exemptions.byMarker.${marker}`)
+      const sum = counts.reduce((total, [, n]) => total + n, 0)
+      if (countOf(exemptions.total) && counts.every(([, n]) => countOf(n)) && sum !== exemptions.total) problems.push(`report.evidence.exemptions.total 是 ${exemptions.total},byMarker 加起來是 ${sum}`)
+    }
+  }
+  const blocked = report.evidence.contentDebt?.blockedByCheck
+  if (blocked !== undefined && !isObject(blocked)) problems.push('report.evidence.contentDebt.blockedByCheck 要是物件')
+  else for (const [name, row] of Object.entries(blocked ?? {})) for (const key of ['cells', 'lines']) needCount(row?.[key], `report.evidence.contentDebt.blockedByCheck["${name}"].${key}`)
   const timing = report.timing
-  if (timing !== undefined && (!isObject(timing) || !countOf(timing.totalMs) || !isObject(timing.replay) || !Array.isArray(timing.replay.hooks))) {
-    problems.push('report.timing 缺 totalMs / replay.hooks')
+  if (timing !== undefined && (!isObject(timing) || !isObject(timing.replay) || !Array.isArray(timing.replay.hooks))) problems.push('report.timing 缺 replay.hooks')
+  else if (timing !== undefined) {
+    needCount(timing.totalMs, 'report.timing.totalMs')
+    timing.replay.hooks.forEach((item, index) => { for (const key of ['executions', 'totalMs']) needCount(item?.[key], `report.timing.replay.hooks[${index}].${key}`) })
   }
   return problems
 }
@@ -115,12 +139,15 @@ export function summarizeReceipt(envelope, owners) {
       : blockedByCheck === undefined
         ? `收據的 DS 版(${envelope.dsVersion})還沒有 evidence.contentDebt.blockedByCheck,擋了幾次沒量到`
         : null
+  // 這次真的跑過的檢查才有「擋 0」;只在豁免清單出現的(沒重播)= 沒量到
+  const ran = new Set([...(replay.hooks || []), ...Object.keys(blockedByCheck || {})].map(checkName))
+  if (report.evidence.undefinedUtilities?.files > 0 && report.evidence.undefinedUtilities.unavailable?.length === 0) ran.add(UNDEFINED_UTILITY_CHECK)
   const checks = new Map()
   const row = (name) => {
-    if (!checks.has(name)) checks.set(name, { blocked: blockedWhy ? null : { cells: 0, lines: 0 }, exempted: 0, timing: null })
+    if (!checks.has(name)) checks.set(name, { blocked: blockedWhy || !ran.has(name) ? null : { cells: 0, lines: 0 }, exempted: 0, timing: null })
     return checks.get(name)
   }
-  for (const hook of replay.hooks || []) row(checkName(hook))
+  for (const name of ran) row(name)
   if (!blockedWhy) {
     for (const [label, value] of Object.entries(blockedByCheck)) {
       const target = row(checkName(label)).blocked
@@ -277,17 +304,22 @@ export function readConsumerReturns({ root = process.cwd(), dir = RECEIPTS_DIR, 
   if (!receiptFiles.length && !triageFiles.length && existsSync(base)) {
     for (const product of readdirSync(base).sort()) {
       const productDir = join(base, product)
-      if (!statSync(productDir).isDirectory()) continue
+      if (!statSync(productDir).isDirectory()) {
+        if (product.endsWith('.json')) problems.push(`${dir}/${product}:放錯位置,收據要放 ${dir}/<產品>/<DS 版號>.json`)
+        continue
+      }
       for (const name of readdirSync(productDir).sort()) {
         if (!name.endsWith('.json')) continue
-        files.push({ file: join(productDir, name), kind: name.startsWith('triage-') ? 'triage' : 'receipt' })
+        files.push({ file: `${dir}/${product}/${name}`, kind: name.startsWith('triage-') ? 'triage' : 'receipt', place: { product, dsVersion: name.slice(0, -'.json'.length) } })
       }
     }
   }
-  for (const { file, kind } of files) {
+  for (const { file, kind, place } of files) {
     let parsed
     try { parsed = JSON.parse(readFileSync(resolve(root, file), 'utf8')) } catch (error) { problems.push(`${file}:讀不懂(${error.message})`); continue }
     const found = kind === 'receipt' ? receiptProblems(parsed) : triageProblems(parsed)
+    // 資料夾裡的收據:路徑與內容要是同一個產品、同一版
+    if (kind === 'receipt' && place) for (const key of ['product', 'dsVersion']) if (parsed?.[key] && parsed[key] !== place[key]) found.push(`${key} 寫 ${parsed[key]},路徑是 ${place[key]}`)
     if (found.length) { problems.push(...found.map((problem) => `${file}:${problem}`)); continue }
     ;(kind === 'receipt' ? receipts : triage).push(parsed)
   }
