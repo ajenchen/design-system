@@ -54227,11 +54227,11 @@
         "firstReadback": "failure",
         "rounds": null,
         "roundsRead": {
-          "state": "pending",
+          "state": "unmeasured",
           "rounds": null,
           "green": false,
           "runs": [],
-          "reason": "run 51069486243 還沒跑完",
+          "reason": "範圍裡的 commit 沒有一輪 ci.yml(同一種觸發)",
           "shas": [
             "4d4b015a0f80bd2d7dd8c217abba77183c713a2d"
           ],
@@ -54240,6 +54240,334 @@
         "firstFailures": {
           "state": "unmeasured",
           "reason": "run 51069486243 第 1 次跑的 job 清單:79 個 job 還沒跑完"
+        }
+      }
+    },
+    {
+      "id": "168-mp-next13",
+      "at": "2026-12-22T14:02:11.378Z",
+      "version": "0.1.0-beta.168",
+      "head": "f650da80cccf39c3740e56717e61b3a592071859",
+      "covers": [
+        "cceaeaa7f2387c6fe88e6aeed9fdae87d3bfdb6c",
+        "97f252097c47e3b1dcc20ba838b082cbdb6ee4a7",
+        "fb9be8024ba3c6b51679e23e9ad9b353f0fddda0",
+        "36d07f764c17c8bed03d8848144c123a2aa1d95b",
+        "c8a879f0fe5e0053d16e71969a67a6f312c78530",
+        "3b098c0b018c7884e6d1fd8c4d32a30aa389a3f5",
+        "8dceff932a527499b9de99fbe158be177b7a2b3b",
+        "9b31946668271c426eacbd32dbdc7141b4f53a1a"
+      ],
+      "packages": [
+        {
+          "name": "decided",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "使用者逐張看圖定案;規格核對併在下一包的清理裡"
+        },
+        {
+          "name": "audit5",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "核對還沒派到這一包"
+        },
+        {
+          "name": "focus-ring",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 2
+        },
+        {
+          "name": "anatomy-type",
+          "agents": [
+            "a4ed5d2940bb9df23"
+          ],
+          "tokens": {
+            "input": 1312,
+            "output": 758235,
+            "cacheRead": 171779421,
+            "cacheWrite": 7494820,
+            "total": 180033788,
+            "fresh": 8254367
+          },
+          "wallMinutes": 340.46,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 8254367,
+              "total": 180033788,
+              "models": []
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0,
+              "models": []
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 0,
+            "readOnly": 8254367
+          },
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "budget": {
+            "agents": 2,
+            "tokens": 4000000,
+            "metric": "fresh",
+            "wallMinutes": 360,
+            "governanceSharePercent": 45,
+            "from": "draft"
+          },
+          "over": [
+            "tokens"
+          ],
+          "unmeasured": [],
+          "requiredFixes": 2
+        },
+        {
+          "name": "browser-red",
+          "agents": [
+            "a7d0d9f7ea4afe8f5"
+          ],
+          "tokens": {
+            "input": 1566,
+            "output": 730839,
+            "cacheRead": 195148457,
+            "cacheWrite": 8132543,
+            "total": 204013405,
+            "fresh": 8864948
+          },
+          "wallMinutes": 613.66,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 8864948,
+              "total": 204013405,
+              "models": []
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0,
+              "models": []
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 0,
+            "readOnly": 8864948
+          },
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 900000,
+            "metric": "fresh",
+            "wallMinutes": 240,
+            "governanceSharePercent": 85,
+            "from": "draft"
+          },
+          "over": [
+            "tokens",
+            "wall"
+          ],
+          "unmeasured": [],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "同一支量具的對照組修正;沒有另派核對"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 4293,
+          "output": 1927925,
+          "cacheRead": 575452517,
+          "cacheWrite": 13944951,
+          "total": 591329686,
+          "fresh": 15877169
+        },
+        "since": null,
+        "until": null,
+        "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+        "models": [],
+        "stops": {},
+        "preToolStops": {}
+      },
+      "coordinatorAgents": [
+        "a38c21ab06e1db24c",
+        "a7cfd153569c4af51",
+        "ab414f869bf80ce42"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 10160,
+        "toolCalls": 15057,
+        "contextTokens": 2714405801,
+        "over300kTokens": 118351578,
+        "subagentContextTokens": 2125004040,
+        "fixedLoad": {
+          "at": "2026-12-22T14:00:04.450Z",
+          "files": [
+            "~/design-system/CLAUDE.md",
+            "~/design-system/AGENTS.md",
+            "~/design-system/.claude/rules/meta-patterns.md",
+            "~/design-system/.claude/rules/work-process.md",
+            "~/workspace/CLAUDE.md",
+            "~/workspace/AGENTS.md"
+          ],
+          "instructionsChars": 68288,
+          "instructionsCjk": 13604,
+          "skillListingChars": 28275,
+          "skillListingCjk": 1023,
+          "estTokens": 59143
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": {
+          "calls": 240,
+          "p50Ms": 12,
+          "p90Ms": 26,
+          "byEvent": {
+            "SessionStart": {
+              "calls": 240,
+              "p50Ms": 12,
+              "p90Ms": 26
+            }
+          }
+        }
+      },
+      "ciCost": {
+        "after": null,
+        "before": {
+          "basis": "previous-merge-point",
+          "runIds": [
+            "51036597044"
+          ],
+          "wallMinutes": 35.82,
+          "machineMinutes": 1060.68,
+          "jobs": {
+            "build-browser-artifact": 1.58,
+            "container-closed-git": 1.8,
+            "governance-control-plane": 7.22,
+            "hooks-ci-replay": 19.17,
+            "hooks-linux": 12.82,
+            "pack-release-candidate": 3.6,
+            "verify-authority-candidate": 1.2,
+            "verify-browser-a11y": 21.1,
+            "verify-browser-agent": 20.95,
+            "verify-browser-calendar-month": 45.65,
+            "verify-browser-control-groups": 22.35,
+            "verify-browser-cursor": 10.7,
+            "verify-browser-datatable": 22.68,
+            "verify-browser-datatable-baseline": 59.22,
+            "verify-browser-datatable-dpr2": 7.17,
+            "verify-browser-datatable-handles": 24.87,
+            "verify-browser-datatable-perception": 8.78,
+            "verify-browser-datatable-pinned": 13.08,
+            "verify-browser-datepicker-range-underline": 17.02,
+            "verify-browser-doc-headings": 34.38,
+            "verify-browser-escape-focus-control": 203.12,
+            "verify-browser-field-dialog-steps": 22.85,
+            "verify-browser-field-edges": 13.88,
+            "verify-browser-film": 14.23,
+            "verify-browser-focus-inputs": 34.17,
+            "verify-browser-footer-gutter": 9.45,
+            "verify-browser-horizontal-overflow": 5.63,
+            "verify-browser-interaction": 21.25,
+            "verify-browser-layout": 3.33,
+            "verify-browser-layout-edges": 46.53,
+            "verify-browser-nested-dismiss": 82.23,
+            "verify-browser-overlay": 22.32,
+            "verify-browser-overlay-rows": 16.9,
+            "verify-browser-overlay-rows-control": 8.03,
+            "verify-browser-range-latest": 21.82,
+            "verify-browser-searchable-fields": 40.67,
+            "verify-browser-searchable-menu-focus": 15.12,
+            "verify-browser-select-all": 14.93,
+            "verify-browser-sidebar-keyboard": 13.68,
+            "verify-browser-sweeps": 25.27,
+            "verify-browser-tree-navigation": 13.95,
+            "verify-fresh-consumer": 13.05,
+            "verify-nightly-harness-for-changes": 36.75,
+            "verify-static": 4.42
+          },
+          "from": "168-mp-next11"
+        },
+        "delta": null,
+        "local": null,
+        "unmeasured": [
+          "合回後(run 51074009080):run 51074009080 還沒跑完(queued)—— 跑完才有每個 job 的起訖時間",
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "51074009080",
+        "firstReadback": "failure",
+        "rounds": null,
+        "roundsRead": {
+          "state": "pending",
+          "rounds": null,
+          "green": false,
+          "runs": [],
+          "reason": "run 51074009080 還沒跑完",
+          "shas": [
+            "f650da80cccf39c3740e56717e61b3a592071859",
+            "068f9db4485e8018934c43387497e97303876af3"
+          ],
+          "closed": false
+        },
+        "firstFailures": {
+          "state": "unmeasured",
+          "reason": "run 51074009080 第 1 次跑的 job 清單:83 個 job 還沒跑完"
         }
       }
     }
@@ -54863,6 +55191,218 @@
             "overreach": 0
           },
           "at": "2026-12-20T00:28:25.084Z"
+        },
+        {
+          "pkg": "b168-725",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 6,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 250000,
+            "metric": "fresh",
+            "wallMinutes": 40,
+            "governanceSharePercent": 100,
+            "source": "派工單給的時間是約 14:35Z 前交件;代理 1 個,改的全是發布檢查與它的測試"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:核對報告在核對機 2 分支 b168-review2,必修 0)"
+          },
+          "at": "2026-12-22T14:39:54.266Z"
+        },
+        {
+          "pkg": "b168-ci-time",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "部分",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "滿足",
+            "G18": "不適用"
+          },
+          "items": {
+            "G12": "BL-821"
+          },
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 6,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 3000000,
+            "metric": "total",
+            "wallMinutes": 60,
+            "governanceSharePercent": 100,
+            "source": "沒有開子代理;用量是估計,精確花費量不到"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:核對在推送後同時進行)"
+          },
+          "at": "2026-12-22T14:56:21.695Z"
+        },
+        {
+          "pkg": "b168-fix2-opener",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "不適用",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 4,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 150000,
+            "metric": "fresh",
+            "wallMinutes": 30,
+            "governanceSharePercent": 40,
+            "source": "使用者:token 沒有上限但要有效率使用;這裡填的是這一件從插單到交件的估計用量(沒有另派代理)"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:核對報告在核對機分支 b168-review/fix2-opener.md,必修 0)"
+          },
+          "at": "2026-12-22T14:39:54.266Z"
+        },
+        {
+          "pkg": "b168-fix2-speed",
+          "goals": {
+            "G1": "滿足",
+            "G2": "不適用",
+            "G3": "不適用",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "不適用",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "部分",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {
+            "G12": "BL-804"
+          },
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 500000,
+            "metric": "fresh",
+            "wallMinutes": 240,
+            "governanceSharePercent": 90,
+            "source": "使用者:token 沒有上限但要有效率使用;這裡填的是第一版到這一版的估計用量(沒有另派代理),時間大半是機器跑新舊對照"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:核對進行中,對照組由這一輪 CI 量)"
+          },
+          "at": "2026-12-22T14:39:54.266Z"
         },
         {
           "pkg": "bl751",
@@ -56974,6 +57514,110 @@
           "at": "2026-12-19T19:11:08.879Z"
         },
         {
+          "pkg": "coord15",
+          "goals": {
+            "G1": "滿足",
+            "G2": "不適用",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 300000,
+            "metric": "total",
+            "wallMinutes": 20,
+            "governanceSharePercent": 100,
+            "source": "使用者:token 沒有上限但要有效率使用;協調者自己做,沒有派工上限"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:只登記使用者的話)"
+          },
+          "at": "2026-12-22T14:29:34.752Z"
+        },
+        {
+          "pkg": "coord16",
+          "goals": {
+            "G1": "滿足",
+            "G2": "不適用",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 300000,
+            "metric": "total",
+            "wallMinutes": 20,
+            "governanceSharePercent": 100,
+            "source": "使用者:token 沒有上限但要有效率使用;協調者自己做,沒有派工上限"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:只登記使用者的話)"
+          },
+          "at": "2026-12-22T14:29:34.752Z"
+        },
+        {
           "pkg": "coord2",
           "goals": {
             "G1": "滿足",
@@ -57132,13 +57776,13 @@
         {
           "pkg": "coordinator",
           "goals": {
-            "G1": "滿足",
+            "G1": "不適用",
             "G2": "不適用",
             "G3": "滿足",
             "G4": "不適用",
-            "G5": "滿足",
+            "G5": "不適用",
             "G6": "不適用",
-            "G7": "滿足",
+            "G7": "不適用",
             "G8": "不適用",
             "G9": "不適用",
             "G10": "不適用",
@@ -57179,7 +57823,7 @@
             "overreach": null,
             "reason": "沒有規格核對報告(manifest noReport:協調者的登記,由下一輪核對者一起看)"
           },
-          "at": "2026-12-22T13:37:53.508Z"
+          "at": "2026-12-22T14:56:21.695Z"
         },
         {
           "pkg": "coordtk",
@@ -57619,6 +58263,57 @@
             "reason": "沒有規格核對報告(manifest noReport:交件報告在交接夾;獨立核對排在這一輪,判定由下一批寫回)"
           },
           "at": "2026-12-22T13:37:53.508Z"
+        },
+        {
+          "pkg": "flow",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "滿足",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 1,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 900000,
+            "wallMinutes": 75,
+            "governanceSharePercent": 10,
+            "source": "派工訊息沒寫預算;數字由實作者自填,請協調者改成正式數字"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:只換字級的範例改動,沒有另派規格核對)"
+          },
+          "at": "2026-12-22T14:29:34.752Z"
         },
         {
           "pkg": "found",
@@ -58848,6 +59543,109 @@
           "at": "2026-12-22T09:27:48.385Z"
         },
         {
+          "pkg": "quality",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 0,
+            "c": 1
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 1500000,
+            "metric": "total",
+            "wallMinutes": 150,
+            "governanceSharePercent": 30,
+            "source": "估計;派工沒寫預算,精確花費量不到"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:協調者說規格核對已通過、必修 0,報告不在這個容器)"
+          },
+          "at": "2026-12-22T14:29:34.752Z"
+        },
+        {
+          "pkg": "review2-b3",
+          "goals": {
+            "G1": "滿足",
+            "G2": "不適用",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 1500000,
+            "wallMinutes": 120,
+            "governanceSharePercent": 100,
+            "source": "協調者:三批合計上限"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:這一份本身就是核對者重判)"
+          },
+          "at": "2026-12-22T14:29:34.752Z"
+        },
+        {
           "pkg": "rounds-1",
           "goals": {
             "G1": "滿足",
@@ -59144,6 +59942,68 @@
             "reason": "沒有規格核對報告(manifest noReport:交件報告在交接夾;獨立核對排在這一輪,判定由下一批寫回)"
           },
           "at": "2026-12-22T12:40:41.485Z"
+        },
+        {
+          "pkg": "spec",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 4,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 31,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "receipts/CarouselShow.json",
+                "diffs": 0,
+                "unexplained": 0
+              },
+              {
+                "path": "receipts/CarouselSpec.json",
+                "diffs": 24,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 3000000,
+            "wallMinutes": 90,
+            "governanceSharePercent": 10,
+            "source": "派工單沒有寫數字;協調者 13:28 派工、目標 15:00。這裡是實作者照實際工作量補的上限"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:協調者說規格核對已通過、必修 0,報告不在這個容器)"
+          },
+          "at": "2026-12-22T14:29:34.752Z"
         },
         {
           "pkg": "spec2",
@@ -60447,6 +61307,59 @@
           ]
         },
         {
+          "goal": "G12",
+          "packages": [
+            {
+              "pkg": "b168-ci-time",
+              "item": "BL-821"
+            },
+            {
+              "pkg": "b168-fix2-speed",
+              "item": "BL-804"
+            },
+            {
+              "pkg": "film-style",
+              "item": "BL-216"
+            },
+            {
+              "pkg": "goal",
+              "item": "BL-719"
+            },
+            {
+              "pkg": "hook3a",
+              "item": "BL-760"
+            },
+            {
+              "pkg": "lg2",
+              "item": "BL-780"
+            },
+            {
+              "pkg": "mem",
+              "item": "BL-760"
+            },
+            {
+              "pkg": "newcomp",
+              "item": "BL-814"
+            },
+            {
+              "pkg": "prod",
+              "item": "BL-711"
+            },
+            {
+              "pkg": "strip",
+              "item": "BL-837"
+            },
+            {
+              "pkg": "takeover",
+              "item": "BL-328"
+            },
+            {
+              "pkg": "tblb-r3",
+              "item": "BL-011"
+            }
+          ]
+        },
+        {
           "goal": "G6",
           "packages": [
             {
@@ -60564,51 +61477,6 @@
             {
               "pkg": "writers",
               "item": "BL-279"
-            }
-          ]
-        },
-        {
-          "goal": "G12",
-          "packages": [
-            {
-              "pkg": "film-style",
-              "item": "BL-216"
-            },
-            {
-              "pkg": "goal",
-              "item": "BL-719"
-            },
-            {
-              "pkg": "hook3a",
-              "item": "BL-760"
-            },
-            {
-              "pkg": "lg2",
-              "item": "BL-780"
-            },
-            {
-              "pkg": "mem",
-              "item": "BL-760"
-            },
-            {
-              "pkg": "newcomp",
-              "item": "BL-814"
-            },
-            {
-              "pkg": "prod",
-              "item": "BL-711"
-            },
-            {
-              "pkg": "strip",
-              "item": "BL-837"
-            },
-            {
-              "pkg": "takeover",
-              "item": "BL-328"
-            },
-            {
-              "pkg": "tblb-r3",
-              "item": "BL-011"
             }
           ]
         },

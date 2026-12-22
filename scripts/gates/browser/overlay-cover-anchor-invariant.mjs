@@ -46,6 +46,7 @@
  *   node scripts/gates/browser/overlay-cover-anchor-invariant.mjs --root=<dir> 改量另一棵原始碼(例:修改前的基準樹 —— 那裡沒有 coverAnchor,C / H 列全紅;
  *        範圍內最新依賴的樹 —— scripts/gates/static/ds-range-latest-root.mjs,CI verify-browser-range-latest)
  */
+import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
@@ -516,6 +517,13 @@ const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
 const verdictRedLine = (red) => `\n✗ 蓋在錨點上的浮層:${red.length} 條不符(${red.join(' / ')})—— SSOT popover.spec.md「蓋在錨點上(展開型)」`
 
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
+/** 突變分幾個瀏覽器同時跑(`--lanes=<n>`);每個突變自己重新打包、重新載入頁面,彼此不相干 */
+const LANES = lanesFromArgs()
+const mutantLanes = pageLanes({
+  launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
+  openPage: async (b) => (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage(),
+})
+
 let browser
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
@@ -541,17 +549,20 @@ try {
     }
     const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
     const covered = new Set()
-    for (const m of MUTANTS) {
-      const result = await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
-      report(result)
-      const red = redIds(result.checks)
-      const want = [...m.expectRed].sort()
-      const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
-      if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
-      if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
-      if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
-      for (const id of red) covered.add(id)
-    }
+    await runLanes({
+      items: MUTANTS, lanes: LANES, ...mutantLanes,
+      run: (m, { page: lanePage }) => runVariant(lanePage, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply)),
+      onResult: (result, m) => {
+        report(result)
+        const red = redIds(result.checks)
+        const want = [...m.expectRed].sort()
+        const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
+        if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
+        if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
+        if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
+        for (const id of red) covered.add(id)
+      },
+    })
     const uncovered = contractIds.filter((id) => !covered.has(id))
     if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) {

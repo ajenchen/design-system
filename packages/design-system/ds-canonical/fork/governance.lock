@@ -1367,7 +1367,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/92e4828cdcb96ff0d01daa16f6885f24045a8e72820665650f2a1890dc3a446c.blob",
-      "sha256": "7c8515c455463955f6929f7e329dea3808b28307846912bc63a2602e078db63b",
+      "sha256": "1f6d6857081a66d5b7c9fb86e42f47768036b02a4e9148c888b0647f871847e9",
       "source": "scripts/lib/a11y-static-server.mjs",
       "classification": null,
       "destination": "scripts/lib/a11y-static-server.mjs"
@@ -1799,7 +1799,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_micro_geometry.sh",
-      "sha256": "10e29210d9ac1d9211b5ffb7ad356bbd17ec5f1ef122333a9cecc9a864505954",
+      "sha256": "65ca3183b87d269154b7135db08e21268ac15aee32fdd12dd94edf0b01abd7cd",
       "source": "lib/_micro_geometry.sh",
       "classification": "HELPER",
       "destination": null
@@ -3911,7 +3911,7 @@
     {
       "schemaVersion": 1,
       "file": "references/ds-removed-names.json",
-      "sha256": "4285c070c3839245c8dd9f49d7af081448edbf2b5e8d30b2f29dfa98fbbf4898",
+      "sha256": "5615f670cd161438921c98a480958eb546c514008efa8824c97dc69011869548",
       "source": "packages/design-system/ds-changes.json",
       "classification": null,
       "destination": null
@@ -3935,7 +3935,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.json",
-      "sha256": "28c9cc061d708393ccbb1532ea5a59726e110689c3bf08811d06650d99995877",
+      "sha256": "7ffac7d3deafbee63e72034b31d6df3f51ae6fcc35c82e66f9b54c06eaa729f1",
       "source": "packages/design-system/src/tokens/utility-registry.json",
       "classification": null,
       "destination": null

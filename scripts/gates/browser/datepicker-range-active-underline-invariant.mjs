@@ -36,6 +36,7 @@
  *   node scripts/gates/browser/datepicker-range-active-underline-invariant.mjs --root=<dir>   改量另一棵原始碼(例:修改前的基準樹)
  *   node scripts/gates/browser/datepicker-range-active-underline-invariant.mjs --shot=<dir>   另存幾張欄位畫面(像素比 2,淺色;前後圖用;不影響判定)
  */
+import { lanesFromArgs, runLanes } from '../../lib/browser-lanes.mjs'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { PNG } from 'pngjs'
@@ -60,6 +61,8 @@ const SHOT_DIR = process.argv.find((a) => a.startsWith('--shot='))?.slice('--sho
 const SOURCE_ROOT = resolveSourceRoot()
 
 const DPRS = [1, 2]
+/** 同時開幾個瀏覽器(`--lanes=<n>`) */
+const LANES = lanesFromArgs()
 /** 線狀的東西(框線、焦點框)比顏色:每個色版差 ≤ 此值(反鋸齒) */
 const LINE_TOLERANCE = 40
 /** 外框上框線(整數像素上的實心橫線)比顏色:一般框 `--border` 半透明,疊在白底上只比白暗約 38,用線狀容差會把白底也當成框色 */
@@ -521,9 +524,9 @@ async function runOnce(dpr, mutate, only = null) {
 }
 
 async function runVariant(label, mutateFactory, only = null) {
-  const checks = []
-  for (const dpr of DPRS) checks.push(...await runOnce(dpr, mutateFactory?.(), only))
-  return { label, checks }
+  // 兩種像素比各自開瀏覽器、各自打包,互不相干 → 同時跑,列照 DPRS 的順序接回來
+  const perDpr = await Promise.all(DPRS.map((dpr) => runOnce(dpr, mutateFactory?.(), only)))
+  return { label, checks: perDpr.flat() }
 }
 
 function report({ label, checks }) {
@@ -567,34 +570,39 @@ try {
     const contract = baseline.checks.filter((c) => c.kind !== 'control')
     for (const m of MUTANTS) if (!contract.some(m.redWhen)) problems.push(`突變 ${m.id} 的「該紅」集合是空的 —— 對照組沒有作用`)
     const covered = new Set()
-    for (const m of MUTANTS) {
-      let result
-      try {
-        result = await runVariant(`突變 ${m.id}:${m.what}${m.scope ? `(只跑 ${m.scope.cases.join(' / ')}${m.scope.forced ? ' + 高對比' : ''})` : ''}`,
-          () => mutantFor(SOURCE_ROOT, MUTANT_FILE, m.apply), m.scope ?? null)
-      } catch (error) {
-        if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
-        throw error
-      }
-      report(result)
-      const red = redIds(result.checks)
-      // 這一趟實際量到的列(帶 scope 的突變只跑幾欄):該紅 = 其中符合 redWhen 的;列 id 必須都是基準那一趟有的
-      const ran = new Set(result.checks.map((c) => c.id))
-      const stray = [...ran].filter((id) => !baseline.checks.some((c) => c.id === id))
-      if (stray.length) problems.push(`${m.id}:量到基準沒有的列 ${stray.slice(0, 5).join(' / ')} —— 列 id 不穩定,無法比對`)
-      const ranContract = contract.filter((c) => ran.has(c.id))
-      const want = ranContract.filter(m.redWhen).map((c) => c.id).sort()
-      if (m.scope && ranContract.length === want.length) problems.push(`${m.id}:範圍裡沒有不該紅的列 —— 看不出它有沒有多紅`)
-      const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
-      if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
-      if (JSON.stringify(red) !== JSON.stringify(want)) {
-        const extra = red.filter((id) => !want.includes(id)); const lack = want.filter((id) => !red.includes(id))
-        problems.push(`${m.id}:紅了 ${red.length} 列、應剛好 ${want.length} 列(多紅:${extra.join(', ') || '無'};該紅沒紅:${lack.join(', ') || '無'})`)
-      } else {
-        console.log(`  → 突變 ${m.id} 剛好紅了該紅的 ${want.length} 列`)
-      }
-      for (const id of red) covered.add(id)
-    }
+    // 每個突變自己開兩個瀏覽器(兩種像素比),所以同時跑的突變數 = lanes 的一半
+    await runLanes({
+      items: MUTANTS, lanes: Math.max(1, Math.floor(LANES / DPRS.length)), openLane: async () => null, closeLane: async () => {},
+      run: async (m) => {
+        try {
+          return await runVariant(`突變 ${m.id}:${m.what}${m.scope ? `(只跑 ${m.scope.cases.join(' / ')}${m.scope.forced ? ' + 高對比' : ''})` : ''}`,
+            () => mutantFor(SOURCE_ROOT, MUTANT_FILE, m.apply), m.scope ?? null)
+        } catch (error) {
+          if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
+          throw error
+        }
+      },
+      onResult: (result, m) => {
+        report(result)
+        const red = redIds(result.checks)
+        // 這一趟實際量到的列(帶 scope 的突變只跑幾欄):該紅 = 其中符合 redWhen 的;列 id 必須都是基準那一趟有的
+        const ran = new Set(result.checks.map((c) => c.id))
+        const stray = [...ran].filter((id) => !baseline.checks.some((c) => c.id === id))
+        if (stray.length) problems.push(`${m.id}:量到基準沒有的列 ${stray.slice(0, 5).join(' / ')} —— 列 id 不穩定,無法比對`)
+        const ranContract = contract.filter((c) => ran.has(c.id))
+        const want = ranContract.filter(m.redWhen).map((c) => c.id).sort()
+        if (m.scope && ranContract.length === want.length) problems.push(`${m.id}:範圍裡沒有不該紅的列 —— 看不出它有沒有多紅`)
+        const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
+        if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
+        if (JSON.stringify(red) !== JSON.stringify(want)) {
+          const extra = red.filter((id) => !want.includes(id)); const lack = want.filter((id) => !red.includes(id))
+          problems.push(`${m.id}:紅了 ${red.length} 列、應剛好 ${want.length} 列(多紅:${extra.join(', ') || '無'};該紅沒紅:${lack.join(', ') || '無'})`)
+        } else {
+          console.log(`  → 突變 ${m.id} 剛好紅了該紅的 ${want.length} 列`)
+        }
+        for (const id of red) covered.add(id)
+      },
+    })
     const uncovered = contract.map((c) => c.id).filter((id) => !covered.has(id))
     if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) {

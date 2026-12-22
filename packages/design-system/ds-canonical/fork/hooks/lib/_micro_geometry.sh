@@ -1207,6 +1207,8 @@ opaque_name = re.compile(
     r"|elements?|view|items|controls?|links|tags|badges?|chips|avatars|components?|rows|cards?|list|menus?|form|fields|options|panels?|sections|columns|cells|tabs|groups?|grid))$")
 # 寫在資料後面時多半是一段字的欄位名:{user.group}、{invoice.card};單獨的 {group}、{card} 照上面判
 data_field = re.compile(r"^(?:group|card|form|left|right)$")
+# 點前面是 props 的是元件收進來的一塊畫面({props.left}),不是資料的欄位
+from_props = re.compile(r"(?<![\w$])props\s*\??\.\s*$")
 chain_step = re.compile(r"\s*(?:\??\.\s*([A-Za-z_$][\w$]*)\s*(?:\?\.\s*)?(\()?|(?:\?\.\s*)?(\[))")
 # 接在一串東西後面:變成一段字、一個數或是非;只挑出一個;還是一串
 to_text = {"join", "reduce", "reduceRight", "some", "every", "includes", "indexOf", "findIndex", "toString", "toLocaleString", "length", "size"}
@@ -1283,7 +1285,7 @@ def is_text_expression(lines, lo, hi):
     for m in last_names.finditer(bare):
         member = bare[:m.start()].rstrip()[-1:] == "."
         found = None if member else binding(lines, m[0], lo)
-        if opaque_name.match(m[0]) and not (member and data_field.match(m[0])) and not (found and found[1] and spelled_text(lines, *found)):
+        if opaque_name.match(m[0]) and not (member and data_field.match(m[0]) and not from_props.search(bare[:m.start()])) and not (found and found[1] and spelled_text(lines, *found)):
             return False
         if found and found[1] and draws_things(lines, *found):
             return False

@@ -3,7 +3,7 @@ import { Bell, Inbox, Archive, FileText, MessageSquare } from 'lucide-react'
 import { Badge } from './badge'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster } from '@/design-system/components/Toast/toast'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { DemoMenu, type DemoMenuEntry } from '@/design-system/stories-helpers/examples/demo-actions'
 
@@ -134,7 +134,7 @@ export const DefaultLowRule: Story = {
       <TutorialRule
         title="自我檢查：一個畫面最多 1-2 個 critical badge"
       >
-        <ExampleCaption>若同時有多項被標成最急，先找出哪些可以等到稍後處理。</ExampleCaption>
+        <DocText>若同時有多項被標成最急，先找出哪些可以等到稍後處理。</DocText>
       </TutorialRule>
     </TutorialPage>
   ),
