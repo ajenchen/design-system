@@ -663,14 +663,16 @@ export function usageForDraft({ session, main, mainCategory, agents }) {
   const plain = ({ fresh, total }) => ({ fresh, total })
   return { agents: all.agents, tokens: all.tokens, wallMinutes: all.wallMinutes, roles: all.roles, perRole: { implement: plain(all.perRole.implement), review: plain(all.perRole.review) }, split: all.split, stops: all.stops ?? {}, preToolStops: all.preToolStops ?? {} }
 }
+/** 派工預算自動補只從這一天記的合回點起(更早的不追補)。 */
+export const DRAFT_BUDGET_FILL_FROM = '2026-12-22'
 /**
  * 帳本裡先前沒對到預算的包,用後來才進 alignments 的草稿補(純函式;G-31:同一次合回先 --record 後 --apply、或下一包才交草稿時會漏)。
- * 只碰 budget 是 null 的;補了就重判超預算、拿掉 unmeasured 裡的 budget。沒有草稿的照舊是量不到。回 { next, filled }。
+ * 只碰 DRAFT_BUDGET_FILL_FROM 起記的筆(更早的空格不追補)、budget 是 null 的;補了就重判超預算、拿掉 unmeasured 裡的 budget。沒有草稿的照舊是量不到。回 { next, filled }。
  */
-export function fillDraftBudgets(ledger, version) {
+export function fillDraftBudgets(ledger, version, since = DRAFT_BUDGET_FILL_FROM) {
   const budgets = draftBudgetsOf(ledger, version)
   const filled = []
-  const merges = (ledger?.merges ?? []).map((merge) => (merge?.version !== version ? merge : { ...merge, packages: merge.packages.map((pkg) => {
+  const merges = (ledger?.merges ?? []).map((merge) => (merge?.version !== version || String(merge.at ?? '') < since ? merge : { ...merge, packages: merge.packages.map((pkg) => {
     const budget = pkg.budget === null || pkg.budget === undefined ? budgets.get(pkg.name) : null
     if (!budget) return pkg
     filled.push(`${merge.id}/${pkg.name}`)
@@ -1906,8 +1908,8 @@ function fillBudgetsCli(args) {
   const errors = validateLedger(next)
   if (errors.length) { console.error(`✗ 不寫:\n  ${errors.join('\n  ')}`); return 1 }
   if (!args['dry-run'] && filled.length) writeFileSync(ledgerFile, `${JSON.stringify(next, null, 2)}\n`)
-  const left = next.merges.filter((merge) => merge.version === args.version).flatMap((merge) => merge.packages.filter((pkg) => !pkg.budget).map((pkg) => `${merge.id}/${pkg.name}`))
-  console.log(`${args['dry-run'] ? '(--dry-run,不寫)' : '✓'} 派工預算:補 ${filled.length} 包次;仍沒有 ${left.length} 包次(那一包的草稿沒進包 × 目標表,或草稿沒寫預算)`)
+  const left = next.merges.filter((merge) => merge.version === args.version && String(merge.at ?? '') >= DRAFT_BUDGET_FILL_FROM).flatMap((merge) => merge.packages.filter((pkg) => !pkg.budget).map((pkg) => `${merge.id}/${pkg.name}`))
+  console.log(`${args['dry-run'] ? '(--dry-run,不寫)' : '✓'} 派工預算(${DRAFT_BUDGET_FILL_FROM} 起記的合回點):補 ${filled.length} 包次;仍沒有 ${left.length} 包次(那一包的草稿沒進包 × 目標表,或草稿沒寫預算)`)
   for (const item of filled) console.log(`  補 ${item}`)
   return 0
 }

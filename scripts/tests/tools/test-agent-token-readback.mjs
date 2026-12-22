@@ -1305,7 +1305,7 @@ test('G-04 / G-14 / G-31 草稿帶進來的花費與預算:這台沒有紀錄時
   assert.deepEqual([usage.roles, usage.perRole.review, usage.tokens.fresh, usage.wallMinutes], [{ implement: 1, review: 1 }, { fresh: 7, total: 10 }, 14, 60])
   assert.ok(!JSON.stringify(usage).includes('"m"'), '模型名稱不寫進草稿')
   const budget = { agents: 1, tokens: 10, wallMinutes: 90, governanceSharePercent: 0 }
-  const ledger = { merges: [{ id: 'm1', version: 'v', packages: [{ name: 'p', budget: null, tokens: { ...tokens, total: 10, fresh: 7 }, wallMinutes: 60, over: [], unmeasured: ['budget'] }, { name: 'q', budget: null, tokens: null, unmeasured: ['transcript'], over: [] }] }],
+  const ledger = { merges: [{ id: 'm1', at: '2026-12-22T01:00:00Z', version: 'v', packages: [{ name: 'p', budget: null, tokens: { ...tokens, total: 10, fresh: 7 }, wallMinutes: 60, over: [], unmeasured: ['budget'] }, { name: 'q', budget: null, tokens: null, unmeasured: ['transcript'], over: [] }] }],
     alignments: [{ version: 'v', packages: [{ pkg: 'p', usage, budget }, { pkg: 'q', usage: { unmeasured: '紀錄已隨那台回收' } }, { pkg: 'r' }] }] }
   const { groups, reasons } = draftUsageOf(ledger, 'v')
   assert.deepEqual([groups.map((g) => g.name), groups[0].judgement.over, reasons.q], [['p'], ['tokens'], '紀錄已隨那台回收'])
@@ -1318,6 +1318,7 @@ test('G-04 / G-14 / G-31 草稿帶進來的花費與預算:這台沒有紀錄時
   assert.deepEqual([filled, next.merges[0].packages[0].unmeasured, next.merges[0].packages[0].over, next.merges[0].packages[1].budget], [['m1/p'], [], [], null])
   assert.deepEqual(fillDraftBudgets(next, 'v').filled, [], '補過的不重補')
   assert.deepEqual(fillDraftBudgets(ledger, 'w').filled, [])
+  assert.deepEqual(fillDraftBudgets({ ...ledger, merges: ledger.merges.map((m) => ({ ...m, at: '2026-12-21T23:00:00Z' })) }, 'v').filled, [], '更早記的不追補')
 })
 
 test('G-22 讀過紅燈後被下一次推送取消的那一輪照算一輪(兩面)', () => {
