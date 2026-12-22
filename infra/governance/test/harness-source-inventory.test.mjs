@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import {
+  chmodSync,
   linkSync,
   mkdirSync,
   mkdtempSync,
@@ -27,6 +28,7 @@ import {
 import { readHarnessRegistry } from '../lib/harness-registry.mjs'
 import { compareUtf8Bytes } from '../lib/common.mjs'
 import { runHarnessSuite } from '../bin/run-harness-suite.mjs'
+import { runNodeWherePermissionBitsBind } from '../../../scripts/lib/permission-bits.mjs'
 
 const ROOT = resolve(import.meta.dirname, '../../..')
 const ROOTS = [
@@ -891,6 +893,38 @@ test('suite runner detects pathname-visible source mutation during a member run'
     })
     assert.equal(summary.status, 'failed')
     assert.equal(summary.results[0].sourceStable, false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+// 測試檔啟動什麼程式由上面逐檔審,但匯入的執行器不在審查範圍(HARNESS_EXECUTION_BOUNDARY);
+// permission-bits 內部會套 setpriv,所以「只跑 Node、腳本寫明」由它自己擋,兩面都驗。
+test('the permission-bits executor refuses everything except Node with a named script, and that script is bound by permission bits', () => {
+  const root = mkdtempSync(join(tmpdir(), 'permission-bits-executor-'))
+  try {
+    const locked = write(root, 'locked', 'x')
+    chmodSync(locked, 0o444)
+    const script = write(root, 'probe.mjs', "import { appendFileSync } from 'node:fs'\ntry { appendFileSync(process.argv[2], 'y'); console.log('wrote') } catch (error) { console.log(error.code) }\n")
+    const refused = [
+      ['/bin/bash', ['-c', 'printf unsafe']],
+      ['/usr/bin/env', ['--', script]],
+      ['setpriv', ['--', script]],
+      ['node', ['--', script]],
+      [process.execPath, ['-e', '2 + 2', '--', script]],
+      [process.execPath, ['--import=./preload.mjs', '--', script]],
+      [process.execPath, [script]],
+      [process.execPath, ['--', 'probe.mjs']],
+      [process.execPath, ['--']],
+      [process.execPath, ['--', script], { shell: true }],
+    ]
+    for (const [command, args, options] of refused) {
+      assert.throws(() => runNodeWherePermissionBitsBind({ command, args, ...options }), /permission-bits 只跑 Node/, `accepted:${JSON.stringify([command, args, options])}`)
+    }
+    const bound = runNodeWherePermissionBitsBind({ command: process.execPath, args: ['--', script, locked] })
+    assert.equal(bound.status, 0, bound.stderr)
+    assert.equal(bound.stdout.trim(), 'EACCES')
+    assert.equal(readFileSync(locked, 'utf8'), 'x')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

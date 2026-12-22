@@ -6,7 +6,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { isAbsolute, resolve } from 'node:path'
 import test from 'node:test'
-import { withPermissionBits } from '../../../scripts/lib/permission-bits.mjs'
+import { ranWherePermissionBitsBind } from '../../../scripts/lib/permission-bits.mjs'
 import { providerHookOutputContract } from '../../../scripts/lib/provider-hook-output-transport.mjs'
 
 const repoRoot = resolve(import.meta.dirname, '../../..')
@@ -590,11 +590,10 @@ async function waitForProcessExit(pid, timeoutMs = 3000) {
   throw new Error(`process ${pid} remained alive`)
 }
 
-function run(root, localHooks, launcher, provider, payload, extraEnv = {}, bind = (command, args) => ({ command, args })) {
+function run(root, localHooks, launcher, provider, payload, extraEnv = {}) {
   const environment = { ...process.env, GOVERNANCE_PROJECT_DIR: root, GOVERNANCE_PROVIDER: provider, GOVERNANCE_READ_ONLY: '1', ...extraEnv }
   for (const [name, value] of Object.entries(environment)) if (value === null) delete environment[name]
-  const { command, args } = bind('/bin/bash', ['--', resolve(localHooks, launcher)])
-  const result = spawnSync(command, args, {
+  const result = spawnSync('/bin/bash', ['--', resolve(localHooks, launcher)], {
     cwd: root,
     env: environment,
     input: `${JSON.stringify(payload)}\n`,
@@ -883,6 +882,8 @@ test('product runtime terminates its active hook tree and removes the private sn
 })
 
 test('product runtime seals the private corpus, detects same-UID tamper, and still removes it', async (t) => {
+  // 封存 = 權限位元(0444 / 0555);root 會略過權限位元 → 整則改在拿掉那項能力的子行程裡跑(判定同一份,不略過)
+  if (ranWherePermissionBitsBind(import.meta.url, '^product runtime seals the private corpus')) return
   const denied = await productFixture(t)
   await setFixtureEventHooks(denied.root, 'PostToolUse', [{
     file: 'hooks/snapshot-mutation-denied.sh',
@@ -900,8 +901,6 @@ test('product runtime seals the private corpus, detects same-UID tamper, and sti
     'claude',
     { hook_event_name: 'PostToolUse', tool_name: 'Read', tool_input: {} },
     { GOVERNANCE_TEST_STATE: deniedLog },
-    // 封存 = 權限位元(0444 / 0555);root 會略過,所以拿掉那項能力再跑(tampered 那一半是擁有者自己 chmod,兩種帳號都做得到)
-    withPermissionBits,
   )
   assert.equal(deniedResult.status, 0, deniedResult.stderr)
   const deniedRoot = (await readFile(deniedLog, 'utf8')).trim()

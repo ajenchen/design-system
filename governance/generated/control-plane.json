@@ -1623,7 +1623,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:7da57174c4b55e39081fef5d34e2a64e0abc2b7efbe01c50b5a3314dacd92ee1",
+      "hash": "sha256:83487d67b74078a4c3f0c5aec343b83a0ec5659181d7b06cf341df3a26cfe53c",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1741,7 +1741,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:45a440f71ede9d9ec23dad202cfb772230c808410b7cd15f19b0d0fe755cd72c",
+      "hash": "sha256:2e64b9544894c02890eb2ef75b8b1146e8b5cd08ce0c7c253e02443d46d29808",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1906,12 +1906,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:95e6c74cb70ed006927d12d6d423ba89bd6e1ea79aa3ed3147058b2bcd9d950a",
+      "hash": "sha256:c3617e06658618f619013eb03abcf6eaeb6267bd85c16355b3de956d39891e59",
       "id": "governance-harness-source-inventory-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/harness-source-inventory.test.mjs",
-      "size": 54993,
+      "size": 56869,
       "type": "file"
     },
     {
@@ -1994,7 +1994,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 18,
-      "hash": "sha256:f71783a51d66395baa8def7e9e7576faff0003fc1abf95cb81ff894c34e06e57",
+      "hash": "sha256:074f7fb321ad014309cfe8590e8967d9b902e04cbcc8b5d670fc97d50fabbd47",
       "id": "governance-package-test-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3107,7 +3107,7 @@
         "scripts/generated/"
       ],
       "files": 1036,
-      "hash": "sha256:348edd4a1a5a4ba2ed5613a3bf97c7e55cd63a3791b722f257114aa375c2891e",
+      "hash": "sha256:88b5f5e8f3214f6726df4ee9238bb94013a98d7bb490f842785b2721c93cf284",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3215,12 +3215,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:8bd3cec3d3dba28143694e2089bb07dd6f6771a81eda964586737caef7ebaf5d",
+      "hash": "sha256:f2815f389407e3ae20b640559bf75a6a0cf06ef30267e8938c853bbec0bb1231",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 394220,
+      "size": 393760,
       "type": "file"
     },
     {
