@@ -40459,6 +40459,61 @@
           "at": "2026-12-22T09:27:48.385Z"
         },
         {
+          "pkg": "prune-2",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "滿足",
+            "G9": "滿足",
+            "G10": "滿足",
+            "G11": "滿足",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "滿足",
+            "G18": "滿足",
+            "G19": "滿足",
+            "G20": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 0,
+            "derived": []
+          },
+          "consumerImpact": {
+            "files": 80,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 4,
+            "tokens": 2500000,
+            "metric": "total",
+            "wallMinutes": 240,
+            "governanceSharePercent": 95,
+            "source": "開工時的估計:四位唯讀代理各看一組規格,加主線;主線用量平台沒有給"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+          },
+          "at": "2026-12-22T18:31:34.815Z"
+        },
+        {
           "pkg": "quality",
           "goals": {
             "G1": "滿足",
