@@ -1,5 +1,5 @@
 import { createPublicKey, randomUUID, verify as verifySignature } from 'node:crypto'
-import { invariant, sha256, stableStringify } from './common.mjs'
+import { assertClosedKeys, invariant, sha256, stableStringify } from './common.mjs'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 
@@ -102,11 +102,6 @@ const HEAD_VERIFICATION_REQUEST_KEYS = Object.freeze([
   'requestDigest',
 ])
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
-
-function assertClosedKeys(value, allowed, message) {
-  invariant(value && typeof value === 'object' && !Array.isArray(value), message)
-  for (const key of Object.keys(value)) invariant(allowed.has(key), `${message}: unexpected field ${key}`)
-}
 
 export function fleetReconcileMirrorReceiptDigest(receipt) {
   const unsigned = clone(receipt)

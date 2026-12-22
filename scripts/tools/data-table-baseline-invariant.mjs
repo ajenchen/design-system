@@ -16,7 +16,8 @@
  * rewrites(選填,2026-12-04)= 寫法換了、畫面不變的機械式替換:比 class / style 前先套在候選那一邊;一次都沒套到 = 清單過期
  * (理由見 lib/data-table-baseline-judge.mjs parseRewrites)。--class-map 是同一件事的命令列舊寫法(手動比任意兩份建置時用)。
  * 生效的只有**候選這邊有、基準那一份沒有**的筆數(key + change;scripts/lib/data-table-baseline-judge.mjs activeDeclarations)——
- * 合併後基準已經含那次改動,那幾筆自動失效、留作帳本,不必有人記得清空。同一則之後再被改,另加一筆(change 不同)。
+ * 合併後基準已經含那次改動,那幾筆自動失效,不必有人記得清空;已經在上一個發布點裡的筆數可以整批移出(生效集合不變,
+ * 帳本 = 那個發布點的同一個檔。2026-12-22 移出 706 筆 + 14 條替換,961 KB → 295 KB)。同一則之後再被改,另加一筆(change 不同)。
  *
  * 用法:
  *   node scripts/tools/data-table-baseline-invariant.mjs [--a=tmp/ref-storybook] [--b=storybook-static] [--set=stories,stories-lg,matrix,edit] [--shard=k/n]

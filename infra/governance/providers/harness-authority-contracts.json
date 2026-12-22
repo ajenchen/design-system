@@ -1866,9 +1866,6 @@
         "issuer-registry",
         "visual-baseline-review-policy",
         "provider-surface-certifications-schema",
-        "external-surface-import-receipt-schema",
-        "external-runtime-certification-proposal-schema",
-        "provider-review-capability-certification-proposal-schema",
         "provider-role-surface-policy-schema",
         "consumer-bootstrap-managed-repos-schema",
         "issuer-registry-schema",
@@ -1942,7 +1939,6 @@
             "model-invocation-profiles",
             "provider-runtime-conformance-profile",
             "provider-surface-certifications-schema",
-            "external-surface-import-receipt-schema",
             "exact-runtime-conformance-evidence-schema",
             "provider-runtime-conformance-profile-schema",
             "exact-external-surface-evidence-schema"
@@ -1980,8 +1976,6 @@
             "exact-runtime-certification-library",
             "exact-runtime-promotion-cli",
             "issuer-registry",
-            "external-runtime-certification-proposal-schema",
-            "provider-review-capability-certification-proposal-schema",
             "issuer-registry-schema"
           ],
           "executionOwners": [

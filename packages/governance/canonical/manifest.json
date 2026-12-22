@@ -484,24 +484,6 @@
       "required": true
     },
     {
-      "id": "external-surface-import-receipt-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/external-surface-import-receipt.schema.json",
-      "required": true
-    },
-    {
-      "id": "external-runtime-certification-proposal-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/external-runtime-certification-proposal.schema.json",
-      "required": true
-    },
-    {
-      "id": "provider-review-capability-certification-proposal-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/provider-review-capability-certification-proposal.schema.json",
-      "required": true
-    },
-    {
       "id": "consumer-upgrade-protocol",
       "ownerRepo": "design-system",
       "path": "infra/governance/consumer-upgrade-protocol.json",
@@ -1448,12 +1430,6 @@
       "id": "privileged-trust-root-schema",
       "ownerRepo": "design-system",
       "path": "infra/governance/schemas/privileged-trust-roots.schema.json",
-      "required": true
-    },
-    {
-      "id": "privileged-change-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/privileged-change-authorization.schema.json",
       "required": true
     },
     {

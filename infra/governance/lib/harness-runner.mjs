@@ -26,7 +26,7 @@ import {
 import { harnessMemberCommand, harnessSuiteCommand, readHarnessSourceInventory } from './harness-source-inventory.mjs'
 import { resolveProvisionedPlaywrightRuntime } from './playwright-runtime.mjs'
 import { validateProviderCompatibilityJoin } from './provider-compatibility.mjs'
-import { removeTreeRepairingOwnerPermissions, runClosedGit, sha256, stableStringify } from './common.mjs'
+import { invariant, removeTreeRepairingOwnerPermissions, runClosedGit, sha256, stableStringify } from './common.mjs'
 import { assertGitVisibleWorktreeUnchanged, captureGitVisibleWorktree } from '../../../scripts/lib/worktree-fingerprint.mjs'
 import { gateMetaLaneCommand } from '../../../scripts/lib/gate-meta-test-inventory.mjs'
 
@@ -118,10 +118,6 @@ const HARNESS_STATIC_AUTHORITY_SOURCE_PATHS = Object.freeze([
 // prevents cloning or mutating a genuinely executed summary before issuance.
 const RECEIPT_ELIGIBLE_RUN_SUMMARIES = new WeakMap()
 const WRITABLE_ALL_HARNESS_RECEIPTS = new WeakMap()
-
-function invariant(condition, message) {
-  if (!condition) throw new Error(message)
-}
 
 function exactKeys(value, expected, label) {
   invariant(value && typeof value === 'object' && !Array.isArray(value), `${label} must be an object`)

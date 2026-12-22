@@ -561,8 +561,6 @@
         "infra/governance/schemas/consumer-fanout-dispatch-evidence.schema.json",
         "infra/governance/schemas/consumer-fanout-review.schema.json",
         "infra/governance/schemas/consumer-upgrade-protocol.schema.json",
-        "infra/governance/schemas/external-runtime-certification-proposal.schema.json",
-        "infra/governance/schemas/external-surface-import-receipt.schema.json",
         "infra/governance/schemas/github-mutation-boundary-contract.schema.json",
         "infra/governance/schemas/harness-authority-contracts.schema.json",
         "infra/governance/schemas/harness-non-governance-exclusions.schema.json",

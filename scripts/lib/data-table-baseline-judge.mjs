@@ -5,7 +5,7 @@
 // **宣告清單為什麼要對基準那一份取差**(2026-12-04,BL-168 第 0 項):清單檔進 repo、跟著改畫面的 commit 一起改;合併之後,
 // 下一支 PR 的基準(main)已經含那次改動,清單裡那幾筆在下一支 PR 一定「宣告了卻沒變」。若要求每次發版後有人去清空清單,
 // 就是靠人記得(M37:拿「清單裡有這一筆」代替「這一次的改動宣告過」)。所以生效的只有**候選這邊有、基準那一份沒有**的筆數 ——
-// 合併後自動失效,清單本身留作帳本。同一則範例之後再被改,另加一筆(change 不同)就會再生效。
+// 合併後自動失效;已在上一個發布點的筆數可整批移出(帳本 = 那個發布點的同一個檔)。同一則範例之後再被改,另加一筆(change 不同)就會再生效。
 
 /** @typedef {{ key: string, change: string, reason: string, evidence?: {base: string, candidate: string} }} Declaration */
 /** @typedef {{ attr: 'class' | 'style', pattern: string, replacement: string, change: string, reason: string }} Rewrite */

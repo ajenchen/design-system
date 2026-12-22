@@ -2066,6 +2066,7 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"infra/governance/providers/harness-authority-contracts.json#entries.entryId=evidence-provenance-and-parity","sha":"1d283c487a2b","rest":true,"reason":"BL-808 退場:三份沒有任何程式產生、也沒有檢查會讀的提案規格檔(「authoritySourceIds[] = external-surface-import-receipt-schema」、「authoritySourceIds[] = external-runtime-certification-proposal-schema」、「authoritySourceIds[] = provider-review-capability-certification-proposal-schema」)移出來源清單;兩條主張的字與執行者沒變,兩支測試不讀這三份"},
   {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group M — Overlay body API discipline(2026-05-01 新增)","sha":"0844738991d9","rest":true,"reason":"只拿掉括號裡的舊檔名沿革「;原 check_overlay_handcraft.sh 2026-05-13 fold」,留「對應 hook `lib/_overlay_handcraft.sh` Check 6(`post_edit_dispatcher.sh` 消費)」;維度、判準與擋法沒變,dispatch-audit-dims 只分派維度,不用改。"},
   {"ref":"infra/governance/providers/harness-authority-contracts.json#entries.entryId=provider-adaptive-independent-review","sha":"cc08089f663f","rest":true,"reason":"依據檔清單拿掉五個已退場的來源:「authoritySourceIds[] = deep-audit-model-evidence-plan」、「authoritySourceIds[] = deep-audit-model-evidence-plan-schema」、「authoritySourceIds[] = deep-audit-model-result-schema」、「authoritySourceIds[] = component-dependency-source-inventory」、「authoritySourceIds[] = component-claim-inventory」。兩支測試逐支看過:審查資格的判定、組請求與未認證就擋,都不讀這五個檔,斷言不用改。"},
   {"ref":"packages/design-system/src/tokens/uiSize/uiSize.spec.md#元件高度地板","sha":"f1c21a2da9fc","reason":"BL-808 規格整理(2026-12-22):出處改指「一-4 細則:控件的懸停回饋形狀 ≡ 命中區」;高度地板沒變,只有文字"},

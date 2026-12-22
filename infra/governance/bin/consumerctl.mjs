@@ -50,7 +50,7 @@ import {
   resolveGitHubRuntimeValidationContext,
   runtimeCertificationPaths,
 } from '../lib/runtime-certification.mjs'
-import { GhApiClient } from './reconcile-github.mjs'
+import { GhApiClient, readLiveTime } from './reconcile-github.mjs'
 import {
   loadConsumerUpgradeProtocol,
   protocolSourceDigests,
@@ -189,14 +189,6 @@ function runtimeSnapshotDigest(value) {
 
 function runtimeContextFailure(error) {
   return error instanceof Error && /(?:requires live identity for (?:repository|certification canary)|repository commit\/tree binding is stale|Repository certification carrier commit\/tree differs|profile\/Harness binding is stale)/.test(error.message)
-}
-
-function readFanoutLiveTime(clock, label, notBefore = null) {
-  invariant(typeof clock === 'function', `${label} requires a live clock source`)
-  const at = clock()
-  invariant(at instanceof Date && Number.isFinite(at.getTime()), `${label} clock returned an invalid time`)
-  invariant(!notBefore || at >= notBefore, `${label} clock regressed`)
-  return at
 }
 
 function runtimeValidationOptions(runtimeValidationContext = {}, inventory) {
@@ -1012,7 +1004,7 @@ export function executeConsumerFanout({
     && deepEqual(governanceModels.issuerRegistry, issuerRegistry), 'Consumer fleet fanout governance baseline disagrees with the reviewed core models')
   invariant(verificationNotBefore === null || (verificationNotBefore instanceof Date && Number.isFinite(verificationNotBefore.getTime())), 'Consumer fleet fanout verification lower-bound time is invalid')
   const governanceBaseline = clone(governanceModels)
-  let lastLiveTime = readFanoutLiveTime(clock, 'Consumer fleet fanout apply', verificationNotBefore)
+  let lastLiveTime = readLiveTime(clock, 'Consumer fleet fanout apply', verificationNotBefore)
   const initialAuthorityTime = lastLiveTime
   const initialGovernance = assertCurrentConsumerFanoutGovernance({
     reloadCurrentGovernance,
@@ -1048,7 +1040,7 @@ export function executeConsumerFanout({
     let decisionTime = null
     let decisionGovernance = null
     try {
-      decisionTime = readFanoutLiveTime(clock, 'Consumer fleet fanout dispatch decision', lastLiveTime)
+      decisionTime = readLiveTime(clock, 'Consumer fleet fanout dispatch decision', lastLiveTime)
       decisionGovernance = assertCurrentConsumerFanoutGovernance({
         reloadCurrentGovernance,
         baseline: governanceBaseline,
@@ -1079,7 +1071,7 @@ export function executeConsumerFanout({
     }
     let mutationBoundaryTime = null
     try {
-      mutationBoundaryTime = readFanoutLiveTime(clock, 'Consumer fleet fanout mutation boundary', lastLiveTime)
+      mutationBoundaryTime = readLiveTime(clock, 'Consumer fleet fanout mutation boundary', lastLiveTime)
       assertCurrentConsumerFanoutGovernance({
         reloadCurrentGovernance,
         baseline: governanceBaseline,
@@ -1128,7 +1120,7 @@ export function executeConsumerFanout({
   }
   let finishedAt
   try {
-    finishedAt = readFanoutLiveTime(clock, 'Consumer fleet fanout completion evidence', lastLiveTime)
+    finishedAt = readLiveTime(clock, 'Consumer fleet fanout completion evidence', lastLiveTime)
   } catch (error) {
     core.authorityValidationFailures.push({ repositoryId: null, code: 'clock-regression-after-dispatch', message: error.message })
     core.finishedAt = lastLiveTime.toISOString()
@@ -2280,7 +2272,7 @@ export async function main(argv = process.argv.slice(2), dependencies = {}) {
       return check
     }
     if (command === 'check-fanout') {
-      const checkedAt = readFanoutLiveTime(clock, 'Consumer fleet fanout check', now)
+      const checkedAt = readLiveTime(clock, 'Consumer fleet fanout check', now)
       const checkedGovernance = assertCurrentConsumerFanoutGovernance({
         reloadCurrentGovernance: reloadCurrentFanoutGovernance,
         baseline: clone(models),
