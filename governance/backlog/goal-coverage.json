@@ -225,7 +225,7 @@
             {"what": "下游最常寫錯的那一種(空狀態的上下留白)改由元件自己帶;手寫上下留白被出貨給產品的 hook 擋,產品的 governance:check 重播同一支(0.1.0-beta.162)", "ref": "packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh:12 「C.8 Empty 上下手寫(P0 BLOCK exit 2,2026-12-08 BL-357)」"},
             {"what": "出貨給使用端的技能與它指到的文件,寫了使用端沒有的路徑或指令又沒標明就紅 —— 使用端的 AI 照著做不會壞(0.1.0-beta.167)", "ref": "scripts/generators/build-fork-governance.mjs:1177 「export function checkShippedDsDocuments(」"},
             {"what": "產品在本機用一個指令跑完跟必過檢查同一組的檢查,沒接 GitHub 的使用端也跑得到;另有推送前關卡與地端 GitLab 的設定(0.1.0-beta.168,BL-576、BL-577、BL-586)", "ref": "packages/design-system/ds-canonical/templates/consumer-governance.md 「Use `npm run verify:consumer` before a PR」"},
-            {"what": "產品附回檢查收據,每道檢查擋了幾次、寫了幾處豁免、漏擋幾次逐支算。收據第一份來自候選版,正式版的發布後由 BL-711 收。漏擋第一份只有 2 筆,來自我們自己做的對照成品、不是產品回報,都沒有任何一道檢查管(BL-885、BL-886);其他檢查印「漏 0 次」只代表這 2 筆不歸它管,不代表產品沒有漏", "ref": "scripts/lib/consumer-exemptions.mjs:12 「三種讀數各自的來源(都由收據原文現算,不手抄)」"}
+            {"what": "產品附回檢查收據,每道檢查擋了幾次、寫了幾處豁免、漏擋幾次逐支算。收據第一份來自候選版,正式版的發布後由 BL-711 收。漏擋第一份只有 2 筆,來自我們自己做的對照成品、不是產品回報,都沒有任何一道檢查管(BL-885、BL-886);同一次對照另外 97 條評語還沒逐條判,已知標籤間距寫 12px 的代號就是現有間距檢查漏的;所以其他檢查印「漏 0 次」不代表沒有漏,由 BL-711 接著判", "ref": "scripts/lib/consumer-exemptions.mjs:12 「三種讀數各自的來源(都由收據原文現算,不手抄)」"}
           ]
         },
         {
