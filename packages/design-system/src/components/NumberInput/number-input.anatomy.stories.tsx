@@ -7,6 +7,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/design-system/componen
 import type { FieldMode } from '@/design-system/components/Field/field-types'
 import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/NumberInput/設計規格',
@@ -192,7 +193,7 @@ const InspectorInner = () => {
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">$</SegmentedControlItem>
           </SegmentedControl>
-          {isEdit && <span className="text-caption text-fg-muted">切換到檢視或唯讀模式可查看前綴</span>}
+          {isEdit && <SpecLabel>切換到檢視或唯讀模式可查看前綴</SpecLabel>}
         </div>
         <div className="flex items-center gap-2">
           <SpecLabel className="w-16 shrink-0">endAction</SpecLabel>
@@ -224,14 +225,14 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-caption">
+            <SpecLabel as="div" className="flex items-center gap-4">
               {[{ c: Z.pad, l: '左右內距' }, { c: Z.input, l: 'Input' }, ...(isEdit && hasEndAction ? [{ c: Z.gap, l: 'gap' }, { c: Z.action, l: 'endAction' }] : [])].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}
-            </div>
+            </SpecLabel>
             <div className="flex items-center">
               <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
                 <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
@@ -253,14 +254,14 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
               </div>
             </div>
-            <SpecLabel as="p">圖中寬度為示意，預覽欄位寬 240px。</SpecLabel>
+            <ExampleCaption>圖中寬度為示意，預覽欄位寬 240px。</ExampleCaption>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">檢閱</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">檢閱</SpecLabel>
           </div>
 
           {/* COLOR */}

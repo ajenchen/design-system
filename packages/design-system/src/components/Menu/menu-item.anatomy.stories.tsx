@@ -8,8 +8,9 @@ import { MenuItem, MenuGroup } from './menu-item'
 import { AVATAR_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 // Avatar is now passed as AvatarData (data object), rendered internally by MenuItem
 
@@ -86,19 +87,8 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
 const aliceCard = (avatarSrc?: string) => samplePersonCard({ ...SAMPLE_PEOPLE.alice, avatarSrc })
 const bobWangCard = (avatarSrc?: string) => samplePersonCard({ ...SAMPLE_PEOPLE.bobWang, avatarSrc })
 
-const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
-  <div className="flex flex-col gap-0.5 mt-2">
-    {([['bg', 'bg'], ['text', 'label'], ['icon', 'icon'], ['desc', 'desc']] as const).map(([key, label]) => (
-      <span key={key} className="inline-flex items-center gap-1 text-caption">
-        <Swatch value={colors[key]} size="sm" />
-        <span className="inline-flex items-baseline gap-1">
-          <span className="text-fg-muted w-7 shrink-0">{label}</span>
-          <span className="font-mono text-fg-secondary">{colors[key]}</span>
-        </span>
-      </span>
-    ))}
-  </div>
-)
+/** 色彩對照表每格要註記的顏色(鍵, 標籤)。 */
+const TOKEN_ROWS = [['bg', 'bg'], ['text', 'label'], ['icon', 'icon'], ['desc', 'desc']] as const
 
 const TokenValue = ({ value }: { value: string }) => (
   <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
@@ -150,7 +140,7 @@ const MenuContainer = ({ children, width = 320 }: { children: React.ReactNode; w
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       {/* Anatomy */}
       <ExampleSection title="選單列結構" description="前綴可放勾選框，再選一種圖示、頭像或自訂內容。中間放名稱和說明，右側放標記或操作。">
         <div className="flex flex-col gap-4">
@@ -172,9 +162,7 @@ export const Overview = {
                     : { borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
-            <SpecLabel>
-              名稱與說明各預設一行。名稱太長時，先截斷名稱，保留旁邊的標記。
-            </SpecLabel>
+            <DocText>名稱與說明各預設一行。名稱太長時，先截斷名稱，保留旁邊的標記。</DocText>
           </div>
 
           {/* Prefix alignment modes */}
@@ -241,9 +229,9 @@ export const Overview = {
               ))}
             </tbody>
           </DocTable>
-        <p>列尾對齊前綴。大頭像搭配說明時，列尾通常對齊頭像中心。若已有行尾標記，常駐操作移到第一行最右側。只在滑過時顯示的操作仍對齊頭像，出現時暫時隱藏行尾標記。</p>
+        <DocText>列尾對齊前綴。大頭像搭配說明時，列尾通常對齊頭像中心。若已有行尾標記，常駐操作移到第一行最右側。只在滑過時顯示的操作仍對齊頭像，出現時暫時隱藏行尾標記。</DocText>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -363,7 +351,7 @@ const InspectorInner = () => {
           {/* 2D Blueprint */}
           <div className="flex flex-col gap-2">
             {/* Legend */}
-            <div className="flex items-center gap-4 text-caption flex-wrap">
+            <SpecLabel as="div" className="flex items-center gap-4 flex-wrap">
               {[
                 { c: Z.pad, l: '內距' },
                 ...(hasPrefix ? [{ c: Z.prefix, l: 'Prefix' }] : []),
@@ -376,7 +364,7 @@ const InspectorInner = () => {
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}
-            </div>
+            </SpecLabel>
 
             {/* Blueprint rows: top padding → content row → bottom padding */}
             <div className="flex items-start gap-0">
@@ -424,14 +412,14 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={s.heightToken} /></div>
               </div>
             </div>
-            <SpecLabel as="p">寬度為示意比例，實際由內容決定</SpecLabel>
+            <ExampleCaption>寬度為示意比例，實際由內容決定</ExampleCaption>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -498,9 +486,9 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="狀態色彩" description="單選用 bg-neutral-selected 標示，多選只改勾選框。停用時文字、圖示用 fg-disabled，標記和自訂內容用 opacity-disabled，頭像維持原色。" />
-
-    {/* Single-select */}
+      <ExampleSection title="狀態色彩" description="單選用 bg-neutral-selected 標示，多選只改勾選框。停用時文字、圖示用 fg-disabled，標記和自訂內容用 opacity-disabled，頭像維持原色。">
+        {/* Single-select */}
+      </ExampleSection>
     <ExampleSection title="單選（selected = bg-neutral-selected）">
       <DocTable>
           <thead><tr><Th>State</Th><Th>預覽</Th><Th>Token</Th></tr></thead>
@@ -524,7 +512,7 @@ export const ColorMatrix = {
                   </MenuContainer>
                 </Td>
                 <Td className="min-w-[200px]">
-                  <TokenAnnotation colors={SINGLE_TOKEN_MAP[st]} />
+                  <TokenAnnotation colors={SINGLE_TOKEN_MAP[st]} rows={TOKEN_ROWS} />
                 </Td>
               </tr>
             ))}
@@ -557,7 +545,7 @@ export const ColorMatrix = {
                   </MenuContainer>
                 </Td>
                 <Td className="min-w-[200px]">
-                  <TokenAnnotation colors={MULTI_TOKEN_MAP[st]} />
+                  <TokenAnnotation colors={MULTI_TOKEN_MAP[st]} rows={TOKEN_ROWS} />
                 </Td>
               </tr>
             ))}
@@ -575,14 +563,14 @@ export const ColorMatrix = {
           </MenuGroup>
         </MenuContainer>
         <div className="flex flex-col gap-0.5">
-          <span className="inline-flex items-center gap-1 text-caption">
-            <span className="text-fg-muted w-7 shrink-0">text</span>
+          <SpecLabel className="inline-flex items-center gap-1">
+            <span className="w-7 shrink-0">text</span>
             <span className="font-mono text-fg-secondary">--fg-muted + font-medium</span>
-          </span>
-          <span className="inline-flex items-center gap-1 text-caption">
-            <span className="text-fg-muted w-7 shrink-0">互動</span>
+          </SpecLabel>
+          <SpecLabel className="inline-flex items-center gap-1">
+            <span className="w-7 shrink-0">互動</span>
             <span className="font-mono text-fg-secondary">pointer-events-none</span>
-          </span>
+          </SpecLabel>
         </div>
       </div>
     </ExampleSection>
@@ -597,7 +585,7 @@ export const ColorMatrix = {
 export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       <ExampleSection title="尺寸與間距" description="單行列高對應 field-height，隨頁面密度調整。">
       {/* Token comparison table */}
       <DocTable>
@@ -612,7 +600,7 @@ export const SizeMatrix = {
             </tr>
             <tr>
               <Td>padding-y</Td>
-              {SIZES.map((sz) => <Td key={sz} mono><SpecLabel tone="secondary">(field-height − 一行文字高度) / 2</SpecLabel></Td>)}
+              {SIZES.map((sz) => <Td key={sz} mono><SpecLabel>(field-height − 一行文字高度) / 2</SpecLabel></Td>)}
             </tr>
             <tr>
               <Td>padding-x</Td>
@@ -671,11 +659,11 @@ export const SizeMatrix = {
 
       {/* Visual preview per size */}
       <div className="flex flex-col gap-4">
-        <span className="text-caption font-medium text-fg-secondary">預覽</span>
+        <SpecLabel className="font-medium">預覽</SpecLabel>
         <div className="flex flex-col gap-6">
           {SIZES.map((sz) => (
             <div key={sz} className="flex flex-col gap-1">
-              <span className="text-caption text-fg-muted font-mono">{sz}{sz === 'md' ? '（預設）' : ''}</span>
+              <SpecLabel className="font-mono">{sz}{sz === 'md' ? '（預設）' : ''}</SpecLabel>
               <MenuContainer width={380}>
                 <MenuGroup>
                   <MenuItem role="presentation" size={sz} startIcon={Mail} description="每日摘要信件">
@@ -699,7 +687,7 @@ export const SizeMatrix = {
           ))}
         </div>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -708,18 +696,15 @@ export const SizeMatrix = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
+    <ExampleSection title="無障礙設計" paragraph>
       {/* 原本一整段 whitespace-pre-line 字串(焦點外觀那段寫成「滑過底色、不畫框」,與 menu-item.spec.md「Focus」相反)→ 改成真的段落與清單;段落之間 tight(同一段文字流) */}
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p>上下鍵移動、Enter 選取、Esc 關閉和焦點管理都由 SelectMenu 或 DropdownMenu 處理。</p>
-        <ul className="list-disc pl-5">
-          <li>在有鍵盤導覽的 listbox 中，MenuItem 預設為 <code>role="option"</code>，並標示 <code>aria-selected</code> 和 <code>aria-disabled</code>。</li>
-          <li>外層已經是選項時，內層改用 <code>role="presentation"</code>，只由外層提供選取與停用狀態。靜態預覽則放在 <code>role="group"</code> 中。</li>
-          <li>鍵盤移動時用 <code>focus-ring-inset</code> 畫 2 px 內框，滑鼠移過時改用底色。</li>
-          <li>檢查文字對比至少 4.5:1、介面元素至少 3:1，並確認只用鍵盤就能完成操作。</li>
-        </ul>
-      </div>
-    </div>
+      <DocText>上下鍵移動、Enter 選取、Esc 關閉和焦點管理都由 SelectMenu 或 DropdownMenu 處理。</DocText>
+      <TutorialList>
+        <li>在有鍵盤導覽的 listbox 中，MenuItem 預設為 <code>role="option"</code>，並標示 <code>aria-selected</code> 和 <code>aria-disabled</code>。</li>
+        <li>外層已經是選項時，內層改用 <code>role="presentation"</code>，只由外層提供選取與停用狀態。靜態預覽則放在 <code>role="group"</code> 中。</li>
+        <li>鍵盤移動時用 <code>focus-ring-inset</code> 畫 2 px 內框，滑鼠移過時改用底色。</li>
+        <li>檢查文字對比至少 4.5:1、介面元素至少 3:1，並確認只用鍵盤就能完成操作。</li>
+      </TutorialList>
+    </ExampleSection>
   ),
 }

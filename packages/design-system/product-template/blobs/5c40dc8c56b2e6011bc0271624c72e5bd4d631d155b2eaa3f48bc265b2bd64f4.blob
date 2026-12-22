@@ -64,6 +64,9 @@
 // (圓角分 ui-geometry-radius-r0…r3;同一個元素兩種寬度都違規算兩個),--record / --prune / 判定全部照舊。
 // 讀不到 DS 的量具或對照表、token 讀不到值、量具回傳少一列 → INSTRUMENT-FAIL(沒量到,不是通過)。範圍 = app 入口頁與明列可重播的互動情境。
 //
+// **截字與撐破**(2026-12-22):同兩種寬度,只量入口頁。單行文字被切掉而且滑過去看不到全文 = `ui-geometry-text-cut`;字畫到框外 = `ui-geometry-text-spill`。
+// 「看不看得到全文」用真的滑鼠移上去看,所以 DS 元件自帶的提示、產品自己的提示都算;量法、不判的情況與引用的規格句住 DS 的 tools/ui-geometry/text-fit.mjs。
+//
 // **瀏覽器順序**(2026-12-19,0.1.0-beta.168 系統瀏覽器):setup 裝的鎖定版 Chromium(從 Playwright CDN 或宣告的 playwrightBrowserMirror 裝進來的都是它)
 // → 這台電腦已經裝好的 Google Chrome / Microsoft Edge(scripts/lib/playwright-runtime.mjs findSystemChromium)→ 都沒有才照上一段:
 // 宣告了受限 = 印「沒量到」、沒宣告 = INSTRUMENT-FAIL。每次印出這次用的是哪一個瀏覽器與版本(系統瀏覽器不是鎖定版,讀結果時要知道)。
@@ -830,7 +833,10 @@ export async function loadInstalledUiGeometry({ resolveFrom = SCRIPT_PATH, modul
   for (const name of ['UI_GEOMETRY_PROBE', 'judgeUiGeometry', 'describeUiGeometryViolation', 'loadUiGeometryContract']) {
     if (typeof mod[name] !== 'function') throw new Error(`${modulePath} 沒有 ${name}`)
   }
-  return { probe: mod.UI_GEOMETRY_PROBE, judge: mod.judgeUiGeometry, describe: mod.describeUiGeometryViolation, contract: mod.loadUiGeometryContract(), path: modulePath }
+  for (const name of ['loadAcceptedContrast', 'measureTextFit', 'describeTextFit']) {
+    if (typeof mod[name] !== 'function') throw new Error(`${modulePath} 沒有 ${name}`)
+  }
+  return { textFit: { measure: mod.measureTextFit, describe: mod.describeTextFit, rules: mod.TEXT_FIT_RULES }, acceptedContrast: mod.loadAcceptedContrast(), probe: mod.UI_GEOMETRY_PROBE, judge: mod.judgeUiGeometry, describe: mod.describeUiGeometryViolation, contract: mod.loadUiGeometryContract(), path: modulePath }
 }
 
 /**
@@ -861,6 +867,27 @@ export function uiGeometryAxeViolations({ measurements, geometry }) {
     }
   }
   return { violations: [...byId.values()], counts }
+}
+
+/** 截字與撐破(DS tools/ui-geometry/text-fit.mjs)併進同一個形狀:代號 ui-geometry-text-cut / ui-geometry-text-spill,兩種寬度都有算兩個 */
+export function textFitAxeViolations({ measurements, textFit }) {
+  if (!Array.isArray(measurements) || measurements.length !== UI_GEOMETRY_VIEWPORTS.length
+    || measurements.some(({ viewport, rows }, i) => viewport?.width !== UI_GEOMETRY_VIEWPORTS[i].width || !Array.isArray(rows))) {
+    throw new Error('截字與撐破沒有量到完整寬度')
+  }
+  const byId = new Map()
+  for (const { viewport, rows } of measurements) for (const row of rows) {
+    const rule = textFit.rules[row.id]
+    if (!rule) throw new Error(`截字量具回傳不認得的規則 ${row.id}`)
+    const id = `${UI_GEOMETRY_RULE_PREFIX}${row.id}`
+    const group = byId.get(id) ?? byId.set(id, { id, description: `${rule.text}(DS 規格 ${rule.spec})`, nodes: [] }).get(id)
+    group.nodes.push({
+      html: `<${row.tag}${row.cls ? ` class="${row.cls.slice(0, 160)}"` : ''}>`,
+      target: [`寬 ${viewport.width}px › <${row.tag}>`],
+      failureSummary: `寬 ${viewport.width}px <${row.tag} class="${row.cls.slice(0, 120)}">:${textFit.describe(row)}`,
+    })
+  }
+  return [...byId.values()]
 }
 
 /**
@@ -1256,16 +1283,41 @@ export async function auditUrlWithAxe({
       await assertTarget()
       // axe 會因其他元素出現而為同一節點改寫 selector。用頁內物件辨識，不改 DOM；
       // 跨 frame 沒有 elementRef，保留 axe 的完整 target 路徑。
-      const probe = await sample.evaluateHandle(() => {
+      const probe = await sample.evaluateHandle(({ accepted, overlay }) => {
         const ids = new WeakMap()
         let serial = 0
+        // 1. 浮層打開時,背後 aria-hidden 或 inert 的內容正被遮罩蓋住,那個當下的字色不判(入口頁已經量過它平常的樣子)。
+        // 2. DS 自己畫、規格已接受對比的元素不判(accepted-contrast.json):認元素,也認字色真的是那顆 token。
+        //    浮層自己裡面標 aria-hidden 的字仍然看得到、照判。
+        const behindOverlay = (el) => {
+          const hidden = overlay && el?.closest('[aria-hidden="true"], [inert]')
+          return Boolean(hidden) && !hidden.closest('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"]')
+        }
+        const skipContrast = (node) => {
+          const el = node.element
+          if (!el) return false
+          if (behindOverlay(el)) return true
+          if (!accepted || !accepted.selectors.some((selector) => el.matches(selector))) return false
+          const ratio = Math.max(0, ...(node.any ?? []).map((check) => check.data?.contrastRatio ?? 0))
+          if (ratio < accepted.minContrast) return false
+          const swatch = document.createElement('span')
+          swatch.style.color = `var(${accepted.token})`
+          el.append(swatch)
+          const same = getComputedStyle(swatch).color === getComputedStyle(el).color && getComputedStyle(el).getPropertyValue(accepted.token).trim() !== ''
+          swatch.remove()
+          return same
+        }
         return async () => {
-          const { violations, incomplete } = await window.axe.run({
+          const { violations: raw, incomplete } = await window.axe.run({
             runOnly: ['wcag2a', 'wcag2aa'], resultTypes: ['violations', 'incomplete'], elementRef: true,
           })
+          const violations = raw
+            .map((rule) => rule.id === 'color-contrast' ? { ...rule, nodes: rule.nodes.filter((node) => !skipContrast(node)) } : rule)
+            .filter((rule) => rule.nodes.length)
           // axe 判不出的項目只傳回規則與原因。避免把背景重疊、文字太短等情況算成通過或既有欠債。
           const review = new Set()
           for (const { id, nodes } of incomplete) for (const node of nodes) {
+            if (id === 'color-contrast' && behindOverlay(node.element)) continue
             const reason = node.any?.find((check) => check.data?.messageKey)?.data.messageKey
             review.add(typeof reason === 'string' && /^[a-z0-9_-]+$/i.test(reason) ? `${id}/${reason}` : id)
           }
@@ -1277,7 +1329,7 @@ export async function auditUrlWithAxe({
           }
           return { violations, review: [...review] }
         }
-      })
+      }, { accepted: uiGeometry?.acceptedContrast ?? null, overlay: target !== null })
       const review = new ManualReview()
       const scan = async (width) => {
         const result = await probe.evaluate((run) => run())
@@ -1304,6 +1356,15 @@ export async function auditUrlWithAxe({
     }
     const unlisted = await unlistedPopups(page, auditStates)
     const { violations, geometry, review } = await measure(page)
+    // 截字與撐破要真的滑過去看有沒有全文,會動到滑鼠與捲動,所以排在入口頁其他量測都做完之後;
+    // 只量入口頁:互動狀態裡移動滑鼠會改到選單的作用列與還焦的結果。
+    const textFit = uiGeometry?.textFit ? [] : null
+    if (textFit) for (const viewport of uiGeometryViewports) {
+      await page.setViewportSize(viewport)
+      const settled = await settleAfterInteraction(page, { frames: Math.max(1, settleFrames), capMs: healthTimeoutMs })
+      if (!settled.ok) throw new Error(`寬 ${viewport.width}px 時版面沒有連續靜止，截字沒量到`)
+      textFit.push({ viewport: { ...viewport }, rows: await uiGeometry.textFit.measure(page) })
+    }
     const states = []
     for (const state of auditStates) {
       const sample = await context.newPage()
@@ -1398,7 +1459,7 @@ export async function auditUrlWithAxe({
         return Array.isArray(value) ? value.map((record) => ({ code: record?.code, subject: record?.subject ?? null, message: record?.message })) : null
       }, devWarningCollectorKey)
     }
-    return { violations, devWarnings, geometry, states, unlisted, loading, review, browserVersion: browser.version() }
+    return { violations, devWarnings, geometry, textFit, states, unlisted, loading, review, browserVersion: browser.version() }
   } finally {
     await browser?.close()
   }
@@ -1588,7 +1649,8 @@ export async function runConsumerA11yAudit({
       if (layout.length) bindEntryLayout(measured.geometry, layout)
       const geometryVerdict = uiGeometryAxeViolations({ measurements: measured.geometry, geometry: uiGeometry })
       logger.log(`  UI 幾何量到:${Object.entries(geometryVerdict.counts).map(([rule, perWidth]) => `${rule} ${perWidth.join(' / ')}`).join(';')}`)
-      const violations = validateAxeViolations([...entryAxe, ...geometryVerdict.violations, ...buildNoticesViolations(join(appsDir, app))])
+      const textFit = uiGeometry.textFit ? textFitAxeViolations({ measurements: measured.textFit, textFit: uiGeometry.textFit }) : []
+      const violations = validateAxeViolations([...entryAxe, ...geometryVerdict.violations, ...textFit, ...buildNoticesViolations(join(appsDir, app))])
       logger.log(`  ${unmeasuredPages(distPath, auditStates.length)}`)
       const reportReview = (sample, label) => {
         const review = reviewEntries(sample.review, label)

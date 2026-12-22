@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — foundational composite(Tabs + TabsList 三種 overflow 模式 + TabsTrigger 的 inlineAction portal 量測 + TabsContent,共用 size / value / overlay 三個 context 與焦點框位置常數);2026-11-29 已把尾端插槽與 ⌄ 面板拆到 tabs-trailing.tsx、inlineAction 幾何在 tabs-inline-action-geometry.ts,三種模式的列再拆要跨檔傳 context 與 class 常數
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { createPortal } from 'react-dom'
 import * as TabsPrimitive from '@radix-ui/react-tabs'
 import { cva } from 'class-variance-authority'
@@ -169,25 +170,9 @@ const TabsValueContext = React.createContext<{
 }>({})
 
 
-// 遞迴攤平 Fragment：React.Children.toArray 不展開 <>…</>(把 Fragment 當單一 element),
-// 導致 menu 模式 dropdown 漏掉被 Fragment 包起來的 trigger（如條件渲染的溢出 tabs）。攤平後每個 keyless child 補 path-index key,
-// 對齊 React.Children.toArray 的自動 key 行為,避免 list key warning。
-// (2026-11-11 前這份清單也拿來 cloneElement 合併 ref,供選單選取後找 tab 去 scrollIntoView;揭露搬進 useRevealSelected 後只剩選單用,
-//  tablist 裡的 triggers 原樣渲染,getElementRef 一併拿掉。)
-function flattenTabTriggers(children: React.ReactNode, prefix = ''): React.ReactElement[] {
-  const out: React.ReactElement[] = []
-  React.Children.forEach(children, (child, i) => {
-    if (!React.isValidElement(child)) return
-    if (child.type === React.Fragment) {
-      out.push(
-        ...flattenTabTriggers((child.props as { children?: React.ReactNode }).children, `${prefix}${i}.`),
-      )
-    } else {
-      out.push(child.key != null ? child : React.cloneElement(child, { key: `tab-${prefix}${i}` }))
-    }
-  })
-  return out
-}
+/** 選單要列出的分頁:Fragment 包的與條件渲染的照 `lib/flatten-children.ts` 攤平,只留元素(tablist 裡的 triggers 原樣渲染,不經這裡) */
+const tabTriggers = (children: React.ReactNode): React.ReactElement[] =>
+  flattenChildren(children).filter((child): child is React.ReactElement => React.isValidElement(child))
 
 const Tabs = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Root>,
@@ -405,7 +390,7 @@ const TabsList = React.forwardRef<
 
   // 拖曳排序(BL-061;tabs-reorder.tsx):開了才包 DndContext,分頁清單與 ⌄ 面板同一份(toTabsOverflowMenuItems);沒開 = 原樣,DOM 一個節點都不多
   const reorderItems = React.useMemo(
-    () => (enableReorder ? toTabsOverflowMenuItems(flattenTabTriggers(children)) : []),
+    () => (enableReorder ? toTabsOverflowMenuItems(tabTriggers(children)) : []),
     [enableReorder, children]
   )
   if (enableReorder && onReorder) {
@@ -569,9 +554,9 @@ const MenuTabsList = React.forwardRef<
   // 預留寬 = 捲動容器起始端外推、超出容器邊的那一段(TABS_MENU_MASK_RESERVE_START);menu 模式沒有箭頭
   useRevealSelected(scrollRef, { ...TABS_REVEAL, reserveArrowWidth: TABS_MENU_MASK_RESERVE_START })
 
-  // Fragment-safe:攤平 <>…</> 讓條件渲染的溢出 tabs 也進 dropdown(見 flattenTabTriggers)
+  // Fragment-safe:攤平 <>…</> 讓條件渲染的溢出 tabs 也進 dropdown(見 tabTriggers)
   const items = React.useMemo(
-    () => flattenTabTriggers(children),
+    () => tabTriggers(children),
     [children]
   )
   const menuItems = React.useMemo(() => toTabsOverflowMenuItems(items), [items])

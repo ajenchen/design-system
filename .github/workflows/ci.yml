@@ -93,7 +93,7 @@ jobs:
   # 這裡紅 → 每個瀏覽器 job 都不會跑(GitHub 對 needs 失敗的 job 給 skipped),必過的 Verify(--fan-in)與全套(--full-suite)都判紅,
   # 不會被當成依改動略過的綠(判定表:scripts/tests/gates/static/test-ci-steps-for-changes.mjs)。
   # 不在這裡共用的建置:verify-static(TypeScript 嚴格證明與 manifest / llms / 第三方聲明要它自己的工作樹)、pack-release-candidate(發布位元組
-  # 與 release.yml 同一個 job 建與打包)、verify-nightly-harness-for-changes(只 build:lib)、三個 DataTable job 的參考(main)建置。
+  # 與 release.yml 同一個 job 建與打包)、verify-nightly-harness-for-changes(只 build:lib)、參考(main)建置(build-reference-artifact 與兩個 DataTable job)。
   build-browser-artifact:
     name: Build browser artifact(build:lib + Storybook,shared by browser jobs)
     runs-on: ubuntu-24.04
@@ -128,6 +128,83 @@ jobs:
         with:
           name: browser-build
           path: ${{ runner.temp }}/browser-build
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+
+  build-reference-artifact:
+    # DataTable 逐像素基準(verify-browser-datatable-baseline)六片比的是同一份參考 Storybook:這裡建一次、上傳,六片下載(2026-12-22)。
+    # 建置那一步跟 verify-browser-datatable / -pinned 的逐字相同(infra/governance/test/ci-workflow-scope.test.mjs 驗);那兩個 job 各只有一格,照舊自己建。
+    # 這一輪沒選到像素基準時:job 照樣成功、每一步都略過(只付開機的幾秒)。條件不寫在 job 的 if —— fan-in 把沒被 ci-scope 點名的 skipped 判紅。
+    name: Build reference artifact(main Storybook,shared by the pixel baseline shards)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    needs: ci-scope
+    env:
+      REFERENCE_WANTED: ${{ contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-baseline') }}
+    steps:
+      - name: Checkout reviewed source
+        if: env.REFERENCE_WANTED == 'true'
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          # 參考建置要 origin/main 那一個 commit 的樹
+          fetch-depth: 0
+
+      - name: Setup Node
+        if: env.REFERENCE_WANTED == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        if: env.REFERENCE_WANTED == 'true'
+        run: npm run --silent setup:dependencies
+
+      - name: Build the reference (main) Storybook the pixel baseline compares against
+        if: env.REFERENCE_WANTED == 'true'
+        run: |
+          set -euo pipefail
+          REF_SHA="$(git rev-parse origin/main)"
+          echo "reference = $REF_SHA"
+          git worktree add tmp/ref-src "$REF_SHA"
+          # 2026-09-23:同一份 lock ⇒ 同一棵樹。參考樹的 lock 與候選相同時,直接共用候選已驗證安裝的 node_modules
+          #(symlink),不再第二次安裝與稽核 —— 否則「比 main」這個 job 就綁死在「main 裝得起來」上:供應鏈閘在
+          # main 上紅(上游 npm 發版讓釘死的字串失效)時,連修它的 PR 都因為這一步過不了(#153 第一輪),
+          # 而 main 只能經 PR 修 —— 結構性自鎖。lock 不同(候選改了相依)才照舊走受管的 bootstrap 重裝參考樹,
+          # 不用裸 `npm ci`:scripts/gates/static/audit-workflow-security.mjs 對裸 npm ci 判 WF-LIFECYCLE / WF-SIGNATURE-AUDIT /
+          # WF-VULNERABILITY-AUDIT,那一行曾讓「Verify authority candidate without credentials」在每支 PR 都紅(#126 / #127)。
+          if cmp -s package-lock.json tmp/ref-src/package-lock.json; then
+            echo "reference lock == candidate lock → 共用已驗證的 node_modules"
+            ln -s "$PWD/node_modules" tmp/ref-src/node_modules
+          else
+            # 2026-09-29(ad442603 首跑):lock 不同時原本跑**參考樹自己的** bootstrap —— 候選一改相依(本 PR 加 eslint / react-remove-scroll),
+            # 就落到 main 上那份不認得 09-28 新通報形狀的舊 bootstrap,整個 job 死在安裝(與上面 2026-09-23 那條同一種自鎖,只是換一個分支)。
+            # 改用**候選(HEAD)的**治理程式對參考樹安裝(`--root=`),弱點稽核走 report-render-only-reference:參考樹是無憑證、
+            # 用完即丟的渲染容器(只為建一份 Storybook 給比值當分母),與 visual-regression.yml 重拍歷史參考樹同一套政策與理由;
+            # 完整性(lock 精確安裝 / 簽章 / attestation)照舊擋。
+            echo "reference lock != candidate lock → 用候選的治理程式對參考樹安裝(弱點只報告)"
+            node "$GITHUB_WORKSPACE/scripts/gates/static/setup-authority-governance.mjs" --dependencies-only --root=tmp/ref-src --vulnerability-policy=report-render-only-reference
+          fi
+          # build-info.json 的 commit 要是參考樹(REF_SHA),不是觸發這次 workflow 的合併提交:參考樹裡跑的是 main 那份 gen-build-info,
+          # 它先取 GITHUB_SHA(2026-12-05 BL-261 前的寫法;HEAD 版已改成先問樹的 git HEAD)→ 明確給 REF_SHA,新舊兩版都記對。
+          (cd tmp/ref-src && npm run build:lib && GITHUB_SHA="$REF_SHA" npm run build-storybook)
+          mv tmp/ref-src/storybook-static tmp/ref-storybook
+          # 先解開 symlink 再移除 worktree:不讓任何遞迴刪除有機會跟著連結走到候選的 node_modules
+          [ -L tmp/ref-src/node_modules ] && rm tmp/ref-src/node_modules
+          git worktree remove --force tmp/ref-src
+
+      - name: Pack the shared reference Storybook
+        if: env.REFERENCE_WANTED == 'true'
+        run: node scripts/lib/browser-build-artifact.mjs --pack-reference="$RUNNER_TEMP/reference-storybook"
+
+      - name: Upload the shared reference Storybook artifact
+        if: env.REFERENCE_WANTED == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: reference-storybook
+          path: ${{ runner.temp }}/reference-storybook
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
@@ -400,7 +477,7 @@ jobs:
           # packages/design-system/src/)。四條規則(另含 DS 沒有的字級 class)只准往下,新增一筆就紅並印 file:line;
           # 既有數字鎖在 scripts/data/story-layer-drift-baseline.json。CI 只跑判定 + selftest,永遠不跑 --write-baseline。
           npm run test:story-layer-drift
-          # 共用流程資料與本機讀取規則。瀏覽器取景只在驗收該流程時執行。
+          # 共用流程資料與本機讀取規則(純 Node)。瀏覽器取景、畫布與 Dev Mode 由 verify-browser-cursor 的 devmode:test 量。
           npm run --workspace @qijenchen/storybook-config test:ui-flow
           # 名字 + 說明兩行字(2026-12-10 BL-409):DataTableCellContent 自己手寫一份、名字與說明 0px(規範 2px),兩份規格衝突沒有機器看得到。
           # (B) DS 內(含範例與夾具)手寫的名字 + 說明兩行字,沒用 ItemContent、也沒用 --item-gap-label-desc-* 間距 token 就紅並印 檔:行;
@@ -1306,7 +1383,7 @@ jobs:
   verify-browser-datatable-baseline:
     # BL-168 第 0 項(2026-12-04;governance/planning/2026-12-01-datatable-row-height.md 第 5.1 節):DataTable 逐像素基準對照閘。
     # 要保證的性質:候選建置裡「畫面有變的範例集合」= scripts/data/data-table-baseline-declared.json 這一次生效的筆數(候選有、合併基底那一份沒有的)。
-    # 基準 = 下一步的參考建置(origin/main;與 verify-browser-datatable / -pinned 那一步逐字相同)。pull_request 簽出的是合併提交,
+    # 基準 = build-reference-artifact 建的參考(origin/main;與 verify-browser-datatable / -pinned 那一步逐字相同)。pull_request 簽出的是合併提交,
     # 它的第一個父就是 origin/main = 合併基底;閘讀參考建置的 build-info.json 直接比 commit,不是合併基底 = INSTRUMENT-FAIL。
     # 每支 PR 都跑、不加路徑條件:候選條件之外,這次改過的範例檔也會被開來看,而且 DS 任何檔都可能動到表格的畫面。
     # 成本(2026-12-04 本機 Apple 晶片、機器負載 18–33 時實測,出貨的單一 origin 版全跑四組 770 項、不分片):e765cb7fd 對 ae2a92f0e 2,189 秒(36.5 分)、
@@ -1316,7 +1393,7 @@ jobs:
     name: Verify browser(DataTable pixel baseline gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: [ci-scope, build-browser-artifact]
+    needs: [ci-scope, build-browser-artifact, build-reference-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-baseline')
     strategy:
       fail-fast: false
@@ -1353,39 +1430,16 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      # 參考建置(main):與 verify-browser-datatable 同名步驟同一段(為什麼要比 main、lock 相同時共用 node_modules 的理由寫在那裡);
-      # 本 job 拿它當逐像素基準(合併基底),六片各建一份、平行跑。
-      - name: Build the reference (main) Storybook the pixel baseline compares against
-        run: |
-          set -euo pipefail
-          REF_SHA="$(git rev-parse origin/main)"
-          echo "reference = $REF_SHA"
-          git worktree add tmp/ref-src "$REF_SHA"
-          # 2026-09-23:同一份 lock ⇒ 同一棵樹。參考樹的 lock 與候選相同時,直接共用候選已驗證安裝的 node_modules
-          #(symlink),不再第二次安裝與稽核 —— 否則「比 main」這個 job 就綁死在「main 裝得起來」上:供應鏈閘在
-          # main 上紅(上游 npm 發版讓釘死的字串失效)時,連修它的 PR 都因為這一步過不了(#153 第一輪),
-          # 而 main 只能經 PR 修 —— 結構性自鎖。lock 不同(候選改了相依)才照舊走受管的 bootstrap 重裝參考樹,
-          # 不用裸 `npm ci`:scripts/gates/static/audit-workflow-security.mjs 對裸 npm ci 判 WF-LIFECYCLE / WF-SIGNATURE-AUDIT /
-          # WF-VULNERABILITY-AUDIT,那一行曾讓「Verify authority candidate without credentials」在每支 PR 都紅(#126 / #127)。
-          if cmp -s package-lock.json tmp/ref-src/package-lock.json; then
-            echo "reference lock == candidate lock → 共用已驗證的 node_modules"
-            ln -s "$PWD/node_modules" tmp/ref-src/node_modules
-          else
-            # 2026-09-29(ad442603 首跑):lock 不同時原本跑**參考樹自己的** bootstrap —— 候選一改相依(本 PR 加 eslint / react-remove-scroll),
-            # 就落到 main 上那份不認得 09-28 新通報形狀的舊 bootstrap,整個 job 死在安裝(與上面 2026-09-23 那條同一種自鎖,只是換一個分支)。
-            # 改用**候選(HEAD)的**治理程式對參考樹安裝(`--root=`),弱點稽核走 report-render-only-reference:參考樹是無憑證、
-            # 用完即丟的渲染容器(只為建一份 Storybook 給比值當分母),與 visual-regression.yml 重拍歷史參考樹同一套政策與理由;
-            # 完整性(lock 精確安裝 / 簽章 / attestation)照舊擋。
-            echo "reference lock != candidate lock → 用候選的治理程式對參考樹安裝(弱點只報告)"
-            node "$GITHUB_WORKSPACE/scripts/gates/static/setup-authority-governance.mjs" --dependencies-only --root=tmp/ref-src --vulnerability-policy=report-render-only-reference
-          fi
-          # build-info.json 的 commit 要是參考樹(REF_SHA),不是觸發這次 workflow 的合併提交:參考樹裡跑的是 main 那份 gen-build-info,
-          # 它先取 GITHUB_SHA(2026-12-05 BL-261 前的寫法;HEAD 版已改成先問樹的 git HEAD)→ 明確給 REF_SHA,新舊兩版都記對。
-          (cd tmp/ref-src && npm run build:lib && GITHUB_SHA="$REF_SHA" npm run build-storybook)
-          mv tmp/ref-src/storybook-static tmp/ref-storybook
-          # 先解開 symlink 再移除 worktree:不讓任何遞迴刪除有機會跟著連結走到候選的 node_modules
-          [ -L tmp/ref-src/node_modules ] && rm tmp/ref-src/node_modules
-          git worktree remove --force tmp/ref-src
+      # 參考建置(合併基底的 Storybook)在 build-reference-artifact 建一次,六片下載同一份(2026-12-22 前六片各建一份)。
+      # 逐檔核對後才放到 tmp/ref-storybook;它是不是合併基底由下面的閘讀 build-info.json 判。
+      - name: Download the shared reference Storybook artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: reference-storybook
+          path: ${{ runner.temp }}/reference-storybook
+
+      - name: Restore the shared reference Storybook
+        run: node scripts/lib/browser-build-artifact.mjs --restore-reference="$RUNNER_TEMP/reference-storybook"
 
       - name: DataTable pixel baseline gate (browser)
         env:
@@ -2770,7 +2824,7 @@ jobs:
     # 本 job = 「版面間距 / 密度 / 浮層標題區」主題的十支(原 job 逐支計時合計 515 秒)。準備步驟與原 job 逐字相同(ci-workflow-scope 斷言)。
     # 2026-11-15 加第十一支 test:sidebar-label-matches-header(A15;與 test:sidebar-main-follows-selection 同一批 story,本機實測時間見那一步的註解)。
     # 2026-11-12 曾從 verify-browser-interaction 搬來水平溢出閘(那支在原 job 第 16 分 55 秒才開始跑);2026-11-14 再搬到 verify-browser-horizontal-overflow(見該 job 檔頭)。
-    # 2026-11-14 A7 ①④:浮層密度閘 4 → 28 格,本機主跑 + --selftest 合計 11 → 68 秒;⑤ section-gap 主跑 8 → 16 秒、--selftest 不到 1 → 2 秒。
+    # 2026-11-14 A7 ①④:浮層密度閘 4 → 28 格,本機主跑 + --selftest 合計 11 → 68 秒;⑤ section-gap 主跑 8 → 16 秒、--selftest 不到 1 → 2 秒(2026-12-22 起說明頁標題列移出,更短)。
     # 1859b728 那一輪本 job 19 分 45 秒(上限 25;含後來搬走的水平溢出閘)。
     # 2026-11-28 再拆成兩格 matrix(同一做法:拆平行、不調高上限;job id 不變,verify 的 needs 照舊等兩格都成功):
     # protected main 66c5139c 這一 job 21.6 分(上限 87%),PR #178(6e066254)跑滿 25 分被取消 → 0.1.0-beta.152 發布又停一次。
@@ -2867,12 +2921,9 @@ jobs:
         if: matrix.part == 'b'
         run: |
           # 區塊 ↔ 區塊(2026-11-06 user #18):一條分隔線的位置、上下各 loose —— 不畫線 = loose × 2(FileViewer 資訊面板 說明 → 檔案資訊),
-          # 畫 Separator = 線兩側各 loose;表單欄位 → 表單按鈕列 8 處;標題區 → 內容(文件頁「幾塊」= 規格三題的自動近似:一塊 tight / 兩塊以上 loose)四種標題區 × 兩種判定、「幾塊怎麼數」每條路一列。md / lg 量像素。
-          # selftest:判定表(修前實測必紅、每一列標題區餵相反判定的距離必紅)+ 在頁面上把四種標題區的標記翻面必紅、數字正好是另一個 token(這一段要建置)。
-          # 後來才顯示(heading-reveal,2026-11-15):四列真頁藏起來 → 顯示要回到 loose、不得出現 ResizeObserver loop;另加五列夾具(直接打包 DS 原始碼、不經 storybook):
-          # 巢狀 2(分得出產品「下一格才寫」還是「觀察者回呼裡直接寫」)、排版容器裡晚顯示 2(ExampleSection / H3)、兩段式 1(重判後觀察範圍要跟著數法換路)。
-          # 夾具上的產品錯判 = 產品紅(exit 1),夾具沒排好 / 讀不到標記 = 儀器失效(exit 2)。主跑開 2 次瀏覽器;selftest 開 9 次(破法清單以腳本為準)。
-          # 本機:2026-11-14(A7 ⑤)主跑 8 → 16 秒;2026-11-15 npm run test:section-gap 合計 138 秒(主跑 22 秒,其餘多是幾個突變各等一次 10 秒的判定標記上限)。標題區的量法與全站盤點(verify-browser-doc-headings)共用 scripts/lib/doc-heading-zones.mjs。
+          # 畫 Separator = 線兩側各 loose;表單欄位 → 表單按鈕列 8 處;標題塊(字列 8 / 有框控件列 tight / 塊與塊 loose)。md / lg 量像素。
+          # selftest:判定表(修前實測必紅、量不到判儀器失效)+ 標題塊在頁面上 8 → 12 只紅那一段、還原回綠(這一段要建置)。
+          # 說明頁的標題間距 2026-12-22 起照文件樣式,由 verify-browser-doc-headings 逐則量,不在這裡。
           npm run test:section-gap
           # 標頭 → 第一個東西(layoutSpace 規則 2,2026-11-10 user 問「四周的距離是正確的？」):依第一個東西的角色 bounded = loose / unbounded = 0 / element = tight,
           # 全 DS 盤點出的每一處 md / lg 量像素、角色從 DOM 判。修前 c2fc683d 建置 Sidebar 混合內容資料夾 / 檔案兩張表格外層是 tight(紅);selftest 判定表 + 角色判法逐列。
@@ -3620,13 +3671,9 @@ jobs:
           npm run test:bulk-action-bar-overflow
 
   verify-browser-doc-headings:
-    # 2026-11-14 新增(A7 ⑤;第四批審查第 13 條「加一支盤點」)。說明頁每一個標題區「底下幾塊」的判定 —— 全部 story 逐則開、不抽樣:
-    # A1 兩種密度判得一樣(layoutSpace.spec.md 規則 3「標題區 → 內容」的固定門檻)、A2 頁面第一次畫出來時的判定 = 版面穩定後產品自己再判一次(【AI 推導】)、
-    # A3 判定 → 距離(Pagination 設計規格三則與 tutorial-page.tsx 的數法同一批修好後計入紅綠,閘檔內 GAP_CHECK_COUNTS = true)。量法:每則開 md 取首次標記 →
-    # 標記打亂、送 Storybook forceReRender、等產品自己寫回 → 再量;有標題區的再開 lg。全 story 掃描等級(同 sweeps:avatar 7.3 分、選項列前緣 ≥ 9 分;
-    # 這一支是一趟半再加重畫),自己一個 job、上限沿用掃描型的 25(1859b728 那一輪 sweeps 整個 job 20 分 21 秒,疊不進去)。本機(並行 4 個瀏覽器)主跑 216–300 秒
-    # (同一台機器另有負載,A3 計入前後量級相同)+ --selftest 8 秒,CI 未實測;首跑若太久:先調 --concurrency(閘的參數,預設 4),再不夠才考慮 lg 那一趟不重開頁
-    # (設計者提過、沒驗)。準備步驟與 verify-browser-sweeps 逐字相同(ci-workflow-scope 斷言)。
+    # 2026-11-14 新增(A7 ⑤)、2026-12-22 改量文件樣式:說明頁每一個標題的級數、字級、粗細、上下距、最寬與跟範例名稱的高低
+    # (typography.spec.md「文件樣式」)—— 全部 story 逐則開(md),有標題的再開 lg,帶標題的元件另開它的自動文件頁;不抽樣。
+    # 全 story 掃描等級(同 sweeps),自己一個 job、上限沿用掃描型的 25。準備步驟與 verify-browser-sweeps 逐字相同(ci-workflow-scope 斷言)。
     # 2026-12-03(BL-046)拆兩格 matrix(part a / b;同 verify-browser-sweeps,不調高上限、job id 不變):最近四輪(pkg/b160 PR run
     # 47133567850 / 47102166830 / 47094658424、main 46884480200)本 job 15.9–23.6 分 = 上限 64–94%;GitHub API 步驟時間:標題盤點 8.7–12.8 分、
     # 圓角盤點 5.6–8.6 分、準備約 2 分 → 第 a 格標題盤點、第 b 格圓角盤點,每格最壞約 15 / 11 分。
@@ -3674,12 +3721,11 @@ jobs:
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
 
-      - name: Doc heading inventory sweep —— 說明頁標題區兩種密度判定相同、首次 = 重判、判定 → 距離(browser,全 story)
+      - name: Doc heading inventory sweep —— 說明頁標題的級數、字級、上下距、最寬都照文件樣式(browser,全 story + 自動文件頁)
         if: matrix.part == 'a'
         run: |
-          # 量具與 section-gap 的標題列共用 scripts/lib/doc-heading-zones.mjs。--selftest:判定表 + Avatar 設計原則「使用指引」上三種破法
-          # (α 標準密度 tight 改 8px → A1 + A2 lg 紅、並印「只比首次標記看不到」;β 首次量完才改 → A2 紅、A1 綠;γ 內容下推 4px → A3 每格正好多 4)
-          # + channel 換空函式 / 不存在的 story / 假建置三種必須判成儀器失效(INSTRUMENT-FAIL、exit 2)。
+          # 期望值讀規格表與頁面上的 token(scripts/lib/doc-heading-zones.mjs)。--selftest:判定表 + 真頁面注入五種破法各自只紅該紅的那一條
+          # + 不存在的 story / 假建置必須判成儀器失效(INSTRUMENT-FAIL、exit 2)。
           npm run test:doc-heading-inventory
 
       - name: Radius usage sweep —— 每一則 story 的每個有圓角的元素照 radius.spec.md「四檔」的用途(browser,全 story)
@@ -4304,7 +4350,7 @@ jobs:
     name: Verify(tsc + tests + compile + build)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: [ci-scope, build-browser-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
+    needs: [ci-scope, build-browser-artifact, build-reference-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
       - name: Checkout reviewed source
@@ -4355,7 +4401,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    needs: [verify, ci-scope, build-browser-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
+    needs: [verify, ci-scope, build-browser-artifact, build-reference-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
       - name: Checkout reviewed source
@@ -4657,6 +4703,9 @@ jobs:
           # 冗長輸出摘要(BL-495;scripts/lib/output-summary.mjs —— ci-steps --run、hooks:test、release:status 本機預設只印失敗摘要 + 全文路徑):
           # 失敗行判定表、違規清單 / 雜訊 / 上限 / release:status 分級,對照組 = 修前「最後 5 行」看不到原因。不連網,約 1 秒。
           node --test scripts/tests/lib/test-output-summary.mjs
+          # 「哪幾段是註解」的唯一判法(BL-817;scripts/lib/source-comments.mjs,十支掃寫法的檢查共用):字串 / 樣板 / JSX 內文裡的註解記號不算,
+          # 對照組 = 舊正規式看不到後面的違規;每一份 .ts / .tsx 的註解位置跟 TypeScript 逐段相同。不連網。
+          node --test scripts/tests/lib/test-source-comments.mjs
           # 「現在的路徑在某個 commit 時叫什麼」(scripts/lib/git-path-at-rev.mjs;0.1.0-beta.162):搬過的檔讀到舊路徑那一份、真的新加的 = null、
           # 讀不到 = 丟錯;另重現 DataTable 逐像素閘「宣告清單搬過檔 → 兩筆舊宣告同時生效」並證明跟著改名讀就不會。暫存 git repo,不連網,約 2 秒。
           node --test scripts/tests/lib/test-git-path-at-rev.mjs

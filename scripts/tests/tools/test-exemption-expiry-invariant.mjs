@@ -50,6 +50,15 @@ check('現況(now = recordedAt):真的掃到東西,而且 0 筆新增 → PASS',
   assert.equal(verdictOf(current).status, 'PASS')
 })
 
+check('轉型寫在網址或帶註解記號的字串後面 → 照抓;只在註解裡提到 → 不算(BL-817 同族)', () => {
+  const rel = 'packages/design-system/src/components/Checkbox/probe.ts'
+  const casts = (text) => scanText(text, rel).filter((m) => m.family === 'cast').map((m) => m.line)
+  assert.deepEqual(casts("const u = open('https://x.co/a') as any"), [1])
+  assert.deepEqual(casts("const accept = 'image/*'\nconst v = x as any\n/* 說明 */"), [2])
+  assert.deepEqual(casts('// x as any\n/* 說明\n   x as any */\nconst ok = 1'), [])
+  assert.equal(scanText("const u = open('https://x.co/a') as any // 理由", rel).find((m) => m.family === 'cast').window, '// 理由')
+})
+
 // ── 突變一:把一個有指標的真實標記的指標拿掉 → 無主 → fresh 紅 ──────────────────
 const CHECKBOX = 'packages/design-system/src/components/Checkbox/checkbox-box.tsx'
 const checkboxText = readFileSync(join(REPO, CHECKBOX), 'utf8')

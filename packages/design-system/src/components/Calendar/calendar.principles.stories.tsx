@@ -12,7 +12,7 @@ import { Select } from '@/design-system/components/Select/select'
 import { toast } from '@/design-system/components/Toast/toast'
 import { demoPersonData } from '@/design-system/stories-helpers/scene/person-card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
-import { TutorialPage, TutorialList, UsageSection, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Calendar/設計原則',
@@ -53,7 +53,7 @@ export const UsageGuidance: Story = {
           </TutorialList>
         </UsageSection>
         <UsageSection kind="whenNot">
-          <p>要依負責人排序、篩選或批次處理任務，用 DataTable。</p>
+          <DocText>要依負責人排序、篩選或批次處理任務，用 DataTable。</DocText>
         </UsageSection>
         <UsageSection kind="siblings">
           <TutorialRule
@@ -92,10 +92,10 @@ export const ColorSemantic: Story = {
               locale={LOCALE}
               today={now}
               events={[
-                { id: '1', title: '設計組:設計審查', start: `${thisMonth}-05T10:00`, end: `${thisMonth}-05T11:00`, color: 'blue' },
+                { id: '1', title: '設計組:設計審查', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue' },
                 { id: '2', title: '工程組:衝刺規劃', start: `${thisMonth}-08T14:00`, end: `${thisMonth}-08T15:30`, color: 'orange' },
-                { id: '3', title: '工程組:緊急修正結帳頁金額', start: `${thisMonth}-12T18:00`, end: `${thisMonth}-12T18:00`, color: 'orange' },
-                { id: '4', title: '業務組:季度檢討', start: `${thisMonth}-18T14:00`, end: `${thisMonth}-18T16:00`, color: 'green' },
+                { id: '3', title: '工程組:緊急修正結帳頁金額', start: `${thisMonth}-13T18:00`, end: `${thisMonth}-13T18:00`, color: 'orange' },
+                { id: '4', title: '業務組:季度檢討', start: `${thisMonth}-17T14:00`, end: `${thisMonth}-17T16:00`, color: 'green' },
                 { id: '5', title: '行銷組:行銷週會', start: `${thisMonth}-22T10:00`, end: `${thisMonth}-22T11:00`, color: 'purple' },
               ] as CalendarEvent[]}
             />

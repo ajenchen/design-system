@@ -7,8 +7,9 @@
 //     對照涵蓋,獨立 ColorMatrix 會與 StateBehavior 重複。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Switch, type SwitchProps } from './switch'
-import { Desc, DocTable, H3, Swatch, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Switch/設計規格',
@@ -21,18 +22,15 @@ type InspectorStory = StoryObj<SwitchProps>
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>開關結構</H3>
-        <Desc>開啟後，軌道轉為主色，白色圓鈕向右移並顯示勾號。圓鈕外圈透出 2px 的軌道色。</Desc>
+    <ExampleStack>
+      <ExampleSection title="開關結構" description="開啟後，軌道轉為主色，白色圓鈕向右移並顯示勾號。圓鈕外圈透出 2px 的軌道色。">
         <div className="flex items-center gap-6 border border-border rounded-md p-6">
           <Switch aria-label="關閉狀態 Switch" />
           <Switch defaultChecked aria-label="開啟狀態 Switch" />
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
+      <ExampleSection title="Props 速查">
         <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -50,8 +48,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -96,10 +94,7 @@ export const Inspector: InspectorStory = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>軌道與圓鈕尺寸</H3>
-        <Desc>軌道寬度是高度的兩倍。sm 與 md 的開關一樣大，設定列高度不同。</Desc>
+    <ExampleSection title="軌道與圓鈕尺寸" description="軌道寬度是高度的兩倍。sm 與 md 的開關一樣大，設定列高度不同。">
         <DocTable>
             <thead><tr><Th>Size</Th><Th>軌道高 × 寬（px）</Th><Th>Thumb 直徑</Th><Th>白色圓</Th><Th>Check icon</Th><Th>配對 field</Th></tr></thead>
             <tbody>
@@ -108,36 +103,32 @@ export const SizeMatrix: Story = {
             </tbody>
           </DocTable>
         <div className="flex items-center gap-8 border border-border rounded-md p-4">
-          <div className="flex flex-col items-center gap-2">
+          <ExampleGroup align="center">
             <Switch size="sm" defaultChecked aria-label="sm 尺寸開啟狀態 Switch" />
-            <span className="text-caption text-fg-muted font-mono">sm</span>
-          </div>
-          <div className="flex flex-col items-center gap-2">
+            <SpecLabel className="font-mono">sm</SpecLabel>
+          </ExampleGroup>
+          <ExampleGroup align="center">
             <Switch size="md" defaultChecked aria-label="md 尺寸開啟狀態 Switch" />
-            <span className="text-caption text-fg-muted font-mono">md</span>
-          </div>
-          <div className="flex flex-col items-center gap-2">
+            <SpecLabel className="font-mono">md</SpecLabel>
+          </ExampleGroup>
+          <ExampleGroup align="center">
             <Switch size="lg" defaultChecked aria-label="lg 尺寸開啟狀態 Switch" />
-            <span className="text-caption text-fg-muted font-mono">lg</span>
-          </div>
+            <SpecLabel className="font-mono">lg</SpecLabel>
+          </ExampleGroup>
         </div>
-      </div>
-    </div>
+    </ExampleSection>
   ),
 }
 
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>視覺狀態對照</H3>
-        <Desc>滑鼠移過時，關閉與開啟分別用 <code>bg-border-hover</code> 和 <code>bg-primary-hover</code>。唯讀與停用時不變色。<StoryLink kind="Design System/Components/Switch/展示" name="搭配標籤">試著關閉通知，查看保留的偏好</StoryLink></Desc>
+    <ExampleSection title="視覺狀態對照" description={<>滑鼠移過時，關閉與開啟分別用 <code>bg-border-hover</code> 和 <code>bg-primary-hover</code>。唯讀與停用時不變色。<StoryLink kind="Design System/Components/Switch/展示" name="搭配標籤">試著關閉通知，查看保留的偏好</StoryLink></>}>
         <DocTable>
             <thead><tr><Th>State</Th><Th>Track</Th><Th>Thumb</Th><Th>Check icon</Th></tr></thead>
             <tbody>
-              <tr><Td>OFF</Td><Td><TokenCell token="--border" display="bg-border(neutral-5)" /></Td><Td><span className="inline-flex items-center gap-1.5"><Swatch value="--border" size="sm" /><span className="font-mono">白色 + 2px border-border</span></span></Td><Td>—</Td></tr>
-              <tr><Td>ON</Td><Td><TokenCell token="--primary" display="bg-primary" /></Td><Td><span className="inline-flex items-center gap-1.5"><Swatch value="--primary" size="sm" /><span className="font-mono">白色 + 2px primary border</span></span></Td><Td><TokenCell token="--primary" display="primary check" /></Td></tr>
+              <tr><Td>OFF</Td><Td><TokenCell token="--border" display="bg-border(neutral-5)" /></Td><Td><TokenCell token="--border" display="白色 + 2px border-border" /></Td><Td>—</Td></tr>
+              <tr><Td>ON</Td><Td><TokenCell token="--primary" display="bg-primary" /></Td><Td><TokenCell token="--primary" display="白色 + 2px primary border" /></Td><Td><TokenCell token="--primary" display="primary check" /></Td></tr>
               <tr><Td>Disabled OFF</Td><Td>opacity-disabled 套於整體</Td><Td>同 OFF(顏色保留)</Td><Td>—</Td></tr>
               <tr><Td>Disabled ON</Td><Td>opacity-disabled 套於整體</Td><Td>同 ON(顏色保留)</Td><Td>同 ON</Td></tr>
               <tr><Td>Readonly(standalone)</Td><Td>正常顏色</Td><Td>正常視覺</Td><Td>視 on/off</Td></tr>
@@ -151,20 +142,16 @@ export const StateBehavior: Story = {
           <Switch disabled defaultChecked label="安全性通知" />
           <Switch disabled label="簡訊通知" />
         </div>
-      </div>
-
-    </div>
+    </ExampleSection>
   ),
 }
 
 export const LabelIntegration: Story = {
   name: '內建標籤與說明',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>獨立的設定列</H3>
-        <Desc>傳入 <code>label</code> 和選填的 <code>description</code>，開關靠右對齊第一行，點整列都能切換。獨立設定列之間用 <code>--layout-space-loose</code>。</Desc>
-        <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md border border-dashed border-divider rounded-md p-4">
+    <ExampleStack>
+      <ExampleSection title="獨立的設定列" description={<>傳入 <code>label</code> 和選填的 <code>description</code>，開關靠右對齊第一行，點整列都能切換。獨立設定列之間用 <code>--layout-space-loose</code>。</>}>
+        <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md border border-dashed border-divider rounded-md p-[var(--layout-space-loose)]">
           <Switch label="啟用藍牙" defaultChecked />
           <Switch
             label="啟用通知"
@@ -176,13 +163,10 @@ export const LabelIntegration: Story = {
             description="跟隨系統主題"
           />
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>放進 Field</H3>
-        <Desc>由 <code>FieldLabel</code> 和 <code>FieldDescription</code> 提供名稱和說明。開關會忽略自己收到的標籤，避免重複顯示。</Desc>
-      </div>
-    </div>
+      <ExampleSection title="放進 Field" description={<>由 <code>FieldLabel</code> 和 <code>FieldDescription</code> 提供名稱和說明。開關會忽略自己收到的標籤，避免重複顯示。</>} />
+    </ExampleStack>
   ),
 }
 

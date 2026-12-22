@@ -2,7 +2,7 @@ import * as React from 'react'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { TimePicker } from './time-picker'
-import { TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<typeof TimePicker> = {
   title: 'Design System/Components/TimePicker/設計原則',
@@ -26,10 +26,10 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>記錄時長用計時器。倒數 30 分鐘若填成 00:30，會被讀成凌晨零點半。</p>
+        <DocText>記錄時長用計時器。倒數 30 分鐘若填成 00:30，會被讀成凌晨零點半。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
-        <p>指定某天幾點開會，用 DatePicker <StoryLink kind="Design System/Components/DatePicker/展示" name="選擇會議開始時間">一起選日期和時間</StoryLink>。逐筆輸入測量時間，用 Input 搭配格式驗證。</p>
+        <DocText>指定某天幾點開會，用 DatePicker <StoryLink kind="Design System/Components/DatePicker/展示" name="選擇會議開始時間">一起選日期和時間</StoryLink>。逐筆輸入測量時間，用 Input 搭配格式驗證。</DocText>
       </UsageSection>
     </TutorialPage>
   ),

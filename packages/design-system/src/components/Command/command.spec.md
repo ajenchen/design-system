@@ -56,7 +56,7 @@ Command 通常由 `SelectMenu` 或自訂 Command Palette 元件消費——直�
 
 ## 與 SelectMenu 的分界
 
-- **SelectMenu**：Select / Combobox / PeoplePicker 的 searchable 浮層（**由 Field 觸發**,帶有 input field + 選中值回填）
+- **SelectMenu**：Select / Combobox / PeoplePicker 的 searchable 浮層（由 Field 觸發、帶選中值回填）,以及按鈕觸發的選值清單(見 `../SelectMenu/select-menu.spec.md`「定位」)
 - **獨立 Command Palette**（Cmd+K）：也用 Command 但**不在 Field 觸發**——透過全域快捷鍵開啟,用於跨頁面搜尋 / 快速動作入口
 
 兩者底層都消費 Command。Field 場景用 SelectMenu（已處理 input binding）；非 Field 場景(Cmd+K)用 `CommandDialog`(經 subpath `@qijenchen/design-system/components/Command` 取用,cmdk + Radix Dialog 包裝)。

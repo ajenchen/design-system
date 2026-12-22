@@ -5,9 +5,12 @@ import {
   type LayerCommand,
   type LayerContext,
 } from '../ds-devmode/constants.js'
+import { sameBox } from '../ds-devmode/utils/dom-geometry.js'
 import { comparison, spacing } from '../ds-devmode/utils/spacing.js'
 import type { Point } from './inspect'
 import type { MapData } from './scene'
+
+type Rect = InspectPayload['rect']
 
 type Frame = {
   v: number
@@ -257,7 +260,7 @@ export function createRecordedLayers(frame: Frame, initial: InspectPayload) {
     get preview() {
       return preview === undefined ? undefined : nodes[preview].spec
     },
-    point(initialPoint: Point): Point {
+    point(initialPoint: Point): Point & { ancestor?: { tag: string; rect: Rect; index: number; count: number } } {
       const spec = nodes[current].spec
       if (spec === initial && !initialPoint.nearest) return initialPoint
       // The center of a clipped control may be outside the viewport or
@@ -271,9 +274,15 @@ export function createRecordedLayers(frame: Frame, initial: InspectPayload) {
         }
         if (best) break
       }
-      if (!best) return { ...initialPoint, deep: true }
+      const same: number[] = []
+      for (let i: number | undefined = best?.[4] ?? current; i !== undefined; i = parents[i]) {
+        const { tag, rect } = nodes[i].spec
+        if (tag === spec.tag && sameBox(rect, spec.rect)) same.unshift(i)
+      }
+      const ancestor = { tag: spec.tag, rect: spec.rect, index: same.indexOf(current), count: same.length }
+      if (!best) return { ...initialPoint, deep: true, ancestor }
       const [l, t, r, b] = best
-      return { x: (l + r) / (2 * frame.width), y: (t + b) / (2 * frame.height), deep: true }
+      return { x: (l + r) / (2 * frame.width), y: (t + b) / (2 * frame.height), deep: true, ancestor }
     },
     payload(peer?: InspectPayload): InspectPayload {
       const spec = nodes[current].spec

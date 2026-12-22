@@ -294,7 +294,7 @@ function MonthNav({ 'aria-label': _ariaLabel, ...props }: React.ComponentProps<t
 }
 
 // ── 格陣的 class:唯一住處(2026-12-11 從 DayPicker 的 `classNames` 抽到模組層)──
-// DayPicker 的 `classNames` 只從這裡拿(下方 DateGrid);DatePicker anatomy「Calendar 內部設計變數」的對照表直接 import 這一份顯示,
+// DayPicker 的 `classNames` 只從這裡拿(下方 DateGrid);DatePicker anatomy「月曆與日期格配色」的對照表直接 import 這一份顯示,
 // 不另抄 class 字串(先前對照表手抄的 h-7 / p-3 在這裡改掉後沒跟著改)。數值與為什麼的正本 = date-grid.spec.md「Spacing canonical」與狀態表。
 // 只有標頭三格(年月列、‹ ›)跟單月 / 多月走,住在下一支 dateGridHeaderClassNames。
 export const DATE_GRID_CLASSNAMES = Object.freeze({

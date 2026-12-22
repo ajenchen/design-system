@@ -257,6 +257,8 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
           className,
         )}
         {...props}
+        // Field 內名稱一律「欄位標籤 + 分數」(名稱指回自己,自己的 aria-label 就得是分數);又傳了 aria-label 的,不讓它把分數蓋成標籤念兩次
+        {...(!isInteractive && fieldCtx?.labelId ? { 'aria-label': valueText(wholeValue, max) } : {})}
         // 星高寫在 consumer 的 style 前面(consumer 同名的仍可覆寫);列在 {...props} 之後,consumer 傳 style 時不會整個蓋掉
         style={{ ['--rating-star-size' as string]: `${iconPx}px`, ...props.style }}
         // 元件自己的三個 handler 必列在 {...props} 之後,consumer 傳同名 handler 時先跑 consumer 的、再跑元件的

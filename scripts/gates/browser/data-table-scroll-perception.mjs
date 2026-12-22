@@ -3,6 +3,9 @@
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「零骨架;內容延遲 p95 ≤ 兩幀(門檻 = max(34ms, 2 × 該機器截圖幀距的中位數))且單列最長 ≤ 3 倍門檻」
 // Sample actual PNG content availability during native inertial scroll inputs.
 //
+// 「捲動中最長多久沒有新畫面」不在這裡判(只印):判它的是 data-table-fast-scroll.mjs 的「捲動中最長多久沒有新畫面」,跟 main 同一台機器、同一輪比。
+// 這裡判的是「更新出來的畫面裡有沒有殼、有沒有留白、內容晚多久出現」。
+//
 // 開 story 的等待(2026-09-25,M37):原本是 goto(load) + 等 [data-datatable-hscroll] 出現 + **固定睡 1800ms** 當
 // 「表格已渲染穩定」的代理。現在改用 lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作):等 Storybook
 // 回報渲染完成、render-health、被量的列本身出現、版面連續靜止 SETTLE_FRAMES 個影格才開始量。等不到 = 儀器失效
@@ -16,7 +19,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { PNG } from "pngjs";
 import { startA11yStaticServer } from "../../lib/a11y-static-server.mjs";
-import { startTrace, summarizeTrace, findMark, captureGapDiagnosis, TraceInstrumentError } from "../../lib/cdp-trace-summary.mjs";
+import { startTrace, summarizeTrace, findMark, captureGapDiagnosis, captureLoss, CAPTURE_TRACE_CATEGORIES, TRACE_CATEGORIES, TraceInstrumentError } from "../../lib/cdp-trace-summary.mjs";
 import {
   analyzeContent,
   quantileSummary as quant,
@@ -94,7 +97,7 @@ if (!process.env.DT_PERCEPTION_ATTEMPT) {
     if (summary && summary.run === RUN_NONCE && summary.attempt === attempt) {
       fs.copyFileSync(path.join(attemptDirOf(String(attempt)), "summary.json"), path.join(out, "summary.json"));
       attemptLog.push({ attempt, round: extended ? 2 : 1, wallMs: wallMs.at(-1), exit: r.status, castFrames: summary.castFrames, frameIntervalMs: summary.frameIntervalMs, captureCoverageValid: summary.captureCoverageValid,
-        reasons: summary.captureCoverage?.reasons ?? [], maxActiveGapMs: summary.captureCoverage?.maxActiveGapMs ?? null, maxActiveWallGapMs: summary.captureCoverage?.maxActiveWallGapMs ?? null, longestGap: summary.longestActiveGap ?? null,
+        reasons: summary.captureCoverage?.reasons ?? [], judgedGapMs: summary.captureCoverage?.judgedGapMs ?? null, gapBasis: summary.captureCoverage?.gapBasis ?? null, captureLoss: summary.captureLoss ?? null, maxActiveGapMs: summary.captureCoverage?.maxActiveGapMs ?? null, maxActiveWallGapMs: summary.captureCoverage?.maxActiveWallGapMs ?? null, longestGap: summary.longestActiveGap ?? null,
         castGapsMs: summary.castGapsMs ?? null, stalled: summary.stalled, maxScrollEventJumpPx: summary.maxScrollEventJumpPx, castTs: summary.castTs ?? null });
     } else attemptLog.push({ attempt, round: extended ? 2 : 1, wallMs: wallMs.at(-1), exit: r.status, summary: "沒有本次的 summary.json(儀器失效)" });
     writeAttempts();
@@ -121,7 +124,7 @@ if (!process.env.DT_PERCEPTION_ATTEMPT) {
       console.log(
         summary.stalled
           ? `runner 停頓造成整窗跳轉(單一 scroll 事件 ${summary.maxScrollEventJumpPx}px ≥ 視窗 ${summary.setup?.rect?.height}px 的 ${summary.stallFraction === 1 ? "整個" : "3/4"}),第 ${attempt}/${limit} 次作廢,重跑`
-          : `runner 送幀缺口(${summary.captureCoverage.reasons.join("; ")};畫面在捲動卻沒擷取到的時間最長 ${Math.round(summary.captureCoverage.maxActiveGapMs ?? 0)}ms、兩張擷取幀之間最長 ${Math.round(summary.captureCoverage.maxActiveWallGapMs ?? 0)}ms),第 ${attempt}/${limit} 次作廢,重跑`
+          : `runner 送幀缺口(${summary.captureCoverage.reasons.join("; ")};畫面更新了卻沒擷取到的時間最長 ${Math.round(summary.captureCoverage.judgedGapMs ?? 0)}ms、兩張擷取幀之間最長 ${Math.round(summary.captureCoverage.maxActiveWallGapMs ?? 0)}ms),第 ${attempt}/${limit} 次作廢,重跑`
       );
       console.log(`  ↷ 退避 ${backoffMs}ms 再重跑`);
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, backoffMs);
@@ -162,7 +165,7 @@ if (!process.env.DT_PERCEPTION_ATTEMPT) {
           `(殼 ${attempts.map((x) => x.pixelShellFrames).join(" / ")} 幀與掃過視窗未補齊的列 ${attempts.map((x) => x.unresolved?.length ?? 0).join(" / ")} 是慢機器的「先出殼不留白」,不在判準內)`
       );
       code = slowOk ? 0 : 1;
-    } else if (captureGap) { finalCaptureGap = true; console.log(`✗ INSTRUMENT-FAIL:${attempts.length} 次都碰到擷取送幀缺口:這台機器目前擷取不完整(不是表格);各次最長缺口 ${attempts.map((x) => Math.round(x.captureCoverage?.maxActiveGapMs ?? 0)).join(" / ")}ms`); }
+    } else if (captureGap) { finalCaptureGap = true; console.log(`✗ INSTRUMENT-FAIL:${attempts.length} 次都碰到擷取送幀缺口:這台機器目前擷取不完整(不是表格);各次最長漏看 ${attempts.map((x) => Math.round(x.captureCoverage?.judgedGapMs ?? 0)).join(" / ")}ms`); }
     break;
   }
   // **送幀缺口紅的時候多跑一趟不計分的追蹤診斷**(2026-11-16,A25;data-table-scroll-performance.spec.md「dpr1 擷取缺口判定表」):
@@ -177,11 +180,11 @@ if (!process.env.DT_PERCEPTION_ATTEMPT) {
     });
     try {
       const d = JSON.parse(fs.readFileSync(path.join(attemptDirOf("diag"), "summary.json"), "utf8"));
-      attemptLog.push({ attempt: "diag", castFrames: d.castFrames, maxActiveGapMs: d.captureCoverage?.maxActiveGapMs ?? null, longestGap: d.longestActiveGap ?? null, traceDiagnosis: d.traceDiagnosis ?? null });
+      attemptLog.push({ attempt: "diag", castFrames: d.castFrames, maxActiveGapMs: d.captureCoverage?.maxActiveGapMs ?? null, judgedGapMs: d.captureCoverage?.judgedGapMs ?? null, longestGap: d.longestActiveGap ?? null, diagnosedGapMs: d.diagnosedGapMs ?? null, traceDiagnosis: d.traceDiagnosis ?? null });
       writeAttempts();
       const v = d.traceDiagnosis;
       const text = { "capture-starved": "合成器照常出幀、主執行緒沒有長工 → 截圖被搶不到 CPU(量具問題,不是表格)", "main-thread-stall": "合成器也斷、主執行緒有長工 → 主執行緒停頓", "compositor-stall": "合成器也斷、主執行緒沒有長工 → 合成 / 光柵停頓(結構成本)", "main-busy-but-drawing": "合成器照常出幀、但主執行緒有長工", "no-data": "缺口前後一張合成幀都沒收到 → 儀器沒看到,不下結論" };
-      console.log(v ? `  診斷:最長缺口 ${Math.round(d.longestActiveGap?.gapMs ?? NaN)}ms 期間 DrawFrame ${v.drawFramesInGap} 張(最大間隔 ${Number.isFinite(v.maxDrawGapMs) ? v.maxDrawGapMs.toFixed(1) : "-"}ms)、主執行緒長工 ${v.mainLongTasks} 個 → ${text[v.verdict] ?? v.verdict};忙碌 ms ${JSON.stringify(d.traceBusy ?? {})}` : `  診斷:這一趟沒有追蹤結果(${d.traceError ?? "沒有缺口可診斷"})`);
+      console.log(v ? `  診斷:最長缺口 ${Math.round(d.diagnosedGapMs ?? NaN)}ms 期間 DrawFrame ${v.drawFramesInGap} 張(最大間隔 ${Number.isFinite(v.maxDrawGapMs) ? v.maxDrawGapMs.toFixed(1) : "-"}ms)、主執行緒長工 ${v.mainLongTasks} 個 → ${text[v.verdict] ?? v.verdict};忙碌 ms ${JSON.stringify(d.traceBusy ?? {})}` : `  診斷:這一趟沒有追蹤結果(${d.traceError ?? "這一趟沒有漏掉任何畫面更新,沒有缺口可診斷"})`);
     } catch { console.log("  診斷:追蹤趟沒有寫出 summary.json(儀器失效,不影響判定)"); }
   }
   process.exit(code);
@@ -427,17 +430,28 @@ try {
   // 游標移進表格後等:讓 hover 高亮與它引發的重畫在開始錄影之前走完(不算進捲動量測)
   await untilSettled(page);
   const cast = [];
+  // 對照組 --capture-sabotage=hold-ack:手勢中間 400ms 收到幀不回報「收到了」→ 瀏覽器停送,畫面照樣更新、擷取漏掉(captureLoss 必須判無效)
+  const holdAcks = arg("capture-sabotage", "off") === "hold-ack";
+  const HOLD_ACK_MS = 400; // @value-role: control-injection — 對照組故意漏送的長度
+  let heldAcks = null;
+  const ack = (sessionId) => cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
+  const startHoldingAcks = () => {
+    heldAcks = [];
+    setTimeout(() => { const held = heldAcks; heldAcks = null; held.forEach(ack); }, HOLD_ACK_MS);
+  };
   cdp.on("Page.screencastFrame", (e) => {
     cast.push({ data: e.data, ts: e.metadata.timestamp });
-    cdp
-      .send("Page.screencastFrameAck", { sessionId: e.sessionId })
-      .catch(() => {});
+    if (heldAcks) heldAcks.push(e.sessionId);
+    else ack(e.sessionId);
   });
+  // 每一趟都收擷取端的追蹤(先開追蹤、再開 screencast,第一張才對得到):screencast 送來的每一張,合成器端的擷取器都有一筆 ——
+  // 對得完 = 畫面更新沒有漏看(lib/cdp-trace-summary.mjs captureLoss)。只收擷取 / 合成幀 / 時間記號三類,開銷小。
+  // 追蹤診斷趟(父程序在「送幀缺口」紅之後才開,不計分)另外收執行緒與光柵。時間窗錨 = 頁內 console.timeStamp,同時記下當下的
+  // epoch 毫秒,好把 screencast 的時間戳(epoch 秒)換算到 trace 的時鐘(µs)上
+  const fullTrace = process.env.DT_PERCEPTION_TRACE === "1";
+  const tracer = await startTrace(browser, { categories: fullTrace ? [...new Set([...TRACE_CATEGORIES, ...CAPTURE_TRACE_CATEGORIES])] : CAPTURE_TRACE_CATEGORIES });
+  const traceEpochAtStart = await page.evaluate(() => { console.timeStamp("pc-trace-start"); return performance.timeOrigin + performance.now(); });
   await cdp.send("Page.startScreencast", { format: "png", everyNthFrame: 1 });
-  // 追蹤診斷趟(父程序在「送幀缺口」紅之後才開,不計分):時間窗錨 = 頁內 console.timeStamp,同時記下當下的 epoch 毫秒,
-  // 好把 screencast 的時間戳(epoch 秒)換算到 trace 的時鐘(µs)上
-  const tracer = process.env.DT_PERCEPTION_TRACE === "1" ? await startTrace(browser) : null;
-  const traceEpochAtStart = tracer ? await page.evaluate(() => { console.timeStamp("pc-trace-start"); return performance.timeOrigin + performance.now(); }) : null;
   const segments =
     profile === "bursts"
       ? Array.from({ length: 4 }, () => [
@@ -493,7 +507,8 @@ try {
     }
     await Promise.all(pending);
   } else
-    for (const s of segments) {
+    for (const [i, s] of segments.entries()) {
+      if (holdAcks && i === 1) startHoldingAcks(); // 第二段 = 手勢正快的時候
       const speed = Math.max(1, Math.round(peak * s.factor)),
         distance = Math.round((speed * s.ms) / 1000);
       const start = Date.now();
@@ -512,8 +527,8 @@ try {
   await page.waitForTimeout(900); // 固定等待:錄影的取樣窗本身(停手後 900ms)
   await cdp.send("Page.stopScreencast");
   const captureEnd = Date.now();
-  let traceEvents = null;
-  if (tracer) { await page.evaluate(() => console.timeStamp("pc-trace-end")); traceEvents = await tracer.stop(); }
+  await page.evaluate(() => console.timeStamp("pc-trace-end"));
+  const traceEvents = await tracer.stop();
   const raw = await page.evaluate(() => {
     const S = window.__r17;
     S.on = false;
@@ -623,11 +638,16 @@ try {
         Buffer.from(shot.data, "base64")
       );
   }
+  // 擷取有沒有漏掉畫面更新;找不到時間記號 = 追蹤沒收到,回 no-data → 判準退回兩張幀之間的時間
+  const traceT0 = findMark(traceEvents, "pc-trace-start");
+  const toUs = (epochMs) => traceT0 + (epochMs - traceEpochAtStart) * 1000;
+  const loss = traceT0 == null ? null : captureLoss(traceEvents, { castTsUs: cast.map((f) => toUs(f.ts * 1000)), startUs: toUs(inputs[0]?.start), endUs: toUs(inputEnd) });
   const content = analyzeContent(pixels, setup, inputEnd, {
       inputStart: inputs[0]?.start,
       inputDistance: inputs.reduce((n, i) => n + i.distance, 0),
       finalY: raw.finalY,
       captureEnd,
+      captureLoss: loss,
     }),
     domDelays = [];
   const domSeen = new Map();
@@ -665,14 +685,16 @@ try {
   // 判定用缺口最長的那一段在哪:唯一算法在 lib captureMotionGaps(兩端位置沒變的那幾段不算,有位移的照牆鐘;BL-709 ②),
   // 這裡只取它的結果(gapMs = 那一段的牆鐘長度,給追蹤診斷對時間用;motionGapMs = 進判定的值)
   const longestActiveGap = content.captureCoverage?.longestActiveGap ?? null;
+  let diagnosedGapMs = null;
   let traceDiagnosis = null, traceBusy = null, traceError = null;
-  if (traceEvents) {
+  if (fullTrace) {
     try {
       const t0 = findMark(traceEvents, "pc-trace-start"), t1 = findMark(traceEvents, "pc-trace-end");
       const sum = summarizeTrace(traceEvents, t0, t1);
       traceBusy = Object.fromEntries(Object.entries(sum.busy).map(([k, v]) => [k, Math.round(v)]));
-      const toUs = (epochMs) => t0 + (epochMs - traceEpochAtStart) * 1000;
-      if (longestActiveGap) traceDiagnosis = captureGapDiagnosis({ drawFrameTs: sum.drawFrameTs, mainTasks: sum.mainTasks, gapStartUs: toUs(longestActiveGap.startMs), gapEndUs: toUs(longestActiveGap.endMs) });
+      // 診斷的是**判定用的那一段**:有擷取紀錄 = 漏看最長的那段;沒有 = 兩張幀之間最長的那段
+      const gap = loss?.basis === "trace" ? loss.longest : longestActiveGap && { startUs: toUs(longestActiveGap.startMs), endUs: toUs(longestActiveGap.endMs) };
+      if (gap) { diagnosedGapMs = (gap.endUs - gap.startUs) / 1000; traceDiagnosis = captureGapDiagnosis({ drawFrameTs: sum.drawFrameTs, mainTasks: sum.mainTasks, gapStartUs: gap.startUs, gapEndUs: gap.endUs }); }
       fs.writeFileSync(path.join(runOut, "trace-summary.json"), JSON.stringify({ ...sum, byName: undefined, mainTasks: undefined, drawFrameTs: undefined, traceEpochAtStart, longestActiveGap, traceDiagnosis }, null, 1));
     } catch (e) { if (!(e instanceof TraceInstrumentError)) throw e; traceError = e.message; }
   }
@@ -698,6 +720,8 @@ try {
     castTs: cast.map((f) => f.ts),
     castGapsMs: quant(castGaps),
     longestActiveGap,
+    diagnosedGapMs,
+    captureLoss: loss && { ...loss, droppedTs: undefined, dropped: loss.droppedTs.length },
     traceDiagnosis,
     traceBusy,
     traceError,
@@ -724,6 +748,11 @@ try {
     JSON.stringify(summary, null, 2)
   );
   console.log(JSON.stringify(summary));
+  const cov = summary.captureCoverage;
+  console.log(`· 擷取:畫面更新 ${loss?.updates ?? "?"} 次、送到 ${cast.length} 張、漏掉 ${loss?.droppedTs.length ?? "?"} 次(最長漏看 ${Math.round(cov?.judgedGapMs ?? NaN)}ms,依據 ${cov?.gapBasis === "trace" ? "合成器端的擷取紀錄" : "兩張幀之間的時間(沒有擷取紀錄)"})`);
+  // 產品數字,這裡只印不判:判它的是 data-table-fast-scroll.mjs 的同名那一項(跟 main 同一台機器、同一輪比)
+  console.log(`· 捲動中最長 ${Math.round(loss?.maxStillMs ?? cov?.maxActiveGapMs ?? NaN)}ms 沒有新畫面(產品數字;由 data-table-fast-scroll.mjs 的同名那一項對 main 判)`);
+  console.log(`· 內容延遲 p95 ${Math.round(summary.pixelLatencyMs.p95)}ms(線 ${Math.round(summary.latencyLimitMs)})、單列最長 ${Math.round(summary.pixelLatencyMs.max)}ms(線 ${Math.round(3 * summary.latencyLimitMs)});殼 ${summary.pixelShellFrames} 幀、整列空白 ${summary.pixelBlankFullFrames} 幀`);
   if (
     arg("assert", "off") === "on" &&
     (summary.wheelCoalesced ||

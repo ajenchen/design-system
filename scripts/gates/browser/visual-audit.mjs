@@ -72,6 +72,7 @@
  */
 
 import { describeDeterministicImageFailures, INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, prepareStableScreenshot, StoryRenderInstrumentError, trackImageRequests, waitForImages } from '../../lib/launch-browser.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { installShiftedDate } from '../../lib/shifted-date.mjs'
 import { AxeBuilder } from '@axe-core/playwright'
 import pixelmatch from 'pixelmatch'
@@ -808,11 +809,11 @@ function getChangedComponents() {
       console.error(`[visual-audit] INSTRUMENT-FAIL:git ${args.join(' ')} 失敗:${(r.stderr || '').trim()}`)
       process.exit(1)
     }
-    return r.stdout.trim().split('\n').filter(Boolean)
+    return splitNulPaths(r.stdout)
   }
-  const committedFiles = run(['diff', `${base}...HEAD`, '--name-only'])
-  const workingFiles = run(['diff', '--name-only', 'HEAD'])
-  const stagedFiles = run(['diff', '--cached', '--name-only'])
+  const committedFiles = run(['diff', '--name-only', '-z', `${base}...HEAD`])
+  const workingFiles = run(['diff', '--name-only', '-z', 'HEAD'])
+  const stagedFiles = run(['diff', '--cached', '--name-only', '-z'])
   const all = new Set([...committedFiles, ...workingFiles, ...stagedFiles])
   const components = new Set()
   for (const f of all) {

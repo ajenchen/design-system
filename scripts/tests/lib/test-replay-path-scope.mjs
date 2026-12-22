@@ -71,7 +71,7 @@ for (const rel of ['scripts/governance-check.mjs', 'packages/design-system/ds-ca
   const text = readFileSync(join(ROOT, 'scripts/governance-check.mjs'), 'utf8')
   expect(suffixPatternDrift(text.replace('const replayPathSuffixPattern = /^[A-Za-z0-9_-]*', 'const replayPathSuffixPattern = /^[A-Za-z0-9_]*'), 'mutant') !== null, '量具:副本少一個字元要判不同')
   expect(suffixPatternDrift(text.replace(/^const replayPathSuffixPattern = .*$/m, ''), 'mutant') !== null, '量具:副本不見了要判不同')
-  expect(wordPatternDrift(text.replace('const replayContentWordPattern = /^[!-&', 'const replayContentWordPattern = /^[!-%'), 'mutant') !== null, '量具:內容字面規則少一個字元要判不同')
+  expect(wordPatternDrift(text.replace('const replayContentWordPattern = /^(?:[!-[', 'const replayContentWordPattern = /^(?:[!-Z'), 'mutant') !== null, '量具:內容字面規則少一個字元要判不同')
 }
 
 expect(bashReplayPathGate('FILE', ['.ts', '.tsx']) === 'case "$FILE" in *.ts|*.tsx) ;; *) exit 0 ;; esac', 'bash gate text')
@@ -109,6 +109,10 @@ const suffixLines = ['# @replay-path-suffixes: .tsx', 'case "$FILE" in *.tsx) ;;
 const suffixLinesPy = ['# @replay-path-suffixes: .tsx', 'REPLAY_PATH_SUFFIXES = (".tsx",)']
 const contentUse = 'hit = any(word in content for word in REPLAY_CONTENT_ANY)'
 expect(bashReplayContentGate('C', ['<Avatar', '${']) === `case "$C" in *'<Avatar'*|*'\${'*) ;; *) exit 0 ;; esac`, 'bash content gate text')
+for (const [content, code] of [[`x ?? '—'`, 7], ['x ?? "—"', 7], ['// 說明 — 一般內文', 0]]) {
+  const gate = bashReplayContentGate('C', [`—'`, '—"'])
+  expect(spawnSync('bash', ['-c', `${gate}\nexit 7`], { env: { ...process.env, LC_ALL: 'C', C: content } }).status === code, `單引號與全形破折號的字面在 LC_ALL=C 的 bash 照樣判得準:${content}`)
+}
 expect(pythonReplayContentConstant(['explorations/']) === 'REPLAY_CONTENT_ANY = ("explorations/",)', 'python content constant text')
 expect(JSON.stringify(parseReplayPathScope(bash([...suffixLines, '# @replay-content-any: A B', `case "$C" in *'A'*|*'B'*) ;; *) exit 0 ;; esac`]), { file: 'c.sh', kind: 'bash' }).contentAny) === '["A","B"]', 'bash content happy path')
 expect(JSON.stringify(parseReplayPathScope(python([...suffixLinesPy, '# @replay-content-any: A', 'REPLAY_CONTENT_ANY = ("A",)', contentUse]), { file: 'c.py', kind: 'python' }).contentAny) === '["A"]', 'python content happy path')
@@ -121,7 +125,8 @@ mustThrow.push(
   ['內容宣告兩行', bash([...suffixLines, '# @replay-content-any: A', `case "$C" in *'A'*) ;; *) exit 0 ;; esac`, '# @replay-content-any: A', `case "$C" in *'A'*) ;; *) exit 0 ;; esac`]), 'bash'],
   ['內容宣告在副檔名宣告之前', bash(['# @replay-content-any: A', `case "$C" in *'A'*) ;; *) exit 0 ;; esac`, ...suffixLines]), 'bash'],
   ['內容宣告沒有字', bash([...suffixLines, '# @replay-content-any:', 'case "$C" in ) ;; *) exit 0 ;; esac']), 'bash'],
-  ['內容宣告帶單引號', bash([...suffixLines, "# @replay-content-any: it's", `case "$C" in *'it's'*) ;; *) exit 0 ;; esac`]), 'bash'],
+  ['內容宣告的單引號沒跳脫', bash([...suffixLines, "# @replay-content-any: it's", `case "$C" in *'it's'*) ;; *) exit 0 ;; esac`]), 'bash'],
+  ['內容宣告帶反斜線', bash([...suffixLines, '# @replay-content-any: a\\b', `case "$C" in *'a\\b'*) ;; *) exit 0 ;; esac`]), 'bash'],
   ['內容宣告重複', bash([...suffixLines, '# @replay-content-any: A A', `case "$C" in *'A'*|*'A'*) ;; *) exit 0 ;; esac`]), 'bash'],
   ['python 內容常數與宣告不同', python([...suffixLinesPy, '# @replay-content-any: A', 'REPLAY_CONTENT_ANY = ("B",)', contentUse]), 'python'],
   ['python 內容常數沒用', python([...suffixLinesPy, '# @replay-content-any: A', 'REPLAY_CONTENT_ANY = ("A",)']), 'python'],

@@ -53,22 +53,39 @@ case "$content" in *'${'*) ;; *) exit 0 ;; esac
 # 排除:`[` 之後(arbitrary value,如 `h-[var(--x-${y})]`)、`var(` 內。
 DYNAMIC_CLASS='`[^`]*\b(h|w|min-h|max-h|min-w|max-w|size|gap|space-[xy]|p[xytblr]?|m[xytblr]?)-[a-z0-9-]*\$\{'
 # 顏色 / 框 / 圓角 / 陰影(2026-12-22,考題 q14:`bg-${tone}-subtle` 一樣掃不到、沒有顏色):這幾個前綴也常是一般字串(id、檔名)的開頭,
-# 所以只看寫在 className / class= / cn( / cva( / clsx( 那一行的。
-DYNAMIC_CLASS="$DYNAMIC_CLASS"'|(\bclass(Name)?=|\b(cn|cva|clsx|twMerge)\().*`([^`]*[^A-Za-z0-9_`-])?(bg|text|border|ring|outline|fill|stroke|rounded|shadow)-[a-z0-9-]*\$\{'
+# 所以樣板字串要落在 className={…} 或 cn( / cva( / clsx( / twMerge( 的括號裡才算(governance_class_value_view;同一行另有 className 不算)。
+SIZE_CLASS=$DYNAMIC_CLASS
+PAINT_CLASS='`([^`]*[^A-Za-z0-9_`-])?(bg|text|border|ring|outline|fill|stroke|rounded|shadow)-[a-z0-9-]*\$\{'
+DYNAMIC_CLASS="$SIZE_CLASS|$PAINT_CLASS"
+
+# 只留 class 值所在的括號內文,其餘換成空白(換行保留 → 行號不變)。
+governance_class_value_view() {
+  perl -0777 -ne '
+    my $str = qr/"(?:[^"\\]|\\.)*"|\x27(?:[^\x27\\\n]|\\.)*\x27|`(?:[^`\\]|\\.)*`/s;
+    my $group; $group = qr/[\{(\[](?:[^\{\}()\[\]"\x27`]++|$str|(??{ $group }))*+[\})\]]/s;
+    my $text = $_; (my $out = $text) =~ s/[^\n]/ /g;
+    while ($text =~ /(?:\bclass(?:Name)?\s*=\s*(?=\{)|\b(?:cn|cva|clsx|twMerge)\s*(?=\())($group)/g) {
+      substr($out, $-[1], $+[1] - $-[1]) = $1;
+    }
+    print $out;
+  '
+}
 governance_hook_grep_capture hits_candidates 'dynamic Tailwind matcher failed' "$content" -nE "$DYNAMIC_CLASS"
 # BL-317:兩種不是 class 的命中不算 —— 註解裡的說明文字(data-table.tsx 寫病史那行),與 CSS 自訂屬性名 `--item-gap-…-${x}`
-# (token 名,不是 utility)。2026-12-22 再加一種:key、id、name、htmlFor、href、data-*、aria-* 與名字以 Id / Key 結尾的欄位或變數,
-# 值是識別字不是 class(產品寫 `{ id: `p-${i}` }`、`key={`w-${i}`}` 被誤擋)。有候選才做:遮掉註解、把 `--名稱${` 換掉之後還命中的行號,才留原文那一行。
+# (token 名,不是 utility)。2026-12-22 再加一種:JSX 屬性 key、id、name、htmlFor、href、data-*、aria-*、…Id、…Key 與物件的同名欄位,
+# 值是識別字不是 class(產品寫 `{ id: `p-${i}` }`、`key={`w-${i}`}` 被誤擋)。變數宣告(`const sizeKey = `h-table-row-${size}``)與三元式的另一邊
+# (`open ? id : `gap-${g}``)看不出是識別字,照擋。有候選才做:遮掉註解、把 `--名稱${` 換掉之後還命中的行號,才留原文那一行。
 if [ -n "$hits_candidates" ]; then
-  # 接在完整 class 後面、整段加或不加的三元(`bg-canvas${open ? ' h-full' : ''}`)也不算:兩個分支都是空字串或以空白開頭,前後的 class 都是完整字面。
-  # 前一個字要是字母或數字(`bg-${…}` 照擋)、後面要是空白或結尾;巢狀三元照擋。`&&` 照擋(條件不成立會接出 `bg-canvasfalse`)。
-  whole_class_branch="('( [^'{}\`]*)?'|\"( [^\"{}\`]*)?\")"
+  # class 緊黏著插值(`bg-canvas${open ? ' h-full' : ''}`)照擋:Tailwind 只讀得到插值裡的 h-full,讀不到黏著的 bg-canvas(2026-12-22 用 @tailwindcss/oxide 實測);要先空一格。
   masked=$(printf '%s' "$content" | governance_mask_comments | sed -E -e 's/--[A-Za-z0-9_-]+\$\{/--var{/g' \
-    -e 's/(^|[^A-Za-z0-9_-])(key|id|[A-Za-z0-9_]+(Id|Key))[[:space:]]*[=:][[:space:]]*\{?[[:space:]]*`[^`]*`/\1\2/g' \
-    -e 's/(^|[^A-Za-z0-9_-])(name|htmlFor|href|(data|aria)-[a-z-]+)=\{[[:space:]]*`[^`]*`/\1\2/g' \
-    -e "s/([A-Za-z0-9])\\$\\{([^{}?\`]|\\?\\.|\\?\\?)*\\?[[:space:]]*${whole_class_branch}[[:space:]]*:[[:space:]]*${whole_class_branch}[[:space:]]*\\}([[:space:]\`]|$)/\\1 \\9/g") \
+    -e 's/(^|[^A-Za-z0-9_-])(key|id|[A-Za-z0-9_]+(Id|Key))=\{[[:space:]]*`[^`]*`/\1\2/g' \
+    -e 's/(^[[:space:]]*|[{,][[:space:]]*)(key|id|[A-Za-z0-9_]+(Id|Key))[[:space:]]*:[[:space:]]*`[^`]*`/\1\2/g' \
+    -e 's/(^|[^A-Za-z0-9_-])(name|htmlFor|href|(data|aria)-[a-z-]+)=\{[[:space:]]*`[^`]*`/\1\2/g') \
     || governance_hook_integrity_fail 'dynamic Tailwind comment mask failed'
-  governance_hook_grep_capture masked_hits 'dynamic Tailwind masked matcher failed' "$masked" -nE "$DYNAMIC_CLASS"
+  governance_hook_grep_capture masked_hits 'dynamic Tailwind masked matcher failed' "$masked" -nE "$SIZE_CLASS"
+  class_values=$(printf '%s' "$masked" | governance_class_value_view) || governance_hook_integrity_fail 'dynamic Tailwind class value view failed'
+  governance_hook_grep_capture paint_hits 'dynamic Tailwind paint matcher failed' "$class_values" -nE "$PAINT_CLASS"
+  masked_hits="$masked_hits"$'\n'"$paint_hits"
   kept_lines=$(printf '%s\n' "$masked_hits" | cut -d: -f1 | tr '\n' ' ')
   hits_candidates=$(printf '%s\n' "$hits_candidates" | awk -F: -v kept=" $kept_lines" 'index(kept, " " $1 " ")') \
     || governance_hook_integrity_fail 'dynamic Tailwind line filter failed'
@@ -85,7 +102,7 @@ if [ -n "$hits" ]; then
   echo "$hits" | sed 's/^/    /' >&2
   echo "" >&2
   echo "  病根:2026-07-09 DataTable row-height regression(h-table-row-\${size} → utility 消失 → row 塌 + 選取走位)" >&2
-  echo "  正解:改 literal map,class 名寫完整字面 —" >&2
+  echo "  正解:class 本身完整、只是緊黏著插值(\`bg-canvas\${…}\`)→ 前面空一格就好;class 名裡有插值 → 改 literal map,寫完整字面 —" >&2
   echo "    const cls = { sm: 'h-table-row-sm', md: 'h-table-row-md', lg: 'h-table-row-lg' }[size]" >&2
   echo "  逃生:確實非 class(CSS var 值等)→ 行尾加 // @dynamic-tailwind-allow: <理由>(理由必填;有合理理由可自行豁免,DS 會定期看豁免清單)" >&2
   exit 2

@@ -282,13 +282,13 @@ esac
 # @replay-path-suffixes: .tsx
 case "$FILE_PATH" in *.tsx) ;; *) exit 0 ;; esac
 
-NEW_CONTENT=$(jq -r '.tool_input.content // .tool_input.new_string // ""' <<<"$INPUT")
+NEW_CONTENT=$(jq -r ".tool_input.content // .tool_input.new_string // $GOVERNANCE_JQ_EDITS_TEXT" <<<"$INPUT")
 
 # ── B.1 row drag getRowId / B.2 column size NUMBER → meta.width(擋;2026-12-20 BL-760 hook3b)──────────
 # 判法只有一份:_DATATABLE_SCAN_PY(遮過註解的文字 + 原文判豁免)。寫入前的樣子 = 磁碟上的檔(PreToolUse 還沒寫);
 # 寫完的樣子 = 磁碟檔把 old_string 換成 new_string(Edit 找不到 old_string / MultiEdit 合併 → 只比片段:old_string → content)。
 # 命中 = 寫完的樣子裡有、寫入前的樣子裡沒有的那幾行(同一行文字多重集合相減);CI 靜態重播(寫完 = 寫入前 = 整份檔)整份判。
-OLD_STRING=$(jq -r '.tool_input.old_string // ""' <<<"$INPUT")
+OLD_STRING=$(jq -r '.tool_input.old_string // ([.tool_input.edits[]? | .old_string? | strings] | join("\n"))' <<<"$INPUT")
 DISK_CONTENT=""
 [ -f "$FILE_PATH" ] && DISK_CONTENT=$(cat "$FILE_PATH" 2>/dev/null || true)
 SKIP_B1=0; SKIP_B2=0

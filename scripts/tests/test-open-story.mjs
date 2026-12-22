@@ -34,6 +34,7 @@ import { fileURLToPath } from 'node:url'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
 import { managedScriptPathsOnDisk } from '../lib/script-placement.mjs'
 import { classifyImageFailure, demoImagePng, demoImageRoute, demoImageSize, describeDeterministicImageFailures, installPendingTimerLedger, launchBrowser, openStory, ownSurfacePosition, parkPointer, PENDING_TIMER_HORIZON_MS, prepareStableScreenshot, serveDemoImagesLocally, settleAfterInteraction, StoryRenderInstrumentError, trackImageRequests, untilSettled, waitForDocsRender, waitForFocusStable, waitForImages, waitForStoryRender } from '../lib/launch-browser.mjs'
+import { maskComments } from '../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const ARGV = process.argv.slice(2)
@@ -698,10 +699,12 @@ try {
     // (c)
     const libSource = readFileSync(join(ROOT, 'scripts/lib/launch-browser.mjs'), 'utf8')
     const frameImagesBody = (text) => { const start = text.indexOf('function awaitFrameImages('); return text.slice(start, text.indexOf('\nfunction ', start + 10)) }
-    const callsDecode = (text) => /\.decode\(\)/.test(frameImagesBody(text).replace(/\/\/[^\n]*/g, ''))
+    const callsDecode = (text) => /\.decode\(\)/.test(frameImagesBody(maskComments(text, { kind: 'ts' })))
     const mutant = libSource.replace("return { url, state: 'loaded' }\n  }\n  const settleBackground", "await img.decode()\n    return { url, state: 'loaded' }\n  }\n  const settleBackground")
     check('圖片就緒不呼叫 decode()(靜態查 awaitFrameImages);把 decode() 放回的副本被抓到(對照組)',
-      frameImagesBody(libSource).length > 200 && !callsDecode(libSource) && mutant !== libSource && callsDecode(mutant),
+      frameImagesBody(libSource).length > 200 && !callsDecode(libSource) && mutant !== libSource && callsDecode(mutant)
+        // 註解記號在字串裡、違規在後面(BL-817 同族)→ 照抓;只在註解裡提到 → 不算
+        && callsDecode("function awaitFrameImages() {\n  const glob = 'image/*'\n  img.decode()\n  /* 說明 */\n}\nfunction next() {}") && !callsDecode('function awaitFrameImages() {\n  // img.decode()\n}\nfunction next() {}'),
       `目前呼叫 decode()=${callsDecode(libSource)};放回的副本被抓到=${mutant !== libSource && callsDecode(mutant)}`)
     // (d)
     const badPage = await throwsTypeError(() => prepareStableScreenshot(null))

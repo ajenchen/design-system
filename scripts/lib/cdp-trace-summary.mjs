@@ -234,6 +234,74 @@ export function captureGapDiagnosis({ drawFrameTs, mainTasks, gapStartUs, gapEnd
   return { verdict, maxDrawGapMs: maxGap, drawFramesInGap: inGap.length, mainLongTasks: longs.length }
 }
 
+/** 判「畫面更新了、擷取有沒有漏掉」要收的類別(captureLoss 用;比 TRACE_CATEGORIES 少很多,量測趟一直開著) */
+export const CAPTURE_TRACE_CATEGORIES = ['gpu.capture', 'devtools.timeline', 'disabled-by-default-devtools.timeline.frame']
+/** 擷取完成 → screencast 送到這邊的時間戳:兩個時鐘換算的誤差上限(2026-12-22 本機 68 張實測:時間戳一律不早於擷取完成) */
+export const CAST_CLOCK_TOLERANCE_US = 2000 // @value-role: fixture — 兩個時鐘的換算誤差,不是通過與否的門檻
+/** 合成器畫的一張(DrawFrame)↔ 擷取端看到它更新(Capture 開始)的最大時間差:取一幀(16.7ms)以內,2026-12-22 本機 68 張最遠 8ms */
+export const DRAW_TO_CAPTURE_TOLERANCE_US = 12_000 // @value-role: fixture — 兩種事件配對的容差,不是通過與否的門檻
+
+/**
+ * 畫面更新了、擷取卻漏掉多久(2026-12-22;data-table-scroll-performance.spec.md「dpr1 擷取缺口判定表」)。
+ *
+ * 為什麼要它:只看兩張擷取幀隔多久,分不出「畫面更新了、擷取沒跟上」(量具漏看,那一段出過什麼不知道)與
+ * 「畫面自己沒有更新」(沒有漏看任何東西,是產品或機器讓畫面停住)。前者這一次不能用;後者量得到,而且正是使用者感覺到的卡。
+ * 合成器端的擷取器替每一次畫面更新記一筆 `Capture`(類別 gpu.capture),完成之後才交給 screencast,所以每一筆都對得到一張、
+ * 對不到的就是漏掉的;交出去的那張時間戳就是擷取完成的時刻(本機 68 筆對 68 張,時間戳晚 0–15ms)。
+ * 被擷取器自己擋掉的更新不會有 `Capture` —— 用合成器畫出來的每一張 `DrawFrame` 去對,對不到擷取的也算漏掉(不靠擋掉時的事件名稱)。
+ *
+ * 漏掉多久 = 從第一張漏掉的更新,到下一張真的送到的那張更新(中間這段畫面上是什麼,沒有人看到)。
+ * 配對有歧義時一律往「漏掉」算:一張送到的幀配給它之前最晚完成的那一筆,更早沒配到的都當漏掉。
+ *
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「拿得到擷取紀錄時,送幀缺口 = 畫面更新了、擷取卻沒送到的時間:從漏掉的那一次更新算到下一次送到的更新;畫面自己沒有更新的那段不算。」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「拿不到擷取紀錄就照上一段的算法判,不當成沒有漏。」
+ *
+ * @param {object[]} events 整份追蹤
+ * @param {{ castTsUs:number[], startUs:number, endUs:number }} o 送到的幀(trace 時鐘,µs)與要判的時間窗(輸入開始 → 輸入結束)
+ * @returns {{ basis:'trace'|'no-data', updates:number, delivered:number, droppedTs:number[], maxUnseenMs:number|null, longest:{startUs:number,endUs:number}|null, maxStillMs:number|null }}
+ *   maxStillMs = 時間窗裡相鄰兩次更新(漏掉的也算)最長隔多久 = 畫面自己多久沒有更新,產品數字、不判擷取
+ *   basis = 'no-data':追蹤裡沒有擷取事件或沒有合成幀(儀器沒看到)→ 呼叫端照舊用兩張幀之間的時間判,不得當成「沒有漏」
+ */
+export function captureLoss(events, { castTsUs, startUs, endUs }) {
+  const none = { basis: 'no-data', updates: 0, delivered: castTsUs.length, droppedTs: [], maxUnseenMs: null, longest: null, maxStillMs: null }
+  const open = new Map(), captures = []
+  for (const e of events) {
+    if (e.name !== 'Capture' || e.ts == null || !/gpu\.capture/.test(e.cat ?? '')) continue
+    const id = `${e.pid}:${e.id2?.local ?? e.id2?.global ?? e.id ?? ''}`
+    if (e.ph === 'b' || e.ph === 'S') open.set(id, e.ts)
+    else if ((e.ph === 'e' || e.ph === 'F') && open.has(id)) { captures.push({ begin: open.get(id), end: e.ts }); open.delete(id) }
+  }
+  const draws = events.filter((e) => e.name === 'DrawFrame' && e.ts != null && /timeline\.frame/.test(e.cat ?? '')).map((e) => e.ts)
+  if (!captures.length || !draws.length) return none
+  // 沒有完成的擷取(追蹤結束前還在途中)也是一次更新,當成沒送到
+  for (const begin of open.values()) captures.push({ begin, end: Infinity })
+  captures.sort((a, b) => a.end - b.end)
+  const casts = [...castTsUs].sort((a, b) => a - b)
+  let k = 0
+  const updates = []
+  for (const t of casts) {
+    const ready = []
+    while (k < captures.length && captures[k].end <= t + CAST_CLOCK_TOLERANCE_US) ready.push(captures[k++])
+    ready.forEach((c, i) => updates.push({ ts: c.begin, seen: i === ready.length - 1 }))
+  }
+  for (; k < captures.length; k++) updates.push({ ts: captures[k].begin, seen: false })
+  const begins = captures.map((c) => c.begin)
+  for (const t of draws) if (!begins.some((b) => Math.abs(b - t) <= DRAW_TO_CAPTURE_TOLERANCE_US)) updates.push({ ts: t, seen: false })
+  updates.sort((a, b) => a.ts - b.ts)
+  let longest = null, from = null
+  const close = (to) => {
+    if (from == null) return
+    const span = { startUs: Math.max(from, startUs), endUs: Math.min(to, endUs) }
+    if (span.endUs > span.startUs && (!longest || span.endUs - span.startUs > longest.endUs - longest.startUs)) longest = span
+    from = null
+  }
+  for (const u of updates) { if (u.seen) close(u.ts); else from ??= u.ts }
+  close(endUs)
+  const seenAt = [startUs, ...updates.map((u) => u.ts).filter((t) => t > startUs && t < endUs), endUs]
+  const maxStillMs = Math.max(0, ...seenAt.slice(1).map((t, i) => t - seenAt[i])) / 1000
+  return { basis: 'trace', updates: updates.length, delivered: casts.length, droppedTs: updates.filter((u) => !u.seen).map((u) => u.ts), maxUnseenMs: longest ? (longest.endUs - longest.startUs) / 1000 : 0, longest, maxStillMs }
+}
+
 /** 各組各趟摘要 → 並排表文字(每格各趟中位數;兩組時附比值)。`groups` = { label: summary[] }。 */
 export function traceTable(groups) {
   const med = (xs) => { const s = xs.filter(Number.isFinite).sort((a, b) => a - b); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : NaN }

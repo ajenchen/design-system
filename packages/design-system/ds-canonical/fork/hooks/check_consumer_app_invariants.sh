@@ -16,6 +16,7 @@
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「也不再用 `<Separator>` 畫 action region 群組線」
 # @implements packages/design-system/src/components/Separator/separator.spec.md#Consumer 手動放 → Separator 元件 「旁邊是按鈕的 action region 群組線不在此列,用 `<ButtonDivider />`」
 # @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#兩欄 dialog 組合 canonical 「**各欄自帶 `<ScrollArea>` 獨立捲動**——禁兩欄共用單一 ScrollArea / 共用一條捲軸」
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story 「讀者操作後才開啟模態浮層。截圖、無障礙和互動測試需要的開啟快照集中在 `test-only` 的 `OpenSnapshot`」
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「產品頁的第一層依資料夾區分。」
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「產品的共用層依 `governance/shared-workspaces.json` 登記，名稱取自 `packages/` 下第一層目錄。」
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「| 應用程式 `apps/` | `Apps/{app-kebab-name}/{Page Purpose}` |」
@@ -24,6 +25,8 @@
 # @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「分組標題帶總數時 = **標題靠左、純數字靠右**(space-between,即 suffix slot 位置 `ml-auto`)」
 # @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「(1) chevron = **title 後的 suffix inline action**(非 prefix、非獨立按鈕群)」
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#Search 的角色判斷 「過濾當前視圖的資料 | **業務** | Data table / Kanban / list 的搜尋框，和 filter / sort / group 同類」
+# @implements packages/design-system/src/tokens/elevation/elevation.spec.md#產品怎麼寫疊放 「外層容器加 `isolate`,裡面幾層、多大的數字都行。沒有 `isolate` 就用 20 以內」
+# @implements packages/design-system/src/tokens/motion/motion.spec.md#產品怎麼寫動效 「產品可以自己做任何轉場和動畫。只有一條規則:時間用 DS 的值。」
 # @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「`indicator="switch"` 開關外觀 = 單獨一個即時生效的設定(全寬顯示)」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
@@ -141,7 +144,7 @@ $(echo -e "$VIOLATIONS")
     (a) 改成 import smoke + 連到 DS canonical Storybook 的入口(per template apps/template/src/DsImportSmoke.stories.tsx)
     (b) Escape:加 \`// @consumer-catalog-allow: <rationale>\` 顯式 documented
 
-  完整 SSOT → DS package ds-story-manifest.json + codex M31 synthesis output /tmp/codex-ssot-output.txt
+  完整 SSOT → DS package ds-story-manifest.json
 EOF
   exit 2
 fi
@@ -245,7 +248,7 @@ if echo "$FILE" | grep -qE 'packages/design-system/src/|node_modules/'; then exi
 # PostToolUse Edit payloads contain only the changed fragment. Native table classification needs
 # the complete, now-written file to prove that a table belongs to one bounded contentEditable
 # document pipeline rather than an app data grid. Keep all other checks fragment-based; only P10
-# consumes this full-file view. A symlink is never accepted as classification evidence.
+# and Pattern 6 (is any overlay already open elsewhere in the file) consume this full-file view. A symlink is never accepted as classification evidence.
 TABLE_CONTEXT="$CONTENT"
 if { [ "$TOOL" = "Edit" ] || [ "$TOOL" = "MultiEdit" ]; } \
   && [ -f "$FILE" ] && [ ! -L "$FILE" ]; then
@@ -277,7 +280,7 @@ CONTENT=$(echo "$CONTENT" | tr '\n' ' ')
 # Global escape — file-wide allowlist
 if grep -q '@ds-misuse-allow:' <<<"$CONTENT"; then exit 0; fi
 
-# 違規輸出(.tsx 跑完全部 pattern、.css 只跑 Pattern 8 後都走這裡;文字是產品欠債指紋的一部分,不改字)
+# 違規輸出(.tsx 跑完全部 pattern、.css 只跑 Pattern 8 後都走這裡;文字是產品欠債指紋的一部分:要改字,同一個 commit 在 scripts/governance-check.mjs 的 CONTENT_DEBT_REWORDED_LINES 加一列)
 _r3_emit_and_exit() {
 if [ -n "$VIOLATIONS" ]; then
   cat >&2 << EOF
@@ -293,8 +296,6 @@ $(echo -e "$VIOLATIONS")
   修法 2 選 1:
     (a) 改用 DS canonical pattern(per file:line cited spec).
     (b) Escape:加 \`// @ds-misuse-allow: <rationale>\` 顯式 documented per file OR per line.
-
-  Per-bug fix paths → /tmp/codex-ssot-output.txt(M31 codex synthesis 2026-05-27)
 EOF
   exit 2
 fi
@@ -308,9 +309,49 @@ _r3_has() { local word; for word in "$@"; do case "$CONTENT" in *"$word"*) retur
 
 VIOLATIONS=""
 
-# Pattern 8 的判準與訊息(.tsx 與 .css 共用同一份;訊息是欠債指紋的一部分,不改字)
+# Pattern 8 的判準與訊息(.tsx 與 .css 共用同一份;訊息是欠債指紋的一部分,改字同上一段)
 R3_P8_RE='\b[a-z][a-z-]*-\[(#[0-9a-fA-F]{3,8}|rgb|rgba|hsl|hsla)[(]?|\btext-\[[0-9]|\bshadow-(sm|md|lg|xl|2xl)\b'
 R3_P8_MSG="  - 硬寫色值/字級/shadow 繞過 DS token(bg-[#hex] / text-[14px] / shadow-md)→ 改 semantic color token / text-body 等 typography token / shadow-[var(--elevation-N)](per ui-development.md「Tailwind 5 條核心」rule 3)\n"
+# C32 疊放層級:只擋「自己排到整頁那一層」(2026-12-22,BL-732;user 原話「第四題可以照你建議，但消費者要有足夠的客製化空間」)。
+# C33 動畫時間:只擋「DS 沒有的時長」(同一天、同一則原話;跟 C32 走同一支函式、同一次啟動)。
+# 局部疊放、浮層裡面的疊放、DS 出貨的時長都放行。判法住 lint-ds-internal-imports.mjs 的
+# findLayerMotionIssues(.tsx / .ts / .css 同一支);時長的允許值從已安裝的 DS 現讀。片段看不到外層容器,留給整檔重播判。
+R3_LM_RE='z-\[?(2[1-9]|[3-9][0-9]|[0-9]{3,})|z-?[iI]ndex|duration-\[?[0-9.]|(^|[^a-zA-Z0-9-])[0-9.]*[0-9]m?s([^a-zA-Z0-9]|$)'
+_r3_layer_motion() {
+  if [ "$TOOL" != Write ] && [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != runner-v1 ]; then return; fi
+  grep -qE "$R3_LM_RE" <<<"$JSX_RULE_MASKED" || return 0
+  local corpus project result src="" cand kind line detail text page="" own="" motion=""
+  corpus=$(governance_corpus_root) || governance_hook_integrity_fail 'C32 corpus unavailable'
+  project=$(governance_project_root) || governance_hook_integrity_fail 'C32 project unavailable'
+  for cand in "$project/node_modules/@qijenchen/design-system/src" "$project/packages/design-system/src" "$(cd "$(dirname "$0")/../../src" 2>/dev/null && pwd -P)"; do
+    if [ -n "$cand" ] && [ -f "$cand/tokens/motion/motion.css" ]; then src="$cand"; break; fi
+  done
+  if [ -z "$src" ]; then
+    printf '🚨 GOVERNANCE_INTEGRITY: C33 量不到 —— 找不到已安裝的 DS(node_modules/@qijenchen/design-system/src),動畫時長讀不到;先 npm install 再寫:%s\n' "$FILE" >&2
+    exit 70
+  fi
+  result=$(cd "$project" && printf '%s' "$LINE_CONTENT" | R3_DS_SRC="$src" GOVERNANCE_CORPUS_ROOT="$corpus" \
+    node -- "$(cd "$(dirname "$0")" && pwd -P)/lib/tsx-governance-analysis.mjs" consumer-layer-motion "$FILE") ||
+    governance_hook_integrity_fail 'C32 layer and motion classifier failed'
+  [ "$result" = clean ] && return 0
+  while IFS=$'\t' read -r kind line detail text; do
+    case "$kind:$detail" in
+      layer:page) page="${page:+$page;}第 $line 行 $text" ;;
+      layer:own:*) own="${own:+$own;}第 $line 行 <${detail#own:}> 的 $text" ;;
+      motion:*) motion="${motion:+$motion;}第 $line 行 $text(${detail})" ;;
+      *) governance_hook_integrity_fail 'C32 classifier returned an invalid row' ;;
+    esac
+  done <<<"$result"
+  if [ -n "$page" ]; then
+    VIOLATIONS="${VIOLATIONS}  - 這一層會跟整頁比高低($page)→ 三選一:(a) 只在同一塊內容裡疊 → 外層容器加 isolate,裡面幾層、多大的數字都行(或直接用 20 以內;.css 要寫成 .外層 .裡面 才看得出上下層);(b) 要蓋住整頁 → 放進 DS 的 Popover / Dialog / Sheet / DropdownMenu / HoverCard / Coachmark,裡面內容自由;(c) 真的要自己蓋整頁 → 在那一行或上一行寫註解 @layer-allow: <蓋住什麼、為什麼 DS 浮層不合用>(elevation.spec.md「產品怎麼寫疊放」)\n"
+  fi
+  if [ -n "$own" ]; then
+    VIOLATIONS="${VIOLATIONS}  - 改了 DS 浮層自己的層級($own)→ 拿掉這個 z,DS 已經排好;從你自己寫的更高一層打開、拿掉會被蓋住 → 留著,在那一行或上一行寫註解 @layer-allow: <要蓋過什麼、為什麼>(elevation.spec.md「產品怎麼寫疊放」)\n"
+  fi
+  if [ -n "$motion" ]; then
+    VIOLATIONS="${VIOLATIONS}  - 動畫時間不是 DS 的值($motion)→ 改成 duration-[var(--motion-duration-overlay)](小東西出現 / 換樣子)、--motion-duration-disclosure(原地展開收合)或 --motion-duration-surface(大面板);CSS 與 style 直接寫 var(--motion-duration-…)。三個都不合用 → 在那一行或上一行寫註解 @motion-allow: <為什麼要這個時間>(motion.spec.md「產品怎麼寫動效」)\n"
+  fi
+}
 # .css(2026-12-19,BL-713):產品樣式表只跑 Pattern 8 —— @apply 那一行原樣判,原生 font-size 寫死的值經 lib/_css_utility_view.sh
 # 換成 text-[值] 接在同一行再判(var() 值與自訂屬性不換)。其餘 pattern 都是 JSX 寫法,.css 不適用。
 # Tailwind 設定區(@theme / @import / @source)不判,同一份檔的一般規則照判(lib 的 governance_css_theme_mask)。
@@ -330,6 +371,7 @@ if [ "$R3_CSS" = 1 ]; then
   if grep -qE "$R3_P8_RE" <<<"$R3_CSS_VIEW"; then
     VIOLATIONS="${VIOLATIONS}${R3_P8_MSG}"
   fi
+  _r3_layer_motion
   _r3_emit_and_exit
 fi
 
@@ -1067,9 +1109,12 @@ def subtree_end(s, raw, open_end):
 
 
 def attr_value(open_tag, name):
-    m = re.search(r"(?<![A-Za-z0-9_-])" + name + r"=", open_tag)
-    if not m:
+    # 只認這個標籤自己的屬性;寫在別的屬性裡的元素(control={<RadioGroupItem value="n/a" />})不算
+    own = [m for m in re.finditer(r"(?<![A-Za-z0-9_-])" + name + r"=", open_tag)
+           if open_tag.count("{", 0, m.start()) == open_tag.count("}", 0, m.start())]
+    if not own:
         return None
+    m = own[0]
     i = m.end()
     if i < len(open_tag) and open_tag[i] in "\"'":
         k = open_tag.find(open_tag[i], i + 1)
@@ -1314,9 +1359,56 @@ for raw, start, end in ELEMENTS:
 EMPTY = re.compile(r"(?i)^\s*(?:n/a|—|–)\s*$")
 
 
-def empty_literal(text):
-    return any(EMPTY.match(sm.group(1) or sm.group(2) or sm.group(3) or "") for sm in STRLIT.finditer(text))
+def literal_values(text):
+    return [sm.group(1) or sm.group(2) or sm.group(3) or "" for sm in STRLIT.finditer(text)]
 
+
+def empty_literal(text):
+    return any(EMPTY.match(value) for value in literal_values(text))
+
+
+# 選項的 value 是識別值、不是畫面上的值(<Chip value="n/a">不適用</Chip>)。只認列得出名字的選項元件:
+# 產品自己的顯示元件也常叫 …Item / …Content(<StatItem value={owner ?? '—'} />),照判。
+# 選擇類元件的 value / defaultValue 等於同一份檔裡某個選項的識別值 = 選中那一項;Input 這類欄位顯示的就是那段字,不在內。
+OPTION = {"RadioGroupItem", "DropdownMenuRadioItem", "SegmentedControlItem", "TabsTrigger", "TabsContent",
+          "AccordionItem", "StepItem", "Checkbox", "Chip", "option"}
+CHOOSER = {"RadioGroup", "DropdownMenuRadioGroup", "SegmentedControl", "Tabs", "Accordion", "Steps", "CheckboxGroup", "ChipGroup", "select"}
+# 選項寫在 options / groups 的元件:只看它自己那一份(直接寫,或同一份檔的常數)。
+OPTIONS_CHOOSER = {"Select", "Combobox", "SelectMenu"}
+OPTION_VALUE = re.compile(r"(?<![\w$])['\"]?value['\"]?\s*:\s*(?:\"([^\"\n]*)\"|'([^'\n]*)'|`([^`]*)`)")
+
+
+def array_after(at):
+    """at 之後第一個 [ … ] 的內容;字串裡的括號不算。"""
+    begin = src.find("[", at)
+    depth, k = 0, begin
+    while 0 <= k < len(src):
+        quoted = STRLIT.match(src, k)
+        if quoted:
+            k = quoted.end()
+            continue
+        depth += (src[k] == "[") - (src[k] == "]")
+        if depth == 0:
+            return src[begin:k + 1]
+        k += 1
+    return ""
+
+
+def option_values(open_tag):
+    found = set()
+    for attr in ("options", "groups"):
+        text = (attr_value(open_tag, attr) or "")[1:-1].strip()
+        if re.fullmatch(r"[A-Za-z_$][\w$]*", text):
+            made = re.search(r"\bconst\s+" + re.escape(text) + r"(?![\w$])[^=]*=(?![=>])", src)
+            text = array_after(made.end()) if made else ""
+        found.update(m[1] or m[2] or m[3] or "" for m in OPTION_VALUE.finditer(text))
+    return found
+
+
+choice_values = set()
+for raw, start, end in ELEMENTS:
+    if base(raw) in OPTION:
+        choice_values.update(literal_values(attr_value(src[start:end + 1], "value") or ""))
 
 for raw, start, end in ELEMENTS:
     b = base(raw)
@@ -1328,8 +1420,11 @@ for raw, start, end in ELEMENTS:
             hits.append("C28:%d:<DescriptionItem> 的值" % line_of(start))
             continue
     for attr in ("value", "defaultValue", "displayValue"):
+        if attr == "value" and b in OPTION:
+            continue
         v = attr_value(open_tag, attr)
-        if v and empty_literal(v):
+        picked = () if attr == "displayValue" else choice_values if b in CHOOSER else option_values(open_tag) if b in OPTIONS_CHOOSER else ()
+        if v and any(EMPTY.match(text) and text not in picked for text in literal_values(v)):
             hits.append("C28:%d:<%s %s>" % (line_of(start), b, attr))
 if re.search(r"DataTable|ColumnDef", src):
     for cm in re.finditer(r"\b(cell|accessorFn)\s*:\s*(?:async\s*)?(?:\([^()]*\)|[A-Za-z_]\w*)\s*(?::\s*[^=]+?)?=>\s*", src):
@@ -1495,7 +1590,7 @@ if grep -q '^C26:' <<<"$JSX_RULE_HITS" && ! grep -q '@footer-cancel-variant-ok:'
   VIOLATIONS="${VIOLATIONS}  - 對話框 / 側板頁尾的取消、返回、關閉鈕明寫了 tertiary 以外的 variant($(_JSX_LIST C26))→ 拿掉 variant(Button 預設 tertiary)或寫 variant=\"tertiary\"(button.spec.md Variant 表 tertiary 列「取消、關閉、一般輔助操作都用這個」;action-bar.spec.md「常見應用」Dialog Cancel / Back = tertiary)。特例 → @footer-cancel-variant-ok: <rationale>\n"
 fi
 if grep -q '^C27:' <<<"$JSX_RULE_HITS" && ! grep -q '@size-param-classname-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 元件有尺寸參數卻用 className 改同一軸($(_JSX_LIST C27))→ 改傳那個參數(例:<DialogContent width={440}> / width=\"sm\";<Avatar size={36}>;width=\"fill\" / \"hug\"),值照舊可以是任意數字(props-naming.md「尺寸參數」;實測 <Avatar className=\"size-9\"> 外框 36、可見圓 32,破 avatar.spec.md「外框 = 可見圓」;<DialogContent className=\"max-w-[440px]\"> 量到 480 寬,className 沒作用)。特例 → @size-param-classname-ok: <rationale>\n"
+  VIOLATIONS="${VIOLATIONS}  - 元件有尺寸參數卻用 className 改同一軸($(_JSX_LIST C27))→ 改傳那個參數(例:<DialogContent width={440}> / width=\"sm\";<Avatar size={36}>;width=\"fill\" / \"hug\");收數字的(浮層、頭像這類)照舊可以是任意數字,只收 fill / hug 的(Button、SegmentedControl 的 width)不收數字,要變高矮改 size(props-naming.md「尺寸參數」;實測 <Avatar className=\"size-9\"> 外框 36、可見圓 32,破 avatar.spec.md「外框 = 可見圓」;<DialogContent className=\"max-w-[440px]\"> 量到 480 寬,className 沒作用)。特例 → @size-param-classname-ok: <rationale>\n"
 fi
 if grep -q '^C28:' <<<"$JSX_RULE_HITS" && ! grep -q '@empty-value-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 空值自己寫 'N/A' / '—'($(_JSX_LIST C28))→ 傳 null / undefined / 空字串,元件自動顯示半形「-」(field-controls.spec.md「null / undefined 值」user 原話:表格不可編輯格、單獨不可編輯 display、readonly 的空值都用 \"-\";description-list.spec.md「空值呈現」)。特例 → @empty-value-ok: <rationale>\n"
@@ -1513,15 +1608,24 @@ fi
 
 # Pattern 6: Overlay trigger without defaultOpen state for visual demo
 # (Skip in production .tsx; only enforce in .stories.tsx where visual snapshot matters)
+# 只管非模態浮層。Dialog / Sheet 是模態:規格要讀者操作後才開,開啟快照集中在 test-only 的 OpenSnapshot(BL-818;本檔頭 @implements)。
+# 寫入後的 Edit / MultiEdit 只收到改到的片段,開啟狀態常寫在別行:片段沒有時再看磁碟上寫完的整檔(註解裡提到的不算)。
 if echo "$FILE" | grep -qE '\.stories\.tsx$'; then
-  for overlay in Tooltip Popover Dialog Sheet DropdownMenu; do
-    if grep -qE "<(DS\.)?${overlay}\b" <<<"$CONTENT" && \
-       ! grep -qE "(defaultOpen|open=\{(true|isOpen)\})" <<<"$CONTENT"; then
+  P6_OPEN_RE='(defaultOpen|open=\{(true|isOpen)\})'
+  P6_DISK=''
+  for overlay in Tooltip Popover DropdownMenu; do
+    if grep -qE "<(DS\.)?${overlay}\b" <<<"$CONTENT" && ! grep -qE "$P6_OPEN_RE" <<<"$CONTENT"; then
+      if [ "$HOOK_EVENT" = PostToolUse ] && [ -n "${TABLE_FILE_CONTEXT:-}" ]; then
+        [ -n "$P6_DISK" ] || P6_DISK=$(printf '%s' "$TABLE_FILE_CONTEXT" | governance_mask_comments) \
+          || governance_hook_integrity_fail 'consumer overlay story comment mask failed'
+        if grep -qE "$P6_OPEN_RE" <<<"$P6_DISK"; then continue; fi
+      fi
       VIOLATIONS="${VIOLATIONS}  - Story uses <${overlay}> without defaultOpen — visual audit can't see overlay content\n"
     fi
   done
 fi
 
+_r3_layer_motion
 _r3_emit_and_exit
 exit 0
 }

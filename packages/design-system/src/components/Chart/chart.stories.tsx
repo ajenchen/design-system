@@ -21,8 +21,8 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from './chart'
-import { Desc, H3 } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { AREA_FILL_OPACITY, AREA_STROKE_WIDTH, PIE_ANIMATION_BEGIN } from './_chart-style'
+import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Chart/展示',
@@ -108,9 +108,7 @@ const departmentExpenseConfig = {
 export const BarChartRevenue: Story = {
   name: '長條圖看月營收',
   render: () => (
-    <div>
-      <H3>下半年營收</H3>
-      <Desc>9 月小幅回落，之後連續三個月成長。12 月營收達 248,900 元。</Desc>
+    <ExampleSection title="下半年營收" description="9 月小幅回落，之後連續三個月成長。12 月營收達 248,900 元。">
       <div className="max-w-2xl">
         <ChartContainer config={revenueConfig}>
           <BarChart accessibilityLayer data={revenueData}>
@@ -130,16 +128,14 @@ export const BarChartRevenue: Story = {
           </BarChart>
         </ChartContainer>
       </div>
-    </div>
+    </ExampleSection>
   ),
 }
 
 export const LineChartResponseTime: Story = {
   name: '折線圖看回應時間',
   render: () => (
-    <div>
-      <H3>本週伺服器回應時間</H3>
-      <Desc>週五有一半的請求在 178 毫秒內完成，95% 在 412 毫秒內完成。實線表示中位數，虛線表示第 95 百分位。</Desc>
+    <ExampleSection title="本週伺服器回應時間" description="週五有一半的請求在 178 毫秒內完成，95% 在 412 毫秒內完成。實線表示中位數，虛線表示第 95 百分位。">
       <div className="max-w-2xl">
         <ChartContainer config={responseTimeConfig}>
           <LineChart accessibilityLayer data={responseTimeData}>
@@ -174,16 +170,17 @@ export const LineChartResponseTime: Story = {
           </LineChart>
         </ChartContainer>
       </div>
-    </div>
+    </ExampleSection>
   ),
 }
 
 export const DonutChartTrafficSource: Story = {
   name: '環圈圖看流量來源',
   render: () => (
-    <div>
-      <H3>網站訪客來源</H3>
-      <Desc>自然搜尋帶來 4,820 人，超過總訪客的一半。直接輸入網址有 2,340 人，社群媒體 1,280 人，外部引薦 642 人。</Desc>
+    <ExampleSection
+      title="網站訪客來源"
+      description="自然搜尋帶來 4,820 人，超過總訪客的一半。直接輸入網址有 2,340 人，社群媒體 1,280 人，外部引薦 642 人。"
+    >
       <div className="max-w-sm">
         <ChartContainer config={trafficSourceConfig}>
           <PieChart>
@@ -200,16 +197,14 @@ export const DonutChartTrafficSource: Story = {
           </PieChart>
         </ChartContainer>
       </div>
-    </div>
+    </ExampleSection>
   ),
 }
 
 export const StackedAreaChartExpenses: Story = {
   name: '堆疊面積 — 部門支出',
   render: () => (
-    <div>
-      <H3>上半年部門支出（萬元）</H3>
-      <Desc>月支出從 1 月的 72 萬元增加到 6 月的 109 萬元。最上方的線是總額，各色區塊的厚度代表部門支出。</Desc>
+    <ExampleSection title="上半年部門支出（萬元）" description="月支出從 1 月的 72 萬元增加到 6 月的 109 萬元。最上方的線是總額，各色區塊的厚度代表部門支出。">
       <div className="max-w-2xl">
         <ChartContainer config={departmentExpenseConfig}>
           <AreaChart accessibilityLayer data={departmentExpenseData}>
@@ -252,7 +247,7 @@ export const StackedAreaChartExpenses: Story = {
           </AreaChart>
         </ChartContainer>
       </div>
-    </div>
+    </ExampleSection>
   ),
 }
 

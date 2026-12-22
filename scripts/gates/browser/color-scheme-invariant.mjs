@@ -37,6 +37,7 @@ import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
 import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -105,7 +106,7 @@ try {
   // C3:靜態源碼檢查 —— macOS 是浮動捲軸,量不到原生軌道像素,所以這條驗「有沒有混合擁有」
   // 而不是驗顏色相等(驗不到的東西不要假裝驗到)。
   const css = readFileSync(join(REPO, 'packages/design-system/src/components/DataTable/data-table.css'), 'utf8')
-  const code = css.replace(/\/\*[\s\S]*?\*\//g, '') // 先剝註解,否則被說明文字騙走
+  const code = maskComments(css, { kind: 'css' }) // 先剝註解,否則被說明文字騙走
   const nativeTrack = /@supports\s+selector\(::-webkit-scrollbar\)[\s\S]*?scrollbar-color:\s*auto/.test(code)
   const tokenCorner = /::-webkit-scrollbar-corner\s*\{[^}]*var\(--/.test(code)
   ck('C3 捲軸軌道與交會方塊不得一個原生一個吃 token(混合擁有 = 必然不同色)',

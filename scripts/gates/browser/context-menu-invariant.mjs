@@ -79,6 +79,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import ts from 'typescript'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = process.cwd()
 const SELFTEST = process.argv.includes('--selftest')
@@ -109,7 +110,7 @@ export function triggerWritesChildState(text) {
   const a = text.indexOf('const ContextMenuTrigger')
   const b = text.indexOf('ContextMenuTrigger.displayName')
   if (a < 0 || b < 0) return true // 找不到 = 量不到,當紅
-  return /\bdata-(state|disabled)\s*=/.test(text.slice(a, b).replace(/\/\/.*$/gm, ''))
+  return /\bdata-(state|disabled)\s*=/.test(maskComments(text, { kind: 'tsx' }).slice(a, b))
 }
 const STATEFUL_TRIGGER = '(?:DropdownMenuTrigger|PopoverTrigger|DialogTrigger|HoverCardTrigger|SheetTrigger|CollapsibleTrigger|AccordionTrigger|[A-Za-z]+Primitive\\.Trigger)'
 /** @returns {string[]} TooltipTrigger asChild 直接包另一個會寫 data-state 的觸發層的 檔:行 */
@@ -461,7 +462,8 @@ function selftest() {
   console.log(`${ok ? '✓' : '✗'} selftest「靜態掃描:ContextMenu 以外的 onContextMenu 被指名」→ ${JSON.stringify(strays)}`)
   // Z1:觸發層寫 data-state(24a0b4ff 的寫法)必紅、改掛 data-context-menu-state 綠、註解裡提到不算
   const trigger = (attrs) => `const ContextMenuTrigger = x(() => {\n  // 不寫 data-state\n  return <Comp ref={ref} ${attrs} {...props} />\n})\nContextMenuTrigger.displayName = 'x'`
-  const z1 = triggerWritesChildState(trigger('data-state={s} data-disabled={d}')) && !triggerWritesChildState(trigger('data-context-menu-state={s}'))
+  // 註解記號在字串裡、違規在後面照抓(BL-817 同族)
+  const z1 = triggerWritesChildState(trigger('data-state={s} data-disabled={d}')) && triggerWritesChildState(trigger("data-accept='image/*' data-state={s} /* 說明 */")) && !triggerWritesChildState(trigger('data-context-menu-state={s}'))
   if (!z1) f++
   console.log(`${z1 ? '✓' : '✗'} selftest「Z1 觸發層寫 data-state 紅、改掛 data-context-menu-state 綠」`)
   // Z2:Tooltip 在外側包 DropdownMenuTrigger(中間夾註解)紅、Tooltip 在內側綠

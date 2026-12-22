@@ -39,6 +39,7 @@ import { execFileSync, execSync } from 'node:child_process'
 import os from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { realMarkers } from '../../lib/real-marker.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 
 const args = process.argv.slice(2)
 if (args.includes('--selftest')) {
@@ -85,9 +86,8 @@ const seenFrozen = new Set()
 function resolveTargets() {
   if (scope === 'changed') {
     try {
-      const diff = execSync('git diff --name-only HEAD', { encoding: 'utf-8' })
-      return diff
-        .split('\n')
+      const diff = execSync('git diff --name-only -z HEAD', { encoding: 'utf-8' })
+      return splitNulPaths(diff)
         .filter((l) => l.endsWith('.tsx') || l.endsWith('.ts'))
         .filter((l) => l.startsWith('src/') || l.startsWith('packages/'))
         .filter((l) => fs.existsSync(l))

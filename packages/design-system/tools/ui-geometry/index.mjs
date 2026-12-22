@@ -14,8 +14,18 @@
 
 import { readFileSync } from 'node:fs'
 
+// 截字與撐破(字放不下怎麼呈現)量法不同,自己一支;從這裡一起出口
+export { TEXT_FIT_RULES, describeTextFit, measureTextFit } from './text-fit.mjs'
+
 export const UI_GEOMETRY_CONTRACT_URL = new URL('./contract.json', import.meta.url)
 export const UI_GEOMETRY_CONTRACT_VERSION = 2
+/** 設計系統自己畫、對比已被規格明文接受的元素(手寫,不是產生的);形狀不對就丟錯,不讀成空清單 */
+export function loadAcceptedContrast(url = new URL('./accepted-contrast.json', import.meta.url)) {
+  const { version, elements, token, minContrast } = JSON.parse(readFileSync(url, 'utf8'))
+  if (version !== 1 || !/^--[a-z-]+$/.test(token) || !(minContrast >= 3) || !Array.isArray(elements) || !elements.length ||
+      elements.some(({ id, selector }) => !id || !selector)) throw new Error('accepted-contrast.json 形狀不對')
+  return { token, minContrast, selectors: elements.map(({ selector }) => selector) }
+}
 /** 對照表每一列的量法;量具(UI_GEOMETRY_PROBE)與判定(judgeUiGeometry)各有一段 */
 export const UI_GEOMETRY_KINDS = Object.freeze(['radius', 'box-height-token', 'row-height-tier', 'compressible-action-gap'])
 
@@ -119,6 +129,7 @@ export function validateUiGeometryContract(contract) {
       if (!TOKEN.test(rule.token ?? '')) fail(`${rule.id} 的 token 不對`)
       if (!nonEmpty(rule.surface?.spec) || !Number.isInteger(rule.surface.units) || rule.surface.units < 1) fail(`${rule.id} 的 surface 不對`)
       for (const key of ['fieldSelect', 'fieldRootSelect', 'actionSelect']) if (!nonEmpty(rule[key])) fail(`${rule.id} 缺 ${key}`)
+      if ('opener' in rule && (!nonEmpty(rule.opener?.select) || !nonEmpty(rule.opener.spec) || !Number.isInteger(rule.opener.units) || rule.opener.units < 1)) fail(`${rule.id} 的 opener 不對(沒有例外就不要寫這個欄位)`)
       if ('titleSelect' in rule && !nonEmpty(rule.titleSelect)) fail(`${rule.id} 的 titleSelect 是空的(不量標題就不要寫這個欄位)`)
     }
   }
@@ -429,14 +440,16 @@ export const UI_GEOMETRY_PROBE = (contract) => {
       const starts = []
       for (const control of document.querySelectorAll(rule.fieldSelect)) {
         if (chrome(control) || !shown(control)) continue
-        starts.push({ kind: 'field', item: control.closest(rule.fieldRootSelect) || control })
+        // 只開對話框、打不進字的搜尋框 = 按鈕(規格同一列「例外」):照量,只是最少留的是按鈕間距
+        const opener = !!rule.opener && control.matches(rule.opener.select) && !control.value
+        starts.push({ kind: 'field', opener, item: control.closest(rule.fieldRootSelect) || control })
       }
       for (const title of rule.titleSelect ? document.querySelectorAll(rule.titleSelect) : []) {
         if (chrome(title) || !shown(title)) continue
         starts.push({ kind: 'title', item: title })
       }
       const seenStart = new Set()
-      for (const { kind, item: start } of starts) {
+      for (const { kind, opener = false, item: start } of starts) {
         if (seenStart.has(start)) continue
         seenStart.add(start)
         const a = start.getBoundingClientRect()
@@ -483,7 +496,8 @@ export const UI_GEOMETRY_PROBE = (contract) => {
               group: describe(el, b),
               gap,
               surface,
-              minPx: surface ? tokenPx(row, '--spacing') * rule.surface.units : tokenPx(row, rule.token),
+              opener,
+              minPx: surface || opener ? tokenPx(row, '--spacing') * (surface ? rule.surface : rule.opener).units : tokenPx(row, rule.token),
               framed: borderedAll(rcs) && !borderedAny(scs),
               attached: gap <= 0.5 && borderedAny(scs) && borderedAny(ecs) && near.every((c) => String(c).trim() === '0px'),
               submits: el.matches('button[type="submit"], input[type="submit"]') && !!el.form && start.closest('form') === el.form,
@@ -541,7 +555,7 @@ export function judgeCompressibleGap(m) {
 // 尺寸從對照表取得，不固定欄位高或間距。重疊的負間距仍是有效量測。
 const positivePx = n => Number.isFinite(n) && n > 0
 const radiusFlags = ['surface', 'tooltip', 'clip', 'inherit']
-const gapFlags = ['surface', 'framed', 'attached', 'submits', 'series', 'inActionGroup']
+const gapFlags = ['surface', 'opener', 'framed', 'attached', 'submits', 'series', 'inActionGroup']
 function measurementProblem(rule, m) {
   if (!isRecord(m)) return '量測物件'
   if (rule.kind === 'radius') {
@@ -622,10 +636,11 @@ export function judgeUiGeometry(result, contract) {
         }
       } else if (rule.kind === 'compressible-action-gap') {
         if (!judgeCompressibleGap(m)) continue
-        const token = m.surface ? `gap-${rule.surface.units}` : rule.token
+        const own = m.surface ? rule.surface : m.opener ? rule.opener : null
+        const token = own ? `gap-${own.units}` : rule.token
         violations.push({
-          rule: rule.id, id: rule.id, text: m.surface ? '浮層標頭的欄位與關閉鈕需保留標頭間距' : rule.text,
-          spec: m.surface ? rule.surface.spec : rule.spec, element: m.field, group: m.group,
+          rule: rule.id, id: rule.id, text: m.surface ? '浮層標頭的欄位與關閉鈕需保留標頭間距' : m.opener ? '只開對話框的搜尋框跟旁邊的按鈕需保留按鈕間距' : rule.text,
+          spec: own ? own.spec : rule.spec, element: m.field, group: m.group,
           expected: `≥ ${fmt(m.minPx)}(${token})`, got: fmt(m.gap),
         })
       }

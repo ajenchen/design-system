@@ -664,7 +664,7 @@ test('人為觸發的「該由人看」(dueHumanReviews):碰到宣告的路徑�
   assert.match(formatDefenseHealthLines({ schedules: null }).join('\n'), /人為觸發\(該由人看\):量不到/)
 })
 
-test('parseBranchChanges:git log --format=%x1e%cI --name-status 的真輸出;改名取新路徑;時間讀不出 → null(量不到)', () => {
+test('parseBranchChanges:git log -z --format=%x1e%cI --name-status 的真輸出;檔名有中文與空白照樣讀對;改名取新路徑;時間讀不出 → null(量不到)', () => {
   const repo = mkdtempSync(join(tmpdir(), 'defense-health-branch-'))
   assert.ok(repo && repo.length > 5, 'mkdtemp 沒拿到目錄')
   try {
@@ -676,14 +676,15 @@ test('parseBranchChanges:git log --format=%x1e%cI --name-status 的真輸出;改
     assert.equal(git('switch', '-qc', 'work').status, 0)
     writeFileSync(join(repo, 'docs', 'b.spec.md'), 'b\n')
     assert.equal(git('add', '-A').status, 0); assert.equal(git('commit', '-qm', 'add b').status, 0)
-    assert.equal(git('mv', 'docs/a.md', 'docs/c.md').status, 0); assert.equal(git('commit', '-qm', 'rename').status, 0)
-    const log = git('log', '--format=%x1e%cI', '--name-status', 'main..HEAD')
+    assert.equal(git('mv', 'docs/a.md', 'docs/丙 丁.md').status, 0); assert.equal(git('commit', '-qm', 'rename').status, 0)
+    const log = git('log', '-z', '--format=%x1e%cI', '--name-status', 'main..HEAD')
     assert.equal(log.status, 0)
     const parsed = parseBranchChanges(log.stdout)
     assert.equal(parsed.length, 2)
-    assert.deepEqual(parsed.flatMap((commit) => commit.files).map((file) => `${file.status} ${file.path}`).sort(), ['A docs/b.spec.md', 'R docs/c.md'])
+    assert.deepEqual(parsed.flatMap((commit) => commit.files).map((file) => `${file.status} ${file.path}`).sort(), ['A docs/b.spec.md', 'R docs/丙 丁.md'])
     assert.ok(parsed.every((commit) => commit.at instanceof Date && !Number.isNaN(commit.at.getTime())))
-    assert.equal(parseBranchChanges('\x1enot-a-date\nM\tx'), null)
+    assert.equal(parseBranchChanges('\x1enot-a-date\0\nM\0x\0'), null)
+    assert.equal(parseBranchChanges(git('log', '--format=%x1e%cI', '--name-status', 'main..HEAD').stdout), null, '對照組:不帶 -z 的輸出讀不懂 → 量不到,不是 0 個檔')
     assert.deepEqual(parseBranchChanges(''), [])
   } finally {
     rmSync(repo, { recursive: true, force: true })
@@ -693,7 +694,7 @@ test('parseBranchChanges:git log --format=%x1e%cI --name-status 的真輸出;改
 test('readDefenseHealth:人為觸發列交給 dueHumanReviews;git log 讀不到 → 量不到', () => {
   const rows = [{ id: 'skill:canonical-reviewer', humanDue: { when: 'changed', paths: ['fixture/AGENTS.md'], source: { file: 'x', quote: 'use after material canonical edits' } } }]
   const batch = fakeBatch([[/ci\.yml\/runs/, { workflow_runs: [] }]])
-  const git = (ok) => (args) => (args.includes('--name-status') ? { ok, stdout: '\x1e2026-12-06T00:00:00+08:00\n\nM\tfixture/AGENTS.md\n' } : { ok: true, stdout: '' })
+  const git = (ok) => (args) => (args.includes('--name-status') ? { ok, stdout: '\x1e2026-12-06T00:00:00+08:00\0\nM\0fixture/AGENTS.md\0' } : { ok: true, stdout: '' })
   const due = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: git(true), humanRows: rows, skillLastRun: () => ({ state: 'none' }) })
   assert.deepEqual(due.humanReviews.map((item) => item.state), ['due'])
   assert.equal(due.humanRowsDeclared, 1)
@@ -1722,14 +1723,14 @@ test('BL-421 (7):0.1.0-beta.161 BL-327 那種 —— 一項只記的待辦點名
 
 test('BL-440 檢查的總量:數法同 sus-checks 的 measure(兩邊都讀 git 物件)、跟上一個發布點(版號最大的 tag)比;變多 → 發現帶讀數;一樣多 → 沒有;讀不到 → 量不到', () => {
   assert.equal(CHECK_TOTAL_GROWTH_MIN, 1, '多 1 個就列(knowledge-prune SKILL「When to run」那一句)')
-  assert.equal(countScriptsMjs('scripts/a.mjs\nscripts/lib/b.mjs\nscripts/c.sh\nscripts/d.json\n'), 2, '含子資料夾、只數 .mjs')
+  assert.equal(countScriptsMjs('scripts/a.mjs\0scripts/lib/乙 丙.mjs\0scripts/c.sh\0scripts/d.json\0'), 2, '含子資料夾、只數 .mjs')
   assert.equal(countScriptsMjs(''), null, '0 支 = 證明不了讀得到,不是 0')
   assert.equal(countCiJobs({ jobs: { a: {}, b: {} } }), 2)
   assert.equal(countCiJobs({ name: 'x' }), null, '沒有 jobs = 量不到')
-  const tree = (n) => Array.from({ length: n }, (_, i) => `scripts/s${i}.mjs`).join('\n')
+  const tree = (n) => Array.from({ length: n }, (_, i) => `scripts/s${i}.mjs`).join('\0')
   const yaml = (n) => `jobs:\n${Array.from({ length: n }, (_, i) => `  j${i}:\n    runs-on: x\n`).join('')}`
   const gitAt = (counts) => (args) => {
-    if (args[0] === 'ls-tree') return counts[args[3]] ? { ok: true, stdout: tree(counts[args[3]].mjs) } : { ok: false, stdout: '' }
+    if (args[0] === 'ls-tree') return counts[args[4]] ? { ok: true, stdout: tree(counts[args[4]].mjs) } : { ok: false, stdout: '' }
     if (args[0] === 'show') { const rev = args[1].split(':')[0]; return counts[rev] ? { ok: true, stdout: yaml(counts[rev].jobs) } : { ok: false, stdout: '' } }
     return { ok: false, stdout: '' }
   }

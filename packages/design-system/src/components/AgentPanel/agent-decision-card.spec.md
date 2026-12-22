@@ -159,7 +159,7 @@
     ([NN/g wizards self-sufficient steps](https://www.nngroup.com/articles/wizards/))
 13. **每步不需捲動即可讀完**(面板寬內 4 選項+描述皆單行);描述過長=精簡,不截斷
     (`../Checkbox/checkbox.spec.md`「Clamp 政策」;ScrollArea 僅兜底)。
-    **面板太矮、整張卡放不下時**【AI 推導 2026-12-22】:標題列與按鈕留著、選項區自己捲(高度上限 = 卡片底到面板頂,`./agent-decision-card-bounds.ts`);放得下時畫面不變。
+    **面板太矮、整張卡放不下時**:標題列與按鈕留著、選項區自己捲(高度上限 = 卡片底到面板頂,`./agent-decision-card-bounds.ts`【算法 AI 推導】);放得下時畫面不變。依據(同樣是對話裡要人決定的卡):[VS Code 提問卡](https://github.com/microsoft/vscode/blob/1c91914aed890a383db08033967cda600038c34a/src/vs/workbench/contrib/chat/browser/widget/chatContentParts/media/chatQuestionCarousel.css#L337-L360) 卡片有高度上限、中段 `.chat-question-body-scrollable` 捲,標題列與按鈕列 `flex-shrink: 0`;[Zed 授權卡](https://github.com/zed-industries/zed/blob/424843ec7fd80495be12ed3d7daaa4f4dbc4dacf/crates/agent_ui/src/conversation_view/thread_view.rs#L9952-L9983) 內容 `overflow_y_scroll`、按鈕在外面,原碼寫「so neither can push the permission buttons out of view」;[LobeHub 介入卡](https://github.com/lobehub/lobe-chat/blob/b242cc5d73b6994d702b835483d11222bc3fdf0d/src/features/Conversation/InterventionBar/index.tsx#L81-L95) `maxHeight` 50vh、按鈕放在固定的 `footer`。按鈕留著三家一致;標題列 VS Code 留著,Zed 的浮動列與 LobeHub 跟內容一起捲,本 DS 取 VS Code。
 14. **內容真實**:題目與選項必是可辨識業務情境(檔名、頻道、客戶名);禁 Option A/B/C、Lorem(`AGENTS.md` mindset #4)。
 
 #### 接 AI 的產品端:使用者取消之後(2026-11-15,A16)

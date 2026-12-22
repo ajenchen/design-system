@@ -76,9 +76,11 @@ function Case() {
 function DockCase({ defaultOpen }: { defaultOpen: boolean }) {
   const [draft, setDraft] = React.useState('')
   const [narrow, setNarrow] = React.useState(false)
+  const [hidden, setHidden] = React.useState(false)
+  const [open, setOpen] = React.useState(defaultOpen)
   return <div data-t="host" style={{ position: 'relative', display: 'flex', width: narrow ? 420 : 1180, height: 600 }}>
-    <div style={{ flex: 1 }}><button type="button" data-t="outside" onClick={() => setNarrow((v) => !v)}>切換寬度</button></div>
-    <AgentPanelDock defaultOpen={defaultOpen}>{({ close }) => <AgentPanel data-t="panel" hostMinWidth={500} onClose={close}><AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} onRemoveAttachment={() => {}} onAddAttachment={() => {}} /></AgentPanel>}</AgentPanelDock>
+    <div style={{ flex: 1 }}><button type="button" data-t="outside" onClick={() => setNarrow((v) => !v)}>切換寬度</button><button type="button" data-t="area" onClick={() => setHidden((v) => !v)}>藏起右側</button><button type="button" data-t="ask" onClick={() => setOpen(true)}>問代理</button></div>
+    <div style={{ display: hidden ? 'none' : 'contents' }}><AgentPanelDock open={open} onOpenChange={setOpen}>{({ close }) => <AgentPanel data-t="panel" hostMinWidth={500} onClose={close}><AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} onRemoveAttachment={() => {}} onAddAttachment={() => {}} /></AgentPanel>}</AgentPanelDock></div>
   </div>
 }
 const w = window as any
@@ -133,11 +135,21 @@ const FOCUS_ROWS = [
     const back = await panelState(page)
     return [first.at === 'body' && back.at !== 'textarea', JSON.stringify({ first, back })]
   } },
+  { id: 'dock-revealed-later', group: 'dock', show: 'dock-hidden', what: 'F 並排:藏著的時候打開 → 之後露出來不搶焦點', run: async ({ page }) => {
+    const frames = () => page.evaluate(() => new Promise((done) => { let n = 6; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() }))
+    const press = (t) => page.evaluate((name) => { const b = document.querySelector(`[data-t="${name}"]`); b.focus(); b.click() }, t)
+    await press('area'); await frames(); await press('ask'); await frames(); await press('area')
+    await page.waitForFunction(() => document.querySelector('[data-t="panel"]')?.getAttribute('data-agent-panel-mode') === 'side-by-side' && document.querySelector('[data-t="panel"]').clientWidth > 0)
+    await frames()
+    const s = await panelState(page)
+    return [s.at === 'area', JSON.stringify(s)]
+  } },
 ]
 const PANEL_FILE = 'components/AgentPanel/agent-panel.tsx'
 const FOCUS_MUTANTS = [
   { id: 'dock-no-focus', group: 'dock', what: '並排不移焦(修前)', file: PANEL_FILE, red: ['dock-key', 'dock-mouse'], apply: (s) => replaceOnce(s, /if \(!isOverlay && !justOpened\) return/, 'if (!isOverlay) return') },
-  { id: 'dock-steals-on-load', group: 'dock', what: '看得到就搶焦點,不分是不是剛打開', file: PANEL_FILE, red: ['dock-loaded-open'], apply: (s) => replaceOnce(s, /if \(!isOverlay && !justOpened\) return/, '') },
+  { id: 'dock-steals-on-load', group: 'dock', what: '看得到就搶焦點,不分是不是剛打開', file: PANEL_FILE, red: ['dock-loaded-open', 'dock-revealed-later'], apply: (s) => replaceOnce(s, /if \(!isOverlay && !justOpened\) return/, '') },
+  { id: 'dock-open-never-expires', group: 'dock', what: '藏著時打開的那一次不作廢(修前)', file: PANEL_FILE, red: ['dock-revealed-later'], apply: (s) => replaceOnce(s, /if \(!rootRef\.current\?\.clientWidth\) justOpenedRef\.current = false/, '') },
 ]
 
 const widthExit = await runSourceRows({

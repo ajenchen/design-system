@@ -7,6 +7,7 @@ import { MenuItem, MenuGroup } from '@/design-system/components/Menu/menu-item'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Components/Avatar/設計原則',
@@ -79,22 +80,22 @@ export const UsageGuidance: Story = {
               {/* @anatomy-exempt-next  @layout-space-magic-ok: 圖例 頭像 / 圖示 ↔ 名稱 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
               <div className="flex items-center gap-2">
                 <Avatar src={demoPersonPhoto('Ada Chen', 48)} alt={ada.name} size={24} hoverCard={samplePersonCard(ada)} />
-                <span className="text-footnote text-fg-muted">人員</span>
+                <SpecLabel>人員</SpecLabel>
               </div>
               {/* @layout-space-magic-ok: 圖例 頭像 / 圖示 ↔ 名稱 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
               <div className="flex items-center gap-2">
                 <Home size={16} />
-                <span className="text-footnote text-fg-muted">首頁(概念)</span>
+                <SpecLabel>首頁(概念)</SpecLabel>
               </div>
               {/* @anatomy-exempt-next  @layout-space-magic-ok: 圖例 頭像 / 圖示 ↔ 名稱 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
               <div className="flex items-center gap-2">
                 <Avatar alt="ABC Corp" size={24} shape="square" color="purple" />
-                <span className="text-footnote text-fg-muted">組織</span>
+                <SpecLabel>組織</SpecLabel>
               </div>
               {/* @layout-space-magic-ok: 圖例 頭像 / 圖示 ↔ 名稱 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
               <div className="flex items-center gap-2">
                 <Bell size={16} />
-                <span className="text-footnote text-fg-muted">通知(動作)</span>
+                <SpecLabel>通知(動作)</SpecLabel>
               </div>
             </div>
           </div>

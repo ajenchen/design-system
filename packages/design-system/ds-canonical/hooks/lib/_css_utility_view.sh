@@ -45,7 +45,7 @@ governance_css_theme_mask() {
 #     gap 4 / 8 不換:行內圖示與字、一排按鈕也是這兩個值,從 style 看不出是哪一種,判不出就不擋。
 #   --paint:color / background / backgroundColor / border*Color / outlineColor / fill / stroke 的 hex / rgb / hsl。
 #     字級與圓角不換:utility-registry.json 的 typography-inline-style / radius-inline-style 已經直接擋 style 裡的這兩種。
-#   只判整個值就是字面值(含三元式的兩邊);變數、樣板字串、var()、calc()、資料帶進來的顏色都不換。先遮註解再呼叫。
+#   只判整個值就是字面值(含三元式的兩邊);變數、含 ${…} 的樣板字串、var()、calc()、資料帶進來的顏色都不換。先遮註解再呼叫。
 governance_jsx_style_view() {
   perl -e '
     use strict; use warnings;
@@ -68,6 +68,7 @@ governance_jsx_style_view() {
           my ($raw, $where) = ($1, $-[1]);
           my $quoted = $raw =~ /\A(["\x27`])(.*)\1\z/s;
           my $literal = $quoted ? $2 : $raw . "px";
+          next if $quoted && $literal =~ /\$\{/;
           my $line = () = substr($text, 0, $base + $at + $offset + $where) =~ /\n/g;
           if ($mode eq "--paint") {
             next unless $quoted && $literal =~ /\A\s*(#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgb|hsl)a?\([^()]*\))\s*\z/i;

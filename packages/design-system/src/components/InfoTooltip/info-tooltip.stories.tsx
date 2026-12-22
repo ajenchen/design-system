@@ -36,7 +36,7 @@ export const SectionHeading: Story = {
 export const MetricLabel: Story = {
   name: '數值標籤旁',
   render: () => (
-    <div className="flex w-64 flex-col rounded-md border border-border p-[var(--layout-space-loose)]">
+    <div className="flex w-64 flex-col rounded-md border border-border px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
       {/* 文字 ↔ ⓘ 4px:同 FieldLabel 那一行的行內寫法(span inline-flex gap-1,layoutSpace 的行內微距) */}
       <span className="inline-flex items-center gap-1">
         <span className="text-body text-fg-secondary">本月 API 呼叫次數</span>

@@ -19,12 +19,14 @@
  * - components: [Button(text sm iconOnly + MoreVertical;ui-development.md「Icon canonical」Overflow = MoreVertical), DropdownMenu(Item + startIcon、Separator)]
  * - patterns: [action-bar(第六節末端溢出:溢出鈕 text 無框、在所屬層末端;選單內 section divider 分群)]
  * - hooks: [useOverflowCollapse(registerTrigger / pinned;經 ./calendar-toolbar-context.ts)]
+ * - lib: [flatten-children(有沒有固定項目:Fragment 包的沒成立條件不算)]
  * - 字串:讀屏名稱 `labels.toolbarMore`(預設「更多操作」,同 action-bar.stories.tsx 標題列「…」)、「新事件」= `createLabel`,都由 calendar.tsx 給
  */
 import * as React from 'react'
 import { MoreVertical, Plus } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { TOOLBAR_CREATE_INDEX, TOOLBAR_ITEM_NO_SHRINK, useCalendarToolbar, type CalendarToolbarItemEntry } from './calendar-toolbar-context'
 
 export interface CalendarToolbarOverflowMenuProps {
@@ -36,7 +38,7 @@ export interface CalendarToolbarOverflowMenuProps {
 
 export function CalendarToolbarOverflowMenu({ owner, children }: CalendarToolbarOverflowMenuProps) {
   const { moreLabel, overflowTriggerRef, claimOverflow } = useCalendarToolbar('CalendarOverflowMenu')
-  const pinned = owner === 'product' && React.Children.toArray(children).length > 0
+  const pinned = owner === 'product' && flattenChildren(children).length > 0
   // 產品那一顆掛著時 Calendar 不接自己的(畫面更新前就拿掉,不會同時看到兩顆)
   React.useLayoutEffect(() => (owner === 'product' ? claimOverflow() : undefined), [owner, claimOverflow])
   return (
@@ -55,7 +57,7 @@ export function CalendarToolbarOverflowMenu({ owner, children }: CalendarToolbar
         />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <OverflowMenuBody fixed={children} />
+        <OverflowMenuBody fixed={children} pinned={pinned} />
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -68,7 +70,7 @@ function byToolbarOrder(a: { entry: CalendarToolbarItemEntry }, b: { entry: Cale
 }
 
 /** 選單內容:固定項目 → 分隔線 → 收起的項目(開著時產品項目重畫就跟著重畫,menuItem 的狀態才會跟上) */
-function OverflowMenuBody({ fixed }: { fixed: React.ReactNode }) {
+function OverflowMenuBody({ fixed, pinned }: { fixed: React.ReactNode; pinned: boolean }) {
   const { collapsedIndices, toolbarItems, create, createLabel } = useCalendarToolbar('CalendarOverflowMenu')
   const [, rerender] = React.useReducer((n: number) => n + 1, 0)
   React.useLayoutEffect(() => {
@@ -81,11 +83,10 @@ function OverflowMenuBody({ fixed }: { fixed: React.ReactNode }) {
       return entry ? [{ index, entry }] : []
     })
     .sort(byToolbarOrder)
-  const hasFixed = React.Children.toArray(fixed).length > 0
   return (
     <>
       {fixed}
-      {hasFixed && collapsed.length > 0 && <DropdownMenuSeparator />}
+      {pinned && collapsed.length > 0 && <DropdownMenuSeparator />}
       {collapsed.map(({ index, entry }) =>
         index === TOOLBAR_CREATE_INDEX
           ? create !== 'hidden' && <DropdownMenuItem key={index} startIcon={Plus} onSelect={create.onClick}>{createLabel}</DropdownMenuItem>

@@ -3,7 +3,7 @@
  *
  * ── 消費的 SSOT ──
  * - components: [Storybook Title, Description, Primary, Controls, Stories]
- * - 文件樣式: packages/design-system/src/styles/document.css，docs-page.css 只寫節點對應
+ * - 文件樣式: packages/design-system/src/stories-helpers/document.css，docs-page.css 只寫節點對應
  * - 標題幾級: 元件名 = 標題 1、每一則範例名稱 = 標題 2，範例裡的說明由 stories-helpers/examples/section-heading.tsx 往下接
  * - spec refs: tokens/typography/typography.spec.md「文件樣式」、ds-canonical/rules/story-rules.md、tokens/color/color.spec.md「主題」
  */

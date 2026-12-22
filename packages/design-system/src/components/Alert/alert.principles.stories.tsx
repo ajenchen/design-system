@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Alert } from './alert'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Alert/設計原則',
@@ -16,13 +16,13 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>稍後還要處理的問題，留在受影響的內容旁。付款失敗時，讓人回到帳務頁仍看得到補繳期限。</p>
+        <DocText>稍後還要處理的問題，留在受影響的內容旁。付款失敗時，讓人回到帳務頁仍看得到補繳期限。</DocText>
         <Alert variant="error" title="訂閱扣款失敗" description="請在 7 天內更新付款方式，以免工作區暫停使用。" />
-        <p>所有頁面都受影響時，把公告<StoryLink kind="Design System/Components/Alert/展示" name="固定顯示">放在頁首下方</StoryLink>。平常用淺底，服務中斷等急事才用實心底色，每頁最多一則。</p>
+        <DocText>所有頁面都受影響時，把公告<StoryLink kind="Design System/Components/Alert/展示" name="固定顯示">放在頁首下方</StoryLink>。平常用淺底，服務中斷等急事才用實心底色，每頁最多一則。</DocText>
       </UsageSection>
 
       <UsageSection kind="whenNot">
-        <p>只有一個欄位填錯時，用 FieldError 標在欄位下方。多項問題有同一個解法時，合併成一則通知，讓人一眼找到下一步。</p>
+        <DocText>只有一個欄位填錯時，用 FieldError 標在欄位下方。多項問題有同一個解法時，合併成一則通知，讓人一眼找到下一步。</DocText>
       </UsageSection>
 
       <UsageSection kind="siblings">

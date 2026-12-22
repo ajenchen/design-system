@@ -39,6 +39,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SELFTEST_STALE_MARKER } from '../lib/selftest-stale-marker.mjs'
+import { maskComments } from '../lib/source-comments.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const DS = 'packages/design-system/src'
@@ -358,7 +359,9 @@ function checkFilter(evaluateTree) {
 }
 
 // ── 消費端:真的呼叫這一支、舊形狀不在 ────────────────────────────────────────────────────────────────
-const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
+const stripComments = (src) => maskComments(src, { kind: 'tsx' })
+// 對照組(BL-817 同族):註解記號在字串裡、違規在後面看得到;註解裡的字看不到
+if (!stripComments("const accept = 'image/*'\nconst weekStartsOn = 1\n/* 說明 */").includes('weekStartsOn') || stripComments('// weekStartsOn\n/* weekStartsOn */').includes('weekStartsOn')) { console.error('✗ 對照組失效:剝註解的判法壞了'); process.exit(1) }
 const count = (src, needle) => src.split(needle).length - 1
 const IMPORT_FROM_LIB = /from '@\/design-system\/lib\/date-locale'/
 // 2026-12-03 BL-018:Calendar 本體拆檔(狀態與接線留在 calendar.tsx,其餘逐字搬到同資料夾的 @internal 檔;例:Home / End 的 startOfWeek / endOfWeek

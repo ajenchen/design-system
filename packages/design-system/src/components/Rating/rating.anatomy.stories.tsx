@@ -2,7 +2,7 @@ import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { Rating } from './rating'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { Desc, DocTable, H3, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -41,18 +41,15 @@ const SIZE_USE: Record<SizeKey, string> = {
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>星列與唯讀結果</H3>
-        <Desc>評分時有 max 顆整星，間距為 gap-1（4px）。唯讀時只留一顆星，旁邊顯示分數與選填的評論數。</Desc>
+    <ExampleStack>
+      <ExampleSection title="星列與唯讀結果" description="評分時有 max 顆整星，間距為 gap-1（4px）。唯讀時只留一顆星，旁邊顯示分數與選填的評論數。">
         <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
           <Rating defaultValue={4} size="lg" aria-label="為這次體驗評分" />
           <Rating value={4.7} count={12843} readOnly size="lg" aria-label="平均評分 4.7 星，共 5 星，12,843 則評論" />
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Props</H3>
+      <ExampleSection title="Props">
         <DocTable>
           <thead>
             <tr>
@@ -85,8 +82,8 @@ export const Overview = {
             ))}
           </tbody>
         </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -141,15 +138,15 @@ const InspectorInner = () => {
                 : `為這次體驗評分，目前 ${value} 星，共 5 星`}
             />
           </div>
-          <div className="text-caption text-fg-muted font-mono">
+          <SpecLabel as="div" className="font-mono">
             當前值：{value} / 5
-          </div>
+          </SpecLabel>
         </div>
 
         {/* Right panel */}
         <div className="w-[320px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
           </div>
 
           <div className="px-4 py-1">
@@ -227,67 +224,65 @@ export const Inspector = {
 export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-6">
-      <div>
-        <H3>星星與文字色彩</H3>
-        <Desc>滑鼠移過只改變亮起的星數。鍵盤聚焦時外框包住整排星星，停用時整排淡化。</Desc>
-      </div>
-      <DocTable align="middle">
-        <thead>
-          <tr>
-            <Th>State</Th>
-            <Th>預覽</Th>
-            <Th>Filled token</Th>
-            <Th>Empty token</Th>
-            <Th>額外視覺</Th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <Td mono>filled</Td>
-            <Td><Rating value={5} size="md" aria-label="滿分示意" /></Td>
-            <Td><TokenCell token="--warning" /></Td>
-            <Td>—</Td>
-            <Td>—</Td>
-          </tr>
-          <tr>
-            <Td mono>empty</Td>
-            <Td><Rating value={0} size="md" aria-label="零分示意" /></Td>
-            <Td>—</Td>
-            <Td><TokenCell token="--divider" /></Td>
-            <Td>—</Td>
-          </tr>
-          <tr>
-            <Td mono>readOnly(精簡版)</Td>
-            <Td><Rating value={4.7} count={12843} readOnly size="md" aria-label="平均評分 4.7 星，共 5 星，12,843 則評論" /></Td>
-            <Td><TokenCell token="--warning" /></Td>
-            <Td>—</Td>
-            <Td>數值 text-foreground · 評論數 text-fg-secondary</Td>
-          </tr>
-          <tr>
-            <Td mono>hover (interactive)</Td>
-            <Td><Rating defaultValue={3} size="md" aria-label="hover 範例" /></Td>
-            <Td><TokenCell token="--warning" /></Td>
-            <Td><TokenCell token="--divider" /></Td>
-            <Td>填色預覽至游標所在星</Td>
-          </tr>
-          <tr>
-            <Td mono>focus (keyboard)</Td>
-            <Td><Rating defaultValue={3} size="md" aria-label="focus 範例" /></Td>
-            <Td><TokenCell token="--warning" /></Td>
-            <Td><TokenCell token="--divider" /></Td>
-            <Td>outline: 2px solid var(--ring),往外 2px(全域 :focus-visible 規則,無 class)</Td>
-          </tr>
-          <tr>
-            <Td mono>disabled</Td>
-            <Td><Rating value={3} disabled size="md" aria-label="disabled 範例" /></Td>
-            <Td><TokenCell token="--warning" /></Td>
-            <Td><TokenCell token="--divider" /></Td>
-            <Td>opacity-disabled · pointer-events-none</Td>
-          </tr>
-        </tbody>
-      </DocTable>
-    </div>
+    <ExampleStack>
+      <ExampleSection title="星星與文字色彩" description="滑鼠移過只改變亮起的星數。鍵盤聚焦時外框包住整排星星，停用時整排淡化。">
+        <DocTable align="middle">
+          <thead>
+            <tr>
+              <Th>State</Th>
+              <Th>預覽</Th>
+              <Th>Filled token</Th>
+              <Th>Empty token</Th>
+              <Th>額外視覺</Th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <Td mono>filled</Td>
+              <Td><Rating value={5} size="md" aria-label="滿分示意" /></Td>
+              <Td><TokenCell token="--warning" /></Td>
+              <Td>—</Td>
+              <Td>—</Td>
+            </tr>
+            <tr>
+              <Td mono>empty</Td>
+              <Td><Rating value={0} size="md" aria-label="零分示意" /></Td>
+              <Td>—</Td>
+              <Td><TokenCell token="--divider" /></Td>
+              <Td>—</Td>
+            </tr>
+            <tr>
+              <Td mono>readOnly(精簡版)</Td>
+              <Td><Rating value={4.7} count={12843} readOnly size="md" aria-label="平均評分 4.7 星，共 5 星，12,843 則評論" /></Td>
+              <Td><TokenCell token="--warning" /></Td>
+              <Td>—</Td>
+              <Td>數值 text-foreground · 評論數 text-fg-secondary</Td>
+            </tr>
+            <tr>
+              <Td mono>hover (interactive)</Td>
+              <Td><Rating defaultValue={3} size="md" aria-label="hover 範例" /></Td>
+              <Td><TokenCell token="--warning" /></Td>
+              <Td><TokenCell token="--divider" /></Td>
+              <Td>填色預覽至游標所在星</Td>
+            </tr>
+            <tr>
+              <Td mono>focus (keyboard)</Td>
+              <Td><Rating defaultValue={3} size="md" aria-label="focus 範例" /></Td>
+              <Td><TokenCell token="--warning" /></Td>
+              <Td><TokenCell token="--divider" /></Td>
+              <Td>outline: 2px solid var(--ring),往外 2px(全域 :focus-visible 規則,無 class)</Td>
+            </tr>
+            <tr>
+              <Td mono>disabled</Td>
+              <Td><Rating value={3} disabled size="md" aria-label="disabled 範例" /></Td>
+              <Td><TokenCell token="--warning" /></Td>
+              <Td><TokenCell token="--divider" /></Td>
+              <Td>opacity-disabled · pointer-events-none</Td>
+            </tr>
+          </tbody>
+        </DocTable>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -298,42 +293,39 @@ export const ColorMatrix = {
 export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>星星尺寸與列高</H3>
-        <Desc>評分時以星高為準，唯讀時由文字行高撐開。Field 或表格決定列高。星與星、星與分數都間隔 4px。</Desc>
-      </div>
-
-      <DocTable align="middle">
-        <thead>
-          <tr>
-            <Th>Size</Th>
-            <Th>可以點:星 px</Th>
-            <Th>可以點:預覽</Th>
-            <Th>唯讀:星 / 字 / 間距</Th>
-            <Th>唯讀:預覽</Th>
-            <Th>使用情境</Th>
-          </tr>
-        </thead>
-        <tbody>
-          {SIZES.map((sz) => (
-            <tr key={sz}>
-              <Td mono>{sz}{sz === 'md' ? ' ★Field default' : ''}</Td>
-              <Td mono>{SIZE_PX[sz]}px · gap-1 (4px)</Td>
-              <Td>
-                <Rating defaultValue={4} size={sz} aria-label={`${sz} 尺寸示意，可以點的評分`} />
-              </Td>
-              <Td mono>{COMPACT[sz].star}px / {COMPACT[sz].text} / {COMPACT[sz].gap}</Td>
-              <Td>
-                <Rating value={4.5} count={892} readOnly size={sz} aria-label={`${sz} 尺寸示意，平均評分 4.5 星，共 5 星，892 則評論`} />
-              </Td>
-              <Td>{SIZE_USE[sz]}</Td>
+    <ExampleStack>
+      <ExampleSection title="星星尺寸與列高" description="評分時以星高為準，唯讀時由文字行高撐開。Field 或表格決定列高。星與星、星與分數都間隔 4px。">
+        <DocTable align="middle">
+          <thead>
+            <tr>
+              <Th>Size</Th>
+              <Th>可以點:星 px</Th>
+              <Th>可以點:預覽</Th>
+              <Th>唯讀:星 / 字 / 間距</Th>
+              <Th>唯讀:預覽</Th>
+              <Th>使用情境</Th>
             </tr>
-          ))}
-        </tbody>
-      </DocTable>
+          </thead>
+          <tbody>
+            {SIZES.map((sz) => (
+              <tr key={sz}>
+                <Td mono>{sz}{sz === 'md' ? ' ★Field default' : ''}</Td>
+                <Td mono>{SIZE_PX[sz]}px · gap-1 (4px)</Td>
+                <Td>
+                  <Rating defaultValue={4} size={sz} aria-label={`${sz} 尺寸示意，可以點的評分`} />
+                </Td>
+                <Td mono>{COMPACT[sz].star}px / {COMPACT[sz].text} / {COMPACT[sz].gap}</Td>
+                <Td>
+                  <Rating value={4.5} count={892} readOnly size={sz} aria-label={`${sz} 尺寸示意，平均評分 4.5 星，共 5 星，892 則評論`} />
+                </Td>
+                <Td>{SIZE_USE[sz]}</Td>
+              </tr>
+            ))}
+          </tbody>
+        </DocTable>
+      </ExampleSection>
 
-    </div>
+    </ExampleStack>
   ),
 }
 

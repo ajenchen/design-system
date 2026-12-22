@@ -1,4 +1,5 @@
 import * as React from "react"
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group"
 import { Circle } from "lucide-react"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -14,7 +15,6 @@ import { fieldWrapperStyles, fieldDisplayTextClass } from "@/design-system/compo
 import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
-import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 // ── RadioGroup view mode ────────────────────────────────────────────────────

@@ -80,6 +80,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SELFTEST_STALE_MARKER } from '../lib/selftest-stale-marker.mjs'
+import { maskComments } from '../lib/source-comments.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const CALENDAR_DIR = 'packages/design-system/src/components/Calendar'
@@ -697,7 +698,9 @@ function expectTime(lib, label, input, pieces, more) {
 }
 
 // ── 靜態(原始碼文字):住處、出口、禁寫固定毫秒、第一段不開 timeZone ─────────────────────────────────
-const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+const stripComments = (src) => maskComments(src, { kind: 'tsx' })
+// 對照組(BL-817 同族):註解記號在字串裡、違規在後面看得到;註解裡的字看不到
+if (!stripComments("const accept = 'image/*'\nconst day = 86400000\n/* 說明 */").includes('86400000') || stripComments('// 86400000\n/* 86400000 */').includes('86400000')) { console.error('✗ 對照組失效:剝註解的判法壞了'); process.exit(1) }
 function checkStatic(source, indexSource) {
   const bad = []
   const head = source.split('\n').slice(0, 10).join('\n')

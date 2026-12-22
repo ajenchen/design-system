@@ -4,7 +4,8 @@
  * renders redline overlay.
  */
 import { addons } from 'storybook/preview-api'
-import { componentsReady, identify, loadComponents } from './utils/component'
+import { componentsFailed, componentsReady, identify, loadComponents } from './utils/component'
+import { sameBox } from './utils/dom-geometry'
 import { measureSpec } from './utils/spec'
 import { readSources } from './utils/token-reverse-lookup'
 import { measureSpacing, neighbors } from './utils/spacing'
@@ -223,6 +224,27 @@ const motionEvents = [
   'animationcancel',
 ]
 
+// The export map pulls in the whole design system. Answer the reader first and
+// load it once the browser is idle: right after a pick, or when hovering pauses.
+let namesAsked = false
+let namesTimer = 0
+function askNames() {
+  if (namesAsked || componentsReady()) return
+  clearTimeout(namesTimer)
+  namesTimer = window.setTimeout(() => {
+    if (mode === 'off' || namesAsked) return
+    namesAsked = true
+    whenIdle(() => void loadComponents().then(requestRefresh))
+  }, mode === 'pin' ? 0 : 300)
+}
+// Safari has no idle callback.
+const whenIdle = (run: () => void) =>
+  'requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 1000 }) : setTimeout(run, 50)
+
+const comparedWith = (el: Element) =>
+  previewLayer?.parentElement === el.parentElement && previewLayer?.getClientRects().length ? previewLayer : siblingHoverEl
+
+let lastRead: { el: Element; sources: ReturnType<typeof readSources> } | undefined
 function refresh(previous?: ReturnType<typeof readSources>) {
   cancelAnimationFrame(motionFrame)
   motionFrame = 0
@@ -236,12 +258,11 @@ function refresh(previous?: ReturnType<typeof readSources>) {
     siblingHoverEl = null
   }
   const sources = previous ?? readSources(el)
+  lastRead = { el, sources }
   const payload = build(el, sources)
+  if (payload.layers && !componentsReady()) payload.layers.names = componentsFailed() ? 'failed' : 'loading'
   if (previewLayer && !targets.has(layerKey(previewLayer))) previewLayer = null
-  const peer =
-    previewLayer?.parentElement === el.parentElement && previewLayer?.getClientRects().length
-      ? previewLayer
-      : siblingHoverEl
+  const peer = comparedWith(el)
   const box = payload.layers?.path.at(-1)?.box
   if (!box) {
     payload.contentRect = undefined
@@ -258,6 +279,7 @@ function refresh(previous?: ReturnType<typeof readSources>) {
     }
   }
   channel.emit(EVENTS.INSPECT, payload)
+  askNames()
   if (!measures) clearOverlay()
   else paint(el, peer, measures)
   drawHotmap()
@@ -320,8 +342,43 @@ function requestRefresh() {
   })
 }
 
+// Scrolling moves layers but changes no style. Follow with the outline only and
+// update the panel once it settles, instead of matching every rule each frame.
+let scrollFrame = 0
+let settled = 0
+function settle() {
+  clearTimeout(settled)
+  settled = window.setTimeout(requestRefresh, 120)
+}
+function onScroll() {
+  if (!(pinnedEl ?? hoverEl)) return
+  settle()
+  scrollFrame ||= requestAnimationFrame(() => {
+    scrollFrame = 0
+    const target = pinnedEl ?? hoverEl
+    if (mode === 'off' || pendingFrame || !target) return
+    if (!hasLayer(target)) return refresh()
+    if (!target.getClientRects().length) return
+    const peer = comparedWith(target)
+    const measures = measureSpacing(target, peer)
+    paint(target, peer, measures)
+    drawHotmap()
+    drawLayerPreview(measures.other && previewLayer === peer ? null : previewLayer)
+  })
+}
+
 // 釘選後換頁、卸載、切換主題或調整內容不一定會觸發 window resize。
-const resize = new ResizeObserver(requestRefresh)
+// Observing reports the current size once. That is not a change.
+let sizes = new WeakMap<Element, string>()
+const resize = new ResizeObserver((entries) => {
+  let changed = false
+  for (const { target, contentRect } of entries) {
+    const size = contentRect.width + 'x' + contentRect.height
+    if (sizes.has(target) && sizes.get(target) !== size) changed = true
+    sizes.set(target, size)
+  }
+  if (changed) requestRefresh()
+})
 const mutations = new MutationObserver((records) => {
   const el = pinnedEl ?? hoverEl
   if (!el) return
@@ -364,6 +421,7 @@ function clearDetached() {
 
 function observe(el: Element) {
   resize.disconnect()
+  sizes = new WeakMap()
   resize.observe(el)
   if (el.parentElement) resize.observe(el.parentElement)
   adjacentLayers.clear()
@@ -435,7 +493,10 @@ function compareWith(target: Element | null) {
   if (siblingHoverEl === sibling) return
   siblingHoverEl = sibling
   observe(pinnedEl)
-  refresh()
+  // Only the measured neighbor changed. Answer with the rules already read and
+  // read them again once the pointer rests, in case hover restyled the layer.
+  refresh(lastRead?.el === pinnedEl ? lastRead.sources : undefined)
+  settle()
 }
 
 function onMouseOut(e: MouseEvent) {
@@ -556,18 +617,17 @@ function setMode(next: DevmodeMode) {
     document.removeEventListener('mouseover', onMouseOver, true)
     document.removeEventListener('mouseout', onMouseOut, true)
     document.removeEventListener('click', onClick, true)
-    window.removeEventListener('scroll', requestRefresh, true)
+    window.removeEventListener('scroll', onScroll, true)
     window.removeEventListener('resize', requestRefresh)
     clearSelection()
     return
   }
-  // Load the export map only for an inspector. Measurement never waits for it.
-  if (!componentsReady()) void loadComponents().then(requestRefresh)
+  namesAsked = false
   for (const name of guardEvents) document.addEventListener(name, guard, true)
   document.addEventListener('mouseover', onMouseOver, true)
   document.addEventListener('mouseout', onMouseOut, true)
   document.addEventListener('click', onClick, true)
-  window.addEventListener('scroll', requestRefresh, true)
+  window.addEventListener('scroll', onScroll, true)
   window.addEventListener('resize', requestRefresh)
   for (const name of motionEvents) document.addEventListener(name, onMotion, true)
   mutations.observe(document.documentElement, {
@@ -598,7 +658,7 @@ type CanvasPick = {
   deep: boolean
   repeatFrom?: { x: number; y: number }
   expectedName?: string
-  ancestor?: { tag: string; rect: InspectPayload['rect'] }
+  ancestor?: { tag: string; rect: InspectPayload['rect']; index: number; count: number }
 }
 
 channel.on(EVENTS.PICK_POINT, (point: CanvasPick) => {
@@ -615,19 +675,14 @@ channel.on(EVENTS.PICK_POINT, (point: CanvasPick) => {
   // A parent selected in the layer list can be completely covered by a
   // child. Search only the actual hit path and require the measured box.
   if (point.ancestor) {
-    const { tag, rect } = point.ancestor
-    const matches = elementPath(hit).filter(el => {
-      if (el.localName !== tag || !hasLayer(el)) return false
-      const box = el.getBoundingClientRect()
-      return (
-        Math.abs(box.x - rect.x) <= 1 &&
-        Math.abs(box.y - rect.y) <= 1 &&
-        Math.abs(box.width - rect.width) < 1 &&
-        Math.abs(box.height - rect.height) < 1
-      )
-    })
-    if (matches.length !== 1) return
-    target = matches[0]
+    // Nested wrappers often share one box. Their order tells them apart, and a
+    // different number of them means the prototype changed since the capture.
+    const { tag, rect, index, count } = point.ancestor
+    const matches = elementPath(hit).filter(
+      (el) => el.localName === tag && hasLayer(el) && sameBox(el.getBoundingClientRect(), rect),
+    )
+    if (matches.length !== count) return
+    target = matches[index]
   }
   // A replacement action can occupy exactly the same rectangle. Check any
   // visible action name captured with the frame, not private field contents.

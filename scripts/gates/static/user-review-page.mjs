@@ -120,6 +120,7 @@ import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ensureRuntimeEvidenceDirectory } from '../../lib/governance-runtime-evidence.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { verifyBuildManifest } from '../../lib/storybook-static-snapshot.mjs'
 import { PRODUCT_VISIBLE } from '../../tools/release-orchestrator.mjs'
 import { lastReleaseTag, resolveCurrentVersion } from './public-surface-invariant.mjs'
@@ -136,6 +137,7 @@ import {
 import {
   MANIFEST_RELATIVE, REVIEW_PAGE_FORMAT, REVIEW_PAGE_MAX_BYTES, REVIEW_PAGE_MAX_DATA_URIS, decisionAskProblems, emptyAiNotes, jargonProblems, layoutProblems, pageProblems, parseMarker, sizeProblems, skeletonDigest, themeProblems,
 } from '../../../packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const PKG = 'packages/design-system'
@@ -163,7 +165,7 @@ export function normalizeProse(text) {
 const POINTER_TOKEN = /`[^`\n]*`|「[^」\n]*」|\s+|[A-Za-z0-9_$.\-/@~#:[\]]+|[\s\S]/gu
 const HOOK_POINTER = /^`use[A-Z][A-Za-z0-9]*(?:\(\))?`$/
 const PATH_POINTER = /^`(?:\.{1,2}\/)*(?:[\w@.~-]+\/)+[\w@.~[\]-]+(?:#[^`\s]*)?`$|^`[\w.-]+\.(?:tsx?|mjs|cjs|js|mdx?|css|json)(?:#[^`\s]*)?`$|^(?:\.{1,2}\/)*(?:[\w-]+\/)*[\w.-]+\.spec\.md$/
-const POINTER_GLUE = /^(?:\s+|[()()、,,/])$/
+const POINTER_GLUE = /^(?:\s+|[()\uFF08\uFF09、,\uFF0C/])$/
 export const POINTER_DIFF_CELLS = 2e7
 const isPath = (tok) => PATH_POINTER.test(tok)
 // 只改路徑的三種寫法(2026-12-19 BL-465;0.1.0-beta.162 有 7 段只換了腳本路徑仍被當成內容變更):
@@ -318,49 +320,14 @@ export function paragraphAt(text, line) {
 }
 export const paragraphs = (text) => String(text).split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
 
-// JSX 字(元素之間的文字)裡的 // 與 /* 是字,不是註解(BL-465 同族;例 `<p>見 https://example.com/docs</p>`):舊的逐字掃描把那一行
-// `//` 之後當註解拿掉,後面的字改了也判成「只改註解」。哪裡是 JSX 字交給 TypeScript 自己的剖析器認(ScriptKind.TSX,與 tsc 同一支),
-// 不自己猜 `<` 是比較還是標籤;只在 .tsx / .jsx 才剖析,剖析器只在用到時載入。
-let typescript = null
-const loadTypescript = () => (typescript ??= createRequire(import.meta.url)('typescript'))
-/** 一份 .tsx / .jsx 原始碼裡每一段 JSX 字的 [起, 迄)(字元位置,與 String 索引一致)。 */
-export function jsxTextRanges(src) {
-  const ts = loadTypescript()
-  const file = ts.createSourceFile('x.tsx', String(src), ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX)
-  const out = []
-  const visit = (node) => { if (node.kind === ts.SyntaxKind.JsxText) out.push([node.pos, node.end]); ts.forEachChild(node, visit) }
-  visit(file)
-  return out.sort((x, y) => x[0] - y[0])
-}
 /** 這支檔要不要認 JSX 字(stripComments 的 jsx 選項;呼叫端帶路徑判)。 */
 export const hasJsx = (path) => /\.[jt]sx$/.test(String(path))
 /**
- * 拿掉 JS / TS / CSS 註解(字串裡的 // 與 /* 不算;jsx = true 時 JSX 字裡的也不算),空白併成一格。看不懂的寫法兩邊同樣處理,判不準時只會判成「有改」(上頁)。
+ * 拿掉 JS / TS / CSS 註解(判法只住 scripts/lib/source-comments.mjs:字串裡的 // 與 /* 不算;jsx = true 時 JSX 字裡的也不算,BL-465 / BL-817 同族),空白併成一格。
  * keepLines = 保留換行(區塊註解換成它佔的換行數),只把行內空白併成一格 —— 給要逐行比的呼叫端(eventOrStateChanges)。
  */
 export function stripComments(src, { css = false, keepLines = false, jsx = false } = {}) {
-  const s = String(src)
-  const texts = jsx && !css ? jsxTextRanges(s) : []
-  let r = 0
-  let out = ''
-  let i = 0
-  while (i < s.length) {
-    while (r < texts.length && texts[r][1] <= i) r++
-    if (r < texts.length && texts[r][0] <= i) { out += s.slice(i, texts[r][1]); i = texts[r][1]; continue }
-    const c = s[i]
-    const d = s[i + 1]
-    if (c === '/' && d === '*') { const j = s.indexOf('*/', i + 2); const end = j < 0 ? s.length : j + 2; out += keepLines ? '\n'.repeat((s.slice(i, end).match(/\n/g) ?? []).length) || ' ' : ' '; i = end; continue }
-    if (!css && c === '/' && d === '/') { const j = s.indexOf('\n', i); i = j < 0 ? s.length : j; continue }
-    if (c === '"' || c === "'" || (!css && c === '`')) {
-      let j = i + 1
-      while (j < s.length && s[j] !== c && !(s[j] === '\n' && c !== '`')) j += s[j] === '\\' ? 2 : 1
-      out += s.slice(i, j + 1)
-      i = j + 1
-      continue
-    }
-    out += c
-    i++
-  }
+  const out = maskComments(String(src), { kind: css ? 'css' : jsx ? 'tsx' : 'ts' })
   return keepLines ? out.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).join('\n') : out.replace(/\s+/g, ' ').trim()
 }
 
@@ -1260,7 +1227,7 @@ export function plainTitleOf(entry) {
   const plain = (text) => !jargonProblems(`<p>${esc(text)}</p>`).length
   const firstPlain = () => {
     for (const text of [entry?.note, entry?.do, entry?.reason]) {
-      const first = String(text ?? '').split(/[。;;]/)[0].trim()
+      const first = String(text ?? '').split(/[。;\uFF1B]/)[0].trim()
       if (first && plain(first)) return first.length > 60 ? `${first.slice(0, 60)}…` : first
     }
     return null
@@ -1365,7 +1332,7 @@ export function interactFilesFrom({ candidates, readBase, readHead, shots }) {
  *(與 docs-only 判「說明頁排版標籤」同一份),檔名取 head 的 stories-helpers,chunk = assets/<檔名>-<hash>.js。
  */
 function docLayoutChunks(staticDir, headSha) {
-  const files = mustGit(['ls-tree', '-r', '--name-only', headSha, '--', `${PKG}/src/stories-helpers`], 'stories-helpers').split('\n').filter((p) => DOC_LAYOUT_MODULES.test(p))
+  const files = splitNulPaths(mustGit(['ls-tree', '-r', '-z', '--name-only', headSha, '--', `${PKG}/src/stories-helpers`], 'stories-helpers')).filter((p) => DOC_LAYOUT_MODULES.test(p))
   const assets = readdirSync(join(staticDir, 'assets'))
   return files.flatMap((p) => {
     const stem = p.split('/').pop().replace(/\.tsx?$/, '')
@@ -2133,7 +2100,7 @@ export function buildContext({ base, head, sameMachineDir = null, backlogFile = 
 function shotMapAt(head) {
   const scenarios = JSON.parse(showAt(head)('scripts/data/visual-assertions.json') ?? 'null')?.scenarios
   if (!Array.isArray(scenarios)) throw new Error(`${head}:scripts/data/visual-assertions.json 讀不到(量不到不當成沒有)`)
-  const storyPaths = mustGit(['ls-tree', '-r', '--name-only', head, '--', `${PKG}/src`], 'story 清單').split('\n').filter((p) => /\.stories\.tsx$/.test(p))
+  const storyPaths = splitNulPaths(mustGit(['ls-tree', '-r', '-z', '--name-only', head, '--', `${PKG}/src`], 'story 清單')).filter((p) => /\.stories\.tsx$/.test(p))
   const files = storyPaths.map((p) => ({ path: p, source: showAt(head)(p) ?? '' }))
   const dirIndex = buildStoryTitleIndex(files)
   // 同一支 title 解析,值換成檔路徑(buildStoryTitleIndex 單檔呼叫拿到該檔的 slug)
@@ -2346,6 +2313,7 @@ function selftest() {
     eq(stripComments(jsxA) === stripComments(jsxB), true, '對照組:不認 JSX 字(舊行為)→ 判成只改註解')
     eq(stripComments('const A = () => <div>{/* 舊 */}<b>x</b></div> // 舊', { jsx: true }), stripComments('const A = () => <div>{/* 新 */}<b>x</b></div> // 新', { jsx: true }), 'JSX 運算式與行尾註解照拿掉')
     eq(stripComments('<p>a /* b */ c</p>', { jsx: true }).includes('/* b */'), true, 'JSX 字裡的 /* 留著')
+    eq(stripComments("const r = /\\/\\//g; const c = 'bg-a'") === stripComments("const r = /\\/\\//g; const c = 'bg-b'"), false, '正規式裡的 // 後面改了 → 有改(BL-817 同族)')
     const run = (b, h) => classify({ candidates: [{ id: `file:${ANAT}`, type: 'file', path: ANAT }], rows: rowsWith({ skip: 'text-only' }, [ANAT]), ctx: ctx({ readBase: () => b, readHead: () => h }) }).candidates[0].verdict
     eq(run(jsxA, jsxB), 'show', 'text-only:JSX 字改了 → 上頁')
     eq(run(jsxA.replace('\n', ' // 舊註解\n'), jsxA.replace('\n', ' // 新註解\n')), 'skip', '對照組:只改行尾註解 → 不上頁')

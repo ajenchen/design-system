@@ -174,20 +174,58 @@ expect_silent "13. P4 nearmiss <LinkInput value={url}> → silent"
 
 # ── P6 overlay(.stories.tsx scope-gated;prod tsx 不攔)────────────────────────
 
-# 17. POSITIVE:story 用 Dialog overlay 無 defaultOpen → BLOCK
+# 17. POSITIVE:story 用非模態浮層、沒有開啟狀態 → BLOCK
 # 標記要指到真的存在的範例(0.1.0-beta.168 BL-715 起驗目標;舊夾具 x.stories.tsx#Default 不存在、\n 是字面值黏在 export 名後面)
-run_hook "$STORY_TSX" '// @story-baseline: @qijenchen/design-system/components/Dialog/dialog.stories.tsx#Default
-export const S = () => <DS.Dialog><DS.DialogContent>內容</DS.DialogContent></DS.Dialog>'
-expect_block "17. P6 story <Dialog> 無 defaultOpen → BLOCK"
+P6_BASE='// @story-baseline: @qijenchen/design-system/components/Dialog/dialog.stories.tsx#Default'
+for overlay in Popover Tooltip DropdownMenu; do
+  run_hook "$STORY_TSX" "$P6_BASE
+export const S = () => <DS.$overlay><DS.${overlay}Content>內容</DS.${overlay}Content></DS.$overlay>"
+  expect_block "17. P6 story <$overlay> 無 defaultOpen → BLOCK" "Story uses <$overlay> without defaultOpen"
+done
+
+# 17b. NEGATIVE:模態浮層要讀者操作後才開(story-rules.md「預設開啟的模態浮層 story」;BL-818)→ 關著的 Dialog / Sheet 不擋
+for overlay in Dialog Sheet; do
+  run_hook "$STORY_TSX" "$P6_BASE
+export const S = () => <DS.$overlay><DS.${overlay}Content>內容</DS.${overlay}Content></DS.$overlay>"
+  expect_silent "17b. P6 story 關著的模態 <$overlay> → silent"
+done
+
+# 17c–17g. 寫入後的 Edit 只收到片段(BL-818):開啟狀態在磁碟上的整檔裡就不擋,整檔也沒有、或只在註解裡提到照擋
+P6_DISK_STORY="$TMP_DIR/apps/web/src/P6.stories.tsx"; mkdir -p "$(dirname "$P6_DISK_STORY")"
+run_p6_edit() { # $1 = 磁碟上的整檔 $2 = 這次的片段 $3 = 事件 $4 = 工具
+  printf '%s\n' "$1" > "$P6_DISK_STORY"
+  STDERR_TEXT=$(jq -n --arg fp "$P6_DISK_STORY" --arg c "$2" --arg e "$3" --arg t "${4:-Edit}" \
+    '{hook_event_name:$e,tool_name:$t,tool_input:{file_path:$fp,new_string:$c}}' | bash "$HOOK" 2>&1 >/dev/null) && EXIT=0 || EXIT=$?
+}
+P6_EDIT_TAG="$P6_BASE
+  <DS.Popover"
+P6_OPEN_FILE="$P6_BASE
+export const S = () => (
+  <DS.Popover
+    defaultOpen
+  ><DS.PopoverContent>內容</DS.PopoverContent></DS.Popover>
+)"
+P6_CLOSED_FILE="${P6_OPEN_FILE/    defaultOpen/    modal={false\}}"
+run_p6_edit "$P6_OPEN_FILE" "$P6_EDIT_TAG" PostToolUse
+expect_silent "17c. P6 Edit 片段沒有 defaultOpen、整檔有 → silent"
+run_p6_edit "$P6_OPEN_FILE" "$P6_EDIT_TAG" PostToolUse MultiEdit
+expect_silent "17d. P6 MultiEdit 同一情況 → silent"
+run_p6_edit "$P6_CLOSED_FILE" "$P6_EDIT_TAG" PostToolUse
+expect_block "17e. P6 Edit 片段與整檔都沒有開啟狀態 → BLOCK" "Story uses <Popover> without defaultOpen"
+run_p6_edit "$P6_CLOSED_FILE
+// 這一則刻意不寫 defaultOpen" "$P6_EDIT_TAG" PostToolUse
+expect_block "17f. P6 整檔只在註解裡提到 defaultOpen → BLOCK" "Story uses <Popover> without defaultOpen"
+run_p6_edit "$P6_OPEN_FILE" "$P6_EDIT_TAG" PreToolUse
+expect_block "17g. P6 寫入前磁碟上還是舊檔,不拿來放行 → BLOCK" "Story uses <Popover> without defaultOpen"
 
 # 18. NEGATIVE over-broad guard:同 overlay 在 prod .tsx(非 story)→ silent
-run_hook "$PROD_TSX" 'export const S = () => <DS.Dialog><DS.DialogContent>內容</DS.DialogContent></DS.Dialog>'
-expect_silent "18. P6 prod .tsx <Dialog>(非 story scope)→ silent"
+run_hook "$PROD_TSX" 'export const S = () => <DS.Popover><DS.PopoverContent>內容</DS.PopoverContent></DS.Popover>'
+expect_silent "18. P6 prod .tsx <Popover>(非 story scope)→ silent"
 
-# 19. NEGATIVE:story Dialog 有 defaultOpen(canonical visual-snapshot 用法)→ silent
+# 19. NEGATIVE:story Popover 有 defaultOpen(canonical visual-snapshot 用法)→ silent
 run_hook "$STORY_TSX" '// @story-baseline: @qijenchen/design-system/components/Dialog/dialog.stories.tsx#Default
-export const S = () => <DS.Dialog defaultOpen><DS.DialogContent>內容</DS.DialogContent></DS.Dialog>'
-expect_silent "19. P6 nearmiss story <Dialog defaultOpen> → silent"
+export const S = () => <DS.Popover defaultOpen><DS.PopoverContent>內容</DS.PopoverContent></DS.Popover>'
+expect_silent "19. P6 nearmiss story <Popover defaultOpen> → silent"
 
 # ── Edit field-path 契約(new_string 而非 content)────────────────────────────
 
@@ -979,6 +1017,44 @@ expect_block "84b. C28 DataTable 欄 cell 回傳 '—' → BLOCK" '空值自己�
 run_hook "$PROD_TSX" "import { DescriptionItem } from '@qijenchen/design-system'
 export const D = () => <><DescriptionItem label=\"Owner\">{owner}</DescriptionItem><span>{note ?? 'N/A'}</span></>"
 expect_silent "84c. C28 傳原值、一般內文 <span> 的 N/A → 不報"
+KIND_OPTIONS="const KINDS: SelectOption[] = [{ value: 'home', label: '住家 [1]' }, { value: 'n/a', label: '不適用' }]"
+for picked in "<Select defaultValue=\"n/a\" options={[{ value: 'n/a', label: '不適用' }]} />" \
+  "<Select value={kind ?? 'n/a'} options={KINDS} />" \
+  "<Select value={kind ?? 'n/a'} groups={[{ label: '其他', options: [{ value: 'n/a', label: '不適用' }] }]} />" \
+  "<Combobox value={kinds ?? ['n/a']} options={KINDS} onChange={setKinds} />" \
+  "<SelectMenu value={kind ?? 'n/a'} options={KINDS}><Button>類別</Button></SelectMenu>" \
+  "<ChipGroup defaultValue=\"n/a\"><Chip value=\"n/a\">不適用</Chip></ChipGroup>"; do
+  run_hook "$PROD_TSX" "import { Button, Select, Combobox, SelectMenu, Chip, ChipGroup, type SelectOption } from '@qijenchen/design-system'
+$KIND_OPTIONS
+export const D = () => $picked"
+  expect_silent "84d. C28 選項的識別值 n/a $picked → 不報"
+done
+for shown in "<Select value={owner ?? 'N/A'} options={PEOPLE} />" "<Select value={owner ?? 'N/A'} options={KINDS} />" "<Combobox value={owners ?? ['—']} options={[{ value: 'a', label: '—' }]} />"; do
+  run_hook "$PROD_TSX" "import { Select, Combobox, type SelectOption } from '@qijenchen/design-system'
+$KIND_OPTIONS
+const PEOPLE = [{ value: 'a', label: 'N/A' }]
+export const D = () => $shown"
+  expect_block "84d1. C28 選項裡沒有這個值 $shown → BLOCK" '空值自己寫'
+done
+run_hook "$PROD_TSX" "import { SelectionItem, RadioGroupItem } from '@qijenchen/design-system'
+export const D = () => <SelectionItem control={<RadioGroupItem value=\"n/a\" />} label=\"不適用\" />"
+expect_silent "84d2. C28 單選的識別值 n/a → 不報"
+run_hook "$PROD_TSX" "import { Input, Select } from '@qijenchen/design-system'
+export const D = () => <><Select options={[{ value: 'none', label: '不適用' }]} /><Input value={owner ?? 'N/A'} /></>"
+expect_block "84e. C28 欄位顯示值寫 'N/A' → BLOCK" '空值自己寫'
+for shown in "<StatItem label=\"Owner\" value={owner ?? '—'} />" "<InfoItem value=\"N/A\" />" "<MetricContent value={owner ?? 'N/A'} />"; do
+  run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
+const show = ({ value }) => <span>{value}</span>
+const StatItem = show, InfoItem = show, MetricContent = show
+export const D = () => <><Button>編輯</Button>$shown</>"
+  expect_block "84f. C28 名字像選項的顯示元件 $shown → BLOCK" '空值自己寫'
+done
+run_hook "$PROD_TSX" "import { Input, Select, Chip } from '@qijenchen/design-system'
+export const D = () => <><Select value={kind} options={[{ value: 'N/A', label: '不適用' }]} /><Chip value=\"N/A\">不適用</Chip><Input value={owner ?? 'N/A'} /></>"
+expect_block "84g. C28 同檔有同名選項,欄位顯示值照判 → BLOCK" '空值自己寫'
+run_hook "$PROD_TSX" "import { Tabs, TabsTrigger, TabsContent, SegmentedControl, SegmentedControlItem } from '@qijenchen/design-system'
+export const D = () => <><Tabs value={tab ?? 'n/a'}><TabsTrigger value=\"n/a\">不適用</TabsTrigger><TabsContent value=\"n/a\">x</TabsContent></Tabs><SegmentedControl defaultValue=\"n/a\"><SegmentedControlItem value=\"n/a\">不適用</SegmentedControlItem></SegmentedControl></>"
+expect_silent "84h. C28 分頁、分段的識別值 n/a → 不報"
 # C29 送出鈕手寫 trim 停用條件
 run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
 export const S = () => <Button type=\"submit\" disabled={!title.trim()}>建立</Button>"
@@ -1098,6 +1174,10 @@ run_hook "$PROD_TSX" "export const A = () => (
 expect_block "90a. style 文字色 hex,指出行號" '第 2 行'
 run_hook "$PROD_TSX" "export const A = ({ on }: P) => <p style={{ display: 'flex', backgroundColor: on ? 'rgb(1, 2, 3)' : undefined }}>x</p>"
 expect_block "90b. 三元式其中一邊寫死 rgb" 'style={{ … }} 寫死色值'
+run_hook "$PROD_TSX" "export const A = ({ hue, a }: P) => <p style={{ backgroundColor: \`hsl(\${hue} 58% 50%)\`, color: \`rgba(0, 0, 0, \${a})\` }}>x</p>"
+expect_silent "90b2. 含插值的樣板字串(資料帶進來的顏色)→ silent"
+run_hook "$PROD_TSX" "export const A = () => <p style={{ backgroundColor: \`hsl(210 58% 50%)\` }}>x</p>"
+expect_block "90b3. 沒有插值的樣板字串 = 寫死" 'style={{ … }} 寫死色值'
 run_hook "$PROD_TSX" "export const A = () => <p style={{ fontSize: 13 }}>x</p>"
 expect_silent "90c. style 字級由 typography-inline-style 擋,這裡不重報"
 run_hook "$PROD_TSX" "// style={{ color: '#fff' }}
@@ -1106,6 +1186,47 @@ expect_silent "90d. 資料帶進來的顏色、token、註解、內文的 #1024"
 run_hook "$PROD_TSX" "// @ds-misuse-allow: external print palette
 export const A = () => <p style={{ color: '#111' }}>x</p>"
 expect_silent "90e. 既有檔案豁免"
+
+# C32 疊放層級 / C33 動畫時間(2026-12-22,BL-732)。判法的細格在 scripts/tests/test-setup-governance.mjs,這裡只守接線、放行與訊息
+run_hook "$PROD_TSX" 'export const A = () => <div className="fixed inset-0 z-50">x</div>'
+expect_block "91a. 蓋整頁的 z-50 → 擋,指出行號" '第 1 行 z-50'
+run_hook "$PROD_TSX" 'export const A = () => <div className="fixed inset-0 z-50">x</div>'
+expect_block "91a2. 訊息給得出三條路" '@layer-allow:'
+run_hook "$PROD_TSX" 'export const A = () => <div className="relative isolate"><i className="absolute z-[999]" /><b className="absolute z-10" /></div>'
+expect_silent "91b. isolate 裡隨便排、20 以內 → 放行"
+run_hook "$PROD_TSX" 'export const A = () => <Popover><PopoverContent><i className="absolute z-50" /></PopoverContent></Popover>'
+expect_silent "91c. DS 浮層裡面自由疊 → 放行"
+run_hook "$PROD_TSX" 'export const A = () => <PopoverContent className="z-[70] p-2">x</PopoverContent>'
+expect_block "91d. 改 DS 浮層自己的層級 → 擋" '改了 DS 浮層自己的層級'
+run_hook "$PROD_TSX" 'export const A = () => (
+  // @layer-allow: 全頁編輯器要蓋過 AI agent 浮層
+  <div className="fixed inset-0 z-[46]">x</div>
+)'
+expect_silent "91e. 上一行寫了理由 → 放行"
+run_hook "$PROD_TSX" 'export const A = () => <div className="transition-colors duration-700">x</div>'
+expect_block "91f. DS 沒有的時長 → 擋,指名 token" 'duration-[var(--motion-duration-overlay)]'
+run_hook "$PROD_TSX" 'export const A = () => <div className="transition-colors duration-150 hover:duration-[var(--motion-duration-surface)]"><i className="animate-[blink_1s_infinite]" /></div>'
+expect_silent "91g. DS 的時長、token、一直重複的動畫 → 放行"
+run_hook "$PROD_TSX" 'export const A = () => <div className="duration-700" /* @motion-allow: 定位後的底色要停久一點 */>x</div>'
+expect_silent "91h. 同一行寫了理由 → 放行"
+run_hook "$PROD_CSS" '.a { position: fixed; z-index: 50; transition: opacity .3s; }'
+expect_block "91i. .css 的 z-index" 'z-index: 50'
+run_hook "$PROD_CSS" '.a { isolation: isolate; } .a .b { z-index: 90; transition: opacity .15s; }'
+expect_silent "91j. .css 有 isolation 圈住、DS 的時長 → 放行"
+run_hook "$PROD_TSX" '<div className="absolute z-50" />' Edit
+expect_silent "91k. 片段看不到外層容器,留待整檔驗"
+run_hook "$PROD_TSX" 'export const A = ({ open }) => <div style={{ position: "fixed", zIndex: open ? 1000 : 1 }}>x</div>'
+expect_block "91l. style 條件式裡的層級(快篩要讓它進來)" 'zIndex: 1000'
+run_hook "$PROD_CSS" '.a {
+  transition:
+    opacity 0.4s ease;
+}'
+expect_block "91m. .css 換行寫的時長(快篩要讓它進來)" 'opacity 0.4s ease'
+run_hook "$PROD_TSX" 'export const A = () => (
+  /** @layer-allow: 全頁白板要蓋過側欄 */
+  <div className="fixed inset-0 z-[46]">x</div>
+)'
+expect_silent "91n. JSDoc 形式的理由 → 放行"
 
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

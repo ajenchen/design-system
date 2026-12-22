@@ -17,8 +17,9 @@ import {
   type CategoricalHue,
 } from '@/design-system/tokens/categorical-color'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
-import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { DocTable, PropGroupTitle, PropRow, SpecLabel, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
+import { DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 // 量測頁的人員頭像也帶名片(avatar.spec.md「Avatar HoverCard 原則」適用範圍無例外;登記簿 B21「我說所有」):名片讀共用名錄,
 // 名片裡的頭像與觸發點是同一張臉(或同樣沒有圖)。實體頭像(icon / 組織)照 avatar.spec.md:79 不接;沒有任何身分資料的頭像
@@ -76,13 +77,8 @@ function getTextSize(size: number): number {
   return Math.round(size * 0.5)
 }
 
-const Swatch = ({ value, size = 'md' }: { value: string; size?: 'sm' | 'md' }) => {
-  const s = size === 'sm' ? 'w-3 h-3' : 'w-4 h-4'
-  return <span className={`${s} rounded-md shrink-0 border border-black/10`} style={{ backgroundColor: `var(${value})` }} />
-}
-
 const TokenValue = ({ value }: { value: string }) => (
-  <span className="inline-flex items-center gap-2"><Swatch value={value} /><span>{value}</span></span>
+  <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
 )
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -92,7 +88,7 @@ const TokenValue = ({ value }: { value: string }) => (
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       {/* Anatomy - Three Modes */}
       <ExampleSection title="三種內容模式" description="同時提供多種內容時，依序採用圖片、圖示、姓名首字。">
         <div className="flex gap-8">
@@ -106,7 +102,7 @@ export const Overview = {
                 {el}
               </div>
               <div className="flex flex-col items-center gap-0.5">
-                <SpecLabel tone="secondary" className="font-mono font-semibold">{mode}</SpecLabel>
+                <SpecLabel className="font-mono font-medium">{mode}</SpecLabel>
                 <SpecLabel className="text-center max-w-40">{desc}</SpecLabel>
               </div>
             </div>
@@ -154,7 +150,7 @@ export const Overview = {
             </tbody>
           </DocTable>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -242,14 +238,14 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-caption">
+            <SpecLabel as="div" className="flex items-center gap-4">
               {[{ c: Z.container, l: '容器' }, { c: Z.content, l: '內容' }].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}
-            </div>
+            </SpecLabel>
             <div className="flex items-center">
               <div className="flex items-center justify-center overflow-hidden"
                 style={{
@@ -285,14 +281,14 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={`${size}px`} value="width = height" /></div>
               </div>
             </div>
-            <SpecLabel as="p">容器為示意比例，實際尺寸由 size prop 決定</SpecLabel>
+            <ExampleCaption>容器為示意比例，實際尺寸由 size prop 決定</ExampleCaption>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
           </div>
 
           {/* LAYOUT */}
@@ -352,9 +348,9 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="色彩對照表" description="比較淺底與實底的圖示、首字和背景色。照片不使用底色。" />
-
-    {/* Subtle */}
+      <ExampleSection title="色彩對照表" description="比較淺底與實底的圖示、首字和背景色。照片不使用底色。">
+        {/* Subtle */}
+      </ExampleSection>
     <ExampleSection title="Subtle（預設）">
       <DocTable align="middle">
           <thead>
@@ -380,14 +376,14 @@ export const ColorMatrix = {
                   </Td>
                   <Td>
                     <span className="inline-flex items-center gap-2">
-                      <Swatch value={tokens.bg} />
-                      <SpecLabel tone="secondary" className="font-mono">{tokens.bg}</SpecLabel>
+                      <Swatch value={tokens.bg} size="md" />
+                      <SpecLabel className="font-mono">{tokens.bg}</SpecLabel>
                     </span>
                   </Td>
                   <Td>
                     <span className="inline-flex items-center gap-2">
-                      <Swatch value={tokens.text} />
-                      <SpecLabel tone="secondary" className="font-mono">{tokens.text}</SpecLabel>
+                      <Swatch value={tokens.text} size="md" />
+                      <SpecLabel className="font-mono">{tokens.text}</SpecLabel>
                     </span>
                   </Td>
                 </tr>
@@ -423,12 +419,12 @@ export const ColorMatrix = {
                   </Td>
                   <Td>
                     <span className="inline-flex items-center gap-2">
-                      <Swatch value={tokens.bg} />
-                      <SpecLabel tone="secondary" className="font-mono">{tokens.bg}</SpecLabel>
+                      <Swatch value={tokens.bg} size="md" />
+                      <SpecLabel className="font-mono">{tokens.bg}</SpecLabel>
                     </span>
                   </Td>
                   <Td>
-                    <SpecLabel tone="secondary" className="font-mono">{tokens.text}</SpecLabel>
+                    <SpecLabel className="font-mono">{tokens.text}</SpecLabel>
                   </Td>
                 </tr>
               )
@@ -448,72 +444,72 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="尺寸對照表" description="以 px 指定 size，或用 fill 填滿父容器。圖示和首字會等比例縮放。" />
+      <ExampleSection title="尺寸對照表" description="以 px 指定 size，或用 fill 填滿父容器。圖示和首字會等比例縮放。">
+        {/* Token calculation table */}
+        <DocTable>
+            <thead>
+              <tr>
+                <Th>屬性</Th>
+                {PRESET_SIZES.map((s) => <Th key={s}>{s}px</Th>)}
+                <Th>公式</Th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <Td>容器尺寸</Td>
+                {PRESET_SIZES.map((s) => (
+                  <Td key={s} mono>
+                    <div className="text-fg-secondary">{s}px</div>
+                    <SpecLabel as="div">width = height</SpecLabel>
+                  </Td>
+                ))}
+                <Td mono><SpecLabel>= size</SpecLabel></Td>
+              </tr>
+              <tr>
+                <Td>Icon 尺寸</Td>
+                {PRESET_SIZES.map((s) => {
+                  const iPx = getIconSize(s)
+                  return (
+                    <Td key={s} mono>
+                      <div className="text-fg-secondary">{iPx}px</div>
+                      <SpecLabel as="div">{Math.round(iPx / s * 100)}%</SpecLabel>
+                    </Td>
+                  )
+                })}
+                <Td mono><SpecLabel>round_even(size x 0.6)</SpecLabel></Td>
+              </tr>
+              <tr>
+                <Td>Text 字體</Td>
+                {PRESET_SIZES.map((s) => {
+                  const textPx = getTextSize(s)
+                  return (
+                    <Td key={s} mono>
+                      <div className="text-fg-secondary">{textPx}px</div>
+                      <SpecLabel as="div">{Math.round(textPx / s * 100)}%</SpecLabel>
+                    </Td>
+                  )
+                })}
+                <Td mono><SpecLabel>round(size x 0.5)</SpecLabel></Td>
+              </tr>
+              <tr>
+                <Td>Border Radius (circle)</Td>
+                {PRESET_SIZES.map((s) => (
+                  <Td key={s} mono><div className="text-fg-secondary">9999px</div></Td>
+                ))}
+                <Td mono><SpecLabel>rounded-full</SpecLabel></Td>
+              </tr>
+              <tr>
+                <Td>Border Radius (square)</Td>
+                {PRESET_SIZES.map((s) => (
+                  <Td key={s} mono><div className="text-fg-secondary">4px</div></Td>
+                ))}
+                <Td mono><SpecLabel>rounded-md</SpecLabel></Td>
+              </tr>
+            </tbody>
+          </DocTable>
 
-    {/* Token calculation table */}
-    <DocTable>
-        <thead>
-          <tr>
-            <Th>屬性</Th>
-            {PRESET_SIZES.map((s) => <Th key={s}>{s}px</Th>)}
-            <Th>公式</Th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <Td>容器尺寸</Td>
-            {PRESET_SIZES.map((s) => (
-              <Td key={s} mono>
-                <div className="text-fg-secondary">{s}px</div>
-                <SpecLabel as="div">width = height</SpecLabel>
-              </Td>
-            ))}
-            <Td mono><SpecLabel>= size</SpecLabel></Td>
-          </tr>
-          <tr>
-            <Td>Icon 尺寸</Td>
-            {PRESET_SIZES.map((s) => {
-              const iPx = getIconSize(s)
-              return (
-                <Td key={s} mono>
-                  <div className="text-fg-secondary">{iPx}px</div>
-                  <SpecLabel as="div">{Math.round(iPx / s * 100)}%</SpecLabel>
-                </Td>
-              )
-            })}
-            <Td mono><SpecLabel>round_even(size x 0.6)</SpecLabel></Td>
-          </tr>
-          <tr>
-            <Td>Text 字體</Td>
-            {PRESET_SIZES.map((s) => {
-              const textPx = getTextSize(s)
-              return (
-                <Td key={s} mono>
-                  <div className="text-fg-secondary">{textPx}px</div>
-                  <SpecLabel as="div">{Math.round(textPx / s * 100)}%</SpecLabel>
-                </Td>
-              )
-            })}
-            <Td mono><SpecLabel>round(size x 0.5)</SpecLabel></Td>
-          </tr>
-          <tr>
-            <Td>Border Radius (circle)</Td>
-            {PRESET_SIZES.map((s) => (
-              <Td key={s} mono><div className="text-fg-secondary">9999px</div></Td>
-            ))}
-            <Td mono><SpecLabel>rounded-full</SpecLabel></Td>
-          </tr>
-          <tr>
-            <Td>Border Radius (square)</Td>
-            {PRESET_SIZES.map((s) => (
-              <Td key={s} mono><div className="text-fg-secondary">4px</div></Td>
-            ))}
-            <Td mono><SpecLabel>rounded-md</SpecLabel></Td>
-          </tr>
-        </tbody>
-      </DocTable>
-
-    {/* Visual preview */}
+        {/* Visual preview */}
+      </ExampleSection>
     <ExampleSection title="預覽">
       <DocTable align="middle">
           <thead>
@@ -587,7 +583,7 @@ const PRESENCE_LABEL = { online: '線上', busy: '忙碌', 'do-not-disturb': '�
 export const StateBehavior = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       <ExampleSection
         title="圖片失效時的顯示順序"
         description="即使已有照片，仍要提供 alt。缺少姓名時顯示的通用圖示無法辨識身分。"
@@ -633,13 +629,13 @@ export const StateBehavior = {
           <div key={s} className="flex flex-col items-center gap-2">
             {/* 名片的狀態跟頭像右下角的點同一個值,狀態訊息跟著狀態換(線上不寫休假);alt 帶狀態 = 讀屏念得到(avatar.spec.md「A11y 預設」) */}
             <Avatar size={40} src={demoPersonPhoto('Ada Chen', 80)} alt={`${ada.name}(${PRESENCE_LABEL[s]})`} status={s} hoverCard={samplePersonCard({ ...ada, status: s, statusMessage: PRESENCE_MESSAGE[s] })} />
-            <span className="text-caption text-fg-muted">{PRESENCE_LABEL[s]}</span>
+            <SpecLabel>{PRESENCE_LABEL[s]}</SpecLabel>
             <SpecLabel className="font-mono">{s}</SpecLabel>
           </div>
         ))}
       </div>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -648,13 +644,12 @@ export const StateBehavior = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <ul className="list-disc pl-5">
+    <ExampleSection title="無障礙設計" paragraph>
+      <TutorialList>
         <li>用 <code>alt</code> 提供姓名、組織或專案名稱。旁邊已寫出同一個名字時，才使用空字串。</li>
         <li>狀態點不會單獨朗讀。請把狀態寫入 <code>alt</code>，例如「陳冠霖（線上）」。未讀數由元件另行提供，不用重複填寫。</li>
         <li>帶名片的頭像可以用 Tab 聚焦並開啟預覽。頭像保留圖像語意，Enter 和空白鍵不會切換名片。</li>
-      </ul>
-    </div>
+      </TutorialList>
+    </ExampleSection>
   ),
 }

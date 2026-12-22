@@ -12,9 +12,9 @@ import { samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpe
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { AVATAR_SIZE, ICON_SIZE, blockAvatarSize } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/SelectionControl/設計規格',
@@ -63,16 +63,13 @@ const SIZE_SPECS: Record<
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>選項列結構</H3>
-        <Desc>選項控件在最前方，圖示或頭像放在控件與文字之間。單行列高對齊同尺寸的 Input。</Desc>
+    <ExampleStack>
+      <ExampleSection title="選項列結構" description="選項控件在最前方，圖示或頭像放在控件與文字之間。單行列高對齊同尺寸的 Input。">
         <Checkbox defaultChecked icon={Mail} label="讀取電子郵件地址" description="用於寄送登入通知" />
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>各部位的排列</H3>
-        <DocTable>
+      <ExampleSection title="各部位的排列">
+        <DocTable aria-label="各部位的排列表">
             <thead>
               <tr>
                 <Th>Slot</Th>
@@ -114,11 +111,10 @@ export const Overview: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>屬性速查</H3>
-        <DocTable>
+      <ExampleSection title="屬性速查">
+        <DocTable aria-label="SelectionItem 屬性表">
             <thead>
               <tr>
                 <Th>Prop</Th>
@@ -196,8 +192,8 @@ export const Overview: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -222,9 +218,8 @@ function SelectionInspector() {
   return (
     <div className="grid gap-8 max-w-5xl lg:grid-cols-[minmax(0,1fr)_320px]">
       <ExampleStack>
-        <div>
-          <H3>即時預覽</H3>
-          <div className="border border-divider rounded-md p-4 bg-muted">
+        <ExampleSection title="即時預覽">
+          <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
             <Checkbox
               size={size}
               defaultChecked
@@ -235,47 +230,43 @@ function SelectionInspector() {
               disabled={disabled}
             />
           </div>
-        </div>
+        </ExampleSection>
 
-        <div>
-          <H3>排列方式</H3>
-          <Desc>
+        <ExampleSection
+          title="排列方式"
+          description={<>
             勾選框、{prefix === 'none' ? '' : prefix === 'avatar' ? '頭像、' : '圖示、'}文字由左到右排列。
             {useBlock ? '有說明的大頭像和勾選框對齊兩行文字的中心。' : '以標籤第一行的中線對齊。'}
             {hasDesc && <>說明用 <code>{disabled ? 'text-fg-disabled' : 'text-fg-secondary'}</code>，字級 14px。</>}
-          </Desc>
-        </div>
+          </>}
+        />
       </ExampleStack>
 
       <ExampleStack>
-        <div>
-          <H3>尺寸</H3>
+        <ExampleSection title="尺寸">
           {/* 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項);取代手刻 pill:它靜止借 neutral-hover、hover 借 neutral-active(color.spec.md 成對 token 錯配) */}
           <SegmentedControl size="sm" aria-label="尺寸" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
             {SIZES.map((s) => <SegmentedControlItem key={s} value={s}>{s}</SegmentedControlItem>)}
           </SegmentedControl>
-        </div>
+        </ExampleSection>
 
-        <div>
-          <H3>前置內容</H3>
+        <ExampleSection title="前置內容">
           <SegmentedControl size="sm" aria-label="前置內容" value={prefix} onValueChange={(v) => setPrefix(v as 'none' | 'icon' | 'avatar')}>
             {(['none', 'icon', 'avatar'] as const).map((p) => <SegmentedControlItem key={p} value={p}>{p === 'none' ? '無' : p === 'icon' ? '圖示' : '頭像'}</SegmentedControlItem>)}
           </SegmentedControl>
-        </div>
+        </ExampleSection>
 
-        <div>
-          <H3>選項</H3>
+        <ExampleSection title="選項">
           {/* DS Checkbox 取代原生 checkbox(稽核 L054「有元件就用元件」);兩個開關是同一組選項 → <CheckboxGroup>,
               列距由 SelectionItem py 給、外層不加 gap(checkbox.spec.md「Canonical 鐵律:零外部 gap」) */}
           <CheckboxGroup aria-label="選項">
             <Checkbox size="sm" checked={hasDesc} onCheckedChange={(v) => setHasDesc(v === true)} label="顯示說明" />
             <Checkbox size="sm" checked={disabled} onCheckedChange={(v) => setDisabled(v === true)} label="停用" />
           </CheckboxGroup>
-        </div>
+        </ExampleSection>
 
-        <div>
-          <H3>規格值（標準密度）</H3>
-          <DocTable>
+        <ExampleSection title="規格值（標準密度）">
+          <DocTable aria-label="目前規格值表">
             <tbody>
               <tr>
                 <Td>單行高度</Td>
@@ -313,7 +304,7 @@ function SelectionInspector() {
               </tr>
             </tbody>
           </DocTable>
-        </div>
+        </ExampleSection>
       </ExampleStack>
     </div>
   )
@@ -326,14 +317,15 @@ function SelectionInspector() {
 export const PrefixAlignment: Story = {
   name: '圖示和頭像對齊哪一行',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>勾選框跟著圖示或頭像對齊</H3>
-        <Desc>
+    <ExampleStack>
+      <ExampleSection
+        title="勾選框跟著圖示或頭像對齊"
+        description={<>
           高度不超過 24px 時對齊第一行，較大的頭像有說明時才對齊兩行文字的中心。
           同組只要有人有說明，全組都用大頭像，沒有說明的列仍對齊第一行。下表依 sm、md、lg 排列。
-        </Desc>
-        <DocTable>
+        </>}
+      >
+        <DocTable aria-label="勾選框對齊方式表">
             <thead>
               <tr>
                 <Th>條件</Th>
@@ -347,38 +339,37 @@ export const PrefixAlignment: Story = {
                 <Td>圖示</Td>
                 <Td mono>{SIZES.map((s) => ICON_SIZE[s]).join(' / ')}px</Td>
                 <Td mono>inline</Td>
-                <Td mono>標籤第一行</Td>
+                <Td>標籤第一行</Td>
               </tr>
               <tr>
                 <Td>小頭像</Td>
                 <Td mono>{SIZES.map((s) => AVATAR_SIZE.inline[s]).join(' / ')}px</Td>
                 <Td mono>inline</Td>
-                <Td mono>標籤第一行</Td>
+                <Td>標籤第一行</Td>
               </tr>
               <tr>
                 <Td>大頭像（快速找，有說明）</Td>
                 <Td mono>{SIZES.map((s) => blockAvatarSize('scanning', s)).join(' / ')}px</Td>
                 <Td mono>block</Td>
-                <Td mono>兩行文字中心</Td>
+                <Td>兩行文字中心</Td>
               </tr>
               <tr>
                 <Td>大頭像（閱讀，有說明）</Td>
                 <Td mono>{SIZES.map((s) => blockAvatarSize('reading', s)).join(' / ')}px</Td>
                 <Td mono>block</Td>
-                <Td mono>兩行文字中心</Td>
+                <Td>兩行文字中心</Td>
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>同一人的兩種顯示方式（md）</H3>
+      <ExampleSection title="同一人的兩種顯示方式（md）">
         <div className="grid grid-cols-2 gap-6 max-w-4xl">
           <div className="flex flex-col gap-2">
-            <span className="text-footnote text-fg-muted font-mono">
+            <SpecLabel className="font-mono">
               姓名 · {AVATAR_SIZE.inline.md}px
-            </span>
-            <div className="border border-divider rounded-md p-4 bg-muted">
+            </SpecLabel>
+            <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
               <Checkbox
                 defaultChecked
                 avatar={{ src: demoPersonPhoto('Ada Chen', 48), alt: 'Ada Chen', color: 'indigo', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) }}
@@ -387,10 +378,10 @@ export const PrefixAlignment: Story = {
             </div>
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-footnote text-fg-muted font-mono">
+            <SpecLabel className="font-mono">
               姓名和職稱 · {blockAvatarSize('reading', 'md')}px
-            </span>
-            <div className="border border-divider rounded-md p-4 bg-muted">
+            </SpecLabel>
+            <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
               <Checkbox
                 defaultChecked
                 avatar={{ src: demoPersonPhoto('Ada Chen', 64), alt: 'Ada Chen', color: 'indigo', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) }}
@@ -400,19 +391,18 @@ export const PrefixAlignment: Story = {
             </div>
           </div>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>圖示不隨說明移動</H3>
+      <ExampleSection title="圖示不隨說明移動">
         <div className="grid grid-cols-2 gap-6 max-w-4xl">
-          <div className="border border-divider rounded-md p-4 bg-muted">
+          <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
             <Checkbox
               defaultChecked
               icon={Folder}
               label="存取 Drive 檔案"
             />
           </div>
-          <div className="border border-divider rounded-md p-4 bg-muted">
+          <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
             <Checkbox
               defaultChecked
               icon={Folder}
@@ -421,8 +411,8 @@ export const PrefixAlignment: Story = {
             />
           </div>
         </div>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -433,15 +423,12 @@ export const PrefixAlignment: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>尺寸與設計變數</H3>
-        <Desc>
-          下表列出標準密度的單行高度。上下內距依
-          <code className="font-mono text-footnote mx-1">py = (field-height - 1lh) / 2</code>
-          計算，與相同尺寸的輸入框對齊。
-        </Desc>
-        <DocTable>
+    <ExampleStack>
+      <ExampleSection
+        title="尺寸與設計變數"
+        description={<>下表列出標準密度的單行高度。上下內距依 <code>py = (field-height - 1lh) / 2</code> 計算，與相同尺寸的輸入框對齊。</>}
+      >
+        <DocTable aria-label="SelectionItem 尺寸表">
             <thead>
               <tr>
                 <Th>Size</Th>
@@ -468,15 +455,14 @@ export const SizeMatrix: Story = {
               })}
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>各尺寸的單行與雙行選項</H3>
-        <div className="flex flex-col gap-6 max-w-lg">
+      <ExampleSection title="各尺寸的單行與雙行選項">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-lg">
           {SIZES.map((s) => (
             <div key={s} className="flex flex-col gap-2">
-              <span className="text-footnote text-fg-muted font-mono">{s}</span>
-              <div className="border border-divider rounded-md p-4 bg-muted">
+              <SpecLabel className="font-mono">{s}</SpecLabel>
+              <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
                 <CheckboxGroup aria-label={`通知偏好（${s}）`}>
                   <Checkbox
                     size={s}
@@ -495,8 +481,8 @@ export const SizeMatrix: Story = {
             </div>
           ))}
         </div>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 

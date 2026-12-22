@@ -13,7 +13,8 @@ import { ProgressBar } from './progress-bar'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Slider } from '@/design-system/components/Slider/slider'
-import { Desc, DocTable, H3, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/ProgressBar/設計規格',
@@ -43,29 +44,25 @@ const STATUS_TOKEN: Record<StatusKey, { fill: string; desc: string; affixIcon?: 
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>軌道、填色與右側內容</H3>
-        <Desc>軌道高 4px，填色寬度依 value 決定。有右側內容時，進度條占用扣除內容和 <code>gap-2</code> 後的剩餘寬度。</Desc>
+    <ExampleStack>
+      <ExampleSection title="軌道、填色與右側內容" description={<>軌道高 4px，填色寬度依 value 決定。有右側內容時，進度條占用扣除內容和 <code>gap-2</code> 後的剩餘寬度。</>}>
         <ProgressBar value={45} affix="value" aria-label="報表匯出進度" />
-      </div>
-      <div>
-        <H3>Status 一覽</H3>
+      </ExampleSection>
+      <ExampleSection title="Status 一覽">
         <div className="flex flex-col gap-3">
           {STATUSES.map((s) => (
             <div key={s} className="flex items-center gap-4">
               <div className="w-28 shrink-0">
                 <ProgressBar value={s === 'success' ? 100 : s === 'error' ? 60 : 45} status={s} aria-label={STATUS_TOKEN[s].desc} />
               </div>
-              <span className="font-mono text-caption w-20 text-fg-secondary">{s}</span>
-              <span className="text-caption text-fg-secondary">{STATUS_TOKEN[s].desc}</span>
+              <SpecLabel className="font-mono w-20">{s}</SpecLabel>
+              <SpecLabel>{STATUS_TOKEN[s].desc}</SpecLabel>
             </div>
           ))}
         </div>
-      </div>
+      </ExampleSection>
       {/* Props 速查 */}
-      <div>
-        <H3>Props</H3>
+      <ExampleSection title="Props">
         <DocTable>
             <thead>
               <tr>
@@ -90,8 +87,8 @@ export const Overview = {
               ))}
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -136,7 +133,7 @@ const InspectorInner = () => {
           <SpecLabel className="w-16 shrink-0">進度</SpecLabel>
           {/* 原生 range 換 DS Slider(稽核 E1 native-control:story 不用原生控件) */}
           <Slider min={0} max={100} value={[value]} onValueChange={([v]) => setValue(v ?? 0)} className="w-[240px] min-w-0" aria-label="調整進度值" />
-          <SpecLabel tone="secondary" className="font-mono tabular-nums w-10">{value}%</SpecLabel>
+          <SpecLabel className="font-mono tabular-nums w-10">{value}%</SpecLabel>
         </div>
       </div>
 
@@ -148,19 +145,19 @@ const InspectorInner = () => {
             <ProgressBar value={value} status={status} affix={affixNode} aria-label="即時預覽進度" />
           </div>
 
-          <p className="text-caption text-fg-secondary">
+          <DocText>
             {hasAffix
               ? '先扣除右側內容和間距，再依剩餘寬度計算進度。'
               : affix === 'status-icon'
                 ? '進行中沒有狀態圖示，軌道會占滿整行。'
                 : '軌道占滿整行。'}
-          </p>
+          </DocText>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] max-w-full border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">目前規格</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">目前規格</SpecLabel>
           </div>
 
           <div className="px-4 py-1">
@@ -206,13 +203,9 @@ export const Inspector = {
   name: '元件檢閱器',
   render: () => (
     // H3 / Desc 自己帶下方距離(anatomy-utils:標題 ↔ 說明 2px、標題區 → 內容 loose),外層不再加 gap(A-S1 同一段距離只由一層給)
-    <div>
-      <H3>元件檢閱器</H3>
-      <Desc>
-        拖動滑桿調整進度，再切換狀態，觀察填色寬度與顏色。
-      </Desc>
+    <ExampleSection title="元件檢閱器" description="拖動滑桿調整進度，再切換狀態，觀察填色寬度與顏色。">
       <InspectorInner />
-    </div>
+    </ExampleSection>
   ),
 }
 
@@ -223,11 +216,9 @@ export const Inspector = {
 export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       {/* H3 / Desc 自己帶下方距離,放在沒有 gap 的那一層(A-S1 同一段距離只由一層給) */}
-      <div>
-      <H3>Status × Token 對照</H3>
-      <Desc>軌道顏色固定，成功和失敗時可在右側顯示同色圖示。</Desc>
+      <ExampleSection title="Status × Token 對照" description="軌道顏色固定，成功和失敗時可在右側顯示同色圖示。">
       <DocTable align="middle">
           <thead>
             <tr>
@@ -258,9 +249,9 @@ export const ColorMatrix = {
             ))}
           </tbody>
         </DocTable>
-      </div>
+      </ExampleSection>
 
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -285,28 +276,25 @@ function CancellableUpload() {
 export const AffixBehavior = {
   name: '進度條右側的內容',
   render: () => (
-    <div>
-      <H3>百分比、狀態圖示與自訂操作</H3>
-      <Desc>affix 設為 value 時，讀數四捨五入為整數。設為 status-icon 時，成功與失敗分別顯示 16px 的勾與叉，進行中則省略圖示和間距。</Desc>
+    <ExampleSection title="百分比、狀態圖示與自訂操作" description="affix 設為 value 時，讀數四捨五入為整數。設為 status-icon 時，成功與失敗分別顯示 16px 的勾與叉，進行中則省略圖示和間距。">
       <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
         <ProgressBar value={45.6} affix="value" aria-label="報表匯出進度" />
         <ProgressBar value={100} status="success" affix="status-icon" aria-label="報表匯出完成" />
         <CancellableUpload />
       </div>
-    </div>
+    </ExampleSection>
   ),
 }
 
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <ul className="ml-5 list-disc space-y-1">
+    <ExampleSection title="無障礙設計" paragraph>
+      <TutorialList>
         <li>每條進度都要能辨識工作名稱，例如 <code>aria-label="報表匯出進度"</code>。元件會設定 <code>role="progressbar"</code> 和 aria-valuenow、aria-valuemin（0）、aria-valuemax（100）。</li>
         <li>需要補充單位時，可以提供 <code>aria-valuetext="已匯出 45 筆，共 100 筆"</code>。</li>
         <li>進度條本身不取得焦點，右側的取消按鈕可用鍵盤操作。</li>
-      </ul>
-    </div>
+      </TutorialList>
+    </ExampleSection>
   ),
 }

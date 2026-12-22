@@ -186,13 +186,14 @@ export function runContentDebt({
     out(`沒有 ${CONTENT_DEBT_BASELINE_PATH},不需要縮小。`)
     return 0
   }
-  if (exists && !summary.replacedInvalidBaseline && summary.added === 0 && summary.removed === 0) {
+  if (exists && !summary.replacedInvalidBaseline && summary.added === 0 && summary.removed === 0 && summary.reworded === 0) {
     out(`${CONTENT_DEBT_BASELINE_PATH} 已是現況,沒有改動。recordedContentDebt=${summary.entries}`)
     return 0
   }
   writeBaselineAtomically(repo, document)
   if (summary.replacedInvalidBaseline) out(`原本的 ${CONTENT_DEBT_BASELINE_PATH} 無效(GOV-CONTENT-DEBT-001),這次從頭重建;舊檔的登記紀錄沒有沿用。`)
   out(`已寫入 ${CONTENT_DEBT_BASELINE_PATH}:新增 ${summary.added} 筆、移除 ${summary.removed} 筆已修好的;現有 ${summary.entries} 格 / ${summary.findings} 筆。`)
+  if (summary.reworded) out(`其中 ${summary.reworded} 格的檢查說明換過字,登記檔已換成新字;違規與登記人都沒動。`)
   if (summary.registration) {
     out(`登記 #${summary.registration.id}:登記人 ${summary.registration.by};理由:${summary.registration.reason};版本 ${summary.registration.release || 'unknown'}`)
   }

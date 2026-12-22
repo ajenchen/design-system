@@ -106,9 +106,9 @@ const ID_SOURCE = '[A-Z][A-Za-z0-9]*(?:[-#][A-Za-z0-9]+)+'
 const LEADING_ID = new RegExp(`^\\s*(?:[-*+]|\\d+[.)]|\\|)\\s*\\**\`?(${ID_SOURCE})\`?\\**(?![A-Za-z0-9#-])(.*)$`)
 // Prune-Items 只能是 ID 清單:ID 之間只准空白、逗號、頓號、斜線。只認逗號拆的話,「D9-01 D9-02」「D9-01 / D9-02」會被當成 1 個 ID。
 const ID_IN_LIST = new RegExp(`(?<![A-Za-z0-9#-])${ID_SOURCE}(?![A-Za-z0-9#-])`, 'g')
-const ID_LIST_SEPARATORS = /[\s,,、//]+/g
+const ID_LIST_SEPARATORS = /[\s,\uFF0C、/\uFF0F]+/g
 const SHA_TOKEN = /\b[0-9a-f]{7,40}\b/g
-const LEADING_SKIP = /^[\s::*`|—–-]*(?:沒做|未做|不做)(.*)$/
+const LEADING_SKIP = /^[\s:\uFF1A*`|—–-]*(?:沒做|未做|不做)(.*)$/
 const SHA_ONLY = /^[0-9a-f]{7,40}$/
 const ARROW_WITH_NUMBERS = /\d[^\n]*?(?:→|->)[^\n]*?\d/
 const PHASE0_FORMAT = /^\d[\d,]*\s*\/\s*\d[\d,]*\s*\/\s*\d[\d,]*/
@@ -561,7 +561,7 @@ function validateReport({ template, report, findings, findingsError, snapshot, s
         code = stripDecor(cells[0] ?? '').match(/^(D\d+)(?!\d)/)?.[1]
         judgment = cells[judgmentColumn] ?? ''
       } else {
-        const bullet = line.text.match(/^\s*(?:[-*+]|\d+[.)])\s+\**(D\d+)(?!\d)\**\s*[::]?\s*(.*)$/)
+        const bullet = line.text.match(/^\s*(?:[-*+]|\d+[.)])\s+\**(D\d+)(?!\d)\**\s*[:\uFF1A]?\s*(.*)$/)
         if (bullet) [, code, judgment] = bullet
       }
       if (!code) continue
@@ -673,7 +673,7 @@ function validateReport({ template, report, findings, findingsError, snapshot, s
       if (match) outcomes.set(match[1], [...(outcomes.get(match[1]) ?? []), { text: match[2], number: line.number }])
     }
     const checkReason = (id, reason, entry) => {
-      const bare = reason.replace(/[\s::,,。.;;、—–\-()()]/g, '')
+      const bare = reason.replace(/[\s:\uFF1A,\uFF0C。.;\uFF1B、—–\-()\uFF08\uFF09]/g, '')
       const banned = BANNED_REASONS.find((phrase) => reason.includes(phrase))
       if (banned) hProblems.push(`${id} 的理由是「${banned}」(第 ${entry.number} 行)—— 這不是理由`)
       else if (!bare || bare === '無') hProblems.push(`${id} 寫了沒做,但沒有理由(第 ${entry.number} 行)`)
@@ -723,7 +723,7 @@ function validateReport({ template, report, findings, findingsError, snapshot, s
   const explained = (kind, ...needles) => lossRows.some((text) => {
     const row = text.replace(/^\s*[-*+]\s*/, '')
     if (!row.startsWith(kind) || !needles.every((needle) => squash(row).includes(squash(needle)))) return false
-    return squash(needles.reduce((rest, needle) => rest.replace(needle, ''), row.slice(kind.length))).replace(/[「」`→::—–\-]/g, '').length >= 4
+    return squash(needles.reduce((rest, needle) => rest.replace(needle, ''), row.slice(kind.length))).replace(/[「」`→:\uFF1A—–\-]/g, '').length >= 4
   })
   const quotes = vanishedQuotes(base)
   add('j', 'user 引文都還在', quotes.missing.filter(([quote]) => !explained('引文', quote))

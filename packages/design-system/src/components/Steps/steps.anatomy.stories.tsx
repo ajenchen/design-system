@@ -2,8 +2,9 @@ import { useState, type ComponentProps } from 'react'
 import { useArgs } from 'storybook/preview-api'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Steps, StepItem, StepLabel, StepDescription, StepContent } from './steps'
-import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
@@ -25,10 +26,8 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>步驟結構</H3>
-        <Desc>每個 <code>StepItem</code> 都要有 <code>StepLabel</code>。需要補充細節時加上 <code>StepDescription</code>。垂直排列可在目前步驟下方顯示 <code>StepContent</code>。</Desc>
+    <ExampleStack>
+      <ExampleSection title="步驟結構" description={<>每個 <code>StepItem</code> 都要有 <code>StepLabel</code>。需要補充細節時加上 <code>StepDescription</code>。垂直排列可在目前步驟下方顯示 <code>StepContent</code>。</>}>
         <div className="border border-border rounded-md p-4 max-w-2xl">
           <Steps aria-label="結帳進度" readOnly value="shipping" completedValues={['cart', 'payment']}>
             <StepItem value="cart"><StepLabel>購物車</StepLabel></StepItem>
@@ -38,11 +37,10 @@ export const Overview: Story = {
             <StepItem value="done"><StepLabel>完成</StepLabel></StepItem>
           </Steps>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
-        <DocTable align="middle">
+      <ExampleSection title="Props 速查">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -66,8 +64,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -133,10 +131,8 @@ function InspectorSteps(args: ComponentProps<typeof Steps>) {
 export const OrientationMatrix: Story = {
   name: '方向',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>水平排列</H3>
-        <Desc>結帳時將進度放在上方，表單內容另行排列。</Desc>
+    <ExampleStack>
+      <ExampleSection title="水平排列" description="結帳時將進度放在上方，表單內容另行排列。">
         <div className="border border-border rounded-md p-4 max-w-2xl">
           <Steps aria-label="結帳進度" readOnly orientation="horizontal" value="payment" completedValues={['cart']}>
             <StepItem value="cart"><StepLabel>購物車</StepLabel></StepItem>
@@ -145,11 +141,9 @@ export const OrientationMatrix: Story = {
             <StepItem value="done"><StepLabel>完成</StepLabel></StepItem>
           </Steps>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>垂直排列（預設）</H3>
-        <Desc>在目前步驟下方顯示要複製到 DNS 的兩個值。本例為唯讀，使用者可以複製設定，無法切換步驟。</Desc>
+      <ExampleSection title="垂直排列（預設）" description="在目前步驟下方顯示要複製到 DNS 的兩個值。本例為唯讀，使用者可以複製設定，無法切換步驟。">
         <div className="border border-border rounded-md p-4 max-w-md">
           <Steps orientation="vertical" readOnly value="dns" completedValues={['keys']} aria-label="DKIM 設定進度">
             <StepItem value="keys"><StepLabel>產生 DKIM 金鑰</StepLabel><StepDescription>為 mail.acme.example 產生 2048-bit 金鑰對</StepDescription></StepItem>
@@ -173,18 +167,16 @@ export const OrientationMatrix: Story = {
             <StepItem value="verify"><StepLabel>開始驗證</StepLabel><StepDescription>DNS 生效(最長 48 小時)後回來按驗證</StepDescription></StepItem>
           </Steps>
         </div>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>指示點、標題與連接線</H3>
-        <Desc>下表以預設的循序模式、中尺寸為例。錯誤優先於已完成，兩者都優先於目前步驟的一般樣式。</Desc>
+    <ExampleStack>
+      <ExampleSection title="指示點、標題與連接線" description="下表以預設的循序模式、中尺寸為例。錯誤優先於已完成，兩者都優先於目前步驟的一般樣式。">
         <DocTable>
             <thead>
               <tr>
@@ -226,11 +218,9 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>付款失敗</H3>
-        <Desc>錯誤的步驟以紅色標示。只有已完成的購物車步驟會接出藍線。</Desc>
+      <ExampleSection title="付款失敗" description="錯誤的步驟以紅色標示。只有已完成的購物車步驟會接出藍線。">
         <div className="border border-border rounded-md p-4 max-w-2xl">
           <Steps aria-label="結帳進度" readOnly value="shipping" completedValues={['cart']} errorValues={['payment']}>
             <StepItem value="cart"><StepLabel>購物車</StepLabel></StepItem>
@@ -239,32 +229,28 @@ export const ColorMatrix: Story = {
             <StepItem value="review"><StepLabel>確認訂單</StepLabel></StepItem>
           </Steps>
         </div>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-6">
-      <div>
-        <H3>三種 Size</H3>
-        <Desc>小尺寸在 24px 的排版空間內顯示 8px 圓點。中、大尺寸分別為 24px 與 32px，可顯示數字或圖示。可點擊範圍涵蓋整列標題。</Desc>
+    <ExampleSection title="三種 Size" description="小尺寸在 24px 的排版空間內顯示 8px 圓點。中、大尺寸分別為 24px 與 32px，可顯示數字或圖示。可點擊範圍涵蓋整列標題。">
         <div className="flex flex-col gap-4">
           {(['sm', 'md', 'lg'] as const).map(size => (
-            <div key={size} className="border border-dashed border-divider rounded-md p-4">
-              <div className="text-caption text-fg-muted mb-2 font-mono">size="{size}"</div>
+            <ExampleGroup key={size} className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+              <SpecLabel as="div" className="font-mono">size="{size}"</SpecLabel>
               <Steps aria-label="訂單流程進度" readOnly size={size} value="b" completedValues={['a']}>
                 <StepItem value="a"><StepLabel>填寫資料</StepLabel></StepItem>
                 <StepItem value="b"><StepLabel>確認訂單</StepLabel></StepItem>
                 <StepItem value="c"><StepLabel>完成付款</StepLabel></StepItem>
               </Steps>
-            </div>
+            </ExampleGroup>
           ))}
         </div>
-      </div>
-    </div>
+    </ExampleSection>
   ),
 }
 
@@ -359,39 +345,26 @@ const ErrorInterrupt = () => {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>進度流轉</H3>
-        <Desc>
-          按「下一步」，配送資訊會標為完成，通往付款的線變藍。此例按「上一步」時會依所在位置重新計算完成清單。
-        </Desc>
+    <ExampleStack>
+      <ExampleSection title="進度流轉" description="按「下一步」，配送資訊會標為完成，通往付款的線變藍。此例按「上一步」時會依所在位置重新計算完成清單。">
         <ProgressFlow />
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>可切換的步驟</H3>
-        <Desc>循序模式可回到已完成或有錯誤的步驟，也能前往第一個未完成的步驟。關閉 <code>linear</code> 後，可前往任何未停用的其他步驟。</Desc>
+      <ExampleSection title="可切換的步驟" description={<>循序模式可回到已完成或有錯誤的步驟，也能前往第一個未完成的步驟。關閉 <code>linear</code> 後，可前往任何未停用的其他步驟。</>}>
         <LinearVsNonlinear />
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>出錯中斷流程</H3>
-        <Desc>
-          把付款加入 <code>errorValues</code>，標題和外環會一起變紅。由表單決定何時清除錯誤並繼續。
-        </Desc>
+      <ExampleSection title="出錯中斷流程" description={<>把付款加入 <code>errorValues</code>，標題和外環會一起變紅。由表單決定何時清除錯誤並繼續。</>}>
         <ErrorInterrupt />
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 export const IndentAlignment: Story = {
   name: '指示點與標題對齊',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>標題與指示點對齊</H3>
-        <Desc>各尺寸都以第一行標題的中線對齊指示點，說明的行數不影響位置。</Desc>
+    <ExampleSection title="標題與指示點對齊" description="各尺寸都以第一行標題的中線對齊指示點，說明的行數不影響位置。">
         <div className="border border-border rounded-md p-4 max-w-md">
           <Steps aria-label="商家開通進度" readOnly orientation="vertical" value="b" completedValues={['a']}>
             <StepItem value="a"><StepLabel>驗證電子信箱</StepLabel></StepItem>
@@ -402,8 +375,7 @@ export const IndentAlignment: Story = {
             <StepItem value="c"><StepLabel>啟用收款</StepLabel></StepItem>
           </Steps>
         </div>
-      </div>
-    </div>
+    </ExampleSection>
   ),
 }
 
@@ -412,12 +384,11 @@ export const IndentAlignment: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <ul className="ml-5 list-disc space-y-1">
+    <ExampleSection title="無障礙設計" paragraph>
+      <TutorialList>
         <li>
           W3C APG 沒有正式的步驟條 pattern,本元件照{' '}
-          <a href="https://github.com/carbon-design-system/carbon/blob/7e1d5e5492fd70ab8ec901114898c12a374cea98/packages/react/src/components/ProgressIndicator/ProgressIndicator.tsx#L313-L348" className="text-primary hover:text-primary-hover font-medium" target="_blank" rel="noreferrer">Carbon ProgressIndicator</a>{' '}
+          <a href="https://github.com/carbon-design-system/carbon/blob/7e1d5e5492fd70ab8ec901114898c12a374cea98/packages/react/src/components/ProgressIndicator/ProgressIndicator.tsx#L313-L348" target="_blank" rel="noreferrer">Carbon ProgressIndicator</a>{' '}
           的做法:整條是 <code>{'<ol>'}</code>;可點的步驟是 <code>role="button"</code>;目前那一步帶 <code>aria-current="step"</code>;
           圓形指示點是 <code>aria-hidden</code>,狀態由看不見的文字念出「第 N 步,共 M 步,狀態」。
         </li>
@@ -425,7 +396,7 @@ export const Accessibility = {
         <li><kbd>Tab</kbd> 一個一個停在可點的步驟上(不用方向鍵切換);目前那一步、還沒解鎖的步、<code>readOnly</code> 的步驟條都不停。</li>
         <li><kbd>Enter</kbd> / <kbd>Space</kbd> 跳到那一步。</li>
         <li>焦點框跟全 DS 一樣:2px 外框、與元件之間留 2px。</li>
-      </ul>
-    </div>
+      </TutorialList>
+    </ExampleSection>
   ),
 }

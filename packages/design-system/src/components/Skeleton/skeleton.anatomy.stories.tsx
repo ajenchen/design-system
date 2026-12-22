@@ -8,8 +8,7 @@
 //   2026-11-21 複查仍成立:skeleton.tsx 仍只收 className 與 HTML 屬性(沒有 size / color / variant prop)、底色仍是 bg-muted(見 skeleton.spec.md)。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Skeleton } from './skeleton'
-import { ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { H3, Desc } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
  * Skeleton 是極簡 animation primitive——單一 div + pulse animation,
@@ -30,11 +29,9 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div>
-      <H3>底色與形狀</H3>
-      <Desc>預設為 <code>bg-muted</code>、<code>rounded-md</code> 和 <code>animate-pulse</code>。用 <code>className</code> 指定寬高，必要時覆寫圓角。</Desc>
+    <ExampleSection title="底色與形狀" description={<>預設為 <code>bg-muted</code>、<code>rounded-md</code> 和 <code>animate-pulse</code>。用 <code>className</code> 指定寬高，必要時覆寫圓角。</>}>
       <Skeleton className="h-4 w-48" />
-    </div>
+    </ExampleSection>
   ),
 }
 
@@ -42,20 +39,16 @@ export const CommonShapes: Story = {
   name: '常見形狀',
   render: () => (
     <ExampleStack>
-      <div>
-        <H3>圓形頭像</H3>
-        <Desc>寬高相同，使用 <code>h-10 w-10 rounded-full</code> 預留 40px。</Desc>
+      <ExampleSection title="圓形頭像" description={<>寬高相同，使用 <code>h-10 w-10 rounded-full</code> 預留 40px。</>}>
         <Skeleton className="h-10 w-10 rounded-full" />
-      </div>
-      <div>
-        <H3>可伸縮的段落</H3>
-        <Desc>前兩行用 <code>w-full</code> 隨容器伸縮，最後一行用 <code>w-3/4</code> 留出行尾。</Desc>
+      </ExampleSection>
+      <ExampleSection title="可伸縮的段落" description={<>前兩行用 <code>w-full</code> 隨容器伸縮，最後一行用 <code>w-3/4</code> 留出行尾。</>}>
         <div className="flex flex-col gap-2 max-w-md">
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-3/4" />
         </div>
-      </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -63,14 +56,12 @@ export const CommonShapes: Story = {
 export const DesignPrinciple: Story = {
   name: '載入區域的尺寸與動畫',
   render: () => (
-    <div>
-      <H3>快速捲動時省去脈動</H3>
-      <Desc>大量儲存格只在快速捲動時短暫出現，用 <code>animate-none</code> 停止脈動。下方兩個色塊尺寸相同，第二個不播放動畫。</Desc>
+    <ExampleSection title="快速捲動時省去脈動" description={<>大量儲存格只在快速捲動時短暫出現，用 <code>animate-none</code> 停止脈動。下方兩個色塊尺寸相同，第二個不播放動畫。</>}>
       <div className="flex flex-wrap gap-[var(--layout-space-loose)]" aria-hidden="true">
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-4 w-32 animate-none" />
       </div>
-    </div>
+    </ExampleSection>
   ),
 }
 
@@ -79,13 +70,12 @@ export const DesignPrinciple: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
+    <ExampleSection title="無障礙設計" paragraph>
       <TutorialList>
         <li>載入中的容器設定 <code>aria-busy="true"</code>，資料就緒時移除這個屬性和骨架。</li>
         <li>骨架沒有鍵盤操作或內建朗讀角色。需要隱藏佔位圖形時，只在圖形外層設定 <code>aria-hidden="true"</code>。</li>
         <li>使用者偏好減少動態效果時，<code>motion-reduce:animate-none</code> 自動停止脈動。</li>
       </TutorialList>
-    </div>
+    </ExampleSection>
   ),
 }

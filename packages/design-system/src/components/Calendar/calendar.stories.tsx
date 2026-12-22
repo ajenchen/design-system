@@ -44,6 +44,7 @@ import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
 import { Select } from '@/design-system/components/Select/select'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta<typeof Calendar> = {
   title: 'Design System/Components/Calendar/展示',
@@ -118,16 +119,16 @@ const teamEvents: CalendarEvent[] = [
   // 公司假日:團隊月曆裡只是標記、沒有詳情可開 → 單筆唯讀(calendar.spec.md「日期格與事件方塊:可點或唯讀」單筆事件那一列);
   // 全公司的假日不屬於任何類別 → 中性灰 neutral(calendar.spec.md「事件的兩種長相」neutral 那條)
   { id: '0', title: '公司創立紀念日', start: `${thisMonth}-03`, end: `${thisMonth}-04`, color: 'neutral', readOnly: true },
-  { id: '1', title: '設計審查', start: `${thisMonth}-05T10:00`, end: `${thisMonth}-05T11:00`, color: 'blue', categoryId: 'meeting', location: '台北辦公室 3F 大會議室', description: '結帳頁改版第二輪:確認信用卡分期的金額顯示與錯誤訊息。' },
+  { id: '1', title: '設計審查', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue', categoryId: 'meeting', location: '台北辦公室 3F 大會議室', description: '結帳頁改版第二輪:確認信用卡分期的金額顯示與錯誤訊息。' },
   { id: '2', title: '衝刺規劃會議', start: `${thisMonth}-08T14:00`, end: `${thisMonth}-08T15:30`, color: 'blue', categoryId: 'meeting', location: 'Google Meet' },
   // 截止是一個時刻(有時段的零長度:畫在那一天,不警告)
   { id: '3', title: 'Orion 專案截止', start: `${thisMonth}-12T18:00`, end: `${thisMonth}-12T18:00`, color: 'red', categoryId: 'deadline' },
   { id: '4', title: '與 Sarah 一對一', start: `${thisMonth}-12T10:00`, end: `${thisMonth}-12T10:30`, color: 'purple', categoryId: 'one-on-one', location: '小會議室 B' },
   { id: '5', title: '每日站會', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T09:45`, color: 'blue', categoryId: 'meeting', location: 'Slack 語音頻道' },
-  { id: '6', title: 'Q2 OKR 檢討', start: `${thisMonth}-18T14:00`, end: `${thisMonth}-18T16:00`, color: 'green', categoryId: 'review', location: '台北辦公室 3F 大會議室', description: '各組回顧 Q2 關鍵結果的達成率,並提出 Q3 的調整。' },
+  { id: '6', title: 'Q2 OKR 檢討', start: `${thisMonth}-17T14:00`, end: `${thisMonth}-17T16:00`, color: 'green', categoryId: 'review', location: '台北辦公室 3F 大會議室', description: '各組回顧 Q2 關鍵結果的達成率,並提出 Q3 的調整。' },
   // 休假 7/20–7/22 三天:end 不含 → 23(一條橫跨三格的長條)
   { id: '7', title: 'Alex 休假', start: `${thisMonth}-20`, end: `${thisMonth}-23`, color: 'yellow', allDay: true, categoryId: 'leave' },
-  { id: '8', title: '客戶會議', start: `${thisMonth}-25T15:00`, end: `${thisMonth}-25T16:00`, color: 'orange', categoryId: 'customer', location: '宏達工業 桃園廠' },
+  { id: '8', title: '客戶會議', start: `${thisMonth}-24T15:00`, end: `${thisMonth}-24T16:00`, color: 'orange', categoryId: 'customer', location: '宏達工業 桃園廠' },
 ]
 
 // ── 週 / 日 / 議程(calendar-views.spec.md;2026-11-28 第二段)──────────────────────────────────────
@@ -228,7 +229,7 @@ export const TeamAgendaView: Story = {
  */
 const SALES_CALENDAR = '業務部行事曆(只能檢視)'
 const sharedEvents: CalendarEvent[] = [
-  { id: 'own1', title: '設計審查', start: `${thisMonth}-05T10:00`, end: `${thisMonth}-05T11:00`, color: 'blue', categoryId: 'meeting', location: '台北辦公室 3F 大會議室' },
+  { id: 'own1', title: '設計審查', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue', categoryId: 'meeting', location: '台北辦公室 3F 大會議室' },
   { id: 'own2', title: '衝刺規劃會議', start: `${thisMonth}-08T14:00`, end: `${thisMonth}-08T15:30`, color: 'blue', categoryId: 'meeting', location: 'Google Meet' },
   { id: 'own3', title: '每日站會', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T09:45`, color: 'blue', categoryId: 'meeting', location: 'Slack 語音頻道' },
   { id: 'sales1', title: '宏達工業季度回顧', start: `${thisMonth}-16T14:00`, end: `${thisMonth}-16T15:30`, color: 'orange', categoryId: 'customer', location: '宏達工業 桃園廠', description: '業務部主持:回顧 Q2 出貨與下一季報價,產品團隊列席回答結帳流程的問題。', metadata: { calendar: SALES_CALENDAR } },
@@ -844,7 +845,7 @@ const WORKSPACE_CATEGORIES = [
   { id: 'planning', name: '規劃', color: 'blue' },
 ] as const satisfies readonly { id: string; name: string; color: CalendarEvent['color'] }[]
 const workspaceSourceEvents: CalendarEvent[] = [
-  { id: 'ws1', title: '設計審查', start: `${thisMonth}-05T10:00`, end: `${thisMonth}-05T11:00`, eventSourceId: 'meetings', location: '台北辦公室 3F 大會議室' },
+  { id: 'ws1', title: '設計審查', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, eventSourceId: 'meetings', location: '台北辦公室 3F 大會議室' },
   { id: 'ws2', title: '衝刺規劃會議', start: `${thisMonth}-08T14:00`, end: `${thisMonth}-08T15:30`, eventSourceId: 'meetings', location: 'Google Meet' },
   { id: 'ws3', title: '結帳頁改版設計稿', start: `${thisMonth}-09`, end: `${thisMonth}-10`, allDay: true, eventSourceId: 'tasks', metadata: { assignee: '陳美玲', status: 'in-progress' } },
   { id: 'ws4', title: '每日站會', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T09:45`, eventSourceId: 'meetings', location: 'Slack 語音頻道' },
@@ -1592,8 +1593,8 @@ function DetailChangeLogDemo() {
   const [log, setLog] = React.useState<{ id: string; patch: Partial<CalendarEvent> }[]>([])
   return (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
-      <output data-calendar-change-log={JSON.stringify(log)} className="text-body text-fg-secondary">
-        onEventChange 呼叫 {log.length} 次{log.length ? `,最後一次:${JSON.stringify(log[log.length - 1].patch)}` : ''}
+      <output data-calendar-change-log={JSON.stringify(log)}>
+        <SpecLabel>onEventChange 呼叫 {log.length} 次{log.length ? `,最後一次:${JSON.stringify(log[log.length - 1].patch)}` : ''}</SpecLabel>
       </output>
       <div className="flex-1 min-h-0">
         <CalendarDemo

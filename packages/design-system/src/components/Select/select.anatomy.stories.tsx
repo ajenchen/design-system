@@ -10,8 +10,9 @@ import { Flag } from 'lucide-react'
 import { Select, type SelectOption } from './select'
 import { CATEGORICAL_HUES, CAT_SUBTLE_TOKENS, type CategoricalColor, type CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/Select/設計規格',
@@ -120,20 +121,6 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
   },
 }
 
-const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
-  <div className="flex flex-col gap-0.5 mt-2">
-    {([['bg', 'bg'], ['text', 'text'], ['border', 'bdr'], ['icon', 'icon']] as const).map(([key, label]) => (
-      <span key={key} className="inline-flex items-center gap-1 text-caption">
-        <Swatch value={colors[key]} size="sm" />
-        <span className="inline-flex items-baseline gap-1">
-          <span className="text-fg-muted w-6 shrink-0">{label}</span>
-          <span className="font-mono text-fg-secondary">{colors[key]}</span>
-        </span>
-      </span>
-    ))}
-  </div>
-)
-
 const TokenValue = ({ value }: { value: string }) => (
   <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
 )
@@ -143,13 +130,13 @@ const TokenValue = ({ value }: { value: string }) => (
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const Z = {
-  pad:     { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  icon:    { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#2d6a9f' },
-  gap:     { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#8a6010' },
-  select:  { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#6035a8' },
-  action:  { bg: 'rgba(245,180,180,0.6)', border: 'rgba(200,100,100,0.9)', text: '#a03030' },
-  tag:     { bg: 'rgba(180,220,230,0.6)', border: 'rgba(80,160,180,0.9)', text: '#2a7a8a' },
-  dim:     { text: '#d04040' },
+  pad: ZONE_COLORS.lime,
+  icon: ZONE_COLORS.blue,
+  gap: ZONE_COLORS.amber,
+  select: ZONE_COLORS.purple,
+  action: ZONE_COLORS.red,
+  tag: ZONE_COLORS.turquoise,
+  dim: ZONE_COLORS.dim,
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -159,7 +146,7 @@ const Z = {
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       <ExampleSection title="選取值的顯示方式" description="點欄位展開清單，手機與桌機相同。">
         <div className="flex flex-col gap-2">
           {([
@@ -170,9 +157,9 @@ export const Overview = {
               <div className="w-52 shrink-0">
                 <Select aria-label={`狀態(display=${display})`} display={display} options={statusOptions} defaultValue="active" size="md" />
               </div>
-              <span className="text-caption text-fg-secondary">
+              <SpecLabel>
                 <span className="font-mono font-medium">display="{display}"</span> — {desc}
-              </span>
+              </SpecLabel>
             </div>
           ))}
         </div>
@@ -217,7 +204,7 @@ export const Overview = {
             </tbody>
           </DocTable>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -317,7 +304,7 @@ const InspectorInner = () => {
             {!isTag ? (
               /* ── text mode blueprint ── */
               <>
-                <div className="flex items-center gap-4 text-caption">
+                <SpecLabel as="div" className="flex items-center gap-4">
                   {[
                     { c: Z.pad, l: '左右內距' },
                     ...(hasStartIcon ? [{ c: Z.icon, l: 'startIcon' }] : []),
@@ -331,7 +318,7 @@ const InspectorInner = () => {
                       <span className="font-medium" style={{ color: c.text }}>{l}</span>
                     </span>
                   ))}
-                </div>
+                </SpecLabel>
                 <div className="flex items-center">
                   <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
                     <BpZone w={44} color={Z.pad} label={s.pxToken} sub={s.px} />
@@ -355,7 +342,7 @@ const InspectorInner = () => {
             ) : (
               /* ── tag mode blueprint ── */
               <>
-                <div className="flex items-center gap-4 text-caption">
+                <SpecLabel as="div" className="flex items-center gap-4">
                   {[
                     { c: Z.pad, l: 'tagPadding' },
                     { c: Z.tag, l: 'Tag' },
@@ -369,7 +356,7 @@ const InspectorInner = () => {
                       <span className="font-medium" style={{ color: c.text }}>{l}</span>
                     </span>
                   ))}
-                </div>
+                </SpecLabel>
                 <div className="flex items-center">
                   <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
                     <BpZone w={44} color={Z.pad} label="tagPad" sub="calc()" />
@@ -391,14 +378,14 @@ const InspectorInner = () => {
                 </div>
               </>
             )}
-            <SpecLabel as="p">寬度為示意比例，實際由內容決定</SpecLabel>
+            <ExampleCaption>寬度為示意比例，實際由內容決定</ExampleCaption>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -488,37 +475,37 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="各模式的欄位色彩" description="plain 與 tag 共用欄位外框色彩。切換主題可對照實際顏色。" />
+      <ExampleSection title="各模式的欄位色彩" description="plain 與 tag 共用欄位外框色彩。切換主題可對照實際顏色。">
+        {/* ── Normal: mode x state ── */}
+        <DocTable>
+            <thead><tr><Th>Mode</Th>{COLOR_STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
+            <tbody>
+              {MODES.map((m) => (
+                <tr key={m}>
+                  <Td mono>{m}</Td>
+                  {COLOR_STATES.map((st) => {
+                    const stateKey = m === 'disabled' ? 'disabled' : st
+                    const resolvedMode = m === 'disabled' ? 'disabled' : m
+                    return (
+                      <Td key={st} className="min-w-[180px]">
+                        <Select aria-label={`狀態(${resolvedMode} · ${st})`}
+                          mode={resolvedMode}
+                          options={statusOptions}
+                          value="active"
+                          size="sm"
+                          disabled={m === 'disabled'}
+                        />
+                        <TokenAnnotation colors={TOKEN_MAP[resolvedMode][stateKey]} />
+                      </Td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </DocTable>
 
-      {/* ── Normal: mode x state ── */}
-      <DocTable>
-          <thead><tr><Th>Mode</Th>{COLOR_STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
-          <tbody>
-            {MODES.map((m) => (
-              <tr key={m}>
-                <Td mono>{m}</Td>
-                {COLOR_STATES.map((st) => {
-                  const stateKey = m === 'disabled' ? 'disabled' : st
-                  const resolvedMode = m === 'disabled' ? 'disabled' : m
-                  return (
-                    <Td key={st} className="min-w-[180px]">
-                      <Select aria-label={`狀態(${resolvedMode} · ${st})`}
-                        mode={resolvedMode}
-                        options={statusOptions}
-                        value="active"
-                        size="sm"
-                        disabled={m === 'disabled'}
-                      />
-                      <TokenAnnotation colors={TOKEN_MAP[resolvedMode][stateKey]} />
-                    </Td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </DocTable>
-
-      {/* ── Error state (edit only) ── */}
+        {/* ── Error state (edit only) ── */}
+      </ExampleSection>
       <ExampleSection title="error = true（僅 edit 模式有視覺效果）">
         <DocTable>
             <thead><tr><Th>State</Th>{(['default', 'hover', 'focus'] as const).map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
@@ -623,9 +610,9 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Size Token 對照" description="每個 size 對應的 token 一覽。Field 高度使用 --field-height-* semantic token（rem），與 Button 共用。density 切換由系統自動處理。" />
-
-      {/* ── text mode token table ── */}
+      <ExampleSection title="Size Token 對照" description="每個 size 對應的 token 一覽。Field 高度使用 --field-height-* semantic token（rem），與 Button 共用。density 切換由系統自動處理。">
+        {/* ── text mode token table ── */}
+      </ExampleSection>
       <ExampleSection title="text 模式">
         <DocTable>
             <thead><tr>
@@ -748,22 +735,19 @@ export const SizeMatrix = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p><b>角色</b>　觸發欄位標記 role="combobox"、aria-expanded 與 aria-haspopup="listbox"。可搜尋時焦點留在輸入框，由 aria-activedescendant 指向反白選項。</p>
-        <p><b>欄位狀態</b>　由 Field 提供 aria-invalid、aria-required、aria-describedby 與 aria-errormessage。</p>
-        <p><b>鍵盤操作</b></p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>Tab 聚焦欄位，Enter 或空白鍵展開清單，↑ / ↓ 移動反白。</li>
-          <li>可搜尋時直接打字就會展開並篩選。不可搜尋的清單不支援按字母跳到選項。</li>
-          <li>Enter 選取反白項目並關閉。Tab 或 Shift+Tab 也會選取，再移到下一個或上一個可聚焦元素。</li>
-          <li>Esc 關閉清單，保留原值。</li>
-          <li>啟用 clearable 且搜尋字為空時，Backspace 清除選取並朗讀移除訊息。不可搜尋時須先收起清單。</li>
-        </ul>
-        <p><b>焦點</b>　Field 以主色邊框標示聚焦。</p>
-        <p><b>驗證</b>:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。</p>
-      </div>
-    </div>
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText><b>角色</b>　觸發欄位標記 role="combobox"、aria-expanded 與 aria-haspopup="listbox"。可搜尋時焦點留在輸入框，由 aria-activedescendant 指向反白選項。</DocText>
+      <DocText><b>欄位狀態</b>　由 Field 提供 aria-invalid、aria-required、aria-describedby 與 aria-errormessage。</DocText>
+      <DocText><b>鍵盤操作</b></DocText>
+      <TutorialList>
+        <li>Tab 聚焦欄位，Enter 或空白鍵展開清單，↑ / ↓ 移動反白。</li>
+        <li>可搜尋時直接打字就會展開並篩選。不可搜尋的清單不支援按字母跳到選項。</li>
+        <li>Enter 選取反白項目並關閉。Tab 或 Shift+Tab 也會選取，再移到下一個或上一個可聚焦元素。</li>
+        <li>Esc 關閉清單，保留原值。</li>
+        <li>啟用 clearable 且搜尋字為空時，Backspace 清除選取並朗讀移除訊息。不可搜尋時須先收起清單。</li>
+      </TutorialList>
+      <DocText><b>焦點</b>　Field 以主色邊框標示聚焦。</DocText>
+      <DocText><b>驗證</b>:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。</DocText>
+    </ExampleSection>
   ),
 }

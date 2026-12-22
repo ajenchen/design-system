@@ -1,5 +1,5 @@
-// ESLint 只開四條規則:React hooks 兩條(2026-09-29,待辦總帳 N40)+ 未定義的 Tailwind utility 一條(2026-12-11,BL-431)
-// + 不准手寫 ref 轉交一條(2026-12-22,BL-295:手寫的會丟掉 React 19 callback ref 回傳的清理函式)。
+// ESLint 只開五條規則:React hooks 兩條(2026-09-29,待辦總帳 N40)+ 未定義的 Tailwind utility 一條(2026-12-11,BL-431)
+// + 不准手寫 ref 轉交一條(2026-12-22,BL-295:手寫的會丟掉 React 19 callback ref 回傳的清理函式)、點得到卻不是按鈕一條(2026-12-22)。
 // 範圍刻意只到 DS 原始碼與 apps;其他規則不開(型別由 build:lib / tsc 守,格式由既有閘守)。
 // 為什麼要:exhaustive-deps 抓的是 effect / callback / memo 漏掉相依造成的過期閉包 —— 那種 bug 在畫面上是「有時候不更新」,
 // 沒有任何像素閘量得到。stale-closure 的修法要逐處判斷(補相依 / 改成 ref / 真的刻意只跑一次要寫理由),不准整批 disable。
@@ -12,6 +12,14 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import designSystem from './packages/design-system/tools/eslint-plugin/index.js'
 
 const languageOptions = { parser: tseslint.parser, parserOptions: { ecmaVersion: 'latest', sourceType: 'module', ecmaFeatures: { jsx: true } } }
+
+// 用 div / span 之類接點擊,裡面又沒有任何元件或原生控制項(2026-12-22;考題 d19)。裡面有元件的不判:整張選項卡放大內層單選鈕的
+// 點擊範圍、點預覽外關閉,都是外框把點擊轉給裡面真的控制項。`{children}` 看不出裡面是什麼,也不判。
+// (esquery 的 `:has(> A > B)` 比不到東西,所以每一層各寫一個 :has(> …)。)
+const CLICK_WITHOUT_BUTTON = "JSXElement:has(> JSXOpeningElement[name.name=/^(div|span|p|li|section|article|img|td|tr)$/]:has(> JSXAttribute[name.name='onClick'])" +
+  ":not(:has(> JSXAttribute[name.name=/^(role|tabIndex|onKeyDown|aria-hidden)$/])):not(:has(> JSXSpreadAttribute)))" +
+  ':not(:has(JSXOpeningElement[name.name=/^([A-Z]|(button|a|input|select|textarea|label)$)/])):not(:has(JSXMemberExpression))' +
+  ":not(:has(> JSXExpressionContainer:has(> Identifier[name='children'])))"
 
 export default [
   {
@@ -36,6 +44,9 @@ export default [
       'no-restricted-syntax': ['error', {
         selector: "IfStatement[test.left.operator='typeof'][test.left.argument.name=/[rR]ef$/][test.right.value='function']",
         message: '轉交 consumer 的 ref 一律用 lib/compose-refs.ts 的 useComposedRefs —— 手寫的 ref(node) 會丟掉它回傳的清理函式(React 19)。',
+      }, {
+        selector: CLICK_WITHOUT_BUTTON,
+        message: '只有字或圖的元素接 onClick,鍵盤按不到、讀屏念不出它能按。改用 <button> 或 <Button>,或補 role、tabIndex、onKeyDown(audit-checks.md「Check 6.2」)。',
       }],
     },
   },

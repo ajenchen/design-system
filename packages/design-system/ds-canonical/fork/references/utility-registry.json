@@ -23,36 +23,7 @@
     ],
     "rationale": "World-class DS(Atlassian @atlaskit/tokens / Carbon @carbon/themes / Ant ConfigProvider / Polaris polaris-tokens)用 registry + lint, 不靠 grep 各處 spec.md。Rule-of-3 violation 已存在(典型禁止 list 在 3 個 spec.md 各寫一份)— 本檔抽 SSOT。",
     "exceptions": {
-      "_added": "2026-05-17 per audit Dim 47 codex 比稿後 codify;補 anatomy stories Inspector panel UI 跟 DS surface 分層 carve-out",
-      "anatomy_stories_inspector": {
-        "scope": "*.anatomy.stories.tsx — Inspector panel / Side legend / Section H3 decoration UI",
-        "allowed_utilities": [
-          "tracking-wider",
-          "font-semibold",
-          "text-[10px]",
-          "text-[11px]",
-          "text-[12px]",
-          "leading-none"
-        ],
-        "rationale": "Anatomy stories Inspector panel 是 storybook-internal 教學工具 UI(展示元件結構的 side legend / footnote / uppercase header),非 DS component surface。需視覺辨識(uppercase label + 寬 letter-spacing / 小字 metadata)跟 DS 主元件 typography 分層。對齊 Carbon storybook addon、Material storybook addon 共識:tool UI 不受 token-first 約束。`leading-none` 2026-05-21 D1 codex 抓 badge.anatomy L117/118 後加入(10-11px monospace inspector label 需要緊湊 line-height,跟 DS body/body-lg `leading-compact 1.3` 場景分層)。",
-        "audit_dim_53_fix": "Dim 47 sub-agent 抓 anatomy stories tracking-wider / font-semibold / text-[NN] / leading-none 多處違反 = false positive(本例外段 codify 後豁免)"
-      },
-      "token_stories_section_label": {
-        "scope": "packages/design-system/src/tokens/**/*.stories.tsx — SectionLabel helper(uppercase + wider tracking section header)",
-        "allowed_utilities": [
-          "tracking-wider",
-          "font-semibold"
-        ],
-        "rationale": "Token stories(color / typography / radius / elevation / opacity / uiSize / layoutSpace / density)是 token 展示 storybook,用 SectionLabel(`uppercase + tracking-wider`)分區 swatch 群組,跟 anatomy stories Inspector panel 同 storybook-internal teaching UI 性質,非 DS component surface。Phase A audit 2026-05-21 codify。"
-      },
-      "principles_stories_codepre": {
-        "scope": "*.principles.stories.tsx — <pre><code> code sample blocks",
-        "allowed_utilities": [
-          "text-xs",
-          "text-sm"
-        ],
-        "rationale": "Code sample 區塊用 <pre><code> + monospace font,需小字呈現程式碼 — 跟 DS prose 不同層級。Polaris / Carbon storybook code blocks 同樣使用 smaller font。"
-      },
+      "_added": "元件原始碼的例外,逐條寫範圍。story 檔沒有例外:說明頁的字級、粗細與行高一律套文件樣式(packages/design-system/src/tokens/typography/typography.spec.md「文件樣式」);原本給設計規格頁、token 頁、設計原則頁的三條例外 2026-12-22 移除(user「一律全部換成文件樣式，確保樣式SSOT」)",
       "icon_as_text_and_numeric_in_circle": {
         "scope": "Production tsx — icon-as-text / numeric-in-circle / single-line short text in fixed-h container",
         "allowed_utilities": [
@@ -95,6 +66,16 @@
         "id": "typography-tracking",
         "label": "tracking raw",
         "tokenListPointer": "/typography/block/tracking_raw"
+      },
+      {
+        "id": "typography-size-arbitrary",
+        "label": "typography size arbitrary",
+        "pattern": "(?<![A-Za-z0-9_-])text-\\[(?:length:)?[0-9.]+(?:px|rem|em|pt)\\](?![A-Za-z0-9_-])"
+      },
+      {
+        "id": "color-literal-arbitrary",
+        "label": "color literal in a class",
+        "pattern": "(?<![A-Za-z0-9_-])(?:bg|text|border(?:-[trblxyse])?|ring|outline|fill|stroke|from|via|to|divide|decoration|caret|accent|placeholder|shadow)-\\[(?:color:)?(?:#[0-9A-Fa-f]{3,8}(?![0-9A-Za-z])|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\\()"
       },
       {
         "id": "typography-inline-style",
@@ -182,11 +163,6 @@
         "id": "css-var-shorthand",
         "label": "css variable without var()(silent no-op; write name-[var(--token)])",
         "pattern": "(?<![A-Za-z0-9_-])(?:[a-z][a-z0-9-]*)-\\[--[a-z][a-z0-9-]*\\]"
-      },
-      {
-        "id": "layer-above-tooltip",
-        "label": "z-index above the tooltip layer(elevation.spec.md layer table; use isolate + a local z-10)",
-        "pattern": "(?<![A-Za-z0-9_-])z-\\[(?:7[1-9]|[89][0-9]|[0-9]{3,})\\](?![A-Za-z0-9_-])"
       }
     ],
     "warn": [
@@ -431,7 +407,7 @@
           "abbr",
           "small"
         ],
-        "rationale": "一行字與它自己的圖示 / 色點:帶間距的元素橫排(flex、不是 flex-col)且有垂直對齊,直屬畫出來的東西剛好一顆圖示(icon_modules 匯入)、狀態點元件或沒有內容的小圓點(rounded-full + dot_size_utilities),其餘只有字與 text_elements。這是元件內部的前綴 ↔ 內容,不是版面間距,值同 prefix ↔ content(8)與更緊的 4。混了按鈕、欄位、別的元件、兩顆以上圖示、.map( 產生的內容、沒有對齊或直排,一律照擋。",
+        "rationale": "一行字與它自己的圖示 / 色點:帶間距的元素橫排(flex、不是 flex-col)且有垂直對齊,直屬畫出來的東西剛好一顆圖示(icon_modules 匯入)、狀態點元件或沒有內容的小圓點(rounded-full + dot_size_utilities),其餘只有字與最多一個 text_elements;運算式的名字或同一份檔裡的定義看得出裝的是元件或一串東西就不放行({children}、{actions}、{cards}、陣列、const x = rows.map(renderCard)),其餘當成一段字({label}、{count};比一排 Tag 寬,那邊看不出來就不放行)。這是元件內部的前綴 ↔ 內容,不是版面間距,值同 prefix ↔ content(8)與更緊的 4。混了按鈕、欄位、別的元件、兩顆以上圖示、.map( 產生的內容、沒有對齊或直排,一律照擋。",
         "rationale_path": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「消費元件預設」prefix ↔ content gap 8px(gap-2); packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md「該用 token(縮放)vs 刻意固定」micro / icon / 控件內部"
       },
       "chain": {

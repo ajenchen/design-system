@@ -46,6 +46,15 @@ try {
   writeFileSync(target, orig)
 }
 
+// 2b) 註解記號在字串裡、違規在後面(BL-817 同族):以前從 'image/*' 一路剝到檔尾的註解結尾,整段看不到
+try {
+  writeFileSync(target, `const accept = 'image/*'\n${orig.replace(anchor, anchor + ' leading-compact')}\n/* 說明 */\n`)
+  if (run() === 0) { console.error('✗ 字串裡有註解記號、違規在後面時 gate 未 FAIL'); ok = false }
+  else console.log('✓ 字串裡有註解記號、違規在後面也抓得到')
+} finally {
+  writeFileSync(target, orig)
+}
+
 // 3) (B) 手寫的名字 + 說明兩行字(BL-409):把範例「匯入預覽」角色格的產品提示拿掉間距 token(= 0.1.0-beta.162 前的寫法)→ 必 FAIL 且指名那一檔
 const targetB = 'packages/design-system/src/components/DataTable/data-table.stories.tsx'
 const origB = readFileSync(targetB, 'utf8')

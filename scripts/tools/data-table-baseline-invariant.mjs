@@ -62,6 +62,8 @@
  *   ① 候選條件 vs 每一則都開 —— 每支 PR 用候選條件(2026-12-01 把候選以外的 617 則每一則開過:除了當時新加的兩則,沒有一則畫出表格);
  *      之後新增的範例若不提到候選條件那些字又畫了表格就會漏 —— 守法:候選條件以外、這次 PR 新增或改過的範例檔一律併進候選
  *      (`git diff --name-only <合併基底>` 的 *.stories.tsx;新範例檔不必提到表格也會被開來看)。
+ *      2026-12-22 起先追 import(lib/story-import-reach.mjs):候選與合併基底**兩邊**都載入不到畫表格的那支程式的不開 —— 載入不到就畫不出表格;
+ *      只看候選會漏掉「這次把表格拿掉」的範例。追不出來的照舊打開。這條之前 168 那次改 234 個範例檔,多開 688 則,逐則開過 0 則有表格。
  *   ② 基準建置從哪來 —— 合併基底現建(同一個 job、同一台機器),不存成產物:存下來的建置跟 runner 映像的字型一起過期,逐像素比會假紅。
  *
  * 量法的邊界(照實寫):
@@ -81,7 +83,9 @@ import { INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, launchBrowser, openStory,
 import { installShiftedDate } from '../lib/shifted-date.mjs'
 import { activeDeclarations, activeRewrites, judgeBaselineRun, parseDeclarations, readExpectedChanges, parseRewrites, resolveBaseBuild } from '../lib/data-table-baseline-judge.mjs'
 import { printSelftestLine } from '../lib/gate-selftest-meta.mjs'
+import { splitNulPaths } from '../lib/git-nul-paths.mjs'
 import { readFileAtRev } from '../lib/git-path-at-rev.mjs'
+import { createImportReach } from '../lib/story-import-reach.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const require = createRequire(join(ROOT, 'package.json'))
@@ -157,7 +161,22 @@ function loadDeclared() {
   try { return { declared: activeDeclarations(candidate, base), rewrites: activeRewrites(candidateRewrites, baseRewrites) } } catch (error) { return fail(1, `✗ ${error.message}`) }
 }
 function changedStoryFiles() {
-  try { return new Set(git('diff', '--name-only', mergeBase(), '--', '*.stories.tsx').split('\n').filter(Boolean).map((p) => `./${p}`)) } catch { return new Set() }
+  try { return new Set(splitNulPaths(git('diff', '--name-only', '-z', mergeBase(), '--', '*.stories.tsx')).map((p) => `./${p}`)) } catch { return new Set() }
+}
+/** 畫表格的程式 = 在 JSX 上寫 data-data-table-outer 的 .tsx(下面數表格認的就是這個記號;不寫死檔名,搬家、改名跟著走) */
+const drawsTable = (path, text) => /\.tsx$/.test(path) && !/\.stories\.tsx$/.test(path) && /^\s*data-data-table-outer\b/m.test(text)
+/** 候選(工作樹)與合併基底兩棵樹各一支「範例檔載不載入得到表格」 */
+function tableReach() {
+  const base = mergeBase()
+  const listed = (out) => new Set(out.split('\0').filter(Boolean))
+  const at = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] })
+  const baseFiles = listed(at('ls-tree', '-r', '-z', '--name-only', base))
+  const work = { has: (p) => { try { return statSync(join(ROOT, p)).isFile() } catch { return false } }, read: (p) => readFileSync(join(ROOT, p), 'utf8') }
+  const old = { has: (p) => baseFiles.has(p), read: (p) => at('show', `${base}:${p}`) }
+  // 記號不見了 = 每一則都判成碰不到、悄悄少開 → 儀器失效
+  const marked = at('grep', '-l', '-E', '^\\s*data-data-table-outer\\b', '--', '*.tsx').split('\n').filter((p) => p && !/\.stories\.tsx$/.test(p))
+  if (!marked.length) fail(2, `✗ ${INSTRUMENT_FAIL_MARKER}:原始碼裡找不到畫 data-data-table-outer 的程式 —— 判不出哪些範例碰得到表格`)
+  return { candidate: createImportReach(work, drawsTable), base: createImportReach(old, drawsTable) }
 }
 
 // ── --selftest 第一段:判定表(不開瀏覽器;judge / 宣告清單的取差 / 清單檔的形狀)──────────────────────────────
@@ -243,9 +262,31 @@ if (SELFTEST) {
     const got = judgeBaselineRun(input)
     if (got.code !== code) { bad += 1; console.error(`✗ 寫法替換「${name}」:期望 ${code},得到 ${got.code}(${got.reason})`) }
   }
+  // 範例載不載入得到表格(lib/story-import-reach.mjs):碰得到的一定要開;只有整條 import 追得完、都碰不到才不開
+  const D_ = 'packages/design-system/src'
+  const treeOf = (files) => ({ has: (p) => Object.hasOwn(files, p), read: (p) => files[p] })
+  const shared = {
+    [`${D_}/table.tsx`]: 'export const T = () => <div\n  data-data-table-outer\n/>', [`${D_}/button.tsx`]: "import * as React from 'react'\nexport const B = 1",
+    [`${D_}/helper.tsx`]: "export { T } from './table'", [`${D_}/index.ts`]: "export * from './helper'", [`${D_}/look.ts`]: "document.querySelector('[data-data-table-outer]')",
+  }
+  const reachCases = [
+    ['直接用到表格 → 開', "import { T } from './table'", true],
+    ['隔兩層才用到(新範例間接用到)→ 開', "import { T } from '@/design-system/index'", true],
+    ['動態載入表格 → 開', "const T = lazy(() => import('./table'))", true],
+    ['載入的檔名是變數 → 追不出來,照舊開', 'const T = lazy(() => import(name))', true],
+    ['import.meta.glob → 照舊開', "const all = import.meta.glob('./*.tsx')", true],
+    ['解析不到檔 → 照舊開', "import { X } from './gone'", true],
+    ['從套件名稱引用 DS → 照舊開', "import { DataTable } from '@qijenchen/design-system'", true],
+    ['只用按鈕 → 不開', "import { B } from './button'", false],
+    ['註解裡提到 import(變數)、只查詢表格記號的工具 → 不開', "// 例:import(name)\nimport './look'\nimport { B } from '@/design-system/button'", false],
+  ]
+  for (const [name, text, want] of reachCases) {
+    const got = createImportReach(treeOf({ ...shared, [`${D_}/x.stories.tsx`]: text }), drawsTable)(`./${D_}/x.stories.tsx`)
+    if (got.reaches !== want) { bad += 1; console.error(`✗ 載不載入得到表格「${name}」:期望 ${want},得到 ${got.reaches}(${got.why})`) }
+  }
   for (const [name, ok] of declCases) if (!ok) { bad += 1; console.error(`✗ 宣告清單「${name}」不成立`) }
   if (bad) { console.error(`✗ 判定表 ${bad} 格不成立 —— 這支閘的結束碼不能當證據`); process.exit(1) }
-  printSelftestLine(`✓ 判定表 ${cases.length} 格 + 宣告清單 ${declCases.length} 格 + 寫法替換 ${rewriteCases.length} 格 + 基準從哪來 ${baseCases.length} 格成立`)
+  printSelftestLine(`✓ 判定表 ${cases.length} 格 + 宣告清單 ${declCases.length} 格 + 寫法替換 ${rewriteCases.length} 格 + 基準從哪來 ${baseCases.length} 格 + 載不載入得到表格 ${reachCases.length} 格成立`)
 }
 
 if (B_DEFAULT) requireFreshStorybookBuild(B, ['packages/design-system/src', 'apps'])
@@ -310,7 +351,15 @@ const sourceOf = (importPath) => {
 }
 // 這次 PR 新增 / 改過的範例檔一律算候選(檔頭「工程選擇 ①」:新範例不提到候選字樣也會被開來看)
 const CHANGED_STORIES = SELF_CHECK || arg('expect') ? new Set() : changedStoryFiles()
-const isCandidate = (e) => ALL_STORIES || /^\.\/apps\//.test(e.importPath) || CHANGED_STORIES.has(e.importPath) || CANDIDATE_SOURCE.test(sourceOf(e.importPath)) || FORCED_SOURCE.test(e.importPath)
+const reach = CHANGED_STORIES.size ? tableReach() : null
+const skippedChanged = new Set()
+const changedMayDrawTable = (e) => {
+  if (!CHANGED_STORIES.has(e.importPath)) return false
+  if (reach.candidate(e.importPath).reaches || reach.base(inA.get(e.id)?.importPath ?? e.importPath).reaches) return true
+  skippedChanged.add(e.id)
+  return false
+}
+const isCandidate = (e) => ALL_STORIES || /^\.\/apps\//.test(e.importPath) || CANDIDATE_SOURCE.test(sourceOf(e.importPath)) || FORCED_SOURCE.test(e.importPath) || changedMayDrawTable(e)
 const isForced = (e) => DATATABLE_ID.test(e.id) || FORCED_SOURCE.test(e.importPath)
 
 const TYPED = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_selecttag', 't_multi', 't_person', 't_multiperson', 't_bool', 't_switch', 't_url', 't_title']
@@ -578,6 +627,7 @@ if (SHARD) console.log(`分片 ${SHARD.k}/${SHARD.n}:全部 ${allItems.length} �
 if (items.length === 0) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:沒有任何要比的項目(--set / --only 把範圍篩空了)`); await finish(2) }
 mkdirSync(join(OUT, 'shots'), { recursive: true }); writeFileSync(join(OUT, 'result.jsonl'), '')
 console.log(`生效的宣告 ${declared.size} 則${declaredRewrites.length ? `、寫法替換 ${declaredRewrites.length} 條` : ''}${CHANGED_STORIES.size ? `;這次改過的範例檔 ${CHANGED_STORIES.size} 個併進候選` : ''}`)
+if (skippedChanged.size) console.log(`改過、但兩邊都載入不到表格程式的範例 ${skippedChanged.size} 則不開`)
 const totals = { planned: items.length, same: 0, changed: 0, noTable: 0, errors: 0 }
 const changed = new Map()
 const results = []

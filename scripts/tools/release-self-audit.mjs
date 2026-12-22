@@ -84,6 +84,7 @@ import {
 } from './release-orchestrator.mjs'
 import { DEFENSE_MERGE_STOP, defenseMergeStop } from '../lib/defense-health.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { splitNulPaths } from '../lib/git-nul-paths.mjs'
 import { headExcludes, IN_CHAT_TAIL, narrowHeadExcludes } from '../../packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs'
 import { MODE_IDS as FRESH_CONSUMER_MODES, ROUNDS as FRESH_CONSUMER_ROUNDS } from '../lib/registry-install-verification.mjs'
 
@@ -792,8 +793,8 @@ export function collectSelfAudit({
   const base = git(['merge-base', 'HEAD', mainRef], { root })
   let changed = null
   if (base.ok) {
-    const diff = git(['diff', '--name-only', `${base.stdout.trim()}..HEAD`], { root })
-    if (diff.ok) changed = diff.stdout.split('\n').map((line) => line.trim()).filter((path) => path && PRODUCT_VISIBLE.some((pattern) => pattern.test(path)))
+    const diff = git(['diff', '--name-only', '-z', `${base.stdout.trim()}..HEAD`], { root })
+    if (diff.ok) changed = splitNulPaths(diff.stdout).filter((path) => PRODUCT_VISIBLE.some((pattern) => pattern.test(path)))
   }
   items.push({
     source: 'product-visible-changes',

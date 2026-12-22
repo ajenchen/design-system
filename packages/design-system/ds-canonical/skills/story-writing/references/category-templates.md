@@ -71,12 +71,12 @@
 |---|---|
 | 頁面、段落 | `TutorialPage` 直接包 `TutorialSection` 或規則。使用指引專用 `UsageSection`。不手寫段落外框、標題或額外間距，不傳樣式給頁根。 |
 | 規則 | 在模組頂層用 `createTutorialRule()` 建立 `TutorialRule`。標題寫選擇，`note` 說理由。含操作範例時傳 `{ examples: true }`，需要自然寬度加 `naturalWidth`，限寬用 `examplesClassName`。範例區不得留空。 |
-| 文字與導覽 | 清單用 `TutorialList`，程式碼用 `<code>`，連結用 `StoryLink`。工具列示範用 `ChromeHeader`。 |
+| 文字與導覽 | 段落用 `DocText`，清單用 `TutorialList`，表格用 `DocTable` 配 `Th`、`Td`，收合的補充用 `DocDetails`。樣本旁的短標籤用 `SpecLabel`，寫成完整一句的說明用 `DocText`。行內程式碼用 `<code>`，多行程式碼或縮排的結構用 `DocPre`，連結用 `StoryLink`。工具列示範用 `ChromeHeader`。 |
 | 範例與說明 | `examples: true` 內建 `CaptionedExamples`。緊接範例放 `ExampleCaption`，反例加 `warn`。另組一格用 `ExampleGroup`。對錯記號只用 ✅ / ❌，只放規則標題或說明。 |
-| 多則各有標題的展示或規格 | 用 `ExampleStack` 排列 `ExampleSection`。若段落標題下還有帶標題的區段，把段落標題也放進同一個堆疊。 |
+| 多則各有標題的展示或規格 | 用 `ExampleStack` 排列 `ExampleSection`。沒有小標的「說明 + 內容」也用 `ExampleSection`，不給 `title`。若段落標題下還有帶標題的區段，把段落標題也放進同一個堆疊。 |
 
-以下用來驗收共用版面。各頁不另設字級或重算距離。
+說明文字的字級、粗細、顏色與上下距照文件樣式，由共用小工具套上。各頁不另設字級或重算距離。數值見 `typography.spec.md`「文件樣式」。
 
-- 內文 `text-body`。段落標題用 `h2`、`text-h3`、半粗體和淺分隔線。規則標題用 `h3`、`text-h6`、半粗體。說明用 `text-caption text-fg-muted`，沿用字級行高。
-- **規則 ↔ 規則 = 段落 ↔ 段落 = `--layout-space-loose` × 2**。間距由外層統一給，不借用 `--layout-space-bottom`。範例組間用 loose，範例與說明用 tight。卡片或列內的標題與描述依 `--item-gap-label-desc-*`。
-- 標題下只有一塊內容或一段文字用 tight，多塊用 loose。共用元件依 `layoutSpace.spec.md` 規則 3 自動判定。表單範例裡接在欄位後的按鈕列可在 `ButtonGroup` 或只含 `Button` 的容器直接寫 `mt-[calc(var(--layout-space-loose)*2)]`。
+- 標題的級數由小工具依所在位置算。單獨看這一則時，段落是標題 2，規則與小標是標題 3。嵌進自動文件頁時，範例名稱是標題 2，頁內各往下一級，不會同級或倒掛。
+- 範例是產品畫面，照產品規格排。範例組間用 loose，同一組裡的範例用 tight，圖說緊貼它說的那一則。卡片或列內的標題與描述依 `--item-gap-label-desc-*`。
+- 表單範例裡接在欄位後的按鈕列可在 `ButtonGroup` 或只含 `Button` 的容器直接寫 `mt-[calc(var(--layout-space-loose)*2)]`。

@@ -9,8 +9,9 @@ import {
 } from './dropdown-menu'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/DropdownMenu/設計規格',
@@ -85,7 +86,7 @@ const TokenValue = ({ value }: { value: string }) => (
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       {/* Anatomy — Trigger -> Content -> Items */}
       <ExampleSection title="按鈕、浮層與選項" description="Trigger 開啟 Content。所有選項沿用浮層的尺寸，選單列由 MenuItem 排版。">
         <div className="flex gap-8 items-start">
@@ -97,7 +98,7 @@ export const Overview = {
                 <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>Trigger</span>
               </div>
-              <span className="text-fg-muted text-caption">→</span>
+              <SpecLabel>→</SpecLabel>
               <div className="border-2 border-dashed border-primary/30 rounded-md px-3 py-2 flex flex-col gap-1">
                 <SpecLabel className="font-mono mb-1">Content (size={'{sm|md|lg}'})</SpecLabel>
                 {[
@@ -144,8 +145,8 @@ export const Overview = {
         <div className="flex flex-col gap-2">
           {(Object.keys(ITEM_TYPE_DESC) as ItemTypeKey[]).map((t) => (
             <div key={t} className="flex items-center gap-4">
-              <span className="w-28 shrink-0 font-mono text-caption font-medium">{t}</span>
-              <span className="text-caption text-fg-secondary">{ITEM_TYPE_DESC[t]}</span>
+              <SpecLabel className="w-28 shrink-0 font-mono font-medium">{t}</SpecLabel>
+              <SpecLabel>{ITEM_TYPE_DESC[t]}</SpecLabel>
             </div>
           ))}
         </div>
@@ -189,7 +190,7 @@ export const Overview = {
             </tbody>
           </DocTable>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -301,7 +302,7 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-caption">
+            <SpecLabel as="div" className="flex items-center gap-4">
               {[
                 { c: Z.pad, l: '左右內距' },
                 ...(itemMode === 'checkbox' ? [{ c: Z.icon, l: 'Checkbox' }] : [{ c: Z.icon, l: 'Icon' }]),
@@ -314,7 +315,7 @@ const InspectorInner = () => {
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}
-            </div>
+            </SpecLabel>
             <div className="flex items-center">
               <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
                 <BpZone w={44} color={Z.pad} label="px-3" sub="12px" />
@@ -338,16 +339,16 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
               </div>
             </div>
-            <SpecLabel as="p">
+            <ExampleCaption>
               py = (field-height − 一行文字高度) / 2 — 單行時總高度等於同 size 的 Button / Input
-            </SpecLabel>
+            </ExampleCaption>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -356,8 +357,8 @@ const InspectorInner = () => {
             <PropRow label="Fill"><TokenValue value={colors.bg} /></PropRow>
             <PropRow label="Text"><TokenValue value={colors.text} /></PropRow>
             <PropRow label="Stroke"><TokenValue value={colors.border} /></PropRow>
-            {hasDanger && <PropRow label="Danger"><span className="text-caption text-error">prefix icon + label both --error</span></PropRow>}
-            {isCheckboxChecked && <PropRow label="Checkbox"><span className="text-caption text-primary">checked — bg-primary border-primary</span></PropRow>}
+            {hasDanger && <PropRow label="Danger"><SpecLabel className="text-error">prefix icon + label both --error</SpecLabel></PropRow>}
+            {isCheckboxChecked && <PropRow label="Checkbox"><SpecLabel className="text-primary">checked — bg-primary border-primary</SpecLabel></PropRow>}
           </div>
 
           {/* LAYOUT */}
@@ -483,9 +484,9 @@ export const Inspector = {
 export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       <ExampleStack>
-        <ExampleSection title="選項的狀態色彩" description="對照各種選項的背景和文字色。切換深色模式時，色塊會一起更新。" />
+        <ExampleSection title="選項的狀態色彩" description="對照各種選項的背景和文字色。切換深色模式時，色塊會一起更新。">
     {/* Item / Checkbox */}
     <DocTable>
         <thead><tr><Th>Item 類型</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
@@ -515,10 +516,10 @@ export const ColorMatrix = {
                     </div>
                     <TokenAnnotation colors={ITEM_TOKEN_MAP[type][st]} />
                     {isCheckboxSelected && (
-                      <div className="flex items-center gap-1 mt-1 text-caption">
+                      <SpecLabel as="div" className="flex items-center gap-1 mt-1">
                         <span className="w-3 h-3 rounded-md shrink-0 bg-primary border border-black/10" />
-                        <span className="text-fg-muted">checkbox: bg-primary</span>
-                      </div>
+                        <span>checkbox: bg-primary</span>
+                      </SpecLabel>
                     )}
                   </Td>
                 )
@@ -529,6 +530,7 @@ export const ColorMatrix = {
       </DocTable>
 
     {/* Danger */}
+        </ExampleSection>
     <ExampleSection title="danger item (text-error)">
       <DocTable>
           <thead><tr><Th>Item 類型</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
@@ -578,7 +580,7 @@ export const ColorMatrix = {
             </tbody>
           </DocTable>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -593,41 +595,42 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="尺寸與間距" description="Content 的 size 統一控制選項尺寸，列高隨密度調整。" />
-    {/* Token comparison table */}
-    <DocTable>
-        <thead><tr>
-          <Th>屬性</Th>
-          {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
-        </tr></thead>
-        <tbody>
-          {[
-            { label: 'Item 高度 (single-line)', key: 'heightToken' as const, sub: 'height' as const },
-            { label: 'Padding-y', key: 'paddingFormula' as const, sub: undefined },
-            { label: 'Label 字體', key: 'fontToken' as const, subFn: (sp: SizeSpec) => sp.font },
-            { label: '行高', key: 'lineHeight' as const, sub: undefined },
-            { label: 'Icon', key: undefined, subFn: (sp: SizeSpec) => `${sp.icon}px` },
-            { label: 'Checkbox 控件', key: 'checkboxSize' as const, sub: undefined },
-          ].map((row) => (
-            <tr key={row.label}>
-              <Td>{row.label}</Td>
-              {SIZES.map((sz) => {
-                const spec = SIZE_SPECS[sz]
-                const token = row.key ? spec[row.key] as string : undefined
-                const sub = row.sub ? spec[row.sub] as string : row.subFn?.(spec)
-                return (
-                  <Td key={sz} mono>
-                    {token && <div className="text-fg-secondary">{token}</div>}
-                    {sub && <SpecLabel as="div">{sub}</SpecLabel>}
-                  </Td>
-                )
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </DocTable>
+      <ExampleSection title="尺寸與間距" description="Content 的 size 統一控制選項尺寸，列高隨密度調整。">
+        {/* Token comparison table */}
+        <DocTable>
+            <thead><tr>
+              <Th>屬性</Th>
+              {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
+            </tr></thead>
+            <tbody>
+              {[
+                { label: 'Item 高度 (single-line)', key: 'heightToken' as const, sub: 'height' as const },
+                { label: 'Padding-y', key: 'paddingFormula' as const, sub: undefined },
+                { label: 'Label 字體', key: 'fontToken' as const, subFn: (sp: SizeSpec) => sp.font },
+                { label: '行高', key: 'lineHeight' as const, sub: undefined },
+                { label: 'Icon', key: undefined, subFn: (sp: SizeSpec) => `${sp.icon}px` },
+                { label: 'Checkbox 控件', key: 'checkboxSize' as const, sub: undefined },
+              ].map((row) => (
+                <tr key={row.label}>
+                  <Td>{row.label}</Td>
+                  {SIZES.map((sz) => {
+                    const spec = SIZE_SPECS[sz]
+                    const token = row.key ? spec[row.key] as string : undefined
+                    const sub = row.sub ? spec[row.sub] as string : row.subFn?.(spec)
+                    return (
+                      <Td key={sz} mono>
+                        {token && <div className="text-fg-secondary">{token}</div>}
+                        {sub && <SpecLabel as="div">{sub}</SpecLabel>}
+                      </Td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </DocTable>
 
-    {/* Floating layer shared specs */}
+        {/* Floating layer shared specs */}
+      </ExampleSection>
     <ExampleSection title="浮層規格（所有 size 共用）">
       <DocTable>
           <thead><tr><Th>屬性</Th><Th>Token</Th><Th>值</Th></tr></thead>
@@ -721,7 +724,7 @@ const AnimationFrame = ({
           <div className="px-3 py-1.5 text-error">刪除</div>
         </div>
       </div>
-      <SpecLabel tone="secondary">{desc}</SpecLabel>
+      <SpecLabel>{desc}</SpecLabel>
     </div>
   )
 }
@@ -736,9 +739,9 @@ const StateBehaviorInner = () => {
     <ExampleStack>
       <ExampleSection
       title="狀態行為"
-      description={<>查看浮層開關、子選單和連續勾選。各選項的狀態顏色見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>} />
-
-    {/* Overlay open/close animation */}
+      description={<>查看浮層開關、子選單和連續勾選。各選項的狀態顏色見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>}>
+        {/* Overlay open/close animation */}
+      </ExampleSection>
     <ExampleSection title="開啟與收起" description={<>開啟時淡入，從 95% 放大至原尺寸，依方向滑入 8 px。收起時淡出並縮至 95%。兩者都用 <code>--motion-duration-overlay</code>（150 ms），縮放原點為 <code>--radix-dropdown-menu-content-transform-origin</code>。</>}>
       <div className="flex gap-6 pt-2">
         <AnimationFrame label='data-state="closed"' state="closed" desc="透明度 0，縮放 95%" />
@@ -772,10 +775,9 @@ const StateBehaviorInner = () => {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <SpecLabel as="div" className="flex flex-col gap-2 max-w-[280px]">
-          <div>打開「檔案操作」，滑過「匯出為」。</div>
-          <div>用右方向鍵展開，左方向鍵或 Esc 返回「匯出為」。</div>
-        </SpecLabel>
+        <ExampleSection paragraph className="max-w-[280px]" description="打開「檔案操作」，滑過「匯出為」。">
+          <DocText>用右方向鍵展開，左方向鍵或 Esc 返回「匯出為」。</DocText>
+        </ExampleSection>
       </div>
     </ExampleSection>
 
@@ -811,14 +813,14 @@ const StateBehaviorInner = () => {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <SpecLabel as="div" className="flex flex-col gap-2 max-w-[280px]">
-          <div>連續勾選兩項，觀察「欄位」按鈕上的數字。</div>
-        </SpecLabel>
+        <div className="max-w-[280px]">
+          <DocText>連續勾選兩項，觀察「欄位」按鈕上的數字。</DocText>
+        </div>
       </div>
     </ExampleSection>
 
     <ExampleSection title="選完是否收起" paragraph>
-      <p>執行一般動作後收起選單。勾選、開關和單選都立即生效，選單維持開啟。各種關閉方式的焦點移動見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="無障礙與鍵盤">鍵盤操作</StoryLink>。</p>
+      <DocText>執行一般動作後收起選單。勾選、開關和單選都立即生效，選單維持開啟。各種關閉方式的焦點移動見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="無障礙與鍵盤">鍵盤操作</StoryLink>。</DocText>
     </ExampleSection>
     </ExampleStack>
   )
@@ -834,18 +836,17 @@ export const StateBehavior = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <ul className="list-disc pl-5">
+    <ExampleSection title="無障礙設計" paragraph>
+      <TutorialList>
         <li>用 Tab 移到觸發按鈕，按 Enter、空白鍵或向下鍵開啟。</li>
         <li>上下鍵移動，輸入首字跳到相符項目。Home、End 移到第一項或最後一項，PageUp、PageDown 也可以。</li>
         <li>按 Enter 或空白鍵選擇。執行一般動作後，焦點回到觸發按鈕。</li>
         <li>向右鍵進入子選單，向左鍵回到上一層的入口。</li>
         <li>Esc 每次只關閉一層，關閉主選單後焦點回到觸發按鈕。</li>
         <li>Tab 或 Shift+Tab 一次收起所有層，移到觸發按鈕的下一站或上一站。點選單外部則把焦點留在點擊處。</li>
-      </ul>
-      <p>用鍵盤移動時，焦點框標示目前項目。滑鼠移過時，項目以底色標示。</p>
-      <p className="mt-4 text-fg-muted">完整 ARIA 細節參考 <a className="text-primary underline hover:text-primary-hover" href="https://www.radix-ui.com/primitives/docs/components/dropdown-menu#accessibility" target="_blank" rel="noreferrer">Radix Accessibility 文件</a>。</p>
-    </div>
+      </TutorialList>
+      <DocText>用鍵盤移動時，焦點框標示目前項目。滑鼠移過時，項目以底色標示。</DocText>
+      <DocText>完整 ARIA 細節參考 <a href="https://www.radix-ui.com/primitives/docs/components/dropdown-menu#accessibility" target="_blank" rel="noreferrer">Radix Accessibility 文件</a>。</DocText>
+    </ExampleSection>
   ),
 }

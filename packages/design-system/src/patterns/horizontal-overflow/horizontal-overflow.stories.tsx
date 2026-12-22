@@ -20,6 +20,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -69,7 +70,7 @@ function FilmstripScrollDemo() {
           {SLIDE_TITLES.map((title, i) => (
             <div
               key={title}
-              // @layout-space-magic-ok: 投影片縮圖內距 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
+              // @layout-space-magic-ok: 產品畫面裡 96×64 的縮圖,不是範例框的內距(複查 2026-12-22)
               className="flex h-16 w-24 shrink-0 flex-col justify-between rounded-md border border-border bg-surface p-2"
             >
               <span className="truncate text-caption text-foreground">{title}</span>
@@ -91,13 +92,13 @@ function FilmstripScrollDemo() {
 export const ScrollMode: Story = {
   name: '捲動模式',
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)]">
+    <ExampleGroup className="max-w-[480px]">
       <FilmstripScrollDemo />
-      <p className="max-w-[480px] text-caption text-fg-muted">
+      <ExampleCaption>
         淡出的邊緣表示還有縮圖。按箭頭捲動約八成寬度，到底後該側箭頭消失。
         看<StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — 水平捲動">分頁捲動</StoryLink>。
-      </p>
-    </div>
+      </ExampleCaption>
+    </ExampleGroup>
   ),
 }
 
@@ -109,11 +110,11 @@ const PROJECT_TABS = ['概覽', '活動', '檔案', '權限', '整合', '帳單'
 export const MenuMode: Story = {
   name: '選單模式',
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)]">
+    <ExampleGroup className="max-w-[480px]">
       {/* 選單預設展開、往下長:說明放在觸發鈕上方才不被蓋住 */}
-      <p className="max-w-[480px] text-caption text-fg-muted">
+      <ExampleCaption>
         用選單一次查看所有分頁。要試著切換，請看<StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — ⌄ 導覽選單">分頁導覽選單</StoryLink>。
-      </p>
+      </ExampleCaption>
       <div>
         <DropdownMenu defaultOpen>
           <DropdownMenuTrigger asChild>
@@ -126,7 +127,7 @@ export const MenuMode: Story = {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-    </div>
+    </ExampleGroup>
   ),
 }
 

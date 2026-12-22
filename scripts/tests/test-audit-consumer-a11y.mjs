@@ -53,13 +53,14 @@ import { chromium } from 'playwright'
 import { launchProvisionedChromium, PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, playwrightExecutableRelativePaths, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
 import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift } from '../tools/ui-geometry-contract.mjs'
 import * as uiGeometryTargets from '../../packages/design-system/tools/ui-geometry/targets.mjs'
-import { UI_GEOMETRY_PROBE, describeUiGeometryViolation, judgeCompressibleGap, judgeUiGeometry, loadUiGeometryContract, validateUiGeometryContract } from '../../packages/design-system/tools/ui-geometry/index.mjs'
+import { TEXT_FIT_RULES, describeTextFit, measureTextFit, UI_GEOMETRY_PROBE, describeUiGeometryViolation, judgeCompressibleGap, judgeUiGeometry, loadAcceptedContrast, loadUiGeometryContract, validateUiGeometryContract } from '../../packages/design-system/tools/ui-geometry/index.mjs'
 import {
   A11Y_DEBT_BASELINE_PATH,
   DS_DEV_WARNING_CLAIMS_PATH,
   DECLARED_UNMEASURED_MARKER,
   amendA11yDebtBaseline,
   auditUrlWithAxe,
+  textFitAxeViolations,
   auditBrowserLaunchOptions,
   browserMeasurementPlan,
   checkSystemBrowser,
@@ -104,7 +105,7 @@ const copyDevBuild = async ({ appDir, outDir }) => {
   cpSync(source, outDir, { recursive: true })
 }
 // UI 幾何:真的量具 / 判定 / 對照表(DS 這側的出貨檔);假 axe 那幾面回一份「量到了、什麼都沒有」的結果
-const UI_GEOMETRY = { probe: UI_GEOMETRY_PROBE, judge: judgeUiGeometry, describe: describeUiGeometryViolation, contract: loadUiGeometryContract() }
+const UI_GEOMETRY = { probe: UI_GEOMETRY_PROBE, judge: judgeUiGeometry, describe: describeUiGeometryViolation, contract: loadUiGeometryContract(), acceptedContrast: loadAcceptedContrast() }
 const fixtureUiGeometry = async () => UI_GEOMETRY
 const geometryResult = (measured = {}) => ({
   refs: ['rgba(0, 0, 0, 0.2) 0px 1px 3px 0px'],
@@ -807,7 +808,93 @@ function runFixture(appsDir) {
   })
 }
 
+// 已接受對比的清單只能照規格原話:標題、原話、那顆 token 與對比值都要還在 color.spec 那一節裡。
+function runAcceptedContrastCitation() {
+  const root = new URL('../../packages/design-system/', import.meta.url)
+  const list = JSON.parse(readFileSync(new URL('tools/ui-geometry/accepted-contrast.json', root), 'utf8'))
+  const spec = readFileSync(new URL(list.basis.spec, root), 'utf8')
+  const start = spec.indexOf(list.basis.heading)
+  assert.ok(start > 0, 'accepted-contrast.json 引的標題不在規格裡')
+  const section = spec.slice(start, spec.indexOf('\n#', start))
+  for (const words of [list.basis.quote, list.token, `${list.minContrast}:1`]) assert.ok(section.includes(words), `規格那一節沒有「${words}」`)
+}
+
+// 截字與撐破:每條規則引的句子在規格裡找得到;併進欠債清單的代號與計數;少量一種寬度、不認得的規則都是沒量到
+const TEXT_FIT = { measure: measureTextFit, describe: describeTextFit, rules: TEXT_FIT_RULES }
+function runTextFitDecisionTable() {
+  for (const { text, spec } of Object.values(TEXT_FIT_RULES)) {
+    assert.ok(readFileSync(new URL(`../../${spec}`, import.meta.url), 'utf8').includes(text), `${spec} 沒有「${text}」`)
+  }
+  const row = { id: 'text-cut', tag: 'p', cls: 'truncate', text: 'Quarterly rebate settlement', shown: 80, full: 200, ownerTag: 'p', ownerCls: 'truncate' }
+  const at = (width, rows) => ({ viewport: { width }, rows })
+  const merged = textFitAxeViolations({ textFit: TEXT_FIT, measurements: [at(1440, [row]), at(1024, [row, { ...row, id: 'text-spill' }])] })
+  assert.deepEqual(merged.map(({ id, nodes }) => [id, nodes.length]), [['ui-geometry-text-cut', 2], ['ui-geometry-text-spill', 1]])
+  assert.deepEqual(textFitAxeViolations({ textFit: TEXT_FIT, measurements: [at(1440, []), at(1024, [])] }), [])
+  for (const measurements of [null, [], [at(1440, [])], [at(1024, []), at(1440, [])], [at(1440, []), { viewport: { width: 1024 } }]]) {
+    assert.throws(() => textFitAxeViolations({ textFit: TEXT_FIT, measurements }), /沒有量到完整寬度/)
+  }
+  assert.throws(() => textFitAxeViolations({ textFit: TEXT_FIT, measurements: [at(1440, [{ ...row, id: 'text-other' }]), at(1024, [])] }), /不認得的規則/)
+}
+
+/** 每個樣本一頁;expected = 應該抓到的規則,空 = 不出聲。截字的正反兩面都要真的移滑鼠,所以一定要瀏覽器。 */
+async function runTextFitBrowserProbe() {
+  const LONG = '2026 Q4 northern region dealer rebate settlement detail.xlsx'
+  const URL_TEXT = 'https://track.example.com/shipments/2026/12/22/SO-20261222-0412-a8f0c1d2e3f4a5b6c7d8e9f0'
+  const CUT = 'width:160px;overflow:hidden;white-space:nowrap'
+  // 停 500ms 才開的提示(DS 提示的時序);say = 提示寫的字
+  const hinted = (say, inside, style = CUT) => `<p style="${style}" onpointerenter="this.t=setTimeout(()=>{const d=document.createElement('div');d.setAttribute('role','tooltip');d.textContent=this.dataset.say;document.body.append(d)},500)"
+    onpointerleave="clearTimeout(this.t);document.querySelector('[role=tooltip]')?.remove()" data-state="closed" data-say="${say}">${inside}</p>`
+  const samples = [
+    ['硬切、沒有省略號', `<p style="${CUT}">${LONG}</p>`, 'text-cut'],
+    ['有省略號、滑過沒有全文', `<p style="${CUT};text-overflow:ellipsis">${LONG}</p>`, 'text-cut'],
+    ['一行的 line-clamp', `<p style="width:160px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1">${LONG}</p>`, 'text-cut'],
+    ['外層切掉不換行的子層', `<div style="width:160px;overflow:hidden"><p style="white-space:nowrap">${LONG}</p></div>`, 'text-cut'],
+    ['掛了提示卻打不開(只有 data-state)', `<p data-state="closed" style="${CUT}">${LONG}</p>`, 'text-cut'],
+    ['提示寫的不是被切掉的字', hinted('Open file', LONG), 'text-cut'],
+    ['提示寫了全文', hinted(LONG, LONG), null],
+    ['提示只寫被切掉的那一段', hinted('Quarterly rebate settlement', '<span>10:00 </span><span>Quarterly rebate settlement</span>'), null],
+    ['原生 title 帶全文', `<p title="${LONG}" style="${CUT}">${LONG}</p>`, null],
+    ['放得下', `<p style="width:600px;overflow:hidden;white-space:nowrap">${LONG}</p>`, null],
+    ['兩行的 line-clamp', `<p style="width:160px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2">${LONG}</p>`, null],
+    ['捲得到', `<div style="width:160px;overflow:auto"><p style="white-space:nowrap">${LONG}</p></div>`, null],
+    ['讀屏專用', `<p style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">${LONG}</p>`, null],
+    ['aria-hidden 裡', `<div aria-hidden="true"><p style="${CUT}">${LONG}</p></div>`, null],
+    ['inert 裡', `<div inert><p style="${CUT}">${LONG}</p></div>`, null],
+    ['收起來的標籤(透明)', `<div style="opacity:0"><p style="${CUT}">${LONG}</p></div>`, null],
+    ['輪播露出一半的下一張', `<div style="width:200px;overflow:hidden"><div style="display:flex;transform:translateX(0)"><p style="flex:0 0 150px">First slide</p><p style="flex:0 0 150px">Second slide caption</p></div></div>`, null],
+    ['可編輯的內容', `<div contenteditable="true" style="${CUT}">${LONG}</div>`, null],
+    ['長網址畫出卡片', `<div style="width:240px;border:1px solid #999;padding:8px"><p>${URL_TEXT}</p></div>`, 'text-spill'],
+    ['長網址把 flex 子項撐得比卡片寬', `<div style="width:240px;border:1px solid #999;display:flex"><span>Link</span><p>${URL_TEXT}</p></div>`, 'text-spill'],
+    ['按鈕底色比字窄', '<div style="background:#06c;color:#fff;width:60px;white-space:nowrap">Export settlement</div>', 'text-spill'],
+    ['畫出頁面右緣', `<p style="width:200px;margin-left:calc(100vw - 260px)">${URL_TEXT}</p>`, 'text-spill'],
+    ['長網址會斷行', `<div style="width:240px;border:1px solid #999;padding:8px"><p style="word-break:break-all">${URL_TEXT}</p></div>`, null],
+    ['跨出格子的長條,字在長條裡', '<div style="width:80px;border:1px solid #999"><div style="width:240px;background:#fc9;white-space:nowrap">New hire training week</div></div>', null],
+    ['絕對定位的角標', '<div style="position:relative;width:40px;border:1px solid #999">A<span style="position:absolute;left:30px;white-space:nowrap">99 unread</span></div>', null],
+    ['畫面外的抽屜', `<div style="position:fixed;left:100vw;width:240px;border:1px solid #999">${LONG}</div>`, null],
+  ]
+  const browser = await launchProvisionedChromium(chromium, auditBrowserLaunchOptions(null))
+  try {
+    const page = await browser.newPage({ viewport: { width: 1024, height: 768 } })
+    for (const [name, body, expected] of samples) {
+      await page.setContent(`<!doctype html><html lang="en"><body style="margin:16px;font:14px/20px sans-serif">${body}</body></html>`)
+      const rows = await measureTextFit(page)
+      assert.deepEqual(rows.map((row) => row.id), expected ? [expected] : [], `${name}:${rows.map(describeTextFit).join(' / ')}`)
+      if (expected) assert.match(describeTextFit(rows[0]), /[0-9]+px/)
+    }
+    // 長相相同的只滑一個當代表,數量照算;長相不同的各滑各的
+    await page.setContent(`<!doctype html><html lang="en"><body>${`<p class="row" style="${CUT}">${LONG}</p>`.repeat(12)}${hinted(LONG, LONG)}</body></html>`)
+    const started = Date.now()
+    assert.equal((await measureTextFit(page)).length, 12)
+    assert.ok(Date.now() - started < 6_000, '12 列長相相同,只該滑一次')
+  } finally {
+    await browser.close()
+  }
+  console.log(`✅ consumer text fit:${samples.length} samples both ways (cut / spill / readable on hover) + one hover per look`)
+}
+
 async function runMetaTest() {
+  runAcceptedContrastCitation()
+  runTextFitDecisionTable()
   const fixtureRoot = mkdtempSync(join(tmpdir(), 'consumer-a11y-meta-'))
   const appsDir = join(fixtureRoot, 'apps')
   const pagePath = join(appsDir, 'workspace', 'dist', 'index.html')
@@ -1227,7 +1314,9 @@ async function runUiGeometryBrowserProbe() {
     // BL-710：同一個只有圖示的列尾按鈕，表格的篩選鈕須留 loose，逐筆移除仍可貼近欄位。
     const searchRow = `<div style="display:flex;gap:8px"><input aria-label="Find" type="search"><button type="button" aria-label="Filter"><svg width="16" height="16" aria-hidden="true"></svg></button></div>`
     const searchToolbar = `<section>${searchRow}<div style="border:1px solid"><div role="table" aria-label="Results"><div role="row"><div role="cell">Results</div></div></div></div></section>`
-    const entries = `<section><div style="display:flex;gap:8px"><input aria-label="Name" type="text"><button type="button" aria-label="Remove"><svg width="16" height="16" aria-hidden="true"></svg></button></div><button type="button">Add</button></section>`
+    // 只開搜尋對話框的搜尋框(唯讀、aria-haspopup=dialog、值空)是按鈕 → 8 放行、不到 8 照紅;打得進字的(裝了字、還沒打字、產品自己寫的日期欄)照欄位量
+    const opener = (label, attrs, gap = 8) => `<div style="display:flex;gap:${gap}px"><input aria-label="${label}" aria-haspopup="dialog" ${attrs}><button type="button">${label} AI</button></div>`
+    const entries = `${opener('Opener', 'type="search" readonly')}${opener('Tight', 'type="search" readonly', 2)}${opener('Typed', 'type="search" value="abc"')}${opener('Typeable', 'type="search"')}${opener('Date', 'type="text"')}<section><div style="display:flex;gap:8px"><input aria-label="Name" type="text"><button type="button" aria-label="Remove"><svg width="16" height="16" aria-hidden="true"></svg></button></div><button type="button">Add</button></section>`
     writeDiv(legacy('56px', '36px') + button('wrong-tier', tier('md'), 36) + button('right-tier', tier('md'), 32)
       + searchToolbar + entries
       + button('conflicting', tier('md') + ' ' + tier('sm'), 36) + button('unrelated', 'h-[var(--field-height-md)]', 36)
@@ -1237,8 +1326,11 @@ async function runUiGeometryBrowserProbe() {
     assert.equal(checked.status, 1, log)
     assert.match(log, /ui-geometry-sidebar-row-height:2 node/)
     assert.match(log, /量到 36px,應為 md 32px.*#wrong-tier/)
-    assert.match(log, /ui-geometry-compressible-action-gap:2 node/)
+    assert.match(log, /ui-geometry-compressible-action-gap:7 node/)
     assert.match(log, /量到 8px,應為 ≥ 16px.*「Filter」/)
+    for (const label of ['Typed', 'Typeable', 'Date']) assert.match(log, new RegExp(`量到 8px,應為 ≥ 16px.*「${label} AI」`))
+    assert.match(log, /量到 2px,應為 ≥ 8px.*「Tight AI」/)
+    assert.doesNotMatch(log, /「Opener AI」/)
     assert.doesNotMatch(log, /量到 8px,應為 ≥ 16px.*「Remove」/)
     assert.doesNotMatch(log, /#(?:right-tier|conflicting|unrelated|custom)\b/)
     writeDiv(dialog(36, '', gaps(4, 8)) + legacy('56px', '36px'))
@@ -1419,6 +1511,48 @@ async function runUiGeometryBrowserProbe() {
     assert.equal(menuOnly.status, 1, menuOnly.stdout + menuOnly.stderr)
     assert.match(menuOnly.stdout + menuOnly.stderr, /state-menu--inspect--button-name/)
     assert.match(menuOnly.stdout, /狀態 inspect .*0 條違規/)
+    // 對話框打開時,背後 aria-hidden 或 inert 的字色不判;對話框裡的、背後兩者都沒標的照判。
+    const contrastDialog = (inside) => `
+      <div id="behind"><p style="color:#777;background:#eee" id="dim" hidden>Behind</p></div>
+      <button type="button" aria-haspopup="dialog" id="archive"
+        onclick="document.getElementById('behind').setAttribute('aria-hidden','true');document.getElementById('dim').hidden=false;const d=document.getElementById('confirm');d.hidden=false;d.focus()">Archive</button>
+      <div role="dialog" aria-label="Confirm" tabindex="-1" hidden id="confirm"
+        onkeydown="if(event.key==='Escape'){this.hidden=true;document.getElementById('archive').focus()}">${inside}</div>`
+    writeFileSync(stateFile, JSON.stringify([{ id: 'confirm', role: 'dialog', trigger: 'Archive', name: 'Confirm' }]))
+    writeDiv(contrastDialog('<p>Archive this order?</p>'))
+    const dimmed = runFixture(appsDir)
+    assert.equal(dimmed.status, 0, dimmed.stdout + dimmed.stderr)
+    writeDiv(contrastDialog('<p>Archive this order?</p>').replace("setAttribute('aria-hidden','true')", "setAttribute('inert','')"))
+    const inertBehind = runFixture(appsDir)
+    assert.equal(inertBehind.status, 0, inertBehind.stdout + inertBehind.stderr)
+    for (const inside of ['<p style="color:#777;background:#eee">Archive</p>', '<p aria-hidden="true" style="color:#777;background:#eee">Archive</p>']) {
+      writeDiv(contrastDialog(inside))
+      const low = runFixture(appsDir)
+      assert.equal(low.status, 1, low.stdout + low.stderr)
+      assert.match(low.stdout + low.stderr, /state-confirm--color-contrast/)
+    }
+    writeDiv(contrastDialog('<p>Archive this order?</p>').replace("document.getElementById('behind').setAttribute('aria-hidden','true');", ''))
+    const notHidden = runFixture(appsDir)
+    assert.equal(notHidden.status, 1, notHidden.stdout + notHidden.stderr)
+    assert.match(notHidden.stdout + notHidden.stderr, /state-confirm--color-contrast/)
+
+    // 規格已接受對比的 DS 元素不判;同色的產品文字、改了顏色的同一個元素照判。
+    rmSync(stateFile)
+    const muted = '<style>:root{--fg-muted:rgb(140,140,140)}.text-fg-muted{color:var(--fg-muted)}</style>'
+    writeDiv(`${muted}<div data-empty=""><span class="text-fg-muted">No orders</span></div>
+      <div data-sidebar="group-label" class="text-fg-muted">Orders</div><span data-line-end-text="" class="text-fg-muted">Ctrl K</span>`)
+    const accepted = runFixture(appsDir)
+    assert.equal(accepted.status, 0, accepted.stdout + accepted.stderr)
+    for (const own of [
+      '<p class="text-fg-muted">Own caption</p>',
+      '<div data-empty=""><span class="text-fg-muted" style="color:rgb(141,141,141)">No orders</span></div>',
+      '<div data-empty="" style="background:#ddd"><span class="text-fg-muted">No orders</span></div>',
+    ]) {
+      writeDiv(muted + own)
+      const denied = runFixture(appsDir)
+      assert.equal(denied.status, 1, denied.stdout + denied.stderr)
+      assert.match(denied.stdout + denied.stderr, /roadmap › color-contrast:1 node/)
+    }
     // 最後一項是另一條工具列，方向鍵歸它。第一條可以進去，不能要求從裡面按 ← 回到外層。
     writeFileSync(stateFile, JSON.stringify([{ ...FORMAT_STATE, via: undefined }]))
     writeDiv(`<button type="button">Back</button>
@@ -1626,7 +1760,7 @@ async function runUiGeometryDecisionTable() {
   assert.deepEqual(ids(row(40, { allowedPx: tiers.map((tier) => ({ ...tier, px: Math.max(tier.px, 40) })) })), [], '大頭像把列撐到 40(--item-row-min-h)→ 綠')
   // 可壓縮的項目 ↔ 後面第一個操作(量具量的是「項目行尾 → 第一顆看得見的按鈕 / 連結行首」;按鈕有沒有包一層由真瀏覽器那一份判定表驗,
   // scripts/gates/browser/radius-usage-invariant.mjs --selftest ④)
-  const gap = (px, over = {}) => ({ 'compressible-action-gap': [{ kind: 'field', field: el({ tag: 'div', w: 320, h: 32 }), group: el({ tag: 'button', w: 96, h: 32, label: '新增任務' }), gap: px, minPx: 16, surface: false, framed: false, attached: false, submits: false, series: false, inActionGroup: false, ...over }] })
+  const gap = (px, over = {}) => ({ 'compressible-action-gap': [{ kind: 'field', field: el({ tag: 'div', w: 320, h: 32 }), group: el({ tag: 'button', w: 96, h: 32, label: '新增任務' }), gap: px, minPx: 16, surface: false, opener: false, framed: false, attached: false, submits: false, series: false, inActionGroup: false, ...over }] })
   assert.deepEqual(ids(gap(16)), [], '搜尋框到「新增任務」16 = loose → 綠')
   assert.deepEqual(ids(gap(15.6)), [], '容差 0.5 內 → 綠')
   assert.deepEqual(ids(gap(4)), ['compressible-action-gap'], '搜尋框到單一顆「新增任務」gap-1(4px)< loose → 紅(user 2026-09-16 原話那一型)')
@@ -1639,6 +1773,8 @@ async function runUiGeometryDecisionTable() {
   assert.deepEqual(ids(gap(8, { series: false })), ['compressible-action-gap'], '同樣 8,不成一串 → 紅')
   assert.deepEqual(ids(gap(8, { inActionGroup: true })), [], '整對在不縮、寬度由內容決定的操作群裡(FileViewer 縮放組)→ 項目不會被擠窄,不判')
   assert.deepEqual(ids(gap(8, { inActionGroup: false })), ['compressible-action-gap'], '同樣 8,外層會被擠(有指定寬)→ 紅')
+  assert.deepEqual(ids(gap(8, { opener: true, minPx: 8 })), [], '唯讀、只開對話框的搜尋框:跟旁邊按鈕 8(gap-2)→ 綠')
+  assert.deepEqual(ids(gap(2, { opener: true, minPx: 8 })), ['compressible-action-gap'], '同一種搜尋框貼到 2 → 紅(放寬的是門檻,不是不量)')
   assert.deepEqual(ids(gap(8, { kind: 'title', framed: true, attached: true, submits: true, series: true })), ['compressible-action-gap'], '標題沒有外框、不是表單欄位、不成一串:四種性質都不適用,只看距離 → 8 < 16 紅')
   assert.deepEqual(ids(gap(8, { kind: 'title', inActionGroup: true })), [], '標題整對在不縮、照內容寬的那一組裡 → 標題不會被擠窄,不判')
   assert.deepEqual(ids(gap(16, { kind: 'title' })), [], '頁首標題補了行尾外距(gap-2 + 8)= 16 → 綠')
@@ -1936,11 +2072,17 @@ async function runUiGeometryDecisionTable() {
 if (process.argv[2] === CHILD_FLAG) {
   process.exitCode = await runFixtureChild(process.argv[3], process.argv[4])
 } else if (process.argv[2] === '--decision-table') {
+  runAcceptedContrastCitation()
+  runTextFitDecisionTable()
   await runDebtDecisionTable()
   await runDevWarningDecisionTable()
   await runBrowserLaunchDecisionTable()
   await runDeclaredRestrictedDecisionTable()
   await runUiGeometryDecisionTable()
+} else if (process.argv[2] === '--text-fit') {
+  // 只跑截字與撐破那一段(起一次瀏覽器,約 20 秒)
+  runTextFitDecisionTable()
+  await runTextFitBrowserProbe()
 } else {
   await runDebtDecisionTable()
   await runDevWarningDecisionTable()
@@ -1948,6 +2090,7 @@ if (process.argv[2] === CHILD_FLAG) {
   await runDeclaredRestrictedDecisionTable()
   await runUiGeometryDecisionTable()
   await runMetaTest()
+  await runTextFitBrowserProbe()
   await runUiGeometryBrowserProbe()
   await runSystemBrowserControlProbe()
 }

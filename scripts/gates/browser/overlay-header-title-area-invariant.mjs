@@ -1,12 +1,17 @@
 #!/usr/bin/env node
+// @font-independent: Range 只判每一格的字放不放得下、取滑過的點;每一格事先寫明該放得下或放不下,量到的跟寫明的不同就記成儀器失效,字寬變了不會默默換判定(BL-276;判準見 scripts/lib/cjk-font-probe.mjs)
 /**
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceHeader 「佔位 = 標題一行高(`CHROME_UNBOUNDED_SLOT` 把 × 縮成標題行高、`[data-dismiss]` 靠上),小標、說明出現與否都不移動;沒有小標時 × 中線 = 標題中線」
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceHeader 「選填,放標題上方;一行(截斷規則同標題);`text-caption font-medium text-fg-secondary`(12px / 500)」
  * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#何時用 「**截斷文字 → 用 tooltip 顯示完整內容。** 但只有當文字實際被截斷時才顯示」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點 「放不下時由這段字自己出省略號、滑過看全文」
+ * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態 「外層已經有提示時,裡面的截斷提示不出」
+ * @implements packages/design-system/src/components/Input/input.spec.md#View 「純顯示、唯讀、停用的值放不下時單行截斷，滑過看全文」
  * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「view / readonly / disabled 的格式化數字單行截斷(省略號),滑過看全文」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#極長 URL（邊界） 「link / readonly / view / disabled 狀態超寬時 ellipsis 截斷,不換行;截斷時 hover 顯 tooltip 顯完整文字」
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#E. 共享 SSOT 「人名按空間 ellipsis,放不下時滑過看全名」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值(2026-07-08 user 拍板 — 半形 hyphen + editable × surface 分流) 「Input 的值放不下時滑過顯示全文(2026-12-22 user「要，滑過顯示全文」,編輯中不出)」
+ * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#A11y 預設 「觸發點是輸入框時,跟它的值同字也不掛,2026-12-22」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「截斷 hover 顯 tooltip。」
  * @gate-contract
  *   保證: 浮層標題區(SurfaceHeader)照 `patterns/overlay-surface/overlay-surface.spec.md`「SurfaceHeader」的結構:
@@ -19,10 +24,11 @@
  *       該量到的東西少於下限 = 儀器失效(INSTRUMENT-FAIL),exit 1,不讀成通過。
  *         (3) **放不下的字有省略號、滑過看全文**:浮層標題(Dialog / Sheet / Popover 真元件)、欄位的純顯示 / 唯讀 / 停用值、
  *             `TruncatedText` 直接放在區塊裡、DataTable 文字類格子鎖在最窄欄寬,每一種各一格 + 放得下的對照(不得出提示)。
+ *             欄位外面再包一個停用原因的提示時只出原因那一個(兩個同時開會互相蓋住);密碼放不下也不出。
  *             省略號 = 那段字自己的區塊容器在裁切而且 text-overflow: ellipsis(外層裁切層的省略號畫不到裡層區塊的字);
  *             提示 = Playwright 真的滑過那段字、等全文畫出來。
  *       2026-11-10 修前(b1-overlay d3c92e47):Sheet 標題截斷後滑過沒有 tooltip(n7 第六節 1;Dialog / Popover 07-29 b644488f 已補、Sheet 漏)。
- *       2026-12-22 修前(BL-816,3e59c2993):單行輸入框的純顯示 / 唯讀與表格文字欄 —— 截斷字是純行內盒子,量到的寬恆為 0,提示永遠不開;
+ *       2026-12-22 修前(BL-816,3e59c2993):單行輸入框的純顯示與表格文字欄 —— 截斷字是純行內盒子,量到的寬恆為 0,提示永遠不開;
  *       數字欄(純顯示 / 唯讀 / 停用、表格數字與金額)被外層直接切掉,沒有省略號;表格人員欄的名字有省略號、滑過沒有全名。
  *       `--selftest` 六種對照組((e) = 藏掉 tooltip → 截斷的每格必紅、沒截斷那格照舊綠;(f) = 截斷字打回純行內 → 指名的那幾格必紅、放得下的照舊綠):(a) 判定函式吃實測數字(修前 0 / 修後 2 / OV-ga02 修前 × 在兩行正中 +11.5)必紅 / 必綠;
  *       (b) 頁面上把標題區打回置中(header 與 × 都 align center)→ 有小標或說明的情境 × 必紅、只有標題的照舊綠;
@@ -43,6 +49,7 @@ import {
   launchBrowserOrSkip,
   requireFreshStorybookBuild,
 } from '../../lib/launch-browser.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 
 const ROOT = process.cwd()
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
@@ -70,6 +77,7 @@ const KIND_NAME = {
   'eyebrow-gap': '小標下緣 → 標題上緣(應 2)',
   'eyebrow-type': '小標字樣(12 / 500 / fg-secondary / 一行)',
   'text-tooltip': '放不下的字有省略號、滑過看全文',
+  'one-tooltip': '外面包著停用原因時只出原因那一個提示',
 }
 
 // ── 判定(純函式;selftest (a) 直接吃實測數字)──
@@ -77,9 +85,12 @@ function judgeProbe(p) {
   if (p.kind === 'text-tooltip') {
     const ellipsis = p.expect ? p.ellipsis : true // 放得下的字沒有省略號可談
     return {
-      ok: ellipsis && p.expect === p.got,
-      why: `${p.expect ? `放不下、${p.ellipsis ? '有' : '沒有'}省略號` : '放得下'}、滑過${p.got ? '有' : '沒有'}全文 tooltip(應${p.expect ? '有' : '沒有'})`,
+      ok: ellipsis && p.expect === p.got && !p.doubled,
+      why: `${p.doubled ? '輸入框把同一段字又掛成描述(讀屏念兩次)、' : ''}${p.expect ? `放不下、${p.ellipsis ? '有' : '沒有'}省略號` : p.quiet ? '放不下但不該出(密碼 / 編輯中)' : '放得下'}、滑過${p.got ? '有' : '沒有'}全文 tooltip(應${p.expect ? '有' : '沒有'})`,
     }
+  }
+  if (p.kind === 'one-tooltip') {
+    return { ok: p.reason && p.others.length === 0, why: `停用原因${p.reason ? '有' : '沒有'}出、同時開的其他提示 ${p.others.length} 個${p.others[0] ? `(「${p.others[0].slice(0, 24)}」)` : ''}(應 0)` }
   }
   if (p.kind === 'eyebrow-gap') {
     const ok = Math.abs(p.value - 2) <= TOL_GAP
@@ -199,19 +210,23 @@ const JUDGE_TABLE = [
   ['Sheet 標題截斷、滑過沒有 tooltip(修前 sheet.tsx SheetTitle 只有 truncate)', { kind: 'text-tooltip', expect: true, ellipsis: true, got: false }, false],
   ['數字被外層切掉、沒有省略號(修前 number-input.tsx)', { kind: 'text-tooltip', expect: true, ellipsis: false, got: true }, false],
   ['沒截斷卻出 tooltip', { kind: 'text-tooltip', expect: false, ellipsis: false, got: true }, false],
+  ['唯讀輸入框的提示又掛成描述(讀屏念兩次)', { kind: 'text-tooltip', expect: true, ellipsis: true, got: true, doubled: true }, false],
   ['截斷且有 tooltip', { kind: 'text-tooltip', expect: true, ellipsis: true, got: true }, true],
+  ['停用原因與全文同時開(修前 number-input.tsx / link-input.tsx / person-display.tsx / select.tsx / date-picker.tsx)', { kind: 'one-tooltip', reason: true, others: ['NT$ 128,450,000.00'] }, false],
+  ['包了停用原因卻一個都沒出', { kind: 'one-tooltip', reason: false, others: [] }, false],
+  ['只出停用原因', { kind: 'one-tooltip', reason: true, others: [] }, true],
   ['放得下、沒有 tooltip', { kind: 'text-tooltip', expect: false, ellipsis: false, got: false }, true],
 ]
 
 // ── (3) 放不下的字:省略號 + 滑過看全文(tooltip.spec.md「何時用」截斷文字那條)──
 // 夾具都是真元件、不 inert(滑鼠要進得去):浮層標題與欄位的值(`[data-tooltip-case]` + `data-expect`,同一則範例)、
 // DataTable「第一行對齊夾具」的文字類欄鎖在使用者拖得到的最窄寬(讀原始碼的 MIN_COLUMN_WIDTH,不抄數字;每一欄都必須放不下)。
-// 前提(不成立 = 儀器失效):寫了 tooltip 的那一格字真的放不下、寫了 none 的真的放得下。
+// 前提(不成立 = 儀器失效):寫了 tooltip 的那一格字真的放不下、寫了 none 的真的放得下;編輯中的輸入框與密碼例外:字放不下也不出提示。
 const NARROW = Number(readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8').match(/export const MIN_COLUMN_WIDTH = (\d+)/)?.[1])
 const TABLE_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_person', 't_url', 't_title']
-const tableConfig = (editable) => ({ size: 'md', editable, cols: TABLE_COLS, rows: 'single', rowCount: 3, colWidth: NARROW, width: 1400 })
+const tableConfig = (editable) => ({ size: 'md', editable, cols: TABLE_COLS, rows: 'single', rowCount: 3, colWidth: NARROW, longValues: true, width: 1400 })
 const TOOLTIP_PAGES = [
-  { id: 'design-system-internal-patterns-overlay-surface--header-title-tooltip', min: 24 },
+  { id: 'design-system-internal-patterns-overlay-surface--header-title-tooltip', min: 37 },
   { id: 'design-system-components-datatable-展示--first-line-matrix', name: 'table', cols: TABLE_COLS, cfg: tableConfig(false), min: TABLE_COLS.length },
   { id: 'design-system-components-datatable-展示--first-line-matrix', name: 'table-editable', cols: TABLE_COLS, cfg: tableConfig(true), min: TABLE_COLS.length },
 ]
@@ -219,10 +234,18 @@ const TOOLTIP_PAGES = [
 function readTexts({ cols }) {
   const hosts = cols
     ? cols.map((c) => [c, document.querySelector(`[data-first-line-fixture] :is([role="cell"], [role="gridcell"])[data-column-id="${c}"]`), true])
-    : [...document.querySelectorAll('[data-tooltip-case]')].map((e) => [e.dataset.tooltipCase, e, e.dataset.expect === 'tooltip'])
+    : [...document.querySelectorAll('[data-tooltip-case]')].map((e) => [e.dataset.tooltipCase, e, e.dataset.expect === 'tooltip' || e.dataset.expect === 'reason'])
   // 行內元素的 overflow 不作用,不算裁切層
   const clips = (e) => { const cs = getComputedStyle(e); return cs.display !== 'inline' && cs.overflowX !== 'visible' }
   return hosts.filter(([, host]) => host).map(([name, host, expect]) => {
+    const mode = host.dataset.expect
+    const reason = host.querySelector('[data-reason]')?.dataset.reason
+    // 原生輸入框的字不是文字節點:看輸入框自己放不放得下。編輯中與密碼放不下也不出提示(quiet)
+    const input = host.querySelector('input:not([type="hidden"])')
+    if (input?.value) {
+      const b = input.getBoundingClientRect(); const cs = getComputedStyle(input)
+      return { name, expect, mode, reason, full: input.value, fits: input.scrollWidth <= input.clientWidth, quiet: (!input.readOnly && !input.disabled) || input.type === 'password', ellipsis: cs.textOverflow === 'ellipsis', x: b.left + Math.min(8, b.width / 2), y: b.top + b.height / 2 }
+    }
     const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT)
     for (let t = walker.nextNode(); t; t = walker.nextNode()) {
       const range = document.createRange(); range.selectNodeContents(t)
@@ -236,7 +259,7 @@ function readTexts({ cols }) {
       while (getComputedStyle(box).display === 'inline') box = box.parentElement
       const cs = getComputedStyle(box)
       return {
-        name, expect, full: t.textContent, fits: r.right <= right + 0.5 && r.left >= left - 0.5,
+        name, expect, mode, reason, full: t.textContent, fits: r.right <= right + 0.5 && r.left >= left - 0.5,
         ellipsis: clips(box) && cs.textOverflow === 'ellipsis' && /^(block|inline-block|flow-root|list-item)$/.test(cs.display),
         x: left + Math.min(8, (right - left) / 2), y: r.top + r.height / 2,
       }
@@ -244,10 +267,21 @@ function readTexts({ cols }) {
     return { name, expect, full: null }
   })
 }
-async function runTooltip(page, sv, sabotageCss) {
+/** 停用原因出來之後再看一個開啟延遲那麼久(兩個計時器在同一次滑過排下,慢機器上可能前後腳到):期間出過的提示全部記下(瀏覽器內執行) */
+async function watchTooltips(reason) {
+  const seen = new Set()
+  const read = () => {
+    for (const tip of document.querySelectorAll('[role="tooltip"]')) if (tip.parentElement.getBoundingClientRect().width > 1) seen.add(tip.textContent)
+  }
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms)) // 固定等待:取樣間隔:要看滿一個開啟延遲,才知道晚一步的第二個提示有沒有出來
+  for (let waited = 0; waited < 2500 && !seen.has(reason); waited += 50) { await wait(50); read() }
+  for (let waited = 0; waited < 700; waited += 50) { await wait(50); read() }
+  return { reason: seen.has(reason), others: [...seen].filter((text) => text !== reason) }
+}
+async function runTooltip(page, sv, sabotageCss, pages = TOOLTIP_PAGES) {
   const rows = []
   const instrument = []
-  for (const target of TOOLTIP_PAGES) {
+  for (const target of pages) {
     const story = target.name ?? target.id.split('--')[1]
     const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(target.id)}&viewMode=story${target.cfg ? `&tblcfg=${encodeURIComponent(JSON.stringify(target.cfg))}` : ''}`
     try {
@@ -262,6 +296,9 @@ async function runTooltip(page, sv, sabotageCss) {
       instrument.push(`${story}:${error.message}`)
       continue
     }
+    // 放不放得下靠字寬:中文不是真的中文字型畫的就是前提不成立(BL-276)
+    const font = await probeCjkFont(page)
+    if (!font.ok) { instrument.push(`${story}:${describeCjkFont(font)}`); continue }
     const names = (await page.evaluate(readTexts, { cols: target.cols })).map((c) => c.name)
     if (names.length < target.min) instrument.push(`${story}:只量到 ${names.length} 格(下限 ${target.min})`)
     for (const name of names) {
@@ -269,16 +306,24 @@ async function runTooltip(page, sv, sabotageCss) {
       await page.evaluate(([n, cols]) => (cols ? null : document.querySelector(`[data-tooltip-case="${n}"]`)?.scrollIntoView({ block: 'center' })), [name, target.cols])
       const c = (await page.evaluate(readTexts, { cols: target.cols })).find((x) => x.name === name)
       if (c?.full == null) { instrument.push(`${story} / ${name}:找不到看得到的字`); continue }
-      if (c.expect === c.fits) { instrument.push(`${story} / ${name}:字${c.fits ? '放得下' : '放不下'},夾具前提不成立`); continue }
+      if (c.quiet ? c.fits || c.expect : c.expect === c.fits) { instrument.push(`${story} / ${name}:字${c.fits ? '放得下' : '放不下'},夾具前提不成立`); continue }
       await page.mouse.move(c.x - 1, c.y)
       await page.mouse.move(c.x, c.y, { steps: 2 })
-      const got = await page.waitForFunction((full) => [...document.querySelectorAll('[role="tooltip"]')]
+      const oneOnly = c.mode === 'reason' ? await page.evaluate(watchTooltips, c.reason) : null
+      const got = oneOnly ? oneOnly.reason : await page.waitForFunction((full) => [...document.querySelectorAll('[role="tooltip"]')]
         .some((x) => x.textContent === full && x.parentElement.getBoundingClientRect().width > 1), c.full, { timeout: 2500 }).then(() => true, () => false)
+      // 輸入框的提示就是它的值:讀屏已念過,不得再用 aria-describedby 指到提示
+      const doubled = await page.evaluate((n) => {
+        const ids = (document.querySelector(`[data-tooltip-case="${n}"] input`)?.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
+        return ids.some((id) => document.getElementById(id)?.getAttribute('role') === 'tooltip')
+      }, name)
       // 收掉 tooltip 再量下一格(不然它蓋在下一格的字上):Radix 離開觸發點後要再一次指標移動才判定出了 grace 區,所以分步移兩次
       await page.mouse.move(1, 1, { steps: 4 })
       await page.mouse.move(3, 3)
       await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: 4000 }).catch(() => {})
-      const p = { kind: 'text-tooltip', case: name, expect: c.expect, ellipsis: c.ellipsis, got }
+      const p = oneOnly
+        ? { kind: 'one-tooltip', case: name, expect: true, ...oneOnly }
+        : { kind: 'text-tooltip', case: name, expect: c.expect, quiet: c.quiet, ellipsis: c.ellipsis, got, doubled }
       const j = judgeProbe(p)
       rows.push({ ...p, story: target.id, density: 'md', ok: j.ok, why: j.why, label: `${story} / ${name} / ${KIND_NAME[p.kind]}` })
     }
@@ -326,6 +371,8 @@ requireFreshStorybookBuild(S, [
   'packages/design-system/src/tokens/layoutSpace/layoutSpace.css',
   'packages/design-system/src/hooks/use-truncated.ts',
   'packages/design-system/src/patterns/element-anatomy/truncated-text.tsx',
+  'packages/design-system/src/components/Tooltip/tooltip.tsx',
+  'packages/design-system/src/components/PeoplePicker/person-display.tsx',
   'packages/design-system/src/components/Field/_field-contract-probes.tsx',
   'packages/design-system/src/components/Input/input.tsx',
   'packages/design-system/src/components/NumberInput/number-input.tsx',
@@ -371,12 +418,13 @@ if (SELFTEST) {
   }
   // (e) tooltip 畫不出來(包住浮層內容的那層藏掉)→ 每一格放不下的都必紅、放得下的照舊綠
   // (f) 截斷字打回純行內(BL-816 修前的樣子)→ 不在 flex 裡的那幾格必紅(flex 子項本來就會變成區塊,不受牽連)、放得下的照舊綠
-  const INLINE_CASES = ['input-view', 'input-readonly', 'select-view', 'plain-in-block', 'plain-in-truncated', 't_string']
-  for (const [name, css, isRed] of [
-    ['tooltip 藏掉', '[data-radix-popper-content-wrapper]{display:none!important}', (rows) => rows.every((r) => (r.expect ? !r.ok : r.ok))],
-    ['截斷字打回純行內', '.truncate.inline-block{display:inline!important}', (rows) => INLINE_CASES.every((c) => rows.some((r) => r.case === c && !r.ok)) && rows.every((r) => r.expect || r.ok)],
+  // 每一格紅 = 等滿提示的上限才判得出來,所以對照組不重跑整份:(e) 只跑浮層標題與欄位那一則,(f) 加唯讀的表格(t_string 在那裡)
+  const INLINE_CASES = ['input-view', 'select-view', 'date-view', 'plain-in-block', 'plain-in-truncated', 't_string']
+  for (const [name, css, isRed, pages] of [
+    ['tooltip 藏掉', '[data-radix-popper-content-wrapper]{display:none!important}', (rows) => rows.every((r) => (r.expect ? !r.ok : r.ok)), TOOLTIP_PAGES.slice(0, 1)],
+    ['截斷字打回純行內', '.truncate.inline-block{display:inline!important}', (rows) => INLINE_CASES.every((c) => rows.some((r) => r.case === c && !r.ok)) && rows.every((r) => r.expect || r.ok), TOOLTIP_PAGES.slice(0, 2)],
   ]) {
-    const run = await runTooltip(page, sv, css)
+    const run = await runTooltip(page, sv, css, pages)
     if (run.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組「${name}」):\n  ${run.instrument.join('\n  ')}`); await finish(1) }
     const red = run.rows.filter((r) => !r.ok)
     if (red.length && isRed(run.rows)) console.log(`✓ 對照組「${name}」→ ${red.length} / ${run.rows.length} 處紅(例:${red[0].label}:${red[0].why})`)

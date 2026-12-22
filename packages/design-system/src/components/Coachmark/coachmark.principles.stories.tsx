@@ -8,7 +8,7 @@ import { Coachmark } from './coachmark'
 import { MediaGradient, WORKSPACE_MEDIA } from './coachmark-story-helpers'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Coachmark/設計原則',
@@ -122,7 +122,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>使用者可能還不知道新功能在哪裡時，在入口旁主動介紹。讀完就能試，略過也能繼續工作。</p>
+        <DocText>使用者可能還不知道新功能在哪裡時，在入口旁主動介紹。讀完就能試，略過也能繼續工作。</DocText>
         <TutorialRule title="指出新功能的位置" note="試按「AI 助理」預覽卡片。實際產品可在使用者首次開啟文件時顯示。">
           <SingleCoachmarkExample
             image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Bot} label="AI 助理" />} // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
@@ -134,7 +134,7 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="whenNot">
-        <p>導覽可以隨時關閉。操作失敗要用 Alert 說明原因，必填欄位要留在表單裡。</p>
+        <DocText>導覽可以隨時關閉。操作失敗要用 Alert 說明原因，必填欄位要留在表單裡。</DocText>
       </UsageSection>
 
       <UsageSection kind="siblings">
@@ -170,7 +170,7 @@ export const MediaContentRule: Story = {
       <TutorialRule title="圖片展示結果，文字說明怎麼做" note="介紹看板泳道時，先讓人看見按負責人分組後的排列，再說明在哪裡切換。">
         <StoryLink kind="Design System/Components/Coachmark/展示" name="固定在畫面右下角的新功能介紹">查看看板分組示意圖</StoryLink>
       </TutorialRule>
-      <p>示意圖只供觀看，導覽按鈕放在頁腳。各步使用相同比例，換步時按鈕位置較穩定。</p>
+      <DocText>示意圖只供觀看，導覽按鈕放在頁腳。各步使用相同比例，換步時按鈕位置較穩定。</DocText>
     </TutorialPage>
   ),
 }

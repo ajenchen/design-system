@@ -8,7 +8,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/design-system/componen
 import { Badge } from '@/design-system/components/Badge/badge'
 import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
 
 const meta: Meta = {
@@ -52,7 +52,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>留在同一頁，切換各自有完整內容的區域。<StoryLink kind="Design System/Components/Tabs/設計規格" name="尺寸對照表">選擇分頁高度</StoryLink>時，頁首或對話框內用小尺寸，整列取代頁首時用大尺寸。中尺寸留給特殊需求。</p>
+        <DocText>留在同一頁，切換各自有完整內容的區域。<StoryLink kind="Design System/Components/Tabs/設計規格" name="尺寸對照表">選擇分頁高度</StoryLink>時，頁首或對話框內用小尺寸，整列取代頁首時用大尺寸。中尺寸留給特殊需求。</DocText>
         <TutorialList>
           <li>按順序瀏覽相鄰分頁，用<StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — 水平捲動">水平捲動</StoryLink>。</li>
           <li>知道分頁名稱、想直接跳過去，用<StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — ⌄ 導覽選單">導覽選單</StoryLink>。</li>

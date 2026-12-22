@@ -9,7 +9,7 @@ import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, Dialog
 import { Badge } from '@/design-system/components/Badge/badge'
 import { ButtonDivider, ButtonGroup } from '@/design-system/components/Button/button-group'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/SegmentedControl/設計原則',
@@ -101,7 +101,7 @@ export const UsageGuidance: Story = {
         </UsageSection>
 
         <UsageSection kind="siblings">
-          <p>訂單要出貨、顧客要分群、產品要管理庫存。各有操作工具的子頁用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink> 切換。</p>
+          <DocText>訂單要出貨、顧客要分群、產品要管理庫存。各有操作工具的子頁用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink> 切換。</DocText>
         </UsageSection>
       </TutorialPage>
     )
@@ -173,7 +173,7 @@ function FullWidthRuleDemo() {
 
         <ExampleGroup>
           {/* 工具列外框(chrome 內距)+ 控件 / 分隔線之間交給 ButtonGroup(action region 8px 槽距的主人,action-bar.spec.md:281-285),
-              不手刻槽距(同 tabs.principles「SegmentedControl 在 toolbar 裡跟 Button / Input 並排」) */}
+              不手刻槽距 */}
           <div className="px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] border border-border rounded-md">
             <ButtonGroup>
               <span className="text-caption text-fg-muted">報表週期</span>

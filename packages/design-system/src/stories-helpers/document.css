@@ -9,7 +9,7 @@
 
    字級、顏色一律取 token。間距不跟密度變:Workspace 的文件把密度鎖在 md,這裡直接用不隨密度變的格線,
    不在節點上掛密度屬性 —— 範例裡的元件要照自己的密度。
-   只給說明頁用:由 repo 根的 src/globals.css 匯入,不進消費端的彙總檔 styles/tokens.css。
+   檔案住 stories-helpers/:只給說明頁用,產品執行時不載入,所以不進消費端的彙總檔 styles/tokens.css;由 repo 根的 src/globals.css 匯入。
    ═══════════════════════════════════════════════════════════════════════ */
 
 /* ── 寬度:說明文字一行最寬 760(DS 沒有對應的 token,這是文件樣式自己的常數)── */
@@ -26,6 +26,10 @@
 }
 @utility document-gap-h1 {
   margin-block-start: calc(var(--font-body-lg-size) * 2.5);
+}
+/* 自動「文件」頁的頁首:頁名上方 = 標題 1 上方;用 padding,捲到頂時頁面底色才蓋得到 */
+@utility document-page-top {
+  padding-block-start: calc(var(--font-body-lg-size) * 2.5);
 }
 @utility document-gap-h2 {
   margin-block-start: calc(var(--font-body-lg-size) * 2);
@@ -69,8 +73,8 @@
   & > :where(* + *) {
     margin-block-start: var(--layout-space-tight);
   }
-  & > :where(.document-caption:not(:first-child)),
-  & > :where(.document-caption:first-child + *) {
+  & > :where(:is(.document-caption, .document-label):not(:first-child)),
+  & > :where(:is(.document-caption, .document-label):first-child + *) {
     @apply document-gap-tight;
   }
 }
@@ -88,6 +92,11 @@
 }
 @utility document-link {
   @apply cursor-pointer text-primary underline underline-offset-2 hover:text-primary-hover active:text-primary-active;
+}
+/* 12px 的小字(圖說、標籤、表格的格子)裡的程式碼:跟著小字走 */
+@utility document-code-small {
+  @apply document-code text-caption;
+  line-height: inherit;
 }
 /* 放行內內容的節點套這個,裡面的 <a>、<code> 就是文件樣式 */
 @utility document-inline {
@@ -139,17 +148,38 @@
     @apply document-gap-tight;
   }
 }
+/* 可展開的段落:開關是一行連結,內容照一疊說明排 */
+@utility document-summary {
+  @apply document-measure document-link font-sans text-body-lg;
+}
 @utility document-quote {
   @apply document-text border-s-2 border-border ps-3 text-fg-secondary;
 }
+/* 多行程式碼 / 純文字結構:外框與裡面的字分開寫,單頁的外框是 ScrollArea;自動文件頁的 <pre> 自己捲 */
+@utility document-pre-frame {
+  @apply document-measure rounded-md bg-muted;
+}
+@utility document-pre-text {
+  @apply p-[var(--field-px)] font-mono text-body text-foreground;
+}
 @utility document-pre {
-  @apply document-measure overflow-x-auto rounded-md bg-muted p-[var(--field-px)] font-mono text-body text-foreground;
+  @apply document-pre-frame document-pre-text overflow-x-auto;
 }
 @utility document-rule {
   @apply document-measure border-divider;
 }
 @utility document-caption {
   @apply font-sans text-caption text-fg-muted;
+  & code {
+    @apply document-code-small;
+  }
+}
+/* 標籤(列名、面板小標、token 名與值)= 讀內容時的結構標籤,跟表頭同一個字色 */
+@utility document-label {
+  @apply font-sans text-caption text-fg-secondary;
+  & code {
+    @apply document-code-small;
+  }
 }
 
 /* ── 表格:外框圓角、直的橫的都有格線;列高跟 DataTable 的 md 列同一個 token ──
@@ -179,12 +209,9 @@
   & > :where(thead, tbody, tfoot) > :where(tr) > :where(th) {
     @apply bg-muted font-normal text-fg-secondary;
   }
-  & > :is(thead, tbody, tfoot) > tr > :is(th, td) {
-    @apply document-inline;
-  }
+  /* 只管格子裡的程式碼;連結不管 —— 單頁的格子會放元件範例(連結按鈕、麵包屑),說明用的連結由 StoryLink / document-inline 給 */
   & > :is(thead, tbody, tfoot) > tr > :is(th, td) code {
-    @apply text-caption;
-    line-height: inherit;
+    @apply document-code-small;
   }
 }
 /* 表格的外框容器:至少跟說明文字同寬,欄位多時可以寬到整個內容區,再放不下就橫向捲(捲動由 ScrollArea 負責) */

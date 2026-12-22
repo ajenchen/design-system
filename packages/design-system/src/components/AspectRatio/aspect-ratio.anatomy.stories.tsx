@@ -8,7 +8,9 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AspectRatio } from './aspect-ratio'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, DocText, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 /**
  * AspectRatio 設計規格——固定長寬比容器 primitive。
@@ -32,9 +34,7 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div>
-      <H3>比例框的尺寸</H3>
-      <Desc>外框寬度跟隨父層，高度等於寬度除以 ratio。例如寬 320px、比例 16:9 時，高度是 180px。</Desc>
+    <ExampleSection title="比例框的尺寸" description="外框寬度跟隨父層，高度等於寬度除以 ratio。例如寬 320px、比例 16:9 時，高度是 180px。">
       <DocTable>
           <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>作用</Th></tr></thead>
           <tbody>
@@ -44,7 +44,7 @@ export const Overview: Story = {
             <tr><Td mono>children</Td><Td mono>ReactNode</Td><Td mono>—</Td><Td>內容不會自動填滿。圖片可用 <code>w-full h-full object-cover</code>。</Td></tr>
           </tbody>
         </DocTable>
-    </div>
+    </ExampleSection>
   ),
 }
 
@@ -92,31 +92,27 @@ const InspectorDemo = () => {
 export const Inspector: Story = {
   name: '元件檢閱器',
   render: () => (
-    <div>
-      <H3>切換長寬比</H3>
-      <Desc>外框用相對於寬度的底部內距預留高度。切換比例，比較內距百分比和照片顯示的範圍。</Desc>
+    <ExampleSection title="切換長寬比" description="外框用相對於寬度的底部內距預留高度。切換比例，比較內距百分比和照片顯示的範圍。">
       <InspectorDemo />
-    </div>
+    </ExampleSection>
   ),
 }
 
 export const StandardRatios: Story = {
   name: '標準比例視覺對照',
   render: () => (
-    <div>
-      <H3>同寬照片的裁切範圍</H3>
-      <Desc>原圖為 4:3。框越寬扁，裁掉的上下邊緣越多。框越窄長，裁掉的左右邊緣越多。</Desc>
+    <ExampleSection title="同寬照片的裁切範圍" description="原圖為 4:3。框越寬扁，裁掉的上下邊緣越多。框越窄長，裁掉的左右邊緣越多。">
       <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
         {RATIO_PRESETS.map(r => (
-          <figure key={r.label} className="w-[160px] max-w-full">
-            <figcaption className="mb-[var(--layout-space-tight)] text-caption font-mono">{r.label}</figcaption>
+          <ExampleGroup key={r.label} className="w-[160px] max-w-full">
+            <SpecLabel as="p" className="font-mono">{r.label}</SpecLabel>
             <AspectRatio ratio={r.value} className="bg-muted rounded-md overflow-hidden">
               <img src={PHOTO} alt="黑膠唱盤" className="w-full h-full object-cover" />
             </AspectRatio>
-          </figure>
+          </ExampleGroup>
         ))}
       </div>
-    </div>
+    </ExampleSection>
   ),
 }
 
@@ -125,10 +121,8 @@ export const StandardRatios: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      {/* 標題 → 一段文字 = tight(純文字的內容之間是 tight,A4;原本寫死 mb-2 = 8、不跟密度) */}
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p>比例框本身沒有互動，也不取得焦點。圖片用 <code>alt</code> 描述內容，純裝飾圖則留空。若圖片是連結的唯一內容，替代文字要說明連結目的。</p>
-    </div>
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText>比例框本身沒有互動，也不取得焦點。圖片用 <code>alt</code> 描述內容，純裝飾圖則留空。若圖片是連結的唯一內容，替代文字要說明連結目的。</DocText>
+    </ExampleSection>
   ),
 }

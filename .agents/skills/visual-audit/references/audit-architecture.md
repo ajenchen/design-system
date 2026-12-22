@@ -66,7 +66,7 @@ Output:
 ### 解法:Storybook `play()` + `storybook/test`
 
 Storybook 的 `play()` 在 story 渲染後執行,可觸發互動狀態。`storybook/test`(10.x;8.x 時叫 `@storybook/test`)提供 `userEvent` / `within` / `expect` 等 API。
-一律檔頭靜態匯入:10.x 建置裡 `await import('storybook/test')` 會靜默失敗(story-rules「Storybook 版本與匯入路徑(10.x)」):
+一律檔頭靜態匯入:10.x 建置裡 `await import('storybook/test')` 會靜默失敗(story-rules.md「Storybook 版本與匯入路徑」):
 
 ```tsx
 import type { StoryObj } from '@storybook/react-vite'

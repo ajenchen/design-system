@@ -109,15 +109,18 @@ expect_silent "10c. 一般字串 text-\${id} → silent"
 run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <p className={`text-body ${TONE[tone]}`} id={`p-x`}>x</p>'
 expect_silent "10d. 整個 class 從對照表取 → silent"
 run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <section className={`flex bg-canvas${open ? " h-full" : ""}`}>x</section>'
-expect_silent "10e. 完整 class 後面整段加或不加 → silent"
-run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <section className={`flex bg-canvas${open ? "-subtle" : ""}`}>x</section>'
-expect_block "10f. 插值接在 class 名中間(-subtle) → BLOCK"
-run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <section className={`flex bg-canvas${open && " h-full"}`}>x</section>'
-expect_block "10g. && 會接出 bg-canvasfalse → BLOCK"
-run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <section className={`bg-canvas${open ? " h-full" : ""} text-${tone}`}>x</section>'
-expect_block "10h. 同一行另有真的拼接 → BLOCK"
-run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <section className={`bg-canvas${open ? " h-full" : ""}-x`}>x</section>'
-expect_block "10i. 插值後面還接著字 → BLOCK"
+expect_block "10e. class 緊黏插值,Tailwind 一樣讀不到(要先空一格) → BLOCK"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <section className={`flex bg-canvas ${open ? "h-full" : ""}`}>x</section>'
+expect_silent "10f. 插值前空一格 → silent"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <li className="text-body" key={`text-${id}`} id={`border-${id}`} data-testid={`bg-${id}`}>x</li>'
+expect_silent "10g. 同一行有 className,樣板字串是 key / id / data-testid → silent"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <li key={`text-${id}`} className={`text-${tone}`}>x</li>'
+expect_block "10h. 同一行兩個都有,className 裡那個照擋 → BLOCK"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <p className={cn(
+  "flex",
+  `bg-${tone}-subtle`,
+)}>x</p>'
+expect_block "10i. className 跨行 → BLOCK"
 
 # 2026-12-22:識別字不是 class
 run_hook "$PROD_TSX" 'const row = { id: `p-${i}`, label }'
@@ -126,6 +129,15 @@ run_hook "$PROD_TSX" 'return <li key={`w-${i}`} data-testid={`h-${i}`}>{x}</li>'
 expect_silent "FB2. key / data-testid → silent"
 run_hook "$PROD_TSX" 'return <li key={`w-${i}`} className={`gap-${g}`}>{x}</li>'
 expect_block "FB3. 同一行 key 之外的 className 照擋(FB2 的另一面)"
+run_hook "$PROD_TSX" 'const sizeKey = `h-table-row-${size}`'
+expect_block "FB4. 變數名叫 …Key 不代表值是識別字 → BLOCK"
+run_hook "$PROD_TSX" 'const cls = open ? id : `gap-${g}`'
+expect_block "FB5. 三元式的另一邊 → BLOCK"
+run_hook "$PROD_TSX" 'const rows = items.map((x, i) => ({
+  rowId: `p-${i}`,
+  label: x }))
+const cell = <Cell rowKey={`w-${i}`} />'
+expect_silent "FB6. 物件欄位 rowId: 與屬性 rowKey= → silent"
 
 echo ""
 echo "=== Summary ==="

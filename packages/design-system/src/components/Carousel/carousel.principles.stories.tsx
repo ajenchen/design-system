@@ -9,10 +9,10 @@ import {
   CarouselNext,
   CarouselDots,
 } from './carousel'
-import { CITY_PHOTOS, LAPTOP_PHOTOS, demoPhoto } from './_carousel-demo'
+import { CITY_PHOTOS, LAPTOP_PHOTOS, SEASIDE_PHOTOS, demoPhoto } from './_carousel-demo'
 import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Carousel/設計原則',
@@ -33,7 +33,7 @@ const photoBackground = (image: string) => `linear-gradient(180deg, rgba(0,0,0,0
 const PhotoSlide = ({ label, image, height = 160 }: { label: string; image: string; height?: number }) => (
   <div
     // @layout-space-magic-ok: 照片樣本卡文字離邊 20px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-    className="rounded-md overflow-hidden flex items-end p-5 text-on-emphasis bg-cover bg-center"
+    className="rounded-md overflow-hidden flex items-end p-5 bg-cover bg-center"
     style={{ backgroundImage: photoBackground(image), height }}
   >
     <div className="text-body-lg font-bold">{label}</div>
@@ -55,6 +55,21 @@ const DotsSample = ({ label, dotsClassName }: { label: string; dotsClassName?: s
   </Carousel>
 )
 
+/** 亮底照片樣本:同一組海邊照片,只差主題 */
+const SeasideSample = ({ label, theme }: { label: string; theme?: 'light' }) => (
+  <Carousel aria-label={label} theme={theme} className="w-60">
+    <CarouselContent>
+      {SEASIDE_PHOTOS.map((photo) => (
+        <CarouselItem key={photo.label}>
+          <div role="img" aria-label={photo.label} className="h-40 rounded-md bg-cover bg-center" style={{ backgroundImage: `url(${demoPhoto(photo.seed, 480, 480)})` }} />
+        </CarouselItem>
+      ))}
+    </CarouselContent>
+    <CarouselPrevious wrapperClassName="opacity-100" />
+    <CarouselNext wrapperClassName="opacity-100" />
+    <CarouselDots />
+  </Carousel>
+)
 
 const CATEGORY_OPTIONS = ['全部', '3C 家電', '居家生活', '服飾配件', '美妝保養', '食品飲料', '運動戶外', '圖書文具', '母嬰玩具']
 /** 商品分類篩選列:DS ChipGroup 橫向捲動(可以真的勾選) */
@@ -74,7 +89,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>先想像使用者會說「再看下一張」，還是「我要找成員名單」。前者適合輪播，例如<StoryLink kind="Design System/Components/Carousel/展示" name="商品圖片輪播">同一商品的不同角度</StoryLink>。</p>
+        <DocText>先想像使用者會說「再看下一張」，還是「我要找成員名單」。前者適合輪播，例如<StoryLink kind="Design System/Components/Carousel/展示" name="商品圖片輪播">同一商品的不同角度</StoryLink>。</DocText>
       </UsageSection>
       <UsageSection kind="whenNot">
         <TutorialList>
@@ -83,7 +98,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="siblings">
-        <p>要直接找到成員名單，用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink> 按名稱切換，省去逐頁翻找。</p>
+        <DocText>要直接找到成員名單，用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink> 按名稱切換，省去逐頁翻找。</DocText>
         <TutorialRule title="分類篩選列用水平捲動" note="使用者需要掃視並勾選多個分類，可讓標籤列在任意位置停下。">
           <div className="w-[480px] max-w-full">
             <CategoryChipScroll />
@@ -116,6 +131,19 @@ export const ArrowHoverOnly: Story = {
             <CarouselDots />
           </Carousel>
           <ExampleCaption>先移入指標，再移開並按 Tab。箭頭取得鍵盤焦點時仍然可見。</ExampleCaption>
+        </ExampleGroup>
+      </TutorialRule>
+      <TutorialRule
+        title="整個輪播固定一個主題"
+        note="照片輪播預設固定深色主題，頁面切換深淺色時也不變。整組都是亮底照片時，改成固定淺色主題。疊在照片上的箭頭和指示點有不透明的底，放在頁面或文字卡片上的就用一般配色。同一組照片的明暗要一致，底部中央和左右兩側會被指示點和箭頭蓋住，不放重要內容。"
+      >
+        <ExampleGroup>
+          <SeasideSample label="海景民宿，淺色主題" theme="light" />
+          <ExampleCaption>照片偏亮，固定淺色主題，箭頭和指示點融入畫面。</ExampleCaption>
+        </ExampleGroup>
+        <ExampleGroup>
+          <SeasideSample label="海景民宿，沿用預設" />
+          <ExampleCaption warn>同一組照片沿用預設的深色主題，箭頭和指示點比照片還搶眼。</ExampleCaption>
         </ExampleGroup>
       </TutorialRule>
       <TutorialRule title="以寬度標示目前位置" note="即使照片底色使色差不明顯，仍然能從指示點的形狀辨認目前是哪張。">

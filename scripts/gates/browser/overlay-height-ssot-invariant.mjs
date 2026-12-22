@@ -29,6 +29,7 @@
 import ts from 'typescript'
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
 const DS = 'packages/design-system/src'
@@ -132,7 +133,7 @@ function jsxElements(sf) {
 export function checkSource(src, rel) {
   const out = []
   if (rel.endsWith('.css')) {
-    const body = src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    const body = maskComments(src, { kind: 'css' })
     body.split('\n').forEach((l, i) => { if (RADIX_AVAILABLE.test(l)) out.push({ line: i + 1, rule: 'H1', msg: `CSS 直接讀 Radix 可用高(${l.match(RADIX_AVAILABLE)[0]})—— 高度上限只從 overlay-geometry.ts 來` }) })
     return out
   }
