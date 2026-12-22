@@ -104,7 +104,7 @@ const InspectorInner = () => {
   const compact = COMPACT[size]
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
@@ -123,8 +123,8 @@ const InspectorInner = () => {
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-6 items-start flex-wrap">
-        <div className="flex flex-col gap-5 min-w-[300px]">
+      <div className="flex gap-[var(--layout-space-loose)] items-start flex-wrap">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[300px]">
           <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
             <Rating
               value={value}

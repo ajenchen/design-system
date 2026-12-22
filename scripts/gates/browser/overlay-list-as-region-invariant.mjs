@@ -31,6 +31,7 @@
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { MAX_INSTRUMENT_FAILURES, GEOMETRY_TOLERANCE_PX as EDGE_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
@@ -40,6 +41,8 @@ const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n
 const BUILD = resolve(ROOT, arg('build', 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
 const LIMIT = Number(arg('limit', '0'))
+/** 幾個瀏覽器同時掃(`--lanes=<n>`) */
+const LANES = lanesFromArgs()
 // 開 story 後要求版面連續靜止幾個影格才量(量的是幾何:要等排版與浮層進場動畫跑完)
 const SETTLE_FRAMES = 10
 
@@ -93,44 +96,48 @@ const PROBE = ({ sabotage, tolerance }) => {
   return { findings: out, sawOptions: document.querySelectorAll('[role="option"]').length > 0 }
 }
 
-const browser = await launchBrowser()
 const bad = []
 let scanned = 0
 let panelsChecked = 0
 /** 儀器失效:沒量到的 story(不是產品裁決)。 */
 const instrumentFailures = []
-try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-  for (const s of stories) {
-    if (instrumentFailures.length >= MAX_INSTRUMENT_FAILURES) break
-    scanned += 1
-    try {
-      try {
-        await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(s.id)}&viewMode=story`, {
-          settleFrames: SETTLE_FRAMES, notFound: server.notFound, navigationTimeoutMs: 30_000, timeoutMs: 30_000,
-        })
-      } catch (error) {
-        if (!(error instanceof StoryRenderInstrumentError)) throw error
-        instrumentFailures.push({ story: s.id, message: error.message })
-        console.error(`  ! 儀器失效 ${s.id}(${error.kind})—— 詳情見結尾清單`)
-        continue
-      }
-      // 一支 story 只呼叫瀏覽器一次(2026-09-17:原本 PROBE 之後又跑一次 evaluate 數面板,1034 支就多 1034 次往返)
-      const found = await page.evaluate(PROBE, { sabotage: SELFTEST, tolerance: EDGE_TOLERANCE_PX })
-      if (found?.sawOptions) panelsChecked += 1
-      for (const f of found?.findings ?? []) bad.push({ ...f, story: s.id, name: s.name })
-    } catch (error) {
-      // 量測途中丟例外 = 這則沒量完 → 儀器失效(原本只記一行「載入失敗」、照樣 exit 0)
-      instrumentFailures.push({ story: s.id, message: `${INSTRUMENT_FAIL_MARKER}:${s.id} 量測途中丟例外:${String(error?.message || error).split('\n')[0]}` })
-      console.error(`  ! ${s.id}: 量測途中丟例外:${String(error?.message || error).split('\n')[0]}`)
-    }
-    if (scanned % 250 === 0) console.error(`… ${scanned}/${stories.length} 支掃完`)
-    // 對照組只要證明「弄壞了它會紅」,抓到第一筆就可以停 —— 沒必要再把剩下的 story 掃完
-    // (2026-09-17:原本 selftest 也走完整 1034 支,等於 CI 每次為同一個證明多付一輪掃描)。
-    if (SELFTEST && bad.length > 0) { console.error(`… 對照組在第 ${scanned} 支就抓到了,提早收工`); break }
+/** 開一則、量一次;沒量到就回 failure(不丟,讓其他則照常量完) */
+const measureStory = async (page, s) => {
+  try {
+    await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(s.id)}&viewMode=story`, {
+      settleFrames: SETTLE_FRAMES, notFound: server.notFound, navigationTimeoutMs: 30_000, timeoutMs: 30_000,
+    })
+    // 一支 story 只呼叫瀏覽器一次(2026-09-17:原本 PROBE 之後又跑一次 evaluate 數面板,1034 支就多 1034 次往返)
+    return { found: await page.evaluate(PROBE, { sabotage: SELFTEST, tolerance: EDGE_TOLERANCE_PX }) }
+  } catch (error) {
+    if (error instanceof StoryRenderInstrumentError) return { failure: error.message, line: `儀器失效 ${s.id}(${error.kind})—— 詳情見結尾清單` }
+    // 量測途中丟例外 = 這則沒量完 → 儀器失效(原本只記一行「載入失敗」、照樣 exit 0)
+    const why = `量測途中丟例外:${String(error?.message || error).split('\n')[0]}`
+    return { failure: `${INSTRUMENT_FAIL_MARKER}:${s.id} ${why}`, line: `${s.id}: ${why}` }
   }
+}
+try {
+  await runLanes({
+    items: stories, lanes: LANES,
+    ...pageLanes({ launch: () => launchBrowser(), openPage: (b) => b.newPage({ viewport: { width: 1280, height: 900 } }) }),
+    run: (s, { page }) => measureStory(page, s),
+    onResult: ({ found, failure, line }, s) => {
+      scanned += 1
+      if (failure) {
+        instrumentFailures.push({ story: s.id, message: failure })
+        console.error(`  ! ${line}`)
+      } else {
+        if (found?.sawOptions) panelsChecked += 1
+        for (const f of found?.findings ?? []) bad.push({ ...f, story: s.id, name: s.name })
+      }
+      if (scanned % 250 === 0) console.error(`… ${scanned}/${stories.length} 支掃完`)
+      // 對照組只要證明「弄壞了它會紅」,抓到第一筆就可以停 —— 沒必要再把剩下的 story 掃完
+      // (2026-09-17:原本 selftest 也走完整 1034 支,等於 CI 每次為同一個證明多付一輪掃描)。
+      if (SELFTEST && bad.length > 0) console.error(`… 對照組在第 ${scanned} 支就抓到了,提早收工`)
+    },
+    stopWhen: () => instrumentFailures.length >= MAX_INSTRUMENT_FAILURES || (SELFTEST && bad.length > 0),
+  })
 } finally {
-  await browser.close()
   await server.stop() // `close` 不存在於這個 helper,寫成 close?.() 會靜靜地不關(2026-09-18)
 }
 

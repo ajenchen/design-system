@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "59920d07bfbef5a6cd545308eb131804893cc88f58cb0ab66f766577fa297dc7",
+      "sha256": "fb55dc24a965468e9384b1ef6397a5094bcb1c9a0bd4479f59a57c5d2ea4e537",
       "mode": "644"
     },
     {
@@ -1605,7 +1605,7 @@
     },
     {
       "path": "scripts/lib/a11y-static-server.mjs",
-      "sha256": "7c8515c455463955f6929f7e329dea3808b28307846912bc63a2602e078db63b",
+      "sha256": "1f6d6857081a66d5b7c9fb86e42f47768036b02a4e9148c888b0647f871847e9",
       "mode": "644"
     },
     {
