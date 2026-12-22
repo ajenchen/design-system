@@ -4,6 +4,7 @@
 @import "../src/globals.css";
 /* 文件樣式的正本:說明頁只在這個 Storybook 渲染。 */
 @import "../packages/design-system/src/stories-helpers/document.css";
+@import "../packages/design-system/src/stories-helpers/anatomy/spec-inspector.css";
 
 /* 只有 Storybook 會載入的原始碼。source(none) 之後要自己列:漏列 apps/**,Apps/* story 的 class 會從畫面消失。 */
 @source "../packages/storybook-config/**/*.{ts,tsx,jsx,js}";

@@ -765,12 +765,8 @@ DropdownMenuRadioItem.displayName = DropdownMenuPrimitive.RadioItem.displayName
 export const dropdownMenuMeta = {
   component: 'DropdownMenu',
   family: 1, // 對齊 dropdown-menu.spec.md frontmatter L3(Family 1 消費者;DS 慣例 = meta 對齊 spec frontmatter,原 null 是 Phase 1 boilerplate 殘留)
-  variants: {
-
-  },
-  sizes: {
-
-  },
+  variants: {},
+  sizes: {},
   // 'selected' = 單選/checked item 持續選中(bg-neutral-selected);選中項的鍵盤反白自 2026-09-07 起
   // **畫框**而非深一階底色(2026-09-07 user 在 A5 選了畫框;底色已被選中佔走,不能再擠第二個意義進同一通道)。
   states: ['default', 'hover', 'active', 'selected', 'focus-visible', 'disabled'],

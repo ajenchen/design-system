@@ -244,18 +244,3 @@
 @utility document-wide-content {
   padding: var(--spacing);
 }
-
-/* ── 設計規格頁的「元件檢閱器」:左邊預覽與藍圖、右邊量值面板 ──
-   並排要 600px 以上才放得下;窄於 768 改成上下排、各佔滿寬,不把整頁撐寬。768 以上的樣子由各頁自己的 class 決定,這裡不碰。
-   直屬子節點多寫一次選擇器,才蓋得過各頁左欄自己的 min-w-[…]。 */
-@utility spec-inspector {
-  @variant max-md {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    & > *:nth-child(n) {
-      inline-size: 100%;
-      min-inline-size: 0;
-    }
-  }
-}
