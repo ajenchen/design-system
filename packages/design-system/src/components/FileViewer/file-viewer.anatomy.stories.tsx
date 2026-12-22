@@ -174,7 +174,8 @@ export const Inspector: Story = {
     return (
       <ExampleStack className="max-w-[1080px]">
         <ExampleSection title="互動預覽" description="開啟縮圖列，分別以一個和三個檔案預覽。再切換唯讀與下載設定，檢查說明欄和工具列的變化。">
-          <div className="flex flex-wrap gap-4 p-3 bg-muted rounded-md">
+          {/* 一列一個設定、控制項左緣對齊,同其他元件檢閱器 */}
+          <div className="flex flex-col gap-2.5">
             <OnOff label="showFilmstrip" value={showFilmstrip} onChange={setShowFilmstrip} />
             <OnOff label="readOnly" value={readOnly} onChange={setReadOnly} />
             <OnOff label="allowDownload" value={allowDownload} onChange={setAllowDownload} />
@@ -224,87 +225,90 @@ export const ColorMatrix: Story = {
         title="檢視器固定使用深色"
         description={<>遮罩和檢視器使用 <code>data-theme="dark"</code>，頁面保留自己的主題。工具列、資訊面板與縮圖列都有不透明底色，讓文字與按鈕保持清楚。</>}
       >
-        <DocTable>
-            <thead>
-              <tr>
-                <Th>區塊</Th>
-                <Th>Token</Th>
-                <Th>說明</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <Td>頁面遮罩</Td>
-                <Td>
-                  <TokenCell token="--overlay" display="bg-overlay" />
-                </Td>
-                <Td>與 Dialog 共用</Td>
-              </tr>
-              <tr>
-                <Td>檢視區背景</Td>
-                <Td>
-                  <TokenCell token="--overlay" display="bg-overlay" />
-                </Td>
-                <Td>檢視區透明，圖片周圍可見下層遮罩。</Td>
-              </tr>
-              <tr>
-                <Td>工具列、資訊面板與縮圖列</Td>
-                <Td>
-                  <TokenCell token="--surface-raised" display="bg-surface-raised" />
-                </Td>
-                <Td>隔開控制項與背景圖片。</Td>
-              </tr>
-              <tr>
-                <Td>分隔線</Td>
-                <Td>
-                  <TokenCell token="--divider" display="border-divider" />
-                </Td>
-                <Td>工具列下方、資訊面板左側、縮圖列上方。</Td>
-              </tr>
-              <tr>
-                <Td>主要文字</Td>
-                <Td>
-                  <TokenCell token="--foreground" display="text-foreground" />
-                </Td>
-                <Td>檔名用 text-body-lg，內文用 text-body。</Td>
-              </tr>
-              <tr>
-                <Td>次要文字</Td>
-                <Td>
-                  <TokenCell token="--fg-secondary" display="text-fg-secondary" />
-                </Td>
-                <Td>檔案資訊中的欄位名稱。</Td>
-              </tr>
-              <tr>
-                <Td>輔助文字與圖示</Td>
-                <Td>
-                  <TokenCell token="--fg-muted" display="text-fg-muted" />
-                </Td>
-                <Td>非圖片檔案的縮圖以圖示和副檔名表示。</Td>
-              </tr>
-              <tr>
-                <Td>目前縮圖</Td>
-                <Td>
-                  <TokenCell token="--primary" display="ring-primary" />
-                </Td>
-                <Td>以 2 px 外框標示目前檔案。</Td>
-              </tr>
-              <tr>
-                <Td>其他縮圖</Td>
-                <Td>
-                  <TokenCell token="--border" display="ring-border" />
-                </Td>
-                <Td>預設 1 px 外框，指標移入改用 ring-border-hover。</Td>
-              </tr>
-              <tr>
-                <Td>非圖片的縮圖底色</Td>
-                <Td>
-                  <TokenCell token="--muted" display="bg-muted" />
-                </Td>
-                <Td>襯托檔案圖示。</Td>
-              </tr>
-            </tbody>
-          </DocTable>
+        {/* 表格放在檢視器自己的深色底上:色塊才會是檢視器裡實際看到的顏色,不跟著頁面主題變 */}
+        <div data-theme="dark" className="w-fit max-w-full rounded-md bg-surface-raised text-foreground">
+          <DocTable>
+              <thead>
+                <tr>
+                  <Th>區塊</Th>
+                  <Th>Token</Th>
+                  <Th>說明</Th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <Td>頁面遮罩</Td>
+                  <Td>
+                    <TokenCell token="--overlay" display="bg-overlay" />
+                  </Td>
+                  <Td>與 Dialog 共用</Td>
+                </tr>
+                <tr>
+                  <Td>檢視區背景</Td>
+                  <Td>
+                    <TokenCell token="--overlay" display="bg-overlay" />
+                  </Td>
+                  <Td>檢視區透明，圖片周圍可見下層遮罩。</Td>
+                </tr>
+                <tr>
+                  <Td>工具列、資訊面板與縮圖列</Td>
+                  <Td>
+                    <TokenCell token="--surface-raised" display="bg-surface-raised" />
+                  </Td>
+                  <Td>隔開控制項與背景圖片。</Td>
+                </tr>
+                <tr>
+                  <Td>分隔線</Td>
+                  <Td>
+                    <TokenCell token="--divider" display="border-divider" />
+                  </Td>
+                  <Td>工具列下方、資訊面板左側、縮圖列上方。</Td>
+                </tr>
+                <tr>
+                  <Td>主要文字</Td>
+                  <Td>
+                    <TokenCell token="--foreground" display="text-foreground" />
+                  </Td>
+                  <Td>檔名用 text-body-lg，內文用 text-body。</Td>
+                </tr>
+                <tr>
+                  <Td>次要文字</Td>
+                  <Td>
+                    <TokenCell token="--fg-secondary" display="text-fg-secondary" />
+                  </Td>
+                  <Td>檔案資訊中的欄位名稱。</Td>
+                </tr>
+                <tr>
+                  <Td>輔助文字與圖示</Td>
+                  <Td>
+                    <TokenCell token="--fg-muted" display="text-fg-muted" />
+                  </Td>
+                  <Td>非圖片檔案的縮圖以圖示和副檔名表示。</Td>
+                </tr>
+                <tr>
+                  <Td>目前縮圖</Td>
+                  <Td>
+                    <TokenCell token="--primary" display="ring-primary" />
+                  </Td>
+                  <Td>以 2 px 外框標示目前檔案。</Td>
+                </tr>
+                <tr>
+                  <Td>其他縮圖</Td>
+                  <Td>
+                    <TokenCell token="--border" display="ring-border" />
+                  </Td>
+                  <Td>預設 1 px 外框，指標移入改用 ring-border-hover。</Td>
+                </tr>
+                <tr>
+                  <Td>非圖片的縮圖底色</Td>
+                  <Td>
+                    <TokenCell token="--muted" display="bg-muted" />
+                  </Td>
+                  <Td>襯托檔案圖示。</Td>
+                </tr>
+              </tbody>
+            </DocTable>
+        </div>
       </ExampleSection>
     </ExampleStack>
   ),

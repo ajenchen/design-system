@@ -170,22 +170,23 @@ export const ModeMatrix: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <ExampleSection title="單行高度與頭像尺寸" description={<>欄位高度依密度 md、lg 排列。頭像與箭頭依尺寸調整。單選頭像和堆疊的第一個頭像距左側 <code>--field-px</code>（12 px）。</>}>
+    <ExampleSection title="單行高度與頭像尺寸" description={<>欄位高度依密度 md、lg 排列。頭像與箭頭依尺寸調整。選單頭像的兩個數字，依序是沒有說明、有說明時的大小。只要有一人帶說明，整份選單都用較大的頭像。單選頭像和堆疊的第一個頭像距左側 <code>--field-px</code>（12 px）。</>}>
       <DocTable>
           <thead>
             <tr>
               <Th>尺寸</Th>
               <Th>高度變數</Th>
               <Th>欄高（px）</Th>
-              <Th>頭像（px）</Th>
+              <Th>欄位頭像（px）</Th>
+              <Th>選單頭像（px）</Th>
               <Th>箭頭（px）</Th>
               <Th>字級</Th>
             </tr>
           </thead>
           <tbody>
-            <tr><Td mono>sm</Td><Td mono>--field-height-sm</Td><Td>28 / 32</Td><Td>20</Td><Td>16</Td><Td mono>text-body</Td></tr>
-            <tr><Td mono>md（預設）</Td><Td mono>--field-height-md</Td><Td>32 / 36</Td><Td>24</Td><Td>16</Td><Td mono>text-body</Td></tr>
-            <tr><Td mono>lg</Td><Td mono>--field-height-lg</Td><Td>36 / 40</Td><Td>24</Td><Td>20</Td><Td mono>text-body-lg</Td></tr>
+            <tr><Td mono>sm</Td><Td mono>--field-height-sm</Td><Td>28 / 32</Td><Td>20</Td><Td>20 / 32</Td><Td>16</Td><Td mono>text-body</Td></tr>
+            <tr><Td mono>md（預設）</Td><Td mono>--field-height-md</Td><Td>32 / 36</Td><Td>24</Td><Td>24 / 32</Td><Td>16</Td><Td mono>text-body</Td></tr>
+            <tr><Td mono>lg</Td><Td mono>--field-height-lg</Td><Td>36 / 40</Td><Td>24</Td><Td>24 / 40</Td><Td>20</Td><Td mono>text-body-lg</Td></tr>
           </tbody>
         </DocTable>
       <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
@@ -260,22 +261,36 @@ export const ColorMatrix: Story = {
           </DocTable>
       </ExampleSection>
 
-      <ExampleSection title="選單色彩">
+      {/* 選單列 = SelectMenu 的選項列(SelectMenu/select-menu-option-rows.tsx):單選傳 selected、多選傳 checkbox;
+          底色與字色 Menu/menu-item.tsx + Command/command.tsx,勾選框 Checkbox/checkbox-box.tsx(在選單列裡是 inert,滑過不換色) */}
+      <ExampleSection title="選單色彩" description="單選用整列底色標示已選的人，多選用勾選框。姓名的字重都不變。">
         <DocTable aria-label="PeoplePicker 選單色彩表">
             <thead>
               <tr>
                 <Th>狀態</Th>
                 <Th>底色</Th>
-                <Th>頭像</Th>
-                <Th>文字</Th>
-                <Th>勾選圖示</Th>
+                <Th>姓名</Th>
+                <Th>說明</Th>
+                <Th>勾選框（多選）</Th>
               </tr>
             </thead>
             <tbody>
-              <tr><Td mono>default</Td><Td>—</Td><Td>依說明行數調整</Td><Td><TokenCell token="--foreground" /></Td><Td>—</Td></tr>
-              <tr><Td mono>hover</Td><Td><TokenCell token="--neutral-hover" display="neutral-hover" /></Td><Td>—</Td><Td><TokenCell token="--foreground" /></Td><Td>—</Td></tr>
-              <tr><Td mono>selected</Td><Td>—</Td><Td>—</Td><Td><TokenCell token="--foreground" display="foreground(medium)" /></Td><Td>Check 16px fg-muted</Td></tr>
-              <tr><Td mono>selected + hover</Td><Td><TokenCell token="--neutral-hover" display="neutral-hover" /></Td><Td>—</Td><Td><TokenCell token="--foreground" display="foreground(medium)" /></Td><Td>Check 16px foreground</Td></tr>
+              {([
+                ['未選', 'transparent', '--border'],
+                ['未選 + hover', '--neutral-hover', '--border'],
+                ['單選已選', '--neutral-selected', null],
+                ['單選已選 + hover', '--neutral-selected', null],
+                ['多選已選', 'transparent', '--primary'],
+                ['多選已選 + hover', '--neutral-hover', '--primary'],
+              ] as const).map(([state, bg, checkbox]) => (
+                <tr key={state}>
+                  <Td>{state}</Td>
+                  <Td mono><TokenCell token={bg} display={bg === 'transparent' ? '透明' : undefined} /></Td>
+                  <Td mono><TokenCell token="--foreground" /></Td>
+                  <Td mono><TokenCell token="--fg-secondary" /></Td>
+                  <Td className="whitespace-nowrap">{checkbox ? <><TokenCell token={checkbox} />{checkbox === '--border' ? ' 外框' : ' 外框與底色'}</> : '不顯示'}</Td>
+                </tr>
+              ))}
             </tbody>
           </DocTable>
       </ExampleSection>
@@ -375,7 +390,8 @@ export const Accessibility = {
   render: () => (
     <TutorialList>
       <li>按 Tab 移到欄位，按 Enter 或空白鍵展開。輸入姓名後，按 ↑ 或 ↓ 移動，按 Enter 選取或取消。</li>
-      <li>搜尋詞空白時，Backspace 會移除多選的最後一位。單選需開啟 <code>clearable</code> 才能清空。讀屏會播報「已移除『X』」。</li>
+      <li>多選時，先收起選單，焦點留在欄位上，再按 Backspace 移除最後一位。改為欄位內搜尋時，搜尋詞空白就能按，不必收起選單。焦點在選單的搜尋框時，按了不會移除。</li>
+      <li>單選需開啟 <code>clearable</code>，搜尋詞空白時按 Backspace 才能清空。移除後，讀屏會播報「已移除『X』」。</li>
       <li>單選時，Tab 或 Shift+Tab 會選定反白的人員，收起選單，再移到下一個或上一個元件。</li>
       <li>多選時，Tab 在選單內的搜尋框、清單和全選按鈕之間移動。改為欄位內搜尋時，Tab 會移出欄位。</li>
       <li>在選單搜尋框的字尾按 → 可移到反白人員的頭像並查看名片，按 ← 回到搜尋框。頭像不佔選單的 Tab 順序。</li>

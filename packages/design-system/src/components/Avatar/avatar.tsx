@@ -278,7 +278,7 @@ export interface AvatarProps extends React.HTMLAttributes<HTMLDivElement> {
   icon?: LucideIcon
   /** Icon / text fallback 的背景色，預設 neutral */
   color?: ColorKey
-  /** 深底模式（step-6 背景 + on-emphasis 配對前景；白字對比低於綠色的 hue（目前 yellow/amber/lime）用深字 --on-emphasis-dark,其餘白字），預設 false */
+  /** 深底模式（色相 = step-6 背景 + on-emphasis 配對前景；白字對比低於綠色的 hue（目前 yellow/amber/lime）用深字 --on-emphasis-dark，其餘色相白字；neutral = --color-neutral-9 背景 + --inverse-fg 文字），預設 false */
   solid?: boolean
   /**
    * 在線狀態指示器(presence),顯示在 avatar **右下角**。五種狀態各一個形狀、顏色不變(avatar.spec.md「Status 形狀(五態)」):

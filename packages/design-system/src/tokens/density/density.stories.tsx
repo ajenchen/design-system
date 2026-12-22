@@ -83,7 +83,7 @@ export const Overview: Story = {
     <>
       <TutorialPage>
         <TutorialSection title="只增加留白，還是同步放大按鈕">
-          <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-3">
+          <div className="grid grid-cols-1 items-start gap-[var(--layout-space-loose)] md:grid-cols-3">
             <Page mode="md" />
             <Page mode="lg" keepSize />
             <Page mode="lg" />

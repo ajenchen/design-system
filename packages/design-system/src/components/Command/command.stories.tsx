@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState, useEffect, useRef, type ReactNode } from 'react'
+import { useState, useEffect, useRef, type MouseEvent, type ReactNode } from 'react'
 import { fn } from 'storybook/test'
 import {
   Search,
@@ -35,6 +35,7 @@ import { Badge } from '@/design-system/components/Badge/badge'
 import { demoPersonPhoto, samplePersonCard, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
 import { ItemInlineAction, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { useCursorMover } from '@/design-system/hooks/use-input-modality'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
@@ -211,7 +212,7 @@ export const ConversationSwitcher: Story = {
 // 列的 hover 群組 `group/menu-item` 掛在 CommandItem(同 AgentPanel 對話紀錄列);點封存鈕那一下不選列(同 AgentPanel 的 pressLandedOnInner)。
 // 選單的聚焦是虛擬游標(反白 = `data-selected`,不是 :focus-visible)→ 方向鍵反白這一列時封存鈕也出現:宿主只掛 `<條件>:hover-reveal-expanded`、
 // 只在鍵盤移動游標時掛(滑鼠滑過已由 hover 出現;row-suffix.spec.md「滑過才出現的列尾後綴」實作段;先例 AgentPanel 對話紀錄列 cursorByKeyboard)。
-function ConversationRowWithArchive({ conversation: c, onArchive }: { conversation: (typeof RECENT_CONVERSATIONS)[number]; onArchive: () => void }) {
+function ConversationRowWithArchive({ conversation: c, onArchive }: { conversation: (typeof RECENT_CONVERSATIONS)[number]; onArchive: (e?: MouseEvent<HTMLButtonElement>) => void }) {
   const pressedActionRef = useRef(false)
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   return (
@@ -238,7 +239,12 @@ function ConversationRowWithArchive({ conversation: c, onArchive }: { conversati
 
 function ConversationRowActionsDemo() {
   const [shown, setShown] = useState(RECENT_CONVERSATIONS)
-  const archive = (name: DemoPersonName) => () => {
+  const listRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  // 封存鈕跟著那一列一起消失 → 先把焦點交回搜尋框(keyboard-model-canonical.md「鍵盤移除接力」)。
+  // 這一串只有搜尋框在 Tab 路上(command.spec.md「A11y 預設」),所以封存鈕不掛 data-collection-remove,每次都走退路,不落在下一列的封存鈕上
+  const archive = (name: DemoPersonName) => (e?: MouseEvent<HTMLButtonElement>) => {
+    focusAfterCollectionRemoval(listRef.current, { removed: e?.currentTarget, fallback: searchRef.current })
     setShown((list) => list.filter((c) => c.name !== name))
     toast({ variant: 'success', title: `已封存與 ${name} 的對話`, action: { label: '復原', onClick: () => setShown((list) => RECENT_CONVERSATIONS.filter((x) => x.name === name || list.includes(x))) } })
   }
@@ -246,9 +252,9 @@ function ConversationRowActionsDemo() {
     <>
       <InlineFrame>
         <Command label="最近的對話">
-          <CommandInput placeholder="搜尋對話…" />
+          <CommandInput ref={searchRef} placeholder="搜尋對話…" />
           <CommandEmpty>沒有符合的對話</CommandEmpty>
-          <CommandList>
+          <CommandList ref={listRef}>
             <CommandGroup heading="最近的對話">
               {shown.map((c) => <ConversationRowWithArchive key={c.name} conversation={c} onArchive={archive(c.name)} />)}
             </CommandGroup>

@@ -59,29 +59,31 @@ export const Overview: Story = {
             <tbody>
               {[
                 ['TreeView', '', '', ''],
-                ['  selectedIds', 'Set<string>', '—', '選取的 node id(受控)'],
+                ['  selectedIds', 'Set<string>', '—', '選取的 node id（受控）'],
                 ['  onSelectedChange', '(ids: Set<string>) => void', '—', '選取變更 callback'],
-                ['  selectionMode', "'single' | 'multiple' | 'none'", "'single'", "multiple 模式自動顯示 checkbox;none=純展開展示不可選(JSON viewer)"],
+                ['  selectionMode', "'single' | 'multiple' | 'none'", "'single'", "multiple 模式自動顯示 checkbox；none=純展開展示不可選（JSON viewer）"],
                 ['  expandedIds / onExpandedChange', 'Set<string> / handler', '—', '展開狀態受控'],
-                ['  defaultExpandedIds', 'string[]', '—', '初始展開(uncontrolled)'],
-                ['  defaultSelectedIds', 'string[]', '—', '初始選取(uncontrolled)'],
-                ['  expandOnSelect', 'boolean', 'false', '點 label 會改變選取就 select + 只展開,不會改變才開合(預設 chevron 是展開唯一控件)'],
-                ['  stepNavigation', 'boolean', 'false', '步驟導覽樹(只用在單選):包含 expandOnSelect,另開灰底代顯、列尾結果與 aria-current="step"'],
+                ['  defaultExpandedIds', 'string[]', '—', '初始展開（uncontrolled）'],
+                ['  defaultSelectedIds', 'string[]', '—', '初始選取（uncontrolled）'],
+                ['  expandOnSelect', 'boolean', 'false', '點 label 會改變選取就 select + 只展開，不會改變才開合（預設 chevron 是展開唯一控件）'],
+                ['  stepNavigation', 'boolean', 'false', '步驟導覽樹（只用在單選）：包含 expandOnSelect，另開灰底代顯、列尾結果與 aria-current="step"'],
                 ['  draggable / onDragEnd', 'boolean / handler', 'false', '拖曳重排'],
-                ['  moveActions', "('up' | 'down' | 'inside' | 'out')[]", "全部四項", '列 ⋯ 選單裡的搬移項與順序(拖曳的點得到的替代路徑);[] = 不放、也不補 ⋯。有自己 ⋯ 的列在選單裡放 <TreeItemMoveItems />'],
-                ['  size', "'sm' | 'md' | 'lg'", "'md'", '尺寸 tier(node 高度 / icon 大小 / indent 寬度連動)'],
-                ['  context', "'sidebar' | 'menu'", "'sidebar'", '使用脈絡,決定水平 padding(sidebar=--layout-space-loose / menu=12px 對齊 MenuItem)'],
+                ['  moveActions', "('up' | 'down' | 'inside' | 'out')[]", "全部四項", '列 ⋯ 選單裡的搬移項與順序（拖曳的點得到的替代路徑）；[] = 不放、也不補 ⋯。有自己 ⋯ 的列在選單裡放 <TreeItemMoveItems />'],
+                ['  reorderAnnouncements', 'TreeReorderAnnouncements', '—', '換掉鍵盤重排時念給讀屏的句子，可以只換其中幾句；只在 draggable 時有作用'],
+                ['  size', "'sm' | 'md' | 'lg'", "'md'", '尺寸 tier（node 高度 / icon 大小 / indent 寬度連動）'],
+                ['  context', "'sidebar' | 'menu'", "'sidebar'", '使用脈絡，決定水平 padding（sidebar=--layout-space-loose / menu=12px 對齊 MenuItem）'],
                 ['TreeItem', '', '', ''],
                 ['  id', 'string', '必填', '唯一識別碼'],
                 ['  label', 'ReactNode', '必填', 'node 名稱'],
-                ['  icon', 'LucideIcon', '—', 'Prefix icon(資料夾 / 檔案類型)'],
-                ['  checkbox', 'ReactNode', '—', 'multiple 模式 selection checkbox(通常自動帶入)'],
-                ['  inlineActions', 'InlineActionConfig[]', '—', '右側 inline actions(宣告式 config,內部用 <ItemInlineAction> 渲染)'],
-                ['  inlineActionsSlot', 'ReactNode', '—', 'escape-hatch slot(放自訂元素,跟 inlineActions 互斥)'],
-                ['  actionsReveal', "false | 'hover'", "'hover'", 'inline actions 顯示時機(hover reveal;false=常駐)'],
-                ['  indicator', 'ReactNode', '—', '取代 icon 位置(chevron 永存);步驟結果不走這裡(用 status)'],
-                ['  selectable', 'boolean', 'true', 'false = 不能被選;步驟導覽樹的「沒有自己頁面的大步驟」'],
-                ['  status', "'completed' | 'error'", '—', '步驟導覽樹:這一列自己那一頁的結果,畫在列尾'],
+                ['  icon', 'LucideIcon', '—', 'Prefix icon（資料夾 / 檔案類型）'],
+                ['  checkbox', 'ReactNode', '—', 'multiple 模式 selection checkbox（通常自動帶入）'],
+                ['  inlineActions', 'InlineActionConfig[]', '—', '右側 inline actions（宣告式 config，內部用 <ItemInlineAction> 渲染）'],
+                ['  inlineActionsSlot', 'ReactNode', '—', 'escape-hatch slot（放自訂元素，跟 inlineActions 互斥）'],
+                ['  actionsReveal', "false | 'hover'", "'hover'", 'inline actions 顯示時機（hover reveal；false=常駐）'],
+                ['  indicator', 'ReactNode', '—', '取代 icon 位置（chevron 永存）；步驟結果不走這裡（用 status）'],
+                ['  selectable', 'boolean', 'true', 'false = 不能被選；步驟導覽樹的「沒有自己頁面的大步驟」'],
+                ['  acceptsChildren', 'boolean', 'false', '沒有子項的列也能收東西，例如空資料夾；不畫展開箭頭'],
+                ['  status', "'completed' | 'error'", '—', '步驟導覽樹：這一列自己那一頁的結果，畫在列尾'],
                 ['  disabled', 'boolean', 'false', '停用該 node'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
@@ -267,8 +269,7 @@ export const ColorMatrix: Story = {
               </tbody>
             </DocTable>
           <ExampleCaption>
-            selected 用 <code>--neutral-selected</code>(不是 primary 色)——tree 的選取是「當前導航位置」的標記,
-            不是「重要強調項」。用 primary 會讓使用者誤以為是可互動操作。
+            selected 用 <code>--neutral-selected</code>(不是 primary 色)——tree 的選取是「當前導航位置」的標記,不是「重要強調項」。用 primary 會讓使用者誤以為是可互動操作。
           </ExampleCaption>
           </ExampleGroup>
         </ExampleSection>
@@ -276,8 +277,7 @@ export const ColorMatrix: Story = {
         <ExampleSection
           title="步驟結果 × 列狀態(步驟導覽樹)"
           description={<>
-            列尾的步驟結果是「事實」,圖示顏色只看結果本身與這一列停不停用 —— 灰底(你在哪)、滑過、收起代顯都不改它的顏色;
-            停用的列一律停用色、靠形狀(勾 / 叉)分辨(disabled 勝過其他狀態)。畫出來的樣子見{' '}
+            列尾的步驟結果是「事實」,圖示顏色只看結果本身與這一列停不停用 —— 灰底(你在哪)、滑過、收起代顯都不改它的顏色;停用的列一律停用色、靠形狀(勾 / 叉)分辨(disabled 勝過其他狀態)。畫出來的樣子見{' '}
             <StoryLink kind="Design System/Components/TreeView/展示" name="步驟引導">步驟引導</StoryLink>(預設、灰底、代顯)。
           </>}
         >
@@ -483,10 +483,7 @@ function StateBehaviorDemo() {
       <ExampleSection
         title="列上的動作(suffix)"
         description={<>
-          滑過列、或鍵盤焦點在這一列(列本身或列上的按鈕)時,suffix 顯示列上的動作(重新命名、刪除等);其他時候隱藏。
-          這裡每一列(團隊或人)都有「重新命名」「刪除」:「重新命名」打開改名對話框,「刪除」把那一列從樹上拿掉(團隊連同底下的成員)。
-          鍵盤:↑↓ 換列、→ 進這一列的按鈕、← 回到列;Tab 一下就離開整棵樹 —— 別列的按鈕不在 Tab 路上
-          (2026-09-25 前,這棵樹從 Engineering 出發要按 5 下 Tab 才出得去,走過的全是 Alice、Bob 的按鈕)。
+          滑過列，或鍵盤焦點在這一列（列本身或列上的按鈕）時，列尾會顯示這一列的動作；其他時候隱藏。每一列（團隊或人）都有「重新命名」和「刪除」：「重新命名」打開改名對話框，「刪除」把那一列從樹上拿掉，團隊會連同底下的成員一起拿掉。用上下鍵換列，按右鍵進入這一列的按鈕，按左鍵回到列。按一下 Tab 就離開整棵樹，不會停在別列的按鈕上。
         </>}
       >
         <div className="border border-border rounded-md p-4 max-w-md">

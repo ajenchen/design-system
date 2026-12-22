@@ -360,7 +360,7 @@ const InspectorInner = () => {
                 ...(hasTag ? [{ c: Z.suffix, l: 'Suffix' }] : []),
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                  <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}
@@ -486,7 +486,7 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="狀態色彩" description="單選用 bg-neutral-selected 標示，多選只改勾選框。停用時文字、圖示用 fg-disabled，標記和自訂內容用 opacity-disabled，頭像維持原色。">
+      <ExampleSection title="狀態色彩" description="單選用 bg-neutral-selected 標示，多選只改勾選框。停用時，文字和圖示用 fg-disabled，放在行尾或列尾的也一樣。標籤、徽章、開關和 startContent 用 opacity-disabled，頭像維持原色。">
         {/* Single-select */}
       </ExampleSection>
     <ExampleSection title="單選（selected = bg-neutral-selected）">

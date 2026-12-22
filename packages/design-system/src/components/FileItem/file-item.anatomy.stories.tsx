@@ -230,7 +230,7 @@ export const SizeMatrix: Story = {
 const STATE_FILES: DemoFile[] = [
   { uid: 'state-uploading', name: 'uploading.pdf', mimeType: 'application/pdf', status: 'uploading', progress: 60, uploadingText: '2.4 MB · 上傳中 60%', size: '2.4 MB' },
   { uid: 'state-completed', name: 'completed.pdf', mimeType: 'application/pdf', status: 'completed', size: '2.4 MB', description: '2.4 MB · 已上傳' },
-  { uid: 'state-error', name: 'error.pdf', mimeType: 'application/pdf', status: 'error', size: '2.4 MB', errorText: '網路中斷,請重試', errorLog: false },
+  { uid: 'state-error', name: 'error.pdf', mimeType: 'application/pdf', status: 'error', size: '2.4 MB', errorText: '網路中斷，請重試', errorLog: false },
   { uid: 'state-static', name: 'static.pdf', mimeType: 'application/pdf', size: '1.2 MB', description: '已儲存 · 1.2 MB' },
 ]
 

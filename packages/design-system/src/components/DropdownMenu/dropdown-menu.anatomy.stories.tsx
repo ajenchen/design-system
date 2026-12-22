@@ -23,7 +23,7 @@ export default meta
    Types & Data
    ═══════════════════════════════════════════════════════════════════════════ */
 
-type ItemTypeKey = 'item' | 'checkbox' | 'subTrigger' | 'label' | 'separator'
+type ItemTypeKey = 'item' | 'checkbox' | 'radio' | 'subTrigger' | 'label' | 'separator'
 type StateKey = 'default' | 'hover' | 'active/selected' | 'disabled'
 type SizeKey = 'sm' | 'md' | 'lg'
 type ColorSpec = { bg: string; text: string; border: string }
@@ -68,8 +68,9 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
 }
 
 const ITEM_TYPE_DESC: Record<ItemTypeKey, string> = {
-  item: '執行一次性動作（複製、刪除），選完即關。selected=true 時作為單選項目（bg-neutral-selected）',
+  item: '執行一次性動作（複製、刪除），選完即關。selected 標示目前的選項（bg-neutral-selected），選完同樣關閉',
   checkbox: '切換開關狀態（顯示/隱藏），選單保持開啟',
+  radio: '從一組選項中選一個（排序方式），放在 RadioGroup 裡，選單保持開啟',
   subTrigger: '展開下一層選單，自動附加 ChevronRight',
   label: '群組標題，不可互動',
   separator: '視覺分隔線，my-2 h-px',
@@ -104,6 +105,7 @@ export const Overview = {
                 {[
                   { name: 'Item', color: 'success' },
                   { name: 'CheckboxItem', color: 'warning' },
+                  { name: 'RadioItem', color: 'warning' },
                   { name: 'SubTrigger', color: 'info' },
                   { name: 'Label', color: 'neutral' as const },
                   { name: 'Separator', color: 'neutral' as const },
@@ -184,6 +186,11 @@ export const Overview = {
                 ['CheckboxItem', 'checkboxColor', 'MenuItemProps["checkboxColor"]', '—', '只用於勾選框，例如行事曆顏色圖例'],
                 ['CheckboxItem', 'startIcon', 'LucideIcon', '—', '左側 icon'],
                 ['CheckboxItem', 'description', 'ReactNode', '—', '次要說明文字'],
+                ['RadioGroup', 'value', 'string', '—', '目前選中的選項值'],
+                ['RadioGroup', 'onValueChange', '(value: string) => void', '—', '改選另一項時通知'],
+                ['RadioItem', 'value', 'string', '—', '這一項的值，必填'],
+                ['RadioItem', 'startIcon', 'LucideIcon', '—', '左側 icon'],
+                ['RadioItem', 'description', 'ReactNode', '—', '次要說明文字'],
               ].map(([comp, p, t, d, desc], i) => (
                 <tr key={i}><Td>{comp}</Td><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -311,7 +318,7 @@ const InspectorInner = () => {
                 ...(itemMode !== 'checkbox' ? [{ c: Z.suffix, l: 'Suffix' }] : []),
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                  <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}

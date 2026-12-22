@@ -75,13 +75,13 @@ SidebarProvider              ← 全域 context（open 狀態、cookie、快捷�
         SidebarGroupLabel    ← 分組標題（icon 模式自動隱藏;SidebarGroupAction 渲染進它的列尾槽,與收合箭頭同槽）
         SidebarGroupContent  ← 放以下其中一種：
           │
-          ├─ SidebarMenu           扁平選單（1 層、有限可列舉）
+          ├─ SidebarMenu           扁平選單（只有 1 層）
           │    SidebarMenuItem
           │      SidebarMenuButton   ← icon 模式下 consumer 應確保每個 item 有 icon（否則 collapsed rail 出現空槽；非元件強制）
           │      SidebarMenuBadge    ← 右側 badge
           │      SidebarMenuAction   ← hover 浮出的 action
           │
-          └─ TreeView              階層樹（user data、任意深度）
+          └─ TreeView              階層樹（可以有子層的 user data、任意深度）
     SidebarFooter            ← 底部：user menu、settings 觸發器
   SidebarTrigger             ← 展開 / 收合按鈕（放 sidebar 外，詳「SidebarTrigger 位置」段）
 ```
@@ -139,15 +139,15 @@ SidebarProvider              ← 全域 context（open 狀態、cookie、快捷�
 
 Sidebar 有兩種正交的內容形態，consumer 嚴格擇一或混用：
 
-| 形態 | 元件 | 深度 | 數量 | Icon 模式 |
+| 形態 | 元件 | 深度 | 放什麼 | Icon 模式 |
 |------|------|------|------|----------|
-| **扁平導覽** | `SidebarMenu` | **嚴格 1 層** | **有限可列舉** | ✅ 顯示 icon(hover tooltip 為 opt-in,需 per-button 傳 `tooltip` prop) |
-| **階層樹** | `TreeView` | 任意 | 任意 | ❌ 整區隱藏(產品加 class,見「規則 3」) |
+| **扁平導覽** | `SidebarMenu` | **嚴格 1 層** | 固定入口、只有一層的 user data（專案清單、收藏） | ✅ 顯示 icon(hover tooltip 為 opt-in,需 per-button 傳 `tooltip` prop) |
+| **階層樹** | `TreeView` | 任意 | 可以有子層的 user data（資料夾、頁面、有子專案的專案） | ❌ 整區隱藏(產品加 class,見「規則 3」) |
 
 ### 判斷規則
 
-> **SidebarMenu 只接受「1 層 + designer 能在設計時列舉所有項目」**。
-> 任何不符合的情況——深度 > 1、數量不可列舉、使用者可 runtime 新增——一律 TreeView。
+> **看這份資料能不能有子層**:只有一層 → `SidebarMenu`;可以有子層 → `TreeView`,現在還沒有子項也一樣。
+> 誰建立的、有幾項、能不能新增都不影響。【AI 推導 2026-12-22:`../TreeView/tree-view.spec.md`「何時不用」第一列(沒有階層的資料不用 TreeView)、`../../../ds-canonical/references/keyboard-model-canonical.md`「五條判準(同時滿足才是樹)」(深度是其中一條;項目數不是判準)】
 
 ### 為什麼只有 1 層
 
@@ -155,7 +155,7 @@ Sidebar 有兩種正交的內容形態，consumer 嚴格擇一或混用：
 
 ### 「Projects > A / B」這類
 
-User-generated data **一律 TreeView**，不論數量——即使現在只有 3 個 project，未來會長。唯一例外是 designer 在設計時就固定死的 5 個 module 後台，這種情境極少。
+專案底下可以再放子專案、資料夾或文件 → **`TreeView`**,即使現在只有 3 個專案、都還沒有子項。專案清單只有一層、點了就進那個專案 → `SidebarMenu`,新增入口放群組標題列(`SidebarGroupAction`)或清單最後一列(`variant="meta"`)。
 
 ### Settings 這類有子頁的頁面
 
@@ -190,7 +190,7 @@ Settings 不在 sidebar，從 footer 的 avatar / user menu 觸發 modal 或快�
 
 ### 混用
 
-常見版型：上方 SidebarGroup 放扁平主導覽（SidebarMenu），下方 SidebarGroup 放 user data（TreeView）。icon 模式下，扁平區顯示 icon（hover tooltip 需 per-button 傳 `tooltip` prop），TreeView 整段隱藏。
+常見版型：上方 SidebarGroup 放扁平主導覽（SidebarMenu），下方 SidebarGroup 放可以有子層的 user data（TreeView）。icon 模式下，扁平區顯示 icon（hover tooltip 需 per-button 傳 `tooltip` prop），TreeView 整段隱藏。
 
 ---
 
@@ -702,7 +702,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 - ❌ **Hover flyout / popover 顯示 tree 或 sub-items**——cascading menu 要滑鼠沿窄路徑移過去、稍偏就收起,觸控與鍵盤都用不到;要看子項就用 TreeView 展開或進頁面
 - ❌ **純分組 header 用 SidebarMenuItem**——icon 模式變死 icon，用 SidebarGroup
 - ❌ **點 icon 順便展開 sidebar**（expandOnClick 副作用）——行為不可預測
-- ❌ **把 user data 塞 SidebarMenu**——即使只有 3 項，只要使用者可新增就是 tree
+- ❌ **把可以有子層的 user data 塞 SidebarMenu**——即使現在只有 3 項、都還沒有子項，也用 TreeView
 - ❌ **在 Sidebar 內放路由邏輯**——路由是 consumer 的事，用 `asChild` 包自家 Link / router
 - ❌ **硬寫寬度到子元件**——子元件應完全自適應 Sidebar 寬度
 - ❌ **AppShell 的 Menu 用 `collapsible="none"`**——AppShell 的面板皆可開關(`../AppShell/app-shell.spec.md`「版面規則」§12)
@@ -727,8 +727,8 @@ Variant：目前僅 sidebar（floating 刻意不做 / inset 規劃中未實作�
 Collapsible：內容優先低頻導覽 → offcanvas；扁平高頻切換 → icon；超簡單 → none（AppShell 的 Menu 不可）
 
 內容：
-├─ designer 1 層固定導覽       → SidebarMenu
-├─ user data / 階層 / 可新增   → TreeView
+├─ 只有 1 層(固定入口、專案清單) → SidebarMenu
+├─ 可以有子層                   → TreeView
 ├─ 兩者都有                     → SidebarMenu + TreeView 分區
 └─ Settings 等有子頁的頁面      → in-page secondary nav（不塞 sidebar）
 ```

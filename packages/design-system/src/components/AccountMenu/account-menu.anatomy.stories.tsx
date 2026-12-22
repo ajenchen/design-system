@@ -98,7 +98,7 @@ export const Accessibility: Story = {
     <ExampleSection title="鍵盤操作與讀屏名稱" paragraph>
       <TutorialList>
         <li>頭像按鈕預設讀作「帳號與設定」，可用 <code>triggerAriaLabel</code> 修改。</li>
-        <li>按 Enter、空白鍵或向下鍵開啟。開啟時頭像暫時退出 Tab 順序。</li>
+        <li>按 Enter、空白鍵或向下鍵開啟。選單開著時，頁面其他地方仍可操作。</li>
         <li>方向鍵逐項移動，也可輸入文字定位。焦點略過姓名，落在 <code>menuitem</code>。按 Esc 關閉並回到頭像。</li>
       </TutorialList>
     </ExampleSection>

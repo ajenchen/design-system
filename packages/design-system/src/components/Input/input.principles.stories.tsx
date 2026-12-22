@@ -33,7 +33,7 @@ export const UsageGuidance: Story = {
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>
-          <li>只填網址可用 Input。還要顯示網站圖示或從欄位開啟連結時，改用 LinkInput。</li>
+          <li>網址只貼一次、之後不用點開時用 Input。要儲存、之後會點開時用 LinkInput。</li>
           <li><StoryLink kind="Design System/Components/Input/展示" name="四模式">只顯示結果用檢視模式</StoryLink>。仍需選取和複製時用唯讀，暫時停用則說明原因。</li>
         </TutorialList>
       </UsageSection>

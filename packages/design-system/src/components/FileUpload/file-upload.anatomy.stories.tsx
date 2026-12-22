@@ -157,7 +157,7 @@ export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="各狀態的顏色" description="虛線框在各狀態都會保留。指標移入和拖入檔案共用同一種邊框色，停用時另改底色、文字和圖示。">
+      <ExampleSection title="各狀態的顏色" description="虛線框在各狀態都會保留。指標移入和拖入檔案共用同一種邊框色。欄位出錯時邊框改用錯誤色，停用時另改底色、文字和圖示。">
         <DocTable>
             <thead>
               <tr>
@@ -194,6 +194,19 @@ export const ColorMatrix: Story = {
                   <TokenCell token="--foreground" />
                 </Td>
                 <Td>hover 與 drag-over 統一:純 border-driven(只切 <code>--primary-hover</code> 邊框,底色維持 surface,對齊 Ant Dragger:hover 與拖入同一條規則、只換 borderColor)</Td> {/* 來源:https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/upload/style/dragger.ts#L12-L49 */}
+              </tr>
+              <tr>
+                <Td mono>error</Td>
+                <Td>
+                  <TokenCell token="--error" />
+                </Td>
+                <Td>
+                  <TokenCell token="--surface" />
+                </Td>
+                <Td>
+                  <TokenCell token="--foreground" />
+                </Td>
+                <Td>放在 <code>{'<Field invalid>'}</code> 裡才會出現。指標移入或拖入檔案時，邊框改用 <code>--error-hover</code>，底色和文字不變。</Td>
               </tr>
               <tr>
                 <Td mono>disabled</Td>

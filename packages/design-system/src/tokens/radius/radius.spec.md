@@ -114,7 +114,7 @@
 <span className="rounded-full" />
 ```
 
-**特別注意 `rounded-sm`**:在 Tailwind 預設裡 `rounded-sm` 是 4px(4.2.2 `--radius-sm: 0.25rem;`,[theme.css L398](https://raw.githubusercontent.com/tailwindlabs/tailwindcss/v4.2.2/packages/tailwindcss/theme.css)),在這套刻度裡是 2px。照 Tailwind 習慣寫 `rounded-sm` 想拿 4px,會靜默拿到 2px —— 所以不要靠名字猜,照上表的用途選;寫錯了會被 `scripts/gates/browser/radius-usage-invariant.mjs` 量出來(短邊 > 10px 的元素用 2px = 紅)。
+**特別注意 `rounded-sm`**:在 Tailwind 預設裡 `rounded-sm` 是 4px(4.2.2 `--radius-sm: 0.25rem;`,[theme.css L398](https://raw.githubusercontent.com/tailwindlabs/tailwindcss/v4.2.2/packages/tailwindcss/theme.css)),在這套刻度裡是 2px。照 Tailwind 習慣寫 `rounded-sm` 想拿 4px,會靜默拿到 2px —— 所以不要靠名字猜,照上表的用途選;寫錯了會被 `scripts/gates/browser/radius-usage-invariant.mjs` 量出來(短邊 > 10px 的元素用 2px = 紅;短邊 ≤ 10px 的元素用 4px 也是紅)。
 
 ### 不寫圓角的行為
 

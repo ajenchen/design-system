@@ -139,7 +139,7 @@ export const Overview = {
                 ['alt', 'string', '—', '替代文字（圖片失敗時取首字作 fallback）'],
                 ['icon', 'LucideIcon', '—', '沒有圖片時顯示的圖示。有 src 時先顯示圖片；同時有 alt 時顯示圖示、不顯示文字'],
                 ['color', 'ColorKey', "'neutral'", 'Icon / Text 模式的背景色'],
-                ['solid', 'boolean', 'false', '深底配對前景模式（step-6 背景；yellow/amber/lime 用深字，其餘白字）'],
+                ['solid', 'boolean', 'false', '深底。色相的底用色階 6，yellow、amber、lime 配深字，其餘色相配白字；neutral 的底用 --color-neutral-9，文字用 --inverse-fg'],
                 ['status', "'online' | 'busy' | 'do-not-disturb' | 'away' | 'offline'", '—', '在線狀態點（presence），顯示在右下角；五種狀態各一個形狀（綠底白勾 / 實心 / 忙碌色加白橫槓 / 黃底深色時鐘 / 灰色空心圈加叉）；可與 badgeCount（右上）並存'],
                 ['badgeCount', 'number', '—', '未讀 / 通知計數 badge，顯示在右上角（消費 Badge critical，>99 顯示 99+）；可與 status（右下）並存'],
                 ['hoverCard', 'ReactNode', '—', 'hover 時彈出的內容（如 ProfileCard），person avatar 預設必帶'],
@@ -241,7 +241,7 @@ const InspectorInner = () => {
             <SpecLabel as="div" className="flex items-center gap-4">
               {[{ c: Z.container, l: '容器' }, { c: Z.content, l: '內容' }].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                  <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}

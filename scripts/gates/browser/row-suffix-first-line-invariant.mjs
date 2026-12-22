@@ -165,7 +165,7 @@ const TARGETS = [
   { id: 'design-system-components-switch-設計規格--label-integration', min: { 'switch-label': 3 } },
   { id: 'design-system-patterns-item-anatomy--inline-action-hover-state', min: { 'hover-target': 1 } },
   { id: 'design-system-components-button-展示--dismiss-hover-state', min: { 'hover-target': 1 } },
-  // 三列示範裡第一列是 FileItem 大縮圖版(列尾對兩行字的中間,位置段量);這裡量另外兩列精簡列的 3 + 2 顆
+  // 三組示範裡第一組是 FileItem 大縮圖版(列尾對兩行字的中間,位置段量);這裡量資料夾樹三列的 9 顆 + 混用反例那一列的 2 顆(樹的展開鈕也會量到,不計入下限)
   { id: 'design-system-patterns-item-anatomy--icon-action-primitive-decision', min: { 'item-suffix-row': 5 } },
   { id: 'design-system-components-progressbar-設計原則--usage-guidance', min: { 'row-spinner': 1 } },
   { id: 'design-system-components-slider-設計原則--position-as-state-rule', min: { 'state-switch': 4 } },
@@ -1046,7 +1046,7 @@ const S_TARGETS = [
   { id: 'design-system-components-fileitem-展示--rich', outerPrefix: true, min: { 'row-end': 3 }, minBlock: 3, waitFor: ['[data-item-slot="row-end"]'] },
   { id: 'design-system-components-fileitem-展示--upload-manager-surface', outerPrefix: true, min: { 'row-end': 3 }, minBlock: 3, waitFor: ['[data-item-slot="row-end"]'] },
   { id: 'design-system-components-fileitem-展示--clickable', outerPrefix: true, min: { 'row-end': 4 }, minBlock: 2, minFirstLine: 2, waitFor: ['[data-item-slot="row-end"]'] },
-  // 「同一列只放同一類圖示動作」三列:第一列是 FileItem 大縮圖版 + 說明 + 三顆鈕(對兩行字的中間),另兩列是沒有前綴的精簡列(對第一行;垂直段也量)
+  // 「同一排操作選用同一種按鈕」三組:第一組是 FileItem 大縮圖版 + 說明 + 三顆鈕(對兩行字的中間);第二組是資料夾樹的三列、第三組是混用反例那一列(都對第一行;垂直段也量)
   { id: 'design-system-patterns-item-anatomy--icon-action-primitive-decision', outerPrefix: true, min: { 'row-end': 6 }, minBlock: 1, minFirstLine: 5, waitFor: ['[data-item-slot="row-end"]'] },
 ]
 const S_KIND_NAME = { 'label-end': '名字後面', 'label-line-end': '第一行行尾', 'description-line-end': '第二行行尾', 'row-end': '列尾' }

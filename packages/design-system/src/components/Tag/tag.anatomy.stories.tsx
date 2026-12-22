@@ -162,7 +162,7 @@ export const Overview = {
       </ExampleSection>
 
       {/* Variant catalog */}
-      <ExampleSection title="Variant 一覽" description={<>以色名命名（色名即色相），語義由消費端內容與上下文決定。13 色（neutral + 12 categorical 色相）皆直接消費 primitive token（<code>{"--color-{hue}-*"}</code>），不對應語義 token。</>} paragraph>
+      <ExampleSection title="Variant 一覽" description={<>以色名命名（色名即色相），語義由消費端內容與上下文決定。12 個色相直接消費 primitive token（<code>{"--color-{hue}-*"}</code>），不對應語義 token。neutral 不是色相，底色用 <code>--secondary</code>，文字用 <code>--foreground</code>。</>} paragraph>
         <div className="flex flex-col gap-2">
           {VARIANTS.map((v) => (
             <div key={v} className="flex items-center gap-4">
@@ -175,16 +175,18 @@ export const Overview = {
 
       {/* Props table */}
       <ExampleSection title="Props">
-        <DocTable aria-label="Tag 變體對照表(可橫向捲動)">
+        <DocTable aria-label="Tag 屬性表">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['color', "'neutral'|'blue'|'green'|'deep-orange'|'yellow'|'red'|'orange'|'amber'|'lime'|'turquoise'|'indigo'|'purple'|'magenta'", "'neutral'", '色相 variant，語義由消費端內容決定（13 色 = neutral + 12 categorical 色相）'],
+                ['color', "'neutral' | 'blue' | …", "'neutral'", '標籤的顏色，共 13 種：neutral、blue、green、deep-orange、yellow、red、orange、amber、lime、turquoise、indigo、purple、magenta。代表什麼由消費端內容決定'],
                 ['size', "'sm'|'md'|'lg'", "'md'", '尺寸（lg = md alias，子元件補齊原則）'],
                 ['icon', 'LucideIcon', '—', '左側 icon，統一 16px。與 avatar 互斥'],
                 ['avatar', 'ReactNode', '—', '左側 avatar（16px 圓形）。與 icon 互斥'],
                 ['onRemove', '() => void', '—', '可移除——Tag 自動渲染 remove 按鈕'],
-                ['solid', 'boolean', 'false', '深底配對前景模式（step-6 背景；yellow/amber/lime 用深字，其餘白字）'],
+                ['removeAriaLabel', 'string', '標籤的文字', 'remove 按鈕念給讀屏的對象名稱。標籤內容不是純文字時要傳，否則聽不出移除的是哪一個'],
+                ['solid', 'boolean', 'false', '深底。色相的底用色階 6，yellow、amber、lime 配深字，其餘色相配白字；neutral 的底用 --color-neutral-9，文字用 --inverse-fg'],
+                ['unbounded', 'boolean', 'false', '預設最寬 160px，超過就截斷。true 時寬度交給外層決定，用在比 160px 窄的表格格子'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -278,7 +280,7 @@ const InspectorInner = () => {
                 ...(withDismiss ? [{ c: Z.dismiss, l: 'Dismiss' }] : []),
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                  <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <span className="font-medium" style={{ color: c.text }}>{l}</span>
                 </span>
               ))}
@@ -368,7 +370,7 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="淡色與實心的字色" description="淡色標籤的有色文字用色階 7，中性色用 foreground。實心底用色階 6，yellow、amber、lime 配深色文字，其餘配白字。">
+      <ExampleSection title="淡色與實心的字色" description={<>淡色標籤的有色文字用色階 7，中性色用 foreground。實心底用色階 6，yellow、amber、lime 配深色文字，其餘色相配白字。中性色的實心底用 <code>--color-neutral-9</code>，文字用 <code>--inverse-fg</code>。</>}>
         {/* Subtle */}
       </ExampleSection>
       <ExampleSection title="Subtle（預設）">

@@ -159,8 +159,8 @@ export const LabelIntegration: Story = {
             defaultChecked
           />
           <Switch
-            label="深色模式"
-            description="跟隨系統主題"
+            label="自動儲存"
+            description="停止輸入後儲存變更"
           />
         </div>
       </ExampleSection>

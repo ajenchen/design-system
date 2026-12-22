@@ -55,6 +55,7 @@ export const Default: StoryObj = {
         <DropdownMenuItem startIcon={Copy} shortcut="⌘C" onSelect={fn().mockName('複製檔案')}>
           複製
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem startIcon={Trash2} shortcut="⌘⌫" className="text-error" onSelect={fn().mockName('刪除檔案')}>
           刪除
         </DropdownMenuItem>

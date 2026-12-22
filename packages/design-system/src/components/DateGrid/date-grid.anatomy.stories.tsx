@@ -180,7 +180,7 @@ const Z = {
 
 const Legend = ({ c, label }: { c: typeof Z.pad; label: string }) => (
   <SpecLabel className="inline-flex items-center gap-1">
-    <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+    <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
     <span className="font-medium" style={{ color: c.text }}>{label}</span>
   </SpecLabel>
 )

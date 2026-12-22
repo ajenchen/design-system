@@ -69,10 +69,11 @@ export const UsageGuidance: Story = {
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             <div className="border border-divider rounded-md bg-surface">
               <MenuGroup aria-label="身份與功能圖示對照">
-                {/* 人員 → 真實人像;團隊 / 組織 → 首字 + 色彩(非人臉;首字標記讓團隊 / 組織一眼可辨,又不會被誤認成某個人)*/}
+                {/* 人員 → 真實人像;團隊 / 組織 → 方形 + 首字 + 色彩(非人臉;首字標記讓團隊 / 組織一眼可辨,又不會被誤認成某個人)。
+                    `avatar` 參數只畫圓形(人員),方形放 `startContent`;尺寸同選單的小頭像 24,兩列文字對齊 */}
                 <MenuItem role="presentation" avatar={{ src: demoPersonPhoto('Ada Chen', 48), alt: ada.name, hoverCard: samplePersonCard(ada) }}>Ada Chen 的留言</MenuItem>
                 {/* @example-basis: 團隊是實體,不接人員名片(avatar.spec.md:79「不代表人員」) */}
-                <MenuItem role="presentation" avatar={{ alt: 'Engineering Team', color: 'blue' }}>Engineering Team 專案</MenuItem>
+                <MenuItem role="presentation" startContent={<Avatar alt="Engineering Team" size={24} shape="square" color="blue" />}>Engineering Team 專案</MenuItem>
               </MenuGroup>
             </div>
             {/* 視覺圖例(legend),非 list item;四個並列圖例 → loose */}

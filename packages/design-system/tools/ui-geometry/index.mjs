@@ -34,11 +34,16 @@ export const UI_GEOMETRY_KINDS = Object.freeze(['radius', 'box-height-token', 'r
 //   R1 2px 用在大元素:表上帶「短邊 ≤ Npx」的那一檔,元素短邊 > N
 //   R2 浮層外殼的圓角不對:外殼(帶 elevation-200 陰影)應該是「浮層外殼」那一檔;含 role=tooltip 的外殼應該是「Tooltip 外殼」那一檔
 //   R3 浮層那一檔用在不是浮層的東西:8px 只給外殼本身,或四角都跟外殼重合的裁切層
+//   R4 小色塊用了一般元件那一檔(R1 的反面,2026-12-22):短邊 ≤ N 的元素用 4px。規格句 = radius.spec.md「其他短邊 ≤ 10px 的色塊、標記」用 2px;
+//      4px 在 8px 的邊上就是半邊長,方塊看起來像圓點。N 讀表上「短邊 ≤ Npx」那一檔,不另寫數字。
+//      兩種不判:寬高都 ≤ 1px(只給讀屏的隱藏寫法 sr-only,畫面上沒有東西);可以操作的控件(按鈕、連結、輸入框…,分割按鈕的箭頭那一半只有 10px 寬)——
+//      同一節寫 2px「只給短邊 ≤ 10px 的視覺指示」,Button、Input 這些在「一般元件」那一檔
 export const RADIUS_RULE_TEXT = Object.freeze({
   R0: '量到的圓角不在刻度上(radius.spec.md「四檔」只有表上那幾個值)',
   R1: '只給極小指示的那一檔用在短邊超過門檻的元素',
   R2: '浮層外殼的圓角不是表上指定的那一檔',
   R3: '浮層外殼那一檔用在不是浮層外殼的元素(也不是四角跟外殼重合的裁切層)',
+  R4: '一般元件那一檔用在短邊不超過門檻的小色塊 / 標記',
 })
 
 /** '4px' → 4;'9999px' → 9999;'0px' → 0;其餘(%、橢圓雙值、calc)→ NaN */
@@ -47,10 +52,15 @@ export function cornerPx(value) {
   return m ? Number(m[1]) : NaN
 }
 
+const CONTROL_TAGS = new Set(['a', 'button', 'input', 'select', 'summary', 'textarea'])
+const CONTROL_ROLES = new Set(['button', 'checkbox', 'combobox', 'link', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'searchbox', 'slider', 'spinbutton', 'switch', 'tab', 'textbox'])
+/** 可以操作的控件(R4 不判;照標籤與角色認,不看 class) */
+const isControl = (el) => CONTROL_TAGS.has(el.tag) || CONTROL_ROLES.has(el.role)
+
 /**
- * @param {{ corners: string[], w: number, h: number, surface: boolean, tooltip: boolean, clip: boolean, inherit: boolean }} el
+ * @param {{ tag?: string, role?: string | null, corners: string[], w: number, h: number, surface: boolean, tooltip: boolean, clip: boolean, inherit: boolean }} el
  * @param {{ cls: string, px: number, rule: object }[]} scale  parseRadiusScale 的結果(contract.radiusScale)
- * @returns {null | { rule: 'R0'|'R1'|'R2'|'R3', expected: string, got: string }}
+ * @returns {null | { rule: 'R0'|'R1'|'R2'|'R3'|'R4', expected: string, got: string }}
  */
 export function judgeRadius(el, scale) {
   if (el.inherit) return null // rounded-[inherit]:跟著父層裁切,判父層
@@ -76,6 +86,11 @@ export function judgeRadius(el, scale) {
   if (!row) return null
   if (row.rule.maxShortSide !== undefined && Math.min(el.w, el.h) > row.rule.maxShortSide) {
     return { rule: 'R1', expected: `短邊 ≤ ${row.rule.maxShortSide}px 才用 ${row.cls};這個元素短邊 ${Math.min(el.w, el.h)}px`, got }
+  }
+  const smallRow = scale.find((r) => r.rule.maxShortSide !== undefined)
+  const shortSide = Math.min(el.w, el.h)
+  if (row.rule.default && smallRow && shortSide <= smallRow.rule.maxShortSide && Math.max(el.w, el.h) > 1 && !isControl(el)) {
+    return { rule: 'R4', expected: `短邊 ≤ ${smallRow.rule.maxShortSide}px 用 ${smallRow.cls}(${smallRow.px}px);這個元素短邊 ${shortSide}px`, got }
   }
   if (row.rule.overlay && !el.clip) return { rule: 'R3', expected: `${scale.find((r) => r.rule.default).cls}(一般元件)`, got }
   return null
@@ -584,7 +599,7 @@ function measurementProblem(rule, m) {
  * @param {object} contract  validateUiGeometryContract 過的對照表
  * @returns {{ violations: { rule: string, id: string, text: string, spec: string, element: object, expected: string, got: string }[],
  *             counts: Record<string, number>, instrument: string[] }}
- *   id = 違規代號(欠債清單 / 例外清單用):圓角是 radius-r0…r3,其餘 = 對照表那一列的 id;counts = 每一列量到幾個(0 照列,讀者看得到沒量到什麼)
+ *   id = 違規代號(欠債清單 / 例外清單用):圓角是 radius-r0…r4,其餘 = 對照表那一列的 id;counts = 每一列量到幾個(0 照列,讀者看得到沒量到什麼)
  */
 export function judgeUiGeometry(result, contract) {
   const violations = []

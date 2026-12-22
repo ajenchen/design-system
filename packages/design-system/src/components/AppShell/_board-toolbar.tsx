@@ -162,6 +162,7 @@ export function BoardToolbar({
           <DropdownMenuItem startIcon={Download} onSelect={() => toast({ title: 'Export opens the export dialog in the product' })}>
             Export…
           </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuItem
             startIcon={Trash2}
             className="text-error"

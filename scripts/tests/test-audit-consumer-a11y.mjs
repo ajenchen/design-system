@@ -1782,6 +1782,14 @@ async function runUiGeometryDecisionTable() {
   const rounded = (over) => ({ tag: 'section', role: null, cls: 'rounded-lg', corners: ['8px', '8px', '8px', '8px'], w: 600, h: 200, surface: false, tooltip: false, clip: false, inherit: false, ...over })
   assert.deepEqual(judgeUiGeometry({ ...geometryResult(), radius: [rounded()] }, contract).violations.map((v) => v.id), ['radius-r3'], '一般區塊 rounded-lg → radius-r3')
   assert.deepEqual(judgeUiGeometry({ ...geometryResult(), radius: [rounded({ surface: true })] }, contract).violations, [], '浮層外殼 8px → 綠')
+  // 小色塊(短邊 ≤ 10px)用 4px → radius-r4;改 2px、或元素大過門檻 → 綠
+  const swatch = (px, side) => judgeUiGeometry({ ...geometryResult(), radius: [rounded({ tag: 'span', cls: '', corners: Array(4).fill(px), w: side, h: side })] }, contract).violations
+  assert.deepEqual(swatch('4px', 8).map((v) => v.id), ['radius-r4'], '8×8 圖例色塊 rounded-md → radius-r4')
+  assert.match(describeUiGeometryViolation(swatch('4px', 8)[0]), /短邊 ≤ 10px 用 rounded-sm\(2px\).*短邊 8px/, '訊息要講得出該改成哪一個 class')
+  assert.deepEqual(swatch('2px', 8), [], '8×8 圖例色塊 rounded-sm → 綠')
+  assert.deepEqual(swatch('4px', 12), [], '12×12 的 rounded-md → 綠')
+  assert.deepEqual(swatch('4px', 1), [], '只給讀屏的隱藏元素(1×1)→ 不判')
+  assert.deepEqual(judgeUiGeometry({ ...geometryResult(), radius: [rounded({ tag: 'button', corners: Array(4).fill('4px'), w: 10, h: 28 })] }, contract).violations, [], '10px 寬的按鈕是控件,不是小色塊 → 不判')
   // 儀器失效
   const instrument = (result) => judgeUiGeometry(result, contract).instrument
   assert.equal(instrument({ ...geometryResult(), refs: [], radius: [rounded()] }).length, 1, '有圓角卻讀不到參考陰影 = 儀器失效')

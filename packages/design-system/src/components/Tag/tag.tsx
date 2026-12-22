@@ -84,7 +84,7 @@ export interface TagProps
   onRemove?: () => void
   /** remove 按鈕的 aria-label 目標名(a11y)。children 為非字串 ReactNode 時建議傳,否則 SR 讀不出移除哪個 tag。預設取 string children。對齊 FileUpload `removeAriaLabel`(同「移除集合項目」場景 + DS `<動作>AriaLabel` 命名慣例)。 */
   removeAriaLabel?: string
-  /** 深底模式（step-6 背景 + on-emphasis 配對前景;白字對比低於綠色的 hue（目前 yellow/amber/lime）用深字 --on-emphasis-dark,其餘白字） */
+  /** 深底模式（色相 = step-6 背景 + on-emphasis 配對前景;白字對比低於綠色的 hue（目前 yellow/amber/lime）用深字 --on-emphasis-dark,其餘色相白字;neutral = --color-neutral-9 背景 + --inverse-fg 文字） */
   solid?: boolean
   /**
    * 2026-05-15 Q3 真 SSOT fix(per user 指出同空間兩判斷點、要求不要冰山一角):

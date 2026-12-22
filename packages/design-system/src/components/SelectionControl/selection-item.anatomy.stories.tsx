@@ -321,8 +321,7 @@ export const PrefixAlignment: Story = {
       <ExampleSection
         title="勾選框跟著圖示或頭像對齊"
         description={<>
-          高度不超過 24px 時對齊第一行，較大的頭像有說明時才對齊兩行文字的中心。
-          同組只要有人有說明，全組都用大頭像，沒有說明的列仍對齊第一行。下表依 sm、md、lg 排列。
+          高度不超過 24px 時對齊第一行，較大的頭像有說明時才對齊兩行文字的中心。同組只要有人有說明，全組都用大頭像，沒有說明的列仍對齊第一行。下表依 sm、md、lg 排列。
         </>}
       >
         <DocTable aria-label="勾選框對齊方式表">

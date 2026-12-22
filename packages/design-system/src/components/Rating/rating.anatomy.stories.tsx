@@ -190,7 +190,7 @@ const InspectorInner = () => {
             <PropRow label="tabIndex">{readOnly || disabled ? '—' : '0'}</PropRow>
             <PropRow label="Hover">{readOnly || disabled ? '—' : '填色預覽至游標所在星（只有整顆，不改尺寸）'}</PropRow>
             <PropRow label="Gap click">{readOnly || disabled ? '—' : '預覽亮著時點縫 = 確認預覽值'}</PropRow>
-            <PropRow label="Keyboard">{readOnly || disabled ? '—' : 'Arrow ± 1 · Home=0 · End=max'}</PropRow>
+            <PropRow label="Keyboard">{readOnly || disabled ? '—' : 'Arrow ± 1 · Home=0（必填且已評分時為 1）· End=max'}</PropRow>
           </div>
 
           <div className="px-4 py-1 pb-3">
@@ -365,7 +365,7 @@ export const Accessibility = {
   render: () => (
     <TutorialList>
       <li>可評分時，整列是單一 <code>slider</code>。<code>aria-valuenow</code> 是整星數，<code>aria-valuetext</code> 同時說出分數與滿分。</li>
-      <li>Tab 聚焦整列，向上或向右加一星，向下或向左減一星。Home 回到 0，End 設為滿分。</li>
+      <li>Tab 聚焦整列，向上或向右加一星，向下或向左減一星。Home 回到 0，End 設為滿分。必填欄位評分後，最低停在 1。</li>
       <li>唯讀、停用與載入時改用 <code>role="img"</code>，不佔 Tab 停留點。停用時宣告 <code>aria-disabled</code>，載入時宣告 <code>aria-busy</code>。</li>
       <li>獨立使用唯讀評分時，提供完整名稱，例如 <code>aria-label="平均評分 4.7 星，共 5 星，12,843 則評論"</code>。Field 內的唯讀、停用與載入中評分會自動讀出標籤與分數。</li>
     </TutorialList>
