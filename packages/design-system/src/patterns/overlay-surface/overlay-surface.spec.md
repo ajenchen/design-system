@@ -194,7 +194,7 @@ search 列放 body 外(不跟清單捲),自帶 `px-loose pt-tight`、下方不�
   跟列用什麼元件是兩個獨立的軸。
 - **容器必須提供鍵盤與 listbox 結構**:裸用 `MenuItem` 是 `components/Menu/menu-item.spec.md`
   「何時用 / 何時不用」表「把 `<MenuItem>` 當選單項、卻不放在 `DropdownMenu` / `SelectMenu` 等選單外層裡」那列明文禁止的。用 `Command`(cmdk)包起來 ——
-  它自帶方向鍵導覽與 `role="listbox"`,`SelectMenu` 內部走的就是這條路;
+  它自帶方向鍵導覽與 `role="listbox"`,沒有搜尋框時清單自己在 `Tab` 路上、浮層打開焦點就落在它(`components/Command/command.spec.md`「A11y 預設」),`SelectMenu` 內部走的就是這條路;
   `CommandGroup` 自帶的 `py-2` 正好就是本 pattern 要的上下呼吸。
   canonical 實作見 `stories-helpers/scene/status-filter-popover.tsx` 的 `StatusFilterPopover`(Popover 展示「篩選面板」;2026-11-29 前住 `components/Popover/popover.stories.tsx` 的 `StatusFilterPanel`)。
 - **不適用**:那些列**根本不能被選**時(例如成員名單、通知設定這種展示列)—— 那不是選單,

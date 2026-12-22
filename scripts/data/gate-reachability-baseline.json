@@ -261,7 +261,7 @@
     "packages/design-system/src/components/Menu/menu-item.spec.md": 8,
     "packages/design-system/src/components/Notice/notice.spec.md": 12,
     "packages/design-system/src/components/NumberInput/number-input.spec.md": 9,
-    "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md": 6,
+    "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md": 5,
     "packages/design-system/src/components/Pagination/pagination.spec.md": 6,
     "packages/design-system/src/components/PeoplePicker/people-picker.spec.md": 11,
     "packages/design-system/src/components/Popover/popover.spec.md": 6,

@@ -711,7 +711,9 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
         onChange?.(iso)
         setDraft(iso)
       }
-    }, [onChange, showTime, locale, disabledDate, displayLive])
+      // 框裡換成這個值的顯示寫法:重打同一天(或只剩空白)時值沒變、上方的同步不會跑,字會停在打的樣子
+      setInputDraft(formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format }))
+    }, [onChange, showTime, showSeconds, formatOptions, format, locale, disabledDate, displayLive])
 
     // 截斷 tooltip(tooltip.spec.md:30 截斷 → 顯完整內容,僅實際截斷時):非 typeable edit
     // trigger 的值 span(bareInputStyles + truncate)是截斷元素;trigger = 整個 field wrapper

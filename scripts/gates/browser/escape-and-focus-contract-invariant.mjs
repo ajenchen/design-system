@@ -7,6 +7,7 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「方向鍵、`Home` / `End` 走到真正的下一列與真正的頭尾(停用的列照樣跳過)」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「選單打字跳到項目」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「每一列都標 `aria-posinset` / `aria-setsize`」
+ * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「`Tab` 停在清單,`↑` / `↓` 換列,`Enter` 或空白鍵選這一列(勾選清單 = 勾 / 取消),再按 `Tab` 離開到底部按鈕;浮層打開時焦點也落在清單」
  * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「**焦點交接:離開 Toast 時,焦點去使用者要去的地方**」
  * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「點 Toast、焦點進到 Toast 都不算點外面、不關它們」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Creatable 「單選選完收起、多選不收,跟選既有選項同一條」
@@ -160,6 +161,10 @@
  *                      (確認框在自己收起那一刻擋掉還焦點、再把外層關掉;dialog.stories.tsx「並排編輯面板:任務類型設定」同一個寫法)→ 兩層收完後焦點在外層的觸發鈕,
  *                      鍵盤與滑鼠各一次(修前落 body:外層收起時焦點還困在收起中、已 inert 的確認框裡,被 returnFocusToOpener 當成「已被別的東西接走」)。
  *                      要有收起動畫才量得到(在注入 STYLE 的那一段量;沒有動畫時兩層當下卸載,修前也回得去)
+ *   F-menu-delete-parent(2026-12-22)月曆事件詳情標題列「⋯」→「刪除」(選單與詳情同一次一起收)→ 焦點留在月曆裡;鍵盤與滑鼠各一次
+ *                      (修前落 body:詳情先還焦點那一刻選單已進收起、還沒 inert,被當成「已被接走」)。同樣要有收起動畫才量得到
+ *   F-open-landing-list(2026-12-22)沒有搜尋框的勾選清單放在 Popover / Dialog / Sheet:鍵盤開啟 → 焦點在清單、↓ 換列、空白鍵 / Enter 勾選、
+ *                      Tab 走得出去也走得回來;有搜尋框的對照:清單不另佔一站(修前清單 tabindex=-1、開啟落到底部按鈕,鍵盤完全到不了)
  *   CTRL-confirm-close-parent(對照)同一個疊法、確認框不擋還焦點(先還給外層 ×、外層再關)→ 焦點在外層的觸發鈕
  *   CTRL-leave(對照)  彈出層關著時 Tab 離開必填 Select → 驗證跑一次
  *   B-overflow         必填 Combobox(非搜尋型,窄欄位、四個 Tag)焦點在觸發區,用滑鼠按「+N」浮出清單裡的 ×(焦點搬進卡)→ consumer 的 onBlur 不跑;
@@ -240,7 +245,8 @@
  *   Combobox 丟掉 name / data-* → E-combobox / C-combobox-focus / C-people-focus;PeoplePicker 解構了 name 卻不轉下去 → C-people-focus;表單 Esc 不看 Radix 已用掉 → E-combobox-popup(+ 接著量的 E-combobox;也不認領 → F-rename)
  *   複合欄位的 blur 一律轉呼叫 → B-popup / B-overflow / B-leave-* / N-esc-tab;彈出層關掉的那一下不補量 → B-leave-blank / -next / -tab;
  *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal;
- *   焦點困在另一層收起中(inert)的浮層裡仍當成「已被接走」→ F-confirm-close-parent;
+ *   焦點困在另一層收起中的浮層裡仍當成「已被接走」→ F-confirm-close-parent / F-menu-delete-parent;只認已 inert 的那一層 → F-menu-delete-parent;
+ *   沒有搜尋框的清單不在 Tab 路上 / 開啟落點不認它 → F-open-landing-list;
  *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-menu-select / F-menu-select-still;Popover 型選單只認 aria-controls、不用打開時的紀錄 → F-menu-select / F-menu-select-still;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
@@ -768,8 +774,29 @@ const MUTANTS = [
     id: 'confirm-parent-stranded-as-taken',
     what: '焦點困在另一層收起中(inert)的浮層裡時,仍當成「已被別的東西接走」不還(2026-12-11 BL-430 前的判準:疊在對話框上的確認框關掉整個外層後焦點落 body)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-confirm-close-parent'],
-    apply: (src) => replaceOnce(src, /const strandedIn = active && active !== doc\.body && !surface\?\.contains\(active\) \? active\.closest\('\[inert\]'\) : null/, 'const strandedIn: Element | null = null'),
+    expectRed: ['F-confirm-close-parent', 'F-menu-delete-parent'],
+    apply: (src) => replaceOnce(src, /const strandedIn = active && active !== doc\.body && !surface\?\.contains\(active\) \? active\.closest\(CLOSING_LAYER_SELECTOR\) : null/, 'const strandedIn: Element | null = null'),
+  },
+  {
+    id: 'closing-layer-inert-only',
+    what: '焦點困在另一層收起中的浮層裡,只認已設成 inert 的(2026-12-22 前:詳情標題列 ⋯ → 刪除,詳情先還焦點那一刻選單還沒 inert,被當成「已被接走」、焦點落 body)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-menu-delete-parent'],
+    apply: (src) => replaceOnce(src, /active\.closest\(CLOSING_LAYER_SELECTOR\)/, "active.closest('[inert]')"),
+  },
+  {
+    id: 'list-without-search-not-a-stop',
+    what: '沒有搜尋框的 Command 清單不在 Tab 路上(cmdk 寫死的 tabindex=-1;2026-12-22 前)',
+    file: 'components/Command/command-row-roles.ts',
+    expectRed: ['F-open-landing-list'],
+    apply: (src) => replaceOnce(src, /setRovingTabIndex\(list, ownStop \? 0 : -1\)/, 'setRovingTabIndex(list, -1)'),
+  },
+  {
+    id: 'open-focus-no-list',
+    what: '開啟落點不認沒有搜尋框的清單(落到底部按鈕)',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing-list'],
+    apply: (src) => replaceOnce(src, /, '\[cmdk-list\]'\]/, ']'),
   },
   {
     id: 'exit-start-focus-return-off',
@@ -846,7 +873,7 @@ const MUTANTS = [
     what: '開啟落點不認 DS 下拉的 role="combobox" 觸發欄位(2026-12-04 前三支浮層的選擇器只認 input / textarea / select / button;b160 審查 N9)',
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing'],
-    apply: (src) => replaceOnce(src, /'button', '\[role="combobox"\]'\]/, "'button']"),
+    apply: (src) => replaceOnce(src, /'button', '\[role="combobox"\]', /, "'button', "),
   },
   {
     id: 'open-focus-no-tabbable-filter',
@@ -1252,6 +1279,7 @@ import { Pagination } from '@/design-system/components/Pagination/pagination'
 import { SidebarProvider, Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarGroupAction, SidebarMenu, SidebarMenuItem, SidebarMenuButton, useSidebar } from '@/design-system/components/Sidebar/sidebar'
 import { Plus, X, MoreHorizontal, ChevronUp, ChevronDown, Eye, EyeOff } from 'lucide-react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
+import { Command as CommandRoot, CommandInput, CommandList, CommandItem } from '@/design-system/components/Command/command'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
 import { Field, FieldLabel, FieldLabelAction, FieldDescription } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
@@ -1439,6 +1467,24 @@ function CalendarScene() {
 }
 // F-inline-edit-click-open(2026-11-27):Calendar 內建詳情的開始欄 = InlineEdit + 自訂 renderEdit = DatePicker showTime(2026-12-08 BL-353 前是時間欄的 DatePicker.Range)
 // (calendar-event-detail.tsx 原封不動;詳情浮層本身就是宿主,不另包 Shell)。onEventChange 計次 —— 取消編輯不得交回修改
+// F-menu-delete-parent(2026-12-22):詳情標題列的 ⋯ → 刪除,選單與詳情同一次一起收。
+function CalendarDeleteScene() {
+  const [events, setEvents] = React.useState([{ id: 'd1', title: '設計審查', start: '2026-03-12T10:00', end: '2026-03-12T11:00' }, { id: 'd2', title: '每日站會', start: '2026-03-13T10:00', end: '2026-03-13T10:15' }])
+  return (
+    <div style={{ height: 640 }}>
+      <Calendar aria-label="團隊行事曆" referenceDate={new Date(2026, 2, 1)} today={new Date(2026, 2, 1)} locale="zh-TW" events={events}
+        eventDetail={{
+          onEventChange: (ev, patch) => setEvents((es) => es.map((x) => (x.id === ev.id ? { ...x, ...patch } : x))),
+          actions: (ev) => (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild><Button variant="text" size="sm" iconOnly startIcon={MoreHorizontal} aria-label="更多操作" /></DropdownMenuTrigger>
+              <DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => setEvents((es) => es.filter((x) => x.id !== ev.id))}>刪除</DropdownMenuItem></DropdownMenuContent>
+            </DropdownMenu>
+          ),
+        }} />
+    </div>
+  )
+}
 function CalendarDetailScene() {
   const [events, setEvents] = React.useState([{ id: 'd1', title: '設計審查', start: '2026-03-12T10:00', end: '2026-03-12T11:00', color: 'blue' }])
   return (
@@ -1942,6 +1988,43 @@ function FooterLandingScene({ kind }) {
 // 選中的那一項刻意不是第一項:4bb42b4c1 前的選擇器落第一項、4bb42b4c1 整組跳過(落到下一欄,只有群組時落頁尾「取消」),兩種錯都量得出來。
 // 三種形狀:單選後面接文字欄(匯出報表)、只有分段按鈕(排程報表的週期 = segmented-control.principles.stories.tsx ReportPeriodDialog 的形狀)、
 // 分頁(專案設定,選中分頁的內容裡有輸入框)。
+// F-open-landing-list / N-list-keys(2026-12-22;command.spec.md「A11y 預設」沒有搜尋框的清單):勾選清單放在 Popover / Dialog / Sheet 裡、沒有搜尋框。
+// search = 對照:有搜尋框時焦點在搜尋框,清單不另佔一站。
+function ListLandingScene({ kind, search }) {
+  const [open, setOpen] = React.useState(false)
+  const [picked, setPicked] = React.useState(['todo'])
+  window.__closeScene = () => setOpen(false)
+  window.__picked = picked
+  const list = (
+    <CommandRoot gutter="surface">
+      {search && <CommandInput placeholder="搜尋狀態" />}
+      <CommandList label="狀態">
+        {[['todo', '未開始'], ['doing', '進行中'], ['done', '已完成']].map(([value, label]) => (
+          <CommandItem key={value} value={value} checked={picked.includes(value)}
+            onSelect={() => setPicked((p) => (p.includes(value) ? p.filter((x) => x !== value) : [...p, value]))}>{label}</CommandItem>
+        ))}
+      </CommandList>
+    </CommandRoot>
+  )
+  const footer = <><Button variant="secondary" onClick={() => setPicked([])}>清除</Button><Button onClick={() => setOpen(false)}>套用</Button></>
+  if (kind === 'popover') {
+    return (
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild><Button data-open>篩選狀態</Button></PopoverTrigger>
+        <PopoverContent id="scene-popover"><PopoverHeader><PopoverTitle>篩選狀態</PopoverTitle></PopoverHeader><PopoverBody>{list}</PopoverBody><div data-list-footer>{footer}</div></PopoverContent>
+      </Popover>
+    )
+  }
+  const [Root, Content, Header, Title, Body, Footer] = kind === 'sheet' ? [Sheet, SheetContent, SheetHeader, SheetTitle, SheetBody, SheetFooter] : [Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter]
+  return (
+    <div>
+      <button type="button" data-open onClick={() => setOpen(true)}>篩選狀態</button>
+      <Root open={open} onOpenChange={setOpen}>
+        <Content id="scene-dialog"><Header><Title>篩選狀態</Title></Header><Body>{list}</Body><Footer data-list-footer>{footer}</Footer></Content>
+      </Root>
+    </div>
+  )
+}
 function RovingLandingScene({ kind }) {
   const [open, setOpen] = React.useState(false)
   window.__closeScene = () => setOpen(false)
@@ -2477,6 +2560,7 @@ const SCENES = {
   tableEditSheet: () => <TableEditScene sheet />,
   calendar: () => <CalendarScene />,
   calendarDetail: () => <CalendarDetailScene />,
+  calendarDelete: () => <CalendarDeleteScene />,
   drag: () => <DragScene />,
   combo: () => <ComboScene />,
   popup: () => <PopupScene />,
@@ -2508,6 +2592,10 @@ const SCENES = {
   landingPopoverBody: () => <OpenLandingScene kind="popoverBody" />,
   footerLandingDialog: () => <FooterLandingScene kind="dialog" />,
   footerLandingSheet: () => <FooterLandingScene kind="sheet" />,
+  listLandingPopover: () => <ListLandingScene kind="popover" />,
+  listLandingDialog: () => <ListLandingScene kind="dialog" />,
+  listLandingSheet: () => <ListLandingScene kind="sheet" />,
+  listLandingSearch: () => <ListLandingScene kind="dialog" search />,
   rovingRadio: () => <RovingLandingScene kind="radio" />,
   rovingSegmented: () => <RovingLandingScene kind="segmented" />,
   rovingTabs: () => <RovingLandingScene kind="tabs" />,
@@ -3847,6 +3935,63 @@ async function runChecks(page, only) {
   }
   check('F-open-landing-footer', 'contract', 'Dialog / Sheet 的 body 只有說明文字、頁尾第一顆「上一步」只藏起來佔位,用鍵盤開啟 → 焦點在頁尾第一顆按得到的按鈕「取消」(不是外殼、不是藏起來的那顆)',
     footerRows.length === 2 && footerRows.every((r) => r.tag === 'BUTTON' && r.text === '取消'), footerRows)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-open-landing-list(沒有搜尋框的清單自己佔一站;command.spec.md「A11y 預設」沒有搜尋框的清單、dialog.spec.md「A11y 預設」開啟落點)──
+  const readList = () => page.evaluate(() => {
+    const a = document.activeElement
+    const row = document.getElementById(a?.getAttribute('aria-activedescendant') ?? '')
+    const plain = document.querySelector('[cmdk-item]:not([data-selected="true"])')
+    const look = (el) => { const c = el && getComputedStyle(el); return c ? c.boxShadow + c.outline : null }
+    return {
+      at: a?.hasAttribute('cmdk-list') ? 'list' : a?.hasAttribute('cmdk-input') ? 'input' : a?.closest('[data-list-footer]') ? (a.textContent ?? '').trim() : (a?.tagName ?? null),
+      row: row?.textContent?.trim() ?? null, framed: !!row && look(row) !== look(plain), picked: (window.__picked ?? []).join(','),
+    }
+  })
+  const listRows = {}
+  for (const kind of ['Popover', 'Dialog', 'Sheet', 'Search']) {
+    await scene(`listLanding${kind}`)
+    await d.focus('[data-open]')
+    await d.press('Enter')
+    await waitSel('[cmdk-list]', `${kind} 沒開`)
+    await d.focusStable()
+    const rows = { opened: await readList() }
+    if (kind !== 'Search') {
+      for (const key of ['ArrowDown', 'Space', 'Enter']) { await d.press(key); rows[key] = await readList() }
+    }
+    await d.press('Tab'); rows.Tab = await readList()
+    await d.press('Shift+Tab'); rows['Shift+Tab'] = await readList()
+    listRows[kind] = rows
+    await closeOverlay()
+  }
+  check('F-open-landing-list', 'contract', '勾選清單放在 Popover / Dialog / Sheet、沒有搜尋框,用鍵盤開啟 → 焦點在清單、反白那一列有鍵盤框;↓ 換列、空白鍵與 Enter 勾選 / 取消;Tab 離開清單到底部按鈕、Shift+Tab 回清單。有搜尋框的對照:焦點在搜尋框、Tab 直接到底部按鈕(清單不另佔一站)(修前焦點落到底部按鈕,Tab 永遠走不進清單)',
+    ['Popover', 'Dialog', 'Sheet'].every((k) => {
+      const r = listRows[k]
+      return r.opened.at === 'list' && r.opened.row === '未開始' && r.opened.framed && r.ArrowDown.at === 'list' && r.ArrowDown.row === '進行中' && r.ArrowDown.framed
+        && r.Space.picked === 'todo,doing' && r.Enter.picked === 'todo' && r.Tab.at === '清除' && r['Shift+Tab'].at === 'list' && r['Shift+Tab'].framed
+    }) && listRows.Search.opened.at === 'input' && listRows.Search.Tab.at === '清除', listRows)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-menu-delete-parent(詳情標題列 ⋯ → 刪除:選單與詳情同一次一起收 → 焦點留在月曆;calendar.spec.md「事件詳情浮層」)──
+  // 要有收起動畫才量得到(同 F-confirm-close-parent):詳情先還焦點的那一刻,選單已進收起、還沒被設成 inert。
+  const deleteRows = {}
+  for (const how of ['keyboard', 'mouse']) {
+    await scene('calendarDelete')
+    const act = async (sel) => { if (how === 'keyboard') { await d.focus(sel); await d.press('Enter') } else await d.click(sel) }
+    await act('[role=button][aria-label^="設計審查,"]')
+    await waitSel('[data-calendar-event-detail][data-state="open"]', `${how}:沒開詳情`)
+    await act('[data-calendar-event-detail] button[aria-label="更多操作"]')
+    await waitSel('[role="menu"][data-state="open"]', `${how}:選單沒開`)
+    if (how === 'keyboard') await d.press('Enter'); else await d.click('[role="menuitem"]')
+    await page.waitForFunction(() => !document.querySelector('[data-calendar-event-detail]') && !document.querySelector('[role="menu"]'), null, { timeout: WAIT_CAP_MS })
+      .catch(() => { throw new InstrumentError(`${how}:詳情與選單收不掉`) })
+    await d.settle(); await d.focusStable()
+    deleteRows[how] = await page.evaluate(() => ({ body: document.activeElement === document.body, inCalendar: !!document.activeElement?.closest('[role="grid"]'), name: document.activeElement?.getAttribute('aria-label') ?? null, gone: !document.querySelector('[role=button][aria-label^="設計審查,"]') }))
+  }
+  check('F-menu-delete-parent', 'contract', '月曆事件詳情標題列「⋯」→「刪除」(選單與詳情一起收、那一筆跟著移除)→ 焦點留在月曆裡,不掉到 body;鍵盤與滑鼠各一次',
+    ['keyboard', 'mouse'].every((how) => deleteRows[how].gone && !deleteRows[how].body && deleteRows[how].inCalendar), deleteRows)
   })
 
   await part(STYLED, async () => {

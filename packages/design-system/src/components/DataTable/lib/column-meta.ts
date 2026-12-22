@@ -66,6 +66,14 @@ export function getColumnMeta<T extends RowData>(
 }
 
 /**
+ * 沒關掉篩選的欄(`./column-menu.ts` `columnAllowsFilter`)裡,這一欄能不能新設條件:只有時間的欄還沒有自己的條件(`../filter-operators.spec.md`
+ * 「2026-05-02 v3 datetime 拍板」第 13 項),不行。篩選面板的欄位選單與表頭 ⌄「依此欄篩選…」都讀這一支。
+ */
+export function canStartColumnFilter(meta: { type?: string } | undefined): boolean {
+  return meta?.type !== 'time'
+}
+
+/**
  * 欄的名字字串(2026-12-01,BL-150;data-table.spec.md「A11y 預設」欄的名字):`meta.headerName` → 字串的 `header` → `fallbackId`。
  * `meta.headerName` 空字串 = 沒給。`header` 是函式 / 元素時不執行(避過 React render context)。
  * 表頭 ⌄ 的讀屏名、欄寬把手、排序播報、格內控件的預設名字(data-table.tsx `columnAccessibleName`)與
