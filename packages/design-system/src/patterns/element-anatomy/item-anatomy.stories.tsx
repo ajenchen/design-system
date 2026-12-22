@@ -1158,8 +1158,8 @@ export const ReadingModes = {
                 <div className="w-[300px]">
                   <SelectionItem
                     size={sz}
-                    htmlFor={`item-anatomy-size-${sz}`}
-                    control={<Checkbox id={`item-anatomy-size-${sz}`} size={sz} defaultChecked aria-label={`${sz} 尺寸電子郵件通知`} />}
+                    htmlFor={`item-anatomy-notify-${sz}`}
+                    control={<Checkbox id={`item-anatomy-notify-${sz}`} size={sz} defaultChecked aria-label={`${sz} 尺寸電子郵件通知`} />}
                     label="電子郵件通知"
                     description="每日寄送摘要信件到您的電子信箱"
                   />

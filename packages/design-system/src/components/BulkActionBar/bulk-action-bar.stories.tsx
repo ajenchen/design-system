@@ -1,3 +1,4 @@
+// @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#WithBulkActions(「表格批次操作放不下時收進選單」的表格照它:勾選欄 + 受控 selection,批次操作列接在表格下面)
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, within } from 'storybook/test'
@@ -61,9 +62,9 @@ const ISSUES: Issue[] = [
   { id: 'WEB-233', title: '登入後沒有回到原頁', assignee: '張雅婷' },
 ]
 const ISSUE_COLUMNS: DataTableColumnDef<Issue>[] = [
-  { accessorKey: 'id', header: '編號', size: 100 },
-  { accessorKey: 'title', header: '標題', size: 280 },
-  { accessorKey: 'assignee', header: '負責人', size: 120 },
+  { accessorKey: 'id', header: '編號', meta: { width: 100 } },
+  { accessorKey: 'title', header: '標題', meta: { width: 280 } },
+  { accessorKey: 'assignee', header: '負責人', meta: { width: 120 } },
 ]
 
 // 放不下就收進「⋯」(bulk-action-bar.spec.md「寬度邊界」):actions 照平常寫一串 Button,不用另外設定

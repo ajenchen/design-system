@@ -154,7 +154,7 @@ if (!root) throw new Error('overlay-density-regions fixture:找不到 #fixture-r
 // Storybook 預設不開 StrictMode,這裡也不開(同 field-open-border / dialog-coexistence 夾具)
 createRoot(root).render(
   <TooltipProvider delayDuration={500} skipDelayDuration={300}>
-    <div style={{ backgroundColor: 'var(--canvas)', color: 'var(--foreground)', display: 'flex', gap: 160, padding: '48px 64px', minHeight: '100svh', alignItems: 'flex-start' }}>
+    <div style={{ backgroundColor: 'var(--canvas)', color: 'var(--foreground)', display: 'flex', gap: 160, padding: '48px 64px', /* @layout-space-magic-ok: 夾具:兩區密度不同,外距寫死才不會跟著被量的密度變 */ minHeight: '100svh', alignItems: 'flex-start' }}>
       <Region tier="md" />
       <Region tier="lg" />
     </div>
