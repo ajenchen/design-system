@@ -68,7 +68,7 @@ DropdownMenu                    ← Radix Root，管理開關狀態
     DropdownMenuSeparator       ← 明確分隔線（consumer 手動放置）
 ```
 
-**快捷鍵提示 API(只有一條)**：`<DropdownMenuItem shortcut="⌘C">` prop —— 渲染進 MenuItem `endContent` 正規後綴 slot(跟 endIcon 同槽,gap / 對齊一致,靠右對齊列尾;`badge` 在它左邊的第一行行尾、間距同為 8;字體 `text-caption` + `tracking-shortcut` + `fg-muted`,與 CommandShortcut 一致)。它只畫提示:DS 不綁鍵、不輸出 `aria-keyshortcuts`;顯示了哪個組合鍵,產品就要自己綁那個組合鍵,觸發跟這一項 `onSelect` 相同的動作,而且選單關著也要能用。
+**快捷鍵提示 API(只有一條)**：`<DropdownMenuItem shortcut="⌘C">` prop —— 渲染進 MenuItem `endContent` 正規後綴 slot(跟 endIcon 同槽,gap / 對齊一致,靠右對齊列尾;`badge` 在它左邊的第一行行尾、間距同為 8;字體 `text-caption` + `tracking-shortcut` + `fg-muted`,與 CommandShortcut 一致)。它只畫提示:DS 不綁鍵、不輸出 `aria-keyshortcuts`;顯示了哪個組合鍵,產品就要自己綁那個組合鍵,觸發跟這一項 `onSelect` 相同的動作,而且選單關著也要能用。提示的字算在選單項的名稱裡,報讀軟體讀到這一項時會一起讀(例:「複製 ⌘C」;`CommandItem` 的 `shortcut` 也一樣),不要對它加 `aria-hidden`,也不另外輸出 `aria-keyshortcuts`,免得讀兩次(user 2026-12-22 對「報讀軟體唸到那一項時，也會唸出快捷鍵。畫面不變。」回「照你建議」;實測名稱本來就有快捷鍵,程式不用改。不另外輸出這一半【AI 推導】)。
 
 **`DropdownMenuShortcut` 已移除(2026-11-15)**:它是相容 shadcn 的 child(shadcn 的 `DropdownMenuShortcut` = `ml-auto` span,source:https://ui.shadcn.com/docs/components/dropdown-menu),在本 DS 的 MenuItem 裡進的是 label `<span>`(非 flex row)、`ml-auto` 不生效 —— 只會 inline 附加在 label 尾、不靠右,跟 prop 位置不等價。2026-11-15 前保留它的唯一理由是它已在 npm 發布、拿掉算破壞性變更;0.x 不做向後相容(user 2026-11-15 原話「我認為還是 beta 的狀況下都不要再顧及所有向後相容的部分」;政策 `../../../ds-canonical/references/props-naming.md`「相容政策」),所以拿掉。升版對照:`<DropdownMenuItem>新增<DropdownMenuShortcut>⌘N</DropdownMenuShortcut></DropdownMenuItem>` → `<DropdownMenuItem shortcut="⌘N">新增</DropdownMenuItem>`。
 
