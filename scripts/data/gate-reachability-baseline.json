@@ -287,7 +287,7 @@
     "packages/design-system/src/components/Switch/switch.spec.md": 9,
     "packages/design-system/src/components/Tabs/tabs.spec.md": 19,
     "packages/design-system/src/components/Tag/tag.spec.md": 16,
-    "packages/design-system/src/components/Textarea/textarea.spec.md": 14,
+    "packages/design-system/src/components/Textarea/textarea.spec.md": 13,
     "packages/design-system/src/components/TimePicker/time-picker.spec.md": 18,
     "packages/design-system/src/components/Toast/toast.spec.md": 10,
     "packages/design-system/src/components/Tooltip/tooltip.spec.md": 8,

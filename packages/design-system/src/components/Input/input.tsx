@@ -306,6 +306,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             hug && '[field-sizing:content] w-auto min-w-0',
           )}
           {...props}
+          // 停用又沒有值畫「-」,不畫提示字(field-controls.spec.md「null / undefined 值」);仍是原生輸入元素,框高與計數不變
+          placeholder={resolvedMode === 'disabled' ? emptyDisplay : props.placeholder}
           // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
           // 開始編輯就收掉「超過上限」那一行(form-validation.spec.md 規則 5)
           onChange={(e) => {
