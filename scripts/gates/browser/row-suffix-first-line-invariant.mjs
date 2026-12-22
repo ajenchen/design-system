@@ -550,9 +550,16 @@ function measureHorizontal({ kinds, sabotage, fieldGap, list = false, only = nul
   }
   const OPEN_MENU = '[role="menu"][data-state="open"]'
   const SUFFIX_BOX = '[class*="ml-auto"][class~="line-slot"]' // 列尾格 = 一行高格子(styles/base.css line-slot)+ ml-auto
+  // 選單列的開關 → 它所在的後綴容器(MenuItem 標的 data-item-slot)。不用 sw.parentElement:停用的列,開關外面多一層只管變淡的 span
+  //(Menu/disabled-parts.tsx;2026-12-22 run 51036597044 量到那一層,它前面沒有兄弟元素 → 整支閘丟例外)
+  const menuSuffix = (sw) => sw.closest('[data-item-slot="row-end"], [data-item-slot="label-line-end"]')
+  const menuSwitches = () => [...document.querySelectorAll(`${OPEN_MENU} [role="menuitemcheckbox"] button[role="switch"]`)].filter((sw) => {
+    if (menuSuffix(sw)) return true
+    errors.push('選單列的開關不在任何後綴容器裡(data-item-slot 改名了?)')
+    return false
+  })
   const FIND = {
-    'menu-row-end': () => [...document.querySelectorAll(`${OPEN_MENU} [role="menuitemcheckbox"] button[role="switch"]`)]
-      .map((sw) => ({ S: sw.parentElement, row: sw.parentElement.parentElement, contentRight: flow(sw.parentElement) })),
+    'menu-row-end': () => menuSwitches().map(menuSuffix).map((S) => ({ S, row: S.parentElement, contentRight: flow(S) })),
     'sidebar-group-suffix': () => [...document.querySelectorAll('[data-sidebar="group-label-suffix"]')].filter((S) => S.getBoundingClientRect().width > 0)
       .map((S) => ({ S, row: S.closest('[data-sidebar="group-label"]'), contentRight: flow(S) })),
     'sidebar-inline-actions': () => [...document.querySelectorAll('[data-sidebar="menu-inline-actions"]')]
@@ -627,8 +634,8 @@ function measureHorizontal({ kinds, sabotage, fieldGap, list = false, only = nul
   // 寬度跟內容的選單:最長那一列的字尾 → 開關 = A(量字形,不是盒)
   if (kinds.includes('menu-longest')) {
     const menu = document.querySelector(OPEN_MENU)
-    const rows = [...document.querySelectorAll(`${OPEN_MENU} [role="menuitemcheckbox"] button[role="switch"]`)].map((sw) => {
-      const S = sw.parentElement
+    const rows = menuSwitches().map((sw) => {
+      const S = menuSuffix(sw)
       const content = S.previousElementSibling
       let textRight = -Infinity
       const w = document.createTreeWalker(content, NodeFilter.SHOW_TEXT)

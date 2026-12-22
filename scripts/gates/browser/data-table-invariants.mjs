@@ -1029,6 +1029,14 @@ const px = (img, x, y) => {
 const dist = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]))
 
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--pinned-columns&viewMode=story`, '[data-datatable-panel="center"]')
+// 截圖只拍得到視窗裡的東西:視窗拉到整頁那麼高,兩張表才都整張在裡面(2026-12-22 run 51036597044:範例頁變高,第二張表的下半截落在
+// 視窗外,取樣點讀到 undefined → 色差 NaN,被判成凍結線沒畫)。量完還原
+const prevViewI13 = page.viewportSize()
+const pageHeightI13 = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight))
+if (pageHeightI13 > prevViewI13.height) {
+  await page.setViewportSize({ width: prevViewI13.width, height: pageHeightI13 })
+  await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))))
+}
 
 // 幾何:表頭列群組(底線的宿主)、列區外層(邊界線的宿主)、釘選面板寬。
 const geom = await page.evaluate(() => {
@@ -1061,7 +1069,9 @@ const scanLine = (img, ox, oy, pts, refPts) => {
   const off = refPts.map(([x, y]) => px(img, x - ox, y - oy))
   const drift = Math.max(...on.map((p) => dist(p, on[0])))
   const contrast = Math.min(...on.map((p, i) => dist(p, off[i])))
-  return { drift, contrast, n: on.length }
+  // 取樣點落在截圖外 = 沒量到,不是線沒畫(照樣紅,但訊息要說對)
+  const outside = [...on, ...off].filter((p) => p.some((v) => v === undefined)).length
+  return { drift, contrast, n: on.length, outside }
 }
 
 // 「每張表都真的量到表頭底線」本身是一條斷言(2026-11-05 審查 D5 同族,M37 第八形「沒量到 ≠ 沒事」):
@@ -1136,10 +1146,11 @@ for (const g of geom) {
       onPts.push([lineX, y]); offPts.push([lineX + refDx, y])
     }
     const b = scanLine(img2, ox2, oy2, onPts, offPts)
-    record('I13b', `表格 ${g.table} ${side} 凍結邊界線從表頭頂畫到表身捲動盒底(水平捲軸上緣,${b.n} 點)`, b.drift <= 12, `取樣點最大色差 ${b.drift}(>12 = 有一段沒畫出來)`)
+    record('I13b', `表格 ${g.table} ${side} 凍結邊界線從表頭頂畫到表身捲動盒底(水平捲軸上緣,${b.n} 點)`, b.drift <= 12, b.outside ? `${b.outside} 個取樣點落在截圖外 = 沒量到(表格不在視窗裡),不是線沒畫` : `取樣點最大色差 ${b.drift}(>12 = 有一段沒畫出來)`)
     record('I13c', `表格 ${g.table} ${side} 凍結邊界線與相鄰底色可分辨`, b.contrast >= 4, `最小對比 ${b.contrast}`)
   }
 }
+await page.setViewportSize(prevViewI13)
 
 // ── I12:水平捲軸只吃掉 center 的高度,pinned 區必須補等高(2026-09-03,同一根因的縱軸孿生)──
 // center body 自己有 overflow-x:auto,捲軸佔掉它 15px 高;pinned 區沒有捲軸 →

@@ -177,7 +177,7 @@ export const Disabled: Story = {
 export const NowIsSecondaryButton: Story = {
   name: '「此刻」是帶框的次要按鈕(回歸鎖)',
   tags: ['test-only'],
-  render: () => <LiveTimePicker value="14:35" />,
+  render: () => <LiveTimePicker value="14:35" aria-label="面試開始時間" />,
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('combobox'))
     const now = await within(document.body).findByRole('button', { name: '此刻' })
