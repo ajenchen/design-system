@@ -208,6 +208,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 - `element-anatomy.spec.md`
 - `item-anatomy.spec.md`
 - `link-input.spec.md`
+- `menu-item.spec.md`
 - `notice.spec.md`
 - `sidebar.spec.md`
 - `tree-view.spec.md`

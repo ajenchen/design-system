@@ -42059,7 +42059,8 @@
       ],
       "suggestion": "清單裡 status = completed 的檔案由 FileUpload 自己收成已上傳的靜態樣式(file-item.spec.md 本來就這樣寫,之前要產品自己把 status 清掉);傳送中與失敗不變",
       "evidence": [
-        "found-by/user-followup:user 在確認頁看到附件圖後問的",
+        "found-by/user-followup",
+        "user 在確認頁看到附件圖後問的",
         "規格 file-item.spec.md 本來就寫表單裡傳完變已上傳的靜態樣式;範例資料標 completed、FileUpload 照畫,所以多了完成的樣子",
         "第二則留言問的是同一張圖下面那格:可編輯的必填欄位沒放檔案時虛線框變紅,不是唯讀;圖放錯卡,已在該串回覆,元件不用改"
       ],

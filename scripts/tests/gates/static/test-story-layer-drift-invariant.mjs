@@ -308,6 +308,10 @@ const FIXTURE_FILES = [
   'scripts/lib/git-nul-paths.mjs',
   // (f) 頁面自己寫說明文字的樣式:判斷式(2026-12-22)
   'scripts/lib/document-text-hits.mjs',
+  // 自組列的留白判定住在 lint-ds-internal-imports.mjs(rowPartIssues),它的相依也要帶
+  'scripts/lint-ds-internal-imports.mjs',
+  'scripts/lib/consumer-output-roots.mjs',
+  'scripts/lib/source-comments.mjs',
   // hook 的共用 lib 整個資料夾帶過去:分類器(_micro_geometry.sh)會再載別支,手列漏過兩次(2026-12-01 _comment_mask.sh、2026-12-22 _hook_integrity.sh)
   ...globSync('packages/design-system/ds-canonical/hooks/lib/*.sh', { cwd: REPO }),
   'packages/design-system/src/tokens/utility-registry.json',

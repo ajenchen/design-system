@@ -1375,7 +1375,7 @@ for match in re.finditer(r"variant=\"secondary\"", text):
     pairs = start >= 0 and bool(re.match(r"<(?:DS\.)?Button\b", tag))
     spans.append((match.start(), start, end, has_danger(tag), pairs))
 def beside(first, second):
-    return not re.sub(r"\{/\*.*?\*/\}", "", text[first[2]:second[1]], flags=re.S).strip() if first[2] <= second[1] else False
+    return first[2] <= second[1] and bool(re.fullmatch(r"(?:\s|\{/\*.*?\*/\})*", text[first[2]:second[1]], flags=re.S))
 lines = text.split("\n")
 out = []
 paired = set()  # 一顆負面鈕只配一顆正面鈕

@@ -42,6 +42,7 @@ import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 const BASELINE = join(ROOT, 'scripts/data/gate-control-group-baseline.json')
@@ -124,10 +125,11 @@ const WAIT_REASON = /固定等待[:\uFF1A]\s*\S{2,}/
  */
 export function unexplainedWaits(source, { pageWaitOnly = false } = {}) {
   const lines = source.split('\n')
+  const masked = maskComments(source).split('\n')
   const out = []
   lines.forEach((line, i) => {
     if (/^\s*(?:\/\/|\*|\/\*)/.test(line)) return
-    const code = line.replace(/\/\/.*$/, '')
+    const code = masked[i]
     const promised = /new Promise\(\(?(\w+)\)?\s*=>.*\bsetTimeout\(\1,\s*([^)]+)\)/.exec(code)
     const sleeps = /\.waitForTimeout\(/.test(code) || (!pageWaitOnly && /await sleep\(/.test(code))
       || (!pageWaitOnly && promised && !/const sleep = /.test(code) && promised[2].trim() !== '0' && !/Promise\.race\(/.test(`${lines[i - 1] ?? ''}${lines[i - 2] ?? ''}${code}`))
