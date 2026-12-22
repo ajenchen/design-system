@@ -133,7 +133,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:767ee8a6a26809320020a3810b33b54b84f41b6fe41fc7d7e0fbe1c19441acf7",
+      "hash": "sha256:d925d0b94bb2a46dbae6120302008a7af342e0c1101ac99812f27955345f2384",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:6962c83d7afb682fe7ac4d6c050a0fa1a9bc47d2dd37b0fb60fb84b7781258aa",
+      "hash": "sha256:6c2a47d4d71af6ac554e88f62bf2e506f412ac4e9426552f329633a37c7ed8c8",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 158,
-      "hash": "sha256:885e3358225eda92c1ff11a4a6954f9dc9ab3f07ac372ec6cfb2db4263ece496",
+      "hash": "sha256:ce3285d44e3e434c946bc3ec228f29aff77976eb5c6a3ce7d7e2836b981f0489",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3367,10 +3367,10 @@
           "targetDigest": "sha256:c04686806eda7c6d8ae05a29e99d62730aaf6c02828cdd1f89e7bc4a66ffdd97"
         },
         {
-          "expectedTargetDigest": "sha256:0d7288eb21d66813ea1941ed23549ffcecd1aaf12860be04570c07382a153b23",
+          "expectedTargetDigest": "sha256:2b0d7f1cbc510711945ff5118e1ab83b910eae38518ba79cd0a00efe9d198df6",
           "name": "ensure-canonical",
-          "sourceDigest": "sha256:ff1e48aab0a182eecd64517cf423509bd2047f126941532534a4d7b6b9f05e53",
-          "targetDigest": "sha256:0d7288eb21d66813ea1941ed23549ffcecd1aaf12860be04570c07382a153b23"
+          "sourceDigest": "sha256:afbebe35a9b35d99c2bd8e9eb13ba9c76aedc706924d4c225323e4a62da212ea",
+          "targetDigest": "sha256:2b0d7f1cbc510711945ff5118e1ab83b910eae38518ba79cd0a00efe9d198df6"
         },
         {
           "expectedTargetDigest": "sha256:9e32586d0591a7c01075b410e45d84ae16d9e68fd17049b421c04268c4bd2bee",
@@ -3606,10 +3606,10 @@
           "targetDigest": "sha256:be9c7bee4e501bd2f5fc184ebbedf8cc3fc274ab675ba0d8239448b4eb891204"
         },
         {
-          "expectedTargetDigest": "sha256:457f6f9e898301f4120ad9063e169669faaa6c6f18cc73b7e654a504e9a7efcc",
+          "expectedTargetDigest": "sha256:6cf9c7060811f732d42d032cedb1c8a2ee1a547c2b3f5c9d0eae4cf85a889605",
           "name": "ensure-canonical",
-          "sourceDigest": "sha256:ff1e48aab0a182eecd64517cf423509bd2047f126941532534a4d7b6b9f05e53",
-          "targetDigest": "sha256:457f6f9e898301f4120ad9063e169669faaa6c6f18cc73b7e654a504e9a7efcc"
+          "sourceDigest": "sha256:afbebe35a9b35d99c2bd8e9eb13ba9c76aedc706924d4c225323e4a62da212ea",
+          "targetDigest": "sha256:6cf9c7060811f732d42d032cedb1c8a2ee1a547c2b3f5c9d0eae4cf85a889605"
         },
         {
           "expectedTargetDigest": "sha256:2151842291694e1e80b8182f95a96d45c1e328e90e01b9daca2d49d206c582d1",

@@ -25,11 +25,11 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-benchmark-citation-helper | `packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs` | `sha256:e5523873972561c0e65344c4b74ec07c9d28a3db01b1311625dd6c91410980ae` |
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:022b7e527cc7a76e9cda3b02a7ad05d8a5e57c36646755448a2ff68fd9afa7c5` |
-| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:767ee8a6a26809320020a3810b33b54b84f41b6fe41fc7d7e0fbe1c19441acf7` |
+| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:d925d0b94bb2a46dbae6120302008a7af342e0c1101ac99812f27955345f2384` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:7a4a62c4ce8d209c5785ce0ff202a083d7ce8e1de06f096e4953a5672ab5e193` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:6962c83d7afb682fe7ac4d6c050a0fa1a9bc47d2dd37b0fb60fb84b7781258aa` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:6c2a47d4d71af6ac554e88f62bf2e506f412ac4e9426552f329633a37c7ed8c8` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:41ddb923fd9b3143d5d37b96212daa4bce2424664f17391311451479aa12459b` |
-| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:885e3358225eda92c1ff11a4a6954f9dc9ab3f07ac372ec6cfb2db4263ece496` |
+| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:ce3285d44e3e434c946bc3ec228f29aff77976eb5c6a3ce7d7e2836b981f0489` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
 | claude-instruction-adapter | `packages/design-system/ds-canonical/adapters/claude-root-instructions.md` | `sha256:7a721c9e503c20df9b45b9712a6bf6676d7168f410dd84030531165b299390fe` |
 | claude-managed-plugin-manifest | `.claude-plugin/plugin.json` | `sha256:eb676342b6c049ae51d3647581fb41145aaed7437568a7b0d2763f4a690ba067` |

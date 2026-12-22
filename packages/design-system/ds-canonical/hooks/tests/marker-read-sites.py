@@ -40,7 +40,7 @@ def ANCHORED(mark, code):
 # 每一處提到都要符合完整格式(行首 //、已宣告的 trait、存在的範例、理由),不符合就擋:提到不等於放行
 STRICT = {("check_story_invariants.sh", "@story-trait-rationale")}
 # 讀對話、派工單或簡報文字的四支:那裡沒有註解,標記本來就是一句話裡的字
-CHAT = {"check_audit_sample_escape.sh", "check_codex_brief_invariants.sh", "check_codex_collab_5step.sh", "check_propose_discipline.sh"}
+CHAT = {"check_audit_sample_escape.sh", "check_propose_discipline.sh"}
 # 清點額度與空理由的兩支:讀 governance_countable_escape_markers,上層測試的「計數端」那一列驗
 COUNT = {"check_escape_marker_abuse.sh", "lib/_micro_geometry.sh"}
 # 一句裡同時餵原文與過濾後文字的:點名標記是對哪一個變數找的,那個變數要 clean,而且真的餵進這一句
