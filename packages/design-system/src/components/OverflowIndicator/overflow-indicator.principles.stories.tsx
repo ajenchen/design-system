@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/OverflowIndicator/設計原則',
@@ -13,7 +13,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>標籤或頭像放不下時，用 <code>+N</code> 告訴讀者還有幾項。滑過或聚焦數字就能查看收起的內容。</p>
+        <DocText>標籤或頭像放不下時，用 <code>+N</code> 告訴讀者還有幾項。滑過或聚焦數字就能查看收起的內容。</DocText>
         <TutorialList>
           <li><StoryLink kind="Design System/Internal/OverflowIndicator/展示" name="Combobox 標籤溢出">任務標籤</StoryLink>和 PeoplePicker 皆依欄寬自動收起多餘項目。</li>
           <li><StoryLink kind="Design System/Internal/OverflowIndicator/展示" name="人員頭像疊合與 +N">審查名單</StoryLink>六人中若顯示三人，就寫「+3」，預覽只列其餘三人。</li>
@@ -22,11 +22,11 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="whenNot">
-        <p>需要從收起的分頁或篩選條件中選一項時，用可點開的「更多」選單，讓鍵盤使用者也能操作。</p>
+        <DocText>需要從收起的分頁或篩選條件中選一項時，用可點開的「更多」選單，讓鍵盤使用者也能操作。</DocText>
       </UsageSection>
 
       <UsageSection kind="siblings">
-        <p>少量項目可以一次預覽。數量未定，或讀者需要逐項瀏覽時，用 ScrollArea。</p>
+        <DocText>少量項目可以一次預覽。數量未定，或讀者需要逐項瀏覽時，用 ScrollArea。</DocText>
       </UsageSection>
     </TutorialPage>
   ),

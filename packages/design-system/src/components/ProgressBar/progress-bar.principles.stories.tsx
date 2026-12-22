@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
 
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 const meta: Meta = {
@@ -21,7 +21,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>能算出完成比例，而且放得下一條橫線，就能用進度條。先分清楚要看完成量還是用量。</p>
+        <DocText>能算出完成比例，而且放得下一條橫線，就能用進度條。先分清楚要看完成量還是用量。</DocText>
         <TutorialList>
           <li>工作完成才表示成功。<StoryLink kind="Design System/Components/ProgressBar/展示" name="批次任務進度">整批匯入</StoryLink>中斷時，保留最後比例並說明原因。</li>
           <li>查看<StoryLink kind="Design System/Components/ProgressBar/展示" name="DataTable 儲存格內進度">各專案的配額</StoryLink>時，100% 代表空間用盡。達到警示門檻時用 Alert 說明如何清理。</li>
@@ -46,7 +46,7 @@ export const UsageGuidance: Story = {
             </div>
           </Frame>
         </TutorialRule>
-        <p>不到一秒就能完成的操作，直接顯示結果，避免進度條一閃而過。</p>
+        <DocText>不到一秒就能完成的操作，直接顯示結果，避免進度條一閃而過。</DocText>
       </UsageSection>
 
       <UsageSection kind="siblings">

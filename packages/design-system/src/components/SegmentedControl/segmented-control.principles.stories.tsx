@@ -9,7 +9,7 @@ import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, Dialog
 import { Badge } from '@/design-system/components/Badge/badge'
 import { ButtonDivider, ButtonGroup } from '@/design-system/components/Button/button-group'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/SegmentedControl/設計原則',
@@ -101,7 +101,7 @@ export const UsageGuidance: Story = {
         </UsageSection>
 
         <UsageSection kind="siblings">
-          <p>訂單要出貨、顧客要分群、產品要管理庫存。各有操作工具的子頁用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink> 切換。</p>
+          <DocText>訂單要出貨、顧客要分群、產品要管理庫存。各有操作工具的子頁用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink> 切換。</DocText>
         </UsageSection>
       </TutorialPage>
     )
