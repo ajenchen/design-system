@@ -207,6 +207,8 @@ $(printf '%b' "$UNJUSTIFIED" | sed 's/^/    /')
     p-[var(--layout-space-loose)]      /* 16px 規則 1A/1B chrome / wrap */
     gap-[var(--layout-space-tight)]    /* 12px 規則 3 親 gap(跨範疇相關) */
     gap-[var(--layout-space-loose)]    /* 16px 規則 3 疏 gap(跨範疇 parallel;lg 密度自動 24px) */
+    gap-1                              /* 4px 標籤之間用 gap-1(tag.spec.md「圓角與間距」);整排只有 <Tag> 會直接放行,
+                                          跟文字、按鈕混排時標籤自己包一層 <div className="flex flex-wrap gap-1"> */
     (token 全集以 layoutSpace.css 宣告為準 — 錨例:自創 --layout-space-distant 類 = 幻覺 token,本 hook 會攔)
 
   修法 2 選 1:
