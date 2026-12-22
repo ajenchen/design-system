@@ -32,7 +32,7 @@
     "skill:bug-fix-rhythm",
     "skill:story-writing"
   ],
-  "unsourcedThresholdsCount": 115,
+  "unsourcedThresholdsCount": 114,
   "unsourcedThresholds": [
     "action-bar-toolbar-invariant.mjs:COLLAPSE_EPS=0.5",
     "action-bar-toolbar-invariant.mjs:SCALE_MAX_EDGES=8",
@@ -115,7 +115,6 @@
     "lib/data-table-range-hover.mjs:PIN_TOLERANCE=1",
     "lib/data-table-range-hover.mjs:HOVER_VISIBLE_MIN=3",
     "lib/doc-heading-zones.mjs:DOC_HEADING_GAP_TOL_PX=0.6",
-    "lib/doc-heading-zones.mjs:DOC_HEADING_RERENDER_CAP_MS=10_000",
     "lib/ds-source-harness.mjs:WAIT_CAP_MS=10_000",
     "lib/fast-scroll-gate-policy.mjs:MAX_EXTRA_ROUNDS=2",
     "lib/fast-scroll-gate-policy.mjs:MIN_PRESENTED_FRAMES=10",
@@ -313,7 +312,7 @@
     "packages/design-system/src/tokens/typography/typography.spec.md": 9,
     "packages/design-system/src/tokens/uiSize/uiSize.spec.md": 25
   },
-  "valueRolesCount": 28,
+  "valueRolesCount": 27,
   "valueRoles": [
     "agent-logo-continuity-invariant.mjs:STALL_MS=control-injection",
     "calendar-detail-viewport-invariant.mjs:PREMISE_MARGIN=fixture",
@@ -323,8 +322,7 @@
     "data-table-row-estimate-density-invariant.mjs:HUG_SCROLL_TOP_PX=fixture",
     "data-table-row-estimate-density-invariant.mjs:HUG_PROG_SCROLL_PX=fixture",
     "dialog-coexist-scroll-lock-invariant.mjs:TALL_PX=fixture",
-    "doc-heading-inventory-invariant.mjs:GAMMA_PUSH_PX=control-injection",
-    "doc-heading-inventory-invariant.mjs:DELTA_PULL_PX=control-injection",
+    "doc-heading-inventory-invariant.mjs:SHIFT_PX=control-injection",
     "field-view-font-size-invariant.mjs:SENTINEL_PX=fixture",
     "global-body-font-invariant.mjs:PROBE_PX=fixture",
     "governance-check.mjs:WORKFLOW_SOURCE_MAX_BYTES=output-cap",

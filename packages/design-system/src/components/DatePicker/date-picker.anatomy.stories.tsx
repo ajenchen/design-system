@@ -111,7 +111,7 @@ const TokenValue = ({ value }: { value: string }) => (
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       {/* Anatomy */}
       <ExampleSection title="欄位結構" description="可編輯時，點日期或月曆圖示展開面板。唯讀時只顯示日期，停用時保留月曆圖示。">
         <div className="flex gap-8">
@@ -204,7 +204,7 @@ export const Overview = {
             </tbody>
           </DocTable>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -331,7 +331,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -707,7 +707,7 @@ export const CalendarTokens = {
           <div className="flex flex-wrap gap-8 items-start">
             {/* 真的 DatePicker 浮層(play 點開,同展示頁「浮層展開狀態」那幾則),不手刻浮層外殼(稽核 L058;overlay-surface 外殼屬 Popover);
                 下方留出浮層落點的畫布空間 */}
-            {/* @layout-space-magic-ok: 展開快照在欄位下方保留 360px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距;layoutSpace.spec.md:278 判準) */}
+            {/* @layout-space-magic-ok: 展開快照在欄位下方保留 360px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距;layoutSpace.spec.md「判準一句話」) */}
             <div className="flex flex-col gap-2 w-[300px] pb-[360px]">
               <SpecLabel tone="secondary" className="font-medium">實際渲染</SpecLabel>
               <DatePicker value={deadline} onChange={setDeadline} aria-label="專案截止日" />

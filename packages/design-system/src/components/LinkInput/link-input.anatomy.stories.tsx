@@ -293,7 +293,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] max-w-full shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">選取的規格</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">選取的規格</SpecLabel>
           </div>
 
           {/* COLOR */}

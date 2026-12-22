@@ -232,9 +232,9 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
 
   | 項目 | 值 | 消費的 SSOT |
   |---|---|---|
-  | 段距(直接子節點之間:段落、清單、引用,也含思考塊、決策回執)| `--layout-space-tight`(標準密度 12 / 寬鬆密度 16)| 文件頁的文字 / 清單之間同一個值(`../../stories-helpers/examples/tutorial-page.tsx` 的 `createTutorialRule`:「文字 / 清單…彼此照順序以 tight 排」)|
+  | 段距(直接子節點之間:段落、清單、引用,也含思考塊、決策回執)| `--layout-space-tight`(標準密度 12 / 寬鬆密度 16)| `../../tokens/layoutSpace/layoutSpace.spec.md`「親疏 3 級」的 tight。對話是產品畫面,跟著密度走;說明頁的塊距是固定 12(`../../tokens/typography/typography.spec.md`「文件樣式」),標準密度時兩邊同值|
   | 首尾 | 第一個子節點上面、最後一個下面不留外距 | 同一段距離只由一層給(`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4 核心句);訊息之間的距離是「3. AgentConversation」的輪距 |
-  | 清單 | `ul` 實心圓點、`ol` 數字;左縮排 20、項目之間 4;巢狀清單照同一組 | DS 清單既有值(`../../stories-helpers/examples/tutorial-page.tsx` 的 `TutorialList`:`list-disc pl-5 space-y-1`)|
+  | 清單 | `ul` 實心圓點、`ol` 數字;左縮排 20、項目之間 4;巢狀清單照同一組 | 與說明頁的清單同值(`../../stories-helpers/document.css` 的 `document-list`:縮排 20、項目之間 4)|
   | 引用 | 左線 1px `border-divider`、線到字 12、字色 `text-fg-secondary`、不斜體;引用裡有好幾段時段距同上 | 同家族思考塊內文那條線(本檔「5. AgentThinking」Anatomy:`border-l border-divider` + 左縮排 12;完成步驟 `text-fg-secondary`)|
   | 連結 | 見本節第一條 | — |
 

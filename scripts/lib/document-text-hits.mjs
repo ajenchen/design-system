@@ -19,6 +19,9 @@ const QUIET_COLOR = /^text-fg-(?:muted|secondary)$/
 const LIST_STYLE = /^list-(?:disc|decimal)$/
 const OWN_SPACING = /^-?m[tby]-(?!0$|auto$)|^max-w-/
 const CLIPPED = /^(?:truncate|text-ellipsis|line-clamp-\d+)$/
+/** 自己帶標題的小工具:上方距離由標題級數決定,上下疊的時候由 ExampleStack 擺 */
+const HEADING_HELPER = /^(?:ExampleSection|TutorialRule|TutorialSection|UsageSection|SectionTitle|H3)$/
+const STACK_GAP = /^(?:gap(?:-y)?|space-y)-(?!0$)/
 
 const isElement = (n) => ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)
 const openingOf = (n) => (ts.isJsxElement(n) ? n.openingElement : n)
@@ -104,10 +107,33 @@ export function documentTextHits(sf, { layer, documentPage = false, excluded = (
     return false
   }
 
+  /** 這個子節點的第一樣東西是不是文件標題(往下只穿過不帶框的原生盒子與 {條件 / map} 運算式) */
+  const startsWithHeading = (n) => {
+    if (isElement(n)) {
+      const tag = tagOf(n)
+      if (HEADING_HELPER.test(tag)) return true
+      if (!/^[a-z]/.test(tag) || framed(n)) return false
+      const first = contentOf(n)[0]
+      return Boolean(first) && startsWithHeading(first)
+    }
+    let found = false
+    const visit = (x) => { if (found) return; if (isElement(x)) { found = startsWithHeading(x); return } ts.forEachChild(x, visit) }
+    if (ts.isJsxExpression(n)) visit(n)
+    return found
+  }
+  const contentOf = (n) => (n.children ?? []).filter((c) => isElement(c) || (ts.isJsxExpression(c) && c.expression))
+  /** 上下疊好幾則有標題的區塊,距離卻由這個盒子自己寫(gap-10 / gap-8 / space-y-*)*/
+  const stacksHeadings = (n) => {
+    const cls = classesOf(n)
+    const column = cls.includes('flex-col') || cls.some((c) => /^space-y-/.test(c))
+    return column && cls.some((c) => STACK_GAP.test(c)) && !inComponent(n) && contentOf(n).slice(1).some(startsWithHeading)
+  }
+
   const judge = (n) => {
     const tag = tagOf(n)
     if (tag === 'table') return inComponent(n) ? null : 'DocTable'
     if (!/^[a-z]/.test(tag)) return null
+    if (stacksHeadings(n)) return 'ExampleStack'
     const cls = classesOf(n)
     if (/^[uo]l$/.test(tag)) return cls.some((c) => LIST_STYLE.test(c)) && !framed(n) && !inScene(n) ? 'TutorialList' : null
     const size = cls.some((c) => DOCUMENT_SIZE.test(c))
@@ -134,7 +160,7 @@ export function documentTextHits(sf, { layer, documentPage = false, excluded = (
       if (excluded(n.getStart(sf))) return
       const use = judge(n)
       if (use) {
-        const shown = classesOf(n).filter((c) => HEADING_SIZE.test(c) || DOCUMENT_SIZE.test(c) || QUIET_COLOR.test(c) || LIST_STYLE.test(c) || OWN_SPACING.test(c))
+        const shown = classesOf(n).filter((c) => HEADING_SIZE.test(c) || DOCUMENT_SIZE.test(c) || QUIET_COLOR.test(c) || LIST_STYLE.test(c) || OWN_SPACING.test(c) || (use === 'ExampleStack' && STACK_GAP.test(c)))
         hits.push({ pos: n.getStart(sf), token: `<${[tagOf(n), ...shown].join(' ')}>`, use })
       }
     }

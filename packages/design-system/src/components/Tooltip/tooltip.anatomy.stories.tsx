@@ -17,7 +17,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 import { Button } from '../Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, DocText, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, SectionDescription, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, SectionDescription, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Tooltip/設計規格',
@@ -49,7 +49,7 @@ const BpZone = ({ w, h, color, label, sub }: { w: number; h?: number; color: typ
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       {/* Anatomy */}
       <ExampleSection title="觸發點與提示" description='TooltipTrigger 指定觸發點，sideOffset 控制間距。TooltipContent 以 data-theme="dark" 讓子元素配合深色背景。'>
         <div className="flex gap-8 items-start">
@@ -131,7 +131,7 @@ export const Overview = {
       <ExampleSection title="連續查看提示" paragraph>
         <DocText>首次停留 500ms 後顯示（<code>delayDuration</code>）。關閉後 300ms 內移到下一個觸發點，提示立即出現（<code>skipDelayDuration</code>）。超過這段時間就要重新等待。</DocText>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -202,7 +202,7 @@ const InspectorInner = () => {
         {/* Right: token panel */}
         <div className="flex flex-col gap-0 min-w-[260px] border border-divider rounded-md overflow-hidden">
           <div className="px-3 py-2 bg-surface-raised border-b border-divider">
-            <SpecLabel tone="secondary" className="font-semibold">Token Details</SpecLabel>
+            <SpecLabel tone="secondary" className="font-medium">Token Details</SpecLabel>
           </div>
 
           <div className="px-3 py-1">
@@ -275,7 +275,7 @@ export const PlacementReference = {
       left: { label: '更多操作', tip: '檢視全部可用的操作' },
     }
     return (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       <ExampleSection title="四個方向" description="side 指定優先方向。預設與視窗邊緣至少相隔 8px，空間不足時自動換邊。">
       <div className="grid grid-cols-2 gap-6 max-w-[600px]">
         {(['top', 'right', 'bottom', 'left'] as const).map((s) => (
@@ -316,7 +316,7 @@ export const PlacementReference = {
         <SectionDescription>縮放原點由 --radix-tooltip-content-transform-origin 決定。</SectionDescription>
         </div>
       </ExampleSection>
-    </div>
+    </ExampleStack>
     )
   },
 }

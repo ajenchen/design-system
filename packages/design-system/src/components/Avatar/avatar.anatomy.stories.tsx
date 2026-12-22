@@ -87,7 +87,7 @@ const TokenValue = ({ value }: { value: string }) => (
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       {/* Anatomy - Three Modes */}
       <ExampleSection title="三種內容模式" description="同時提供多種內容時，依序採用圖片、圖示、姓名首字。">
         <div className="flex gap-8">
@@ -101,7 +101,7 @@ export const Overview = {
                 {el}
               </div>
               <div className="flex flex-col items-center gap-0.5">
-                <SpecLabel tone="secondary" className="font-mono font-semibold">{mode}</SpecLabel>
+                <SpecLabel tone="secondary" className="font-mono font-medium">{mode}</SpecLabel>
                 <SpecLabel className="text-center max-w-40">{desc}</SpecLabel>
               </div>
             </div>
@@ -149,7 +149,7 @@ export const Overview = {
             </tbody>
           </DocTable>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -287,7 +287,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
           </div>
 
           {/* LAYOUT */}
@@ -582,7 +582,7 @@ const PRESENCE_LABEL = { online: '線上', busy: '忙碌', 'do-not-disturb': '�
 export const StateBehavior = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       <ExampleSection
         title="圖片失效時的顯示順序"
         description="即使已有照片，仍要提供 alt。缺少姓名時顯示的通用圖示無法辨識身分。"
@@ -634,7 +634,7 @@ export const StateBehavior = {
         ))}
       </div>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 

@@ -260,7 +260,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">檢閱</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">檢閱</SpecLabel>
           </div>
 
           {/* COLOR */}

@@ -104,6 +104,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { DOC_HEADING_LEVELS, documentHeadingSpec } from '../../lib/doc-heading-zones.mjs'
 
 const SCRIPT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const SELF = 'scripts/gates/static/tutorial-page-invariant.mjs'
@@ -848,7 +849,7 @@ function classTokens(file, text) {
   return out
 }
 
-const LEVELS = ['1', '2', '3', '4']
+const LEVELS = DOC_HEADING_LEVELS.map(String)
 
 /** (R8) 共用元件的骨架:頁根、段落、標題級數、使用指引段名 */
 export function checkHelper(text, headingText = '') {
@@ -930,13 +931,11 @@ export function checkDocumentStyle({ documentCss, docsPageCss, specText, helpers
   // 規格的對照表 = 正本的值
   const bodyOf = (name) => css.match(new RegExp(`^@utility ${name} \\{([\\s\\S]*?)^\\}`, 'm'))?.[1] ?? ''
   const specLines = (specText ?? '').split('\n')
-  for (const n of LEVELS) {
-    const at = specLines.findIndex((l) => l.startsWith(`| 標題 ${n}`))
-    const row = at < 0 ? null : specLines[at].match(/`(text-[\w-]+)` \/ `(font-\w+)` \| 內文字級 × ([\d.]+) \|/)
-    if (!row) { r14(TYPOGRAPHY_SPEC, at + 1 || 1, `「文件樣式」對照表讀不到標題 ${n} 那一列(\`字級\` / \`粗細\` | 內文字級 × 倍數)—— 沒量到不是通過`); continue }
+  for (const { level: n, line, size, weight, factor } of documentHeadingSpec(specText)) {
+    if (!size) { r14(TYPOGRAPHY_SPEC, line, `「文件樣式」對照表讀不到標題 ${n} 那一列(\`字級\` / \`粗細\` | 內文字級 × 倍數)—— 沒量到不是通過`); continue }
     const applied = (bodyOf(`document-h${n}`).match(/@apply ([^;]+);/)?.[1] ?? '').split(/\s+/)
-    const factor = bodyOf(`document-gap-h${n}`).match(/calc\(var\(--font-body-lg-size\) \* ([\d.]+)\)/)?.[1] ?? null
-    if (!applied.includes(row[1]) || !applied.includes(row[2]) || factor !== row[3]) r14(TYPOGRAPHY_SPEC, at + 1, `標題 ${n} 規格寫 ${row[1]} / ${row[2]} / × ${row[3]},stories-helpers/document.css 是「${applied.join(' ')}」/ × ${factor} —— 兩邊要同一組值`)
+    const cssFactor = bodyOf(`document-gap-h${n}`).match(/calc\(var\(--font-body-lg-size\) \* ([\d.]+)\)/)?.[1] ?? null
+    if (!applied.includes(size) || !applied.includes(weight) || cssFactor !== factor) r14(TYPOGRAPHY_SPEC, line, `標題 ${n} 規格寫 ${size} / ${weight} / × ${factor},stories-helpers/document.css 是「${applied.join(' ')}」/ × ${cssFactor} —— 兩邊要一樣`)
   }
   const measure = css.match(/^\s*--document-measure:\s*(\d+)px;/m)?.[1]
   if (measure && !specLines.some((l) => l.includes(`**一行最寬 ${measure}**`))) r14(TYPOGRAPHY_SPEC, 1, `「文件樣式」沒有寫「**一行最寬 ${measure}**」(stories-helpers/document.css 的 --document-measure)—— 兩邊要同一個值`)

@@ -7,7 +7,7 @@ const meta: Meta = {
   title: 'Design System/Components/Toast/設計原則',
   parameters: { layout: 'padded' },
   // Toaster 是 app 層 Provider(toast.spec.md:consumer 在 app root 放一次)—— 放在 story 外層,不當成教學頁裡的一塊
-  //(放在 TutorialPage 裡會佔一格塊距,頁尾多出 loose × 2 的空白)
+  //(放在 TutorialPage 裡會佔一格塊距,頁尾多出一段空白)
   decorators: [(Story) => (<><Story /><Toaster /></>)],
 }
 export default meta

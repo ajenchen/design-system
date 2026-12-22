@@ -4,7 +4,7 @@
 //   本檔保留 Overview + StateBehavior(列的幾種狀態與拖曳中的樣子)+ Accessibility 三則。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/SortableList/設計規格',
@@ -16,7 +16,7 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
+    <ExampleStack>
       <div>
         <H3>清單與項目</H3>
         <Desc>
@@ -43,14 +43,14 @@ export const Overview: Story = {
             </tbody>
           </DocTable>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-10">
+    <ExampleStack>
       <div>
         <H3>列的狀態</H3>
         <DocTable>
@@ -70,7 +70,7 @@ export const StateBehavior: Story = {
           按住把手移動 8px 後開始拖曳。原位顯示半透明的列，其他列隨指標移動讓出空間。單點把手不會觸發列的操作。
         </Desc>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 

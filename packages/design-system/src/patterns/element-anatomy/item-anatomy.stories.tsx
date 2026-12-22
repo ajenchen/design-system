@@ -793,7 +793,7 @@ const InspectorInner = () => {
           {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
             <div className="flex items-center justify-between">
-              <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
+              <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
               <SpecLabel className="font-mono">{preset.label}</SpecLabel>
             </div>
           </div>
@@ -926,7 +926,7 @@ export const AlignmentThreshold = {
                   {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
                   <div className="flex flex-col items-center gap-1">
                     <span className="text-body font-mono font-bold" style={{ color: Z.icon.text }}>prefix</span>
-                    <span className="text-caption font-mono font-semibold" style={{ color: Z.icon.text }}>一行文字高度</span>
+                    <span className="text-caption font-mono font-medium" style={{ color: Z.icon.text }}>一行文字高度</span>
                   </div>
                 </div>
                 <div className="flex items-center justify-center shrink-0"
@@ -945,7 +945,7 @@ export const AlignmentThreshold = {
                   {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
                   <div className="flex flex-col items-center gap-1">
                     <span className="text-body font-mono font-bold" style={{ color: Z.suffix.text }}>suffix</span>
-                    <span className="text-caption font-mono font-semibold" style={{ color: Z.suffix.text }}>一行文字高度</span>
+                    <span className="text-caption font-mono font-medium" style={{ color: Z.suffix.text }}>一行文字高度</span>
                   </div>
                 </div>
               </div>
@@ -996,7 +996,7 @@ export const AlignmentThreshold = {
                   {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
                   <div className="flex flex-col items-center gap-0.5">
                     <span className="text-body font-mono font-bold" style={{ color: Z.suffix.text }}>列尾</span>
-                    <span className="text-caption font-mono font-semibold" style={{ color: Z.suffix.text }}>同 prefix 的高度</span>
+                    <span className="text-caption font-mono font-medium" style={{ color: Z.suffix.text }}>同 prefix 的高度</span>
                     <SpecLabel tone="secondary" className="font-mono">同一條線</SpecLabel>
                   </div>
                 </div>
@@ -1095,7 +1095,7 @@ export const ReadingModes = {
             {SIZES.map((sz) => (
               <div key={sz} className="flex items-start gap-[var(--layout-space-tight)]">
                 {/* @layout-space-magic-ok: 尺寸標籤 pt 8px 對齊列首文字 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                <SpecLabel className="w-6 shrink-0 pt-2 font-mono font-semibold">{sz}</SpecLabel>
+                <SpecLabel className="w-6 shrink-0 pt-2 font-mono font-medium">{sz}</SpecLabel>
                 <MenuFrame width={300}>
                   <MenuItem role="presentation" size={sz} startIcon={Mail} description="每日摘要">
                     電子郵件通知
@@ -1118,7 +1118,7 @@ export const ReadingModes = {
             {SIZES.map((sz) => (
               <div key={sz} className="flex items-start gap-[var(--layout-space-tight)]">
                 {/* @layout-space-magic-ok: 尺寸標籤 pt 8px 對齊列首文字 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                <SpecLabel className="w-6 shrink-0 pt-2 font-mono font-semibold">{sz}</SpecLabel>
+                <SpecLabel className="w-6 shrink-0 pt-2 font-mono font-medium">{sz}</SpecLabel>
                 <div className="w-[300px]">
                   <SelectionItem
                     size={sz}

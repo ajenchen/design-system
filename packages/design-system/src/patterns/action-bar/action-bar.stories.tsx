@@ -40,7 +40,7 @@ const meta: Meta = {
     docs: { description: { component: '先分清楚哪些按鈕用來完成任務，哪些是常駐工具，再決定排列、分組與空間不足時的收合順序。' } },
   },
   // Toaster 是 app 層 Provider(toast.spec.md:consumer 在 app root 放一次)—— 放在 story 外層,不當成教學頁裡的一塊
-  //(同 toast.principles.stories.tsx;放在 TutorialPage 裡會佔一格塊距,頁尾多出 loose × 2 的空白)
+  //(同 toast.principles.stories.tsx;放在 TutorialPage 裡會佔一格塊距,頁尾多出一段空白)
   decorators: [(Story) => (<><Story /><Toaster /></>)],
 }
 export default meta

@@ -154,7 +154,7 @@ const InspectorView = () => {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    // 兩段有標題的對照上下疊:段之間 loose × 2(ExampleStack,Q2 ①);原本寫死 space-y-6(24,不跟密度)
+    // 兩段有標題的對照上下疊:距離由標題級數決定(ExampleStack;typography.spec.md「文件樣式」)
     <div className="p-12">
       <ExampleStack>
         <section>
@@ -196,7 +196,7 @@ export const SizeMatrix: Story = {
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    // 兩段有標題的對照上下疊:段之間 loose × 2(ExampleStack,Q2 ①);原本寫死 space-y-6(24,不跟密度)
+    // 兩段有標題的對照上下疊:距離由標題級數決定(ExampleStack;typography.spec.md「文件樣式」)
     <div className="p-12">
       <ExampleStack>
         <section>

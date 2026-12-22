@@ -1,4 +1,5 @@
 // @anatomy-rationale:
+import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 //   ColorMatrix / StateBehavior / Inspector N/A —— InfoTooltip 沒有 variant / color prop,顏色只有一組、狀態只有平常 / 滑過 / 聚焦三種
 //   (平常 fg-muted、滑過 fg-secondary、聚焦用全域焦點框,info-tooltip.spec.md「長相與互動」),寫在 Overview 的狀態表裡就夠;
 //   沒有可調的視覺參數給 Inspector。
@@ -18,7 +19,7 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
+    <ExampleStack>
       <div>
         <H3>圖示位置</H3>
         <Desc>標題與圖示並排置中，由外層的 <code>gap-1</code> 留出 4px。圖示本身沒有外距。</Desc>
@@ -50,7 +51,7 @@ export const Overview: Story = {
             </tbody>
           </DocTable>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 

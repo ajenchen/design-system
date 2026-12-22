@@ -1360,7 +1360,7 @@
     },
     {
       "path": "apps/template/src/CompositionFidelityReplica.stories.tsx",
-      "sha256": "2bb8aa77652545639486a2845f2f77e702b350f1ba8b788acb389ed10cbe22d5",
+      "sha256": "9e2220b5bbaa4c81a6765e03a4454c964f1fc47be1172966f90b563db1b1b783",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "b47126cd201d0822103390e6b83b8447634303dd884036acdbede0cb62e4c018",
+      "sha256": "a070fe5b095a1bf0f6653b87b44688e5f721baf42cb7957754d9f50294647293",
       "mode": "644"
     },
     {

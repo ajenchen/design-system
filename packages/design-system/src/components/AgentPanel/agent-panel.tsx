@@ -1160,9 +1160,8 @@ export interface AgentMessageProps extends React.HTMLAttributes<HTMLDivElement> 
  * 產品直接放不加 class 的 p / ul / ol / blockquote(markdown 轉出來的樣子),間距、項目符號、引用線由這裡給。
  * ── 消費的 SSOT ──
  * - 連結:text-primary / hover text-primary-hover + 底線(spec「4. AgentMessage」第一條)
- * - 段距:`--layout-space-tight`(tokens/layoutSpace/layoutSpace.css;與文件頁的文字 / 清單同一個值 ——
- *   stories-helpers/examples/tutorial-page.tsx `createTutorialRule`「文字 / 清單 … 彼此照順序以 tight 排」)【AI 推導 2026-11-26】
- * - 清單縮排 20(`ps-5`)、項目之間 4(`mt-1`):DS 清單既有值(stories-helpers/examples/tutorial-page.tsx `TutorialList` 的 `list-disc pl-5 space-y-1`)
+ * - 段距:`--layout-space-tight`(tokens/layoutSpace/layoutSpace.css;layoutSpace.spec.md「親疏 3 級」的 tight)【AI 推導 2026-11-26】
+ * - 清單縮排 20(`ps-5`)、項目之間 4(`mt-1`):DS 清單既有值(與說明頁的清單同值:stories-helpers/document.css `document-list`)
  * - 引用:AgentThinking 內文那條左線(本檔「5. AgentThinking」:`border-l border-divider` + 左縮排 12 + `text-fg-secondary`)
  * 只管直接子節點之間(段距)與不帶 class 的清單 / 引用 —— DS 元件內部的清單都帶 class,不會被套上項目符號。
  * 首尾不留外距:第一個子節點的上外距、最後一個的下外距歸零(三家世界級同做法,spec「世界級對照」);

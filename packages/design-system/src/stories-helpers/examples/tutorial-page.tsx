@@ -130,8 +130,8 @@ export function ExampleSection({ title, description, paragraph, className, child
     <div
       data-example-section=""
       data-document-level={level}
-      // 第一塊內容離標題區照文件的塊距,第二塊起是範例之間的 loose
-      className={cn('document-flow', !paragraph && '[&>:where(:nth-child(n+3))]:mt-[var(--layout-space-loose)]', className)}
+      // 第一塊內容離標題區照文件的塊距,第二塊起是範例之間的 loose。只數看得到的:DataTable 前面有一個只給讀屏的播報節點
+      className={cn('document-flow', !paragraph && '[&>:where(:nth-child(n+3_of_:not(.sr-only)))]:mt-[var(--layout-space-loose)]', className)}
       {...rest}
     >
       <div className="document-flow">

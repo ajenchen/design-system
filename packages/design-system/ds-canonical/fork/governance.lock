@@ -1687,7 +1687,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_opacity_token_usage.sh",
-      "sha256": "87e20dae64d6654809cc9287ef4b1788afc67b6e89cf3308d06d870fa27d10d9",
+      "sha256": "b6253b8bc826c95e4ced8077b67e3b7717820c18872cbd2df71c50d2235975e0",
       "source": "check_opacity_token_usage.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -3919,7 +3919,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.json",
-      "sha256": "8c14c71c71a55b2d8fa5c518fd457eb6e9d03b288b310ae3b92d2ba1808b99fd",
+      "sha256": "c38a91e6136d542f4b74b92a78a96adb5d996dc21f6cb1ef5b66bc7f47cd674a",
       "source": "packages/design-system/src/tokens/utility-registry.json",
       "classification": null,
       "destination": null
@@ -3927,7 +3927,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.schema.json",
-      "sha256": "92c66e1359ff61ad997ed4ff56a9f13b853e9baaf63ddc9f53e8890e2b94a5b3",
+      "sha256": "1806a190a6f93473f586627f850a83d9778d676692b4b041ac4349a378480deb",
       "source": "packages/design-system/src/tokens/utility-registry.schema.json",
       "classification": null,
       "destination": null

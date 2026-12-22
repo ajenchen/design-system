@@ -2770,7 +2770,7 @@ jobs:
     # 本 job = 「版面間距 / 密度 / 浮層標題區」主題的十支(原 job 逐支計時合計 515 秒)。準備步驟與原 job 逐字相同(ci-workflow-scope 斷言)。
     # 2026-11-15 加第十一支 test:sidebar-label-matches-header(A15;與 test:sidebar-main-follows-selection 同一批 story,本機實測時間見那一步的註解)。
     # 2026-11-12 曾從 verify-browser-interaction 搬來水平溢出閘(那支在原 job 第 16 分 55 秒才開始跑);2026-11-14 再搬到 verify-browser-horizontal-overflow(見該 job 檔頭)。
-    # 2026-11-14 A7 ①④:浮層密度閘 4 → 28 格,本機主跑 + --selftest 合計 11 → 68 秒;⑤ section-gap 主跑 8 → 16 秒、--selftest 不到 1 → 2 秒。
+    # 2026-11-14 A7 ①④:浮層密度閘 4 → 28 格,本機主跑 + --selftest 合計 11 → 68 秒;⑤ section-gap 主跑 8 → 16 秒、--selftest 不到 1 → 2 秒(2026-12-22 起說明頁標題列移出,更短)。
     # 1859b728 那一輪本 job 19 分 45 秒(上限 25;含後來搬走的水平溢出閘)。
     # 2026-11-28 再拆成兩格 matrix(同一做法:拆平行、不調高上限;job id 不變,verify 的 needs 照舊等兩格都成功):
     # protected main 66c5139c 這一 job 21.6 分(上限 87%),PR #178(6e066254)跑滿 25 分被取消 → 0.1.0-beta.152 發布又停一次。
@@ -2867,12 +2867,9 @@ jobs:
         if: matrix.part == 'b'
         run: |
           # 區塊 ↔ 區塊(2026-11-06 user #18):一條分隔線的位置、上下各 loose —— 不畫線 = loose × 2(FileViewer 資訊面板 說明 → 檔案資訊),
-          # 畫 Separator = 線兩側各 loose;表單欄位 → 表單按鈕列 8 處;標題區 → 內容(文件頁「幾塊」= 規格三題的自動近似:一塊 tight / 兩塊以上 loose)四種標題區 × 兩種判定、「幾塊怎麼數」每條路一列。md / lg 量像素。
-          # selftest:判定表(修前實測必紅、每一列標題區餵相反判定的距離必紅)+ 在頁面上把四種標題區的標記翻面必紅、數字正好是另一個 token(這一段要建置)。
-          # 後來才顯示(heading-reveal,2026-11-15):四列真頁藏起來 → 顯示要回到 loose、不得出現 ResizeObserver loop;另加五列夾具(直接打包 DS 原始碼、不經 storybook):
-          # 巢狀 2(分得出產品「下一格才寫」還是「觀察者回呼裡直接寫」)、排版容器裡晚顯示 2(ExampleSection / H3)、兩段式 1(重判後觀察範圍要跟著數法換路)。
-          # 夾具上的產品錯判 = 產品紅(exit 1),夾具沒排好 / 讀不到標記 = 儀器失效(exit 2)。主跑開 2 次瀏覽器;selftest 開 9 次(破法清單以腳本為準)。
-          # 本機:2026-11-14(A7 ⑤)主跑 8 → 16 秒;2026-11-15 npm run test:section-gap 合計 138 秒(主跑 22 秒,其餘多是幾個突變各等一次 10 秒的判定標記上限)。標題區的量法與全站盤點(verify-browser-doc-headings)共用 scripts/lib/doc-heading-zones.mjs。
+          # 畫 Separator = 線兩側各 loose;表單欄位 → 表單按鈕列 8 處;標題塊(字列 8 / 有框控件列 tight / 塊與塊 loose)。md / lg 量像素。
+          # selftest:判定表(修前實測必紅、量不到判儀器失效)+ 標題塊在頁面上 8 → 12 只紅那一段、還原回綠(這一段要建置)。
+          # 說明頁的標題間距 2026-12-22 起照文件樣式,由 verify-browser-doc-headings 逐則量,不在這裡。
           npm run test:section-gap
           # 標頭 → 第一個東西(layoutSpace 規則 2,2026-11-10 user 問「四周的距離是正確的？」):依第一個東西的角色 bounded = loose / unbounded = 0 / element = tight,
           # 全 DS 盤點出的每一處 md / lg 量像素、角色從 DOM 判。修前 c2fc683d 建置 Sidebar 混合內容資料夾 / 檔案兩張表格外層是 tight(紅);selftest 判定表 + 角色判法逐列。
@@ -3620,13 +3617,9 @@ jobs:
           npm run test:bulk-action-bar-overflow
 
   verify-browser-doc-headings:
-    # 2026-11-14 新增(A7 ⑤;第四批審查第 13 條「加一支盤點」)。說明頁每一個標題區「底下幾塊」的判定 —— 全部 story 逐則開、不抽樣:
-    # A1 兩種密度判得一樣(layoutSpace.spec.md 規則 3「標題區 → 內容」的固定門檻)、A2 頁面第一次畫出來時的判定 = 版面穩定後產品自己再判一次(【AI 推導】)、
-    # A3 判定 → 距離(Pagination 設計規格三則與 tutorial-page.tsx 的數法同一批修好後計入紅綠,閘檔內 GAP_CHECK_COUNTS = true)。量法:每則開 md 取首次標記 →
-    # 標記打亂、送 Storybook forceReRender、等產品自己寫回 → 再量;有標題區的再開 lg。全 story 掃描等級(同 sweeps:avatar 7.3 分、選項列前緣 ≥ 9 分;
-    # 這一支是一趟半再加重畫),自己一個 job、上限沿用掃描型的 25(1859b728 那一輪 sweeps 整個 job 20 分 21 秒,疊不進去)。本機(並行 4 個瀏覽器)主跑 216–300 秒
-    # (同一台機器另有負載,A3 計入前後量級相同)+ --selftest 8 秒,CI 未實測;首跑若太久:先調 --concurrency(閘的參數,預設 4),再不夠才考慮 lg 那一趟不重開頁
-    # (設計者提過、沒驗)。準備步驟與 verify-browser-sweeps 逐字相同(ci-workflow-scope 斷言)。
+    # 2026-11-14 新增(A7 ⑤)、2026-12-22 改量文件樣式:說明頁每一個標題的級數、字級、粗細、上下距、最寬與跟範例名稱的高低
+    # (typography.spec.md「文件樣式」)—— 全部 story 逐則開(md),有標題的再開 lg,帶標題的元件另開它的自動文件頁;不抽樣。
+    # 全 story 掃描等級(同 sweeps),自己一個 job、上限沿用掃描型的 25。準備步驟與 verify-browser-sweeps 逐字相同(ci-workflow-scope 斷言)。
     # 2026-12-03(BL-046)拆兩格 matrix(part a / b;同 verify-browser-sweeps,不調高上限、job id 不變):最近四輪(pkg/b160 PR run
     # 47133567850 / 47102166830 / 47094658424、main 46884480200)本 job 15.9–23.6 分 = 上限 64–94%;GitHub API 步驟時間:標題盤點 8.7–12.8 分、
     # 圓角盤點 5.6–8.6 分、準備約 2 分 → 第 a 格標題盤點、第 b 格圓角盤點,每格最壞約 15 / 11 分。
@@ -3674,12 +3667,11 @@ jobs:
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
 
-      - name: Doc heading inventory sweep —— 說明頁標題區兩種密度判定相同、首次 = 重判、判定 → 距離(browser,全 story)
+      - name: Doc heading inventory sweep —— 說明頁標題的級數、字級、上下距、最寬都照文件樣式(browser,全 story + 自動文件頁)
         if: matrix.part == 'a'
         run: |
-          # 量具與 section-gap 的標題列共用 scripts/lib/doc-heading-zones.mjs。--selftest:判定表 + Avatar 設計原則「使用指引」上三種破法
-          # (α 標準密度 tight 改 8px → A1 + A2 lg 紅、並印「只比首次標記看不到」;β 首次量完才改 → A2 紅、A1 綠;γ 內容下推 4px → A3 每格正好多 4)
-          # + channel 換空函式 / 不存在的 story / 假建置三種必須判成儀器失效(INSTRUMENT-FAIL、exit 2)。
+          # 期望值讀規格表與頁面上的 token(scripts/lib/doc-heading-zones.mjs)。--selftest:判定表 + 真頁面注入五種破法各自只紅該紅的那一條
+          # + 不存在的 story / 假建置必須判成儀器失效(INSTRUMENT-FAIL、exit 2)。
           npm run test:doc-heading-inventory
 
       - name: Radius usage sweep —— 每一則 story 的每個有圓角的元素照 radius.spec.md「四檔」的用途(browser,全 story)

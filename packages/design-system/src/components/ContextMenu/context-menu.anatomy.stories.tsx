@@ -7,7 +7,7 @@ import { Archive, FolderInput, Link } from 'lucide-react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from './context-menu'
 import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/ContextMenu/設計規格',
@@ -19,7 +19,7 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
+    <ExampleStack>
       <div>
         <H3>觸發區與選單</H3>
         <Desc>
@@ -45,7 +45,7 @@ export const Overview: Story = {
             </tbody>
           </DocTable>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -53,7 +53,7 @@ export const Overview: Story = {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-10">
+    <ExampleStack>
       <div>
         <H3>打開方式與位置</H3>
         <DocTable>
@@ -93,7 +93,7 @@ export const StateBehavior: Story = {
           </ContextMenuContent>
         </ContextMenu>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 

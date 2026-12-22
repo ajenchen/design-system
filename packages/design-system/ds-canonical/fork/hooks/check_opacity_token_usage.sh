@@ -23,8 +23,8 @@ set -uo pipefail
 #   - shadcn alias:bg-popover / text-muted-foreground / bg-accent 等
 #   - primitive 色名:bg-neutral-N / text-blue-N 等(越過 semantic 層)
 #
-# 例外:utility-registry.json `_meta.exceptions` 段定義的 anatomy stories / principles code blocks 豁免
-#       (本 hook 已 skip *.anatomy.stories.tsx / *.principles.stories.tsx 不檢)
+# 範圍:story 檔(*.stories.tsx)與測試檔寫入時不判。DS 的 story 由 CI 判(字級、粗細、行高套文件樣式:
+#       scripts/gates/static/story-layer-drift-invariant.mjs (f)、tutorial-page-invariant.mjs);utility-registry.json 沒有給 story 的例外。
 #
 # 修法:reuse semantic utility / token reference / var() bracket(詳 utility-registry.json `rationale_path`)。
 
@@ -66,13 +66,12 @@ case "$TOOL" in
   *) exit 0 ;;
 esac
 
-# Scope:.tsx + .css(DS source);skip stories / tests / token spec 自家 / anatomy/principles per registry exception
+# Scope:.tsx + .css(DS source);skip stories / tests / token spec 自家
 # 第一道也是重播預篩宣告(BL-152,scripts/lib/replay-path-scope.mjs)
 # @replay-path-suffixes: .tsx .css
 case "$FILE_PATH" in *.tsx|*.css) ;; *) exit 0 ;; esac
 case "$FILE_PATH" in
-  # 註解:anatomy + principles stories per utility-registry.json `_meta.exceptions` 豁免
-  *.anatomy.stories.tsx|*.principles.stories.tsx) exit 0 ;;
+  # story 寫入時不判,由 CI 判(檔頭「範圍」)
   *.stories.tsx|*.test.*|*.spec.tsx) exit 0 ;;
   *tokens/opacity/*|*tokens/typography/*|*tokens/radius/*|*tokens/elevation/*|*tokens/color/*) exit 0 ;;
 esac

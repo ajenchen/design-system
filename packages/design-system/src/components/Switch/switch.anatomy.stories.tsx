@@ -8,7 +8,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Switch, type SwitchProps } from './switch'
 import { Desc, DocTable, H3, Swatch, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Switch/設計規格',
@@ -21,7 +21,7 @@ type InspectorStory = StoryObj<SwitchProps>
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
+    <ExampleStack>
       <div>
         <H3>開關結構</H3>
         <Desc>開啟後，軌道轉為主色，白色圓鈕向右移並顯示勾號。圓鈕外圈透出 2px 的軌道色。</Desc>
@@ -51,7 +51,7 @@ export const Overview: Story = {
             </tbody>
           </DocTable>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -160,7 +160,7 @@ export const StateBehavior: Story = {
 export const LabelIntegration: Story = {
   name: '內建標籤與說明',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       <div>
         <H3>獨立的設定列</H3>
         <Desc>傳入 <code>label</code> 和選填的 <code>description</code>，開關靠右對齊第一行，點整列都能切換。獨立設定列之間用 <code>--layout-space-loose</code>。</Desc>
@@ -182,7 +182,7 @@ export const LabelIntegration: Story = {
         <H3>放進 Field</H3>
         <Desc>由 <code>FieldLabel</code> 和 <code>FieldDescription</code> 提供名稱和說明。開關會忽略自己收到的標籤，避免重複顯示。</Desc>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 

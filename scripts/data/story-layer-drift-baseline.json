@@ -16,18 +16,20 @@
     "hardcoded-spacing": 0,
     "div-heading": 0,
     "unknown-typography": 0,
-    "document-text": 326,
+    "document-text": 400,
     "story-counter-example": 0,
     "layout-space-magic-ok": 179
   },
   "files": {
     "packages/design-system/src/components/Accordion/accordion.anatomy.stories.tsx": {
       "document-text": {
-        "count": 3,
+        "count": 5,
         "hits": [
           "0c53f234c72c",
           "122d00b6ada8",
-          "a2bae70657f2"
+          "a2bae70657f2",
+          "d87d1aa16b45",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -41,11 +43,12 @@
     },
     "packages/design-system/src/components/AccountMenu/account-menu.anatomy.stories.tsx": {
       "document-text": {
-        "count": 4,
+        "count": 5,
         "hits": [
           "0a52b2a69542",
           "161067188f42",
           "2987bc053de2",
+          "4867f3fe33cd",
           "9b56be2a26fd"
         ]
       }
@@ -177,12 +180,14 @@
     },
     "packages/design-system/src/components/Breadcrumb/breadcrumb.anatomy.stories.tsx": {
       "document-text": {
-        "count": 4,
+        "count": 6,
         "hits": [
           "0c53f234c72c",
           "5dcd923f7dd2",
           "8d489b499ce8",
-          "c2500b804b49"
+          "c2500b804b49",
+          "d87d1aa16b45",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -198,8 +203,10 @@
     },
     "packages/design-system/src/components/BulkActionBar/bulk-action-bar.anatomy.stories.tsx": {
       "document-text": {
-        "count": 2,
+        "count": 4,
         "hits": [
+          "4867f3fe33cd",
+          "68be371b34e0",
           "c077ae313bc3",
           "c077ae313bc3"
         ]
@@ -223,27 +230,20 @@
         ]
       }
     },
-    "packages/design-system/src/components/Button/button.stories.tsx": {
-      "document-text": {
-        "count": 3,
-        "hits": [
-          "32c2734c754e",
-          "4044fbcf85b8",
-          "9ca050af602e"
-        ]
-      }
-    },
     "packages/design-system/src/components/Calendar/calendar.anatomy.stories.tsx": {
       "document-text": {
-        "count": 7,
+        "count": 10,
         "hits": [
           "0c53f234c72c",
+          "7a98727d6795",
           "84a46a3a7e4c",
           "8eefd1162175",
           "8eefd1162175",
           "a23b430fc8a4",
+          "b27b0c3e03fa",
           "b921d44f401e",
-          "ecfbd23e4f21"
+          "ecfbd23e4f21",
+          "eded0e6bece4"
         ]
       }
     },
@@ -266,11 +266,14 @@
     },
     "packages/design-system/src/components/Carousel/carousel.anatomy.stories.tsx": {
       "document-text": {
-        "count": 3,
+        "count": 6,
         "hits": [
           "0c53f234c72c",
           "1964fa828f50",
-          "279b13ea3638"
+          "279b13ea3638",
+          "d87d1aa16b45",
+          "d87d1aa16b45",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -321,19 +324,25 @@
     },
     "packages/design-system/src/components/Chip/chip.anatomy.stories.tsx": {
       "document-text": {
-        "count": 2,
+        "count": 7,
         "hits": [
           "0c53f234c72c",
-          "8eefd1162175"
+          "1f05c12e8dbe",
+          "1f05c12e8dbe",
+          "8eefd1162175",
+          "d87d1aa16b45",
+          "d87d1aa16b45",
+          "d87d1aa16b45"
         ]
       }
     },
     "packages/design-system/src/components/CircularProgress/circular-progress.anatomy.stories.tsx": {
       "document-text": {
-        "count": 2,
+        "count": 3,
         "hits": [
           "0c53f234c72c",
-          "9766ab6d4923"
+          "9766ab6d4923",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -354,10 +363,12 @@
     },
     "packages/design-system/src/components/Coachmark/coachmark.anatomy.stories.tsx": {
       "document-text": {
-        "count": 2,
+        "count": 4,
         "hits": [
           "0c53f234c72c",
-          "848f8fc39508"
+          "848f8fc39508",
+          "d87d1aa16b45",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -412,11 +423,12 @@
     },
     "packages/design-system/src/components/Command/command.anatomy.stories.tsx": {
       "document-text": {
-        "count": 3,
+        "count": 4,
         "hits": [
           "0c53f234c72c",
           "0deb4f736540",
-          "848f8fc39508"
+          "848f8fc39508",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -552,12 +564,15 @@
     },
     "packages/design-system/src/components/Dialog/dialog.anatomy.stories.tsx": {
       "document-text": {
-        "count": 4,
+        "count": 7,
         "hits": [
           "0c53f234c72c",
+          "1f05c12e8dbe",
           "38199c0cd76d",
           "5195ce8ab389",
-          "848f8fc39508"
+          "848f8fc39508",
+          "d87d1aa16b45",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -590,9 +605,10 @@
     },
     "packages/design-system/src/components/Empty/empty.anatomy.stories.tsx": {
       "document-text": {
-        "count": 1,
+        "count": 2,
         "hits": [
-          "0c53f234c72c"
+          "0c53f234c72c",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -626,10 +642,13 @@
     },
     "packages/design-system/src/components/FileItem/file-item.anatomy.stories.tsx": {
       "document-text": {
-        "count": 2,
+        "count": 5,
         "hits": [
           "0c53f234c72c",
-          "4eb303c3618a"
+          "1f05c12e8dbe",
+          "4eb303c3618a",
+          "d87d1aa16b45",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -646,12 +665,14 @@
     },
     "packages/design-system/src/components/FileUpload/file-upload.anatomy.stories.tsx": {
       "document-text": {
-        "count": 4,
+        "count": 6,
         "hits": [
           "0c53f234c72c",
+          "1f05c12e8dbe",
           "41bc56efcb3b",
           "5fc463248a6e",
-          "8eefd1162175"
+          "8eefd1162175",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -666,14 +687,18 @@
     },
     "packages/design-system/src/components/FileViewer/file-viewer.anatomy.stories.tsx": {
       "document-text": {
-        "count": 6,
+        "count": 10,
         "hits": [
           "0c53f234c72c",
+          "1f05c12e8dbe",
           "9c7dc2c6cc7d",
           "9c7dc2c6cc7d",
           "a28e56e5c4ac",
           "b7e193b5ad39",
-          "cb14e9290961"
+          "cb14e9290961",
+          "d87d1aa16b45",
+          "d87d1aa16b45",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -687,9 +712,11 @@
     },
     "packages/design-system/src/components/HoverCard/hover-card.anatomy.stories.tsx": {
       "document-text": {
-        "count": 1,
+        "count": 3,
         "hits": [
-          "848f8fc39508"
+          "1f05c12e8dbe",
+          "848f8fc39508",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -732,11 +759,13 @@
     },
     "packages/design-system/src/components/Notice/notice.anatomy.stories.tsx": {
       "document-text": {
-        "count": 3,
+        "count": 5,
         "hits": [
           "0c53f234c72c",
           "527d437a931c",
-          "d8684e15136b"
+          "d8684e15136b",
+          "d87d1aa16b45",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -760,13 +789,15 @@
     },
     "packages/design-system/src/components/OverflowIndicator/overflow-indicator.anatomy.stories.tsx": {
       "document-text": {
-        "count": 5,
+        "count": 7,
         "hits": [
           "0c53f234c72c",
           "4ed9066f8ccc",
           "55fd3570b95c",
           "c2500b804b49",
-          "c38fc82bc9cf"
+          "c38fc82bc9cf",
+          "d87d1aa16b45",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -820,10 +851,13 @@
     },
     "packages/design-system/src/components/Popover/popover.anatomy.stories.tsx": {
       "document-text": {
-        "count": 2,
+        "count": 5,
         "hits": [
+          "1f05c12e8dbe",
+          "1f05c12e8dbe",
           "780a160c4a19",
-          "848f8fc39508"
+          "848f8fc39508",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -837,10 +871,14 @@
     },
     "packages/design-system/src/components/ProfileCard/profile-card.anatomy.stories.tsx": {
       "document-text": {
-        "count": 2,
+        "count": 6,
         "hits": [
           "0c53f234c72c",
-          "848f8fc39508"
+          "1f05c12e8dbe",
+          "1f05c12e8dbe",
+          "848f8fc39508",
+          "d87d1aa16b45",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -888,12 +926,14 @@
     },
     "packages/design-system/src/components/SegmentedControl/segmented-control.anatomy.stories.tsx": {
       "document-text": {
-        "count": 4,
+        "count": 6,
         "hits": [
           "0c53f234c72c",
+          "1f05c12e8dbe",
           "396dd4d1ccbd",
           "8eefd1162175",
-          "976d3673b11a"
+          "976d3673b11a",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -907,7 +947,7 @@
     },
     "packages/design-system/src/components/SelectMenu/select-menu.anatomy.stories.tsx": {
       "document-text": {
-        "count": 9,
+        "count": 12,
         "hits": [
           "0c53f234c72c",
           "4108af3acdee",
@@ -916,6 +956,9 @@
           "8eefd1162175",
           "9aa79e0a76c2",
           "ccc450ab103f",
+          "d87d1aa16b45",
+          "d87d1aa16b45",
+          "d87d1aa16b45",
           "e7d5081e65f9",
           "f2ca4d90c707"
         ]
@@ -942,11 +985,14 @@
     },
     "packages/design-system/src/components/SelectionControl/selection-item.anatomy.stories.tsx": {
       "document-text": {
-        "count": 3,
+        "count": 6,
         "hits": [
           "677f6a3fa2f3",
           "677f6a3fa2f3",
-          "8909bb5721ac"
+          "8909bb5721ac",
+          "d87d1aa16b45",
+          "d87d1aa16b45",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -986,12 +1032,14 @@
     },
     "packages/design-system/src/components/Sheet/sheet.anatomy.stories.tsx": {
       "document-text": {
-        "count": 4,
+        "count": 6,
         "hits": [
           "01914a2ac917",
           "0c53f234c72c",
+          "1f05c12e8dbe",
           "23807158dedc",
-          "c4f0a9c3e433"
+          "c4f0a9c3e433",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -1007,7 +1055,7 @@
     },
     "packages/design-system/src/components/Sidebar/sidebar.anatomy.stories.tsx": {
       "document-text": {
-        "count": 8,
+        "count": 13,
         "hits": [
           "00765ba9c846",
           "0c53f234c72c",
@@ -1015,8 +1063,13 @@
           "4bcc9d092bc7",
           "4e5a94a3ecff",
           "6d99ac102096",
+          "d87d1aa16b45",
+          "d87d1aa16b45",
+          "d87d1aa16b45",
+          "d87d1aa16b45",
           "df573eb62c70",
-          "e15624743852"
+          "e15624743852",
+          "eaffbba036b3"
         ]
       }
     },
@@ -1116,10 +1169,14 @@
     },
     "packages/design-system/src/components/Steps/steps.anatomy.stories.tsx": {
       "document-text": {
-        "count": 2,
+        "count": 6,
         "hits": [
           "0c53f234c72c",
-          "122d00b6ada8"
+          "122d00b6ada8",
+          "1f05c12e8dbe",
+          "d87d1aa16b45",
+          "d87d1aa16b45",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -1133,15 +1190,19 @@
     },
     "packages/design-system/src/components/Tabs/tabs.anatomy.stories.tsx": {
       "document-text": {
-        "count": 7,
+        "count": 11,
         "hits": [
           "0c53f234c72c",
+          "1f05c12e8dbe",
           "5dcd923f7dd2",
           "69e865caeab8",
           "8d489b499ce8",
           "8d489b499ce8",
           "c2500b804b49",
-          "c2500b804b49"
+          "c2500b804b49",
+          "d87d1aa16b45",
+          "d87d1aa16b45",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -1202,9 +1263,11 @@
     },
     "packages/design-system/src/components/Toast/toast.anatomy.stories.tsx": {
       "document-text": {
-        "count": 1,
+        "count": 3,
         "hits": [
-          "02bd5fb6f261"
+          "02bd5fb6f261",
+          "d87d1aa16b45",
+          "d87d1aa16b45"
         ]
       }
     },
@@ -1235,14 +1298,18 @@
     },
     "packages/design-system/src/components/TreeView/tree-view.anatomy.stories.tsx": {
       "document-text": {
-        "count": 8,
+        "count": 12,
         "hits": [
           "0c53f234c72c",
+          "1f05c12e8dbe",
+          "1f05c12e8dbe",
           "2efbc3b9a67a",
           "3b12e10cf9c8",
           "63b5fa3c493a",
           "80d1e41b9831",
           "c2500b804b49",
+          "d87d1aa16b45",
+          "d87d1aa16b45",
           "def2855d981b",
           "e3f9788f2d9b"
         ]
@@ -1328,8 +1395,6 @@
           "310b5226d5ae",
           "35d599658d43",
           "35d599658d43",
-          "3809759e4345",
-          "3809759e4345",
           "38736cc147ab",
           "432a61945206",
           "46ac55d9736d",
@@ -1369,6 +1434,8 @@
           "ed0d4093a9b6",
           "ed0d4093a9b6",
           "ef9846d9e11e",
+          "efa2d6882816",
+          "efa2d6882816",
           "f51af80636ad",
           "f76fc5930b6b"
         ]

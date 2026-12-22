@@ -139,7 +139,7 @@ const MenuContainer = ({ children, width = 320 }: { children: React.ReactNode; w
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       {/* Anatomy */}
       <ExampleSection title="選單列結構" description="前綴可放勾選框，再選一種圖示、頭像或自訂內容。中間放名稱和說明，右側放標記或操作。">
         <div className="flex flex-col gap-4">
@@ -232,7 +232,7 @@ export const Overview = {
           </DocTable>
         <DocText>列尾對齊前綴。大頭像搭配說明時，列尾通常對齊頭像中心。若已有行尾標記，常駐操作移到第一行最右側。只在滑過時顯示的操作仍對齊頭像，出現時暫時隱藏行尾標記。</DocText>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -420,7 +420,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -586,7 +586,7 @@ export const ColorMatrix = {
 export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       <ExampleSection title="尺寸與間距" description="單行列高對應 field-height，隨頁面密度調整。">
       {/* Token comparison table */}
       <DocTable>
@@ -688,7 +688,7 @@ export const SizeMatrix = {
           ))}
         </div>
       </div>
-    </div>
+    </ExampleStack>
   ),
 }
 

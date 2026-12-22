@@ -223,7 +223,7 @@ export const Inspector = {
           {/* Right: Inspect panel */}
           <div className="w-[340px] max-w-full border border-divider rounded-md bg-surface overflow-hidden">
             <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-              <SpecLabel tone="foreground" className="font-semibold">日期格規格</SpecLabel>
+              <SpecLabel tone="foreground" className="font-medium">日期格規格</SpecLabel>
             </div>
 
             <div className="px-4 py-1">
