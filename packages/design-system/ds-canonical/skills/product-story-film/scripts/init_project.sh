@@ -3,8 +3,9 @@
 # __WORKDIR__ placeholder filled in and the engine's locked dependencies installed.
 #
 # usage: init_project.sh <workdir> [product-repo-copy]
-#   product-repo-copy: when given, the engine uses the same @qijenchen/design-system version as the product,
-#   so tokens and fonts match the captured UI.
+#   product-repo-copy: the product the film is about. The engine carries no @qijenchen/design-system version of its own
+#   (a pinned one goes stale with every release): it installs the exact version locked by the product, so tokens and
+#   fonts match the captured UI. Without a product repo, the repo this skill folder sits in is read instead.
 set -euo pipefail
 SKILL="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$1"
@@ -25,21 +26,32 @@ fi
 cp "$SKILL/scripts/capture.cjs" "$WD/cap/capture.cjs"
 cp "$SKILL/scripts/playwright_launch.cjs" "$WD/cap/playwright_launch.cjs"
 
-relock=0
-if [ -n "$REPO" ] && [ -f "$REPO/package-lock.json" ]; then
-  V=$(node -e "const l=require(process.argv[1]);const p=(l.packages||{})['node_modules/@qijenchen/design-system'];console.log(p?p.version:'')" "$(cd "$REPO" && pwd)/package-lock.json")
-  CUR=$(node -p "require('$WD/video/package.json').dependencies['@qijenchen/design-system']")
-  if [ -n "$V" ] && [ "$V" != "$CUR" ]; then
-    (cd "$WD/video" && npm pkg set "dependencies.@qijenchen/design-system=$V")
-    relock=1
-    echo "engine now uses @qijenchen/design-system $V (the product's version)"
-  fi
-fi
+# the exact @qijenchen/design-system version a repo has locked (empty when it does not use the design system)
+ds_version() {
+  node -e "
+    const { dirname, join } = require('path'); const fs = require('fs')
+    for (let dir = process.argv[1]; ; dir = dirname(dir)) {
+      const file = join(dir, 'package-lock.json')
+      if (fs.existsSync(file)) {
+        const packages = JSON.parse(fs.readFileSync(file, 'utf8')).packages || {}
+        let entry = packages['node_modules/@qijenchen/design-system']
+        if (entry && entry.link) entry = packages[entry.resolved]   // the design system's own repo: a workspace link
+        if (entry && entry.version) { console.log(entry.version); break }
+      }
+      if (process.argv[2] === 'here' || dir === dirname(dir)) break
+    }" "$1" "$2"
+}
+if [ -n "$REPO" ]; then V="$(ds_version "$(cd "$REPO" && pwd)" here)"; else V="$(ds_version "$SKILL" up)"; fi
 cd "$WD/video"
-if [ -f package-lock.json ] && [ "$relock" = 0 ]; then
-  npm ci --no-audit --no-fund --loglevel=error
-else
+CUR="$(node -p "require('./package.json').dependencies['@qijenchen/design-system'] || ''")"
+if [ -n "$V" ] && [ "$V" != "$CUR" ]; then
+  npm pkg set "dependencies.@qijenchen/design-system=$V"
+  echo "engine uses @qijenchen/design-system $V (the version locked by ${REPO:-the repo this skill is in})"
+  # adds the design system on top of the shipped lock: every other engine package stays at its locked version
   npm install --no-audit --no-fund --loglevel=error
+else
+  [ -n "$V$CUR" ] || echo "no @qijenchen/design-system in ${REPO:-the repo this skill is in}: swap the tokens @import in video/src/styles.css for that product's own (references/edit.md)"
+  if [ -f package-lock.json ]; then npm ci --no-audit --no-fund --loglevel=error; else npm install --no-audit --no-fund --loglevel=error; fi
 fi
 echo "ready: $WD"
 echo "  engine:  cd $WD/video && npx vite --port 5190 --strictPort   (background; restart it when stills fail)"

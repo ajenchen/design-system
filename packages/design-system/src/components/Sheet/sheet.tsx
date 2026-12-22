@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from "react"
 import * as SheetPrimitive from "@radix-ui/react-dialog"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -135,7 +134,7 @@ interface SheetContentProps
   width?: number
 }
 
-// AutoFocus canonical(對齊 Dialog / Material / Polaris)— 見 dialog.tsx handleOpenAutoFocus 註解
+// AutoFocus canonical(對齊 Dialog)— 見 dialog.tsx handleOpenAutoFocus 註解
 /** @internal DS 預設 open-focus(首個 body 互動元素)。2026-10-01 起 SheetContent 會**組合** consumer 的 onOpenAutoFocus(consumer 先跑、
  *  沒擋預設才走這支),不再被 `{...props}` 整支蓋掉;自訂前置行為(記下開啟者等)後仍可 import 接力呼叫。
  *  比對只住 lib/focus-after-trigger.ts `firstOpenFocusTarget`(Dialog / Popover 同一支):排除停用(含 `aria-disabled="true"`:忙碌 / 握著焦點時被停用的

@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
@@ -71,7 +70,7 @@ export interface AlertProps
   endContent?: React.ReactNode
   /**
    * 顯示關閉鈕(預設 true)。**需同時傳 `onDismiss` 才會渲染 X** — Alert 是 controlled-only
-   * (不自我移除),無 handler 的 X 是死按鈕(2026-07-05 D4;對齊 Polaris Banner / Ant Alert)。
+   * (不自我移除),無 handler 的 X 是死按鈕(2026-07-05 D4)。
    * 條件判斷 SSOT 在 Notice(notice.tsx `showDismiss`),Alert 原樣 forward。
    */
   dismissible?: boolean
@@ -103,7 +102,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
     const isSolid = appearance === 'solid'
     const iconClassName = !isSolid ? SUBTLE_ICON_COLOR[variant] : undefined
 
-    // ── Live region 由 wrapping consumer 擁有(WAI-ARIA + Atlassian / Polaris / Material 共識) ──
+    // ── Live region 由 wrapping consumer 擁有 ──
     // Alert 是 outer host —— 自己擁有 role + aria-live;Notice(inner layout)不再帶 role,
     // 避免 nested live region 造成 screen reader 重複朗讀。
     // - error / warning → role="alert" + aria-live="assertive"(中斷,使用者必須立刻知道)

@@ -1,5 +1,4 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
-// @anatomy-exempt: Item Anatomy pattern spec 的教學 story,使用 raw <table> 呈現 token/align/primitive 對照表(類似 Figma inspect)。DataTable 的密度 / row 交互行為不適合純文件靜態對照;此為 pattern 自身 anatomy 檔,屬合理例外。
+// @anatomy-exempt: Item Anatomy(packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md)的教學 story,使用 raw <table> 呈現 token/align/primitive 對照表。DataTable 的密度 / row 交互行為不適合純文件靜態對照;此為 pattern 自身 anatomy 檔,屬合理例外。
 // @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#ListBody(「分享名單:角色選擇器與移除確認」的分享對話框:觸發鈕 + 標頭 + 主體照這一則;不放頁尾,關閉靠標題列 ×,BL-448)
 import type { Meta } from '@storybook/react-vite'
 import { useId, useRef, useState } from 'react'

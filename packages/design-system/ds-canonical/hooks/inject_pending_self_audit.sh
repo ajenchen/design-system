@@ -153,8 +153,7 @@ fi
 
 # ── Read prune-chain-trigger signal(2026-05-27 v2 ship per user directive)──
 # check_audit_post_report_validator.sh emit signal to validator jsonl when audit
-# completes with retire candidates(audit-prompts coverage < 100% OR @benchmark-
-# unverified-blanket > 0 OR design-system-audit Phase 4.5 9-trigger conditions met).
+# completes with retire candidates(audit-prompts coverage < 100% OR design-system-audit Phase 4.5 trigger conditions met).
 # Without this handler the signal is half-shipped — emitted but no one listens.
 if [ -f "$AUDIT_VALIDATOR_LOG" ]; then
   PRUNE_SIGNAL=$(awk -v cutoff="$LAST_TS" '

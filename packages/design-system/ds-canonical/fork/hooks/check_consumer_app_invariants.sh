@@ -15,7 +15,8 @@
 # @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」 sha:3de9e8b6b0cf
 # @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Consumer 紀律 「❌ 禁:`sidebar={<div>...</div>}`(應傳 `<Sidebar>` primitive,確保視覺 SSOT」 sha:bba0b8aaa033
 # @implements-reviewed 2026-12-11: 同段 AppShellAside 標頭那條 ❌ 改成「分頁走 `tabsSlot`、右側操作走 `actions`」(BL-427,原本禁標頭放 actions);本檔宣告的是同段「slot 必餵 DS 元件」那條(sidebar / aside 不准餵 raw div),判定不用改
-# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「也不再用 `<Separator>` 畫 action region 群組線」 sha:3e3b9b6e0abe
+# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「也不再用 `<Separator>` 畫 action region 群組線」 sha:4e2247959f3a
+# @implements-reviewed 2026-12-22: action-bar.spec.md 這版把沒有來源的產品先例拿掉(BL-025):「分隔線幾何」不再寫「inset 分隔區塊內相關內容」那句轉述、共用邊那條不再列「Chakra `Group attached`」這些名字;改後的句子「等長於控件的線全屬**控件內部接縫**——線就是控件自己的邊框,與群組分隔線是不同問題」「語意依據:Fluent」「block dividers → strict distinction;inset → imply closer relationships」「工具列的兩個 action 群是同列近親 → 屬 inset 定義域」只講依據;線長、置中、禁止寫法三條規則一字未改,判定不用改
 # @implements packages/design-system/src/components/Separator/separator.spec.md#Consumer 手動放 → Separator 元件 「旁邊是按鈕的 action region 群組線不在此列,用 `<ButtonDivider />`」 sha:e792911cd32f
 # @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#兩欄 dialog 組合 canonical 「**各欄自帶 `<ScrollArea>` 獨立捲動**——禁兩欄共用單一 ScrollArea / 共用一條捲軸」 sha:0caba9cfe7f6
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「產品頁的第一層依資料夾區分。」 sha:a5be2a4f78e9
@@ -30,7 +31,8 @@
 # @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「(1) chevron = **title 後的 suffix inline action**(非 prefix、非獨立按鈕群)」 sha:fcd863ce786f
 # @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),item-anatomy.spec.md#Row primitives 必須共用的規格 規範字沒變,判定不用改;改到的字:「- **Row header 計數 suffix**(2026-07-08 WM 戰役 codify,原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269):分組標題帶總數時 = **標題靠左、純數字靠右**(space-between,即 suffix slot 位置 `ml-auto`)。」「- **可收合 section header 組合 canonical**(2026-07-08 R3-7 原記拍板(查無原話 —— 2026-12-19 改標 AI 推導,BL-269)+ 2026-07-10 codify 進 DS;**組合非元件** — SectionHeader 留產品客製,但 layout 全消費本 canonical):(1) chevron = **title 後的 suffix inline action**(非 prefix、非獨立按鈕群);(2) 可選 description 與 title 間距用 `--item-gap-label-desc-*` token;(3) endSlot(操作鈕)只有 title 一行時垂直置中;(4) 同構標題列 ≥ 2 份必抽共用元件(WM `SectionHeader.tsx` 錨例 — Description / Attachments / Child work items 三份同構收斂)。」
 # @implements-reviewed 2026-12-10: 「Row primitives 必須共用的規格」只改兩處文字(BL-383 漂移包 7):水平 padding 改指 `--item-px` 那一節(不再寫 px-3 / sidebar 字面值)、permanent transparent 改成「底色只在 state 出現,不圓」(列本來就不圓,畫面不變);本檔引用的分組標題 / chevron 兩句一字未改,判定不用改
-# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#Search 的角色判斷 「過濾當前視圖的資料 | **業務** | Data table / Kanban / list 的搜尋框，和 filter / sort / group 同類」 sha:a8cc45f5c93a
+# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#Search 的角色判斷 「過濾當前視圖的資料 | **業務** | Data table / Kanban / list 的搜尋框，和 filter / sort / group 同類」 sha:2349b5699fe9
+# @implements-reviewed 2026-12-22: action-bar.spec.md「Search 的角色判斷」只把舉例從「Gmail 陷阱」改成「信箱陷阱」(BL-025:沒有來源的產品名拿掉);改後是「**信箱陷阱**：信箱的核心任務是處理信件，但 header search 點擊結果後跳去那封信——是 wayfinding，是**工具**」;工具 / 業務的判準表沒變,判定不用改
 # @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「`indicator="switch"` 開關外觀 = 單獨一個即時生效的設定(全寬顯示)」 sha:823163ebc07d
 # @implements-reviewed 2026-12-12: 段內「`badge` 傳達該 tab 底下的計數」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
 

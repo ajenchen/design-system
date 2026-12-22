@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // ── 消費的 SSOT ──
 // - patterns/element-anatomy/element-anatomy.spec.md(Field 家族邊界)
 // - components/Field/field-wrapper.tsx(field-height token via h-field-{sm,md,lg})
@@ -19,24 +18,24 @@ import type { SizingMode } from '@/design-system/components/Field/field-types'
  * - 命名 idiom 一致:與 ButtonGroup 共享 <X>Group 命名(X = field control);但**機制不同** — ButtonGroup 是 gap 分離群組(flex gap-2),本元件才是 border-collapse 接合(負 margin 重疊 border)
  * - 不撞 RadioGroup/CheckboxGroup(那是 1-question 多 options semantic group)
  *
- * **Behavior canonical**(verified Ant compact-item.ts L21-58):
+ * **Behavior canonical**(出處見 field-control-group.spec.md):
  * - 子 controls 保留自身 border + radius;不 strip
- * - 鄰接子用負 margin 重疊 border(Bootstrap 也用此手法,並用 z-index 確保 focus 在最上層;本元件 2026-11-13 起同向,見下方 z-index 那一條)
+ * - 鄰接子用負 margin 重疊 border(用 z-index 確保 focus 在最上層,見下方 z-index 那一條)
  * - first child 只留左 radii / last child 只留右 radii / middle 全 0 radii
- * - z-index:default 2 / hover 3(到這裡與 Ant 同值)/ focus-within|自己的浮層開著(data-field-open)4(比滑過高一層,2026-11-13 起;
- *   Ant 沒有這一層 —— 規則與來源住 field-control-group.spec.md「States」)/ disabled 0
- * - Container `display: inline-flex`(Ant default)/ `width="fill"` → `display: flex; width: 100%`
- *   (2026-11-15 前叫 `block`,名字借自 Ant Space.Compact;「尺寸:甲」起全 DS 的撐滿只叫 `width="fill"`,`block` 已移除)
+ * - z-index:default 2 / hover 3 / focus-within|自己的浮層開著(data-field-open)4(比滑過高一層,2026-11-13 起;
+ *   規則與來源住 field-control-group.spec.md「States」)/ disabled 0
+ * - Container `display: inline-flex`(預設)/ `width="fill"` → `display: flex; width: 100%`
+ *   (2026-11-15 前叫 `block`;「尺寸:甲」起全 DS 的撐滿只叫 `width="fill"`,`block` 已移除)
  *
  * **Size**(FCG 不擁有 size API；不傳遞 size 給 children,無 Context Provider / 無 cloneElement;見 spec「Size」段):
  * - children 尺寸完全由 child 自己決定;FCG 只負責 border-collapse 接合(border / radius / z-index)
  * - Mode A:整個 FieldControlGroup 包進 Field 當 control slot,children 各自讀外層 `<Field>` 的 context size(是 Field 的 context,不是 FCG 的)
  * - Mode B:standalone 用,逐一給每個 child 設 `size`
  *
- * **Width 配置**(Ant Space.Compact W-A canonical):
+ * **Width 配置**(W-A):
  * - 子 controls 自管寬度:固定寬用欄位自己的 `width={數字}`(2026-11-15「尺寸:甲」;不要再寫 `className="!w-[…]"` 硬蓋)、
  *   吃剩下的空間用 `flex-1`
- * - FieldControlGroup 不另開 Cell wrapper(避免 indirection,符合 Ant idiom)
+ * - FieldControlGroup 不另開 Cell wrapper(避免 indirection)
  *
  * **使用範例**:
  * ```tsx
@@ -77,14 +76,14 @@ const FieldControlGroup = React.forwardRef<HTMLDivElement, FieldControlGroupProp
     return (
       <div
         ref={ref}
-        // ── Ant compact-item 機制(verified):
+        // ── 接合機制:
         //   [&>*]:relative — 子套 relative 才能 z-index 生效
-        //   [&>*]:z-[2] — default z 2(Ant 同值)
+        //   [&>*]:z-[2] — default z 2
         //   [&>*+*]:-ml-px — 鄰接子 margin-left -1px 重疊 border
-        //   滑過 → z 3(Ant 同值)。聚焦 / 自己的浮層開著 → z 4,比滑過高一層 —— 這一層**不是** Ant 的(Ant 把滑過、聚焦、按下放同一層 3);
-        //   只把聚焦那一格抬到最高的是 Bootstrap input-group 與 Polaris Connected(連結與規則住 field-control-group.spec.md「States」)
-        //   first/middle/last radii:對齊 Ant compactItemBorderRadius L67-92
-        // ── Children 自管 width(W-A,Ant idiom);Group 自身僅控制 border/radius/z-index 接合機制
+        //   滑過 → z 3。聚焦 / 自己的浮層開著 → z 4,比滑過高一層:
+        //   只把聚焦那一格抬到最高(連結與規則住 field-control-group.spec.md「States」)
+        //   first/middle/last radii:只有外側兩端留圓角
+        // ── Children 自管 width(W-A);Group 自身僅控制 border/radius/z-index 接合機制
         className={cn(
           width === 'fill' ? 'flex w-full' : 'inline-flex',
           'items-stretch',
@@ -121,7 +120,7 @@ const FieldControlGroup = React.forwardRef<HTMLDivElement, FieldControlGroupProp
           //   ✓ 用 SEMANTIC `--border-opaque`(視覺等同 --border 但不跟 bg compositing)
           //   v6 直接消費 primitive `--color-neutral-5-opaque` 違反 token 4 規則「禁 primitive 色名作 utility」,
           //   v7 升 semantic alias `--border-opaque` 在 semantic.css(其 primitive 後盾仍是 neutral-5-opaque)
-          //   → 對齊 Ant Design colorBorderSecondary solid idiom(table 外框 / row divider 用 solid,跟 input alpha border 視覺層級分)
+          //   → table 外框 / row divider 用 solid,跟 input alpha border 視覺層級分
           //   → 解決 alpha border 在 grey bg 上 composite 略深 perception(physical 對比問題)
           '[&>*[data-field-mode="disabled"]]:border-[var(--border-opaque)]',
           className,

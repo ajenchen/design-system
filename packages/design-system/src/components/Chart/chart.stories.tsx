@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
   Area,
@@ -42,7 +41,7 @@ type Story = StoryObj
 
 // ── Sample data ──────────────────────────────────────────────────────────────
 
-// 月營收(對標 Stripe dashboard)— Bar chart
+// 月營收— Bar chart
 const revenueData = [
   { month: '7 月', revenue: 128400 },
   { month: '8 月', revenue: 154200 },
@@ -72,7 +71,7 @@ const responseTimeConfig = {
   p95: { label: 'p95', color: 'var(--chart-5)' },
 } satisfies ChartConfig
 
-// 流量來源(對標 Google Analytics)— Donut chart
+// 流量來源— Donut chart
 const trafficSourceData = [
   { source: 'organic', visitors: 4820, fill: 'var(--color-organic)' },
   { source: 'direct', visitors: 2340, fill: 'var(--color-direct)' },
@@ -87,7 +86,7 @@ const trafficSourceConfig = {
   referral: { label: '外部引薦', color: 'var(--chart-4)' },
 } satisfies ChartConfig
 
-// 部門支出堆疊(對標 Notion workspace analytics)— Stacked area chart
+// 部門支出堆疊— Stacked area chart
 const departmentExpenseData = [
   { month: '1 月', engineering: 42, marketing: 18, operations: 12 },
   { month: '2 月', engineering: 45, marketing: 22, operations: 14 },

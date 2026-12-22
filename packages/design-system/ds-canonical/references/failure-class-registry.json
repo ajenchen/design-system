@@ -2198,6 +2198,7 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/ds-canonical/skills/product-story-film/SKILL.md#新片流程","sha":"3533073dd236","reason":"只有文字:選題、寫腳本、拍、剪的順序由 AI 照做。其中「準備」那一步的 init_project.sh(引擎用產品鎖的設計系統版本、依鎖檔安裝)由同技能的 scripts/tests/test_init_project.sh 端到端驗,CI 的 verify-static 每次跑。"},
   {"ref":"packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查","sha":"55fde770b24e","quote":"清單是私密的,只在私有 repo 的 Actions secret;本 repo 不放清單、不寫出是哪些字,結果只看第幾條與位置,命中就直接改掉。","reason":"改掉命中的地方由寫的人做,推送前的檢查只指出位置。本 repo 沒有清單,所以也沒有東西能驗有沒有把字寫出來。"},
   {"ref":"packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查","sha":"55fde770b24e","quote":"- 範本、npm 套件、Storybook 都由 main 的同一個 commit 產生,不另掃;跳過檢查或從網頁貼上去的,由私有 repo 的定時掃描找出來。","reason":"定時掃描在私有 repo,本 repo 看不到它的結果,由擁有者收通知。"},
   {"ref":"packages/design-system/src/components/CircularProgress/circular-progress.spec.md#Do / Don't","sha":"0c5bc9c77f57","quote":"- 不要自行替圖示加上 `animate-spin` 來表示載入中。需要獨立的載入指示時，使用 `CircularProgress` 並省略 `value`。","reason":"範例審查時，先看是否需要獨立的載入指示，再核對元件與 value 的用法。A.3 會攔截手寫的全版載入遮罩，未檢查任意圖示上的旋轉動畫或進度值。"},

@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { Slot } from "@radix-ui/react-slot"
@@ -150,7 +149,7 @@ interface DialogContentProps extends Omit<React.ComponentPropsWithoutRef<typeof 
    * 其餘一切被抑制(原生 `inert`,不支援時退回 `aria-hidden`)。不傳 = 行為與過去完全相同。
    *
    * 為什麼是「節點清單」而不是 `modality: 'partial'`:`partial` 不說「對誰部分」就沒有意義
-   * (跨模型審查 2026-09-08 的指正)。世界級前例是 Chakra 的 `persistentElements`。
+   * (跨模型審查 2026-09-08 的指正)。
    *
    * **本元件不認識 agent**:誰要保留由呼叫端決定,DS 元件不被產品概念汙染。
    * 用途來自 agent 原則 v14 條 A/B(有 URL 的內容與 agent 並列可操作),
@@ -324,10 +323,10 @@ const DialogContent = React.forwardRef<
       ref={composedRef}
       // Density:**全繼承 page**(layout-space + ui-size 都不自鎖)。2026-06-16 定論(撤回本 session 一度加的
       // data-layout-space="lg"):density.spec 第 10 行親自定義 layout-space 管「dialog body padding」——
-      // Dialog 鎖死它 = override 自家 dial 對它點名要管的對象失效 = 自相矛盾。有同類 padding-density dial 的
-      // 世界級(SAP Fiori syncStyleClass / AWS Cloudscape「all view types」)都讓 modal 跟 page dial 走、不鎖固定 tier。
+      // Dialog 鎖死它 = override 自家 dial 對它點名要管的對象失效 = 自相矛盾。
+      // 所以 modal 跟 page dial 走、不鎖固定 tier。
       // 效果:md page → body px-loose 16 / header py-tight 12(header 48);lg page → 24 / 16(header 56),隨 page。
-      // 「modal 要寬鬆」需求在 lg 階自然滿足(Polaris modal 16 = 世界級下限,證明 md 16 合格);「button 不撐高
+      // 「modal 要寬鬆」需求在 lg 階自然滿足;「button 不撐高
       // header」由 ui-size 繼承 page 解決(button=page sm),與 layout-space 鎖不鎖無關 → 故不需鎖。
       // data-dialog-height:高度軸給樣式認(layoutSpace.css:hug 的主體只放一個 Empty → 上下各 bottom;fill 照舊置中 —— empty.spec.md「垂直定位」判準第 1 條)
       data-dialog-height={height}
@@ -350,10 +349,10 @@ const DialogContent = React.forwardRef<
         "outline-none",
         // 進出場 = 從中心淡入 + 輕微縮放,**不位移**(dialog.spec.md「動畫」段;何時播 / 時長 / 曲線 / 收尾 / reduced-motion 由
         // surfaceMotion 消費 --motion-duration-surface / --motion-easing-enter / --motion-easing-exit,這裡只寫幾何)。
-        // 2026-09-09 user 抓到 dialog 從左上角飛到中間:shadcn v3 時代的 `slide-in-from-left-1/2 slide-in-from-top-[48%]`
+        // 2026-09-09 user 抓到 dialog 從左上角飛到中間:早期抄來的 `slide-in-from-left-1/2 slide-in-from-top-[48%]`
         // 是為了在 keyframe 的 `transform` 裡重寫置中位移(v3 的 -translate-x-1/2 也走 transform,會被 keyframe 蓋掉);
         // Tailwind v4 的 -translate-x-1/2 改寫進獨立的 `translate` 屬性,不再被 keyframe 蓋掉,兩者相加 = 第一幀
-        // 中心落在視窗中心左 w/2、上 0.48h 處(實測 -240px / -90.72px)。shadcn v4 版本已把這兩組 class 拿掉。
+        // 中心落在視窗中心左 w/2、上 0.48h 處(實測 -240px / -90.72px)。這兩組 class 已拿掉。
         // 閘:scripts/gates/browser/dialog-coexistence-invariant.mjs「進場第一幀」(靜態禁同用 + 第一幀幾何 + 對照組)。開著換寬(`width` 換檔)= surfaceResizeMotion:250ms 兩頭緩、中心不動,打開那一下不過渡、減少動態下直接換(dialog.spec.md「動畫」表「開著換寬」列;產品只改 `width`)。
         surfaceMotion, surfaceResizeMotion,
         "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0",
@@ -478,8 +477,7 @@ DialogHeader.displayName = "DialogHeader"
 // 範例 = dialog.stories.tsx「選擇標籤」(2026-12-11 前這裡的範例把 px-loose rounded-md 寫在單列 MenuItem,BL-410 同族)。
 // **rationale**:flush 只為 list-only body 省一行 className,但 (a) 多一個 row(search / banner)
 // 就破功 → 保留 chrome padding 反而更穩,(b) 加新 variant 不解決底層脆弱(consumer 仍要管 list py
-// 與列的左右內距),反而把 1 個 surface decision 拆兩 API。世界級主流(Material/Atlassian/Mantine/
-// shadcn)無 universal LayoutBody flush variant,Polaris flush API 只用於極窄 scope。
+// 與列的左右內距),反而把 1 個 surface decision 拆兩 API。
 // 詳 `tokens/layoutSpace/layoutSpace.spec.md`「List-as-region in overlay body」節
 // `className` forward 到 **inner content div**(非外層 ScrollArea wrapper)——
 // consumer `<DialogBody className="flex flex-col gap-X">` 期望作用於 children 排列;

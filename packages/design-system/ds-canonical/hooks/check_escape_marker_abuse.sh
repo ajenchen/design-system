@@ -29,7 +29,7 @@
 #   - @anatomy-exempt:     (story-rules escape)
 #   - @anatomy-exempt-next:(story-rules per-line escape)
 #   - @benchmark-unverified: (M22 cite)
-#   - @benchmark-citation-allow / @benchmark-unverified-blanket (M22 file-level cite escapes)
+#   - @benchmark-citation-allow (M22 file-level cite escape)
 #
 # Threshold:≥3 distinct markers OR ≥5 total occurrences in same file → 超過額度
 #   (2026-11-27 r72 起:超過額度 = 每個標記都要具體理由,做到就放行;見檔頭)。

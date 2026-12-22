@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // @anatomy-rationale:
 //   SizeMatrix N/A — Chart 寬度由 ResponsiveContainer 自動填滿父層,高度由
 //     consumer className 決定(無離散 size tier)。資料密度由 categorical token
@@ -41,7 +40,7 @@ export default meta
 type Story = StoryObj
 
 // ── Sample data ────────────────────────────────────────────────────────────
-// 真實業務場景:六個月網站流量(對標 Vercel Analytics dashboard)
+// 真實業務場景:六個月網站流量
 
 const visitorData = [
   { month: '1 月', desktop: 186, mobile: 80 },
@@ -57,10 +56,10 @@ const visitorConfig = {
   mobile:  { label: '行動版',  color: 'var(--chart-2)' },
 } satisfies ChartConfig
 
-// 訂閱方案分布(對標 Stripe dashboard)
+// 訂閱方案分布
 const subscriptionData = [
   // nameKey='tier' 的值必須等於 subscriptionConfig 的 key(小寫);顯示標籤由 config.label 提供
-  //   (shadcn pie canonical:data 的 nameKey 欄位 = 小寫 config key,如 { browser: 'chrome' })。
+  //   (data 的 nameKey 欄位 = 小寫 config key,如 { browser: 'chrome' })。
   //   曾用大寫 'Free' → getPayloadConfig 以 'Free' 查 config 落空 → 圖例標籤全空(2026-07-13 修)。
   { tier: 'free',       users: 820, fill: 'var(--color-free)' },
   { tier: 'pro',        users: 340, fill: 'var(--color-pro)' },

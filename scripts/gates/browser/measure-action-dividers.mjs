@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「**線長 = 所在那一列「最高元件」的高度 − 內縮 8px,不短於地板 16px,垂直置中**」 sha:3e3b9b6e0abe
+ * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「**線長 = 所在那一列「最高元件」的高度 − 內縮 8px,不短於地板 16px,垂直置中**」 sha:4e2247959f3a
+ * @implements-reviewed 2026-12-22: action-bar.spec.md 這版把沒有來源的產品先例拿掉(BL-025):「分隔線幾何」不再寫「inset 分隔區塊內相關內容」那句轉述、共用邊那條不再列「Chakra `Group attached`」這些名字;改後的句子「等長於控件的線全屬**控件內部接縫**——線就是控件自己的邊框,與群組分隔線是不同問題」「語意依據:Fluent」「block dividers → strict distinction;inset → imply closer relationships」「工具列的兩個 action 群是同列近親 → 屬 inset 定義域」只講依據;線長、置中、禁止寫法三條規則一字未改,判定不用改
  * measure-action-dividers.mjs — action region 分隔線的**像素量測**驗證(M32:量真像素,不驗屬性存在)。
  *
  * 幾何 SSOT = `packages/design-system/src/patterns/action-bar/action-bar.spec.md`「分隔線幾何」:

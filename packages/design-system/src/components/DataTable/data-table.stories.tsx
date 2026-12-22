@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // same-row-mixed-allow: file 含 toolbar Button iconOnly + row ItemInlineActionButton,但兩者在不同 row(toolbar 跟 panel row 分離)
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -351,9 +350,9 @@ export const ColumnResize: Story = {
 }
 
 /* ── 欄拖曳重排 — enableColumnReorder + columnDef.meta.locked ──
-   對齊 Notion / Linear / Airtable 設計準則:header 任一 reorderable cell 可拖,
+   設計準則:header 任一 reorderable cell 可拖,
    drop indicator 在 target column 邊緣。SKU 標 `meta.locked=true` 鎖定不可拖,亦不可
-   接受 drop(Notion 「primary column」pattern)。System column(__select__)永遠鎖。
+   接受 drop(主欄固定在最前)。System column(__select__)永遠鎖。
    Pinned column 仍可 reorder 但只在自己 region 內(left/center/right 不跨 region)。 */
 export const ColumnReorder: Story = {
   name: '欄位拖曳重排',
@@ -1415,7 +1414,7 @@ export const OpenableTitleProbe: Story = {
 }
 
 // ── 標題欄字前的前置節點(meta.getRowStartContent;0.1.0-beta.160 BL-201;data-table.spec.md「可開啟的文字欄」的「前置節點」)──
-// 產品待辦清單:每一筆的類型圖示在標題字前、同一格(Jira / Linear 的工作項清單、Notion 資料庫標題欄字前的頁面圖示同類)。
+// 產品待辦清單:每一筆的類型圖示在標題字前、同一格。
 // 前置節點在開詳情的連結裡(點它 = 開、單色圖示跟著連結色);打字狀態不畫(link-input.spec.md「值的前綴圖示」);換不換行照 meta.wrap。
 // 前置節點裡放什麼(類型方塊的規格)另見待辦 BL-010,這裡用線性圖示示意。scripts/gates/browser/data-table-link-cell-invariant.mjs L13 量「量測頁」那一則。
 interface BacklogItem { id: string; kind: 'bug' | 'story' | 'task'; title: string; status: string; summary: string }
@@ -1605,7 +1604,7 @@ export const NoFocusableHeaderProbe: Story = {
 //   1. `inlineEdit` — base inline edit
 //   2. `experimentalSpreadsheetOverlay` — hover/selected/range overlay layer(Contract 8 「one
 //      geometry owner, two paint owners」)
-//   3. `spreadsheetMode` — Excel-like cell selection: click 1=select / click 2=edit /
+//   3. `spreadsheetMode` — 試算表式選格: click 1=select / click 2=edit /
 //      Shift+click=range / ArrowKeys=nav
 //   4. `experimentalActiveEditorController` — portal Field active editor(Slice D Step 5 D.3,
 //      cell 永遠 mode="view" SSOT preserved + portal host renders mode="edit")
@@ -1718,8 +1717,6 @@ export const SpreadsheetCursorContract: Story = {
 // 14px text-error 在 view content 下方,gap-1 spacing。Edit cell 自動 clear visual error。
 // Multi-error 用 array → ul li 分行。aria-describedby + aria-invalid for AT。
 //
-// 對齊 AG Grid `cellClassRules='ag-cell-error'` + Material X-DataGrid `errorMessage` cell prop +
-// Airtable record validation idiom。
 // 錯誤訊息要跟那一格的資料對得上(之前 PRD-001 名稱明明有值卻報「不可為空白」、PRD-002 數量 112 卻報「必須 ≥ 0 / 目前小數」):
 // 資料使用會出錯的值 —— PRD-001 名稱空白、PRD-002 數量 -2.5
 const CELL_ERROR_SAMPLE: EditableProduct[] = editableSampleData.map((p) =>
@@ -1919,7 +1916,7 @@ export const NestedRowsExpanderHoverState: Story = {
 /* ── 巢狀 row × 拖曳重排(tree-table drag)──
    Tree drag 設計準則(2026-05-06 v14.7,對齊 spec.md「Cross-parent drop 禁止」)
    - **Top-level rows**:有 drag handle(absolute pinned to row left edge),可拖重排
-   - **Sub-rows**(`row.depth > 0`):**無 handle**,不可拖(設計保守對齊 Notion)
+   - **Sub-rows**(`row.depth > 0`):**無 handle**,不可拖(設計保守)
    - **Cross-parent drop**:過濾,顯 invalid signal(handle cursor `not-allowed`)
    - **Drop indicator**:水平 2px primary line(top/bottom)— 主檔對齊 TreeView */
 export const NestedRowsWithDrag: Story = {
@@ -2324,8 +2321,7 @@ export const VirtualScroll: Story = {
 }
 
 /* ── L2 Selection — DataTable + BulkActionBar inline composition(canonical) ──
-   保留 toolbar 功能(filter / sort / search 在選取期間仍可用)— 對齊 Linear / Notion /
-   Apple Mail / iOS Files / ref 圖 additive 派
+   保留 toolbar 功能(filter / sort / search 在選取期間仍可用)— ref 圖的 additive 派
 
    排版設計準則(本 showcase):
    - Toolbar:左 search input / 右 ops 群(action-bar.spec.md 七「搜尋框」;世界級出處在該檔,這裡不重抄)
@@ -2398,7 +2394,7 @@ export const WithBulkActions: Story = {
               這一列沒有會收的項目(ToolbarItem):篩選 / 排序 / 欄位顯示是只有圖示的工具、主按鈕保留字(action-bar.spec.md 第七節「末端溢出的操作列」第 2、3 條),
               空間不夠時只有搜尋框縮到下限(同節「搜尋框 / 標題」表「空間連下限都放不下」)。 */}
           <Toolbar aria-label="商品操作">
-            {/* L3 Filter:global panel(ClickUp / Airtable / Notion 派 — flat conditions MVP)
+            {/* L3 Filter:global panel(flat conditions MVP)
                 pressed prop:套用條件後 trigger 維持 active 視覺(toggle pressed,Button 設計準則) */}
             <Popover open={filterOpen} onOpenChange={setFilterOpen}>
               <PopoverTrigger asChild>
@@ -2415,7 +2411,7 @@ export const WithBulkActions: Story = {
                 />
               </PopoverContent>
             </Popover>
-            {/* L3 Sort:global panel(Notion-style 多欄條件)
+            {/* L3 Sort:global panel(多欄條件)
                 pressed prop:套用條件後 trigger 維持 active 視覺 */}
             <Popover open={sortOpen} onOpenChange={setSortOpen}>
               <PopoverTrigger asChild>
@@ -2431,7 +2427,7 @@ export const WithBulkActions: Story = {
                 />
               </PopoverContent>
             </Popover>
-            {/* L3 column visibility:Popover panel(對齊 Notion / Airtable column-settings panel)
+            {/* L3 column visibility:Popover panel
                 標題 / search input / column list with Checkbox / Show all
                 drag-reorder 留 A.4(跟 column reorder 一起做)*/}
             <Popover>
@@ -2980,7 +2976,7 @@ const ISSUE_SORT_COLUMNS = [
   issueCol.accessor('dueDate', { header: '到期日' }),
   issueCol.accessor('updatedAt', { header: '更新時間' }),
 ]
-/** Jira 篩選器「我的未解決問題」存檔時的排序:優先級 降冪 → 到期日 升冪 */
+/** 篩選器「我的未解決問題」存檔時的排序:優先級 降冪 → 到期日 升冪 */
 const SAVED_FILTER_SORTING: SortingState = [{ id: 'priority', desc: true }, { id: 'dueDate', desc: false }]
 const SORT_SECTION_WIDTH = 'w-full max-w-[480px]'
 
@@ -3023,7 +3019,7 @@ const ISSUE_VISIBILITY_COLUMNS = ISSUE_SORT_COLUMNS.map((c) => ({ id: c.accessor
 const ISSUE_COLUMN_IDS = ISSUE_VISIBILITY_COLUMNS.map((c) => c.id)
 /** 「鍵值」永遠在第一欄、不能收起也不能拖(同產品工具列那則的 SKU) */
 const ISSUE_LOCKED_COLUMNS = ['key']
-/** Jira 專案管理員為議題清單設的預設欄位:「更新時間」預設不顯示(寫法同 visibility:沒寫 = 顯示) */
+/** 專案管理員為議題清單設的預設欄位:「更新時間」預設不顯示(寫法同 visibility:沒寫 = 顯示) */
 const ISSUE_DEFAULT_VISIBILITY: Record<string, boolean> = { updatedAt: false }
 
 export const ColumnVisibilityPanelStates: Story = {
@@ -3271,13 +3267,13 @@ export const FilterPanelLabelsAndLimit: Story = {
   },
 }
 
-/* ── 列拖曳重排(Jira-style + 3-panel pinned columns)──────────────────────
-   enableRowDrag + onRowReorder 整合範例(v3 Jira 設計準則):
+/* ── 列拖曳重排(3-panel pinned columns)──────────────────────
+   enableRowDrag + onRowReorder 整合範例(v3 設計準則):
    - handle 浮在 row 左緣(fixed-position;Button tertiary iconOnly xs = elevated chip)
    - 不佔 column 空間 — table 看起來乾淨,沒有預留拖曳欄位
    - hover row → handle 浮現(JS 控 opacity)
    - 拖曳 row → @dnd-kit/core useDraggable + useDroppable(v15.0 Path B);放下 → onRowReorder(sourceId, targetId, 'before' | 'after')
-   - consumer 自管 data array mutation(同 Notion / Airtable / Linear pattern)
+   - consumer 自管 data array mutation
    - sort 啟用時 drag handle 自動 disabled + Tooltip 解釋
    - pinned-left + pinned-right 同時存在 → source 留原位,2px drop indicator 跨三 region 同步標示落點
      (per-region useDraggable / useDroppable,不 auto-shift) */
@@ -3636,7 +3632,7 @@ const STATUS_OPTIONS = [
   { value: 'cancelled', label: '取消' },
 ]
 
-// 狀態流轉:每一張單現在能切到哪些狀態(像 Jira 工作流:沒有流轉線的狀態不列在選單裡)。
+// 狀態流轉:每一張單現在能切到哪些狀態(沒有流轉線的狀態不列在選單裡)。
 // 完成的單只能重新開啟回到進行中、不能回到未開始;取消的單重新開啟回到未開始。
 // 狀態欄的 meta.getRowOptions 用它只列這一列能選的值;格子顯示、篩選、排序仍用整欄 STATUS_OPTIONS(data-table.spec.md「七、Column Type」依列可選項)。
 const STATUS_TRANSITIONS: Record<RoadmapItem['status'], RoadmapItem['status'][]> = {

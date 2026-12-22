@@ -15,6 +15,12 @@
 // @value-role: output-cap — 最多印幾行指名行(超過的併成「另有 N 項」),結束碼不看它
 export const ANNOTATION_LIMIT = 20
 
+/**
+ * 這一趟的報告檔名。矩陣(`--matrix`)另用一個檔名:排程在同一個 job 先跑像素比對、再跑矩陣,同名時失敗上傳的 artifact
+ * 只剩矩陣那份(diff: null),每個場景的像素差百分比不見(BL-320)。
+ */
+export const visualAuditReportFile = (matrix) => (matrix ? 'report-matrix.json' : 'report.json')
+
 /** GitHub workflow command 的資料段要跳脫 % \r \n(否則一行會被拆開或吃掉) */
 export function escapeWorkflowCommandData(text) {
   return String(text).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
@@ -71,13 +77,13 @@ export const inGitHubActions = (env = process.env) => env?.GITHUB_ACTIONS === 't
 /**
  * 項目 → 要印的行。最多 limit 行指名,其餘彙總一行。
  * @param {Array<{ name: string, kind: string, value: string }>} items
- * @param {number} [limit]
+ * @param {{ limit?: number, reportFile?: string }} [options]
  * @returns {string[]}
  */
-export function formatVisualAuditAnnotations(items, limit = ANNOTATION_LIMIT) {
+export function formatVisualAuditAnnotations(items, { limit = ANNOTATION_LIMIT, reportFile = visualAuditReportFile() } = {}) {
   const shown = items.slice(0, limit).map((it) => `::error title=visual-audit::${escapeWorkflowCommandData(`${it.name} ${it.kind} ${it.value}`)}`)
   if (items.length > limit) {
-    shown.push(`::error title=visual-audit::${escapeWorkflowCommandData(`另有 ${items.length - limit} 項未逐行列出(共 ${items.length} 項;全部在 report.json)`)}`)
+    shown.push(`::error title=visual-audit::${escapeWorkflowCommandData(`另有 ${items.length - limit} 項未逐行列出(共 ${items.length} 項;全部在 ${reportFile})`)}`)
   }
   return shown
 }
