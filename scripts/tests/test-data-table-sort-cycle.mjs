@@ -21,7 +21,7 @@
  *        沒給的鍵回預設」由 i18n-labels-override-invariant 量 —— 2026-12-01 前這裡驗的是面板自己的 `resolveDataTableSortManagerLabels`,已併掉)、
  *        13 個鍵每個都有被讀,而且原始碼的字串 / JSX 文字裡**沒有任何寫死的中文**(註解不算;拖曳播報的種類 2026-12-01 起傳 `'sort'`)。
  *        **⌄ 選單的項目**(2026-11-27,workspace H42;lib/column-menu.ts `columnMenuGroups` + sort-cycle.ts `columnMenuSortItems`):
- *        沒有任何項目不畫 ⌄、分隔線只在兩組之間、整張表 `enableColumnMenu={false}` 每一欄都不畫 ⌄(判定表 7,10 格);呼叫端觸發鈕與選單讀同一份清單、字走 tableLabels(labels → I18nProvider → 預設)、
+ *        沒有任何項目不畫 ⌄、分隔線只在兩組之間、整張表 `enableColumnMenu={false}` 每一欄都不畫 ⌄(判定表 7,10 格);逐欄關掉篩選 / 欄寬時選單、把手、篩選面板一起收起(判定表 8,10 格);呼叫端觸發鈕與選單讀同一份清單、字走 tableLabels(labels → I18nProvider → 預設)、
  *        播報與順位描述拿同一份 tableLabels、表頭不自己判項目出不出。瀏覽器裡畫出來的樣子由 data-table-multi-sort-invariant.mjs C 段量。
  *   紅: 判定表任一格與純函式輸出不符即 exit 1(判定表列的是**期望值**,不是抄輸出);
  *        `--selftest` 換上兩份修前的行為當對照組,判定表對每一份都必須抓到 ≥ 4 格不符,抓不到 = 判定表沒在驗這條規則 → exit 1:
@@ -412,6 +412,25 @@ let fail = runTables(real)
 fail += checkManagerLabels(real, readManagerSrc())
 fail += checkColumnMenu(realColumnMenuView)
 
+// ── 判定表 8:逐欄關掉的能力,⌄ 選單、欄寬把手與篩選面板都收起(2026-12-22;修前選單只看整張表,關掉篩選或欄寬的欄照樣列出那一項)──
+const COLUMN_SWITCH_TABLE = [
+  ['篩選:什麼都沒寫 → 可以', 'columnAllowsFilter', {}, {}, true],
+  ['篩選:enableColumnFilter: false → 收起', 'columnAllowsFilter', { enableColumnFilter: false }, {}, false],
+  ['篩選:meta.filterable: false → 收起', 'columnAllowsFilter', { meta: { filterable: false } }, {}, false],
+  ['篩選:整張表 enableColumnFilters: false → 收起', 'columnAllowsFilter', {}, { enableColumnFilters: false }, false],
+  ['篩選:整張表 enableFilters: false → 收起', 'columnAllowsFilter', {}, { enableFilters: false }, false],
+  ['篩選:關的是欄寬 → 不受影響', 'columnAllowsFilter', { enableResizing: false, meta: { resizable: false } }, {}, true],
+  ['欄寬:什麼都沒寫 → 可以', 'columnAllowsResize', {}, {}, true],
+  ['欄寬:meta.resizable: false → 收起', 'columnAllowsResize', { meta: { resizable: false } }, {}, false],
+  ['欄寬:enableResizing: false → 收起', 'columnAllowsResize', { enableResizing: false }, {}, false],
+  ['欄寬:關的是篩選 → 不受影響', 'columnAllowsResize', { enableColumnFilter: false, meta: { filterable: false } }, {}, true],
+]
+for (const [name, fn, column, options, want] of COLUMN_SWITCH_TABLE) {
+  const got = columnMenu[fn]?.(column, options)
+  if (got !== want) fail++
+  console.log(`${got === want ? '✓' : '✗'} 逐欄開關 ${name}${got === want ? '' : `:期望 ${want} 實得 ${got}`}`)
+}
+
 // ── 呼叫端真的消費這支判定、值由誰算(M37 / M32:判定表測的若是平行實作,或呼叫端交的值另外推,等於沒測)──
 // `--src=<檔>`:改讀另一份 data-table.tsx(對照組用:拿修前那份來跑,呼叫端這段必須紅)
 const srcArg = process.argv.find((a) => a.startsWith('--src='))?.slice('--src='.length)
@@ -427,6 +446,8 @@ const must = [
   ['⌄ 觸發鈕只在清單有項目時畫(與選單內容讀同一份)', /\{columnMenu\.length > 0 && <ItemSuffix data-col-menu/],
   ['整張表開關 enableColumnMenu 交給同一份清單(預設 true)', /enableColumnMenu = true,/],
   ['清單的 enabled = enableColumnMenu', /enabled: enableColumnMenu,/],
+  ['「依此欄篩選」看這一欄有沒有關掉篩選', /canFilter: Boolean\(onColumnFilterTrigger\) && columnAllowsFilter\(header\.column\.columnDef, table\.options\)/],
+  ['「自動調整寬度」與欄寬把手看同一支開關', /canAutoFit: canResizeColumn\(header\.column\)[\s\S]*const isResizable = canResizeColumn\(header\.column\)/],
   ['分隔線只畫在組與組之間', /\{columnMenu\.map\(\(group, groupIndex\) => \([\s\S]{0,80}\{groupIndex > 0 && <DropdownMenuSeparator \/>\}/],
   ['⌄ 選單「升冪排序」:按了經 nextSorting set asc', /case 'sortAscending': return applyHeaderSorting\(header\.column\.id, \{ kind: 'set', direction: 'asc' \}\)/],
   ['⌄ 選單「降冪排序」:按了經 nextSorting set desc', /case 'sortDescending': return applyHeaderSorting\(header\.column\.id, \{ kind: 'set', direction: 'desc' \}\)/],
@@ -450,6 +471,9 @@ for (const [name, re] of forbid) { const hit = re.test(src); if (hit) fail++; co
 const setSortingCalls = (src.match(/table\.setSorting\(/g) || []).length
 if (setSortingCalls !== 1) fail++
 console.log(`${setSortingCalls === 1 ? '✓' : '✗'} 呼叫端 table.setSorting 只有一處(applyHeaderSorting),沒有繞過 nextSorting 的入口 | 實得 ${setSortingCalls} 處`)
+
+const panelSrc = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table-filter-panel.tsx'), 'utf8')
+if (!/if \(!columnAllowsFilter\(col\)\) continue/.test(panelSrc)) { fail++; console.log('✗ 篩選面板沒有讀同一支 columnAllowsFilter') } else console.log('✓ 篩選面板與 ⌄ 選單讀同一支 columnAllowsFilter')
 
 console.log(fail ? `✗ ${fail} 項不符` : '✅ 表頭排序判定表 PASS')
 process.exit(fail ? 1 : 0)

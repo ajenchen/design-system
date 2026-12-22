@@ -1029,6 +1029,13 @@ $KIND_OPTIONS
 export const D = () => $picked"
   expect_silent "84d. C28 選項的識別值 n/a $picked → 不報"
 done
+# 選項不在這個檔(匯入、參數、函式)= 讀不到有沒有這個識別值 → 不判(2026-12-22,BL-842)
+for elsewhere in "<Select value={kind ?? 'n/a'} options={KINDS} />" "<Select value={kind ?? 'n/a'} options={kindOptions(locale)} />" "<Combobox value={kinds ?? ['n/a']} groups={props.groups} onChange={setKinds} />"; do
+  run_hook "$PROD_TSX" "import { Select, Combobox } from '@qijenchen/design-system'
+import { KINDS, kindOptions } from './kinds'
+export const D = (props) => $elsewhere"
+  expect_silent "84d0. C28 選項來自別的檔 $elsewhere → 不報"
+done
 for shown in "<Select value={owner ?? 'N/A'} options={PEOPLE} />" "<Select value={owner ?? 'N/A'} options={KINDS} />" "<Combobox value={owners ?? ['—']} options={[{ value: 'a', label: '—' }]} />"; do
   run_hook "$PROD_TSX" "import { Select, Combobox, type SelectOption } from '@qijenchen/design-system'
 $KIND_OPTIONS
@@ -1227,6 +1234,25 @@ run_hook "$PROD_TSX" 'export const A = () => (
   <div className="fixed inset-0 z-[46]">x</div>
 )'
 expect_silent "91n. JSDoc 形式的理由 → 放行"
+
+# C34 改到 DS 元件裡面(2026-12-22,BL-844)。判法的細格在 scripts/tests/test-setup-governance.mjs,這裡守接線、快篩與訊息
+mkdir -p "$TMP_DIR/apps/web/src"
+printf '%s' 'export const Orders = () => <div className="orders" />' > "$TMP_DIR/apps/web/src/Orders.tsx"
+run_hook "$PROD_CSS" '.orders [role="columnheader"] { background: var(--surface-raised); }'
+expect_block "92a. .css 改 DataTable 的表頭格 → 擋,指出選擇器與放行寫法" '@ds-inside-allow:'
+run_hook "$PROD_CSS" '.orders { border: 1px solid var(--border); }
+.orders:has([data-state="open"]) { background: var(--surface-raised); }
+[data-theme="dark"] .orders { color: var(--foreground); }'
+expect_silent "92b. 改自己的外框、選擇器只當條件 → 放行"
+run_hook "$PROD_CSS" '/* @ds-inside-allow: 表頭要分兩段看;DataTable 沒有表頭底色的參數 */
+.orders [role="columnheader"] { background: var(--surface-raised); }'
+expect_silent "92c. 上一行寫了理由 → 放行"
+run_hook "$PROD_TSX" "import { Avatar } from '@qijenchen/design-system'
+export const A = () => <Avatar alt=\"王小明\" className=\"[&>div]:!rounded-none\" />"
+expect_block "92d. class 往 DS 元件裡面選 → 擋,指出行號" '第 2 行 [&>div]:!rounded-none(Avatar 畫的,參數有 size、shape'
+run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
+export const A = () => <div className=\"[&_svg]:rotate-90 [&>p]:mt-2\"><p>訂單</p><Button startIcon={ChevronRight} className=\"[&_svg]:rotate-90\">展開</Button></div>"
+expect_silent "92e. 自己的元素、傳進去的圖示 → 放行"
 
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

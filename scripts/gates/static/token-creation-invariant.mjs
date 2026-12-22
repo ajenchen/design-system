@@ -37,7 +37,7 @@
  *      還沒搬的就是這樣。第二階段的 14 顆 2026-11-11 已全部搬完,這條改由 --selftest 的夾具 --fixture-parked-gap 守著);
  *      原料 / 共用刻度不搬家,`target` 只能等於 `home`。
  *   C4 新名字完整出現在登記的那份規格裡(整個名字比對);既有在規格裡完全找不到的,列已知名單 `known.missingSpec`,只能變短。
- *   C5 有寬鬆密度覆寫就要有回復,而且覆寫、回復、預設值同一個檔;深色主題覆寫也跟預設值同檔。已知名單 `known.missingRestore`。
+ *   C5 有寬鬆密度覆寫就要有回復,而且覆寫、回復、預設值同一個檔;深色主題覆寫也跟預設值同檔;直接寫色碼的顏色要有深色值(原料色階與寫了 `retain` 的除外)。已知名單 `known.missingRestore`。
  *   C6 元件樣式檔有進對外彙總檔(`styles/tokens.css`)或被設計系統程式匯入 —— 2026-05-26 事故(產品拿不到值、版面跑掉)。
  *      原本另有一支本機收工(Stop)時提醒的 hook `check_orphan_ds_css.sh`,2026-11-18 退場(knowledge-prune H-R3),
  *      這條只剩本閘負責(CI verify-static 必跑)。跟那支比:較嚴 —— 只認真的 import / @import(彙總檔註解裡寫了路徑不算)、
@@ -659,6 +659,13 @@ export function runChecks(ctx) {
       if (!list.some((x) => x.block === 'density-md' && x.path === d.path)) missingRestore.push(n)
     }
   }
+  // C5(寫死的顏色要有深色值,2026-12-22 BL-842):直接寫色碼的顏色不會跟著主題翻,深色畫面會是亮色那一份。
+  // 原料色階(class = raw)不算:哪個主題用哪一格由語意色挑。兩個主題本來就同一個值的(品牌色)在分類表寫保留類別 `retain`。
+  for (const [n, list] of m.globalDecls) {
+    const light = list.find((d) => d.block === 'root' && /^(?:#[0-9a-f]{3,8}|(?:rgb|hsl|oklch|oklab|lab|lch|hwb)a?\([^)]*\))$/i.test(d.value ?? ''))
+    if (!light || list.some((d) => d.block === 'theme-dark') || ownRow(n)?.retain || ownRow(n)?.class === 'raw') continue
+    P.C5.push(`${n} 只有亮色的值(${light.value},${dsRel(light.path)}:${light.line})—— 改成 var(--color-…) 跟著色階翻,或在同一個檔的 [data-theme="dark"] 補深色值`)
+  }
   ratchet(P.C5, 'missingRestore', [...new Set(missingRestore)], known.missingRestore, ctx.mainRegistry?.known?.missingRestore, ctx.mainRegistry, (n) => `${n} 有寬鬆密度覆寫,但同一個檔的「鎖回標準密度」段沒有它`)
 
   // C6
@@ -954,7 +961,7 @@ const LABEL = {
   C2: 'C2 新名字有自己的一列、理由、住處;元件的值的開頭與規格住處',
   C3: 'C3 宣告的檔案 = 登記的住處;原料 / 共用刻度住 tokens/;元件的值住主人資料夾(搬家中 / 執行期寫值除外,後者每個寫它的檔都在 home);後備值不分家',
   C4: 'C4 新名字完整出現在登記的規格裡;既有缺漏只能變短',
-  C5: 'C5 寬鬆密度覆寫有回復、覆寫與預設同檔',
+  C5: 'C5 寬鬆密度覆寫有回復、覆寫與預設同檔、寫死的顏色有深色值',
   C6: 'C6 樣式檔有進對外彙總檔或被程式匯入',
   C7: 'C7 誰可以讀(產品讀 / 產品不寫 / 設計系統讀原料 / 元件的值主人規格點名 ↔ 分類表)',
   C9: 'C9 不該有全系統的名字:只有主人自己在讀、主人以外沒有人寫、又不切換(含甲:唯一讀者只在程式裡量值)/ 只當同檔公式的中間值卻沒寫明(乙)/ 沒有任何讀者(丙;寫了保留類別 retain 的不算)',
@@ -1059,6 +1066,10 @@ function selftest() {
     ['C5', true, '--table-row-sm', '拿掉一顆的回復', () => run({ files: withFiles({ [DT]: files.get(DT).replace(/(\[data-density="md"\][^{]*\{[\s\S]*?)--table-row-sm:[^;]*;/, '$1') }) })],
     ['C5', true, '--tab-height-sm', '把覆寫放到另一個檔', () => run({ files: withFiles({ [`${DS_ROOT}/tokens/layoutSpace/layoutSpace.css`]: `${files.get(`${DS_ROOT}/tokens/layoutSpace/layoutSpace.css`)}\n[data-density="lg"] { --tab-height-sm: 2.5rem; }\n` }) })],
     ['C5', false, '--table-row-sm', '現況', () => run({})],
+    ['C5', true, '--fixture-light-only', '寫死色碼、沒有深色值', () => run({ files: appendRoot('--fixture-light-only: #8c8c8c;') })],
+    ['C5', false, '--fixture-both', '寫死色碼、同一個檔有深色值', () => run({ files: withFiles({ [UI]: `${files.get(UI)}\n:root { --fixture-both: #8c8c8c; }\n[data-theme="dark"] { --fixture-both: #595959; }\n` }) })],
+    ['C5', false, '--fixture-scale', '跟著色階翻', () => run({ files: appendRoot('--fixture-scale: var(--color-neutral-6-opaque);') })],
+    ['C5', false, '--brand', '品牌色兩主題同一個值(分類表寫了保留類別)', () => run({})],
     // C6
     ['C6', true, 'components/FixtureOrphan/orphan.css', '假造一個沒被匯入的元件樣式檔', () => run({ files: withFiles({ [`${DS_ROOT}/components/FixtureOrphan/orphan.css`]: '.x { color: red; }\n' }) })],
     ['C6', false, 'components/FixtureOrphan/orphan.css', '同一個檔被元件程式匯入', () => run({ files: withFiles({ [`${DS_ROOT}/components/FixtureOrphan/orphan.css`]: '.x { color: red; }\n', [`${DS_ROOT}/components/FixtureOrphan/orphan.tsx`]: "import './orphan.css'\nexport const x = 1\n" }) })],
