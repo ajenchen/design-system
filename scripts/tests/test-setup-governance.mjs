@@ -143,6 +143,10 @@ function fixture({
   playwright = '',
   // BL-021:注入的 npm registry 政策(只給瀏覽器那一步,以注入代替 governance/npm-registry.json)
   registryPolicy = null,
+  // 弱點稽核回的發現(npm audit 的 vulnerabilities;非空時結束碼 1)、產品自己多宣告的 devDependencies、鎖檔裡的 workspace
+  auditVulnerabilities = {},
+  ownDevDependencies = {},
+  lockedWorkspaces = {},
 } = {}) {
   const base = mkdtempSync(join(tmpdir(), 'governance setup harness '))
   temporary.push(base)
@@ -166,6 +170,8 @@ function fixture({
   copyFileSync('scripts/lib/provider-lifecycle.mjs', join(root, 'scripts/lib/provider-lifecycle.mjs'))
   copyFileSync('scripts/lib/playwright-runtime.mjs', join(root, 'scripts/lib/playwright-runtime.mjs'))
   copyFileSync('scripts/lib/verify-consumer-gate.mjs', join(root, 'scripts/lib/verify-consumer-gate.mjs'))
+  copyFileSync('scripts/lib/registry-install-verification.mjs', join(root, 'scripts/lib/registry-install-verification.mjs'))
+  copyFileSync('scripts/lib/consumer-control-plane-policy.mjs', join(root, 'scripts/lib/consumer-control-plane-policy.mjs'))
   write(poisonedUserConfig, 'registry=https://attacker.invalid/\nignore-scripts=false\n')
   write(poisonedGlobalConfig, 'registry=https://attacker.invalid/\nstrict-ssl=false\n')
 
@@ -177,6 +183,7 @@ function fixture({
     npm: exactNpmVersion,
     'npm-runtime-brace-expansion-patch': exactNpmOverlaySpec,
     'npm-runtime-tar-patch': exactNpmSecondaryOverlaySpec,
+    ...ownDevDependencies,
   }
   const engines = { node: `>=${SETUP_GOVERNANCE_MINIMUM_NODE_VERSION}`, npm: '>=10.0.0' }
   write(join(root, 'package.json'), `${JSON.stringify({
@@ -196,6 +203,7 @@ function fixture({
     requires: true,
     packages: {
       '': { name: 'clean-room-product', version: '0.0.0', dependencies, devDependencies, engines },
+      ...lockedWorkspaces,
       'node_modules/npm': {
         version: exactNpmVersion,
         resolved: `https://registry.npmjs.org/npm/-/npm-${exactNpmVersion}.tgz`,
@@ -313,15 +321,16 @@ const stage = args[0] === 'ci'
 if (stage === process.env.FAKE_SETUP_FAIL_STAGE) process.exit(stage === 'install' ? 31 : stage === 'signature' ? 32 : 33)
 if (stage === 'signature') process.exit(0)
 if (stage === 'vulnerability') {
+  const vulnerabilities = JSON.parse(process.env.FAKE_SETUP_AUDIT_VULNERABILITIES)
   console.log(JSON.stringify({
     auditReportVersion: 2,
-    vulnerabilities: {},
+    vulnerabilities,
     metadata: {
       vulnerabilities: { info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0 },
       dependencies: { prod: 0, dev: 0, optional: 0, peer: 0, peerOptional: 0, total: 0 },
     },
   }))
-  process.exit(0)
+  process.exit(Object.keys(vulnerabilities).length ? 1 : 0)
 }
 if (stage !== 'install') process.exit(91)
 
@@ -515,6 +524,7 @@ try {
     FAKE_SETUP_CONFIG_LOG: configLog,
     FAKE_SETUP_FAIL_STAGE: failStage,
     FAKE_SETUP_POISON: poison,
+    FAKE_SETUP_AUDIT_VULNERABILITIES: JSON.stringify(auditVulnerabilities),
     FAKE_SETUP_NPM_VERSION: exactNpmVersion,
     FAKE_SETUP_RUNTIME_CLI: runtimeCli,
     FAKE_SETUP_TAMPER_CHECKER_AFTER_SNAPSHOT: tamperCheckerAfterSnapshot ? '1' : '0',
@@ -851,6 +861,36 @@ for (const [stage, expected] of [
     assert.ok(value.configs().every(path => !existsSync(path)), 'isolated npm config directory must be removed after failure')
   })
 }
+
+// 範本端實測(0.1.0-beta.167 升 168):產品自己的 vite 6.4.5 被 critical 擋下時,原本只說「vite 有重大弱點」;要點名每個宣告處與一條修得完的指令。
+const viteCritical = (fixAvailable) => ({
+  vite: {
+    name: 'vite', severity: 'critical', isDirect: true, effects: [], range: '4.0.0 - 6.4.5', fixAvailable,
+    nodes: ['apps/template/node_modules/vite', 'node_modules/vite'],
+    via: [{ source: 1, name: 'vite', dependency: 'vite', url: 'https://github.com/advisories/GHSA-p4f5-76q4-ffq7', severity: 'critical', range: '>=4.0.0 <6.4.6' }],
+  },
+})
+const viteProduct = { ownDevDependencies: { vite: '6.4.5' }, lockedWorkspaces: { 'apps/template': { devDependencies: { vite: '6.4.5' } } } }
+
+test('critical finding on the product\'s own dependency names every declaring package.json and the one command that fixes it', () => {
+  const value = fixture({ ...viteProduct, auditVulnerabilities: viteCritical({ name: 'vite', version: '6.4.6', isSemVerMajor: false }) })
+  const result = value.execute()
+  assert.notEqual(result.status, 0, '只加提示,照舊擋')
+  const lines = result.stderr.trim().split('\n')
+  const at = lines.findIndex((line) => line.endsWith('npm audit contains an unremediated critical finding:vite'))
+  assert.ok(at >= 0, result.stderr)
+  assert.match(lines[at + 1], /^vite 要升到 6\.4\.6\(宣告在 package\.json、apps\/template\/package\.json\)。/)
+  assert.equal(lines[at + 2], '  npm install --save-exact --save-dev --workspace=apps/template --include-workspace-root vite@6.4.6')
+  assert.match(lines.at(-1), /新裝的 node_modules 已移除/, '還原訊息仍是最後一行')
+})
+
+test('critical finding without a same-major fix keeps the original message and suggests nothing', () => {
+  const value = fixture({ ...viteProduct, auditVulnerabilities: viteCritical({ name: 'vite', version: '7.0.0', isSemVerMajor: true }) })
+  const result = value.execute()
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /unremediated critical finding:vite\n/)
+  assert.equal(/npm install|要升到|要更新/.test(result.stderr), false, result.stderr)
+})
 
 test('missing committed lock fails before runtime preparation', () => {
   const value = fixture()

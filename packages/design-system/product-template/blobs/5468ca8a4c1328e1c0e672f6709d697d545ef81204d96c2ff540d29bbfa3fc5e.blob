@@ -199,6 +199,7 @@ import {
   npxInstalledEntry,
   OFFLINE_FAILURE,
   ownCriticalRemediations,
+  remediationCommands,
   parseVerifyArgs,
   pickCiWorkflow,
   planCandidates,
@@ -1218,23 +1219,8 @@ export function remediateBaseOwnCritical(cell, envs, state, base, ctx) {
   for (const item of left) cell.note(`upgrade base 不代修 critical ${item.name}:${item.reason}(由升級演練或升級後的 CI 核對候選)`)
   if (!fixes.length) { cell.note('upgrade base 沒有產品自己要先修的 critical'); return true }
   const common = ['--package-lock-only', '--no-audit', '--no-fund', '--ignore-scripts', `--registry=${state.registry}`]
-  const groups = new Map()
-  for (const fix of fixes) {
-    for (const dev of [true, false]) {
-      const locations = fix.targets.filter((target) => target.dev === dev).map((target) => target.location).sort()
-      if (!locations.length) continue
-      const key = JSON.stringify([locations, fix.version ? (dev ? 'dev' : 'prod') : 'update'])
-      groups.set(key, [...(groups.get(key) || []), fix.version ? `${fix.name}@${fix.version}` : fix.name])
-    }
-  }
-  for (const [key, specs] of groups) {
-    const [locations, kind] = JSON.parse(key)
-    const workspaces = locations.filter(Boolean)
-    const where = workspaces.length ? [...workspaces.map((location) => `--workspace=${location}`), ...(locations.includes('') ? ['--include-workspace-root'] : [])] : []
-    const argv = kind === 'update'
-      ? ['npm', 'update', ...where, ...common, ...specs]
-      : ['npm', 'install', '--save-exact', ...(kind === 'dev' ? ['--save-dev'] : []), ...where, ...common, ...specs]
-    if (!cell.requireSuccess(cell.consumer(`upgrade base npm ${kind === 'update' ? 'update' : 'install'}`, argv, { cwd: base.dir, env: envs.user }), `(upgrade base)產品自己先修 critical:${argv.join(' ')}`)) return false
+  for (const argv of remediationCommands(fixes, { options: common })) {
+    if (!cell.requireSuccess(cell.consumer(`upgrade base npm ${argv[1]}`, argv, { cwd: base.dir, env: envs.user }), `(upgrade base)產品自己先修 critical:${argv.join(' ')}`)) return false
   }
   const after = auditBase(cell, envs, state, base, 'upgrade base npm audit(修後)')
   const still = fixes.filter((fix) => after.vulnerabilities?.[fix.name]?.severity === 'critical').map((fix) => fix.name)
