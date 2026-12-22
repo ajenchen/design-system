@@ -34,11 +34,15 @@ export interface TruncatedTextProps {
    */
   tooltip?: React.ReactNode
   /**
-   * span 的 display:`'inline'`(預設,保 baseline/垂直對齊,DataTable cell 用)/ `'block'`(Breadcrumb 用)。
-   * ⚠️ DataTable 刻意用 inline —— `block` 會改 baseline 使 Field/inline-flex cell 垂直對齊 collapse。
+   * 怎麼排:`'inline'`(預設)= 跟同一行的字排在一起,寬 = 字寬、最寬到父層;`'block'` = 自己佔一整行寬。
+   * 兩種都由這個 span 自己截斷、自己量:`'inline'` 是行內方塊,不是純行內 —— 純行內的盒子沒有自己的寬,
+   * 截不了字、`clientWidth` / `scrollWidth` 恆為 0,放在外層已經截斷的欄位裡時提示永遠不開(BL-816)。
    */
   display?: 'block' | 'inline'
 }
+
+/** `display="inline"` 的盒子:行內方塊,寬 = 字寬、最寬到父層,跟同一行的字同一條基線 */
+const INLINE_BOX = 'inline-block max-w-full overflow-x-clip overflow-y-visible'
 
 /**
  * 單行截斷 + 截斷才顯示全文的組合 primitive(公開,root 出口,2026-12-05)。DS 內 Breadcrumb / DataTable / 浮層標題用它,
@@ -51,7 +55,9 @@ export function TruncatedText({ children, className, tooltip, display = 'inline'
   return (
     <Tooltip open={isTruncated ? undefined : false}>
       <TooltipTrigger asChild>
-        <span ref={ref} className={cn('truncate min-w-0', display === 'block' && 'block', className)}>
+        {/* 行內那一種只裁左右、不裁上下(overflow-x: clip + overflow-y: visible):行內方塊上下也裁的話基線會改到盒底,跟同一行的字錯開、
+            把那一行撐高(CSS 2 visudet「inline-block 的基線」)。父層是 flex 時它本來就是區塊子項,長相不變 */}
+        <span ref={ref} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>
           {children}
         </span>
       </TooltipTrigger>

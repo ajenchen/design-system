@@ -2841,7 +2841,9 @@ for (const [label, fromBottom, delta] of [['拖曳中往下捲(虛擬捲動 + �
 //   (= 使用者拖得到的最窄寬 MIN_COLUMN_WIDTH),md 的固定 / 自動行高 × 唯讀 / 可編輯,另加 lg 固定可編輯、sm 自動唯讀。每一格:
 //   ① 每段字(文字節點的 Range 外框)只佔一行;
 //   ② 字超出看得到的範圍時,最近的裁切層(overflow ≠ visible)必須是 text-overflow: ellipsis、而且那一層自己沒被外層裁到
-//      (否則省略號畫在看不到的地方 = 硬裁);沒有任何裁切層 = 溢出;
+//      (否則省略號畫在看不到的地方 = 硬裁);沒有任何裁切層 = 溢出。那一層還必須是這段字自己的區塊容器:text-overflow 只管自己容器裡的
+//      行內內容,外層裁切層的省略號畫不到裡層區塊的字(2026-12-22 前漏了這一條:數字與金額欄的字在裡層區塊、省略號設在外層 span,
+//      計算值對、畫面上是直接切掉,這支照樣綠;BL-816);
 //   ③ 圖形(svg / img / 勾選框 / 開關)不得被切一半(完全看得到或完全看不到),也不得畫到格子外;
 //   ④ 字看得到的部分不得畫進格子左右內距(進了內距 = 省略號層比格子內容盒寬,字貼著格線)。
 // 儀器(不成立 = 儀器失效,紅但不指控產品):格寬真的 ≤ I54_COL_WIDTH + 1;每一種畫法至少量到一格;整輪至少有一段字被截(窄得夠);
@@ -2909,6 +2911,9 @@ const measureNarrowCells = (cols, wrapCols = []) => page.evaluate(({ cols, wrapC
         const ws = getComputedStyle(p).whiteSpace
         const name = c === cell ? '格子本身' : `${c.tagName.toLowerCase()}.${[...c.classList].slice(0, 3).join('.')}`
         if (ccs.textOverflow !== 'ellipsis') { issues.push(`「${text}」被 ${name} 硬裁(text-overflow: ${ccs.textOverflow})`); continue }
+        let own = p
+        while (own !== cell && getComputedStyle(own).display === 'inline') own = own.parentElement
+        if (own !== c || /flex|grid/.test(ccs.display)) { issues.push(`「${text}」被 ${name} 硬裁(省略號設在外層,這段字自己的區塊容器是 ${own.tagName.toLowerCase()}.${[...own.classList].slice(0, 3).join('.')},畫不出來)`); continue }
         const cr = c.getBoundingClientRect()
         const outer = c === cell ? { r: Infinity, l: -Infinity } : clipBox(c.parentElement)
         if (cr.right > outer.r + 0.5) { issues.push(`「${text}」的省略號層 ${name} 自己被外層裁掉 ${(cr.right - outer.r).toFixed(1)}px(省略號看不到)`); continue }
@@ -2966,11 +2971,12 @@ for (const [label, base] of I54_CONFIGS) {
       bad.length === 0, bad.slice(0, 2).map((c) => `列 ${c.row}:${c.issues.slice(0, 3).join(';')}`).join(' | '))
   }
 }
-// 對照組:同一張表注入兩種破法,各自必須量到問題(量不到 = 這支量具抓不到它要抓的那件事)
+// 對照組:同一張表注入四種破法,各自必須量到問題(量不到 = 這支量具抓不到它要抓的那件事)
 {
   await loadStory(firstLineUrl({ size: 'md', hug: false, editable: false, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, width: 1400 }), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
   for (const [name, css] of [['拿掉省略號(text-overflow: clip)', '[data-first-line-fixture] *{text-overflow:clip!important}'], ['允許換行(white-space: normal)', '[data-first-line-fixture] *{white-space:normal!important}'],
-    ['格內各層不裁切(overflow: visible;只剩格子本身裁 = 硬裁)', '[data-first-line-fixture] [role="cell"] *{overflow:visible!important}']]) {
+    ['格內各層不裁切(overflow: visible;只剩格子本身裁 = 硬裁)', '[data-first-line-fixture] [role="cell"] *{overflow:visible!important}'],
+    ['省略號設在外層、字自己的區塊不裁切(BL-816 修前數字與金額欄的樣子)', '[data-first-line-fixture] [role="cell"] .truncate{display:block!important;overflow:visible!important;text-overflow:clip!important}[data-first-line-fixture] [role="cell"] :has(>.truncate){display:block!important;overflow:hidden!important;text-overflow:ellipsis!important}']]) {
     const tag = await page.addStyleTag({ content: css })
     await settleAfterInteraction(page)
     const m = await measureNarrowCells(I54_COLS)
