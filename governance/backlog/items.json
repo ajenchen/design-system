@@ -31027,7 +31027,7 @@
         "shipped-check-timeout 缺口(defense-health/failure-class-gap/downstream-install-upgrade-broken/shipped-check-timeout):儀器做好了(收據的 timing.totalMs 對範本 audit.yml 的 timeout-minutes,超過 80% 標出),產品回傳第一份帶 timing 的收據(0.1.0-beta.168 起的 checker)前照舊量不到,缺口不縮。",
         "2026-12-20 prod 第二輪再驗(a1194a616661ed7c5)記追蹤:新規則 large-prefix-row(utility-registry.json:490)只看這一列底下有沒有 justify-center 與 minHeight 兩個字,開了一個漏擋 —— 探針 P8:16px 圖示的普通列、旁邊按鈕剛好帶這兩個字 → 現在放行(第一輪會擋);與 (b)「卡片裡的頁面列表列」同一支 _micro_geometry.sh,(b) 修時一起改。產品端現況沒量到(ws166 唯讀複本已被清,掃不了)",
         "2026-12-22 consumer 包核對:(b)「卡片裡的頁面列表列」誤擋與 P8 漏擋已由 1ea86233d 修好 —— packages/design-system/ds-canonical/hooks/tests/test_check_layout_space_magic_numbers.sh 的 P1–P4、P8–P11 兩面都有。(a) 要產品升上 0.1.0-beta.168 後把 governance:check --json 收據附回來才讀得到(evidence.exemptions、evidence.contentDebt.blockedByCheck、timing);(c) 由協調者回覆。",
-        "2026-12-22 consumer 包 289be096a:產品端用候選版實測回報的兩個誤擋已修(一排 Tag 的 4px;.css 與 .tsx 同值不同判)。產品副本 77 個檔新舊逐檔對照:唯一改變的是批次匯入那一格 Tag 區由擋改放行,其餘判定一字不差。"
+        "2026-12-22 consumer 包 959d567aa:產品端用候選版實測回報的兩個誤擋已修(一排 Tag 的 4px;.css 與 .tsx 同值不同判)。產品副本 77 個檔新舊逐檔對照:唯一改變的是批次匯入那一格 Tag 區由擋改放行,其餘判定一字不差。"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -31147,7 +31147,7 @@
         "2026-12-19 0.1.0-beta.168 prod 包(b666fd5b0)查出:本項的 @story-baseline 目標解析(hooks/lib/_story_baseline_target.sh)在 scripts/tests/test-consumer-governance.mjs 的乾淨房間找不到已安裝 DS 的 src/components(那裡只裝了 package.json、ds-canonical、token 檔),正向那一段 GOV-CONTENT-002「找不到已安裝的 DS 套件」;真的 npm 包含 src/,所以改測試把 src/components、src/patterns 裝進去,解析本身不動。",
         "2026-12-20 0.1.0-beta.168 ci3 包(commit c41161550):(2) 的解析器(_story_baseline_target.sh)要在已安裝的 DS 套件裡找到 package.json 與 src/components/Button/button.tsx,夜間 test-consumer-governance.mjs(consumer clean-room)的夾具只放了 css,範本裡 Button#IconOnly、AppShell#PrimaryHeader、Sidebar#IconCollapse 三個標記量不到 → GOV-CONTENT-002 結束碼 70。夾具清單的唯一住處 scripts/lib/shipped-token-files.mjs 加 installShippedDsSources,consumer clean-room 呼叫它;放哪些檔 = shippedDsSourceFilter:packages/design-system/package.json files 經 npmShippedPathMatcher(scripts/tools/release-orchestrator.mjs)逐條判出貨(含 ! 排除),再限 hook 會讀的 tsx / ts / spec.md,files 判讀不了就丟錯(規格核對必修 1 後的第二棒 e2ec7b3c8;test-consumer-governance.mjs 建夾具前一格對照組:files 多一條 !src/**/*.stories.tsx → 685 → 457 檔)。本項其餘 (3) 起照舊未結。",
         "2026-12-22 consumer 包 b37af8e5f:訊息改成照實說(標記不做截圖比對)與「標記指的 story 必須存在」前一輪已修;這一包把重播時只對高風險元件要標記的名單併成一份(hooks/lib/_story_baseline_target.sh,12 個),兩支 hook 共用。產品副本實測:要標記的檔 170 → 126。test_check_ds_anchor_preflight.sh 7b / 7c 兩面。",
-        "2026-12-22 consumer 包 12d5a2c41:訊息照範圍寫 —— 設計系統自己的檔印原本那句,產品檔才印 High-risk。"
+        "2026-12-22 consumer 包 31c508e43:訊息照範圍寫 —— 設計系統自己的檔印原本那句,產品檔才印 High-risk。"
       ],
       "verifiedAt": "2f991b841",
       "doneRef": "0.1.0-beta.168"
@@ -31219,8 +31219,8 @@
         "2026-12-21 beta.168 本機候選。consumer-uiux-coverage-invariant.mjs --selftest 39 格通過。PR workflow 的工作或步驟停用，以及僅印出指令、忽略失敗的情境都不得當成有驗到。寫入時的原防線另計。這只確認範本靜態接線，實際執行看當次 CI 收據。",
         "2026-12-21 beta.168 本機驗收。覆蓋表由 writeHook 對到同一檢查在產品寫入時的來源，批次跑 lint:imports 另外核對。單獨移除寫入登記、實作標記或 CI 步驟時均須報缺，不能把品質 Hook 的靜態重播算成批次檢查。",
         "2026-12-22 consumer 包 b37af8e5f:覆蓋表 scripts/data/consumer-uiux-coverage.json 收完 —— 規格條文全部歸到 18 族,每個缺口有接手項或判不出的理由;閘 consumer-uiux-coverage-invariant.mjs 綠。各道檢查在產品端實際抓到多少要等產品收據(BL-711)。",
-        "2026-12-22 consumer 包 35a7b1383:規格核對指出理由與現況不符的幾格已改 —— 原生 color / background 寫死的色值整檔判讀時會擋,只剩複合背景、hsl 等其他語法與變數來源判不出;浮層密度、截字、日期格式、圖示尺寸原本寫「由產品畫面稽核看」但稽核沒有這幾條,已補進 product-ui-audit/references/audit-checks.md「判斷類逐類判」(連同多個主要動作共五列)。",
-        "2026-12-22 consumer 包 289be096a:產品端用候選版實測到的兩個誤擋已修 —— 一排 Tag 的 flex flex-wrap gap-1(tag.spec.md「圓角與間距」、description-list.spec.md「一組 = dd 底下直接裝 Tag 的容器」)放行,同樣 class 包別的內容照擋;.css 的 inline-flex + 對齊 + 4px / 8px 跟 .tsx 同一支分類器判。test_check_layout_space_magic_numbers.sh 的 TR1–TR12、CSS 對照 7 列、CSS1–CSS3 兩面都有。"
+        "2026-12-22 consumer 包 1d3cc95dc:規格核對指出理由與現況不符的幾格已改 —— 原生 color / background 寫死的色值整檔判讀時會擋,只剩複合背景、hsl 等其他語法與變數來源判不出;浮層密度、截字、日期格式、圖示尺寸原本寫「由產品畫面稽核看」但稽核沒有這幾條,已補進 product-ui-audit/references/audit-checks.md「判斷類逐類判」(連同多個主要動作共五列)。",
+        "2026-12-22 consumer 包 959d567aa:產品端用候選版實測到的兩個誤擋已修 —— 一排 Tag 的 flex flex-wrap gap-1(tag.spec.md「圓角與間距」、description-list.spec.md「一組 = dd 底下直接裝 Tag 的容器」)放行,同樣 class 包別的內容照擋;.css 的 inline-flex + 對齊 + 4px / 8px 跟 .tsx 同一支分類器判。test_check_layout_space_magic_numbers.sh 的 TR1–TR12、CSS 對照 7 列、CSS1–CSS3 兩面都有。"
       ],
       "source": [
         {
@@ -32115,7 +32115,7 @@
         "2026-12-19 規格依據逐條核過(eng32c-review2.md 一、#4):button.spec.md:171、truncated-text.spec.md:25、date-picker.spec.md:280、inline-edit.spec.md:36(view 列寫 renderRead)、item-anatomy.spec.md:748–749(Avatar 那條已有 check_sidebar_avatar_canonical.sh)、density.spec.md:153、action-bar.spec.md:383;每一條都已寫明、看文字判得出,範圍各收窄到規格點名的位置。",
         "2026-12-21 beta.168 本機候選。scripts/lint-ds-internal-imports.mjs 共用透明語法拆解。主動作、截字、圖示與浮層密度 33 例含 20 個漏判已補、4 個直接值仍擋、9 個合理例外維持放行。Workspace 96f8f9a62 掃描前後一致。此為消費端 lint 證據，未宣稱寫入時 Hook 皆已覆蓋。",
         "2026-12-21 beta.168 本機驗收。產品寫入與 lint:imports 共用 findConsumerUiIssues，批次重播無須逐檔重啟 TypeScript。Claude Write 及 Codex apply_patch 合成事件經產品派發器實跑，五類固定寫法都攔，互斥按鈕與合法檔案通過。另驗同名作用域、透明包裝與欄位截字的合理例外。尚未宣稱自訂標題列、跨檔與動態寫法都已涵蓋。",
-        "2026-12-22 consumer 包 b37af8e5f、35a7b1383:五種寫法都在同一支分析器(check_consumer_code_quality.sh 與批次 npm run lint:imports 共用 scripts/lint-ds-internal-imports.mjs findConsumerUiIssues)。標題列這一半這一輪補上:有元件記號的七種標題列(ChromeHeader、SurfaceHeader、DialogHeader、DialogPaneHeader、SheetHeader、PopoverHeader、Toolbar)裡同一列兩顆主要動作、標題截斷讀不到全文 → 紅;test_check_consumer_code_quality.sh 與 test-setup-governance.mjs 兩面都有。沒有元件記號、自己用 div 刻的標題列判不出,覆蓋表照實寫。產品副本實跑多報 15 處標題列,逐一看過都是真的截斷讀不到全文。"
+        "2026-12-22 consumer 包 b37af8e5f、1d3cc95dc:五種寫法都在同一支分析器(check_consumer_code_quality.sh 與批次 npm run lint:imports 共用 scripts/lint-ds-internal-imports.mjs findConsumerUiIssues)。標題列這一半這一輪補上:有元件記號的七種標題列(ChromeHeader、SurfaceHeader、DialogHeader、DialogPaneHeader、SheetHeader、PopoverHeader、Toolbar)裡同一列兩顆主要動作、標題截斷讀不到全文 → 紅;test_check_consumer_code_quality.sh 與 test-setup-governance.mjs 兩面都有。沒有元件記號、自己用 div 刻的標題列判不出,覆蓋表照實寫。產品副本實跑多報 15 處標題列,逐一看過都是真的截斷讀不到全文。"
       ],
       "verifiedAt": "2f991b841",
       "doneRef": "0.1.0-beta.168"
@@ -32138,7 +32138,7 @@
         "2026-12-19 包 eng32c 覆蓋表(scripts/data/consumer-uiux-coverage.json)a11y 族的缺口原本只寫「無待辦」理由(0.1.0-beta.168 規格核對 N3 / G5),初版併進 BL-710;代理語料曝露量見 notes/b168/eng32c/eng32c-gaps-ranking-full.md。",
         "2026-12-19 0.1.0-beta.168 規格核對第二輪(notes/b168/eng32c/eng32c-review2.md 3(a)):BL-710 由包 eng32g 照原範圍結案(四列幾何,在建置後每個 app 的入口頁 1440 / 1024 兩種寬度量;eng32g 交件自己把「只量每個 app 的入口頁」列成殘餘、指回本包前 10 塊,沒有開項);協調者定本項另開。覆蓋表那一塊在 eng32c commit 1ef95be40 改寫成指本項佔號的 reason,合回取號後改成 item。",
         "2026-12-22 consumer 包 核對:audit-states.json 宣告的狀態逐個重播並量 axe 與 UI 幾何(scripts/audit-consumer-a11y.mjs loadAuditStates;f25c9be4d、d9a348e8b、edf48c1ca),寫法在範本 README。",
-        "2026-12-22 consumer 包 35a7b1383:每個 app 每次都印「本次只量入口頁…沒量到：這個 app 的其他頁面與網址」,建出來的其他 html 點名(unmeasuredPages);test-audit-consumer-a11y.mjs --decision-table 兩面,拿掉「每次都印」會紅。覆蓋表加一筆缺口指到本項。",
+        "2026-12-22 consumer 包 1d3cc95dc:每個 app 每次都印「本次只量入口頁…沒量到：這個 app 的其他頁面與網址」,建出來的其他 html 點名(unmeasuredPages);test-audit-consumer-a11y.mjs --decision-table 兩面,拿掉「每次都印」會紅。覆蓋表加一筆缺口指到本項。",
         "2026-12-22 consumer 包 查證逐頁打開這一版做不到:產品與範本都沒有頁面清單(頁面多用網址 # 或畫面狀態切換,建置結果只有一個入口 html),audit-states.json 不收網址;要做得先定一份產品自己寫的頁面清單格式。成本依據:產品 CI run 50950653884 的 Verify consumer 13 分 27 秒,其中 a11y 2 分 27 秒量 8 個 app 的入口頁,一個 app 約 14–25 秒(含建置);上限 25 分。"
       ],
       "verifiedAt": "2f991b841"
@@ -33167,7 +33167,7 @@
         "分流紀錄 tmp/work-2026-11-25-backup/notes/b168/consumer-2026-12-20-title-wrap-1px-triage.json(T1 bug、S1 同類掃沒有第二個、T2 頭像 0.7px 是量字形範圍的量法差、不成立);量測 DOM 複製重現 −1.00、補框後回 19.5",
         "found-by/consumer",
         "2026-12-20 0.1.0-beta.168 包 row(7d4008ea3):表格格子裡會換行的字上下 1px 透明框抽成一份 nakedCellViewBorderY(field-wrapper.tsx:117),Field view×naked、Textarea view×naked、DataTableCellContent、LinkInput naked 檢視不包外殼那一支(修前缺,BL-755 本身)都消費它;data-table.spec.md「四、行高模式」第一行盒那一段的載體清單補網址(可編輯與唯讀)/ 可開啟詳情的文字 / DataTableCellContent,link-input.spec.md 補一句。閘:_first-line-fixture.tsx 加 t_titlewrap(title、onRowOpen、wrap、maxLines 2),I14 兩組(唯讀多行混排 / 可編輯)都加、寬 2520;textInCtl 排除 [data-link-stretch]。修前紅 / 修後綠 / 拿掉修法再紅的兩面對照要瀏覽器,沒在本機跑,交 CI(DataTable pixel invariants、link-cell L8 / L12 / L13)",
-        "2026-12-22 consumer 包 289be096a:產品實量那一列 59 → 61,更新說明原本沒寫;照 data-table.spec.md 第一行盒公式核對(標準密度中尺寸:上下留白與透明框合計 40 + 一行 21 = 61,修前少 2)成立,補進 0.1.0-beta.168/DataTable.wrapped-title-first-line:換成兩行的那一列高 2px,跟文字、多行文字欄換成兩行時同高。"
+        "2026-12-22 consumer 包 959d567aa:產品實量那一列 59 → 61,更新說明原本沒寫;照 data-table.spec.md 第一行盒公式核對(標準密度中尺寸:上下留白與透明框合計 40 + 一行 21 = 61,修前少 2)成立,補進 0.1.0-beta.168/DataTable.wrapped-title-first-line:換成兩行的那一列高 2px,跟文字、多行文字欄換成兩行時同高。"
       ],
       "oldIds": [],
       "goalLink": {
@@ -34190,7 +34190,7 @@
         "2026-12-20 協調者查 repo:packages/design-system/ds-canonical/references/third-party-licenses.md:3 範圍「DS 與下游對外散布的建置產物」、:7 規則;:17-22「機械面」只有 Storybook 外掛、DS CI 的 storybook-third-party-notices-invariant 與 npm dist 不打包第三方;範本 audit.yml 的 verify:consumer(governance:check、typecheck、lint:imports、build、audit:a11y)沒有授權聲明這一步",
         "2026-12-20 user 06:49 問發版(含 workspace)有沒有法律檢查(那則登記在 BL-776 source[0],第一段的覆蓋列指 BL-777;本項是同一則答覆查出的另一個缺口)",
         "2026-12-22 consumer 包 b37af8e5f:audit:a11y 建置後查每個打包 DS 的 Vite app,沒有 dist/THIRD_PARTY_NOTICES.txt、是空的、或外掛寫的那份跟已安裝的 DS 對不上 → third-party-notices 擋下(原本只提醒);部署端另附聲明的用 a11y 欠債登記理由。scripts/tests/test-audit-consumer-a11y.mjs 兩面對照。",
-        "2026-12-22 consumer 包 35a7b1383:升級回合補上「照帳本替每個 app 的 vite.config 加聲明外掛並 commit」這一步(scripts/lib/registry-install-runner.mjs adoptNoticesPlugin),再跑那個專案自己的 CI;安裝判定沒有放寬。test-registry-install-verification.mjs 兩面:沒補 → third-party-notices 紅、補了 → 綠。整格安裝(完全斷網 × 升級)交 PR CI 的 verify-fresh-consumer 量。"
+        "2026-12-22 consumer 包 1d3cc95dc:升級回合補上「照帳本替每個 app 的 vite.config 加聲明外掛並 commit」這一步(scripts/lib/registry-install-runner.mjs adoptNoticesPlugin),再跑那個專案自己的 CI;安裝判定沒有放寬。test-registry-install-verification.mjs 兩面:沒補 → third-party-notices 紅、補了 → 綠。整格安裝(完全斷網 × 升級)交 PR CI 的 verify-fresh-consumer 量。"
       ],
       "goalLink": {
         "none": "授權 / 法律風險不在 governance/backlog/goal-coverage.json 的 18 條目標與各塊組成裡"
