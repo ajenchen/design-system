@@ -5060,6 +5060,76 @@
       "key": "stories|design-system-components-datatable-展示--column-visibility-panel-states",
       "change": "0.1.0-beta.168 ovsize 欄位顯示面板搜尋框 sm",
       "reason": "欄位顯示面板頂端的搜尋框由明寫 size=\"md\" 改成明寫 size=\"sm\"(data-table-column-visibility-panel.tsx):照 overlay-chrome-sizing.spec.md「Size canonical」表 Popover 列,與同面板底部按鈕同一檔;那個 md 沒有 user 原話出處(data-table.spec.md「欄位顯示面板的固定零件」標【AI 推導】),協調者 2026-12-18 依規格核對 ovsize r1 判本版修(價值閘 ①)。實量(基底 e8562c157 建置 → ovsize 包建置,同一台機器;本閘 --set=stories,stories-lg):元素 593 → 593、幾何 459、class 3(搜尋框 h-field-md → h-field-sm 等)、style 0、像素 -1(整頁高 1339.13 → 1327.13,三個面板各矮 4px,截圖尺寸不同無法逐像素比);另用臨時量具量:搜尋框外框 32 → 28、面板 351 → 347。寬鬆密度那一組(stories-lg)這則沒有表格、不在比對範圍"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計規格--accessibility",
+      "change": "0.1.0-beta.168 範例說明改寫",
+      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計規格--color-matrix",
+      "change": "0.1.0-beta.168 範例說明改寫",
+      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計原則--usage-guidance",
+      "change": "0.1.0-beta.168 範例說明改寫",
+      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--sort-panel-states",
+      "change": "0.1.0-beta.168 範例說明改寫",
+      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--filter-panel-states",
+      "change": "0.1.0-beta.168 範例說明改寫",
+      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
+    },
+    {
+      "key": "stories|design-system-patterns-resize-handle--default",
+      "change": "0.1.0-beta.168 範例說明改寫",
+      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
+    },
+    {
+      "key": "stories|design-system-patterns-resize-handle--vertical",
+      "change": "0.1.0-beta.168 範例說明改寫",
+      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
+    },
+    {
+      "key": "stories|design-system-tokens-uisize--overview",
+      "change": "0.1.0-beta.168 範例說明改寫",
+      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
+    },
+    {
+      "key": "stories|design-system-tokens-uisize--product-alignment",
+      "change": "0.1.0-beta.168 範例說明改寫",
+      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
+    },
+    {
+      "key": "stories|design-system-tokens-density--overview",
+      "change": "0.1.0-beta.168 範例說明改寫",
+      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
+    },
+    {
+      "key": "stories|design-system-tokens-density--ui-size",
+      "change": "0.1.0-beta.168 範例說明改寫",
+      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--header-actions-fixture",
+      "change": "0.1.0-beta.168 BL-510 浮層 body 外多一層框",
+      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:像素 0;SurfaceBody 的捲動容器外多一層定位框(捲軸的焦點框畫在那一層),幾何差的是那一層自己"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--filter-panel-labels-and-limit",
+      "change": "0.1.0-beta.168 BL-510 浮層 body 外多一層框",
+      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:像素 0;SurfaceBody 的捲動容器外多一層定位框(捲軸的焦點框畫在那一層),幾何差的是那一層自己"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--filter-panel-empty",
+      "change": "0.1.0-beta.168 BL-510 浮層 body 外多一層框",
+      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:像素 0;SurfaceBody 的捲動容器外多一層定位框(捲軸的焦點框畫在那一層),幾何差的是那一層自己"
     }
   ],
   "rewrites": [
