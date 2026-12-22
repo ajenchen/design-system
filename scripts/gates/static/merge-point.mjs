@@ -634,8 +634,6 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
       doc.nonTaskPrompts.push(mark)
     }
   }
-  // 新登記的原話被切斷(G-28):登記進某一項的與標非任務的同一條;標非任務的在上面判過正本沒有同一句才進來
-  for (const q of newQuotes) { const cut = cutQuoteProblem(q.quote, q.ref); if (cut) problems.push(`${q.label}:${cut}`) }
   // 非任務標記改登記成某一項的 source(BL-753 ③):先在那一項 sourceAdd 同一句,再移掉標記;其後標記的號碼跟著改,
   // 正本裡指名它們的 nonTaskPrompts[N](unnamedFollowupMarks 的確認)一起改號,指名被移走那則的改成 <項> source[n]。
   moveNonTaskPrompts({ drafts, doc, byId, problems, logs, markTouch })
@@ -657,6 +655,8 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
     }
     markTouch(target.id, d.pkg)
   }
+  // 新登記的原話被切斷(G-28):要在同族併入之後判(併進來的原話也在 newQuotes);標非任務的在上面判過正本沒有同一句才進來
+  for (const q of newQuotes) { const cut = cutQuoteProblem(q.quote, q.ref); if (cut) problems.push(`${q.label}:${cut}`) }
   // 這次動到的覆蓋表列,理由要逐字引一段對應的原話(BL-314 規格核對 M2;正本那一半只管 2026-12-15 之後登記的原話,見 backlog.mjs coverageReasonProblems)
   for (const { it, where, rows } of coverageTouched) for (const p of coverageReasonProblems(it, rows, where)) problems.push(p)
   for (const [id] of touchedBy) {
@@ -4035,6 +4035,10 @@ async function selftest() {
     // familyOf 合回:不另開,併進那一項的證據;notFamily 不寫進正本;別包佔號取號後併進去
     const nextNum = Math.max(...items.map((it) => num(it.id)).filter(Number.isFinite)) + 1
     const newBase = { title: 'selftest 同族新項', kind: 'engineering', rootCause: 'selftest-family', status: 'open', evidence: ['selftest 證據'], suggestion: 'selftest 建議' }
+    {
+      const famCut = (quote) => applyDrafts({ ...base, drafts: [{ pkg: 'cut', raw: { newItems: [{ ...newBase, id: 'BL-NEW-1', familyOf: engOpen.id, source: [{ date: '2026-12-22', quote, ref: 'session fedcba98 selftest', goal: false }] }] } }] }).problems.filter((p) => p.includes('被切斷')).length
+      expect(famCut(`selftest:${'甲'.repeat(51)}`) === 1 && famCut(`selftest:${'甲'.repeat(52)}`) === 0, '同族併入帶來的原話剛好 60 字沒停在句尾 → 紅;對照組 61 字 → 收')
+    }
     let fr = run(withAlign({ newItems: [{ ...newBase, id: 'BL-NEW-1', familyOf: engOpen.id }] }))
     expect(!fr.doc.items.some((it) => it.rootCause === 'selftest-family') && fr.doc.items.find((it) => it.id === engOpen.id).evidence.some((e) => e.includes('同族併入(syn 原佔號 BL-NEW-1)')), `同族合回:familyOf ${engOpen.id} → 不另開、標題併成它的證據`)
     fr = run(withAlign({ newItems: [{ ...newBase, id: 'BL-NEW-1', notFamily: '不同的判定函式' }] }))
