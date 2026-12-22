@@ -1,7 +1,7 @@
 /**
  * 分片閘在 PR CI 切幾片 —— 由 .github/workflows/ci.yml 的 matrix 推導(BL-291,2026-12-08,0.1.0-beta.162)。
  *
- * 為什麼:夜間 meta-test 為了裝進單支預算,只跑「與 PR 同切法的第 0 片」(test-calendar-month-invariant 0/3、test-escape-and-focus-contract 0/6、
+ * 為什麼:夜間 meta-test 為了裝進單支預算,只跑「與 PR 同切法的第 0 片」(test-calendar-month-invariant 0/3、test-escape-and-focus-contract 0/3、
  * test-overlay-nested-dismiss 0/5、test-data-table-panel-reset-clear 0/5)。分母原本寫死在 meta-test 裡、與 ci.yml 的 matrix 各寫一份 ——
  * ci.yml 拆格(BL-046 那種)時夜間那一片就不再是 PR 的第 0 格,單支預算的實測依據也跟著失效,卻沒有任何東西會紅。
  * 這裡讀 ci.yml:找出跑 `node <gate> … --shard="$SHARD"`(或 `${{ matrix.shard }}`)的步驟,回它那個 job 的 matrix.shard 有幾格。
