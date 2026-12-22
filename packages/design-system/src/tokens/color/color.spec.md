@@ -66,6 +66,7 @@ Semantic token 直接指向 primitive（無中間層）。
 |---|---|---|
 | Tag、Avatar 的色彩 variant | **Primitive**（`--color-blue-1`、`--color-blue-6`、`--color-blue-7`） | 色名是顏色本身，不代表語義 |
 | Tag、Avatar 的文字色（subtle 模式） | **Primitive step-7**（`--color-blue-7`、`--color-red-7`） | 小面積色塊文字需要更高對比，primitives 的相對色階公式在 dark mode 自動把 step-7 解析為高對比方向 |
+| 說明圖的標註框（規格頁結構圖裡標出各區塊的虛線框,不是元件本身）| 先用 **Semantic** 四色（`--info` / `--success` / `--warning` / `--error`）;要第 5 種以上、或剩下的語意色會被讀成狀態時,用 **Primitive**（現行:說明文字那一格 `--color-magenta-*`）| 標註框的顏色只用來分辨哪一塊是哪一塊,沒有語意可表達;元件本身的顏色照其他列,不適用這一列。**【AI 推導】**(2026-12-22,BL-317:規格原本沒寫這種情況;畫面沒有改) |
 | Button、Checkbox、Switch、Focus ring | **Semantic**（`--primary`） | 代表「使用者可以執行的操作」 |
 | Badge 層級（high/medium） | **Semantic**（`--info`、`--info-subtle`、`--info-text`） | 代表「資訊狀態」，不是操作 |
 | 錯誤訊息、驗證錯誤 | **Semantic**（`--error`） | 代表「系統出了問題」 |

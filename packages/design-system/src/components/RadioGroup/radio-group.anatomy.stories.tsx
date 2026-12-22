@@ -126,7 +126,7 @@ export const Overview = {
               {[
                 { name: 'control', border: 'var(--info)', bg: 'var(--info-subtle)', text: 'var(--info)' },
                 { name: 'label', border: 'var(--success)', bg: 'var(--success-subtle)', text: 'var(--success)' },
-                { name: 'description', border: 'var(--color-magenta-6)', bg: 'var(--color-magenta-1)', text: 'var(--color-magenta-7)' }, // @primitive-color-allow: 結構圖標註框的第 4 個顏色,semantic 只有 info / success / warning / error 四色可標,description 固定用洋紅,不是元件的顏色
+                { name: 'description', border: 'var(--color-magenta-6)', bg: 'var(--color-magenta-1)', text: 'var(--color-magenta-7)' }, // @primitive-color-allow: 說明圖的標註框可以用原料色 → color.spec.md「消費規則」表「說明圖的標註框」那一列;不是元件的顏色
               ].map((s, i) => (
                 <span key={i} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
                   style={{ borderColor: s.border, backgroundColor: s.bg, color: s.text }}>{s.name}</span>
