@@ -753,6 +753,7 @@ export function classifyRun({ g, frames = [], scrolled = 0, gesturePx = 0 } = {}
 
 // ── 主執行緒送出的每一幀,可視範圍都有列(2026-12-22,BL-672 / BL-709)──
 /** 可視列帶上下缺多少 px 以內不算(次像素取整) */
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「合計差 1px 以內是次像素取整、不算缺」
 export const COVER_SLACK_PX = 1
 /**
  * 捲動中(捲動位置與前一筆不同)的每一筆 rAF 取樣,掛著的列有沒有蓋滿可視列帶。取樣在 rAF 裡:捲動事件已經派發完、這一次畫面還沒送出,
@@ -780,6 +781,7 @@ export function uncoveredMainFrames(frames) {
  * 抓的是「一條規則讓每次換列都把整個容器重算一次」:相鄰兄弟規則的主體寫成 `*`(例:`.某類 + *`)時,容器裡每個元素都是候選,
  * 插一列就全部重算,頁面上一個用到那個類的元素都沒有也一樣(同機:一段捲動 9,312 → 38,815 個)。
  */
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「一次捲一列,不超過參考的 1.5 倍」
 export const RESTYLE_RATIO_LIMIT = 1.5
 const medianOf = (xs) => { const a = [...xs].sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2 }
 /** @returns {{ verdict:'pass'|'fail'|'instrument-fail', mine:number, ref:number, ratio:number }} */

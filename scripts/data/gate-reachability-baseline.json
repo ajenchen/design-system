@@ -312,13 +312,14 @@
     "packages/design-system/src/tokens/typography/typography.spec.md": 8,
     "packages/design-system/src/tokens/uiSize/uiSize.spec.md": 25
   },
-  "valueRolesCount": 30,
+  "valueRolesCount": 31,
   "valueRoles": [
     "agent-logo-continuity-invariant.mjs:STALL_MS=control-injection",
     "calendar-detail-viewport-invariant.mjs:PREMISE_MARGIN=fixture",
     "calendar-month-invariant.mjs:SQUEEZE_PX=fixture",
     "data-table-in-field-width-invariant.mjs:CONSUMER_WIDTH_PX=fixture",
-    "data-table-overscan-adaptive-invariant.mjs:A7_CONTROL_STOP_DELAY_MS=fixture",
+    "data-table-overscan-adaptive-invariant.mjs:A8_STEP_GAP_MS=fixture",
+    "data-table-overscan-adaptive-invariant.mjs:A8_CONTROL_PAUSE_MS=fixture",
     "data-table-overscan-adaptive-invariant.mjs:A7_SLOW_REDRAW_MS=fixture",
     "data-table-row-estimate-density-invariant.mjs:HUG_SCROLL_TOP_PX=fixture",
     "data-table-row-estimate-density-invariant.mjs:HUG_PROG_SCROLL_PX=fixture",
