@@ -301,7 +301,7 @@ const InspectorInner = () => {
             </div>
             <div className="flex items-center">
               <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
-                <BpZone w={36} color={Z.pad} label="tagPad" sub={s.tagPaddingCalc} />
+                <BpZone w={36} color={Z.pad} label="tagPad" sub="calc()" />
                 <BpZone w={64} color={Z.tag} label="Tag" sub={s.tagSize} />
                 <BpZone w={24} color={Z.gap} label="gap" sub={s.tagGap} />
                 <BpZone w={64} color={Z.tag} label="Tag" sub={s.tagSize} />

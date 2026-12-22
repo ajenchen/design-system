@@ -149,16 +149,19 @@ export const PropRow = ({
   label,
   dot,
   labelTone = 'muted',
+  labelClassName,
   children,
 }: {
   label: string
   dot?: string
   labelTone?: 'muted' | 'secondary'
+  /** 只給標籤欄寬(預設 `w-20`):標籤是一整個屬性名、放不下會斷行時加寬,同一組每一列給同一個值。 */
+  labelClassName?: string
   children: React.ReactNode
 }) => (
   <div className="flex items-start gap-3 py-2 border-b border-divider last:border-b-0">
     {/* 標籤與值同字級,第一行自然對齊(以前標籤 11px、值 12px,靠 pt-0.5 補) */}
-    <SpecLabel tone={labelTone} className="font-medium w-20 shrink-0 flex items-center gap-1.5">
+    <SpecLabel tone={labelTone} className={cn('font-medium w-20 shrink-0 flex items-center gap-1.5', labelClassName)}>
       {dot && <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: dot }} />}
       {label}
     </SpecLabel>
@@ -230,6 +233,7 @@ export interface FieldSizeSpec {
  * 色彩對照表格子底下的 token 註記:bg / text / border(+ 有 `icon` 時多一列 icon)。
  * 兩種抄本的差別只在有沒有 icon 那一列(Combobox / DatePicker 的 ColorSpec 有 icon;Button / DropdownMenu / LinkInput 沒有),
  * 由傳入的物件有沒有 `icon` 決定,不另開參數。
+ * 標籤與 token 名是兩種字體,同字級也要對基線;置中對齊會因字體量度不同差 1px。
  */
 export const TokenAnnotation = ({ colors }: { colors: { bg: string; text: string; border: string; icon?: string } }) => (
   <div className="flex flex-col gap-0.5 mt-2">
@@ -239,8 +243,10 @@ export const TokenAnnotation = ({ colors }: { colors: { bg: string; text: string
     ).map(([key, label]) => (
       <span key={key} className="inline-flex items-center gap-1 text-caption">
         <Swatch value={colors[key] ?? ''} size="sm" />
-        <span className="text-fg-muted w-7 shrink-0">{label}</span>
-        <span className="font-mono text-fg-secondary">{colors[key]}</span>
+        <span className="inline-flex items-baseline gap-1">
+          <span className="text-fg-muted w-7 shrink-0">{label}</span>
+          <span className="font-mono text-fg-secondary">{colors[key]}</span>
+        </span>
       </span>
     ))}
   </div>

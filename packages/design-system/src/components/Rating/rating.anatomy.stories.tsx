@@ -198,12 +198,12 @@ const InspectorInner = () => {
 
           <div className="px-4 py-1 pb-3">
             <PropGroupTitle>A11y</PropGroupTitle>
-            <PropRow label="aria-valuenow">{readOnly || disabled ? '—' : value}</PropRow>
-            <PropRow label="aria-valuemin">{readOnly || disabled ? '—' : '0'}</PropRow>
-            <PropRow label="aria-valuemax">{readOnly || disabled ? '—' : '5'}</PropRow>
-            <PropRow label="aria-valuetext">{readOnly || disabled ? '—' : `${value} 星,共 5 星`}</PropRow>
-            <PropRow label="aria-label">{readOnly ? '獨立使用時提供分數與評論數' : '獨立使用時提供評分項目'}</PropRow>
-            <PropRow label="aria-labelledby">Field 內指向 FieldLabel，唯讀、停用與載入時同時指向分數</PropRow>
+            <PropRow label="aria-valuenow" labelClassName="w-24">{readOnly || disabled ? '—' : value}</PropRow>
+            <PropRow label="aria-valuemin" labelClassName="w-24">{readOnly || disabled ? '—' : '0'}</PropRow>
+            <PropRow label="aria-valuemax" labelClassName="w-24">{readOnly || disabled ? '—' : '5'}</PropRow>
+            <PropRow label="aria-valuetext" labelClassName="w-24">{readOnly || disabled ? '—' : `${value} 星,共 5 星`}</PropRow>
+            <PropRow label="aria-label" labelClassName="w-24">{readOnly ? '獨立使用時提供分數與評論數' : '獨立使用時提供評分項目'}</PropRow>
+            <PropRow label="aria-labelledby" labelClassName="w-24">Field 內指向 FieldLabel，唯讀、停用與載入時同時指向分數</PropRow>
           </div>
         </div>
       </div>

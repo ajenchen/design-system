@@ -123,7 +123,7 @@ export const Overview = {
               </div>
               <div className="flex flex-col items-center gap-0.5">
                 <SpecLabel tone="secondary" className="font-mono font-semibold">{mode}</SpecLabel>
-                <SpecLabel className="text-center max-w-[140px]">{desc}</SpecLabel>
+                <SpecLabel className="text-center max-w-40">{desc}</SpecLabel>
               </div>
             </div>
           ))}

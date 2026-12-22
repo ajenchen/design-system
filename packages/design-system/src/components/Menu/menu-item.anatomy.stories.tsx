@@ -104,8 +104,10 @@ const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
     {([['bg', 'bg'], ['text', 'label'], ['icon', 'icon'], ['desc', 'desc']] as const).map(([key, label]) => (
       <span key={key} className="inline-flex items-center gap-1 text-caption">
         <Swatch value={colors[key]} size="sm" />
-        <span className="text-fg-muted w-7 shrink-0">{label}</span>
-        <span className="font-mono text-fg-secondary">{colors[key]}</span>
+        <span className="inline-flex items-baseline gap-1">
+          <span className="text-fg-muted w-7 shrink-0">{label}</span>
+          <span className="font-mono text-fg-secondary">{colors[key]}</span>
+        </span>
       </span>
     ))}
   </div>
