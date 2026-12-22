@@ -248,11 +248,12 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 - **`isolate` 為什麼夠用**:它讓裡面的數字只在裡面比大小,再大也蓋不到外面的選單。外層已經是 `fixed`、`sticky` 或有自己的 z 值時,效果相同,不用再加。
 - **經 portal 掛出去的不算在容器裡**:`createPortal` 的內容會離開外層,照「蓋住整頁」那一列。
 - **別改 DS 浮層自己的層級**:`<PopoverContent className="z-[70]">` 會打亂整頁的順序。只有從自己寫的更高一層打開、不改會被蓋住時才改,並寫 `@layer-allow:` 理由。
-- **拆到別的檔的元件**:檢查一次只看一個檔,看不到外層的 `isolate`。在那個元件自己的最外層加 `isolate`。最外層是 `DialogBody`、`SheetBody`、`PopoverBody` 這類浮層零件就不用加。
+- **拆到別的檔的元件**:檢查一次只看一個檔,看不到外層的 `isolate`。在那個元件自己的最外層加 `isolate`。最外層是浮層零件(`DialogBody`、`SheetHeader`、`DropdownMenuItem` 這類)就不用加。
+- **CSS 檔看選擇器的上下層**:`.card .badge`、`.card > .badge`、`.card__badge`、`.card::after` 都算在 `.card` 裡。`.card-badge` 看不出在誰裡面,改寫成前面幾種,或用 20 以內。
 
 世界級做法相近:Atlassian 的 [`no-global-z-index`](https://atlassian.design/components/eslint-plugin-design-system/usage) 不准寫 10 以上,全頁的順序交給浮層元件;MUI 的 [z-index 表](https://mui.com/material-ui/customization/z-index/) 也把整頁的層級集中在一處。本 DS 比 Atlassian 寬:有 `isolate` 就不限數字,寫了理由也放行。
 
-閘:`../../../ds-canonical/hooks/check_consumer_app_invariants.sh` 的 C32(寫入當下與 `npm run governance:check` 同一支)。看同一個檔裡寫死的數字,含常數與條件式。算出來的值、另一支函式回傳的 class、`el.style.zIndex = …` 不判。
+閘:`../../../ds-canonical/hooks/check_consumer_app_invariants.sh` 的 C32(寫入當下與 `npm run governance:check` 同一支)。看同一個檔裡寫死的數字,含這個檔有用到的常數與條件式。算出來的值、另一支函式回傳的 class、`el.style.zIndex = …` 不判。只匯出、這個檔沒用到的,同時寫了 `fixed` 才判。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

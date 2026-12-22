@@ -312,7 +312,7 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 
 世界級做法相同:Atlassian 的 [`use-tokens-motion`](https://atlassian.design/components/eslint-plugin-design-system/usage) 要求用時長與曲線 token,不寫死數字;Carbon 的 [motion](https://carbondesignsystem.com/elements/motion/overview/) 讓產品自己做動效,用它的時長與曲線。
 
-閘:`../../../ds-canonical/hooks/check_consumer_app_invariants.sh` 的 C33。允許的時間從已安裝的 `motion.css` 現讀。看同一個檔裡寫死的時間,含常數與條件式。算出來的值、自訂的 CSS 變數、`el.animate()` 的參數不判。
+閘:`../../../ds-canonical/hooks/check_consumer_app_invariants.sh` 的 C33。允許的時間從已安裝的 `motion.css` 現讀。看同一個檔裡寫死的時間,含這個檔有用到的常數與條件式。算出來的值、自訂的 CSS 變數、`el.animate()` 的參數不判。只匯出、這個檔沒用到的,旁邊有 `transition` 或 `animate` 類的 class 才判。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

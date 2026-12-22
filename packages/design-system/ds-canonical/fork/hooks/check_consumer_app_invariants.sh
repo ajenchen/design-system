@@ -343,7 +343,7 @@ _r3_layer_motion() {
     esac
   done <<<"$result"
   if [ -n "$page" ]; then
-    VIOLATIONS="${VIOLATIONS}  - 這一層會跟整頁比高低($page)→ 三選一:(a) 只在同一塊內容裡疊 → 外層容器加 isolate,裡面幾層、多大的數字都行(或直接用 20 以內);(b) 要蓋住整頁 → 放進 DS 的 Popover / Dialog / Sheet / DropdownMenu / HoverCard / Coachmark,裡面內容自由;(c) 真的要自己蓋整頁 → 在那一行或上一行寫註解 @layer-allow: <蓋住什麼、為什麼 DS 浮層不合用>(elevation.spec.md「產品怎麼寫疊放」)\n"
+    VIOLATIONS="${VIOLATIONS}  - 這一層會跟整頁比高低($page)→ 三選一:(a) 只在同一塊內容裡疊 → 外層容器加 isolate,裡面幾層、多大的數字都行(或直接用 20 以內;.css 要寫成 .外層 .裡面 才看得出上下層);(b) 要蓋住整頁 → 放進 DS 的 Popover / Dialog / Sheet / DropdownMenu / HoverCard / Coachmark,裡面內容自由;(c) 真的要自己蓋整頁 → 在那一行或上一行寫註解 @layer-allow: <蓋住什麼、為什麼 DS 浮層不合用>(elevation.spec.md「產品怎麼寫疊放」)\n"
   fi
   if [ -n "$own" ]; then
     VIOLATIONS="${VIOLATIONS}  - 改了 DS 浮層自己的層級($own)→ 拿掉這個 z,DS 已經排好;從你自己寫的更高一層打開、拿掉會被蓋住 → 留著,在那一行或上一行寫註解 @layer-allow: <要蓋過什麼、為什麼>(elevation.spec.md「產品怎麼寫疊放」)\n"

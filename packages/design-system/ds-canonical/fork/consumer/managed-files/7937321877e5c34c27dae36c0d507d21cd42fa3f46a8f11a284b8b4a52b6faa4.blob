@@ -840,10 +840,12 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
 // (motion.spec.md 「產品怎麼寫動效」). `durations` = the values shipped in tokens/motion/motion.css, never a copy.
 export const LOCAL_LAYER_MAX = 20 // elevation.spec.md: local rows stay at or below 20, page-wide rows start at 30.
 const overlayContent = /^(?:Dialog|Sheet|Popover|HoverCard|DropdownMenu|DropdownMenuSub|ContextMenu|Tooltip)Content$/
-// These only exist inside an overlay, so a file that starts at DialogBody is already contained. Coachmark takes its content as props.
-const overlayPart = /^(?:Dialog|Sheet|Popover|HoverCard)(?:Content|Header|Body|Footer|Title|Description)$/
+// These only exist inside an overlay, so a file that starts at DialogBody or DropdownMenuItem is already contained. Coachmark takes its content as props.
+const overlayPart = /^(?:Dialog|Sheet|Popover|HoverCard|DropdownMenu|ContextMenu|Tooltip)(?:Pane)?(?:Content|Header|Body|Footer|Title|Description|Close|Group|Label|Separator|Item|CheckboxItem|RadioGroup|RadioItem|Sub|SubTrigger|SubContent)$/
 const overlayProps = /^Coachmark$/
 const stacks = /^(?:isolate|fixed|sticky|z-.+|transform(?:-gpu)?|-?(?:translate|scale|rotate)-.+|opacity-(?!100$).+|(?:backdrop-)?(?:blur|filter).*|mix-blend-.+|will-change-.+|contain-(?:layout|paint|strict|content)|\[(?:isolation:isolate|contain:.+|transform:.+)\])$/
+/** `after:`, `*:`, `[&>img]:` style something inside this element, so the element's own stacking context holds it. */
+const paintsInside = token => /(?:^|:)(?:before|after|placeholder|marker|file|backdrop|first-letter|first-line|selection|\*{1,2}):|\[&(?![^\]]*[+~])[^\]]*[_>][^\]]*\]:/.test(token)
 /** `md:hover:[&>*:hover]:!z-50` → `z-50`. Only a colon outside brackets ends a variant. */
 function bare(token) {
   let depth = 0, cut = 0
@@ -877,7 +879,13 @@ function selectorList(text) {
 /** One selector as elements, outermost first. `next` is the combinator that follows: only a space or `>` makes the element an ancestor. */
 function compounds(path) {
   const out = []
-  for (const [, text, next] of path.replace(/\s*([>+~])\s*/g, '$1').matchAll(/((?:\([^)]*\)|\[[^\]]*\]|[^\s>+~([])+)([\s>+~]?)/g)) out.push({ simple: text.match(/::?[\w-]+(?:\([^)]*\))?|\[[^\]]*\]|[.#]?[\w-]+|\*/g) ?? [], next })
+  for (const [, text, next] of path.replace(/\s*([>+~])\s*/g, '$1').matchAll(/((?:\([^)]*\)|\[[^\]]*\]|[^\s>+~([])+)([\s>+~]?)/g)) {
+    const simple = text.match(/::?[\w-]+(?:\([^)]*\))?|\[[^\]]*\]|[.#]?[\w-]+|\*/g) ?? []
+    // A pseudo-element is painted inside the element that owns it.
+    const pseudo = simple.findIndex(part => /^(?:::|:(?:before|after|first-letter|first-line)$)/.test(part))
+    if (pseudo > 0) out.push({ simple: simple.slice(0, pseudo), next: ' ' }, { simple: simple.slice(pseudo), next })
+    else out.push({ simple, next })
+  }
   return out
 }
 /** Is the last element of `self` inside an element that `root` selects? `.card__x` counts as inside `.card`. */
@@ -969,13 +977,22 @@ export function findLayerMotionIssues(file, content, loadParser, { durations }) 
   const opening = n => ts.isJsxElement(n) ? n.openingElement : ts.isJsxSelfClosingElement(n) ? n : null
   const tagText = o => o.tagName.getText(source).split('.').at(-1)
   ;(function index(n) {
-    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) consts.set(n.name.text, n.initializer)
+    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) consts.set(n.name.text, [...(consts.get(n.name.text) ?? []), n])
     const o = opening(n)
     if (o && /^[A-Z]/.test(tagText(o))) uses.set(tagText(o), [...(uses.get(tagText(o)) ?? []), n])
     // `rows.map(badge)`, `{content}`: a render function or a piece of JSX is drawn where its name is used.
     if (ts.isIdentifier(n) && /^[a-z]/.test(n.text) && n.parent.name !== n && !ts.isJsxAttribute(n.parent) && !ts.isJsxOpeningLikeElement(n.parent) && !ts.isJsxClosingElement(n.parent)) uses.set(n.text, [...(uses.get(n.text) ?? []), n])
     ts.forEachChild(n, index)
   })(source)
+  /** The declaration this name points to: the nearest scope around it wins. */
+  const scopeOf = n => { let up = n.parent; while (up && !ts.isBlock(up) && !ts.isSourceFile(up) && !ts.isCaseBlock(up) && !ts.isModuleBlock(up)) up = up.parent; return up }
+  function declared(id) {
+    const all = consts.get(id.text)
+    if (!all) return undefined
+    for (let up = id.parent; up; up = up.parent) { const hit = all.find(d => scopeOf(d) === up); if (hit) return hit }
+    return undefined
+  }
+  const valueOf = id => declared(id)?.initializer
   const key = p => p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) ? p.name.text : ''
   /** Every string an expression can produce, following constants declared in this file. */
   function strings(n, out = [], guard = new Set()) {
@@ -985,7 +1002,7 @@ export function findLayerMotionIssues(file, content, loadParser, { durations }) 
     if (ts.isPropertyAccessExpression(n)) {
       return strings(member(n), out, guard)
     }
-    if (ts.isIdentifier(n)) return consts.has(n.text) ? strings(consts.get(n.text), out, guard) : out
+    if (ts.isIdentifier(n)) return strings(valueOf(n), out, guard)
     // A condition decides which class applies. Its own strings are not classes.
     if (ts.isConditionalExpression(n)) { strings(n.whenTrue, out, guard); return strings(n.whenFalse, out, guard) }
     if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return strings(n.right, out, guard)
@@ -997,7 +1014,7 @@ export function findLayerMotionIssues(file, content, loadParser, { durations }) 
   const plain = n => n && (ts.isAsExpression(n) || ts.isSatisfiesExpression(n) || ts.isParenthesizedExpression(n)) ? plain(n.expression) : n
   /** `styles.mask` → the object written under `mask` in this file. */
   function member(n) {
-    const holder = plain(ts.isIdentifier(n.expression) ? consts.get(n.expression.text) : ts.isPropertyAccessExpression(n.expression) ? member(n.expression) : undefined)
+    const holder = plain(ts.isIdentifier(n.expression) ? valueOf(n.expression) : ts.isPropertyAccessExpression(n.expression) ? member(n.expression) : undefined)
     return holder && ts.isObjectLiteralExpression(holder) ? holder.properties.find(p => key(p) === n.name.text)?.initializer : undefined
   }
   /** Every value written out for an expression: both sides of a condition, constants of this file. A computed value gives nothing. */
@@ -1008,7 +1025,7 @@ export function findLayerMotionIssues(file, content, loadParser, { durations }) 
     if (ts.isNumericLiteral(n) || ts.isStringLiteralLike(n) || ts.isTemplateExpression(n)) out.push(n)
     else if (ts.isConditionalExpression(n)) { written(n.whenTrue, out, guard); written(n.whenFalse, out, guard) }
     else if (ts.isBinaryExpression(n) && [ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.AmpersandAmpersandToken].includes(n.operatorToken.kind)) { written(n.left, out, guard); written(n.right, out, guard) }
-    else if (ts.isIdentifier(n)) written(consts.get(n.text), out, guard)
+    else if (ts.isIdentifier(n)) written(valueOf(n), out, guard)
     else if (ts.isPropertyAccessExpression(n)) written(member(n), out, guard)
     return out
   }
@@ -1018,7 +1035,7 @@ export function findLayerMotionIssues(file, content, loadParser, { durations }) 
   function styleEntries(n, out = [], guard = new Set()) {
     if (!n || guard.has(n)) return out
     guard.add(n)
-    if (ts.isIdentifier(n)) return styleEntries(consts.get(n.text), out, guard)
+    if (ts.isIdentifier(n)) return styleEntries(valueOf(n), out, guard)
     if (ts.isPropertyAccessExpression(n)) return styleEntries(member(n), out, guard)
     if (ts.isObjectLiteralExpression(n)) for (const p of n.properties) {
       if (ts.isPropertyAssignment(p)) out.push(p)
@@ -1046,10 +1063,18 @@ export function findLayerMotionIssues(file, content, loadParser, { durations }) 
       if (o && /Portal$/.test(tagText(o))) return false
       if (o && read(o).makes) return true
       if (ts.isJsxAttributes(up) && overlayProps.test(tagText(up.parent))) return true
-      if (!host && (ts.isFunctionDeclaration(up) || (ts.isVariableDeclaration(up) && from === up.initializer))) host = up.name?.text
+      if (!host && (ts.isFunctionDeclaration(up) || (ts.isVariableDeclaration(up) && from === up.initializer))) host = up
     }
-    const used = host && depth < 4 ? uses.get(host) ?? [] : []
+    const used = host?.name && depth < 4 ? (uses.get(host.name.getText(source)) ?? []).filter(u => opening(u) || !ts.isVariableDeclaration(host) || declared(u) === host) : []
     return used.length > 0 && used.every(u => (opening(u) && read(opening(u)).makes) || contained(u, depth + 1))
+  }
+  const classCall = n => {
+    for (let up = n.parent; up; up = up.parent) {
+      if (ts.isCallExpression(up)) return /^(?:cva|cn|clsx|cx|tv|twMerge|twJoin)$/.test(up.expression.getText(source).split('.').at(-1))
+      if (ts.isBinaryExpression(up) && /^[=!]==?$/.test(up.operatorToken.getText(source))) return false
+      if (ts.isStatement(up)) return false
+    }
+    return false
   }
   const near = o => { const at = [lineOf(o)]; for (const name of ['className', 'style', 'zIndex']) { const a = attr(o, name); if (a) at.push(lineOf(a)) } return at }
   ;(function visit(n) {
@@ -1066,7 +1091,7 @@ export function findLayerMotionIssues(file, content, loadParser, { durations }) 
       for (const [level, text, node] of levels) {
         if (!(level > LOCAL_LAYER_MAX)) continue
         if (own) report('layer', lineOf(node), text, `own:${tagText(o)}`, ...near(o))
-        else if (!overlayPart.test(tagText(o)) && !contained(n)) report('layer', lineOf(node), text, 'page', ...near(o))
+        else if (!overlayPart.test(tagText(o)) && !(paintsInside(text) && read(o).makes) && !contained(n)) report('layer', lineOf(node), text, 'page', ...near(o))
       }
       const loop = words.some(w => /^(?:animate-(?:spin|pulse|bounce|ping)|(?:animate-\[|\[animation).*(?<![\w-])_?infinite\b.*)$/.test(bare(w.raw).replaceAll('_', ' '))) || loops(style)
       for (const w of words) if (!loop || !bare(w.raw).startsWith('duration-')) motion(classTimes(bare(w.raw)), lineOf(w.node) + w.node.getText(source).split(w.raw)[0].split('\n').length - 1, w.raw, ...near(o))
@@ -1076,8 +1101,8 @@ export function findLayerMotionIssues(file, content, loadParser, { durations }) 
       loose.push(() => {
         if (claimed.has(n)) return
         const words = n.text.split(/\s+/)
-        // `duration-30` alone can be any id. With a transition or an animation next to it, it is a class list.
-        if (words.length > 1 && words.some(w => /^(?:transition|animate|ease)/.test(bare(w)))) for (const w of words) motion(classTimes(bare(w)), lineOf(n), w)
+        // `duration-30` alone can be any id. Next to a transition or inside cva() / cn() it is a class.
+        if (classCall(n) || (words.length > 1 && words.some(w => /^(?:transition|animate|ease)/.test(bare(w))))) for (const w of words) motion(classTimes(bare(w)), lineOf(n), w)
         if (words.includes('fixed')) for (const w of words) if (layerOf(bare(w)) > LOCAL_LAYER_MAX) report('layer', lineOf(n), w, 'page')
       })
     }

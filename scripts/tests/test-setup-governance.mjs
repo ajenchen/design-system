@@ -3603,6 +3603,10 @@ test('consumer layers and durations stay free until they compete with the whole 
     ['render 函式畫在 isolate 裡', 'a.tsx', 'export function A({ rows }){ const badge = r => <b className="absolute z-[100]">{r.n}</b>\n return <div className="isolate">{rows.map(badge)}</div> }'],
     ['不是 class 的字串', 'a.ts', "export const PRESETS = [{ id: 'duration-30' }]; track('filter', 'duration-60')"],
     ['變數是時長、數字是延遲', 'a.css', '.a { transition: opacity var(--motion-duration-overlay) var(--motion-easing-enter) 400ms; }'],
+    ['css 容器自己的偽元素', 'a.css', '.card { isolation: isolate; &::after { z-index: 40; } }\n.card::before, .card:hover:after { z-index: 30; }'],
+    ['class 容器自己的偽元素與子元素', 'a.tsx', x('<div className="relative isolate after:absolute after:z-[99] [&>img]:z-50 *:z-30"/>')],
+    ['同名常數各看各的', 'a.tsx', 'function P(){ const style = { zIndex: 9 }; return <i style={style}/> }\nfunction Q(){ const style = { zIndex: 50 }; return <div className="isolate"><i style={style}/></div> }'],
+    ['只匯出的單一 class', 'a.ts', "export const SLOW = 'duration-700'"],
     ['減少動態', 'a.css', '* { transition-duration: 1ms !important; animation-duration: 0.01ms !important; }'],
   ]
   for (const [name, file, content] of free) t(name, file, content, '')
@@ -3614,6 +3618,10 @@ test('consumer layers and durations stay free until they compete with the whole 
     ['匯出的局部 style', 'a.ts', "export const mark = { position: 'absolute', zIndex: 9999 }", ''],
     ['transition 條件式', 'a.tsx', x('<div style={{ transition: open ? "opacity 400ms" : "none" }}/>'), 'motion:transition: opacity 400ms'],
     ['transition 樣板', 'a.tsx', x('<div style={{ transition: `opacity 400ms ${ease}` }}/>'), 'motion:transition: opacity 400ms ?'],
+    ['偽元素沒有容器', 'a.tsx', x('<div className="relative after:absolute after:z-[99]"/>'), 'layer:after:z-[99]'],
+    ['css 偽元素沒有容器', 'a.css', '.card { position: relative; }\n.card::before { z-index: 30; }', 'layer:z-index: 30'],
+    ['自己的狀態不是偽元素', 'a.tsx', x('<div className="isolate [&:hover]:z-50"/>'), 'layer:[&:hover]:z-50'],
+    ['cva 的變體', 'a.ts', "export const card = cva('transition-colors', { variants: { slow: { true: 'duration-700' } } })", 'motion:duration-700'],
     ['opacity-100 不成容器', 'a.tsx', x('<div className="relative opacity-100"><i className="absolute z-50"/></div>'), 'layer:z-50'],
     ['css 名字開頭相同', 'a.css', '.app { isolation: isolate; }\n.app-mask { position: fixed; z-index: 999; }', 'layer:z-index: 999'],
     ['css 同一個元素', 'a.css', '.card { isolation: isolate; }\n.card.open { z-index: 90; }', 'layer:z-index: 90'],
@@ -3623,6 +3631,11 @@ test('consumer layers and durations stay free until they compete with the whole 
     ['空的 JSDoc 理由', 'a.tsx', 'export const A = () => (\n  /** @layer-allow: */\n  <div className="fixed z-[46]"/>\n)', 'layer:z-[46]'],
   ]
   for (const [name, file, content, want] of written) t(name, file, content, want)
+  // 浮層零件對公開出口:出口多一個零件,這裡就要說得出它在浮層裡面還是外面。
+  const outside = /(?:Trigger|Anchor|Portal|Overlay|Provider|Surface|Labels|Props)$/
+  const parts = [...new Set(readFileSync('packages/design-system/src/index.ts', 'utf8').match(/\b(?:Dialog|Sheet|Popover|HoverCard|DropdownMenu|ContextMenu|Tooltip)[A-Z]\w*/g))]
+  for (const part of parts.filter(name => !outside.test(name) || name === 'DropdownMenuSubTrigger')) t(`浮層零件 ${part}`, 'a.tsx', x(`<${part}><i className="absolute z-50"/></${part}>`), '')
+  assert.ok(parts.includes('DialogBody') && parts.includes('DropdownMenuItem'), '公開出口讀得到浮層零件')
   t('理由隔一行不算','a.tsx','export function A(){ return (<section>\n{/* @layer-allow: 全頁編輯器 */}\n<p/>\n<div className="fixed z-50"/></section>)}','layer:z-50')
 })
 
