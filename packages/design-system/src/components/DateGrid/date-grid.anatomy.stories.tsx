@@ -3,9 +3,8 @@ import { useState } from 'react'
 import { zhTW } from 'date-fns/locale/zh-TW'
 import type { DateRange } from 'react-day-picker'
 import { DateGrid, DATE_GRID_CLASSNAMES } from './date-grid'
-import { Desc, H3, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Internal/DateGrid/設計規格',
@@ -137,8 +136,7 @@ export const Overview = {
 
       <div>
         <H3>屬性速查</H3>
-        <ScrollArea>
-          <table className="border-collapse text-caption">
+        <DocTable align="middle">
             <thead>
               <tr>
                 <Th>Prop</Th>
@@ -169,9 +167,7 @@ export const Overview = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -287,8 +283,7 @@ export const ColorMatrix = {
         <H3>日格狀態 × Token 對照</H3>
         <Desc>選中今天時，實心底色保留，底線改用 on-emphasis。</Desc>
       </div>
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable>
           <thead>
             <tr>
               <Th>狀態</Th>
@@ -315,14 +310,11 @@ export const ColorMatrix = {
               )
             })}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
 
       <div>
         <H3>其他區塊 Token</H3>
-        <ScrollArea>
-          <table className="border-collapse text-caption">
+        <DocTable>
             <thead>
               <tr>
                 <Th>區塊</Th>
@@ -344,9 +336,7 @@ export const ColorMatrix = {
                 )
               })}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -367,8 +357,7 @@ export const SizeMatrix = {
         </Desc>
       </div>
 
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable>
           <thead>
             <tr>
               <Th>區塊</Th>
@@ -415,9 +404,7 @@ export const SizeMatrix = {
               <Td>多月並排時(numberOfMonths ≥ 2);間距來自每張月曆自己的左右內距(date-grid.spec.md「Spacing canonical」)</Td>
             </tr>
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
 
       <div className="flex flex-wrap gap-6 items-start">
         <div className="flex flex-col gap-2">
@@ -535,7 +522,7 @@ export const Accessibility = {
   render: () => (
     <ExampleStack className="max-w-3xl text-body">
       <section>
-        <H3 paragraph>讀屏標記</H3>
+        <H3>讀屏標記</H3>
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
           <li><code>role="grid"</code> 標示日期表格</li>
           <li><code>role="gridcell"</code> + <code>aria-selected</code> 標示日期格和選取狀態</li>
@@ -545,7 +532,7 @@ export const Accessibility = {
         </ul>
       </section>
       <section>
-        <H3 paragraph>鍵盤導覽</H3>
+        <H3>鍵盤導覽</H3>
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
           <li><kbd>←</kbd> <kbd>→</kbd> 移動一天，焦點移動時不會選取</li>
           <li><kbd>↑</kbd> <kbd>↓</kbd> 切週</li>

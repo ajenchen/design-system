@@ -10,9 +10,8 @@ import { Flag } from 'lucide-react'
 import { Select, type SelectOption } from './select'
 import { CATEGORICAL_HUES, CAT_SUBTLE_TOKENS, type CategoricalColor, type CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, PropGroupTitle, PropRow, SpecLabel, Swatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Select/設計規格',
@@ -121,23 +120,6 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
   },
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI Components
-
-   NOTE: Kept local (not imported from `_anatomy/anatomy-utils`) because the
-   Button-family inspector layout diverges visually from the 通用 helpers:
-   H3 `text-h6 font-semibold` (not `text-body font-bold mb-2`), Desc has no
-   bottom margin, Th/Td use `p-2 border-b border-divider` row style, and
-   Swatch defaults to `size="md"` for inline token chips.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
-
 const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
   <div className="flex flex-col gap-0.5 mt-2">
     {([['bg', 'bg'], ['text', 'text'], ['border', 'bdr'], ['icon', 'icon']] as const).map(([key, label]) => (
@@ -198,8 +180,7 @@ export const Overview = {
 
       {/* ── Props table ── */}
       <ExampleSection title="Props">
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -234,9 +215,7 @@ export const Overview = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </div>
   ),
@@ -512,18 +491,17 @@ export const ColorMatrix = {
       <ExampleSection title="各模式的欄位色彩" description="plain 與 tag 共用欄位外框色彩。切換主題可對照實際顏色。" />
 
       {/* ── Normal: mode x state ── */}
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable>
           <thead><tr><Th>Mode</Th>{COLOR_STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
           <tbody>
             {MODES.map((m) => (
               <tr key={m}>
-                <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top">{m}</td>
+                <Td mono>{m}</Td>
                 {COLOR_STATES.map((st) => {
                   const stateKey = m === 'disabled' ? 'disabled' : st
                   const resolvedMode = m === 'disabled' ? 'disabled' : m
                   return (
-                    <td key={st} className="p-3 border-b border-divider align-top min-w-[180px]">
+                    <Td key={st} className="min-w-[180px]">
                       <Select aria-label={`狀態(${resolvedMode} · ${st})`}
                         mode={resolvedMode}
                         options={statusOptions}
@@ -532,41 +510,35 @@ export const ColorMatrix = {
                         disabled={m === 'disabled'}
                       />
                       <TokenAnnotation colors={TOKEN_MAP[resolvedMode][stateKey]} />
-                    </td>
+                    </Td>
                   )
                 })}
               </tr>
             ))}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
 
       {/* ── Error state (edit only) ── */}
       <ExampleSection title="error = true（僅 edit 模式有視覺效果）">
-        <ScrollArea>
-          <table className="border-collapse">
+        <DocTable>
             <thead><tr><Th>State</Th>{(['default', 'hover', 'focus'] as const).map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
             <tbody>
               <tr>
-                <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top">edit + error</td>
+                <Td mono>edit + error</Td>
                 {(['default', 'hover', 'focus'] as const).map((st) => (
-                  <td key={st} className="p-3 border-b border-divider align-top min-w-[180px]">
+                  <Td key={st} className="min-w-[180px]">
                     <Select aria-label={`狀態(edit + error · ${st})`} options={statusOptions} value="active" size="sm" error />
                     <TokenAnnotation colors={ERROR_TOKENS[st]} />
-                  </td>
+                  </Td>
                 ))}
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* ── Tag mode color comparison ── */}
       <ExampleSection title="純文字與標籤的色彩差異">
-        <ScrollArea>
-          <table className="border-collapse">
+        <DocTable align="middle">
             <thead><tr><Th>Mode</Th><Th>plain 模式</Th><Th>tag 模式</Th><Th>差異說明</Th></tr></thead>
             <tbody>
               {MODES.map((m) => (
@@ -586,15 +558,12 @@ export const ColorMatrix = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* ── tag 模式 × 全部類別色 ── */}
       <ExampleSection title="標籤色票" description="tagVariant 接受 neutral 或 12 種類別色。未指定或無法辨識時，欄位顯示中性標籤，清單顯示純文字。">
-        <ScrollArea>
-          <table className="border-collapse">
+        <DocTable align="middle">
             <thead><tr><Th>tagVariant</Th><Th>編輯</Th><Th>唯讀</Th><Th>底色</Th><Th>字色</Th></tr></thead>
             <tbody>
               {TAG_COLOR_ORDER.map((color) => (
@@ -607,9 +576,7 @@ export const ColorMatrix = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -660,8 +627,7 @@ export const SizeMatrix = {
 
       {/* ── text mode token table ── */}
       <ExampleSection title="text 模式">
-        <ScrollArea>
-          <table className="border-collapse text-caption">
+        <DocTable>
             <thead><tr>
               <Th>屬性</Th>
               {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
@@ -688,15 +654,12 @@ export const SizeMatrix = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* ── tag mode additional tokens ── */}
       <ExampleSection title="tag 模式額外 token" description={<>tag 模式的 padding 用 calc() 公式讓 Tag 四邊等距：px = (field-height − 2px 邊框 − tag-height) / 2（sm/md 3px、lg 5px）。右側 paddingRight 固定 12px（--field-px token）。</>}>
-        <ScrollArea>
-          <table className="border-collapse text-caption">
+        <DocTable>
             <thead><tr>
               <Th>屬性</Th>
               {SIZES.map((sz) => <Th key={sz}>{sz}</Th>)}
@@ -730,15 +693,12 @@ export const SizeMatrix = {
                 ))}
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* ── Visual preview: text mode ── */}
       <ExampleSection title="預覽 — text 模式">
-        <ScrollArea>
-          <table className="border-collapse">
+        <DocTable align="middle">
             <thead><tr>
               <Th>Mode</Th>
               {SIZES.map((sz) => <Th key={sz}>{sz}</Th>)}
@@ -755,15 +715,12 @@ export const SizeMatrix = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* ── Visual preview: tag mode ── */}
       <ExampleSection title="預覽 — tag 模式">
-        <ScrollArea>
-          <table className="border-collapse">
+        <DocTable align="middle">
             <thead><tr>
               <Th>Mode</Th>
               {SIZES.map((sz) => <Th key={sz}>{sz}</Th>)}
@@ -780,9 +737,7 @@ export const SizeMatrix = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),

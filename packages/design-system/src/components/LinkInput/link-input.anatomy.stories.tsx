@@ -5,9 +5,8 @@ import type { Meta } from '@storybook/react-vite'
 import { useState, useEffect, type ComponentProps } from 'react'
 import { LinkInput } from './link-input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS, type FieldSizeSpec as SizeSpec } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/LinkInput/設計規格',
@@ -129,8 +128,7 @@ export const Overview = {
       </ExampleSection>
 
       <ExampleSection title="常用屬性">
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -150,15 +148,12 @@ export const Overview = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* Interaction flow */}
       <ExampleSection title="互動流程" description="離開欄位或按 Enter 時檢查格式。開始打字時清除格式錯誤。">
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>觸發</Th><Th>效果</Th></tr></thead>
             <tbody>
               {[
@@ -174,9 +169,7 @@ export const Overview = {
                 <tr key={trigger}><Td>{trigger}</Td><Td>{effect}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -368,8 +361,7 @@ export const ColorMatrix = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="編輯（edit）" description="連結用主色，輸入中的文字用一般文字色。格式錯誤時邊框改用 --error。">
-        <ScrollArea>
-          <table className="border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>狀態</Th>
@@ -385,21 +377,21 @@ export const ColorMatrix = {
                 return (
                   <tr key={st}>
                     <Td mono>{st}</Td>
-                    <td className="p-3 border-b border-divider min-w-[200px]">
+                    <Td className="min-w-[200px]">
                       {st === 'link' && <LiveLinkInput mode="edit" value="https://github.com" />}
                       {st === 'input' && <LiveLinkInput mode="edit" value="" />}
                       {st === 'error' && <LiveLinkInput mode="edit" value="" error />}
-                    </td>
-                    <td className="p-3 border-b border-divider align-top">
+                    </Td>
+                    <Td>
                       <TokenAnnotation colors={c.wrapper} />
-                    </td>
-                    <td className="p-3 border-b border-divider align-top">
+                    </Td>
+                    <Td>
                       <span className="inline-flex items-center gap-1 text-caption">
                         <Swatch value={c.value} size="sm" />
                         <span className="font-mono text-fg-secondary">{c.value}</span>
                       </span>
-                    </td>
-                    <td className="p-3 border-b border-divider align-top">
+                    </Td>
+                    <Td>
                       {c.pencil !== '—' ? (
                         <div className="flex flex-col gap-0.5">
                           <span className="inline-flex items-center gap-1 text-caption">
@@ -416,20 +408,17 @@ export const ColorMatrix = {
                       ) : (
                         <SpecLabel>—</SpecLabel>
                       )}
-                    </td>
+                    </Td>
                   </tr>
                 )
               })}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* readonly + disabled */}
       <ExampleSection title="唯讀與停用">
-        <ScrollArea>
-          <table className="border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>模式</Th>
@@ -445,34 +434,31 @@ export const ColorMatrix = {
                 return (
                   <tr key={m}>
                     <Td mono>{m}</Td>
-                    <td className="p-3 border-b border-divider min-w-[200px]">
+                    <Td className="min-w-[200px]">
                       <LinkInput mode={m} value="https://github.com" />
-                    </td>
-                    <td className="p-3 border-b border-divider align-top">
+                    </Td>
+                    <Td>
                       <TokenAnnotation colors={c.wrapper} />
-                    </td>
-                    <td className="p-3 border-b border-divider align-top">
+                    </Td>
+                    <Td>
                       <span className="inline-flex items-center gap-1 text-caption">
                         <Swatch value={c.value} size="sm" />
                         <span className="font-mono text-fg-secondary">{c.value}</span>
                       </span>
-                    </td>
-                    <td className="p-2 border-b border-divider text-caption text-fg-muted">
+                    </Td>
+                    <Td>
                       {m === 'readonly' ? '可開啟連結，隱藏鉛筆' : '顯示停用文字，無法開啟連結'}
-                    </td>
+                    </Td>
                   </tr>
                 )
               })}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* Hover states detail */}
       <ExampleSection title="滑鼠移入與按下">
-        <ScrollArea>
-          <table className="border-collapse">
+        <DocTable>
             <thead><tr><Th>元素</Th><Th>預設</Th><Th>移入</Th><Th>按下</Th></tr></thead>
             <tbody>
               <tr>
@@ -511,9 +497,7 @@ export const ColorMatrix = {
                 <Td>—</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -530,8 +514,7 @@ export const SizeMatrix = {
       <ExampleSection title="欄位與鉛筆尺寸" description="表中高度對應密度 md。密度 lg 時，sm、md、lg 分別為 32、36、40 px。鉛筆底色直徑比圖示大 2 px。" />
 
       {/* Token comparison table */}
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable>
           <thead><tr>
             <Th>屬性</Th>
             {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
@@ -561,9 +544,7 @@ export const SizeMatrix = {
               </tr>
             ))}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
 
       {/* Visual preview */}
       <ExampleSection title="連結">

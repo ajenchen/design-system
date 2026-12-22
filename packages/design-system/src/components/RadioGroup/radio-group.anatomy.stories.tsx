@@ -2,9 +2,8 @@ import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { RadioGroup, RadioGroupItem } from './radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { PropGroupTitle, PropRow, SpecLabel, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/RadioGroup/設計規格',
@@ -50,23 +49,6 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
   md: { controlPx: 16, dotPx: 8,  controlToken: 'h-4 w-4' },
   lg: { controlPx: 20, dotPx: 10, controlToken: 'h-5 w-5' },
 }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI Components
-
-   NOTE: Kept local (not imported from `_anatomy/anatomy-utils`) because the
-   Button-family inspector layout diverges visually from the 通用 helpers:
-   H3 `text-h6 font-semibold` (not `text-body font-bold mb-2`), Desc has no
-   bottom margin, Th/Td use `p-2 border-b border-divider` row style, and
-   Swatch defaults to `size="md"` for inline token chips.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
 
 const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
   <div className="flex flex-col gap-0.5 mt-2">
@@ -141,8 +123,7 @@ export const Overview = {
 
       {/* Props table */}
       <ExampleSection title="RadioGroupItem 屬性">
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -157,15 +138,12 @@ export const Overview = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* Checkbox vs Radio comparison */}
       <ExampleSection title="多選與單選的辨識方式">
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>項目</Th><Th>Checkbox</Th><Th>Radio</Th></tr></thead>
             <tbody>
               {[
@@ -177,9 +155,7 @@ export const Overview = {
                 <tr key={label}><Td>{label}</Td><Td mono>{cb}</Td><Td mono>{radio}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </div>
   ),
@@ -364,18 +340,17 @@ export const ColorMatrix = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="圓框與圓點" description="選取後底色維持不變，圓框與圓點改用主色。" />
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable>
           <thead><tr><Th>狀態</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
           <tbody>
             {CHECKED_STATES.map((c) => (
               <tr key={c}>
-                <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top">{c}</td>
+                <Td mono>{c}</Td>
                 {STATES.map((st) => {
                   const isChecked = c === 'checked'
                   const isDisabled = st === 'disabled'
                   return (
-                    <td key={st} className="p-3 border-b border-divider align-top min-w-[160px]">
+                    <Td key={st} className="min-w-[160px]">
                       <RadioGroup aria-label="選項色彩" defaultValue={isChecked ? 'demo' : undefined}>
                         <RadioGroupItem
                           value="demo"
@@ -384,20 +359,17 @@ export const ColorMatrix = {
                         />
                       </RadioGroup>
                       <TokenAnnotation colors={TOKEN_MAP[c][st]} />
-                    </td>
+                    </Td>
                   )
                 })}
               </tr>
             ))}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
 
       {/* Token summary */}
       <ExampleSection title="Token 摘要">
-        <ScrollArea>
-          <table className="border-collapse text-caption">
+        <DocTable>
             <thead><tr><Th>屬性</Th><Th>Unchecked</Th><Th>Checked</Th><Th>Disabled（共用）</Th></tr></thead>
             <tbody>
               {[
@@ -414,9 +386,7 @@ export const ColorMatrix = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -432,8 +402,7 @@ export const SizeMatrix = {
     <ExampleStack>
       <ExampleSection title="尺寸與列高" description="sm 和 md 的圓框同為 16px，單行列高分別對齊相同尺寸的 Input。" />
       {/* Token table */}
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable>
           <thead><tr>
             <Th>屬性</Th>
             {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
@@ -471,9 +440,7 @@ export const SizeMatrix = {
               ))}
             </tr>
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
 
       {/* Visual preview */}
       <ExampleSection title="預覽">

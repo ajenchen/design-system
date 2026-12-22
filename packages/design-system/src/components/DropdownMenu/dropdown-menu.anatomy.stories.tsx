@@ -9,9 +9,8 @@ import {
 } from './dropdown-menu'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, PropGroupTitle, PropRow, SpecLabel, Swatch, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/DropdownMenu/設計規格',
@@ -74,20 +73,6 @@ const ITEM_TYPE_DESC: Record<ItemTypeKey, string> = {
   label: '群組標題，不可互動',
   separator: '視覺分隔線，my-2 h-px',
 }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI Components
-
-   區段標題 / 說明走共用 ExampleSection(標題 ↔ 說明 2px、標題區 → 內容 loose 跟密度;2026-10-28 A4,
-   之前本檔自帶 H3 / Desc,標題 ↔ 說明 4px、標題區 → 內容寫死 12 / 16)。Th / Td 是本檔表格的列樣式,留在本檔。
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
 
 const TokenValue = ({ value }: { value: string }) => (
   <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
@@ -168,8 +153,7 @@ export const Overview = {
 
       {/* Props */}
       <ExampleSection title="Props">
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>元件</Th><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -203,9 +187,7 @@ export const Overview = {
                 <tr key={i}><Td>{comp}</Td><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </div>
   ),
@@ -505,17 +487,16 @@ export const ColorMatrix = {
       <ExampleStack>
         <ExampleSection title="選項的狀態色彩" description="對照各種選項的背景和文字色。切換深色模式時，色塊會一起更新。" />
     {/* Item / Checkbox */}
-    <ScrollArea>
-      <table className="border-collapse">
+    <DocTable>
         <thead><tr><Th>Item 類型</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
         <tbody>
           {(['item', 'checkbox'] as const).map((type) => (
             <tr key={type}>
-              <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top">{type}</td>
+              <Td mono>{type}</Td>
               {STATES.map((st) => {
                 const isCheckboxSelected = type === 'checkbox' && st === 'active/selected'
                 return (
-                  <td key={st} className="p-3 border-b border-divider align-top min-w-[160px]">
+                  <Td key={st} className="min-w-[160px]">
                     {/* aria-disabled:disabled 那一格畫的是停用中的項目,明告 inactive 才不會被 axe 當一般文字誤報 color-contrast(2026-09-29,待辦總帳 OE21) */}
                     <div className="rounded px-3 py-1.5 text-body leading-compact border border-border flex items-center gap-2"
                       aria-disabled={st === 'disabled' || undefined}
@@ -539,26 +520,23 @@ export const ColorMatrix = {
                         <span className="text-fg-muted">checkbox: bg-primary</span>
                       </div>
                     )}
-                  </td>
+                  </Td>
                 )
               })}
             </tr>
           ))}
         </tbody>
-      </table>
-      <ScrollBar orientation="horizontal" />
-    </ScrollArea>
+      </DocTable>
 
     {/* Danger */}
     <ExampleSection title="danger item (text-error)">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable>
           <thead><tr><Th>Item 類型</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
           <tbody>
             <tr>
-              <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top">item + danger</td>
+              <Td mono>item + danger</Td>
               {STATES.map((st) => (
-                <td key={st} className="p-3 border-b border-divider align-top min-w-[160px]">
+                <Td key={st} className="min-w-[160px]">
                   <div className="rounded px-3 py-1.5 text-body leading-compact border border-border flex items-center gap-2"
                     aria-disabled={st === 'disabled' || undefined}
                     style={{
@@ -569,20 +547,17 @@ export const ColorMatrix = {
                     刪除
                   </div>
                   <TokenAnnotation colors={DANGER_ITEM_MAP[st]} />
-                </td>
+                </Td>
               ))}
             </tr>
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
       </ExampleStack>
 
       {/* Icon color rules */}
       <ExampleSection title="Icon 色彩原則">
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Icon 角色</Th><Th>顏色 Token</Th><Th>範例</Th></tr></thead>
             <tbody>
               {[
@@ -601,9 +576,7 @@ export const ColorMatrix = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </div>
   ),
@@ -622,8 +595,7 @@ export const SizeMatrix = {
     <ExampleStack>
       <ExampleSection title="尺寸與間距" description="Content 的 size 統一控制選項尺寸，列高隨密度調整。" />
     {/* Token comparison table */}
-    <ScrollArea>
-      <table className="border-collapse text-caption">
+    <DocTable>
         <thead><tr>
           <Th>屬性</Th>
           {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
@@ -653,14 +625,11 @@ export const SizeMatrix = {
             </tr>
           ))}
         </tbody>
-      </table>
-      <ScrollBar orientation="horizontal" />
-    </ScrollArea>
+      </DocTable>
 
     {/* Floating layer shared specs */}
     <ExampleSection title="浮層規格（所有 size 共用）">
-      <ScrollArea>
-        <table className="text-caption border-collapse">
+      <DocTable>
           <thead><tr><Th>屬性</Th><Th>Token</Th><Th>值</Th></tr></thead>
           <tbody>
             {[
@@ -676,9 +645,7 @@ export const SizeMatrix = {
               <tr key={i}><Td>{attr}</Td><Td mono>{token}</Td><Td>{val}</Td></tr>
             ))}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
 
     {/* Visual preview: all sizes side by side */}

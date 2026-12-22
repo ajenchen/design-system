@@ -4,9 +4,8 @@ import { useState, type ComponentProps } from 'react'
 import { SAMPLE_PEOPLE as PEOPLE_DIRECTORY, samplePersonData } from '@/design-system/stories-helpers/scene/person-card'
 import { PeoplePicker } from './people-picker'
 import type { PersonData } from './person-display'
-import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/PeoplePicker/設計規格',
@@ -67,8 +66,7 @@ export const Overview: Story = {
 
       <div>
         <H3>常用屬性</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -101,9 +99,7 @@ export const Overview: Story = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </ExampleStack>
   ),
@@ -190,8 +186,7 @@ export const SizeMatrix: Story = {
       <div>
         <H3>單行高度與頭像尺寸</H3>
         <Desc>欄位高度依密度 md、lg 排列。頭像與箭頭依尺寸調整。單選頭像和堆疊的第一個頭像距左側 <code>--field-px</code>（12 px）。</Desc>
-        <ScrollArea className="mb-4">
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>尺寸</Th>
@@ -207,9 +202,7 @@ export const SizeMatrix: Story = {
               <tr><Td mono>md（預設）</Td><Td mono>--field-height-md</Td><Td>32 / 36</Td><Td>24</Td><Td>16</Td><Td mono>text-body</Td></tr>
               <tr><Td mono>lg</Td><Td mono>--field-height-lg</Td><Td>36 / 40</Td><Td>24</Td><Td>20</Td><Td mono>text-body-lg</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
         <div className="flex flex-col gap-6 max-w-md">
           {(['sm', 'md', 'lg'] as const).map(size => (
             <div key={size}>
@@ -234,8 +227,7 @@ export const ColorMatrix: Story = {
     <ExampleStack>
       <div>
         <H3>欄位色彩</H3>
-        <ScrollArea className="mb-4">
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>狀態</Th>
@@ -282,15 +274,12 @@ export const ColorMatrix: Story = {
                 <Td><TokenCell token="--foreground" /></Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>選單色彩</H3>
-        <ScrollArea className="mb-4">
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>狀態</Th>
@@ -306,9 +295,7 @@ export const ColorMatrix: Story = {
               <tr><Td mono>selected</Td><Td>—</Td><Td>—</Td><Td><TokenCell token="--foreground" display="foreground(medium)" /></Td><Td>Check 16px fg-muted</Td></tr>
               <tr><Td mono>selected + hover</Td><Td><TokenCell token="--neutral-hover" display="neutral-hover" /></Td><Td>—</Td><Td><TokenCell token="--foreground" display="foreground(medium)" /></Td><Td>Check 16px foreground</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </ExampleStack>
   ),
@@ -382,16 +369,13 @@ export const PersonValueType: Story = {
     <ExampleStack>
       <div>
         <H3>兩種 PersonValue 格式</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>格式</Th><Th>型別</Th><Th>用途</Th></tr></thead>
             <tbody>
               <tr><Td>姓名</Td><Td mono>string</Td><Td>只提供姓名時，頭像用姓名縮寫。</Td></tr>
               <tr><Td>人員資料</Td><Td mono>PersonData</Td><Td>提供姓名、頭像網址和部門等說明。</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
         <div className="flex flex-col gap-2 max-w-md mt-4">
           <div>
             <div className="text-caption text-fg-muted mb-1">姓名縮寫</div>

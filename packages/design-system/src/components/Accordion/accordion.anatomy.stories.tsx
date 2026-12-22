@@ -7,9 +7,8 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from './accordion'
-import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Accordion/設計規格',
@@ -49,8 +48,7 @@ export const Overview: Story = {
 
       <div>
         <H3>Props 速查</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>Prop</Th>
@@ -84,9 +82,7 @@ export const Overview: Story = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -224,8 +220,7 @@ export const ColorMatrix: Story = {
         <Desc>
           標題會在原處展開內容。滑過時只改字色，避免讓人誤以為是連結。
         </Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>狀態</Th>
@@ -272,15 +267,12 @@ export const ColorMatrix: Story = {
                 <Td>文字和箭頭使用停用色，游標顯示禁止符號</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>結構 token</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>區塊</Th>
@@ -305,9 +297,7 @@ export const ColorMatrix: Story = {
                 <Td mono>focus-visible:focus-ring-inset</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -326,8 +316,7 @@ export const SizeMatrix: Story = {
         <Desc>
           標題和內容都使用 <code>text-body</code>，間距不隨密度改變。
         </Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>屬性</Th>
@@ -362,9 +351,7 @@ export const SizeMatrix: Story = {
                 <Td mono>size={16}</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),

@@ -8,10 +8,9 @@ import { MenuItem, MenuGroup } from './menu-item'
 import { AVATAR_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { PropGroupTitle, PropRow, SpecLabel, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 // Avatar is now passed as AvatarData (data object), rendered internally by MenuItem
 
 const meta: Meta = {
@@ -82,22 +81,10 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
   },
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI
-
-   區段標題 / 說明走共用 ExampleSection(標題 ↔ 說明 2px、標題區 → 內容 loose 跟密度;2026-10-28 A4,
-   之前本檔自帶 H3 / Desc,標題 ↔ 說明 4px、標題區 → 內容寫死 12 / 16)。Th / Td 是本檔表格的列樣式,留在本檔。
-   ═══════════════════════════════════════════════════════════════════════════ */
 
 // 本頁人員頭像都接名片(avatar.spec.md「Avatar HoverCard 原則」);名片頭像用觸發點同一張圖(或同樣沒有圖)
 const aliceCard = (avatarSrc?: string) => samplePersonCard({ ...SAMPLE_PEOPLE.alice, avatarSrc })
 const bobWangCard = (avatarSrc?: string) => samplePersonCard({ ...SAMPLE_PEOPLE.bobWang, avatarSrc })
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
 
 const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
   <div className="flex flex-col gap-0.5 mt-2">
@@ -226,8 +213,7 @@ export const Overview = {
 
       {/* Props */}
       <ExampleSection title="Props">
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -254,9 +240,7 @@ export const Overview = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
         <p>列尾對齊前綴。大頭像搭配說明時，列尾通常對齊頭像中心。若已有行尾標記，常駐操作移到第一行最右側。只在滑過時顯示的操作仍對齊頭像，出現時暫時隱藏行尾標記。</p>
       </ExampleSection>
     </div>
@@ -518,14 +502,13 @@ export const ColorMatrix = {
 
     {/* Single-select */}
     <ExampleSection title="單選（selected = bg-neutral-selected）">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable>
           <thead><tr><Th>State</Th><Th>預覽</Th><Th>Token</Th></tr></thead>
           <tbody>
             {STATES.map((st) => (
               <tr key={st}>
                 <Td mono>{st}</Td>
-                <td className="p-3 border-b border-divider align-top min-w-[280px]">
+                <Td className="min-w-[280px]">
                   <MenuContainer width={260}>
                     <MenuGroup>
                       <MenuItem role="presentation"
@@ -539,28 +522,25 @@ export const ColorMatrix = {
                       </MenuItem>
                     </MenuGroup>
                   </MenuContainer>
-                </td>
-                <td className="p-3 border-b border-divider align-top min-w-[200px]">
+                </Td>
+                <Td className="min-w-[200px]">
                   <TokenAnnotation colors={SINGLE_TOKEN_MAP[st]} />
-                </td>
+                </Td>
               </tr>
             ))}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
 
     {/* Multi-select */}
     <ExampleSection title="多選（selected = checkbox 勾選，背景不變）">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable>
           <thead><tr><Th>State</Th><Th>預覽</Th><Th>Token</Th></tr></thead>
           <tbody>
             {STATES.map((st) => (
               <tr key={st}>
                 <Td mono>{st}</Td>
-                <td className="p-3 border-b border-divider align-top min-w-[280px]">
+                <Td className="min-w-[280px]">
                   <MenuContainer width={260}>
                     <MenuGroup>
                       <MenuItem role="presentation"
@@ -575,16 +555,14 @@ export const ColorMatrix = {
                       </MenuItem>
                     </MenuGroup>
                   </MenuContainer>
-                </td>
-                <td className="p-3 border-b border-divider align-top min-w-[200px]">
+                </Td>
+                <Td className="min-w-[200px]">
                   <TokenAnnotation colors={MULTI_TOKEN_MAP[st]} />
-                </td>
+                </Td>
               </tr>
             ))}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
 
     {/* Header */}
@@ -622,8 +600,7 @@ export const SizeMatrix = {
     <div className="flex flex-col gap-8">
       <ExampleSection title="尺寸與間距" description="單行列高對應 field-height，隨頁面密度調整。">
       {/* Token comparison table */}
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable>
           <thead><tr>
             <Th>屬性</Th>
             {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
@@ -658,9 +635,7 @@ export const SizeMatrix = {
               {SIZES.map((sz) => <Td key={sz} mono>{SIZE_SPECS[sz].checkbox}</Td>)}
             </tr>
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
       </ExampleSection>
 
       {/* Avatar sizing */}
@@ -668,8 +643,7 @@ export const SizeMatrix = {
         title="頭像尺寸與對齊"
         description="只要有一列同時放頭像和說明，整份選單都用大頭像。子選單獨立判斷。小頭像最多 24 px，對齊第一行。"
       >
-        <ScrollArea>
-          <table className="border-collapse text-caption">
+        <DocTable>
             <thead><tr>
               <Th>頭像用途</Th>
               {SIZES.map((sz) => <Th key={sz}>{sz}</Th>)}
@@ -692,9 +666,7 @@ export const SizeMatrix = {
                 <Td mono>名稱與說明的垂直中心</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* Visual preview per size */}

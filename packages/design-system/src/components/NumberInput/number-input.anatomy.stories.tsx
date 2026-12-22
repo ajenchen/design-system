@@ -5,9 +5,8 @@ import { X } from 'lucide-react'
 import { NumberInput, type NumberInputProps } from './number-input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import type { FieldMode } from '@/design-system/components/Field/field-types'
-import { BpZone, PropGroupTitle, PropRow, SpecLabel, Swatch, TkVal, ZONE_COLORS, type FieldSizeSpec as SizeSpec } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/NumberInput/設計規格',
@@ -66,23 +65,6 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
   lg: { heightToken: 'h-field-lg', height: '36px', pxToken: 'px-[var(--field-px)]', px: 12, gapToken: 'gap-2', gap: 8, fontToken: 'text-body-lg', font: '16px', icon: 20, actionHover: 22 },
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI Components
-
-   NOTE: Kept local (not imported from `_anatomy/anatomy-utils`) because the
-   Button-family inspector layout diverges visually from the 通用 helpers:
-   H3 `text-h6 font-semibold` (not `text-body font-bold mb-2`), Desc has no
-   bottom margin, Th/Td use `p-2 border-b border-divider` row style, and
-   Swatch defaults to `size="md"` for inline token chips.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
-
 const TokenValue = ({ value }: { value: string }) => (
   <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
 )
@@ -131,8 +113,7 @@ export const Overview = {
 
       {/* Props table */}
       <ExampleSection title="屬性">
-        <ScrollArea aria-label="NumberInput 屬性表(可橫向捲動)">
-          <table className="text-caption border-collapse">
+        <DocTable aria-label="NumberInput 屬性表(可橫向捲動)">
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -154,9 +135,7 @@ export const Overview = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -348,8 +327,7 @@ export const ColorMatrix = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="編輯與驗證" description="在 hover 列滑過欄位，在 focus 列聚焦，對照右側邊框色。">
-        <ScrollArea aria-label="編輯與驗證對照表">
-          <table className="border-collapse">
+        <DocTable aria-label="編輯與驗證對照表" align="middle">
             <thead>
               <tr>
                 <Th>狀態</Th>
@@ -380,15 +358,12 @@ export const ColorMatrix = {
                 )
               })}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* Readonly + Disabled */}
       <ExampleSection title="唯讀與停用" description="唯讀欄位用鍵盤聚焦時邊框變色，停用欄位維持原色。">
-        <ScrollArea aria-label="唯讀與停用對照表">
-          <table className="border-collapse">
+        <DocTable aria-label="唯讀與停用對照表" align="middle">
             <thead>
               <tr>
                 <Th>模式</Th>
@@ -416,15 +391,12 @@ export const ColorMatrix = {
                 )
               })}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* endAction icon colors */}
       <ExampleSection title="尾端操作的圖示色彩">
-        <ScrollArea aria-label="尾端操作的圖示色彩對照表">
-          <table className="border-collapse">
+        <DocTable aria-label="尾端操作的圖示色彩對照表">
             <thead><tr><Th>狀態</Th><Th>Icon 色</Th><Th>Hover bg</Th></tr></thead>
             <tbody>
               <tr>
@@ -443,9 +415,7 @@ export const ColorMatrix = {
                 <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--neutral-active" size="sm" /><span className="font-mono">--neutral-active</span></span></Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -460,8 +430,7 @@ export const SizeMatrix = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="各尺寸的高度與內距" description="與按鈕並排時，使用相同的 size 即可對齊高度。">
-        <ScrollArea aria-label="尺寸比較">
-          <table className="border-collapse text-caption">
+        <DocTable aria-label="尺寸比較">
             <thead><tr>
               <Th>屬性</Th>
               {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
@@ -491,15 +460,12 @@ export const SizeMatrix = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* Visual preview — all modes × sizes */}
       <ExampleSection title="各尺寸的顯示模式">
-        <ScrollArea aria-label="各尺寸的顯示模式對照表">
-          <table className="border-collapse">
+        <DocTable aria-label="各尺寸的顯示模式對照表" align="middle">
             <thead><tr>
               <Th>模式</Th>
               {SIZES.map((sz) => <Th key={sz}>{sz}</Th>)}
@@ -523,9 +489,7 @@ export const SizeMatrix = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),

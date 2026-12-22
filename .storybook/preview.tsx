@@ -3,6 +3,7 @@
 // 2026-05-26 改 npm package import path(`@qijenchen/storybook-config/preview`),同 consumer code path
 import '../src/globals.css'
 import preview, { sharedParameters } from '@qijenchen/storybook-config/preview'
+import { DocumentLevelProvider } from '@/design-system/stories-helpers/examples/section-heading'
 import { setComponentSource } from '@qijenchen/storybook-config/dist/addons/ds-devmode/utils/component.js'
 
 // 這裡的 story 直接載入原始碼，不經過安裝的套件。Dev Mode 要用同一份公開匯出才認得出元件。
@@ -12,6 +13,11 @@ setComponentSource(() => import('@/design-system/index'))
 // without emitting a false CSF parsing warning for an imported identifier.
 export default {
   ...preview,
+  decorators: [
+    // 範例嵌在自動文件頁裡時，上面那個標題是範例名稱（標題 2），範例裡的說明標題往下接。
+    (Story, context) => context.viewMode === 'docs' ? <DocumentLevelProvider level={2}><Story /></DocumentLevelProvider> : <Story />,
+    ...[preview.decorators ?? []].flat(),
+  ],
   parameters: {
     ...preview.parameters,
     docs: {

@@ -2,7 +2,7 @@ import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { Rating } from './rating'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { Desc, H3, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -53,7 +53,7 @@ export const Overview = {
 
       <div>
         <H3>Props</H3>
-        <table className="border-collapse">
+        <DocTable>
           <thead>
             <tr>
               <Th>Prop</Th>
@@ -84,7 +84,7 @@ export const Overview = {
               </tr>
             ))}
           </tbody>
-        </table>
+        </DocTable>
       </div>
     </div>
   ),
@@ -232,7 +232,7 @@ export const ColorMatrix = {
         <H3>星星與文字色彩</H3>
         <Desc>滑鼠移過只改變亮起的星數。鍵盤聚焦時外框包住整排星星，停用時整排淡化。</Desc>
       </div>
-      <table className="border-collapse">
+      <DocTable align="middle">
         <thead>
           <tr>
             <Th>State</Th>
@@ -286,7 +286,7 @@ export const ColorMatrix = {
             <Td>opacity-disabled · pointer-events-none</Td>
           </tr>
         </tbody>
-      </table>
+      </DocTable>
     </div>
   ),
 }
@@ -304,7 +304,7 @@ export const SizeMatrix = {
         <Desc>評分時以星高為準，唯讀時由文字行高撐開。Field 或表格決定列高。星與星、星與分數都間隔 4px。</Desc>
       </div>
 
-      <table className="border-collapse text-caption">
+      <DocTable align="middle">
         <thead>
           <tr>
             <Th>Size</Th>
@@ -331,7 +331,7 @@ export const SizeMatrix = {
             </tr>
           ))}
         </tbody>
-      </table>
+      </DocTable>
 
     </div>
   ),

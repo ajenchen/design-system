@@ -13,8 +13,7 @@ import { ProgressBar } from './progress-bar'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Slider } from '@/design-system/components/Slider/slider'
-import { Desc, H3, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { Desc, DocTable, H3, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Components/ProgressBar/設計規格',
@@ -67,8 +66,7 @@ export const Overview = {
       {/* Props 速查 */}
       <div>
         <H3>Props</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>Prop</Th>
@@ -91,9 +89,7 @@ export const Overview = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -232,8 +228,7 @@ export const ColorMatrix = {
       <div>
       <H3>Status × Token 對照</H3>
       <Desc>軌道顏色固定，成功和失敗時可在右側顯示同色圖示。</Desc>
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable align="middle">
           <thead>
             <tr>
               <Th>Status</Th>
@@ -262,9 +257,7 @@ export const ColorMatrix = {
               </tr>
             ))}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
       </div>
 
     </div>

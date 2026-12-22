@@ -3,10 +3,9 @@ import { useState, useEffect, type ComponentProps } from 'react'
 import { Combobox } from './combobox'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Tag } from '@/design-system/components/Tag/tag'
-import { BpZone, PropGroupTitle, PropRow, SpecLabel, Swatch, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { CATEGORY_OPTIONS_WITH_CLOTHING as categoryOptions } from '@/design-system/stories-helpers/data/product-catalog'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Combobox/設計規格',
@@ -105,19 +104,6 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
    Shared UI Components
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/*
- * NOTE: Kept local (not imported from `_anatomy/anatomy-utils`) because the
- * Button-family inspector layout diverges visually from the canonical helpers:
- * H3 `text-h6 font-semibold` (not `text-body font-bold mb-2`), Desc has no
- * bottom margin, Th/Td use `p-2 border-b border-divider` row style, and
- * Swatch defaults to `size="md"` for inline token chips.
- */
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
 
 const TokenValue = ({ value }: { value: string }) => (
   <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
@@ -159,8 +145,7 @@ export const Overview = {
 
       {/* Props table */}
       <ExampleSection title="Props">
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -185,9 +170,7 @@ export const Overview = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </div>
   ),
@@ -399,14 +382,13 @@ export const ColorMatrix = {
 
         {/* edit mode */}
         <ExampleSection title="edit 模式">
-          <ScrollArea>
-            <table className="border-collapse">
+          <DocTable>
               <thead><tr><Th>State</Th>{editStates.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
               <tbody>
                 <tr>
-                  <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top">normal</td>
+                  <Td mono>normal</Td>
                   {editStates.map((st) => (
-                    <td key={st} className="p-3 border-b border-divider align-top min-w-[180px]">
+                    <Td key={st} className="min-w-[180px]">
                       <LiveCombobox
                         options={categoryOptions}
                         value={['electronics', 'food']}
@@ -415,13 +397,13 @@ export const ColorMatrix = {
                         aria-label={`產品分類(${st})`}
                       />
                       <TokenAnnotation colors={st === 'disabled' ? TOKEN_MAP.disabled.default : TOKEN_MAP.edit[st]} />
-                    </td>
+                    </Td>
                   ))}
                 </tr>
                 <tr>
-                  <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top">error</td>
+                  <Td mono>error</Td>
                   {editStates.map((st) => (
-                    <td key={st} className="p-3 border-b border-divider align-top min-w-[180px]">
+                    <Td key={st} className="min-w-[180px]">
                       <LiveCombobox
                         options={categoryOptions}
                         value={['electronics', 'food']}
@@ -431,39 +413,34 @@ export const ColorMatrix = {
                         aria-label={`產品分類(錯誤態、${st})`}
                       />
                       <TokenAnnotation colors={st === 'disabled' ? TOKEN_MAP.disabled.default : ERROR_COLORS[st]} />
-                    </td>
+                    </Td>
                   ))}
                 </tr>
               </tbody>
-            </table>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+            </DocTable>
         </ExampleSection>
 
         {/* readonly & disabled */}
         <ExampleSection title="readonly / disabled">
-          <ScrollArea>
-            <table className="border-collapse">
+          <DocTable>
               <thead><tr><Th>Mode</Th><Th>有值</Th><Th>空值</Th><Th>Token</Th></tr></thead>
               <tbody>
                 {(['readonly', 'disabled'] as const).map((m) => (
                   <tr key={m}>
                     <Td mono>{m}</Td>
-                    <td className="p-3 border-b border-divider align-top min-w-[180px]">
+                    <Td className="min-w-[180px]">
                       <Combobox mode={m} options={categoryOptions} value={['electronics', 'food']} size="sm" aria-label={`產品分類(${m})`} />
-                    </td>
-                    <td className="p-3 border-b border-divider align-top min-w-[160px]">
+                    </Td>
+                    <Td className="min-w-[160px]">
                       <Combobox mode={m} options={categoryOptions} value={[]} size="sm" aria-label={`產品分類(${m}、空值)`} />
-                    </td>
-                    <td className="p-3 border-b border-divider align-top min-w-[160px]">
+                    </Td>
+                    <Td className="min-w-[160px]">
                       <TokenAnnotation colors={TOKEN_MAP[m].default} />
-                    </td>
+                    </Td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+            </DocTable>
         </ExampleSection>
 
         {/* Tag colors in disabled mode */}
@@ -497,8 +474,7 @@ export const SizeMatrix = {
       <ExampleSection title="Size Token 對照" description="每個 size 對應的 token 一覽。tagPadding 用 calc() 計算確保 Tag 四邊等距——公式為 (field-height − 2px 邊框 − tag-height) / 2，sm/md 3px、lg 5px。Tag 間距固定 4px。" />
 
       {/* Token comparison table */}
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable>
           <thead><tr>
             <Th>屬性</Th>
             {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
@@ -577,9 +553,7 @@ export const SizeMatrix = {
               ))}
             </tr>
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
 
       {/* Visual preview — edit */}
       <ExampleSection title="預覽 — 各尺寸 edit">

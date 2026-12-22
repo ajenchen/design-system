@@ -3,10 +3,9 @@ import { useState, useEffect } from 'react'
 import { Plus, ChevronDown, Download, Trash2, Settings, Grid3x3, ListFilter, ArrowUpDown, UserMinus, ShieldOff } from 'lucide-react'
 import { Button } from './button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, PropGroupTitle, PropRow, SpecLabel, Swatch, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { CAT_SUBTLE_TOKENS } from '@/design-system/tokens/categorical-color'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Button/設計規格',
@@ -124,21 +123,6 @@ const DANGER_LABEL: Record<VariantKey, string> = {
   link: '刪除',
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI Components
-
-   小標 + 說明 + 內容 = 共用 `ExampleSection`(tutorial-page.tsx;A4:標題 ↔ 說明 2px、標題區 → 內容 loose);
-   TkVal / Swatch / TokenAnnotation / PropRow / BpZone = anatomy-utils 共用版(原本逐字抄一份;Swatch 共用版預設 sm,
-   本頁檢閱器的色塊照舊傳 md)。Th / Td 留在本頁:列樣式 `p-2 border-b border-divider` 跟共用版(四邊框 + 底色表頭)不同。
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
-
 const TokenValue = ({ value }: { value: string }) => (
   <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
 )
@@ -212,8 +196,7 @@ export const Overview = {
       </ExampleSection>
 
       <ExampleSection title="Props">
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -237,9 +220,7 @@ export const Overview = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </div>
   ),
@@ -454,45 +435,39 @@ export const ColorMatrix = {
     // 標題區 → 兩張表 = loose(A4);兩張表之間維持原本的 32
     <ExampleStack>
       <ExampleSection title="Variant × State 色彩對照" description="橫向比較各狀態，縱向比較強調等級。" />
-    <ScrollArea>
-      <table className="border-collapse">
+    <DocTable>
         <thead><tr><Th>Variant</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
         <tbody>
           {VARIANTS.map((v) => (
             <tr key={v}>
-              <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top">{v}</td>
+              <Td mono>{v}</Td>
               {STATES.map((st) => (
-                <td key={st} className="p-3 border-b border-divider align-top min-w-[160px]">
+                <Td key={st} className="min-w-[160px]">
                   <Button variant={v} size="sm" startIcon={Plus} disabled={st === 'disabled'}>{VARIANT_LABEL[v]}</Button>
                   <TokenAnnotation colors={TOKEN_MAP[v][st]} />
-                </td>
+                </Td>
               ))}
             </tr>
           ))}
         </tbody>
-      </table>
-      <ScrollBar orientation="horizontal" />
-    </ScrollArea>
+      </DocTable>
     <ExampleSection title="danger = true">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable>
           <thead><tr><Th>Variant</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
           <tbody>
             {DANGER_VARIANTS.map((v) => (
               <tr key={v}>
-                <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top">{v} + danger</td>
+                <Td mono>{v} + danger</Td>
                 {STATES.map((st) => (
-                  <td key={st} className="p-3 border-b border-divider align-top min-w-[160px]">
+                  <Td key={st} className="min-w-[160px]">
                     <Button variant={v} danger size="sm" startIcon={Trash2} disabled={st === 'disabled'}>{DANGER_LABEL[v]}</Button>
                     <TokenAnnotation colors={DANGER_MAP[v]![st]} />
-                  </td>
+                  </Td>
                 ))}
               </tr>
             ))}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
     </ExampleStack>
   ),
@@ -511,8 +486,7 @@ export const SizeMatrix = {
     <ExampleStack>
       <ExampleSection title="Size Token 對照" description="xs 尺寸固定。切換密度時，sm、md 與 lg 會一起調整。" />
     {/* Token comparison table */}
-    <ScrollArea>
-      <table className="border-collapse text-caption">
+    <DocTable>
         <thead><tr>
           <Th>屬性</Th>
           {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
@@ -552,14 +526,11 @@ export const SizeMatrix = {
             ))}
           </tr>
         </tbody>
-      </table>
-      <ScrollBar orientation="horizontal" />
-    </ScrollArea>
+      </DocTable>
 
     {/* Visual preview */}
     <ExampleSection title="預覽">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable align="middle">
           <thead><tr>
             <Th>Variant</Th>
             {SIZES.map((sz) => <Th key={sz}>{sz}</Th>)}
@@ -578,9 +549,7 @@ export const SizeMatrix = {
               </tr>
             ))}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
     </ExampleStack>
   ),
@@ -689,14 +658,14 @@ const NEUTRAL_TOGGLE_LADDER_SECONDARY: typeof NEUTRAL_TOGGLE_LADDER = [
 
 function NeutralToggleLadderTable({ variant, ladder, idPrefix }: { variant: 'text' | 'secondary'; ladder: typeof NEUTRAL_TOGGLE_LADDER; idPrefix: string }) {
   return (
-    <table className="border-collapse">
+    <DocTable>
       <thead><tr><Th>型態</Th>{ladder[0].cells.map((c) => <Th key={c.state}>{c.state}</Th>)}</tr></thead>
       <tbody>
         {ladder.map(({ form, pressed, cells }) => (
           <tr key={form}>
-            <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top">{form}</td>
+            <Td mono>{form}</Td>
             {cells.map((c) => (
-              <td key={c.state} className="p-3 border-b border-divider align-top min-w-[160px]">
+              <Td key={c.state} className="min-w-[160px]">
                 {c.state === '按住'
                   ? <SpecLabel>(只能用指標按住量)</SpecLabel>
                   : (
@@ -714,12 +683,12 @@ function NeutralToggleLadderTable({ variant, ladder, idPrefix }: { variant: 'tex
                     </Button>
                   )}
                 <TokenAnnotation colors={{ bg: c.bg, text: '--foreground', border: 'transparent' }} />
-              </td>
+              </Td>
             ))}
           </tr>
         ))}
       </tbody>
-    </table>
+    </DocTable>
   )
 }
 

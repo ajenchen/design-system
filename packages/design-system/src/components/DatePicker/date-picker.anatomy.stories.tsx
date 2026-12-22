@@ -9,9 +9,8 @@ import {
   dateGridHeaderClassNames,
 } from '@/design-system/components/DateGrid/date-grid'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, PropGroupTitle, PropRow, SpecLabel, Swatch, TkVal, TokenAnnotation, INPUT_ZONES as Z } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/DatePicker/設計規格',
@@ -88,26 +87,9 @@ const MODE_DESC: Record<ModeKey, string> = {
   disabled: '格式化日期文字 — bg-disabled(neutral-2) + 無邊框 + 文字灰化',
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI Components
-
-   NOTE: Kept local (not imported from `_anatomy/anatomy-utils`) because the
-   Button-family inspector layout diverges visually from the 通用 helpers:
-   H3 `text-h6 font-semibold` (not `text-body font-bold mb-2`), Desc has no
-   bottom margin, Th/Td use `p-2 border-b border-divider` row style, and
-   Swatch defaults to `size="md"` for inline token chips.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
-
 // 「月曆與日期格配色」對照表的 class 欄:直接讀 DateGrid 畫格陣用的那一份(DATE_GRID_CLASSNAMES 等),不手抄 ——
 // 先前手抄的星期列 h-7、面板 p-3 在實作改掉後一直留在這張表上(BL-384)。`pick` 只從同一串裡挑出這一列要看的那幾個 class。
-// 不換行(同 Td):長 class 串由表格外層的 ScrollArea 橫向捲動;break-all 會把這一欄擠成一字一行(實量頁高 911 → 6634)。
+// 不換行(同 Td 的 mono):長 class 串由 DocTable 橫向捲動;break-all 會把這一欄擠成一字一行(實量頁高 911 → 6634)。
 const pick = (classes: string, keep: (token: string) => boolean = () => true) =>
   classes.split(/\s+/).filter((token) => token && keep(token)).join(' ')
 const ClassTd = ({ entries }: { entries: Array<[key: string, classes: string]> }) => (
@@ -201,8 +183,7 @@ export const Overview = {
 
       {/* Props table */}
       <ExampleSection title="Props">
-        <ScrollArea aria-label="DatePicker 屬性表">
-          <table className="text-caption border-collapse">
+        <DocTable aria-label="DatePicker 屬性表" align="middle">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -221,9 +202,7 @@ export const Overview = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </div>
   ),
@@ -449,61 +428,54 @@ export const ColorMatrix = {
 
       {/* Edit mode states */}
       <ExampleSection title="edit 模式 — 狀態變化">
-        <ScrollArea>
-          <table className="border-collapse">
+        <DocTable>
             <thead><tr><Th>State</Th><Th>預覽</Th><Th>色彩 Token</Th></tr></thead>
             <tbody>
               {EDIT_STATES.map((st) => {
                 const colors = st === 'disabled' ? COLOR_MAP.edit.disabled! : COLOR_MAP.edit[st]!
                 return (
                   <tr key={st}>
-                    <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top w-24">{st}</td>
-                    <td className="p-3 border-b border-divider align-top min-w-[240px]">
+                    <Td className="w-24" mono>{st}</Td>
+                    <Td className="min-w-[240px]">
                       <LiveDatePicker
                         mode={st === 'disabled' ? 'disabled' : 'edit'}
                         error={st === 'error'}
                         value="2026-04-02"
                       />
-                    </td>
-                    <td className="p-3 border-b border-divider align-top">
+                    </Td>
+                    <Td>
                       <TokenAnnotation colors={colors} />
-                    </td>
+                    </Td>
                   </tr>
                 )
               })}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* readonly & disabled */}
       <ExampleSection title="readonly / disabled — 單一視覺狀態">
-        <ScrollArea>
-          <table className="border-collapse">
+        <DocTable>
             <thead><tr><Th>Mode</Th><Th>預覽</Th><Th>色彩 Token</Th></tr></thead>
             <tbody>
               {(['readonly', 'disabled'] as const).map((m) => (
                 <tr key={m}>
-                  <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top w-24">{m}</td>
-                  <td className="p-3 border-b border-divider align-top min-w-[240px]">
+                  <Td className="w-24" mono>{m}</Td>
+                  <Td className="min-w-[240px]">
                     <DatePicker mode={m} value="2026-04-02" />
-                  </td>
-                  <td className="p-3 border-b border-divider align-top">
+                  </Td>
+                  <Td>
                     <TokenAnnotation colors={COLOR_MAP[m].default!} />
-                  </td>
+                  </Td>
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* Icon color rules */}
       <ExampleSection title="Icon 色彩規則">
-        <ScrollArea>
-          <table className="border-collapse text-caption">
+        <DocTable>
             <thead><tr><Th>元素</Th><Th>角色</Th><Th>default</Th><Th>hover</Th><Th>disabled</Th></tr></thead>
             <tbody>
               <tr>
@@ -521,9 +493,7 @@ export const ColorMatrix = {
                 <Td><span className="text-fg-muted">不渲染</span></Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -540,8 +510,7 @@ export const SizeMatrix = {
       <ExampleSection title="Size Token 對照" description="欄位與同尺寸按鈕等高。lg 的圖示從 16px 增至 20px。" />
 
       {/* Token comparison table */}
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable>
           <thead><tr>
             <Th>屬性</Th>
             {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
@@ -571,14 +540,11 @@ export const SizeMatrix = {
               </tr>
             ))}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
 
       {/* Visual preview — all sizes × all modes */}
       <ExampleSection title="預覽 — Size × Mode">
-        <ScrollArea>
-          <table className="border-collapse">
+        <DocTable align="middle">
             <thead><tr>
               <Th>Size</Th>
               {MODES.map((m) => <Th key={m}>{m}</Th>)}
@@ -589,19 +555,17 @@ export const SizeMatrix = {
                 <tr key={sz}>
                   <Td mono>{sz}</Td>
                   {MODES.map((m) => (
-                    <td key={m} className="p-2 border-b border-divider">
+                    <Td key={m}>
                       <LiveDatePicker mode={m} size={sz} value="2026-04-02" width={192} />
-                    </td>
+                    </Td>
                   ))}
-                  <td className="p-2 border-b border-divider">
+                  <Td>
                     <LiveDatePicker size={sz} value="2026-04-02" clearable width={192} />
-                  </td>
+                  </Td>
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -647,46 +611,43 @@ export const StateBehavior = {
 
         {/* Format options */}
         <ExampleSection title="日期格式與語系">
-          <ScrollArea>
-            <table className="border-collapse text-caption">
+          <DocTable align="middle">
               <thead><tr><Th>設定</Th><Th>readonly 預覽</Th><Th>view 預覽</Th></tr></thead>
               <tbody>
                 <tr>
                   <Td>預設（YYYY/MM/DD）</Td>
-                  <td className="p-2 border-b border-divider"><DatePicker mode="readonly" value="2026-04-02" /></td>
-                  <td className="p-2 border-b border-divider"><DatePicker mode="view" value="2026-04-02" /></td>
+                  <Td><DatePicker mode="readonly" value="2026-04-02" /></Td>
+                  <Td><DatePicker mode="view" value="2026-04-02" /></Td>
                 </tr>
                 <tr>
                   <Td mono>month: 'short' · locale: 'en-US'</Td>
-                  <td className="p-2 border-b border-divider">
+                  <Td>
                     <DatePicker mode="readonly" value="2026-04-02" locale="en-US" formatOptions={{ year: 'numeric', month: 'short', day: 'numeric' }} />
-                  </td>
-                  <td className="p-2 border-b border-divider">
+                  </Td>
+                  <Td>
                     <DatePicker mode="view" value="2026-04-02" locale="en-US" formatOptions={{ year: 'numeric', month: 'short', day: 'numeric' }} />
-                  </td>
+                  </Td>
                 </tr>
                 <tr>
                   <Td mono>month: 'long' · locale: 'en-US'</Td>
-                  <td className="p-2 border-b border-divider">
+                  <Td>
                     <DatePicker mode="readonly" value="2026-04-02" locale="en-US" formatOptions={{ year: 'numeric', month: 'long', day: 'numeric' }} />
-                  </td>
-                  <td className="p-2 border-b border-divider">
+                  </Td>
+                  <Td>
                     <DatePicker mode="view" value="2026-04-02" locale="en-US" formatOptions={{ year: 'numeric', month: 'long', day: 'numeric' }} />
-                  </td>
+                  </Td>
                 </tr>
                 <tr>
                   <Td mono>locale: 'zh-TW'</Td>
-                  <td className="p-2 border-b border-divider">
+                  <Td>
                     <DatePicker mode="readonly" value="2026-04-02" locale="zh-TW" formatOptions={{ year: 'numeric', month: 'long', day: 'numeric' }} />
-                  </td>
-                  <td className="p-2 border-b border-divider">
+                  </Td>
+                  <Td>
                     <DatePicker mode="view" value="2026-04-02" locale="zh-TW" formatOptions={{ year: 'numeric', month: 'long', day: 'numeric' }} />
-                  </td>
+                  </Td>
                 </tr>
               </tbody>
-            </table>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+            </DocTable>
         </ExampleSection>
 
         {/* DatePicker.Range view:formatRange(date-picker.spec.md「區間檢視合併(formatRange)」) */}
@@ -694,21 +655,18 @@ export const StateBehavior = {
           title="區間檢視 — formatRange 把起訖寫成一段（同一天合併）"
           description="formatRange 僅在 view 且兩端都有值時合併。相同的日期只顯示一次，跨日保留兩個日期。"
         >
-          <ScrollArea>
-            <table className="border-collapse text-caption">
+          <DocTable align="middle">
               <thead><tr><Th>行程</Th><Th>預設（兩段）</Th><Th>formatRange</Th></tr></thead>
               <tbody>
                 {RANGE_VIEW_SAMPLES.map(({ label, value, showTime, locale }) => (
                   <tr key={label}>
                     <Td>{label}</Td>
-                    <td className="p-2 border-b border-divider"><DatePicker.Range mode="view" value={value} showTime={showTime} locale={locale} placeholder={RANGE_VIEW_PLACEHOLDER} /></td>
-                    <td className="p-2 border-b border-divider"><DatePicker.Range mode="view" value={value} showTime={showTime} locale={locale} placeholder={RANGE_VIEW_PLACEHOLDER} formatRange /></td>
+                    <Td><DatePicker.Range mode="view" value={value} showTime={showTime} locale={locale} placeholder={RANGE_VIEW_PLACEHOLDER} /></Td>
+                    <Td><DatePicker.Range mode="view" value={value} showTime={showTime} locale={locale} placeholder={RANGE_VIEW_PLACEHOLDER} formatRange /></Td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+            </DocTable>
           <SpecLabel>合併與退回兩段時日期都寫成兩位數月日（瀏覽器在區間裡丟掉的零補回）、時間 12 / 24 小時跟語系（zh-TW「上午10:00」、en-US「10:00 AM」）—— 與預設兩段同一套寫法；判定表見 date-picker.spec.md「區間檢視合併（formatRange）」。結束日照舊是「含」。</SpecLabel>
         </ExampleSection>
 
@@ -767,8 +725,7 @@ export const CalendarTokens = {
             <details className="mt-[var(--layout-space-loose)]">
               <summary className="cursor-pointer text-body font-medium text-primary">查看 DateGrid 實際套用的樣式</summary>
               <span className="text-caption font-medium text-fg-secondary block mb-2">日期格狀態</span>
-              <ScrollArea aria-label="日期格狀態設計變數表">
-                <table className="border-collapse text-caption w-full">
+              <DocTable aria-label="日期格狀態設計變數表" align="middle">
                   <thead><tr><Th>State</Th><Th>視覺</Th><Th>Token / Class</Th><Th>備註</Th></tr></thead>
                   <tbody>
                     <tr>
@@ -826,13 +783,10 @@ export const CalendarTokens = {
                       <Td>上下月溢出日期;不套 disabled 灰底圓(outside 只是「非當月」不是「禁選」)。一條原則:只在同一天不會被畫兩次時顯示 —— 一張月曆淡字(選中日落在鄰月位置仍是藍底白字)、兩張以上並排不渲染(DateGrid numberOfMonths &gt; 1 強制)</Td>
                     </tr>
                   </tbody>
-                </table>
-                <ScrollBar orientation="horizontal" />
-              </ScrollArea>
+                </DocTable>
 
               <span className="text-caption font-medium text-fg-secondary block mb-2 mt-6">其他區塊</span>
-              <ScrollArea aria-label="日期面板區塊設計變數表">
-                <table className="border-collapse text-caption w-full">
+              <DocTable aria-label="日期面板區塊設計變數表" align="middle">
                   <thead><tr><Th>區塊</Th><Th>Token / Class</Th><Th>說明</Th></tr></thead>
                   <tbody>
                     <tr>
@@ -861,9 +815,7 @@ export const CalendarTokens = {
                       <Td>內距住在每張月曆身上(根不帶內距):左右讀 --item-px、上下讀 --field-px;month_grid 的 -m-1 抵銷最外圈格距 —— chevron 到面板邊距 = 最邊欄日期格到面板邊距(數值與理由見 date-grid.spec.md「Spacing canonical」)</Td>
                     </tr>
                   </tbody>
-                </table>
-                <ScrollBar orientation="horizontal" />
-              </ScrollArea>
+                </DocTable>
 
             </details>
           </div>

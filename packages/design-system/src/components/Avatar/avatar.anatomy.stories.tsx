@@ -18,8 +18,7 @@ import {
 } from '@/design-system/tokens/categorical-color'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { PropGroupTitle, PropRow, SpecLabel, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { DocTable, PropGroupTitle, PropRow, SpecLabel, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 // 量測頁的人員頭像也帶名片(avatar.spec.md「Avatar HoverCard 原則」適用範圍無例外;登記簿 B21「我說所有」):名片讀共用名錄,
 // 名片裡的頭像與觸發點是同一張臉(或同樣沒有圖)。實體頭像(icon / 組織)照 avatar.spec.md:79 不接;沒有任何身分資料的頭像
@@ -76,21 +75,6 @@ function getIconSize(size: number): number {
 function getTextSize(size: number): number {
   return Math.round(size * 0.5)
 }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI Components
-
-   區段標題 / 說明走共用 ExampleSection(標題 ↔ 說明 2px、標題區 → 內容 loose;2026-10-28 A4,之前本檔自帶 H3 / Desc,
-   外層 gap-1 / gap-4 寫死 4 / 16)。TkVal / PropRow 走 anatomy-utils 共用版(2026-10-28 OV-dedup,原本逐字抄一份)。
-   Th / Td 仍留本檔:Button 家族檢閱器的表格是 `p-2 border-b` 列樣式,與共用版的格線表不同。
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
 
 const Swatch = ({ value, size = 'md' }: { value: string; size?: 'sm' | 'md' }) => {
   const s = size === 'sm' ? 'w-3 h-3' : 'w-4 h-4'
@@ -149,8 +133,7 @@ export const Overview = {
 
       {/* Props Table */}
       <ExampleSection title="Props">
-        <ScrollArea aria-label="Avatar 屬性表(可橫向捲動)">
-          <table className="text-caption border-collapse">
+        <DocTable aria-label="Avatar 屬性表(可橫向捲動)">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -169,9 +152,7 @@ export const Overview = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </div>
   ),
@@ -375,8 +356,7 @@ export const ColorMatrix = {
 
     {/* Subtle */}
     <ExampleSection title="Subtle（預設）">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable align="middle">
           <thead>
             <tr>
               <Th>Color</Th>
@@ -392,37 +372,34 @@ export const ColorMatrix = {
               return (
                 <tr key={c}>
                   <Td mono>{c}{c === 'neutral' ? '（預設）' : ''}</Td>
-                  <td className="p-3 border-b border-divider">
+                  <Td>
                     <Avatar size={32} icon={Globe} color={c} />
-                  </td>
-                  <td className="p-3 border-b border-divider">
+                  </Td>
+                  <Td>
                     <Avatar size={32} alt={ada.name} color={c} hoverCard={samplePersonCard({ ...ada, avatarSrc: undefined })} />
-                  </td>
-                  <td className="p-2 border-b border-divider">
+                  </Td>
+                  <Td>
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.bg} />
                       <SpecLabel tone="secondary" className="font-mono">{tokens.bg}</SpecLabel>
                     </span>
-                  </td>
-                  <td className="p-2 border-b border-divider">
+                  </Td>
+                  <Td>
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.text} />
                       <SpecLabel tone="secondary" className="font-mono">{tokens.text}</SpecLabel>
                     </span>
-                  </td>
+                  </Td>
                 </tr>
               )
             })}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
 
     {/* Solid */}
     <ExampleSection title="Solid">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable align="middle">
           <thead>
             <tr>
               <Th>Color</Th>
@@ -438,28 +415,26 @@ export const ColorMatrix = {
               return (
                 <tr key={c}>
                   <Td mono>{c}</Td>
-                  <td className="p-3 border-b border-divider">
+                  <Td>
                     <Avatar size={32} icon={Globe} color={c} solid />
-                  </td>
-                  <td className="p-3 border-b border-divider">
+                  </Td>
+                  <Td>
                     <Avatar size={32} alt={ada.name} color={c} solid hoverCard={samplePersonCard({ ...ada, avatarSrc: undefined })} />
-                  </td>
-                  <td className="p-2 border-b border-divider">
+                  </Td>
+                  <Td>
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.bg} />
                       <SpecLabel tone="secondary" className="font-mono">{tokens.bg}</SpecLabel>
                     </span>
-                  </td>
-                  <td className="p-2 border-b border-divider">
+                  </Td>
+                  <Td>
                     <SpecLabel tone="secondary" className="font-mono">{tokens.text}</SpecLabel>
-                  </td>
+                  </Td>
                 </tr>
               )
             })}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
     </ExampleStack>
   ),
@@ -476,8 +451,7 @@ export const SizeMatrix = {
       <ExampleSection title="尺寸對照表" description="以 px 指定 size，或用 fill 填滿父容器。圖示和首字會等比例縮放。" />
 
     {/* Token calculation table */}
-    <ScrollArea>
-      <table className="border-collapse text-caption">
+    <DocTable>
         <thead>
           <tr>
             <Th>屬性</Th>
@@ -537,14 +511,11 @@ export const SizeMatrix = {
             <Td mono><SpecLabel>rounded-md</SpecLabel></Td>
           </tr>
         </tbody>
-      </table>
-      <ScrollBar orientation="horizontal" />
-    </ScrollArea>
+      </DocTable>
 
     {/* Visual preview */}
     <ExampleSection title="預覽">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable align="middle">
           <thead>
             <tr>
               <Th>模式</Th>
@@ -555,47 +526,45 @@ export const SizeMatrix = {
             <tr>
               <Td>Image</Td>
               {PRESET_SIZES.map((s) => (
-                <td key={s} className="p-3 border-b border-divider">
+                <Td key={s}>
                   <Avatar size={s} src={demoPersonPhoto('Ada Chen', s * 2)} alt={ada.name} hoverCard={samplePersonCard(ada)} />
-                </td>
+                </Td>
               ))}
             </tr>
             <tr>
               <Td>Icon (circle)</Td>
               {PRESET_SIZES.map((s) => (
-                <td key={s} className="p-3 border-b border-divider">
+                <Td key={s}>
                   <Avatar size={s} icon={Folder} color="blue" />
-                </td>
+                </Td>
               ))}
             </tr>
             <tr>
               <Td>Icon (square)</Td>
               {PRESET_SIZES.map((s) => (
-                <td key={s} className="p-3 border-b border-divider">
+                <Td key={s}>
                   <Avatar size={s} icon={Building2} color="purple" shape="square" alt="Acme Inc" />
-                </td>
+                </Td>
               ))}
             </tr>
             <tr>
               <Td>Text (circle)</Td>
               {PRESET_SIZES.map((s) => (
-                <td key={s} className="p-3 border-b border-divider">
+                <Td key={s}>
                   <Avatar size={s} alt={alice.name} color="green" hoverCard={samplePersonCard({ ...alice, avatarSrc: undefined })} />
-                </td>
+                </Td>
               ))}
             </tr>
             <tr>
               <Td>Text (square)</Td>
               {PRESET_SIZES.map((s) => (
-                <td key={s} className="p-3 border-b border-divider">
+                <Td key={s}>
                   <Avatar size={s} alt="Org" color="magenta" shape="square" />
-                </td>
+                </Td>
               ))}
             </tr>
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
     </ExampleStack>
   ),
@@ -626,36 +595,33 @@ export const StateBehavior = {
       {/* 刻意示範 fallback chain:失敗 URL / 無 src 各列**必須**維持原樣(降級行為規格,
           2026-07-08 demo 人像真實化 sweep 豁免保留;ColorMatrix / SizeMatrix 的 Text 列同理 —
           color / text-mode 軸只在無圖時可見) */}
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable align="middle">
           <thead><tr><Th>來源</Th><Th>渲染</Th><Th>條件</Th></tr></thead>
           <tbody>
             <tr>
               <Td mono>src 載入成功</Td>
-              <td className="p-3 border-b border-divider"><Avatar size={32} src={demoPersonPhoto('Alice Chen', 64)} alt={alice.name} hoverCard={samplePersonCard(alice)} /></td>
+              <Td><Avatar size={32} src={demoPersonPhoto('Alice Chen', 64)} alt={alice.name} hoverCard={samplePersonCard(alice)} /></Td>
               <Td>{'有 src + 載入成功 → 圖片'}</Td>
             </tr>
             {/* icon 這一列代表組織(Building2):alt 寫組織名、方形(avatar.spec.md「人用 circle,東西用 square」)。
                 2026-11-21 前 alt 寫人名 "Bob"、圓形 —— 讀屏唸人名,畫面卻是大樓(A75 ①) */}
             <tr>
               <Td mono>src 失敗 → icon</Td>
-              <td className="p-3 border-b border-divider"><Avatar size={32} src="https://invalid.local/x.jpg" alt="Acme Inc" icon={Building2} color="blue" shape="square" /></td>
+              <Td><Avatar size={32} src="https://invalid.local/x.jpg" alt="Acme Inc" icon={Building2} color="blue" shape="square" /></Td>
               <Td>{'有 icon prop → 圖片失敗時顯示 icon'}</Td>
             </tr>
             <tr>
               <Td mono>src 失敗 → alt 首字</Td>
-              <td className="p-3 border-b border-divider"><Avatar size={32} src="https://invalid.local/y.jpg" alt={carol.name} color="purple" hoverCard={samplePersonCard({ ...carol, avatarSrc: undefined })} /></td>
+              <Td><Avatar size={32} src="https://invalid.local/y.jpg" alt={carol.name} color="purple" hoverCard={samplePersonCard({ ...carol, avatarSrc: undefined })} /></Td>
               <Td>{'無 icon → 取 alt 第一個字大寫'}</Td>
             </tr>
             <tr>
               <Td mono>無 src 無 alt</Td>
-              <td className="p-3 border-b border-divider"><Avatar size={32} /></td>
+              <Td><Avatar size={32} /></Td>
               <Td>{'最終 fallback → 預設 User icon(neutral 底色)'}</Td>
             </tr>
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
       </ExampleSection>
 
       <ExampleSection

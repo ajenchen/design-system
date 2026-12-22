@@ -16,9 +16,8 @@ import {
   type CategoricalColor,
   type CategoricalHue,
 } from '@/design-system/tokens/categorical-color'
-import { BpZone, PropGroupTitle, PropRow, SpecLabel, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Tag/設計規格',
@@ -91,15 +90,6 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
   lg: { height: '24px', tagPx: 'px-1', tagPxVal: 4, textPx: 'px-1', textPxVal: 4, fontToken: 'text-body',    font: '14px', weightToken: 'font-normal', weight: '400', icon: 16 },
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI Components
-
-   NOTE: Kept local (not imported from `_anatomy/anatomy-utils`) because the
-   Button-family inspector layout diverges visually from the 通用 helpers:
-   H3 `text-h6 font-semibold` (not `text-body font-bold mb-2`), Desc has no
-   bottom margin, Th/Td use `p-2 border-b border-divider` row style, and
-   Swatch defaults to `size="md"` for inline token chips.
-   ═══════════════════════════════════════════════════════════════════════════ */
 
 // 對照表裡的可移除樣本:按 × 真的移除(F-S2「畫面上看得到的按鈕都要能動」),重新整理頁面回來
 function RemovableSample({ children, ...rest }: Omit<ComponentProps<typeof Tag>, 'onRemove'>) {
@@ -107,12 +97,6 @@ function RemovableSample({ children, ...rest }: Omit<ComponentProps<typeof Tag>,
   return shown ? <Tag {...rest} onRemove={() => setShown(false)}>{children}</Tag> : null
 }
 
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
 
 const TokenValue = ({ value }: { value: string }) => (
   <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
@@ -192,8 +176,7 @@ export const Overview = {
 
       {/* Props table */}
       <ExampleSection title="Props">
-        <ScrollArea aria-label="Tag 變體對照表(可橫向捲動)">
-          <table className="text-caption border-collapse">
+        <DocTable aria-label="Tag 變體對照表(可橫向捲動)">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -207,9 +190,7 @@ export const Overview = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </div>
   ),
@@ -392,8 +373,7 @@ export const ColorMatrix = {
 
       {/* Subtle */}
       <ExampleSection title="Subtle（預設）">
-        <ScrollArea>
-          <table className="border-collapse">
+        <DocTable align="middle">
             <thead>
               <tr>
                 <Th>Variant</Th>
@@ -407,35 +387,32 @@ export const ColorMatrix = {
                 const c = TOKEN_MAP.subtle[v]
                 return (
                   <tr key={v}>
-                    <td className="p-3 border-b border-divider font-mono text-caption font-medium align-middle">{v}</td>
-                    <td className="p-3 border-b border-divider align-middle">
+                    <Td mono>{v}</Td>
+                    <Td>
                       <Tag color={v} icon={Hash}>Frontend</Tag>
-                    </td>
-                    <td className="p-3 border-b border-divider align-middle">
+                    </Td>
+                    <Td>
                       <span className="inline-flex items-center gap-1.5 text-caption">
                         <Swatch value={c.bg} size="md" />
                         <span className="font-mono text-fg-secondary">{c.bg}</span>
                       </span>
-                    </td>
-                    <td className="p-3 border-b border-divider align-middle">
+                    </Td>
+                    <Td>
                       <span className="inline-flex items-center gap-1.5 text-caption">
                         <Swatch value={c.text} size="md" />
                         <span className="font-mono text-fg-secondary">{c.text}</span>
                       </span>
-                    </td>
+                    </Td>
                   </tr>
                 )
               })}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* Solid */}
       <ExampleSection title="Solid">
-        <ScrollArea>
-          <table className="border-collapse">
+        <DocTable align="middle">
             <thead>
               <tr>
                 <Th>Variant</Th>
@@ -449,34 +426,31 @@ export const ColorMatrix = {
                 const c = TOKEN_MAP.solid[v]
                 return (
                   <tr key={v}>
-                    <td className="p-3 border-b border-divider font-mono text-caption font-medium align-middle">{v}</td>
-                    <td className="p-3 border-b border-divider align-middle">
+                    <Td mono>{v}</Td>
+                    <Td>
                       <Tag color={v} icon={Hash} solid>Bug</Tag>
-                    </td>
-                    <td className="p-3 border-b border-divider align-middle">
+                    </Td>
+                    <Td>
                       <span className="inline-flex items-center gap-1.5 text-caption">
                         <Swatch value={c.bg} size="md" />
                         <span className="font-mono text-fg-secondary">{c.bg}</span>
                       </span>
-                    </td>
-                    <td className="p-3 border-b border-divider align-middle">
+                    </Td>
+                    <Td>
                       <span className="inline-flex items-center gap-1.5 text-caption">
                         <span className="font-mono text-fg-secondary">{c.text}</span>
                       </span>
-                    </td>
+                    </Td>
                   </tr>
                 )
               })}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
 
       {/* Dismiss action colors */}
       <ExampleSection title="Dismiss 按鈕色彩" description={<>Neutral subtle 走 inline-action 預設色階;有色 subtle / solid 則繼承宿主文字色。Subtle 背景使用 neutral-hover/active,solid 背景使用宿主色相的 hover/active token。</>}>
-        <ScrollArea>
-          <table className="border-collapse text-caption">
+        <DocTable>
             <thead><tr><Th>模式</Th><Th>狀態</Th><Th>Icon 色</Th><Th>Hover 背景</Th></tr></thead>
             <tbody>
               {[
@@ -491,7 +465,7 @@ export const ColorMatrix = {
                 { mode: '', state: 'active', iconColor: '繼承 Tag 文字色', hoverBg: '--{hue}-active（如 --blue-active）· neutral: --inverse-neutral-active' },
               ].map(({ mode, state, iconColor, hoverBg }, i) => (
                 <tr key={i}>
-                  {mode ? <td className="p-2 border-b border-divider align-top text-caption font-mono font-medium" rowSpan={3}>{mode}</td> : null}
+                  {mode ? <Td rowSpan={3} mono>{mode}</Td> : null}
                   <Td mono>{state}</Td>
                   <Td>
                     <SpecLabel tone="secondary" className="font-mono">{iconColor}</SpecLabel>
@@ -502,9 +476,7 @@ export const ColorMatrix = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -521,8 +493,7 @@ export const SizeMatrix = {
       <ExampleSection title="Size Token 對照" description="搭配欄位時選擇同名尺寸。lg 與 md 的標籤等大，高度獨立於欄位。" />
 
       {/* Token comparison table */}
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable>
           <thead><tr>
             <Th>屬性</Th>
             {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : sz === 'lg' ? '（= md alias）' : ''}</Th>)}
@@ -561,14 +532,11 @@ export const SizeMatrix = {
               ))}
             </tr>
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
 
       {/* Visual preview */}
       <ExampleSection title="預覽">
-        <ScrollArea>
-          <table className="border-collapse">
+        <DocTable align="middle">
             <thead><tr>
               <Th>Variant</Th>
               {SIZES.map((sz) => <Th key={sz}>{sz}</Th>)}
@@ -591,9 +559,7 @@ export const SizeMatrix = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),

@@ -7,9 +7,8 @@ import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { Badge } from './badge'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, PropGroupTitle, PropRow, SpecLabel, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Badge/設計規格',
@@ -41,21 +40,6 @@ const VARIANT_DESC: Record<VariantKey, string> = {
   medium:   '參考資訊——更新數量、評論計數',
   low:      '被動計數——總數、已完成數量',
 }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI Components
-
-   小標 + 說明 + 內容 = 共用 `ExampleSection`(tutorial-page.tsx;A4:標題 ↔ 說明 2px、標題區 → 內容 loose);
-   TkVal / Swatch / PropRow / BpZone = anatomy-utils 共用版(原本逐字抄一份;Swatch 共用版預設 sm,本頁的色塊照舊傳 md)。
-   Th / Td 留在本頁:列樣式 `p-2 border-b border-divider` 跟共用版(四邊框 + 底色表頭)不同。
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
 
 const TokenValue = ({ value }: { value: string }) => (
   <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
@@ -136,8 +120,7 @@ export const Overview = {
 
       {/* Props table */}
       <ExampleSection title="Props">
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -149,9 +132,7 @@ export const Overview = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </div>
   ),
@@ -337,78 +318,71 @@ export const ColorMatrix = {
       <ExampleSection title="Variant 色彩對照" description="數字有四種強度，圓點只提供 high 和 critical。" />
     {/* Count mode */}
     <ExampleSection title="Count 模式">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable align="middle">
           <thead><tr><Th>Variant</Th><Th>預覽</Th><Th>Fill</Th><Th>Text</Th></tr></thead>
           <tbody>
             {VARIANTS.map((v) => {
               const c = TOKEN_MAP[v]
               return (
                 <tr key={v}>
-                  <td className="p-3 border-b border-divider font-mono text-caption font-medium align-middle">{v}</td>
-                  <td className="p-3 border-b border-divider align-middle">
+                  <Td mono>{v}</Td>
+                  <Td>
                     <div className="flex items-center gap-2">
                       <Badge count={3} variant={v} />
                       <Badge count={42} variant={v} />
                       <Badge count={150} variant={v} max={99} />
                     </div>
-                  </td>
-                  <td className="p-3 border-b border-divider align-middle">
+                  </Td>
+                  <Td>
                     <span className="inline-flex items-center gap-1.5">
                       <Swatch value={c.bg} size="md" />
                       <SpecLabel tone="secondary" className="font-mono">{c.bg}</SpecLabel>
                     </span>
-                  </td>
-                  <td className="p-3 border-b border-divider align-middle">
+                  </Td>
+                  <Td>
                     <span className="inline-flex items-center gap-1.5">
                       <Swatch value={c.text} size="md" />
                       <SpecLabel tone="secondary" className="font-mono">{c.text}</SpecLabel>
                     </span>
-                  </td>
+                  </Td>
                 </tr>
               )
             })}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
 
     {/* Dot mode */}
     <ExampleSection title="Dot 模式">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable align="middle">
           <thead><tr><Th>Variant</Th><Th>預覽</Th><Th>Fill</Th></tr></thead>
           <tbody>
             {VARIANTS.map((v) => {
               const c = TOKEN_MAP[v]
               return (
                 <tr key={v}>
-                  <td className="p-3 border-b border-divider font-mono text-caption font-medium align-middle">{v}</td>
-                  <td className="p-3 border-b border-divider align-middle">
+                  <Td mono>{v}</Td>
+                  <Td>
                     {(v === 'critical' || v === 'high') ? <Badge dot variant={v} /> : <span className="text-fg-muted text-caption">—</span>}
-                  </td>
-                  <td className="p-3 border-b border-divider align-middle">
+                  </Td>
+                  <Td>
                     {(v === 'critical' || v === 'high') ? (
                       <span className="inline-flex items-center gap-1.5">
                         <Swatch value={c.bg} size="md" />
                         <SpecLabel tone="secondary" className="font-mono">{c.bg}</SpecLabel>
                       </span>
                     ) : <span className="text-fg-muted text-caption">—</span>}
-                  </td>
+                  </Td>
                 </tr>
               )
             })}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
 
     {/* Button pairing guidance */}
     <ExampleSection title="底色與最低強度" description="依底色找出最容易看清的最低強度。訊息若更急迫，保留較高的強度。">
-      <ScrollArea>
-        <table className="border-collapse text-caption">
+      <DocTable>
           <thead><tr><Th>容器</Th><Th>Contrast floor（最低層級）</Th></tr></thead>
           <tbody>
             {[
@@ -421,9 +395,7 @@ export const ColorMatrix = {
               <tr key={container}><Td>{container}</Td><Td>{floor}</Td></tr>
             ))}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
     </ExampleStack>
   ),
@@ -440,8 +412,7 @@ export const SizeMatrix = {
     <ExampleStack>
       <ExampleSection title="尺寸 Token 對照" description="Badge 只有兩種固定尺寸模式，不隨 density 變化。Count 模式高 16px，Dot 模式 6×6px。" />
     {/* Token comparison */}
-    <ScrollArea>
-      <table className="border-collapse text-caption">
+    <DocTable>
         <thead><tr>
           <Th>屬性</Th>
           <Th>Count 模式</Th>
@@ -482,14 +453,11 @@ export const SizeMatrix = {
             </tr>
           ))}
         </tbody>
-      </table>
-      <ScrollBar orientation="horizontal" />
-    </ScrollArea>
+      </DocTable>
 
     {/* Visual preview */}
     <ExampleSection title="預覽">
-      <ScrollArea>
-        <table className="border-collapse">
+      <DocTable align="middle">
           <thead><tr>
             <Th>Variant</Th>
             <Th>個位數</Th>
@@ -500,17 +468,15 @@ export const SizeMatrix = {
           <tbody>
             {VARIANTS.map((v) => (
               <tr key={v}>
-                <td className="p-3 border-b border-divider font-mono text-caption font-medium align-middle">{v}</td>
-                <td className="p-3 border-b border-divider align-middle"><Badge count={3} variant={v} /></td>
-                <td className="p-3 border-b border-divider align-middle"><Badge count={42} variant={v} /></td>
-                <td className="p-3 border-b border-divider align-middle"><Badge count={150} variant={v} max={99} /></td>
-                <td className="p-3 border-b border-divider align-middle">{(v === 'critical' || v === 'high') ? <Badge dot variant={v} /> : <span className="text-fg-muted text-caption">—</span>}</td>
+                <Td mono>{v}</Td>
+                <Td><Badge count={3} variant={v} /></Td>
+                <Td><Badge count={42} variant={v} /></Td>
+                <Td><Badge count={150} variant={v} max={99} /></Td>
+                <Td>{(v === 'critical' || v === 'high') ? <Badge dot variant={v} /> : <span className="text-fg-muted text-caption">—</span>}</Td>
               </tr>
             ))}
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </ExampleSection>
     </ExampleStack>
   ),

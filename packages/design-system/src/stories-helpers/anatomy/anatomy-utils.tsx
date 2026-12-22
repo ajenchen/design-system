@@ -1,6 +1,8 @@
 import React from 'react'
 import { cn } from '@/lib/utils'
-import { SectionTitle, SectionDescription, SPEC_HEADING_GAP, SPEC_HEADING_GAP_PARAGRAPH, specHeadingContent, specHeadingWatched, useHeadingContent } from '../examples/tutorial-page'
+import { SectionTitle, SectionDescription } from '../examples/section-heading'
+
+export { DocText, DocTable, Td, Th } from '../examples/document'
 
 /**
  * Shared helper components for all `*.anatomy.stories.tsx` files.
@@ -14,55 +16,15 @@ import { SectionTitle, SectionDescription, SPEC_HEADING_GAP, SPEC_HEADING_GAP_PA
  */
 
 /**
- * 設計規格頁的小標與說明(2026-10-27 A4;長相與 `ExampleSection` 同一份 —— `SectionTitle` / `SectionDescription`)。
- * 這兩個是兄弟節點、各頁直接排在內容前面,所以間距用下方 margin 給(其他地方一律用 `ExampleSection` 的外層 gap):
- * - 小標 ↔ 它自己的說明 = 2px(`--item-gap-label-desc-scanning`,text-h6 + text-caption 正是 item-anatomy scanning 那一型);
- * - 區塊(預設):標題區(小標 + 說明)→ 內容看底下幾塊(2026-11-11,layoutSpace.spec.md 規則 3「標題區 → 內容」;2026-11-17 起規則是照順序問三題,
- *   「幾塊」是文件頁的自動近似):只有一塊(一張表、一張圖、一個元件 ≈ 那個位置只可能放一個東西)= `--layout-space-tight`;
- *   兩塊以上(會有好幾個的)= `--layout-space-loose`(user 2026-10-21 A4 甲;好幾個示範塊彼此只隔 tight 也算兩塊以上 —— user 2026-11-12)。
- *   幾塊由 tutorial-page.tsx `headingContentOf` 數(數「自己之後、下一個小標之前」的兄弟節點),值也只寫在那裡(`SPEC_HEADING_GAP`)。
- * - 段落(`<H3 paragraph>`):底下是一段純文字 / 清單 → 標題區 → 文字 = `--layout-space-tight`(內容之間本來就是 tight,
- *   同 tutorial-page.tsx `createTutorialRule` 不給 `examples` 那種規則)。之前寫死 `mb-2` / `mb-4`(8 / 16,不跟密度)。
+ * 設計規格頁的小標與說明 = 文件樣式的標題與內文(styles/document.css,跟 `ExampleSection` 同一份)。
+ * 這兩個跟內容是兄弟節點、各頁直接排在內容前面,所以由它們自己給下一個節點文件的塊距。
  */
-export const H3 = ({ children, paragraph }: { children: React.ReactNode; paragraph?: boolean }) => {
-  const ref = React.useRef<HTMLHeadingElement>(null)
-  // 緊接著自己的說明 → 標題區的尾巴是說明,幾塊由說明判;段落一律 tight,不判
-  useHeadingContent(ref, (el) => (paragraph || el.nextElementSibling?.hasAttribute('data-spec-desc') ? null : specHeadingContent(el)), specHeadingWatched)
-  return (
-    <SectionTitle
-      ref={ref}
-      data-spec-heading={paragraph ? 'paragraph' : 'block'}
-      className={cn(
-        paragraph ? SPEC_HEADING_GAP_PARAGRAPH : SPEC_HEADING_GAP,
-        // 緊接著自己的說明 → 2px(說明的下方再給標題區 → 內容的距離)
-        'has-[+[data-spec-desc]]:mb-[var(--item-gap-label-desc-scanning)]',
-      )}
-    >
-      {children}
-    </SectionTitle>
-  )
-}
-
-export const Desc = ({ children }: { children: React.ReactNode }) => {
-  const ref = React.useRef<HTMLParagraphElement>(null)
-  useHeadingContent(ref, (el) => (el.previousElementSibling?.getAttribute('data-spec-heading') === 'paragraph' ? null : specHeadingContent(el)), specHeadingWatched)
-  return (
-    <SectionDescription
-      ref={ref}
-      data-spec-desc=""
-      className={cn(SPEC_HEADING_GAP, '[[data-spec-heading=paragraph]+&]:mb-[var(--layout-space-tight)]')}
-    >
-      {children}
-    </SectionDescription>
-  )
-}
-
-export const Td = ({ children, mono, className }: { children: React.ReactNode; mono?: boolean; className?: string }) => (
-  <td className={`border border-border px-3 py-1.5 text-caption ${mono ? 'font-mono' : ''} ${className ?? ''}`}>{children}</td>
+export const H3 = ({ children }: { children: React.ReactNode }) => (
+  <SectionTitle data-spec-heading="" className="document-gap-next">{children}</SectionTitle>
 )
 
-export const Th = ({ children }: { children?: React.ReactNode }) => (
-  <th className="border border-border px-3 py-1.5 text-caption text-fg-secondary bg-muted text-left">{children}</th>
+export const Desc = ({ children }: { children: React.ReactNode }) => (
+  <SectionDescription data-spec-desc="" className="document-gap-next">{children}</SectionDescription>
 )
 
 /**
@@ -119,12 +81,12 @@ export interface SpecLabelProps extends React.HTMLAttributes<HTMLElement> {
 
 /**
  * 設計規格頁的說明小字:列名、小標、附註、token 名與解析值都用這一個。
- * 字級只寫在這裡 = `text-caption`(typography.spec.md「Token 表」:圖表附註、標籤文字、元件內次要說明)。
+ * 樣子 = 文件樣式的圖說(styles/document.css `document-caption`)。
  * 之前各頁手寫 9 / 10 / 11 / 12px 四種任意值共四百多處,同一種標籤在同一頁就有兩種大小。
  * `className` 只放寬度、排版與字重,不放字級(scripts/gates/static/story-layer-drift-invariant.mjs (d) 擋)。
  */
 export const SpecLabel = ({ as: Tag = 'span', tone = 'muted', className, ...rest }: SpecLabelProps) => (
-  <Tag className={cn('text-caption', SPEC_LABEL_TONE[tone], className)} {...rest} />
+  <Tag className={cn('document-caption', SPEC_LABEL_TONE[tone], className)} {...rest} />
 )
 
 /** 檢閱器面板裡一組屬性的小標(色彩 / 尺寸 / 文字 …)。 */
@@ -214,7 +176,7 @@ export const INPUT_ZONES = {
 export const BpZone = ({ w, color, label, sub }: { w: number; color: ZoneColor; label: string; sub?: string }) => (
   <div className="flex flex-col items-center justify-center shrink-0 gap-0.5 px-1 whitespace-nowrap"
     style={{ minWidth: w, height: '100%', background: color.bg, borderLeft: `1.5px dashed ${color.border}`, borderRight: `1.5px dashed ${color.border}` }}>
-    <span className="text-caption font-mono font-bold" style={{ color: color.text }}>{label}</span>
+    <span className="document-caption font-mono font-bold" style={{ color: color.text }}>{label}</span>
     {sub && <SpecLabel className="font-mono">{sub}</SpecLabel>}
   </div>
 )
@@ -241,10 +203,10 @@ export const TokenAnnotation = ({ colors }: { colors: { bg: string; text: string
       ? ([['bg', 'bg'], ['text', 'text'], ['border', 'bdr']] as const)
       : ([['bg', 'bg'], ['text', 'text'], ['border', 'bdr'], ['icon', 'icon']] as const)
     ).map(([key, label]) => (
-      <span key={key} className="inline-flex items-center gap-1 text-caption">
+      <span key={key} className="document-caption inline-flex items-center gap-1">
         <Swatch value={colors[key] ?? ''} size="sm" />
         <span className="inline-flex items-baseline gap-1">
-          <span className="text-fg-muted w-7 shrink-0">{label}</span>
+          <span className="w-7 shrink-0">{label}</span>
           <span className="font-mono text-fg-secondary">{colors[key]}</span>
         </span>
       </span>
