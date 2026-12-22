@@ -470,6 +470,8 @@ const OWNERSHIP = [
   ['design-system-components-circularprogress-展示--inline-cell-loading', [['[role="cell"] span.text-fg-muted:not([data-ds-component])', null], ['[role="columnheader"] button', { component: 'ItemInlineActionButton' }]]],
   ['design-system-components-sidebar-展示--icon-collapse', [['button[aria-label="帳號與設定"]', { component: 'DropdownMenuTrigger' }], ['button[aria-label="帳號與設定"] [data-sidebar="menu-label"]', null]]],
   ['design-system-components-carousel-展示--homepage-hero-banner', [['[aria-roledescription="slide"]', { component: 'CarouselItem' }], ['[aria-roledescription="slide"] > div', null]]],
+  // 資料再多，表格仍要認得出來。數字與文字不能把讀取的額度用完。
+  ['design-system-components-datatable-展示--virtual-scroll', [['[role="table"]', { component: 'DataTable' }], ['[role="cell"]', { within: 'DataTable' }]]],
   // 範本 App 用安裝的套件，不是原始碼。
   ['apps-template-appshell-dashboard--default', [['[data-sidebar="menu-button"]', { component: 'SidebarMenuButton' }]]],
 ]
@@ -504,6 +506,7 @@ async function checkOwnership(origin) {
     await browser.close()
   }
 }
+const NAMED_STORY = 'design-system-components-button-展示--default'
 async function checkWaiting(origin) {
   const never = () => {}
   const status = (canvas, text) =>
@@ -526,6 +529,35 @@ async function checkWaiting(origin) {
       await canvas.getByRole('button', { name: '取消', exact: true }).last().click()
       await addonStep('取消後提示仍留著', canvas.locator('.uf-progress').waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS }))
     }, (page) => page.route('**/*.spec.bin*', never)),
+    // 元件名稱在第一次選取之後才載入。擋住它，尺寸要照樣出現，面板要說明名稱還沒到；放行後提示消失。
+    (async () => {
+      const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查元件名稱。' })
+      try {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+        await page.goto(`${origin}/?path=/story/${encodeURIComponent(NAMED_STORY)}`)
+        const target = page.frameLocator('#storybook-preview-iframe').locator('#storybook-root button').first()
+        await instrumentStep(`「${NAMED_STORY}」沒有按鈕`, target.waitFor({ timeout: STEP_TIMEOUT_MS }))
+        let release
+        const gate = new Promise((resolve) => (release = resolve))
+        await page.route(/\/assets\/.*\.js/, (route) => gate.then(() => route.continue()))
+        await page.clock.install()
+        await page.locator(DEVMODE_TOGGLE).click()
+        await target.click()
+        const panel = page.locator('.ds-devmode-root')
+        await addonStep('元件名稱還沒到時，尺寸也沒有出現', panel.locator('.path .dims').waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await page.clock.runFor(500)
+        const note = panel.locator('.layers > [role="status"]')
+        const says = (text) => addonStep(`沒有顯示「${text}」`, note.filter({ hasText: text }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await says('正在載入設計系統元件名稱…')
+        await page.clock.runFor(10000)
+        await says('元件名稱載入較久')
+        release()
+        await page.clock.resume()
+        await addonStep('名稱到齊後沒有顯示，或提示仍留著', panel.locator('.path [data-ds-component="Button"]').first().waitFor({ timeout: STEP_TIMEOUT_MS }).then(() => note.waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS })))
+      } finally {
+        await browser.close()
+      }
+    })(),
     (async () => {
       const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查流程畫布。' })
       try {
