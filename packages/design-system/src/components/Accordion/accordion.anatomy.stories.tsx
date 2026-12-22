@@ -132,26 +132,30 @@ const InspectorView = () => {
           </ExampleSection>
 
           <ExampleSection title="藍圖(Blueprint)" description="標題左右各留 4px，再用負外距維持文字和箭頭對齊底線兩端。鍵盤焦點框與文字相隔 2px。">
-            <div className="border border-border rounded-md p-4 max-w-[520px] bg-muted/40">
-              <div className="border border-dashed border-primary-hover py-1 px-2 rounded mb-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-body font-medium text-foreground">如何更改訂閱方案？</span>
-                  <ChevronDown size={16} className="text-fg-muted shrink-0" aria-hidden />
-                </div>
-                <SpecLabel as="p" className="mt-1 font-mono">
-                  py-4 · text-body · font-medium · flex items-center justify-between · gap-2
-                </SpecLabel>
+            <ExampleGroup className="border border-border rounded-md p-4 max-w-[520px] bg-muted/40">
+              <div className="border border-dashed border-primary-hover py-1 px-2 rounded">
+                <ExampleGroup>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-body font-medium text-foreground">如何更改訂閱方案？</span>
+                    <ChevronDown size={16} className="text-fg-muted shrink-0" aria-hidden />
+                  </div>
+                  <SpecLabel as="p" mono>
+                    py-4 · text-body · font-medium · flex items-center justify-between · gap-2
+                  </SpecLabel>
+                </ExampleGroup>
               </div>
               <div className="border border-dashed border-fg-muted py-2 px-2 rounded">
-                <p className="text-body text-fg-secondary">在帳單設定中選擇新方案。</p>
-                <SpecLabel as="p" className="mt-1 font-mono">
-                  pb-4 · text-body · text-fg-secondary · overflow-hidden(打開且動畫停下後 overflow-visible)
-                </SpecLabel>
+                <ExampleGroup>
+                  <p className="text-body text-fg-secondary">在帳單設定中選擇新方案。</p>
+                  <SpecLabel as="p" mono>
+                    pb-4 · text-body · text-fg-secondary · overflow-hidden(打開且動畫停下後 overflow-visible)
+                  </SpecLabel>
+                </ExampleGroup>
               </div>
-              <SpecLabel as="p" className="mt-3 font-mono">
+              <SpecLabel as="p" mono>
                 AccordionItem: border-b border-divider
               </SpecLabel>
-            </div>
+            </ExampleGroup>
           </ExampleSection>
         </ExampleStack>
 
@@ -159,18 +163,18 @@ const InspectorView = () => {
         <ExampleSection title="Inspect 面板">
           <SpecLabel as="div" tone="foreground" className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] flex flex-col gap-4">
             <ExampleGroup>
-              <SpecLabel as="p" className="font-mono">LAYOUT</SpecLabel>
+              <SpecLabel as="p" mono>LAYOUT</SpecLabel>
               <ul className="flex flex-col gap-1">
-                <li><span className="font-mono">trigger padding-y</span> · <span className="font-mono">py-4</span> (16px)</li>
-                <li><span className="font-mono">trigger padding-x</span> · 4px(焦點框位置,負外距借回)</li>
-                <li><span className="font-mono">content padding-bottom</span> · <span className="font-mono">pb-4</span> (16px)</li>
-                <li><span className="font-mono">trigger gap</span> · <span className="font-mono">gap-2</span> (8px)</li>
-                <li><span className="font-mono">chevron size</span> · <span className="font-mono">16px</span></li>
-                <li><span className="font-mono">item border</span> · <span className="font-mono">border-b</span></li>
+                <li><SpecLabel tone="foreground" mono>trigger padding-y</SpecLabel> · <SpecLabel tone="foreground" mono>py-4</SpecLabel> (16px)</li>
+                <li><SpecLabel tone="foreground" mono>trigger padding-x</SpecLabel> · 4px(焦點框位置,負外距借回)</li>
+                <li><SpecLabel tone="foreground" mono>content padding-bottom</SpecLabel> · <SpecLabel tone="foreground" mono>pb-4</SpecLabel> (16px)</li>
+                <li><SpecLabel tone="foreground" mono>trigger gap</SpecLabel> · <SpecLabel tone="foreground" mono>gap-2</SpecLabel> (8px)</li>
+                <li><SpecLabel tone="foreground" mono>chevron size</SpecLabel> · <SpecLabel tone="foreground" mono>16px</SpecLabel></li>
+                <li><SpecLabel tone="foreground" mono>item border</SpecLabel> · <SpecLabel tone="foreground" mono>border-b</SpecLabel></li>
               </ul>
             </ExampleGroup>
             <ExampleGroup>
-              <SpecLabel as="p" className="font-mono">COLOR</SpecLabel>
+              <SpecLabel as="p" mono>COLOR</SpecLabel>
               <ul className="flex flex-col gap-1">
                 <li><TokenCell token="--foreground" display="trigger · text-foreground" /></li>
                 <li><TokenCell token="--fg-secondary" display="hover · text-fg-secondary" /></li>
@@ -181,18 +185,18 @@ const InspectorView = () => {
               </ul>
             </ExampleGroup>
             <ExampleGroup>
-              <SpecLabel as="p" className="font-mono">TYPOGRAPHY</SpecLabel>
+              <SpecLabel as="p" mono>TYPOGRAPHY</SpecLabel>
               <ul className="flex flex-col gap-1">
-                <li><span className="font-mono">trigger</span> · <span className="font-mono">text-body</span> + <span className="font-mono">font-medium</span></li>
-                <li><span className="font-mono">content</span> · <span className="font-mono">text-body</span> (regular)</li>
+                <li><SpecLabel tone="foreground" mono>trigger</SpecLabel> · <SpecLabel tone="foreground" mono>text-body</SpecLabel> + <SpecLabel tone="foreground" mono>font-medium</SpecLabel></li>
+                <li><SpecLabel tone="foreground" mono>content</SpecLabel> · <SpecLabel tone="foreground" mono>text-body</SpecLabel> (regular)</li>
               </ul>
             </ExampleGroup>
             <ExampleGroup>
-              <SpecLabel as="p" className="font-mono">MOTION</SpecLabel>
+              <SpecLabel as="p" mono>MOTION</SpecLabel>
               <ul className="flex flex-col gap-1">
-                <li><span className="font-mono">chevron rotate</span> · <span className="font-mono">200ms --motion-easing-standard</span>(同內容)</li>
-                <li><span className="font-mono">content open / close</span> · <span className="font-mono">disclosureMotion 200ms</span></li>
-                <li><span className="font-mono">reduced motion</span> · <span className="font-mono">不播</span></li>
+                <li><SpecLabel tone="foreground" mono>chevron rotate</SpecLabel> · <SpecLabel tone="foreground" mono>200ms --motion-easing-standard</SpecLabel>(同內容)</li>
+                <li><SpecLabel tone="foreground" mono>content open / close</SpecLabel> · <SpecLabel tone="foreground" mono>disclosureMotion 200ms</SpecLabel></li>
+                <li><SpecLabel tone="foreground" mono>reduced motion</SpecLabel> · <SpecLabel tone="foreground" mono>不播</SpecLabel></li>
               </ul>
             </ExampleGroup>
           </SpecLabel>

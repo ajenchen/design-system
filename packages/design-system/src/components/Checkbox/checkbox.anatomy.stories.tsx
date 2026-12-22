@@ -89,25 +89,25 @@ export const Overview = {
         <div className="flex gap-8">
           {/* Standalone checkbox */}
           <div className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-medium">單獨使用</SpecLabel>
+            <SpecLabel strong>單獨使用</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md p-3 gap-2">
               <div className="flex flex-col items-center gap-1">
                 <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>indicator</span>
-                <SpecLabel className="font-mono">border + bg + check icon</SpecLabel>
+                <SpecLabel mono>border + bg + check icon</SpecLabel>
               </div>
             </div>
           </div>
           {/* With label prop */}
           <div className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-medium">傳 label prop</SpecLabel>
+            <SpecLabel strong>傳 label prop</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md p-3 gap-2">
               {[{ name: 'control （Checkbox）', color: 'info' }, { name: 'label / content', color: 'success' }].map((s) => (
                 <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
-            <SpecLabel className="font-mono">內部 SelectionItem 處理 label 對齊與 padding</SpecLabel>
+            <SpecLabel mono>內部 SelectionItem 處理 label 對齊與 padding</SpecLabel>
           </div>
         </div>
       </ExampleSection>
@@ -237,7 +237,7 @@ const InspectorInner = () => {
               {[{ c: Z.control, l: '控件' }, { c: Z.icon, l: 'Check Icon' }, ...(withLabel ? [{ c: Z.gap, l: 'Gap' }, { c: Z.label, l: 'Label' }] : [])].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                  <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                  <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
             </SpecLabel>
@@ -268,7 +268,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -434,7 +434,7 @@ export const StateBehavior = {
         <div className="flex gap-8">
           {(['md', 'lg'] as const).map((sz) => (
             <div key={sz} className="flex flex-col gap-1">
-              <SpecLabel className="font-medium">size="{sz}"</SpecLabel>
+              <SpecLabel strong>size="{sz}"</SpecLabel>
               <CheckboxGroup className="border border-dashed border-divider rounded-md p-2">
                 <Checkbox size={sz} label="Email 通知" />
                 <Checkbox size={sz} label="SMS 通知" description="每則訊息可能有費用" />

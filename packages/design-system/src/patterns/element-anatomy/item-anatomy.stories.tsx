@@ -27,8 +27,8 @@ import { Alert } from '@/design-system/components/Alert/alert'
 import { ItemInlineActionButton, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { cn } from '@/lib/utils'
 import { TutorialPage, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
-import { DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ItemAvatar, ItemContent, ItemIcon, ROW_TEXT_PADDING, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
@@ -391,7 +391,7 @@ const InspectorInner = () => {
               <SegmentedControlItem key={c} value={c}>{CONSUMER_DISPLAY[c].tab}</SegmentedControlItem>
             ))}
           </SegmentedControl>
-          <SpecLabel className="font-mono">{CONSUMER_DISPLAY[consumer].sub}</SpecLabel>
+          <SpecLabel mono>{CONSUMER_DISPLAY[consumer].sub}</SpecLabel>
         </div>
         {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
         <div className="flex items-center gap-2">
@@ -554,7 +554,7 @@ const InspectorInner = () => {
                 // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
                 <span key={l} className="inline-flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-md" style={{ background: c.bg, border: `1.5px dashed ${c.border}` }} />
-                  <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                  <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
             </SpecLabel>
@@ -706,17 +706,19 @@ const InspectorInner = () => {
               {/* Height annotation — 文字版,不再需要精確 px(高度由 Label box 內容決定) */}
               {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
               <div className="ml-4 flex items-start pt-2">
-                <SpecLabel as="div" className="font-mono">
-                  {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                  <div className="font-bold mb-1">高度公式</div>
-                  <div>= padding-y × 2</div>
-                  <div>+ label content height</div>
-                  {hasDescription && <div>+ 2px(label-desc gap)</div>}
-                  {hasDescription && <div>+ desc content height</div>}
-                  {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                  <div className="mt-2">內容多行 → 自然撐高</div>
-                  <div>padding-y 不變</div>
-                </SpecLabel>
+                <ExampleGroup>
+                  <SpecLabel as="div" strong mono>高度公式</SpecLabel>
+                  <SpecLabel as="div" mono>
+                    <div>= padding-y × 2</div>
+                    <div>+ label content height</div>
+                    {hasDescription && <div>+ 2px(label-desc gap)</div>}
+                    {hasDescription && <div>+ desc content height</div>}
+                  </SpecLabel>
+                  <SpecLabel as="div" mono>
+                    <div>內容多行 → 自然撐高</div>
+                    <div>padding-y 不變</div>
+                  </SpecLabel>
+                </ExampleGroup>
               </div>
             </div>
 
@@ -730,11 +732,10 @@ const InspectorInner = () => {
                   border: `1px dashed ${isBlockAlign ? Z.icon.border : Z.label.border}`,
                 }}
               >
-                {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                <span className="font-mono font-bold mt-0.5 shrink-0" style={{ color: isBlockAlign ? Z.icon.text : Z.label.text }}>
+                <SpecLabel strong mono className="shrink-0" style={{ color: isBlockAlign ? Z.icon.text : Z.label.text }}>
                   {isBlockAlign ? '◫ Block 對齊' : '— Inline 對齊'}
-                </span>
-                <span className="text-fg-secondary">{alignDesc}</span>
+                </SpecLabel>
+                <SpecLabel>{alignDesc}</SpecLabel>
               </div>
             )}
 
@@ -743,11 +744,11 @@ const InspectorInner = () => {
             <div className="rounded-md px-3 py-2 text-caption bg-muted border border-divider flex flex-col gap-1">
               {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-bold text-fg-secondary">Clamp 政策</span>
-                <span className="text-fg-muted">由 consumer 透過 prop 決定(每個 consumer 有預設,可 per-instance override)</span>
+                <SpecLabel strong>Clamp 政策</SpecLabel>
+                <SpecLabel>由 consumer 透過 prop 決定(每個 consumer 有預設,可 per-instance override)</SpecLabel>
               </div>
               {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-              <SpecLabel as="div" className="flex flex-wrap gap-x-4 font-mono">
+              <SpecLabel as="div" mono className="flex flex-wrap gap-x-4">
                 <span>
                   <code>labelMaxLines</code> = <strong>{effectiveLabelClamp ?? '∞ (unbounded)'}</strong>
                   {labelClampOverride !== 'preset' && <span className="text-error-text"> · override</span>}
@@ -760,7 +761,7 @@ const InspectorInner = () => {
               </SpecLabel>
               {hasDescription && (
                 // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-                <SpecLabel as="div" className="flex flex-wrap gap-x-4 font-mono">
+                <SpecLabel as="div" mono className="flex flex-wrap gap-x-4">
                   <span>
                     <code>descMaxLines</code> = <strong>{effectiveDescClamp ?? '∞ (unbounded)'}</strong>
                     {descClampOverride !== 'preset' && <span className="text-error-text"> · override</span>}
@@ -779,7 +780,7 @@ const InspectorInner = () => {
 
             {/* Annotations below the blueprint */}
             {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-            <SpecLabel as="div" className="flex flex-wrap gap-x-6 gap-y-1 font-mono">
+            <SpecLabel as="div" mono className="flex flex-wrap gap-x-6 gap-y-1">
               {hasPx && <span><strong style={{ color: Z.pad.text }}>padding-x</strong> = {pxPx}</span>}
               {effectiveHasPrefix && <span><strong style={{ color: Z.icon.text }}>prefix-content gap</strong> = {gapPx}</span>}
               <span><strong style={{ color: Z.label.text }}>py</strong> = {preset.py.includes('calc') ? `calc((field-height-${size} − 一行文字高度) / 2)` : preset.py}</span>
@@ -793,8 +794,8 @@ const InspectorInner = () => {
           {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
             <div className="flex items-center justify-between">
-              <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
-              <SpecLabel className="font-mono">{preset.label}</SpecLabel>
+              <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
+              <SpecLabel mono>{preset.label}</SpecLabel>
             </div>
           </div>
 
@@ -935,10 +936,11 @@ export const AlignmentThreshold = {
                 </div>
                 <div className="flex flex-col items-center justify-center shrink-0"
                   style={{ width: 120, height: '100%', background: Z.label.bg }}>
-                  <span className="text-body font-mono font-bold" style={{ color: Z.label.text }}>Label</span>
-                  {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                  <SpecLabel className="font-mono mt-1">--item-gap-label-desc-*</SpecLabel>
-                  <SpecLabel className="font-mono">description</SpecLabel>
+                  <ExampleGroup align="center">
+                    <span className="text-body font-mono font-bold" style={{ color: Z.label.text }}>Label</span>
+                    <SpecLabel mono>--item-gap-label-desc-*</SpecLabel>
+                  </ExampleGroup>
+                  <SpecLabel mono>description</SpecLabel>
                 </div>
                 <div className="flex items-center justify-center shrink-0"
                   style={{ width: 72, height: '100%', background: Z.suffix.bg, borderLeft: `1.5px dashed ${Z.suffix.border}` }}>
@@ -985,10 +987,11 @@ export const AlignmentThreshold = {
                 </div>
                 <div className="flex flex-col items-center justify-center shrink-0"
                   style={{ width: 120, height: '100%', background: Z.label.bg }}>
-                  <span className="text-body font-mono font-bold" style={{ color: Z.label.text }}>Label</span>
-                  {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                  <SpecLabel className="font-mono mt-1">--item-gap-label-desc-*</SpecLabel>
-                  <SpecLabel className="font-mono">description</SpecLabel>
+                  <ExampleGroup align="center">
+                    <span className="text-body font-mono font-bold" style={{ color: Z.label.text }}>Label</span>
+                    <SpecLabel mono>--item-gap-label-desc-*</SpecLabel>
+                  </ExampleGroup>
+                  <SpecLabel mono>description</SpecLabel>
                 </div>
                 {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
                 <div className="flex items-center justify-center shrink-0"
@@ -997,7 +1000,7 @@ export const AlignmentThreshold = {
                   <div className="flex flex-col items-center gap-0.5">
                     <span className="text-body font-mono font-bold" style={{ color: Z.suffix.text }}>列尾</span>
                     <span className="text-caption font-mono font-medium" style={{ color: Z.suffix.text }}>同 prefix 的高度</span>
-                    <SpecLabel className="font-mono">同一條線</SpecLabel>
+                    <SpecLabel mono>同一條線</SpecLabel>
                   </div>
                 </div>
               </div>
@@ -1095,7 +1098,7 @@ export const ReadingModes = {
             {SIZES.map((sz) => (
               <div key={sz} className="flex items-start gap-[var(--layout-space-tight)]">
                 {/* @layout-space-magic-ok: 尺寸標籤 pt 8px 對齊列首文字 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                <SpecLabel className="w-6 shrink-0 pt-2 font-mono font-medium">{sz}</SpecLabel>
+                <div className="w-6 shrink-0 pt-2"><SpecLabel as="div" strong mono>{sz}</SpecLabel></div>
                 <MenuFrame width={300}>
                   <MenuItem role="presentation" size={sz} startIcon={Mail} description="每日摘要">
                     電子郵件通知
@@ -1118,7 +1121,7 @@ export const ReadingModes = {
             {SIZES.map((sz) => (
               <div key={sz} className="flex items-start gap-[var(--layout-space-tight)]">
                 {/* @layout-space-magic-ok: 尺寸標籤 pt 8px 對齊列首文字 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                <SpecLabel className="w-6 shrink-0 pt-2 font-mono font-medium">{sz}</SpecLabel>
+                <div className="w-6 shrink-0 pt-2"><SpecLabel as="div" strong mono>{sz}</SpecLabel></div>
                 <div className="w-[300px]">
                   <SelectionItem
                     size={sz}
@@ -1199,52 +1202,27 @@ export const IconColorsAndPresets = {
             <tbody>
               <tr>
                 <Td>代表內容/類別</Td>
-                <Td>
-                  <span className="inline-flex items-center gap-2">
-                    <Swatch value="--foreground" size="md" />
-                    <span className="font-mono">foreground（繼承）</span>
-                  </span>
-                </Td>
+                <Td><TokenCell token="--foreground" display="foreground（繼承）" /></Td>
                 <Td>Mail, Settings, Star</Td>
               </tr>
               <tr>
                 <Td>代表危險操作</Td>
-                <Td>
-                  <span className="inline-flex items-center gap-2">
-                    <Swatch value="--error" size="md" />
-                    <span className="font-mono">text-error（與文字同色）</span>
-                  </span>
-                </Td>
+                <Td><TokenCell token="--error" display="text-error（與文字同色）" /></Td>
                 <Td>Trash2 + 紅字</Td>
               </tr>
               <tr>
                 <Td>指示方向/展開</Td>
-                <Td>
-                  <span className="inline-flex items-center gap-2">
-                    <Swatch value="--fg-muted" size="md" />
-                    <span className="font-mono">text-fg-muted</span>
-                  </span>
-                </Td>
+                <Td><TokenCell token="--fg-muted" display="text-fg-muted" /></Td>
                 <Td>ChevronRight, ChevronDown, ExternalLink</Td>
               </tr>
               <tr>
                 <Td>子選單目前的值</Td>
-                <Td>
-                  <span className="inline-flex items-center gap-2">
-                    <Swatch value="--fg-muted" size="md" />
-                    <span className="font-mono">fg-muted，字級與名稱相同</span>
-                  </span>
-                </Td>
+                <Td><TokenCell token="--fg-muted" display="fg-muted，字級與名稱相同" /></Td>
                 <Td>「深色」</Td>
               </tr>
               <tr>
                 <Td>disabled</Td>
-                <Td>
-                  <span className="inline-flex items-center gap-2">
-                    <Swatch value="--fg-disabled" size="md" />
-                    <span className="font-mono">text-fg-disabled</span>
-                  </span>
-                </Td>
+                <Td><TokenCell token="--fg-disabled" display="text-fg-disabled" /></Td>
                 <Td>全部統一</Td>
               </tr>
             </tbody>
@@ -1258,7 +1236,7 @@ export const IconColorsAndPresets = {
         <div className="flex gap-[var(--layout-space-loose)] items-start">
           {/* Prefix icons: inherit foreground */}
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <SpecLabel className="font-medium">Prefix icon = foreground（代表內容）</SpecLabel>
+            <SpecLabel strong>Prefix icon = foreground（代表內容）</SpecLabel>
             <MenuFrame width={260}>
               <MenuItem role="presentation" size="md" startIcon={Mail}>電子郵件</MenuItem>
               <MenuItem role="presentation" size="md" startIcon={Settings}>設定</MenuItem>
@@ -1268,7 +1246,7 @@ export const IconColorsAndPresets = {
 
           {/* Suffix indicator: fg-muted */}
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <SpecLabel className="font-medium">Suffix indicator = fg-muted（指示方向）</SpecLabel>
+            <SpecLabel strong>Suffix indicator = fg-muted（指示方向）</SpecLabel>
             <MenuFrame width={280}>
               <MenuItem role="presentation"
                 size="md"
@@ -1299,7 +1277,7 @@ export const IconColorsAndPresets = {
 
           {/* Danger: same color as label */}
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <SpecLabel className="font-medium">危險操作 = 與文字同色（text-error）</SpecLabel>
+            <SpecLabel strong>危險操作 = 與文字同色（text-error）</SpecLabel>
             <MenuFrame width={260}>
               <MenuItem role="presentation" size="md" startIcon={Trash2} className="text-error">
                 刪除專案
@@ -1350,7 +1328,7 @@ export const IconColorsAndPresets = {
       >
         <div className="flex gap-[var(--layout-space-loose)] items-start">
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <SpecLabel className="font-medium">MenuItem</SpecLabel>
+            <SpecLabel strong>MenuItem</SpecLabel>
             <MenuFrame width={280}>
               <MenuItem role="presentation" size="md" startIcon={Mail} description="每日寄送摘要信件">
                 電子郵件通知
@@ -1362,7 +1340,7 @@ export const IconColorsAndPresets = {
           </div>
 
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <SpecLabel className="font-medium">SelectionItem</SpecLabel>
+            <SpecLabel strong>SelectionItem</SpecLabel>
             <div className="w-[280px]">
               <SelectionItem
                 size="md"
@@ -1381,7 +1359,7 @@ export const IconColorsAndPresets = {
           </div>
 
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <SpecLabel className="font-medium">ListItem（模擬）</SpecLabel>
+            <SpecLabel strong>ListItem（模擬）</SpecLabel>
             <div className="w-[280px] rounded-md border border-divider overflow-hidden bg-surface">
               <ListItemPreview
                 size="md"

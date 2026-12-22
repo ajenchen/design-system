@@ -102,7 +102,7 @@ export const Overview = {
                 {el}
               </div>
               <div className="flex flex-col items-center gap-0.5">
-                <SpecLabel className="font-mono font-medium">{mode}</SpecLabel>
+                <SpecLabel strong mono>{mode}</SpecLabel>
                 <SpecLabel className="text-center max-w-40">{desc}</SpecLabel>
               </div>
             </div>
@@ -116,12 +116,12 @@ export const Overview = {
           <div className="flex flex-col items-center gap-2">
             {/* circle = 人物 → 真實人像(2026-07-08 demo 人像真實化);square = 實體 → icon */}
             <Avatar size={40} src={demoPersonPhoto('Alice Chen', 80)} alt={alice.name} shape="circle" hoverCard={samplePersonCard(alice)} />
-            <SpecLabel className="font-mono">circle（預設）</SpecLabel>
+            <SpecLabel mono>circle（預設）</SpecLabel>
             <SpecLabel>rounded-full</SpecLabel>
           </div>
           <div className="flex flex-col items-center gap-2">
             <Avatar size={40} icon={Building2} color="purple" shape="square" alt="Acme Inc" />
-            <SpecLabel className="font-mono">square</SpecLabel>
+            <SpecLabel mono>square</SpecLabel>
             <SpecLabel>rounded-md (4px)</SpecLabel>
           </div>
         </div>
@@ -242,7 +242,7 @@ const InspectorInner = () => {
               {[{ c: Z.container, l: '容器' }, { c: Z.content, l: '內容' }].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                  <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                  <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
             </SpecLabel>
@@ -288,7 +288,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
           </div>
 
           {/* LAYOUT */}
@@ -377,13 +377,13 @@ export const ColorMatrix = {
                   <Td>
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.bg} size="md" />
-                      <SpecLabel className="font-mono">{tokens.bg}</SpecLabel>
+                      <SpecLabel mono>{tokens.bg}</SpecLabel>
                     </span>
                   </Td>
                   <Td>
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.text} size="md" />
-                      <SpecLabel className="font-mono">{tokens.text}</SpecLabel>
+                      <SpecLabel mono>{tokens.text}</SpecLabel>
                     </span>
                   </Td>
                 </tr>
@@ -420,11 +420,11 @@ export const ColorMatrix = {
                   <Td>
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.bg} size="md" />
-                      <SpecLabel className="font-mono">{tokens.bg}</SpecLabel>
+                      <SpecLabel mono>{tokens.bg}</SpecLabel>
                     </span>
                   </Td>
                   <Td>
-                    <SpecLabel className="font-mono">{tokens.text}</SpecLabel>
+                    <SpecLabel mono>{tokens.text}</SpecLabel>
                   </Td>
                 </tr>
               )
@@ -630,7 +630,7 @@ export const StateBehavior = {
             {/* 名片的狀態跟頭像右下角的點同一個值,狀態訊息跟著狀態換(線上不寫休假);alt 帶狀態 = 讀屏念得到(avatar.spec.md「A11y 預設」) */}
             <Avatar size={40} src={demoPersonPhoto('Ada Chen', 80)} alt={`${ada.name}(${PRESENCE_LABEL[s]})`} status={s} hoverCard={samplePersonCard({ ...ada, status: s, statusMessage: PRESENCE_MESSAGE[s] })} />
             <SpecLabel>{PRESENCE_LABEL[s]}</SpecLabel>
-            <SpecLabel className="font-mono">{s}</SpecLabel>
+            <SpecLabel mono>{s}</SpecLabel>
           </div>
         ))}
       </div>

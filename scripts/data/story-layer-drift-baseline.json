@@ -19,7 +19,7 @@
     "unknown-typography": 0,
     "document-text": 0,
     "story-counter-example": 0,
-    "layout-space-magic-ok": 177,
+    "layout-space-magic-ok": 172,
     "story-product-text": 1
   },
   "files": {
@@ -79,8 +79,8 @@
       "layout-space-magic-ok": {
         "count": 2,
         "hits": [
-          "e7035f58379d",
-          "f87840f11db2"
+          "477845bc4648",
+          "e7035f58379d"
         ]
       }
     },
@@ -88,9 +88,9 @@
       "layout-space-magic-ok": {
         "count": 3,
         "hits": [
+          "2a3d2a7e2791",
           "473afdb386ed",
-          "8683ee03168a",
-          "dc068a236f84"
+          "8683ee03168a"
         ]
       }
     },
@@ -316,7 +316,7 @@
     },
     "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 58,
+        "count": 53,
         "hits": [
           "00542e754507",
           "087d8635074b",
@@ -333,9 +333,7 @@
           "35d599658d43",
           "38736cc147ab",
           "432a61945206",
-          "46ac55d9736d",
           "48cca825e893",
-          "4b9945dc6c9c",
           "50779c05bbdd",
           "533833d06087",
           "5b29948ac710",
@@ -344,23 +342,23 @@
           "646da066736a",
           "6d656e3e3e43",
           "807e7d3bb026",
+          "84d89bbaa64e",
           "87d3fc7f3287",
           "8a0296678df5",
           "8a0296678df5",
+          "8aa5999a0b81",
+          "8aa5999a0b81",
           "9fc991968666",
-          "a91780231b3f",
-          "a91780231b3f",
           "b0c50982df04",
           "b0c50982df04",
           "b2473fd3df70",
-          "b56f4660de8c",
           "b7e78e4373a5",
           "be9d42a4668a",
-          "c996f07c5cb9",
-          "d5739a167f5c",
-          "d5739a167f5c",
           "dd5cdcb7d800",
+          "df2a8e7fd7a1",
+          "df2a8e7fd7a1",
           "e233c7271af4",
+          "ecbb35390494",
           "ed0d4093a9b6",
           "ed0d4093a9b6",
           "ed0d4093a9b6",
@@ -371,11 +369,8 @@
           "ed0d4093a9b6",
           "ed0d4093a9b6",
           "ef9846d9e11e",
-          "efa2d6882816",
-          "efa2d6882816",
           "f51af80636ad",
-          "f76fc5930b6b",
-          "fd4dc7a0a503"
+          "f76fc5930b6b"
         ]
       }
     },

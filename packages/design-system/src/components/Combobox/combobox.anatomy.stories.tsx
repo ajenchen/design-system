@@ -279,7 +279,7 @@ const InspectorInner = () => {
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                  <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                  <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
             </SpecLabel>
@@ -311,7 +311,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -562,7 +562,7 @@ export const SizeMatrix = {
           {SIZES.map((sz) => (
             <div key={sz} className="flex items-center gap-3">
               <LiveCombobox size={sz} options={categoryOptions} value={['electronics', 'food']} width={256} aria-label={`產品分類(size=${sz})`} />
-              <SpecLabel className="font-mono">size=&quot;{sz}&quot;</SpecLabel>
+              <SpecLabel mono>size=&quot;{sz}&quot;</SpecLabel>
             </div>
           ))}
         </div>
@@ -574,7 +574,7 @@ export const SizeMatrix = {
           {SIZES.map((sz) => (
             <div key={sz} className="flex items-center gap-3">
               <Combobox mode="readonly" size={sz} options={categoryOptions} value={['electronics', 'food']} width={256} aria-label={`商品分類(readonly ${sz} 範例)`} />
-              <SpecLabel className="font-mono">size=&quot;{sz}&quot;</SpecLabel>
+              <SpecLabel mono>size=&quot;{sz}&quot;</SpecLabel>
             </div>
           ))}
         </div>

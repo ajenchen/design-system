@@ -67,7 +67,8 @@ Typography 由三個獨立維度組成，分開疊加：
 | 表格 | `text-body`,列高 = `--table-row-md` | 同段落 |
 | 行內程式碼 | `text-body`(標題裡跟標題同大,表格裡 `text-caption`) | — |
 | 圖說、附註 | `text-caption`,`text-fg-muted` | 離它說的東西 4 |
-| 標籤(列名、面板小標、token 名與值) | `text-caption`,`text-fg-secondary`(跟表頭同一個字色) | 離它說的東西 4 |
+| 標籤(短註、token 名與值) | `text-caption`,`text-fg-secondary`(跟表頭同一個字色) | 離它說的東西 4 |
+| 小標(列名、面板標題、圖例的名稱) | 同標籤,`font-medium` | 同標籤 |
 
 - **標題的樣子跟著真正的級數走**(標籤 `h1`–`h4` 與樣式名由同一個數字決定,`stories-helpers/examples/section-heading.tsx`)。單頁:段落 = 標題 2、規則與小標 = 標題 3。嵌進自動文件頁時,範例名稱是標題 2,頁內各往下一級 —— 不同級、不倒掛。
 - **標題下方不另外留**:底下第一塊用它自己的上方距離,不看底下有幾塊。

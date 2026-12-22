@@ -5,7 +5,7 @@ import { FileItem } from './file-item'
 import { useFileDemo, type DemoFile } from './_demo-files'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster } from '@/design-system/components/Toast/toast'
-import { DocTable, Swatch, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 
@@ -154,11 +154,11 @@ export const ColorMatrix: Story = {
               <tr><Th>Mode / State</Th><Th>Background</Th><Th>Rationale</Th></tr>
             </thead>
             <tbody>
-              <tr><Td mono>rich + surface=form(all status)</Td><Td><span className="inline-flex items-center gap-1.5"><Swatch value="--surface" size="sm" /><span className="font-mono">--surface</span> + border</span></Td><Td>card(border + rounded + bg-surface)—— 附件在表單 / 訊息裡要自成一張卡,邊框讓每個檔案視覺獨立</Td></tr>
+              <tr><Td mono>rich + surface=form(all status)</Td><Td><TokenCell token="--surface" /> + border</Td><Td>card(border + rounded + bg-surface)—— 附件在表單 / 訊息裡要自成一張卡,邊框讓每個檔案視覺獨立</Td></tr>
               <tr><Td mono>rich + surface=upload-manager(all status)</Td><Td><code>無邊框無 bg、直角(列鋪滿面板寬)</code></Td><Td>面板自身是容器,avatar 作 item 邊界。詳 spec「邊框 / 背景」表</Td></tr>
-              <tr><Td mono>compact 無 status</Td><Td><span className="inline-flex items-center gap-1.5"><Swatch value="--secondary" size="sm" /><span className="font-mono">--secondary</span>(= neutral-3)</span></Td><Td>靜態 pill,對齊 Badge low / ProgressBar track SSOT</Td></tr>
+              <tr><Td mono>compact 無 status</Td><Td><TokenCell token="--secondary" />(= neutral-3)</Td><Td>靜態 pill,對齊 Badge low / ProgressBar track SSOT</Td></tr>
               <tr><Td mono>compact 有 status</Td><Td><code>transparent</code></Td><Td>底部 progress bar 作 permanent affordance(分隔線型)</Td></tr>
-              <tr><Td mono>滑過:rich + surface=form + onClick</Td><Td><span className="inline-flex items-center gap-1.5"><Swatch value="--surface" size="sm" /><span><span className="font-mono">--surface</span> + 疊 <span className="font-mono">--neutral-hover</span>(bg-interaction-hover)</span></span></Td><Td>「底」不換色,疊一層</Td></tr>
+              <tr><Td mono>滑過:rich + surface=form + onClick</Td><Td><TokenCell token="--surface" /> + 疊 <TokenCell token="--neutral-hover" />(bg-interaction-hover)</Td><Td>「底」不換色,疊一層</Td></tr>
               <tr><Td mono>滑過:compact 無 status + onClick</Td><Td><TokenCell token="--secondary-hover" /></Td><Td>自己的填色換成下一階,不借透明底的配對</Td></tr>
               <tr><Td mono>滑過:透明的列(compact 有 status、upload-manager)+ onClick</Td><Td><TokenCell token="--neutral-hover" /></Td><Td>透明底的配對;upload-manager 的列鋪滿面板寬</Td></tr>
               <tr><Td mono>滑過:沒有 onClick</Td><Td><code>無變化</code></Td><Td>點了沒反應 → 不上色;hover-swap 的鈕仍有自己的滑過色</Td></tr>

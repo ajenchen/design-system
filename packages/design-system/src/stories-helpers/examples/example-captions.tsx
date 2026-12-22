@@ -30,7 +30,7 @@ type Layout = 'column' | 'wrap'
  * `warn` = 反例的說明。各頁不再自定說明元件(閘:scripts/gates/static/tutorial-page-invariant.mjs)。
  */
 export function ExampleCaption({ children, warn }: { children: React.ReactNode; warn?: boolean }) {
-  return <p className={cn('document-caption', warn && 'text-error font-medium')}>{children}</p>
+  return <p className={cn('document-caption', warn && 'document-caption-warn')}>{children}</p>
 }
 
 /** 範例區容器:column = 範例上下堆疊;wrap = 範例橫排、放不下換行(縮圖 / 卡片類範例)。兩者範例之間都是 loose。 */

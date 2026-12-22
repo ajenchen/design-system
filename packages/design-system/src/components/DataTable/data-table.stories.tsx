@@ -3184,21 +3184,23 @@ const FilterPanelLabelsAndLimitHarness = () => {
       </ExampleSection>
 
       <ExampleSection data-testid="filter-limit-prefill" title="Prefill at capacity">
-        <SpecLabel as="p" data-testid="prefill-consumed" className="mb-[var(--layout-space-tight)]">
-          Prefill consumed: {prefillConsumed ? 'yes' : 'no'}
-        </SpecLabel>
-        <Popover><DataTableFilterPanel
-          columns={[...FILTER_COLUMNS_ENGLISH]}
-          value={prefillValue}
-          onChange={setPrefillValue}
-          prefilledColumnId={prefilledColumnId}
-          onPrefillConsumed={() => {
-            setPrefilledColumnId(undefined)
-            setPrefillConsumed(true)
-          }}
-          maxConditions={1}
-          labels={FILTER_PANEL_ENGLISH_LABELS}
-        /></Popover>
+        <ExampleGroup>
+          <SpecLabel as="p" data-testid="prefill-consumed">
+            Prefill consumed: {prefillConsumed ? 'yes' : 'no'}
+          </SpecLabel>
+          <Popover><DataTableFilterPanel
+            columns={[...FILTER_COLUMNS_ENGLISH]}
+            value={prefillValue}
+            onChange={setPrefillValue}
+            prefilledColumnId={prefilledColumnId}
+            onPrefillConsumed={() => {
+              setPrefilledColumnId(undefined)
+              setPrefillConsumed(true)
+            }}
+            maxConditions={1}
+            labels={FILTER_PANEL_ENGLISH_LABELS}
+          /></Popover>
+        </ExampleGroup>
       </ExampleSection>
     </ExampleStack>
   )
@@ -3531,7 +3533,7 @@ export const ColumnMenuItems: Story = {
           </div>
         </ExampleSection>
         <ExampleSection title="English labels" description="labels prop: menu items, the ⌄ accessible name, priority description and sort announcements">
-          <div data-case="labels" style={{ maxWidth: 760 }}>
+          <ExampleGroup data-case="labels" style={{ maxWidth: 760 }}>
             <DataTable
               columns={COLUMN_MENU_COLUMNS}
               data={rows}
@@ -3541,8 +3543,8 @@ export const ColumnMenuItems: Story = {
               enableColumnResize
               onColumnFilterTrigger={setFilterColumn}
             />
-            <SpecLabel as="p" data-filter-requested={filterColumn ?? ''} className="mt-[var(--layout-space-tight)]">{filterColumn ? `Filter requested: ${filterColumn}` : 'No filter requested'}</SpecLabel>
-          </div>
+            <SpecLabel as="p" data-filter-requested={filterColumn ?? ''}>{filterColumn ? `Filter requested: ${filterColumn}` : 'No filter requested'}</SpecLabel>
+          </ExampleGroup>
         </ExampleSection>
         <ExampleSection title="I18nProvider" description="只包 I18nProvider:字串鍵(升冪 / 降冪 / 隱藏欄位)換掉,其餘照 DS 預設">
           <div data-case="i18n" style={{ maxWidth: 760 }}>

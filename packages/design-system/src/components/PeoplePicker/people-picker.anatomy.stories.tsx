@@ -191,7 +191,7 @@ export const SizeMatrix: Story = {
       <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
         {(['sm', 'md', 'lg'] as const).map(size => (
           <ExampleGroup key={size}>
-            <SpecLabel as="p" className="font-mono">size="{size}"</SpecLabel>
+            <SpecLabel as="p" mono>size="{size}"</SpecLabel>
             <LivePeoplePicker
               size={size}
               people={SAMPLE_PEOPLE}

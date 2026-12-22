@@ -111,7 +111,7 @@ export const Inspector: Story = {
           </ExampleGroup>
           <ExampleGroup>
             <SpecLabel as="div">Layout + Token 藍圖</SpecLabel>
-            <SpecLabel as="div" tone="foreground" className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] font-mono flex flex-col gap-1">
+            <SpecLabel as="div" tone="foreground" mono className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] flex flex-col gap-1">
               <div>wrapper: p-[var(--layout-space-loose)] rounded-md border-2 border-dashed</div>
               <div>default children: &lt;Empty icon={'{Upload}'} title description /&gt;</div>
               <div>&nbsp;&nbsp;icon: Avatar 48px neutral (via Empty)</div>
@@ -121,20 +121,20 @@ export const Inspector: Story = {
               <hr className="my-2 border-divider" />
               <div className="flex items-center gap-1.5">
                 bg: <TokenCell token={state === 'disabled' ? '--bg-disabled' : '--surface'} />
-                <SpecLabel className="font-mono">(hover/drag-over 底維持 surface,不變)</SpecLabel>
+                <SpecLabel mono>(hover/drag-over 底維持 surface,不變)</SpecLabel>
               </div>
               <div className="flex items-center gap-1.5">
                 border:{' '}
                 <TokenCell token={state === 'drag-over' ? '--primary-hover' : '--border'} />
-                <SpecLabel className="font-mono">(idle <code>--border</code> 元件邊框;hover=drag-over 統一 <code>--primary-hover</code>(blue-5),純 border-driven)</SpecLabel>
+                <SpecLabel mono>(idle <code>--border</code> 元件邊框;hover=drag-over 統一 <code>--primary-hover</code>(blue-5),純 border-driven)</SpecLabel>
               </div>
               <div className="flex items-center gap-1.5">
                 icon glyph: <TokenCell token={state === 'disabled' ? '--fg-disabled' : '--foreground'} />
-                <SpecLabel className="font-mono">(via Empty→Avatar neutral;disabled 時 glyph → fg-disabled)</SpecLabel>
+                <SpecLabel mono>(via Empty→Avatar neutral;disabled 時 glyph → fg-disabled)</SpecLabel>
               </div>
               <div className="flex items-center gap-1.5">
                 icon bg circle: <TokenCell token="--muted" />
-                <SpecLabel className="font-mono">(disabled 時不變)</SpecLabel>
+                <SpecLabel mono>(disabled 時不變)</SpecLabel>
               </div>
               <div className="flex items-center gap-1.5">
                 text(title): <TokenCell token={state === 'disabled' ? '--fg-disabled' : '--foreground'} />
@@ -143,7 +143,7 @@ export const Inspector: Story = {
                 text(desc): <TokenCell token={state === 'disabled' ? '--fg-disabled' : '--fg-secondary'} />
               </div>
               {state === 'disabled' && (
-                <SpecLabel as="div" className="font-mono">+ 語意 token disabled(bg-disabled,非 opacity)+ cursor-not-allowed(互動由 handler isBlocked guard 擋,非 pointer-events-none)</SpecLabel>
+                <SpecLabel as="div" mono>+ 語意 token disabled(bg-disabled,非 opacity)+ cursor-not-allowed(互動由 handler isBlocked guard 擋,非 pointer-events-none)</SpecLabel>
               )}
             </SpecLabel>
           </ExampleGroup>

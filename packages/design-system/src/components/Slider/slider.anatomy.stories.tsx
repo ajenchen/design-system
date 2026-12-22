@@ -95,7 +95,7 @@ export const SizeMatrix: Story = {
     <ExampleSection title="容器高度" description="size 決定容器高度，方便與同尺寸的欄位並排。三種尺寸的軌道厚度都是 4px，把手直徑 16px，邊框 2px。" className="max-w-md">
       {(['sm', 'md', 'lg'] as const).map(size => (
         <div key={size} className="flex items-center gap-3 px-3 border border-dashed border-divider rounded-md">
-          <SpecLabel className="font-mono w-8">{size}</SpecLabel>
+          <SpecLabel mono className="w-8">{size}</SpecLabel>
           <Slider size={size} defaultValue={[50]} aria-label={size + ' 音量'} className="flex-1" />
         </div>
       ))}

@@ -146,7 +146,7 @@ export const Overview = {
         <div className="flex flex-col gap-4">
           {/* Full structure */}
           <div className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-medium">含勾選框與標記的選單列</SpecLabel>
+            <SpecLabel strong>含勾選框與標記的選單列</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
               {[
                 { name: 'checkbox', color: 'warning' },
@@ -168,7 +168,7 @@ export const Overview = {
           {/* Prefix alignment modes */}
           <div className="flex gap-8">
             <div className="flex flex-col gap-2 items-start">
-              <SpecLabel className="font-medium">Inline 對齊（prefix &le; 24px）</SpecLabel>
+              <SpecLabel strong>Inline 對齊（prefix &le; 24px）</SpecLabel>
               <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
                 <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>icon 16px</span>
@@ -179,10 +179,10 @@ export const Overview = {
                     style={{ borderColor: 'var(--color-magenta-6)', backgroundColor: 'var(--color-magenta-1)', color: 'var(--color-magenta-7)' }}>description</span>{/* @primitive-color-allow: 說明圖的標註框可以用原料色 → color.spec.md「消費規則」表「說明圖的標註框」那一列;不是元件的顏色(2026-12-22) */}
                 </div>
               </div>
-              <SpecLabel className="font-mono">prefix 容器高度 = 一行文字高度，對齊第一行 label</SpecLabel>
+              <SpecLabel mono>prefix 容器高度 = 一行文字高度，對齊第一行 label</SpecLabel>
             </div>
             <div className="flex flex-col gap-2 items-start">
-              <SpecLabel className="font-medium">Block 對齊（avatar &gt; 24px + description）</SpecLabel>
+              <SpecLabel strong>Block 對齊（avatar &gt; 24px + description）</SpecLabel>
               <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
                 <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>avatar 32px</span>
@@ -193,7 +193,7 @@ export const Overview = {
                     style={{ borderColor: 'var(--color-magenta-6)', backgroundColor: 'var(--color-magenta-1)', color: 'var(--color-magenta-7)' }}>description</span>{/* @primitive-color-allow: 說明圖的標註框可以用原料色 → color.spec.md「消費規則」表「說明圖的標註框」那一列;不是元件的顏色(2026-12-22) */}
                 </div>
               </div>
-              <SpecLabel className="font-mono">prefix 容器高度 = label行高 + 2px + desc行高，對齊文字塊中心</SpecLabel>
+              <SpecLabel mono>prefix 容器高度 = label行高 + 2px + desc行高，對齊文字塊中心</SpecLabel>
             </div>
           </div>
         </div>
@@ -361,7 +361,7 @@ const InspectorInner = () => {
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                  <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                  <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
             </SpecLabel>
@@ -419,7 +419,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -565,11 +565,11 @@ export const ColorMatrix = {
         <div className="flex flex-col gap-0.5">
           <SpecLabel className="inline-flex items-center gap-1">
             <span className="w-7 shrink-0">text</span>
-            <span className="font-mono text-fg-secondary">--fg-muted + font-medium</span>
+            <SpecLabel mono>--fg-muted + font-medium</SpecLabel>
           </SpecLabel>
           <SpecLabel className="inline-flex items-center gap-1">
             <span className="w-7 shrink-0">互動</span>
-            <span className="font-mono text-fg-secondary">pointer-events-none</span>
+            <SpecLabel mono>pointer-events-none</SpecLabel>
           </SpecLabel>
         </div>
       </div>
@@ -659,11 +659,11 @@ export const SizeMatrix = {
 
       {/* Visual preview per size */}
       <div className="flex flex-col gap-4">
-        <SpecLabel className="font-medium">預覽</SpecLabel>
+        <SpecLabel strong>預覽</SpecLabel>
         <div className="flex flex-col gap-6">
           {SIZES.map((sz) => (
             <div key={sz} className="flex flex-col gap-1">
-              <SpecLabel className="font-mono">{sz}{sz === 'md' ? '（預設）' : ''}</SpecLabel>
+              <SpecLabel mono>{sz}{sz === 'md' ? '（預設）' : ''}</SpecLabel>
               <MenuContainer width={380}>
                 <MenuGroup>
                   <MenuItem role="presentation" size={sz} startIcon={Mail} description="每日摘要信件">

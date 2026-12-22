@@ -71,14 +71,14 @@ export const Overview = {
         <div className="flex gap-8">
           {/* Count mode */}
           <div className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-medium">Count 模式</SpecLabel>
+            <SpecLabel strong>Count 模式</SpecLabel>
             <div className="flex gap-4">
               <div className="flex flex-col items-center gap-1">
                 <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-full px-3 py-2">
                   <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                     style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>count</span>
                 </div>
-                <SpecLabel className="font-mono">個位數 → 正圓</SpecLabel>
+                <SpecLabel mono>個位數 → 正圓</SpecLabel>
               </div>
               <div className="flex flex-col items-center gap-1">
                 <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-full px-3 py-2 gap-1">
@@ -89,18 +89,18 @@ export const Overview = {
                   <span className="rounded px-1 py-1 text-caption font-mono border border-dashed"
                     style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>px</span>
                 </div>
-                <SpecLabel className="font-mono">多位數 → 膠囊</SpecLabel>
+                <SpecLabel mono>多位數 → 膠囊</SpecLabel>
               </div>
             </div>
           </div>
           {/* Dot mode */}
           <div className="flex flex-col gap-2 items-start">
-            <SpecLabel className="font-medium">Dot 模式</SpecLabel>
+            <SpecLabel strong>Dot 模式</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-full p-3">
               <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                 style={{ borderColor: 'var(--warning)', backgroundColor: 'var(--warning-subtle)', color: 'var(--warning-text)' }}>dot</span>
             </div>
-            <SpecLabel className="font-mono">6×6px · 無文字</SpecLabel>
+            <SpecLabel mono>6×6px · 無文字</SpecLabel>
           </div>
         </div>
       </ExampleSection>
@@ -111,7 +111,7 @@ export const Overview = {
           {VARIANTS.map((v) => (
             <div key={v} className="flex items-center gap-4">
               <div className="w-16 shrink-0 flex justify-center"><Badge count={3} variant={v} /></div>
-              <SpecLabel className="font-mono w-14 shrink-0">{v}</SpecLabel>
+              <SpecLabel mono className="w-14 shrink-0">{v}</SpecLabel>
               <SpecLabel>{VARIANT_DESC[v]}</SpecLabel>
             </div>
           ))}
@@ -202,12 +202,12 @@ const InspectorInner = () => {
                   <div className="flex flex-col items-center gap-0.5">
                     <span className="text-caption font-mono font-bold" style={{ color: Z.dim.text }}>6px</span>
                     {/* 淡化的次要標註 = 色彩 token(不用數字透明度;opacity.spec.md 只有 disabled 一個 role) */}
-                    <SpecLabel className="font-mono">dot</SpecLabel>
+                    <SpecLabel mono>dot</SpecLabel>
                   </div>
                 </div>
                 <div className="ml-3 flex flex-col gap-0.5">
                   <TkVal token="w-1.5 h-1.5" value="6×6px" />
-                  <SpecLabel className="font-mono">rounded-full · 無文字</SpecLabel>
+                  <SpecLabel mono>rounded-full · 無文字</SpecLabel>
                 </div>
               </div>
             ) : (
@@ -217,7 +217,7 @@ const InspectorInner = () => {
                   {[{ c: Z.pad, l: '左右內距' }, { c: Z.label, l: 'Count 文字' }].map(({ c, l }) => (
                     <span key={l} className="inline-flex items-center gap-1">
                       <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                      <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                      <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                     </span>
                   ))}
                 </SpecLabel>
@@ -250,7 +250,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[280px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -337,13 +337,13 @@ export const ColorMatrix = {
                   <Td>
                     <span className="inline-flex items-center gap-1.5">
                       <Swatch value={c.bg} size="md" />
-                      <SpecLabel className="font-mono">{c.bg}</SpecLabel>
+                      <SpecLabel mono>{c.bg}</SpecLabel>
                     </span>
                   </Td>
                   <Td>
                     <span className="inline-flex items-center gap-1.5">
                       <Swatch value={c.text} size="md" />
-                      <SpecLabel className="font-mono">{c.text}</SpecLabel>
+                      <SpecLabel mono>{c.text}</SpecLabel>
                     </span>
                   </Td>
                 </tr>
@@ -370,7 +370,7 @@ export const ColorMatrix = {
                     {(v === 'critical' || v === 'high') ? (
                       <span className="inline-flex items-center gap-1.5">
                         <Swatch value={c.bg} size="md" />
-                        <SpecLabel className="font-mono">{c.bg}</SpecLabel>
+                        <SpecLabel mono>{c.bg}</SpecLabel>
                       </span>
                     ) : <SpecLabel>—</SpecLabel>}
                   </Td>

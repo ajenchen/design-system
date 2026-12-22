@@ -206,7 +206,7 @@ export const SizeMatrix: Story = {
         <div className="flex flex-col gap-[var(--layout-space-loose)]">
           {(['sm', 'md', 'lg'] as const).map(size => (
             <ExampleGroup key={size} className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
-              <SpecLabel as="div" className="font-mono">size="{size}"</SpecLabel>
+              <SpecLabel as="div" mono>size="{size}"</SpecLabel>
               <TreeView aria-label={`${size} 尺寸文件樹`} size={size} defaultExpandedIds={['docs', 'photos']}>
                 <TreeItem id="docs" label="Documents" icon={Folder}>
                   <TreeItem id="resume" label="Resume.pdf" icon={FileText} />

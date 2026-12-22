@@ -86,7 +86,7 @@
  *        · 自動「文件」頁(.storybook/docs-page.css)只寫「哪個節點套哪個樣式名」:`@apply` 只接 document-*,其餘宣告只准把 Storybook 預設歸零
  *          (0 / none / normal / inherit / contents)與頁面底色 var(--canvas);
  *        · 共用小工具(tutorial-page / section-heading / document)不寫字級、粗細、行高、字距、字色、間距 —— 唯一例外是範例彼此的 loose(範例的排法,
- *          不是文件文字);example-captions 與 anatomy-utils 還排範例與標註,只看字級、行高、字距;
+ *          不是文件文字);example-captions 與 anatomy-utils 還排範例與標註,間距不看,其餘照看;
  *        · typography.spec.md「文件樣式」對照表的標題 1–4(字級、粗細、上方倍數)與最寬跟 document.css 是同一組值(規格寫的 = 畫面用的);
  *        · 小工具與自動文件頁用到的每一個 document-* 樣式名都真的存在(打錯字的 class 不會報錯,只會沒樣式)。
  *        畫出來的像素(自動文件頁與三種單頁同一份樣子)由 doc-heading-inventory-invariant 逐則 story 量。
@@ -972,7 +972,7 @@ export function checkDocumentStyle({ documentCss, docsPageCss, specText, helpers
   for (const [file, text] of helpers) {
     const strict = STYLE_HELPERS.includes(file)
     for (const { word, base, line } of classTokens(file, text)) {
-      const look = TEXT_SIZE.test(base) || TEXT_SETTING.test(base) ? '字級 / 行高 / 字距' : !strict ? null : TEXT_LOOK.test(base) ? '粗細 / 顏色' : OWN_GAP.test(base) && base !== EXAMPLE_GAP ? '間距' : null
+      const look = TEXT_SIZE.test(base) || TEXT_SETTING.test(base) ? '字級 / 行高 / 字距' : TEXT_LOOK.test(base) ? '粗細 / 顏色' : strict && OWN_GAP.test(base) && base !== EXAMPLE_GAP ? '間距' : null
       if (look) r14(file, line, `共用小工具自己寫了${look}「${word}」—— 只套 document-* 樣式名,值寫進 stories-helpers/document.css`)
       if (/^document-[a-z][\w-]*$/.test(base)) used.push([file, line, base])
     }
@@ -1502,9 +1502,11 @@ export function runSelftest(root = SCRIPT_ROOT) {
     ['段落自己寫間距', HELPER, '<section data-tutorial-section="" data-document-level={level} className="document-flow">', '<section data-tutorial-section="" data-document-level={level} className="document-flow gap-[var(--layout-space-loose)]">', '間距'],
     ['圖說小工具自己寫 10px', CAPTION_HELPER, "cn('document-caption'", "cn('text-footnote'", '字級'],
     ['標註小工具自己寫行高', ANATOMY_HELPER, "cn('document-label'", "cn('document-label leading-compact'", '字級'],
+    ['標註小工具自己加粗', ANATOMY_HELPER, "'document-label-strong'", "'font-medium'", '粗細'],
+    ['圖說小工具自己配錯誤色', CAPTION_HELPER, "'document-caption-warn'", "'text-error'", '顏色'],
     ['小工具打錯樣式名', DOCUMENT_HELPER, '<p className="document-text">', '<p className="document-txt">', '不存在的樣式名'],
   ]) expect(withHelper(file, from, to).some((m) => m.includes(want)), `${why} → R14「${want}」(實得 ${JSON.stringify(withHelper(file, from, to))})`)
-  expect(withHelper(ANATOMY_HELPER, "cn('document-label'", "cn('document-label font-medium'").length === 0, '標註小工具的字重(標籤粗一點)→ 0 筆')
+  expect(withHelper(ANATOMY_HELPER, "cn('document-label'", "cn('document-label document-label-strong'").length === 0, '標註小工具套正本的小標樣式 → 0 筆')
   const baseR14 = r14({ helpers: now.helpers.map(([f, t]) => (f === HELPER ? [f, baseHelper.toString('utf8')] : [f, t])) })
   for (const k of ['「text-h3」', '「font-semibold」', '間距']) expect(baseR14.some((m) => m.includes(k)), `be2f1324 的 tutorial-page.tsx(自己寫字級、粗細、間距)→ R14${k}(實得 ${baseR14.length} 筆)`)
 

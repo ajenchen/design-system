@@ -77,6 +77,13 @@
   & > :where(:is(.document-caption, .document-label):first-child + *) {
     @apply document-gap-tight;
   }
+  /* 只給讀屏念的一塊(元件自己帶的播報區)看不到也不佔位:距離照它前後看得到的那兩塊算 */
+  & > :where(.sr-only:first-child + *) {
+    margin-block-start: 0;
+  }
+  & > :where(:is(.document-caption, .document-label):first-child + .sr-only + *) {
+    @apply document-gap-tight;
+  }
 }
 /* 標題或說明自己不是容器時(設計規格頁的小標與說明),由它自己在下方留塊距(同 document-gap);是最後一個就不留。
    不寫成「& + *」:主體是 * 的相鄰選擇器會拿頁面上每一個節點來比,表格捲動時每掛上一批新列,整張表的樣式都要重算
@@ -176,12 +183,26 @@
     @apply document-code-small;
   }
 }
-/* 標籤(列名、面板小標、token 名與值)= 讀內容時的結構標籤,跟表頭同一個字色 */
+/* 反例的圖說 */
+@utility document-caption-warn {
+  @apply font-medium text-error;
+}
+/* 標籤(短註、列名、面板標題、token 名與值)= 讀內容時的結構標籤,跟表頭同一個字色 */
 @utility document-label {
   @apply font-sans text-caption text-fg-secondary;
   & code {
     @apply document-code-small;
   }
+}
+/* 標籤的三個選項(可以一起用):小標、token 名與值、面板標題的字色 */
+@utility document-label-strong {
+  @apply font-medium;
+}
+@utility document-label-mono {
+  @apply font-mono;
+}
+@utility document-label-foreground {
+  @apply text-foreground;
 }
 
 /* ── 表格:外框圓角、直的橫的都有格線;列高跟 DataTable 的 md 列同一個 token ──
