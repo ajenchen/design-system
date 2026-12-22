@@ -18,6 +18,7 @@ import {
 } from '@/design-system/tokens/categorical-color'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 // 量測頁的人員頭像也帶名片(avatar.spec.md「Avatar HoverCard 原則」適用範圍無例外;登記簿 B21「我說所有」):名片讀共用名錄,
@@ -101,7 +102,7 @@ export const Overview = {
                 {el}
               </div>
               <div className="flex flex-col items-center gap-0.5">
-                <SpecLabel tone="secondary" className="font-mono font-medium">{mode}</SpecLabel>
+                <SpecLabel className="font-mono font-medium">{mode}</SpecLabel>
                 <SpecLabel className="text-center max-w-40">{desc}</SpecLabel>
               </div>
             </div>
@@ -280,7 +281,7 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={`${size}px`} value="width = height" /></div>
               </div>
             </div>
-            <SpecLabel as="p">容器為示意比例，實際尺寸由 size prop 決定</SpecLabel>
+            <ExampleCaption>容器為示意比例，實際尺寸由 size prop 決定</ExampleCaption>
           </div>
         </div>
 
@@ -376,13 +377,13 @@ export const ColorMatrix = {
                   <Td>
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.bg} size="md" />
-                      <SpecLabel tone="secondary" className="font-mono">{tokens.bg}</SpecLabel>
+                      <SpecLabel className="font-mono">{tokens.bg}</SpecLabel>
                     </span>
                   </Td>
                   <Td>
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.text} size="md" />
-                      <SpecLabel tone="secondary" className="font-mono">{tokens.text}</SpecLabel>
+                      <SpecLabel className="font-mono">{tokens.text}</SpecLabel>
                     </span>
                   </Td>
                 </tr>
@@ -419,11 +420,11 @@ export const ColorMatrix = {
                   <Td>
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.bg} size="md" />
-                      <SpecLabel tone="secondary" className="font-mono">{tokens.bg}</SpecLabel>
+                      <SpecLabel className="font-mono">{tokens.bg}</SpecLabel>
                     </span>
                   </Td>
                   <Td>
-                    <SpecLabel tone="secondary" className="font-mono">{tokens.text}</SpecLabel>
+                    <SpecLabel className="font-mono">{tokens.text}</SpecLabel>
                   </Td>
                 </tr>
               )

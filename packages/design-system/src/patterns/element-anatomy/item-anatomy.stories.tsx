@@ -708,14 +708,14 @@ const InspectorInner = () => {
               <div className="ml-4 flex items-start pt-2">
                 <SpecLabel as="div" className="font-mono">
                   {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                  <div className="text-fg-secondary font-bold mb-1">高度公式</div>
+                  <div className="font-bold mb-1">高度公式</div>
                   <div>= padding-y × 2</div>
                   <div>+ label content height</div>
                   {hasDescription && <div>+ 2px(label-desc gap)</div>}
                   {hasDescription && <div>+ desc content height</div>}
                   {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                  <div className="mt-2 text-fg-muted">內容多行 → 自然撐高</div>
-                  <div className="text-fg-muted">padding-y 不變</div>
+                  <div className="mt-2">內容多行 → 自然撐高</div>
+                  <div>padding-y 不變</div>
                 </SpecLabel>
               </div>
             </div>
@@ -747,34 +747,34 @@ const InspectorInner = () => {
                 <span className="text-fg-muted">由 consumer 透過 prop 決定(每個 consumer 有預設,可 per-instance override)</span>
               </div>
               {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-              <SpecLabel as="div" tone="secondary" className="flex flex-wrap gap-x-4 font-mono">
+              <SpecLabel as="div" className="flex flex-wrap gap-x-4 font-mono">
                 <span>
                   <code>labelMaxLines</code> = <strong>{effectiveLabelClamp ?? '∞ (unbounded)'}</strong>
                   {labelClampOverride !== 'preset' && <span className="text-error-text"> · override</span>}
-                  {labelClampOverride === 'preset' && <span className="text-fg-muted"> · {preset.label} default</span>}
+                  {labelClampOverride === 'preset' && <span> · {preset.label} default</span>}
                 </span>
                 <span>
                   <code>labelMinLines</code> = <strong>{preset.labelMinLines}</strong>
-                  {preset.labelMinLines === 0 && <span className="text-fg-muted"> · 不預留(內容空 → 高度 0)</span>}
+                  {preset.labelMinLines === 0 && <span> · 不預留(內容空 → 高度 0)</span>}
                 </span>
               </SpecLabel>
               {hasDescription && (
                 // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-                <SpecLabel as="div" tone="secondary" className="flex flex-wrap gap-x-4 font-mono">
+                <SpecLabel as="div" className="flex flex-wrap gap-x-4 font-mono">
                   <span>
                     <code>descMaxLines</code> = <strong>{effectiveDescClamp ?? '∞ (unbounded)'}</strong>
                     {descClampOverride !== 'preset' && <span className="text-error-text"> · override</span>}
-                    {descClampOverride === 'preset' && <span className="text-fg-muted"> · {preset.label} default</span>}
+                    {descClampOverride === 'preset' && <span> · {preset.label} default</span>}
                   </span>
                   <span>
                     <code>descMinLines</code> = <strong>{preset.descMinLines}</strong>
                   </span>
                 </SpecLabel>
               )}
-              <SpecLabel as="div">
+              <DocText>
                 行數是 <strong>內容長度 + 容器寬 + clamp</strong> 三者共同決定,不是固定的設定值。
                 左側 live preview 和右側藍圖同步反映相同的 clamp—改 toggle 兩邊一起變。
-              </SpecLabel>
+              </DocText>
             </div>
 
             {/* Annotations below the blueprint */}
@@ -938,7 +938,7 @@ export const AlignmentThreshold = {
                   <span className="text-body font-mono font-bold" style={{ color: Z.label.text }}>Label</span>
                   {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
                   <SpecLabel className="font-mono mt-1">--item-gap-label-desc-*</SpecLabel>
-                  <SpecLabel tone="secondary" className="font-mono">description</SpecLabel>
+                  <SpecLabel className="font-mono">description</SpecLabel>
                 </div>
                 <div className="flex items-center justify-center shrink-0"
                   style={{ width: 72, height: '100%', background: Z.suffix.bg, borderLeft: `1.5px dashed ${Z.suffix.border}` }}>
@@ -988,7 +988,7 @@ export const AlignmentThreshold = {
                   <span className="text-body font-mono font-bold" style={{ color: Z.label.text }}>Label</span>
                   {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
                   <SpecLabel className="font-mono mt-1">--item-gap-label-desc-*</SpecLabel>
-                  <SpecLabel tone="secondary" className="font-mono">description</SpecLabel>
+                  <SpecLabel className="font-mono">description</SpecLabel>
                 </div>
                 {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
                 <div className="flex items-center justify-center shrink-0"
@@ -997,7 +997,7 @@ export const AlignmentThreshold = {
                   <div className="flex flex-col items-center gap-0.5">
                     <span className="text-body font-mono font-bold" style={{ color: Z.suffix.text }}>列尾</span>
                     <span className="text-caption font-mono font-medium" style={{ color: Z.suffix.text }}>同 prefix 的高度</span>
-                    <SpecLabel tone="secondary" className="font-mono">同一條線</SpecLabel>
+                    <SpecLabel className="font-mono">同一條線</SpecLabel>
                   </div>
                 </div>
               </div>

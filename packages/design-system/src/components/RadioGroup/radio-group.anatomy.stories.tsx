@@ -4,6 +4,7 @@ import { RadioGroup, RadioGroupItem } from './radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/RadioGroup/設計規格',
@@ -271,7 +272,7 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token="一行文字高度" value="控件容器高度" /></div>
               </div>
             </div>
-            <SpecLabel as="p">控件包在一行文字高度的容器內，多行文字時對齊第一行。寬度為示意比例。</SpecLabel>
+            <ExampleCaption>控件包在一行文字高度的容器內，多行文字時對齊第一行。寬度為示意比例。</ExampleCaption>
           </div>
         </div>
 

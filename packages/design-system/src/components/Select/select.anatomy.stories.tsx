@@ -12,6 +12,7 @@ import { CATEGORICAL_HUES, CAT_SUBTLE_TOKENS, type CategoricalColor, type Catego
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/Select/設計規格',
@@ -156,7 +157,7 @@ export const Overview = {
               <div className="w-52 shrink-0">
                 <Select aria-label={`狀態(display=${display})`} display={display} options={statusOptions} defaultValue="active" size="md" />
               </div>
-              <SpecLabel tone="secondary">
+              <SpecLabel>
                 <span className="font-mono font-medium">display="{display}"</span> — {desc}
               </SpecLabel>
             </div>
@@ -377,7 +378,7 @@ const InspectorInner = () => {
                 </div>
               </>
             )}
-            <SpecLabel as="p">寬度為示意比例，實際由內容決定</SpecLabel>
+            <ExampleCaption>寬度為示意比例，實際由內容決定</ExampleCaption>
           </div>
         </div>
 

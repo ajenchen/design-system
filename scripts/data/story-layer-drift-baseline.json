@@ -11,6 +11,7 @@
   ],
   "counterExamples": "story-counter-example:設計原則層放行的 ❌ 反例標記(只准往下;新增一個要隨基準檔一起送審)",
   "escapes": "layout-space-magic-ok:被 @layout-space-magic-ok 逃生口放行的寫死間距(每個字一筆;分類器本來就放行的 micro 不算;只准往下,新增要隨基準檔一起送審)",
+  "productText": "story-product-text:標成「範例裡產品畫面自己的字」的那幾行(只准往下,新增要隨基準檔一起送審)",
   "totals": {
     "primary-submit-disabled": 0,
     "hardcoded-spacing": 0,
@@ -18,7 +19,8 @@
     "unknown-typography": 0,
     "document-text": 400,
     "story-counter-example": 0,
-    "layout-space-magic-ok": 179
+    "layout-space-magic-ok": 179,
+    "story-product-text": 0
   },
   "files": {
     "packages/design-system/src/components/Accordion/accordion.anatomy.stories.tsx": {
@@ -1391,8 +1393,6 @@
           "21f8de3b3fe9",
           "22a60365bbc9",
           "2e3c2e58903e",
-          "2f1a2914a90a",
-          "310b5226d5ae",
           "35d599658d43",
           "35d599658d43",
           "38736cc147ab",
@@ -1412,17 +1412,18 @@
           "8a0296678df5",
           "8a0296678df5",
           "9fc991968666",
+          "a91780231b3f",
+          "a91780231b3f",
           "b0c50982df04",
           "b0c50982df04",
           "b2473fd3df70",
+          "b56f4660de8c",
           "b7e78e4373a5",
           "be9d42a4668a",
           "c996f07c5cb9",
           "d5739a167f5c",
           "d5739a167f5c",
           "dd5cdcb7d800",
-          "dfd4970dfdcf",
-          "dfd4970dfdcf",
           "e233c7271af4",
           "ed0d4093a9b6",
           "ed0d4093a9b6",
@@ -1437,7 +1438,8 @@
           "efa2d6882816",
           "efa2d6882816",
           "f51af80636ad",
-          "f76fc5930b6b"
+          "f76fc5930b6b",
+          "fd4dc7a0a503"
         ]
       }
     },

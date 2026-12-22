@@ -7,6 +7,7 @@ import { Field, FieldError } from '@/design-system/components/Field/field'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/Input/設計規格',
@@ -248,7 +249,7 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
               </div>
             </div>
-            <SpecLabel as="p">寬度為示意比例，input 實際 flex-1 填滿剩餘空間</SpecLabel>
+            <ExampleCaption>寬度為示意比例，input 實際 flex-1 填滿剩餘空間</ExampleCaption>
           </div>
         </div>
 
@@ -274,10 +275,10 @@ const InspectorInner = () => {
               <PropRow label="endAction">
                 <span className="flex flex-col gap-0.5">
                   <SpecLabel className="inline-flex items-center gap-1">
-                    <Swatch value="--fg-muted" size="sm" /><span className="font-mono text-fg-secondary">--fg-muted</span><span className="text-fg-muted">default</span>
+                    <Swatch value="--fg-muted" size="sm" /><span className="font-mono text-fg-secondary">--fg-muted</span><span>default</span>
                   </SpecLabel>
                   <SpecLabel className="inline-flex items-center gap-1">
-                    <Swatch value="--fg-secondary" size="sm" /><span className="font-mono text-fg-secondary">--fg-secondary</span><span className="text-fg-muted">hover</span>
+                    <Swatch value="--fg-secondary" size="sm" /><span className="font-mono text-fg-secondary">--fg-secondary</span><span>hover</span>
                   </SpecLabel>
                 </span>
               </PropRow>

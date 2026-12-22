@@ -111,8 +111,8 @@ export const Overview = {
           {VARIANTS.map((v) => (
             <div key={v} className="flex items-center gap-4">
               <div className="w-16 shrink-0 flex justify-center"><Badge count={3} variant={v} /></div>
-              <SpecLabel tone="secondary" className="font-mono w-14 shrink-0">{v}</SpecLabel>
-              <SpecLabel tone="secondary">{VARIANT_DESC[v]}</SpecLabel>
+              <SpecLabel className="font-mono w-14 shrink-0">{v}</SpecLabel>
+              <SpecLabel>{VARIANT_DESC[v]}</SpecLabel>
             </div>
           ))}
         </div>
@@ -337,13 +337,13 @@ export const ColorMatrix = {
                   <Td>
                     <span className="inline-flex items-center gap-1.5">
                       <Swatch value={c.bg} size="md" />
-                      <SpecLabel tone="secondary" className="font-mono">{c.bg}</SpecLabel>
+                      <SpecLabel className="font-mono">{c.bg}</SpecLabel>
                     </span>
                   </Td>
                   <Td>
                     <span className="inline-flex items-center gap-1.5">
                       <Swatch value={c.text} size="md" />
-                      <SpecLabel tone="secondary" className="font-mono">{c.text}</SpecLabel>
+                      <SpecLabel className="font-mono">{c.text}</SpecLabel>
                     </span>
                   </Td>
                 </tr>
@@ -370,7 +370,7 @@ export const ColorMatrix = {
                     {(v === 'critical' || v === 'high') ? (
                       <span className="inline-flex items-center gap-1.5">
                         <Swatch value={c.bg} size="md" />
-                        <SpecLabel tone="secondary" className="font-mono">{c.bg}</SpecLabel>
+                        <SpecLabel className="font-mono">{c.bg}</SpecLabel>
                       </span>
                     ) : <SpecLabel>—</SpecLabel>}
                   </Td>

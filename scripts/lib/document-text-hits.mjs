@@ -21,6 +21,9 @@ const OWN_SPACING = /^-?m[tby]-(?!0$|auto$)|^max-w-/
 const CLIPPED = /^(?:truncate|text-ellipsis|line-clamp-\d+)$/
 /** 自己帶標題的小工具:上方距離由標題級數決定,上下疊的時候由 ExampleStack 擺 */
 const HEADING_HELPER = /^(?:ExampleSection|TutorialRule|TutorialSection|UsageSection|SectionTitle|H3)$/
+/** 說明與標籤的字色由樣式給(內文 = 主要文字,標籤 = 次要文字);比它更淡的只有圖說用 */
+const OWN_COLOR_HELPER = /^(?:DocText|SpecLabel|TutorialList)$/
+const FAINT_COLOR = /^text-fg-(?:muted|disabled)$/
 const STACK_GAP = /^(?:gap(?:-y)?|space-y)-(?!0$)/
 
 const isElement = (n) => ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)
@@ -43,7 +46,7 @@ const baseOf = (word) => {
  * @param {import('typescript').SourceFile} sf
  * @param {{ layer: 'showcase' | 'principles' | 'anatomy', documentPage?: boolean, excluded?: (pos: number) => boolean }} where
  *   documentPage:tokens/ 與 patterns/ 的單檔說明頁(整頁就是說明,跟設計規格頁同一套)
- * @returns {{ pos: number, token: string, use: string }[]}
+ * @returns {{ pos: number, token: string, use: string, note?: string }[]}
  */
 export function documentTextHits(sf, { layer, documentPage = false, excluded = () => false }) {
   const hits = []
@@ -129,6 +132,15 @@ export function documentTextHits(sf, { layer, documentPage = false, excluded = (
     return column && cls.some((c) => STACK_GAP.test(c)) && !inComponent(n) && contentOf(n).slice(1).some(startsWithHeading)
   }
 
+  /** 說明 / 標籤小工具自己、或它裡面那幾個字,又另外配了更淡的字色 */
+  const fadesDocumentText = (n) => {
+    if (!classesOf(n).some((c) => FAINT_COLOR.test(c))) return null
+    if (OWN_COLOR_HELPER.test(tagOf(n))) return tagOf(n)
+    if (!/^[a-z]/.test(tagOf(n)) || !(n.children ?? []).some((c) => (ts.isJsxText(c) && c.getText().trim() !== '') || (ts.isJsxExpression(c) && c.expression))) return null
+    for (let p = n.parent; p; p = p.parent) if (isElement(p) && !/^[a-z]/.test(tagOf(p))) return OWN_COLOR_HELPER.test(tagOf(p)) ? tagOf(p) : null
+    return null
+  }
+
   const judge = (n) => {
     const tag = tagOf(n)
     if (tag === 'table') return inComponent(n) ? null : 'DocTable'
@@ -158,10 +170,11 @@ export function documentTextHits(sf, { layer, documentPage = false, excluded = (
   const visit = (n) => {
     if (isElement(n)) {
       if (excluded(n.getStart(sf))) return
-      const use = judge(n)
+      const faded = fadesDocumentText(n)
+      const use = faded ?? judge(n)
       if (use) {
-        const shown = classesOf(n).filter((c) => HEADING_SIZE.test(c) || DOCUMENT_SIZE.test(c) || QUIET_COLOR.test(c) || LIST_STYLE.test(c) || OWN_SPACING.test(c) || (use === 'ExampleStack' && STACK_GAP.test(c)))
-        hits.push({ pos: n.getStart(sf), token: `<${[tagOf(n), ...shown].join(' ')}>`, use })
+        const shown = classesOf(n).filter((c) => (faded ? FAINT_COLOR.test(c) : HEADING_SIZE.test(c) || DOCUMENT_SIZE.test(c) || QUIET_COLOR.test(c) || LIST_STYLE.test(c) || OWN_SPACING.test(c) || (use === 'ExampleStack' && STACK_GAP.test(c))))
+        hits.push({ pos: n.getStart(sf), token: `<${[tagOf(n), ...shown].join(' ')}>`, use, ...(faded && { note: `<${faded}> 的字色由文件樣式給,拿掉這個字色;要更淡的一句附註用 <ExampleCaption>` }) })
       }
     }
     ts.forEachChild(n, visit)

@@ -7,6 +7,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/design-system/componen
 import type { FieldMode } from '@/design-system/components/Field/field-types'
 import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/NumberInput/設計規格',
@@ -253,7 +254,7 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
               </div>
             </div>
-            <SpecLabel as="p">圖中寬度為示意，預覽欄位寬 240px。</SpecLabel>
+            <ExampleCaption>圖中寬度為示意，預覽欄位寬 240px。</ExampleCaption>
           </div>
         </div>
 

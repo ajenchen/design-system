@@ -1417,10 +1417,10 @@ export function runSelftest(root = SCRIPT_ROOT) {
     ['標題加回半粗體', HEADING_HELPER, "cn(HEADING_CLASS[level], className)", "cn(HEADING_CLASS[level], 'font-semibold', className)", '粗細'],
     ['段落自己寫間距', HELPER, '<section data-tutorial-section="" data-document-level={level} className="document-flow">', '<section data-tutorial-section="" data-document-level={level} className="document-flow gap-[var(--layout-space-loose)]">', '間距'],
     ['圖說小工具自己寫 10px', CAPTION_HELPER, "cn('document-caption'", "cn('text-footnote'", '字級'],
-    ['標註小工具自己寫行高', ANATOMY_HELPER, "cn('document-caption'", "cn('document-caption leading-compact'", '字級'],
+    ['標註小工具自己寫行高', ANATOMY_HELPER, "cn('document-label'", "cn('document-label leading-compact'", '字級'],
     ['小工具打錯樣式名', DOCUMENT_HELPER, '<p className="document-text">', '<p className="document-txt">', '不存在的樣式名'],
   ]) expect(withHelper(file, from, to).some((m) => m.includes(want)), `${why} → R14「${want}」(實得 ${JSON.stringify(withHelper(file, from, to))})`)
-  expect(withHelper(ANATOMY_HELPER, "cn('document-caption'", "cn('document-caption font-medium'").length === 0, '標註小工具的字重(標籤粗一點)→ 0 筆')
+  expect(withHelper(ANATOMY_HELPER, "cn('document-label'", "cn('document-label font-medium'").length === 0, '標註小工具的字重(標籤粗一點)→ 0 筆')
   const baseR14 = r14({ helpers: now.helpers.map(([f, t]) => (f === HELPER ? [f, baseHelper.toString('utf8')] : [f, t])) })
   for (const k of ['「text-h3」', '「font-semibold」', '間距']) expect(baseR14.some((m) => m.includes(k)), `be2f1324 的 tutorial-page.tsx(自己寫字級、粗細、間距)→ R14${k}(實得 ${baseR14.length} 筆)`)
   return { ok, fails }

@@ -1,7 +1,7 @@
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import useEmblaCarousel, { type UseEmblaCarouselType } from 'embla-carousel-react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { HIDE_AT_END_UNLESS_KEYBOARD } from '@/design-system/lib/focusable-disabled'

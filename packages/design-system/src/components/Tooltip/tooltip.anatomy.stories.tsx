@@ -202,7 +202,7 @@ const InspectorInner = () => {
         {/* Right: token panel */}
         <div className="flex flex-col gap-0 min-w-[260px] border border-divider rounded-md overflow-hidden">
           <div className="px-3 py-2 bg-surface-raised border-b border-divider">
-            <SpecLabel tone="secondary" className="font-medium">Token Details</SpecLabel>
+            <SpecLabel className="font-medium">Token Details</SpecLabel>
           </div>
 
           <div className="px-3 py-1">

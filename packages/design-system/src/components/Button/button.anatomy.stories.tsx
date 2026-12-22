@@ -5,6 +5,7 @@ import { Button } from './button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { CAT_SUBTLE_TOKENS } from '@/design-system/tokens/categorical-color'
 
 const meta: Meta = {
@@ -177,7 +178,7 @@ export const Overview = {
             <div key={v} className="flex items-center gap-4">
               <SpecLabel className="w-16 shrink-0 font-mono">{v}</SpecLabel>
               <div className="w-28 shrink-0"><Button variant={v} size="sm" startIcon={Plus}>{VARIANT_LABEL[v]}</Button></div>
-              <SpecLabel tone="secondary">{VARIANT_DESC[v]}</SpecLabel>
+              <SpecLabel>{VARIANT_DESC[v]}</SpecLabel>
             </div>
           ))}
           <div className="border-t border-divider pt-2 mt-1 flex flex-col gap-2">
@@ -186,7 +187,7 @@ export const Overview = {
               <div key={v} className="flex items-center gap-4">
                 <SpecLabel className="w-16 shrink-0 font-mono">{v}</SpecLabel>
                 <div className="w-28 shrink-0"><Button variant={v} danger size="sm" startIcon={Trash2}>{DANGER_LABEL[v]}</Button></div>
-                <SpecLabel tone="secondary">
+                <SpecLabel>
                   {v === 'primary' ? '立即不可逆——點下去就執行' : v === 'secondary' ? '有警示意圖，後面還有確認' : '低強調的危險操作'}
                 </SpecLabel>
               </div>
@@ -354,7 +355,7 @@ const InspectorInner = () => {
                 </div>
               </div>
             )}
-            <SpecLabel as="p">寬度為示意比例，實際由內容決定</SpecLabel>
+            <ExampleCaption>寬度為示意比例，實際由內容決定</ExampleCaption>
           </div>
         </div>
 

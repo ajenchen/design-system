@@ -6,6 +6,7 @@ import { Tag } from '@/design-system/components/Tag/tag'
 import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { CATEGORY_OPTIONS_WITH_CLOTHING as categoryOptions } from '@/design-system/stories-helpers/data/product-catalog'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/Combobox/設計規格',
@@ -203,42 +204,42 @@ const InspectorInner = () => {
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <SpecLabel tone="secondary" className="w-16 shrink-0">Mode</SpecLabel>
+          <SpecLabel className="w-16 shrink-0">Mode</SpecLabel>
           <SegmentedControl size="sm" aria-label="Mode" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
             {MODES.map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <SpecLabel tone="secondary" className="w-16 shrink-0">Size</SpecLabel>
+          <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
           <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
             {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <SpecLabel tone="secondary" className="w-16 shrink-0">Error</SpecLabel>
+          <SpecLabel className="w-16 shrink-0">Error</SpecLabel>
           {/* 停用項用元件自身 disabled(segmented-control.spec.md「disabled」);停用項不得是當前值 → value 取實際生效值 */}
           <SegmentedControl size="sm" aria-label="Error" value={error && isEdit ? 'on' : 'off'} onValueChange={(v) => setError(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on" disabled={!isEdit}>on</SegmentedControlItem>
           </SegmentedControl>
-          {!isEdit && <SpecLabel tone="secondary">僅 edit 模式</SpecLabel>}
+          {!isEdit && <SpecLabel>僅 edit 模式</SpecLabel>}
         </div>
         <div className="flex items-center gap-2">
-          <SpecLabel tone="secondary" className="w-16 shrink-0">Wrap</SpecLabel>
+          <SpecLabel className="w-16 shrink-0">Wrap</SpecLabel>
           <SegmentedControl size="sm" aria-label="Wrap" value={wrap ? 'on' : 'off'} onValueChange={(v) => setWrap(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <SpecLabel tone="secondary" className="w-16 shrink-0">Clearable</SpecLabel>
+          <SpecLabel className="w-16 shrink-0">Clearable</SpecLabel>
           <SegmentedControl size="sm" aria-label="Clearable" value={clearable ? 'on' : 'off'} onValueChange={(v) => setClearable(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <SpecLabel tone="secondary" className="w-16 shrink-0">Value</SpecLabel>
+          <SpecLabel className="w-16 shrink-0">Value</SpecLabel>
           {/* 「有值 (3)」再點一次 = 還原成 3 筆(預覽裡移除過 tag 時);已選中項再點不會觸發 onValueChange(spec「點擊已選中 item:不取消選取」),故另掛 onClick */}
           <SegmentedControl size="sm" aria-label="Value" value={value.length > 0 ? 'filled' : 'empty'} onValueChange={(v) => setValue(v === 'filled' ? ['electronics', 'food', 'lifestyle'] : [])}>
             <SegmentedControlItem value="filled" onClick={() => setValue(['electronics', 'food', 'lifestyle'])}>有值 (3)</SegmentedControlItem>
@@ -303,7 +304,7 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
               </div>
             </div>
-            <SpecLabel as="p">寬度為示意比例，實際由內容決定。wrap 模式時 height: auto，高度隨 Tag 數量展開</SpecLabel>
+            <ExampleCaption>寬度為示意比例，實際由內容決定。wrap 模式時 height: auto，高度隨 Tag 數量展開</ExampleCaption>
           </div>
         </div>
 
@@ -316,42 +317,42 @@ const InspectorInner = () => {
           {/* COLOR */}
           <div className="px-4 py-1">
             <PropGroupTitle>Color</PropGroupTitle>
-            <PropRow labelTone="secondary" label="Fill"><TokenValue value={colors.bg} /></PropRow>
-            <PropRow labelTone="secondary" label="Text"><TokenValue value={colors.text} /></PropRow>
-            <PropRow labelTone="secondary" label="Stroke"><TokenValue value={colors.border} /></PropRow>
-            {mode !== 'readonly' && <PropRow labelTone="secondary" label="Icon"><TokenValue value={colors.icon} /></PropRow>}
+            <PropRow label="Fill"><TokenValue value={colors.bg} /></PropRow>
+            <PropRow label="Text"><TokenValue value={colors.text} /></PropRow>
+            <PropRow label="Stroke"><TokenValue value={colors.border} /></PropRow>
+            {mode !== 'readonly' && <PropRow label="Icon"><TokenValue value={colors.icon} /></PropRow>}
           </div>
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
             <PropGroupTitle>Layout</PropGroupTitle>
-            <PropRow labelTone="secondary" label="高度" dot={Z.dim.text}>
+            <PropRow label="高度" dot={Z.dim.text}>
               {wrap
                 ? <span>auto (content)</span>
                 : <TkVal token={s.heightToken} value={s.height} />
               }
             </PropRow>
-            <PropRow labelTone="secondary" label="tagPadding" dot={Z.pad.text}><TkVal token="calc()" value={s.tagPaddingCalc} /></PropRow>
-            <PropRow labelTone="secondary" label="右側內距">var(--field-px) (12px)</PropRow>
-            <PropRow labelTone="secondary" label="Tag 間距" dot={Z.gap.text}>{s.tagGap}</PropRow>
-            <PropRow labelTone="secondary" label="Icon 尺寸" dot={Z.icon.text}>{s.icon}px</PropRow>
-            <PropRow labelTone="secondary" label="Tag 高度" dot={Z.tag.text}>{s.tagHeight} ({s.tagSize})</PropRow>
-            {wrap && <PropRow labelTone="secondary" label="上下內距">{s.tagInset} ({s.tagPaddingCalc})</PropRow>}
+            <PropRow label="tagPadding" dot={Z.pad.text}><TkVal token="calc()" value={s.tagPaddingCalc} /></PropRow>
+            <PropRow label="右側內距">var(--field-px) (12px)</PropRow>
+            <PropRow label="Tag 間距" dot={Z.gap.text}>{s.tagGap}</PropRow>
+            <PropRow label="Icon 尺寸" dot={Z.icon.text}>{s.icon}px</PropRow>
+            <PropRow label="Tag 高度" dot={Z.tag.text}>{s.tagHeight} ({s.tagSize})</PropRow>
+            {wrap && <PropRow label="上下內距">{s.tagInset} ({s.tagPaddingCalc})</PropRow>}
           </div>
 
           {/* TYPOGRAPHY */}
           <div className="px-4 py-1">
             <PropGroupTitle>Typography</PropGroupTitle>
-            <PropRow labelTone="secondary" label="Font"><TkVal token={s.fontToken} value={s.font} /></PropRow>
-            <PropRow labelTone="secondary" label="Weight"><TkVal token="font-normal" value="400" /></PropRow>
+            <PropRow label="Font"><TkVal token={s.fontToken} value={s.font} /></PropRow>
+            <PropRow label="Weight"><TkVal token="font-normal" value="400" /></PropRow>
           </div>
 
           {/* STYLE */}
           <div className="px-4 py-1 pb-3">
             <PropGroupTitle>Style</PropGroupTitle>
-            <PropRow labelTone="secondary" label="Radius"><TkVal token="rounded-md" value="4px" /></PropRow>
-            <PropRow labelTone="secondary" label="Border"><TkVal token="border" value="1px solid" /></PropRow>
-            <PropRow labelTone="secondary" label="Focus"><TkVal token="border-primary" value="1px" /></PropRow>
+            <PropRow label="Radius"><TkVal token="rounded-md" value="4px" /></PropRow>
+            <PropRow label="Border"><TkVal token="border" value="1px solid" /></PropRow>
+            <PropRow label="Focus"><TkVal token="border-primary" value="1px" /></PropRow>
           </div>
         </div>
       </div>
@@ -447,12 +448,12 @@ export const ColorMatrix = {
         <ExampleSection title="disabled 模式的 Tag 色彩" description={<>disabled 時 Tag 使用 bg-disabled (neutral-2) + text-fg-disabled (neutral-6)，原本的顏色完全移除。</>}>
           <div className="flex items-center gap-4">
             <div className="flex flex-col gap-1 items-start">
-              <SpecLabel tone="secondary">正常 Tag</SpecLabel>
+              <SpecLabel>正常 Tag</SpecLabel>
               <Tag size="sm">Electronics</Tag>
             </div>
             <SpecLabel>vs</SpecLabel>
             <div className="flex flex-col gap-1 items-start">
-              <SpecLabel tone="secondary">disabled Tag</SpecLabel>
+              <SpecLabel>disabled Tag</SpecLabel>
               {/* aria-disabled:這顆畫的是「停用中的 Tag」,明告 inactive 才不會被 axe 當一般文字誤報 color-contrast(2026-09-29,待辦總帳 OE21) */}
               <Tag size="sm" className="bg-disabled text-fg-disabled" aria-disabled="true">Electronics</Tag>
             </div>
@@ -561,7 +562,7 @@ export const SizeMatrix = {
           {SIZES.map((sz) => (
             <div key={sz} className="flex items-center gap-3">
               <LiveCombobox size={sz} options={categoryOptions} value={['electronics', 'food']} width={256} aria-label={`產品分類(size=${sz})`} />
-              <SpecLabel tone="secondary" className="font-mono">size=&quot;{sz}&quot;</SpecLabel>
+              <SpecLabel className="font-mono">size=&quot;{sz}&quot;</SpecLabel>
             </div>
           ))}
         </div>
@@ -573,7 +574,7 @@ export const SizeMatrix = {
           {SIZES.map((sz) => (
             <div key={sz} className="flex items-center gap-3">
               <Combobox mode="readonly" size={sz} options={categoryOptions} value={['electronics', 'food']} width={256} aria-label={`商品分類(readonly ${sz} 範例)`} />
-              <SpecLabel tone="secondary" className="font-mono">size=&quot;{sz}&quot;</SpecLabel>
+              <SpecLabel className="font-mono">size=&quot;{sz}&quot;</SpecLabel>
             </div>
           ))}
         </div>
@@ -624,7 +625,7 @@ export const StateBehavior = {
         <ExampleSection title="換行（wrap）" description="全部標籤都可見，右側按鈕與第一行標籤對齊。調整左側選項可同步檢查唯讀外觀。">
           <div className="flex flex-wrap gap-6">
             <div className="flex flex-col gap-1">
-              <SpecLabel tone="secondary">edit wrap</SpecLabel>
+              <SpecLabel>edit wrap</SpecLabel>
               <div className="w-56">
                 <Combobox
                   options={categoryOptions}
@@ -636,7 +637,7 @@ export const StateBehavior = {
               </div>
             </div>
             <div className="flex flex-col gap-1">
-              <SpecLabel tone="secondary">readonly wrap</SpecLabel>
+              <SpecLabel>readonly wrap</SpecLabel>
               <div className="w-56">
                 <Combobox
                   mode="readonly"

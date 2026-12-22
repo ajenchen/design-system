@@ -1,9 +1,9 @@
 // @anatomy-rationale:
-import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 //   ColorMatrix / StateBehavior / Inspector N/A —— InfoTooltip 沒有 variant / color prop,顏色只有一組、狀態只有平常 / 滑過 / 聚焦三種
 //   (平常 fg-muted、滑過 fg-secondary、聚焦用全域焦點框,info-tooltip.spec.md「長相與互動」),寫在 Overview 的狀態表裡就夠;
 //   沒有可調的視覺參數給 Inspector。
 //   本檔保留 Overview + SizeMatrix + Accessibility 三則。
+import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { InfoTooltip } from './info-tooltip'
 import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'

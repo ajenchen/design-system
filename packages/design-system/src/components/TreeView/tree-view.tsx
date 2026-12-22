@@ -2263,12 +2263,7 @@ function openingAnimations(row: HTMLElement): Animation[] {
  */
 function readStepNodes(children: React.ReactNode, ownerId: string): StepNode[] {
   const nodes: StepNode[] = []
-  React.Children.forEach(children, (child) => {
-    if (child == null || typeof child === 'boolean') return
-    if (React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment) {
-      nodes.push(...readStepNodes(child.props.children, ownerId))
-      return
-    }
+  flattenChildren(children).forEach((child) => {
     if (React.isValidElement<TreeItemProps>(child) && child.type === TreeItem) {
       const p = child.props
       nodes.push({

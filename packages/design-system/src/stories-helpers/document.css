@@ -73,8 +73,8 @@
   & > :where(* + *) {
     margin-block-start: var(--layout-space-tight);
   }
-  & > :where(.document-caption:not(:first-child)),
-  & > :where(.document-caption:first-child + *) {
+  & > :where(:is(.document-caption, .document-label):not(:first-child)),
+  & > :where(:is(.document-caption, .document-label):first-child + *) {
     @apply document-gap-tight;
   }
 }
@@ -158,6 +158,10 @@
 }
 @utility document-caption {
   @apply font-sans text-caption text-fg-muted;
+}
+/* 標籤(列名、面板小標、token 名與值)= 讀內容時的結構標籤,跟表頭同一個字色 */
+@utility document-label {
+  @apply font-sans text-caption text-fg-secondary;
 }
 
 /* ── 表格:外框圓角、直的橫的都有格線;列高跟 DataTable 的 md 列同一個 token ──

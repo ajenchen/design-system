@@ -457,7 +457,7 @@ try {
     const helperText = readFileSync(join(REPO, helper), 'utf8')
     const helperHits = (src) => helperTypography(helper, src, instruments.typography).map((h) => h.token)
     assert.deepEqual(helperHits(helperText), [])
-    assert.deepEqual(helperHits(helperText.replace("cn('document-caption', SPEC_LABEL_TONE", "cn('text-[12px]', SPEC_LABEL_TONE")), ['text-[12px]'])
+    assert.deepEqual(helperHits(helperText.replace("cn('document-label', tone", "cn('text-[12px]', tone")), ['text-[12px]'])
   })
 
   check('CLI 接線:數字一致的手改基準(+1、合法指紋、totals 跟著加)對 base → 1;格式不合 → 1', () => {
