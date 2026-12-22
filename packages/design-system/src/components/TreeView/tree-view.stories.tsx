@@ -766,7 +766,7 @@ export const RowActionsKeyboardContract: Story = {
 // 「if you hover over any existing page in your sidebar, you'll see a `+` appear. Click that to add a page nested inside that page.」
 // https://www.notion.com/help/navigate-with-the-sidebar )。
 // 平常隱藏、滑過或鍵盤焦點在這一列時出現;鍵盤路線見 docs 說明,自動驗證在 test-only「列上的動作 — 鍵盤路線」。
-// 「更多操作」是選單觸發鈕:走 inlineActionsSlot(inline-action.spec.md「Escape hatch slot」;觸發鈕 = ItemInlineActionButton + overlayTrigger,
+// 「更多操作」是選單觸發鈕:走 inlineActionsSlot(inline-action.spec.md「Escape hatch slot」;觸發鈕 = ItemInlineActionButton,
 // 同 Breadcrumb 折疊 ⋯ / DataTable 欄位選單),圖示、尺寸、滑過底色與 inlineActions 那顆同一個 primitive。
 // folder = 這一列是資料夾(圖示);頁面加了子頁仍是頁面圖示,只多出展開箭頭
 interface DocNode { id: string; label: string; folder?: boolean; children?: DocNode[] }
@@ -796,12 +796,12 @@ function DocRowActions({ node, onDuplicate, onAddPage }: { node: DocNode; onDupl
   return (
     <>
       <DropdownMenu>
-        {/* TooltipTrigger 放最內側:放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open,overlayTrigger 的「選單開著維持底色」不出
+        {/* TooltipTrigger 放最內側:放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open
             (lib/toggle-under-tooltip.tsx 檔頭;scripts/gates/browser/context-menu-invariant.mjs Z2) */}
         <Tooltip>
           <DropdownMenuTrigger asChild>
             <TooltipTrigger asChild>
-              <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" overlayTrigger />
+              <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" />
             </TooltipTrigger>
           </DropdownMenuTrigger>
           <TooltipContent>更多操作</TooltipContent>
@@ -1217,7 +1217,7 @@ function WikiPageMenu({ page, onDuplicate, defaultOpen }: { page: WikiPage; onDu
       <Tooltip>
         <DropdownMenuTrigger asChild>
           <TooltipTrigger asChild>
-            <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" overlayTrigger />
+            <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" />
           </TooltipTrigger>
         </DropdownMenuTrigger>
         <TooltipContent>更多操作</TooltipContent>

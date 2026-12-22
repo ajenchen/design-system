@@ -31,7 +31,7 @@ import { cn } from '@/lib/utils'
 import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 // 列的 ⋯ 搬移選單(tree-view.spec.md「點得到的替代路徑」):選單 = DropdownMenu(停用項帶 disabledReason),
-// 觸發鈕 = ItemInlineActionButton overlayTrigger + Tooltip(同 tree-view.stories.tsx「列上的動作」的 ⋯)
+// 觸發鈕 = ItemInlineActionButton + Tooltip(同 tree-view.stories.tsx「列上的動作」的 ⋯)
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 // 步驟結果的圖示與顏色和 FileItem 同一份(user 2026-10-06 第 4 點照 AI 建議採用,原話全文見待辦總帳 T4;tree-view.spec.md「步驟結果」)
@@ -2182,7 +2182,7 @@ TreeItem.displayName = 'TreeItem'
  * ```tsx
  * <TreeItem id={doc.id} label={doc.title} inlineActionsSlot={
  *   <DropdownMenu>
- *     <DropdownMenuTrigger asChild><ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" overlayTrigger /></DropdownMenuTrigger>
+ *     <DropdownMenuTrigger asChild><ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" /></DropdownMenuTrigger>
  *     <DropdownMenuContent align="end">
  *       <DropdownMenuItem onSelect={() => copyLink(doc)}>複製連結</DropdownMenuItem>
  *       <TreeItemMoveItems />
@@ -2239,8 +2239,8 @@ function TreeItemMoveItems() {
 
 /**
  * DS 補的列 ⋯(開了 `draggable`、有 `onDragEnd`、`moveActions` 不是空的,而這一列沒有自己的 `inlineActions` / `inlineActionsSlot`)。
- * 觸發鈕與選單的組法同本元件範例「列上的動作」的 ⋯:ItemInlineActionButton overlayTrigger + Tooltip,TooltipTrigger 放最內側
- * (放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open,「選單開著維持底色」不出;lib/toggle-under-tooltip.tsx 檔頭)。
+ * 觸發鈕與選單的組法同本元件範例「列上的動作」的 ⋯:ItemInlineActionButton + Tooltip,TooltipTrigger 放最內側
+ * (放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open;lib/toggle-under-tooltip.tsx 檔頭)。
  */
 function TreeAutoMoveMenu() {
   const text = useMoveMenuText()
@@ -2249,7 +2249,7 @@ function TreeAutoMoveMenu() {
       <Tooltip>
         <DropdownMenuTrigger asChild>
           <TooltipTrigger asChild>
-            <ItemInlineActionButton icon={MoreVertical} aria-label={text.more} overlayTrigger data-tree-move-menu="" />
+            <ItemInlineActionButton icon={MoreVertical} aria-label={text.more} data-tree-move-menu="" />
           </TooltipTrigger>
         </DropdownMenuTrigger>
         <TooltipContent>{text.more}</TooltipContent>
