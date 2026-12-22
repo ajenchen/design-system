@@ -1,5 +1,6 @@
 // @principles-rationale:(依據 split-button.spec.md)單一 `UsageGuidance`(何時用 / 何時不用 / 和相近元件怎麼選)。
 // SplitButton 只有一個決策維度(這個動作有沒有「最常用的那一個」加上幾種同類做法),四型與接縫住設計規格頁。
+// @overlay-open-skip: 這一頁教的是該用哪一種鈕(收起時的樣子);選單打開的樣子看展示頁「開啟狀態」,預設打開會蓋住旁邊的對照(2026-12-22)。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ChevronDown, Copy, LayoutTemplate, MoreVertical, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { SplitButton } from './split-button'
@@ -38,6 +39,8 @@ const RowActions = () => (
   </>
 )
 
+// @overlay-open-skip: 兩處整顆開選單的鈕只給人比收合時的樣子(有沒有箭頭);選單打開的樣子由 split-button.stories.tsx 的 OpenSnapshot 與
+// DropdownMenu 的 OpenSnapshot 截到
 export const UsageGuidance: Story = {
   name: '使用指引',
   render: () => (

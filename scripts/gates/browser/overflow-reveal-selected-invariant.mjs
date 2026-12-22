@@ -905,7 +905,7 @@ async function scanBuild(staticDir, { fresh = true, neutralize = 'none', log = c
           const trigger = page.locator(`button[aria-label^="${strip.menu}"]`).first()
           if (await trigger.count() === 0) throw fail(strip.story, `${strip.label} 找不到 ⌄ 觸發鈕(aria-label 開頭「${strip.menu}」)`)
           await trigger.click()
-          const option = page.locator('[role="menu"] [role^="menuitem"]', { hasText: list[ti].label }).first()
+          const option = page.locator('[role="menu"][data-state="open"] [role^="menuitem"]', { hasText: list[ti].label }).first()
           await option.waitFor({ state: 'visible', timeout: 5000 })
           const menuMark = await sync.markOf('選單選取')
           await before()

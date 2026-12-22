@@ -383,6 +383,15 @@
         "rationale": "一排 assist chip(訊息附件以外)= 會換行的語意清單(ul/ol 同時寫 role=\"list\",每顆包 li),間距 4 與 AgentMessage 附件列同值。只認這一個結構:手刻 div、沒寫 role=\"list\"、間距不是 gap-1、清單裡有非 assist 的 Chip,一律照擋。",
         "rationale_path": "packages/design-system/src/components/Chip/chip.spec.md「一排 assist chip(訊息附件以外)」; packages/design-system/src/components/AgentPanel/agent-panel.spec.md「4. AgentMessage(訊息)」附件列"
       },
+      "tag_row": {
+        "gap_utilities": ["gap-1"],
+        "item_component": "Tag",
+        "item_wrappers": ["Tooltip", "TooltipTrigger"],
+        "overlay_components": ["TooltipContent"],
+        "typing_cells": ["input", "span", "Popover"],
+        "rationale": "一排 Tag:Tag 與 Tag 之間 4px。帶 gap-1 的元素本身橫排(flex、不是 flex-col),直屬畫出來的東西全部是 Tag(或只包一顆 Tag 的 Tooltip),至少兩顆、或由 .map( 產生;欄位裡的 Tag 區可以另有打字的那一格(typing_cells 裡裝著 <input>)。寫成變數或同檔函式時順著宣告看它真正畫什麼(含 push / unshift / splice 加進去的)。文字、{children}、別的元件、看不出畫什麼的運算式一律照擋。",
+        "rationale_path": "packages/design-system/src/components/Tag/tag.spec.md「圓角與間距」; packages/design-system/src/components/DescriptionList/description-list.spec.md「一組 = dd 底下直接裝 Tag 的容器」; packages/design-system/src/components/Combobox/combobox.spec.md「邊界案例」Empty(搜尋框是 Tag 區的最後一格)"
+      },
       "chain": {
         "seam_utilities": ["gap-2"],
         "remove_button_components": ["Button", "ItemInlineActionButton"],

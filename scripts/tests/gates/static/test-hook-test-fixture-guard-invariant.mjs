@@ -213,8 +213,8 @@ try {
   const unguard = (repo) => {
     const file = join(repo, TESTS, VICTIM)
     const lines = readFileSync(file, 'utf8').split('\n')
-    const i = lines.findIndex(l => /^TMP=\$\(mktemp -d\)$/.test(l))
-    if (i < 0 || !/\[ -n "\$\{TMP:-\}" \] && \[ -d "\$TMP" \]/.test(lines[i + 1] ?? '')) throw new Error(`${VICTIM} 找不到 TMP=$(mktemp -d) + 防護那兩行 —— 對照組前提不成立`)
+    const i = lines.findIndex(l => /^TMP=\$\(mktemp -d [^)]*\)$/.test(l))
+    if (i < 0 || !/\[ -n "\$\{TMP:-\}" \] && \[ -d "\$TMP" \]/.test(lines[i + 1] ?? '')) throw new Error(`${VICTIM} 找不到 TMP=$(mktemp -d …) + 防護那兩行 —— 對照組前提不成立`)
     lines.splice(i + 1, 1)
     writeFileSync(file, lines.join('\n'))
     return i + 1

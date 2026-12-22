@@ -29,7 +29,7 @@
 // meta.json `layout`; list it with `filmcheck.py layout` (references/capture.md, "產品的錯"). CAPTURE_LAYOUT=0 skips
 // it (meta.layout.off; filmcheck layout then exits 2, not checked): only to prove the check does not change a frame
 // (capture the same take with and without it, compare the frames).
-// The pure helpers (animClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls,
+// The pure helpers (animClock, frameClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls,
 // animatedImage) are exported for scripts/tests/test_capture_selfclock.cjs, judgeLayout for
 // scripts/tests/test_layout_check.cjs; requiring this file does not capture.
 const fs = require('fs');
@@ -53,7 +53,8 @@ const CARET_BLINK_MS = 500;
 // goes on from where it is, not from where it would be had it always run at that speed.
 function animClock() {
   const st = new WeakMap();
-  const timeAt = (s, t) => (s.held || !s.rate ? s.c0 : s.c0 + (t - s.t0) * s.rate);
+  // t < t0: a cutout taken between frames looks at an animation that starts with the next one
+  const timeAt = (s, t) => (s.held || !s.rate || t < s.t0 ? s.c0 : s.c0 + (t - s.t0) * s.rate);
   return {
     timeAt,
     get: (a) => st.get(a),
@@ -71,6 +72,26 @@ function animClock() {
       Object.assign(s, patch);
     },
     drop(a) { st.delete(a); },
+  };
+}
+
+// From which virtual time a change the product makes counts: the frame being prepared, not the moment of the call. What
+// the product does in a callback Chromium dispatches on real time (ResizeObserver, IntersectionObserver, scroll,
+// animationend, a queued task) lands before the next page.clock.runFor, somewhere inside it, or while the frame is
+// shot. At the moment of the call that was up to a frame of difference between two captures of the same take
+// (2026-12-22, a marker play()ed from a ResizeObserver, 8 captures: 2.6 px or 0 at frame 5, 2.6 px apart to the end).
+// It is also when Chromium starts it: play() is pending until the next frame (Web Animations "pending animation event").
+//   synced(t)  the page was put on frame time t: until next() a call counts from t
+//   next(ms)   that frame is on disk and the next one is ms away: a call counts from there, however late it lands
+//   caretAt()  the caret restarts on the action's own time, which is the time of the last frame; inside runFor on at()
+function frameClock(now) {
+  let last = null, frameAt = -Infinity;
+  const at = () => Math.max(frameAt, now());
+  return {
+    at,
+    caretAt: () => (now() === last ? last : at()),
+    synced(t) { last = frameAt = t; },
+    next(ms) { frameAt = now() + ms; },
   };
 }
 
@@ -207,7 +228,9 @@ function pageSide({ fix, blinkMs }, lib) {
   const now = () => performance.now(); // looked up on each call: page.clock may install after this script
   const animStart = new WeakMap(); // the SELF_CLOCK_FIX=0 rule
   const clock = lib.animClock();
-  const AO = fix && window.Animation ? lib.hookAnimations(Animation.prototype, clock, now) : null;
+  const frameTime = lib.frameClock(now);
+  window.__nextFrame = frameTime.next;
+  const AO = fix && window.Animation ? lib.hookAnimations(Animation.prototype, clock, frameTime.at) : null;
   const cssHeld = (a) => {
     if (!window.CSSAnimation || !(a instanceof CSSAnimation) || !a.effect || !a.effect.target) return null;
     try {
@@ -350,7 +373,7 @@ function pageSide({ fix, blinkMs }, lib) {
         [{ caretColor: on, offset: 0 }, { caretColor: on, offset: 0.5 }, { caretColor: 'transparent', offset: 0.5 }, { caretColor: 'transparent', offset: 1 }],
         { duration: 2 * blinkMs, iterations: Infinity },
       );
-      caretT0 = now();
+      caretT0 = frameTime.caretAt();
       clock.ensure(caretAnim, caretT0, { ct: 0, rate: 1, held: false }); // it starts at the event, not the next frame
     } catch (e) { caretAnim = null; }
   };
@@ -422,7 +445,7 @@ function pageSide({ fix, blinkMs }, lib) {
   let scrollDriven = false;
   const stepScrolls = (t) => {
     for (const [b, s] of scrolls) {
-      const p = s.dur > 0 ? Math.min(1, (t - s.t0) / s.dur) : 1;
+      const p = s.dur > 0 ? Math.min(1, Math.max(0, t - s.t0) / s.dur) : 1;
       const e = scrollEase(p);
       setXY(b, s.x0 + (s.x1 - s.x0) * e, s.y0 + (s.y1 - s.y0) * e);
       if (p >= 1) scrolls.delete(b);
@@ -433,7 +456,7 @@ function pageSide({ fix, blinkMs }, lib) {
     const before = boxes.map((b) => [b, getXY(b)]);
     for (const b of boxes) scrolls.delete(b); // a new scroll replaces one in flight, starting from where it is
     perform();
-    const t = now();
+    const t = frameTime.at();
     for (const [b, [x0, y0]] of before) {
       const [x1, y1] = getXY(b);
       if ((x1 === x0 && y1 === y0) || !isSmooth(b, behavior)) continue;
@@ -583,6 +606,7 @@ function pageSide({ fix, blinkMs }, lib) {
 
   window.__syncAnims = () => {
     const t = now();
+    frameTime.synced(t);
     const out = { t, live: [], notes: [] };
     if (fix && scans++ % 30 === 0) scanInlineImages([document, ...roots]);
     if (fix) {
@@ -865,7 +889,7 @@ async function main() {
     await browser.close();
     process.exit(1);
   }
-  const lib = `{ ${[animClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls, animatedImage].map((f) => `${f.name}: ${f}`).join(', ')} }`;
+  const lib = `{ ${[animClock, frameClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls, animatedImage].map((f) => `${f.name}: ${f}`).join(', ')} }`;
   await page.addInitScript({ content: `(${pageSide})(${JSON.stringify({ fix: FIX, blinkMs: CARET_BLINK_MS })}, ${lib});` });
   const cdp = await context.newCDPSession(page);
 
@@ -935,6 +959,11 @@ async function main() {
     return out;
   }
 
+  // the frame just taken is done: what the product does from here on counts from the next one (frameClock)
+  const nextFrame = (ms) => (FIX ? Promise.all(page.frames().map((f) => f.evaluate((n) => window.__nextFrame && window.__nextFrame(n), ms).catch(() => {}))) : null);
+  const advance = async (ms) => { await nextFrame(ms); await page.clock.runFor(ms); return syncAll(); };
+  const frameMs = () => Math.floor(carry + 1000 / FPS);
+
   let timeBase = null;
   const liveOpen = new Map();
   function trackLive(items) {
@@ -965,6 +994,7 @@ async function main() {
     meta.t.push(s.t === null ? null : Math.round((s.t - timeBase) * 100) / 100);
     trackLive(s.live);
     frame++;
+    await nextFrame(frameMs());
   }
 
   // right after each input action, on its virtual time: where the caret went (pageSide caretPoll; not from the
@@ -979,10 +1009,11 @@ async function main() {
       await page.goto(cfg.base + hash, { waitUntil: 'domcontentloaded' });
       await page.waitForLoadState('networkidle');
       // let the app boot on virtual time (no frames recorded)
-      for (let i = 0; i < settleMs / 100; i++) { await page.clock.runFor(100); await syncAll(); }
+      for (let i = 0; i < settleMs / 100; i++) await advance(100);
+      await nextFrame(frameMs());
       await page.evaluate(() => document.fonts.ready);
     },
-    async settle(ms) { for (let i = 0; i < ms / 50; i++) { await page.clock.runFor(50); await syncAll(); } },
+    async settle(ms) { for (let i = 0; i < ms / 50; i++) await advance(50); await nextFrame(frameMs()); },
     // a mark also runs the layout check (await it to be sure it has finished; it is read only either way)
     mark(k) { meta.marks[k] = frame; return checkLayout(k); },
     async hold(n) { for (let i = 0; i < n; i++) await shoot(); },
@@ -1028,6 +1059,7 @@ async function main() {
       fs.mkdirSync(cdir, { recursive: true });
       const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', clip: { x: box.x, y: box.y, width: box.width, height: box.height, scale: DPR } });
       fs.writeFileSync(path.join(cdir, cname + '.png'), Buffer.from(data, 'base64'));
+      await nextFrame(frameMs());
       const idx = path.join(cdir, 'index.json');
       const all = fs.existsSync(idx) ? JSON.parse(fs.readFileSync(idx, 'utf8')) : {};
       all[cname] = { w: box.width, h: box.height, radius };
@@ -1068,5 +1100,5 @@ async function main() {
     seen.size ? `\n${name}: ${seen.size} SELF-CLOCKED item(s) not on virtual time (meta.json selfClocked) — run filmcheck.py cadence on this take` : '');
   await browser.close();
 }
-module.exports = { animClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls, animatedImage, layoutFacts, judgeLayout, LAYOUT_TOLERANCE_PX };
+module.exports = { animClock, frameClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls, animatedImage, layoutFacts, judgeLayout, LAYOUT_TOLERANCE_PX };
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });

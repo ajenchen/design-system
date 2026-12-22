@@ -25,8 +25,8 @@ Example:
 **Output**:per (spec, code) drift entry + 對應 commit hash 追溯 last alignment 時點
 
 #### D6 — Hook-fire health(log-driven)— 2026-05-17 加
-<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:202847d1006e -->
-<!-- @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改 -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:a2e73f262aad -->
+<!-- @implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改 -->
 <!-- @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);到期日的 90 天上限說成與季檢同節奏是 AI 推導,清名單不靠本技能,本技能宣告的觸發那一層沒變,判定不用改 -->
 <!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:9b2e8a1a6b26 -->
 <!-- @implements-reviewed 2026-12-08: M37 這版加了「第十三種形狀」(結束前檢查拿回覆用字代替交付物;stopChecks 標記與誤擋帳由 BL-330 / BL-338 落地);本檔宣告實作的那一句沒變,判定不用改 -->
@@ -45,8 +45,8 @@ Example:
 - 每一種加速都要附對照組:加速前後抓到的東西一樣 —— 用它自己的突變組,加速版同樣全紅。
 
 #### D7 — Skill-invoke health(log-driven)— 2026-05-17 加
-<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:202847d1006e -->
-<!-- @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改 -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:a2e73f262aad -->
+<!-- @implements-reviewed 2026-12-22: 這段只改了發現鍵那一句,換成「鍵只寫是哪一種發現,會漂的讀數放明細」與「零捕獲、檢查重疊、貴又零捕獲判「留」記進」判定紀錄(BL-490);本處引文那一句字沒變,判定不用改 -->
 <!-- @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);到期日的 90 天上限說成與季檢同節奏是 AI 推導,清名單不靠本技能,本技能宣告的觸發那一層沒變,判定不用改 -->
 <!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:9b2e8a1a6b26 -->
 <!-- @implements-reviewed 2026-12-08: M37 這版加了「第十三種形狀」(結束前檢查拿回覆用字代替交付物;stopChecks 標記與誤擋帳由 BL-330 / BL-338 落地);本檔宣告實作的那一句沒變,判定不用改 -->
@@ -76,10 +76,9 @@ Scan repository authority `governance/memory/*.md`(禁止以 `~/.claude/**` 或 
 <!-- @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改 -->
 
 Scan 全 repo:
-- `@benchmark-unverified-blanket` marker(per file retraction;codify 後該 backfill cite 變 verified)
 - spec.md / tsx 含 world-class DS keyword(Material / Polaris / Carbon / Ant / Atlassian / Apple)但無 inline URL / GitHub path / screenshot ref
 - 過期 benchmark(cite URL 是 v3 但 framework 已 v5)
-- 固定量具(2026-11-17 加):`node scripts/gates/static/benchmark-citation-invariant.mjs --list`(CI 看得到的段)/ `node scripts/tools/exemption-expiry-invariant.mjs --report`(豁免到期)/ 拿掉 `@benchmark-unverified-blanket` 後用同一支 `packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs` 再判一次(看標記底下藏了幾段)。tsx 的債只列清單,補來源走 `/design-system-audit`(本 skill 不動 code)
+- 固定量具(2026-11-17 加):`node scripts/gates/static/benchmark-citation-invariant.mjs --list`(CI 看得到的段)/ `node scripts/tools/exemption-expiry-invariant.mjs --report`(豁免到期)。tsx 的債只列清單,補來源走 `/design-system-audit`(本 skill 不動 code)
 
 **Output**:per (file, claim) cite debt entry + 建議 WebFetch 補 source
 

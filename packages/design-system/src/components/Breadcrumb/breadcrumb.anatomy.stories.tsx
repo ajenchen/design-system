@@ -153,6 +153,7 @@ export const Inspector: InspectorStory = {
   },
 }
 
+// @overlay-open-skip: 這一則看的是路徑列靜態與滑過的顏色;摺疊選單打開的樣子由 breadcrumb.stories.tsx 的 IntegrateRouterLinkAutoCollapse(play 打開選單)與 dropdown-menu.stories.tsx 的 OpenSnapshot 負責
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (

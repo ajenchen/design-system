@@ -10,7 +10,8 @@
 #   - `defaultOpen` prop OR
 #   - controlled `open={...}` / bare `open` boolean attr(2026-07-16 dim 74 加廣)OR
 #   - `play()` interaction function clicking trigger OR
-#   - `// @overlay-open-skip: <rationale>` per-story escape
+#   - `// @overlay-open-skip: <rationale>` per-story escape(BL-317:寫在檔頭 = 整檔;寫在某一則裡或它正上方 = 只管那一則,
+#     之後新加的浮層照樣被看到。改前任何一處寫了,整檔都放行)
 # Otherwise story is「trigger-only」= visual snapshot 看不到 overlay content (per
 # Empty-content rendered in sweep,user 2026-05-27 抓「overlay 沒彈出」7-bug 錨點).
 #
@@ -51,10 +52,9 @@ if ! governance_hook_grep_q 'overlay-open scope matcher failed' "$FILE" -qE '\.s
 
 CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'overlay-open content extraction failed'
+CONTENT=$(governance_real_markers "$CONTENT")
 [ -z "$CONTENT" ] && exit 0
 
-# File-level escape
-if governance_hook_grep_q 'overlay-open skip matcher failed' "$CONTENT" -q '@overlay-open-skip:'; then exit 0; fi
 # HoverCard documented exception (per codex 2026-05-27)
 if governance_hook_grep_q 'overlay-open trait escape matcher failed' "$CONTENT" -q '@story-trait-allow:.*missing-opensnapshot'; then exit 0; fi
 
@@ -67,8 +67,31 @@ if governance_hook_grep_q 'overlay-open trait escape matcher failed' "$CONTENT" 
 OVERLAY_PRIMITIVES='Tooltip|Popover|DropdownMenu|HoverCard'
 governance_hook_grep_capture USED_UNSORTED 'overlay-open primitive matcher failed' \
   "$CONTENT" -oE "<(DS\.)?($OVERLAY_PRIMITIVES)Trigger\b"
-USED=$(sort -u <<< "$USED_UNSORTED" 2>/dev/null) \
+[ -z "$USED_UNSORTED" ] && exit 0
+
+# 逐則豁免:以頂層宣告(const / function / class)切段,緊貼在宣告上方的註解歸下一段;第一個宣告之前 = 檔頭。
+#   檔頭有 @overlay-open-skip → 整檔放行;某一段有 → 只有那一段的觸發點不算。輸出沒被豁免的觸發點。
+USED_UNSKIPPED=$(printf '%s\n' "$CONTENT" | awk -v tags="$OVERLAY_PRIMITIVES" '
+  function close_block() { if (!skip) printf "%s", found; else if (header) all = 1; found = ""; skip = 0; header = 0 }
+  function take(line,   rest) {
+    if (index(line, "@overlay-open-skip:")) skip = 1
+    rest = line
+    while (match(rest, "<(DS[.])?(" tags ")Trigger")) {
+      if (substr(rest, RSTART + RLENGTH, 1) !~ /[A-Za-z0-9_]/) found = found substr(rest, RSTART, RLENGTH) "\n"
+      rest = substr(rest, RSTART + RLENGTH)
+    }
+  }
+  function flush_pending(   i) { for (i = 1; i <= n; i++) take(pending[i]); n = 0 }
+  BEGIN { header = 1; n = 0 }
+  all { next }
+  /^[ \t]*(\/\/|\/\*|\*)/ { pending[++n] = $0; next }
+  /^(export[ \t]+)?(default[ \t]+)?(async[ \t]+)?(const|let|var|function|class)[ \t]/ { close_block(); if (all) next; flush_pending(); take($0); next }
+  { flush_pending(); take($0) }
+  END { if (!all) { flush_pending(); close_block() } }
+') || governance_hook_integrity_fail 'overlay-open per-story skip scan failed'
+USED=$(sort -u <<< "$USED_UNSKIPPED" 2>/dev/null) \
   || governance_hook_integrity_fail 'overlay-open primitive sorter failed'
+USED=$(sed '/^$/d' <<< "$USED")
 
 if [ -z "$USED" ]; then exit 0; fi
 
@@ -116,7 +139,7 @@ $(echo "$USED" | sed 's/^/    /')
   修法 2 選 1:
     (a) 加 \`defaultOpen\` prop OR controlled \`open={true}\` OR Storybook \`play\` interaction
         click trigger before screenshot
-    (b) Escape per-file:\`// @overlay-open-skip: <rationale>\`(eg. behavior-only
+    (b) Escape per-story:\`// @overlay-open-skip: <rationale>\` 寫在那一則正上方或裡面(寫在檔頭 = 整檔;eg. behavior-only
         test) OR \`// @story-trait-allow: missing-opensnapshot\`(per codex
         canonical exception list)
 EOF

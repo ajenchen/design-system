@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { Paperclip, Download, RotateCw } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -61,8 +60,8 @@ export interface FileItemProps extends Omit<React.HTMLAttributes<HTMLDivElement>
   mode?: 'compact' | 'rich'
   /**
    * 清單所在的 surface context（2026-06-03 codify rich-borderless）：
-   * - `form`（預設）：rich = border card（自立輪廓，Slack/Notion/Linear attachment 慣例）
-   * - `upload-manager`：rich = **無邊框**（Google Drive/Dropbox 上傳管理面板 —— 面板自身已是容器，
+   * - `form`（預設）：rich = border card（自立輪廓）
+   * - `upload-manager`：rich = **無邊框**（面板自身已是容器，
    *   card border 多餘 = 雙層容器）；avatar 作每筆 item 視覺邊界。compact 的進度條/灰底不受 surface 影響
    *   （由 status 決定）。
    * surface-driven（非 status-driven）：避免 form 內 rich 上傳中變無邊框、存好變 card 的邊框閃爍。
@@ -86,8 +85,8 @@ export interface FileItemProps extends Omit<React.HTMLAttributes<HTMLDivElement>
    * - `onRetry`:有值時,`status="error"` 的紅 ✗ icon 在 row hover 時換成 RotateCw ⟲
    *   button;click 觸發 onRetry。無值保持 passive 紅 ✗。
    *
-   * 世界級對照:Gmail / Slack / Dropbox 附件的 passive 狀態 → hover 變 action
-   * 的 UX,使用者知道檔案狀態且能立即行動。
+   * 靜止是 passive 狀態 → hover 變 action,
+   * 使用者知道檔案狀態且能立即行動。
    */
   onDownload?: () => void
   onRetry?: () => void
@@ -369,8 +368,8 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     ) : null
 
     // ── rich(含縮圖完整呈現)——AR17 canonical:surface=form 加邊框 card / surface=upload-manager 無邊框 ──
-    // Rich surface=form 是「檔案 card」風格,外框讓每個 row 視覺上是獨立 card(Slack / Notion /
-    // Linear attachment 慣例);surface=upload-manager 無邊框,avatar 作 item 邊界(面板自身是容器,
+    // Rich surface=form 是「檔案 card」風格,外框讓每個 row 視覺上是獨立 card;
+    // surface=upload-manager 無邊框,avatar 作 item 邊界(面板自身是容器,
     // 見 file-item.spec.md「邊框 / 背景」表)
     if (isRich) {
       return (

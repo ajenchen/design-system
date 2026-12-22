@@ -1,6 +1,6 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // code-quality-allow: file-size — foundational SSOT for Family 1+2 row primitives + all item-anatomy helpers(ItemContent / ItemIcon / ItemPrefix / ItemSuffix / ItemInlineAction 等),拆檔會讓 primitive 跨檔 import 滿天飛
 import * as React from "react"
+import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import type { LucideIcon } from "lucide-react"
 import { cva } from "class-variance-authority"
 import { cn, lineClampClass } from "@/lib/utils"
@@ -133,7 +133,7 @@ export function blockAvatarSize(text: RowTextKind, size: RowSize): number {
  * ```tsx
  * <ul style={getUniformPrefixSlotStyle(size)}>
  *   <ItemIcon icon={Folder} />      ← 16px icon 在 24px 槽內置中
- *   <ItemAvatar alt="GitHub" />     ← 24px logo 填滿槽
+ *   <ItemAvatar alt="設計系統" />     ← 24px logo 填滿槽
  * </ul>
  * ```
  */
@@ -464,20 +464,17 @@ export const ItemLabel = React.forwardRef<
     measure: measureSingleLineClipped,
     deps: [children],
   })
+  const labelRef = useComposedRefs<HTMLSpanElement>(truncationRef, forwardedRef)
   return (
     // 永遠 wrap + `open` 控制(truncated-text.spec.md canonical:條件 wrap 會 remount span、
     // ref 對不上真 DOM)。hover-only:trigger = 不可聚焦 span,不加 tabIndex —— menu row 的
-    // roving focus 在宿主 row 上,label 加 tab stop 會破壞 APG menu 鍵盤導航;先例 = Tag 帶
+    // roving focus 在宿主 row 上,label 加 tab stop 會破壞選單的鍵盤導航;先例 = Tag 帶
     // 內建截斷 tooltip 渲染於 SelectMenu option 內(select.tsx renderLabel → tag.tsx),
     // menu 內無抑制。鍵盤/SR 無損失:row accessible name 本就含完整文字。
     <Tooltip open={isTruncated ? undefined : false}>
       <TooltipTrigger asChild>
         <span
-          ref={(el) => {
-            truncationRef.current = el
-            if (typeof forwardedRef === "function") forwardedRef(el)
-            else if (forwardedRef) forwardedRef.current = el
-          }}
+          ref={labelRef}
           data-sidebar="menu-label"
           className={cn("min-w-0 flex-1 truncate", className)}
           {...props}
@@ -515,10 +512,10 @@ ItemLabel.displayName = "ItemLabel"
  * ── Props ──
  * - `label`:label 內容(ReactNode,必填)
  * - `description`:description 內容(ReactNode,optional)
- * - `mode`:typography tier(scanning vs reading,世界級對齊 Material `dense` / Carbon `size` / Ant `size`)
- *   - `"reading"`(預設):繼承 parent `text-body`(14px / 1.5 leading),舒適閱讀(Family 2 / Material body-large 派)
+ * - `mode`:typography tier(scanning vs reading)
+ *   - `"reading"`(預設):繼承 parent `text-body`(14px / 1.5 leading),舒適閱讀(Family 2)
  *   - `"scanning"`:desc 縮為 `text-caption`(12px)+ `leading-compact`(1.3),緊湊掃視
- *     (Family 1 Menu item / Material body-medium dense 派)
+ *     (Family 1 Menu item)
  * - `descriptionTone`:desc 顏色語意
  *   - `"secondary"`(預設):`text-fg-secondary`
  *   - `"error"`:`text-error-text`
@@ -530,10 +527,9 @@ ItemLabel.displayName = "ItemLabel"
  *   (row-suffix.spec.md「列後面的東西:三個位置」;第三個位置「列尾」= `<ItemSuffix>`)。對齊由本元件固定,產品只選位置與內容
  *
  * ── World-class benchmark ──
- * 6 家 DS(Material / Polaris / Atlassian / Apple HIG / Carbon / Ant)一致用
- * 14/20 vs 16/24 兩擋 body 表達 scanning vs reading。API 兩派:(A)密度 prop
- * Material `dense` / Carbon `size` / Ant `size`(本 DS 採 A 派);(B)typography
- * token 手選 Polaris / Atlassian / Apple。
+ * scanning 與 reading 兩種讀法各用一擋 body。
+ * API 用密度 prop,
+ * 不用 typography token 手選。
  */
 
 export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
@@ -575,7 +571,6 @@ export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivEleme
   /**
    * Label truncate (default `true`, 對齊 row-item 大宗 idiom)。
    * Opt-out(`false`)for card-like consumers(e.g. ProfileCard label 允許 wrap)。
-   * World-class 對照:Material `ListItemText primaryTypographyProps.noWrap` default true。
    */
   labelTruncate?: boolean
   labelClassName?: string
@@ -1101,7 +1096,7 @@ export interface ItemInlineActionButtonProps
    * 標記本 button 是 **overlay trigger**(DropdownMenu / Popover / Tooltip 透過 `asChild` 包覆)。
    *
    * `true` 時:Radix overlay open 期間(`data-state="open"`)button 維持 host hover 樣式
-   * — 視覺鎖,讓 user 追溯 floating panel 來源(對齊 shadcn / Radix Themes / Material)。
+   * — 視覺鎖,讓 user 追溯 floating panel 來源。
    *
    * `false` 時(default):無 data-state=open 樣式 — 適用 in-place 互動如 `Collapsible.Trigger`
    * (展開內容接在 trigger 下方,不需追溯)、drag handle、dismiss X 等。
@@ -1150,8 +1145,7 @@ export const ItemInlineActionButton = React.forwardRef<
         disabled ? "cursor-not-allowed" : "cursor-pointer",
         // 弱化 icon hover 階梯 SSOT(2026-07-30 user 拍板):fg-muted(neutral-7)→ 一階 fg-secondary
         // (neutral-8),不跳到 foreground(neutral-9)。inline-action.spec.md「Icon 色彩」+
-        // tokens/color/semantic.css:53 為 rule owner;世界級對照 Fluent 2
-        // (neutralForeground3Hover === neutralForeground2 值)/ MUI Chip deleteIcon(.26 → .4)。
+        // tokens/color/semantic.css:53 為 rule owner。
         // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」)
         disabled ? "text-fg-disabled" : "text-fg-muted hover:text-fg-secondary active:text-fg-secondary",
         // Overlay trigger active state — 只在 consumer 顯式宣告 overlayTrigger=true 時生效
@@ -1429,11 +1423,7 @@ export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {
 export const ItemSuffix = React.forwardRef<HTMLSpanElement, ItemSuffixProps>(
   ({ className, hoverReveal = false, hoverGroup = "menu-item", rowPaddingEnd, rowColumnGap, style, ...props }, forwardedRef) => {
     const localRef = React.useRef<HTMLSpanElement | null>(null)
-    const setRef = React.useCallback((el: HTMLSpanElement | null) => {
-      localRef.current = el
-      if (typeof forwardedRef === "function") forwardedRef(el)
-      else if (forwardedRef) forwardedRef.current = el
-    }, [forwardedRef])
+    const setRef = useComposedRefs<HTMLSpanElement>(localRef, forwardedRef)
     // 列尾裡有 > 24px 的東西 → 有說明時對兩行字中間(useRowEndTall 上方說明);格內浮在字上的鈕不是列尾、不量
     const tall = useRowEndTall(localRef, !(hoverReveal && hoverGroup === "cell"))
     // 成組切換:滑過才出現的列尾(格內浮在字上的鈕除外)出現時標 data-row-end-shown(上方 observeRowEndShown)

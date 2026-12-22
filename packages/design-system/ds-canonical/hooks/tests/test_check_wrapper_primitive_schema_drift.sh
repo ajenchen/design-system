@@ -24,7 +24,7 @@ PASS=0
 FAIL=0
 FAILED_TESTS=""
 
-TMPROOT=$(mktemp -d)
+TMPROOT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMPROOT:-}" ] && [ -d "$TMPROOT" ] || { echo "❌ mktemp -d failed(TMPROOT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMPROOT"' EXIT
 
@@ -57,7 +57,7 @@ run_hook() {
   if [ "$tool" = "Write" ]; then key="content"; else key="new_string"; fi
   payload=$(jq -n --arg fp "$file_path" --arg tn "$tool" --arg k "$key" --arg v "$content" \
     '{tool_name: $tn, tool_input: ({file_path: $fp} + {($k): $v})}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$TMPROOT" bash "$SANDBOX_HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -235,7 +235,7 @@ EXISTING_MAP='const toMenuOption = (opt: ComboboxOption): SelectMenuOption => ({
 EDIT_PAYLOAD=$(jq -cn --arg fp "$COMBOBOX_TSX" --arg o "$EXISTING_MAP
 // 舊註解" --arg n "$EXISTING_MAP
 // 新註解" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:$o,new_string:$n}}')
-STDOUT=$(mktemp); STDERR=$(mktemp)
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 printf '%s' "$EDIT_PAYLOAD" | GOVERNANCE_PROJECT_DIR="$TMPROOT" bash "$SANDBOX_HOOK" >"$STDOUT" 2>"$STDERR"
 EXIT=$?
@@ -250,7 +250,7 @@ run_edit() {
   local payload
   payload=$(jq -cn --arg fp "$1" --arg o "$2" --arg n "$3" \
     '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:$o,new_string:$n}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$TMPROOT" bash "$SANDBOX_HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -319,7 +319,7 @@ run_hook_big() {
   # args: file_path content_file
   local payload_file="$TMPROOT/big-payload.json"
   jq -n --arg fp "$1" --rawfile v "$2" '{tool_name: "Write", tool_input: {file_path: $fp, content: $v}}' > "$payload_file"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   GOVERNANCE_PROJECT_DIR="$TMPROOT" bash "$SANDBOX_HOOK" < "$payload_file" >"$STDOUT" 2>"$STDERR"
   EXIT=$?

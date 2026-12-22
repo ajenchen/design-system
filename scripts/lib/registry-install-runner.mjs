@@ -42,7 +42,7 @@
  *   / 就這兩個環境，ds也只需要確保這兩個環境即可」。0.1.0-beta.164 的 https-auth(要登入的 https 鏡像)、official-direct / official-proxy(只准連官方的
  *   兩種斷網形狀)在 0.1.0-beta.166 退場;--mode 寫舊代號 = 參數錯誤,訊息指名改用哪一個(registry-install-verification.mjs RETIRED_MODE_IDS)。
  *   Node 版本取被測 repo 自己的版本檔(它 CI 的 setup-node 寫的 node-version-file,例 scripts/.node-version):PATH 上的 node 不是那一版 → exit 2。
- *   回合 fresh:init(npm exec)→ 寫設定檔 → git init → 沒有鎖檔才 `npm install --package-lock-only` → commit → 那個 repo 自己的 CI 步驟(該格的 ciScope)。
+ *   回合 fresh:init(npm exec)→ 寫設定檔 → git init → 鎖檔缺設計系統自己的兩筆(或整份沒有)才 `npm install --package-lock-only`,補完要求其餘已鎖的版本不變(BL-592)→ commit → 那個 repo 自己的 CI 步驟(該格的 ciScope)。
  *     前進(https-open 發布前,INSTALL_MODES advance;BL-525 suggestion 1 括號「新版自帶的升級程式之後能把專案升到下一版(用候選版升到模擬的下一版驗)」):
  *       CI 步驟與對照組都過之後,候選位元組只改版號(最後一段數字 +1)重新打包、同一個鏡像送出,用候選建出的這個專案、候選自帶的升級程式升上去 ——
  *       設計系統 = 專案自己的 scripts/verify-upgrade-evidence.mjs(sync-all --apply 的同一支,停在弱點差集;裝進去的兩個套件要是模擬版的位元組),
@@ -170,6 +170,7 @@ import {
   ADVANCE_MODULE,
   CONNECT_PROBE_SOURCE,
   DESIGN_SYSTEM_PACKAGE,
+  movedLockEntries,
   InstrumentFailure,
   PLAYWRIGHT_BROWSER_NOTICE_CODE,
   REQUIRED_DESIGN_SYSTEM_PACKAGES,
@@ -570,9 +571,17 @@ function buildRepo(cell, ctx, envs, state, { dir, version, closedNetwork, label 
   } else cell.note(`⑤(${label})init(npm exec --registry=${registry})結束碼 0(發布後一般網路沒有鏡像紀錄;裝到的位元組由 ③ 的 integrity 比對)`)
   if (!writeRegistryConfig(dir, cell, registry, { closedNetwork })) cell.note(`(${label})不寫 ${REGISTRY_CONFIG}:預設就是 ${registry}`)
   if (!existsSync(join(dir, '.git')) && !cell.requireSuccess(cell.consumer(`${label} git init`, ['git', 'init', '-q'], { cwd: dir, env: envs.base }), 'git init')) return null
-  if (!existsSync(join(dir, 'package-lock.json'))) {
+  // 沒有鎖檔(上一版)或鎖檔缺設計系統自己的兩筆(BL-592:套件附的相依鎖)→ 補齊;產品自己的 init 帶完整的鎖就不動它
+  const lockPath = join(dir, 'package-lock.json')
+  const shippedLock = existsSync(lockPath) ? JSON.parse(readFileSync(lockPath, 'utf8')).packages : null
+  if (!shippedLock?.[`node_modules/${DESIGN_SYSTEM_PACKAGE}`]) {
     const lock = cell.consumer(`${label} npm install --package-lock-only`, ['npm', 'install', '--package-lock-only', '--no-audit', '--no-fund', `--registry=${registry}`], { cwd: dir, env: envs.user })
     if (!cell.requireSuccess(lock, `(${label})npm install --package-lock-only(經受測的 registry)`)) return null
+    if (shippedLock) {
+      const moved = movedLockEntries(shippedLock, JSON.parse(readFileSync(lockPath, 'utf8')).packages)
+      if (moved.length) cell.fail(`(${label})補上設計系統兩筆時動到 ${moved.length} 筆已鎖的版本(同一版不同天建出的專案會不同):\n  ${moved.join('\n  ')}`)
+      else cell.note(`(${label})套件附的相依鎖 ${Object.keys(shippedLock).length} 筆補上設計系統兩筆後版本與 integrity 全部不變`)
+    }
   }
   const sha = gitCommit(cell, dir, envs.base, `${label}: ${ctx.plan.init.package}@${version}`)
   return sha ? { dir, sha } : null
@@ -1201,12 +1210,12 @@ function auditBase(cell, envs, state, base, label) {
  * 修完再稽核一次,修過的還是 critical = 紅(修補沒生效,不往下升)。沒有要修的只記一行。回 false = 已記紅,不往下跑。
  * 匯出只給本機兩面對照用(假的 cell 直接跑,真 npm、真的上一版範本);正式只由 upgradeRound 呼叫。
  */
-export function remediateBaseOwnCritical(cell, envs, state, base) {
+export function remediateBaseOwnCritical(cell, envs, state, base, ctx) {
   const before = auditBase(cell, envs, state, base, 'upgrade base npm audit')
   const lock = JSON.parse(readFileSync(join(base.dir, 'package-lock.json'), 'utf8'))
   const locations = ['', ...Object.keys(lock.packages || {}).filter((key) => key && !key.split('/').includes('node_modules'))]
   const manifests = Object.fromEntries(locations.map((location) => [location, JSON.parse(readFileSync(join(base.dir, location, 'package.json'), 'utf8'))]))
-  const { fixes, left } = ownCriticalRemediations(before, manifests)
+  const { fixes, left } = ownCriticalRemediations(before, manifests, { candidates: ctx.expected.map((item) => item.name), lock })
   for (const item of left) cell.note(`upgrade base 不代修 critical ${item.name}:${item.reason}(由升級演練或升級後的 CI 核對候選)`)
   if (!fixes.length) { cell.note('upgrade base 沒有產品自己要先修的 critical'); return true }
   const common = ['--package-lock-only', '--no-audit', '--no-fund', '--ignore-scripts', `--registry=${state.registry}`]
@@ -1239,6 +1248,47 @@ export function remediateBaseOwnCritical(cell, envs, state, base) {
   return true
 }
 
+const NOTICES_PLUGIN_IMPORT = "import { thirdPartyNoticesPlugin } from '@qijenchen/storybook-config/addons/third-party-notices/preset'"
+/**
+ * 升級說明教產品自己做的那一步(@qijenchen/storybook-config README「一般 Vite 網站要隨建置附上聲明時」):保留原有設定與外掛,只加匯入與呼叫。
+ * 回加好的全文;已經有 → null;找不到 plugins 陣列 → 丟例外(不猜)。
+ */
+export function withNoticesPlugin(source) {
+  if (/\bthirdPartyNoticesPlugin\s*\(/.test(source)) return null
+  const open = /\bplugins\s*:\s*\[/.exec(source)
+  let end = -1
+  for (let index = open ? open.index + open[0].length : source.length, depth = 1; index < source.length; index++) {
+    if ('[({'.includes(source[index])) depth++
+    else if ('])}'.includes(source[index]) && --depth === 0) { end = index; break }
+  }
+  if (end < 0) throw new Error('找不到 plugins 陣列')
+  const plugins = source.slice(0, end).trimEnd()
+  const glue = /[[,]$/.test(plugins) ? (plugins.endsWith(',') ? ' ' : '') : ', '
+  return `${NOTICES_PLUGIN_IMPORT}\n${plugins}${glue}thirdPartyNoticesPlugin()${source.slice(plugins.length)}`
+}
+
+/**
+ * 升級回合代替產品做這一步並提交,再跑它的 CI 步驟:sync-all 不代寫產品維護的 vite.config.ts,上一版範本沒有這個外掛,
+ * 少了它 audit:a11y 會以 third-party-notices 擋下(audit-consumer-a11y.mjs buildNoticesViolations)—— 那是對的,判定不放寬。
+ */
+function adoptNoticesPlugin(cell, dir, env) {
+  const changed = []
+  for (const name of listDirs(join(dir, 'apps'))) {
+    const path = `apps/${name}/vite.config.ts`
+    if (!existsSync(join(dir, path))) continue
+    try {
+      const next = withNoticesPlugin(readFileSync(join(dir, path), 'utf8'))
+      if (next === null) continue
+      writeFileSync(join(dir, path), next)
+      changed.push(path)
+    } catch (error) { cell.fail(`(upgrade)照升級說明補聲明外掛失敗:${path} ${error.message}`); return false }
+  }
+  if (!changed.length) { cell.note('(upgrade)上一版的 vite.config.ts 已有聲明外掛,不用補'); return true }
+  if (!gitCommit(cell, dir, env, 'product: add the third-party notices plugin (upgrade note)')) return false
+  cell.note(`(upgrade)照升級說明在 ${changed.join('、')} 補上聲明外掛並提交,再跑 CI 步驟`)
+  return true
+}
+
 async function upgradeRound(cell, ctx, state) {
   const envs = consumerEnvironments(cell, ctx)
   authLine(cell, envs, state.registry)
@@ -1253,7 +1303,7 @@ async function upgradeRound(cell, ctx, state) {
   const baseLock = JSON.parse(readFileSync(join(base.dir, 'package-lock.json'), 'utf8'))
   if (baseLock.packages?.[`node_modules/${ctx.plan.init.package}`]?.version !== ctx.previousVersion && designSystem) cell.fail(`base 鎖檔的 ${ctx.plan.init.package} 不是上一版 ${ctx.previousVersion}`)
   if (cell.failures.length) return
-  if (!remediateBaseOwnCritical(cell, envs, state, base)) return
+  if (!remediateBaseOwnCritical(cell, envs, state, base, ctx)) return
   console.log(`· [${cell.label}] base:${ctx.plan.init.package}@${ctx.previousVersion},protected base ${base.sha.slice(0, 12)}`)
   if (!designSystem) {
     const update = cell.consumer(`upgrade ${ctx.plan.update.bin}`, ['npm', 'exec', '--yes', `--registry=${state.registry}`, `--package=${ctx.plan.update.package}@${ctx.plan.update.version}`, '--', ctx.plan.update.bin], { cwd: base.dir, env: envs.user })
@@ -1269,7 +1319,7 @@ async function upgradeRound(cell, ctx, state) {
     cell.item(4, 'upgrade', upgraded, upgraded
       ? `升級交易 ${ctx.previousVersion} → ${ctx.plan.init.version} 整段跑完,出處車道 npm-registry-signature、兩個套件 integrity = 候選、patch 已套上提交`
       : '升級交易沒有走完(原因見上面的失敗)')
-    if (!upgraded) return
+    if (!upgraded || !adoptNoticesPlugin(cell, base.dir, envs.base)) return
   }
   const ci = runRepoCi(cell, ctx, envs, base.dir, { mirror: state.mirror, label: 'upgrade' })
   if (!ci) return

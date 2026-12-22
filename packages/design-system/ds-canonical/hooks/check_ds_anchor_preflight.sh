@@ -18,8 +18,8 @@
 # 結果 2026-05-26 product-workspace App.tsx mock-drift 沒被攔 → user 抓「肌肉沒長出來」。
 # 本 hook 將「propose / write 視覺結構 前必 grep DS spec.md / canonical story」從 mindset 升 mechanical。
 #
-# Detection:scan transcript 過去 ~30 turns:
-#   (a) 有 Grep / Read tool call hit `packages/design-system/src/**/*.spec.md` OR
+# Detection:scan transcript 過去 ~30 turns(子代理在副本裡寫檔時 = 子代理自己的對話紀錄,run-provider-hook.mjs siblingWriterTranscript):
+#   (a) 有 Grep / Read tool call(或 shell 的 cat / sed -n / grep … 讀檔)hit `packages/design-system/src/**/*.spec.md` OR
 #       `**/*.stories.tsx`(canonical baseline) → PASS
 #   (b) 無 → P0 BLOCKER(exit 2),並在 stderr 印出「grep canonical → 3-column owner table」的修法。
 #
@@ -147,9 +147,23 @@ if governance_hook_grep_q 'DS story-baseline allow matcher failed' "$NEW_CONTENT
 fi
 
 if [ "${GOVERNANCE_STATIC_REPLAY:-0}" = "1" ] || [ -z "$TRANSCRIPT_PATH" ]; then
+  # 沒有對話紀錄可看(CI 重播、不給 transcript 的 provider)時,產品程式只要求高風險 primitive 帶標記(2026-12-22,BL-715 (3)):
+  # composition-fidelity.md「機制三層」層 1 寫的是「高風險 primitive 必標」,以前這裡對每一個用到 DS 元件的檔都要,產品每個檔都得
+  # 多寫一行治理標記。其餘元件:寫入當下有對話紀錄時照看有沒有讀過範例 / 規格,用對 DS 由層 2 的靜態檢查判。DS 自己的原始碼照舊全要。
+  # 訊息照各自的範圍寫(DS 自己的原始碼 = 每個用到 DS 元件的檔;產品 = 只有高風險)
+  SUBJECT='DS primitive'
+  case "$FILE_PATH" in
+    */packages/design-system/src/*|*/node_modules/@qijenchen/design-system/*) ;;
+    *)
+      SUBJECT='High-risk DS primitive'
+      source "$(dirname "$0")/lib/_story_baseline_target.sh" 2>/dev/null \
+        || governance_hook_integrity_fail 'story-baseline high-risk list unavailable'
+      governance_hook_grep_q 'high-risk primitive matcher failed' "$NEW_CONTENT" \
+        -qE "<(DS\.)?(${GOVERNANCE_STORY_BASELINE_HIGH_RISK})\b" || exit 0
+      ;;
+  esac
+  printf '🚨 M29 DS Anchor Preflight — deterministic evidence missing\n%s production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no\n' "$SUBJECT" >&2
   cat >&2 <<'EOF_STATIC'
-🚨 M29 DS Anchor Preflight — deterministic evidence missing
-DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no
 provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.
 有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫
   // @story-baseline-allow: <理由>
@@ -175,8 +189,11 @@ CANONICAL_TRACE=$(printf '%s' "$RECENT_TRANSCRIPT" | \
     .message.content // empty |
     if type == "array" then
       (.[]? | select(.type == "tool_use") |
-        select(.name == "Grep" or .name == "Read" or .name == "Glob") |
-        .input | tostring)
+        if .name == "Grep" or .name == "Read" or .name == "Glob" then (.input | tostring)
+        # 用 shell 讀也是讀(BL-798:自動模式下多半用 cat / sed -n / grep 讀檔);只收「讀檔指令 … 規格 / 範例路徑」那一段,git add 那種只提到路徑的不算
+        elif .name == "Bash" then ((.input.command? // "") | strings
+          | [match("(^|[\\s;&|(])(cat|sed\\s+-n|head|tail|less|awk|grep|rg|git\\s+(-C\\s+\\S+\\s+)?(show|grep))\\s[^;&|\\n]*packages/design-system/src/[^;&|\\n]*\\.(spec\\.md|stories\\.tsx)"; "g").string] | join("\n"))
+        else empty end)
     else empty
     end' 2>/dev/null) || governance_hook_integrity_fail 'DS anchor transcript query failed'
 HAS_CANONICAL_READ=$(printf '%s' "$CANONICAL_TRACE" | \

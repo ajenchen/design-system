@@ -17,6 +17,7 @@
  */
 import * as React from 'react'
 import { flushSync } from 'react-dom'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
 import { returnFocusToOpener, takeRemovedOpenerReplacement, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
@@ -32,11 +33,6 @@ const FOCUSABLE = 'a[href], area[href], button, input, select, textarea, iframe,
 
 /** 選單各層(含收合動畫中還掛著的那層)不是頁面上的一站 */
 const isInsideMenu = (el: HTMLElement) => !!el.closest('[data-radix-menu-content]')
-
-function assignRef<T>(ref: React.ForwardedRef<T>, value: T | null) {
-  if (typeof ref === 'function') ref(value)
-  else if (ref) ref.current = value
-}
 
 /**
  * 選單的「開啟者」—— Tab 離開時從它算下一站。
@@ -286,13 +282,7 @@ export function DropdownMenuLevelProvider({ level, children }: { level: Dropdown
 /** 觸發點:記下它,選單開著按 Tab 時從它算下一站(B11) */
 export function useMenuTriggerRef<T extends HTMLElement>(ref: React.ForwardedRef<T>) {
   const keyboard = React.useContext(DropdownMenuKeyboardContext)
-  return React.useCallback(
-    (node: T | null) => {
-      if (keyboard) keyboard.triggerRef.current = node
-      assignRef(ref, node)
-    },
-    [keyboard, ref],
-  )
+  return useComposedRefs<T>(keyboard?.triggerRef as React.Ref<T> | undefined, ref)
 }
 
 type TriggerFocusHandlers = {
@@ -321,13 +311,7 @@ export function triggerPointerFocusHandlers(own: TriggerFocusHandlers): Required
 /** 子選單觸發項:記下它,子選單按 Esc 只關這一層時焦點回到它(B10) */
 export function useSubMenuTriggerRef<T extends HTMLElement>(ref: React.ForwardedRef<T>) {
   const level = React.useContext(DropdownMenuLevelContext)
-  return React.useCallback(
-    (node: T | null) => {
-      if (level) level.triggerRef.current = node
-      assignRef(ref, node)
-    },
-    [level, ref],
-  )
+  return useComposedRefs<T>(level?.triggerRef as React.Ref<T> | undefined, ref)
 }
 
 /**
@@ -405,7 +389,7 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
     event.preventDefault()
     keyboard.closeAll()
   })
-  const setRef = React.useCallback(
+  const setRef = useComposedRefs<T>(React.useCallback(
     (node: T | null) => {
       if (keyboard) keyboard.contentRef.current = node
       // 新掛上的一份內容(每次打開一份):「互動過外面」從頭記
@@ -413,10 +397,9 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       if (node) mountedNodeRef.current = node
       attachExitFocus(node)
       registerEscapeLayer(node)
-      assignRef(ref, node)
     },
-    [keyboard, ref, registerEscapeLayer, attachExitFocus],
-  )
+    [keyboard, registerEscapeLayer, attachExitFocus],
+  ), ref)
   return {
     ref: setRef,
     /** 交給 Radix Content 的 key:每次打開換一份新的內容(見上方說明) */
@@ -466,14 +449,7 @@ export function useSubMenuContentKeyboard<T extends HTMLElement>(
     level.closeLevel()
   }
   const registerEscapeLayer = useMenuEscapeLayer(keyboard, escapeThisLevel)
-  const setRef = React.useCallback(
-    (node: T | null) => {
-      nodeRef.current = node
-      registerEscapeLayer(node)
-      assignRef(ref, node)
-    },
-    [ref, registerEscapeLayer],
-  )
+  const setRef = useComposedRefs<T>(nodeRef as React.Ref<T>, registerEscapeLayer, ref)
   return {
     ref: setRef,
     onKeyDown: (event: React.KeyboardEvent<T>) => {

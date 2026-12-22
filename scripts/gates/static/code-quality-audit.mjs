@@ -18,6 +18,7 @@
  *   node scripts/gates/static/code-quality-audit.mjs --check     # exit 1 if P0 violations (CI gate)
  *   node scripts/gates/static/code-quality-audit.mjs --scope=component:Button
  *   node scripts/gates/static/code-quality-audit.mjs --scope=changed  # git diff only
+ *   node scripts/gates/static/code-quality-audit.mjs --selftest  # 對照組:同一棵樹有沒有建置產物,dead-export 筆數都一樣(BL-799)
  *
  * Exit codes:
  *   0 = no P0 violations
@@ -34,9 +35,30 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { globSync } from 'node:fs'
-import { execSync } from 'node:child_process'
+import { execFileSync, execSync } from 'node:child_process'
+import os from 'node:os'
+import { fileURLToPath } from 'node:url'
 
 const args = process.argv.slice(2)
+if (args.includes('--selftest')) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'code-quality-'))
+  const write = (file, text) => { fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true }); fs.writeFileSync(path.join(dir, file), text) }
+  const count = () => Number(/\[dead-export\] (\d+)/.exec(execFileSync(process.execPath, [fileURLToPath(import.meta.url), '--scope=component:Card'], { cwd: dir, encoding: 'utf-8' }))?.[1] ?? 0)
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: dir })
+    write('.gitignore', 'dist/\n')
+    write('packages/design-system/src/components/Card/card.ts', 'export const lonelyHelper = 1\nexport const usedHelper = 2\n')
+    write('packages/design-system/src/components/Card/use.ts', "import { usedHelper } from './card'\nconsole.log(usedHelper)\n")
+    const clean = count()
+    write('packages/design-system/dist/card.js', 'export const lonelyHelper = 1, usedHelper = 2\n')
+    const built = count()
+    write('packages/design-system/src/components/Card/other.ts', "import { lonelyHelper } from './card'\nconsole.log(lonelyHelper)\n")
+    const used = count()
+    if (clean !== 1 || built !== clean || used !== 0) { console.error(`❌ selftest:沒建 ${clean}、建過 ${built}、真的有人用 ${used}(要 1、1、0)`); process.exit(1) }
+    console.log('✅ selftest:沒建 1、建過 1(產物不算有人用)、真的有人用 0')
+    process.exit(0)
+  } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+}
 const CHECK = args.includes('--check')
 const scopeArg = args.find((a) => a.startsWith('--scope='))
 const scope = scopeArg?.split('=')[1] ?? 'all'
@@ -221,8 +243,10 @@ function checkDeadExports() {
     exportMap.set(f, names)
   }
 
-  // Build import search corpus (all src/ + packages/ files; 2026-05-22 Phase 1 path migration)
-  const allSrc = [...globSync('src/**/*.{ts,tsx,mjs,js}'), ...globSync('packages/**/*.{ts,tsx,mjs,js}')]
+  // Build import search corpus(src/ + packages/ 的原始碼)。BL-799:用 git 認得的檔(追蹤 + 未忽略的新檔),不用整棵樹 glob ——
+  // glob 會讀到建過的 dist/,自己的產物裡有每一個匯出名,本機建過就少報(同一個 commit:沒建 145 筆、建過 76 筆)。
+  const allSrc = execSync('git ls-files -z --cached --others --exclude-standard -- src packages', { encoding: 'utf-8', maxBuffer: 256 * 1024 * 1024 })
+    .split('\0').filter((f) => /\.(?:tsx?|mjs|js)$/.test(f) && fs.existsSync(f))
   const corpus = allSrc.map((f) => ({ f, content: fs.readFileSync(f, 'utf-8') }))
 
   for (const [f, names] of exportMap.entries()) {

@@ -31,7 +31,7 @@ FAILED_TESTS=""
 
 run_hook() {
   local payload="$1"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -84,14 +84,14 @@ run_hook 'not-valid-json'
 expect_exit_0 "5. malformed JSON input → exit 0"
 
 # 6. valid empty transcript → exit 0
-TMP_TRANSCRIPT=$(mktemp)
+TMP_TRANSCRIPT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 echo '' > "$TMP_TRANSCRIPT"
 run_hook "{\"transcript_path\":\"$TMP_TRANSCRIPT\",\"session_id\":\"test\"}"
 rm -f "$TMP_TRANSCRIPT"
 expect_exit_0 "6. empty transcript file → exit 0"
 
 # 7. realistic Stop event payload → exit 0(R3 capture_metrics may write log file,but exit 0 invariant)
-TMP_TRANSCRIPT=$(mktemp)
+TMP_TRANSCRIPT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 cat > "$TMP_TRANSCRIPT" << 'EOF'
 {"type":"user","message":{"role":"user","content":"test"}}
 {"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"reply"}]}}
@@ -101,7 +101,7 @@ rm -f "$TMP_TRANSCRIPT"
 expect_exit_0 "7. realistic Stop event payload → exit 0"
 
 # 8. Provider-neutral metrics must consume registry-declared instruction/skill paths only.
-TMP_PROJECT=$(mktemp -d)
+TMP_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_PROJECT:-}" ] && [ -d "$TMP_PROJECT" ] || { echo "❌ mktemp -d failed(TMP_PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 mkdir -p "$TMP_PROJECT/.agents/skills/demo" "$TMP_PROJECT/.claude/skills"
 yes 'shared governance line' | head -601 > "$TMP_PROJECT/AGENTS.md"
@@ -124,7 +124,7 @@ fi
 rm -rf "$TMP_PROJECT"
 
 # 9. A new concrete provider needs registry fixture data,not a hook-code branch.
-TMP_PROJECT=$(mktemp -d)
+TMP_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_PROJECT:-}" ] && [ -d "$TMP_PROJECT" ] || { echo "❌ mktemp -d failed(TMP_PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 FIXTURE_CORPUS="$TMP_PROJECT/corpus"
 mkdir -p "$FIXTURE_CORPUS" "$TMP_PROJECT/.orion/workflows/demo"
@@ -163,7 +163,7 @@ fi
 rm -rf "$TMP_PROJECT"
 
 # 10. Without an adapter-provided runtime root and without telemetry opt-in, nothing is written.
-TMP_PROJECT=$(mktemp -d)
+TMP_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_PROJECT:-}" ] && [ -d "$TMP_PROJECT" ] || { echo "❌ mktemp -d failed(TMP_PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 mkdir -p "$TMP_PROJECT/.agents/skills/demo"
 printf '# shared\n' > "$TMP_PROJECT/AGENTS.md"
@@ -179,7 +179,7 @@ fi
 rm -rf "$TMP_PROJECT"
 
 # 11. A nested symlink cannot redirect any passive log outside Git runtime.
-TMP_PROJECT=$(mktemp -d)
+TMP_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_PROJECT:-}" ] && [ -d "$TMP_PROJECT" ] || { echo "❌ mktemp -d failed(TMP_PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 mkdir -p "$TMP_PROJECT/.agents/skills/demo" "$TMP_PROJECT/symlink-target"
 printf '# shared\n' > "$TMP_PROJECT/AGENTS.md"
@@ -203,7 +203,7 @@ rm -rf "$TMP_PROJECT"
 
 # 12–14:功能狀態 vs 遙測(_log-fire.sh「兩種寫入、兩道開關」)。adapter 一定設 GOVERNANCE_RUNTIME_ROOT,遙測預設關。
 passive_fixture() {
-  TMP_PROJECT=$(mktemp -d)
+  TMP_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   [ -n "${TMP_PROJECT:-}" ] && [ -d "$TMP_PROJECT" ] || { echo "❌ mktemp -d failed(TMP_PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
   mkdir -p "$TMP_PROJECT/.agents/skills/demo" "$TMP_PROJECT/scripts/tools"
   printf '# shared\n' > "$TMP_PROJECT/AGENTS.md"

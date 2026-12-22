@@ -2,7 +2,6 @@
  * @internal — DS-internal primitive module(2026-05-23 per `packages/design-system/ds-canonical/rules/ui-development.md` Public vs Internal canonical)。
  * end-user app 直接 import 無 functioning UI;由 Tabs / ChipGroup 等 DS 元件 wrap 消費 hook + helper components。
  */
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -77,7 +76,7 @@ interface BuildFadeMaskArgs {
   /**
    * 兩端被蓋住、要整段全透明的寬(數字 = px;字串 = CSS 長度,見 `OverflowReserve`)。淡出接在它後面、往內 `FADE_WIDTH`。
    * - Scroll 模式:傳 `ARROW_BUTTON_WIDTH_CSS`(箭頭實際寬,跟著密度),箭頭底下全透明、淡出從箭頭內緣開始,
-   *   避免「透明 button icon 跟 item 文字視覺打架」(Material 3 scrim 原理)
+   *   避免「透明 button icon 跟 item 文字視覺打架」
    * - Menu 模式:傳 0(或捲動容器外推出去、不該露字的那一段),沒有 arrow,fade 直接從容器邊緣開始
    */
   reserveArrowWidth?: OverflowReserve

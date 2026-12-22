@@ -1,12 +1,10 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 /**
  * DataTableColumnVisibilityPanel — Issue 3 primitive(2026-05-10)。
  *
  * 從 WithBulkActions story L868+(149 lines)+ RoadmapAllInOne(L1796+,53 lines)抽出 SSOT
  * primitive。Roadmap demo 跟 WithBulkActions 都用此 panel 開啟「欄位顯示」popover。
  *
- * **固定零件**(恆渲染,不靠傳不傳某個參數決定 —— M23(f);data-table.spec.md L4「欄位顯示面板的固定零件」,2026-11-15)
- * (對齊 Linear / Airtable / Notion / Material X-DataGrid 的 columnVisibility panel idiom):
+ * **固定零件**(恆渲染,不靠傳不傳某個參數決定 —— M23(f);data-table.spec.md L4「欄位顯示面板的固定零件」,2026-11-15):
  *   - 標題列:「恢復預設」(RotateCcw)+ ×
  *   - 搜尋(跨欄位 label match)—— 2026-11-15 前要另外傳 `searchable` 才有;`searchable` 已移除
  *   - 可拖曳排序的欄位列 + Eye / EyeOff 切換;Locked 欄位(`lockedIds`)顯 Lock icon,不可 toggle / 不可 drag
@@ -24,14 +22,13 @@
  * 「“是我寫範例時漏接了”為何可以漏接？這幾個面板不都是有很多地方是固定設計的「元件」嗎」
 
  *
- * **對齊**:Linear column-visibility-panel pattern / Material X-DataGrid `<GridColumnsPanel>`
- * / Airtable Field-config drawer。
  */
 
 import * as React from 'react'
 import { Eye, EyeOff, Search, RotateCcw } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { PopoverHeader, PopoverBody, PopoverFooter, PopoverTitle } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -142,7 +139,7 @@ export interface DataTableColumnVisibilityPanelProps extends React.HTMLAttribute
   /**
    * 產品設定的預設欄位順序(寫法同 `columnOrder`)。目前的順序與它不同 → 出現「恢復預設」,按下順序回到這一份。
    * 面板沒列的 id 略過、它沒寫到的欄照 `columns` 順序接在後面。
-   * 不傳 = `columns` 的定義順序(鎖定欄排最前)—— 同 AG Grid `resetColumnState` 回到欄位定義。
+   * 不傳 = `columns` 的定義順序(鎖定欄排最前),也就是回到欄位定義。
    * 不另設「不還原順序」開關(data-table.spec.md L4,【AI 推導 2026-11-15】)。
    */
   defaultColumnOrder?: string[]
@@ -191,7 +188,7 @@ function isPanelResetStateEqual(ids: readonly string[], a: PanelResetState, b: P
 
 /**
  * 預設順序(面板列出的那幾欄):產品給了 `defaultColumnOrder` 就照它(面板沒列的 id 略過、它沒寫到的欄照 `columns` 順序接在後面);
- * 沒給 = `columns` 的定義順序,鎖定欄排最前(同 AG Grid resetColumnState 回到欄位定義)。
+ * 沒給 = `columns` 的定義順序,鎖定欄排最前(回到欄位定義)。
  */
 function resolveDefaultColumnOrder(columnIds: readonly string[], locked: ReadonlySet<string>, defaultColumnOrder: readonly string[] | undefined): string[] {
   if (defaultColumnOrder) {
@@ -252,11 +249,9 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   const headerRef = React.useRef<HTMLDivElement>(null)
   // 面板根(拖曳中 Esc 的範圍 = 整個面板,見下方 SortableList escapeLayerElement):state 接,掛上後才有;同時交給 forwardRef
   const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
-  const panelRef = React.useCallback((el: HTMLDivElement | null) => {
+  const panelRef = useComposedRefs<HTMLDivElement>(React.useCallback((el: HTMLDivElement | null) => {
     setPanelElement(el)
-    if (typeof ref === 'function') ref(el)
-    else if (ref) ref.current = el
-  }, [ref])
+  }, []), ref)
   const bulk = usePanelBulkAction<PanelResetState>({
     value: current,
     isEqual: (a, b) => isPanelResetStateEqual(columnIds, a, b),

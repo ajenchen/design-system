@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Design System Audit 「本檔 = N-dim **registry SSOT**(N 以 `node scripts/tools/dispatch-audit-dims.mjs` 輸出為準,禁 hardcode」 sha:bbf69a7387aa
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Design System Audit 「本檔 = N-dim **registry SSOT**(N 以 `node scripts/tools/dispatch-audit-dims.mjs` 輸出為準,禁 hardcode」 sha:621b5a995f7b
+// @implements-reviewed 2026-12-22: design-system-audit/SKILL.md「Phase 4.5」的觸發條件少了「`@benchmark-unverified-blanket` count > 0」一條、總數 9 改 8(BL-025:整檔撤回已退場,這個數恆為 0),改後是「Trigger 條件(2026-05-17 加 4 條,共 8 條):registry-declared instruction budget 超標 / MEMORY 索引超過 `governance/memory/contract.json` 的 `maxIndexEntries` / 動 Meta-Pattern / hook-fires 6 月 0 fire / corrections > 10 / **audit-prompts.md coverage < 100%** / **new audit dim added 本次** / **hooks count >= canonical soft threshold**」;本檔守的維度數來源那句沒變,判定不用改
+// @implements-reviewed 2026-12-22: 第 39 項補一句不算手刻的兩種寫法(正本在 element-anatomy.spec.md,由 check_pattern_invariants.sh C.4 判),稽核編號與分派規則不變。
 // @implements-reviewed 2026-12-20: 第 54 項「BL-760 起 registry 只收 severity block」由範例寫入檢查攔截，稽核編號與分派方式不變。第 24 項「逐一比較同元件三層的讀者任務」也只調整檢閱內容。
 // @implements-reviewed 2026-12-20: 「逐一比較同元件三層的讀者任務」調整判讀方法，稽核編號與分派規則不變。
 // @implements-reviewed 2026-12-17: 第 39 列(Row-layout slot)加了第二種手刻寫法「或 `<span line-slot shrink-0>` slot wrapper」與一行高格子正本的指向(BL-612:C.4 認 line-slot);本處實作的是維數 registry 與分派清單,不讀列內文,判定不用改

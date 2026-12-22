@@ -19,8 +19,8 @@ FAIL=0
 FAILED_TESTS=""
 
 # Create temp transcript file(empty by default = no canonical read trace)
-TMP_TRANSCRIPT=$(mktemp)
-TMP_TRANSCRIPT_WITH_READ=$(mktemp)
+TMP_TRANSCRIPT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+TMP_TRANSCRIPT_WITH_READ=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 # Simulate canonical Grep tool_use in transcript
 cat > "$TMP_TRANSCRIPT_WITH_READ" <<'EOF'
 {"message":{"content":[{"type":"tool_use","name":"Grep","input":{"path":"packages/design-system/src/components/Sidebar/sidebar.stories.tsx"}}]}}
@@ -31,7 +31,7 @@ run_hook() {
   local payload
   payload=$(jq -n --arg fp "$file_path" --arg c "$content" --arg tp "$transcript" \
     '{hook_event_name: "PreToolUse", tool_name: "Write", tool_input: {file_path: $fp, content: $c}, transcript_path: $tp}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | GOVERNANCE_STATIC_REPLAY="$static_replay" bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -117,6 +117,24 @@ else
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - Test 7"
 fi
 
+# Test 7b/7c(2026-12-22 BL-715 (3)):沒有對話紀錄時,產品程式只要求高風險 primitive 帶標記;DS 自己的原始碼照舊全要(對照組 = Test 7 的 <Sidebar>)
+echo "Test 7b: static replay + 非高風險 primitive(Button / Tag)+ no marker → pass"
+run_hook "/some/apps/product/src/OrderActions.tsx" 'export const OrderActions = () => <div><Tag>Paid</Tag><Button>Refund</Button></div>' "" 1
+if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ]; then
+  echo "  PASS  Test 7b"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 7b (low-risk primitive still needs a marker;exit=$EXIT)"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - Test 7b"
+fi
+echo "Test 7c: static replay + DS 原始碼用 Button + no marker → block"
+run_hook "/some/packages/design-system/src/components/Notice/notice.tsx" 'export const Notice = () => <div><Button>Refund</Button></div>' "" 1
+if [ "$EXIT" = "2" ] && echo "$STDERR_TEXT" | grep -q "deterministic evidence missing"; then
+  echo "  PASS  Test 7c"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 7c (DS source scope shrank;exit=$EXIT)"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - Test 7c"
+fi
+
 # Test 8:the same static predicate accepts durable evidence in the source
 echo "Test 8: static replay + committed marker → pass"
 run_hook "/some/apps/product/src/App.tsx" "$CONTENT_WITH_MARKER" "" 1
@@ -194,7 +212,7 @@ else
 fi
 
 # ── Test 10–13(WP-05):M29 bypass 的稽核紀錄是功能狀態,遙測沒開也要寫;唯讀 / 沒有 adapter 照舊不寫 ──
-FIXTURE=$(mktemp -d)
+FIXTURE=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${FIXTURE:-}" ] && [ -d "$FIXTURE" ] || { echo "❌ mktemp -d failed(FIXTURE;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 FIXTURE="$(cd "$FIXTURE" && pwd -P)"
 trap 'rm -rf "$FIXTURE"' EXIT
@@ -214,7 +232,7 @@ run_bypass_case() {
   local payload
   payload=$(jq -n --arg fp "/some/apps/product/src/App.tsx" --arg c "$CONTENT" --arg tp "$BYPASS_TRANSCRIPT" \
     '{hook_event_name: "PreToolUse", tool_name: "Write", tool_input: {file_path: $fp, content: $c}, transcript_path: $tp}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | env GOVERNANCE_PROJECT_DIR="$FIXTURE" GOVERNANCE_STATIC_REPLAY=0 \
     GOVERNANCE_TELEMETRY_OPT_IN=0 GOVERNANCE_READ_ONLY=0 \
@@ -277,7 +295,7 @@ rm -f "$TMP_TRANSCRIPT" "$TMP_TRANSCRIPT_WITH_READ"
 
 # Test 14(2026-12-06,BL-153):產品登記過的共用層 packages/<名> 在範圍內;沒登記 = 不在範圍(對照組)
 echo "Test 14: 登記過的共用層 wrap <Sidebar> 無 canonical read → 擋;沒登記 → 放行"
-SHARED_PROJECT=$(mktemp -d)
+SHARED_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${SHARED_PROJECT:-}" ] && [ -d "$SHARED_PROJECT" ] || { echo "❌ mktemp -d failed(SHARED_PROJECT)" >&2; exit 1; }
 mkdir -p "$SHARED_PROJECT/packages/ui/src" "$SHARED_PROJECT/governance"
 export GOVERNANCE_PROJECT_DIR="$SHARED_PROJECT"
@@ -298,6 +316,64 @@ else
 fi
 unset GOVERNANCE_PROJECT_DIR
 rm -rf "$SHARED_PROJECT"
+
+# Test 15(BL-798):用 shell 讀規格也是讀;只提到路徑的指令不算
+check15() { # $1 名稱;$2 期望結束碼;$3(可省)= stdout / stderr 要含的字
+  if [ "$EXIT" = "$2" ] && { [ -z "${3:-}" ] || printf '%s%s' "$STDOUT_TEXT" "$STDERR_TEXT" | grep -qF "$3"; }; then
+    echo "  PASS  $1"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $1 (exit=$EXIT 期望 $2;out=${STDOUT_TEXT:0:200} err=${STDERR_TEXT:0:200})"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $1"
+  fi
+}
+SIB_TMP=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+[ -n "${SIB_TMP:-}" ] && [ -d "$SIB_TMP" ] || { echo "❌ mktemp -d failed(SIB_TMP)" >&2; exit 1; }
+SIB_TMP="$(cd "$SIB_TMP" && pwd -P)"
+tool_record() { jq -nc --arg n "$1" --argjson i "$2" '{type:"assistant",message:{role:"assistant",content:[{type:"tool_use",name:$n,input:$i}]}}'; }
+bash_record() { tool_record Bash "$(jq -nc --arg c "$1" '{command:$c}')"; }
+DS_TSX="/tmp/ds/packages/design-system/src/components/Button/button.tsx"
+bash_record "cd /tmp/ds && sed -n '1,80p' packages/design-system/src/components/Button/button.spec.md" > "$SIB_TMP/shell-read.jsonl"
+run_hook "$DS_TSX" "$CONTENT" "$SIB_TMP/shell-read.jsonl"
+check15 "Test 15a: 用 sed -n 讀過規格 → 放行" 0
+bash_record "git add packages/design-system/src/components/Button/button.spec.md" > "$SIB_TMP/shell-add.jsonl"
+run_hook "$DS_TSX" "$CONTENT" "$SIB_TMP/shell-add.jsonl"
+check15 "Test 15b: 只有 git add 提到規格路徑(沒讀)→ 擋" 2 "M29 DS Anchor Preflight"
+
+# Test 16(BL-798):副本裡寫檔經正式入口 —— 看「寫的人自己的」對話紀錄;先前這支在副本整支不跑
+SIB_REPO="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null)" || SIB_REPO=""
+SIB_GROUP=$(jq -r '.hooks.PreToolUse | to_entries[] | select(any(.value.hooks[]; .hook == "check_ds_anchor_preflight.sh")) | .key' "$SCRIPT_DIR/../registrations.json" 2>/dev/null) || SIB_GROUP=""
+if [ -n "$SIB_REPO" ] && [ -n "$SIB_GROUP" ] && SIB_REPO="$(cd "$SIB_REPO" && pwd -P)" && git clone -q --shared --no-checkout "$SIB_REPO" "$SIB_TMP/copy" 2>/dev/null; then
+  mkdir -p "$SIB_TMP/main/subagents"
+  tool_record Read '{"file_path":"/x/packages/design-system/src/components/Button/button.spec.md"}' > "$SIB_TMP/main.jsonl"
+  cp "$SIB_TMP/main.jsonl" "$SIB_TMP/main/subagents/agent-read0001.jsonl"
+  bash_record 'git status' > "$SIB_TMP/main/subagents/agent-noread01.jsonl"
+  run_copy_write() { # $1 = agent_id(空 = 不是子代理)
+    local payload out="$SIB_TMP/out" err="$SIB_TMP/err"
+    payload=$(jq -cn --arg fp "$SIB_TMP/copy/packages/design-system/src/components/Probe/probe.tsx" --arg c "$CONTENT" --arg tx "$SIB_TMP/main.jsonl" --arg a "$1" \
+      '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:$fp,content:$c},transcript_path:$tx,session_id:"bl798"} + (if $a == "" then {} else {agent_id:$a} end)')
+    EXIT=0
+    (cd "$SIB_REPO" && printf '%s' "$payload" | env -i HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" GOVERNANCE_READ_ONLY=1 \
+      node scripts/run-provider-hook.mjs --provider claude --event PreToolUse --group "$SIB_GROUP") > "$out" 2> "$err" || EXIT=$?
+    STDOUT_TEXT=$(cat "$out"); STDERR_TEXT=$(cat "$err")
+  }
+  # 同一組還有別的寫入閘(新建 tsx 缺檔頭等)會擋,所以看的是「這支有沒有判擋」,不看整組的結束碼
+  anchor_verdict() { # $1 名稱;$2 = blocked / quiet;$3(可省)= 另要出現的字
+    local got=quiet
+    printf '%s%s' "$STDOUT_TEXT" "$STDERR_TEXT" | grep -qF 'M29 DS Anchor Preflight' && got=blocked
+    [ "$got" = "$2" ] && EXIT=0 || EXIT="$got"
+    check15 "$1" 0 "${3:-}"
+  }
+  run_copy_write noread01
+  anchor_verdict "Test 16a: 子代理在副本寫 DS 元件、自己沒讀過規格(主 session 讀過不算)→ 擋" blocked
+  run_copy_write read0001
+  anchor_verdict "Test 16b: 同一次寫入、子代理自己讀過規格 → 這支不擋" quiet
+  run_copy_write ""
+  anchor_verdict "Test 16c: 不是子代理(主 session 直接寫副本)→ 看主 session 的紀錄,讀過 → 這支不擋" quiet
+  run_copy_write missing01
+  anchor_verdict "Test 16d: 找不到子代理的對話紀錄 → 照舊延後並通知,不猜" quiet "副本寫檔"
+else
+  echo "  FAIL  Test 16: 建不出副本(repo=${SIB_REPO:-無} group=${SIB_GROUP:-無})"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - Test 16"
+fi
+rm -rf "$SIB_TMP"
 
 echo ""
 echo "════ Results: $PASS PASS, $FAIL FAIL ════"

@@ -69,6 +69,7 @@ import {
   evaluateDsDevWarnings,
   loadDsDevWarningRegistry,
   loadAuditStates,
+  unmeasuredPages,
   auditTargets,
   parseA11yDebtBaseline,
   parseConsumerA11yArgs,
@@ -209,19 +210,23 @@ async function runNonWebAppDiscoveryProbe(fixtureRoot) {
   assert.match(mixed.text, /Skipped \(not web apps[^\n]*: agent, repo-health/, `skipped apps must be listed by name\n${mixed.text}`)
   assert.doesNotMatch(mixed.text, /invalid consumer build/, `a library-only app is not a broken build\n${mixed.text}`)
 
-  // 舊的 Vite 產品可能由部署端附聲明。只提醒，不新增 WCAG 欠債或擋下其他產品。
+  // BL-778:用 vite build 打包 DS 的 app,建出來的 dist 沒有第三方聲明(或外掛寫的那一份對不上已安裝的 DS)→ 一筆 third-party-notices 擋下;
+  // 沒有打包 DS 的 app、產品自製的聲明檔不判內容。登記進欠債清單(部署端另附聲明)後不擋。
   assert.doesNotMatch(mixed.text, /THIRD_PARTY_NOTICES/)
   writeFileSync(join(mixedDir, 'tasks', 'package.json'), JSON.stringify({
     dependencies: { '@qijenchen/design-system': 'latest' }, devDependencies: { vite: '6' }, scripts: { build: 'tsc -b && vite build' },
   }))
   const notices = join(mixedDir, 'tasks', 'dist', 'THIRD_PARTY_NOTICES.txt')
   const absent = await runDiscoveryProbe(mixedDir)
-  assert.equal(absent.status, 0, absent.text)
-  assert.match(absent.text, /tasks\/dist.*THIRD_PARTY_NOTICES/)
+  assert.equal(absent.status, 1, absent.text)
+  assert.match(absent.text, /third-party-notices[^\n]*not recorded/)
+  assert.match(absent.text, /tasks\/dist\/THIRD_PARTY_NOTICES\.txt 不存在或是空的[^\n]*thirdPartyNoticesPlugin/)
   writeFileSync(notices, '  ')
-  assert.match((await runDiscoveryProbe(mixedDir)).text, /THIRD_PARTY_NOTICES/)
+  assert.equal((await runDiscoveryProbe(mixedDir)).status, 1, '空的聲明檔 = 沒有聲明')
   writeFileSync(notices, 'fixture')
-  assert.doesNotMatch((await runDiscoveryProbe(mixedDir)).text, /THIRD_PARTY_NOTICES/)
+  const custom = await runDiscoveryProbe(mixedDir)
+  assert.equal(custom.status, 0, custom.text)
+  assert.doesNotMatch(custom.text, /third-party-notices/)
   const sourceDir = join(mixedDir, 'tasks', 'node_modules', '@qijenchen', 'design-system')
   mkdirSync(sourceDir, { recursive: true })
   writeFileSync(join(sourceDir, 'package.json'), JSON.stringify({ version: '1.0.0' }))
@@ -231,14 +236,17 @@ async function runNonWebAppDiscoveryProbe(fixtureRoot) {
   const generated = listed + '@qijenchen/design-system 1.0.0\nCopyright owner\nTerms\n'
   for (const text of [prefix, generated]) {
     writeFileSync(notices, text)
-    assert.doesNotMatch((await runDiscoveryProbe(mixedDir)).text, /THIRD_PARTY_NOTICES/)
+    const matched = await runDiscoveryProbe(mixedDir)
+    assert.equal(matched.status, 0, matched.text)
+    assert.doesNotMatch(matched.text, /third-party-notices/)
   }
   for (const text of [listed, generated.replaceAll('1.0.0', '0.9.0'), generated.slice(0, -4)]) {
     writeFileSync(notices, text)
     const mismatch = await runDiscoveryProbe(mixedDir)
-    assert.equal(mismatch.status, 0, mismatch.text)
+    assert.equal(mismatch.status, 1, mismatch.text)
     assert.match(mismatch.text, /THIRD_PARTY_NOTICES.*DS 1\.0\.0.*全文不符/)
   }
+  writeFileSync(notices, generated)
 
   // (2) 有入口卻沒建出來 = 建置壞了:照舊紅、點名,不得被當成「不是網頁 app」靜默略過(M37)
   const brokenDir = join(fixtureRoot, 'broken-apps')
@@ -1742,6 +1750,14 @@ async function runUiGeometryDecisionTable() {
     assert.equal(recorded.status, 0, recorded.text)
     const covered = await run({ auditUrl: async () => auditResult([], [], geometryAt(header48(56))) })
     assert.equal(covered.status, 0, covered.text)
+    // BL-734:綠燈也要說清楚沒量到哪裡。有沒有宣告狀態都印;建出來的其他頁點名
+    assert.match(covered.text, /本次只量入口頁，未宣告互動情境[^\n]*沒量到：這個 app 的其他頁面與網址\n/)
+    const pages = join(root, 'pages')
+    mkdirSync(join(pages, 'help'), { recursive: true })
+    for (const page of ['index.html', 'help/index.html', 'delivery.html', 'app.js']) writeFileSync(join(pages, page), '')
+    assert.match(unmeasuredPages(pages, 2), /入口頁與它打得開的 2 個宣告狀態。沒量到：這個 app 的其他頁面與網址，含建出來的 delivery\.html、help\/index\.html$/)
+    for (const page of ['a', 'b', 'c', 'd', 'e']) writeFileSync(join(pages, `${page}.html`), '')
+    assert.match(unmeasuredPages(pages, 0), /未宣告互動情境 \(audit-states\.json\)。.*、delivery\.html 等 7 個$/)
     const issue = (target) => ({ id: 'button-name', description: 'button name', nodes: [{ html: '<button>', target: [target] }] })
     const normal = [issue('#original')]
     const debt = await run({ auditUrl: async () => auditResult(normal), debt: { mode: 'record', by: 'fixture', reason: 'existing' } })

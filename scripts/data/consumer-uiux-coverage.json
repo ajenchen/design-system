@@ -259,8 +259,8 @@
       ],
       "gaps": [
         {
-          "what": "已檢查完整 CSS 宣告中的單一 hex、rgb、rgba。複合背景、其他色彩語法、主題入口與變數來源仍需驗證。",
-          "reason": "BL-713 照標題範圍(間距 / 字級 / 圓角)在 0.1.0-beta.168 結案,不含色值:packages/design-system/ds-canonical/hooks/lib/_css_utility_view.sh 只把 padding / margin / gap / font-size / border-radius 換成 utility,原生 color / background 寫死的色值照舊不擋;@apply bg-[#hex] 這一型 0.1.0-beta.168 起由 check_consumer_app_invariants.sh Pattern 8 判 .css 擋。接手項待協調者定(合回第 79 輪記在回報)",
+          "what": "已檢查完整 CSS 宣告中的單一 hex、rgb、rgba。複合背景、hsl 等其他色彩語法與變數來源仍需驗證。",
+          "reason": "整檔判時,一條宣告只寫一個 hex、rgb、rgba 色值會擋(check_consumer_app_invariants.sh Pattern 8,@apply bg-[#hex] 同一條)。剩下三種不擋:複合背景(一串裡混著圖片、漸層與顏色)、hsl 這類其他色彩寫法、值經變數帶進來(變數可能定義在別的檔)。",
           "defended": "partial",
           "screenProbe": "\\b(?:color|background(?:-color)?|border-color|fill|stroke)\\s*:",
           "probeFiles": "\\.css$"
@@ -313,7 +313,7 @@
       "gaps": [
         {
           "what": "已要求按元件規格對照狀態與動作。目的和後果仍需檢視，合法色彩用在錯誤語意並非都能自動判別。",
-          "item": "BL-717",
+          "reason": "用錯語意的是合法 token,要看動作的後果與狀態才判得出,文字檢查猜就會誤擋;產品改到畫面檔時,結束前收據要求逐類判 color-semantic-misuse(product-ui-audit references/audit-checks.md「判斷類逐類判」)。",
           "defended": "partial"
         }
       ],
@@ -503,7 +503,7 @@
       "gaps": [
         {
           "what": "已檢查直接匯入的浮層內容固定寫死 data-density。自訂包裝、props 轉傳及動態密度仍需驗證。",
-          "item": "BL-733",
+          "reason": "檢查認直接寫在 DS 浮層內容元件上的固定值;包裝元件、props 轉傳與執行期算出的密度不展開(猜就會誤擋),產品改到畫面檔時由結束前收據逐類判「(浮層密度)」(product-ui-audit references/audit-checks.md「判斷類逐類判」)。",
           "defended": "partial",
           "screenProbe": "\\bdata-density="
         }
@@ -566,7 +566,7 @@
           "ref": "lint:imports",
           "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
           "judge": "text",
-          "note": "欄位輔助函式中直接截斷的自訂 cell 與 InlineEdit 檢視態的日期格式化",
+          "note": "欄位輔助函式中直接截斷的自訂 cell、DS 標題列裡直接截斷的標題與 InlineEdit 檢視態的日期格式化",
           "covers": [
             "truncated-text",
             "data-table",
@@ -577,14 +577,14 @@
       ],
       "gaps": [
         {
-          "what": "已檢查 DS 欄位輔助函式中直接寫 truncate 的自訂格。自組標題、其他欄位寫法及實際截斷後能否讀取全文仍需驗證。",
-          "item": "BL-733",
+          "what": "已檢查 DS 欄位輔助函式中的自訂格與七種 DS 標題列(ChromeHeader、SurfaceHeader、DialogHeader、DialogPaneHeader、SheetHeader、PopoverHeader、Toolbar)裡直接寫 truncate 的標題。手刻標題列、其他欄位寫法及實際截斷後能否讀取全文仍需驗證。",
+          "reason": "手刻的 <header> / <div> 標題列沒有元件記號,文字檢查判不出;其他截字沒有單一固定寫法可認,截斷後讀不讀得到全文要看畫面。產品改到畫面檔時由結束前收據逐類判「(截字)」(product-ui-audit references/audit-checks.md「判斷類逐類判」)。",
           "defended": "partial",
           "screenProbe": "\\btruncate\\b|\\bline-clamp-\\d"
         },
         {
           "what": "已檢查 InlineEdit 的 renderRead 直接回傳原生日期、Intl 日期或 DS formatDate 的文字，含可辨認的條件分支及兩端日期區間。外部回呼、動態選項、複雜組合與實際畫面仍需驗證。",
-          "item": "BL-733",
+          "reason": "renderRead 直接回傳的日期文字與可辨認的條件分支會擋;外部回呼、動態選項與跨檔組字不展開(猜就會誤擋),產品改到畫面檔時由結束前收據逐類判「(日期格式)」(product-ui-audit references/audit-checks.md「判斷類逐類判」)。",
           "defended": "partial",
           "screenProbe": "\\btoLocale(?:Date|Time)?String\\(|Intl\\.(?:DateTimeFormat|NumberFormat)"
         }
@@ -768,13 +768,13 @@
       "gaps": [
         {
           "what": "逐類判已要求對照使用情境與近似元件。報告的檔案範圍可核對，選擇是否正確仍需檢視實際任務和行為。",
-          "item": "BL-717",
+          "reason": "選哪個元件要看使用者的任務與後續操作,文字檢查判不出;產品改到畫面檔時,結束前收據要求逐類判「(元件選擇)」,對照元件規格的「何時用」「何時不用」「禁止事項」(product-ui-audit references/audit-checks.md「判斷類逐類判」)。",
           "defended": "partial",
           "screenProbe": "<(?:DS\\.)?[A-Z][A-Za-z]+[\\s/>]"
         },
         {
-          "what": "已驗證 @story-baseline 的檔案和匯出存在。引用適切性、要求標記的範圍與實際畫面是否相符仍需判讀。",
-          "item": "BL-715",
+          "what": "已驗證 @story-baseline 的檔案和匯出存在,標記只向高風險 primitive 要求。引用的範例合不合用、畫面像不像仍需判讀,由層 2 的靜態檢查與 product-ui-audit 補。",
+          "reason": "合不合用要看實際任務,靜態檢查判不出;BL-715 已把可機器判的部分做完。",
           "defended": "partial",
           "screenProbe": "@story-baseline"
         }
@@ -827,7 +827,7 @@
           "ref": "lint:imports",
           "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
           "judge": "text",
-          "note": "同一 DS 動作區直接並列兩顆明寫 primary 的 Button",
+          "note": "同一 DS 動作區(頁尾、批次動作列、標題列、Toolbar)並列兩顆明寫 primary 的 Button",
           "covers": [
             "button"
           ]
@@ -835,8 +835,8 @@
       ],
       "gaps": [
         {
-          "what": "已檢查同一 DS 頁尾和批次動作列直接並列的 primary。自組標題列、包裝元件、條件共存和動態參數仍需驗證。",
-          "item": "BL-733",
+          "what": "已檢查同一個 DS 頁尾、批次動作列或 DS 標題列(含 Toolbar)裡並列的 primary,中間隔一般排版外層也算。手刻標題列、包裝元件、條件共存和動態參數仍需驗證。",
+          "reason": "手刻的 <header> / <div> 標題列沒有元件記號,互斥條件、只在某個寬度出現的那一份與動態 variant 要跑起來才知道同時出現幾個。產品改到畫面檔時由結束前收據逐類判「(主要動作)」(product-ui-audit references/audit-checks.md「判斷類逐類判」)。",
           "defended": "partial",
           "screenProbe": "variant=[\"']primary[\"']"
         }
@@ -921,7 +921,7 @@
       "gaps": [
         {
           "what": "已量 returnFocus 的對話框與明列工具列的 Tab、Shift+Tab、ArrowRight。右移成功且兩個按鈕的方向鍵都由該工具列處理時，再量 ArrowLeft 返回。巢狀元件自行處理的方向鍵、跨區鍵序與捷徑仍需驗證。",
-          "item": "BL-722",
+          "reason": "哪些元素承諾了哪一種鍵盤行為只有產品知道:在 audit-states.json 明列的工具列與對話框會實際按鍵量,沒列的不猜(按下去可能觸發真的動作);選單的快捷鍵提示要產品自己綁鍵,寫在 dropdown-menu.spec.md「快捷鍵提示 API」。",
           "defended": "partial",
           "screenProbe": "\\bonKeyDown=|\\btabIndex=|addEventListener\\(\\s*['\"]key"
         }
@@ -987,9 +987,14 @@
       "gaps": [
         {
           "what": "已可重播 audit-states.json 明列的單步與巢狀路徑。未宣告的狀態、跨區域流程及缺少相容瀏覽器的環境不算實測。",
-          "item": "BL-734",
+          "reason": "點哪一顆會打開什麼、能不能安全地點只有產品知道:audit-states.json 明列的狀態(含巢狀路徑)會重播並量 axe 與 UI 幾何;沒列的不猜著點,audit:a11y 每次印出入口頁有幾個浮層觸發器未列、以及沒有瀏覽器時沒量到什麼。",
           "defended": "partial",
           "screenProbe": "<(?:Dialog|Sheet|Popover|DropdownMenu|Tabs|Drawer|HoverCard)\\b"
+        },
+        {
+          "what": "入口頁以外的頁面與網址沒有逐頁打開,axe 與 UI 幾何都沒量。產品目前沒有一份頁面清單可照著開;audit:a11y 每次都印出這塊沒量到,建出來的其他 html 會點名。",
+          "item": "BL-734",
+          "defended": "none"
         }
       ],
       "screenProbe": "\\baria-[a-z]+=|<(?:Button|IconButton|Input|Select|Checkbox|Switch|Link)\\b"
@@ -1199,7 +1204,7 @@
       "gaps": [
         {
           "what": "已檢查部分 asChild 列的明確圖示尺寸。產品自組列、動態尺寸和其他圖示來源仍需驗證。",
-          "item": "BL-733",
+          "reason": "DS 列的 asChild 子節點裡明寫的圖示尺寸會擋;產品自組的列沒有元件記號,圖示來源與執行期尺寸不展開,產品改到畫面檔時由結束前收據逐類判「(圖示尺寸)」(product-ui-audit references/audit-checks.md「判斷類逐類判」)。",
           "defended": "partial",
           "screenProbe": "<(?!Avatar|ItemAvatar|CircularProgress)[A-Z][A-Za-z]*\\b[^>]*(?:\\bsize=\\{\\d+\\}|className=[\"'][^\"']*\\bsize-\\d)"
         }

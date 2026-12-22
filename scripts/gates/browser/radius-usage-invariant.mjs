@@ -286,7 +286,7 @@ async function realBuildControls(server, contract, entries) {
 //         篩選條件列最後一欄到刪除鈕、頁首標題到按鈕(gap-2、沒補外距);每一格要指名這一列,量到的距離 = 造的距離
 //   綠格:同樣寫法間距 16、共用一個畫出來的外框(對話輸入列)、拼成一條的相連組、頁首標題補了外距、不在 B 家族頁首的標題(不量)
 // 欄位外框照 DS 的 Input:[data-field-mode] 帶框線與 4px 圓角,input 本身無框。
-export const SHAPE_CSS = ':root{--field-height-sm:28px;--layout-space-loose:16px;--elevation-200:0 1px 2px rgba(0,0,0,.2);--elevation-200-hover:0 2px 4px rgba(0,0,0,.2);--elevation-100:0 1px 1px rgba(0,0,0,.12);--chrome-header-height:48px}'
+export const SHAPE_CSS = ':root{--field-height-xs:24px;--field-height-sm:28px;--layout-space-loose:16px;--elevation-200:0 1px 2px rgba(0,0,0,.2);--elevation-200-hover:0 2px 4px rgba(0,0,0,.2);--elevation-100:0 1px 1px rgba(0,0,0,.12);--chrome-header-height:48px}'
   + 'body{font:14px sans-serif;margin:0}.row{display:flex;align-items:center;width:900px;margin:8px 0}'
   + '[data-field-mode]{display:flex;border:1px solid #888;border-radius:4px;height:32px}[data-field-mode] input{border:0;outline:0;width:200px}button{height:32px}header button{height:var(--field-height-sm)}'
 const FIELD = '<div data-field-mode="edit"><input type="search" placeholder="搜尋任務"></div>'
@@ -359,6 +359,7 @@ export async function shapeTable(contract) {
         </style><header data-slot="chrome-header" style="height:${header}px">
           <button style="height:${red ? 32 : 28}px">新增任務</button>
           <button role="tab">清單</button><button><span data-avatar-size="24">帳號</span></button>
+          <button style="all:unset;display:flex;height:24px">專案討論</button><button style="all:unset;display:grid;height:16px;width:16px">改名</button>
         </header>
         <button data-sidebar="menu-button" data-sidebar-size="md" style="height:${row}px">收件匣</button>
         <div class="row" style="gap:${gap}px">${FIELD}<button>新增</button></div>`)
@@ -377,6 +378,14 @@ export async function shapeTable(contract) {
           bad.push(`[④ ${id}] 量值 ${value}px、基準 ${token}px 應${red ? '擋下' : '放行'}，量到 ${j.counts[id]} 筆，違規 ${JSON.stringify(hits)}`)
         }
       }
+    }
+    // 可點的標題、行內動作鈕不量(上面那兩顆,計數仍是 1);同一顆被撐高,或變成有內距的鈕,就要量到並紅
+    for (const [what, style] of [['沒有盒子但撐高到 32px', 'height:32px'], ['24px 但有內距', 'height:24px;box-sizing:border-box;padding:0 8px']]) {
+      await page.setContent(`<!doctype html><style>:root{--chrome-header-height:48px;--field-height-xs:24px;--field-height-sm:28px;--field-height-md:32px;--field-height-lg:36px;--layout-space-loose:16px}</style>
+        <header data-slot="chrome-header" style="height:48px"><button style="all:unset;display:flex;${style}">專案討論</button></header>`)
+      const j = judgeUiGeometry(await page.evaluate(PROBE, contract), contract)
+      const hits = j.violations.filter((v) => v.id === 'chrome-header-control-height')
+      if (j.counts['chrome-header-control-height'] !== 1 || hits.length !== 1) bad.push(`[④ 頁首控件 ${what}] 應量到 1 個並擋下,量到 ${j.counts['chrome-header-control-height']} 個、違規 ${hits.length}`)
     }
     for (const [what, html, redGap, wantCount] of SHAPE_TABLE) {
       await page.setContent(`<!doctype html><html><head><style>${SHAPE_CSS}</style></head><body>${html}</body></html>`)

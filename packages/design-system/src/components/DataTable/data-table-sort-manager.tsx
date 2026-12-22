@@ -1,10 +1,10 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // same-row-mixed-allow: header chrome corner buttons(refresh/close)跟 row inline actions(drag/trash)不在同 row
 import * as React from 'react'
 import { Plus, Trash2, X as XIcon, RotateCcw, GripVertical } from 'lucide-react'
 import type { ColumnDef, RowData, SortingState } from '@tanstack/react-table'
 import type { DataTableFeatures } from './lib/table-features'
 import { cn } from '@/lib/utils'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { dragHandleCursorClass } from '@/design-system/lib/drag-visual'
 import { useSortableListItem } from '@/design-system/lib/drag-sortable-list'
 import { SortableList } from '@/design-system/components/SortableList/sortable-list'
@@ -27,7 +27,7 @@ export { DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS }
 export type { DataTableSortManagerLabels }
 
 /**
- * DataTableSortManager — Notion-style 多欄排序管理 panel
+ * DataTableSortManager — 多欄排序管理 panel
  *
  * 對齊 ref/進階篩選/sort.png 設計:
  *   Header(title + 恢復預設 + close)/ list(field + direction + delete + reorder)/
@@ -132,11 +132,9 @@ function DataTableSortManagerInner<TData extends RowData>({
   const dismissRef = React.useRef<HTMLButtonElement>(null)
   // 面板根(拖曳中 Esc 的範圍 = 整個面板,見下方 SortableList escapeLayerElement):state 接,掛上後才有;同時交給 forwardRef
   const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
-  const panelRef = React.useCallback((el: HTMLDivElement | null) => {
+  const panelRef = useComposedRefs<HTMLDivElement>(React.useCallback((el: HTMLDivElement | null) => {
     setPanelElement(el)
-    if (typeof ref === 'function') ref(el)
-    else if (ref) ref.current = el
-  }, [ref])
+  }, []), ref)
   const bulk = usePanelBulkAction({
     value: sorting,
     isEqual: isSortingEqual,
@@ -269,7 +267,7 @@ export const DataTableSortManager = React.forwardRef(DataTableSortManagerInner) 
 ) => React.ReactElement
 ;(DataTableSortManager as { displayName?: string }).displayName = 'DataTableSortManager'
 
-// SortRow:DnD-enabled row。GripVertical 為 drag listener handle(對齊 Notion / Airtable 拖曳 idiom)。
+// SortRow:DnD-enabled row。GripVertical 為 drag listener handle。
 function SortRow({
   sort, labels, optionsForRow, directionOptions, onChangeId, onChangeDir, onRemove,
 }: {

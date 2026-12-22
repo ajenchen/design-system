@@ -129,6 +129,8 @@ SHADCN_ALIASES=$(jq -er --arg owner "$CANONICAL_REGISTRY_OWNER" '
 # 逐行豁免(2026-11-27 r72;以前這條沒有任何出口):用到別名的每一行,同一行或上一行寫
 # `@shadcn-alias-ok: <理由>`(冒號後至少 8 個字,與本檔 has_rationale 同一個門檻)。判定照舊用去註解後的 BODY;
 # 豁免要「每一個用到該別名的程式行」都有標記才算,一行沒有就照擋(只出現在行尾註解、沒有程式行 = 不算豁免,照舊擋)。
+MARKED=$(governance_real_markers "$(cat "$FILE_PATH")") \
+  || governance_hook_integrity_fail 'consumer quality exemption marker scan failed'
 CODE_MASKED=$(governance_mask_comments < "$FILE_PATH") \
   || governance_hook_integrity_fail 'consumer quality alias comment mask failed'
 # BL-626:整份名單逐行驗證。grep -F 將換行分隔的字串逐項搜尋,只省去全文沒有任何別名時的逐項掃描。
@@ -141,8 +143,8 @@ fi
 if grep -Fq -- "$SHADCN_ALIASES" <<< "$BODY"; then
   while IFS= read -r ALIAS; do
     if grep -Eq "(^|[^A-Za-z0-9_-])${ALIAS}([^A-Za-z0-9_-]|$)" <<<"$BODY"; then
-      ALIAS_EXEMPT=$(ORIG_PATH="$FILE_PATH" ALIAS_NAME="$ALIAS" perl -e '
-        open(my $fh, "<", $ENV{ORIG_PATH}) or exit 3;
+      ALIAS_EXEMPT=$(ALIAS_NAME="$ALIAS" perl -e '
+        open(my $fh, "<&=", 5) or exit 3;
         my @orig = <$fh>; close $fh;
         my @masked = split /\n/, do { local $/; my $m = <STDIN>; defined $m ? $m : "" }, -1;
         my $alias = quotemeta $ENV{ALIAS_NAME};
@@ -155,7 +157,7 @@ if grep -Fq -- "$SHADCN_ALIASES" <<< "$BODY"; then
           $all = 0 unless $orig[$i] =~ $ok || ($i > 0 && $orig[$i - 1] =~ $ok);
         }
         print(($seen && $all) ? "exempt" : "");
-      ' <<< "$CODE_MASKED" 2>/dev/null) || governance_hook_integrity_fail 'consumer quality alias exemption parser failed'
+      ' <<< "$CODE_MASKED" 5<<< "$MARKED" 2>/dev/null) || governance_hook_integrity_fail 'consumer quality alias exemption parser failed'
       [ "$ALIAS_EXEMPT" = exempt ] \
         || add_violation "shadcn compatibility alias ${ALIAS}; consume the direct design-system semantic token(真有理由:那一行或上一行寫 // @shadcn-alias-ok: <至少 8 個字的理由>)"
     elif [ "$?" -ne 1 ]; then
@@ -168,7 +170,9 @@ fi
 
 # TypeScript escape hatch requires a concrete rationale on the same or immediately preceding line.
 # 2026-11-27(上游判定 E16 + E14 (1)):`any` 對遮罩後的行判(行尾 //、{/* … */} 裡的字不算),any-allow 豁免仍對原文判。
-ANY_HITS=$(ORIG_PATH="$FILE_PATH" perl -e '
+# 遮罩後沒有 any 這三個字母就一定沒有命中,不開 perl(BL-626;下面 STRUCTURE / OVERLAY / RAW_ROW 同法:先比對該條一定要有的字)。
+ANY_HITS=''
+[[ "$CODE_MASKED" != *any* ]] || ANY_HITS=$(ORIG_PATH="$FILE_PATH" perl -e '
   open(my $fh, "<", $ENV{ORIG_PATH}) or exit 3;
   my @orig = <$fh>; close $fh;
   my @masked = split /\n/, do { local $/; my $m = <STDIN>; defined $m ? $m : "" }, -1;
@@ -220,7 +224,8 @@ if quality_body_contains 'border-divider' && quality_body_contains 'px-[var(--la
     fi
   done
 fi
-OVERLAY=$(printf '%s' "$OVERLAY_BODY" | perl -0777 -ne 'print "hit" if /<div\b[^>]*className="(?=[^"]*px-\[var\(--layout-space-loose\)\])(?=[^"]*border-(?:b|t))(?=[^"]*border-divider)[^"]*"/s') \
+OVERLAY=''
+! quality_body_contains 'border-divider' || OVERLAY=$(printf '%s' "$OVERLAY_BODY" | perl -0777 -ne 'print "hit" if /<div\b[^>]*className="(?=[^"]*px-\[var\(--layout-space-loose\)\])(?=[^"]*border-(?:b|t))(?=[^"]*border-divider)[^"]*"/s') \
   || governance_hook_integrity_fail 'consumer quality overlay parser failed'
 if [ -n "$OVERLAY" ] && ! has_rationale 'overlay-handcraft-allow'; then
   add_violation 'hand-crafted overlay chrome; consume Popover/Dialog/Sheet/Surface header/body/footer primitives(頁面內不可關閉的有框區塊標頭不在此限:直接寫在 rounded-md + border 區塊最上方、不在浮層裡,由你用 typography + token + item anatomy 自組,見 header-canonical.spec.md「何時不用」;真有理由:檔內寫 // @overlay-handcraft-allow: <至少 8 個字的理由>)'
@@ -228,7 +233,8 @@ fi
 
 # 滑過底色認任何 `-hover` 配對 token(2026-09-25;color.spec.md「Hover 換色配對總則」:有自己靜止底色的列換成那個底自己的 -hover,
 # 只認 `hover:bg-neutral-hover` 會漏掉用 --secondary-hover / --surface-strong-hover 等配對 token 的手刻列)
-RAW_ROW=$(printf '%s' "$BODY" | perl -0777 -ne 'print "hit" if /<div\b[^>]*className="(?=[^"]*\bflex\b)(?=[^"]*\bgap-[12]\b)(?=[^"]*px-\[var\(--layout-space-loose\)\])(?=[^"]*hover:!?bg-(?:\[var\(--)?[a-z0-9-]+-hover\b)(?=[^"]*rounded)[^"]*"/s') \
+RAW_ROW=''
+! quality_body_contains 'px-[var(--layout-space-loose)]' || RAW_ROW=$(printf '%s' "$BODY" | perl -0777 -ne 'print "hit" if /<div\b[^>]*className="(?=[^"]*\bflex\b)(?=[^"]*\bgap-[12]\b)(?=[^"]*px-\[var\(--layout-space-loose\)\])(?=[^"]*hover:!?bg-(?:\[var\(--)?[a-z0-9-]+-hover\b)(?=[^"]*rounded)[^"]*"/s') \
   || governance_hook_integrity_fail 'consumer quality row parser failed'
 if [ -n "$RAW_ROW" ] && ! has_rationale 'menu-item-handcraft-allow'; then
   add_violation 'hand-crafted MenuItem-like row; consume the DS row/menu primitive(真有理由:檔內寫 // @menu-item-handcraft-allow: <至少 8 個字的理由>)'
@@ -271,7 +277,9 @@ fi
 #     duplicate 語義違規與 primitive 來源無關。
 # 帳號及雙欄共用一次 Python，仍逐檔驗證執行結果。兩者的註解處理不同，不能共用遮罩。
 # Bash 變數不含 NUL，以它分隔兩份原輸入。保留原本 here-string 給第二份的結尾換行。
-STRUCTURE=$(printf '%s\0%s\n' "$BODY" "$CODE_MASKED" | ORIG_PATH="$FILE_PATH" python3 -c '
+STRUCTURE='OK:'
+[[ "$BODY" != *SidebarFooter* && "$CODE_MASKED" != *-1/2* && "$CODE_MASKED" != *grid-cols-* ]] \
+  || STRUCTURE=$(printf '%s\0%s\n' "$BODY" "$CODE_MASKED" | python3 -S -c '
 import bisect, os, re, sys
 content, masked = sys.stdin.read().split("\0")
 account = re.compile(r"[Aa]ccount|[Ll]og\s?-?[Oo]ut|LogOut|[Ss]ign\s?-?[Oo]ut|SignOut|登出|個人資料|帳號")
@@ -296,7 +304,7 @@ print("DUP:" if header_account and footer_user and not multi_mode else "OK:", en
 #       父子靠開 / 關標籤配對(不跨 .map 回呼推算執行期的筆數:回呼裡只寫一個 w-1/2 元素不判 —— 認不出會有幾筆)。
 # 豁免:那一行或上一行(B 另認父元素那一行與它上一行)寫 `@columns-allow: <至少 8 個字的理由>`。
 # 零誤判界線:DS apps/template/src 實測 0 筆(2026-12-19);錨例 = 下游通知規則卡片(BL-724 evidence[0])兩個 w-1/2 → 擋。
-with open(os.environ["ORIG_PATH"], encoding="utf-8", errors="replace") as fh:
+with os.fdopen(5, encoding="utf-8", errors="replace") as fh:
     original = fh.read()
 half = re.compile(r"(?<![\w:/\[\]!-])!?(?:w|basis)-1/2(?![\w/-])")
 two = re.compile(r"(?<![\w:/\[\]!-])!?grid-cols-(?:2|\[(?:1fr_1fr|repeat\(2,[^\]\s\"\x27`]*\)|minmax\(0,1fr\)_minmax\(0,1fr\))\])(?![\w\[-])")
@@ -378,7 +386,7 @@ for m in two.finditer(masked):
     if allowed([line_of(m.start())]): continue
     hits.append("L%d %s 沒有窄寬退路" % (line_of(m.start()) + 1, m.group(0)))
 print(" | ".join(hits[:5]))
-' 2>/dev/null) \
+' 5<<< "$MARKED" 2>/dev/null) \
   || governance_hook_integrity_fail 'consumer quality account/columns scanner failed'
 case "$STRUCTURE" in
   DUP:*|OK:*) ACCOUNT_DUP=${STRUCTURE%%:*}; HALVES=${STRUCTURE#*:} ;;

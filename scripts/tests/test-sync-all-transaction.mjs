@@ -886,7 +886,8 @@ try {
   const providerCliExecutionMarker = join(temp, 'provider-cli-executed.txt')
   const providerCliPoisonSecret = 'PROVIDER-CLI-SYNC-SECRET-MUST-NOT-BE-READ'
   const baseEnv = {
-    ...process.env,
+    // 機器自己的代理變數不帶進來:正式程式會照規則轉送它,假 npm 的封閉環境就拒收(雲端容器有設代理,CI 沒有)。轉送規則另有測試
+    ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(https?|all|no)_proxy$/i.test(name))),
     PATH: `${fakeBin}:${process.env.PATH}`,
     NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --import=${fakeFetch}`.trim(),
     FAKE_DS_PACKAGE: dsPackage,

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 代理花費讀回(BL-313;work-process.md「合回點」每個合回點記一次實測的寫入者)。
-// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果」 sha:3a69dde4e80f
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果」 sha:cb2492b9eccb
 // @implements-reviewed 2026-12-08: 「合回點」v13 加了「各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿」一段(BL-321,判定在 merge-point.mjs);本檔負責的「每個合回點記一次實測」那一句沒變,判定不用改
 // @implements-reviewed 2026-12-09: 「合回點」v14 把「CI 每個 PR 都跑全套」改成「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」(BL-340);本檔負責的「每個合回點記一次實測」那一句沒變,判定不用改
 // @implements-reviewed 2026-12-11: 「合回點」v15 只在每版目標覆蓋核對那一段加「另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一」(BL-421);本檔負責的「每個合回點記一次實測」那一句沒變,判定不改。
@@ -15,6 +15,7 @@
 // @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 2(0.1.0-beta.168 wp21)「合回點」第一句括號裡改成「便宜的門檻與總量上限同」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
 // @implements-reviewed 2026-12-20: 住處「v24(2026-12-20)」只改「合回點」每版目標覆蓋核對那一句(拿掉「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」,改「由沒參與這一版規劃的模型做(不指定是哪一個)」、「從同檔 goals[]」改「從 `governance/backlog/goal-coverage.json` goals[]」,BL-753 ①);本檔宣告的「每個合回點記一次實測」字沒變、意思沒變,判定不用改
 // @implements-reviewed 2026-12-20: 住處「v25(2026-12-20)」(0.1.0-beta.168 goal 包,BL-719)只在「合回點」每版目標覆蓋核對那一段把「沒有這一版的紀錄 → `release:auto` 合併前停」改成「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」,版本紀錄加 v25 一列(證據 governance/planning/2026-12-19-work-process-evidence-bl719.md);本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
+// @implements-reviewed 2026-12-22: 住處「v28(2026-12-22)」「合回點」只在每版目標覆蓋核對那一句加「用 `GOVERNANCE_FULL_OUTPUT=1 npm run release:status` 讀完整輸出」(BL-523 (3));本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
 // 檢查的帳(BL-338):
 // @implements-reviewed 2026-12-15: 「檢查的帳」這版加了「不滿 10 次往前逐版加總」與「退場的結束前檢查記 retiredIn」(BL-338,defense-health 落地);本檔負責的「讀數由本檔 --record 與 defense-health 算、讀不到 = 量不到」那一句沒變,判定不用改
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由 `scripts/tools/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0」 sha:510710efeb16
@@ -54,7 +55,7 @@
 // 1208 次擋下認得出 1178 次)。擋下後那一步(preToolOutcomeFor,與結束前檢查擋下帳同一套「下一輪做了什麼」判法):同工具同對象 = retried、
 // 換工具做同一件事 = switched、做別的 = acted、只有文字 = rewordOnly、沒回覆 = noReply;花費 = 擋下後到第一個工具呼叫為止的回覆。
 // 記進帳本 packages[].preToolStops 與 coordinator.preToolStops = { <hook 名>: { blocks, retried, switched, acted, rewordOnly, noReply, fresh } }
-//(preToolStopsProblems 驗;舊筆沒有 = 量不到)。讀者那一半(rule-placement.md「檢查的帳」的真擋 / 誤擋判讀)由 readers 包接。
+//(preToolStopsProblems 驗;舊筆沒有 = 量不到)。讀者 = scripts/lib/defense-health.mjs preToolStopReading(去重後每支擋下後做了什麼,名單交 /knowledge-prune D2;該不該擋帳本分不出)。
 // M37:要保證的是「擋下後交付物真的變好」,retried 只知道「改了輸入再試」、改的是實質還是說法量不到 —— 是下限,不是誤擋率本身。
 // BL-595:M13(該不該問)擋下後記「補了東西」要看交付物 —— 回覆寫出的出處檔在擋下後真的被讀 / 搜 / 改過(checkedCitedFiles),只補一行出處 = 只改說法。
 // 每包的 BL 編號 = 派工 prompt 裡 `backlog.mjs --brief BL-… ` 列的編號(派工單的規格基準,BRIEF-COMMON);沒有那一行才取 prompt 開頭的 BL 編號;
@@ -131,6 +132,7 @@
 //   lib/defense-health.mjs countLedgerReadings 靠它判「同一份紀錄記了好幾筆」(累計讀數只算最後一筆、各工作階段相加),花費與擋下數同一支判斷。
 //   選記識別而不是改成只記增量(since 接上一筆):同一份紀錄的累計讀數後一筆包住前一筆,讀者自己就能去重,窗怎麼切都不會漏;
 //   只記增量要寫入者先知道上一筆是不是同一份紀錄(還是要識別),而且窗沒接好就漏算或重算、事後查不出。
+//   給了 --since、但它之前一則回覆都沒有 → since 記成空(wholeSince;BL-338):帳本裡帶 since 的第一筆 = 開頭有一段沒讀到,讀者整版判量不到。
 //   舊紀錄補識別(不得手打):node scripts/tools/agent-token-readback.mjs --fill-sessions --sessions-dir=<對話紀錄資料夾>[,<資料夾>…] [--version=<版號>] [--dry-run]
 //   —— 帳本裡協調者有讀數、沒有 session 的每一筆,用 --record 同一支累加器在每一份主 session 紀錄重算(窗 = 那一筆的 since 到 until,
 //   沒有 until = 記帳時間 at),四項 token 逐字相等的恰好一份才補;沒有或不只一份 → 不補、印出來(讀者記量不到,不當成 0)。
@@ -684,6 +686,7 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
   const order = []
   let inherited = 0
   let outside = 0
+  let beforeSince = 0
   const inheritedIds = new Set()
   let ownFirstAt = null
   let ownLastAt = null
@@ -723,7 +726,7 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
     add(entry) {
       if (!entry) return
       if (entry.kind === 'prompt' && prompt === null) prompt = entry.text
-      if (entry.at && !inWindow(entry.at)) { if (entry.kind === 'usage') outside += 1 }
+      if (entry.at && !inWindow(entry.at)) { if (entry.kind === 'usage') { outside += 1; if (sinceMs !== null && Date.parse(entry.at) < sinceMs) beforeSince += 1 } }
       if (!entry.at || !inWindow(entry.at)) return
       if (entry.kind === 'pretool-block') {
         // fork 抄來的父代理歷史裡的擋下:別份紀錄已記過,跳過
@@ -833,10 +836,26 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
         outcome: preToolOutcomeFor({ tool: event.tool, target: event.target }, event.next, event.text),
         fresh: [...event.replies].reduce((sum, id) => { const usage = byId.get(id)?.usage; return usage ? sum + usage.input + usage.output + usage.cacheWrite : sum }, 0),
       }))
-      return { replies: byId.size, inherited, outside, tokens, models: [...models].sort(), firstAt: from, lastAt: to, wallMinutes, prompt, touched: [...touched].sort(), skillRuns: skillRuns.map(({ closed, ...run }) => finishTokens(run)), stops: summarizeStops(stopEvents), preToolStops: summarizePreToolStops(preToolEvents), contextParts: { contexts, fixedLoad: { ...fixedLoad }, hooks, toolCalls: toolCalls.size } }
+      return { replies: byId.size, inherited, outside, beforeSince, tokens, models: [...models].sort(), firstAt: from, lastAt: to, wallMinutes, prompt, touched: [...touched].sort(), skillRuns: skillRuns.map(({ closed, ...run }) => finishTokens(run)), stops: summarizeStops(stopEvents), preToolStops: summarizePreToolStops(preToolEvents), contextParts: { contexts, fixedLoad: { ...fixedLoad }, hooks, toolCalls: toolCalls.size } }
     },
   }
 }
+
+/**
+ * --since / --until 讀不讀得懂(純函式;BL-338):讀不懂的時間跟誰比都是 false → 每則回覆都算窗外、「之前」又是 0 則,
+ * 會記成「從頭讀、花費 0」,讀者再把同一份紀錄前面已記的扣光。所以寫錯就不記,不猜。
+ */
+export function windowProblem(window) {
+  const bad = ['since', 'until'].filter((key) => window?.[key] && !Number.isFinite(Date.parse(window[key])))
+  return bad.length ? `${bad.map((key) => `--${key}=${window[key]}`).join('、')} 不是讀得懂的時間(寫 ISO,例如 2026-12-07T02:02:00Z)` : null
+}
+
+/**
+ * 記帳時寫進帳本的 since(純函式;BL-338):給了 --since、但協調者與每支代理的紀錄在它之前一則回覆都沒有 = 其實都從頭讀起 → 記成空。
+ * 讀者(lib/defense-health.mjs countLedgerReadings)看到帶 since 又沒有前一筆讀過的,會判「開頭那一段沒讀到」;不記成空,新開的工作階段接著上一個工作階段的時間記帳就會被誤判。
+ * 每包跟協調者共用這個 since,所以任一支代理在它之前有回覆、或讀不到(沒有 beforeSince)→ 照寫,不宣稱從頭讀。
+ */
+export const wholeSince = (since, summaries) => (since && summaries.every((summary) => summary?.beforeSince === 0) ? null : since)
 
 /** 擋下事件 → 每支一列 { blocks, amended, acted, rewordOnly, noReply, fresh }(純函式;同一次擋下有幾個標籤就記到幾支)。 */
 export function summarizeStops(events) {
@@ -931,7 +950,7 @@ export async function readAgent(file, window = {}, productPatterns = [], { claim
     file: real, id, parentId: meta.parentAgentId ?? null, description: meta.description ?? null,
     package: pkg.name, packageSource: pkg.source, role: roleOf(meta.description, summary.prompt, parent?.role ?? null),
     backlog: (() => { const own = backlogIdsOf(summary.prompt); return own.length ? own : parent?.backlog ?? [] })(), stops: summary.stops, preToolStops: summary.preToolStops,
-    replies: summary.replies, inherited: summary.inherited, skillRuns: summary.skillRuns,
+    replies: summary.replies, inherited: summary.inherited, beforeSince: summary.beforeSince, skillRuns: summary.skillRuns,
     tokens: summary.tokens, models: summary.models, category: categoryOf(summary.touched, productPatterns),
     firstAt: summary.firstAt, lastAt: summary.lastAt, wallMinutes: summary.wallMinutes,
   }
@@ -1818,12 +1837,14 @@ async function main() {
     process.exit(2)
   }
   const window = { since: args.since || null, until: args.until || null }
+  const badWindow = windowProblem(window)
+  if (badWindow) { console.error(`✗ ${badWindow}`); process.exit(2) }
   const claimed = new Set()
   // 主 session 先讀:它的回覆先登記,fork 出來的子代理抄到的那段歷史不重算
   let coordinator = null
   if (args.session) {
     const summary = await readTranscript(resolve(args.session), window, claimed)
-    coordinator = { replies: summary.replies, tokens: summary.tokens, models: summary.models, stops: summary.stops, preToolStops: summary.preToolStops, firstAt: summary.firstAt, lastAt: summary.lastAt, skillRuns: summary.skillRuns, window: window.since || window.until ? `${window.since ?? '…'} – ${window.until ?? '…'}` : null }
+    coordinator = { replies: summary.replies, tokens: summary.tokens, models: summary.models, stops: summary.stops, preToolStops: summary.preToolStops, beforeSince: summary.beforeSince, firstAt: summary.firstAt, lastAt: summary.lastAt, skillRuns: summary.skillRuns, window: window.since || window.until ? `${window.since ?? '…'} – ${window.until ?? '…'}` : null }
     Object.defineProperty(coordinator, 'contextParts', { value: summary.contextParts, enumerable: false })
   }
   const files = [...(args.session ? subagentFiles(resolve(args.session)) : []), ...args.transcripts.map((file) => resolve(file))]
@@ -1851,7 +1872,7 @@ async function main() {
   const executions = skillExecutions(runs, skillEstimates())
   // context 成本(BL-500):時間窗內這個 session 的全部紀錄(主 session + 每支子代理,含派給協調者的)一起算;--transcript 給的檔都算子代理
   const contextCost = args['no-transcript'] !== undefined ? null : summarizeContextCost([...(coordinator ? [{ contextParts: coordinator.contextParts, isSubagent: false }] : []), ...agents.filter((agent) => !agent.error).map((agent) => ({ contextParts: agent.contextParts, isSubagent: true }))])
-  const coordinatorRow = () => (coordinator ? { tokens: coordinator.tokens, since: window.since, until: window.until, session: sessionIdOf(args.session), models: coordinator.models, stops: coordinator.stops, preToolStops: coordinator.preToolStops } : null)
+  const coordinatorRow = () => (coordinator ? { tokens: coordinator.tokens, since: wholeSince(window.since, [coordinator, ...agents]), until: window.until, session: sessionIdOf(args.session), models: coordinator.models, stops: coordinator.stops, preToolStops: coordinator.preToolStops } : null)
   const skillRows = executions.map((item) => ({ skill: item.skill, at: item.firstAt, fresh: item.fresh, total: item.total, seconds: item.seconds }))
   if (args.record || args.fill) {
     // 時間窗內認不出包的代理:不指定就不寫(那段花費會從紀錄裡消失;讀不到 ≠ 0)

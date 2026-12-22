@@ -105,7 +105,7 @@ module.exports = {
 
 | 種類 | 怎麼鎖 | 依據 |
 |---|---|---|
-| CSS transition、keyframes、WAAPI | 每格暫停，設到虛擬時間；照產品自己的意思走：產品暫停的（`Animation.pause()`、`animation-play-state: paused`）停在原處，`reverse()`、改 `playbackRate`／`updatePlaybackRate()`、設 `currentTime` 都從那一刻接著走，不會跳回或跳格 | `document.getAnimations()` 看不到 shadow tree 裡的，所以另外記下每個 shadow root；iframe 各自同步。產品對動畫做的事，靠包住 `Animation` 的這幾個方法得知（`capture.cjs` 的 `hookAnimations`，自測 `scripts/tests/test_capture_selfclock.cjs`） |
+| CSS transition、keyframes、WAAPI | 每格暫停，設到虛擬時間；照產品自己的意思走：產品暫停的（`Animation.pause()`、`animation-play-state: paused`）停在原處，`reverse()`、改 `playbackRate`／`updatePlaybackRate()`、設 `currentTime` 都接著走，不會跳回或跳格。產品啟動或改動畫、開始平滑捲動，一律從正在準備的那一格算起，不從被呼叫的那一刻（`frameClock`），所以 `reverse()`、變速要到下一格才看得到，跟 CSS 的 play-state 一樣 | `document.getAnimations()` 看不到 shadow tree 裡的，所以另外記下每個 shadow root；iframe 各自同步。產品對動畫做的事，靠包住 `Animation` 的這幾個方法得知（`capture.cjs` 的 `hookAnimations`，自測 `scripts/tests/test_capture_selfclock.cjs`）。從那一格算起，是因為 `ResizeObserver`、`IntersectionObserver`、捲動事件、`animationend` 這些回呼由 Chromium 照真實時間派發，同一個 take 會落在那一格裡不同的時刻，以前重拍會差到一格（2026-12-22，同一個 take 拍 8 次，2 次不同）；瀏覽器自己也是下一格才開始播（[Web Animations：pending play task](https://www.w3.org/TR/web-animations-1/#playing-an-animation-section)） |
 | 捲動驅動的動畫（`animation-timeline: scroll()`） | 不碰：它跟著捲動位置走，捲動已經在虛擬時間上 | 以前被當成時間動畫暫停，捲動時會卡住 |
 | SVG 原生動畫（SMIL） | 每個 `<svg>` 暫停後逐格設時間 | 它走真實時間，也不在 `getAnimations()` 裡。以前漏了它，AI 的轉圈圖示看起來「瘋癲」 |
 | `requestAnimationFrame`（canvas、Lottie、用 JS 推的動畫） | 每個輸出格剛好跑一次，時間戳就是那一格的時間 | Playwright 的 page.clock 以 16 ms 為一格，每 24 格會多跳一格 |
@@ -119,7 +119,7 @@ module.exports = {
 - 動態圖片：GIF、APNG、動態 WebP／AVIF，以及裡面有 SMIL 或 CSS 動畫的 SVG。從網路載入的，看回應的內容判斷；`data:` 網址的圖不會有回應事件（Playwright 1.59.1 `crNetworkManager.js` 的 `_onRequest` 直接略過 data: 網址），`blob:` 網址有沒有沒實測過，所以兩種都另外每 30 格、和拍完時，在頁面裡找 `<img>`（含 `<picture>` 選中的那張）、SVG `<image>`、`style` 屬性和讀得到的樣式表裡的 `url(...)`，抓下來判斷。
 - 沒有值的 `<progress>`（瀏覽器自己畫的來回動畫）。
 
-**鎖不住、也偵測不到的**，要靠下面的自動檢查和人工抽查：Web Worker 裡的動畫（OffscreenCanvas、worker 裡的計時器）、跟著 `AudioContext` 時鐘走的動畫、用滑鼠滾輪或鍵盤捲動時瀏覽器自己的平滑捲動、網址 `#片段` 導覽的平滑捲動、寫在別的網域樣式表裡（讀不到內容）的 `data:`／`blob:` 動態背景圖、先畫進 canvas 再顯示的動態圖。take 裡要捲動，就用 `scrollTo`／`scrollIntoView`，或逐格設定位置；逐格設定時用 `scrollTo({ top, behavior: 'instant' })`，因為對 smooth 容器設 `scrollTop` 會跟瀏覽器一樣變成平滑捲動。
+**鎖不住、也偵測不到的**，要靠下面的自動檢查和人工抽查：Web Worker 裡的動畫（OffscreenCanvas、worker 裡的計時器）、跟著 `AudioContext` 時鐘走的動畫、用滑鼠滾輪或鍵盤捲動時瀏覽器自己的平滑捲動、網址 `#片段` 導覽的平滑捲動、寫在別的網域樣式表裡（讀不到內容）的 `data:`／`blob:` 動態背景圖、先畫進 canvas 再顯示的動態圖、產品等網路回應或排進佇列的工作落在哪一格（同一格裡早到晚到拍出來一樣，跨到下一格就差一格；動作之後先在 take 裡等到看得見的結果，例如 `await p.locator(…).waitFor()`，再 `hold`）。take 裡要捲動，就用 `scrollTo`／`scrollIntoView`，或逐格設定位置；逐格設定時用 `scrollTo({ top, behavior: 'instant' })`，因為對 smooth 容器設 `scrollTop` 會跟瀏覽器一樣變成平滑捲動。
 
 **擷取完一定要跑**：
 ```

@@ -10,7 +10,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../lib/_story_compile_drift.sh"
 [ -x "$HOOK" ] || { echo "FATAL: hook not exec"; exit 1; }
 REPO_ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"
-PROJECT=$(mktemp -d)
+PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${PROJECT:-}" ] && [ -d "$PROJECT" ] || { echo "❌ mktemp -d failed(PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$PROJECT"' EXIT
 PROJECT="$(cd "$PROJECT" && pwd -P)"

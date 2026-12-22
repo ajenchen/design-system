@@ -23,7 +23,6 @@
     "packages/design-system/ds-canonical",
     "packages/design-system/src",
     "packages/design-system/package.json",
-    "packages/eslint-plugin",
     "packages/governance",
     "packages/storybook-config",
     "packages/storybook-config/package.json",
@@ -508,46 +507,6 @@
       "excludes": [],
       "allowAbsent": true,
       "reason": "Installed design-system dependencies are local runtime material."
-    },
-    {
-      "id": "eslint-package",
-      "path": "packages/eslint-plugin",
-      "match": "tree",
-      "classification": "canonical-source",
-      "excludes": [
-        "packages/eslint-plugin/coverage",
-        "packages/eslint-plugin/dist",
-        "packages/eslint-plugin/node_modules"
-      ],
-      "allowAbsent": false,
-      "reason": "Canonical ESLint package corpus consumed by governance metadata."
-    },
-    {
-      "id": "eslint-coverage",
-      "path": "packages/eslint-plugin/coverage",
-      "match": "tree",
-      "classification": "non-authority-exclusion",
-      "excludes": [],
-      "allowAbsent": true,
-      "reason": "Local ESLint coverage output is not authority."
-    },
-    {
-      "id": "eslint-dist",
-      "path": "packages/eslint-plugin/dist",
-      "match": "tree",
-      "classification": "non-authority-exclusion",
-      "excludes": [],
-      "allowAbsent": true,
-      "reason": "Local ESLint build output is not authority."
-    },
-    {
-      "id": "eslint-node-modules",
-      "path": "packages/eslint-plugin/node_modules",
-      "match": "tree",
-      "classification": "non-authority-exclusion",
-      "excludes": [],
-      "allowAbsent": true,
-      "reason": "Installed ESLint dependencies are not authority."
     },
     {
       "id": "governance-package",
@@ -1046,12 +1005,6 @@
         "rejects": "hook 邏輯本體(住 ds-canonical/hooks)"
       },
       {
-        "path": ".ignore",
-        "kind": "file",
-        "category": "root-config",
-        "accepts": "rg / fd 預設略過的路徑 = 本檔推出的生成輸出(BL-495;內容由 renderGeneratedOutputIgnore 產生、repository-hygiene-invariant R11 擋)"
-      },
-      {
         "path": ".storybook",
         "kind": "directory",
         "category": "product-source",
@@ -1133,6 +1086,12 @@
         "kind": "file",
         "category": "root-config",
         "accepts": "Git 忽略規則"
+      },
+      {
+        "path": ".ignore",
+        "kind": "file",
+        "category": "root-config",
+        "accepts": "rg / fd 預設略過的路徑 = 本檔推出的生成輸出(BL-495;內容由 renderGeneratedOutputIgnore 產生、repository-hygiene-invariant R11 擋)"
       },
       {
         "path": ".node-version",
@@ -1432,19 +1391,10 @@
           {
             "glob": "packages/design-system/src/patterns/*/index.ts",
             "purpose": "package.json exports「./patterns/*」的公開子路徑入口(scripts/gates/static/gen-component-indexes.mjs 產生)"
-          }
-        ]
-      },
-      {
-        "path": "packages/eslint-plugin",
-        "kind": "directory",
-        "category": "product-source",
-        "accepts": "ESLint plugin 套件(規則、測試、說明)",
-        "rejects": "設計系統元件本體",
-        "purposeGlobs": [
+          },
           {
-            "glob": "packages/eslint-plugin/tests/*.test.js",
-            "purpose": "package.json test script `node --test \"tests/*.test.js\"` 以 glob 載入"
+            "glob": "packages/design-system/tools/eslint-plugin/tests/*.test.js",
+            "purpose": "ci.yml「ESLint plugin rule tests」以 glob 載入(node --test);不隨套件出貨(package.json files 排除 tests)"
           }
         ]
       },

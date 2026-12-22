@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // @cell-metric-escape-allow: comment describes RETIRED `tagAreaPaddingLeftPx={8}` magic — current code is surface-guarded (`surface === 'form'` only injects `!px-[var(--field-px)]`; table-cell context untouched, lets naked `!px-[var(--table-cell-px)]` SSOT take over). Hook regex grep'd the comment word, not the live code path. Per (a) fix 2026-05-13 user-approved Path a.(2026-11-21 複查仍成立:本檔說明退場經過的註解仍寫著那個舊寫法、實際傳 `tagAreaPaddingLeftPx={undefined}`,而 hook 的 regex 整檔 grep、分不出註解;規則見 field-controls.spec.md 共享 contract (c))
 import * as React from 'react'
 import { useKnownOptions } from '@/design-system/hooks/use-known-options'
@@ -6,7 +5,7 @@ import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, nakedCellRowModeAlign, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
-import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { useFieldSurface, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant } from '@/design-system/components/Field/field-context'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
@@ -38,6 +37,7 @@ import {
   findPerson,
 } from './people-picker-helpers'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
@@ -50,11 +50,10 @@ import { layoutBorderBox } from '@/design-system/lib/layout-box'
 //       - **'stack'**(default,baseline 既有視覺)— Avatar 疊合 + `+N` overflow indicator,
 //         不可 wrap。tagRenderer 渲染 avatar stack(visible count 走 shared `avatar-stack-overflow`
 //         primitive deterministic formula,2026-05-15 Bug 3 fix;view 路徑 `<MultiPersonDisplay>` 同 primitive)。
-//         對齊 Notion / Linear / Atlassian / Slack 多人 quick-glance idiom。
 //       - **'pill'**(opt-in)— 每人 Tag pill,可 wrap。Wrap `<Combobox tagRenderer>`,
 //         tagRenderer 用 Tag 元件 `avatar` prop SSOT(不塞 children)。
 //         `pillShowAvatar` 控 pill 內是否顯 avatar prefix(default true,false → 純文字 pill)。
-//         對齊 GitHub Reviewers / Combobox tag-input idiom。
+//         同 Combobox 的 tag 輸入。
 
 // **codex P2 fix(2026-05-07 v15.10)**:`extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'>`
 // 讓 consumer 可傳 `id` / `data-testid` / `onBlur` / `onFocus` / `aria-*` 等 HTML root props,
@@ -223,6 +222,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   const emptyDisplay = useFieldEmptyDisplay()
   const size = useResolvedFieldSize(sizeProp)  // B 組 cascade fix
   const disabled = useResolvedFieldDisabled(disabledProp)
+  const fieldId = useFieldContext()?.id
   // 2026-06-08 SSOT:mode/disabled/variant 統一經 helper;修 <Field disabled> 漏 cascade(原只讀 fieldCtx.mode)
   const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled })
   const resolvedVariant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
@@ -315,11 +315,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     return () => ro.disconnect()
   }, [resolvedMode, isMulti, multiDisplay, selectedNames.length, size, searchIn])
   // Merge ref:forward to parent + capture for ResizeObserver
-  const mergedStackRef = React.useCallback((el: HTMLDivElement | null) => {
-    stackContainerRef.current = el
-    if (typeof ref === 'function') ref(el)
-    else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = el
-  }, [ref])
+  const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, ref)
 
   // ── mode='view' ────────────────────────────────────────────────────────
   // Default(showDisplayEndIcon=false):裸 PersonDisplay / MultiPersonDisplay(理由:檢視態只顯示值,見 prop docblock)。
@@ -382,6 +378,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     return (
       <div
         ref={ref}
+        id={fieldId}
         className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, width: fieldWidthVariant(width), size }), className)}
         data-field-mode={resolvedMode}
         aria-disabled={resolvedMode === 'disabled' ? true : undefined}
@@ -461,7 +458,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     )
   }
 
-  // ── multi 'pill' → wraps Combobox(對齊 GitHub Reviewers / Combobox idiom)────
+  // ── multi 'pill' → wraps Combobox ────
   if (multiDisplay === 'pill') {
     const handleMultiChange = (next: string[]) => {
       onChange?.(next.map(name => findPerson(directory, name)))
@@ -582,7 +579,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       //(SSOT `fieldTagInsetX`:`(field-height − 2px − tag-height) / 2` = sm 3 / md 3 / lg 5px,2026-09-15 起含邊框),
       // 不是固定值 → 4+8=12 這種加法不成立。
       // (a) fix:form context + 有 tag → 改 inject `!px-[var(--field-px)]`(固定 12px)直接 override `tagPadding[size]`,
-      // 達成 GitHub PeoplePicker fixed 12px inset。
+      // 達成固定 12px inset。
       // - form + 有 tag → `!px-[var(--field-px)]`(12px 固定 inset)+ tagAreaPaddingLeftPx undefined → field.padL=12 ✓
       // - table-cell + 有 tag → 不 inject:無框款內距 = --table-cell-px − --field-border-width,頭像在格子左緣往內 --table-cell-px = 表頭字
       //   (2026-11-25;之前內距 --table-cell-px、頭像在 13。people-picker.spec.md §E「Avatar 左 inset」那列;field-controls.spec.md「軸二 variant」)✓
@@ -604,11 +601,11 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       // 2026-05-16 真 root cause fix:overflow chip wrapper 套同 `-ml-0.5` 讓 chip 物理上
       // 跟 avatar 同 slot(等寬同 step,non-overlapping 多 24px 區塊不再 saw)。對齊 user
       // 物理模型 directive(avatars 和 +N 都是同尺寸圓形,空間最多容固定數量圓形)+
-      // MUI AvatarGroup / Primer AvatarStack 共識(`AvatarGroup.js` L54-59 same negative margin)。
+      // 相鄰頭像用負 margin 疊放。
       overflowWrapperClassName="-ml-[var(--avatar-stack-overlap)] first:ml-0 relative inline-flex"
       tagAreaGapPx={0}
       tagAreaPaddingLeftPx={undefined}
-      // 2026-05-12 Round 7 fix(user 抓 image 2:+N tag 應該圓形不是矩形 + 對齊 GitHub picker idiom):
+      // 2026-05-12 Round 7 fix(user 抓 image 2:+N tag 應該圓形不是矩形):
       // Combobox default `overflowShape='tag'`(矩形 chip,文字 Combobox 慣例);PeoplePicker stack
       // mode pass `'circle'`(圓形 avatar-shape,跟 avatar 一樣大)。對齊 MultiPersonDisplay readonly path
       // 既有 OverflowIndicator default 'circle' SSOT。

@@ -19,7 +19,7 @@ Tailwind v4 + React 18+ project required. License: MIT (see `LICENSE`).
 | GitHub 範本 repo | 在 [`ajenchen/ds-product-template`](https://github.com/ajenchen/ds-product-template) 按 **Use this template**,再 clone |
 | npm | `npx --package @qijenchen/design-system@<確切版本> qijenchen-ds-init my-product`(已裝好本套件時:`npx qijenchen-ds-init my-product`) |
 
-**等價保證**:兩個入口出自同一個產生器(DS repo 的 `scripts/tools/build-published-template-mirror.mjs`),npm 入口寫出的檔與同版本的範本 repo 路徑、內容、執行權限逐位元相同。唯一例外是 `package-lock.json`:範本 repo 的由發版流程產生,npm 入口由你第一次 `npm install --package-lock-only` 產生。DS repo 的 CI 每個 PR 都用發版的同一個打包方式打出套件、實跑 `qijenchen-ds-init`,與產生器的輸出逐檔比對(`scripts/tests/test-product-template-init.mjs`)。
+**等價保證**:兩個入口出自同一個產生器(DS repo 的 `scripts/tools/build-published-template-mirror.mjs`),npm 入口寫出的檔與同版本的範本 repo 路徑、內容、執行權限逐位元相同。唯一例外是 `package-lock.json`:兩邊從同一份相依鎖開始,npm 入口附的那一份只缺設計系統自己的兩筆,由 `npm install --package-lock-only` 補上、其餘版本不變,所以同一版不論哪一天、從哪個入口建,相依版本都相同;封閉網路也能照它先備好確切版本。DS repo 的 CI 每個 PR 都用發版的同一個打包方式打出套件、實跑 `qijenchen-ds-init`,與產生器的輸出逐檔比對(`scripts/tests/test-product-template-init.mjs`)。
 
 `qijenchen-ds-init` 只寫進還不存在或空的資料夾(只有 `.git` 也可以),寫之前先驗套件內每個檔的 sha256,失敗不留半套。建好之後照它印的下一步做:`git init`(需要時)→ `npm install --package-lock-only` → `npm run setup:all`。加 `--setup` 就由它在寫完檔後依序跑完這三步(已有 `.git` 就跳過 `git init`);簽章驗證與治理檢查照常跑、不跳過,任一步失敗就停在那一步、以非 0 結束,並印出從哪一步接著跑(寫好的檔不刪):
 
@@ -43,7 +43,7 @@ node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync("package.json
 
 ## Quick start(consumer side)
 
-> **只用元件的既有專案拿到什麼、拿不到什麼**(BL-576):照下面 4 步裝好就能用元件;開發模式建置(`NODE_ENV` 不是 `production`)時,DS 偵測到寫錯或有代價的寫法會在瀏覽器 console 印開發提醒(代號 + 一句說明;正式建置整段刪掉,畫面與 bundle 不變)。**拿不到**:寫的當下就擋的 hooks、`npm run governance:check`、與 CI 同一串的 `npm run verify:consumer`(typecheck / 內部路徑 import / 建置 / a11y)。要這些,用 `qijenchen-ds-init` 建新專案再把產品搬進去(上面「從零開一個產品」)。打字當下就紅的 ESLint 規則在本 repo 的 `packages/eslint-plugin`(`@qijenchen/eslint-plugin-design-system`),**目前還沒發布到 npm**,`npm install` 裝不到 —— 原因(npm 上第一次建出新套件要擁有者本人登入,DS 的發版只走不帶 token 的 Trusted Publishing)與發布前要做完的事,寫在該資料夾 README「發布狀態」。
+> **只用元件的既有專案拿到什麼、拿不到什麼**(BL-576):照下面 4 步裝好就能用元件;開發模式建置(`NODE_ENV` 不是 `production`)時,DS 偵測到寫錯或有代價的寫法會在瀏覽器 console 印開發提醒(代號 + 一句說明;正式建置整段刪掉,畫面與 bundle 不變)。**拿不到**:寫的當下就擋的 hooks、`npm run governance:check`、與 CI 同一串的 `npm run verify:consumer`(typecheck / 內部路徑 import / 建置 / a11y)。要這些,用 `qijenchen-ds-init` 建新專案再把產品搬進去(上面「從零開一個產品」)。打字當下就紅的 ESLint 規則**隨本套件出貨、既有專案也能用**:`eslint.config.js` 裡 `import ds from '@qijenchen/design-system/tools/eslint-plugin'`,用法見 `tools/eslint-plugin/README.md`。
 
 ### CSS entry — 3 line setup(Tailwind v4 canonical)
 

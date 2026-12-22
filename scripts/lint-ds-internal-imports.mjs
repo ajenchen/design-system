@@ -57,6 +57,10 @@ function workspaceFiles(top, nestedOutputs) {
 // Skip computed props, mutually exclusive branches and components from other libraries.
 const overlays = new Set(['DialogContent', 'SheetContent', 'PopoverContent', 'TooltipContent', 'DropdownMenuContent', 'DropdownMenuSubContent', 'ContextMenuContent'])
 const actions = new Set(['DialogFooter', 'PopoverFooter', 'SheetFooter', 'SurfaceFooter', 'BulkActionBar'])
+// Title rows are recognized by their public component. A hand-written <div> or
+// <header> row carries no such marker, so neither check below decides it.
+const titleRows = new Set(['ChromeHeader', 'SurfaceHeader', 'DialogHeader', 'DialogPaneHeader', 'SheetHeader', 'PopoverHeader', 'Toolbar'])
+const actionWrapper = /^(?:div|span|nav|section|ButtonGroup|Toolbar(?:Group|Item)?)$/
 const dropdownItem = /^DropdownMenu(?:Item|CheckboxItem|RadioItem|SubTrigger)$/
 const controlRows = new Set(['SidebarMenuButton', 'TreeItem'])
 const requireTool = createRequire(import.meta.url)
@@ -462,15 +466,28 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
     if (ts.isReturnStatement(n)) return readDate(n.expression)
     if (!ts.isFunctionLike(n)) return ts.forEachChild(n, returnedDate)
   }
+  // Fragments and plain layout wrappers are transparent. Never merge conditional
+  // branches, or the narrow and wide copies of one action (hidden md:flex).
   function primaryButtons(n) {
-    // Shorthand fragments are transparent. Never merge conditional branches.
-    return n.children.flatMap(child => {
-      const c = unwrapValue(child)
-      if (!c) return []
-      if (ts.isJsxFragment(c)) return primaryButtons(c)
-      return name(c) === 'Button' && str(prop(c, 'variant')) === 'primary' ? [c] : []
+    const c = unwrapValue(n)
+    if (!c) return []
+    if (ts.isJsxFragment(c)) return c.children.flatMap(primaryButtons)
+    if (!opening(c)) return []
+    const tag = name(c) ?? opening(c).tagName.text
+    const cls = attr(c, 'className')
+    if (prop(c, 'hidden') || /(?:^|[\s:])hidden(?:\s|$)/.test(str(prop(c, 'className')) ?? '')) return []
+    if (name(c) === 'Button') return str(prop(c, 'variant')) === 'primary' ? [c] : []
+    if (!ts.isJsxElement(c) || !actionWrapper.test(tag ?? '') || (cls && str(prop(c, 'className')) === null)) return []
+    return c.children.flatMap(child => {
+      const render = tag === 'ToolbarItem' && unwrapValue(child)
+      return primaryButtons(render && ts.isArrowFunction(render) && !ts.isBlock(render.body) ? render.body : child)
     })
   }
+  // A component inside the text may already provide the full text.
+  const plainText = n => !ts.forEachChild(n, function other(c) {
+    const tag = opening(c)?.tagName
+    return Boolean(tag && !/^[a-z]/.test(tag.getText(source)) && name(c) !== '$icon') || ts.forEachChild(c, other)
+  })
   // BL-712. C26 also checks unbound snippets. Here use the actual DS binding,
   // resolve visible labels and guard the default only for ordinary text buttons.
   const exemptions = uiExemptions(ts, source)
@@ -599,12 +616,14 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       return
     }
   }
-  function visit(n, inRow = false, inCell = false) {
+  const reportedPrimary = new Set()
+  function visit(n, inRow = false, inCell = false, inTitle = false) {
     // JSX passed as props (e.g. startIcon) has its own contract, not that of the host.
     if (ts.isJsxAttribute(n)) {
       if (!n.initializer || !ts.isJsxExpression(n.initializer)) return
       inRow = false
       inCell = false
+      inTitle = false
     }
     if (cell(n)) inCell = true
     if (opening(n)) {
@@ -624,9 +643,11 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       }
       if (menuChecks) checkMenuControl(n, tag)
       if (menuOnly) return ts.forEachChild(n, child => visit(child))
-      if (ts.isJsxElement(n) && actions.has(tag)) {
-        const primary = primaryButtons(n)
-        if (primary.length > 1) add(primary[1], 'primary-per-action', '同一操作區只保留一個主要動作，其他按鈕使用次要樣式。')
+      if (ts.isJsxElement(n) && (actions.has(tag) || titleRows.has(tag))) {
+        const slot = titleRows.has(tag) && prop(n, 'actions')
+        const primary = [...n.children, ...(slot ? [slot] : [])].flatMap(primaryButtons)
+        // A Toolbar inside a title row is the same action area. Report it once.
+        if (primary.length > 1 && !reportedPrimary.has(primary[1]) && reportedPrimary.add(primary[1])) add(primary[1], 'primary-per-action', '同一操作區只保留一個主要動作，其他按鈕使用次要樣式。')
       }
       if (overlays.has(tag) && str(prop(n, 'data-density'))) add(n, 'overlay-density', '浮層沿用觸發點密度，必要時只指定一個設計軸。')
       const asChild = prop(n, 'asChild')
@@ -651,6 +672,13 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       // A measurement in one cell must not exempt its siblings.
       if (inCell && (tag === 'TruncatedText' || tag === 'Tooltip' || tag === 'TooltipTrigger' ||
           (hasTruncationHook && prop(n, 'ref')))) inCell = false
+      if (titleRows.has(tag)) inTitle = true
+      else if (tag || !/^(?:div|span|section|p|h[1-6])$/.test(opening(n).tagName.text) || (hasTruncationHook && prop(n, 'ref'))) inTitle = false
+      // The title is a heading element or carries a title text style. Other text in the row is out of scope.
+      if (inTitle && /(?:^|\s)truncate(?:\s|$)/.test(cls) && !attr(n, 'ref') && plainText(n) &&
+          (/^h[1-6]$/.test(opening(n).tagName.text) || (/^(?:div|span|p)$/.test(opening(n).tagName.text) && /(?:^|\s)(?:font-medium|text-h[1-6])(?:\s|$)/.test(cls)))) {
+        add(n, 'truncated-label', '標題列的標題截斷時要能讀到全文。用 <TruncatedText display="block"> 包住標題文字(行內版放在區塊標題裡量不到有沒有截斷)。')
+      }
       if (inCell && ['span', 'div', 'p'].includes(opening(n).tagName.text) &&
           /(?:^|\s)truncate(?:\s|$)/.test(cls) && !prop(n, 'ref')) {
         add(n, 'truncated-label', '自訂儲存格截斷時要能讀到全文。純文字直接回傳值，或用 TruncatedText。')
@@ -663,7 +691,7 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
         }
       }
     }
-    ts.forEachChild(n, child => visit(child, inRow, inCell))
+    ts.forEachChild(n, child => visit(child, inRow, inCell, inTitle))
   }
   visit(source)
   for (const marker of markers) if (!marker.used) findings.push({

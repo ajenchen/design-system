@@ -212,6 +212,8 @@ if [ "$EVENT" != "PostToolUse" ]; then
   esac
 fi
 
+NEW_CONTENT=$(governance_real_markers "$NEW_CONTENT")
+
 WORST=0
 record_worst() { local lvl=$1; [ "$lvl" -gt "$WORST" ] && WORST=$lvl; }
 
@@ -268,7 +270,7 @@ rule_anatomy() {
   fi
 
   local violations
-  violations=$(python3 - "$FILE_PATH" "$TMP" "$TMP_MASKED" "$BEFORE_SRC" "$BEFORE_MASKED" <<'PY'
+  violations=$(python3 -S - "$FILE_PATH" "$TMP" "$TMP_MASKED" "$BEFORE_SRC" "$BEFORE_MASKED" <<'PY'
 import re
 import sys
 from collections import Counter
@@ -786,7 +788,7 @@ rule_title_canonical() {
   case "$FILE_PATH" in *anatomy.stories.tsx|*principles.stories.tsx) return 0 ;; esac
 
   local VIOLATIONS
-  VIOLATIONS=$(printf '%s' "$NEW_CONTENT" | python3 -c "$_STORY_LEVEL_NAMES_PY" r4) \
+  VIOLATIONS=$(printf '%s' "$NEW_CONTENT" | python3 -S -c "$_STORY_LEVEL_NAMES_PY" r4) \
     || governance_hook_integrity_fail 'R4 story name parser failed'
 
   if [ -n "$VIOLATIONS" ]; then
@@ -848,7 +850,7 @@ rule_name_jargon() {
   fi
 
   local hits rc=0
-  hits=$(python3 -c "$_STORY_LEVEL_NAMES_PY" r5 < "$SCAN_FILE") || rc=$?
+  hits=$(python3 -S -c "$_STORY_LEVEL_NAMES_PY" r5 < "$SCAN_FILE") || rc=$?
   [ -n "$READER_SCRATCH" ] && rm -f -- "$READER_SCRATCH"
   [ "$rc" -eq 0 ] || governance_hook_integrity_fail 'R5 story name scan failed'
   [ -z "$hits" ] && return 0
@@ -931,7 +933,7 @@ rule_story_baseline_reference() {
     local HAS_BASELINE=0
     if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ -f "$FILE_PATH" ]; then
       local DISK_HEAD
-      DISK_HEAD=$(head -10 "$FILE_PATH" 2>/dev/null || true)
+      DISK_HEAD=$(governance_real_markers "$(head -10 "$FILE_PATH" 2>/dev/null || true)")
       if grep -qE '@story-baseline(-allow)?:' <<< "$DISK_HEAD"; then
         HAS_BASELINE=1
       fi
@@ -1155,7 +1157,7 @@ rule_handcraft_overlay_header() {
   if grep -qE '@story-baseline-allow:' <<< "$CONTENT_HEAD"; then return 0; fi
   if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ -f "$FILE_PATH" ]; then
     local DISK_HEAD
-    DISK_HEAD=$(head -10 "$FILE_PATH" 2>/dev/null || true)
+    DISK_HEAD=$(governance_real_markers "$(head -10 "$FILE_PATH" 2>/dev/null || true)")
     if grep -qE '@story-baseline-allow:' <<< "$DISK_HEAD"; then return 0; fi
   fi
   # 頁面內不可關閉的有框區塊,標頭由消費者自組(header-canonical.spec.md「何時不用」;user 2026-11-26 E6),
@@ -1325,7 +1327,7 @@ rule_secondary_variant_pair() {
   # 明文 `secondary` + `danger` =「有警示意圖，但點下去還可以反悔——後面還有一層確認」(:228),本來就不是「單獨的觸發鈕」。
   # 照元素判(開始標籤可能跨多行):從 variant="secondary" 往前找到它所在的 `<Tag`,往後找到開始標籤結尾的 `>`
   #(略過 {…} 與引號裡的 >),標籤裡有 `danger` 屬性(不是 danger={false})才排除。其餘照舊擋。
-  hits=$(printf '%s' "$NEW_CONTENT" | python3 -c '
+  hits=$(printf '%s' "$NEW_CONTENT" | python3 -S -c '
 import re, sys
 text = sys.stdin.buffer.read().decode("utf-8", "replace")
 # danger 要是「屬性」本身:先把引號字串與 {…} 運算式的內容拿掉再找(aria-label="danger zone" / foo={danger}

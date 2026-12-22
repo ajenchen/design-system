@@ -257,6 +257,11 @@ grep -nE '<(div|span)[^>]*onClick='
 | `color-semantic-misuse` | 先說明動作後果或狀態，再核對選取色、`bg-muted`、危險動作及元件狀態色。 | `color.spec.md` 及本次元件的狀態和 variant 規格 |
 | `toast-usage-misuse` | Toast 用錯場合(使用者自己能處理的錯誤用 Toast 擋、找不到時跳通知) | `toast.spec.md`「何時用」「何時不用」 |
 | (字級層級) | 合法字級 token 用錯層級(頁面標題用 text-body、內文用 text-h3) | `typography.spec.md`「同尺寸但不同角色的選法」與 Token 表 |
+| (主要動作) | 手刻標題列、包裝元件、條件或動態 variant 讓同一個操作區同時出現兩個主要動作(DS 頁尾、批次動作列、標題列直接並列的由 lint:imports 擋) | `button.spec.md`「Variant — 視覺強調等級」 |
+| (浮層密度) | 包裝元件、props 轉傳或執行期算出的 `data-density` 把整個浮層鎖成一種密度(直接寫固定值的由 lint:imports 擋) | `density.spec.md`「Canonical 情境 1」 |
+| (截字) | 手刻標題列、自組列與沒走欄位輔助函式的格子,文字被截斷時滑過能不能讀到全文 | `tooltip.spec.md`「何時用」截斷文字那一條、`data-table.spec.md`「十一、Cell 單行截斷原則」、`action-bar.spec.md`「搜尋框 / 標題」 |
+| (日期格式) | 外部回呼、動態選項或跨檔組出的日期文字,檢視時跟編輯時是不是同一種寫法 | `inline-edit.spec.md`「互動模型」、`date-picker.spec.md`「格式化」 |
+| (圖示尺寸) | 產品自組的列與執行期算出的圖示尺寸,有沒有跟著列的大小走 | `item-anatomy.spec.md`「asChild pattern 的責任」 |
 
 同一種操作只判一次。對有歧義的選擇，沿用本次報告，寫出實際情境、規格定位，以及改變哪個條件就該換做法。遇到覆蓋或動效提示，重播開啟、關閉、再次操作與減少動態效果偏好，確認焦點和點擊都能到達目標。缺實測或規格衝突時列待確認，不以引用存在推定畫面正確。
 

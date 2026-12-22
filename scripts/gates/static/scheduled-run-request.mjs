@@ -27,8 +27,9 @@
  * 才跑;檔案已刪 / 分支不符 = 略過、不紅;形狀不合格 = 紅。交接在合併前最後一個 commit 刪掉請求檔(閘略過),main 上不殘留。
  * 一支 workflow 一個請求檔(路徑 = requestPathOf(檔名) = .github/scheduled-run-request-<檔名去掉 .yml>.json,住 workflow 那一區):只想重跑其中一支時只改那一個檔,其他 workflow 根本不會被觸發。
  *
- * release:status 的排程監看只讀 event=schedule 的 run(scripts/tools/release-orchestrator.mjs readScheduledMonitors),
- * 分支上 push 觸發的 run 與合併後 repository_dispatch 的 run 都不會混進「連續幾次排程沒綠」的計數。
+ * release:status 的排程監看(scripts/tools/release-orchestrator.mjs readScheduledMonitors)讀 event=schedule 的 run,加上本檔名單裡
+ * 合併後在 main 上 repository_dispatch 的 run(BL-746:同一份 workflow、同一個 HEAD,綠了就不必等下一次 cron 才歸零);
+ * 分支上 push 觸發的 run 不混進「連續幾次排程沒綠」的計數。
  *
  * 請求檔欄位封閉:
  *   schemaVersion   1

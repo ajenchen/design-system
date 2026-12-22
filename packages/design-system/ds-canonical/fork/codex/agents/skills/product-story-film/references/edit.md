@@ -227,13 +227,13 @@ export default defineStory({
 
 - `rect(take, name)` 從 `meta.rects` 讀取，重拍之後會自動更新，不必再手動量。
 - 旁白的文字只放在 `narration.json`：TTS、字幕和混音都讀它。故事檔只引用 id 和時間點。
-- 引擎依賴 `@qijenchen/design-system` 只是為了 tokens 的 CSS。如果產品不用這套設計系統，就拿掉這個 import，換成那個產品自己的 tokens 和字型。
+- 引擎用 `@qijenchen/design-system` 只是為了 tokens 的 CSS。`package.json` 不寫它的版本：the installed immutable governance checker 裝產品 repo 鎖的那一版，字和顏色才跟擷取的畫面一致，也不會每次發版就過期。在設計系統自己的 repo 裡（鎖檔記的是 workspace 連結），改裝本地打包的那一份（`video/vendor/`），開發中還沒發布的版本也裝得起來。產品不用這套設計系統時，the installed immutable governance checker 不裝它、印出提醒；把 `src/styles.css` 的 tokens import 換成那個產品自己的 tokens 和字型。
 
 ## 遷移步驟（每一步都要通過 golden test）
 
 ```
 bash scripts/tests/golden_prepare.sh <舊引擎資料夾> <新引擎資料夾> <out>   # 兩個工作夾，同一份合成的 take
-(cd <out>/old/video && npm ci --ignore-scripts); (cd <out>/new/video && npm ci --ignore-scripts)
+(cd <out>/old/video && npm ci --ignore-scripts); (cd <out>/new/video && npm ci --ignore-scripts)   # 引擎沒寫設計系統版本的那一邊，再各裝同一版：npm install --ignore-scripts @qijenchen/design-system@<版本>
 bash scripts/tests/golden_engine.sh <out>/old <out>/new             # 定格、cue 都要完全相同；其他故事照自己的尺寸出定格
 ```
 

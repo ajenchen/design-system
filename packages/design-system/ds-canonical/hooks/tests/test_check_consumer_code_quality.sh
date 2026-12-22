@@ -48,6 +48,16 @@ JS
   for key in primary-per-action truncated-label row-icon inline-date overlay-density; do
     grep -Fq "[$key]" "$TMP/last.stderr" || { echo "FAIL missing $key"; exit 1; }
   done
+  # Title rows that have a public component: the same two rules, one row bad and one row right.
+  printf '%s\n' 'import { Button, ChromeHeader, TruncatedText } from "@qijenchen/design-system"' \
+    '<ChromeHeader><h1 className="flex-1 truncate text-body-lg font-medium">{name}</h1><div className="flex gap-2"><Button variant="primary"/><Button variant="primary"/></div></ChromeHeader>' > "$FILE"
+  expect 2 title-row
+  for key in primary-per-action truncated-label; do
+    grep -Fq "[$key]" "$TMP/last.stderr" || { echo "FAIL title-row missing $key"; exit 1; }
+  done
+  printf '%s\n' 'import { Button, ChromeHeader, TruncatedText } from "@qijenchen/design-system"' \
+    '<ChromeHeader><h1 className="flex-1 truncate text-body-lg font-medium"><TruncatedText display="block">{name}</TruncatedText></h1><div className="flex gap-2"><Button variant="tertiary"/><Button variant="primary"/></div></ChromeHeader>' > "$FILE"
+  expect 0 title-row-full-text-one-primary
   cp "$FILE" "$TMP/apps/demo/src/App.stories.tsx"
   FILE="$TMP/apps/demo/src/App.stories.tsx" expect 0 story-excluded
   printf '%s\n' 'import { PopoverContent } from "@qijenchen/design-system"' '<PopoverContent data-ui-size="lg" className="z-20"/>' > "$FILE"
@@ -155,13 +165,18 @@ expect_quality_failure() {
     || { echo "FAIL quality integrity: $reason"; exit 1; }
 }
 expect_quality_failure 'canonical alias registry is unsafe' GOVERNANCE_CORPUS_ROOT="$TMP/bad"
-# 沒有命中也必須能執行結構分析，異常退出與空回覆都不能當成功。
+# 有帳號 / 雙欄字樣(SidebarFooter、*-1/2、grid-cols-*)但沒有命中的檔，也必須能執行結構分析，異常退出與空回覆都不能當成功；
+# 三種字樣都沒有的檔一定沒有命中，不開分析(BL-626)，分析壞了也不影響它。
 cat > "$TMP/bin/python3" <<'PROBE'
 #!/usr/bin/env bash
-if [ "$1" = -c ]; then exit "$SCAN_RC"; fi
+case " $* " in " -S -c "*|" -c "*) exit "$SCAN_RC" ;; esac
 exec "$REAL_PYTHON" "$@"
 PROBE
 chmod +x "$TMP/bin/python3"
+export REAL_PYTHON="$(command -v python3)"
+set +e; payload | SCAN_RC=1 PATH="$TMP/bin:$PATH" bash "$HOOK" >/dev/null 2>&1; got=$?; set -e
+[ "$got" -eq 0 ] || { echo "FAIL no-trigger file must not start the account/columns scanner: $got"; exit 1; }
+printf '<div className="grid-cols-1" />\n' > "$FILE"
 expect_quality_failure 'account/columns scanner failed' REAL_PYTHON="$(command -v python3)" SCAN_RC=1 PATH="$TMP/bin:$PATH"
 expect_quality_failure 'account/columns scanner returned invalid output' REAL_PYTHON="$(command -v python3)" SCAN_RC=0 PATH="$TMP/bin:$PATH"
 rm "$TMP/bin/python3"

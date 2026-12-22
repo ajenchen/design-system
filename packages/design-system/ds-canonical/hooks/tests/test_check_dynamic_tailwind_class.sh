@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../check_dynamic_tailwind_class.sh"
 PASS=0; FAIL=0; FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 export GOVERNANCE_PROJECT_DIR="$TMP_DIR"
@@ -19,7 +19,7 @@ run_hook() {
   local payload
   payload=$(jq -n --arg fp "$file_path" --arg c "$content" \
     '{tool_name:"Edit", tool_input:{file_path:$fp, new_string:$c}}')
-  STDERR=$(mktemp)
+  STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >/dev/null 2>"$STDERR"
   EXIT=$?
@@ -71,6 +71,19 @@ run_hook "$PROD_TSX" 'const cls = `size-${px}` // @dynamic-tailwind-allow'
 expect_block "7b. 沒冒號沒理由的 @dynamic-tailwind-allow → BLOCK"
 run_hook "$PROD_TSX" 'const cls = `size-${px}` // @dynamic-tailwind-allow:   '
 expect_block "7c. 空理由的 @dynamic-tailwind-allow: → BLOCK"
+
+# 7d–7g(BL-317):註解裡的說明文字與 CSS 自訂屬性名都不是 class;同一份內容真的有動態 class 時照擋、只列那一行
+run_hook "$PROD_TSX" '  // 舊 `h-table-row-${size}` 模板字串 Tailwind 靜態掃描看不到
+const cls = ROW[size]'
+expect_silent "7d. 註解裡提到動態 class → silent"
+run_hook "$PROD_TSX" 'const token = `--item-gap-label-desc-${mode}${size}`'
+expect_silent "7e. CSS 自訂屬性名 → silent"
+run_hook "$PROD_TSX" '  // 舊 `h-table-row-${size}` 說明
+const token = `--item-gap-label-desc-${mode}`
+const cls = `h-table-row-${size}`'
+expect_block "7f. 同一份裡真的動態 class → 照擋"
+if printf '%s' "$STDERR_TEXT" | grep -qE '^    [12]:'; then EXIT=1; STDERR_TEXT='註解行或 token 名那行也被列出來'; else EXIT=0; STDERR_TEXT=''; fi
+expect_silent "7g. 只列真的那一行"
 
 # 8. NEGATIVE:非 production path(tests/)→ silent
 run_hook "/Users/x/proj/scripts/gen-something.mjs" 'const cls = `h-${x}`'

@@ -1,5 +1,5 @@
 // @anatomy-rationale:(依據 split-button.spec.md)
-//   ColorMatrix N/A —— 兩半的顏色就是 Button 各 variant 的顏色(button.anatomy.stories.tsx「色彩對照表」),本元件不另定色;
+//   ColorMatrix N/A — 兩半的顏色就是 Button 各 variant 的顏色(button.anatomy.stories.tsx「色彩對照表」),本元件不另定色;
 //     本頁「元件總覽」並排四型的靜止樣子,「狀態行為」列出滑過 / 開著 / 停用 / 直排 ButtonGroup 裡時哪一半變、誰往上疊。
 //   Inspector:「元件檢閱器」切換型別與尺寸,看同一顆 SplitButton 量到的箭頭鈕寬高與交接處。
 //   SizeMatrix:四個尺寸 × 有字 / 只有圖示,箭頭鈕的寬高都是頁面上量到的。
@@ -276,7 +276,7 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="哪一半變、誰往上疊" description="兩半各自是 Button 的狀態。滑過、鍵盤聚焦、選單開著的那一半往上疊，共用的框與焦點框才完整露出。" />
+      <ExampleSection title="哪一半變、誰往上疊" description="兩半各自是 Button 的狀態。滑過、選單開著的那一半往上疊，共用的框才完整露出；鍵盤焦點框畫在那一半裡面，不壓到另一半。" />
       <ScrollArea>
         <table className="border-collapse text-caption">
           <thead><tr><Th>狀態</Th><Th>主鈕</Th><Th>箭頭鈕</Th><Th>範例</Th></tr></thead>
@@ -291,7 +291,6 @@ export const StateBehavior: Story = {
         <ScrollBar orientation="horizontal" />
       </ScrollArea>
       <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
-        <SplitButton variant="secondary" menuLabel="更多建立方式" menu={CREATE_MENU}>建立任務</SplitButton>
         <SplitButton variant="tertiary" menuLabel="更多建立方式" menu={CREATE_MENU}>建立任務</SplitButton>
       </div>
       <VerticalGroupDemo />

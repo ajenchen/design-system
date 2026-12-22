@@ -139,7 +139,7 @@ emit(text)
 '
 
 AFTER_KIND=$(printf '%s' "$INPUT" \
-  | python3 -I -c "$_ITEM_LIST_GAP_AFTER_IMAGE_PY" "$FILE_PATH" "$AFTER_FILE" "${GOVERNANCE_WRITE_STATE_TRUST:-}")
+  | python3 -I -S -c "$_ITEM_LIST_GAP_AFTER_IMAGE_PY" "$FILE_PATH" "$AFTER_FILE" "${GOVERNANCE_WRITE_STATE_TRUST:-}")
 RC=$?
 case "$RC" in
   0) ;;
@@ -152,8 +152,10 @@ case "$AFTER_KIND" in
   *) governance_hook_integrity_fail 'item-list-gap: after-image reader output malformed' ;;
 esac
 
-# 寫完的檔沒有 FileItem → 沒有可判的清單(也不需要 parser)
-grep -q 'FileItem' "$AFTER_FILE" || exit 0
+# 寫完的檔沒有 FileItem → 沒有可判的清單(也不需要 parser)。也是重播的內容預篩宣告(BL-626,scripts/lib/replay-path-scope.mjs)
+AFTER_TEXT=$(tr -d '\000' < "$AFTER_FILE") || governance_hook_integrity_fail 'item-list-gap: after-image unreadable'
+# @replay-content-any: FileItem
+case "$AFTER_TEXT" in *'FileItem'*) ;; *) exit 0 ;; esac
 
 NODE_PROJECT_ROOT=$(governance_project_root) \
   || governance_hook_integrity_fail 'item-list-gap: 無法定位 TypeScript parser 的 project root'
@@ -183,7 +185,7 @@ fi
 printf '%s\n' "$AFTER_V" > "$WORK_DIR/after.v"
 printf '%s\n' "$BEFORE_V" > "$WORK_DIR/before.v"
 
-NEW_V=$(python3 -I -c '
+NEW_V=$(python3 -I -S -c '
 import sys
 from collections import Counter
 def keyed(path):

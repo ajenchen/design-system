@@ -42,6 +42,10 @@ set -uo pipefail
 
 # Per-hook fire logging(enables /knowledge-prune D2 dead-hook detection)
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: %s\n' "$(basename "$0") shared hook library unavailable"
+  exit 70
+}
 source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
   printf 'file-size hook blocked: canonical provider resolver unavailable\n' >&2
   exit 2
@@ -123,7 +127,7 @@ if [ "${1:-}" = "--check-tree" ]; then
     amount="${measured%%$'\t'*}"
     checked=$((checked + 1))
     [ "$amount" -gt "$transition" ] || continue
-    if awk '/^## / { body = 1 } !body && /@size-budget-allow:[ \t]*[^ \t>*-]/ { found = 1 } END { exit(found ? 0 : 1) }' "$rel"; then
+    if awk '/^## / { body = 1 } !body && /@size-budget-allow:[ \t]*[^ \t>*-]/ { found = 1 } END { exit(found ? 0 : 1) }' <<<"$(governance_real_markers "$(cat "$rel")")"; then
       printf 'ⓘ %s:%s %s,超過過渡上限 %s,檔頭有 @size-budget-allow(照理由放行)\n' "$rel" "$amount" "$unit" "$transition"
       continue
     fi
@@ -281,7 +285,7 @@ if [ "$CAN_BLOCK" = 1 ] && awk '
     /^## / { body = 1 }
     !body && /@size-budget-allow:[ \t]*[^ \t>*-]/ { found = 1 }
     END { exit(found ? 0 : 1) }
-  ' "$AFTER_FILE"; then
+  ' <<<"$(governance_real_markers "$(cat "$AFTER_FILE")")"; then
   EXEMPT=1
 fi
 

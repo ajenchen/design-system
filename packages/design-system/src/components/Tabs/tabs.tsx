@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // code-quality-allow: file-size — foundational composite(Tabs + TabsList 三種 overflow 模式 + TabsTrigger 的 inlineAction portal 量測 + TabsContent,共用 size / value / overlay 三個 context 與焦點框位置常數);2026-11-29 已把尾端插槽與 ⌄ 面板拆到 tabs-trailing.tsx、inlineAction 幾何在 tabs-inline-action-geometry.ts,三種模式的列再拆要跨檔傳 context 與 class 常數
 import * as React from 'react'
 import { createPortal } from 'react-dom'
@@ -32,6 +31,7 @@ import {
   type TabsOverflowMenuRenderProps,
 } from './tabs-trailing'
 import { TabsReorder, TabsReorderContext, useTabsSortableTrigger, type TabsReorderState, type TabsSortableTrigger } from './tabs-reorder'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 // 「選到就露出來」(horizontal-overflow.spec.md):Tabs 的項目與選中屬性。scroll / menu 兩模式共用,只差兩側箭頭預留寬。
@@ -308,9 +308,8 @@ interface TabsListBaseProps
   /**
    * Overflow 處理模式。詳見 tabs.spec.md 的 overflow 段。
    *   'none'   ★ 預設，不處理，triggers 溢出父容器（適用 tabs 數量可控的情境）
-   *   'scroll' 單行橫向滾動 + 邊緣 fade mask（Material / Polaris / iOS 作法）
+   *   'scroll' 單行橫向滾動 + 邊緣 fade mask
    *   'menu'   show-all navigator——全部 triggers 一直顯示在底層 overflow-x-auto 捲動容器內,
-   *            （Ant Design / Atlassian 作法）
    */
   overflow?: TabsOverflow
   /**
@@ -430,7 +429,7 @@ TabsList.displayName = 'TabsList'
 
 // ── Scroll mode ──
 //
-// 共同策略(對齊 Material 3 / Ant Design / Primer UnderlineNav 世界級作法):
+// 共同策略:
 //   - 容器 overflow-x-auto + overflow-y-hidden(真的可滾;明示 y-hidden 阻 CSS overflow-3 spec「一軸 auto 時另軸 visible compute auto」)
 //   - 選中 / 鍵盤焦點 / 容器尺寸改變 → useRevealSelected 把那個 tab 置中(對齊 B,兩端夾住;horizontal-overflow.spec.md「選到就露出來」)。
 //     2026-11-11 前這裡寫「鍵盤焦點可 scroll-into-view」,實測不成立:Chromium 對水平「部分可見」的項目 focus 不捲,
@@ -479,7 +478,6 @@ const ScrollTabsList = React.forwardRef<
     //   再加 `overflow-y-hidden` 明示阻 browser y auto-promote(CSS overflow-3 spec:
     //   overflow-x:auto + overflow-y:visible 必 compute auto)。
     //   不加 `pb-px`(list border 已接 -1px 部分,加 pb 多 1px 多餘空白)。
-    //   對齊 Primer UnderlineNav `overflow-x:auto; overflow-y:hidden`。
     // 2026-11-17 灰線本身改由 outer 的 TabsOverflowBaseline 畫(遮罩外,右箭頭底下也連著);TabsList border 只留透明的 1px 列。
     //   原本灰線就是 TabsList border,在帶 mask 的捲動容器裡,右側 箭頭 32 + 淡出 16px 連線一起淡掉(箭頭底下沒有線)。
     //   同步 horizontal-overflow.spec.md「典型 scroll / menu 模式組裝」與 tabs.spec.md「TabsList 容器寬度」。
@@ -548,7 +546,7 @@ const NoneTabsListWithEnd = React.forwardRef<
 NoneTabsListWithEnd.displayName = 'NoneTabsListWithEnd'
 
 // ── Menu mode ──
-// Show-all navigator pattern (Chrome tab dropdown / VS Code editor tabs / Discord channel jumper):
+// Show-all navigator pattern:
 //   - Menu 永遠顯示全部 tabs,active 的用 checked 標記 (單選語意)
 //   - 點 menu item = onValueChange;選中一改,useRevealSelected 把該 tab 捲到視圖中央(與直接點、方向鍵同一條)
 //   - Menu 內容穩定,跟 scroll 位置無關,使用者對「⌄ = navigator」的直覺一致
@@ -663,8 +661,7 @@ const tabsTriggerVariants = cva(
     'data-[action-hover]:text-foreground',
     // selected
     'data-[state=active]:text-foreground data-[state=active]:font-medium',
-    // 2026-07-06 user 拍板:選中底線 hover 階 → primary base(持續選中站 base;
-    // Ant inkBarColor = colorPrimary / Material 3 active indicator = primary 同款)
+    // 2026-07-06 user 拍板:選中底線 hover 階 → primary base(持續選中站 base)
     'data-[state=active]:after:bg-primary',
     // disabled：cursor-not-allowed + 不吃 hover 色
     // 不用 pointer-events-none，否則 cursor 不會改變；button[disabled] 本身就擋 click
@@ -714,8 +711,7 @@ interface TabsTriggerProps
    * 等獨立 click target。**DOM 上是 trigger 的 sibling(絕對定位),非巢狀 button**
    * (2026-07-05 D4 修:Radix TabsTrigger 是原生 `<button>`,巢 button = HTML 不合法 +
    * axe nested-interactive;同 SidebarMenuButton suffixNode canonical),inline action
-   * 點擊天然不落在 tab body,達成 split-click 行為(對齊 GitHub「Code ▾」/
-   * Linear "Triage..." menu / Atlassian split-tab 共識)。
+   * 點擊天然不落在 tab body,達成 split-click 行為。
    *
    * 跟 endIcon 區別:endIcon = 純視覺 indicator(無獨立行為,連同 tab 一起 click),
    * inlineAction = 獨立 click target(自己的 handler,不切 tab)。語意分家明確。
@@ -766,15 +762,10 @@ const TabsTriggerBase = React.forwardRef<
   const triggerElRef = React.useRef<HTMLButtonElement | null>(null)
   // 拖曳排序開著時,分頁本身就是被拖的那一項(dnd-kit 的節點 = 這個 trigger)
   const setSortableNodeRef = sortable?.setNodeRef
-  const setTriggerRef = React.useCallback(
-    (el: HTMLButtonElement | null) => {
+  const setTriggerRef = useComposedRefs<HTMLButtonElement>(React.useCallback((el: HTMLButtonElement | null) => {
       triggerElRef.current = el
       setSortableNodeRef?.(el)
-      if (typeof ref === 'function') ref(el)
-      else if (ref) (ref as React.MutableRefObject<HTMLButtonElement | null>).current = el
-    },
-    [ref, setSortableNodeRef],
-  )
+    }, [setSortableNodeRef]), ref)
   // 拖曳中分頁以 transform 移動(ResizeObserver / scroll 都量不到)→ 位移一變就重算 inlineAction 位置,action 跟著分頁走
   const sortableTransform = sortable?.style.transform
   const [actionPos, setActionPos] = React.useState<{ left: number; top: number; height: number } | null>(null)

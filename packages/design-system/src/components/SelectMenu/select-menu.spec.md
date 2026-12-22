@@ -161,6 +161,25 @@ Popover（浮動容器，handle 展開 / 定位）
 
 ---
 
+## 長清單只畫看得到的列(`virtualScroll`)
+
+(BL-505;2026-12-14 user 選「做成選用、預設關,由產品自己開」。`DropdownMenuContent` / `DropdownMenuSubContent`、`Select`、`Combobox` 同名同義,規則只寫在這裡。)
+
+- **預設 `false`,不開就跟以前完全一樣**:每一列都在 DOM。
+- **什麼時候開**:選項上千個、而且清單打開或打字篩選時感覺得到卡。幾百個以下不必開;選項來自伺服器時,先用遠端搜尋(下一節)讓清單變短。
+- **開了之後不變的**:方向鍵、`Home` / `End` 走到真正的下一列與真正的頭尾(停用的列照樣跳過);打字篩選的結果與排序;選單打字跳到項目;群組標題與分隔線;浮層寬度不隨捲動變(最寬的那一列一直留著)。
+- **開了之後要付的代價**:瀏覽器的頁內搜尋(`⌘F` / `Ctrl+F`)找不到還沒畫出來的列,也不能一次選取整份清單的文字。自動測試要點某一列時,先捲到那裡或打字篩選。
+- **讀屏照樣念得出「第幾項、共幾項」**:每一列都標 `aria-posinset` / `aria-setsize`。沒畫的列不在 DOM,瀏覽器自己算會念成「共 20 項」(WAI-ARIA 1.2:全部都在 DOM 時才可以不標,<https://www.w3.org/TR/wai-aria-1.2/#aria-setsize>)。選單以一個 `DropdownMenuGroup` 為一份。
+- **列要用本元件的列**:選單的列可以包一層自己的元件,裡面仍要是 `DropdownMenuItem` 這一族;同一種列(有沒有說明文字算兩種)當作一樣高,先估、畫出來再量。打字跳到項目靠 `children` 是字串或 `textValue`,包了自己的元件就把 `textValue` 一起傳出來。
+
+**為什麼是選用而不是一律開**:頁內搜尋找不到、測試要先捲動,是每一份清單都要付的代價,一般長度的清單換不到東西。三家同樣預設不開、由產品決定:Cloudscape Select 的 `virtualScroll`(文件寫 500 個以下不建議開,<https://raw.githubusercontent.com/cloudscape-design/components/main/src/dropdown/interfaces.ts>)、React Aria 要自己包 `Virtualizer`(<https://react-aria.adobe.com/Virtualizer>)、MUI Autocomplete 由產品自己接(<https://raw.githubusercontent.com/mui/material-ui/master/docs/data/material/components/autocomplete/autocomplete.md>);反方是 Ant Design Select 預設就開(`virtual: true`,<https://raw.githubusercontent.com/ant-design/ant-design/master/components/select/index.en-US.md>)。參數名照 Cloudscape 的 `virtualScroll`。
+
+開與不開的實測時間 → `governance/planning/2026-12-13-bl481-component-performance.md`「長清單虛擬化」。
+
+閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` V-virtual 四列(對照:不開 → 每一列都在 DOM)。
+
+---
+
 ## 遠端搜尋(`filterOption` / `onSearchChange`,2026-09-08 user 拍板「併」(原話開頭逐字「併，然後把所有 select menu 相關問題全部追根究底按著我們的結論處理完」,對話紀錄 b1e3fe19 第 103374 行;題目見 `governance/planning/2026-09-06-focus-and-drag-remediation.md`「AD36 第二批」);2026-09-09 抓資料中清舊清單 = user 原話「遠端搜尋時清掉舊選項，我覺得可以」,登記簿 UD-H14)
 
 預設 `filterOption = true`:有搜尋列時在本機用搜尋字過濾 —— 浮層內搜尋框交給 cmdk(`shouldFilter`);搜尋字在觸發欄位(受控 `search`、本元件不畫搜尋框)時 cmdk 看不到那個字,由本元件自己過濾,**只有一條規則** `labelMatchesSearch`:選項 label 含關鍵字(去頭尾空白、不分大小寫,與建立列的同名判定同樣 trim);規則只住本元件,consumer 只傳完整 `options`(曾在兩處各寫一份而漂移的經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。已知落差(未處理;登記在待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` OE28,狀態以那一列為準,本檔不另記):浮層內搜尋框的 cmdk 比對是模糊比對、而且連 `description` 一起比,觸發欄位內是 label 子字串 —— 同一個字在兩種位置可能得到不同結果。**遠端搜尋**(每打一個字向伺服器抓、伺服器已經過濾好)傳 `filterOption={false}`:對應 cmdk `shouldFilter={false}`(README「Filter/sort items manually? Yes. Pass `shouldFilter={false}`」),伺服器回什麼列什麼,不再被新的字二次過濾(本機過濾會把伺服器用別名命中的結果藏掉)。搜尋字由 `onSearchChange` 回呼(含清空),consumer 據此抓資料並切 `optionsLoading`。Select / Combobox / PeoplePicker 三個消費者都轉發(`select.tsx` / `combobox.tsx` / `people-picker.tsx`;Select 與 Combobox `searchIn='trigger'` 另把觸發點的搜尋字以受控 `search` 交給 SelectMenu,清單狀態機才分得出「關鍵字空」與「抓資料中」)。
@@ -180,7 +199,7 @@ Popover（浮動容器，handle 展開 / 定位）
 
 機械閘:`scripts/gates/browser/menu-message-row-invariant.mjs` M8(建議群組 → 打字 → 舊清單不見、載入列在轉、觸發點 / 搜尋列不轉圈 → 後端回來換結果 → 打不存在的字「沒有選項」→ 清掉關鍵字回到建議)+ M10(建議群組標題)+ M11(提示列)。
 
-## Suggestions(建議群組,2026-09-09 user 拍板)
+## Suggestions(建議群組)
 
 遠端搜尋還沒打字時,選單不該是空的 —— 給一份**建議**(最近用過 / 常用 / 伺服器先給幾筆),consumer 傳 `suggestions`(`SelectMenuOption[]`;Select / Combobox 同名、型別走各自 extends 的 option schema,PeoplePicker 傳 `PersonValue[]` 自動轉)。
 
@@ -277,7 +296,7 @@ user 原話(2026-09-09):「只有實際上真的沒有任何選項可以選的�
 - **Creatable + search 與既有選項完全同名**(忽略大小寫):create row 隱藏(防重複建立,`select-menu.tsx#showCreate`);選取既有選項為唯一路徑。
 - **Dark mode**:走 Popover / MenuItem semantic token 自動 adapt。
 - **Density**:row height 由 `MenuItem` SSOT 控(sm/md/lg);SelectMenu 不獨立 own density。
-- **大量選項(> 100)**:建議上游分頁 / 搜尋收斂或考慮 windowing;本元件無虛擬化(Ant Select 預設就虛擬捲動 `virtual: true`,https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/select/index.en-US.md#L118;本元件沒有,所以要靠上游收斂)。
+- **大量選項(> 100)**:先靠搜尋或遠端搜尋收斂;真的上千個、開得慢 → `virtualScroll`(見「長清單只畫看得到的列」)。
 
 ---
 
@@ -404,7 +423,7 @@ SelectMenu 是 **composite**(Popover trigger + Command search + 滾動 MenuItem 
 - 依據:W3C「DOM Focus is maintained on the combobox and the assistive technology focus is moved within the listbox using `aria-activedescendant`」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/combobox/combobox-pattern.html#L211>)、「When a descendant of a listbox, grid, or tree popup is focused, DOM focus remains on the combobox」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/combobox/combobox-pattern.html#L420>)。
 - 世界級同一做法(滑鼠按下選項不搶焦點):Ant Design rc-select 清單 `onMouseDown` → `preventDefault()`(<https://github.com/react-component/select/blob/59dd34ad6e216a3935fa2b5c50521cd3f0448567/src/OptionList.tsx#L79-L81>);MUI listbox「// Prevent blur」(<https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/useAutocomplete/useAutocomplete.js#L1472-L1479>);react-select `onMenuMouseDown` → `preventDefault()` + `focusInput()`(<https://github.com/JedWatson/react-select/blob/052e864b4990a67c4ee416851c34d1eb7b58267b/packages/react-select/src/Select.tsx#L1290-L1296>);Polaris 選項「prevents lost of focus on Textfield」(<https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Listbox/components/Option/Option.tsx#L63-L66>);Headless UI 選項 mousedown「This keeps the input focused」(<https://github.com/tailwindlabs/headlessui/blob/d13526d02a2de92c4ad7b62c15cd980636543fe2/packages/%40headlessui-react/src/components/combobox/combobox.tsx#L1492-L1497>);Primer 焦點落到選項時送回輸入框(<https://github.com/primer/behaviors/blob/2bf9d423b288aabb192fe3e6e8d968dec636e798/src/focus-zone.ts#L700-L709>)。DS 內先例:`../Field/field-wrapper.tsx` `focusFieldInputFromChrome` 同樣在 mousedown 擋預設、焦點不離開輸入處(`../Input/input.spec.md`「點外框 = 點輸入處」),兩者共用「哪些東西自有行為」的判準 `../../lib/pointer-press.ts`。
 
-**焦點所在的那個搜尋框必須帶 `aria-activedescendant`,指向目前反白選項的 id**(兩種位置都一樣;依據同上 W3C #L211 / #L420;2026-09-30 user 同意,同一句原話):浮層開著且有反白時必為該選項的 id,清單 0 筆、沒有反白時不寫,浮層關閉(清單卸載)時移除 —— id 必須指向 DOM 裡真的存在的節點。反白 id 只有一個來源:Command 根讀 `[cmdk-item][data-selected="true"]`(`../Command/command.spec.md`「A11y 預設」);浮層內搜尋框由 Command 自己寫,觸發欄位內的搜尋框經本元件 `onActiveOptionChange` 交給 consumer 的 `useActiveDescendant(inputRef)`(`select-menu-keyboard.ts`,Select / Combobox 共用)。少了它螢幕報讀器在開啟、打字過濾時念不到反白項(修前實測 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
+**焦點所在的那個搜尋框必須帶 `aria-activedescendant`,指向目前反白選項的 id**(兩種位置都一樣;依據同上 W3C #L211 / #L420;2026-09-30 user 同意「其他部分我覺得”可以”」):浮層開著且有反白時必為該選項的 id,清單 0 筆、沒有反白時不寫,浮層關閉(清單卸載)時移除 —— id 必須指向 DOM 裡真的存在的節點。反白 id 只有一個來源:Command 根讀 `[cmdk-item][data-selected="true"]`(`../Command/command.spec.md`「A11y 預設」);浮層內搜尋框由 Command 自己寫,觸發欄位內的搜尋框經本元件 `onActiveOptionChange` 交給 consumer 的 `useActiveDescendant(inputRef)`(`select-menu-keyboard.ts`,Select / Combobox 共用)。少了它螢幕報讀器在開啟、打字過濾時念不到反白項(修前實測 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 **觸發欄位內的搜尋框另帶 `aria-controls` = 清單(`[cmdk-list]`,`role="listbox"`)的 id,與 `aria-autocomplete="list"`**:ARIA 1.2 對 `aria-activedescendant` 的 MUST —— 指到的元素必須是焦點元素的後代,或焦點元素是 combobox / textbox / searchbox 而且 `aria-controls` 指到支援 `aria-activedescendant` 的元素(<https://www.w3.org/TR/wai-aria-1.2/#aria-activedescendant>)。那顆輸入框是 textbox、清單在浮層 portal 裡(不是它的後代);外層 `div[role=combobox]` 的 `aria-controls` 指的是浮層殼(`role="dialog"`,不支援 `aria-activedescendant`),補不上這一層。兩個屬性同一個來源、同一支寫法(`../Command/command.tsx` `applyListboxRelation`),清單卸載時一起移除;`aria-autocomplete="list"` 與浮層內 `[cmdk-input]` 同宣告(打字會過濾清單)。**不加 `aria-expanded`**:textbox 不支援這個屬性,展開狀態由外層 `role="combobox"` 宣告。讓輸入框自己成為 `role="combobox"`(W3C 可打字 combobox 的標準形狀)是另一件事,已另登記。
 

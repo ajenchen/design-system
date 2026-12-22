@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import {
@@ -20,6 +19,7 @@ import {
   VIEWPORT_CORNER_OFFSET,
   viewportCornerAvailableHeight,
 } from '@/design-system/tokens/elevation/overlay-geometry'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useEscapeRegion } from '@/design-system/lib/overlay-escape'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { useI18n, resolveI18nLabels } from '@/design-system/lib/i18n/i18n-context'
@@ -27,8 +27,6 @@ import { useI18n, resolveI18nLabels } from '@/design-system/lib/i18n/i18n-contex
 /**
  * Coachmark — 功能介紹 / onboarding tour 的浮層卡片
  *
- * 世界級對照:Apple HIG「Coachmark」(Apple 命名原處)/ Material「Feature Discovery」/
- * Ant Design `<Tour>` / Shepherd.js / react-joyride / Intercom Product Tours。
  *
  * 本元件 = **Popover 的 composition pattern**,consume 相同 overlay-surface SSOT:
  *   - Header(可選,多步驟建議傳 `kind="tips" | "new-features" | 自訂 title`,
@@ -39,11 +37,11 @@ import { useI18n, resolveI18nLabels } from '@/design-system/lib/i18n/i18n-contex
  *
  * ── 單 vs 多步驟 canonical(世界級行為規則) ──
  *   1. **Single step**(無 `onPrev` 且 `isLastStep`):CTA 文字 = `doneLabel ?? '知道了'`
- *      (Apple HIG / Intercom 慣例;不用「下一步」因為沒有下一步)
+ *      (不用「下一步」因為沒有下一步)
  *   2. **Multi step 第一步**(無 `onPrev`,有 `onNext`):CTA =「下一步」,「略過」顯示
  *   3. **Multi step 中間 / 最後步**(有 `onPrev`):**「略過」不顯示**(使用者已投入進度,
- *      再給略過會讓「放棄」入口與「回上一步」衝突 — Linear / Pendo / Shepherd.js
- *      同樣規則)。CTA = `isLastStep ? '完成' : '下一步'`
+ *      再給略過會讓「放棄」入口與「回上一步」衝突)。
+ *      CTA = `isLastStep ? '完成' : '下一步'`
  *   (預設文案照 DS 的語言 SSOT = 中文(lib/i18n/README.md「Fallback chain」3);consumer 經 `labels` 覆寫 —— 同 FileViewer `labels` 先例。
  *    2026-10-20 前是寫死的英文 Previous / Skip / Next / Done / `N of M`,連覆寫的 prop 都沒有(獨立驗證 OV-10)。)
  *   4. **抑制 CTA 自動 focus,焦點落在 content 容器** — `onOpenAutoFocus` preventDefault
@@ -255,7 +253,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
     // 單/多步驟行為推導
     const isSingleStep = isLastStep && !onPrev
     // canonical(spec.md「CTA 語義表」):有 onPrev → 不顯示略過鍵;**單步驟也不顯示略過鍵**
-    // (單步「skip」與「知道了」語義重複 = 同一個關閉動作,雙關閉鍵造成困惑;對齊 Apple HIG / Intercom / Pendo 單步 tip 僅一個完成鍵)
+    // (單步「skip」與「知道了」語義重複 = 同一個關閉動作,雙關閉鍵造成困惑)
     const showSkip = Boolean(onSkip) && !onPrev && !isSingleStep
     // 文案逐鍵:labels prop → I18nProvider `coachmark.<鍵>` → DEFAULT_LABELS;doneLabel 同一條路(既有個別 prop)
     const { t } = useI18n()
@@ -294,14 +292,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
     )
     const cornerOffset = useViewportCornerOffset()
     const surfaceRef = React.useRef<HTMLDivElement | null>(null)
-    const setSurface = React.useCallback(
-      (node: HTMLDivElement | null) => {
-        surfaceRef.current = node
-        if (typeof ref === 'function') ref(node)
-        else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-      },
-      [ref],
-    )
+    const setSurface = useComposedRefs<HTMLDivElement>(surfaceRef, ref)
     /** 焦點進卡片之前在哪(熱鍵 / Tab 進來時記;同 sonner 通知清單的 lastFocusedElementRef):關閉時還給它 */
     const openerRef = React.useRef<HTMLElement | null>(null)
 
@@ -389,7 +380,6 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
               // 對齊 Dialog / Popover canonical:body 左對齊(不中置)
               // Why: Coachmark 雖是 onboarding / feature discovery,但文字可讀性 > 視覺焦點;
               // 中文 / 長句中置會「每行起點不同」造成閱讀鋸齒,左對齊最穩。
-              // 世界級參考:Notion / Linear / Figma onboarding tour 皆左對齊;Intercom Messenger 亦如是。
               <PopoverBody className="flex flex-col">
                 {title && (
                   <h3 id={!headerTitle ? bodyTitleId : undefined} className="text-body-lg font-medium text-foreground">{title}</h3>

@@ -3,6 +3,11 @@
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件還有東西可撤銷時,這一下 `Esc` 由控件撤銷,浮層不關;控件乾淨後,下一下才輪到浮層。」 sha:5343a066d2c9
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件自己的彈出層(清單 / 日曆)開著時,彈出層才是最內層:這一下只關彈出層,控件**不得**同時回復。」 sha:5343a066d2c9
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#按了之後自己變停用 「**焦點留在那顆按鈕上,不掉到 `<body>`**」 sha:67ccd793d799
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「**預設 `false`,不開就跟以前完全一樣**:每一列都在 DOM。」 sha:288c9272ccd4
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「方向鍵、`Home` / `End` 走到真正的下一列與真正的頭尾(停用的列照樣跳過)」 sha:288c9272ccd4
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「選單打字跳到項目」 sha:288c9272ccd4
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「每一列都標 `aria-posinset` / `aria-setsize`」 sha:288c9272ccd4
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「打字元自動跳到 **label 符合**的 item(`virtualScroll` 時沒畫出來的也找得到)」 sha:0f4c3e423fee
  * @gate-contract
  *   保證: 「這一下 Esc 由誰處理」與「焦點不掉到 body」兩條跨元件規則(ds-canonical/references/keyboard-model-canonical.md
  *        「焦點所在的控件自己那一層也算一層」「按了之後自己變停用:焦點留在原處」「關了之後焦點去哪」)在**每一個宣告了自己有一層的 DS 控件**上
@@ -79,6 +84,7 @@
  *                      (selector 指到每一列的 ⋯):⋯ 選單直接移除中間那列 → 下一列的 ⋯;再移除最後一列 → 上一列的 ⋯ /
  *                      ⋯ →「移除並通知…」開確認框按「移除」:最後一列 → 上一列的 ⋯、第一列 → 下一列的 ⋯、清空 → 退路;從不落 body
  *                      (修前選單 / 確認框關閉時把焦點還給已跟著列移除的 ⋯,掉到 body)
+ *   F-remove-table-own 產品自己搬焦點(× 的 onClick 搬到「復原」、⋯ 選單呼叫公開做法給退路)→ 內建讓路,停在產品給的位置
  *   F-remove-table-next / F-remove-table-prev / F-remove-table-empty(2026-11-29,BL-062)DataTable 內建接力:rowActions 的 × 只更新資料、
  *                      不呼叫公開做法 —— 中間那列 → 下一列的 ×、最後一列 → 上一列的 ×、從第一列連按三下 → 依序下一列、清空落在表格本身;從不落 body
  *   F-enter-commit     Dialog 裡的 LinkInput 編輯後按 Enter → 回連結狀態、onChange 一次、焦點在鉛筆;InlineEdit 同(回檢視、onCommit 一次、焦點在檢視鈕)
@@ -125,6 +131,7 @@
  *   F-open-landing     Dialog / Sheet / Popover 的 body 第一個欄位是 DS 下拉(Select;表單最前面有 type=hidden、Select 內有表單鏡像輸入框):鍵盤開啟 →
  *                      焦點在下拉的觸發欄位(role=combobox、在 Tab 路上、不在 aria-hidden 裡、可及名稱 = 欄位標籤)→ Tab 到下一個欄位
  *                      (dialog.spec.md「A11y 預設」開啟落點;2026-12-04 b160 審查 N9:修前落在鏡像輸入框,讀屏念不到、Enter 打不開、Tab 跳過那一格)
+ *   F-open-landing-footer Dialog / Sheet 的 body 沒有可聚焦控件 → 頁尾第一顆按得到的按鈕(藏起來佔位的不算)
  *   F-open-landing-roving Dialog body 第一個控件是 roving 複合元件(RadioGroup 後接檔名欄 / 只有 SegmentedControl / Tabs;選中的不是第一項):
  *                      鍵盤開啟 → 焦點在群組的停靠項 = 選中的那一項;一次 Tab 離開群組(2026-12-05 b160 misc 規格核對 M1:4bb42b4c1 逐項看 tabindex,
  *                      還沒聚焦過的 Radix 群組每一項都是 -1 → 整組跳過,只有分段按鈕的對話框落到頁尾「取消」;更早的選擇器落第一項)
@@ -133,6 +140,10 @@
  *   F-popover-anchor   錨點型 Popover(PopoverAnchor 定位、普通按鈕開,沒有 PopoverTrigger):鍵盤開 → Esc → 焦點回開啟鈕;滑鼠開 → 點選項選完收起 → 焦點回開啟鈕
  *                      (popover.spec.md「A11y 預設」關閉返回;2026-11-27 產品 canary 回報 H20:修前 Radix 沒東西可還,焦點落 body)
  *   F-popover-anchor-outside 同一個錨點型 Popover,滑鼠點頁面空白處收起 → 焦點不被搶回開啟鈕(非 modal 不搶)
+ *   V-virtual-keys / V-virtual-typeahead / V-virtual-scroll / V-virtual-position
+ *                      長清單開 `virtualScroll`(DropdownMenu 與 Select 各 600 項、頭尾停用):DOM 裡不到 200 列,而 End / Home / ↑ 走到真正的頭尾與前一項、
+ *                      打字跳得到沒畫的項目、捲到中間沒有空白、每一列標得出第幾項與共幾項(select-menu.spec.md「長清單只畫看得到的列」;BL-505)。
+ *                      CTRL-virtual-off 對照:不開 → 600 列全在 DOM、同一組按鍵成立
  *   F-inline-disabled  行內動作鈕自身停用(SidebarGroupAction disabled):游標 not-allowed、字色 = text-fg-disabled、滑過 / 按住字色與底色釘在靜止
  *                      (與 F-look 同一類「停用不給互動回饋」;inline-action.spec.md「自身停用」列;2026-11-26 產品 canary 回報 C20)。CTRL-inline-hover 對照:可用那顆滑過會變
  *   K-cmdb-modal       「這一下 ⌘B 由誰處理」(與 Esc 分層同一類:按鍵歸焦點所在那一層):頁面有可收合側欄、modal「工作區設定」對話框裡是不可收合的設定導覽,
@@ -164,7 +175,8 @@
  *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
- *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty
+ *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
+ *   頁尾那一步退回自寫選擇器(Dialog / Sheet)→ F-open-landing-footer
  *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm;選單關閉不問移除接力 → F-remove-menu;對話框還焦點不問移除接力 → F-remove-confirm;
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   結算 Enter 不 preventDefault → F-enter-commit;LinkInput Enter 一律 blur → F-link-enter-stay
@@ -517,6 +529,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /const target = \(\) => removalRelayTarget\(all, index, root\)/, 'const target = () => removalRelayTarget(all, index, null)'),
   },
   {
+    id: 'removal-relay-owner-unrecorded',
+    what: '接力登記時不記是產品登記的(DataTable 內建不讓路:清空時先把焦點搬到表格本身,再被產品的退路接走 —— 讀屏多念一次表格)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-remove-table-own'],
+    apply: (src) => replaceOnce(src, /= \{ opener, keys, resolve, source \}/, "= { opener, keys, resolve, source: 'builtin' }"),
+  },
+  {
     id: 'edit-settle-enter-not-consumed',
     what: '結算 helper 的 Enter 不 preventDefault(同一下 Enter 的 keypress 落到剛拿到焦點的鉛筆 / 檢視鈕上,把編輯重開)',
     file: 'components/Field/field-edit-keys.ts',
@@ -705,8 +724,8 @@ const MUTANTS = [
     id: 'open-focus-no-tabbable-filter',
     what: '開啟落點不看「此刻在不在 Tab 路上」(type=hidden / tabindex=-1 / 隱藏也收;修前的選擇器只排除 disabled)',
     file: 'lib/focus-after-trigger.ts',
-    // 不看 Tab 路 → roving 群組的第一項(tabindex=-1、沒選中)直接被選 → F-open-landing-roving 連帶紅
-    expectRed: ['F-open-landing', 'F-open-landing-roving'],
+    // 不看 Tab 路 → roving 群組的第一項(tabindex=-1、沒選中)、頁尾只藏起來佔位的第一顆按鈕都直接被選 → 另外兩列連帶紅
+    expectRed: ['F-open-landing', 'F-open-landing-footer', 'F-open-landing-roving'],
     apply: (src) => replaceOnce(src, /if \(isTabbableElement\(el\)\) return el/, 'return el'),
   },
   {
@@ -719,9 +738,9 @@ const MUTANTS = [
   {
     id: 'open-focus-roving-first-item',
     what: '開啟落點認得 roving 群組,但落第一項、不看選中的那一項(4bb42b4c1 前自寫選擇器的落點)',
-    file: 'lib/focus-after-trigger.ts',
+    file: 'lib/roving-list-keyboard.ts',
     expectRed: ['F-open-landing-roving'],
-    apply: (src) => replaceOnce(src, /isCurrent: isSelectedRovingItem, /, ''),
+    apply: (src) => replaceOnce(src, /isCurrent: \(item\) => states\.get\(item\)\?\.selected === true,/, ''),
   },
   {
     id: 'dialog-open-landing-own-selector',
@@ -747,6 +766,50 @@ const MUTANTS = [
     expectRed: ['F-open-landing'],
     apply: (src) => replaceOnce(src, /firstOpenFocusTarget\(content, null\)/,
       `content.querySelector('input:not([disabled]),textarea:not([disabled]),select:not([disabled]),button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])')`),
+  },
+  {
+    id: 'popover-body-landing-own-selector',
+    what: 'PopoverContent 開啟落點有 PopoverBody 的那一步退回自寫選擇器(同上)',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['F-open-landing'],
+    apply: (src) => replaceOnce(src, /firstOpenFocusTarget\(content, '\[data-popover-body\]'\)/,
+      `content.querySelector('[data-popover-body] input:not([disabled]),[data-popover-body] textarea:not([disabled]),[data-popover-body] select:not([disabled]),[data-popover-body] button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])')`),
+  },
+  ...['dialog', 'sheet'].map((kind) => ({
+    id: `${kind}-footer-landing-own-selector`,
+    what: `${kind === 'dialog' ? 'DialogContent' : 'SheetContent'} 開啟落點的頁尾那一步退回自寫選擇器(藏起來佔位的按鈕也選)`,
+    file: kind === 'dialog' ? 'components/Dialog/dialog.tsx' : 'components/Sheet/sheet.tsx',
+    expectRed: ['F-open-landing-footer'],
+    apply: (src) => replaceOnce(src, new RegExp(`firstOpenFocusTarget\\(content, '\\[data-${kind}-footer\\]', 'button'\\)`),
+      `content.querySelector('[data-${kind}-footer] button:not([disabled]):not([aria-disabled="true"])')`),
+  })),
+  {
+    id: 'virtual-ends-unpinned',
+    what: 'virtualScroll:頭尾不釘在 DOM 裡(End / Home 只走到畫出來的最後 / 第一列)',
+    file: 'lib/windowed-rows.tsx',
+    expectRed: ['V-virtual-keys'],
+    apply: (src) => replaceOnce(replaceOnce(src, /\{ add\(i\); add\(count - 1 - i\) \}/, '{}'), /  add\(nextReachable\(count, 0, 1, unreachable\)\)\n  add\(nextReachable\(count, count - 1, -1, unreachable\)\)\n/, ''),
+  },
+  {
+    id: 'virtual-typeahead-drawn-only',
+    what: 'virtualScroll 的選單:打字只在畫出來的列裡找(Radix 原本的樣子)',
+    file: 'components/DropdownMenu/dropdown-menu-rows.tsx',
+    expectRed: ['V-virtual-typeahead'],
+    apply: (src) => replaceOnce(src, /if \(match\) flushSync\(\(\) => match\.run\.draw\(match\.index\)\)/, 'void match'),
+  },
+  {
+    id: 'virtual-scroll-not-followed',
+    what: 'virtualScroll:捲動時不補畫(捲到哪裡都是空白)',
+    file: 'lib/windowed-rows.tsx',
+    expectRed: ['V-virtual-scroll'],
+    apply: (src) => replaceOnce(src, /viewport\.addEventListener\('scroll', onScroll, \{ passive: true \}\)/, 'void onScroll'),
+  },
+  {
+    id: 'virtual-position-missing',
+    what: 'virtualScroll:列不標第幾項、共幾項(讀屏念成只有畫出來的那幾項)',
+    file: 'lib/windowed-rows.tsx',
+    expectRed: ['V-virtual-position'],
+    apply: (src) => replaceOnce(src, /, 'aria-posinset': position\.posInSet, 'aria-setsize': position\.setSize \}/, ' }'),
   },
   {
     id: 'inline-action-disabled-feedback',
@@ -817,9 +880,9 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
-import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetBody } from '@/design-system/components/Sheet/sheet'
-import { Popover, PopoverTrigger, PopoverAnchor, PopoverContent } from '@/design-system/components/Popover/popover'
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetBody, SheetFooter } from '@/design-system/components/Sheet/sheet'
+import { Popover, PopoverTrigger, PopoverAnchor, PopoverContent, PopoverHeader, PopoverTitle, PopoverBody } from '@/design-system/components/Popover/popover'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuRadioGroup } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import { Button } from '@/design-system/components/Button/button'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
@@ -1181,6 +1244,33 @@ function TableRemoveScene() {
     </div>
   )
 }
+// F-remove-table-own(BL-089):產品自己決定焦點去哪 —— ① × 的 onClick 先把焦點搬到「復原」;② 從 ⋯ 選單移除最後一列時呼叫公開做法、
+// 退路是「新增收件者」欄(內建的退路是表格本身,兩者分得開)
+function TableRemoveOwnScene() {
+  const [rows, setRows] = React.useState(RECIPIENTS.slice(0, 2))
+  const boxRef = React.useRef(null)
+  const addRef = React.useRef(null)
+  const undoRef = React.useRef(null)
+  const removeRow = (id) => { count('tableRemoveOwn'); setRows((rs) => rs.filter((x) => x.id !== id)) }
+  return (
+    <div data-table-remove ref={boxRef} onFocusCapture={(e) => { if (e.target.hasAttribute('data-data-table-outer')) count('tableItselfFocused') }}>
+      <input ref={addRef} aria-label="新增收件者" />
+      <button ref={undoRef} type="button" aria-label="復原" onClick={() => setRows(RECIPIENTS.slice(0, 2))}>復原</button>
+      <DataTable columns={RCOLS} data={rows} getRowId={(r) => r.id} maxHeight="none"
+        rowActions={(r) => (
+          <>
+            <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={'移除 ' + r.name} onClick={() => { undoRef.current.focus(); removeRow(r.id) }} />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild><Button variant="text" size="xs" iconOnly startIcon={MoreHorizontal} aria-label={'更多動作:' + r.name} data-row-menu /></DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onSelect={(event) => { focusAfterCollectionRemoval(boxRef.current, { removed: event.currentTarget, fallback: addRef.current, selector: '[data-row-index] [data-row-menu]' }); removeRow(r.id) }}>移除</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        )} />
+    </div>
+  )
+}
 function ComposerScene() {
   const [value, setValue] = React.useState('')
   const [attachments, setAttachments] = React.useState([{ id: 'a1', label: 'brief.pdf' }, { id: 'a2', label: 'logo.svg' }])
@@ -1351,11 +1441,19 @@ function OpenLandingFields() {
 function OpenLandingScene({ kind }) {
   const [open, setOpen] = React.useState(false)
   window.__closeScene = () => setOpen(false)
-  if (kind === 'popover') {
+  if (kind === 'popover' || kind === 'popoverBody') {
     return (
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild><Button data-open>移動議題</Button></PopoverTrigger>
-        <PopoverContent id="scene-popover"><OpenLandingFields /></PopoverContent>
+        {kind === 'popover'
+          ? <PopoverContent id="scene-popover"><OpenLandingFields /></PopoverContent>
+          : (
+            // 標題列有自己的動作(看說明):沒有「先看 PopoverBody」那一步時,它排在欄位前面會被選中
+            <PopoverContent id="scene-popover">
+              <PopoverHeader><PopoverTitle>移動 SHOP-101</PopoverTitle><Button variant="text" size="xs" aria-label="看說明">說明</Button></PopoverHeader>
+              <PopoverBody><OpenLandingFields /></PopoverBody>
+            </PopoverContent>
+          )}
       </Popover>
     )
   }
@@ -1382,6 +1480,33 @@ function OpenLandingScene({ kind }) {
   )
 }
 
+// F-open-landing-footer(BL-247;同一段規格的頁尾那一步):body 只有說明文字 → 開啟落點是頁尾第一顆按得到的按鈕。
+// 陷阱:分步流程第一步的「上一步」只藏起來佔位(visibility: hidden)—— 自寫選擇器會選中它,focus() 落空、焦點留在外殼
+function FooterLandingScene({ kind }) {
+  const [open, setOpen] = React.useState(false)
+  window.__closeScene = () => setOpen(false)
+  const footer = (
+    <>
+      <Button variant="tertiary" style={{ visibility: 'hidden' }}>上一步</Button>
+      <Button variant="tertiary" onClick={() => setOpen(false)}>取消</Button>
+      <Button variant="primary">下一步</Button>
+    </>
+  )
+  return (
+    <div>
+      <button type="button" data-open onClick={() => setOpen(true)}>匯入成員</button>
+      {kind === 'sheet' ? (
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetContent id="scene-dialog"><SheetHeader><SheetTitle>匯入成員</SheetTitle></SheetHeader><SheetBody>先下載範本、填好後再上傳。</SheetBody><SheetFooter>{footer}</SheetFooter></SheetContent>
+        </Sheet>
+      ) : (
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent id="scene-dialog" height="hug" width={480}><DialogHeader><DialogTitle>匯入成員</DialogTitle></DialogHeader><DialogBody>先下載範本、填好後再上傳。</DialogBody><DialogFooter>{footer}</DialogFooter></DialogContent>
+        </Dialog>
+      )}
+    </div>
+  )
+}
 // F-open-landing-roving(2026-12-05,b160 misc 規格核對 M1;dialog.spec.md「A11y 預設」開啟落點):Dialog body 第一個控件是 roving 複合元件
 // (RadioGroup / SegmentedControl / Tabs —— Radix roving focus:還沒聚焦過的群組裡每一項都是 tabindex=-1,Tab 路上那一站是群組本身)。
 // 選中的那一項刻意不是第一項:4bb42b4c1 前的選擇器落第一項、4bb42b4c1 整組跳過(落到下一欄,只有群組時落頁尾「取消」),兩種錯都量得出來。
@@ -1650,6 +1775,24 @@ window.__exitWatch = () => {
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Tab' && window.__tabAt === null) window.__tabAt = performance.now() }, true)
 
+// V-virtual-*(BL-505;select-menu.spec.md「長清單只畫看得到的列(virtualScroll)」):600 個貨位,第一個與最後一個停用。
+// off = 不開的對照:每一列都在 DOM、沒有補讀屏的位置(瀏覽器自己算得出來)。
+// 選單那 600 項放在單選群組裡、帶標題與分隔線:群組要往裡面分、標題與分隔線不算第幾項。
+const BIN_COUNT = 600
+const BINS = Array.from({ length: BIN_COUNT }, (_, i) => ({ value: 'b' + (i + 1), label: 'ABCDE'[i % 5] + (i + 1) + ' 貨位', disabled: i === 0 || i === BIN_COUNT - 1 }))
+function LongListScene({ virtual }) {
+  const [bin, setBin] = React.useState(null)
+  return (
+    <div>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild><button type="button" data-long="menu">移到貨位</button></DropdownMenuTrigger>
+        <DropdownMenuContent virtualScroll={virtual}><DropdownMenuRadioGroup><DropdownMenuLabel>全部貨位</DropdownMenuLabel>{BINS.map((b) => <DropdownMenuItem key={b.value} disabled={b.disabled}>{b.label}</DropdownMenuItem>)}<DropdownMenuSeparator /></DropdownMenuRadioGroup></DropdownMenuContent>
+      </DropdownMenu>
+      <div data-long="select" style={{ width: 240 }}><Select aria-label="貨位" options={BINS} value={bin} onChange={setBin} virtualScroll={virtual} /></div>
+    </div>
+  )
+}
+
 const SCENES = {
   leave: () => <LeaveScene />,
   modalExit: () => <ModalExitScene />,
@@ -1682,6 +1825,7 @@ const SCENES = {
   members: () => <MemberListScene />,
   rowMenu: () => <RowMenuScene />,
   tableRemove: () => <TableRemoveScene />,
+  tableRemoveOwn: () => <TableRemoveOwnScene />,
   composer: () => <ComposerScene />,
   rename: () => <RenameScene />,
   pagination: () => <PaginationScene />,
@@ -1697,12 +1841,17 @@ const SCENES = {
   landingDialog: () => <OpenLandingScene kind="dialog" />,
   landingSheet: () => <OpenLandingScene kind="sheet" />,
   landingPopover: () => <OpenLandingScene kind="popover" />,
+  landingPopoverBody: () => <OpenLandingScene kind="popoverBody" />,
+  footerLandingDialog: () => <FooterLandingScene kind="dialog" />,
+  footerLandingSheet: () => <FooterLandingScene kind="sheet" />,
   rovingRadio: () => <RovingLandingScene kind="radio" />,
   rovingSegmented: () => <RovingLandingScene kind="segmented" />,
   rovingTabs: () => <RovingLandingScene kind="tabs" />,
   anchorPopover: () => <AnchorPopoverScene />,
   cmdb: () => <CmdBScene />,
   inlineDisabled: () => <InlineDisabledScene />,
+  longList: () => <LongListScene virtual />,
+  longListOff: () => <LongListScene virtual={false} />,
 }
 
 // 量具讀的快照(頁面端;Node 端用 key 取,不把函式字串送進頁面)
@@ -1757,6 +1906,7 @@ window.__extra = {
   rowMenu: () => ({ rows: document.querySelectorAll('[data-menu-list] > li').length, removes: window.__calls.menuRemove ?? 0 }),
   // 有 rowActions 時每一列在中區與右區(操作格)各一份 → 數不重複的 data-row-index
   tableRemove: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemove ?? 0, onTable: document.activeElement?.hasAttribute('data-data-table-outer') ?? false }),
+  tableRemoveOwn: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemoveOwn ?? 0, tableItselfFocused: window.__calls.tableItselfFocused ?? 0 }),
   comp: () => ({ tags: document.querySelectorAll('[data-collection-remove]').length, value: q('textarea')?.value }),
   rename: () => {
     const dlg = Array.from(document.querySelectorAll('[role="dialog"]')).find((el) => document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() === '改名對話')
@@ -2321,6 +2471,18 @@ async function runChecks(page) {
   check('F-remove-table-empty', 'contract', 'DataTable 焦點在第一列的 × 連按三下 Enter → 依序接到「移除 陳大文」「移除 張美玲」,清空後落在表格本身;焦點從不落 body',
     tableSteps[0].active === 'BUTTON:移除 陳大文' && tableSteps[1].active === 'BUTTON:移除 張美玲' && tableSteps[2].rows === 0 && tableSteps[2].onTable && neverBody(tableSteps), tableSteps)
 
+  // ── F-remove-table-own(產品自己決定焦點去哪 → 內建讓路;keyboard-model-canonical.md「鍵盤移除接力」「已經呼叫的照樣能用、不重複搬」;BL-089)──
+  await scene('tableRemoveOwn')
+  await d.focus(TABLE_X('陳大文')); await d.press('Enter')
+  const ownSteps = [await snap('tableRemoveOwn')]
+  await d.focus('[data-table-remove] [data-row-index] button[aria-label="更多動作:王小明"]'); await d.press('Enter')
+  await waitSel('[role="menuitem"]', '表格列的 ⋯ 選單沒開')
+  await d.press('Enter')
+  ownSteps.push(await snap('tableRemoveOwn'))
+  needs(ownSteps[1].removes === 2, '產品自己搬焦點的表格:× 或 ⋯ 選單的「移除」沒有呼叫到移除', ownSteps)
+  check('F-remove-table-own', 'contract', '產品自己決定焦點去哪時 DataTable 內建讓路:× 的 onClick 先把焦點搬到「復原」→ 移除後仍停在「復原」;⋯ 選單移除最後一列、呼叫公開做法並給退路 → 落在產品的退路「新增收件者」,中途也沒有先搬到內建的退路(表格本身);從不落 body',
+    ownSteps[0].rows === 1 && ownSteps[0].active === 'BUTTON:復原' && ownSteps[1].rows === 0 && ownSteps[1].active === 'INPUT:新增收件者' && ownSteps[1].tableItselfFocused === 0 && neverBody(ownSteps), ownSteps)
+
   // ── F-date-return(可打字的 DatePicker 用鍵盤開日曆,Esc 收起後焦點回輸入框)──
   await scene('date'); await openDialog()
   await d.focus('#scene-dialog input[role=combobox]')
@@ -2630,7 +2792,7 @@ async function runChecks(page) {
     }
   })
   const landingRows = []
-  for (const [kind, sel] of [['dialog', DIALOG], ['sheet', DIALOG], ['popover', '#scene-popover']]) {
+  for (const [kind, sel] of [['dialog', DIALOG], ['sheet', DIALOG], ['popover', '#scene-popover'], ['popoverBody', '#scene-popover']]) {
     await scene(`landing${kind[0].toUpperCase()}${kind.slice(1)}`)
     await d.focus('[data-open]')
     await d.press('Enter')
@@ -2640,6 +2802,23 @@ async function runChecks(page) {
     await d.press('Tab')
     const afterTab = await landingState()
     landingRows.push({ kind, opened, afterTab: { field: afterTab.field, role: afterTab.role, name: afterTab.name } })
+    await closeOverlay()
+  }
+
+  // ── F-open-landing-footer(body 沒有可聚焦控件 → 頁尾第一顆按得到的按鈕;BL-247)。Popover 沒有這一步:它的第二步已看整個浮層 ──
+  const footerRows = []
+  for (const kind of ['Dialog', 'Sheet']) {
+    await scene(`footerLanding${kind}`)
+    await d.focus('[data-open]')
+    await d.press('Enter')
+    await waitSel(`${DIALOG}[data-state="open"]`, `${kind} 沒開`)
+    const got = await page.evaluate((s) => {
+      const first = document.querySelector(`${s} [data-dialog-footer] button, ${s} [data-sheet-footer] button`)
+      const a = document.activeElement
+      return { hiddenFirst: !!first && getComputedStyle(first).visibility === 'hidden', tag: a?.tagName ?? null, text: a?.textContent?.trim() ?? '' }
+    }, DIALOG)
+    needs(got.hiddenFirst, `${kind}:頁尾第一顆不是藏起來佔位的「上一步」,量不到自寫選擇器那個錯`, got)
+    footerRows.push({ kind, ...got })
     await closeOverlay()
   }
 
@@ -2726,6 +2905,68 @@ async function runChecks(page) {
   }
   await d.settle()
 
+  // ── V-virtual-*(長清單只畫看得到的列;select-menu.spec.md「長清單只畫看得到的列(`virtualScroll`)」;BL-505)──
+  // 要真的 DS 樣式:列高與捲動區高度決定畫哪幾列。前提(needs):清單真的能捲、頭尾那兩個停用項真的停用。
+  const listState = () => page.evaluate(() => {
+    const list = document.querySelector('[role="menu"],[role="listbox"]')
+    const viewport = list.closest('[data-radix-scroll-area-viewport]') ?? list.querySelector('[data-radix-scroll-area-viewport]')
+    const rows = Array.from(document.querySelectorAll('[role="menuitem"],[role="option"]'))
+    const active = rows.find((r) => r === document.activeElement) ?? document.querySelector('[cmdk-item][data-selected="true"]')
+    const port = viewport.getBoundingClientRect()
+    const seen = rows.map((r) => ({ box: r.getBoundingClientRect(), text: r.textContent.trim(), at: [r.getAttribute('aria-posinset'), r.getAttribute('aria-setsize')] }))
+      .filter(({ box }) => box.bottom > port.top + 1 && box.top < port.bottom - 1).sort((a, b) => a.box.top - b.box.top)
+    // 看得到的範圍裡最大一段沒有列的高度(含頭尾)
+    let blank = seen.length ? Math.max(seen[0].box.top - port.top, port.bottom - seen[seen.length - 1].box.bottom) : port.height
+    for (let i = 1; i < seen.length; i += 1) blank = Math.max(blank, seen[i].box.top - seen[i - 1].box.bottom)
+    return {
+      drawn: rows.length, scrollable: viewport.scrollHeight - viewport.clientHeight, active: active?.textContent.trim() ?? null,
+      activeSeen: !!active && seen.some((s) => s.text === active.textContent.trim()),
+      seen: seen.length, blank: Math.round(blank), first: seen[0]?.text ?? null,
+      placed: seen.every((s) => s.at[1] === '600' && Number(s.at[0]) === Number(s.text.match(/\d+/)[0])), unplaced: seen.every((s) => s.at[0] === null && s.at[1] === null),
+    }
+  })
+  const long = {}
+  const longStyle = await page.addStyleTag({ content: STYLE })
+  try {
+    for (const [mode, sceneName] of [['on', 'longList'], ['off', 'longListOff']]) {
+      await scene(sceneName)
+      for (const kind of ['menu', 'select']) {
+        const got = long[`${mode}-${kind}`] = {}
+        await d.focus(kind === 'menu' ? '[data-long="menu"]' : '[data-long="select"] [role="combobox"]')
+        await d.press('Enter')
+        await waitSel(kind === 'menu' ? '[role="menuitem"]' : '[role="option"]', `${sceneName}:${kind} 沒開`)
+        got.opened = await listState()
+        needs(got.opened.scrollable > 5000, `${sceneName}:${kind} 的清單沒有 600 列高,量不到捲動`, got.opened)
+        await d.press('End'); got.end = await listState()
+        await d.press('ArrowUp'); got.beforeEnd = await listState()
+        await d.press('Home'); got.home = await listState()
+        if (kind === 'menu') { await page.keyboard.type('e59', { delay: 30 }); await d.settle(); got.typed = await listState() }
+        await page.evaluate(() => {
+          const list = document.querySelector('[role="menu"],[role="listbox"]')
+          const viewport = list.closest('[data-radix-scroll-area-viewport]') ?? list.querySelector('[data-radix-scroll-area-viewport]')
+          viewport.scrollTop = viewport.scrollHeight / 2
+        })
+        await d.settle(); got.middle = await listState()
+        await d.press('Escape')
+        await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${sceneName}:${kind} 收不掉`) })
+      }
+    }
+  } finally {
+    await longStyle.evaluate((n) => n.remove()).catch(() => {})
+  }
+  const everyLong = (mode, test) => ['menu', 'select'].every((kind) => test(long[`${mode}-${kind}`]))
+  const realEnds = (g) => g.end.active === 'D599 貨位' && g.end.activeSeen && g.beforeEnd.active === 'C598 貨位' && g.home.active === 'B2 貨位' && g.home.activeSeen
+  const noBlank = (g) => g.middle.seen >= 5 && g.middle.blank <= 8 && Number(g.middle.first.match(/\d+/)[0]) > 200
+  check('V-virtual-keys', 'contract', '開了 virtualScroll(選單、Select 各 600 項,頭尾停用):End / Home 走到真正的頭尾並捲進畫面、↑ 到前一項,而且 DOM 裡不到 200 列',
+    everyLong('on', (g) => realEnds(g) && g.opened.drawn < 200 && g.end.drawn < 200 && g.middle.drawn < 200), { menu: long['on-menu'], select: long['on-select'] })
+  check('V-virtual-typeahead', 'contract', '開了 virtualScroll 的選單:打字跳得到還沒畫出來的項目(e59 → E590),並捲進畫面',
+    long['on-menu'].typed.active === 'E590 貨位' && long['on-menu'].typed.activeSeen, long['on-menu'].typed)
+  check('V-virtual-scroll', 'contract', '開了 virtualScroll:捲到中間,看得到的範圍裡沒有空白', everyLong('on', noBlank), { menu: long['on-menu'].middle, select: long['on-select'].middle })
+  check('V-virtual-position', 'contract', '開了 virtualScroll:每一列都標「第幾項、共 600 項」(aria-posinset / aria-setsize)',
+    everyLong('on', (g) => g.opened.placed && g.end.placed && g.middle.placed), { menu: long['on-menu'].middle, select: long['on-select'].middle })
+  check('CTRL-virtual-off', 'control', '對照:不開 → 600 列都在 DOM、沒有 aria-posinset / aria-setsize,同一組按鍵與捲動同樣成立(量具認得出兩種)',
+    everyLong('off', (g) => g.opened.drawn === 600 && g.middle.drawn === 600 && g.opened.unplaced && realEnds(g) && noBlank(g)) && long['off-menu'].typed.active === 'E590 貨位', long)
+
   // ── F-inline-disabled(行內動作鈕自身停用:游標 not-allowed、字色 = fg-disabled、滑過 / 按住字色與底色釘在靜止;真滑鼠)──
   await scene('inlineDisabled')
   const inlineLook = (selector) => page.$eval(selector, (el) => {
@@ -2757,9 +2998,11 @@ async function runChecks(page) {
 
   check('F-shell-ring', 'contract', '浮層裡沒有可聚焦控件(Dialog / Sheet / Popover,只有標題列的 ×),用鍵盤開啟 → 開啟落點是殼、殼是 :focus-visible,殼不畫焦點框(outline-style none;focus-canonical E 類;修前 Dialog / Sheet 畫 2px 框)',
     shellRows.length === 3 && shellRows.every((r) => r.outlineStyle === 'none'), shellRows)
-  check('F-open-landing', 'contract', '浮層 body 第一個欄位是 DS 下拉(Dialog / Sheet / Popover;表單最前面有 type=hidden、Select 內有鏡像輸入框),用鍵盤開啟 → 焦點在那個下拉的觸發欄位(role=combobox、在 Tab 路上、不在 aria-hidden 裡、可及名稱 =「專案」);按 Tab 到下一個欄位「狀態」(修前落在鏡像輸入框 / hidden:讀屏念不到、Enter 打不開、Tab 跳過「專案」)',
-    landingRows.length === 3 && landingRows.every((r) => r.opened.role === 'combobox' && r.opened.tabIndex >= 0 && !r.opened.inAriaHidden && r.opened.name === '專案'
+  check('F-open-landing', 'contract', '浮層 body 第一個欄位是 DS 下拉(Dialog / Sheet / Popover / Popover 有標題列動作與 PopoverBody;表單最前面有 type=hidden、Select 內有鏡像輸入框),用鍵盤開啟 → 焦點在那個下拉的觸發欄位(role=combobox、在 Tab 路上、不在 aria-hidden 裡、可及名稱 =「專案」);按 Tab 到下一個欄位「狀態」(修前落在鏡像輸入框 / hidden:讀屏念不到、Enter 打不開、Tab 跳過「專案」)',
+    landingRows.length === 4 && landingRows.every((r) => r.opened.role === 'combobox' && r.opened.tabIndex >= 0 && !r.opened.inAriaHidden && r.opened.name === '專案'
       && r.opened.field === 'project' && r.afterTab.field === 'status' && r.afterTab.role === 'combobox'), landingRows)
+  check('F-open-landing-footer', 'contract', 'Dialog / Sheet 的 body 只有說明文字、頁尾第一顆「上一步」只藏起來佔位,用鍵盤開啟 → 焦點在頁尾第一顆按得到的按鈕「取消」(不是外殼、不是藏起來的那顆)',
+    footerRows.length === 2 && footerRows.every((r) => r.tag === 'BUTTON' && r.text === '取消'), footerRows)
   check('F-open-landing-roving', 'contract', 'Dialog body 第一個控件是 roving 複合元件(RadioGroup 後接檔名欄 / 只有 SegmentedControl / Tabs;群組裡每一項 tabindex=-1、群組本身在 Tab 路上、選中的不是第一項),用鍵盤開啟 → 焦點在群組的停靠項 = 選中的那一項(Excel / 週 / 成員);按一次 Tab 就離開群組(單選那一格到檔名欄)(4bb42b4c1 整組跳過:落到檔名欄 / 頁尾「取消」;更早的選擇器落第一項)',
     rovingRows.length === 3 && rovingRows.every((r) => r.opened.inGroup && r.opened.role === r.expect.role && r.opened.selected && r.opened.text === r.expect.text
       && !r.afterTab.inGroup && (r.kind !== 'radio' || r.afterTab.field === 'next')), rovingRows)

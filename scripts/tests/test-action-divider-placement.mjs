@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#五、分隔線規則 「**落點歸屬（誰放這條線）**：由 DS 元件自動放，consumer 零自刻。」 sha:81f001f43451
- * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「內縮 8px,不短於地板 16px,垂直置中」 sha:3e3b9b6e0abe
- * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「**禁**:`h-full` / 手寫任何高度 class / 單側 margin / 用 `<Separator>` 畫 action region 群組線。」 sha:3e3b9b6e0abe
+ * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#五、分隔線規則 「**落點歸屬（誰放這條線）**：由 DS 元件自動放，consumer 零自刻。」 sha:23cb4c17479b
+ * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「內縮 8px,不短於地板 16px,垂直置中」 sha:4e2247959f3a
+ * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「**禁**:`h-full` / 手寫任何高度 class / 單側 margin / 用 `<Separator>` 畫 action region 群組線。」 sha:4e2247959f3a
+ * @implements-reviewed 2026-12-22: action-bar.spec.md 這版把沒有來源的產品先例拿掉(BL-025):「分隔線幾何」不再寫「inset 分隔區塊內相關內容」那句轉述、共用邊那條不再列「Chakra `Group attached`」這些名字;改後的句子「等長於控件的線全屬**控件內部接縫**——線就是控件自己的邊框,與群組分隔線是不同問題」「語意依據:Fluent」「block dividers → strict distinction;inset → imply closer relationships」「工具列的兩個 action 群是同列近親 → 屬 inset 定義域」只講依據;線長、置中、禁止寫法三條規則一字未改,判定不用改
  * @implements-reviewed 2026-12-18: 第五節只改孤立檢查那段(新版「逐條檢查兩條線各自的理由（上表 1–4），刪掉對不上的那條。」)並加例外「縮成圖示時，照只有圖示的按鈕判。」(user 2026-12-17 定案);本檔引的落點歸屬那句一字未改,鎖的是誤觸保護那條線由元件自動放與線的幾何,判定不用改
  * @gate-contract
  *   保證: action region 分隔線的結構契約 —— 兩個基座(浮層標題列 / Notice)有條件地自動放 ButtonDivider、共用基座的消費端不再自刻、

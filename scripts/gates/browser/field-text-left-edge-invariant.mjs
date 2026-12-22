@@ -352,7 +352,7 @@ async function scan(list, { inject = null, stopOnBad = false } = {}) {
             })
           } catch (error) {
             if (!(error instanceof StoryRenderInstrumentError)) throw error
-            result.instrumentFailures.push({ story: s.id, detail: error.detail })
+            result.instrumentFailures.push({ story: s.id, message: error.message })
             console.error(`  ! 儀器失效 ${s.id}(${error.kind})—— 詳情見結尾清單`)
             continue
           }
@@ -417,7 +417,7 @@ const skipSummary = (skipped) => {
 
 const printInstrumentFailures = (failures, scanned, total) => {
   console.error(`\n✗ 儀器失效:${failures.length} 支 story 沒量到 —— 這不是產品裁決(元件不一定有問題),但這一趟不能算通過:`)
-  for (const f of failures) console.error(`  - ${f.story}:${f.detail}`)
+  for (const f of failures) console.error(`  - ${f.message}`)
   if (failures.length >= MAX_INSTRUMENT_FAILURES) console.error(`  已達 ${MAX_INSTRUMENT_FAILURES} 支,停止掃描(還有 ${total - scanned} 支沒掃)—— 建置很可能整體壞了`)
   const missing = [...new Set(server.notFound)]
   if (missing.length) console.error(`  同源 404 帳本:${missing.join(', ')}`)

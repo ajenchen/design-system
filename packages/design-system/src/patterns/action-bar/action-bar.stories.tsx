@@ -85,6 +85,7 @@ const ToolbarFrame = ({ title, children }: { title?: string; children: ReactNode
  *(checkbox.spec.md「與 Switch 的分界」的「選單裡」;2026-11-27 前是勾選外觀)。這兩項判成「獨立設定」是【AI 推導】,user 定的是原則
  *(單獨一個即時設定用開關外觀),不是這兩項
  */
+// @overlay-open-skip: 工具列範例的設定選單按了才開(預設打開會 portal 蓋住工具列);勾選項選單打開的樣子由 dropdown-menu.stories.tsx 的 OpenSnapshot 負責
 function SettingsMenuTrigger({ children }: { children: ReactNode }) {
   const [archived, setArchived] = useState(false)
   const [compact, setCompact] = useState(false)
@@ -100,6 +101,7 @@ function SettingsMenuTrigger({ children }: { children: ReactNode }) {
 }
 
 /** 說明:打開這個頁面的說明浮層 */
+// @overlay-open-skip: 工具列範例的說明浮層按了才開,同上;浮層打開的樣子由 popover.stories.tsx 的 OpenSnapshot 負責
 function HelpPopoverTrigger({ children }: { children: ReactNode }) {
   return (
     <Popover>

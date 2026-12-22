@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import useEmblaCarousel, { type UseEmblaCarouselType } from 'embla-carousel-react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -10,17 +9,14 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 /**
  * Carousel — 圖片 / 內容水平(或垂直)輪播
  *
- * 實作基礎:shadcn `Carousel` 結構 + `embla-carousel-react` v8 engine + 本 DS token。
+ * 實作基礎:`embla-carousel-react` v8 engine + 本 DS token。
  *
- * ── 世界級對照 ──
- * shadcn Carousel(本元件主要參考)/ Ant Carousel / Polaris 無 /
- * Swiper(獨立 lib,功能更多但不在 DS 範疇)
  *
  * ── 視覺慣例(user 指示) ──
  * 預設「hover 上去」左右兩邊才出現 prev/next 按鈕,不打擾主視覺;
  * 指示器(dots)在底部中央,clickable。
  *
- * ── API(shadcn parity) ──
+ * ── API ──
  * <Carousel opts plugins orientation>
  *   <CarouselContent>
  *     <CarouselItem>...</CarouselItem>
@@ -28,7 +24,7 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
  *   </CarouselContent>
  *   <CarouselPrevious />  ← 左箭頭
  *   <CarouselNext />       ← 右箭頭
- *   <CarouselDots />       ← 本 DS 擴充(shadcn 無,Ant/Swiper 慣例)
+ *   <CarouselDots />       ← 本 DS 擴充
  * </Carousel>
  */
 
@@ -134,7 +130,7 @@ const Carousel = React.forwardRef<
       // 根容器在捕獲階段搶走等於讓表單打不了字(carousel.spec.md「A11y 預設」鍵盤條;判斷式 = 全 DS 唯一那份
       // isTextEntryElement,與「列上有小按鈕的一串」的「項目裡的輸入框保留自己的方向鍵」同一條)。
       if (isTextEntryElement(e.target as Element)) return
-      // 鍵盤方向對齊內容捲動方向(APG 建議):horizontal → ←/→;vertical → ↑/↓
+      // 鍵盤方向對齊內容捲動方向:horizontal → ←/→;vertical → ↑/↓
       const prevKey = orientation === 'horizontal' ? 'ArrowLeft' : 'ArrowUp'
       const nextKey = orientation === 'horizontal' ? 'ArrowRight' : 'ArrowDown'
       if (e.key === prevKey) { e.preventDefault(); scrollPrev() }
@@ -263,7 +259,7 @@ CarouselItem.displayName = 'CarouselItem'
 // hover/focus 可見性,不再覆寫 Button 的視覺 token。
 
 // 2026-07-18 決策14(user 授權 B 案:開放完整 Button props + wrapperClassName):
-// 對齊 shadcn/Radix Carousel —— `className` 指**箭頭按鈕本身**(非定位 wrapper),
+// `className` 指**箭頭按鈕本身**(非定位 wrapper),
 // consumer 可換 variant/size、綁 analytics onClick、傳 data-* 等完整 Button props。
 // 定位層(絕對定位 + hover-only 顯示)的 className 走新 `wrapperClassName`。
 // **BREAKING**:`className` 語義由「定位 wrapper」改為「按鈕」(遷移:定位覆寫改傳 wrapperClassName)。
@@ -325,8 +321,7 @@ const CarouselPrevious = React.forwardRef<HTMLButtonElement, ArrowProps>(
           disabled={!canScrollPrev || disabled}
           onClick={(e) => { scrollPrev(); onClick?.(e) }}
           // documented exception:視覺取向的 media carousel 箭頭用 rounded-full 圓形,
-          // 優於 DS default rounded-md。對齊 Instagram / Airbnb / Notion / Apple Photos
-          // 世界級慣例 — media carousel 箭頭圓形減少視覺方塊感壓迫內容。spec「箭頭視覺規格」有明示。
+          // 不用 DS default rounded-md:圓形減少視覺方塊感壓迫內容。spec「箭頭視覺規格」有明示。
           // consumer className 疊加在後可覆寫(決策14)。
           className={cn('rounded-full', className)}
         />
@@ -413,7 +408,7 @@ const CarouselDots = React.forwardRef<
       // 舊實作 role="tablist"/"tab" + aria-selected 是半套 tabs(無 aria-controls、slide 非 tabpanel)= 非法混血。
       // 現張標記用 aria-current(非 APG 原文的 aria-disabled)— M23 DS 既有 canonical 優先:
       // FileViewer filmstrip(file-viewer.tsx aria-current={active ? 'true' : undefined})同類
-      // 「視覺項導航 + 現張標記」已 codify group + button + aria-current;Bootstrap 5 indicators 同 idiom。
+      // 「視覺項導航 + 現張標記」已 codify group + button + aria-current。
       role="group"
       aria-label={t('carousel', 'dotsLabel', '輪播指示器')}
       {...props}

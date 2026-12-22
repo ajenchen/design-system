@@ -217,7 +217,7 @@ function ContentSlot({ mode, htmlFor, disabled, label, description, sizeKey, lab
             descClampClass,
             disabled ? 'text-fg-disabled' : 'text-fg-secondary',
           )}
-          style={{ fontSize: DESC_FONT[mode][sizeKey] }}
+          style={{ fontSize: DESC_FONT[mode][sizeKey] }} // @token-registry-ok: 值就是字級 token;寫成 class 會被 tailwind-merge 跟文字色 class 判成同一組而吃掉(見本檔 ContentSlot 註解;2026-12-22)
         >
           {description}
         </p>

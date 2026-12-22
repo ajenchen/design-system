@@ -27,7 +27,7 @@ run_hook() {
   local payload
   payload=$(jq -n --arg fp "$file_path" --arg c "$content" \
     '{hook_event_name:"PreToolUse", tool_name: "Write", tool_input: {file_path: $fp, content: $c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$PROJECT_ROOT" \
     bash "$HOOK" >"$STDOUT" 2>"$STDERR"
@@ -40,7 +40,7 @@ run_hook() {
 
 run_raw() {
   local payload="$1"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$PROJECT_ROOT" \
     bash "$HOOK" >"$STDOUT" 2>"$STDERR"

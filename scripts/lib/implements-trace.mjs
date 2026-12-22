@@ -41,7 +41,8 @@
  *
  * 指令:
  *   node scripts/lib/implements-trace.mjs --who=<canonical 檔>[#<段>]     誰實作這條規則
- *   node scripts/lib/implements-trace.mjs --check-files=<檔>,<檔>          寫宣告時快速自驗(判定以 gate-reachability-invariant.mjs 為準)
+ *   node scripts/lib/implements-trace.mjs --check-files=<檔>,<檔>          寫宣告時快速自驗(判定以 gate-reachability-invariant.mjs 為準;
+ *                                                                          不寫宣告的資料檔 JSON 略過,見 declaresIn)
  *   node scripts/lib/implements-trace.mjs --stamp-files=<檔>,<檔>          把宣告的 sha 蓋成該段目前的雜湊(引文必須已在段裡;
  *                                                                          重蓋之後 PR 仍要有判定 / 測試 / reviewed 其一,見 (d))
  *   node scripts/lib/implements-trace.mjs --due [--now=YYYY-MM-DD]          名單到期日(排程 packaging-canary.yml;只用 node 內建)
@@ -138,6 +139,9 @@ const commentLine = (line, kind) => {
   return t.startsWith('#') // sh / py / yml
 }
 export const kindOf = (path) => (/\.(?:mjs|cjs|js|ts)$/.test(path) ? 'js' : /\.md$/.test(path) ? 'md' : /\.json$/.test(path) ? 'json' : 'sh')
+
+/** JSON 只有防線清單的列會寫宣告(每一列的 `implements`,PR CI 掃的也只有這一份);待辦正本、帳本這些資料檔裡的字樣是別人的引文(BL-771)。 */
+export const declaresIn = (path) => kindOf(path) !== 'json' || /(?:^|\/)failure-class-registry\.json$/.test(path)
 
 /**
  * 讀出一段文字裡的宣告。
@@ -805,7 +809,9 @@ if (isDirectRun(import.meta.url)) {
   }
   const checkFiles = arg('check-files')
   if (checkFiles) {
-    const programs = checkFiles.split(',').filter(Boolean).map((file) => {
+    const files = checkFiles.split(',').filter(Boolean)
+    for (const file of files.filter((path) => !declaresIn(path))) console.log(`∅ ${file}:資料檔,不寫宣告,略過`)
+    const programs = files.filter(declaresIn).map((file) => {
       const text = readCanonical(file) ?? ''
       return { program: file, text, decls: parseImplements(text, kindOf(file)).decls }
     })

@@ -940,6 +940,12 @@ export function unnamedInReverseIsolation(verdict) {
  */
 export const OFFLINE_FAILURE = /\b(?:ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|ETIMEDOUT)\b/
 
+/** 補完鎖檔後,原本已鎖的條目有沒有被動到(少了、版本或 integrity 變了);before / after = 鎖檔的 packages。回 [說明]。 */
+export function movedLockEntries(before, after) {
+  return Object.entries(before).filter(([path, entry]) => path && (!after[path] || after[path].version !== entry.version || after[path].integrity !== entry.integrity))
+    .map(([path, entry]) => `${path} ${entry.version ?? '(連結)'} → ${after[path] ? after[path].version ?? '(連結)' : '沒了'}`)
+}
+
 /**
  * 各形狀裝出的套件內容一致(BL-525 第 3 點):建置類只在封閉格跑一次,另一格能沿用它的結論,前提是兩格裝進 node_modules 的被測套件是同一份位元組。
  * 共同基準 = 候選的位元組(發布前)/ npm 讀回的 integrity(發布後):每一格各自比 npm ci 實際裝的(node_modules/.package-lock.json)與基準,
@@ -1044,15 +1050,49 @@ export const UPGRADE_BASE_NOT_REMEDIATED = Object.freeze([...REQUIRED_DESIGN_SYS
  * report = base 的 `npm audit --json`(auditReportVersion 2);manifests = { <位置>: package.json },位置 '' = 根目錄、其餘 = workspace 路徑
  *(上一版範本是 workspace:根目錄與 apps/template 都直接釘 vite,只升一處會留下另一處的舊版,稽核照紅)。
  * 只修同時符合的:critical、產品自己的直接相依(isDirect、有宣告它的位置、節點只在 node_modules/<名字> 或 <宣告它的 workspace>/node_modules/<名字>、
- * 每個宣告處寫的都是一般版號範圍)、不在 UPGRADE_BASE_NOT_REMEDIATED、npm 給得出不跨大版的修法。其餘列進 left 附原因,交升級後的 CI 照舊判(不放寬)。
+ * 每個宣告處寫的都是一般版號範圍)、不在 UPGRADE_BASE_NOT_REMEDIATED 也不是這次驗的候選套件(candidates;修法若就是候選版,先升 = 升級回合空轉)、
+ * npm 給得出不跨大版的修法。
+ * 間接套件(BL-618;例:vite 底下的 esbuild)分三種:修法在宣告範圍內(fixAvailable true)、而且每個節點都是產品自己的相依帶進來的
+ * (lock = base 的 package-lock.json,從根目錄與各 workspace 的直接相依往下走,不走候選、設計系統與 npm)→ 照產品自己會跑的 npm update <名字> 修;
+ * 修法是升產品自己的某個直接相依 → 由那一個的修法一起修,left 點名是哪一個;只由設計系統或候選帶進來 → 不代修,升級後的版本要自己帶修好的。
+ * 跨大版一律不代修、也不改判成「上一版的已知通報」:產品升級說明寫的就是交升級後的 CI 照舊判(範本 docs/04-ds-upgrade.md「What it verifies」),
+ * setup 對 critical 的政策不放寬 —— 那一版要在升級說明教產品怎麼改。其餘列進 left 附原因,交升級後的 CI 照舊判(不放寬)。
  * 回 { fixes: [{ name, version(null = 修法在宣告範圍內,用 npm update), targets: [{ location, dev }] }], left: [{ name, reason }] }。
  */
-export function ownCriticalRemediations(report, manifests) {
+function nodesCarriedByProduct(lock, manifests, skipped) {
+  const packages = lock?.packages || {}
+  const reached = new Set()
+  const queue = []
+  const resolveFrom = (location, name) => {
+    for (let at = location; ; at = at.includes('/') ? at.slice(0, at.lastIndexOf('/')) : '') {
+      const path = `${at ? `${at}/` : ''}node_modules/${name}`
+      if (packages[path]) return packages[path].link ? packages[path].resolved : path
+      if (!at) return null
+    }
+  }
+  const visit = (location, names) => {
+    for (const name of names) {
+      const path = skipped.has(name) ? null : resolveFrom(location, name)
+      if (path && !reached.has(path)) { reached.add(path); queue.push(path) }
+    }
+  }
+  for (const [location, manifest] of Object.entries(manifests || {})) visit(location, Object.keys({ ...manifest?.dependencies, ...manifest?.devDependencies, ...manifest?.optionalDependencies }))
+  while (queue.length) {
+    const path = queue.pop()
+    const entry = packages[path] || {}
+    visit(path, Object.keys({ ...entry.dependencies, ...entry.optionalDependencies, ...entry.peerDependencies }))
+  }
+  return reached
+}
+
+export function ownCriticalRemediations(report, manifests, { candidates = [], lock = null } = {}) {
   if (report?.auditReportVersion !== 2 || !report.vulnerabilities || typeof report.vulnerabilities !== 'object') {
     instrument('升級回合的 base:npm audit 報告不是 auditReportVersion 2,判不了產品自己要先修的 critical')
   }
   const fixes = []
   const left = []
+  const skipped = new Set([...UPGRADE_BASE_NOT_REMEDIATED, ...candidates])
+  let carried = null
   for (const [name, finding] of Object.entries(report.vulnerabilities)) {
     if (finding?.severity !== 'critical') continue
     const targets = Object.entries(manifests || {}).flatMap(([location, manifest]) => {
@@ -1064,8 +1104,14 @@ export function ownCriticalRemediations(report, manifests) {
     const odd = targets.find((target) => typeof target.spec !== 'string' || !/^[\^~]?\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(target.spec))
     const fix = finding.fixAvailable
     let reason = null
-    if (finding.isDirect !== true || !targets.length) reason = '不是產品自己的直接相依(經由別的套件帶進來,升級後的版本要自己帶修好的)'
-    else if (UPGRADE_BASE_NOT_REMEDIATED.includes(name)) reason = '設計系統的套件 / 治理認證的 npm 只隨升級交易換'
+    if (finding.isDirect !== true || !targets.length) {
+      carried ??= nodesCarriedByProduct(lock, manifests, skipped)
+      const own = Array.isArray(finding.nodes) && finding.nodes.length > 0 && finding.nodes.every((node) => carried.has(node))
+      if (own && fix === true) { fixes.push({ name, version: null, targets: [{ location: '', dev: false }] }); continue }
+      if (!own) reason = '不是產品自己的相依帶進來的(經由設計系統或候選套件;升級後的版本要自己帶修好的)'
+      else if (fix && typeof fix === 'object' && fix.name !== name) reason = `間接相依,由產品自己的直接相依 ${fix.name} 的修法一起修(${fix.version}${fix.isSemVerMajor ? ',跨大版,產品得自己改程式' : ''})`
+      else reason = `間接相依,npm 沒給在宣告範圍內的修法(fixAvailable ${JSON.stringify(fix)})`
+    } else if (skipped.has(name)) reason = candidates.includes(name) && !UPGRADE_BASE_NOT_REMEDIATED.includes(name) ? '這次驗的候選套件,只隨升級換' : '設計系統的套件 / 治理認證的 npm 只隨升級交易換'
     else if (!Array.isArray(finding.nodes) || !finding.nodes.length || finding.nodes.some((node) => !nodes.has(node))) reason = `節點不只宣告它的位置(${JSON.stringify(finding.nodes)})`
     else if (odd) reason = `${odd.location || '根目錄'} 的 package.json 寫的不是一般版號範圍(${JSON.stringify(odd.spec)})`
     else if (fix === true) { fixes.push({ name, version: null, targets: targets.map(({ location, dev }) => ({ location, dev })) }); continue }

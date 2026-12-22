@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「(1) cell width = column width(跟 padding/state/mode 無關)(2) view↔edit cell width 0 delta (3) view↔edit cell height 0 delta(textarea `field-sizing:content`)(4) Field 填滿 cell 高度(1px 容差於 cell.border-r)(5) No-resize column ≥ meta.width。」 sha:3bfec3ed2242
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**這個前提只對載體成立**(文字 / 數字 / 金額 / 網址(可編輯與唯讀)/ 可開啟詳情的文字(標題欄)/ 多行文字 / `DataTableCellContent`;框只有一份 `nakedCellViewBorderY`(`../Field/field-wrapper.tsx`),唯讀網址與可開啟的文字走 LinkInput 不包外殼那一支,表格裡一樣帶這兩條框 —— 0.1.0-beta.168 BL-755 起;修前那一支只畫裸的字,換行的標題兩行時第一行比同列別格高 1px);其餘內容(下拉 / 日期 / 時間 / 人員 / 多人 / 勾選框 / 開關 / 標籤、自訂格、選取格、展開箭頭、列操作鈕)高度各不相同,所以**第一行盒由格子給**(2026-11-28 BL-045):不在編輯的格,內層包裝不撐滿整列、最小高 = `--table-first-line`(一行字 + 2 × `--field-border-width` = 編輯框的第一行;`data-table.css` 註冊成長度、每一格用自己的字級算好)、比它矮的置中、比它高的多行內容從盒頂開始(載體剛好等高,位置不變);選取格的勾選框 / 單選鈕與列操作鈕放進「第一行槽」(高 = 盒高,24px 鈕上下等量溢出、不把列撐高;兩格補資料格同一份字級);巢狀展開箭頭的槽同一個盒;DS 的 Tag 區(單選標籤 / 多選 / 多人)檢視與編輯都只佔一行(`../Field/field-controls.spec.md`「Tag 自己的 y」格內那一條)。」 sha:614b74176701
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**這個前提只對載體成立**(文字 / 數字 / 金額 / 網址(可編輯與唯讀)/ 可開啟詳情的文字(標題欄)/ 多行文字 / `DataTableCellContent`;框只有一份 `nakedCellViewBorderY`(`../Field/field-wrapper.tsx`),唯讀網址與可開啟的文字走 LinkInput 不包外殼那一支,表格裡一樣帶這兩條框 —— 0.1.0-beta.168 BL-755 起;修前那一支只畫裸的字,換行的標題兩行時第一行比同列別格高 1px);其餘內容(下拉 / 日期 / 時間 / 人員 / 多人 / 勾選框 / 開關 / 標籤、自訂格、選取格、展開箭頭、列操作鈕)高度各不相同,所以**第一行盒由格子給**(2026-11-28 BL-045):不在編輯的格,內層包裝不撐滿整列、最小高 = `--table-first-line`(一行字 + 2 × `--field-border-width` = 編輯框的第一行;`data-table.css` 註冊成長度、每一格用自己的字級算好)、比它矮的置中、比它高的多行內容從盒頂開始(載體剛好等高,位置不變);選取格的勾選框 / 單選鈕與列操作鈕放進「第一行槽」(高 = 盒高,24px 鈕上下等量溢出、不把列撐高;兩格補資料格同一份字級);巢狀展開箭頭的槽同一個盒;DS 的 Tag 區(單選標籤 / 多選 / 多人)檢視與編輯都只佔一行(`../Field/field-controls.spec.md`「Tag 自己的 y」格內那一條)。」 sha:c39829da9788
 // @implements packages/design-system/src/components/LinkInput/link-input.spec.md#View 模式幾何（不包 wrapper） 「表格格(`variant="naked"`)裡的這一支也帶上下各一條 `--field-border-width` 的透明框(`nakedCellViewBorderY`,與 Field 檢視外殼同一份;左右不畫),表格的第一行盒公式才成立 —— 換行的標題兩行時第一行跟同列別格同高(`../DataTable/data-table.spec.md`「四、行高模式」第一行盒那一段;0.1.0-beta.168 BL-755)。」 sha:18e9bfb25615
 // @implements-reviewed 2026-12-20: 六之二只改第 (8) 條一句 —— 過期的「CI 捲軸 gutter 為 0」前提拿掉(CI 自 2026-10-13 起是 15px classic),改寫成「讓補償分支在任何捲軸幾何下都被走到」;I11b / I12 的透明邊框量法不變,本檔判定與配對測試不需改(BL-264 同族全修,r4 規格核對必修 1)
 // @implements-reviewed 2026-12-13: 六之二段只把指向 AG Grid 升級文件的行號引用改成可點的 release-36.0.0 升級文件網址(owner-claims C6);規則句與寬度表沒動,判定不用改
@@ -11,6 +11,8 @@
 // @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),data-table.spec.md#A11y 預設 規範字沒變,判定不用改;改到的字:「**Enter 確認後維持原格不下移**(2026-07-05 原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;10 家實查:試算表系 7 家下移、AG Grid 預設維持原格 — 採 AG Grid 派,數據 → `.claude/logs/deep-audit-2026-07-03/enter-commit-navigation-benchmark.json`;未來連續輸入需求可重議 opt-in);**edit 退出(commit / Esc)後 selection 還原至該 cell、焦點還給 table root**(editor unmount 後焦點掉到 body 才收回,不搶 user 點擊的新焦點 — 對齊 spreadsheet RFC Contract 11 + AG Grid,2026-07-05 D4 補);**一般模式(非 spreadsheet)編輯結束後焦點回到打開編輯的那個東西**(2026-10-13,待辦總帳 Q3d I):連結格回 Pencil(同 `../LinkInput/link-input.spec.md`」「驗證」「3、4 焦點給鉛筆)、其他格回那一格(可編輯格本來就是 Tab 停靠點);只在結算當下焦點還在編輯器裡(鍵盤 Enter / Esc / F2、在浮層清單裡選值)才接手,失焦結算(點了別處、Tab 走了)不搶 —— 修前焦點掉到 `<body>`(`ds-canonical/references/keyboard-model-canonical.md`」「焦點不可因 DOM unmount 掉到 body」「2026-12-14 起(照 AG 37 結構)捲動區的 Tab 停點是捲動盒裡、表頭與所有列之後的一個停點(`[data-datatable-scroll-stop]`;捲動盒本身不是停點),三類的先後同 main:表頭控件 → 列勾選框 → 捲動區;勾選欄在黏住的左面板,聚焦它只會直向捲、不會橫向捲,所以勾選模式照樣給停點。」「**格內控件的 Tab 順序同 main**:DOM 是每一側一整塊(2026-12-18 BL-673 起:左面板各列 → 中面板各列 → 右面板各列;2026-12-14 到那之前是每列一個列元素、逐列穿插),停點在所有列之後;捲動盒裡按 Tab / Shift+Tab 時元件照 main 的順序找下一站 —— 表頭控件 → 左面板各列 → 捲動區停點 → 中面板各列 → 右面板各列,到頭由瀏覽器從捲動盒 DOM 的同一頭往外走(`data-table.tsx` `onBodyTabKey`;閘 I60」「按下 Space 後焦點離開」「那條的前提就是從列勾選框按 Tab 落在另一顆列勾選框,不是就判儀器失效)。」「讀屏的瀏覽順序照 DOM:每一側一整塊(左面板全部的列、中面板、右面板;2026-12-18 BL-673 起,與改成單一捲動盒之前的三容器相同),同一列的三段帶同一個 `aria-rowindex`;AG 37 是逐列,差異登記在」「與標竿的差異」「捲動機制 (5)。」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「拖曳中照常量新掛上的列(只有被拖的那一列不量;2026-12-02 BL-175 撤掉 v3 的「drag 期 freeze `measureElement`」—— commit 7958dc63 原文「to stop transform vs measurement competition」,防的是當時 `useSortable` 套在每一列的 transform,v10 / v15 起列上沒有那個 transform,留著只讓拖曳中才捲進來的列照估計值排、高的列互相壓;【AI 推導,工程修正】;閘 I53)」 sha:c202619a4aa9
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**拖曳中表身捲到哪裡就停在哪裡**(2026-12-17,【AI 推導,工程修正】:`DndContext` 的 `autoScroll` 只關掉 dnd-kit 的版面位移補償 `layoutShiftCompensation` —— 它每次「被拖的節點出現」都把最近的捲動容器捲回那個節點拖起時的畫面位置,虛擬捲動下被拖的列捲出預掛範圍再回到範圍內就會把整個表身拉回去;拖影是 DragOverlay、來源列留在原位,拖起那一刻本來就沒有位移要補;自動捲動照舊;閘 I53「捲動的位置沒有被拉回去」)」 sha:c202619a4aa9
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「實作問瀏覽器指標底下由上往下是哪些元素(`elementsFromPoint`),略過拖影(`DragOverlay` 的複製品與 dnd-kit 包在外面的定位層),取最上面那個元素所屬、屬於這張表的列(格子裡的表格也開了列拖曳時往上找到外層自己的列)。列界在小數像素時,瀏覽器可能同時命中兩列。先保留最上層的遮擋判斷,只有命中這張表的不同列時,才用兩列當下含 transform 的外框確認指標的縱座標在哪一列(含上緣、不含下緣)。」 sha:c202619a4aa9
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**中央欄的焦點與點擊**：鍵盤移到被釘選欄遮住的控件時，要捲動到看得見該格。滑鼠或觸控按下已露出的部分，從按下到點擊完成都要維持原本的點擊位置，避免控件移開而漏掉點擊。」 sha:300cd70e1799
 // @implements-reviewed 2026-12-17: 上面四條是這一版新宣告 —— I32 步驟 8 量「從表外按 Tab / Shift+Tab 進來的第一站」、步驟 7 量「滑鼠點唯讀格交給捲動區的焦點不畫框」、I53 量拖曳中新掛上的列與「捲動的位置沒有被拉回去」(各附對照組);判定在 4f1ff7c15 同一批加的
 // @implements-reviewed 2026-12-18: A11y 預設 Focus 一條把結構的說法改成 BL-673 的面板(新字「DOM 是每一側一整塊」「勾選欄在黏住的左面板」「讀屏的瀏覽順序照 DOM:每一側一整塊」);「從表外按 Tab / Shift+Tab 進來的第一站也同 main」與「滑鼠點唯讀格交給捲動區的焦點不畫框,之後真的按了鍵才畫」兩句一字未改,I32 步驟 7、8 在面板建置上實跑全綠,判定不用改
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#八、a11y 預設 「兩者都是**放開才切換**、按住不放不切換」 sha:daf63ca81e73
@@ -7503,17 +7505,17 @@ function i61Measure(scope) {
   const tOpenMenu = async (id) => {
     const btn = await page.waitForSelector(`[data-data-table-outer] [role="row"][data-sortable-row-id="${id}"] [data-row-move-menu]`, { state: 'visible', timeout: 5000 })
     await btn.hover(); await btn.click()
-    await page.waitForSelector('[role="menu"] [data-row-move-item]', { state: 'visible', timeout: 5000 })
+    await page.waitForSelector('[role="menu"][data-state="open"] [data-row-move-item]', { state: 'visible', timeout: 5000 })
     // 看得到 ≠ 開好了:項目一出現就按 Esc,選單偶爾還沒接上 Esc(探針 2026-12-05:這樣按 6 / 20 沒關、合回點建置 7 / 20;
     // 等影格穩定後再按 0 / 20)。等穩態(影格計,與機器快慢無關),不睡固定時間
     await settleAfterInteraction(page)
   }
-  const tMenuItems = () => page.evaluate(() => [...document.querySelectorAll('[role="menu"] [data-row-move-item]')].map((el) => ({
+  const tMenuItems = () => page.evaluate(() => [...document.querySelectorAll('[role="menu"][data-state="open"] [data-row-move-item]')].map((el) => ({
     kind: el.getAttribute('data-row-move-item'), text: el.textContent.trim(),
     disabled: el.getAttribute('aria-disabled') === 'true' || el.hasAttribute('data-disabled'),
     reason: (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).map((i) => document.getElementById(i)?.textContent?.trim()).filter(Boolean).join(' '),
   })))
-  const tClickItem = async (kind) => { await page.click(`[role="menu"] [data-row-move-item="${kind}"]`); await page.waitForSelector('[role="menu"]', { state: 'hidden', timeout: 5000 }) }
+  const tClickItem = async (kind) => { await page.click(`[role="menu"][data-state="open"] [data-row-move-item="${kind}"]`); await page.waitForSelector('[role="menu"]', { state: 'hidden', timeout: 5000 }) }
   // 對話框「上層」下拉:打開、讀每個選項的第一段字(名字;說明行在後面)
   const tParentOptions = async () => {
     const combo = await page.waitForSelector('[data-row-move-dialog] [role="combobox"]', { state: 'visible', timeout: 5000 })
@@ -8051,7 +8053,7 @@ function i61Measure(scope) {
   const t15Items = async (id) => {
     const btn = await page.waitForSelector(`[data-data-table-outer] [role="row"][data-sortable-row-id="${id}"] [data-row-move-menu]`, { state: 'visible', timeout: 5000 })
     await btn.hover(); await btn.click()
-    await page.waitForSelector('[role="menu"]', { state: 'visible', timeout: 5000 })
+    await page.waitForSelector('[role="menu"][data-state="open"]', { state: 'visible', timeout: 5000 })
     await settleAfterInteraction(page)
     const kinds = (await tMenuItems()).map((i) => i.kind)
     await page.keyboard.press('Escape'); await page.waitForSelector('[role="menu"]', { state: 'hidden', timeout: 5000 }).catch(() => null)

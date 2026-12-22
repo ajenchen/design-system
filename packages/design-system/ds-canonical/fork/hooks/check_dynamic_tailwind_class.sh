@@ -25,6 +25,10 @@ source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: shared-workspace resolver unavailable\n' >&2
   exit 70
 }
+source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: comment mask unavailable\n' >&2
+  exit 70
+}
 set -euo pipefail
 governance_hook_load_input content
 governance_hook_require_commands grep sed
@@ -40,12 +44,25 @@ case "$fp" in
   *) exit 0 ;;
 esac
 [ -z "$content" ] && exit 0
+# 只抓插值的 class 名(重播的內容預篩宣告,BL-626,scripts/lib/replay-path-scope.mjs)
+# @replay-content-any: ${
+case "$content" in *'${'*) ;; *) exit 0 ;; esac
 
 # 抓:backtick 字串內、Tailwind 尺寸/間距 utility 前綴 + 之後含 `${` 讓 class 名不完整。
 #   e.g. `h-table-row-${size}` / `h-${x}` / `min-h-${y}` / `w-col-${i}` / `gap-${g}` / `py-${p}`
 # 排除:`[` 之後(arbitrary value,如 `h-[var(--x-${y})]`)、`var(` 內。
-governance_hook_grep_capture hits_candidates 'dynamic Tailwind matcher failed' "$content" -nE \
-  '`[^`]*\b(h|w|min-h|max-h|min-w|max-w|size|gap|space-[xy]|p[xytblr]?|m[xytblr]?)-[a-z0-9-]*\$\{'
+DYNAMIC_CLASS='`[^`]*\b(h|w|min-h|max-h|min-w|max-w|size|gap|space-[xy]|p[xytblr]?|m[xytblr]?)-[a-z0-9-]*\$\{'
+governance_hook_grep_capture hits_candidates 'dynamic Tailwind matcher failed' "$content" -nE "$DYNAMIC_CLASS"
+# BL-317:兩種不是 class 的命中不算 —— 註解裡的說明文字(data-table.tsx 寫病史那行),與 CSS 自訂屬性名 `--item-gap-…-${x}`
+# (token 名,不是 utility)。有候選才做:遮掉註解、把 `--名稱${` 換掉之後還命中的行號,才留原文那一行。
+if [ -n "$hits_candidates" ]; then
+  masked=$(printf '%s' "$content" | governance_mask_comments | sed -E 's/--[A-Za-z0-9_-]+\$\{/--var{/g') \
+    || governance_hook_integrity_fail 'dynamic Tailwind comment mask failed'
+  governance_hook_grep_capture masked_hits 'dynamic Tailwind masked matcher failed' "$masked" -nE "$DYNAMIC_CLASS"
+  kept_lines=$(printf '%s\n' "$masked_hits" | cut -d: -f1 | tr '\n' ' ')
+  hits_candidates=$(printf '%s\n' "$hits_candidates" | awk -F: -v kept=" $kept_lines" 'index(kept, " " $1 " ")') \
+    || governance_hook_integrity_fail 'dynamic Tailwind line filter failed'
+fi
 # 2026-11-27 r72:豁免要「冒號 + 理由」才算(以前只要字串出現 @dynamic-tailwind-allow 就放行,空理由也過)。
 governance_hook_grep_capture hits_unescaped 'dynamic Tailwind escape filter failed' \
   "$hits_candidates" -vE '@dynamic-tailwind-allow:[[:space:]]*[^[:space:]*]'

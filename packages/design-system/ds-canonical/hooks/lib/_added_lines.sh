@@ -151,7 +151,7 @@ with open(out_path, "w") as handle:
 governance_added_line_numbers() {
   local input="$1" file="$2" out="$3"
   [ -f "$file" ] || return 1
-  printf '%s' "$input" | python3 -I -c "$_GOVERNANCE_ADDED_LINES_PY" added "$file" "$out" 2>/dev/null
+  printf '%s' "$input" | python3 -I -S -c "$_GOVERNANCE_ADDED_LINES_PY" added "$file" "$out" 2>/dev/null
 }
 
 # governance_line_growth <canonical event JSON> <寫完的檔案路徑> <輸出檔>
@@ -159,7 +159,7 @@ governance_added_line_numbers() {
 governance_line_growth() {
   local input="$1" file="$2" out="$3"
   [ -f "$file" ] || return 1
-  printf '%s' "$input" | python3 -I -c "$_GOVERNANCE_ADDED_LINES_PY" growth "$file" "$out" 2>/dev/null
+  printf '%s' "$input" | python3 -I -S -c "$_GOVERNANCE_ADDED_LINES_PY" growth "$file" "$out" 2>/dev/null
 }
 
 # governance_drop_escaped_hits <「行號:內容」命中清單> <檔案> <豁免標記 ERE> [same|same-or-prev]

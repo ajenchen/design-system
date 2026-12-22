@@ -626,7 +626,7 @@ for (const width of [1440, 1180]) {
   if (fabNow) {
     // 600ms 是被驗的時間窗(斷言寫明「600ms 後」選單仍在:舊 bug 是選單一聚焦就被並存守衛關掉),不是等渲染
     await page.mouse.click(fabNow.x, fabNow.y, { button: 'right' }); await page.waitForTimeout(600)
-    s11 = await page.evaluate(() => { const m = document.querySelector('[role="menu"]'); return { menu: !!m && getComputedStyle(m).visibility !== 'hidden' && m.getBoundingClientRect().width > 0, items: m ? m.querySelectorAll('[role="menuitem"]').length : 0, dialogs: document.querySelectorAll('[role="dialog"]').length, mask: !!document.querySelector('[data-coexistence-mask]:not([data-agent-panel-scrim])') } })
+    s11 = await page.evaluate(() => { const m = document.querySelector('[role="menu"][data-state="open"]'); return { menu: !!m && getComputedStyle(m).visibility !== 'hidden' && m.getBoundingClientRect().width > 0, items: m ? m.querySelectorAll('[role="menuitem"]').length : 0, dialogs: document.querySelectorAll('[role="dialog"]').length, mask: !!document.querySelector('[data-coexistence-mask]:not([data-agent-panel-scrim])') } })
     await page.keyboard.press('Escape'); await page.waitForTimeout(300)
   }
   check(`${W} S11 遮罩在時右鍵入口鈕:選單留著(600ms 後)、並存對話框仍開、遮罩仍在(舊 bug:選單一聚焦就被當成點到框外,對話框與選單一起消失)`, menuSurvives(s11) && (await h.dialogs()) === 1, JSON.stringify(s11))
@@ -637,12 +637,12 @@ for (const width of [1440, 1180]) {
     const at = await fabCenter(); if (!at) return null
     // 400ms:等右鍵選單的 enter 過渡;80ms:hover 選項(Radix 以 pointermove 標 highlighted);800ms:等選項觸發的貼邊 / 回家過渡(250ms)與選單 exit 過渡都結束
     await page.mouse.click(at.x, at.y, { button: 'right' }); await page.waitForTimeout(400)
-    const item = await page.evaluate(() => { const it = document.querySelector('[role="menu"] [role="menuitem"]'); if (!it) return null; const r = it.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, text: it.textContent } })
+    const item = await page.evaluate(() => { const it = document.querySelector('[role="menu"][data-state="open"] [role="menuitem"]'); if (!it) return null; const r = it.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, text: it.textContent } })
     if (!item) return { noItem: true }
     await page.mouse.move(item.x, item.y); await page.waitForTimeout(80); await page.mouse.click(item.x, item.y); await page.waitForTimeout(800)
     const after = await fabCenter()
     await h.closingGone() // 「選單關了沒」量穩態:收起中的選單卸載後再看(同 dialogs)
-    const menu = await page.evaluate(() => !!document.querySelector('[role="menu"]'))
+    const menu = await page.evaluate(() => !!document.querySelector('[role="menu"][data-state="open"]'))
     return { item: item.text, moved: !!after && Math.hypot(after.x - at.x, after.y - at.y) > 8, menu, dialogs: await h.dialogs(), mask: !!(await h.mask()) }
   }
   const s12start = await fabCenter()

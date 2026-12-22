@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { Star, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -11,8 +10,7 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 /**
  * Rating — 星星評分元件
  *
- * 世界級對照:Ant Design `<Rate>`、Material MUI `<Rating>`。
- * shadcn 核心沒有 Rating,本元件自建。
+ * 沒有可包裝的 primitive,本元件自建。
  *
  * ── 使用情境 ──
  * - review / feedback:商品評分 / 服務評分(可編輯 + 唯讀兩種)
@@ -43,7 +41,7 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 // ── 高度模型(2026-09-27;user:「我反而覺得其跟 switch 和 checkbox 十分接近的邏輯」)──
 // 元件只有內容高、不吃 `--field-height-*` 容器:可以點的評分根高 = 星高;唯讀精簡版 = 星與文字行高的較大者。
 // 列高由所在的列供給 —— Field 控件槽 `min-h-field-* + items-center`(field.tsx)、表格格子、列的 items-center。
-// 世界級六家(MUI / Ant / Fluent / Mantine / Chakra / PrimeReact)評分根容器都 hug 星、表單對齊交給表單列;
+// 評分根容器 hug 星、表單對齊交給表單列;
 // 之前自己吃容器會把 Field 外的列撐高(商品卡 24 容器實佔 26px),對命中零幫助。出處與實量:rating.spec.md「Size」。
 // xs 於同日退役(可以點的 xs 與 sm 只差容器;唯讀 xs 是 AI 自訂、無 user 同意、產品零處)。
 type RatingSize = 'sm' | 'md' | 'lg'
@@ -78,7 +76,7 @@ export interface RatingProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
   /**
    * a11y label。readOnly(role=img)時必填。
    * interactive(role=slider)時:在 Field 內免填(自動 aria-labelledby 指向 FieldLabel);
-   * standalone(無 Field)時必填——role=slider 依 WAI-ARIA APG 必有 accessible name。
+   * standalone(無 Field)時必填——role=slider 依 WAI-ARIA APG(https://www.w3.org/WAI/ARIA/apg/patterns/slider/)必有 accessible name。
    */
   'aria-label'?: string
 }
@@ -102,7 +100,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     },
     ref,
   ) => {
-    // 2026-07-18 決策4:max dev-warn(spec canonical ≤7;維持 number 型別不收窄,對齊 MUI Rating.max)。
+    // 2026-07-18 決策4:max dev-warn(spec canonical ≤7;維持 number 型別不收窄)。
     // 都是寫錯類(BL-429;rating.spec.md「`max` 不設超過 7」):小於 1 或非整數、超過 7 各一個代號,都不能認領
     if (process.env.NODE_ENV !== 'production' && (max > 7 || max < 1 || Math.round(max) !== max)) {
       dsDevWarn(max < 1 || Math.round(max) !== max ? 'rating/max-invalid' : 'rating/max-above-recommended', `[DS] Rating max ${max} 超出 canonical 範圍 1-7(或非整數)。建議 ≤7 顆星(對齊世界級 review-stars)。`)
@@ -115,6 +113,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     // <Field mode="readonly"> cascade(2026-06-12 補):Rating 的 readonly 呈現 = 唯讀精簡版「★ 數值」
     // (2026-09-26 起;role=img)——不包灰框,只鎖互動。
     const resolvedMode = useResolvedFieldMode({ mode: undefined, disabled, readOnly: readOnlyProp })
+    // 精簡版不只看解析結果:readOnly 與停用同時成立仍是精簡版、整塊淡化(rating.spec.md「邊界案例」),跟 Checkbox / Switch(只看解析結果)不同
     const readOnly = readOnlyProp || resolvedMode === 'readonly'
     // 尺寸解析(field-context useResolvedFieldSize;順序住 field-controls.spec.md「Field context cascade」表 size 列):
     // prop > Field 明確指定的 size > 所在區域的預設尺寸(區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)> Field 預設 md > 表格 surface size > md。
@@ -206,7 +205,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
         // 星列的標記與星高(rating.spec.md「Size」放進一段文字的行框裡那一段,BL-609):星列沒有字、比一行字高時(md / lg 星 24)
         // 由那一行的主人用 `--rating-star-size` 算上下各收多少(description-list.tsx VALUE_RATING_LINE)。唯讀精簡版有字、照字的基線放,不帶。
         data-rating-stars=""
-        // a11y(#30):role=slider 必有 accessible name(WAI-ARIA APG slider pattern)。
+        // a11y(#30):role=slider 必有 accessible name(WAI-ARIA APG slider pattern,https://www.w3.org/WAI/ARIA/apg/patterns/slider/)。
         //   Field 內 → 自動 aria-labelledby 指向 FieldLabel 的 id(fieldCtx.labelId,免填);
         //   Standalone → 仍需 consumer 傳 aria-label。對齊 TimePicker / DatePicker 同 canonical
         //   (time-picker.tsx#TimePicker / date-picker.tsx#DatePicker:aria-labelledby={fieldCtx?.labelId})。
@@ -299,7 +298,7 @@ interface StarIconProps {
 }
 
 const FILL_FILLED = 'var(--warning)' // yellow-6 — 黃星 convention
-const FILL_EMPTY = 'var(--divider)' // 灰色空星(neutral-4 借 divider semantic alias,user 2026-05-09 拍板;對齊 Material rgba(0,0,0,0.26) muted-fill canonical)
+const FILL_EMPTY = 'var(--divider)' // 灰色空星(neutral-4 借 divider semantic alias,user 2026-05-09 拍板)
 
 /** 唯讀數值:整數照原樣,小數取一位(4 → "4"、4.7 → "4.7"、4.25 → "4.3");不走 locale,避免小數點變逗號 */
 function formatRatingValue(value: number): string {
@@ -309,7 +308,7 @@ function formatRatingValue(value: number): string {
 function StarIcon({ Icon, sizePx, filled, interactive, onHover, onClick }: StarIconProps) {
   // a11y(2026-04-25 axe nested-interactive fix):inner 點擊目標改 <span>(非 interactive
   // element),不會跟外層 role='slider' 形成 nested-interactive 違規。鍵盤控制統一在外層
-  // slider 的 arrow keys,inner 只處理 mouse click 定位。Ant Rate / Material MUI 同模式。
+  // slider 的 arrow keys,inner 只處理 mouse click 定位。
   const fill = filled ? FILL_FILLED : FILL_EMPTY
   return (
     <span
@@ -326,7 +325,7 @@ function StarIcon({ Icon, sizePx, filled, interactive, onHover, onClick }: StarI
       {/* stroke="none" 移除 Lucide Star 預設的 outline stroke(lucide defaultAttributes
           strokeWidth=2 + stroke=currentColor 會畫輪廓),讓星星是純 fill-only 的 shape——
           fill 與 outline 同色視覺上仍有亮度差。
-          世界級對照:Ant Rate / Material MUI Rating 皆純 fill,無 outline stroke。*/}
+          純 fill,無 outline stroke。*/}
       <Icon size={sizePx} fill={fill} stroke="none" className="shrink-0" />
     </span>
   )

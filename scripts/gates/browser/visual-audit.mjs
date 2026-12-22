@@ -42,6 +42,7 @@
  *      值域封閉在 lib(不認得的 global 被 Storybook 靜默忽略、不認得的值會照寫進 `data-theme` 但沒有那套 token → 拍到淺色卻當深色 = 假覆蓋;
  *      對照組 2026-09-29:`theme:dark` 讀回 `<html data-theme="dark">` + body 近黑,`theme:hc` 讀回 `data-theme="hc"` + body 純白)。
  *   4. 產出 <absolute-git-dir>/governance-runtime/evidence/visual/visual-audit/report.json
+ *      (`--matrix` 那一趟寫 report-matrix.json:排程先跑像素比對、再跑矩陣,同名會把每個場景的像素差蓋掉;BL-320)
  *
  * Layer B(`/visual-audit` skill,AI judgement)
  *   讀 neutral runtime PNG 做「設計合理性」判斷(箭頭不壓文字 / Badge 位置合理 / typography 選對 level)——
@@ -107,7 +108,7 @@ import { EXAMPLE_ROOTS_PROBE } from '../../lib/example-roots-probe.mjs'
 import { HOVER_REVEAL_PROBE } from '../../lib/hover-reveal-probe.mjs'
 import { createRenderHealthMonitor } from '../../lib/storybook-render-health.mjs'
 import { visualAuditExitCode, emptyScopeVerdict, PIXEL_DIFF_PCT_BUDGET, VISUAL_AUDIT_JUDGEMENTS } from '../../lib/visual-audit-exit-policy.mjs'
-import { formatInstrumentFailureAnnotation, formatVisualAuditAnnotations, inGitHubActions, visualAuditFailureItems } from '../../lib/visual-audit-annotations.mjs'
+import { formatInstrumentFailureAnnotation, formatVisualAuditAnnotations, inGitHubActions, visualAuditFailureItems, visualAuditReportFile } from '../../lib/visual-audit-annotations.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const PROJECT_ROOT = join(__dirname, '../../..')
@@ -167,6 +168,7 @@ if (AUTO_START && STATIC_STORYBOOK) {
 // RTL 明確不支援(舊 CLI 別名 `theme-density-rtl` 2026-11-15 拿掉:repo 內 0 個呼叫者,名字還會被誤當 RTL coverage)。
 // Storybook globals 對齊 .storybook/preview.tsx 的 theme={light|dark}、density={md|lg}。
 const MATRIX = ARGS_KV['--matrix'] // 'theme-density' | undefined
+const REPORT_FILE = visualAuditReportFile(MATRIX)
 // 2026-06-11 dim 51 真落地:MATRIX_CELLS 原為 dead code(定義後 main loop 從未消費 = doc-claim ≠ code)。
 // 同時修 cell 清單造假:preview.tsx globals 真值只有 theme{light,dark} × density{md,lg} —
 // 原 hc / dir:rtl cell 注入未知 global = Storybook 靜默忽略 = 截到的其實是 light/ltr(假覆蓋)。
@@ -915,7 +917,7 @@ function finishWithVerdict(results, totals) {
   // 2026-12-07:GitHub Actions 下把讓結束碼變 1 的每一項印成 check-run annotation(判準不變,只是指名;
   // 不變式「有指名行 ⇔ 結束碼 1」的判定表在 test-visual-baseline-review.mjs)。workflow 用 ci-tail-keep-annotations.mjs 保住這幾行。
   if (inGitHubActions()) {
-    for (const line of formatVisualAuditAnnotations(visualAuditFailureItems(results, { updateBaseline: UPDATE_BASELINE, judge: JUDGE, budgetPct: PIXEL_DIFF_PCT_BUDGET }))) console.log(line)
+    for (const line of formatVisualAuditAnnotations(visualAuditFailureItems(results, { updateBaseline: UPDATE_BASELINE, judge: JUDGE, budgetPct: PIXEL_DIFF_PCT_BUDGET }), { reportFile: REPORT_FILE })) console.log(line)
   }
 }
 
@@ -1052,7 +1054,7 @@ async function main() {
     totalDeterministicImageScenarios,
     scenarios: results,
   }
-  const reportPath = prepareRuntimeEvidenceFile({ repoRoot: PROJECT_ROOT, explicitRoot: OUT_DIR, relativePath: 'report.json' })
+  const reportPath = prepareRuntimeEvidenceFile({ repoRoot: PROJECT_ROOT, explicitRoot: OUT_DIR, relativePath: REPORT_FILE })
   await writeFile(reportPath, JSON.stringify(report, null, 2))
 
   console.log(`\n[visual-audit] 完成`)
@@ -1073,7 +1075,7 @@ async function main() {
   }
   console.log(`  Render errors(story 404 / error display / 圖片載入失敗或等不到): ${totalRenderErrors}`)
   if (!NO_DIFF) console.log(`  Diff errors(baseline missing / dimension mismatch): ${totalDiffErrors}`)
-  if (totalDeterministicImageScenarios) console.log(`  ⚠ 有確定性破圖的場景(照拍、不擋;網址見上方 ⚠ 與 report.json 的 images.deterministicFailures): ${totalDeterministicImageScenarios}`)
+  if (totalDeterministicImageScenarios) console.log(`  ⚠ 有確定性破圖的場景(照拍、不擋;網址見上方 ⚠ 與 ${REPORT_FILE} 的 images.deterministicFailures): ${totalDeterministicImageScenarios}`)
   console.log(`  Report: ${reportPath}`)
   console.log(`  Screenshots: ${OUT_DIR}/*.png`)
   console.log(`\n[Layer B:invoke /visual-audit 讀 ${OUT_DIR}/ 做 AI 設計合理性判斷]`)

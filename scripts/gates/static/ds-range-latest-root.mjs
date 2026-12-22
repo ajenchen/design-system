@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑」 sha:527fb7e9e9af
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑」 sha:25033a2cfb1e
+ * @implements-reviewed 2026-12-22: overlay-surface.spec.md「A11y 預設」只改 Esc 的機制說明(新字「新的一層剛開、下面還沒重繪時由 `../../lib/overlay-escape.ts` 交給它」,BL-300),由 overlay-nested-dismiss-invariant.mjs 的 E-*-esc-at-open 列量;本檔量的點外關閉沒變,判定不用改
  * @implements-reviewed 2026-12-12: 「最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-09: overlay-surface.spec.md「A11y 預設」這版只改 AutoFocus on open 那一條(dptype);本檔負責的「延後判的那一下以範圍內最新版那棵樹跑」沒變,判定不用改
  * @implements-reviewed 2026-12-11: 同段 AutoFocus on open 那一條加一句「Dialog / Sheet 的開啟落點住」dialog.spec.md(BL-380 L-19);本檔負責的那一句沒變,判定不用改
@@ -9,9 +10,10 @@
  * @gate-contract
  *   保證: 消費端照 DS `package.json` 的範圍(不用鎖檔)第一次安裝會拿到的依賴版本上,RANGE_LATEST_LANE 的每支瀏覽器閘都綠 ——
  *        也就是「DS 測的版本 = 消費端拿到的版本」(BL-214 (C));lane 涵蓋每一支用 ds-source-harness 的閘(新閘沒歸類就紅),
- *        而且每支真的量這棵樹(認 `--root=`),這棵樹過了 registry 簽章與高風險弱點稽核。
+ *        而且每支真的量這棵樹(認 `--root=`),這棵樹過了 registry 簽章與高風險弱點稽核。範圍的另一端也守:DS 每個依賴的範圍下緣 =
+ *        鎖檔版本,所以消費端裝得到的最舊版就是其他每條 CI lane 跑的那一版,不必另造一棵下緣樹(BL-294)。
  *   紅: lane 任一支閘紅 / 儀器失效 / 逾時(每支上限預設 600 秒,砍掉記紅)→ exit 1 並指名那一支;用到 harness 的新閘不在 lane 也不在
- *        NOT_IN_LANE、或 lane 裡的閘不認 `--root=`(`--check` 與 `--run` 都在安裝前驗)→ exit 1 並指名檔名;`npm install` /
+ *        NOT_IN_LANE、或 lane 裡的閘不認 `--root=`(`--check` 與 `--run` 都在安裝前驗)→ exit 1 並指名檔名;DS 某個依賴的範圍下緣不是鎖檔版本(同樣在安裝前驗)→ exit 1 並指名套件與兩個版本;`npm install` /
  *        `npm audit signatures`(拿不到金鑰那一類隔 5 秒重試一次後仍失敗;簽章不符與其他錯不重試,BL-344 檔中 auditSignaturesWithRetry)/ `npm audit --audit-level=high` 任一失敗、或解析不到關鍵套件(Radix popover / popper / dismissable-layer、
  *        floating-ui)→ exit 1。兩面對照(2026-12-03 本機,規格核對報告 select-calendar-review.md):同一棵範圍內最新樹換成修前原始碼
  *        (b70c5f2d5)→ overlay-cover-anchor 只紅 V-clip-top-row、calendar-outside-dismiss 紅 7 列;歸類檢查拿複製的 scripts 加一支沒歸類的
@@ -38,7 +40,9 @@
  *     `--react19-strict`(React 開發版 + StrictMode = 使用端開發時的樣子;BL-666,2026-12-22)。
  *     每支 import scripts/lib/ds-source-harness.mjs 的閘都必須在 RANGE_LATEST_LANE 或 NOT_IN_LANE(附理由)—— 新閘沒歸類就紅,
  *     免得「lane 全綠」只是因為新閘根本沒進來;表裡的閘必須認 `--root=`(原始碼呼叫 resolveSourceRoot),不認的在這棵樹上跑 = 量本 repo 的鎖檔版本
- *     (M37:跑了 ≠ 量了那棵樹)。兩項都在安裝之前驗(--check 只驗這兩項、不安裝)。
+ *     (M37:跑了 ≠ 量了那棵樹)。兩項都在安裝之前驗(--check 只驗這兩項與範圍下緣、不安裝)。
+ *   - 範圍下緣 = 鎖檔版本(2026-12-22 BL-294):鎖檔往前推而宣告沒跟著改時,消費端仍可能裝到沒有任何 CI lane 跑過的舊版。
+ *     推鎖檔的那個 commit 把 packages/design-system/package.json 的 `^` 下緣改成同一版;Radix 的內部套件由 Radix 自己釘確切版本,跟著對齊。
  *
  * 用法:
  *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir>                 造樹(dir 必須不存在或是空的)
@@ -46,7 +50,7 @@
  *        每支上限預設 600 秒,逾時砍掉、記紅 —— 2026-12-03 本機實測 field-label-binding 在 React 19 的樹上印完 PASS 卻不結束,
  *        沒有每支上限時整條 lane 卡到 job 逾時、看不出是哪一支)
  *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir> --pin=<名稱@版本>,…   造樹,但某些套件釘在指定版本(本機兩面對照用:例 --pin=@radix-ui/react-popover@1.1.15)
- *   node scripts/gates/static/ds-range-latest-root.mjs --check                     只驗 lane 的歸類(不造樹、不連網)
+ *   node scripts/gates/static/ds-range-latest-root.mjs --check                     只驗 lane 的歸類與範圍下緣(不造樹、不連網)
  * 結束碼:0 = 造好(--run:lane 全綠);1 = 參數錯 / lane 歸類不全 / 安裝失敗 / 簽章或弱點稽核失敗 / 解析不到關鍵套件 / lane 有閘紅或儀器失效
  *        (都不得讀成「新版沒問題」)。
  */
@@ -134,6 +138,29 @@ export function laneClassificationProblems(byName = scriptPathsByName(REPO_ROOT)
   return problems
 }
 
+/** 範圍下緣不跟鎖檔走的依賴(理由必填) */
+export const RANGE_FLOOR_EXEMPT = {
+  'react-is': '要跟消費端自己選的 React 主版走(recharts 用它認元素),兩個主版都要裝得到',
+}
+/** DS 依賴的範圍下緣 ≠ 鎖檔版本的問題(空陣列 = 每一個都相等);只收 `^x.y.z` 與精確釘版兩種寫法,別的寫法不猜 */
+export function rangeFloorProblems(dependencies, lockPackages, exempt = RANGE_FLOOR_EXEMPT) {
+  const problems = []
+  for (const [name, range] of Object.entries(dependencies)) {
+    if (name in exempt) continue
+    const locked = (lockPackages[`packages/design-system/node_modules/${name}`] ?? lockPackages[`node_modules/${name}`])?.version
+    const floor = /^\^?(\d+\.\d+\.\d+)$/.exec(range)?.[1]
+    if (!locked) problems.push(`${name}:鎖檔裡找不到`)
+    else if (!floor) problems.push(`${name}:範圍「${range}」不是 ^x.y.z 或精確版本,讀不出下緣`)
+    else if (floor !== locked) problems.push(`${name}:範圍 ${range} 的下緣不是鎖檔版本 ${locked} —— 消費端可能裝到 CI 沒跑過的 ${floor};把 packages/design-system/package.json 改成 ^${locked}`)
+  }
+  for (const name of Object.keys(exempt)) if (!(name in dependencies)) problems.push(`${name} 在 RANGE_FLOOR_EXEMPT 裡、DS 已經不依賴它`)
+  return problems
+}
+const repoRangeFloorProblems = () => rangeFloorProblems(
+  JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/package.json'), 'utf8')).dependencies,
+  JSON.parse(readFileSync(join(REPO_ROOT, 'package-lock.json'), 'utf8')).packages,
+)
+
 /**
  * `npm audit signatures` 失敗的分類與唯一一種重試(BL-344,2026-12-08)。
  * 可以重試一次的只有「拿不到金鑰」這一類(儀器取不到資料,不是套件簽章壞了),兩種形狀:
@@ -179,6 +206,23 @@ export function auditSignaturesWithRetry(run, { wait = () => {} } = {}) {
   }
   const kind = classifyAuditSignaturesFailure(second.output ?? '')
   return { ok: false, attempts: 2, kind, message: FAILURE_MESSAGE[kind](second.status, true) }
+}
+
+/** --selftest:範圍下緣的兩面對照。回失敗清單。 */
+export function rangeFloorSelftest() {
+  const lock = { 'node_modules/a': { version: '1.4.0' }, 'node_modules/b': { version: '2.0.1' }, 'packages/design-system/node_modules/b': { version: '3.0.0' }, 'node_modules/is': { version: '19.0.0' } }
+  const exempt = { is: '理由' }
+  const cases = [
+    ['下緣 = 鎖檔(DS 自己那層優先)→ 綠', { a: '^1.4.0', b: '3.0.0', is: '^18.0.0 || ^19.0.0' }, 0],
+    ['鎖檔往前推、宣告沒跟 → 紅', { a: '^1.1.0', b: '^3.0.0', is: '*' }, 1],
+    ['讀不出下緣的寫法 → 紅(不猜)', { a: '>=1.4.0', b: '^3.0.0', is: '*' }, 1],
+    ['鎖檔裡沒有 → 紅', { a: '^1.4.0', c: '^1.0.0', is: '*' }, 1],
+    ['豁免的已不依賴 → 紅', { a: '^1.4.0' }, 1],
+  ]
+  return cases.flatMap(([label, dependencies, want]) => {
+    const got = rangeFloorProblems(dependencies, lock, exempt)
+    return got.length === want ? [] : [`${label}:得 ${got.length} 個問題、要 ${want}(${got.join(';')})`]
+  })
 }
 
 /** --selftest:重試分類的兩面對照(不連網;run 是注入的假 npm,輸出照 npm 11.9.0 原始碼的字樣)。回失敗清單。 */
@@ -237,20 +281,30 @@ if (isMain && process.argv.includes('--selftest')) {
   console.log('✓ lane 的 strict 欄:現在的表每支都有寫;拿掉一支 → 指名那一支')
   const problems = auditSignaturesSelftest()
   if (problems.length) { console.error(`✗ npm audit signatures 重試分類的對照組失敗:\n  - ${problems.join('\n  - ')}`); process.exit(1) }
+  const floor = rangeFloorSelftest()
+  if (floor.length) { console.error(`✗ 範圍下緣判定的對照組失敗:\n  - ${floor.join('\n  - ')}`); process.exit(1) }
+  console.log('✓ 範圍下緣:等於鎖檔才綠;鎖檔往前推沒跟、讀不出下緣、鎖檔缺、過期豁免都紅')
   console.log('✓ npm audit signatures 重試分類:只有拿不到金鑰(EMISSINGSIGNATUREKEY / 取金鑰網路錯)重試一次;簽章不符與其他錯照紅;對照組(什麼錯都重試)會放行簽章不符')
   process.exit(0)
 }
 
 if (isMain) {
   const RUN = process.argv.includes('--run')
-  const classification = process.argv.includes('--check') || RUN ? laneClassificationProblems() : []
+  const checking = process.argv.includes('--check') || RUN
+  const classification = checking ? laneClassificationProblems() : []
   if (classification.length) {
     console.error('✗ 範圍內最新依賴 lane 的歸類不全:')
     for (const p of classification) console.error(`  - ${p}`)
-    process.exit(1)
   }
+  const floors = checking ? repoRangeFloorProblems() : []
+  if (floors.length) {
+    console.error('✗ DS 依賴的範圍下緣跟鎖檔不同:')
+    for (const p of floors) console.error(`  - ${p}`)
+  }
+  if (classification.length || floors.length) process.exit(1)
   if (process.argv.includes('--check')) {
     console.log(`✓ 範圍內最新依賴 lane:${RANGE_LATEST_LANE.length} 支閘都認 --root,其餘 ${Object.keys(NOT_IN_LANE).length} 個用到 harness 的檔附理由不在 lane`)
+    console.log('✓ DS 每個依賴的範圍下緣 = 鎖檔版本(消費端裝得到的最舊版就是 CI 跑的那一版)')
     process.exit(0)
   }
   const outArg = arg('out')

@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -193,7 +192,6 @@ const emptyDisplay = useFieldEmptyDisplay()
   // 完成 truncate 寬度約束鏈。原 inline-flex content-width parent constrain 不到 name span
   // → cell overflow-hidden 硬裁 → ellipsis dots 不可見。改 flex(block-level full width)
   // + inner name span `flex-1 min-w-0 truncate` 真實 truncate-with-ellipsis 顯示。
-  // 對齊 GitHub Primer ActionList / Slack users_select / Atlassian UserPicker truncation canonical。
   return (
     <span className={cn('flex items-start gap-2 min-w-0', !nameYielded && 'w-full')}>
       <ItemPrefix><PersonAvatar person={person} size={size} disabled={disabled} /></ItemPrefix>
@@ -256,7 +254,7 @@ function MultiPersonDisplay({
     // 於是量測與佈局互為因果,形成單向棘輪:少畫一顆 → 量到更窄 → 再少畫一顆;而
     // 「1 顆 avatar + 1 顆 +N」本身是這條公式的穩定不動點(2 slots ⇒ visible = 1),
     // 空間還回來也**永遠回不去**。線上實測 grpW=46 / cellW=180 即此循環的證據 ——
-    // 這就是「明明還有空間卻顯示成溢出、重整才會好」的真因(GitHub main 同樣有,非本次改壞)。
+    // 這就是「明明還有空間卻顯示成溢出、重整才會好」的真因(main 上同樣有,非本次改壞)。
     //
     // 三個 `measured` 消費點(people-picker.tsx#PeoplePicker 裡三處 `<MultiPersonDisplay … measured`)的父層分別是
     // `flex w-full min-w-0` 與 `flex-1 min-w-0`,寬度由外層決定、**不受本元件內容影響**,
@@ -430,7 +428,7 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
       aria-label={t('people-picker', 'remove', (name: string) => `移除 ${name}`)(label)}
       // **Position(2026-05-07 v15.15 user-confirmed)**:asymmetric top -1px / right -4px — field padding-y
       // (4px sm/md)緊 → top 只 -1px 安全;padding-x 12px 寬鬆 → right 凸 4px 達 badge canonical visual。
-      // 對齊 ClickUp 世界級 idiom(asymmetric offset by avatar/field size constraint)。
+      // 兩軸不同的位移 = 由頭像與欄位尺寸的限制決定。
       // 幾何只有一個住所 `AVATAR_DISMISS_OVERLAY_PX`(avatar.tsx):Avatar 用同一組數字在頭像上挖 × 底下的洞。
       style={{ top: AVATAR_DISMISS_OVERLAY_PX.top, right: AVATAR_DISMISS_OVERLAY_PX.right, width: AVATAR_DISMISS_OVERLAY_PX.size, height: AVATAR_DISMISS_OVERLAY_PX.size }}
       className={[

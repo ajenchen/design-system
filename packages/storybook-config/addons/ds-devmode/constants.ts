@@ -1,3 +1,14 @@
+// 為什麼自己做(2026-12-22 逐一讀官方文件比過;要換成現成工具先看這張表):設計師與工程師在 Storybook 上點元件就能看規格,取代 Figma Dev Mode。
+//   Storybook Measure / Outline:只畫尺寸、外距、內距與外框,沒有 token 來源、圖層與 CSS 清單。https://storybook.js.org/docs/essentials/measure-and-outline
+//   VisBug:能量兩個元素的距離、看樣式、直接改頁面;樣式讀的是算出來的值(getComputedStyle),不說來自哪個 token。
+//     https://github.com/GoogleChromeLabs/ProjectVisBug/blob/main/app/components/vis-bug/model.js#L6-L17(guides:Verify alignment & measure distances)、
+//     https://github.com/GoogleChromeLabs/ProjectVisBug/blob/main/app/utilities/styles.js#L12-L14
+//   Polypane Elements panel:看得到 CSS 變數的值、能跳到變數定義處、能強制 hover / focus;說明頁沒有兩個元素之間的距離,而且要另裝它的瀏覽器,不能放進 Storybook。
+//     https://polypane.app/docs/elements-panel/
+//   Chrome DevTools:看得到變數來源、能強制 hover / focus,沒有兩個元件之間的距離與逐層規格。https://developer.chrome.com/docs/devtools/css/reference
+// 沒有一家同時給「值來自哪個 token」「兩個元件的距離」「強制顯示 hover / focus」,所以沒有能直接換上來的。
+// Figma Dev Mode 有、這裡沒有的功能要不要補由 user 定,題目住待辦正本。https://help.figma.com/hc/en-us/articles/15023124644247-Guide-to-Dev-Mode
+
 export const ADDON_ID = 'ds-devmode'
 export const PANEL_ID = `${ADDON_ID}/panel`
 export const TOOL_ID = `${ADDON_ID}/tool`

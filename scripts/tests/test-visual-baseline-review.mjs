@@ -26,7 +26,7 @@ import {
   stableStringify,
 } from '../../packages/design-system/tools/shared/safe-filesystem.mjs'
 import { emptyScopeVerdict, VISUAL_AUDIT_JUDGEMENTS, visualAuditExitCode } from '../lib/visual-audit-exit-policy.mjs'
-import { ANNOTATION_LIMIT, escapeWorkflowCommandData, formatInstrumentFailureAnnotation, formatVisualAuditAnnotations, inGitHubActions, visualAuditFailureItems } from '../lib/visual-audit-annotations.mjs'
+import { ANNOTATION_LIMIT, escapeWorkflowCommandData, formatInstrumentFailureAnnotation, formatVisualAuditAnnotations, inGitHubActions, visualAuditFailureItems, visualAuditReportFile } from '../lib/visual-audit-annotations.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -483,6 +483,10 @@ test('visual-audit 指名行:項數 = 結束碼看的計數;重拍模式只指�
   assert.equal(capped.length, ANNOTATION_LIMIT + 1)
   assert.match(capped.at(-1), /另有 5 項未逐行列出\(共 25 項/)
   assert.equal(formatVisualAuditAnnotations(many.slice(0, 20)).length, 20, '剛好 20 項不加彙總行')
+  // BL-320:同一個 job 先跑像素比對、再跑矩陣 —— 兩趟的報告檔名必須不同,否則失敗上傳的 artifact 看不到像素差
+  assert.equal(visualAuditReportFile(), 'report.json')
+  assert.notEqual(visualAuditReportFile('theme-density'), visualAuditReportFile(), '矩陣那一趟不得蓋掉像素比對的報告')
+  assert.match(formatVisualAuditAnnotations(many, { reportFile: visualAuditReportFile('theme-density') }).at(-1), /全部在 report-matrix\.json/)
   // 換行與 % 跳脫(一行不得被拆成兩行指名)
   assert.equal(escapeWorkflowCommandData('a%b\r\nc'), 'a%25b%0D%0Ac')
   assert.match(formatInstrumentFailureAnnotation('first line\nsecond'), /^::error title=visual-audit::instrument-fail first line$/)

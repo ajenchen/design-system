@@ -31,7 +31,7 @@
       }
     },
     "stateCompare": {
-      "description": "逐狀態對照收據(BL-509 (2);work-process「每一包」第 1 點):改到預覽看得見的元件原始碼(scripts/tools/release-orchestrator.mjs PRODUCT_VISIBLE,範例檔與只改註解的不算)的包必填。receipt = node scripts/tools/state-compare.mjs --diff 寫的收據檔(絕對路徑,或相對草稿所在資料夾);起點建置要拍 changedRange.base、修後建置要拍 changedRange.head 的那幾支檔,收據的範例要涵蓋每一個改到的元件資料夾,每處差異寫原因。merge-point --check-draft 驗(stateCompareProblems)",
+      "description": "逐狀態對照收據(BL-509 (2);work-process「每一包」第 1 點):改到預覽看得見的元件原始碼(scripts/tools/release-orchestrator.mjs PRODUCT_VISIBLE,範例檔、只改註解的與新元件不算)的包必填。新元件 = 起點 commit 沒有那個元件資料夾、也不是改名來的,不用寫這一欄,它的範例要在 a11y 基線的範例清單裡;收據只挑起點就有的範例(新元件的範例起點拍不到,會被判缺格)。receipt = node scripts/tools/state-compare.mjs --diff 寫的收據檔(絕對路徑,或相對草稿所在資料夾);起點建置要拍 changedRange.base、修後建置要拍 changedRange.head 的那幾支檔,收據的範例要涵蓋每一個改到的元件資料夾,每處差異寫原因。merge-point --check-draft 驗(stateCompareProblems)",
       "type": "array",
       "minItems": 1,
       "items": {
@@ -50,14 +50,18 @@
       "items": { "$ref": "#/$defs/ledgerEntry" }
     },
     "dsChangesRemove": {
-      "description": "BL-590:拿掉變更帳本最後一節(這一版,還沒發布)changes / added / updated 裡的條目(例:某一包退出這一版,它已登記的條目沒出貨)。只准最後一節;id 在已發布的節、最後一節與帳本歷史都找不到、或同一次合回有草稿正要加同一個 id → merge-point 紅並指名。已發布的改寫 errata。拿掉後的帳本照同一套 ledgerShapeProblems / ledgerBacklogProblems 驗",
+      "description": "BL-590:拿掉變更帳本最後一節(這一版,還沒發布)changes / added / updated / noVisibleChange 裡的條目(例:某一包退出這一版,它已登記的條目沒出貨)。只准最後一節;id 在已發布的節、最後一節與帳本歷史都找不到、或同一次合回有草稿正要加同一個 id → merge-point 紅並指名。已發布的改寫 errata。拿掉後的帳本照同一套 ledgerShapeProblems / ledgerBacklogProblems 驗",
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["section", "id", "reason"],
+        "required": ["section", "reason"],
+        "if": { "properties": { "section": { "const": "noVisibleChange" } } },
+        "then": { "required": ["was"], "properties": { "id": false } },
+        "else": { "required": ["id"], "properties": { "was": false } },
         "properties": {
-          "section": { "enum": ["changes", "added", "updated"] },
+          "section": { "enum": ["changes", "added", "updated", "noVisibleChange"] },
+          "was": { "type": "string", "minLength": 4, "description": "BL-797:noVisibleChange 沒有 id,寫那一條現在的 reason 逐字;要改寫就同一份草稿 dsChanges 再加新的一條" },
           "id": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+[^/]*/.+$" },
           "reason": { "type": "string", "minLength": 4, "description": "為什麼這一版不出貨(印在合回紀錄)" }
         }
@@ -158,6 +162,7 @@
         }
       }
     },
+    "coverageTextReplace": {"description": "目標缺口表過時的說明換句(BL-518):in = 缺口 id(改它的 plain)或組成 id(改它某個手段的 what),from = 那一處恰好出現一次的一段,to = 換成的字。只准改說明:引文、出處、接手項、缺口增減都不走這裡;合回點就地換字後再跑同一套缺口表檢查", "type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["in", "from", "to"], "properties": {"in": {"type": "string", "minLength": 2}, "from": {"type": "string", "minLength": 8}, "to": {"type": "string", "minLength": 4}}}},
     "coverageFieldRemove": {
       "description": "目標缺口表(goal-coverage.json)拿掉頂層欄位(0.1.0-beta.168 BL-753 ①):只准 infra/governance/schemas/goal-coverage.schema.json 標 deprecated、不在 required 的欄位;合回點就地刪那一行,刪完解析要等於預期,再跑同一套 goalCoverageProblems。正本已經沒有這一欄 = 已套過。",
       "type": "array",
@@ -211,6 +216,7 @@
         "skipped": { "type": "integer", "minimum": 0 },
         "exitCode": { "type": "integer" },
         "failed": { "type": "array", "items": { "type": "string" } },
+        "baseRed": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "BL-745:便宜全庫行在這一包的基底跑也紅、而且這一包沒有多出失敗行的步驟;不算進 fails,協調者在整合分支修" },
         "skippedSteps": { "type": "array", "items": { "type": "string" } },
         "unmeasured": { "type": "integer", "minimum": 0, "description": "0.1.0-beta.167:沒量到的步數(儀器失效:缺前置、沙箱、高負載逾時 —— 不算過、不算紅;work-process.md「本機檢查」「量不到 ≠ 通過」)。舊收據沒有這一欄 = 0" },
         "unmeasuredSteps": { "type": "array", "items": { "type": "string" }, "description": "沒量到的每一步與理由(<步驟>【<理由>】);merge-point 依 placement.ciReadable 判交 CI 量或要人看" },
@@ -339,6 +345,7 @@
         "userHoldRemove": { "$ref": "#/$defs/userHoldQuote", "description": "解除暫緩:同一種引法,引 user 說開始 / 解除的那一句(不能是暫緩那句、日期不早於暫緩那天);紀錄寫進證據,留下原暫緩那句" },
         "evidenceReplace": { "$ref": "#/$defs/replaceList", "description": "改正既有證據裡的一段字:from 必須在某條證據裡找得到(找不到但 to 已在 = 已套過)" },
         "sourceRefReplace": { "$ref": "#/$defs/replaceList", "description": "同上,改 source[].ref;原話 quote 不准用這條改" },
+        "coverageReasonReplace": { "$ref": "#/$defs/replaceList", "description": "同上,改 quoteCoverage 某一列(含分段)的 reason(BL-720);只補一列的接手用這條,不必整張取代 quoteCoverage" },
         "unset": {
           "type": "array",
           "minItems": 1,

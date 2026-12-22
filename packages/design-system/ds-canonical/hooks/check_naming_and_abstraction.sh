@@ -31,6 +31,10 @@
 # @implements-reviewed 2026-12-12: 段內「asChild pattern 的責任」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: %s\n' "$(basename "$0") shared hook library unavailable"
+  exit 70
+}
 
 set -uo pipefail
 
@@ -50,6 +54,7 @@ NEW_CONTENT=$(echo "$INPUT" | jq -r '
 ' 2>/dev/null || echo "")
 
 grep -q '[^[:space:]]' <<<"$NEW_CONTENT" || exit 0
+NEW_CONTENT=$(governance_real_markers "$NEW_CONTENT")
 
 # 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/gates/static/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程):
 # 下一行 = D.1(components 主檔 .tsx / .spec.md)/ D.2(*.stories.tsx)/ D.3(*.tsx)三段範圍的聯集,不改行為

@@ -249,6 +249,12 @@ async function selftest() {
   takerRed('「這一句要有人做」:接手 BL~932', '接手的項已結', '已 done')
   takerRed('「這一句要有人做」:接手 BL~933', '接手的項只記、沒排這一版', '只記、沒排這一版')
   takerRed('「這一句要有人做」:pkg/b167-quote 接', '接手的包是過去那一版的', '不是這一版的包')
+  // N1(BL-720 evidence[4]):提到編號 ≠ 指名接手(實例:「排在 BL-011 / BL-481 之後」「核對時再找,見 BL-###」)
+  takerRed('「這一句要有人做」:核對時再找,見 BL~931', '只提到編號、沒說它接手', '沒有指名接手')
+  takerRed('「這一句要有人做」:排在 BL~931 之後', '寫排在某項之後', '沒有指名接手')
+  takerRed('「這一句要有人做」:排在 BL~931 之後,接手 BL~932', '提到的那項接得住、指名的那項已結', '已 done')
+  takerGreen('「這一句要有人做」由 BL~931 接手', '寫「由 … 接手」')
+  takerGreen('「這一句要有人做」:一併接手:BL~932、BL~931', '並列好幾項,有一項接得住')
   takerGreen('「這一句要有人做」:接手 BL~931', '指名另一項(該做、排這一版)')
   takerGreen('「這一句要有人做」:接手 BL~930(本項;本項結案前這一列要落地)', '指名本項(本項排這一版;結案時 coverageRequirement closed 擋未落地)')
   takerGreen('「這一句要有人做」:pkg/b168-quote 接', '指名這一版的包')
@@ -265,7 +271,14 @@ async function selftest() {
   // 真實正本:拿一項排在 N 的未結項往後移
   const pair = readPair({ base: 'HEAD' })
   if (pair.ok) {
-    const it = pair.before.items.find((i) => i.status !== 'done' && i.status !== 'dropped' && scheduledVersion(i) !== null)
+    // N2(BL-720 evidence[17]):要的那種項(未結的工程項、價值閘 ②、排這一版)自己設在真實正本的複本上,不拿「正本裡現在剛好有一項」當前提 ——
+    // 換版或收尾時這類項會全部轉走,自測的顏色不得跟著資料狀態變(M37 第九種形狀)
+    const cur = currentVersion(ROOT)
+    pair.before = structuredClone(pair.before)
+    const it = pair.before.items.find((i) => i.kind === 'engineering')
+    Object.assign(it, { status: 'open', valueGate: '②', orderReason: `排 ${cur}` })
+    delete it.userHold
+    delete it.doneRef
     const after = structuredClone(pair.before)
     const t = after.items.find((i) => i.id === it.id); t.orderReason = withScheduledVersion(t.orderReason, 999)
     const p = deferralProblems({ before: pair.before, after })
@@ -277,25 +290,20 @@ async function selftest() {
     expect(pn.length === 1 && pn[0].startsWith(['BL', '998'].join('-')), '紅:真實正本加一個沒排版的新項,點名該項')
     expect(deferralProblems({ before: pair.before, after: withNew('排 0.1.0-beta.168') }).length === 0, '綠:真實正本加一個有排版的新項')
     // BL-720 真實正本兩面:拿一項排這一版的該做項改成未排 → 紅並點名;改回 → 原本的紅不變
-    const cur = currentVersion(ROOT)
-    const mustDo = pair.before.items.find((i) => i.status === 'open' && i.valueGate === '②' && scheduledVersion(i) === Number(cur?.split('.').pop()) && !i.userHold)
-    if (mustDo) {
-      const baseRed = scheduleRequirementProblems({ doc: pair.before, version: cur }).length
-      const unset = structuredClone(pair.before); unset.items.find((i) => i.id === mustDo.id).orderReason = '未排'
-      const ur = scheduleRequirementProblems({ doc: unset, version: cur })
-      expect(ur.length === baseRed + 1 && ur.some((p) => p.startsWith(mustDo.id)), `紅:真實正本把 ${mustDo.id}(② 排這一版)改成未排,點名該項`)
-    } else expect(false, '真實正本找不到排這一版的 ② 未結項(對照組造不出來)')
+    const baseRed = scheduleRequirementProblems({ doc: pair.before, version: cur }).length
+    const unset = structuredClone(pair.before); unset.items.find((i) => i.id === it.id).orderReason = '未排'
+    const ur = scheduleRequirementProblems({ doc: unset, version: cur })
+    expect(ur.length === baseRed + 1 && ur.some((p) => p.startsWith(it.id)), `紅:真實正本把 ${it.id}(② 排這一版)改成未排,點名該項`)
     // schema 兩面(engineering 項要能寫排程:infra/governance/schemas/backlog.schema.json allOf[3])
     const schema = JSON.parse(readFileSync(join(ROOT, 'infra/governance/schemas/backlog.schema.json'), 'utf8'))
-    const eng = pair.before.items.find((i) => i.kind === 'engineering' && i.status === 'open')
     const baseErrors = validateBacklog(pair.before, schema).length
     const extraErrors = (patch) => {
       const d = structuredClone(pair.before)
-      Object.assign(d.items.find((i) => i.id === eng.id), patch)
+      Object.assign(d.items.find((i) => i.id === it.id), patch)
       return validateBacklog(d, schema).length - baseErrors
     }
     expect(extraErrors({ orderReason: '排 0.1.0-beta.167' }) === 0, '綠:engineering 項帶「排 0.1.0-beta.N」(schema 收)')
-    expect(extraErrors({ orderReason: '延後理由(依賴):' + eng.id }) === 0, '綠:engineering 項帶「延後理由(種類):…」(schema 收)')
+    expect(extraErrors({ orderReason: '延後理由(依賴):' + it.id }) === 0, '綠:engineering 項帶「延後理由(種類):…」(schema 收)')
     expect(extraErrors({ orderReason: 'AI 覺得之後再做(原排 0.1.0-beta.166)' }) > 0, '紅:「AI 覺得之後再做(原排 0.1.0-beta.166)」沒錨定開頭也不准(schema pattern 錨定開頭)')
     expect(extraErrors({ orderReason: '發現,不排版' }) > 0, '紅:engineering 項 orderReason 寫別的說法(schema 擋)')
     expect(extraErrors({ orderReason: '排 0.1.0-beta.167', order: 5 }) > 0, '紅:engineering 項帶 order(仍不准,免得冒充 user 視圖)')

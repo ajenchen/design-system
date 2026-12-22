@@ -681,7 +681,7 @@ function a5State({ firstCol, lastCol }) {
     // 表頭(三區)此刻在 Tab 路上的控件數:BL-366 的「正向走得到表頭每一個控件」拿它當分母
     headerTabbable: [...root.querySelectorAll('[data-datatable-header-panel] *')].filter((el) => el.tabIndex >= 0 && !el.disabled && !el.closest('[inert]') && el.getClientRects().length > 0).length,
     sel: [...fx.querySelectorAll('[role="checkbox"], [role="radio"]')].map((e) => e.getAttribute('aria-checked')).join(','),
-    menu: !!document.querySelector('[role="menu"]'),
+    menu: !!document.querySelector('[role="menu"][data-state="open"]'),
   }
 }
 async function runKeyboardReachLane(page) {

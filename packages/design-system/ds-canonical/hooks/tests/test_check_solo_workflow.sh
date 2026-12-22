@@ -23,7 +23,7 @@ fi
 PASS=0
 FAIL=0
 FAILED_TESTS=""
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 # A failed mktemp leaves TMP_DIR empty, and `cd "" && pwd -P` resolves to the CURRENT
 # directory — which run-all.sh has already set to this test corpus. The EXIT trap below
 # would then delete the corpus itself. Fail loudly before the value can be weaponized.
@@ -57,7 +57,7 @@ run_hook_bash() {
   local cmd="$1"; local session="${2:-sess-1}"
   local payload
   payload=$(jq -n --arg c "$cmd" --arg s "$session" '{tool_name:"Bash", session_id:$s, tool_input:{command:$c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -73,7 +73,7 @@ run_hook_bash_env() {
   local cmd="$1"; local session="$2"; shift 2
   local payload
   payload=$(jq -n --arg c "$cmd" --arg s "$session" '{tool_name:"Bash", session_id:$s, tool_input:{command:$c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | env "$@" bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -110,7 +110,7 @@ run_hook_mcp() {
   local tool="$1"
   local payload
   payload=$(jq -n --arg t "$tool" '{tool_name:$t, tool_input:{}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -147,7 +147,7 @@ expect_block() {
 echo "=== check_solo_workflow protected-main tests ==="
 
 payload_other=$(jq -n '{tool_name:"Read", tool_input:{file_path:"/a"}}')
-STDOUT=$(mktemp); STDERR=$(mktemp)
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 printf '%s' "$payload_other" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
 EXIT=$?
@@ -205,7 +205,7 @@ run_hook_bash "echo 'git push origin v1.2.3'"
 expect_pass_silent "16. quoted tag example remains inert"
 
 payload_bypass=$(jq -n '{tool_name:"Bash", session_id:"sess-X", tool_input:{command:"git push origin main"}}')
-STDOUT=$(mktemp); STDERR=$(mktemp)
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 printf '%s' "$payload_bypass" | GOVERNANCE_BYPASS_SOLO_WORKFLOW=1 bash "$HOOK" >"$STDOUT" 2>"$STDERR"
 EXIT=$?
@@ -322,7 +322,7 @@ run_hook_bash_cwd() {
   local cmd="$1"; local session="$2"; local cwd="$3"
   local payload
   payload=$(jq -n --arg c "$cmd" --arg s "$session" --arg w "$cwd" '{tool_name:"Bash", session_id:$s, cwd:$w, tool_input:{command:$c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?

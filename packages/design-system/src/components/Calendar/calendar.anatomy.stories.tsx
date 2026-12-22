@@ -336,7 +336,7 @@ export const ColorMatrix: Story = {
                 </tr>
                 <tr>
                   <Td>neutral(不屬於任何類別)</Td>
-                  <Td mono>長條 bg-secondary · text-foreground · hover:bg-secondary-hover;色條 bg-[var(--color-neutral-9)]</Td>
+                  <Td mono>長條 bg-secondary · text-foreground · hover:bg-secondary-hover;色條 bg-[var(--color-neutral-9)]</Td>{/* @primitive-color-allow: 規格對照文字,寫的是 calendar-event-piece.tsx 色條真的用的顏色(calendar.spec.md「中性灰事件」),這一格不套這個 class */}
                   <Td>例:全公司的假日。長條用 --secondary 底(與 Tag neutral 同),滑過換它自己的下一階 --secondary-hover;唯讀時只有底與字</Td>
                 </tr>
                 <tr>

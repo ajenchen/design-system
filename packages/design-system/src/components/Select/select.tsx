@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // code-quality-allow: file-size — Select 含 3 子元件(NativeSelect/CustomSelect/ReadonlyDisplay)+ helpers + 4-mode renderer + Field SSOT consumption,split-into-files 會破壞 file-local helper closure
 // @renderer-symmetry-allow: 2026-07-08 WM 戰役 A 案回歸修正 — ReadonlyDisplay 現已消費 selectedItemRenderer(view bare-span / D-path / readonly / disabled 四分支),對齊 field-controls.spec.md 共享 contract (a)「view/readonly/disabled/edit 4 mode 共享同一 renderer」。前 note「display→edit unify deferred」已兌現(值內容層);chrome 結構 unify(D-path)仍為 opt-in showDisplayEndIcon。
 import * as React from 'react'
@@ -23,6 +22,7 @@ import { useIsTouchDevice } from '@/design-system/hooks/use-is-touch-device'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useKnownOptions } from '@/design-system/hooks/use-known-options'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { keepFocusOnPointerPress } from '@/design-system/lib/pointer-press'
 import { fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
@@ -139,8 +139,8 @@ export interface SelectProps
   value?: string | null
   /** Uncontrolled 初始值(2026-05-21 D3 audit add per user 決策三照 AI 建議、並要求都做到好)。
    *  不傳 `value` 時 Select 自管 internal state,以 `defaultValue` 為初始值,選變更時 fire `onChange`
-   *  callback 通知 consumer(但 state 仍歸 Select)。對齊 Radix Select(`defaultValue`)+ shadcn Input
-   *  (`defaultValue`)+ React `<input>` dual-mode canonical。
+   *  callback 通知 consumer(但 state 仍歸 Select)。同 Radix Select
+   *  與 React `<input>` 的 `defaultValue` 雙模式。
    *  互斥規則:同時傳 `value` + `defaultValue` 走 controlled(value 勝),`defaultValue` 僅 first-mount 用。 */
   defaultValue?: string | null
   onChange?: (value: string) => void
@@ -155,22 +155,27 @@ export interface SelectProps
    * 不傳 = 半列原則的預設上限(`../Command/command.spec.md`「清單捲動上限(半列原則)」)。數字 = px,字串照原樣。手機走原生 `<select>`,不適用。
    */
   maxHeight?: number | string
+  /**
+   * 只把看得到的選項放進 DOM(原樣轉給 SelectMenu `virtualScroll`,預設 `false`)。選項上千個、清單開得慢時才開 ——
+   * 頁內搜尋(⌘F)找不到沒畫出來的選項;取捨與什麼時候開:`../SelectMenu/select-menu.spec.md`「長清單只畫看得到的列(`virtualScroll`)」。
+   */
+  virtualScroll?: boolean
   /** 選單浮層的最小寬度(px,桌機;原樣轉給 SelectMenu `minWidth`,2026-11-26 產品 canary 回報 C1):**只能把下限往上拉** ——
    *  有效下限 = max(觸發欄位寬, 15rem, minWidth),傳得比預設小照預設畫(`../SelectMenu/select-menu.spec.md`「視覺 vs 語意」;
    *  規則住 `ds-canonical/references/props-naming.md`「尺寸參數」第 8 條)。手機走原生 `<select>`,不適用。 */
   minWidth?: number
   /** 「這個值」在讀取 / 驗證 / 儲存(Field 家族 `loading` SSOT,`field-controls.spec.md`「Loading state」;2026-09-09 user 拍板
-   *  收窄語意,與 Input `loading` 同義):觸發點右側、ChevronDown 左邊放列圖示尺寸的 CircularProgress(react-select / Atlassian
-   *  的順序:清除 → 轉圈 → 箭頭)+ 觸發點 `aria-busy`;選單照常可開、可選。**不是**選項載入 —— 選項載入用 `optionsLoading`。 */
+   *  收窄語意,與 Input `loading` 同義):觸發點右側、ChevronDown 左邊放列圖示尺寸的 CircularProgress(順序:
+   *  清除 → 轉圈 → 箭頭)+ 觸發點 `aria-busy`;選單照常可開、可選。**不是**選項載入 —— 選項載入用 `optionsLoading`。 */
   loading?: boolean
   /** 選項清單載入中(2026-09-09 user 拍板改名自 `loading`)。Forward 給 SelectMenu SSOT:指示**只在選單內**(沒有可顯示選項時
    *  一列「載入選項中」訊息列 + listbox `aria-busy`),觸發點不轉圈;本機過濾已有選項時保留、遠端搜尋抓資料中舊選項不顯示
    *  (`select-menu.spec.md`「Loading」「遠端搜尋」)。 */
   optionsLoading?: boolean
   /** 遠端搜尋時傳 `false`:不在本機用搜尋字過濾、伺服器回什麼列什麼;抓資料中(`optionsLoading`)舊結果不顯示、關鍵字空時顯示 `suggestions`
-   *  (SSOT select-menu.spec.md「遠端搜尋」;對應 react-select `filterOption: null` / Ant `filterOption={false}`)。 */
+   *  (SSOT select-menu.spec.md「遠端搜尋」)。 */
   filterOption?: boolean
-  /** 搜尋字改變時回呼(含清空);遠端搜尋搭配 `filterOption={false}` + `optionsLoading`(對齊 react-select / MUI `onInputChange`)。 */
+  /** 搜尋字改變時回呼(含清空);遠端搜尋搭配 `filterOption={false}` + `optionsLoading`。 */
   onSearchChange?: (value: string) => void
   /** 遠端搜尋、關鍵字空時顯示的建議清單(部分選項;DS 自動包成「建議」群組,讓使用者知道選項不只這幾筆)。只在 `filterOption={false}`
    *  生效;SSOT `select-menu.spec.md`「Suggestions」。 */
@@ -180,7 +185,7 @@ export interface SelectProps
   /** 遠端搜尋、關鍵字空、沒有建議也沒在載入時的提示列文案(預設「輸入關鍵字搜尋」;forward 給 SelectMenu) */
   searchHintText?: string
   /** Initial open state(uncontrolled)。對齊 Radix Popover defaultOpen canonical;DataTable cell-as-input
-   *  click → 1 step open menu(Airtable / Notion canonical),consumer pass `defaultOpen` 達成。
+   *  click → 1 step open menu,consumer pass `defaultOpen` 達成。
    *  Note:Native Select(mobile)無 popover 概念,此 prop 僅 Custom path 生效。 */
   defaultOpen?: boolean
   /** open state 變更 callback(對齊 Radix Popover onOpenChange canonical)。
@@ -211,8 +216,7 @@ export interface SelectProps
   selectedItemRenderer?: (selectedOpt: SelectOption) => React.ReactNode
   /** 搜尋無結果提示(2026-07-04 Q4 拍板接線 — 原 spec 宣稱可覆寫但 prop 從未轉發)。
    *  Forward 給 SelectMenu primitive SSOT(default 在 SelectMenu 層「沒有符合的選項」);
-   *  僅 Custom path(searchable dropdown)生效,Native path 無搜尋空狀態。
-   *  對齊 MUI noOptionsText / Ant notFoundContent / Polaris emptyState 三家公開覆寫點共識。 */
+   *  僅 Custom path(searchable dropdown)生效,Native path 無搜尋空狀態。 */
   emptyText?: string
   /**
    * 可建立新選項(creatable,2026-07-18 決策11 user 拍板 forward 到 Select)。**需搭配 `searchable`**
@@ -361,7 +365,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
   // div,焦點所在的 input 無 name)— aria-labelledby 接 FieldLabel labelId、consumer aria-label
   // 優先(對齊 trigger div 同款 guard),兩者皆無時 fallback aria-label「搜尋選項」(對齊
   // combobox.tsx searchAriaLabel canonical default);**不**依賴 placeholder 當 label;overlay
-  // span aria-hidden + pointer-events-none。APG「combobox role 移到 input 本身」屬中期重構另案。
+  // span aria-hidden + pointer-events-none。「combobox role 移到 input 本身」屬中期重構另案。
   if (searchable && open) {
     const triggerEmptyPlaceholder = placeholder || defaultSearchPlaceholder
     const showSelectedOverlay = !search && selectedLabel
@@ -403,7 +407,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
             // + codex cite W3C CSS Overflow / MDN / Mozilla Bug 972664#c1):
             // 原 `inline-flex items-center truncate` 套同一 span,text 變 anonymous flex item →
             // `text-overflow:ellipsis` 對 anonymous item 不 styleable → ellipsis dots 不可見(text 純 clip)。
-            // 對齊 `person-display.tsx:161` 既有 DS canonical:outer flex container + inner truncate 真實 box。
+            // 對齊 `person-display.tsx:160` 既有 DS canonical:outer flex container + inner truncate 真實 box。
             // DS-wide grep 29 個 truncate 都遵此 pattern,只本處違反 — 修齊。
             // 2026-10-13:疊在搜尋框那一格(不是整段):有起始圖示時名字從輸入處開始,不再壓在圖示上。
             <span
@@ -459,16 +463,19 @@ CustomSelectTriggerContent.displayName = 'CustomSelectTriggerContent'
 
 // ── Shared readonly/disabled/view render ─────────────────────────────────
 function ReadonlyDisplay({
-  mode, variant: variantProp, width, size, options, value, display, startIcon: StartIcon, className, placeholder, showDisplayEndIcon, selectedItemRenderer, ariaLabel,
+  mode, variant: variantProp, width, size, options, value, display, startIcon: StartIcon, className, placeholder, showDisplayEndIcon, selectedItemRenderer, ariaLabel, id: idProp,
 }: Pick<SelectProps, 'mode' | 'width' | 'size' | 'options' | 'value' | 'display' | 'startIcon' | 'className' | 'placeholder' | 'showDisplayEndIcon' | 'selectedItemRenderer'> & {
   /** @internal 2026-07-14 API 策展 E:內部 render helper 吃 FieldVariantInternal(naked 由 cell-registry 通道傳入)*/
   variant?: FieldVariantInternal
   /** consumer 的 aria-label(唯讀 tab stop 的名稱;沒傳時接 Field 標籤) */
   ariaLabel?: string
+  /** consumer 的 id(沒傳時接 Field 的 id,與編輯態的觸發欄位同一個) */
+  id?: string
 }) {
   const resolvedMode = mode ?? 'readonly'
-  // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段);view / disabled 回空物件
-  const readonlyStop = readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel, labelledBy: useFieldContext()?.labelId })
+  // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段);view / disabled 只帶 id
+  const fieldCtx = useFieldContext()
+  const readonlyStop = readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel, labelledBy: fieldCtx?.labelId, id: idProp ?? fieldCtx?.id })
   const emptyDisplay = useFieldEmptyDisplay()
   const variant = variantProp ?? 'default'
   const sz = size ?? 'md'
@@ -512,7 +519,7 @@ function ReadonlyDisplay({
           </span>
         )
       }
-      // 截斷必附 tooltip(tooltip.spec.md:30)— 改消費 truncated-text primitive(同 input.tsx:264 同型修;
+      // 截斷必附 tooltip(tooltip.spec.md:30)— 改消費 truncated-text primitive(同 input.tsx:259 同型修;
       // display='tag' 路徑由 Tag 內建 useTruncated 自管,text 路徑原本裸 truncate = gap)
       if (isTextDisplay) {
         // 有值前綴:包一層行內列放前綴 + 文字;字級留在外層(contract (e)),前綴 ↔ 文字 gap-2 = 編輯態欄位的 gap-2(contract (d) 編輯幾何減外框);
@@ -619,13 +626,13 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, SelectProps>(
     // 2026-07-08 A 案回歸修正:selectedItemRenderer 從丟棄名單移出 — Native path 的
     // ReadonlyDisplay(view/readonly/disabled)同樣消費值內容 renderer(contract (a) 4-mode
     // 共享,值內容不因 pointer type 而異);native <select> edit 路徑仍不消費(原生 option 無法客製 render)。
-    searchable: _searchable, maxHeight: _maxHeight, minWidth: _minWidth, groups: _groups, loading: _loading, optionsLoading: _optionsLoading, filterOption: _filterOption, onSearchChange: _onSearchChange, suggestions: _suggestions, suggestionsLabel: _suggestionsLabel, searchHintText: _searchHintText, emptyText: _emptyText, creatable: _creatable, onCreate: _onCreate, createLabel: _createLabel, defaultOpen: _defaultOpen, onOpenChange: _onOpenChange, selectedItemRenderer,
+    searchable: _searchable, maxHeight: _maxHeight, virtualScroll: _virtualScroll, minWidth: _minWidth, groups: _groups, loading: _loading, optionsLoading: _optionsLoading, filterOption: _filterOption, onSearchChange: _onSearchChange, suggestions: _suggestions, suggestionsLabel: _suggestionsLabel, searchHintText: _searchHintText, emptyText: _emptyText, creatable: _creatable, onCreate: _onCreate, createLabel: _createLabel, defaultOpen: _defaultOpen, onOpenChange: _onOpenChange, selectedItemRenderer,
     ...props }, ref) => {
     const fieldCtx = useFieldContext()
     const { t } = useI18n()
     const error = useResolvedFieldInvalid(errorProp)
     const disabled = useResolvedFieldDisabled(disabledProp)
-    // 2026-05-31 #11:size 從 Field context cascade(對齊 Input/NumberInput + MUI FormControl)
+    // 2026-05-31 #11:size 從 Field context cascade(對齊 Input/NumberInput)
     const size = useResolvedFieldSize(sizeProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode(prop > 有效 disabled > fieldCtx.mode > 'edit');修 <Field mode="view"> 漏 cascade
     const resolvedMode = useResolvedFieldMode({ mode, disabled })
@@ -641,14 +648,10 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, SelectProps>(
     const showClear = clearable && value && resolvedMode === 'edit'
     const isTextDisplay = display === 'plain'
     const selectRef = React.useRef<HTMLSelectElement | null>(null)
-    const setSelectRef = React.useCallback((el: HTMLSelectElement | null) => {
-      selectRef.current = el
-      if (typeof ref === 'function') ref(el)
-      else if (ref) (ref as React.MutableRefObject<HTMLSelectElement | null>).current = el
-    }, [ref])
+    const setSelectRef = useComposedRefs<HTMLSelectElement>(selectRef, ref)
 
     if (resolvedMode !== 'edit') {
-      return <ReadonlyDisplay mode={resolvedMode} variant={variant} width={width} size={size} options={options} value={value} display={display} startIcon={StartIcon} className={className} placeholder={placeholder} showDisplayEndIcon={showDisplayEndIcon} selectedItemRenderer={selectedItemRenderer} ariaLabel={(props as { 'aria-label'?: string })['aria-label']} />
+      return <ReadonlyDisplay mode={resolvedMode} variant={variant} width={width} size={size} options={options} value={value} display={display} startIcon={StartIcon} className={className} placeholder={placeholder} showDisplayEndIcon={showDisplayEndIcon} selectedItemRenderer={selectedItemRenderer} ariaLabel={(props as { 'aria-label'?: string })['aria-label']} id={idProp} />
     }
 
     const selectedOpt = options?.find(o => o.value === value)
@@ -746,7 +749,7 @@ NativeSelect.displayName = 'NativeSelect'
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
-  ({ mode, variant: variantProp, filterOption = true, onSearchChange, width, maxHeight, minWidth, error: errorProp = false, size: sizeProp, options, groups, value: valueProp, defaultValue, onChange, placeholder, className, disabled: disabledProp, name, required, form, clearable = false, display = 'plain', startIcon: StartIcon, searchable = false, loading, optionsLoading, suggestions, suggestionsLabel, searchHintText, emptyText, creatable = false, onCreate, createLabel, defaultOpen = false, onOpenChange, selectedItemRenderer, showDisplayEndIcon, id: idProp, 'aria-describedby': ariaDescribedByProp, 'aria-errormessage': ariaErrorMessageProp, 'aria-label': ariaLabel, onKeyDown: onKeyDownProp, onBlur: onBlurProp, style: styleProp,
+  ({ mode, variant: variantProp, filterOption = true, onSearchChange, width, maxHeight, virtualScroll, minWidth, error: errorProp = false, size: sizeProp, options, groups, value: valueProp, defaultValue, onChange, placeholder, className, disabled: disabledProp, name, required, form, clearable = false, display = 'plain', startIcon: StartIcon, searchable = false, loading, optionsLoading, suggestions, suggestionsLabel, searchHintText, emptyText, creatable = false, onCreate, createLabel, defaultOpen = false, onOpenChange, selectedItemRenderer, showDisplayEndIcon, id: idProp, 'aria-describedby': ariaDescribedByProp, 'aria-errormessage': ariaErrorMessageProp, 'aria-label': ariaLabel, onKeyDown: onKeyDownProp, onBlur: onBlurProp, style: styleProp,
     // 2026-07-14 API 策展 D:mobile-only props(allowlist 註記)desktop 顯式丟棄 — div trigger 無原生
     // 對應,不 spread 進 DOM(對稱 NativeSelect 丟棄 custom-path-only props 的既有 pattern)
     autoFocus: _autoFocus, autoComplete: _autoComplete, ...rest }, ref) => {
@@ -755,7 +758,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
     const { t } = useI18n()
     const error = useResolvedFieldInvalid(errorProp)
     const disabled = useResolvedFieldDisabled(disabledProp)
-    // 2026-05-31 #11:size 從 Field context cascade(對齊 Input/NumberInput + MUI FormControl)
+    // 2026-05-31 #11:size 從 Field context cascade(對齊 Input/NumberInput)
     const size = useResolvedFieldSize(sizeProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode(prop > 有效 disabled > fieldCtx.mode > 'edit');修 <Field mode="view"> 漏 cascade
     const resolvedMode = useResolvedFieldMode({ mode, disabled })
@@ -814,7 +817,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
     // 截斷 tooltip(tooltip.spec.md:30 截斷 → 顯完整內容,僅實際截斷時):closed trigger text
     // display 的值 span 是截斷元素;trigger = 整個 combobox host(interactive host,hover 直達)、
     // 量測內層值 span — useTruncated 自組 pattern(truncated-text.spec.md「兩層架構(對齊世界級聯集)」:trigger ≠ 量測元素時只用 hook 自組;
-    // 範本 inline-edit.tsx:260。tag display 由 Tag 內建 useTruncated 自管,不經此路)。
+    // 範本 inline-edit.tsx:254。tag display 由 Tag 內建 useTruncated 自管,不經此路)。
     // deps 含 open:searchable && open 切搜尋 input branch 時值 span 會 unmount,關閉重掛後
     // effect 需重跑重新 observe(Tag always-wrap 教訓:RO 卡在 detached node → isTruncated 凍結)。
     // hook 必在下方 resolvedMode early return 之前(React #310 hook-count 鐵律,見上方註解)。
@@ -860,7 +863,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
 
     // Early return AFTER all hooks(disabled / readonly / view mode 走 ReadonlyDisplay)
     if (resolvedMode !== 'edit') {
-      return <ReadonlyDisplay mode={resolvedMode} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} display={display} startIcon={StartIcon} className={className} placeholder={placeholder} showDisplayEndIcon={showDisplayEndIcon} selectedItemRenderer={selectedItemRenderer} ariaLabel={ariaLabel} />
+      return <ReadonlyDisplay mode={resolvedMode} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} display={display} startIcon={StartIcon} className={className} placeholder={placeholder} showDisplayEndIcon={showDisplayEndIcon} selectedItemRenderer={selectedItemRenderer} ariaLabel={ariaLabel} id={idProp} />
     }
 
     // 2026-05-21 D3 Phase B codex 抓:Custom clear 用 setValue 不直接 onChange,uncontrolled clear 才能真清 internal state。
@@ -1047,7 +1050,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
             // 別吃掉搜尋框的 Space/Enter → 正確 guard = !open(關閉才攔;開啟後不干擾 input 輸入)。
             if (!open) { e.preventDefault(); setOpen(true) }
           }
-          // APG combobox 展開鍵:ArrowDown 也可開(對齊 combobox.tsx 同 pattern;open 後不攔讓方向鍵導覽選單)
+          // 展開鍵:ArrowDown 也可開(對齊 combobox.tsx 同 pattern;open 後不攔讓方向鍵導覽選單)
           if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setOpen(true) }
           if (e.key === 'Escape' && !e.defaultPrevented) setOpen(false) // 已被上層浮層(停用選項的原因 Tooltip)用掉的那一下不關選單:第一下只收原因(BL-003)
         }}
@@ -1088,6 +1091,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
           emptyText={emptyText}
           size={size}
           maxHeight={maxHeight}
+          virtualScroll={virtualScroll}
           minWidth={minWidth}
           open={open}
           onOpenChange={(o) => { setOpen(o); onOpenChange?.(o) }}

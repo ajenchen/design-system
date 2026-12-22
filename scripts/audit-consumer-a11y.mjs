@@ -192,33 +192,39 @@ export function discoverBuiltApps(appsDir = APPS_DIR) {
   return { apps, skipped }
 }
 
-// build 後共用現有 dist 盤點，提醒從舊範本升級的 Vite 產品。聲明可能由部署端另行提供，
-// 檔案存在也不證明內容或權利齊全。這個提示不算 WCAG 違規、不進欠債，也不影響瀏覽器判定。
-function checkBuildNotices(appPath, logger) {
+// 第三方授權聲明(BL-778;規則正本 = DS third-party-licenses.md「規則」:對外散布的建置產物打包了第三方程式就要附聲明)。
+// 只看用 `vite build` 打包 DS 的網頁 app 建出來的 dist:沒有 THIRD_PARTY_NOTICES.txt、是空的、或共用外掛寫的那一份跟已安裝的 DS
+// 對不上(版本 / 聲明全文)→ 一筆 third-party-notices,併進同一份欠債清單:聲明由部署端另附這類情況用 --record 寫明是誰、為什麼。
+// 逐套件齊不齊、授權種類可不可以隨產物散布,由外掛在建置當下判(不合就中止建置);產品自製的聲明檔只看在不在,內容由產品負責。
+const NOTICES_RULE = 'third-party-notices'
+export function buildNoticesViolations(appPath) {
   const manifest = resolveA11yStaticFile(appPath, '/package.json')
-  if (!manifest) return
+  if (!manifest) return []
   let pkg
-  try { pkg = JSON.parse(readFileSync(manifest, 'utf8')) } catch { return }
+  try { pkg = JSON.parse(readFileSync(manifest, 'utf8')) } catch { return [] }
   const deps = { ...pkg?.dependencies, ...pkg?.devDependencies }
-  if (!deps.vite || !deps['@qijenchen/design-system'] || !/(?:^|&&|;)\s*vite\s+build(?:\s|$)/.test(pkg?.scripts?.build)) return
+  if (!deps.vite || !deps['@qijenchen/design-system'] || !/(?:^|&&|;)\s*vite\s+build(?:\s|$)/.test(pkg?.scripts?.build)) return []
+  const file = `${basename(appPath)}/dist/THIRD_PARTY_NOTICES.txt`
+  const violation = (why) => [{
+    id: NOTICES_RULE,
+    description: 'Distributed builds must carry the license notices of the third-party code they bundle',
+    nodes: [{ html: file, target: [file], failureSummary: why }],
+  }]
   const notices = resolveA11yStaticFile(join(appPath, 'dist'), '/THIRD_PARTY_NOTICES.txt')
+  let text
+  try { text = notices && readFileSync(notices, 'utf8') } catch (error) { return violation(`${file} 讀不到:${error.message}`) }
+  if (!text?.trim()) return violation(`${file} 不存在或是空的 —— 在 vite.config.ts 加入 thirdPartyNoticesPlugin()(寫法:node_modules/@qijenchen/storybook-config/README.md)再重新建置`)
+  // 只比對外掛明列 DS 的輸出;自製聲明、沒有打包 DS 的站不比內容。
+  if (!text.includes('@qijenchen/storybook-config (addons/third-party-notices)') || !/^(?:  - )?@qijenchen\/design-system /m.test(text)) return []
   try {
-    const text = notices && readFileSync(notices, 'utf8')
-    if (text?.trim()) {
-      // 只比對外掛明列 DS 的輸出。自製聲明、未打包 DS 的站與部署端另附的材料仍由產品確認。
-      if (!text.includes('@qijenchen/storybook-config (addons/third-party-notices)') || !/^(?:  - )?@qijenchen\/design-system /m.test(text)) return
-      const installed = createRequire(manifest).resolve('@qijenchen/design-system/package.json')
-      const version = JSON.parse(readFileSync(installed, 'utf8')).version
-      const source = readFileSync(join(dirname(installed), 'THIRD_PARTY_NOTICES.md'), 'utf8')
-      if (source.trim() && text.includes(`\n@qijenchen/design-system ${version}\n`) && text.includes(source)) return
-      logger.log(`  提示 ${basename(appPath)}/dist/THIRD_PARTY_NOTICES.txt 與已裝的 DS ${version} 版本或聲明全文不符，請重新建置並核對部署檔案`)
-      return
-    }
-  } catch {
-    logger.log(`  提示 ${basename(appPath)}/dist/THIRD_PARTY_NOTICES.txt 或已安裝的 DS 聲明無法讀取，請核對散布檔案`)
-    return
+    const installed = createRequire(manifest).resolve('@qijenchen/design-system/package.json')
+    const version = JSON.parse(readFileSync(installed, 'utf8')).version
+    const source = readFileSync(join(dirname(installed), 'THIRD_PARTY_NOTICES.md'), 'utf8')
+    if (source.trim() && text.includes(`\n@qijenchen/design-system ${version}\n`) && text.includes(source)) return []
+    return violation(`${file} 與已安裝的 DS ${version} 版本或聲明全文不符 —— 重新建置,部署的檔案一起換掉`)
+  } catch (error) {
+    return violation(`${file} 量不到對不對得上:已安裝的 DS 聲明讀不到(${error.message})`)
   }
-  logger.log(`  提示 ${basename(appPath)}/dist 未找到有效的 THIRD_PARTY_NOTICES.txt 檔案，請確認 Vite 已套用 thirdPartyNoticesPlugin() 或由部署端提供聲明（@qijenchen/storybook-config/README.md）`)
 }
 
 /**
@@ -899,6 +905,15 @@ function entryLayoutPlan(contract, layout) {
   return plan
 }
 
+// 每次、每個 app 都說清楚這次沒量到哪裡(BL-734)。產品沒有一份頁面清單可以逐頁打開:其他網址(例 #/projects)列不出名字,
+// 建出來的其他 html 列得出來就點名。綠燈只代表量到的那些畫面。
+export function unmeasuredPages(distPath, stateCount) {
+  const pages = readdirSync(distPath, { recursive: true }).map((path) => String(path).replaceAll('\\', '/'))
+    .filter((path) => path.endsWith('.html') && path !== 'index.html').sort()
+  return `本次只量入口頁${stateCount ? `與它打得開的 ${stateCount} 個宣告狀態` : '，未宣告互動情境 (audit-states.json)'}。沒量到：這個 app 的其他頁面與網址`
+    + (pages.length ? `，含建出來的 ${pages.slice(0, 5).join('、')}${pages.length > 5 ? ` 等 ${pages.length} 個` : ''}` : '')
+}
+
 function bindEntryLayout(measurements, layout) {
   for (const { width } of UI_GEOMETRY_VIEWPORTS) {
     const measured = measurements.find(m => m.viewport?.width === width)?.result?.measured
@@ -1477,7 +1492,6 @@ export async function runConsumerA11yAudit({
   }
 
   logger.log(`Apps to audit: ${apps.join(', ')}`)
-  for (const app of apps) checkBuildNotices(join(appsDir, app), logger)
 
   let policy
   try {
@@ -1510,8 +1524,9 @@ export async function runConsumerA11yAudit({
     const staticByApp = {}
     for (const app of apps) {
       const indexPath = resolveA11yStaticFile(join(appsDir, app, 'dist'), '/index.html')
-      staticByApp[app] = validateAxeViolations(staticA11yViolations(readFileSync(indexPath, 'utf8')))
+      staticByApp[app] = validateAxeViolations([...staticA11yViolations(readFileSync(indexPath, 'utf8')), ...buildNoticesViolations(join(appsDir, app))])
       logger.log(`  ${app}:${staticByApp[app].length ? staticByApp[app].map((violation) => violation.id).join(', ') : `0 violations(${STATIC_A11Y_RULES.length} static rules)`}`)
+      for (const violation of staticByApp[app].filter((item) => item.id === NOTICES_RULE)) logger.log(`     · ${violation.nodes[0].failureSummary}`)
     }
     const fingerprints = createConsumerA11yFingerprints(staticByApp)
     const regressions = [...fingerprints.entries()]
@@ -1576,8 +1591,8 @@ export async function runConsumerA11yAudit({
       if (layout.length) bindEntryLayout(measured.geometry, layout)
       const geometryVerdict = uiGeometryAxeViolations({ measurements: measured.geometry, geometry: uiGeometry })
       logger.log(`  UI 幾何量到:${Object.entries(geometryVerdict.counts).map(([rule, perWidth]) => `${rule} ${perWidth.join(' / ')}`).join(';')}`)
-      const violations = validateAxeViolations([...entryAxe, ...geometryVerdict.violations])
-      if (!auditStates.length) logger.log('  本次只量入口頁，未宣告互動情境 (audit-states.json)')
+      const violations = validateAxeViolations([...entryAxe, ...geometryVerdict.violations, ...buildNoticesViolations(join(appsDir, app))])
+      logger.log(`  ${unmeasuredPages(distPath, auditStates.length)}`)
       const reportReview = (sample, label) => {
         const review = reviewEntries(sample.review, label)
         if (!review.length) return
@@ -1637,9 +1652,9 @@ export async function runConsumerA11yAudit({
             logger.log(`         · 明細同入口 ${repeatedGeometry.get(violation)}，仍獨立判定`)
             continue
           }
-          if (violation.id.startsWith(UI_GEOMETRY_RULE_PREFIX) || violation.id.startsWith('state-') || violation.id.startsWith('responsive--')) {
+          if (violation.id === NOTICES_RULE || violation.id.startsWith(UI_GEOMETRY_RULE_PREFIX) || violation.id.startsWith('state-') || violation.id.startsWith('responsive--')) {
             for (const node of violation.nodes) {
-              const target = violation.id.includes(UI_GEOMETRY_RULE_PREFIX) ? '' : `${node.target.join(' › ')} `
+              const target = violation.id === NOTICES_RULE || violation.id.includes(UI_GEOMETRY_RULE_PREFIX) ? '' : `${node.target.join(' › ')} `
               logger.log(`         · ${target}${node.failureSummary ?? node.html}`)
             }
           }

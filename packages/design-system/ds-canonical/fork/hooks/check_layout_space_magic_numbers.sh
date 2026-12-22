@@ -15,11 +15,15 @@
 # 強制改 token OR 加 `// @layout-space-magic-ok: <rationale>` escape comment(per-line)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「**核心**:layout-space token(density-scaling)只管 **macro 結構間距**;**不是所有 px 都該 token 化**」 sha:f99b58b39c0a
+# @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「**核心**:layout-space token(density-scaling)只管 **macro 結構間距**;**不是所有 px 都該 token 化**」 sha:07dceb13de8c
+# @implements-reviewed 2026-12-22: 該段補兩句:一排 Tag 也認得(tag_row)、`.css` 用同一份判定(governance_css_utility_view --owner-class);核心那一句一字未改
+# @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「`.css` 用同一份判定:同一塊宣告的 `display` / `align-items` / `gap` 先換成同義的 class 再判,同一個值不會在 `.tsx` 放行、在 `.css` 擋下。」 sha:07dceb13de8c
 # @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Main slot 「**完全遵循 `layoutSpace.spec.md` 既有 6 條規則 + 親疏 3 級**」 sha:53fd24674818
 # @implements-reviewed 2026-12-12: 「Main slot」的「整頁 404 / 403」補一句「主內容區只放它時 DS 自動擺、不傳 `placement`」(BL-392,empty.spec.md「垂直定位」);留白值不變(仍是無框靠上、上下各 2 × bottom),本檔引用的那一句一字未改,判定不用改
 # @implements packages/design-system/src/components/Chip/chip.spec.md#一排 assist chip(訊息附件以外) 「清單裡有不是 assist 的 Chip,照擋」 sha:adf2ae18953e
 # @implements-reviewed 2026-12-20: 新宣告(0.1.0-beta.168 BL-269「改到就要判」):本檔早已量這一句(canonical_micro_geometry.assist_chip_row 結構辨識),只補宣告;判定與測試不用改
+# @implements packages/design-system/src/components/Tag/tag.spec.md#圓角與間距 「Tag 與 Tag 之間：`gap-1`（4px）。產品程式寫入當下由 `check_layout_space_magic_numbers.sh` 認得這一種排法（直屬內容全是 Tag 的橫排，`src/tokens/utility-registry.json` 的 `canonical_micro_geometry.tag_row`）；同樣的 class 包別的內容照擋」 sha:e3c50f2c8ba4
+# @implements-reviewed 2026-12-22: 新宣告:認得「直屬內容全是 Tag 的橫排」(canonical_micro_geometry.tag_row),同樣的 class 包別的內容照擋;測試 TR1–TR12
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
@@ -46,7 +50,7 @@ source "$(dirname "$0")/lib/_css_utility_view.sh" 2>/dev/null || {
 set -uo pipefail
 
 governance_hook_load_input write-notebook
-governance_hook_require_commands grep head sed python3
+governance_hook_require_commands grep head sed perl python3
 TOOL=$HOOK_KEY
 
 case "${TOOL:-}" in
@@ -86,15 +90,20 @@ ESCAPE_MARKER='@layout-space-magic-ok:'
 # 豁免標記仍對原文判(下面逐行取 NEW_CONTENT 的原文)。
 MASKED_CONTENT=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments) \
   || governance_hook_integrity_fail 'layout-space comment mask failed'
+# 間距與結構判的原文:.tsx / .ts = 遮罩後的原文與原文;.css = 換算成同義 class 的那一份(宣告塊的 display / align-items / gap 一起),
+# 同一個值與 .tsx 同一份判定
+SPACING_VIEW=$MASKED_CONTENT
+GEOMETRY_TEXT=$NEW_CONTENT
 case "$FILE" in
   *.css)
     # Tailwind 主題入口檔整份不判(BL-713「主題入口檔 … 不擋」;.css 是這一版才進來的範圍,入口檔不在內)
     if printf '%s' "$MASKED_CONTENT" | governance_css_theme_entry "${TOOL:-}" "$FILE"; then exit 0; fi
-    MASKED_CONTENT=$(printf '%s' "$MASKED_CONTENT" | governance_css_utility_view) \
+    SPACING_VIEW=$(printf '%s' "$MASKED_CONTENT" | governance_css_utility_view --owner-class) \
       || governance_hook_integrity_fail 'layout-space css utility view failed'
+    GEOMETRY_TEXT=$SPACING_VIEW
     ;;
 esac
-governance_hook_grep_capture MAGIC_LINES 'layout-space matcher failed' "$MASKED_CONTENT" -nE \
+governance_hook_grep_capture MAGIC_LINES 'layout-space matcher failed' "$SPACING_VIEW" -nE \
   '\b(p|px|py|pt|pb|pl|pr|ps|pe|gap|space-x|space-y|m|mx|my|mt|mb|ml|mr|ms|me)-(0\.5|[1-9][0-9]?(\.[0-9])?)\b|\b(p|px|py|pt|pb|pl|pr|ps|pe|gap|m|mx|my|mt|mb|ml|mr|ms|me)-\[[0-9]+(\.[0-9]+)?px\]|(^|[^A-Za-z0-9_-])w-\[[0-9]+(\.[0-9]+)?px\]|\bgrid-(cols|rows)-\[[^]]*[0-9]+px[^]]*\]'
 
 # ── 幻覺 token 攔截(錨例 2026-07-08 WM 戰役:app 自創 var(--layout-space-distant) → CSS 未定義
@@ -113,12 +122,7 @@ if [ -n "$PHANTOM_CANDIDATES" ]; then
   done
   [ -n "$LAYOUT_SPACE_CSS" ] \
     || governance_hook_integrity_fail 'layout-space token SSOT unavailable(DS repo 與 node_modules/@qijenchen/design-system 都找不到 layoutSpace.css)'
-  LAYOUT_SPACE_NAMES=$(python3 - "$LAYOUT_SPACE_CSS" <<'PY'
-import re, sys
-names = sorted(set(re.findall(r'--layout-space-([a-z0-9-]+)\s*:', open(sys.argv[1], encoding='utf-8').read())))
-print('|'.join(names))
-PY
-) || governance_hook_integrity_fail 'layout-space token declaration reader failed'
+  LAYOUT_SPACE_NAMES=$(perl -0777 -ne 'my %n; $n{$1} = 1 while /--layout-space-([a-z0-9-]+)\s*:/g; print join("|", sort keys %n)' "$LAYOUT_SPACE_CSS") || governance_hook_integrity_fail 'layout-space token declaration reader failed'
   [ -n "$LAYOUT_SPACE_NAMES" ] || governance_hook_integrity_fail 'layoutSpace.css 沒有宣告任何 --layout-space-* token'
   governance_hook_grep_capture PHANTOM 'layout-space phantom-token exclusion matcher failed' \
     "$PHANTOM_CANDIDATES" -vE "var\\(--layout-space-($LAYOUT_SPACE_NAMES)\\)"
@@ -140,6 +144,7 @@ fi
 governance_hook_grep_capture MAGIC_LINES_FILTERED 'layout-space canonical-divider filter failed' \
   "$MAGIC_LINES" -vE '(Separator|ButtonDivider)'
 MAGIC_LINES="$MAGIC_LINES_FILTERED"
+[ -n "$MAGIC_LINES" ] || exit 0
 
 # layoutSpace.spec.md L265-284:token scaling owns macro structure, while fixed micro/control/list
 # geometry and rule-5 grouped horizontal fields must not be over-tokenized. The shared classifier
@@ -148,7 +153,7 @@ MAGIC_LINES="$MAGIC_LINES_FILTERED"
 # never a window of N lines and never another element on the same line; BL-157 / BL-158). It also
 # requires every magic token on the line to be a registered gap-1/2 (or one registered spec
 # pattern's exact set), so an inline gap cannot hide p-/m-/space-* macro magic.
-MAGIC_LINES_FILTERED=$(governance_filter_canonical_micro_geometry "$NEW_CONTENT" "$MAGIC_LINES") \
+MAGIC_LINES_FILTERED=$(governance_filter_canonical_micro_geometry "$GEOMETRY_TEXT" "$MAGIC_LINES") \
   || governance_hook_integrity_fail 'layout-space canonical micro-geometry classification failed'
 MAGIC_LINES="$MAGIC_LINES_FILTERED"
 

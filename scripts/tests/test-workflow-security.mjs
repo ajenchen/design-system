@@ -380,6 +380,8 @@ ${install.map(line => `          ${line}`).join('\n')}
   )
   assert.deepEqual(rules(['npm ci --ignore-scripts', 'npm audit signatures']), [])
   assert.deepEqual(rules(['npm ci --ignore-scripts']), ['WF-SIGNATURE-AUDIT'])
+  // BL-108:簽章由 package.json 釘的那一版 npm 驗(npm ci 剛裝好的),不是 runner 內建的
+  assert.match(readFileSync(path, 'utf8'), /^ +npm ci --ignore-scripts\n +#[^\n]*\n +\.\/node_modules\/\.bin\/npm audit signatures$/m)
   // 真實出貨的 receiver 也要過(0.1.0-beta.152 起本體在 template;151 先發這條例外與上面的合成兩面測試,TRACKER R22)
   assert.equal(existsSync(path), true)
   assert.deepEqual(rules(readFileSync(path, 'utf8').split('\n').filter(line => /\bnpm\s+(?:ci|audit)\b/.test(line)).map(line => line.trim())), [])

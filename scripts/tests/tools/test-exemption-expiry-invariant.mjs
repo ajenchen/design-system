@@ -51,7 +51,7 @@ check('現況(now = recordedAt):真的掃到東西,而且 0 筆新增 → PASS',
 })
 
 // ── 突變一:把一個有指標的真實標記的指標拿掉 → 無主 → fresh 紅 ──────────────────
-const CHECKBOX = 'packages/design-system/src/components/Checkbox/checkbox.tsx'
+const CHECKBOX = 'packages/design-system/src/components/Checkbox/checkbox-box.tsx'
 const checkboxText = readFileSync(join(REPO, CHECKBOX), 'utf8')
 check('現行 checkbox.tsx 的 @hover-transition-allow 有指標(motion.spec.md),不是違規', () => {
   const hit = scanText(checkboxText, CHECKBOX).find((m) => m.marker === '@hover-transition-allow')

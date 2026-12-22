@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group'
 import { cva } from 'class-variance-authority'
@@ -126,7 +125,7 @@ const SegmentedControl = React.forwardRef<
       [resolvedSize, width, iconOnly, resolvedDisabled],
     )
     // 放在工具列裡(role="toolbar";Toolbar、Calendar 工具列):每一項改當工具列的控件 —— 停點與 ← → 歸工具列、↑ ↓ 在組裡繞,
-    // 自己的 roving 關掉(W3C APG Toolbar 範例的 radio group;spec「Keyboard 行為」在工具列裡那條、keyboard-model-canonical.md「工具列」)
+    // 自己的 roving 關掉(W3C APG Toolbar 範例的 radio group,https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/;spec「Keyboard 行為」在工具列裡那條、keyboard-model-canonical.md「工具列」)
     const inToolbar = React.useContext(ToolbarRadiosContext)
 
     return (
@@ -162,7 +161,7 @@ SegmentedControl.displayName = 'SegmentedControl'
 // ── Item ──
 
 /**
- * Icon-only base — Polaris/Atlassian idiom:`aspect-square + p-0 + flex-center`。
+ * Icon-only base:`aspect-square + p-0 + flex-center`。
  * 0 magic-number、0 公式、0 border-deduction;flex centering(已在 itemVariants base)
  * 自動將 SVG 視覺置中,任何 size / icon 都自然正方形。
  *
@@ -200,8 +199,8 @@ const itemVariants = cva(
     //      Tabs 是 underline 風格,規則不同 (文字 foreground + 底線 primary)。
     //   z-10 讓 border 浮在相鄰 item 之上
     'data-[state=on]:text-primary data-[state=on]:border-primary data-[state=on]:z-10',
-    // 選中之上的 hover = 同色相升 hover 階(2026-07-06 user 拍板;Button pressed hover 家族
-    // + Ant active hover 同派;跟 Chip 一致,顯式宣告解掉 CSS 平手 source-order 脆弱性)
+    // 選中之上的 hover = 同色相升 hover 階(2026-07-06 user 拍板;Button pressed hover 家族;
+    // 跟 Chip 一致,顯式宣告解掉 CSS 平手 source-order 脆弱性)
     'data-[state=on]:hover:text-primary-hover data-[state=on]:hover:border-primary-hover',
     // disabled × selected 疊加(2026-07-07 user 拍板統一;M24 disabled 全滅,同 Chip)
     'data-[state=on]:disabled:border-border data-[state=on]:disabled:text-fg-disabled',

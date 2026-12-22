@@ -6,7 +6,7 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 <!-- _generated: canonical provider skill projection; source: skills/product-story-film/SKILL.md; provider: codex; do not edit this adapter view. -->
 
 > **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
-<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**user 主動叫的服務**(`on-demand`,理由寫 `service`):做原型、拍片、交付包、指定的獨立審查……是 user 要的產出,不是防線,可以 user 叫才跑;但說明不得宣稱定期 / 自動」 sha:202847d1006e -->
+<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**user 主動叫的服務**(`on-demand`,理由寫 `service`):做原型、拍片、交付包、指定的獨立審查……是 user 要的產出,不是防線,可以 user 叫才跑;但說明不得宣稱定期 / 自動」 sha:a2e73f262aad -->
 <!-- @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改 -->
 <!-- @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);新的那條不靠這支技能執行,本技能宣告的觸發那一層沒變,判定不用改 -->
 
@@ -98,7 +98,7 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 
 0. **準備**
    - 把 repo 複製到 scratch，依 lockfile 安裝，把產品跑起來。
-   - `bash scripts/init_project.sh <workdir> <repo副本>`：建立專案資料夾，把剪輯引擎複製進 `<workdir>/video/`，並在那裡依 lockfile 安裝套件（這是唯一安裝引擎套件的步驟）。
+   - `bash scripts/init_project.sh <workdir> <repo副本>`：建立專案資料夾，把剪輯引擎複製進 `<workdir>/video/`，並在那裡依 lockfile 安裝套件；設計系統用產品 repo 鎖的那一版（引擎自己不帶版本）。這是唯一安裝引擎套件的步驟。
 1. **研究與選題**：先把產品弄懂，再決定要講什麼故事。任何產品都一樣（一個 app、一組相連的產品、一個工具或一項能力）：產品檔案寫完才選故事。
    - **先讀產品 repo 的 `docs/film/product-facts.md`**（沒有就照 `references/product-facts-template.md` 建一份）：
      - 觀眾、旁白、已經認可的成片，是已經定案的事。

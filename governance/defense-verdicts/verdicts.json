@@ -494,6 +494,1098 @@
       "commit": "19b188663de8405107470cad976b9cadf602e214",
       "fingerprint": "86469381baef107d",
       "at": "2026-12-16T00:45:16.605Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "container-closed-git › Annotation-keeping tail selftest",
+      "verdict": "keep",
+      "reason": "量不到:窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)沒有改過它的腳本,沒有機會抓到東西,不據以退場;它跑的是量具自己的紅側(弄壞要紅),拿掉就沒人證明那支量具還會紅 → 留(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "b2f866c341786e2d",
+      "at": "2026-12-22T02:20:28.428Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "container-closed-git › Approved baselines are on this branch(核准清單 ↔ 已提交基準 sha256)",
+      "verdict": "keep",
+      "reason": "量不到:窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)沒有改過它的腳本與它守的元件,沒有機會抓到東西,不據以退場;沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "50f49937e8d602f4",
+      "at": "2026-12-22T02:20:28.834Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "container-closed-git › Baseline diff report selftest in the same renderer image",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)它守的元件改過(FileViewer、element-anatomy、Select、DataTable、SelectMenu),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "397dbc04591098d8",
+      "at": "2026-12-22T02:20:29.115Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "container-closed-git › Closed git ownership —— 三面對照組(root 對他人擁有的 repo)+ 真實簽出目錄",
+      "verdict": "keep",
+      "reason": "量不到:窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)沒有改過它的腳本,沒有機會抓到東西,不據以退場;沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "db2bbb38495d5ad1",
+      "at": "2026-12-22T02:20:29.326Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "container-closed-git › Provide the closed tool profile interpreters the image lacks",
+      "verdict": "keep",
+      "reason": "前置步驟,不是檢查:它備直譯器、相依、參照建置或打包內容,拿掉它同一個 job 後面的步驟就跑不起來或沒有東西可比;零捕獲是它該有的樣子(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "ab3ab1245cb2b3a2",
+      "at": "2026-12-22T02:20:29.503Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "container-closed-git › Rebake request + review package + apply-approved selftests",
+      "verdict": "keep",
+      "reason": "量不到:窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)沒有改過它的腳本與它守的元件,沒有機會抓到東西,不據以退場;它跑的是量具自己的紅側(弄壞要紅),拿掉就沒人證明那支量具還會紅 → 留(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "b6b1090f8edefc19",
+      "at": "2026-12-22T02:20:29.673Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "container-closed-git › Reference-tree scenario filter selftest",
+      "verdict": "keep",
+      "reason": "量不到:窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)沒有改過它的腳本,沒有機會抓到東西,不據以退場;它跑的是量具自己的紅側(弄壞要紅),拿掉就沒人證明那支量具還會紅 → 留(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "72d5ed20c99e7c4a",
+      "at": "2026-12-22T02:20:29.813Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "container-closed-git › Resolve reference ref(留空 = origin/main 上最近一次已發布的 release tag)",
+      "verdict": "keep",
+      "reason": "前置步驟,不是檢查:它備直譯器、相依、參照建置或打包內容,拿掉它同一個 job 後面的步驟就跑不起來或沒有東西可比;零捕獲是它該有的樣子(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "ff514026c5ed5fcc",
+      "at": "2026-12-22T02:20:29.993Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "governance-control-plane › Slow static gates that used to run only nightly",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(test-audit-orphan-tokens.mjs),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);它跑的是量具自己的紅側(弄壞要紅),拿掉就沒人證明那支量具還會紅 → 留(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "cde1f2fd0892ace3",
+      "at": "2026-12-22T02:20:30.188Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "hooks-ci-replay › Assert hook interpreters are present",
+      "verdict": "keep",
+      "reason": "前置步驟,不是檢查:它備直譯器、相依、參照建置或打包內容,拿掉它同一個 job 後面的步驟就跑不起來或沒有東西可比;零捕獲是它該有的樣子(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "40579b58887d1a92",
+      "at": "2026-12-22T02:20:30.381Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "hooks-ci-replay › Replay propose-discipline r3 over PR planning docs(BL-279)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(propose-discipline-ci-invariant.mjs)、它守的元件改過(Button),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "90dd9ddb5bed9934",
+      "at": "2026-12-22T02:20:30.579Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "hooks-linux › Assert hook interpreters are present",
+      "verdict": "keep",
+      "reason": "前置步驟,不是檢查:它備直譯器、相依、參照建置或打包內容,拿掉它同一個 job 後面的步驟就跑不起來或沒有東西可比;零捕獲是它該有的樣子(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "c2a9edf5a8f62a5c",
+      "at": "2026-12-22T02:20:30.744Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "pack-release-candidate › Pack the three-package release candidate with SHA512SUMS",
+      "verdict": "keep",
+      "reason": "前置步驟,不是檢查:它備直譯器、相依、參照建置或打包內容,拿掉它同一個 job 後面的步驟就跑不起來或沒有東西可比;零捕獲是它該有的樣子(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "fa6b6d00c330c156",
+      "at": "2026-12-22T02:20:30.913Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-authority-candidate › Install protected-base verifier dependencies without lifecycle execution",
+      "verdict": "keep",
+      "reason": "前置步驟,不是檢查:它備直譯器、相依、參照建置或打包內容,拿掉它同一個 job 後面的步驟就跑不起來或沒有東西可比;零捕獲是它該有的樣子(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "a97577b280c89707",
+      "at": "2026-12-22T02:20:31.074Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-authority-candidate › Verify all other privileged closure changes structurally",
+      "verdict": "keep",
+      "reason": "量不到:窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)沒有改過它的腳本,沒有機會抓到東西,不據以退場;沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "0cd6fbccda9afa48",
+      "at": "2026-12-22T02:20:31.225Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-agent › Agent demo gate (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)它守的元件改過(Dialog、AgentPanel),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "42c8a67419fb3a9e",
+      "at": "2026-12-22T02:20:31.504Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-agent › Data toolbar and detached anchor gates (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(action-bar-toolbar-invariant.mjs)、它守的元件改過(action-bar、AgentPanel),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "90f166b69fa4878b",
+      "at": "2026-12-22T02:20:31.681Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-agent › Data toolbar control groups, first half (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(action-bar-toolbar-invariant.mjs)、它守的元件改過(action-bar),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "adcf3bf19da491e8",
+      "at": "2026-12-22T02:20:31.854Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-calendar-month › Calendar event detail stays in viewport (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(calendar-detail-viewport-invariant.mjs)、它守的元件改過(Calendar、Popover),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "4f6bc22f971d5644",
+      "at": "2026-12-22T02:20:32.083Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-calendar-month › Calendar month skeleton invariant (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(calendar-month-invariant.mjs)、它守的元件改過(Calendar),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "5a9d66c5028d63c8",
+      "at": "2026-12-22T02:20:32.245Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-calendar-month › Calendar toolbar parts invariant (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(calendar-toolbar-parts-invariant.mjs)、它守的元件改過(Calendar),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "4badd96c5a621ac6",
+      "at": "2026-12-22T02:20:32.402Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-calendar-month › Measurement page theme variables match Storybook (browser)",
+      "verdict": "keep",
+      "reason": "量不到:窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)沒有改過它的腳本與它守的元件,沒有機會抓到東西,不據以退場;沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "c870ed6110f63485",
+      "at": "2026-12-22T02:20:32.547Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-calendar-month › Overlay placement SSOT (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(overlay-placement-invariant.mjs)、它守的元件改過(Popover),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "e38a0ac310175c67",
+      "at": "2026-12-22T02:20:32.691Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-control-groups › Virtual cursor modality + form validation contract control groups (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(virtual-cursor-modality-invariant.mjs、form-validation-contract-invariant.mjs)、它守的元件改過(DatePicker、Command、SelectMenu、DropdownMenu、Menu 等 14 個),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "47d37ba0859b21a0",
+      "at": "2026-12-22T02:20:32.828Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-cursor › Docs race, virtual cursor and Devmode gates (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(virtual-cursor-modality-invariant.mjs、test-devmode-visual.mjs)、它守的元件改過(AgentPanel、DatePicker、Command、SelectMenu、DropdownMenu 等 23 個),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "c0dafbeed94146fb",
+      "at": "2026-12-22T02:20:32.969Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-datatable › Build the reference (main) Storybook the blank ratio compares against",
+      "verdict": "keep",
+      "reason": "前置步驟,不是檢查:它備直譯器、相依、參照建置或打包內容,拿掉它同一個 job 後面的步驟就跑不起來或沒有東西可比;零捕獲是它該有的樣子(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "45372e1e94fc0d81",
+      "at": "2026-12-22T02:20:33.127Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-datatable-baseline › Build the reference (main) Storybook the pixel baseline compares against",
+      "verdict": "keep",
+      "reason": "前置步驟,不是檢查:它備直譯器、相依、參照建置或打包內容,拿掉它同一個 job 後面的步驟就跑不起來或沒有東西可比;零捕獲是它該有的樣子(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "8227c6e0f8ca23d1",
+      "at": "2026-12-22T02:20:33.289Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-datatable-dpr2 › DataTable fast-scroll detector controls (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(data-table-fast-scroll.mjs)、它守的元件改過(DataTable),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "6d25794f05920e3c",
+      "at": "2026-12-22T02:20:33.445Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-datatable-handles › DataTable handle, header sort and modifier-click gates (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(data-table-handle-position.mjs、data-table-handle-clip-invariant.mjs、data-table-handle-layer-invariant.mjs 等 7 支)、它守的元件改過(DataTable),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "dcacb3be25b32607",
+      "at": "2026-12-22T02:20:33.654Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-datatable-pinned › Build the reference (main) Storybook the blank ratio compares against",
+      "verdict": "keep",
+      "reason": "前置步驟,不是檢查:它備直譯器、相依、參照建置或打包內容,拿掉它同一個 job 後面的步驟就跑不起來或沒有東西可比;零捕獲是它該有的樣子(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "b65c4a6e07e40b41",
+      "at": "2026-12-22T02:20:33.881Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-datatable-pinned › DataTable pinned alignment gate (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(data-table-pinned-alignment.mjs)、它守的元件改過(DataTable),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "662e33e2f5b35448",
+      "at": "2026-12-22T02:20:34.135Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-datatable-pinned › DataTable pinned wheel ratio gate (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(data-table-fast-scroll.mjs)、它守的元件改過(DataTable),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "0fecd4a0b4837419",
+      "at": "2026-12-22T02:20:34.420Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-datepicker-range-underline › DatePicker range active-end underline (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(datepicker-range-active-underline-invariant.mjs)、它守的元件改過(DatePicker),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "5c4f5a41302fea98",
+      "at": "2026-12-22T02:20:34.638Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-doc-headings › Radius usage sweep —— 每一則 story 的每個有圓角的元素照 radius.spec.md「四檔」的用途(browser,全 story)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(radius-usage-invariant.mjs)、它守的元件改過(Button、Popover、AppShell、DataTable),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "0b99433e4e5575c5",
+      "at": "2026-12-22T02:20:34.901Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-field-dialog-steps › Header, menu message row and Steps invariants + changed-component visual audit (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(virtual-scroll-stress.mjs、test-devmode-geometry-invariant.mjs、header-tabs-slot-invariants.mjs 等 6 支)、它守的元件改過(DataTable、header-canonical、Tabs、AppShell、Sheet 等 14 個),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "14780ba70c089aa6",
+      "at": "2026-12-22T02:20:35.122Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-field-edges › Combobox single path on touch (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)它守的元件改過(Combobox),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "d0468edfb39dec99",
+      "at": "2026-12-22T02:20:35.388Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-field-edges › Field open border (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(field-open-border-invariant.mjs)、它守的元件改過(Field、SelectMenu、Select、Combobox、PeoplePicker 等 7 個),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "88542fb2d1cab561",
+      "at": "2026-12-22T02:20:35.571Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-field-edges › Field text left edge (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(field-text-left-edge-invariant.mjs)、它守的元件改過(Field),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "14f97bbcae57974a",
+      "at": "2026-12-22T02:20:35.853Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-film › Product film engine golden (pixel for pixel, on the repo's node_modules)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(golden_check.sh),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "f5ffc95b77be0afb",
+      "at": "2026-12-22T02:20:36.051Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-film › Product film skill media self-tests (numpy, Pillow, ffmpeg)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(test_story_engine.mjs),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);它跑的是量具自己的紅側(弄壞要紅),拿掉就沒人證明那支量具還會紅 → 留(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "e029fa9cfb25caec",
+      "at": "2026-12-22T02:20:36.254Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-film › Provide ffmpeg, numpy and Pillow from Ubuntu's signed archive",
+      "verdict": "keep",
+      "reason": "前置步驟,不是檢查:它備直譯器、相依、參照建置或打包內容,拿掉它同一個 job 後面的步驟就跑不起來或沒有東西可比;零捕獲是它該有的樣子(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "21de2cadfcb24c25",
+      "at": "2026-12-22T02:20:36.373Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-focus-inputs › Drag runtime and DatePicker typeable-open invariants (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(drag-runtime-contract.mjs、datepicker-typeable-open.mjs)、它守的元件改過(DataTable、TreeView、Field、DatePicker),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "5886e6cfab7d948b",
+      "at": "2026-12-22T02:20:36.496Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-focus-inputs › Focus indicator, date range preview, LinkInput, text field and shared-carrier focus invariants (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(focus-indicator-invariants.mjs、datepicker-range-preview.mjs、textarea-fill-height-invariant.mjs)、它守的元件改過(FileViewer、FileItem、TreeView、RadioGroup、AgentPanel 等 13 個),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "1e1719cc3aed2db0",
+      "at": "2026-12-22T02:20:36.599Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-footer-gutter › Overlay footer gutter (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(overlay-footer-gutter-invariant.mjs)、它守的元件改過(overlay-surface、Button、DatePicker),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "b5b28e1abce877c7",
+      "at": "2026-12-22T02:20:36.719Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-footer-gutter › Overlay footer gutter break control groups (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(overlay-footer-gutter-invariant.mjs)、它守的元件改過(overlay-surface、Button、DatePicker),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "8c4212ee8a233be1",
+      "at": "2026-12-22T02:20:36.961Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-footer-gutter › Overlay footer gutter, second shard (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(overlay-footer-gutter-invariant.mjs)、它守的元件改過(overlay-surface、Button、DatePicker),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "c47024134d7b8931",
+      "at": "2026-12-22T02:20:37.230Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-horizontal-overflow › Horizontal overflow reveal-selected invariant (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(overflow-reveal-selected-invariant.mjs)、它守的元件改過(horizontal-overflow、Chip、Tabs、FileViewer、Button 等 6 個),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "1ef70cc8431be482",
+      "at": "2026-12-22T02:20:37.397Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-interaction › AgentPanel family invariants + entry-button drag unit test (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(agent-panel-reopen-state.mjs、agent-panel-fixed-anatomy-invariant.mjs、agent-logo-continuity-invariant.mjs 等 9 支)、它守的元件改過(AgentPanel、Field、SelectionControl、Input、overlay-surface),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "14fab83fad1da30f",
+      "at": "2026-12-22T02:20:37.621Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-nested-dismiss › Nested overlay dismiss + spreadsheet click-outside (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(overlay-nested-dismiss-invariant.mjs、overlay-cover-anchor-invariant.mjs、calendar-outside-dismiss-invariant.mjs 等 5 支)、它守的元件改過(overlay-surface、Popover、Calendar、element-anatomy、DataTable),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "265692e8c7722fd9",
+      "at": "2026-12-22T02:20:37.833Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-overlay › Overlay and theme invariants (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(overlay-height-cap-invariant.mjs、hover-color-pair-invariant.mjs)、它守的元件改過(Dialog、Command、SelectMenu、Switch),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "a255ee27ff0a139b",
+      "at": "2026-12-22T02:20:38.010Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-overlay-rows › Global body font size (static + browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(global-body-font-invariant.mjs)、它守的元件改過(Popover、Dialog、Sheet),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "e15701192dc7a4b8",
+      "at": "2026-12-22T02:20:38.126Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-overlay-rows › Overlay option rows leading edge (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(overlay-list-as-region-invariant.mjs)、它守的元件改過(overlay-surface),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "09190b9529a39671",
+      "at": "2026-12-22T02:20:38.219Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-overlay-rows-control › Hover-reveal actions uniform per region (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)它守的元件改過(element-anatomy、Sidebar、AgentPanel、TreeView),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "f9d53e6e7fee8467",
+      "at": "2026-12-22T02:20:38.444Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-overlay-rows-control › Overlay option rows leading edge control group (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(overlay-list-as-region-invariant.mjs)、它守的元件改過(overlay-surface),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "eb67b16ea11ea687",
+      "at": "2026-12-22T02:20:38.656Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-searchable-fields › PeoplePicker sole person = single field, no remove x on hover (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(people-picker-sole-person-parity-invariant.mjs)、它守的元件改過(PeoplePicker),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "9bb8d3f4c883d948",
+      "at": "2026-12-22T02:20:38.810Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-searchable-fields › Tag rows show no +N while there is room, in every painted frame (browser, shard 1/2)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(tag-overflow-room-invariant.mjs)、它守的元件改過(Combobox、DataTable、PeoplePicker、Field、AgentPanel 等 6 個),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "42c3db3454be73d7",
+      "at": "2026-12-22T02:20:38.957Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-select-all › Multi-select footer label/state (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(select-all-footer-invariant.mjs)、它守的元件改過(SelectMenu、overlay-surface),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "fea7ce38ad633570",
+      "at": "2026-12-22T02:20:39.131Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-select-all › Single-select Tab leaves the dropdown (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(select-tab-leave-invariant.mjs)、它守的元件改過(SelectMenu),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "b2132c44fcb213e7",
+      "at": "2026-12-22T02:20:39.383Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-select-all › Unrestricted option row (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)它守的元件改過(SelectMenu、Combobox),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "cc19307ff3f35dcb",
+      "at": "2026-12-22T02:20:39.539Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-sidebar-keyboard › Field open border control group (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(field-open-border-invariant.mjs)、它守的元件改過(Field、SelectMenu、Select、Combobox、PeoplePicker 等 7 個),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "46665cca8fec1ba6",
+      "at": "2026-12-22T02:20:39.734Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-sidebar-keyboard › Sidebar menu keyboard (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)它守的元件改過(Sidebar、AppShell),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "721b7b3d1e9dc9bc",
+      "at": "2026-12-22T02:20:39.922Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-sweeps › Avatar presence dot position (browser, DS source harness)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(avatar-presence-dot-position-invariant.mjs)、它守的元件改過(Avatar),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "a9f4d29403132f54",
+      "at": "2026-12-22T02:20:40.094Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-sweeps › Demo focus sweep —— 示範 = 滑鼠使用者,沒用鍵盤就不該留著鍵盤焦點框(browser,全 story)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(story-demo-focus-invariant.mjs)、它守的元件改過(Button),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "2879a72c36348491",
+      "at": "2026-12-22T02:20:40.266Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-tree-navigation › Composition fidelity —— 樣板複製品 vs DS canonical(像素 + DOM)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(composition-fidelity-visual-diff.mjs),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "a0af8971495f0379",
+      "at": "2026-12-22T02:20:40.439Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-tree-navigation › TreeView keyboard route + move menu + step navigation + toast viewport placement (browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)它守的元件改過(TreeView、DropdownMenu、FileItem),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "4fe10ee66c703c02",
+      "at": "2026-12-22T02:20:40.609Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-static › Build React 19 consumer template",
+      "verdict": "keep",
+      "reason": "真的把那一棵樹建起來一次:窗內套件與範本原始碼改過而建置沒壞 = 沒有回歸漏進 CI,不是沒用;範本 / 根目錄的 production 建置只有這一步做,沒有別步能代替(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "5eac74e3126dc838",
+      "at": "2026-12-22T02:20:40.774Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-static › Cloud portability gates (provider config survivability)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(test-verified-exact-npm-runtime.mjs),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "c41a33cdbfac9aa0",
+      "at": "2026-12-22T02:20:40.963Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-static › Consumer CSS entry fragments",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(verify-consumer-css-entry.mjs),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "1e4402cfe9964bb5",
+      "at": "2026-12-22T02:20:41.203Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-static › ESLint plugin rule tests",
+      "verdict": "keep",
+      "reason": "量不到:窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)沒有改過它的腳本,沒有機會抓到東西,不據以退場;它跑的是量具自己的紅側(弄壞要紅),拿掉就沒人證明那支量具還會紅 → 留(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "d08ae2926d701e7f",
+      "at": "2026-12-22T02:20:41.439Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-static › Product film skill self-tests (no browser)",
+      "verdict": "keep",
+      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(test_layout_check.cjs、test_init_project.sh、test_playwright_launch.cjs),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);它跑的是量具自己的紅側(弄壞要紅),拿掉就沒人證明那支量具還會紅 → 留(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "a49f3650c38ce83f",
+      "at": "2026-12-22T02:20:41.625Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-static › Root production app build",
+      "verdict": "keep",
+      "reason": "真的把那一棵樹建起來一次:窗內套件與範本原始碼改過而建置沒壞 = 沒有回歸漏進 CI,不是沒用;範本 / 根目錄的 production 建置只有這一步做,沒有別步能代替(D6)",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "0ea76d2932703c2d",
+      "at": "2026-12-22T02:20:41.797Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Hook CI replay › Replay blocking hooks over the DS tree(BL-279)",
+      "verdict": "keep",
+      "reason": "讀了一起紅的 run(窗 3 次、往回 150 次失敗 / 被取代的 run 共 17 次):重疊的只有「.tsx 檔案行數」一條子規則(寫入時 hook 的 file-size 與 code-quality-audit 的 P0 指同一個檔);其餘各紅各的(這邊抓過 AppShell 類別串、夾具圓角寫死,那邊抓 any / 錯誤 P0)。兩步都要跑別的規則,拿掉任一邊省不到一步,而且會少掉另外那些規則 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "d5d6755217c16331",
+      "at": "2026-12-22T02:20:41.950Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify static(tsc + tests + build) › Focus and drag invariants (static)",
+      "verdict": "keep",
+      "reason": "讀了一起紅的 run:這邊紅在動畫 SSOT、開場檔體積、spec 反向引用、owner 宣告與自測基準,那邊紅在引用段落沒著落、新閘沒宣告、對照缺來源 —— 沒有一次指同一個問題;一起紅是同一次推送帶了多個沒收乾淨的包 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "6c119dd52d9dc8cc",
+      "at": "2026-12-22T02:20:42.067Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Governance control plane(套件測試 + provider-neutral 殘留) › Governance control-plane suites",
+      "verdict": "keep",
+      "reason": "讀了一起紅的 2 個 run:根因同一個(新測試檔的寫法不在 harness 可審清單),這邊紅在 deep-audit 證據鏈、那邊紅在發版契約測試 —— 同一份權威檔餵兩套測試,各自還守自己的東西;真正該早一步抓的是寫法本身,已由寫測試時的靜態檢查守 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "1d22a08f3ea24307",
+      "at": "2026-12-22T02:20:42.162Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Nightly harness tests touched by this change › Nightly-only harness tests whose import closure this change touches",
+      "verdict": "keep",
+      "reason": "讀了一起紅的 2 個 run:同一個根因(新測試檔的寫法不在 harness 可審清單)讓兩邊都載不進那份權威檔。這一步只在改到夜間測試的相依時才跑,跑的是 PR 平常不跑的那幾支;另外兩次它單獨抓到 sync-all 交易測試紅 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "54c96c05b676a185",
+      "at": "2026-12-22T02:20:42.280Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(DataTable pixel gates) › DataTable pixel invariants (browser)",
+      "verdict": "keep",
+      "reason": "讀了一起紅的 run:這邊紅在 I53(拖曳中往上捲沒有新列)與 I57(大頭像撐高列),對面分別紅在程式碼 P0、寫入時 hook 重播、擷取送幀缺口 —— 沒有一次指同一個問題 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "9925f985b5ac9e0d",
+      "at": "2026-12-22T02:20:42.568Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(escape and focus contract control group) › Escape and focus contract — control group (browser)",
+      "verdict": "keep",
+      "reason": "讀了一起紅的 4 個 run:這邊每次都是「版面 10000ms 內等不到靜止」的儀器失效,同一次推送的表格選單改動讓好幾支瀏覽器閘一起紅;其中 range-latest 那一步跑的是同一支閘、換成消費端會裝到的相依版本,判的是不同東西(版本漂移),不能互代 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "a773f24e1e5c712d",
+      "at": "2026-12-22T02:20:42.684Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(layout body edges sweep) › Layout body edges sweep —— 每個容器的「最後一個東西 → 容器底」照規則 4(browser,全 story + 點開浮層)",
+      "verdict": "keep",
+      "reason": "讀了一起紅的 run:這邊紅在 Field / Columns / action-bar 的容器底距(291–321 則 story),對面紅在 spec 反向引用、owner 宣告、自測基準 —— 靜態檢查量不到算出來的底距,沒有重疊 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "12f58b4435a43ead",
+      "at": "2026-12-22T02:20:42.762Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(layout spacing and density gates) › Layout spacing and density invariants (browser, part b)",
+      "verdict": "keep",
+      "reason": "讀了一起紅的 2 個 run:這邊紅在 tableName 登記與巢狀面板收尾的自測,對面紅在 sync-all 交易測試與 harness 可審清單 —— 沒有共同問題 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "b4e7edb1a6bc35eb",
+      "at": "2026-12-22T02:20:42.853Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(overlay + theme gates) › Overlay and theme invariants (browser, part b)",
+      "verdict": "keep",
+      "reason": "讀了一起紅的 4 個 run:這邊每次都紅在 S3(深色主題佔位捲軸量到 0px),對面分別紅在虛擬捲動緩衝、版面等不到靜止、突變錨點過期 —— 同一次推送帶多個問題,各指各的 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "5649d8089d53c778",
+      "at": "2026-12-22T02:20:42.945Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(range-latest dependencies) › Source-harness gates on range-latest dependencies (browser)",
+      "verdict": "keep",
+      "reason": "讀了一起紅的 5 個 run:這邊紅在消費端版本範圍裝到的相依上 DS 行為不符(escape / 錨點),對面是靜態的引用段落沒著落 —— 沒有重疊;它是唯一用「範圍內最新依賴」跑的一步 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "9dc29b25cad4fc16",
+      "at": "2026-12-22T02:20:43.056Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(TreeView keyboard + step navigation + toast placement) › Layer order + Coachmark corner (browser)",
+      "verdict": "keep",
+      "reason": "讀了一起紅的 2 個 run:這邊紅在 C3(遮罩點擊)與 S(z 值登記),對面紅在套件信任旗標測試與程式碼 P0 —— 沒有共同問題 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "c619dae09861d885",
+      "at": "2026-12-22T02:20:43.133Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(virtual cursor + form validation control groups) › Labels override channel — judgment + control groups (browser)",
+      "verdict": "keep",
+      "reason": "讀了一起紅的 4 個 run:這邊每次都是突變錨點過期(表格捲動區那行原始碼改了、突變沒跟著改),對面紅在虛擬捲動緩衝、像素基準、版面等不到靜止 —— 只有這一步守文案覆寫 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 163
+      },
+      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
+      "fingerprint": "42ca014eefa9c37f",
+      "at": "2026-12-22T02:20:43.221Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(layout spacing and density gates) › Layout spacing and density invariants (browser, part b)",
+      "verdict": "keep",
+      "reason": "那一步加了分割按鈕的畫面檢查(test:split-button)所以重列。一起紅的次數跟上次判定一樣是 2 次(2026-12-22 讀過:這邊紅在 tableName 登記與巢狀面板收尾的自測,對面紅在 sync-all 交易測試與 harness 可審清單,沒有共同問題),新加的那一支量的是分割按鈕的接縫、箭頭與鍵盤,對面那一步(只在晚上跑的 harness 測試)量不到 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 164
+      },
+      "commit": "87f5c4ae1f92d768ae46d189b752c94fc6377fbc",
+      "fingerprint": "dc6aa82056ce3e31",
+      "at": "2026-12-22T03:09:21.397Z"
     }
   ]
 }

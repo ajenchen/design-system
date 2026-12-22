@@ -164,7 +164,7 @@ fi
 # returns empty, and the classic `VAR="$(cd "$VAR" && pwd -P)"` normalization then
 # resolves to this directory — turning a cleanup trap into corpus deletion. Prove the
 # temporary directory works once, here, instead of discovering it 60 tests later.
-TMPDIR_PROBE="$(mktemp -d 2>/dev/null || true)"
+TMPDIR_PROBE="$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX" 2>/dev/null || true)"
 if [ -z "$TMPDIR_PROBE" ] || [ ! -d "$TMPDIR_PROBE" ]; then
   echo "❌ mktemp -d is unusable(TMPDIR=${TMPDIR:-unset});hook tests cannot build fixtures" >&2
   exit 1
@@ -221,7 +221,7 @@ QUIET=1
 if [ -n "${CI:-}" ] || [ "${GOVERNANCE_FULL_OUTPUT:-}" = 1 ]; then QUIET=0; fi
 SUITE_LOG_DIR=""
 if [ "$QUIET" = 1 ]; then
-  SUITE_LOG_DIR="$(mktemp -d 2>/dev/null || true)"
+  SUITE_LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX" 2>/dev/null || true)"
   if [ -z "$SUITE_LOG_DIR" ] || [ ! -d "$SUITE_LOG_DIR" ]; then
     echo "❌ mktemp -d is unusable(TMPDIR=${TMPDIR:-unset});cannot keep the suite logs" >&2
     exit 1

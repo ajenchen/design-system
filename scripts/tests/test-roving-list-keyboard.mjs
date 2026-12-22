@@ -31,6 +31,8 @@
  *        Dialog 等只 import 判定函式的元件不再帶 React import 進打包):宿主 import 與 hook 本體讀那一支;判定與 DOM 小工具照舊讀 lib/roving-list-keyboard.ts,
  *        另加一格「判定檔不 import React」。
  *
+ *   BL-246 加「複合元件停靠點」段:`pickCompositeTabStop` 判定表 7 格 + 兩個呼叫端都用同一支 `compositeTabStopOf`。
+ *
  * 樹專屬的格(展開 / 收合 / 回上一層 / 重排)另在 scripts/tests/test-tree-keyboard-route.mjs(同一支純函式,以樹的輸入形狀驗)。
  * 瀏覽器實按:scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs / scripts/gates/browser/tree-view-keyboard-route-invariant.mjs。
  *
@@ -42,6 +44,7 @@ import { fileURLToPath } from 'node:url'
 import {
   applyRovingAction,
   isTextEntryElement,
+  pickCompositeTabStop,
   pickRovingTabStop,
   pickRovingTarget,
   resolveRovingKey,
@@ -225,6 +228,26 @@ const harness = (action, extra = {}) => {
 {
   const h = harness({ type: 'expand' })
   ck('expand / collapse / parent 交給宿主(樹)', h.event.prevented && h.calls.join() === 'expand')
+}
+
+// ── 別人的 roving 複合元件(Radix 單選群組 / 分段 / 分頁)在 Tab 路上的那一項(BL-246:浮層開啟落點與工具列換樣子重掛兩份內嵌合成一支)──
+const citem = (name, extra = {}) => ({ name, stop: false, selected: false, disabled: false, ariaDisabled: false, visible: true, ...extra })
+const COMPOSITE_TABLE = [
+  ['剛掛上、每一項都是 tabindex=-1、有選中的 → 選中的', [citem('日'), citem('週', { selected: true }), citem('月')], '週'],
+  ['沒有選中 → 第一個可用的', [citem('日', { disabled: true }), citem('週'), citem('月')], '週'],
+  ['上次停過的(tabindex=0)贏過選中的', [citem('日', { selected: true }), citem('週', { stop: true })], '週'],
+  ['上次停的是給了原因的停用項(aria-disabled,停得到)→ 照停', [citem('日', { selected: true }), citem('週', { stop: true, ariaDisabled: true })], '週'],
+  ['選中的是 aria-disabled → 第一個可用的', [citem('日'), citem('週', { selected: true, ariaDisabled: true })], '日'],
+  ['上次停的看不見了 → 選中的', [citem('日', { stop: true, visible: false }), citem('週', { selected: true })], '週'],
+  ['整組停用 → 沒有落點(往下一個控件找)', [citem('日', { disabled: true }), citem('週', { disabled: true })], null],
+]
+for (const [name, items, want] of COMPOSITE_TABLE) {
+  const got = pickCompositeTabStop(items, (item) => item)?.name ?? null
+  ck(`複合元件停靠點:${name}`, got === want, `得到 ${got},期望 ${want}`)
+}
+for (const host of ['packages/design-system/src/lib/focus-after-trigger.ts', 'packages/design-system/src/hooks/use-overflow-items.ts']) {
+  const src = readFileSync(join(ROOT, host), 'utf8')
+  ck(`${host} 用共用的 compositeTabStopOf、沒有自己再列一次項目角色`, /compositeTabStopOf\(/.test(src) && !/\[role="radio"\]/.test(src))
 }
 
 // ── 呼叫端真的消費這支共用判定(否則判定表驗的是平行實作,M37)──

@@ -17,7 +17,7 @@
 
 | 層 | 驗什麼 | 落地 |
 |---|---|---|
-| **1 marker(conformance 意圖)** | consumer wrap 高風險 primitive 必標 `// @story-baseline: <DS-path>#<export>`,引用寫之前讀過的最相近 DS 範例;**引用的範例必須存在**(檔在已安裝的 DS 裡、`#<export>` 是那個 stories 檔真的 export 的名字,寫入當下驗)。marker 本身不做截圖比對,用對 DS 由層 2 判 | `check_consumer_app_invariants.sh(r2,2026-06-11 merge;目標存在 2026-12-19 加)`(P0)+ `check_ds_anchor_preflight.sh`(目標存在,與 r2 共用 `hooks/lib/_story_baseline_target.sh`)+ `check_story_invariants.sh` R7 |
+| **1 marker(conformance 意圖)** | consumer wrap 高風險 primitive 必標 `// @story-baseline: <DS-path>#<export>`,引用寫之前讀過的最相近 DS 範例;**引用的範例必須存在**(檔在已安裝的 DS 裡、`#<export>` 是那個 stories 檔真的 export 的名字,寫入當下驗)。marker 本身不做截圖比對,用對 DS 由層 2 判。其他 primitive 不要求 marker | `check_consumer_app_invariants.sh(r2,2026-06-11 merge;目標存在 2026-12-19 加)`(P0,stories)+ `check_ds_anchor_preflight.sh`(產品程式;CI 重播只要求高風險 primitive,2026-12-22 起;高風險名單與目標存在的判定都與 r2 共用 `hooks/lib/_story_baseline_target.sh`)+ `check_story_invariants.sh` R7 |
 | **2 靜態 conformance(主防線)** | consumer 用對 token/primitive、沒 simplified mock、沒硬寫色值/字級/間距/shadow、沒 API-misuse | `check_consumer_app_invariants.sh(r3,2026-06-11 merge)`(P0,含 2026-06-02 Pattern 8 硬寫 token)+ `check_layout_space_magic_numbers.sh`(P0 間距)+ `check_story_invariants.sh` R8(P0,registry antiPattern)+ `check_sidebar_avatar_canonical.sh`(r1 chrome header avatar / r2 SidebarMenuButton wrap,2026-11-18 merge) |
 | **3 pixel/DOM identity(opt-in,窄用)** | 僅「忠實複製 replica」或「同 story 跨版本回歸」才比 render identity | `scripts/gates/browser/composition-fidelity-visual-diff.mjs`,**只比標了 `@composition-fidelity-mode` 的 mapping**;單獨 `@story-baseline` = conformance 不做 identity diff |
 

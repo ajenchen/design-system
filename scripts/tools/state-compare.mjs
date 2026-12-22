@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因」 sha:4bf51300b546
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因」 sha:a605cdb47e58
+ * @implements-reviewed 2026-12-22: 「每一包」v27 只在觸發範圍加「新元件不算」(起點沒有那個元件,由 merge-point.mjs 判);本檔引的拍法與每處差異寫原因一字未改,判定不用改
+ * @implements-reviewed 2026-12-22: 住處「v28(2026-12-22)」「每一包」第 1 點把逐狀態對照那一句的範圍移到句首(「(到「紅」為止 DS repo 專用;使用端照「本機檢查」5 項)改到預覽看得見的元件原始碼」,句尾的「(DS repo 專用)」拿掉,BL-676),句末加「交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`」(BL-744);本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
  * @gate-contract
  *   保證: 同一套動作在「起點」與「修後」兩份 Storybook 建置上各做一次(靜止 / 逐格滑過 / 逐格點擊或進編輯後 Esc / 從頁首按 Tab 的焦點落點;
  *         淺色與深色),每一格記整頁截圖、讀屏樹(Playwright ariaSnapshot)與焦點落點;--diff 逐格比三種(逐像素 / 讀屏樹文字 / 焦點落點),

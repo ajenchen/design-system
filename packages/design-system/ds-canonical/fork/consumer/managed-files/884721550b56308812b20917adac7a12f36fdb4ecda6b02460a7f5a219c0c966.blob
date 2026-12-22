@@ -137,10 +137,11 @@ builds with, whether each class in the product code produces a style (`GOV-UNDEF
 - Fix: use a token the design system defines (colors:
   `node_modules/@qijenchen/design-system/src/tokens/color/color.spec.md`, the "Tailwind utility 一覽"
   list of `semantic.css`; type sizes: `src/tokens/typography/typography.spec.md`), or define the class
-  in the app's CSS entry. There is no exemption marker. A finding that already existed when you
-  upgraded can be recorded as content debt like any other content finding (see "Recorded content
-  debt"; it shows up as hook `undefined-tailwind-utility`, event `governance:check`): it stays
-  reported, a new one still blocks, and a fixed one must be pruned.
+  in the app's CSS entry. There is no exemption marker, and the finding cannot be recorded as content
+  debt: a class without a style never does anything. The one case that does not block again is a class
+  already recorded in the same file by the token registry check (for example the shadcn alias
+  `bg-popover`): it is the same debt, reported once. Entries of this check recorded by
+  0.1.0-beta.162 to 0.1.0-beta.167 count as fixed; `npm run governance:debt -- --prune` removes them.
 - The check loads `typescript` (a dependency of `@qijenchen/design-system`) and the product's own
   Tailwind v4 compiler (`tailwindcss` with `@tailwindcss/vite` or `@tailwindcss/postcss`) from the
   repository, after the locked install. If either cannot load, or an entry does not build, it blocks
@@ -217,7 +218,7 @@ they are not hidden prerequisites for the standard release path.
 `governance/content-debt-baseline.json` is product-owned; its schema is the upstream-managed
 `governance/schemas/content-debt-baseline.schema.json`. The installed checker reads it in
 `setup:all`, `governance:check`, and `Verify consumer`: recorded findings do not block, findings the
-hooks (and the check for classes that produce no style) did not report when the baseline was recorded
+hooks did not report when the baseline was recorded
 block (by file, rule, hook, and reported finding line), recorded findings that no longer occur block until
 `npm run governance:debt -- --prune` removes them (the baseline only shrinks), and a hand edit fails
 `entriesSha256` (`GOV-CONTENT-DEBT-001`; restore it from Git, or rebuild it from scratch with
@@ -238,7 +239,8 @@ and `docs/04-ds-upgrade.md`.
 
 `governance/a11y-debt-baseline.json` is product-owned (the template ships it empty; a missing file is the
 same as an empty one). `npm run audit:a11y` (in `Verify consumer`) reads it: each entry is one web app
-× one axe rule (or one DS UI-geometry rule, `ui-geometry-<rule>`, measured at 1440 and 1024 px wide) × the
+× one axe rule (or one DS UI-geometry rule, `ui-geometry-<rule>`, measured at 1440 and 1024 px wide, or `third-party-notices`: a Vite app that bundles the DS without a valid
+`dist/THIRD_PARTY_NOTICES.txt`) × the
 number of violating nodes. A recorded count does not block; a rule that is not
 recorded, or more nodes than recorded, blocks; fewer nodes than recorded passes and prints the entries to
 shrink with `npm run audit:a11y -- --prune` (the list only shrinks). An app that could not be measured
@@ -288,6 +290,9 @@ place itself without waiting for DS approval:
   `{/* @<rule>-allow: <reason> */}`. An environment-variable bypass only works at write time; CI never
   sees it, so the committed marker is the only exemption CI accepts.
 - An empty reason (only the colon, or only a comment closer after it) still blocks.
+- The marker counts only right after the comment opener (`//`, `/*`, `{/*`, `<!--`, `#`), at the start of a
+  line inside a block comment, or right after another marker there. A marker name mentioned in comment
+  prose or inside a string neither exempts the line nor uses up the quota.
 - Within the quota (fewer than 3 marker kinds and fewer than 5 markers per file, at most 10 per
   `apps/<name>` or registered `packages/<name>`) any reasoned marker passes. Past the quota each marker needs a reason specific to its
   line: at least 10 characters and not repeated within the same content.
@@ -357,13 +362,15 @@ provider-runtime certification. Those claims require current target-bound eviden
 external readback.
 
 The check replays every shipped hook over every product source file. Replays run in parallel
-(`--replay-concurrency <1–64>`, default the smaller of 8 and the CPU count minus one) and results are
+(`--replay-concurrency <1–64>`, default the smaller of 8 and the CPU count, at least 2) and results are
 read in file-then-hook order, so the report is byte-identical for every value. Each replayed hook
 declares the file extensions it reads (`# @replay-path-suffixes:`, followed on the next line by the
 hook's own early exit for every other extension), and the check starts a hook only for files with a
-declared extension; `evidence.staticReplay.prefilteredPairs` counts the skipped pairs. Within one run
+declared extension. A hook whose rule can only fire on certain words also declares them
+(`# @replay-content-any:`, same next-line rule), and files without any of them are skipped too;
+`evidence.staticReplay.prefilteredPairs` counts all skipped pairs. Within one run
 the per-app escape-marker count is computed once and shared by the replays (a private directory that
-the check creates and removes). `--replay-reference` turns both off and replays every file with every
+the check creates and removes). `--replay-reference` turns all of this off and replays every file with every
 hook, as before 2026-12-04; the diagnostics are the same either way. A build output nested
 below a protected root (for example `apps/<name>/<sub-project>/dist`, under one of the output names the
 checker lists) is not product source only when Git lists that whole directory as untracked and

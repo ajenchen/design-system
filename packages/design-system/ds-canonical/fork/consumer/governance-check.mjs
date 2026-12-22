@@ -91,6 +91,8 @@ const CONTENT_DEBT_COMMAND = 'npm run governance:debt'
 // 產品自有的待辦正本(2026-12-01,BL-066):唯一住處,資料夾裡只准這一個檔;形狀與對 DS 帳本的檢查在下方「DS 待辦與暫時做法」。
 const PRODUCT_BACKLOG_DIRECTORY = 'backlog'
 const PRODUCT_BACKLOG_PATH = `governance/${PRODUCT_BACKLOG_DIRECTORY}/items.json`
+const PRODUCT_AUDIT_DIRECTORY = 'product-ui-audit'
+const PRODUCT_AUDIT_REPORT_NAME = /^[a-z0-9][a-z0-9._-]*\.md$/
 const contentDebtProposalMode = args.includes('--content-debt-proposal') ? valueOf('--content-debt-proposal') : undefined
 const contentDebtRegistrant = valueOf('--by')
 const contentDebtReason = valueOf('--reason')
@@ -104,12 +106,12 @@ const contentDebtText = (value, max) => typeof value === 'string'
   && !/[\u0000-\u0008\u000b-\u001f\u007f]/.test(value)
 // 2026-12-04(BL-152):重播改成有上限的並行。下游量到產品 repo 一次 governance:check 約 5 分鐘,範本規模
 // (1292 次 hook 執行)串行約 110 秒,時間幾乎都花在逐一等子行程。子行程最多同時 replayConcurrency 個
-//(預設 min(8, 可用核心數 − 1)、至少 2 —— 時間花在等子行程,2 核的 GitHub 標準 runner 也要並行;2026-12-05 workspace 回報私有 repo CI 只拿到 1;--replay-concurrency N 指定 1–64),**結果一律照 (檔, hook) 固定順序處理**,
+//(預設 min(8, 可用核心數)、至少 2 —— 主行程幾乎都在等子行程(CPU 剖析 17.2 秒裡 13.1 秒在等),不替它留一核(2026-12-22,BL-626);--replay-concurrency N 指定 1–64),**結果一律照 (檔, hook) 固定順序處理**,
 // 所以診斷、hookExecutions、attestationDigest 與 N = 1(等於以前的串行)逐位元相同;並行度不進報告。
 // 兩面:scripts/tests/test-consumer-governance.mjs 同一份帶違規的 fixture 以 N = 1 與 N = 4 各跑一次、比整份報告,並量同時在跑的子行程數。
 const replayConcurrencyArgument = args.includes('--replay-concurrency') ? String(valueOf('--replay-concurrency')) : null
 const replayConcurrency = replayConcurrencyArgument === null
-  ? Math.max(2, Math.min(8, availableParallelism() - 1))
+  ? Math.max(2, Math.min(8, availableParallelism()))
   : /^[1-9][0-9]?$/.test(replayConcurrencyArgument) && Number(replayConcurrencyArgument) <= 64
     ? Number(replayConcurrencyArgument)
     : null
@@ -117,6 +119,7 @@ const replayConcurrency = replayConcurrencyArgument === null
 // - 副檔名預篩(第 3 步):每支重播 hook 在自己的原始碼宣告看哪些副檔名(宣告的下一行就是照宣告產生的提早結束條件,
 //   build-fork-governance.mjs 讀出來寫進 manifest ciReplay[].pathSuffixes),副檔名不符的 (檔, hook) 不啟動子行程 ——
 //   那支 hook 對那個檔本來就是第一道就 exit 0、不出聲。hookExecutions 只算真的啟動的,跳過的另記 prefilteredPairs。
+//   內容預篩(BL-626)同一套:hook 宣告「內容沒有這幾個字就不可能成立」(ciReplay[].contentAny),整份檔都沒有就不啟動。
 // - 掃描結果共用(第 2 步):每次執行建一個私有暫存夾經 GOVERNANCE_REPLAY_MEMO_DIR 給子行程,escape 標記的整個 app 計數
 //   同一個 app 只掃一次(hooks/lib/_micro_geometry.sh repo-markers)。
 // --replay-reference = 兩件都不做(每個檔 × 每支 hook 都啟動、每次都重掃 = 2026-12-04 以前的重播;兩面對照與除錯用)。
@@ -1670,6 +1673,8 @@ canonicalReplayExcludedFiles.add(resolve(repo, 'governance/a11y-debt-baseline.js
 canonicalReplayExcludedFiles.add(resolve(repo, 'governance/ds-dev-warning-claims.txt'))
 // 產品待辦正本(2026-12-01,BL-066):是資料、由下方「DS 待辦與暫時做法」驗,同理不當產品原始碼重播。
 canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_BACKLOG_PATH))
+// 結束前畫面稽核的收據與報告(BL-714 (a)):報告會引用被判有問題的寫法,是資料不是產品原始碼;放得進什麼檔由下方 GOV-EXTENSION-001 驗。
+canonicalReplayExcludedRoots.add(resolve(repo, `governance/${PRODUCT_AUDIT_DIRECTORY}`))
 // 共用層登記檔(BL-153):是資料、由上方 GOV-WORKSPACE-001 驗,同理不當產品原始碼重播。
 canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_SHARED_WORKSPACES_PATH))
 
@@ -3790,6 +3795,21 @@ if (!repositoryPathIsSafe(governanceRoot) || !pathEntryExists(governanceRoot) ||
       add('GOV-EXTENSION-001', 'BLOCKER', `governance/${PRODUCT_BACKLOG_DIRECTORY} must be one real directory holding only the regular non-executable ${PRODUCT_BACKLOG_PATH}`)
     }
   }
+  // governance/product-ui-audit/:結束前畫面稽核的收據與報告(BL-714 (a);收據位置由 check_fork_product_quality.sh 指定,寫法見
+  // product-ui-audit 技能「判斷類逐類判」)。只准 receipt.json 與小寫檔名的 .md 報告,都是不可執行的一般檔;其他檔照擋。
+  const productAuditDirectory = join(governanceRoot, PRODUCT_AUDIT_DIRECTORY)
+  if (!allowedGovernanceEntries.has(PRODUCT_AUDIT_DIRECTORY) && pathEntryExists(productAuditDirectory)) {
+    allowedGovernanceEntries.add(PRODUCT_AUDIT_DIRECTORY)
+    const info = lstatSync(productAuditDirectory)
+    const children = !info.isSymbolicLink() && info.isDirectory() ? readdirSync(productAuditDirectory).sort() : null
+    const stray = children?.filter((name) => {
+      const file = join(productAuditDirectory, name)
+      return (name !== 'receipt.json' && !PRODUCT_AUDIT_REPORT_NAME.test(name)) || !isRegularFile(file) || (lstatSync(file).mode & 0o111) !== 0
+    })
+    if (!children || stray.length) {
+      add('GOV-EXTENSION-001', 'BLOCKER', `governance/${PRODUCT_AUDIT_DIRECTORY} must be one real directory holding only non-executable receipt.json and lowercase .md reports${stray?.length ? `:${stray.join(',')}` : ''}`)
+    }
+  }
   const unexpected = readdirSync(governanceRoot).filter((name) => !allowedGovernanceEntries.has(name)).sort()
   if (unexpected.length) add('GOV-EXTENSION-001', 'BLOCKER', `governance contains undeclared executable/policy homes:${unexpected.join(',')}`)
   for (const name of authenticatedManagedGovernanceEntries) {
@@ -3863,6 +3883,7 @@ const replayHookKeys = [
   'inputContract',
   'transcriptRequirement',
   'pathSuffixes',
+  'contentAny',
 ]
 // 路徑結尾宣告的形狀(副檔名,或檔名結尾 + 副檔名如 token-registry.json)。本檔是獨立出貨的 corpus 入口,不 import repo 腳本。
 // DS repo 專用:同一條規則的另一份在 scripts/lib/replay-path-scope.mjs,兩份相等由 scripts/tests/lib/test-replay-path-scope.mjs 對;
@@ -3872,6 +3893,13 @@ const validReplayPathSuffixes = (value) => Array.isArray(value)
   && value.length > 0
   && value.every((suffix) => typeof suffix === 'string' && replayPathSuffixPattern.test(suffix))
   && new Set(value).size === value.length
+// 內容預篩宣告(BL-626):null = 沒宣告;否則整份檔要含其中一個字才啟動那支 hook。字面規則與 lib 的 CONTENT_WORD_PATTERN 是同一條手抄(同上測試對)。
+const replayContentWordPattern = /^[!-&(-[\]-~]+$/
+const validReplayContentAny = (value) => value === null || (Array.isArray(value)
+  && value.length > 0
+  && value.every((word) => typeof word === 'string' && replayContentWordPattern.test(word))
+  && new Set(value).size === value.length)
+const replayContentInScope = (body, contentAny) => contentAny === null || contentAny.some((word) => body.includes(word))
 const replayPathInScope = (repositoryFile, suffixes) => suffixes.some((suffix) => repositoryFile.endsWith(suffix))
 const nativeHookKeys = [
   'file',
@@ -3965,6 +3993,7 @@ for (const [index, hook] of replayHooks.entries()) {
     && replayInputContracts.has(hook.inputContract)
     && replayTranscriptRequirements.has(hook.transcriptRequirement)
     && validReplayPathSuffixes(hook.pathSuffixes)
+    && validReplayContentAny(hook.contentAny)
     && (hook.inputContract !== 'proposed-text-v1' || hook.event === 'PreToolUse')
     && nativeHook?.runtime === hook.interpreter
     && nativeHook?.outputMode === hook.outputMode
@@ -4155,7 +4184,8 @@ const interpretReplayResult = ({ hook, status, stdout, stderr }) => {
 const contentDebtByFingerprint = (left, right) => compareUtf8Bytes(left.fingerprint, right.fingerprint)
   || compareUtf8Bytes(left.text, right.text)
   || (left.registration ?? 0) - (right.registration ?? 0)
-// 內容欠債基準收的規則:hook 重播的兩條,加上 governance:check 自己的未定義 utility 檢查(BL-431;它的「hook / event」固定為下兩個名字)。
+// 內容欠債基準收的規則:hook 重播的兩條。未定義 utility 檢查(BL-431)的發現不可登記(BL-438);0.1.0-beta.162–167 登記過的
+// 舊條目(hook / event = 下兩個名字)仍讀得進來,一律算待移除(--prune),不讓舊基準變成無法修的 GOV-CONTENT-DEBT-001。
 const UNDEFINED_UTILITY_RULE = 'GOV-UNDEFINED-UTILITY-001'
 const UNDEFINED_UTILITY_DEBT_HOOK = 'undefined-tailwind-utility'
 const UNDEFINED_UTILITY_DEBT_EVENT = 'governance:check'
@@ -4218,6 +4248,23 @@ const contentDebtMinus = (left, right) => {
     else extra.push(item)
   }
   return extra
+}
+// 同一個檔已被其他內容規則登記的 class(BL-438):只讀 token registry 檢查那支 hook 的報告行 `[標籤] class class …`
+//(utility-registry.json 的 hits,逐個就是被判的 class),而且那一行要在基準裡。引用原始碼的報告行不算 ——
+// 那一行登記的是別的問題,剛好夾著的錯 class 不能跟著被放行。
+const TOKEN_REGISTRY_HOOK = 'check_opacity_token_usage.sh'
+const registeredClassesByFile = new Map()
+const recordedRegistryClasses = (observed, detail) => {
+  if (observed.hook !== TOKEN_REGISTRY_HOOK) return []
+  const recorded = contentDebtBaselineByKey.get(contentDebtEntryKey(observed))?.items || []
+  if (!recorded.length) return []
+  const rows = contentDebtReportLines(detail)
+  const fresh = new Set(contentDebtMinus(rows, recorded))
+  return rows.filter((row) => !fresh.has(row)).flatMap((row) => /^\[[^\]]+\] (\S.*)$/.exec(row.line)?.[1].split(' ') || [])
+}
+const isRegisteredClass = (file, cls) => {
+  const bare = cls.replace(/^!|!$/g, '')
+  return [...(registeredClassesByFile.get(file) || [])].some((hit) => bare === hit || bare.endsWith(`:${hit}`))
 }
 const validateContentDebtBaseline = (document) => {
   const fail = (message) => { throw new Error(message) }
@@ -4578,8 +4625,9 @@ if (
     })
     return { ...child, invocation }
   }
-  // 副檔名預篩(BL-152 第 3 步):排程端與處理端共用同一支判定。
-  const replayPairInScope = (file, hook) => replayReference || replayPathInScope(file, hook.pathSuffixes)
+  // 副檔名預篩(BL-152 第 3 步)+ 內容預篩(BL-626):排程端與處理端共用同一支判定。
+  const replayPairInScope = (file, body, hook) => replayReference
+    || (replayPathInScope(file, hook.pathSuffixes) && replayContentInScope(body, hook.contentAny))
   // 排程:照 (檔, hook) 順序啟動;同時在跑的 ≤ replayConcurrency,已啟動未處理的 ≤ 2 × replayConcurrency(輸出暫存有上限)。
   // 已啟動未處理的以 replayJobs 的筆數算(預篩跳過的 (檔, hook) 不佔名額,否則一長串被跳過的會把並行度壓下來)。
   const pumpReplayLaunches = () => {
@@ -4597,9 +4645,9 @@ if (
         // 處理端會在第一支前提不成立的 hook 停下,那支與之後的 hook 不啟動。
         if (firstReplayPlanFailure !== -1 && hookIndex >= firstReplayPlanFailure) continue
         const file = replayFiles[Math.floor(index / replayHookCount)]
-        if (!replayPairInScope(file, replayHooks[hookIndex])) continue
         const record = readReplaySource(file)
         if (record.error) continue
+        if (!replayPairInScope(file, record.body, replayHooks[hookIndex])) continue
         replayJobs.set(index, launchReplay(replayInvocation(file, record.body, replayHooks[hookIndex], replayHookPlans[hookIndex])))
       }
     } catch (error) {
@@ -4631,8 +4679,8 @@ if (
       const index = fileIndex * replayHookCount + hookIndex
       pumpReplayLaunches()
       if (replayLaunchFailure) throw replayLaunchFailure
-      if (!replayPairInScope(file, hook)) {
-        // 這支 hook 宣告不看這種副檔名(它自己的第一道就是 exit 0、不出聲):不啟動,當成已重播、沒有違規 ——
+      if (!replayPairInScope(file, record.body, hook)) {
+        // 這支 hook 宣告不看這種副檔名、或這份內容沒有它要的字(它自己那一道就是 exit 0、不出聲):不啟動,當成已重播、沒有違規 ——
         // 內容欠債的「這一格有沒有重播過」照算,過期判定與不預篩時相同。
         contentDebtReplayedPairs.add(contentDebtPairKey(repositoryFile, hook.sourceHook || hook.file, hook.event))
         replayPrefilteredPairs += 1
@@ -4699,6 +4747,10 @@ if (
         const ruleId = hook.outputMode === 'diagnostic' ? 'GOV-CONTENT-003' : 'GOV-CONTENT-001'
         const observed = { ruleId, file: repositoryFile, hook: hookName, event: hook.event, items: contentDebtItems(interpreted.detail) }
         contentDebtObserved.set(contentDebtEntryKey(observed), observed)
+        for (const cls of recordedRegistryClasses(observed, interpreted.detail)) {
+          if (!registeredClassesByFile.has(repositoryFile)) registeredClassesByFile.set(repositoryFile, new Set())
+          registeredClassesByFile.get(repositoryFile).add(cls)
+        }
         // 給人看的是 hook 報告的原文(行號、數字都在、照報告順序、整份):2026-12-01(BL-157)以前只給前 8 行(沒有基準時)
         // 或 8 筆正規化後的指紋文字(數字全換成 #、照雜湊排序),產品看不出擋在哪一行。
         const reportLines = contentDebtReportLines(interpreted.detail)
@@ -4749,16 +4801,16 @@ if (verifiedReplayCorpus) {
 //   有多個入口、或共用層(每個 app 的建置都吃它)→ 任一份入口產生得出就不算錯。
 // - TypeScript 與 Tailwind 從產品 repo 解析(@qijenchen/design-system 依賴 typescript;Tailwind 是產品自己的建置工具),
 //   不從 checker 所在處解析(setup:all 從私有快照執行 checker)。載不起來 = 儀器失效,照擋並寫原因,不默默放行。
-// - 沒有豁免標記(不看 @ds-workaround 或任何標記)。已經存在的發現與 hook 重播的內容發現同一套內容欠債基準:
-//   npm run governance:debt -- --record 登記(要寫誰、為什麼)、登記數照報、新增的照擋、修掉的要 --prune(基準只准縮小)。
-//   不另開第二條路;也因為不收進基準的話,升級前已登記的欠債(例:shadcn 相容別名 bg-popover,hook 早就擋、已登記)
-//   升級後會被這道新檢查重擋、而且沒有任何出路(2026-12-11 test-consumer-governance 內容欠債夾具實測)。
-// - 欠債的一格 = 規則 + 檔 + hook(undefined-tailwind-utility)+ event(governance:check);一行 = `"class" at 行:欄`,
-//   比對時數字正規化(行號變動不算新發現),同名多處照數量比。儀器失效不算完整掃描:--record / --list 照拒絕。
-// 位置:必須在「內容欠債收尾」之前(收尾要看到這裡的發現,才算得出待移除與未登記)。
+// - 沒有豁免標記(不看 @ds-workaround 或任何標記),也不能登記成內容欠債(BL-438,同 ESLint 規則 no-undefined-tailwind-utility:
+//   產生不出樣式的 class 沒有合法用途):登記沒有到期日,登記了就把寫錯的 class 永久凍住。
+//   唯一不重擋的情況 = 同一個檔的同一個 class 已由 token registry 檢查登記過(例:shadcn 相容別名 bg-popover)——
+//   那是同一處欠債,已經照報、只准縮小,不要求登記第二次(recordedRegistryClasses)。
+// - 儀器失效不算完整掃描:--record / --list 照拒絕。
+// 位置:必須在內容重播之後(要先知道哪些 class 已登記)、「內容欠債收尾」之前(舊條目算待移除)。
 const TAILWIND_ENTRY_IMPORT = /@import\s+(?:url\(\s*)?['"]tailwindcss['"]/
-const undefinedUtilityEvidence = { files: 0, findings: 0, themes: [], unavailable: [] }
+const undefinedUtilityEvidence = { files: 0, findings: 0, alreadyRecorded: 0, themes: [], unavailable: [] }
 let undefinedUtilityComplete = true
+const undefinedUtilityBlocked = []
 {
   const productRoots = [
     ...new Set(sourceFiles
@@ -4826,18 +4878,15 @@ let undefinedUtilityComplete = true
         contentDebtReplayedPairs.add(contentDebtPairKey(rel, UNDEFINED_UTILITY_DEBT_HOOK, UNDEFINED_UTILITY_DEBT_EVENT))
         if (findings.length === 0) continue
         undefinedUtilityEvidence.findings += findings.length
-        const detail = findings.map((finding) => `"${finding.cls}" at ${finding.line}:${finding.column + 1}`).join('\n')
-        const observed = { ruleId: UNDEFINED_UTILITY_RULE, file: rel, hook: UNDEFINED_UTILITY_DEBT_HOOK, event: UNDEFINED_UTILITY_DEBT_EVENT, items: contentDebtItems(detail) }
-        contentDebtObserved.set(contentDebtEntryKey(observed), observed)
-        // 基準外的那幾處才擋(沒有基準 = 全部);同名多處只比數量,多出來的是報告裡較後面的那幾處(與 hook 重播同一個規則)。
-        const rows = contentDebtReportLines(detail).map((row, index) => ({ ...row, finding: findings[index] }))
-        const shown = completeContentReplay ? contentDebtMinus(rows, contentDebtBaselineByKey.get(contentDebtEntryKey(observed))?.items || []) : rows
-        for (const { finding } of shown) {
+        const blocked = findings.filter((finding) => !(completeContentReplay && isRegisteredClass(rel, finding.cls)))
+        undefinedUtilityEvidence.alreadyRecorded += findings.length - blocked.length
+        if (blocked.length) undefinedUtilityBlocked.push({ hook: UNDEFINED_UTILITY_DEBT_HOOK, event: UNDEFINED_UTILITY_DEBT_EVENT, items: blocked })
+        for (const finding of blocked) {
           add(
             UNDEFINED_UTILITY_RULE,
             'BLOCKER',
             `${rel}:${finding.line}:${finding.column + 1} "${finding.cls}" looks like a Tailwind utility, but the theme this code is built with (${themeLabel}) produces no style for it; the page silently falls back to the inherited value (text color, border color, font size) and nothing else reports it`,
-            `Use a token the design system defines: colors are listed in node_modules/@qijenchen/design-system/src/tokens/color/color.spec.md (semantic.css, "Tailwind utility 一覽"), type sizes in src/tokens/typography/typography.spec.md. A class you add yourself (@theme, @utility, or a plain class) must be defined in the CSS entry the app builds with. There is no exemption marker; a finding that already existed before this check can be recorded as content debt with ${CONTENT_DEBT_COMMAND} -- --record (it stays reported, and new ones still block).`,
+            `Use a token the design system defines: colors are listed in node_modules/@qijenchen/design-system/src/tokens/color/color.spec.md (semantic.css, "Tailwind utility 一覽"), type sizes in src/tokens/typography/typography.spec.md. A class you add yourself (@theme, @utility, or a plain class) must be defined in the CSS entry the app builds with. There is no exemption marker and it cannot be recorded as content debt: fix the class.`,
           )
           contentViolationDiagnostics.add(diagnostics.at(-1))
         }
@@ -4903,7 +4952,7 @@ evidence.contentDebt = {
   registrations: (contentDebtBaseline?.registrations || []).map((registration) => ({ ...registration })),
   // 這次重播每支檢查擋到幾格(檔 × hook)幾行(登記過的欠債也算:登記 ≠ 合規),BL-711 回傳給 DS 的「擋了幾次」;
   // 重播被跳過(staticReplay.skippedForPreexistingBlocker)時是空的 —— 讀的一方要當「沒量到」,不是 0。
-  blockedByCheck: Object.fromEntries([...contentDebtObserved.values()]
+  blockedByCheck: Object.fromEntries([...contentDebtObserved.values(), ...undefinedUtilityBlocked]
     .reduce((byCheck, observed) => {
       const key = `${observed.event}:${observed.hook}`
       const row = byCheck.get(key) || { cells: 0, lines: 0 }
@@ -4919,6 +4968,18 @@ evidence.contentDebt.blockedByCheck = Object.fromEntries(Object.entries(evidence
 // 若所有特例都要經過 ds拍板決策同意 那ds的事情不是永遠做不完嗎？」,交接資料夾 notes/decisions/morning-151-answers.md)。
 // 只讀、不擋、不進 attestationDigest:產品程式碼裡每個「標記: 理由」形狀的豁免,依標記名計數,讓 DS 定期回看哪些規則常被豁免、
 // 回頭補規格沒想到的情境。evidence.exemptions 有逐筆清單(檔:行 + 理由);文字模式印一行各規則被豁免幾次。
+// 只認註解記號後面緊接的標記(BL-289):正規式與 hook 的放行端逐字相同(ds-canonical/hooks/lib/_hook_integrity.sh GOVERNANCE_REAL_MARKER_RE),
+// 說明文字、字串裡提到的標記兩邊都不算 —— 不會有「放行了卻沒計數」或反過來。
+const REAL_MARKER = new RegExp(String.raw`(?:[^"\x27\x60\\]|\\.|"(?:[^"\\]|\\.)*"|(?!(?<=[A-Za-z])\x27[A-Za-z])\x27(?:[^\x27\\]|\\.)*\x27|\x60(?:[^\x60\\]|\\.)*\x60|(?<=[A-Za-z])\x27(?=[A-Za-z])|"(?![^"]*")|\x27(?![^\x27]*\x27)|\x60(?![^\x60]*\x60)|\\$)*?(?:(?:(?<![^\s{}\[\];,()>0-9])(?:/\*+|//+|<!--|#)|(?<![^\n])[ \t]*\**)[ \t]*((?:@[a-z][a-z0-9-]*[ \t]+)*@[a-z][a-z0-9-]*))`, 'y')
+const realMarkerStarts = (line) => {
+  const starts = new Set()
+  REAL_MARKER.lastIndex = 0
+  for (let match; (match = REAL_MARKER.exec(line)); ) {
+    const at = match.index + match[0].length - match[1].length
+    for (const mark of match[1].matchAll(/@/g)) starts.add(at + mark.index)
+  }
+  return starts
+}
 const EXEMPTION_MARKER_PATTERN = /(?:@((?:[a-z][a-z0-9]*-)+(?:ok|allow|skip))|(?<![\w@-])(any-allow|code-quality-allow|overlay-handcraft-allow|menu-item-handcraft-allow)):/g
 const exemptionEntries = []
 for (const file of sourceFiles) {
@@ -4931,7 +4992,9 @@ for (const file of sourceFiles) {
     continue
   }
   text.split(/\r?\n/).forEach((line, index) => {
+    const real = realMarkerStarts(line)
     for (const match of line.matchAll(EXEMPTION_MARKER_PATTERN)) {
+      if (match[1] && !real.has(match.index)) continue
       const reason = line.slice(match.index + match[0].length).split(/\*\/|-->/)[0].trim().replace(/\}+$/, '').trim()
       exemptionEntries.push({ file: rel, line: index + 1, marker: match[1] || match[2], reason })
     }
@@ -4960,19 +5023,11 @@ const PRODUCT_BACKLOG_UNRESOLVED = new Set(['open', 'in-progress', 'blocked', 'w
 const PRODUCT_BACKLOG_ITEM_KEYS = new Set(['id', 'title', 'status', 'dsBacklog', 'blockedReason', 'doneRef', 'droppedReason', 'evidence', 'verifiedAt', 'notes'])
 const DS_BACKLOG_ID = /^BL-\d{3}$/
 const DS_WORKAROUND_SOURCE = /\.(?:[cm]?[jt]sx?|mdx|css|html|sh|py)$/
-// 標記只認註解記號後面緊接的 @ds-workaround(BL-202):// /* {/* # <!-- 或區塊註解續行開頭的 *。記號在行首,或前一個字是
-// 空白 { ; , ) >(程式後面接的註解),而且記號前面同一行的引號都成對(不在字串裡)。註解說明文字提到標記名稱
+// 標記只認註解記號後面緊接的 @ds-workaround(BL-202;判法 = 上面 REAL_MARKER,與豁免標記同一條)。註解說明文字提到標記名稱
 // (「這裡不標 @ds-workaround」)、字串與正則裡的字樣都不是標記;寫成標記形狀但格式不對的照樣是 GOV-DS-WORKAROUND-002。
-const DS_WORKAROUND_CONTINUATION = /^\s*\*+[ \t]*@ds-workaround(?![\w-])(.*)$/
-const DS_WORKAROUND_AFTER_OPENER = /(?:^|[\s{;,)>])(?:\/\/+|\/\*+|<!--|#)[ \t]*@ds-workaround(?![\w-])/g
 const dsWorkaroundMarkerRest = (line) => {
-  const continuation = DS_WORKAROUND_CONTINUATION.exec(line)
-  if (continuation) return continuation[1]
-  for (const opener of line.matchAll(DS_WORKAROUND_AFTER_OPENER)) {
-    const before = line.slice(0, opener.index + 1)
-    // 單引號夾在兩個字母中間是撇號(don't),不是字串的開頭或結尾
-    const unpaired = [/"/g, /`/g, /(?<!\p{L})'|'(?!\p{L})/gu].some((quote) => (before.match(quote) || []).length % 2 === 1)
-    if (!unpaired) return line.slice(opener.index + opener[0].length)
+  for (const start of realMarkerStarts(line)) {
+    if (/^@ds-workaround(?![\w-])/.test(line.slice(start))) return line.slice(start + '@ds-workaround'.length)
   }
   return null
 }

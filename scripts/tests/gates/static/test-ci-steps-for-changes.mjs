@@ -86,7 +86,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, receiptPlacement, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut, FOREIGN_TREE_PROGRAM, readsOfLine, mergePointPlan, MERGE_POINT_REASON, MERGE_POINT_TO_CI, PACKAGE_TO_CI, SHELL_LINE, lineCrossKind, CROSS_KIND, MERGE_POINT_KINDS, ciOnlyEnvRefs, mergePointLinesOf, mergePointLineKey, mergePointPart, mergePointSteps, reapDeadTickets, ticketOwnerAlive, ticketPid, isToolTicket, CHEAP_ONLY_WHY } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, receiptPlacement, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut, FOREIGN_TREE_PROGRAM, readsOfLine, mergePointPlan, MERGE_POINT_REASON, MERGE_POINT_TO_CI, PACKAGE_TO_CI, SHELL_LINE, lineCrossKind, CROSS_KIND, MERGE_POINT_KINDS, ciOnlyEnvRefs, mergePointLinesOf, mergePointLineKey, mergePointPart, mergePointSteps, reapDeadTickets, baseRerunner, ticketOwnerAlive, ticketPid, isToolTicket, CHEAP_ONLY_WHY } from '../../../gates/static/ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { classifyStep, GITHUB, LEDGER_FIELD, ledgerCiRound, LOCAL, localSamples, localSecondsProblems, measurementsOf, PLACEMENT_BLIND, PLACEMENT_LEDGER, PLACEMENT_UNMEASURED_KEY, placementCoverageProblems, placementFindings, receiptSeconds, stepKey, mergePointBudget, mergePointSelection, MERGE_POINT_BUDGET_MIN, MERGE_POINT_BUDGET_WINDOW, cheapStaticThreshold, cheapLineVerdict, cheapStaticSelection, fastestJobSeconds } from '../../../lib/check-placement.mjs'
 import { draftShapeProblems, SHARED_DRAFT_FILES } from '../../../gates/static/merge-point.mjs'
@@ -854,6 +854,34 @@ try {
     assert.ok(lines.some((l) => l.startsWith('  SKIP [4]')))
   })
   check('全部 OK / SKIP → exit code 0', () => assert.equal(runSummary(results.filter((r) => r.status !== 'FAIL')).exitCode, 0))
+  // 全庫行讀整個 repo:整合分支基底本來就紅時,每一包的收據都會紅(BL-745;基底 b335bf353 的 audit-spec-deadlinks 帶 4 個死指標那一型)
+  check('--package 的全庫行:基底也紅、這一包沒多出失敗 → 基底已紅、沿用(不算 fails,收據列 baseRed);多一條 / 基底綠 / 不是全庫行 → 照舊 FAIL', () => {
+    const repo = mkdtempSync(join(logDir, 'base-red-'))
+    const sh = (...args) => { const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 'a', GIT_AUTHOR_EMAIL: 'a@b', GIT_COMMITTER_NAME: 'a', GIT_COMMITTER_EMAIL: 'a@b' } }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim() }
+    const commit = (body) => { writeFileSync(join(repo, 'links.txt'), body); sh('add', '-A'); sh('commit', '-q', '--no-verify', '--allow-empty', '-m', 'x'); return sh('rev-parse', 'HEAD') }
+    sh('init', '-q')
+    const clean = commit('')
+    const red = commit('✗ a.md:12 死指標\n')
+    const unit = (part) => ({ index: 1, job: 'j', jobName: 'J', step: '死指標', part, prep: [], script: 'cat links.txt; test ! -s links.txt\n', env: {} })
+    const run = (base, body, part = '全庫行 1/1') => {
+      commit(body)
+      const rerunAtBase = baseRerunner(base, { root: repo, print: () => {} })
+      try { return runUnits([unit(part)], { logDir: join(repo, '..', 'base-red-log'), root: repo, print: () => {}, load: () => 0, rerunAtBase }) } finally { rerunAtBase.close() }
+    }
+    const kept = run(red, '✗ a.md:14 死指標\n')
+    assert.equal(kept[0].status, 'BASE_RED')
+    const summary = runSummary(kept)
+    assert.equal(summary.exitCode, 0)
+    assert.ok(summary.lines.some((l) => l.includes('基底已紅、沿用 [1]')), summary.lines.join('\n'))
+    const receipt = buildReceipt({ base: red, head: sh('rev-parse', 'HEAD'), dirty: false, files: 1, results: kept, exitCode: 0, mode: 'package' })
+    assert.deepEqual([receipt.fails, receipt.baseRed], [0, ['[1] J › 死指標']])
+    const schema = JSON.parse(readFileSync(join(ROOT, 'scripts/schemas/shared-drafts.schema.json'), 'utf8'))
+    assert.ok(new Ajv2020({ strict: false }).compile({ ...schema.$defs.localChecks, $defs: schema.$defs })(receipt), '收據形狀跟草稿 schema 對不上')
+    assert.equal(run(red, '✗ a.md:14 死指標\n✗ b.md:3 死指標\n')[0].status, 'FAIL', '這一包多弄紅一條竟然被基底的紅蓋掉')
+    assert.equal(run(clean, '✗ a.md:12 死指標\n')[0].status, 'FAIL', '基底綠、這一包弄紅')
+    assert.equal(run(red, '✗ a.md:12 死指標\n', 'cross')[0].status, 'FAIL', '改到的檔對應的檢查不問基底')
+    assert.equal(sh('worktree', 'list').split('\n').length, 1, '基底 worktree 沒拆')
+  })
   // 收據要驗同一份內容(BL-575;0.1.0-beta.166 install 第五趟收據跑在正在改檔的工作樹上、後段約 80 分鐘作廢):
   // 跑到一半內容變了 → 剩下的步驟不跑(SKIP 寫理由)、changedMidRun 指名第幾步;內容沒變 → 每步照跑(兩面)
   check('runUnits:跑的期間工作樹內容變了 → 剩下的步驟不跑、指名第幾步;沒變 → 照跑', () => {
@@ -1396,7 +1424,9 @@ for (const [list, bad] of [
       fixed = runNightlyHarnessMember(member, { harnessEnv, removeHome: removeTreeRepairingOwnerPermissions })
       const grandchild = Number(readFileSync(pidFile, 'utf8'))
       await new Promise((done) => setTimeout(done, 200))
-      try { process.kill(grandchild, 0); grandchildAlive = true; process.kill(grandchild, 'SIGKILL') } catch { grandchildAlive = false }
+      // 已收掉、只等 1 號行程回收的殭屍(Z)也收得到 kill -0(雲端容器的 1 號行程約隔 1 秒以上才回收):看行程狀態,不看訊號送不送得到
+      grandchildAlive = /^[^Z\s]/.test(spawnSync('ps', ['-o', 'stat=', '-p', String(grandchild)], { encoding: 'utf8' }).stdout.trim())
+      if (grandchildAlive) process.kill(grandchild, 'SIGKILL')
       // 對照組:舊寫法的刪法(不補權限)→ 清不掉,但 runner 記成這一支 FAIL、不崩潰
       plain = runNightlyHarnessMember(member, { harnessEnv, removeHome: (home) => { rmSync(home, { recursive: true, force: true }); return { removed: true } } })
     } finally {
@@ -1408,7 +1438,8 @@ for (const [list, bad] of [
       assert.equal(grandchildAlive, false, '背景孫行程在成員結束後還活著(沒有整組收掉)')
       assert.equal(existsSync(homes[0]), false, '隔離 HOME 沒刪掉')
     })
-    check('對照組:不補權限的刪法清不掉唯讀殘留 → 這一支記 FAIL 並寫「隔離 HOME 清不掉」,runner 不崩潰', () => {
+    if (process.getuid?.() === 0) console.log('  沒量到(以 root 執行,唯讀權限擋不住刪檔):不補權限的刪法清不掉唯讀殘留 —— CI 以一般使用者跑時照驗')
+    else check('對照組:不補權限的刪法清不掉唯讀殘留 → 這一支記 FAIL 並寫「隔離 HOME 清不掉」,runner 不崩潰', () => {
       assert.equal(plain.status, 'FAIL')
       assert.match(plain.cleanupError ?? '', /隔離 HOME 清不掉/)
     })
@@ -1583,6 +1614,18 @@ for (const [list, bad] of [
     const bumpAndAlias = scopeSelf(['package.json'], ['old'], { doc: ciDoc, yaml: fake, read: (ref, path) => (path === 'package.json' ? JSON.stringify(ref === null ? { ...pkgOld, version: '2', scripts: { a: '1', b: '3' } } : { ...pkgOld, version: '1' }) : null) })
     assert.deepEqual([[...bumpAndAlias.changedAliases], bumpAndAlias.pkgGlobal], [['b'], false], '升版號 + 改一個 alias → 只算那個 alias')
     assert.equal(scopeSelf(['package.json'], ['old'], { doc: ciDoc, yaml: fake, read: (ref, path) => (path === 'package.json' ? JSON.stringify(ref === null ? { ...pkgOld, version: '2', devDependencies: { x: '2' } } : { ...pkgOld, version: '1' }) : null) }).pkgGlobal, true, '升版號 + 改依賴 → 照舊')
+  })
+  check('BL-680:殘留的打包檔(scripts/.gate-bundles/,.gitignore 忽略)不進「這支腳本讀哪些檔」;對照組:修前(不看 .gitignore)會讀進裡面的路徑字面', () => {
+    const importer = readFileSync(join(ROOT, 'scripts/tests/test-agent-fab-drag-zones.mjs'), 'utf8')
+    assert.match(importer, /\.\.\/\.gate-bundles\//, '量具前提:真的有測試 import 打包檔')
+    const bundle = `scripts/.gate-bundles/closure-probe-${process.pid}.mjs`
+    writeFileSync(join(ROOT, bundle), "export const snapshot = 'template/ds-product-template/package.json'\n")
+    try {
+      assert.equal(importClosure(bundle).size, 0)
+      assert.deepEqual(footprint([bundle]).paths, [])
+      assert.ok(importClosure(bundle, new Set(), () => false).has(bundle), '對照組失效:不看 .gitignore 也沒收進去')
+    } finally { rmSync(join(ROOT, bundle), { force: true }) }
+    assert.ok(importClosure('scripts/tests/test-agent-fab-drag-zones.mjs').has('scripts/tests/test-agent-fab-drag-zones.mjs'), '進版控的檔照收')
   })
   check('分類不到的路徑 / 選 job 的程式本身 / lock → 全套(寧多勿少)', () => {
     const unknown = sel(['zzz-unclassified/new.txt'])
@@ -1950,20 +1993,20 @@ for (const [list, bad] of [
     assert.ok(lineFacts('bash packages/design-system/ds-canonical/skills/product-film/scripts/x.sh').paths.has('packages/design-system/ds-canonical/skills/product-film'))
     // BL-433:`node --test "<glob>"`(Node 21+ 自己展開)照 git 追蹤的檔展開成每一支測試檔 —— 修前整行判成對不出,任何改動都把這一步保守列出;
     // 展開不到任何檔、參數是變數 → 照舊對不出(保守)
-    const pluginTests = lineFacts('node --test "packages/eslint-plugin/tests/*.test.js"')
+    const pluginTests = lineFacts('node --test "packages/design-system/tools/eslint-plugin/tests/*.test.js"')
     assert.deepEqual(pluginTests.unknown, [], '樣式展開得到檔 = 判得出')
-    assert.ok(pluginTests.files.has('packages/eslint-plugin/tests/no-undefined-tailwind-utility.test.js'), '樣式裡的測試檔收進來')
-    assert.ok(!pluginTests.files.has('packages/eslint-plugin/tests/_rule-tester.js'), '樣式外的檔不收(由測試檔的 import 閉包收)')
-    assert.ok(unknown('node --test "packages/eslint-plugin/tests/*.nope.js"'), '展開不到任何檔 = 對不出')
+    assert.ok(pluginTests.files.has('packages/design-system/tools/eslint-plugin/tests/no-undefined-tailwind-utility.test.js'), '樣式裡的測試檔收進來')
+    assert.ok(!pluginTests.files.has('packages/design-system/tools/eslint-plugin/tests/_rule-tester.js'), '樣式外的檔不收(由測試檔的 import 閉包收)')
+    assert.ok(unknown('node --test "packages/design-system/tools/eslint-plugin/tests/*.nope.js"'), '展開不到任何檔 = 對不出')
     assert.ok(unknown('node --test "$DIR/*.test.js"'), '變數 = 對不出')
     assert.equal(nodeTestGlobFiles(['--test-reporter=spec']), null, '沒有檔案參數 = 對不出')
     assert.deepEqual(nodeTestGlobFiles(['a/*.test.js'], ['a/x.test.js', 'a/y.mjs', 'b/z.test.js']), null, '不是 repo 頂層路徑 = 對不出')
     // CommonJS 不寫副檔名的 require 照 Node 的順序補(修前閉包停在不存在的路徑:改規則檔列不出上面那一步)
-    assert.equal(resolveExtensionless('packages/eslint-plugin/rules/no-undefined-tailwind-utility'), 'packages/eslint-plugin/rules/no-undefined-tailwind-utility.js')
-    assert.equal(resolveExtensionless('packages/eslint-plugin/package.json'), 'packages/eslint-plugin/package.json', '寫了副檔名的照原字')
-    assert.equal(resolveExtensionless('packages/eslint-plugin/no-such-file'), 'packages/eslint-plugin/no-such-file', '補不到就回原字')
-    const pluginClosure = importClosure('packages/eslint-plugin/tests/no-undefined-tailwind-utility.test.js')
-    for (const f of ['packages/eslint-plugin/rules/no-undefined-tailwind-utility.js', 'packages/eslint-plugin/index.js', 'packages/eslint-plugin/lib/ds-tailwind-utility.js', 'packages/eslint-plugin/tests/_rule-tester.js']) {
+    assert.equal(resolveExtensionless('packages/design-system/tools/eslint-plugin/rules/no-undefined-tailwind-utility'), 'packages/design-system/tools/eslint-plugin/rules/no-undefined-tailwind-utility.js')
+    assert.equal(resolveExtensionless('packages/design-system/tools/eslint-plugin/package.json'), 'packages/design-system/tools/eslint-plugin/package.json', '寫了副檔名的照原字')
+    assert.equal(resolveExtensionless('packages/design-system/tools/eslint-plugin/no-such-file'), 'packages/design-system/tools/eslint-plugin/no-such-file', '補不到就回原字')
+    const pluginClosure = importClosure('packages/design-system/tools/eslint-plugin/tests/no-undefined-tailwind-utility.test.js')
+    for (const f of ['packages/design-system/tools/eslint-plugin/rules/no-undefined-tailwind-utility.js', 'packages/design-system/tools/eslint-plugin/index.js', 'packages/design-system/tools/eslint-plugin/lib/ds-tailwind-utility.js', 'packages/design-system/tools/eslint-plugin/tests/_rule-tester.js']) {
       assert.ok(pluginClosure.has(f), `閉包收到 ${f}`)
     }
     assert.deepEqual(wholeRepoScan("git ls-files '*.css'"), { all: false, patterns: ['*.css'] }, "'*.css' 只是整個 repo 的 .css,不是每一個檔")

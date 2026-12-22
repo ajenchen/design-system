@@ -533,6 +533,16 @@ function F() { return <span className="flex"><Icon/></span> }
 '
 expect_exit "C.4.10 註解掉的 class 字串 → silent" 0 ""
 
+# BL-625 (a):變體前綴 / 重要記號 / 拆成 cn 多個參數寫的同一個列槽
+c4_case() {
+  run_hook "/r/packages/design-system/src/components/Bad/bad.tsx" "$2"
+  expect_exit "$1" "$3" "$4"
+}
+c4_case "C.4.11 變體前綴 md:shrink-0 → BLOCK" '<span className="line-slot md:shrink-0"><Bell size={16} /></span>' 2 "row slot handcraft"
+c4_case "C.4.12 重要記號 !line-slot shrink-0! → BLOCK" '<span className="!line-slot shrink-0!"><Bell size={16} /></span>' 2 "row slot handcraft"
+c4_case "C.4.13 拆成 cn 兩個參數 → BLOCK" "<span className={cn('line-slot', compact && 'shrink-0')}><Bell size={16} /></span>" 2 "row slot handcraft"
+c4_case "C.4.14 兩個不同元素各有一半 → silent" "<><span className={cn('line-slot', 'grow')}>Inbox</span><span className={cn('shrink-0', 'px-2')}>12</span></>" 0 ""
+
 echo ""
 echo "=== C.6 續:選取色當一般底(0.1.0-beta.168 BL-654;下游 workspace ENG-32 回報 ⑤1)==="
 run_hook "/x/proj/apps/web/src/RuleCard.tsx" '

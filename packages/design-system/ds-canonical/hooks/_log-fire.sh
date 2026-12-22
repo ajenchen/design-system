@@ -17,6 +17,18 @@
 #
 # 規則:silent on failure,不 block hook 執行。
 
+# 每支 hook 的 `source "$(dirname "$0")/lib/…"` 用的 dirname:一般路徑用參數展開算,不開外部程式
+#(BL-626:重播一次平均 3.5 個 dirname 子行程)。少見形狀(沒有 /、結尾是 /、含 //、以 - 開頭、多個參數)交回系統的 dirname。
+dirname() {
+  case "$#:${1-}" in
+    1:-*|1:*/|1:*//*) command dirname "$@" ;;
+    1:*/*)
+      set -- "${1%/*}"
+      printf '%s\n' "${1:-/}" ;;
+    *) command dirname "$@" ;;
+  esac
+}
+
 _governance_safe_runtime_path() {
   python3 - "$1" "$2" <<'PY'
 import os
@@ -176,7 +188,8 @@ governance_append_enforcement_record() {
 }
 
 log_hook_fire() {
-  local hook_name="${1:-$(basename "${BASH_SOURCE[1]:-$0}")}"
+  local hook_name="${1:-${BASH_SOURCE[1]:-$0}}"
+  hook_name="${hook_name##*/}"
   # 紀錄是旁路(本檔規則:失敗不影響 hook)。在子 shell 裡標 GOVERNANCE_TOOL_PROBE_SIDE_CHANNEL=1,
   # 讓 scripts/run-provider-hook.mjs 的缺工具探針不把這裡的 python3 呼叫算成「這支 hook 需要 python3」——
   # 否則開了紀錄又缺 python3 時,只是紀錄寫不成,核准閘就被當成跑不起來而擋下工程改動(G4 複核二,2026-10-07)。

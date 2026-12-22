@@ -151,7 +151,7 @@ case "$KIND" in
         exit 0
       fi
       if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_PENDING; then
-        DIR="${GOVERNANCE_RELEASE_CONSENT_DIR:-$REPO_ROOT/.git/governance-runtime/release-consent}"
+        DIR="${GOVERNANCE_RELEASE_CONSENT_DIR:-$(git -C "$REPO_ROOT" rev-parse --absolute-git-dir)/governance-runtime/release-consent}"
         emit "✅ 已記下發版同意(待綁定):目前在 main,還不知道你看的是哪一條預覽。release:auto 讀到這份工作唯一的 PR 時,綁到你說「發版」當下那條預覽顯示的那一版;那時還沒有預覽 → 綁你說話當下 main 的內容(綁內容指紋;之後的改動,成品頁要你看、要你決定的都是 0 項就不用再說一次,還有就停下列給你)。收據在 $DIR/pending.json;在別的資料夾跑 release:auto 時以 GOVERNANCE_RELEASE_CONSENT_DIR 指向這個目錄。"
       else
         emit "⚠️ 判為同意但待綁定落地失敗,未記錄 —— 請看:$(printf '%s' "$OUT" | tail -1)"

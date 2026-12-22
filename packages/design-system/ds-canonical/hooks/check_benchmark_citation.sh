@@ -27,11 +27,11 @@ set -uo pipefail
 #
 # 其他 scope 允許 escape:
 #   檔頭加 `// @benchmark-citation-allow: <reason>` 整檔豁免(legacy,M22 hook 上線過渡期)
-#   檔頭加 `// @benchmark-unverified-blanket: <reason>` 整檔 M22 (d) 撤回(file-level unverified)
+#   `@benchmark-unverified-blanket` 整檔撤回 2026-12-22 退場(BL-025):整檔放行會讓新寫的對照也不被看;既有的段改由 CI 棘輪逐檔計數
 #
 # 第二種來源(2026-11-28,GOV154;M36(a)):寫入 *.spec.md 與 packages/design-system/ds-changes.json 時,把決定歸給 user 的句子
 #   (user 定 / 拍板 / 選 / 核准 / 採納 …,帶日期)同一行要有逐字原話或決策紀錄出處;引文只是沉默 / 無意見句照擋。
-#   判定 = 同一支 lib 的 analyzeProvenance(`provenance <file_path>` 模式);全樹沒有 CI 掃描,現況數量記在待辦 BL-057。
+#   判定 = 同一支 lib 的 analyzeProvenance(`provenance <file_path>` 模式);全樹由 CI 的 benchmark-citation-invariant.mjs 掃。
 #
 # 判定的唯一實作 = lib/benchmark-citation.mjs(關鍵字 / 網域 / 來源比對、段落切法、tsx 只看註解與 note=、
 # md 跳過程式碼框、逐家比對、元件規格禁標記)。本 hook 只把「這次寫入的文字」交給它,
@@ -160,11 +160,10 @@ M22 canonical(2026-05-02):**寫 spec / code 含「Ant / Material / Polaris / ...
 
 整檔豁免:
   - \`// @benchmark-citation-allow: <reason>\`(legacy 過渡期暫掛)
-  - \`// @benchmark-unverified-blanket: <reason>\`(M22 (d) file-level 撤回)
 EOF
     # P0 BLOCKER(2026-07-07 治理進化方向 2:對齊 user 2026-05-27 doctrine「SSOT canonical
     # 必 P0 BLOCKER 禁 P1 WARN」— escape 已備:@benchmark-unverified 逐句撤回 /
-    # @benchmark-citation-allow / @benchmark-unverified-blanket 檔級,故升級不增誤殺)
+    # @benchmark-citation-allow 檔級,故升級不增誤殺)
     exit 2
     ;;
   *)

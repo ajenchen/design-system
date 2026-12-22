@@ -154,6 +154,16 @@ try {
   }
   writeFileSync(target, '# Fixture\n')
 
+  // 指令範例用環境變數當資料夾(`node "$FLOW/x.mjs"`):工具在 → 綠,不在 → 照紅
+  const flowTools = join(fixture, 'packages/storybook-config/ui-flow-tools')
+  for (const [label, present, expect] of [['(v1) 環境變數資料夾:工具在', true, 'green'], ['(v2) 環境變數資料夾:工具不在', false, 'red']]) {
+    if (present) { mkdirSync(flowTools, { recursive: true }); writeFileSync(join(flowTools, 'fixture-flow-probe.mjs'), 'export {}\n') }
+    writeFileSync(target, '# Fixture\n```bash\nnode "$FLOW/fixture-flow-probe.mjs" "$GRAPH"\n```\n')
+    expectFace(label, fixture, expect)
+    rmSync(join(fixture, 'packages/storybook-config'), { recursive: true, force: true })
+  }
+  writeFileSync(target, '# Fixture\n')
+
   // 儀器失效兩面:宣告要掃的目錄有檔卻 0 份收進來(.github/workflows 修前的形狀);整個根目錄 0 份文件
   const memory = join(fixture, 'governance/memory')
   mkdirSync(memory, { recursive: true })

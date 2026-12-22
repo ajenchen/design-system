@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../check_main_branch_workbench.sh"
 [ -x "$HOOK" ] || { echo "FATAL: hook not executable: $HOOK"; exit 1; }
 
-TMP_ROOT=$(mktemp -d)
+TMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_ROOT:-}" ] && [ -d "$TMP_ROOT" ] || { echo "❌ mktemp -d failed(TMP_ROOT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_ROOT"' EXIT
 REPO_MAIN="$TMP_ROOT/repo-main"
@@ -33,7 +33,7 @@ run_hook() {
   local file_path="$1" project_dir="$2" tool="${3:-Edit}"
   local payload stdout_file stderr_file
   payload=$(jq -n --arg fp "$file_path" --arg tool "$tool" '{tool_name:$tool,tool_input:{file_path:$fp}}')
-  stdout_file=$(mktemp); stderr_file=$(mktemp)
+  stdout_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); stderr_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$project_dir" bash "$HOOK" >"$stdout_file" 2>"$stderr_file"
   EXIT=$?
@@ -70,7 +70,7 @@ run_hook "$TMP_ROOT/outside.txt" "$REPO_MAIN"
 expect_pass "5. file outside checkout skips"
 
 payload=$(jq -n --arg fp "$REPO_MAIN/README.md" '{tool_name:"Edit",tool_input:{file_path:$fp}}')
-stdout_file=$(mktemp); stderr_file=$(mktemp)
+stdout_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); stderr_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$REPO_MAIN" GOVERNANCE_BYPASS_MAIN_WORKBENCH=1 bash "$HOOK" >"$stdout_file" 2>"$stderr_file"
 EXIT=$?
@@ -105,7 +105,7 @@ NO_PY_BIN="$TMP_ROOT/no-python-bin"
 mkdir -p "$NO_PY_BIN"
 for tool in jq git cat dirname; do ln -s "$(command -v "$tool")" "$NO_PY_BIN/$tool"; done
 payload=$(jq -n --arg fp "$REPO_MAIN/tmp/work/notes.md" '{tool_name:"Write",tool_input:{file_path:$fp}}')
-stdout_file=$(mktemp); stderr_file=$(mktemp)
+stdout_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); stderr_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$REPO_MAIN" PATH="$NO_PY_BIN" /bin/bash "$HOOK" >"$stdout_file" 2>"$stderr_file"
 EXIT=$?
@@ -119,7 +119,7 @@ run_write() {
   local file_path="$1" content="$2" path_override="${3:-}"
   local payload stdout_file stderr_file
   payload=$(jq -n --arg fp "$file_path" --arg c "$content" '{tool_name:"Write",tool_input:{file_path:$fp,content:$c}}')
-  stdout_file=$(mktemp); stderr_file=$(mktemp)
+  stdout_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); stderr_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   if [ -n "$path_override" ]; then
     printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$REPO_MAIN" PATH="$path_override" /bin/bash "$HOOK" >"$stdout_file" 2>"$stderr_file"

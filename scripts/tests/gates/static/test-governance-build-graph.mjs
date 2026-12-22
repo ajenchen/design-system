@@ -26,6 +26,7 @@ import {
   stageRunReason,
   stageScanMatches,
   stageSourceMatches,
+  temporaryCommitIndex,
   validateDeepAuditScopes,
   validateForkTemplateRuntimeBoundary,
   validateGovernanceInfrastructureClosure,
@@ -795,6 +796,30 @@ for (const unsafe of ['scripts/../generated.mjs', 'scripts/../generated.mjs']) {
   assert.throws(() => pathMatches(unsafe, 'scripts/'), /unsafe segment/)
 }
 
+
+// git commit -a / git commit <路徑> 用暫時的 index 提交:那份 index 本閘讀不到,不得靜默放行(2026-12-22)。
+// 值由真的 git 給(不寫死檔名):小 repo 裝一支印 GIT_INDEX_FILE 的 pre-commit,三種提交法各跑一次。
+{
+  const repo = fs.mkdtempSync(join(tmpdir(), 'commit-index-'))
+  try {
+    const git = (...args) => {
+      const result = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=.git/hooks', ...args], { cwd: repo, encoding: 'utf8', env: { PATH: process.env.PATH, HOME: repo } })
+      assert.equal(result.status, 0, `git ${args.join(' ')}\n${result.stderr}`)
+      return result.stderr + result.stdout
+    }
+    git('init', '-q')
+    fs.writeFileSync(join(repo, '.git/hooks/pre-commit'), '#!/bin/sh\necho "INDEX=$GIT_INDEX_FILE="\n', { mode: 0o755 })
+    const indexOf = (text) => text.match(/INDEX=(.*)=/)?.[1]
+    const edit = (value) => fs.writeFileSync(join(repo, 'a.txt'), value)
+    edit('1'); git('add', 'a.txt')
+    assert.equal(temporaryCommitIndex(indexOf(git('commit', '-m', 'add')), repo), null, 'git add 後提交 = 真正的 index')
+    edit('2')
+    assert.ok(temporaryCommitIndex(indexOf(git('commit', '-am', 'all')), repo), 'git commit -a = 暫時的 index')
+    edit('3')
+    assert.ok(temporaryCommitIndex(indexOf(git('commit', '-m', 'path', '--', 'a.txt')), repo), 'git commit <路徑> = 暫時的 index')
+    assert.equal(temporaryCommitIndex(undefined, repo), null, '直接跑 --precommit(沒有 git 給的環境)= 真正的 index')
+  } finally { fs.rmSync(repo, { recursive: true, force: true }) }
+}
 
 // pre-commit 只重產這次改動影響得到的階段(2026-12-15;governance-build-graph.mjs#runChangeScopedStages)。
 // 用真實 graph 與假的 runStage(回報「重產後哪些產出變了」)驗判定;兩面:上游產出沒變 → 下游不跑,變了 → 下游照跑。

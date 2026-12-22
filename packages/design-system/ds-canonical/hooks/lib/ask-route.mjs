@@ -164,7 +164,8 @@ function citesSsot(text, ssot) {
 
 // ───────────── 產品取捨題要先查 DS 既有正本 ─────────────
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#Q0 「問 user 的 product-ui-ux-decision 題,同段寫「DS 查過:<spec 檔>:<行>」,列出查過、確認沒有答案的 owner spec」 sha:a0e3b522f6a1
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每題先寫出它改的規格(產生器印的「它改的規格」),寫不出的 AI 自查、不轉述」 sha:d5606223b45e
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每題先寫出它改的規格(產生器印的「它改的規格」),寫不出的 AI 自查、不轉述」 sha:be59fe444d87
+// @implements-reviewed 2026-12-22: 「給 user 的決策頁」段落第 4 點加三句 —— 傳檔工具送頁也擋、派代理做頁時派工單直接寫產生器指令、發布後在網址用手機寬度看(BL-725);本檔引的「每題先寫出它改的規格」沒變,判定不用改
 // @implements-reviewed 2026-12-17: 這段只把「機械面」那句指向本檔的路徑寫法從 `hooks/lib/ask-route.mjs` 改成「同目錄 `lib/ask-route.mjs`」(925e8edd7,懸空引用修正;技能會出貨到使用端、不能留 canonical hook 前綴),「DS 查過:<spec 檔>:<行>」的要求與 dsCheckProblem 的判法(列了、檔與行指得到)沒變,判定不用改
 const DS_CHECK_RE = /DS\s*查過\s*[:：]([^\n]*)/g
 const SPEC_REF_RE = /([\w./@-]*?[\w-]+\.spec\.md)\s*(?:[:：]\s*L?|\s+L)(\d+)/g

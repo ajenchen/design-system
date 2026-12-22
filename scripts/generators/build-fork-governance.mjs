@@ -1628,7 +1628,7 @@ export function buildCorpus({
         if (runtime !== 'bash' && runtime !== 'python3') {
           throw new Error(`CI replay hook ${sourceHook} uses ${runtime}; replay path scope parsing supports bash / python3 only`)
         }
-        const { suffixes: pathSuffixes } = parseReplayPathScope(content, { file: `hooks/${outName}`, kind: runtime === 'python3' ? 'python' : 'bash' })
+        const { suffixes: pathSuffixes, contentAny } = parseReplayPathScope(content, { file: `hooks/${outName}`, kind: runtime === 'python3' ? 'python' : 'bash' })
         manifest.ciReplay.push({
           event,
           file: `hooks/${outName}`,
@@ -1639,6 +1639,7 @@ export function buildCorpus({
           inputContract,
           transcriptRequirement,
           pathSuffixes,
+          contentAny,
         })
       }
     }
@@ -2283,7 +2284,7 @@ export function buildCorpus({
   })
   // 已安裝的 checker 同樣 import ./lib/tailwind-utility.cjs(BL-431:class 裡寫了 DS 主題產生不出樣式的 utility = GOV-UNDEFINED-UTILITY-001),
   // 它再以 worker 執行緒載 tailwind-utility-worker.cjs;兩支都隨 corpus 出貨、進 lock。ESLint 規則 no-undefined-tailwind-utility
-  // 也引用套件裡出貨的這一份(packages/eslint-plugin/lib/ds-tailwind-utility.js),判定只有一份。
+  // 也引用套件裡出貨的這一份(packages/design-system/tools/eslint-plugin/lib/ds-tailwind-utility.js),判定只有一份。
   for (const name of ['tailwind-utility.cjs', 'tailwind-utility-worker.cjs']) {
     const body = readFileSync(assertRegularSource(join(ROOT, 'scripts/lib', name), `undefined Tailwind utility judgment ${name}`))
     writeFileSync(join(corpusConsumerDir, 'lib', name), body, { mode: 0o444 })

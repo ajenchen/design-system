@@ -26,7 +26,7 @@ PASS=0
 FAIL=0
 FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -46,7 +46,7 @@ run_hook() {
   local transcript_path="$1"
   local payload
   payload=$(jq -n --arg tp "$transcript_path" '{transcript_path: $tp}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -101,7 +101,7 @@ run_hook "$TS3"
 expect_pass_silent "3. no decision pattern → silent (even high jargon)"
 
 # 4. No transcript path → silent skip
-STDOUT=$(mktemp); STDERR=$(mktemp)
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 printf '{}' | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
 EXIT=$?
@@ -127,7 +127,7 @@ run_hook_native() {
   local text="$1"
   local payload
   payload=$(jq -n --arg t "$text" '{hook_event_name:"Stop",last_assistant_message:$t}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -226,7 +226,7 @@ run_hook_mid() {
   local transcript_path="$1" final="$2"
   local payload
   payload=$(jq -n --arg tp "$transcript_path" --arg t "$final" '{hook_event_name:"Stop",transcript_path:$tp,last_assistant_message:$t}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?

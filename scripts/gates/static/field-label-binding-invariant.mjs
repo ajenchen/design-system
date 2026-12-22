@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#Focus 行為 「**換成唯讀 / 停用外殼,`id` 照帶**(BL-414):有原生輸入或觸發欄位的控件(Input / Textarea / NumberInput / LinkInput / Select / Combobox / DatePicker / TimePicker / PeoplePicker / Checkbox / Switch)三種狀態都剛好一個元素帶同一個 id(自己的 `id` > Field 的),`<FieldLabel>` 的 `for` 與錯誤摘要的 `#id` 連結才不會指空。」 sha:355d8d2f1174
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#Focus 行為 「Slider、Rating、選項群組不帶:它們靠 `aria-labelledby` 命名,帶了會搶走同一格裡輸入框的 `for`。閘:`scripts/gates/static/field-label-binding-invariant.mjs` 保證(五)。」 sha:355d8d2f1174
  * @implements packages/design-system/src/components/Field/field.spec.md#FieldContext — 子元件如何讀 Field 狀態 「| `id` | FieldLabel 自動 `htmlFor`、Input 自動 `id` |」 sha:4abf08e0a883
  * @implements-reviewed 2026-12-10: 「FieldContext」表的 orientation 列照實作改寫成兩套(inline 與「block = padding-top 公式」,BL-381 M-26);本檔量的 id ↔ htmlFor 接線那一列沒變,判定不用改
  * @implements-reviewed 2026-12-18: 底下「Control 偏好尺寸」小節的解析順序多「所在區域的預設尺寸」一層(PopoverBody / PopoverFooter 給 sm,由 check-field-cascade-resolve 的 REGION_SIZE_TABLE 守);本檔量的 id ↔ htmlFor 接線那一列沒變,判定不用改
  * @implements-reviewed 2026-12-20: 底下 Control 偏好尺寸 小節的區域清單改成指向 overlay-chrome-sizing.spec.md 沒寫 size 時由區域給 那一段(段內「所在區域(2026-12-18;收了也算明確指定、控件跟著;哪幾種區域、各給哪一檔)住」取代原本點名「`PopoverBody` / `PopoverFooter` 給 sm」)(BL-688;那一段加 HoverCard 內容與標頭兩種區域),解析順序一字未改;本檔量的 id ↔ htmlFor 接線不看尺寸,判定不用改
  * @implements-reviewed 2026-12-20: field.spec.md「FieldContext」段的 registerControlHeight 列與公開值那一段補「要撐滿剩下的高度時呼叫根出口的 `useFieldFillHeight()`」(0.1.0-beta.168 BL-775);本支驗標籤綁定,引用句一字未改,判定不涉撐滿
- * @implements packages/design-system/src/components/Field/field.spec.md#Field 次要 action 的預留位置 「硬約束：**不得增加 label 行高度**（避免 field 被撐高）。」 sha:bc77795cd490
+ * @implements packages/design-system/src/components/Field/field.spec.md#Field 次要 action 的預留位置 「硬約束：**不得增加 label 行高度**（避免 field 被撐高）。」 sha:6ce194c3ad2e
  * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),field.spec.md#Field 次要 action 的預留位置 規範字沒變,判定不用改;改到的字:「- 形式：超連結樣文字（link-like text），**字級與行高皆同 FieldLabel**（`text-body` 14px、同 label 的 leading）——同字級同行高即天然等高，這是」「不增高」「的機制核心（原記 user 2026-08-05 確認;機制最接近的一句是 user 問句」「其實 label action 字體大小和行高跟label一樣就不會影響label該行高度了？」「(對話紀錄 b1e3fe19 第 15452 行),核准查無 —— 2026-12-19 改標 AI 推導,BL-269;」「不增高」「這條要求本身是 user 同日原話」「且該文字不能影響到 field label 那行的高度,避免 field 被稱高」「(第 15266 行)）。」
  * @implements-reviewed 2026-12-12: 段內「useField…」是把 DS 程式碼裡不存在的 hook 名 useField 改成現行寫法(BL-378 L-05),規則沒改,判定不用改
+ * @implements-reviewed 2026-12-22: 只改出處標示(BL-057:查無原話的改標 AI 推導、找得到原話的補逐字),field.spec.md#Field 次要 action 的預留位置 規範字沒變,判定不用改;改到的字:「- 狀態：**2026-08-05 記為 user 拍板(查無原話)、0.1.0-beta.158 實作為 `<FieldLabelAction>`**(BL-016)。」
  * @gate-contract
  *   保證: `<Field>` 內的可編輯控件不得自帶 `id` —— 否則 FieldLabel 的 htmlFor 會指向不存在的元素,
  *         標籤與控件的關聯**沉默斷掉**(畫面正常,只有輔助技術壞掉;axe 報 label,critical)。
@@ -30,7 +33,11 @@
  *        各自必紅在它負責的那一條,現行必綠。
  *   保證(四，field.spec.md「驗證與 aria 屬性」) 控件只連到存在的說明，錯誤與字數各自接線。
  *        與保證(二)共用打包，檢查沒有說明、只剩錯誤、說明和錯誤並存、自訂 id 與計數。多接一個不存在的 id 也要紅。
- *   綠(二 / 三 / 四): 現行原始碼三組都 0 條。
+ *   保證(五，BL-414) 有原生輸入 / 觸發欄位的控件(下面 SHELL_CONTROLS)，三種狀態(可編輯 / 唯讀 / 停用)都剛好一個元素帶 Field 的 id ——
+ *        `<label for>`、錯誤摘要的 `#id` 連結換成非編輯外殼後照樣指得到。沒有原生輸入的(Slider、Rating、選項群組)不在內:
+ *        它們靠 aria-labelledby 命名，掛 id 反而會搶走同一格裡輸入框的 `for`(滑桿 + 數字框)。
+ *   紅(五): 任一格的 `for` 指不到或 id 重複 → 指名控件與狀態 exit 1;--selftest 把非編輯外殼的 id 拿掉必紅。
+ *   綠(二 / 三 / 四 / 五): 現行原始碼都 0 條。
  * Field 內的控件不得自帶 `id` —— 否則標籤與控件的關聯會**沉默斷掉**(2026-09-21)
  *
  * 形狀:
@@ -223,6 +230,60 @@ async function renderedLabelActionProblems(mutate) {
   return labelActionMarkupProblems(markup)
 }
 
+// ── 保證(五):非編輯外殼照樣帶 Field 的 id(BL-414)──
+const SHELL_CONTROLS = {
+  Input: `<Input value="專案名稱" />`, InputEmpty: `<Input value={null} />`, Textarea: `<Textarea value="說明" />`, TextareaEmpty: `<Textarea value={null} />`,
+  NumberInput: `<NumberInput value={12} />`, LinkInput: `<LinkInput value="https://example.com/spec" />`, Select: `<Select options={OPTIONS} value="open" />`,
+  Combobox: `<Combobox options={OPTIONS} value={['open']} />`, DatePicker: `<DatePicker value="2026-05-01" />`, DatePickerRange: `<DatePickerRange />`,
+  TimePicker: `<TimePicker value="10:00" />`, PeoplePicker: `<PeoplePicker people={PEOPLE} value="lin" />`, Checkbox: `<Checkbox checked />`, Switch: `<Switch checked />`,
+}
+const SHELL_HARNESS = `
+import { renderToStaticMarkup } from 'react-dom/server'
+import { Field, FieldLabel } from '@/design-system/components/Field/field'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Input } from '@/design-system/components/Input/input'
+import { Textarea } from '@/design-system/components/Textarea/textarea'
+import { NumberInput } from '@/design-system/components/NumberInput/number-input'
+import { LinkInput } from '@/design-system/components/LinkInput/link-input'
+import { Select } from '@/design-system/components/Select/select'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { DatePicker, DatePickerRange } from '@/design-system/components/DatePicker/date-picker'
+import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
+import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { Switch } from '@/design-system/components/Switch/switch'
+const OPTIONS = [{ value: 'open', label: '處理中' }]
+const PEOPLE = [{ id: 'lin', name: '林怡君' }]
+const warn = console.warn
+console.warn = () => {}
+const controls = { ${Object.entries(SHELL_CONTROLS).map(([name, jsx]) => `${name}: ${jsx}`).join(',\n  ')} }
+globalThis.__fieldShells = Object.fromEntries(Object.entries(controls).flatMap(([name, control]) => ['edit', 'readonly', 'disabled'].map((state) => [
+  name + ':' + state,
+  renderToStaticMarkup(<TooltipProvider><Field id="shell" mode={state === 'readonly' ? 'readonly' : undefined} disabled={state === 'disabled'}><FieldLabel>欄位名稱</FieldLabel>{control}</Field></TooltipProvider>),
+])))
+console.warn = warn
+`
+/** 純函式:每格 HTML → `<label for>` 指得到剛好一個元素(空陣列 = 綠) */
+export function shellIdProblems(shells) {
+  const problems = []
+  for (const name of Object.keys(SHELL_CONTROLS)) for (const state of ['edit', 'readonly', 'disabled']) {
+    const html = shells?.[`${name}:${state}`]
+    if (typeof html !== 'string' || !/<label\b[^>]*\sfor="shell"/u.test(html)) throw new InstrumentError(`保證(五)的 ${name}:${state} 沒有渲染出 <label for>`)
+    const count = (html.match(/\sid="shell"/gu) ?? []).length
+    if (count !== 1) problems.push(`(五)${name} ${state}:<label for> 要指到剛好一個元素，實際 ${count} 個帶 Field 的 id`)
+  }
+  return problems
+}
+async function renderedShellProblems(mutate) {
+  const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: SHELL_HARNESS, harnessName: 'field-shell-id-harness.tsx', mutate })
+  delete globalThis.__fieldShells
+  try { new Function(code)() } catch (error) { throw new InstrumentError(`保證(五)harness 執行失敗:${String(error?.message ?? error).split('\n')[0]}`) }
+  return shellIdProblems(globalThis.__fieldShells)
+}
+/** BL-414 前:唯讀 / 停用外殼不帶 id */
+const mutantShellWithoutId = () => mutantFor(SOURCE_ROOT, 'components/Field/field-wrapper.tsx',
+  (src) => replaceOnce(replaceOnce(src, /if \(mode !== 'readonly'\) return name\.id \? \{ id: name\.id \} : \{\}/u, "if (mode !== 'readonly') return {}"), /\n    id: name\.id,\n/u, '\n'))
+
 const FIELD_TSX = 'components/Field/field.tsx'
 const ACTION_CLASS_LINE = /'inline-flex shrink-0 whitespace-nowrap font-medium rounded-md select-none'/u
 /** 保證(三)的突變:每一個都必須剛好讓「它負責的那一條」紅 */
@@ -311,8 +372,17 @@ if (SELFTEST) {
       mutate.assertApplied()
       results.push([`(三)突變「${name}」必紅在「${expect}」`, problems.some((p) => p.includes(expect))])
     }
+    const shellMutate = mutantShellWithoutId()
+    const shellMutant = await renderedShellProblems(shellMutate)
+    shellMutate.assertApplied()
+    const shellCurrent = await renderedShellProblems()
+    for (const p of shellCurrent) console.error(`   現行:${p}`)
+    results.push(
+      ['(五)現行原始碼必綠', shellCurrent.length === 0],
+      ['(五)突變「非編輯外殼不帶 id」必紅在 NumberInput 唯讀與 Select 停用', ['NumberInput readonly', 'Select disabled'].every((key) => shellMutant.some((p) => p.includes(key)))],
+    )
   } catch (error) {
-    if (error instanceof InstrumentError) { console.error(`INSTRUMENT-FAIL field-label-binding(二/三):${error.message}`); process.exit(2) }
+    if (error instanceof InstrumentError) { console.error(`INSTRUMENT-FAIL field-label-binding(二/三/四/五):${error.message}`); process.exit(2) }
     throw error
   }
   let ok = true
@@ -344,10 +414,10 @@ for (const file of files.sort()) {
 let labelProblems
 let actionProblems
 try {
-  labelProblems = await renderedLabelProblems()
+  labelProblems = [...await renderedLabelProblems(), ...await renderedShellProblems()]
   actionProblems = await renderedLabelActionProblems()
 } catch (error) {
-  if (error instanceof InstrumentError) { console.error(`INSTRUMENT-FAIL field-label-binding(二/三):${error.message}`); process.exit(2) }
+  if (error instanceof InstrumentError) { console.error(`INSTRUMENT-FAIL field-label-binding(二/三/四/五):${error.message}`); process.exit(2) }
   throw error
 }
 
@@ -369,7 +439,7 @@ if (violations.length || labelProblems.length || actionProblems.length) {
   }
   process.exit(1)
 }
-console.log(`✅ field-label-binding-invariant PASS(掃 ${files.length} 個 .tsx;Field 內的控件都沒有自帶 id;<FieldLabel info> 的 <label> 裡沒有可被標籤的元素、不含說明文字，說明與錯誤 id 接線正確;<FieldLabelAction> 在標籤行、不在 <label> 裡、單行無內距、停用跟 Field、沒有標籤不畫)`)
+console.log(`✅ field-label-binding-invariant PASS(掃 ${files.length} 個 .tsx;Field 內的控件都沒有自帶 id;<FieldLabel info> 的 <label> 裡沒有可被標籤的元素、不含說明文字，說明與錯誤 id 接線正確;唯讀 / 停用外殼照樣帶 Field 的 id;<FieldLabelAction> 在標籤行、不在 <label> 裡、單行無內距、停用跟 Field、沒有標籤不畫)`)
 // 明寫結束碼:harness 在本程序裡渲染(new Function),React 19(範圍內最新依賴的樹,CI verify-browser-range-latest)的 react-dom/server
 // 留著事件迴圈裡的東西,印完 PASS 程序不結束 —— 2026-12-03 本機實測 field-label-binding 在那棵樹上掛 20 分以上(BL-214 (C))。
 process.exit(0)

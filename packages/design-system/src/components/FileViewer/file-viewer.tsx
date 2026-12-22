@@ -1,7 +1,7 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // code-quality-allow: file-size — composite 拼裝(Toolbar / ZoomInput / InfoPanel / Filmstrip + Dialog shell + renderer registry);拆檔會把 useState/useEffect/key handler 跨檔同步過於複雜
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useOverlayCoexistence, CoexistenceMask, createPersistentGuard } from '@/design-system/lib/overlay-coexistence'
 import {
   X as XIcon,
@@ -71,7 +71,7 @@ import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field
  *
  * ── 實作基礎 ──
  * 自建 composite,消費 DS primitives:
- *   - Radix DialogPrimitive(焦點 trap / Esc / modal 隔離靠 hideOthers aria-hidden — react-dialog@1.1.x 不輸出 aria-modal,保有 shadcn 結構優勢)
+ *   - Radix DialogPrimitive(焦點 trap / Esc / modal 隔離靠 hideOthers aria-hidden — react-dialog@1.1.x 不輸出 aria-modal)
  *   - `<Empty>` / `<Button>` / `<Input size="sm" width="hug">`(ZoomInput,default variant)/ `<AspectRatio>` / `<Textarea>` / `<DropdownMenu>`
  *   - `patterns/horizontal-overflow`(filmstrip 溢出捲動)
  * 不用 DS 的 `<Dialog>` wrapper:因為 FileViewer 需要 edge-to-edge fullscreen
@@ -208,7 +208,7 @@ interface ZoomInputProps {
 /**
  * ZoomInput — [−] [% input(default variant + width="hug")with ⌄ menu trigger] [+]
  *
- * 世界級對照:Figma zoom control / Adobe Acrobat / Google Slides zoom。
+ * 下拉直接選檔位、也能打字。
  *
  * ── 消費 DS primitive ──
  *   - `<Button>` iconOnly size="sm" 作 ±按鈕
@@ -568,8 +568,7 @@ const InfoPanel = React.memo(function InfoPanel({
           />
         </Field>
 
-        {/* 檔案資訊 — 用 DS DescriptionList horizontal + divided(Google Drive /
-            Notion file info panel 模式):
+        {/* 檔案資訊 — 用 DS DescriptionList horizontal + divided:
             - section header 用 FieldLabel 同款 typography 保視覺一致
             - DescriptionList orientation="horizontal" divided 提供 row 下底線
               對齊格線,key 長度不一也易讀
@@ -657,11 +656,11 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
       >
         {/* 內層 wrapper:mx-auto 讓 thumbs 在少量時水平置中,多量溢出時 mx-auto = 0 自然轉 scroll。
             gap-[var(--layout-space-tight)] 走 DS density-aware token(不用 raw gap-1)——
-            世界級 idiom:Google Drive / Dropbox / Notion file preview 的 filmstrip 都是
+            filmstrip 是
             少量置中 / 多量靠 start scroll。
             ARIA role="group"(非 tablist):filmstrip 是「選圖導航」不是「切換 N 個 tabpanel」——
             lightbox 縮圖膠卷只有單一 viewport,不符 W3C tabs pattern(tab MUST 對應自己的 tabpanel + roving tabindex)。
-            對齊 APG grouped-carousel + PhotoSwipe / codeaccessible.com lightbox 共識:group + button + aria-current。 */}
+            語意 = group + button + aria-current。 */}
         <div
           role="group"
           aria-label={labels.filmstripLabel}
@@ -686,7 +685,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
                 'shrink-0 rounded-md overflow-hidden',
                 // 2026-09-07 C14:選中與鍵盤焦點原本都是 `ring-2` + `--ring: var(--primary)`
                 // (`semantic.css#--ring` 是全 repo 唯一定義)→ 已選中的縮圖被聚焦時 **0 像素變化**,
-                // 違反 APG「selected 必須與 focus 指示器在視覺上可區分」。
+                // 看不出焦點在哪(選中與焦點指示必須在視覺上分得開)。
                 // 解法:兩者走不同通道 + 不同位置 —— 選中留在 ring(box-shadow,貼著圖),
                 // 焦點改走 outline 並**往內**畫。往內的理由(2026-09-10 重量後改寫):
                 //   縱向**不是**理由 —— 縮圖列 `h-full py-2 items-center`,縮圖上下各有 15.5px,往外的 4px 放得下。
@@ -955,15 +954,10 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   })
   // 先取出 ref 再用(同 PopoverContent 的 attachExitFocus;理由見 DialogContent 同一段)
   const attachExitFocus = exitFocus.ref
-  const setContentRef = React.useCallback(
-    (node: HTMLDivElement | null) => {
+  const setContentRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
       contentRef.current = node
       if (isModal) attachExitFocus(node)
-      if (typeof ref === 'function') ref(node)
-      else if (ref) ref.current = node
-    },
-    [ref, isModal, attachExitFocus],
-  )
+    }, [isModal, attachExitFocus]), ref)
 
   // Index:uncontrolled fallback
   const [internalIndex, setInternalIndex] = React.useState(initialIndex)
@@ -1088,7 +1082,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
     return () => window.removeEventListener('keydown', handler)
   }, [open, activeIndex, files.length, setIndex, capabilities.zoom, handleFit])
 
-  // Arrows idle auto-hide(世界級 lightbox canonical:Google Photos / Dropbox / PhotoSwipe)
+  // Arrows idle auto-hide
   // 滑鼠移入 viewport → 顯示箭頭;持續 2.5 秒無 mouse move → 自動淡出(對齊世界級行為)
   const [armVisible, setArmVisible] = React.useState(false)
   const idleTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -1206,9 +1200,9 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
               header 高度透過 `--chrome-header-height` 自動 density-aware(md=48 / lg=56)。
               ── Q1 mask 透明度(2026-04-30)──
               outer **不**設 bg → Overlay(`bg-overlay` α45/α65)透出 image 周圍區域,
-              對齊 Notion / Dropbox / Slack lightbox idiom 跟 Dialog mask 同 token 一致。
+              跟 Dialog mask 同 token。
               chrome(Toolbar / Filmstrip / InfoPanel)各自 `bg-surface-raised` opaque dark
-              (對齊 Apple Photos / Drive lightbox 派 — chrome opaque vs mask 半透明,
+              (chrome opaque vs mask 半透明,
               清楚區分 backdrop click 區 vs 互動區)。
               **不**用 bg-surface — dark mode `--surface = white α8` 半透明,outer 透明時
               無 dark backdrop 撐 → 視覺洗白。
@@ -1238,14 +1232,13 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
             />
 
             {/* 主區:Viewport + 可選 InfoPanel(右側)
-                Arrows visibility = armVisible(state)控制:mouse move 顯示 / 2.5s idle 隱藏 / mouse leave 立即隱藏
-                對齊 Google Photos / Dropbox lightbox / PhotoSwipe world-class canonical */}
+                Arrows visibility = armVisible(state)控制:mouse move 顯示 / 2.5s idle 隱藏 / mouse leave 立即隱藏 */}
             <div className="flex-1 min-h-0 flex">
               <div
                 className="relative flex-1 min-w-0"
                 onMouseMove={handleViewportMouseMove}
                 onMouseLeave={handleViewportMouseLeave}
-                // Backdrop click-to-close(對齊 Google Drive / Dropbox lightbox / Apple Photos canonical):
+                // Backdrop click-to-close:
                 // 點擊 image 周圍的暗色 backdrop 區關閉,跟 modal mask 同 idiom。
                 //
                 // 為何 geometric check 而非 closest('img')?

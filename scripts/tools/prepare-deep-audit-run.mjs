@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Phase 4.5 「formal run 準備必顯式帶 `--second-opinion-waiver user`，把 exact one-run authority 固定進 immutable manifest」 sha:477498a919b6
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Phase 4.5 「formal run 準備必顯式帶 `--second-opinion-waiver user`，把 exact one-run authority 固定進 immutable manifest」 sha:0242ba68dce7
+// @implements-reviewed 2026-12-22: design-system-audit/SKILL.md「Phase 4.5」的觸發條件少了「`@benchmark-unverified-blanket` count > 0」一條、總數 9 改 8(BL-025:整檔撤回已退場,這個數恆為 0),改後是「Trigger 條件(2026-05-17 加 4 條,共 8 條):registry-declared instruction budget 超標 / MEMORY 索引超過 `governance/memory/contract.json` 的 `maxIndexEntries` / 動 Meta-Pattern / hook-fires 6 月 0 fire / corrections > 10 / **audit-prompts.md coverage < 100%** / **new audit dim added 本次** / **hooks count >= canonical soft threshold**」;本檔守的 waiver 參數那句沒變,判定不用改
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { prepareDeepAuditRun, stableStringify } from '../lib/deep-audit-evidence-contract.mjs'

@@ -205,7 +205,7 @@ export EXEMPT_RULES
 # a new list that was not deliberately wired to either block or warn behavior.
 case "$FILE_PATH" in *.tsx) SCAN_LANGUAGE=tsx ;; *) SCAN_LANGUAGE=css ;; esac
 export SCAN_LANGUAGE
-SCAN_RESULT=$(python3 - "$REGISTRY" "$CANONICAL_REGISTRY_OWNER" 3<<<"$NEW_CONTENT" <<'PY'
+SCAN_RESULT=$(python3 -S - "$REGISTRY" "$CANONICAL_REGISTRY_OWNER" 3<<<"$NEW_CONTENT" <<'PY'
 import json
 import os
 import re

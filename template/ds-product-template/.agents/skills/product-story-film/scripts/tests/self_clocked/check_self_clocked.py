@@ -271,11 +271,14 @@ def judge(label, take, fixed):
     wa = ft['WAAPI_TRACK']
     cs = ft['CSS_TRACK']
     tol = lambda want: max(0.15 * abs(want), 1.01 / dpr)  # noqa: E731
-    # (name, positions, first frame, end frame, step wanted, the product changed something here). The step into the
-    # first frame after a JS call is included (it must not jump); a CSS play-state change shows one frame later.
-    stretches = (('WAAPI marker before reverse()', wa, m['wa_start'], m['wa_reverse'], 2.48, False),
-                 ('WAAPI marker from reverse()', wa, m['wa_reverse'], m['wa_speed'], -2.48, True),
-                 ('WAAPI marker from updatePlaybackRate(2)', wa, m['wa_speed'], m['end'], 4.97, True),
+    # (name, positions, first frame, end frame, step wanted, the product changed something here). Every step from
+    # wa_start to end is in one of them (nothing may jump). A change shows one frame later, a JS call as a CSS play-state
+    # one: reverse() and updatePlaybackRate() are pending until the next frame, up to which the old speed goes on (Web
+    # Animations, "ready"; capture.cjs frameClock). The control keeps its own frames: the old rule changes at once.
+    late = 1 if fixed else 0
+    stretches = (('WAAPI marker before reverse()', wa, m['wa_start'], m['wa_reverse'] + late, 2.48, False),
+                 ('WAAPI marker from reverse()', wa, m['wa_reverse'] + late, m['wa_speed'] + late, -2.48, True),
+                 ('WAAPI marker from updatePlaybackRate(2)', wa, m['wa_speed'] + late, m['end'], 4.97, True),
                  ('CSS marker while animation-play-state: paused', cs, m['wa_reverse'] + 1, m['wa_speed'], 0.0, True),
                  ('CSS marker after it is released', cs, m['wa_speed'] + 1, m['end'], 2.48, False))
     for name, xs, a, b, want, changed in stretches:
