@@ -1695,7 +1695,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_layout_space_magic_numbers.sh",
-      "sha256": "bd44efd40badb0aab3d7fa2ebff5424d34c96952f426ba8e011b007c60de7fc3",
+      "sha256": "ccf498655ca69be4d849602f40d207a0d3cca0734e32ce643460a675e79fb103",
       "source": "check_layout_space_magic_numbers.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
