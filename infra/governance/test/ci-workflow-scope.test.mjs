@@ -126,7 +126,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   {
     const raw = loadYaml(source).jobs['verify-browser-layout-edges']
     // 2026-12-03(BL-046)三格 → 四格:最近四輪最慢的一格到上限 86%(數字記在 ci.yml 該 job)
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/4', '1/4', '2/4', '3/4'] } })
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/5', '1/5', '2/5', '3/5', '4/5'] } }) // 2026-12-22 四格 → 五格(最慢 13.5 分)
     const run = raw.steps.map((s) => s.run ?? '').join('\n')
     assert.match(run, /node scripts\/gates\/browser\/layout-body-edges-invariant\.mjs --shard="\$SHARD"/)
     assert.match(run, /node scripts\/gates\/browser\/layout-body-edges-invariant\.mjs --selftest --shard="\$SHARD"/)
@@ -205,7 +205,8 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       if (chromium) assert.ok(raw.steps.some((s) => !s.if && (s.run ?? '').trim() === CHROMIUM_INSTALL_RUN), `${id}:Chromium 安裝是兩格共用的一步(不帶 if),每格只裝一次`)
       const commands = Object.fromEntries(parts.map((p) => [p, []]))
       for (const step of raw.steps) {
-        const part = /^matrix\.part == '([a-z])'$/.exec(step.if ?? '')?.[1]
+        // 「前一步紅了照樣跑」的寫法只准這一種尾巴(影片定格那一步);其他加料一律當成沒有掛格 → 下面 onlyIn 紅
+        const part = /^matrix\.part == '([a-z])'(?: && \(success\(\) \|\| failure\(\)\))?$/.exec(step.if ?? '')?.[1]
         if (part) assert.ok(parts.includes(part), `${id}:步驟指名第 ${part} 格,但 matrix 沒有這一格(那一步永遠不會跑)`)
         if (part && step.run) commands[part].push(...step.run.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#')))
       }
@@ -258,16 +259,32 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['i18n-labels-override', 'overlay-story-contract']) controlGroups.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     // 2026-12-06(BL-046,0.1.0-beta.161)兩格 → 三格:Tag 列逐格閘加 --shard,判定一半在 b、一半在 c,--selftest 跟 b(實測與切法記在 ci.yml 該 job 檔頭)。
     // 對照:任一片放錯格、兩格跑同一片、某一格改跑不分片的整趟,各自紅在這裡;本機的 test:tag-overflow-room 必須仍是整趟 + --selftest。
-    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b', 'c'])
+    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b', 'c', 'd'])
     for (const alias of ['searchable-field-keys', 'people-picker-sole-person-parity']) searchable.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
-    searchable.onlyIn(/^node scripts\/gates\/browser\/tag-overflow-room-invariant\.mjs --shard=0\/2$/, 'b')
+    // 2026-12-22:兩片 15.1 / 12.3 分 → 三片(b / c / d)
+    searchable.onlyIn(/^node scripts\/gates\/browser\/tag-overflow-room-invariant\.mjs --shard=0\/3$/, 'b')
     searchable.onlyIn(/^node scripts\/gates\/browser\/tag-overflow-room-invariant\.mjs --selftest$/, 'b')
-    searchable.onlyIn(/^node scripts\/gates\/browser\/tag-overflow-room-invariant\.mjs --shard=1\/2$/, 'c')
+    searchable.onlyIn(/^node scripts\/gates\/browser\/tag-overflow-room-invariant\.mjs --shard=1\/3$/, 'c')
+    searchable.onlyIn(/^node scripts\/gates\/browser\/tag-overflow-room-invariant\.mjs --shard=2\/3$/, 'd')
     assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /tag-overflow-room/.test(line)),
-      ['node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=0/2', 'node scripts/gates/browser/tag-overflow-room-invariant.mjs --selftest', 'node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=1/2'],
-      'ci.yml 只准這三行跑 Tag 列逐格閘(兩片判定的聯集 = 整趟、--selftest 一次;不准另有不分片的整趟或 npm run test:tag-overflow-room)')
+      ['node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=0/3', 'node scripts/gates/browser/tag-overflow-room-invariant.mjs --selftest', 'node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=1/3', 'node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=2/3'],
+      'ci.yml 只准這四行跑 Tag 列逐格閘(三片判定的聯集 = 整趟、--selftest 一次;不准另有不分片的整趟或 npm run test:tag-overflow-room)')
     assert.equal(JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts['test:tag-overflow-room'], 'node scripts/gates/browser/tag-overflow-room-invariant.mjs && node scripts/gates/browser/tag-overflow-room-invariant.mjs --selftest',
       '本機的 test:tag-overflow-room 必須仍是不分片的整趟 + --selftest')
+    // 2026-12-22:可搜尋選單焦點閘 15.1 分一格 → 判定(a)與對照組(b)各一格;任一半不見、放錯格都紅在這裡
+    // 2026-12-22:全選頁尾(14.9 分)與影片實拍(14.2 分)各拆兩格;任一半不見、放錯格都紅
+    const selectAll = splitJob('verify-browser-select-all')
+    selectAll.onlyIn(/^node scripts\/gates\/browser\/select-all-footer-invariant\.mjs$/, 'a')
+    selectAll.onlyIn(/^node scripts\/gates\/browser\/select-all-footer-invariant\.mjs --selftest$/, 'b')
+    selectAll.onlyIn(/^node scripts\/gates\/browser\/select-all-footer-invariant\.mjs --selftest-unrestricted$/, 'b')
+    for (const alias of ['select-tab-leave', 'unrestricted-option']) selectAll.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
+    const filmJob = splitJob('verify-browser-film')
+    filmJob.onlyIn(/^bash packages\/design-system\/ds-canonical\/skills\/product-story-film\/scripts\/tests\/self_clocked\.sh /, 'a')
+    filmJob.onlyIn(/^bash packages\/design-system\/ds-canonical\/skills\/product-story-film\/scripts\/tests\/golden_check\.sh /, 'b')
+    filmJob.onlyIn(/^node packages\/design-system\/ds-canonical\/skills\/product-story-film\/scripts\/tests\/test_story_engine\.mjs /, 'b')
+    const searchableMenu = splitJob('verify-browser-searchable-menu-focus')
+    searchableMenu.onlyIn(/^node scripts\/gates\/browser\/searchable-menu-focus-invariant\.mjs$/, 'a')
+    searchableMenu.onlyIn(/^node scripts\/gates\/browser\/searchable-menu-focus-invariant\.mjs --selftest$/, 'b')
     // 2026-12-03(BL-046 第三輪):verify-browser-agent(最近四輪 74–98%)與 verify-browser-doc-headings(64–94%)同一做法拆兩格(實測與切法記在 ci.yml 各 job 檔頭)
     // 2026-12-05:verify-browser-agent 第 b 格 15 分撞上限(資料工具列一支 13 分 19 秒,對照組佔 9 分 32 秒)→ 照實測改四格:
     // 資料工具列的正常量測在 b、對照組兩半在 c / d(--selftest-half;本機 test:action-bar-toolbar 必須仍三段全跑)
@@ -279,8 +296,13 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     agent.onlyIn(/^npm run test:action-bar-toolbar-selftest-2$/, 'd')
     assert.ok(Object.values(agent.commands).every((lines) => !lines.some((line) => /^npm run test:action-bar-toolbar$/.test(line))),
       'verify-browser-agent:不得再跑整支 test:action-bar-toolbar(三段已分格,再跑一次 = 同一支 CI 跑兩次)')
-    const docHeadings = splitJob('verify-browser-doc-headings')
-    docHeadings.onlyIn(/^npm run test:doc-heading-inventory$/, 'a')
+    // 2026-12-22:標題盤點一格 25.2 分撞上限被取消 → 分三片(a = 0/3 + 對照組、c、d);少一片、兩格跑同一片、改回不分片的整趟都紅在這裡
+    const docHeadings = splitJob('verify-browser-doc-headings', ['a', 'b', 'c', 'd'])
+    for (const [k, part] of ['a', 'c', 'd'].entries()) docHeadings.onlyIn(new RegExp(`^node scripts/gates/browser/doc-heading-inventory-invariant\\.mjs --shard=${k}/3$`), part)
+    docHeadings.onlyIn(/^node scripts\/gates\/browser\/doc-heading-inventory-invariant\.mjs --selftest$/, 'a')
+    assert.deepEqual(source.split('\n').map((line) => line.trim().replace(/^run: /, '')).filter((line) => !line.startsWith('#') && /doc-heading-inventory/.test(line)),
+      ['--shard=0/3', '--selftest', '--shard=1/3', '--shard=2/3'].map((arg) => `node scripts/gates/browser/doc-heading-inventory-invariant.mjs ${arg}`),
+      'ci.yml 只准這四行跑標題盤點(三片判定的聯集 = 整趟、對照組一次)')
     docHeadings.onlyIn(/^npm run test:radius-usage$/, 'b')
     // verify-browser-footer-gutter(最近四輪 64–87%):package.json 的 test:overlay-footer-gutter 拆成 -scan / -breaks 兩段,兩格各跑一段
     const footerGutter = splitJob('verify-browser-footer-gutter')
@@ -743,7 +765,11 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const commands = jobBlock('verify-browser-range-latest').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
     assert.doesNotMatch(commands, /npm run build:lib|npm run build-storybook/, 'verify-browser-range-latest 的閘全走原始碼 harness,不得建 build:lib / storybook')
     assert.equal(installSteps('verify-browser-range-latest'), installSteps('verify-browser-overlay'), 'verify-browser-range-latest 的準備步驟(到安裝為止)必須與 verify-browser-overlay 逐字相同')
-    assert.match(commands, /^\s*node scripts\/gates\/static\/ds-range-latest-root\.mjs --out="\$RUNNER_TEMP\/range-latest" --run(?: --jobs=\d+)?\s*$/m, '範圍內最新依賴的 job 必須造樹並跑整條 lane(--run)')
+    assert.match(commands, /^\s*node scripts\/gates\/static\/ds-range-latest-root\.mjs --out="\$RUNNER_TEMP\/range-latest" --run --part="\$PART"(?: --jobs=\d+)?\s*$/m, '範圍內最新依賴的 job 必須造樹並跑 lane(--run),每格帶 --part')
+    // 2026-12-22:兩格合起來 = 整條 lane(ds-range-latest-root.mjs --selftest 驗 normal ∪ strict = 全部);少一格 = 那一半沒人跑、每格照樣綠
+    const rangeLatest = loadYaml(source).jobs['verify-browser-range-latest']
+    assert.deepEqual(rangeLatest.strategy, { 'fail-fast': false, matrix: { part: ['normal', 'strict'] } })
+    assert.ok(rangeLatest.steps.some((step) => step.env?.PART === '${{ matrix.part }}'))
     // 2026-12-08(BL-323):上面那一行帶 $RUNNER_TEMP,本機清單工具標「只在 CI」;歸類那一項另在必過的靜態 job 跑一行不帶 CI 變數的 --check,本機清單列得到
     const staticCommands = jobBlock('verify-static').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
     assert.match(staticCommands, /^\s*node scripts\/gates\/static\/ds-range-latest-root\.mjs --check\s*$/m, 'verify-static 必須跑 ds-range-latest-root.mjs --check(本機清單才列得到 lane 歸類;BL-323)')

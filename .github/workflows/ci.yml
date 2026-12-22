@@ -1137,11 +1137,13 @@ jobs:
           # CDP Tracing 摘要 lib 的判定表 + 三個突變對照組(2026-11-16,A25):快速捲動閘 --trace 與感知閘送幀缺口診斷都靠它歸因,
           # 算錯 = 紅的當下指錯執行緒;沒人呼叫它就是沒寫(M32 第二問)。
           node scripts/tests/lib/test-cdp-trace-summary.mjs --selftest
+          # 量時間的那支先單獨跑完(不能跟別的瀏覽器搶處理器),下面三支才同時跑(2026-12-22:這一格原本 13.1 分)。
+          node scripts/gates/browser/data-table-scroll-cost.mjs
+          # ci-parallel: 3
           node scripts/gates/browser/data-table-invariants.mjs
           # 表頭欄間線一致性(2026-09-24,理由寫在 verify-static 的「Registered test scripts」那一段)。
           npm run test:datatable-column-divider
           node scripts/gates/browser/data-table-scrollbar-visibility.mjs --quick
-          node scripts/gates/browser/data-table-scroll-cost.mjs
 
       - name: DataTable fast-scroll ratio gates (browser)
         if: matrix.part == 'b'
@@ -1627,6 +1629,8 @@ jobs:
       - name: Virtual cursor modality + form validation contract control groups (browser)
         if: matrix.part == 'a'
         run: |
+          # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+          # ci-parallel: 2
           # 虛擬游標模態閘的**對照組**(2026-09-29,待辦總帳 G5):`test:virtual-cursor-modality` 只跑現況,它的 --selftest
           # (把游標列釘回舊行為 → 100 條游標長相斷言必須全紅)當時在整個 repo 沒有任何執行面跑過 —— 夜間 harness 的 meta-test
           # 包裝在沒有 storybook-static 的拋棄式快照裡恆略過;2026-11-04 夜間 meta-test 拆 lane(總帳 SM2)後,它改在會先建 storybook 的
@@ -1727,6 +1731,14 @@ jobs:
           node scripts/gates/browser/data-table-handle-position.mjs --dpr=2 --selftest --out=tmp/datatable-handle-control
           node scripts/gates/browser/data-table-handle-position.mjs --dpr=2 --hover=follow --selftest --out=tmp/datatable-handle-follow-control
           node scripts/gates/browser/data-table-handle-position.mjs --dpr=2 --hover=follow --out=tmp/datatable-handle-follow
+          # 表頭 / 表身捲到最右端對齊(2026-10-13 user:「…往後方捲動之後，欄位的header跟body也會發生沒有對齊起來的情況…」,待辦總帳 Q2a / Q2c):
+          # 根因是最後一欄的欄寬把手往外凸 3px,表頭多能捲 3px —— 跟上面兩支同一個把手,所以放這裡。兩種捲軸幾何(Playwright 預設的 overlay +
+          # 拿掉 --hide-scrollbars 的 classic)× 有欄寬調整的兩則 story,推表頭之後**每一個畫出來的影格**(rAF + screencast)表頭 = 表身;
+          # 另量 transform: scale() 祖先下操作欄寬 / 填滿高度 / 多區列高不變。對照組(--selftest)先證明會紅;7777b61c 實測紅 31 項。
+          # 本機 63 秒 + 對照組約 40 秒(CI 約本機 1.2–1.4 倍 → 約 2.5 分);本 job 拆出可搜尋選單焦點閘之後約 11 分 / 上限 25。
+          npm run test:data-table-header-scroll-sync
+          # 標記以上依序跑(準備,或量每一格畫面 / 每一段時間、同機並行會改變它量的東西);以下互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+          # ci-parallel: 3
           # 把手可視帶:整顆放得進 body client box 才顯示、不再 clip-path 切殘片;半露的列不出把手;傳統 17px 捲軸下不坐到捲軌上;對照組強制顯示必紅
           node scripts/gates/browser/data-table-handle-clip-invariant.mjs --selftest
           node scripts/gates/browser/data-table-handle-clip-invariant.mjs
@@ -1735,12 +1747,6 @@ jobs:
           node scripts/gates/browser/data-table-handle-layer-invariant.mjs
           node scripts/gates/browser/data-table-pinned-resize-invariant.mjs --selftest
           node scripts/gates/browser/data-table-pinned-resize-invariant.mjs
-          # 表頭 / 表身捲到最右端對齊(2026-10-13 user:「…往後方捲動之後，欄位的header跟body也會發生沒有對齊起來的情況…」,待辦總帳 Q2a / Q2c):
-          # 根因是最後一欄的欄寬把手往外凸 3px,表頭多能捲 3px —— 跟上面兩支同一個把手,所以放這裡。兩種捲軸幾何(Playwright 預設的 overlay +
-          # 拿掉 --hide-scrollbars 的 classic)× 有欄寬調整的兩則 story,推表頭之後**每一個畫出來的影格**(rAF + screencast)表頭 = 表身;
-          # 另量 transform: scale() 祖先下操作欄寬 / 填滿高度 / 多區列高不變。對照組(--selftest)先證明會紅;7777b61c 實測紅 31 項。
-          # 本機 63 秒 + 對照組約 40 秒(CI 約本機 1.2–1.4 倍 → 約 2.5 分);本 job 拆出可搜尋選單焦點閘之後約 11 分 / 上限 25。
-          npm run test:data-table-header-scroll-sync
           # 多重排序表頭(test:data-table-sort-cycle / test:data-table-multi-sort)2026-11-29 拆格後在第 a 格,排在感知迴圈之前(這一步最重的一支,本機 188 秒)。
           # 各欄型的排序比法(2026-11-05,待辦 3f;data-table.spec.md「七、Column Type」排序表):判定表真的用 TanStack 排(≤ 10 / > 10 列同序、
           # 呼叫端有掛;--selftest 換回修前的自動判斷必紅)+ 真瀏覽器(專案排程 500 列捲過一遍逐列比;人員 / 多人,文字為對照列)。同屬表頭排序,放這個 job。
@@ -1919,6 +1925,7 @@ jobs:
     # 0.1.0-beta.160 main 47612195089 與其前六輪 PR 第 b 格 56–83%(整個 job 14.0–20.9 分;那一步 12.4–18.5 分,其中 --selftest 約 1 分),
     # PR #189 47627429168 16.6 分。閘加 --shard(單位 = 一則 story 在一種時序下的那一趟或一段改寬,編號取模;腳本檔頭),
     # 判定拆成第 b / c 兩格各一半、--selftest 跟第 b 格 → 每格約 2.5 分準備 + 7–9 分(b 再加 1 分)≈ 10–12.5 分(40–50%)。
+    # 2026-12-22(縮短一輪總時間):run 51036597044 第 b / c 格 16.1 / 13.2 分(Tag 列那一步 15.1 / 12.3)→ 判定改三片:b = 0/3 + 對照組、c = 1/3、d = 2/3。
     name: Verify browser(searchable field keys + tag overflow room)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -1927,7 +1934,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b', 'c']
+        part: ['a', 'b', 'c', 'd']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1985,7 +1992,7 @@ jobs:
           # 一則 test-only story、7 次滑過 × 2 輪;--selftest 是判定表、不開瀏覽器。CI 未實測時間(本機沙箱起不了 Chromium)。
           npm run test:people-picker-sole-person-parity
 
-      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 0/2 + selftest)
+      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 0/3 + selftest)
         if: matrix.part == 'b'
         run: |
           # 單行 Tag 列(Combobox 文字標籤的檢視 / 唯讀 / 編輯、DataTable 多選格、依內容寬的欄位、AgentPanel 附件列)每一格畫出來的畫面
@@ -1995,24 +2002,35 @@ jobs:
           # 依內容寬欄位父層 192 → 400 → 120 → 400px(空間回來要放回去)。看哪些 story:import 圖走得到 OverflowTagList 的全部 story(本機 208 則)逐則開,
           # 有 Tag 列卻沒列進清單就紅。--selftest:判定表 + 在修好的建置上疊一份 RDM-101 修前畫面必紅 + 強制時序真的生效。
           # 修前 0fe34e2e 兩種時序都紅(RDM-101 / RDM-105 編輯格,一般時序另有空白格與數字錯的格)。本機主跑 2.5–3 分、selftest 6 秒。
-          # 2026-12-06 起判定分兩片(第 b 格 0/2、第 c 格 1/2,聯集 = 不分片那一趟),--selftest 只在這一格跑一次;本機 npm run test:tag-overflow-room 照舊全跑。
-          node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=0/2
+          # 判定分三片(第 b 格 0/3、c 格 1/3、d 格 2/3,聯集 = 不分片那一趟;2026-12-06 起分片),--selftest 只在這一格跑一次;本機 npm run test:tag-overflow-room 照舊全跑。
+          node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=0/3
           node scripts/gates/browser/tag-overflow-room-invariant.mjs --selftest
 
-      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 1/2)
+      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 1/3)
         if: matrix.part == 'c'
         run: |
-          # 同上一步的閘,判定的另一半(--shard 的切法在腳本檔頭)。
-          node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=1/2
+          # 同上一步的閘,判定的第二片(--shard 的切法在腳本檔頭)。
+          node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=1/3
+
+      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 2/3)
+        if: matrix.part == 'd'
+        run: |
+          # 同上,判定的第三片。
+          node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=2/3
 
   verify-browser-searchable-menu-focus:
     # 2026-10-14 拆自 verify-browser-searchable-fields(待辦總帳 G10;照主題拆平行 job、不調高上限,上限沿用原 job 的 25)。
     # 原 job 最近 15 次 CI p90 24.1 分 / 上限 25(96%);本 job 只跑可搜尋選單焦點閘(判定 + 對照組),估約 13.5 分。
+    # 2026-12-22(縮短一輪總時間):run 51036597044 整格 15.1 分(判定約 4.5 分、對照組約 9.8 分)→ 拆兩格 matrix:a 判定、b 對照組。
     name: Verify browser(searchable menu focus)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-searchable-menu-focus')
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2043,10 +2061,14 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      - name: Searchable menu keeps focus in its search box (browser)
+      - name: Install Chromium + pinned CJK font
         run: |
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
+
+      - name: Searchable menu keeps focus in its search box (browser)
+        if: matrix.part == 'a'
+        run: |
           # 可搜尋選單開著時,滑鼠點選項 = 按 Enter(user 2026-09-30 同意,原話「其他部分我覺得”可以”」;SSOT select-menu.spec.md
           #「A11y 預設」Focus 段 +「搜尋關鍵字何時保留、何時清空」、combobox.spec.md「Tag 操作」與「邊界案例」Empty、command.spec.md「A11y 預設」)。
           # 量的(每一條點名型別 / story / 第幾個觸發點):挑選時與挑選後焦點留在搜尋框、點完打的字進得去、aria-activedescendant 指向反白那一列而且關聯得上、
@@ -2057,7 +2079,11 @@ jobs:
           # 逐一真的點開判型,四型與直接使用者都要量到;--selftest 在頁面上把修法逐一拆掉(13 組),每一組都必須紅在指定的型與直接使用者。
           # 2026-10-01 從 verify-browser-select-all 搬到 datatable-handles、10-07 搬到 verify-browser-searchable-fields,10-14 拆成自己的 job
           #(待辦總帳 G10:searchable-fields 最近 15 次 p90 24.1 分 / 上限 25);本步 CI 實測 p50 657 / p90 684 秒。
-          npm run test:searchable-menu-focus
+          node scripts/gates/browser/searchable-menu-focus-invariant.mjs
+
+      - name: Searchable menu keeps focus in its search box —— control group (browser)
+        if: matrix.part == 'b'
+        run: node scripts/gates/browser/searchable-menu-focus-invariant.mjs --selftest
 
   verify-browser-tree-navigation:
     # 2026-10-07 拆出(照 overlay / perception / sweeps / select-all / field-edges / searchable-fields 的先例:照主題拆平行 job,不調高上限)。
@@ -2232,6 +2258,8 @@ jobs:
       - name: Overlay and theme invariants (browser)
         if: matrix.part == 'a'
         run: |
+          # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+          # ci-parallel: 3
           # Dialog 高度不變式(2026-09-11;user 重述的高度模型逐條變成斷言)。先對照組再判定。
           node scripts/gates/browser/dialog-height-invariant.mjs --selftest
           # H5 需要自己的對照組:上面那個 --selftest 把高度上限拿掉後 dialog 變 99904px 高,
@@ -2259,6 +2287,23 @@ jobs:
       - name: Overlay and theme invariants (browser, part b)
         if: matrix.part == 'b'
         run: |
+          # 「這一下 Esc 由誰處理」與「焦點不掉到 body」(2026-10-01;keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」
+          # 「按了之後自己變停用」「關了之後焦點去哪」;待辦總帳 N68–N70 / N82–N84 / OE29 / OE30):每一個宣告了自己有一層的 DS 控件放進 Dialog / Popover
+          # 用真鍵盤走 —— 剛好「層數 + 1」下關閉、焦點從不落 body;另含 Combobox 表單接線、開彈出層不算離開、選單項開的對話框還焦點、
+          # 集合移除接力、Enter 提交不重開編輯、輸入盒附件、分頁到底、改名對話框;2026-10-07 加宣告了 Esc 層卻沒人處理不困住、
+          # DataTable 游標的欄被隱藏、Combobox「+N」卡、可聚焦停用與原生停用同色(後兩列用同一棵樹編出的 DS 樣式);
+          # 2026-10-13 加試算表 DataTable 連結格 / 開關格的格內模式(Enter 進格裡的控件,Esc 先回格導覽、再清游標、才關)。
+          # 不需要 storybook(原始碼打包進空白頁),本機約 90 秒。
+          # 2026-11-26 起這裡不另跑判定:verify-browser-escape-focus-control 第 0 格的 --selftest 基準就是同一趟判定(同一個 runVariant、同一個分頁設定),
+          # 基準紅會印判定那一行並 exit 1;這裡再跑 = 同一趟判定一次 CI 跑兩次(那個 job 也在 verify 的必過清單)。
+          # 開合動畫(2026-10-07 / 10-13,待辦總帳 T6 / T7 / T10 / T11 / T12;本機合計約 60 秒):11 個成員(TreeView / Accordion /
+          # AgentPanel 思考塊 / Dialog / Sheet / FileViewer / Popover / Tooltip / HoverCard / DropdownMenu 含子選單 / Select)——
+          # E0 關閉時收起動畫真的有播;E1 / E2 JS 收尾晚到 200ms 每一格都不得長回來;N1 每種打開方式都播看得見的進場
+          # (Tooltip delayed-open / instant-open 各一次);C1 / C2 箭頭與內容同一份時長與曲線;R1 / R2 減少動態下不播動畫、箭頭不轉。
+          # meta-test = 現況必綠 + 對照組必紅。
+          npm run test:open-close-motion
+          # 標記以上依序跑(準備,或量每一格畫面 / 每一段時間、同機並行會改變它量的東西);以下互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+          # ci-parallel: 3
           # Switch thumb 外圈必須渲染成 track 本身(2026-09-11)。這條量真實像素,因為兩次事故
           # (hover 漏升階 / dark mode 白疊白使外圈消失)在 computed style 下**都是綠的**。
           # 對照組把 background-clip 改回 border-box 並把外圈塗白 = 原樣重放 dark mode 那次事故。
@@ -2283,21 +2328,6 @@ jobs:
           # 全掃 1033 支 story 要 2 分 22 秒,但「className 蓋掉」已由 S 全面覆蓋,不需要用 6 倍瀏覽器時間再驗。
           node scripts/gates/browser/form-gap-token-invariant.mjs --selftest
           node scripts/gates/browser/form-gap-token-invariant.mjs
-          # 「這一下 Esc 由誰處理」與「焦點不掉到 body」(2026-10-01;keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」
-          # 「按了之後自己變停用」「關了之後焦點去哪」;待辦總帳 N68–N70 / N82–N84 / OE29 / OE30):每一個宣告了自己有一層的 DS 控件放進 Dialog / Popover
-          # 用真鍵盤走 —— 剛好「層數 + 1」下關閉、焦點從不落 body;另含 Combobox 表單接線、開彈出層不算離開、選單項開的對話框還焦點、
-          # 集合移除接力、Enter 提交不重開編輯、輸入盒附件、分頁到底、改名對話框;2026-10-07 加宣告了 Esc 層卻沒人處理不困住、
-          # DataTable 游標的欄被隱藏、Combobox「+N」卡、可聚焦停用與原生停用同色(後兩列用同一棵樹編出的 DS 樣式);
-          # 2026-10-13 加試算表 DataTable 連結格 / 開關格的格內模式(Enter 進格裡的控件,Esc 先回格導覽、再清游標、才關)。
-          # 不需要 storybook(原始碼打包進空白頁),本機約 90 秒。
-          # 2026-11-26 起這裡不另跑判定:verify-browser-escape-focus-control 第 0 格的 --selftest 基準就是同一趟判定(同一個 runVariant、同一個分頁設定),
-          # 基準紅會印判定那一行並 exit 1;這裡再跑 = 同一趟判定一次 CI 跑兩次(那個 job 也在 verify 的必過清單)。
-          # 開合動畫(2026-10-07 / 10-13,待辦總帳 T6 / T7 / T10 / T11 / T12;本機合計約 60 秒):11 個成員(TreeView / Accordion /
-          # AgentPanel 思考塊 / Dialog / Sheet / FileViewer / Popover / Tooltip / HoverCard / DropdownMenu 含子選單 / Select)——
-          # E0 關閉時收起動畫真的有播;E1 / E2 JS 收尾晚到 200ms 每一格都不得長回來;N1 每種打開方式都播看得見的進場
-          # (Tooltip delayed-open / instant-open 各一次);C1 / C2 箭頭與內容同一份時長與曲線;R1 / R2 減少動態下不播動畫、箭頭不轉。
-          # meta-test = 現況必綠 + 對照組必紅。
-          npm run test:open-close-motion
 
 
   verify-browser-nested-dismiss:
@@ -2400,9 +2430,15 @@ jobs:
     # 每支另有 600 秒上限(--gate-timeout),一支掛住只紅那一支、不拖到 job 逾時。
     # 2026-12-22(BL-666):lane 裡標 strict 的九支同一棵樹上再跑一趟使用端開發模式(React 開發版 + StrictMode)。加之前這一步 CI 607 秒(run 50728316146);
     # 九趟照同一輪逐支秒數相加約 700 秒、同時 2 支 → 估整個 job 約 16–17 分,仍在 25 分內;實際值讀 CI。
+    # 2026-12-22(縮短一輪總時間):加了那幾趟之後 run 51036597044 實測 21.8 分(逐支秒數相加 2470 秒、同時 2 支)→ 拆兩格 matrix:
+    # normal = 每支平常那一趟(1404 秒)、strict = 使用端開發模式那幾趟(1066 秒),各同時 3 支;實際值讀 CI。
     timeout-minutes: 25
     needs: ci-scope
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-range-latest')
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['normal', 'strict']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2426,8 +2462,10 @@ jobs:
         run: |
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
-          # 同時跑 2 支(每支一個瀏覽器);每支上限 600 秒(逾時 = 紅,寫在 scripts/gates/static/ds-range-latest-root.mjs 的 --run 說明)。
-          node scripts/gates/static/ds-range-latest-root.mjs --out="$RUNNER_TEMP/range-latest" --run --jobs=2
+          # 同時跑 3 支;每支上限 600 秒(逾時 = 紅,寫在 scripts/gates/static/ds-range-latest-root.mjs 的 --run 說明)。
+          node scripts/gates/static/ds-range-latest-root.mjs --out="$RUNNER_TEMP/range-latest" --run --part="$PART" --jobs=3
+        env:
+          PART: ${{ matrix.part }}
 
   verify-browser-interaction:
     name: Verify browser(component + interaction gates)
@@ -2512,6 +2550,8 @@ jobs:
       - name: AppShell, menu keyboard, disabled reason, calendar header and pagination invariants (browser)
         if: matrix.part == 'b'
         run: |
+          # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+          # ci-parallel: 3
           # AppShell 四區版面真頁面(2026-10-14 user 規格;取代已 retired 的 agent-panel-breakpoint.mjs 的 960 / 容器 × 3/8):設計規格「狀態行為」在真實視窗寬度、
           # 真按鍵 / 點擊 / 拖曳下,每一步的顯示方式、寬度、可拉上限、Main 寬、水平捲動、Menu 開關 aria-expanded 都等於 layout-model.ts 對同一串動作算的;
           # user 的數字例子(1100 要求 Right 關 AI agent、縮到 1100 變浮層不關、1600 / 2200 上限與 Main、320 → 272、600 → 430 → 600、卡住時拖 / 只點一下)、
@@ -2616,6 +2656,8 @@ jobs:
       - name: Focus indicator, date range preview, LinkInput, text field and shared-carrier focus invariants (browser)
         if: matrix.part == 'b'
         run: |
+          # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+          # ci-parallel: 3
           # 焦點幾何/指示/拖曳執行期/DatePicker 開啟行為/共用承擔者 —— 這幾支都要真瀏覽器,
           # 併在這一步是因為 storybook 與 chromium 已經備好,不必再裝一次。
           # 焦點幾何全掃(58 元件 × 2 主題)與「+N」溢出全寬度掃描**不在這裡** ——
@@ -2655,6 +2697,8 @@ jobs:
       - name: Menu, hover reveal, pointer focus and shell invariants (browser)
         if: matrix.part == 'c'
         run: |
+          # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+          # ci-parallel: 3
           # ScrollArea 捲動區只有放不下時才是 Tab 停點(BL-042;scroll-area.spec.md「鍵盤捲動」):對話框 / 側邊面板 / AgentPanel 新對話 / FileViewer
           # 不支援的檔案在一般尺寸不多一站、長內容對話框主體仍是停點;--selftest 判定表(修前形狀必紅)。
           # 2026-12-16(BL-510)同一支加(C):捲動區(ScrollArea、AppShell 主內容區)鍵盤聚焦後焦點框四邊每一點都畫在畫面上(lib/ring-edge-probe.mjs 洋紅逐點量)。
@@ -2756,6 +2800,8 @@ jobs:
       - name: Field and dialog invariants (browser)
         if: matrix.part == 'a'
         run: |
+          # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+          # ci-parallel: 3
           # Tag 在 Field control 裡四邊等距 + wrap 第一行不位移(2026-09-15,user 抓 Combobox sm 的 tag 沒垂直置中):
           # 像素量 Combobox / Select 每個尺寸與 mode;對照組把量測 wrapper 改回區塊盒、wrap 改回 py-1,必紅。
           npm run test:tag-field-inset
@@ -2794,6 +2840,8 @@ jobs:
           # 虛擬捲動壓力(排序、捲動、視窗高度交錯,驗無例外**且畫面不空**)、
           # 「+N」不得溢出容器(107 story × 6 寬度 = 642 次量測)。兩支都自帶對照組。
           npm run test:virtual-scroll-stress
+          # 標記以上依序跑(準備,或量每一格畫面 / 每一段時間、同機並行會改變它量的東西);以下互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+          # ci-parallel: 3
           # 登記測試裡需要 Chromium 的(2026-09-08 拆 job 後靜態 job 沒有瀏覽器,d16baf90 的 verify-static 因此紅):
           npm run test:devmode-geometry
           npm run test:header-tabs-slot-invariants
@@ -3146,6 +3194,8 @@ jobs:
           # 從長條的第 X 天進格、Esc / F2 回第 X 天,滑鼠點那一段再出格也回那一天;長條的焦點框往外);
           # 對照組:突變清單與個數以腳本的 MUTANTS 為準(這裡不抄數字);每一格只跑分到它的區塊的突變。
           # 這一格 = 分片表的第 k 片(每片的估計與本機實跑秒數見 job 檔頭);主判定與 --selftest 兩行都帶 --shard(ci-workflow-scope 斷言,不帶 = 每格都跑全部)。
+          # 判定與對照組互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+          # ci-parallel: 2
           node scripts/gates/browser/calendar-month-invariant.mjs --shard="$SHARD"
           node scripts/gates/browser/calendar-month-invariant.mjs --selftest --shard="$SHARD"
         env:
@@ -3253,10 +3303,11 @@ jobs:
           node scripts/gates/static/ci-install-cjk-font.mjs
           # 一串 SidebarMenu = 一個 Tab 停靠點(2026-09-25 待辦總帳 B9 路線乙;「混合內容」範例由 19 站變 6 站):
           # ↑↓ 換項、→ 進列上動作鈕、← 回列、Tab 一下離開,捲動區不是停靠點。真按鍵;--selftest 造回「每項一站、沒有方向鍵」必紅。
-          npm run test:sidebar-menu-keyboard
-
-      - name: Field open border control group (browser)
-        run: |
+          # 本機別名 test:sidebar-menu-keyboard 依序跑前三行;這裡拆開同時跑(2026-12-22 CI 依序跑 765 秒;規則:scripts/lib/ci-parallel-lines.mjs)。
+          # ci-parallel: 3
+          node scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs
+          node scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs --selftest
+          npm run test:sidebar-standalone-collapse
           # 欄位開啟外框閘的**對照組**(判定 `npm run test:field-open-border` 在 verify-browser-field-edges;按預算放這裡,見本 job 檔頭)。
           # 在真建置上跑九種破法,每一列照表該紅的紅、該綠的綠,破法拿掉之後同一格當場回綠:
           # (a) 開著的框改回 hover 色 → 開著的列全紅;(b) 記號 data-field-open 一出現就拿掉(= 元件漏接記號)→ 焦點不在欄位裡的開著列紅、
@@ -3409,6 +3460,8 @@ jobs:
           # 把 DocsRenderer chunk 延遲 3 秒、在 Docs 頁載入中點進 story → 不得留下殭屍 docs 與飄在 (0,8) 的歷史浮層;對照組把守衛關掉必須重現。
           node scripts/gates/browser/storybook-docs-race-invariant.mjs --selftest
           node scripts/gates/browser/storybook-docs-race-invariant.mjs
+          # 標記以上依序跑(準備,或量每一格畫面 / 每一段時間、同機並行會改變它量的東西);以下互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+          # ci-parallel: 3
           # 虛擬游標的框只在鍵盤模態下畫:滑鼠點開 Select 不得出現鍵盤焦點框(user 2026-09-08 抓到),
           # 對照組驗鍵盤移回已選項必須有框、純鍵盤開啟立刻有框;F 段(2026-09-10):在文字輸入框裡打字不算鍵盤搬游標。
           # 對照組(--selftest,把游標列釘回舊行為)按預算放在 verify-browser-control-groups。
@@ -3435,11 +3488,17 @@ jobs:
     # 與 main run 47612195089,BL-114):整個 job 8.7–11.1 分;不開瀏覽器的自測 59–85 秒、實拍(四段 + 突變一段 + 版面體檢只讀)312–407 秒、
     # 引擎 golden 69–87 秒,其餘(簽出 / Node / 安裝 / apt / Chromium)約 1.5 分(161 起 Chromium 那一步多裝固定版本中文字型,BL-276)
     # → 上限 25 約用到 35–44%(讀回若逼近上限,golden 那一步整步搬成自己的 job,照 verify-browser-sweeps 拆 job 的先例)。
+    # 2026-12-22(縮短一輪總時間):run 51036597044 整格 14.2 分(自測 1.8、實拍 8.5、定格 2.5)→ 拆兩格 matrix:a 實拍、b 自測 + 定格。
+    # 實拍量的是真實時間的影格間隔,不跟別的檢查同時跑 —— 所以拆機器,不在同一台並行。
     name: Verify browser(product film skill real capture + media self-tests)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     needs: ci-scope
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-film')
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅(capture.cjs 起不了瀏覽器直接 exit 1,不會印成略過)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -3482,6 +3541,7 @@ jobs:
       #   引擎與故事分開(test_story_engine,BL-216):範例故事的總格數 / cue 清單 / camlint 報告 / 淡入淡出清單與分開前逐字相同,
       #   9:16 範例故事照自己的尺寸排得出來(合成 take 要 Pillow,所以在這個 job)。
       - name: Product film skill media self-tests (numpy, Pillow, ffmpeg)
+        if: matrix.part == 'b'
         run: |
           T="$RUNNER_TEMP/film-selftests"
           for t in test_filmcheck test_jumps test_motioncheck test_srt test_cadence test_self_clocked_judge; do
@@ -3509,6 +3569,7 @@ jobs:
           node scripts/gates/static/ci-install-cjk-font.mjs
 
       - name: Product film skill real capture (browser)
+        if: matrix.part == 'a'
         run: |
           # 背景量具(2026-12-04 ci3;只量、不改拍攝):PR #187 run 47259545977 這一步 5.3 分 exit 143,之後連 if: always() 的上傳與 Post 步驟都 skipped、
           # 只留 annotation —— 紀錄與 artifact 都讀不到。所以每 25 秒取一次樣(RUNNER_TEMP 所在磁碟可用 MB、free -m 的 available、正在拍哪一段與已寫幾張影格),
@@ -3568,7 +3629,7 @@ jobs:
       # 字型 @import 兩邊一樣拿掉),範例故事 30 張定格逐像素相同、cue 清單逐位元組相同、9:16 範例照自己的尺寸畫得出來;
       # 對照組 = 這個引擎整個畫面移 1px,必須被判成定格不同(比對本身會紅的證明)。golden_check 包了準備、比對與對照組。
       - name: Product film engine golden (pixel for pixel, on the repo's node_modules)
-        if: success() || failure()
+        if: matrix.part == 'b' && (success() || failure())
         run: |
           bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/golden_check.sh "$RUNNER_TEMP/film-golden"
 
@@ -3576,7 +3637,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: film-self-clocked
+          name: film-self-clocked-${{ matrix.part }}
           path: |
             ${{ runner.temp }}/self-clocked/*.log
             ${{ runner.temp }}/self-clocked/*/*/meta.json
@@ -3677,6 +3738,8 @@ jobs:
     # 2026-12-03(BL-046)拆兩格 matrix(part a / b;同 verify-browser-sweeps,不調高上限、job id 不變):最近四輪(pkg/b160 PR run
     # 47133567850 / 47102166830 / 47094658424、main 46884480200)本 job 15.9–23.6 分 = 上限 64–94%;GitHub API 步驟時間:標題盤點 8.7–12.8 分、
     # 圓角盤點 5.6–8.6 分、準備約 2 分 → 第 a 格標題盤點、第 b 格圓角盤點,每格最壞約 15 / 11 分。
+    # 2026-12-22(縮短一輪總時間):run 51036597044 第 a 格 25.2 分撞上限被取消(標準密度才量到 1100/1206 則)—— 標題盤點分三片(--shard,
+    # 照元件分、同一個元件的 story 與自動文件頁同一片):a = 0/3 + 對照組、c = 1/3、d = 2/3;b 照舊是圓角盤點。
     name: Verify browser(doc heading inventory sweep)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -3685,7 +3748,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b']
+        part: ['a', 'b', 'c', 'd']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -3726,7 +3789,16 @@ jobs:
         run: |
           # 期望值讀規格表與頁面上的 token(scripts/lib/doc-heading-zones.mjs)。--selftest:判定表 + 真頁面注入五種破法各自只紅該紅的那一條
           # + 不存在的 story / 假建置必須判成儀器失效(INSTRUMENT-FAIL、exit 2)。
-          npm run test:doc-heading-inventory
+          node scripts/gates/browser/doc-heading-inventory-invariant.mjs --shard=0/3
+          node scripts/gates/browser/doc-heading-inventory-invariant.mjs --selftest
+
+      - name: Doc heading inventory sweep(browser,shard 1/3)
+        if: matrix.part == 'c'
+        run: node scripts/gates/browser/doc-heading-inventory-invariant.mjs --shard=1/3
+
+      - name: Doc heading inventory sweep(browser,shard 2/3)
+        if: matrix.part == 'd'
+        run: node scripts/gates/browser/doc-heading-inventory-invariant.mjs --shard=2/3
 
       - name: Radius usage sweep —— 每一則 story 的每個有圓角的元素照 radius.spec.md「四檔」的用途(browser,全 story)
         if: matrix.part == 'b'
@@ -3760,7 +3832,8 @@ jobs:
         # 2026-11-28 兩格 → 三格(拆平行、不調高上限):protected main 66c5139c 第 1 格 21.8 分 = 上限 87%,同族 escape-focus / layout / overlay 同日處理。
         # 2026-12-03(BL-046)三格 → 四格(同一做法、不調高上限):最近四輪(pkg/b160 PR 47133567850 / 47102166830 / 47094658424、main 46884480200)
         # 最慢的一格 16.4–21.4 分 = 上限 66–86%(47094658424 的 2/3 那格掃描一步 19.2 分);同一包拿掉了 (d) 每則 story 開頁那一趟量測(BL-093)。
-        shard: ['0/4', '1/4', '2/4', '3/4']
+        # 2026-12-22 四格 → 五格:run 51036597044 最慢兩格 13.5 / 13.4 分。
+        shard: ['0/5', '1/5', '2/5', '3/5', '4/5']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -3935,6 +4008,11 @@ jobs:
     timeout-minutes: 25
     needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-select-all')
+    # 2026-12-22(縮短一輪總時間):run 51036597044 整格 14.9 分(全選頁尾判定 8.7、它的對照組 2.5、其他兩支 2.8)→ a 判定、b 對照組 + 其他兩支。
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -3965,17 +4043,28 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      - name: Multi-select footer label/state (browser)
+      - name: Install Chromium + pinned CJK font
         run: |
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
+
+      - name: Multi-select footer label/state (browser)
+        if: matrix.part == 'a'
+        run: |
           # 多選選單底部那顆全選按鈕的字必須跟「是不是已經全選」綁死(user 2026-09-17 拍板 A 案:
           # 三態勾選列 → SurfaceFooter + 兩態按鈕)。W3C 按鈕規範裡「標籤會變」與 aria-pressed 互斥,
           # 選了前者,標籤就是唯一的狀態出口,一脫鉤使用者沒有別的線索可以察覺。
           # 驗的是對應關係不是字串(標籤是 prop,可換語言);對照組把標籤釘死,這支必須紅。
-          npm run test:select-all-footer
+          node scripts/gates/browser/select-all-footer-invariant.mjs
+
+      - name: Multi-select footer label/state —— control groups (browser)
+        if: matrix.part == 'b'
+        run: |
+          node scripts/gates/browser/select-all-footer-invariant.mjs --selftest
+          node scripts/gates/browser/select-all-footer-invariant.mjs --selftest-unrestricted
 
       - name: Single-select Tab leaves the dropdown (browser)
+        if: matrix.part == 'b'
         run: |
           # 單選下拉開著按 Tab / Shift+Tab(2026-09-25 待辦總帳 B11):選定反白那一項、收起、焦點落在觸發欄位的下一格 / 上一格
           # (= 關著時按同一鍵的落點;在對話框型面板裡只在那一層繞圈)。多選面板(有全選)行為不變、Tab 在面板裡繞圈,
@@ -3984,6 +4073,7 @@ jobs:
           npm run test:select-tab-leave
 
       - name: Unrestricted option row (browser)
+        if: matrix.part == 'b'
         run: |
           # 多選選單可由消費端打開一列「不限」(user 2026-09-18 拍板:預設關閉,因為只有消費端知道
           # 自己的選單內容適不適合出現這一列)。它長得像選項但語意相反,四件事都會靜默壞掉:
@@ -4753,6 +4843,8 @@ jobs:
     # core lane nightlyOnly 33 支另估約 6 分,BL-743 新收的 46 支本機一次 663 秒(約 11 分,local-checks 交件);合計上界約 46 分,
     # 三格各約 15.3 分 + 準備約 4.5 分 ≈ 19.8 分,貼著 25 × 0.8 = 20 分(timeout 25 分不會因此紅;CI 讀回超過 20 分就加一格)。
     # 一般 PR 挑到的少得多(BL-291 回放 main 最近 25 個 commit:0–70 支)。每格實際秒數待 CI 讀回(本步每支印秒數)。
+    # 2026-12-22 讀回 run 51036597044:挑到 109 支、三格 6.6 / 10.3 / 15.7 分(跑測試那一步),整格最長 16.9 分 → 改五格(單支最長 415 秒,再切也不會更短)。
+    # 不在同一台機器上並行:這些測試有的會在 repo 裡寫暫存檔(執行器檔頭「逐支循序」)。
     name: Nightly harness tests touched by this change(${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -4763,7 +4855,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ['0/3', '1/3', '2/3']
+        shard: ['0/5', '1/5', '2/5', '3/5', '4/5']
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4

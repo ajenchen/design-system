@@ -1367,7 +1367,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/92e4828cdcb96ff0d01daa16f6885f24045a8e72820665650f2a1890dc3a446c.blob",
-      "sha256": "7c8515c455463955f6929f7e329dea3808b28307846912bc63a2602e078db63b",
+      "sha256": "1f6d6857081a66d5b7c9fb86e42f47768036b02a4e9148c888b0647f871847e9",
       "source": "scripts/lib/a11y-static-server.mjs",
       "classification": null,
       "destination": "scripts/lib/a11y-static-server.mjs"
