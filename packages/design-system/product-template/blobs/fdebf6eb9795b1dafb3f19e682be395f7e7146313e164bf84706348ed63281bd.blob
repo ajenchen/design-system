@@ -214,7 +214,7 @@ consumers may run.
   session in an environment; when it finishes within roughly five minutes the filesystem is saved as a
   snapshot that later sessions start from, skipping the setup script, and the script runs again only
   when the environment's setup script or allowed network hosts change or the cache expires after
-  roughly seven days. The guide does not say the cache is kept per repository, so in an environment
+  roughly two days. The guide does not say the cache is kept per repository, so in an environment
   shared with other repositories (such as **Default**) a first session for another repository makes
   the script skip, and this repository's later sessions start from a snapshot with neither the exact
   Node.js nor a completed `setup:all` (not yet measured). To add the environment: on the new-session
@@ -230,7 +230,7 @@ consumers may run.
   cleared, add `nodejs.org` under **Allowed domains**.
   Because the short script itself does not change when `scripts/cloud-setup.sh`, `scripts/.node-version`,
   or the committed lock change in the repository, such a change does not rebuild the cached snapshot
-  (only an edit to the environment's setup script or allowed hosts, or the roughly seven-day expiry,
+  (only an edit to the environment's setup script or allowed hosts, or the roughly two-day expiry,
   does). `setup:all` only requires Node.js 22.13.0 or newer, so it does not flag a session that still
   has the previous `scripts/.node-version`. After such a change (for example a design-system upgrade),
   either run `bash scripts/cloud-setup.sh` in the session (the same approach the guide gives for a
