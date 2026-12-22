@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「緩衝改成固定 AG `rowBuffer` 10」 sha:7d2ed183dc21
+ * @implements-reviewed 2026-12-22: 預掛緩衝加一段「停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5)」與「黏頂表頭蓋住的那幾列算進下方的緩衝」,由捲動成本閘 S4 數;捲過之後仍是 10,本檔都在捲動後才讀,判定不用改
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「不低於 consumer 的 overscan」 sha:7d2ed183dc21
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「**捲動中,捲動方向那一側也是 10 列**」 sha:7d2ed183dc21
  * @implements-reviewed 2026-12-20: 預掛緩衝「現況」把捲動方向那一側改回「捲動中,捲動方向那一側也是 10 列」(BL-709 ③,與 AG 相同);本檔 SCROLL_LEAD_ROW_BUFFER 跟著改成 10,A6 / A7 的判定式不變(lead 應為 max(緩衝, 捲動方向緩衝) = 10;A7 快的一面靠 trail=0 與慢的一面 trail=10 分開兩面),快的一面每步位移跟著常數變小

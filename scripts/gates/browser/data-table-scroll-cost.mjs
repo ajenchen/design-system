@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「虛擬捲動每一步**只准新掛載的列與它自己的副作用執行**,步前就存在的列與表頭不得有任何元件 render。」 sha:e40000e154e3
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5),開始捲的第一次重畫就把兩側補到 10」 sha:000000000000
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「首次渲染與排序後停住,可視窗下方多掛的列 ≤ 6」 sha:000000000000
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「拖曳中重算的列元素 0、表格元件函式每步 1 次(拖釘選欄 2 次:中段可用寬也變)、掛著的每一格每一步都和欄頭同寬」 sha:000000000000
+// @implements-reviewed 2026-12-22: 六之三加「用指標拖欄寬時,別的列不重畫」與「從畫面量回來的值沒變就不呼叫 setState」兩條,本檔加 S4 數;既有 R0–R6、S0–S3 的句子、門檻與量法都沒變
 // @implements-reviewed 2026-12-20: 六之三這版(BL-723 規格核對 N1)只在「做法」骨架帶節點數那句補「有置右 / 置中欄時各多一個群組」(色條改照欄的對齊);本檔不量節點數,判定不用改
 // @implements-reviewed 2026-12-19: 六之三這版(BL-731)只改「零空白不變條件」底下骨架底怎麼畫的說明:「做法」寫明新的結構(新句「一帶只能有一個 `<svg>`、線自己不帶 `transform`」),「已知殘留」補 2026-12-19 的更正(每塊磚的光柵成本與兩處換畫法)。骨架底的結構與位置由表格主閘 S1 守;本檔引的句子、門檻與量法都沒變,本檔判定不用改
 // @implements-reviewed 2026-12-13: 六之三這版(BL-011 第 1 步)只把「元素快取」那一條的 v8 寫法改成 v9(新字「`table.store.state`(v8 `table.getState()`)」);門檻、量法與零空白目的地都沒變,本檔判定不用改
@@ -89,13 +93,14 @@ const STATIC = process.env.DT_STATIC || join(REPO, 'storybook-static')
 const SELFTEST = process.argv.includes('--selftest')
 const KEY_SCROLL_STYLE_BUDGET = 300
 const BUDGET = SELFTEST
-  ? { attrPerRow: 0, nodesPerRow: 0, nodesBase: 0, commits: 0, gbcrFine: 0, touchedOld: 0, renderedHeader: 0, rowOpFresh: 0, keyScrollStyle: 0, restBuffer: 0, dragFresh: -1, dragRuns: 0, dragRunsPinned: 0 }
+  ? { attrPerRow: 0, nodesPerRow: 0, nodesBase: 0, commits: 0, gbcrFine: 0, touchedOld: 0, renderedHeader: 0, rowOpFresh: 0, commitHeader: -1, keyScrollStyle: 0, restBuffer: 0, dragFresh: -1, dragRuns: 0, dragRunsPinned: 0 }
   // 修後實測值 × 餘裕,見檔尾記錄。commits 是「固定版本的回歸預算」(Codex R6):實測 6.0–6.15/步 = 1 次虛擬捲動
   // + 5 次新列掛載副作用鏈(Radix Tooltip 觸發器 ref-state / Radix Checkbox button ref + useSize / RowDragHandle
   // portal / dnd droppable 註冊 + Popper anchor + Tag 摺疊量測 / Avatar 圖片載入),全部只碰新列,不是整表。
   // rowOpFresh(R6)= 一列的段數(左釘選 / 中間 / 右釘選):單列操作只准那一列的元素重算
+  // commitHeader(R6)= 送出一格編輯時表頭重畫的元件數:修後 0,修前每次把每個欄頭都重畫一遍
   // keyScrollStyle(S1)= 鍵盤捲一列時單次樣式重算的元素數上限:修後實測最多 55(換進來的那一列),修前每次 1532 以上(整張表)
-  : { attrPerRow: 2, nodesPerRow: 400, nodesBase: 8, commits: 8, gbcrFine: 12, touchedOld: 12, renderedHeader: 4, rowOpFresh: 3, keyScrollStyle: KEY_SCROLL_STYLE_BUDGET, restBuffer: 6, dragFresh: 0, dragRuns: 1.25, dragRunsPinned: 2.25 }
+  : { attrPerRow: 2, nodesPerRow: 400, nodesBase: 8, commits: 8, gbcrFine: 12, touchedOld: 12, renderedHeader: 4, rowOpFresh: 3, commitHeader: 0, keyScrollStyle: KEY_SCROLL_STYLE_BUDGET, restBuffer: 6, dragFresh: 0, dragRuns: 1.25, dragRunsPinned: 2.25 }
 // restBuffer(S4)= 停住沒捲過時可視窗下方多掛的列:元件預設 overscan 5 + 1(列高估算的捨入);dragFresh / dragRuns = 拖欄寬中重算的列元素 / 每步元件函式跑幾次(拖釘選欄多一次:中段可用寬真的變了)
 const SCROLL_BUFFER = 10 // 捲過之後每一側的緩衝(data-table.tsx AG_GRID_ROW_BUFFER)
 const STORIES = ['design-system-components-datatable-展示--roadmap-all-in-one', 'design-system-components-datatable-展示--virtual-scroll']
@@ -530,7 +535,10 @@ try {
       if (flat) {
         // 不按 End:macOS 的 Chromium 在文字欄位按 End 是把最近的捲動盒捲到底(編輯中的列被卸載),Linux 才是游標到行尾 —— 字打在哪裡不影響判定(只看格裡的字有沒有變)
         await page.mouse.click(flat.x, flat.y); await page.waitForTimeout(300); await page.keyboard.type('x'); await page.waitForTimeout(200)
+        // 同一次送出順便數表頭重畫了幾個元件(2026-12-22):資料陣列換了、可選列的內容沒換,表頭不該跟著重畫
+        await page.evaluate(() => { window.__rendered = {} })
         rowOp.commit = await freshAfter(() => page.keyboard.press('Enter'))
+        rowOp.commitHeader = await page.evaluate(() => ({ header: window.__rendered.header || 0, alive: Object.values(window.__rendered).some((n) => n > 0) }))
         rowOp.committed = await page.evaluate((c) => { const el = document.querySelector(`[data-cell-id="${CSS.escape(c.id)}"]`); return !!el && el.textContent !== c.text && !document.activeElement?.closest('input, textarea, [contenteditable="true"]') }, flat)
       }
       await page.mouse.move(2, 2)
@@ -578,6 +586,10 @@ try {
       if (v == null) { console.log(`⏭  ${short} R6 ${label}:這一則沒有可操作的對象,不適用`); continue }
       if (v === 0 || !did) { console.log(`✗ ${short} R6 ${label}:按了卻沒有任何列重算${did ? '' : '(畫面也沒有到預期的狀態:沒進編輯器 / 格裡的字沒變)'}—— ${INSTRUMENT_FAIL_MARKER} 沒按到(儀器失效),不當成通過`); failed++; continue }
       checks.push([`R6 單列操作只重畫那一列:${label},真的重算的列元素`, v, BUDGET.rowOpFresh, `${v} ≤ ${BUDGET.rowOpFresh}(一列的左 / 中 / 右三段)`])
+    }
+    if (rowOp?.commitHeader && rowOp.committed) {
+      if (!rowOp.commitHeader.alive) { console.log(`✗ ${short} R6 送出一格編輯:重畫計數器一個元件都沒數到 —— ${INSTRUMENT_FAIL_MARKER} 儀器失效`); failed++ }
+      else checks.push(['R6 送出一格編輯時表頭重畫的元件數(資料換了、可選的列沒換)', rowOp.commitHeader.header, BUDGET.commitHeader, `${rowOp.commitHeader.header} ≤ ${BUDGET.commitHeader}`])
     }
     if (r.changedPerStep === 0 && !SELFTEST) { console.log(`✗ ${short}:60px 步進沒有換列,量到的不是換列路徑(儀器對照失敗)`); failed++ }
     // 等不到穩態 = **儀器失效**,不是產品壞了。不得默默放行(那就是「沒量到當成沒發生」),
@@ -794,6 +806,14 @@ try {
       if (first.visible < 5) instrument(REST_STORY, `:S4 看得到的列只有 ${first.visible} 列 —— 沒量到一屏`)
       else {
         rest('首次渲染停住', first)
+        // 每一列自成一個堆疊層:一列裡的過場(勾選框變色)每個影格只重走那一列的繪製,不重走整條 lane
+        const layers = await page.evaluate(() => {
+          const rows = [...document.querySelectorAll('[data-datatable-rows] [data-row-index]')]
+          return { rows: rows.length, flat: rows.filter((r) => getComputedStyle(r.closest('[data-datatable-panel] > *')).isolation !== 'isolate').length }
+        })
+        const layersOk = layers.rows > 0 && layers.flat === 0
+        console.log(`${layersOk ? '✓' : '✗'} ${short} S4 每一列自成堆疊層:沒有自成一層的列段 ${layers.flat} / ${layers.rows}(要 0)`)
+        if (!layersOk) failed++
         const sortHead = await page.evaluate(() => { const h = document.querySelectorAll('[data-datatable-hscroll] [role="columnheader"][aria-sort]')[0]; if (!h) return null; const b = h.getBoundingClientRect(); return { x: b.left + 24, y: b.top + b.height / 2 } })
         const order = () => page.evaluate(() => [...document.querySelectorAll('[data-datatable-hscroll] [role="columnheader"]')].map((h) => h.getAttribute('aria-sort')).join())
         const before = await order()

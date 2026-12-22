@@ -20,6 +20,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「截斷必顯 `...`(禁硬裁無 ellipsis」 sha:5bde9dd067c2
 // @implements-reviewed 2026-12-20: 「**使用端自訂 cell**:沒設 `meta.type` 的欄,cell 回傳字串 / 數字 = 純文字,DataTable 照上面單行截斷 + 截斷才出提示(閘 I60:cell 寫成函式、回傳字串 / 數字的欄在較寬的字型下單行 + 省略號、滑過出完整值,BL-512);回傳 JSX 的,DataTable 不替它截斷(上一節」「bypass」「;回傳 JSX = 使用端自己排版),要截斷就三選一 —— 設 `meta.type`(交給該型別的 view 態元件)、用 root 匯出的 `useTruncated` hook 自組截斷 + 提示,或從 `@qijenchen/design-system` 匯入 `TruncatedText`。」已核對根出口。此次只修訂 TruncatedText 的匯入說明，I60 的純文字與 JSX 分流、截斷和提示判準不變。
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一帶只能有一個 `<svg>`、線自己不帶 `transform`」 sha:e40000e154e3
+// @implements-reviewed 2026-12-22: 六之三只加兩條做法與機械閘的 S4:「用指標拖欄寬時,別的列不重畫」、「從畫面量回來的值沒變就不呼叫 setState」、「停住時掛幾列、拖欄寬重畫幾次」,都由捲動成本閘 S4 數;本檔引的句子、門檻與量法都沒變,判定不用改
 // @implements-reviewed 2026-12-20: 六之三只改三處說明 —— 色條群組改成「每種對齊一個群組位移」(對齊 data-table.tsx 的 2–4 組)、兩處 AG 數字補「自建的同內容對照頁」與示範頁的套件出處;預算、判準與數字都沒動,本檔判定不用改
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」 sha:6176fe88b1f8
 // @implements-reviewed 2026-12-19: 上面兩條是這一版(BL-731)新宣告 —— S1 讀原始碼(函式體的 transform 只有兩個群組位移、<line> 不帶 transform)並量畫面(一帶一個 <svg>、線的 computed transform 是 none、每根色條的位置與寬對得上欄),守「一帶只能有一個 `<svg>`、線自己不帶 `transform`」;I28 量列區釘選面板的 background-image 是 none、實底上面疊的層數與顏色與表頭相同,守「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」
@@ -3660,14 +3661,14 @@ const loadRah = (d, switching = false) => loadStory(`${BASE}/iframe.html?id=${en
   const holds = (t) => /React\.useLayoutEffect\(\(\) => \{ syncSharedRowHeights\(true\) \}, \[syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey\]\)/.test(t)
     && (t.match(/attributeFilter: \['data-density', 'data-ui-size'\]/g) ?? []).length === 1
     && /setDensityEpoch\(\(n\) => n \+ 1\)/.test(t)
-    && /\}, \[estimateRowHeight, size, standardRowHeight, densityEpoch\]\)/.test(t)
+    && /\}, \[estimateRowHeight, size, standardRowHeight, densityEpoch, setTokenEstimate\]\)/.test(t)
   record('I15', '原始碼|三區等高全量重量依賴密度訊號(+ standardRowHeight / cellErrors / 產品宣告的額外內容 / 欄顯示 / 釘選 / 分配後欄寬),密度只有一支觀察者', holds(src))
   // 全量重量的依賴每拿掉一個鍵 = 一個對照組(同族判定表實測過的五種輸入 + 密度訊號;2026-12-02 協調者:一次性量測頁之外要有閘守)
   const FULL_DEPS = 'syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey'
   const withoutDep = (dep) => src.replace(`[${FULL_DEPS}]`, `[${FULL_DEPS.split(', ').filter((d) => d !== dep).join(', ')}]`)
   for (const [name, broken] of [
     ...['densityEpoch', 'standardRowHeight', 'cellErrorsKey', 'extraContentKey', 'columnVisibilityKey', 'columnPinningKey', 'resolvedWidthsKey'].map((dep) => [`全量重量拿掉 ${dep}`, withoutDep(dep)]),
-    ['估計值重讀拿掉密度訊號', src.replace('}, [estimateRowHeight, size, standardRowHeight, densityEpoch])', '}, [estimateRowHeight, size, standardRowHeight])')],
+    ['估計值重讀拿掉密度訊號', src.replace('}, [estimateRowHeight, size, standardRowHeight, densityEpoch, setTokenEstimate])', '}, [estimateRowHeight, size, standardRowHeight, setTokenEstimate])')],
   ]) record('I15', `原始碼對照組|${name}後規則式必須不成立`, broken !== src && !holds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
 /* I15 續 2(2026-12-02,BL-176 同族):掛載後執行期改四種輸入,多區自動行高表照樣三區等高、而且 = 三區自然高度的最大值(±0.5)。

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標竿:AG Grid Community 37.0.0(單一標竿,2026-12-13;https://github.com/ag-grid/ag-grid/tree/release-37.0.0) 「37.0.0 的結構是單一捲動盒」 sha:8dea3873707b
+ * @implements-reviewed 2026-12-22: 標竿這段只在緩衝那句補「停住、還沒捲過的內容只掛預設 5」;單一捲動盒與釘選 lane 的句子沒變,判定不用改
  * @implements-reviewed 2026-12-20: 差異表「捲動機制」列最後一格補 r5 最後一輪的結果(新字「2026-12-20 最後一輪(r5)15 格達標 10 格」);「37.0.0 的結構是單一捲動盒」沒動,本檔判定(錯位幀數)不用改
  * @implements-reviewed 2026-12-20: 同日差異表「捲動機制」那一句再改成「15 格達標 11 格(滑鼠滾輪快捲的表身露白面積已到;它的輸入延遲照輪替重量也到),沒到的 4 格」(規格核對 N2);「37.0.0 的結構是單一捲動盒」沒動,本檔判定(錯位幀數)不用改
  * @implements-reviewed 2026-12-20: 差異表「捲動機制」第 (3) 點改成「2026-12-20 起與 AG 相同,上下對稱 10 列」(BL-709 ③);「37.0.0 的結構是單一捲動盒」沒動,本檔判定(錯位幀數)不用改

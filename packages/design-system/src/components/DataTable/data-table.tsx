@@ -5432,11 +5432,14 @@ function DataTableInner<TData extends RowData>(
   }, [visibleRowIdsKey, enabled, preserveSelectionOnFilter, visibleRowIdsSet, setSelection])
 
   // Visible 可選 row IDs(扣除 disabled)
+  // 內容沒變就沿用上一個陣列(2026-12-22):它是表頭快取的依賴,而送出一格編輯、產品每次重畫都傳新的行內 isRowSelectable
+  // 都會讓它換身分 —— 照身分比 = 整列表頭跟著重畫。
+  const selectableVisibleIdsRef = React.useRef<string[]>([])
   const selectableVisibleIds = React.useMemo(() => {
-    if (!enabled) return [] as string[]
-    return rows
-      .filter(r => !isRowSelectable || isRowSelectable(r.original))
-      .map(r => r.id)
+    const next: string[] = []
+    if (enabled) for (const r of rows) if (!isRowSelectable || isRowSelectable(r.original)) next.push(r.id)
+    const prev = selectableVisibleIdsRef.current
+    return prev.length === next.length && prev.every((id, i) => id === next[i]) ? prev : (selectableVisibleIdsRef.current = next)
   }, [rows, enabled, isRowSelectable])
 
   // Union-aware「某列是否選取」+ 計數(include = ids 內;all = 不在 excluded 內)
@@ -6741,7 +6744,9 @@ function DataTableInner<TData extends RowData>(
             data-index={useVirtual ? vr.index : undefined}
             ref={side === 'center' && useVirtual && rows[vr.index].id !== activeDragId ? virtualizer.measureElement : undefined}
             className={cn('w-full', useVirtual && 'absolute left-0')}
-            style={useVirtual ? { top: vr.start } : undefined}
+            // 每一列自成一個堆疊層(2026-12-22):瀏覽器重畫時沒變的列整段沿用上次畫好的,只重走變了的那一列 —— 勾選框變色這種過場每個影格
+            // 都要重畫一次,沒有它就每次重走整條 lane。編輯中的列不設:編輯格的 z-10 要疊得過相鄰的列。
+            style={useVirtual ? { top: vr.start, isolation: editingRowIndexes.includes(vr.index) ? undefined : 'isolate' } : undefined}
           >
             {out.get(vr.index)}
           </div>
