@@ -84,7 +84,7 @@ import { FROZEN_LIST_DUE_KEY, judgeDue, locateList, splitListId } from './frozen
 import { parseNameStatusZ, splitNulPaths } from './git-nul-paths.mjs'
 import { createGitPathReader } from './git-path-at-rev.mjs'
 import { PLACE_LABEL, PLACEMENT_BLIND, placementFindings } from './check-placement.mjs'
-import { corpusTextsFrom, deferrals, reasonOf, scheduledVersionLabel, versionNumber } from './schedule-deferral.mjs'
+import { USER_ITEM_KINDS, corpusTextsFrom, deferrals, reasonOf, scheduledVersionLabel, versionNumber } from './schedule-deferral.mjs'
 // release-orchestrator.mjs 從這裡一併匯入(不在它檔頭另加一行:那支檔被其他檔以行號引用,加行會讓引用移位)
 export { readFailureClassCoverage } from './failure-class-coverage.mjs'
 export { parseCandidateRecord } from './consumer-exemptions.mjs'
@@ -2085,7 +2085,7 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   {
     const previous = tagDates?.filter((tag) => !version || compareVersions(tag.version, version) < 0).at(-1) ?? null
     const at = previous ? git(['log', '-1', '--format=%cI', `v${previous.version}`]) : null
-    health.progress = versionProgress({ version, backlogItems, ledger, releasedAt: at?.ok ? String(at.stdout).trim() : null, handins: health.handins, ciRedUnread: health.ciRedUnread, now })
+    health.progress = versionProgress({ version, backlogItems, ledger, releasedAt: at?.ok ? String(at.stdout).trim() : null, spans: version ? readReleaseCadence({ git, tags: tagDates, version }) : null, handins: health.handins, ciRedUnread: health.ciRedUnread, now })
     health.hookLoadLines = formatHookLoadLines(ledger?.merges, version)
   }
   health.findings = defenseFindings(health, backlogItems)
@@ -3230,12 +3230,63 @@ export function handinsAwaitingReview({ folders, ledger = null, version = null }
   return { ok: true, waiting: waiting.sort((a, b) => a.handedInAt.localeCompare(b.handedInAt)) }
 }
 /**
+ * 交付節奏的 git 讀數(git 注入;BL-313):tags = 由舊到新的 { version }。current / previous 各讀「再上一版標籤..這一版(沒標籤 = HEAD)」的 commit 數
+ * (含合併 / 不含合併)與兩端時間。整段每一筆都是「…(#PR)」= 合進主線時壓過,數字比不了分支上的 commit → squashed。讀不到的欄是 null + reason,不當 0。
+ */
+export function readReleaseCadence({ git, tags, version }) {
+  const out = (args) => { const read = git(args); return read?.ok ? String(read.stdout).trim() : null }
+  const known = (Array.isArray(tags) ? tags : []).map((tag) => tag.version)
+  const older = known.filter((name) => compareVersions(name, version) < 0).sort(compareVersions)
+  const time = (name) => (name ? out(['log', '-1', '--format=%cI', `v${name}`]) : null)
+  const span = (name, from, to) => {
+    if (!from) return { version: name, from: null, since: null, until: null, commits: null, noMerges: null, reason: '讀不到前一版的標籤,淺複製或沒抓標籤' }
+    const range = `v${from}..${to}`
+    const [commits, noMerges] = [[], ['--no-merges']].map((flags) => { const text = out(['rev-list', '--count', ...flags, range]); return /^\d+$/.test(text ?? '') ? Number(text) : null })
+    const subjects = commits > 0 && commits <= 50 ? out(['log', '--format=%s', range])?.split('\n') ?? [] : []
+    const squashed = subjects.length > 0 && subjects.every((subject) => /\(#\d+\)$/.test(subject))
+    return { version: name, from, since: time(from), until: to === 'HEAD' ? null : time(name), commits, noMerges, squashed, ...(commits === null ? { reason: `git 讀不到 ${range}` } : {}) }
+  }
+  const [before, last] = older.slice(-2).length === 2 ? older.slice(-2) : [null, older.at(-1) ?? null]
+  return { current: span(version, last, known.includes(version) ? `v${version}` : 'HEAD'), previous: last ? span(last, before, `v${last}`) : null }
+}
+/** 一版的交付節奏(純函式;BL-313;只印不擋、不設門檻):span = readReleaseCadence 的一格。沒發布的算到 now。綠的比例 = success ÷(success + failure),取消另列。 */
+export function releaseCadence({ span, version, backlogItems, ledger, now = new Date() }) {
+  const DAY = 86_400_000
+  const end = span?.until ? Date.parse(span.until) : now.getTime()
+  const since = Date.parse(span?.since ?? '')
+  const reads = ledger.merges.filter((merge) => merge?.version === version).map((merge) => merge.ci?.firstReadback ?? null)
+  const count = (value) => reads.filter((read) => read === value).length
+  const [green, red] = [count('success'), count('failure')]
+  const shipped = backlogItems.filter((item) => item?.status === 'done' && item.doneRef === version && USER_ITEM_KINDS.has(item.kind))
+  const lead = shipped.map((item) => ({ id: item.id, on: itemReceivedOn(item) })).filter((item) => item.on)
+    .map((item) => ({ id: item.id, days: Math.max(0, Math.floor((end - Date.parse(item.on)) / DAY)) })).sort((a, b) => b.days - a.days)
+  return {
+    version, released: Boolean(span?.until), commits: span?.commits ?? null, noMerges: span?.noMerges ?? null, squashed: Boolean(span?.squashed), reason: span?.reason ?? null,
+    days: Number.isFinite(since) ? Math.round((end - since) / DAY * 10) / 10 : null,
+    firstRead: { green, judged: green + red, percent: green + red ? Math.round(green / (green + red) * 100) : null, cancelled: count('cancelled'), unread: reads.length - green - red - count('cancelled') },
+    lead: { items: lead.length, medianDays: median(lead.map((item) => item.days)), longest: lead[0] ?? null, undated: shipped.length - lead.length },
+  }
+}
+export function formatReleaseCadenceLines(cadence) {
+  if (!cadence) return []
+  const { current, previous } = cadence
+  const commits = (row) => (!row ? '沒有紀錄' : row.commits === null ? `量不到(${row.reason ?? '沒有讀回'})` : row.squashed ? `比不了(合進主線時壓成 ${row.commits} 筆)` : `${row.commits} 個(扣掉合併 ${row.noMerges ?? '量不到'})`)
+  const days = (row) => (!row ? '沒有紀錄' : row.days === null ? `量不到(${row.reason ?? '讀不到標籤時間'})` : `${row.days} 天`)
+  const green = (row) => (!row || (!row.firstRead.judged && !row.firstRead.cancelled && !row.firstRead.unread) ? '沒有紀錄' : `${row.firstRead.judged ? `${row.firstRead.green} ÷ ${row.firstRead.judged} = ${row.firstRead.percent}%` : '量不到(沒有讀到綠或紅)'}${row.firstRead.cancelled ? `,另取消 ${row.firstRead.cancelled}` : ''}${row.firstRead.unread ? `,沒讀回 ${row.firstRead.unread}` : ''}`)
+  const lead = (row) => (!row || !(row.lead.items + row.lead.undated) ? '沒有紀錄' : row.lead.items ? `中位 ${row.lead.medianDays} 天、最久 ${row.lead.longest.id} ${row.lead.longest.days} 天${row.lead.undated ? `(另 ${row.lead.undated} 項日期量不到)` : ''}` : '量不到(都沒有收到的日期)')
+  const last = previous ? `上一版 ${previous.version}` : '上一版'
+  return [
+    `      交付節奏:累積 commit ${commits(current)},${last} ${commits(previous)};距前一版 ${days(current)}${current.released ? '' : '(還沒發布,算到現在)'},${last} ${days(previous)}`,
+    `      CI 第一次讀回就綠 ${green(current)},${last} ${green(previous)};使用者交代、已做完的項從登記到發布${current.released ? '' : '(還沒發布,算到現在)'}:${lead(current)},${last} ${lead(previous)}`,
+  ]
+}
+/**
  * 這一版走到哪(純函式;G-09;只印不擋)。全部從既有資料算,不多要人填:releasedAt = 上一版 tag 的時間;待辦正本(排這一版的 = scheduledVersionLabel、
  * 做完的 = doneRef);合回點帳本;health.handins / ciRedUnread。四段:等使用者 = 未結又要 user 決定的;等實作 = 其餘未結;
  * 等核對 = 交件沒派核對 + 每包最後一次合回沒有核對結果;等 CI = 最後一筆合回點那一輪還沒跑完,或這條分支最新一次推送還在跑。卡在哪 = 實作 → 核對 → CI → 使用者
  * 第一個不是 0 的(後段等前段)。推估 = 未結 ÷(這一版做完的 ÷ 天數):照過去速度外推,不含等 CI 與等使用者,不是承諾。
  */
-export function versionProgress({ version, backlogItems, ledger, releasedAt, handins = null, ciRedUnread: ci = null, now = new Date() }) {
+export function versionProgress({ version, backlogItems, ledger, releasedAt, spans = null, handins = null, ciRedUnread: ci = null, now = new Date() }) {
   if (!version || !Array.isArray(backlogItems) || !Array.isArray(ledger?.merges)) return { ok: false, reason: '待辦正本、合回點帳本或版號讀不到' }
   const DAY = 86_400_000
   const round = (value) => Math.round(value * 10) / 10
@@ -3258,8 +3309,9 @@ export function versionProgress({ version, backlogItems, ledger, releasedAt, han
     ok: true, version, days, open: open.length, done, stages, at: ['implement', 'review', 'ci', 'user'].find((key) => stages[key]) ?? null, userItems: user.map((item) => item.id),
     asked: { medianDays: median(asked.map((item) => item.days)), oldest: asked[0] ?? null, undated: open.length - asked.length },
     slowest: timed.slice(0, 3).map((pkg) => ({ name: pkg.name, hours: round(pkg.wall / 60) })), untimed: packages.length - timed.length,
-    ci: { merges: merges.length, firstGreen: merges.filter((merge) => merge.ci?.firstReadback === 'success').length, waitHours: ciRows.length ? round(ciRows.reduce((sum, merge) => sum + merge.ci.rounds * merge.ciCost.after.wallMinutes, 0) / 60) : null, cancelled: merges.filter((merge) => merge.ci?.roundsRead?.state === 'cancelled').length, unmeasured: merges.filter((merge) => !ciRows.includes(merge) && merge.ci?.roundsRead?.state !== 'cancelled').length },
+    ci: { merges: merges.length, waitHours: ciRows.length ? round(ciRows.reduce((sum, merge) => sum + merge.ci.rounds * merge.ciCost.after.wallMinutes, 0) / 60) : null, cancelled: merges.filter((merge) => merge.ci?.roundsRead?.state === 'cancelled').length, unmeasured: merges.filter((merge) => !ciRows.includes(merge) && merge.ci?.roundsRead?.state !== 'cancelled').length },
     etaDays: perDay && open.length ? round(open.length / perDay) : null,
+    cadence: spans ? { current: releaseCadence({ span: spans.current, version, backlogItems, ledger, now }), previous: spans.previous ? releaseCadence({ span: spans.previous, version: spans.previous.version, backlogItems, ledger, now }) : null } : null,
   }
 }
 export function formatVersionProgressLines(progress) {
@@ -3271,7 +3323,8 @@ export function formatVersionProgressLines(progress) {
   return [
     `   ⓘ 這一版走到哪(${progress.version}):上一版發布後第 ${n(progress.days)} 天,做完 ${progress.done} 項、還有 ${progress.open} 項;現在卡在${progress.at ? label[progress.at] : '沒有未結的,可以收尾'}(等實作 ${stages.implement} 項、等核對 ${stages.review} 包、等 CI ${stages.ci} 輪、等使用者 ${stages.user} 項${progress.userItems.length ? `:${progress.userItems.join('、')}` : ''})`,
     `      未結的從提出到現在:中位 ${n(asked.medianDays, ' 天')}${asked.oldest ? `、最久 ${asked.oldest.id} ${asked.oldest.days} 天` : ''}${asked.undated ? `、提出日期量不到 ${asked.undated} 項` : ''};最久的三包(含暫停):${progress.slowest.length ? progress.slowest.map((pkg) => `${pkg.name} ${pkg.hours} 小時`).join('、') : '量不到'}${progress.untimed ? `(另 ${progress.untimed} 包沒有時間,可能更久)` : ''}`,
-    `      為什麼久:合回 ${ci.merges} 次、CI 首輪綠 ${ci.firstGreen} 次、等 CI 合計至少 ${n(ci.waitHours, ' 小時')}、被下一次推送取消 ${ci.cancelled} 次${ci.unmeasured ? `(另 ${ci.unmeasured} 次量不到沒加)` : ''};照這一版到現在的速度,未結的還要約 ${progress.open ? n(progress.etaDays, ' 天') : '0 天'}(推估,不含等 CI 與等使用者)`,
+    `      為什麼久:合回 ${ci.merges} 次、等 CI 合計至少 ${n(ci.waitHours, ' 小時')}(沒加的:整輪被下一次推送取消 ${ci.cancelled} 次、量不到 ${ci.unmeasured} 次);照這一版到現在的速度,未結的還要約 ${progress.open ? n(progress.etaDays, ' 天') : '0 天'}(推估,不含等 CI 與等使用者)`,
+    ...formatReleaseCadenceLines(progress.cadence),
   ]
 }
 /** 每個工作樹的 tmp/merge<版>/<包>/ 底下有哪些檔(只看一層;沒有 tmp/merge* = 空清單)。 */
