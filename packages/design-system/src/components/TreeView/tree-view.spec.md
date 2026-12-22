@@ -72,7 +72,7 @@ TreeView 本身負責四件事:
 ```
 
 - `TreeView`:外層容器,`role="treegrid"`,管理 expand state + 唯一的 Tab 停靠點 + keyboard
-- `TreeItem`:唯一的 node 元件。**有 children = expandable,沒有 = leaf**。條件渲染沒成立的(`false` / `null` / 只包著它們的 Fragment)不算有 children。**清得空的資料夾用 `expandable` 宣告**:一個子項都沒有時照樣有展開箭頭、收得下拖進來或搬進來的東西;沒宣告的照 children 判(user 2026-12-22 拍板)。DOM 是「無角色的 node 容器 → 一列 `role="row"`(主格 `gridcell` + 有按鈕時的動作格 `gridcell`)→ 子項容器」:樹狀表格的列只能擁有格、不能包住子列,所以層級 / 展開 / 選取屬性都在 `row` 上(見「ARIA」)
+- `TreeItem`:唯一的 node 元件。**有 children = expandable,沒有 = leaf**。條件渲染沒成立的(`false` / `null` / 只包著它們的 Fragment)不算有 children。清得空的資料夾用 `acceptsChildren` 宣告(見「Drag and Drop」)。DOM 是「無角色的 node 容器 → 一列 `role="row"`(主格 `gridcell` + 有按鈕時的動作格 `gridcell`)→ 子項容器」:樹狀表格的列只能擁有格、不能包住子列,所以層級 / 展開 / 選取屬性都在 `row` 上(見「ARIA」)
 
 ---
 
@@ -82,7 +82,7 @@ TreeView 本身負責四件事:
 
 | Slot | 說明 | 存在條件 |
 |---|---|---|
-| **indent** | `paddingLeft = depth × indentStep` | depth > 0 |
+| **indent** | `paddingLeft = 樹的左右內距 + depth × indentStep` | depth > 0 |
 | **chevron** | 共用行內小按鈕 `ItemInlineActionButton` + `ChevronRight`(展開時 `rotate-90` transition,見「動畫」)| 有 children |
 | **chevron placeholder** | 等寬空白,確保同層 leaf label 對齊 | 沒 children(每個 leaf 無條件留等寬空白,不檢查 siblings)|
 | **icon** | `LucideIcon`,跟 label 同色(內容 icon) | 可選 |
@@ -112,7 +112,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover
 
 ## Node 高度
 
-單行高度 = `field-height`(對齊 Button / Input / MenuItem),`py = calc((field-height - 1lh) / 2)` — 與 MenuItem / SelectionItem 同公式。多行 label 罕見,padding 不變自然撐高。
+單行高度 = `field-height`(對齊 Button / Input / MenuItem),`py = calc((field-height - 1lh) / 2)` — 與 MenuItem / SelectionItem 同公式。標籤一律單行;放不下就截斷,截斷時滑過出完整名稱(`TruncatedText`)。
 
 ---
 
@@ -142,7 +142,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover
   - **Row 不套 `bg-neutral-selected`**(該 token 保留給 single mode 補無 checkbox 的視覺信號)
   - **Text 也不變 `text-foreground`**(已有 checkbox 強信號,text 變色會雙重 noise)→ 維持 `text-fg-secondary` muted
   - 對齊 cite:`menu-item.tsx` `MenuItem` 的 `selected && 'bg-neutral-selected'`(MenuItem selected → bg only)+ `select-menu.tsx` option render `checkbox={multiple}` / `selected={!multiple && …}`(SelectMenu multi → checkbox only)
-- API:`selectionMode="multiple"` 自動 render checkbox;consumer 傳 `checkbox={<Checkbox/>}` 可 override(parent-child cascade 等 advanced 場景)
+- **預設各列獨立**:勾父項不會勾子項。勾上層代表整包時(權限、匯出範圍)由產品算好 `selectedIds`,並傳半選的 `checkbox={<Checkbox/>}`
 - 多選互動:點擊逐項 toggle(`handleRowClick` → `select(id)`;**不支援** `Shift+Click` 範圍選取 / `Ctrl/Cmd+Click` 修飾鍵切換——`handleRowClick` 不讀 `shiftKey/metaKey/ctrlKey`)/ `aria-multiselectable="true"` 在 TreeView 上
 
 ### 視覺信號 SSOT 對照表(single vs multi)
@@ -297,7 +297,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover
 | `Cmd/Ctrl+Shift+→` | 重排:移入上一個 sibling(需為 folder;收合時自動展開) |
 | `Cmd/Ctrl+Shift+←` | 重排:移出,成為 parent 的下一個 sibling |
 
-**列被刪掉時焦點接力**(2026-09-29,待辦總帳 N46「刪除 / 消失後焦點去下一項」):consumer 從資料裡拿掉節點時,焦點若在那一列(或它的按鈕)上,接力到畫面順序的**下一個可見列**(可能是下一個頂層節點);沒有下一列 → **上一個可見列**(可能就是父節點);禁止掉到 `body`。落點順序同 `../FileUpload/file-upload.spec.md`「移除焦點」(下一個 → 上一個 → 擁有者)。收合中的分支不算候選(整段子樹一起卸載,落點是收合的那個父節點)。實作 = `tree-view.tsx` TreeItem 的 layout-effect cleanup(節點拆掉前鄰列都還在);驗證 = `tree-view.stories.tsx`「刪除後焦點接力」(play 實刪四次)。
+**列被刪掉時焦點接力**(2026-09-29,待辦總帳 N46「刪除 / 消失後焦點去下一項」):consumer 從資料裡拿掉節點時,焦點若在那一列(或它的按鈕)上,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」,以畫面順序的可見列計(下一個可能是頂層節點、上一個可能就是父節點)。收合中的分支不算候選(整段子樹一起卸載,落點是收合的那個父節點)。實作 = `tree-view.tsx` TreeItem 的 layout-effect cleanup(節點拆掉前鄰列都還在);驗證 = `tree-view.stories.tsx`「刪除後焦點接力」(play 實刪四次)。
 
 焦點在**列上的按鈕**上:
 
@@ -351,17 +351,17 @@ TreeItem row 有 5 種狀態:default / hover / focused(鍵盤) / selected / disa
 
 ## Icon 一致性原則
 
-**有用 icon 就全面用,否則考慮 tree guide。**
+**有用 icon 就全面用,否則全部不用。**
 
 | 策略 | 適用 | 視覺效果 |
 |---|---|---|
 | **全 icon** | node 有明確的類型差異(folder/file、page type) | icon 是層級的主要視覺指引,每個 node 一眼可辨識 |
-| **全無 icon** | node 類型單一(全部是「頁面」或「步驟」),不需要類型區分 | 靠 indent + chevron 表達層級;深層考慮開 tree guide |
+| **全無 icon** | node 類型單一(全部是「頁面」或「步驟」),不需要類型區分 | 靠 indent + chevron 表達層級 |
 | ❌ **混用** | — | icon 無自動佔位(見「佔位規則」),有 icon / 無 icon 的 node label 起始位置直接錯開 |
 
 步驟結果不是類型 icon,不放列首(放列尾,見「步驟結果」):只有部分列有結果,放列首就成了本表禁止的混用。
 
-Chevron placeholder 只保證 chevron 欄對齊;icon 無自動佔位,混用時「有圖 / 無圖」的 label 起點與視覺節奏都不一致。如果確實有些 node 沒有合適的 icon,寧可全部不用 icon + 開 tree guide,也不要混用。
+Chevron placeholder 只保證 chevron 欄對齊;icon 無自動佔位,混用時「有圖 / 無圖」的 label 起點與視覺節奏都不一致。如果確實有些 node 沒有合適的 icon,寧可全部不用 icon,也不要混用。
 
 ---
 
@@ -417,7 +417,7 @@ TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]`
 - **⋯ (more menu)**:所有 node 統一有,menu 內容由 consumer 依 node type 動態(rename / delete / duplicate)。開了拖曳時 ⋯ 裡另有搬移項,沒有自己動作的列由 DS 補 ⋯(見「點得到的替代路徑」)
 - **1 個 shortcut**(如 ＋ 新增子頁):每一列都有才放在列上,只有某些 type 能用 → 收進 ⋯(2026-12-06 前是「只支援的 type 有,但同 type 統一」,資料夾有 ＋、檔案沒有 = 同一棵樹滑過有的列多一顆)
 - **最多 2 個 hover action**(⋯ 必有 + 最多 1 shortcut),超過 → 全塞 ⋯ menu
-- **狀態 toggle**(visibility eye / lock):永遠可見,不放 `actions` slot(理由同上述 item-anatomy 那一段「狀態型按鈕一律常駐」)
+- **狀態 toggle**(visibility eye / lock):永遠可見:這一列設 `actionsReveal={false}`,同列的 ⋯ 一起常駐(理由同上述 item-anatomy 那一段「狀態型按鈕一律常駐」)
 
 ### Inline action 視覺 + API
 
@@ -432,9 +432,9 @@ Icon 尺寸跟 size tier(sm/md=16, lg=20);色 `fg-muted` → hover `fg-secondary
 `draggable` prop 啟用後整列可拖(無 grip handle,整列就是把手),`PointerSensor` 移動超過 `lib/drag-visual.ts` 的 `DRAG_ACTIVATION_DISTANCE_PX` 才算拖曳,區分 click / drag。
 
 **互動模型**:
-- **X+Y 雙軸偵測**:Y 軸定位置(上 25% = before / 中 50% = inside / 下 25% = after);X 軸定 nesting 深度(滑鼠 X 相對 tree 左邊界 / `indentStep` = level)
+- **X+Y 雙軸偵測**:Y 軸定位置(收子項的列:上 25% = before / 中 50% = inside / 下 25% = after;不收子項的列:上下各半,沒有 inside);X 軸定 nesting 深度(滑鼠 X 相對 tree 左邊界 / `indentStep` = level)
 - **落點 = 指標底下、看得見的那一列**:被捲動容器裁掉的列不當落點(拖到容器外放開 = 不搬);指標不在任何一列上時看拖影蓋到哪一列,一樣要看得見。位置隨指標每一步重算,指示線、播報、`onDragEnd` 三者同一個目標(BL-178)
-- **Drop position 三種**:`before` / `after`(同層上下)、`inside`(成為子 node)
+- **Drop position 三種**:`before` / `after`(同層上下)、`inside`(成為子 node;有子項的列,或宣告 `acceptsChildren` 的空資料夾 —— user 2026-12-22「09-011照你建議」)
 - **X 軸邏輯**:指標 ≤ folder 深度 → `after`;> folder 深度 → `inside`;leaf `after` 若指標較淺自動升到 parent 的 `after`
 - **Auto-expand**:拖曳停留收合 folder 500ms → 自動展開(拖到深層不必先放手去展開);離開或結束取消計時
 - **依賴**:`@dnd-kit/core`(`useDraggable` + `useDroppable` + `DragOverlay`);state 由 consumer `onDragEnd({sourceId, targetId, position})` callback 自行更新
@@ -451,7 +451,7 @@ Icon 尺寸跟 size tier(sm/md=16, lg=20);色 `fg-muted` → hover `fg-secondary
 |---|---|---|
 | `Cmd/Ctrl+Shift+↑` | 同層上移(整個子樹一起動) | `{sourceId, targetId: prevSibling, position: 'before'}` |
 | `Cmd/Ctrl+Shift+↓` | 同層下移(跳過 sibling 的子樹,不會鑽進去) | `{sourceId, targetId: nextSibling, position: 'after'}` |
-| `Cmd/Ctrl+Shift+→` | 移入上一個 sibling(需為 folder;collapsed 時自動展開——pointer 500ms hover auto-expand 的鍵盤對應物) | `{sourceId, targetId: prevSibling, position: 'inside'}` |
+| `Cmd/Ctrl+Shift+→` | 移入上一個 sibling(需為 folder,含宣告 `acceptsChildren` 的空資料夾;collapsed 時自動展開——pointer 500ms hover auto-expand 的鍵盤對應物) | `{sourceId, targetId: prevSibling, position: 'inside'}` |
 | `Cmd/Ctrl+Shift+←` | 移出,成為 parent 的下一個 sibling | `{sourceId, targetId: parentId, position: 'after'}` |
 
 - **契約同 pointer**:同一個 `onDragEnd` + `TreeDragEndEvent`,consumer API 零改動。**頻率差異**:pointer 一手勢一次、keyboard 每步一次——有伺服器持久化的 consumer 建議 optimistic update(不建議 debounce batch,會破壞每按即 commit 語意)。
@@ -495,7 +495,6 @@ Icon 尺寸跟 size tier(sm/md=16, lg=20);色 `fg-muted` → hover `fg-secondary
 
 Checkbox 位於 chevron 之後、indicator / icon / label 之前（`tree-view.tsx` render 順序:chevron → checkbox → indicator / icon → label,見 tsx 內「Checkbox 在 icon 前」註解）。對齊 SelectMenu 多選 checkbox 慣例。
 
-單選模式不需要 checkbox——用 `bg-neutral-selected` 背景色表達選中。
 
 ---
 
@@ -521,12 +520,16 @@ TreeItem props slots(consumer 決定 node 視覺):
 | Prop | 型別 | 說明 |
 |---|---|---|
 | `icon` | `LucideIcon` | 左側 icon(chevron 之後) |
-| `label` | `ReactNode` | 主要文字(必填) |
+| `label` | `ReactNode` | 主要文字(必填);永遠看得到的計數也放在這裡面 |
 | `inlineActions` | `InlineActionConfig[]` | 右側 inline actions,詳見 `item-anatomy.spec.md` |
 | `actionsReveal` | `false \| "hover"` | 預設 `"hover"`,`false` 常駐 |
+| `inlineActionsSlot` | `ReactNode` | 右側動作要自己組時(例:掛選單) |
+| `checkbox` | `ReactNode` | 換掉多選樹內建的勾選框,見「Checkbox(多選模式)」 |
+| `disabled` | `boolean` | 停用這一列 |
+| `id` | `string` | 這一列的識別;選取、展開、拖曳都用它 |
 | `indicator` | `ReactNode` | 取代 **icon** 位置(chevron 永存),consumer 自訂的前方記號。**步驟結果不走這裡**,用下面的 `status`(本列舊寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)|
+| `acceptsChildren` | `boolean`(預設 `false`)| 沒有 `children` 的列也收子項(空資料夾);不畫展開箭頭 |
 | `selectable` | `boolean`(預設 `true`)| `false` = 這一列不能被選。步驟導覽樹的**沒有自己頁面的大步驟**(見「步驟導覽樹」);只用在有子步驟的列 |
-| `expandable` | `boolean`(預設 `false`)| 宣告這一列是資料夾,空著也是(見「結構」)。各家也由使用端宣告:rc-tree 5.13.1 `lib/TreeNode.js:172` `isLeaf === false`、react-aria-components 1.13.0 `src/Tree.tsx:513` `hasChildItems`、VS Code 樹項目 `collapsibleState` |
 | `status` | `'completed' \| 'error'` | 步驟導覽樹:這一列**自己那一頁**的結果;不給 = 還沒有結果(不畫)。只給有自己頁面的列(見「步驟結果」)。與 FileItem `status` 同一組字(`ds-canonical/references/props-naming.md`「lifecycle」那一族)|
 
 **情境消費範例**(Sidebar nav / File browser / Stepper)由 stories.tsx 承載,不在本 spec 重複貼 code。列的 ⋯ 搬移項(TreeView `moveActions`、`TreeItemMoveItems`)→「點得到的替代路徑」。
@@ -581,7 +584,7 @@ TreeView 真實展示需要**多層巢狀結構**才有意義(單節點無法體
 
 **Keyboard 行為**(`tree-view.tsx` handleKeyDownCapture → 共用純函式 `../../lib/roving-list-keyboard.ts` `resolveRovingKey`):完整按鍵表見「鍵盤導覽」段,此處不重複。
 
-**Focus**:**列上的 roving tabindex、真 DOM 焦點**(2026-09-25 取代原本的 `aria-activedescendant` 虛擬焦點:`→` 要把焦點真的交給列裡的按鈕、`←` 再交回列,列若維持虛擬焦點,同一棵樹就有兩種焦點模型)。停靠點那一列 `tabIndex=0`,其餘 `-1`;容器不可聚焦。焦點框 = 列自己的 `focus-visible:focus-ring-inset`(瀏覽器 `:focus-visible` 決定畫不畫:滑鼠點列不畫、鍵盤畫;與 Sidebar 選單鈕同寫法);焦點在列上的按鈕時由按鈕自己畫框,列不再多畫。點列上的按鈕時焦點留在按鈕;點列的其他地方或展開箭頭時焦點給列。**無** focus trap、**無** focus restoration(樹不是浮層);唯一的「還焦點」是鍵盤重排後還給被移動的列(見「鍵盤重排」)。
+**Focus**:**列上的 roving tabindex、真 DOM 焦點**(2026-09-25 取代原本的 `aria-activedescendant` 虛擬焦點:`→` 要把焦點真的交給列裡的按鈕、`←` 再交回列,列若維持虛擬焦點,同一棵樹就有兩種焦點模型)。停靠點那一列 `tabIndex=0`,其餘 `-1`;容器不可聚焦。焦點框 = 列自己的 `focus-visible:focus-ring-inset`(瀏覽器 `:focus-visible` 決定畫不畫:滑鼠點列不畫、鍵盤畫;與 Sidebar 選單鈕同寫法);焦點在列上的按鈕時由按鈕自己畫框,列不再多畫。點列上的按鈕時焦點留在按鈕;點列的其他地方或展開箭頭時焦點給列。**無** focus trap、**無** focus restoration(樹不是浮層);焦點只在四種情況由元件移動:鍵盤重排(見「鍵盤重排」)、從 ⋯ 選單搬移(見「點得到的替代路徑」)、點大步驟跟到第一個子步驟(見「步驟導覽樹」)、握著焦點的列被移除時接力到下一個可見列。
 
 **「單一 Tab 停靠點」包含列上的按鈕**:auto-render checkbox 與 consumer 傳入的 `checkbox` element 由 TreeItem 正規化為 `aria-hidden` + `tabIndex={-1}`(只鏡像列的 `aria-selected`);`inlineActions` / `inlineActionsSlot` 裡每一個可聚焦元素也都是 `tabIndex={-1}`,只能用 `→` / `←` 從自己那一列走到 —— 所以不論幾列有按鈕,Tab 一下就離開整棵樹。
 2026-09-25 撤回原句「按鈕是各自獨立的 tab stop(對齊 GitHub / VS Code 檔案樹『row action 可 Tab』慣例)」:查證後 GitHub 的樹列按鈕根本不讓 Tab 到([TreeView.tsx#L843-L875](https://github.com/primer/react/blob/f2c075a5d4d0b51a279c39effa18226ad909929d/packages/react/src/TreeView/TreeView.tsx#L843-L875)),VS Code 只有**目前那一列**的按鈕走得到([listWidget.ts#L609-L659](https://github.com/microsoft/vscode/blob/d2dacb76b2f5c1cafcf24dc3c1906e6f4f47918e/src/vs/base/browser/ui/list/listWidget.ts#L609-L659)),那句「對齊」不成立;舊做法在「工程團隊樹」要按 5 下 Tab 才出得去,而且走過的全是別列的按鈕(總帳 B9 / C3)。

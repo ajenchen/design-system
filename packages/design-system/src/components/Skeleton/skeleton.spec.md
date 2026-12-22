@@ -34,7 +34,7 @@ Skeleton 是**載入中的內容佔位符**——在資料載入完成前，用�
 | 場景 | 改用 | 原因 |
 |------|------|------|
 | 小區塊 / 按鈕內的 loading | `CircularProgress` | CircularProgress(indeterminate)適合不佔空間的小 inline loading |
-| 整頁 / overlay loading | 具名的 `role="status"` 包 `<CircularProgress>`;有文字解釋時才用 `<Empty icon={<CircularProgress/>} description="…" />` compose(只有轉圈不得用 Empty,`../Empty/empty.spec.md`「禁止事項」第 1 條;2026-12-09 前本格寫只有轉圈的 Empty,稽核 H-04) | Skeleton 是內容佔位,不是頁面遮罩 |
+| 整頁 / overlay loading | 具名的 `role="status"` 包 `<CircularProgress>`;有文字說明在載入什麼時才用 `<Empty icon={<CircularProgress size={48}/>} description="…" />` compose(只有轉圈不得用 Empty,`../Empty/empty.spec.md`「禁止事項」第 1 條;2026-12-09 前本格寫只有轉圈的 Empty,稽核 H-04) | Skeleton 是內容佔位,不是頁面遮罩 |
 | 確認「沒有資料」的空狀態 | `Empty` | Empty 是「確定沒有」,Skeleton 是「還沒來」 |
 | 錯誤 / 失敗狀態 | `Alert` + 重試 | Skeleton 無錯誤語意 |
 | 進度有具體百分比 | `ProgressBar` / `CircularProgress`(有 value) | Skeleton 是不定進度占位,有 % 用 determinate progress |
@@ -87,7 +87,7 @@ Skeleton 是**純視覺 loading placeholder**,預設 ARIA 行為:
 - **`aria-busy="true"` 由 consumer 容器 own**:loading region 的容器(如 DataTable / Card / Sidebar group)應設 `aria-busy="true"`,告知 SR「該區域 loading 中」;data ready 後 consumer 移除 `aria-busy` 同時 unmount Skeleton
 - **不取得 focus**:Skeleton 永遠 non-interactive,無鍵盤行為
 - **動畫**:`prefers-reduced-motion: reduce` 用戶自動 stop pulse 動畫(`skeleton.tsx` `Skeleton` class 的 `motion-reduce:animate-none`)。**例外(2026-09-09)**:一次數百格、只活幾十到幾百毫秒的佔位(DataTable 快速捲動的列殼,`../DataTable/data-table-scroll-performance.spec.md`「快速捲動的列殼」)傳 `className="animate-none"` 關掉脈動 —— 幾百個透明度動畫會讓光柵每幀重畫、合成器追不上(真實呈現幀消融實測空白幀 42 → 20);形狀、底色、元件都仍是本 Skeleton,只關動畫。pulse 是自動播放的循環動畫,歸 WCAG 2.2.2 Pause, Stop, Hide(Level A);honor `prefers-reduced-motion` 即滿足。注意非 2.3.3 Animation from Interactions(該 SC 是 Level AAA,僅涵蓋由互動 / 捲動觸發的位移動畫,不適用 auto-play loop)
-- **替代文字**:長時間 loading(>3s)consumer 應 fallback 為 `<Empty icon={<CircularProgress/>} description="載入中..." />`(SR-friendly text)— Skeleton 適合 < 3s 短暫 placeholder(3s 為建議換手值;> 10s 仍用 Skeleton 屬「禁止事項」硬性違規)
+- **替代文字**:長時間 loading(>3s)consumer 應 fallback 為 `<Empty icon={<CircularProgress size={48}/>} description="正在載入訂單…" />`(說明要點名在載入什麼;寫法見 `../CircularProgress/circular-progress.spec.md`「何時用」)— Skeleton 適合 < 3s 短暫 placeholder(3s 為建議換手值;> 10s 仍用 Skeleton 屬「禁止事項」硬性違規)
 - **驗證**:Storybook a11y addon panel 0 critical violation。Skeleton 本身無文字內容、無互動角色,axe 不會要求 label;若 consumer 把 Skeleton 包進有語意的容器,label 由該容器負責
 
 ## 相關

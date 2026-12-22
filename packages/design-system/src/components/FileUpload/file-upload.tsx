@@ -2,12 +2,12 @@ import * as React from 'react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { Upload as UploadIcon, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useFieldContext, useResolvedFieldDisabled } from '@/design-system/components/Field/field-context'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
 import { FileItem, FILE_ITEM_RING_LAYER_CLASS, fileItemRingCutoutStyle } from '@/design-system/components/FileItem/file-item'
 import { Button } from '@/design-system/components/Button/button'
+import { fieldEmptyColorClass, useFieldContext, useFieldEmptyDisplay, useResolvedFieldDisabled, useResolvedFieldInvalid, useResolvedFieldMode } from '@/design-system/components/Field/field-context'
 // 「列上有小按鈕的一串」鍵盤路線的唯一判定與執行(與 Sidebar / TreeView / Command 共用;見下方檔案清單鍵盤段)
 import {
   ROVING_CONTROL_SELECTOR,
@@ -176,7 +176,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       children,
       files,
       fileListMode = 'compact',
-      onRemove,
+      onRemove: onRemoveProp,
       removeAriaLabel: removeAriaLabelProp,
       fileActions,
       openRef,
@@ -190,21 +190,27 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     },
     ref,
   ) => {
-    const disabled = useResolvedFieldDisabled(disabledProp)
-    // 在 <Field> 裡:觸發元件帶 Field 的 id(標籤與錯誤摘要指得到),讀屏名稱 = 欄位標籤 + 觸發元件自己的字。
-    // 不掛 aria-required:它不是 button 角色准用的屬性(WAI-ARIA 1.2)。
-    const fieldCtx = useFieldContext()
-    // 拖放區是 {...props} 落地的元素:使用端自己的 id / aria-label 優先;button 款的 props 落在外層,不影響按鈕。
-    const isButton = variant === 'button'
-    const triggerId = (isButton ? undefined : props.id) ?? fieldCtx?.id
-    const fieldTriggerProps = fieldCtx ? {
-      id: triggerId,
-      'aria-labelledby': !isButton && props['aria-label'] ? undefined : `${fieldCtx.labelId} ${triggerId}`,
-      'aria-describedby': fieldCtx.descriptionId,
-      'aria-invalid': fieldCtx.invalid || undefined,
-    } : undefined
     // 文案:consumer prop → I18nProvider `file-upload.*` → DS 預設中文(F1 甲「預設語言是中文」;lib/i18n/README.md「Fallback chain」)
     const { t } = useI18n()
+    // 跟著 <Field>(file-upload.spec.md「放進 Field」):停用、唯讀 / 純顯示、出錯、名稱都由 Field 流下來,不用另外傳
+    const fieldCtx = useFieldContext()
+    const disabled = useResolvedFieldDisabled(disabledProp)
+    const mode = useResolvedFieldMode({ disabled })
+    const displayOnly = mode === 'view' || mode === 'readonly'
+    const invalid = useResolvedFieldInvalid()
+    const emptyDisplay = useFieldEmptyDisplay()
+    const onRemove = displayOnly ? undefined : onRemoveProp
+    // 觸發元件帶 Field 的 id(標籤與錯誤摘要指得到)。拖放區是 {...props} 落地的元素:使用端自己的 id / aria-label 優先;
+    // button 款的 props 落在外層,不影響按鈕。不掛 aria-required:它不是 button 角色准用的屬性(WAI-ARIA 1.2)。
+    const isButton = variant === 'button'
+    const triggerId = (isButton ? undefined : props.id) ?? fieldCtx?.id
+    // 名稱 = 欄位標籤 + 觸發外觀自己的字;說明 = 欄位說明,出錯時再加錯誤訊息
+    const fieldA11y = fieldCtx ? {
+      id: triggerId,
+      'aria-labelledby': !isButton && props['aria-label'] ? undefined : `${fieldCtx.labelId} ${triggerId}`,
+      'aria-describedby': [fieldCtx.descriptionId, invalid && fieldCtx.errorId].filter(Boolean).join(' ') || undefined,
+      'aria-invalid': invalid || undefined,
+    } : undefined
     const buttonLabel = buttonLabelProp ?? t('file-upload', 'buttonLabel', '選擇檔案') // i18n-allow: DS 預設文案(中文)
     const loadingTitle = loadingTitleProp ?? t('file-upload', 'loadingTitle', '上傳中…') // i18n-allow: DS 預設文案(中文)
     const title = titleProp ?? t('file-upload', 'title', '拖曳檔案到這裡,或點擊選取') // i18n-allow: DS 預設文案(中文)
@@ -245,7 +251,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
 
     // State 優先序:disabled > loading > drag-over > idle(disabled 最硬,loading 次之)
     const state = disabled ? 'disabled' : loading ? 'loading' : isDragOver ? 'drag-over' : 'idle'
-    const isBlocked = disabled || loading
+    const isBlocked = disabled || loading || displayOnly
 
     // 開選檔視窗的唯一入口:拖放區點擊 / 鍵盤、button variant、產品的 openRef 都走這一支(file-upload.spec.md「從產品自己的按鈕開檔」)。
     // 2026-06-03 Q4:停用與載入中都不開(loading 時也擋,防 double-submit;原只 guard !disabled,靠 pointer-events-none 擋 loading)。
@@ -404,7 +410,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                 ringCutout
                   ? ['relative', FILE_ITEM_RING_LAYER_CLASS, 'focus-visible:before:focus-ring-inset']
                   : 'focus-visible:focus-ring-inset',
-                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:405
+                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:411
                 ringCutout && 'focus-visible:outline-none',
               )}
               style={ringCutout}
@@ -423,6 +429,15 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         ))}
       </ul>
     )
+
+    // 唯讀 / 純顯示:只留檔案清單(產品動作照舊、沒有移除鈕),不畫開檔的拖放區或按鈕;沒有檔案 = 家族的空值顯示
+    if (displayOnly) {
+      return (
+        <div ref={ref} className={cn('w-full', className)} onClick={onClick} {...props}>
+          {fileListNode ?? <span className={cn('text-body', fieldEmptyColorClass(mode))}>{emptyDisplay}</span>}
+        </div>
+      )
+    }
 
     return (
       <div ref={ref} className={cn('w-full', hasFiles && 'flex flex-col')}>
@@ -456,13 +471,13 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
             }}
           />
           <Button
-            {...fieldTriggerProps}
             data-file-upload-owner
             variant="tertiary"
             startIcon={UploadIcon}
             loading={loading}
             disabled={disabled}
             aria-busy={loading || undefined}
+            {...fieldA11y}
             onClick={openFileDialog}
           >
             {buttonLabel}
@@ -471,9 +486,9 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       ) : (
       // 產品傳的事件處理先跑、內建的照跑(同 onClick):蓋掉內建就開不了檔、拖入沒有高亮、放下的檔案會被瀏覽器直接打開
       <div
-        {...fieldTriggerProps}
         data-file-upload-owner
         role="button"
+        {...fieldA11y}
         tabIndex={isBlocked ? -1 : 0}
         aria-disabled={disabled || undefined}
         aria-busy={loading || undefined}
@@ -530,6 +545,8 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           'cursor-pointer',
           // idle:--border(元件邊框,非 --divider 分隔線 — 2026-06-03 Q2 token 修正)+ surface 底
           'border-border bg-surface',
+          // 出錯(只在 <Field invalid>):邊框換錯誤色,滑過 / 拖進來照錯誤的滑過色 —— 錯誤勝過滑過(同 field-wrapper 的 error 條)
+          invalid && !disabled && 'border-error',
           // hover = drag-over 統一(2026-06-03 Q2-A 純 border-driven):
           // 兩者都 → primary-hover 邊框(2026-07-06 修:註解與 spec 一直宣稱 colorPrimaryHover、
           // code 卻寫 base = claim-vs-code 反向 drift;瞬時態歸 hover 階,雙向全掃唯一 B 類違規),
@@ -537,7 +554,9 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           // 2026-06-11 R2(M5 狀態疊加):hover 變 primary 僅限 idle —— disabled/loading 維持原邊框(spec「disabled 邊框不變色」;dropzone 狀態機無 error 態,error 屬 files 清單 FileItem status)
           // 2026-09-03:改消費 DS「可放下的區域」配對 --drop-target-border(= --primary-hover,零視覺差),
           // 與 AgentFabDock 停靠帶同一組 token;各自的組合仍不同(常駐區只換邊框、暫態區才填色 — color.spec.md「Drop target」)
-          'data-[state=idle]:hover:border-drop-target-border data-[state=drag-over]:border-drop-target-border',
+          invalid
+            ? 'data-[state=idle]:hover:border-error-hover data-[state=drag-over]:border-error-hover'
+            : 'data-[state=idle]:hover:border-drop-target-border data-[state=drag-over]:border-drop-target-border',
           // loading(2026-06-03 Q4:移除 pointer-events-none — 它會讓 cursor-progress 失效;
           // 互動已由 handleClick + drag/key handlers 的 isBlocked guard 擋,不需 pointer-events-none)
           'data-[state=loading]:cursor-progress',

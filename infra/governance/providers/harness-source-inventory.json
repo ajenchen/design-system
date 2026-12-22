@@ -47,7 +47,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/audit-report-validator.mjs",
-        "sha256": "c014698c206510f4f322ab668e6694dae87148454ab62c1f7a70becf2709c78a",
+        "sha256": "8ae5a3c9d92ad15fc7e78c5ac363414160f38a5a194f116d8560fd7950b49765",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_audit_post_report_validator.sh"
         ]
@@ -61,13 +61,6 @@
         ]
       },
       {
-        "path": "packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs",
-        "sha256": "365a3c6d87b55a8982903f449028739dcde59dda90442d330ecc3d5496c37617",
-        "consumers": [
-          "packages/design-system/ds-canonical/hooks/check_codex_brief_invariants.sh"
-        ]
-      },
-      {
         "path": "packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs",
         "sha256": "8f225fb4e99f04f83cf1b99625fb369fff796274683873416492cb76073018dc",
         "consumers": [
@@ -77,7 +70,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
-        "sha256": "8a21ab7c3b9113e96fef67fb4c894be70770ba424f774efd9168326f24e6810c",
+        "sha256": "d8896ec0cb2277e0ff33bd542b267cd6613352d7fbc4055c3bd393429bcbd0b2",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"
@@ -210,8 +203,6 @@
         "packages/design-system/ds-canonical/hooks/tests/test_check_canonical_propagation.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_chrome_header_handcraft.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_code_quality.sh",
-        "packages/design-system/ds-canonical/hooks/tests/test_check_codex_brief_invariants.sh",
-        "packages/design-system/ds-canonical/hooks/tests/test_check_codex_collab_5step.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_consumer_app_invariants.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_consumer_app_story_title.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_consumer_code_quality.sh",
@@ -272,18 +263,15 @@
         "packages/design-system/ds-canonical/hooks/tests/test_log_governance_fires.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_post_edit_contract_dispatcher.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_post_edit_dispatcher.sh",
-        "packages/design-system/ds-canonical/hooks/tests/test_provider_peer_symmetry.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_record_release_consent.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_registration_output_contracts.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_session_start_governance_check.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_stop_capture_metrics.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_stop_governance_drift_check.sh",
-        "packages/design-system/ds-canonical/hooks/tests/test_stop_harvest_corrections.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_stop_passive_logging.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_stop_repository_text_checks.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh",
-        "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit_push_gate.sh",
-        "packages/design-system/ds-canonical/hooks/tests/test_stop_tsc_sanity.sh"
+        "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit_push_gate.sh"
       ]
     },
     {

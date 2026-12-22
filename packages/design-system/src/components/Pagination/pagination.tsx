@@ -218,7 +218,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
     // user 2026-10-21 F1「預設語言是中文」,WM 要能一次換成英文)
     const prevAriaLabel = prevAriaLabelProp ?? t('pagination', 'previous', '上一頁') // i18n-allow: DS 預設
     const nextAriaLabel = nextAriaLabelProp ?? t('pagination', 'next', '下一頁') // i18n-allow: DS 預設
-    // Hooks 必在 early return 之前(React #310 canonical,select.tsx#CustomSelect 同慣例)
+    // Hooks 必在 early return 之前(React #310 canonical,select.tsx#Select 同慣例)
     const [pageSize, setPageSize] = useControllable<number>({
       value: pageSizeProp,
       defaultValue: defaultPageSize,

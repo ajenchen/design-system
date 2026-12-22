@@ -128,7 +128,7 @@ SelectionItem 是純佈局元件,本身**不接管**鍵盤、焦點與勾選狀�
 - Tab — focus 落在 control 本身
 - Space — 由 control 切換勾選狀態
 
-**Focus**:焦點框畫在 control 自己身上——Checkbox / Radio 走全域 `:focus-visible` 外描邊(`outline: 2px solid var(--ring)`,往外 2px;checkbox.tsx / radio-group.tsx 不寫任何焦點 class,由 `styles/base.css` 全域規則畫;SSOT `ds-canonical/references/focus-canonical.md`「框怎麼畫」);SelectionItem 不獨立 own focus management。
+**Focus**:焦點框畫在 control 自己身上——Checkbox / Radio 走全域 `:focus-visible` 外描邊(往外;checkbox.tsx / radio-group.tsx 不寫任何焦點 class,由 `styles/base.css` 全域規則畫;SSOT `ds-canonical/references/focus-canonical.md`「框怎麼畫」);SelectionItem 不獨立 own focus management。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 

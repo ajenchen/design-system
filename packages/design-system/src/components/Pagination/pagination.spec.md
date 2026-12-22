@@ -161,7 +161,7 @@ Carbon 窄式(容器 < 42rem)藏掉頁碼與每頁筆數選單、只留筆數範
 
 ## Loading / 空值
 
-本元件無 loading 態——換頁中的資料 loading 由列表 / DataTable 層表達(skeleton / CircularProgress),頁碼列維持可互動或由 consumer disable。無資料(`total <= 0`)即不渲染,空狀態由 `Empty` 表達。
+本元件無 loading 態——換頁中的資料 loading 由列表 / DataTable 層表達(skeleton / CircularProgress),頁碼列維持可互動。無資料(`total <= 0`)即不渲染,空狀態由 `Empty` 表達。
 
 ---
 
@@ -173,10 +173,9 @@ Carbon 窄式(容器 < 42rem)藏掉頁碼與每頁筆數選單、只留筆數範
 
 - ❌ **手刻當前頁選中樣式**——必消費選中 canonical(semantic.css SSOT);選中態不得用 primary-hover(那是瞬時 hover 專用階)
 - ❌ **把按鈕換成 `<a href>`**——URL 同步由 consumer 在 `onPageChange` 接 router;連結型會破壞 controlled 契約與 Button 消費
-- ❌ **與虛擬滾動並用**(同一份資料同時分頁 + 虛擬化)
+- ❌ **與虛擬滾動並用、在 DataTable 下方自行手排**(見「的分界」兩條)
 - ❌ **把 ellipsis 做成可點按鈕**(快速跳頁需求走未來 `showQuickJumper` 類擴充,不是 ellipsis)
 - ❌ **用 Pagination 做檢視切換 / 流程推進**(見何時不用)
-- ❌ **在 DataTable 下方自行手排 standalone Pagination**(走 `<DataTable pagination>` 內建)
 
 ## A11y 預設
 
@@ -187,7 +186,7 @@ Carbon 窄式(容器 < 42rem)藏掉頁碼與每頁筆數選單、只留筆數範
 - ellipsis `aria-hidden`(純視覺指示)
 - 上下頁 iconOnly 按鈕帶 `aria-label`(預設「上一頁」/「下一頁」,`prevAriaLabel` / `nextAriaLabel` props 或 I18nProvider `pagination.previous` / `pagination.next` 可覆寫)
 - 每頁筆數選單的讀屏名稱預設「每頁筆數」(I18nProvider `pagination.pageSize` 可覆寫);選項的字由 `labels.pageSizeOption` 給(見「完整形態」的換字條)
-- I18nProvider 的 `pagination` 那一組現有四個鍵:`label`(landmark)/ `previous` / `next` / `pageSize`;帶數字的兩段(range 資訊、「N 筆/頁」)不在這一組,經 `labels`
+- I18nProvider 的 `pagination` 那一組現有六個鍵:`label`(landmark)/ `previous` / `next` / `pageSize` / `range` / `pageSizeOption`(後兩個是函式,見「換字」)
 
 **鍵盤**:Tab 逐鈕聚焦(原生 button 序)、Enter / Space 觸發——全部繼承 Button 原生語意,無自訂 key handler;不做 roving tabindex(頁碼是 nav landmark 內的獨立按鈕群,非 composite widget,對齊 shadcn / Ant / MUI:shadcn 與 MUI 分頁檔全無 key handler(shadcn [pagination.tsx](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/pagination.tsx)、MUI [Pagination.js](https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/Pagination/Pagination.js) / [PaginationItem.js](https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/PaginationItem/PaginationItem.js) / [usePagination.js](https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/usePagination/usePagination.js) 皆無 `onKeyDown`),Ant 只在各格自己處理 Enter / Space([rc-pagination #L260-L276](https://github.com/react-component/pagination/blob/f71d381edfabb6047ff5f1f3d8a82651f1377fcd/src/Pagination.tsx#L260-L276)),三家都沒有 roving)。
 

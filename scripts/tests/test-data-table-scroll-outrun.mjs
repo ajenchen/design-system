@@ -96,7 +96,7 @@ run(real.nextScrollOutrun, 'real')
     ['可視高度讀捲動盒的幾何', /viewportPx: viewportHeight,/.test(src)],
     ['多掛的高度 = 捲動方向多掛的列數 × 列高估計', /leadPx: SCROLL_LEAD_ROW_BUFFER \* resolvedEstimate,/.test(src)],
     ['commit 後才提升', /S\.outrun = S\.outrunNext\n/.test(src)],
-    ['列範圍函式讀這一次要套用的狀態,而且把它當依賴', /const outrunNow = shellRef\.current\.outrunNext\n/.test(src) && /\}, \[editingRowIndexes, outrunNow, settleNow\]\)/.test(src)],
+    ['列範圍函式讀這一次要套用的狀態,而且把它當依賴', /const outrunNow = shellRef\.current\.outrunNext\n/.test(src) && /\}, \[editingRowIndexes, outrunNow, settleNow, rowsBelowFold\]\)/.test(src)],
     ['進入後捲動方向那一側退回基本緩衝', /const lead = settleNow \? Math\.min\(range\.overscan, SLOW_SCROLL_MAX_ENTERING_ROWS\) : !S\.scrolling \|\| outrunNow \? range\.overscan : Math\.max\(range\.overscan, SCROLL_LEAD_ROW_BUFFER\)\n/.test(src)],
     ['進入後反向那一側不掛', /const trail = settleNow \|\| \(S\.scrolling && outrunNow\) \? 0 : range\.overscan\n/.test(src)],
     ['除錯出口回報的是這一次套用的狀態(與 lead / trail 同一次)', /outrun=\$\{shellRef\.current\.outrunNext \? 1 : 0\}/.test(src)],
@@ -357,7 +357,7 @@ runDrawn(real.drawnRowsOffsetPx, 'real')
     ['判定不成立(含停捲回報)→ 當場交這一筆,而且不是「只畫可視範圍」的那一次', /if \(!hold\) \{ H\.held = null; S\.settle = false; cb\(offset, isScrolling\); return \}/.test(src)],
     ['停住 = 上一個畫面更新之後沒有新位置,而且夠久(兩個條件都要)', /if \(H\.tickSeq !== H\.seq \|\| clock\(\) - lastAt < redrawHoldQuietMs\(H\.cadence, SCROLL_END_MS\)\) \{ H\.tickSeq = H\.seq; H\.raf = requestAnimationFrame\(tick\); return \}/.test(src)],
     ['停住時交出去的是留著的那一筆、仍算捲動中,並標成「只畫可視範圍」的那一次', /const offset = H\.held\n\s+H\.held = null\n(?:\s+\/\/[^\n]*\n)*\s+shellRef\.current\.settle = true\n\s+cb\(offset, true\)/.test(src)],
-    ['停住才交出去的那一次只畫可視範圍加捲動方向的慢速捲動門檻列數、反向不掛,而且是列範圍函式的依賴(狀態一變當場重算)', /const settleNow = shellRef\.current\.settle\n/.test(src) && /const lead = settleNow \? Math\.min\(range\.overscan, SLOW_SCROLL_MAX_ENTERING_ROWS\) : !S\.scrolling \|\| outrunNow \? range\.overscan : Math\.max\(range\.overscan, SCROLL_LEAD_ROW_BUFFER\)\n/.test(src) && /const trail = settleNow \|\| \(S\.scrolling && outrunNow\) \? 0 : range\.overscan\n/.test(src) && /\}, \[editingRowIndexes, outrunNow, settleNow\]\)/.test(src)],
+    ['停住才交出去的那一次只畫可視範圍加捲動方向的慢速捲動門檻列數、反向不掛,而且是列範圍函式的依賴(狀態一變當場重算)', /const settleNow = shellRef\.current\.settle\n/.test(src) && /const lead = settleNow \? Math\.min\(range\.overscan, SLOW_SCROLL_MAX_ENTERING_ROWS\) : !S\.scrolling \|\| outrunNow \? range\.overscan : Math\.max\(range\.overscan, SCROLL_LEAD_ROW_BUFFER\)\n/.test(src) && /const trail = settleNow \|\| \(S\.scrolling && outrunNow\) \? 0 : range\.overscan\n/.test(src) && /\}, \[editingRowIndexes, outrunNow, settleNow, rowsBelowFold\]\)/.test(src)],
     ['最久留多久與虛擬化器的停捲判定是同一個數', /isScrollingResetDelay: SCROLL_END_MS,/.test(src)],
     ['除錯出口回報先不畫的次數與重畫時間(折算成可視範圍 + 基本緩衝的列數)', /holds=\$\{shellRef\.current\.holds\} held=\$\{shellRef\.current\.held\} settle=\$\{shellRef\.current\.settle \? 1 : 0\} redraw=\$\{\(redrawMsForRows\(recentRedrawMs\(shellRef\.current\.redrawRowPrev, shellRef\.current\.redrawRowLast\), shellRef\.current\.visibleRows \+ shellRef\.current\.overscan\) \?\? 0\)\.toFixed\(0\)\}/.test(src)],
   ]

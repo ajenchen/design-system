@@ -243,7 +243,7 @@ interface SelectMenuPopupKeysParams {
   /** cmdk 反白列的 `data-value`(cmdk 會 trim)→ 對應的可選選項值;不是可選選項(建立列 / disabled)回 undefined */
   resolveOptionValue: (dataValue: string) => string | undefined
   isSelected: (value: string) => boolean
-  /** 單選:選定 + 收起(SelectMenu `handleSelect`) */
+  /** SelectMenu `handleSelect`:單選 = 選定 + 收起;多選 = 切換勾選 */
   commit: (value: string) => void
   close: () => void
 }
@@ -286,18 +286,20 @@ export function useSelectMenuPopupKeys(params: SelectMenuPopupKeysParams) {
     if (!p.open || e.defaultPrevented) return
     const content = contentRef.current
 
-    // ── 不可打字的單選:空白鍵 = 選這一項(同 Enter)──
+    // ── 不可打字:空白鍵 = 選這一項(單選)/ 勾、取消這一項(多選),同 Enter ──
     // 2026-09-26 待辦總帳〇節 L7 第 1 條,主線正本定義:「不能打字的選項清單,Enter 與空白鍵都是選這一項」;
     // 同意 = 同檔「09-26 同意清單回覆」,user 逐字:「確保符合我們一致的設計語言且不違背世界級的設計且都有確保整個ds 是SSOT,避免漂移就照你建議做」。
     // W3C 單選下拉範例「Listbox Popup」表的 Space 列,與 Enter 列逐字相同:「Sets the value to the content of the focused option
     // in the listbox. / Closes the listbox. / Sets visual focus on the combobox.」
     // (https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/combobox/examples/combobox-select-only.html#L177-L186)。
-    // 可打字(焦點在搜尋框)時空白鍵是打字,不動;多選(面板)不在本條。cmdk 自己不處理空白鍵,所以不會重複觸發。
+    // 多選 2026-12-22 起也收:W3C 多選清單「Space: changes the selection state of the focused option.」(https://www.w3.org/WAI/ARIA/apg/patterns/listbox/);清單不收起(commit = handleSelect 的多選分支)。
+    // 可打字(焦點在搜尋框)時空白鍵是打字,不動;焦點在面板裡的按鈕(全選)時是按那顆按鈕,不動。cmdk 自己不處理空白鍵,所以不會重複觸發。
     if (e.key === ' ') {
-      if (p.multiple || isTextEntryTarget(e.target)) return
+      if (isTextEntryTarget(e.target)) return
+      if (p.multiple && e.target instanceof Element && e.target.closest('button')) return
       e.preventDefault()
       const value = highlightedOptionValue(content, p.resolveOptionValue)
-      // 與 Enter 同一個動作(cmdk Enter → CommandItem onSelect → handleSelect):選定 + 收起,焦點由 Radix 還給觸發欄位
+      // 與 Enter 同一個動作(cmdk Enter → CommandItem onSelect → handleSelect):單選選定 + 收起,焦點由 Radix 還給觸發欄位;多選切換勾選、清單留著
       if (value !== undefined) p.commit(value)
       return
     }

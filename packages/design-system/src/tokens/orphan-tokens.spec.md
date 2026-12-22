@@ -30,7 +30,7 @@ benchmark:
 |---|---|---|
 | **Tailwind `@theme inline` bridge** | `--spacing-field-md` → `h-field-md` class | Tailwind 在 build time 從 bridge 讀值轉 utility class,無 `var()` 語法 |
 | **`@utility` definition** | `@utility tracking-shortcut { letter-spacing: var(--tracking-shortcut) }` | 是定義,不是消費點 |
-| **Class-name match** | `text-primary-text` 對應 `--primary-text` | 走 Tailwind 命名約定 |
+| **Class-name match** | `text-info-text` 對應 `--info-text` | 走 Tailwind 命名約定 |
 | **JS literal mirror**(2026-11-15 起沒有這種 token:原例 `--motion-delay-*` 已退場,見 §8) | 程式常數有一份、CSS 另有一份同值鏡像 | JS 端 hardcode 數字 + import constant,不讀 CSS var |
 | **產品端讀取** | 產品 repo 的 `bg-brand`、`var(--radius-sm)` | 設計系統 repo 裡根本看不到;WM 也只是其中一個產品 |
 | **token 檔裡一般 CSS 屬性讀 `var()`**(2026-11-20 補,偵測器 2.1b) | `layoutSpace.css` 的 `[data-layout-body] { padding-top: var(--layout-body-start) }`(容器自己算底距,值只在這條規則裡被讀) | 不是 grep 漏抓,是偵測器自己的略過規則太寬:token 檔裡 `--a: var(--b)` 只是把名字接到另一個名字,不算有人用 `--b`,所以 `var()` 掃描整個略過 token 檔 —— 連同一個檔裡真的拿來畫東西的一般屬性也一起略過,`--layout-body-start` / `-end` 因此被判成孤兒(夜間 orphan-tokens 紅) |
@@ -69,7 +69,7 @@ benchmark:
 
 ### 5. `state-variants` — State variants 完整集(structural)
 
-**Rule**:`--{hue}-(hover|active|focus|subtle|emphasis|disabled|text)` 即使當前無消費者也保留完整 8-tier emphasis set。
+**Rule**:`--{hue}-(hover|active|focus|subtle|emphasis|disabled|text)` 已存在的沒人用也不刪;不代表要補齊其他字尾(類別色刻意只有 hover / active → `color/color.spec.md`「嚴格限制」)。
 
 **Why**:hover / active / focus 是互動強調階梯的一部分,缺一階就斷 emphasis ladder。**8-tier 是 capability invariant**。
 
@@ -81,7 +81,7 @@ benchmark:
 
 **Rule**:每個 semantic role(primary / error / success / warning / info)必有 5 件套:`base / hover / active / subtle / text`;機械保護集另含 `emphasis / foreground / focus`(共 7 後綴;無後綴 base 由消費者直接引用,不在歸類規則內)。即使當前 variant 無消費者也保留(例:`--info-active` / `--success-active` / `--warning-active` / `--primary-text`)。
 
-**Why**:Consistency invariant — 缺 `-text` variant 設計時找不到「on-emphasis 文字色」會 hot-create,違反 SSOT;每個狀態色都要成套(底 / 文字 / 邊框),保留供未來互動 state 擴充。
+**Why**:Consistency invariant — 缺 `-text` variant 設計時找不到「淡底上的文字色」會 hot-create,違反 SSOT;每個狀態色都要成套(底 / 文字 / 邊框),保留供未來互動 state 擴充。
 
 ### ~~8. JS literal mirror~~(2026-11-15 撤掉)
 

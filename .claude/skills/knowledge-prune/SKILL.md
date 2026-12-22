@@ -5,7 +5,7 @@ description: Prune governance sprawl across provider-neutral instructions / spec
 
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md; provider: claude; do not edit this adapter view. -->
 
-<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=claude; strategy=generated-binding-header; assumptionCount=21; assumptionFingerprint=sha256:2b13f8b8be10cb46da77bcdbbe2c610f67b16c77140d3a7ae54957e09017a934; evidence=packages/governance/canonical/providers.json#claude -->
+<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=claude; strategy=generated-binding-header; assumptionCount=20; assumptionFingerprint=sha256:696fd4f171cf786a4e7649120d96b758d9ec2cb940274ebd7c7024c193deac07; evidence=packages/governance/canonical/providers.json#claude -->
 
 ## Provider binding contract
 
@@ -86,7 +86,7 @@ hooks             N scripts      數法 = hooks/lib/_hook_count.sh
 
 ### Phase 1 — 10 維 scan(D1–D10,並行 sub-agent)
 
-先讓程式列候選(計數、重複、孤兒、大檔),AI 只判候選;各維共用 Phase 0 那一份清單,不各自重讀。能平行時才分 sub-agent,不能就依序做(D5–D10 細節在 references/prune-dimensions-d5-d10.md);**每一維都要回報「有候選 / 無候選 / 儀器全盲」三選一**,不得因本節只展開 D1–D4 就略過 D5–D10:
+先讓程式列候選(計數、重複、孤兒、大檔),AI 只判候選;各維共用 Phase 0 那一份清單,不各自重讀。能平行時才分 sub-agent,不能就依序做(D5–D10 細節在 references/prune-dimensions-d5-d10.md);全盤輪**每一維都要回報「有候選 / 無候選 / 儀器全盲」三選一**,不得因本節只展開 D1–D4 就略過 D5–D10:
 
 #### D1 — Duplicate across homes(Rule-of-3)
 <!-- @implements AGENTS.md#治理 canonical 「(2) **Rule-of-3**:同概念 ≥ 3 處 → 選 SSOT 其他 pointer」 -->
@@ -168,7 +168,7 @@ Execution receipt:P0/P1/P2E 的分組、evidence、review binding、rollback；P
 ### Phase 3 — Apply P0 + P1 fixes(分組 commit)
 
 - 每個 cluster 一個 commit(`prune: duplicate X → SSOT owner Y / pointers elsewhere`)
-- 每個 prune commit(含 Phase 4 的 P2 commit)訊息末尾都要帶 `Prune-Items: <Phase 1 ID>` 與 `Phase0-After: <bootstrap 行數>/<hook 數>/<meta-patterns 字數>/<memory 索引條數>`;P2 項再加 `Prune-Priority: P2E|P2H` 且只准 1 個 ID。格式見 references/phase5-report-template.md「prune commit 訊息」,`validate-knowledge-prune-run.mjs --commits-only` 會驗;歷史不改寫,漏了事後補不回來
+- 每個 prune commit(含 Phase 4 的 P2 commit)訊息末尾都要帶 `Prune-Items: <Phase 1 ID>` 與 `Phase0-After: <bootstrap 行數>/<hook 數>/<meta-patterns 字數>/<memory 索引條數>`;P2 項再加 `Prune-Priority: P2E|P2H` 且只准 1 個 ID。全盤輪的收尾 commit 再加一行 `Prune-Scope: full`,「超過 180 天」只認它;局部輪不寫,而且 `Phase0-After` 沒重量的格照抄上一次的值。格式見 references/phase5-report-template.md「prune commit 訊息」,`validate-knowledge-prune-run.mjs --commits-only` 會驗;歷史不改寫,漏了事後補不回來。分給多個代理做時,派工單要寫明這兩行,每個代理提交時就帶;漏帶的由收尾那個 prune commit 列出全部 ID 與各自的 commit,並在報告寫明是補記
 - 每個 commit:跑跟這個 commit 改到的檔有關的檢查,並重量 Phase 0 寫進 `Phase0-After`(確認 size 有下降;validator 只驗格式、不重算數字)。第二格是 session_start Check 7 的 hook 數增量基準,必須在 commit 改完後用 `hooks/lib/_hook_count.sh` 同一數法量;第四格是 Check 8 的 memory 索引增量基準,用 `validate-memory-contract.mjs --index-budget` 的 `entries` 量(寫數字、不讀樹:release squash 合回後樹是整版收尾的樹)
 - 合併或改寫規則、檢查之後,用四個案例驗行為沒變:舊錯例仍會紅、合法例外仍放行、無關案例不變,再加一個規則沒列出的近似情境,只讀新規則仍推得出同一個答案。少一個就不算做完;規則還要答得出 references/scope-and-proof.md 的「四件事」;會改到 user 已核准的畫面就從本輪拆出去
 - 全套(`npm run governance:generate` 後 `npm run governance:check` + `node scripts/tools/validate-memory-contract.mjs` + `npm run test:reciprocal-pointers`)在最終狀態跑一次,再推 CI(prune 不動產品 code;要防的是治理檔與指標斷鏈,`tsc -b` 根本不看這些)。依據:`governance/memory/feedback_propose_discipline.md` Sub-rule 9 How to apply —— 本機 / CI 各跑什麼照 `rules/work-process.md`
@@ -205,9 +205,9 @@ retire_rate = retired_this_quarter / total_governance_items_before
 
 **報告格式**:照 references/phase5-report-template.md(段落、Metric delta 五列、逐維三選一、逐項結局、被擋的指令;範本只有那一個住所,validator 讀同一份)。
 
-**完成條件**:完成 = `node scripts/gates/static/validate-knowledge-prune-run.mjs …`(參數見範本檔「怎麼跑」)exit 0,它同時驗原話還在、刪掉的檔沒有讀者(各項與看不到的範圍:references/scope-and-proof.md「做完怎麼證明」);push、CI 綠都**不是**完成條件。
+**完成條件**:全盤輪完成 = `node scripts/gates/static/validate-knowledge-prune-run.mjs …`(參數見範本檔「怎麼跑」)exit 0,它同時驗原話還在、刪掉的檔沒有讀者(各項與看不到的範圍:references/scope-and-proof.md「做完怎麼證明」);局部輪完成 = 範圍內每個候選都有處置、references/scope-and-proof.md 的手動版兩項查過、`--commits-only <起點>..HEAD` exit 0。push、CI 綠都**不是**完成條件。
 
-Update `${GOVERNANCE_STATE_DIR}/metric-snapshots.jsonl`(provider-neutral Git telemetry state;`tag` 寫 `knowledge-prune`、`base` 寫這輪起點 commit,validator 比對的是最後一筆這個 tag 的行,認 base 不認日期;計數欄位名照 `stop_passive_logging.sh` R3 的 v3):
+Update `${GOVERNANCE_STATE_DIR}/metric-snapshots.jsonl`(provider-neutral Git telemetry state;`tag` 寫 `knowledge-prune`、`base` 寫這輪起點 commit,validator 比對的是最後一筆這個 tag 的行,認 base 不認日期;計數欄位名照 `stop_passive_logging.sh` R3 的 v4):
 
 ```json
 {"ts":"2026-04-24","tag":"knowledge-prune","base":"ac52e21e","retire_rate":0.07,"retired":5,"total_before":71,"instruction_lines":238,"hooks_total":18,"skills_total":13,"memory_entries":29}

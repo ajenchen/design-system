@@ -291,7 +291,7 @@ DatePicker `today + selected`:藍 bar 疊在藍底隱形;`hover + disabled`:ring
 - 2026-08-11 一日連環五鎖:build graph journal 死鎖(復原全刪全蓋碰禁寫目標)/ authority fingerprint 把自家 index-publish 誤判竄改 / blanket 授權辨識漏「開頭裸可以」/ `gh auth status` 帳號級體檢擋 repo-scoped token / gh Go TLS 拒 sandbox 代理——五層全是自家機制,user 原話「不要再說有人擋你了,完全沒有」;逐層拆除後 release 全自動走通,零 user 指令。
 - 2026-08-28 hooks/scripts symlink 本地殘影(8/1 舊版 generator 合法生成、8/2 佈局改版後無人能寫回):我先誤稱「我們自己沙箱設的保護」(實查自家 settings `denyWrite=[]`,鎖是 Claude Code 對 hook 設定目錄的**平台內建**防注入保護),再指 `! git restore` 給 user(對話內 `!` 與 Bash **同一個沙箱**,必再被擋 = 指死路),user 原話「你不要再作繭自縛了,我說要做就做」;正解一行 `git update-index --skip-worktree`(只寫 `.git` 可寫區,不碰被鎖路徑)→ codify M36(b') 第 4 問(鎖的主人是誰 + 交 user 的指令必先驗證不在同牆內)。(2026-11-16 更正:官方 sandboxing 文件說 v2.1.260 起一般 session 的 `!` 在沙箱外、背景 session 才仍在沙箱內;原文「Before v2.1.260, strict sandbox mode sandboxed shell-mode commands in every session」,所以 08-28 的判斷在當時版本可能成立。)
 - 2026-09-23 「只有你能按」:重拍 visual baseline 要觸發 workflow,我憑上次的 403 記憶寫「我的 token 沒權限代按,是帳號層級的事」,叫 user 去 GitHub 按,連續 12 輪 30 分鐘監看空等;user 反問「為何你不能自己按」(而且他那台裝置根本沒登入,按鈕不會出現)。當場照 M36(b') 逐題探:workflow_dispatch 403 是真的,但**同一把 token 發 repository_dispatch 回 204**——擋住的不是帳號權限,是我們自己的 workflow 只監聽按鈕事件(第 3 問「有沒有已驗證可通的等價傳輸」從沒問過)。正解:workflow 多聽 `repository_dispatch: types:[visual-regression-run]`,三種觸發的輸入收斂到 job env 兩個變數。**憑記憶宣稱被擋 = 沒有探;宣稱前的四問要每次重跑,不能沿用上一次的答案。**
-- 2026-10-14 AppShell 規格讀錯(M18 Q0 + M36(a) 同一次):user 寫好一份 AppShell 版面規則(四區、誰並排誰變浮層、可拉上限、寬度紀錄),AI 派代理「拿它跟現行 DS 與世界級比較」,第一輪報告用舊設計概念轉述新設計(「960 蓋板門檻會變成浮動的」—— 規格裡根本沒有門檻)、把外部規則與 AI 舊計畫當成限制(Carbon「同一時間只展開一個浮層」與 DS 允許疊 modal 矛盾,`dialog.spec.md`「禁止事項」的 nested Dialog 收窄條;「Sidebar 拖寬要 RFC + 拍板」是 AI 2026-05-21 提的施工順序(`197401cc`,`resize-handle.spec.md`「Roadmap(用 user 既有的 v2 framing)」;commit 訊息記 user 以「都照你建議做」概括採納),是流程閘不是 user 禁止)、另提一個與規格第 6 節矛盾的分配算法,並把規格已回答的事列成「沒定義」;反駁關卡只核對引文與行號,AI 轉述前也沒拿 user 原文逐條對。user 原話「你到底有沒有讀懂我的規格啊？」、「為何規格會讀錯？？？？？」。**修法**:(1) user 給的規格先寫成可執行模型、user 舉的數字例子全部算對,才拿去比 DS / 世界級;(2) 問 user 前每一題先分「規格已回答 / AI 讀錯 / 真的沒寫」,只問第三類;(3) 反駁關卡必查「規格是否已回答」與「有沒有偷加 user 沒寫的規則」,任何限制先查出處是 user、DS 規格、外部還是 AI 舊計畫。待辦總帳 Q5。
+- 2026-10-14 AppShell 規格讀錯(M18 Q0 + M36(a) 同一次):user 寫好一份 AppShell 版面規則(四區、誰並排誰變浮層、可拉上限、寬度紀錄),AI 派代理「拿它跟現行 DS 與世界級比較」,第一輪報告用舊設計概念轉述新設計(「960 蓋板門檻會變成浮動的」—— 規格裡根本沒有門檻)、把外部規則與 AI 舊計畫當成限制(Carbon「同一時間只展開一個浮層」與 DS 允許疊 modal 矛盾,`dialog.spec.md`「禁止事項」的 nested Dialog 收窄條;「Sidebar 拖寬要 RFC + 拍板」是 AI 2026-05-21 提的施工順序(`197401cc`,`resize-handle.spec.md`「誰在用(原施工順序)」;commit 訊息記 user 以「都照你建議做」概括採納),是流程閘不是 user 禁止)、另提一個與規格第 6 節矛盾的分配算法,並把規格已回答的事列成「沒定義」;反駁關卡只核對引文與行號,AI 轉述前也沒拿 user 原文逐條對。user 原話「你到底有沒有讀懂我的規格啊？」、「為何規格會讀錯？？？？？」。**修法**:(1) user 給的規格先寫成可執行模型、user 舉的數字例子全部算對,才拿去比 DS / 世界級;(2) 問 user 前每一題先分「規格已回答 / AI 讀錯 / 真的沒寫」,只問第三類;(3) 反駁關卡必查「規格是否已回答」與「有沒有偷加 user 沒寫的規則」,任何限制先查出處是 user、DS 規格、外部還是 AI 舊計畫。待辦總帳 Q5。
 - 四路同 provider 對抗審查查不到 (a) 類(reviewer 無對話紀錄),故必須以 M36 rule + 來源總帳格式機械化。
 - 2026-11-21 knowledge-prune(WP-META,D3-05)從 meta-patterns.md M36 第 2 欄逐字搬來兩段,原處各留一行:
   - (a)「user 看過 ≠ 同意」的錨:(2026-11-15 `--brand` 被刪,依據只是 user 在決策頁看過 AI 寫的那句,user 沒說過要刪)
@@ -356,6 +356,8 @@ Visual Regression 改成在釘死的 Playwright 容器裡跑之後,連續兩次�
 2026-10-07 同族全掃(M10):2026-09-29 只改了 `self-verify.md`,另有 11 份 skill / rule 仍寫「`npx tsc -b` 無錯」當型別證明,`stop_self_audit.sh` Mechanism 1 也把裸 `npx tsc` 當驗證證據 —— 一併改成 `npm run build:lib`(fork 投影自動換成產品 repo 的 `npm run build`),裸 `tsc -b` 不再能讓「宣告完成」過關(`test_stop_self_audit.sh` Test 3b)。
 同日複核再補一族:另有 4 份 skill 參考檔寫「`npx tsc --noEmit` 必過 / 無錯」當型別證明 —— 根目錄 tsconfig 是 `files: []`,實測 `npx tsc --noEmit --listFilesOnly` 列出 **0** 個檔,比 `tsc -b` 更糟(永遠綠);而第一輪改寫時把幾份 skill 裡「禁 `--noEmit`」的提醒一起刪了,正本一度沒有任何一處記得這件事。現在全部改成 `npm run build:lib`(story 檔加 `npm run typecheck:stories`),提醒收在 bootstrap 失敗記憶索引 `tsc -b` 那一列與 `self-verify.md` Post-edit 列;`stop_passive_logging.sh` 的 R1(turn 動 .ts 就跑根目錄 `tsc -b --noEmit` 記錯誤數)退役 —— 量錯範圍、macOS 沒有 `timeout` 指令所以從沒真的跑過、記錄檔沒有讀者。
 
+從 `rules/self-verify.md` Post-edit 列搬來(原處只留結論):**任何 tsx/ts 改動的型別證明一律 = `npm run build:lib` exit 0**(失敗記憶索引:`tsc -b` 在本 repo 的 composite 設定下**根本不檢查 DS 原始碼**,「tsc -b 通過」不構成型別正確的證據;2026-09-27 依此改寫,舊句拿 `npx tsc -b` 當第一步已撤)。`npx tsc -b` 只剩「跑得快的煙霧測試」角色,綠了不算證明;根目錄 `npx tsc --noEmit` 連煙霧測試都不是 —— 根目錄 tsconfig 是 `files: []`,實測 `--listFilesOnly` 列出 0 個檔,永遠綠(2026-10-07 複核:4 份 skill 仍拿它當型別證明,已全改);動 export/型別 surface(interface/type/cva variant union/discriminated union/新 export)更是如此 —— `tsc -b`(composite/build mode)**不做 declaration emit**,漏 TS4023「cannot be named」等 declaration-emit 錯;Netlify build.command = `build:lib && build-storybook`(`build:lib` 含 `build:dts` = `tsc -p` emit .d.ts)才會炸。**tsc -b PASS ≠ deploy-safe**(2026-06-05 anchor:Badge discriminated union BadgeDotProps 沒 export → Sidebar SidebarMenuBadge .d.ts TS4023 → Netlify build 連掛 3 commit,tsc -b 全綠騙過)。type-surface deploy-safety 證明 = `build:lib` exit 0,非 tsc -b。
+
 ### hook 測試直跑留 fixture `.git/` 進 corpus
 
 | hook 測試直跑留 fixture `.git/` 進 corpus | `git status` 不顯但 snapshot tree fingerprint 全算 → trio 漂移;測試必經 run-all.sh(自帶隔離),清 debris 用 `find -type f` 對照 `git ls-files`(2026-08-05) |
@@ -398,8 +400,8 @@ Visual Regression 改成在釘死的 Playwright 容器裡跑之後,連續兩次�
 - **同一天,兩個閘在一個零執行期改動的 PR 上紅(#159,前十次 CI 全綠)**:(a) 治理測試「optional transcript 寫入器持續追加 → exit 2」——期待值建立在「寫入器每 1–2ms 追加、runner 擷取窗更短,所以永遠抓不到靜止切面」這個**時序代理**上;寫入器被事件迴圈延遲一下,runner 拿到合法的靜止切面、尾 600 行含 canonical Read → 放行(0)。修法是讓期待值不依賴賽跑:Read 之後墊 700 筆完整記錄,兩條合法路徑都必然 2。(b) 表格列 hover 閘「捲動後 hover」7 個可用樣本中位 17ms,卻有 3 次「1.5 秒內沒變色」而判 lost(產品沒變色)——同一份程式在 10 分鐘前的 main 上綠;那一輪串流**靜置期**送幀間隔最大 1231ms(門檻 1500ms),機器在卡頓。現行政策只把「零幀」算儀器看不到,「有幀但機器卡到 hover 事件 1.5 秒內沒處理」仍歸產品。**尚未改政策**(單次觀察、且真 bug 的樣態與此相同,只靠幀有無分不開),先記下數據;再犯就要把「靜置期抖動超過門檻的一輪」以儀器失效名義紅、或對 lost 樣本重量一次,而不是指控產品。
 - **把 AI 抄成文件的程式行為當成「規則」,差點反著修(2026-09-23,M36(a) 的新形狀)**:重拍 baseline 看到日期區間中段 hover 有藍圈,我查到 `date-grid.spec.md` 寫「中段 hover ring 一併被壓制」、`date-picker.spec.md` 寫「無 hover 預覽」、story 說明寫「不出現第二層 hover ring」,就對 user 說「設計系統自己的定案是:中段 hover 不畫圈」並備好一行修法。user 反問「規則真的這樣說?確定是我說的?」—— 逐條 `git log -S` 查:三句分別是 2026-06-05「DOC_STALE 文件對齊 code」批次、07-05 deep-audit 對照套件原始碼、08-02 跨模型稽核(#28)寫的,**零 user 原話**;它們只是把當時程式「沒做預覽」抄成了規範。而 user 真正要的是反方向:停留時預覽「點下去會變成」的區間(五家世界級一致)。**判準**:文件裡一句沒有出處的「必 / 禁 / 一併壓制」,在拿它當「定案」之前先問「這句是誰、依什麼決定的」——`git log -S` 三十秒就有答案;答不出 user 原話或 benchmark,它就只是「程式現況的描述」,不是規則,更不能拿它去指控產品或反著修。與 M36(a)「規範的理由也要引得出原文」同根:那條管「理由」,這條管「規則本身」。
 - **重拍第六趟(同日,run #297,第一次用 target_ref 拍 PR 分支)**:HEAD 新增三則區間預覽 story,今天的場景清單蓋進 8/5 的參考樹後拍到 story 404 → render error 3 → 重拍模式唯一會紅的條件成立,整條紅。「HEAD 有、參考沒有」是正常的產品演進,不是儀器壞掉;修法是參考樹只拍它自己有的場景(用它建好的 `storybook-static/index.json` 過濾今天的清單,`scripts/gates/static/visual-manifest-intersect.mjs`),差集交給歸因報告標 new-scenario。判準:**兩棵不同時間的樹共用一支儀器時,儀器的輸入(場景清單)要以「兩棵都有」為準,不是以「今天」為準**。同一批修改順手把歸因報告檔頭寫著「suspicious / unmapped / missing-new 出現即 exit 1」但程式從未執行的那條落實(M37 第八形狀的近親:註解裡的斷言)。
-- **同日第三次 runner 卡頓誤紅(PR #161 第一輪)**:DataTable dpr1 perception 閘印「5 次都碰到擷取送幀缺口:這台機器目前擷取不完整(不是表格);各次最長缺口 87 / 77 / 92 / 107 / 113ms」—— 閘自己已正確指名儀器、不指控產品(這正是 M37 要的),只是同一天第三次撞到慢 runner;治理 token 沒有 actions:write 不能重跑單一 job,只能再推一個 commit。**一天三次**已經不是單次觀察:PR 階段的 perception 類閘在慢 runner 上的誤紅率需要量化(從 CI 歷史抓最近 30 次的 runner 卡頓判定次數),決定是「在 job 內自動重跑那一支」還是「移到排程 lane」——這件事還沒做,登記在此免得又變成沒人看的紅燈。
-- **把產品選項用散文＋artifact 列出來,再教 user 打通關密語(2026-09-23,M36(b) 的新形狀)**:填色日期格的焦點線我做了 C / D 兩張圖放在 artifact 裡,user 回「我會想要選D,因為 c的白線幾乎要切到文字了，你覺得呢？」—— 核准閘擋下所有 tsx 編輯(`EXACT_UI_UX_TARGET_BINDING_MISSING`:答案裡沒有 target 名、而且是問句),而我前一輪已經寫過「你的下一句話裡帶「三、四照修」,閘就放行」= 教 user 打我自己的閘的通關密語,是自鎖的變形。閘自己的註解(`packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs` 2026-09-12 撤回段)早就寫著:擴充核准語彙讓自己通過是自己批改自己的考卷,**真正的核准通道是 provider 的結構化選擇題工具**(harness 把 assistant 的題目原文與 user 選的選項一起記進 transcript;target 綁定來自 assistant 提案文字 + user 選的那個選項)。正解:先回答問題(同意 D 與理由),再用結構化選擇題把「DatePicker / DateGrid … styles/base.css」寫進題目、D 放第一個選項 —— user 一鍵,三個檔的編輯全部放行。**判準**:凡要 user 在產品選項間拍板,一律結構化選擇題(題目裡寫 target 名),不用散文列選項再等 user 打字;「請你回一句 X」出現在 reply 裡就是自鎖訊號(Mechanism 10 管的是被擋後交指令,這是它的前一步)。
+- **同日第三次 runner 卡頓誤紅(PR #161 第一輪)**:DataTable dpr1 perception 閘印「5 次都碰到擷取送幀缺口:這台機器目前擷取不完整(不是表格);各次最長缺口 87 / 77 / 92 / 107 / 113ms」—— 閘自己已正確指名儀器、不指控產品(這正是 M37 要的),只是同一天第三次撞到慢 runner;治理 token 沒有 actions:write 不能重跑單一 job,只能再推一個 commit。**一天三次**已經不是單次觀察:PR 階段的 perception 類閘在慢 runner 上的誤紅率需要量化(從 CI 歷史抓最近 30 次的 runner 卡頓判定次數),決定是「在 job 內自動重跑那一支」還是「移到排程 lane」——這件事還沒做,登記在此免得又變成沒人看的紅燈。(2026-12-22 補:已由待辦 BL-280 做成儀器失效自動重跑,這裡不再是待辦。)
+- **把產品選項用散文＋artifact 列出來,再教 user 打通關密語(2026-09-23,M36(b) 的新形狀)**:填色日期格的焦點線我做了 C / D 兩張圖放在 artifact 裡,user 回「我會想要選D,因為 c的白線幾乎要切到文字了，你覺得呢？」—— 核准閘擋下所有 tsx 編輯(`EXACT_UI_UX_TARGET_BINDING_MISSING`:答案裡沒有 target 名、而且是問句),而我前一輪已經寫過「你的下一句話裡帶「三、四照修」,閘就放行」= 教 user 打我自己的閘的通關密語,是自鎖的變形。閘自己的註解(`packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs` 2026-09-12 撤回段)早就寫著:擴充核准語彙讓自己通過是自己批改自己的考卷,**真正的核准通道是 provider 的結構化選擇題工具**(harness 把 assistant 的題目原文與 user 選的選項一起記進 transcript;target 綁定來自 assistant 提案文字 + user 選的那個選項)。正解:先回答問題(同意 D 與理由),再用結構化選擇題把「DatePicker / DateGrid … styles/base.css」寫進題目、D 放第一個選項 —— user 一鍵,三個檔的編輯全部放行。**判準**:凡要 user 在產品選項間拍板,一律結構化選擇題(題目裡寫 target 名),不用散文列選項再等 user 打字;「請你回一句 X」出現在 reply 裡就是自鎖訊號(Mechanism 10 管的是被擋後交指令,這是它的前一步)。(規則住處:`propose-options/SKILL.md`「要 user 在選項間拍板,用結構化選擇題工具」。)
 - **單格 hover 圈先閃一圈再變半圓(2026-09-23,M12 root-layer 修法)**:單格圈是 CSS `:hover`(指標一到就畫),框是 React 狀態(慢一幀),壓制圈的 class 掛在「停留後才出現」的 preview modifier 上,於是每次停留都閃。surface 修法是想辦法讓 React 更快;root 修法是壓制不能依賴慢的那一邊 —— 用「這一天停留會不會有框」當靜態 modifier(直接餵同一支純函式 `computeRangePreview`),停留前就掛好;順序不合與兩端都空時不掛,單格圈照畫。
 - **「離開單格」被當成「離開日曆」(2026-09-23 晚,M37 代理;user:「從某日水平移動到其隔日,藍色的區間框線都會閃動一下」)**:停留日掛在 button 的 mouseenter / mouseleave,格間 4px `border-spacing` 縫隙屬於 table;指標跨格只要有一次 mousemove 落在縫裡,瀏覽器先送 leave(停留日清空 → 17 格的框一次卸掉)、下一幀才 enter(補回)。慢速滑動(≤ 240px/s)幾乎每次都踩進縫隙,直接跳格不閃 —— **這正是既有閘看不到它的原因**:`locator.hover()` 是單步(Playwright `steps=1`),永遠走 React 把同一個 mouseout 的 leave+enter 批成一次 commit 的路徑(M32「儀器要先有對照組」:閘在該紅的時候不會紅)。框的畫法早就用 −2px 跨縫把線接起來,命中幾何卻沒跟上 —— 修法讓 hit = paint:day button `::before` 外擴 2px;閘補「30 小步跨格逐步量框最少幾格」對照組(selftest 把 ::before 縮回 0 就紅)。世界級沒有任何一家在有縫隙的格子上做逐格 leave 清除(Ant td 相連;MUI 只在離開整個日曆才清;flatpickr 只 enter)。
   **2026-09-24 後續(同一條 bug,修法被換掉)**:那個 `::before` 是**表層**解 —— 閃動的根因是「停留日在縫裡被清掉」,
@@ -663,7 +665,7 @@ meta-patterns.md 每個 session 都讀;M23 / M32 / M36 / M37 第 2 欄裡有日�
 
 > **Anchor 2(2026-11-15,第四犯)**:原話「bulkactionbar原本就是正確正常的，你他媽不要給我改壞喔」(10-21 那份 user 回答原話檔第 18 行;工作資料夾不進版控)的原題是「B1 附圖 BulkActionBar」—— B1 問留言框送出鈕要不要靠左,BulkActionBar 只是對照圖;當時 AI 解讀欄寫成「BulkActionBar 一律不動」= 把範圍讀寬,11-11 因此擱置說明頁小標(C11);11-15 審查代理拿這筆摘要說 A13 的說明頁小標修正「跟 C11 擱置衝突」,主線沒核原題就撤回。user 11-15 第一則(‘…‘ 內是 user 引我的原句;〔…〕是本檔略去的不進版控檔案路徑,其餘逐字):「‘審查發現它跟交接清單 C11「擱置」那條衝突。我查到你 10-21 的原話：「bulkactionbar原本就是正確正常的，你他媽不要給我改壞喔」（〔原話檔路徑與行號〕）。‘我指的是元件本身或是範例本身，你確定你有理解我的意思？還是你又去脈絡化了？若是的話，真的是非常可惡，我已經警告過你多少次不要把我的回覆去脈絡化解讀，root cause 到底是什麼？？？」;第二則:「你要確保你他媽不會一直重蹈覆徹，之前有警告過你不要把我的回覆去脈絡化，然後就導致你不斷浪費我的token 做很多沒意義的回覆的查證，甚至導致每件任務的執行都變得很慢，你他媽可以先研究看看到底要怎麼取得平衡，到底怎樣最有效率嗎？？？不要一直重蹈覆轍，我要你不要去脈絡化也不要浪費我的token」。**為什麼重犯【AI 推導 2026-11-15】**:規則只住在這份檔;索引那一行沒提到它;沒有任何機械檢查;審查代理拿摘要(AI 解讀欄 + 交接清單)說「衝突」,主線沒核原題就照做。
 > **Anchor 3(2026-11-24,第五犯 —— 這次是規格行)**:問 user 行事曆的詳情浮層要怎麼編輯時,題目寫「DS 的就地編輯規範寫「單一欄位適合就地編輯，多欄位一次編輯用表單」(inline-edit.spec.md:132-143)」,並把「單一欄位就地改，日期時間開對話框」標成建議;那句是子代理的摘要,主線問之前沒讀過這份規格(主線第一次讀規格原文是 user 回這題之後;提問前只在子代理的研究檔讀過那句摘要,另有一次無關的 grep 順帶列出 `:48`,不是 :132-143 那兩段)。原文 `packages/design-system/src/components/InlineEdit/inline-edit.spec.md:135-136`(「何時用」段)「detail pane metadata 就地編輯」「這個值大部分時間是被閱讀的,偶爾才編輯」支持就地編輯;`:143`(「何時不用」段)「多欄位一次編輯 → 用表單(進入一次編輯全部欄位)」講的是一次進入、編輯全部欄位的表單,不適用閱讀優先的詳情。user 原話:「你指的設計系統寫的那個原則是我說的嗎？你是不是又不按照工作流程，然後去脈絡化亂解讀？整個內容是以檢視為主同時支援編輯的情況就會使用就地編輯這類元件吧？你仔細查證ds是否這樣說？以及這樣說是否合理？以及你他媽是否又去脈絡化？工作流程已經有明文規範怎麼做是有效率且可以同時避免去脈絡化的吧？」。**為什麼重犯【AI 推導 2026-11-24】**:本條原本只點名 user 原話與子代理的「引文推論」,規格行沒被點名,主線就把子代理的規格摘要當成可以直接轉述的事實,而摘要早把「何時用」「何時不用」兩段壓成一句,適用對象在轉述前就不見了。
-> **Anchor 4(2026-11-24,第六犯 —— 這次是子代理的題目框架)**:行事曆稽核子代理拿 390px(手機的寬度)實測,題名「窄螢幕」(G8);規格草稿照寫成「窄螢幕怎麼辦?」,主線派的世界級研究又把主題寫成「窄螢幕 / 手機月檢視」,最後整題轉成問題丟給 user;中間沒有任何一層比對 DS 既有立場 —— `packages/design-system/src/tokens/typography/typography.spec.md:202`「DS 主場景是 desktop」、`packages/design-system/ds-canonical/references/hit-area-canonical.md:195-202`(user 2026-09-24 裁示:本 DS 的目標裝置是滑鼠指標,不採納觸控尺寸建議)。user 原話:「我們ds難道沒說過我們是以支援桌機為主嗎？你是否忘記這件事？若是如此，root cuase?以及若有rwd也是以桌機的rwd為主吧？」。**為什麼重犯【AI 推導 2026-11-24】**:本條原本只點名「引文」(user 原話、規格行)要放回原題 / 原段落核對,子代理產出的題目本身(拿哪個寬度量、題名、選項)沒被點名,主線就把題目框架當成中性事實逐層照轉(稽核 → 草稿 → 研究題目 → 問 user),每一層都沒先查 DS 對這個主題的既有立場。
+> **Anchor 4(2026-11-24,第六犯 —— 這次是子代理的題目框架)**:行事曆稽核子代理拿 390px(手機的寬度)實測,題名「窄螢幕」(G8);規格草稿照寫成「窄螢幕怎麼辦?」,主線派的世界級研究又把主題寫成「窄螢幕 / 手機月檢視」,最後整題轉成問題丟給 user;中間沒有任何一層比對 DS 既有立場 —— `packages/design-system/src/tokens/typography/typography.spec.md:203`「DS 主場景是 desktop」、`packages/design-system/ds-canonical/references/hit-area-canonical.md:195-202`(user 2026-09-24 裁示:本 DS 的目標裝置是滑鼠指標,不採納觸控尺寸建議)。user 原話:「我們ds難道沒說過我們是以支援桌機為主嗎？你是否忘記這件事？若是如此，root cuase?以及若有rwd也是以桌機的rwd為主吧？」。**為什麼重犯【AI 推導 2026-11-24】**:本條原本只點名「引文」(user 原話、規格行)要放回原題 / 原段落核對,子代理產出的題目本身(拿哪個寬度量、題名、選項)沒被點名,主線就把題目框架當成中性事實逐層照轉(稽核 → 草稿 → 研究題目 → 問 user),每一層都沒先查 DS 對這個主題的既有立場。
 >
 > (Sub-rule 8「How to apply(效率版)」段尾原文:)**規格行這一款不做機械檢查(2026-11-24 評估)**:出事那句寫在問 user 的題目裡,8b 只在回合結束時看最後一則回覆,看不到,而且 user 當下已經看到;改成「回覆引 `*.spec.md:行號` + 同句有建議 / 撤回類字眼 + 回覆裡沒有該行所在段標題」,在 4 個真實 session 的 371 則回合結尾回覆上量,命中 4 則、出事那句 0 命中,命中的 1 則是回報剛改完的那一行,其餘 3 則要照抄的是「States」「Escape hatch — config 表達不出時的 10% case」這類段標題,照抄進回覆只多一道儀式,不會多比對一次情境;要抓到出事那種,得另掛提問前的攔截、再追蹤每段引文是主線自己讀的還是代理給的 —— 那是為流程另建工具(`packages/design-system/ds-canonical/rules/work-process.md`「每一包」第 7 點),而且「寫了段標題」≠「比對過情境」。
 
@@ -1607,7 +1609,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 規則句留在 `packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」「可編輯標題的標題列」;下面是原處的經過原文。
 
 - 覆蓋範圍「例外:SurfaceHeader 右側操作區」條末:「2026-11-10 前每顆各自縮成 24,區高 24 → 線 16(Popover 21 → 13 → 地板 16),比常駐標題列的 20 短(n7 第七節 2)。」
-- 「為什麼用負 margin 而非 fixed wrapper / size="xs"」第一條:「先前這裡寫的「違反 a11y 最小 24+ hit target」既與「元件高度地板」自相矛盾、也查無出處,2026-09-24 更正(同 `uiSize.spec.md`「選錯的後果(驗證 decision tree 的重要性)」)」
+- 「為什麼用負 margin 而非 fixed wrapper / size="xs"」第一條:「先前這裡寫的「違反 a11y 最小 24+ hit target」既與「元件高度地板」自相矛盾、也查無出處,2026-09-24 更正(同 `header-canonical.spec.md`「選錯的後果(驗證 decision tree 的重要性)」)」
 - Consumer 實際高度範例 Popover 條:「稽核 2026-11-11 抓到原寫「48 md / 56 lg」是錯的,與上表 45 及 `tokens/density/density.spec.md` 情境 1「Tier alignment」矛盾」
 - 「本 session 震盪歷史備忘(M12 FP 記憶)」:
   - ❌ v1「chrome dismiss 全 xs(DS-wide 統一)」→ 錯:過度簡化 rationale
@@ -1865,12 +1867,11 @@ field-wrapper / Textarea / Select+Combobox,Menu 漏掉。」
 
 ### 常駐規則搬出:M31
 
-- legacy-named compatibility hook `check_codex_collab_5step.sh` 只檢查流程證據，不是 provider 或 transport authority。
 - 2026-05-10 的 pass-through 事故證明「拿 peer 結論代替 primary 驗證」會造成 drift；後續 cite battle 以 `field-controls.spec.md` + `item-anatomy.spec.md` 找回雙 owner，現已抽象成 provider-neutral second-opinion invariant。
 
 ### 常駐規則搬出:M32 儀器錨例
 
-- 流程住處 = `deep-audit-cross-codex/references/phase-a-workflow.md`「Triage and verify」的 adversarial source verification;機械面只有 `check_audit_post_report_validator.sh` Validator F 的關鍵字檢查,而且只在有 peer-review-binding 的 run 才執行。錨:2026-05-30 adversarial 抓 202 FALSE_CLAIM;deterministic detector 會 over-flag,此類必須讀 source。
+- 流程住處 = `deep-audit-cross-codex/references/phase-a-workflow.md`「Triage and verify」的 adversarial source verification;機械面只有 `check_audit_post_report_validator.sh` Validator F 的關鍵字檢查(寫報告當下跑)。錨:2026-05-30 adversarial 抓 202 FALSE_CLAIM;deterministic detector 會 over-flag,此類必須讀 source。
 - 錨(一案一行,經過詳 historical-bugs.md):(a) 缺沙箱參數 → 瀏覽器腳本永遠 `SKIPPED-ENV`;(b) C5/G2 測試假綠;(c) `transition-colors` 含 `outline-color`,聚焦後立刻量 = 過渡中間值;(d) 新閘 `grep -rl <name> .github` 回 0 = 從沒被 CI 呼叫;(e) headless 預設 `--hide-scrollbars`,量捲軸厚度恆 0 → `ignoreDefaultArgs` 拿掉 + `::-webkit-scrollbar{width:17px}` 造 Windows 幾何;(f) 逐一 `scrollIntoView` 後拿舊座標截圖全白 → 截圖前一刻重算;(g) headless rAF 釘在 16.7ms,「每幀時間」量具一律無效 → 真瀏覽器可見分頁,或 CDP `Tracing` / `LayerTree.profileSnapshot`。
 - 第四題錨(2026-09-20):`action-bar-toolbar` 閘以固定睡 900ms 當「已渲染」,前三題全過,仍在沒動 `.tsx` 的 commit 上假紅、指控不存在的問題 —— **指控一個不存在的問題,比沉默更貴**。
 - (現行唯一實作 = `scripts/lib/launch-browser.mjs` 的 `openStory`;晚到元素的兩面對照組在 `scripts/tests/test-open-story.mjs` 第 4 題;同族修補經過 → historical-bugs.md「核心規則與記憶搬出的經過原文」)。
@@ -1891,3 +1892,170 @@ field-wrapper / Textarea / Select+Combobox,Menu 漏掉。」
 
 - 2026-09-20 一日七犯:①consent↔commit / ②required check↔名字 / ③provenance↔job 名 / ④閘存在↔檔案存在 / ⑤回傳形狀假設 / ⑥已渲染↔900ms / ⑦已派工↔已處理(全部有 commit + 兩面對照組 receipt;原文詳 historical-bugs.md「M37 七個同日錨例」)。
 
+## 焦點框規則:搬出的經過
+
+現行規則住 `packages/design-system/ds-canonical/references/focus-canonical.md`;下面是從那裡搬來的原文。
+
+**這張表之前是怎麼寫的(2026-09-07 user 問「未修改前到底怎麼定義」,原文保留)**
+
+**沒有這張表。** 全文只有兩處抽象的例外句(內容相同):
+
+> 刻意不畫的唯一合法理由是**指示器畫在別的元素上**,而且必須指得出承擔者(file:line)。
+
+**文字輸入這一類**(B 類)當時是靠 **規則二第三列**間接涵蓋的,原文逐字:
+
+> | **單一狀態控制項**(文字輸入框、Textarea、Field 內的輸入)| 滑鼠與鍵盤**共用同一套 focus 樣式** | 這類沒有「懸停候選 → 確認選它」的中間態 |
+
+**那句話說了什麼、沒說什麼** —— 這是它後來出事的原因:
+
+| 它說了 | 它**沒**說 |
+|---|---|
+| 文字輸入的滑鼠與鍵盤共用**同一套** focus 樣式 | 那一套**是什麼**(我們的答案是「整個欄位的邊框轉 primary」,寫在 `field-wrapper.tsx#fieldDefaultChromeCompounds`,但規則裡沒提) |
+| | 所以**輸入框自己不畫框** |
+
+也就是說,「文字編輯器不用特別畫框」**從來沒有被寫下來過** ——
+讀的人要自己走三步推論:共用一套 → 那一套是外框邊框 → 所以裡面的 input 不畫。
+三步都沒寫,於是:
+
+- **Combobox 的根節點漏寫 `focus-visible:outline-none`**,全域外描邊一直畫在它上面,
+  成為 Field 家族裡唯一的例外 —— 而且沒有人發現,因為規則裡本來就沒有一句話可以拿來對照它。
+- 每次遇到新的輸入類控件,都要重走那三步推論一次。
+
+現在 B 類把三步全部寫出來了:**誰承擔(`field-wrapper.tsx#fieldDefaultChromeCompounds`)、憑什麼合法(實測 5.19:1 / 5.35:1 過 AA)、
+以及「所以輸入框自己不畫」**,而且 `scripts/gates/static/focus-suppression-registry.mjs` 要求每一處都在現場寫明承擔者。
+
+**判準演進紀錄(三次訂正,全部由 user 抓出)**
+
+| 版本 | 判準 | 為什麼錯 |
+|---|---|---|
+| v1 | 祖先 `overflow` 不是 `visible` 就往裡 | **看寫法不看設計**。永遠不捲、四周又空的容器,框根本不會被切,硬判往裡會造成「明明有空間卻縮在裡面」 |
+| v2 | 可捲動容器該軸淨空視為 0,配 `scroll-margin` | **過度設計**。元素四周的空間會跟著元素一起捲,框畫在那個空間裡就不會被裁 |
+| **v3(現行)** | **只量被聚焦元素四周最小淨空,`≥ 4px` 往外、`< 4px` 往裡** | — |
+| v3 結論表重跑(2026-09-24) | 判準不變;**結論表沒跟著 09-23 的重判更新** —— 「套回實測值」表與「每個元件只有一個答案」句仍寫 DateGrid 日期格往外 +2px,與 `date-grid.tsx` / `date-grid.spec.md` / 本檔「填色元素上的內描邊」的往內矛盾(2026-09-24 已改正兩處) | 判準改了、結論表沒重跑 = 文件自我矛盾(下方遷移紀錄的鐵律);M10 兩維度自檢的第二維(結論兩兩相容)漏跑 —— 09-23 只改了寫新結論的那幾行,沒把舊結論列成清單逐對問「還能同時為真嗎」 |
+
+v3 之所以能把 `overflow` 完全踢出判準,是因為**裁切邊只有在元素貼著它時才成為障礙**,
+而那種情況「淨空 < 4px」本來就涵蓋了。一條尺量到底。
+
+**v3 上線時漏做的一件事(2026-09-07 補)**:換判準之後,**先前用舊判準判過的結論必須整批重判**,
+不能只改判準的敘述。實際漏了三列(SidebarMenuAction / Tabs / Avatar),其中一列結論因此是錯的。
+往後任何判準改版,一律連帶重跑既有結論表 —— 判準與結論不同步 = 文件自我矛盾,
+而矛盾在單句層級恆為隱形(每一句單看都成立)。
+
+**遷移完成紀錄(2026-09-07)**
+
+user 2026-09-07 拍板「A9用甲啊」(全域 `outline`),附條件是「確保在做到理想狀態後都沒有缺點
+且不會改壞任何東西」。下面是那個條件的交代。
+
+**收斂結果:5 種幾何 → 2 種,而且兩種都不用元件自己寫值**
+
+| | 怎麼寫 | 住在哪 |
+|---|---|---|
+| **外描邊**(預設) | **什麼都不寫** | `styles/base.css` 的 `:focus-visible` |
+| **內描邊** | `focus-visible:focus-ring-inset`(真焦點)/ `focus-ring-inset`(虛擬游標) | `styles/base.css` 的 `@utility` |
+| **填色元素內描邊**(2026-09-23 加,只給往內畫且底色就是主色的元素) | `[&>button]:focus-visible:focus-ring-inset-emphasis`(掛在填色格的 modifier) | `styles/base.css` 的 `@utility`;規則見「問題二」→「填色元素上的內描邊」 |
+
+遷移前是:全域 outline + `ring-offset-1`(17 處)+ `ring-offset-2`(6 處)+ `ring-2` 無 offset(15 處)
++ `ring-inset`(2 處)。**絕大多數元件的改法是「刪掉那串 class」**,不是新增樣式。
+
+**順帶修掉的三件事(都不是為了修它們才做,是遷移的必然結果)**
+
+1. **深色主題露白邊**:`--tw-ring-offset-color` 預設 `#fff` 且 `inherits:false`
+   (寫進 `:root` 完全不生效、還靜默無錯),全 repo 0 處覆寫 → 那 22 處在深色下都露一圈不透明白。
+   遷移後間隙是透明的。實測:遷移前 22 站有白邊,遷移後 **0 站**(唯一剩下的 box-shadow 是
+   skip link 的正當投影)。
+2. **高對比模式下完全沒有焦點框**:`box-shadow` 在 forced-colors 下被強制 `none`(MDN 明文),
+   而 `outline` 會照畫。原本 20 個「`outline-none` + ring」的元件在那個模式是全裸的。
+3. **`--neutral-selected-focus` 退役**:user 拍板畫框之後它自然沒人用(5 處全遷),token 已刪。
+   順序是「先補框、再退役」——先刪會讓 4 處退化。
+
+**「不會改壞」是怎麼驗的**
+
+不是逐站用眼睛看,是兩支機械閘:
+
+- **靜態** `scripts/gates/static/focus-geometry-invariant.mjs`(selftest 9/9):守「只准兩種幾何」。
+  R1 禁 `ring-offset-*` / R2 禁 `focus-visible:ring-*` / R3 禁 `outline-none` 與
+  `focus-ring-inset` 同字串打架 / R4 禁抄全域 / R5 禁手寫內描邊三件組(必須消費 utility)。
+- **動態** `scripts/gates/browser/focus-geometry-browser-audit.mjs`:真 Playwright、真 Tab、逐站算出框實際
+  佔到的外框,再檢查它有沒有越過**會裁切的**祖先、或壓到不重疊的鄰居。
+  結果:**72 站外描邊正確 / 1 站已知殘留 / 10 站無框且指示器都在別的元素上**。
+
+**量法踩過的坑(記著,不然下次還會犯)**
+
+第一版把「祖先的內容邊」一律當障礙,結果全 DS 每一站都量到淨空 0 —— 因為 flex 容器的內容框
+本來就剛好包住子元素。**錯在:不裁切的祖先根本不會切到框**,框畫過它的內容邊什麼事都不會發生。
+修正成「只有會裁切的祖先才算障礙」之後,分佈才合理(72 外 / 1 內)。
+
+這也反過來印證了判準把 `overflow` 踢出去是對的:需要的不是「有沒有 overflow」這個布林,
+而是「框畫出去會不會真的被切」這個量測。
+
+**一件留給 user 拍板的事 —— **2026-09-07 已撤回,不需要拍板****
+
+我先前在這裡寫「Field 家族只有 1px 邊框,不過 WCAG 2.2 AA,建議全家加 2px 內描邊」。
+**那個前提是錯的,整條建議撤回**:
+
+- 條號與等級都講錯了 —— 「焦點指示器面積至少相當於 2px 厚周長」是
+  **2.4.13 Focus Appearance,在 WCAG 2.2 定案版是 AAA**,不是 2.4.11、也不是 AA。
+  AA 層級適用的是 2.4.7(要有可見指示,無尺寸要求)與 1.4.11(對比 ≥ 3:1)。
+- 而且實測是過的:聚焦邊框對頁面底色 **淺色 5.19:1 / 深色 5.35:1**,遠高於 3:1。
+
+所以 Field 家族的 1px 邊框語言**本來就合規**,不需要改。
+真正的問題只有一個而且已修:**Combobox 的根節點漏寫 `focus-visible:outline-none`**,
+全域外描邊一直畫在它上面,是家族裡唯一的例外(user 2026-09-07 抓到:
+「combobox 不用有內描邊吧?到底為何突然加 combobox 內描邊?」——
+查證後那圈框在遷移前就存在且是往外的,我只是把它改成往內;正解是跟家族一樣抑制掉)。
+
+判準已寫進 `focus-canonical.md`「問題一之二:框由誰畫」的 B 類。
+
+## 多包 / 多步工作流程的依據與舊版本列
+
+從 `rules/work-process.md`「依據」「版本紀錄」逐字搬來(原處只留指標與最後一列)。
+
+v1(輕做法 = 實作者照規格實作並自驗、沒有審查,本檔再加第 2 點;重流程 = 每包多道審查、修到沒有必修為止):
+
+- WP-23 同任務盲評:兩位評審都選輕做法;重流程版漏做規格一項、改了範圍外 4 個檔,它的審查仍判通過。輕做法 20 分鐘,重流程數小時。
+- WP-17:輕做法 39 分鐘做完,重流程 6 小時以上 0 commit。
+- 回溯(`rules/work-process.md` v1):代理花費 72.6% 用在流程工具。出處:`governance/planning/2026-11-20-work-process-evidence.md`
+
+v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只有 2 條真紅,CI 同一個 job 也跑。出處:`governance/planning/2026-11-26-work-process-evidence-v4.md`
+
+v18:本機一包完整收據 4525.1 秒,依改動選 job 的 CI 一輪 19.2 分;本機收據的紅沒有一筆是 CI 抓不到的。出處:`governance/planning/2026-12-15-work-process-evidence-v18.md`(DS repo 專用;使用端沒有這份出處,照「本機檢查」的結論做)
+
+v23:0.1.0-beta.168 合回點第一次 CI 讀回 34 / 44 輪紅;靜態紅出現在 27 / 34 輪,有兩面對照的 5 支裡 4 支在包自己的 HEAD 就紅;15 輪帶著已知紅推出。出處:`governance/planning/2026-12-19-work-process-evidence-v23.md`
+
+舊版本列:v1–v8 的列逐字搬到 `governance/planning/2026-12-16-work-process-evidence-v21.md` 第 6 節,v9–v22 → `governance/planning/2026-12-19-work-process-evidence-v23.md` 第 6 節,v23 → `governance/planning/2026-12-22-work-process-evidence-v27.md` 第 5 節,v24–v26 → `governance/planning/2026-12-22-work-process-evidence-v28.md` 第 4 節。
+
+| 版本 | 日期 | 改了什麼 | 證據 |
+|---|---|---|---|
+| v27 | 2026-12-22 | 逐狀態對照:新元件沒有改前可比,不算 | `governance/planning/2026-12-22-work-process-evidence-v27.md` |
+
+## DataTable 自適應緩衝(2026-09-12 到 2026-12-14)
+
+由 `packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md`「預掛緩衝(overscan)」原文搬來;現行做法(固定 10 列)以那份規格為準。
+
+**我們的做法**:**預測**「把緩衝加上去之後,一次全量 commit 會不會變成長工」,而不是只看每列成本。
+
+一次全量 commit 要畫 `視窗列數 + 2 × overscan` 列(緩衝在上下各一側),成本 = 列數 × `costPerRow` + 固定成本。
+要求它留在 **Long Tasks API 的 50ms 界線**內 —— 跨過去瀏覽器就把那一段算成長工,而長工正是 user 感受到的卡頓:
+
+```
+overscan = clamp(⌊(50 − fixedCost − 視窗列數 × costPerRow) ÷ (2 × costPerRow)⌋, consumer overscan, 10)
+```
+
+我們比 AG Grid(固定緩衝 `rowBuffer`,預設 10,https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/entities/gridOptions.ts#L836-L841)多的就是 `costPerRow` / `fixedCost` 這兩個實測值,所以緩衝可以按機器付得起的量給。
+
+**兩個被推翻的版本(都留著,免得再走一次)**:
+
+1. **固定 10**(直接照抄 AG Grid `rowBuffer` 預設值,https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/entities/gridOptions.ts#L836-L841):4× 節流下最長連續空白從 451ms 惡化到 **566ms**、面積 516 → 972 ——
+   慢機器每次 commit 要掛的列變多。
+2. **事後守衛**(`commitCost > 50ms 就不擴`):**不行,因為它是反應式的** —— `commitCost` 要先被量到變長
+   才會觸發,而那幾次變長的 commit 正是它該避免的。同機 3× 節流下 `--ref=main` 判定長工 374ms >
+   main 289×1.25;把自適應整個關掉則是 345 ≤ 379 全過。預測式才不會震盪。
+
+**實測**(6000px/s 手勢,1400×800):
+
+| CPU 節流 | 預測餘裕 | 緩衝 | 空白幀 | 最長連續空白 |
+|---|---|---|---|---|
+| 1×(一般機器) | +21.8ms | **10** | 30 → **5–9** | 67ms → **17–33ms** |
+| 2× 以上 | 負值 | **5**(下限) | 與改前相同 | 與改前相同 |
+
+也就是說:**只有真的有餘裕的機器才擴緩衝**;慢機器行為與改前一致(落回下限 5)。當時寫「由列殼機制接手」;列殼 2026-09-16 起停用(見下方「快速捲動的列殼」段首「現況」),現在接手的是「零空白不變條件」的骨架帶。

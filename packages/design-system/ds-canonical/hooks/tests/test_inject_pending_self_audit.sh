@@ -50,6 +50,18 @@ else
 fi
 teardown_proj
 
+# ── Test 1b(D-04):提醒裡有雙引號 → 後面的字與後面的提醒都要送到 ──
+setup_proj
+jq -nc --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{ts:$ts,warnings:"\n  • 引到 \"Button\" 的那一條尾巴甲\n  • 第二條乙"}' \
+  > "$STATE_DIR/self-audit-warnings.jsonl"
+run_hook
+if [ "$EXIT" = 0 ] && grep -q '尾巴甲' <<< "$STDOUT" && grep -q '第二條乙' <<< "$STDOUT"; then
+  echo "  PASS  Test 1b 提醒含雙引號不截斷"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 1b (exit=$EXIT, output=${STDOUT:0:300})"; FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 1b"
+fi
+teardown_proj
+
 # ── Test 2: 有 warnings → inject additionalContext ──
 echo "Test 2: warning log present → inject"
 setup_proj

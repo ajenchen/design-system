@@ -8,7 +8,7 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md` 的 deta
 
 任何新 slot(status indicator / inline action / hover-swap button)放進既有 flex row 之前,**必須**執行 3 步 mechanical check:
 
-1. **grep 該行既有 interactive slot 的 box 尺寸**:讀 row host spec(FileItem rich / compact 兩 mode 都用 Button iconOnly xs 24,`file-item.spec.md`「兩 mode 統一(2026-04-23 canonical)」;上限依 `packages/design-system/src/patterns/element-anatomy/inline-action.spec.md`「Row action 絕對值 cap(核心原則)」);grep stories 看 consumer 傳什麼
+1. **grep 該行既有 interactive slot 的 box 尺寸**:讀 row host spec(FileItem rich / compact 兩 mode 都用 Button iconOnly xs 24,`file-item.spec.md`「Actions（suffix」;上限依 `packages/design-system/src/patterns/element-anatomy/inline-action.spec.md`「Row action 絕對值 cap(核心原則)」);grep stories 看 consumer 傳什麼
 2. **新 slot box 尺寸 = 既有 slot 尺寸**(嚴格相等):不同 → `gap-*` token 被 overflow 吃掉,實際 gap ≠ 宣告值;例外需明文 spec 註解
 3. **Hover state 也要驗**:hover-bg / ring / focus outline 若超出 box 會吃進 gap 空間
 

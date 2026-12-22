@@ -36,5 +36,6 @@ machine SSOT = `infra/governance/release-workflow.json`;合併前沒有發版同
 
 ## References
 
+- [references/public-text-check.md](references/public-text-check.md)(推送、開 PR、寫 release 說明前的公開文字檢查)
 - `infra/governance/release-workflow.json`(五步與完成條件的機器正本)
 - `governance/memory/feedback_solo_dev_workflow.md`(發版同意歷次修正與 user 原話)

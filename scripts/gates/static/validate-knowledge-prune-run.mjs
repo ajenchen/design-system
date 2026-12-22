@@ -359,13 +359,51 @@ function parseIdList(text) {
 
 const squash = (text) => text.replace(/\s+/g, '')
 
-/** 區間裡從治理檔刪掉、而且那一行提到 user 的引文;還在 HEAD 任何一個追蹤檔裡的不算消失。 */
+const indentOf = (line) => line.match(/^\s*/)[0].length
+
+/**
+ * 帶出這一行的那一行:「> 引文」往上找第一行不是引用的字;縮排的(清單子項)往上找縮排較淺的;頂層清單往上找清單前那一行;
+ * 其餘 = 同一段的第一行。中間最多隔一個空行。沒有就回空字串。
+ */
+function leadLine(lines, index) {
+  const self = lines[index]
+  const quoted = /^\s*>/.test(self)
+  const listed = /^\s*(?:[-*+]|\d+[.)、])\s/.test(self)
+  const indent = indentOf(self)
+  let blanks = 0
+  let first = ''
+  for (let at = index - 1; at >= 0; at -= 1) {
+    const line = lines[at]
+    if (!line.trim()) {
+      if (!(quoted || listed || indent > 0) || ++blanks > 1) return first
+      continue
+    }
+    if (quoted) { if (!/^\s*>/.test(line)) return line; blanks = 0; continue }
+    if (indent > 0) { if (indentOf(line) < indent) return line; blanks = 0; continue }
+    if (listed) { if (indentOf(line) === 0 && !/^(?:[-*+]|\d+[.)、])\s/.test(line)) return line; blanks = 0; continue }
+    first = line
+  }
+  return first
+}
+
+/** 區間裡從治理檔刪掉、而且那一行或帶出它的那一行提到 user 的引文;還在 HEAD 任何一個追蹤檔裡的不算消失。 */
 function vanishedQuotes(base) {
   const quotes = new Map()
   let file = ''
+  let oldLines = null
+  let at = 0
   for (const line of git(['diff', '-U0', '--no-renames', '--no-color', '--no-ext-diff', `${base}..HEAD`, '--', ...HOMES, ...NOT_HOMES]).split('\n')) {
-    if (line.startsWith('--- ')) { file = line.slice(4).replace(/^a\//, ''); continue }
-    if (!line.startsWith('-') || !USER_LINE.test(line)) continue
+    if (line.startsWith('--- ')) { file = line.slice(4).replace(/^a\//, ''); oldLines = null; continue }
+    const hunk = /^@@ -(\d+)/.exec(line)
+    if (hunk) { at = Number(hunk[1]) - 1; continue }
+    if (!line.startsWith('-')) continue
+    const index = at
+    at += 1
+    if (!line.includes('「')) continue
+    if (!USER_LINE.test(line)) {
+      oldLines ??= git(['show', `${base}:${file}`]).split('\n')
+      if (!USER_LINE.test(leadLine(oldLines, index))) continue
+    }
     for (const [, quote] of line.matchAll(/「([^「」]+)」/g)) if (squash(quote).length >= MIN_QUOTE && !quotes.has(quote)) quotes.set(quote, file)
   }
   const missing = [...quotes].filter(([quote]) => !gitResult(['grep', '-qF', '-e', quote, 'HEAD', '--']).ok)
@@ -405,6 +443,7 @@ function checkCommits(commits, { findingsPriority = new Map() } = {}) {
   let checked = 0
   let grandfathered = 0
   let pruneCount = 0
+  let fullScope = 0
   for (const commit of commits) {
     if (!isPruneSubject(commit.subject)) continue
     pruneCount += 1
@@ -430,6 +469,9 @@ function checkCommits(commits, { findingsPriority = new Map() } = {}) {
       : '<bootstrap 行數>/<hook 數>/<meta-patterns 字數>'
     if (!phase0) problems.push(`${tag} 缺 Phase0-After(${phase0Shape})`)
     else if (!(needsMemory ? PHASE0_FORMAT_WITH_MEMORY : PHASE0_FORMAT).test(phase0)) problems.push(`${tag} 的 Phase0-After「${short(phase0)}」不是 ${phase0Shape}`)
+    const scope = lastLine(commit.message, 'Prune-Scope')
+    if (scope !== null && scope !== 'full') problems.push(`${tag} 的 Prune-Scope「${short(scope)}」只准 full(局部輪不寫這一行)`)
+    if (scope === 'full') fullScope += 1
     const declared = /\bP2[EH]?\b/i.test(lastLine(commit.message, 'Prune-Priority') ?? '')
     const fromFindings = ids.filter((id) => /^P2/.test(findingsPriority.get(id) ?? ''))
     if ((declared || fromFindings.length) && ids.length > 1) {
@@ -438,7 +480,7 @@ function checkCommits(commits, { findingsPriority = new Map() } = {}) {
     }
   }
   const summary = `區間 ${commits.length} 個 commit;prune commit ${pruneCount} 個(檢查 ${checked}、早於本規則 ${grandfathered})`
-  return { problems, notes, summary, itemsBySha }
+  return { problems, notes, summary, itemsBySha, fullScope }
 }
 
 function validateReport({ template, report, findings, findingsError, snapshot, snapshotError, commits, base, baseSha }) {
@@ -707,6 +749,7 @@ function validateReport({ template, report, findings, findingsError, snapshot, s
   add('l', '處置總表與成本', lProblems)
 
   // (i) 區間內每個 prune commit 都帶 Prune-Items 與 Phase0-After
+  if (!commitCheck.fullScope) commitCheck.problems.push('全盤輪沒有任何一個 prune commit 帶 `Prune-Scope: full`(收尾那個要帶;「超過 180 天」的時鐘只認它)')
   add('i', 'prune commit 的 Prune-Items / Phase0-After', commitCheck.problems, commitCheck.summary)
   return { results, notes: [...commitCheck.notes, ...hNotes] }
 }

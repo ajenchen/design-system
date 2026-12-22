@@ -688,6 +688,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       const ratio = Math.max(0, Math.min(1, offsetY / height))
 
       const hasChildren = targetEl.dataset.treeHasChildren === 'true'
+      const acceptsChildren = targetEl.dataset.treeAcceptsChildren === 'true'
       // 2026-09-25:aria-level 從 wrapper 搬到列(role="row")上(樹狀表格的層級屬性住在列)
       const targetDepth = Number(rowEl.getAttribute('aria-level') ?? 1) - 1
 
@@ -700,8 +701,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       let position: TreeDropPosition
       let finalDepth = targetDepth
 
-      if (hasChildren) {
-        // Folder node
+      if (acceptsChildren) {
+        // Folder node(含宣告 acceptsChildren 的空資料夾)
         if (ratio < 0.25) {
           position = 'before'
         } else if (ratio > 0.75) {
@@ -1055,7 +1056,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
             }
             if (!target) return { blocked: announcements.blocked({ reason: 'not-folder', label }) }
             const targetId = target.dataset.treeId!
-            if (target.dataset.treeHasChildren !== 'true') {
+            if (target.dataset.treeAcceptsChildren !== 'true') {
               return { blocked: announcements.blocked({ reason: 'not-folder', label, targetLabel: getNodeLabelText(targetId) }) }
             }
             if (!structurallyValid(targetId)) return null
@@ -1525,17 +1526,17 @@ export interface TreeItemProps extends Omit<React.HTMLAttributes<HTMLDivElement>
   /** 是否停用 */
   disabled?: boolean
   /**
-   * 宣告「這是資料夾」:底下一個子項都沒有時照樣有展開箭頭、收得下拖進來或搬進來的東西(tree-view.spec.md「結構」;user 2026-12-22 拍板)。
-   * 資料夾清得空的樹才需要;不給 = 照 children 判(有 = 資料夾,沒有 = 葉節點)。
+   * 這一列可以收子項(例:空資料夾)。目前沒有 `children` 時,拖曳落在列中間、鍵盤 `→` 重排與列選單「移入上一個資料夾」都能放進來;
+   * 不畫展開箭頭(裡面還沒有東西可展開)。有 `children` 的列本來就可以,不用傳。
    */
-  expandable?: boolean
-  /** 子 TreeItem(有 children = expandable,沒有 = leaf;空的資料夾用 `expandable` 宣告) */
+  acceptsChildren?: boolean
+  /** 子 TreeItem(有 children = expandable,沒有 = leaf) */
   children?: React.ReactNode
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
-  ({ id, label, icon: Icon, checkbox, inlineActions, inlineActionsSlot, actionsReveal = 'hover', indicator, selectable = true, status, disabled, expandable = false, children, className, style, onClick, ...props }, ref) => {
+  ({ id, label, icon: Icon, checkbox, inlineActions, inlineActionsSlot, actionsReveal = 'hover', indicator, selectable = true, status, disabled, acceptsChildren = false, children, className, style, onClick, ...props }, ref) => {
     const ctx = useTreeView()
     const depth = React.useContext(DepthContext)
     // 列上的讀屏字(展開鈕、步驟結果;I18nProvider `tree-view` / `steps`,BL-087)
@@ -1569,8 +1570,8 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       unregisterNode,
     } = ctx
 
-    // 條件渲染沒成立的子項(false / null / 只包著它們的 Fragment)不算有子項 = 葉節點;產品宣告是資料夾的,空著也算
-    const hasChildren = expandable || flattenChildren(children).length > 0
+    // 條件渲染沒成立的子項(false / null / 只包著它們的 Fragment)不算有子項 = 葉節點
+    const hasChildren = flattenChildren(children).length > 0
     const isExpanded = expandedIds.has(id)
     // 沒有自己頁面的大步驟(selectable={false})永遠不是「選中的列」—— consumer 誤把它放進 selectedIds 也不算
     const isSelected = selectable && selectedIds.has(id)
@@ -1865,6 +1866,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
           data-tree-id={id}
           data-tree-parent-id={parentId ?? ''}
           data-tree-has-children={hasChildren}
+          data-tree-accepts-children={hasChildren || acceptsChildren}
           className={cn('w-full min-w-0 relative', isDragging && dragSourceClass)}
         >
           {/* Drop indicator — before:水平 2px primary line(指 SSOT drag-visual.ts);

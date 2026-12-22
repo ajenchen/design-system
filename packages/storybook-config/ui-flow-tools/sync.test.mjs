@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { discover, syncBuild } from './sync.mjs'
+import { discover, serve, syncBuild } from './sync.mjs'
 
 const entry = (id) => ({ id, type: 'story', tags: ['ui-flow'] })
 const a = 'order--list'
@@ -117,7 +117,7 @@ test('拒絕同時取景與途中換版，舊站不變，釋放後仍能繼續',
   await write()
   await assert.rejects(
     write(async (id, dir) => {
-      await assert.rejects(write(), { code: 'EEXIST' })
+      await assert.rejects(write(), { code: 'EEXIST', message: /另一次取景還在進行/ })
       await writeFile(join(root, 'iframe.html'), 'v2')
       await render('changed', dir)
     }),
@@ -191,4 +191,19 @@ test('整站清單核對縮圖，保留變更檔，移除 story 才回收其產�
   await write()
   await check()
   assert.deepEqual(await readdir(out()), ['flows.json', b].sort())
+})
+
+test('頁面取消請求時，本機站台繼續服務其他畫面', async (t) => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'ui-flow-serve-')))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(join(root, 'a.js'), 'ok')
+  const server = await serve(root)
+  t.after(() => server.close())
+  // 回應在讀檔期間關閉，pipeline 會同步丟出錯誤。
+  server.prependListener('request', (req, res) => req.headers['x-cancel'] && res.destroy())
+  const url = 'http://127.0.0.1:' + server.address().port + '/a.js'
+  await assert.rejects(fetch(url, { headers: { 'x-cancel': '1' } }))
+  await new Promise((done) => setTimeout(done, 50))
+  assert.equal(await (await fetch(url)).text(), 'ok')
+  assert.equal((await fetch(url + 'x')).status, 404)
 })

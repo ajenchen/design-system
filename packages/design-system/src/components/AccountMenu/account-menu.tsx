@@ -58,7 +58,7 @@ export interface AccountMenuUser {
    * `alt` 可省,fallback `name`。
    * `status` = 在線狀態(型別直接取 Avatar 的 `status`;BL-423):原樣傳給觸發鈕裡的頭像,畫成 Avatar 既有的右下狀態點
    * (24px 頭像 → 8px 點,avatar.spec.md「Status dot 尺寸與比例」);觸發鈕的讀屏名在 `triggerAriaLabel` 後面接上狀態文字
-   * (狀態點本身 aria-hidden,狀態要併進名稱 —— avatar.spec.md「Status dot a11y」)。
+   * (狀態點本身 aria-hidden,狀態要併進名稱 —— avatar.spec.md「A11y 預設」)。
    */
   avatar?: Omit<AvatarData, 'hoverCard' | 'alt'> & { alt?: string; status?: AvatarProps['status'] }
 }
@@ -133,7 +133,7 @@ export const AccountMenu = React.forwardRef<HTMLButtonElement, AccountMenuProps>
     // 取值順序:triggerAriaLabel prop → I18nProvider `account-menu.triggerAriaLabel` → 預設(account-menu.spec.md)
     const baseTriggerAriaLabel = triggerAriaLabelProp ?? t('account-menu', 'triggerAriaLabel', '帳號與設定')
     const avatar = user.avatar ?? {}
-    // 在線狀態併進觸發鈕的讀屏名(BL-423):觸發鈕的 aria-label 會蓋過裡面頭像的 alt,狀態點又是 aria-hidden(avatar.spec.md「Status dot a11y」),
+    // 在線狀態併進觸發鈕的讀屏名(BL-423):觸發鈕的 aria-label 會蓋過裡面頭像的 alt,狀態點又是 aria-hidden(avatar.spec.md「A11y 預設」),
     // 所以狀態文字接在 aria-label 後面。狀態五組字沿用 ProfileCard 的 i18n 鍵與預設字(profile-card.tsx DEFAULT_LABELS.status,同一組 —— 換語言時兩處一起換);
     // 兩段之間的接字 = `account-menu.triggerWithStatus`,中文預設「,」不加空白(同 avatar.nameWithBadge,DS 其他讀屏句的接法)
     const statusLabel = avatar.status
@@ -184,7 +184,7 @@ export const AccountMenu = React.forwardRef<HTMLButtonElement, AccountMenuProps>
           ) : (
             <>
               {/* Default 選單集合 = app-shell.spec.md「入口開什麼」canonical(個人資料 / 設定 / 登出,
-                  登出獨立 group —— 登出會結束整個工作階段,屬破壞性動作,跟個人資料 / 設定這類一般導覽項分區,避免順手誤點 */}
+                  登出獨立 group —— 登出會結束整個工作階段,跟個人資料 / 設定這類一般導覽項分區,避免順手誤點 */}
               <DropdownMenuGroup>
                 <DropdownMenuLabel>{user.name}</DropdownMenuLabel>
                 <DropdownMenuItem startIcon={User} onSelect={onViewProfile}>

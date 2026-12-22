@@ -36,7 +36,7 @@
 
 | Consumer 場景 | `overlayTrigger` |
 |---|---|
-| `<DropdownMenuTrigger asChild>` / `<PopoverTrigger asChild>` / `<TooltipTrigger asChild>` / `<HoverCardTrigger asChild>` | `true`(opt-in) |
+| `<DropdownMenuTrigger asChild>` / `<PopoverTrigger asChild>` / `<HoverCardTrigger asChild>` | `true`(opt-in) |
 | `<CollapsiblePrimitive.Trigger asChild>` | `false`(default) |
 | 純 onClick handler / drag handle / dismiss X | `false`(default) |
 
@@ -142,19 +142,16 @@ DS 跨元件 icon action primitive 的 canonical。接到 icon 相關決策,跑�
 | **Inline Action** | **可點擊的 icon**,embedded 在 host 內部(content flow / chrome padding)| `ItemInlineAction` / `ItemInlineActionButton`(詳下方 API 區)|
 | **Button** | **獨立按鈕**,有 chrome,可參與 action group | `<Button iconOnly />`(詳 button.spec.md)|
 
-#### 決策樹(3 步)
+#### 決策樹(2 步)
 
 ```
 Q1. icon 點了要做事嗎?
     ├─ 否 → Decorative indicator(host 內 <Icon aria-hidden />,本 spec 不討論)
     └─ 是 ↓
 Q2. 位置在哪?
-    ├─ Host 內部(chrome padding / content flow / row inline suffix)→ Inline Action
-    ├─ Row 獨立 action slot(跟 content 視覺分開,有獨立 column/分隔線)→ 看 Q3
+    ├─ Host 內部(chrome padding / content flow / 選單・樹・側欄的列尾)→ Inline Action
+    ├─ 頁面清單、檔案列、表格動作欄的列尾 → Button iconOnly xs(固定 24,不隨 row 放大)
     └─ Action group region(toolbar / chrome corner / standalone)→ Button
-Q3. Row 多大?
-    ├─ ≤ 24(compact / xs row)→ Inline Action(Button xs 24 填滿 row,無呼吸)
-    └─ ≥ 28(sm/md/lg row)→ Button iconOnly xs(固定 24,不隨 row 放大)
 ```
 
 #### Row action 絕對值 cap(核心原則)
@@ -174,19 +171,19 @@ Q3. Row 多大?
 | Input / NumberInput / Combobox clear X(Input / NumberInput 由使用端經 `endAction` 傳入,`../../components/Input/input.spec.md`「endAction 的常見模式」清除內容;Combobox 與 Select / DatePicker / TimePicker / LinkInput(2026-11-21 起)是內建 `clearable`,× 同一顆 `FieldClearButton`,PeoplePicker 轉發 Select / Combobox)| Field chrome padding | Inline Action | Embedded |
 | Input 尋找列的上一筆 / 下一筆(使用端經 `endAction` 陣列傳入,與清除 × 並排;沒有相符結果時停用,上方「API 設計」)| Field chrome padding | Inline Action | Embedded,與同框的清除 × 同一類(下方「Same-row consistency rule」)|
 | Tag dismiss X | Pill body | Inline Action(colored host 繼承色)| Embedded |
-| Menu / TreeView / SidebarMenuButton / SelectionItem suffix | Row inline flow | Inline Action | Inline with content |
+| Menu / TreeView / SidebarMenuButton suffix | Row inline flow | Inline Action | Inline with content |
 | SidebarGroup header chevron | Aux toggle | Inline Action | Inline header toggle |
-| **Accordion 標題列 ChevronDown**(`accordion.tsx#AccordionTrigger`,`aria-hidden`)| 整條標題列就是開合按鈕(Radix `AccordionPrimitive.Trigger`)| **Decorative**(不是 action)| 決策樹 Q1「icon 點了要做事嗎?」否(本節「決策樹(3 步)」Q1):點 chevron 等於點標題列,host 是 click target(「三種 icon primitive 的身份」表 Decorative indicator 列);對照 SidebarGroup header chevron —— 那顆自己是可點的 toggle,所以是 Inline Action(2026-10-01 補列,待辦總帳 N81)|
+| **Accordion 標題列 ChevronDown**(`accordion.tsx#AccordionTrigger`,`aria-hidden`)| 整條標題列就是開合按鈕(Radix `AccordionPrimitive.Trigger`)| **Decorative**(不是 action)| 決策樹 Q1「icon 點了要做事嗎?」否(本節「決策樹(2 步)」Q1):點 chevron 等於點標題列,host 是 click target(「三種 icon primitive 的身份」表 Decorative indicator 列);對照 SidebarGroup header chevron —— 那顆自己是可點的 toggle,所以是 Inline Action(2026-10-01 補列,待辦總帳 N81)|
 | Select ChevronDown / DatePicker Calendar / Combobox ChevronDown | Field chrome(裝飾)| **Decorative**(不是 action)| Click falls through;host 是 trigger |
-| **FileItem compact**(row 24)| Row slot | Button xs iconOnly(`var(--field-height-xs)`,放在列尾一行高格子 `line-slot` 裡置中溢出)| 2026-04-23 user 統一 rich + compact 同 primitive,不撐高 row(見 file-item.tsx 註解)|
-| **FileItem rich**(row 56 sm/md rich)| Row slot | Button xs iconOnly(24 固定)| ≤ 24 cap,不放大 |
+| **FileItem compact** | Row slot | Button xs iconOnly(`var(--field-height-xs)`,放在列尾一行高格子 `line-slot` 裡置中溢出)| 2026-04-23 user 統一 rich + compact 同 primitive,不撐高 row(見 file-item.tsx 註解)|
+| **FileItem rich** | Row slot | Button xs iconOnly(24 固定)| ≤ 24 cap,不放大 |
 | **DataTable header cell internal**(sort indicator / ⌄ menu / filter funnel / pin)| Header cell host internal | **Inline Action**(`ItemInlineActionButton` asChild for DropdownMenu)| Embedded inline,跟 label 一體 |
 | **DataTable body cell internal — 編輯態、欄位自帶的**(clear X / ⌄ / 日曆等 endAction)| Cell content host internal | **Inline Action**(自動繼承 Field family endAction)| Field display 元件已對齊 |
 | **DataTable body cell internal — 檢視態滑過才出現的動作**(網址格 / 標題格的「編輯」;自訂格的動作;以後的複製同一列)| Cell content host internal | **Button iconOnly `variant="text"` `size="xs"`**(24、無框;多顆 `gap-2`;**一格最多兩顆**,第三顆起收進「⋯」選單;出現時浮在字上、不讓位,被蓋住的字淡出 → `./row-suffix.spec.md`「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」,2026-12-06 BL-251)。單一主人:LinkInput 依模式自己換(欄位編輯態 = Inline Action、表格格 naked × view = 這顆),放在自己外殼裡的 `ItemSuffix`;表格只管出現時機(`hoverReveal`)| user 2026-10-28「Q4用乙'」;理由同 user 2026-10-28「原因在於cell一般狀態hover時其實本來就跟field control hover時是不同的交互（一個是edit按鈕hover時才出現來確保好點擊，一個是edit按鈕本來就是常駐的），那應該也沒有必要要長得一樣吧」…「而且也可以讓同一個row的action看起來都是視覺一致的」。前例:FileItem 行內槽裡滑過才出現的 Button text xs(`../../components/FileItem/file-item.tsx` hoverAction)、列操作欄 ⋮(`../../components/DataTable/data-table.spec.md`「Row actions 一律 `Button iconOnly variant="text" size="xs"`」)|
 | **DataTable row dedicated action column**(編輯 / 刪除 / 更多 ⋯)| Row dedicated column | Button xs iconOnly(24 固定)| ≤ 24 cap;有獨立 column divider 視覺分離 |
 | **Breadcrumb 中段折疊 ⋯**(`BreadcrumbEllipsis`)| BreadcrumbList row inline flow(host 內)| **Inline Action**(`ItemInlineActionButton` `size="md"` + `overlayTrigger` + asChild for DropdownMenuTrigger)| Embedded inline,跟 BreadcrumbLink 同 row;14-16px text row(compact tier);click 展開 DropdownMenu(2026-05-10 重寫,自刻 button retired)|
 | **Dialog / Sheet / Popover / Alert corner close** | Chrome corner | Button iconOnly `dismiss`(size sm)| Action group region |
-| **Toolbar commands**(FileViewer zoom / editor bold)| Toolbar | Button iconOnly xs / sm(`../../components/Button/button.spec.md`「xs 的專屬用途」;FileViewer 縮放群用 sm)| Action group region |
+| **Toolbar commands**(FileViewer zoom / editor bold)| Toolbar | Button iconOnly xs / sm(`../../components/Button/button.spec.md`「xs 的用途」;FileViewer 縮放群用 sm)| Action group region |
 | FileViewer / rich text editor formatting group | Toolbar action group | Button iconOnly 同 size + `ButtonDivider`(`../action-bar/action-bar.spec.md`「分隔線幾何」;2026-11-26 前的舊寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)| Action group 完整範例 |
 
 #### Content-role vs action-role 分層(附補充原理)
@@ -234,16 +231,7 @@ Canonical 實作於 `item-anatomy.tsx`,匯出 `ItemInlineAction` / `ItemInlineAc
 
 ### Dismiss canonical — X close only
 
-**Dismiss 語意嚴格定義**:「**關閉 surface / 忽略訊息**」— **只屬 X(close)icon**。
-
-**不是 dismiss 的情境**(常被誤判):
-- Trash / Delete / Remove — destructive action(破壞性移除),不是 dismiss
-- Clear — 欄位清空(value 設 empty,元件本身不關),不是 dismiss
-- 以上三者**禁止套 dismiss 弱化**
-
-**世界級對照**:
-- Dismiss:Polaris `Banner.onDismiss`(X 圖示)/ Ant Design `Alert.closable` → 一律 icon = `X`([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Banner/Banner.tsx#L149-L161)、[來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.tsx#L46)、Ant `Alert` 可關閉時預設 `<CloseOutlined />`:[Alert.tsx](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/alert/Alert.tsx))
-- Destructive:Polaris `Button tone="critical"` / 我們的 row Trash → 一般 primitive(無 dismiss 弱化)([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Banner/Banner.tsx#L149-L161)、[來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.tsx#L46))
+語意(只屬關閉用的 X;刪除、移除、清空都不是)、觸發條件與禁止事項:`../../components/Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」。這裡只定**放哪裡用哪一種**。
 
 #### Dismiss X 的實作(按 position 決定)
 
@@ -253,12 +241,6 @@ Canonical 實作於 `item-anatomy.tsx`,匯出 `ItemInlineAction` / `ItemInlineAc
 | Host chrome padding 內(Input clear X / Tag 內 X)| **Inline Action**(Cat 1)| default 已 fg-muted(內建)|
 | 獨立 standalone close(罕見)| **Button iconOnly + `dismiss` prop**(Cat 3)| `dismiss` prop 套 fg-muted override |
 
-#### `dismiss` prop 觸發條件(Button 限定)
-
-**明示**:`<Button dismiss />`(唯一機械觸發;Button 無 `onClose` / `onDismiss` prop)→ 觸發弱化 override(icon `fg-muted` → hover `fg-secondary`;variant 強制 text)。語意判準:點擊語意 = X close 才用 dismiss
-
-**不觸發**:callback = `onRemove`(collection 操作)/ `onClear`(欄位清空)/ `onDelete` — 這些不是 dismiss 語意,Button 用對應 variant 即可
-
 #### Colored host 例外(Tag 內 X)
 
 Tag solid / branded color variant(`red / blue / orange`)→ Tag 內 X **繼承 host 文字色**(非 fg-muted),hover bg 配色相。**neutral subtle Tag 例外**:中性宿主 → 走預設 `fg-muted` → `fg-secondary`(2026-07-30)。詳上方「Icon 色彩」段。
@@ -267,8 +249,6 @@ Tag solid / branded color variant(`red / blue / orange`)→ Tag 內 X **繼承 h
 
 - 帶文字 label 的 Button 作 dismiss(「關閉」字按鈕)— 雙重 affordance
 - 自刻 `<button><X /></button>` — 繞過 `ItemInlineAction` / Button `dismiss` 的 a11y + 尺寸自動化
-- **Trash / Clear / Delete 套 `dismiss` prop** — 語意誤用,destructive 本身已有破壞性意涵不需再弱化
-- Button dismiss 用 `variant="primary/secondary/tertiary"` — `dismiss` prop 強制 `variant="text"`
 - Chrome corner close 用 Inline Action — corner 屬 action group region,必用 Button
 
 #### 第三方 managed 不是例外

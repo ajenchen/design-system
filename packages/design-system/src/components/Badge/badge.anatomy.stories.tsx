@@ -413,9 +413,10 @@ export const ColorMatrix = {
           <tbody>
             {[
               ['text / tab item / icon button（透明 / 極淺）', 'low'],
-              ['secondary / tertiary（淺底帶邊框）', 'low'],
+              ['secondary / tertiary（淺底帶邊框，含 secondary+danger）', 'low'],
               ['checked（pressed，淺灰 / subtle 底）', 'low / medium'],
-              ['primary / secondary+danger（飽和深底）', 'high'],
+              ['primary（飽和深底）', 'critical'],
+              ['primary+danger（紅底）', '不放徽章'],
             ].map(([container, floor]) => (
               <tr key={container}><Td>{container}</Td><Td>{floor}</Td></tr>
             ))}

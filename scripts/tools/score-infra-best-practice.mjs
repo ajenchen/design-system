@@ -136,7 +136,7 @@ if (existsSync(join(ROOT, 'governance', 'memory', 'contract.json'))) {
 
 // === D7: Codify-principle generator skill presence ===
 {
-  const exists = existsSync(join(canonicalRoots.skills, 'codify-principle/SKILL.md'));
+  const exists = existsSync(join(canonicalRoots.skills, 'ensure-canonical/SKILL.md'));
   const score = exists ? 100 : 0;
   dimensions.push({ dim: 'D7 Principle generator skill', value: exists ? 'present' : 'missing', score, max: 100 });
 }

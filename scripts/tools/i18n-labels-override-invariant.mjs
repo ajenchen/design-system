@@ -4,7 +4,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#L5:分頁 「`DataTablePaginationOptions` 的 `labels?: Partial<PaginationLabels>`(range 資訊與「N 筆/頁」兩段帶數字的字)、`prevAriaLabel?` / `nextAriaLabel?` 原樣轉發 `<Pagination>` 的同名參數」
  * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#5. AgentThinking 「取值順序 = `labels` → I18nProvider 的 `agent-panel` 那一組(AgentPanel 家族共用的 componentKey;鍵名同上)→ DS 預設「思考中 / 思考過程」」
  * @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「取值順序(每個鍵)= `labels` → I18nProvider 的 `agent-panel` 那一組」
- * @implements packages/design-system/src/components/Tabs/tabs.spec.md#讀屏名稱 「⌄ 與左右箭頭的讀屏名稱可換:`TabsList labels` → I18nProvider `tabs.scrollLeft` / `tabs.scrollRight` → 預設「向左捲動」/「向右捲動」」
+ * @implements packages/design-system/src/components/Tabs/tabs.spec.md#讀屏名稱 「⌄ 與左右箭頭的讀屏名稱可換(`TabsList labels`),I18nProvider key = `tabs.*`,⌄ 預設「頁籤選單(共 N 個)」」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「念的都是同一個欄名 = `meta.headerName` → 字串的 `header` → 欄 id」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「格裡的勾選框 / 開關與各型編輯器以 `meta.ariaLabel` 為名 —— 字串 = 整欄同一個、`(row) => string` = 每一列各自的名字、沒給 = 欄名」
  * @gate-contract
@@ -690,10 +690,10 @@ const MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(src, /t\('boolean-value', 'true', '是'\)/, "t('boolean-value', 'true', '否')"), /t\('boolean-value', 'false', '否'\)/, "t('boolean-value', 'false', '是')") },
   { id: 'checkbox-view-hardcoded', what: 'Checkbox 檢視態不用共用讀屏字、自己寫死(= 2026-11-29 前)', file: CHECKBOX,
     expectRed: ['BV-i18n-checkbox', 'DR-readonly-i18n'],
-    apply: (src) => replaceOnce(src, /\?\? booleanValueLabel\(isChecked\)/, "?? (isChecked ? '是' : '否')") },
+    apply: (src) => replaceOnce(src, /\?\? booleanValueLabel\(resolvedChecked\)/, "?? (resolvedChecked ? '是' : '否')") },
   { id: 'checkbox-view-ignores-prop', what: 'Checkbox 檢視態不理使用端的 aria-label', file: CHECKBOX,
     expectRed: ['BV-prop-over-i18n'],
-    apply: (src) => replaceOnce(src, /\(restDomProps as \{ 'aria-label'\?: string \}\)\['aria-label'\] \?\? booleanValueLabel\(isChecked\)/, 'booleanValueLabel(isChecked)') },
+    apply: (src) => replaceOnce(src, /consumerLabel \?\? booleanValueLabel\(resolvedChecked\)/, 'booleanValueLabel(resolvedChecked)') },
   { id: 'switch-view-hardcoded', what: 'Switch 檢視態不用共用讀屏字、自己寫死(= 2026-11-29 前)', file: SWITCH,
     expectRed: ['BV-i18n-switch'],
     apply: (src) => replaceOnce(src, /\?\? booleanValueLabel\(isChecked\)/, "?? (isChecked ? '是' : '否')") },

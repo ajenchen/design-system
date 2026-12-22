@@ -19,12 +19,12 @@ Opacity 定義元件停用狀態的透明度，確保全系統 disabled 視覺�
 
 ### 何時用 opacity vs token swap
 
-停用狀態有兩種視覺策略（詳見 `color.spec.md`「Disabled 狀態」節 / 「兩種 disabled 策略」）：
+停用狀態有兩種視覺策略。**用哪一種的判準與成員,唯一住處是 `../color/color.spec.md`「兩種 disabled 策略:何時用哪個」**;這裡只說兩種各怎麼做：
 
-- **Token swap**（預設）：disabled 時換成專用 token（`fg-disabled`、`bg-disabled`），精確控制每個層的顏色。適用於多層結構的元件（Button、Input）。
-- **Opacity blanket**：對整個元件套 `opacity-disabled`，一次處理所有子元素。適用於結構簡單、子元素多的元件（Avatar、Switch thumb、Rating）。Slider 屬灰階 token-swap 派,**不**用 opacity(`slider.spec.md`「Disabled 策略」反覆確認後的結論)。
+- **Token swap**（預設）：disabled 時換成專用 token（`fg-disabled`、`bg-disabled`），精確控制每個層的顏色。
+- **Opacity blanket**：對整個元件套 `opacity-disabled`，一次處理所有子元素。
 
-不可混用——同一元件要嘛用 token swap，要嘛用 opacity，不兩者同時。
+同一塊內容只降一次:已換灰階的不再套透明、外層已透明的裡面不再套(0.45 × 0.45 = 0.2 看不見)。同一元件的不同部位可以用不同做法(例:MenuItem 的字換灰、列尾內容套透明)。
 
 **Scope**:opacity 只負責 disabled 一個 role——error / warning 等 state 走 semantic color token 變色（`border-error` 等）、hover / active 走 `-hover` / `-active` token，皆無透明度變化（role 隔離，詳「設計哲學」(2)；全 DS production code 無 error-state opacity 用例）。**已 codify 的 reuse 例外**（reuse 同一 token，非新增 opacity role）：DataTable 整表 refresh loading（`data-table.spec.md`「狀態處理職責邊界」）與 drag source 半透（同 spec「Drag visual SSOT」+ `lib/drag-visual.ts`），以及 AppShell 看板範例拖曳中不能放的格（`_board-view.tsx` `cellClassName`;逐字照抄 workspace 看板的同一行。原題:看板範例要不要照抄 workspace,user 2026-12-05 逐字「我覺得可以先照抄，但其中的board card確實是針對task客製化，但還是可以照抄」;這一格算在照抄範圍內、歸成 reuse 例外是【AI 推導】,BL-268)。
 
@@ -39,10 +39,6 @@ Opacity 定義元件停用狀態的透明度，確保全系統 disabled 視覺�
 - 比 0.5 稍暗(0.5 對 disabled 元件辨識度不足,容易誤判為 hover state)
 - **0.45 是 0.4-0.5 區間中位數**,跨 light / dark mode 都 robust
 
-本 DS 的 disabled 只有一個值 `opacity-disabled = 0.45`:比 0.38 這類偏弱的值亮一點(白底深字仍可辨識),比 0.5 暗一點(不會被誤認成 hover);lg 與 dark mode 共用同一個值。
-
-**結論**:disabled 在世界級 DS 的兩派哲學(token swap-only vs opacity blanket)+ opacity value 從 0.25 到 0.5 不等。本 DS 採「雙策略並存」哲學(複雜元件 token swap / 簡單元件 opacity blanket),value 取 0.4-0.5 中位 0.45。
-
 ## 設計哲學
 
 兩個關鍵決策,各自有世界級先例支撐:
@@ -51,7 +47,7 @@ Opacity 定義元件停用狀態的透明度，確保全系統 disabled 視覺�
 
 純 token swap:每元件每層 disabled 自己一個 token,精確但 token 數激增;純 opacity blanket(例:Bootstrap 5.3 按鈕一律 `$btn-disabled-opacity: .65`):簡單但無法表達 multi-layer hierarchy(disabled Button 的 icon / label / border 三層該有不同程度 fade)([來源](https://github.com/twbs/bootstrap/blob/6e1f75f420f68e1d52733b8e407fc7c3766c9dba/scss/_variables.scss#L840)、[來源](https://github.com/twbs/bootstrap/blob/6e1f75f420f68e1d52733b8e407fc7c3766c9dba/scss/_variables.scss#L967))。
 
-本 DS 採折衷:**多層結構元件用 token swap**(Button 有 fg / bg / border 各自 disabled token);**簡單元件用 opacity blanket**(Avatar / Switch thumb 一個視覺單位,opacity 0.45 一次處理所有子元素)。明文「不可混用」避免 disabled overlay 重疊產生「過度褪色」(0.45 × 0.45 = 0.2 不可讀)。
+本 DS 兩種都用;哪個元件用哪一種見 `../color/color.spec.md`「兩種 disabled 策略:何時用哪個」。
 
 **(2) Single tier 0.45 而非 Tailwind multi-tier opacity scale — 對齊 Polaris / Apple 單值哲學** <!-- @benchmark-unverified -->
 
@@ -65,10 +61,16 @@ Tailwind 提供 `opacity-{5/10/20/30/40/50/60/70/80/90/95}` 百分比 ladder,但
 
 ## 消費者
 
-直接套用 `opacity-disabled` 的元件（grep 驗證 2026-12-05;Textarea 已全面 token-swap 化移除）：Avatar（Field disabled context self-dim）、Button（`aria-disabled` 分支）、MenuItem、Rating（disabled / loading 整塊）、Steps、Switch、DataTable 與 SortableList（drag source 半透，經 `lib/drag-visual.ts` 的 `dragSourceStyle`；DataTable 另有整表 refresh loading reuse）、PersonDisplay（disabled 整塊,`person-display.tsx#PersonAvatar`）、AppShell 看板範例（拖曳中不能放的格,`_board-view.tsx` `cellClassName`）。
+直接套用 `opacity-disabled` 的元件（grep 驗證 2026-12-05;Textarea 已全面 token-swap 化移除）：Avatar（Field disabled context self-dim）、Button（`aria-disabled` 分支）、MenuItem、Rating（disabled / loading 整塊）、Steps、Switch、DataTable、SortableList 與 TreeView（drag source 半透，經 `lib/drag-visual.ts`：SortableList 用 `dragSourceStyle`、TreeView 用 `dragSourceClass`；DataTable 另有整表 refresh loading reuse）、PersonDisplay（disabled 整塊,`person-display.tsx#PersonAvatar`）、AppShell 看板範例（拖曳中不能放的格,`_board-view.tsx` `cellClassName`）。
 
 非消費者（曾誤列）：Slider / Sidebar 走灰階 token swap；Chip 無 opacity 用例；Field wrapper blanket 已移除（Avatar self-dim 取代，見 `avatar.tsx` 的 self-dim 註解）。
 
 ## 反向引用
 
 - Disabled 策略選擇框架：`tokens/color/color.spec.md`
+
+## 被引用(auto-maintained,Dim 3 reciprocal audit)
+
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+
+- `color.spec.md`

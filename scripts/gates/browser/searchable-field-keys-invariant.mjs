@@ -2,6 +2,7 @@
 // @font-independent: Range 量的是選中人名的字寬與左緣,人名是英文(Alice Chen),而且拿同寬單人欄位的同一個名字當對照,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「`Backspace`,**關鍵字空白時** — **等於按「最後一個值」的 ×**」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#寬度軸(width: fill / hug) 「hug 欄位打開前後、打的字沒超過那段值之前欄寬不變」
  * @gate-contract
  *   保證: 可搜尋的選單欄位(Select / Combobox / PeoplePicker;欄位內搜尋與浮層內搜尋兩條路)在「欄位上的按鍵與值的顯示」這五件事上照規格走
  *        —— 待辦總帳 2026-09-25-interaction-and-hover-remediation.md K1–K4:
@@ -43,9 +44,9 @@
  *        不是抽籤 —— 量的是 DOM 狀態與幾何(activeElement、aria-expanded、data-selected、getBoundingClientRect、computed color),每一步之後都等版面靜止與焦點穩定再讀。
  *
  * F3 各列(2026-10-28,r-F3 研究查到的三個缺陷 + 一個老缺陷,FL-f3):
- *       F3P 依內容寬 + 空值 × 欄位內搜尋:欄寬 = 不可搜尋的同一欄(提示字整句放得下;combobox.spec.md:181 / field-controls.spec.md:215;修前量尺只有插入點寬,53.8 vs 89.13 / 120px);
+ *       F3P 依內容寬 + 空值 × 欄位內搜尋:欄寬 = 不可搜尋的同一欄(提示字整句放得下;combobox.spec.md:181 / field-controls.spec.md:216;修前量尺只有插入點寬,53.8 vs 89.13 / 120px);
  *       F3E 換行 × 每人一顆標籤撐滿一列 × 欄位內搜尋:關著的欄高 = 不可搜尋的同一欄(combobox.spec.md:133「空的時候不會自己佔一整列」;修前多一列,116 vs 88);
- *       F3K 頭像堆疊 × 依內容寬 × 編輯欄位:有幾個人就畫幾個頭像、沒有 +N(field-controls.spec.md:215;修前 2 人只剩「+2」、6 人只畫 4 顆);
+ *       F3K 頭像堆疊 × 依內容寬 × 編輯欄位:有幾個人就畫幾個頭像、沒有 +N(field-controls.spec.md:216;修前 2 人只剩「+2」、6 人只畫 4 顆);
  *       F3V 換行 × 空值:提示字中線與單行欄位同高(field.spec.md:177;修前偏上 1.5px)。
  *
  * owner:
@@ -741,16 +742,18 @@ function controlIdleSearchJoinsWrap() {
   new MutationObserver(fix).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] })
 }
 // F3K:可用寬又變成「量自己那一格」(= 修前編輯態 tagArea.clientWidth:欄位依內容寬時,那一格的寬就是上一輪畫出來的頭像,
-// 再扣掉搜尋框那一格 → 每輪少一顆的棘輪)。做法:讓欄位外框所在容器回報的 clientWidth 等於欄位自己的寬。
+// 再扣掉搜尋框那一格 → 每輪少一顆的棘輪)。做法:讓欄位外框所在容器的版面內容寬等於欄位自己的寬
+//(PeoplePicker/avatar-stack-overflow.ts 的 containerRoomPx 經 lib/layout-box.ts 讀 getComputedStyle 的 width)。
 function controlStackMeasuresItself() {
-  const desc = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')
-  Object.defineProperty(Element.prototype, 'clientWidth', {
-    configurable: true,
-    get() {
-      const own = this.querySelector?.(':scope > [data-field-mode="edit"][role="combobox"][aria-label^="協作者(依內容寬"]')
-      return own ? Math.round(own.getBoundingClientRect().width) : desc.get.call(this)
-    },
-  })
+  const real = window.getComputedStyle.bind(window)
+  window.getComputedStyle = (el, pseudo) => {
+    const cs = real(el, pseudo)
+    const own = pseudo ? null : el.querySelector?.(':scope > [data-field-mode="edit"][role="combobox"][aria-label^="協作者(依內容寬"]')
+    if (!own) return cs
+    const edges = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((sum, k) => sum + (parseFloat(cs[k]) || 0), 0)
+    const width = `${own.getBoundingClientRect().width + (cs.boxSizing === 'border-box' ? edges : 0)}px`
+    return new Proxy(cs, { get: (t, k) => { if (k === 'width') return width; const v = t[k]; return typeof v === 'function' ? v.bind(t) : v } })
+  }
 }
 // F3V:換行欄位空值時又套換行幾何(上對齊 + Tag 上下內距)(= 修前:提示字頂在上內距,比單行偏上 1.5px)
 function controlWrapGeometryWhenEmpty() {

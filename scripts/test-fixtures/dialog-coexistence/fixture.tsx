@@ -24,7 +24,7 @@ function Fixture() {
       <div
         ref={setStage}
         id="coexist-stage"
-        style={{ position: 'relative', display: 'flex', minWidth: 0, flex: '1 1 0%', flexDirection: 'column', gap: 8, overflow: 'hidden', padding: 16, transform: 'translateZ(0)' }}
+        style={{ position: 'relative', display: 'flex', minWidth: 0, flex: '1 1 0%', flexDirection: 'column', gap: 8, overflow: 'hidden', padding: 16, /* @layout-space-magic-ok: 夾具:固定間距把場景拉開,量的是被測元件自己的座標 */ transform: 'translateZ(0)' }}
       >
         <Button id="coexist-background-btn" variant="primary" onClick={() => setOpen(true)}>開啟</Button>
         {stage && (

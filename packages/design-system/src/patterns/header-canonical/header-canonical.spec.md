@@ -42,10 +42,94 @@ benchmark:
 
 | Family | 實作 | Consumer | Spec home |
 |---|---|---|---|
-| **A. Padding-based**(overlay)| `py-[var(--layout-space-tight)]` + `data-unbounded` slot trick;高度由內容決定但對齊 `--chrome-header-height` | DialogHeader / SheetHeader / PopoverHeader / 未來 Drawer | `patterns/overlay-surface/overlay-surface.spec.md`(L1 SSOT)+ 本 spec(cross-family canonical) |
-| **B. Fixed-height**(chrome)| `h-[var(--chrome-header-height)]` + `items-center`,剛性高度 | SidebarHeader / FileViewer Toolbar / FileViewer InfoPanel / Page top bar(Calendar 工具列 2026-11-27 移到格子區的框外、改成一列 sm 控件,同表格上方的工具列,不再是這一家;`../../components/Calendar/calendar.spec.md`「外殼」「工具列」) | `tokens/uiSize/uiSize.spec.md`「Chrome header 選型 canonical」的「2 種 pattern 對照」Fixed-height 列 + 本 spec(cross-family canonical) |
+| **A. Padding-based**(overlay)| `py-[var(--layout-space-tight)]` + `data-unbounded` slot trick;高度由內容決定但對齊 `--chrome-header-height` | DialogHeader / SheetHeader / PopoverHeader / DialogPaneHeader / Coachmark 標題列 | `patterns/overlay-surface/overlay-surface.spec.md`(L1 SSOT)+ 本 spec(cross-family canonical) |
+| **B. Fixed-height**(chrome)| `h-[var(--chrome-header-height)]` + `items-center`,剛性高度 | SidebarHeader / FileViewer Toolbar / FileViewer InfoPanel / Page top bar(Calendar 工具列 2026-11-27 移到格子區的框外、改成一列 sm 控件,同表格上方的工具列,不再是這一家;`../../components/Calendar/calendar.spec.md`「外殼」「工具列」) | 本檔「Chrome header 選型 canonical」的「2 種 pattern 對照」Fixed-height 列(cross-family canonical) |
 
-**為什麼兩家族?** 因 overlay 標題區可能附小標 / 說明(Dialog / Sheet 標題 + 說明、決策卡小標 + 題目)— 剛性高度會切掉。Chrome 家族 永遠 single-row(toolbar / nav)— 剛性高度給 layout 預測性。兩 pattern 並存(對齊 `tokens/uiSize/uiSize.spec.md`「Chrome header 選型 canonical」的「Decision tree(必走)」)。
+**為什麼兩家族?** 因 overlay 標題區可能附小標 / 說明(Dialog / Sheet 標題 + 說明、決策卡小標 + 題目)— 剛性高度會切掉。Chrome 家族 永遠 single-row(toolbar / nav)— 剛性高度給 layout 預測性。兩 pattern 並存(判斷見下方「Chrome header 選型 canonical」的「Decision tree(必走)」)。
+
+## Chrome header 選型 canonical(2026-04-22 v5 整合;2026-12-22 自 uiSize.spec.md 搬來)
+
+**這裡是選標頭的唯一入口**。任何新 chrome surface(modal / toolbar / sidebar / banner)的 header 實作都從這裡開始判斷。
+
+---
+
+### Decision tree(必走)
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│ Q: 這個 chrome header 會不會附小標 / 說明?              │
+│    (標題本身單行截斷)                                      │
+└──────────────┬──────────────────────────────────────────────┘
+               │
+      ┌────────┴────────┐
+      │                 │
+      ▼                 ▼
+    不會               會 / 可能有
+      │                 │
+      ▼                 ▼
+ 【Fixed-height】     【Padding-based】
+  剛性宣告 chrome    彈性宣告 chrome
+  不會 grow          會隨內容 grow
+      │                 │
+      ▼                 ▼
+  h-[var(--chrome-      overlay family:
+   header-height)]     用 SurfaceHeader(見下)
+  + items-center       非 overlay:
+                       py-[var(--layout-space-tight)]
+                       + data-unbounded slot trick
+```
+
+---
+
+### 2 種 pattern 對照
+
+| Pattern | CSS | 語義宣告 | 適用場景 |
+|---------|-----|---------|---------|
+| **Fixed-height**(剛性)| `h-[var(--chrome-header-height)]` + `items-center` | 「content 永遠單行固定結構,不會 grow」 | Sidebar / FileViewer toolbar / FileViewer InfoPanel / app top bar / page header |
+| **Padding-based**(彈性)| `py-[var(--layout-space-tight)]` + unbounded slot trick | 「content 可以 grow — 小標 / 說明」 | Dialog / Sheet / Popover / Coachmark header + footer |
+
+**兩個 pattern 在單行 content 下視覺等效(Dialog / Sheet 是 48/56;Popover / Coachmark 版面間距鎖 md,是 45,`../../tokens/density/density.spec.md`「Tier alignment」),但語義不同 — 選錯違反元件設計意圖**。
+
+---
+
+**為什麼分兩種**:頁首是固定的一列,高度要跟側欄、工具列對齊,所以寫死高度;對話框與浮層的標題列可能多一行說明,寫死高度會把內容擠掉,所以用上下內距撐高。
+
+---
+
+### 本 DS 當前分類
+
+- **Fixed-h**:Sidebar header / FileViewer toolbar + InfoPanel header / app top bar(grep verify;Sidebar footer 隨內容,不屬此類)
+- **Padding-based**(via SurfaceHeader/Footer):Dialog / Sheet / Popover / Coachmark header + footer
+- **獨立 banner family**(不屬 chrome canonical):Notice / Alert / Toast(`px-4 py-3` fixed)
+
+**一致性原則**:同元件不切換 pattern(FileViewer toolbar 永遠 fixed / Dialog 永遠 padding-based)。
+
+---
+
+### Overlay family 的 padding-based 實作
+
+Overlay family 套 v5 `data-unbounded` slot trick(Button unbounded → SurfaceHeader 套負 my calc → 視覺 / a11y / 幾何同時對齊 chrome-header-height)。**完整細節**:`../overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」。
+
+---
+
+### 選錯的後果(驗證 decision tree 的重要性)
+
+- **Fixed-height 套到能 grow 的 chrome**(e.g. 把 Dialog 改 fixed-h 48):DialogDescription 被剪切 → 違反 modal 作為完整決策 context 的職責
+- **Padding-based 套到剛性 chrome**(e.g. 把 Sidebar header 改 padding-based):高度會變成內容驅動，違反 sidebar 的固定 chrome contract
+- **overlay 用 xs dismiss(size 而非 layout-slot trick)**:按鈕縮到 24,跟 overlay chrome 的比例不協調;理由與 user 原話見 `../overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」
+
+---
+
+### 新元件 chrome 建立 checklist
+
+建新 surface with chrome header 前必過:
+1. ☐ 跑 decision tree:header 會 grow 嗎?(會不會附小標 / 說明?)
+2. ☐ 選 pattern:fixed-h OR padding-based
+3. ☐ 若 fixed-h:用 `h-[var(--chrome-header-height)]` + items-center,不自訂高度
+4. ☐ 若 padding-based + overlay family:直接用 SurfaceHeader / SurfaceFooter primitive(繼承 v5 trick)
+5. ☐ 若 padding-based + 非 overlay(少見):自行 `py-tight`,操作鈕往外溢出一半用底層寫法 `line-bleed-[<子層高>]/[<錨線>]`(能包一層格子就用 `line-slot`;`../element-anatomy/element-anatomy.spec.md`「第一行中線」),不手寫 `my-[calc(...)]`,並在 spec 記錄 rationale
+6. ☐ Dismiss button:overlay 用 `<Button dismiss size="sm" data-dismiss />`(native sm,trick 自動套);notification banner 用 `<Button dismiss size="xs" />`(family 特化)
+
 
 ## 可裝任意內容的容器:標頭與底部能力等價(2026-12-11,BL-427)
 
@@ -123,7 +207,7 @@ benchmark:
 
 ### 5. Title typography
 
-- `text-body-lg font-medium` 或 `text-h6`(細節由 family spec 自決)。B 家族標題列(標題 + 右側操作)空間不足時標題怎麼縮、怎麼截斷、按鈕怎麼收、兩者間距多少 → 只住 `../action-bar/action-bar.spec.md`「搜尋框 / 標題」(2026-12-04 BL-183),本 spec 不重述;A 家族浮層標題列照 `../overlay-surface/overlay-surface.spec.md`
+- 常駐頁首 `text-body-lg font-medium`(16);浮層標題照 `../overlay-surface/overlay-chrome-sizing.spec.md` 的分級(Dialog / Sheet 16、Popover / Coachmark 14)。B 家族標題列(標題 + 右側操作)空間不足時標題怎麼縮、怎麼截斷、按鈕怎麼收、兩者間距多少 → 只住 `../action-bar/action-bar.spec.md`「搜尋框 / 標題」(2026-12-04 BL-183),本 spec 不重述;A 家族浮層標題列照 `../overlay-surface/overlay-surface.spec.md`
 
 ### 6. Background ownership(2026-05-20 codify per user directive,SSOT)
 
@@ -151,7 +235,7 @@ ChromeHeader 內部用 `<header>` element(非 `<div>`)。HTML5 spec 允許 secti
 
 ## tabsSlot 連動(本 SSOT 最核心契約)
 
-當 header 帶 Tabs 時,**6 條 lockstep 規則**。Tabs 進 header 只有一條路:`tabsSlot`(ChromeHeader / SurfaceHeader,以及繼承它們的 SidebarHeader / DialogHeader / SheetHeader,與右側面板 `AppShellAside` 的 `tabsSlot` —— 2026-12-11 起,轉給它標頭的 ChromeHeader,見下方「可裝任意內容的容器」);把 `<Tabs>` / `<TabsList>` 寫進 header 的 children 由 hook `_header_with_tabs_border.sh` 擋。舊的 `withTabs` 布林 2026-11-16 移除(`../../../ds-canonical/references/props-naming.md`「相容政策」;登記在變更帳本 `../../../ds-changes.json`;移除理由原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
+當 header 帶 Tabs 時,**6 條 lockstep 規則**。Tabs 進 header 只有一條路:`tabsSlot`(ChromeHeader / SurfaceHeader,以及繼承它們的 SidebarHeader / DialogHeader / SheetHeader,與右側面板 `AppShellAside` 的 `tabsSlot` —— 2026-12-11 起,轉給它標頭的 ChromeHeader,見上方「可裝任意內容的容器」);把 `<Tabs>` / `<TabsList>` 寫進 header 的 children 由 hook `_header_with_tabs_border.sh` 擋。舊的 `withTabs` 布林 2026-11-16 移除(`../../../ds-canonical/references/props-naming.md`「相容政策」;登記在變更帳本 `../../../ds-changes.json`;移除理由原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 ### Rule W1:Border ownership = semantic vs paint 拆分
 
@@ -170,7 +254,7 @@ ChromeHeader 內部用 `<header>` element(非 `<div>`)。HTML5 spec 允許 secti
 
 ### Rule W2:Tabs 水平 padding 對齊 header(by inheritance,不重複設)
 
-**規則**:TabsList **不設自己的左右 padding**,**繼承** parent header 的 `var(--layout-space-loose)` padding。視覺結果 = tabs 第一個 trigger 從 header 內邊起 = 跟 header content row 對齊。
+**規則**:左右內距由頁首給(各一份 `var(--layout-space-loose)`,見下方「實作機制」),產品不自己在 TabsList 加。視覺結果 = tabs 第一個 trigger 從 header 內邊起 = 跟 header content row 對齊。
 
 **實作機制(2026-05-18 v3 — `tabsSlot` prop,分隔線寬度填滿整個 dialog;user 要求,原話(逐字)「然後那條分隔線寬度應該要填滿整個dialog吧?」,轉錄在 2ae42d136 的 commit 訊息)**:
 
@@ -183,7 +267,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
   - **padding-x = px-loose**(none 模式在 TabsList 內、溢出模式在分頁列外層)→ triggers 從 px-loose 內邊起,對齊 header content row(W2 alignment 達成;三種 overflow 模式同享)
   - Selected trigger 2px primary 真 overlay 1px gray 線(`tabs.spec.md`「Underline 與 TabsList border 的視覺關係」;溢出模式蓋在遮罩外那一條之上)
 
-**W2 spec 註**:原 W2「TabsList 不設左右 padding,繼承 parent header padding」描述假設 ChromeHeader single-row 模式;**column mode 下實作機制改為 CSS arbitrary variant 對 `[data-tabs-inset]` 注入 padding**(不是 by-inheritance 從 wrapper;none 模式落在 TabsList 內,溢出模式與有尾端插槽時落在捲動區外的分頁列,見上方「選取契約」)。Selected primary overlay full-width gray 共識(GitHub Primer UnderlineNav [UnderlineTabbedInterface.module.css#L12-L14](https://github.com/primer/react/blob/62d32c94ac730847a4557441b65a6a48334201a3/packages/react/src/internal/components/UnderlineTabbedInterface.module.css#L12-L14) / Ant Design line type [tabs/style/index.ts#L420-L430](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tabs/style/index.ts#L420-L430) / Mantine default [Tabs.module.css#L160-L172](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/packages/@mantine/core/src/components/Tabs/Tabs.module.css#L160-L172))需要 TabsList 自畫 full-width border。
+**選中底線**:Selected primary overlay full-width gray 共識(GitHub Primer UnderlineNav [UnderlineTabbedInterface.module.css#L12-L14](https://github.com/primer/react/blob/62d32c94ac730847a4557441b65a6a48334201a3/packages/react/src/internal/components/UnderlineTabbedInterface.module.css#L12-L14) / Ant Design line type [tabs/style/index.ts#L420-L430](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tabs/style/index.ts#L420-L430) / Mantine default [Tabs.module.css#L160-L172](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/packages/@mantine/core/src/components/Tabs/Tabs.module.css#L160-L172))需要 TabsList 自畫 full-width border。
 
 **Consumer 用法**(Dialog 範例):
 ```tsx
@@ -276,10 +360,10 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 - `components/Popover/popover.spec.md`
 - `tokens/uiSize/uiSize.spec.md`「Chrome Header Height」段
 
-### Layer 3 — Primitive consumption(已 land;下列為原 Phase 2 提案內容,現況見段末)
+### Layer 3 — Primitive consumption(元件現況)
 
-- A 家族:`SurfaceHeader` 已是 primitive(`overlay-surface.tsx#SurfaceHeader`)— 加 `tabsSlot` prop(column mode + 撤自身 border-b)
-- B 家族:**新建 `ChromeHeader` primitive**(`patterns/header-canonical/chrome-header.tsx`)— Sidebar / FileViewer / InfoPanel 全 migrate
+- A 家族:`SurfaceHeader` (`overlay-surface.tsx#SurfaceHeader`),有 `tabsSlot`(兩列 + 撤自身 border-b)
+- B 家族:`ChromeHeader`(`patterns/header-canonical/chrome-header.tsx`)— Sidebar / FileViewer / InfoPanel 都用它
 
 **ChromeHeader API(per M31 codex 比稿 Step 5 — 比 v1 更窄,避免 M21 prop variant 風險)**:
 ```tsx
@@ -324,7 +408,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 ## 禁止事項
 
 - ❌ Header 內同時有 header `border-b` 和 TabsList `border-b`(雙線)— per W1
-- ❌ Tabs underline 用 `border-b-2` 在 trigger 上實作(雙線)— per `tabs.spec.md`「禁止事項」段(trigger 禁 `border-b-2`)
+- ❌ 在分頁鈕上另畫選中底線(畫法見 `tabs.spec.md`「禁止事項」)
 - ❌ Negative margin 接 header 與 tabs row(脆弱 chain)— per W4
 - ❌ Hardcode `h-16` / `h-14` / `h-12` 自寫 chrome header 高度 — 必 `--chrome-header-height`
 - ❌ Header 內 close X 用 `size="md"` 或 `size="lg"`(real grep 100% sm)
@@ -345,7 +429,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 ## 跨元件參考
 
 - `patterns/overlay-surface/overlay-surface.spec.md` — A 家族 SurfaceHeader / SurfaceBody / SurfaceFooter SSOT
-- `tokens/uiSize/uiSize.spec.md`「Chrome Header Height」段(含「Chrome header 選型 canonical」)— `--chrome-header-height` token canonical + Padding-based vs Fixed-h decision tree
+- `tokens/uiSize/uiSize.spec.md`「Chrome Header Height」段 — `--chrome-header-height` 高度 token(選型住本檔)
 - `components/Tabs/tabs.spec.md`「Size」(size 階梯)+「Underline 與 TabsList border 的視覺關係」「出現在 Dialog / Sidebar / 任何 header」(border 視覺契約)
 - `components/Button/button.spec.md` — size="sm" close X / inline action canonical
 

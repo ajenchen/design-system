@@ -107,7 +107,7 @@ ScrollArea 用 Radix 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、
 
 - ❌ **不用於全頁捲動**——document scroll 保持 native,ScrollArea 是 sub-region 工具。強行包整頁會遮掉瀏覽器 reader mode 等 OS 能力
 - ❌ **不用於單行 truncate**——`text-overflow: ellipsis` 就夠,用 ScrollArea 等於讓使用者水平捲動看一行字,UX 扭曲
-- ❌ **不巢狀 ScrollArea**——使用者捲動時分不清是哪個 scope 捲動(外層還是內層?),焦點管理混亂。需要巢狀結構時重新設計 layout(如拆成 Tabs / Accordion)
+- ❌ **同一方向不巢狀 ScrollArea**(直向捲動區裡的寬表格、程式碼區塊,外包一層只橫向捲的 ScrollArea 可以;【AI 推導】)——使用者捲動時分不清是哪個 scope 捲動(外層還是內層?),焦點管理混亂。需要巢狀結構時重新設計 layout(如拆成 Tabs / Accordion)
 - ❌ **不把捲動那一段的留白放在捲動區外面**——祖先的內距、兄弟的外距、父層的 gap 都會讓內容捲到一半就在離邊界那段距離處被切掉;留白放進捲動內容(見「捲動區撐到邊界」)
 - ❌ **不在 Viewport 直接設 overflow**——Radix 已在 Viewport 內部處理 overflow 機制,手動設會破壞 primitive(scrollbar 偵測失效 / thumb 位置錯亂)
 - ❌ **不用於極短內容**——內容不會溢出就不需要 wrapper,多包一層是視覺噪音 + DOM 浪費
@@ -161,7 +161,7 @@ Radix Viewport 內建 wrapper `min-width:100%; display:table`——這是**水�
 
 ## 相關
 
-- `../DataTable/data-table.spec.md` — 歷史動機來源(橫向捲動跑版問題),**非 consumer**:DataTable 中央捲動區走 native `overflow-x-auto`(0 import,見上方「何時用」例外 +「捲軸 canonical」節)
+- `../DataTable/data-table.spec.md` — 歷史動機來源(橫向捲動跑版問題),**非 consumer**:見上方「何時用」的例外
 - `../Sheet/sheet.spec.md` — body 捲動
 - `../Dialog/dialog.spec.md` — body 捲動
 - `../Sidebar/sidebar.spec.md` — nav 長列表捲動
@@ -176,6 +176,7 @@ Radix Viewport 內建 wrapper `min-width:100%; display:table`——這是**水�
 - `coachmark.spec.md`
 - `data-table-known-defects.spec.md`
 - `dialog.spec.md`
+- `dropdown-menu.spec.md`
 - `file-viewer.spec.md`
 - `overlay-surface.spec.md`
 - `sidebar.spec.md`

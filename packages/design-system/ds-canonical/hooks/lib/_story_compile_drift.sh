@@ -85,7 +85,7 @@ if [ -n "$OWN" ]; then
   BLOCK="📐 Story canonical drift:${COMP_NAME} 的 tsx componentMeta 與 spec frontmatter 的 key 不齊(scripts/gates/static/compile-stories.mjs --check):
 ${OWN}
 
-修法:讓 tsx componentMeta export 與 spec frontmatter 的 variants / sizes / traits 對齊(skills/story-auto-compile-migrate/SKILL.md)。"
+修法:讓 tsx componentMeta export 與 spec frontmatter 的 variants / sizes / traits 對齊(skills/new-component/SKILL.md Phase 3、Phase 4)。"
 fi
 if [ -n "$OTHERS" ]; then
   EXISTING="Story canonical drift 既有(不是這次編輯的元件,不擋;交 /design-system-audit Group I):${OTHERS}"

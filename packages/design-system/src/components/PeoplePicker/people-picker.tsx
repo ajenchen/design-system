@@ -233,7 +233,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   // 觸控多選跟桌機一樣(2026-12-20 user 回答協調者選項題「乙:改成跟桌機一樣，用頭像疊在一起顯示。缺點是在手機上比較容易誤刪。」
   // 原話「改成跟桌機一樣」,取代 2026-08-05 的「觸控多選在 form surface 自動換成 pill」):不看裝置,照 consumer 給的 multiDisplay。
   // 移除 × 照桌機是滑過才出現,觸控上點一下就是滑過(BL-006,styles/base.css 的 hover 變體);× 平時透明、手指直接點到時
-  // 現身與移除同時發生 = user 選的時候已知的代價。規格 people-picker.spec.md「觸控裝置(native 分支)」。
+  // 現身與移除同時發生 = user 選的時候已知的代價。規格 people-picker.spec.md「觸控裝置」。
   // 已選值回查名錄 = people + suggestions(2026-09-09:從建議群組選的人不在 people 裡;hook 必在 early return 前)
   const personKey = (p: PersonValue) => (typeof p === 'string' ? p : p.name)
   const findKnownPerson = useKnownOptions([people, suggestions], personKey)
@@ -300,7 +300,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         : (cachedTagArea = trigger?.querySelector<HTMLElement>('div[class*="flex-1"][class*="min-w-0"]') ?? null)
       // 可用寬 = 頭像堆疊被分配到的寬,不隨畫了幾顆變(與檢視態 person-display.tsx 同一支 `measureStackAvailablePx`)——
       // 修前量這一格自己的 clientWidth:依內容寬(`width="hug"`)時這一格跟著內容縮,少畫一顆 → 變窄 → 再少一顆,
-      // 2 人只剩「+2」、6 人只畫 4 顆(r-F3 缺陷 K;field-controls.spec.md:215 依內容寬 = 值的寬 + 各元素寬)。
+      // 2 人只剩「+2」、6 人只畫 4 顆(r-F3 缺陷 K;field-controls.spec.md:216 依內容寬 = 值的寬 + 各元素寬)。
       // 這一格的內容寬扣掉它自己的 padding(單行 Tag 列帶焦點框留位內距,combobox.tsx `tagRowFocusRoomClass`)。
       // 欄位內搜尋框(`searchIn='trigger'`)的位先扣掉:頭像不擠到搜尋框身上,打的字看得見(與 Combobox 的 DOM 量測同一支量尺,
       // combobox.tsx `findInlineSearchMirror`;規則 combobox.spec.md「欄位內搜尋框的寬度」)。沒有欄位內搜尋框 → 0,公式不變

@@ -127,7 +127,7 @@ Q4. 能用 script「機械化自動執行」嗎?(pre/post tool)
 
 Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
     → YES: Skill `references/*.md` 或 spec.md(視上層所在)
-    → NO: **不合任何 home——依 Engineering Decision Policy 重新思考 scope/home；只有產品/UI/UX SSOT 真取捨才 ask user，純工程/治理分類不得轉問 user**
+    → NO: **不合任何 home——照共同 bootstrap 的 `canonical-decision-authority` 重新思考 scope/home；只有產品/UI/UX SSOT 真取捨才 ask user，純工程/治理分類不得轉問 user**
 ```
 
 **硬輔助:README charter gate**(本 audit 新增)
@@ -186,8 +186,8 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 
 「觸發層級」的規則出處那一條管怎麼宣告;本節管規則改了怎麼判、還沒接上的怎麼收,做法照業界「新的必過、舊的碰到就判」。本節整節 DS repo 專用:名單與閘只在 DS repo;使用端新寫的檢查照「觸發層級」帶出處即可。
 
-- **改到就要判**(DS repo 專用):PR 改到的規則單位(標題自己的文字、一列 M-rule、一段 JSON contract;改到 = 跟合併基底比多了或少了一句;只改空白、在規則之間搬位置、腳本搬子資料夾都不算,搬進沿革檔(historical-bugs、meta-pattern-history、governance/planning)算少了一句)在 `ruleCoveragePending` 名單上的檔也不豁免 —— 沒有宣告實作、也沒列 `textOnlyRules` → PR CI 紅。
-- **有實作的段改了**(DS repo 專用),四種擇一:① 這一段的每一支實作在同一個 PR 都改了判定或配對測試,而且新的每一句都有 `@implements` 引文;② 只多了句子,而且每一句都列 `textOnlyRules` 的 `quote`(只有文字);③ 原本就有的段整段判一次:`node scripts/lib/implements-trace.mjs --judge='<檔>#<段>' --reason='…'`(寫成 `textOnlyRules` 的 `{ ref, sha, rest: true, reason }`),理由寫明列出的實作為什麼不用改,而且用「」引出這次改了的字(第一次判也一樣,只換 `sha` 不算);④ 全新的段(合併基底沒有)用同一支指令判一次,理由不必引字。四種都沒有 → 紅並指名那一句,也列出這一段的全部實作。一段判一次,不必每支實作各寫一行。
+- **改到就要判**(DS repo 專用):PR 改到的規則單位(標題自己的文字、一列 M-rule、一段 JSON contract;改到 = 跟合併基底比多了或少了一句,標題的字與 JSON 的每個值(連同鍵)都算;只改空白、在規則之間搬位置、腳本搬子資料夾都不算,搬進沿革檔(historical-bugs、meta-pattern-history、governance/planning)算少了一句;本文清空、標題留著 = 這一段少了那幾句;整段拿掉的掛到最近一層有人宣告的標題判,上層都沒有人宣告的只列出來)在 `ruleCoveragePending` 名單上的檔也不豁免 —— 沒有宣告實作、也沒列 `textOnlyRules` → PR CI 紅。
+- **有實作的段改了**(DS repo 專用),四種擇一(前兩種只給「只多了句子」;拿掉或改寫一句、改標題、改 JSON 的布林或數字一律走 ③ —— 實作在這個 PR 別的地方改過,證明不了它看過這一句):① 這一段的每一支實作在同一個 PR 都改了判定或配對測試,而且新的每一句都有 `@implements` 引文;② 每一句都列 `textOnlyRules` 的 `quote`(只有文字);③ 原本就有的段整段判一次:`node scripts/lib/implements-trace.mjs --judge='<檔>#<段>' --reason='…'`(寫成 `textOnlyRules` 的 `{ ref, sha, rest: true, reason }`),理由寫明列出的實作為什麼不用改,而且用「」引出這次改了的字,整句拿掉的要引拿掉的字(第一次判也一樣;只換 `sha` 不算,段落又改過卻照抄上次的理由,`--judge` 會拒絕);④ 全新的段(合併基底沒有)用同一支指令判一次,理由不必引字。四種都沒有 → 紅並指名那一句,也列出這一段的全部實作。一段判一次,不必每支實作各寫一行。
 - **存量**(DS repo 專用):沒改到的段不會過時,所以不逐筆訂期限。還沒宣告的舊閘(`gatesWithoutImplements`)與還沒逐段判完的既有規則檔(`ruleCoveragePending`,值 = 還沒著落的段數)住 `scripts/data/gate-reachability-baseline.json`,只准變少;`gate-reachability-invariant.mjs` 每次印守住 / 只有文字 / 沒人判過三類各幾句。
 - **依據**:ESLint bulk suppressions「While the rule will be enforced for new code, the existing violations will not be reported.」(https://eslint.org/docs/latest/use/suppressions)、SonarQube「New code is code that you've recently added or modified.」(https://docs.sonarsource.com/sonarqube-server/user-guide/clean-as-you-code/)、Betterer「If it gets worse, your test will fail」(https://phenomnomnominal.github.io/betterer/docs/introduction)。
 - **花費**(M32 第五題):判一段規則只有文字約 1–2 分鐘;改到有實作的段,一段判一次。
@@ -207,7 +207,7 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 | 命名三重 test | provider bootstrap(舊) | `packages/design-system/ds-canonical/references/naming-conventions.md` | 每次新 variant/prop 都觸發,Level 1 |
 | cva 適用範圍 | provider bootstrap(舊) | `packages/design-system/ds-canonical/references/cva-patterns.md` | 寫元件 code 的 pattern 決策,Level 1 |
 | 4-Family Model 頂層 taxonomy | provider bootstrap + item-layout SSOT(舊) | `patterns/element-anatomy/element-anatomy.spec.md`(taxonomy overview)+ `patterns/element-anatomy/item-anatomy.spec.md`(F1/F2 deep)flat 並列 | 2026-04-20 refactor:folder `element-anatomy` = topic home,flat 多檔 topical pattern(overview + 具體 topic),對齊 Material / Polaris Foundations 組織法;不用 nested / 不用頂層飛地 |
-| 「先不管」語意區分 | provider bootstrap(❌ 錯放) | **`design-system-audit` Checkpoint 7** | AI↔user 對話 protocol,不是設計規則;只在 audit triage 情境需要 |
+| 「先不管」語意區分 | provider bootstrap(❌ 錯放) | **`design-system-audit` SKILL「「先不管」語意表」** | AI↔user 對話 protocol,不是設計規則;只在 audit triage 情境需要 |
 | full-dim per design-system-audit SSOT | provider bootstrap(❌ 若放這會污染) | **`design-system-audit` skill** | 只在 `/design-system-audit` invoke 時需要 |
 | Tech debt 清單 | provider bootstrap(❌ 會過期變誤導) | **Memory** | 隨時間變化的 session 狀態 |
 | Spec 寫作要交叉比對 | bootstrap 或 spec 或 Hook(舊) | **shared governance mindset #3「改一處必看三處」**(`pre_edit_spec_check.sh` retired,現居 `packages/design-system/ds-canonical/hooks/retired/`;`check_sync_update.sh` retired/未實作)| Edit 前讀 spec + mindset 連動 |
@@ -216,22 +216,6 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 | Story 寫作完整指南 | provider bootstrap(過度膨脹) / patterns/(類別錯) | **`story-writing` skill** | 文件撰寫 workflow,invoke-only 多步驟;不是 runtime primitive 所以不屬 patterns |
 | 元件完成 checklist | provider bootstrap(過度膨脹) / components/ 根目錄(破壞慣例) | **`component-quality-gate` skill** | pre-merge gate,invoke-only 多步驟;components/ 只收 PascalCase folder |
 | 規則分層 scope 完整展開 | provider bootstrap(舊,佔 140 行) | **本檔(`design-system-audit/references/rule-placement.md`)** | governance reference,只在 audit 規則放置時查 |
-
----
-
-## 已知但未採納的 Claude Code adapter 能力(future-ready)
-
-僅供 provider adapter 參考,**目前專案未使用，亦不構成 authority/edit target**——寫新規則仍先用上述 Level 1–9 canonical taxonomy。
-
-| 能力 | 路徑 | 何時該採納 |
-|------|------|-----------|
-| Custom sub-agent | Claude generated delivery view(非 authority、禁止手改) | 需要 persona 化的 specialized agent,且會重複使用(目前用 generic + 客製 prompt 就夠) |
-| MCP server | 外部 server | 需要對接外部工具 / 資料(e.g., Figma token sync)——屬整合層,非規則放置 |
-| Output style | `.claude/output-styles/*.md` | 特定場合需要自訂輸出格式(對 DS 工作無關) |
-| Custom statusline | settings.json `statusLine` | 需要持續在狀態列顯示 session health(如 audit progress / 未解 tech debt 數) |
-| ScheduleWakeup / CronCreate | 內建 tool | 需要 scheduled recurring task(目前無此需求) |
-
-採納新能力前先走:能力真的解決問題嗎? → 目前 Level 1–9 taxonomy 是否已涵蓋?(若是 → 不加) → 採納成本 vs 收益?
 
 ---
 

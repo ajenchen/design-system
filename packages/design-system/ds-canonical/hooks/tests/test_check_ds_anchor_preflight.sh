@@ -375,6 +375,26 @@ else
 fi
 rm -rf "$SIB_TMP"
 
+# Test 17:「寫過 owner 表 / 標記」只認 AI 自己寫的字。這支的擋下訊息也含那些字,會以工具結果或 user 訊息回到對話紀錄 —— 不算
+echo "Test 17: 擋下訊息回到對話紀錄 → 原樣重送照擋"
+ANCHOR_CONTENT='import { Sidebar } from "@qijenchen/design-system"; export default () => <Sidebar collapsible="icon" />'
+anchor_words() { # $1 名稱 $2 預期 exit $3 對話紀錄
+  printf '%s\n' "$3" > "$TMP_TRANSCRIPT"
+  run_hook "/tmp/ds-product-template/apps/template/src/App.tsx" "$ANCHOR_CONTENT" "$TMP_TRANSCRIPT"
+  if [ "$EXIT" = "$2" ]; then echo "  PASS  $1"; PASS=$((PASS+1)); else
+    echo "  FAIL  $1 (exit=$EXIT)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $1"; fi
+}
+anchor_words "Test 17a: 沒有任何依據 → 擋(取得訊息本體)" 2 '{"type":"user","message":{"role":"user","content":"做側欄"}}'
+BLOCK_TEXT="$STDERR_TEXT"
+anchor_words "Test 17b: 擋下訊息以工具結果回到紀錄 → 照擋" 2 \
+  "$(jq -nc --arg m "$BLOCK_TEXT" '{type:"user",message:{role:"user",content:[{type:"tool_result",tool_use_id:"t1",is_error:true,content:$m}]}}')"
+anchor_words "Test 17c: 擋下訊息以 user 訊息回到紀錄 → 照擋" 2 \
+  "$(jq -nc --arg m "$BLOCK_TEXT" '{type:"user",message:{role:"user",content:$m}}')"
+anchor_words "Test 17d: AI 自己寫了 owner 表 → 放行(另一面)" 0 \
+  '{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"| owner spec | canonical sentence | conflicting code |"}]}}'
+anchor_words "Test 17e: AI 寫的檔帶 @story-baseline → 放行(另一面)" 0 \
+  '{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","name":"Write","input":{"file_path":"apps/a/src/B.tsx","content":"// @story-baseline: sidebar.stories.tsx#IconCollapse"}}]}}'
+
 echo ""
 echo "════ Results: $PASS PASS, $FAIL FAIL ════"
 if [ "$FAIL" -gt 0 ]; then printf "Failed:%b\n" "$FAILED_TESTS"; exit 1; fi

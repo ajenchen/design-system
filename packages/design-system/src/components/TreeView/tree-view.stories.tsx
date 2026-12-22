@@ -990,8 +990,8 @@ function insertNode(nodes: DemoNode[], targetId: string, node: DemoNode, positio
 
 function renderNodes(nodes: DemoNode[]) {
   return nodes.map(n => (
-    // expandable:資料夾裡的東西全拖走後還是資料夾,拖得回去
-    <TreeItem key={n.id} id={n.id} icon={n.icon} label={n.label} expandable={n.children != null}>
+    // acceptsChildren:資料夾裡的東西全拖走後還是資料夾,拖得回去
+    <TreeItem key={n.id} id={n.id} icon={n.icon} label={n.label} acceptsChildren={n.children != null}>
       {n.children && renderNodes(n.children)}
     </TreeItem>
   ))
@@ -1009,6 +1009,49 @@ const INITIAL_TREE: DemoNode[] = [
   ]},
   { id: 'settings', label: 'Settings', icon: Settings },
 ]
+
+// 空資料夾:宣告 acceptsChildren 的列,鍵盤「移入」放得進去;沒宣告的葉節點照舊不行(tree-view.spec.md「Drag and Drop」)。指標那條路由 tree-view-move-menu-invariant.mjs 量。
+export const EmptyFolderAcceptsItems: Story = {
+  name: '空資料夾可以收東西(回歸鎖)',
+  tags: ['test-only'],
+  render: () => {
+    const [moves, setMoves] = React.useState<string[]>([])
+    return (
+      <div className="w-[280px]" data-testid="moves" data-moves={moves.join(',')}>
+        <TreeView aria-label="專案文件" draggable onDragEnd={(e) => setMoves((prev) => [...prev, `${e.sourceId}>${e.position}>${e.targetId}`])}>
+          <TreeItem id="contracts" icon={Folder} label="合約" acceptsChildren />
+          <TreeItem id="quote" icon={FileText} label="報價單" />
+          <TreeItem id="memo" icon={FileText} label="備忘錄" />
+        </TreeView>
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const moves = () => within(canvasElement).getByTestId('moves').dataset.moves
+    const press = async (id: string) => {
+      canvasElement.querySelector<HTMLElement>(`[data-tree-row="${id}"]`)!.focus()
+      await userEvent.keyboard('{Control>}{Shift>}{ArrowRight}{/Shift}{/Control}')
+    }
+    await press('memo')
+    await expect(moves(), '葉節點不收').toBe('')
+    await press('quote')
+    await expect(moves(), '空資料夾收得進去').toBe('quote>inside>contracts')
+    // 指標:停在空資料夾那一列中間放開
+    const row = (id: string) => canvasElement.querySelector<HTMLElement>(`[data-tree-row="${id}"]`)!.getBoundingClientRect()
+    const from = row('memo'), to = row('contracts')
+    const at = (r: DOMRect) => ({ clientX: r.left + 80, clientY: r.top + r.height / 2 })
+    const source = canvasElement.querySelector<HTMLElement>('[data-tree-row="memo"]')!
+    const fire = (target: EventTarget, type: string, point: { clientX: number; clientY: number }) =>
+      target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, button: 0, buttons: 1, pointerId: 1, ...point }))
+    fire(source, 'pointerdown', at(from))
+    for (const step of [0.3, 0.6, 1, 1]) {
+      fire(document, 'pointermove', { clientX: at(from).clientX, clientY: at(from).clientY + (at(to).clientY - at(from).clientY) * step })
+      await new Promise((resolve) => setTimeout(resolve, 60))
+    }
+    fire(document, 'pointerup', at(to))
+    await waitFor(() => expect(moves(), '拖到空資料夾中間 = 放進去').toBe('quote>inside>contracts,memo>inside>contracts'))
+  },
+}
 
 export const DragAndDrop: Story = {
   name: '拖曳重排',
@@ -1117,7 +1160,7 @@ const WikiMoveTree = ({ openMenuOf }: { openMenuOf?: string }) => {
     setPages((prev) => placePage(prev, page.id, copy, 'after'))
   }
   const render = (list: WikiPage[]): React.ReactNode => list.map((p) => (
-    <TreeItem key={p.id} id={p.id} icon={p.children ? Folder : FileText} label={p.label} expandable={p.children != null}
+    <TreeItem key={p.id} id={p.id} icon={p.children ? Folder : FileText} label={p.label} acceptsChildren={p.children != null}
       inlineActionsSlot={<WikiPageMenu page={p} onDuplicate={() => duplicate(p)} defaultOpen={p.id === openMenuOf} />}>
       {p.children ? render(p.children) : undefined}
     </TreeItem>

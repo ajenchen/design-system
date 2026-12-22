@@ -66,17 +66,7 @@
 
 ## 依據
 
-v1(輕做法 = 實作者照規格實作並自驗、沒有審查,本檔再加第 2 點;重流程 = 每包多道審查、修到沒有必修為止):
-
-- WP-23 同任務盲評:兩位評審都選輕做法;重流程版漏做規格一項、改了範圍外 4 個檔,它的審查仍判通過。輕做法 20 分鐘,重流程數小時。
-- WP-17:輕做法 39 分鐘做完,重流程 6 小時以上 0 commit。
-- 回溯:代理花費 72.6% 用在流程工具。出處:`governance/planning/2026-11-20-work-process-evidence.md`
-
-v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只有 2 條真紅,CI 同一個 job 也跑。出處:`governance/planning/2026-11-26-work-process-evidence-v4.md`
-
-v18:本機一包完整收據 4525.1 秒,依改動選 job 的 CI 一輪 19.2 分;本機收據的紅沒有一筆是 CI 抓不到的。出處:`governance/planning/2026-12-15-work-process-evidence-v18.md`(DS repo 專用;使用端沒有這份出處,照「本機檢查」的結論做)
-
-v23:0.1.0-beta.168 合回點第一次 CI 讀回 34 / 44 輪紅;靜態紅出現在 27 / 34 輪,有兩面對照的 5 支裡 4 支在包自己的 HEAD 就紅;15 輪帶著已知紅推出。出處:`governance/planning/2026-12-19-work-process-evidence-v23.md`
+歷次量測(輕做法對重流程、本機對 CI)→ historical-bugs.md「多包 / 多步工作流程的依據與舊版本列」;首版證據 `governance/planning/2026-11-20-work-process-evidence.md`(都是 DS repo 專用)。
 
 ## 迭代
 
@@ -86,9 +76,8 @@ v23:0.1.0-beta.168 合回點第一次 CI 讀回 34 / 44 輪紅;靜態紅出現�
 
 ## 版本紀錄
 
-v1–v8 的列逐字搬到 `governance/planning/2026-12-16-work-process-evidence-v21.md` 第 6 節,v9–v22 → `governance/planning/2026-12-19-work-process-evidence-v23.md` 第 6 節,v23 → `governance/planning/2026-12-22-work-process-evidence-v27.md` 第 5 節,v24–v26 → `governance/planning/2026-12-22-work-process-evidence-v28.md` 第 4 節。
+舊列 → historical-bugs.md「多包 / 多步工作流程的依據與舊版本列」。
 
 | 版本 | 日期 | 改了什麼 | 證據 |
 |---|---|---|---|
-| v27 | 2026-12-22 | 逐狀態對照:新元件沒有改前可比,不算 | `governance/planning/2026-12-22-work-process-evidence-v27.md` |
 | v28 | 2026-12-22 | 逐狀態對照的範圍寫句首;覆蓋核對讀完整輸出;交件夾放什麼 | `governance/planning/2026-12-22-work-process-evidence-v28.md` |
