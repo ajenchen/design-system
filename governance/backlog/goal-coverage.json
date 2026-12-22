@@ -46,7 +46,7 @@
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:28",
           "means": [
             {"what": "這次改到的規則段落,就算那份檔還在沒判完的名單上,也要有檢查引到或列成只有文字,否則 PR CI 紅(0.1.0-beta.167;存量照舊只列名單)", "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:189 「沒有宣告實作、也沒列 `textOnlyRules` → PR CI 紅」"},
-            {"what": "沒改到的規則段不逐筆訂期限,名單只准變少。0.1.0-beta.168 從沒判過的段抽 60 段,沒有一支檢查照舊規則在判(95% 信心下比例上限約 4.9%);558 筆範例對檢查逐筆讀完。沒掃到的兩類:讀不出來的 64 段範例、要開瀏覽器的檢查", "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:193 「沒改到的段不會過時,所以不逐筆訂期限」"},
+            {"what": "沒改到的規則段不逐筆訂期限,名單只准變少(還有 1,261 段沒判)。0.1.0-beta.168 從沒判過的段抽 60 段,0 支檢查照舊規則在判(95% 信心下比例上限約 4.9%)。抽樣漏得掉:另把規格與教學的範例餵給檢查,被擋的 612 筆讀過,找到 10 處擋掉規格標正確的寫法,都已改;捲動區與對話框裡的清單還判不準(BL-869)。沒掃到的兩類:讀不出來的 64 段範例、要開瀏覽器的檢查", "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:193 「沒改到的段不會過時,所以不逐筆訂期限」"},
             {"what": "檢查寫了某一段的段名卻沒宣告,判那一段時不收,要補宣告或寫明理由", "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:191 「有檢查程式寫了這一段的檔名與段名卻沒有 `@implements`,`--judge` 不收」"}
           ]
         },
@@ -57,7 +57,7 @@
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:28",
           "means": [
             {"what": "有檢查在守的段落裡,這次改到的一定要判:只多了句子的,實作跟著改而且新的每一句有引文、或都列成只有文字;拿掉、改寫、改標題、改布林或數字的,整段判一次而且理由引出改了的字;全新的段判一次。都沒有就紅並指名那一句;既有沒改到的句子只印沒人判過幾句(0.1.0-beta.167)", "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:190 「四種都沒有 → 紅並指名那一句」"},
-            {"what": "一段守了幾句、幾句只有文字、幾句沒人判過,每次印出來。0.1.0-beta.168 從沒人判的句抽 60 句,沒有一句的檢查照舊規則在判(95% 信心下比例上限約 4.9%);同樣沒掃讀不出來的範例與要開瀏覽器的檢查", "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:193 「每次印守住 / 只有文字 / 沒人判過三類各幾句」"}
+            {"what": "一段守了幾句、幾句只有文字、幾句沒人判過,每次印出來(還有 3,169 句沒人判過)。0.1.0-beta.168 從沒人判的句抽 60 句,0 句的檢查照舊規則在判(95% 信心下比例上限約 4.9%);抽樣漏得掉,找到的反例與沒掃到的兩類同「規則每一段判過沒」", "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:193 「每次印守住 / 只有文字 / 沒人判過三類各幾句」"}
           ]
         },
         { "id": "ssot-skills", "plain": "技能跟著規則走", "quote": "技能的內容有沒有跟著規則走,沒量過", "from": "governance/planning/2026-12-08-goal-coverage-plan.md:28", "means": [{"what": "技能算在同一套規則出處裡:每支技能在 SKILL.md 宣告自己照哪一段規則(逐字引文加雜湊,那段規則一改就對不上),SKILL.md 每一段有沒有著落每次印出(0.1.0-beta.167 起有讀數;沒著落的段照「改到就要判」)", "ref": "scripts/gates/static/gate-reachability-invariant.mjs:1486 「SKILL.md ${skillUnits.length} 段有著落」"}] },
@@ -168,7 +168,7 @@
           "from": "BL-011 source[2]",
           "means": [
             {"what": "回覆同一段把額度當成砍範圍的理由 → 結束前擋一次(M11b,BL-664);單純推到下個 session 改由寫的當下自查(meta-patterns M20 Sub-rule M33),機器不判", "ref": "packages/design-system/ds-canonical/hooks/stop_self_audit.sh 「Mechanism 11b:額度當砍範圍的理由」"},
-            {"what": "待辦排好的版本往後移、新開的項沒排版,都要寫合格理由(你的原話、依賴另一項、只有人能做),否則 PR CI 紅(0.1.0-beta.167;排在當版沒做完、閘上線前就沒排版的舊項不判,還剩幾項由 release:status 印)", "ref": "scripts/lib/schedule-deferral.mjs:114 「export function deferralProblems(」"}
+            {"what": "待辦排好的版本往後移、新開的項沒排版,都要寫合格理由(你的原話、依賴另一項、只有人能做),否則 PR CI 紅(0.1.0-beta.167;排在當版沒做完的不判,還剩幾項由 release:status 印;閘上線前就沒排版的舊項不判,也沒有印)", "ref": "scripts/lib/schedule-deferral.mjs:114 「export function deferralProblems(」"}
           ]
         },
         {
@@ -199,7 +199,8 @@
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:27",
           "means": [
             {"what": "release:status 每次印這一版走到哪:上一版後第幾天、卡在哪一段、最久三包、等 CI 多久、交付節奏(只印不擋)。有沒有趕上說好的時間量不到:沒有正本記說好的時間", "ref": "scripts/lib/defense-health.mjs:3457 「這一版走到哪(${progress.version})」"}
-          ]
+          ],
+          "gaps": ["G-09"]
         },
         { "id": "speed-rounds", "plain": "次數(合回退回幾次、CI 到綠幾輪)", "quote": "時間 / 額度 = 次數 × 單次長度", "from": "packages/design-system/ds-canonical/rules/meta-patterns.md:33", "gaps": ["G-22"] }
       ]
@@ -224,7 +225,7 @@
             {"what": "下游最常寫錯的那一種(空狀態的上下留白)改由元件自己帶;手寫上下留白被出貨給產品的 hook 擋,產品的 governance:check 重播同一支(0.1.0-beta.162)", "ref": "packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh:12 「C.8 Empty 上下手寫(P0 BLOCK exit 2,2026-12-08 BL-357)」"},
             {"what": "出貨給使用端的技能與它指到的文件,寫了使用端沒有的路徑或指令又沒標明就紅 —— 使用端的 AI 照著做不會壞(0.1.0-beta.167)", "ref": "scripts/generators/build-fork-governance.mjs:1177 「export function checkShippedDsDocuments(」"},
             {"what": "產品在本機用一個指令跑完跟必過檢查同一組的檢查,沒接 GitHub 的使用端也跑得到;另有推送前關卡與地端 GitLab 的設定(0.1.0-beta.168,BL-576、BL-577、BL-586)", "ref": "packages/design-system/ds-canonical/templates/consumer-governance.md 「Use `npm run verify:consumer` before a PR」"},
-            {"what": "產品附回檢查收據,每道檢查擋了幾次、寫了幾處豁免逐支算(第一份來自候選版)。漏擋幾次要分流紀錄填了才有,由 BL-711 接著收", "ref": "scripts/lib/consumer-exemptions.mjs:12 「三種讀數各自的來源(都由收據原文現算,不手抄)」"}
+            {"what": "產品附回檢查收據,每道檢查擋了幾次、寫了幾處豁免、漏擋幾次逐支算。收據第一份來自候選版,正式版的發布後由 BL-711 收。漏擋第一份只有 2 筆,來自我們自己做的對照成品、不是產品回報,都沒有任何一道檢查管(BL-885、BL-886);其他檢查印「漏 0 次」只代表這 2 筆不歸它管,不代表產品沒有漏", "ref": "scripts/lib/consumer-exemptions.mjs:12 「三種讀數各自的來源(都由收據原文現算,不手抄)」"}
           ]
         },
         {
@@ -523,14 +524,15 @@
   "gaps": [
     { "id": "G-04", "block": "worth-it", "plain": "治理花費佔多少量不到。帳本這一版 75 筆、259 包次:101 包次有花費、158 包次只有量不到的理由;102 包次有預算,其中 64 包次超過。上限寫了(其餘治理 32.2%),但治理佔比與產品佔比整版印「量不到」,有沒有超過判不了。最近三筆 46 包次只有 8 包次有花費。缺的是:之後每一包的草稿都帶實際花費。過去那些包的紀錄在另一台電腦,補不回來,所以這一版的總數不會再有。接手 BL-338", "backlog": ["BL-338", "BL-804"], "since": "0.1.0-beta.162" },
     { "id": "G-05", "block": "worth-it", "plain": "結束前檢查每一支擋幾次、只改說法的比例,這一版量不到(release:status 在 f9febe3c6 的輸出第 100、101 行)。寫入前的擋下有數,但只是下限:指令寫法 18 次、改檔前核准 9 次、稽核取樣 3 次。168-mp-next1 起的合回點都在沒載入 hook 的工作階段記的帳。缺的是:有載入 hook、對話紀錄從頭讀得到的工作階段做完一包並記帳。接手 BL-338", "backlog": ["BL-338"], "since": "0.1.0-beta.162" },
+    { "id": "G-09", "block": "speed", "plain": "「如期」還差一件。花多久、卡在哪讀得到(release:status「這一版走到哪」);有沒有趕上說好的時間讀不到,沒有正本記說好的時間。缺的是:一個記說好的時間的地方,與拿它比的那一行。接手 BL-313", "backlog": ["BL-313"], "since": "0.1.0-beta.162" },
     { "id": "G-14", "block": "self-improve", "plain": "每包有沒有另一支代理核對、核對花多少,只記到一部分:這一版 259 包次裡 74 包次記到核對的代理,最近兩筆 38 包次一次都沒有。各包草稿帶花費時會分實作與核對,目前只有 2 包帶了。哪個模型核對的不記:公開的檔不寫模型名稱,這一格要改成記「是不是沒參與實作的另一支代理」。缺的是:之後的草稿都帶花費。接手 BL-279", "backlog": ["BL-279"], "since": "0.1.0-beta.162" },
     { "id": "G-17", "block": "quality", "plain": "夜間定期檢查 6 支有 5 支紅(release:status 在 f9febe3c6 的輸出第 13–38 行)。4 支卡在安裝套件,修正已在這條分支,合併前要用請求檔讀到綠;視覺回歸紅在基準圖還沒更新,有 4 張要使用者看過說可以改。夜間各段先在雲端機器跑過,沒有一支紅是元件或畫面壞掉,該修的都修了;聚焦與拖曳那一段還沒有正式瀏覽器的結果。缺的是:最後候選上讀到綠,合併後在主線再讀一次。接手 BL-055、BL-212", "backlog": ["BL-055", "BL-212"], "since": "0.1.0-beta.162" },
-    { "id": "G-21", "block": "worth-it", "plain": "寫入當下會擋的 hook 擋了幾次有數,誤擋幾次還沒有。下限的算法已有(擋下後只換寫法、內容沒變就放行的算一次),但這一版同一件事再送的 6 次都讀不到兩份內容。缺的跟 G-05 同一件:有載入 hook、對話紀錄讀得到的工作階段做完一包並記帳。接手 BL-804", "backlog": ["BL-804"], "since": "0.1.0-beta.162" },
-    { "id": "G-22", "block": "speed", "plain": "次數只讀得到一半。讀得到:CI 第一次讀回綠或紅每筆都有;75 筆裡 34 筆有輪數、5 筆整輪被下一次推送取消(單獨記,不算紅)。讀不到:36 筆較早的沒有輪數也沒有理由;合回時一包被退回重合幾次,沒有任何欄位記。缺的是:那 36 筆補輪數或理由,與一個記退回次數的欄位。接手 BL-313", "backlog": ["BL-313"], "since": "0.1.0-beta.162" },
+    { "id": "G-21", "block": "worth-it", "plain": "寫入當下會擋的 hook 擋了幾次有數,誤擋幾次還沒有。下限的算法已有(擋下後只換寫法、內容沒變就放行的算一次),但這一版同一件事再送的 6 次都讀不到兩份內容。人工逐次判過一台的 8 次:4 次該擋、4 次誤擋,樣本太少。缺的是:有載入 hook、對話紀錄讀得到的工作階段做完一包並記帳;帳本再加「該不該擋」與「沒啟動幾次」兩欄。接手 BL-804", "backlog": ["BL-804"], "since": "0.1.0-beta.162" },
+    { "id": "G-22", "block": "speed", "plain": "次數只讀得到一半。讀得到:CI 第一次讀回每筆都有(10 綠、62 紅、3 被取消);75 筆裡 34 筆有輪數、4 筆整輪被下一次推送取消(單獨記,不算紅)、最新 1 筆還沒有結論。讀不到:36 筆較早的沒有輪數也沒有理由;合回時一包被退回重合幾次,沒有任何欄位記。缺的是:那 36 筆補輪數或理由,與一個記退回次數的欄位。接手 BL-313", "backlog": ["BL-313"], "since": "0.1.0-beta.162" },
     { "id": "G-23", "block": "quality", "plain": "靠 AI 稽核的那幾類,最後候選上還沒跑過。這一版中途跑過全庫稽核與元件驗收,找到的已修,但之後又合進很多改動,而且紀錄留在跑的那兩台,release:status 照舊印「量不到」(f9febe3c6 的輸出第 76 行)。缺的是:最後候選上對之後改到的部分補跑,紀錄留在跑 release:status 的那台。接手 BL-327", "backlog": ["BL-327"], "since": "0.1.0-beta.162" },
-    { "id": "G-28", "block": "no-miss", "plain": "使用者說的話有沒有逐字登記:新登記的在合回時逐字比,被切在 60 字的會紅,每一台都清點過說過話的每一則。還差 8 則較早的只存到前 60 字,全文只有使用者能從自己的裝置打開,所以判不出後半有沒有漏掉要求;各台清點後的收尾總帳也還沒產。缺的是:那 8 則的全文,與最後一份總帳。接手 BL-314", "backlog": ["BL-314"], "since": "0.1.0-beta.162" },
+    { "id": "G-28", "block": "no-miss", "plain": "使用者說的話有沒有逐字登記:新登記的在合回時逐字比,被切在 60 字的會紅,各台的清點還沒收齊,合回後要重跑、補上沒對到待辦的列。還差 8 則較早的只存到前 60 字,全文只有使用者能從自己的裝置打開,所以判不出後半有沒有漏掉要求;各台清點後的收尾總帳也還沒產。缺的是:那 8 則的全文,與最後一份總帳。接手 BL-314、BL-839", "backlog": ["BL-314", "BL-839"], "since": "0.1.0-beta.162" },
     { "id": "G-30", "block": "quality", "plain": "產品裝不裝得起最後候選版,還沒有執行紀錄(release:status 在 f9febe3c6 的輸出第 8 行印沒有候選驗證收據)。趨勢有數:0.1.0-beta.166 0 件、167 1 件、168 3 件,未結 0。缺的是:最後候選版出來後,產品與範本各跑一次 verify-registry-install --candidate 並交完整輸出。接手 BL-711", "backlog": ["BL-711"], "since": "0.1.0-beta.163" },
-    { "id": "G-33", "block": "quality", "plain": "沒需求就加的東西有幾處,帳本多半讀不到。哪個設計決定是 AI 推導的已逐個記下並指到待辦;核對報告最近每份都有寫「做多 N 處」,但報告放在別的資料夾,合回時沒有帶進來,帳本 179 包只有 14 包有數。缺的是:合回時把核對報告帶進 manifest,帳本讀到數。接手 BL-804", "backlog": ["BL-804"], "since": "0.1.0-beta.167" },
+    { "id": "G-33", "block": "quality", "plain": "沒需求就加的東西有幾處,帳本多半讀不到。哪個設計決定是 AI 推導的,129 個裡 52 個記下並指到待辦,早先 47 包的 77 個沒留下;核對報告最近每份都有寫「做多 N 處」,但報告放在別的資料夾,合回時沒有帶進來,帳本 179 包只有 14 包有數。缺的是:合回時把核對報告帶進 manifest,帳本讀到數;那 77 個從草稿補回來,或寫補不回來的理由。接手 BL-804", "backlog": ["BL-804"], "since": "0.1.0-beta.167" },
     { "id": "G-35", "block": "quality", "plain": "換一家 AI 做同一件事,品質是不是幾近等價,還不能說。同一組 6 題,一家各做 2 次、12 次都過設計系統的檢查;另一家還沒做,兩邊的盲評也還沒做,改元件原始碼那一類題目兩家都沒考。缺的是:使用者在自己的電腦登入另一家之後,跑那 12 次與盲評。接手 BL-804", "backlog": ["BL-804"], "since": "0.1.0-beta.168" }
   ],
   "review": {

@@ -2572,8 +2572,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 1,
-      "hash": "sha256:e72afe81b010ee90955a7ee252fac10e1acd630a68e4e848c4506aabf977dd27",
+      "files": 2,
+      "hash": "sha256:d1ad17e1d33cb98c0abfed8f6aaf90f275f8ae52aaec0b013aab81d42fbca0df",
       "id": "provider-neutral-consumer-receipts",
       "mode": "0755",
       "ownerRepo": "design-system",
