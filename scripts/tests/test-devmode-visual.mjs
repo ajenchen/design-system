@@ -463,10 +463,11 @@ async function checkNoteTargets() {
 /** 工具列、流程標籤與備註在淺色與深色都要讀得清楚。整站的無障礙掃描只看淺色。 */
 async function checkContrast(origin) {
   const { default: AxeBuilder } = await import('@axe-core/playwright')
-  const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查畫布的對比。' })
-  try {
-    const wrong = []
-    await Promise.all(['light', 'dark'].map(async (theme) => {
+  const wrong = []
+  // 測試用的 Chromium 以單一程序執行，開第二個 context 會當掉，所以每個主題各開一個瀏覽器。
+  await Promise.all(['light', 'dark'].map(async (theme) => {
+    const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查畫布的對比。' })
+    try {
       const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage()
       await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(FLOW_STORY)}&viewMode=story&globals=theme:${theme}`, { label: FLOW_STORY, waitFor: '.uf-notes[aria-pressed="true"]', timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: STEP_TIMEOUT_MS })
       const shown = await page.evaluate(() => document.documentElement.dataset.theme)
@@ -479,17 +480,18 @@ async function checkContrast(origin) {
           await addonStep('放大後備註的文字沒有展開', page.locator('.uf-card a').first().waitFor({ timeout: STEP_TIMEOUT_MS }))
         }
         await page.waitForFunction(() => !document.querySelector('.uf-scroll').dataset.animating)
-        const { violations, passes } = await new AxeBuilder({ page }).include('.uf-app').withRules(['color-contrast']).analyze()
+        // 畫布沒有跨網站的內嵌頁，直接在這一頁量，不另開空白頁彙整。
+        const { violations, passes } = await new AxeBuilder({ page }).include('.uf-app').withRules(['color-contrast']).setLegacyMode().analyze()
         const failed = violations.flatMap((rule) => rule.nodes).map((node) => `${node.html.slice(0, 70)} ${node.any[0].data.contrastRatio}`)
         const measured = passes.flatMap((rule) => rule.nodes).length
         if (!measured && !failed.length) throw new InstrumentStepError(`${theme} ${step} 沒有量到任何文字`)
         wrong.push(...failed.map((text) => `${theme} ${step} ${text}`))
       }
-    }))
-    if (wrong.length) throw new AddonStepError(`對比不足:${wrong.join('；')}`)
-  } finally {
-    await browser.close()
-  }
+    } finally {
+      await browser.close()
+    }
+  }))
+  if (wrong.length) throw new AddonStepError(`對比不足:${wrong.join('；')}`)
 }
 
 async function withFlow(origin, run, prepare) {
