@@ -246,8 +246,8 @@ function readTexts({ cols }) {
     const action = mode === 'action' ? host.querySelector('[data-field-clear] :is(button, [role="button"])') : null
     const reason = action ? action.getAttribute('aria-label') : host.querySelector('[data-reason]')?.dataset.reason
     const center = action?.getBoundingClientRect()
-    // 原生輸入框的字不是文字節點:看輸入框自己放不放得下。編輯中與密碼放不下也不出提示(quiet)
-    const input = host.querySelector('input:not([type="hidden"])')
+    // 原生輸入框的字不是文字節點:看輸入框自己放不放得下。編輯中與密碼放不下也不出提示(quiet)。單選欄位給原生表單用的那顆看不見(aria-hidden),不算
+    const input = host.querySelector('input:not([type="hidden"], [aria-hidden="true"])')
     if (input?.value) {
       const b = input.getBoundingClientRect(); const cs = getComputedStyle(input)
       return { name, expect, mode, reason, full: input.value, fits: input.scrollWidth <= input.clientWidth, quiet: (!input.readOnly && !input.disabled) || input.type === 'password', ellipsis: cs.textOverflow === 'ellipsis', x: b.left + Math.min(8, b.width / 2), y: b.top + b.height / 2 }
