@@ -203,7 +203,7 @@ function staticChecks(files) {
   put('S4:token 公式與讀者', s4.length === 0, s4.length ? s4.join(';') : '框寬 1px、bleed = 框寬 + 內距、外伸與標題讓位都讀 bleed')
   // S5 DataTableCellContent 裡的第二行說明 = caption 12px + fg-secondary(2026-12-04;字色出自 user「cell內的說明文字的顏色有符合 ssot 嗎？…應該都是 secondary」,
   // 字級出自 user 看過前後對照圖後的「只改顏色，字維持 12px」;data-table.spec.md「十一之一」):
-  // (a) 不寫死 text-fg-muted(item-anatomy.spec.md「兩種閱讀模式」Description 顏色 = fg-secondary;color.spec.md:93-98 fg-muted 只給 placeholder / caption / 弱化圖示);
+  // (a) 不寫死 text-fg-muted(item-anatomy.spec.md「兩種閱讀模式」Description 顏色 = fg-secondary;color.spec.md:104-109 fg-muted 只給 placeholder / caption / 弱化圖示);
   // (b) 不在格裡另放 item-anatomy 的 ItemContent —— 它預設閱讀模式,說明行 14px;格裡的兩行字由 DataTableCellContent 自己用 ItemContent 快速找畫
   //     (BL-409,2026-12-10;data-table.tsx 不在本段範圍,由瀏覽器段 G10 量)。
   // 兩行字用 `description`;會換行的產品提示(description 單行截斷)照 description 的字級字色與間距 token 手寫
