@@ -41864,7 +41864,7 @@
       "id": "BL-869",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "title": "版面間距檢查對捲動區與對話框裡的清單判得不準:正確的被擋、混了別的內容卻放行",
       "rootCause": "list-region-evidence-imprecise-in-scroll-and-dialog",
@@ -41877,9 +41877,13 @@
       "evidence": [
         "scroll-area.spec.md「內層 div 帶內距」寫 py-2 是正確做法,產品照寫只有選單項目會過,其他清單被擋",
         "放過的寫法一:ScrollArea 裡一格 py-2 放說明文字、輸入框,只要有一個選單項目就放行",
-        "放過的寫法二:對話框裡標 data-layout-region=\"unbounded\" 的一格其實是輸入框也放行"
+        "放過的寫法二:對話框裡標 data-layout-region=\"unbounded\" 的一格其實是輸入框也放行",
+        "2026-12-22 改成看那一格直屬畫出來的東西:每一個都是選單項目、清單或零件列才放行;捲動區與對話框同一套判準,名單住 utility-registry.json 的 list_cell。有外框的列清單原本有一個零件就放行,是同一種毛病,一起改。",
+        "2026-12-22 測試 49 種寫法(放行 24、擋下 25),每一種都再拿弄壞的檢查跑一次、結果都會反過來;整支 533 格全過。",
+        "2026-12-22 DS 779 支檔(含全部範例與範本)與產品 main d6418294 的 476 支檔逐行比新舊兩版:新增的擋下 0 處;多放行 1 處(時間選擇器的時、分欄,是清單,原本是誤擋)。產品 563 支檔用出貨的檢查重播,擋的 23 支檔前後相同。"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-870",
