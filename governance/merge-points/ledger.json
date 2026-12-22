@@ -40035,6 +40035,64 @@
           "at": "2026-12-20T13:02:14.836Z"
         },
         {
+          "pkg": "closeout",
+          "goals": {
+            "G1": "不適用",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足",
+            "G19": "滿足",
+            "G20": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0,
+            "derived": []
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 250000,
+            "metric": "total",
+            "wallMinutes": 80,
+            "governanceSharePercent": 100,
+            "source": "協調者派工單:預算 25 萬 token、目標 23:00Z"
+          },
+          "returns": {
+            "count": 0
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+          },
+          "at": "2026-12-22T22:10:54.973Z"
+        },
+        {
           "pkg": "compare",
           "goals": {
             "G1": "滿足",

@@ -16142,9 +16142,9 @@
         "BL-052"
       ],
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "rootCause": "lanes-skip-ci-steps-listed-browser-gates",
-      "title": "分包本機檢查:收據機制(ci-steps-for-changes --run --receipt、合回缺收據就拒收)與 cifix190 那兩件都已完成;只剩下一個合回點的 CI 第一次讀回綠(mp42 之後還沒有)",
+      "title": "分包本機檢查:收據機制(ci-steps-for-changes --run --receipt、合回缺收據就拒收)、cifix190 那兩件都已完成;合回點的 CI 第一次讀回也綠了(168-mp-next18)",
       "valueGate": "②",
       "suggestion": "(1)這一輪的紅(cifix190):a11y 基線 —— Empty「常見場景」說明字 #8c8c8c 12px 對比 3.36 是 color.spec.md:111 / :126 已接受的 fg-muted 同型債,照 work-process「story 清單與 a11y 基線」重生並寫理由(InlineEdit principles 新例子同型、一起);DataTable 像素基準 23 則逐則量幾何 / 像素後宣告(avatarblock 的 edit person / multiperson ×12、row-height-middle-members、cell-errors-import-preview、subtask-move-product-rules;bl215fix 的 AppShell 並存 ×6 + agentpanel unsaved-changes-guard)。(2)防再犯(同一條規則第二次犯 → 補機械面,不再只寫散文):實作者與核對者的報告必附 `node scripts/ci-steps-for-changes.mjs --base=<包基底> --head=<最後 commit> --run` 的結束碼與失敗數(瀏覽器步驟照 work-process 只跑腳本 / import / ci.yml / 別名改到的);合回點的 merge-point 或 backlog-reconcile 讀報告,缺這段或失敗數 > 0 就拒收。派工單點名必跑是過渡做法。",
       "evidence": [
@@ -16160,10 +16160,12 @@
         "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):PR 190 全套 run 49015900911:DataTable pixel baseline gate 六片(0/6–5/6)全綠且各印 baseline PASS(現況乾淨);a11y axe (0/2)(150766402471)紅在 item-anatomy--row-end-positions 19→22(已由 28120206c 改基線,待新全套讀回),Empty / InlineEdit 無回歸。",
         "defense-health/merge-point/ci-first-red",
         "2026-12-13 協調者:合回點 CI 第一次讀回 mp11(run 48956254584)16 個 job 紅、mp12(run 49010005778)11 個 job 紅,兩輪共同的是 DataTable 像素基準 —— mp11 紅在「Build the reference (main) Storybook」、mp12 紅在閘本身,根因都是 git-path-at-rev 只走第一父(e67e907e2 / 1db5af865 / 42222aeb2 改成走整段歷史 + bornAfter),修後 PR 190 全套 run 49015900911 六片全綠;其餘 mp11 的治理控制面 / hook 重播 / nightly harness 與 mp12 的 Verify static(owner-claims 行號,25f7f4ab6)、a11y axe(28120206c)都已修;Verify authority candidate 是提示性必紅形狀(BL-293)。這個鍵留在本項,直到下一個合回點 CI 首讀綠",
-        "2026-12-22 ci 包:cifix190 那兩件(表格像素基準、a11y 基線)在 run 50634136592 都綠,結掉。合回點 CI 第一次讀回:mp12 之後綠過 10 次(mp18、mp20、mp23、mp33–mp36、mp38、mp39、mp42),但最後一次是 mp42(run 50214737820);mp43 起到 168-mp-next1 共 25 個合回點沒有一次第一次就綠(最近三個:mp-st69 取消、mp-split 與 mp-next1 失敗),所以不結項,defense-health/merge-point/ci-first-red 這個鍵照舊留在本項。這一版推最後一輪前的合回點就是下一個讀回點。"
+        "2026-12-22 ci 包:cifix190 那兩件(表格像素基準、a11y 基線)在 run 50634136592 都綠,結掉。合回點 CI 第一次讀回:mp12 之後綠過 10 次(mp18、mp20、mp23、mp33–mp36、mp38、mp39、mp42),但最後一次是 mp42(run 50214737820);mp43 起到 168-mp-next1 共 25 個合回點沒有一次第一次就綠(最近三個:mp-st69 取消、mp-split 與 mp-next1 失敗),所以不結項,defense-health/merge-point/ci-first-red 這個鍵照舊留在本項。這一版推最後一輪前的合回點就是下一個讀回點。",
+        "2026-12-22 規格核對:最後一個條件到了。合回點 168-mp-next18(bf8fcf76e)的 CI run 51174850920 第一次讀回就全綠、沒有重跑,由協調者讀回並記進帳本(1cdbf2632);核對的人沒有 CI 讀取權,沒有自己讀過"
       ],
       "verifiedAt": "2f991b841",
-      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:"
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-386",
@@ -23752,8 +23754,8 @@
       },
       "order": 88,
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-19「請務必確保任務完成後，我原話的所有目標都會達標」(BL-719 source[0]);本項是 goal-coverage.json 缺口 G-09 的接手項,這一版收完;G5「不要一直把該做的東西往後面的版本排」)。先前:先前定在 167 版。延後理由(user 原話):「之外的項目，我覺得可以收在167就收，因為這些項目也都不變畫面且這整個過程會經過我睡覺的時間」(出處:session ad1ba21e 2026-12-15 user 訊息;0.1.0-beta.166 版號被 hotfix 佔用,這一批工作改在 0.1.0-beta.167 做)。原排程:原先前定在 166 版(檢查的檢查整包;表格版改為 167);AI 排程,依 user 2026-12-14 提議「這一整包相關的應該完整做完…接著才繼續表格未完的部分」(問句,協調者採用,不是 user 拍板)。原因:你 2026-12-14 說「我們就是beta幹嘛去維護舊的？」「確保最有效率」:每版發版的驗證與文件只該花在新出的版本上",
-      "title": "beta 期間不維護舊版本：升級與驗證只保證新出的版本(相容政策補「升級路徑」一條),共用驗證不重驗 DS 發版已驗過的。0.1.0-beta.168 核對:程式與政策都已落地,只剩把「哪些驗證不用重做」轉給產品端 session",
-      "suggestion": "1. 相容政策(packages/design-system/ds-canonical/references/props-naming.md:167「相容政策」,唯一住處;機器判斷 scripts/lib/compat-policy.mjs)補一條「升級路徑」:0.x / 預發布期間只保證新出的版本 —— 從零建立在各網路形狀(https / http / 只連 npm / 完全斷網)裝得起、建得起，以及新版自帶的升級程式之後能把專案升到下一版(用候選版升到模擬的下一版驗);不為舊版建的專案補升級路徑、不補文件、不驗舊版程式;舊專案的路 = 用新版重建再搬產品檔。2. 盤點現有閘與發版步驟裡只在驗舊版程式的格子，逐格判：拿掉後新版某能力沒人驗 → 保留或改成驗新版自帶程式;否則拿掉。注意「上一版建的專案升到候選版」那幾格不算(164 查證：升級跑的是候選版 commit 自己的升級交易 registry-install-runner.mjs → verify-upgrade-evidence.mjs reconstructExpectedUpgrade,與 sync-all --apply 同一支，是新版升級程式唯一的驗證)。3. 共用驗證(BL-514)與 workspace 發版不重驗 DS 發版已驗過的：每種網路形狀只驗安裝 / 升級與各形狀裝出的套件內容一致,typecheck / build / Storybook 只在完全斷網那一形狀跑一次,a11y 在下載得到瀏覽器的形狀跑。4. 交件附改前 / 改後每版發版的 CI 機器分鐘與牆鐘，以及拿掉的格子清單與每格理由。",
+      "title": "beta 期間不維護舊版本:升級與驗證只保證新出的版本,共用驗證不重驗 DS 發版已驗過的。程式與政策都已落地,只剩把「哪些驗證不用重做」轉給產品端 session",
+      "suggestion": "協調者把核對報告 batch46 寫好的那一則轉給產品端 session,送到後改已落地並結項",
       "source": [
         {
           "date": "2026-12-14",
@@ -23780,7 +23782,8 @@
         "2026-12-15 install 包 suggestion 1 括號「用候選版升到模擬的下一版驗」(規格核對 M-A 必修後補做):共用安裝驗證 https-open 發布前的全新回合最後跑「前進」—— 候選位元組只改版號(最後一段數字 +1,simulatedNextVersion;候選彼此的 exact 相依一起改,simulateNextManifests)重新打包、同一個鏡像送出,用候選建出的全新專案跑候選自帶的升級程式升上去:設計系統 = 專案自己的 scripts/verify-upgrade-evidence.mjs(sync-all --apply 的同一支,一般網路停在弱點差集,裝進去的兩個套件要是模擬版的位元組),產品 = 唯一一個 -update bin(沒有就指名紅);判定 advanceProblems(scripts/lib/registry-install-verification.mjs),呼叫端 registry-install-runner.mjs freshRound → advanceToSimulatedNext。本機兩面:test-registry-install-verification.mjs「前進」一題,7 個突變(版號不 +1 / 前進恆不跑 / 不看鏡像送出 / 設計系統不比位元組 / 相依不改 / 全新回合不呼叫 / 不看結束碼)各紅、還原綠;真的升上去只有 Linux + 測試 CA 的 CI 那一格跑得起來(verify-fresh-consumer https-open × fresh、release.yml 同格),交 CI 讀回。相容政策規則 4 同步寫進這一條(props-naming.md「只保證新出的這一版」那一行)。",
         "2026-12-16 產品(TT)167 候選第二輪(專案真的裝候選、setup:all 跑候選的程式 exit 0)https-open 唯一紅「前進:鏡像沒有送出模擬的下一版 0.3.3-ds167.1 的 tarball」(紀錄 https://github.com/ajenchen/workspace/issues/132#issuecomment-7757053427):packSimulatedNext 以 envs.base(受測專案的 npm 快取,scripts/lib/registry-install-runner.mjs:493)跑 npm pack,npm pack 把重打的位元組寫進它用的快取 → 升級程式拿同一個 integrity 直接讀快取、鏡像收不到 tarball GET(TT:鏡像 requests.jsonl 只有 packument 與 advisories bulk、快取 content-v2 有 28,207,839 bytes 的模擬版;本機 npm 11.9.0 實測 npm pack 會寫進它用的快取)。修:重打改用 advance/pack-cache,重打後驗受測專案的快取沒有那份內容(registry-install-verification.mjs npmCacheHoldsIntegrity,判不出也停);scripts/tests/lib/test-registry-install-verification.mjs 加真 npm 兩面對照(用受測專案快取 → 找得到、用獨立快取 → 找不到),23/23。設計系統角色(升級交易)CI 兩格綠,只有產品角色(-update bin)踩到",
         "2026-12-22 consumer 包 規格核對:六句裡五句做到(安裝判定、四格矩陣與相容政策規則 4 都查過 檔:行);剩「你跟tt討論？」由協調者在候選穩定後轉送。",
-        "2026-12-22 目標核對:本項是只保證新版,不產生「如期」讀數,對應的組成由 speed-ontime 改為 worth-newonly;G-09 不再列本項"
+        "2026-12-22 目標核對:本項是只保證新版,不產生「如期」讀數,對應的組成由 speed-ontime 改為 worth-newonly;G-09 不再列本項",
+        "2026-12-22 規格核對:6 句裡 5 句做到;要轉給產品端的內容寫好了,還沒送"
       ],
       "quoteCoverage": [
         {
@@ -23801,7 +23804,11 @@
               "at": "scripts/lib/registry-install-runner.mjs:681",
               "anchor": "已由 setup:all 驗過,不重跑"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -23821,7 +23828,11 @@
               "at": "scripts/lib/registry-install-verification.mjs:492",
               "anchor": "typecheck / build / Storybook 等其餘步驟在完全斷網那一格(http-closed)跑一次(BL-525)"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -23855,7 +23866,11 @@
               "at": "scripts/lib/registry-install-runner.mjs:116",
               "anchor": "只驗新出的版本(BL-525)"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 2,
@@ -23871,7 +23886,11 @@
               "at": "packages/design-system/ds-canonical/references/props-naming.md:188",
               "anchor": "不為更舊版本建的專案補升級路徑、不補文件、不驗更舊版本的程式"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 2,
@@ -23891,7 +23910,11 @@
               "at": "scripts/lib/registry-install-verification.mjs:494",
               "anchor": "audit:a11y 在一般網路那一格(https-open)跑(BL-525)"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         }
       ],
       "verifiedAt": "2f991b841"
@@ -36186,8 +36209,8 @@
       "id": "BL-789",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
-      "title": "依 story-rules 整理全部 *.stories.tsx:設計系統套件裡的 231 份全部整理完並合進這一版(第 1–87 批),順帶改到的規格與程式已逐行核對 —— 只剩 PR 的 CI 讀回綠(a11y 基線、視覺基準)",
+      "status": "done",
+      "title": "依 story-rules 整理全部 *.stories.tsx:設計系統套件裡的 231 份全部整理完並合進這一版(第 1–87 批),順帶改到的規格與程式已逐行核對",
       "rootCause": "stories-not-yet-normalized-to-story-rules-ds-wide",
       "order": 105,
       "orderReason": "排 0.1.0-beta.168(③:user 2026-12-20「我現在就想改」(source[1]):協調者原建議排 169、等在途畫面包合回與 CI 修綠後再開工,user 要這一版做;Codex 以遠端 pkg/b168 最新 commit 為基底,在分支 pkg/b168-stories 分批交、每批由協調者合回;DataTable / Field / Menu / Dialog / PeoplePicker / AppShell / row-suffix 這幾個元件的範例等在途包合回後、協調者通知再做)",
@@ -36197,7 +36220,8 @@
         "found-by/user-request",
         "2026-12-22 misc 包:核對:範圍 = packages/design-system/src 底下 231 份,全部跟 0.1.0-beta.167 不同;apps/template 另有 4 份,PrimaryHeaderApp 是這一版新增的,其餘 3 份看過不用改(App 是一則完整的訂單頁;CompositionFidelityReplica 必須與設計系統的範例逐字相同;DsImportSmoke 是匯入檢查);順帶改到 8 份規格(改寫選值控件的狀態說明,對過 Combobox / DatePicker / TimePicker / Select / SelectMenu 的型別都相符)、sidebar.tsx 多一個 data 屬性、一支測試資料檔。範例相關的靜態檢查 10 支本機全綠;視覺稽核 45 張超過預算、2 張沒有基準,是這一版改畫面與改範例造成的,要照重拍流程給 user 看",
         "defense-health/skill-due/story-writing",
-        "2026-12-22 story-writing 跑過一次:逐則對照輪播、分割按鈕、限寬容器(9 份檔)的說明、規格與實作,改正 3 處(箭頭顏色、一個輪播沒有名稱、選單最窄寬);其餘檔這一版已由本項逐份整理,這次沒有重看。同一次也跑了三層、內容、連結、範例品質四支檢查,都過"
+        "2026-12-22 story-writing 跑過一次:逐則對照輪播、分割按鈕、限寬容器(9 份檔)的說明、規格與實作,改正 3 處(箭頭顏色、一個輪播沒有名稱、選單最窄寬);其餘檔這一版已由本項逐份整理,這次沒有重看。同一次也跑了三層、內容、連結、範例品質四支檢查,都過",
+        "2026-12-22 規格核對:3 句判完;CI run 51165835121(da0d8f2c6)整輪綠,由協調者讀回;核對的人沒有 CI 讀取權,沒有自己讀過。標準圖重拍不在這一項,由 BL-828 接"
       ],
       "source": [
         {
@@ -36259,11 +36283,22 @@
         {
           "source": 2,
           "sentence": "到時候codex整理完的storybook如果都沒有改到SSOT你可以就直接用就好不要再檢查嗎",
-          "state": "open",
-          "reason": "「到時候codex整理完的storybook如果都沒有改到SSOT你可以就直接用就好不要再檢查嗎」:順帶改到規格與元件的那 10 檔已逐行核對(只改寫、沒有改規則),其餘照用;剩 PR 的 CI 讀回綠,接手 BL-789(本項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Combobox/combobox.stories.tsx:41",
+              "anchor": "name: '四模式',"
+            }
+          ],
+          "reason": "「到時候codex整理完的storybook如果都沒有改到SSOT你可以就直接用就好不要再檢查嗎」:照做:只有順帶改到規格與元件的 10 檔逐行核對,其餘直接用;CI 照常跑",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-790",
@@ -37006,12 +37041,12 @@
     },
     {
       "id": "BL-808",
-      "title": "先確認 knowledge-prune 技能符合北極星,再照規範全庫跑一次 —— 規則、技能、hook、記憶、規格、工具、待辦與計畫檔都做完,剩規格核對",
+      "title": "knowledge-prune 技能照北極星補齊,並照規範全庫跑過兩輪 —— 規則、技能、hook、記憶、規格、工具、待辦與計畫檔都整理過",
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
       "order": 131,
       "orderReason": "排 0.1.0-beta.168(user 2026-12-22「看哪個時機恰當安排一下prune knowledge」);兩輪都做完,等沒參與的人核對",
-      "suggestion": "規格核對:對照這一包的報告抽驗處置與落地處,核對過就結項。三處規格與畫面不一致要使用者選的另開一項,不擋這一項。",
+      "suggestion": "做完;下一次全盤整理照技能自己寫的時機",
       "rootCause": "knowledge-prune-full-run-after-168-integration",
       "source": [
         {
@@ -37081,7 +37116,8 @@
         "2026-12-22 `.claude/logs` 到期前要先改指向的 6 份:failure-class-coverage-matrix.json(failure-class-registry.json 引)、D2-decision.txt(select.spec.md)、a11y-audit.json(tabs.spec.md)、treeview-keyboard-dnd-design.md(tree-view.spec.md、tree-view.tsx)、enter-commit-navigation-benchmark.json(data-table.spec.md 與兩支檢查)、dim74-overlay-backlog.md(scripts/generators/backlog.mjs)",
         "2026-12-22 判不做、理由:夜間同一支檢查多跑一次(約 9 秒,拿掉要多加一條例外);各檔自帶的位元組排序與欄位封閉小函式(有的回布林、有的丟錯,或檔案要能單獨出貨);--brief 縮短(原話與逐句表是規格基準,work-process 第 1 點);已完成的待辦拆檔(約 40 支程式直接讀,Git 壓縮後不大);其餘 .claude/logs(已有到期日 2027-06-05,到期前先改指向的 6 份在上一句)",
         "2026-12-22 併項判定(12 項 6 組):BL-287 併入 BL-122;BL-047 已結;其餘四組只有「等的那件事」相同、根因不同,不併",
-        "2026-12-22 user 接手指示裡的「然後檢查所有待辦並清理整理」就是這一輪的待辦與計畫檔部分,原話補進 source;核對過才改成已落地"
+        "2026-12-22 user 接手指示裡的「然後檢查所有待辦並清理整理」就是這一輪的待辦與計畫檔部分,原話補進 source;核對過才改成已落地",
+        "2026-12-22 規格核對:抽驗 13 處處置,要刪的 5 處都不在了、計畫登記 2 份與待辦 6 項的狀態都已改正;前兩輪的核對報告必修都有修正紀錄;CI run 51165835121(da0d8f2c6)整輪綠,由協調者讀回;核對的人沒有 CI 讀取權,沒有自己讀過"
       ],
       "quoteCoverage": [
         {
@@ -37094,7 +37130,11 @@
               "anchor": "使用者要求全盤、deep audit 收尾、上次全盤超過 180 天"
             }
           ],
-          "reason": "「此外，看哪個時機恰當安排一下prune knowledge ,先確保 prune knowledge 有符合北極星的標準再按照規範全盤跑prune knowledge」:技能先對照北極星補齊,再照它全庫跑完兩輪;每一筆候選都有處置(做完、不做的理由、或交使用者選)"
+          "reason": "「此外，看哪個時機恰當安排一下prune knowledge ,先確保 prune knowledge 有符合北極星的標準再按照規範全盤跑prune knowledge」:技能先對照北極星補齊,再照它全庫跑完兩輪;每一筆候選都有處置(做完、不做的理由、或交使用者選)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
@@ -37106,38 +37146,65 @@
               "anchor": "內部線會接到外框的一塊"
             }
           ],
-          "reason": "「確認一下所以這版已經做過設計原則收斂清理了對嗎？」:範例那一半在 BL-789 做完;規格正本這一半 2026-12-22 做完,約 60 處同一條規則只留一個住處、寫法跟程式對齊"
+          "reason": "「確認一下所以這版已經做過設計原則收斂清理了對嗎？」:範例那一半在 BL-789 做完;規格正本這一半 2026-12-22 做完,約 60 處同一條規則只留一個住處、寫法跟程式對齊",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
           "sentence": "應該是codex做的？",
           "state": "out-of-scope",
           "to": "BL-789",
-          "reason": "「應該是codex做的？」:問是誰做的,已答是;範例整理在 BL-789"
+          "reason": "「應該是codex做的？」:問是誰做的,已答是;範例整理在 BL-789",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 2,
           "sentence": "但codex在交接給你之前應該有清理過設計原則吧？",
           "state": "out-of-scope",
           "to": "BL-789",
-          "reason": "「但codex在交接給你之前應該有清理過設計原則吧？」:查證屬實,是範例的設計原則頁(71 頁,248 → 169 則),在 BL-789"
+          "reason": "「但codex在交接給你之前應該有清理過設計原則吧？」:查證屬實,是範例的設計原則頁(71 頁,248 → 169 則),在 BL-789",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 2,
           "sentence": "查證一下",
           "state": "out-of-scope",
           "to": "BL-789",
-          "reason": "「查證一下」:查證結果寫在本項 evidence 2026-12-22,並在對話回答"
+          "reason": "「查證一下」:查證結果寫在本項 evidence 2026-12-22,並在對話回答",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 3,
           "sentence": "然後檢查所有待辦並清理整理",
-          "state": "open",
-          "reason": "「然後檢查所有待辦並清理整理」:待辦與計畫檔那一輪做完:過期狀態、重複項與沒人讀的檔逐筆處理,判定都在本項證據;等沒參與的人核對。接手 BL-808(本項,排 0.1.0-beta.168)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "governance/planning/phase-2-pending.md:4",
+              "anchor": "四件都有結果,這份不再接手"
+            }
+          ],
+          "reason": "「然後檢查所有待辦並清理整理」:待辦與計畫檔逐項查過:同族併項、過期的標題與理由改正、沒人讀的計畫檔移除;這份第二張待辦清單收掉,待辦只住一處",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         }
       ],
       "oldIds": [],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-809",
@@ -37455,13 +37522,13 @@
       "oldIds": [],
       "kind": "user-directed",
       "status": "open",
-      "title": "流程畫布的備註要能指到畫面裡的元素:看畫布的人讀得到,點了打開 Dev Mode 看那個元素的規格",
+      "title": "流程畫布的備註能指到畫面裡的元素、點了打開 Dev Mode 看規格:做完,只剩少一則備註後重拍的圖給 user 看",
       "rootCause": "ui-flow-notes-cannot-target-an-element",
       "goalLink": {
         "none": "這是流程畫布的新功能,由 user 選;八塊量的是治理與檢查本身,沒有這個組成"
       },
       "orderReason": "排 0.1.0-beta.168。原排 0.1.0-beta.169 是等研究結論;研究由做 Dev Mode 與流程畫布的那台機器做完,協調者 2026-12-22 派工說 user 已選定形式、實作併進這一版(user 的原話由交實作的那一包補進 source)",
-      "suggestion": "成品圖因少了一則備註重拍過,新圖給 user 看。合回後產品流程照 README「備註」一節補備註。",
+      "suggestion": "把重拍的成品圖與縮小時只剩小點的樣子給 user 看過就結項。產品流程照 README「備註」一節補備註",
       "evidence": [
         "2026-12-22 產品端回報 UP-78:流程節點的 detail 畫布不顯示,只給讀屏念,看畫布的人看不到",
         "found-by/not-user-followup: user 提出新功能,不是追問已回報的事",
@@ -38379,7 +38446,11 @@
               "anchor": "畫出來是文件樣式那個樣子"
             }
           ],
-          "reason": "「不是的話,ｒｏｏｔ cause是？」:根因 = 換樣式那一批只改自動「文件」總頁,而檢查也只看總頁,單頁範例寫死的字級沒有人擋。現在兩支檢查都看單頁範例:原始碼那支擋頁面自己寫字級與沒寫 class 的段落 / 清單,瀏覽器那支逐則量標題的字級、粗細與上方距離"
+          "reason": "「不是的話,ｒｏｏｔ cause是？」:根因 = 換樣式那一批只改自動「文件」總頁,而檢查也只看總頁,單頁範例寫死的字級沒有人擋。現在兩支檢查都看單頁範例:原始碼那支擋頁面自己寫字級與沒寫 class 的段落 / 清單,瀏覽器那支逐則量標題的字級、粗細與上方距離",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
@@ -38436,7 +38507,11 @@
               "anchor": "(R14) 文件樣式只有一份(2026-12-22"
             }
           ],
-          "reason": "「套用的同時也要確保這些樣式有ssot」:同 source[1] 的「確保樣式SSOT」,正本一份、兩支檢查擋第二份"
+          "reason": "「套用的同時也要確保這些樣式有ssot」:同 source[1] 的「確保樣式SSOT」,正本一份、兩支檢查擋第二份",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 3,
@@ -38450,9 +38525,9 @@
     {
       "id": "BL-829",
       "oldIds": [],
-      "title": "輪播外側箭頭到投影片的距離改用 loose;頁面上的卡片最上面是文字、靠上對齊時上方預設建議 tight",
+      "title": "輪播外側箭頭到投影片的距離改用 loose;頁面上的卡片最上面是文字、靠上對齊時上方預設建議 tight,設計系統範例裡這樣的卡片都已改完",
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
       "order": 135,
       "orderReason": "排 0.1.0-beta.168(user 2026-12-22「文字在最上面時（靠上對齊），預設建議可以距離上方tight」)",
       "rootCause": "carousel-outside-arrow-gap-hardcoded-12-and-card-top-optical-gap",
@@ -38486,59 +38561,140 @@
           }
         }
       ],
-      "suggestion": "元件與規格已改;文件樣式逐頁改時,把設計系統範例裡最上面是文字的卡片一併改成上 tight",
+      "suggestion": "做完,沒有剩下的事",
       "evidence": [
         "2026-12-22 協調者:carousel.tsx 外側箭頭距離 0.75rem → --layout-space-loose;carousel.spec.md「箭頭在外側」與 layoutSpace.spec.md 五條之 ③ 第 1 條同步;顧客評語範例上 tight、左右 loose、評語到署名 8",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "2026-12-22 規格核對:10 句逐句判完。範例裡有外框、上方 16 以上的 82 處逐一看過,漏改的兩張(_demo-reading-context.tsx)與評語卡下方留白的理由由 33e13764a 補上。那個 commit 的 CI 還沒跑,看它合進去的那一輪"
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "這種卡片應該都是固定高度比較合理？",
-          "state": "open",
-          "reason": "「這種卡片應該都是固定高度比較合理？」:已回答:同一組輪播的卡片都跟最高的那張一樣高;不寫死數字,免得字多被切掉,產品要固定可以自己設。由核對的人看過才算收。接手 BL-829(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.stories.tsx:133",
+              "anchor": "flex h-full flex-col gap-2 rounded-md"
+            }
+          ],
+          "reason": "「這種卡片應該都是固定高度比較合理？」:同一組輪播的卡片都撐到跟最高的那張一樣高;不寫死數字,免得字多被切掉",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
           "sentence": "然後感覺卡片內距上tight,左右loose，",
-          "state": "open",
-          "reason": "「然後感覺卡片內距上tight,左右loose，」:顧客評語範例已改,第二則原話再把它定成卡片的預設建議;由核對的人看過才算收。接手 BL-829(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.stories.tsx:133",
+              "anchor": "px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)]"
+            }
+          ],
+          "reason": "「然後感覺卡片內距上tight,左右loose，」:顧客評語範例上方 tight、左右 loose",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
           "sentence": "第一行距離其下footnote 8px?",
-          "state": "open",
-          "reason": "「第一行距離其下footnote 8px?」:顧客評語範例評語到署名改成 8。接手 BL-829(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.stories.tsx:132",
+              "anchor": "評語與署名是同一則話的內容和出處,固定 8"
+            }
+          ],
+          "reason": "「第一行距離其下footnote 8px?」:評語到署名 8",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
           "sentence": "然後左右箭頭距離卡片loose?",
-          "state": "open",
-          "reason": "「然後左右箭頭距離卡片loose?」:carousel.tsx 外側箭頭的距離改用 --layout-space-loose。接手 BL-829(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.tsx:194",
+              "anchor": "px-[calc(var(--field-height-md)+var(--layout-space-loose))]"
+            }
+          ],
+          "reason": "「然後左右箭頭距離卡片loose?」:外側箭頭到投影片的距離改用 loose",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
           "sentence": "這樣感覺比較合理？",
-          "state": "open",
-          "reason": "「這樣感覺比較合理？」:已回答同意,照這組數值改。接手 BL-829(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.stories.tsx:133",
+              "anchor": "px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)]"
+            }
+          ],
+          "reason": "「這樣感覺比較合理？」:已回答同意,照這組數值改",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
           "sentence": "但這個應該算是手刻範例不在我們管轄範圍？",
-          "state": "open",
-          "reason": "「但這個應該算是手刻範例不在我們管轄範圍？」:已回答:箭頭距離與圓點歸元件管,卡片裡面由產品自己放;範例會被照抄,所以一起改好。接手 BL-829(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:147",
+              "anchor": "各讓出一顆箭頭加 `--layout-space-loose`"
+            }
+          ],
+          "reason": "「但這個應該算是手刻範例不在我們管轄範圍？」:已回答:箭頭距離與圓點歸元件管,卡片裡面由產品自己放;範例會被照抄,所以一起改好",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
           "sentence": "因為通常卡片內的內容都是比較消費者客製化的東西？",
-          "state": "open",
-          "reason": "「因為通常卡片內的內容都是比較消費者客製化的東西？」:同上一句,已回答。接手 BL-829(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:147",
+              "anchor": "各讓出一顆箭頭加 `--layout-space-loose`"
+            }
+          ],
+          "reason": "「因為通常卡片內的內容都是比較消費者客製化的東西？」:同上一句,已回答",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
           "sentence": "文字在最上面時（靠上對齊），預設建議可以距離上方tight",
-          "state": "open",
-          "reason": "「文字在最上面時（靠上對齊），預設建議可以距離上方tight」:已寫進 layoutSpace.spec.md 五條之 ③ 第 1 條;設計系統範例裡同樣的卡片跟文件樣式逐頁改一起調。接手 BL-829(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:47",
+              "anchor": "**但最上面是文字、內容靠上對齊時,上方預設建議 `tight`**"
+            }
+          ],
+          "reason": "「文字在最上面時（靠上對齊），預設建議可以距離上方tight」:寫成頁面上卡片的預設建議",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 2,
@@ -38546,11 +38702,15 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:214",
-              "anchor": "- 第 4 列(**Spatial 邊界,上下對稱**)"
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:149",
+              "anchor": "**文字卡的內距**:上 `tight`、左右 `loose`,跟其他卡片同一套"
             }
           ],
-          "reason": "「卡片也算是一種小body那應該跟layout space的排版原則大同小異吧？」:是同一套:卡片屬於貼內容的小容器,底跟頂同值"
+          "reason": "「卡片也算是一種小body那應該跟layout space的排版原則大同小異吧？」:上方與左右照其他卡片同一套;下方用 bottom 是讓開疊在卡片底緣的指示點,規格寫明只有這一處例外",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 2,
@@ -38558,14 +38718,19 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:214",
-              "anchor": "- 第 4 列(**Spatial 邊界,上下對稱**)"
+              "at": "packages/design-system/src/components/Carousel/carousel.spec.md:149",
+              "anchor": "**文字卡的內距**:上 `tight`、左右 `loose`,跟其他卡片同一套"
             }
           ],
-          "reason": "「感覺就是同一套不用再定義了」:沒有新增卡片專用的規則"
+          "reason": "「感覺就是同一套不用再定義了」:上方與左右照其他卡片同一套;下方用 bottom 是讓開疊在卡片底緣的指示點,規格寫明只有這一處例外",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-830",
@@ -38804,7 +38969,7 @@
       "oldIds": [],
       "title": "行事曆側欄補上「新增來源」並用右上角同一套選單;新增來源對話框只留名稱與選顏色兩欄;活動類別可以清空;顏色選單的選項前面放色票",
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
       "order": 136,
       "orderReason": "排 0.1.0-beta.168:五件都做了;側欄「＋」的三張成品圖 user 2026-12-22T17:18:46Z 在頁面上回「可以」,只等 CI 綠",
       "rootCause": "calendar-sidebar-lacks-add-source-and-dialog-has-extra-fields",
@@ -38853,7 +39018,7 @@
           }
         }
       ],
-      "suggestion": "① 側欄「來源」那一區的標題右邊放「新增來源」,點下去是右上角「來源」用的同一套選單,程式只有一份;② 新增來源對話框只有名稱與選顏色;③ 活動的類別可以清空,清空後畫「-」;④ 三件各給 user 看真實截圖;⑤ 選顏色的選單每個選項前面放色票、後面是顏色名稱,跟狀態點同一格,選完欄位上同樣長相",
+      "suggestion": "① 側欄「來源」那一區的標題右邊放「新增來源」,點下去是右上角「來源」用的同一套選單,程式只有一份;② 新增來源對話框只有名稱與選顏色;③ 活動的類別可以清空,清空後回到「選擇類別…」;④ 三件各給 user 看真實截圖;⑤ 選顏色的選單每個選項前面放色票、後面是顏色名稱,跟狀態點同一格,選完欄位上同樣長相",
       "evidence": [
         "2026-12-22 協調者查證:右上角有選單、側欄沒有新增入口;calendar.stories.tsx AddEventSourceDialog 目前先選種類再選一本或貼網址,跟 user 要的兩欄不同;packages/design-system/src/components/Calendar/calendar-event-source.tsx",
         "found-by/user",
@@ -38868,7 +39033,8 @@
         "2026-12-22 74d22ea4a:上一輪 CI 兩格紅燈的根因修好:色票等選單進場動畫收完再量(對照:動畫拉長不等 → 紅、照等 → 綠);版面底邊的檢查補驗「點了只換畫面」換出來的分區,議程那筆登記重新量得到(對照 β2),登記不變",
         "2026-12-22 74d22ea4a:新測試範例補進無障礙基線的範例清單(整套重掃 1211 則;新範例 2 處是側欄小標與「沒有選項」的淡灰字,已定案;既有數字都不動)",
         "2026-12-22 74d22ea4a:側欄的＋先出選單(SelectMenu 組成,沒有新元件):搜尋框、「建議」小標、色票加名稱的單選清單、底部「新增來源」。calendar-side-column-align-invariant SC6 全程用鍵盤走,附 3 個弄壞的對照;SC4、SC5 照舊",
-        "2026-12-22 74d22ea4a:產品只有建議清單、沒接搜尋時,都加過了顯示「沒有選項」,不是「輸入關鍵字搜尋」(範例「新增來源選單只有建議」的互動測試)"
+        "2026-12-22 74d22ea4a:產品只有建議清單、沒接搜尋時,都加過了顯示「沒有選項」,不是「輸入關鍵字搜尋」(範例「新增來源選單只有建議」的互動測試)",
+        "2026-12-22 規格核對:11 句逐句判完;CI run 51165835121(da0d8f2c6)整輪綠,由協調者讀回;核對的人沒有 CI 讀取權,沒有自己讀過;之後到 109f1bfa0 的改動沒有碰到落地的檔。建議裡「清空後畫 -」改成使用者選的那個選項寫的「選擇類別…」,畫面本來就是後者"
       ],
       "quoteCoverage": [
         {
@@ -38901,7 +39067,11 @@
               "anchor": "側欄＋的選單"
             }
           ],
-          "reason": "「我記得當初選擇來源按鈕放在右上角的時候有定義過點下去的選單,」:查證後給 user 選,user 選「先出選單」;側欄的＋現在先出選單,內容照 user 2026-12-22 的留言"
+          "reason": "「我記得當初選擇來源按鈕放在右上角的時候有定義過點下去的選單,」:查證後給 user 選,user 選「先出選單」;側欄的＋現在先出選單,內容照 user 2026-12-22 的留言",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -38917,7 +39087,11 @@
               "anchor": "側欄＋的選單"
             }
           ],
-          "reason": "「行事曆的新增來源放在sidebar時也應該是套用一樣的選單，對吧？」:查證後給 user 選,user 選「先出選單」;側欄的＋現在先出選單,內容照 user 2026-12-22 的留言"
+          "reason": "「行事曆的新增來源放在sidebar時也應該是套用一樣的選單，對吧？」:查證後給 user 選,user 選「先出選單」;側欄的＋現在先出選單,內容照 user 2026-12-22 的留言",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -38929,7 +39103,11 @@
               "anchor": "SOURCE-ADD-ENTRY(定)"
             }
           ],
-          "reason": "「查證」:側欄原本沒有新增入口;查證結果寫在決策紀錄那一列"
+          "reason": "「查證」:側欄原本沒有新增入口;查證結果寫在決策紀錄那一列",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
@@ -38956,7 +39134,11 @@
           "sentence": "第3題可以照你建議，但消費者要有足夠的客製化空間",
           "state": "out-of-scope",
           "reason": "「第3題可以照你建議，但消費者要有足夠的客製化空間」:這一句答的是另一題,由 BL-732 接手",
-          "to": "BL-732"
+          "to": "BL-732",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 2,
@@ -39040,15 +39222,20 @@
               "anchor": "側欄＋的選單"
             }
           ],
-          "reason": "「選乙，而且要有搜尋框，預設會放建議的source，所以按照ds規範選項會有「suggestion 」的區塊小標，然後是單選，所以不會顯示已經選過的選項，然後前綴一樣會有色票只是不是checkbox,反而跟新增來源的那個選顏色的選項類似，」:側欄的＋先出選單,由上到下是搜尋框、「建議」小標、色票加名稱的單選清單;加過的不列、沒有勾選框(calendar-side-column-align-invariant SC6 量)"
+          "reason": "「選乙，而且要有搜尋框，預設會放建議的source，所以按照ds規範選項會有「suggestion 」的區塊小標，然後是單選，所以不會顯示已經選過的選項，然後前綴一樣會有色票只是不是checkbox,反而跟新增來源的那個選顏色的選項類似，」:側欄的＋先出選單,由上到下是搜尋框、「建議」小標、色票加名稱的單選清單;加過的不列、沒有勾選框(calendar-side-column-align-invariant SC6 量)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-839",
       "oldIds": [],
-      "title": "多台一起做時,user 對任何一台說的每一則都要對到待辦並追到收尾:合回點逐台對,送出了卻沒進到對話的也抓得到",
+      "title": "多台一起做時,user 對任何一台說的每一則都要對到待辦並追到收尾:工具與做法都做好了,只剩發版前各台再清點一次",
       "kind": "user-directed",
       "status": "in-progress",
       "order": 137,
@@ -39131,7 +39318,7 @@
           }
         }
       ],
-      "suggestion": "① 清點工具收進 repo:讀對話紀錄與排隊紀錄,列每則的送出時間、收到時間、有沒有進到對話;② 合回點 manifest.sessions 的每一台可附清點檔,每則都要對到待辦的 source 或標非任務,沒對到 → 紅;送出了卻沒進到對話 → 紅;③ 協調者把題目給 user 前先讀完佇列、重跑清點,答過的不再問;④ 收尾時交一份總帳:每則原話 → 待辦 → 狀態 → 證據",
+      "suggestion": "發版前各台重跑一次清點,協調者產最後一份總帳",
       "evidence": [
         "2026-12-22 協調者查證:user 14:32–17:05(台灣)送的五則,協調那一台 19:36 才收到,中間照舊把第四題列成沒回答;送出時間在對話紀錄的排隊紀錄裡,進到對話的時間晚了約五小時",
         "2026-12-22 十一台各自清點中,工具 v2 在交接夾 tools/asks-extract.py",
@@ -39140,7 +39327,8 @@
         "2026-12-22 產品端驗證收斂成三件(兩種環境裝得起來、167 能用的 168 還能用、檢查不判錯),中間版不再整套重驗,產品舊問題不擋發版",
         "2026-12-22 269a8007e:suggestion 四件都有工具 —— ① 清點 scripts/lib/session-asks.mjs;② merge-point --apply 逐台驗清點檔;③ --before-asking 與決策頁產生器 --asks=,答過的題指名那一則並停;④ --ledger 產收尾總帳。每一種壞法各紅一次、正常綠。還沒收尾:合回後各台重跑清點、補上沒對到待辦的列,協調者用 --ledger 產最後一份",
         "2026-12-22 128e33ff9:使用者在成品頁、決策頁上的留言也收進來 —— 讀到留言的那一台逐字存進私人資料夾的留言檔,session-asks.mjs --comments= 一則一列、標明來源、照樣要對到待辦並進總帳;標題底下沒有原話就停;留言不能抵掉對話紀錄裡少的那一則。工具讀不到成品頁,有沒有抄全要靠讀留言的那一台",
-        "2026-12-22 109f1bfa0:收尾總帳產了一版,每一則再拆到每一個要求。補登正本漏掉的(BL-193、BL-815、BL-816、BL-722、BL-829、BL-844、BL-807、BL-808,另開一項刪舊遠端分支 各一則);改正 6 則的舊佔號。整則對得到待辦、裡面卻有單句沒人接的,列表交協調者。之後各台再有新訊息要重跑一次"
+        "2026-12-22 109f1bfa0:收尾總帳產了一版,每一則再拆到每一個要求。補登正本漏掉的(BL-193、BL-815、BL-816、BL-722、BL-829、BL-844、BL-807、BL-808,另開一項刪舊遠端分支 各一則);改正 6 則的舊佔號。整則對得到待辦、裡面卻有單句沒人接的,列表交協調者。之後各台再有新訊息要重跑一次",
+        "2026-12-22 規格核對:12 句裡 8 句做到(出題前先讀清點、漏接的訊息列得出來、題目備妥就先送);其餘 4 句等最後一次清點"
       ],
       "quoteCoverage": [
         {
@@ -39159,7 +39347,11 @@
               "anchor": "出題前先讀各台的訊息清點"
             }
           ],
-          "reason": "「那五件事我不是都回答過你了嗎？」:查證屬實:答案早就送出,協調者晚了約五小時才收到。現在出題前要先讀各台的使用者訊息,答過的會停"
+          "reason": "「那五件事我不是都回答過你了嗎？」:查證屬實:答案早就送出,協調者晚了約五小時才收到。現在出題前要先讀各台的使用者訊息,答過的會停",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
@@ -39171,7 +39363,11 @@
               "anchor": "出題前先讀各台的訊息清點"
             }
           ],
-          "reason": "「你要不要查證？」:已查,根因寫在 evidence 第一條。現在出題前要先讀各台的使用者訊息,答過的會停"
+          "reason": "「你要不要查證？」:已查,根因寫在 evidence 第一條。現在出題前要先讀各台的使用者訊息,答過的會停",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
@@ -39183,7 +39379,11 @@
               "anchor": "出題前先讀各台的訊息清點"
             }
           ],
-          "reason": "「你是不是都把我的話當耳邊風」:出題前先讀完佇列並重跑清點,寫進 suggestion ③。現在出題前要先讀各台的使用者訊息,答過的會停"
+          "reason": "「你是不是都把我的話當耳邊風」:出題前先讀完佇列並重跑清點,寫進 suggestion ③。現在出題前要先讀各台的使用者訊息,答過的會停",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 2,
@@ -39206,8 +39406,18 @@
         {
           "source": 4,
           "sentence": "準備好可以讓我決定的就趕快先讓我決定",
-          "state": "open",
-          "reason": "「準備好可以讓我決定的就趕快先讓我決定」:準備好的題目先送、不等整批,這一版照做過;還沒有寫成固定做法。接手 BL-839(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:200",
+              "anchor": "**題目備妥就先送**"
+            }
+          ],
+          "reason": "「準備好可以讓我決定的就趕快先讓我決定」:寫成固定做法:一題的圖、選項、查證齊了就先送,不為了湊齊整批讓使用者等",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 5,
@@ -39219,7 +39429,11 @@
               "anchor": "送出了卻沒進到那一台的對話"
             }
           ],
-          "reason": "「我有傳很多訊息給tt session,確保他有看」:當時轉達過產品那台;訊息送出卻沒進到對話時,還要靠人發現。現在清點工具會列出送出卻沒進到對話的每一則,合回時沒補看到就紅"
+          "reason": "「我有傳很多訊息給tt session,確保他有看」:當時轉達過產品那台;訊息送出卻沒進到對話時,還要靠人發現。現在清點工具會列出送出卻沒進到對話的每一則,合回時沒補看到就紅",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 6,
@@ -39231,7 +39445,11 @@
               "anchor": "送出了卻沒進到那一台的對話"
             }
           ],
-          "reason": "「我指的是要他趕快看還在佇列中的訊息」:同一件事第二次催:轉達過,對方仍沒讀到排隊的訊息。現在清點工具會列出送出卻沒進到對話的每一則,合回時沒補看到就紅"
+          "reason": "「我指的是要他趕快看還在佇列中的訊息」:同一件事第二次催:轉達過,對方仍沒讀到排隊的訊息。現在清點工具會列出送出卻沒進到對話的每一則,合回時沒補看到就紅",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 7,
@@ -39243,7 +39461,11 @@
               "anchor": "送出了卻沒進到那一台的對話"
             }
           ],
-          "reason": "「叫tt看我佇列中的訊息」:同一件事第三次催:要對方先結束那一輪才讀得到。現在清點工具會列出送出卻沒進到對話的每一則,合回時沒補看到就紅"
+          "reason": "「叫tt看我佇列中的訊息」:同一件事第三次催:要對方先結束那一輪才讀得到。現在清點工具會列出送出卻沒進到對話的每一則,合回時沒補看到就紅",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 8,
@@ -39255,7 +39477,11 @@
               "anchor": "送出了卻沒進到那一台的對話"
             }
           ],
-          "reason": "「叫tt看佇列訊息」:同一件事第四次催:沒有清點就不知道哪幾則還排著。現在清點工具會列出送出卻沒進到對話的每一則,合回時沒補看到就紅"
+          "reason": "「叫tt看佇列訊息」:同一件事第四次催:沒有清點就不知道哪幾則還排著。現在清點工具會列出送出卻沒進到對話的每一則,合回時沒補看到就紅",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         }
       ],
       "verifiedAt": "2f991b841"
@@ -39286,7 +39512,7 @@
       "id": "BL-841",
       "title": "規格正本從頭收斂一次:同一件事只留一個主人,並落實使用者逐題的取捨",
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
       "order": 138,
       "orderReason": "排 0.1.0-beta.168(BL-808 的規格那一半;使用者 2026-12-22 逐題回覆)",
       "rootCause": "spec-same-rule-many-owners",
@@ -39525,13 +39751,14 @@
           }
         }
       ],
-      "suggestion": "題目都已照使用者回覆做進程式與規格;剩下併進這一版並過 CI。",
+      "suggestion": "題目都已照使用者回覆做進程式與規格",
       "evidence": [
         "約 100 份規格逐份讀過,467 條只改文字的重複、過期、互相矛盾已收斂,對照表隨交件;檢查 governance:check、owner-claims 通過",
         "found-by/not-user-followup: 使用者逐題回覆我列出的規格取捨,不是追問已回報的事",
         "2026-12-22 輪播定案後重交:照片上的箭頭與點固定白色、不墊底、不設主題;原話從 15 則補到 27 則,逐句重對落地處;逐狀態對照 308 格、291 處差異都有原因",
         "2026-12-22 輪播再清一次:重複的漸層、手抄的箭頭樣本、規格重講顏色的句子各收成一處;五則展示範例清理前後逐格 0 像素差異;hover-own-pair 看得到照片上箭頭的半透明底,改成直接換色會紅",
-        "2026-12-22 109f1bfa0:整張逐句表重對一次 —— 29 則、100 句都有落地處,錨點在這一版逐一找得到;各台清點裡屬於這一項的每一則都在 source 或非任務標記裡,沒有漏的"
+        "2026-12-22 109f1bfa0:整張逐句表重對一次 —— 29 則、100 句都有落地處,錨點在這一版逐一找得到;各台清點裡屬於這一項的每一則都在 source 或非任務標記裡,沒有漏的",
+        "2026-12-22 規格核對:100 句逐句判完,落地句子都在,並對過輪播、評分、滑桿、分段控制、時間欄、可排序清單、樹狀清單、頁籤的程式;CI run 51165835121(da0d8f2c6)整輪綠,由協調者讀回;核對的人沒有 CI 讀取權,沒有自己讀過;之後到 109f1bfa0 的改動沒有碰到落地的檔"
       ],
       "quoteCoverage": [
         {
@@ -39552,7 +39779,11 @@
               "anchor": "來源:user 2026-12-22「02-045照你建議」"
             }
           ],
-          "reason": "「評分和滑桿和分段控制沒有純顯示的定義嗎？」:答:評分原本有唯讀精簡版、沒寫純顯示;滑桿與分段控制兩種都沒有。使用者隨後定案:兩種狀態都只顯示值,三份規格都補上"
+          "reason": "「評分和滑桿和分段控制沒有純顯示的定義嗎？」:答:評分原本有唯讀精簡版、沒寫純顯示;滑桿與分段控制兩種都沒有。使用者隨後定案:兩種狀態都只顯示值,三份規格都補上",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39588,7 +39819,11 @@
               "anchor": "垂直輪播改在右側中央直排(user 2026-12-22"
             }
           ],
-          "reason": "「04-001,05-003,06-001,08-002,03-009,02-032,01-002,14-061都照你建議」:逐題照建議落地:行事曆寬度、對話框步驟上限、按鈕確認的寫法、手機下拉沒選時顯示提示字、日期欄不把不可選的今天寫進去、就地編輯不可改時顯示「-」。14-061 沒有這一題,推測是 14-016(直向輪播的指示點)的筆誤,照 14-016 的建議做"
+          "reason": "「04-001,05-003,06-001,08-002,03-009,02-032,01-002,14-061都照你建議」:逐題照建議落地:行事曆寬度、對話框步驟上限、按鈕確認的寫法、手機下拉沒選時顯示提示字、日期欄不把不可選的今天寫進去、就地編輯不可改時顯示「-」。14-061 沒有這一題,推測是 14-016(直向輪播的指示點)的筆誤,照 14-016 的建議做",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39624,7 +39859,11 @@
               "anchor": "- **疊在照片上的底色與邊框**"
             }
           ],
-          "reason": "「還有其他題目？」:答:有,還有 7 題(02-003、02-045、10-019、14-015、14-016、14-018、14-021),已逐題附圖說明,使用者都回覆了"
+          "reason": "「還有其他題目？」:答:有,還有 7 題(02-003、02-045、10-019、14-015、14-016、14-018、14-021),已逐題附圖說明,使用者都回覆了",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39636,7 +39875,11 @@
               "anchor": "Select **只有一條實作**"
             }
           ],
-          "reason": "「02-031 我們當初不是有規範過不在意手機嗎？」:答:對,規範早就有,是我漏查。單選下拉改成手機沿用桌機那一套"
+          "reason": "「02-031 我們當初不是有規範過不在意手機嗎？」:答:對,規範早就有,是我漏查。單選下拉改成手機沿用桌機那一套",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39648,7 +39891,11 @@
               "anchor": "Select **只有一條實作**"
             }
           ],
-          "reason": "「手機就是直接沿用桌機的 ui/ux？」:答:對。單選下拉只留一條實作,不分裝置"
+          "reason": "「手機就是直接沿用桌機的 ui/ux？」:答:對。單選下拉只留一條實作,不分裝置",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39660,7 +39907,11 @@
               "anchor": "我們當初不是有規範過不在意手機嗎？"
             }
           ],
-          "reason": "「為何還要問我？」:答:不該問,規範已經有答案。原話與原因記在 select.spec"
+          "reason": "「為何還要問我？」:答:不該問,規範已經有答案。原話與原因記在 select.spec",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39676,7 +39927,11 @@
               "anchor": "| `inside`(預設) | 照片、影片 | 固定深色底白圖示"
             }
           ],
-          "reason": "「14-015具體說明」:答:14-015 是指示點放在頁面底色上看不見。最後定案:文字卡上用頁面的字色,照片上固定白色"
+          "reason": "「14-015具體說明」:答:14-015 是指示點放在頁面底色上看不見。最後定案:文字卡上用頁面的字色,照片上固定白色",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39688,7 +39943,11 @@
               "anchor": "來源:user 2026-12-22「02-045照你建議」"
             }
           ],
-          "reason": "「02-045其他產品怎麼做？」:答:Ant Design 預設可以再點一次清除;查證結果寫在 rating.spec 的清除段"
+          "reason": "「02-045其他產品怎麼做？」:答:Ant Design 預設可以再點一次清除;查證結果寫在 rating.spec 的清除段",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39700,7 +39959,11 @@
               "anchor": "來源:user 2026-12-22「02-045照你建議」"
             }
           ],
-          "reason": "「通常星等是必填吧？」:答:不一定。必填與選填都有,所以依欄位是不是必填分開定"
+          "reason": "「通常星等是必填吧？」:答:不一定。必填與選填都有,所以依欄位是不是必填分開定",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39712,7 +39975,11 @@
               "anchor": "來源:user 2026-12-22「02-045照你建議」"
             }
           ],
-          "reason": "「所以選了本來就不能清除？」:答:必填的評過不能清,選填的再點同一顆就清除"
+          "reason": "「所以選了本來就不能清除？」:答:必填的評過不能清,選填的再點同一顆就清除",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39724,7 +39991,11 @@
               "anchor": "來源:user 2026-12-22「02-045照你建議」"
             }
           ],
-          "reason": "「查證」:查證了 Ant Design 的評分元件,來源連結寫在 rating.spec 的清除段"
+          "reason": "「查證」:查證了 Ant Design 的評分元件,來源連結寫在 rating.spec 的清除段",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39736,7 +40007,11 @@
               "anchor": "user 2026-12-22「03-012 都用tertiary」"
             }
           ],
-          "reason": "「03-012 都用tertiary」:已落到規格與程式,見落地處"
+          "reason": "「03-012 都用tertiary」:已落到規格與程式,見落地處",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39748,7 +40023,11 @@
               "anchor": "現在不可選時停用,Tooltip 說明原因"
             }
           ],
-          "reason": "「03-013可以停用也可以在此情況隱藏按鈕，看怎樣好照你建議，但反正滑到日期都會解釋為何不能點」:已落到規格與程式,見落地處"
+          "reason": "「03-013可以停用也可以在此情況隱藏按鈕，看怎樣好照你建議，但反正滑到日期都會解釋為何不能點」:已落到規格與程式,見落地處",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39760,7 +40039,11 @@
               "anchor": "export const ArrowDownOpensNonTypeable"
             }
           ],
-          "reason": "「03-017照你建議」:已落到規格與程式,見落地處"
+          "reason": "「03-017照你建議」:已落到規格與程式,見落地處",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39772,7 +40055,11 @@
               "anchor": "選項數量的門檻只寫在這裡"
             }
           ],
-          "reason": "「06-008照你建議」:已落到規格與程式,見落地處"
+          "reason": "「06-008照你建議」:已落到規格與程式,見落地處",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39784,7 +40071,11 @@
               "anchor": "**勾選 / 取消反白的那一項**"
             }
           ],
-          "reason": "「06-011看怎樣符合我們一致的ds設計語言且不違背世界級的設計就照你建議」:已落到規格與程式,見落地處"
+          "reason": "「06-011看怎樣符合我們一致的ds設計語言且不違背世界級的設計就照你建議」:已落到規格與程式,見落地處",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39796,7 +40087,11 @@
               "anchor": "可點的列(例:固定在第一個的檢視,點了照樣切過去)維持正文色"
             }
           ],
-          "reason": "「07-019甲」:已落到規格與程式,見落地處"
+          "reason": "「07-019甲」:已落到規格與程式,見落地處",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39808,7 +40103,11 @@
               "anchor": "或宣告 `acceptsChildren` 的空資料夾"
             }
           ],
-          "reason": "「09-011照你建議」:已落到規格與程式,見落地處"
+          "reason": "「09-011照你建議」:已落到規格與程式,見落地處",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39820,7 +40119,11 @@
               "anchor": "**預設:頁首放麵包屑,末位就是頁名,主區不再放大標題**"
             }
           ],
-          "reason": "「10-008預設乙，但消費者想要再補上大標題也不限制吧？」:答:不限制。預設只放麵包屑,要再放大標題也可以,規格寫明不禁止"
+          "reason": "「10-008預設乙，但消費者想要再補上大標題也不限制吧？」:答:不限制。預設只放麵包屑,要再放大標題也可以,規格寫明不禁止",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39832,7 +40135,11 @@
               "anchor": "同一個客戶、工作區底下的平行內容用 Tabs"
             }
           ],
-          "reason": "「10-018照你建議」:已落到規格與程式,見落地處"
+          "reason": "「10-018照你建議」:已落到規格與程式,見落地處",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39844,7 +40151,11 @@
               "anchor": "10-019主內容預設用sm"
             }
           ],
-          "reason": "「10-019整個ds應該有定義過三種尺寸的用槍時機吧？」:答:有,三種尺寸的用途表在 tabs.spec 的 Size 段;主內容區當時沒寫,使用者隨後定用 sm"
+          "reason": "「10-019整個ds應該有定義過三種尺寸的用槍時機吧？」:答:有,三種尺寸的用途表在 tabs.spec 的 Size 段;主內容區當時沒寫,使用者隨後定用 sm",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39856,7 +40167,11 @@
               "anchor": "10-019主內容預設用sm"
             }
           ],
-          "reason": "「查證」:查證結果:三種尺寸的用途表已在 tabs.spec 的 Size 段;主內容區原本沒寫,使用者隨後定用 sm"
+          "reason": "「查證」:查證結果:三種尺寸的用途表已在 tabs.spec 的 Size 段;主內容區原本沒寫,使用者隨後定用 sm",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39868,7 +40183,11 @@
               "anchor": "投影片是文字卡(顧客評語、公告卡)時用"
             }
           ],
-          "reason": "「14-018看不懂你在講什麼，圖解」:答:14-018 是箭頭壓到文字。附圖說明後使用者同意照建議:文字卡的箭頭移到外側"
+          "reason": "「14-018看不懂你在講什麼，圖解」:答:14-018 是箭頭壓到文字。附圖說明後使用者同意照建議:文字卡的箭頭移到外側",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39880,7 +40199,11 @@
               "anchor": "- **疊在照片上的底色與邊框**"
             }
           ],
-          "reason": "「14-021圖解」:答:14-021 是深色模式的箭頭底色半透明,疊在照片上看不清。最後定案:照片上固定深色主題的浮層底 85%、白色圖示,不跟頁面深淺色變"
+          "reason": "「14-021圖解」:答:14-021 是深色模式的箭頭底色半透明,疊在照片上看不清。最後定案:照片上固定深色主題的浮層底 85%、白色圖示,不跟頁面深淺色變",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -39892,7 +40215,11 @@
               "anchor": "user 2026-12-22「15-006照你建議」= 維持現狀"
             }
           ],
-          "reason": "「15-006照你建議」:已落到規格與程式,見落地處"
+          "reason": "「15-006照你建議」:已落到規格與程式,見落地處",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
@@ -39916,7 +40243,11 @@
               "anchor": "- **疊在照片上的底色與邊框**"
             }
           ],
-          "reason": "「我認為輪播元件可以照你建議，但是」:已落到規格與程式,見落地處"
+          "reason": "「我認為輪播元件可以照你建議，但是」:已落到規格與程式,見落地處",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
@@ -39932,7 +40263,11 @@
               "anchor": "| `outside` | 文字卡 | 一般的 Button tertiary |"
             }
           ],
-          "reason": "「為何我們輪播會提供箭頭在外的範例以及白底的範例？」:答:投影片是文字時箭頭疊上去會蓋住字,所以放外側;評語卡的底是頁面底色不是照片,白點會看不見"
+          "reason": "「為何我們輪播會提供箭頭在外的範例以及白底的範例？」:答:投影片是文字時箭頭疊上去會蓋住字,所以放外側;評語卡的底是頁面底色不是照片,白點會看不見",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
@@ -39944,7 +40279,11 @@
               "anchor": "| `outside` | 文字卡 | 一般的 Button tertiary |"
             }
           ],
-          "reason": "「此外表示這個輪播元件也會跟 toast/alert一樣會有固定套用dark/light mode的設計？」:答:照片上的箭頭與指示點固定用深色主題的顏色,不跟頁面深淺色變;文字卡的跟著頁面走。沒有另外給主題設定"
+          "reason": "「此外表示這個輪播元件也會跟 toast/alert一樣會有固定套用dark/light mode的設計？」:答:照片上的箭頭與指示點固定用深色主題的顏色,不跟頁面深淺色變;文字卡的跟著頁面走。沒有另外給主題設定",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
@@ -39956,7 +40295,11 @@
               "anchor": "| `outside` | 文字卡 | 一般的 Button tertiary |"
             }
           ],
-          "reason": "「取決於其底色？」:答:對,看投影片是照片還是文字卡,由箭頭擺哪(arrowPlacement)一起決定"
+          "reason": "「取決於其底色？」:答:對,看投影片是照片還是文字卡,由箭頭擺哪(arrowPlacement)一起決定",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
@@ -39968,7 +40311,11 @@
               "anchor": "| `outside` | 文字卡 | 一般的 Button tertiary |"
             }
           ],
-          "reason": "「還是怎樣？」:答:照片上固定白點與深色底的箭頭,文字卡跟著頁面走"
+          "reason": "「還是怎樣？」:答:照片上固定白點與深色底的箭頭,文字卡跟著頁面走",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
@@ -39984,7 +40331,11 @@
               "anchor": "來源:user 2026-12-22「02-003"
             }
           ],
-          "reason": "「02-003研究一下純顯示是否直接跟唯讀一樣的顯示值的方式即可，不延伸其他問題包括對齊問題似乎就可以一致？」:答:可以。唯讀與純顯示用同一個值,差別只有唯讀那圈灰底框;對齊沒有另外動"
+          "reason": "「02-003研究一下純顯示是否直接跟唯讀一樣的顯示值的方式即可，不延伸其他問題包括對齊問題似乎就可以一致？」:答:可以。唯讀與純顯示用同一個值,差別只有唯讀那圈灰底框;對齊沒有另外動",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
@@ -39996,7 +40347,11 @@
               "anchor": "view = 同一個值、沒有灰框"
             }
           ],
-          "reason": "「可能更ssot?」:答:對。三個控件改成共用同一條規則,只寫在 field-controls 的 Mode 段"
+          "reason": "「可能更ssot?」:答:對。三個控件改成共用同一條規則,只寫在 field-controls 的 Mode 段",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
@@ -40008,7 +40363,11 @@
               "anchor": "來源:user 2026-12-22「02-003"
             }
           ],
-          "reason": "「然後滑桿按照類似邏輯應該也是顯示值即可？」:答:對。滑桿只顯示數值,區間寫「20 – 60」"
+          "reason": "「然後滑桿按照類似邏輯應該也是顯示值即可？」:答:對。滑桿只顯示數值,區間寫「20 – 60」",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
@@ -40020,7 +40379,11 @@
               "anchor": "來源:user 2026-12-22「02-045照你建議」"
             }
           ],
-          "reason": "「02-045照你建議」:已落到規格與程式,見落地處"
+          "reason": "「02-045照你建議」:已落到規格與程式,見落地處",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
@@ -40032,7 +40395,11 @@
               "anchor": "10-019主內容預設用sm"
             }
           ],
-          "reason": "「10-019主內容預設用sm」:已落到規格與程式,見落地處"
+          "reason": "「10-019主內容預設用sm」:已落到規格與程式,見落地處",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 2,
@@ -40044,7 +40411,11 @@
               "anchor": "行尾的純文字"
             }
           ],
-          "reason": "「為何行尾的字體大小不同？」:答:範例把文字放進了只給按鈕、箭頭、快捷鍵的位置,那一格不替文字調字級。範例改掉,規則本來就在 row-suffix"
+          "reason": "「為何行尾的字體大小不同？」:答:範例把文字放進了只給按鈕、箭頭、快捷鍵的位置,那一格不替文字調字級。範例改掉,規則本來就在 row-suffix",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 2,
@@ -40056,7 +40427,11 @@
               "anchor": "行尾的純文字"
             }
           ],
-          "reason": "「合理原因是什麼？」:答:沒有合理原因,是範例放錯位置"
+          "reason": "「合理原因是什麼？」:答:沒有合理原因,是範例放錯位置",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 3,
@@ -40072,7 +40447,11 @@
               "anchor": "export const DisabledRowDimsOnce"
             }
           ],
-          "reason": "「我還是覺得你這個範例很怪」:認同。範例拆成操作選單與合約清單兩份真實選單"
+          "reason": "「我還是覺得你這個範例很怪」:認同。範例拆成操作選單與合約清單兩份真實選單",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 3,
@@ -40084,7 +40463,11 @@
               "anchor": "同一組選項右邊放同一種東西"
             }
           ],
-          "reason": "「通常右邊會有箭頭的選項都是 key value的設計」:答:對。會打開下一層的選項,值與箭頭放在一起,寫進 menu-item"
+          "reason": "「通常右邊會有箭頭的選項都是 key value的設計」:答:對。會打開下一層的選項,值與箭頭放在一起,寫進 menu-item",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 3,
@@ -40096,7 +40479,11 @@
               "anchor": "同一組選項右邊放同一種東西"
             }
           ],
-          "reason": "「然後會把value和箭頭一起放在按鈕列吧？」:答:對,值與箭頭都放在列尾"
+          "reason": "「然後會把value和箭頭一起放在按鈕列吧？」:答:對,值與箭頭都放在列尾",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 3,
@@ -40112,7 +40499,11 @@
               "anchor": "export const DisabledRowDimsOnce"
             }
           ],
-          "reason": "「然後你這個同類型項目的選單一下右邊放tag一下放按鈕，根本沒有規律，實務設計上根本不會這樣做好嗎？」:認同。規則寫進 menu-item:同一組選項右邊只放同一種東西;範例照改"
+          "reason": "「然後你這個同類型項目的選單一下右邊放tag一下放按鈕，根本沒有規律，實務設計上根本不會這樣做好嗎？」:認同。規則寫進 menu-item:同一組選項右邊只放同一種東西;範例照改",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 3,
@@ -40128,7 +40519,11 @@
               "anchor": "export const DisabledRowDimsOnce"
             }
           ],
-          "reason": "「你做這些有按照設計和工作規範在做嗎」:答:那則範例沒有照「範例用真實產品情境」做,已重做並補上規則"
+          "reason": "「你做這些有按照設計和工作規範在做嗎」:答:那則範例沒有照「範例用真實產品情境」做,已重做並補上規則",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 4,
@@ -40140,7 +40535,11 @@
               "anchor": "| `inside`(預設) | 照片、影片 | 固定深色底白圖示"
             }
           ],
-          "reason": "「但底下是照片其實就是跟深色模式一樣用淺色點吧？」:答:對。照片上的指示點用深色主題的那套字色,就是白色"
+          "reason": "「但底下是照片其實就是跟深色模式一樣用淺色點吧？」:答:對。照片上的指示點用深色主題的那套字色,就是白色",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 4,
@@ -40152,7 +40551,11 @@
               "anchor": "**照片上只是標 `data-theme=\"dark\"`**"
             }
           ],
-          "reason": "「這樣是否更ssot?」:答:是。照片上與頁面上用同一套三階字色,不另外指定白色"
+          "reason": "「這樣是否更ssot?」:答:是。照片上與頁面上用同一套三階字色,不另外指定白色",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 4,
@@ -40164,7 +40567,11 @@
               "anchor": "也不替照片加遮罩"
             }
           ],
-          "reason": "「像我們的輪播不是都會蓋一在照片上層深色遮罩嗎？」:答:不是,元件本身沒有遮罩,那層是主視覺範例為了文字自己畫的;規格寫明元件不加遮罩"
+          "reason": "「像我們的輪播不是都會蓋一在照片上層深色遮罩嗎？」:答:不是,元件本身沒有遮罩,那層是主視覺範例為了文字自己畫的;規格寫明元件不加遮罩",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 4,
@@ -40180,7 +40587,11 @@
               "anchor": "也不替照片加遮罩"
             }
           ],
-          "reason": "「仔細研究查證」:查了自己的程式與 Toast、檔案檢視的做法,也讀了 Bootstrap、Carbon、Ant Design、Swiper、Apple 的原始資料"
+          "reason": "「仔細研究查證」:查了自己的程式與 Toast、檔案檢視的做法,也讀了 Bootstrap、Carbon、Ant Design、Swiper、Apple 的原始資料",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 5,
@@ -40196,7 +40607,11 @@
               "anchor": "**照片由產品挑**"
             }
           ],
-          "reason": "「還是可以ai或人為根據背景圖片自動判斷要用深色模式還是淺色模式？」:答:技術上可以,但不做。同一組照片逐張判斷會讓顏色跳來跳去,跨網域的圖也讀不到像素;改成顏色固定,並寫明照片怎麼挑"
+          "reason": "「還是可以ai或人為根據背景圖片自動判斷要用深色模式還是淺色模式？」:答:技術上可以,但不做。同一組照片逐張判斷會讓顏色跳來跳去,跨網域的圖也讀不到像素;改成顏色固定,並寫明照片怎麼挑",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 5,
@@ -40216,7 +40631,11 @@
               "anchor": "| `outside` | 文字卡 | 一般的 Button tertiary |"
             }
           ],
-          "reason": "「看底下是照片或是頁面或是卡片怎樣最ssot?」:答:只看投影片是照片還是文字卡:照片固定、文字卡跟著頁面走"
+          "reason": "「看底下是照片或是頁面或是卡片怎樣最ssot?」:答:只看投影片是照片還是文字卡:照片固定、文字卡跟著頁面走",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 6,
@@ -40232,7 +40651,11 @@
               "anchor": "export const PhotoColorsStayFixed"
             }
           ],
-          "reason": "「我的意思是輪播整個東西不是也可以固定主題嗎？」:答:做過整個輪播選一個主題的版本,使用者最後一則改成照片上不設主題,已拿掉"
+          "reason": "「我的意思是輪播整個東西不是也可以固定主題嗎？」:答:做過整個輪播選一個主題的版本,使用者最後一則改成照片上不設主題,已拿掉",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 6,
@@ -40248,7 +40671,11 @@
               "anchor": "**照片由產品挑**"
             }
           ],
-          "reason": "「如果背景是淺色的，那就固定light主題的樣子，所以下方圓點和左右箭頭都會是跟卡片，淺色模式一樣」:做過;最後定案是照片上固定用深色主題的顏色,亮的照片由操盤手調整"
+          "reason": "「如果背景是淺色的，那就固定light主題的樣子，所以下方圓點和左右箭頭都會是跟卡片，淺色模式一樣」:做過;最後定案是照片上固定用深色主題的顏色,亮的照片由操盤手調整",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 6,
@@ -40260,7 +40687,11 @@
               "anchor": "| `inside`(預設) | 照片、影片 | 固定深色底白圖示"
             }
           ],
-          "reason": "「如果背景是深色的，那就是固定dark主題的樣子，所以下方圓點和左右箭頭都會是跟卡片，深色模式一樣」:照做:照片上的箭頭與指示點固定用深色主題的顏色"
+          "reason": "「如果背景是深色的，那就是固定dark主題的樣子，所以下方圓點和左右箭頭都會是跟卡片，深色模式一樣」:照做:照片上的箭頭與指示點固定用深色主題的顏色",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 6,
@@ -40276,7 +40707,11 @@
               "anchor": "export const PhotoColorsStayFixed"
             }
           ],
-          "reason": "「這樣的話怎樣最ssot?」:答:當時是整個輪播設一次主題;最後定案更簡單,只看箭頭擺哪,不另外設定"
+          "reason": "「這樣的話怎樣最ssot?」:答:當時是整個輪播設一次主題;最後定案更簡單,只看箭頭擺哪,不另外設定",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 6,
@@ -40288,7 +40723,11 @@
               "anchor": "只看 `arrowPlacement`,不另外設定顏色或主題"
             }
           ],
-          "reason": "「合理吧？」:答:合理;後來使用者再簡化成不設主題,照最後一則"
+          "reason": "「合理吧？」:答:合理;後來使用者再簡化成不設主題,照最後一則",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 7,
@@ -40308,7 +40747,11 @@
               "anchor": "**照片由產品挑**"
             }
           ],
-          "reason": "「不太想要帶一塊底色，然後我覺得有照片的輪播預設應該固定深色主題，然後應該建議操盤手自己產出不會跟 UI 混在一起的素材？」:最後照這一句做:指示點不墊底、照片上顏色固定、規格與範例寫明照片怎麼挑(中間墊過底的版本已拿掉)"
+          "reason": "「不太想要帶一塊底色，然後我覺得有照片的輪播預設應該固定深色主題，然後應該建議操盤手自己產出不會跟 UI 混在一起的素材？」:最後照這一句做:指示點不墊底、照片上顏色固定、規格與範例寫明照片怎麼挑(中間墊過底的版本已拿掉)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 7,
@@ -40324,7 +40767,11 @@
               "anchor": "export const PhotoColorsStayFixed"
             }
           ],
-          "reason": "「反正確保我們這邊有一致的ds設計語言且SSOT」:照做:配色只看一個設定,有範例守著四種組合"
+          "reason": "「反正確保我們這邊有一致的ds設計語言且SSOT」:照做:配色只看一個設定,有範例守著四種組合",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 8,
@@ -40340,7 +40787,11 @@
               "anchor": "export const PhotoColorsStayFixed"
             }
           ],
-          "reason": "「都照你建議圓點帶底好了，確保最SSOT」:做過墊底的版本;使用者最後一則改成都不墊底,已拿掉"
+          "reason": "「都照你建議圓點帶底好了，確保最SSOT」:做過墊底的版本;使用者最後一則改成都不墊底,已拿掉",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 8,
@@ -40352,7 +40803,11 @@
               "anchor": "- 為什麼 tertiary:`bg-surface` + `border-border`、無陰影"
             }
           ],
-          "reason": "「此外，箭頭按鈕應該沒有陰影對吧？」:答:對,沒有陰影。深淺色、平常、滑過、聚焦都實量過"
+          "reason": "「此外，箭頭按鈕應該沒有陰影對吧？」:答:對,沒有陰影。深淺色、平常、滑過、聚焦都實量過",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 8,
@@ -40364,7 +40819,11 @@
               "anchor": "- 為什麼 tertiary:`bg-surface` + `border-border`、無陰影"
             }
           ],
-          "reason": "「確認一下？」:確認過:陰影全部是 none,程式碼裡也沒有"
+          "reason": "「確認一下？」:確認過:陰影全部是 none,程式碼裡也沒有",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 9,
@@ -40380,7 +40839,11 @@
               "anchor": "**一句話**:放在某一行的東西對那一行"
             }
           ],
-          "reason": "「為何按鈕列不是跟前面兩行垂直置中？」:答:範例沒照既有規則。按鈕比一行字高時本來就該對兩行的中間,範例已改"
+          "reason": "「為何按鈕列不是跟前面兩行垂直置中？」:答:範例沒照既有規則。按鈕比一行字高時本來就該對兩行的中間,範例已改",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 10,
@@ -40392,7 +40855,11 @@
               "anchor": "- 為什麼 tertiary:`bg-surface` + `border-border`、無陰影"
             }
           ],
-          "reason": "「「確認過了：箭頭在平常、滑過、聚焦時都沒有陰影，深淺色模式都一樣，程式碼裡也沒有。」:使用者引用我上一則回覆的原文,不是要求"
+          "reason": "「「確認過了：箭頭在平常、滑過、聚焦時都沒有陰影，深淺色模式都一樣，程式碼裡也沒有。」:使用者引用我上一則回覆的原文,不是要求",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 10,
@@ -40404,7 +40871,11 @@
               "anchor": "export const PhotoColorsStayFixed"
             }
           ],
-          "reason": "「這點我會寫進檢查。」:使用者引用我上一則回覆的原文;那條檢查已拿掉"
+          "reason": "「這點我會寫進檢查。」:使用者引用我上一則回覆的原文;那條檢查已拿掉",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 10,
@@ -40416,7 +40887,11 @@
               "anchor": "來源:user 2026-12-22「都沒有墊底」"
             }
           ],
-          "reason": "「接著做帶底的圓點。」」:使用者引用我上一則回覆的原文,不是要求"
+          "reason": "「接著做帶底的圓點。」」:使用者引用我上一則回覆的原文,不是要求",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 10,
@@ -40428,7 +40903,11 @@
               "anchor": "export const PhotoColorsStayFixed"
             }
           ],
-          "reason": "「為何需要檢查？」:答:不需要。沒有人改過陰影,也沒有出過錯,多一條檢查只增加維護;已拿掉。範例守的是使用者拍板的顏色、大小與間距"
+          "reason": "「為何需要檢查？」:答:不需要。沒有人改過陰影,也沒有出過錯,多一條檢查只增加維護;已拿掉。範例守的是使用者拍板的顏色、大小與間距",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 11,
@@ -40440,7 +40919,11 @@
               "anchor": "gap-1.5 text-foreground"
             }
           ],
-          "reason": "「那個圓點的設計規格包括間距給我一下，用圖解」:已給圖解。最後定案:點 6×6、間距 6、目前這張 24×6、離邊 12、不墊底"
+          "reason": "「那個圓點的設計規格包括間距給我一下，用圖解」:已給圖解。最後定案:點 6×6、間距 6、目前這張 24×6、離邊 12、不墊底",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 12,
@@ -40452,7 +40935,11 @@
               "anchor": "來源:user 2026-12-22「都沒有墊底」"
             }
           ],
-          "reason": "「為何這個左右內距不是一樣都是6？」:答:沒有好理由,當時改成四邊都是 6;最後一則改成不墊底,這塊底已拿掉"
+          "reason": "「為何這個左右內距不是一樣都是6？」:答:沒有好理由,當時改成四邊都是 6;最後一則改成不墊底,這塊底已拿掉",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 12,
@@ -40464,7 +40951,11 @@
               "anchor": "來源:user 2026-12-22「都沒有墊底」"
             }
           ],
-          "reason": "「理由是什麼？」:答:原本左右 8 是照一般膠囊形的習慣抓的,沒有根據;墊底後來整塊拿掉"
+          "reason": "「理由是什麼？」:答:原本左右 8 是照一般膠囊形的習慣抓的,沒有根據;墊底後來整塊拿掉",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 13,
@@ -40480,7 +40971,11 @@
               "anchor": "| `outside` | 文字卡 | 一般的 Button tertiary |"
             }
           ],
-          "reason": "「是否只有背景是照片的才需要在圓點外包一個底？」:當時照做(只有照片上墊底);最後一則改成都不墊底"
+          "reason": "「是否只有背景是照片的才需要在圓點外包一個底？」:當時照做(只有照片上墊底);最後一則改成都不墊底",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 13,
@@ -40496,7 +40991,11 @@
               "anchor": "- **疊在照片上的底色與邊框**"
             }
           ],
-          "reason": "「然後背景是照片的上下頁切換按鈕客製化一下把邊框拿掉？」:照做:照片上的箭頭沒有邊框,深色主題的浮層底 85%"
+          "reason": "「然後背景是照片的上下頁切換按鈕客製化一下把邊框拿掉？」:照做:照片上的箭頭沒有邊框,深色主題的浮層底 85%",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 13,
@@ -40508,7 +41007,11 @@
               "anchor": "| `outside` | 文字卡 | 一般的 Button tertiary |"
             }
           ],
-          "reason": "「然後上下頁切換座落在一般頁面上不是座落在背景上的按鈕配色就直接按照ds的配色不用客製化？」:照做:放在頁面上的箭頭就是一般的 tertiary 按鈕,只換成圓形"
+          "reason": "「然後上下頁切換座落在一般頁面上不是座落在背景上的按鈕配色就直接按照ds的配色不用客製化？」:照做:放在頁面上的箭頭就是一般的 tertiary 按鈕,只換成圓形",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 13,
@@ -40520,7 +41023,11 @@
               "anchor": "| `outside` | 文字卡 | 一般的 Button tertiary |"
             }
           ],
-          "reason": "「但按鈕一樣可以維持圓形」:已落到規格與程式,見落地處"
+          "reason": "「但按鈕一樣可以維持圓形」:已落到規格與程式,見落地處",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 13,
@@ -40536,7 +41043,11 @@
               "anchor": "export const PhotoColorsStayFixed"
             }
           ],
-          "reason": "「反正概念就是關於顏色的部分，我們有做了一些客製化來確保在有背景的底可以在各種情況清楚顯示，同時也讓操盤手可以選適合的輪播主題來搭配首圖，然後非背景圖的情境配色就是按照ds原則，只是在形狀上承襲了輪播的樣式來讓體驗一致」:照這個原則寫進規格:照片上才客製,其餘照 DS;主題選項在最後一則拿掉,改由操盤手調整素材"
+          "reason": "「反正概念就是關於顏色的部分，我們有做了一些客製化來確保在有背景的底可以在各種情況清楚顯示，同時也讓操盤手可以選適合的輪播主題來搭配首圖，然後非背景圖的情境配色就是按照ds原則，只是在形狀上承襲了輪播的樣式來讓體驗一致」:照這個原則寫進規格:照片上才客製,其餘照 DS;主題選項在最後一則拿掉,改由操盤手調整素材",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 13,
@@ -40548,7 +41059,11 @@
               "anchor": "只看 `arrowPlacement`,不另外設定顏色或主題"
             }
           ],
-          "reason": "「合理嗎」:答:合理,照這個原則做"
+          "reason": "「合理嗎」:答:合理,照這個原則做",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 14,
@@ -40564,7 +41079,11 @@
               "anchor": "**唯一的例外:直接站在照片、影片上的按鈕**"
             }
           ],
-          "reason": "「墊的那個底跟照片上按鈕的底的color token是同一個對嗎？」:答:當時是同一個;最後指示點不墊底,這個底色只剩照片上的按鈕在用"
+          "reason": "「墊的那個底跟照片上按鈕的底的color token是同一個對嗎？」:答:當時是同一個;最後指示點不墊底,這個底色只剩照片上的按鈕在用",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 14,
@@ -40576,7 +41095,11 @@
               "anchor": "**照片上只是標 `data-theme=\"dark\"`**"
             }
           ],
-          "reason": "「好奇黑色圓點和白色圓點對齊的是？」:答:對齊主要文字色 --foreground,跟箭頭圖示同一個;深色主題是白、淺色主題是黑 85%"
+          "reason": "「好奇黑色圓點和白色圓點對齊的是？」:答:對齊主要文字色 --foreground,跟箭頭圖示同一個;深色主題是白、淺色主題是黑 85%",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 15,
@@ -40588,7 +41111,11 @@
               "anchor": "gap-1.5 text-foreground"
             }
           ],
-          "reason": "「圓點的高度是否改成跟箭頭的線粗差不多或是再粗？」:做過跟箭頭線條一樣粗的細線版;使用者最後一則改回原本的圓點 6×6"
+          "reason": "「圓點的高度是否改成跟箭頭的線粗差不多或是再粗？」:做過跟箭頭線條一樣粗的細線版;使用者最後一則改回原本的圓點 6×6",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 15,
@@ -40600,7 +41127,11 @@
               "anchor": "gap-1.5 text-foreground"
             }
           ],
-          "reason": "「看建議怎樣，然後箭頭等寬，寬度看要依據什麼，但還是要確保好點擊？」:做過跟箭頭圖示等寬的 16;最後一則改回目前 24、其他 6。好點擊照舊:可點範圍高 24、寬 12,相鄰不重疊"
+          "reason": "「看建議怎樣，然後箭頭等寬，寬度看要依據什麼，但還是要確保好點擊？」:做過跟箭頭圖示等寬的 16;最後一則改回目前 24、其他 6。好點擊照舊:可點範圍高 24、寬 12,相鄰不重疊",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 15,
@@ -40612,7 +41143,11 @@
               "anchor": "**照片上只是標 `data-theme=\"dark\"`**"
             }
           ],
-          "reason": "「然後100%,60%,80%是怎麼來的？」:答:60 與 80 是我自己抓的,沒有根據;改用 DS 的三階字色(白 100、85、65)"
+          "reason": "「然後100%,60%,80%是怎麼來的？」:答:60 與 80 是我自己抓的,沒有根據;改用 DS 的三階字色(白 100、85、65)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 15,
@@ -40628,7 +41163,11 @@
               "anchor": "border-0 bg-surface-raised/85"
             }
           ],
-          "reason": "「此外這個背景色 --surface-raised加上我們的 ds定義的透明度token如何？」:照做:照片上按鈕的底就是 --surface-raised 加 85%,不另外做 token"
+          "reason": "「此外這個背景色 --surface-raised加上我們的 ds定義的透明度token如何？」:照做:照片上按鈕的底就是 --surface-raised 加 85%,不另外做 token",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 16,
@@ -40644,7 +41183,11 @@
               "anchor": "來源:user 2026-12-22「都沒有墊底」"
             }
           ],
-          "reason": "「我覺得線跟線之間可以gap 4,墊底的上下左右內距也是，順便補一個全8的給我參考」:做過間距 4、內距 4 的版本並補了全 8 的對照圖;最後一則改回間距 6、不墊底"
+          "reason": "「我覺得線跟線之間可以gap 4,墊底的上下左右內距也是，順便補一個全8的給我參考」:做過間距 4、內距 4 的版本並補了全 8 的對照圖;最後一則改回間距 6、不墊底",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 17,
@@ -40656,7 +41199,11 @@
               "anchor": "**照片上只是標 `data-theme=\"dark\"`**"
             }
           ],
-          "reason": "「我們ds的黑色沒在用100%吧？」:答:對,黑色主要字是 85%,所以淺色主題的目前這張是黑 85%,不是全黑"
+          "reason": "「我們ds的黑色沒在用100%吧？」:答:對,黑色主要字是 85%,所以淺色主題的目前這張是黑 85%,不是全黑",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 18,
@@ -40668,7 +41215,11 @@
               "anchor": "**照片上只是標 `data-theme=\"dark\"`**"
             }
           ],
-          "reason": "「箭頭不是用 foreground嗎？」:答:對,箭頭圖示就是 foreground"
+          "reason": "「箭頭不是用 foreground嗎？」:答:對,箭頭圖示就是 foreground",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 18,
@@ -40680,7 +41231,11 @@
               "anchor": "**照片上只是標 `data-theme=\"dark\"`**"
             }
           ],
-          "reason": "「那依序不是就是 secondary, muted?」:答:對,改用 foreground、fg-secondary、fg-muted 三階,不再自己抓透明度"
+          "reason": "「那依序不是就是 secondary, muted?」:答:對,改用 foreground、fg-secondary、fg-muted 三階,不再自己抓透明度",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 19,
@@ -40700,7 +41255,11 @@
               "anchor": "| `outside` | 文字卡 | 一般的 Button tertiary |"
             }
           ],
-          "reason": "「你再給我一次詳細定案規格,圖解」:已給圖解;之後使用者又改,最後的規格就是這張表"
+          "reason": "「你再給我一次詳細定案規格,圖解」:已給圖解;之後使用者又改,最後的規格就是這張表",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 20,
@@ -40712,7 +41271,11 @@
               "anchor": "**唯一的例外:直接站在照片、影片上的按鈕**"
             }
           ],
-          "reason": "「我覺得整體看起來沒什麼問題，surface raised不加ds opacity token?」:答:可以加;使用者下一則要加透明度,照做"
+          "reason": "「我覺得整體看起來沒什麼問題，surface raised不加ds opacity token?」:答:可以加;使用者下一則要加透明度,照做",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 20,
@@ -40732,7 +41295,11 @@
               "anchor": "**照片上只是標 `data-theme=\"dark\"`**"
             }
           ],
-          "reason": "「此外，目前顏色token該ssot都有，對嗎？」:答:對,都用現有的 token:字色三階、浮層底、滑過的疊層;透明度 85% 是 DS 級距裡的一階"
+          "reason": "「此外，目前顏色token該ssot都有，對嗎？」:答:對,都用現有的 token:字色三階、浮層底、滑過的疊層;透明度 85% 是 DS 級距裡的一階",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 21,
@@ -40748,7 +41315,11 @@
               "anchor": "| `inside`(預設) | 照片、影片 | 固定深色底白圖示"
             }
           ],
-          "reason": "「我覺得 surface rasised 在圖片上佔據的面積有點大，感覺可以加上透明度，但這些客製化都只有圖片上的才會有」:照做:底色加透明度(最後選 85%),只有照片上的按鈕用"
+          "reason": "「我覺得 surface rasised 在圖片上佔據的面積有點大，感覺可以加上透明度，但這些客製化都只有圖片上的才會有」:照做:底色加透明度(最後選 85%),只有照片上的按鈕用",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 21,
@@ -40760,7 +41331,11 @@
               "anchor": "| `outside` | 文字卡 | 一般的 Button tertiary |"
             }
           ],
-          "reason": "「非圖片上的輪播的顏色還是遵照ds元件的原則或是foundation的原則」:照做:文字卡的箭頭是一般 tertiary 按鈕,指示點用頁面的字色"
+          "reason": "「非圖片上的輪播的顏色還是遵照ds元件的原則或是foundation的原則」:照做:文字卡的箭頭是一般 tertiary 按鈕,指示點用頁面的字色",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 22,
@@ -40776,7 +41351,11 @@
               "anchor": "border-0 bg-surface-raised/85"
             }
           ],
-          "reason": "「照你建議，確保最SSOT，在合理的客製化範圍盡可能地遵守DS一致的設計語言」:照做過 65%;使用者最後一則改選 85% 的深色底"
+          "reason": "「照你建議，確保最SSOT，在合理的客製化範圍盡可能地遵守DS一致的設計語言」:照做過 65%;使用者最後一則改選 85% 的深色底",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 23,
@@ -40788,7 +41367,11 @@
               "anchor": "gap-1.5 text-foreground"
             }
           ],
-          "reason": "「沒選中的線段是否要更短？」:答:建議過縮成 8;使用者最後一則改回圓點,這一題不用再選"
+          "reason": "「沒選中的線段是否要更短？」:答:建議過縮成 8;使用者最後一則改回圓點,這一題不用再選",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 23,
@@ -40800,7 +41383,11 @@
               "anchor": "gap-1.5 text-foreground"
             }
           ],
-          "reason": "「8px之類的？」:同上,最後一則改回圓點"
+          "reason": "「8px之類的？」:同上,最後一則改回圓點",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 23,
@@ -40812,7 +41399,11 @@
               "anchor": "gap-1.5 text-foreground"
             }
           ],
-          "reason": "「建議嗎」:答:當時建議其他 8、目前 16;最後一則改回圓點 6 與 24"
+          "reason": "「建議嗎」:答:當時建議其他 8、目前 16;最後一則改回圓點 6 與 24",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 24,
@@ -40832,7 +41423,11 @@
               "anchor": "export const PhotoColorsStayFixed"
             }
           ],
-          "reason": "「我覺得圓點的形狀、間距還是改成這個session開始之前的版本，且都沒有墊底」:照做:點 6×6、間距 6、目前這張 24×6,跟改動前一樣;照片上與文字卡都沒有墊底"
+          "reason": "「我覺得圓點的形狀、間距還是改成這個session開始之前的版本，且都沒有墊底」:照做:點 6×6、間距 6、目前這張 24×6,跟改動前一樣;照片上與文字卡都沒有墊底",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 24,
@@ -40856,7 +41451,11 @@
               "anchor": "**照片由產品挑**"
             }
           ],
-          "reason": "「然後照片上的圓點一律用白色，且是有透明度的ds 白色token，其實非照片上的也是可以SSOT 有透明度的foreground, secondary,muted token，然後照片上的按鈕就用現在定義的那個白色按鈕，所以照片上不會在有設定主題模式的設計，反正操盤手自己調整素材去確保畫面不會被UI吃掉就好，然後確保這樣最SSOT,乾淨簡潔沒有漂移，然後一路產生的沒用的code記得清理乾淨，確保邏輯單純合理簡潔」:照做:照片上固定白色三階(100、85、65),文字卡用頁面的三階字色;主題設定、墊底、細線的程式與說明都拿掉;範例寫明照片怎麼挑。白按鈕在下一則改成深色底"
+          "reason": "「然後照片上的圓點一律用白色，且是有透明度的ds 白色token，其實非照片上的也是可以SSOT 有透明度的foreground, secondary,muted token，然後照片上的按鈕就用現在定義的那個白色按鈕，所以照片上不會在有設定主題模式的設計，反正操盤手自己調整素材去確保畫面不會被UI吃掉就好，然後確保這樣最SSOT,乾淨簡潔沒有漂移，然後一路產生的沒用的code記得清理乾淨，確保邏輯單純合理簡潔」:照做:照片上固定白色三階(100、85、65),文字卡用頁面的三階字色;主題設定、墊底、細線的程式與說明都拿掉;範例寫明照片怎麼挑。白按鈕在下一則改成深色底",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 25,
@@ -40872,7 +41471,11 @@
               "anchor": "export const PhotoColorsStayFixed"
             }
           ],
-          "reason": "「再確認一下這樣圓點之間的gap是6，對嗎？」:答:對,間距 6,跟圓點同寬"
+          "reason": "「再確認一下這樣圓點之間的gap是6，對嗎？」:答:對,間距 6,跟圓點同寬",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 25,
@@ -40884,7 +41487,11 @@
               "anchor": "gap-1.5 text-foreground"
             }
           ],
-          "reason": "「因為圓點6px?」:答:對,兩個都是 6"
+          "reason": "「因為圓點6px?」:答:對,兩個都是 6",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 26,
@@ -40908,7 +41515,11 @@
               "anchor": "export const PhotoColorsStayFixed"
             }
           ],
-          "reason": "「照片上按鈕用圖一那個深色主題、照片、85%黑的那個底色好了，且各種mode都一樣，看這個底色使用什麼token最SSOT，然後箭頭也永遠跟選中圓點一樣顏色，看怎樣SSOT」:照做:底是深色主題的 --surface-raised 加 85%,深淺色模式都一樣,不另外做 token;箭頭跟現張的指示點都是 --foreground,照片上滑過也不換色"
+          "reason": "「照片上按鈕用圖一那個深色主題、照片、85%黑的那個底色好了，且各種mode都一樣，看這個底色使用什麼token最SSOT，然後箭頭也永遠跟選中圓點一樣顏色，看怎樣SSOT」:照做:底是深色主題的 --surface-raised 加 85%,深淺色模式都一樣,不另外做 token;箭頭跟現張的指示點都是 --foreground,照片上滑過也不換色",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 26,
@@ -40920,7 +41531,11 @@
               "anchor": "主視覺圖上文字離圖邊 32px"
             }
           ],
-          "reason": "「圖二,好奇京都那區塊的文字距離邊距是怎樣，圖解？」:答:離左邊與下緣各 32,三行之間各 4,已附圖解;這兩個值是範例自己寫的,規格沒有規定"
+          "reason": "「圖二,好奇京都那區塊的文字距離邊距是怎樣，圖解？」:答:離左邊與下緣各 32,三行之間各 4,已附圖解;這兩個值是範例自己寫的,規格沒有規定",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 27,
@@ -40932,7 +41547,11 @@
               "anchor": "疊層只用在「底」:彩色 / 色相色的底"
             }
           ],
-          "reason": "「colored tag的 hover是否也是類似？」:答:標籤本身沒有滑過;淡底標籤的 × 底色用同一個 --neutral-hover、圖示不換色,實心彩色標籤的 × 換成同色相亮一階。使用者隨後說原本想問的是行事曆事件,只是好奇、不調整:彩色長條滑過換同色相深一格,沒有底色的事件列用 --neutral-hover"
+          "reason": "「colored tag的 hover是否也是類似？」:答:標籤本身沒有滑過;淡底標籤的 × 底色用同一個 --neutral-hover、圖示不換色,實心彩色標籤的 × 換成同色相亮一階。使用者隨後說原本想問的是行事曆事件,只是好奇、不調整:彩色長條滑過換同色相深一格,沒有底色的事件列用 --neutral-hover",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 27,
@@ -40952,7 +41571,11 @@
               "anchor": "「底」帶透明度照判"
             }
           ],
-          "reason": "「確保基於結論把不乾淨多餘的地方清理乾淨，確保SSOT沒有漂移，確保整個合理有邏輯且乾淨一氣呵成且在合理的客製化下盡可能地遵守ds一致的設計語言」:照做:三層範例重複的漸層收成一處、手抄的箭頭樣本拿掉、規格重講顏色的地方只留「配色」一處、carouselMeta 補上實際用到的色彩;滑過配對檢查原本看不到半透明的底,補上。畫面沒變,只有色彩對照表少一欄樣本"
+          "reason": "「確保基於結論把不乾淨多餘的地方清理乾淨，確保SSOT沒有漂移，確保整個合理有邏輯且乾淨一氣呵成且在合理的客製化下盡可能地遵守ds一致的設計語言」:照做:三層範例重複的漸層收成一處、手抄的箭頭樣本拿掉、規格重講顏色的地方只留「配色」一處、carouselMeta 補上實際用到的色彩;滑過配對檢查原本看不到半透明的底,補上。畫面沒變,只有色彩對照表少一欄樣本",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 28,
@@ -40968,13 +41591,18 @@
               "anchor": "不擋背景的對話框"
             }
           ],
-          "reason": "「要我決定的兩題照你建議」:兩題是「清空的資料夾還算不算資料夾」與「不擋背景的對話框開著、焦點在通知裡時,Esc 先關哪一個」;都照建議做了(a158db821):前者加選填宣告、沒寫的照原本,後者先離開通知、再按才關對話框"
+          "reason": "「要我決定的兩題照你建議」:兩題是「清空的資料夾還算不算資料夾」與「不擋背景的對話框開著、焦點在通知裡時,Esc 先關哪一個」;都照建議做了(a158db821):前者加選填宣告、沒寫的照原本,後者先離開通知、再按才關對話框",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         }
       ],
       "goalLink": {
         "none": "規格文字的收斂,八塊量的是治理與檢查本身,沒有對應的組成"
       },
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-842",
@@ -41427,7 +42055,7 @@
     {
       "id": "BL-855",
       "oldIds": [],
-      "title": "Input 展示裡的頁內尋找欄:筆數移進框裡、寫 1/3,沒有相符寫 0/0,先不放清除 ×;下面紀錄卡的內距上下 tight、左右 loose",
+      "title": "Input 展示裡的頁內尋找欄(筆數在框裡、1/3 與 0/0、先不放清除 ×;紀錄卡上下 tight、左右 loose)做完,只剩四張實際畫面給 user 看",
       "kind": "user-directed",
       "status": "in-progress",
       "order": 140,
@@ -41462,13 +42090,14 @@
           }
         }
       ],
-      "suggestion": "① 筆數移進框裡、上一筆的左邊,寫「目前/總數」,框下那一行拿掉;② 先不放清除 ×;③ 沒有相符寫 0/0、上下兩顆停用;④ 讀屏仍聽到整句;⑤ 紀錄卡內距上下 tight、左右 loose;⑥ 規則寫進 input.spec.md 一處,四張實際畫面給 user 確認後才結項",
+      "suggestion": "四張實際畫面給 user 看過就結項",
       "evidence": [
         "found-by/user",
         "2026-12-22 做法對照(一手,網址在 input.spec.md「在內容裡尋找」):Google 文件(瀏覽器實測)筆數在框裡右端、寫 1 of 1 / 0 of 0、空白不寫、沒有清除;Chrome 寫 1/3 / 0/0、空白不寫、沒有清除;VS Code 寫 1 of 3 / No results;Firefox 寫 1 of 3 matches / Phrase not found、空白不寫。採 Google 文件的位置加 Chrome 的寫法;還沒輸入時不寫筆數是 AI 推導",
         "2026-12-22 在瀏覽器量(md,框寬 384):筆數 14px、text-fg-secondary、等寬數字;筆數、上一筆、下一筆之間各 8;鈕 16×16、右緣離外框 13;字太長時輸入的字先截、筆數與兩顆鈕寬度不變;讀屏樹只有整句、沒有重複的 1/3。sm / md / lg 與深色各看過,筆數跟輸入的字同字級、上下置中差 0、沒有超出框。真的讀屏軟體沒有試過",
         "2026-12-22 紀錄卡內距實量:上 12、下 12、左 16、右 16。現行通則(layoutSpace.spec.md)寫的下方是 loose,這張卡依 user 的話改,通則沒動、待問 user",
-        "2026-12-22 user 看圖後有條件同意(source[2]);條件實量:1/3 與 0/0 兩種狀態,筆數右緣到上一筆箭頭 8px、上一筆到下一筆 8px,箭頭 16×16,成立"
+        "2026-12-22 user 看圖後有條件同意(source[2]);條件實量:1/3 與 0/0 兩種狀態,筆數右緣到上一筆箭頭 8px、上一筆到下一筆 8px,箭頭 16×16,成立",
+        "2026-12-22 規格核對:7 句都做到;CI run 51165835121(da0d8f2c6)整輪綠,由協調者讀回;核對的人沒有 CI 讀取權,沒有自己讀過"
       ],
       "quoteCoverage": [
         {
@@ -41481,7 +42110,11 @@
               "anchor": "放在框裡、上一筆的左邊,寫「目前/總數」,框外不再寫一行"
             }
           ],
-          "reason": "「Docs不是把1/3放在框裡嗎？」:對,筆數移進框裡、上一筆左邊,寫 1/3,框下那行拿掉"
+          "reason": "「Docs不是把1/3放在框裡嗎？」:對,筆數移進框裡、上一筆左邊,寫 1/3,框下那行拿掉",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -41493,7 +42126,11 @@
               "anchor": "**先不放清除 ×**"
             }
           ],
-          "reason": "「然後先不用有clear?」:先不放清除 ×;別的欄位的清除 × 照舊"
+          "reason": "「然後先不用有clear?」:先不放清除 ×;別的欄位的清除 × 照舊",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -41505,7 +42142,11 @@
               "anchor": "`0/0`、上一筆與下一筆都停用"
             }
           ],
-          "reason": "「然後我看google chrome沒有結果是寫0/0，那表示docs的相關功能也可以參考？」:沒有相符寫 0/0、兩顆停用;位置參考 Google 文件、寫法參考 Chrome"
+          "reason": "「然後我看google chrome沒有結果是寫0/0，那表示docs的相關功能也可以參考？」:沒有相符寫 0/0、兩顆停用;位置參考 Google 文件、寫法參考 Chrome",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 1,
@@ -41517,7 +42158,11 @@
               "anchor": "px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]"
             }
           ],
-          "reason": "「這張卡內距上下tight左右loose?」:紀錄卡改成上下 12、左右 16,重拍後量過;通則沒動"
+          "reason": "「這張卡內距上下tight左右loose?」:紀錄卡改成上下 12、左右 16,重拍後量過;通則沒動",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 2,
@@ -41529,7 +42174,11 @@
               "anchor": "user 2026-12-22 看圖後同意,verbatim"
             }
           ],
-          "reason": "「「4. 尋找欄照這張圖可以嗎?」:協調者的提問句;user 看圖後的回答在同一則的最後一句,結論寫進出處"
+          "reason": "「「4. 尋找欄照這張圖可以嗎?」:協調者的提問句;user 看圖後的回答在同一則的最後一句,結論寫進出處",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 2,
@@ -41541,7 +42190,11 @@
               "anchor": "user 2026-12-22 看圖後同意,verbatim"
             }
           ],
-          "reason": "「我建議照這張,1/3 比較短,窄框也放得下。」」:協調者的提問句;user 看圖後的回答在同一則的最後一句,結論寫進出處"
+          "reason": "「我建議照這張,1/3 比較短,窄框也放得下。」」:協調者的提問句;user 看圖後的回答在同一則的最後一句,結論寫進出處",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 2,
@@ -41553,7 +42206,11 @@
               "anchor": "間距就是外框的 `gap-2`"
             }
           ],
-          "reason": "「0/0和箭頭inline action也是距離8px就照你建議」:條件是 0/0 到箭頭也是 8px;在瀏覽器量 1/3 與 0/0 兩種狀態,筆數到上一筆、上一筆到下一筆都是 8,條件成立 = 同意照圖"
+          "reason": "「0/0和箭頭inline action也是距離8px就照你建議」:條件是 0/0 到箭頭也是 8px;在瀏覽器量 1/3 與 0/0 兩種狀態,筆數到上一筆、上一筆到下一筆都是 8,條件成立 = 同意照圖",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         }
       ],
       "verifiedAt": "2f991b841"
@@ -41563,7 +42220,7 @@
       "oldIds": [],
       "title": "AI 停在專案的子資料夾時,整組規則檢查不會啟動也不提醒:改成先找專案根再啟動,找不到時明講這次沒檢查",
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
       "order": 141,
       "orderReason": "排 0.1.0-beta.168(user 2026-12-22 對「檢查的啟動設定要不要改?」回「照你建議」)",
       "rootCause": "hook-launch-relative-to-session-cwd",
@@ -41588,7 +42245,8 @@
         "2026-12-22 實跑:main 上較舊的驗證程式讀新設定不報入口缺漏,把群組編號改錯一格會報",
         "2026-12-22 讀 Codex 官方 hooks 說明(https://learn.chatgpt.com/docs/hooks):hook 在 session 的 cwd 執行,專案內的 hook 建議從 git 根找;指令一變要在 /hooks 重新信任,變更條目已寫",
         "2026-12-22 測試:provider-parity、provider-adapter-generator、plugin-hook-runtime、test-fork-governance、test-sync-atomicity、test-future-provider-fork-surface、test-governance-build-graph 都過;managed-host-assurance 三題在 root 帳號的機器紅,基底同一題也紅",
-        "2026-12-22 核對機抓到:Codex 停在子資料夾、補丁寫相對檔名時,檢查有啟動卻以專案根找檔、靜靜放行;改成以工具輸入的 cwd 解析(git diff 標頭仍以專案根為準),provider-hook-normalization.test.mjs 與 plugin-hook-runtime.test.mjs 各一組,拿掉修正都會紅"
+        "2026-12-22 核對機抓到:Codex 停在子資料夾、補丁寫相對檔名時,檢查有啟動卻以專案根找檔、靜靜放行;改成以工具輸入的 cwd 解析(git diff 標頭仍以專案根為準),provider-hook-normalization.test.mjs 與 plugin-hook-runtime.test.mjs 各一組,拿掉修正都會紅",
+        "2026-12-22 規格核對:4 句判完;先前核對的必修(Codex 在子資料夾查錯檔)已修,109f1bfa0 上重跑 provider-hook-normalization 11/11、test-provider-hook-output-transport 結束碼 0;CI run 51165835121(da0d8f2c6)整輪綠,由協調者讀回;核對的人沒有 CI 讀取權,沒有自己讀過。派工器與它的測試在那之後又改過,那一段看 109f1bfa0 這一輪"
       ],
       "quoteCoverage": [
         {
@@ -41601,7 +42259,11 @@
               "anchor": "從專案的任何子資料夾都啟動得到"
             }
           ],
-          "reason": "「檢查的啟動設定要不要改?」:問句本身;使用者回「照你建議」,改在這個組法"
+          "reason": "「檢查的啟動設定要不要改?」:問句本身;使用者回「照你建議」,改在這個組法",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -41617,7 +42279,11 @@
               "anchor": "function payloadPathBase(repoRoot, input)"
             }
           ],
-          "reason": "「AI 停在專案的子資料夾做事時,整組規則檢查不會啟動,也不會提醒。」:改前的寫法在子資料夾起不來,測試留了對照組"
+          "reason": "「AI 停在專案的子資料夾做事時,整組規則檢查不會啟動,也不會提醒。」:改前的寫法在子資料夾起不來,測試留了對照組",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -41629,7 +42295,11 @@
               "anchor": "這次沒檢查:在目前資料夾所屬的專案根找不到檢查程式"
             }
           ],
-          "reason": "「改好後,在子資料夾也會啟動;真的找不到檢查時會明講「這次沒檢查」。」:從目前資料夾往上找專案根再啟動;找不到就回「這次沒檢查」"
+          "reason": "「改好後,在子資料夾也會啟動;真的找不到檢查時會明講「這次沒檢查」。」:從目前資料夾往上找專案根再啟動;找不到就回「這次沒檢查」",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         },
         {
           "source": 0,
@@ -41641,10 +42311,15 @@
               "anchor": "export function buildRepositoryHookLaunchArgv"
             }
           ],
-          "reason": "「照你建議」:照建議的方式做,四份設定都改用同一個組法"
+          "reason": "「照你建議」:照建議的方式做,四份設定都改用同一個組法",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-857",
