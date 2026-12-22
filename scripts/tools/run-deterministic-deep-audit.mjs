@@ -168,6 +168,7 @@ export function validateDeterministicCommandCompletion(command, result) {
   return true
 }
 
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 128 MiB,超過就中止並報錯(倍數是 AI 推導)」
 const MAX_COMMAND_OUTPUT_BYTES = 128 * 1024 * 1024
 
 function signalCommandProcessGroup(child, signal) {

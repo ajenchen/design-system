@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/bin/provider-hook-output-transport.mjs",
-      "sha256": "58c8a2fc52c778d9c67097c27187b1c8c0ead29440af44fa7974774fa3b71949",
+      "sha256": "17c7b833c67bede6191e06a85364ec254688f62ec4b774e459d15fa3ba0fddbb",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "e919081de8c801ddf9b30dd0aea8fc4903453ef7c74aac6a1d30c7756c75a1be",
+      "sha256": "7b698ee434e3490a681fb3b9f221d912813c2c4c753b8128f344239a3a2196b9",
       "mode": "644"
     },
     {
@@ -1650,7 +1650,7 @@
     },
     {
       "path": "scripts/lib/launch-browser.mjs",
-      "sha256": "b003a2e71363a9f4316a5d156d49a9f241447e1017f3e1fa2e174a00a8d5ce97",
+      "sha256": "52dadee043f48e0c7ef1d87d6e47bea6924f4db43896ff739b3f182d384fc70a",
       "mode": "644"
     },
     {
@@ -1705,7 +1705,7 @@
     },
     {
       "path": "scripts/lib/storybook-static-snapshot.mjs",
-      "sha256": "53505845c49d336547c47865e5d4d73c8c2fbf61f089bf0919b095f2d887429c",
+      "sha256": "244d8bfe28abcdf51b6f800246d473a81e7fb151e71965bc04cd9227e2aab896",
       "mode": "644"
     },
     {
@@ -1720,7 +1720,7 @@
     },
     {
       "path": "scripts/lib/verified-exact-npm-runtime.mjs",
-      "sha256": "8f312e16bb0c03a9cf92d42f4fb9e775a249859ba2bfa7fa30a0d2c7cedb030a",
+      "sha256": "2c3f3a252c601dd871bfeffbc3660a2935a530f76235820f7cc6e669bf961c8a",
       "mode": "644"
     },
     {

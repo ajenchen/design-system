@@ -1223,7 +1223,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/5af0a46760af338d51fd0f7950675f8e97f7d2f09386b8818fcd7a58e6654e75.blob",
-      "sha256": "b003a2e71363a9f4316a5d156d49a9f241447e1017f3e1fa2e174a00a8d5ce97",
+      "sha256": "52dadee043f48e0c7ef1d87d6e47bea6924f4db43896ff739b3f182d384fc70a",
       "source": "scripts/lib/launch-browser.mjs",
       "classification": null,
       "destination": "scripts/lib/launch-browser.mjs"
@@ -1255,7 +1255,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/68bfcddff9c4a16388c248cd34fb66163e9e64b3d809a48ef3984f6ae4ff6d12.blob",
-      "sha256": "53505845c49d336547c47865e5d4d73c8c2fbf61f089bf0919b095f2d887429c",
+      "sha256": "244d8bfe28abcdf51b6f800246d473a81e7fb151e71965bc04cd9227e2aab896",
       "source": "scripts/lib/storybook-static-snapshot.mjs",
       "classification": null,
       "destination": "scripts/lib/storybook-static-snapshot.mjs"
@@ -1327,7 +1327,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7eb6cc60abfdabaf6617c336058fad1454ccde08889295767bfd9b7fd153cc6e.blob",
-      "sha256": "8f312e16bb0c03a9cf92d42f4fb9e775a249859ba2bfa7fa30a0d2c7cedb030a",
+      "sha256": "2c3f3a252c601dd871bfeffbc3660a2935a530f76235820f7cc6e669bf961c8a",
       "source": "scripts/lib/verified-exact-npm-runtime.mjs",
       "classification": null,
       "destination": "scripts/lib/verified-exact-npm-runtime.mjs"
@@ -1911,7 +1911,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/provider-hook-output-transport.mjs",
-      "sha256": "58c8a2fc52c778d9c67097c27187b1c8c0ead29440af44fa7974774fa3b71949",
+      "sha256": "17c7b833c67bede6191e06a85364ec254688f62ec4b774e459d15fa3ba0fddbb",
       "source": "scripts/lib/provider-hook-output-transport.mjs",
       "classification": null,
       "destination": null

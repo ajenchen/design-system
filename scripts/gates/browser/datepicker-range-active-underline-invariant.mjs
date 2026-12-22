@@ -65,16 +65,20 @@ const DPRS = [1, 2]
 /** 同時開幾個瀏覽器(`--lanes=<n>`) */
 const LANES = lanesFromArgs()
 /** 線狀的東西(框線、焦點框)比顏色:每個色版差 ≤ 此值(反鋸齒) */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「線的邊緣會反鋸齒,容差 40 仍遠小於 217(位置是 AI 推導)」
 const LINE_TOLERANCE = 40
 /** 外框上框線(整數像素上的實心橫線)比顏色:一般框 `--border` 半透明,疊在白底上只比白暗約 38,用線狀容差會把白底也當成框色 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「容差 12 在同色(差 0)與白底(差 38)之間(位置是 AI 推導)」
 const FRAME_TOLERANCE = 12
 /** 大塊實心底色比顏色:每個色版差 ≤ 此值。淺藍底與白底只差約 24,寬容差會把兩者當成同一色 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「容差 5 的兩倍仍分得開(位置是 AI 推導)」
 const FILL_TOLERANCE = 5
 /** 幾何容差(CSS px) */
 const GEOM_TOLERANCE_PX = SUBPIXEL_TOLERANCE_PX
 /** 一塊取樣算「是這個顏色」:≥ 此比例的像素相符 */
 const COVERAGE = 0.8
 /** 另一顆「沒有焦點框」:框帶像素相符的比例 < 此值 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 0.2(位置是 AI 推導)」
 const OTHER_MAX = 0.2
 /** 「墨點」:亮度低於此值(白底上的字) */
 const INK_LUMA = 200

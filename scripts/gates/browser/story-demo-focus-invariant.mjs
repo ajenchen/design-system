@@ -104,6 +104,7 @@ const storyUrl = (id) => `${server.origin}/iframe.html?id=${encodeURIComponent(i
 // 等不到任一項 → StoryRenderInstrumentError(訊息開頭就是 INSTRUMENT-FAIL、點名 story、附 404),呼叫端歸進「儀器失效」。
 // 名字刻意跟其他閘的 SETTLE_FRAMES(10)分開:這裡等的是示範收尾「之後」的程式聚焦,窗要比一般靜止判定長(named-constant-drift 閘:同名必同值)。
 const DEMO_FOCUS_SETTLE_FRAMES = 20
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 60000 毫秒(倍數是 AI 推導)」
 const SETTLED_TIMEOUT_MS = 60_000
 const settledStamp = (storyId) => document.documentElement.dataset.demoFocusSettled === storyId
 async function inspectStory(page, id, extra = {}) {

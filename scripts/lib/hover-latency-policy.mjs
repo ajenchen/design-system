@@ -40,6 +40,7 @@ export function isStreamBlind({ hit, framesAfter, firstGap = NaN, maxGap = NaN }
 }
 
 /** 幀距超過這個數字 = 串流(與同一顆主執行緒)在停頓;綠燈輪的抖動最大 355ms、誤紅輪最小 1231ms(2026-09-20 / 09-23 實測) */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「門檻 500 毫秒在兩者之間(數字讀自程式註解 2026-09-20 / 09-23 的紀錄,沒有重量)」
 export const STREAM_STALL_MS = 500
 
 /**

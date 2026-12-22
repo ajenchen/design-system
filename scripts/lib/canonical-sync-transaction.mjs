@@ -134,6 +134,7 @@ function processIsAlive(pid) {
 }
 
 // 一次 authority generation 實測 2–8 分鐘。用遠大於它的視窗,確保永遠不會誤收正在跑的交易。
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「30 分鐘才算被丟下,是舊紀錄的 3 倍以上(倍數是 AI 推導)」
 export const ABANDONED_UNPROVABLE_OWNER_MS = 30 * 60 * 1000
 
 /**

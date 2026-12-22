@@ -333,6 +333,7 @@ const BLOCK_NAME = { outside: 'SidebarProvider 外面那一層', inside: 'Sideba
 const blockVerb = (c) => (c.blockDensity === 'lg' ? '掛寬鬆密度' : '鎖回標準密度')
 const railCenterPrefix = (c) => `${c.key} ${c.fixture ? '夾具(單獨使用)' : short(c.id)} ${c.block ? `${SPEC_DENSITY_NAME[c.density]}密度頁面、${BLOCK_NAME[c.block]}${blockVerb(c)}` : `${SPEC_DENSITY_NAME[c.density]}密度`} × size ${c.size}`
 /** 打開之後再等這麼久仍要開著(> tooltip.tsx 的 FOCUS_SCROLL_IDLE_MS 150:修前是聚焦後約 15ms 就被捲動關掉)。量的是「持續」,所以是固定等待,不是代理。 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「提示規格寫明在 600ms 後仍要開著(`tooltip.spec.md`「鍵盤聚焦帶來的捲動」)」
 const TAB_PERSIST_MS = 600
 const TAB_ROLE = 'Tab 到的細列列鈕'
 const scrollPrefix = (c) => `${short(c.id)} ${c.viewport.width}×${c.viewport.height} ${densityName(c.density)}密度 ${c.expanded ? '展開' : '收起'}`

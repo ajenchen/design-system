@@ -11,6 +11,7 @@
 export const MAX_ATTEMPTS = Number(process.env.DT_PERCEPTION_MAX_ATTEMPTS ?? 5)
 
 /** CI 實測每次約 38 秒,取 60 秒(1.5×)當每次預算。 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「每次預算取 60000 毫秒,約 1.5 倍(數字讀自程式註解,沒有重量)」
 export const PER_ATTEMPT_MS = 60000
 
 /**

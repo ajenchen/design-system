@@ -545,8 +545,10 @@ const MASK_REACH = 48
 /** 背景列 = 分隔線列往下第幾列(header 底下、TabsContent 的上方留白) */
 const BG_ROW_OFFSET = 2
 /** 選中底線上下兩列「同色」的容差(每個色版 0–255)。灰線(9% 黑)疊在主色上,下半會差約 20 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「容差 6 在兩者之間(位置是 AI 推導)」
 const SAME_COLOR_TOLERANCE = 6
 /** 灰線對背景的差小於這個值,就分不出線與背景 → 儀器失效,不判產品 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「下限 6 在兩者之間(位置是 AI 推導)」
 const MIN_DIVIDER_CONTRAST = 6
 
 const channelDiff = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]))

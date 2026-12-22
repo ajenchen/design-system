@@ -135,3 +135,68 @@ offsetLeft / offsetWidth − 次像素值,最大:0.5px
 - `check-tar-upstream` 的 `EXPIRY_WARNING_DAYS`:上游檢查排在每週一(`.github/workflows/packaging-canary.yml` 的 cron),提前 7 天才保證到期前至少跑到一次(AI 推導)。
 - `exemption-expiry` 的 `DUE_SOON_DAYS`:豁免在每月一次的治理健檢看(governance-health 技能:上次執行超過 30 天就提醒),提前 30 天才保證到期前至少看到一次(AI 推導);只提醒、不紅。
 - **「應該關掉」等多久(EXPECTED_CHANGE_CAP_MS)**:逐次記下「等這一層關掉」花的時間,overlay-nested-dismiss 整支正常量測 44 次、當時機器負載 40(4 核):44 次都關掉,最慢 18 毫秒。上限取 3000 毫秒,是最慢那次的一百六十倍以上;拉到十秒時,同一支的對照組跑 9 分鐘還沒完(每次「沒關掉」都要等滿)。
+
+### 第三批(2026-12-22,同一個環境)
+
+每一條先寫讀到或量到的數,再寫取值;取值沒有別的依據的,標「AI 推導」。
+
+瀏覽器閘的顏色與幾何:
+
+- `datepicker-range` 的 `FRAME_TOLERANCE`:淺色下一般框色疊在白底上是 rgb(217,217,217),與白底差 38;容差 12 在同色(差 0)與白底(差 38)之間(位置是 AI 推導)。
+- `datepicker-range` 的 `FILL_TOLERANCE`:淺藍底 rgb(227,241,255) 與白底差 28、淺紅底差 26;容差 5 的兩倍仍分得開(位置是 AI 推導)。
+- `datepicker-range` 的 `LINE_TOLERANCE`:主色、錯誤色與一般框色最少差 217,與白底差 255;線的邊緣會反鋸齒,容差 40 仍遠小於 217(位置是 AI 推導)。
+- `datepicker-range` 的 `OTHER_MAX`:另一顆沒有焦點框時,框帶像素相符比例實量 64 筆全是 0;有框時要達到同檔的 COVERAGE。上限 0.2(位置是 AI 推導)。
+- `header-tabs-slot` 的 `SAME_COLOR_TOLERANCE`:底線上下兩列同色時實量差 0(16 筆),被灰線蓋到時差 22;容差 6 在兩者之間(位置是 AI 推導)。
+- `header-tabs-slot` 的 `MIN_DIVIDER_CONTRAST`:灰線與背景實量差 23,分不出來時差 0;下限 6 在兩者之間(位置是 AI 推導)。
+- `data-table-range-hover` 的 `PIN_TOLERANCE`:8-bit 色版四捨五入最多差 1,差到 2 就是真的變色。
+- `data-table-range-hover` 的 `HOVER_VISIBLE_MIN`:淺色滑過底 rgb(250,250,250) 與白底差 5,取整誤差最多 1;下限 3 在兩者之間(位置是 AI 推導)。
+- `people-picker` 的 `GEOMETRY_TOL_PX`:兩種寫法的位置與尺寸實量 24 筆全部差 0,對照組差 4px;容差 0.01 只吸收浮點誤差。
+- `data-table-row-estimate` 的 `ROW_ESTIMATE_MIN_RENDERED_ROWS`:實量畫出 16–33 列;至少 3 列,才同時有「同高」與「一列接一列」可比。
+- `data-table-row-estimate` 的 `ROW_ESTIMATE_MIN_ROWS_PER_RENDERED`:大量資料那則 10000 列、畫出 33 列,約 300 倍;下限 20 倍(位置是 AI 推導)。
+- `data-table-row-estimate` 的 `HUG_INROW_TOLERANCE_PX`:正常時實量最多差 0.47px,對照組差到 3px;容差 2px 在兩者之間。
+- `data-table-row-estimate` 的 `HUG_TALL_MIN_PX`:跟內容長的列實量比標準列高 21–51px,對照組的 3px 要判成不是;下限 4px 在兩者之間。
+- `tag-overflow-room` 的 `MIN_FRAMES`:觀測窗實量取樣到 11–22 格,取樣器沒掛上是 0 格;下限 5 格(位置是 AI 推導)。
+- `overflow-reveal` 的 `CLAMP_MARGIN_PX`:要大於置中的容許值 2px,「沒捲」才不會判成「捲對了」;取它的 4 倍 = 8px(倍數是 AI 推導)。
+- `overflow-reveal` 的 `PICK_STABILITY_PX`:改寬度的結果容許差 1px,邊界要留得比它大,取下一個整數 2px。
+- `overflow-reveal` 的 `USER_SCROLL_MIN_PX`:滾輪與箭頭實量捲開 150–261px,沒捲是 0;下限 24px(位置是 AI 推導)。
+- `overflow-reveal` 的 `RESIZE_MIN_DELTA_PX`:寬度沒生效時差 0,生效時容許差 1px;至少變 16px 才算真的變了(位置是 AI 推導)。
+- `agent-logo-continuity` 的 `STEP_CAP_FRAMES`:注入 120 毫秒卡頓時兩次取樣相隔 116.7 毫秒,約 7 格;曲線段超過 3 格(約 50 毫秒)就當成看不到(位置是 AI 推導)。
+- `switch-thumb-ring` 的 `TOLERANCE`:同色實量差 0–1,不同的顏色實量最少差 17(92 筆);容差 8 在兩者之間(位置是 AI 推導)。
+- `layout-body-edges` 的 `TRIGGER_CAP`:2026-11-17 全掃,一則最多 11 個觸發點;上限 16 個,超過就報儀器失效,不會默默少量(倍數是 AI 推導)。
+- `layout-body-edges` 的 `CLICK_CAP`:掃到 300 則(全部 1208 則的四分之一,沒有掃完)時一則最多 65 個;上限 160 個,超過就報儀器失效,不會默默少量(倍數是 AI 推導)。
+
+等待與重試:
+
+- `sidebar-standalone-collapse` 的 `TAB_PERSIST_MS`:提示規格寫明在 600ms 後仍要開著(`tooltip.spec.md`「鍵盤聚焦帶來的捲動」)。
+- `ds-source-harness` 的 `WAIT_CAP_MS`:等版面靜止實量 772 次,中位數 161 毫秒、最慢 307 毫秒(機器負載 20 以上,4 核);上限取 10000 毫秒。等到就往下走,所以不會變慢(倍數是 AI 推導)。
+- `story-demo-focus` 的 `SETTLED_TIMEOUT_MS`:打開並等到靜止實量 1208 則,最慢 10.7 秒(機器負載 20 以上);上限 60000 毫秒(倍數是 AI 推導)。
+- `launch-browser` 的 `PENDING_TIMER_HORIZON_MS`:元件的滑過延遲最長 700 毫秒,不該等的計時器最短 2500 毫秒(檔案檢視器閒置收工具列);門檻 2000 毫秒在兩者之間(位置是 AI 推導)。
+- `hover-latency-policy` 的 `STREAM_STALL_MS`:CI 實測,正常那幾輪送幀間隔最長 355 毫秒,停頓那幾輪最短 1231 毫秒;門檻 500 毫秒在兩者之間(數字讀自程式註解 2026-09-20 / 09-23 的紀錄,沒有重量)。
+- `scroll-perception-budget` 的 `PER_ATTEMPT_MS`:CI 實測每次約 38 秒,最慢 41 秒;每次預算取 60000 毫秒,約 1.5 倍(數字讀自程式註解,沒有重量)。
+- `verified-exact-npm-runtime` 的 `NPM_RUNTIME_DOWNLOAD_RETRY_LIMIT`:npm 自己的 `fetch-retries` 預設重試 2 次,連第一次一共 3 次,照它(查法:`npm help config`)。
+- `verified-exact-npm-runtime` 的 `GOVERNANCE_ROUTED_FETCH_MAX_REDIRECTS`:GitHub 的 release 檔轉一次就到下載主機;上限 5 次(位置是 AI 推導)。
+- `browser-gate-limits` 的 `MAX_INSTRUMENT_FAILURES`:每支最多等 30 秒,25 支約 12.5 分,在 CI job 最短的 15 分上限之內;再多就來不及印出名單。
+- `gate-meta-test-inventory` 的 `GATE_META_LANE_OUTER_RESERVE_MS`:外層多留 60000 毫秒,跟同一套件的 +60 秒規則同一個值,只要求比 runner 自己的判定晚到(多留多少是 AI 推導)。
+- `canonical-sync-transaction` 的 `ABANDONED_UNPROVABLE_OWNER_MS`:重新產生一次實測 43–94 秒,舊紀錄最長 8 分;30 分鐘才算被丟下,是舊紀錄的 3 倍以上(倍數是 AI 推導)。
+- `storybook-static-snapshot` 的 `STALE_SNAPSHOT_AGE_MS`:GitHub Actions 一個 job 最長 6 小時,超過這個年紀的快照不可能還有人在用。
+- `proxy-route-parity-probe` 的 `AUDIT_TIMEOUT_MS`:同一支簽章稽核實量 7 秒;上限 10 分鐘,只防卡死(倍數是 AI 推導)。
+
+大小上限(只防讀進不該讀的東西,不是預算):
+
+- `verified-exact-npm-runtime` 的 `GOVERNANCE_ROUTED_FETCH_MAX_BYTES`:會下載的最大一個套件是設計系統自己,打包後實量 11.6 MB;上限 64 MiB(倍數是 AI 推導)。
+- `provider-hook-output-transport` 的 `SHELL_LEX_MAX_BYTES`:一次工作階段的 304 個指令,最長 12080 位元組;上限 64 KiB(倍數是 AI 推導)。
+- `launch-browser` 的 `DEMO_IMAGE_MAX_EDGE`:真站最大收到 5000,範例裡寫得出來的最大一張是 1920;本機最多合成 4000,超過就走真站,不影響判定(位置是 AI 推導)。
+- `run-deterministic-deep-audit` 的 `MAX_COMMAND_OUTPUT_BYTES`:輸出最多的指令是建範例站,實量 142 KB;上限 128 MiB,超過就中止並報錯(倍數是 AI 推導)。
+
+不是量出來的:
+
+- `story-helper-duplication` 的 `MIN_LINES`:`story-rules.md`「範例小工具只有一個住所」寫「六行以上」,就是 6 行。
+- `node-version-ssot` 的 `MAX_SETUP_SCRIPT_COMMANDS`:雲端環境設定貼上的那段,最短可行就是 1 行(交給受管的安裝腳本),所以上限也是它。
+- `check-codex-freshness` 的 `MAX_FUTURE_SKEW_MS`:兩台機器的時鐘誤差照 Kerberos 的慣例允許 5 分鐘(RFC 4120:「allowable clock skew (e.g., 5 minutes)」)。
+
+還留在凍結名單的 19 個(查過 git 歷史、規格與證據檔都沒有根據,也還沒有能定出這個數的實測):
+
+- 等待與重試間隔:`KILL_GRACE_MS`、`STRAGGLER_REAP_MS`、`PROPAGATION_INTERVAL_MS`、`RETRY_BACKOFF_STEP_MS`、`EXTENSION_COOLDOWN_MS`、`NPM_RUNTIME_DOWNLOAD_BACKOFF_MS`、`GATE_META_LANE_CLEANUP_RESERVE_MS`。只影響多等多久;要在 CI 機器上量才定得準。
+- 大小上限:`MAX_RECORD_BYTES`、`MAX_CONFIG_BYTES`、`MAX_USER_NPMRC_BYTES`、`MAX_URL_LENGTH`、`MAX_INPUT_BYTES`。超過就報錯,不會默默放行。
+- 判準:`MAX_EXTRA_ROUNDS`、`MIN_PRESENTED_FRAMES`、`MIN_SCROLL_COVERAGE`、`MIN_USABLE_SAMPLES`。改了會改變判定,要用 CI 的實跑紀錄定。
+- 期限與份數:`PROBE_TTL_MS`、`DEFAULT_LIVE_TOLERANCE_MS`、`A11Y_SHARD_MAX`。選哪個數是取捨,沒有能量的東西。
