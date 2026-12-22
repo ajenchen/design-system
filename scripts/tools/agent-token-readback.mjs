@@ -156,7 +156,7 @@ import { promptRecordOrigin } from '../../packages/design-system/ds-canonical/ho
 
 export const LEDGER_PATH = 'governance/merge-points/ledger.json'
 export const TOKEN_FIELDS = ['input', 'output', 'cacheRead', 'cacheWrite']
-/** 寫檔的工具(Claude Code 的名稱)。Bash 指令寫的檔看不到 —— 分類只是下限(派工規則要求改 src 一律用 Edit / Write,產品類漏看的機會小)。 */
+/** 寫檔的工具(Claude Code 的名稱)。只用 Bash 改檔的看不到檔名 → bashWritesFiles 認得出有寫,分類記量不到、不當成只讀。 */
 const WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
 const CI_CONCLUSIONS = new Set(['success', 'failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure', 'neutral', 'skipped'])
 /** 結束前檢查的標籤(規劃 2.B 第 1 點);id 由 hook 那一邊定、登記在 failure-class-registry.json stopChecks。 */
@@ -390,6 +390,18 @@ export function toolWorkOf(name, input) {
   if (typeof input.content === 'string') return input.content
   if (Array.isArray(input.edits)) return input.edits.map((edit) => `${edit?.old_string ?? ''}\u0000${edit?.new_string ?? ''}`).join('\u0000')
   return typeof input.new_string === 'string' ? `${input.old_string ?? ''}\u0000${input.new_string}` : null
+}
+/**
+ * 這段 Bash 指令有沒有改到檔(純函式):git 寫入、就地改寫、導向或 tee 到檔、行內腳本寫檔。寫到暫存處(/tmp、/dev、變數開頭的路徑)的不算 ——
+ * 核對者存 log 不是改檔。只回有沒有,不猜檔名。
+ */
+export function bashWritesFiles(command) {
+  const text = String(command ?? '')
+  if (/\bgit\b(?:\s+-[cC]\s+\S+)*\s+(?:commit|apply|am|cherry-pick|revert)\b/.test(text)) return true
+  if (/\b(?:sed|perl)\s+(?:-\S+\s+)*-\w*i\b/.test(text)) return true
+  if (/\b(?:writeFile(?:Sync)?|write_text)\(|\bopen\([^)\n]*,\s*['"][wa]/.test(text)) return true
+  return [...text.matchAll(/(?:(?<![=<>-])>>?|\btee\s+(?:-a\s+)?)\s*["']?((?:[\w~-]|\.{0,2}\/|\.(?=\w))[\w./~-]*)/g)]
+    .some(([, target]) => /[./]/.test(target) && !/^\/(?:tmp|dev)\//.test(target))
 }
 /** 兩則指令的詞重疊(Jaccard;空白切開;純函式)。讀不到 = 0。 */
 export function commandSimilarity(a, b) {
@@ -768,8 +780,8 @@ export function roleOf(description, promptText, parentRole = null) {
  * 寫過任何一個「預覽看得見的檔」(scripts/tools/release-orchestrator.mjs 的 PRODUCT_VISIBLE,發版同意也用這一份)= product;
  * 只寫了別的檔 = tool;一個檔都沒寫 = read-only(核對、調查)。路徑是絕對路徑(各包 clone 不同),逐段剝前綴比。純函式。
  */
-export function categoryOf(touched, productPatterns) {
-  if (!touched?.length) return 'read-only'
+export function categoryOf(touched, productPatterns, bashWrote = false) {
+  if (!touched?.length) return bashWrote ? 'unknown' : 'read-only'
   const suffixes = (path) => String(path).split('/').map((_, index, parts) => parts.slice(index).join('/')).filter(Boolean)
   return touched.some((path) => suffixes(path).some((rel) => productPatterns.some((re) => re.test(rel)))) ? 'product' : 'tool'
 }
@@ -790,6 +802,7 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
   let ownFirstAt = null
   let ownLastAt = null
   const touched = new Set()
+  let bashWrote = false
   let firstAt = null
   let lastAt = null
   let prompt = null
@@ -898,6 +911,7 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
         if (replyStale) { replySay = emptySay(); replyStale = false }
         addSay(replySay, entry.say)
         for (const path of entry.touched || []) touched.add(path)
+        bashWrote ||= (entry.calls || []).some((call) => call.name === 'Bash' && bashWritesFiles(call.work))
         for (const toolUseId of entry.toolUseIds || []) toolCalls.add(toolUseId)
         if (ownFirstAt === null || entry.at < ownFirstAt) ownFirstAt = entry.at
         if (ownLastAt === null || entry.at > ownLastAt) ownLastAt = entry.at
@@ -939,7 +953,7 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
         changed: event.next ? workChanged(event.work, event.next.work, { tool: event.tool, path: event.tool === 'Bash' ? null : event.target }) : null,
         fresh: [...event.replies].reduce((sum, id) => { const usage = byId.get(id)?.usage; return usage ? sum + usage.input + usage.output + usage.cacheWrite : sum }, 0),
       }))
-      return { replies: byId.size, inherited, outside, beforeSince, tokens, models: [...models].sort(), firstAt: from, lastAt: to, wallMinutes, prompt, touched: [...touched].sort(), skillRuns: skillRuns.map(({ closed, ...run }) => finishTokens(run)), stops: summarizeStops(stopEvents), preToolStops: summarizePreToolStops(preToolEvents), contextParts: { contexts, fixedLoad: { ...fixedLoad }, hooks, toolCalls: toolCalls.size, stopRuns } }
+      return { replies: byId.size, inherited, outside, beforeSince, tokens, models: [...models].sort(), firstAt: from, lastAt: to, wallMinutes, prompt, touched: [...touched].sort(), bashWrote, skillRuns: skillRuns.map(({ closed, ...run }) => finishTokens(run)), stops: summarizeStops(stopEvents), preToolStops: summarizePreToolStops(preToolEvents), contextParts: { contexts, fixedLoad: { ...fixedLoad }, hooks, toolCalls: toolCalls.size, stopRuns } }
     },
   }
 }
@@ -1054,7 +1068,7 @@ export async function readAgent(file, window = {}, productPatterns = [], { claim
     package: pkg.name, packageSource: pkg.source, role: roleOf(meta.description, summary.prompt, parent?.role ?? null),
     backlog: (() => { const own = backlogIdsOf(summary.prompt); return own.length ? own : parent?.backlog ?? [] })(), stops: summary.stops, preToolStops: summary.preToolStops,
     replies: summary.replies, inherited: summary.inherited, beforeSince: summary.beforeSince, skillRuns: summary.skillRuns,
-    tokens: summary.tokens, models: summary.models, category: categoryOf(summary.touched, productPatterns),
+    tokens: summary.tokens, models: summary.models, category: categoryOf(summary.touched, productPatterns, summary.bashWrote),
     firstAt: summary.firstAt, lastAt: summary.lastAt, wallMinutes: summary.wallMinutes,
   }
   // context 成本的原料(每次呼叫的 context 陣列等;--json 不印,只交 summarizeContextCost)
@@ -1089,13 +1103,15 @@ export function groupByPackage(agents, { budgets = new Map() } = {}) {
     group.perRole[role].models = [...new Set([...group.perRole[role].models, ...(agent.models || [])])].sort()
     const bucket = agent.category === 'product' ? 'product' : agent.category === 'tool' ? 'tool' : 'readOnly'
     group.split[bucket] += agent.tokens?.fresh ?? 0
+    if (agent.category === 'unknown') group.splitUnknown = true
     if (agent.error) group.errors.push(`${agent.id}:${agent.error}`)
     for (const field of [...TOKEN_FIELDS, 'total', 'fresh']) group.tokens[field] += agent.tokens?.[field] ?? 0
     if (agent.firstAt && (!group.firstAt || agent.firstAt < group.firstAt)) group.firstAt = agent.firstAt
     if (agent.lastAt && (!group.lastAt || agent.lastAt > group.lastAt)) group.lastAt = agent.lastAt
     groups.set(name, group)
   }
-  return [...groups.values()].map((group) => {
+  return [...groups.values()].map(({ splitUnknown, ...group }) => {
+    if (splitUnknown) group.split = null // 有一支用指令改檔、讀不到檔名 → 整包分類量不到(不歸只讀)
     const budget = budgets.get(group.name) ?? null
     const wallMinutes = group.firstAt && group.lastAt ? Math.round((Date.parse(group.lastAt) - Date.parse(group.firstAt)) / 600) / 100 : null
     return { ...group, wallMinutes, budget, judgement: judgeBudget({ budget, tokens: group.tokens, wallMinutes }) }
@@ -1988,7 +2004,13 @@ async function usageForCli(args) {
       if (agent.id) parents.set(agent.id, { package: agent.package, role: agent.role, backlog: agent.backlog })
       if (!agent.outsideWindow && !agent.error) agents.push(agent)
     }
-    usage = main.replies ? usageForDraft({ session: sessionIdOf(sessionFile), main, mainCategory: categoryOf(main.touched, PRODUCT_VISIBLE), agents }) : { unmeasured: '對話紀錄裡 0 則回覆帶 usage,證明不了讀得到花費' }
+    // 用指令改檔的讀不到檔名 → 從草稿 changedRange 的 git 差異拿;子代理只有在整段沒動到產品看得見的檔時才認得出(工具類)
+    const range = JSON.parse(text).changedRange
+    const diff = range ? spawnSync('git', ['diff', '--name-only', range.base, range.head], { encoding: 'utf8' }) : null
+    const changed = diff?.status === 0 ? diff.stdout.split('\n').filter(Boolean) : []
+    const mainCategory = categoryOf(main.bashWrote ? [...main.touched, ...changed] : main.touched, PRODUCT_VISIBLE, main.bashWrote)
+    if (changed.length && categoryOf(changed, PRODUCT_VISIBLE) === 'tool') for (const agent of agents) if (agent.category === 'unknown') agent.category = 'tool'
+    usage = main.replies ? usageForDraft({ session: sessionIdOf(sessionFile), main, mainCategory, agents }) : { unmeasured: '對話紀錄裡 0 則回覆帶 usage,證明不了讀得到花費' }
   }
   const draft = { ...JSON.parse(text), usage }
   if (!args['dry-run']) writeFileSync(draftFile, `${JSON.stringify(draft, null, 2)}\n`)
