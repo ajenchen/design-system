@@ -401,6 +401,7 @@ async function runFlowCases() {
       ['畫布手勢', () => runTool('check-gestures', [path.join(FLOW_TOOLS, 'check-gestures.mjs'), url, graph])],
       ['取景與原型交接', () => runTool('check-handoff', [path.join(FLOW_TOOLS, 'check-handoff.mjs'), url, graph])],
       ['面板的元件名稱', () => withFlow(server.origin, checkComponentNames)],
+      ['真實範例的元件名稱', () => checkOwnership(server.origin)],
       ['等待時的回饋', () => checkWaiting(server.origin)],
     ]
     const settled = await Promise.allSettled(cases.map(([, run]) => run()))
@@ -464,6 +465,45 @@ async function checkComponentNames(page, canvas) {
 }
 
 /** 每個等待點都要有回饋，正常速度下不得閃出提示，卡住時說得出原因和下一步。 */
+// 用真的表格、觸發器與輪播，確認使用者自己的內容不被說成元件的內部。每則都有一個該認出的元件當對照。
+const OWNERSHIP = [
+  ['design-system-components-circularprogress-展示--inline-cell-loading', [['[role="cell"] span.text-fg-muted:not([data-ds-component])', null], ['[role="columnheader"] button', { component: 'ItemInlineActionButton' }]]],
+  ['design-system-components-sidebar-展示--icon-collapse', [['button[aria-label="帳號與設定"]', { component: 'DropdownMenuTrigger' }], ['button[aria-label="帳號與設定"] [data-sidebar="menu-label"]', null]]],
+  ['design-system-components-carousel-展示--homepage-hero-banner', [['[aria-roledescription="slide"]', { component: 'CarouselItem' }], ['[aria-roledescription="slide"] > div', null]]],
+  // 範本 App 用安裝的套件，不是原始碼。
+  ['apps-template-appshell-dashboard--default', [['[data-sidebar="menu-button"]', { component: 'SidebarMenuButton' }]]],
+]
+async function checkOwnership(origin) {
+  const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查元件名稱。' })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    const wrong = []
+    for (const [story, cases] of OWNERSHIP) {
+      if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
+      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { label: story, waitFor: cases[0][0], timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: STEP_TIMEOUT_MS })
+      await page.evaluate(() => {
+        window.__STORYBOOK_ADDONS_CHANNEL__.on('ds-devmode/inspect', (payload) => (window.__inspected = payload))
+        window.__STORYBOOK_ADDONS_CHANNEL__.emit('ds-devmode/toggle', 'live')
+      })
+      // 名稱載入完成後同一層會再送一次，等得到任何名稱才開始比對。
+      for (const [selector, expected] of cases) {
+        const target = page.locator(selector).first()
+        await instrumentStep(`「${story}」找不到 ${selector}`, target.waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await target.evaluate((el) => {
+          window.__inspected = null
+          el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }))
+        })
+        await addonStep(`「${story}」選取 ${selector} 後，路徑上沒有任何元件名稱`, page.waitForFunction(() => window.__inspected?.layers?.path.some((node) => node.component), null, { timeout: STEP_TIMEOUT_MS }))
+        const { component, within } = await page.evaluate(() => window.__inspected.layers.path.at(-1))
+        const got = { ...(component && { component }), ...(within && { within }) }
+        if (JSON.stringify(got) !== JSON.stringify(expected ?? {})) wrong.push(`${story} ${selector}:應為 ${JSON.stringify(expected ?? {})}，實得 ${JSON.stringify(got)}`)
+      }
+    }
+    if (wrong.length) throw new AddonStepError(wrong.join('\n'))
+  } finally {
+    await browser.close()
+  }
+}
 async function checkWaiting(origin) {
   const never = () => {}
   const status = (canvas, text) =>

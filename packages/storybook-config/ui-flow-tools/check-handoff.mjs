@@ -1,11 +1,9 @@
-import { createRequire } from 'node:module'
-import { resolve } from 'node:path'
 import { readFile } from 'node:fs/promises'
+import { launchBrowser } from './browser.mjs'
 import assert from 'node:assert/strict'
 import { testInspectorMotion } from './check-inspector-motion.mjs'
 import { checkFlow } from './check-flow.mjs'
 import { localPage, storyUrl, waitForStory } from './local-storybook.mjs'
-const { chromium } = createRequire(resolve('package.json'))('playwright')
 const [, , input, file] = process.argv
 assert(input && file, 'node check-handoff.mjs <local iframe.html URL with story id> <graph.json>')
 const url = storyUrl(input)
@@ -115,7 +113,7 @@ function checkOutlines(image, { key, rect, peer, recorded = false }) {
   if (!hit) throw Error('比較位置未命中實際元件')
   outline(stage, '[data-uf-measures] [data-ds-compare]', projected(hit.getBoundingClientRect()))
 }
-const b = await chromium.launch()
+const b = await launchBrowser()
 const errors = []
 try {
   const p = await localPage(b, url, { viewport: { width: 1820, height: 1030 }, locale: 'zh-TW' }, errors)

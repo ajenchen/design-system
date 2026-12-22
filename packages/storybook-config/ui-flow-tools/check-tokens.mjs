@@ -1,16 +1,14 @@
 // Run from a consumer with Playwright installed after building storybook-config.
 // No Storybook server, application code or internet access is needed.
+import { launchBrowser } from './browser.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { resolve } from 'node:path'
 
-const { chromium } = createRequire(resolve('package.json'))('playwright')
 const source = await readFile(
   new URL('../dist/addons/ds-devmode/utils/token-reverse-lookup.js', import.meta.url),
 )
 const moduleURL = 'data:text/javascript;base64,' + source.toString('base64')
-const browser = await chromium.launch()
+const browser = await launchBrowser()
 try {
   const page = await browser.newPage({ offline: true })
   // Load the resolver in the same realm as the selected element, like the

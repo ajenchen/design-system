@@ -4,7 +4,8 @@
  * renders redline overlay.
  */
 import { addons } from 'storybook/preview-api'
-import { componentsReady, identify, loadComponents } from './utils/component'
+import { componentsFailed, componentsReady, identify, loadComponents } from './utils/component'
+import { sameBox } from './utils/dom-geometry'
 import { measureSpec } from './utils/spec'
 import { readSources } from './utils/token-reverse-lookup'
 import { measureSpacing, neighbors } from './utils/spacing'
@@ -237,6 +238,7 @@ function refresh(previous?: ReturnType<typeof readSources>) {
   }
   const sources = previous ?? readSources(el)
   const payload = build(el, sources)
+  if (payload.layers && componentsFailed()) payload.layers.namesFailed = true
   if (previewLayer && !targets.has(layerKey(previewLayer))) previewLayer = null
   const peer =
     previewLayer?.parentElement === el.parentElement && previewLayer?.getClientRects().length
@@ -598,7 +600,7 @@ type CanvasPick = {
   deep: boolean
   repeatFrom?: { x: number; y: number }
   expectedName?: string
-  ancestor?: { tag: string; rect: InspectPayload['rect'] }
+  ancestor?: { tag: string; rect: InspectPayload['rect']; index: number; count: number }
 }
 
 channel.on(EVENTS.PICK_POINT, (point: CanvasPick) => {
@@ -615,19 +617,14 @@ channel.on(EVENTS.PICK_POINT, (point: CanvasPick) => {
   // A parent selected in the layer list can be completely covered by a
   // child. Search only the actual hit path and require the measured box.
   if (point.ancestor) {
-    const { tag, rect } = point.ancestor
-    const matches = elementPath(hit).filter(el => {
-      if (el.localName !== tag || !hasLayer(el)) return false
-      const box = el.getBoundingClientRect()
-      return (
-        Math.abs(box.x - rect.x) <= 1 &&
-        Math.abs(box.y - rect.y) <= 1 &&
-        Math.abs(box.width - rect.width) < 1 &&
-        Math.abs(box.height - rect.height) < 1
-      )
-    })
-    if (matches.length !== 1) return
-    target = matches[0]
+    // Nested wrappers often share one box. Their order tells them apart, and a
+    // different number of them means the prototype changed since the capture.
+    const { tag, rect, index, count } = point.ancestor
+    const matches = elementPath(hit).filter(
+      (el) => el.localName === tag && hasLayer(el) && sameBox(el.getBoundingClientRect(), rect),
+    )
+    if (matches.length !== count) return
+    target = matches[index]
   }
   // A replacement action can occupy exactly the same rectangle. Check any
   // visible action name captured with the frame, not private field contents.

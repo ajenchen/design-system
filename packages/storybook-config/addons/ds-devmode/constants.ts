@@ -67,6 +67,8 @@ export interface LayerContext {
   peers: Layer[]
   page: number
   more: boolean
+  /** The component names could not be loaded, so a missing name says nothing. */
+  namesFailed?: boolean
 }
 
 export interface InspectPayload {

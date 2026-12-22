@@ -277,7 +277,7 @@ test('同源靜態讀取才可交付，阻止轉址、跨站、寫入與即時�
   const browser = {
     newPage(options) {
       assert.deepEqual(options, { locale: 'zh-TW', serviceWorkers: 'block' })
-      return { context: () => context, on: () => {} }
+      return { context: () => context, on: () => {}, isClosed: () => false }
     },
   }
   await localPage(browser, root + '/iframe.html?id=a', { locale: 'zh-TW' }, errors)
@@ -328,7 +328,7 @@ async function recordedModel() {
   if (!existsSync(src('ui-flow/recorded'))) return import('../dist/addons/ui-flow/recorded.js')
   const strip = name => stripTypeScriptTypes(readFileSync(src(name), 'utf8'))
   const url = js => 'data:text/javascript;base64,' + Buffer.from(js).toString('base64')
-  const model = strip('ui-flow/recorded').replace(/\.\.\/(ds-devmode\/[\w/]+)\.js/g, (_, name) => url(strip(name)))
+  const model = strip('ui-flow/recorded').replace(/\.\.\/(ds-devmode\/[\w/-]+)\.js/g, (_, name) => url(strip(name)))
   return import(url(model))
 }
 
@@ -365,7 +365,12 @@ test('檢閱畫面可逐層選取、翻頁、量距，換選後拒收舊圖層�
   assert.equal(model.owner, owner)
   assert.equal(send({ action: 'back' }), false)
   assert.ok(send({ action: 'navigate', key: 'ArrowUp' }))
-  assert.deepEqual(model.point(point), { x: 0.24, y: 0.4, deep: true })
+  const live = () => {
+    const { ancestor: { rect, ...ancestor }, ...at } = model.point(point)
+    assert.equal(rect, model.spec.rect)
+    return [at, ancestor]
+  }
+  assert.deepEqual(live(), [{ x: 0.24, y: 0.4, deep: true }, { tag: 'div', index: 0, count: 1 }])
   assert.equal(layers().more, true)
   assert.equal(send({ action: 'page', page: 2 }), false)
   assert.ok(send({ action: 'page', page: 1 }))
@@ -385,8 +390,24 @@ test('檢閱畫面可逐層選取、翻頁、量距，換選後拒收舊圖層�
   assert.ok(send({ action: 'navigate', key: 'ArrowLeft' }))
   assert.ok(send({ action: 'navigate', key: 'ArrowLeft' }))
   assert.ok(send({ action: 'navigate', key: 'ArrowLeft' }))
-  assert.deepEqual(model.point(point), { x: 0.325, y: 0.4, deep: true })
+  assert.deepEqual(live()[0], { x: 0.325, y: 0.4, deep: true })
   const repick = createRecordedLayers(frame, initial)
   assert.equal(repick.command({ owner, action: 'navigate', key: 'ArrowUp' }), false)
   assert.equal(repick.payload().labelsHidden, false)
+})
+import './browser.test.mjs'
+
+test('多層外框位置大小都一樣時，仍說得出選的是第幾層', async () => {
+  const { createRecordedLayers } = await recordedModel()
+  const rect = { x: 0, y: 0, width: 100, height: 20 }
+  const nodes = ['section', 'div', 'div', 'div', 'span'].map((tag, i) => ({
+    host: i,
+    parent: i ? i - 1 : undefined,
+    spec: { recorded: '區塊', tag, rect: i === 4 ? { ...rect, width: 40 } : { ...rect, x: i / 4 }, guides: [] },
+  }))
+  const frame = { width: 100, height: 20, nodes, hits: [[0, 0, 40, 20, 4]] }
+  for (const [current, index] of [[1, 0], [2, 1], [3, 2]]) {
+    const { ancestor } = createRecordedLayers(frame, nodes[current].spec).point({ x: 0, y: 0, nearest: true })
+    assert.deepEqual([ancestor.tag, ancestor.index, ancestor.count], ['div', index, 3])
+  }
 })
