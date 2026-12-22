@@ -1119,7 +1119,7 @@ rule_story_archetype_registry() {
         echo "   per registry: ${CANONICAL_REFERENCE_REL}/story-baseline-registry.json#components.$COMP.antiPatterns" >&2
         echo "" >&2
         echo "   修法:Read baseline story + helpers,抄 production archetype。" >&2
-        echo "   或加 \`// @story-baseline-allow: <reason>\` 檔頭豁免(audit-logged)。" >&2
+        echo "   或加 \`// @story-baseline-allow: <reason>\` 檔頭豁免。" >&2
         echo "   詳 ${CANONICAL_RULE_REL}/meta-patterns.md M23(d)(原 M35,2026-05-22 folded)" >&2
         # 2026-06-02 升 P0 BLOCKER(block-severity record_worst);2026-12-20 BL-760 起 registry 只收 severity block
         #(形狀檢查同上,產品端 override 同一句),命中一律擋 —— 原本 warn 只出聲 = 假裝有擋(hooks/README.md 第 5 條)

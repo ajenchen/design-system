@@ -360,5 +360,5 @@ echo "  - 產品／UI／UX 真取捨:先取得 exact target + exact choice，再
 echo "  - 工程 remediation:補可驗證 operation/transcript evidence；provider 無 transcript 能力時走" >&2
 echo "    同一 canonical runner + protected hard gate，不向 user 索取工程核准。" >&2
 echo "" >&2
-echo "「user echo hypothesis」≠「user approve」— M4 sub-check enforces。" >&2
+echo "「user echo hypothesis」≠「user approve」。" >&2
 exit 2

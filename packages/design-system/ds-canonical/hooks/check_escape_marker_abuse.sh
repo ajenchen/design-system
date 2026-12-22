@@ -15,9 +15,9 @@
 #   豁免清單:governance-check 每次都列出各規則被豁免幾次(evidence.exemptions),讓 DS 定期回看補情境。
 #
 # Detected markers:
-#   - @ds-misuse-allow:    (check_consumer_ds_primitive_misuse.sh escape)
-#   - @story-baseline-allow:(check_consumer_story_baseline.sh escape)
-#   - @consumer-catalog-allow:(check_consumer_no_ds_catalog.sh escape)
+#   - @ds-misuse-allow:    (check_consumer_app_invariants.sh r3 escape)
+#   - @story-baseline-allow:(check_consumer_app_invariants.sh r2 / check_story_invariants.sh R8 / check_ds_anchor_preflight.sh escape)
+#   - @consumer-catalog-allow:(check_consumer_app_invariants.sh r1 escape)
 #   - @overlay-open-skip:  (check_overlay_open_focus_escape_probe.sh escape)
 #   - @template-customized (template canonical sync opt-out)
 #   - @layout-space-magic-ok:(check_layout_space_magic_numbers.sh escape)
@@ -25,7 +25,7 @@
 #   - @story-trait-rationale:(check_story_invariants.sh R3 scoped trait exception)
 #   - @story-split-rationale:(check_story_invariants.sh R2 escape)
 #   - @story-name-canonical-allow:(check_story_invariants.sh R4 escape)
-#   - @propose-cite-skip:  (check_propose_cite_required.sh escape)
+#   - @propose-cite-skip:  (check_propose_discipline.sh r2 escape)
 #   - @anatomy-exempt:     (story-rules escape)
 #   - @anatomy-exempt-next:(story-rules per-line escape)
 #   - @benchmark-unverified: (M22 cite)
