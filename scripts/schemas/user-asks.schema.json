@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qijenchen.local/schemas/user-asks.schema.json",
+  "title": "一台工作階段的使用者訊息清點檔(BL-839)",
+  "description": "由 scripts/lib/session-asks.mjs 從那一台的對話紀錄產出;人只補 backlog 或 answered。內有使用者原話 —— 只放私人交接資料夾,不進公開 repo。merge-point --apply 由 manifest.sessions[].asks 讀",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "session", "asks"],
+  "properties": {
+    "version": { "const": 1 },
+    "session": { "type": "string", "pattern": "^[0-9a-f]{8}", "description": "對話紀錄的編號(工具填)" },
+    "asks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sentAt", "at", "quote"],
+        "properties": {
+          "sentAt": { "type": "string", "minLength": 10, "description": "使用者送出的時間(工具填)" },
+          "at": { "type": ["string", "null"], "description": "進到對話的時間(工具填);null = 送出了卻沒進到對話" },
+          "quote": { "type": "string", "minLength": 1, "description": "逐字(工具填)" },
+          "backlog": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^(?:BL-\\d{3,}|[\\w-]+:BL-NEW-\\d+)$" }, "description": "對到的待辦;還沒取號的寫 <包名>:BL-NEW-<n>" },
+          "answered": { "const": true, "description": "問句,已在對話裡回答,沒有要做的事" },
+          "caughtUp": { "type": "string", "minLength": 6, "description": "只有 at 是 null 才寫:什麼時候、怎麼補看到這一則" }
+        }
+      }
+    }
+  }
+}
