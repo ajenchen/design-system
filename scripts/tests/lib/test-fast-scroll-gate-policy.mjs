@@ -21,7 +21,7 @@ import { attributeLongFrames, chunkKey, compareAttribution, cpuInLongFrames, inv
 import { DEFAULT_GESTURE_PX, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, stillPictureStats, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const gateSrc0 = readFileSync(new URL('../../gates/browser/data-table-fast-scroll.mjs', import.meta.url), 'utf8')
-const LIMIT = 400 // CI 的 --assert-max-blank-ms
+const BLANK_MS_LIMIT = 400 // CI 的 --assert-max-blank-ms
 const CASES = [
   // [名稱, 每趟的最長連續空白 ms, 期望判定]
   ['eb5b42fc 已發布版(CI 綠)', [276, 282], 'pass'],
@@ -47,7 +47,7 @@ const LONG_TASK_CASES = [
 
 let fail = 0
 for (const [name, vals, want] of CASES) {
-  const got = gateVerdict(vals, LIMIT, CEILING_FACTOR.blank)
+  const got = gateVerdict(vals, BLANK_MS_LIMIT, CEILING_FACTOR.blank)
   const ok = got === want
   if (!ok) fail++
   console.log(`${ok ? '✓' : '✗'} ${name} | ${vals.join(' / ')}ms → ${got}(期望 ${want})`)
