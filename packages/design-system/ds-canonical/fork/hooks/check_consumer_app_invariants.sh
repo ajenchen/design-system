@@ -313,18 +313,17 @@ R3_P8_RE='\b[a-z][a-z-]*-\[(#[0-9a-fA-F]{3,8}|rgb|rgba|hsl|hsla)[(]?|\btext-\[[0
 R3_P8_MSG="  - 硬寫色值/字級/shadow 繞過 DS token(bg-[#hex] / text-[14px] / shadow-md)→ 改 semantic color token / text-body 等 typography token / shadow-[var(--elevation-N)](per ui-development.md「Tailwind 5 條核心」rule 3)\n"
 # .css(2026-12-19,BL-713):產品樣式表只跑 Pattern 8 —— @apply 那一行原樣判,原生 font-size 寫死的值經 lib/_css_utility_view.sh
 # 換成 text-[值] 接在同一行再判(var() 值與自訂屬性不換)。其餘 pattern 都是 JSX 寫法,.css 不適用。
-# Tailwind 主題入口檔整份不判(BL-713「主題入口檔 … 不擋」;.css 是這一版才進 r3 的範圍,入口檔不在內;認法 = lib 的 governance_css_theme_entry)。
+# Tailwind 設定區(@theme / @import / @source)不判,同一份檔的一般規則照判(lib 的 governance_css_theme_mask)。
 if [ "$R3_CSS" = 1 ]; then
   source "$(dirname "$0")/lib/_css_utility_view.sh" 2>/dev/null || {
     printf '🚨 GOVERNANCE_INTEGRITY: consumer css utility view unavailable\n' >&2
     exit 70
   }
-  # 前面已對同一份原文完成註解遮罩，主題判讀和字級色值判讀直接讀這一份。
-  if printf '%s' "$JSX_RULE_MASKED" | governance_css_theme_entry "$TOOL" "$FILE"; then exit 0; fi
+  # 前面已對同一份原文完成註解遮罩，設定區遮罩和字級色值判讀直接讀這一份。
   # 整檔才有完整的註解、字串、豁免與主題上下文。片段留待整檔重播判原生色值。
   R3_CSS_MODE=""
   if [ "$TOOL" = Write ] || [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" = runner-v1 ]; then R3_CSS_MODE=--colors; fi
-  R3_CSS_VIEW=$(printf '%s' "$JSX_RULE_MASKED" | governance_css_utility_view "$R3_CSS_MODE") || {
+  R3_CSS_VIEW=$(printf '%s' "$JSX_RULE_MASKED" | governance_css_theme_mask | governance_css_utility_view "$R3_CSS_MODE") || {
     printf '🚨 GOVERNANCE_INTEGRITY: consumer css utility view failed:%s\n' "$FILE" >&2
     exit 70
   }
@@ -363,6 +362,25 @@ fi
 # 零誤判優先:只抓 hardcoded(`-[var(--...)]` token 用法不匹配)。
 if _r3_has '-[' shadow- && grep -qE "$R3_P8_RE" <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}${R3_P8_MSG}"
+fi
+# 同一條判準的 style={{ … }} 寫法(2026-12-22;考題 q11:color: '#d32f2f' 寫在 style 沒人擋)。值換成同義 utility 再判,列出行號。
+if _r3_has 'style'; then
+  case "$JSX_RULE_MASKED" in
+    *style*=*{*{*)
+      source "$(dirname "$0")/lib/_css_utility_view.sh" 2>/dev/null || {
+        printf '🚨 GOVERNANCE_INTEGRITY: consumer jsx style view unavailable\n' >&2
+        exit 70
+      }
+      R3_STYLE_VIEW=$(printf '%s' "$JSX_RULE_MASKED" | governance_jsx_style_view --paint) || {
+        printf '🚨 GOVERNANCE_INTEGRITY: consumer jsx style view failed:%s\n' "$FILE" >&2
+        exit 70
+      }
+      if [ "$R3_STYLE_VIEW" != "$JSX_RULE_MASKED" ]; then
+        R3_STYLE_HITS=$(diff <(printf '%s\n' "$JSX_RULE_MASKED") <(printf '%s\n' "$R3_STYLE_VIEW") | grep -oE '^[0-9,]+c' | tr -d c | tr '\n' ' ')
+        VIOLATIONS="${VIOLATIONS}  - style={{ … }} 寫死色值(第 ${R3_STYLE_HITS% } 行)→ 顏色改 semantic color class(text-error-text / bg-surface)或 var(--token)(per ui-development.md「Tailwind 5 條核心」rule 3)\n"
+      fi
+      ;;
+  esac
 fi
 
 # Pattern 9(2026-06-12,user 抓 fork「四不像」G4 補洞):AppShell slot 餵 raw HTML element。
@@ -477,6 +495,17 @@ if not raw_jsx_table and not serialized_table:
 # (contentEditable 宿主 + 封閉白名單 + 清理器 + 只寫回清理後的值);沒有這些的 app 檔照擋。raw JSX 表格仍直接判違規。
 if raw_jsx_table:
     print("violation")
+    raise SystemExit(0)
+# 文件內容裡寫死的表格(2026-12-22,考題 q37):一個字串裡有頭有尾、表格那一段沒有 ${…},而且只交給 dangerouslySetInnerHTML 顯示
+# = 一段固定的文件 HTML,不是把資料列畫成表格。有插值、字串拆開串接、沒有收尾標籤的照舊走下面的證明(證不了 = 擋)。
+fixed_tables = all(
+    len(re.findall(r"<table\b", value, re.IGNORECASE)) == len(re.findall(r"</table\s*>", value, re.IGNORECASE))
+    and all("${" not in part for part in re.findall(r"<table\b.*?</table\s*>", value, re.IGNORECASE | re.DOTALL))
+    for _quote, value in serialized_literals
+)
+if fixed_tables and "dangerouslySetInnerHTML" in code and "contentEditable" not in code \
+        and not re.search(r"\.(?:map|join|concat|reduce|innerHTML|replace(?:All)?)\b", code):
+    print("clean")
     raise SystemExit(0)
 
 

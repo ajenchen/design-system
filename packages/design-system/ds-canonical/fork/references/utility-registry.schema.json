@@ -121,7 +121,7 @@
         "block": {
           "type": "array",
           "minItems": 20,
-          "maxItems": 20,
+          "maxItems": 24,
           "items": { "$ref": "#/$defs/enforcementRule" }
         },
         "warn": {
@@ -249,6 +249,7 @@
             "field_control_elements",
             "assist_chip_row",
             "tag_row",
+            "inline_label",
             "chain",
             "title_block",
             "rationale",
@@ -340,6 +341,28 @@
                 "item_wrappers": { "$ref": "#/$defs/tokenArray" },
                 "overlay_components": { "$ref": "#/$defs/tokenArray" },
                 "typing_cells": { "$ref": "#/$defs/tokenArray" },
+                "rationale": { "$ref": "#/$defs/nonEmptyString" },
+                "rationale_path": { "$ref": "#/$defs/nonEmptyString" }
+              }
+            },
+            "inline_label": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "gap_utilities",
+                "icon_modules",
+                "glyph_components",
+                "dot_size_utilities",
+                "text_elements",
+                "rationale",
+                "rationale_path"
+              ],
+              "properties": {
+                "gap_utilities": { "$ref": "#/$defs/tokenArray" },
+                "icon_modules": { "$ref": "#/$defs/tokenArray" },
+                "glyph_components": { "$ref": "#/$defs/tokenArray" },
+                "dot_size_utilities": { "$ref": "#/$defs/tokenArray" },
+                "text_elements": { "$ref": "#/$defs/tokenArray" },
                 "rationale": { "$ref": "#/$defs/nonEmptyString" },
                 "rationale_path": { "$ref": "#/$defs/nonEmptyString" }
               }

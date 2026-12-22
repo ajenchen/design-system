@@ -274,17 +274,31 @@ expect_warn "CRLF 後的圓角仍要檢查" "[radius arbitrary] rounded-[6px]"
 run_hook "/repo/apps/web/src/doc.css" '.a { border-radius: var(--r, 6px)/calc(var(--r) / 2); }
   .a::after { content: "border-radius: 0/6px;"; } /* border-radius: 6px/0; */'
 expect_pass_silent "函式內的除號、字串與註解都不是固定圓角"
-# eng32h 修正輪(BL-713「主題入口檔不紅」;產品 apps/chat、apps/platform 的 globals.css 實例):入口檔裡的一般規則不換算 → 不紅;
+# 主題入口檔的一般規則也換算(2026-12-22;以前整份不換算 = 產品 globals.css 的圓角沒人判);@theme 裡的 token 定義不換;
 # 同一行放在一般 .css 照紅;入口檔裡 @apply 寫死值是這支原本就判的範圍,照紅(既有範圍不縮)
 run_hook "/repo/apps/web/src/globals.css" "@import 'tailwindcss';
 @import '@qijenchen/design-system/styles/tokens';
 .scroll-hover::-webkit-scrollbar-thumb { background: transparent; border-radius: 4px; }"
-expect_pass_silent ".css 主題入口檔裡一般規則 border-radius: 4px → silent"
+expect_warn ".css 主題入口檔裡一般規則 border-radius: 4px → block" "[radius arbitrary] rounded-[4px]"
+run_hook "/repo/apps/web/src/globals.css" "@import 'tailwindcss';
+@theme { --radius-card: 12px; }
+.card { border-radius: var(--radius-md); }"
+expect_pass_silent ".css 主題入口檔的 token 定義與 var() → silent"
 run_hook "/repo/apps/web/src/doc.css" ".scroll-hover::-webkit-scrollbar-thumb { background: transparent; border-radius: 4px; }"
 expect_warn "一般 .css 同一行 border-radius: 4px → block" "[radius arbitrary] rounded-[4px]"
 run_hook "/repo/apps/web/src/globals.css" "@import 'tailwindcss';
 .card { @apply shadow-md; }"
 expect_warn ".css 主題入口檔裡 @apply shadow-md → 照舊 block(既有範圍)" "shadow-md"
+
+# 2026-12-22:CSS 變數沒包 var()(Tailwind v4 靜默失效)、層級寫到提示之上(elevation.spec.md 層級表)
+run_hook "$FP71" 'const a = <section className="pt-[--layout-space-loose]" />'
+expect_warn "pt-[--token] 沒包 var() → block" "css variable without var()"
+run_hook "$FP71" 'const a = <section className="[--row-gap:4px] pt-[var(--layout-space-loose)]" />'
+expect_pass_silent "定義變數、包了 var() → silent"
+run_hook "$FP71" 'const a = <div className="sticky z-[9999]" />'
+expect_warn "z-[9999] 蓋過提示 → block" "z-index above the tooltip layer"
+run_hook "$FP71" 'const a = <div className="isolate z-10 z-[60]" />'
+expect_pass_silent "提示以下的層級 → silent"
 
 run_hook "$FP71" 'const a = <div className="rounded-[inherit]" />'
 expect_pass_silent "registry pattern exclusion: rounded-[inherit] remains allowed"

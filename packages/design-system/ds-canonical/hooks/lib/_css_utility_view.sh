@@ -11,7 +11,7 @@
 #   @apply 那一行本身就是 utility,原樣交給判準,這裡不動。
 #   只換「寫死的值」:var() / theme() / calc() / env() / inherit / auto / 0 不換 —— `padding: var(--layout-space-loose)`、
 #   `border-radius: var(--radius-md)` 是 .css 裡用 token 的正確寫法;自訂屬性(--x: 8px,含 @theme 區塊裡的 token 定義)不換。
-#   Tailwind 主題入口檔整份不換,由呼叫端先問 governance_css_theme_entry(見下)。
+#   Tailwind 主題入口檔的設定區由呼叫端先遮掉(governance_css_theme_mask,見下),其餘一般規則照換。
 #   換法(Tailwind v4 的同義寫法):
 #     padding* → p-…;margin* → m-…;gap / row-gap / column-gap / grid-gap → gap-…(每個值各一個)
 #       rem:值 × 4 是整數或 .5 → 間距級數 p-N(Tailwind v4 間距一格 = 0.25rem;p-4 = 1rem);其他單位 → p-[值]
@@ -21,21 +21,72 @@
 #     --colors 供 r3 Pattern 8 整檔判讀，將明文 hex / rgb(a) 單色轉成對應 utility。
 #     font-size 或 font 簡寫裡的字級 → text-[值];border-radius / border-*-radius → rounded-[值](每個值各一個)
 #
-# governance_css_theme_entry <tool> <file_path> < text(2026-12-19 eng32h 修正輪,BL-713「Tailwind 主題入口檔 … 不擋」「主題入口檔不紅」)
-#   回 0 = 這份 .css 是 Tailwind 主題入口檔:有 @import 'tailwindcss'、@theme、或 @import DS 的 tokens(styles/tokens / tokens.css)。
-#   只看「自訂屬性與 var() 不換」不夠:入口檔裡也有一般規則(產品實測 apps/chat、apps/platform 的 globals.css 捲軸把手
-#   border-radius: 4px),換算後就被擋 —— 舊版綠、新版紅。三支 hook 的 .css 擴充對入口檔一律不做(呼叫端各自決定略過哪一段)。
-#   認法是內容本身;Edit 片段沒帶檔頭時讀磁碟上的原檔(Write 與 runner-v1 給的是整檔,不讀磁碟)。
-governance_css_theme_entry() {
-  local tool="${1:-}" file="${2:-}" text
-  local re='@import[[:space:]]+(url\()?["'"'"']?(tailwindcss|@qijenchen/design-system/[^"'"'"'[:space:])]*tokens)|(^|[[:space:];}])@theme([[:space:]{]|$)'
-  text=$(cat)
-  grep -qE "$re" <<<"$text" && return 0
-  if [ "$tool" != "Write" ] && [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] \
-    && [ -n "$file" ] && [ -f "$file" ] && [ ! -L "$file" ]; then
-    grep -qE "$re" "$file" 2>/dev/null && return 0
-  fi
-  return 1
+# governance_css_theme_mask < text(2026-12-22 起;取代「主題入口檔整份略過」)
+#   把 Tailwind 的設定區換成等長空白(換行保留 → 行號不變):@theme { … }、@import …;、@source …;。
+#   只有這三種是設定、不是畫面樣式(@theme 裡是 token 定義、@source inline("p-4") 是要產生哪些 class)。
+#   同一份檔裡的一般規則照判:產品範本的 globals.css 就是主題入口檔,整份略過 = 產品的樣式表等於全部不判
+#   (版本比較考題 q03 / q19 / q23:間距、圓角、字級寫死在 globals.css,三支 hook 0 支出聲)。
+#   沒有這三種的檔直接原樣輸出,不多開行程。先遮註解再呼叫。
+governance_css_theme_mask() {
+  local text
+  text=$(cat; printf x) && text=${text%x}
+  case "$text" in *@theme*|*@import*|*@source*) ;; *) printf '%s' "$text"; return 0 ;; esac
+  printf '%s' "$text" | perl -0777 -pe '
+    my $str = qr/"(?:[^"\\]|\\.)*"|\x27(?:[^\x27\\]|\\.)*\x27/s;
+    my $block; $block = qr/\{(?:[^{}"\x27]++|$str|(??{ $block }))*+\}/s;
+    s{(\@theme(?![\w-])[^{};]*+$block|\@(?:import|source)(?![\w-])(?:[^;"\x27{}]++|$str|$block)*+;?)}{ (my $blank = $1) =~ s/[^\n]/ /g; $blank }gse;
+  '
+}
+
+# governance_jsx_style_view <--spacing | --paint> < text(2026-12-22)
+#   .tsx 的 style={{ … }} 寫死的值換成同義 utility,接在值所在那一行後面;其餘原樣。跟 .css 同一個道理:
+#   值走不走 token,跟寫在 className、樣式表還是 style 無關(考題 q05 / q11:同樣的值寫在 className 會擋、寫在 style 不擋)。
+#   --spacing:padding* / margin* / gap / rowGap / columnGap 的數字、px、rem → p-[16px] …
+#     gap 4 / 8 不換:行內圖示與字、一排按鈕也是這兩個值,從 style 看不出是哪一種,判不出就不擋。
+#   --paint:color / background / backgroundColor / border*Color / outlineColor / fill / stroke 的 hex / rgb / hsl。
+#     字級與圓角不換:utility-registry.json 的 typography-inline-style / radius-inline-style 已經直接擋 style 裡的這兩種。
+#   只判整個值就是字面值(含三元式的兩邊);變數、樣板字串、var()、calc()、資料帶進來的顏色都不換。先遮註解再呼叫。
+governance_jsx_style_view() {
+  perl -e '
+    use strict; use warnings;
+    my $mode = shift @ARGV; local $/; my $text = <STDIN> // "";
+    my %add;
+    my $str = qr/"(?:[^"\\]|\\.)*"|\x27(?:[^\x27\\]|\\.)*\x27|`(?:[^`\\]|\\.)*`/s;
+    my $group; $group = qr/[\{(\[](?:[^\{\}()\[\]"\x27`]++|$str|(??{ $group }))*+[\})\]]/s;
+    while ($text =~ /\bstyle\s*=\s*\{\s*(\{(?:[^\{\}()\[\]"\x27`]++|$str|$group)*+\})/g) {
+      my ($body, $base) = (substr($1, 1, -1), $-[1] + 1);
+      while ($body =~ /\G\s*((?:[^,\{\}()\[\]"\x27`]++|$str|$group)++),?/g) {
+        my ($decl, $at) = ($1, $-[1]);
+        next unless $decl =~ /\A["\x27]?([A-Za-z]+)["\x27]?\s*:\s*(.*)\z/s;
+        my ($key, $value, $offset) = ($1, $2, $-[2]);
+        my $prefix = $mode eq "--spacing"
+          ? ($key =~ /\Apadding/ ? "p" : $key =~ /\Amargin/ ? "m" : $key =~ /\A(?:gap|rowGap|columnGap)\z/ ? "gap" : "")
+          : ($key eq "color" ? "text" : $key =~ /\Abackground(?:Color)?\z/ ? "bg"
+            : $key =~ /\A(?:border\w*|outline)Color\z/ ? "border" : $key =~ /\A(?:fill|stroke)\z/ ? $key : "");
+        next unless $prefix;
+        while ($value =~ /(?:\A|[?:])\s*(-?[0-9]*\.?[0-9]+|$str)\s*(?=[?:]|\z)/g) {
+          my ($raw, $where) = ($1, $-[1]);
+          my $quoted = $raw =~ /\A(["\x27`])(.*)\1\z/s;
+          my $literal = $quoted ? $2 : $raw . "px";
+          my $line = () = substr($text, 0, $base + $at + $offset + $where) =~ /\n/g;
+          if ($mode eq "--paint") {
+            next unless $quoted && $literal =~ /\A\s*(#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgb|hsl)a?\([^()]*\))\s*\z/i;
+            (my $paint = lc $1) =~ s/\s+/_/g;
+            push @{ $add{$line} }, "$prefix-[$paint]";
+            next;
+          }
+          for my $word (split " ", $literal) {
+            next unless $word =~ /\A-?([0-9]*\.?[0-9]+)(px|rem)\z/;
+            my $px = $1 * ($2 eq "rem" ? 16 : 1);
+            next if $px <= 1 || ($prefix eq "gap" && ($px == 4 || $px == 8));
+            push @{ $add{$line} }, "$prefix-[${px}px]";
+          }
+        }
+      }
+    }
+    my $row = 0;
+    print join("\n", map { my $cr = s/\r\z// ? "\r" : ""; my $more = $add{$row++}; $_ . ($more ? "  @$more" : "") . $cr } split(/\n/, $text, -1));
+  ' -- "$1"
 }
 
 governance_css_utility_view() {

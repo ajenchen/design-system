@@ -3131,6 +3131,59 @@ test('consumer UI rules use the DS binding for footer variants and local reasons
   assert.deepEqual(findConsumerUiIssues('app.tsx', source.replace(button, '')).map(x => x.rule), ['footer-cancel-exemption'])
 })
 
+test('consumer UI rules catch hand-made controls and leave composed ones alone (2026-12-22)', async () => {
+  const { findConsumerUiIssues } = await import('../lint-ds-internal-imports.mjs')
+  const head = "import { Button, Dialog, DialogContent, DialogBody, DialogHeader, DialogTitle, DialogFooter, Field, FieldLabel, Input } from '@qijenchen/design-system'\nimport { Truck } from 'lucide-react'\n"
+  const rules = (body, before = head) => findConsumerUiIssues('apps/x/src/App.tsx', before + 'export const A = ({ children, view, rows, open }) => <>' + body + '</>', undefined, { includeAdvisories: false }).map(i => i.rule)
+  for (const [body, rule] of [
+    ['<div className="text-body" onClick={() => setOpen(!open)}>展開{open ? "(開)" : ""}</div>', 'click-without-button'],
+    ['<img src="/a.png" alt="圖" onClick={show} />', 'click-without-button'],
+    ['<span onClick={show}><Truck />{row.name}</span>', 'click-without-button'],
+    ['<DialogContent><DialogBody><p>取消後無法復原。</p></DialogBody></DialogContent>', 'dialog-title'],
+    ['<div className="fixed inset-0 bg-overlay"><div role="dialog" aria-modal="true" aria-label="x">a</div></div>', 'raw-dialog'],
+    ['<label>收件人 <input type="text" /></label>', 'raw-input'],
+    ['<input placeholder="搜尋" className="border" />', 'raw-input'],
+    ['<FieldLabel>收件人 *</FieldLabel>', 'label-required-star'],
+    ['<FieldLabel>收件人<span>＊</span></FieldLabel>', 'label-required-star'],
+    ['<div className="flex gap-2"><Button variant="primary">存</Button><Button variant="primary">送出</Button></div>', 'primary-per-action'],
+  ]) assert.deepEqual(rules(body), [rule], body)
+  for (const body of [
+    '<div onClick={(e) => e.stopPropagation()}>說明</div>',
+    '<div onClick={focus}><Input aria-label="搜尋" /></div>',
+    '<div onClick={edit}>{view}</div>',
+    '<div onClick={edit}>{children}</div>',
+    '<div role="button" tabIndex={0} onKeyDown={k} onClick={show}>展開</div>',
+    '<div className="fixed inset-0" onClick={close} />',
+    '<DialogContent><DialogHeader><DialogTitle>取消訂單</DialogTitle></DialogHeader></DialogContent>',
+    '<DialogContent aria-label="預覽"><DialogBody>a</DialogBody></DialogContent>',
+    '<DialogContent>{children}</DialogContent>',
+    '<DialogContent><OrderForm /></DialogContent>',
+    '<div role="dialog" aria-label="就地面板">a</div>',
+    '<input ref={file} type="file" className="hidden" />',
+    '<input type="checkbox" />',
+    '<input aria-label="收件人" className="flex-1 bg-transparent outline-none" />',
+    '<Field required><FieldLabel>收件人</FieldLabel><Input /></Field>',
+    '<FieldLabel>尺寸 (長 * 寬)</FieldLabel>',
+    '<div className="flex gap-2"><Button variant="tertiary">存</Button><Button variant="primary">送出</Button></div>',
+    '<div>{open ? <Button variant="primary">存</Button> : <Button variant="primary">送出</Button>}</div>',
+  ]) assert.deepEqual(rules(body), [], body)
+})
+
+test('lint:imports runs the CSS entry check that ships with the product (2026-12-22)', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'css-entry-'))
+  temporary.push(repo)
+  mkdirSync(join(repo, 'apps/x/src'), { recursive: true })
+  const css = "@import 'tailwindcss';\n@import '@qijenchen/design-system/styles/tokens';\n"
+  const run = () => spawnSync(process.execPath, ['scripts/lint-ds-internal-imports.mjs', '--repo', repo], { encoding: 'utf8' })
+  writeFileSync(join(repo, 'apps/x/src/globals.css'), css)
+  const missing = run()
+  assert.equal(missing.status, 1)
+  assert.match(missing.stderr, /apps\/x\/src\/globals\.css[\s\S]*@source/)
+  writeFileSync(join(repo, 'apps/x/src/globals.css'), css + "@source '../../../node_modules/@qijenchen/design-system/src/**/*.{ts,tsx}';\n")
+  const complete = run()
+  assert.equal(complete.status, 0, complete.stderr)
+})
+
 test('consumer UI rules use the DS binding and leave review hints nonblocking', async () => {
   const { findConsumerUiIssues } = await import('../lint-ds-internal-imports.mjs')
   const head = `import { Button as B, DialogFooter, DialogTitle, PopoverContent, SidebarMenuButton, ItemIcon, TruncatedText, InlineEdit, DatePicker, createDataTableColumnHelper } from '@qijenchen/design-system'
@@ -3257,7 +3310,9 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
   assert.deepEqual(row(`<ChromeHeader><button><span className="truncate font-medium">{name}</span></button></ChromeHeader>`), [])
   assert.deepEqual(row(`<ChromeHeader><h1 ref={ref} className="truncate">{name}</h1></ChromeHeader>`), [])
   assert.deepEqual(row(`<ChromeHeader tabsSlot={${longTitle}} />`), [])
-  assert.deepEqual(row(`<header>${longTitle}<div>${primary}${primary}</div></header>`), [], 'no component marker to decide by')
+  // 2026-12-22:兩顆直接並排的 primary 就是同一操作區(button.spec.md「禁止事項」),不需要標題列元件當記號;標題截字與沒並排的照舊不判。
+  assert.deepEqual(row(`<header>${longTitle}<div>${primary}${primary}</div></header>`), ['primary-per-action'], 'two sibling primaries are one action area')
+  assert.deepEqual(row(`<header>${longTitle}<div>${primary}</div><p>{a}</p><div>${primary}</div></header>`), [], 'no component marker to decide by')
   assert.deepEqual(blocking(rows.replace('@qijenchen/design-system', './shell') + `const x = <ChromeHeader>${longTitle}${primary}${primary}</ChromeHeader>`), [])
   const cell = '<span className="truncate">{row.label}</span>'
   assert.deepEqual(rules(`col.display({ cell: row => ${cell} })`), ['truncated-label'])

@@ -699,7 +699,10 @@ suite: try {
   const claudeAdapter = join(mirror, 'CLAUDE.md')
   const originalClaudeAdapter = readFileSync(claudeAdapter)
   writeFileSync(claudeAdapter, Buffer.concat([originalClaudeAdapter, Buffer.from('\nprovider-specific override\n')]))
-  expectFailure('GOV-ADAPTER-002')
+  const editedAdapter = expectFailure('GOV-ADAPTER-002')
+  if (!editedAdapter.report.diagnostics.some((item) => item.ruleId === 'GOV-ADAPTER-002' && item.message.includes('CLAUDE.md') && item.message.includes('governance/overlay.md'))) {
+    throw new Error(`edited adapter message must name the file and governance/overlay.md:${JSON.stringify(editedAdapter.report.diagnostics)}`)
+  }
   writeFileSync(claudeAdapter, originalClaudeAdapter)
   console.log('✅ negative: Claude-only instruction override blocked; neutral overlay remains separate')
 
