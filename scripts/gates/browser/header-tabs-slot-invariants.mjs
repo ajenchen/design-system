@@ -1277,7 +1277,7 @@ if (!SELFTEST) {
 // ── X:右側面板窄的時候 × 仍在面板內、右邊留 loose(2026-12-19,BL-710 第三輪)──────────────────────────────
 // 要保證的性質(逐字,app-shell.spec.md「API skeleton」段 AppShellAside 的「標題下限」;檔頭 @implements):「右側整組 + 3 × loose ≤ widthRange.min 時,面板在 widthRange 裡任一寬,右側整組都不被擠出面板、× 右邊留標頭內距 loose」。
 // 前提外那一格(寬鬆密度 lg 最窄 240 + 三顆:169 + 72 > 240,下限算到 0、× 擠進右內距 1px)規格寫明交消費端,不量;X 段 10 格都是標準密度 md、都在前提內。
-// 起因:第二輪把標題下限固定成 160 後,帶操作的面板窄時 × 被擠出面板、點不到(規格核對 eng32g-recheck2.md N1);第三輪改成由面板最窄寬推導。
+// 起因:第二輪把標題下限固定成 160 後,帶操作的面板窄時 × 被擠出面板、點不到(BL-710 規格核對,commit d0a066cd5);第三輪改成由面板最窄寬推導。
 // 量法:AppShell 設計規格「狀態行為」(LayoutRuleDemo)用 URL args 把 Right panel 定在指定寬(rightMin / rightInitial),標頭右側操作 0–3 顆
 //(rightActions;app-shell.spec.md「API skeleton」段 AppShellAside 的舉例);最窄 240(DS 預設)與 320(展示頁 ISSUE_DETAIL_WIDTH.min),另加最窄 240、開在 280。
 // 每格量:面板寬 = 指定寬、操作顆數 = 指定顆數(不是 → 儀器失效,沒量到要保證的那一格)、× 右緣到面板右緣 = 解析後的 loose ±0.5、

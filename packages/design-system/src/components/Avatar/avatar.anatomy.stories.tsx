@@ -18,7 +18,7 @@ import {
 } from '@/design-system/tokens/categorical-color'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { TkVal, PropRow } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { TkVal, PropRow, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 // 量測頁的人員頭像也帶名片(avatar.spec.md「Avatar HoverCard 原則」適用範圍無例外;登記簿 B21「我說所有」):名片讀共用名錄,
@@ -158,7 +158,7 @@ export const Overview = {
                 ['shape', "'circle' | 'square'", "'circle'", '圓形（人物）或方形（實體）'],
                 ['src', 'string', '—', '圖片 URL'],
                 ['alt', 'string', '—', '替代文字（圖片失敗時取首字作 fallback）'],
-                ['icon', 'LucideIcon', '—', 'Icon 模式（與 src/alt 互斥優先）'],
+                ['icon', 'LucideIcon', '—', '沒有圖片時顯示的圖示。有 src 時先顯示圖片；同時有 alt 時顯示圖示、不顯示文字'],
                 ['color', 'ColorKey', "'neutral'", 'Icon / Text 模式的背景色'],
                 ['solid', 'boolean', 'false', '深底配對前景模式（step-6 背景；yellow/amber/lime 用深字，其餘白字）'],
                 ['status', "'online' | 'busy' | 'do-not-disturb' | 'away' | 'offline'", '—', '在線狀態點（presence），顯示在右下角；五種狀態各一個形狀（綠底白勾 / 實心 / 忙碌色加白橫槓 / 黃底深色時鐘 / 灰色空心圈加叉）；可與 badgeCount（右上）並存'],
@@ -182,9 +182,9 @@ export const Overview = {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const Z = {
-  container: { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  content:   { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#2d6a9f' },
-  dim:       { text: '#d04040' },
+  container: ZONE_COLORS.lime,
+  content:   ZONE_COLORS.blue,
+  dim:       ZONE_COLORS.dim,
 }
 
 const InspectorInner = () => {

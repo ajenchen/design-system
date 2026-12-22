@@ -5,6 +5,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_TOOLTIP_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
+import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { tagVariants } from '@/design-system/components/Tag/tag'
 import { AVATAR_STACK_CUTOUT_CLASS, avatarStackCutoutStyle } from '@/design-system/components/Avatar/avatar'
 import { MOTION_DELAY_PLAIN_MS, MOTION_DELAY_CLOSE_MS } from '@/design-system/tokens/motion/motion'
@@ -148,12 +149,34 @@ function ShrinkWrapList({ children }: { children: React.ReactNode }) {
   )
 }
 
+/** 名單捲動的鍵與捲到哪(scroll-area.spec.md「鍵盤捲動」列的那幾個鍵;一下 40px = 瀏覽器方向鍵捲動的量) */
+const NAMES_SCROLL_KEYS: Record<string, ((view: HTMLElement) => number) | undefined> = {
+  ArrowDown: (view) => view.scrollTop + 40,
+  ArrowUp: (view) => view.scrollTop - 40,
+  PageDown: (view) => view.scrollTop + view.clientHeight,
+  PageUp: (view) => view.scrollTop - view.clientHeight,
+  Home: () => 0,
+  End: (view) => view.scrollHeight,
+}
+
 const OverflowIndicator = React.forwardRef<HTMLSpanElement, OverflowIndicatorProps>(
   function OverflowIndicator(
     { count, shape = 'circle', size = 'md', children, className, style, onContentMouseDown, contentId, ...props },
     ref,
   ) {
+    const namesRef = React.useRef<HTMLDivElement | null>(null)
     if (count <= 0) return null
+
+    // 焦點留在觸發點(hover-card.spec.md「A11y 預設」Focus:焦點一離開卡片就關),所以名單由觸發點的鍵盤捲,捲動區自己不當停點。
+    // 放得下時不攔,鍵照常交給外層(Combobox 的 ↓ 開選單)。
+    const scrollNames = (event: React.KeyboardEvent) => {
+      const view = namesRef.current?.querySelector<HTMLElement>('[data-radix-scroll-area-viewport]')
+      const scrollTopFor = NAMES_SCROLL_KEYS[event.key]
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+      if (!view || view.scrollHeight <= view.clientHeight + 1 || !scrollTopFor) return
+      event.preventDefault()
+      view.scrollTop = scrollTopFor(view)
+    }
 
     // a11y(2026-07-14 dim-6):拆 role="button" + aria-haspopup="dialog" —— trigger 無
     // activation 行為(無 Enter/Space handler,HoverCard 靠 hover/focus 自動開),宣告了
@@ -205,13 +228,16 @@ const OverflowIndicator = React.forwardRef<HTMLSpanElement, OverflowIndicatorPro
     // 兩 tier 皆非,遷移未對照 spec 表)— popup 可互動性由 close 緩衝保障,與 open tier 無關。
     return (
       <HoverCard openDelay={MOTION_DELAY_PLAIN_MS} closeDelay={MOTION_DELAY_CLOSE_MS}>
-        <HoverCardTrigger asChild>
+        <HoverCardTrigger asChild onKeyDown={scrollNames}>
           {trigger}
         </HoverCardTrigger>
         {/* 深色 tooltip 殼 = hover-card.tsx HOVER_CARD_TOOLTIP_SURFACE_CLASS(含 text-foreground:data-theme 只換變數不換已繼承的 color,
             2026-10-20 前只寫 data-theme → 淺色頁上清單是黑字配深底 1.92:1,獨立驗證 OV-02) */}
         <HoverCardContent id={contentId} className={HOVER_CARD_TOOLTIP_SURFACE_CLASS} data-theme="dark" onMouseDown={onContentMouseDown}>
-          <ShrinkWrapList>{children}</ShrinkWrapList>
+          {/* 卡片高度被可用高夾住時在這裡捲(hover-card.spec.md「邊界案例 / 空值」);放得下時畫面不變 */}
+          <ScrollArea ref={namesRef} fillX viewportTabIndex={-1} className="min-h-0">
+            <ShrinkWrapList>{children}</ShrinkWrapList>
+          </ScrollArea>
         </HoverCardContent>
       </HoverCard>
     )

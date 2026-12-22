@@ -2,7 +2,7 @@ import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { RadioGroup, RadioGroupItem } from './radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { PropRow, Swatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { PropRow, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
@@ -89,11 +89,11 @@ const TokenValue = ({ value }: { value: string }) => (
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const Z = {
-  control: { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#2d6a9f' },
-  dot:     { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#8a6010' },
-  gap:     { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  label:   { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#6035a8' },
-  dim:     { text: '#d04040' },
+  control: ZONE_COLORS.blue,
+  dot:     ZONE_COLORS.amber,
+  gap:     ZONE_COLORS.lime,
+  label:   ZONE_COLORS.purple,
+  dim:     ZONE_COLORS.dim,
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -113,7 +113,7 @@ export const Overview = {
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-full px-3 py-2.5 gap-2">
               {[{ name: 'border', color: 'info' }, { name: 'dot (indicator)', color: 'warning' }].map((s) => (
                 <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color})` }}>{s.name}</span>
+                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
             <span className="text-[10px] text-fg-muted font-mono">rounded-full · grid place-content-center</span>
@@ -124,8 +124,8 @@ export const Overview = {
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
               {/* magenta 為 primitive(無 --magenta semantic token)→ 顯式 --color-magenta-{6,1,7}(ProgressBar 同款修法) */}
               {[
-                { name: 'control', border: 'var(--info)', bg: 'var(--info-subtle)', text: 'var(--info)' },
-                { name: 'label', border: 'var(--success)', bg: 'var(--success-subtle)', text: 'var(--success)' },
+                { name: 'control', border: 'var(--info)', bg: 'var(--info-subtle)', text: 'var(--info-text)' },
+                { name: 'label', border: 'var(--success)', bg: 'var(--success-subtle)', text: 'var(--success-text)' },
                 { name: 'description', border: 'var(--color-magenta-6)', bg: 'var(--color-magenta-1)', text: 'var(--color-magenta-7)' }, // @primitive-color-allow: 說明圖的標註框可以用原料色 → color.spec.md「消費規則」表「說明圖的標註框」那一列;不是元件的顏色(2026-12-22)
               ].map((s, i) => (
                 <span key={i} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
@@ -277,7 +277,7 @@ const InspectorInner = () => {
               ))}
             </div>
             <div className="flex items-center">
-              <div className="flex items-center overflow-hidden" style={{ height: 48, outline: `2px solid ${Z.dim.text}22` }}>
+              <div className="flex items-center overflow-hidden" style={{ height: 48, outline: `2px solid ${Z.dim.outline}` }}>
                 {/* Control zone */}
                 <div className="flex items-center justify-center shrink-0"
                   style={{ width: 48, height: 48, background: Z.control.bg, border: `1.5px dashed ${Z.control.border}` }}>

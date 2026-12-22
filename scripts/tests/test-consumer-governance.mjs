@@ -1975,6 +1975,8 @@ suite: try {
   const proposedReplay = proposedReplayManifest.ciReplay.find((entry) => (
     entry.event === 'PreToolUse'
     && entry.matcher.split('|').includes('Write')
+    // 有 contentAny 的 hook 只在檔案含那幾個字時才重播;鏡像裡沒有那種檔就一次都不跑,下面的替身等於沒驗到
+    && !entry.contentAny
   ))
   if (!proposedReplay) throw new Error('proposed replay fixture has no PreToolUse write hook')
   const proposedNative = (proposedReplayManifest.hooks[proposedReplay.event] || []).find((entry) => (

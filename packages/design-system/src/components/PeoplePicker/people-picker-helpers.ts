@@ -72,10 +72,10 @@ export function getPeoplePickerTagWrapperClass(selectedCount: number, besideInli
 // 2026-05-18 fix(per user directive:所有 avatar hover 都要 ProfileCard + avatar.spec.md
 // DS-wide canonical):dropdown menu items Avatar 必帶 hoverCard,跟 PersonDisplay / Tag
 // avatar 對齊。漏掉 = user 抓到 PeoplePicker 選單內 avatar 沒有 namecard。
-export function personToSelectOption(person: PersonValue): SelectOption {
+export function personToSelectOption(person: PersonValue, key: string = resolvePerson(person).name): SelectOption {
   const p = resolvePerson(person)
   return {
-    value: p.name,
+    value: key,
     label: p.name,
     avatar: { src: p.avatarUrl, alt: p.name, hoverCard: buildPersonProfileCard(p) },
     description: p.description,
@@ -85,6 +85,47 @@ export function personToSelectOption(person: PersonValue): SelectOption {
   }
 }
 
-export function findPerson(people: PersonValue[], name: string): PersonValue {
-  return people.find(p => resolvePerson(p).name === name) ?? name
+// ── 誰是誰 ──────────────────────────────────────────────────────────────────
+//
+// 兩邊都有 `id` 就比 `id`,否則比姓名(值可以只給姓名字串;people-picker.spec.md「邊界案例」同名)。
+export function isSamePerson(a: PersonValue, b: PersonValue): boolean {
+  const x = resolvePerson(a)
+  const y = resolvePerson(b)
+  return x.id && y.id ? x.id === y.id : x.name === y.name
+}
+
+/**
+ * 選單選項的識別值。平常就是姓名(表單送出、移除播報沿用);名單裡有兩位以上同名、`id` 不同的人時,那幾位改用 `id`,否則點第二位會選到第一位。
+ * `unlisted` = 已選但不在這次名單裡的人:選單沒有他們的列,Combobox / Select 只能把識別值當名稱念出來,所以姓名沒被占用就留姓名。
+ */
+export function indexPeople(listed: PersonValue[], unlisted: PersonValue[] = []) {
+  const idsByName = new Map<string, Set<string>>()
+  for (const { name, id } of listed.map(resolvePerson)) {
+    if (id) idsByName.set(name, (idsByName.get(name) ?? new Set()).add(id))
+  }
+  const byKey = new Map<string, PersonValue>()
+  const keyOf = (person: PersonValue): string => {
+    const { name, id } = resolvePerson(person)
+    return id && (idsByName.get(name)?.size ?? 0) > 1 ? id : name
+  }
+  for (const person of listed) if (!byKey.has(keyOf(person))) byKey.set(keyOf(person), person)
+  const unlistedKeys = unlisted.map((person) => {
+    const { name, id } = resolvePerson(person)
+    const key = byKey.has(name) && id ? id : name
+    if (!byKey.has(key)) byKey.set(key, person)
+    return key
+  })
+  return {
+    /** 名單裡的人 → 識別值 */
+    keyOf,
+    /** 已選的值 → 識別值 */
+    keyOfValue(value: PersonValue): string {
+      const match = listed.find((person) => isSamePerson(person, value))
+      if (match) return keyOf(match)
+      const at = unlisted.findIndex((person) => isSamePerson(person, value))
+      return at >= 0 ? unlistedKeys[at] : resolvePerson(value).name
+    },
+    /** 識別值 → 人;找不到時就是那串字(值只給了姓名) */
+    personOf: (key: string): PersonValue => byKey.get(key) ?? key,
+  }
 }

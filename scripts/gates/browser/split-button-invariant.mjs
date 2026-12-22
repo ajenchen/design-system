@@ -15,14 +15,14 @@
  * @gate-contract
  *   保證: 分割按鈕四型的接縫(primary 空 1、其餘貼齊;secondary / tertiary 共用的那一條框只由一半畫,兩個主題都與外框同色;交接處直角、
  *         外側有圓角)、箭頭盒與箭頭鈕寬、四個尺寸、選單以整組為基準(起始邊、間距、最窄 = max(180, 整組寬))、往上疊的先後(滑過 < 聚焦 = 開著)、
- *         焦點框往內而且滑鼠停在另一半時四邊仍畫得出來、整組一起停用、直向容器裡不撐開、直排 ButtonGroup 裡撐滿,
+ *         焦點框往內而且滑鼠停在另一半時四邊仍畫得出來、整組一起停用(至少一組真的兩半都停)、直向容器裡不撐開、直排 ButtonGroup 裡撐滿,
  *         以及真鍵盤:兩個 Tab 停點、主鈕按 Enter 不開選單、箭頭按 Enter / ↓ 開選單且焦點到第一項、Esc 焦點回箭頭;
  *         放進 Toolbar:整條一個 Tab 停點、主鈕與箭頭鈕各是 ← → 的一格,放不下時整組收起、收起後從「⋯」點得到主動作。
  *   紅: 任一格不符 → 指名哪一則、哪一型、量到多少,exit 1。
  *   綠: 四型 × 量測全部相符。期望值從 icon-size.ts / overlay-geometry.ts / dropdown-menu.tsx 讀,不在這裡另寫一份。
  *   量法: 靜態站開 story,讀 getBoundingClientRect 與 computed style;接縫的顏色與焦點框讀畫面像素(焦點框的量法住 lib/ring-edge-probe.mjs)。
  *         無動畫,重複跑恆等。
- *         --selftest = 判定表(每種錯各自必紅)+ 真頁面注入錯誤(接縫留縫、外側直角、只停一半、主鈕開選單的屬性;框畫兩次、聚焦不往上疊、撐開)必紅。
+ *         --selftest = 判定表(每種錯各自必紅)+ 真頁面注入錯誤(接縫留縫、外側直角、只停一半、停用範例兩半都沒停、主鈕開選單的屬性;框畫兩次、聚焦不往上疊、撐開)必紅。
  *
  * Run: `node scripts/gates/browser/split-button-invariant.mjs [--static=<dir>] [--selftest]`
  */
@@ -88,6 +88,11 @@ export function judgeGroup(g, expected) {
   if (!g.arrowName) out.push(`${where} 箭頭鈕沒有名字`)
   if (g.disabled[0] !== g.disabled[1]) out.push(`${where} 只停了一半(主鈕 ${g.disabled[0]} / 箭頭 ${g.disabled[1]})`)
   return out
+}
+
+/** 純函式:走完的每一組 → 停用範例有沒有真的停用。judgeGroup 只比兩半一不一致,「兩半都沒停」要在這裡擋。 */
+export function judgeDisabledExample(groups) {
+  return groups.some((g) => g.disabled?.[0] && g.disabled[1]) ? [] : [`${groups.length} 組裡沒有一組是兩半都停用的(停用範例沒有停用,或那一則範例被拿掉了)`]
 }
 
 /** 純函式:每一半聚焦時的焦點框 → 不符的句子(另一半緊貼著,一律往內;主色底用白線那一條)。 */
@@ -301,13 +306,14 @@ async function readToolbar(page, origin) {
 const STATIC_STORIES = ['設計規格--overview', '設計規格--size-matrix', '設計規格--state-behavior']
 
 async function check(page, origin, expected, { inject = null } = {}) {
-  const failures = [], seen = new Set()
+  const failures = [], seen = new Set(), measured = []
   for (const id of STATIC_STORIES) {
     await open(page, origin, id)
     if (inject) await page.evaluate(inject)
-    for (const g of await page.evaluate(readGroups, id.split('--')[1])) { failures.push(...judgeGroup(g, expected)); seen.add(g.size ? `${g.variant}-${g.size}` : g.variant) }
+    for (const g of await page.evaluate(readGroups, id.split('--')[1])) { failures.push(...judgeGroup(g, expected)); measured.push(g); seen.add(g.size ? `${g.variant}-${g.size}` : g.variant) }
   }
   for (const need of ['primary', 'secondary', 'tertiary', 'text', 'tertiary-xs', 'tertiary-lg', 'text-xs', 'text-lg']) if (!seen.has(need)) failures.push(`${INSTRUMENT_FAIL_MARKER}:範例裡找不到 ${need}`)
+  failures.push(...judgeDisabledExample(measured))
   if (inject) return { failures, seen: seen.size }
 
   // 滑過的那一半往上疊;直排撐滿、箭頭照舊(state-behavior 還開著;停用的那一組有原因 → aria-disabled,不會往上疊,要排除)
@@ -382,6 +388,7 @@ function selftestTable(expected) {
     ['接縫', judgeGroup({ ...ok, seam: 0 }, expected), 1], ['交接處圓角', judgeGroup({ ...ok, innerRadius: [6, 6, 0, 0] }, expected), 1], ['外側直角', judgeGroup({ ...ok, outerRadius: [0, 0, 6, 6] }, expected), 1],
     ['箭頭盒', judgeGroup({ ...ok, icon: 16 }, expected), 1], ['只有圖示的箭頭鈕太寬', judgeGroup({ ...text, arrowW: 32 }, expected), 1], ['有字的箭頭鈕不方', judgeGroup({ ...ok, arrowW: 20 }, expected), 1],
     ['箭頭線粗', judgeGroup({ ...ok, stroke: 2 }, expected), 1], ['主鈕帶選單屬性', judgeGroup({ ...ok, mainPopup: 'menu' }, expected), 1], ['箭頭沒名字', judgeGroup({ ...ok, arrowName: '' }, expected), 1], ['只停一半', judgeGroup({ ...ok, disabled: [false, true] }, expected), 1],
+    ['停用範例兩半都停', judgeDisabledExample([ok, { ...ok, disabled: [true, true] }]), 0], ['停用範例兩半都沒停', judgeDisabledExample([ok, ok]), 1], ['只有停一半的不算停用範例', judgeDisabledExample([{ ...ok, disabled: [true, false] }, { ...ok, disabled: [false, true] }]), 1],
     ['選單對齊箭頭鈕', judgeMenu({ ...menu, left: 90 }, expected), 1], ['選單太窄', judgeMenu({ ...menu, groupWidth: 260 }, expected), 1], ['選單間距', judgeMenu({ ...menu, top: 40 }, expected), 1], ['沒往上疊', judgeMenu({ ...menu, arrowZ: 0 }, expected), 1], ['選單沒開', judgeMenu(null, expected), 1],
     ['好的焦點框', judgeFocusRing([{ variant: 'primary', half: '主鈕', style: 'solid', offset: expected.ring.emphasis }, { variant: 'text', half: '箭頭鈕', style: 'solid', offset: expected.ring.inset }], expected), 0],
     ['焦點框往外', judgeFocusRing([{ variant: 'secondary', half: '主鈕', style: 'solid', offset: 2 }], expected), 1], ['主色底用藍線', judgeFocusRing([{ variant: 'primary', half: '主鈕', style: 'solid', offset: expected.ring.inset }], expected), 1], ['沒有焦點框', judgeFocusRing([{ variant: 'text', half: '主鈕', style: 'none', offset: expected.ring.inset }], expected), 1],
@@ -394,6 +401,7 @@ const INJECT = {
   '交接處': () => { for (const g of document.querySelectorAll('[data-split-button]')) g.style.gap = '4px' },
   '外側沒有': () => { for (const b of document.querySelectorAll('[data-split-button] > button')) b.style.borderRadius = '0' },
   '只停了一半': () => { for (const g of document.querySelectorAll('[data-split-button]')) { const b = g.querySelector('button'); b.removeAttribute('aria-disabled'); b.disabled = false; g.querySelectorAll('button')[1].disabled = true } },
+  '兩半都停用的': () => { for (const b of document.querySelectorAll('[data-split-button] > button')) { b.removeAttribute('aria-disabled'); b.disabled = false } },
   '主鈕帶了選單屬性': () => { for (const g of document.querySelectorAll('[data-split-button]')) g.querySelector('button').setAttribute('aria-haspopup', 'menu') },
 }
 

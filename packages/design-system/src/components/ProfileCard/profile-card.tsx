@@ -169,6 +169,8 @@ export const NAMECARD_DEFAULT_FIELD_KEYS = ['id', 'employeeNumber'] as const
 type ProfileCardDefaultFieldKey = typeof NAMECARD_DEFAULT_FIELD_KEYS[number]
 
 const FIELD_PLACEHOLDER = '-'
+/** 缺值 = 沒給、null 或空字串(狀態訊息、預設欄、consumer 欄位、開發期警告同一個判斷) */
+const isMissingFieldValue = (value: React.ReactNode) => value == null || value === ''
 
 export interface ProfileCardProps extends React.HTMLAttributes<HTMLDivElement> {
   name: string
@@ -258,12 +260,9 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
       const shownKeys = NAMECARD_DEFAULT_FIELD_KEYS.filter((key) => !consumerLabels.has(fieldLabel[key]))
       const defaults = shownKeys.map((key) => ({
         label: fieldLabel[key],
-        value: defaultFieldValues?.[key] ?? FIELD_PLACEHOLDER,
+        value: isMissingFieldValue(defaultFieldValues?.[key]) ? FIELD_PLACEHOLDER : defaultFieldValues?.[key],
       }))
-      const missing = shownKeys.filter((key) => {
-        const value = defaultFieldValues?.[key]
-        return value == null || value === ''
-      })
+      const missing = shownKeys.filter((key) => isMissingFieldValue(defaultFieldValues?.[key]))
       return { allFields: fields && fields.length > 0 ? [...defaults, ...fields] : defaults, missingDefaultKeys: missing }
     }, [defaultFieldValues, fields, idLabel, employeeNumberLabel])
 
@@ -365,7 +364,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
                   message 是一組;沒 status 就沒 status message)。缺 statusMessage 顯 placeholder。 */}
               <DescriptionList>
                 <DescriptionItem label={labels.statusMessage}>
-                  {statusMessage ?? <span className="text-foreground">{FIELD_PLACEHOLDER}</span>}
+                  {isMissingFieldValue(statusMessage) ? <span className="text-foreground">{FIELD_PLACEHOLDER}</span> : statusMessage}
                 </DescriptionItem>
               </DescriptionList>
             </div>
@@ -381,7 +380,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
             <DescriptionList cols={2}>
               {allFields.map((f) => (
                 <DescriptionItem key={f.label} label={f.label}>
-                  {f.value === FIELD_PLACEHOLDER
+                  {f.value === FIELD_PLACEHOLDER || isMissingFieldValue(f.value)
                     ? <span className="text-foreground">{FIELD_PLACEHOLDER}</span>
                     : <span className="break-words">{f.value}</span>}
                 </DescriptionItem>

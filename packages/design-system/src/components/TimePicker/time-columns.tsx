@@ -26,6 +26,7 @@
 import * as React from 'react'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { smoothUnlessReduced } from '@/design-system/lib/scroll-behavior'
 import { cn } from '@/lib/utils'
 import {
   clockHourLabel,
@@ -86,6 +87,45 @@ function buildRange(max: number, step: number): number[] {
   return arr
 }
 
+/** 「此刻」的分 / 秒對齊步進;進位到 60 時退回最後一格(不跨小時),值才一定落在欄裡列出來的那一格 */
+export function alignTimeToStep(raw: number, step: number): number {
+  const rounded = Math.round(raw / step) * step
+  return rounded > 59 ? Math.floor(59 / step) * step : rounded
+}
+
+/** 現在的時刻,對齊步進;沒有秒欄時秒 = 0(TimePicker 與 DatePicker showTime 的「此刻」同一支) */
+export function nowTimeParts(now: Date, { minuteStep, secondStep, showSeconds }: { minuteStep: TimeStep; secondStep: TimeStep; showSeconds: boolean }): TimeParts {
+  return {
+    hours: now.getHours(),
+    minutes: alignTimeToStep(now.getMinutes(), minuteStep),
+    seconds: showSeconds ? alignTimeToStep(now.getSeconds(), secondStep) : 0,
+  }
+}
+
+/** 這個時刻是不是不可選(停用清單依這個時刻自己算;沒有秒欄時不看秒) */
+export function isTimeDisabled(parts: TimeParts, disabledAt: (parts: TimeParts) => TimeColumnsDisabled, showSeconds: boolean): boolean {
+  const off = disabledAt(parts)
+  return Boolean(off.hours?.includes(parts.hours) || off.minutes?.includes(parts.minutes) || (showSeconds && off.seconds?.includes(parts.seconds)))
+}
+
+/**
+ * 把時刻落到可選的格子:時 → 分 → 秒,停用的那一欄改成第一個可選的(停用清單隨前一欄重算;同切上下午「改選第一個可選的時」)。
+ * 沒動到停用的就原樣;整欄都停用 = null(沒有可選的時刻,呼叫端不寫值)。
+ */
+export function toEnabledTime(
+  parts: TimeParts,
+  disabledAt: (parts: TimeParts) => TimeColumnsDisabled,
+  { minuteStep, secondStep, showSeconds }: { minuteStep: TimeStep; secondStep: TimeStep; showSeconds: boolean },
+): TimeParts | null {
+  const pick = (current: number, values: number[], off: number[] | undefined) =>
+    off?.includes(current) ? (values.find((v) => !off.includes(v)) ?? current) : current
+  let next = { ...parts }
+  next = { ...next, hours: pick(next.hours, buildRange(24, 1), disabledAt(next).hours) }
+  next = { ...next, minutes: pick(next.minutes, buildRange(60, minuteStep), disabledAt(next).minutes) }
+  if (showSeconds) next = { ...next, seconds: pick(next.seconds, buildRange(60, secondStep), disabledAt(next).seconds) }
+  return isTimeDisabled(next, disabledAt, showSeconds) ? null : next
+}
+
 /** 欄內數字一律兩位數(時 / 分 / 秒;12 小時制的時欄也是 12、01…11) */
 const pad2 = (v: number) => String(v).padStart(2, '0')
 
@@ -132,7 +172,7 @@ function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivide
     if (idx < 0) return
     const item = list.children[idx] as HTMLElement | undefined
     if (!item) return
-    item.scrollIntoView({ block: 'center', behavior: isFirstRunRef.current ? 'auto' : 'smooth' })
+    item.scrollIntoView({ block: 'center', behavior: isFirstRunRef.current ? 'auto' : smoothUnlessReduced() })
     isFirstRunRef.current = false
   }, [values, selected])
 
@@ -144,17 +184,15 @@ function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivide
   // WAI-ARIA listbox keyboard pattern:ArrowUp/Down 切 option / Home / End 跳邊界。
   // Tab 跳離 listbox(走預設行為,不 stopPropagation)。
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const idx = values.indexOf(selected)
+    // 比數值、不比格子的位置:目前的值可能不在步進上(分 = 37、步進 15),↓ 要到 45、↑ 到 30(欄內的值一律由小到大)
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      const next = values.find((_, i) => i > idx && !disabledSet?.has(values[i])) ?? values[idx]
-      onSelect(next)
+      const next = values.find((v) => v > selected && !disabledSet?.has(v))
+      if (next !== undefined) onSelect(next)
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
-      // 反向找第一個 enabled
-      let i = idx - 1
-      while (i >= 0 && disabledSet?.has(values[i])) i--
-      if (i >= 0) onSelect(values[i])
+      const previous = [...values].reverse().find((v) => v < selected && !disabledSet?.has(v))
+      if (previous !== undefined) onSelect(previous)
     } else if (e.key === 'Home') {
       e.preventDefault()
       const first = values.find((v) => !disabledSet?.has(v))

@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名 「- ReactNode 插槽判「有沒有東西要畫」(要不要包容器 / 分隔線 / 預留空間 / 換版面模式)一律 `hasSlotContent`(`packages/design-system/src/lib/slot-content.ts`):`null` / `undefined` / `false` 都算沒有,`badge={n > 0 && <Badge/>}` 傳 false 的 DOM = 沒傳;不另寫只跟 `null` 或 `undefined` 比的判斷(閘 `scripts/tests/test-slot-content-false.mjs`(DS repo 專用;消費端寫自己的元件時同樣用 `hasSlotContent` 判);BL-766)」
+ * @implements packages/design-system/src/components/Carousel/carousel.spec.md#邊界狀態 「- **條件渲染的圖**(`{cond && <CarouselItem>}`):沒畫出來的不算進「第 N 張,共 M 張」;用 Fragment 包起來的逐張算(同 Steps)。」
+ * @implements packages/design-system/src/components/Steps/steps.spec.md#邊界案例 「- **條件渲染的步驟**(`{cond && <StepItem>}`):沒畫出來的不佔序號、不算進總數,最後一個畫出來的步驟後面沒有連接線;用 Fragment 包起來的步驟逐一算(同 Tabs、Toolbar 攤平子項)。」
+ * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#邊界案例 「**Info fields 缺值**:default fields 永遠 render,缺資料(沒給、`null` 或空字串;consumer `fields` 的值同一個判斷)顯半形 `-` placeholder(`text-foreground`——對齊 DS 空值顯示 canonical:不可編輯供檢視的空值同 readonly 值色;section 結構不收合);consumer `fields` label 撞 default 時 consumer 值 win(dedup canonical,詳 `profile-card.tsx`)」
  * @gate-contract
  *   保證: DS 元件判「這個位置有沒有東西要畫」時,傳 `false` 跟沒傳一樣(`packages/design-system/src/lib/slot-content.ts` hasSlotContent;
  *         BL-766,0.1.0-beta.168;同一個判準 BL-370 規格核對必修 2 在 menu-item.tsx 先立)。
@@ -10,13 +13,16 @@
  *             AppShell 右側面板標頭 actions、行事曆來源列 actions、Command 的 shortcut、Checkbox / Switch / RadioGroup 的 label、
  *             Switch 的 description、MenuItem 的 tag、DropdownMenuItem 的 badge / tag、SelectMenu 的 footer、思考過程的 currentStep、
  *             AppShell 的 agent 與右側面板 footer;另有一格「真的有東西」的對照(badge 傳 <span>)必須跟不傳不同 —— 量具看得到差別。
+ *             Steps / Carousel 的條件步驟、條件圖片同樣逐字相同(序號與總數不數空位;包在 Fragment 裡的攤平來數)。
  *         (B) 型別掃描:DS 原始碼(不含範例)裡每一個 `x != null` / `x !== undefined` / `x == null` / `x === undefined`,
  *             x 的型別同時可以是 `false` 與 ReactElement(= ReactNode 位置)的,只准三種:同一串 && / || 裡同一個 x 也排掉了 false / boolean;
  *             呼叫 hasSlotContent;或列在本檔 ALLOW 表(每格寫為什麼不是「要不要畫這個位置」)。新寫一個沒排掉 false 的 → 紅並指名 檔:行。
  *         (C) DS 轉交 consumer 的 ref 只有一份寫法(`lib/compose-refs.ts`,BL-295):consumer 的 callback ref 回傳清理函式(React 19)時,拿掉元素
  *             呼叫清理函式、不再給 null,DS 自己那份 ref 照樣收 null;沒有清理函式時照舊收 null。手寫轉交由 eslint.config.mjs 擋(check:react-hooks)。
  *   紅: 對照組 —— 把 hasSlotContent 改回 `node != null`(突變 SELFTEST_MUTANT)時 (A) 的 badge / label / 插槽格逐一紅;
+ *       Steps / Carousel 改回「連空位一起數」(COUNT_MUTANT)時它們那幾格逐一紅;
  *       (B) 在掃描輸入多塞一行 `badge != null` 的假檔必紅;ALLOW 裡有一格在原始碼找不到(行被改掉了)→ 紅(表不准放著過期)。
+ *       ProfileCard 不把空字串當缺值(FIELD_MUTANT)時它那幾格逐一紅;
  *   綠: node --test 全過。純靜態(esbuild + react-dom/server、TypeScript 型別檢查),不開瀏覽器、不讀時間。
  *   不涵蓋: Tabs 的 endContent={false}(DOM 刻意跟不傳不同,理由在 ALLOW 表);浮層的 Portal 與右側面板的寬在靜態渲染下用替身(render-in-place),真實位置與寬由瀏覽器閘量。
  */
@@ -57,6 +63,9 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { AgentThinking } from '@/design-system/components/AgentPanel/agent-panel'
 import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app-shell'
+import { Steps, StepItem, StepLabel } from '@/design-system/components/Steps/steps'
+import { Carousel, CarouselContent, CarouselItem } from '@/design-system/components/Carousel/carousel'
+import { ProfileCard } from '@/design-system/components/ProfileCard/profile-card'
 
 const wrap = (el) => <TooltipProvider>{el}</TooltipProvider>
 const html = (el) => { try { return renderToStaticMarkup(wrap(el)) } catch (e) { return 'RENDER_ERROR ' + (e && e.message) } }
@@ -67,6 +76,11 @@ const select = (props) => <SelectMenu open onOpenChange={noop} searchable aria-l
 const shell = (props) => <AppShell mainMinWidth={600} {...props}><p>議題清單</p></AppShell>
 const aside = (props) => <AppShellAside title="議題詳情" {...props}><p>付款頁在 Safari 白畫面</p></AppShellAside>
 const FILES = [{ id: 'f1', name: '2026 Q4 營收報告.pdf', size: 1048576, status: 'completed' }]
+const step = (value, label) => <StepItem key={value} value={value}><StepLabel>{label}</StepLabel></StepItem>
+const INFO = step('info', '基本資料'), ACCOUNT = step('account', '帳號設定'), REVIEW = step('review', '確認並送出')
+const steps = (orientation, ...children) => <Steps orientation={orientation} value="account" completedValues={['info']}>{children}</Steps>
+const slide = (name) => <CarouselItem key={name}>{name}</CarouselItem>
+const slides = (...children) => <Carousel aria-label="商品照片"><CarouselContent>{children}</CarouselContent></Carousel>
 // 每格:[名字, 不傳, 傳 false]
 const CASES = [
   ['Button badge', <Button>匯出</Button>, <Button badge={false}>匯出</Button>],
@@ -99,6 +113,17 @@ const CASES = [
   ['DropdownMenuItem tag', menu(<DropdownMenuItem description="指派給我的" descriptionLineEndContent={<span>3 筆</span>}>收件匣</DropdownMenuItem>), menu(<DropdownMenuItem description="指派給我的" descriptionLineEndContent={<span>3 筆</span>} tag={false}>收件匣</DropdownMenuItem>)],
   ['SelectMenu footer', select({}), select({ footer: false })],
   ['AgentPanel 思考過程 currentStep', <AgentThinking open thinking steps={[<span key="1">已讀取 48 筆待辦</span>]} />, <AgentThinking open thinking steps={[<span key="1">已讀取 48 筆待辦</span>]} currentStep={false} />],
+  ...['vertical', 'horizontal'].flatMap((o) => [
+    ['Steps ' + o + ' 中間的條件步驟', steps(o, INFO, ACCOUNT, REVIEW), steps(o, INFO, false, ACCOUNT, null, REVIEW)],
+    ['Steps ' + o + ' 最後的條件步驟', steps(o, INFO, ACCOUNT, REVIEW), steps(o, INFO, ACCOUNT, REVIEW, false)],
+    ['Steps ' + o + ' Fragment 包兩步', steps(o, INFO, ACCOUNT, REVIEW), steps(o, INFO, <React.Fragment key="f">{ACCOUNT}{false}{REVIEW}</React.Fragment>)],
+  ]),
+  ['Carousel 條件圖片', slides(slide('正面'), slide('背面')), slides(slide('正面'), false, slide('背面'), null)],
+  ['Carousel Fragment 包兩張', slides(slide('正面'), slide('背面')), slides(<React.Fragment key="f">{slide('正面')}{slide('背面')}</React.Fragment>)],
+  // 同一件事的另一種空值:空字串 / null 的欄位跟沒填一樣顯示占位(profile-card.spec.md「Info fields 缺值」)
+  ['ProfileCard 預設欄位空字串', <ProfileCard name="Alice Chen" />, <ProfileCard name="Alice Chen" defaultFieldValues={{ employeeNumber: '' }} />],
+  ['ProfileCard 狀態訊息空字串', <ProfileCard name="Alice Chen" status="busy" />, <ProfileCard name="Alice Chen" status="busy" statusMessage="" />],
+  ...[['空字串', ''], ['null', null]].map(([n, v]) => ['ProfileCard 產品欄位 ' + n, <ProfileCard name="Alice Chen" fields={[{ label: '分機', value: '-' }]} />, <ProfileCard name="Alice Chen" fields={[{ label: '分機', value: v }]} />]),
   ['AppShell agent', shell({}), shell({ agent: false })],
   ['AppShell 右側面板 footer', shell({ aside: aside({}) }), shell({ aside: aside({ footer: false }) })],
 ]
@@ -107,6 +132,7 @@ const SENSE = ['Button badge 有東西', <Button>匯出</Button>, <Button badge=
 // 浮層與面板那幾格真的畫出了內容(浮層沒展開 / 面板回 null 時,不傳與傳 false 當然相同 = 沒有眼睛)
 const VISIBLE = {
   'DropdownMenuItem badge': '搜尋', 'DropdownMenuItem tag': '收件匣', 'SelectMenu footer': '資安',
+  'Carousel 條件圖片': '共 2 張', 'Steps vertical 中間的條件步驟': '確認並送出',
   'AgentPanel 思考過程 currentStep': '已讀取 48 筆待辦', 'AppShell 右側面板 footer': '付款頁在 Safari 白畫面',
 }
 const out = { visible: VISIBLE, cases: CASES.map(([name, a, b]) => ({ name, absent: html(a), falsy: html(b) })), sense: { name: SENSE[0], absent: html(SENSE[1]), present: html(SENSE[2]) } }
@@ -116,6 +142,22 @@ export { out }
 /** hasSlotContent 改回 `node != null` 的突變(對照組):(A) 應該逐格紅 */
 export const SELFTEST_MUTANT = { file: 'packages/design-system/src/lib/slot-content.ts', from: 'return node != null && node !== false', to: 'return node != null' }
 
+/** Steps / Carousel 改回修前「React.Children.count 連空位、Fragment 當一個」的突變(對照組) */
+const RAW_CHILDREN = '{ const raw: React.ReactNode[] = []; React.Children.forEach(children, (child) => { raw.push(child) }); return raw }\nfunction flattenedForMutant(children: React.ReactNode): React.ReactNode[] {'
+export const COUNT_MUTANT = [
+  { filter: /Steps[\\/]steps\.tsx$/, swaps: [['function flattenSteps(children: React.ReactNode): React.ReactNode[] {', `function flattenSteps(children: React.ReactNode): React.ReactNode[] ${RAW_CHILDREN}`],
+    ['items.filter(child => React.isValidElement(child)).length', 'items.length'], ['        itemsWithIndex.push(child)\n', '        position += 1\n        itemsWithIndex.push(child)\n']] },
+  { filter: /Carousel[\\/]carousel\.tsx$/, swaps: [['function flattenSlides(children: React.ReactNode): React.ReactNode[] {', `function flattenSlides(children: React.ReactNode): React.ReactNode[] ${RAW_CHILDREN}`],
+    ['slides.filter((child) => React.isValidElement(child)).length', 'slides.length']] },
+]
+
+/** ProfileCard 改回修前「只有 null / undefined 才算缺、產品欄位不看」的突變(對照組) */
+export const FIELD_MUTANT = [
+  { filter: /ProfileCard[\\/]profile-card\.tsx$/, swaps: [["(value: React.ReactNode) => value == null || value === ''", '(value: React.ReactNode) => value == null'],
+    ['f.value === FIELD_PLACEHOLDER || isMissingFieldValue(f.value)', 'f.value === FIELD_PLACEHOLDER']] },
+]
+
+/** mutate:false = 現行;true = SELFTEST_MUTANT;'count' = COUNT_MUTANT;'field' = FIELD_MUTANT */
 export async function measure({ mutate = false } = {}) {
   mkdirSync(join(ROOT, 'scripts/.gate-bundles'), { recursive: true })
   // 浮層的 Portal 在靜態渲染下不畫(要 document):換成就地畫的 div;右側面板的寬要瀏覽器量,換成固定值。兩個替身都不碰被測的插槽判斷。
@@ -136,7 +178,21 @@ export async function measure({ mutate = false } = {}) {
       })
     },
   }
-  const plugins = mutate ? [inPlace, {
+  const swapMutant = {
+    name: 'swap-mutant',
+    setup(b) {
+      for (const { filter, swaps } of mutate === 'field' ? FIELD_MUTANT : COUNT_MUTANT) b.onLoad({ filter }, async (args) => {
+        const { readFileSync } = await import('node:fs')
+        let src = readFileSync(args.path, 'utf8')
+        for (const [from, to] of swaps) {
+          if (src.split(from).length !== 2) throw new Error(`突變點找不到(儀器失效):${args.path} 的「${from.trim()}」,更新 COUNT_MUTANT / FIELD_MUTANT`)
+          src = src.replace(from, () => to)
+        }
+        return { contents: src, loader: 'tsx' }
+      })
+    },
+  }
+  const plugins = mutate === 'count' || mutate === 'field' ? [inPlace, swapMutant] : mutate ? [inPlace, {
     name: 'slot-content-mutant',
     setup(b) {
       b.onLoad({ filter: /lib[\\/]slot-content\.ts$/ }, async (args) => {
@@ -147,7 +203,7 @@ export async function measure({ mutate = false } = {}) {
       })
     },
   }] : [inPlace]
-  const outName = mutate ? 'slot-content-false-probe-mutant.mjs' : 'slot-content-false-probe.mjs'
+  const outName = mutate === 'field' ? 'slot-content-false-probe-field-mutant.mjs' : mutate === 'count' ? 'slot-content-false-probe-count-mutant.mjs' : mutate ? 'slot-content-false-probe-mutant.mjs' : 'slot-content-false-probe.mjs'
   let built
   try {
     built = await build({
@@ -165,7 +221,7 @@ export async function measure({ mutate = false } = {}) {
   const foreign = foreignModulesInMeta(built.metafile, { cwd: ROOT })
   if (foreign.length) throw new Error(`前提不成立(儀器失效):探針打包進 repo 以外的 node_modules 檔 ${foreign.length} 個(例 ${foreign.slice(0, 3).join('、')})`)
   // import() 只准字面字串(scripts/.gate-bundles/README.md)
-  const mod = mutate ? await import('../.gate-bundles/slot-content-false-probe-mutant.mjs') : await import('../.gate-bundles/slot-content-false-probe.mjs')
+  const mod = mutate === 'field' ? await import('../.gate-bundles/slot-content-false-probe-field-mutant.mjs') : mutate === 'count' ? await import('../.gate-bundles/slot-content-false-probe-count-mutant.mjs') : mutate ? await import('../.gate-bundles/slot-content-false-probe-mutant.mjs') : await import('../.gate-bundles/slot-content-false-probe.mjs')
   if (!mod.out || !Array.isArray(mod.out.cases)) throw new Error('探針沒有輸出(儀器失效)')
   return JSON.parse(JSON.stringify(mod.out))
 }
@@ -285,6 +341,20 @@ if (isMain || process.env.NODE_TEST_CONTEXT) {
     }
     // FileUpload 那一格不經 hasSlotContent(isRenderableNode 先排掉),突變後仍綠;沒有說明 / 行尾操作的 MenuItem tag 不組行尾容器,突變後也不變(帶說明的那一格會紅)
     assert.ok(!red.has('FileUpload fileActions 回 false'), 'FileUpload 那一格不該受 hasSlotContent 突變影響')
+  })
+
+  test('(A) 對照組:Steps / Carousel 連空位一起數時,條件步驟與條件圖片那幾格逐一紅、其他格不變', async () => {
+    const out = await measure({ mutate: 'count' })
+    const expected = out.cases.map((c) => c.name).filter((name) => /^(Steps|Carousel) /.test(name))
+    assert.equal(expected.length, 8, `Steps / Carousel 的格數 ${expected.length}(應 8)`)
+    assert.deepEqual(caseProblems(out).filter((p) => p.problem === '傳 false 的 DOM 跟不傳不同').map((p) => p.name), expected)
+  })
+
+  test('(A) 對照組:ProfileCard 不把空字串當缺值時,那幾格逐一紅、其他格不變', async () => {
+    const out = await measure({ mutate: 'field' })
+    const expected = out.cases.map((c) => c.name).filter((name) => name.startsWith('ProfileCard '))
+    assert.equal(expected.length, 4, `ProfileCard 的格數 ${expected.length}(應 4)`)
+    assert.deepEqual(caseProblems(out).map((p) => p.name), expected)
   })
 
   test('(B) DS 原始碼的 ReactNode 位置都排掉 false(型別掃描)', () => {

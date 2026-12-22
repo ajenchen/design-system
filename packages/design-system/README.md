@@ -57,7 +57,7 @@ node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync("package.json
 3 行皆必要:
 1. `@import 'tailwindcss'` — Tailwind v4 entry
 2. `@import '@qijenchen/design-system/styles/tokens'` — DS token system(`@theme inline` + color / spacing / typography / radius)
-3. `@source '../node_modules/...'` — **不能省**。Tailwind v4 預設只掃 `src/**` 不掃 `node_modules`,沒這行 DS 元件內用的 `h-field-md` / `bg-primary-hover` 等 class 不會被產出 → 元件純文字無樣式。
+3. `@source '../node_modules/...'` — **不能省**。Tailwind v4 預設只掃 `src/**` 不掃 `node_modules`,沒這行 DS 元件內用的 `h-field-md` / `bg-primary-hover` 等 class 不會被產出 → 元件純文字無樣式。路徑從這個 CSS 檔的位置算到裝套件的 `node_modules`:上面是 CSS 在 `src/` 的單一 app;monorepo 的 `apps/<app>/src/globals.css` 要寫 `'../../../node_modules/…'`。
 
 > 為何不能合 1 行 preset?Tailwind v4 `@source` directive 在從 `node_modules` 來的 imported CSS 內不被正確 resolve(本 DS 試過 preset.css 失敗),consumer 必須 inline 寫 `@source` 在自己的 entry CSS。對齊 Material UI / Polaris / shadcn 慣例(各自 README 都要 consumer 寫 Tailwind config)。
 
@@ -178,7 +178,7 @@ Token `--font-sans` stack = `Roboto, -apple-system, BlinkMacSystemFont, "Segoe U
 
 | 症狀 | 原因 / 修法 |
 |---|---|
-| 元件 render 但**完全沒樣式** | 漏 `@source` directive(Tailwind v4 不掃 node_modules),補 globals.css `@source '../node_modules/@qijenchen/design-system/src/**/*.{js,ts,jsx,tsx}'`(與上方「Quick start」CSS entry 第 3 行同一條) |
+| 元件 render 但**完全沒樣式** | 漏 `@source` directive(Tailwind v4 不掃 node_modules),補 globals.css `@source '../node_modules/@qijenchen/design-system/src/**/*.{js,ts,jsx,tsx}'`(與上方「Quick start」CSS entry 第 3 行同一條;路徑依 CSS 檔位置調整) |
 | `Failed to resolve "./dist/globals.css"` | beta.6 以前 exports map bug(beta.7 起已修);改裝 beta.7 以後的確切版本(`npm install -E @qijenchen/design-system@<確切版本>`),不要用 `@beta` / `latest` 這類會移動的標籤 |
 | iconOnly Button 卡死 / warn | App root 缺 `<TooltipProvider>` |
 | Sidebar selection 行為怪 | 不用 `isActive={true}`,改用 `<SidebarProvider activeId={...}>` |

@@ -222,6 +222,17 @@ const stepsRootVariants = cva('list-none p-0 m-0', {
   defaultVariants: { orientation: 'vertical' },
 })
 
+/**
+ * 攤平成一步一個:條件渲染的 `false` / `null` 由 toArray 丟掉,Fragment 展開(同 Tabs `flattenTabTriggers`、Toolbar `flattenChildren`)——
+ * 序號與總數只數真的會畫出來的步驟。key 帶外層 Fragment 的,兩段 Fragment 才不會撞。
+ */
+function flattenSteps(children: React.ReactNode): React.ReactNode[] {
+  return React.Children.toArray(children).flatMap((child) =>
+    React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment
+      ? flattenSteps(child.props.children).map((inner) => (React.isValidElement(inner) ? React.cloneElement(inner, { key: `${child.key}/${inner.key}` }) : inner))
+      : [child])
+}
+
 export interface StepsProps
   extends Omit<React.HTMLAttributes<HTMLOListElement>, 'onChange' | 'defaultValue'>,
     VariantProps<typeof stepsRootVariants> {
@@ -273,9 +284,11 @@ const Steps = React.forwardRef<HTMLOListElement, StepsProps>(
       [isControlled, onValueChange],
     )
 
+    const items = React.useMemo(() => flattenSteps(children), [children])
+
     const childValues = React.useMemo(() => {
       const vals: string[] = []
-      React.Children.forEach(children, child => {
+      items.forEach(child => {
         if (
           React.isValidElement(child) &&
           typeof child.props === 'object' &&
@@ -286,14 +299,14 @@ const Steps = React.forwardRef<HTMLOListElement, StepsProps>(
         }
       })
       return vals
-    }, [children])
+    }, [items])
 
     const reachableValues = React.useMemo(
       () => computeReachableValues(childValues, completedValues),
       [childValues, completedValues],
     )
 
-    const stepCount = React.Children.count(children)
+    const stepCount = items.filter(child => React.isValidElement(child)).length
 
     const ctxValue = React.useMemo<StepsContextValue>(
       () => ({
@@ -312,21 +325,22 @@ const Steps = React.forwardRef<HTMLOListElement, StepsProps>(
     )
 
     // Interleave horizontal connectors between items
-    const count = stepCount
     const itemsWithIndex: React.ReactNode[] = []
+    let position = 0
 
-    React.Children.forEach(children, (child, index) => {
+    items.forEach((child) => {
       if (!React.isValidElement(child)) {
         itemsWithIndex.push(child)
         return
       }
-      const isLast = index === count - 1
+      position += 1
+      const isLast = position === stepCount
       const cloned = React.cloneElement(
         child as React.ReactElement<StepItemInjectedProps>,
         { __isLast: isLast },
       )
       itemsWithIndex.push(
-        <StepIndexContext.Provider key={`item-${index}`} value={index + 1}>
+        <StepIndexContext.Provider key={child.key} value={position}>
           {cloned}
         </StepIndexContext.Provider>,
       )

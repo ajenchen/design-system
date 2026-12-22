@@ -21,6 +21,7 @@ import { dispatchRelayedKey, markPointerGrab, useCursorMover } from "@/design-sy
 import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
 import { cursorStaysReleased, startUpFromLastOption, useCursorReleaseOnDisabledPointer } from "./command-pointer-release"
 import { syncCommandRows } from "./command-row-roles"
+import { CommandListContent, CommandSortsContext, commandFilter } from "./command-search"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { isOwnPointerTarget, keepFocusOnPointerPress } from "@/design-system/lib/pointer-press"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
@@ -327,6 +328,7 @@ const Command = React.forwardRef<
       <EmptyTextContext.Provider value={setEmptyText}>
         <CommandPrimitive
           ref={setRootRef}
+          filter={commandFilter}
           // 指標按在清單上不搬走 combobox 的焦點(見上方 keepComboboxFocusOnPointerPress);consumer 的 onMouseDown 先跑,擋了預設就不接
           onMouseDown={(event: React.MouseEvent<HTMLDivElement>) => {
             onMouseDown?.(event)
@@ -342,8 +344,8 @@ const Command = React.forwardRef<
           onPointerMoveCapture={release.onPointerMoveCapture}
           value={release.value}
           onValueChange={onValueChange}
-          // @focus-suppress A — 程式游標:SelectMenu 非搜尋模式把 DOM 焦點放在 cmdk 殼上
-          // (select-menu.tsx handleNonSearchableAutoFocus),cmdk 之後再把焦點搬到 [cmdk-list];
+          // @focus-suppress A — 程式游標:DOM 焦點可能在 cmdk 殼上
+          // (殼 tabIndex -1:按到清單的空白處、或 consumer 自己把焦點放上來);SelectMenu 非搜尋模式放在 [cmdk-list];
           // 承擔者:CommandItem 的 data-[selected=true]:focus-ring-inset(下方 CommandItem 的 cursorByKeyboard 分支;原寫行號 331 已過期)畫在游標項上。
           // 2026-09-10 實測:殼的框今天畫不出來(PopoverContent overflow-hidden 把 +2px 整條裁掉,
           // 逐像素 0),但 computed style 確實有 outline —— 殼一旦被放進不裁切的宿主就會現形,先抑制掉。
@@ -353,7 +355,7 @@ const Command = React.forwardRef<
           {...props}
         >
           {/* 同一份清單只用一種頭像大小(item-anatomy.spec.md「Avatar 尺寸選擇」;SelectMenu / PeoplePicker 經這裡) */}
-          <RowAvatarScope>{children}</RowAvatarScope>
+          <CommandSortsContext.Provider value={props.shouldFilter !== false}><RowAvatarScope>{children}</RowAvatarScope></CommandSortsContext.Provider>
           <CommandEmptyStatus text={emptyText ?? ''} />
         </CommandPrimitive>
       </EmptyTextContext.Provider>
@@ -471,7 +473,7 @@ interface CommandListProps extends React.ComponentPropsWithoutRef<typeof Command
 const CommandList = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.List>,
   CommandListProps
->(({ className, label: labelProp, maxHeight, ...props }, ref) => {
+>(({ className, label: labelProp, maxHeight, children, ...props }, ref) => {
   // DS 預設 listbox 名稱(cmdk 預設是英文 Suggestions):label prop → I18nProvider `command.listLabel` → 預設
   const { t } = useI18n()
   const label = labelProp ?? t('command', 'listLabel', '選項')
@@ -493,7 +495,7 @@ const CommandList = React.forwardRef<
     {/* @focus-suppress A — 同 Command 根:cmdk 1.1.1 在第一次方向鍵後把 DOM 焦點搬到 list
         (`document.getElementById(listId).focus()`),殼同樣不該畫框;承擔者:CommandItem 的
         data-[selected=true]:focus-ring-inset(下方 CommandItem 的 cursorByKeyboard 分支;原寫行號 331 已過期)。 */}
-    <CommandPrimitive.List ref={ref} label={label} className={cn("overflow-x-hidden outline-none", className)} {...props} />
+    <CommandPrimitive.List ref={ref} label={label} className={cn("overflow-x-hidden outline-none", className)} {...props}><CommandListContent>{children}</CommandListContent></CommandPrimitive.List>
   </ScrollArea>
   )
 })

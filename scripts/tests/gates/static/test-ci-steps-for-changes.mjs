@@ -86,7 +86,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { ARTIFACT_TRANSPORT, argProblems, buildReceipt, receiptPlacement, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut, FOREIGN_TREE_PROGRAM, readsOfLine, mergePointPlan, MERGE_POINT_REASON, MERGE_POINT_TO_CI, PACKAGE_TO_CI, SHELL_LINE, lineCrossKind, CROSS_KIND, MERGE_POINT_KINDS, ciOnlyEnvRefs, mergePointLinesOf, mergePointLineKey, mergePointPart, mergePointSteps, reapDeadTickets, baseRerunner, ticketOwnerAlive, ticketPid, isToolTicket, CHEAP_ONLY_WHY } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { addedFailureLines, ARTIFACT_TRANSPORT, argProblems, buildReceipt, receiptPlacement, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut, FOREIGN_TREE_PROGRAM, readsOfLine, mergePointPlan, MERGE_POINT_REASON, MERGE_POINT_TO_CI, PACKAGE_TO_CI, SHELL_LINE, lineCrossKind, CROSS_KIND, MERGE_POINT_KINDS, ciOnlyEnvRefs, mergePointLinesOf, mergePointLineKey, mergePointPart, mergePointSteps, reapDeadTickets, baseRerunner, ticketOwnerAlive, ticketPid, isToolTicket, CHEAP_ONLY_WHY } from '../../../gates/static/ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { classifyStep, GITHUB, LEDGER_FIELD, ledgerCiRound, LOCAL, localSamples, localSecondsProblems, measurementsOf, PLACEMENT_BLIND, PLACEMENT_LEDGER, PLACEMENT_UNMEASURED_KEY, placementCoverageProblems, placementFindings, receiptSeconds, stepKey, mergePointBudget, mergePointSelection, MERGE_POINT_BUDGET_MIN, MERGE_POINT_BUDGET_WINDOW, cheapStaticThreshold, cheapLineVerdict, cheapStaticSelection, fastestJobSeconds } from '../../../lib/check-placement.mjs'
 import { draftShapeProblems, SHARED_DRAFT_FILES } from '../../../gates/static/merge-point.mjs'
@@ -886,9 +886,24 @@ try {
     const schema = JSON.parse(readFileSync(join(ROOT, 'scripts/schemas/shared-drafts.schema.json'), 'utf8'))
     assert.ok(new Ajv2020({ strict: false }).compile({ ...schema.$defs.localChecks, $defs: schema.$defs })(receipt), '收據形狀跟草稿 schema 對不上')
     assert.equal(run(red, '✗ a.md:14 死指標\n✗ b.md:3 死指標\n')[0].status, 'FAIL', '這一包多弄紅一條竟然被基底的紅蓋掉')
+    // 只有標題帶 ✗、逐筆違規是縮排不帶記號(owner-claims-invariant 那一型):多一筆要紅,只是行號或筆數動不紅
+    const listed = commit('✗ 共 1 處\n  引用\n    a.md:12  指到空行\n')
+    assert.equal(run(listed, '✗ 共 2 處\n  引用\n    a.md:12  指到空行\n    b.md:3  指到空行\n')[0].status, 'FAIL', '縮排明細多一筆竟然被基底的紅蓋掉')
+    assert.equal(run(listed, '✗ 共 1 處\n  引用\n    a.md:14  指到空行\n')[0].status, 'BASE_RED', '同一筆只是行號動了')
     assert.equal(run(clean, '✗ a.md:12 死指標\n')[0].status, 'FAIL', '基底綠、這一包弄紅')
     assert.equal(run(red, '✗ a.md:12 死指標\n', 'cross')[0].status, 'FAIL', '改到的檔對應的檢查不問基底')
     assert.equal(sh('worktree', 'list').split('\n').length, 1, '基底 worktree 沒拆')
+  })
+  // 基底已紅不得蓋掉這一包新增的:待辦編號是身分、同形狀的行比數量;行號 / 筆數 / 暫存路徑不同照舊沿用
+  check('addedFailureLines:另一個待辦編號、同一檔多一處 → 算這一包多出的;只有行號、筆數、暫存路徑不同 → 不算', () => {
+    const red = '✗ BL-700 缺出處\n✗ a.mjs:12 死指標\n'
+    assert.deepEqual(addedFailureLines('✗ BL-700 缺出處\n✗ BL-701 缺出處\n✗ a.mjs:12 死指標\n', red), ['✗ BL-701 缺出處'])
+    assert.deepEqual(addedFailureLines('✗ BL-701 缺出處\n✗ a.mjs:12 死指標\n', red), ['✗ BL-701 缺出處'], '換成另一個編號也是新的')
+    assert.deepEqual(addedFailureLines(`${red}✗ a.mjs:88 死指標\n`, red), ['✗ a.mjs:88 死指標'], '同一檔多一處,指名多的那一行')
+    assert.deepEqual(addedFailureLines('✗ BL-700 缺出處\n✗ a.mjs:14 死指標\n', red), [], '行號位移')
+    assert.deepEqual(addedFailureLines('✗ 共 3 筆 FAIL\n', '✗ 共 2 筆 FAIL\n'), [], '筆數')
+    assert.deepEqual(addedFailureLines('✗ /work/repo/scripts/a.mjs:1 壞\n', '✗ /tmp/base-x/repo/scripts/a.mjs:9 壞\n'), [], '暫存路徑')
+    assert.deepEqual(addedFailureLines('✗ a.mjs:12 死指標\n', red), [], '這一包修好一條')
   })
   // 收據要驗同一份內容(BL-575;0.1.0-beta.166 install 第五趟收據跑在正在改檔的工作樹上、後段約 80 分鐘作廢):
   // 跑到一半內容變了 → 剩下的步驟不跑(SKIP 寫理由)、changedMidRun 指名第幾步;內容沒變 → 每步照跑(兩面)

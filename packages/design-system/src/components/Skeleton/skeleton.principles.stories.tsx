@@ -67,11 +67,11 @@ export const ShapeMatchRule: Story = {
         <ExampleGroup>
           {/* @layout-space-magic-ok: 頭像骨架 ↔ 文字區 = 載入後那一列的 prefix ↔ content,item-anatomy.spec.md「頁面列表（以 slot 零件組）」表「prefix ↔ content gap」12px(`gap-3`)(已發布同值) */}
           <div className="flex items-center gap-3 border border-border rounded-md p-[var(--layout-space-loose)] w-72">
-            <Skeleton className="h-10 w-10 rounded-full" />
-            {/* @layout-space-magic-ok: 骨架文字行之間 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(v0.1.0-beta.147 ec7466f5 同值) */}
-            <div className="flex flex-col gap-2 flex-1">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-3 w-48" />
+            <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
+            {/* 行高與行距同「載入完成」那張(兩行 text-body),資料出現時不移位 */}
+            <div className="flex flex-col gap-[var(--item-gap-label-desc-reading)] flex-1 min-w-0">
+              <div className="flex h-[1lh] items-center text-body"><Skeleton className="h-4 w-32" /></div>
+              <div className="flex h-[1lh] items-center text-body"><Skeleton className="h-3 w-full max-w-48" /></div>
             </div>
           </div>
           <ExampleCaption>載入中</ExampleCaption>

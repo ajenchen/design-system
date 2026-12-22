@@ -105,7 +105,7 @@ const ROW_COUNT_SLACK = 2
 const A7_SLOW_REDRAW_MS = 400
 // A7 快的一面每步位移 = 可視高度 + max(捲動方向緩衝, 這個列數) 列 + 1 列。判定只要求「≥ 可視高度 + 捲動方向緩衝」(進入門檻);
 // 上面 δ ≤ 0.39R 的推算是以每步 = 可視高度 + 21 列算的,捲動方向緩衝 2026-12-20 由 20 改回 10 之後若跟著縮成 + 11 列,要 δ ≤ 約 0.03R,
-// --selftest 的舊走法就造不出「先不畫」(實測:2026-12-20 對照組沒紅,`S2/runs/r4l10/overscan-selftest.log`)。所以步距固定回原本的大小。
+// --selftest 的舊走法就造不出「先不畫」(實測:2026-12-20 對照組沒紅,經過見 BL-709、commit f74859517)。所以步距固定回原本的大小。
 // @value-role: fixture — 造「快的一面」的輸入;比進入門檻大只會更確定進入,不放寬判定(每一步仍必須 outrun=1、lead=緩衝、trail=0)
 const A7_FAST_STEP_LEAD_ROWS = 20
 const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'

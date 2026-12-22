@@ -1,5 +1,12 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#畫布自適應(container resize reflow,2026-07-08 codify — 原只活在 code 註解) 「**Mode 追蹤**:`lastFitModeRef`(fit-page / fit-width / manual)— fit 請求與雙擊設定之;使用者自己改倍率一律打破為 manual —— wheel / pinch,以及由 shell 改的 ± 按鈕、倍率選單、輸入框打字、`+` `-` `0` 鍵(判法:`zoom` 變成的值不是 renderer 自己回報的那一個);一個 fit 請求只套用一次,換檔後新檔照「重 fit-page」,不沿用上一個檔的符合寬度;programmatic `centerView`/`setTransform` 期間以 flag 防誤標。」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#鍵盤支援 「**帶 `Ctrl` / `Cmd` / `Alt` 的組合不接手**:上表都是單鍵,組合鍵留給瀏覽器與應用程式(尋找、頁面縮放、上一頁;同 `ds-canonical/references/keyboard-model-canonical.md`「修飾鍵組合」列)。`Shift` 不在此列,多數鍵盤的 `+` 要按它。」
+ * @implements packages/design-system/src/components/Carousel/carousel.spec.md#A11y 預設 「**其他本來就用方向鍵的控件也不接手**:單選鈕、滑桿、分頁列、清單、表格、樹、數字調整、選單與下拉的觸發欄位(組合元件的判斷 = 同檔 `nestedCompositeOf`),以及從投影片開出來的浮層;帶 `Ctrl` / `Cmd` / `Alt` 的組合留給瀏覽器(閘:`scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` 原始碼段)。」
+ * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「**覆寫為其他 ratio**:consumer 直接包一層 `AspectRatio` primitive;ChartContainer 是它的直接子層時讓出 aspect-video、改成填滿那個比例框(中間再隔一層 `div` 就不會,高度由那一層決定):」
+ * @implements packages/design-system/src/components/Carousel/carousel.spec.md#減少動態 「系統設了「減少動態」時換張直接到位、不滑(箭頭、dots、方向鍵同一條;`motion.spec.md`)。」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「**滑鼠滾一格約 3%**(原 10% 在連續滾動時跳幅過大)」
  * 浮層快捷鍵的作用域必須限定在自己那一區(2026-09-08)
  *
  * FileViewer 的 window keydown 舊版只排除 input / textarea / contentEditable,其餘一律接手。
@@ -17,18 +24,324 @@
  * 讀起來像產品沒開檢視器;`--selftest` 下則印「這支閘是假綠」—— 兩個都指控錯對象(M37)。
  * 現在開不起來 = 儀器失效:點名 story、附同源 404、exit 2 —— 不是產品裁決,也不算對照組結果。
  *
- * Run: `node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs [--selftest]`(讀 `<cwd>/storybook-static`)
+ * 原始碼段(2026-12-22;DS 原始碼打包進空白頁,`scripts/lib/ds-source-rows.mjs`,不需要 storybook 建置):檔案與媒體元件「不搶不屬於自己的東西」——
+ *   FileViewer / Carousel 不接手帶修飾鍵的組合、Carousel 不搶投影片裡控件與浮層的方向鍵(carousel.spec.md「A11y 預設」)、
+ *   使用者自己改的倍率不被 resize 收回、「符合寬度」只套用一次(file-viewer.spec.md「ImageRenderer 規則」)、
+ *   FileUpload 收到產品的處理程式時內建行為照跑、Chart 直接包 AspectRatio 時照那個比例(chart.spec.md「覆寫為其他 ratio」)、
+ *   滾輪一格 ≤ 5%、減少動態下輪播換張直接到位(一般設定照滑)、
+ *   數字軸的值(含 0)當提示標題、沒有軸時不把第幾筆當標題。
+ *   --selftest 逐一把每個根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
+ *
+ * Run: `node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs [--selftest] [--source]`(讀 `<cwd>/storybook-static`;--source 只跑原始碼段)
  */
 import { join } from 'node:path'
+import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { motionRows, runSourceRows, traceMove } from '../../lib/ds-source-rows.mjs'
 import { launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+
+const SELFTEST = process.argv.includes('--selftest')
+
+// ── 原始碼段:檔案與媒體元件的按鍵、縮放與容器(FileViewer / Carousel / FileUpload / Chart)──────────────
+const MEDIA_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { BarChart, Bar, LineChart, Line, XAxis } from 'recharts'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
+import { Carousel, CarouselContent, CarouselItem } from '@/design-system/components/Carousel/carousel'
+import { Slider } from '@/design-system/components/Slider/slider'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
+import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/design-system/components/Chart/chart'
+
+const w = window as any
+w.__log = []
+const image = (id: string, name: string, size: string) => ({ id, name, url: 'https://media.example.com/' + size + '/' + id + '-' + (w.__n ?? 0) + '.svg', mimeType: 'image/svg+xml', size: 2048 })
+const viewer = () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', '1600x900'), image('b', '設備立面圖.svg', '1000x1600')]} aria-label="附件" />
+const slide = (label: string, child?: React.ReactNode) => <CarouselItem key={label}><p>{label}</p>{child}</CarouselItem>
+const carousel = (first: React.ReactNode, orientation: 'horizontal' | 'vertical' = 'horizontal') => (
+  <Carousel orientation={orientation} aria-label="設備巡檢" style={{ width: 400, margin: 60 }} setApi={(api: any) => { w.__api = api }}>
+    <CarouselContent style={{ height: 160 }}>{slide('巡檢項目', first)}{slide('照片')}{slide('簽核')}</CarouselContent>
+  </Carousel>
+)
+const radios = <div><label><input type="radio" name="result" value="ok" defaultChecked data-t="target" />正常</label><label><input type="radio" name="result" value="ng" />異常</label></div>
+const menu = <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-t="target">更多</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>複製</DropdownMenuItem><DropdownMenuItem>刪除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+const chart = <ChartContainer config={{ count: { label: '件數' } }} data-t="chart"><BarChart data={[{ m: '一月', count: 3 }]}><Bar dataKey="count" isAnimationActive={false} /></BarChart></ChartContainer>
+const yearly = [{ year: 0, name: '草創', count: 3 }, { year: 2024, name: '擴編', count: 5 }]
+const tip = (index: number) => <ChartTooltip defaultIndex={index} active isAnimationActive={false} content={<ChartTooltipContent />} />
+const titled = (node: any) => <div style={{ width: 400 }}><ChartContainer config={{ count: { label: '件數' } }}>{node}</ChartContainer></div>
+const log = (name: string) => () => { w.__log.push(name) }
+const CASES: Record<string, () => React.ReactNode> = {
+  viewer,
+  'carousel-button': () => carousel(<button type="button" data-t="target">查看</button>),
+  'carousel-radio': () => carousel(radios),
+  'carousel-range': () => carousel(<input type="range" defaultValue={50} data-t="target" aria-label="音量" />),
+  'carousel-slider': () => carousel(<Slider defaultValue={[50]} aria-label="音量" />),
+  'carousel-menu': () => carousel(menu, 'vertical'),
+  upload: () => <div style={{ width: 400 }}><FileUpload /></div>,
+  'upload-handlers': () => <div style={{ width: 400 }}><FileUpload onKeyDown={log('keydown')} onDragEnter={log('enter')} onDragLeave={log('leave')} onDragOver={log('over')} /></div>,
+  'chart-title-year': () => titled(<BarChart data={yearly}><XAxis dataKey="year" /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
+  'chart-title-zero': () => titled(<LineChart data={yearly}><XAxis dataKey="year" type="number" /><Line dataKey="count" isAnimationActive={false} />{tip(0)}</LineChart>),
+  'chart-title-text': () => titled(<BarChart data={yearly}><XAxis dataKey="name" /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
+  'chart-title-no-axis': () => titled(<BarChart data={yearly}><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
+  'chart-default': () => <div style={{ width: 400 }}>{chart}</div>,
+  'chart-square': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={1}>{chart}</AspectRatio></div>,
+  'chart-wide': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={4}>{chart}</AspectRatio></div>,
+}
+const root = createRoot(document.getElementById('root')!)
+w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; w.__log = []; root.render(<TooltipProvider key={w.__n}><div data-case={id}>{CASES[id]()}</div></TooltipProvider>) }
+root.render(<p data-harness-ready="">ready</p>)
+`
+
+/** 圖檔由網址裡的寬高現畫;每次 __show 換新網址 = 一定沒快取(#12 只在沒快取時發生) */
+const mediaPage = async (page) => { page.on('filechooser', () => {}); await page.route('https://media.example.com/**', (route) => {
+  const [w, h] = new URL(route.request().url()).pathname.split('/')[1].split('x')
+  return route.fulfill({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#888"/></svg>` })
+}) }
+
+const viewerState = (page) => page.evaluate(() => {
+  const dialog = document.querySelector('[role="dialog"]')
+  const img = [...dialog.querySelectorAll('img')].sort((a, b) => b.naturalWidth - a.naturalWidth)[0]
+  const r = img.getBoundingClientRect()
+  const pane = img.closest('.react-transform-wrapper').getBoundingClientRect()
+  return {
+    title: img.alt,
+    zoom: parseInt(dialog.querySelector('input').value, 10),
+    scale: Math.round(r.width / img.naturalWidth * 100), // 真的畫多大,要跟工具列的數字一樣
+    info: !!dialog.querySelector('textarea'),
+    fits: r.left >= pane.left - 1 && r.right <= pane.right + 1 && r.top >= pane.top - 1 && r.bottom <= pane.bottom + 1,
+    offX: Math.round((r.left + r.right) / 2 - (pane.left + pane.right) / 2),
+  }
+})
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+/** 等檢視器把圖載好、置中動畫(280ms 內)走完、連續兩次讀到同一個狀態 */
+async function viewerReady(page) {
+  await page.waitForFunction(() => [...document.querySelectorAll('.react-transform-wrapper img')].some((i) => i.complete && i.naturalWidth > 0), null, { timeout: 10_000 })
+    .catch(() => { throw new InstrumentError('檢視器的圖沒有載入') })
+  let last = null
+  for (let i = 0; i < 30; i++) {
+    await page.waitForTimeout(320)
+    const now = await viewerState(page)
+    if (last && same(now, last)) return now
+    last = now
+  }
+  throw new InstrumentError('檢視器的縮放一直沒有停')
+}
+const viewerPress = async (page, ...keys) => { for (const k of keys) { await page.keyboard.press(k); await viewerReady(page) } return viewerReady(page) }
+/** 送一個合成按鍵到目前焦點,回傳有沒有被接手(真的 Ctrl+F / Alt+← 會動到瀏覽器本身,不能真按) */
+const swallowed = (page, init) => page.evaluate((i) => {
+  const e = new KeyboardEvent('keydown', { ...i, bubbles: true, cancelable: true })
+  ;(document.activeElement ?? document.body).dispatchEvent(e)
+  return e.defaultPrevented
+}, init)
+const COMBOS = [
+  { key: 'f', ctrlKey: true }, { key: 'f', metaKey: true }, { key: '+', ctrlKey: true }, { key: '-', ctrlKey: true },
+  { key: '0', ctrlKey: true }, { key: 'i', metaKey: true }, { key: 'ArrowRight', altKey: true },
+]
+const slideIndex = (page) => page.evaluate(() => window.__api.selectedScrollSnap())
+const heights = (page) => page.evaluate(() => ({ box: document.querySelector('[data-t="box"]')?.getBoundingClientRect().height, chart: document.querySelector('[data-t="chart"]').getBoundingClientRect().height }))
+const dropzone = '[data-file-upload-owner]'
+const drag = (page, type) => page.evaluate(([sel, t]) => {
+  const e = new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: new DataTransfer() })
+  document.querySelector(sel).dispatchEvent(e)
+  return e.defaultPrevented
+}, [dropzone, type])
+const opensPicker = async (page) => {
+  await page.focus(dropzone)
+  // 攔截在 mediaPage 就先開好:現開的話 Playwright 的攔截指令會跟這次按鍵賽跑
+  const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then(() => true, () => false)
+  await page.keyboard.press('Enter')
+  return chooser
+}
+
+const titleRow = (id, what, want, control = false) => ({ id, group: 'chart', show: id, what, control, run: async ({ page }) => {
+  await page.waitForSelector('.recharts-tooltip-wrapper [role="status"]', { timeout: 5000 }).catch(() => { throw new InstrumentError(`${id}:提示沒有畫出來`) })
+  const title = await page.evaluate(() => document.querySelector('.recharts-tooltip-wrapper [role="status"] .font-medium')?.textContent ?? '(沒有標題)')
+  return [title === want, `標題「${title}」(應「${want}」)`]
+} })
+
+const MEDIA_ROWS = [
+  { id: 'viewer-combo', group: 'viewer', show: 'viewer', what: 'FileViewer:Ctrl / Cmd / Alt 組合鍵不接手、畫面不變', run: async ({ page }) => {
+    const before = await viewerReady(page)
+    const eaten = []
+    for (const c of COMBOS) if (await swallowed(page, c)) eaten.push(`${c.ctrlKey ? 'Ctrl' : c.metaKey ? 'Cmd' : 'Alt'}+${c.key}`)
+    const after = await viewerReady(page)
+    return [!eaten.length && same(before, after), `被接手 ${eaten.join('、') || '無'}`]
+  } },
+  { id: 'viewer-plain-keys', group: 'viewer', show: 'viewer', control: true, what: '對照:單鍵 + / F / I / → 照常', run: async ({ page }) => {
+    const a = await viewerReady(page)
+    const plus = await viewerPress(page, '+')
+    const fit = await viewerPress(page, 'f')
+    const info = await viewerPress(page, 'i')
+    const next = await viewerPress(page, 'ArrowRight')
+    return [plus.zoom > a.zoom && fit.zoom === a.zoom && info.info && next.title !== a.title, `${a.zoom}% → + ${plus.zoom}% → F ${fit.zoom}% → I ${info.info} → ${next.title}`]
+  } },
+  { id: 'viewer-key-zoom-info', group: 'viewer', show: 'viewer', what: '按 + 放大後開詳細資訊:倍率不變、中心還在中央', run: async ({ page }) => {
+    const zoomed = await viewerPress(page, '+', '+')
+    const after = await viewerPress(page, 'i')
+    return [after.info && after.zoom === zoomed.zoom && after.scale === after.zoom && Math.abs(after.offX) <= 2, `${zoomed.zoom}% → ${after.zoom}%(實際 ${after.scale}%),中心偏 ${after.offX}px`]
+  } },
+  { id: 'viewer-fast-zoom-info', group: 'viewer', show: 'viewer', what: '置中動畫還在跑就開詳細資訊:同上', run: async ({ page }) => {
+    const start = await viewerReady(page)
+    // 放大之後把頁面的時鐘放慢 10 倍再開面板:機器再忙,容器變窄也一定落在 200ms 的置中動畫半路
+    await page.evaluate(async () => {
+      const frames = (n) => new Promise((done) => { const step = () => (n-- > 0 ? requestAnimationFrame(step) : done()); step() })
+      const press = (key) => (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      const { getTime } = Date.prototype, { setTimeout: later } = window, t0 = Date.now()
+      Date.prototype.getTime = function () { return t0 + (getTime.call(this) - t0) / 10 }
+      window.setTimeout = (fn, ms = 0, ...args) => later(fn, ms * 10, ...args)
+      const pane = document.querySelector('.react-transform-wrapper'), width = pane.clientWidth
+      try {
+        for (const key of ['+', '+', 'i']) { press(key); await frames(3) }
+        for (let i = 0; i < 60 && pane.clientWidth === width; i++) await frames(1)
+        await frames(5)
+      } finally { Date.prototype.getTime = getTime; window.setTimeout = later }
+    })
+    const after = await viewerReady(page)
+    return [after.info && after.zoom > start.zoom && after.scale === after.zoom && Math.abs(after.offX) <= 2, `${start.zoom}% → ${after.zoom}%(實際 ${after.scale}%),中心偏 ${after.offX}px`]
+  } },
+  { id: 'viewer-zero-resize', group: 'viewer', show: 'viewer', what: '按 0 到 100% 後視窗變窄:仍是 100%', run: async ({ page }) => {
+    await viewerPress(page, '0')
+    await page.setViewportSize({ width: 1100, height: 760 })
+    const after = await viewerReady(page)
+    return [after.zoom === 100, `${after.zoom}%`]
+  } },
+  { id: 'viewer-fit-resize', group: 'viewer', show: 'viewer', control: true, what: '對照:沒動過倍率時視窗變窄 → 照新大小重新放好', run: async ({ page }) => {
+    const before = await viewerReady(page)
+    await page.setViewportSize({ width: 800, height: 700 })
+    const after = await viewerReady(page)
+    return [after.zoom < before.zoom && after.fits, `${before.zoom}% → ${after.zoom}%,整張可見 ${after.fits}`]
+  } },
+  { id: 'viewer-fit-width-next', group: 'viewer', show: 'viewer', what: '選過「符合寬度」再換檔:新檔整張可見', run: async ({ page }) => {
+    await viewerReady(page)
+    await page.click('[role="dialog"] button[aria-haspopup="menu"]')
+    await page.locator('[role="menuitem"]', { hasText: '寬度' }).click()
+    await viewerReady(page)
+    const next = await viewerPress(page, 'ArrowRight')
+    return [next.title.includes('立面圖') && next.fits, `${next.title} ${next.zoom}%,整張可見 ${next.fits}`]
+  } },
+  { id: 'viewer-fit-width', group: 'viewer', show: 'viewer', control: true, what: '對照:「符合寬度」本身有作用、同一檔再選一次也有', run: async ({ page }) => {
+    const portrait = await viewerPress(page, 'ArrowRight')
+    const pick = async () => { await page.click('[role="dialog"] button[aria-haspopup="menu"]'); await page.locator('[role="menuitem"]', { hasText: '寬度' }).click(); return viewerReady(page) }
+    const wide = await pick()
+    await viewerPress(page, 'f')
+    const again = await pick()
+    return [wide.zoom > portrait.zoom && again.zoom === wide.zoom, `${portrait.zoom}% → ${wide.zoom}% → ${again.zoom}%`]
+  } },
+  { id: 'viewer-wheel', group: 'wheel', show: 'viewer', what: '滑鼠滾輪一格放大 ≤ 5%,往回滾一格回到原位', run: async ({ page }) => {
+    const a = await viewerReady(page)
+    const pane = await page.locator('.react-transform-wrapper').first().boundingBox()
+    await page.mouse.move(pane.x + pane.width / 2, pane.y + pane.height / 2)
+    await page.mouse.wheel(0, -100); const up = await viewerReady(page)
+    await page.mouse.wheel(0, 100); const back = await viewerReady(page)
+    return [up.zoom > a.zoom && up.zoom - a.zoom <= 5 && up.scale === up.zoom && back.zoom === a.zoom, `${a.zoom}% → ${up.zoom}% → ${back.zoom}%`]
+  } },
+  ...motionRows({ id: 'carousel-motion', group: 'carousel-motion', show: 'carousel-button', what: '輪播換張', move: async ({ page }) => traceMove(page, '[data-case] [aria-roledescription="slide"]', 'left', () => page.evaluate(() => window.__api.scrollNext())) }),
+  { id: 'carousel-arrows', group: 'carousel', show: 'carousel-button', control: true, what: '對照:焦點在一般按鈕上按 → 換張', run: async ({ page, d }) => {
+    await d.focus('[data-t="target"]'); await d.press('ArrowRight')
+    const i = await slideIndex(page); return [i === 1, `第 ${i + 1} 張`]
+  } },
+  { id: 'carousel-combo', group: 'carousel', show: 'carousel-button', what: 'Alt+→ 不接手', run: async ({ page, d }) => {
+    await d.focus('[data-t="target"]')
+    const eaten = await swallowed(page, { key: 'ArrowRight', altKey: true }); await d.settle()
+    const i = await slideIndex(page); return [!eaten && i === 0, `被接手 ${eaten}、第 ${i + 1} 張`]
+  } },
+  { id: 'carousel-radio', group: 'carousel', show: 'carousel-radio', what: '投影片裡的單選鈕按 → 換選項、不換張', run: async ({ page, d }) => {
+    await d.focus('[data-t="target"]'); await d.press('ArrowRight')
+    const v = await page.evaluate(() => document.querySelector('input[type=radio]:checked').value); const i = await slideIndex(page)
+    return [v === 'ng' && i === 0, `選到 ${v}、第 ${i + 1} 張`]
+  } },
+  { id: 'carousel-range', group: 'carousel', show: 'carousel-range', what: '原生滑桿按 → 加一、不換張', run: async ({ page, d }) => {
+    await d.focus('[data-t="target"]'); await d.press('ArrowRight')
+    const v = await page.evaluate(() => document.querySelector('input[type=range]').value); const i = await slideIndex(page)
+    return [v === '51' && i === 0, `值 ${v}、第 ${i + 1} 張`]
+  } },
+  { id: 'carousel-slider', group: 'carousel', show: 'carousel-slider', what: 'DS 滑桿按 → 加一、不換張', run: async ({ page, d }) => {
+    await d.focus('[role="slider"]'); await d.press('ArrowRight')
+    const v = await page.getAttribute('[role="slider"]', 'aria-valuenow'); const i = await slideIndex(page)
+    return [v === '51' && i === 0, `值 ${v}、第 ${i + 1} 張`]
+  } },
+  { id: 'carousel-menu', group: 'carousel', show: 'carousel-menu', what: '直式輪播裡開的選單按 ↓ 走選單、不換張', run: async ({ page, d }) => {
+    await d.focus('[data-t="target"]'); await d.press('Enter')
+    const first = await page.evaluate(() => document.activeElement?.textContent)
+    await d.press('ArrowDown')
+    const second = await page.evaluate(() => document.activeElement?.textContent); const i = await slideIndex(page)
+    return [first === '複製' && second === '刪除' && i === 0, `${first} → ${second}、第 ${i + 1} 張`]
+  } },
+  { id: 'upload-keydown', group: 'upload', show: 'upload-handlers', what: '產品傳 onKeyDown 後 Enter 仍開選檔視窗,兩支都跑', run: async ({ page }) => {
+    const opened = await opensPicker(page); const log = await page.evaluate(() => window.__log)
+    return [opened && log.includes('keydown'), `開了 ${opened}、產品收到 ${log.join(',')}`]
+  } },
+  { id: 'upload-drag', group: 'upload', show: 'upload-handlers', what: '產品傳 onDrag* 後拖入仍高亮、拖出仍復原、dragover 仍擋瀏覽器預設', run: async ({ page, d }) => {
+    await drag(page, 'dragenter'); await d.settle(); const on = await page.getAttribute(dropzone, 'data-state')
+    const prevented = await drag(page, 'dragover')
+    await drag(page, 'dragleave'); await d.settle(); const off = await page.getAttribute(dropzone, 'data-state')
+    const log = await page.evaluate(() => window.__log)
+    return [on === 'drag-over' && off === 'idle' && prevented && ['enter', 'over', 'leave'].every((n) => log.includes(n)), `${on} → ${off}、dragover 擋下 ${prevented}、產品收到 ${log.join(',')}`]
+  } },
+  { id: 'upload-plain', group: 'upload', show: 'upload', control: true, what: '對照:沒傳處理程式時 Enter 開選檔視窗、拖入高亮', run: async ({ page, d }) => {
+    const opened = await opensPicker(page); await drag(page, 'dragenter'); await d.settle(); const on = await page.getAttribute(dropzone, 'data-state')
+    return [opened && on === 'drag-over', `開了 ${opened}、${on}`]
+  } },
+  { id: 'chart-square', group: 'chart', show: 'chart-square', what: '圖表直接包 AspectRatio 1:1:填滿比例框', run: async ({ page }) => {
+    const h = await heights(page); return [Math.abs(h.box - 400) < 1 && Math.abs(h.chart - h.box) < 1, `框 ${h.box}、圖 ${h.chart}`]
+  } },
+  { id: 'chart-wide', group: 'chart', show: 'chart-wide', what: '圖表直接包 AspectRatio 4:1:不溢出比例框', run: async ({ page }) => {
+    const h = await heights(page); return [Math.abs(h.box - 100) < 1 && Math.abs(h.chart - h.box) < 1, `框 ${h.box}、圖 ${h.chart}`]
+  } },
+  titleRow('chart-title-year', '數字軸(年份):提示標題是軸的值,不是系列名', '2024'),
+  titleRow('chart-title-zero', '數字軸的值是 0:照樣當標題', '0'),
+  titleRow('chart-title-text', '對照:文字軸', '擴編', true),
+  titleRow('chart-title-no-axis', '沒有軸:不把 Recharts 給的第幾筆當標題', '件數'),
+  { id: 'chart-default', group: 'chart', show: 'chart-default', control: true, what: '對照:沒包時維持 16:9', run: async ({ page }) => {
+    const h = await heights(page); return [Math.abs(h.chart - 225) < 1, `圖 ${h.chart}`]
+  } },
+]
+
+/** 每個突變 = 把一個根因還原成修前 */
+const VIEWER = 'components/FileViewer/file-viewer.tsx'
+const IMAGE = 'components/FileViewer/image-renderer.tsx'
+const CAROUSEL = 'components/Carousel/carousel.tsx'
+const UPLOAD = 'components/FileUpload/file-upload.tsx'
+const MEDIA_MUTANTS = [
+  { id: 'viewer-steals-combos', group: 'viewer', what: 'FileViewer 不看修飾鍵', file: VIEWER, red: ['viewer-combo'],
+    apply: (s) => replaceOnce(s, /if \(e\.ctrlKey \|\| e\.metaKey \|\| e\.altKey\) return\n/, '\n') },
+  { id: 'viewer-forgets-manual', group: 'viewer', what: '只有滾輪 / 捏合 / 雙擊算手動縮放', file: IMAGE, red: ['viewer-key-zoom-info', 'viewer-fast-zoom-info', 'viewer-zero-resize'],
+    apply: (s) => replaceOnce(s, /if \(zoom !== emittedZoomRef\.current\) lastFitModeRef\.current = 'manual'/, '') },
+  { id: 'viewer-resize-mid-center', group: 'viewer', what: '置中動畫沒停就照 resize 搬位置', file: IMAGE, red: ['viewer-fast-zoom-info'],
+    apply: (s) => replaceOnce(s, /if \(centeringRef\.current\) \{\s*centerOn/, 'if (false) {\n centerOn') },
+  { id: 'viewer-replays-fit', group: 'viewer', what: '換檔後把上一個檔的 fit 指令再跑一次', file: IMAGE, red: ['viewer-fit-width-next'],
+    apply: (s) => replaceOnce(s, / \|\| handledFitRef\.current === fitRequest\) return/, ') return') },
+  { id: 'viewer-wheel-coarse', group: 'wheel', what: '滾輪步進當成每格 3%(套件其實會乘上捲動量)', file: IMAGE, red: ['viewer-wheel'],
+    apply: (s) => replaceOnce(s, /wheel=\{\{ step: 0\.0003 \}\}/, 'wheel={{ step: 0.03 }}') },
+  { id: 'carousel-ignores-motion', group: 'carousel-motion', what: '輪播不看減少動態', file: CAROUSEL, red: ['carousel-motion'],
+    apply: (s) => replaceOnce(s, /, breakpoints: \{ \.\.\.opts\?\.breakpoints, [^\n]*duration: 0 \} \} \},/, ' },') },
+  { id: 'carousel-steals-arrows', group: 'carousel', what: '輪播只放過文字輸入', file: CAROUSEL, red: ['carousel-radio', 'carousel-range', 'carousel-slider', 'carousel-menu'],
+    apply: (s) => replaceOnce(s, /if \(ownsArrowKeys\([^\n]*\) return\n/, '\n') },
+  { id: 'carousel-steals-combos', group: 'carousel', what: '輪播不看修飾鍵', file: CAROUSEL, red: ['carousel-combo'],
+    apply: (s) => replaceOnce(s, /if \(e\.ctrlKey \|\| e\.metaKey \|\| e\.altKey\) return\n/, '\n') },
+  { id: 'upload-props-override', group: 'upload', what: '產品的處理程式蓋掉內建', file: UPLOAD, red: ['upload-keydown', 'upload-drag'],
+    apply: (s) => replaceOnce(s, /(\n {10}className,\n {8}\)\}\n {8}\{\.\.\.props\})/, '$1 {...Object.fromEntries(Object.entries({ onKeyDown, onDragEnter, onDragLeave, onDragOver }).filter(([, h]) => h))}') },
+  { id: 'chart-title-text-only', group: 'chart', what: '只有文字的 label 才當標題', file: 'components/Chart/chart.tsx', red: ['chart-title-year', 'chart-title-zero'],
+    apply: (s) => replaceOnce(s, /\|\| isNumericAxisLabel\(label, payload\)/, '') },
+  { id: 'chart-title-any-number', group: 'chart', what: '任何數字 label 都當標題', file: 'components/Chart/chart.tsx', red: ['chart-title-no-axis'],
+    apply: (s) => replaceOnce(s, /isNumericAxisLabel\(label, payload\)/, "typeof label === 'number'") },
+  { id: 'chart-title-drops-zero', group: 'chart', what: '0 被當成沒有標題', file: 'components/Chart/chart.tsx', red: ['chart-title-zero'],
+    apply: (s) => replaceOnce(s, /if \(value == null \|\| value === false \|\| value === ''\) return null/, 'if (!value) return null') },
+  { id: 'chart-keeps-video', group: 'chart', what: 'AspectRatio 裡仍鎖 16:9', file: 'components/Chart/chart.tsx', red: ['chart-square', 'chart-wide'],
+    apply: (s) => replaceOnce(s, /'\[\[data-radix-aspect-ratio-wrapper\]>\*>&\]:aspect-auto[^']*',/, '') },
+]
+const sourceExit = await runSourceRows({ name: 'overlay-shortcut-scope', harness: MEDIA_HARNESS, rows: MEDIA_ROWS, mutants: MEDIA_MUTANTS, selftest: SELFTEST, route: mediaPage })
+// --source:只跑原始碼段(不需要 storybook 建置)
+if (process.argv.includes('--source')) process.exit(sourceExit)
 
 const STATIC = join(process.cwd(), 'storybook-static')
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
 const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
 const report404 = () => { if (server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', ')) }
 
-const SELFTEST = process.argv.includes('--selftest')
 const out = []; let fail = 0
 const ck = (t, p, d = '') => { out.push(`${p ? '✓' : '✗'} ${t}${d ? ' | ' + d : ''}`); if (!p) fail++ }
 const STORY = 'design-system-components-fileviewer-展示--coexistence-contract'
@@ -133,9 +446,9 @@ if (SELFTEST) {
     ? '\n✓ selftest:不看焦點的 window 快捷鍵被 (A) 抓到,量具會紅'
     : `\n✗ selftest:種回舊 bug 卻沒被 (A) 抓到 —— 這支閘是假綠(總失敗 ${fail})`)
   if (!caught) report404()
-  process.exit(caught ? 0 : 1)
+  process.exit(caught ? sourceExit : 1)
 }
 
 console.log(fail ? `\n✗ ${fail} 項未通過` : '\n✓ 全部通過')
 if (fail) report404()
-process.exit(fail ? 1 : 0)
+process.exit(fail ? 1 : sourceExit)

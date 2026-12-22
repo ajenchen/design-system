@@ -1,4 +1,4 @@
-// @story-history: SelectionControl 是 isInternal primitive,被 Checkbox / RadioGroup 消費;本檔為 primitive 自家 Internal 結構文件,裸用 <SelectionItem control={...}> 為 API 展示豁免(consumer 仍走 wrapper 形態 <Checkbox icon>/<RadioGroupItem avatar>,spec「不准裸用」;2026-07-04 audit 判定);hasSizes 由 anatomy.stories.tsx SizeMatrix auto-compile owns size showcase(2026-05-15 F-migration);Default 由 WithPrefixIcon / PlanPicker 等真實 consumer 情境覆蓋。
+// @story-history: SelectionControl 是 isInternal primitive,被 Checkbox / RadioGroup 消費;本檔範例一律走公開 <Checkbox icon> / <Checkbox avatar> / <RadioGroupItem>(selection-item.spec.md「何時用 / 何時不用」),標籤自動接到控件;hasSizes 由 anatomy.stories.tsx SizeMatrix auto-compile owns size showcase(2026-05-15 F-migration);Default 由 WithPrefixIcon / PlanPicker 等真實 consumer 情境覆蓋。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Mail, Folder, Shield } from 'lucide-react'
 import { SelectionItem } from './selection-item'
@@ -53,22 +53,21 @@ export const WithPrefixAvatarBlock: Story = {
         選擇審核人。職稱與團隊有助於辨認同名成員，頭像和勾選框對齊兩行文字的中心。
       </p>
       <CheckboxGroup aria-label="選擇審核人">
-        <SelectionItem
-          control={<Checkbox defaultChecked aria-label="選取 Ada Chen" />}
+        <Checkbox
+          defaultChecked
           avatar={{ src: demoPersonPhoto('Ada Chen', 64), alt: 'Ada Chen', color: 'indigo', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) }}
           label="Ada Chen"
           description="Design Engineer · Frontend team"
           readingMode="scanning"
         />
-        <SelectionItem
-          control={<Checkbox aria-label="選取張美真" />}
+        <Checkbox
           avatar={{ src: demoPersonPhoto('張美真', 64), alt: '張美真', color: 'magenta', hoverCard: samplePersonCard({ name: '張美真', avatarSrc: demoPersonPhoto('張美真', 128) }) }}
           label="張美真"
           description="Product Designer · Platform team"
           readingMode="scanning"
         />
-        <SelectionItem
-          control={<Checkbox defaultChecked aria-label="選取林伯彥" />}
+        <Checkbox
+          defaultChecked
           avatar={{ src: demoPersonPhoto('林伯彥', 64), alt: '林伯彥', color: 'green', hoverCard: samplePersonCard({ name: '林伯彥', avatarSrc: demoPersonPhoto('林伯彥', 128) }) }}
           label="林伯彥"
           description="Staff Engineer · Infra team"

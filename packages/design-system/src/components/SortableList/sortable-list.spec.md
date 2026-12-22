@@ -142,7 +142,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 |---|---|---|
 | `Tab` / `Shift+Tab` | — | 每一列依序:鍵盤控件(可點的列)→ 把手 → 後綴按鈕 |
 | `Enter` / 空白鍵 | 鍵盤控件 | `onSelect` |
-| 空白鍵 / `Enter` | 把手 | 提起(抓取模式)→ `↑` `↓` 移 → 空白鍵 / `Enter` 放下;`Esc` 取消(drag-canonical.md invariant 7「小型可排序清單的把手」列) |
+| 空白鍵 / `Enter` | 把手 | 提起(抓取模式)→ `↑` `↓` 按一下移一格(要捲動才到得了的也是;跳過鎖定的列)→ 空白鍵 / `Enter` 放下;`Esc` 取消(drag-canonical.md invariant 7「小型可排序清單的把手」列) |
 | `Esc` | 拖曳中(鍵盤或指標) | 只取消拖曳,外層 Popover / Dialog 不關(drag-canonical.md invariant 8)。`SortableList` 拖曳中掛 `Esc` 層:預設掛在清單上;傳 `escapeLayerElement` 就掛在那個元素(面板根)上。浮層守門是從**焦點**往上找這一層(`lib/overlay-escape.ts`),而指標拖曳時焦點可能還在面板裡清單外的控件上(Safari / macOS Firefox 點按鈕不移焦點),所以面板還有別的可聚焦控件時一律傳面板根(DataTable 兩個面板、Tabs 範例都這樣) |
 
 Tab 停靠點是每一列各自的控件(不是「一串一站 + 方向鍵」):`keyboard-model-canonical.md`「列上有小按鈕的一串」的適用範圍只列了側欄、樹、FileUpload 檔案清單等,並明文「其他元件都不在本條」;要套到本元件是新的設計主張,不在本元件決定。

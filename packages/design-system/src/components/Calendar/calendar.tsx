@@ -464,8 +464,9 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const [moreListDay, setMoreListDay] = React.useState<string | null>(null)
 
   // ── 事件詳情浮層(calendar.spec.md「事件詳情浮層」;狀態住 ./calendar-detail-state.ts,外殼與欄位 ./calendar-event-detail.tsx)──
+  const entrySlotRef = React.useRef<string | null>(null)
   const { openDetail, pressDetailOpener, isSwitchPress, closeDetail, detailTarget, detailEntry, handleDetailCloseAutoFocus, handleDetailChange, handleToggleAllDay, detailOpenIn } = useCalendarEventDetail({
-    normalizedEvents, eventDetail, moreListDay, monthLayout, gridRef, entryDayRef, dayStopByIso,
+    normalizedEvents, eventDetail, moreListDay, monthLayout, gridRef, entryDayRef, entrySlotRef, dayStopByIso,
   })
 
   // 「今天」:跳到今天所在的月,鍵盤停靠點也搬到今天(calendar.spec.md「工具列」‹ › 與「今天」條)。
@@ -540,8 +541,10 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   // 現在時間線的時刻(calendar-views.spec.md「現在時間線」):釘了 today 就用它(範例與閘可重現),否則每分鐘重取
   const [clockMs, setClockMs] = React.useState(() => Date.now())
   const timeView = view === 'week' || view === 'day'
-  React.useEffect(() => {
+  // 切進週 / 日先取一次:月 / 議程檢視不計時,clockMs 還停在上次的時刻;layout effect = 畫上去之前就換好,線不會先畫在舊位置
+  React.useLayoutEffect(() => {
     if (todayProp || !timeView) return
+    setClockMs(Date.now())
     const id = setInterval(() => setClockMs(Date.now()), 60 * 1000)
     return () => clearInterval(id)
   }, [todayProp, timeView])
@@ -681,6 +684,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
         />
       ) : view === 'agenda' ? (
         <AgendaView
+          gridRef={gridRef}
           days={periodDays}
           events={normalizedEvents}
           locale={locale}
@@ -700,6 +704,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       ) : (
         <TimeGridView
           gridRef={gridRef}
+          entrySlotRef={entrySlotRef}
           view={view}
           days={periodDays}
           todayMs={todayDayMs}

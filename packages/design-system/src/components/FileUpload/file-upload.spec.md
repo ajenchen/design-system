@@ -211,6 +211,8 @@ const openRef = React.useRef<(() => void) | null>(null)
 
 - **dropzone**:`role="button"` + `tabIndex=0`(disabled 或 loading 時 `-1`)，Enter / Space 開啟檔案選取浮窗，disabled 時帶 `aria-disabled=true`。
 - **button**:使用原生 DS `<Button>`，鍵盤與 disabled 語意由 button 元素提供；accessible name 來自 `buttonLabel`，不使用 dropzone 的 children/name-from-content 規則。
+- **放在 `<Field>` 裡**:兩種外觀的觸發元件都帶 Field 的 `id`,讀屏名稱 = 欄位標籤 + 觸發元件自己的字(dropzone 自己給了 `aria-label` 就以它為準),接上說明(`aria-describedby`)與 `aria-invalid`;`<Field disabled>` / `<Field mode="disabled">` 時跟著停用,自己寫的 `disabled` 優先(`../Field/field-context.ts` `useResolvedFieldDisabled`)。必填只由標籤的 `*` 表達:`aria-required` 不是 button 角色准用的屬性。
+- **產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。
 - `<input type="file">` 以 `className="hidden"`(`display:none`)隱藏，移出無障礙樹且不可聚焦；互動由當前 variant 的可見觸發元件承載。
 - **dropzone accessible name(name-from-content + custom children 例外)**:預設(未傳 children)時 name 來自 wrapper 內 `<Empty>` 的 title + description 文字,非 input 本身。若 consumer 傳入**只有 icon / branding 圖像、無可見文字**的 children，`role="button"` wrapper 會失去 accessible name；此時必須在 `<FileUpload>` root 傳 `aria-label`，或確保 children 含可見文字。
 

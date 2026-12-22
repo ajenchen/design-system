@@ -160,6 +160,12 @@ const Switch = React.forwardRef<
     const generatedId = React.useId()
     const inputId = idProp ?? fieldCtx?.id ?? generatedId
 
+    // Field 的錯誤與必填;只在成立時帶 key,理由同 checkbox.tsx fieldStateAria
+    const fieldStateAria: React.AriaAttributes = {
+      ...(fieldCtx?.invalid ? { 'aria-invalid': true, 'aria-errormessage': fieldCtx.errorId } : {}),
+      ...(fieldCtx?.required ? { 'aria-required': true } : {}),
+    }
+
     // 2026-07-04 修:view / readonly-in-Field 分支的裸 span/div 原丟棄剩餘 props
     // (id/data-*/aria-*)且不轉發 forwardRef ref → consumer 的 aria-label 等靜默失效。
     // 抽出 Radix 專屬 non-DOM props,其餘 DOM props 於兩分支 spread 轉發(與 Checkbox/
@@ -202,10 +208,16 @@ const Switch = React.forwardRef<
     // 共用 SelectionControl/boolean-value.tsx SSOT — 勾/叉 icon + 中性 foreground 色)。
     if (resolvedMode === 'view') {
       const isChecked = resolvedChecked
-      const viewAriaLabel = (restDomProps as { 'aria-label'?: string })['aria-label'] ?? booleanValueLabel(isChecked)
+      const consumerLabel = (restDomProps as { 'aria-label'?: string })['aria-label']
+      const viewAriaLabel = consumerLabel ?? booleanValueLabel(isChecked)
+      // Field 裡:欄位標籤 + 值,同 checkbox.tsx 同段
+      const namedByField = insideField && consumerLabel == null && fieldCtx?.labelId != null
+      const viewId = idProp ?? (namedByField ? generatedId : undefined)
       return (
         <span
+          {...(namedByField ? { 'aria-labelledby': `${fieldCtx.labelId} ${viewId}` } : {})}
           {...restDomProps}
+          id={viewId}
           // 沒有框的值:在 Field 裡掛記號,水平排閱讀情境由 Field 內縮到框內字線(field.spec.md「閱讀情境」)
           {...fieldFramelessValueProps(framelessInField)}
           ref={ref as React.Ref<HTMLSpanElement>}
@@ -226,6 +238,8 @@ const Switch = React.forwardRef<
       const boxSize = resolvedBoxSize
       return (
         <div
+          {...fieldStateAria}
+          aria-describedby={fieldCtx?.descriptionId}
           {...(restDomProps as React.HTMLAttributes<HTMLDivElement>)}
           ref={ref as React.Ref<HTMLDivElement>}
           id={inputId}
@@ -233,7 +247,6 @@ const Switch = React.forwardRef<
           aria-checked={isChecked}
           aria-readonly="true"
           aria-labelledby={fieldCtx?.labelId}
-          aria-invalid={fieldCtx?.invalid || undefined}
           data-readonly="true"
           // Field 家族控件宿主標記:唯讀焦點只認鍵盤的判斷靠它(lib/pointer-focus-guard.ts isInReadonlyField;同 checkbox.tsx)
           data-field-mode="readonly"
@@ -264,6 +277,7 @@ const Switch = React.forwardRef<
         tabIndex={effectiveReadOnly ? -1 : undefined}
         aria-labelledby={hasSlotContent(effectiveLabel) && !consumerNamed ? ownTitleId : undefined}
         aria-describedby={hasSlotContent(effectiveLabel) && hasSlotContent(effectiveDescription) ? ownDescId : fieldCtx?.descriptionId}
+        {...fieldStateAria}
         // 沒有框的值:在 Field 裡掛記號,水平排閱讀情境由 Field 內縮到框內字線(field.spec.md「閱讀情境」)
         {...fieldFramelessValueProps(framelessInField)}
         {...props}

@@ -572,6 +572,12 @@ export const EN_US_LABELS = {
     toggleAriaLabel: 'Expand or collapse',
     trigger: 'Toggle sidebar',
   },
+  // 'Minimum' / 'Maximum' / 'Value N of M' 逐字照 Radix Slider 內建的把手名稱(@radix-ui/react-slider getLabel)
+  slider: {
+    maximum: 'Maximum',
+    minimum: 'Minimum',
+    thumb: (position, total) => `Value ${n(position)} of ${n(total)}`,
+  },
   'split-button': {
     // 分割按鈕箭頭那一半的名字(產品沒傳 menuLabel 時)
     more: 'More options',
@@ -630,6 +636,7 @@ export const EN_US_LABELS = {
     hour: 'Hour',
     minute: 'Minute',
     now: 'Now',
+    nowDisabledReason: 'The current time is unavailable',
     panelLabel: 'Select time',
     period: 'AM/PM',
     second: 'Second',

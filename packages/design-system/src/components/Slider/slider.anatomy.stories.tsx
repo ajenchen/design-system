@@ -100,7 +100,7 @@ export const SizeMatrix: Story = {
   render: () => (
     <ExampleSection title="容器高度" description="size 決定容器高度，方便與同尺寸的欄位並排。三種尺寸的軌道厚度都是 4px，把手直徑 16px，邊框 2px。" className="max-w-md">
       {(['sm', 'md', 'lg'] as const).map(size => (
-        <div key={size} className="flex items-center gap-3 border border-dashed border-divider rounded-md">
+        <div key={size} className="flex items-center gap-3 px-3 border border-dashed border-divider rounded-md">
           <span className="text-caption text-fg-muted font-mono w-8">{size}</span>
           <Slider size={size} defaultValue={[50]} aria-label={size + ' 音量'} className="flex-1" />
         </div>
@@ -160,7 +160,7 @@ export const Accessibility = {
   render: () => (
     <TutorialList>
       <li>獨立使用時以 <code>aria-label</code> 標明用途。在 Field 裡可由 FieldLabel 提供名稱。</li>
-      <li>區間的兩個把手都具有 <code>role="slider"</code>。傳入「價格」作為 aria-label 時，兩端分別命名為「價格 (1)」和「價格 (2)」。</li>
+      <li>區間的兩個把手都具有 <code>role="slider"</code>。傳入「價格」作為 aria-label 時，兩端分別命名為「價格 (1)」和「價格 (2)」。放在 Field 裡時，兩端是欄位標籤加上「最小」和「最大」。</li>
       <li>按 Tab 依序移到兩個把手，用 Shift + Tab 返回。鍵盤焦點以 <code>--ring</code> 標示，與滑鼠滑過的陰影分開。</li>
     </TutorialList>
   ),

@@ -5,7 +5,7 @@ import { X } from 'lucide-react'
 import { NumberInput, type NumberInputProps } from './number-input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import type { FieldMode } from '@/design-system/components/Field/field-types'
-import { BpZone, PropRow, type FieldSizeSpec as SizeSpec, Swatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, PropRow, type FieldSizeSpec as SizeSpec, Swatch, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
@@ -92,11 +92,11 @@ const TokenValue = ({ value }: { value: string }) => (
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const Z = {
-  pad:   { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  input: { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#6035a8' },
-  gap:   { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#8a6010' },
-  action:{ bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#2d6a9f' },
-  dim:   { text: '#d04040' },
+  pad:   ZONE_COLORS.lime,
+  input: ZONE_COLORS.purple,
+  gap:   ZONE_COLORS.amber,
+  action:ZONE_COLORS.blue,
+  dim:   ZONE_COLORS.dim,
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -254,8 +254,8 @@ const InspectorInner = () => {
               ))}
             </div>
             <div className="flex items-center">
-              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
-                <BpZone w={44} color={Z.pad} label={s.pxToken} sub={`${s.px}px`} />
+              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
+                <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
                 <BpZone w={isEdit && hasEndAction ? 100 : 160} color={Z.input} label={isEdit ? 'input' : 'formatted'} sub={`flex-1 · ${s.fontToken}`} />
                 {isEdit && hasEndAction && (
                   <>
@@ -263,7 +263,7 @@ const InspectorInner = () => {
                     <BpZone w={44} color={Z.action} label={`${s.icon}px`} sub="endAction" />
                   </>
                 )}
-                <BpZone w={44} color={Z.pad} label={s.pxToken} sub={`${s.px}px`} />
+                <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
               </div>
               <div className="ml-3 flex items-center" style={{ height: 52 }}>
                 <svg width="10" height="52" className="shrink-0">
