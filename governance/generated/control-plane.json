@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:7ccac5c8dc93e1fc76c0bcc56df75e8e0478f299ccab9ef7113bae51c83cfcd4",
+      "hash": "sha256:083b85615f13f2071a0efe643ef0a2ed04eab2c4571e9cf382deb83ed4398fd8",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1578,7 +1578,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:56b595f4bb18f94b5ebb89c9e9cacba407e73aa2f8ab6df3c854af3e75b7ffbf",
+      "hash": "sha256:ac6c26d4da8049e6f1349d95adb0b4c374b5617a8a1281317140c519a3fce771",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1696,7 +1696,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:7dcaa5e9141bdf13f36ea3512940d1372093d7dd4470111fc822159e42cdfcc4",
+      "hash": "sha256:5b6cdd8de772eac58bfd245f4359c6e6caf98592c6265cee9df1aef139d06847",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1966,12 +1966,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:5178a3906b064f96897d10a45d24d96d3f5237ba50153511a413c4f5a4564328",
+      "hash": "sha256:41227d321a41dbcfdc8c31d7a354124bc0a9bec96d4c7e9bf95c9f5f0b3de33b",
       "id": "governance-playwright-runtime-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/playwright-runtime.test.mjs",
-      "size": 31992,
+      "size": 32086,
       "type": "file"
     },
     {
@@ -2981,7 +2981,7 @@
         "scripts/generated/"
       ],
       "files": 1009,
-      "hash": "sha256:9e3087b200a0e8de6d6e841be881ccc2caa82ab425b6a750bdb121d9f9cf07b6",
+      "hash": "sha256:ea65f81d265555f3961b539a7606b85524e3e1cf9efcb11f387a3f8419438cd3",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

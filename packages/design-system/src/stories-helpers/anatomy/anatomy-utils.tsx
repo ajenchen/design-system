@@ -158,14 +158,14 @@ export interface ZoneColor {
  * `dim` = 尺寸標註線與外框(不是區塊),`outline` 是它的淡色版。
  */
 export const ZONE_COLORS = {
-  lime: { bg: 'var(--color-lime-2)', border: 'var(--color-lime-6)', text: 'var(--color-lime-8)' }, // @primitive-color-allow: 結構圖區塊色的唯一來源,三階隨深淺主題換
-  blue: { bg: 'var(--color-blue-2)', border: 'var(--color-blue-6)', text: 'var(--color-blue-8)' }, // @primitive-color-allow: 結構圖區塊色的唯一來源,三階隨深淺主題換
-  amber: { bg: 'var(--color-amber-2)', border: 'var(--color-amber-6)', text: 'var(--color-amber-8)' }, // @primitive-color-allow: 結構圖區塊色的唯一來源,三階隨深淺主題換
-  purple: { bg: 'var(--color-purple-2)', border: 'var(--color-purple-6)', text: 'var(--color-purple-8)' }, // @primitive-color-allow: 結構圖區塊色的唯一來源,三階隨深淺主題換
-  red: { bg: 'var(--color-red-2)', border: 'var(--color-red-6)', text: 'var(--color-red-8)' }, // @primitive-color-allow: 結構圖區塊色的唯一來源,三階隨深淺主題換
-  magenta: { bg: 'var(--color-magenta-2)', border: 'var(--color-magenta-6)', text: 'var(--color-magenta-8)' }, // @primitive-color-allow: 結構圖區塊色的唯一來源,三階隨深淺主題換
-  turquoise: { bg: 'var(--color-turquoise-2)', border: 'var(--color-turquoise-6)', text: 'var(--color-turquoise-8)' }, // @primitive-color-allow: 結構圖區塊色的唯一來源,三階隨深淺主題換
-  dim: { bg: 'var(--error-subtle)', outline: 'var(--color-deep-orange-2)', text: 'var(--error-text)' }, // @primitive-color-allow: 結構圖區塊色的唯一來源,三階隨深淺主題換
+  lime: { bg: 'var(--color-lime-2)', border: 'var(--color-lime-6)', text: 'var(--color-lime-8)' }, // @primitive-color-allow: 結構圖區塊色的唯一來源,三階隨深淺主題換(scripts/gates/static/anatomy-chip-palette-invariant.mjs 守)
+  blue: { bg: 'var(--color-blue-2)', border: 'var(--color-blue-6)', text: 'var(--color-blue-8)' }, // @primitive-color-allow: 結構圖區塊色的唯一來源,三階隨深淺主題換(scripts/gates/static/anatomy-chip-palette-invariant.mjs 守)
+  amber: { bg: 'var(--color-amber-2)', border: 'var(--color-amber-6)', text: 'var(--color-amber-8)' }, // @primitive-color-allow: 結構圖區塊色的唯一來源,三階隨深淺主題換(scripts/gates/static/anatomy-chip-palette-invariant.mjs 守)
+  purple: { bg: 'var(--color-purple-2)', border: 'var(--color-purple-6)', text: 'var(--color-purple-8)' }, // @primitive-color-allow: 結構圖區塊色的唯一來源,三階隨深淺主題換(scripts/gates/static/anatomy-chip-palette-invariant.mjs 守)
+  red: { bg: 'var(--color-red-2)', border: 'var(--color-red-6)', text: 'var(--color-red-8)' }, // @primitive-color-allow: 結構圖區塊色的唯一來源,三階隨深淺主題換(scripts/gates/static/anatomy-chip-palette-invariant.mjs 守)
+  magenta: { bg: 'var(--color-magenta-2)', border: 'var(--color-magenta-6)', text: 'var(--color-magenta-8)' }, // @primitive-color-allow: 結構圖區塊色的唯一來源,三階隨深淺主題換(scripts/gates/static/anatomy-chip-palette-invariant.mjs 守)
+  turquoise: { bg: 'var(--color-turquoise-2)', border: 'var(--color-turquoise-6)', text: 'var(--color-turquoise-8)' }, // @primitive-color-allow: 結構圖區塊色的唯一來源,三階隨深淺主題換(scripts/gates/static/anatomy-chip-palette-invariant.mjs 守)
+  dim: { bg: 'var(--error-subtle)', outline: 'var(--color-deep-orange-2)', text: 'var(--error-text)' }, // @primitive-color-allow: 結構圖區塊色的唯一來源,三階隨深淺主題換(scripts/gates/static/anatomy-chip-palette-invariant.mjs 守)
 }
 
 /**

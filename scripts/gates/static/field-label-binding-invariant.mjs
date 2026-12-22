@@ -472,7 +472,7 @@ const CONTROL_MUTANTS = [
     [`${name} 的欄位標籤蓋掉自帶的 aria-label`, controlMutant(file, /\((?:props|rest)\['aria-label'\] \? undefined : fieldLabelId\)/u, 'fieldLabelId'), keys.map((key) => `${key}(自帶 aria-label)`)],
     [`${name} 的欄位標籤蓋掉自帶的 aria-labelledby`, controlMutant(file, /(?:props|rest)\['aria-labelledby'\] \?\? \(/u, '('), keys.map((key) => `${key}(自帶 aria-labelledby)`)],
   ]),
-  ['唯讀半選輸出成否', controlMutant('components/Checkbox/checkbox.tsx', /aria-checked=\{resolvedChecked === 'indeterminate' \? 'mixed' : isChecked\}/u, 'aria-checked={isChecked}'), ['唯讀半選']],
+  ['唯讀半選輸出成否', controlMutant('components/Checkbox/checkbox.tsx', /aria-checked=\{resolvedChecked === 'indeterminate' \? 'mixed' : resolvedChecked\}/u, 'aria-checked={resolvedChecked === true}'), ['唯讀半選']],
 ]
 
 const FIELD_TSX = 'components/Field/field.tsx'

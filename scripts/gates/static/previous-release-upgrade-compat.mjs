@@ -228,6 +228,8 @@ export async function runPreviousProgramOnCandidate({ previousRoot, candidateRoo
   if (mutateProgram) mutateProgram(program)
   materializeTemplate(previousRoot, repo)
   materializeTemplate(candidateRoot, candidateTemplate)
+  // payload 比 release.yml 用的鏡像多一個檔:範本相依樹的鎖(BL-592,build-product-template-payload.mjs 檔頭)。scaffold lock 記的是鏡像,這裡先拿掉。
+  rmSync(join(candidateTemplate, 'package-lock.json'), { force: true })
   const old = {
     ...(await import(pathToFileURL(join(program, 'scripts/refresh-fork-launchers.mjs')).href)),
     ...(await import(pathToFileURL(join(program, 'scripts/verify-upgrade-evidence.mjs')).href)),

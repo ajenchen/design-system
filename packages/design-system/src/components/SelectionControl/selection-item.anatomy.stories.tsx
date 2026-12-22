@@ -489,19 +489,21 @@ export const SizeMatrix: Story = {
           {SIZES.map((s) => (
             <div key={s} className="flex flex-col gap-2">
               <span className="text-footnote text-fg-muted font-mono">{s}</span>
-              <div className="border border-divider rounded-md p-4 bg-muted flex flex-col">
-                <Checkbox
-                  size={s}
-                  defaultChecked
-                  icon={Mail}
-                  label="產品更新電子報"
-                />
-                <Checkbox
-                  size={s}
-                  icon={Shield}
-                  label="安全性警告"
-                  description="登入裝置變動、密碼變更等重要事件"
-                />
+              <div className="border border-divider rounded-md p-4 bg-muted">
+                <CheckboxGroup aria-label={`通知偏好（${s}）`}>
+                  <Checkbox
+                    size={s}
+                    defaultChecked
+                    icon={Mail}
+                    label="產品更新電子報"
+                  />
+                  <Checkbox
+                    size={s}
+                    icon={Shield}
+                    label="安全性警告"
+                    description="登入裝置變動、密碼變更等重要事件"
+                  />
+                </CheckboxGroup>
               </div>
             </div>
           ))}
