@@ -49025,11 +49025,14 @@
         "firstReadback": "failure",
         "rounds": null,
         "roundsRead": {
-          "state": "unmeasured",
+          "state": "cancelled",
           "rounds": null,
           "green": false,
           "runs": [],
-          "reason": "範圍裡的 commit 沒有一輪 ci.yml(同一種觸發)",
+          "reason": "run 50977393982 被取消(通常是下一次推送取代),沒有結論",
+          "cancelled": [
+            "50977393982"
+          ],
           "shas": [
             "862f0e0337e73db7aab435d5ddffac26b49a29d5"
           ],
@@ -52141,11 +52144,14 @@
         "firstReadback": "failure",
         "rounds": null,
         "roundsRead": {
-          "state": "unmeasured",
+          "state": "cancelled",
           "rounds": null,
           "green": false,
           "runs": [],
-          "reason": "範圍裡的 commit 沒有一輪 ci.yml(同一種觸發)",
+          "reason": "run 51012103424 被取消(通常是下一次推送取代),沒有結論",
+          "cancelled": [
+            "51012103424"
+          ],
           "shas": [
             "da500eb63bbbd346d17866a0179e572473c0811a",
             "082e8ffc732b1b0bce8660858fad401e19804afe"
@@ -53212,11 +53218,14 @@
         "firstReadback": "failure",
         "rounds": null,
         "roundsRead": {
-          "state": "unmeasured",
+          "state": "cancelled",
           "rounds": null,
           "green": false,
           "runs": [],
-          "reason": "範圍裡的 commit 沒有一輪 ci.yml(同一種觸發)",
+          "reason": "run 51028164095 被取消(通常是下一次推送取代),沒有結論",
+          "cancelled": [
+            "51028164095"
+          ],
           "shas": [
             "6edc26860abc3f52f18702bb063eb547aeb46b02"
           ],
@@ -54567,11 +54576,14 @@
         "firstReadback": "failure",
         "rounds": null,
         "roundsRead": {
-          "state": "unmeasured",
+          "state": "cancelled",
           "rounds": null,
           "green": false,
           "runs": [],
-          "reason": "範圍裡的 commit 沒有一輪 ci.yml(同一種觸發)",
+          "reason": "run 51069486243 被取消(通常是下一次推送取代),沒有結論",
+          "cancelled": [
+            "51069486243"
+          ],
           "shas": [
             "4d4b015a0f80bd2d7dd8c217abba77183c713a2d"
           ],
@@ -54895,18 +54907,25 @@
       "ci": {
         "runId": "51074009080",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
         "roundsRead": {
-          "state": "pending",
-          "rounds": null,
+          "state": "measured",
+          "rounds": 1,
           "green": false,
-          "runs": [],
-          "reason": "run 51074009080 還沒跑完",
+          "runs": [
+            {
+              "id": "51074009080",
+              "sha": "f650da80cccf39c3740e56717e61b3a592071859",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
           "shas": [
             "f650da80cccf39c3740e56717e61b3a592071859",
-            "068f9db4485e8018934c43387497e97303876af3"
+            "068f9db4485e8018934c43387497e97303876af3",
+            "f3b9305f4228f837151e0ba584ddc7d589cba6b3"
           ],
-          "closed": false
+          "closed": true
         },
         "firstFailures": {
           "state": "unmeasured",
