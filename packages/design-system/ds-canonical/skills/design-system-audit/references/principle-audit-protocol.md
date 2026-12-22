@@ -297,7 +297,7 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 
 ### 回填格式
 
-每次 audit 結束,若 sub-agent 回報「某 finding 經驗證為 FP」→ main agent 在此節追加一行:
+每次 audit 結束,若 sub-agent 回報「某 finding 經驗證為 FP」→ D6 專屬的由 main agent 在此節追加一行(一般維度的記到 `audit-prompts.md`「常見 false positive(記憶)」):
 `- **{FP pattern}** → FALSE,{豁免條件}`
 
 ---

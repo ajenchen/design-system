@@ -1064,6 +1064,10 @@ expect_block "88c. 主題入口檔裡一般規則 font-size: 13px → BLOCK" '�
 run_hook "$PROD_CSS" '.scroll-hover { font-size: 13px; }'
 expect_block "88d. 一般 .css 同一行 font-size: 13px → BLOCK" '硬寫色值/字級/shadow'
 
+run_hook "$PROD_CSS" 'html { font-size: 100%; }'
+expect_silent "88d2. font-size: 100%(沿用外層字級)→ 不報"
+run_hook "$PROD_CSS" '.doc-title { font-size: 110%; }'
+expect_block "88d3. font-size: 110% → BLOCK" '硬寫色值/字級/shadow'
 run_hook "$PROD_CSS" '.doc-title { font-size:
   13px; }'
 expect_block "88e. 跨行 font-size → BLOCK" '硬寫色值/字級/shadow'

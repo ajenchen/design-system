@@ -907,7 +907,6 @@ export type {
 //   - lib/drag-overlay-portal.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/fixed-layer-origin.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/flatten-children.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
-//   - lib/flatten-fragments.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/focus-after-trigger.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/focus-landing.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/focusable-disabled.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -955,7 +954,7 @@ export type { InputModality } from './hooks/use-input-modality'
 export * from './hooks/use-is-touch-device'
 export * from './hooks/use-known-options'
 export { useOverflowCollapse, useOverflowIndices, useScrollEdges } from './hooks/use-overflow-items'
-export type { OverflowCollapseItemOptions, OverflowCollapseTriggerOptions, UseOverflowCollapseResult, UseOverflowIndicesOptions, UseOverflowIndicesResult, UseScrollEdgesResult } from './hooks/use-overflow-items'
+export type { OverflowCollapseItemOptions, OverflowCollapseTriggerOptions, UseOverflowCollapseOptions, UseOverflowCollapseResult, UseOverflowIndicesOptions, UseOverflowIndicesResult, UseScrollEdgesResult } from './hooks/use-overflow-items'
 export * from './hooks/use-truncated'
 
 // ─── Lib utilities ────────────────────────────────────────────────────────
