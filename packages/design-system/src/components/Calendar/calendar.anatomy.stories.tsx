@@ -339,7 +339,7 @@ export const ColorMatrix: Story = {
                 </tr>
                 <tr>
                   <Td>neutral（不屬於任何類別）</Td>
-                  <Td mono><TokenLines lines={['bg-secondary text-foreground', 'hover:bg-secondary-hover', 'bg-[var(--color-neutral-9)]']} /></Td>{/* @primitive-color-allow: 規格對照文字,寫的是 calendar-event-piece.tsx 色條真的用的顏色(calendar.spec.md「中性灰事件」),這一格不套這個 class */}
+                  <Td mono><TokenLines lines={['bg-secondary text-foreground', 'hover:bg-secondary-hover']} /><br /><TokenLines lines={['bg-[var(--color-neutral-9)]']} /></Td>{/* @primitive-color-allow: 規格對照文字,寫的是 calendar-event-piece.tsx 色條真的用的顏色(calendar.spec.md「中性灰事件」),這一格不套這個 class */}
                   <Td>例如全公司的假日。前兩行是長條，底色與 Tag 的 neutral 相同，滑過換成 <code>--secondary-hover</code>。最後一行是色條。唯讀時只有底與字。</Td>
                 </tr>
                 <tr>
