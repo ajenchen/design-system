@@ -3347,6 +3347,21 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
   assert.deepEqual(direct('<div className="motion-safe:transition-transform animate-spin" />'), [])
   assert.deepEqual(direct("import { PopoverContent } from '\\x40qijenchen/design-system'; const p = <PopoverContent data-density='lg' />"), ['overlay-density'])
   assert.deepEqual(direct("import { InlineEdit } from '@qijenchen/design-system/components/InlineEdit'; const p = <InlineEdit renderRead={v => v.toLocaleDateString()} />"), ['inline-date'])
+  // 行內動作鈕(inline-action.spec.md):與 DS 自己的 inline-action-hand-craft-invariant 同一份判定,產品端只提醒。
+  // 13 筆真實寫法逐筆判過(2026-12-22):列上與欄位裡的、手刻關閉鈕才算;色票、回應膠囊、卡片自己的圖示鈕不算。
+  const ds = "import { Button, Input, Tag, SidebarGroupLabel as Label } from '@qijenchen/design-system'; import { X, Plus, Ban, Settings } from 'lucide-react'; const a = "
+  for (const [body, found] of [
+    ['<Label><span>工程頁面</span><span><Button iconOnly startIcon={Plus} aria-label="新增" /></span></Label>', ['sidebar-group-label-button']],
+    ['<Input endSlot={<Button iconOnly startIcon={Plus} aria-label="上一筆" />} />', ['inline-action-button']],
+    ['<Tag>藍色<button type="button" aria-label="移除"><X /></button></Tag>', ['inline-action-button']],
+    ['<div>已加入<button type="button" aria-label="關閉"><X size={16} /></button></div>', ['hand-made-close']],
+    ['<Label>工程頁面</Label>', []],
+    ['<button type="button" aria-label="不上色" className="h-5 w-5 border"><Ban /></button>', []],
+    ['<button type="button" aria-label="設定"><Settings /></button>', []],
+    ['<div><Button iconOnly dismiss aria-label="關閉" /></div>', []],
+  ]) assert.deepEqual(findConsumerUiIssues('src/demo.tsx', ds + body).filter(i => i.advisory).map(i => i.rule), found, body)
+  assert.deepEqual(findConsumerUiIssues('src/demo.tsx', ds.replace('@qijenchen/design-system', './my-ui') + '<Label><Button iconOnly startIcon={Plus} aria-label="新增" /></Label>'), [], '不是設計系統的同名元件不算')
+  assert.deepEqual(findConsumerUiIssues('src/demo.tsx', ds + '<Label><Button iconOnly startIcon={Plus} aria-label="新增" /></Label>', undefined, { includeAdvisories: false }), [], '只提醒,寫檔當下與產品檢查不擋')
   const rules = body => issues(body).map(x => x.rule)
   const primary = '<B variant="primary" />'
   const blocking = body => findConsumerUiIssues('src/demo.tsx', head + body, undefined, { includeAdvisories: false }).map(i => i.rule)

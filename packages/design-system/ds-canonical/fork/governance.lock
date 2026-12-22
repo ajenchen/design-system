@@ -327,7 +327,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-story-film/references/edit.md",
-      "sha256": "f4d926ee7ff0ceba3537481adac3a1a11d810121da14222913af3487ee7bdf56",
+      "sha256": "a706ee39e92d0472a4768a67b173cbcc421ae7099ff03c65de88b583e66f8e43",
       "source": "providers/codex/skills/product-story-film",
       "classification": null,
       "destination": null
@@ -1023,7 +1023,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "caf8a6373a2561874f2d750fbbb3e8066727576e0f055d6262fccf44a0963b09",
+      "sha256": "923a280cd750bf8587415e8bb905e61ecf388d1b8bff89051c773810e2488649",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1287,7 +1287,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7937321877e5c34c27dae36c0d507d21cd42fa3f46a8f11a284b8b4a52b6faa4.blob",
-      "sha256": "f2be0e616059636563dd11ed4388367d6face4a4d041c70af6b8f1848d81b15e",
+      "sha256": "1776d35a29845ada86df883f61eb1522101f4f0172f1e144c3623a1a6ddaf810",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": "scripts/lint-ds-internal-imports.mjs"
@@ -1343,7 +1343,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "337fb7b444d3dec5bdc04b7c5c4a9be22b8d88c4214ce564d5e8069f79a764db",
+      "sha256": "3a317accbc6041dbaee94d777edbb72a6e2ea4401784517bab4e268ea16523f3",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1631,7 +1631,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "2ebc4f935b6bd58c0f09a85f2a28374a27ec2c3c57386ea8ca5a7d7fd7e568c1",
+      "sha256": "0e290e41b1814f948ac330fc8108d3ad79ca7a32c367fbbee466048ef1e8edc4",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1663,7 +1663,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_escape_marker_abuse.sh",
-      "sha256": "25aca2827b4826f5c6c96af5ecb68ad298484dc14f71d77e3731c98bc86b877b",
+      "sha256": "be14db6d411077f01a7c908a59084a5ee8634b4d133d2164deb358c57de63d89",
       "source": "check_escape_marker_abuse.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1687,7 +1687,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_item_list_gap.sh",
-      "sha256": "d201848a016bf155463233fe0fb169a170f4f141083282e9f2cd02e83b2c4aff",
+      "sha256": "51e5d5bf6e4cc08f502b0c9350bdb68fee4a5dee93e6653f3f335426cadc0895",
       "source": "check_item_list_gap.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1695,7 +1695,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_layout_space_magic_numbers.sh",
-      "sha256": "6356fdd42cf80c1698696f53c4cf022e6fba42ae3584d1352d23ac406ddccc13",
+      "sha256": "77f77ad64c270996ee0812e241536e917ce2249317463a36bf5160afd1b24871",
       "source": "check_layout_space_magic_numbers.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1711,7 +1711,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_pattern_invariants.sh",
-      "sha256": "7b21cd35ef5857763d35fe970e701e8ce4bacc62378f46605289719901369cd6",
+      "sha256": "592d4e393c8f8243f443171cc8c29e6a1a231ef28f5d35b8374e2e91da012f8c",
       "source": "check_pattern_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1735,7 +1735,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_story_invariants.sh",
-      "sha256": "f47986486164319e3393c33adcf3aa42a1cccb2f19bee264abb28b1f3c3e23f6",
+      "sha256": "fdb50b0acb755388586ecdc37b3d6bae108e1fc1c2a66b0f2e6606386f8fef7e",
       "source": "check_story_invariants.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1751,7 +1751,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_tailwind_wildcard_in_docs.sh",
-      "sha256": "8d057dbbc527f7f5a2ab32b42b7a78c51b72971a6520420439210d5284fff80f",
+      "sha256": "3a2de50d190e467bb03f774615d68d0f12017851d25b019e4b898184eb5a78ef",
       "source": "check_tailwind_wildcard_in_docs.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1815,7 +1815,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_story_baseline_target.sh",
-      "sha256": "be5f087faecc20299d1f52572f58d5ef923949ea826797875eab7fd20275bb76",
+      "sha256": "b4e105cce86d701f803f331273a70073edac3d003d94c83ea8cd36b618ee84ae",
       "source": "lib/_story_baseline_target.sh",
       "classification": "HELPER",
       "destination": null
@@ -2255,7 +2255,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-story-film/references/edit.md",
-      "sha256": "f4d926ee7ff0ceba3537481adac3a1a11d810121da14222913af3487ee7bdf56",
+      "sha256": "a706ee39e92d0472a4768a67b173cbcc421ae7099ff03c65de88b583e66f8e43",
       "source": "skills/product-story-film/references/edit.md",
       "classification": null,
       "destination": null
@@ -3239,7 +3239,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-story-film/references/edit.md",
-      "sha256": "f4d926ee7ff0ceba3537481adac3a1a11d810121da14222913af3487ee7bdf56",
+      "sha256": "a706ee39e92d0472a4768a67b173cbcc421ae7099ff03c65de88b583e66f8e43",
       "source": "skills/product-story-film/references/edit.md",
       "classification": null,
       "destination": null
@@ -3983,7 +3983,7 @@
     {
       "schemaVersion": 1,
       "file": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "f2be0e616059636563dd11ed4388367d6face4a4d041c70af6b8f1848d81b15e",
+      "sha256": "1776d35a29845ada86df883f61eb1522101f4f0172f1e144c3623a1a6ddaf810",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": null
@@ -4295,7 +4295,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-story-film/references/edit.md",
-      "sha256": "f4d926ee7ff0ceba3537481adac3a1a11d810121da14222913af3487ee7bdf56",
+      "sha256": "a706ee39e92d0472a4768a67b173cbcc421ae7099ff03c65de88b583e66f8e43",
       "source": null,
       "classification": null,
       "destination": null

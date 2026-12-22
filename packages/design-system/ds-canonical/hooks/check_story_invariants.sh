@@ -501,7 +501,8 @@ DisabledState / DisabledGroup 請用 Disabled。"
     {
       echo ""
       echo "╔═══ R2 slot_split — manual story 拆分違規 ═══"
-      printf '%s\n' "$violations"
+      # 每一筆發現帶「• 」:登記比對靠記號分辨發現與說明(governance-check.mjs contentDebtFinding)
+      printf '%s\n' "$violations" | sed '/./s/^/• /'
       echo "只有情境拆分可在檔首用 // @story-split-rationale: 說明原因。"
     } >&2
     record_worst 2
@@ -1094,8 +1095,8 @@ rule_story_archetype_registry() {
           fi
         fi
         echo "⚠️  R8 story_archetype_registry violation(severity: $SEV):" >&2
-        echo "   $FILE_PATH wrap <$COMP> matches anti-pattern:" >&2
-        echo "   regex: $PATTERN" >&2
+        echo "   • $FILE_PATH wrap <$COMP> matches anti-pattern:" >&2
+        echo "   • regex: $PATTERN" >&2
         echo "   per registry: ${CANONICAL_REFERENCE_REL}/story-baseline-registry.json#components.$COMP.antiPatterns" >&2
         echo "" >&2
         echo "   修法:Read baseline story + helpers,抄 production archetype。" >&2

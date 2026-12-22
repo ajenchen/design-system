@@ -141,7 +141,7 @@ if [[ "$COLOR_TEXT" == *bg-neutral-selected-* ]]; then
 
 [P0] ${FILE_PATH}
 偵測按壓/切換鈕專屬 token 被借用到反白·焦點·hover 修飾鏈:
-$SUSPECT_C6
+$(sed 's/^/• /' <<< "$SUSPECT_C6")
 
 教義(item-anatomy.spec.md「選中 × 互動疊加」+ color.spec.md「Selected state family」):
   滑鼠 hover 選中列 → 釘住 bg-neutral-selected 不變
@@ -544,7 +544,7 @@ if [ "$ALLOW_C3" = "0" ]; then
       my $offset = $-[0];
       my $before = substr($_, 0, $offset);
       my $line = ($before =~ tr/\n//) + 1;
-      print "line $line: <div className=\"...p-X...\"> wrapping <$primitive>\n";
+      print "• line $line: <div className=\"...p-X...\"> wrapping <$primitive>\n";
     }
   ')
   if [ -n "$VIOLATIONS_C3" ]; then

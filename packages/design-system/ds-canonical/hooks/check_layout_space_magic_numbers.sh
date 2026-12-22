@@ -63,6 +63,8 @@ FILE=$HOOK_FILE
 case "$FILE" in *.tsx|*.ts|*.css) ;; *) exit 0 ;; esac
 # Skip DS source (DS components have their own spacing logic via cva)
 if governance_hook_grep_q 'layout-space exclusion matcher failed' "$FILE" -qE 'packages/design-system/src/|node_modules/'; then exit 0; fi
+# 影片專案(product-story-film 收進 docs/film/<片名>/video/ 的引擎與故事)不判:裡面的數字是 1080p 畫面座標,不是產品介面的間距
+if governance_hook_grep_q 'layout-space film matcher failed' "$FILE" -qE '(^|/)docs/film/[^/]+/video/'; then exit 0; fi
 
 # Get new content
 NEW_CONTENT=$HOOK_CONTENT

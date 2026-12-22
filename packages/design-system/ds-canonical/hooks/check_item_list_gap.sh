@@ -209,9 +209,9 @@ for row in after:
   printf '   File: %s\n' "$FILE_PATH"
   printf '%s\n' "$NEW_V" | while IFS='	' read -r _ line tag kind detail _key; do
     case "$kind" in
-      frame) printf '   第 %s 行 <%s>:外層加了外框 %s —— 外層只負責排列 + gap,不加 border / rounded / overflow-hidden(rich 自帶卡片,再加一層 = 雙重卡片、邊框相黏)\n' "$line" "$tag" "$detail" ;;
-      gap) printf '   第 %s 行 <%s>:列間距 %s\n' "$line" "$tag" "$detail" ;;
-      *) printf '   第 %s 行 <%s>:%s %s\n' "$line" "$tag" "$kind" "$detail" ;;
+      frame) printf '   • 第 %s 行 <%s>:外層加了外框 %s —— 外層只負責排列 + gap,不加 border / rounded / overflow-hidden(rich 自帶卡片,再加一層 = 雙重卡片、邊框相黏)\n' "$line" "$tag" "$detail" ;;
+      gap) printf '   • 第 %s 行 <%s>:列間距 %s\n' "$line" "$tag" "$detail" ;;
+      *) printf '   • 第 %s 行 <%s>:%s %s\n' "$line" "$tag" "$kind" "$detail" ;;
     esac
   done
   printf '\n  規定(SSOT 只住 file-item.spec.md「List wrapper canonical」):rich + surface=form → gap-2;compact + surface=form → gap-1;surface=upload-manager → gap-0。\n'

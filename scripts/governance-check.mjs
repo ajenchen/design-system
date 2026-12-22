@@ -4221,16 +4221,9 @@ const normalizeContentDebtText = (line, roots) => {
   for (const root of roots) text = text.split(`${root}/`).join('').split(root).join('<root>')
   return text.replace(/[0-9]+/g, '#').replace(/\s+/g, ' ').trim()
 }
-const contentDebtItems = (detail) => {
-  const roots = contentDebtVolatileRoots()
-  const lines = String(detail || '').split(/\r?\n/).map((line) => normalizeContentDebtText(line, roots)).filter(Boolean)
-  const texts = lines.length ? lines : ['<no detail>']
-  return texts
-    .map((text) => ({ fingerprint: contentDebtFingerprint(text), text: text.slice(0, 240) }))
-    .sort(contentDebtByFingerprint)
-}
-// 同一份報告的顯示版(只進訊息,不進基準):逐行與 contentDebtItems 同一個指紋,但保留報告順序與原文
-// (只去掉 repo / 暫存根、空白收成一格;行號與數字照留)。
+/** 一行報告寫進基準的樣子 */
+const contentDebtItem = ({ fingerprint, text }) => ({ fingerprint, text: text.slice(0, 240) })
+// 一份報告逐行:指紋與 text 是正規化後的(比對、登記用),line 是原文(只進訊息:只去掉 repo / 暫存根、空白收成一格,行號與數字照留)。
 const contentDebtReportLines = (detail) => {
   const roots = contentDebtVolatileRoots()
   const rows = String(detail || '').split(/\r?\n/).flatMap((raw) => {
@@ -4238,34 +4231,19 @@ const contentDebtReportLines = (detail) => {
     if (!text) return []
     let line = String(raw)
     for (const root of roots) line = line.split(`${root}/`).join('').split(root).join('<root>')
-    return [{ fingerprint: contentDebtFingerprint(text), line: line.replace(/\s+/g, ' ').trim() }]
+    return [{ fingerprint: contentDebtFingerprint(text), text, line: line.replace(/\s+/g, ' ').trim() }]
   })
-  return rows.length ? rows : [{ fingerprint: contentDebtFingerprint('<no detail>'), line: '<no detail>' }]
-}
-// 多重集合差:left 中多於 right 的那些(依指紋計數)。
-const contentDebtMinus = (left, right) => {
-  const counts = new Map()
-  for (const item of right) counts.set(item.fingerprint, (counts.get(item.fingerprint) || 0) + 1)
-  const extra = []
-  for (const item of left) {
-    const count = counts.get(item.fingerprint) || 0
-    if (count > 0) counts.set(item.fingerprint, count - 1)
-    else extra.push(item)
-  }
-  return extra
+  return rows.length ? rows : [{ fingerprint: contentDebtFingerprint('<no detail>'), text: '<no detail>', line: '<no detail>' }]
 }
 // 同一個檔已被其他內容規則登記的 class(BL-438):只讀 token registry 檢查那支 hook 的報告行 `[標籤] class class …`
 //(utility-registry.json 的 hits,逐個就是被判的 class),而且那一行要在基準裡。引用原始碼的報告行不算 ——
 // 那一行登記的是別的問題,剛好夾著的錯 class 不能跟著被放行。
 const TOKEN_REGISTRY_HOOK = 'check_opacity_token_usage.sh'
 const registeredClassesByFile = new Map()
-const recordedRegistryClasses = (observed, detail) => {
-  if (observed.hook !== TOKEN_REGISTRY_HOOK) return []
-  const recorded = contentDebtBaselineByKey.get(contentDebtEntryKey(observed))?.items || []
-  if (!recorded.length) return []
-  const rows = contentDebtReportLines(detail)
-  const fresh = new Set(contentDebtMinus(rows, recorded))
-  return rows.filter((row) => !fresh.has(row)).flatMap((row) => /^\[[^\]]+\] (\S.*)$/.exec(row.line)?.[1].split(' ') || [])
+const recordedRegistryClasses = (observed) => {
+  if (observed.hook !== TOKEN_REGISTRY_HOOK || !contentDebtBaselineByKey.has(contentDebtEntryKey(observed))) return []
+  const fresh = new Set(compareWithBaseline(observed).fresh)
+  return observed.rows.filter((row) => !fresh.has(row)).flatMap((row) => /^\[[^\]]+\] (\S.*)$/.exec(row.line)?.[1].split(' ') || [])
 }
 const isRegisteredClass = (file, cls) => {
   const bare = cls.replace(/^!|!$/g, '')
@@ -4335,44 +4313,153 @@ if (pathEntryExists(contentDebtBaselineFile)) {
     contentDebtBaselineError = error?.message || String(error)
   }
 }
-// 檢查的固定說明行改過字(from → to;to = null 是整行拿掉)時,登記過的基準照新字比:違規沒變,只是說明換字,
-// 不該讓產品升級被「基準裡已不存在」或「基準外的新行」擋住。檔案本身不改,下一次 --prune / --record 寫檔時才換成新字。
-// 字 = 正規化後那一行(數字換成 #)。清單只放「上一個 npm 版還會印舊字」的改動:升級只保證從上一版上來
-//(ds-canonical/references/props-naming.md「相容政策」規則 4),含這次改字的版本發布後,再下一版刪掉那幾列。
-// 0.1.0-beta.168(BL-818):兩行指到作者電腦的暫存檔,別人的電腦沒有那個檔。
-const CONTENT_DEBT_REWORDED_LINES = [
-  {
-    hook: 'check_consumer_app_invariants.sh',
-    from: '完整 SSOT → DS package ds-story-manifest.json + codex M# synthesis output /tmp/codex-ssot-output.txt',
-    to: '完整 SSOT → DS package ds-story-manifest.json',
-  },
-  {
-    hook: 'check_consumer_app_invariants.sh',
-    from: 'Per-bug fix paths → /tmp/codex-ssot-output.txt(M# codex synthesis #-#-#)',
-    to: null,
-  },
-  // 規格路徑改成產品裝得到的位置(BL-837:少了這一列,產品 18 個登記過的檔升版會重新被擋)
-  {
-    hook: 'check_layout_space_magic_numbers.sh',
-    from: '完整 # 條規則 → packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md',
-    to: '完整 # 條規則 → node_modules/@qijenchen/design-system/src/tokens/layoutSpace/layoutSpace.spec.md',
-  },
-]
-const rewordContentDebtEntry = (entry) => {
-  const reworded = new Map(CONTENT_DEBT_REWORDED_LINES
-    .filter((line) => line.hook === entry.hook)
-    .map((line) => [contentDebtFingerprint(line.from), line.to]))
-  if (!entry.items.some((item) => reworded.has(item.fingerprint))) return entry
-  const items = entry.items.flatMap((item) => {
-    if (!reworded.has(item.fingerprint)) return [item]
-    const to = reworded.get(item.fingerprint)
-    return to === null ? [] : [{ ...item, fingerprint: contentDebtFingerprint(to), text: to.slice(0, 240) }]
-  })
-  return { ...entry, items: items.sort(contentDebtByFingerprint) }
+// ── 登記對的是「哪條規則 + 哪一行內容」,不是檢查印的字 ──────────────────────────────────
+// 逐字相同的先配掉;剩下的行分兩種:
+//   發現 = 引到原始碼的行(`12: <程式>`、`> <程式>`、`[標籤] class`)、規則那一句(`- …`、`• …`)、每一段的標題(`🚨` / `┄┄┄` / `╔═══` / `❌ R9`)、任何檢查自己沒寫死的字;
+//   說明 = 檢查原始碼裡固定的一整行(怎麼改、規格在哪),只差這一檔的路徑也算;只有一個英文字串的行不算(那是抓到的 class、變數名)。
+// 所以檢查印的每一筆發現都要帶上面那些記號之一;沒有記號的固定句子會被當成說明。
+// 發現那一行裡檢查沒寫死的字(抓到的原始碼、class、名字)不管印在哪裡 —— 「→」後面、括號裡 —— 登記裡都要有,沒有就是新的。
+// 沒有記號的發現還會漏另一邊:修好了也認不出是哪一筆消失,登記清不掉、之後寫回來就放行。
+// 說明改字、增減都不算新發現,也不算登記過的消失;發現才會擋。沒有任何發現可以對的報告照舊逐字比。
+// 以前每改一次說明就要手寫一列「舊字 → 新字」,漏寫就讓產品登記過的檔在升版時重新被擋(0.1.0-beta.168 候選版:16 個檔 18 筆)。
+// 放寬只准放到這裡:同一支檢查的兩份不同報告,後一份有登記裡沒有的發現就要擋(拿 15 支檢查自己測試的輸出兩兩交叉比過)。
+const contentDebtHookText = new Map()
+const plainHookText = (text) => text.replace(/\\n/g, '\n').replace(/\\/g, '').replace(/[0-9]+/g, '#').replace(/[^\S\n]+/g, ' ')
+/** 這支檢查的原始碼 + 共用程式庫,正規化成跟報告行同一種寫法(換行留著,才分得出一整行) */
+const hookTextOf = (hookName) => {
+  if (!contentDebtHookText.has(hookName)) {
+    const hook = (manifest?.ciReplay || []).find((item) => (item.sourceHook || item.file) === hookName)
+    const library = join(forkRoot, 'hooks/lib')
+    const files = [hook && join(forkRoot, hook.file), ...(pathEntryExists(library) ? readdirSync(library).sort().map((name) => join(library, name)) : [])]
+    contentDebtHookText.set(hookName, files.filter((file) => file && isRegularFile(file)).map((file) => plainHookText(readFileSync(file, 'utf8'))).join('\n'))
+  }
+  return contentDebtHookText.get(hookName)
 }
-const contentDebtRecordedEntries = (contentDebtBaseline?.entries || []).map(rewordContentDebtEntry)
-const contentDebtRewordedCells = contentDebtRecordedEntries.filter((entry, index) => entry !== contentDebtBaseline.entries[index]).length
-const contentDebtBaselineByKey = new Map(contentDebtRecordedEntries.map((entry) => [contentDebtEntryKey(entry), entry]))
+/** 檢查裡有沒有寫死這一整句:前後要到行首尾、引號或變數為止。只是某一行裡的一小段(例如註解裡的例子)不算 —— 那可能是抓到的內容剛好同字 */
+const isFixedHookText = (text, hookText) => {
+  const wanted = plainHookText(text).trim()
+  if (!wanted) return true
+  for (let at = hookText.indexOf(wanted); at >= 0; at = hookText.indexOf(wanted, at + 1)) {
+    if (/(?:^|[\n"'`}]|\$\w+) *$/.test(hookText.slice(Math.max(0, at - 48), at)) && /^ *(?:$|[\n"'`$%])/.test(hookText.slice(at + wanted.length, at + wanted.length + 48))) return true
+  }
+  return false
+}
+/** 檢查裡寫死的一段從哪裡開始(行首、引號、變數後面),按前四個字查得到;中間夾的變數就是印報告時才填進去的內容 */
+const contentDebtHookStarts = new Map()
+const hookStartsOf = (hookText) => {
+  if (!contentDebtHookStarts.has(hookText)) {
+    const starts = new Map()
+    for (const match of hookText.matchAll(/(?:^|[\n"'`}]|\$\w+|\$\([^()\n]*\)|%[sd]) ?/g)) {
+      const start = match.index + match[0].length
+      const seed = hookText.slice(start, start + 4)
+      starts.set(seed, [...(starts.get(seed) || []), start])
+    }
+    contentDebtHookStarts.set(hookText, starts)
+  }
+  return contentDebtHookStarts.get(hookText)
+}
+/**
+ * 一行發現裡檢查自己沒寫死的那幾段 = 抓到的內容(原始碼、class、名字),不管印在句子的哪裡(「→」後面、括號裡都算)。
+ * 只有一個英文字串的段不當成寫死的:`tertiary` 這種字檢查裡一定找得到,但它也可能就是抓到的值。只剩行號的段不算內容。
+ */
+const contentDebtCaptured = (text, hookText) => {
+  const line = plainHookText(text)
+  const starts = hookStartsOf(hookText)
+  const pieces = ['']
+  for (let at = 0; at < line.length;) {
+    let size = 0
+    for (const start of starts.get(line.slice(at, at + 4)) || []) {
+      let end = 4
+      while (at + end < line.length && line[at + end] === hookText[start + end]) end += 1
+      while (end > size && !/^ *(?:$|[\n"'`$%])/.test(hookText.slice(start + end, start + end + 8))) end -= 1
+      if (end > size && !/^[!-~]*$/.test(line.slice(at, at + end).trim())) size = end
+    }
+    if (size) { at += size; pieces.push('') } else { pieces[pieces.length - 1] += line[at]; at += 1 }
+  }
+  return pieces.map((piece) => piece.trim()).filter((piece) => /[^\s#第行L:：、,，;；~\-–()（）]/u.test(piece))
+}
+/** 這幾段是不是都在登記的那一行裡;同一段出現兩次就要登記過兩次 */
+const recordedHolds = (recordedText, pieces) => {
+  let rest = plainHookText(recordedText)
+  return pieces.every((piece) => {
+    const at = rest.indexOf(piece)
+    if (at >= 0) rest = `${rest.slice(0, at)}\n${rest.slice(at + piece.length)}`
+    return at >= 0
+  })
+}
+/** 一行報告說的是哪條規則(rule;parts = 括號外的每一段)、哪裡(at);null = 看不出是發現的行 */
+const contentDebtFinding = (text) => {
+  const quoted = /^(L?#+ ?[:：]|>|\[[^\]]+\]) ?(\S.*)$/u.exec(text)
+  if (quoted) return { rule: quoted[1].startsWith('[') ? quoted[1] : '', parts: [quoted[1]], at: quoted[2] }
+  if (/^(?:🚨|⚠|┄|╔|❌ [A-Z]+\.?#)/u.test(text)) return { rule: text, parts: [text], at: '<section>' }
+  if (text.startsWith('• ')) return { rule: text, parts: null, at: '' } // 缺哪一項寫在句子裡,只認逐字相同
+  if (!/^(?:- |🔍|\[)/u.test(text)) return null
+  // 規則句 = 括號外、第一個「→」之前(後面是怎麼改);括號裡帶數字的是位置(第 # 行 …),引規格(.md)或教豁免的不是
+  const at = []
+  const parts = ['']
+  let group = ''
+  let depth = 0
+  for (const char of text.replace(/^- /, '')) {
+    if ('(（'.includes(char) && depth++ === 0) group = ''
+    if (depth) group += char
+    else if (char === '→') break
+    else parts[parts.length - 1] += char
+    if (')）'.includes(char) && depth && --depth === 0) {
+      parts.push('')
+      if (!group.includes('.md') && group.includes('#')) at.push(group)
+    }
+  }
+  return { rule: parts.join('').replace(/\s+/g, ' ').trim(), parts: parts.map((part) => part.trim()).filter(Boolean), at: at.join('') }
+}
+/**
+ * 同一條規則換了說法:舊的那句檢查裡已經找不到、新的這句整句寫死在檢查裡,而且兩句有一半以上的字(相鄰兩字)相同。
+ * 新的這句夾著抓到的內容(名字、class)就不算換說法 —— 分不出是改字還是抓到別的東西,照擋。
+ */
+const isRewordedRule = (from, to, hookText) => {
+  if (from.rule === to.rule) return true
+  if (!from.rule || !to.rule || !from.parts || !to.parts || from.parts.every((part) => hookText.includes(plainHookText(part))) || !to.parts.every((part) => hookText.includes(plainHookText(part)))) return false
+  const pairs = (value) => new Set([...value].slice(0, -1).map((char, index) => char + [...value][index + 1]))
+  const [left, right] = [pairs(from.rule), pairs(to.rule)]
+  return 4 * [...left].filter((pair) => right.has(pair)).length > left.size + right.size
+}
+/**
+ * 一格(同檔、同檢查)的報告行 vs 登記過的行。
+ * fresh = 沒登記的發現;stale = 登記過、現在沒有的發現;kept = [登記過的, 現在的那一行](含只換了說法的);notes = 換過字的說明行。
+ */
+const compareContentDebt = ({ file, hook, rows }, recorded) => {
+  const kept = []
+  const available = [...recorded]
+  const left = rows.filter((row) => {
+    // 「• 」是後來才補的記號:登記時沒有它,還是同一筆
+    const unmarked = row.text.startsWith('• ') ? contentDebtFingerprint(row.text.slice(2)) : row.fingerprint
+    const at = available.findIndex((item) => item.fingerprint === row.fingerprint || item.fingerprint === unmarked)
+    if (at >= 0) kept.push([available.splice(at, 1)[0], row])
+    return at < 0
+  })
+  if (!recorded.length || !rows.length || !rows.some((row) => contentDebtFinding(row.text))) return { fresh: left, stale: available, kept, notes: [] }
+  const hookText = hookTextOf(hook)
+  const fileText = normalizeContentDebtText(file, [])
+  const fixedText = (row) => !/^[!-~]+$/.test(row.text) && row.text.split(fileText).every((part) => isFixedHookText(part, hookText))
+  const fresh = []
+  const notes = []
+  for (const row of left) {
+    const finding = contentDebtFinding(row.text)
+    if (!finding) { (fixedText(row) ? notes : fresh).push(row); continue }
+    const captured = contentDebtCaptured(row.text, hookText)
+    // 登記檔只存前 240 字:存不下的那幾行看不出後面有沒有多東西,只認逐字相同
+    const at = available.findIndex((item) => {
+      const known = item.text.length < 240 ? contentDebtFinding(item.text) : null
+      // 登記時沒報位置(at 是空的)= 那時就是整檔算一筆;之後開始報位置,還是同一筆
+      return known !== null && (known.at === finding.at || (known.rule !== '' && known.at === ''))
+        && recordedHolds(item.text, captured) && isRewordedRule(known, finding, hookText)
+    })
+    if (at >= 0) kept.push([available.splice(at, 1)[0], row])
+    else fresh.push(row)
+  }
+  return { fresh, stale: available.filter((item) => contentDebtFinding(item.text)), kept, notes }
+}
+const contentDebtBaselineByKey = new Map((contentDebtBaseline?.entries || []).map((entry) => [contentDebtEntryKey(entry), entry]))
+const compareWithBaseline = (observed) => compareContentDebt(observed, contentDebtBaselineByKey.get(contentDebtEntryKey(observed))?.items || [])
 // 有基準或要算提案 / 列清單(--list 也要完整,才會等於 --record 登記的集合)時,每個檔案的每支 hook 都要
 // 重播完(不能停在第一個違規),比對才完整。
 const completeContentReplay = Boolean(contentDebtBaseline) || contentDebtProposalMode !== undefined
@@ -4787,15 +4874,15 @@ if (
       contentDebtReplayedPairs.add(contentDebtPairKey(repositoryFile, hookName, hook.event))
       if (interpreted.kind === 'content-violation') {
         const ruleId = hook.outputMode === 'diagnostic' ? 'GOV-CONTENT-003' : 'GOV-CONTENT-001'
-        const observed = { ruleId, file: repositoryFile, hook: hookName, event: hook.event, items: contentDebtItems(interpreted.detail) }
+        const observed = { ruleId, file: repositoryFile, hook: hookName, event: hook.event, rows: contentDebtReportLines(interpreted.detail) }
         contentDebtObserved.set(contentDebtEntryKey(observed), observed)
-        for (const cls of recordedRegistryClasses(observed, interpreted.detail)) {
+        for (const cls of recordedRegistryClasses(observed)) {
           if (!registeredClassesByFile.has(repositoryFile)) registeredClassesByFile.set(repositoryFile, new Set())
           registeredClassesByFile.get(repositoryFile).add(cls)
         }
         // 給人看的是 hook 報告的原文(行號、數字都在、照報告順序、整份):2026-12-01(BL-157)以前只給前 8 行(沒有基準時)
         // 或 8 筆正規化後的指紋文字(數字全換成 #、照雜湊排序),產品看不出擋在哪一行。
-        const reportLines = contentDebtReportLines(interpreted.detail)
+        const reportLines = observed.rows
         if (!completeContentReplay) {
           add(ruleId, 'BLOCKER', `${relative(repo, file)} violates ${hookName} (${hook.event})`, reportLines.map((item) => item.line).join(' | '))
           contentViolationDiagnostics.add(diagnostics.at(-1))
@@ -4804,17 +4891,16 @@ if (
           continue
         }
         const recorded = contentDebtBaselineByKey.get(contentDebtEntryKey(observed))?.items || []
-        const unrecorded = contentDebtMinus(observed.items, recorded)
+        const unrecorded = compareWithBaseline(observed).fresh
         if (unrecorded.length) {
           // 計數單位 = hook 報告的一行(指紋的粒度),不是一處違規:這一格沒有任何登記時,整份報告(含 hook 固定的說明文字)
           // 都是新的,數字會遠大於被擋的程式行數 —— 訊息照實說。顯示的是基準外那幾行的原文、照報告順序;
           // 正規化後長得一樣的幾行只比數量、不比位置,多出來的顯示報告裡較後面的那幾行。
-          const shown = contentDebtMinus(reportLines, recorded)
           add(
             ruleId,
             'BLOCKER',
             `${relative(repo, file)} violates ${hookName} (${hook.event})${contentDebtBaseline ? `; ${unrecorded.length} reported line(s) are not in ${CONTENT_DEBT_BASELINE_PATH}${recorded.length ? '' : ' (this file has no recorded debt for this hook, so its whole report is new)'}` : ''}`,
-            (contentDebtBaseline ? shown : reportLines).map((item) => item.line).join(' | '),
+            (contentDebtBaseline ? unrecorded : reportLines).map((item) => item.line).join(' | '),
           )
           contentViolationDiagnostics.add(diagnostics.at(-1))
         }
@@ -4946,10 +5032,11 @@ const contentReplayComplete = Boolean(verifiedReplayCorpus)
 const sourceFileSet = new Set(sourceFiles.map((file) => relative(repo, file).replaceAll('\\', '/')))
 const contentDebtStale = []
 if (contentDebtBaseline && contentReplayComplete) {
-  for (const entry of contentDebtRecordedEntries) {
+  for (const entry of contentDebtBaseline.entries) {
     const pairKnown = !sourceFileSet.has(entry.file) || contentDebtReplayedPairs.has(contentDebtPairKey(entry.file, entry.hook, entry.event))
     if (!pairKnown) continue
-    const stale = contentDebtMinus(entry.items, contentDebtObserved.get(contentDebtEntryKey(entry))?.items || [])
+    const observed = contentDebtObserved.get(contentDebtEntryKey(entry))
+    const stale = observed ? compareWithBaseline(observed).stale : entry.items
     if (stale.length) contentDebtStale.push({ entry, stale })
   }
   for (const { entry, stale } of contentDebtStale) {
@@ -4999,7 +5086,7 @@ evidence.contentDebt = {
       const key = `${observed.event}:${observed.hook}`
       const row = byCheck.get(key) || { cells: 0, lines: 0 }
       row.cells += 1
-      row.lines += observed.items.length
+      row.lines += observed.rows?.length ?? observed.items.length
       return byCheck.set(key, row)
     }, new Map())
     .entries()
@@ -5335,7 +5422,7 @@ evidence.dsWorkarounds = {
 // 每一格「目前有、基準沒有」的發現:--list 印的、--record 登記的、GOV-CONTENT-001 / 003 擋的,都是這同一個集合。
 const contentDebtUnrecorded = () => [...contentDebtObserved.keys()].sort(compareUtf8Bytes).flatMap((key) => {
   const observed = contentDebtObserved.get(key)
-  const items = contentDebtMinus(observed.items, contentDebtBaselineByKey.get(key)?.items || [])
+  const items = compareWithBaseline(observed).fresh.map(contentDebtItem).sort(contentDebtByFingerprint)
   return items.length ? [{ ruleId: observed.ruleId, file: observed.file, hook: observed.hook, event: observed.event, items }] : []
 })
 if (contentDebtProposalMode === 'list') {
@@ -5423,25 +5510,25 @@ if (contentDebtProposalMode === 'list') {
     const nextId = previousRegistrations.reduce((max, registration) => Math.max(max, registration.id), 0) + 1
     let added = 0
     let removed = 0
+    let reworded = 0
     const entries = []
     const keys = new Set([...contentDebtBaselineByKey.keys(), ...(contentDebtProposalMode === 'record' ? contentDebtObserved.keys() : [])])
     for (const key of [...keys].sort(compareUtf8Bytes)) {
       const previous = contentDebtBaselineByKey.get(key)
       const observed = contentDebtObserved.get(key)
-      const observedItems = observed?.items || []
-      // 留下仍存在的舊條目(保留原登記);prune 只會減少,record 另把新的登記在這次的名下。
-      const remaining = []
-      const available = [...observedItems]
-      for (const item of previous?.items || []) {
-        const match = available.findIndex((candidate) => candidate.fingerprint === item.fingerprint)
-        if (match >= 0) {
-          available.splice(match, 1)
-          remaining.push({ ...item })
-        } else removed += 1
-      }
+      const { fresh, stale, kept, notes } = observed
+        ? compareContentDebt(observed, previous?.items || [])
+        : { fresh: [], stale: previous.items, kept: [], notes: [] }
+      // 留下仍存在的舊條目(保留原登記;檢查換過說法的寫成現在的字);prune 只會減少,record 另把新的登記在這次的名下。
+      const remaining = [
+        ...kept.map(([item, row]) => ({ ...contentDebtItem(row), registration: item.registration })),
+        ...notes.map((row) => ({ ...contentDebtItem(row), registration: previous.items[0].registration })),
+      ]
+      removed += stale.length
+      if (notes.length || kept.length + stale.length < (previous?.items.length ?? 0) || kept.some(([item, row]) => item.fingerprint !== row.fingerprint)) reworded += 1
       if (contentDebtProposalMode === 'record') {
-        for (const item of available) {
-          remaining.push({ ...item, registration: nextId })
+        for (const row of fresh) {
+          remaining.push({ ...contentDebtItem(row), registration: nextId })
           added += 1
         }
       }
@@ -5478,7 +5565,7 @@ if (contentDebtProposalMode === 'list') {
       summary: {
         added,
         removed,
-        reworded: contentDebtRewordedCells,
+        reworded,
         entries: entries.length,
         findings: entries.reduce((total, entry) => total + entry.items.length, 0),
         registration: added ? registrations.at(-1) : null,

@@ -10,7 +10,7 @@
   "contractDigest": "sha256:b07158a6c88a7150fe2344e5e280a50c1b3a91ef358d4e00ef929cd28466ada6",
   "files": [
     {
-      "hash": "sha256:b5e6936862c75dbe4c608265716364d12ef6bdac3754b63979463bb9e3c97a36",
+      "hash": "sha256:5a3e385e55f4ff71e0ea9c292df16f886878c37d10eafa99d3b5f42f922f9f39",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 58071,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:04034812ba648a4bbd809073f8250486e6b329818dfecae84721e1b99ea2f223",
+      "hash": "sha256:47f7745321cb167ba8429940dc6c3e26015f6b311faa0ceb482f48fed2bc8f80",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 139165,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:ee3a3fa735c5de14cf21ee4829525a85924e8f7fd6a53610a805f91f6bf63efe",
+  "inputDigest": "sha256:55dce92c64e2c0862d710577b197343dbbe3e8976b4944b21449fc1d6e0b65b0",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -186,10 +186,10 @@
           "targetDigest": "sha256:b02f00f306832f5dcd0699cd075d0674af239eacc521fedfc8d07b6bf09303be"
         },
         {
-          "expectedTargetDigest": "sha256:8ba57ab8169ae0cea17799316132a422fc662925cc7d1338c3c4def89a6bbbab",
+          "expectedTargetDigest": "sha256:bef241db4e3330b4ba1a5390a7bb73ccf9a73a43af25f93940793b5634ac5ced",
           "name": "product-story-film",
-          "sourceDigest": "sha256:11a973d940a694f1516a49408d64468d1650ab3f22302b87355b8c56d055243f",
-          "targetDigest": "sha256:8ba57ab8169ae0cea17799316132a422fc662925cc7d1338c3c4def89a6bbbab"
+          "sourceDigest": "sha256:edb7826f6e3f414c4f368eeb8dd3cb806f77af2a1f520cbf9969a5af9d95c376",
+          "targetDigest": "sha256:bef241db4e3330b4ba1a5390a7bb73ccf9a73a43af25f93940793b5634ac5ced"
         },
         {
           "expectedTargetDigest": "sha256:08ee7b16dfe8b86d44d0ac8b8f617597496a1484dc49b9e9e2acebf8eff94d03",
@@ -425,10 +425,10 @@
           "targetDigest": "sha256:60ae9f3442a215b617ea6691d6c8ff3ebe30544cf41c26427c025ed6f10b8653"
         },
         {
-          "expectedTargetDigest": "sha256:7254e348b805b1f661ffeaa2e2a7f01bc91a8629e4a4a023123e28585a9d6de2",
+          "expectedTargetDigest": "sha256:49f1bc1a2ffef76f499fe991442673461afb7831245575d57f1ad528536d41b1",
           "name": "product-story-film",
-          "sourceDigest": "sha256:11a973d940a694f1516a49408d64468d1650ab3f22302b87355b8c56d055243f",
-          "targetDigest": "sha256:7254e348b805b1f661ffeaa2e2a7f01bc91a8629e4a4a023123e28585a9d6de2"
+          "sourceDigest": "sha256:edb7826f6e3f414c4f368eeb8dd3cb806f77af2a1f520cbf9969a5af9d95c376",
+          "targetDigest": "sha256:49f1bc1a2ffef76f499fe991442673461afb7831245575d57f1ad528536d41b1"
         },
         {
           "expectedTargetDigest": "sha256:095d213cff7f034fcc1f4f971c58b1389b8aa3e7ad41eb4409a46e13331be224",
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:eeb5cde49298b19c34d0e4d1ca4eae5ca0aae3b20a65361a564a3b19799c0ddd",
+  "snapshotDigest": "sha256:4024a00addeac9354aad6dacaa552f7ec814629a8bc7972d990aaf2e9c4964ce",
   "sources": [
     {
       "hash": "sha256:e44838be7299e67bd838fdab020d31cae28d32c5ccf088d0da4f78b3af29feb7",
@@ -677,7 +677,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:6e4b5b58896ee4c2980e23782b566612545f1df1c40383922cbb07f0b78b3253",
+      "hash": "sha256:900e516c7ff2d077815f569195d94ce845357de67551b660dadce1c304df8fd1",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -688,7 +688,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:d270541516fbcb15df8427aabe73c44bd099a313cd93fb60d8311f575cb4cbe0",
+      "hash": "sha256:6af806dd3c792194ad263db34e3c2645cebec9b28af8cb0a7668e0bd6c300851",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -721,7 +721,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 158,
-      "hash": "sha256:ded96b11344aa9cfcb37445c5f1cb145bfcc0e3ab5fcc74ccdf6bc39835b8b65",
+      "hash": "sha256:0340ce961a3b0a16e7f5dc074d2287eab60f3484926114aa22de7de18a33dceb",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1245,7 +1245,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 33,
-      "hash": "sha256:1a9cb04c590eae636ce0333ac0656e1182493ba466aa8d89cedd410b24ee1ea5",
+      "hash": "sha256:51d8dc2390b287c10d4573c8eba773d8e6a406a6c42e46daed30e888bb1e5570",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1921,12 +1921,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f47986486164319e3393c33adcf3aa42a1cccb2f19bee264abb28b1f3c3e23f6",
+      "hash": "sha256:fdb50b0acb755388586ecdc37b3d6bae108e1fc1c2a66b0f2e6606386f8fef7e",
       "id": "exact-story-invariants-fork-override",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/fork-hook-overrides/check_story_invariants.sh",
-      "size": 19058,
+      "size": 19066,
       "type": "file"
     },
     {
@@ -3422,12 +3422,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:852a9e0574637bd25f5026892fd51e9e112bee227027979fae21cd8ccc97564a",
+      "hash": "sha256:6dba30ab71b55dc2952cc41ed9bbadbefc1ec573396111b9ee8e57b4e5e2f941",
       "id": "release-github-release-breaking-notes",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/changes/ledger.mjs",
-      "size": 57058,
+      "size": 57092,
       "type": "file"
     },
     {
@@ -3545,7 +3545,7 @@
         "scripts/generated/"
       ],
       "files": 1018,
-      "hash": "sha256:4b03b74a9a4ad6a3f0214d6c802ff70240704499ceae68186a4c53f2650639d2",
+      "hash": "sha256:a290ae7284da9fb44fee9d860f8ffcb7584c558f9314b58e7a1f631329a294d6",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

@@ -1750,51 +1750,93 @@ suite: try {
     console.log('✅ positive/negative: a class that produces no style cannot be recorded; only the same class in the same file already recorded by the token registry check is not blocked twice; entries from older releases are pruned')
   }
   {
-    // 檢查的固定說明行改過字(BL-818):上一版登記的舊字照新字比 → 升級不擋,下一次 --prune 寫成新字;
-    // 對照:同一格多一行沒列在清單上的舊字 → 照擋(不是整格放行)。
+    // 登記對的是「哪條規則 + 哪一行內容」,不是檢查印的字(BL-818、BL-837;錨例 = 規格路徑改了一次,產品 16 個登記過的檔升版會重新被擋)。
+    // 上一版登記的樣子 = 把現在這份基準的幾行換成舊字;比得上 → 不擋,下一次 --prune 寫成現在的字(整份跟原本逐位元相同)。
     const current = readFileSync(debtBaselinePath)
-    const withLine = (text) => {
+    const invoiceCell = { file: 'LegacyInvoiceTable.tsx', hook: 'check_consumer_app_invariants.sh' }
+    const refundCell = { file: 'LegacyRefundBanner.tsx', hook: 'check_layout_space_magic_numbers.sh' }
+    const recordedAs = (edits) => {
       const baseline = JSON.parse(current.toString('utf8'))
-      const entry = baseline.entries.find((item) => item.file.endsWith('LegacyInvoiceTable.tsx') && item.hook === 'check_consumer_app_invariants.sh')
-      if (!entry) throw new Error('the fixture needs a recorded check_consumer_app_invariants.sh cell')
-      const item = { fingerprint: createHash('sha256').update(text).digest('hex').slice(0, 16), text, registration: entry.items[0].registration }
-      entry.items = [...entry.items, item].sort((a, b) => Buffer.compare(Buffer.from(a.fingerprint), Buffer.from(b.fingerprint)))
+      for (const [{ file, hook }, from, to] of edits) {
+        const entry = baseline.entries.find((item) => item.file.endsWith(file) && item.hook === hook)
+        const index = from === null ? entry?.items.length : entry?.items.findIndex((item) => from.test(item.text)) ?? -1
+        if (!(index >= 0)) throw new Error(`the fixture needs a recorded ${hook} line matching ${from} in ${file}`)
+        const line = to === null ? [] : [{ fingerprint: createHash('sha256').update(to).digest('hex').slice(0, 16), text: to, registration: entry.items[0].registration }]
+        entry.items.splice(index, 1, ...line)
+        entry.items.sort((a, b) => Buffer.compare(Buffer.from(a.fingerprint), Buffer.from(b.fingerprint)))
+      }
       baseline.entriesSha256 = createHash('sha256').update(JSON.stringify({ schemaVersion: 1, kind: baseline.kind, registrations: baseline.registrations, entries: baseline.entries })).digest('hex')
       return JSON.stringify(baseline, null, 2) + '\n'
     }
-    const previousRelease = withLine('Per-bug fix paths → /tmp/codex-ssot-output.txt(M# codex synthesis #-#-#)')
-    writeFileSync(debtBaselinePath, previousRelease)
-    const upgraded = runCheck()
-    if (upgraded.status !== 0 || readFileSync(debtBaselinePath, 'utf8') !== previousRelease) {
-      throw new Error(`debt recorded with the previous wording of a check must not block the upgrade:${upgraded.stdout}\n${upgraded.stderr}`)
+    for (const [what, edits] of [
+      ['說明裡的規格路徑改了', [[refundCell, /^完整 # 條規則 → /, '完整 # 條規則 → packages/design-system/src/tokens/spacing.md']]],
+      ['說明整行拿掉了', [[invoiceCell, null, 'Per-bug fix paths → /tmp/codex-ssot-output.txt(M# codex synthesis #-#-#)']]],
+      ['說明多了一行', [[refundCell, /^修法 # 選 #:$/, null]]],
+      ['帶檔名的那一句改了', [[refundCell, /^Detected Tailwind spacing magic numbers in /, 'Found hard-coded spacing in apps/template/src/LegacyRefundBanner.tsx:']]],
+      ['規則句的修法改了', [[invoiceCell, /^- 手刻 raw <table>/, '- 手刻 raw <table><thead>/<tbody> 資料表 → 改用 DataTable(data-table.spec.md:#)']]],
+      ['規則句換了說法', [[invoiceCell, /^- 手刻 raw <table>/, '- 自己手刻 <table><thead>/<tbody> 資料表 → 改用 DataTable']]],
+    ]) {
+      const previousRelease = recordedAs(edits)
+      writeFileSync(debtBaselinePath, previousRelease)
+      const upgraded = runCheck()
+      if (upgraded.status !== 0 || readFileSync(debtBaselinePath, 'utf8') !== previousRelease) {
+        throw new Error(`${what}:debt recorded with the previous wording of a check must not block the upgrade:${upgraded.stdout}\n${upgraded.stderr}`)
+      }
+      const rewritten = runDebt('--prune')
+      if (rewritten.status !== 0 || !readFileSync(debtBaselinePath).equals(current)) {
+        throw new Error(`${what}:--prune must rewrite the previous wording to the current one:${rewritten.stdout}\n${rewritten.stderr}`)
+      }
     }
-    const rewritten = runDebt('--prune')
-    if (rewritten.status !== 0 || !readFileSync(debtBaselinePath).equals(current)) {
-      throw new Error(`--prune must rewrite the previous wording to the current one:${rewritten.stdout}\n${rewritten.stderr}`)
+    // 對照:發現不一樣就照擋 —— 登記的是另一行程式、是另一條規則、少登記一處、或規則一樣但位置不同
+    for (const [what, edits, rules] of [
+      ['登記的是另一行程式', [[refundCell, /^#: ?export const LegacyRefundNote/, '#:export const LegacyRefundTitle = () => <p className="px-#">Refund</p>']], ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['登記的是另一條規則', [[invoiceCell, /^- 手刻 raw <table>/, '- native <select> 手刻下拉 → 必用 <Select> / <DropdownMenu>(build-ui-canonicals.md:#)']], ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['這一處沒登記', [[invoiceCell, /^- 手刻 raw <table>/, null]], ['GOV-CONTENT-001']],
+      ['登記過的那一處修好了', [[refundCell, null, '#:<p className="mt-#">Refund closed</p>']], ['GOV-CONTENT-DEBT-002']],
+      ['同一支檢查、另一段的標題', [[refundCell, /^🚨 /, '🚨 COLOR-TOKEN BLOCKER(P#) — 這一格登記的是另一段']], ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['規則一樣、位置不同', [[invoiceCell, /^- 手刻 raw <table>/, '- 手刻 raw <table><thead>/<tbody> 資料表(第 # 行 <table>)→ 必用 <DataTable>']], ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+    ]) {
+      writeFileSync(debtBaselinePath, recordedAs(edits))
+      const blocked = runCheck()
+      const found = [...new Set(blocked.report.diagnostics.filter((d) => d.severity === 'BLOCKER').map((d) => d.ruleId))].sort()
+      if (blocked.status === 0 || JSON.stringify(found) !== JSON.stringify(rules)) throw new Error(`${what}:expected ${rules.join(' + ')}, got ${found.join(' + ') || 'a pass'}`)
     }
-    writeFileSync(debtBaselinePath, withLine('Per-bug fix paths → a line no release reworded'))
-    expectFailure('GOV-CONTENT-DEBT-002')
     writeFileSync(debtBaselinePath, current)
-    // 說明裡的規格路徑改了(BL-837;錨例 = 產品 18 個登記過的檔升 0.1.0-beta.168 會重新被擋):上一版登記的那一行換成新字,違規還在 → 不擋、--prune 寫成新字;
-    // 對照:換成別的路徑 → 照擋。
-    const swapGuidance = (text) => {
-      const baseline = JSON.parse(current.toString('utf8'))
-      const entry = baseline.entries.find((item) => item.file.endsWith('LegacyRefundBanner.tsx') && item.hook === 'check_layout_space_magic_numbers.sh')
-      const index = entry?.items.findIndex((item) => item.text === '完整 # 條規則 → node_modules/@qijenchen/design-system/src/tokens/layoutSpace/layoutSpace.spec.md') ?? -1
-      if (index < 0) throw new Error('the fixture needs a recorded check_layout_space_magic_numbers.sh cell with the current guidance line')
-      entry.items[index] = { ...entry.items[index], fingerprint: createHash('sha256').update(text).digest('hex').slice(0, 16), text }
-      entry.items.sort((a, b) => Buffer.compare(Buffer.from(a.fingerprint), Buffer.from(b.fingerprint)))
-      baseline.entriesSha256 = createHash('sha256').update(JSON.stringify({ schemaVersion: 1, kind: baseline.kind, registrations: baseline.registrations, entries: baseline.entries })).digest('hex')
-      return JSON.stringify(baseline, null, 2) + '\n'
+    console.log('✅ positive/negative: recorded debt is matched by rule and source line, so a check may reword its guidance; a different line, rule or place still blocks')
+  }
+  {
+    // 真的改檔案再重播(2026-12-22 核對找到的四種漏擋):抓到的內容印在「→」後面、括號裡,或那一筆發現沒有記號,都要跟登記的比。
+    // before = 登記時的檔;grown = 多一處或換一處;每個檔只准出現列出的那幾條規則。
+    const header = (...buttons) => `import { ChromeHeader } from '@qijenchen/design-system/patterns/header-canonical'
+import { Button } from '@qijenchen/design-system/components/Button'
+// @story-baseline-allow: 只驗登記比對,不是產品頁首
+export const OrderHeader = () => (
+  <ChromeHeader>
+    ${buttons.join('\n    ')}
+  </ChromeHeader>
+)
+`
+    const samples = [
+      ['印在「→」後面的按鈕多一顆', 'OrderHeader.tsx', header('<Button size="md">存檔</Button>'), header('<Button size="md">存檔</Button>', '<Button size="lg">送出</Button>'), ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['登記的那一行自己有「→」,後面多一行', 'orderFormat.ts', 'export const parsed = (raw: string) => JSON.parse(raw) as any // 舊格式 → 新格式\n', 'export const parsed = (raw: string) => JSON.parse(raw) as any // 舊格式 → 新格式\nexport const total = (row: object) => row as any\n', ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['括號裡換成帶數字的另一段程式', 'orderQueue.ts', 'enqueue(order as any)\n', 'enqueue(orders[0] as any)\n', ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['登記兩筆、修好一筆', 'spacing-notes.md', '列距用 var(--layout-space-*),列高用 var(--field-height-*)\n', '列距用 var(--layout-space-*)\n', ['GOV-CONTENT-DEBT-002']],
+    ]
+    const current = readFileSync(debtBaselinePath)
+    const pathOf = (file) => join(mirror, 'apps/template/src', file)
+    for (const [, file, before] of samples) writeFileSync(pathOf(file), before)
+    const registered = runDebt('--record', '--by', 'OG', '--reason', '登記後再改檔案,驗證新的那一處照擋')
+    const unchanged = runCheck()
+    if (registered.status !== 0 || unchanged.status !== 0) throw new Error(`the recorded samples must pass while the files are unchanged:${registered.stdout}\n${registered.stderr}\n${JSON.stringify(unchanged.report.diagnostics)}`)
+    for (const [, file, , grown] of samples) writeFileSync(pathOf(file), grown)
+    const changed = runCheck().report.diagnostics.filter((d) => d.severity === 'BLOCKER')
+    for (const [what, file, , , rules] of samples) {
+      const found = [...new Set(changed.filter((d) => `${d.message}\n${d.evidence ?? ''}`.includes(file)).map((d) => d.ruleId))].sort()
+      if (JSON.stringify(found) !== JSON.stringify(rules)) throw new Error(`${what}:expected ${rules.join(' + ')} on ${file}, got ${found.join(' + ') || 'nothing'}:${JSON.stringify(changed, null, 2)}`)
     }
-    writeFileSync(debtBaselinePath, swapGuidance('完整 # 條規則 → packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md'))
-    const movedPath = runCheck()
-    if (movedPath.status !== 0) throw new Error(`debt recorded with the previous spec path must not block the upgrade:${movedPath.stdout}\n${movedPath.stderr}`)
-    if (runDebt('--prune').status !== 0 || !readFileSync(debtBaselinePath).equals(current)) throw new Error('--prune must rewrite the previous spec path to the current one')
-    writeFileSync(debtBaselinePath, swapGuidance('完整 # 條規則 → packages/design-system/src/tokens/spacing.md'))
-    expectFailure('GOV-CONTENT-001')
+    for (const [, file] of samples) rmSync(pathOf(file))
     writeFileSync(debtBaselinePath, current)
-    console.log('✅ positive/negative: debt recorded with the previous wording of a check stays recorded after the wording changes; any other line that is gone still blocks')
+    console.log('✅ positive/negative: what a check caught is compared wherever the check prints it (after an arrow, inside brackets), and a fixed finding asks for its record to be removed')
   }
 
   rmSync(legacyRefund)
@@ -1870,7 +1912,7 @@ suite: try {
     const extraCount = 1000
     const extra = Array.from({ length: extraCount }, (_, index) => ({
       fingerprint: sha(`historical-finding-${index}`).slice(0, 16),
-      text: `${target.file}: inline style padding 13px / color #ff0000 on a hand-built table cell (historical finding #, fixed in a later release; padding text so the report exceeds the pipe buffer)`,
+      text: '#: <td style={{ padding: "#px", color: "#ff#" }}>historical finding #, fixed in a later release; shaped like the source line a check quotes, and long enough that the whole report exceeds the pipe buffer</td>',
       registration,
     }))
     target.items = [...target.items, ...extra].sort((left, right) => compareUtf8Bytes(left.fingerprint, right.fingerprint)
