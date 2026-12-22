@@ -104,6 +104,27 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,但**語意與視覺�
 
 ---
 
+## 主題(`theme`)
+
+主題設在整個輪播上,只設一次:箭頭、指示點、疊在照片上的字都跟著走,不各自指定顏色,也不在投影片裡再標一次 `data-theme`。
+
+| 投影片 | `theme` | 看起來 |
+|---|---|---|
+| 照片、影片(箭頭疊在內容上時的預設) | `dark` | 同深色模式:深底箭頭、白點、白字;頁面切換深淺色時不變 |
+| 整組都是亮底素材(白底商品照、明亮的風景) | `light` | 同淺色模式:白底箭頭、深點、深字;頁面切換深淺色時不變 |
+| 文字卡(`arrowPlacement="outside"` 時的預設) | `inherit` | 不固定,跟著頁面走 |
+
+來源:user 2026-12-22「如果背景是淺色的，那就固定light主題的樣子」「如果背景是深色的，那就是固定dark主題的樣子」「有照片的輪播預設應該固定深色主題」。`inherit / light / dark` 三個值同 Radix Themes 的 `appearance`([theme.props.tsx](https://github.com/radix-ui/themes/blob/main/packages/radix-ui-themes/src/components/theme.props.tsx))。
+
+投影片裡有站在頁面底色上的字(例:照片下方的圖說),就用 `inherit`,或把那段字放到輪播外面 —— 固定深色主題會讓它變成白字。
+
+**照片怎麼準備**(user 2026-12-22「應該建議操盤手自己產出不會跟 UI 混在一起的素材？」):
+- 同一組的明暗要一致。主題整個輪播只有一個,不逐張換 —— 每換一張顏色就跳一次更難辨認。
+- 指示點的位置(底部中央;垂直輪播 = 右側中央)與左右箭頭的位置挑單純的畫面,不放臉、商品重點或字。現張指示點和底下畫面的對比至少 3:1([WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html))。
+- 照片由使用者上傳、控制不了明暗時,投影片自己在下緣加由透明到深色的漸層(同範例「首頁主視覺橫幅」)。元件不替照片加遮罩,也不判斷照片明暗。
+
+---
+
 ## Arrow 行為
 
 ### hover-only 顯示(本 DS 視覺慣例)
@@ -134,7 +155,7 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,但**語意與視覺�
 - **形狀 documented 例外**:override `rounded-md` → **`rounded-full`**(圓形)。理由:media carousel 的 overlay control 需要與矩形媒體 frame 清楚分層，圓形也讓 icon 在各方向保持相同 inset。本 DS 內 Button default 是 `rounded-md`,這裡是唯一文明 override,documented 例外記錄即為本段(同步 `carousel.tsx` Button `className="rounded-full"` 旁 inline 註解)。**不傳染**:其他元件的 Button 仍走 rounded-md。
 - 尺寸:`size="md"` 對應 `--field-height-md`(default/md 32px / lg 36px),iconOnly 正方形
 - 為什麼 tertiary:`border-border`、無陰影(底色見下一條),hover 僅改 text/border 為 `primary-hover`——無 bg-hover tint,視覺最輕,不搶 media 權重;secondary 有 neutral 邊框+hover 較重,primary 有底色更搶焦點,均不合適
-- **底色**:`bg-surface-raised`(不透明)。Button tertiary 的 `bg-surface` 在深色模式是半透明,疊在淺色照片上會透出照片、看不清箭頭;淺色模式兩者同色,長相不變。來源:user 2026-12-22「我認為輪播元件可以照你建議」(14-021)
+- **底色**:`bg-surface-raised`(不透明)。Button tertiary 的 `bg-surface` 在深色主題是半透明,疊在淺色照片上會透出照片、看不清箭頭;淺色主題兩者同色,長相不變。來源:user 2026-12-22「我認為輪播元件可以照你建議」(14-021)
 - 邊框 / hover / focus-visible:全部繼承 Button tertiary variant 的 token,不自訂
 - 圖標:`startIcon={ChevronLeft}` / `startIcon={ChevronRight}`,尺寸由 Button 內部程式化決定
 - **絕對定位 wrapper**:Button 外層 `<div>` 負責 `absolute` 定位 + hover-only opacity(`group-hover/carousel:opacity-100` / `has-[:focus-visible]:opacity-100`);Button 本身不做任何定位或可見性邏輯(職責分離)
@@ -214,13 +235,7 @@ Carousel 常疊在圖片上,沿用 Ant Carousel 的「白點於照片上」慣�
 
 **為什麼 active 加寬而非變色**:寬度變化比顏色變化更易辨識,對色弱使用者友善;Ant Design 採此法(選中加寬到 `dotActiveWidth`,[style/index.ts#L327-L331](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/carousel/style/index.ts#L327-L331));Swiper 相反,選中只換色與不透明度、寬度不變([pagination.css#L95-L98](https://github.com/nolimits4web/swiper/blob/82cb393aaf3793c92bd31ae23006215c813ab984/src/modules/pagination/pagination.css#L95-L98))。
 
-**顏色只有一種寫法**:點一律用 `foreground`(未選 60%、滑過 80%、現張 100%),差別只在它站在哪個主題裡。
-- **底下是照片或影片**(`surface="media"`,預設):指示點那一塊固定 `data-theme="dark"`,所以是白點。照片不跟著深淺色模式變,把它當成深色模式的底;跟 FileViewer、Toast 用同一套主題邊界。疊在照片上的文字同樣標 `data-theme="dark"` 加 `text-foreground`。
-- **底下是頁面或卡片底色**(`<CarouselDots surface="page">`):不設主題,跟著頁面走 —— 淺色模式深點、深色模式淺點。
-
-元件本身不替照片加遮罩。範例「首頁主視覺橫幅」的漸層是範例為了文字自己畫的。
-
-大小、加寬、命中區兩者相同。來源:user 2026-12-22「我認為輪播元件可以照你建議」(14-015);同日「但底下是照片其實就是跟深色模式一樣用淺色點吧？這樣是否更ssot?」。
+**顏色只有一種寫法**:點一律用 `foreground`(未選 60%、滑過 80%、現張 100%);是白是深由整個輪播的主題決定,見「主題」。點不另外墊底色(user 2026-12-22「不太想要帶一塊底色」)。大小、加寬、命中區不隨主題變。
 
 完整尺寸 / 不透明度 / class 對照見 anatomy `ColorMatrix`(Dots 三態)+ `SizeMatrix`。
 
@@ -289,7 +304,7 @@ W3C APG carousel pattern 有兩條合法路:**tabbed**(dot `role="tab"` + slide 
 ## 視覺規則
 
 - **Arrow**:見「視覺規格」「hover-only 顯示」,疊於照片 / media 上仍清晰可見
-- **Dots**:照片上固定深色模式、頁面底色上跟著頁面走(`surface`),active 加寬不變色(對色弱友善)
+- **Dots**:顏色跟著整個輪播的主題(見「主題」),active 加寬不變色(對色弱友善)
 - **焦點框**:箭頭與指示點都走全域外描邊(`styles/base.css` 的 `:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }`,元件不寫任何 class);幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」(2026-09-24 訂正,原「走 ring token」是已退役的機制)
 
 完整 state × token / class 對照見 anatomy(`ColorMatrix` Arrow + Dots 兩組 + `SizeMatrix`)。
@@ -322,7 +337,7 @@ W3C APG carousel pattern 有兩條合法路:**tabbed**(dot `role="tab"` + slide 
 - **零 items**:consumer 應在 items 為空時不 render Carousel(改用 `<Empty>`),本元件不自帶 empty state UI
 - **Loading**:Carousel API 無 loading prop；slide 內容與其遠端資料生命週期由 consumer own。
 - **Autoplay 單 item**:autoplay 在 single item 時無作用(`canScrollNext=false`)— embla-carousel 自動處理,consumer 不用加特判
-- **Dark mode**:由 semantic token(箭頭底色 `--surface-raised`;邊框 `--border` 繼承 Button tertiary)自動切換,詳見 `../../tokens/color/color.spec.md`
+- **Dark mode**:照片輪播預設固定深色主題,不隨頁面切換;`theme="inherit"` 時由 semantic token(箭頭底色 `--surface-raised`;邊框 `--border` 繼承 Button tertiary)自動切換,詳見 `../../tokens/color/color.spec.md`
 
 ---
 

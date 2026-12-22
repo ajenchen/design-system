@@ -43,10 +43,15 @@ interface CarouselProps {
    * `outside` 放在內容外側(左右各讓出一顆箭頭的位置)、一直看得到,到端點顯示停用。投影片以文字為主時用。
    */
   arrowPlacement?: 'inside' | 'outside'
+  /**
+   * 整個輪播(投影片上的字、箭頭、指示點)固定用哪個主題:`dark` 給照片、影片;`light` 給整組都是亮底的素材;
+   * `inherit` 不固定、跟著頁面走。預設:箭頭疊在內容上 = `dark`,箭頭在外側(文字卡)= `inherit`。
+   */
+  theme?: 'dark' | 'light' | 'inherit'
   setApi?: (api: CarouselApi) => void
 }
 
-interface CarouselContextProps extends CarouselProps {
+interface CarouselContextProps extends Omit<CarouselProps, 'theme'> {
   carouselRef: ReturnType<typeof useEmblaCarousel>[0]
   api: ReturnType<typeof useEmblaCarousel>[1]
   scrollPrev: () => void
@@ -82,6 +87,7 @@ const Carousel = React.forwardRef<
     {
       orientation = 'horizontal',
       arrowPlacement = 'inside',
+      theme = arrowPlacement === 'outside' ? 'inherit' : 'dark',
       opts,
       setApi,
       plugins,
@@ -190,7 +196,9 @@ const Carousel = React.forwardRef<
         <div
           ref={ref}
           onKeyDownCapture={handleKeyDown}
-          className={cn('group/carousel relative', arrowPlacement === 'outside' && (orientation === 'horizontal' ? 'px-[calc(var(--field-height-md)+var(--layout-space-loose))]' : 'py-[calc(var(--field-height-md)+var(--layout-space-loose))]'), className)}
+          // 主題只在這裡設一次,箭頭、指示點、疊在照片上的字都跟著走;字色要一起重設(color.spec.md「Nested Theme」)
+          data-theme={theme === 'inherit' ? undefined : theme}
+          className={cn('group/carousel relative', theme !== 'inherit' && 'text-foreground', arrowPlacement === 'outside' && (orientation === 'horizontal' ? 'px-[calc(var(--field-height-md)+var(--layout-space-loose))]' : 'py-[calc(var(--field-height-md)+var(--layout-space-loose))]'), className)}
           role="region"
           aria-roledescription="carousel"
           aria-label={t('carousel', 'regionLabel', '輪播')}
@@ -413,18 +421,10 @@ CarouselNext.displayName = 'CarouselNext'
 
 // ── Dots indicator(水平:底部中央;垂直:右側中央直排)───────────────────────────────────────────────
 
-export interface CarouselDotsProps extends React.HTMLAttributes<HTMLDivElement> {
-  /**
-   * 指示點底下是什麼:`media`(預設)= 照片、影片,這一塊固定用深色模式的顏色(白點);
-   * `page` = 頁面或卡片的底色,跟著頁面的深淺色模式走。點的顏色只有一種寫法(`foreground`),差別只在主題。
-   */
-  surface?: 'media' | 'page'
-}
-
 const CarouselDots = React.forwardRef<
   HTMLDivElement,
-  CarouselDotsProps
->(({ className, surface = 'media', ...props }, ref) => {
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => {
   const { orientation, scrollSnaps, selectedIndex, scrollTo } = useCarousel()
   const { t } = useI18n()
   if (scrollSnaps.length <= 1) return null
@@ -452,9 +452,6 @@ const CarouselDots = React.forwardRef<
       // 「視覺項導航 + 現張標記」已 codify group + button + aria-current。
       role="group"
       aria-label={t('carousel', 'dotsLabel', '輪播指示器')}
-      // 照片上 = 深色模式(同 FileViewer、Toast 的做法):carousel.spec.md「視覺規格(photo overlay convention)」
-      // @theme-boundary-ok: 指示點沒有文字,data-theme 只讓點的 --foreground 解析成深色模式的白
-      data-theme={surface === 'media' ? 'dark' : undefined}
       {...props}
     >
       {scrollSnaps.map((_, i) => (
@@ -476,7 +473,7 @@ const CarouselDots = React.forwardRef<
             // 垂直直排:兩軸對調(水平擴至 24px、垂直 ±3px)
             'relative before:absolute before:content-[""]',
             orientation === 'horizontal' ? 'before:-inset-y-[9px] before:-inset-x-[3px]' : 'before:-inset-x-[9px] before:-inset-y-[3px]',
-            // 只有一種顏色;照片上的白由外層的 data-theme="dark" 給,不另外指定白色
+            // 只有一種顏色;照片上的白由根容器的主題給,不另外指定白色
             'bg-foreground/60 hover:bg-foreground/80',
             // 2026-08-11 修偏移(item-anatomy「選中 × 互動疊加」同原則):現張 dot 再點 = no-op,
             // 但 base hover /80(0,2,0)蓋過 plain bg(0,1,0)→ hover 反而變淡 = 意外。釘住不變。
