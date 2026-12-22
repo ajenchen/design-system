@@ -249,6 +249,49 @@ export const CAST_CLOCK_TOLERANCE_US = 2000 // @value-role: fixture — 兩個�
 /** 合成器畫的一張(DrawFrame)↔ 擷取端看到它更新(Capture 開始)的最大時間差:取一幀(16.7ms)以內,2026-12-22 本機 68 張最遠 8ms */
 export const DRAW_TO_CAPTURE_TOLERANCE_US = 12_000 // @value-role: fixture — 兩種事件配對的容差,不是通過與否的門檻
 
+/** 追蹤裡的擷取(開始 → 完成,照完成時間排)與合成器畫的每一張。沒有完成的擷取(追蹤結束前還在途中)也是一次更新,完成時間記成 Infinity = 沒送到 */
+function captureEvents(events) {
+  const open = new Map(), captures = []
+  for (const e of events) {
+    if (e.name !== 'Capture' || e.ts == null || !/gpu\.capture/.test(e.cat ?? '')) continue
+    const id = `${e.pid}:${e.id2?.local ?? e.id2?.global ?? e.id ?? ''}`
+    if (e.ph === 'b' || e.ph === 'S') open.set(id, e.ts)
+    else if ((e.ph === 'e' || e.ph === 'F') && open.has(id)) { captures.push({ begin: open.get(id), end: e.ts }); open.delete(id) }
+  }
+  const draws = events.filter((e) => e.name === 'DrawFrame' && e.ts != null && /timeline\.frame/.test(e.cat ?? '')).map((e) => e.ts).sort((a, b) => a - b)
+  if (captures.length) for (const begin of open.values()) captures.push({ begin, end: Infinity })
+  captures.sort((a, b) => a.end - b.end)
+  return { captures, draws }
+}
+
+/**
+ * 每一張截圖裡的畫面,合成器是什麼時候畫出來的(2026-12-22;data-table-scroll-performance.spec.md「dpr1 擷取缺口判定表」)。
+ *
+ * 為什麼要它:擷取器一陣子沒有新畫面之後,會擋掉下一次更新,約 250ms 後自己補拍一張 —— 那張的時間戳是補拍的時刻,不是畫面出現的時刻。
+ * 快捲停下的那一張正好踩到:本機同一趟,合成器 1,420ms 就畫出最後位置,截圖記成 1,669ms,「最長沒有新畫面」憑空多 250ms(證據「4-21」)。
+ *
+ * 一張截圖 → 它那一筆擷取(照完成時間配,同 `captureLoss`)開始之前,合成器最後畫的那一張。畫了、但沒有任何截圖拍到的更新不回報(內容沒人看到,呼叫端不得當成新畫面)。
+ * 配不到擷取的那幾張(追蹤開始前的)沿用截圖自己的時間戳。
+ *
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「**每一張新畫面的時刻取合成器畫出那一張的時刻**」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「畫了但沒有截圖拍到的那一張不當成新畫面。」
+ *
+ * @returns {{ basis:'trace'|'no-data', drawnUs:number[] }} `drawnUs` 與 `castTsUs` 同順序、不遞減;'no-data' = 追蹤裡沒有擷取或合成幀,呼叫端用截圖時間戳
+ */
+export function castDrawTimes(events, castTsUs) {
+  const { captures, draws } = captureEvents(events)
+  if (!captures.length || !draws.length) return { basis: 'no-data', drawnUs: [...castTsUs] }
+  let k = 0, d = -1, last = -Infinity
+  const drawnUs = castTsUs.map((t) => {
+    let shot = null
+    while (k < captures.length && captures[k].end <= t + CAST_CLOCK_TOLERANCE_US) shot = captures[k++]
+    if (shot) while (d + 1 < draws.length && draws[d + 1] <= shot.begin + DRAW_TO_CAPTURE_TOLERANCE_US) d++
+    last = Math.max(last, shot && d >= 0 ? Math.min(t, draws[d]) : t)
+    return last
+  })
+  return { basis: 'trace', drawnUs }
+}
+
 /**
  * 畫面更新了、擷取卻漏掉多久(2026-12-22;data-table-scroll-performance.spec.md「dpr1 擷取缺口判定表」)。
  *
@@ -272,18 +315,8 @@ export const DRAW_TO_CAPTURE_TOLERANCE_US = 12_000 // @value-role: fixture — �
  */
 export function captureLoss(events, { castTsUs, startUs, endUs }) {
   const none = { basis: 'no-data', updates: 0, delivered: castTsUs.length, droppedTs: [], maxUnseenMs: null, longest: null, maxStillMs: null }
-  const open = new Map(), captures = []
-  for (const e of events) {
-    if (e.name !== 'Capture' || e.ts == null || !/gpu\.capture/.test(e.cat ?? '')) continue
-    const id = `${e.pid}:${e.id2?.local ?? e.id2?.global ?? e.id ?? ''}`
-    if (e.ph === 'b' || e.ph === 'S') open.set(id, e.ts)
-    else if ((e.ph === 'e' || e.ph === 'F') && open.has(id)) { captures.push({ begin: open.get(id), end: e.ts }); open.delete(id) }
-  }
-  const draws = events.filter((e) => e.name === 'DrawFrame' && e.ts != null && /timeline\.frame/.test(e.cat ?? '')).map((e) => e.ts)
+  const { captures, draws } = captureEvents(events)
   if (!captures.length || !draws.length) return none
-  // 沒有完成的擷取(追蹤結束前還在途中)也是一次更新,當成沒送到
-  for (const begin of open.values()) captures.push({ begin, end: Infinity })
-  captures.sort((a, b) => a.end - b.end)
   const casts = [...castTsUs].sort((a, b) => a - b)
   let k = 0
   const updates = []

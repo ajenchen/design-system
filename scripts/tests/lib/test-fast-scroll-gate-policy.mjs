@@ -18,7 +18,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { countCallSites } from '../../lib/gate-reachability.mjs'
 import { attributeLongFrames, chunkKey, compareAttribution, cpuInLongFrames, invokerKey, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
-import { DEFAULT_GESTURE_PX, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, stillPictureStats, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, restyleDecision, pinnedRowStats, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
+import { castDrawTimes } from '../../lib/cdp-trace-summary.mjs'
+import { DEFAULT_GESTURE_PX, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, stillPictureStats, unifyStillBasis, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, restyleDecision, pinnedRowStats, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const gateSrc0 = readFileSync(new URL('../../gates/browser/data-table-fast-scroll.mjs', import.meta.url), 'utf8')
 const BLANK_MS_LIMIT = 400 // CI 的 --assert-max-blank-ms
@@ -440,6 +441,38 @@ const SEQ_SKELETON = [[0, 0.137, 3727], [196, 0.137, 6243], [232, 0.137, 6243], 
   cell('停在骨架底直到觀測窗結束 → 骨架底算到窗尾', stillPictureStats(toStill([[0, 0.13, 1], [100, 0.02, 2]]), 2.1), { stillMaxMs: 100, skeletonOnlyFrames: 1, skeletonOnlyMaxMs: 2000 })
   cell('捲了卻一張新畫面都沒有 → 整個觀測窗', stillPictureStats(toStill([[0, 0.13, 1], [500, 0.13, 1]]), 3), { stillMaxMs: 3000, skeletonOnlyFrames: 0, skeletonOnlyMaxMs: 0 })
   cell('舊紀錄沒有簽章 → 量不到(呼叫端要明說,不可當 0)', stillPictureStats([{ ts: 0, centerInk: 0.13 }, { ts: 0.1, centerInk: 0.13 }]), { stillMaxMs: NaN, skeletonOnlyFrames: NaN, skeletonOnlyMaxMs: NaN })
+}
+// ── 截圖的時間戳會晚:「最長沒有新畫面」改用合成器畫出那一張的時刻(2026-12-22;lib/cdp-trace-summary.mjs castDrawTimes、unifyStillBasis)──
+{
+  // 一列 = 一次畫面更新:[合成器畫出, 擷取開始, 擷取完成, 送到這邊的時間](ms);擷取是 null = 被擷取器擋掉
+  const eventsOf = (rows) => rows.flatMap(([draw, begin, end], i) => [
+    ...(draw == null ? [] : [{ name: 'DrawFrame', cat: 'disabled-by-default-devtools.timeline.frame', ph: 'I', ts: draw * 1000, pid: 1, tid: 1 }]),
+    ...(begin == null ? [] : [{ name: 'Capture', cat: 'gpu.capture', ph: 'b', ts: begin * 1000, pid: 1, tid: 2, id2: { local: `0x${i}` } }, { name: 'Capture', cat: 'gpu.capture', ph: 'e', ts: end * 1000, pid: 1, tid: 2, id2: { local: `0x${i}` } }]),
+  ])
+  const timesOf = (rows) => castDrawTimes(eventsOf(rows), rows.filter((r) => r[3] != null).map((r) => r[3] * 1000))
+  const say = (name, ok, got) => { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 畫出的時刻|${name} → ${got}`) }
+  const ms = (t) => t.drawnUs.map((u) => Math.round(u / 1000))
+  // 停下的那一張:1420 就畫出來,擷取器擋掉、250ms 後自己補拍(補拍那一筆沒有對應的新畫面)
+  const LATE = [[1000, 1001, 1012, 1013], [1017, 1018, 1030, 1031], [1420, null, null, null], [null, 1669, 1680, 1681], [1760, 1761, 1770, 1771]]
+  say('晚 250ms 才補拍的那一張 → 算它真的畫出來的 1420ms', JSON.stringify(ms(timesOf(LATE))) === '[1000,1017,1420,1760]', ms(timesOf(LATE)).join(' / '))
+  // 反面:真的晚畫的就是晚(擷取沒有晚)→ 一毫秒都不能少算
+  const SLOW = [[1000, 1001, 1012, 1013], [1017, 1018, 1030, 1031], [1669, 1670, 1680, 1681], [1760, 1761, 1770, 1771]]
+  say('真的 1669ms 才畫出來 → 照算 1669ms', JSON.stringify(ms(timesOf(SLOW))) === '[1000,1017,1669,1760]', ms(timesOf(SLOW)).join(' / '))
+  // 反面:畫了但從來沒有截圖拍到 → 不回報(不知道那張是什麼,不當成新畫面)
+  const UNSEEN = [[1000, 1001, 1012, 1013], [1300, null, null, null], [1600, 1601, 1610, 1611]]
+  say('畫了、沒人拍到的那一張不算', JSON.stringify(ms(timesOf(UNSEEN))) === '[1000,1600]', ms(timesOf(UNSEEN)).join(' / '))
+  const none = castDrawTimes([], [1000, 2000])
+  say('追蹤裡什麼都沒有 → 明說沒有資料、時刻照截圖', none.basis === 'no-data' && none.drawnUs.join() === '1000,2000', `${none.basis} ${none.drawnUs.join(' / ')}`)
+  // 接到 stillPictureStats:同一串畫面,截圖時間讀成停住 651ms,實際 403ms;真的慢的那一串兩種時刻都是 652ms
+  const stillOf = (rows) => { const t = timesOf(rows), casts = rows.filter((r) => r[3] != null); const shots = casts.map((r, i) => ({ ts: r[3] / 1000, drawnTs: t.drawnUs[i] / 1e6, centerInk: 0.13, scrollSig: i })); return [stillPictureStats(shots).stillMaxMs, stillPictureStats(shots.map((s) => ({ ...s, drawnTs: null }))).stillMaxMs].map(Math.round) }
+  say('晚拍的那一趟:真正 403ms、截圖時間 650ms', stillOf(LATE).join() === '403,650', stillOf(LATE).join(' / '))
+  say('真的慢的那一趟:照樣是 652ms,沒有被放過', stillOf(SLOW)[0] === 652, stillOf(SLOW).join(' / '))
+  // 兩邊用同一種時刻:有一趟拿不到就全部換成截圖時間
+  const mixed = [{ stillBasis: 'drawn', stillMaxMs: 200, stillMaxCastMs: 450 }, { stillBasis: 'cast', stillMaxMs: 300, stillMaxCastMs: 300 }, { stillMaxMs: 99 }]
+  const n = unifyStillBasis(mixed)
+  say('有一趟拿不到 → 全部用截圖時間比,舊紀錄不動', n === 1 && mixed.map((g) => g.stillMaxMs).join() === '450,300,99', mixed.map((g) => g.stillMaxMs).join(' / '))
+  const all = [{ stillBasis: 'drawn', stillMaxMs: 200, stillMaxCastMs: 450 }]
+  say('每一趟都拿得到 → 不動', unifyStillBasis(all) === 0 && all[0].stillMaxMs === 200, all[0].stillMaxMs)
 }
 // ── 釘選欄畫的是不是中央區那一列(2026-12-22,BL-709;lib pinnedRowStats,消費者 data-table-pinned-alignment.mjs)─────
 {

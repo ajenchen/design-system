@@ -698,6 +698,7 @@ export const SKELETON_ONLY_INK_SHARE = 0.3 // @value-role: fixture — 分辨「
  * - `stillMaxMs`:相鄰兩張新畫面之間最長的時間。新畫面 = 捲動欄像素有變,或前後兩張都只剩骨架底(這時會送出新的一張,就是捲動位置變了)。
  *   一張新畫面都沒有 → 整個觀測窗。
  *   限制:只剩骨架底時若因別的原因多送一張(捲動位置沒變),也會被算成新畫面;那段時間由 `skeletonOnlyMaxMs` 照實記著,不會消失。
+ *   時刻用合成器畫出那一張的時刻(`drawnTs`,lib/cdp-trace-summary.mjs `castDrawTimes`),沒有才用截圖時間戳 `ts`:截圖停一陣子之後會晚約 250ms 才補拍。
  * - `skeletonOnlyFrames` / `skeletonOnlyMaxMs`:只剩骨架底的張數、最長連續多久(每一張停到下一張送出為止)。
  *
  * @returns {{ stillMaxMs: number, skeletonOnlyFrames: number, skeletonOnlyMaxMs: number }}(沒有 scrollSig / centerInk 時全 NaN)
@@ -706,15 +707,29 @@ export function stillPictureStats(shots, windowEndTs = null) {
   const full = shots?.[0]?.centerInk
   if (!shots?.length || !(full > 0) || shots.some((s) => s.scrollSig == null || !Number.isFinite(s.centerInk))) return { stillMaxMs: NaN, skeletonOnlyFrames: NaN, skeletonOnlyMaxMs: NaN }
   const bare = shots.map((s) => s.centerInk < SKELETON_ONLY_INK_SHARE * full)
-  const endTs = windowEndTs ?? shots.at(-1).ts
-  let last = shots[0].ts, moved = 0, still = 0, from = null, longest = 0
+  const at = shots.map((s) => s.drawnTs ?? s.ts)
+  const endTs = windowEndTs ?? at.at(-1)
+  let last = at[0], moved = 0, still = 0, from = null, longest = 0
   for (let i = 0; i < shots.length; i++) {
-    if (i > 0 && (shots[i].scrollSig !== shots[i - 1].scrollSig || (bare[i] && bare[i - 1]))) { still = Math.max(still, (shots[i].ts - last) * 1000); last = shots[i].ts; moved++ }
+    if (i > 0 && (shots[i].scrollSig !== shots[i - 1].scrollSig || (bare[i] && bare[i - 1]))) { still = Math.max(still, (at[i] - last) * 1000); last = at[i]; moved++ }
     if (!bare[i]) { from = null; continue }
-    from ??= shots[i].ts
-    longest = Math.max(longest, ((shots[i + 1]?.ts ?? Math.max(endTs, shots[i].ts)) - from) * 1000)
+    from ??= at[i]
+    longest = Math.max(longest, ((at[i + 1] ?? Math.max(endTs, at[i])) - from) * 1000)
   }
-  return { stillMaxMs: moved ? still : windowEndTs != null ? Math.max(0, (windowEndTs - shots[0].ts) * 1000) : NaN, skeletonOnlyFrames: bare.filter(Boolean).length, skeletonOnlyMaxMs: longest }
+  return { stillMaxMs: moved ? still : windowEndTs != null ? Math.max(0, (windowEndTs - at[0]) * 1000) : NaN, skeletonOnlyFrames: bare.filter(Boolean).length, skeletonOnlyMaxMs: longest }
+}
+
+/**
+ * 兩邊要用同一種時刻比:有任何一趟拿不到合成器畫出的時刻(`stillBasis === 'cast'`),全部改用截圖時間算出來的那一份(`stillMaxCastMs`)。
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「有任何一趟拿不到這個時刻,同一種跑法就全部改用截圖時間比。」
+ * 直接改各趟的 `stillMaxMs`,回改了幾趟(0 = 不必改)。舊紀錄沒有 `stillBasis`,不動。
+ */
+export function unifyStillBasis(gestures) {
+  const withBasis = gestures.filter((g) => g?.stillBasis)
+  if (!withBasis.some((g) => g.stillBasis === 'cast')) return 0
+  let n = 0
+  for (const g of withBasis) if (g.stillBasis === 'drawn') { g.stillMaxMs = g.stillMaxCastMs; g.stillBasis = 'cast-for-all'; n++ }
+  return n
 }
 
 /** 連續至少幾個像素列號不同才算對不上(1–2px 是兩層各自取整的誤差) */

@@ -3250,6 +3250,9 @@ function DataTableInner<TData extends RowData>(
   // 反向那一側維持不動:試過縮成 4 列的三個變體都沒有效果(中央區 92 / 101 / 92,與不改的 86–112 相同)。
   // 常數保留:捲得比重畫快的進入門檻(下方 nextScrollOutrun 的 leadPx)與列範圍函式都讀它。
   const SCROLL_LEAD_ROW_BUFFER = 10
+  // 「捲得比重畫快」時捲動方向那一側只掛幾列(2026-12-22;在那之前是基本緩衝 10 列)。這時掛出去的列落地前就被捲過去,少掛 8 列 = 每一次重畫短一截。
+  // 為什麼是 2:同機交錯 0 / 2 / 5 / 10 列,2 列在滑鼠、連續手勢、釘選欄三種快捲的每一項讀數都最好或分不出(數字 → BL-011 證據「4-21」)。
+  const SCROLL_OUTRUN_ROW_BUFFER = 2
   // 停止捲動判定(ms):照 AG 37 `SCROLL_END_TIMEOUT` 150(出處見下方 virtualizer 的註解)。虛擬化器的 isScrollingResetDelay 與停捲判定(observeRowOffset)用同一個數
   const SCROLL_END_MS = 150
   const SHELL_BEHIND_ENTER = 2
@@ -3469,7 +3472,7 @@ function DataTableInner<TData extends RowData>(
   // **捲動中,捲動方向那一側多掛到 SCROLL_LEAD_ROW_BUFFER 列**(反向與停住時不變;數字與量測見該常數)。2026-12-20 起它與基本緩衝同為 10
   // (基本緩衝本來就不低於 10),所以捲動中兩側的上限一樣多;捲得比重畫快時反向那一側不掛。
   // 範圍只在可視範圍變動時重算(TanStack 的 memo),所以停下後多掛的那幾列留到下一次可視範圍變動才收回 —— 不另外重畫一次去收。
-  // **捲得比重畫快時**(`outrunNow`;lib/scroll-outrun.ts)捲動方向那一側退回基本緩衝、反向那一側不掛:這時掛出去的列落地前就整批被捲過去,
+  // **捲得比重畫快時**(`outrunNow`;lib/scroll-outrun.ts)捲動方向那一側只掛 SCROLL_OUTRUN_ROW_BUFFER 列、反向那一側不掛:這時掛出去的列落地前就整批被捲過去,
   // 多掛只讓每一次重畫更長。這個狀態一變(進入 / 退出 / 停捲),範圍要當場重算 —— 所以它是這個函式的依賴,不是只從 ref 讀
   // (TanStack 只在可視範圍、overscan 或這個函式換了的時候重算;只從 ref 讀,停下來之後反向那一側會一直空著)。
   // 可視窗下緣外、被黏頂表頭頂下去的列(rowsBelowFold)從下方那一側扣掉。`S.lead` / `S.trail` 記扣之前的列數,`data-shell-state` 的 lead / trail 欄位讀它(回報的與套用的是同一個數,M37)。
@@ -3482,7 +3485,7 @@ function DataTableInner<TData extends RowData>(
   const rowsBelowFold = Math.floor(agHeaderH / Math.max(1, resolvedEstimate))
   const laneRangeExtractor = React.useMemo(() => (range: { startIndex: number; endIndex: number; overscan: number; count: number }) => {
     const S = shellRef.current
-    const lead = !S.scrolling || outrunNow ? range.overscan : Math.max(range.overscan, SCROLL_LEAD_ROW_BUFFER)
+    const lead = !S.scrolling ? range.overscan : outrunNow ? Math.min(range.overscan, SCROLL_OUTRUN_ROW_BUFFER) : Math.max(range.overscan, SCROLL_LEAD_ROW_BUFFER)
     const down = S.aheadDir >= 0
     const trailMax = S.scrolling && outrunNow ? 0 : range.overscan
     const trail = !S.scrolling ? trailMax : trailingRowsToKeep({

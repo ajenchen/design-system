@@ -14,6 +14,7 @@
  *            中間停一下」。它能判是因為 9 月之後多了兩樣東西:超過 1.5 倍也要分布分得開才紅(R1d)、同一份參考自己比(A/A)不乾淨時
  *            要兩份參考都紅才紅。歷史資料重算(CI 338 組 = 每輪 × 每種跑法):同結構比較 179 組 0 組紅,參考是三容器、受測是單一捲動盒的
  *            159 組裡 3 組紅(滑鼠滾輪 1.31 / 1.67 倍、釘選欄 1.38 倍),那 3 組的平均幀距全部判過。
+ *            時刻取合成器畫出那一張的時刻,不取截圖的時間戳(lib/cdp-trace-summary.mjs `castDrawTimes`:截圖停一陣子之後會晚約 250ms 才補拍)。
  *            `scripts/gates/browser/data-table-scroll-perception.mjs` 印的同名數字由這一項判。
  *            跟 main 比的每一項都只看中央區,兩份建置量的那一塊不一樣大 = 儀器失效紅(lib `centerBoxDiffers`)。釘選欄不拿來比:兩容器的建置
  *            釘選欄在另一個捲動盒,捲得快時停在舊的列號,畫面上有字但字是錯的,算進來會被讀成「有內容」;列號對不對由
@@ -130,7 +131,7 @@ import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { dtVisibleBand } from '../../lib/data-table-visible-band.mjs'
 import { spawnSync } from 'node:child_process'
 import { gzipSync } from 'node:zlib'
-import { startTrace, summarizeTrace, restyledElements, findMark, layerTreeSnapshot, traceTable, TraceInstrumentError } from '../../lib/cdp-trace-summary.mjs'
+import { startTrace, summarizeTrace, restyledElements, findMark, layerTreeSnapshot, traceTable, castDrawTimes, CAPTURE_TRACE_CATEGORIES, TRACE_CATEGORIES, TraceInstrumentError } from '../../lib/cdp-trace-summary.mjs'
 
 /**
  * 相對 `ref`,本 HEAD 有沒有任何**會進 runtime**的原始碼差異。
@@ -156,7 +157,7 @@ function runtimeSourceDiffers(ref) {
 }
 import { attributeLongFrames, compareAttribution, cpuInLongFrames, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
 import { pinnedMechanismPlan, pinnedComparable, gpPointerLabels, aaMechanismCheck, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, restyleDecision, RESTYLE_RATIO_LIMIT } from '../../lib/fast-scroll-gate-policy.mjs'
-import { DEFAULT_GESTURE_PX, classifyRun, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, stillPictureStats, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
+import { DEFAULT_GESTURE_PX, classifyRun, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, stillPictureStats, unifyStillBasis, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (name, def) => { const hit = process.argv.find((a) => a.startsWith(`--${name}=`)); return hit ? hit.slice(name.length + 3) : def }
@@ -578,7 +579,7 @@ const ANALYZE_FRAMES = async ({ list, band }) => {
     }
     // null = 這一份建置沒有這一區
     const pinBlank = (pin) => { if (!pin) return null; let n = 0; for (let y = r.top; y + 40 <= r.bottom; y += 40) if (pinBandBlank(pin.left, y, pin.width, 40)) n++; return n }
-    out.push({ ts: f.ts, bands: bands.length, blank: bands.filter((v) => v < 1).length, leftBlank: pinBlank(pinL), rightBlank: pinBlank(pinR), widths: [pinL ? Math.round(pinL.width) : 0, Math.round(r.width), pinR ? Math.round(pinR.width) : 0], centerInk: +ink(r.left, r.top, r.width, r.height).toFixed(4), leftInk: lr ? +ink(lr.left, lr.top, lr.width, lr.height).toFixed(4) : null, scrollSig: sig(r.left + 8, r.top, Math.max(1, Math.min(120, r.width - 8)), r.height) })
+    out.push({ ts: f.ts, ...(f.drawnTs == null ? {} : { drawnTs: f.drawnTs }), bands: bands.length, blank: bands.filter((v) => v < 1).length, leftBlank: pinBlank(pinL), rightBlank: pinBlank(pinR), widths: [pinL ? Math.round(pinL.width) : 0, Math.round(r.width), pinR ? Math.round(pinR.width) : 0], centerInk: +ink(r.left, r.top, r.width, r.height).toFixed(4), leftInk: lr ? +ink(lr.left, lr.top, lr.width, lr.height).toFixed(4) : null, scrollSig: sig(r.left + 8, r.top, Math.max(1, Math.min(120, r.width - 8)), r.height) })
   }
   return out
 }
@@ -629,12 +630,15 @@ const analyzeGesture = (shots, frames, gestureEndFallback, windowEndTs = null) =
     bodyUsable: { left: useL, right: useR, widths: W },
     shellFrames: shellFrames.length, shellMax, fillMs, gestureEnd,
     centerInkMin: shots.reduce((m, s) => Math.min(m, s.centerInk), Infinity),
-    shots: shots.map((s) => ({ ts: s.ts, blank: s.blank, bands: s.bands, leftBlank: s.leftBlank ?? null, rightBlank: s.rightBlank ?? null, centerInk: s.centerInk, leftInk: s.leftInk, scrollSig: s.scrollSig })),
+    shots: shots.map((s) => ({ ts: s.ts, blank: s.blank, bands: s.bands, leftBlank: s.leftBlank ?? null, rightBlank: s.rightBlank ?? null, centerInk: s.centerInk, leftInk: s.leftInk, scrollSig: s.scrollSig, ...(s.drawnTs == null ? {} : { drawnTs: s.drawnTs }) })),
     windowEndTs,
     // 畫面推進的幀(捲動欄像素有變):advanced 張、平均 / 最大間隔 —— 幀距判準(理由見 lib `advanceGapStats`)
     ...advanceGapStats(shots, windowEndTs),
     // 捲動中最長多久沒有新畫面、只剩骨架底多久(lib `stillPictureStats`)
     ...stillPictureStats(shots, windowEndTs),
+    // 時刻取自哪裡:'drawn' = 合成器畫出那一張的時刻;'cast' = 拿不到,用截圖時間戳(另留一份截圖時間的讀數,有一趟拿不到時全部改用它比,lib `unifyStillBasis`)
+    stillBasis: shots.length && shots.every((s) => s.drawnTs != null) ? 'drawn' : 'cast',
+    stillMaxCastMs: stillPictureStats(shots.map((s) => ({ ...s, drawnTs: null })), windowEndTs).stillMaxMs,
   }
 }
 // 純函式對照(selftest):公式在該紅的序列上要給出對的數字
@@ -777,6 +781,10 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     // 現在所有模式都開 screencast,讓同一套空白偵測(ANALYZE_FRAMES / analyzeGesture)適用於全部路徑。
     // PNG 而不是 JPEG:白底要是純 255 才能把 DS 骨架色(`bg-muted` ≈ 240)與分隔線當墨跡,JPEG 雜訊會把白弄髒。
     const cast = []
+    // 每一趟都收擷取端的追蹤(先開追蹤、再開 screencast,第一張才對得到):截圖的時間戳會晚,「最長沒有新畫面」要用合成器畫出那一張的時刻
+    // (lib `castDrawTimes`;類別與感知閘同一組,開銷小)。追蹤趟(--trace)另外收執行緒與光柵。
+    const tracer = await startTrace(browser, { categories: trace ? [...new Set([...TRACE_CATEGORIES, ...CAPTURE_TRACE_CATEGORIES])] : CAPTURE_TRACE_CATEGORIES })
+    const clockEpochMs = await page.evaluate(() => { console.timeStamp('fs-clock'); return performance.timeOrigin + performance.now() })
     cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => { cast.push({ data, ts: metadata.timestamp }); cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}) })
     await cdp.send('Page.startScreencast', { format: 'png', maxWidth: VW, maxHeight: VH, everyNthFrame: 1 })
     await page.waitForTimeout(200) // 截圖串流開始送幀之後才出手(串流是頁面已靜止後才開的,這段只等它起跑)
@@ -789,8 +797,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     // 反而變成另一種餓死)。左右釘選欄照常渲染並跟著捲,幀就持續產生,而中央區是必然的空白。
     if (hideContent) await page.addStyleTag({ content: '[data-datatable-panel="center"] [data-row-index]{visibility:hidden !important}' })
     // 追蹤趟(--trace,不計分):時間窗 = 出手前到觀測窗結束,錨用頁內 console.timeStamp(trace 的 ts 與 performance.now 不同源)
-    const tracer = trace ? await startTrace(browser) : null
-    if (tracer) await page.evaluate(() => console.timeStamp('fs-trace-start'))
+    if (trace) await page.evaluate(() => console.timeStamp('fs-trace-start'))
     if (mode === 'gesture') {
       // 真實呈現幀:合成手勢走原生輸入管線捲中央區;正對照 = 每個 scroll 事件忙等
       // 正對照 = 「儀器在該紅的時候會紅」。原本只忙等主執行緒,前提是「主執行緒卡住 ⇒ 一定空白」。
@@ -837,10 +844,12 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     }
     if (mode !== 'gesture') await page.waitForTimeout(SETTLE_MS) // 停手後的觀測窗:繼續取樣,看空白要多久才補回
     let traceOut = null
-    if (tracer) {
+    if (trace) {
       await page.evaluate(() => console.timeStamp('fs-trace-end'))
       await page.evaluate(STEP_ROWS, { steps: RESTYLE_STEPS })
-      const events = await tracer.stop()
+    }
+    const events = await tracer.stop()
+    if (trace) {
       try {
         traceOut = { summary: summarizeTrace(events, findMark(events, 'fs-trace-start'), findMark(events, 'fs-trace-end')), raw: events }
         traceOut.summary.counts.restyledElements = restyledElements(events, findMark(events, 'fs-restyle-start'), findMark(events, 'fs-restyle-end'))
@@ -854,6 +863,10 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     // DOM 取樣裡最後一次 scrollTop 變動覆寫它,這裡給的是 fallback。
     await cdp.send('Page.stopScreencast').catch(() => {})
     const windowEndTs = Date.now() / 1000 // 與 screencast metadata.timestamp 同為 epoch 秒
+    // 每一張截圖的畫面是合成器什麼時候畫的(epoch 秒,與 ts 同一個時鐘);找不到時鐘記號或沒有擷取事件 → 不給,`analyzeGesture` 記成 'cast'
+    const clockUs = findMark(events, 'fs-clock')
+    const drawn = clockUs == null ? null : castDrawTimes(events, cast.map((f) => clockUs + (f.ts * 1000 - clockEpochMs) * 1000))
+    if (drawn?.basis === 'trace') cast.forEach((f, i) => { f.drawnTs = f.ts - (clockUs + (f.ts * 1000 - clockEpochMs) * 1000 - drawn.drawnUs[i]) / 1e6 })
     gesture = cast.length ? { cast, gestureEnd: gesture?.gestureEnd ?? null, windowEndTs } : null
     if (SHOTS && mode === 'mouse') { const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' }); shots.push({ afterTick: 0, b64: data }) } // 靜止基準:同一位置畫完後的近白比例
     let prof = null
@@ -923,7 +936,7 @@ const line = (r, i) => {
   const tag = `[${r.build}/${r.mode}${r.sabotage ? '/對照組' : ''} #${i}]`
   if (r.g) return `${tag} 呈現 ${r.g.presented} 幀(幀距 max ${r.g.presentedGapMax.toFixed(0)}ms 平均 ${r.g.presentedGapMean.toFixed(1)}ms);` +
     (Number.isFinite(r.g.advanceGapMean) ? `畫面推進 ${r.g.advanced} 幀(幀距 max ${r.g.advanceGapMax.toFixed(0)}ms 平均 ${r.g.advanceGapMean.toFixed(1)}ms);` : '') +
-    (Number.isFinite(r.g.stillMaxMs) ? `最長 ${r.g.stillMaxMs.toFixed(0)}ms 沒有新畫面、只剩骨架底 ${r.g.skeletonOnlyFrames} 幀(最長連續 ${r.g.skeletonOnlyMaxMs.toFixed(0)}ms);` : '') +
+    (Number.isFinite(r.g.stillMaxMs) ? `最長 ${r.g.stillMaxMs.toFixed(0)}ms 沒有新畫面${r.g.stillBasis === 'drawn' ? `(依合成器畫出的時刻;截圖時間 ${r.g.stillMaxCastMs.toFixed(0)}ms)` : r.g.stillBasis ? '(依截圖時間)' : ''}、只剩骨架底 ${r.g.skeletonOnlyFrames} 幀(最長連續 ${r.g.skeletonOnlyMaxMs.toFixed(0)}ms);` : '') +
     `中央空白:${r.g.blankFrames} 幀、最多 ${r.g.blankMaxBands}/${r.g.bandsPerFrame} 帶、最長連續 ${r.g.blankLongestMs.toFixed(0)}ms、面積×時間 ${r.g.blankAreaMs.toFixed(0)}ms;` +
     (r.g.bodyUsable ? `整個表身(${[r.g.bodyUsable.left ? '左釘選' : null, '中央', r.g.bodyUsable.right ? '右釘選' : null].filter(Boolean).join('+')})露白:${r.g.bodyBlankFrames} 幀、最長連續 ${r.g.bodyBlankLongestMs.toFixed(0)}ms、面積×時間 ${r.g.bodyBlankAreaMs.toFixed(0)}ms;釘選區露白 ${r.g.pinnedBlankFrames} 幀;` : '') +
     `列殼:${r.g.shellFrames} 幀(最多 ${r.g.shellMax} 列)、停捲後 ${Number.isFinite(r.g.fillMs) ? r.g.fillMs.toFixed(0) + 'ms 補齊' : '沒補完(窗尾仍有殼)'};手勢 ${r.g.gestureWallMs}ms 捲 ${r.scrolled}px;` +
@@ -1194,6 +1207,8 @@ const measureTrip = async ({ build, base, server, mode, i }) => {
   }
   console.log(`   ${line(r, i)}`)
   results.push(r)
+  const moved = unifyStillBasis(results.filter((x) => x.mode === r.mode).map((x) => x.g))
+  if (moved) console.log(`   ⟳ ${r.mode}:有一趟拿不到合成器畫出的時刻,「最長沒有新畫面」這個模式全部改用截圖時間比(改了 ${moved} 趟)`)
 }
 // ── 規則 G-P 的開跑前判定(2026-11-16,lib `pinnedMechanismPlan`):每份建置開一次 story,看左釘選面板在不在共用捲動盒裡 ──
 // 只在 pinned 模式 + 有參考時做。量不到(story 開不起來)→ 該份記 null,指標不動,判定段由 `pinnedComparable` 逐趟依實際機制判(不猜)。

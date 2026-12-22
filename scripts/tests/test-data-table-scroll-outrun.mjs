@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「這一次重畫捲動方向那一側只掛基本緩衝、反向那一側不掛」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「這一次重畫捲動方向那一側只掛 2 列、反向那一側不掛」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「位移降到一個可視高度以內、或停止捲動就恢復」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「位置沒變的重畫不算一次位移」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「收到捲動位置的那一個畫面更新裡就把列畫完、提交」
@@ -11,7 +11,7 @@
  *        上一次重畫到這一次,視窗移動 ≥ 可視高度 + 捲動方向多掛的高度就進入;進入後位移降到一個可視高度以內、或停捲才退出
  *        (進入與退出不同門檻);位置沒變的重畫不是樣本(不進入、不退出)。
  *        另驗呼叫端(M37「那個值是誰算的」):data-table.tsx 從 lib 匯入、位移用上一次**已提交**的捲動位置算、門檻用捲動方向多掛的列數 × 列高、
- *        commit 後才提升狀態、列範圍函式把這個狀態當依賴(狀態一變範圍當場重算),而且進入後捲動方向那一側退回基本緩衝、反向不掛。
+ *        commit 後才提升狀態、列範圍函式把這個狀態當依賴(狀態一變範圍當場重算),而且進入後捲動方向那一側只掛 2 列、反向不掛。
  *        「收到位置的那個畫面更新就畫完」(2026-12-22):捲動中反向那一側只留已經掛著的列(同檔 `trailingRowsToKeep`:緊鄰、相連、有上限、
  *        算進表頭頂下去的列;判定表 + 改壞的版本),另驗呼叫端:同步提交、停捲從「處理完」起算、停捲那一次範圍當場重算。
  *   紅: 判定表任一步不符 → exit 1(判定表寫的是**期望值**,不是抄輸出)。`--selftest` 換上改壞的版本當對照組,
@@ -87,7 +87,7 @@ run(real.nextScrollOutrun, 'real')
     ['多掛的高度 = 捲動方向多掛的列數 × 列高估計', /leadPx: SCROLL_LEAD_ROW_BUFFER \* resolvedEstimate,/.test(src)],
     ['commit 後才提升', /S\.outrun = S\.outrunNext\n/.test(src)],
     ['列範圍函式讀這一次要套用的狀態,而且把它當依賴', /const outrunNow = shellRef\.current\.outrunNext\n/.test(src) && /\}, \[editingRowIndexes, outrunNow, scrollingNow, rowsBelowFold\]\)/.test(src)],
-    ['進入後捲動方向那一側退回基本緩衝', /const lead = !S\.scrolling \|\| outrunNow \? range\.overscan : Math\.max\(range\.overscan, SCROLL_LEAD_ROW_BUFFER\)\n/.test(src)],
+    ['進入後捲動方向那一側只掛 2 列(不超過基本緩衝);停住與沒進入時照舊', /const lead = !S\.scrolling \? range\.overscan : outrunNow \? Math\.min\(range\.overscan, SCROLL_OUTRUN_ROW_BUFFER\) : Math\.max\(range\.overscan, SCROLL_LEAD_ROW_BUFFER\)\n/.test(src) && /\n\s+const SCROLL_OUTRUN_ROW_BUFFER = 2\n/.test(src)],
     ['進入後反向那一側不掛', /const trailMax = S\.scrolling && outrunNow \? 0 : range\.overscan\n/.test(src)],
     ['除錯出口回報的是這一次套用的狀態(與 lead / trail 同一次)', /outrun=\$\{shellRef\.current\.outrunNext \? 1 : 0\}/.test(src)],
   ]

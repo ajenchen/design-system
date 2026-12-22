@@ -3,7 +3,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「緩衝改成固定 AG `rowBuffer` 10」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「不低於 consumer 的 overscan」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「**捲動中,捲動方向那一側也是 10 列**」
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「這一次重畫捲動方向那一側只掛基本緩衝、反向那一側不掛」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「這一次重畫捲動方向那一側只掛 2 列、反向那一側不掛」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「停下的那一次重畫把兩側補回基本緩衝」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「上一筆捲動處理完(含那一次重畫)之後安靜滿 150ms 才算停住」
  * 預掛緩衝必須隨機器能力自適應(2026-09-12)
@@ -44,7 +44,7 @@
  *      回報的 lead = 緩衝也算對;實際掛的列數一樣要與回報的對得上。
  *   A7 **捲得比重畫快時不多掛**(2026-12-17;spec「捲得比重畫快時不多掛」)。兩面都驗,位移由本閘一步一步給,
  *      每一步等那一次重畫提交(列容器的子節點變動)當下讀:
- *      快的一面:每步移動超過「可視高度 + 捲動方向多掛的高度」→ 每一步都必須進入(outrun=1、lead=緩衝、trail=0),每一步之後停下時兩側補回緩衝;
+ *      快的一面:每步移動超過「可視高度 + 捲動方向多掛的高度」→ 每一步都必須進入(outrun=1、lead=2、trail=0;2026-12-22 之前 lead 是緩衝那 10 列),每一步之後停下時兩側補回緩衝;
  *      慢的一面:每步移動不到一個可視高度 → 每一步都不得進入(outrun=0、lead=max(緩衝, SCROLL_LEAD_ROW_BUFFER)、trail=緩衝)。
  *      兩面都另驗「掛著的列數 − 可視列數」與回報的 lead + trail 相差不超過 2 列(只驗回報值會放過「回報了、實際沒照做」)。
  *      機制被拿掉 → 快的一面紅;永遠進入 → 慢的一面紅。重畫等不到、等不到停住、起點那一跳沒進入、可捲的距離不夠走 2 步 = 儀器失效,同樣紅。
@@ -89,6 +89,9 @@ const MIN_OVERSCAN = 5
 const LONG_TASK_MS = 50
 // 捲動方向那一側的緩衝(data-table.tsx `SCROLL_LEAD_ROW_BUFFER`;spec「預掛緩衝」現況;2026-12-17 起 20、2026-12-20 起 10)
 const SCROLL_LEAD_ROW_BUFFER = 10
+// 捲得比重畫快時捲動方向那一側只掛幾列
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「這一次重畫捲動方向那一側只掛 2 列、反向那一側不掛」
+const SCROLL_OUTRUN_ROW_BUFFER = 2
 // 畫面外列數與回報值容許差幾列:表頭黏在捲動盒頂端佔一列高、可視範圍的頭尾各可能壓到半列
 const ROW_COUNT_SLACK = 2
 // A8 每一步之間隔多久(ms):遠短於停捲判定(150ms)= 還在捲;又比一個畫面更新長 —— 緊接著給的話,捲動事件會比早就到期的停捲計時器先到,
@@ -102,7 +105,7 @@ const A8_CONTROL_PAUSE_MS = 400
 // @value-role: fixture — 造「慢重畫」情境的輸入(每次表格 render 多等多久);判定(每步的 outrun / lead / trail / outran)不讀它,改它不會放寬判定
 const A7_SLOW_REDRAW_MS = 400
 // A7 / A8 快的一面每步位移 = 可視高度 + max(捲動方向緩衝, 這個列數) 列 + 1 列。判定只要求「≥ 可視高度 + 捲動方向緩衝」(進入門檻)。
-// @value-role: fixture — 造「快的一面」的輸入;比進入門檻大只會更確定進入,不放寬判定(每一步仍必須 outrun=1、lead=緩衝、trail=0)
+// @value-role: fixture — 造「快的一面」的輸入;比進入門檻大只會更確定進入,不放寬判定(每一步仍必須 outrun=1、lead=2、trail=0)
 const A7_FAST_STEP_LEAD_ROWS = 20
 const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'
 
@@ -322,7 +325,7 @@ try {
   }
   // A7(2026-12-17;走法 2026-12-19 改,見檔頭 A7):捲得比重畫快時不多掛。自然速度一趟、慢重畫一趟,同一組判定。
   const a7Fmt = (x) => (x.timeout ? '等不到' : `outrun=${x.outrun} lead=${x.lead} trail=${x.trail} 掛${x.mounted}/可視${x.visible}`)
-  const a7FastOk = (st) => st.fast.length >= 2 && st.fast.every((x) => !x.timeout && x.outrun === '1' && x.lead === expected && x.trail === 0)
+  const a7FastOk = (st) => st.fast.length >= 2 && st.fast.every((x) => !x.timeout && x.outrun === '1' && x.lead === SCROLL_OUTRUN_ROW_BUFFER && x.trail === 0)
   const a7Checks = (tag, st) => {
     if (!st || st.error) { ck(`A7${tag} 讀得到逐步量測`, false, st?.error ?? '沒有逐步量測(儀器失效)'); return }
     const steps = [...st.fast, ...st.slow]
@@ -332,7 +335,7 @@ try {
        st.setup.outrun === '1' && st.slow.length >= 2 && st.fast.length >= 2 && lost === 0,
        `起點 ${a7Fmt(st.setup)};快 ${st.fast.length} 步 / 慢 ${st.slow.length} 步(可捲 ${st.room}px;快每步 ${st.fastStep}px、慢每步 ${st.slowStep}px);等不到 ${lost} 次`)
     const rowsMatch = (x) => Number.isFinite(x.mounted) && Math.abs((x.mounted - x.visible) - (x.lead + x.trail)) <= ROW_COUNT_SLACK
-    ck(`A7${tag} 快的一面(每步 ${st.fastStep}px ≥ 可視高度 + 多掛的 ${SCROLL_LEAD_ROW_BUFFER} 列;每一步從停住出發):每一步都進入,捲動方向那一側退回 ${expected} 列、反向不掛`,
+    ck(`A7${tag} 快的一面(每步 ${st.fastStep}px ≥ 可視高度 + 多掛的 ${SCROLL_LEAD_ROW_BUFFER} 列;每一步從停住出發):每一步都進入,捲動方向那一側只掛 ${SCROLL_OUTRUN_ROW_BUFFER} 列、反向不掛`,
        a7FastOk(st), st.fast.map(a7Fmt).join(' → '))
     ck(`A7${tag} 快的一面每一步之後停下:兩側補回緩衝(outrun=0、lead=${expected}、trail=${expected},掛著的列數對得上)`,
        st.rests.length === st.fast.length && st.rests.every((x) => !x.timeout && x.outrun === '0' && x.lead === expected && x.trail === expected && rowsMatch(x)), st.rests.map(a7Fmt).join(' → '))
