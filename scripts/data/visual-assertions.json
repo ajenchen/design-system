@@ -925,6 +925,46 @@
           "rationale": "項目 = DropdownMenuItem(menuItemVariants base 的 gap-2),同 dropdownmenu-open-snapshot 那一條;右鍵選單不另做一套外觀。"
         }
       ]
+    },
+    {
+      "id": "design-system-components-widthcontainer-展示--settings-page-and-panel",
+      "file": "widthcontainer-settings-page-and-panel.png",
+      "rationale": "WidthContainer(BL-757):同一份設定頁放在主內容區(最大寬生效)與右側面板(容器比最大寬窄 → 撐滿)。"
+    },
+    {
+      "id": "design-system-components-widthcontainer-設計規格--width-states",
+      "file": "widthcontainer-width-states.png",
+      "rationale": "WidthContainer(BL-757):容器寬、窄兩態對照(寬 = 夾在最大寬,窄 = 撐滿、左右留白不變)。"
+    },
+    {
+      "id": "design-system-components-widthcontainer-展示--popover-body-open",
+      "file": "widthcontainer-popover-body-open.png",
+      "rationale": "WidthContainer(BL-757):浮層主體裡的最大寬(開啟狀態;test-only)。"
+    },
+    {
+      "id": "design-system-components-columns-展示--settings-page-and-panel",
+      "file": "columns-settings-page-and-panel.png",
+      "rationale": "Columns(BL-757):同一組欄位在主內容區排多欄、在右側面板收成單欄。"
+    },
+    {
+      "id": "design-system-components-columns-設計規格--width-states",
+      "file": "columns-width-states.png",
+      "rationale": "Columns(BL-757):欄數隨容器寬變的對照。"
+    },
+    {
+      "id": "design-system-components-agentpanel-展示--history-open",
+      "file": "agentpanel-history-open.png",
+      "rationale": "AgentPanel(BL-757):歷史對話清單開啟(搜尋框、分組、選中列)。"
+    },
+    {
+      "id": "design-system-components-agentpanel-展示--decision-card-open",
+      "file": "agentpanel-decision-card-open.png",
+      "rationale": "AgentPanel(BL-757):決策卡開啟(題目、選項、送出列)。"
+    },
+    {
+      "id": "design-system-components-agentpanel-設計規格--size-matrix",
+      "file": "agentpanel-size-matrix.png",
+      "rationale": "AgentPanel(BL-757):尺寸對照。"
     }
   ]
 }

@@ -35,6 +35,7 @@
  *            一般模式與 StrictMode 各掛一次:T-trigger-style = 傳 `style` 給 TooltipTrigger(Radix 外層 PopperAnchor 以 Slot 合併 props,
  *            每次重繪都產生新的 style 物件)→ 沒有例外、觸發點還在、滑過打開提示;T-suppressed-open = 從壓住(`open={false}`、沒有
  *            onOpenChange)直接變 `open={true}`(tooltip.spec.md「受控開關」的受控用法)→ 沒有例外、觸發點還在、提示打開。
+ *            T 列在 DS 鎖檔的 React 與產品範本的 React 19 各跑一趟(後者 id 加 `-react19`;2026-12-22 BL-650)。
  *            對照列 C-trigger-strict-dev:StrictMode 那一掛的掛載 layout effect 跑 2 次、一般模式 1 次 —— 證明 harness 真的是開發版、
  *            StrictMode 真的有重跑(否則 T-suppressed-open 的綠燈是零證據,M37)。
  *            2026-12-15(0.1.0-beta.165 合回點 CI 讀回:action-bar-toolbar F2 收成只剩圖示、鍵盤焦點在它身上時提示是空的):
@@ -91,7 +92,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
-import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, REACT19_TEMPLATE, REACT_DEV_ENV, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 const SHOTS = process.argv.find((a) => a.startsWith('--shots='))?.slice('--shots='.length) ?? null
@@ -103,6 +104,8 @@ const POINTER_GAP = 2
 const TOL = 1
 const WIDE = { width: 1440, height: 900 }
 const SMALL = { width: 400, height: 640 }
+/** 右鍵選單那一列按下去的指標座標(左右置中:兩側都放不下) */
+const CONTEXT_POINT = Object.freeze({ x: SMALL.width / 2, y: 220 })
 
 /** F / W / C 列:場景、欄位、期望(end = 右緣對齊;start = 左緣對齊);wider = 前提「選單比欄位寬」/「不比欄位寬」 */
 const FIELD_ROWS = [
@@ -169,6 +172,13 @@ const MUTANTS = [
     file: 'components/DropdownMenu/dropdown-menu.tsx',
     expectRed: ['V-dropdown', 'P-dropdown', 'V-context', 'P-context'],
     apply: (src) => replaceOnce(src, /enabled: true, side, align, sideOffset, avoidCollisions, collisionPadding,\n(\s*)reference: \(\) => placementReferenceOf\(anchorRegistry, "dropdown-menu"\)/, (m, sp) => `enabled: false, side, align, sideOffset, avoidCollisions, collisionPadding,\n${sp}reference: () => placementReferenceOf(anchorRegistry, "dropdown-menu")`),
+  },
+  {
+    id: 'context-anchor-off-pointer',
+    what: '右鍵選單的透明錨點沒放在指標上(高了 40;選單跟著錨點走,拿 DS 自己的錨點比就看不到)',
+    file: 'components/ContextMenu/context-menu.tsx',
+    expectRed: ['P-context'],
+    apply: (src) => replaceOnce(src, /top: place\.top, width: 0,/, 'top: place.top - 40, width: 0,'),
   },
   {
     id: 'submenu-no-placement',
@@ -433,18 +443,6 @@ createRoot(document.getElementById('root')).render(<TooltipProvider><main id="re
 `
 
 /**
- * React 開發版(T 列用;只在本閘):esbuild 把 `process.env.NODE_ENV` 定成 production(bundleDsHarness),StrictMode 的「掛載時 effect 多跑一次」
- * 只在開發版發生 —— 這裡在打包時把 react / react-dom / scheduler 發行檔裡的 `process.env.NODE_ENV` 換成 "development",只動這三個套件,
- * DS 原始碼與其他依賴照 production。有沒有真的換到,由對照列 C-trigger-strict-dev 在頁面上量(StrictMode 掛載 effect 跑 2 次)。
- */
-const REACT_DEV_ENV = Object.freeze({
-  id: 'react-development',
-  title: 'React 開發版(StrictMode 的 effect 重跑只在開發版)',
-  filter: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/](cjs[\\/])?[^\\/]+\.js$/,
-  apply: (src) => src.replace(/process\.env\.NODE_ENV/g, '"development"'),
-})
-
-/**
  * A 列的 React(2026-12-18,BL-665):要 **React 19**。StrictMode 掛載重放「拔掉再掛回 ref」與 `<Activity>` 由藏到顯重掛 ref 是 React 19 才有的,
  * React 18 的重放只重跑 effect —— 錨點被 Trigger 外層蓋掉那一步(popover.tsx「重新接上 = 也換一個包裝」③)在 React 18 不發生,量了也是綠。
  * 這棵樹從 DS 原始碼解析到的 react 已經 ≥ 19(範圍內最新依賴的樹)→ 照用;否則(DS 鎖檔 React 18)改用 `apps/template` 照範本裝的 React 19
@@ -452,7 +450,7 @@ const REACT_DEV_ENV = Object.freeze({
  */
 const RADIX_TREE = radixOverlayVersions(SOURCE_ROOT)
 const treeReactMajor = Number.parseInt(RADIX_TREE.react ?? '0', 10)
-const REACT19_FROM = treeReactMajor >= 19 ? null : Object.freeze({ dir: join(REPO_ROOT, 'apps/template'), packages: ['react', 'react-dom'] })
+const REACT19_FROM = treeReactMajor >= 19 ? null : REACT19_TEMPLATE
 
 /**
  * A 列的 harness:Popover 同時有 `PopoverAnchor virtualRef` 與 `PopoverTrigger`(workspace 回報的寫法),一般模式 / StrictMode / Activity 由藏到顯
@@ -710,6 +708,7 @@ import { createRoot } from 'react-dom/client'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 
 window.__tErrors = []
+window.__tReact = React.version
 window.addEventListener('error', (e) => window.__tErrors.push(String(e.message || e.error)))
 window.__tEffects = {}
 window.__tOpen = {}
@@ -799,9 +798,10 @@ ready.id = 'trigger-ready'
 ready.textContent = '就緒'
 document.body.appendChild(ready)
 `
-async function runTriggerChecks(page, code) {
+/** `react19` = 同一支 harness 改用產品範本的 React 19 打包的那一趟:每一列的 id 加 `-react19`(BL-650;React 19 重掛 ref 的時點跟 18 不同) */
+async function runTriggerChecks(page, code, { react19 = false } = {}) {
   const checks = []
-  const check = (id, kind, title, pass, detail) => checks.push({ id, kind, title, pass: !!pass, detail })
+  const check = (id, kind, title, pass, detail) => checks.push({ id: react19 ? `${id}-react19` : id, kind, title: react19 ? `[React 19] ${title}` : title, pass: !!pass, detail })
   const { pageErrors, dispose } = await mountHarness(page, code, '#trigger-ready')
   try {
     const frames = (n) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f) }), n)
@@ -856,9 +856,11 @@ async function runTriggerChecks(page, code) {
     const focusRuns = [await runCase('focus', false), await runCase('focus', true)]
     check('T-focus-on-mount', 'contract', '觸發點掛上那一個 commit 裡收到鍵盤焦點(工具列收成只剩圖示、焦點還給新元素;一般模式與 StrictMode):焦點在它身上、提示打開念原本的字(0.1.0-beta.165 action-bar-toolbar F2)',
       focusRuns.every((r) => r.ok), focusRuns.map(({ id, shown, triggerPresent, focusOnTrigger, errors }) => ({ id, shown, triggerPresent, focusOnTrigger, errors })))
+    const react = await page.evaluate(() => window.__tReact)
+    if (react19 && !(Number.parseInt(react, 10) >= 19)) throw new InstrumentError(`React 19 那一趟打包到的是 React ${react}`)
     const effects = Object.fromEntries([...styleRuns, ...suppRuns, ...focusRuns].map((r) => [r.id, r.effects]))
     check('C-trigger-strict-dev', 'control', 'harness 是 React 開發版、StrictMode 真的重跑:StrictMode 那幾掛的掛載 layout effect 跑 2 次、一般模式 1 次',
-      Object.entries(effects).every(([id, n]) => n === (id.endsWith('-strict') ? 2 : 1)), effects)
+      Object.entries(effects).every(([id, n]) => n === (id.endsWith('-strict') ? 2 : 1)), { react, ...effects })
     // pageerror 與頁內 error 事件是同一批(轉接停不下來時 React 丟的錯),已記在 T 列的實得;這裡不另判儀器失效
     void pageErrors
     return checks
@@ -935,17 +937,19 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     await scene({ kind: 'side', family, vw: SMALL.width }, SMALL)
     if (family === 'context') {
       await page.waitForSelector('#region', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('右鍵選單的觸發區沒有掛上') })
-      await page.mouse.click(SMALL.width / 2, 220, { button: 'right' })
+      await page.mouse.click(CONTEXT_POINT.x, CONTEXT_POINT.y, { button: 'right' })
     }
     await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${family}:浮層沒有打開`) })
     await settle('[data-probe="content"]')
     const m = await page.evaluate(() => {
       const c = document.querySelector('[data-probe="content"]')
-      const a = document.querySelector('[data-anchor]') ?? document.querySelector('[data-context-menu-anchor]')
+      const a = document.querySelector('[data-anchor]')
       return { c: c.getBoundingClientRect().toJSON(), a: a ? a.getBoundingClientRect().toJSON() : null, fallback: c.getAttribute('data-side-fallback'), visible: getComputedStyle(c).visibility !== 'hidden' }
     })
-    if (!m.a) throw new InstrumentError(`${family}:找不到錨點`)
-    const c = rect(m.c), a = rect(m.a)
+    // 右鍵選單沒有錨點元素:拿實際按下去的指標座標比,不讀 DS 自己算的透明錨點(拿它比 = 錨點放錯了也跟著綠;BL-650)
+    const anchorRect = family === 'context' ? { left: CONTEXT_POINT.x, right: CONTEXT_POINT.x, top: CONTEXT_POINT.y, bottom: CONTEXT_POINT.y, width: 0, height: 0 } : m.a
+    if (!anchorRect) throw new InstrumentError(`${family}:找不到錨點`)
+    const c = rect(m.c), a = rect(anchorRect)
     const gap = family === 'context' ? POINTER_GAP : GAP
     // 前提:左右兩側真的都放不下(錨點那一側加間距到視窗邊扣邊距 < 浮層寬)
     const spaceR = SMALL.width - VIEWPORT_EDGE_GAP - (a.r + gap), spaceL = a.l - gap - VIEWPORT_EDGE_GAP
@@ -992,6 +996,8 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
 async function runVariant(page, label, mutate, opts) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-placement-harness.tsx', mutate })
   const triggerCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', mutate, depEnv: REACT_DEV_ENV })
+  // DS 鎖檔是 React 18 時,T 列再用產品範本的 React 19 跑一趟;整棵樹已是 React 19 → 上面那一趟就是
+  const triggerCode19 = REACT19_FROM ? await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', mutate, depEnv: REACT_DEV_ENV, resolveFrom: REACT19_FROM }) : null
   const anchorCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: ANCHOR_HARNESS, harnessName: 'popover-virtual-anchor-harness.tsx', mutate, depEnv: REACT_DEV_ENV, resolveFrom: REACT19_FROM ?? undefined })
   mutate?.assertApplied?.()
   const { pageErrors, dispose } = await mountHarness(page, code, '#ready')
@@ -1006,6 +1012,7 @@ async function runVariant(page, label, mutate, opts) {
   // T 列:另一支 harness(React 開發版),掛在同一個分頁的空白頁上
   await page.setViewportSize(WIDE)
   const triggerChecks = await runTriggerChecks(page, triggerCode)
+  if (triggerCode19) triggerChecks.push(...await runTriggerChecks(page, triggerCode19, { react19: true }))
   // A 列:另一支 harness(React 19 開發版),同一個分頁的空白頁
   const anchorChecks = await runAnchorChecks(page, anchorCode)
   return { label, checks: [...checks, ...triggerChecks, ...anchorChecks] }
@@ -1052,7 +1059,7 @@ try {
       const result = await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
       report(result)
       const red = redIds(result.checks)
-      const want = [...m.expectRed].sort()
+      const want = m.expectRed.flatMap((id) => (id.startsWith('T-') && REACT19_FROM ? [id, `${id}-react19`] : [id])).sort()
       const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
       if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
       if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)

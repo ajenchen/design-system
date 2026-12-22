@@ -10,7 +10,7 @@
   "contractDigest": "sha256:66fad38db347318f60af9478e1d268e4e1803fbe4e283863c72d5b655f3cbce4",
   "files": [
     {
-      "hash": "sha256:fd69de81f632ca659bc280efa65247e1327b0370f5d42c8b7d951205ca8768d4",
+      "hash": "sha256:6de73f3ec8a9ded1ae73fa1a18126904304815b4eca1d2348cce0f25dfa3c725",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60056,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:5826a7c2decfc74eaaa410fab9fc0ea2ffd6930b403729fae2207e2a64c3a846",
+      "hash": "sha256:aa978cb31bfe4c046eb4663a54f2605f0f76247b962e735fddb9d6b5d0d86e8c",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 144642,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:1795fba19c1ead7c2b0ee573a3273f31ba975d137a41ef354537ed7a01d5a366",
+  "inputDigest": "sha256:efc3f343579045842db1432d62b03f2d93a9f2041f1320e6b53a07bb09386166",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -582,7 +582,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:3542486e0f494f78e355e5b31c11930906d2654d3fa99ad1b507ed8ccc44f6dc",
+  "snapshotDigest": "sha256:69d37ff81603876700b2f1291bb9b7d24aeb5e415dad93d66e7deab16a3701b4",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -3683,7 +3683,7 @@
         "scripts/generated/"
       ],
       "files": 1029,
-      "hash": "sha256:969498ceaf0c11ed1ed348464f2b76767181a0d3690a07cc70720b68b81d036a",
+      "hash": "sha256:1f214ce2ec61ecac846c4d87d22eccf92b0f3af0eebae982a874f99cfe1c97a8",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
