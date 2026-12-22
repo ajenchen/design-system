@@ -330,9 +330,14 @@ npm run ds:migrate -- account --root . [--from <old-version>] [--report account.
 - `dsUpgrade` is `{ from, to, entries, auto: { clear, checked } }` and holds the latest upgrade only; Git keeps earlier ones.
 - `governance:check` reads the record and blocks: `GOV-DS-UPGRADE-001` when an entry has no valid answer,
   `GOV-DS-UPGRADE-002` when the installed version is newer than the record, or an upgrade in Git history has no record. A
-  repository that never upgraded and a rollback to an older version have nothing to account for. The first upgrade without a
-  record is visible only in a full clone (the shallow checkout in CI cannot see the version before it), so run the check
-  locally; once there is a record, CI blocks too. A record with the wrong shape blocks as `GOV-BACKLOG-001`.
+  repository that never upgraded, a rollback to an older version, and a repository whose code is still exactly the product
+  template the installed version ships (the template repository itself) have nothing to account for. Before
+  there is a record, the check reads the version before the upgrade from Git. A checkout that cannot show it (the shallow
+  checkout in CI) passes, and the output says that the upgrade record was not checked, so run the check locally for the
+  first upgrade; once there is a record, CI blocks too. A record with the wrong shape blocks as `GOV-BACKLOG-001`.
+- `npm run setup:all` runs the same check, and removes the `node_modules` it installed when the check blocks. The `account`
+  command lives in there, so on a new machine or a branch pushed by the upgrade workflow, run
+  `npm ci --legacy-peer-deps --ignore-scripts` first, then `account`, then `npm run setup:all`.
 
 ## Backlog and handoff
 

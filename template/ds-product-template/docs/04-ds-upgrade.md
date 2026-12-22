@@ -1,5 +1,14 @@
 # DS Upgrade Flow
 
+## 0.1.0-beta.167 → 0.1.0-beta.168
+
+還在 0.1.0-beta.167 的產品,請在 2027-01-06 前升到 0.1.0-beta.168。那一天之後,167 的安裝檢查會因為 npm 11.19.0 內建的 semver 限期接受到期而停下(訊息是 accepted-risk-expired),重新安裝會失敗。升到 168 之後不用改任何東西;168 的 tar 限期接受到 2027-04-13。
+
+- 上面「不用改任何東西」只指安裝例外,不是整個升級。升級本身還有要做的事:照下面的步驟跑 `npm run ds:migrate`(先 `upgrade`,再 `account`),列出來的每一條改掉,或寫清楚為什麼不用改。
+- 換一台機器、或接手升版 workflow 推出的分支時,還沒交代完 `npm run setup:all` 會停在 `GOV-DS-UPGRADE-001` 或 `GOV-DS-UPGRADE-002`,並移除剛裝的 `node_modules`。先跑 `npm ci --legacy-peer-deps --ignore-scripts`,再跑 `account`,寫完後重跑 `npm run setup:all`。
+- 0.1.0-beta.167 的全新安裝從 2026-12-21 起已經會因為別的公告停下,做法在下面的「Releases that setup no longer accepts」。
+- 168 改了 `.claude/settings.json` 與 `.codex/hooks.json` 裡規則檢查的啟動指令,由升版一起更新(`ds-changes.json` 的 `0.1.0-beta.168/hook-launch-from-subfolder`)。用 Codex 的人升版後要開 `/hooks` 重新信任一次,沒信任之前 Codex 會略過這些檢查([官方說明](https://learn.chatgpt.com/docs/hooks))。
+
 Every consumer snapshot uses exact versions. An upgrade is a reviewed change to code, package lock,
 governance material, provider adapters, and skills—not an install-time lookup of “latest”.
 
@@ -176,8 +185,6 @@ npm run sync-all -- --apply --to X.Y.Z
 ```
 
 Before running the codemod, read `node_modules/@qijenchen/design-system/ds-changes.json` (every section after the old version up to the new one), then, before committing the version bump, run `npm run ds:migrate -- upgrade --root . --source apps/<app>/src` once with one `--source` per product app (it refuses to run over uncommitted files in those folders, and a stamp under `.git/` refuses the same from → to twice; outside a git top level there is no stamp, so do not run it again); it applies the mechanical renames and lists every entry's status with file:line, the action, and the spec section. Then run `npm run typecheck`, `npm run lint:imports`, and `npm run build`, and `npm run ds:migrate -- account --root .` with the same `--from` and no `--source`, so that it looks at the whole product: it lists the required changes a machine cannot answer for your code, across every version crossed. The upgrade is finished when each has an outcome, the command exits 0, and `npm run governance:check` passes; until then `governance:check` blocks (`governance/consumer-governance.md`, Accounting for an upgrade).
-
-If you work in Codex, run `/hooks` in the Codex CLI after an upgrade that changes a hook in `.codex/hooks.json` and trust the listed hooks once: Codex ties trust to the hash of each hook, and skips a new or changed one, including the session-start check, until you trust it ([official documentation](https://learn.chatgpt.com/docs/hooks)).
 
 Review all generated changes, run product CI, then open a PR. Mutable values such as `beta`, `latest`, `^0.1.0`, or `*` are rejected in a consumer release.
 

@@ -5179,11 +5179,15 @@ const compareReleaseVersions = (left, right) => {
 // 只讀紀錄,不重算哪些要交代(那要掃全部程式,由 `account` 做)。
 //   GOV-DS-UPGRADE-001 紀錄裡還有沒交代的條目、答案缺理由、或待辦編號不在清單上 → 擋
 //   GOV-DS-UPGRADE-002 已裝版本比紀錄新,或 git 裡看得到升過版卻沒有紀錄 → 擋
-// 不擋:從沒升過版;退版(已裝版本比紀錄或前一版舊,沒有要交代的);讀不到升版前的版本(淺層 clone,例:CI 的 checkout 只抓一個 commit)——
-// 所以第一次升版只有完整 clone 擋得到,有了紀錄之後每次升版在 CI 也擋。
+// 不擋:從沒升過版;退版(已裝版本比紀錄或前一版舊,沒有要交代的);程式檔全部跟已裝版本附的產品範本一字不差
+// (範本倉庫每一版由發版整份換新、剛建好還沒寫東西的專案:沒有產品自己的程式要交代)。
+// 還沒有紀錄時要從 git 讀升版前的版本。這份簽出看不到(淺層 clone,例:CI 只抓一個 commit;不是 git)→ 不擋,
+// 但輸出要講「沒有查」,不默默過(evidence.dsUpgradeUnseen)。有了紀錄就不靠 git。
 const accountDsUpgradeCommand = (from) => `npm run ds:migrate -- account --root .${from ? ` --from ${from}` : ''}`
+/** before = 升版前的版本(沒升過 / 退版 = null);unseen = 這份簽出看不到升版前的版本。 */
 const upgradedFromInGit = (installed) => {
-  if (!closedRepositoryGitReady || !installed) return null
+  if (!installed) return { before: null }
+  if (!closedRepositoryGitReady) return { before: null, unseen: '不是 git 簽出' }
   const git = (args) => {
     try {
       const result = runClosedGit(args, { cwd: repo, timeoutMs: 3000 })
@@ -5198,10 +5202,20 @@ const upgradedFromInGit = (installed) => {
   }
   const head = declared('HEAD')
   const older = (version) => { try { return Boolean(version) && compareReleaseVersions(version, installed) < 0 } catch { return false } }
-  if (head && head !== installed) return older(head) ? head : null
+  if (head && head !== installed) return { before: older(head) ? head : null }
   const commit = git(['log', '-1', '--format=%H', `-S"@qijenchen/design-system": "${installed}"`, '--', 'package.json'])
   const before = commit ? declared(`${commit}^`) : null
-  return older(before) ? before : null
+  if (before) return { before: older(before) ? before : null }
+  return { before: null, ...(git(['rev-parse', '--is-shallow-repository']) === 'true' ? { unseen: '簽出的 git 歷史不夠深' } : {}) }
+}
+const onlyShippedTemplate = () => {
+  try {
+    const shipped = JSON.parse(readFileSync(join(dsRoot, 'product-template/manifest.json'), 'utf8'))
+    if (shipped.designSystemVersion !== dsPkg.version) return false
+    const digests = new Map(shipped.files.map((file) => [file.path, file.sha256]))
+    const code = sourceFiles.filter((file) => /\.(?:[cm]?[jt]sx?|css|html)$/.test(file))
+    return code.length > 0 && code.every((file) => digests.get(relative(repo, file).replaceAll('\\', '/')) === sha256(readFileSync(file)))
+  } catch { return false }
 }
 evidence.dsUpgradeAccount = dsUpgradeAccount && {
   from: dsUpgradeAccount.from,
@@ -5210,7 +5224,8 @@ evidence.dsUpgradeAccount = dsUpgradeAccount && {
   unanswered: [],
 }
 if (productBacklogValid && dsPkg?.version) {
-  const how = '(governance/consumer-governance.md, Accounting for an upgrade)'
+  // setup:all 停在這裡會移除剛裝的 node_modules,而交代用的指令就在裡面 → 訊息要先講怎麼把相依裝回來
+  const how = '(if setup:all stopped here, it removed node_modules: run npm ci --legacy-peer-deps --ignore-scripts first; governance/consumer-governance.md, Accounting for an upgrade)'
   const recordIsAhead = () => { try { return compareReleaseVersions(dsUpgradeAccount.to, dsPkg.version) > 0 } catch { return false } }
   if (dsUpgradeAccount && recordIsAhead()) evidence.dsUpgradeAccount.aheadOfInstalled = true
   else if (dsUpgradeAccount) {
@@ -5221,8 +5236,10 @@ if (productBacklogValid && dsPkg?.version) {
     if (unanswered.length) add('GOV-DS-UPGRADE-001', 'BLOCKER', `the upgrade ${dsUpgradeAccount.from} → ${dsUpgradeAccount.to} is not finished: ${unanswered.length} of ${dsUpgradeAccount.entries.length} change-ledger entries in ${PRODUCT_BACKLOG_PATH} dsUpgrade have no answer; write changed or not-applicable with a note, or backlog with a row id ${how}`, `${unanswered.slice(0, 6).join('; ')}${unanswered.length > 6 ? `; and ${unanswered.length - 6} more` : ''}`)
     if (dsUpgradeAccount.to !== dsPkg.version) add('GOV-DS-UPGRADE-002', 'BLOCKER', `@qijenchen/design-system is ${dsPkg.version} but the upgrade record stops at ${dsUpgradeAccount.to}; run ${accountDsUpgradeCommand(null)} ${how}`)
   } else {
-    const before = upgradedFromInGit(dsPkg.version)
-    if (before) add('GOV-DS-UPGRADE-002', 'BLOCKER', `this repository upgraded @qijenchen/design-system ${before} → ${dsPkg.version} without recording what it did about each required change; run ${accountDsUpgradeCommand(before)} ${how}`)
+    const { before, unseen } = upgradedFromInGit(dsPkg.version)
+    if (unseen) evidence.dsUpgradeUnseen = unseen
+    if (before && onlyShippedTemplate()) evidence.dsUpgradeOnlyShippedTemplate = true
+    else if (before) add('GOV-DS-UPGRADE-002', 'BLOCKER', `this repository upgraded @qijenchen/design-system ${before} → ${dsPkg.version} without recording what it did about each required change; run ${accountDsUpgradeCommand(before)} ${how}`)
   }
 }
 const dsWorkaroundMarkers = []
@@ -5655,6 +5672,7 @@ else {
     const counts = Object.entries(evidence.exemptions.byMarker).map(([marker, count]) => `${marker} ×${count}`).join('、')
     console.log(`   exemptions: ${evidence.exemptions.total} 個豁免標記、${evidence.exemptions.files} 個檔(${counts});逐筆(檔:行 + 理由)在 --json 的 evidence.exemptions`)
   }
+  if (evidence.dsUpgradeUnseen) console.log(`   upgrade record: 這次看不到舊版號,沒有查升版交代(${evidence.dsUpgradeUnseen};在完整的 clone 跑 npm run governance:check 才查得到)`)
   for (const item of diagnostics) console.log(`   ${item.severity} ${item.ruleId}: ${item.message}${item.evidence ? ` (${item.evidence})` : ''}`)
   // 前置問題會讓整段內容檢查不跑;不講的話,修完一條又冒出一批像是新壞的
   if (replaySkippedForPreexistingBlocker) console.log('   content checks NOT run: the blockers above stop them. Fix those first, then run npm run governance:check again — it may report more.')

@@ -230,6 +230,7 @@ const upgradeAccountCases = async (dsDest) => {
     const byRule = Object.fromEntries(findings(open).map((d) => [d.ruleId, d]))
     if (open.status === 0 || JSON.stringify(openIds) !== JSON.stringify(['0.1.0-beta.2/order-list.rows', '0.1.0-beta.2/panel.flush', '0.1.0-beta.2/map.zoom'])
       || byRule['GOV-DS-UPGRADE-001']?.severity !== 'BLOCKER' || !byRule['GOV-DS-UPGRADE-001'].message.includes('3 of 4')
+      || !byRule['GOV-DS-UPGRADE-001'].message.includes('npm ci --legacy-peer-deps --ignore-scripts') || !byRule['GOV-DS-UPGRADE-002']?.message.includes('npm ci --legacy-peer-deps --ignore-scripts')
       || byRule['GOV-DS-UPGRADE-002']?.severity !== 'BLOCKER' || !byRule['GOV-DS-UPGRADE-002'].message.includes(installed)) {
       throw new Error(`unanswered entries and an outdated record must block:${open.status}\n${JSON.stringify(open.report.diagnostics)}\n${JSON.stringify(openIds)}`)
     }
@@ -252,15 +253,50 @@ const upgradeAccountCases = async (dsDest) => {
     try {
       const only = commit()
       const fresh = runCheck()
-      if (findings(fresh).length) throw new Error(`a repository that never upgraded must not be blocked:${JSON.stringify(findings(fresh))}`)
+      if (findings(fresh).length || fresh.report.evidence.dsUpgradeUnseen) throw new Error(`a repository that never upgraded must not be blocked:${JSON.stringify(findings(fresh))}`)
       writeFileSync(manifestPath, manifestBytes.toString('utf8').replace(`"@qijenchen/design-system": "${installed}"`, '"@qijenchen/design-system": "0.1.0-beta.1"'))
       const old = commit(only)
       writeFileSync(manifestPath, manifestBytes)
-      commit(old)
+      const bumped = commit(old)
       const upgraded = runCheck()
       const [finding] = findings(upgraded)
       if (fresh.status !== 0 || upgraded.status === 0 || finding?.ruleId !== 'GOV-DS-UPGRADE-002' || finding.severity !== 'BLOCKER' || !finding.message.includes('--from 0.1.0-beta.1')) {
         throw new Error(`an upgrade in Git history without a record must block and name its start version:${upgraded.status}\n${JSON.stringify(upgraded.report.diagnostics)}`)
+      }
+      // CI 的淺層簽出(.git/shallow 列出的 commit 看不到上層)
+      const shallowCheck = (...boundary) => {
+        writeFileSync(join(mirror, '.git/shallow'), `${boundary.join('\n')}\n`)
+        try { return runCheck() } finally { rmSync(join(mirror, '.git/shallow'), { force: true }) }
+      }
+      const unseen = (result) => result.report.evidence.dsUpgradeUnseen
+      const depthOne = shallowCheck(bumped)
+      if (depthOne.status !== 0 || findings(depthOne).length || !unseen(depthOne)) throw new Error(`a checkout that cannot show the earlier version must pass and say it did not check:${depthOne.status}\n${JSON.stringify(depthOne.report.evidence.dsUpgradeUnseen)}`)
+      writeFileSync(join(mirror, '.git/shallow'), `${bumped}\n`)
+      const text = spawnSync(process.execPath, ['--', checkScript, '--repo', mirror, '--hooks-off'], { cwd: root, encoding: 'utf8' })
+      rmSync(join(mirror, '.git/shallow'), { force: true })
+      if (text.status !== 0 || !text.stdout.includes('這次看不到舊版號,沒有查升版交代')) throw new Error(`the text report must say the upgrade record was not checked:${text.status}\n${text.stdout}`)
+      // 範本倉庫:程式檔全部跟已裝版本附的範本一字不差 → 沒有產品自己的程式要交代;多一個產品自己的檔、或清單是別的版本 → 照擋
+      const shippedManifest = join(dsDest, 'product-template/manifest.json')
+      const ownScreen = join(mirror, 'apps/template/src/OrderSummary.tsx')
+      const hadManifest = existsSync(shippedManifest) ? readFileSync(shippedManifest) : null
+      const shippedFiles = git('ls-files').split('\n').filter((path) => /\.(?:[cm]?[jt]sx?|css|html)$/.test(path) && !path.startsWith('node_modules/'))
+        .map((path) => ({ path, sha256: sha(readFileSync(join(mirror, path))), mode: '644' }))
+      const shipManifest = (designSystemVersion) => { mkdirSync(dirname(shippedManifest), { recursive: true }); writeFileSync(shippedManifest, JSON.stringify({ schemaVersion: 1, designSystemVersion, files: shippedFiles })) }
+      try {
+        shipManifest(installed)
+        const templateOnly = runCheck()
+        if (templateOnly.status !== 0 || findings(templateOnly).length || !templateOnly.report.evidence.dsUpgradeOnlyShippedTemplate) throw new Error(`the template repository itself has nothing to account for:${templateOnly.status}\n${JSON.stringify(templateOnly.report.diagnostics)}`)
+        writeFileSync(ownScreen, 'export const OrderSummary = () => <p>北區訂單</p>\n')
+        const ownCode = runCheck()
+        if (ownCode.status === 0 || findings(ownCode)[0]?.ruleId !== 'GOV-DS-UPGRADE-002') throw new Error(`one product-owned file must bring the upgrade record back:${ownCode.status}\n${JSON.stringify(ownCode.report.diagnostics)}`)
+        rmSync(ownScreen)
+        shipManifest('0.1.0-beta.1')
+        const otherVersion = runCheck()
+        if (otherVersion.status === 0 || findings(otherVersion)[0]?.ruleId !== 'GOV-DS-UPGRADE-002') throw new Error(`a template list of another version proves nothing:${otherVersion.status}`)
+      } finally {
+        rmSync(ownScreen, { force: true })
+        if (hadManifest) writeFileSync(shippedManifest, hadManifest)
+        else rmSync(dirname(shippedManifest), { recursive: true, force: true })
       }
     } finally {
       rmSync(join(mirror, '.git'), { recursive: true, force: true })
@@ -269,7 +305,7 @@ const upgradeAccountCases = async (dsDest) => {
     writeFileSync(backlogPath, seeded)
     writeFileSync(manifestPath, manifestBytes)
   }
-  console.log('✅ upgrade accounting: a finished record passes; unanswered / outdated / missing records block (GOV-DS-UPGRADE-001/002); a repository that never upgraded or rolled back passes; a malformed record blocks (GOV-BACKLOG-001)')
+  console.log('✅ upgrade accounting: a finished record passes; unanswered / outdated / missing records block (GOV-DS-UPGRADE-001/002); a shallow checkout says it did not check; a repository that never upgraded, rolled back, or is still the shipped template passes; a malformed record blocks (GOV-BACKLOG-001)')
 }
 
 suite: try {
