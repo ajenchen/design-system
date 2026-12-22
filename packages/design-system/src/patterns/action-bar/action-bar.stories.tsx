@@ -7,7 +7,7 @@ import {
   ArrowUpDown, Layers, HelpCircle, X as XIcon, Share2, Edit,
   Bold, Italic, Underline, ChevronDown, CheckSquare,
   ImageIcon, AtSign, Smile, Link2, Undo2, Redo2,
-  Strikethrough, Code, List, ListOrdered, Quote, Archive, UserPlus, BarChart3, Paperclip, type LucideIcon,
+  Strikethrough, Code, List, ListOrdered, Quote, Archive, UserPlus, BarChart3, Paperclip, CalendarDays, Store, type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
@@ -508,6 +508,70 @@ function DismissibleAlert() {
       onDismiss={() => setOpen(false)}
     />
   )
+}
+
+/* 直向的圖示欄放不下(2026-12-22 workspace UP-54;action-bar.spec.md 第七節「直向」)。
+   常駐的(內建 app、商店入口)不註冊:照常量、永遠不收;釘選的 app 註冊給 hook,放不下從最後一個收進「更多」。
+   目前開著的那一個 priority 最高 = 最後才收。欄的高由外層給(flex-1 min-h-0),不由內容決定。 */
+const BUILT_IN_APPS = [{ id: 'chat', label: '訊息', icon: AtSign }, { id: 'tasks', label: '任務', icon: CheckSquare }]
+const PINNED_APPS = [
+  { id: 'files', label: '檔案', icon: Paperclip },
+  { id: 'reports', label: '報表', icon: BarChart3 },
+  { id: 'gallery', label: '圖庫', icon: ImageIcon },
+  { id: 'archive', label: '封存', icon: Archive },
+  { id: 'calendar', label: '行事曆', icon: CalendarDays },
+]
+function AppRail({ label, className }: { label: string; className: string }) {
+  const [current, setCurrent] = useState('chat')
+  const { containerRef, registerItem, registerTrigger, overflowIndices } = useOverflowCollapse<HTMLDivElement>({ orientation: 'vertical' })
+  const appProps = (app: { id: string; label: string; icon: LucideIcon }) => ({
+    variant: 'text' as const, size: 'md' as const, iconOnly: true as const, startIcon: app.icon, 'aria-label': app.label,
+    'aria-current': current === app.id ? ('page' as const) : undefined,
+    className: current === app.id ? 'bg-neutral-selected hover:bg-neutral-selected active:bg-neutral-selected' : undefined,
+    onClick: () => setCurrent(app.id),
+  })
+  return (
+    <nav aria-label={label} className={cn('flex w-14 flex-col border-r border-divider py-[var(--layout-space-tight)]', className)}>
+      <div ref={containerRef} data-app-rail="" className="flex min-h-0 flex-1 flex-col items-center gap-2">
+        {BUILT_IN_APPS.map((app) => <Button key={app.id} {...appProps(app)} />)}
+        {PINNED_APPS.map((app, i) => <Button key={app.id} ref={registerItem(i, { priority: current === app.id ? 1 : 0 })} {...appProps(app)} />)}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button ref={registerTrigger()} variant="text" size="md" iconOnly startIcon={MoreVertical} aria-label={`更多 app(${overflowIndices.length})`} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="right" align="start">
+            {overflowIndices.map((i) => (
+              <DropdownMenuItem key={PINNED_APPS[i].id} startIcon={PINNED_APPS[i].icon} onSelect={() => setCurrent(PINNED_APPS[i].id)}>{PINNED_APPS[i].label}</DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Button {...appProps({ id: 'store', label: 'App 商店', icon: Store })} />
+      </div>
+    </nav>
+  )
+}
+
+export const VerticalOverflow: Story = {
+  name: '直向:放不下時收進更多',
+  render: () => (
+    <TutorialPage>
+      <TutorialRule
+        title="直向的圖示欄放不下時，後面的收進「更多」"
+        note="目前開著的最後才收，內建 app 與商店永遠看得到。"
+      >
+        <div className="flex gap-[var(--layout-space-loose)]">
+          <div>
+            <AppRail label="高視窗的 app 列" className="h-[384px]" />
+            <ExampleCaption>放得下：全部顯示，沒有「更多」。</ExampleCaption>
+          </div>
+          <div>
+            <AppRail label="矮視窗的 app 列" className="h-[256px]" />
+            <ExampleCaption>放不下：從最後一個收起。</ExampleCaption>
+          </div>
+        </div>
+      </TutorialRule>
+    </TutorialPage>
+  ),
 }
 
 export const DismissVsDanger: Story = {
