@@ -36507,6 +36507,67 @@
           "at": "2026-12-22T19:44:44.979Z"
         },
         {
+          "pkg": "bl883",
+          "goals": {
+            "G1": "滿足",
+            "G2": "不適用",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用",
+            "G19": "滿足",
+            "G20": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 0,
+            "c": 1,
+            "derived": [
+              {
+                "decision": "每次遇到都通知,不做「同一 session 只說一次」",
+                "item": "BL-883",
+                "shown": "看不到:只有給 AI 的通知多一則,畫面沒變"
+              }
+            ]
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 250000,
+            "metric": "total",
+            "wallMinutes": 90,
+            "governanceSharePercent": 100,
+            "source": "協調者 2026-12-22 派工:21:15Z 前交;沒另給 token 數,沿用 BL-857 那份的 25 萬"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+          },
+          "at": "2026-12-22T20:03:54.229Z"
+        },
+        {
           "pkg": "browser-red",
           "goals": {
             "G1": "滿足",

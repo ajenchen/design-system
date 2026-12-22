@@ -42547,7 +42547,7 @@
       "id": "BL-883",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "②",
       "title": "DS 執行入口在一般模式遇到專案根對不上時放行,白話只走錯誤輸出,AI 看不到這次沒檢查",
       "rootCause": "entry-root-failure-before-notice-channel",
@@ -42555,13 +42555,16 @@
         "block": "self-improve",
         "component": "self-defense"
       },
-      "orderReason": "排 0.1.0-beta.168:價值閘該做的不往後排。途中新發現、原本就這樣;要兩個專案根變數不同或停在 git 專案外才會遇到",
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-22 提前)。原本就這樣,不是這一版改出來的;要兩個專案根變數不同或停在 git 專案外才會遇到",
       "suggestion": "scripts/run-provider-hook.mjs 在判定專案根之前就設好 failureNoticeEvent,讓 fail() 在放行時也走 AI 看得到的通知;結束碼不變",
       "evidence": [
         "scripts/run-provider-hook.mjs:1707 判定專案根時 failureNoticeEvent 還是 null(2133 行之後才設),fail() 因此不送通知,只寫錯誤輸出",
-        "2026-12-22 核對機 1 核對 BL-857 時記的追蹤項"
+        "2026-12-22 核對機 1 核對 BL-857 時記的追蹤項",
+        "scripts/run-provider-hook.mjs 的 failProjectRoot:一般模式先把 event 交給 fail(),放行(0)時走既有的通知(Stop 以外 AI 讀得到);嚴格模式照舊 70、不送通知",
+        "scripts/tests/lib/test-provider-hook-output-transport.mjs:兩種放行情境 × 五種事件,claude 四種 AI 讀得到,Stop 只給使用者看(那時還不知道是不是續跑);停在 git 專案外那一種,codex 走它既有的通知欄位。拿掉送通知那一步 → AI 那一份是空的;拿掉白話 → 結束碼一樣、斷言變紅(BL-857 少證的那一格補回)"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-884",
