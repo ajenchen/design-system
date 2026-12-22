@@ -59,7 +59,7 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 - `buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth, reserveEndWidth })`:預留寬收 px 數字或 CSS 長度(`OverflowReserve`,例 `ARROW_BUTTON_WIDTH_CSS`);`reserveEndWidth` 是尾端預留,不傳就同 `reserveArrowWidth`
   回傳 `linear-gradient` 字串。`reserveArrowWidth` > 0 時 fade 會延伸到 arrow button 底下(Material 3 scrim 原理);= 0 時直接從邊緣 fade。 <!-- @benchmark-unverified -->
 - `useScrollByPage(scrollRef)` → `(direction: 'left' | 'right') => void`
-  點一次滑動 `clientWidth × SCROLL_PAGE_RATIO`,含 `behavior: 'smooth'`。
+  點一次滑動 `clientWidth × SCROLL_PAGE_RATIO`,含 `behavior: 'smooth'`(減少動態時改瞬間,同下方「選到就露出來」那一條)。
 
 ### 元件
 

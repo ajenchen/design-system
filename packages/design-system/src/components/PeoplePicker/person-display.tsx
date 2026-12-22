@@ -13,6 +13,7 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import {
   getAvatarStackVisibleCount,
   measureStackAvailablePx,
+  stackObserveTarget,
   type StackChromeCache,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
@@ -272,15 +273,11 @@ function MultiPersonDisplay({
     //     外框開銷 = wrapper 現在的寬 − 這個 slot 現在的寬
     // 兩個減數都在同一幀量,內容多寡同時影響兩者、相減後抵消 → 迴圈斷掉。
     //
-    // fill 模式下這條公式與原本的「量父層」逐像素相同(wrapper 寬由容器決定,
-    // slot = wrapper − 開銷,相減回來就是容器寬 − 開銷),所以**不需要分兩條路**;
-    // 沒有 field wrapper 的用法(people-picker.tsx#PeoplePicker 顯示態根節點那個 `flex w-full min-w-0`)
-    // 找不到 `[data-field-mode]`,自然落回原本的量父層。
+    // 只有依內容寬走這條;填滿寬、固定寬與沒有 field wrapper 的用法(people-picker.tsx#PeoplePicker 顯示態根節點那個
+    // `flex w-full min-w-0`)直接量父層 —— 那時父層的寬由外層決定,而容器裡的內距與同排的東西已經扣好。
     // 2026-10-28:這段量法搬進 `avatar-stack-overflow.ts` `measureStackAvailablePx`,編輯態(people-picker.tsx)同一支
     //(編輯態原本量自己那一格,依內容寬時同一個棘輪,r-F3 缺陷 K)。
-    const wrapper = el.closest<HTMLElement>('[data-field-mode]')
-    const containingBlock = wrapper?.parentElement ?? null
-    // 觀察對象是**儲存格的父層**,所以欄寬重分配、捲軸出現消失、列重掛,都會讓畫面上
+    // 觀察對象在每一格都有一個,所以欄寬重分配、捲軸出現消失、列重掛,都會讓畫面上
     // 每一個 reviewers 儲存格同時收到通知。若每次通知都重量一遍外框開銷,就是
     // 「一次欄寬變動 × 視窗內幾十格 × 每格三次強制版面」。CPU 剖析(dpr2 + CPU×6)量到
     // 這支回呼 self time 102.7ms,而 main 前 15 名裡根本沒有它。
@@ -310,7 +307,8 @@ function MultiPersonDisplay({
     // 觀察對象也要是不隨內容變的那個 —— hug 下 wrapper 自己會跟著內容縮,
     // 只觀察它等於在觀察自己的輸出。
     const ro = new ResizeObserver(calc)
-    ro.observe(containingBlock ?? box)
+    const containingBlock = stackObserveTarget(box)
+    ro.observe(containingBlock)
     return () => ro.disconnect()
   }, [measured, size, value])
 

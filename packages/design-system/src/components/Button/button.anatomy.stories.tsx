@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { Plus, ChevronDown, Download, Trash2, Settings, Grid3x3, ListFilter, ArrowUpDown, UserMinus, ShieldOff } from 'lucide-react'
 import { Button } from './button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, PropRow, Swatch, TkVal, TokenAnnotation } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, PropRow, Swatch, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { CAT_SUBTLE_TOKENS } from '@/design-system/tokens/categorical-color'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
@@ -166,7 +166,7 @@ export const Overview = {
                 { name: 'badge', color: 'warning' },
                 { name: 'endIcon', hue: 'magenta' as const },
               ].map((s) => {
-                const fg = s.hue ? CAT_SUBTLE_TOKENS[s.hue].text : `var(--${s.color})`
+                const fg = s.hue ? CAT_SUBTLE_TOKENS[s.hue].text : `var(--${s.color}-text)`
                 const bg = s.hue ? CAT_SUBTLE_TOKENS[s.hue].bg : `var(--${s.color}-subtle)`
                 return (
                   <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
@@ -180,7 +180,7 @@ export const Overview = {
             <span className="text-[11px] text-fg-muted font-medium">iconOnly</span>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5">
               <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info)' }}>startIcon</span>
+                style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>startIcon</span>
             </div>
             <span className="text-[10px] text-fg-muted font-mono">p-0 + aspect-square · 自然正方形 · 自動 tooltip</span>
           </div>
@@ -250,11 +250,11 @@ export const Overview = {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const Z = {
-  pad:   { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  icon:  { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#2d6a9f' },
-  gap:   { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#8a6010' },
-  label: { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#6035a8' },
-  dim:   { text: '#d04040' },
+  pad:   ZONE_COLORS.lime,
+  icon:  ZONE_COLORS.blue,
+  gap:   ZONE_COLORS.amber,
+  label: ZONE_COLORS.purple,
+  dim:   ZONE_COLORS.dim,
 }
 
 const InspectorInner = () => {
@@ -337,7 +337,7 @@ const InspectorInner = () => {
                   ))}
                 </div>
                 <div className="flex items-center">
-                  <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
+                  <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
                     <BpZone w={44} color={Z.pad} label={s.pxToken} sub={`${s.px}px`} />
                     <BpZone w={44} color={Z.icon} label={`${s.icon}px`} sub="icon" />
                     {s.gap > 0 && <BpZone w={32} color={Z.gap} label={s.gapToken} sub={`${s.gap}px`} />}
@@ -360,7 +360,7 @@ const InspectorInner = () => {
               /* iconOnly blueprint */
               <div className="flex items-center">
                 <div className="flex items-center justify-center rounded-md overflow-hidden"
-                  style={{ width: 52, height: 52, background: Z.icon.bg, border: `2px solid ${Z.dim.text}22`, borderLeft: `1.5px dashed ${Z.icon.border}`, borderRight: `1.5px dashed ${Z.icon.border}` }}>
+                  style={{ width: 52, height: 52, background: Z.icon.bg, border: `2px solid ${Z.dim.outline}`, borderLeft: `1.5px dashed ${Z.icon.border}`, borderRight: `1.5px dashed ${Z.icon.border}` }}>
                   <div className="flex flex-col items-center gap-0.5">
                     <span className="text-[11px] font-mono font-bold" style={{ color: Z.icon.text }}>{s.icon}px</span>
                     {/* 淡化的次要標註 = 色彩 token(不用數字透明度;opacity.spec.md 只有 disabled 一個 role) */}

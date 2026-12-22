@@ -26,7 +26,6 @@ import {
   CommandLoading,
   CommandGroup,
   CommandItem,
-  CommandSeparator,
   CommandDialog,
 } from './command'
 import { Button } from '@/design-system/components/Button/button'
@@ -97,13 +96,11 @@ const PaletteDemo = () => {
             <CommandItem startIcon={FileText} description="上次開啟:3 天前" onSelect={() => setOpen(false)}>Q2 OKR roadmap</CommandItem>
             <CommandItem startIcon={Folder} description="上次開啟:今天" onSelect={() => setOpen(false)}>Platform / 監控</CommandItem>
           </CommandGroup>
-          <CommandSeparator />
           <CommandGroup heading="快速動作">
             <CommandItem startIcon={Plus} shortcut="⌘N" onSelect={() => setOpen(false)}>建立 issue</CommandItem>
             <CommandItem startIcon={GitBranch} shortcut="⌘B" onSelect={() => setOpen(false)}>切換分支…</CommandItem>
             <CommandItem startIcon={Terminal} shortcut="⌃`" onSelect={() => setOpen(false)}>開啟終端機</CommandItem>
           </CommandGroup>
-          <CommandSeparator />
           <CommandGroup heading="帳號">
             <CommandItem startIcon={User} onSelect={() => setOpen(false)}>個人資料</CommandItem>
             <CommandItem startIcon={Settings} shortcut="⌘," onSelect={() => setOpen(false)}>偏好設定</CommandItem>

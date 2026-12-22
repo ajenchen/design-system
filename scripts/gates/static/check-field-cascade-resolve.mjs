@@ -8,6 +8,7 @@
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「HoverCard 內容的根本身就是區域(最近一層勝),外面的區域到不了卡片裡」
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「從標頭打開的浮層不繼承」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「各浮層內容的根掛 `FieldSurfaceSizeBoundary`,用各自在本表的規格」
+// @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**放在 `<Field>` 裡**:兩種外觀的觸發元件都帶 Field 的 `id`,讀屏名稱 = 欄位標籤 + 觸發元件自己的字(dropzone 自己給了 `aria-label` 就以它為準),接上說明(`aria-describedby`)與 `aria-invalid`;`<Field disabled>` / `<Field mode="disabled">` 時跟著停用,自己寫的 `disabled` 優先(`../Field/field-context.ts` `useResolvedFieldDisabled`)。必填只由標籤的 `*` 表達:`aria-required` 不是 button 角色准用的屬性。」
 // check-field-cascade-resolve.mjs — 機械防複發:Field 控件必經 resolver hook 解析 cascade(size / mode / disabled)
 //
 // 2026-06-08(取代舊 check-field-size-resolve.mjs,擴 size → size+mode+disabled cascade SSOT):
@@ -37,6 +38,7 @@
 //         程式碼裡沒有任何一行直接讀 fieldCtx.size / fieldCtx.mode / fieldCtx.disabled(Check 2a / 2b,行註解與單行區塊註解先剝掉);
 //         mode 的解析照 field-controls.spec.md 表 mode 列與「原生屬性與 mode」(Check 3 判定表 MODE_TABLE:真的 <Field> 裡掛 useResolvedFieldMode
 //         的探針 12 格 + Input / Textarea / NumberInput / LinkInput / Checkbox / Switch 各 3 格,控件外框的 data-field-mode,Input / Textarea 唯讀時原生 readonly 也要在);
+//         FileUpload 兩種外觀的停用跟著 Field、觸發元件接上 Field 的 id / 名稱 / 錯誤狀態(MODE_TABLE 的 FileUpload 6 格);
 //         size 列裡 Check 1 看不到的 Slider 外高跟著 Field 的 size(SIZE_TABLE 5 格,根節點的 h-field-*;BL-381 M-02);
 //         size 列的「所在區域的預設尺寸」一層(REGION_SIZE_TABLE 12 格,2026-12-18:真的 PopoverBody / PopoverFooter 與
 //         kind="region" 的 FieldSurfaceSizeProvider 裡掛 useResolvedFieldSize 的探針 —— 沒寫 = sm、排在控件 fallback 之前、prop / Field 明寫優先、
@@ -160,6 +162,12 @@ for (const control of ['Checkbox', 'Switch']) {
 MODE_TABLE['Rating:fieldDisabledReadOnly'] = 'readonly'
 MODE_TABLE['Rating:fieldDisabled'] = 'disabled'
 
+// FileUpload(兩種樣子):停用跟著 Field、明寫 disabled={false} 優先;`wired` = 觸發元件有 Field 給的 id / 名稱 / 錯誤狀態(說明的 id 掛載後才登記,靜態渲染量不到;file-upload.spec.md「A11y 預設」)
+for (const variant of ['dropzone', 'button']) {
+  MODE_TABLE[`FileUpload:${variant}:fieldDefault`] = 'edit'
+  MODE_TABLE[`FileUpload:${variant}:fieldDisabled`] = 'disabled'
+  MODE_TABLE[`FileUpload:${variant}:fieldDisabledExplicitEnabled`] = 'edit'
+}
 /** 唯讀時保留原生 readonly(可選取 / 複製;field-controls.spec.md「null / undefined 值」readonly native input 兩派統一)的控件 */
 const NATIVE_READONLY_CONTROLS = new Set(['Input', 'Textarea'])
 
@@ -274,6 +282,7 @@ export function judgeModeTable(results) {
     if (r.mode !== want) failures.push(`${key}: 期望 ${want},實際 ${r.mode}`)
     const control = key.split(':')[0]
     if (want === 'readonly' && NATIVE_READONLY_CONTROLS.has(control) && r.nativeReadonly !== true) failures.push(`${key}: 唯讀卻沒有原生 readonly 屬性(打得進字)`)
+    if (control === 'FileUpload' && r.wired !== '') failures.push(`${key}: 觸發元件沒接到 Field 的 ${r.wired}`)
   }
   return failures
 }
@@ -295,6 +304,7 @@ import { Slider } from '@/design-system/components/Slider/slider'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Rating } from '@/design-system/components/Rating/rating'
+import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 
 function ModeProbe(props: { mode?: 'edit' | 'view' | 'readonly' | 'disabled'; disabled?: boolean; readOnly?: boolean }) {
   return <span data-field-slot="control"><span data-field-mode={useResolvedFieldMode(props)} /></span>
@@ -383,17 +393,39 @@ const ratingMode = (html: string) => {
   const tag = html.match(/<div[^>]*role="(?:img|slider)"[^>]*>/)?.[0]
   return !tag || !/aria-disabled="true"/.test(tag) || !tag.includes('opacity-disabled') ? null : tag.includes('data-rating-stars') ? 'disabled' : 'readonly'
 }
+// 工單的「附件」:標籤與錯誤狀態由 Field 給
+const attachment = (fieldProps: Record<string, unknown>, props: Record<string, unknown>) => <Field invalid {...fieldProps}><FieldLabel>附件</FieldLabel><FileUpload {...props} /></Field>
+for (const variant of ['dropzone', 'button'] as const) {
+  cases['FileUpload:' + variant + ':fieldDefault'] = attachment({}, { variant })
+  cases['FileUpload:' + variant + ':fieldDisabled'] = attachment({ disabled: true }, { variant })
+  cases['FileUpload:' + variant + ':fieldDisabledExplicitEnabled'] = attachment({ disabled: true }, { variant, disabled: false })
+}
+// FileUpload 的觸發元件(拖放區 div role=button / 按鈕):停用狀態 + 少接了 Field 的哪幾項(空字串 = 都接了)
+const uploadTrigger = (html: string) => {
+  const tag = html.match(/<(?:button|div role="button"|div[^>]*role="button")[^>]*>/)?.[0]
+  if (!tag) return null
+  const attr = (name: string) => tag.match(new RegExp('\\\\s' + name + '="([^"]*)"'))?.[1]
+  const id = attr('id')
+  const names = (attr('aria-labelledby') ?? '').split(' ')
+  const missing = [
+    !(id && html.includes(' for="' + id + '"')) && 'id',
+    !(names.length === 2 && names[1] === id && html.includes(' id="' + names[0] + '"')) && 'aria-labelledby',
+    attr('aria-invalid') !== 'true' && 'aria-invalid',
+  ].filter(Boolean)
+  return { mode: /\\sdisabled=""/.test(tag) || attr('aria-disabled') === 'true' ? 'disabled' : 'edit', wired: missing.join(' / ') }
+}
 // 布林控件的按鈕自己說的狀態
 const toggleMode = (html: string) => {
   const tag = html.match(/<button[^>]*role="(?:checkbox|switch)"[^>]*>/)?.[0]
   return !tag ? null : /\\sdisabled=""/.test(tag) ? 'disabled' : /aria-readonly="true"/.test(tag) ? 'readonly' : 'edit'
 }
-const out: Record<string, { mode: string | null; nativeReadonly: boolean; size?: string | null }> = {}
+const out: Record<string, { mode: string | null; wired?: string; nativeReadonly: boolean; size?: string | null }> = {}
 for (const [key, el] of Object.entries(cases)) {
   const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
   const slot = html.indexOf('data-field-slot="control"')
   const mode = slot < 0 ? null : (html.slice(slot).match(/data-field-mode="([^"]*)"/)?.[1] ?? (key.startsWith('Rating:') ? ratingMode(html) : toggleMode(html)))
-  out[key] = { mode, nativeReadonly: /<(input|textarea)[^>]*\\sreadonly=""/.test(html), ...(key.startsWith('Slider:') ? { size: sliderSize(html) } : {}) }
+  const upload = key.startsWith('FileUpload:') ? uploadTrigger(html) : null
+  out[key] = { mode, ...upload, nativeReadonly: /<(input|textarea)[^>]*\\sreadonly=""/.test(html), ...(key.startsWith('Slider:') ? { size: sliderSize(html) } : {}) }
 }
 for (const [key, el] of Object.entries(sizeCases)) {
   const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)

@@ -36,7 +36,7 @@ type FitMode = 'fit-width' | 'fit-page'
 export const ImageRenderer: React.FC<FileRendererProps> = ({
   file,
   zoom,
-  onZoomChange: onZoomChangeProp,
+  onZoomChange,
   fitRequest,
   onCapabilitiesChange,
 }) => {
@@ -54,23 +54,32 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
   // 區分「user wheel/pinch」vs「programmatic centerView」— lib onTransform 兩者都觸發,
   // 用 flag 防 programmatic 的 onTransform 誤標 mode = manual。
   const programmaticZoomRef = React.useRef(false)
-
-  // 分辨「zoom 是誰改的」:自己回報的(fit / 雙擊 / wheel / 容器變大小)先記下,之後 zoom 變成沒記過的值 = 工具列 ± / 打字 / 選單比例 / `0` `+` `-` 鍵,
-  // 那是使用者親手選的比例,跟 wheel 一樣算 manual。沒這一段時模式留在 fit,一開資訊面板比例就被重算掉(file-viewer.spec.md「Mode 追蹤」)。
-  const reportedZoomsRef = React.useRef<number[]>([])
-  const onZoomChange = React.useCallback((next: number) => {
-    reportedZoomsRef.current.push(next)
-    onZoomChangeProp(next)
-  }, [onZoomChangeProp])
+  // 本元件自己回報的最後一個百分比;zoom 變成別的值 = 使用者在 shell 改的(± / 選單 / 打字 / 快捷鍵)→ 手動。
+  const emittedZoomRef = React.useRef<number | null>(null)
   const seenZoomRef = React.useRef(zoom)
-  React.useEffect(() => {
+  const emitZoom = React.useCallback((pct: number) => {
+    emittedZoomRef.current = pct
+    onZoomChange(pct)
+  }, [onZoomChange])
+  // 用 layout effect:連續 resize 時要在下一次回報之前比對完,否則會把符合頁面誤判成手動
+  React.useLayoutEffect(() => {
     if (seenZoomRef.current === zoom) return
     seenZoomRef.current = zoom
-    const reported = reportedZoomsRef.current.indexOf(zoom)
-    if (reported < 0) lastFitModeRef.current = 'manual'
-    // 收到第幾個就清到第幾個(容器連續變大小時一次回報好幾個,後面的還沒畫到);沒對上 = 全部作廢
-    reportedZoomsRef.current = reported < 0 ? [] : reportedZoomsRef.current.slice(reported + 1)
+    if (zoom !== emittedZoomRef.current) lastFitModeRef.current = 'manual'
   }, [zoom])
+  // 置中動畫進行中 = 計時器的 id(0 = 沒有)。這時容器變大小不能照動畫半路的倍率搬位置,要對新容器重新置中到目標倍率
+  const centeringRef = React.useRef(0)
+  const centerOn = React.useCallback((scale: number) => {
+    window.clearTimeout(centeringRef.current)
+    // 標記 programmatic — onTransform 期間不要被誤標 manual mode
+    programmaticZoomRef.current = true
+    apiRef.current?.centerView(scale, 200)
+    // 動畫 ~200ms + buffer 後解 flag
+    centeringRef.current = window.setTimeout(() => { programmaticZoomRef.current = false; centeringRef.current = 0 }, 280)
+  }, [])
+  React.useEffect(() => () => window.clearTimeout(centeringRef.current), [])
+  // 處理過的 fit 指令:同一個指令只跑一次,換檔後不再套用上一個檔的「符合寬度」
+  const handledFitRef = React.useRef(fitRequest)
 
   // 宣告 capability — shell 用此決定 toolbar 內容。
   React.useEffect(() => {
@@ -83,6 +92,7 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
   React.useEffect(() => {
     setLoaded(false)
     lastFitModeRef.current = 'fit-page'
+    handledFitRef.current = fitRequest
     // cache 命中(<img complete>)→ onLoad 可能不 fire,直接觸發 handleImageLoad 邏輯
     const img = imgRef.current
     if (img && img.complete && img.naturalWidth > 0) {
@@ -127,9 +137,9 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
     if (handleImageLoadRafIdRef.current) cancelAnimationFrame(handleImageLoadRafIdRef.current)
     handleImageLoadRafIdRef.current = requestAnimationFrame(() => {
       handleImageLoadRafIdRef.current = 0
-      onZoomChange(pct)
+      emitZoom(pct)
     })
-  }, [computeFitScale, clampToPct, onZoomChange])
+  }, [computeFitScale, clampToPct, emitZoom])
 
   // Q2 RWD:container resize 時若在 fit mode 重算
   // rAF debounce:drag window edge 期間 ResizeObserver 連續 fire 數十次,
@@ -156,7 +166,9 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
           // 什麼都不做 → transform 座標絕對值,容器變窄內容偏移)。
           // 幾何:舊容器中心對到的內容點 (cx,cy),resize 後把同一內容點放到新容器中心。
           const api = apiRef.current
-          if (api && (newW !== prevW || newH !== prevH)) {
+          if (centeringRef.current) {
+            centerOn(seenZoomRef.current / 100)
+          } else if (api && (newW !== prevW || newH !== prevH)) {
             const { positionX, positionY, scale } = api.state
             const cx = (prevW / 2 - positionX) / scale
             const cy = (prevH / 2 - positionY) / scale
@@ -173,7 +185,7 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
         prevH = newH
         const scale = computeFitScale(mode)
         if (scale == null) return
-        onZoomChange(clampToPct(scale))
+        emitZoom(clampToPct(scale))
       })
     })
     obs.observe(container)
@@ -181,7 +193,7 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
       obs.disconnect()
       if (rafId) cancelAnimationFrame(rafId)
     }
-  }, [loaded, computeFitScale, clampToPct, onZoomChange])
+  }, [loaded, computeFitScale, clampToPct, emitZoom, centerOn])
 
   // Q3 雙擊 toggle fit ↔ 100%
   const handleDoubleClick = React.useCallback(() => {
@@ -193,8 +205,8 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
     const atFit = Math.abs(zoom - fitPct) < 5
     const targetPct = atFit ? 100 : fitPct
     lastFitModeRef.current = atFit ? 'manual' : 'fit-page'  // 跳 100% = manual,回 fit = fit mode
-    onZoomChange(targetPct)
-  }, [loaded, zoom, computeFitScale, clampToPct, onZoomChange])
+    emitZoom(targetPct)
+  }, [loaded, zoom, computeFitScale, clampToPct, emitZoom])
 
   // 外部 zoom 變動(preset / ± / 打字 / fit request)→ centerView 重定位
   // library canonical `centerView` 同時處理 scale + 置中 + animation + bounds。
@@ -204,22 +216,20 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
     const currentScale = api.state.scale
     const targetScale = zoom / 100
     if (Math.abs(currentScale - targetScale) < 0.005) return
-    // 標記 programmatic — onTransform 期間不要被誤標 manual mode
-    programmaticZoomRef.current = true
-    api.centerView(targetScale, 200)
-    // 動畫 ~200ms + buffer 後解 flag
-    const t = setTimeout(() => { programmaticZoomRef.current = false }, 280)
-    return () => clearTimeout(t)
-  }, [zoom, loaded])
+    centerOn(targetScale)
+  }, [zoom, loaded, centerOn])
 
   // Fit request(toolbar 菜單點 fit-width / fit-page)→ 算 scale emit 回 shell
   React.useEffect(() => {
-    if (!fitRequest || !loaded) return
+    if (!fitRequest || !loaded || handledFitRef.current === fitRequest) return
     const scale = computeFitScale(fitRequest.fit)
     if (scale == null) return
+    handledFitRef.current = fitRequest
+    // 載入中就選好的指令贏過「載入完預設符合頁面」
+    if (handleImageLoadRafIdRef.current) { cancelAnimationFrame(handleImageLoadRafIdRef.current); handleImageLoadRafIdRef.current = 0 }
     lastFitModeRef.current = fitRequest.fit  // 記 fit mode 給 ResizeObserver 用
-    onZoomChange(clampToPct(scale))
-  }, [fitRequest, loaded, computeFitScale, clampToPct, onZoomChange])
+    emitZoom(clampToPct(scale))
+  }, [fitRequest, loaded, computeFitScale, clampToPct, emitZoom])
 
   // 內部 wheel / pinch zoom → 同步回 shell + 標記為 manual mode(打破 fit auto-reflow)
   // programmatic centerView 期間 lib 也會 fire onTransform → 用 flag 跳過,避免誤標 manual。
@@ -229,10 +239,10 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
       const nextZoom = Math.round(state.scale * 100)
       if (nextZoom !== zoom) {
         lastFitModeRef.current = 'manual'
-        onZoomChange(nextZoom)
+        emitZoom(nextZoom)
       }
     },
-    [zoom, onZoomChange],
+    [zoom, emitZoom],
   )
 
   return (
@@ -251,13 +261,11 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
         // 避免畫布式「可 drag 到任意位置」的無界體驗混淆 viewer 語境。
         limitToBounds={true}
         // Wheel zoom canonical:
-        // - `step: 0.03` = 每 tick ~3% scale
-        //   (原 0.1 = 10% 太粗)
-        // - wheel zoom = `scale + delta × step` 加法線性(handleCalculateWheelZoom,
-        //   dist/index.esm.js:1265;非 multiplicative/log —— 乘算 exp 只用於 setup smooth 的按鈕 zoom path)
-        // 註:lib 型別無 `smoothStep` / `smoothScroll` key(僅 setup `smooth?:boolean` 走按鈕 exp、
-        // 不影響 wheel);trackpad 平滑度目前無對應 wheel prop 可調
-        wheel={{ step: 0.03 }}
+        // - 滑鼠滾一格(捲動量 100)≈ 3% scale;觸控板的小步照捲動量等比變小
+        // - 套件把 step 乘上這一下的捲動量(`smooth` 沒關時 `step * Math.abs(event.deltaY)`,react-zoom-pan-pinch 4.4.0
+        //   handleCalculateWheelZoom),所以這裡寫「每 1 捲動量放大多少」= 0.03 / 100。
+        //   寫成 0.03 會一格跳 300%;關掉 smooth 則觸控板每個小步都算一整格
+        wheel={{ step: 0.0003 }}
         // Q3 雙擊改自定 handler:lib `mode: 'reset'` 永遠 reset 到 initialScale=1 → 100%,
         // 失去 fit ↔ 100% toggle UX。disabled lib 預設 + 自定 onDoubleClick。
         doubleClick={{ disabled: true }}

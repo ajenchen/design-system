@@ -88,6 +88,7 @@ const CheckboxGroup = React.forwardRef<HTMLDivElement, CheckboxGroupProps>(
             role="group"
             aria-labelledby={fieldCtx?.labelId}
             aria-describedby={fieldCtx?.descriptionId}
+            // aria-errormessage / aria-required 不在 role=group 的適用角色(WAI-ARIA 1.2):錯誤由每個方框各自帶(checkbox.tsx fieldStateAria)
             aria-invalid={fieldCtx?.invalid || undefined}
             className={cn(
               // 垂直 CheckboxGroup:zero gap(間距由 SelectionItem py 獨家擁有,見 docblock canonical)

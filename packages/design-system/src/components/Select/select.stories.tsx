@@ -526,6 +526,6 @@ export const NativeUnselected: Story = {
   ),
   play: async ({ canvasElement }) => {
     const shown = [...canvasElement.querySelectorAll('select')].map((el) => el.selectedOptions[0]?.text)
-    await expect(shown, '原生 <select> 顯示的字').toEqual(['選擇…', '選擇…', 'discontinued'])
+    await expect(shown, '原生選單顯示的字').toEqual(['選擇…', '選擇…', 'discontinued'])
   },
 }

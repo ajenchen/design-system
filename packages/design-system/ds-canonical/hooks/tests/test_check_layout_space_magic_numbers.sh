@@ -220,12 +220,60 @@ run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
 @theme { --spacing-panel: 1rem; }
 .card { padding: var(--space-loose); margin: 0 auto; gap: calc(var(--space-loose) * 2); } /* p-4 in a comment */'
 expect_silent "N6b. theme 入口 / var() / calc() / 0 auto / 註解 → silent"
-# eng32h 修正輪(BL-713「主題入口檔不紅」):入口檔裡的一般規則寫死間距 → 不判;同一行在一般 .css → 照擋
+# 主題入口檔只略過 @theme / @import / @source(2026-12-22;以前整份略過 = 產品的 globals.css 全部不判):一般規則與一般 .css 同一個判定
 run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
   "@import 'tailwindcss';
 @import '@qijenchen/design-system/styles/tokens';
 .scroll-hover { padding: 8px; }"
-expect_silent "N6c. 主題入口檔裡一般規則 padding: 8px → silent"
+expect_block "N6c. 主題入口檔裡一般規則 padding: 8px → BLOCK"
+run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
+  "@import 'tailwindcss';
+@source '../src/**/*.{ts,tsx}'; @source inline(\"p-4 gap-3\");
+@theme inline {
+  --spacing-panel: 16px;
+  @keyframes slide { from { padding: 8px; } to { padding: 0; } }
+}
+.order-panel { padding: var(--layout-space-loose); }"
+expect_silent "N6c2. @theme / @source inline / @import 裡的值是設定,不是畫面樣式 → silent"
+run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
+  "@import 'tailwindcss';
+@theme { --a: 1px; }
+.order-panel { @apply p-4 gap-3; }"
+expect_block "N6c3. 主題入口檔裡的 @apply p-4 → BLOCK"
+case "$STDERR_TEXT" in *"3:.order-panel"*) echo "  PASS  N6c4. 行號照原文"; PASS=$((PASS+1)) ;; *) echo "  FAIL  N6c4. 行號照原文"; FAIL=$((FAIL+1)); FAILED_TESTS="$FAILED_TESTS\n  - N6c4" ;; esac
+
+# style={{ … }} 寫死的間距(2026-12-22):跟 className、樣式表同一條判準
+style_case() { run_hook "Write" "$APP_TSX" "content" "const W = 72; const gap = 20
+export const A = ({ pad }: { pad: number }) => $2"; "expect_$1" "$3"; }
+style_case block '<section style={{ padding: 16, marginTop: 24 }}>x</section>' "ST1. style 數字內距 → BLOCK"
+style_case block "<section style={{ color: 'red', padding: '12px 1rem' }}>x</section>" "ST2. style 字串 px / rem → BLOCK"
+style_case block '<section style={{ marginTop: pad ? 24 : 0 }}>x</section>' "ST3. 三元式其中一邊寫死 → BLOCK"
+style_case block '<Tabs><p style={{ gap: 12 }} className="flex items-center gap-2"><span className="size-2 rounded-full" />x</p></Tabs>' "ST4. 同一行另有合法的微間距也不能帶過 → BLOCK"
+style_case silent '<div style={{ width: `${W}%`, height: 240, padding: pad, margin: "0 auto", gap, transform: "translateX(16px)" }} />' "ST5. 資料算出來的值、尺寸、位移 → silent"
+style_case silent '<div style={{ padding: "var(--layout-space-loose)", marginTop: "calc(100% - 12px)", paddingLeft: 1 }} />' "ST6. token、calc、1px → silent"
+style_case silent '<div style={{ display: "flex", alignItems: "center", gap: 8 }}><Truck />運送中</div>' "ST7. gap 8 在 style 裡看不出是不是微間距 → 不擋"
+style_case silent '<Chart style={{ data: { padding: 16 } }} margin={{ top: 16 }} />' "ST8. 巢狀設定物件、不是 style 的參數 → silent"
+
+# 一行字與它自己的圖示 / 色點、一排按鈕、文字骨架(2026-12-22;registry inline_label / button-row / skeleton-lines)
+micro_case() { run_hook "Write" "$APP_TSX" "content" "import { Truck, Box } from 'lucide-react'
+export const A = ({ label, rows }: P) => $2"; "expect_$1" "$3"; }
+micro_case silent '<p className="flex items-center gap-2 text-body"><Truck size={16} aria-hidden />今日有 6 筆待出貨訂單</p>' "IL1. 圖示 + 字 gap-2 → silent"
+micro_case silent '<div className="flex items-center gap-1">{label}<Truck size={16} /></div>' "IL2. 字 + 圖示 gap-1(字是變數)→ silent"
+micro_case silent '<p className="flex items-center gap-2"><span className="size-2 rounded-full bg-error" aria-hidden /><span>付款<strong>失敗</strong></span></p>' "IL3. 色點 + 文字元素 → silent"
+micro_case block '<div className="flex items-center gap-2"><Truck size={16} /><Button>匯出</Button></div>' "IL4. 圖示 + 按鈕 → BLOCK"
+micro_case block '<div className="flex items-center gap-2"><Truck size={16} /><section>x</section></div>' "IL5. 圖示 + 內容塊 → BLOCK"
+micro_case block '<div className="flex items-center gap-3"><Truck size={16} />運送中</div>' "IL6. 12px 不是這一種 → BLOCK"
+micro_case block '<div className="flex flex-col items-center gap-2"><Truck size={16} />運送中</div>' "IL7. 直排 → BLOCK"
+micro_case block '<div className="flex items-center gap-2"><Truck size={16} /><Box size={16} /></div>' "IL8. 只有圖示沒有字 → BLOCK"
+micro_case block '<div className="flex items-center gap-2"><Truck size={16} />{rows.map((r) => <span key={r}>{r}</span>)}</div>' "IL9. 後面是一串 → BLOCK"
+micro_case block '<div className="flex items-center gap-2"><Avatar size={24} />運送中</div>' "IL10. 不是圖示 → BLOCK"
+micro_case block '<p className="flex items-center gap-2 p-4"><Truck size={16} />運送中</p>' "IL11. 同一個元素混了 p-4 → BLOCK"
+micro_case silent '<div className="flex gap-2"><Button variant="tertiary">存成草稿</Button><Button variant="primary">送出訂單</Button></div>' "BR1. 一排按鈕 gap-2 → silent"
+micro_case block '<div className="flex items-center gap-2"><Input aria-label="搜尋訂單" /><Button>篩選</Button><Button>建立訂單</Button></div>' "BR2. 搜尋框與按鈕同一個 gap-2 → BLOCK"
+micro_case block '<div className="flex gap-4"><Button>存成草稿</Button><Button>送出訂單</Button></div>' "BR3. 按鈕間 16px → BLOCK"
+micro_case silent '<div role="status" className="flex flex-col gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-full" />)}</div>' "SK1. 骨架直排 gap-2 → silent"
+micro_case block '<div className="flex flex-col gap-2"><Skeleton className="h-8" /><p>訂單</p></div>' "SK2. 骨架混內容 → BLOCK"
+micro_case block '<div className="flex flex-col gap-2"><section>A</section><section>B</section></div>' "SK3. 一般內容塊 → BLOCK"
 run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" \
   ".scroll-hover { padding: 8px; }"
 expect_block "N6d. 一般 .css 同一行 padding: 8px → BLOCK"

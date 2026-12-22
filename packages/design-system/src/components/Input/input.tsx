@@ -8,8 +8,9 @@ import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles
 import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '@/design-system/components/Field/field-count'
+import { FieldEndActions } from '@/design-system/components/Field/field-end-actions'
 import { FieldError } from '@/design-system/components/Field/field'
-import { ItemInlineAction, ItemPrefix, RowSizeProvider, inlineActionList, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemPrefix, RowSizeProvider, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
@@ -324,12 +325,9 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           // endSlot escape hatch:consumer 自控右側 slot(如 DropdownMenuTrigger asChild wrap)。
           // 包 RowSizeProvider:slot 裡的 ItemInlineActionButton / ItemInlineAction 尺寸跟欄位(不讓使用端傳 size;Provider 不畫 DOM,gap-2 照舊作用在 slot 的子元素)
           <RowSizeProvider value={size ?? 'md'}>{endSlot}</RowSizeProvider>
-        ) : isEditable ? (
-          // 一顆或多顆,同一支 ItemInlineAction;多顆的間距 = 外框的 gap-2(inline-action.spec.md「多個 Inline Action 並排」)
-          inlineActionList(endAction).map((action, i) => (
-            <ItemInlineAction key={action.label + i} action={action} size={size ?? 'md'} />
-          ))
         ) : null}
+        {/* 一顆或多顆;一律掛著(不畫時傳 undefined),按鈕隨動作消失時才交得了焦點 */}
+        <FieldEndActions action={isEditable && !loading && !endSlot ? endAction : undefined} size={size ?? 'md'} inputRef={innerRef} />
       </div>
     )
     // 沒開計數、也沒有「超過上限」那一行、或在 Field 裡(計數與那一行由 Field 畫):只有框,DOM 跟以前一樣

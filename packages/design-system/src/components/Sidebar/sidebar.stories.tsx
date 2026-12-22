@@ -24,6 +24,7 @@ import {
   SidebarMenuButton,
 } from './sidebar'
 import { MAIN_NAV, navLabel } from '@/design-system/stories-helpers/data/sidebar-nav'
+import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import { ItemAvatar, ItemLabel, ItemInlineAction, ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
@@ -612,6 +613,20 @@ export const MixedContent: Story = {
     const [favorites, setFavorites] = React.useState(FAVORITES_SEED)
     const [showArchived, setShowArchived] = React.useState(true)
     const currentFavorite = favorites.find((x) => x.id === activeId)
+    const favoritesRef = React.useRef<HTMLUListElement>(null)
+    const inboxRef = React.useRef<HTMLButtonElement>(null)
+    // 拿掉一列:焦點給下一列 → 上一列 → Inbox;拿掉的正是目前頁面時,頁面也照同一個順序換過去
+    const unfavorite = (id: string) => {
+      const index = favorites.findIndex((x) => x.id === id)
+      const list = favoritesRef.current
+      focusAfterCollectionRemoval(list, {
+        removed: list?.querySelector(`[data-favorite-row="${id}"]`)?.closest('li'),
+        selector: '[data-favorite-row]',
+        fallback: inboxRef.current,
+      })
+      if (id === activeId) setActiveId((favorites[index + 1] ?? favorites[index - 1])?.id ?? 'inbox')
+      setFavorites(favorites.filter((x) => x.id !== id))
+    }
 
     return (
       <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
@@ -629,6 +644,7 @@ export const MixedContent: Story = {
                     <SidebarMenuItem key={item.id}>
                       <SidebarMenuButton
                         id={item.id}
+                        ref={item.id === 'inbox' ? inboxRef : undefined}
                         startIcon={item.icon}
                         tooltip={item.label}
                       >
@@ -692,14 +708,15 @@ export const MixedContent: Story = {
             <SidebarGroup className="group-data-[collapsible=icon]:hidden">
               <SidebarGroupLabel>Favorites</SidebarGroupLabel>
               <SidebarGroupContent>
-                <SidebarMenu>
+                <SidebarMenu ref={favoritesRef}>
                   {favorites.map((fav) => (
                     <SidebarMenuItem key={fav.id}>
                       <SidebarMenuButton
                         id={fav.id}
+                        data-favorite-row={fav.id}
                         startIcon={Folder}
                         actionsReveal="hover"
-                        inlineActionsSlot={<FavoriteRowActions project={fav.label} menuOpen={openMenu === fav.id} onUnfavorite={() => setFavorites((list) => list.filter((x) => x.id !== fav.id))} />}
+                        inlineActionsSlot={<FavoriteRowActions project={fav.label} menuOpen={openMenu === fav.id} onUnfavorite={() => unfavorite(fav.id)} />}
                       >
                         {fav.label}
                       </SidebarMenuButton>

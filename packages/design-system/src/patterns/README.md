@@ -28,6 +28,7 @@
 |---------|-------------------------|----------|
 | `element-anatomy/` | flat 多檔 home:<br>• `element-anatomy.spec.md` — 4-family taxonomy overview(F1-F4,F3/F4 pointer out)<br>• `item-anatomy.{spec.md,tsx,stories.tsx}` — F1/F2 row 深度 SSOT + runtime primitive(`<MenuItem>` + slot components `<ItemIcon>` / `<ItemAvatar>` / `<ItemLabel>` / `<ItemSuffix>` / `<ItemInlineAction>`) | Menu / Tree / Sidebar / File / Selection 等 row 元件;所有元件 spec 第一段宣告 Family 時查 element-anatomy.spec.md |
 | `action-bar/` | **組合指南 pattern**(`action-bar.spec.md` — toolbar / action row 的 role 系統 + 排列公式;**無 `.tsx`**,屬 guidance 非 runtime 件 — 對齊世界級「pattern = 組合指南」)| 任何有按鈕列的頁面,用 Button / ButtonGroup / ButtonDivider 依此指南組合 |
+| `resize-handle/` | `<ResizeHandle>` primitive(拖拉調整寬 / 高:命中區、游標、線、鍵盤與 ARIA `separator` 契約;尺寸由 consumer 持有)| DataTable 欄寬 / AgentPanel 面板寬 / AppShell 的 Menu 與 Right panel 邊緣(也是公開 pattern,consumer 可直接 import)|
 | `horizontal-overflow/` | `useScrollEdges` / `useOverflowIndices` hook(`hooks/use-overflow-items.ts`)+ `buildFadeMask` 樣式 | Tabs / ChipGroup |
 | `overlay-surface/` | `SurfaceHeader/Body/Footer` sub-components + padding SSOT | Dialog / Popover / Sheet |
 | `header-canonical/` | `<ChromeHeader>` primitive(tabsSlot / leadingRail 窄 API;不開密度參數,密度跟所在那一塊)+ cross-family canonical SSOT(chrome + overlay 兩家族 W1-W6 lockstep:border auto-suppress / token equality / tabs size 對應 / flush stack / md future tier / sm default)| Sidebar / FileViewer Toolbar / FileViewer InfoPanel(ChromeHeader 直接消費);Dialog / Sheet / Popover(SurfaceHeader 走 cross-family canonical)|

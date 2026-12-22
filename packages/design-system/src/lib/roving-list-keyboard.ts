@@ -9,7 +9,7 @@
  *   - `components/TreeView/tree-view.tsx`      樹狀表格(真焦點 + 樹的展開 / 收合 / 回上一層 + 鍵盤重排)
  *   - `components/Command/command.tsx`         cmdk 清單(「這一項」= 反白列,焦點停在搜尋框 / 清單 = home)
  *   工具列(2026-12-19 BL-633;一層、← → 換控件)另一張表 `resolveToolbarKey`,宿主 = `patterns/action-bar/toolbar.tsx` Toolbar、
- *   `components/BulkActionBar/bulk-action-bar.tsx`、Calendar 工具列,共用 `lib/toolbar-keyboard.ts` 的 `useToolbarKeyboard`(它用的 DOM 小工具在下方(三))。
+ *   Calendar 工具列(BulkActionBar 的根就是 Toolbar),共用 `lib/toolbar-keyboard.ts` 的 `useToolbarKeyboard`(它用的 DOM 小工具在下方(三))。
  *
  * ── 決定來源 ─────────────────────────────────────────────────────────────────
  * 路線乙:待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` B9,user 逐字(附條件同意,

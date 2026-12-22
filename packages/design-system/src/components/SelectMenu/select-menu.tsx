@@ -322,8 +322,8 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   const isTriggerSearch = isSearchControlled && !searchable
   const searchQuery = search.trim().toLowerCase()
   const labelMatchesSearch = React.useCallback((label: string) => label.toLowerCase().includes(searchQuery), [searchQuery])
-  // 搜尋字在浮層裡、本機過濾,平常由 cmdk 逐列算分;列不全在 DOM 時算不到,改由資料算(rankOptions 用 cmdk 同一支 defaultFilter)
-  const ranksHere = virtualScroll && searchable && !isRemote && search !== ''
+  // 搜尋字在浮層裡、本機過濾,平常由 cmdk 逐列算分;列不全在 DOM 時算不到,改由資料算(rankOptions 用 Command 同一支 commandFilter)
+  const ranksHere = virtualScroll && searchable && !isRemote && !isIdle
   const visibleOptions = React.useMemo<SelectMenuOption[]>(() => {
     if (ranksHere) return rankOptions(options, search)
     if (!isRemote) return isTriggerSearch && !isIdle ? options.filter((o) => labelMatchesSearch(o.label)) : options
@@ -504,17 +504,18 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
     if (justClosed && search !== '') setSearch('')
   }, [open, search, setSearch])
 
-  // 2026-06-01 Select/Combobox #15(user 拍板 A):非搜尋時開選單把 focus 移到 cmdk-root,
+  // 2026-06-01 Select/Combobox #15(user 拍板 A):非搜尋時開選單把 focus 移進浮層,
   // 讓 cmdk 內建方向鍵 / Enter / Home / End 導覽生效。原 PopoverContent default autofocus 找 body
   // input/button,非搜尋無 input + 選項是 role=option div → focus 落在 content wrapper,cmdk 的 keydown
   // handler 綁在 cmdk-root 收不到事件 → 桌機鍵盤導覽不可達(WAI-ARIA combobox 違反)。
-  // **純鍵盤路由**:滑鼠點擊路徑完全不碰;cmdk active-option highlight 是 cmdk 內部 state(非 DOM focus
-  // 驅動)故視覺不變。selector miss 時 root=null → no-op fallback(無回歸)。
+  // 落點是**清單**([cmdk-list],在 cmdk-root 裡,鍵一樣收得到):反白寫在它的 aria-activedescendant 上,焦點不在它身上,
+  // 讀屏打開時就念不出反白的是哪一項(2026-12-22 前落在 cmdk-root,按過一次方向鍵才被 cmdk 搬到清單)。
   // SSOT 在 SelectMenu → Select / Combobox / 所有 non-searchable SelectMenu consumer 自動受益。
   const handleNonSearchableAutoFocus = React.useCallback((e: Event) => {
     e.preventDefault()
-    const root = (e.currentTarget as HTMLElement).querySelector<HTMLElement>('[cmdk-root]')
-    root?.focus({ preventScroll: true })
+    const content = e.currentTarget as HTMLElement
+    const target = content.querySelector<HTMLElement>('[cmdk-list]') ?? content.querySelector<HTMLElement>('[cmdk-root]')
+    target?.focus({ preventScroll: true })
   }, [])
 
   // 開著按 Tab / Shift+Tab(2026-09-25 待辦總帳 B11;出處與理由見 select-menu-keyboard.ts):
@@ -609,7 +610,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
           ref={commandRef}
           // 觸發欄位內輸入框的 aria-activedescendant(反白 id 由 Command 根讀,見 onActiveOptionChange prop)
           onActiveOptionChange={onActiveOptionChange}
-          // B11 / L7:不可打字時焦點在浮層裡(cmdk 殼 / 清單),Tab 與空白鍵的規則掛在這裡
+          // B11 / L7:不可打字時焦點在浮層的清單上,Tab 與空白鍵的規則掛在這裡
           onKeyDown={popupKeys.onKeyDown}
           shouldFilter={searchable && filterOption && !virtualScroll}
           // 2026-07-06 cursor 起點修:單選已有值時 cmdk virtual focus 落在已選項而非第一項。
@@ -718,7 +719,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
                     {...positionOf(itemCount)}
                     // 2026-07-06:`__create__` 前綴防 identity 撞名 — 選項 row 改用 opt.value 識別後,
                     // search 恰等於某 option.value 時裸 search 會與該 row 同 value(cmdk 雙亮 + Enter
-                    // 選錯)。value 含 search 子字串,cmdk filter 照樣命中;onSelect closure 讀 search
+                    // 選錯)。value 含去掉頭尾空白的搜尋字(commandFilter 比的就是它),照樣命中;onSelect closure 讀 search
                     // 不受影響。
                     value={`__create__${search}`}
                     // 單選:建立 = 選定,跟選既有選項一樣收起(關鍵字由「浮層關閉 → 清空」清);2026-12-22 前只清關鍵字、清單不收(產品端回報)。

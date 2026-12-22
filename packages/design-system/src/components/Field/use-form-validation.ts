@@ -369,7 +369,11 @@ export function useFormValidation<T extends FieldValues>(
       const target = e?.target as Element | null | undefined
       const scope = typeof target?.closest === 'function' ? target.closest('form') : null
       const current = form.getValues()
-      // 規則 7:對所有 validate keys 全跑(不依賴個別 blur 狀態);每次 submit 重算(規則 8)
+      // 每次送出都從零重算(規則 8):上一次的業務錯誤、超過字數的欄位不一定在 validate 裡,逐欄清會漏。
+      // 給名字清、不用 clearErrors():不帶名字時 RHF 各版對內部 errors 的處理不同
+      const stale = Object.keys(form.formState.errors) as Path<T>[]
+      if (stale.length > 0) form.clearErrors(stale)
+      // 規則 7:對所有 validate keys 全跑(不依賴個別 blur 狀態)
       const formatErrors: string[] = []
       if (validate) {
         for (const name of Object.keys(validate)) {
@@ -379,8 +383,6 @@ export function useFormValidation<T extends FieldValues>(
           if (message) {
             form.setError(name as Path<T>, { type: 'format', message })
             formatErrors.push(name)
-          } else {
-            form.clearErrors(name as Path<T>)
           }
         }
       }

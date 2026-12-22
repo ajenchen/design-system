@@ -151,6 +151,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
           // Field 內:名稱 = 欄位標籤 + 數值(role=img 的子內容讀屏不念,只指標籤會只聽到「滿意度」聽不到分數);
           // standalone 沒有 labelId → 走 consumer 的 aria-label(規格必填)
           aria-labelledby={fieldCtx?.labelId ? `${fieldCtx.labelId} ${valueTextId}` : undefined}
+          aria-describedby={fieldCtx?.descriptionId}
           aria-disabled={disabled || undefined}
           aria-busy={loading || undefined}
           className={cn(
@@ -197,6 +198,17 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
       }
     }
 
+    // 停用 / 載入是 role=img,沒有 aria-valuetext,分數只能放進名稱;欄位標籤 + 指回自己 = 「滿意度 3 星,共 5 星」。
+    // standalone 有給 aria-label 的照 consumer 的({...props} 在後)
+    const staticId = props.id ?? valueTextId
+    const nameProps = isInteractive
+      ? { 'aria-labelledby': fieldCtx?.labelId }
+      : {
+          id: staticId,
+          'aria-label': valueText(wholeValue, max),
+          'aria-labelledby': fieldCtx?.labelId ? `${fieldCtx.labelId} ${staticId}` : undefined,
+        }
+
     return (
       <div
         ref={ref}
@@ -210,7 +222,8 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
         //   Standalone → 仍需 consumer 傳 aria-label。對齊 TimePicker / DatePicker 同 canonical
         //   (time-picker.tsx#TimePicker / date-picker.tsx#DatePicker:aria-labelledby={fieldCtx?.labelId})。
         //   置於 {...props} 前,consumer 顯式傳的 aria-labelledby 仍可覆寫。
-        aria-labelledby={fieldCtx?.labelId}  // 2026-06-12 修:readonly/disabled(role=img)也需 accessible name,labelledby 對 img 合法
+        {...nameProps}
+        aria-describedby={fieldCtx?.descriptionId}
         aria-valuenow={isInteractive ? wholeValue : undefined}
         aria-valuemin={isInteractive ? 0 : undefined}
         aria-valuemax={isInteractive ? max : undefined}

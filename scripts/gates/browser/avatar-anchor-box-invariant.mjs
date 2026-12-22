@@ -33,7 +33,7 @@
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { MAX_INSTRUMENT_FAILURES } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
@@ -215,7 +215,7 @@ try {
       }
     } catch (error) {
       // 量測途中丟例外 = 這則沒量完 → 儀器失效(原本只記一行「載入失敗」、照樣 exit 0)
-      instrumentFailures.push({ story: s.id, detail: `量測途中丟例外:${String(error?.message || error).split('\n')[0]}` })
+      instrumentFailures.push({ story: s.id, message: `${INSTRUMENT_FAIL_MARKER}:${s.id} 量測途中丟例外:${String(error?.message || error).split('\n')[0]}` })
       console.error(`  ! ${s.id}: 量測途中丟例外:${String(error?.message || error).split('\n')[0]}`)
     }
     if (scanned % 200 === 0) console.error(`… ${scanned}/${stories.length} 支掃完,累計觸發點 ${triggers}`)
@@ -235,7 +235,7 @@ try {
         const broken = (await page.evaluate(PROBE)).length
         coverageControl.push({ story: id, recorded: inv.stories[id], intact, broken })
       } catch (error) {
-        instrumentFailures.push({ story: id, detail: `覆蓋對照組開不起來:${String(error?.message || error).split('\n')[0]}` })
+        instrumentFailures.push({ story: id, message: `${INSTRUMENT_FAIL_MARKER}:${id} 覆蓋對照組開不起來:${String(error?.message || error).split('\n')[0]}` })
       }
     }
   }

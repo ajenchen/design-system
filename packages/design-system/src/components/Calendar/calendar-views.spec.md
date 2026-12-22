@@ -99,7 +99,7 @@
 
 ### 現在時間線(D9)
 
-今天那一欄、現在的時刻畫一條 `--info` 線(粗 2 = 兩條格線寬)【顏色由 DS 字典推得:`../../tokens/color/color.spec.md`「Status」表 `--info`「進行中」;粗細 AI 推導】;蓋在事件上、不擋點擊(`pointer-events: none`)。時刻讀 `today` 參數(釘住時線也釘住,範例與閘可重現);沒傳 `today` 時每分鐘更新。
+今天那一欄、現在的時刻畫一條 `--info` 線(粗 2 = 兩條格線寬)【顏色由 DS 字典推得:`../../tokens/color/color.spec.md`「Status」表 `--info`「進行中」;粗細 AI 推導】;蓋在事件上、不擋點擊(`pointer-events: none`)。時刻讀 `today` 參數(釘住時線也釘住,範例與閘可重現);沒傳 `today` 時切進週 / 日當下取一次、之後每分鐘更新。
 
 ### 鍵盤【VIEW-KB(定):甲 方向鍵走得到每個時段】
 
@@ -114,6 +114,8 @@
 | `PageUp` / `PageDown` | 上 / 下一段(週 / 日),同一列同一個星期位置【AI 推導,同月格的 PageUp / PageDown】 |
 | `Enter` / `Space` | 時段:在這個時刻新增(`onDateClick(…, { allDay: false })`)【VIEW-KB(定)】;全天列:在這天新增全天事件;日期鈕:切到那一天的日檢視;`readOnlyDates`:`Enter` = 進格【這三項 AI 推導】 |
 | `F2` | 進格【VIEW-KB(定)】:時段 → 這一天時間格裡的事件與「+N」(由上而下、由左而右),焦點落在蓋住這個時段的第一筆,沒有就之後的第一筆;全天列 → 那一天的長條與「+N」(同月格)【落點與順序 AI 推導】 |
+
+詳情開著時事件被移走(`calendar.spec.md`「事件詳情浮層」點外面那條「再不在就給原日期的停靠點」):週 / 日的停靠點 = 進格那一格(同 `Esc` 出格),不是那天的第一格【AI 推導】。
 
 格內:`↓` / `→` 下一個、`↑` / `←` 上一個(不繞回);`Esc` / `F2` 回進格那一格;事件 `Enter` / `Space` 開詳情;「+N」開清單(同月格格內模式,`data-escape-layer`)【進格的落點與順序 AI 推導】。世界級:Mantine「The weekdays row, all-day slots row and time slots grid each have only their first element in the tab order. All other elements can be reached with arrow keys.」(<https://mantine.dev/schedule/week-view/>)、Syncfusion「Arrow | Moves to the next available cell in the required direction.」(<https://help.syncfusion.com/scheduler-sdk/react/schedule/accessibility>);APG Grid(<https://www.w3.org/WAI/ARIA/apg/patterns/grid/>)。
 
@@ -145,6 +147,7 @@
 - **範圍**:從 `referenceDate` 起 `agendaDayCount` 天(預設 7,研究 Q2 甲)【AI 推導】;**不列空日子**(D16);整段沒有事件寫「沒有事件」(`labels.agendaEmpty`,【Q11(定)】)。載入中:三格骨架(日期框 + 一列)【AI 推導】。
 - **框的高度與捲動**:不貼邊(有框)時**框跟著內容長** —— 框底收在最後一天底下(載入中 = 三格骨架底下),放不下才停在容器高、框裡捲(框 = 捲動範圍的邊界,同月格);整段沒有事件時框只包「沒有事件」那一列。user(2026-11-29,問句,逐字)「這個是否可以跟表格那種是類似的設計？當筆數沒有溢出時外框就是跟著內容內容長？你應該知道我的意思吧？這是有SSOT的？」—— DS 最接近的同類(M23(d))是 DataTable:「表格永遠跟著資料長高,這個參數只決定上限」(`../DataTable/data-table.spec.md`「二、高度模式」`maxHeight` 那段,原文兩處加粗)【AI 推導:照它落地;議程沒有高度參數,上限 = 容器剩下的高】。貼邊不變:沒有框、撐滿容器、最後一天畫底線收尾。月 / 週 / 日照舊撐滿(月格各週平分高度;時間格 48 格本來就比容器高)。
 - **A11y**:整塊 `role="list"`(名稱 `labels.agenda`,收工具列標題),每一天一個 `listitem`,裡面的事件再一個 `role="list"`;日期是文字。
+- **詳情開著時事件被移走**:還在這一段 → 焦點給它的新列;不在 → 議程沒有日期停靠點,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」給下一列 → 上一列 → 議程本身(清空時)【AI 推導】。
 
 ## 選取與拖拉
 

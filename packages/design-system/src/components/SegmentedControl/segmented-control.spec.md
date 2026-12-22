@@ -129,6 +129,8 @@ SegmentedControl 必須能塞進 `Field` 容器（就像 `Input` / `Button` / `S
 
 **在 Field 內自動讀 size**：透過 `useFieldContext()`，SegmentedControl 在 Field 內時 size 跟著 Field 的 size 走，不需 consumer 重複指定——機制與 Button 完全相同。Field 內明確傳 `size` prop 時以 prop 為準（解析順序 prop > Field context > `md`，經 `useResolvedFieldSize` SSOT hook）。
 
+**名稱**:放在 `<Field>` 裡時,群組名稱自動接 `FieldLabel`(`aria-labelledby` = `fieldCtx.labelId`,同 RadioGroup;`../Field/field-controls.spec.md`「Focus 行為」:選項群組靠 `aria-labelledby` 命名);自己給了 `aria-label` / `aria-labelledby` 就用自己的。不在 Field 裡時由使用端給 `aria-label`。
+
 **Icon size**:xs/sm/md = 16、lg = 20(對齊 `uiSize.spec.md`「Icon 尺寸 Tier」統一規則,2026-05-18 retire 過去 xs=14 例外:16 是全 DS icon 的基準尺寸,小號控件只縮外框與內距、不縮 icon,icon 才看得清)。
 
 ### xs 的專屬用途：icon-only toolbar utility

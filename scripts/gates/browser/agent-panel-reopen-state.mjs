@@ -53,8 +53,53 @@
 import { statSync } from 'node:fs'
 import { join } from 'node:path'
 import { PNG } from 'pngjs'
+import { replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+// ── W 系列(原始碼段,2026-12-22;`--source` 只跑這段,不需要 storybook 建置):拖曳調寬時面板邊緣跟著指標,不起寬度過渡 ──
+// 修前進場動畫的 duration-* 同時給了 transition-duration,寬度每次改都滑 0.25 秒。`--selftest` 還原那個寫法,兩列都必須紅。
+const WIDTH_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { AgentPanel } from '@/design-system/components/AgentPanel/agent-panel'
+
+// 給突變用的 class(樣式照這份來源編):duration-[var(--motion-duration-surface)]
+function Case() {
+  const [width, setWidth] = React.useState(400)
+  return <div style={{ position: 'relative', display: 'flex', width: 1180, height: 600 }}><div style={{ flex: 1 }}>工單清單</div><AgentPanel data-t="panel" width={width} onWidthChange={setWidth} onClose={() => {}}><p>面板內容</p></AgentPanel></div>
+}
+const w = window as any
+const root = createRoot(document.getElementById('root')!)
+w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; root.render(<TooltipProvider key={w.__n}><div data-case={id}><Case /></div></TooltipProvider>) }
+root.render(<p data-harness-ready="">ready</p>)
+`
+const dragWidth = async ({ page }) => {
+  const edge = () => page.evaluate(() => document.querySelector('[data-t="panel"]').getBoundingClientRect().left)
+  const handle = await page.locator('[data-t="panel"] [role="separator"]').boundingBox()
+  await page.evaluate(() => { window.__widthRuns = 0; document.querySelector('[data-t="panel"]').addEventListener('transitionrun', (e) => { if (e.propertyName === 'width') window.__widthRuns++ }) })
+  const from = await edge(), x = handle.x + handle.width / 2, y = handle.y + handle.height / 2
+  await page.mouse.move(x, y); await page.mouse.down()
+  await page.mouse.move(x - 4, y); const lags = []
+  for (const dx of [-30, -60, -90]) {
+    await page.mouse.move(x + dx, y)
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    lags.push(Math.round((await edge() - from - dx) * 10) / 10)
+  }
+  await page.mouse.up()
+  // 過渡有沒有起動比「兩格後落後多少」可靠:機器很忙時兩格可能就夠它滑完
+  const runs = await page.evaluate(() => window.__widthRuns)
+  return [runs === 0 && lags.every((l) => Math.abs(l) <= 1), `每拖 30px、兩格後邊緣離指標 ${lags.join(' / ')}px;寬度過渡起動 ${runs} 次`]
+}
+const widthExit = await runSourceRows({
+  name: 'agent-panel-reopen-state', harness: WIDTH_HARNESS, selftest: process.argv.includes('--selftest'), viewport: { width: 1240, height: 700 },
+  rows: ['no-preference', 'reduce'].map((motion) => ({ id: `width-${motion}`, group: 'width', show: `width-${motion}`, motion, what: `W 拖曳調寬(${motion === 'reduce' ? '減少動態' : '一般設定'}):邊緣兩格內到指標`, run: dragWidth })),
+  mutants: [{ id: 'width-slides', group: 'width', what: '進場時長寫成 duration-*(連帶開了寬度過渡)', file: 'components/AgentPanel/agent-panel.tsx', red: ['width-no-preference', 'width-reduce'],
+    apply: (s) => replaceOnce(s, /(slide-in-from-right-4 )\[--tw-duration:var\(--motion-duration-surface\)\]/, '$1duration-[var(--motion-duration-surface)]') }],
+})
+if (widthExit || process.argv.includes('--source')) process.exit(widthExit)
+
 const S=join(process.cwd(),'storybook-static')
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記)。原本下一段 statSync 直接 ENOENT 崩掉(2026-09-25,待辦總帳 C5)
 // 建置存在、且不比被驗的原始碼舊:lib/launch-browser.mjs requireFreshStorybookBuild(全部瀏覽器閘同一份;2026-09-27,待辦總帳 C5)
@@ -338,11 +383,19 @@ ck('N30 殼重掛後寫進 DOM 的每一個 top(含被覆寫掉的第一格)都�
 ck('N30 畫出來的每一格都在合法範圍', n30.frames.length > 0 && n30.frames.every(inRange), JSON.stringify({ range: [n30.minY, n30.maxY], frames: n30.frames }))
 ck('N30 視窗變矮後貼邊 y 被夾到帶底', Math.abs(n30.finalTop - n30.maxY) <= 1, `top ${n30.finalTop} / maxY ${n30.maxY}`)
 ck('N30 靜止位置不是量出來的 px 代理:top 是對舞台的 clamp() 表達式', /^clamp\(/.test(n30.finalStyleTop), `top="${n30.finalStyleTop}" right="${n30.finalStyleRight}"`)
-// 家 ↔ 貼邊的位置過渡仍在(calc / clamp 之間要能內插):按 Home 回家,100ms 取樣要落在兩端之間
-await pg.focus(FAB); const fromTop = await shellTop(); await pg.keyboard.press('Home'); await pg.waitForTimeout(100); const midTop = await shellTop(); await settle('回家')
+// 家 ↔ 貼邊的位置過渡仍在(calc / clamp 之間要能內插):按 Home 回家,逐幀記位置,要有一幀落在兩端之間(固定等 100ms 只取一次,機器忙就讀到終點、誤紅)
+await pg.focus(FAB); const fromTop = await shellTop()
+await pg.evaluate(() => {
+  const tops = window.__homeTops = []
+  const read = () => { const s = document.querySelector('[data-placement]'); if (s) tops.push(s.getBoundingClientRect().top - s.offsetParent.getBoundingClientRect().top); if (window.__homeTops === tops) requestAnimationFrame(read) }
+  requestAnimationFrame(read)
+})
+await pg.keyboard.press('Home'); await settle('回家')
+const homeFrames = await pg.evaluate(() => { const tops = window.__homeTops; window.__homeTops = null; return tops })
 const homeTop = await shellTop()
+const homeMids = homeFrames.filter((top) => top > Math.min(fromTop, homeTop) + 2 && top < Math.max(fromTop, homeTop) - 2)
 const homeExpect = n30.H - n30.loose - 40
-ck('N30 貼邊 → 回家:過渡中途(100ms)位置落在兩端之間(calc / clamp 之間仍有內插)', fromTop != null && midTop != null && homeTop != null && midTop > Math.min(fromTop, homeTop) + 2 && midTop < Math.max(fromTop, homeTop) - 2, `貼邊 ${fromTop} → 100ms ${midTop} → 家 ${homeTop}`)
+ck('N30 貼邊 → 回家:過渡中有一幀的位置落在兩端之間(calc / clamp 之間仍有內插)', fromTop != null && homeTop != null && homeMids.length > 0, `貼邊 ${fromTop} → 中間 ${homeMids.length} / ${homeFrames.length} 幀 → 家 ${homeTop}`)
 ck('N30 回家後 top = 舞台高 − loose − 40(right / top 都由 CSS 變數錨定,不吃 fallback 16)', homeTop != null && Math.abs(homeTop - homeExpect) <= 1 && (await pg.evaluate(() => document.querySelector('[data-placement]').style.right)) === 'var(--layout-space-loose)', `top ${homeTop} / 應 ${homeExpect}`)
 
 // ── P 系列(檔頭):代理回覆的內文,標準 / 寬鬆密度各量一次 ──

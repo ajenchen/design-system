@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { zhTW } from 'date-fns/locale/zh-TW'
 import type { DateRange } from 'react-day-picker'
 import { DateGrid, DATE_GRID_CLASSNAMES } from './date-grid'
-import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { H3, Desc, Td, Th, TokenCell, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
@@ -77,7 +77,7 @@ const AnatomyBox = ({
     style={{
       borderColor: `var(--${color})`,
       backgroundColor: `var(--${color}-subtle)`,
-      color: `var(--${color})`,
+      color: `var(--${color}-text)`,
     }}
   >
     {children ?? label}
@@ -182,10 +182,10 @@ export const Overview = {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const Z = {
-  pad:   { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  grid:  { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#2d6a9f' },
-  head:  { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#8a6010' },
-  cell:  { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#6035a8' },
+  pad:   ZONE_COLORS.lime,
+  grid:  ZONE_COLORS.blue,
+  head:  ZONE_COLORS.amber,
+  cell:  ZONE_COLORS.purple,
 }
 
 const Legend = ({ c, label }: { c: typeof Z.pad; label: string }) => (

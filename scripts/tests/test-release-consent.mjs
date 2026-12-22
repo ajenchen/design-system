@@ -350,13 +350,22 @@ try {
   for (const text of CLOSING_CONSENT) {
     assert.equal(classifyConsentPrompt(text, FIRST_ENDINGS).verdict, 'mention', `換回第一版句尾條件後「${text}」沒有改判 = 這格量不到收尾符號`)
   }
+  //     「沒說 / 誰叫你 / 你剛剛說」後面的發版(2026-12-22,b168 稽核實測):先前一律判 consent;清單各一條,拿掉就要改判。
+  const saidPrefix = (head) => livePolicy.mentionPrefixes.find((item) => item.startsWith(head)) ?? head
   const PREFIX_ANCHORS = [
     ['(上|下|前|每)一?(次|回)', '上次發版。'],
     ['已經?', '已經發版了'],
     ['曾經?', '曾經發版。'],
     ['未', '尚未發布。'],
     ['沒有?', '還沒發版。'],
+    ...['我沒說發版', '我沒說要發版', '我沒有說發版', '我沒同意發版', '我沒說可以發版', '我從來沒說過發版', '沒人說發版'].map((anchor) => [saidPrefix('沒(?:有)?人?'), anchor]),
+    ...['我哪有說發版', '誰叫你發版', '誰說發版'].map((anchor) => [saidPrefix('(?:誰|哪有)'), anchor]),
+    ...['你剛剛說發版', '他說發版'].map((anchor) => [saidPrefix('(?:你|他|她'), anchor]),
   ]
+  //     另一面:自己說的、轉述之後真的下指示的,照舊是同意。
+  for (const text of ['我說發版', '我早就說過發版', '你剛剛說發版，好，發版', '我說可以發版']) {
+    assert.equal(classifyConsentPrompt(text).verdict, 'consent', `「${text}」是明確同意`)
+  }
   for (const [prefix, anchor] of PREFIX_ANCHORS) {
     assert.ok(livePolicy.mentionPrefixes.includes(prefix), `清單裡沒有「${prefix}」—— 這張對照表跟 release-workflow.json 漂移了`)
     assert.equal(classifyConsentPrompt(anchor).verdict, 'mention', `「${anchor}」現在應判 mention`)
@@ -963,6 +972,7 @@ export const PaidStampProbe: Story = {
       const TABLE = [
         // [格, 改了什麼, 出貨內容指紋該變?, 產品指紋(發版同意)該變?]
         ['只改 DS 的 spec.md(隨 npm 出貨、預覽看不見)', edited('packages/design-system/src/components/Button/button.spec.md'), true, false],
+        ['加一支中文檔名的 story(git 會把檔名加引號跳脫,沒帶 -z 就看不到)', { 'packages/design-system/src/components/Button/按鈕.stories.tsx': "export default { title: 'x' }\nexport const A = {}\n" }, true, true],
         ['只改 ds-canonical 的規則檔', edited('packages/design-system/ds-canonical/rules/work-process.md'), true, false],
         ['只改變更帳本 ds-changes.json', { 'packages/design-system/ds-changes.json': `${git(['show', 'HEAD:packages/design-system/ds-changes.json'])}\n\n` }, true, false],
         ['只改 tools/(codemod / 帳本工具)', { 'packages/design-system/tools/changes/ledger.mjs': `${git(['show', 'HEAD:packages/design-system/tools/changes/ledger.mjs'])}\n// bl224 fixture\n` }, true, false],

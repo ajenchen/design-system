@@ -105,6 +105,7 @@
     "test:overlay-detached-anchor": "node scripts/gates/browser/overlay-detached-anchor-invariant.mjs && node scripts/gates/browser/overlay-detached-anchor-invariant.mjs --selftest",
     "test:data-table-hover-exclusivity": "node scripts/gates/browser/data-table-hover-exclusivity-invariant.mjs && node scripts/gates/browser/data-table-hover-exclusivity-invariant.mjs --selftest",
     "test:avatar-anchor-box": "node scripts/gates/browser/avatar-anchor-box-invariant.mjs && node scripts/gates/browser/avatar-anchor-box-invariant.mjs --selftest --limit=1",
+    "test:bulk-action-bar-overflow": "node scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs --selftest",
     "test:avatar-presence-dot-position": "node scripts/gates/browser/avatar-presence-dot-position-invariant.mjs --selftest",
     "test:story-demo-focus": "node scripts/gates/browser/story-demo-focus-invariant.mjs && node scripts/gates/browser/story-demo-focus-invariant.mjs --selftest",
     "test:overlay-list-as-region": "node scripts/gates/browser/overlay-list-as-region-invariant.mjs && node scripts/gates/browser/overlay-list-as-region-invariant.mjs --selftest",

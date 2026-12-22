@@ -1,6 +1,6 @@
 /**
  * @internal — 工具列宿主的鍵盤(整條一站 + ← →;2026-12-19 BL-633)。宿主 = `patterns/action-bar/toolbar.tsx` Toolbar、
- * `components/BulkActionBar/bulk-action-bar.tsx`、`components/Calendar/calendar.tsx` 工具列;單選分段
+ * `components/Calendar/calendar.tsx` 工具列(BulkActionBar 的根就是 Toolbar);單選分段
  * `components/SegmentedControl/segmented-control.tsx` 讀 `ToolbarRadiosContext`。
  *
  * ── 規則住所 ─────────────────────────────────────────────────────────────────

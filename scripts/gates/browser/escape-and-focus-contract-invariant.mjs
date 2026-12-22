@@ -19,6 +19,21 @@
  * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#結構 「條件渲染沒成立的(`false` / `null` / 只包著它們的 Fragment)不算有 children」
  * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#邊界案例 「`BreadcrumbItem` 可以用 Fragment 包(`map` 出「項目 + 分隔」成對的寫法)」
  * @implements packages/design-system/src/components/Select/select.spec.md#邊界案例 「**值不在選項裡**(選項還沒載入、或那一項已經下架):觸控原生選單顯示那個值本身」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#驗證 「走 `../Field/field-edit-keys.ts` `editSettleKeyProps`(全 DS 就地編輯鍵盤結算 SSOT:IME guard + preventDefault —— 不擋預設,同一下 Enter 的 keypress 會落到剛聚焦的鉛筆上把編輯重開),焦點在 commit 之後、只在真的掉了才搬;網址無效那一下沒有離開編輯,之後使用者自己點去別處就照他點的,不把焦點拉回鉛筆」
+ * @implements packages/design-system/src/components/Input/input.spec.md#A11y 預設 「`endAction` 按下後那顆消失(例:有值才顯示的「清除搜尋」)— 焦點回輸入框,不掉到 `body`(`../../../ds-canonical/references/keyboard-model-canonical.md`「焦點不可因 DOM unmount 掉到 `body`」;實作 `../Field/field-end-actions.tsx`)。」
+ * @implements packages/design-system/src/components/Input/input.spec.md#A11y 預設 「按鈕還在(含只換名字的「顯示密碼 ↔ 隱藏密碼」)、或使用端已把焦點移走就不動」
+ * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#A11y 預設 「`endAction` 按下後那顆消失(例:有值才顯示的清除 ×)— 焦點回輸入框,不掉到 `body`(規則與實作同 `../Input/input.spec.md`「A11y 預設」)」
+ * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Right panel 「收起時焦點在面板裡(×、面板裡按 ⌘.)→ 還給開啟它的元素;開啟者不在了 → 後備 `#app-shell-main`(全 DS 一支 `../../lib/overlay-focus-return.ts`,WCAG 2.4.3)。焦點在面板外時不搬。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-aside-return / F-aside-fallback。」
+ * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Keyboard shortcuts 「modal 開著時不接,與 ⌘B 同兩條」
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#持久化與快捷鍵 「在浮層裡按的 ⌘B 不得切到背景頁的側欄、不得寫 cookie」
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#持久化與快捷鍵 「不能只看 `aria-hidden`,頁面有 `aria-live` 區(AI agent 對話區)時 Radix 會保留它的祖先不標」
+ * @implements packages/design-system/src/components/Command/command.spec.md#定位 「比對前去掉頭尾空白(cmdk 自己不去,「日本 」會找不到「日本」)」
+ * @implements packages/design-system/src/components/Command/command.spec.md#定位 「搜尋字清空後清單回到原本的順序」
+ * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#A11y 預設 「**按 ‹ › 換月,焦點留在按的那一顆**(可以連續按)」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「非搜尋模式開啟時 DOM 焦點落在清單 `[cmdk-list]`(`handleNonSearchableAutoFocus`)」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「不可打字時清單 `[cmdk-list]`(`handleNonSearchableAutoFocus`),讓 cmdk 內建方向鍵 / Enter / Home / End 導覽生效,而且反白的 `aria-activedescendant` 就寫在握著焦點的這個元素上,讀屏一打開就念得出反白的是哪一項」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#A11y 預設 「點 / Tab 到下一欄 — 提交,焦點在那一欄;輸入框等焦點落定才換回連結(`../../lib/focus-landing.ts`,InlineEdit 同一支)」
+ * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#互動模型（view ↔ edit 二態 canonical;hover 是 view 子態） 「點的是別的欄位時,輸入框等焦點落到那一欄才換回 view(`../../lib/focus-landing.ts`;失焦當下就換,放在 Dialog 裡焦點會落到對話框外框)」
  * @gate-contract
  *   保證: 「這一下 Esc 由誰處理」與「焦點不掉到 body」兩條跨元件規則(ds-canonical/references/keyboard-model-canonical.md
  *        「焦點所在的控件自己那一層也算一層」「按了之後自己變停用:焦點留在原處」「關了之後焦點去哪」)在**每一個宣告了自己有一層的 DS 控件**上
@@ -100,6 +115,10 @@
  *                      不呼叫公開做法 —— 中間那列 → 下一列的 ×、最後一列 → 上一列的 ×、從第一列連按三下 → 依序下一列、清空落在表格本身;從不落 body
  *   F-enter-commit     Dialog 裡的 LinkInput 編輯後按 Enter → 回連結狀態、onChange 一次、焦點在鉛筆;InlineEdit 同(回檢視、onCommit 一次、焦點在檢視鈕)
  *   F-link-enter-stay  LinkInput 打了不合法網址按 Enter → 留在輸入框、紅框、焦點在輸入框;清空按 Enter → onChange('')、焦點仍在輸入框
+ *   F-link-enter-next  LinkInput 打了不合法網址按 Enter → 改好後用滑鼠點下一個控件 → 焦點在點的那個控件(修前被搶回鉛筆)
+ *   F-edit-next        Dialog 裡 LinkInput(改既有值 / 原本是空的)、InlineEdit 改完用滑鼠點下一欄 → 值提交、焦點在點的那一欄(修前落到對話框外殼)
+ *   F-end-action       Input / NumberInput 的 endAction 清除 × 鍵盤按下後消失 → 焦點回輸入框(修前掉到 body);清除、上一筆、下一筆並排時同(不落到遞補上來的「上一筆」)
+ *   F-end-action-keep  按了還在的 endAction(顯示密碼 ↔ 隱藏密碼,只換名字)→ 焦點留在它身上;按下時使用端自己把焦點移到別處、按鈕隨後消失 → 不搶
  *   C-composer-mouse   AgentPanel 輸入盒 textarea 握著焦點時用滑鼠按附件 × → 附件移除、焦點與字都留在 textarea
  *   C-composer-keyboard 焦點在第一顆附件 × 上按 Enter → 移除後焦點在下一顆 ×
  *   F-date-return      Dialog 裡可打字的 DatePicker 用 ↓ 開日曆(焦點進日曆)→ Esc 收起後焦點回輸入框、對話框不關(修前掉到 body)
@@ -171,6 +190,10 @@
  *                      長清單開 `virtualScroll`(DropdownMenu 與 Select 各 600 項、頭尾停用):DOM 裡不到 200 列,而 End / Home / ↑ 走到真正的頭尾與前一項、
  *                      打字跳得到沒畫的項目、捲到中間沒有空白、每一列標得出第幾項與共幾項(select-menu.spec.md「長清單只畫看得到的列」;BL-505)。
  *                      CTRL-virtual-off 對照:不開 → 600 列全在 DOM、同一組按鍵成立
+ *   F-month-nav        DateGrid 按 ‹ › 換月(單月與雙月並排)→ 焦點留在按的那一顆、連按兩下前進兩個月(date-grid.spec.md「A11y 預設」;修前掉到 body)
+ *   F-list-active      不可打字的 Select 打開 → 握著焦點的元素帶 aria-activedescendant、指到反白那一項(select-menu.spec.md「A11y 預設」Focus;修前要先按一次方向鍵)
+ *   V-search-trim / V-search-order  浮層內搜尋:「日本 」照樣找到日本、「user 」仍有建立列;打「be」再清空 → 群組與選項回到原本的順序
+ *                      (command.spec.md「定位」搜尋字的前後空白與清空)
  *   F-inline-disabled  行內動作鈕自身停用(SidebarGroupAction disabled):游標 not-allowed、字色 = text-fg-disabled、滑過 / 按住字色與底色釘在靜止
  *                      (與 F-look 同一類「停用不給互動回饋」;inline-action.spec.md「自身停用」列;2026-11-26 產品 canary 回報 C20)。CTRL-inline-hover 對照:可用那顆滑過會變
  *   K-cmdb-modal       「這一下 ⌘B 由誰處理」(與 Esc 分層同一類:按鍵歸焦點所在那一層):頁面有可收合側欄、modal「工作區設定」對話框裡是不可收合的設定導覽,
@@ -179,6 +202,14 @@
  *   K-cmdb-rowonly     同一個對話框改放「頁內子頁選單」的程式給法(SidebarProvider 只給列 context、沒有 <Sidebar> 外框;sidebar.spec.md「路徑 A」,BL-002):
  *                      焦點在選單列上按 ⌘B → 背景頁側欄不切換、不寫 sidebar_state、沒人攔(沒有 <Sidebar> 登記的 Provider 同 none)
  *   K-cmdb-rowonly-cookie 同上那個 Provider 經 useSidebar().setOpen 開關 → 不寫 sidebar_state
+ *   K-cmdb-live        頁面裡有 aria-live 區(AI agent 對話區)時同 K-cmdb-modal:Radix 保留 live 區的祖先、不標 aria-hidden,側欄外殼看不出自己在背景(2026-12-22)
+ *   K-cmddot-modal     同一頁對話框開著按 ⌘. → 右側面板不開關、沒人攔(與 ⌘B 同一支判斷 AppShell/modal-background.ts)
+ *   K-cmddot-popover   非 modal 的 Popover 開著、焦點在裡面按 ⌘. → 照常開關(錨定浮層的 role 也是 dialog,不得當成 modal)
+ *   CTRL-cmddot(對照) 沒有浮層時按 ⌘. → 右側面板開 / 關、攔下
+ *   F-aside-return     右側面板收起(× 按 Enter / 面板裡按 ⌘. / 滑鼠點 ×)→ 焦點回開啟它的那顆鈕(滑鼠不畫鍵盤框);焦點在面板外時按 ⌘. 不搬
+ *   F-aside-fallback   開啟它的那顆鈕已不在 → 焦點到 #app-shell-main(app-shell.spec.md「Right panel」;修前都掉到 body)
+ *   F-decision-short   決策卡比面板高(視窗高 360):題目、×、按鈕留在面板裡、選項區捲得到最後一格;放得下時(高 800)高度與不設上限時相同
+ *   F-unfavorite-page / F-unfavorite-focus  Sidebar「混合內容」範例取消收藏:目前頁面被拿掉 → 換到鄰近那一項(清空 → Inbox)、焦點接到同一條順序(sidebar.spec.md「列由產品刪除時焦點去哪」)
  *   CTRL-cmdb(對照)   對話框關著、焦點在頁面上按 ⌘B → 頁面側欄收起、寫 cookie、攔下(量具看得到切換 / cookie / 攔截)
  *   CTRL-clean / CTRL-button(對照)乾淨的欄位 / 按鈕上第一下 Esc 就關(只量「看得到關閉」,不含焦點去哪)
  *
@@ -206,7 +237,10 @@
  *   頁尾那一步退回自寫選擇器(Dialog / Sheet)→ F-open-landing-footer
  *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm / F-remove-table-own;選單關閉不問移除接力 → F-remove-menu / F-remove-table-own;對話框還焦點不問移除接力 → F-remove-confirm;
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
+ *   背景判斷只看 aria-hidden → K-cmdb-live / K-cmddot-modal;把 Popover 當 modal → K-cmddot-popover;⌘. 不看 modal → K-cmddot-modal;右側面板不還焦點 → F-aside-*;
+ *   決策卡沒有高度上限 → F-decision-short;「混合內容」範例取消收藏不換頁 / 不接焦點 → F-unfavorite-page / F-unfavorite-focus
  *   結算 Enter 不 preventDefault → F-enter-commit;LinkInput Enter 一律 blur → F-link-enter-stay
+ *   LinkInput 無效的 Enter 也記「要還焦點」、離開欄位不作廢 → F-link-enter-next;endAction 卸載不交焦點 → F-end-action;endAction 以名字當 key → F-end-action-keep
  *   輸入盒外框不留焦點 → C-composer-mouse;輸入盒不接力 → C-composer-keyboard
  *   DatePicker 收起日曆不還焦點給輸入框 → F-date-return;共用的可聚焦停用握著焦點時仍轉原生 disabled → F-pagination / F-look / F-label-action;FieldLabelAction 不接共用那一份 → F-label-action;改名「儲存」空白仍可按 / 有字也按不了 → F-rename
  *   DataTable 游標的有效性不看欄是否可見 → E-datatable-hidden-col;守門不驗收(沒人認領也不重新派)→ E-unchained;
@@ -581,6 +615,35 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /      setLocalError\(true\)\n      return false\n/, '      setLocalError(true)\n      inputRef.current?.blur()\n      return false\n'),
   },
   {
+    id: 'link-input-stale-focus-return',
+    what: 'LinkInput 無效的 Enter 也記「要還焦點」、離開欄位時不作廢(改好後點下一欄,焦點被搶回鉛筆;2026-12-22 前)',
+    file: 'components/LinkInput/link-input.tsx',
+    expectRed: ['F-link-enter-next'],
+    apply: (src) => replaceOnce(replaceOnce(src, /returnFocusRef\.current = settleDraft\(\)/, 'returnFocusRef.current = true; settleDraft()'),
+      /\n      returnFocusRef\.current = false\n      settleDraft\(e\.relatedTarget\)\n/, '\n      settleDraft(e.relatedTarget)\n'),
+  },
+  {
+    id: 'edit-unmount-before-landing',
+    what: 'LinkInput / InlineEdit 失焦當下就卸載輸入框,不等焦點落到下一欄(2026-12-22 前)',
+    file: 'lib/focus-landing.ts',
+    expectRed: ['F-edit-next'],
+    apply: (src) => replaceOnce(src, /if \(!\(next instanceof Element\)\) \{ run\(\); return \}/, 'if (next !== document) { run(); return }'),
+  },
+  {
+    id: 'end-action-no-handoff',
+    what: 'Input / NumberInput 的 endAction 卸載時不交焦點(清除 × 按下後焦點掉到 body;2026-12-22 前)',
+    file: 'components/Field/field-end-actions.tsx',
+    expectRed: ['F-end-action'],
+    apply: (src) => replaceOnce(src, /leftWithFocus\.current = true/, 'leftWithFocus.current = false'),
+  },
+  {
+    id: 'end-action-key-by-label',
+    what: 'endAction 以名字當 key(「顯示密碼」換成「隱藏密碼」就重掛,焦點被當成按鈕消失交回輸入框)',
+    file: 'components/Field/field-end-actions.tsx',
+    expectRed: ['F-end-action-keep'],
+    apply: (src) => replaceOnce(src, /key=\{keys\[i\]\}/, 'key={a.label + i}'),
+  },
+  {
     id: 'datepicker-no-focus-return',
     what: '可打字的 DatePicker 收起日曆時不把焦點還給輸入框(Radix 還給不可聚焦的外層 div = 掉到 body)',
     file: 'components/DatePicker/date-picker.tsx',
@@ -844,6 +907,41 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /, 'aria-posinset': position\.posInSet, 'aria-setsize': position\.setSize \}/, ' }'),
   },
   {
+    id: 'month-nav-inline',
+    what: 'DateGrid 的 ‹ › 寫在 render 裡(每次重畫都卸載重建,焦點掉到 body;2026-12-22 前)',
+    file: 'components/DateGrid/date-grid.tsx',
+    expectRed: ['F-month-nav'],
+    apply: (src) => replaceOnce(src, /NextMonthButton: NextMonthNavButton,/, 'NextMonthButton: (p) => <NextMonthNavButton {...p} />,'),
+  },
+  {
+    id: 'month-nav-container-inline',
+    what: 'DateGrid 單月的 ‹ › 容器寫在 render 裡(容器重建,裡面的按鈕跟著重建;2026-12-22 前)',
+    file: 'components/DateGrid/date-grid.tsx',
+    expectRed: ['F-month-nav'],
+    apply: (src) => replaceOnce(src, /Nav: MonthNav,/, 'Nav: (p) => <MonthNav {...p} />,'),
+  },
+  {
+    id: 'select-opens-on-cmdk-root',
+    what: '不可打字的選單打開時焦點放在 cmdk 殼(反白 id 寫在清單上,讀屏念不出;2026-12-22 前)',
+    file: 'components/SelectMenu/select-menu.tsx',
+    expectRed: ['F-list-active'],
+    apply: (src) => replaceOnce(src, /content\.querySelector<HTMLElement>\('\[cmdk-list\]'\) \?\? /, ''),
+  },
+  {
+    id: 'command-search-untrimmed',
+    what: '浮層內搜尋不去頭尾空白(cmdk 原樣;2026-12-22 前)',
+    file: 'components/Command/command-search.tsx',
+    expectRed: ['V-search-trim'],
+    apply: (src) => replaceOnce(src, /const query = search\.trim\(\)/, 'const query = search'),
+  },
+  {
+    id: 'command-order-stays',
+    what: '搜尋字清空後清單不回到原本的順序(cmdk 原樣;2026-12-22 前)',
+    file: 'components/Command/command-search.tsx',
+    expectRed: ['V-search-order'],
+    apply: (src) => replaceOnce(src, /idle && sorts \? last\.round \+ 1 : last\.round/, 'last.round'),
+  },
+  {
     id: 'inline-action-disabled-feedback',
     what: 'ItemInlineActionButton 不看自身停用(2026-11-26 前:游標手指、滑過 / 按住照樣變色出底色;產品 canary 回報 C20)',
     file: 'patterns/element-anatomy/item-anatomy.tsx',
@@ -858,8 +956,64 @@ const MUTANTS = [
     // 導覽給法不同(<Sidebar collapsible="none"> / 只給列 context、沒有 <Sidebar>)。背景頁那一份被 modal 藏起來不接(sidebar.tsx 守門 (5))
     // 是兩列共同的前提 —— K-cmdb-rowonly 必須在 modal 裡量,因為不在 modal 時頁面那一份先註冊、先攔下(defaultPrevented),
     // 子頁選單那一份攔不攔(守門 (4b))根本看不到;拿掉 (5) 後背景頁照切、照寫 cookie,兩列一起紅
-    expectRed: ['K-cmdb-modal', 'K-cmdb-rowonly'],
-    apply: (src) => replaceOnce(src, /wrapperRef\.current\?\.closest\('\[aria-hidden="true"\], \[inert\]'\) &&/, 'false &&'),
+    expectRed: ['K-cmdb-modal', 'K-cmdb-rowonly', 'K-cmdb-live'],
+    apply: (src) => replaceOnce(src, /isBehindModal\(wrapperRef\.current\) &&/, 'false &&'),
+  },
+  {
+    id: 'modal-background-aria-only',
+    what: '「被 modal 擋在背景」只看 aria-hidden / inert(2026-12-22 前:頁面有 aria-live 區時看不出來)',
+    file: 'components/AppShell/modal-background.ts',
+    expectRed: ['K-cmdb-live', 'K-cmddot-modal'],
+    apply: (src) => replaceOnce(src, / \|\| hasOpenModal\(region\)/, ''),
+  },
+  {
+    id: 'modal-background-counts-popover',
+    what: '開著的錨定浮層也當成 modal(Popover 開著時快捷鍵失效)',
+    file: 'components/AppShell/modal-background.ts',
+    expectRed: ['K-cmddot-popover'],
+    apply: (src) => replaceOnce(src, /!el\.closest\('\[data-radix-popper-content-wrapper\]'\) && /, ''),
+  },
+  {
+    id: 'app-shell-cmddot-ignores-modal',
+    what: 'AppShell 的 ⌘. 不看 modal(2026-12-22 前:確認框開著照樣開關右側面板)',
+    file: 'components/AppShell/app-shell-aside-shortcut.ts',
+    expectRed: ['K-cmddot-modal'],
+    apply: (src) => replaceOnce(src, / && !isBehindModal\(rootRef\.current\)/, ''),
+  },
+  {
+    id: 'aside-no-focus-return',
+    what: '右側面板收起時不還焦點(2026-12-22 前:掉到 body)',
+    file: 'components/AppShell/app-shell.tsx',
+    expectRed: ['F-aside-return', 'F-aside-fallback'],
+    apply: (src) => replaceOnce(src, /<AsideFocusReturn [^\n]*\/>/, ''),
+  },
+  {
+    id: 'aside-no-main-fallback',
+    what: '右側面板的開啟者不在了時沒有退路(焦點掉到 body)',
+    file: 'components/AppShell/app-shell-aside-focus.ts',
+    expectRed: ['F-aside-fallback'],
+    apply: (src) => replaceOnce(src, /document\.getElementById\('app-shell-main'\)/, '(null as HTMLElement | null)'),
+  },
+  {
+    id: 'decision-card-no-max-height',
+    what: '決策卡沒有高度上限(2026-12-22 前:比面板高時題目與 × 被切在畫面外、捲不到)',
+    file: 'components/AgentPanel/agent-decision-card-bounds.ts',
+    expectRed: ['F-decision-short'],
+    apply: (src) => replaceOnce(src, /if \(anchor\) card\.style\.maxHeight/, 'if (false && anchor) card.style.maxHeight'),
+  },
+  {
+    id: 'story-unfavorite-keeps-page',
+    what: '「混合內容」範例取消收藏目前頁面時不換頁(2026-12-22 前:主區空白、沒有選中項)',
+    file: 'components/Sidebar/sidebar.stories.tsx',
+    expectRed: ['F-unfavorite-page'],
+    apply: (src) => replaceOnce(src, /\n {6}if \(id === activeId\) setActiveId\([^\n]*/, ''),
+  },
+  {
+    id: 'story-unfavorite-no-focus',
+    what: '「混合內容」範例取消收藏不接焦點(2026-12-22 前:掉到 body)',
+    file: 'components/Sidebar/sidebar.stories.tsx',
+    expectRed: ['F-unfavorite-focus'],
+    apply: (src) => replaceOnce(src, /focusAfterCollectionRemoval\(list, /, 'void (list, '),
   },
   {
     id: 'sidebar-cmdb-none-intercepts',
@@ -1018,6 +1172,8 @@ import { Button } from '@/design-system/components/Button/button'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { DateGrid } from '@/design-system/components/DateGrid/date-grid'
+import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { Select } from '@/design-system/components/Select/select'
 import { Combobox } from '@/design-system/components/Combobox/combobox'
@@ -1026,10 +1182,12 @@ import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { DataTableSortManager } from '@/design-system/components/DataTable/data-table-sort-manager'
 import { Calendar } from '@/design-system/components/Calendar/calendar'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
-import { AgentPromptInput, AgentPanelHeader } from '@/design-system/components/AgentPanel/agent-panel'
+import { AgentPromptInput, AgentPanelHeader, AgentPanel, AgentConversation, AgentDecisionCard } from '@/design-system/components/AgentPanel/agent-panel'
+import { AppShell, AppShellAside, useAppShell } from '@/design-system/components/AppShell/app-shell'
+import { MixedContent } from '@/design-system/components/Sidebar/sidebar.stories'
 import { Pagination } from '@/design-system/components/Pagination/pagination'
 import { SidebarProvider, Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarGroupAction, SidebarMenu, SidebarMenuItem, SidebarMenuButton, useSidebar } from '@/design-system/components/Sidebar/sidebar'
-import { Plus, X, MoreHorizontal } from 'lucide-react'
+import { Plus, X, MoreHorizontal, ChevronUp, ChevronDown, Eye, EyeOff } from 'lucide-react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
 import { Field, FieldLabel, FieldLabelAction } from '@/design-system/components/Field/field'
@@ -1038,6 +1196,7 @@ import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbP
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { NumberInput } from '@/design-system/components/NumberInput/number-input'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
@@ -1072,6 +1231,56 @@ function LinkScene({ initial }) {
       <label>文件<LinkInput aria-label="文件網址" value={url} onChange={(v) => { count('link'); setUrl(v) }} /></label>
       <p data-url>{url}</p>
       <button type="button" data-plain-button>別的按鈕</button>
+    </Shell>
+  )
+}
+// F-link-enter-next:放在頁面上、不放對話框 —— 對話框裡點去別處時,輸入框卸載會讓 Radix FocusScope 把焦點搬到外框,跟有沒有按過 Enter 無關,會蓋掉這一列要量的
+function LinkPageScene() {
+  const [url, setUrl] = React.useState('https://acme.com/docs')
+  return (
+    <section aria-label="頁面上的連結">
+      <LinkInput aria-label="文件網址" value={url} onChange={setUrl} />
+      <p data-url>{url}</p>
+      <Input aria-label="備註" defaultValue="" />
+    </section>
+  )
+}
+// F-edit-next:對話框的焦點鎖在場才量得到(失焦當下就卸載輸入框 → 焦點被搬到外框)
+function EditNextScene() {
+  const [url, setUrl] = React.useState('https://acme.com/docs')
+  const [blank, setBlank] = React.useState('')
+  const [title, setTitle] = React.useState('第三季報價')
+  return (
+    <Shell title="改完點下一欄">
+      <LinkInput aria-label="文件網址" value={url} onChange={setUrl} />
+      <LinkInput aria-label="合約網址" value={blank} onChange={setBlank} />
+      <InlineEdit label="標題" value={title} onCommit={setTitle} />
+      <p data-edit-values>{[url, blank, title].join('|')}</p>
+      <Input aria-label="備註" defaultValue="" />
+    </Shell>
+  )
+}
+// F-end-action*:清除 × 有值才有(input.spec.md「endAction 的常見模式」的寫法);尋找列 = 清除 + 上一筆 / 下一筆;密碼那顆只換名字;
+// 「清空並跳到備註」= 使用端自己搬焦點
+function EndActionScene() {
+  const [query, setQuery] = React.useState('報價單')
+  const [price, setPrice] = React.useState(2490)
+  const [find, setFind] = React.useState('合約')
+  const [shown, setShown] = React.useState(false)
+  const [title, setTitle] = React.useState('Q3 規劃')
+  const noop = () => {}
+  return (
+    <Shell title="框內小鈕">
+      <Input aria-label="搜尋" value={query} onChange={(e) => setQuery(e.target.value)} endAction={query ? { icon: X, label: '清除搜尋', onClick: () => setQuery('') } : undefined} />
+      <NumberInput aria-label="單價" value={price} onChange={setPrice} endAction={price != null ? { icon: X, label: '清除單價', onClick: () => setPrice(null) } : undefined} />
+      <Input aria-label="尋找" value={find} onChange={(e) => setFind(e.target.value)} endAction={[
+        ...(find ? [{ icon: X, label: '清除尋找', onClick: () => setFind('') }] : []),
+        { icon: ChevronUp, label: '上一筆', onClick: noop }, { icon: ChevronDown, label: '下一筆', onClick: noop },
+      ]} />
+      <Input aria-label="密碼" type={shown ? 'text' : 'password'} defaultValue="abc" endAction={{ icon: shown ? EyeOff : Eye, label: shown ? '隱藏密碼' : '顯示密碼', onClick: () => setShown(!shown) }} />
+      <Input aria-label="標題" value={title} onChange={(e) => setTitle(e.target.value)}
+        endAction={title ? { icon: X, label: '清空並跳到備註', onClick: () => { q('input[aria-label="備註"]').focus(); setTitle('') } } : undefined} />
+      <Input aria-label="備註" defaultValue="" />
     </Shell>
   )
 }
@@ -1769,6 +1978,63 @@ function CmdBScene() {
 }
 
 // B-leave / N-esc-tab(2026-10-21 r1b fields F1 / N1):必填的五種彈出型欄位 + 一個一般 Popover;consumer 的 onBlur 逐欄計次
+// K-cmdb-live / K-cmddot* / F-aside*:四區版面 + AI agent 對話區那種 aria-live 區(它讓 Radix 不標外殼 aria-hidden)
+function ShellMain({ onConfirm, gone }) {
+  const { requestAside } = useAppShell()
+  return (
+    <div>
+      {!gone && <button type="button" data-aside-open onClick={() => requestAside()}>開啟 ENG-1038 詳情</button>}
+      <button type="button" data-open onClick={onConfirm}>結束 Sprint 42</button>
+      <Popover>
+        <PopoverTrigger asChild><button type="button" data-popover-open>篩選</button></PopoverTrigger>
+        <PopoverContent id="scene-popover"><PopoverHeader><PopoverTitle>篩選</PopoverTitle></PopoverHeader><PopoverBody><button type="button" data-in-popover>只看我的</button></PopoverBody></PopoverContent>
+      </Popover>
+    </div>
+  )
+}
+function AppShellScene() {
+  const [confirm, setConfirm] = React.useState(false)
+  const [gone, setGone] = React.useState(false)
+  window.__closeScene = () => setConfirm(false)
+  window.__removeAsideOpener = () => setGone(true)
+  return (
+    <SidebarProvider defaultActiveId="issues" data-cmdb="page">
+      <AppShell mainMinWidth={300}
+        sidebar={<Sidebar collapsible="offcanvas"><SidebarContent><SidebarMenu><SidebarMenuItem><SidebarMenuButton id="issues">議題</SidebarMenuButton></SidebarMenuItem></SidebarMenu></SidebarContent></Sidebar>}
+        aside={<AppShellAside title="ENG-1038"><button type="button" data-in-aside>指派給我</button></AppShellAside>}
+        agent={<div role="log" aria-live="polite">Sprint 42 還有 3 筆未完成。</div>}
+      >
+        <ShellMain onConfirm={() => setConfirm(true)} gone={gone} />
+      </AppShell>
+      <Dialog open={confirm} onOpenChange={setConfirm}>
+        <DialogContent id="scene-dialog" height="hug" width={480}>
+          <DialogHeader><DialogTitle>結束 Sprint 42？</DialogTitle></DialogHeader>
+          <DialogBody><button type="button" data-in-dialog>取消</button></DialogBody>
+        </DialogContent>
+      </Dialog>
+    </SidebarProvider>
+  )
+}
+const DECISION = [{ id: 'when', label: '公告要什麼時候發布？', options: [
+  { value: 'now', label: '現在發布', description: '送出後立刻通知全公司' },
+  { value: 'noon', label: '今天中午', description: '午休前最多人在線上' },
+  { value: 'monday', label: '下週一早上', description: '和週會議程一起公布' },
+] }]
+function DecisionScene() {
+  return (
+    <div style={{ height: '100vh' }}>
+      <AgentPanel onClose={() => {}}>
+        <AgentPanelHeader title="發布公告草稿" conversations={[]} onNewConversation={() => {}} onClose={() => {}} />
+        <AgentConversation>{null}</AgentConversation>
+        <div className="relative">
+          <AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} />
+          <AgentDecisionCard data-decision questions={DECISION} onSubmit={() => {}} onCancel={() => {}} />
+        </div>
+      </AgentPanel>
+    </div>
+  )
+}
+const MixedContentScene = MixedContent.render
 const LEAVE_BANKS = [{ value: '004', label: '004 臺灣銀行' }, { value: '812', label: '812 台新銀行' }, { value: '822', label: '822 中國信託' }]
 function LeaveScene() {
   const form = useFormValidation({
@@ -2008,6 +2274,28 @@ function BreadcrumbDialogScene() {
     </div>
   )
 }
+// F-month-nav:月份由使用端受控(DatePicker 的用法)
+function MonthNavScene({ months }) {
+  const [month, setMonth] = React.useState(new Date(2026, 6, 1))
+  return <div><DateGrid mode="single" month={month} onMonthChange={setMonth} numberOfMonths={months} /><p data-shown-month>{month.getFullYear() + '-' + (month.getMonth() + 1)}</p></div>
+}
+// F-list-active / V-search-*:三組城市,打「be」時 cmdk 把分數高的 Beijing 搬到 Bukhara East 前面
+const CITY_GROUPS = [{ key: 'na', label: '北美' }, { key: 'asia', label: '亞洲' }, { key: 'eu', label: '歐洲' }]
+const CITIES = [
+  { value: 'c1', label: 'Bar Exchange', group: 'na' }, { value: 'c2', label: '日本', group: 'asia' }, { value: 'c3', label: 'Bukhara East', group: 'asia' },
+  { value: 'c4', label: 'Beijing', group: 'asia' }, { value: 'c5', label: 'Berlin', group: 'eu' },
+]
+function CityScene() {
+  const [city, setCity] = React.useState(null)
+  return (
+    <div>
+      <div data-city="plain" style={{ width: 240 }}><Select aria-label="城市" options={CITIES} value={city} onChange={setCity} /></div>
+      <SelectMenu aria-label="城市選單" options={CITIES} groups={CITY_GROUPS} value={city} onValueChange={setCity} searchable creatable onCreate={() => {}} createLabel={(q) => '建立 ' + q}>
+        <button type="button" data-city="search">選城市</button>
+      </SelectMenu>
+    </div>
+  )
+}
 
 // F-combobox-field-list:搜尋框放在欄位裡(searchIn="trigger")、但沒開搜尋 —— 焦點留在欄位,清單在另一層
 function ComboFieldListScene() {
@@ -2071,6 +2359,9 @@ const SCENES = {
   toastPopover: () => <ToastScene kind="popover" />,
   create: () => <CreateScene />,
   breadcrumbDialog: () => <BreadcrumbDialogScene />,
+  monthNav: () => <MonthNavScene months={1} />,
+  monthNavTwo: () => <MonthNavScene months={2} />,
+  city: () => <CityScene />,
   leave: () => <LeaveScene />,
   modalExit: () => <ModalExitScene />,
   confirmParentDialog: () => <ConfirmParentScene kind="dialog" prevent />,
@@ -2079,6 +2370,9 @@ const SCENES = {
   confirmParentSheetDefault: () => <ConfirmParentScene kind="sheet" prevent={false} />,
   link: () => <LinkScene initial="https://acme.com/docs" />,
   linkEmpty: () => <LinkScene initial="" />,
+  endAction: () => <EndActionScene />,
+  linkPage: () => <LinkPageScene />,
+  editNext: () => <EditNextScene />,
   inline: () => <InlineScene />,
   inlineSelect: () => <InlineSelectScene openOnEdit />,
   inlineSelectClosed: () => <InlineSelectScene openOnEdit={false} />,
@@ -2126,6 +2420,9 @@ const SCENES = {
   rovingTabs: () => <RovingLandingScene kind="tabs" />,
   anchorPopover: () => <AnchorPopoverScene />,
   cmdb: () => <CmdBScene />,
+  appShell: () => <AppShellScene />,
+  decision: () => <DecisionScene />,
+  mixedContent: () => <MixedContentScene />,
   inlineDisabled: () => <InlineDisabledScene />,
   longList: () => <LongListScene virtual />,
   longListOff: () => <LongListScene virtual={false} />,
@@ -2421,6 +2718,46 @@ async function runChecks(page) {
     invalidEnter.dialog && invalidEnter.input && invalidEnter.invalid && invalidEnter.active.startsWith('INPUT')
     && clearedEnter.dialog && clearedEnter.input && clearedEnter.url === '' && clearedEnter.active.startsWith('INPUT'), { invalidEnter, clearedEnter })
 
+  // ── F-link-enter-next ──(Enter 之後再點一次輸入框:Enter 把焦點弄丟是 F-link-enter-stay 量的,不該連帶紅這一列)
+  await scene('linkPage')
+  const pageLink = () => page.evaluate(() => {
+    const input = document.querySelector('main input[type=url]')
+    return { input: !!input, invalid: input?.getAttribute('aria-invalid') === 'true', url: document.querySelector('[data-url]')?.textContent, active: window.__describe(document.activeElement) }
+  })
+  await d.click('button[aria-label="編輯連結"]'); await d.clearFocused(); await d.type('foo bar'); await d.press('Enter')
+  const enterInvalid = await pageLink()
+  needs(enterInvalid.input && enterInvalid.invalid, 'LinkInput 打錯按 Enter 沒有留在編輯並變紅', enterInvalid)
+  await d.click('main input[type=url]'); await d.clearFocused(); await d.type('acme.com'); await d.click('input[aria-label="備註"]')
+  const afterEnter = await pageLink()
+  check('F-link-enter-next', 'contract', 'LinkInput 打了不合法網址按 Enter,改成 acme.com 後用滑鼠點「備註」→ 提交、焦點在備註(修前被搶回鉛筆)',
+    !afterEnter.input && afterEnter.url === 'https://acme.com' && afterEnter.active === 'INPUT:備註', { enterInvalid, afterEnter })
+
+  // ── F-edit-next ──(各改一次,每次都用滑鼠點「備註」)
+  await scene('editNext'); await openDialog()
+  const nextLandings = []
+  for (const [open, text] of [['button[aria-label="編輯連結"]', 'acme.com/a'], ['input[aria-label="合約網址"]', 'acme.com/b'], ['button[aria-label="編輯 標題"]', '第四季報價']]) {
+    await d.click(open); await d.clearFocused(); await d.type(text); await d.click('input[aria-label="備註"]')
+    nextLandings.push(await page.evaluate(() => ({ active: window.__describe(document.activeElement), values: document.querySelector('[data-edit-values]').textContent, editing: !!document.querySelector('#scene-dialog input[type=url]:not([aria-label="合約網址"]),[role=dialog] [data-editing="true"]') })))
+  }
+  check('F-edit-next', 'contract', 'Dialog 裡 LinkInput(改既有值 / 原本是空的)、InlineEdit 改完用滑鼠點「備註」→ 值提交、回到檢視、焦點在備註(修前落到對話框外殼)',
+    nextLandings.every((r) => r.active === 'INPUT:備註' && !r.editing) && nextLandings[2].values === 'https://acme.com/a|https://acme.com/b|第四季報價', nextLandings)
+
+  // ── F-end-action / F-end-action-keep ──(鍵盤:焦點放到那顆上按 Enter)
+  await scene('endAction'); await openDialog()
+  const pressEndAction = async (label) => {
+    await d.focus(`button[aria-label="${label}"]`)
+    needs((await snap()).active === `BUTTON:${label}`, `焦點沒放到「${label}」`, await snap())
+    await d.press('Enter')
+    return { active: (await snap()).active, still: await page.evaluate((l) => !!document.querySelector(`button[aria-label="${l}"]`), label) }
+  }
+  const cleared = [await pressEndAction('清除搜尋'), await pressEndAction('清除單價'), await pressEndAction('清除尋找')]
+  check('F-end-action', 'contract', 'Input / NumberInput 的清除 ×(有值才有)、尋找列的清除(後面還有上一筆 / 下一筆)鍵盤按下後消失 → 焦點回各自的輸入框(修前掉到 body)',
+    cleared.every((r) => !r.still) && cleared.map((r) => r.active).join() === 'INPUT:搜尋,INPUT:單價,INPUT:尋找', cleared)
+  const toggled = await pressEndAction('顯示密碼')
+  const moved = await pressEndAction('清空並跳到備註')
+  check('F-end-action-keep', 'contract', '按了只換名字的那顆(顯示密碼 → 隱藏密碼)焦點留在它身上;使用端按下時自己把焦點移到備註、按鈕隨後消失 → 焦點留在備註',
+    toggled.active === 'BUTTON:隱藏密碼' && !moved.still && moved.active === 'INPUT:備註', { toggled, moved })
+
   // ── E-datepicker-draft ──
   await scene('date'); await openDialog()
   await d.click('#scene-dialog input[role=combobox]')
@@ -2672,6 +3009,61 @@ async function runChecks(page) {
   s = await snap('comp')
   check('C-composer-keyboard', 'contract', '焦點在第一顆附件 × 上按 Enter → 移除後焦點接到下一顆 ×(「移除 logo.svg」),不掉到 body',
     s.tags === 1 && s.active === 'BUTTON:移除 logo.svg', s)
+
+  // ── F-month-nav ──(單月 navLayout="after" 與雙月 "around" 由 react-day-picker 兩段不同的程式畫)
+  const monthNav = {}
+  for (const name of ['monthNav', 'monthNavTwo']) {
+    await scene(name)
+    await d.focus('button[aria-label="下一個月"]')
+    monthNav[name] = []
+    for (let i = 0; i < 2; i += 1) {
+      await d.press('Enter')
+      monthNav[name].push(`${(await snap()).active} ${await page.locator('[data-shown-month]').textContent()}`)
+    }
+  }
+  check('F-month-nav', 'contract', 'DateGrid(單月、雙月)焦點在 › 連按兩下 Enter → 前進兩個月、焦點一直留在 ›(修前第一下就掉到 body)',
+    Object.values(monthNav).every((steps) => steps.join() === 'BUTTON:下一個月 2026-8,BUTTON:下一個月 2026-9'), monthNav)
+
+  // ── F-list-active ──
+  await scene('city')
+  await d.focus('[data-city="plain"] [role="combobox"]'); await d.press('Enter')
+  await waitSel('[role="option"]', '城市 Select 沒開')
+  const activeOption = () => page.evaluate(() => {
+    const focused = document.activeElement
+    return { focused: ['cmdk-list', 'cmdk-root'].find((name) => focused.hasAttribute(name)) ?? window.__describe(focused),
+      points: document.getElementById(focused.getAttribute('aria-activedescendant') ?? '')?.textContent.trim() ?? null,
+      highlighted: document.querySelector('[cmdk-item][data-selected="true"]')?.textContent.trim() ?? null }
+  })
+  const openedOn = await activeOption()
+  await d.press('ArrowDown')
+  const movedTo = await activeOption()
+  needs(openedOn.highlighted === 'Bar Exchange' && movedTo.highlighted === '日本', '城市 Select 的反白沒有從第一項走到第二項', { openedOn, movedTo })
+  check('F-list-active', 'contract', '不可打字的 Select 一打開,握著焦點的元素就帶 aria-activedescendant 指到反白那一項;按 ↓ 之後照跟(修前打開時指不到)',
+    [openedOn, movedTo].every((s) => s.points === s.highlighted), { openedOn, movedTo })
+  await d.press('Escape')
+
+  // ── V-search-trim / V-search-order ──
+  await scene('city')
+  await d.focus('[data-city="search"]'); await d.press('Enter')
+  await waitSel('[cmdk-input]', '城市選單的搜尋框沒開')
+  // 群組標題 + 選項,照 DOM 順序(= 看到的順序);cmdk 把沒有命中的群組留在 DOM 加 hidden
+  const listed = () => page.evaluate(() => [...document.querySelectorAll('[cmdk-list] [cmdk-group-heading], [cmdk-list] [cmdk-item]')]
+    .filter((el) => !el.closest('[hidden]')).map((el) => el.textContent.trim()).join(','))
+  const original = await listed()
+  await d.type('be')
+  const ranked = await listed()
+  needs(original === '北美,Bar Exchange,亞洲,日本,Bukhara East,Beijing,歐洲,Berlin' && ranked.includes('Beijing,Bukhara East'), '打「be」後順序沒有變,量不到還原', { original, ranked })
+  await d.clearFocused()
+  const restored = { list: await listed(), active: (await activeOption()).focused, highlighted: (await activeOption()).highlighted }
+  check('V-search-order', 'contract', '浮層內搜尋打「be」(命中的往前排)再清空 → 群組與選項回到原本的順序、反白在第一項、焦點仍在搜尋框',
+    restored.list === original && restored.highlighted === 'Bar Exchange' && restored.active.startsWith('INPUT'), { original, ranked, restored })
+  await d.type('日本 ')
+  const trailing = await listed()
+  await d.clearFocused(); await d.type('user ')
+  const creating = await listed()
+  await d.press('Escape')
+  check('V-search-trim', 'contract', '浮層內搜尋「日本 」(字尾多一個空白)照樣找到日本;「user 」找不到但仍有「建立 user」那一列',
+    trailing === '亞洲,日本' && creating === '建立 user', { trailing, creating })
 
   // ── F-remove-list-mid / -last / -empty / -outside(公開做法在產品自組清單上;keyboard-model-canonical.md「鍵盤移除接力」)──
   await scene('members')
@@ -3612,6 +4004,112 @@ async function runChecks(page) {
   check('K-cmdb-rowonly-cookie', 'contract', '沒有 <Sidebar> 登記的 Provider(頁內子頁選單)經 useSidebar().setOpen 開關 → 不寫全站共用的 sidebar_state cookie(修前照寫,蓋掉 app 側欄的收合紀錄)',
     rowOnlyCookie.length === 0, { rowOnlyCookie })
   await closeOverlay()
+
+  // ── K-cmdb-live / K-cmddot* / F-aside* ──(⌘. 也用「最後註冊的監聽」讀 defaultPrevented,同 cmdbPress)
+  await scene('appShell')
+  const asideShown = () => page.evaluate(() => !!document.querySelector('aside[data-app-shell-panel="right"]'))
+  const dotPress = async () => {
+    const before = await asideShown()
+    await page.evaluate(() => {
+      window.__dotPrevented = null
+      window.addEventListener('keydown', (e) => { if (e.key === '.') window.__dotPrevented = e.defaultPrevented })
+    })
+    await d.press('Control+.')
+    return { before, after: await asideShown(), prevented: await page.evaluate(() => window.__dotPrevented), active: (await snap()).active }
+  }
+  await d.focus('[data-open]')
+  const dotOpen = await dotPress()
+  const dotClose = await dotPress()
+  check('CTRL-cmddot', 'control', '對照:沒有浮層、焦點在頁面上按 ⌘. → 右側面板開,再按 → 關,兩下都攔下;焦點一直在原本那顆鈕(不在面板裡不搬)',
+    !dotOpen.before && dotOpen.after && dotOpen.prevented === true && !dotClose.after && dotClose.active === 'BUTTON:結束 Sprint 42', { dotOpen, dotClose })
+  await d.press('Enter')
+  await waitSel(`${DIALOG}[data-state="open"]`, '結束 Sprint 確認框沒開')
+  await d.focus('[data-in-dialog]')
+  needs(await page.evaluate(() => !document.querySelector('[data-cmdb="page"]').closest('[aria-hidden="true"]')), '側欄外殼被標了 aria-hidden —— live 區的情境沒造出來', {})
+  const liveB = await cmdbPress()
+  check('K-cmdb-live', 'contract', '頁面有 aria-live 區、確認框開著按 ⌘B → 背景頁側欄不切換、不寫 sidebar_state、沒有人攔下',
+    pageUntouched(liveB) && liveB.prevented === false && liveB.cookie.length === 0, liveB)
+  const modalDot = await dotPress()
+  check('K-cmddot-modal', 'contract', '確認框開著按 ⌘. → 背景頁右側面板不開關、沒有人攔下', modalDot.before === modalDot.after && modalDot.prevented === false, modalDot)
+  await scene('appShell')
+  await d.click('[data-popover-open]'); await waitSel('#scene-popover[data-state="open"]', '篩選浮層沒開')
+  await d.focus('[data-in-popover]')
+  const popoverDot = await dotPress()
+  check('K-cmddot-popover', 'contract', '非 modal 的 Popover 開著、焦點在裡面按 ⌘. → 右側面板照常打開', !popoverDot.before && popoverDot.after && popoverDot.prevented === true, popoverDot)
+  await d.press('Escape')
+  // F-aside-return:三種收法,每次都從「開啟 ENG-1038 詳情」用鍵盤打開
+  const ASIDE_CLOSE = 'aside[data-app-shell-panel="right"] button[aria-label^="關閉"]'
+  const openAside = async () => {
+    await d.focus('[data-aside-open]'); await d.press('Enter')
+    await waitSel(ASIDE_CLOSE, '右側面板沒開 / 找不到 ×')
+  }
+  const asideEnd = async () => {
+    needs(!(await asideShown()), '右側面板沒收起', {})
+    return page.evaluate(() => ({ active: window.__describe(document.activeElement), id: document.activeElement?.id ?? '', ring: !!document.activeElement?.matches(':focus-visible') }))
+  }
+  await scene('appShell')
+  await openAside(); await d.focus(ASIDE_CLOSE); await d.press('Enter')
+  const byEnter = await asideEnd()
+  await openAside(); await d.focus('[data-in-aside]'); await d.press('Control+.')
+  const byShortcut = await asideEnd()
+  await openAside(); await d.click(ASIDE_CLOSE)
+  const byMouse = await asideEnd()
+  const OPENER = 'BUTTON:開啟 ENG-1038 詳情'
+  check('F-aside-return', 'contract', '右側面板從「開啟 ENG-1038 詳情」打開 → × 按 Enter / 面板裡按 ⌘. / 滑鼠點 × 收起 → 焦點都回那顆鈕,滑鼠那次不畫鍵盤框(修前掉到 body)',
+    [byEnter, byShortcut, byMouse].every((r) => r.active === OPENER) && !byMouse.ring, { byEnter, byShortcut, byMouse })
+  await openAside(); await page.evaluate(() => window.__removeAsideOpener()); await d.settle()
+  await d.focus(ASIDE_CLOSE); await d.press('Enter')
+  const openerGone = await asideEnd()
+  check('F-aside-fallback', 'contract', '打開右側面板的那顆鈕已不在 → 收起後焦點到 #app-shell-main(修前掉到 body)', openerGone.id === 'app-shell-main', openerGone)
+
+  // ── F-decision-short ──(量長相,注入同一棵樹的 DS 樣式)
+  const decisionStyle = await page.addStyleTag({ content: STYLE })
+  await scene('decision')
+  const measureCard = () => page.evaluate(() => {
+    const card = document.querySelector('[data-decision]')
+    const panel = card.closest('[role="complementary"]').getBoundingClientRect()
+    const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom } }
+    const viewport = card.querySelector('[data-radix-scroll-area-viewport]')
+    const options = [...card.querySelectorAll('[class~="group/agent-option"]')]
+    const height = card.offsetHeight
+    const limit = card.style.maxHeight
+    card.style.maxHeight = 'none'
+    const natural = card.offsetHeight
+    card.style.maxHeight = limit
+    viewport.scrollTop = viewport.scrollHeight
+    const last = box(options.at(-1)), area = box(viewport)
+    viewport.scrollTop = 0
+    return { panel: { top: panel.top, bottom: panel.bottom }, height, natural, scrolls: viewport.scrollHeight - viewport.clientHeight,
+      dismiss: box(card.querySelector('button[aria-label="取消"]')), submit: box([...card.querySelectorAll('button')].at(-1)), last, area }
+  })
+  const roomy = await measureCard()
+  await page.setViewportSize({ width: VIEWPORT.width, height: 360 }); await d.settle()
+  const short = await measureCard()
+  await page.setViewportSize(VIEWPORT); await d.settle()
+  await decisionStyle.evaluate((el) => el.remove())
+  needs(short.natural > short.panel.bottom - short.panel.top, '決策卡在 360 高放得下 —— 矮視窗的情境沒造出來', short)
+  const within = (inner, outer) => inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5
+  check('F-decision-short', 'contract', '決策卡比面板高(視窗高 360)→ × 與送出鈕在面板裡、選項區捲到底看得到最後一格;放得下時(高 800)高度與不設上限時相同、不捲(修前題目與 × 切在畫面外)',
+    within(short.dismiss, short.panel) && within(short.submit, short.panel) && short.scrolls > 0 && within(short.last, short.area)
+    && roomy.height === roomy.natural && roomy.scrolls <= 0, { roomy, short })
+
+  // ── F-unfavorite-*(Sidebar「混合內容」範例本身)──
+  await scene('mixedContent')
+  const unfavorite = async (label) => {
+    const row = `[data-sidebar="menu-item"]:has([data-sidebar="menu-button"]:has-text("${label}"))`
+    await d.focus(`${row} button[aria-label="更多動作"]`); await d.press('Enter')
+    await waitSel('[role="menuitem"]:has-text("取消收藏")', `「${label}」的 ⋯ 選單沒開`)
+    await d.press('Enter'); await d.focusStable()
+    needs(await page.locator(row).count() === 0, `「${label}」沒有被拿掉`, {})
+    return page.evaluate(() => ({ active: window.__describe(document.activeElement), current: document.querySelector('[data-sidebar="menu-button"][aria-current]')?.textContent?.trim() ?? null,
+      title: document.querySelector('h1')?.textContent?.trim() ?? null, main: document.querySelectorAll('[data-data-table-outer]').length }))
+  }
+  await d.click('[data-sidebar="menu-button"]:has-text("支付失敗通知")')
+  const unfav = [await unfavorite('支付失敗通知'), await unfavorite('結帳流程改版'), await unfavorite('對帳批次')]
+  check('F-unfavorite-page', 'contract', '「混合內容」取消收藏目前頁面(最後一項)→ 換到上一項;拿掉別項 → 頁面不動;清空 → Inbox;每一步標頭 = 選中項、主區有表格(修前整頁空白)',
+    unfav.map((r) => r.title).join() === '對帳批次,對帳批次,Inbox' && unfav.every((r) => r.current === r.title && r.main > 0), unfav)
+  check('F-unfavorite-focus', 'contract', '「混合內容」取消收藏 → 焦點到上一列 / 下一列 / 清空時 Inbox(修前掉到 body)',
+    unfav.map((r) => r.active).join() === 'BUTTON:對帳批次,BUTTON:對帳批次,BUTTON:Inbox', unfav)
 
   // ── F-rename(AgentPanel 改名對話框走 useFormValidation)──
   const RENAME_BTN = '[data-history-row-actions] button[aria-label="改名"]'

@@ -21,7 +21,7 @@
  *        (2)「isTextEntryElement 的消費者」段:判斷式本身的判定表 + carousel.tsx 根容器方向鍵必先問它(修前形狀 = 沒那一行,同段自帶對照組必紅)。
  *   2026-12-19 加(BL-633):「工具列」段 —— `resolveToolbarKey` 判定表(keyboard-model-canonical.md「工具列:整條一站 + ← →」按鍵表:
  *        → / ← 換控件、Home / End、Tab / Shift+Tab 一下離開、↑↓ / Enter / 空白鍵 / 修飾鍵不處理、文字輸入與巢狀組合元件讓出方向鍵);
- *        同段自帶對照組 = 改前的工具列(沒有任何按鍵處理,每顆一站)必須被抓到 ≥ 4 格;兩個宿主(Toolbar、BulkActionBar)真的接
+ *        同段自帶對照組 = 改前的工具列(沒有任何按鍵處理,每顆一站)必須被抓到 ≥ 4 格;宿主(Toolbar、Calendar 工具列;BulkActionBar 的根就是 Toolbar)真的接
  *        共用的 useToolbarKeyboard、而 useToolbarKeyboard 真的呼叫 resolveToolbarKey;3 顆門檻 = APG 原文的 3。
  *   0.1.0-beta.168 起 useToolbarKeyboard / ToolbarRadiosContext 住 lib/toolbar-keyboard.ts(用到 React 的部分搬出判定檔,
  *        Dialog 等只 import 判定函式的元件不再帶 React import 進打包):宿主 import 與 hook 本體讀那一支;判定與 DOM 小工具照舊讀 lib/roving-list-keyboard.ts,
@@ -352,7 +352,6 @@ const hookBody = libSrc.slice(libSrc.indexOf('export function useToolbarKeyboard
 ck('lib 的 useToolbarKeyboard 呼叫 resolveToolbarKey 與 applyRovingAction', libSrc.includes('export function useToolbarKeyboard') && /resolveToolbarKey\(/.test(hookBody) && /applyRovingAction\(/.test(hookBody))
 for (const host of [
   'packages/design-system/src/patterns/action-bar/toolbar.tsx',
-  'packages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx',
   'packages/design-system/src/components/Calendar/calendar.tsx',
 ]) {
   const src = readFileSync(join(ROOT, host), 'utf8')
@@ -360,6 +359,11 @@ for (const host of [
   const calls = /useToolbarKeyboard(?:<[^>]*>)?\(/.test(src)
   const role = /role=\{(?:keyboard|toolbarKeyboard)\.role\}/.test(src)
   ck(`${host} 接共用的 useToolbarKeyboard、role 由它給`, imports && calls && role, `import=${imports} call=${calls} role=${role}`)
+}
+// 批次操作列的根就是 Toolbar(BL-633):鍵盤由它帶進來,自己不再接一份、也不另寫 role
+{
+  const src = readFileSync(join(ROOT, 'packages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx'), 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')
+  ck('bulk-action-bar.tsx 的根是 Toolbar,自己沒有另接鍵盤或另寫 role', /return \(\s*<Toolbar\b/.test(src) && !/useToolbarKeyboard/.test(src) && !/\brole=/.test(src))
 }
 // 會放單選分段的工具列宿主把「此刻是工具列」交給分段;分段收到就關掉自己的 roving(否則 ← → 被分段與工具列搶,M37:有宣告沒接上)
 for (const host of [
@@ -372,7 +376,7 @@ for (const host of [
 }
 // 巢狀組合元件(避不開時只放一個、放最後):整個算一顆控件、在它裡面按 Tab 從焦點處離開(不先搬回前面的停點 —— 那樣瀏覽器會再走回它裡面,
 // 2026-12-19 規格核對實測的鍵盤陷阱);Radix ToggleGroup 多選的根元素是 role="toolbar",同族。DOM 行為的兩面對照是瀏覽器實測
-//(交件夾 tbar-h/,862c14681 / 2869f87d5 / 修後三份建置同一支探針)
+//(BL-633、commit ce9bb1dae;862c14681 / 2869f87d5 / 修後三份建置同一支探針)
 const rovSrc = readFileSync(join(ROOT, 'packages/design-system/src/lib/roving-list-keyboard.ts'), 'utf8')
 ck('巢狀組合元件整個算一顆控件、role="toolbar"(ToggleGroup 多選)也算、在它裡面按 Tab 從焦點處離開',
   /const NESTED_COMPOSITE_SELECTOR = '[^']*\[role="toolbar"\]/.test(rovSrc) && /out\.push\(compositeControl\(nested, el\)\)/.test(rovSrc) && /const item = insideNestedComposite \? target :/.test(hookBody))
@@ -382,7 +386,7 @@ ck('判定檔(lib/roving-list-keyboard.ts)不 import React、沒有頂層 create
 const segSrc = readFileSync(join(ROOT, 'packages/design-system/src/components/SegmentedControl/segmented-control.tsx'), 'utf8')
 // 項目的 tabIndex 只在工具列裡才帶:不在工具列裡連鍵都不能帶 —— `tabIndex={inToolbar ? -1 : undefined}` 會在 Radix Slot 合併時(子元件的 props 後蓋)
 // 把 roving 給的 -1 蓋成沒有,工具列以外的每一項都變成 Tab 停點(2026-12-19 2869f87d5 的回歸,逐狀態對照 view-switcher 抓到;
-// 兩面對照是瀏覽器實測,交件夾 tbar-seg/:862c14681 與修後每項 tabindex=-1、Tab 只停一次,修前 tabindex 沒有、Tab 停兩次)
+// 兩面對照是瀏覽器實測(BL-633、commit 231dc1f3a):862c14681 與修後每項 tabindex=-1、Tab 只停一次,修前 tabindex 沒有、Tab 停兩次)
 ck('SegmentedControl 在工具列裡關掉自己的 roving、外框標 data-toolbar-radios;項目的 tabIndex 只在工具列裡才帶(不在工具列裡不帶這個鍵)',
   /useContext\(ToolbarRadiosContext\)/.test(segSrc) && /rovingFocus=\{!inToolbar\}/.test(segSrc) && /data-toolbar-radios=\{inToolbar \? '' : undefined\}/.test(segSrc)
   && /inToolbar \? \{ tabIndex: -1 \} : \{\}/.test(segSrc) && !/tabIndex=\{inToolbar \? -1 : undefined\}/.test(segSrc))

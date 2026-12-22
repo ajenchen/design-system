@@ -1752,7 +1752,7 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
     assert.equal(verdict(judge([job(2, 'failure', 'A'), job(3, 'cancelled', 'B'), fanInFail], { 2: logOf(step(gate, instrumentOut, 2)) })), 'rerun=false', '逾時 / 取消不是量具說它沒量到')
     // 0.1.0-beta.168 wp21:感知閘「N 次都碰到擷取送幀缺口(不是表格)」是儀器自己宣告「不是被測物」(work-process.md「本機檢查」量不到 ≠ 通過);
     // 帶 INSTRUMENT-FAIL 這裡才判重跑 —— rerun-failed-jobs 在另一台 runner 再量一次,判準不動,再紅照樣紅。那一句取自閘的原始碼(誰算的一起測,M37)。
-    // 錨:ci-red-rootcause-168.md 5 支 run(50282532561 等)逐字同一句、datatable-handles (a) 片紅,舊句沒有標記 → rerun 不接
+    // 錨:commit 804ebda2c 記的 5 支 run(50282532561 等)逐字同一句、datatable-handles (a) 片紅,舊句沒有標記 → rerun 不接
     const gapLine = readFileSync(resolve(ROOT, 'scripts/gates/browser/data-table-scroll-perception.mjs'), 'utf8').split('\n').find((line) => /else if \(captureGap\)/.test(line))
     const gapTemplate = /console\.log\(`([^`]*)`\)/.exec(gapLine ?? '')?.[1]
     assert.ok(gapTemplate, '對照組失效:感知閘找不到「送幀缺口」最後那一句')

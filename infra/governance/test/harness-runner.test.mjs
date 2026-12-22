@@ -53,6 +53,12 @@ const expectedLocalSources = new Set([
 // 2026-12-08 be31aeff 同檔這兩題一起紅)。M32 第四問「機器慢的時候還會綠嗎」:逾時放寬到正常耗時的百倍以上;真的逾時(或起不來)
 // 判成儀器失效、印 INSTRUMENT-FAIL(.github/workflows/ci-instrument-rerun.yml 認這個標記重跑),照樣紅、不指控入口,也不默默放行(M37 第八個形狀)。
 const CHILD_RUN_TIMEOUT_MS = 120_000
+/** 行程已經結束。容器的 1 號行程不一定馬上收屍,已死的殭屍(stat = Z)仍收得到 kill(pid, 0),所以看行程狀態 */
+function assertProcessEnded(pid) {
+  const stat = spawnSync('ps', ['-o', 'stat=', '-p', String(pid)], { encoding: 'utf8' })
+  assert.ok(!stat.error, `讀不到行程狀態:${stat.error?.message}`)
+  assert.match(stat.stdout.trim(), /^(?:Z.*)?$/, `行程 ${pid} 還活著(${stat.stdout.trim()})`)
+}
 function expectEntrypointExit(result, expected, claim) {
   if (result.status === null) {
     const why = result.error?.code === 'ETIMEDOUT' ? `逾時被殺(signal ${result.signal ?? '無'})` : result.error ? `起不來(${result.error.code ?? result.error.message})` : `被 signal ${result.signal} 結束`
@@ -794,7 +800,7 @@ test('real executor reaps background descendants even when the top-level command
     expectProbeStatus(result, 'passed', 'parent with a background descendant exits 0')
     descendantPid = Number.parseInt(readFileSync(pidFile, 'utf8'), 10)
     assert.ok(Number.isInteger(descendantPid) && descendantPid > 1)
-    assert.throws(() => process.kill(descendantPid, 0), { code: 'ESRCH' })
+    assertProcessEnded(descendantPid)
   } finally {
     if (descendantPid) {
       try { process.kill(descendantPid, 'SIGKILL') } catch {}
@@ -838,7 +844,7 @@ test('timeout cleanup sends process-group SIGTERM and then SIGKILL to resistant 
     assert.equal(result.status, 'timed-out')
     descendantPid = Number.parseInt(readFileSync(pidFile, 'utf8'), 10)
     assert.equal(readFileSync(termFile, 'utf8'), 'observed')
-    assert.throws(() => process.kill(descendantPid, 0), { code: 'ESRCH' })
+    assertProcessEnded(descendantPid)
   } finally {
     if (descendantPid) {
       try { process.kill(descendantPid, 'SIGKILL') } catch {}
