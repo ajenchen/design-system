@@ -196,7 +196,7 @@ Avatar **固定 48px square**,不隨 content 高度變化。content(label + desc
 
 ### `surface="form"`(預設)— 表單 / 訊息附件
 
-**語意**:檔案是「已存在的附件」。**上傳中會顯示進度**(`status="uploading"`,暫時),**完成後 consumer 清掉 status → 變靜態**(無 bar、無 icon),不再是 upload 動作延續。
+**語意**:檔案是「已存在的附件」。**上傳中會顯示進度**(`status="uploading"`,暫時),**完成後清掉 status → 變靜態**(無 bar、無 icon),不再是 upload 動作延續。誰清:直接用 FileItem 時由 consumer 清;`FileUpload` 的檔案清單由元件清(傳 `completed` 就畫靜態,可編輯與唯讀都一樣)。
 
 | 屬性 | 值 |
 |------|---|
@@ -253,7 +253,7 @@ Description 是 ReactNode,**不限純文字**。常見場景:
 - consumer 要混用代表情境定位不清 —— 選一種
 
 **Invariant 2 — completed-保留 跟 靜態-無 status 不共存**:
-upload-manager 的 completed(100% bar + ✓)屬「剛完成的 upload session」視覺;form 靜態(無 bar / status=undefined)屬「已存 attachment」視覺 —— 業務語義互斥。表單情境完成後 consumer 把 item 清掉 status 轉靜態,不會同時顯示「completed with bar」+「無 bar」。
+upload-manager 的 completed(100% bar + ✓)屬「剛完成的 upload session」視覺;form 靜態(無 bar / status=undefined)屬「已存 attachment」視覺 —— 業務語義互斥。表單情境完成後清掉 status 轉靜態(誰清見上方「`surface="form"`」),不會同時顯示「completed with bar」+「無 bar」。
 
 **合法 mixed 情境**(email 草稿 / 多步驟 upload flow):同一 form list 內「上傳中」(`status="uploading"`/`error`,顯示進度)+「已存附件」(無 status,靜態)— 兩種 mode 都可以;不可混的是 mode 本身(Invariant 1)與 completed 保留態(Invariant 2)。
 

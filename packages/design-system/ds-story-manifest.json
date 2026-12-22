@@ -1354,7 +1354,7 @@
           "design-system-components-peoplepicker-展示--loading-first-open",
           "design-system-components-peoplepicker-展示--value-loading",
           "design-system-components-peoplepicker-展示--remote-search",
-          "design-system-components-peoplepicker-展示--view-more-only-when-wired"
+          "design-system-components-peoplepicker-展示--view-more-always-shown"
         ],
         "設計規格": [
           "design-system-components-peoplepicker-設計規格--overview",

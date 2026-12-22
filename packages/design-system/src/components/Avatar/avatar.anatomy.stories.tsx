@@ -622,7 +622,7 @@ export const StateBehavior = {
 
       <ExampleSection
         title="在線狀態"
-        description={<>右下角的狀態點使用頭像直徑的 28%，介於 8 至 16 px。各狀態以形狀和顏色區分，色值見 <StoryLink kind="Design System/Components/ProfileCard/設計規格" name="色彩對照表">ProfileCard 色彩對照表</StoryLink>。</>}
+        description={<>右下角的狀態點使用頭像直徑的 28%，介於 8 至 28 px。各狀態以形狀和顏色區分，色值見 <StoryLink kind="Design System/Components/ProfileCard/設計規格" name="色彩對照表">ProfileCard 色彩對照表</StoryLink>。</>}
       >
       <div className="flex items-center gap-6">
         {(['online', 'busy', 'do-not-disturb', 'away', 'offline'] as const).map(s => (

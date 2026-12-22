@@ -176,7 +176,7 @@ export const Overview = {
                 ['Item', 'description', 'ReactNode', '—', '名稱下方的說明'],
                 ['Item', 'labelEndContent', 'ReactNode', '—', '緊接名稱'],
                 ['Item', 'tag', 'ReactNode', '—', '第一行行尾的標記'],
-                ['Item', 'badge', 'ReactNode', '—', '第一行行尾的計數，排在 tag 右側'],
+                ['Item', 'badge', 'ReactNode', '—', '計數。右邊只有它時在列尾；同時有 tag 或第二行行尾時改放第一行行尾，排在 tag 右側'],
                 ['Item', 'descriptionLineEndContent', 'ReactNode', '—', '說明首行的行尾'],
                 ['Item', 'endIcon', 'LucideIcon', '—', '列尾圖示（fg-muted）'],
                 ['Item', 'shortcut', 'string', '—', '列尾快捷鍵提示，按鍵行為由應用程式處理'],

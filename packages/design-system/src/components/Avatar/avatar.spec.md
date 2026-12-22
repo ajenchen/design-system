@@ -68,7 +68,7 @@ Avatar 是視覺身份標識——代表一個人、一個實體（專案、組�
 
 **`onViewMore` 為 hover context 必含**(2026-04-23 canonical):
 hover ProfileCard 是 preview,所有 preview 必提供「看完整資料」的路徑。
-經 `PersonData` 浮出的名片由 `onViewProfile` 傳入(= 名片的 `onViewMore`);沒傳就不畫這顆鈕,不會畫一顆按了沒反應的。
+經 `PersonData` 浮出的名片由 `onViewProfile` 傳入(= 名片的 `onViewMore`),這顆鈕恆在(user 2026-12-22「通常名片都要接」);產品還沒接時不藏起來、也不改成停用,按了不做事,開發模式印提醒。
 缺 `onViewMore` 使用者點不到完整 profile → hover 成單向死路。詳 `../ProfileCard/profile-card.spec.md`「View more」canonical；該 action 是從 preview 進入完整資料的必要路徑。
 
 **適用範圍(所有代表別人的頭像;例外見下)**:PeoplePicker tag / table cell 頭像 / comment author / avatar 堆疊 / Dialog·Sheet member list / FileItem rich author / Menu·Dropdown assignee·owner / chat·thread·notification 頭像。
@@ -219,13 +219,13 @@ Avatar 支援兩個 overlay API(`status` 右下 presence / `badgeCount` 右上 c
 
 ### Status dot 尺寸與比例
 
-- `dotSize = clamp(8, round(avatarSize × 0.28), 16)` — 28% 讓 32px 頭像得到約 9px 的點:看得出來、又不搶臉(上下限理由見下兩行)
+- `dotSize = clamp(8, round(avatarSize × 0.28), 28)` — 28% 讓 32px 頭像得到約 9px 的點:看得出來、又不搶臉(上下限理由見下兩行)
 - Floor 8:小 avatar(24-28px)下可辨識但不喧賓奪主(若 floor 10 → 24px avatar 的 dot 占 42% 太大)
-- Ceiling 16:64px+ 的大 avatar 不讓 dot 過度放大,保持「輔助指示器」視覺權重
+- Ceiling 28:點跟著頭像等比長大,到 96px 頭像(點 27)都照 28%,100px 以上停在 28 —— 大頭像本來就看得清楚,點不必再大(user 2026-12-22 看四種大小的頭像後問「這個狀態點不是會按照比例長尺寸？ds有規範吧？」,在「上限放寬到 28」與「維持 16」之間回「照你建議」= 28;之前是 16,64px 以上全部停在 16)。同樣一路長到 28 才停:Fluent 2 頭像 64 以上配 20、96 以上配 28([useAvatar.js#L168-L173](https://unpkg.com/@fluentui/react-avatar@9.11.8/lib/components/Avatar/useAvatar.js#L168-L173)、[usePresenceBadgeStyles.styles.js#L10-L12](https://unpkg.com/@fluentui/react-badge@9.5.9/lib/components/PresenceBadge/usePresenceBadgeStyles.styles.js#L10-L12))
 - 與頭像之間的縫:**從圓上挖出來**(2026-09-26 起,待辦總帳 N49),寬 = DS 通用縫 `--stack-gap`(2px),dotSize ≥ 12 時多 1px 保持視覺比例。露出的是真正在後面的東西,所以頭像放在深色頁面(#0A0A0A)、半透明卡片、滑過的列上都不會出現一圈錯色的灰邊。挖法與「頭像堆疊」段相同(遮罩挖空,不是外圈);圓點本身不再畫任何圈
 - **`size="fill"` 照同一條**:直徑由父容器決定、render 時還不知道 —— 量圓那一層的實際寬度再算(ResizeObserver,同「Count badge 實作」量徽章的盒子);量到之前(伺服器渲染、第一次 layout 前)照 fill 模式的基準 32 算(= 9)。2026-12-19 前 fill 固定 10:首版實作(2026-04-17 commit 6d1a22f8c,當時是 25%、上限 14)就這樣寫,本段從沒寫過 fill 例外,BL-426 判為程式跟規格對不上、照規格修 —— fill 模式的圖示(60%)與首字(`50cqi`)本來就跟著直徑等比縮放(上方「兩種模式」表),點不該是唯一固定的那一個。
 - **算法的程式住處**:`avatar-presence.tsx` `presenceDotSizeOnAvatar`(Avatar 只呼叫它,不另寫數字)。
-- **位置**:圓形頭像的點,中心落在圓周 45°(右下,上方「Overlay」表位置欄)—— 點的外框離頭像右緣、下緣各 `D × (1 − cos45°) / 2 − dotSize / 2`(D = 頭像直徑);點大於約 0.293 × D 時是負數,點稍微凸出外框(24px 頭像 −0.49px)。方形頭像 = 0,貼右下直角。挖空的洞中心跟著點,用同一個值;`size="fill"` 用量到的直徑(上一條)。程式住處:`avatar-presence.tsx` `presenceDotInsetOnAvatar`,Avatar 的點與 `avatarOverlayCutout` 都只讀它。2026-12-20 前點一律貼外框右下角:只有 dotSize ≈ 0.293 × D 時兩者重合,上限 16 讓 64px 以上的圓形頭像點往外偏(64 偏 1.4px、96 偏 6.1px、128 偏 10.7px / 軸;BL-758 下游回報,判為程式跟規格對不上、照規格修)。機械:`scripts/gates/browser/avatar-presence-dot-position-invariant.mjs`(算式判定表 24–128 × 圓 / 方,瀏覽器量點中心到圓心 = D / 2 ± 0.5;對照組 = 換回貼角)。
+- **位置**:圓形頭像的點,中心落在圓周 45°(右下,上方「Overlay」表位置欄)—— 點的外框離頭像右緣、下緣各 `D × (1 − cos45°) / 2 − dotSize / 2`(D = 頭像直徑);點大於約 0.293 × D 時是負數,點稍微凸出外框(24px 頭像 −0.49px)。方形頭像 = 0,貼右下直角。挖空的洞中心跟著點,用同一個值;`size="fill"` 用量到的直徑(上一條)。程式住處:`avatar-presence.tsx` `presenceDotInsetOnAvatar`,Avatar 的點與 `avatarOverlayCutout` 都只讀它。2026-12-20 前點一律貼外框右下角:只有 dotSize ≈ 0.293 × D 時兩者重合,當時點的上限是 16、64px 以上的圓形頭像點往外偏(64 偏 1.4px、96 偏 6.1px、128 偏 10.7px / 軸;BL-758 下游回報,判為程式跟規格對不上、照規格修)。機械:`scripts/gates/browser/avatar-presence-dot-position-invariant.mjs`(算式判定表 24–128 × 圓 / 方,瀏覽器量點中心到圓心 = D / 2 ± 0.5;對照組 = 換回貼角)。
 
 ### Status 形狀(五態)
 
@@ -252,7 +252,7 @@ Avatar 支援兩個 overlay API(`status` 右下 presence / `badgeCount` 右上 c
 
 | 位置 | 怎麼放 | 點多大 | 算法 |
 |------|--------|--------|------|
-| 頭像右下角 | Avatar `status`(不要另外疊 `PresenceDot`) | 8–16 | 頭像 × 0.28 四捨五入,夾 8–16(上方「Status dot 尺寸與比例」) |
+| 頭像右下角 | Avatar `status`(不要另外疊 `PresenceDot`) | 8–28 | 頭像 × 0.28 四捨五入,夾 8–28(上方「Status dot 尺寸與比例」) |
 | 字前面那一格(選單列、名單列、名片狀態列) | `<PresenceDot status>`;選單項放 `startContent`(`../Menu/menu-item.spec.md`) | sm / md 14、lg 18 | 圖示格 `ICON_SIZE[列尺寸]`(16 / 16 / 20)− 2,放在圖示格正中間 |
 
 - **為什麼是圖示格 − 2**:字前面那一格的點 = 同一欄圓形圖示的外緣。DS 圖示庫 lucide 的圓是 24 格裡 r = 10(`circle` / `circle-check` 同),筆畫 1.75(`../../styles/base.css` `.lucide[stroke-width='2']`)→ 16 格外緣 14.5、20 格 18.1,取偶數、四邊等距置中 → 14、18。實心點不比線條圓小一號:實心圓與線條圓的外緣同大(Fluent `circle` 16 的 [filled](https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Circle/SVG/ic_fluent_circle_16_filled.svg) 與 [regular](https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Circle/SVG/ic_fluent_circle_16_regular.svg) 外緣都是 16 格裡的 14)。

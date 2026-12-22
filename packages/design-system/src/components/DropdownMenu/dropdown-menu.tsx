@@ -381,17 +381,19 @@ function subTriggerOf(node: Element): HTMLElement | null {
   return id ? node.ownerDocument.getElementById(id) : null
 }
 
-// ── Helper: build endContent(列尾)from endIcon + shortcut;badge 是第一行行尾、跟 tag 同一個位置,不在這裡(BL-370,0.1.0-beta.168 前組進這裡)──
+// ── Helper: build endContent(列尾)from badge + endIcon + shortcut;badge 只有右邊沒有別的行尾時才在這裡(見 DropdownMenuItem 的 badgeAtRowEnd)──
 function buildEndContent(
   size: SizeKey,
+  badge?: React.ReactNode,
   endIcon?: LucideIcon,
   shortcut?: string,
 ): React.ReactNode | undefined {
   const EndIcon = endIcon
-  if (!EndIcon && !shortcut) return undefined
+  if (!hasSlotContent(badge) && !EndIcon && !shortcut) return undefined
   const iconPx = ICON_SIZE[size]
   return (
     <>
+      {badge}
       {EndIcon && <EndIcon size={iconPx} className="text-fg-muted" aria-hidden />}
       {shortcut && <span className="text-caption text-fg-muted tracking-shortcut">{shortcut}</span>}
     </>
@@ -432,7 +434,10 @@ interface DropdownMenuItemProps
   description?: React.ReactNode
   /** 第一行行尾的 Tag(ReactNode;同 MenuItem `tag`) */
   tag?: React.ReactNode
-  /** 第一行行尾的 Badge(未讀數、計數)—— 排在 `tag` 右邊、同一個位置(row-suffix.spec.md「列後面的東西:三個位置」第 3 題;0.1.0-beta.168 前組進列尾 `endContent`,BL-370) */
+  /**
+   * Badge(未讀數、計數)。右邊只有它 → 列尾,大頭像 + 說明的列對兩行字中間;同一列還有 `tag` 或第二行行尾 → 排在 `tag` 右邊、一起在第一行行尾
+   * (row-suffix.spec.md「一翻兩瞪眼:這樣東西放哪」第 3 題)。同一份選單有的列有 `tag`、有的沒有時,整份的 Badge 都傳給 `tag`,才會上下對齊
+   */
   badge?: React.ReactNode
   /** 後綴指示型 icon（LucideIcon），fg-muted */
   endIcon?: LucideIcon
@@ -450,9 +455,11 @@ const DropdownMenuItem = React.forwardRef<
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const rowAttributes = useWindowedRowAttributes()
   const size = useRowSize()
-  const endContent = buildEndContent(size, endIcon, shortcut)
-  // badge 跟 tag 同在第一行行尾、排在它右邊(BL-370)。「有沒有東西」跟 MenuItem 同一個判準(lib/slot-content.ts hasSlotContent:false 也算沒有)—— 只有一邊有東西就原樣傳那一邊,兩邊都沒有就不組:`badge={n > 0 && <Badge/>}` 傳進 false 時 DOM 與沒傳相同(規格核對必修 2)
-  const lineEnd = hasSlotContent(badge) ? (hasSlotContent(tag) ? <>{tag}{badge}</> : badge) : tag
+  // badge 的位置(row-suffix.spec.md「一翻兩瞪眼」第 3 題的例外):右邊只有它 → 列尾,對整列置中;同一列還有 `tag` 或第二行行尾 → 跟它們一起放行尾
+  const badgeAtRowEnd = !hasSlotContent(tag) && !hasSlotContent(descriptionLineEndContent)
+  const endContent = buildEndContent(size, badgeAtRowEnd ? badge : undefined, endIcon, shortcut)
+  // 不在列尾時,badge 跟 tag 同在第一行行尾、排在它右邊(BL-370)。「有沒有東西」跟 MenuItem 同一個判準(lib/slot-content.ts hasSlotContent:false 也算沒有)—— 只有一邊有東西就原樣傳那一邊,兩邊都沒有就不組:`badge={n > 0 && <Badge/>}` 傳進 false 時 DOM 與沒傳相同(規格核對必修 2)
+  const lineEnd = !badgeAtRowEnd && hasSlotContent(badge) ? (hasSlotContent(tag) ? <>{tag}{badge}</> : badge) : tag
   const reasonId = React.useId()
   const explained = Boolean(disabled && disabledReason)
   // asChild(2026-12-18 修):選單項本身 = 消費者的元素(<a href> / router Link),Radix 的 role / 反白 / 鍵盤合併到它上面、列的視覺放進它裡面(同 BreadcrumbLink asChild);原本 Slot 合併到 MenuItem

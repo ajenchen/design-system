@@ -449,9 +449,9 @@ export const RemoteSearch: Story = {
 // @ts-expect-error 2026-12-01(BL-098)PersonDisplay 不收 onRemove:單人欄位沒有移除 ×,多人降階成單人樣子也沒有
 void ({ value: 'Alice Chen', onRemove: () => {} } satisfies React.ComponentProps<typeof PersonDisplay>)
 
-// 沒傳 onViewProfile 時名片不畫「查看更多」,不留一顆按了沒反應的鈕(profile-card.spec.md「View More」)
-export const ViewMoreOnlyWhenWired: Story = {
-  name: '名片的查看更多要有去處(回歸鎖)',
+// 名片恆有「查看更多」,產品還沒接 onViewProfile 也不藏(avatar.spec.md「`onViewMore` 為 hover context 必含」)
+export const ViewMoreAlwaysShown: Story = {
+  name: '名片一律有查看更多(回歸鎖)',
   tags: ['test-only'],
   render: () => (
     <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
@@ -461,6 +461,6 @@ export const ViewMoreOnlyWhenWired: Story = {
   ),
   play: async ({ canvasElement }) => {
     const more = (card: string) => within(canvasElement.querySelector<HTMLElement>(`[data-card="${card}"]`)!).queryAllByRole('button', { name: '查看更多' }).length
-    await expect({ wired: more('wired'), unwired: more('unwired') }).toEqual({ wired: 1, unwired: 0 })
+    await expect({ wired: more('wired'), unwired: more('unwired') }).toEqual({ wired: 1, unwired: 1 })
   },
 }

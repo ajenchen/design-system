@@ -150,7 +150,7 @@ export interface MenuItemProps
   labelEndContent?: React.ReactNode
   /**
    * **第一行行尾**(Tag / Badge / 狀態;使用者會上下比較、每一列同一個位置找的東西),靠右、對第一行。
-   * 純文字(字串 / 數字)預設弱化色(`text-fg-muted`;停用的列照停用字色)、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14,沒有說明的列也照這張表);
+   * 純文字(字串 / 數字)預設弱化色(`text-fg-muted`;停用的列照停用字色)、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14),沒有說明的列跟名字一樣大;
    * 傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己,圖示不改顏色;沒寫顏色的元素跟著弱化色(row-suffix.spec.md「怎麼寫」)。
    */
   tag?: React.ReactNode
@@ -273,11 +273,11 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     const dim = (node: React.ReactNode) =>
       disabled && hasSlotContent(node) ? <span className="inline-flex items-center gap-2 text-foreground">{disabledParts(node)}</span> : node
     const lineEndsInContent = !!description && hasSlotContent(descriptionLineEndContent)
-    // 第一行行尾裝字的那一層(row-suffix.spec.md「行尾的純文字」那一條;0.1.0-beta.168 BL-754 / BL-787):字級 = 這一列說明的字級、顏色 = 弱化色,
+    // 第一行行尾裝字的那一層(row-suffix.spec.md「行尾的純文字」那一條;0.1.0-beta.168 BL-754 / BL-787):字級 = 這一列說明的字級(沒有說明的列不掛 = 跟名字一樣大)、顏色 = 弱化色,
     // 都靠繼承給 —— 沒寫字級 / 顏色的元素跟著它,自帶的照它自己,直接傳的圖示不改顏色(LINE_END_ICON_COLOR)。停用的列照停用字色(disabledParts)。
     // 直接傳的字自己成一個盒(字高 = 自己的行高,對格子置中),元素包 contents 不成盒;字若也不成盒,會改對名字那一級的基線、往下掉 1px。
     // 排進 ItemContent 的那一條由 ItemContent 自己包(同一份 descriptionTextClass)
-    const lineEndTextClass = cn(LINE_END_ICON_COLOR, descriptionTextClass(readingMode, sizeKey === 'lg' ? 'lg' : 'md'))
+    const lineEndTextClass = cn(LINE_END_ICON_COLOR, description && descriptionTextClass(readingMode, sizeKey === 'lg' ? 'lg' : 'md'))
     const lineEndText = (node: React.ReactNode): React.ReactNode => {
       if (!hasSlotContent(node)) return node
       // 合成的行尾(DropdownMenuItem 把 `tag` 與 `badge` 合成 `<>{tag}{badge}</>`)逐一判:字那一段成盒、元素那一段不成盒
