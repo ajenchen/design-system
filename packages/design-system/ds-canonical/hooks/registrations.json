@@ -270,7 +270,7 @@
             "kind": "hook",
             "hook": "check_consumer_app_invariants.sh",
             "runtime": "bash",
-            "outputMode": "governance-context-or-block"
+            "outputMode": "blocking"
           },
           {
             "kind": "hook",

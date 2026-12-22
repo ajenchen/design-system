@@ -314,8 +314,7 @@ R3_P8_RE='\b[a-z][a-z-]*-\[(#[0-9a-fA-F]{3,8}|rgb|rgba|hsl|hsla)[(]?|\btext-\[[0
 R3_P8_MSG="  - 硬寫色值/字級/shadow 繞過 DS token(bg-[#hex] / text-[14px] / shadow-md)→ 改 semantic color token / text-body 等 typography token / shadow-[var(--elevation-N)](per ui-development.md「Tailwind 5 條核心」rule 3)\n"
 # C32 疊放層級:只擋「自己排到整頁那一層」(2026-12-22,BL-732;user 原話「第四題可以照你建議，但消費者要有足夠的客製化空間」)。
 # C33 動畫時間:只擋「DS 沒有的時長」(同一天、同一則原話;跟 C32 走同一支函式、同一次啟動)。
-# C34 改到 DS 元件裡面:選擇器選到的那個元素是 DS 畫的、不是產品寫的(BL-844)。目前只提醒:「要寫一句理由才放行」使用者還沒回覆。
-R3_REACH_BLOCKS=0 # 0 = 寫入當下提醒、結束碼 0,整庫重播不出聲(重播把任何訊息都算違規);1 = 兩邊都擋。使用者同意後只改這個數字。
+# C34 改到 DS 元件裡面:選擇器選到的那個元素是 DS 畫的、不是產品寫的 → 寫一句理由才放行(BL-844;user 2026-12-22 對這一題回「照你建議」)。
 # 局部疊放、浮層裡面的疊放、DS 出貨的時長、產品自己的元素與放進元件裡的內容都放行。判法住 lint-ds-internal-imports.mjs 的
 # findLayerMotionIssues(.tsx / .ts / .css 同一支);時長的允許值從已安裝的 DS 現讀。片段看不到外層容器,留給整檔重播判。
 R3_LM_RE='z-\[?(2[1-9]|[3-9][0-9]|[0-9]{3,})|z-?[iI]ndex|duration-\[?[0-9.]|(^|[^a-zA-Z0-9-])[0-9.]*[0-9]m?s([^a-zA-Z0-9]|$)'
@@ -358,9 +357,7 @@ _r3_layer_motion() {
     VIOLATIONS="${VIOLATIONS}  - 動畫時間不是 DS 的值($motion)→ 改成 duration-[var(--motion-duration-overlay)](小東西出現 / 換樣子)、--motion-duration-disclosure(原地展開收合)或 --motion-duration-surface(大面板);CSS 與 style 直接寫 var(--motion-duration-…)。三個都不合用 → 在那一行或上一行寫註解 @motion-allow: <為什麼要這個時間>(motion.spec.md「產品怎麼寫動效」)\n"
   fi
   if [ -n "$reach" ]; then
-    reach="  - 選到 DS 元件裡面、不是你寫的元素($reach)→ DS 升級換了結構,這條會不聲不響失效。自由改的是:你自己寫的元素、放進元件裡的東西、掛 className 的那一層。三選一:(a) 元件有對應的參數就用參數;(b) 把 class 掛到上面那三種之一;(c) 沒有參數又真的需要 → 在那一行或上一行照抄這句再填:@ds-inside-allow: 要把<哪裡>改成<什麼>,DS 沒有這個參數(token-system.spec.md「產品可以改到 DS 元件的哪裡」)\n"
-    if [ "$R3_REACH_BLOCKS" = 1 ]; then VIOLATIONS="${VIOLATIONS}$reach"
-    elif [ "${GOVERNANCE_STATIC_REPLAY:-0}" != 1 ]; then printf '提醒(這次寫入不擋):\n%b' "$reach" >"$_CAPTURE_DIR/notice"; fi
+    VIOLATIONS="${VIOLATIONS}  - 選到 DS 元件裡面、不是你寫的元素($reach)→ 可以改,要寫一句理由:DS 升級換了結構,這種樣式會不聲不響失效,升級時就照理由逐條檢查。先看能不能不選進去:(a) 元件有對應的參數就用參數;(b) 掛在你自己寫的元素、放進元件裡的東西、或元件的 className(外距、位置、排列;寬有參數就用參數)上,這三種自由改、不用理由。都不行 → 在那一行或上一行寫註解 @ds-inside-allow: 要把<哪裡>改成<什麼>,DS 沒有這個參數(角括號換成你的內容;空白、照抄沒填、只寫「暫時」「設計需要」不算。token-system.spec.md「產品可以改到 DS 元件的哪裡」)\n"
   fi
 }
 # .css(2026-12-19,BL-713):產品樣式表只跑 Pattern 8 —— @apply 那一行原樣判,原生 font-size 寫死的值經 lib/_css_utility_view.sh
@@ -1805,11 +1802,4 @@ for _rule in r1_no_ds_catalog r2_story_baseline r3_ds_primitive_misuse r4_app_st
       ;;
   esac
 done
-# 只提醒的規則(C34)把話留在 notice;沒有別的違規擋下這次寫入才送出,包成 context 模型才讀得到。
-[ -s "$_CAPTURE_DIR/notice" ] || exit 0
-jq -cn --arg event "${HOOK_EVENT:-PostToolUse}" --rawfile message "$_CAPTURE_DIR/notice" \
-  '{governanceContext:{hookEventName:$event,message:$message}}' || {
-  printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: notice encoding failed\n' >&2
-  exit 70
-}
 exit 0

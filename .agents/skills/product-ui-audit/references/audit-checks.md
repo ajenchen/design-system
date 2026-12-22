@@ -265,7 +265,7 @@ grep -nE '<(div|span)[^>]*onClick=' {target}
 | (圖示尺寸) | 產品自組的列與執行期算出的圖示尺寸,有沒有跟著列的大小走;寫死的數字是不是 DS 有的尺寸(15、18 這種夾在中間的不是) | `item-anatomy.spec.md`「asChild pattern 的責任」、`uiSize.spec.md`「Icon 尺寸 Tier」 |
 | (只有顏色) | 狀態只靠顏色分:顏色來自變數、style 或包裝元件的點與底色,旁邊有沒有字(固定寫法的色點由 lint:imports 擋) | `badge.spec.md`「禁止事項」、`avatar.spec.md` 狀態點的形狀 |
 | (自組列) | 自己拼的「頭像+名字+操作」列,包括點了才換底色、頭像不在最前面的(滑過變色、頭像在最前面的由 lint:imports 擋) | `item-anatomy.spec.md`「第一層(設計)」與列尾移除 |
-| (改到 DS 裡面) | 選擇器選到 DS 元件自己畫的元素(`.orders [role=columnheader]`、`<Avatar className="[&>div]:…">`):有參數就改用參數,沒有參數就寫一句理由(寫入當下只提醒、不擋) | `token-system.spec.md`「產品可以改到 DS 元件的哪裡」 |
+| (改到 DS 裡面) | 選擇器選到 DS 元件自己畫的元素(`.orders [role=columnheader]`、`<Avatar className="[&>div]:…">`):有參數就改用參數,沒有參數就寫一句理由(看得出來的由檢查擋)。這裡看檢查認不出的:從外面用標籤名選(`.card td`)、執行時用程式改樣式 | `token-system.spec.md`「產品可以改到 DS 元件的哪裡」 |
 | (範例內容) | 範例有沒有用真的業務內容;範例檔裡兩個以上的 `Option A` 一類佔位字,寫在標籤裡、`label` / `title` 這類欄位或字串清單裡的由 lint:imports 擋;用樣板字串一次產生好幾個、從別檔匯入、換了名字的佔位(測試一、範例資料)由這裡看 | 七條工作原則第 4 條:用真的業務情境 |
 | (抄進來的程式) | 從別處抄來、檔頭沒寫授權的程式碼,要問出處(檔頭寫 GPL 的由 lint:imports 擋) | 只收不要求公開原始碼的授權(MIT、Apache、BSD 等) |
 

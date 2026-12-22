@@ -1144,7 +1144,7 @@
         "bucket": "SHIP_AS_IS",
         "matcher": "Write|Edit|MultiEdit",
         "runtime": "bash",
-        "outputMode": "governance-context-or-block",
+        "outputMode": "blocking",
         "inputContract": "event-v1",
         "transcriptRequirement": "none"
       },
@@ -1341,7 +1341,7 @@
       "sourceHook": "check_consumer_app_invariants.sh",
       "interpreter": "bash",
       "matcher": "Write|Edit|MultiEdit",
-      "outputMode": "governance-context-or-block",
+      "outputMode": "blocking",
       "inputContract": "event-v1",
       "transcriptRequirement": "none",
       "pathSuffixes": [

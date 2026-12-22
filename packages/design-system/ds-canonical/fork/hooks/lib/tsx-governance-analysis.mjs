@@ -136,7 +136,7 @@ if (consumer) {
     if (!durations.length) throw new Error('DS 動畫時長讀不到')
     const owner = elementOwner(extra[0], source, process.env.R3_DS_SRC, loadProjectParser)
     const issues = findLayerMotionIssues(extra[0], source, loadProjectParser, { durations, owner })
-    await new Promise(resolve => process.stdout.write(issues.map(i => [i.kind, i.line, i.kind === 'ds-inside' ? owner.describe(i.detail) || '-' : i.detail, i.text].join('\t') + '\n').join('') || 'clean', resolve))
+    await new Promise(resolve => process.stdout.write(issues.map(i => [i.kind, i.line, i.kind === 'ds-inside' ? [owner.describe(i.detail), i.weak && `寫的「${i.weak.replace(/[\t\\]/g, ' ').slice(0, 30)}」看不出改什麼,不算理由`].filter(Boolean).join(';') || '-' : i.detail, i.text].join('\t') + '\n').join('') || 'clean', resolve))
     process.exit(0)
   }
   if (mode === 'consumer-separator') {

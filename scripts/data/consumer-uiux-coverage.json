@@ -1294,7 +1294,7 @@
         {
           "kind": "hook",
           "ref": "check_consumer_app_invariants.sh## C34",
-          "note": ".orders [role=columnheader] { … }、<Avatar className=\"[&>div]:…\">:選到的元素是 DS 畫的 → 寫入當下提醒,不擋;寫了理由就不提醒(BL-844,要不要擋等使用者回覆)",
+          "note": ".orders [role=columnheader] { … }、<Avatar className=\"[&>div]:…\">:選到的元素是 DS 畫的 → 擋;在那一行或上一行寫一句具體理由就放行(BL-844)",
           "covers": [
             "*"
           ]

@@ -86,6 +86,20 @@ function layerMotionReasons(comment) {
   })
 }
 
+/** Does a `@ds-inside-allow` reason say what this place changes? The example copied without filling it in, filler words and repeated characters
+ *  do not (token-system.spec.md「產品可以改到 DS 元件的哪裡」). Counts what is left: one Chinese character = 1, one Latin word = 3, 6 is enough. */
+const REASON_FILLER = new RegExp([
+  'DS\\s*(?:元件)?\\s*(?:沒有|缺)(?:提供|這個|對應的)*參數(?:可以用|可用)?',
+  '(?:設計師|設計稿|設計圖|設計|使用者|客戶|主管|產品|業務|畫面|樣式|特殊)(?:上)?(?:的)?(?:需要|需求|要求|規定)?',
+  '暫時|臨時|目前|先這樣|這樣|之後|以後|再(?:改|說|處理|調整)|沒辦法|不得已|必須|必要|需要|需求|因為|所以|理由|原因|如題|同上|見上|好看|美觀|漂亮|客製化?|覆寫|調整|修正|修復|問題',
+  '\\b(?:todo|fixme|tbd|hack|temp|temporary|temporarily|now|later|legacy|workaround|custom|customi[sz]ed?|styles?|styling|override|overrides|needed?|needs|required?|because|design|designer|reason|why|allow|allowed|fix|ok|none|test|just|only|must|have|it|is|as|be|for|by|the|an?|to|of|on|in|this|that|we|n/?a)\\b',
+].join('|'), 'gi')
+function saysWhatChanges(reason) {
+  if (/<(?:哪裡|什麼|改什麼)[^<>]*>/.test(reason)) return false
+  const left = new Set(reason.replace(REASON_FILLER, ' ').toLowerCase().match(/\p{Script=Han}|[a-z][\w-]*/gu) ?? [])
+  return [...left].reduce((sum, unit) => sum + (/^[a-z]/.test(unit) ? 3 : 1), 0) >= 6
+}
+
 // Read real comment tokens only. A string, template, or JSX text is never a permit.
 // Only the matched reasons are reported to consumers.
 function uiExemptions(ts, source) {
@@ -1049,18 +1063,16 @@ export function findLayerMotionIssues(file, content, loadParser, { durations, ow
   const issues = [], seen = new Set()
   const lines = content.split('\n')
   // The reason sits on the same line, in the comment right above, or right above the element or the CSS rule. Only a real comment with a reason counts.
-  const permits = new Set()
+  const permits = new Set(), vague = new Map()
+  const permit = (kind, line, reason) => { if (kind === 'ds-inside' && !saysWhatChanges(reason)) vague.set(`${kind}:${line}`, reason); else permits.add(`${kind}:${line}`) }
   const comment = n => /^\s*(?:\/\/|\{?\s*\/\*|\*)/.test(lines[n - 1] ?? '')
-  const allowed = (kind, ...at) => at.some(line => {
-    if (permits.has(`${kind}:${line}`)) return true
-    for (let up = line - 1; comment(up); up--) if (permits.has(`${kind}:${up}`)) return true
-    return false
-  })
+  const beside = (kept, kind, at) => at.flatMap(line => { const keys = [`${kind}:${line}`]; for (let up = line - 1; comment(up); up--) keys.push(`${kind}:${up}`); return keys }).find(key => kept.has(key))
   const report = (kind, line, text, detail, ...near) => {
     const key = `${kind}:${line}:${text}`
-    if (seen.has(key) || allowed(kind, line, ...near)) return
+    if (seen.has(key) || beside(permits, kind, [line, ...near])) return
     seen.add(key)
-    issues.push({ kind, line, text, detail })
+    const weak = vague.get(beside(vague, kind, [line, ...near]))
+    issues.push({ kind, line, text, detail, ...(weak === undefined ? {} : { weak }) })
   }
   const motion = (times, line, text, ...near) => {
     for (const time of times) if (time > 1 && !durations.includes(time)) report('motion', line, text, `${time}ms`, ...near)
@@ -1069,7 +1081,7 @@ export function findLayerMotionIssues(file, content, loadParser, { durations, ow
     // 註解認得字串:產品樣式檔的 `@source '../src/**/*.tsx'` 不是註解開頭,它後面的樣式照樣要看(BL-817 同族)
     for (const [start, end] of commentRanges(content, { kind: 'css' })) {
       const c = content.slice(start, end), first = content.slice(0, start).split('\n').length
-      for (const m of layerMotionReasons(c)) for (let line = m.line; line <= c.split('\n').length; line++) permits.add(`${m.kind}:${first + line - 1}`)
+      for (const m of layerMotionReasons(c)) for (let line = m.line; line <= c.split('\n').length; line++) permit(m.kind, first + line - 1, m.reason)
     }
     const code = maskComments(content, { kind: 'css' })
     const lineAt = offset => content.slice(0, offset).split('\n').length
@@ -1113,7 +1125,7 @@ export function findLayerMotionIssues(file, content, loadParser, { durations, ow
   const ts = loadParser()
   const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, /x$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
   if (source.parseDiagnostics.length) return [] // compilation reports syntax errors
-  for (const m of uiExemptions(ts, source)) if (m.colon && m.reason) permits.add(`${m.kind.replace('-allow', '')}:${m.line}`)
+  for (const m of uiExemptions(ts, source)) if (m.colon && m.reason) permit(m.kind.replace('-allow', ''), m.line, m.reason)
   const lineOf = n => source.getLineAndCharacterOfPosition(n.getStart(source)).line + 1
   const consts = new Map(), uses = new Map(), claimed = new Set()
   const opening = n => ts.isJsxElement(n) ? n.openingElement : ts.isJsxSelfClosingElement(n) ? n : null
