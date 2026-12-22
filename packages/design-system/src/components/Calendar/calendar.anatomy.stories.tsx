@@ -1,6 +1,7 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
 // @anatomy-rationale:
 //   SizeMatrix N/A — Calendar 是看事件的頁面畫布(月 / 週 / 日 / 議程四種檢視),沒有 size 參數(密度只經 token 影響,calendar.spec.md「Anatomy N/A rationale」)。
+import { Fragment } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { Calendar, type CalendarEvent, type CalendarEventDetail } from './calendar'
@@ -113,7 +114,10 @@ export const Overview: Story = {
         <ExampleSection title="參數速查" paragraph>
           <TutorialList>
             {OVERVIEW_PROPS.map(([prop, note]) => (
-              <li key={prop}><code>{prop}</code> {note}</li>
+              <li key={prop}>
+                {/* 一個名稱一段 code:名稱不斷行,連著寫會凸出 320 寬的右欄 */}
+                {prop.split(' / ').map((name, i) => <Fragment key={name}>{i > 0 && ' / '}<code>{name}</code></Fragment>)} {note}
+              </li>
             ))}
           </TutorialList>
         </ExampleSection>
