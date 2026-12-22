@@ -5,7 +5,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { Pagination } from './pagination'
 import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 type InspectorArgs = {
@@ -25,12 +24,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleSection title="分頁列" description="頁碼與前後箭頭用 sm 按鈕。一般頁碼用 text，目前頁用 secondary，最小寬度等於按鈕高度。showTotal 顯示資料範圍，pageSizeOptions 提供每頁筆數選單。">
-      {/* 說明講的是完整形態:容器窄了會先收起每頁筆數選單(pagination.spec.md「窄容器階梯」第 1 階),手機寬留住放得下的寬、橫向捲 */}
-      <WideFigure aria-label="分頁列完整形態">
-        <div className="min-w-[40rem]">
-          <Pagination total={240} defaultPage={5} showTotal pageSizeOptions={[10, 20, 50]} />
-        </div>
-      </WideFigure>
+      <Pagination total={240} defaultPage={5} showTotal pageSizeOptions={[10, 20, 50]} />
     </ExampleSection>
   ),
 }
