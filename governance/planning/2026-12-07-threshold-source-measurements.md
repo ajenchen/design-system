@@ -167,7 +167,7 @@ offsetLeft / offsetWidth − 次像素值,最大:0.5px
 
 等待與重試:
 
-- `sidebar-standalone-collapse` 的 `TAB_PERSIST_MS`:提示規格寫明在 600ms 後仍要開著(`tooltip.spec.md`「鍵盤聚焦帶來的捲動」)。
+- `sidebar-standalone-collapse` 的 `TAB_PERSIST_MS`:要大於元件判定聚焦捲動結束的 150 毫秒,也要大於對照組在 300 毫秒補派的那一次捲動,才看得到它又被關掉(修之前聚焦後約 15 毫秒就關);取 600 毫秒,是後者的兩倍(數字讀自程式,位置是 AI 推導)。
 - `ds-source-harness` 的 `WAIT_CAP_MS`:等版面靜止實量 772 次,中位數 161 毫秒、最慢 307 毫秒(機器負載 20 以上,4 核);上限取 10000 毫秒。等到就往下走,所以不會變慢(倍數是 AI 推導)。
 - `story-demo-focus` 的 `SETTLED_TIMEOUT_MS`:打開並等到靜止實量 1208 則,最慢 10.7 秒(機器負載 20 以上);上限 60000 毫秒(倍數是 AI 推導)。
 - `launch-browser` 的 `PENDING_TIMER_HORIZON_MS`:元件的滑過延遲最長 700 毫秒,不該等的計時器最短 2500 毫秒(檔案檢視器閒置收工具列);門檻 2000 毫秒在兩者之間(位置是 AI 推導)。

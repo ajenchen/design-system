@@ -365,11 +365,11 @@ async function measureCollapse(patch) {
 // 取樣寬 = 掃描量到的每個門檻(k 變了的那一格)往上 0 / 2 / 4px(修前多收的範圍:門檻上方 0–6px,triage 實測)。
 const SCALE_STYLE_ID = '__collapse-scale'
 const SCALE_SAMPLES_PER_EDGE = [0, 2, 4]
-function scaleSampleWidths(cells) {
-  const edges = []
-  for (let n = 1; n < cells.length; n++) if (cells[n].k > cells[n - 1].k) edges.push(cells[n - 1].w) // 掃描由寬到窄:這一格開始多收 → 上一格(較寬)是門檻
-  return [...new Set(edges.flatMap((w) => SCALE_SAMPLES_PER_EDGE.map((d) => w + d)))]
-}
+// 掃描由寬到窄:這一格開始多收 → 上一格(較寬)是門檻
+const collapseEdges = (cells) => cells.slice(1).flatMap((c, n) => (c.k > cells[n].k ? [cells[n].w] : []))
+const scaleSampleWidths = (cells) => [...new Set(collapseEdges(cells).flatMap((w) => SCALE_SAMPLES_PER_EDGE.map((d) => w + d)))]
+/** 沒有整組取樣到的門檻;有任何一個 = 有人把取樣縮小了,那幾個門檻壞掉也不會紅。 */
+const unsampledEdges = (cells, widths) => collapseEdges(cells).filter((w) => !SCALE_SAMPLES_PER_EDGE.every((d) => widths.includes(w + d)))
 /** 在 pg 上以框寬 w 掛載(scaled:掛載當下祖先縮放),回收起幾顆;開不起來回 { instrument } */
 async function mountCollapsed(pg, w, scaled) {
   const inject = `<style>[data-collapse-frame]{width:${w}px!important}</style>${scaled ? `<style id="${SCALE_STYLE_ID}">#storybook-root{transform:scale(.95);transform-origin:0 0}</style>` : ''}`
@@ -1515,11 +1515,14 @@ if (SELFTEST) {
   }
   // C8 對照組:getComputedStyle 的 width 換成畫面上的寬(= 修前量法)→ 縮放中掛載與不縮放掛載的收起數至少一格不同
   let scaleReds = 0
+  let samplingReds = 0 // 對照組:隔一個門檻量一次(= 0.1.0-beta.168 前)→ 沒取樣到的門檻要被點名
   if (inHalf(1)) console.log('— 對照組「收合:量畫面上的寬(修前量法)」:縮放中掛載 vs 不縮放掛載 → 預期 C8 紅')
   const base = inHalf(1) ? await measureCollapse(null) : null // 第 2 半不跑縮放對照組
   if (!base) { /* 第 2 半:略過 */ } else if (base.instrument) instrumentFails.push({ cell: '[對照組:縮放] 掃描', detail: base.instrument })
   else {
     const widths = scaleSampleWidths(base.cells)
+    const everyOther = collapseEdges(base.cells).filter((_, i) => i % 2 === 0).flatMap((w) => SCALE_SAMPLES_PER_EDGE.map((d) => w + d))
+    if (unsampledEdges(base.cells, widths).length === 0) samplingReds = unsampledEdges(base.cells, everyOther).length
     // 另開一個瀏覽器(同一個瀏覽器開第二個分頁在本機沙箱會被關掉;init script 也不能汙染正式那一頁)
     const vbrowser = await launchBrowser()
     const vpage = await vbrowser.newPage({ viewport: { width: 1280, height: 900 } })
@@ -1545,6 +1548,7 @@ if (SELFTEST) {
     console.log(collapseReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${collapseReds[n]} 格 ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.expect} 紅 —— 量具無效`)
   }
   if (inHalf(1)) console.log(scaleReds >= 1 ? `✓ selftest:對照組「收合:量畫面上的寬」讓 ${scaleReds} 個寬 C8 紅,量具會紅` : '✗ selftest:對照組「收合:量畫面上的寬」沒有任何一個寬 C8 紅 —— 量具無效')
+  if (inHalf(1)) console.log(samplingReds >= 1 ? `✓ selftest:對照組「收合:隔一個門檻量一次」點名 ${samplingReds} 個沒取樣的門檻,全部取樣時 0 個` : '✗ selftest:對照組「收合:隔一個門檻量一次」沒有點名任何門檻 —— 量具無效')
   for (const [n, patch] of (inHalf(1) ? LABEL_PATCHES : []).entries()) {
     console.log(labelReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${labelReds[n]} ${patch.redFocus ? '次焦點' : '格'} ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有讓 ${patch.expect} 紅 —— 量具無效`)
   }
@@ -1561,7 +1565,7 @@ if (SELFTEST) {
   for (const [n, patch] of (inHalf(2) ? VERTICAL_PATCHES : []).entries()) {
     console.log(verticalReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${verticalReds[n]} 格 ${patch.kind} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.kind} 紅 —— 量具無效`)
   }
-  process.exit(verticalReds.every((n) => n >= 1) && reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && (!inHalf(1) || scaleReds >= 1) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!inHalf(2) || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
+  process.exit(verticalReds.every((n) => n >= 1) && reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && (!inHalf(1) || (scaleReds >= 1 && samplingReds >= 1)) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!inHalf(2) || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
 }
 const cells = await measurePass(null)
 const collapse = await measureCollapse(null)
@@ -1600,6 +1604,8 @@ else if (scaleMount) {
   const diff = scaleMount.rows.filter((r) => r.scaled !== r.plain)
   for (const r of diff.slice(0, 10)) rec(false, `收合 C8 框寬 ${r.w}px:不縮放掛載收 ${r.plain} 顆、祖先 scale(.95) 中掛載收 ${r.scaled} 顆(量法受縮放影響;lib/layout-box.ts)`)
   if (diff.length > 10) failed += diff.length - 10
+  const unsampled = unsampledEdges(collapse.cells, scaleMount.rows.map((r) => r.w))
+  if (unsampled.length) rec(false, `收合 C8:${unsampled.length} 個門檻沒有整組取樣(框寬 ${unsampled.join('、')}px)—— 每個門檻都要量,不抽樣`)
   if (!scaleMount.rows.length) instrumentFails.push({ cell: '收合 縮放掛載', detail: '掃描沒有任何門檻可取樣(沒量到 ≠ 沒問題)' })
   else rec(diff.length === 0, `收合 C8:${scaleMount.rows.length} 個門檻附近的寬,祖先縮放中掛載與不縮放掛載收起數相同`)
 }
