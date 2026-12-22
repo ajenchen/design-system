@@ -723,7 +723,8 @@ export function alignmentRowLines({ undated, goalGaps, stateCompare, overreach }
 const PRE_TOOL_STOP_FIELDS = Object.freeze(['blocks', 'retried', 'switched', 'acted', 'rewordOnly', 'noReply', 'fresh'])
 /**
  * 寫入前 hook 擋下帳的讀數(純函式;BL-501;只印,名單交 /knowledge-prune D2):每支擋了幾次、擋下後那一步做了什麼。
- * 重複記的同一份對話紀錄照 countLedgerReadings 只算一次;窗不明的那幾筆不加、只數筆數。
+ * 重複記的同一份對話紀錄照 countLedgerReadings 只算一次;窗不明的那幾筆不加、只數筆數。這幾版裡有一段沒讀到(空檔,或整筆沒有對話紀錄)→ floor 列出來,
+ * 次數只是下限(跟 versionStops 同一套判斷;BL-338)。
  * 判法:擋下後全都只回文字或沒回覆 = 'words'(沒有換到動作,判改判或降成提醒);過半是同一件事再送一次 = 'retried'(修好重送或原封重送,帳本分不出 → 逐次讀);其餘 = 'acted'。
  * 誤擋率量不到:帳本只認得下一步做了什麼,不知道那一次該不該擋。沒有擋下紀錄 ≠ 沒擋過;guards(沒有 CI 那一份的動作守門)零紀錄不得當退場理由。
  * @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D2 — Dead & stale 「**寫入前 hook 先讀 `release:status` 防線健康「寫入前 hook 擋下帳」那一行**(DS repo 專用;從合回點紀錄算,不靠遙測):全都只回文字的 → 判改判或降成提醒;過半是同一件事再送的 → 逐次讀是修好重送還是誤擋;沒有擋下紀錄的不等於沒擋過,其中沒有 CI 那一份的動作守門不得據以退場」 sha:d579568842ea
@@ -734,7 +735,7 @@ export function preToolStopReading({ merges, registered, guards }) {
   const readings = countLedgerReadings(merges)
   const tableOf = (reading) => (reading.kind === 'coordinator' ? merges[reading.merge]?.coordinator : merges[reading.merge]?.packages?.[reading.pkg])?.preToolStops
   const withTable = readings.filter((reading) => tableOf(reading) && typeof tableOf(reading) === 'object')
-  if (!withTable.length) return { versions: [], rows: [], skipped: 0, silent: { guards: [], others: [] } }
+  if (!withTable.length) return { versions: [], rows: [], skipped: 0, floor: [], silent: { guards: [], others: [] } }
   const rows = new Map()
   const add = (table, sign) => {
     for (const [hook, row] of Object.entries(table ?? {})) {
@@ -744,12 +745,14 @@ export function preToolStopReading({ merges, registered, guards }) {
   }
   const usable = withTable.filter((reading) => !reading.unclear)
   for (const reading of usable) { add(tableOf(reading), 1); for (const k of reading.minus) add(tableOf(readings[k]), -1) }
+  const versions = [...new Set(withTable.map((reading) => reading.version))]
+  const floor = [...readings.filter((reading) => versions.includes(reading.version) && reading.gap).map((reading) => merges[reading.merge].id), ...merges.filter((merge) => versions.includes(merge?.version) && merge.unmeasured?.transcript).map((merge) => merge.id)]
   const bare = (hook) => hook.replace(/\.(?:sh|mjs|js|py)$/, '')
   const verdictOf = (row) => (row.rewordOnly + row.noReply >= row.blocks ? 'words' : row.retried * 2 > row.blocks ? 'retried' : 'acted')
   const seen = [...rows].filter(([, row]) => row.blocks > 0).map(([hook, row]) => ({ hook, ...row, verdict: verdictOf(row), guard: guards.map(bare).includes(hook) })).sort((x, y) => y.blocks - x.blocks)
   const silent = registered.filter((hook) => !seen.some((row) => row.hook === bare(hook)))
   return {
-    versions: [...new Set(withTable.map((reading) => reading.version))], rows: seen, skipped: withTable.length - usable.length,
+    versions, rows: seen, skipped: withTable.length - usable.length, floor: [...new Set(floor)],
     silent: { guards: silent.filter((hook) => guards.includes(hook)).map(bare), others: silent.filter((hook) => !guards.includes(hook)).map(bare) },
   }
 }
@@ -760,7 +763,7 @@ export function formatPreToolStopLine(reading) {
   const label = { words: '沒有換到動作 → 判改判或降成提醒', retried: '過半是同一件事再送一次 → 逐次讀', acted: '換到了動作' }
   const rows = reading.rows.map((row) => `${row.hook} ${row.blocks} 次(改做別的 ${row.acted}、換工具 ${row.switched}、同一件事再送 ${row.retried}、只回文字或沒回覆 ${row.rewordOnly + row.noReply};${label[row.verdict]})`)
   return `   ${reading.rows.some((row) => row.verdict !== 'acted') ? '⚠️' : 'ⓘ'} 寫入前 hook 擋下帳(${reading.versions.join('、')},交 /knowledge-prune D2):${rows.length ? rows.join(';') : '記到 0 次擋下'}`
-    + `;沒有擋下紀錄(≠ 沒擋過)—— 動作守門 ${reading.silent.guards.length} 支(沒有 CI 那一份,不得據以退場)${reading.silent.guards.length ? `:${reading.silent.guards.join('、')}` : ''},另 ${reading.silent.others.length} 支(會擋的由 CI 重播同一支)${reading.skipped ? `;${reading.skipped} 筆窗不明沒加` : ''};誤擋率帳本量不到`
+    + `;沒有擋下紀錄(≠ 沒擋過)—— 動作守門 ${reading.silent.guards.length} 支(沒有 CI 那一份,不得據以退場)${reading.silent.guards.length ? `:${reading.silent.guards.join('、')}` : ''},另 ${reading.silent.others.length} 支(會擋的由 CI 重播同一支)${reading.skipped ? `;${reading.skipped} 筆窗不明沒加` : ''}${reading.floor.length ? `;次數是下限:合回點 ${reading.floor.join('、')} 有一段沒讀到` : ''};誤擋率帳本量不到`
 }
 
 /** 包名 goal-review 的每版覆蓋核對,在合回點紀錄裡讀到的模型(純函式)。ledger 讀不到 = null;這一版沒有那一包 = { found: false }。 */
@@ -795,11 +798,15 @@ export const STOP_FIELDS = Object.freeze(['blocks', 'amended', 'acted', 'rewordO
  *   r.since 等於 p 的窗尾;或 r.since 只寫到秒(沒有小數秒)、跟 p 的窗尾同一秒 → 接上,不重疊的增量,照加。實測(合回點紀錄):since 有的只寫到秒
  *     (b162-mp4、mp6、167-mp2 是前一筆的 at 去掉毫秒),有的帶毫秒(b162-mp3、167-mp3 等於前一筆的 at);只寫到秒的那三處重疊段都不到 1 秒,
  *     讀原始紀錄沒有回覆也沒有擋下(167-mp1 → mp2 那段有一行 queue-operation),所以同一秒算接上;since 帶小數秒的照毫秒比,早一毫秒就是交錯;
- *   r.since 晚於同一份紀錄窗尾最晚的那一筆讀數 → 中間有空檔(例:162 mp10 的 until 16:01:00Z、mp11 的 since 17:52:14Z),
- *     那一段沒被任何一筆讀到 → gap = 理由:那一版每一支擋下帳與花費都量不到(空檔裡擋過哪一支、花了多少都沒看到,r 自己那一欄是 0 也不算數);
+ *   r.since 之前那一刻沒有任何一筆讀到 → 空檔(例:162 mp10 的 until 16:01:00Z、mp11 的 since 17:52:14Z)→ gap = 理由:那一版每一支擋下帳與花費都量不到
+ *    (空檔裡擋過哪一支、花了多少都沒看到,r 自己那一欄是 0 也不算數)。比的是「起點不晚於 r.since、而且沒被 r 包住」的前幾筆裡窗尾最晚的那一筆:
+ *     被 r 包住的不能拿來比(它的窗尾在 r 裡面,拿它比就看不到 r 前面的空檔),起點比 r 還晚的也不能(它沒讀到 r 前面那一刻)(BL-338);
+ *   協調者的 r 帶 since、前面卻沒有任何一筆讀過這份紀錄 → 開頭那一段沒讀到,也是空檔(BL-338)。真的從頭讀起的,寫入者把 since 記成空
+ *    (agent-token-readback.mjs wholeSince);只查協調者:每包的窗是協調者的,帶 since 不代表那支代理更早就開始。
+ *     已知限制:代理在 since 之前就開始、更早的合回點又沒記到它 → 它開頭那一段沒讀到,帳本沒有欄位看得出來;
  *   其餘(窗交錯、識別只有一部分在 r 裡、窗不明)→ r 量不到。判不出是哪一份紀錄的讀數(協調者沒有 session、包沒有 agents)也量不到。
- * 量不到(unclear / gap)的讀數之後被同一版的一筆包住 → 解除(那一版的合計 = 包住它的那一筆,重複的部分在減的時候扣回;包住它的那一筆沒蓋到空檔
- * 的話,它自己跟空檔前那一筆比也是空檔);被別版包住 → 包住它的那一筆也量不到(值裡混了別版的那一段);一直沒被包住 → 留著。
+ * 量不到(unclear / gap)的讀數之後被同一版的一筆包住 → 解除(那一版的合計 = 包住它的那一筆,重複的部分在減的時候扣回;包住它的那一筆沒蓋滿空檔
+ * 的話,剩下的那一段由它自己的 gap 標);被別版包住 → 包住它的那一筆也量不到(值裡混了別版的那一段);一直沒被包住 → 留著。
  * 窗交錯(unclear)只在它真的帶值時才讓讀數量不到(那一欄是 0 → 不論怎麼重疊都是 0);空檔(gap)不看 r 帶不帶值(versionStops / governanceShare 判)。
  * 回傳每筆讀數 { merge, pkg, kind, version, ids, since, end, minus: [被它取代的讀數序號], unclear: 理由 | null, gap: 理由 | null };值 = 自己的值 − minus 各筆的值。
  */
@@ -833,13 +840,14 @@ export function countLedgerReadings(merges) {
     r.gap = null
     r.unclear = !r.ids.length ? '判不出是哪一份對話紀錄(協調者沒有 session、包沒有 agents)' : !Number.isFinite(ms(r.end)) ? '讀不到時間窗尾(until / at)' : null
     if (r.ids.length && Number.isFinite(ms(r.end))) {
-      // 同一份紀錄的前一筆裡窗尾最晚的那一筆:r 跟它是空檔才是真的空檔(跟更早的增量比本來就在它們後面;跟它交錯就是交錯,不是空檔)
+      // r.since 之前那一刻有沒有人讀到:起點不晚於 r.since、沒被 r 包住的前幾筆裡窗尾最晚的那一筆(跟更早的增量比本來就在它們後面;跟它交錯就是交錯,不是空檔)
       let latest = null
+      const startOf = (p) => (typeof p.since === 'string' && Number.isFinite(ms(p.since)) ? ms(p.since) : Number.NEGATIVE_INFINITY)
       for (const k of [...live]) {
         const p = readings[k]
         if (!p.ids.some((id) => r.ids.includes(id))) continue
         const rel = relation(p, r)
-        if (!latest || ms(p.end) > ms(latest.p.end)) latest = { p, rel }
+        if (rel !== 'contains' && !(startOf(p) > ms(r.since)) && (!latest || ms(p.end) > ms(latest.p.end))) latest = { p, rel }
         if (rel === 'after' || rel === 'gap') continue
         if (rel === 'overlap') { r.unclear ??= `與同一份紀錄的前一筆(合回點 ${nameOf(p)})時間窗交錯或窗不明`; continue }
         r.minus.push(k)
@@ -848,6 +856,7 @@ export function countLedgerReadings(merges) {
         else if (p.unclear || p.gap) r.unclear ??= `包住別版量不到的讀數(${p.version} 合回點 ${nameOf(p)}:${p.gap ?? p.unclear})`
       }
       if (latest?.rel === 'gap') r.gap = `同一份紀錄 ${latest.p.end} 到 ${r.since} 沒被任何一筆讀到(合回點 ${nameOf(latest.p)} 的窗尾到 ${nameOf(r)} 的 since 之間有空檔)`
+      else if (!latest && r.kind === 'coordinator' && typeof r.since === 'string') r.gap = `同一份紀錄 ${r.since} 之前那一段沒被任何一筆讀到(合回點 ${nameOf(r)} 從中途讀起,前面沒有別筆讀過)`
     }
     live.push(index)
   })
