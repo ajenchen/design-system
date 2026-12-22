@@ -178,7 +178,7 @@ export const REACT19_TEMPLATE = Object.freeze({ dir: join(REPO_ROOT, 'apps/templ
  * `--react19-strict`(2026-12-22,BL-666):同一支閘改在**使用端開發模式**下跑 —— React 19 開發版 + 每個 createRoot 外面包 `<StrictMode>`。
  * 為什麼:React 19 的 StrictMode 掛載時會「拔掉再掛回 ref、effect 清掉再跑一次」,錨點、量尺寸、焦點歸還這類靠 ref / effect 記東西的元件只在這裡壞
  *(BL-277、BL-665 都是使用端先看到);DS 鎖檔 React 18 的正式模式永遠量不到。Storybook 是正式建置,掛了 StrictMode 也不會重放,所以只能在這條車道量。
- * 怎麼跑:任何用 `bundleDsHarness` + `createRoot` 的瀏覽器閘加這個旗標就換過去,閘自己不用改;哪幾支在 CI 也跑這一趟、哪幾支不跑,見下面 REACT19_STRICT_LANE。
+ * 怎麼跑:任何用 `bundleDsHarness` + `createRoot` 的瀏覽器閘加這個旗標就換過去,閘自己不用改;哪幾支在 CI 也跑這一趟、哪幾支不跑與理由 = scripts/gates/static/ds-range-latest-root.mjs RANGE_LATEST_LANE 的 `strict` 那一格。
  * 有沒有真的換過去由 mountHarness 在頁面上量(React ≥ 19、探針的 ref 掛了 2 次),不成立 = 儀器失效,不會安靜地量回 React 18。
  */
 export const REACT19_STRICT = process.argv.includes('--react19-strict')

@@ -34,7 +34,8 @@
  *     不跑任何套件的安裝腳本(harness 打包只讀檔)。供應鏈閘照常(與 scripts/lib/governance-dependency-bootstrap.mjs 的 NPM 步驟同一組):
  *     `npm audit signatures`(registry 簽章 / attestation,失敗 = 紅)與 `npm audit --audit-level=high`(弱點,失敗 = 紅)都在這棵樹上跑。
  *   - 印出關鍵套件解析到的版本(Radix popover / popper / dismissable-layer、floating-ui)與鎖檔版本對照,寫進 --out/range-latest-versions.json。
- *   - `--run`:造好後在這棵樹上跑 RANGE_LATEST_LANE 的每支閘(`--root=<這棵樹>`),一支紅 = 整條紅。
+ *   - `--run`:造好後在這棵樹上跑 RANGE_LATEST_LANE 的每支閘(`--root=<這棵樹>`),一支紅 = 整條紅。標 `strict: true` 的同一棵樹上再跑一趟
+ *     `--react19-strict`(React 開發版 + StrictMode = 使用端開發時的樣子;BL-666,2026-12-22)。
  *     每支 import scripts/lib/ds-source-harness.mjs 的閘都必須在 RANGE_LATEST_LANE 或 NOT_IN_LANE(附理由)—— 新閘沒歸類就紅,
  *     免得「lane 全綠」只是因為新閘根本沒進來;表裡的閘必須認 `--root=`(原始碼呼叫 resolveSourceRoot),不認的在這棵樹上跑 = 量本 repo 的鎖檔版本
  *     (M37:跑了 ≠ 量了那棵樹)。兩項都在安裝之前驗(--check 只驗這兩項、不安裝)。
@@ -63,27 +64,34 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const KEY_PACKAGES = ['@radix-ui/react-popover', '@radix-ui/react-popper', '@radix-ui/react-dismissable-layer', '@floating-ui/dom']
 
 /**
+ * 每一支另有一格 `strict`:在同一棵樹上要不要再跑一趟 `--react19-strict`(使用端開發模式;ds-source-harness.mjs REACT19_STRICT,BL-666)。
+ * `true` = 要:量的東西靠 ref 或掛載時的 effect 記(浮層錨點、點外監聽、焦點歸還、表單掛勾),StrictMode 拔掉再掛回時才會壞。字串 = 不用,寫為什麼。
+ * 沒寫 = 紅。只有這條 lane 跑得到:storybook 是正式建置,掛了 StrictMode 也不重放;NOT_IN_LANE 的那些不認 --root,理由就寫在那裡。
+ */
+const CSS_ONLY = '量的是畫好之後的樣式,同一組 class 重掛一次長得一樣'
+const SERVER_RENDER = 'node 端靜態渲染(react-dom/server),沒有掛載這一步,StrictMode 不重放'
+/**
  * 在範圍內最新依賴的樹上跑的閘(判定;args 是額外參數,`--root=` 由本檔補)。
  * overlay-nested-dismiss 與 inner-click-outside-dismiss 跑「基準 + 版本相依突變」:基準就是一趟完整判定,版本相依突變(nesting-judged-at-click /
  * popover-dropped-press-unguarded,後者 2026-12-05 BL-261)只在延到 click 才判點外的 Radix 上分得出來 —— 鎖檔樹上的完整 selftest 證不到它會紅,這裡證。
  */
 export const RANGE_LATEST_LANE = [
-  { gate: 'calendar-outside-dismiss-invariant.mjs', args: [] },
-  { gate: 'inner-click-outside-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent'] },
-  { gate: 'overlay-cover-anchor-invariant.mjs', args: [] },
-  { gate: 'overlay-placement-invariant.mjs', args: [] },
-  { gate: 'overlay-nested-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent'] },
-  { gate: 'data-table-click-outside-invariant.mjs', args: [] },
-  { gate: 'data-table-panel-reset-clear-invariant.mjs', args: [] },
-  { gate: 'escape-and-focus-contract-invariant.mjs', args: [] },
-  { gate: 'form-validation-contract-invariant.mjs', args: [] },
-  { gate: 'datepicker-range-active-underline-invariant.mjs', args: [] },
-  { gate: 'date-segment-format-invariant.mjs', args: [] },
-  { gate: 'drag-announcement-invariant.mjs', args: [] },
-  { gate: 'field-label-binding-invariant.mjs', args: [] },
-  { gate: 'field-view-font-size-invariant.mjs', args: [] },
-  { gate: 'i18n-en-us-labels-invariant.mjs', args: [] },
-  { gate: 'i18n-labels-override-invariant.mjs', args: [] },
+  { gate: 'calendar-outside-dismiss-invariant.mjs', args: [], strict: true },
+  { gate: 'inner-click-outside-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent'], strict: true },
+  { gate: 'overlay-cover-anchor-invariant.mjs', args: [], strict: true },
+  { gate: 'overlay-placement-invariant.mjs', args: [], strict: true },
+  { gate: 'overlay-nested-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent'], strict: true },
+  { gate: 'data-table-click-outside-invariant.mjs', args: [], strict: true },
+  { gate: 'data-table-panel-reset-clear-invariant.mjs', args: [], strict: true },
+  { gate: 'escape-and-focus-contract-invariant.mjs', args: [], strict: true },
+  { gate: 'form-validation-contract-invariant.mjs', args: [], strict: true },
+  { gate: 'datepicker-range-active-underline-invariant.mjs', args: [], strict: CSS_ONLY },
+  { gate: 'date-segment-format-invariant.mjs', args: [], strict: SERVER_RENDER },
+  { gate: 'drag-announcement-invariant.mjs', args: [], strict: SERVER_RENDER },
+  { gate: 'field-label-binding-invariant.mjs', args: [], strict: SERVER_RENDER },
+  { gate: 'field-view-font-size-invariant.mjs', args: [], strict: CSS_ONLY },
+  { gate: 'i18n-en-us-labels-invariant.mjs', args: [], strict: SERVER_RENDER },
+  { gate: 'i18n-labels-override-invariant.mjs', args: [], strict: '判的是每一句文案換不換得掉;字直接從參數畫出來,不靠 ref 或掛載 effect 記的東西' },
 ]
 /** 用到 ds-source-harness、但不在 lane 裡的檔(理由必填) */
 export const NOT_IN_LANE = {
@@ -104,13 +112,16 @@ export const NOT_IN_LANE = {
 
 /** lane 歸類的問題(空陣列 = 齊全) */
 // 閘住 scripts/ 哪個子資料夾都行(身分 = 檔名;scripts/lib/script-placement.mjs 的 scriptPathsByName)
-export function laneClassificationProblems(byName = scriptPathsByName(REPO_ROOT)) {
+export function laneClassificationProblems(byName = scriptPathsByName(REPO_ROOT), lane = RANGE_LATEST_LANE) {
   const problems = []
+  for (const { gate, strict } of lane) {
+    if (strict !== true && !(typeof strict === 'string' && strict.trim())) problems.push(`${gate} 沒寫 strict:要不要在使用端開發模式(--react19-strict)再跑一趟 —— true 或一句不用的理由`)
+  }
   const harnessUsers = [...byName].filter(([f]) => f.endsWith('.mjs'))
     .filter(([, rel]) => /from '(?:\.\/|(?:\.\.\/)+)lib\/ds-source-harness\.mjs'/.test(readFileSync(join(REPO_ROOT, rel), 'utf8')))
     .map(([f]) => f)
   if (!harnessUsers.length) problems.push('scripts/ 裡找不到任何 import ./lib/ds-source-harness.mjs 的檔 —— 掃描本身壞了')
-  const inLane = new Set(RANGE_LATEST_LANE.map((g) => g.gate))
+  const inLane = new Set(lane.map((g) => g.gate))
   for (const f of harnessUsers) {
     if (!inLane.has(f) && !(f in NOT_IN_LANE)) problems.push(`${f} 用到 ds-source-harness、卻不在 RANGE_LATEST_LANE 也不在 NOT_IN_LANE(新閘要歸類)`)
   }
@@ -207,10 +218,23 @@ export function auditSignaturesSelftest() {
   return problems
 }
 
+/** `strict` 那一格的兩面:現在的表過;拿掉其中一支的 `strict` → 剛好指名那一支 */
+function strictColumnSelftest() {
+  const now = laneClassificationProblems().filter((p) => p.includes('strict'))
+  const dropped = laneClassificationProblems(undefined, RANGE_LATEST_LANE.map((g, i) => (i === 0 ? { gate: g.gate, args: g.args } : g))).filter((p) => p.includes('strict'))
+  return [
+    ...(now.length ? [`現在的表就有沒寫 strict 的:${now.join(' / ')}`] : []),
+    ...(dropped.length === 1 && dropped[0].startsWith(RANGE_LATEST_LANE[0].gate) ? [] : [`拿掉 ${RANGE_LATEST_LANE[0].gate} 的 strict 應該剛好紅那一支,得 ${JSON.stringify(dropped)}`]),
+  ]
+}
+
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
 const isMain = isDirectRun(import.meta.url)
 
 if (isMain && process.argv.includes('--selftest')) {
+  const strictProblems = strictColumnSelftest()
+  if (strictProblems.length) { console.error(`✗ lane 的 strict 欄對照組失敗:\n  - ${strictProblems.join('\n  - ')}`); process.exit(1) }
+  console.log('✓ lane 的 strict 欄:現在的表每支都有寫;拿掉一支 → 指名那一支')
   const problems = auditSignaturesSelftest()
   if (problems.length) { console.error(`✗ npm audit signatures 重試分類的對照組失敗:\n  - ${problems.join('\n  - ')}`); process.exit(1) }
   console.log('✓ npm audit signatures 重試分類:只有拿不到金鑰(EMISSINGSIGNATUREKEY / 取金鑰網路錯)重試一次;簽章不符與其他錯照紅;對照組(什麼錯都重試)會放行簽章不符')
@@ -311,12 +335,13 @@ if (isMain) {
         done({ label, code, secs: Math.round((Date.now() - started) / 1000), text })
       })
     })
-    console.log(`\n── 在這棵樹上跑 ${RANGE_LATEST_LANE.length} 支閘(同時 ${JOBS} 支;每支完整輸出在 ${logDir}) ──`)
+    const runs = [...RANGE_LATEST_LANE, ...RANGE_LATEST_LANE.filter((g) => g.strict === true).map(({ gate }) => ({ gate, args: ['--react19-strict'] }))]
+    console.log(`\n── 在這棵樹上跑 ${RANGE_LATEST_LANE.length} 支閘 + 其中 ${runs.length - RANGE_LATEST_LANE.length} 支的使用端開發模式(--react19-strict)那一趟(同時 ${JOBS} 支;每支完整輸出在 ${logDir}) ──`)
     const results = []
     let next = 0
-    await Promise.all(Array.from({ length: Math.min(JOBS, RANGE_LATEST_LANE.length) }, async () => {
-      for (let i = next++; i < RANGE_LATEST_LANE.length; i = next++) {
-        const r = await runGate(RANGE_LATEST_LANE[i])
+    await Promise.all(Array.from({ length: Math.min(JOBS, runs.length) }, async () => {
+      for (let i = next++; i < runs.length; i = next++) {
+        const r = await runGate(runs[i])
         results.push(r)
         console.log(`  ${r.code === 0 ? '✓' : '✗'} ${r.label}(${r.secs} 秒,結束碼 ${r.code})${r.code === 0 ? '' : `:${verdictLine(r.text).slice(0, 200)}`}`)
       }
@@ -324,9 +349,9 @@ if (isMain) {
     const failed = results.filter((r) => r.code !== 0)
     for (const r of failed) console.log(`\n──── ${r.label} 輸出最後 40 行 ────\n${r.text.split('\n').slice(-40).join('\n')}`)
     if (failed.length) {
-      console.log(`\n✗ 範圍內最新依賴:${failed.length} / ${results.length} 支閘不過(${failed.map((r) => r.label).join(' / ')})—— 消費端照範圍裝到的版本上 DS 的行為不符規格`)
+      console.log(`\n✗ 範圍內最新依賴:${failed.length} / ${results.length} 趟不過(${failed.map((r) => r.label).join(' / ')})—— 消費端照範圍裝到的版本上 DS 的行為不符規格`)
       process.exit(1)
     }
-    console.log(`\n✓ 範圍內最新依賴:${results.length} 支閘全綠(${KEY_PACKAGES.map((n) => `${n.replace('@radix-ui/react-', '')} ${versions[n].rangeLatest}`).join('、')})`)
+    console.log(`\n✓ 範圍內最新依賴:${results.length} 趟全綠(${KEY_PACKAGES.map((n) => `${n.replace('@radix-ui/react-', '')} ${versions[n].rangeLatest}`).join('、')})`)
   }
 }
