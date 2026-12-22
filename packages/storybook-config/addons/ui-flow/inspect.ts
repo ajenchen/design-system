@@ -74,16 +74,21 @@ export function usePrototypeGuard() {
       e.preventDefault()
       e.stopPropagation()
     }
-    // Moving focus to an inspector control blurs the nested window. Menus
-    // treat that as dismissal. Keep element blur and normal replay intact.
-    if (window.frameElement?.hasAttribute('data-uf-node'))
-      window.addEventListener(
-        'blur',
-        (e) => {
-          if (e.target === window && (bus.last(toggle)?.[0] ?? 'off') !== 'off') e.stopImmediatePropagation()
-        },
-        { capture: true, signal: scope.signal },
-      )
+    // Moving focus to the canvas or the inspector blurs the nested page. Menus
+    // treat that as dismissal, and a form that validates on leaving a field
+    // reports an error and reflows, although the reader never left the field.
+    // Moves between two elements carry a relatedTarget and stay intact, and so
+    // does every step of a replay that has not reached its screen yet.
+    if (window.frameElement)
+      for (const name of ['blur', 'focusout'])
+        window.addEventListener(
+          name,
+          (e) => {
+            if ((bus.last(toggle)?.[0] ?? 'off') === 'off' || (e as FocusEvent).relatedTarget) return
+            if (e.target === window || document.querySelector('[data-flow-ready]')) e.stopImmediatePropagation()
+          },
+          { capture: true, signal: scope.signal },
+        )
     for (const name of ['beforeinput', 'submit', 'keydown', 'keyup', 'keypress'])
       window.addEventListener(name, guard, {
         capture: true,

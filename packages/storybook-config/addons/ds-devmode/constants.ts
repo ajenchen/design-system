@@ -50,6 +50,10 @@ export type LayerCommand = {
 export interface Layer {
   key: number
   name: string
+  /** Public design system component that renders this element. */
+  component?: string
+  /** Public component whose own markup, or control, contains it. */
+  within?: string
   tag: string
   box: { width: number; height: number } | null
 }
@@ -65,6 +69,9 @@ export interface LayerContext {
 export interface InspectPayload {
   /** Name from a recorded flow frame. Live-only controls wait for the DOM. */
   recorded?: string
+  /** Same identity as the layer list. Older captures have neither. */
+  component?: string
+  within?: string
   /** Request the matching live layer only for advanced prototype tools. */
   liveState?: 'idle' | 'loading' | 'changed' | 'unavailable'
   guides?: import('./utils/spacing').Guide[]

@@ -4,6 +4,7 @@
  * renders redline overlay.
  */
 import { addons } from 'storybook/preview-api'
+import { componentsReady, identify, loadComponents } from './utils/component'
 import { measureSpec } from './utils/spec'
 import { readSources } from './utils/token-reverse-lookup'
 import { measureSpacing, neighbors } from './utils/spacing'
@@ -295,7 +296,7 @@ function paint(el: Element, peer: Element | null, measures = measureSpacing(el, 
     mode: mode === 'pin' ? 'pin' : 'live',
     label: el.id
       ? '#' + el.id
-      : el.localName + '  ' + Number(r.width.toFixed(2)) + ' × ' + Number(r.height.toFixed(2)),
+      : (identify(el).component ?? el.localName) + '  ' + Number(r.width.toFixed(2)) + ' × ' + Number(r.height.toFixed(2)),
     measures,
   })
 }
@@ -560,6 +561,8 @@ function setMode(next: DevmodeMode) {
     clearSelection()
     return
   }
+  // Load the export map only for an inspector. Measurement never waits for it.
+  if (!componentsReady()) void loadComponents().then(requestRefresh)
   for (const name of guardEvents) document.addEventListener(name, guard, true)
   document.addEventListener('mouseover', onMouseOver, true)
   document.addEventListener('mouseout', onMouseOut, true)

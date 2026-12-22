@@ -21,13 +21,21 @@ function controls(world: HTMLElement, origin: DOMRect, unit: number) {
   }
   const labels = Array.from(
     world.querySelectorAll<HTMLElement>('.uf-summary, .uf-frame h3, .uf-dot, .uf-action'),
-    (el) => ({
-      el,
+    (el) => {
       // Cover both the old and new scale about any label origin, including
       // titles that extend beyond the frame. No style reads during motion.
-      area: bounds(el, el.scrollWidth * maxLabelScale, el.scrollHeight * maxLabelScale),
-      ratio: Number(el.style.scale),
-    }),
+      const area = bounds(el, el.scrollWidth * maxLabelScale, el.scrollHeight * maxLabelScale)
+      if (el.matches('.uf-summary')) {
+        // The caption's box spans the whole track, but it grows from its left
+        // edge and only its text paints. Otherwise a caption dozens of screens
+        // away always counts as approaching and is repainted on every zoom.
+        const parts = Array.from(el.children as HTMLCollectionOf<HTMLElement>)
+        const text = Math.max(0, ...parts.map((part) => part.offsetLeft + part.offsetWidth - el.offsetLeft))
+        area.left = bounds(el).left
+        area.right = area.left + text * maxLabelScale
+      }
+      return { el, area, ratio: Number(el.style.scale) }
+    },
   )
   const arrows = Array.from(world.querySelectorAll('marker'), (el) => ({
     el,

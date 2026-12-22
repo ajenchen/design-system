@@ -206,3 +206,39 @@ test('分支及單欄垂直路線沿畫面側邊進入，不穿過任何播放�
     }
   }
 })
+
+test('單欄同一畫面分出多條支線時，標示各占一列，返回線開關不移動畫面', () => {
+  const names = ['invalid', 'expired', 'denied']
+  const flow = {
+    ...graph,
+    nodes: { ...graph.nodes, ...Object.fromEntries(names.map((id) => [id, { from: 'list', action: id }])) },
+    journeys: [journey, ...names.map((id) => ({ id, branchOf: journey.id, path: ['list', id] }))],
+    links: [
+      { from: 'form', to: 'list', action: '取消', trigger: { name: '取消' } },
+      { from: 'form', to: 'list', action: '儲存', trigger: { name: '儲存' } },
+    ],
+  }
+  const edges = [
+    edit,
+    ...names.map((to) => ({ ...edit, to, action: to })),
+    ...flow.links.map(({ from, to, action }) => ({ ...edit, from, to, action })),
+  ]
+  const draw = (narrow, returns) => scene(flow, { ...legacy, edges }, journey, 260, narrow, returns)
+  const layout = draw(true, true)
+  // 最寬 92px 的標示在縮小時最多放大到 2.35 倍，但總覽不顯示標示。以可讀尺寸的兩行高度核對。
+  const rows = layout.lines.filter((l) => l.kind !== 'go')
+  assert.equal(rows.length, 5)
+  for (const [i, a] of rows.entries())
+    for (const b of rows.slice(i + 1))
+      assert.ok(Math.abs(a.lx - b.lx) >= 92 || Math.abs(a.ly - b.ly) >= 56, a.edge.to + ' 與 ' + b.edge.to + ' 重疊')
+  // 往下移的畫面仍要留出完整的標題列，每列標示也不能壓到下一格。
+  const ordered = [...layout.frames].sort((a, b) => a.y - b.y)
+  ordered.slice(1).forEach((frame, i) => assert.ok(frame.y - ordered[i].y >= layout.h + 156))
+  assert.deepEqual(draw(true, false).frames, layout.frames)
+  for (const line of layout.lines.filter((l) => l.dst.y > l.src.y)) clearTitles(line, layout)
+  // 多欄時，取消和儲存回到同一畫面也不能疊在一起。
+  const wide = draw(false, true).lines
+  for (const [i, a] of wide.entries())
+    for (const b of wide.slice(i + 1))
+      assert.ok(Math.abs(a.lx - b.lx) >= 92 || Math.abs(a.ly - b.ly) >= 56, a.edge.action + ' 與 ' + b.edge.action)
+})

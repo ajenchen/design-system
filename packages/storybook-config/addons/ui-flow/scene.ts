@@ -125,6 +125,9 @@ export function hasReturnPaths(graph: Flow) {
   )
 }
 
+// A wrapped two-line label, its counter-scale at the reading size and a gap.
+const laneHeight = 60
+
 export function scene(
   graph: Flow,
   data: MapData,
@@ -183,6 +186,31 @@ export function scene(
   for (const { link, resume } of links) {
     if (resume || returns) paths.push({ ...link, kind: resume ? 'resume' : 'return' })
   }
+  // One column has a single gutter below each frame. Every extra wire that
+  // leaves the same screen on the same side gets its own row there, and the
+  // frames below move down. Reserve rows for hidden returns as well, so the
+  // toggle never shifts a screen the reader is looking at.
+  const laneOf = new Map<string, number>()
+  const laneKey = (p: { from: string; to: string; kind: Line['kind']; action?: string }) =>
+    JSON.stringify([p.from, p.to, p.kind, p.action])
+  const used = new Map<string, number>()
+  const every = [...paths]
+  if (!returns) for (const { link, resume } of links) if (!resume) every.push({ ...link, kind: 'return' })
+  for (const p of every) {
+    if (p.kind === 'go') continue
+    const side = p.from + (p.kind === 'return' ? '/left' : '/right')
+    const lane = used.get(side) ?? 0
+    used.set(side, lane + 1)
+    laneOf.set(laneKey(p), lane)
+  }
+  if (narrow) {
+    let shift = 0
+    for (const f of [...frames].sort((a, b) => a.y - b.y)) {
+      f.y += shift
+      const rows = Math.max(used.get(f.id + '/left') ?? 0, used.get(f.id + '/right') ?? 0)
+      shift += Math.max(0, rows - 1) * laneHeight
+    }
+  }
   const width = Math.max(...frames.map((f) => f.x + w)) + pad
   const lines: Line[] = []
   for (const p of paths) {
@@ -205,7 +233,7 @@ export function scene(
       const ty = dst.y + h * 0.44
       lx = dst.x + w / 2
       ly = dst.y - 84
-      if (dst.y > src.y + dy + 1) {
+      if (!narrow && dst.y > src.y + dy + 1) {
         // Another branch already occupies the row below this source.
         // Bypass it on the right before crossing in the destination row gap.
         const bypass = src.x + w + 30
@@ -224,7 +252,7 @@ export function scene(
       const ex = right ? dst.x + w : dst.x,
         ey = dst.y + h * 0.58
       lx = src.x + (right ? 0.74 : 0.26) * w
-      ly = src.y + h + 31
+      ly = src.y + h + 31 + laneHeight * (laneOf.get(laneKey(p)) ?? 0)
       path =
         start +
         `L ${sx} ${ly - 14} Q ${sx} ${ly} ${sx + (right ? 12 : -12)} ${ly} ` +
@@ -283,11 +311,15 @@ export function scene(
         ty
     } else {
       const back = src.x > dst.x
+      // Cancel and Save often return to the same screen. Separate their wires
+      // slightly and keep each label clear of the previous one on the line.
+      const lane = laneOf.get(laneKey(p)) ?? 0
       const ty = dst.y + h
-      const tx = dst.x + w * (back ? (src.x - dst.x > dx || src.alternate ? 0.42 : 0.68) : 0.38)
-      ly = src.y + h + 40 + (src.alternate ? 16 : back && src.x - dst.x > dx ? 42 : 0)
+      const tx = dst.x + 14 * lane + w * (back ? (src.x - dst.x > dx || src.alternate ? 0.42 : 0.68) : 0.38)
+      ly = src.y + h + 40 + (src.alternate ? 16 : back && src.x - dst.x > dx ? 42 : 0) + 14 * lane
       lx = src.x + (back ? -gap / 2 : w + gap / 2)
       if (!back) lx = (sx + tx) / 2
+      lx += (gap - 4) * lane
       path =
         start +
         'V ' +

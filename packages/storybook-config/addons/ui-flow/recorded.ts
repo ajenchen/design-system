@@ -165,9 +165,11 @@ export function createRecordedLayers(frame: Frame, initial: InspectPayload) {
       tag,
       rect: { width, height },
       recorded,
+      component,
+      within,
     } = nodes[i].spec
     targets.set(key(i), i)
-    return { key: key(i), tag, name: recorded || tag, box: width || height ? { width, height } : null }
+    return { key: key(i), tag, name: recorded || tag, component, within, box: width || height ? { width, height } : null }
   }
   function adjacent(direction: string) {
     const parent = parents[current]

@@ -5,13 +5,51 @@ export function hitRegions(index: (el: Element) => number): number[][] {
   if (elements.length > 8000) return []
   const rects: number[][] = []
   const ys = new Set([0, innerHeight])
+  // Edges of every box are cell edges, so a cell can only hold two layers
+  // where a shape departs from its box. Probe the corners of those cells only.
+  const shaped: number[][] = []
+  const turned = new Set<Element>()
   for (const el of Array.from(elements)) {
     // Group vector paint into the same icon as component picking. Exact
     // SVG paths are selected in the live document, never inferred from a box.
     if (el instanceof SVGElement && el.ownerSVGElement) continue
     const style = getComputedStyle(el)
     if (style.pointerEvents === 'none' || style.visibility === 'hidden') continue
+    const radii = [
+      style.borderTopLeftRadius,
+      style.borderTopRightRadius,
+      style.borderBottomRightRadius,
+      style.borderBottomLeftRadius,
+    ].flatMap((value) => value.split(' ').map((part) => (part.endsWith('%') ? Infinity : parseFloat(part) || 0)))
+    const radius = Math.max(...radii)
+    const irregular =
+      el instanceof SVGElement ||
+      style.clipPath !== 'none' ||
+      style.perspective !== 'none' ||
+      (style.transform !== 'none' && !/^matrix\(1, 0, 0, 1, /.test(style.transform)) ||
+      style.rotate !== 'none' ||
+      style.scale !== 'none' ||
+      (el.parentElement !== null && turned.has(el.parentElement))
+    if (irregular) turned.add(el)
+    // Generated boxes can extend a touch target beyond the element. They have
+    // no rectangle of their own, only their used offsets.
+    let reach = -1
+    for (const pseudo of ['::before', '::after']) {
+      const extra = getComputedStyle(el, pseudo)
+      if (extra.content === 'none' || extra.content === 'normal' || extra.pointerEvents === 'none') continue
+      const offsets = [extra.left, extra.top, extra.right, extra.bottom].map((value) => -(parseFloat(value) || 0))
+      reach = Math.max(reach, extra.position === 'static' ? 0 : Math.max(0, ...offsets))
+    }
     for (const box of Array.from(el.getClientRects())) {
+      if (irregular || reach >= 0) {
+        const more = Math.max(0, reach)
+        shaped.push([box.left - more, box.top - more, box.right + more, box.bottom + more])
+      } else if (radius) {
+        const w = Math.min(radius, box.width / 2) + 1
+        const h = Math.min(radius, box.height / 2) + 1
+        for (const x of [box.left, box.right - w])
+          for (const y of [box.top, box.bottom - h]) shaped.push([x, y, x + w, y + h])
+      }
       const l = Math.max(0, box.left),
         r = Math.min(innerWidth, box.right)
       const t = Math.max(0, box.top),
@@ -37,8 +75,13 @@ export function hitRegions(index: (el: Element) => number): number[][] {
   let rows: number[][] = []
   const ids = new Map<Element, number>()
   function sample(l: number, t: number, r: number, b: number, depth = 0) {
-    if (budget < 5) return
-    budget -= 5
+    // A box edge may round to a neighbouring pixel, so thin cells stay exact.
+    const plain =
+      Math.min(r - l, b - t) > 3 &&
+      !shaped.some(([left, top, right, bottom]) => left < r && right > l && top < b && bottom > t)
+    const cost = plain ? 1 : 5
+    if (budget < cost) return
+    budget -= cost
     const x = (l + r) / 2,
       y = (t + b) / 2
     // Probe inside the cell. Browser hit testing on a fractional edge
@@ -47,7 +90,9 @@ export function hitRegions(index: (el: Element) => number): number[][] {
       dy = Math.min(1.05, (b - t) / 4)
     const hit = at(x, y)
     const same = (a: number, c: number) => at(a, c) === hit
-    if (!same(l + dx, t + dy) || !same(r - dx, t + dy) || !same(l + dx, b - dy) || !same(r - dx, b - dy)) {
+    if (plain) {
+      if (!hit) return
+    } else if (!same(l + dx, t + dy) || !same(r - dx, t + dy) || !same(l + dx, b - dy) || !same(r - dx, b - dy)) {
       if (depth === 0) mixed.push([l, t, r, b])
       if (depth === 0 || depth >= 5 || Math.max(r - l, b - t) <= 1) return
       if (r - l >= b - t) {
