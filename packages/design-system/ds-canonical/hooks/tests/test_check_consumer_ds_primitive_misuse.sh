@@ -1161,6 +1161,18 @@ run_hook "$PROD_CSS" '.a { isolation: isolate; } .a .b { z-index: 90; transition
 expect_silent "91j. .css 有 isolation 圈住、DS 的時長 → 放行"
 run_hook "$PROD_TSX" '<div className="absolute z-50" />' Edit
 expect_silent "91k. 片段看不到外層容器,留待整檔驗"
+run_hook "$PROD_TSX" 'export const A = ({ open }) => <div style={{ position: "fixed", zIndex: open ? 1000 : 1 }}>x</div>'
+expect_block "91l. style 條件式裡的層級(快篩要讓它進來)" 'zIndex: 1000'
+run_hook "$PROD_CSS" '.a {
+  transition:
+    opacity 0.4s ease;
+}'
+expect_block "91m. .css 換行寫的時長(快篩要讓它進來)" 'opacity 0.4s ease'
+run_hook "$PROD_TSX" 'export const A = () => (
+  /** @layer-allow: 全頁白板要蓋過側欄 */
+  <div className="fixed inset-0 z-[46]">x</div>
+)'
+expect_silent "91n. JSDoc 形式的理由 → 放行"
 
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

@@ -291,7 +291,7 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 | 已經在畫面上的大塊換大小、換位置 | `--motion-duration-surface`(250ms) | `--motion-easing-standard` |
 | 一直重複的:轉圈、閃爍(`infinite`) | 自己定 | 自己定 |
 | 滑過時的底色、字色、外框 | 建議不加過渡,跟 DS 元件一樣瞬間切換(「hover 回饋不做過渡」);要加就用 150ms | — |
-| 上面都不合用,例如定位到訊息後的底色提示要停久一點 | 自己定,在那一行或上一行寫 `@motion-allow: <為什麼要這個時間>`,檢查就放行 | 自己定 |
+| 上面都不合用,例如定位到訊息後的底色提示要停久一點 | 自己定,在那一行、上一行,或整個元素的上一行寫 `@motion-allow: <為什麼要這個時間>`,檢查就放行 | 自己定 |
 
 ```tsx
 // 淡入淡出
@@ -312,7 +312,7 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 
 世界級做法相同:Atlassian 的 [`use-tokens-motion`](https://atlassian.design/components/eslint-plugin-design-system/usage) 要求用時長與曲線 token,不寫死數字;Carbon 的 [motion](https://carbondesignsystem.com/elements/motion/overview/) 讓產品自己做動效,用它的時長與曲線。
 
-閘:`../../../ds-canonical/hooks/check_consumer_app_invariants.sh` 的 C33。允許的時間從已安裝的 `motion.css` 現讀。
+閘:`../../../ds-canonical/hooks/check_consumer_app_invariants.sh` 的 C33。允許的時間從已安裝的 `motion.css` 現讀。看同一個檔裡寫死的時間,含常數與條件式。算出來的值、自訂的 CSS 變數、`el.animate()` 的參數不判。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

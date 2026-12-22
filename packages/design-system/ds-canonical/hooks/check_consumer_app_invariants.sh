@@ -316,7 +316,7 @@ R3_P8_MSG="  - 硬寫色值/字級/shadow 繞過 DS token(bg-[#hex] / text-[14px
 # C33 動畫時間:只擋「DS 沒有的時長」(同一天、同一則原話;跟 C32 走同一支函式、同一次啟動)。
 # 局部疊放、浮層裡面的疊放、DS 出貨的時長都放行。判法住 lint-ds-internal-imports.mjs 的
 # findLayerMotionIssues(.tsx / .ts / .css 同一支);時長的允許值從已安裝的 DS 現讀。片段看不到外層容器,留給整檔重播判。
-R3_LM_RE='z-\[?(2[1-9]|[3-9][0-9]|[0-9]{3,})|z-?[iI]ndex[^0-9a-zA-Z]{1,6}(2[1-9]|[3-9][0-9]|[0-9]{3,})|duration-\[?[0-9.]|(transition|animat)[^;]*[0-9]m?s'
+R3_LM_RE='z-\[?(2[1-9]|[3-9][0-9]|[0-9]{3,})|z-?[iI]ndex|duration-\[?[0-9.]|(^|[^a-zA-Z0-9-])[0-9.]*[0-9]m?s([^a-zA-Z0-9]|$)'
 _r3_layer_motion() {
   if [ "$TOOL" != Write ] && [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != runner-v1 ]; then return; fi
   grep -qE "$R3_LM_RE" <<<"$JSX_RULE_MASKED" || return 0
@@ -343,10 +343,10 @@ _r3_layer_motion() {
     esac
   done <<<"$result"
   if [ -n "$page" ]; then
-    VIOLATIONS="${VIOLATIONS}  - 這一層會跟整頁比高低($page)→ 三選一:(a) 只在同一塊內容裡疊 → 外層容器加 isolate,裡面幾層、多大的數字都行(或直接用 20 以內);(b) 要蓋住整頁 → 放進 DS 的 Popover / Dialog / Sheet / DropdownMenu / Coachmark,裡面內容自由;(c) 真的要自己蓋整頁 → 在那一行或上一行寫註解 @layer-allow: <蓋住什麼、為什麼 DS 浮層不合用>(elevation.spec.md「產品怎麼寫疊放」)\n"
+    VIOLATIONS="${VIOLATIONS}  - 這一層會跟整頁比高低($page)→ 三選一:(a) 只在同一塊內容裡疊 → 外層容器加 isolate,裡面幾層、多大的數字都行(或直接用 20 以內);(b) 要蓋住整頁 → 放進 DS 的 Popover / Dialog / Sheet / DropdownMenu / HoverCard / Coachmark,裡面內容自由;(c) 真的要自己蓋整頁 → 在那一行或上一行寫註解 @layer-allow: <蓋住什麼、為什麼 DS 浮層不合用>(elevation.spec.md「產品怎麼寫疊放」)\n"
   fi
   if [ -n "$own" ]; then
-    VIOLATIONS="${VIOLATIONS}  - 改了 DS 浮層自己的層級($own)→ 拿掉這個 z,DS 已經排好;一定要改 → 在那一行或上一行寫註解 @layer-allow: <要蓋過什麼、為什麼>(elevation.spec.md「產品怎麼寫疊放」)\n"
+    VIOLATIONS="${VIOLATIONS}  - 改了 DS 浮層自己的層級($own)→ 拿掉這個 z,DS 已經排好;從你自己寫的更高一層打開、拿掉會被蓋住 → 留著,在那一行或上一行寫註解 @layer-allow: <要蓋過什麼、為什麼>(elevation.spec.md「產品怎麼寫疊放」)\n"
   fi
   if [ -n "$motion" ]; then
     VIOLATIONS="${VIOLATIONS}  - 動畫時間不是 DS 的值($motion)→ 改成 duration-[var(--motion-duration-overlay)](小東西出現 / 換樣子)、--motion-duration-disclosure(原地展開收合)或 --motion-duration-surface(大面板);CSS 與 style 直接寫 var(--motion-duration-…)。三個都不合用 → 在那一行或上一行寫註解 @motion-allow: <為什麼要這個時間>(motion.spec.md「產品怎麼寫動效」)\n"

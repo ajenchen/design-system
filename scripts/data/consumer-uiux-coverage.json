@@ -354,7 +354,7 @@
         {
           "kind": "hook",
           "ref": "check_consumer_app_invariants.sh## C32",
-          "note": "z-50 / z-[…] / zIndex / z-index:沒有 isolate 圈住又超過 20 → 擋,有理由放行(BL-732)",
+          "note": "z-50 / z-[…] / zIndex / z-index:外層沒有自成疊放的容器又超過 20 → 擋,有理由放行(BL-732)",
           "covers": [
             "*"
           ]
@@ -369,8 +369,8 @@
       ],
       "gaps": [
         {
-          "what": "用變數或程式算出來的 z 值看不出多大,不判",
-          "reason": "靜態讀不到執行期的值;真實產品 2026-12-22 掃到 0 處",
+          "what": "算出來的 z 值、另一支函式回傳的 class、el.style.zIndex 不判",
+          "reason": "只看同一個檔裡寫死的值,讀不到執行期的值;真實產品 2026-12-22 掃 el.style.zIndex 0 處",
           "defended": "partial",
           "screenProbe": "\\bz-\\[var\\(|\\bzIndex:\\s*[a-zA-Z]"
         }
@@ -1146,6 +1146,12 @@
           "reason": "要不要停看移動幅度,字面判不出來;淡入淡出照播是對的",
           "defended": "partial",
           "screenProbe": "\\btransition-(?:all|transform)\\b|\\banimate-(?!spin|pulse)"
+        },
+        {
+          "what": "算出來的動畫時間、自訂的 CSS 變數、el.animate() 的參數不判",
+          "reason": "只看同一個檔裡寫死的值;真實產品 2026-12-22 掃 el.animate() 與自訂時長變數 0 處",
+          "defended": "partial",
+          "screenProbe": "\\.animate\\(|--[\\w-]*duration[\\w-]*:"
         }
       ],
       "screenProbe": "\\b(?:duration|ease|delay)-(?:\\d|\\[)|\\banimate-|\\btransition\\b"

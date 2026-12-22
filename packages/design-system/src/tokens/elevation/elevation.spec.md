@@ -231,7 +231,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 | 浮在頁面上、在所有浮層底下:自己的懸浮按鈕、固定工具列 | `fixed` 或 `sticky`,配 20 以內的值 |
 | 蓋住整頁:選單、面板、對話框、教學 | 放進 `Popover`、`Dialog`、`Sheet`、`DropdownMenu`、`HoverCard`、`Coachmark`。裡面的內容和疊放完全自由,只有它在整頁排第幾層由 DS 管 |
 | 拖曳時跟著指標的影像 | dnd-kit 的 `<DragOverlay>`,用它的預設值 `999`(上表第 10 列) |
-| 上面都不合用,真的要自己蓋整頁,例如全頁編輯器 | 照上表挑一個值,在那一行或上一行寫 `@layer-allow: <蓋住什麼、為什麼 DS 浮層不合用>`,檢查就放行 |
+| 上面都不合用,真的要自己蓋整頁,例如全頁編輯器 | 照上表挑一個值,在那一行、上一行,或整個元素的上一行寫 `@layer-allow: <蓋住什麼、為什麼 DS 浮層不合用>`,檢查就放行 |
 
 ```tsx
 // 同一塊裡自由疊:外面有 isolate,99 只在這張卡裡比大小
@@ -247,11 +247,12 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 
 - **`isolate` 為什麼夠用**:它讓裡面的數字只在裡面比大小,再大也蓋不到外面的選單。外層已經是 `fixed`、`sticky` 或有自己的 z 值時,效果相同,不用再加。
 - **經 portal 掛出去的不算在容器裡**:`createPortal` 的內容會離開外層,照「蓋住整頁」那一列。
-- **別改 DS 浮層自己的層級**:`<PopoverContent className="z-[70]">` 會打亂整頁的順序。一定要改就寫 `@layer-allow:` 理由。
+- **別改 DS 浮層自己的層級**:`<PopoverContent className="z-[70]">` 會打亂整頁的順序。只有從自己寫的更高一層打開、不改會被蓋住時才改,並寫 `@layer-allow:` 理由。
+- **拆到別的檔的元件**:檢查一次只看一個檔,看不到外層的 `isolate`。在那個元件自己的最外層加 `isolate`。最外層是 `DialogBody`、`SheetBody`、`PopoverBody` 這類浮層零件就不用加。
 
 世界級做法相近:Atlassian 的 [`no-global-z-index`](https://atlassian.design/components/eslint-plugin-design-system/usage) 不准寫 10 以上,全頁的順序交給浮層元件;MUI 的 [z-index 表](https://mui.com/material-ui/customization/z-index/) 也把整頁的層級集中在一處。本 DS 比 Atlassian 寬:有 `isolate` 就不限數字,寫了理由也放行。
 
-閘:`../../../ds-canonical/hooks/check_consumer_app_invariants.sh` 的 C32(寫入當下與 `npm run governance:check` 同一支)。只看寫死的數字;用變數算出來的值不判。
+閘:`../../../ds-canonical/hooks/check_consumer_app_invariants.sh` 的 C32(寫入當下與 `npm run governance:check` 同一支)。看同一個檔裡寫死的數字,含常數與條件式。算出來的值、另一支函式回傳的 class、`el.style.zIndex = …` 不判。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

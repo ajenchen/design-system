@@ -3574,7 +3574,7 @@ test('consumer layers and durations stay free until they compete with the whole 
   t('動效理由','a.tsx',x('<div className="duration-700" /* @motion-allow: 底色提示要停得夠久 */ />'),'')
   t('字串說明','a.tsx',x('<p>duration-700 z-50</p>'),'')
   t('css','a.css','.a { position: fixed; z-index: 50; }\n.b { z-index: 10 }','layer:z-index: 50')
-  t('css isolate','a.css','.b { isolation: isolate }\n.b .c { z-index: 90 }\n.b__d { z-index: 90 }\n.b{ &:hover { z-index: 90 } }\n.e .c{z-index:90}','layer:z-index: 90')
+  t('css isolate','a.css','.b { isolation: isolate }\n.b .c { z-index: 90 }\n.b__d { z-index: 90 }\n.b{ &:hover { z-index: 90 } }\n.e .c{z-index:90}','layer:z-index: 90|layer:z-index: 90')
   t('css 理由','a.css','.a {\n /* @layer-allow: 蓋住狀態列 */\n z-index: 50; }',''); t('css apply','a.css','.a { @apply fixed z-50 duration-300; }','layer:z-50|motion:duration-300')
   t('css 時長','a.css','.a { transition: opacity .15s, width .3s ease; animation: blink 1.06s steps(1) infinite; }\n@keyframes x { to { z-index: 99 } }\n.c{animation-duration: 1s}','motion:transition: opacity .15s, width .3s ease|motion:animation-duration: 1s')
   t('任意屬性','a.tsx',x('<div className="absolute [z-index:50] [transition:opacity_300ms]"/>'),'layer:[z-index:50]|motion:[transition:opacity_300ms]')
@@ -3585,6 +3585,44 @@ test('consumer layers and durations stay free until they compete with the whole 
   t('理由兩行','a.tsx','export function A(){ return (\n // @layer-allow: 全頁編輯器\n // 要蓋過側欄\n <div className="fixed z-50"/>)}','')
   t('理由在 JSX 子層','a.tsx',x('<section>\n{/* @layer-allow: 全頁編輯器 */}\n<div className="fixed z-50"/></section>'),'')
   t('網址裡的字不算理由','a.tsx',x('<div title="http://a @layer-allow: x" className="fixed z-50"/>'),'layer:z-50')
+  // 規格核對找到的寫法(BL-732):規格說可以自由做的要放行,寫死的值不管怎麼寫都要判。
+  const free = [
+    ['浮層零件拆檔', 'a.tsx', x('<DialogBody><div className="relative"><i className="absolute z-50"/></div></DialogBody>')],
+    ['SheetBody 與 PopoverBody', 'a.tsx', x('<><SheetBody><i className="z-30"/></SheetBody><PopoverBody><i className="z-50"/></PopoverBody></>')],
+    ['Coachmark 的內容', 'a.tsx', x('<Coachmark open title="看板" description={<span className="relative block"><i className="absolute z-50"/></span>}><Button/></Coachmark>')],
+    ['css 外層 sticky', 'a.css', '.bar { position: sticky; top: 0; }\n.bar .badge { z-index: 30; }'],
+    ['css 外層合寫', 'a.css', '.card, .tile { isolation: isolate; }\n.card .x, .tile > .y { z-index: 40; }'],
+    ['css 外層帶狀態', 'a.css', '.card { isolation: isolate; }\n.card.open .x { z-index: 40; }\n.card__badge { z-index: 40; }'],
+    ['css 巢狀', 'a.css', '.card, .tile { isolation: isolate; & > .x { z-index: 40; } }'],
+    ['style 一直重複', 'a.tsx', x('<i style={{ animationName: "blink", animationDuration: "1.2s", animationIterationCount: "infinite" }}/>')],
+    ['class 一直重複', 'a.tsx', x('<i className="animate-[blink_1.2s_linear_infinite] duration-1000"/>')],
+    ['JSDoc 理由', 'a.tsx', 'export const A = () => (\n  /** @layer-allow: 全頁白板要蓋過側欄 */\n  <div className="fixed z-[46]"/>\n)'],
+    ['理由在註解第二行', 'a.tsx', 'export const A = () => (\n  /*\n   * @layer-allow: 全頁白板\n   * 要蓋過側欄\n   */\n  <div className="fixed z-[46]"/>\n)'],
+    ['css 理由在註解第二行', 'a.css', '.a {\n  /*\n   * @layer-allow: 蓋住狀態列\n   */\n  z-index: 50; }'],
+    ['css 理由在整條規則上面', 'a.css', '/* @motion-allow: 提示要看得清楚 */\n.a {\n  color: red;\n  transition: opacity 400ms;\n}'],
+    ['render 函式畫在 isolate 裡', 'a.tsx', 'export function A({ rows }){ const badge = r => <b className="absolute z-[100]">{r.n}</b>\n return <div className="isolate">{rows.map(badge)}</div> }'],
+    ['不是 class 的字串', 'a.ts', "export const PRESETS = [{ id: 'duration-30' }]; track('filter', 'duration-60')"],
+    ['變數是時長、數字是延遲', 'a.css', '.a { transition: opacity var(--motion-duration-overlay) var(--motion-easing-enter) 400ms; }'],
+    ['減少動態', 'a.css', '* { transition-duration: 1ms !important; animation-duration: 0.01ms !important; }'],
+  ]
+  for (const [name, file, content] of free) t(name, file, content, '')
+  const written = [
+    ['style 條件式', 'a.tsx', x('<div style={{ position: "fixed", zIndex: open ? 1000 : 1 }}/>'), 'layer:zIndex: 1000'],
+    ['style 字串', 'a.tsx', x('<div style={{ zIndex: "1000" }}/>'), 'layer:zIndex: 1000'],
+    ['style 常數', 'a.tsx', 'const S = { mask: { position: "fixed", zIndex: 9999 } } as const\n' + x('<div style={S.mask}/>'), 'layer:zIndex: 9999'],
+    ['匯出的 style', 'a.ts', "export const mask = { position: 'fixed', inset: 0, zIndex: 9999 } as const", 'layer:zIndex: 9999'],
+    ['匯出的局部 style', 'a.ts', "export const mark = { position: 'absolute', zIndex: 9999 }", ''],
+    ['transition 條件式', 'a.tsx', x('<div style={{ transition: open ? "opacity 400ms" : "none" }}/>'), 'motion:transition: opacity 400ms'],
+    ['transition 樣板', 'a.tsx', x('<div style={{ transition: `opacity 400ms ${ease}` }}/>'), 'motion:transition: opacity 400ms ?'],
+    ['opacity-100 不成容器', 'a.tsx', x('<div className="relative opacity-100"><i className="absolute z-50"/></div>'), 'layer:z-50'],
+    ['css 名字開頭相同', 'a.css', '.app { isolation: isolate; }\n.app-mask { position: fixed; z-index: 999; }', 'layer:z-index: 999'],
+    ['css 同一個元素', 'a.css', '.card { isolation: isolate; }\n.card.open { z-index: 90; }', 'layer:z-index: 90'],
+    ['css 旁邊的元素', 'a.css', '.card { isolation: isolate; }\n.card + .x { z-index: 90; }', 'layer:z-index: 90'],
+    ['css 只有一半在容器裡', 'a.css', '.card { isolation: isolate; }\n.card .x, .other { z-index: 40; }', 'layer:z-index: 40'],
+    ['Coachmark 指著的元素不算內容', 'a.tsx', x('<Coachmark open title="看板"><i className="absolute z-50"/></Coachmark>'), 'layer:z-50'],
+    ['空的 JSDoc 理由', 'a.tsx', 'export const A = () => (\n  /** @layer-allow: */\n  <div className="fixed z-[46]"/>\n)', 'layer:z-[46]'],
+  ]
+  for (const [name, file, content, want] of written) t(name, file, content, want)
   t('理由隔一行不算','a.tsx','export function A(){ return (<section>\n{/* @layer-allow: 全頁編輯器 */}\n<p/>\n<div className="fixed z-50"/></section>)}','layer:z-50')
 })
 
