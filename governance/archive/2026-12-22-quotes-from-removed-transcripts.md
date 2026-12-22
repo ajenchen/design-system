@@ -1,7 +1,7 @@
 # 移除逐字輸出前抽出的原話
 
-2026-12-22 移除 9 份審查時的逐字輸出(約 11.2 MB,沒有程式讀)。全文在 git 紀錄:`git show 1d5267d86:<下面的檔名>`。
-這裡收的是**只剩在那 9 份裡**的句子,逐字抄出、沒有改字。抽法:前文提到 user 的中文引文,跟其餘追蹤的文字檔逐句比對後,留下別處沒有的。英文原話與跨行的引號可能漏抽,要找就看上面的全文。
+2026-12-22 移除 9 份審查時的逐字輸出(約 11.2 MB,沒有程式讀)。全文在 git 紀錄:`git show v0.1.0-beta.167:<下面的檔名>`(行號相同)。
+這裡收的是**只剩在那 9 份裡**的句子,逐字抄出、沒有改字。抽法:前文提到 user 的中文引文,跟其餘追蹤的文字檔逐句比對後,留下別處沒有的。2026-12-22 規格核對後重抽一次:改看整列與前兩列有沒有提到 user,同一列用「+」「vs」或頓號串接的每一句都比,補上第一次漏的句子。英文原話仍可能漏抽,要找就看上面的全文。
 
 ## 讀起來是 user 原話的
 
@@ -67,9 +67,43 @@
   - 出處:`governance/planning/2026-05-18-phaseB-codex-reply.md:19`;前文:## User 原話(verbatim,本 session)
 - 「我以後在每個 session 都希望你是這樣跟他合作的,你自己會有一版,他也會有,最後你負責比稿,取優點去缺點然後再給出一個最佳方案,各方面的協作都是這樣,你不只是一個守門員,我就是要有 2nd opinion 的機制來監督」「以確保產出品質是有保障且完全不打折且要完美且要符合世界級的設計且要符合我們一致的設計語言和 SSOT 為前提,**不以省工為前提**」」
   - 出處:`governance/planning/2026-05-18-phaseB-codex-reply.md:2836`;前文:49
+- 「之前他媽都在偷懶?」
+  - 出處:`.claude/logs/deep-audit-2026-06-05/codex-B2-select.txt:158`;前文:**2026-05-30 anchor(user verbatim 質問
+- 「避免下次再度偏移」
+  - 出處:`.claude/logs/deep-audit-2026-06-05/codex-B2-select.txt:2299`;前文:PeoplePicker SSOT drift guard(2026-05-15 user verbatim
+- 「圖二/圖三 同 180px 不同 length 不同 visible — 跟 user 一開始抓的問題一模一樣」
+  - 出處:`.claude/logs/deep-audit-2026-06-05/codex-B2-select.txt:4021`;前文:(前一列)比稿 consensus,user verbatim
+- 「tag 應該要判斷所在空間最多可以呈現幾個tag(包括＋n)去自動判斷何時要變成+n」
+  - 出處:`.claude/logs/deep-audit-2026-06-05/codex-B2-select.txt:4071`;前文:(前一列)2026-05-18 F2 sync(per user verbatim「modifying 修好 PeoplePicker stack 後改壞 Combobox tag display」 +
+- 「修了一百次還沒好」
+  - 出處:`.claude/logs/deep-audit-2026-06-05/codex-B2-select.txt:4739`;前文:(前一列)比稿 consensus,user verbatim
+- 「白癡 被 codex 牽著走」
+  - 出處:`.claude/logs/deep-audit-2026-06-05/codex-B5-field.txt:59`;前文:**Issue 8 cell border**(2026-05-10):… → user
+- 「決策ㄧ照你建議做」
+  - 出處:`.claude/logs/deep-audit-2026-06-05/codex-B7-feedback.txt:11472`;前文:2026-05-23 deep-audit Phase A.4 Decision 1(user verbatim
+- 「**這應該在 infra 要強迫你們整合彼此結論之前有此 mindset**,避免你完全被 codex 的錯誤解法牽著走」
+  - 出處:`governance/planning/2026-05-18-phaseB-codex-reply.md:2794`;前文:**Why**:user verbatim「你跟 codex 都要各自驗證過…」+「你是可以跟 codex 辯論的…」+(這兩句別處還有)
+- 「"這個怎麼做世界級或是比幾個版本,給我幾個方案"這句話我很常說,但其實不是要你執行這個 skill」
+  - 出處:`governance/planning/2026-05-18-phaseB-codex-reply.md:2980`;前文:User corrected twice: 1. 第一次:
+- 「"比幾個版本" 可能也太籠統」
+  - 出處:`governance/planning/2026-05-18-phaseB-codex-reply.md:2981`;前文:User corrected twice: 2. 第二次(同 session 後):
+- 「為啥這裡不能是下個 session」
+  - 出處:`governance/planning/2026-05-18-phaseB-codex-reply.md:1598`;前文:2026-05-13 本 session:… → user 多次糾正「沒理由不做」
+- 「擔憂是什麼」
+  - 出處:`governance/planning/2026-05-18-phaseB-codex-reply.md:1598`;前文:同上一句
+- 「不是只有我說 push 到 main 才真的會 push 到 main 嗎」
+  - 出處:`governance/planning/2026-05-18-phaseB-codex-reply.md:7005`;前文:起因 user verbatim 2026-05-17
+- 「我要 codex 完全深度評估給完整 2nd opinion」
+  - 出處:`governance/planning/2026-05-18-phaseB-codex-reply.md:2887`;前文:2026-05-07 batch updates … **Deep brief 強制**(trigger:
+- 「都自動排程,但你也要自主記起來」
+  - 出處:`governance/planning/2026-05-18-phaseB-codex-reply.md:2900`;前文:**Brief queue 自主追蹤**(trigger:
 
 ## 轉述、片段或 AI 的描述
 
+- 「逐個 click 滿 6」(`.claude/logs/deep-audit-2026-06-05/codex-B2-select.txt:3555`;前文寫「user 抓」)
+- 「取消全選→再全選」(`.claude/logs/deep-audit-2026-06-05/codex-B2-select.txt:3555`;前文寫「user 抓」)
+- 「全選 vs 逐個勾 result 不同」(`.claude/logs/deep-audit-2026-06-05/codex-B2-select.txt:3569`;前文寫「user 抓」)
+- 「圖一 tabs 圖示混用」(`.claude/logs/deep-audit-2026-06-05/codex-B6-radix-recent.txt:1692`;前文寫「user 抓」)
 - 「icon-only Button icon 都用 neutral-9,只有 dismiss 用 45%」(`.claude/logs/deep-audit-2026-06-05/codex-B1-date.txt:491`)
 - 「User 需要看本月會議 / 行程 / 截止日」(`.claude/logs/deep-audit-2026-06-05/codex-B1-date.txt:3824`)
 - 「modifying 修好 PeoplePicker stack 後改壞 Combobox tag display」(`.claude/logs/deep-audit-2026-06-05/codex-B2-select.txt:755`)
@@ -182,6 +216,7 @@ Interim fix 也許還沒完全消除偏移(我猜:10px 仍跨過圓角,只是不
 - 第 9 行:之前同一題的原話(2026-09-03):
 - 第 11 行:最早我提出的問題其實是觸控範圍並沒有涵蓋所有視覺範圍，所以其實只要觸控範圍跟視覺範圍
 - 第 12 行:是對齊的話，此問題就解決了
+- 第 55–56 行:使用者的原始要求是「觸控範圍涵蓋所有視覺範圍」。
 
 ### `codex-brief-2026-05-15-placeholder-overflow.md`
 
@@ -250,5 +285,6 @@ Interim fix 也許還沒完全消除偏移(我猜:10px 仍跨過圓角,只是不
 - 第 47 行:| 同 repo + CODEOWNERS only | User 要 hard isolation(「他們不能改」),local edit 仍可改不接受 |
 - 第 118 行:- Tooling 決策已落地:**vite build --lib(decision A2)** + **npm workspaces(decision B1)** per user 2026-05-22 verbatim「照你建議做」+「我要世界級的」
 - 第 247 行:User 完成上述後回 Claude session 講「Phase 5 開做 / 開做 product-workspace boilerplate」→ Claude 走 pickup contract 生 boilerplate(per handoff doc)。
+- 第 317–324 行:User 在 session 內逐 step 詰問 + 我答對齊 world-class benchmark:「他們完全不能改 DS」「Claude 技能 + 自動化要跟著」「他們也用 Storybook 看成果 + 我的 addons」「他們有共編場景」「無痛升級」「我幫他們建 repo 統一」
 - 第 335 行:4. ✅ Confirm with user 「Phase Y 接續開做」
 - 第 379 行:**Status**: **✅ DONE 2026-05-23 same day**(per user verbatim「做到完美啊」+「該做完的就都做完」trigger撤回 deferred):
