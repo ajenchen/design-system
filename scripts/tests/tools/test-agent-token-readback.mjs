@@ -10,7 +10,7 @@ import { join, resolve } from 'node:path'
 import test from 'node:test'
 import {
   buildMergeEntry, ciHeadVerdict, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, draftBudgetsOf, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
-  backlogIdsOf, capsProblems, mergeStops, summarizeStops, wholeSince, STOP_WITHDRAWAL_RULES, stopOutcomeFor, followUpStillHits, resendJqProgram,
+  backlogIdsOf, capsProblems, mergeStops, summarizeStops, wholeSince, windowProblem, STOP_WITHDRAWAL_RULES, stopOutcomeFor, followUpStillHits, resendJqProgram,
   CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, homeAgnosticText, summarizeContextCost,
   ciCostProblems, collectReceiptTimings, formatMergePointCiCost, readMergePointCiCost, receiptFilesOf,
   backfillFirstFailures, firstFailedSteps, firstFailuresProblems, readFirstFailures,
@@ -87,6 +87,9 @@ test('累加:同一則回覆分好幾行(同 id)只算一次、取最後一行;�
   for (const line of [usageLine('msg_1', '2026-12-07T02:01:00.000Z', [2, 100, 1000, 50]), usageLine('msg_2', '2026-12-07T02:30:00.000Z', [1, 10, 2000, 0])]) fresh.add(parseTranscriptLine(line))
   assert.deepEqual([fresh.result().outside, fresh.result().beforeSince, wholeSince(t0, [fresh.result()])], [1, 0, null])
   assert.equal(wholeSince(null, [fresh.result()]), null, '沒給 --since = 從頭讀')
+  assert.equal(windowProblem({ since: '2026-12-07T02:02:00Z', until: null }), null)
+  assert.match(windowProblem({ since: '2026-12-07T2:02:00Z', until: null }), /--since=2026-12-07T2:02:00Z 不是讀得懂的時間/)
+  assert.match(windowProblem({ since: null, until: '昨天' }), /--until=昨天/)
   for (const agent of [{ beforeSince: 3 }, { error: '讀不到' }]) assert.equal(wholeSince(t0, [fresh.result(), agent]), t0, '每包跟協調者共用 since:有一支代理更早就開始、或讀不到 → 照寫')
 })
 
@@ -1269,6 +1272,10 @@ test('BL-773 量不到也要記:必修數要數字或有理由的量不到;沒�
       assert.equal(/從中途讀起/.test(countLedgerReadings([row])[0].gap ?? ''), partial)
       writeFileSync(ledgerFile, before)
     }
+    // 起點寫錯格式 → 不寫(以前會記成「從頭讀、花費 0」)
+    const typo = cli('--fill=m1', `--session=${sessionFile}`, '--since=2026-12-07T2:02:00Z', '--assign=x1:a')
+    assert.deepEqual([typo.status, readFileSync(ledgerFile, 'utf8') === before], [2, true])
+    assert.match(typo.stderr, /不是讀得懂的時間/)
     const filled = cli('--fill=m1', `--session=${sessionFile}`, '--assign=x1:a')
     assert.equal(filled.status, 0, filled.stderr)
     const [after] = ledger().merges
