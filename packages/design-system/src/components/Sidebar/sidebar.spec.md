@@ -636,7 +636,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 
 這兩顆原是從 shadcn 改寫進來的手刻品(shadcn 原版 [sidebar.tsx#L429](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/sidebar.tsx#L429)),寫死 `aspect-square w-5` + `[&>svg]:size-4` = **16 圖示裝在 20 盒裡**,`inline-action.spec.md` 尺寸表的兩種組合(16 圖示配 18 底色、20 圖示配 22 底色)都不是;同一個元件裡的收合箭頭與 `inlineActions` 早已走 canonical。依 M23(DS 既有 canonical 優先於外部)與 M30(wrapper 必須繼承 primitive,不得平行宣告)改為委派。查證經過(誕生 commit、2026-10-27 的更正、兩套幾何並存的證據)逐字住同一段。
 
-**API 破壞性變更**:`SidebarMenuAction` / `SidebarGroupAction` 從 children 改成 `icon` prop(`icon={MoreVertical}`),並移除 `asChild`(需要 Radix `asChild` 時照 `sidebar.tsx` SidebarGroupLabel 收合箭頭的作法(`Collapsible.Trigger asChild` 包 `ItemInlineActionButton`)從外面包 `Trigger asChild`)。**刻意不留 children 後備** —— M23(f):「『向後相容』不是把新裁示變成可選的理由」。消費端(`work-management` 的 `AppSidebar.tsx`)在升版 PR 裡一併改。
+**API 破壞性變更**:`SidebarMenuAction` / `SidebarGroupAction` 從 children 改成 `icon` prop(`icon={MoreVertical}`),並移除 `asChild`。當選單或浮層的觸發鈕時從外面包:`<DropdownMenuTrigger asChild><SidebarMenuAction icon={MoreVertical} aria-label="…" /></DropdownMenuTrigger>`(`PopoverTrigger` 同);開著時自動維持滑過的底色,不用另外寫(`../../patterns/element-anatomy/inline-action.spec.md`「Overlay trigger canonical」)。**刻意不留 children 後備** —— M23(f):「『向後相容』不是把新裁示變成可選的理由」。消費端(`work-management` 的 `AppSidebar.tsx`)在升版 PR 裡一併改。
 
 **user 核准(2026-09-25,逐字)**:「「側欄按鈕從 20 改成 18」這按照我們的ds設計規則改的，可以通過」。核准的對象是「委派 `ItemInlineActionButton`、懸停底色 20 → 18」這一項可見改動。同一顆 primitive 連帶的兩個結果—— 圖示與底色貼齊右緣後約右移 2px(`SidebarGroupAction` 另貼上緣約上移 2px —— 2026-10-27 查明貼上緣本身就是錯位,修前 md 圖示中線比標題文字高 8px,已改住標題列列尾槽)、按下時多一層較深的底色(`item-anatomy.tsx` `ItemInlineActionButton` 的 `group-active/action:bg-neutral-active`)—— 屬於「按照 ds 設計規則」的同一個來源,**視為一併核准是 AI 推導**,不是 user 逐字。
 

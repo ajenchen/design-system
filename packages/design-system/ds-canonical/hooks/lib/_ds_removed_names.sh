@@ -96,7 +96,7 @@ if kind == 'doc':
     body = re.sub(r'<!--.*?-->', lambda m: blank(m.group(0)), text, flags=re.S)
     bare = body = quoted.sub(lambda m: blank(m.group(0)), body)
 elif file_path.endswith('.css'):
-    # 字串先跳過再認註解:範本的 globals.css 有 @source '…/**/*.tsx',不跳過的話從那裡到下一個註解結尾整段看不到
+    # 字串先跳過再認註解:@source '../src/*.tsx' 的 /* 不是註解開頭,不跳過的話從那裡到下一個註解結尾整段看不到
     body = bare = re.sub(r'''("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|/\*.*?\*/''', lambda m: m.group(1) or blank(m.group(0)), text, flags=re.S)
 else:
     body, bare = strip_script(text)

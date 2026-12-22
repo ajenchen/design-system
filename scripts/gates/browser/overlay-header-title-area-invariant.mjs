@@ -77,6 +77,7 @@ const KIND_NAME = {
   'eyebrow-gap': '小標下緣 → 標題上緣(應 2)',
   'eyebrow-type': '小標字樣(12 / 500 / fg-secondary / 一行)',
   'text-tooltip': '放不下的字有省略號、滑過看全文',
+  'shown-text': '畫面上的字是夾具寫的那一段',
   'one-tooltip': '外面包著停用原因時只出原因那一個提示',
 }
 
@@ -89,6 +90,8 @@ function judgeProbe(p) {
       why: `${p.doubled ? '輸入框把同一段字又掛成描述(讀屏念兩次)、' : ''}${p.expect ? `放不下、${p.ellipsis ? '有' : '沒有'}省略號` : p.quiet ? '放不下但不該出(密碼 / 編輯中)' : '放得下'}、滑過${p.got ? '有' : '沒有'}全文 tooltip(應${p.expect ? '有' : '沒有'})`,
     }
   }
+  // 不印實際的字:紅的時候畫面上的就是該遮住的值
+  if (p.kind === 'shown-text') return { ok: p.shown === p.want, why: p.shown === p.want ? `畫面上是「${p.want}」` : `畫面上不是「${p.want}」,而是另一段 ${p.shown.length} 個字` }
   if (p.kind === 'one-tooltip') {
     return { ok: p.reason && p.others.length === 0, why: `停用原因${p.reason ? '有' : '沒有'}出、同時開的其他提示 ${p.others.length} 個${p.others[0] ? `(「${p.others[0].slice(0, 24)}」)` : ''}(應 0)` }
   }
@@ -215,6 +218,9 @@ const JUDGE_TABLE = [
   ['停用原因與全文同時開(修前 number-input.tsx / link-input.tsx / person-display.tsx / select.tsx / date-picker.tsx)', { kind: 'one-tooltip', reason: true, others: ['NT$ 128,450,000.00'] }, false],
   ['包了停用原因卻一個都沒出', { kind: 'one-tooltip', reason: false, others: [] }, false],
   ['只出停用原因', { kind: 'one-tooltip', reason: true, others: [] }, true],
+  ['純顯示的密碼印出明文(修前 input.tsx)', { kind: 'shown-text', want: '••••••••', shown: 'demo-key-0123456789' }, false],
+  ['純顯示的密碼露出長度', { kind: 'shown-text', want: '••••••••', shown: '•••••••••••••••••••' }, false],
+  ['純顯示的密碼固定八個點', { kind: 'shown-text', want: '••••••••', shown: '••••••••' }, true],
   ['放得下、沒有 tooltip', { kind: 'text-tooltip', expect: false, ellipsis: false, got: false }, true],
 ]
 
@@ -226,7 +232,7 @@ const NARROW = Number(readFileSync(join(ROOT, 'packages/design-system/src/compon
 const TABLE_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_person', 't_url', 't_title']
 const tableConfig = (editable) => ({ size: 'md', editable, cols: TABLE_COLS, rows: 'single', rowCount: 3, colWidth: NARROW, longValues: true, width: 1400 })
 const TOOLTIP_PAGES = [
-  { id: 'design-system-internal-patterns-overlay-surface--header-title-tooltip', min: 37 },
+  { id: 'design-system-internal-patterns-overlay-surface--header-title-tooltip', min: 38 },
   { id: 'design-system-components-datatable-展示--first-line-matrix', name: 'table', cols: TABLE_COLS, cfg: tableConfig(false), min: TABLE_COLS.length },
   { id: 'design-system-components-datatable-展示--first-line-matrix', name: 'table-editable', cols: TABLE_COLS, cfg: tableConfig(true), min: TABLE_COLS.length },
 ]
@@ -239,6 +245,7 @@ function readTexts({ cols }) {
   const clips = (e) => { const cs = getComputedStyle(e); return cs.display !== 'inline' && cs.overflowX !== 'visible' }
   return hosts.filter(([, host]) => host).map(([name, host, expect]) => {
     const mode = host.dataset.expect
+    const want = host.dataset.expectText
     const reason = host.querySelector('[data-reason]')?.dataset.reason
     // 原生輸入框的字不是文字節點:看輸入框自己放不放得下。編輯中與密碼放不下也不出提示(quiet)
     const input = host.querySelector('input:not([type="hidden"])')
@@ -259,7 +266,7 @@ function readTexts({ cols }) {
       while (getComputedStyle(box).display === 'inline') box = box.parentElement
       const cs = getComputedStyle(box)
       return {
-        name, expect, mode, reason, full: t.textContent, fits: r.right <= right + 0.5 && r.left >= left - 0.5,
+        name, expect, mode, reason, want, full: t.textContent, fits: r.right <= right + 0.5 && r.left >= left - 0.5,
         ellipsis: clips(box) && cs.textOverflow === 'ellipsis' && /^(block|inline-block|flow-root|list-item)$/.test(cs.display),
         x: left + Math.min(8, (right - left) / 2), y: r.top + r.height / 2,
       }
@@ -306,6 +313,12 @@ async function runTooltip(page, sv, sabotageCss, pages = TOOLTIP_PAGES) {
       await page.evaluate(([n, cols]) => (cols ? null : document.querySelector(`[data-tooltip-case="${n}"]`)?.scrollIntoView({ block: 'center' })), [name, target.cols])
       const c = (await page.evaluate(readTexts, { cols: target.cols })).find((x) => x.name === name)
       if (c?.full == null) { instrument.push(`${story} / ${name}:找不到看得到的字`); continue }
+      if (c.want) {
+        const p = { kind: 'shown-text', case: name, expect: false, want: c.want, shown: c.full }
+        const j = judgeProbe(p)
+        rows.push({ kind: p.kind, case: name, expect: false, story: target.id, density: 'md', ok: j.ok, why: j.why, label: `${story} / ${name} / ${KIND_NAME[p.kind]}` })
+        if (!j.ok) continue // 字不對,放不放得下就不用談
+      }
       if (c.quiet ? c.fits || c.expect : c.expect === c.fits) { instrument.push(`${story} / ${name}:字${c.fits ? '放得下' : '放不下'},夾具前提不成立`); continue }
       await page.mouse.move(c.x - 1, c.y)
       await page.mouse.move(c.x, c.y, { steps: 2 })

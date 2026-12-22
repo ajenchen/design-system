@@ -46,9 +46,11 @@ try {
   writeFileSync(target, orig)
 }
 
-// 2b) 註解記號在字串裡、違規在後面(BL-817 同族):以前從 'image/*' 一路剝到檔尾的註解結尾,整段看不到
+// 2b) 註解記號在字串裡、違規在後面(BL-817 同族):字串跟違規寫在同一個標籤裡 —— 放在檔頭的話,舊寫法剝到第一個註解結尾就停,吃不到違規
+const openTag = `<div className="${anchor}`
+if (!orig.includes(openTag)) { console.error('✗ 注入 anchor 不存在,test 需更新 anchor:' + openTag); process.exit(1) }
 try {
-  writeFileSync(target, `const accept = 'image/*'\n${orig.replace(anchor, anchor + ' leading-compact')}\n/* 說明 */\n`)
+  writeFileSync(target, orig.replace(openTag, `<div data-accept="image/*" className="${anchor} leading-compact`) + '\n/* 說明 */\n')
   if (run() === 0) { console.error('✗ 字串裡有註解記號、違規在後面時 gate 未 FAIL'); ok = false }
   else console.log('✓ 字串裡有註解記號、違規在後面也抓得到')
 } finally {

@@ -78,7 +78,8 @@ case "$FILE" in
     esac
     ;;
   *.css)
-    CONTENT=$(printf '%s' "$CONTENT" | perl -0777 -pe 's#/\*.*?\*/#(my $m = $&) =~ s/[^\n]/ /g; $m#gse') \
+    # 字串先跳過再認註解(BL-837):@source '../src/*.tsx' 的 /* 不是註解開頭,後面的宣告照樣要看
+    CONTENT=$(source "$(dirname "$0")/lib/_comment_mask.sh" && printf '%s' "$CONTENT" | governance_mask_css_comments) \
       || governance_hook_integrity_fail 'Tailwind wildcard CSS comment mask failed'
     ;;
 esac

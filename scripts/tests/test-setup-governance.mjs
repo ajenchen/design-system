@@ -3575,7 +3575,7 @@ test('consumer layers and durations stay free until they compete with the whole 
   t('字串說明','a.tsx',x('<p>duration-700 z-50</p>'),'')
   t('css','a.css','.a { position: fixed; z-index: 50; }\n.b { z-index: 10 }','layer:z-index: 50')
   t('css isolate','a.css','.b { isolation: isolate }\n.b .c { z-index: 90 }\n.b__d { z-index: 90 }\n.b{ &:hover { z-index: 90 } }\n.e .c{z-index:90}','layer:z-index: 90|layer:z-index: 90')
-  t('css 路徑萬用字元後面','a.css','@source "../src/**/*.tsx";\n.a { position: fixed; z-index: 50; }\n/* 說明 */\n.b { transition: opacity 700ms; }','layer:z-index: 50|motion:transition: opacity 700ms')
+  t('css 路徑萬用字元後面','a.css','@source "../src/*.tsx";\n.a { position: fixed; z-index: 50; }\n/* 說明 */\n.b { transition: opacity 700ms; }','layer:z-index: 50|motion:transition: opacity 700ms')
   t('css 理由','a.css','.a {\n /* @layer-allow: 蓋住狀態列 */\n z-index: 50; }',''); t('css apply','a.css','.a { @apply fixed z-50 duration-300; }','layer:z-50|motion:duration-300')
   t('css 時長','a.css','.a { transition: opacity .15s, width .3s ease; animation: blink 1.06s steps(1) infinite; }\n@keyframes x { to { z-index: 99 } }\n.c{animation-duration: 1s}','motion:transition: opacity .15s, width .3s ease|motion:animation-duration: 1s')
   t('任意屬性','a.tsx',x('<div className="absolute [z-index:50] [transition:opacity_300ms]"/>'),'layer:[z-index:50]|motion:[transition:opacity_300ms]')
