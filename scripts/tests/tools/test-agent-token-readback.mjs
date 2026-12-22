@@ -1030,6 +1030,11 @@ test('G-31 包名尾行:不經 merge commit 的合回(直接帶入 / 套補丁)�
     assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, coversByTrailer: [{ sha: inPkg, packages: ['a'] }] }] }).join('\n'), /coversByTrailer 要是/, '靠尾行涵蓋的 commit 不在 covers 裡 → 不寫')
     assert.match(validateLedger({ schemaVersion: 1, merges: [{ ...entry, coversByTrailer: [{ sha: applied, packages: [] }] }] }).join('\n'), /coversByTrailer 要是/)
     assert.equal('coversByTrailer' in buildMergeEntry({ id: 't2', at: '2026-12-19T03:00:00Z', head: plain, covers: [mergeSha], groups, packageNames: ['b'], requiredFixes: { b: 0 }, ciRunId: '1', ciFirst: 'success' }).entry, false, '沒有靠尾行的 → 不寫這一欄(舊形狀)')
+    assert.equal(run('switch', '-q', 'pkg/a').status, 0)
+    const fixes = [commit('a2.txt', '那一側的第一個修正'), commit('a3.txt', '那一側的第二個修正')]
+    assert.equal(run('switch', '-q', 'stage').status, 0)
+    assert.equal(run('merge', '-q', '--no-ff', '-m', '再合一次 a 那一側', 'pkg/a').status, 0)
+    assert.deepEqual(roundRangeOf(git, { head: inPkg, viaMerge: true }), { shas: [inPkg, ...fixes], closed: true }, '同一側後來又推的修正分次合進來(168-mp-next17)→ 每一次都算,不能只算到第一次合進來那裡')
   } finally { rmSync(repo, { recursive: true, force: true }) }
 })
 
