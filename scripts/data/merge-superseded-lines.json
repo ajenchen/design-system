@@ -1,0 +1,77 @@
+{
+  "_meta": {
+    "purpose": "合併時整份取一邊、蓋掉另一邊的行,而那幾行已被取代、不該補回的逐處登記。規則與判法住 scripts/gates/static/merge-point.mjs(--resolutions);缺的行其實該留的,不登記、補回來。"
+  },
+  "entries": [
+    {
+      "merge": "3b098c0b018c7884e6d1fd8c4d32a30aa389a3f5",
+      "path": "packages/design-system/src/components/Carousel/carousel.spec.md",
+      "missingDigest": "7fb5e7e9af0ebb00",
+      "reason": "缺的五行講指示點墊底後的內距與主題;同一天較晚的決定改成不墊底、不設主題,間距與命中區改寫成沒有墊底的版本",
+      "replacedBy": {
+        "file": "packages/design-system/src/components/Carousel/carousel.spec.md",
+        "includes": "兩種擺法的形狀、大小、間距、命中區都相同,指示點都沒有墊底"
+      }
+    },
+    {
+      "merge": "3b098c0b018c7884e6d1fd8c4d32a30aa389a3f5",
+      "path": "packages/design-system/src/components/Carousel/carousel.stories.tsx",
+      "missingDigest": "2fbad39eaee6a234",
+      "reason": "缺的是固定淺色主題的範例與主題回歸鎖;輪播已不收 theme,回歸鎖改成照箭頭位置驗配色",
+      "replacedBy": {
+        "file": "packages/design-system/src/components/Carousel/carousel.stories.tsx",
+        "includes": "配色:照片上固定、文字卡照頁面(回歸鎖)"
+      }
+    },
+    {
+      "merge": "d83dfde4724fded998b9a611abc4a46b9b92a754",
+      "path": "packages/design-system/src/components/InfoTooltip/info-tooltip.anatomy.stories.tsx",
+      "missingDigest": "ece94fc957833ca5",
+      "reason": "同一個匯入併進既有那一行,ExampleStack 仍有匯入",
+      "replacedBy": {
+        "file": "packages/design-system/src/components/InfoTooltip/info-tooltip.anatomy.stories.tsx",
+        "includes": "ExampleSection, ExampleStack"
+      }
+    },
+    {
+      "merge": "6356a5d894c65b33a9498bb35409f123452ff9be",
+      "path": "packages/design-system/src/components/DatePicker/date-picker.tsx",
+      "missingDigest": "403f6730f54337e9",
+      "reason": "只處理停用的寫法由更完整的規則取代:唯讀、純顯示、停用的空端都畫「-」",
+      "replacedBy": {
+        "file": "packages/design-system/src/components/DatePicker/date-picker.tsx",
+        "includes": "只空一端照兩段畫,空的那端也是「-」"
+      }
+    },
+    {
+      "merge": "cefa1b3af8f0132cd95866f6dbf690d7a5e2813d",
+      "path": "packages/design-system/src/components/InlineEdit/inline-edit.tsx",
+      "missingDigest": "3f80153ed1064c19",
+      "reason": "只差註解裡的行號,現在的 485 才是對的",
+      "replacedBy": {
+        "file": "packages/design-system/src/components/InlineEdit/inline-edit.tsx",
+        "includes": "見上方 inline-edit.tsx:485 的"
+      }
+    },
+    {
+      "merge": "cefa1b3af8f0132cd95866f6dbf690d7a5e2813d",
+      "path": "scripts/tests/test-hover-revealed-affordances.mjs",
+      "missingDigest": "1ff3c665f5acdf2e",
+      "reason": "收起條件改成把共用常數換回 class 再逐支驗,一次驗到有沒有套用與兩條條件;停用就收起那一條已補回",
+      "replacedBy": {
+        "file": "scripts/tests/test-hover-revealed-affordances.mjs",
+        "includes": "mustInclude: [END_ARROW_HIDES, END_ARROW_KEYBOARD_EXCEPTION]"
+      }
+    },
+    {
+      "merge": "8c3409bbf82b9938ffa628ebc4870237656b9b54",
+      "path": "scripts/gates/static/ds-range-latest-root.mjs",
+      "missingDigest": "c5296aa51aba8129",
+      "reason": "拖曳那支有了只跑鍵盤段的旗標,已進 lane;分頁那支的理由改寫在同一張表的另一列",
+      "replacedBy": {
+        "file": "scripts/gates/static/ds-range-latest-root.mjs",
+        "includes": "{ gate: 'drag-runtime-contract.mjs', args: ['--sortable-only'], strict: true }"
+      }
+    }
+  ]
+}

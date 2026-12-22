@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { FileCheck, FileText } from 'lucide-react'
 import { LinkInput } from './link-input'
 import { Field, FieldLabel, FieldError } from '@/design-system/components/Field/field'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof LinkInput> = {
@@ -31,7 +31,7 @@ export const Default: Story = {
     const [value, setValue] = React.useState('https://github.com')
     return (
       <ExampleGroup className="max-w-sm">
-        <ExampleCaption>點網域或旁邊的空白處，在新分頁開啟網站。按鉛筆修改網址。</ExampleCaption>
+        <DocText>點網域或旁邊的空白處，在新分頁開啟網站。按鉛筆修改網址。</DocText>
         <LinkInput value={value} onChange={setValue} aria-label="程式碼倉庫" />
       </ExampleGroup>
     )
@@ -105,7 +105,7 @@ function SaveErrorDemo() {
   const [saveError, setSaveError] = React.useState('這個網址已經登記在「春季檔期」專案')
   return (
     <ExampleGroup className="max-w-sm">
-      <ExampleCaption>這個網址已被其他專案使用。按鉛筆後開始打字或按 ×，儲存時收到的錯誤提示就會消失。</ExampleCaption>
+      <DocText>這個網址已被其他專案使用。按鉛筆後開始打字或按 ×，儲存時收到的錯誤提示就會消失。</DocText>
       <Field invalid={!!saveError}>
         <FieldLabel>活動頁網址</FieldLabel>
         <LinkInput clearable value={landingPage} onChange={setLandingPage} onInput={() => setSaveError('')} />

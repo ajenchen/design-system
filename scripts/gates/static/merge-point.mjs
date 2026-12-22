@@ -145,6 +145,9 @@
 //       (b) 解衝突檢查。auto = 這個 PR 的 merge commit(base 規則同 backlog-reconcile);--staged = 進行中的合併(MERGE_HEAD 對 index),
 //       解完衝突、git commit 之前跑。CI 跑 auto。整份取蓋掉的行在範圍終點(auto / <base>.. = HEAD、<base>..<head> = <head>、--staged = index)
 //       逐行都在 → 印「· <merge> <path>:整份取一邊蓋掉的改動已由後續 commit 補回(HEAD 含全部 N 行)」、不算 FAIL;缺 → ✗ 並列出缺的行。
+//       缺的行是被後來的決定或更完整的寫法取代、不該補回 → 逐處登記 scripts/data/merge-superseded-lines.json(SUPERSEDED_PATH):
+//       綁那一個 merge、那一個檔、缺的那幾行的指紋,並指出取代它的內容現在在哪個檔的哪一句(在終點逐字找)。多缺一行、取代的句子不見、
+//       登記的那一處已經不缺 → 照紅。--staged 不收登記(還沒有 merge commit 可綁,解衝突當下就逐塊解)。
 //   node scripts/gates/static/merge-point.mjs --overlap <plan.json>  |  --overlap --base=<ref> <分支> <分支> …
 //       (BL-322;work-process.md「合回點」派工前查交集)各包預定改(plan = { "packages": [{ "pkg", "files": [路徑或以 / 結尾的資料夾] }] })
 //       或已經改到(--base:每條分支 <ref>...<分支> 的檔)的手寫檔兩兩取交集。不算:build graph 宣告的生成檔(governance:generate 重生)、
@@ -223,6 +226,7 @@
 //     (缺口要由未結項承接;alignmentOpenItemProblems,--check-draft 與 --apply 同一套)。
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -2652,6 +2656,43 @@ export function wholeSideTakes({ conflicts, isGenerated, headTextOf = null, miss
   return { violations, skipped, restored }
 }
 
+/** 被蓋掉、但已由別的內容取代而不該補回的行:逐處登記的住處 */
+export const SUPERSEDED_PATH = 'scripts/data/merge-superseded-lines.json'
+/** 缺的那幾行(照順序、逐字)的指紋;多一行、少一行、改一字都不同 */
+export const linesDigest = (lines) => createHash('sha256').update(lines.join('\n')).digest('hex').slice(0, 16)
+/**
+ * 登記表 × 違規。純函式。violations = [{ merge(完整 sha), path, missing }];textOf(path) = 範圍終點的文字(不在 = null);
+ * mergesInRange = 這次查的 merge(完整 sha)。回傳 accepted(可放行的違規 → 那一筆登記)與 problems(登記表自己的問題)。
+ * 不在這次範圍的 merge(已經發布的舊版)不判。
+ */
+export function applySuperseded({ entries, violations, textOf, mergesInRange }) {
+  const accepted = new Map()
+  const problems = []
+  const seen = new Set()
+  for (const [i, e] of entries.entries()) {
+    const at = `${SUPERSEDED_PATH} entries[${i}]`
+    const extra = Object.keys(e).filter((k) => !['merge', 'path', 'missingDigest', 'reason', 'replacedBy'].includes(k))
+    if (extra.length) problems.push(`${at}:不認得的欄位 ${extra.join('、')}`)
+    if (!/^[0-9a-f]{40}$/.test(e.merge ?? '')) { problems.push(`${at}:merge 要寫完整 40 碼`); continue }
+    if (!mergesInRange.has(e.merge)) continue
+    const key = `${e.merge} ${e.path}`
+    const where = `${at}(${e.merge.slice(0, 8)} ${e.path})`
+    if (seen.has(key)) { problems.push(`${where}:同一處登記兩次`); continue }
+    seen.add(key)
+    if (typeof e.reason !== 'string' || e.reason.trim().length < 15) { problems.push(`${where}:reason 要寫清楚為什麼不補回`); continue }
+    const by = e.replacedBy
+    if (!by?.file || typeof by.includes !== 'string' || by.includes.trim().length < 10) { problems.push(`${where}:replacedBy 要寫 { file, includes }(取代它的內容,至少 10 字)`); continue }
+    if (!(textOf(by.file) ?? '').includes(by.includes)) { problems.push(`${where}:取代它的內容不在 ${by.file}:「${by.includes.slice(0, 80)}」`); continue }
+    const v = violations.find((x) => x.merge === e.merge && x.path === e.path)
+    if (!v) { problems.push(`${where}:這一處已經不缺行,登記要拿掉`); continue }
+    if (!v.missing?.length) { problems.push(`${where}:判不了缺哪幾行(只有刪除或括號),不收登記`); continue }
+    const digest = linesDigest(v.missing)
+    if (digest !== e.missingDigest) { problems.push(`${where}:缺的行跟登記時不一樣(現在 ${digest},登記 ${e.missingDigest})—— 逐行重看過再改`); continue }
+    accepted.set(v, e)
+  }
+  return { accepted, problems }
+}
+
 function mergeTreeConflicts(repo, p1, p2) {
   const r = git(repo, ['-c', 'merge.conflictStyle=merge', 'merge-tree', '--write-tree', '--no-messages', '-z', p1, p2])
   if (r.status !== 0 && r.status !== 1) throw new InstrumentError(`git merge-tree ${p1.slice(0, 8)} ${p2.slice(0, 8)} 失敗:${r.err.trim().slice(0, 160)}`)
@@ -2738,26 +2779,41 @@ export async function runResolutions({ repo = ROOT, spec = 'auto', env = process
       if (!r.ok) throw new InstrumentError(`git rev-list ${range} 失敗:${r.err.trim().slice(0, 160)}`)
       for (const line of r.out.trim().split('\n').filter(Boolean)) {
         const [m, p1, p2] = line.split(' ')
-        merges.push({ label: m.slice(0, 8), p1, p2, actualOidsOf: (paths) => treeOids(repo, m, paths) })
+        merges.push({ sha: m, label: m.slice(0, 8), p1, p2, actualOidsOf: (paths) => treeOids(repo, m, paths) })
       }
       out(`=== 合回解衝突檢查(${range};${merges.length} 個 merge commit)===`)
     }
     let bad = 0
     let conflicted = 0
+    const found = []
     for (const m of merges) {
       const conflicts = conflictsOf(repo, m.p1, m.p2, m.actualOidsOf)
       conflicted += conflicts.length
       const { violations, skipped, restored } = wholeSideTakes({ conflicts, isGenerated: gen, headTextOf: endTextOf, missingOf })
       for (const s of skipped) out(`  · ${m.label} ${s.path}:整份取一邊,${s.why}`)
       for (const v of restored) out(`  · ${m.label} ${v.path}:整份取一邊蓋掉的改動已由後續 commit 補回(${endLabel} 含全部 ${v.lostLines.length} 行)`)
-      for (const v of violations) {
+      for (const v of violations) found.push({ ...v, merge: m.sha ?? null, label: m.label })
+    }
+    const supersededText = spec === '--staged' ? null : endTextOf(SUPERSEDED_PATH)
+    let entries = []
+    if (supersededText != null) {
+      try { entries = JSON.parse(supersededText).entries } catch (e) { throw new InstrumentError(`${SUPERSEDED_PATH} 不是合法 JSON:${e.message}`) }
+      if (!Array.isArray(entries)) throw new InstrumentError(`${SUPERSEDED_PATH} 沒有 entries 陣列`)
+    }
+    const { accepted, problems } = applySuperseded({ entries, violations: found, textOf: endTextOf, mergesInRange: new Set(merges.map((m) => m.sha).filter(Boolean)) })
+    for (const p of problems) { bad++; err(`  ✗ ${p}`) }
+    {
+      for (const v of found) {
+        const by = accepted.get(v)
+        if (by) { out(`  · ${v.label} ${v.path}:蓋掉的 ${v.missing.length} 行已被取代、不補回(登記 ${SUPERSEDED_PATH};取代它的在 ${by.replacedBy.file}):${by.reason}`); continue }
         bad++
+        const m = v
         const shown = (v.missing ?? []).slice(0, 20).map((l) => `「${l.trim().slice(0, 160)}」`).join('')
         const why = v.deletionsOnly
           ? ';蓋掉的只有刪除(另一邊刪掉的行被整份取加回來),逐行在不在判不了補回'
           : v.bracketsOnly ? `;蓋掉的 ${v.bracketsOnly} 行只有括號或空白,逐行在不在判不了補回`
           : v.missing ? `;${endLabel} 缺 ${v.missing.length} / ${v.lostLines.length} 行:${shown}${v.missing.length > 20 ? `…另 ${v.missing.length - 20} 行` : ''}` : ''
-        err(`  ✗ ${m.label} ${v.path}:衝突整份取 ${v.stage}(${v.side === 'ours' ? '第一個 parent' : '被合進來的那一邊'}),另一邊沒衝突、git 已自動併進來的改動被一起蓋掉(第 ${v.firstLostLine} 行起)${why}—— 只有 build graph 宣告的生成檔可以整份取一邊;這個檔要逐塊解(保留另一邊沒衝突的改動),或在後續 commit 補回缺的行`)
+        err(`  ✗ ${m.label} ${v.path}:衝突整份取 ${v.stage}(${v.side === 'ours' ? '第一個 parent' : '被合進來的那一邊'}),另一邊沒衝突、git 已自動併進來的改動被一起蓋掉(第 ${v.firstLostLine} 行起)${why}—— 只有 build graph 宣告的生成檔可以整份取一邊;這個檔要逐塊解(保留另一邊沒衝突的改動),或在後續 commit 補回缺的行${v.missing?.length ? `;確定已被取代、不該補回的,逐行看過後登記 ${SUPERSEDED_PATH}(指紋 ${linesDigest(v.missing)})` : ''}`)
       }
     }
     if (bad) { err(`合回解衝突 FAIL:${bad} 處(BL-321(b);work-process.md「合回點」)`); return 1 }
@@ -3256,6 +3312,32 @@ async function selftest() {
   expect(brackets.restored.length === 0 && brackets.violations[0]?.bracketsOnly === 2, `④ 蓋掉的一段只剩括號、終點別處也有括號 → 判不了補回,紅(實得 ${JSON.stringify(brackets)})`)
   brackets = judged(['call()', '}'], 'a\nb\ncall()\nc\n')
   expect(brackets.restored.length === 1 && brackets.violations.length === 0, `④ 對照組:有內容的那一行補回來了、括號不比 → 綠(實得 ${JSON.stringify(brackets)})`)
+  // 已被取代、不補回的登記:綁 merge + 檔 + 缺的行;端到端先看「只補回一部分」那個 repo,登記後綠,任何一項對不上照紅
+  {
+    const supersede = async (name, entryOf) => {
+      g('switch', '-q', '-c', name, 'restore-part')
+      const merge = g('rev-list', '--merges', '-1', 'HEAD')
+      write({ [SUPERSEDED_PATH]: JSON.stringify({ entries: [entryOf({ merge, path: VA, missingDigest: linesDigest([L40]), reason: '這一列後來改由另一個選擇器負責', replacedBy: { file: VA, includes: L30 } })] }) })
+      g('commit', '-q', '-m', name)
+      const said = { out: [], err: [] }
+      const c = await runResolutions({ repo: dir, spec: `${mainHead}..HEAD`, isGenerated: isGen, out: (x) => said.out.push(x), err: (x) => said.err.push(x) })
+      return { code: c, ...said }
+    }
+    rr = await supersede('sup-ok', (e) => e)
+    expect(rr.code === 0 && rr.out.some((x) => x.includes(VA) && x.includes('已被取代、不補回')), `⑤ 缺的行有登記、取代的內容在 → 綠並印理由(實得 exit ${rr.code}:${rr.err.join(' | ')})`)
+    for (const [name, change, needle] of [
+      ['sup-digest', (e) => ({ ...e, missingDigest: linesDigest([L30]) }), '缺的行跟登記時不一樣'],
+      ['sup-gone', (e) => ({ ...e, replacedBy: { file: VA, includes: '終點沒有這一句取代的內容' } }), '取代它的內容不在'],
+      ['sup-path', (e) => ({ ...e, path: 'scripts/data/other.json' }), '已經不缺行,登記要拿掉'],
+      ['sup-reason', (e) => ({ ...e, reason: '不用補' }), 'reason 要寫清楚'],
+      ['sup-merge', (e) => ({ ...e, merge: 'f'.repeat(40) }), 'HEAD 缺 1 / 2 行'],
+    ]) {
+      rr = await supersede(name, change)
+      expect(rr.code === 1 && rr.err.some((x) => x.includes(needle)) && rr.err.some((x) => x.includes(L40)), `⑤ 對照組 ${name} → 紅「${needle}」,缺的行照列(實得 exit ${rr.code}:${rr.err.join(' | ')})`)
+    }
+    const stale = applySuperseded({ entries: [{ merge: 'a'.repeat(40), path: 'x', missingDigest: '0', reason: '這一列後來改由另一個選擇器負責', replacedBy: { file: 'x', includes: '取代它的那一句內容在這裡' } }], violations: [], textOf: () => '取代它的那一句內容在這裡', mergesInRange: new Set() })
+    expect(stale.problems.length === 0 && stale.accepted.size === 0, '⑤ 不在這次範圍的 merge(已發布的舊版)不判')
+  }
   // --staged:解完、提交前
   g('switch', '-q', '-c', 'staged', mainHead)
   g('merge', '-q', '--no-edit', 'vis')

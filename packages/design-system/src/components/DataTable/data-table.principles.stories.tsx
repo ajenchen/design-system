@@ -104,7 +104,7 @@ export const ColumnTypeRule: Story = {
           title="❌ 手寫 cell render 自訂格式化"
           note={<>每 column 自己寫 <code>cell: (info) =&gt; ...</code> 會繞過 <code>mode='view'</code> 系統——格式化邏輯會漂移。一個 table 的 price 顯示「$2,490」,另一個 table 的 price 顯示「2490」,一個 boolean 顯示勾 icon,另一個 boolean 顯示「是」——整個系統 format 失去一致性</>}
         >
-          <ExampleCaption warn>除非真的需要 <code>mode='view'</code> 無法提供的客製視覺,否則一律走 meta.type 系統。客製化時完全跳過 type 讓 view 渲染不要干預</ExampleCaption>
+          <DocText>除非真的需要 <code>mode='view'</code> 無法提供的客製視覺,否則一律走 meta.type 系統。客製化時完全跳過 type 讓 view 渲染不要干預</DocText>
         </TutorialRule>
 
         <TutorialRule

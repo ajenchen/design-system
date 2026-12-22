@@ -26,8 +26,10 @@
  *       不存在的 story、假建置 → 儀器失效 + 結束碼 2;經符號連結叫自己、給不存在的建置 → 缺建置標記 + 結束碼 2。
  *   2026-12-22 前本閘量的是「標題底下有幾塊」的判定(layoutSpace.spec.md「幾塊怎麼數」);user 逐字「一律全部換成文件樣式，確保樣式SSOT」後那套判法移除。
  *
- * Run: node scripts/gates/browser/doc-heading-inventory-invariant.mjs [--limit=N] [--concurrency=4] [--dump=<檔>] [--static=<dir>] [--selftest]
+ * Run: node scripts/gates/browser/doc-heading-inventory-invariant.mjs [--shard=k/n] [--limit=N] [--concurrency=4] [--dump=<檔>] [--static=<dir>] [--selftest]
  *   --concurrency  同時開幾個**瀏覽器**(每個瀏覽器一個分頁;沙箱下 Chromium 是 --single-process,見 story-demo-focus-invariant.mjs runScan 的註解)
+ *   --shard        只量第 k 片(0 起算)。照元件(story 的 title)分,同一個元件的 story 與它的自動文件頁一定同一片;n 片聯集 = 全部、兩兩不重疊
+ *                  (selftest 判定表驗)。「完整掃描 0 個就紅」的地板每一片各自驗。--selftest 不收 --shard
  *   --dump         把每個標題(story、級數、量到的值)寫成 JSON,給改前改後比對用
  *   --static       指定建置;指定時不跑新鮮度守衛(呼叫端自己說明那是哪一份建置)
  */
@@ -54,8 +56,11 @@ const argValue = (name) => ARGS.find((a) => a.startsWith(`${name}=`))?.slice(nam
 const LIMIT = Number(argValue('--limit') ?? 0) || 0
 const CONCURRENCY = Math.max(1, Number(argValue('--concurrency') ?? 4) || 4)
 const DUMP = argValue('--dump')
+const SHARD_ARG = argValue('--shard')
 const STATIC_ARG = argValue('--static')
 const STATIC = path.resolve(STATIC_ARG ?? path.join(REPO, 'storybook-static'))
+/** --shard 寫錯或跟 --selftest 一起給 → 主流程開頭就停(exit 2) */
+const SHARD = SHARD_ARG === null ? { k: 0, n: 1 } : parseShard(SHARD_ARG)
 const VIEWPORT = { width: 1280, height: 900 }
 /** 開一則 story / 一頁文件的上限(只是「等不到」的天花板)。 */
 const DOC_HEADING_OPEN_TIMEOUT_MS = 45_000
@@ -203,8 +208,27 @@ const instrumentLine = (id, error) => {
   return message.includes(INSTRUMENT_FAIL_MARKER) ? message : `${INSTRUMENT_FAIL_MARKER}「${id}」沒有量到 —— ${message.slice(0, 240)}`
 }
 
-async function runScan(firstBrowser, server) {
-  const entries = Object.values(readServedStorybookIndex(server).entries ?? {})
+/** `k/n` → { k, n };寫錯回 null。 */
+export function parseShard(value) {
+  const m = /^(\d+)\/(\d+)$/.exec(value ?? '')
+  return m && Number(m[2]) >= 1 && Number(m[1]) < Number(m[2]) ? { k: Number(m[1]), n: Number(m[2]) } : null
+}
+/** 第 k 片的 entries:照元件(title)分、按則數由多到少放進目前最少的那一片;同一個 title 整組同一片。 */
+export function shardEntries(entries, { k, n }) {
+  const groups = new Map()
+  for (const e of entries) groups.set(e.title, [...(groups.get(e.title) ?? []), e])
+  const load = Array.from({ length: n }, () => 0)
+  const mine = new Set()
+  for (const [title, list] of [...groups].sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1))) {
+    const at = load.indexOf(Math.min(...load))
+    load[at] += list.length
+    if (at === k) mine.add(title)
+  }
+  return entries.filter((e) => mine.has(e.title))
+}
+
+async function runScan(firstBrowser, server, shard) {
+  const entries = shardEntries(Object.values(readServedStorybookIndex(server).entries ?? {}), shard)
   // test-only = 給自動檢查量的畫面,不是給人看的說明頁(story-rules.md「Technical probe visibility」)
   const stories = entries.filter((e) => e.type === 'story' && !e.tags?.includes('test-only')).slice(0, LIMIT || undefined)
   if (!stories.length) return { pages: [], total: 0, instrument: [`${INSTRUMENT_FAIL_MARKER}:建置的 index.json 裡沒有任何 story —— 儀器失效,不當綠燈`] }
@@ -319,6 +343,11 @@ function judgeTable(specRows) {
   expect(verdictOf(both([h2], { density: 'md' })) === 'instrument', '寬鬆密度沒套上 → 沒量到')
   expect(verdictOf(both([h2, h3])) === 'instrument', '兩種密度的標題對不上 → 沒量到')
   const split = splitPending([{ page: 'a' }, { page: 'b' }], (id) => `${id}.stories.tsx`, pendingFiles({ files: { 'a.stories.tsx': { 'document-text': { count: 1 } }, 'b.stories.tsx': { 'document-text': { count: 0 } }, 'c.stories.tsx': { 'div-heading': { count: 2 } } } }))
+  const sample = [['甲', 5], ['乙', 3], ['丙', 3], ['丁', 1], ['戊', 1]].flatMap(([title, n]) => Array.from({ length: n }, (_, i) => ({ id: `${title}-${i}`, title, type: i ? 'story' : 'docs' })))
+  const parts = [0, 1, 2].map((k) => shardEntries(sample, { k, n: 3 }))
+  expect(parts.flat().length === sample.length && new Set(parts.flat().map((e) => e.id)).size === sample.length, '分片:三片聯集 = 全部、兩兩不重疊')
+  expect(parts.every((list, k) => list.length && list.every((e) => parts.every((other, j) => j === k || other.every((o) => o.title !== e.title)))), '分片:同一個元件的 story 與自動文件頁同一片,而且沒有空片')
+  expect(parseShard('3/3') === null && parseShard('1') === null && parseShard('2/3')?.k === 2, '--shard 寫錯(k = n、少了 /n)不收')
   expect(split.red.map((f) => f.page).join() === 'b' && split.waiting.map((f) => f.page).join() === 'a', '名單上還有數字的檔只列、歸零的檔照紅')
   let refused = false
   try { pendingFiles({}) } catch { refused = true }
@@ -382,6 +411,7 @@ async function runSelftest(browser, server, specRows) {
 
 // 比真實路徑(lib/direct-run.mjs):經符號連結叫的時候只比字串會什麼都不跑、exit 0
 if (isDirectRun(import.meta.url)) {
+  if (!SHARD || (SHARD_ARG !== null && SELFTEST)) { console.error(`✗ ${GATE_NAME}:--shard=${SHARD_ARG} 不收(要 k/n,0 ≤ k < n;--selftest 不分片)`); process.exit(2) }
   if (STATIC_ARG) requireStorybookBuild(path.join(STATIC, 'index.json'))
   else requireFreshStorybookBuild(STATIC, FRESH_SOURCES)
   const t0 = Date.now()
@@ -414,7 +444,7 @@ if (isDirectRun(import.meta.url)) {
       if (problems.length) { console.log(`\n✗ ${GATE_NAME}(selftest):\n  ${problems.join('\n  ')}\n  —— 量具沒有在該紅的地方紅(或紅到不該紅的地方),綠燈不能當證據`); exitCode = 1 }
       else if (exitCode === 0) out(`\n✓ ${GATE_NAME} selftest 通過(${seconds()} 秒):判定表、現況、${BREAKS.length} 種破法各自只紅該紅的那一條、三種「必須判成沒量到」`)
     } else {
-      const scan = await runScan(browser, server)
+      const scan = await runScan(browser, server, SHARD)
       const result = judgeInventory(scan.pages, specRows, { full: !LIMIT })
       result.instrument.unshift(...scan.instrument)
       if (DUMP) writeDump(path.resolve(DUMP), scan.pages)
@@ -433,7 +463,7 @@ if (isDirectRun(import.meta.url)) {
       exitCode = EXIT[verdict]
       if (verdict === 'instrument') console.log(`✗ ${GATE_NAME}:儀器失效 —— 這次沒有量完(exit 2;不是產品裁決,也不算通過;${seconds()} 秒)`)
       else if (verdict === 'red') console.log(`\n✗ ${GATE_NAME}:${scan.total} 則 story 裡有 ${result.findings.length} 處標題不是文件樣式的樣子(逐筆見上;${seconds()} 秒)`)
-      else console.log(`\n✅ ${GATE_NAME}:${scan.total} 則 story${LIMIT ? `(--limit=${LIMIT})` : ''},${waiting.length ? '已換成文件樣式的頁' : ''}每個文件標題的級數、字級、上下距、最寬都照文件樣式,兩種密度相同${waiting.length ? ';還沒換的見上,沒判' : ''}(${seconds()} 秒)`)
+      else console.log(`\n✅ ${GATE_NAME}:${scan.total} 則 story${SHARD.n > 1 ? `(第 ${SHARD.k}/${SHARD.n} 片)` : ''}${LIMIT ? `(--limit=${LIMIT})` : ''},${waiting.length ? '已換成文件樣式的頁' : ''}每個文件標題的級數、字級、上下距、最寬都照文件樣式,兩種密度相同${waiting.length ? ';還沒換的見上,沒判' : ''}(${seconds()} 秒)`)
     }
   } catch (error) {
     // 閘自己的程式錯照舊往外丟(finally 先收尾);只有「沒量到」走儀器失效的出口

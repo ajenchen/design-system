@@ -23,8 +23,12 @@
  *
  * @gate-contract
  *   保證: (PR CI 跑 --all --check --migration-debt-ratchet,BL-279)每個已遷移元件 tsx 的 *Meta 與 spec.md frontmatter 的 key 一致;
- *         讀不懂而略過的元件只能是凍結名單 MIGRATION_DEBT 裡「還沒遷移」的那幾支(只准縮;2026-12-07 起名單是空的 = 一支都不准略過)
+ *         讀不懂而略過的元件只能是凍結名單 MIGRATION_DEBT 裡「還沒遷移」的那幾支(只准縮;2026-12-07 起名單是空的 = 一支都不准略過);
+ *         套件根出口(src/index.ts)的每一個公開元件在 scripts/data/visual-assertions.json 至少有一個場景(BL-757:沒有場景的元件
+ *         visual-audit --scope=component:<元件> 是 INSTRUMENT-FAIL、整顆元件沒有視覺基準)。這一條在 PR CI 那一行與單一元件的 --check 判;
+ *         編輯時的 hook 跑 --all --check(不帶棘輪)不判 —— 新元件寫到一半還沒有範例可以當場景
  *   紅: spec / tsx key 不齊 → 指名元件 exit 1;元件少了 componentMeta(拿掉 sortableListMeta)→ 指名 SortableList「新增未遷移」紅;
+ *       公開元件一個場景都沒有 → 指名元件「沒有視覺場景」紅;根出口或場景清單讀不到 / 讀出 0 筆 → INSTRUMENT-FAIL 紅(不當成都有);
  *       名單多一支已遷移的(Button)→ 指名「已不再略過」紅;量具讀不懂同檔字面常數(Tag 的 TAG_HEIGHT_PX)→ 指名「略過原因不是遷移欠債」紅
  *       (2026-12-06 三格逐一做過再還原;2026-12-07 名單清空後前兩格重做一次)
  *   綠: 現況 69 支一致、略過 0 支(名單空)→ exit 0;不帶 --migration-debt-ratchet(hook 用)行為不變;只讀檔案,重複跑結果相同
@@ -50,6 +54,23 @@ if (!isAll && componentArgs.length === 0) {
 }
 
 const COMPONENTS_DIR = 'packages/design-system/src/components'
+const ROOT_BARREL = 'packages/design-system/src/index.ts'
+const VISUAL_SCENARIOS = 'scripts/data/visual-assertions.json'
+
+/**
+ * 根出口的公開元件裡,一個視覺場景都沒有的(元件資料夾名)。
+ * 公開 = ROOT_BARREL 有值的出口(只有型別的 `export type` 不算);場景 = id 開頭是 `design-system-components-<元件>-`
+ * (Storybook 標題「Design System/Components/<元件>/…」)。比 visual-audit.mjs filterScenarios 的 `-<元件>-` 嚴:
+ * 別的元件的範例名裡剛好有這個字不算它的場景。
+ */
+function publicComponentsWithoutScenario() {
+  const barrel = fs.readFileSync(ROOT_BARREL, 'utf-8')
+  const publicNames = [...new Set([...barrel.matchAll(/^export \{[^}]*\} from '\.\/components\/([^/']+)\/index'/gm)].map((m) => m[1]))]
+  const ids = (JSON.parse(fs.readFileSync(VISUAL_SCENARIOS, 'utf-8')).scenarios ?? []).filter((s) => s.id).map((s) => s.id.toLowerCase())
+  if (publicNames.length === 0) throw new Error(`${ROOT_BARREL} 讀出 0 個公開元件`)
+  if (ids.length === 0) throw new Error(`${VISUAL_SCENARIOS} 讀出 0 個場景`)
+  return publicNames.filter((name) => !ids.some((id) => id.startsWith(`design-system-components-${name.toLowerCase()}-`)))
+}
 
 function toKebab(name) {
   return name.replace(/[A-Z]/g, (c, i) => (i === 0 ? c.toLowerCase() : `-${c.toLowerCase()}`))
@@ -244,6 +265,19 @@ if (isCheck) {
     }
     if (problems.length) {
       console.error(`❌ 未遷移名單對不上(${problems.length}):\n${problems.map(line => `  - ${line}`).join('\n')}`)
+      process.exit(1)
+    }
+  }
+  if (isRatchet || !isAll) {
+    let missing
+    try {
+      missing = publicComponentsWithoutScenario().filter((name) => isAll || targets.includes(name))
+    } catch (error) {
+      console.error(`❌ INSTRUMENT-FAIL:公開元件的視覺場景判不了(${error.message})`)
+      process.exit(1)
+    }
+    if (missing.length) {
+      console.error(`❌ ${missing.length} 個公開元件沒有視覺場景:\n${missing.map((name) => `  - ${name}:沒有視覺場景 —— 在 ${VISUAL_SCENARIOS} 至少補一個(寫法見該檔 $schema-note;基準圖照 visual-regression.yml 的 update_baseline 補拍)`).join('\n')}`)
       process.exit(1)
     }
   }
