@@ -141,7 +141,7 @@ $(echo -e "$VIOLATIONS")
     (a) 改成 import smoke + 連到 DS canonical Storybook 的入口(per template apps/template/src/DsImportSmoke.stories.tsx)
     (b) Escape:加 \`// @consumer-catalog-allow: <rationale>\` 顯式 documented
 
-  完整 SSOT → DS package ds-story-manifest.json
+  完整 SSOT → DS package ds-story-manifest.json + codex M31 synthesis output /tmp/codex-ssot-output.txt
 EOF
   exit 2
 fi
@@ -294,6 +294,7 @@ $(echo -e "$VIOLATIONS")
     (a) 改用 DS canonical pattern(per file:line cited spec).
     (b) Escape:加 \`// @ds-misuse-allow: <rationale>\` 顯式 documented per file OR per line.
 
+  Per-bug fix paths → /tmp/codex-ssot-output.txt(M31 codex synthesis 2026-05-27)
 EOF
   exit 2
 fi
