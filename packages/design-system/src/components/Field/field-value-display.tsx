@@ -1,3 +1,7 @@
+// ── 消費的 SSOT ──
+// - 外框(唯讀 = 灰底框、純顯示 = 沒有框)與尺寸:./field-wrapper.tsx `fieldWrapperStyles`(field-controls.spec.md「Mode」)
+// - 空值符號與字色:./field-context.ts `useFieldEmptyDisplay` / `fieldEmptyColorClass`(field-controls.spec.md「null / undefined 值」)
+// - 有沒有東西要畫:../../lib/slot-content.ts `hasSlotContent`
 /**
  * @internal — Slider、SegmentedControl 共用:欄位切成純顯示 / 唯讀時不畫控件,只顯示同一個值。
  *
