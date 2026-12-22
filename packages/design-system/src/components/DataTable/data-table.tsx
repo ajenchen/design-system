@@ -5956,7 +5956,6 @@ function DataTableInner<TData extends RowData>(
                 icon={ChevronDown}
                 size="md"
                 aria-label={tableLabels.columnMenu(columnAccessibleName(header.column))}
-                overlayTrigger
               />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

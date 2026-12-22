@@ -39,6 +39,9 @@ import { Empty } from '@/design-system/components/Empty/empty'
 import { Badge } from '@/design-system/components/Badge/badge'
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Popover, PopoverTrigger, PopoverContent, PopoverBody } from '@/design-system/components/Popover/popover'
+import { HoverCard, HoverCardTrigger, HoverCardContent } from '@/design-system/components/HoverCard/hover-card'
+import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { Toaster } from '@/design-system/components/Toast/toast'
 import { done, DemoMenu } from '@/design-system/stories-helpers/examples/demo-actions'
@@ -1407,6 +1410,45 @@ export const IconColorsAndPresets = {
 /* ═══════════════════════════════════════════════════════════════════════════
    5. Icon Action Primitive 決策樹（設計準則 2026-04-22）
    ═══════════════════════════════════════════════════════════════════════════ */
+
+// 只給量測閘用(test-only):同一顆行內小鈕當四種觸發鈕 —— 選單、浮層、懸浮卡片(要自己宣告 overlayTrigger)開著時維持滑過的樣子;
+// 就地展開的不套(inline-action.spec.md「Overlay trigger canonical」;scripts/gates/browser/hover-reveal-open-menu-invariant.mjs)
+export const InlineActionOpenTriggers = {
+  name: '行內動作當觸發鈕',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex w-[360px] flex-col gap-3 text-body">
+      <div className="flex items-center gap-2">
+        正式環境部署
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><ItemInlineActionButton icon={MoreVertical} size="md" aria-label="更多部署操作" data-probe="menu" /></DropdownMenuTrigger>
+          <DropdownMenuContent align="start"><DropdownMenuItem startIcon={RotateCw}>重新部署</DropdownMenuItem></DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <div className="flex items-center gap-2">
+        部署通知
+        <Popover>
+          <PopoverTrigger asChild><ItemInlineActionButton icon={Bell} size="md" aria-label="通知對象" data-probe="popover" /></PopoverTrigger>
+          <PopoverContent align="start" aria-label="通知對象"><PopoverBody>部署完成後通知平台組與值班人員。</PopoverBody></PopoverContent>
+        </Popover>
+      </div>
+      <div className="flex items-center gap-2">
+        執行環境
+        <HoverCard openDelay={0} closeDelay={0}>
+          <HoverCardTrigger asChild><ItemInlineActionButton icon={Globe} size="md" aria-label="執行環境說明" overlayTrigger data-probe="hovercard" /></HoverCardTrigger>
+          <HoverCardContent align="start">東京機房,兩個可用區。</HoverCardContent>
+        </HoverCard>
+      </div>
+      <CollapsiblePrimitive.Root>
+        <div className="flex items-center gap-2">
+          部署紀錄
+          <CollapsiblePrimitive.Trigger asChild><ItemInlineActionButton icon={ChevronDown} size="md" aria-label="展開部署紀錄" data-probe="collapsible" /></CollapsiblePrimitive.Trigger>
+        </div>
+        <CollapsiblePrimitive.Content>今天 14:20 部署完成,耗時 3 分鐘。</CollapsiblePrimitive.Content>
+      </CollapsiblePrimitive.Root>
+    </div>
+  ),
+}
 
 export const InlineActionHoverState = {
   name: '行內動作懸停狀態',

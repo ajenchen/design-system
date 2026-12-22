@@ -315,7 +315,6 @@ const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels })
                   <ItemInlineActionButton
                     icon={ChevronDown}
                     aria-label={labels.zoomMenu}
-                    overlayTrigger
                   />
                 </TooltipTrigger>
               </DropdownMenuTrigger>
