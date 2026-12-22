@@ -119,7 +119,7 @@ Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定�
 
 檢視相關的參數(`views` / `view` / `defaultView` / `scrollTime` / `agendaDayCount`)見 `./calendar-views.spec.md`「API」。
 
-- `eventDetail.onEventChange(event, patch)` 必填(M23(f):沒有內建 fallback 的回呼必填);`patch` 只帶這一次改到的欄位(`title` / `start` / `end` / `allDay` / `location` / `description` / `categoryId` + `color`),時間一律是本地牆上時間字串(全天的 `end` 照舊不含);`event` = 當下 `events` 裡最新的那一筆。`isEditable(event)` 預設全部可編,`false` = 詳情照開、每一欄只能看 —— 用在看得到、但沒有權限改的那一筆:共享行事曆只有檢視權限(Google 日曆「See event details」權限,<https://support.google.com/calendar/answer/37082?hl=en>;Outlook「Can view all details」,<https://support.microsoft.com/en-us/office/share-your-calendar-in-outlook-on-the-web-7ecef8ae-139c-40d9-bae2-a23977ee58d5>)、只是受邀者且主辦人沒開放修改(Google Calendar API `guestsCanModify`「The default is False.」,<https://developers.google.com/workspace/calendar/api/v3/reference/events>)、從外部行事曆同步進來、本產品寫不回去【AI 推導】【`isEditable` 本身是 AI 推導:6c21636b(2026-11-24)寫進規格,2026-11-24 決策總帳沒有 user 原話;2026-11-26 決策卡 user 留言(問句)「這個詳情不是 就地編輯嗎？為何還會有分只能看的時候？」,看過 AI 說明(保留,即 DS 就地編輯既有的權限鎖 `../InlineEdit/inline-edit.spec.md:54`、`:142`)後點選「了解,照這樣做」】;**誰決定**:產品 —— 誰對哪一筆有權限、事件從哪裡來,只有產品的資料知道,Calendar 不猜,每次開詳情問一次 `isEditable(event)`(常見寫法:看事件記在 `metadata` 裡的來源行事曆或權限);只能看的那一筆,標題列操作位 `actions(event)` 也由產品依同一個判斷決定給什麼(例:沒有權限就不給「刪除」),一個操作都不給時回 `null`(回空的 Fragment 也算有內容,× 前面會多一條孤立的分隔線)【AI 推導 2026-11-26,R9】;範例 `calendar.stories.tsx`「團隊行事曆:共享進來的事件只能看」;`actions(event)` 放標題列操作位;`renderExtra(event)` 放標準欄位下方的額外欄位(同一個 FieldGroup 裡);`categories` = 類別清單 `{ id, name, color }[]`,沒傳就沒有「類別」欄【COLORFIELD(定)】。型別 `CalendarEventDetail` / `CalendarEventPatch` / `CalendarCategory` 從根出口匯出。
+- `eventDetail.onEventChange(event, patch)` 必填(M23(f):沒有內建 fallback 的回呼必填);`patch` 只帶這一次改到的欄位(`title` / `start` / `end` / `allDay` / `location` / `description` / `categoryId` + `color`),時間一律是本地牆上時間字串(全天的 `end` 照舊不含);清空類別時 `categoryId` 與 `color` 一起是 `null`(不是 `undefined` —— 寫成 JSON 送後端時 `undefined` 的欄位會不見,等於沒清)【COLOR-CLEAR(定)】;`event` = 當下 `events` 裡最新的那一筆。`isEditable(event)` 預設全部可編,`false` = 詳情照開、每一欄只能看 —— 用在看得到、但沒有權限改的那一筆:共享行事曆只有檢視權限(Google 日曆「See event details」權限,<https://support.google.com/calendar/answer/37082?hl=en>;Outlook「Can view all details」,<https://support.microsoft.com/en-us/office/share-your-calendar-in-outlook-on-the-web-7ecef8ae-139c-40d9-bae2-a23977ee58d5>)、只是受邀者且主辦人沒開放修改(Google Calendar API `guestsCanModify`「The default is False.」,<https://developers.google.com/workspace/calendar/api/v3/reference/events>)、從外部行事曆同步進來、本產品寫不回去【AI 推導】【`isEditable` 本身是 AI 推導:6c21636b(2026-11-24)寫進規格,2026-11-24 決策總帳沒有 user 原話;2026-11-26 決策卡 user 留言(問句)「這個詳情不是 就地編輯嗎？為何還會有分只能看的時候？」,看過 AI 說明(保留,即 DS 就地編輯既有的權限鎖 `../InlineEdit/inline-edit.spec.md:54`、`:142`)後點選「了解,照這樣做」】;**誰決定**:產品 —— 誰對哪一筆有權限、事件從哪裡來,只有產品的資料知道,Calendar 不猜,每次開詳情問一次 `isEditable(event)`(常見寫法:看事件記在 `metadata` 裡的來源行事曆或權限);只能看的那一筆,標題列操作位 `actions(event)` 也由產品依同一個判斷決定給什麼(例:沒有權限就不給「刪除」),一個操作都不給時回 `null`(回空的 Fragment 也算有內容,× 前面會多一條孤立的分隔線)【AI 推導 2026-11-26,R9】;範例 `calendar.stories.tsx`「團隊行事曆:共享進來的事件只能看」;`actions(event)` 放標題列操作位;`renderExtra(event)` 放標準欄位下方的額外欄位(同一個 FieldGroup 裡);`categories` = 類別清單 `{ id, name, color }[]`,沒傳就沒有「類別」欄【COLORFIELD(定)】。型別 `CalendarEventDetail` / `CalendarEventPatch` / `CalendarCategory` 從根出口匯出。
 - **顯示用時區 `timeZone` 第二段再定,第一段不開**【AI 推導;決策總帳 2026-11-25 AI 判定(工程,照「四種檢視」的「未實作的能力不預佔 API」)】:只讓時間字跟著另一個時區、格子與「今天」照瀏覽器時區分,兩者會互相矛盾 —— 23:30+08:00 的事件在 `Asia/Tokyo` 顯示「上午12:30」,卻畫在 7/15 那格;要做就得讓格子、「今天」與時間字一起換時區(`@date-fns/tz` 要加成直接依賴,目前只是 react-day-picker 帶進來的),屬於第二段的範圍。第一段的格子、「今天」與時間字一律用瀏覽器時區(見「資料語意」時區那條)。
 - 新增的名字【AI 推導】:`moreListMaxHeight` 照 `../../../ds-canonical/references/props-naming.md`「尺寸參數」的「子部位」與「上下限 `max*`」兩列推得;詳情這一批的名字過 AGENTS.md「命名 3 重 test」(① 對齊既有 DS 詞彙 ② ≥ 2 家世界級用此詞 ③ 同字在 DS 別處有沒有別義),結果如下(三題都過才採用):
 
@@ -160,17 +160,17 @@ interface CalendarEvent {
   start: string | Date        // "YYYY-MM-DD"(只有日期)或 "YYYY-MM-DDTHH:mm"(本地時間)或帶 offset / Z 的絕對時間
   end: string | Date          // 一律「不含」(見「資料語意」)
   allDay?: boolean
-  color?: CategoricalColor    // 12 類別色相 + 'neutral'(與 Tag / Avatar 共用,型別在 categorical-color.ts);neutral 的長條 / 滑過 / 色條在同檔 CAT_EVENT_NEUTRAL
+  color?: CategoricalColor | null  // null = 沒有自己的顏色(同沒傳);12 類別色相 + 'neutral'(與 Tag / Avatar 共用,型別在 categorical-color.ts);neutral 的長條 / 滑過 / 色條在同檔 CAT_EVENT_NEUTRAL
   location?: string           // 詳情的「地點」
   description?: string        // 詳情的「說明」
   eventSourceId?: string      // 屬於哪個來源,見 calendar-parts.spec.md「來源」
-  categoryId?: string         // 詳情的「類別」= eventDetail.categories 裡某一個的 id【COLORFIELD(定)】
+  categoryId?: string | null  // 詳情的「類別」= eventDetail.categories 裡某一個的 id【COLORFIELD(定)】;null = 沒有類別(同沒傳)
   readOnly?: boolean          // 只有這一筆唯讀
   metadata?: Record<string, unknown>  // 自由資料,renderEventTile 讀
 }
 ```
 
-沒傳 `color` 時用所屬來源的顏色(`eventSourceId` 指到的那一筆,`./calendar-parts.spec.md`「來源」),都沒有才是 blue(現況預設)。重複事件不在資料模型裡【AI 推導】:產品先展開成一筆筆事件再傳入。
+沒傳 `color`(或 `null`)時用所屬來源的顏色(`eventSourceId` 指到的那一筆,`./calendar-parts.spec.md`「來源」),都沒有才是 blue(現況預設)。重複事件不在資料模型裡【AI 推導】:產品先展開成一筆筆事件再傳入。
 
 ## 資料語意【AI 推導,除非另標】
 
@@ -373,7 +373,7 @@ interface CalendarEvent {
 | 全天 | 可改時 `Switch`,**直接切換**(不走 InlineEdit 的檢視 / 編輯兩態);**只能看時不畫**(`isEditable(event)` 回 false:整個 Field 不渲染,讀屏與 `Tab` 順序跟著少一欄、不留空位) | 同左 | 【Q5(定)】自己一個 Field;直接切換:出處 = `../Switch/switch.spec.md`「定位」「Switch 是**即時套用的布林開關**——切換即生效」,DS 就地編輯對 boolean 的既有規則也是 direct toggle(`../DataTable/data-table.spec.md`「Inline Edit — per-column opt-in」boolean 列);世界級:Atlassian toggle「Toggles should never require people to press a button to apply the settings.」(<https://atlassian.design/components/toggle/usage>)、Carbon toggle「Ideal for settings or preferences that can be immediately applied.」(<https://carbondesignsystem.com/components/toggle/usage/>)(兩家 2026-12-12 讀);只能看時不畫【ALLDAY-VIEW(定)】:開始 / 結束的寫法已分得出全天(全天只寫日期,有時段寫到幾點,見上兩列),原話見 `./calendar-decision-ledger.spec.md` |
 | 地點 | 文字;空值顯示「加上地點…」 | InlineEdit 預設 `<Input>` | `inline-edit.spec.md`「空值」 |
 | 說明 | 多行文字;空值顯示「加上說明…」 | InlineEdit `multiline` | `inline-edit.spec.md`「型別化 view + 多行 + 鍵盤 SSOT」 |
-| 類別 | 類別 Tag(字 = 類別名、色 = 類別色;`Select` 檢視 `display="tag"`);空值顯示「選擇類別…」 | InlineEdit → `Select`(`display="tag"`,選項帶類別色 = `SelectOption.tagVariant`);選了 → `categoryId` 與 `color` 一起交回 | 【COLORFIELD(定)】欄名「類別」、產品傳 `{ id, name, color }` 清單、沒傳就不顯示;`color` 一起換【AI 推導:月格畫的是 `event.color`,同一下換才不會一筆事件兩種顏色】;不用圓點(Badge dot 已佔用) |
+| 類別 | 類別 Tag(字 = 類別名、色 = 類別色;`Select` 檢視 `display="tag"`);空值顯示「選擇類別…」 | InlineEdit → `Select`(`display="tag"`,選項帶類別色 = `SelectOption.tagVariant`、`clearable`);選了 → `categoryId` 與 `color` 一起交回;清空(×)→ 兩個一起交回 `null`,欄位回到「選擇類別…」、事件的顏色回到來源色 → blue | 【COLORFIELD(定)】欄名「類別」、產品傳 `{ id, name, color }` 清單、沒傳就不顯示;【COLOR-CLEAR(定)】可以清空(類別一定要填的產品,在 `onEventChange` 收到 `null` 時不寫回);`color` 一起換【AI 推導:月格畫的是 `event.color`,同一下換才不會一筆事件兩種顏色】;不用圓點(Badge dot 已佔用) |
 | 額外 | `eventDetail.renderExtra(event)` | 產品自己放 | 例:與會者、會議連結、任務的截止日 / 負責人 / 狀態;放在同一個 FieldGroup 裡(同一個閱讀情境範圍),用 `Field` + `InlineEdit` 組成 |
 
 欄位順序 = 上表由上而下(標題 → 開始 → 結束 → 全天 → 地點 → 說明 → 類別 → 額外)【AI 推導,含標題排第一】;只能看時少「標題」(【DT-TITLE(定)】)與「全天」(【ALLDAY-VIEW(定)】),其餘順序不變。

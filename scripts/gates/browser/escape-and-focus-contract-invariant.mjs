@@ -34,6 +34,8 @@
  * @implements packages/design-system/src/components/Command/command.spec.md#定位 「比對前去掉頭尾空白(cmdk 自己不去,「日本 」會找不到「日本」)」
  * @implements packages/design-system/src/components/Command/command.spec.md#定位 「搜尋字清空後清單回到原本的順序」
  * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#A11y 預設 「**按 ‹ › 換月,焦點留在按的那一顆**(可以連續按)」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「Enter / Space(focus 在全選按鈕,或 `footer` 放的按鈕)— 按那一顆按鈕,不會動到反白的那一項」
+ * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「焦點在列以外、同一個面板裡的按鈕或連結上(例:選單底部的「全選」「新增來源」)時,`Enter` 也是按那一顆,不選反白列」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「非搜尋模式開啟時 DOM 焦點落在清單 `[cmdk-list]`(`handleNonSearchableAutoFocus`)」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「不可打字時清單 `[cmdk-list]`(`handleNonSearchableAutoFocus`),讓 cmdk 內建方向鍵 / Enter / Home / End 導覽生效,而且反白的 `aria-activedescendant` 就寫在握著焦點的這個元素上,讀屏一打開就念得出反白的是哪一項」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#A11y 預設 「點 / Tab 到下一欄 — 提交,焦點在那一欄;輸入框等焦點落定才換回連結(`../../lib/focus-landing.ts`,InlineEdit 同一支)」
@@ -105,6 +107,10 @@
  *   F-menu             DropdownMenu 的項目開了受控 Dialog → Esc → 焦點回選單的觸發鈕(不是 body)
  *   F-menu-fileviewer  DropdownMenu 的項目開了受控 FileViewer(不經 DialogContent、直接用 Radix Dialog)→ Esc → 焦點回選單的觸發鈕
  *                      (2026-10-20 獨立驗證 OV-01:FileViewer 自己記開啟者、少了 persistentOpenerOf,修前掉到 body;只有這一列紅)
+ *   F-menu-select      按鈕觸發的 SelectMenu,底部按鈕在同一刻收起選單、打開受控 Dialog → Esc → 焦點回觸發鈕(不是 body)
+ *                      (2026-12-22:觸發鈕的 aria-controls 那一刻已經拿掉,只認它就找不到觸發鈕)
+ *   F-menu-select-still 同上,使用者要求減少動態(沒有收起動畫,選單比對話框早一步拿掉、焦點已在 body)
+ *   E-menu-footer-enter 多選 SelectMenu 開著、焦點走到底部按鈕(全選、產品的 footer 按鈕)按 Enter → 按到那顆按鈕,不勾 / 不取消反白的那一列
  *   F-remove           FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 焦點接到下一顆 ×(不是上傳鈕)
  *   F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(2026-11-29,下游工作區 H15 / H19)產品自組清單
  *                      (ul 三列、列尾 DS Button × 掛 data-collection-remove、列後面一份量寬用的隱形 ×,退路 fallback = 上方「新增成員」輸入框)用公開做法
@@ -235,7 +241,7 @@
  *   複合欄位的 blur 一律轉呼叫 → B-popup / B-overflow / B-leave-* / N-esc-tab;彈出層關掉的那一下不補量 → B-leave-blank / -next / -tab;
  *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal;
  *   焦點困在另一層收起中(inert)的浮層裡仍當成「已被接走」→ F-confirm-close-parent;
- *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer;
+ *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-menu-select / F-menu-select-still;Popover 型選單只認 aria-controls、不用打開時的紀錄 → F-menu-select / F-menu-select-still;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
@@ -507,9 +513,30 @@ const MUTANTS = [
     what: '開啟者住在選單裡時不改記選單的觸發鈕',
     file: 'lib/overlay-focus-return.ts',
     // FileViewer 2026-10-20 起消費同一支 hook(useTriggerlessFocusReturn)→ 兩列一起紅,證明它們吃的是同一份
-    expectRed: ['F-menu', 'F-menu-fileviewer'],
+    expectRed: ['F-menu', 'F-menu-fileviewer', 'F-menu-select', 'F-menu-select-still'],
     // 2026-11-27 H20 起開啟者先記原樣(rawOpenerRef,preferLiveOpener 用)再換成持久觸發鈕 → 錨點跟著改成那一行
     apply: (src) => replaceOnce(src, /openerRef\.current = persistentOpenerOf\(rawOpenerRef\.current\)/, 'openerRef.current = rawOpenerRef.current'),
+  },
+  {
+    id: 'popover-opener-aria-controls-only',
+    what: '開啟者住在 Popover 型選單裡時只認觸發鈕的 aria-controls、不用這一層打開時的紀錄(2026-12-22 前的寫法)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-menu-select', 'F-menu-select-still'],
+    apply: (src) => replaceOnce(src, /\n {6}\?\? layerOpeners\.get\(content\)\n/, '\n'),
+  },
+  {
+    id: 'opener-lost-with-layer',
+    what: '選單比對話框早一步拿掉時不往回找(減少動態的使用者:焦點已在 body,記不到開啟者)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-menu-select-still'],
+    apply: (src) => replaceOnce(src, /captureFocusOrigin\(\) \?\? transientLayerJustRemoved\(\)/, 'captureFocusOrigin()'),
+  },
+  {
+    id: 'command-enter-ignores-panel-buttons',
+    what: 'Command 不代按列以外的按鈕(2026-12-22 前的寫法:Enter 被 cmdk 拿去選反白的那一列)',
+    file: 'components/Command/command.tsx',
+    expectRed: ['E-menu-footer-enter'],
+    apply: (src) => replaceOnce(src, /if \(event\.key === 'Enter' && !event\.defaultPrevented && target\.matches\('button, a\[href\]'\)\) \{/, 'if (false) {'),
   },
   {
     id: 'fileviewer-private-opener',
@@ -1538,6 +1565,28 @@ function MenuFileViewerScene() {
     </div>
   )
 }
+// 行事曆「來源」選單的「新增來源」:底部按鈕在同一個 handler 裡收起選單、打開對話框
+function MenuSelectScene() {
+  const [menuOpen, setMenuOpen] = React.useState(false)
+  const [open, setOpen] = React.useState(false)
+  const [value, setValue] = React.useState([])
+  window.__menuValue = value
+  return (
+    <div>
+      <SelectMenu multiple aria-label="來源" open={menuOpen} onOpenChange={setMenuOpen} value={value} onValueChange={setValue}
+        options={[{ value: 'meetings', label: '團隊會議' }, { value: 'tasks', label: '專案任務' }]}
+        footer={<Button variant="tertiary" size="sm" data-menu-add onClick={() => { setMenuOpen(false); setOpen(true) }}>新增來源</Button>}>
+        <Button data-menu-trigger>來源</Button>
+      </SelectMenu>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent id="scene-dialog" height="hug" width={440}>
+          <DialogHeader><DialogTitle>新增來源</DialogTitle></DialogHeader>
+          <DialogBody><label>名稱<input /></label></DialogBody>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
 function RemoveScene() {
   const [files, setFiles] = React.useState([
     { id: 'f1', name: 'spec.pdf', status: 'completed' }, { id: 'f2', name: 'mockup.png', status: 'completed' }, { id: 'f3', name: 'notes.md', status: 'completed' },
@@ -2435,6 +2484,7 @@ const SCENES = {
   peopleMultiFirst: () => <PeopleScene multiFirst />,
   menu: () => <MenuScene />,
   menuFileViewer: () => <MenuFileViewerScene />,
+  menuSelect: () => <MenuSelectScene />,
   remove: () => <RemoveScene />,
   members: () => <MemberListScene />,
   rowMenu: () => <RowMenuScene />,
@@ -3215,6 +3265,49 @@ async function runChecks(page, only) {
   s = await snap()
   check('F-menu-fileviewer', 'contract', 'DropdownMenu 的項目開了受控 FileViewer(沒有觸發點、不經 DialogContent)→ Esc 關閉後焦點回選單的觸發鈕「附件動作」(修前 body)',
     !s.dialog && s.active === 'BUTTON:附件動作', s)
+  })
+
+  // ── F-menu-select / F-menu-select-still ──
+  // 兩種使用者各走一次:有收起動畫(對話框打開那一刻選單還在淡出 —— 注入一段收起動畫)、減少動態(沒有動畫,選單當下整個拿掉;本頁沒載 DS 樣式 = 這一種)
+  const closeDialogFromMenu = async (exitCss) => {
+    const exitTag = exitCss ? await page.addStyleTag({ content: exitCss }) : null
+    await scene('menuSelect')
+    await d.click('[data-menu-trigger]')
+    await waitSel('[data-menu-add]', '來源選單沒開')
+    await d.click('[data-menu-add]')
+    await waitSel(`${DIALOG}[data-state="open"]`, '選單底部的按鈕沒開對話框')
+    await d.press('Escape')
+    const after = await snap()
+    await exitTag?.evaluate((el) => el.remove())
+    return after
+  }
+  await part(async () => {
+  s = await closeDialogFromMenu('@keyframes menu-exit { from { opacity: 1 } to { opacity: 0 } } [data-radix-popper-content-wrapper] > [data-state="closed"] { animation: menu-exit 300ms }')
+  check('F-menu-select', 'contract', '按鈕觸發的 SelectMenu 底部按鈕在同一刻收起選單、打開受控 Dialog(選單有收起動畫)→ Esc 關閉後焦點回觸發鈕「來源」(修前 body)',
+    !s.dialog && s.active === 'BUTTON:來源', s)
+  })
+  await part(async () => {
+  s = await closeDialogFromMenu(null)
+  check('F-menu-select-still', 'contract', '按鈕觸發的 SelectMenu 底部按鈕在同一刻收起選單、打開受控 Dialog(減少動態,選單當下拿掉)→ Esc 關閉後焦點回觸發鈕「來源」(修前 body)',
+    !s.dialog && s.active === 'BUTTON:來源', s)
+  })
+
+  await part(async () => {
+  // ── E-menu-footer-enter ──(反白停在第一列「團隊會議」:Enter 被 cmdk 拿走時,勾選的會是它)
+  await scene('menuSelect')
+  await d.click('[data-menu-trigger]')
+  await waitSel('[data-menu-add]', '來源選單沒開')
+  const footerFocus = []
+  await d.press('Tab'); footerFocus.push(await page.evaluate(() => document.activeElement.textContent))
+  await d.press('Enter')
+  const afterSelectAll = await page.evaluate(() => window.__menuValue.join(','))
+  await d.press('Tab'); footerFocus.push(await page.evaluate(() => document.activeElement.textContent))
+  await d.press('Enter')
+  const footerDialog = await page.evaluate(() => ({ dialog: !!document.querySelector('#scene-dialog[data-state="open"]'), value: window.__menuValue.join(',') }))
+  await d.press('Escape')
+  if (footerFocus[0] !== '全選' || footerFocus[1] !== '新增來源') throw new InstrumentError(`Tab 沒有依序走到「全選」「新增來源」:${JSON.stringify(footerFocus)}`)
+  check('E-menu-footer-enter', 'contract', '多選 SelectMenu 底部的按鈕按 Enter = 按那顆按鈕:「全選」→ 兩項都勾;「新增來源」→ 對話框打開、勾選不變(修前:沒反應,反白的「團隊會議」被切換)',
+    afterSelectAll === 'meetings,tasks' && footerDialog.dialog && footerDialog.value === 'meetings,tasks', { footerFocus, afterSelectAll, ...footerDialog })
   })
 
   await part(async () => {
