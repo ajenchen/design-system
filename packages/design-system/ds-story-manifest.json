@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-22T12:13:49.857Z"
+    "generatedAt": "2026-12-22T13:32:56.955Z"
   },
   "components": {
     "accordion": {
@@ -2026,6 +2026,7 @@
           "design-system-components-treeview-展示--row-actions-keyboard-contract",
           "design-system-components-treeview-展示--row-actions",
           "design-system-components-treeview-展示--delete-handoff",
+          "design-system-components-treeview-展示--rows-arrive-late",
           "design-system-components-treeview-展示--empty-folder-accepts-items",
           "design-system-components-treeview-展示--drag-and-drop",
           "design-system-components-treeview-展示--move-from-row-menu",
@@ -2090,5 +2091,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1138
+  "totalStories": 1139
 }

@@ -1011,6 +1011,65 @@ const INITIAL_TREE: DemoNode[] = [
   { id: 'settings', label: 'Settings', icon: Settings },
 ]
 
+/* 資料晚到(test-only):列由子元件自己讀資料後才畫出來,那一刻 TreeView 本身不會重畫。
+   樹要照樣留一站給 Tab:沒有選中 → 第一個可用列;有選中 → 選中的那一列;原本全部停用、後來開放 → 開放的那一列。 */
+const LATE_FOLDERS = [
+  { id: 'contracts', label: '採購合約' },
+  { id: 'invoices', label: '發票' },
+  { id: 'receipts', label: '驗收單' },
+]
+type LateStage = 'empty' | 'disabled' | 'ready'
+/** 列的狀態只活在這個子元件裡;`advance` 交給外面的按鈕 */
+function LateRows({ advance }: { advance: React.MutableRefObject<(stage: LateStage) => void> }) {
+  const [stage, setStage] = React.useState<LateStage>('empty')
+  advance.current = setStage
+  if (stage === 'empty') return null
+  return <>{LATE_FOLDERS.map((f) => <TreeItem key={f.id} id={f.id} icon={Folder} label={f.label} disabled={stage === 'disabled'} />)}</>
+}
+function LateTree({ label, selected }: { label: string; selected?: string }) {
+  const advance = React.useRef<(stage: LateStage) => void>(() => {})
+  return (
+    <section className="flex flex-col gap-2">
+      <div className="flex gap-2">
+        <Button variant="tertiary" size="sm" onClick={() => advance.current('disabled')}>{`載入${label}(唯讀)`}</Button>
+        <Button variant="tertiary" size="sm" onClick={() => advance.current('ready')}>{`載入${label}`}</Button>
+      </div>
+      <TreeView aria-label={label} selectionMode="single" defaultSelectedIds={selected ? [selected] : undefined}>
+        <LateRows advance={advance} />
+      </TreeView>
+    </section>
+  )
+}
+export const RowsArriveLate: Story = {
+  name: '資料晚到 — Tab 停靠點',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex w-[300px] flex-col gap-4">
+      <LateTree label="專案文件" />
+      <LateTree label="已選的文件" selected="invoices" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const stops = (name: string) =>
+      Array.from(canvas.getByRole('treegrid', { name }).querySelectorAll<HTMLElement>('[tabindex="0"]')).map((el) => el.dataset.treeRow)
+    await expect(stops('專案文件'), '空的樹沒有東西可以停').toEqual([])
+
+    await userEvent.click(canvas.getByRole('button', { name: '載入專案文件' }))
+    await waitFor(() => expect(stops('專案文件'), '資料到了,第一列要能用 Tab 走進去').toEqual(['contracts']))
+    await userEvent.tab()
+    await expect(canvasElement.ownerDocument.activeElement).toHaveAttribute('data-tree-row', 'contracts')
+
+    await userEvent.click(canvas.getByRole('button', { name: '載入已選的文件(唯讀)' }))
+    await canvas.findAllByRole('row', { name: '發票' })
+    await expect(stops('已選的文件'), '全部停用時沒有一站').toEqual([])
+    await userEvent.click(canvas.getByRole('button', { name: '載入已選的文件' }))
+    await waitFor(() => expect(stops('已選的文件'), '開放之後落在選中的那一列').toEqual(['invoices']))
+    await userEvent.tab()
+    await expect(canvasElement.ownerDocument.activeElement).toHaveAttribute('data-tree-row', 'invoices')
+  },
+}
+
 // 空資料夾:宣告 acceptsChildren 的列,鍵盤「移入」放得進去;沒宣告的葉節點照舊不行(tree-view.spec.md「Drag and Drop」)。指標那條路由 tree-view-move-menu-invariant.mjs 量。
 export const EmptyFolderAcceptsItems: Story = {
   name: '空資料夾可以收東西(回歸鎖)',
