@@ -131,6 +131,7 @@
 //   lib/defense-health.mjs countLedgerReadings 靠它判「同一份紀錄記了好幾筆」(累計讀數只算最後一筆、各工作階段相加),花費與擋下數同一支判斷。
 //   選記識別而不是改成只記增量(since 接上一筆):同一份紀錄的累計讀數後一筆包住前一筆,讀者自己就能去重,窗怎麼切都不會漏;
 //   只記增量要寫入者先知道上一筆是不是同一份紀錄(還是要識別),而且窗沒接好就漏算或重算、事後查不出。
+//   給了 --since、但它之前一則回覆都沒有 → since 記成空(wholeSince;BL-338):帳本裡帶 since 的第一筆 = 開頭有一段沒讀到,讀者整版判量不到。
 //   舊紀錄補識別(不得手打):node scripts/tools/agent-token-readback.mjs --fill-sessions --sessions-dir=<對話紀錄資料夾>[,<資料夾>…] [--version=<版號>] [--dry-run]
 //   —— 帳本裡協調者有讀數、沒有 session 的每一筆,用 --record 同一支累加器在每一份主 session 紀錄重算(窗 = 那一筆的 since 到 until,
 //   沒有 until = 記帳時間 at),四項 token 逐字相等的恰好一份才補;沒有或不只一份 → 不補、印出來(讀者記量不到,不當成 0)。
@@ -684,6 +685,7 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
   const order = []
   let inherited = 0
   let outside = 0
+  let beforeSince = 0
   const inheritedIds = new Set()
   let ownFirstAt = null
   let ownLastAt = null
@@ -723,7 +725,7 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
     add(entry) {
       if (!entry) return
       if (entry.kind === 'prompt' && prompt === null) prompt = entry.text
-      if (entry.at && !inWindow(entry.at)) { if (entry.kind === 'usage') outside += 1 }
+      if (entry.at && !inWindow(entry.at)) { if (entry.kind === 'usage') { outside += 1; if (sinceMs !== null && Date.parse(entry.at) < sinceMs) beforeSince += 1 } }
       if (!entry.at || !inWindow(entry.at)) return
       if (entry.kind === 'pretool-block') {
         // fork 抄來的父代理歷史裡的擋下:別份紀錄已記過,跳過
@@ -833,10 +835,17 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
         outcome: preToolOutcomeFor({ tool: event.tool, target: event.target }, event.next, event.text),
         fresh: [...event.replies].reduce((sum, id) => { const usage = byId.get(id)?.usage; return usage ? sum + usage.input + usage.output + usage.cacheWrite : sum }, 0),
       }))
-      return { replies: byId.size, inherited, outside, tokens, models: [...models].sort(), firstAt: from, lastAt: to, wallMinutes, prompt, touched: [...touched].sort(), skillRuns: skillRuns.map(({ closed, ...run }) => finishTokens(run)), stops: summarizeStops(stopEvents), preToolStops: summarizePreToolStops(preToolEvents), contextParts: { contexts, fixedLoad: { ...fixedLoad }, hooks, toolCalls: toolCalls.size } }
+      return { replies: byId.size, inherited, outside, beforeSince, tokens, models: [...models].sort(), firstAt: from, lastAt: to, wallMinutes, prompt, touched: [...touched].sort(), skillRuns: skillRuns.map(({ closed, ...run }) => finishTokens(run)), stops: summarizeStops(stopEvents), preToolStops: summarizePreToolStops(preToolEvents), contextParts: { contexts, fixedLoad: { ...fixedLoad }, hooks, toolCalls: toolCalls.size } }
     },
   }
 }
+
+/**
+ * 記帳時寫進帳本的 since(純函式;BL-338):給了 --since、但協調者與每支代理的紀錄在它之前一則回覆都沒有 = 其實都從頭讀起 → 記成空。
+ * 讀者(lib/defense-health.mjs countLedgerReadings)看到帶 since 又沒有前一筆讀過的,會判「開頭那一段沒讀到」;不記成空,新開的工作階段接著上一個工作階段的時間記帳就會被誤判。
+ * 每包跟協調者共用這個 since,所以任一支代理在它之前有回覆、或讀不到(沒有 beforeSince)→ 照寫,不宣稱從頭讀。
+ */
+export const wholeSince = (since, summaries) => (since && summaries.every((summary) => summary?.beforeSince === 0) ? null : since)
 
 /** 擋下事件 → 每支一列 { blocks, amended, acted, rewordOnly, noReply, fresh }(純函式;同一次擋下有幾個標籤就記到幾支)。 */
 export function summarizeStops(events) {
@@ -931,7 +940,7 @@ export async function readAgent(file, window = {}, productPatterns = [], { claim
     file: real, id, parentId: meta.parentAgentId ?? null, description: meta.description ?? null,
     package: pkg.name, packageSource: pkg.source, role: roleOf(meta.description, summary.prompt, parent?.role ?? null),
     backlog: (() => { const own = backlogIdsOf(summary.prompt); return own.length ? own : parent?.backlog ?? [] })(), stops: summary.stops, preToolStops: summary.preToolStops,
-    replies: summary.replies, inherited: summary.inherited, skillRuns: summary.skillRuns,
+    replies: summary.replies, inherited: summary.inherited, beforeSince: summary.beforeSince, skillRuns: summary.skillRuns,
     tokens: summary.tokens, models: summary.models, category: categoryOf(summary.touched, productPatterns),
     firstAt: summary.firstAt, lastAt: summary.lastAt, wallMinutes: summary.wallMinutes,
   }
@@ -1823,7 +1832,7 @@ async function main() {
   let coordinator = null
   if (args.session) {
     const summary = await readTranscript(resolve(args.session), window, claimed)
-    coordinator = { replies: summary.replies, tokens: summary.tokens, models: summary.models, stops: summary.stops, preToolStops: summary.preToolStops, firstAt: summary.firstAt, lastAt: summary.lastAt, skillRuns: summary.skillRuns, window: window.since || window.until ? `${window.since ?? '…'} – ${window.until ?? '…'}` : null }
+    coordinator = { replies: summary.replies, tokens: summary.tokens, models: summary.models, stops: summary.stops, preToolStops: summary.preToolStops, beforeSince: summary.beforeSince, firstAt: summary.firstAt, lastAt: summary.lastAt, skillRuns: summary.skillRuns, window: window.since || window.until ? `${window.since ?? '…'} – ${window.until ?? '…'}` : null }
     Object.defineProperty(coordinator, 'contextParts', { value: summary.contextParts, enumerable: false })
   }
   const files = [...(args.session ? subagentFiles(resolve(args.session)) : []), ...args.transcripts.map((file) => resolve(file))]
@@ -1851,7 +1860,7 @@ async function main() {
   const executions = skillExecutions(runs, skillEstimates())
   // context 成本(BL-500):時間窗內這個 session 的全部紀錄(主 session + 每支子代理,含派給協調者的)一起算;--transcript 給的檔都算子代理
   const contextCost = args['no-transcript'] !== undefined ? null : summarizeContextCost([...(coordinator ? [{ contextParts: coordinator.contextParts, isSubagent: false }] : []), ...agents.filter((agent) => !agent.error).map((agent) => ({ contextParts: agent.contextParts, isSubagent: true }))])
-  const coordinatorRow = () => (coordinator ? { tokens: coordinator.tokens, since: window.since, until: window.until, session: sessionIdOf(args.session), models: coordinator.models, stops: coordinator.stops, preToolStops: coordinator.preToolStops } : null)
+  const coordinatorRow = () => (coordinator ? { tokens: coordinator.tokens, since: wholeSince(window.since, [coordinator, ...agents]), until: window.until, session: sessionIdOf(args.session), models: coordinator.models, stops: coordinator.stops, preToolStops: coordinator.preToolStops } : null)
   const skillRows = executions.map((item) => ({ skill: item.skill, at: item.firstAt, fresh: item.fresh, total: item.total, seconds: item.seconds }))
   if (args.record || args.fill) {
     // 時間窗內認不出包的代理:不指定就不寫(那段花費會從紀錄裡消失;讀不到 ≠ 0)
