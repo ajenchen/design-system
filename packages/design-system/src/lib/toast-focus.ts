@@ -49,7 +49,8 @@ export function handBackToastFocusOnOutsidePress(doc: Document = document): () =
   return () => doc.removeEventListener('pointerdown', onPointerDown, { capture: true })
 }
 
-type OutsideInteractEvent = CustomEvent<{ originalEvent: Event }>
+/** Radix `onInteractOutside` 的兩種框外事件(指標按下 / 焦點移出;同它的 PointerDownOutsideEvent | FocusOutsideEvent) */
+type OutsideInteractEvent = CustomEvent<{ originalEvent: PointerEvent }> | CustomEvent<{ originalEvent: FocusEvent }>
 
 /** 接非 modal 浮層內容的 `onInteractOutside`:使用端的先跑;沒擋、而且這一下落在通知上(或通知正在把焦點還回去)→ 不關 */
 export function withToastInteraction(handler: ((event: OutsideInteractEvent) => void) | undefined) {
