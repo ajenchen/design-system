@@ -264,6 +264,28 @@
       "why": "語意色:用途名字包著原料色、隨明暗主題切換;拿掉任何一個元件都還有意義 → 共用刻度。產品可讀(現況,token-mapping 不動組)"
     },
     {
+      "match": "--seam-l",
+      "class": "ignore",
+      "why": "工具類 seam-yield-left / seam-yield-right(styles/base.css)自己傳給自己的內部變數:要裁掉的左欄多寬,值就是 --seam-yield 那一顆。元件只掛類名,不讀也不寫它,不是設計數值"
+    },
+    {
+      "match": "--seam-r",
+      "class": "ignore",
+      "why": "工具類 seam-yield-left / seam-yield-right(styles/base.css)自己傳給自己的內部變數:要裁掉的右欄多寬,值就是 --seam-yield 那一顆。元件只掛類名,不讀也不寫它,不是設計數值"
+    },
+    {
+      "match": "--seam-yield",
+      "class": "shared",
+      "owner": "color",
+      "home": "tokens/color/semantic.css",
+      "target": "tokens/color/semantic.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "secondReader": "components/SegmentedControl/segmented-control.tsx",
+      "why": "相連的兩格共用一條線時,被蓋住的那格要裁掉多寬:隨明暗主題切換(深色的 --surface、--border 半透明,兩格各畫一條會疊亮;淺色不透明,不裁),FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-yield-left / seam-yield-right)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
+    },
+    {
       "match": "--surface",
       "class": "shared",
       "owner": "color",

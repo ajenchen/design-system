@@ -14,6 +14,7 @@
  *             Switch 的 description、MenuItem 的 tag、DropdownMenuItem 的 badge / tag、SelectMenu 的 footer、思考過程的 currentStep、
  *             AppShell 的 agent 與右側面板 footer;另有一格「真的有東西」的對照(badge 傳 <span>)必須跟不傳不同 —— 量具看得到差別。
  *             ChipGroup 溢出選單、RadioGroup 檢視文字、AgentConversation 最後一則、Field 的標籤與說明、一個步驟的名稱 / 說明 / 內容:用 Fragment 包起來跟直接寫一樣;
+ *             工具列的收合鈕與「⋯」、行事曆的「…」:固定項目是 Fragment 包著沒成立的條件時跟沒給一樣(不常駐);
  *             Select 檢視 / 唯讀沒有值時,有沒有寫 placeholder 都畫「-」。
  *             Steps / Carousel 的條件步驟、條件圖片同樣逐字相同(序號與總數不數空位;包在 Fragment 裡的攤平來數)。
  *         (B) 型別掃描:DS 原始碼(不含範例)裡每一個 `x != null` / `x !== undefined` / `x == null` / `x === undefined`,
@@ -57,6 +58,8 @@ import { SurfaceHeader } from '@/design-system/patterns/overlay-surface/overlay-
 import { AppShellAsideHeaderContent } from '@/design-system/components/AppShell/app-shell-aside-header'
 import { CalendarEventSourceItem } from '@/design-system/components/Calendar/calendar-event-source'
 import { Command, CommandList, CommandItem } from '@/design-system/components/Command/command'
+import { Calendar, CalendarOverflowMenu, CalendarTitle } from '@/design-system/components/Calendar/calendar'
+import { Toolbar, ToolbarGroup, ToolbarItem, ToolbarOverflowMenu } from '@/design-system/patterns/action-bar/toolbar'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
@@ -94,6 +97,11 @@ const PLANS = [<RadioGroupItem key="free" value="free" label="免費版" />, <Ra
 const talk = (...children) => <AgentConversation>{children}</AgentConversation>
 const TALK = [<AgentMessage key="q" role="user">這週有幾筆逾期?</AgentMessage>, <AgentMessage key="a" role="agent">共 3 筆<AgentToolbar><Button size="xs" variant="text">複製</Button></AgentToolbar></AgentMessage>]
 const wrapped = (nodes) => <React.Fragment key="f">{nodes}</React.Fragment>
+const unmet = <>{false}{null}</>
+const bold = <ToolbarItem priority={1} menuItem={<DropdownMenuItem>粗體</DropdownMenuItem>}><Button variant="text" size="sm">粗體</Button></ToolbarItem>
+const groupMenu = (children) => <Toolbar aria-label="訊息格式"><ToolbarGroup overflow={{ label: '更多格式', icon: Star, children }}>{bold}</ToolbarGroup></Toolbar>
+const endMenu = (children) => <Toolbar aria-label="訊息格式">{bold}<ToolbarOverflowMenu>{children}</ToolbarOverflowMenu></Toolbar>
+const monthMenu = (children) => <Calendar events={[]} defaultReferenceDate={new Date(2026, 9, 1)} toolbar={<><CalendarTitle /><CalendarOverflowMenu>{children}</CalendarOverflowMenu></>} />
 const statusSelect = (mode, props) => <Select mode={mode} options={LABELS} value="" onChange={noop} aria-label="類型" {...props} />
 // 每格:[名字, 不傳, 傳 false]
 const CASES = [
@@ -141,6 +149,10 @@ const CASES = [
   ['Fragment Field 的標籤與說明', <Field><FieldLabel>專案名稱</FieldLabel><button type="button">付款改版</button><FieldDescription>最多 40 字</FieldDescription><FieldError>名稱重複</FieldError></Field>,
     <Field><><FieldLabel>專案名稱</FieldLabel><button type="button">付款改版</button></><><FieldDescription>最多 40 字</FieldDescription><FieldError>名稱重複</FieldError></></Field>],
   ...['vertical', 'horizontal'].map((o) => ['Fragment Steps ' + o + ' 的名稱、說明與內容', stepParts(o, PARTS), stepParts(o, wrapped(PARTS))]),
+  // 固定項目整段沒成立(Fragment 包著 false)= 沒有固定項目:「⋯」不常駐(打開會是空的)、選單裡不多一條分隔線
+  ['Fragment 群組收合鈕的固定項目沒成立', groupMenu(undefined), groupMenu(unmet)],
+  ['Fragment 工具列末端「⋯」的固定項目沒成立', endMenu(undefined), endMenu(unmet)],
+  ['Fragment 行事曆「…」的固定項目沒成立', monthMenu(undefined), monthMenu(unmet)],
   // 只供檢視的 Select 沒有值時畫「-」,欄位上寫了提示字也一樣(field-controls.spec.md「null / undefined 值」)
   ...['view', 'readonly'].flatMap((mode) => [['文字', {}], ['標籤', { display: 'tag' }], ...(mode === 'view' ? [['有箭頭', { showDisplayEndIcon: true }]] : [])]
     .map(([n, props]) => ['Select ' + mode + ' 空值有提示字(' + n + ')', statusSelect(mode, props), statusSelect(mode, { ...props, placeholder: '選擇類型' })])),
@@ -156,7 +168,7 @@ const SENSE = ['Button badge 有東西', <Button>匯出</Button>, <Button badge=
 // 浮層與面板那幾格真的畫出了內容(浮層沒展開 / 面板回 null 時,不傳與傳 false 當然相同 = 沒有眼睛)
 const VISIBLE = {
   'DropdownMenuItem badge': '搜尋', 'DropdownMenuItem tag': '收件匣', 'SelectMenu footer': '資安',
-  'Fragment ChipGroup 溢出選單的項目數': '3', 'Fragment RadioGroup 檢視的已選文字': '專業版', 'Fragment AgentConversation 最後一則的工具列': '共 3 筆', 'Fragment Field 的標籤與說明': '名稱重複', 'Fragment Steps vertical 的名稱、說明與內容': '公司名稱欄位', 'Fragment Steps horizontal 的名稱、說明與內容': '基本資料', 'Select readonly 空值有提示字(文字)': '>-<',
+  'Fragment ChipGroup 溢出選單的項目數': '3', 'Fragment 群組收合鈕的固定項目沒成立': '更多格式', 'Fragment 工具列末端「⋯」的固定項目沒成立': '更多操作', 'Fragment 行事曆「…」的固定項目沒成立': '更多操作', 'Fragment RadioGroup 檢視的已選文字': '專業版', 'Fragment AgentConversation 最後一則的工具列': '共 3 筆', 'Fragment Field 的標籤與說明': '名稱重複', 'Fragment Steps vertical 的名稱、說明與內容': '公司名稱欄位', 'Fragment Steps horizontal 的名稱、說明與內容': '基本資料', 'Select readonly 空值有提示字(文字)': '>-<',
   'Carousel 條件圖片': '共 2 張', 'Steps vertical 中間的條件步驟': '確認並送出',
   'AgentPanel 思考過程 currentStep': '已讀取 48 筆待辦', 'AppShell 右側面板 footer': '付款頁在 Safari 白畫面',
 }
@@ -393,7 +405,7 @@ if (isMain || process.env.NODE_TEST_CONTEXT) {
   test('(A) 對照組:攤平看不進 Fragment 時,Fragment 那幾格逐一紅、其他格不變', async () => {
     const out = await measure({ mutate: 'fragment' })
     const expected = out.cases.map((c) => c.name).filter((name) => name.includes('Fragment ')) // Steps / Carousel 也用同一支 flattenChildren
-    assert.equal(expected.length, 9, `Fragment 的格數 ${expected.length}(應 9)`)
+    assert.equal(expected.length, 12, `Fragment 的格數 ${expected.length}(應 12)`)
     assert.deepEqual(caseProblems(out).map((p) => p.name), expected)
   })
 

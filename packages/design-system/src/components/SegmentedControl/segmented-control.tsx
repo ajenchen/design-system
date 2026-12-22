@@ -204,7 +204,7 @@ const itemVariants = cva(
   [
     'relative inline-flex items-center justify-center',
     'whitespace-nowrap font-medium',
-    'border border-border text-fg-secondary',
+    'border border-border bg-surface text-fg-secondary',
     // 不寫 transition-colors:hover 的外框與字色一律瞬間(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 由底色延伸到字色與外框,待辦總帳 L9 / N4(3))。
     // 選中的外框與字色跟 hover 是同一組 CSS 屬性,滑鼠點選時指標必在項目上 → 選中變色一併瞬間(與 Chip 同一處理)。
     'cursor-pointer select-none',
@@ -234,13 +234,10 @@ const itemVariants = cva(
     // item 連體：除第一個外，-ml-px 讓相鄰 border 重疊
     'first:rounded-l-md last:rounded-r-md',
     '[&:not(:first-child)]:-ml-px',
-    // 共用的那條線只畫一次(深色的框與底都是半透明,兩項各畫一條疊起來會比外框亮;segmented-control.spec.md「Item 連體」,原則同 SplitButton):
-    //   靜止與停用的項目不畫右框,由右邊那一項的左框畫;滑過的項目四邊自己畫,右邊那一項讓出左框(選中的不讓 —— 它在最上面)。
-    //   讓出的那一欄連底也不畫(--segment-seam-l / --segment-seam-r = 左 / 右各收幾 px),所以底用 background 簡寫畫,不用 bg-surface;外框底下的底照舊,顏色不變
-    '[--segment-seam-l:0px] [--segment-seam-r:0px] [background:linear-gradient(var(--surface),var(--surface))_var(--segment-seam-l)_0/calc(100%_-_var(--segment-seam-l)_-_var(--segment-seam-r))_100%_no-repeat_border-box]',
-    '[&:not(:last-child):not(:hover):not([data-state=on])]:border-r-transparent [&:not(:last-child):not(:hover):not([data-state=on])]:[--segment-seam-r:1px]',
-    '[&:not(:last-child):is(:disabled,[aria-disabled=true])]:!border-r-transparent [&:not(:last-child):is(:disabled,[aria-disabled=true])]:[--segment-seam-r:1px]',
-    '[button:hover:not(:disabled):not([aria-disabled=true])+&:not([data-state=on])]:border-l-transparent [button:hover:not(:disabled):not([aria-disabled=true])+&:not([data-state=on])]:[--segment-seam-l:1px]',
+    // 共用的那條線只畫一次(segmented-control.spec.md「Item 連體」):線由疊在上面的那一項畫(聚焦 z-20 > 選中 z-10 > 滑過 z-5 > 右邊那一項),
+    //   被蓋住的那一項把自己那 1px 整欄裁掉(框與底一起)。只有深色會裁,理由住 styles/base.css `seam-yield-*`
+    '[&:not(:last-child,:hover,:focus-visible,[data-state=on])]:seam-yield-right [&:has(+button:focus-visible)]:seam-yield-right [&:not([data-state=on],:focus-visible):has(+button[data-state=on])]:seam-yield-right',
+    '[button:is(:focus-visible,[data-state=on])+&:not(:focus-visible)]:seam-yield-left [button:hover+&:not(:focus-visible,[data-state=on])]:seam-yield-left',
   ],
   {
     variants: {

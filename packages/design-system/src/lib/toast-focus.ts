@@ -68,7 +68,7 @@ export function letKeyboardReachToastOverModal(doc: Document = document): () => 
   const view = doc.defaultView ?? window
   const modalOpen = () => doc.querySelector(`[${MODAL_MASK_ATTR}]`) !== null
   // Esc 的對象:任何開著的對話框,有沒有遮罩都算
-  const dialogOpen = () => doc.querySelector('[role="dialog"][data-state="open"]') !== null
+  const dialogOpen = () => doc.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]') !== null
   let pressing = false
   const hideFromFocusTrap = (event: FocusEvent, from: EventTarget | null, to: EventTarget | null) => {
     if (pressing || !inToastList(to) || !modalOpen()) return

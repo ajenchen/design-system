@@ -205,6 +205,8 @@ Semantic token 按**載體類型**分成四個 family,**family 之間的 token �
 | **Border**(邊框 / 分隔)| `--border`, `--border-hover`, `--divider` | 視覺分隔線、容器邊框 | `--border`, `--border-hover` |
 | **Ring**(聚焦環)| `--ring` | `focus-visible` 的聚焦環 | `--ring` |
 
+不是顏色、但跟著主題切換的一顆:`--seam-yield` = 相連的兩格共用一條線時,被蓋住的那格裁掉多寬。深色的 `--surface` 與 `--border` 半透明,兩格各畫一條會疊亮,所以深色 = 一個欄位框寬;淺色不透明、蓋得住,沒有值(不裁)。只有 FieldControlGroup 與 SegmentedControl 用(`../../styles/base.css` `seam-yield-left` / `seam-yield-right`),產品不讀。
+
 **跨 family 借用是 smell**,即使「剛好是我想要的顏色」。曾經踩過的例子:
 
 > **Case**:Slider disabled 的 Range(填充段)一開始寫成 `bg-fg-disabled`。理由:`--fg-disabled`(neutral-6)剛好是我想要的「比 track 深但比文字淺」的灰度。但 `--fg-disabled` 語意是「**disabled 文字的前景色**」,拿來當 bg 等於借 fg token 當 bg 用。
