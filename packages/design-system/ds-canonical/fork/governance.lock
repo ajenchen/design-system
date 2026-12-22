@@ -1623,7 +1623,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_code_quality.sh",
-      "sha256": "362815c979de48913be6d2d8f4a63f0ba665db5f5e564574fee1cd4c7a72897a",
+      "sha256": "18f8ee3c138a38e4caaef93c4c20523848d01c38c3fe9abe6a90aaf54896e8d7",
       "source": "check_consumer_code_quality.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1639,7 +1639,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_dynamic_tailwind_class.sh",
-      "sha256": "b50098b3f004fae66c8c0f391474601a9f56ba2e1c22c367f05cfe2cefea150f",
+      "sha256": "61460bc83fe705a4bde54e2709ceecc036294c7d44a12c00d51069b8b9344ce6",
       "source": "check_dynamic_tailwind_class.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1695,7 +1695,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_pattern_invariants.sh",
-      "sha256": "3d4c558543b6da55991f775a4564196899bde96201f24ac85554d216d1b9292c",
+      "sha256": "07b7cf87712b3c78b537e59befa289942d2c5bfb8ca2025c948007fdadbe7e64",
       "source": "check_pattern_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1759,7 +1759,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_css_utility_view.sh",
-      "sha256": "9a6a2f9c41ab9ec4773b867857ec69b226d538689665aec7e897164ae26f3cab",
+      "sha256": "7eda3cba78722077cc3de040d13c1461604fcb3191d620f8de34fa44e9bbe5a2",
       "source": "lib/_css_utility_view.sh",
       "classification": "HELPER",
       "destination": null

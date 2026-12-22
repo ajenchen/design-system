@@ -90,6 +90,20 @@ run_hook "/r/src/app/products.tsx" '
 '
 expect_block "B.1.1 enableRowDrag without getRowId → 擋" "開了列拖曳卻沒有 getRowId"
 
+# 2026-12-22:字串裡的範例文字不是開啟;樣板字串的 ${…} 與同檔真的開啟照擋
+run_hook "/r/src/app/docs.tsx" '
+const sample = "<DataTable enableRowDrag />"
+const long = `
+<DataTable enableRowDrag />
+`
+'
+expect_silent "B.1.1b 字串裡的 enableRowDrag → silent"
+run_hook "/r/src/app/docs.tsx" '
+const sample = "<DataTable enableRowDrag />"
+export const T = () => <DataTable title="訂單" enableRowDrag onReorder={fn} />
+'
+expect_block "B.1.1c 字串之外真的開了 → 擋(B.1.1b 的另一面)" "L3"
+
 # 2. enableRowDrag + getRowId → silent
 run_hook "/r/src/app/products.tsx" '
 <DataTable enableRowDrag getRowId={(r) => r.id} onReorder={fn} />
