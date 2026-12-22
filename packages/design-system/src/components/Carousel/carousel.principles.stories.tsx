@@ -9,7 +9,7 @@ import {
   CarouselNext,
   CarouselDots,
 } from './carousel'
-import { CITY_PHOTOS, LAPTOP_PHOTOS, SEASIDE_PHOTOS, demoPhoto } from './_carousel-demo'
+import { CITY_PHOTOS, LAPTOP_PHOTOS, SEASIDE_PHOTOS, demoPhoto, photoUnderText } from './_carousel-demo'
 import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -28,13 +28,12 @@ const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap' })
 // 「gradient 抽象 block 教不到真實裁切」改用真實照片,原則頁沒跟上。文字下方疊同一層由透明到半透明黑的漸層,讓白字壓在照片上讀得到。
 // 2026-11-18 前本頁自己寫 seed/kyoto 等網址、註解寫「同一組」:展示頁換了照片,這裡沒跟上(京都配海鷗照,PV2 反駁 #2)→ 改成 import。
 const cityPhotos = CITY_PHOTOS.map((c) => ({ label: c.city, image: demoPhoto(c.seed, 960, 360) }))
-const photoBackground = (image: string) => `linear-gradient(180deg, rgba(0,0,0,0.05) 50%, rgba(0,0,0,0.6) 100%), url(${image})`
 
 const PhotoSlide = ({ label, image, height = 160 }: { label: string; image: string; height?: number }) => (
   <div
     // @layout-space-magic-ok: 照片樣本卡文字離邊 20px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
     className="rounded-md overflow-hidden flex items-end p-5 text-on-emphasis bg-cover bg-center"
-    style={{ backgroundImage: photoBackground(image), height }}
+    style={{ backgroundImage: photoUnderText(image), height }}
   >
     <div className="text-body-lg font-bold">{label}</div>
   </div>
