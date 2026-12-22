@@ -140,6 +140,7 @@ try {
     const out = await p.evaluate(async ({ data, notes }) => {
       const issues = []
       let noted = 0
+      const numbers = new Map()
       const wide = !!document.querySelector('.uf-world').dataset.noteScale
       const doc = document.documentElement
       if (doc.scrollWidth > doc.clientWidth + 1 || doc.scrollHeight > doc.clientHeight + 1)
@@ -273,6 +274,7 @@ try {
         // 備註。記號貼著量到的元素，文字展開後不壓到畫面、連線標示或另一則備註。
         const unfolded = document.querySelector('.uf-world').dataset.notes === 'text'
         const cards = []
+        const badges = []
         for (const n of task.querySelectorAll('[data-step]')) {
           const id = n.dataset.step
           const frame = img(id).getBoundingClientRect()
@@ -289,18 +291,27 @@ try {
             noted++
             if (!pin.getAttribute('aria-label')?.includes(text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').split('\n')[0].slice(0, 12))) issues.push(where + ' 讀屏讀不到內容')
             const r = pin.getBoundingClientRect()
-            const at = mark.dataset.at
+            // 縮小時顯示編號。文字展開後，編號移到文字前面，元素旁只留一個點。
+            const number = pin.textContent
+            const at = unfolded ? mark.dataset.at : mark.dataset.badge
+            const aside = unfolded ? 0 : (getComputedStyle(pin).getPropertyValue('--skip') * r.height) / 22
             const edge = {
               left: frame.x + box.x * scale,
               right: Math.min(frame.right, frame.x + (box.x + box.width) * scale),
               top: frame.y + box.y * scale,
               bottom: frame.y + (box.y + box.height) * scale,
             }
-            // 記號緊貼元素的一邊，從不蓋住元素本身。
-            const gap = { left: edge.left - r.right, right: r.left - edge.right, above: edge.top - r.bottom, below: r.top - edge.bottom }[at]
+            // 記號緊貼元素的一邊，從不蓋住元素本身。旁邊有流程線或另一個編號時，會退開一點。
+            const gap = -aside + { left: edge.left - r.right, right: r.left - edge.right, above: edge.top - r.bottom, below: r.top - edge.bottom }[at]
             const [point, from, to] = at === 'left' || at === 'right' ? [r.y + r.height / 2, edge.top, edge.bottom] : [r.x + r.width / 2, edge.left, edge.right]
-            const { width } = pin.firstElementChild.getBoundingClientRect()
-            if (width > 8) issues.push(where + ' 記號太大，蓋住畫面')
+            const { width, height } = pin.firstElementChild.getBoundingClientRect()
+            if (width > (unfolded ? 8 : 24) || height > (unfolded ? 8 : 17)) issues.push(where + ' 記號太大，蓋住畫面')
+            if (!/^[1-9]\d*$/.test(number)) issues.push(where + ' 沒有編號')
+            if (numbers.has(number) && numbers.get(number) !== id + i) issues.push(where + ' 和別的備註用了同一個編號 ' + number)
+            numbers.set(number, id + i)
+            const count = mark.querySelector('.uf-card > .uf-number')
+            if (count && count.textContent !== number) issues.push(where + ' 文字前的編號和元素旁的不同')
+            if (!unfolded) badges.push([where, pin.firstElementChild.getBoundingClientRect()])
             if (!(Math.abs(gap) <= 0.5 && point >= from - 0.5 && point <= to + 0.5)) issues.push(where + ' 記號沒有貼著元素')
             // 引導線從同一個位置出發。
             const start = mark.querySelector('svg > path[d^="M"]:not([data-halo])')
@@ -309,9 +320,11 @@ try {
               const [x, y] = { left: [r.right, point], right: [r.left, point], above: [point, r.bottom], below: [point, r.top] }[at]
               if (Math.hypot(p.x - x, p.y - y) > 0.5) issues.push(where + ' 引導線沒有接到記號')
             }
-            // 總覽時元素很小，小點不能攔下點選。
-            const under = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
-            if (document.querySelector('.uf-world').dataset.notes === 'mark' && under?.closest('.uf-pin')) issues.push(where + ' 記號擋住點選')
+            // 任何大小都能滑過或點編號看內容，不能被別的東西蓋住。
+            const middle = [r.x + r.width / 2, r.y + r.height / 2]
+            const pane = document.querySelector('.uf-scroll').getBoundingClientRect()
+            const visible = middle[0] > pane.left && middle[0] < pane.right && middle[1] > pane.top && middle[1] < pane.bottom
+            if (visible && document.elementFromPoint(...middle)?.closest('.uf-pin') !== pin) issues.push(where + ' 編號被蓋住')
             if (!wide) continue
             const card = mark.querySelector('.uf-card')
             if (!card) {
@@ -330,6 +343,13 @@ try {
         }
         const overlap = (a, b) =>
           Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+        const starts = dots.map((dot) => dot.getBoundingClientRect())
+        for (const [i, [where, c]] of badges.entries()) {
+          for (const [other, o] of badges.slice(i + 1)) if (overlap(c, o)) issues.push(where + ' 編號疊到' + other)
+          // 圓點本身 14px，外圍 18px 是空的。
+          for (const o of starts)
+            if (overlap(c, { left: o.left + 3, right: o.right - 3, top: o.top + 3, bottom: o.bottom - 3 })) issues.push(where + ' 編號疊到流程的起點')
+        }
         for (const [i, [where, c]] of cards.entries()) {
           for (const [other, o] of cards.slice(i + 1)) if (overlap(c, o)) issues.push(where + ' 壓到' + other)
           for (const [route, o] of labels) if (overlap(c, o)) issues.push(where + ' 壓到連線標示 ' + route)

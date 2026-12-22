@@ -1,9 +1,12 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { bindGestures, distance, type Point } from './gestures'
 import { maxLabelScale } from './scene'
 
 export type View = Point & { scale: number }
 type Bounds = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>
+/** For what keeps its size while the plane grows. `left` and `top` snap to whole
+ * plane pixels first, which is far off the wire once the plane is enlarged. */
+export const pinned = (x: number, y: number) => ({ '--x': x + 'px', '--y': y + 'px' }) as CSSProperties
 const arrowSize = 12
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
@@ -141,7 +144,7 @@ function camera(
     const size = Math.min(28, arrowSize / scale)
     const overview = String(scale < 0.62)
     if (world.dataset.overview !== overview) world.dataset.overview = overview
-    const notes = scale >= noteScale() - 0.001 ? 'text' : scale >= 1 ? 'dot' : 'mark'
+    const notes = scale >= noteScale() - 0.001 ? 'text' : 'number'
     if (world.dataset.notes !== notes) world.dataset.notes = notes
     // Refresh approaching controls before panning them into view, even
     // without another zoom. Settle synchronizes the rest for native focus.
