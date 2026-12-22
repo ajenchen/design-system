@@ -231,7 +231,7 @@ const truncationPerson: PersonValue = { name: '歐陽明月 Alexandra Montgomery
 function DisabledReason({ text = '專案已封存,解除封存後才能修改', children }: { text?: string; children: React.ReactNode }) {
   return <Tooltip><TooltipTrigger asChild><div data-reason={text}>{children}</div></TooltipTrigger><TooltipContent>{text}</TooltipContent></Tooltip>
 }
-const truncationCases: { key: string; expect: 'tooltip' | 'none' | 'reason'; narrow?: boolean; control: React.ReactNode }[] = [
+const truncationCases: { key: string; expect: 'tooltip' | 'none' | 'reason'; narrow?: boolean; /** 畫面上應該看到的字(跟值不一樣時才寫) */ text?: string; control: React.ReactNode }[] = [
   { key: 'input-view', expect: 'tooltip', control: <Input mode="view" value={TRUNCATION_TITLE} onChange={() => {}} /> },
   // 唯讀有值是原生輸入框(可選取、複製),觸發點就是輸入框本身
   { key: 'input-readonly', expect: 'tooltip', control: <Input aria-label="工作項目標題" mode="readonly" value={TRUNCATION_TITLE} onChange={() => {}} /> },
@@ -254,6 +254,8 @@ const truncationCases: { key: string; expect: 'tooltip' | 'none' | 'reason'; nar
   { key: 'input-readonly-short', expect: 'none', control: <Input aria-label="工作項目標題" mode="readonly" value="結帳流程改版" onChange={() => {}} /> },
   // 密碼:唯讀放不下也不出提示(出了就是把遮住的值印出來)
   { key: 'input-readonly-password', expect: 'none', control: <Input aria-label="API 金鑰" type="password" mode="readonly" value="demo-key-0123456789-0123456789-0123456789" onChange={() => {}} /> },
+  // 純顯示的密碼:固定八個點,看不出內容也看不出長度(input.spec.md「A11y 預設」)
+  { key: 'input-view-password', expect: 'none', text: '••••••••', control: <Input type="password" mode="view" value="demo-key-0123456789-0123456789-0123456789" onChange={() => {}} /> },
   { key: 'input-edit-long', expect: 'none', control: <Input aria-label="工作項目標題" value={TRUNCATION_TITLE} onChange={() => {}} /> },
   { key: 'number-view-short', expect: 'none', control: <NumberInput mode="view" value={42} onChange={() => {}} /> },
   { key: 'link-disabled-short', expect: 'none', control: <LinkInput aria-label="規格連結" mode="disabled" value="https://acme.example" onChange={() => {}} /> },
@@ -278,7 +280,7 @@ export function ValueTruncationTooltipProbe() {
   return (
     <div className="flex flex-col items-start gap-[var(--layout-space-tight)]">
       {truncationCases.map((c) => (
-        <div key={c.key} data-tooltip-case={c.key} data-expect={c.expect} className={c.narrow ? 'w-24' : 'w-44'}>{named(c.key, c.control)}</div>
+        <div key={c.key} data-tooltip-case={c.key} data-expect={c.expect} data-expect-text={c.text} className={c.narrow ? 'w-24' : 'w-44'}>{named(c.key, c.control)}</div>
       ))}
     </div>
   )

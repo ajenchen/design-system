@@ -1287,7 +1287,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7937321877e5c34c27dae36c0d507d21cd42fa3f46a8f11a284b8b4a52b6faa4.blob",
-      "sha256": "ea524240b9e5e0a551767fb9c50aec5e700f5731f8329d692452b02309c98359",
+      "sha256": "1315340397cba9ae4d51cfaa5fd48e4cb110e03b3d4b05500e5548de4aac1bba",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": "scripts/lint-ds-internal-imports.mjs"
@@ -1711,7 +1711,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_pattern_invariants.sh",
-      "sha256": "b13a8aabbfb8e4be99bc0c36dcd32e377e0bf811e237d563c295295a2dd609d1",
+      "sha256": "7b21cd35ef5857763d35fe970e701e8ce4bacc62378f46605289719901369cd6",
       "source": "check_pattern_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1751,7 +1751,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_tailwind_wildcard_in_docs.sh",
-      "sha256": "6de40a4a0b6fc4b9ee9963b6fd0ed0e0d0679c31f6525a0ae4ed43170c7a5660",
+      "sha256": "8d057dbbc527f7f5a2ab32b42b7a78c51b72971a6520420439210d5284fff80f",
       "source": "check_tailwind_wildcard_in_docs.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1767,7 +1767,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_comment_mask.sh",
-      "sha256": "ff5065552ec4a89a174c91d5dff2af774f52925649f4ac20a60f991477cf9351",
+      "sha256": "59cd670f93b3b4e68cdbf766bb0eb1d3a5eb7fc940d4b6ed5c46ac856d9fcf41",
       "source": "lib/_comment_mask.sh",
       "classification": "HELPER",
       "destination": null
@@ -1783,7 +1783,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_ds_removed_names.sh",
-      "sha256": "adc3a9433d6173aa98a7eb0774dc1432a8e1acf1ffac1569e99313c3f77a5b72",
+      "sha256": "374c30a822db50448a00e9115378328db30aca7f946d44175fc7d6c5921c13f2",
       "source": "lib/_ds_removed_names.sh",
       "classification": "HELPER",
       "destination": null
@@ -1791,7 +1791,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_hook_integrity.sh",
-      "sha256": "534864bdb4d111b52c1fe7aa60a8ad7ca2040642ac9320fb71c28a4056f01265",
+      "sha256": "6a645c2b033e4cff5bf0f78c1e741eb3ee3bb6cf8b9a92341d1e5b9b04a05077",
       "source": "lib/_hook_integrity.sh",
       "classification": "HELPER",
       "destination": null
@@ -3983,7 +3983,7 @@
     {
       "schemaVersion": 1,
       "file": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "ea524240b9e5e0a551767fb9c50aec5e700f5731f8329d692452b02309c98359",
+      "sha256": "1315340397cba9ae4d51cfaa5fd48e4cb110e03b3d4b05500e5548de4aac1bba",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": null
