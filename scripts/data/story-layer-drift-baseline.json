@@ -16,7 +16,7 @@
     "div-heading": 0,
     "unknown-typography": 0,
     "story-counter-example": 0,
-    "layout-space-magic-ok": 204
+    "layout-space-magic-ok": 194
   },
   "files": {
     "packages/design-system/src/components/AgentPanel/agent-panel.stories.tsx": {
@@ -135,15 +135,6 @@
         "count": 1,
         "hits": [
           "ed0d4093a9b6"
-        ]
-      }
-    },
-    "packages/design-system/src/components/DescriptionList/description-list.stories.tsx": {
-      "layout-space-magic-ok": {
-        "count": 2,
-        "hits": [
-          "2a92430e3f62",
-          "2a92430e3f62"
         ]
       }
     },
@@ -272,28 +263,6 @@
         "hits": [
           "6f862e2ec1fc",
           "9bce3cb8571d"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Tag/tag.principles.stories.tsx": {
-      "layout-space-magic-ok": {
-        "count": 6,
-        "hits": [
-          "38747646988d",
-          "f65f7d181a68",
-          "f65f7d181a68",
-          "f65f7d181a68",
-          "f65f7d181a68",
-          "f65f7d181a68"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Tag/tag.stories.tsx": {
-      "layout-space-magic-ok": {
-        "count": 2,
-        "hits": [
-          "4281fa88afd3",
-          "4281fa88afd3"
         ]
       }
     },

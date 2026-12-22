@@ -1335,7 +1335,7 @@
     },
     {
       "path": "apps/template/src/App.tsx",
-      "sha256": "ee73de30551c478df3a27e78a71953ea4e639e1a18ff9d3d90e1b7715e2d9e72",
+      "sha256": "9e1d07232facb7b8daeec9c7219bdc6c04785b6319586fbbb7027cc59558bdb1",
       "mode": "644"
     },
     {
@@ -1355,7 +1355,7 @@
     },
     {
       "path": "apps/template/src/PrimaryHeaderApp.tsx",
-      "sha256": "4308085d1f8d40f9e0fdec948e1372bf29b6711a03ff7c085110289d4ebfddcb",
+      "sha256": "ff088c9085cffd9a8c7a2aedaebf1e82ee8e3d84228709d81134c4adcfa1e800",
       "mode": "644"
     },
     {
@@ -1475,7 +1475,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "33ca3d2606fb3505376b9389f8341709cf9a0ea24d0fcc3b38519479c24b4622",
+      "sha256": "c44f65f93f751be082a2f6d86e774fe17d3d908a96d0163839ac976c19f72f73",
       "mode": "644"
     },
     {
@@ -1660,7 +1660,7 @@
     },
     {
       "path": "scripts/lib/registry-install-runner.mjs",
-      "sha256": "a229ee28523338910026a595b6f2c719dfb45af81694608a6d293540925b30d7",
+      "sha256": "853c9a45af9b08be46957464633979bfd45201ef74ddad317221fe20f5d6587b",
       "mode": "644"
     },
     {
@@ -1715,7 +1715,7 @@
     },
     {
       "path": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "9ecc2fbf67b53d9c03045e71930ed20cdc4c42c9d619546a8dcf0bb3cc94bd24",
+      "sha256": "7bbda06558185c6c133531ae2b659d7338b62f777cdceab91f8876321dea2f63",
       "mode": "644"
     },
     {

@@ -225,6 +225,10 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
     return unwrapValue(a.initializer ?? a)
   }
   const str = n => n && ts.isStringLiteralLike(n) ? n.text : null
+  // Class names a template literal always writes. A `${...}` part is unknown, so a name glued to it does not count,
+  // unless every branch is empty or starts with a space (`truncate${wide ? ' me-2' : ''}`).
+  const spaced = n => ts.isConditionalExpression(n) ? spaced(n.whenTrue) && spaced(n.whenFalse) : ts.isParenthesizedExpression(n) ? spaced(n.expression) : /^(?:\s|$)/.test(str(n) ?? '-')
+  const classText = n => n && ts.isTemplateExpression(n) ? n.templateSpans.reduce((text, span) => text + (spaced(span.expression) ? ' ' : '\u0000') + span.literal.text, n.head.text) : str(n)
   const findings = []
   function add(node, rule, fix, advisory = false) {
     if (advisory && !includeAdvisories) return
@@ -653,7 +657,7 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       const asChild = prop(n, 'asChild')
       if (controlRows.has(tag)) inRow = Boolean(asChild && (ts.isJsxAttribute(asChild) || asChild.kind === ts.SyntaxKind.TrueKeyword))
       if (tag === 'ItemIcon' || tag === 'Button') inRow = false
-      const cls = str(prop(n, 'className')) ?? ''
+      const cls = classText(prop(n, 'className')) ?? ''
       const style = prop(n, 'style')
       const inline = style && ts.isObjectLiteralExpression(style) ? style.properties : []
       // BL-732. Inventory only. A literal does not imply occlusion or a blocked control.

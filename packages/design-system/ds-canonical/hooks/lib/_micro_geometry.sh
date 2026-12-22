@@ -23,6 +23,11 @@ governance_micro_geometry_scan() {
   # JSX 結構解析前的註解遮罩只用 _comment_mask.sh 那一份實作(不在這裡另寫正規式)
   mask_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_comment_mask.sh"
   [ -f "$mask_lib" ] && [ -r "$mask_lib" ] && [ ! -L "$mask_lib" ] || return 1
+  # 豁免標記的 python 讀法唯一一份在 _hook_integrity.sh。hook 進來前都載過;直接叫這支分類器的檢查(story-layer-drift 閘)沒有,這裡自己載
+  if [ -z "${GOVERNANCE_REAL_MARKER_PY:-}" ]; then
+    # shellcheck source=/dev/null
+    . "$(dirname "$mask_lib")/_hook_integrity.sh" || return 1
+  fi
   python3 -S - "$mode" "$registry" "$root" "$mask_lib" 3<<<"$payload" 4<<<"$candidates" <<'PY'
 import hashlib
 import json
