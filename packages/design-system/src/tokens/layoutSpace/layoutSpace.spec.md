@@ -228,6 +228,8 @@ Pattern C 的視覺邏輯見 `overlay-surface.spec.md`「List-as-region in overl
 | 緊密相關(同一組值的起迄)| `gap-2`(8) | Sleep start ↔ Sleep end |
 | 非緊密(不同組值並列)| `gap-4`(16) | Sleep 時段 ↔ Work 時段(互不相干、各有標籤的欄位各占一半 → `../../components/Columns/columns.spec.md`)|
 
+**寫法**:帶間距的那一層用 `<fieldset>`,或寫 `role="group"` 並給 `aria-label`;裡面直接放輸入元件或 `Field` 都可以。一般 `<div>` 看不出是一組欄位,寫入檢查會擋。
+
 **為什麼固定**:這是 field 級 micro-spacing,跟容器級 macro-spacing 是不同維度。Field gap 由**內容語意**決定(緊密 vs 獨立),不由 density 決定。
 
 ### 規則 6:Chrome 水平左右 padding(規則 1 specialization)

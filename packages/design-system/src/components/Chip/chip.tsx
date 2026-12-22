@@ -249,7 +249,7 @@ export type ChipGroupProps = React.ComponentPropsWithoutRef<
   /**
    * scroll / menu 模式工具鈕的讀屏名稱(Partial,與 DS 預設合併;2026-11-29)。取值順序照 `lib/i18n/README.md`「Fallback chain」:
    * 這裡 → I18nProvider 的 `chip.scrollLeft` / `chip.scrollRight` → 預設「向左捲動」/「向右捲動」;
-   * ⌄ 的 `overflowMenu(count)` 帶數字,只經這裡(預設「選項選單(共 N 個)」)。
+   * ⌄ 的 `overflowMenu(count)` 同一條路,provider 的 `chip.overflowMenu` 收函式(預設「選項選單(共 N 個)」)。
    */
   labels?: Partial<ChipGroupLabels>
 }

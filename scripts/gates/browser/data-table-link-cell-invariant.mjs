@@ -43,10 +43,10 @@
  *
  * user 2026-10-13 原話「照你建議做到完美並自行驗證到完美」,回覆 AI 同日的建議乙
  * (原文:「**乙:** 跟其他可編輯格一樣進入編輯,只有點網址文字才開連結;這和你 9/26 給 LinkInput 定的規則是同一句話。」)。
- * 規則住:`LinkInput/link-input.spec.md`「Link 狀態」(連結的可點範圍 = 網址文字本身,所有模式)、
+ * 規則住:`LinkInput/link-input.spec.md`「Link 狀態」(連結盒子 = 網址文字本身;點擊範圍 = 框裡鉛筆以外全部)、
  * `DataTable/data-table.spec.md`「Navigate-valued cell 通用類別」與鍵盤段、`ds-canonical/references/keyboard-model-canonical.md`。
  *
- *   L1 連結的可點範圍 ≤ 畫出來的網址文字寬 + 1px —— LinkInput 每個模式(編輯模式的連結狀態 / view / readonly)與
+ *   L1 連結盒子的寬 ≤ 畫出來的網址文字寬 + 1px —— LinkInput 每個模式(編輯模式的連結狀態 / view / readonly)與
  *      三則表格(就地編輯、專案排程「規格」欄、試算表)的每一個連結格(Q3a;修前 block 盒子撐滿外層)
  *   L2 可編輯的表格連結格 4 個點擊區 × 兩種模式的結果(2026-11-06 ①乙;10-13 Q3f 那版是空白 / 內距進編輯):
  *        一般模式  網址文字 / 文字右邊空白 / 內距 → 開連結、不進編輯;鉛筆 → 進編輯、不開連結

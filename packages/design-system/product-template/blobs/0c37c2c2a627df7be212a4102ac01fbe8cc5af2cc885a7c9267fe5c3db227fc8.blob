@@ -53,8 +53,8 @@ import { Button, Avatar, TooltipProvider } from '@qijenchen/design-system'
 
 export default function App() {
   return (
-    <main className="bg-canvas text-foreground p-8">
-      <h1 className="text-h2 mb-4">My Product</h1>
+    <main className="bg-canvas text-foreground p-[var(--layout-space-loose)]">
+      <h1 className="text-h2 mb-[var(--layout-space-loose)]">My Product</h1>
       <Button variant="primary">Save</Button>
       <Avatar alt="Wendy" />
     </main>

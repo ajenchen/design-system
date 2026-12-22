@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#CI 環境與量具 「CI 替瀏覽器檢查裝的中文字型,只收固定版本、大小與雜湊都對得上的那一份;裝不上或裝完系統看不到就紅。」
 // @font-independent: 這支是安裝中文字型的腳本本身(「中文字型」只出現在它印的訊息裡),不開瀏覽器、不量任何字(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * CI 的 Linux runner 補上固定版本的中文字型(BL-276,0.1.0-beta.161)。

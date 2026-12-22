@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#產品怎麼寫疊放(2026-12-22) 「外層容器加 `isolate`,裡面幾層、多大的數字都行。沒有 `isolate` 就用 20 以內」
 // @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「import `@qijenchen/design-system/src/**` 或 `/dist/**`」
 // @implements packages/design-system/src/tokens/token-system.spec.md#產品可以改到 DS 元件的哪裡(2026-12-22) 「(a) 它靠 `data-*` 或 `role` 選,而且已安裝的 DS 會寫這個屬性、你的程式沒有;或 (b) class 掛在 DS 元件上,用標籤名往下選,而你沒有放任何元素進去。」
 // @implements packages/design-system/src/tokens/token-system.spec.md#產品可以改到 DS 元件的哪裡(2026-12-22) 「(去掉這類套話後至少要剩 6 個不同的字,英文一個詞算 3 個)」

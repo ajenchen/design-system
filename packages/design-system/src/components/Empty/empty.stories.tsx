@@ -166,8 +166,8 @@ export const NoPermission: Story = {
   render: () => (
     <>
       <Toaster />
-      {/* @layout-space-magic-ok: 區塊卡片左右的內距 32px 是框自己的(沿用已發布值,v0.1.0-beta.147 ec7466f5 同值);上下由 Empty placement="framed" 給各 --layout-space-bottom(empty.spec.md「垂直定位」區塊卡片那一列,2026-12-12 起與表格同一份 48;修前卡片四邊 p-8、Empty 不傳 placement → 上下 32) */}
-      <div className="border border-border rounded-md px-8 max-w-md">
+      {/* 區塊卡片:左右 = 版面間距 loose(layoutSpace.spec.md 規則 1);上下由 Empty placement="framed" 給(empty.spec.md「垂直定位」) */}
+      <div className="border border-border rounded-md px-[var(--layout-space-loose)] max-w-md">
         <Empty
           placement="framed"
           icon={Lock}

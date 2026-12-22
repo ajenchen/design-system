@@ -330,10 +330,12 @@ Badge 預設 `role="status"`:數字改變時讀屏自動念出來。外層已經
 **Count 模式**：badge 的數字會被讀出，但需要 context 才有意義。在 parent 元件加 aria-label 整合主內容 + 計數：
 
 ```tsx
-<button aria-label="通知 (3 則未讀)">
-  <Bell />
-  <Badge count={3} variant="critical" />
-</button>
+<Button
+  iconOnly
+  startIcon={Bell}
+  aria-label="通知 (3 則未讀)"
+  overlayBadge={<Badge count={3} variant="critical" />}
+/>
 ```
 
 **Dot 模式**：無文字 → screen reader 完全看不到 → **必須**給 `aria-label`：

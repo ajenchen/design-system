@@ -361,7 +361,7 @@ Field 的 control 是「**承載這個欄位 value 的輸入介面**」。Button
 ```tsx
 <Field orientation="horizontal" labelWidth="120px">
   <FieldLabel>合約附件</FieldLabel>
-  <Button startIcon={Upload} variant="secondary">上傳檔案</Button>
+  <Button startIcon={Upload} variant="tertiary">上傳檔案</Button>
   <FieldDescription>PDF / DOCX,最大 10 MB</FieldDescription>
 </Field>
 ```

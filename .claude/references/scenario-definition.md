@@ -66,6 +66,8 @@ ajenchen/ds-product-template (published repo) ← Mirror artifact ────�
 - Integrity scans(Scan 0–4):archive input 只含一般檔案 / 目錄、DS source residue / secret leak / Storybook glob / package dep
 - `product-template-scaffold.lock.json` 在 provider/fork 生成完成後對 mirror 的每個靜態發布檔案鎖定 path/mode/size/SHA-256，並將唯一發布後生成路徑 `package-lock.json` 連同 pinned npm generator contract 關閉。該 lock 本身是 BOM-bound immutable Release asset；最終 lockfile bytes 再由 mirror receipt 的 full-tree digest 綁定。
 
+**Verify**(`scripts/tools/verify-mirror-evidence.mjs`):鏡像的每個檔都要在受保護分支的允許名單內,名單上必有的檔一個都不能少,不得有符號連結。
+
 **Promotion**:credential-free job 先重驗 immutable BOM → scaffold-lock exact bytes → 最終 full-tree receipt，fresh writer 再對解壓樹與 rsync 後 checkout 重驗。workflow 以短效 GitHub App token clone + checksum overlay **完整 allowlisted tree(含 workflows)**，重生 lockfile後推 dedicated branch、開 PR。published `main` 禁直推；required checks + review 通過才 merge。缺 App credentials 時 fail-closed，禁止退回 long-lived PAT 或靜默保留 stale workflow。
 
 ## 4. Test Cases(Claude 19 + codex 18 union → 20 canonical)

@@ -1285,14 +1285,14 @@ WHOLE_RADIO='export const R = () => (
 run_whole_edit "$WHOLE_RADIO" '      <RadioGroupItem value="mail" />'
 expect_silent "95a. 片段只有 RadioGroupItem,整檔已包在 SelectionItem → silent"
 run_whole_edit "${WHOLE_RADIO//SelectionItem/Row}" '      <RadioGroupItem value="mail" />'
-expect_block "95b. 整檔也沒有 SelectionItem → BLOCK" '沒 wrap <SelectionItem'
+expect_block "95b. 整檔也沒有 SelectionItem → BLOCK" '沒寫 label'
 run_whole_edit "import { SelectionItem, RadioGroupItem } from '@qijenchen/design-system'
 ${WHOLE_RADIO//<SelectionItem/<Row}" '      <RadioGroupItem value="mail" />'
-expect_block "95m. 整檔只匯入 SelectionItem、沒包 → BLOCK" '沒 wrap <SelectionItem'
+expect_block "95m. 整檔只匯入 SelectionItem、沒包 → BLOCK" '沒寫 label'
 run_whole_edit "$WHOLE_RADIO" '      <RadioGroupItem value="mail" />' PreToolUse
-expect_block "95c. 寫入前磁碟還是舊檔,不拿來放行 → BLOCK" '沒 wrap <SelectionItem'
+expect_block "95c. 寫入前磁碟還是舊檔,不拿來放行 → BLOCK" '沒寫 label'
 run_whole_edit "$WHOLE_RADIO" '      <RadioGroupItem value="sms" />'
-expect_block "95d. 片段不在磁碟檔裡(還沒寫進去)→ 照片段判" '沒 wrap <SelectionItem'
+expect_block "95d. 片段不在磁碟檔裡(還沒寫進去)→ 照片段判" '沒寫 label'
 WHOLE_MENU='export const M = () => (
   <SelectMenu
     options={STATUS}
@@ -1345,7 +1345,7 @@ export const A = () => <div className="shadow-md">訂單</div>'
 expect_block "92b. 註解之外真的用了 → BLOCK" '硬寫色值/字級/shadow'
 run_hook "$PROD_TSX" '// 之後要包 SelectionItem
 export const R = () => <RadioGroupItem value="a" />'
-expect_block "92c. 只在註解裡提到 SelectionItem 不算包了 → BLOCK" '沒 wrap <SelectionItem'
+expect_block "92c. 只在註解裡提到 SelectionItem 不算包了 → BLOCK" '沒寫 label'
 run_hook "$PROD_TSX" "export const A = () => <a href=\"https://example.com/a\" className=\"shadow-md\">說明</a>"
 expect_block "92d. 網址裡的 // 不是註解,後面照判 → BLOCK" '硬寫色值/字級/shadow'
 

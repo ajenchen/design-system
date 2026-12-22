@@ -962,11 +962,11 @@ CSS 變數在定義元素上解析。`:root` 的 `--foreground: var(--color-neut
 ```tsx
 // Tooltip：子元素永遠 dark token
 <TooltipContent>
-  <div data-theme="dark" className="contents">{children}</div>
+  <div data-theme="dark" className="contents text-foreground">{children}</div>
 </TooltipContent>
 
-// 任何容器都可以局部切換 theme
-<div data-theme="dark">
+// 任何容器都可以局部切換 theme;同一個元素要重新宣告字色(繼承下來的是外層已經算好的顏色,不會跟著換)
+<div data-theme="dark" className="text-foreground">
   <Tag>dark mode tag</Tag>
 </div>
 ```

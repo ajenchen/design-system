@@ -30,7 +30,7 @@
     },
     {
       "path": ".agents/skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "7b725e02c38dafc2130f2ad3030b4da62e1cec4ada80625ba6832a2f86a3f661",
+      "sha256": "e1f41827265a6d9c6fce024a00f5f6aaac25bba14cd67afe2813f2c513daa1f7",
       "mode": "644"
     },
     {
@@ -525,7 +525,7 @@
     },
     {
       "path": ".agents/skills/propose-options/SKILL.md",
-      "sha256": "f3731013e833495739b9682e63ba37960ff0ab61e166df5f95a97848332e89cd",
+      "sha256": "9f363d25b4865b4d2ab6c02da62d7581d84ecf1d88e58ecd2419727daf8b8643",
       "mode": "644"
     },
     {
@@ -645,7 +645,7 @@
     },
     {
       "path": ".claude/skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "7b725e02c38dafc2130f2ad3030b4da62e1cec4ada80625ba6832a2f86a3f661",
+      "sha256": "e1f41827265a6d9c6fce024a00f5f6aaac25bba14cd67afe2813f2c513daa1f7",
       "mode": "644"
     },
     {
@@ -1140,7 +1140,7 @@
     },
     {
       "path": ".claude/skills/propose-options/SKILL.md",
-      "sha256": "587277e2fe59fdac3c45f97670d5398ad7ebeda6d6305f890e2e9b13c33548f8",
+      "sha256": "b985d7eca79bea379f582b6b1525f293ded3539ffdedd9f12e44e62e282a7d45",
       "mode": "644"
     },
     {
@@ -1405,7 +1405,7 @@
     },
     {
       "path": "docs/02-create-new-product.md",
-      "sha256": "53108868e182bcdface5b012eeb1c71866fa74c29c6748aa0a372a8e426117cd",
+      "sha256": "0c37c2c2a627df7be212a4102ac01fbe8cc5af2cc885a7c9267fe5c3db227fc8",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "d17b6bebfa5d7ba07e5ca2bf34a018eaf13f8c57449eb86d5b13cc44f1e33457",
+      "sha256": "00076f8af3939e4dcb12aaae41e424e70d84fa8665f7659e558747a8532e9ac6",
       "mode": "644"
     },
     {
@@ -1740,7 +1740,7 @@
     },
     {
       "path": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "1776d35a29845ada86df883f61eb1522101f4f0172f1e144c3623a1a6ddaf810",
+      "sha256": "6af21db0bb90ac74460ed6611221f74a9faa4782df77d3071c5201001264423d",
       "mode": "644"
     },
     {
@@ -1815,12 +1815,12 @@
     },
     {
       "path": "scripts/verify-upgrade-evidence.mjs",
-      "sha256": "10570d36870a4562abec053a0b2f4ffd44af6f01fe844658689f24a3a4c37d32",
+      "sha256": "4c333db617fb2f6b30a9caea0ec554337d0d4e995300fcb4c358eae2fbba8b1d",
       "mode": "644"
     },
     {
       "path": "scripts/verify-upgrade-provenance.mjs",
-      "sha256": "2a13100733227233d30ba4e8cc80d8665216819978d118c16c254ae1eafc6f6b",
+      "sha256": "27d41e98121b9cc64b9c8304a2451c39c8fdeccf0d7594deb3782750fbf8d97b",
       "mode": "644"
     },
     {

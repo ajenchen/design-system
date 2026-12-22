@@ -625,6 +625,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Comparison of the 66 governance components in goal-coverage.json against first-party industry sources, with six ranked gaps. Reference only; rules live in their own canonical files."
+    },
+    {
+      "path": "governance/planning/2026-12-22-work-process-evidence-v31.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v31: six of 91 rule sentences taken over by a program were declared as machine-enforced but the program did not block a violation. Reference only; the rule lives in work-process.md."
     }
   ]
 }

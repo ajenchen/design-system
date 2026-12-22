@@ -47,17 +47,17 @@
           "plain": "該宣告規則出處的程式都宣告了",
           "quote": "必須宣告的腳本沒有宣告 107 支",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:95",
-          "means": [{"what": "沒宣告的程式列進只准縮、有到期日的欠債名單", "ref": "scripts/gates/static/gate-reachability-invariant.mjs:1050 「const gatesWithoutImplements = [] // 必須宣告的腳本沒有宣告(PR / 排程 / 發版實際呼叫的,扣掉配對測試;名字像閘的照舊)」"}],
+          "means": [{"what": "沒宣告規則出處的檢查直接紅,沒有名單可以進", "ref": "scripts/gates/static/gate-reachability-invariant.mjs:1067 「const gatesWithoutImplements = [] // 住 scripts/gates/ 或名字像閘、會判對錯卻沒宣告」"}],
           "gaps": ["G-20"],
-          "measure": [{"what": "還沒宣告的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').gatesWithoutImplements.length)\"", "value": 110, "at": "264c0718"}, {"what": "還沒宣告的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').gatesWithoutImplements.length)\"", "value": 103, "at": "2cdac9d0"}, {"what": "還沒宣告的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').gatesWithoutImplements.length)\"", "value": 103, "at": "921df5f5"}]
+          "measure": [{"what":"還沒宣告的支數(閘印的那一行)","cmd":"node scripts/gates/static/gate-reachability-invariant.mjs | grep -o '閘沒有宣告 [0-9]* 支' | head -1 | grep -o '[0-9]*'","value":0,"at":"c9358e24d"}]
         },
         {
           "id": "ssot-copied",
           "plain": "程式抄了規則的值",
           "quote": "抄了規則的值、還沒讀正本的程式",
           "from": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170",
-          "means": [{"what": "抄了值的程式列進只准縮、有到期日的欠債名單", "ref": "scripts/gates/static/gate-reachability-invariant.mjs:1349 「copiedValues: previousBaseline.copiedValues ?? [],」"}],
-          "measure": [{"what": "還沒改讀正本的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').copiedValues.length)\"", "value": 67, "at": "264c0718"}, {"what": "還沒改讀正本的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').copiedValues.length)\"", "value": 67, "at": "2cdac9d0"}, {"what": "還沒改讀正本的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').copiedValues.length)\"", "value": 67, "at": "921df5f5"}]
+          "means": [{"what":"抄了規則值的常數綁住規則那一句,那一句沒有這個值就紅","ref":"packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:171 「那個常數的值必須以獨立數字出現在引文裡」"}],
+          "measure": [{"what":"寫不出出處的門檻筆數(只准縮的名單)","cmd":"node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').unsourcedThresholds.length)\"","value":114,"at":"c9358e24d"}]
         },
         { "id": "ssot-best", "plain": "每一塊的做法對照業界最佳實務", "quote": "前者是每一塊做法的要求(有沒有對照業界)", "from": "governance/planning/2026-12-08-goal-coverage-plan.md:43", "means": [{"what":"66 個組成逐一對過業界一手來源:哪些一致、哪些不同有理由、哪些是差距,差距各掛待辦;沒寫表的人另核對過(0.1.0-beta.168)","ref":"governance/planning/2026-12-22-governance-practice-benchmark.md 「對象:`governance/backlog/goal-coverage.json` 的 8 塊、66 個組成」"},{"what":"之後的更新由每月健檢讀工具更新紀錄與官方文件,讀到哪一版有游標","ref":"governance/benchmarks/changelog-cursor.txt 「寫入者只有 `bash governance/benchmarks/fetch.sh --mark-read`」"}] }
       ]
@@ -283,7 +283,7 @@
           "plain": "例外名單的總量",
           "quote": "看的是檢查、規則、例外名單的總量會不會只增不減",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:39",
-          "means": [{"what": "例外名單只准變短、都有到期日", "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:165 「的名單 / baseline / 豁免清單在同一檔的 `frozenListDue` 寫到期日(90 天內)」"}]
+          "means": [{"what": "例外名單只准變短:每一份都跟 origin/main 比長度,變長沒人點名就合併前停", "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:165 「而且只准變少:比 origin/main 長又沒有未結待辦點名,合併前停」"}]
         },
         { "id": "sus-due", "plain": "到期日擠在同一天", "quote": "例外名單的到期日全是同一天", "from": "governance/planning/2026-12-08-goal-coverage-plan.md:30", "gaps": ["G-15"] },
         { "id": "sus-growth", "plain": "其餘名單變長有沒有被擋", "quote": "名單「變長」的比對只讀一個檔", "from": "governance/planning/2026-12-08-goal-coverage-plan.md:109", "gaps": ["G-26"] },

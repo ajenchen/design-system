@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「候選版的每一份規則來源都要在受保護範圍內;信任設定有改時,形狀要合格、一次性啟用不得重開,簽發者紀錄只能新增或撤銷,不得刪除、改寫或把已撤銷的恢復。」
 
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'

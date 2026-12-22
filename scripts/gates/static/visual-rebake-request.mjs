@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#畫面基準與預覽 「用推送請求檔重拍視覺基準時,只認寫給這條分支、欄位齊全的請求;請求已刪或寫給別條分支就略過,格式不對就紅,main 上不得用。」
 /**
  * @gate-contract
  *   保證: Visual Regression 的 push 觸發只在「請求檔還在、形狀合格、而且 branch 欄就是這次被推上去的分支」時重拍;

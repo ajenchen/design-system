@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#決定與豁免 「已定案的 agent 面板條款不得再寫成待拍板,除非附上 user 要重開它的原話。」
 /**
  * 已定案條款不得被重新寫成「待拍板」(2026-09-08 建)
  *

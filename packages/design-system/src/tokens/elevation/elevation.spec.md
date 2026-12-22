@@ -241,7 +241,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 </div>
 
 // 例外:寫理由就放行
-// @layer-allow: 全頁編輯器要蓋過 AI agent 浮層,又要讓 DS 的選單開在上面
+{/* @layer-allow: 全頁編輯器要蓋過 AI agent 浮層,又要讓 DS 的選單開在上面 */}
 <div className="fixed inset-0 z-[46] bg-canvas">…</div>
 ```
 

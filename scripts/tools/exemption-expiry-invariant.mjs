@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#決定與豁免 「每個豁免標記都要寫上次複查日,或指得到管它的規則、檔案、待辦、PR、commit 或網址;有複查日的超過 180 天算過期。新增的無主或過期就紅,既有的列在只准縮的名單。」 value:REVIEW_AFTER_DAYS
 /**
  * 豁免標記到期複查 —— exemption-expiry-invariant(2026-09-27,待辦總帳 OE23;
  * 來源 governance/planning/2026-07-31-outstanding-work-inventory.md §3 :296

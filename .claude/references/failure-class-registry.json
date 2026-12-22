@@ -7,7 +7,7 @@
   "defenseRule": "defenses = 每一道防線一列(BL-279):trigger / reason(rule-placement.md「觸發層級」T1–T5,或 user 主動叫的 service)/ retire(退場條件)/ costSeconds(機器讀不出的才寫;技能與維度的秒數是粗估,AI 推導;技能一次執行的實測可由 scripts/tools/agent-token-readback.mjs --skills 從本機對話紀錄的 attributionSkill 讀回(Claude Code 的紀錄欄位;清單值不自動回寫)—— 防線健康只量 CI job 耗時)。「有沒有接上」不寫,由 scripts/gates/static/gate-reachability-invariant.mjs 從 workflows / registrations.json / package.json / 技能鏈算;清單與實際的 workflow / 技能 / deep audit 指令 / knowledge-prune 維度 / 發版步驟一一對應,增刪改沒同步就紅。implementedBy = 這一項由哪幾支腳本守(機器驗它們真的在宣稱的那條執行面跑)。hookCiCopies = 會擋的 hook → 守同一件事的 CI 指令。hookActionGuards = 判動作 / 寫入當下狀態、不判 commit 內容的 hook → kind(action / edit-context)+ boundary(伺服器端邊界或明說沒有),機器驗不是冒充(規則在 rule-placement.md「觸發層級」補充 2)。 human / on-demand 列另寫 humanDue(什麼改動之後該由人看 + 出處那一句,release:status 防線健康提出;還寫不出的在 gate-reachability baseline humanRowsWithoutDue 只准縮)。",
   "classDefenseRule": "classes ↔ defenses 由欄位相連(2026-12-07 G8):defenses[].catches = 這道防線抓哪幾類;每一類的防線由它反算(note 只是說明,機器不讀)。protected 至少一道有紅燈證明(配對 meta-test / --selftest / hook 測試)的防線;judgment 的判斷那一半要有觸發是機械條件的判斷者(catches 列它的防線裡至少一道 ai-mechanical / human),沒有就在 classes[].gaps 照實登記哪一半沒有防線(id / what);trigger on-demand / reason service 的列是 user 主動叫的服務、不是防線,寫 catches = 紅(rule-placement.md「觸發層級」;0.1.0-beta.168 BL-714 (b))。gaps 每筆是一項防線健康發現(鍵 defense-health/failure-class-gap/<類別>/<缺口 id>),要有未結待辦整條點名,補上防線的那一包同一輪拿掉該筆;算法 = scripts/lib/failure-class-coverage.mjs,閘 = scripts/gates/static/audit-failure-class-coverage.mjs(PR CI),表的數字印在 release:status 防線健康。",
   "infraRule": "「所有 infra」逐項列(2026-12-07 G6;範圍 = rule-placement.md「觸發層級」):defenses 另收 hook:<每支已註冊的 hook>、husky:<.husky 每支>、protection:<desired/github.json 每個 profile>、consumer:<managed-repos 的消費 repo / 出貨給消費端的產生檢視>、adapter:<providers.json 會產生檢視的 provider>;nightlyTests 逐支列只在夜間跑的 test- 腳本。應有集合由 scripts/gates/static/gate-reachability-invariant.mjs 從 git ls-files 與宣告檔算,多一個少一個都紅並指名;hook 共用檔不列,但要被某支已註冊的 hook 遞移用到。",
-  "frozenListRule": "凍結名單的到期與讀者(2026-12-07 G5):每一份「只准縮」的名單 / baseline / 豁免清單在 frozenListDue 宣告 kind;shrink-only 要 expires(≤ 90 天)、why、reader { path, does };不是名單的宣告 record 與理由。應有集合由 scripts/lib/frozen-list-due.mjs 從 repo 算,兩條路:① git 追蹤的 *baseline* / *waiver* / *allowlist* / *exemption(s)* JSON 的頂層欄位;② 寫了「只准縮 / 只能變短 / 棘輪 / ratchet」的每一支程式或 JSON 都要交代 —— 住著已宣告的名單,或在 frozenListSources 寫 lists(它管的名單 id,可以是 JSON 點路徑或程式碼常數)/ why(為什麼不是名單)。scripts/gates/static/gate-reachability-invariant.mjs(PR CI)比對,沒宣告 / 沒交代 / 量不到長度就紅並指名;release:status 防線健康逐份印長度與到期日,過期進合併前停點。"
+  "frozenListRule": "凍結名單的到期與讀者(2026-12-07 G5):每一份「只准縮」的名單 / baseline / 豁免清單在 frozenListDue 宣告 kind;shrink-only 要 why、reader { path, does },等某件已排定的事做完就該清空的另寫 expires(≤ 90 天);不是名單的宣告 record 與理由。應有集合由 scripts/lib/frozen-list-due.mjs 從 repo 算,兩條路:① git 追蹤的 *baseline* / *waiver* / *allowlist* / *exemption(s)* JSON 的頂層欄位;② 寫了「只准縮 / 只能變短 / 棘輪 / ratchet」的每一支程式或 JSON 都要交代 —— 住著已宣告的名單,或在 frozenListSources 寫 lists(它管的名單 id,可以是 JSON 點路徑或程式碼常數)/ why(為什麼不是名單)。scripts/gates/static/gate-reachability-invariant.mjs(PR CI)比對,沒宣告 / 沒交代 / 量不到長度就紅並指名;release:status 防線健康逐份印長度,比 origin/main 長或過了自己寫的到期日 → 合併前停點。"
  },
  "classes": [
   {
@@ -2101,6 +2101,24 @@
   {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳:每道防線划不划算(本節是唯一住處)","sha":"52f2300e2581","rest":true,"reason":"多的是「只改說法的比例超過 10%(同一個樣本下限)」印建議、不擋發版那一條:判定住 scripts/lib/defense-health.mjs(這次一起改,有兩面測試);agent-token-readback 只負責記讀數、defense-inventory 只管清單,不用跟著改"},
   {"ref":"packages/design-system/src/components/Input/input.spec.md#在內容裡尋找","sha":"318bd952a1c9","reason":"頁內尋找欄的長相與讀屏句子,由 AI 寫這一欄時照做:整段寫法只有一份,就是 input.stories.tsx「尾端操作」(本段不另貼程式),改版當次在瀏覽器量過位置、間距(筆數到箭頭 8)、停用與讀屏樹;只有一則範例,不為它加閘。框內不放 Button 由 inline-action-hand-craft-invariant (E) 擋,停用與公開零件由型別層擋;出處與四家對照沒有可判的條件"},
   {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#放不下時(AppShell 的 Menu)","sha":"1464e13a8ff4","rest":true,"reason":"「**被蓋住的那一份不畫浮層**(2026-12-22):放進 Menu 的 Dialog」由 escape-and-focus-contract-invariant 的 L-menu-*、L-rail-popover、CTRL-menu-* 量(這次加的);「實作 = DS 每個畫到頁面最外層的浮層都經 `../../lib/overlay-portal.tsx`」由 repo 根目錄 eslint.config.mjs 的 Portal 規則擋(對照組 packages/design-system/tools/eslint-plugin/tests/repo-config-restricted-syntax.test.js);「產品直接拿第三方套件做、會畫到頁面最外層的浮層不經這一層 → 寫在 `<Sidebar>` 外」只有文字,AI 在產品側欄裡放第三方浮層時照著做;其餘句子沒改"},
+  {"ref":"packages/design-system/src/components/AppShell/app-shell.spec.md#Hook export:`useAppShell()`(2026-05-21 D2 codify per Phase B codex catch)","sha":"33fe14a1f5ad","rest":true,"reason":"匯入改寫成「from '@qijenchen/design-system'」並補上對話框標題;只改範例,介面沒變"},
+  {"ref":"packages/design-system/src/components/Badge/badge.spec.md#aria-label 模式","sha":"17e80d98a703","reason":"計數範例從手刻 button 換成「overlayBadge={<Badge count={3}」;只換範例寫法,讀屏的要求沒變"},
+  {"ref":"packages/design-system/src/components/Empty/empty.spec.md#A11y 預設","sha":"000f55f554bc","reason":"表格那一列改成「表格用 `DataTable` 的 `emptyState`」;手刻 table 本來就由產品檢查擋,這段只是教寫法"},
+  {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁:開新頁,只放「要你決定」與「要你看」(原 Sub-rule 7)","sha":"b4e84a9c9164","rest":true,"reason":"「已定案、只知會、過程紀錄一律不放」改成「只知會、過程紀錄一律不放;已定案、下一版做的只准各一行,不放圖與選項」,跟 props-naming.md「不給 user 看的理由」那一條一致;產生器 user-review-page.mjs 本來就只印一行,判定與頁面不變"},
+  {"ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Viewport-aware scroll chain invariant(2026-05-04 K11 升 SSOT)","sha":"e82799117e83","rest":true,"reason":"這次只把範例寬度由「<div ref={ref} className=\"flex flex-col h-full min-h-0 w-[640px]\">」改成有上限的「<div ref={ref} className=\"flex flex-col h-full min-h-0 w-[min(640px,calc(100vw-2rem))]\">」,捲動鏈的規則句沒動;實作 check_pattern_invariants.sh 的 C.1 判的是 flex flex-col h-full,寬度不影響"},
+  {"ref":"packages/design-system/src/components/Field/field.spec.md#Button 作為 control 的判斷標準","sha":"4be43fe37071","reason":"只有文字:本段判準(點了會不會改這一欄的值)靠讀的人判;這次只把範例上傳鈕的「variant=\"secondary\"」改成 tertiary,對齊 button.spec.md 的單獨按鈕用 tertiary,那一條由 check_story_invariants.sh R12 守"},
+  {"ref":"packages/design-system/src/tokens/color/color.spec.md#使用方式","sha":"d3011c93a07a","rest":true,"reason":"範例拿掉「<div data-theme=\"dark\" className=\"contents\">{children}</div>」與「// 任何容器都可以局部切換 theme」那一版,換成同一個元素也宣告字色的寫法,跟 overlay-story-contract-invariant.mjs S1 現在判的一致;其餘是說明,只有文字"},
+  {"ref":"packages/design-system/src/components/Textarea/textarea.spec.md#垂直 padding 公式(2026-07-28 SSOT)","sha":"fb4fe1e047be","rest":true,"reason":"公式的「− 1px」改寫成 `var(--field-border-width)`,跟 uiSize.css 與兩支幾何閘現在判的一致(值仍是 1px);其餘句子是理由與指路"},
+  {"ref":"packages/design-system/src/components/Empty/empty.spec.md#消費範例","sha":"c988354218a5","reason":"範例那一行「區塊卡片(高度跟著內容)也用 framed」的左右內距改寫成 token,跟禁寫死間距的 check_layout_space_magic_numbers.sh 一致;值相同的寬鬆檔,範例本身沒有檢查在判"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group M — Overlay body API discipline(2026-05-01 新增)","sha":"46b43b1b548c","rest":true,"reason":"第 31 項的做法跟著 overlay-surface.spec.md 改成「該由 consumer 只撤左右內距(`!px-0`)+ 清單外層標 `data-layout-region=\"unbounded\"` 處理」,拿掉舊的「pt-0 !」那一串;擋人的 lib/_overlay_handcraft.sh 判定不變、訊息同一個 PR 改;dispatch-audit-dims.mjs 只派工不讀內容"},
+  {"ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md#不可選日期(`disabledDate`,2026-11-26)","sha":"6f45a8657304","rest":true,"reason":"命名那一句過期的「DS 內沒有其他元件用 `disabledDate`」改成「DS 裡同名的只有 DataTable 日期欄的 `meta.disabledDate`」,只是現況描述,行為沒變"},
+  {"ref":"packages/design-system/ds-canonical/references/scenario-definition.md#3. Mirror Workflow Chain(Scenario B 自動同步)","sha":"d69f8e532b14","rest":true,"reason":"多的「鏡像的每個檔都要在受保護分支的允許名單內」由 verify-mirror-evidence.mjs 判,條文照它現在的判定寫"},
+  {"ref":"packages/design-system/ds-canonical/references/engineering-check-rules.md#決定與豁免","sha":"8b6a75a1702f","rest":true,"reason":"整節新檔,「新增的無主或過期就紅,既有的列在只准縮的名單」由 exemption-expiry-invariant.mjs 判,另一條由已定案條款那支判,判定照舊"},
+  {"ref":"packages/design-system/ds-canonical/references/engineering-check-rules.md#畫面基準與預覽","sha":"6f66413370cd","rest":true,"reason":"整節新檔,「用推送請求檔重拍視覺基準時」由 visual-rebake-request.mjs 判,其餘三條各有一支引文,判定照舊"},
+  {"ref":"packages/design-system/ds-canonical/references/engineering-check-rules.md#CI 環境與量具","sha":"aa36297b70f2","rest":true,"reason":"整節新檔,「裝不上或裝完系統看不到就紅」由 ci-install-cjk-font.mjs 判,其餘三條各有一支引文,判定照舊"},
+  {"ref":"packages/design-system/ds-canonical/references/engineering-check-rules.md#出貨的產生檔","sha":"df3a924775a1","rest":true,"reason":"整節新檔,「- 隨 npm 出貨的 `llms.txt` 與 `llms-full.txt`」與範本首頁兩條各由 gen-llms-txt.mjs、sync-template-canonical-app.mjs 判,判定照舊"},
+  {"ref":"packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝","sha":"167810cba641","rest":true,"reason":"整節新檔,條文照十支檢查現在判的內容寫、逐支引文;「- 發布的套件不得要求安裝端跑」等十條各有一支,獨立核對過句意後改了五條,沒有檢查要改判定"},
+  {"ref":"packages/design-system/ds-canonical/references/engineering-check-rules.md#工程檢查的規則","sha":"874a6677a4d2","reason":"檔頭說明這份規則檔收什麼、條文怎麼來;「每一段都有檢查以 `@implements` 引到」由 gate-reachability-invariant.mjs 逐段判,其餘是寫條文的 AI 照讀"},
   {"ref":"packages/design-system/src/components/Input/input.spec.md#View","sha":"82578d4decfa","rest":true,"reason":"「純顯示、唯讀、停用的值放不下時單行截斷」由 overlay-header-title-area-invariant 量(三種狀態各一格、放得下的對照不出);「密碼例外」兩格(唯讀、停用)也在同一支量;「可編輯時不出提示」同一支量編輯中的長值一格"},
   {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#startIcon vs avatar vs startContent(怎麼選)","sha":"e89b7294f067","rest":true,"reason":"「角色」那列只多了「色票 —— `../Select/select.spec.md`「選顏色的選單」」這個例子與指向,色票的外框、大小、顏色由 calendar-side-column-align-invariant SC5 量;「在線狀態點用 `PresenceDot`,外框自帶圖示格大小」照舊由 test-presence-dot-shapes.mjs 守;三個槽的角色描述是選槽的判準文字,AI 在選槽時照做"},
   {"ref":"packages/design-system/src/components/Calendar/calendar.spec.md#外殼(四種檢視共用)【AI 推導:既有規則落地,除非另標】","sha":"b9e88e946577","rest":true,"reason":"2026-12-22:只把範例名稱改成 Storybook 現在的「從頁首建立第一筆事件」(拿掉「新增入口在頁首」),規則與各支檢查的判定不變;名稱在不在由 code-pointer-liveness-invariant 第四條查。四周距離仍由 calendar-month-invariant.mjs T1 / T5 / T6 / T7 量"},
@@ -2122,7 +2140,7 @@
   {"ref":"packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22)","sha":"fcaee0bd98c1","rest":true,"reason":"story-layer-drift-invariant.mjs (f) 新加的字色判斷守「**字色由樣式給**:說明與標籤不另外配 `text-fg-muted` / `text-fg-disabled`」(弄壞會紅,圖說與圖示不誤擋),「或替說明與標籤另外配淡色」「範例裡產品畫面自己的字標 `@story-product-text: 理由`」就是它的兩面。「| 標籤(短註、token 名與值) |」與「| 小標(列名、面板標題、圖例的名稱) |」由 anatomy-utils 的 SpecLabel 套 document-label / document-label-strong,R14 守小工具不自己寫粗細與顏色,頁面在小工具上自己寫粗細、字體、字色或上下距由 story-layer-drift (f) 擋;「附註用圖說的樣子」「標籤用表頭的字色」是出處"},
   {"ref":"packages/design-system/src/tokens/token-system.spec.md#產品可以改到 DS 元件的哪裡(2026-12-22)","sha":"dfe982ac4fa8","rest":true,"reason":"重看整段:原本「回覆前檢查只提醒、不擋(結束碼 0)」,使用者 2026-12-22 回「照你建議」後改成擋。由檢查守的有三處 —— 沒寫理由就擋、寫了就放行與敷衍的字不算(test_check_consumer_ds_primitive_misuse.sh 92a–92f)、選到誰的元素與「怎樣才算一句理由」(test-setup-governance.mjs「consumer styles stay free until they reach an element the DS drew」的正反例)。表格前四列「自由」由同一則測試的放行例守;「寬用參數」由同一支檢查既有的尺寸參數那條守;同一份檔重複同一句由 check_escape_marker_abuse.sh 守。要人看的有四處:檢查看不出來的四種寫法由 product-ui-audit「(改到 DS 裡面)」那列看;「先查該元件的 spec」;「要開放哪一個,就加進這一段」;別家做法。"},
   {"ref":"packages/design-system/src/tokens/motion/motion.spec.md#產品怎麼寫動效(2026-12-22)","sha":"18db1f7868a9","rest":true,"reason":"這次補「只匯出、這個檔沒用到的,旁邊有 `transition` 或 `animate` 類的 class 才判」,C33 與對照組同步改了。其餘照前次:「user 2026-12-22 決定,原話:」「他同意的建議是:「動畫時間用 DS 定義的值」。」是出處;「| 情境 | 時間 | 曲線(建議,不檢查) |」的曲線與情境配對是建議;「產品可以自己做任何轉場和動畫。」「只有一條規則:時間用 DS 的值。」由 C33 判"},
-  {"ref":"packages/design-system/src/tokens/elevation/elevation.spec.md#產品怎麼寫疊放(2026-12-22)","sha":"5a29d2de9bc2","rest":true,"reason":"這次補「CSS 檔看選擇器的上下層」、浮層零件的例子與「只匯出、這個檔沒用到的,同時寫了 `fixed` 才判」,C32 與對照組同步改了。其餘照前次:「上面那張表管 DS 自己的程式。」「這一段給產品用。」是適用範圍,「user 2026-12-22 決定,原話:」是出處;「外層容器加 `isolate`,裡面幾層、多大的數字都行」「沒有 `isolate` 就用 20 以內」「別改 DS 浮層自己的層級」「拆到別的檔的元件」與 `@layer-allow:` 由 C32 判"},
+  {"ref":"packages/design-system/src/tokens/elevation/elevation.spec.md#產品怎麼寫疊放(2026-12-22)","sha":"207a661134ae","rest":true,"reason":"範例裡的理由註解由「// @layer-allow: 全頁編輯器」改成 JSX 註解「{/* @layer-allow: 全頁編輯器」,規則句沒動;實作 check_consumer_app_invariants.sh 與 lint-ds-internal-imports.mjs 的 C32 讀的就是這種註解,舊寫法餵進去被擋、新寫法放行(實餵過);scripts/gates/static/gen-llms-txt.mjs 只在產出的說明裡指到這一段,不判對錯"},
   {"ref":"packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md#決策紀錄(2026-12-22,類別可以清空、新增來源)","sha":"0f804ac25013","reason":"這節只記 2026-12-22 五個決定與原話;規則住 calendar.spec.md「事件詳情浮層」類別列、calendar-parts.spec.md「來源」與 select.spec.md「plain 模式」選顏色的選單,由 calendar-month-invariant DT-clear 與 calendar-side-column-align-invariant SC4、SC5、SC6 量。2026-12-22 SOURCE-ADD-ENTRY 改成「按下去先出選單,見下一列」、補 SOURCE-ADD-MENU(user 選乙)"},
   {"ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md#區間檢視合併(formatRange)","sha":"50dde31c3d9b","rest":true,"reason":"「各自截斷、空的那端照 `../Field/field-controls.spec.md`」取代「空的那端顯示 placeholder」與「結束端 placeholder」,由範例 date-picker.stories.tsx RangeOneEndEmpty 的 play 守,弄壞會紅;合併寫法的判定表照舊守得住"},
   {"ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層(2026-10-01;AI 推導,待辦總帳 N68)","sha":"1de323300e70","rest":true,"reason":"文字收斂:改後「`(例:Select 沒有這個參數)時,進編輯由 Inline」;沒有新增可機器判的數值,行為照程式現況 / 只把範例名與規格指路改成現況(進編輯由 InlineEdit 開、Sheet 與 Dialog 的範例現名),逐層取消的規則沒變;escape-and-focus-contract-invariant.mjs 量的 Esc 與焦點結果照舊"},
@@ -2343,11 +2361,11 @@
   {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story","sha":"c0754e7953a1","rest":true,"reason":"dialog-coexistence-invariant.mjs:2026-12-20: 「DS repo 專用的」說明此閘的執行範圍。路徑指向及實測條件各已有對應宣告。 / dialog-coexistence-invariant.mjs:2026-12-20: 模態浮層 story 補回「截圖、無障礙和互動測試需要的開啟快照」用途。讀者操作才開、測試快照及文件頁隔離的條件不變。(另 4 則逐支紀錄在 git 歷史)"},
   {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#整頁情境","sha":"b463157415b8","rest":true,"reason":"app-shell-layout-invariant.mjs:2026-12-20: 「整頁搭配浮層」縮短了畫布說明，傳送目標與面板排列不變。"},
   {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示","sha":"a5be2a4f78e9","rest":true,"reason":"check_consumer_app_invariants.sh:2026-12-20: 「已登記的共用層」和應用程式仍使用各自目錄名稱，檢查範圍相同。 / 5b37df0e9e648c505d022fa7416860692784ef1aa7ad3083d85b7614020676e6.blob:2026-12-20: 「建立應用程式時」沿用範本路徑替換，現有改名邏輯仍適用。(另 8 則逐支紀錄在 git 歷史)"},
-  {"ref":"packages/design-system/ds-canonical/rules/work-process.md#合回點","sha":"5c58b2f6bc28","rest":true,"reason":"多了「GOVERNANCE_FULL_OUTPUT=1」讀完整輸出那一句,由做目標覆蓋核對的人照做;停點與合回工具判的句子沒動;整句拿掉的「本機只跑合回新產生的變動」由新句取代(多了輸入是全庫的靜態檢查那幾步),ci-steps-for-changes.mjs 的 --merge-point 已照新句做;「→ 再驗 → 再推」改成只推修正,是人照做的順序 / 2026-12-22:推送前那條指令補成「--merge-point --cheap-static --run」,少了 --run 工具會直接報用法錯;ci-steps-for-changes.mjs 檔頭的引文跟著改,判定不變 / 2026-12-22 v30:加「上一輪 CI 還沒讀完不推新版」一句,由推的人照做(推了會取消那一輪),沒有檢查判;其餘句子沒動(這次加「上一輪 CI 還沒讀完不推新版」) / 2026-12-22:整句拿掉的「本機只跑合回新產生的變動(衝突解法、兩包都改到的檔)在 CI 對應的檢查 → 推」與「CI 紅:先找根因 → 修 → 再驗 → 再推。」由新句接手(判定如上);v30 那句只拿掉括號裡的經過「推了會取消那一輪」(原文在 2026-12-22-work-process-evidence-v30.md),要做的事一句沒少"},
+  {"ref":"packages/design-system/ds-canonical/rules/work-process.md#合回點","sha":"fb44504b0768","rest":true,"reason":"2026-12-22 v31:目標覆蓋核對 A 題加一問「新增或改過、寫機器擋的宣告弄壞一次會不會紅,漏擋的要有未結待辦」。這一問由核對的人做,程式判不出哪句宣告擋不到,所以 defense-health.mjs、release-orchestrator.mjs、merge-point.mjs 照舊;為了不超過開場大小,刪掉「這是每版一次的核對,不是第 7 點說的每包審查輪數。」這句說明。check-agents-bootstrap.mjs 只量這份檔的大小"},
   {"ref":"packages/design-system/ds-canonical/rules/work-process.md#本機檢查","sha":"fd0b54ecd656","rest":true,"reason":"ci-instrument-rerun.yml:2026-12-19: 住處 v23 規格核對必修 1、2(0.1.0-beta.168 wp21)「本機檢查」便宜那句改成「便宜的合計不超過總量上限(每個合回點預期省下的 CI 秒數,先收首輪紅過的步驟)就在包收據本機跑、不因跨包交 CI,超過的交 CI」、重檢查排隊那句改成「工具取的號,號主行程不在了就自動清,手寫號只提醒、不清」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改 / a11y-corpus-invariant.mjs:2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)「本機檢查」分工那一句加「輸入是全庫的靜態檢查,本機實測比 CI 最快的 job 還快的是便宜的,包收據本機跑、不因跨包交 CI」、量不到那一條加「儀器自己宣告」「不是被測物」「的也是沒量到:閘印 INSTRUMENT-FAIL、照樣紅,不算過也不默默放行;同一輪 CI 只有這種紅時由 `.github/workflows/ci-instrument-rerun.yml` 在另一台 runner 重跑一次,判準不動」、重檢查排隊加「號主行程不在了的號自動清」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改(另 12 則逐支紀錄在 git 歷史)"},
   {"ref":"packages/design-system/ds-canonical/rules/work-process.md#每一包","sha":"a605cdb47e58","rest":true,"reason":"多了交件夾放哪三份檔那一句(「<包>-handin.md」「<包>-review.md」),由 scripts/lib/defense-health.mjs 列出還沒核對的交件;新元件不算逐狀態對照由 merge-point.mjs 判"},
   {"ref":"packages/design-system/ds-canonical/rules/work-process.md#派工單","sha":"5f61a87f28ea","rest":true,"reason":"work-process-ssot-invariant.mjs:2026-12-15: 住處 v17 只改「合回點」一句(改成「合併前 exact head 依它相對 main 的全部改動選 job、選到的都要綠、略過的在比較基準 main 那一輪要綠」,0.1.0-beta.167 包 relflow;規格核對必修 1 / 2 再補「略過的在比較基準 main 那一輪要綠」與「必過的 Full suite 與 release:auto 各把關一次」)、「依據」加 v17 一行(含只升版號的實測;BL-340「產品範本快照」後那一行的真實發版 PR 讀數改成「run 49481062699 那一版(重生了產品範本快照,只重生不算)要 10 個、略過 24 個,略過的 589 機器分」;BL-340 縮瀏覽器閘的輸入後再改成「(重生了產品範本快照,只重生不算;瀏覽器閘的輸入縮到它真的讀的)要 3 個、略過 31 個,略過的 752 機器分」,數字照 W 系列在證據檔逐字出現)與版本紀錄一列;全盤稽核 167 P7 再把「合回點」那句改成只引判定的住處「合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)」、同段標「本段 DS repo 專用」並給使用端替代做法,「依據」v17 那一行刪掉(數字只住證據檔,版本紀錄那一列已指向它);仍是多包 / 多步工作流程的唯一住處,本檔 W1–W6 的判定不用改 / work-process-ssot-invariant.mjs:2026-12-19: 住處「v23(2026-12-19)」(0.1.0-beta.168 wp21)改「本機檢查」三處(便宜全庫靜態本機跑、儀器宣告不是被測物記沒量到、排隊清死號)與「合回點」兩處(推前至少跑便宜那組、紅了只推修正),版本紀錄 v9–v22 逐字搬到 governance/planning/2026-12-19-work-process-evidence-v23.md 第 6 節、表上留 v23 一列與指向;仍是多包 / 多步工作流程的唯一住處,W1–W6 判定不用改(另 8 則逐支紀錄在 git 歷史) / 2026-12-22:寫明「DS repo 由 `check_audit_sample_escape.sh` 擋;這支不出貨給使用端」(拿掉「(`check_audit_sample_escape.sh` 擋)」);那支 hook 的引文跟著改,判的條件沒變"},
-  {"ref":"packages/design-system/ds-canonical/rules/work-process.md#多包 / 多步工作流程","sha":"0951b90f2b89","rest":true,"reason":"只有版本那一行改成「v30(2026-12-22)」;版號與最後一列一致由 work-process-ssot-invariant.mjs 判"},
+  {"ref":"packages/design-system/ds-canonical/rules/work-process.md#多包 / 多步工作流程","sha":"000da90e91da","rest":true,"reason":"只有版本那一行改成「v31(2026-12-22)」;版號與最後一列一致由 work-process-ssot-invariant.mjs 判"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M20","sha":"9c7ebc8ba435","rest":true,"reason":"每一輪評分、注入與 Mechanism 11b / 12 的句子一字未改;門檻住處原本跟 M14 各寫一份,這裡改成「數值住處照 M14「數值 SSOT」」,例子欄的經過搬到 historical-bugs.md;0.1.0-beta.168 改到的是「機器只擋拿額度當砍範圍理由的那一種」:照 stop_self_audit.sh 現在的行為寫,五支實作不用改;整句拿掉的「本 M-rule 不重述具體 cap」是門檻數字住哪裡的說明,五支實作都不讀那一句,門檻各自從檔頭與登記檔讀"},
   {"ref":"packages/design-system/src/components/CircularProgress/circular-progress.spec.md#Do / Don't","sha":"0c5bc9c77f57","quote":"- 不要自行替圖示加上 `animate-spin` 來表示載入中。需要獨立的載入指示時，使用 `CircularProgress` 並省略 `value`。","reason":"範例審查時，先看是否需要獨立的載入指示，再核對元件與 value 的用法。A.3 會攔截手寫的全版載入遮罩，未檢查任意圖示上的旋轉動畫或進度值。"},
   {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Size","sha":"c8ec97a70b74","quote":"在 `DropdownMenuContent` 設定 `size`（預設 `md`）。選單列和子選單透過共用的 `RowSizeProvider` 沿用這個尺寸。","reason":"選單列和子選單的尺寸要對照 DropdownMenuContent 與 RowSizeProvider 的傳值。現有 menu-switch 量測列尾開關與第一行文字是否對齊，未驗證預設尺寸與子選單繼承。"},
@@ -2548,7 +2566,7 @@
   {"ref":"packages/design-system/ds-canonical/skills/governance-health/SKILL.md#Phase 5 — Self-improvement capture + snapshot","sha":"fe7829be40fa","reason":"「欄位是 schema v4」與範例列照 stop_passive_logging.sh R3 現在寫的欄位(拿掉 untested_hooks、last_prune_days_ago);誰寫哪一列沒動"},
   {"ref":"packages/design-system/ds-canonical/skills/governance-health/SKILL.md#References","sha":"00572dd95da4","reason":"技能的參考清單(路徑指標),不是要求"},
   {"ref":"packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 0.5 — 讀 external signal","sha":"97ad92e8a84f","reason":"技能執行步驟(AI 跑該技能時照做),沒有閘讀這段文字;讀哪些 signal 是 AI 照清單讀"},
-  {"ref":"packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#When to run","sha":"3c4bccf3c2db","reason":"加一句「範圍照觸發的原因決定,不是每次十維全跑」指到 scope-and-proof;各條件仍由所指的檢查判,這段是指標"},
+  {"ref":"packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#When to run","sha":"2e7c12d4b33b","reason":"加一句「範圍照觸發的原因決定,不是每次十維全跑」指到 scope-and-proof;各條件仍由所指的檢查判,這段是指標;檢查總量多數一樣「規則檔的段數」,由 scripts/lib/defense-health.mjs 的 rule-sections 量、defense-health 的測試守;要不要併或退場由 AI 照這一節判(scripts/lib/defense-health.mjs 只量不判)"},
   {"ref":"packages/design-system/ds-canonical/skills/performance-audit/SKILL.md#改善的界線","sha":"779d3d98d7f0","reason":"user 原話與 AI 推導的落地做法;「不改壞」由改到的檔在 CI 對應的檢查加修前後量測證明(段內已寫),這段本身沒有閘讀;2026-12-16 重判:只把錨例的規格行號由 336 改成 338(表格 B 在上方加了兩行,那一列原封不動),仍只有文字;2026-12-17 重判:錨例的規格引用由行號 :338 改成段名加那一列的名字(表格 B 把同一份規格的三段歷史紀錄搬到規劃檔,行號會動;那一列原封不動),仍只有文字"},
   {"ref":"packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#照搬 AG Grid 參數的前提","sha":"cf5c0014675a","reason":"【AI 推導】三層對齊的分析與出處,判斷能不能照搬參數的說明;沒有閘量「層有沒有對齊」;2026-12-16 重判(BL-011 結構對齊後):結構列改「已對齊」、排程列記捲動事件不提交(採用)與 deferRender(不採用)的兩面量測,數字是量測紀錄;「層有沒有對齊」仍沒有閘量,快捲 checkerboard 倍數由 data-table-scroll-perception / data-table-fast-scroll 量,其餘仍是說明;2026-12-18 重判(BL-673):結構列改成捲動盒相同、釘選的黏法不同(左右各一整塊黏住的面板,不是每列各自黏)並指到差異表;仍是對照說明,釘選錯位由 data-table-pinned-alignment 量,沒有新的可判條件"},
   {"ref":"packages/design-system/src/components/DateGrid/date-grid.spec.md#A11y 預設","sha":"06d424be397b","rest":true,"reason":"「換月,焦點留在按的那一顆」由 escape-and-focus-contract-invariant F-month-nav 量(按 ›,單月與雙月;‹ 是同一種模組層元件,沒有另外按),「沒傳 = zh-TW」那句根節點語系由 date-segment-format-invariant GRID-LANG 量;引文以外不必另加檢查:鍵盤與 ARIA 由 react-day-picker 處理,是說明;元件要定義在模組層是實作寫法,結果就是焦點那一句(0.1.0-beta.168,2026-12-22 逐支看過後判)"},
@@ -2573,7 +2591,7 @@
   {"ref":"packages/design-system/src/components/Tooltip/tooltip.spec.md#底色:兩種主題都固定深色(Toast 為什麼反而反色)","sha":"cefc3bc72adc","reason":"規則句寫的是既有 token 值(--tooltip 兩種主題都深色)與世界級對照的理由;這段沒有新加的可判條件,token 值由 token 檔決定"},
   {"ref":"packages/design-system/src/components/Tooltip/tooltip.spec.md#為何無 ColorMatrix / SizeMatrix / StateBehavior","sha":"4705aa6f2365","reason":"說明 Tooltip 為什麼不列 ColorMatrix / SizeMatrix / StateBehavior(固定一種視覺、指回「底色」段的理由);沒有可判的條件"},
   {"ref":"packages/design-system/src/components/DateGrid/date-grid.spec.md#Nav button canonical","sha":"5c1f2e2f2ab9","rest":true,"reason":"透過 RDP components 注入按鈕的實作說明;位置與對齊由 date-grid-header-invariant 守"},
-  {"ref":"packages/design-system/src/components/DataTable/data-table.spec.md#十一之一、Cell 垂直對齊 + icon canonical","sha":"f732c6c6e19d","rest":true,"reason":"自訂格回傳元素的處理說明;列高與對齊由 reading-context-invariant 守;稽核第三批:只把範例名或指路改成現況,規則的意思沒變,守這一段的檢查不用跟著改;改了的字:「匯入名單（有提示的列靠上對齊）」"},
+  {"ref":"packages/design-system/src/components/DataTable/data-table.spec.md#十一之一、Cell 垂直對齊 + icon canonical","sha":"9f96abd2f612","rest":true,"reason":"把「直接 `inline-flex items-center gap-2`」寫完整,原句漏了對齊;值與對齊方式沒變"},
   {"ref":"packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式","sha":"c7ca099fa98d","rest":true,"reason":"【AI 推導】原因說明與驗證出處;列高估計由 data-table-row-estimate-density-invariant 守"},
   {"ref":"packages/design-system/src/components/DataTable/data-table.spec.md#L5:分頁","sha":"fc72a53e4673","rest":true,"reason":"共用模式的出處說明(user 拍板的分工);標籤覆寫由 i18n-labels-override-invariant 守;2026-12-20 重判(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判):判定不變"},
   {"ref":"packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界","sha":"2a43e7684e96","rest":true,"reason":"引文以外的句子判過(2026-12-19 BL-723;2026-12-20 規格核對 N1 加骨架色條照欄的對齊後重判):載入中量得到的部分 —— 表頭每一格與三個表頭面板的寬與位置與載入完相同、骨架色條的對齊與載入完那一欄格子相同、骨架高度(分頁時每頁筆數、有上限時填滿)、不出 Empty、不畫分頁列、根節點 aria-busy、骨架脈動、資料到了拿掉 aria-busy —— 由 data-table-invariants I61 守(五條 @implements 引文 + 兩面對照 14 種);「表身畫骨架(未掛載區那一套圖案)」由 S1 量骨架帶的結構與每根色條的位置;skeleton.spec.md 與 MUI X 的出處是說明;其餘是分工範圍(Error / Disabled-整表在外層)、user 原話與五家出處、產品端的禁止寫法(外層自畫骨架表;DS repo 量不到產品程式,由稽核判準 audit-prompts.md E 條判)、有資料重新整理的作法(外層疊轉圈 + opacity-disabled,沿用既有作法,不在 BL-723 範圍);0.1.0-beta.168 改到的是載入中由元件自己畫:「還沒有資料列時的載入中」"},
@@ -2583,7 +2601,7 @@
   {"ref":"packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D1 — Duplicate across homes(Rule-of-3)","sha":"ce2cbac31f15","rest":true,"reason":"判準是要讀內容的,由跑清理的 AI 照做;這次合併帶進來的是同一節的宣告註解,規則字句沒動;整句拿掉的「僅留作教學範例」是已經收斂完的四個舊例子;重疊檢查引的「一起新紅至少 2 次」與「沒有突變組 = 量不到」兩句沒動"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M3","sha":"016c5756fbb0","rest":true,"reason":"Portal 不繼承 subtree、theme 經 CSS 繼承是說明;density 那幾句(小浮層跟觸發區、不准用 master switch 鎖)由 overlay-density-follows-trigger-invariant 一併量"},
   {"ref":"AGENTS.md#失敗記憶索引(技術沉默陷阱 only)","sha":"e47fba259569","rest":true,"reason":"陷阱索引表:各陷阱的閘各自宣告了它那一小段(rsync-checksum、hook-test-fixture-guard、check_bash_command_shape、gen-figma-make-artifacts),列沒動;rg -r、mktemp、git commit -- 路徑、<(…) 是 AI 照做的寫法提醒,沒有閘。0.1.0-beta.168 改到的只有表下面那句的指向:「量 focus 顏色不等 transition」的實例現在指到「historical-bugs.md「M32 儀器錨例」」 / 2026-12-22:指到 M32 的那個括號改成「對照組自問」(拿掉「對照組四問」,正本現在是五題,不寫數字),各陷阱的閘不變"},
-  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量:改到就要判(本節是唯一住處)","sha":"5a5041bc4e7a","rest":true,"reason":"這一節由 gate-reachability-invariant.mjs 逐條判,自測兩面各有格子:改到算什麼(含「標題的字與 JSON 的每個值」)、四種擇一、名單上的檔不豁免、名單只准變少。前兩種縮到只給「只多了句子」,「整句拿掉的要引拿掉的字」與「照抄上次的理由」會被拒絕;這次補「本文清空、標題留著 = 這一段少了那幾句」與「整段拿掉的掛到最近一層有人宣告的標題判」,自測各加一格會紅的反例,掛不上去的由閘印出來。判定、自測與這段同一個 commit 改;依據與花費是說明,由改這套判定的 AI 照讀"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則出處的存量:改到就要判(本節是唯一住處)","sha":"bc59a9826fab","rest":true,"reason":"這一節由 gate-reachability-invariant.mjs 逐條判,自測兩面各有格子:改到算什麼(含「標題的字與 JSON 的每個值」)、四種擇一、名單上的檔不豁免、名單只准變少。前兩種縮到只給「只多了句子」,「整句拿掉的要引拿掉的字」與「照抄上次的理由」會被拒絕;這次補「本文清空、標題留著 = 這一段少了那幾句」與「整段拿掉的掛到最近一層有人宣告的標題判」,自測各加一格會紅的反例,掛不上去的由閘印出來。判定、自測與這段同一個 commit 改;依據與花費是說明,由改這套判定的 AI 照讀;這次拿掉「還沒宣告的舊閘(`gatesWithoutImplements`)」:舊閘都宣告了或認成工具,整份名單在 gate-reachability-invariant.mjs 同一個 PR 移除;多的「檢查點名了就要宣告」由 implements-trace.mjs 的 namedWithoutDeclaring 在 --judge 擋,自測在 gate-reachability-invariant.mjs"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M10","sha":"4b340ec1b3f7","quote":"**+ Sub-rule 掃描不得截斷(2026-08-07)**:盤「誰在讀 / 誰呼叫」時 grep **禁接 `head -N` / `-m`**、rg 必加 `-uu`(`.ignore` 略過的生成輸出與隱藏目錄也是讀者,BL-495)—— 截斷是假陰性,會把還有人讀的東西誤判成死狀態而刪掉。","reason":"只有文字:沒有閘判 grep / rg 的寫法(G-11 的錨例);AI 盤讀者時照做"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M10","sha":"4b340ec1b3f7","quote":"收斂輸出用 `-l`(只列檔)或 `\\| wc -l` 先看總數再全看。","reason":"只有文字:寫法提醒,沒有閘;AI 盤讀者時照做"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M10","sha":"4b340ec1b3f7","quote":"`cmd \\| head` 的 exit code 屬於 head,`&&` 會報反,成敗看 `PIPESTATUS`。","reason":"只有文字:寫法提醒,沒有閘;AI 寫管線時照做"},
@@ -2655,7 +2673,7 @@
   {"ref":"packages/design-system/ds-canonical/rules/work-process.md#合回點","sha":"cb2492b9eccb","quote":"本機全套抓得到的 CI 都抓得到(見「依據」)","reason":"理由句:指向「依據」段的實測(v4、v18),說明為什麼全套只在 CI 跑,不是另一個要求;句子本身沒有可判的條件"},
   {"ref":"packages/design-system/ds-canonical/rules/work-process.md#合回點","sha":"cb2492b9eccb","quote":"共用的只有待辦正本:各包在自己的改動裡直接改那一列(`../templates/consumer-governance.md`「Backlog and handoff」),合回時逐塊解衝突、再跑 `npm run governance:check`","reason":"AI 仍要做:使用端的 AI 在自己的 PR 改待辦正本那一列、合回時逐塊解衝突再跑 governance:check。DS repo 沒有使用端的待辦正本,也沒有閘量使用端怎麼合"},
   {"ref":"packages/design-system/ds-canonical/rules/work-process.md#依據","sha":"43fd2d1dc75a","rest":true,"reason":"「歷次量測(輕做法對重流程、本機對 CI)」逐字搬到 historical-bugs.md,留首版證據路徑;W6 仍驗這段有存在的證據檔、出現的數字都對得上(這次拿掉「v1(輕做法 = 實作者照規格實作並自驗、沒有審查,本檔再加第 2 點;重流程」、換成「歷次量測(輕做法對重流程、本機對 CI)→ historical-bugs.md」) / 2026-12-22:「v1(輕做法 = 實作者照規格實作並自驗、沒有審查,本檔再加第 2 點;重流程」與「- WP-23 同任務盲評:兩位評審都選輕做法;重流程版漏做規格一項、改了範圍外」兩段原文都在 historical-bugs.md;首版證據路徑留著,只縮短連接的字"},
-  {"ref":"packages/design-system/ds-canonical/rules/work-process.md#版本紀錄","sha":"cef366681b79","rest":true,"reason":"2026-12-22:「舊列 → historical-bugs.md」那一行與「依據」指到同一處,只留「依據」那一份;v29 那一列搬進 historical-bugs.md;最後一列的說明縮成「上一輪 CI 沒讀完不推新版」。檔頭版本等於最後一列仍由 work-process-ssot-invariant.mjs W1 守"},
+  {"ref":"packages/design-system/ds-canonical/rules/work-process.md#版本紀錄","sha":"33338b7e9f3d","rest":true,"reason":"最後一列換成「| v31 | 2026-12-22 | A 題加弄壞一次」;v30 那一列「上一輪 CI 沒讀完不推新版」搬進 historical-bugs.md。其餘少掉的列(「| v1 | 2026-11-20 | 首版;取代 AGENTS.md「」、「| v2 | 2026-11-22 | 加兩句:選做法前先查監督邊界」等)是 2026-12-22 先搬進 historical-bugs.md 的,逐列都在。檔頭版本等於最後一列仍由 work-process-ssot-invariant.mjs 守"},
   {"ref":"packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名","sha":"11f7f84fe58c","quote":"詳 `packages/design-system/ds-canonical/references/props-naming.md`「尺寸參數」(唯一住處),閘 `scripts/gates/static/sizing-props-invariant.mjs`","reason":"指向句:指出尺寸參數的唯一住處與量它的閘;閘腳本在不在由 check-dangling-infra-ref.mjs 查,閘量什麼由 sizing-props-invariant.mjs 自己宣告,句子本身沒有可判的條件"},
   {"ref":"packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名","sha":"11f7f84fe58c","quote":"這些閘與帳本寫法是 DS repo 專用;使用端升級時照套件的 `ds-changes.json` 跑 `npm run ds:migrate`(做法見範本 `docs/04-ds-upgrade.md`)","reason":"AI 仍要做:使用端的 AI 升級 DS 版本時照套件的 ds-changes.json 跑 ds:migrate(在自己 repo 的升級 PR 裡)。DS repo 的閘只量 DS 自己的元件與帳本,不量使用端"},
   {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story","sha":"c0754e7953a1","quote":"`scripts/gates/browser/dialog-coexistence-invariant.mjs`「docs 隔離」段","reason":"指向句:指出量這一段的閘與段名;閘量什麼由同一句後半(dialog-coexistence-invariant.mjs 宣告)守,指標本身沒有可判的條件"},
@@ -2677,7 +2695,7 @@
   {"ref":"packages/design-system/ds-canonical/rules/work-process.md#每一包","sha":"a605cdb47e58","quote":"不另建流程工具(`scripts/gates/static/ci-steps-for-changes.mjs`、`scripts/gates/static/merge-point.mjs`、`scripts/tools/state-compare.mjs` 除外)、不另加審查輪數","reason":"AI 仍要做:協調者與實作者不在交接夾或暫存區另寫流程工具、不另加審查輪數(派工與交件時照做)。哪一支程式算「流程工具」要人判,審查輪數寫在派工單與報告裡,沒有閘量;例外的三支都在 repo、由各自的 --selftest 守"},
   {"ref":"packages/design-system/ds-canonical/rules/work-process.md#合回點","sha":"cb2492b9eccb","quote":"同一個 commit 更新正本裡指向它的落地處","reason":"AI 仍要做:搬段落與更新正本落地處放在同一個 commit。scripts/gates/static/merge-point.mjs 的 itemsDirectEditProblems / landingMoveProblems 按這一包的改動區間(base..head)判是不是搬段落(另有宣告),不分 commit,量不到是不是同一個 commit"},
   {"ref":"packages/design-system/ds-canonical/rules/work-process.md#合回點","sha":"cb2492b9eccb","quote":"每版推最後一輪前做一次目標覆蓋核對:由沒參與這一版規劃的模型","reason":"AI 仍要做:協調者推最後一輪前派一位沒參與這一版規劃的模型做覆蓋核對。scripts/lib/defense-health.mjs 只量這一版有沒有核對紀錄(本段「沒有這一版的紀錄」那一句)與合回點帳本有沒有包名 goal-review 的那一包(不比模型,BL-753 ①),量不到派工時點、也量不到那個模型有沒有參與規劃"},
-  {"ref":"packages/design-system/ds-canonical/rules/work-process.md#合回點","sha":"cb2492b9eccb","quote":"goals[] 的全部目標句往下重拆(包 × 目標表是輸入之一,不取代重拆),用 `GOVERNANCE_FULL_OUTPUT=1 npm run release:status` 讀完整輸出,固定回答三題 ——(A)這一版有沒有機制接手了原本由 AI 或人寫的產出,那份產出的規則逐句點過了沒;(B)哪幾支檢查還在判回覆用字、誤擋多少;(C)哪幾道檢查連續沒抓到真問題或誤擋過半、治理佔了多少","reason":"AI 仍要做:核對的模型從 goals[] 每一句往下重拆、回答三題,寫進 goal-coverage.json 的 review。infra/governance/schemas/goal-coverage.schema.json 只要求 review.answers 有 A / B / C 三欄字串(scripts/generators/backlog.mjs --check 驗形狀),重拆的範圍、讀的是不是完整輸出、三題答得對不對沒有閘量"},
+  {"ref":"packages/design-system/ds-canonical/rules/work-process.md#合回點","sha":"cb2492b9eccb","quote":"goals[] 的全部目標句往下重拆(包 × 目標表是輸入之一,不取代重拆),用 `GOVERNANCE_FULL_OUTPUT=1 npm run release:status` 讀完整輸出,固定回答三題 ——(A)這一版有沒有機制接手了原本由 AI 或人寫的產出,那份產出的規則逐句點過了沒,新增或改過、寫機器擋的宣告弄壞一次會不會紅,漏擋的要有未結待辦;(B)哪幾支檢查還在判回覆用字、誤擋多少;(C)哪幾道檢查連續沒抓到真問題或誤擋過半、治理佔了多少","reason":"AI 仍要做:核對的模型從 goals[] 每一句往下重拆、回答三題,寫進 goal-coverage.json 的 review。infra/governance/schemas/goal-coverage.schema.json 只要求 review.answers 有 A / B / C 三欄字串(scripts/generators/backlog.mjs --check 驗形狀),重拆的範圍、讀的是不是完整輸出、三題答得對不對沒有閘量"},
   {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳","sha":"510710efeb16","quote":"放寬成只提醒或移除的結束前檢查,在 `stopChecks` 記 `retiredIn`(從哪一版起不再擋下)","reason":"AI 仍要做:放寬或移除結束前檢查的那個改動裡,在 failure-class-registry.json stopChecks 寫 retiredIn。沒有閘判哪一支被放寬了、有沒有寫;沒寫的照判回覆文字算、防線健康照舊點名(fail-closed),寫了之後不再點名由 scripts/lib/defense-health.mjs 量(另有宣告)"},
   {"ref":"packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md#Preconditions","sha":"00cf8d60492e","reason":"技能的前置條件:AI 跑 /product-ui-audit 時自己確認目標(user 指定、使用端 UI 程式、不掃 DS 原始碼)並先讀治理文件,沒有程式量目標範圍。這次改的是 `apps/template` 那一行補「DS repo 專用」標記,那個標記由 scripts/generators/build-fork-governance.mjs 的出貨面逐行檢查(findConsumerUnrunnableLines)量,是共用的標記規則,不是本段的要求"},
   {"ref":"packages/design-system/ds-canonical/skills/visual-audit/SKILL.md#Baseline 更新鐵律","sha":"21840be3b96c","reason":"AI 仍要做:覆蓋截圖基準前 Read 新舊兩張圖、寫出觀察到的具體差異。scripts/tools/apply-approved-baselines.mjs 只保證寫進去的圖與核准清單的 sha256 相同(誰核准),量不到模型有沒有看圖、寫了什麼差異。這次加的「DS repo 專用」標記由 scripts/generators/build-fork-governance.mjs 的出貨面逐行檢查量,是共用的標記規則"},
@@ -2748,7 +2766,7 @@
   {"ref":"packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4.5 Chrome header avatar SSOT(2026-05-21 AI 建議、user 採納;2026-06-17 擴涵 account entry;2026-12-08 user 定兩種密度都維持 24)","sha":"0e39538654ed","quote":"**帳號入口(account entry)同規則**:primary-header globalHeader 右側的個人設定 avatar 也用 raw `<Avatar size={CHROME_HEADER_AVATAR_PX}>`(reference:`components/AccountMenu/account-menu.tsx`,2026-07-30 F9 升 public 元件;demo wrapper 在 `_demo-helpers.tsx`)。","reason":"帳號入口的頭像寫法說明(AccountMenu 觸發鈕本來就讀 CHROME_HEADER_AVATAR_PX);BL-028 只把字面值 24 換成常數名,值與畫面不變,沒有可另判的條件。0.1.0-beta.168 BL-028 判"},
   {"ref":"packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4.5 Chrome header avatar SSOT(2026-05-21 AI 建議、user 採納;2026-06-17 擴涵 account entry;2026-12-08 user 定兩種密度都維持 24)","sha":"0e39538654ed","quote":"**Sync invariant**:`--chrome-header-avatar-size` CSS 值 + `CHROME_HEADER_AVATAR_PX`(WorkspaceBrand `_demo-helpers.tsx` + AccountMenu `components/AccountMenu/account-menu.tsx`(觸發鈕寬高與裡面的 Avatar)+ AgentPanel 標頭左側的 AgentLogo `components/AgentPanel/agent-panel.tsx`(品牌標誌,屬上面 Canonical 的 (a))三處讀它;AccountMenu 觸發鈕的 `size-6` 與 AgentLogo 的 `size={24}` 在 2026-12-09 前寫死、不在本清單,稽核 L-39;CSS 值與常數相等由 `scripts/tools/token-twin-invariant.mjs` 擋)+ 產品範本 `apps/template` 的品牌圖(2026-12-20 起也讀 `CHROME_HEADER_AVATAR_PX`,BL-028)+ `AVATAR_SIZE.inline.md = 24`(`item-anatomy.tsx` 的 `export const AVATAR_SIZE`)必同 24px 值。","reason":"讀常數的清單是同步點的指引(改值時 grep 用);CSS 值與常數相等由 token-twin-invariant.mjs 擋,清單本身沒有可判的條件。0.1.0-beta.168 BL-028 在清單加產品範本 apps/template 的品牌圖時判"},
   {"ref":"packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT","sha":"68b335de9575","quote":"規則與理由住下方「閱讀情境」效果第 3 條;所在區域(2026-12-18;收了也算明確指定、控件跟著;哪幾種區域、各給哪一檔)住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」,不登記給範圍(它是容器給的預設,不是哪一列控件的偏好)。","reason":"解析順序裡所在區域那一層與收了算明確指定由 check-field-cascade-resolve 的 REGION_SIZE_TABLE 量(本段 @implements 引文);這一句其餘是規則住處的指向(哪幾種區域、各給哪一檔只住 overlay-chrome-sizing.spec.md 那張表)與不登記給範圍的理由,沒有可另判的條件。0.1.0-beta.168 BL-688 把括號裡的區域清單改成指向時判"},
-  {"ref":"packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線(跨 Family 對齊原則;本節是這條原則的唯一正本)","sha":"b58bfe96a97f","rest":true,"reason":"引文以外的句子判過、不必另加檢查:原則與錨線表各列的中線由各家族自己的閘量,各自宣告在元件規格的段(row-suffix-first-line-invariant、data-table-invariants I14、overlay-header-title-area-invariant / overlay-header-actions-invariant、description-item-first-line-invariant、tag-field-vertical-inset)。Steps 例外:steps-connector-geometry-invariant 只量連接線與步驟名截斷,不量指示點對第一行,那一列只有文字(steps.spec.md「對齊公式」的判定同此)。例外兩條指向 item-anatomy.spec.md「24px 閾值對齊規則」與 data-table.spec.md「垂直對齊 verticalAlign」,各有自己的閘;上層具名預設表與呼叫處清單是住處清單;底層兩份的展開值由 scripts/tests/test-line-anchor-utilities.mjs 守(本段的 @implements 引文)"},
+  {"ref":"packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線(跨 Family 對齊原則;本節是這條原則的唯一正本)","sha":"a837465a579f","rest":true,"reason":"兩列表格的寫法由「line-bleed-[--tag-height-md]」「line-bleed-[--field-height-sm]/[--surface-chrome-slot-h]」補上 var(),規則句與值沒動;實作 scripts/tests/test-line-anchor-utilities.mjs 判的是 utility 與元件實際的 class,不受影響;check_pattern_invariants.sh 的 C.4 只在註解引這一段說明 line-slot 的由來,它判的是 item-anatomy 的「不手刻 wrapper」,那一條已宣告"},
   {"ref":"packages/design-system/src/components/FileItem/file-item.spec.md#Actions（suffix,row dedicated region canonical）","sha":"bcd07a9e11e0","reason":"文字收斂:改後「r 自行組合。兩種 mode 都用 **Button iconOnly `size=\"xs\"`**(24 固定;comp」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/FileItem/file-item.spec.md#Status ↔ Action hover-swap（passive → active affordance）","sha":"b3debd32632c","reason":"文字收斂:只刪重述或過期的字;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Real case 表(所有 DS 用法一覽)","sha":"cc592630cebe","reason":"文字收斂:只刪重述或過期的字;沒有新增可機器判的數值,行為照程式現況。再判:只有「Breadcrumb 中段折疊 ⋯」那一列拿掉 `overlayTrigger` 這個字(元件自己認,不用宣告);仍是用法一覽,行為由「互動狀態」那段的檢查量。再判:只有尋找欄那一列改寫:「使用端跟筆數一起放進 `endSlot`」取代「使用端經 `endAction` 陣列傳入」,長相規則沒變;仍是用法一覽,沒有可判的新條件"},
@@ -2787,7 +2805,7 @@
   {"ref":"packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton(對齊 Mantine compound API)([來源](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/apps/mantine.dev/src/pages/core/app-shell.mdx#L64-L70))","sha":"58bdc00c1fac","rest":true,"reason":"引文以外的句子判過、不必另加檢查:Aside body padding 段尾加的一句(內容自帶的留白放在捲動內容裡、不放在 aside 捲動區外面,指向 scroll-area.spec.md 通用規則)是 consumer 在 aside 裡放內容時照做的寫法,app-shell-aside-footer-invariant 管的 footer 那一句一字未改:新句只說留白放哪一層,不動 footer 的位置與捲動(0.1.0-beta.168 BL-632 加句時判);AppShellAside「標題下限(`titleMinWidth`)」一段(0.1.0-beta.168 BL-710 第三輪加、第四輪補前提)裡,保證句「右側整組 + 3 × loose ≤ widthRange.min 時 … × 右邊留標頭內距 loose」由 header-tabs-slot-invariants X 段守(同句 @implements),算式說明、前提外交消費端、寬鬆密度的例子與不收合的依據是 AI 改 AppShellAside 標頭時照著讀的文字,不另加檢查(第四輪判);0.1.0-beta.168 BL-633 把前提外那一句改成「超過多少就擠出多少:超出不到 loose 時擠進右內距,超出更多時 × 會被擠出面板、點不到」(實量寬鬆密度最窄 200 + 三顆時 × 被擠出 17px),仍是前提外交消費端的說明;同段「右側操作不收合」加一句三個容器的 actions 跟預設會收合的 Toolbar 一起看過、維持不收(那一格 shrink-0、Toolbar 量不到變窄),是 AI 選放法時照著讀的文字,都不另加檢查"},
   {"ref":"packages/design-system/src/components/DateGrid/date-grid.spec.md#五種 cell state canonical(2026-04-21,AR43 定案)","sha":"161a6f3df6cc","reason":"文字收斂:改後「ring 混淆),用數字下方短線」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/patterns/action-bar/action-bar.spec.md#五、分隔線規則","sha":"f7a49a9705a3","rest":true,"reason":"文字收斂:改後「nDivider`）、`Toolbar`（第二個 `ToolbarGroup` 起自動一條）。Consumer 自刻是」;數值與行為沒改,列出的實作照舊守得住"},
-  {"ref":"packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#A11y 預設","sha":"ce25a09c46bb","reason":"文字收斂:改後「focus-visible」;沒有新增可機器判的數值,行為照程式現況"},
+  {"ref":"packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#A11y 預設","sha":"ce25a09c46bb","rest":true,"reason":"文字收斂:改後「focus-visible」;沒有新增可機器判的數值,行為照程式現況;其實有檢查在判其中幾句(calendar-toolbar-parts-invariant.mjs、disabled-reason-invariant.mjs),這次補宣告;其餘句子照舊只有文字;「焦點框對齊 Button focus-visible canonical」改成指向 focus-visible 段;多的「**放在工具列裡**」由 calendar-toolbar-parts-invariant.mjs 判,焦點框不在這兩支的範圍"},
   {"ref":"packages/design-system/src/patterns/action-bar/action-bar.spec.md#邊界與分權","sha":"ff573897c2c4","reason":"分權說明(本 pattern 是組合指南、runtime 件是 toolbar.tsx 的 Toolbar),不是可判的行為;Toolbar 的行為由第七節與 action-bar-toolbar-invariant.mjs 守(2026-12-19 BL-633 判)"},
   {"ref":"packages/design-system/src/components/AgentPanel/agent-panel.spec.md#1. AgentPanel(容器)","sha":"f47084f2dcd0","rest":true,"reason":"引文以外的句子判過、不必另加檢查:引文兩句(平台 App Bar 一起蓋住、點遮罩只關面板)由 dialog-coexistence-invariant AS6 / AS9 量;同段的浮層態與宿主不可操作另由 agent-url-registry-demo-invariant S9、app-shell-layout-invariant 量(宣告的是別段);其餘(寬度、分隔線 owner、開合動畫、可調寬)是 AI 改 agent-panel.tsx 容器時照著寫的做法與出處(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判);0.1.0-beta.168 改到的只有出處:補原話「最小寬度設360px」與來源總帳的位置,疊放與遮罩兩句沒動;拿掉的「**無雙擊重設**(2026-09-02 拍板)」後面補上原話,規則沒變;沒有一支檢查在量雙擊,改容器的人照寫"},
   {"ref":"packages/design-system/src/components/Alert/alert.spec.md#Subtle(預設)","sha":"efde84992412","reason":"文字收斂:改後「= icon 同色;neutral 用 `--border`,2026-06-15 原記」;沒有新增可機器判的數值,行為照程式現況"},
@@ -2805,7 +2823,7 @@
   {"ref":"packages/design-system/src/components/DataTable/filter-operators.spec.md#`multiSelect`(5 ops)","sha":"65063dae9d8d","reason":"文字收斂:只刪重述或過期的字;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/DateGrid/date-grid.spec.md#組合狀態(state stacking order)","sha":"0bba31e61035","reason":"只有文字、AI 仍要做:日期格狀態疊加時誰勝出(today + selected、區間端點與中段、today + 區間中段 bar 維持藍色等);AI 改 date-grid.tsx 的 modifier class 疊加順序時照這段寫;沒有檢查宣告實作這一段,依檔名與段名找也沒有檢查指名它(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判)"},
   {"ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md#Popover 行為","sha":"5928fefec59b","rest":true,"reason":"選完一天之後的四種情況收成一張表(這次拿掉「- showTime=false:兩端點都填好 → Popover **自動關閉」那兩句,內容在表裡);兩月並列補「窄畫面改上下排」指到 date-grid.spec,寫的是程式現況;datepicker-typeable-open 量的開關時機沒改"},
-  {"ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md#行為","sha":"fd498e18df5e","rest":true,"reason":"文字收斂:改後「DateGrid` 每張月曆同一個運算式):判準 own」;數值與行為沒改,列出的實作照舊守得住(這次拿掉「- showSeconds=false(default)→ TimeColumn」、換成「x))]`,與 `DateGrid` 每張月」);另外行為有改(「或可打字時只打日期」也補 00:00),由範例 date-picker.stories.tsx TypedDateOnlyIsMidnight 的 play 守,弄壞會紅"},
+  {"ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md#行為","sha":"fd498e18df5e","rest":true,"reason":"文字收斂:改後「DateGrid` 每張月曆同一個運算式):判準 own」;數值與行為沒改,列出的實作照舊守得住(這次拿掉「- showSeconds=false(default)→ TimeColumn」、換成「x))]`,與 `DateGrid` 每張月」);另外行為有改(「或可打字時只打日期」也補 00:00),由範例 date-picker.stories.tsx TypedDateOnlyIsMidnight 的 play 守,弄壞會紅;其實有檢查在判其中幾句(overlay-footer-gutter-invariant.mjs、datepicker-typeable-open.mjs),這次補宣告;其餘句子照舊只有文字"},
   {"ref":"packages/design-system/src/components/Empty/empty.spec.md#何時用","sha":"220308083234","reason":"只有文字、AI 仍要做:Empty 的使用時機(表格 / 清單空狀態、區塊無內容、初次引導、容器級無權限要附 request-access 動作);AI 在產品頁決定放不放 Empty、放什麼動作時照這段判;沒有檢查宣告實作這一段,依檔名與段名找也沒有檢查指名它(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判)"},
   {"ref":"packages/design-system/src/components/Field/field-controls.spec.md#Mode — 表單三態 (view 見下方 View 段)","sha":"76b59ba7b7e4","rest":true,"reason":"拿掉「pointer-events-none + thumb tabIndex=-1」那句過期說法,滑桿唯讀只顯示值已寫在同段;field-view-font-size-invariant 量的字級規則沒改,照舊守得住"},
   {"ref":"packages/design-system/src/components/Field/field.spec.md#Layer 分配","sha":"35d3ca7c28bc","rest":true,"reason":"「**Pending design decision**」三種畫法等決定那一句整句拿掉,換成已知、刻意不改(維持現狀),畫面與程式沒變;L6 那一列只改出處標示;check_field_family_invariants.sh 判的是 data-row-mode 有沒有往下傳,不受影響"},
@@ -2974,7 +2992,7 @@
   {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#Prefix 對齊——24px 閾值","sha":"830161b31109","reason":"文字收斂:改後「,強制 inline(例外:同一份選單有」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#結構","sha":"5e890b719ed1","reason":"「停用時整塊 `opacity-disabled` 一次」把開關停用的說法對到現在的寫法(跟彩色標籤同一種),結果不變;由 menu-item.stories.tsx DisabledRowDimsOnce 的 play 量"},
   {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#定位","sha":"1c26720e5401","reason":"文字收斂:只刪重述或過期的字;沒有新增可機器判的數值,行為照程式現況"},
-  {"ref":"packages/design-system/src/components/FileItem/file-item.spec.md#A11y 預設","sha":"c2a437948eb4","reason":"文字收斂:改後「);`actions` 裡的鈕必傳帶檔名的 `aria-la」;沒有新增可機器判的數值,行為照程式現況"},
+  {"ref":"packages/design-system/src/components/FileItem/file-item.spec.md#A11y 預設","sha":"c2a437948eb4","rest":true,"reason":"文字收斂:改後「);`actions` 裡的鈕必傳帶檔名的 `aria-la」;沒有新增可機器判的數值,行為照程式現況;其實有檢查在判其中幾句(focus-indicator-invariants.mjs),這次補宣告;其餘句子照舊只有文字"},
   {"ref":"packages/design-system/src/components/FileItem/file-item.spec.md#不可混用 invariants","sha":"c34e27573a5c","reason":"文字收斂:改後「— 兩種 mode 都可以;不可混的是 mode 本身(Invariant 1)與 completed 保留態(Inva」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/FileItem/file-item.spec.md#`surface=\"form\"`(預設)— 表單 / 訊息附件","sha":"b66b6e11ad06","reason":"文字收斂:改後「-label=\"刪除 report.pdf\" /> : undefin」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/FileItem/file-item.spec.md#`surface=\"upload-manager\"` — 上傳管理面板(畫面右下角、背景上傳進度那一類)","sha":"59ee15c65553","reason":"文字收斂:改後「-label=\"刪除 report.pdf\" />}」;沒有新增可機器判的數值,行為照程式現況"},
@@ -3085,7 +3103,7 @@
   {"ref":"packages/design-system/src/components/InlineEdit/inline-edit.spec.md#A11y 預設","sha":"6312a0aa0c0b","reason":"只把例子改成現況「例:Select 沒有這個 prop」;焦點交給編輯容器裡第一個可 Tab 到的元素這條規則沒動,實際行為由 InlineEdit 的瀏覽器契約守,這段其餘是按鍵與讀屏的說明"},
   {"ref":"packages/design-system/src/components/InfoTooltip/info-tooltip.spec.md#禁止事項","sha":"17ba705179ca","reason":"文字收斂:改後「連結:改用欄位說明或頁面文字(見」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/InfoTooltip/info-tooltip.spec.md#何時不用","sha":"4990b1804d04","reason":"文字收斂:改後「ion`)、頁面文字;只是圖文預覽才用 `HoverCard` |」;沒有新增可機器判的數值,行為照程式現況"},
-  {"ref":"packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設","sha":"d49450139ade","reason":"文字收斂:改後「Tab order（鍵盤只能聚焦觸發點開卡、Esc 關卡，進不了卡片），但不代表已把渲染內容從 a」;沒有新增可機器判的數值,行為照程式現況"},
+  {"ref":"packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設","sha":"d49450139ade","rest":true,"reason":"文字收斂:改後「Tab order（鍵盤只能聚焦觸發點開卡、Esc 關卡，進不了卡片），但不代表已把渲染內容從 a」;沒有新增可機器判的數值,行為照程式現況;其實有檢查在判其中幾句(overlay-story-contract-invariant.mjs),這次補宣告;其餘句子照舊只有文字;「**注意鍵盤限制**:Radix HoverCard 會把 content 內所有」與「關鍵互動勿放 HoverCard 內」併進第一句與禁止事項,聚焦就開卡那條沒變"},
   {"ref":"packages/design-system/src/components/HoverCard/hover-card.spec.md#相關","sha":"2e2499a24b41","reason":"文字收斂:改後「md` — 點擊觸發、鍵盤可操作的替代」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/HoverCard/hover-card.spec.md#常見誤解","sha":"9b09ffdc9e1d","reason":"文字收斂:改後「);需鍵盤可達的互動浮層用」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/HoverCard/hover-card.spec.md#禁止事項","sha":"61681ba1ff9e","reason":"文字收斂:改後「- ❌ 自己手寫外殼(bg / border /」;沒有新增可機器判的數值,行為照程式現況"},
@@ -3106,11 +3124,11 @@
   {"ref":"packages/design-system/src/components/Field/field.spec.md#FieldContext — 子元件如何讀 Field 狀態","sha":"888c3f37f33f","rest":true,"reason":"「目前只有 Textarea」拿掉,改成登記一律經公開的 useFieldFillHeight;textarea-fill-height-invariant 與 field-label-binding-invariant 同一個 PR 加了產品自製控件那一格,其餘是各個值給誰讀的對照;文字收斂:改後「scribedby`(有放 `FieldDescription` 才接;hook 一律回 id,不代表說明存在);`re」;沒有新增可機器判的數值,行為照程式現況 / 2026-12-22(一格多控件):id 列補一句第一個控件才拿、連到新段;field-label-binding 引文同步改,textarea-fill-height 量的是撐高,判定不變"},
   {"ref":"packages/design-system/src/components/Field/field.spec.md#與 Field Controls 的職責切分","sha":"e626500bf951","reason":"文字收斂:改後「單見 `./field-controls.spec.md`」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Field/field.spec.md#定位","sha":"34806dddb82b","reason":"文字收斂:改後「riant）+ view / readonly 純展示」;沒有新增可機器判的數值,行為照程式現況"},
-  {"ref":"packages/design-system/src/components/Field/field-controls.spec.md#禁止事項","sha":"dae39bf9e624","reason":"文字收斂:改後「icon——停用原因放外面,用哪一種見」;沒有新增可機器判的數值,行為照程式現況"},
+  {"ref":"packages/design-system/src/components/Field/field-controls.spec.md#禁止事項","sha":"dae39bf9e624","rest":true,"reason":"文字收斂:改後「icon——停用原因放外面,用哪一種見」;沒有新增可機器判的數值,行為照程式現況;其實有檢查在判其中幾句(check_field_family_invariants.sh、check_consumer_app_invariants.sh、test-slot-content-false.mjs),這次補宣告;其餘句子照舊只有文字"},
   {"ref":"packages/design-system/src/components/Field/field-controls.spec.md#共享 contract(2026-05-12 Stream C — Selected renderer / Placeholder vocabulary / Cell surface)","sha":"32aa3a53f56d","rest":true,"reason":"文字收斂:改後「h Ⅰ 的齊標籤):幾何見上方」;沒有新增可機器判的數值,行為照程式現況"},
-  {"ref":"packages/design-system/src/components/Field/field-controls.spec.md#View — 值呈現(mode=\"view\",Model A;2026-07-16 原 `display` 更名)","sha":"e94fa1c2d39a","reason":"文字收斂:只刪重述或過期的字;沒有新增可機器判的數值,行為照程式現況"},
+  {"ref":"packages/design-system/src/components/Field/field-controls.spec.md#View — 值呈現(mode=\"view\",Model A;2026-07-16 原 `display` 更名)","sha":"e94fa1c2d39a","rest":true,"reason":"文字收斂:只刪重述或過期的字;沒有新增可機器判的數值,行為照程式現況;其實有檢查在判其中幾句(field-view-font-size-invariant.mjs),這次補宣告;其餘句子照舊只有文字;「**幾何**:`view×default` = edit 幾何減 chrome」那句收成指向上方軸一,字級那支閘不讀幾何"},
   {"ref":"packages/design-system/src/components/Field/field-controls.spec.md#寬度軸(width: fill / hug)— 正交軸(2026-07-08 user 拍板 hug 的寬度定義,原話見本節「定義(user verbatim)」那句〔UD-J03〕—— 2026-07-14 commit `9b7234bdf` 記為逐字,對話原文已查不到;2026-11-15 加數字 = 固定寬)","sha":"a8dd243a8d05","rest":true,"reason":"`hug` 那一列的用途整句換掉:拿掉「detail pane inline metadata(狀態/優先級/負責人 點擊即編輯)」,改成一行裡看得到框的下拉、像純文字的走 InlineEdit,是選型說明;標題補上原話住哪裡與數字 = 固定寬。依內容寬的欄位「打開前後」欄寬不變由 searchable-field-keys-invariant 量,標籤放得下就全放由 tag-overflow-room-invariant 量"},
-  {"ref":"packages/design-system/src/components/Field/field-controls.spec.md#Field 框架地圖(兩軸 + InlineEdit 疊上層)— SSOT(2026-07-09 原記 user 拍板收斂,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)","sha":"29a6b3adcada","rest":true,"reason":"標題只補「查無原話 —— 2026-12-19 改標 AI 推導」;兩軸定義與左緣歸零的規則沒變,field-text-left-edge-invariant 照舊量值的左緣等於標籤左緣"},
+  {"ref":"packages/design-system/src/components/Field/field-controls.spec.md#Field 框架地圖(兩軸 + InlineEdit 疊上層)— SSOT(2026-07-09 原記 user 拍板收斂,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)","sha":"26f68ec16b9d","rest":true,"reason":"「px-[--field-px]」補上 var() 成「px-[var(--field-px)]」,規則句與值沒動;實作 scripts/gates/browser/field-text-left-edge-invariant.mjs 量的是畫面上的左緣,不讀這個字串"},
   {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Size","sha":"c8ec97a70b74","rest":true,"reason":"只是說法:「經 SizeContext 向下傳遞」改成選單設定一次、所有列沿用;尺寸往下傳的行為沒變,row-suffix-first-line-invariant 量的對齊第一行字那句也沒動"},
   {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Suffix 模式","sha":"a03bdaf24d9a","rest":true,"reason":"表格那一列補上「`badge` 是第一行行尾、`endIcon` 是列尾」,大頭像加說明的列由 row-suffix-first-line-invariant 量;兩種後綴的內部間距沒動"},
   {"ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 佈局","sha":"4bfcd60c0387","rest":true,"reason":"`badge` 從原本跟「`shortcut` / `badge` / `endIcon`」一起組進 endContent 移到第一行行尾,由 row-suffix-first-line-invariant 量它和 tag 的位置;「小前綴的列」畫面相同是同一條規則的推論"},
@@ -3227,7 +3245,7 @@
   {"ref":"packages/design-system/src/components/ProgressBar/progress-bar.spec.md#與 CircularProgress 的分界(SSOT)","sha":"4df553282bc9","reason":"文字收斂:改後「rogressBar(檔案上傳 → FileItem)」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/ProgressBar/progress-bar.spec.md#何時不用","sha":"75585b442958","reason":"文字收斂:只刪重述或過期的字;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Notice/notice.spec.md#邊界案例","sha":"fba3ae53bab8","reason":"文字收斂:改後「button)**:關閉鈕恆可用。Notice **不提供」;沒有新增可機器判的數值,行為照程式現況"},
-  {"ref":"packages/design-system/src/components/Notice/notice.spec.md#Theme 策略","sha":"5087084f7983","reason":"文字收斂:改後「olid（info/error；success 只有 Ale」;沒有新增可機器判的數值,行為照程式現況"},
+  {"ref":"packages/design-system/src/components/Notice/notice.spec.md#Theme 策略","sha":"5087084f7983","rest":true,"reason":"文字收斂:改後「olid（info/error；success 只有 Ale」;沒有新增可機器判的數值,行為照程式現況;其實有檢查在判其中幾句(overlay-story-contract-invariant.mjs),這次補宣告;其餘句子照舊只有文字"},
   {"ref":"packages/design-system/src/components/FileViewer/file-viewer.spec.md#視覺 Token","sha":"54187707d896","reason":"文字收斂:改後「式 context,暗色讓圖片 / media 顯色正確,類似 Tooltip / 全」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/FileViewer/file-viewer.spec.md#InfoPanel 規則","sha":"c6332f3a6880","reason":"文字收斂:改後「的 Density;消費 `<ChromeHe」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/FileViewer/file-viewer.spec.md#同 flex 列幾何鐵律(`packages/design-system/ds-canonical/references/ui-dev-rules.md` canonical)","sha":"b68b5a34ede0","reason":"文字收斂:改後「ensity 解析(值同 Density 段)。Button」;沒有新增可機器判的數值,行為照程式現況"},
@@ -3278,7 +3296,7 @@
   {"ref":"packages/design-system/src/components/AgentPanel/agent-panel.spec.md#定位","sha":"7ed071d43a96","reason":"文字收斂:改後「**版面**:右欄(可調寬)+ chrome hea」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/AgentPanel/agent-panel.spec.md#AgentPanel 家族(智慧代理面板)","sha":"6eec3eec8808","reason":"文字收斂:改後「標誌 / 入口鈕見 `agent-decision-card.spec.md` / `agent-panel-logo.」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Accordion/accordion.spec.md#禁止事項","sha":"6124eb76133a","reason":"文字收斂:改後「鍵盤使用者失去落點。**放表單的判斷:展開別段會不會把正在填的那段收掉?** 會(`type=\"single\"`)→ 不」;沒有新增可機器判的數值,行為照程式現況"},
-  {"ref":"packages/design-system/src/components/Accordion/accordion.spec.md#視覺規則","sha":"4643d1784299","reason":"文字收斂:改後「m 底線**:每段底部一條 divider,包括最後一」;沒有新增可機器判的數值,行為照程式現況"},
+  {"ref":"packages/design-system/src/components/Accordion/accordion.spec.md#視覺規則","sha":"4643d1784299","rest":true,"reason":"文字收斂:改後「m 底線**:每段底部一條 divider,包括最後一」;沒有新增可機器判的數值,行為照程式現況;其實有檢查在判其中幾句(focus-indicator-invariants.mjs、motion-ssot-invariant.mjs),這次補宣告;其餘句子照舊只有文字"},
   {"ref":"packages/design-system/src/components/Accordion/accordion.spec.md#何時不用","sha":"a300216d2d78","reason":"文字收斂:改後「| 側欄裡的分類收合 | `Sidebar` 的可收合群組 | 側欄元件自己就有 |」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Accordion/accordion.spec.md#何時用","sha":"d467acb1f08d","reason":"文字收斂:改後「ttings 頁（拆表單的條件見」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/tokens/uiSize/uiSize.spec.md#何時不用(反 pattern 總覽)","sha":"06f000befad5","reason":"文字收斂:改後「16` 等) | `<ChromeHeader>`」;沒有新增可機器判的數值,行為照程式現況"},
@@ -3294,7 +3312,7 @@
   {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#範例 6:SurfaceFooter 內 [Cancel] ↔ [Save] gap","sha":"a53d5f02c787","reason":"文字收斂:改後「ed?**是**(`action-bar.spec.」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#套規則決策表(具體查詢)","sha":"f60c0243ba18","reason":"「| 內容區小標題(+ 說明)→ 內容 | **規則 3「標題區 → 內容」**」這一列拿掉說明頁的部分,只剩產品畫面三題的速查;查表的列本身沒有可判的畫面條件,規則 3 那一段另外判"},
   {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 6:Chrome 水平左右 padding(規則 1 specialization)","sha":"b2387892ca4c","reason":"文字收斂:改後「ges/design-system/README.md` 相容矩陣)。」;沒有新增可機器判的數值,行為照程式現況"},
-  {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 5:橫排 Input Gap(固定不隨 density)","sha":"5dee1cdaf3a3","reason":"文字收斂:改後「標籤的欄位各占一半 → `../../components/Columns/columns.spec.md`)|」;沒有新增可機器判的數值,行為照程式現況"},
+  {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 5:橫排 Input Gap(固定不隨 density)","sha":"43aa3fe46c6e","rest":true,"reason":"新加「一般 `<div>` 看不出是一組欄位」與寫法那一句,版面間距檢查照著擋、測試有正反例;表格第二列只縮短括號裡的指引,gap-4 沒變"},
   {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 3:元素間 gap(**只看親疏,role 無關**)","sha":"4b677024f91d","rest":true,"reason":"三處改動逐句看過。(1) 拿掉「;文件頁的數法沒有照它改 ——「FieldGroup + 說明」「只剩一個欄位的 FieldGroup」維持一塊(tight),理由見下方邊角表最後一列」:說明頁不再數底下有幾塊,標題下方固定用下一塊自己的上距,由 doc-heading-inventory-invariant.mjs 逐則量。(2)「範例裡的產品畫面也照這一段。」是把範圍寫明,產品畫面的三題仍靠人判,section-gap-invariant.mjs 量的分隔線兩側與表單按鈕列沒變。(3)「**DS 說明頁(設計原則頁、展示頁、設計規格頁、自動文件頁)自己的標題與說明不照這一段**」指到 typography.spec.md「文件樣式」,section-gap 的標題列因此整組移走"},
   {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding(3 patterns 並存)","sha":"4350b8dc14b0","rest":true,"reason":"文字收斂:改後「structure)/ `Toolbar`|」;沒有新增可機器判的數值,行為照程式現況(這次拿掉「任何內容左右 padding 最終 = `loose`(對齊 inl」、換成「**左右內距由哪一層給，取決於哪一層要貼邊。」)(這次拿掉「任何內容左右 padding 最終 = `loose`(對齊 inl」、換成「**左右內距由哪一層給，取決於哪一層要貼邊。」)"},
   {"ref":"packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#親疏 3 級(替代 v1 簡單 block-adjacent)","sha":"428e554afa55","rest":true,"reason":"文字收斂:改後「/ 卡片 / 示範;同一種卡片直排成一串照 ③ 第 3 條;規則 3」;沒有新增可機器判的數值,行為照程式現況"},
@@ -3320,8 +3338,8 @@
   {"ref":"packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#定位","sha":"774a02965103","reason":"文字收斂:改後「PaneHeader / Coachmark 標題列 | `patterns/o」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/patterns/action-bar/action-bar.spec.md#❌ Variant 排序錯誤：有框夾在無框之間","sha":"4dc1b705e67f","reason":"文字收斂:改後「於 text，應排在靠主要焦點那一端」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/patterns/action-bar/action-bar.spec.md#群組溢出","sha":"0845680e215e","reason":"文字收斂:改後「⋯ 只給末端溢出**,圖示 = `MoreVertical`(直的三點;示意圖的 ⋯ 只是代號,`MoreHorizon」;沒有新增可機器判的數值,行為照程式現況"},
-  {"ref":"packages/design-system/src/patterns/action-bar/action-bar.spec.md#常見應用","sha":"7286dc730296","reason":"文字收斂:改後「脈絡包覆，需自帶框（純圖示的照純動作工具 → `text`） |」;沒有新增可機器判的數值,行為照程式現況"},
-  {"ref":"packages/design-system/src/patterns/action-bar/action-bar.spec.md#判斷標準","sha":"409265ee320a","reason":"文字收斂:改後「| Toolbar 的工具類按鈕、Table row hov」;沒有新增可機器判的數值,行為照程式現況"},
+  {"ref":"packages/design-system/src/patterns/action-bar/action-bar.spec.md#常見應用","sha":"7286dc730296","rest":true,"reason":"文字收斂:改後「脈絡包覆，需自帶框（純圖示的照純動作工具 → `text`） |」;沒有新增可機器判的數值,行為照程式現況;對話框取消 / 返回那一列由 check_consumer_app_invariants.sh C26 判;其餘各列要看按鈕在哪個脈絡,由寫畫面的 AI 照著選"},
+  {"ref":"packages/design-system/src/patterns/action-bar/action-bar.spec.md#判斷標準","sha":"409265ee320a","reason":"文字收斂:改後「| Toolbar 的工具類按鈕、Table row hov」;沒有新增可機器判的數值,行為照程式現況;頁尾那一列的取消鈕由「常見應用」那段的實作 check_consumer_app_invariants.sh 判;「脈絡有沒有暗示可點」要看畫面,button-variant-invariant.mjs 只判有 pressed 的鈕,由寫畫面的 AI 照著選"},
   {"ref":"packages/design-system/src/components/Tabs/tabs.spec.md#出現在 Dialog / Sidebar / 任何 header","sha":"78551b1eb05d","reason":"文字收斂:改後「aceBody`內時上間距要歸零,見」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Tabs/tabs.spec.md#讀屏名稱(`labels`,2026-11-29)","sha":"3deb445187af","rest":true,"reason":"文字收斂:改後「字見 `../../patterns/horizontal-overfl」;沒有新增可機器判的數值,行為照程式現況(這次拿掉「⌄ 與左右箭頭的讀屏名稱可換:`TabsList labels` →」、換成「⌄ 與左右箭頭的讀屏名稱可換(`TabsList labels`),」)(這次拿掉「⌄ 與左右箭頭的讀屏名稱可換:`TabsList labels` →」、換成「⌄ 與左右箭頭的讀屏名稱可換(`TabsList labels`),」)"},
   {"ref":"packages/design-system/src/components/Switch/switch.spec.md#相關","sha":"5622a1b155bb","reason":"文字收斂:改後「- `../../tokens/color/color.spec」;沒有新增可機器判的數值,行為照程式現況"},
@@ -3376,7 +3394,7 @@
   {"ref":"packages/design-system/src/components/AspectRatio/aspect-ratio.spec.md#何時用","sha":"c75ee33035d0","reason":"文字收斂:改後「preview**:圖表要 16:9 以外的比例時(預設已自帶 16:9,`../Chart/chart.spe」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#規則 2：純分組 header 不可用 SidebarMenuItem","sha":"a13657e3f5bb","rest":true,"reason":"「標題太長 → 截成一行,滑過看全文」由 overflow-reveal-selected 的 label 兩列量;什麼時候用群組標題是寫法選擇,沒有確定性條件(0.1.0-beta.168,2026-12-22 判)"},
   {"ref":"packages/design-system/src/components/Button/button.spec.md#Size（各檔用在哪）","sha":"fe0dbd806ba6","rest":true,"reason":"「列內操作（表格列、檔案列、卡片裡的 ⋯ / 刪除）」與「一般工具列」只改用途欄的字,尺寸值沒改(這次拿掉「| `xs` | 密集 UI、tag、inline 動作。」、換成「Size（各檔用在哪）」)"},
-  {"ref":"packages/design-system/src/tokens/typography/typography.spec.md#新增 role 流程","sha":"434d0d39f159","reason":"文字收斂:改後「先照 `../token-system.spec.md`」;沒有新增可機器判的數值,行為照程式現況"},
+  {"ref":"packages/design-system/src/tokens/typography/typography.spec.md#新增 role 流程","sha":"434d0d39f159","rest":true,"reason":"文字收斂:改後「先照 `../token-system.spec.md`」;沒有新增可機器判的數值,行為照程式現況;其實有檢查在判其中幾句(token-allowlist-invariant.mjs、token-allow-sets.mjs、story-layer-drift-invariant.mjs),這次補宣告;其餘句子照舊只有文字"},
   {"ref":"packages/design-system/src/tokens/typography/typography.spec.md#組合範例","sha":"f4d811c68551","reason":"文字收斂:改後「{/* 欄位說明一律用 FieldDescription(字級見 field.spec.md) */}」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/tokens/typography/typography.spec.md#同尺寸但不同角色的選法（用 token 自然區分，不靠 leading 覆寫）","sha":"53a6d7cf5f57","reason":"文字收斂:改後「進單行固定高度容器、快速找的清單列,都套 `leading-com」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/tokens/typography/typography.spec.md#line-height 覆蓋（僅 14/16px body 可覆蓋）","sha":"555f4b8af721","reason":"「唯一」改成「兩種合理覆蓋情境」,把原本接在後面的快速找清單列算進來;該用哪一種要看文字用途,仍只有文字"},
@@ -3389,7 +3407,7 @@
   {"ref":"packages/design-system/src/tokens/opacity/opacity.spec.md#設計哲學","sha":"13151f204d05","reason":"文字收斂:改後「哪個元件用哪一種見 `../color/color.spe」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/tokens/opacity/opacity.spec.md#為什麼 0.45","sha":"6316bdf5c468","reason":"文字收斂:只刪重述或過期的字;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/tokens/motion/motion.spec.md#hover 回饋不做過渡(2026-09-10 user 原話「第三題改成全部瞬間，確保有SSOT不要有漂移」;2026-09-26 延伸到字色、外框與滑過淡入)","sha":"2360727806bc","rest":true,"reason":"文字收斂:改後「x`、`switch-track.tsx` 各一處)。Rad」;沒有新增可機器判的數值,行為照程式現況"},
-  {"ref":"packages/design-system/src/tokens/motion/motion.spec.md#何時用 / 何時不用","sha":"42553c2d186f","reason":"文字收斂:改後「| 滑過打開的內容卡,滑出後關閉 | close(`MO」;沒有新增可機器判的數值,行為照程式現況"},
+  {"ref":"packages/design-system/src/tokens/motion/motion.spec.md#何時用 / 何時不用","sha":"42553c2d186f","rest":true,"reason":"文字收斂:改後「| 滑過打開的內容卡,滑出後關閉 | close(`MO」;沒有新增可機器判的數值,行為照程式現況;其實有檢查在判其中幾句(audit-motion-delay-invariants.mjs),這次補宣告;其餘句子照舊只有文字"},
   {"ref":"packages/design-system/src/tokens/motion/motion.spec.md#三層 tier 系統","sha":"f45a6004e838","rest":true,"reason":"文字收斂:改後「容卡關閉(HoverCard、Avatar 名片、+N 溢出清單;Tooltip 與點擊打開的浮層沒」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/tokens/elevation/elevation.spec.md#浮層共用樣式","sha":"e23f2620c997","reason":"文字收斂:改後「(`--tooltip`);Sheet、全螢幕檢視與拖影不照這張表,圓角一律看 `../radius/ra」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/tokens/elevation/elevation.spec.md#浮層間距（sideOffset）","sha":"91ed0d2fa165","reason":"文字收斂:改後「| 8px 的例外 | sideOffset」;沒有新增可機器判的數值,行為照程式現況"},
@@ -3551,16 +3569,22 @@
   {"ref":"packages/design-system/src/components/DateGrid/date-grid.spec.md#Spacing canonical(2026-05-03 v8)","sha":"24b8daff7837","reason":"補「視窗窄於 640px(`sm`)時兩張月曆改上下排」,寫的是 date-grid.tsx 現況;內距與格子大小的規則沒改"},
   {"ref":"packages/design-system/src/components/Badge/badge.spec.md#數字變了會自動播報","sha":"afb97f19ce41","reason":"把程式現況寫出來:「Badge 預設 `role=\"status\"`」,什麼時候該關掉要看外層有沒有念出數量,機器判不了"},
   {"ref":"packages/design-system/src/components/Carousel/carousel.spec.md#指示點的命中區(「點」的例外,2026-09-24 逐案裁定)","sha":"81b8a8c6937f","reason":"內容回到 0.1.0-beta.168 這次改動之前,點 6、間距 6、外擴 9 與 3 都沒變"},
+  {"ref":"packages/design-system/ds-canonical/references/spec-rules.md#SSOT 結構規則","sha":"02ef65629f11","quote":"Own 方寫深度 section","reason":"AI 仍要做:寫 own 方規格的人把規則寫完整;add-reciprocal-pointers.mjs 只判被指方有沒有回指那一行,讀不出那一段寫得夠不夠深"},
+  {"ref":"packages/design-system/ds-canonical/references/spec-rules.md#SSOT 結構規則","sha":"02ef65629f11","quote":"Pointer 必須明確指出 anchor spec + section 名稱","reason":"AI 仍要做:寫指向的人附檔名與段名;add-reciprocal-pointers.mjs 只掃得到寫成 .spec.md 的檔名,整句沒寫檔名、或寫了檔名沒寫段名都不會紅"},
+  {"ref":"governance/backlog/README.md#規則","sha":"b77d19614798","quote":"(檔:行,或指令與輸出)","reason":"AI 仍要做:查證的人在 evidence 寫 檔:行 或 指令與輸出;merge-point.mjs 只判有沒有填、夠不夠長,寫「我看過了」不會紅,合回時由核對者讀"},
+  {"ref":"packages/design-system/ds-canonical/references/props-naming.md#相容政策","sha":"d23ecd6d69b6","quote":"能機械改寫就附 `fix`","reason":"AI 仍要做:寫變更條目的人判斷改不改得動、附 fix;public-surface-invariant.mjs 只判條目在不在、欄位齊不齊,拿掉 fix 不會紅"},
+  {"ref":"packages/design-system/ds-canonical/references/props-naming.md#相容政策","sha":"d23ecd6d69b6","quote":"(消費端寫得出來的名字)","reason":"AI 仍要做:寫條目的人用產品寫得出來的名字;release-notes-coverage-invariant.mjs 只核新增條目的出口與子路徑名,其餘只判 target 有沒有填,寫內部說法不會紅"},
+  {"ref":"packages/design-system/ds-canonical/references/props-naming.md#相容政策","sha":"d23ecd6d69b6","quote":"消費端看得到什麼)","reason":"AI 仍要做:寫條目的人在 note 寫產品看得到的變化;release-notes-coverage-invariant.mjs 只判有沒有填與長度"},
+  {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁","sha":"b4e84a9c9164","quote":"已定案、下一版做的只准各一行,不放圖與選項","reason":"AI 仍要做:說明區塊(ai-note)不替已定案的另外配圖或列選項;user-review-page.mjs 的「已定案、下一版做」那一節本來就只印一行,機器不讀說明區塊裡有沒有多放"},
   {"ref":"packages/design-system/src/components/Carousel/carousel.spec.md#邊界狀態","sha":"fca6b731c0b0","rest":true,"reason":"深色模式那條改成「疊在照片上的箭頭與指示點不變;放外側時由 semantic token」切換,顏色由 PhotoColorsStayFixed 的 play 量;條件渲染的圖那條沒動,test-slot-content-false 照舊守得住"}
  ],
  "frozenListDue": {
   "infra/governance/baseline/a11y-baseline.json#fingerprints": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "axe 既有違規的指紋(verify-browser-a11y 對照,新增的違規紅);既有的逐一修掉才能刪;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "axe 既有違規的指紋(verify-browser-a11y 對照,新增的違規紅);既有的逐一修掉才能刪",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "infra/governance/baseline/visual/targeted/cell-picker-offset/baseline-pre-d-path-impl.json#pickers": {
@@ -3581,11 +3605,10 @@
   },
   "infra/governance/waivers.json#waivers": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "治理豁免清單(每筆自帶 schema 的到期欄);目前 0 筆,新增要有人讀;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "治理豁免清單(每筆自帶 schema 的到期欄);目前 0 筆,新增要有人讀",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "packages/design-system/ds-canonical/references/story-baseline-registry.json#components": {
@@ -3602,38 +3625,34 @@
   },
   "packages/design-system/src/tokens/token-registry.json#known.dsRawColorReads": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "設計系統元件直接讀原料色、不在 dsReaders 的既有讀法;改讀語意 token 才清得掉;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "設計系統元件直接讀原料色、不在 dsReaders 的既有讀法;改讀語意 token 才清得掉",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "packages/design-system/src/tokens/token-registry.json#known.fallbackCopies": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "同一顆 token 在兩個以上執行期檔寫了後備值的既有副本(token-system.spec.md 規則 2;「只能變短」);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "同一顆 token 在兩個以上執行期檔寫了後備值的既有副本(token-system.spec.md 規則 2;「只能變短」)",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "packages/design-system/src/tokens/token-registry.json#known.missingRestore": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "有寬鬆密度覆寫卻沒有回復的名字(token-registry.json $comment「只能變短的已知名單」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "有寬鬆密度覆寫卻沒有回復的名字(token-registry.json $comment「只能變短的已知名單」),現況 0 筆",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "packages/design-system/src/tokens/token-registry.json#known.missingSpec": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "閘 C4 既有在登記的規格裡完全找不到的名字(token-creation-invariant.mjs「只能變短」);逐個補進規格才清得掉;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "閘 C4 既有在登記的規格裡完全找不到的名字(token-creation-invariant.mjs「只能變短」);逐個補進規格才清得掉",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "packages/design-system/src/tokens/token-registry.json#known.productExternal": {
@@ -3642,29 +3661,26 @@
   },
   "packages/design-system/src/tokens/token-registry.json#known.productReads": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "本 repo apps/ 讀了不開放名字的既有讀法(「只能變短的已知名單」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "本 repo apps/ 讀了不開放名字的既有讀法(「只能變短的已知名單」),現況 0 筆",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "packages/design-system/src/tokens/token-registry.json#known.productWrites": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "本 repo apps/ 寫了登記名字的既有寫法(「只能變短的已知名單」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "本 repo apps/ 寫了登記名字的既有寫法(「只能變短的已知名單」),現況 0 筆",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "packages/design-system/src/tokens/token-registry.json#known.unread": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "閘 C9(丙)補上時已存在、沒有執行期讀者的共用刻度,去留待決(「只能變短」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "閘 C9(丙)補上時已存在、沒有執行期讀者的共用刻度,去留待決(「只能變短」),現況 0 筆",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/audit-gate-meta-test-coverage.baseline.json#debtReasons": {
@@ -3673,65 +3689,58 @@
   },
   "scripts/data/audit-gate-meta-test-coverage.baseline.json#knownDebt": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "配對 meta-test 缺漏的既有欠債(檔頭寫明 zero-debt,目前 0 筆);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "配對 meta-test 缺漏的既有欠債(檔頭寫明 zero-debt,目前 0 筆)",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/audit-gate-meta-test-coverage.baseline.json#redSurface": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "紅面只在排程跑的配對(nightlyOnlyPairs,只准變短):要接進 PR 或說清楚為什麼只能排程;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "紅面只在排程跑的配對(nightlyOnlyPairs,只准變短):要接進 PR 或說清楚為什麼只能排程",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/audit-orphan-tokens.baseline.json#tokens": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "structural-keep 的孤兒 token(audit-orphan-tokens.mjs 的豁免;依 tokens/orphan-tokens.spec.md);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "structural-keep 的孤兒 token(audit-orphan-tokens.mjs 的豁免;依 tokens/orphan-tokens.spec.md)",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/benchmark-citation-baseline.json#files": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "世界級對照段缺逐家一手來源的既有段數(benchmark-citation-invariant 棘輪,只准往下);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "世界級對照段缺逐家一手來源的既有段數(benchmark-citation-invariant 棘輪,只准往下)",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/gates/static/code-quality-audit.mjs#FILE_SIZE_FROZEN": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "超過檔案行數上限的三支元件檔(BL-279 把 scope=all 搬進 PR CI 時記下;「名單只准縮」),拆檔才清得掉;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "超過檔案行數上限的三支元件檔(BL-279 把 scope=all 搬進 PR CI 時記下;「名單只准縮」),拆檔才清得掉",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/gates/static/compile-stories.mjs#MIGRATION_DEBT": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "還沒遷移到 componentMeta 的元件(--migration-debt-ratchet;「只准縮」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "還沒遷移到 componentMeta 的元件(--migration-debt-ratchet;「只准縮」),現況 0 筆",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/content-quality-backtick-baseline.json#files": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "非教學頁 story 畫面上的 Markdown 反引號既有字樣數(audit-content-quality Check 4f 棘輪);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "非教學頁 story 畫面上的 Markdown 反引號既有字樣數(audit-content-quality Check 4f 棘輪)",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/data-table-baseline-declared.json#entries": {
@@ -3748,110 +3757,90 @@
   },
   "scripts/data/exemption-expiry-baseline.json#entries": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "已知無主 / 過期的豁免標記(exemption-expiry-invariant 棘輪):補日期或指標、或拿掉豁免;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "已知無主 / 過期的豁免標記(exemption-expiry-invariant 棘輪):補日期或指標、或拿掉豁免",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/gate-control-group-baseline.json#gates": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "進 required CI 但還沒宣告 @gate-contract 的閘(棘輪,逐步補);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "進 required CI 但還沒宣告 @gate-contract 的閘(棘輪,逐步補)",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/gate-reachability-baseline.json#elsewhereOnly": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "名字像閘、只在其他非 PR 面被提到的腳本(目前 0 支);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "名字像閘、只在其他非 PR 面被提到的腳本(目前 0 支)",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
-   }
-  },
-  "scripts/data/gate-reachability-baseline.json#gatesWithoutImplements": {
-   "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "沒有宣告規則出處的舊閘,規則只住自己檔頭,所以不會有「規則改了、檢查沒跟上」(判定跟規則在同一個檔);新的閘一律要宣告;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
-   "reader": {
-    "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/gate-reachability-baseline.json#hooksWithoutCiCopy": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "會擋卻沒有 CI 那一份的 hook(目前 0 支);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "會擋卻沒有 CI 那一份的 hook(目前 0 支)",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/gate-reachability-baseline.json#humanRowsWithoutDue": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "人為觸發列還寫不出到期條件的(寫不出出處就不編,M36);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "人為觸發列還寫不出到期條件的(寫不出出處就不編,M36)",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/gate-reachability-baseline.json#manualOnly": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "刻意只手動跑的孤兒與理由(豁免清單):有 CI 等價物或退役就移除;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "刻意只手動跑的孤兒與理由(豁免清單):有 CI 等價物或退役就移除",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/gate-reachability-baseline.json#nightlyOnly": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "名字像閘、只在夜間跑得到的腳本(PR 上不會因它變紅);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "名字像閘、只在夜間跑得到的腳本(PR 上不會因它變紅)",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/gate-reachability-baseline.json#orphans": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "沒有任何執行面呼叫的閘 / 測試腳本:接線或退役;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "沒有任何執行面呼叫的閘 / 測試腳本:接線或退役",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/gate-reachability-baseline.json#ruleCoveragePending": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "規則檔還沒有實作宣告也沒列 textOnlyRules 的段(值 = 段數);改到哪一段,那個 PR 就要判哪一段,沒改到的段不會過時,所以不逐段訂期限;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "規則檔還沒有實作宣告也沒列 textOnlyRules 的段(值 = 段數);改到哪一段,那個 PR 就要判哪一段,沒改到的段不會過時,所以不逐段訂期限",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/gate-reachability-baseline.json#triggerDeviations": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "觸發宣告與決策表不符、或宣稱的觸發算不到接線的防線(每列帶 deviation 寫歸位做法);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "觸發宣告與決策表不符、或宣稱的觸發算不到接線的防線(每列帶 deviation 寫歸位做法)",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/gate-reachability-baseline.json#unsourcedThresholds": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "名字像閘的腳本裡還寫不出出處的門檻(寫不出真出處不編,M36);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "名字像閘的腳本裡還寫不出出處的門檻(寫不出真出處不編,M36)",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/gate-reachability-baseline.json#valueRoles": {
@@ -3860,11 +3849,10 @@
   },
   "scripts/data/hook-ci-replay-baseline.json#cells": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "會擋的 hook 在 CI 重播時既有的違規格(hook × 事件 × 檔的指紋,只准縮);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "會擋的 hook 在 CI 重播時既有的違規格(hook × 事件 × 檔的指紋,只准縮)",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/hook-ci-replay-baseline.json#texts": {
@@ -3877,11 +3865,10 @@
   },
   "scripts/data/hover-own-pair-baseline.json#entries": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "hover-own-pair-invariant 的已知命中(pending / unreachable / documented 三種,新增一律紅);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "hover-own-pair-invariant 的已知命中(pending / unreachable / documented 三種,新增一律紅)",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/layout-body-edges-exceptions.json#exceptions": {
@@ -3890,11 +3877,10 @@
   },
   "scripts/data/layout-body-edges-exceptions.json#pending": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "量到的現況違規、照規則修畫面會變、等 user 看過(「只准變少」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "量到的現況違規、照規則修畫面會變、等 user 看過(「只准變少」),現況 0 筆",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/layout-body-edges-exceptions.json#structural": {
@@ -3903,11 +3889,10 @@
   },
   "scripts/data/layout-body-edges-exceptions.json#triggers": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "點了量不到新對話框的觸發點(「只准變少」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "點了量不到新對話框的觸發點(「只准變少」),現況 0 筆",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/lib/defense-health.mjs#FROZEN_LIST_EXEMPT": {
@@ -3924,11 +3909,10 @@
   },
   "scripts/data/radius-usage-exceptions.json#pending": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "量到的現況圓角違規(「只准變少」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "量到的現況圓角違規(「只准變少」),現況 0 筆",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/gates/static/sizing-props-invariant.mjs#SIZE_AS_LENGTH_EXCEPTIONS": {
@@ -3937,20 +3921,18 @@
   },
   "scripts/data/story-helper-duplication-baseline.json#groups": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "story 檔之間逐字相同的頂層宣告(棘輪,收斂另排);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "story 檔之間逐字相同的頂層宣告(棘輪,收斂另排)",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/story-layer-drift-baseline.json#files": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "story 漂移每檔每條規則的既有命中數(棘輪,只准往下);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "story 漂移每檔每條規則的既有命中數(棘輪,只准往下)",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/data/story-layer-drift-baseline.json#rules": {
@@ -3963,11 +3945,10 @@
   },
   "scripts/tests/test-density-subtree-token-parity.mjs#KNOWN": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "密度子樹 token 對等的已知、還沒修的名字(「只能變短」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "密度子樹 token 對等的已知、還沒修的名字(「只能變短」),現況 0 筆",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
   "scripts/generators/build-fork-governance.mjs#PENDING_CONSUMER_POINTERS": {
@@ -3976,16 +3957,15 @@
    "why": "出貨面指到、別包正在改的 DS 文件指標(0.1.0-beta.167 S1,協調者 2026-12-15 派:performance-audit 兩個指標歸 govdocs 包);那一行標成「DS repo 專用」或改掉後，這裡的那一筆會紅「待別包修的指標已不存在」,合回時刪;到期日是 AI 推導的 30 天(預期 0.1.0-beta.167 合回就清空),不是 user 定的;到期時 release:status 合併前停，屆時清掉或寫新理由延期",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度與到期日;變長或過期又沒有未結待辦點名 → 合併前停"
    }
   },
   "scripts/gates/static/anatomy-chip-palette-invariant.mjs#KNOWN_UNFIXED": {
    "kind": "shrink-only",
-   "expires": "2027-03-07",
-   "why": "Combobox、Select 設計規格頁的檢閱器還有寫死的深字色(6 + 7 處,深色主題看不清;「數量只准縮」),改成 anatomy-utils.tsx 的 ZONE_COLORS 就能刪列;到期日比照同批名單的 90 天上限(AI 推導),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "why": "Combobox、Select 設計規格頁的檢閱器還有寫死的深字色(6 + 7 處,深色主題看不清;「數量只准縮」),改成 anatomy-utils.tsx 的 ZONE_COLORS 就能刪列",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   }
  },
@@ -4095,7 +4075,6 @@
   "scripts/gates/static/gate-reachability-invariant.mjs": {
    "lists": [
     "scripts/data/gate-reachability-baseline.json#elsewhereOnly",
-    "scripts/data/gate-reachability-baseline.json#gatesWithoutImplements",
     "scripts/data/gate-reachability-baseline.json#hooksWithoutCiCopy",
     "scripts/data/gate-reachability-baseline.json#humanRowsWithoutDue",
     "scripts/data/gate-reachability-baseline.json#manualOnly",
@@ -4140,9 +4119,7 @@
    "why": "凍結名單的判定本身(找名單、量長度、驗宣告),自己不住名單"
   },
   "scripts/lib/implements-trace.mjs": {
-   "lists": [
-    "scripts/data/gate-reachability-baseline.json#gatesWithoutImplements"
-   ]
+   "why": "提到 ruleCoveragePending 這份名單(scripts/data/gate-reachability-baseline.json,已宣告),自己不住名單"
   },
   "scripts/lib/workflow-invocation-surface.mjs": {
    "why": "提到可達性棘輪(scripts/data/gate-reachability-baseline.json,已宣告),自己不住名單"
