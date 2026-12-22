@@ -1,6 +1,6 @@
 ---
 name: ensure-canonical
-description: User 說「確保 X 一定要 / 不可繞過 / 永不漂移 / ensure X always」trigger phrase → 自動規劃完整 defense-in-depth pipeline(M14 5-layer + M8 benchmark + M17 SSOT + M10 下游),至少 3 層落地。對應 canonical meta-pattern M19。Invoke via /ensure-canonical OR auto-recognize trigger keywords(確保 / 一定 / 不可繞過 / 不准 silent / 永不漂移 / ensure / always / never bypass / never silent)。本 skill 把 reactive「user 講 N 次才完整落地」改 proactive「trigger phrase auto plan 5-layer」。
+description: User 說「確保 X 一定要 / 不可繞過 / 永不漂移 / ensure X always」trigger phrase → 查世界級對照、找住處、規劃多層防線(M19),至少 3 層落地。Invoke via /ensure-canonical OR auto-recognize trigger keywords(確保 / 一定 / 不可繞過 / 不准 silent / 永不漂移 / ensure / always / never bypass / never silent)。也收新原則:Invoke when user says「我想加一條設計原則 X」「新原則 Y」。
 ---
 
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/ensure-canonical/SKILL.md; provider: claude; do not edit this adapter view. -->
@@ -8,7 +8,7 @@ description: User 說「確保 X 一定要 / 不可繞過 / 永不漂移 / ensur
 
 # Ensure Canonical — User Trigger Phrase → Auto Defense-in-Depth
 
-**目的**: User 提出「某事 X 一定要照規矩發生」類 request → 自動套 5-layer defense-in-depth(canonical / hook / skill / audit / verify),不靠 AI 自律,不靠多次糾正,不留 silent bypass。
+**目的**: User 提出「某事 X 一定要照規矩發生」類 request → 自動套 5-layer defense-in-depth(五層清單 = meta-patterns M14),不靠 AI 自律,不靠多次糾正,不留 silent bypass。 新增設計原則走同一條:User mandate「我說一條原則 → 自動轉化產生正確 artifacts 放正確位置」(2026-04-26,原在 codify-principle)。
 
 **對應**:`packages/design-system/ds-canonical/rules/meta-patterns.md` M19。世界級對照 Spotify Backstage / Polaris / Material / Carbon 4 家「rule + lint + test + doc」共識。
 
@@ -19,6 +19,8 @@ description: User 說「確保 X 一定要 / 不可繞過 / 永不漂移 / ensur
 - 「ensure X always / X must / X required / never bypass / no silent X」
 - 「規矩」+「發生 / 觸發 / enforce」
 - 「自動 X / X must auto」
+
+- 「我想加一條設計原則 X」「新原則 Y」(從零寫一條新原則,走同一條流程)
 
 **手動 invoke**:`/ensure-canonical` 後接規則描述。
 
@@ -49,11 +51,17 @@ Output:
 - 1 句結構化 rule:**只是索引,不是基準**。它必須蓋到原話每一句;蓋不到的句子逐句列出並寫去處(另一條規則 / 另一個 BL 編號),不得默默縮窄。之後的 Phase、hook 的偵測範圍與核對,一律回頭對原話,不對這一句。
 - 錨(2026-12-07,BL-314):收據的「Rule =」是 AI 改寫,下一輪核對拿它當基準就重演 BL-279 的縮窄(原話「同一項領域的檢查等內容是否都要確保有足夠SSOT?」被縮成「門檻數字讀 spec / token」)。
 
+**新原則另判兩件事**:
+- **類型**:一定成立(機器驗得出)/ 要對照才判得出(跨檔比對)/ 只能靠判斷。前兩種 Phase 4 才排 hook 或閘;第三種寫清楚判準,不硬做機械檢查。
+- **解讀**:原則文字有多種合理解讀、而且會改產品／UI／UX SSOT,才請 user 釐清;範圍、類型、住處、要不要 hook 是工程判斷,自己定。
+
 ### Phase 1 — M8 World-class benchmark(必跑)
 
 ≥ 3 家 world-class DS / engineering org 對照:
 - Polaris / Material / Atlassian / Ant / Carbon / Apple HIG / VS Code / Figma / Storybook 官方 / Spotify Backstage
 - 每家寫具體實作名 + URL or source(closed source 標 closed)
+
+不到 3 家 → 繼續查一手來源;仍不足就不立這條,把缺口寫明。只有「要不要採用沒有對照的原創產品／UI／UX 原則」才交 user。跟對照做法不同的地方要寫理由。純治理規則沒有對應的設計系統時,對照工程組織的做法。
 
 通過條件:**3 家 verified + AI 不假裝對齊不存在的 source**(對齊 M8 「無對照 = 未成熟」)。
 
@@ -73,22 +81,22 @@ Output:
 
 ### Phase 4 — 5-Layer enforcement plan(必跑)
 
-對應 M14 pipeline,plan 對齊以下 5+1 層,**至少 3 層真落地**:
+五層照 M14 那一份,**至少 3 層真落地**;hook 測試、稽核維度、build 與視覺驗證是下面的「落地後驗證」,不算層數:
 
 | Layer | 用途 | 範例 |
 |------|------|------|
-| **1 ds-canonical rule / spec.md** | Canonical SSOT,文字規則 | 在 `packages/design-system/ds-canonical/rules/` 或 owning spec 加段、加 row,定義 rule + rationale |
-| **2 Hook** | Write-time mechanical block | exit 2 + 訊息 + allowlist |
-| **3 Hook test** | Regression 防護 | 8+ scenario test_*.sh |
-| **4 Skill workflow** | invoke 時 phase gate | `/story-writing`「決定怎麼改」 |
-| **5 Audit dim** | Periodic mechanical batch verify | /design-system-audit Group X |
-| **6 Memory / verify** | Cross-session state + 每次 verify | tsc / build / visual / hook test |
+| **1 Spec** | 元件、token、pattern 的規則正本 | owning `spec.md` 加段、加 row,寫規則與理由 |
+| **2 Code** | 讓錯的寫法寫不出來 | 型別、cva variant、共用元件 |
+| **3 Hook** | 寫檔當下擋 | exit 2 + 訊息 + allowlist |
+| **4 共用指令檔與 rules、skills** | 跨元件的規則與流程 | `packages/design-system/ds-canonical/rules/` 加 row;`/story-writing`「決定怎麼改」 |
+| **5 Memory** | user 原話與跨對話的紀錄 | `governance/memory/feedback_*.md` |
+
+**落地後驗證**(每一次都做,不算層數):動到 hook → 測試至少一放一擋;既有元件也要符合 → 加稽核維度(`/design-system-audit`);動到 code → build 與視覺驗證。
 
 **選擇邏輯**:
 - 機械可判斷 + 高頻寫 → 必加 Hook
 - 多步驟或含平台 human-only action → 必加 Skill；human action 不轉移工程決策權
-- 既有元件需驗 → 必加 Audit dim
-- 規則本身 → 必加 canonical rule / owning spec.md
+- 規則本身 → 必加 canonical rule / owning spec.md,寫四樣:規則、為什麼、怎麼套用、世界級依據;像能力宣告的(例:可不可以多選)寫進 spec 檔頭的 `traits`
 - 無 user-reported pain 的層 → 跳過(M6 反 vanity)
 
 ### Phase 5 — Authority classification + plan receipt(必跑但非 blanket stop)
@@ -100,13 +108,13 @@ Rule(索引,不是基準): <Phase 0 結構化;沒蓋到的句子 → 去處>
 Benchmark: <Phase 1 3 家對照>
 SSOT: <Phase 2 home + 是否 SSOT 本身>
 下游影響: <Phase 3 retire 候選>
-落地 plan(5+1 層,至少 3 落地):
-  1. Canonical rule/spec: ✓ <加哪個 ds-canonical/spec owner>
-  2. Hook: ✓ <檔名 + 抓什麼 pattern>
-  3. Hook test: ✓ <case 數>
-  4. Skill: ✓ / ✗ <為什麼>
-  5. Audit dim: ✓ / ✗
-  6. Verify: ✓ <tsc / build / visual>
+落地 plan(M14 五層,至少 3 落地):
+  1. Spec: ✓ / ✗ <哪一份 spec.md>
+  2. Code: ✓ / ✗ <型別 / variant / 共用元件>
+  3. Hook: ✓ / ✗ <檔名 + 抓什麼 pattern>
+  4. 共用指令檔與 rules、skills: ✓ / ✗ <哪一份>
+  5. Memory: ✓ / ✗ <哪一份>
+落地後驗證(不算層數): <hook 測試 case 數 / 稽核維度 / build / 視覺>
 Authority: <ENGINEERING-AUTO | PRODUCT-UIUX-DECISION | HUMAN-PLATFORM-ACTION>
 Substantive 動議: <工程 → evidence/review/rollback；產品 UI/UX 真取捨 → batch-at-end decision>
 ```
@@ -118,19 +126,19 @@ Substantive 動議: <工程 → evidence/review/rollback；產品 UI/UX 真取�
 每層分批 commit(M11 user-perspective walk + governance check):
 1. Canonical rule/spec edit + 7-Q hook self-check 過
 2. Hook write + 8 scenario test + register `packages/design-system/ds-canonical/hooks/registrations.json`
-3. Canonical skill workflow 加 phase
+3. Canonical skill workflow 加 phase。新元件或範例的判準有變時，確認 `/new-component` 的 Phase 5 能帶到 `/story-writing`，只在操作步驟改變時同步修改流程。
 4. Audit dim 加到 `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md`
 5. Batch fix 既有違規(grep + perl/sed rename + Visual diff)
 6. Commit `feat(scope): <rule> + N-layer enforcement(M19)`
-7. Push + GitHub Pages deploy verify
+7. 推送、PR、合併與發版照 `/standard-release`
 
 ### Phase 7 — Verify
 
 - `npm run build:lib` → exit 0(型別證明;`tsc -b` 在設計系統本庫不檢查 DS 原始碼,不算)
 - `npm run build-storybook 2>&1 | tail -3` → ✓ built
-- `bash packages/design-system/ds-canonical/hooks/tests/run-all.sh` → all suites pass
+- `npm run hooks:test -- <改到的 test_*.sh>` → 全過(全套由 CI 跑)
+- 動到 rules / spec 文字:`node scripts/gates/static/audit-content-quality.mjs --check` → exit 0
 - `git status --short` → clean
-- `git log origin/main..HEAD` → empty(全 push)
 
 任一 fail → 回 Phase 6 修。
 
@@ -145,7 +153,6 @@ Substantive 動議: <工程 → evidence/review/rollback；產品 UI/UX 真取�
 
 回填:
 - 新 trigger phrase → 加進 SKILL.md「When to run」
-- enforce template 抽象化 → 加進 references/patterns.md(若 ≥ 3 次同 pattern)
 - user 糾正 → `governance/memory/feedback_*.md` / `packages/design-system/ds-canonical/rules/meta-patterns.md` M-row
 
 ## Authority gates
@@ -162,7 +169,7 @@ Plan 與 scope classifier 必記錄，但純工程不得停等 user 拍板。只
 
 ### Gate 3 — Layer 數不足
 
-至少 3 層落地。若計算只有 2 層(e.g. 只 spec + hook,無 skill / audit / verify)→ 重 Phase 4 plan 補。
+五層裡至少 3 層落地。只有 2 層(例:spec + hook,再加稽核與驗證)→ 回 Phase 4 補一層;稽核與驗證不能湊數。
 
 ### Gate 4 — User 沒明確 trigger phrase但有 implicit ensure 意圖
 
@@ -202,4 +209,4 @@ Plan 與 scope classifier 必記錄，但純工程不得停等 user 拍板。只
 | **Material 3** | Rule docs + linter + test suite + design token |
 | **Carbon** | Storybook + a11y test + style lint + contribution check |
 
-我們的 5-layer 對齊 + 加 audit dim(periodic verify drift)。
+我們照 M14 五層,落地後另外驗證(hook 測試、稽核維度、build、視覺)。

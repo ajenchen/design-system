@@ -33,7 +33,6 @@ description: Performance audit for design-system components and product UI. Chec
 | 元件新功能 | 進階強制 | 全面 scoped to 新 prop / variant |
 | 產品 demo 前 | 進階強制 | scoped to URL(常用頁 route) |
 | 日常 dev | 高效 | tsc pass + bundle diff 門檻即可 |
-| Release cut | 進階 + 全 DS scope | 全 DS render / memo / bundle 全跑 |
 
 ## Preconditions
 
@@ -76,8 +75,8 @@ description: Performance audit for design-system components and product UI. Chec
 3. **Duplicate dep**:`framer-motion` vs `motion/react` / 不同版本 react-day-picker 等
 
 **工具**:
-- `npx vite build --report`(vite bundle visualizer)
-- **bundle-size gate(DS repo 專用,已落地 2026-07-07)**:DS 的 `check:bundle-size`(CI `verify-static` job 跑),上限住 DS 套件的 `bundle-budget.json`(total + top-8 entry 各 +10% headroom;同一份檔的 `sizeLimit` 段是排程 size-limit 量的含相依 gzip 上限);蓄意增大 → `--init` 一次重設兩段(`--section=raw|size-limit` 只重設其一)+ commit 說明。使用端沒有這支閘與上限檔:改前改後各跑一次 `npm run build`,比對建置印出的各 chunk 大小,蓄意增大寫進 PR 說明。
+- 改前改後各跑一次 `npm run build`,比建置印出的各 chunk 大小
+- **bundle-size gate(DS repo 專用,已落地 2026-07-07)**:DS 的 `check:bundle-size`(CI `verify-static` job 跑),上限住 DS 套件的 `bundle-budget.json`(total + top-8 entry 各 +10% headroom;同一份檔的 `sizeLimit` 段是排程 size-limit 量的含相依 gzip 上限);蓄意增大 → `--init` 一次重設兩段(`--section=raw|size-limit` 只重設其一)+ commit 說明。使用端沒有這支閘與上限檔:照上一條比大小,蓄意增大寫進 PR 說明。
 
 ### Phase F — Report and route
 

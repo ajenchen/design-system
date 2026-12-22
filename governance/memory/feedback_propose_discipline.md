@@ -1,29 +1,22 @@
 ---
-name: Propose discipline (2-in-1 consolidated 2026-05-28) — 中文人話 + file:line cite
-description: User 決策 propose 必過 2 規則:(1) 用中文具體人話講(發生什麼/影響/選項 outcome)禁 jargon(2) 含「規定/必配/canonical 寫」claim 必附 file:line cite,沒 cite = 瞎掰自動撤回
+name: Propose discipline — 給 user 的回覆、選項題與決策頁怎麼寫
+description: 給 user 看的字照本檔各 Sub-rule;最常用兩條:(1) 用中文具體人話講(發生什麼/影響/選項 outcome)禁 jargon(2) 含「規定/必配/canonical 寫」claim 必附 file:line cite,沒 cite = 瞎掰自動撤回
 type: feedback
 originSessionId: 41fa83c2-f951-431e-911e-ed3ceb185903
 ---
-# Propose Discipline — 2 rules consolidated
+# Propose Discipline
 
 User 2026-05-15 + 2026-05-27 系列 directives codified per Rule-of-3 absorb principle;原 2 file(`feedback_propose_in_plain_chinese.md` + `feedback_propose_without_cite_fabrication_2026_05_27.md`)合併本檔。
 
 ## Sub-rule 1 — 中文人話(原 propose_in_plain_chinese;2026-05-31 擴大至所有 reply)
-**Rule**:propose 給 user 拍板的決策必用中文具體人話講,禁術語 jargon。**2026-05-31 擴大**:不只 propose —— **所有給 user 的 reply / 清單 / summary** 都必繁中人話。User 看不懂英文,整段/整句英文 = reply 對 user 無效 = 白做。唯一例外:不可避免的識別碼(檔名 / token 名 / commit hash / 指令)出現時必緊跟中文解釋。工具輸出(CI log / git output)要引用 → 摘成中文重點,禁貼原始英文 dump。**做事中途插的文字 user 都看得到**(2026-11-15):只寫 user 需要知道的(發現的問題、要 user 決定的、做完的結果),一律中文;沒有必要的進度句不寫。user 原話「為何你他媽又一直回覆我英文？到底要我教你幾次？」「若是沒必要讓我知道的垃圾訊息，你評估真的是垃圾，那就不用讓我看到吧？」;機械 = 同一支 hook 的中途文字檢查。
+**Rule**:固定規則住 `packages/design-system/ds-canonical/skills/propose-options/SKILL.md`「回覆與決策頁紀律」「中文人話(原 Sub-rule 1)」,本條只留原話、錨例與機械面(2026-12-22 搬出)。user 原話「為何你他媽又一直回覆我英文？到底要我教你幾次？」「若是沒必要讓我知道的垃圾訊息，你評估真的是垃圾，那就不用讓我看到吧？」;機械 = 同一支 hook 的中途文字檢查。
 **Anchor(2026-05-15 + 2026-05-31)**:05-15 user verbatim「已經跟你說過任何要我決策的東西請講具體人話,為何又跟智障一樣講人聽不懂的話呢? 我們 infra 不是應該已經有規定了嗎? 到底要如何避免你又這樣智障?」(本條起點;出處 `governance/archive/memory-retired/2026-05-28-consolidate/feedback_propose_in_plain_chinese.md:26`,已拿掉原檔粗體;下方 Format 的「發生什麼 / 影響 / 選項結果」三段不是原話,是 AI 寫進原檔的整理【AI 推導】,同檔 :19-22);05-31 user verbatim「你他媽問題後面一長串英文是怎樣?我看不懂英文」。
-**Anchor(2026-07-18,第 3 次犯 — 這次是工具/開發術語)**:user verbatim「幹你娘可以講中文嗎?不是講過了?」。整個 session 一直裸夾 `tsc / build:lib / typecheck:stories / preflight / smoke / commit / merge / tree clean / branch / grep / playwright` 等**工具與開發術語**(前兩次抓的是 DS 術語,這次是 dev/工具術語,同一 failure mode)。→ 工具/指令名也算 jargon,必翻中文。**必翻對照**:
-- tsc/build/typecheck →「程式碼(型別)檢查」;preflight →「發版前總檢查」;smoke →「頁面實跑測試」
-- commit/tree clean/merge/branch →「存進版本紀錄/沒有未存改動/合併回主線/分支」
-- grep/rg/playwright/screenshot/gate/verified/done →「全庫搜尋/自動化瀏覽器測試/截圖/把關/驗過了/做完了」
+**Anchor(2026-07-18,第 3 次犯 — 這次是工具/開發術語)**:user verbatim「幹你娘可以講中文嗎?不是講過了?」。整個 session 一直裸夾 `tsc / build:lib / typecheck:stories / preflight / smoke / commit / merge / tree clean / branch / grep / playwright` 等**工具與開發術語**(前兩次抓的是 DS 術語,這次是 dev/工具術語,同一 failure mode)。→ 工具/指令名也算 jargon,必翻中文。對照表在上面指向的那一節。
 
-**Format**:`### 決策 N:<一句話標題>` → **現況**(目前行為,人話)→ **影響**(不改/改了會怎樣)→ **選項** A/B/C 各附後果 → **我推** X 因 Y。
-**禁止**:`L1-L7` / `canonical` / `primitive` / `SSOT` / `consume` / `traits` / `M-rule` / `cva` / `tier` / `tokens` / `wrapper` 等內部術語 propose 內裸用。翻譯:canonical/primitive/SSOT/spec →「主檔或標準寫法/共用零件/單一資料源/規格檔」;consume/traits/tier →「沿用/行為類型/層級」;tokens/wrapper →「設計變數/外殼」。
 **Mechanical enforcement**:`packages/design-system/ds-canonical/hooks/check_propose_discipline.sh` r1(2026-06-11 merge)由 provider adapters 接入，結束前會擋三種:最後一則回覆以英文為主(程式碼、路徑、網址以外的英文字 ≥ 30 且多於漢字一半,r1-reply,`check_propose_discipline.sh:276-282`)、要拍板的回覆有一行只列內部代號沒有中文說明(r1-codes,`:283-293`)、做事中途的文字以英文為主(r1-mid,`:188-195`)。**沒有術語偵測**:原本「要拍板的回覆術語 ≥ 10 個 → 只出聲提醒」那段 2026-12-20 照 `hooks/README.md` 第 5 條退場(重播誤報 32%–46%,BL-760);中文語法夾術語、英文不到 30 字的拍板回覆,機器不擋,只靠下方「How to apply」4-test 第 (1) 題送出前自查。拿上面「禁止」與「必翻對照」的字逐字比也不行(BL-806 判定不設檢查):規格核對者 2026-12-20 重播 254 則要拍板的回覆,96 則會中,而抽到的那一則中的是必寫的範圍代號 —— 規則准許「識別碼後面緊跟中文解釋」,字樣比對分不出裸用與有解釋的。
 
 ## Sub-rule 2 — file:line cite(原 propose_without_cite_fabrication)
-**Rule**:propose 含 claim「規定 / 必配 / canonical 寫 / spec 說 / 文件規定」必附 inline file:line cite。沒 cite = 視為瞎掰,自動撤回。
-**Format**:`**現況 + cite**:per <file>:<line> 「<逐字引文>」 → <推論>`
-**禁止**:「DS canonical 規定 X」/「spec 寫 Y」/「per 規範 Z」沒 cite;「per memory」也不算 cite(memory 不是 SSOT,需指向 spec.md / code)。
+**Rule**:固定規則住 `packages/design-system/ds-canonical/skills/propose-options/SKILL.md`「回覆與決策頁紀律」「說「有規定」必附 檔:行(原 Sub-rule 2)」,本條只留錨例與機械面(2026-12-22 搬出)。
 **Anchor**:2026-05-27 user verbatim「誰跟你說的?」— 我曾 cite「caption + muted SSOT 規定」但 grep `semantic.css:49` 是 use-case 描述非 rule。建議 propose 全 retract。
 **Mechanical enforcement**:同一 canonical hook 的 r2 由 provider adapters 接入，偵測 propose pattern + canonical claim 但無 file:line cite → BLOCKER。
 
@@ -33,12 +26,12 @@ User 2026-05-15 + 2026-05-27 系列 directives codified per Rule-of-3 absorb pri
 ## 對齊原則
 M18 Q0(本 rule 是「人話」+「cite」的具體化)/ M22 benchmark cite mandate / mindset #1 不取巧(用 jargon、沒 cite 都是取巧)/ Linux kernel patch 每 claim cite source。
 ## Sub-rule:選項題最終訊息必自包含(2026-06-11 第 2 次 mobile 摺疊事故)
-**Rule**:turn 的「最後一條訊息」若要 user 拍板選項,必須**完整重述每個選項的人話說明 + 建議 + 理由**,禁止「選 (a) 還是 (b)」引用前文 — 手機 app 會摺疊訊息中段(tool call 之間的文字),user 只看得到最後一條。
+**Rule**:固定規則住 `packages/design-system/ds-canonical/skills/propose-options/SKILL.md`「回覆與決策頁紀律」「選項題的最後一則訊息必自包含」,本條只留錨例(2026-12-22 搬出)。
 **Anchor**:2026-06-11 R2 拍板題 6/8 完整說明寫在中段、結尾只剩「選 (a) 還是 (b)」→ user 截圖怒「叫你解釋然後又沒解釋」(同 2026-06-10 沙箱三步驟事故同 failure mode)。
 ## Sub-rule:URL 必獨立成行、後面不准黏任何文字(2026-06-12 第 2 次警告)
 **Why**:URL 跟中文/括號黏在同一行,auto-linker 會把後綴吃進連結或讓 user 手機上點不準。User verbatim:「我不是警告過你不要再把連結混入其他文字了嗎?這樣我他媽要怎麼直接點進去正確的連結??」(前次警告 + 2026-06-12 再犯:`...netlify.app(Netlify 建置 2-3 分鐘)`)。
 
-**How to apply**:任何 URL 一律單獨一行、行內只有 URL 本身;說明文字放上一行或下一行。Markdown link 形式 `[文字](url)` 也行,但裸 URL 絕不與其他字元同行。
+**How to apply**:固定規則住 `packages/design-system/ds-canonical/skills/propose-options/SKILL.md`「回覆與決策頁紀律」「網址獨立成行」,本條只留原話與為什麼(2026-12-22 搬出)。
 
 ## Sub-rule 3 — user 以問句結尾必正面回答(2026-08-09)
 **Rule / How to apply**:固定規則住 `packages/design-system/ds-canonical/skills/propose-options/SKILL.md`「回覆與決策頁紀律」「問句必正面回答,禁虛構矛盾(原 Sub-rule 3)」,本條只留原話、錨例與為什麼(2026-12-06 搬出)。
@@ -51,13 +44,13 @@ M18 Q0(本 rule 是「人話」+「cite」的具體化)/ M22 benchmark cite mand
 **Why**:兩條提醒一起把 AI 推向「沒查證先下結論、查完再補一段」—— 問句注入寫「先回一句(答案、或要怎麼查)」,AI 選了先給沒查過的答案;結束前「開頭 400 字沒表態就警告」沒有「要查證的題目先查再答」的例外。加上答完原地等背景工作、回來重述。兩段說法不同時 user 不知道該信哪一段,第二段又多花等待與額度。 **Anchor(2026-12-16;固定規則住同一節「一題只答一次」第 4 點,機械面住那一節的「機械面」)**:0.1.0-beta.168 協調者的回覆被結束前檢查(M13 / r2 / M10 / M6)擋下後把整則重送,推播之後又接一段重述,同一則內容給了 user 2–3 次。user verbatim「為何同樣的內容要重複傳給我那麼多次？工作規範有允許這樣嗎？？？」
 
 ## Sub-rule 4 — 規則改動必附「具體情境 → 具體結果」表(2026-08-09)
-**Rule**:任何版位／互動規則的改動,**不得只寫機制**。必須同時附一張表:**列出具體情境,逐格寫出直接答案**(會不會 X / 會不會 Y / 使用者看到什麼 / 關掉回到哪)。寫完機制就交出去 = 逼 user 自己推,而且推不出來就得一題一題戳。
+**Rule / How to apply**:固定規則住 `packages/design-system/ds-canonical/skills/propose-options/SKILL.md`「回覆與決策頁紀律」「改規則必附「具體情境 → 具體結果」表(原 Sub-rule 4)」,本條只留原話、錨例與為什麼(2026-12-22 搬出)。
 
 **Anchor(2026-08-09)**:改完「一律疊加、不分類」之後,我寫了整段機制說明,卻沒有回答最直接的問題「從 agent 點的預覽到底會不會蓋住 agent?會不會重置舞台?」。user verbatim:「你他媽你腦袋真的有清楚嗎?那 Ai agent 點下去的預覽modal到底是會不會蓋住 Ai agent?還是重置舞台?你他媽話都講得不清楚,難怪規格書寫得跟屎一樣…你到底要怎樣才能強迫自己思考周到?每次都要我一個一個戳?」
 
 **Why**:機制正確 ≠ 讀者能推出結果。規則交錯時(疊加/重置/幾何/來源)人腦要同時持有四個維度才推得出一格答案——那是作者的工作,不是讀者的。
 
-**How to apply**:改規則 → 立刻自己跑 6-10 個具體情境 → 每格寫**直接答案**(會/不會,不是「依 X 而定」)→ 表放在規則正上方或正下方。**表跑不出來 = 規則還沒定完,不准交。** **數值寫畫面上看到的(2026-11-28)**:講間距 / 尺寸給 user 時,寫畫面上量得到的值,連清單、元件自帶的內距一起算,不只寫改到的那一層;錨:把 Popover 主體內距 12 → 0 寫成「0/0」,清單外層還自帶上下 8,畫面其實是 12/12 → 8/8,user 原話「但裡面不是還是有8/8嗎？」。
+**「數值寫畫面上看到的」的錨(2026-11-28)**:把 Popover 主體內距 12 → 0 寫成「0/0」,清單外層還自帶上下 8,畫面其實是 12/12 → 8/8,user 原話「但裡面不是還是有8/8嗎？」。
 
 ## Sub-rule 5 — 提「建 token」前必先過 token-system.spec.md「判斷流程」(2026-09-16;2026-11-17 指標改住處)
 **Rule**:任何提案或回覆出現「建 token / 立成 token / 新 token」,必先逐題貼出 `packages/design-system/src/tokens/token-system.spec.md`「判斷流程」的答案(第 0 題 (a)(b)(c) 哪一條成立、第二個讀者是誰;第 1、2 題分類;命名照 `rules/ui-development.md`「Token 命名 4 條硬規則」),沒貼 = 撤回。(當年的 README「新增 token 的 criteria」段已併入該處,README:3 改指 token-system.spec.md。)
@@ -65,7 +58,7 @@ M18 Q0(本 rule 是「人話」+「cite」的具體化)/ M22 benchmark cite mand
 **Why**:M17 是 token / primitive / utility 三選一,我把它預設成 token;README 早寫明消費者定義,缺的是提案前的強制對照(AGENTS.md 任務導航表「新增 token」列本來就要求先讀)。
 
 ## Sub-rule 6 — 題目交給 user 之前必過四道篩(2026-09-25)
-**Rule**:任何一題要列給 user 決定前,逐題回答四問,任一題答「是」就**不准問**,改成直接照答案做或直接收掉:(1) user 已經說過的原則推得出答案嗎?(例:「點擊範圍跟看得到的範圍對齊」→ 按鈕之間的空隙不可能算點到);(2) 世界級其實一致嗎?(一致就照做,不叫選擇題;例:選單按下就開 —— Radix 與 React Aria 同為按下開,React Aria 原始碼註解 "For consistency with native, open the menu on mouse/key down");(3) 現行規格已經寫明而且沒壞嗎?(例:側欄列按下不變化,規格明文);(4) 是已經發版、跟這次任務無關的舊事嗎?**研究清單上的題目 ≠ 要問的題目**,轉交前必過篩;題目也要寫成「畫面上看得到什麼 → 要你選什麼」,禁止只給代號。理由:一題假議題的代價是 user 對所有決策的信任。
+**Rule**:固定規則住 `packages/design-system/ds-canonical/skills/propose-options/SKILL.md`「回覆與決策頁紀律」「題目交給 user 之前必過四道篩(原 Sub-rule 6)」,本條只留原話與錨例(2026-12-22 搬出)。
 **Anchor(2026-09-25)**:把一份 AI 自己寫的研究題單(F 模型 D3)原封轉給 user,四題裡三題早有答案、一題是已發版的舊事。user:「你是認真在問我這個問題？你為什麼會認為可以？」「你他媽為何現在才在問我這個問題？世界級的設計在這裡是有分歧嗎？你他媽是真的有理由另闢那麼多新戰場嗎？」「這個早就決定拍板了，你他媽可以不要拿已經發版的東西再來問我嗎？除非跟這次的任務有關，否則不要在那邊翻舊帳，明明就發版了」。
 
 ## Sub-rule 7 — 給 user 的決策頁一律開新的,只放「要你決定」與「要你看」(2026-10-27)
@@ -91,7 +84,7 @@ M18 Q0(本 rule 是「人話」+「cite」的具體化)/ M22 benchmark cite mand
 
 ## Sub-rule 10 — user 看過的東西要改 → 出新的成品;要 user 看的畫面直接截圖放進新成品(2026-11-25 / 2026-11-26)
 **Anchor**:user 2026-11-25 逐字「你之後要改我看的東西請用新的成品」(決策總帳 NEW-ARTIFACT 列);2026-11-26 對話逐字(問句)「你要不要把要我看的畫面直接截圖給我放在新的成品看就好？應該沒有很多吧？」(`tmp/work-2026-11-25-backup/notes/decisions/round7-answers.md:10`;之後預覽檢視改成截圖成品)。
-**Rule**:user 已經看過的頁面(決策頁、說明頁、研究成品、確認頁)只要內容要改,一律出**新的成品(新網址)**,不在舊頁上改、不沿用舊網址重新發布;要 user 用眼睛判斷的畫面,直接截圖放進那份新成品,不叫 user 自己開預覽站去找。Sub-rule 7 管「決策頁放什麼」,本條管「改的時候用哪一份」,兩條一起用。**Why**:在舊頁上改,user 分不出哪些是新的、得整頁重讀(同 Sub-rule 7 的 v1→v10 教訓);叫 user 自己開預覽找畫面,多花 user 的時間。**How to apply**:發布前先問「這個網址 user 看過嗎」—— 看過就換新檔路徑;截圖只放這次要 user 看的那幾張(範圍照 Sub-rule 7「要你看」),頁上寫明是哪一份舊頁的後續。
+**Rule / How to apply**:固定規則住 `packages/design-system/ds-canonical/skills/propose-options/SKILL.md`「回覆與決策頁紀律」「user 看過的頁要改就出新的成品(原 Sub-rule 10)」,本條只留原話與為什麼(2026-12-22 搬出)。**Why**:在舊頁上改,user 分不出哪些是新的、得整頁重讀(同 Sub-rule 7 的 v1→v10 教訓);叫 user 自己開預覽找畫面,多花 user 的時間。
 ## Sub-rule 11 — 下游 / 消費者回報一律走收件分流,不照單全收(2026-11-27)
 **Anchor**(兩則 user 原話,逐字;出處 = 2026-11-27 DS 對話 session e3ca5721,第一則 00:39 全文,第二則 14:04 是那則訊息的最後一段):「這些問題不應該照單全收對吧？你應該要仔細評估並確實查證到底是否是真的問題，是bug就自動修一修，會影響 UI/UX的SSOT才交給我決策，確保言簡意賅具體人話說明，然後問題要有整理過，不要有重複或是可以舉一反三就能夠推導出來的問題」;「請確保這個 repo 接收到所有下游或是消費者的問題都會仔細研究查證確保是真正的問題，若是 bug 就自動修正，若跟 UI/UX SSOT 有關的問題才給我決策，並確保所有問題都不重複，要改的或要決策的都有確保是 root cause，可以無腦推斷可以不用再重複要我確認，確保 ds repo 接收到任何回饋永遠都會這樣做，我們應該已經有定義類似工作流程規範了，你看我上述說法是否合理，合理的話就確保」。
 **Rule**:流程本體 = `packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md`(本條不重述);機械觸發 = `packages/design-system/ds-canonical/hooks/check_propose_without_benchmark.sh`「第四件事」(另一個 session 傳來、像回報的訊息 → 注入指向,不擋)。**Why**【AI 推導】:repo 正本原本只有實作與審查(`rules/work-process.md`)和問 user 的題目怎麼篩(本檔 Sub-rule 6–10),「收件 → 逐條查證 → 分類 → 根因 → 去重」這一段只住在交接資料夾的單批成品裡,每批靠當下的人記得。

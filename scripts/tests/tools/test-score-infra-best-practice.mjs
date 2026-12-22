@@ -52,7 +52,8 @@ function fixture() {
   write(root, 'canonical/hooks/registrations.json', `${JSON.stringify({ hooks: { Stop: [{ hooks: [{ hook: 'stop_self_audit.sh' }] }] } })}\n`)
   write(root, 'canonical/hooks/stop_self_audit.sh', '#!/bin/sh\n')
   write(root, 'canonical/hooks/tests/test_stop_self_audit.sh', '#!/bin/sh\n')
-  write(root, 'canonical/skills/codify-principle/SKILL.md', '# Canonical principle\n')
+  write(root, 'canonical/hooks/session_start_governance_check.sh', 'if [ "$HOOK_COUNT" -gt 60 ]; then\n')
+  write(root, 'canonical/skills/ensure-canonical/SKILL.md', '# Canonical principle\n')
   write(root, 'canonical/agents/reviewer.md', '# Reviewer\n')
   for (const name of ['one', 'two', 'three']) write(root, `canonical/rules/${name}.md`, `# ${name}\n`)
   write(root, 'AGENTS.md', '# Shared\n')
@@ -141,6 +142,27 @@ test('D3 counts MEMORY.md index entries against contract maxIndexEntries, not me
     assert.deepEqual(rest, [])
     assert.equal(missing.score, 0)
     assert.match(missing.value, /^量不到:/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+// D8a 的上限讀 session_start_governance_check.sh 那一份(D-06):54 支在上限 60 內是滿分(舊的寫死 40 會給 30 分)。
+test('D8a reads the hook cap from its owner instead of a second number', () => {
+  const root = fixture()
+  const d8a = (count, cap) => {
+    const hooks = Array.from({ length: count }, (_, i) => ({ hook: `check_${i}.sh` }))
+    write(root, 'canonical/hooks/registrations.json', `${JSON.stringify({ hooks: { Stop: [{ hooks }] } })}\n`)
+    write(root, 'canonical/hooks/session_start_governance_check.sh', cap ? `if [ "$HOOK_COUNT" -gt ${cap} ]; then\n` : '#!/bin/sh\n')
+    const result = spawnSync(process.execPath, ['--', scorer, '--root', root, '--json'], { encoding: 'utf8' })
+    assert.equal(result.stderr, '')
+    return JSON.parse(result.stdout).dimensions.find(dimension => dimension.dim === 'D8a Hook count')
+  }
+  try {
+    assert.equal(d8a(54, 60).score, 100)
+    assert.equal(d8a(61, 60).score, 30)
+    assert.equal(d8a(54, 50).score, 30)
+    assert.deepEqual(d8a(5, null), { dim: 'D8a Hook count', value: '5 hooks(上限量不到)', score: 0, max: 100 })
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

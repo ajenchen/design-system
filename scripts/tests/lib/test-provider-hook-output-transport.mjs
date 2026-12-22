@@ -853,7 +853,6 @@ for (const [command, missing] of [
 // 每道閘自己的範圍
 const APPROVAL = 'check_substantive_edit_approval_preflight.sh'
 const SOLO = 'check_solo_workflow.sh'
-const PEER = 'check_codex_brief_invariants.sh'
 const verdict = (input) => classifyBlindHookCall(input)
 assert.deepEqual(verdict({ hookName: APPROVAL, tool: 'Bash', command: 'brew install jq', missingTools: ['jq'] }), { block: false, lane: 'restore' })
 assert.deepEqual(verdict({ hookName: APPROVAL, tool: 'Bash', command: 'git status', missingTools: ['jq'] }), { block: false, lane: 'read-only' })
@@ -865,9 +864,6 @@ assert.deepEqual(verdict({ hookName: SOLO, tool: 'Bash', command: 'git push orig
 assert.deepEqual(verdict({ hookName: SOLO, tool: 'Bash', command: 'git checkout -b feat/x', missingTools: ['python3'] }), { block: true, lane: 'gate-scope' })
 assert.deepEqual(verdict({ hookName: SOLO, tool: 'Bash', command: 'npm test', missingTools: ['python3'] }), { block: false, lane: 'outside-gate-scope' })
 assert.deepEqual(verdict({ hookName: SOLO, tool: 'mcp__github__create_pull_request', missingTools: ['jq'] }), { block: false, lane: 'outside-gate-scope' })
-assert.deepEqual(verdict({ hookName: PEER, tool: 'Bash', command: 'npm test', missingTools: ['jq'], scope: { peerCli: 'codex' } }), { block: false, lane: 'outside-gate-scope' })
-assert.deepEqual(verdict({ hookName: PEER, tool: 'Bash', command: 'codex exec "review"', missingTools: ['jq'], scope: { peerCli: 'codex' } }), { block: true, lane: 'gate-scope' })
-assert.deepEqual(verdict({ hookName: PEER, tool: 'Bash', command: 'npm test', missingTools: ['jq'] }), { block: true, lane: 'gate-scope' }, 'unknown peer CLI stays in scope')
 // 沒有登記範圍的閘:讀與安裝照樣放行,其餘一律在範圍內(保守)
 assert.deepEqual(verdict({ hookName: 'check_benchmark_citation.sh', tool: 'Edit', missingTools: ['jq'] }), { block: true, lane: 'gate-scope' })
 assert.deepEqual(verdict({ hookName: 'check_benchmark_citation.sh', tool: 'Bash', command: 'ls', missingTools: ['jq'] }), { block: false, lane: 'read-only' })

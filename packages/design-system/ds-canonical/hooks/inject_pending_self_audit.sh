@@ -9,8 +9,6 @@ set -uo pipefail
 # Reads:
 #   $GOVERNANCE_STATE_DIR/self-audit-warnings.jsonl(stop_self_audit 寫入,behavioral check)
 #   $GOVERNANCE_STATE_DIR/score-history.jsonl(stop_passive_logging.sh R5 寫入,infra-score regression;原 stop_meta_self_audit 已於 2026-05-13 折入)
-#   $GOVERNANCE_STATE_DIR/audit-post-report-validator.jsonl(check_audit_post_report_validator 寫入,
-#                                                           prune-chain-trigger signal;寫入端仍綁遙測開關)
 # State:
 #   $GOVERNANCE_STATE_DIR/last-inject-ts.txt — 上次 inject 的 timestamp
 #
@@ -37,7 +35,6 @@ STATE_DIR="$(governance_prepare_enforcement_state_dir 2>/dev/null)" || exit 0
 LAST_TS_FILE="$(governance_runtime_file_path last-inject-ts.txt "$STATE_DIR" 2>/dev/null)" || exit 0
 BEHAVIORAL_LOG="$(governance_runtime_file_path self-audit-warnings.jsonl "$STATE_DIR" 2>/dev/null)" || exit 0
 SCORE_LOG="$(governance_runtime_file_path score-history.jsonl "$STATE_DIR" 2>/dev/null)" || exit 0
-AUDIT_VALIDATOR_LOG="$(governance_runtime_file_path audit-post-report-validator.jsonl "$STATE_DIR" 2>/dev/null)" || exit 0
 NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 # Default LAST_TS: 30 分鐘前(防呆 — session cutoff,老 warning 自動 expire 避免 echo)
 # 之前 24h 太寬,session 跨 hour 仍 inject 老 warning。30m sliding window 讓 fresh
@@ -80,34 +77,17 @@ fi
 # ── Aggregate warnings 去重 + 計數(extract_warnings_dedup helper)─────────
 # Reads stdin JSONL, filters by ts > LAST_TS, extracts .warnings, dedups bullet lines, prepends count.
 extract_warnings_dedup() {
-  awk -v cutoff="$LAST_TS" '
-    BEGIN { in_str=0; for(k in seen) delete seen[k]; for(k in count) delete count[k]; n=0 }
+  # 用 jq 解 JSON 字串:提醒裡有雙引號也完整(改前用樣式抓到第一個雙引號就截斷,後面的提醒整段不見)
+  jq -Rr --arg cutoff "$LAST_TS" 'fromjson? | select((.ts // "") > $cutoff) | .warnings // "" | strings' \
+  | awk '
     {
-      # crude jsonl ts extract
-      if (match($0, /"ts":"[^"]+"/)) {
-        ts=substr($0, RSTART+6, RLENGTH-7)
-        if (ts <= cutoff) next
-      }
-      # extract warnings field(may contain \n escape)
-      if (match($0, /"warnings":"[^"]*"/)) {
-        w=substr($0, RSTART+12, RLENGTH-13)
-        # split by \\n
-        nlines=split(w, lines, "\\\\n")
-        for (i=1; i<=nlines; i++) {
-          line=lines[i]
-          gsub(/^[[:space:]]+/, "", line)
-          # strip leading "• " from source(避免 double bullet)
-          gsub(/^•[[:space:]]*/, "", line)
-          if (line == "") continue
-          if (!(line in seen)) {
-            seen[line] = 1
-            count[line] = 1
-            order[++n] = line
-          } else {
-            count[line]++
-          }
-        }
-      }
+      line=$0
+      gsub(/^[[:space:]]+/, "", line)
+      # strip leading "• " from source(避免 double bullet)
+      gsub(/^•[[:space:]]*/, "", line)
+      if (line == "") next
+      if (!(line in count)) order[++n] = line
+      count[line]++
     }
     END {
       for (i=1; i<=n; i++) {
@@ -123,8 +103,6 @@ extract_warnings_dedup() {
 WARNINGS_BEHAVIORAL=""
 WARNINGS_SCORE=""
 LATEST_SCORE=""
-PRUNE_CHAIN_TRIGGER=0
-PRUNE_CHAIN_REASONS=""
 
 # ── Read behavioral warnings since LAST_TS ─────────────────────────────────
 if [ -f "$BEHAVIORAL_LOG" ]; then
@@ -150,39 +128,11 @@ if [ -f "$SCORE_LOG" ]; then
   ' "$SCORE_LOG")
 fi
 
-# ── Read prune-chain-trigger signal(2026-05-27 v2 ship per user directive)──
-# check_audit_post_report_validator.sh emit signal to validator jsonl when audit
-# completes with retire candidates(audit-prompts coverage < 100% OR design-system-audit Phase 4.5 trigger conditions met).
-# Without this handler the signal is half-shipped — emitted but no one listens.
-if [ -f "$AUDIT_VALIDATOR_LOG" ]; then
-  PRUNE_SIGNAL=$(awk -v cutoff="$LAST_TS" '
-    {
-      if (match($0, /"ts":"[^"]+"/)) {
-        ts=substr($0, RSTART+6, RLENGTH-7)
-        if (ts <= cutoff) next
-      }
-      if (match($0, /"trigger_prune":1/)) {
-        if (match($0, /"warnings":"[^"]*"/)) {
-          w=substr($0, RSTART+12, RLENGTH-13)
-          gsub(/\\\\n/, " | ", w)
-          print w
-        } else {
-          print "trigger_prune=1"
-        }
-      }
-    }
-  ' "$AUDIT_VALIDATOR_LOG" 2>/dev/null | tail -1)
-  if [ -n "$PRUNE_SIGNAL" ]; then
-    PRUNE_CHAIN_TRIGGER=1
-    PRUNE_CHAIN_REASONS="$PRUNE_SIGNAL"
-  fi
-fi
-
 # Update LAST_TS regardless(若 inject 失敗,下 turn 會重看到 — 但 jq 出錯就靜默)
 echo "$NOW" > "$LAST_TS_FILE"
 
 # Silent exit if nothing accumulated
-if [ -z "$WARNINGS_BEHAVIORAL" ] && [ -z "$WARNINGS_SCORE" ] && [ "$PRUNE_CHAIN_TRIGGER" -eq 0 ]; then
+if [ -z "$WARNINGS_BEHAVIORAL" ] && [ -z "$WARNINGS_SCORE" ]; then
   exit 0
 fi
 
@@ -226,18 +176,6 @@ if grep -q "Claim-verify gap" <<<"${WARNINGS_BEHAVIORAL}${WARNINGS_SCORE}"; then
 🚨 **DIRECTIVE — Claim-verify gap**:
   你說 done / verified / 通過 但本 turn 沒跑真驗證(型別證明 = \`npm run build:lib\`,本 repo 的 \`tsc -b\` 不算;hook test / 閘 / 稽核)。**現在立刻跑驗證**或在回答中明撤回 claim。"
 fi
-if [ "$PRUNE_CHAIN_TRIGGER" -eq 1 ]; then
-  DIRECTIVE="${DIRECTIVE}
-🚨 **DIRECTIVE — Prune-chain-trigger fire(2026-05-17 user directive)**:
-  上一 audit cycle(via /design-system-audit --deep Phase 4.5 OR /deep-audit-cross-codex Phase A.1 → Phase 4.5 transitive chain)post-report validator E 偵測到 retire 候選 signal。**立刻 invoke \`/knowledge-prune\` scope=full** via \`Skill\` tool(SSOT-direct,不重寫 prune logic)。
-  Reasons: ${PRUNE_CHAIN_REASONS}"
-  # Add to CTX_PARTS so it shows in self-audit section
-  CTX_PARTS="${CTX_PARTS}## Prune-chain-trigger signal(audit-post-report-validator E):
-  • ${PRUNE_CHAIN_REASONS}
-
-"
-fi
-
 ADDITIONAL_CONTEXT=$(printf '⚠️ 來自上 turn(s) 的 governance self-audit warnings — M14/M20 auto-inject:
 
 %s%s

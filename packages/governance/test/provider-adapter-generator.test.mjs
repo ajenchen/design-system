@@ -2847,12 +2847,12 @@ test('every canonical skill is classified and SKILL, references, and scripts are
   }
   await writeFile(leakedReference, originalReference)
 
-  const extraResource = resolve(canonicalRoot, 'bug-fix-rhythm/output/provider-note.md')
+  const extraResource = resolve(canonicalRoot, 'governance-health/output/provider-note.md')
   await mkdir(resolve(extraResource, '..'), { recursive: true })
   await writeFile(extraResource, 'Read another .claude/provider-specific.md path.\n')
   assert.throws(
     () => scanCanonicalSkillSemantics({ sourceRoot, registry: PROVIDER_REGISTRY, semantics: PROVIDER_SKILL_SEMANTICS }),
-    /bug-fix-rhythm:declared assumption inventory drift.*ADAPTER-BLOCKED/,
+    /governance-health:declared assumption inventory drift.*ADAPTER-BLOCKED/,
     'a second leak in an already-allowed category must change the committed inventory fingerprint',
   )
   await rm(resolve(extraResource, '..'), { recursive: true, force: true })

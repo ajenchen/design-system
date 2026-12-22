@@ -14,6 +14,8 @@
  *        group       只有清除 + 一個動作(2 顆)= role="group";
  *        order-later 動作隨選取增減、後來才插到最前面的那一顆不會先被收;
  *        priority    產品用 ToolbarItem 宣告 priority 的,比沒宣告的晚收;
+ *        count-grows 剛好放得下時計數從 3 變 5370(同一次掛載)→ 放得下且收一顆進「⋯」,變回 3 → 全部回來;
+ *        action-added 剛好放得下時多一顆包了一層的自訂動作(同一次掛載)→ 同上;
  *        custom      包了一層元件的動作照原樣留在列上(不收、不消失);
  *        focus-back  從勾選框進列 → 開「⋯」→ 鍵盤選「封存」清掉選取 → 焦點回勾選框;
  *        no-grow     放在有剩餘高度的直排容器裡,列高不變;
@@ -38,7 +40,7 @@ const TOL = 0.5
 const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` })))
 const CHECK_IDS = [
   ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
-  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'custom', 'focus-back', 'no-grow', 'keys',
+  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-back', 'no-grow', 'keys',
 ].sort()
 
 const HARNESS = `
@@ -60,19 +62,20 @@ const press = (name) => (e) => window.__hits.push({ name, on: e.currentTarget.te
 const plain = (i, more) => <Button key={NAMES[i]} variant="tertiary" size="md" startIcon={ICONS[i]} onClick={press(NAMES[i])} {...more}>{NAMES[i]}</Button>
 function ExportAction() { return <Button variant="tertiary" size="md" startIcon={Download}>匯出整份報表</Button> }
 
-function App({ scene, n, merge }) {
+function App({ scene, n, merge, total, extra }) {
   const [selected, setSelected] = React.useState(true)
   const clear = () => setSelected(false)
   let actions
   if (scene === 'list') actions = <>{NAMES.slice(0, n).map((_, i) => plain(i, i === 5 ? { disabled: true, disabledReason: '只有專案管理員可以刪除' } : i === 4 ? { onClick: (e) => { press(NAMES[4])(e); clear() } } : undefined))}</>
   if (scene === 'merge') actions = <>{merge && <Button variant="tertiary" size="md" startIcon={GitMerge}>合併議題</Button>}{plain(1)}{plain(2)}{plain(3)}</>
   if (scene === 'priority') actions = <>{plain(1)}{plain(2)}{plain(3)}<ToolbarItem priority={1} menuItem={<DropdownMenuItem>指派負責人</DropdownMenuItem>}>{plain(0)}</ToolbarItem></>
+  if (scene === 'grow') actions = <>{plain(0)}{plain(1)}{plain(2)}{extra && <ExportAction />}</>
   if (scene === 'custom') actions = <>{plain(0)}{plain(1)}<ExportAction /></>
   return (
     <TooltipProvider>
       <div className="p-4"><div className="flex flex-col" style={scene === 'list' ? undefined : { height: 400 }}>
         <Checkbox checked={selected} onCheckedChange={(v) => setSelected(v === true)} label="選取這頁的議題" />
-        <BulkActionBar data-bar selection={selected ? ['a', 'b', 'c'] : []} onClearSelection={clear} actions={actions} />
+        <BulkActionBar data-bar selection={selected ? ['a', 'b', 'c'] : []} totalSelected={total} onClearSelection={clear} actions={actions} />
       </div></div>
     </TooltipProvider>
   )
@@ -205,6 +208,19 @@ async function runVariant(page, label, mutate) {
     const prio = await show(390, { scene: 'priority' })
     add('priority', same(names(prio), ['指派負責人']) && prio.controls.some((c) => c.trigger), `看得見 ${names(prio).join('、') || '無'}`)
 
+    // 同一次掛載裡內容變寬:視窗定在「剛好放得下」(多 4px),只改計數 / 只多一顆自訂動作,視窗與按鈕都不動
+    const roomy = await show(1280, { scene: 'grow' })
+    const snug = Math.ceil(1280 - (roomy.contentRight - roomy.controls.at(-1).right)) + 4
+    const fitsNow = (r) => r.controls.every((x) => x.right <= r.contentRight + TOL && x.hit)
+    for (const [id, props] of [['count-grows', { total: 5370 }], ['action-added', { extra: true }]]) {
+      const before = await show(snug, { scene: 'grow' })
+      const grown = await show(snug, { scene: 'grow', ...props }, true)
+      const after = await show(snug, { scene: 'grow' }, true)
+      const collapsed = (r) => r.controls.some((x) => x.trigger)
+      add(id, fitsNow(before) && !collapsed(before) && fitsNow(grown) && collapsed(grown) && (!props.extra || names(grown).includes('匯出整份報表')) && !collapsed(after) && same(names(after), names(before)),
+        `視窗 ${snug}:先 ${names(before).join('、')}${collapsed(before) ? ' + ⋯' : ''} → ${names(grown).join('、')}${collapsed(grown) ? ' + ⋯' : ''}(最右 ${Math.round(grown.controls.at(-1).right - grown.contentRight)}px)→ ${names(after).join('、')}${collapsed(after) ? ' + ⋯' : ''}`)
+    }
+
     const custom = await show(390, { scene: 'custom' })
     add('custom', names(custom).includes('匯出整份報表'), `看得見 ${names(custom).join('、') || '無'}`)
 
@@ -232,24 +248,28 @@ async function runVariant(page, label, mutate) {
 // ── 對照組:單一根因突變;redWhen = 這個突變下該紅的格(由規則推出)──
 const BAB = 'components/BulkActionBar/bulk-action-bar.tsx'
 const TOOLBAR = 'patterns/action-bar/toolbar.tsx'
+const HOOK = 'hooks/use-overflow-items.ts'
+const GROWS = ['count-grows', 'action-added']
 /** 會收的格:390 兩格與 768 的 6 顆(before 量測:這三格放不下) */
 const TIGHT = ['390-4', '390-6', '768-6']
 const tight = (id) => TIGHT.some((c) => id === `fit-${c}` || id === `steps-${c}`)
 const MUTANTS = [
   { id: 'no-collapse', what: '按鈕不接收合(= BL-633 修前)', file: BAB,
     apply: (s) => replaceOnce(s, /collapsesToEnd && isPlainButton\(child\)/, 'false'),
-    redWhen: (id) => tight(id) || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-back'].includes(id) },
+    redWhen: (id) => tight(id) || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-back', ...GROWS].includes(id) },
   { id: 'too-wide', what: '整列比畫面寬(每一種寬都超出)', file: BAB,
-    apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        size="md"\n        style={{ width: 1600 }}\n        {...(ariaLabelledby'), redWhen: (id) => id.startsWith('fit-') || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-back'].includes(id) },
+    apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        size="md"\n        style={{ width: 1600 }}\n        {...(ariaLabelledby'), redWhen: (id) => id.startsWith('fit-') || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-back', ...GROWS].includes(id) },
   { id: 'always-trigger', what: '放得下也留著「⋯」', file: TOOLBAR,
     apply: (s) => replaceOnce(s, /const pinned = React\.Children\.toArray\(fixed\)\.length > 0/, 'const pinned = true'),
-    redWhen: (id) => (id.startsWith('steps-') && !tight(id)) || id === 'group' },
+    redWhen: (id) => (id.startsWith('steps-') && !tight(id)) || id === 'group' || GROWS.includes(id) },
   { id: 'trigger-sm', what: '「⋯」用 Toolbar 預設的 sm', file: BAB, apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        {...(ariaLabelledby'), redWhen: (id) => id === 'size' },
   { id: 'menu-dead', what: '選單項按了沒接到按鈕', file: BAB, apply: (s) => replaceOnce(s, /onSelect=\{\(\) => elRef\.current\?\.click\(\)\}/, ''), redWhen: (id) => ['press', 'focus-back'].includes(id) },
   { id: 'menu-enabled', what: '選單項不帶停用', file: BAB, apply: (s) => replaceOnce(s, /disabled=\{Boolean\(disabled \|\| loading\)\}/, ''), redWhen: (id) => id === 'menu' },
   { id: 'mount-order', what: '收合先後靠掛載先後(priority 一律 0)', file: BAB, apply: (s) => replaceOnce(s, /priority=\{-order \/ 1000\}/, 'priority={0}'), redWhen: (id) => id === 'order-later' },
   { id: 'plain-first', what: '沒宣告的排在產品宣告的後面收', file: BAB, apply: (s) => replaceOnce(s, /priority=\{-order \/ 1000\}/, 'priority={100 - order}'), redWhen: (id) => id === 'priority' },
-  { id: 'drop-custom', what: '認不得的內容不畫', file: BAB, apply: (s) => replaceOnce(s, /order=\{i\} \/> : child/, 'order={i} /> : null'), redWhen: (id) => ['custom', 'priority'].includes(id) },
+  { id: 'drop-custom', what: '認不得的內容不畫', file: BAB, apply: (s) => replaceOnce(s, /order=\{i\} \/> : child/, 'order={i} /> : null'), redWhen: (id) => ['custom', 'priority', 'action-added'].includes(id) },
+  { id: 'no-watch', what: '沒註冊的子項變寬不重量', file: HOOK, apply: (s) => replaceOnce(s, /watch\(asIs, registered\)/, ''), redWhen: (id) => id === 'count-grows' },
+  { id: 'no-child-list', what: '直屬子項增減不重量', file: HOOK, apply: (s) => replaceOnce(s, /mo\.observe\(container, \{ childList: true \}\)/, ''), redWhen: (id) => id === 'action-added' },
   { id: 'grow', what: '列搶剩餘高度(Toolbar 給橫排用的 flex-1)', file: BAB, apply: (s) => replaceOnce(s, /'flex-initial flex-nowrap'/, "'flex-nowrap'"), redWhen: (id) => id === 'no-grow' },
   { id: 'many-stops', what: '每一顆都是 Tab 停點', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /setRovingTabIndex\(el, el === stop \? 0 : -1\)/, 'setRovingTabIndex(el, 0)'), redWhen: (id) => id === 'one-stop' },
   { id: 'toolbar-of-two', what: '2 顆也當工具列', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /(?<=const TOOLBAR_MIN_CONTROLS) = 3/, ' = 2'), redWhen: (id) => id === 'group' },

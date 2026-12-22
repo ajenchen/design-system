@@ -1,6 +1,6 @@
 ---
 name: codify-corrections
-description: Process $GOVERNANCE_STATE_DIR/user-corrections.jsonl — the Stop-hook-harvested signals of user corrections ("不是" / "不對" / "應該" / "糾正" etc.). Dedup by session + keyword, cluster by topic, and apply edits to the canonical owner(ds-canonical rule / repository memory / canonical skill reference / spec.md rationale) under the shared authority classifier. After codification archive processed entries in the same Git-owned runtime state root. Invoke when user-corrections.jsonl exceeds 40 entries(session_start hard blocker; there is no soft reminder)or when the user asks.
+description: 把 Stop hook 收到的 user 糾正($GOVERNANCE_STATE_DIR/user-corrections.jsonl:"不是" / "不對" / "應該" / "糾正")去重、分題,寫進該住的規則、記憶、技能或規格,再歸檔。Invoke when user-corrections.jsonl exceeds 40 entries(session_start hard blocker)or when the user asks(「處理 correction」「codify」「看一下 log」)。
 ---
 
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/codify-corrections/SKILL.md; provider: codex; do not edit this adapter view. -->
@@ -9,12 +9,12 @@ description: Process $GOVERNANCE_STATE_DIR/user-corrections.jsonl — the Stop-h
 
 # Codify Corrections — 把 user 糾正 log 落到 governance 文件
 
-**目的**:`$GOVERNANCE_STATE_DIR/user-corrections.jsonl` 是 `packages/design-system/ds-canonical/hooks/stop_passive_logging.sh` R2 `rule_harvest_corrections()`(原 lib/stop_harvest_corrections.sh,已 folded 進統一 Stop hook)從每 session transcript 抓到的「不是 / 不對 / 應該 / 糾正」訊號。`$GOVERNANCE_STATE_DIR` 必須是 trusted adapter 提供的 Git-owned `<git-dir>/governance-runtime/` 子路徑；任何 provider home 都不是 telemetry authority。骨架存在,但從 runtime signal 到實際 canonical rule / repository memory / spec edit 原本全靠人工讀 + 決定寫哪,實務上堆積 = 骨架失靈。本 skill 把這條 loop 合上。
+**目的**:`$GOVERNANCE_STATE_DIR/user-corrections.jsonl` 是 `packages/design-system/ds-canonical/hooks/stop_passive_logging.sh` R2 `rule_harvest_corrections()`從每 session transcript 抓到的「不是 / 不對 / 應該 / 糾正」訊號。`$GOVERNANCE_STATE_DIR` 必須是 trusted adapter 提供的 Git-owned `<git-dir>/governance-runtime/` 子路徑；任何 provider home 都不是 telemetry authority。本 skill 把它落到實際的 rule / memory / spec。
 
 **對齊 canonical governance**:
 - 治理 canonical L2(per-commit)下游
 - mindset #6「user tell me once,我不該要 tell me twice」執行面
-- `packages/design-system/ds-canonical/rules/meta-patterns.md` M14 AUTO integrate pipeline 第 7 層(memory / canonical rule 落地)
+- `packages/design-system/ds-canonical/rules/meta-patterns.md` M14 AUTO integrate pipeline 的「記憶」與「規則」兩層落地
 - **分權(本檔只寫這一次,以下各 Phase / Gate 都照這句)**:照共同 bootstrap(repo 根的共用指令檔)「# 自主執行 canonical」—— 純工程／治理 canonical substantive(含新 engineering M-row)依 evidence AUTO,不得把工程判斷轉交 user;只有會改產品／UI／UX SSOT、且仍有真取捨才是 P2H(human-only);independent review 只在 task／deliverable 明確要求時才加,user waiver 要記錄、不得冒充已做,缺席不阻擋 P2E
 
 ## When to run
@@ -23,15 +23,15 @@ description: Process $GOVERNANCE_STATE_DIR/user-corrections.jsonl — the Stop-h
 
 - User 明言「處理 correction / codify / 看一下 log」
 - `session_start_governance_check.sh` Check 3 hard blocker(> 40 筆)
-- (沒有季度觸發:機械觸發只有上面那條 > 40 筆;2026-12-07 BL-279 規格核對改成實話)
 - `/knowledge-prune` Phase 0.5 external signal 可 chain 本 skill
+- 機械觸發只有上面那條 > 40 筆,沒有季度觸發
 
 ## Non-goals
 
 - 不改 code(`.tsx` / `.css`)— 只動 governance 文件
 - 不自行發明產品／UI／UX語意(工程治理 M-row 照檔頭分權句)
 - 不刪 jsonl 歷史 — 處理後 append 到 `.processed.jsonl`,raw log 保留 grep evidence
-- 不重跑 harvest — harvest 是 stop_passive_logging.sh R2 rule_harvest_corrections()(原 stop_harvest_corrections.sh,已 folded)的責任
+- 不重跑 harvest — harvest 是 stop_passive_logging.sh R2 rule_harvest_corrections() 的責任
 
 ---
 
@@ -55,15 +55,7 @@ description: Process $GOVERNANCE_STATE_DIR/user-corrections.jsonl — the Stop-h
 
 ### Phase 1 — Cluster by topic(AI judgement)
 
-每條 entry 判斷 topic + 應落 home:
-
-| Topic pattern | 應落 home |
-|--------------|----------|
-| 個人偏好 / 工作節奏 / 「我喜歡 X」| `governance/memory/feedback_*.md` |
-| 設計 canonical / 元件行為 / prop API | `packages/design-system/src/**/spec.md`(rationale 段) |
-| 跨元件 meta 規則(「凡 overlay 都必 X」)| `packages/design-system/ds-canonical/rules/meta-patterns.md` M-row(**必 Gate 3 evidence + authority classification**)|
-| Audit protocol / skill workflow | `packages/design-system/ds-canonical/skills/*/references/` |
-| Tool / hook 使用方式 | `packages/design-system/ds-canonical/hooks/` 的 docblock 或 canonical hook 行為 |
+每條 entry 判斷 topic + 應落 home。放哪一律照 `packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md`「放哪裡 decision flowchart」;判到 M-row 的先過下面的 Gate 3。
 
 **判斷原則**:先看 sample 是否已有 home — 若 memory 已有相似 entry → 更新既有;無 → 新建。
 
@@ -95,12 +87,7 @@ Execution order:P0 → P1 → P2E；P2H 若有則 batch-at-end 一次提請產�
 
 ### Gate 2 — 新 memory 命名 3-test
 
-每個新 memory file 過 `packages/design-system/ds-canonical/references/naming-conventions.md` 的命名三重 test:
-1. 既有命名 pattern?
-2. ≥ 2 家 world-class DS idiom?
-3. 跨元件認知衝突?
-
-Fail 任一 → 重名或拆分。
+每個新 memory file 過 `packages/design-system/ds-canonical/references/naming-conventions.md`「三重 test(全過才採納)」。Fail 任一 → 重名或拆分。
 
 ### Gate 3 — P2 新 M-row(動 canonical substantive)
 
@@ -154,7 +141,7 @@ Update `$GOVERNANCE_STATE_DIR/metric-snapshots.jsonl`:
 ```markdown
 ## Self-improvement capture
 - 新發現 pattern:{某 topic 反覆出現 → 該抽 meta}OR "無"
-- Harvest miss:{stop_passive_logging.sh R2 rule_harvest_corrections()(原 stop_harvest_corrections.sh,已 folded)沒抓到但該抓的 keyword}OR "無"
+- Harvest miss:{stop_passive_logging.sh R2 rule_harvest_corrections() 沒抓到但該抓的 keyword}OR "無"
 - Codify-to-home 公式漂移:{有 topic 判斷多次走錯 home → 更新 Phase 1 判斷表}OR "無"
 ```
 
@@ -164,10 +151,10 @@ Update `$GOVERNANCE_STATE_DIR/metric-snapshots.jsonl`:
 
 | Skill | Scope |
 |-------|-------|
-| `stop_passive_logging.sh` R2 rule_harvest_corrections()(原 stop_harvest_corrections.sh,已 folded)| 抓 log — 不 codify |
+| `stop_passive_logging.sh` R2 rule_harvest_corrections()| 抓 log — 不 codify |
 | **本 skill**(`/codify-corrections`) | log → governance 文件 edit |
 | `/knowledge-prune` | governance 文件 prune — 不處理新 correction |
-| `/design-system-audit --deep` Phase 4.5 | chain `/knowledge-prune`;未來可 chain 本 skill |
+| `/design-system-audit --deep` Phase 4.5 | chain `/knowledge-prune` |
 
 **跟 `/knowledge-prune` 差異**:prune 是「砍冗贅」(retire),本 skill 是「吸收新訊號」(add / update)。兩者對稱,時序:先 codify(加 new)再 prune(砍 old)。
 

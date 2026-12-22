@@ -247,8 +247,9 @@ try {
 // 2026-12-20 0.1.0-beta.168 合回點 mp-v3b 明改 84,927 → 84,794(−133):上面的 +109 在合回時已不存在 —— 合回點 mp-ci5(2a45d7cb2)已把 meta-patterns.md
 // M20 那一列縮 133 bytes(整合分支實量 84,010);合進 vis3(不碰開場檔)、bl782 之後實量 84,010 + 784 = 84,794,釘回實量(餘 0;出處檔第 5 節)。
 // 2026-12-22 0.1.0-beta.168 BL-494 第二次釘回實量 84,794 → 78,463(−6,331):meta-patterns.md 搬出沿革、長錨例與獨立審查五步(出處檔第 3 節)。
-// @value-source: governance/planning/2026-12-14-bl494-meta-patterns-enforcement-move.md 「**2026-12-22 搬後的開場固定載入上限 = 78463 bytes**」
-const OPENING_FILES_MAX_BYTES = 78_463
+// @value-source: governance/planning/2026-12-14-bl494-meta-patterns-enforcement-move.md 「**2026-12-22 整理後的開場固定載入上限 = 76970 bytes**」
+// 2026-12-22 knowledge-prune 第三次釘回實量 78,463 → 76,970(−1,493):self-verify.md、work-process.md、meta-patterns.md 刪重複段與沿革。
+const OPENING_FILES_MAX_BYTES = 76_970
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {

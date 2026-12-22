@@ -72,6 +72,8 @@ const handmade = [
   /[*＊]\s*(?:<\/span>\s*)?<\/(?:DS\.)?FieldLabel>/,
   /DialogContent\b(?![\s\S]*(?:DialogTitle|DialogPaneHeader)\b)/,
   /role=["'{]+(?:alert)?dialog\b/,
+  /\btabIndex=["'{\s]+[1-9]/,
+  /<(?:button|a)\b(?:[^>]|=>)*?\boutline-none\b/,
 ]
 const textInputs = new Set(['text', 'search', 'email', 'tel', 'url', 'password', 'number', 'date', 'time', 'datetime-local', 'month', 'week'])
 
@@ -667,7 +669,21 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       const text = last && (ts.isJsxText(last) ? last.text : ts.isJsxElement(last) && opening(last).tagName.getText(source) === 'span' ? captionParts(last) ?? '' : str(unwrapValue(last)) ?? '')
       if (/[*＊]\s*$/.test(text ?? '')) add(n, 'label-required-star', '必填星號由元件畫。拿掉手打的 *，改寫 <Field required>(field.spec.md「Required 星號」)。')
     }
+    if (/^\+?[1-9]\d*$/.test(prop(n, 'tabIndex')?.getText(source).replace(/["'`]/g, '') ?? '')) {
+      add(n, 'positive-tab-index', '拿掉大於 0 的 tabIndex，Tab 順序照畫面順序排；只給程式聚焦時寫 tabIndex={-1}(ux-audit「Phase 1」Tab order)。')
+    }
     if (tag || !/^[a-z]/.test(raw)) return
+    if ((raw === 'button' || raw === 'a') && !spread(n) && !attr(n, 'style')) {
+      // Any other focus, group or peer style, here or on an ancestor, may draw the replacement ring. Decide a bare removal only.
+      let drawnOutside = false
+      for (let p = n.parent; p; p = p.parent) if (opening(p) && /focus/.test(attr(p, 'className')?.getText(source) ?? '')) drawnOutside = true
+      const classes = (str(prop(n, 'className')) ?? '').split(/\s+/)
+      if (!drawnOutside && classes.some(c => /^(?:focus(?:-visible)?:)?outline-none$/.test(c)) &&
+          !classes.some(c => /focus/.test(c) && !/^focus(?:-visible)?:outline-none$/.test(c)) &&
+          prop(n, 'tabIndex')?.getText(source) !== '-1') {
+        add(n, 'focus-ring-removed', '拿掉 outline-none，鍵盤焦點框由全域樣式畫；一般按鈕直接用 <Button>(ux-audit「Phase 1」Focus visible ring)。')
+      }
+    }
     // A transparent input is the typing cell of a composed control (a tag field, a document title), not a bare field.
     if (raw === 'input' && !spread(n) && !attr(n, 'ref') && !/(?:^|\s)bg-transparent(?:\s|$)/.test(attr(n, 'className')?.getText(source).replace(/[`"'{}]/g, ' ') ?? '') && !content.includes('fieldWrapperStyles')) {
       const type = prop(n, 'type')

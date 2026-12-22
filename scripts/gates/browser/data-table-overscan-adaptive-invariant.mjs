@@ -90,9 +90,9 @@ const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n
 const BUILD = arg('build', join(REPO, 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
 const AG_GRID_ROW_BUFFER = 10
-// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:49 「| 2× 以上 | 負值 | **5**(下限) |」
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:12 「**停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5)」
 const MIN_OVERSCAN = 5
-// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:28 「要求它留在 **Long Tasks API 的 50ms 界線**內」
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:30 「一次全量 commit 要留在 **Long Tasks API 的 50ms 界線**內」
 const LONG_TASK_MS = 50
 // 捲動方向那一側的緩衝(data-table.tsx `SCROLL_LEAD_ROW_BUFFER`;spec「預掛緩衝」現況;2026-12-17 起 20、2026-12-20 起 10)
 const SCROLL_LEAD_ROW_BUFFER = 10

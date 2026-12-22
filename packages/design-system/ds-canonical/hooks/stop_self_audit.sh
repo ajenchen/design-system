@@ -7,8 +7,6 @@
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「**Proactive exhaustive scan**:canonical migration 完成前禁止只改「直覺相關」元件」
 # @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M13 「當 user 就同一視覺 / 行為主題第 2 次問 / 糾正,AI 必 invoke 截圖 verify」
-# @implements packages/design-system/ds-canonical/skills/deep-audit-cross-codex/references/phase-a-workflow.md#M31 五步 「(2)兩方各自驗證 deterministic gates + applicable runtime/visual evidence，不可只一方 verify」
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「CLI binary 必跑 4-test discovery(which / npx / package.json / auth.json),禁短路「not installed」假警報」
 # @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#引原話或規格行當依據前 「拿 user 舊話當理由去擋 / 撤回 / 擴大這次的工作時,先寫一行「原題:」」
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「停在該處、在完成報告寫明擋在哪一步與理由,也不轉交 user 代打」
 # @implements packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md#Step 7 「兩條都不通(`ListAgents` 之後的那次 `SendMessage` 也被拒),才把全文交給 user 轉傳」
@@ -26,7 +24,7 @@ set -uo pipefail
 #
 # 1. Claim-verification gap:assistant claimed「verified / done / 全部 / pass / 完成」
 #    in transcript but no verify cmd(tsc / hook test / compile / audit)ran this turn
-# 2. Auto-prune trigger:provider bootstrap > 500 OR spec > transition cap(case 表)→ inject
+# 2. Auto-prune trigger:spec > transition cap(case 表)→ inject(開場檔行數只由 session_start_governance_check.sh Check 1 判)
 #    /knowledge-prune chain reminder
 # 3. Repeated-topic detector:user 問同 topic ≥ 3 turns within session → inject
 #    /ensure-canonical reminder(M19 trigger phrase auto-pipeline)
@@ -59,10 +57,11 @@ PROJECT_DIR="${GOVERNANCE_PROJECT_DIR:-$(pwd)}"
 cd "$PROJECT_DIR" 2>/dev/null \
   || governance_hook_integrity_fail "self-audit project root is unavailable:$PROJECT_DIR"
 # 兩種寫入、兩道開關(_log-fire.sh 檔頭同名段;2026-11-21 WP-06):
-#   遙測 STATE_DIR(要 GOVERNANCE_TELEMETRY_OPT_IN=1):Mechanism 3 的基線樣本、各 BLOCKER 的 .last-blocked-* 防重擋紀錄。
+#   遙測 STATE_DIR(要 GOVERNANCE_TELEMETRY_OPT_IN=1):Mechanism 3 的基線樣本。
 #   功能狀態 WARN_STATE_DIR(adapter 啟動、非 READ_ONLY 就有,不看遙測開關):self-audit-warnings.jsonl ——
 #     inject_pending_self_audit.sh 下一回合讀它注入(Mechanism 3 / 14 / 15 等提醒都靠這一份送到下一回合;Mechanism 8 / 9 / 11 2026-12-20 退場);
-#     Mechanism 14 另外讀它去重(同一筆平台提醒不記兩次)。
+#     Mechanism 14 另外讀它去重(同一筆平台提醒不記兩次);
+#     stop-blocked-<對話>.txt —— 「同一段話擋過幾次」,只給 stop_block_allowed 用。
 STATE_DIR="$(governance_runtime_state_dir 2>/dev/null || true)"
 STATE_WRITES=0
 [ -n "$STATE_DIR" ] && STATE_WRITES=1
@@ -91,42 +90,9 @@ if [ -n "$TRANSCRIPT_PATH" ] && { [ ! -f "$TRANSCRIPT_PATH" ] || [ ! -r "$TRANSC
 fi
 
 SELF_PROVIDER="${GOVERNANCE_SELF_PROVIDER:-${GOVERNANCE_PROVIDER:-}}"
-SELF_DISPLAY_NAME="${GOVERNANCE_SELF_DISPLAY_NAME:-${SELF_PROVIDER:-author}}"
-PEER_PROVIDER="${GOVERNANCE_PEER_PROVIDER:-}"
-PEER_DISPLAY_NAME="${GOVERNANCE_PEER_DISPLAY_NAME:-${PEER_PROVIDER:-independent peer}}"
-PEER_CLI="${GOVERNANCE_PEER_CLI:-}"
-PEER_LOCAL_EXECUTABLE="${GOVERNANCE_PEER_LOCAL_EXECUTABLE:-}"
-PEER_REPLY_PREFIX="${GOVERNANCE_PEER_REPLY_ARTIFACT_PREFIX:-}"
-PEER_DISCOVERY_MARKERS_JSON="${GOVERNANCE_PEER_DISCOVERY_MARKERS_JSON:-[]}"
-INSTRUCTION_ENTRY="${GOVERNANCE_INSTRUCTION_ENTRY:-AGENTS.md}"
-SHARED_INSTRUCTION_ENTRY="${GOVERNANCE_SHARED_INSTRUCTION_ENTRY:-AGENTS.md}"
 
 if ! printf '%s' "$SELF_PROVIDER" | grep -qE '^[a-z][a-z0-9-]*$'; then
   governance_hook_integrity_fail 'self-audit registry-resolved self runtime context is missing or invalid'
-fi
-
-PEER_CONTEXT_PRESENT=0
-if [ -n "$PEER_PROVIDER$PEER_CLI$PEER_LOCAL_EXECUTABLE$PEER_REPLY_PREFIX" ] \
-  || [ "$PEER_DISCOVERY_MARKERS_JSON" != '[]' ]; then
-  PEER_CONTEXT_PRESENT=1
-  if ! printf '%s' "$PEER_PROVIDER" | grep -qE '^[a-z][a-z0-9-]*$' \
-    || ! printf '%s' "$PEER_CLI" | grep -qE '^[a-z][a-z0-9-]*$' \
-    || ! printf '%s' "$PEER_REPLY_PREFIX" | grep -qE '^[a-z][a-z0-9-]*-reply$'; then
-    governance_hook_integrity_fail 'self-audit registry-resolved peer runtime context is partial or invalid'
-  fi
-fi
-
-json_array_to_ere() {  # 用 jq 不用 node:每次 Stop 都要跑,node 啟動一次約 50 毫秒、jq 約 5 毫秒(BL-641)
-  jq -enr --arg raw "$1" '$raw | fromjson
-    | if type == "array" and length > 0 and all(.[]; type == "string" and length > 0)
-      then map(gsub("(?<c>[.*+?^${}()|\\[\\]\\\\])"; "\\\(.c)")) | join("|") else error("invalid markers") end' 2>/dev/null
-}
-
-PEER_DISCOVERY_RE=""
-if [ "$PEER_CONTEXT_PRESENT" = "1" ]; then
-  PEER_DISCOVERY_RE=$(json_array_to_ere "$PEER_DISCOVERY_MARKERS_JSON") || {
-    governance_hook_integrity_fail 'self-audit registry-resolved peer discovery metadata is missing or invalid'
-  }
 fi
 
 WARNINGS=""
@@ -295,19 +261,6 @@ if [ -n "$LAST_ASSISTANT" ] && [ -f scripts/tools/verify-deep-audit-coverage.mjs
 fi
 
 # ── Mechanism 2: Auto-prune trigger ─────────────────────────────────────────
-BOOTSTRAP_LINES=0
-SEEN_BOOTSTRAP=""
-for f in "$INSTRUCTION_ENTRY" "$SHARED_INSTRUCTION_ENTRY"; do
-  printf '%s' "$f" | grep -qE '^[A-Za-z0-9_.@/-]+$' || continue
-  case "/$f/" in *"/../"*|*"/./"*) continue ;; esac
-  case " $SEEN_BOOTSTRAP " in *" $f "*) continue ;; esac
-  SEEN_BOOTSTRAP="${SEEN_BOOTSTRAP} ${f}"
-  [ -f "$f" ] && BOOTSTRAP_LINES=$((BOOTSTRAP_LINES + $(wc -l < "$f" | tr -d ' ')))
-done
-if [ "$BOOTSTRAP_LINES" -gt 500 ]; then
-  WARNINGS="${WARNINGS}\n  • ${SELF_DISPLAY_NAME} bootstrap ${BOOTSTRAP_LINES} 行(over 500 — auto-prune trigger)。下輪 invoke /knowledge-prune scope=full,不 defer。"
-fi
-
 # spec 超過 transition cap:上限與量法只讀 lib/_size_budget.sh 的表(check_file_size_budget.sh 的 case 表),
 # 本檔不留 spec 清單也不留 spec 上限數字(2026-11-21 WP-06;原本這裡另有一份 10 檔清單,其中 6 檔寫 cap 800,表上是 500)。
 SPEC_OVERRUNS="$(governance_size_spec_overruns)"
@@ -315,173 +268,6 @@ while IFS=$'\t' read -r f L cap cap_label; do
   [ -n "$f" ] || continue
   WARNINGS="${WARNINGS}\n  • $f ${L}/${cap} cap(${cap_label})— auto-prune trigger,下輪 /knowledge-prune"
 done <<< "$SPEC_OVERRUNS"
-
-# ── Mechanism 4: Peer-reply-verify gap(2026-05-09 user-authorized)──────────
-# Why:dual-track markdown rule 沒 enforce — author 讀 peer reply 後可能直接採納,
-# 沒走 Step 4.5(verify cite)/ 4.6(regression scan)/ 5(own-version 比稿)。
-# 本 mechanism 機械化偵測:同 turn 讀 registry-resolved peer reply file → 必有 cite verify 或 retract。
-#
-# 觸發 signal:本 turn 內任何 Read tool 命中 `<peer-reply-prefix>-*.md`
-# 必須 signal(任一):
-#   (a) Bash with `grep` against any file path(cite verify)
-#   (b) Bash with `npm run build` / `tsc -p` /
-#       `bash packages/design-system/ds-canonical/hooks/tests`(regression-class verify;裸 tsc -b 不算,見 Mechanism 1)
-#   (c) Read against peer-cited code path(`packages/design-system/src/...`)
-#   (d) Explicit retract phrase(撤回 / 未採納 / 不採用 / skip peer)
-# 任一 missing → CRITICAL 通知;同 Mechanism 1 升 BLOCKER 阻 turn 結束。
-if [ "$PEER_CONTEXT_PRESENT" = "1" ] && [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ] && [ "$LAST_USER_LINE" -gt 0 ]; then
-  THIS_TURN_FULL=$(tail -n +$((LAST_USER_LINE+1)) "$TRANSCRIPT_PATH" 2>/dev/null)
-  PEER_REPLY_READ=$(grep -cE "${PEER_REPLY_PREFIX}-[a-zA-Z0-9_-]+\\.md" <<< "$THIS_TURN_FULL" 2>/dev/null)
-  PEER_REPLY_READ=${PEER_REPLY_READ:-0}
-  if [ "$PEER_REPLY_READ" -gt 0 ]; then
-    # Signal (a)/(b): grep / tsc / hook tests / src/ Read
-    VERIFY_SIG_RE='(Bash.*grep|Bash.*npm run build|Bash.*tsc -p |Bash.*bash packages/design-system/ds-canonical/hooks/tests|Read.*packages/design-system/src)'
-    # Signal (d): retract phrase in last assistant message
-    # 2026-05-17 expanded: cover all FP patterns(historical cite / pure git / pure verify / 0 peer)
-    RETRACT_PEER_RE="(撤回採納|撤回 claim|未採納 ${PEER_PROVIDER}|不採用 ${PEER_PROVIDER}|skip peer|${PEER_PROVIDER}.*未 verify|0 條新 peer|0 peer|沒啟 peer|沒要啟 peer|純 git|純 verify|純文字|本 turn 純|本 turn 無 peer|引用 prior|cite previous|描述 prior|歷史 peer|historical reference)"
-    HAS_VERIFY=$(grep -cE "$VERIFY_SIG_RE" <<< "$THIS_TURN_FULL" 2>/dev/null)
-    HAS_VERIFY=${HAS_VERIFY:-0}
-    HAS_RETRACT=$(grep -cE "$RETRACT_PEER_RE" <<< "$LAST_ASSISTANT" 2>/dev/null)
-    HAS_RETRACT=${HAS_RETRACT:-0}
-    if [ "$HAS_VERIFY" -eq 0 ] && [ "$HAS_RETRACT" -eq 0 ]; then
-      WARNINGS="${WARNINGS}\n  • Peer-reply verify gap:本 turn 讀 ${PEER_DISPLAY_NAME} reply 但無 grep cite verify / build:lib / hook tests / Read src/。下輪實 Step 4.5/4.6 verify 或撤回採納。"
-      CRITICAL_PEER_VERIFY=1
-    fi
-
-    # ── Sub-check: 比稿 anti-pass-through(2026-05-09 user-authorized infra auto;升級 dissent enforcement)──
-    # User 反復糾正「pass-through degeneration」(直接 quote peer 不標 author own version)。
-    # 規定:必 Layer A(author own)+ Layer B(peer own)+ Layer C(synthesize)。
-    # 2026-05-09 v2:author 與 peer 必須各自查證、真辯論、再 synthesize。
-    # Mechanical 偵測:本 turn 讀 peer reply 必含 (own-version OR dissent OR retract) — 任一 valid;
-    # 若 turn 還動 spec.md / production src / canonical governance 等 substantive home
-    # → 缺辯證 → BLOCKER。產生的 provider delivery view 不是 semantic home。
-    OWN_VERSION_RE="(${SELF_PROVIDER} own|Layer A own|Step 0\\.5|我 own analysis|我 Step 0|own version|own analysis)"
-    DISSENT_RE="(撞 ${PEER_PROVIDER}|不同意 ${PEER_PROVIDER}|反駁 ${PEER_PROVIDER}|撤回採|不採 ${PEER_PROVIDER}|Layer C|比稿|我覺得 ${PEER_PROVIDER} 錯|${PEER_PROVIDER} 推論錯|採 user|user 撞對)"
-    HAS_OWN_VERSION=$(grep -ciE "$OWN_VERSION_RE" <<< "$LAST_ASSISTANT" 2>/dev/null)
-    HAS_OWN_VERSION=${HAS_OWN_VERSION:-0}
-    HAS_DISSENT=$(grep -ciE "$DISSENT_RE" <<< "$LAST_ASSISTANT" 2>/dev/null)
-    HAS_DISSENT=${HAS_DISSENT:-0}
-    HAS_DEBATE=$((HAS_OWN_VERSION + HAS_DISSENT + HAS_RETRACT))
-    # 2026-12-20 BL-760 hook3b:沒動到 substantive home 時原本只出聲「Peer pass-through risk」(提醒、不擋),拿掉 ——
-    # 關鍵字找不到辯證字樣不代表 pass-through,沒改到正本也沒有交付物可查;動到正本的那一半照舊升 BLOCKER(M4-verify)。
-    if [ "$HAS_DEBATE" -eq 0 ]; then
-      # Sub-check: 同 turn 有 substantive edit + 無辯證 → BLOCKER
-      SUBSTANTIVE_EDIT_RE='(Edit|Write).*(packages/design-system/src|\.spec\.md|packages/design-system/ds-canonical/(rules|references|skills|hooks)|packages/governance/canonical)'
-      HAS_SUBSTANTIVE=$(grep -cE "$SUBSTANTIVE_EDIT_RE" <<< "$THIS_TURN_FULL" 2>/dev/null)
-      HAS_SUBSTANTIVE=${HAS_SUBSTANTIVE:-0}
-      if [ "$HAS_SUBSTANTIVE" -gt 0 ]; then
-        CRITICAL_PEER_VERIFY=1  # 升 BLOCKER:無辯證 + 動 substantive home = 違反「真辯論」紀律
-        WARNINGS="${WARNINGS}\n    🚨 BLOCKER 升級:本 turn 動 substantive home(spec/src/instructions/rules)且無辯證 marker → 違反「跟 peer 真辯論才 ship」紀律。立刻 inline 標 Layer C dissent OR 撤回 substantive edit。"
-      fi
-    fi
-
-    # ── Sub-check M31 Phase-A-first —— 2026-12-20 BL-760 hook3b 拿掉(只提醒、從沒擋過)──
-    # 原判式「這一回合沒有 Agent / Explore 派工、Grep + Read 少於 5 次」是代理量(M37):量不到 author 是不是先在別的回合
-    # 做完 Phase A,也不管這一次有沒有被要求 independent review(M31 Activation boundary)。改不準 → 照 hooks/README.md 第 5 條
-    # 拿掉偵測;規則與審查住 meta-patterns M31 Step 0 與 skills/deep-audit-cross-codex/references/phase-a-workflow.md。
-
-    # ── Sub-check: 產品／UI／UX SSOT 真取捨缺 exact target-bound decision；工程 remediation AUTO ──
-    # User 直接糾「設計決策的東西你應該要先問過我讓我決策吧?為什麼就直接開跑」(commit 698ff58)
-    # Shared instruction `# 稽核 canonical` Audit-vs-execute 分權:substantive meaning → STOP 提議。
-    # 設計決策(token 換 / hover behavior / spec L4 改寫 / state machine)= substantive。
-    # 2026-05-15 NO-SAMPLE detection 在這裡只提醒 —— 2026-12-20 BL-760 hook3b 拿掉:同一件事(--deep 稽核派工單含抽樣字樣)
-    # 在派工當下由 check_audit_sample_escape.sh(PreToolUse Agent,exit 2)擋下,結束前再提醒一次是重複,而且派工已經送出。
-
-    # Mechanical 偵測:peer reply read + Edit/Write production code(packages/design-system/src/)
-    # + canonical target-bound decision evidence 不通過 → BLOCKER。
-    # 2026-05-15 fix(per user「Hook false-positive 再犯」):
-    # 原 regex `(Edit|Write).*packages/design-system/src` 在 raw text 上掃 → 誤抓 sub-agent report
-    # 內含「Edit packages/design-system/src/...」file:line snippet 的描述文字。
-    # 升級:jq 直接掃 tool_use 結構,只算「tool_name in {Edit,Write,MultiEdit} AND
-    # tool_input.file_path startsWith packages/design-system/src/ AND NOT .stories.tsx/.test.ts/.spec.ts allowlist」。
-    EDIT_TARGET_CANDIDATES=$(jq -r '
-      select(.message.content) | .message.content[]? |
-      select(.type == "tool_use") |
-      select(.name == "Edit" or .name == "Write" or .name == "MultiEdit") |
-      [
-        .input.file_path?,
-        .input.path?,
-        (.input.changed_paths[]?),
-        (.input.edits[]? | (.file_path? // .path?))
-      ] | .[] | select(type == "string" and length > 0)
-    ' 2>/dev/null <<< "$THIS_TURN_FULL") \
-      || governance_hook_integrity_fail 'peer design target extraction failed'
-    PRODUCTION_TARGETS=""
-    while IFS= read -r candidate; do
-      [ -z "$candidate" ] && continue
-      case "$candidate" in
-        packages/design-system/src/*.tsx|packages/design-system/src/*.ts|packages/design-system/src/*.css|*/packages/design-system/src/*.tsx|*/packages/design-system/src/*.ts|*/packages/design-system/src/*.css)
-          case "$candidate" in
-            *.stories.tsx|*.test.*|*.spec.ts|*.anatomy.stories.tsx|*.principles.stories.tsx) ;;
-            *) PRODUCTION_TARGETS="${PRODUCTION_TARGETS}${PRODUCTION_TARGETS:+
-}${candidate}" ;;
-          esac
-          ;;
-      esac
-    done <<EOF
-$EDIT_TARGET_CANDIDATES
-EOF
-    if [ -n "$PRODUCTION_TARGETS" ]; then
-      # One canonical parser owns decision-domain, target-binding and precedence semantics.
-      # A peer retract can satisfy peer-verification discipline, but can never override user denial.
-      APPROVAL_HELPER="$HOOK_DIR/lib/approval-evidence.mjs"
-      if [ -L "$APPROVAL_HELPER" ] || [ ! -f "$APPROVAL_HELPER" ] || [ ! -r "$APPROVAL_HELPER" ]; then
-        governance_hook_integrity_fail 'peer design approval evidence helper is unavailable or unsafe'
-      fi
-      while IFS= read -r candidate; do
-        [ -z "$candidate" ] && continue
-        APPROVAL_EVIDENCE=$(node "$APPROVAL_HELPER" \
-          --transcript "$TRANSCRIPT_PATH" \
-          --target "$candidate" 2>/dev/null)
-        APPROVAL_RC=$?
-        case "$APPROVAL_RC" in 0|2) ;; *)
-          governance_hook_integrity_fail "peer design approval helper failed with rc=${APPROVAL_RC}"
-        esac
-        if ! jq -e '
-          type == "object"
-          and .schemaVersion == 1
-          and .kind == "latest-user-design-authorization"
-          and (.decision == "approved" or .decision == "blocked")
-          and (.decisionDomain == "engineering-remediation"
-            or .decisionDomain == "product-ui-ux"
-            or .decisionDomain == "unknown")
-          and (.target | type == "string" and length > 0)
-          and (.targetBinding == null or (.targetBinding | type == "string" and length > 0))
-          and (.reasonCode | type == "string" and test("^[A-Z][A-Z0-9_]*$"))
-          and (.latestUserMessageSha256 | type == "string" and test("^[0-9a-f]{64}$"))
-          and (.decisionMessageSha256 == null
-            or (.decisionMessageSha256 | type == "string" and test("^[0-9a-f]{64}$")))
-          and (.operationEvidenceSha256 | type == "string" and test("^[0-9a-f]{64}$"))
-        ' >/dev/null 2>&1 <<< "$APPROVAL_EVIDENCE"; then
-          governance_hook_integrity_fail 'peer design approval helper emitted an invalid contract'
-        fi
-        APPROVAL_REASON=$(jq -r '.reasonCode' <<< "$APPROVAL_EVIDENCE") \
-          || governance_hook_integrity_fail 'peer design approval reason extraction failed'
-        APPROVAL_DECISION=$(jq -r '.decision' <<< "$APPROVAL_EVIDENCE") \
-          || governance_hook_integrity_fail 'peer design approval decision extraction failed'
-        APPROVAL_DOMAIN=$(jq -r '.decisionDomain' <<< "$APPROVAL_EVIDENCE") \
-          || governance_hook_integrity_fail 'peer design approval domain extraction failed'
-        if [ "$APPROVAL_REASON" = "TRANSCRIPT_UNAVAILABLE_OR_INVALID" ]; then
-          governance_hook_integrity_fail 'peer design transcript could not be parsed by the evidence helper'
-        fi
-        if { [ "$APPROVAL_RC" -eq 0 ] && [ "$APPROVAL_DECISION" != "approved" ]; } \
-          || { [ "$APPROVAL_RC" -eq 2 ] && [ "$APPROVAL_DECISION" != "blocked" ]; }; then
-          governance_hook_integrity_fail 'peer design approval decision did not match helper exit status'
-        fi
-        if [ "$APPROVAL_DECISION" = "blocked" ]; then
-          PEER_DESIGN_TARGET="$candidate"
-          PEER_DESIGN_REASON="$APPROVAL_REASON"
-          PEER_DESIGN_DOMAIN="$APPROVAL_DOMAIN"
-          WARNINGS="${WARNINGS}\n  • Peer-design-decision-blocked:target=${candidate}, domain=${APPROVAL_DOMAIN}, reason=${APPROVAL_REASON}。工程修復不需 human approval；UI/UX 取捨只接受 exact target-bound decision，未知情況 fail closed。"
-          CRITICAL_PEER_DESIGN_NO_APPROVAL=1
-          break
-        fi
-      done <<EOF
-$(printf '%s\n' "$PRODUCTION_TARGETS" | sort -u)
-EOF
-    fi
-  fi
-fi
 
 # ── Mechanism 8: Provenance escalation(M36(a))—— 2026-12-20 BL-760 hook3b 退場,改由寫的當下自查 ──
 # 原本:回覆出現「user 拍板 / 你拍板 / 已拍板 / user 看過」且全文沒有「」引號 → 提醒「Provenance 升格」;引文以吧 / 嗎 / ? 結尾 → 提醒「引文語氣」。
@@ -1555,9 +1341,6 @@ fi
 # 因此同日「從 WARNING 升成 BLOCKER」那次 commit **並未實際生效**;該次的「機械收口」宣稱不成立,
 # 據實留檔以免再被當成已完成。
 NOTIFICATION_AVAILABLE=0
-case ",${GOVERNANCE_AVAILABLE_CAPABILITIES:-}," in
-  *,push-notification,*|*,PushNotification,*) NOTIFICATION_AVAILABLE=1 ;;
-esac
 [ "${GOVERNANCE_PUSH_NOTIFICATION_AVAILABLE:-0}" = "1" ] && NOTIFICATION_AVAILABLE=1
 # **能力也可以由觀察證明(2026-09-11 user:「我又沒收到推播了,你他媽到底何時才能永遠解決這個問題?」)**。
 # 原本只認環境變數 —— 而那個變數在實際的 Claude Code session 裡沒有被設,於是這道閘**全程靜音**,
@@ -1738,33 +1521,6 @@ PY
   fi
 fi
 
-# ── Mechanism 5: Peer transport discovery gap(2026-05-17 user-authorized)──
-# Registry 宣告 peer 的 local/global discovery markers。本 mechanism 偵測:本 turn 含 active peer
-# collaboration 意圖 AND 無任一 discovery marker trace AND 無撤回 → BLOCKER。
-if [ "$PEER_CONTEXT_PRESENT" = "1" ] && [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ] && [ "${LAST_USER_LINE:-0}" -gt 0 ]; then
-  THIS_TURN_RAW=$(tail -n +$((LAST_USER_LINE+1)) "$TRANSCRIPT_PATH" 2>/dev/null)
-  # Scope to assistant prose so commit messages, tool inputs, and historical citations do not
-  # trigger the gate. Active intent requires an action verb adjacent to the resolved peer id.
-  # 距離同 Mechanism 7:${U8C}{0,N}(N = 字數)+ LC_ALL=C(2026-11-21 E2-SIB;原本 .{0,N} 在正式環境只剩約三分之一)。
-  PEER_INTENT_RE="(跟|找|請|問|用)${U8C}{0,5}${PEER_PROVIDER}${U8C}{0,30}(討論|比稿|辯論|確認|propose|送 brief|exec|review|做|看)|(啟|跑|執行|觸發|invoke|run|start|trigger|execute|propose|action|will|may|going to)${U8C}{0,15}(${PEER_PROVIDER}[-_ ]?(collab|exec|review)|dual-track)|@${PEER_PROVIDER} (DISCUSS|IMPLEMENT)|(派|dispatch|invoke|send to|送 brief|發給|propose) ${PEER_PROVIDER}|${PEER_PROVIDER}${U8C}{0,10}(做|跑|review)"
-  PEER_INTENT=$(LC_ALL=C grep -ciE "$PEER_INTENT_RE" <<< "$LAST_ASSISTANT" 2>/dev/null)
-  PEER_INTENT=${PEER_INTENT:-0}
-  if [ "$PEER_INTENT" -gt 0 ]; then
-    HAS_DISCOVERY=$(grep -cE "$PEER_DISCOVERY_RE" <<< "$THIS_TURN_RAW" 2>/dev/null)
-    HAS_DISCOVERY=${HAS_DISCOVERY:-0}
-    # 2026-05-27 expanded NEGATIVE indicators(retrospective / documentation / canonical-describe contexts):
-    # 增加 markers that signal「描述 canonical / retrospective 紀念 anchor」not「啟 peer collab」。
-    # Per AI-self-audit-unreliable canonical:擴 negative-list 不 loosen positive,品質保留。
-    RETRACT_TRANSPORT_RE="(撤回 ${PEER_PROVIDER}|改用 cloud|Explore 替身|未走 Step 0\\.4|未跑 discovery|peer 通道斷|0 peer collab|沒要啟 peer|沒啟 peer|本 turn 純|純 git|純 verify|純文字|歷史 peer|cite previous|cite prior|引用 prior|描述 prior|無 peer (invocation|意圖|collab)|本 turn 無 peer|retrospective (anchor|reference|mention)|錨例|錨點|為例|是 supplementary|是 retrospective|documenting (canonical|skill)|skill 描述|skill 文檔|本輪 reply 提及.*是 retrospective|describing canonical|describe.*M31|M31.*真意|是 documentation|是 skill workflow 描述)"
-    HAS_RETRACT_TRANSPORT=$(grep -cE "$RETRACT_TRANSPORT_RE" <<< "$LAST_ASSISTANT" 2>/dev/null)
-    HAS_RETRACT_TRANSPORT=${HAS_RETRACT_TRANSPORT:-0}
-    if [ "$HAS_DISCOVERY" -eq 0 ] && [ "$HAS_RETRACT_TRANSPORT" -eq 0 ]; then
-      WARNINGS="${WARNINGS}\n  • Peer transport discovery 未跑(SKILL Step 0.4):本 turn 含 ${PEER_DISPLAY_NAME} collab 意圖但無 registry discovery marker。下輪先跑 discovery 確認 transport,禁憑印象選 cloud / Explore 替身。"
-      CRITICAL_PEER_TRANSPORT=1
-    fi
-  fi
-fi
-
 # ── Mechanism 3: Repeated-topic detector(session-scope, M13/M19 trigger)──
 #
 # Threshold rationale(對齊 ≥ 3 家世界級 governance system,M8 binding)─────
@@ -1875,6 +1631,7 @@ fi
 # 這份檔是功能狀態(WARN_STATE_DIR,見檔頭):讀寫都走 governance_runtime_file_path(拒 symlink / hard link / 非一般檔);
 # 解析要 python3,放在 GOVERNANCE_TOOL_PROBE_SIDE_CHANNEL=1 的子 shell —— 寫不成只少一筆提醒,不改本回合的判定。
 WARN_LOG=""
+WARN_REPEATED=0
 if [ -n "$WARN_STATE_DIR" ]; then
   WARN_LOG="$(GOVERNANCE_TOOL_PROBE_SIDE_CHANNEL=1
     export GOVERNANCE_TOOL_PROBE_SIDE_CHANNEL
@@ -1882,23 +1639,41 @@ if [ -n "$WARN_STATE_DIR" ]; then
 fi
 if [ -n "$WARN_LOG" ] && [ -f "$WARN_LOG" ]; then
   WARN_HASH=$(printf '%b' "$WARNINGS" | governance_hash_prefix)
-  RECENT_HASHES=$(tail -5 "$WARN_LOG" 2>/dev/null | \
-    jq -r '.warnings // empty' 2>/dev/null | \
-    while IFS= read -r w; do printf '%s' "$w" | governance_hash_prefix; done)
+  # 一筆提醒恆為多行:先各自編成一行再逐筆算雜湊,兩邊才是同一份內容(改前逐行算,永遠對不上)
+  RECENT_HASHES=$(tail -5 "$WARN_LOG" 2>/dev/null | jq -r '.warnings // empty | @base64' 2>/dev/null | \
+    while IFS= read -r w; do printf '%s' "$w" | jq -Rj '@base64d' | governance_hash_prefix; done)
   DEDUP_COUNT=$(grep -c "^${WARN_HASH}$" <<< "$RECENT_HASHES" 2>/dev/null)
   DEDUP_COUNT=${DEDUP_COUNT:-0}
-  if [ "$DEDUP_COUNT" -ge 5 ]; then
-    exit 0
-  fi
+  # 只略過「再寫一筆」;下面各個擋下出口照判(不能在這裡 exit)
+  [ "$DEDUP_COUNT" -ge 5 ] && WARN_REPEATED=1
 fi
 
 # 永遠 log warnings(下 turn 透過 inject_pending_self_audit 看到)。功能狀態:不看遙測開關(檔頭)。
-if [ -n "$WARN_STATE_DIR" ]; then
+if [ -n "$WARN_STATE_DIR" ] && [ "$WARN_REPEATED" = 0 ]; then
   governance_append_enforcement_record self-audit-warnings.jsonl \
     "$(printf '{"ts":"%s","warnings":%s}' \
       "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
       "$(printf '%b' "$WARNINGS" | jq -Rs .)")" || true
 fi
+
+# 同一段話最多擋幾次(M1 / M8b / M10 / M10b / M6 / M7 / M7c 共用):次數記在這次對話自己的檔(功能狀態,不看遙測開關)。
+# 以前記在遙測檔,正式預設不寫,各段註解寫的上限從沒生效 —— 同一段話每次都擋(D-16)。
+# 鍵 = 代號 + 本回合起點 + 那段話末 200 字的雜湊:下一回合再講同一句照擋。讀不到對話代號或檔 → 照擋,不當成擋過。
+stop_block_allowed() { # <id> <text> <最多擋幾次>;0 = 可以擋(並記一次),1 = 已到上限
+  local text="$2" key name file prior
+  [ -n "$SESSION_ID" ] && [ -n "$WARN_STATE_DIR" ] || return 0
+  key="$1 ${LAST_USER_LINE:-0} $(printf '%s' "${text: -200}" | governance_hash_prefix)"
+  name="stop-blocked-$(printf '%s' "$SESSION_ID" | governance_hash_prefix).txt"
+  file="$(GOVERNANCE_TOOL_PROBE_SIDE_CHANNEL=1
+    export GOVERNANCE_TOOL_PROBE_SIDE_CHANNEL
+    governance_runtime_file_path "$name" "$WARN_STATE_DIR" 2>/dev/null)" || return 0
+  prior=0
+  [ -f "$file" ] && prior=$(grep -cxF -- "$key" "$file" 2>/dev/null)
+  case "$prior" in (''|*[!0-9]*) prior=0 ;; esac
+  [ "$prior" -lt "$3" ] || return 1
+  governance_append_enforcement_record "$name" "$key" || true
+  return 0
+}
 
 # ── BLOCKER upgrade(2026-04-30):Mechanism 1 claim-verify gap 升 block ──
 # Neutral Stop decision 經 adapter 轉為當前 provider native contract,強制 turn
@@ -1908,14 +1683,7 @@ fi
 # 防 infinite loop:同一 claim hash 已 block 過 1 次 → 該 turn 不再 block(降 warn)。
 # 假設同一 claim hash:assistant text 末 200 char 的 sha256 prefix。
 if [ "${CRITICAL_CLAIM_VERIFY:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
-  CLAIM_HASH=$(printf '%s' "${LAST_ASSISTANT: -200}" | governance_hash_prefix)
-  LAST_BLOCKED_FILE="$STATE_DIR/.last-blocked-claim.txt"
-  LAST_BLOCKED=""
-  [ "$STATE_WRITES" = "1" ] && [ -f "$LAST_BLOCKED_FILE" ] && LAST_BLOCKED=$(cat "$LAST_BLOCKED_FILE" 2>/dev/null || echo "")
-
-  if [ "$CLAIM_HASH" != "$LAST_BLOCKED" ]; then
-    # 第一次 block,記 hash 防 loop
-    [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$CLAIM_HASH" > "$LAST_BLOCKED_FILE" 2>/dev/null || true; }
+  if stop_block_allowed M1 "$LAST_ASSISTANT" 1; then
     REASON=$(printf '%s' \
       "🚨 CLAIM-VERIFY GAP BLOCKER:你 claim「verified / done / 完成」但本 turn 沒跑任何真驗證(型別 / 測試 / 閘 / 稽核 / 視覺)。立刻 (a) 跑對應驗證(型別證明 = npm run build:lib;本 repo 的 tsc -b 不檢查 DS 原始碼,不算),OR (b) 在本 turn 明確撤回 claim(打「撤回 claim」/「未驗證」)。否則 turn 不結束。" \
       "本機制 = M20 100+ 次 failure mode 升 BLOCKER(原 silent inject → block)。")
@@ -1924,15 +1692,10 @@ if [ "${CRITICAL_CLAIM_VERIFY:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
 fi
 
 # ── BLOCKER for Mechanism 10 自鎖後把動作推給 user(M36(b),2026-09-19)──
-# 升級邏輯同 M1/M4:第一次 block 阻 turn,同 hash 降 warn 防 loop。
+# 升級邏輯同 M1:第一次 block 阻 turn,同 hash 降 warn 防 loop。
 # 2026-12-14(BL-515):傳訊被拒沒換管道(CRITICAL_PEER_RELAY)走同一個出口與同一個 id;兩者同時成立時理由前後接起來。
 if { [ "${CRITICAL_SELF_LOCK_HANDOFF:-0}" = "1" ] || [ "${CRITICAL_PEER_RELAY:-0}" = "1" ]; } && [ -n "$HANDOFF_SOURCE" ]; then
-  LOCK_HASH=$(printf '%s' "${HANDOFF_SOURCE: -200}" | governance_hash_prefix)
-  LAST_BLOCKED_LOCK_FILE="$STATE_DIR/.last-blocked-self-lock.txt"
-  LAST_BLOCKED_LOCK=""
-  [ "$STATE_WRITES" = "1" ] && [ -f "$LAST_BLOCKED_LOCK_FILE" ] && LAST_BLOCKED_LOCK=$(cat "$LAST_BLOCKED_LOCK_FILE" 2>/dev/null || echo "")
-  if [ "$LOCK_HASH" != "$LAST_BLOCKED_LOCK" ]; then
-    [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$LOCK_HASH" > "$LAST_BLOCKED_LOCK_FILE" 2>/dev/null || true; }
+  if stop_block_allowed M10 "$HANDOFF_SOURCE" 1; then
     SELF_LOCK_LEAD="本輪(交辦 '!' 指令或叫 user 在對話框貼上的,含上一輪)有工具被擋,而你在回覆、推播或提問選項裡請 user 自己跑指令。"
     [ "${SELF_LOCK_DIRECT:-0}" = "1" ] && SELF_LOCK_LEAD="你在回覆、推播或提問選項裡把 git / npm / node / sh 指令交給 user 在自己的終端機或 '!' 跑 —— 不論本輪有沒有工具被擋,寫了 scope id 或「登入」字樣也不算豁免;唯一豁免是交出去的每一條都是互動登入 / 授權(gh auth login / gh auth refresh / npm login / npm adduser / gcloud auth login / claude 的 /login);請 user 把接手訊息貼進新 session 不算。user 要做的只有產品／UI／UX 真取捨、視覺基準「可以改」、發版同意與真 human-only(登入 / 付費 / 帳號權限);被平台鎖住的路徑先查 governance/memory/reference_auto_mode_sandbox_boundaries.md 第一節的等價做法(例:主資料夾切分支 / 同步 main 用兩樹更新自己做、被鎖的檔 skip-worktree;平台鎖住寫不進的 provider view 缺檔 → 報缺哪些與正本位置 packages/design-system/ds-canonical/<類>/<名稱>,不交指令 —— 與 session_start_governance_check.sh Check 13 / 14 同一個說法,BL-282)。"
     REASON=""
@@ -1946,12 +1709,7 @@ fi
 
 # ── BLOCKER for Mechanism 10b 分類器擋下卻沒講(2026-11-18)── 升級邏輯同 M10:第一次擋,同 hash 降 warn 防 loop。
 if [ "${CRITICAL_CLASSIFIER_SILENT:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
-  SILENT_HASH=$(printf '%s' "${LAST_ASSISTANT: -200}" | governance_hash_prefix)
-  LAST_BLOCKED_SILENT_FILE="$STATE_DIR/.last-blocked-classifier-silent.txt"
-  LAST_BLOCKED_SILENT=""
-  [ "$STATE_WRITES" = "1" ] && [ -f "$LAST_BLOCKED_SILENT_FILE" ] && LAST_BLOCKED_SILENT=$(cat "$LAST_BLOCKED_SILENT_FILE" 2>/dev/null || echo "")
-  if [ "$SILENT_HASH" != "$LAST_BLOCKED_SILENT" ]; then
-    [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$SILENT_HASH" > "$LAST_BLOCKED_SILENT_FILE" 2>/dev/null || true; }
+  if stop_block_allowed M10b "$LAST_ASSISTANT" 1; then
     governance_stop_block M10b "🚨 CLASSIFIER-SILENT BLOCKER(governance/memory/reference_auto_mode_sandbox_boundaries.md 第四節第 4 條「分類器擋下 = 停在該處並回報」):本 turn 有動作被 auto mode 分類器擋下,但回覆沒有交代。在回覆寫明:哪一個動作被擋、分類器給的理由、這件事因此停在哪裡;不換工具或寫法重做同一件事、不下一 turn 再試,也不把指令交給 user 去跑。"
   fi
 fi
@@ -1985,12 +1743,7 @@ fi
 
 # ── BLOCKER for Mechanism 8b 引原話當限制理由卻沒寫原題(2026-11-15)── 升級邏輯同 M10。
 if [ "${CRITICAL_QUOTE_SCOPE:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
-  QUOTE_HASH=$(printf '%s' "${LAST_ASSISTANT: -200}" | governance_hash_prefix)
-  LAST_BLOCKED_QUOTE_FILE="$STATE_DIR/.last-blocked-quote-scope.txt"
-  LAST_BLOCKED_QUOTE=""
-  [ "$STATE_WRITES" = "1" ] && [ -f "$LAST_BLOCKED_QUOTE_FILE" ] && LAST_BLOCKED_QUOTE=$(cat "$LAST_BLOCKED_QUOTE_FILE" 2>/dev/null || echo "")
-  if [ "$QUOTE_HASH" != "$LAST_BLOCKED_QUOTE" ]; then
-    [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$QUOTE_HASH" > "$LAST_BLOCKED_QUOTE_FILE" 2>/dev/null || true; }
+  if stop_block_allowed M8b "$LAST_ASSISTANT" 1; then
     governance_stop_block M8b "🚨 QUOTE-SCOPE BLOCKER(M36a / feedback_propose_discipline.md Sub-rule 8):你拿 user 原話當不動 / 撤回 / 擱置的理由,補一行「原題:<那句原話回答的是哪一題>」,範圍只取字面最窄讀法(「不要改壞 X」≠「不要改 X」),原題撐不住這個限制就照規格做。"
   fi
 fi
@@ -2012,54 +1765,12 @@ if [ "${CRITICAL_QUOTA_SCOPE:-0}" = "1" ]; then
   fi
 fi
 
-# ── BLOCKER for Mechanism 4 peer-design-no-approval(2026-05-09 user-authorized + escalated)──
-if [ "${CRITICAL_PEER_DESIGN_NO_APPROVAL:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
-  DESIGN_HASH=$(printf '%s' "${LAST_ASSISTANT: -200}" | governance_hash_prefix)
-  LAST_BLOCKED_DESIGN_FILE="$STATE_DIR/.last-blocked-design.txt"
-  LAST_BLOCKED_DESIGN=""
-  [ "$STATE_WRITES" = "1" ] && [ -f "$LAST_BLOCKED_DESIGN_FILE" ] && LAST_BLOCKED_DESIGN=$(cat "$LAST_BLOCKED_DESIGN_FILE" 2>/dev/null || echo "")
-  if [ "$DESIGN_HASH" != "$LAST_BLOCKED_DESIGN" ]; then
-    [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$DESIGN_HASH" > "$LAST_BLOCKED_DESIGN_FILE" 2>/dev/null || true; }
-    REASON=$(printf '%s' \
-      "🚨 PEER-DESIGN-DECISION BLOCKER(M4 sub-check):本 turn 讀 ${PEER_DISPLAY_NAME} reply 並修改 ${PEER_DESIGN_TARGET:-packages/design-system/src}; canonical evidence domain=${PEER_DESIGN_DOMAIN:-unknown}, reason=${PEER_DESIGN_REASON:-UNKNOWN_POTENTIAL_UI_UX_DECISION}。工程 bug/refactor/test/governance/infra remediation 不需 human approval；真正 UI/UX SSOT 取捨需 exact target-bound decision，未知情況 fail closed。否則 turn 不結束。" \
-      "本機制 = workflow violation 升級為 mechanical BLOCKER(2026-05-09 user-authorized,起因 commit 698ff58 v15.16 ship 沒拍板)。")
-    governance_stop_block M4-design "$REASON"
-  fi
-fi
-
-# ── BLOCKER for Mechanism 4 peer-verify gap(2026-05-09 user-authorized)──
-# 升級邏輯同 Mechanism 1:第一次 block 阻 turn,降 warn for 同 hash 防 loop
-if [ "${CRITICAL_PEER_VERIFY:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
-  PEER_HASH=$(printf '%s' "${LAST_ASSISTANT: -200}" | governance_hash_prefix)
-  LAST_BLOCKED_PEER_FILE="$STATE_DIR/.last-blocked-peer-${PEER_PROVIDER}.txt"
-  LAST_BLOCKED_PEER=""
-  [ "$STATE_WRITES" = "1" ] && [ -f "$LAST_BLOCKED_PEER_FILE" ] && LAST_BLOCKED_PEER=$(cat "$LAST_BLOCKED_PEER_FILE" 2>/dev/null || echo "")
-
-  if [ "$PEER_HASH" != "$LAST_BLOCKED_PEER" ]; then
-    [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$PEER_HASH" > "$LAST_BLOCKED_PEER_FILE" 2>/dev/null || true; }
-    REASON=$(printf '%s' \
-      "🚨 PEER-VERIFY GAP BLOCKER(M4):本 turn 讀 ${PEER_DISPLAY_NAME} reply 但無走 Step 4.5(grep cite verify)/ 4.6(regression scan)/ 5(own-version 比稿)。立刻(a) grep 對 peer 引用 file:line verify,OR(b) 跑 tsc / hook tests regression,OR(c) 明寫「撤回採納 peer」/「未採納」。否則 turn 不結束。" \
-      "本機制 = dual-track markdown rule 升 mechanical BLOCKER(2026-05-09 user-authorized)。")
-    governance_stop_block M4-verify "$REASON"
-  fi
-fi
-
 # ── BLOCKER for Mechanism 6 PushNotification gap(2026-09-06 user-authorized)──
-# 升級邏輯同 M1/M4/M5:第一次 block 阻 turn,同 hash 降 warn 防 loop。
+# 升級邏輯同 M1:第一次 block 阻 turn,同 hash 降 warn 防 loop。
 if [ "${CRITICAL_PUSH_GAP:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
-  PUSH_HASH=$(printf '%s' "${LAST_ASSISTANT: -200}" | governance_hash_prefix)
-  LAST_BLOCKED_PUSH_FILE="$STATE_DIR/.last-blocked-push.txt"
-  PUSH_STREAK_FILE="$STATE_DIR/.blocked-push-streak.txt"
-  LAST_BLOCKED_PUSH=""
-  PUSH_STREAK=0
-  [ "$STATE_WRITES" = "1" ] && [ -f "$LAST_BLOCKED_PUSH_FILE" ] && LAST_BLOCKED_PUSH=$(cat "$LAST_BLOCKED_PUSH_FILE" 2>/dev/null || echo "")
-  [ "$STATE_WRITES" = "1" ] && [ -f "$PUSH_STREAK_FILE" ] && PUSH_STREAK=$(cat "$PUSH_STREAK_FILE" 2>/dev/null || echo 0)
-  case "$PUSH_STREAK" in (*[!0-9]*|'') PUSH_STREAK=0 ;; esac
   # 2026-09-10:同 hash 就降 warn 的舊規則等於「回覆改一個字就能逃掉」——實測今天連續五小時零 call。
-  # 改成:同一段回覆最多擋 3 次(改寫也照擋),第 4 次才降 warn 防死鎖。真的 call 過就整個重置。
-  if [ "$PUSH_HASH" != "$LAST_BLOCKED_PUSH" ] || [ "$PUSH_STREAK" -lt 3 ]; then
-    if [ "$PUSH_HASH" = "$LAST_BLOCKED_PUSH" ]; then PUSH_STREAK=$((PUSH_STREAK + 1)); else PUSH_STREAK=1; fi
-    [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$PUSH_HASH" > "$LAST_BLOCKED_PUSH_FILE" 2>/dev/null || true; echo "$PUSH_STREAK" > "$PUSH_STREAK_FILE" 2>/dev/null || true; }
+  # 改成:同一段回覆最多擋 3 次(改寫也照擋),第 4 次才降 warn 防死鎖。
+  if stop_block_allowed M6 "$LAST_ASSISTANT" 3; then
     REASON=$(printf '%s' \
       "🚨 PUSH-NOTIFICATION BLOCKER(M6):本 turn 是 substantive output 但沒有 PushNotification tool call trace。" \
       "工作流程規範(memory/feedback_push_always_call.md):registered runtime 具 push-notification capability 時,substantive turn 結尾**必 call**。" \
@@ -2069,29 +1780,9 @@ if [ "${CRITICAL_PUSH_GAP:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
   fi
 fi
 
-# ── BLOCKER for Mechanism 5 peer-transport-discovery(2026-05-17 user-authorized)──
-if [ "${CRITICAL_PEER_TRANSPORT:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
-  TRANSPORT_HASH=$(printf '%s' "${LAST_ASSISTANT: -200}" | governance_hash_prefix)
-  LAST_BLOCKED_TRANSPORT_FILE="$STATE_DIR/.last-blocked-transport.txt"
-  LAST_BLOCKED_TRANSPORT=""
-  [ "$STATE_WRITES" = "1" ] && [ -f "$LAST_BLOCKED_TRANSPORT_FILE" ] && LAST_BLOCKED_TRANSPORT=$(cat "$LAST_BLOCKED_TRANSPORT_FILE" 2>/dev/null || echo "")
-  if [ "$TRANSPORT_HASH" != "$LAST_BLOCKED_TRANSPORT" ]; then
-    [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$TRANSPORT_HASH" > "$LAST_BLOCKED_TRANSPORT_FILE" 2>/dev/null || true; }
-    REASON=$(printf '%s' \
-      "🚨 PEER-TRANSPORT-DISCOVERY BLOCKER(M5):本 turn 含 ${PEER_DISPLAY_NAME} collab 意圖但無 registry discovery marker trace。SKILL Step 0.4 強制 local/global discovery 在啟 peer 前。立刻 (a) 驗證 registered peer CLI ${PEER_CLI},OR (b) 明寫「撤回 peer / 改用 cloud / Explore 替身」+ 解釋為何不走 local。否則 turn 不結束。" \
-      "本機制 = 防 2026-05-17 失憶 anti-pattern(嘗試 sudo install / 繞 M28 direct-main 或未授權 merge / Explore 替身),user-authorized markdown SKILL.md L42-58 升 mechanical BLOCKER。")
-    governance_stop_block M5 "$REASON"
-  fi
-fi
-
 # ── BLOCKER for Mechanism 7 completeness-claim-without-scan(2026-06-03 user-authorized)──
 if [ "${CRITICAL_COMPLETENESS:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
-  COMPLETE_HASH=$(printf '%s' "${LAST_ASSISTANT: -200}" | governance_hash_prefix)
-  LAST_BLOCKED_COMPLETE_FILE="$STATE_DIR/.last-blocked-completeness.txt"
-  LAST_BLOCKED_COMPLETE=""
-  [ "$STATE_WRITES" = "1" ] && [ -f "$LAST_BLOCKED_COMPLETE_FILE" ] && LAST_BLOCKED_COMPLETE=$(cat "$LAST_BLOCKED_COMPLETE_FILE" 2>/dev/null || echo "")
-  if [ "$COMPLETE_HASH" != "$LAST_BLOCKED_COMPLETE" ]; then
-    [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$COMPLETE_HASH" > "$LAST_BLOCKED_COMPLETE_FILE" 2>/dev/null || true; }
+  if stop_block_allowed M7 "$LAST_ASSISTANT" 1; then
     REASON=$(printf '%s' \
       "🚨 COMPLETENESS-CLAIM-WITHOUT-SCAN BLOCKER(M7,2026-06-03 user-authorized):你宣告「全做完/全部完成」+ 本 turn 實質多檔改動,但無「全庫掃描」證據。per self-verify.md Pre-final + M10「改一處看三處」+ mindset #6:宣告全做完前必先自己跑 (1) DS-wide stale-ref grep(對你改的東西掃連帶 reference)(2) claim-verify 表(每『done』對應證據)。立刻補跑 OR 把『全做完』改成『核心做完,完整性掃描待跑』。否則 turn 不結束。" \
       "本機制起因:重複 failure — user 每次問『真的全做完?』我才補掃出 loose end(CF model 漏 3 ref / iceberg)。觸發器改成『宣告完成』本身,非 user pushback。")
@@ -2101,12 +1792,7 @@ fi
 
 # ── BLOCKER for Mechanism 7c deep-audit coverage(2026-07-12 user-authorized)──
 if [ "${CRITICAL_DEEPAUDIT_COVERAGE:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
-  DACOV_HASH=$(printf '%s' "${LAST_ASSISTANT: -200}" | governance_hash_prefix)
-  LAST_BLOCKED_DACOV_FILE="$STATE_DIR/.last-blocked-deepaudit-coverage.txt"
-  LAST_BLOCKED_DACOV=""
-  [ "$STATE_WRITES" = "1" ] && [ -f "$LAST_BLOCKED_DACOV_FILE" ] && LAST_BLOCKED_DACOV=$(cat "$LAST_BLOCKED_DACOV_FILE" 2>/dev/null || echo "")
-  if [ "$DACOV_HASH" != "$LAST_BLOCKED_DACOV" ]; then
-    [ "$STATE_WRITES" = "1" ] && { mkdir -p "$STATE_DIR" 2>/dev/null; echo "$DACOV_HASH" > "$LAST_BLOCKED_DACOV_FILE" 2>/dev/null || true; }
+  if stop_block_allowed M7c "$LAST_ASSISTANT" 1; then
     COVERAGE_OUTPUT=$(run_deep_audit_coverage_verify 2>/dev/null || true)
     GAPLINE=$(awk '/個 dim-證據缺口/ && !found { print; found=1 }' <<< "$COVERAGE_OUTPUT")
     REASON=$(printf '%s' \
