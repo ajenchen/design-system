@@ -163,12 +163,12 @@ disabled 元件內的所有子元素必須呈現 disabled 狀態:
 
 ### 兩種 disabled 策略:何時用哪個
 
-系統有**兩種** disabled 視覺處理方式,判準是「**顏色是否是 semantic state 的主視覺載體**」:
+系統有**兩種** disabled 視覺處理方式,判準是「**顏色是否是 semantic state 的主視覺載體**」(內容自己帶顏色、換不了 token 的也算,例:頭像的照片)。**這節是唯一住處**,`../opacity/opacity.spec.md` 與各元件規格只寫自己屬於哪一派:
 
 | 策略 | 何時用 | 消費者 | 做法 |
 |---|---|---|---|
 | **灰階 token swap** | State 由形狀 / 位置 / icon / 文字 等**非顏色載體**承載,顏色只是美學 | Button、Checkbox、Input、Slider、Tag | 每個元素換到 disabled 對應的灰階 token(`bg-disabled` / `text-fg-disabled` / `bg-border` 等) |
-| **`opacity-disabled`** | State **主要靠顏色區分**(殘餘線索如 thumb 位移 / 小 icon 在灰階低對比下太弱),灰階化會使 state 辨識大幅下降 | **Switch** | Root 層套 `opacity-disabled`,保留原有顏色身分,透過透明度均勻降級 |
+| **`opacity-disabled`** | State **主要靠顏色區分**(殘餘線索如 thumb 位移 / 小 icon 在灰階低對比下太弱),灰階化會使 state 辨識大幅下降;或內容自己帶顏色,沒有 token 可換 | **Switch**、Rating(實心與空心星同形狀)、Avatar(照片) | Root 層套 `opacity-disabled`,保留原有顏色身分,透過透明度均勻降級 |
 
 **具體判準(寫新元件時問自己)**:
 1. 在 disabled 狀態下,使用者需要辨識的 state 資訊是什麼?
@@ -921,7 +921,7 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 </div>
 ```
 
-自己寫的元件何時換色、何時整塊套 `opacity-disabled`,唯一住處是 `../opacity/opacity.spec.md`「何時用 opacity vs token swap」(多層結構換色;結構簡單、子元素多的整塊套透明度,例 Avatar、Switch thumb、Rating);這裡只補第三方元件這一種場景。
+自己寫的元件何時換色、何時整塊套 `opacity-disabled`,唯一住處是上面「兩種 disabled 策略:何時用哪個」;這裡只補第三方元件這一種場景。
 
 ## shadcn Compat Aliases(已清除,2026-04-18)([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/app/globals.css#L101-L118))
 

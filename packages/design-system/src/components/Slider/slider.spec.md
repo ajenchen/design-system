@@ -46,7 +46,7 @@ benchmark:
 - **「感受性」連續值**:亮度 / 音量 / 縮放 / 透明度
 - **範圍選取**:價格區間、日期區間、分數區間
 - **使用者在意「相對位置」勝過「精確數字」**:粗略調整 > 精確輸入
-- **搭配顯示值**:thumb 旁標籤或同步 NumberInput 讓使用者掌握精確數字
+- **搭配顯示值**:旁邊放同步的 NumberInput 或數值文字讓使用者掌握精確數字
 
 ## 何時不用
 
@@ -66,7 +66,7 @@ benchmark:
 
 **track / thumb 是單一視覺規格**(track 4px、thumb 16px、邊框 2px,皆不隨 `size` 變):thumb 是位置指示器，必須夠大才容易捕捉；等比縮小會直接降低命中率。因此 `size` 只調整容器與 Field 的對齊高度，thumb / track 保留同一操作量體。
 
-`size?: 'sm' | 'md' | 'lg'`(預設 `md`)**只控 root 容器外高 `h-field-*`**,內部視覺 `flex items-center` 垂直置中——Slider 丟進 `Field` 與 Input / Select / NumberInput 並排時對齊 field-height tier(否則一排 sm field 混一個 md 高 slider,rhythm 會崩),同時保持「一種尺寸,任何 context 長得都一樣」;API 與其他 field 元件一致(都有 `size`),消費者不需特別記「Slider 沒有 size」。focus 走全域外描邊(元件不寫 `outline-none`;理由見「States」表下方「Focus 為什麼不用邊框換階」)。
+`size?: 'sm' | 'md' | 'lg'`(預設 `md`)**只控 root 容器外高 `h-field-*`**,內部視覺 `flex items-center` 垂直置中——Slider 丟進 `Field` 與 Input / Select / NumberInput 並排時對齊 field-height tier(否則一排 sm field 混一個 md 高 slider,rhythm 會崩),同時保持「一種尺寸,任何 context 長得都一樣」;API 與其他 field 元件一致(都有 `size`),消費者不需特別記「Slider 沒有 size」。
 
 ---
 
@@ -110,7 +110,7 @@ Range 填滿色和 Thumb border 色**永遠是同一個 token**:
 
 ### 為什麼 hover / active 用陰影不用色變
 
-Slider 不是 button——它是「當前位置指示器」,底色不該動(動了會暗示是另一個狀態);「不用色變」指 thumb 底色與 range 填色;thumb border 仍有同色相變化:hover / focus 升 hover 階(淺一階 lift)、按壓拖曳深至 `primary-active`(見視覺規格表;2026-07-06 兩處修正原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。陰影只提供深度與拖曳回饋，對齊 `elevation.spec.md` 的 `--elevation-100` / `--elevation-200`，不改寫數值 state 的色彩。
+Slider 不是 button——它是「當前位置指示器」,底色不該動(動了會暗示是另一個狀態);「不用色變」指 thumb 底色與 range 填色;thumb border 仍有同色相變化:hover 升 hover 階(淺一階 lift;鍵盤聚焦不換邊框色,畫外描邊)、按壓拖曳深至 `primary-active`(見視覺規格表;2026-07-06 兩處修正原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。陰影只提供深度與拖曳回饋，對齊 `elevation.spec.md` 的 `--elevation-100` / `--elevation-200`，不改寫數值 state 的色彩。
 
 ---
 
@@ -186,20 +186,7 @@ Slider 不是 button——它是「當前位置指示器」,底色不該動(動�
 
 ## Disabled 策略
 
-**Slider 用灰階不用 opacity**。這是系統內重要的判準,反覆確認後的結論——系統有兩個 disabled 處理派別,Slider 屬於**灰階派**(跟 Button / Checkbox 同家族)。判準比「多色彩 vs 單色彩」更精準,是:
-
-### 判準:**顏色是否是 semantic state 的主載體?**
-
-| 元件 | 顏色的角色 | State 載體 | Disabled 策略 |
-|---|---|---|---|
-| **Switch** | `bg-primary` vs `bg-border` 是 on/off 的**最強視覺差異**(thumb 位移與 check icon 只是弱輔助線索,灰階低對比下難辨——見 switch.spec.md「Disabled 用 opacity」)| **顏色是 state 主載體** | **`opacity-disabled`** — 必須保留色彩身分,否則灰階後狀態區辨大幅下降 |
-| **Checkbox** | 勾了有 checkmark,沒勾沒 checkmark——**形狀**決定 state,顏色只是美學 | **形狀(checkmark)** | **灰階 swap**(`bg-disabled`)— 灰色框裡的 checkmark 仍清楚可辨 |
-| **Button** | Primary 色是互動色(外觀),不是 state | — | **灰階 swap** |
-| **Slider** | Range 藍色是「已選長度」的美學視覺,**位置 + 長度是 state**,顏色只是裝飾 | **位置(thumb)+ 長度(range 佔比)** | **灰階 swap** — 灰色 range 跟灰色 thumb 的位置/長度仍然完全可辨 |
-
-### 論證摘要
-
-Disabled slider 要傳達的兩件事——thumb 位置、range 長度——**完全不依賴顏色**(灰階後 x 座標與填滿佔比一模一樣),失去藍色零資訊損失,故走灰階派(同 Checkbox:state 由形狀 / 位置承載、顏色是裝飾)。Switch 是唯一 opacity 特例:on/off 的主載體是顏色(thumb 位移 / check icon 只是弱輔助線索),灰階會讓兩態近乎無法區分——此 rationale 不適用 Slider。
+**Slider 用灰階不用 opacity**(判準與各元件屬哪一派的唯一住處:`../../tokens/color/color.spec.md`「兩種 disabled 策略:何時用哪個」)。Disabled slider 要傳達的兩件事——thumb 位置、range 長度——**完全不依賴顏色**(灰階後 x 座標與填滿佔比一模一樣),失去藍色零資訊損失。
 
 ### 為什麼不直接套 opacity
 
@@ -228,7 +215,7 @@ Slider 無獨立 `readOnly` prop;但在 `<Field mode="readonly">` 內(2026-06-12
 ## 鍵盤操作(Radix 原生,免手工)
 
 - **Left / Right Arrow**:- / + `step`
-- **Up / Down Arrow**:+ / - `step`(vertical-inverted 時相反)
+- **Up / Down Arrow**:+ / - `step`
 - **PageUp / PageDown**:± `step × 10`(Radix 預設)
 - **Home / End**:跳到 `min` / `max`
 - **Tab**:在多個 thumb 間切換焦點(range mode)
@@ -250,7 +237,7 @@ Slider 無獨立 `readOnly` prop;但在 `<Field mode="readonly">` 內(2026-06-12
 ✅ **Do**
 - 用 Slider 選「連續」或「密集離散」的數值
 - Range mode 用於範圍選取(價格、日期、分數)
-- 搭配顯示值(thumb tooltip 或旁邊的 NumberInput 同步)讓使用者知道精確數字
+- 搭配顯示值(旁邊放同步的 NumberInput 或數值文字)讓使用者知道精確數字
 - 用 Field 包裝時把 `size` 寫在 Field 上,Slider 跟著走(不必在 Slider 上重寫一次)
 
 ❌ **Don't**
@@ -291,7 +278,7 @@ Inspector 提供 `min` / `max` / `step` / `defaultValue` × `size` 即時調整(
 
 **Keyboard 行為**:完整鍵盤對照見上方「鍵盤操作(Radix 原生,免手工)」節,不重複列。
 
-**Focus**:Radix primitive 自管 focus / restoration;thumb 鍵盤聚焦走全域外描邊(`styles/base.css` `:focus-visible`,往外 2px `--ring`),元件不寫 `outline-none`、不寫 `focus-visible:border-*`(理由見「States」表下方「Focus 為什麼不用邊框換階」)。
+**Focus**:Radix primitive 自管 focus / restoration;thumb 鍵盤聚焦的外描邊見「States」表與其下「Focus 為什麼不用邊框換階」。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 

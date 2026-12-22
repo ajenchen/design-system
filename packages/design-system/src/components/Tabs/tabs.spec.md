@@ -181,7 +181,7 @@ menu = **scroll 模式 + 額外的 ⌄ quick-jump navigator**(show-all navigator
 
 ### 讀屏名稱(`labels`,2026-11-29)
 
-⌄ 與左右箭頭的讀屏名稱可換:`TabsList labels` → I18nProvider `tabs.scrollLeft` / `tabs.scrollRight` → 預設「向左捲動」/「向右捲動」;⌄ 的 `overflowMenu(count)` 帶數字,是函式,同一條路(I18nProvider `tabs.overflowMenu`,2026-12-01 起收函式;預設「頁籤選單(共 N 個)」)。取值順序同 `../../lib/i18n/README.md`「Fallback chain」;ChipGroup 同一份形狀(`../Chip/chip.spec.md`)。閘:`scripts/tools/i18n-labels-override-invariant.mjs`(TB 段)。
+⌄ 與左右箭頭的讀屏名稱可換(`TabsList labels`),I18nProvider key = `tabs.*`,⌄ 預設「頁籤選單(共 N 個)」;形狀、取值順序、箭頭預設字見 `../../patterns/horizontal-overflow/horizontal-overflow.spec.md`「元件」的「讀屏名稱換字」。閘:`scripts/tools/i18n-labels-override-invariant.mjs`(TB 段)。
 
 ### 跨元件共用
 
@@ -324,7 +324,7 @@ Tabs 常與容器 header 的底邊 border 合併——**視覺上只有一條線
 
 Size 建議:overlay / chrome header 內用 `sm`(32/40)— 對應 close X 也是 sm,視覺一致;**獨立取代 chrome header** 的 page-level workspace tabs 用 `lg`(48/56,= chrome-header-height)。
 
-**間距 ownership**:tabsSlot 模式下 `TabsContent` 放 `DialogBody`/`SheetBody`/`SurfaceBody`(自帶 `pt-/py-tight`)內時**必 `className="mt-0"`** — body 已擁有 header→content gap,TabsContent 預設 `mt-tight` 會雙重(md 24 / lg 32,2026-07-01 user 抓)。詳「TabsContent 與 TabsList 間距」段;hook `check_tabs_content_chrome_body_double_gap.sh` 強制。
+**間距 ownership**:tabsSlot 模式下 `TabsContent` 放 `DialogBody`/`SheetBody`/`SurfaceBody`(自帶 `pt-/py-tight`)內時**必 `className="mt-0"`**,理由見「TabsContent 與 TabsList 間距」段(2026-07-01 user 抓到);hook `check_tabs_content_chrome_body_double_gap.sh` 強制。
 
 ---
 

@@ -47,6 +47,8 @@ RadioGroup 是**互斥單選且全選項可見**的表單控件——從 2-5 個
 
 **與 Select 的分界詳見 `../Select/select.spec.md` 的「與 RadioGroup 的分界」**（SSOT）——Select 是 Select vs RadioGroup 判斷的 owner。簡言：RadioGroup 用於「使用者需對比評估的決策節點」，Select 用於「label 自帶語意、空間受限、使用者熟悉選項」。
 
+**與 SegmentedControl 的分界**(唯一住處;【AI 推導】,兩邊原本的例子都成立):選項要讀描述、價格或互相比較才選得下去 → RadioGroup;選項只有短標籤、選了只是換下方欄位或檢視 → SegmentedControl。例:付款方式只有「信用卡 / 銀行轉帳 / 現金」三個名稱 → SegmentedControl;每個付款方式帶手續費與入帳時間說明 → RadioGroup。
+
 | 場景 | 改用 | 原因 |
 |------|------|------|
 | 空間受限 / 選項超過 5 個 | `Select` | RadioGroup 全可見，O(n) 垂直空間成本過高 |
@@ -70,13 +72,7 @@ RadioGroup 是**互斥單選且全選項可見**的表單控件——從 2-5 個
 
 ## 尺寸
 
-共用 Checkbox 的 sm/md/lg 控件尺寸(sm/md=16px, lg=20px),詳見 `../Checkbox/checkbox.spec.md`「尺寸」。
-
-### 為什麼不完全對齊 `--field-height-*`
-
-- **現況**:控件 sm=16 / md=16 / lg=20px(不等於 `--field-height-sm/md/lg` = 28/32/36px)
-- **Rationale**:Radio 與 Checkbox 視覺語言共用(只是形狀 round vs square),rationale 完全繼承 Checkbox——控件是選擇指示器(indicator)不是容器,走 icon tier(16/16/20),行高對齊透過 SelectionItem 的 `py = (field-height - 1lh) / 2` 保證
-- Radio 指示器尺寸獨立於 field-height，並與本 DS Checkbox 的選取控件量體對齊；Field 尺寸只影響列高與周邊間距。
+共用 Checkbox 的 sm/md/lg 控件尺寸(sm/md=16px, lg=20px),詳見 `../Checkbox/checkbox.spec.md`「尺寸」(含為什麼不跟 `--field-height-*` 一樣高)。內圓點 sm / md / lg = 8 / 8 / 10px(`radio-group.tsx` `dotSize`)。
 
 ---
 
@@ -100,7 +96,7 @@ Item-level default / hover / checked / disabled **色彩**與 Checkbox 共用同
 
 - ❌ 單選卻用 Checkbox 群組模擬——selection model 不對,keyboard navigation 與 a11y 角色錯誤
 - ❌ RadioGroup 沒有 group label(`<Field>` 的 label 或 `aria-labelledby`)——螢幕閱讀器無法念出這是哪組選項
-- ❌ 巢狀 RadioGroup(radio 內包 radio)——互斥模型只適用單層,需要階層選擇改用樹狀 Select
+- ❌ 巢狀 RadioGroup(radio 內包 radio)——互斥模型只適用單層,需要階層選擇改用 `TreeView`(單選)
 - ❌ 選項數量超過 5 或空間受限時硬用 RadioGroup,不改 Select(見「何時不用」)
 
 ---

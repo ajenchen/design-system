@@ -52,9 +52,7 @@ Checkbox 和 Radio 是**表單內的選擇控件**，視覺語言完全一致，
 
 ## 何時用 Radio
 
-- **表單單選且 2-5 個選項全部可見**：付款方式、訂閱方案、權限角色、票種
-- **選項需要描述文字**（法律條款、方案比較、feature list）
-- **決策節點**（使用者需要對比評估才能選）
+見 `../RadioGroup/radio-group.spec.md`「何時用」。
 
 **Radio vs Select 的分界詳見 `../Select/select.spec.md`「與 RadioGroup 的分界」**（SSOT 在 Select spec）。
 
@@ -143,7 +141,7 @@ Checkbox 和 Radio 是**表單內的選擇控件**，視覺語言完全一致，
 
 **世界級對照**:AG Grid 把布林當資料型別、控件是它的顯示 ——「The Checkbox Cell Renderer is used for rendering, which displays a checkbox.」「The Checkbox Cell Editor is used for editing (similar to the renderer).」「If you wish to override one of the properties set below for all types, you can do so by creating a Column Type」(https://www.ag-grid.com/javascript-data-grid/cell-data-types/ )。MUI X 同一型別、顯示與編輯各一個可換的寫法:`type: 'boolean', … renderCell: renderBooleanCell, renderEditCell: renderEditBooleanCell,`(https://github.com/mui/mui-x/blob/acf1c383cc9547ba210598cbc7db1672c01ac667/packages/x-data-grid/src/colDef/gridBooleanColDef.tsx#L33-L40 ;檢視是 ✓ / ✗ 圖示、編輯是勾選框)。Carbon 開關可以放進表格列,但只給點了立刻發生的二元動作 ——「For example, inside data table rows.」「Toggles are only used for these binary actions that occur immediately after the user “flips the switch”.」(https://carbondesignsystem.com/components/toggle/usage/ )。反例:Ant ProComponents 把 `switch` 當成一種值型別(`switch: sameRenderPair((text, props) => ( <FieldSwitch {...props} text={text} /> )),`,https://github.com/ant-design/pro-components/blob/1541b7e4781a7cca387c42a46954c5c9c3d44c95/src/field/ValueTypeToComponent.tsx#L291 ),它的值型別本來就照控件命名;本 DS 的欄型別照資料命名(`../DataTable/column-types.ts` 的 `columnTypes`),所以走選項。
 
-**本節是 Checkbox vs Switch 的 SSOT**，未來 Switch 建立 spec 時用一行 pointer 指回本節。
+**本節是 Checkbox vs Switch 的 SSOT**，Switch spec 以一行指回本節。
 
 ---
 
@@ -167,7 +165,7 @@ Checkbox 和 Radio 是**表單內的選擇控件**，視覺語言完全一致，
 
 ## Label 對齊
 
-Checkbox/Radio 控件本體不畫 label——label 由 `SelectionItem` 承載:提供一級 `label` / `description` props 時元件內部自動包 `SelectionItem`(checkbox.tsx,consumer 不手刻);需自訂佈局時才手動組合 `SelectionItem`。
+Checkbox/Radio 控件本體不畫 label——label 由 `SelectionItem` 承載:提供一級 `label` / `description` props 時元件內部自動包 `SelectionItem`(checkbox.tsx,consumer 不手刻,`SelectionItem` 是內部零件、沒有公開匯出,見 `../SelectionControl/selection-item.spec.md`)。
 
 **icon / avatar prefix(2026-06-12 M30 轉發)**:一級 `icon`(LucideIcon)/ `avatar`(AvatarData)props 直接轉發 `SelectionItem` 既有三槽 canonical 的 prefix 槽(互斥;尺寸與 inline/block 對齊規則 SSOT = `selection-item.spec.md`「3-slot 結構」+ selection-item.tsx jsDoc)。RadioGroupItem 同。
 
@@ -200,15 +198,9 @@ Checkbox / Radio 在 form 內承載的常常是:
 
 **任何截斷都是違法或誤導**——使用者必須完整看到他正在同意什麼。MenuItem 的「掃視優先」不適用,SelectionItem 的核心訴求是「**完整閱讀後同意**」。
 
-### Per-instance override
+### 改截行
 
-若 consumer 有合理理由(例如 settings 頁的選項列表想截斷過長 label 維持掃視節奏),可以顯式覆寫:
-
-```tsx
-<SelectionItem labelMaxLines={1} descMaxLines={2} ... />
-```
-
-**注意:不能傳 `undefined` 表達「不截」**——React 的 destructure default 會把 undefined 當「沒傳」、fallback 到預設值。要明確表達「不截」傳 `'none'`(雖然語意等同預設,但更明確)。
+公開的 `<Checkbox>` / `<RadioGroupItem>` 沒有改截行的參數,一律完整顯示;`labelMaxLines` / `descMaxLines` 只在內部零件 `SelectionItem` 上(`../SelectionControl/selection-item.spec.md`)。
 
 ### 為什麼不像 MenuItem 強制截斷?
 
@@ -300,13 +292,14 @@ Checkbox / Radio **無 Loading 狀態**——選擇控件是同步 toggle,值隨
 - `edit`(預設)— 可勾選的 Checkbox。
 - `view` — **純展示**:渲染 **Check icon(true=勾)/ X icon(false=叉)**,中性 `text-foreground` 色,非互動、無 input chrome,供 DataTable boolean cell 非編輯態共用。boolean 值符號 SSOT = `../SelectionControl/boolean-value.tsx`(勾/叉 icon + 中性色;M22 世界級:MUI X DataGrid Check/Close icon 中性色([GridRootStyles.ts#L702-L707](https://github.com/mui/mui-x/blob/7d387072c89002693bd423eef0b3ab6db87837f9/packages/x-data-grid/src/components/containers/GridRootStyles.ts#L702-L707):true = `foreground.muted`、false = `foreground.disabled`,皆非紅)/ React-admin TrueIcon-FalseIcon([BooleanField.tsx#L34-L35](https://github.com/marmelab/react-admin/blob/v5.10.0/packages/ra-ui-materialui/src/field/BooleanField.tsx#L34-L35));false 中性非紅 = 「否」值非「錯誤」)。
 - `readonly` — **Field 內(無 inline label)**= `fieldWrapperStyles` readonly 灰框 + 勾/叉 icon(與 Input readonly 同一視覺語言,2026-06-12 原記 user 拍板〔UD-J05〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;原附的兩家世界級對照沒有一手來源,2026-11-16 撤回);**standalone / 有 inline label**(SelectionItem row)= 正常色鎖互動(同下方 Read-only)。
+- **半選沒有唯讀 / 純顯示的長相**:`view` 與 Field 內 `readonly` 只分勾 / 叉,半選會畫成叉、讀屏念「否」。要在唯讀畫面表達「部分已選」→ 直接寫「部分」兩個字,不用 Checkbox。
 - `disabled` — 落到真 disabled chrome(`effectiveDisabled`,2026-06-12 修:mode='disabled' 直傳〔如 `<Field mode="disabled">` cascade〕與 `disabled` prop 等效,降色 + 不可 focus)。DataTable cell 無 disabled 態(已廢除);cell 非編輯態 = `view` 純展示。
 
 CheckboxGroup 是純 layout primitive — **不**持有 group-level selection state(無 `value` / `defaultValue` / `onValueChange`)。每個 `<Checkbox>` child 各自管自己的 `checked` / `defaultChecked` / `onCheckedChange`;CheckboxGroup 只透過 `CheckboxGroupContext` 告知 child「你在 group 裡」(保留各自 label)。
 
 ### 表單驗證接線(useFormValidation v1 邊界)
 
-Checkbox 值走 `onCheckedChange`(非 value/onChange 型控件),接 `useFormValidation`(`../Field/form-validation.spec.md`)時用 **`setFieldValue` 自接、不經 `getInputProps`**。這是該 spec「v1 邊界」誠實記載的已知限制:**無自動 blur 驗證 / 邊改邊清 error**(該層 timing 只覆蓋 value/onChange 型控件)—— Checkbox 值變更後由 consumer 於 `setFieldValue` 後自行 re-validate,或隨 submit 全驗。**error 視覺不受此限制影響**:`Field invalid` context 是 engine-agnostic 的,紅框 + `FieldError` 照常呈現;`<Field>` 錯誤群組化見 field.spec.md。
+Checkbox 值走 `onCheckedChange`(非 value/onChange 型控件),接 `useFormValidation`(`../Field/form-validation.spec.md`)時用 **`setFieldValue` 自接、不經 `getInputProps`**。這是該 spec「v1 邊界」誠實記載的已知限制:**無自動 blur 驗證 / 邊改邊清 error**(該層 timing 只覆蓋 value/onChange 型控件)—— Checkbox 值變更後由 consumer 於 `setFieldValue` 後自行 re-validate,或隨 submit 全驗。**錯誤照常顯示**:由 `<FieldError>` 那行紅字呈現,勾選框本身不變色、沒有紅框;`<Field>` 錯誤群組化見 field.spec.md。
 
 ---
 
@@ -356,7 +349,7 @@ Horizontal 需 `gap-4` 因 row 的 py 不擴散到左右。
 
 ### Field 整合
 
-`<CheckboxGroup>` 有 `fieldLayout: 'block'` 屬性(跟 RadioGroup 一致),在 `<Field orientation="horizontal">` 內 control area 自動切 `items-start` + padding-top 對齊第一個 item 的 label 第一行。
+`<CheckboxGroup>` 有 `fieldLayout: 'block'` 屬性(跟 RadioGroup 一致),在 `<Field orientation="horizontal">` 內 control area 自動切 `items-start`;第一行對齊由本元件自帶的上下內距負責,Field 不另加(`../Field/field.spec.md`「如何宣告 block primitive」)。
 
 ### 用法範例
 
@@ -378,7 +371,7 @@ Horizontal 需 `gap-4` 因 row 的 py 不擴散到左右。
 ## 禁止事項
 
 - ❌ Radio 不可單獨使用——必須在 RadioGroup 內
-- ❌ 不手刻外部 `<label>` 排版——用 `label` prop(內部自動包 SelectionItem)或手動組合 `SelectionItem`
+- ❌ 不手刻外部 `<label>` 排版——用 `label` prop(內部自動包 SelectionItem)
 - ❌ 垂直 CheckboxGroup 加 `gap-y-*` / `space-y-*`——違反 zero-gap canonical
 - ❌ 多選一不用 Checkbox——用 Radio 或 Select
 - ❌ 即時套用的布林開關用 Checkbox——用 Switch（見「與 Switch 的分界」）

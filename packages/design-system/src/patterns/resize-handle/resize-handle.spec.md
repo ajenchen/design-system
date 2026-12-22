@@ -27,7 +27,7 @@ benchmark:
 
 ## 為什麼需要 SSOT
 
-`DataTable column resize`(已 ship 2026-05-06)+ 未來 sidebar / aside drag-resize 若各自手刻命中區尺寸、cursor、line 視覺,跨元件視覺漂移 = 用戶感受不一致。對齊 mindset #2「優先消費既有」+ M17「同概念出現 3 處 = 必抽 primitive」+ user 2026-05-21 原話「style 難道不用跟 data table column resize 維持 ssot」(問句;commit `197401cc` 首版本檔逐字記載,2026-11-06 一度被改寫成轉述,2026-12-06 knowledge-prune 還原)。
+`DataTable column resize`(已 ship 2026-05-06)與側欄 / 右側面板拖寬若各自手刻命中區尺寸、cursor、line 視覺,跨元件視覺漂移 = 用戶感受不一致。對齊 mindset #2「優先消費既有」+ M17「同概念出現 3 處 = 必抽 primitive」+ user 2026-05-21 原話「style 難道不用跟 data table column resize 維持 ssot」(問句;commit `197401cc` 首版本檔逐字記載,2026-11-06 一度被改寫成轉述,2026-12-06 knowledge-prune 還原)。
 
 ## API
 
@@ -62,7 +62,7 @@ benchmark:
 
 ## 視覺 canonical(對齊 DataTable v11)
 
-取值依據:7px 命中區 / 1px line 非自創——來自下方「世界級對照細節」5 家共識(hit zone 7-8px fingertip-friendly / 1px line non-intrusive)+ DataTable v11 已 ship 的既有 canonical(本 primitive 抽取自它,M17)。
+取值依據:7px 命中區 / 1px line 非自創——取自 DataTable 已出貨的寫法(本 primitive 抽取自它,M17);各家不一致,見下方「世界級對照細節」。
 
 - **命中區**:7px 寬(horizontal)/ 高(vertical),`-3px` outward offset 跨 boundary 抓得到。**外側 3px 必須真的抓得到**(2026-09-10):primitive 給命中區 `z-index: 1`,否則 DOM 順序在後的 positioned 鄰居會蓋住它;消費端的容器不得用 `overflow: hidden` 裁到它(要抑制 flex `min-width: auto` 時改 `min-w-0`)。面板 / 捲動容器的邊界把它裁掉是預期例外(AG Grid 同);宿主自己的捲軸浮出時,內側那段也讓給捲軸 —— 捲軸滑塊本身就是拖曳把手,外擴不得蓋住它(`ds-canonical/references/hit-area-canonical.md`「例外的四個條件」第 4 條與「不得蓋住別人的把手」),所以捲軸出現的那段把手只剩外側 3px,捲軸收起或沒有捲軸的高度照舊 7px(AppShell 側欄:SidebarContent 的直捲軸疊在把手之上,閘 `scripts/gates/browser/sidebar-handle-scrollbar-hit-invariant.mjs`)。世界級:AG Grid `.ag-header-cell-resize{position:absolute;z-index:2;width:8px;right:-3px}`(https://unpkg.com/ag-grid-community/styles/ag-grid.css)、MUI X `columnSeparator` `position:'absolute', zIndex:30, right:-5`、目標寬 10(https://github.com/mui/mui-x/blob/master/packages/x-data-grid/src/components/containers/GridRootStyles.ts)、VS Code `.monaco-sash{position:absolute;z-index:35}`(https://github.com/microsoft/vscode/blob/main/src/vs/base/browser/ui/sash/sash.css)。閘:`scripts/gates/browser/data-table-pinned-resize-invariant.mjs` R3(欄界兩側各 2px 都要命中把手;`--selftest` 注入 overflow:hidden / z-index:auto 必紅);AgentPanel 左緣把手同款,`scripts/gates/browser/app-shell-layout-invariant.mjs` S11「把手外側命中」(閘的舊住處 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段;面板根節點 2026-09-29 由 `overflow-hidden` 改 `overflow-y-clip` + `min-w-0`,外側 2px 必命中;對照組注入 overflow:hidden 必紅)。
 - **Indicator**:消費既有 DataTable resize indicator contract，預設覆蓋完整可調整邊；確切 thickness / offset 與 source utility 由 `resize-handle.tsx` 擁有
@@ -92,20 +92,20 @@ benchmark:
 
 ## 邊界案例
 
-- **Disabled**:仍渲染 1px line(`bg-divider`,無 hover affordance),但無 cursor、無 `select-none`;所有狀態皆固定從 accessibility tree 隱藏。
-- **拖到 min / max 卡住**:primitive 不持 width state(不耦合 drag math),邊界 clamp 與卡住回饋由 consumer 的 resize handler 管;拖拉期間 line 維持 `bg-primary` 不另示警。
-- **同列多 handle 並存**(多欄 column resize):各 handle 為獨立 `<span>`,無互相協調;`-3px` outward offset 使相鄰欄命中區可能相接,先命中者(DOM 順序 / pointer target)收事件,衝突仲裁屬 consumer drag math。鄰格本身不得蓋住把手的外側(`z-index: 1`,見命中區)。
-- **RTL**:全域明定 LTR-only；本元件使用 physical `left/right` 定位，不提供 RTL 鏡像。
+- **Disabled**:仍渲染 1px line(`bg-divider`,無 hover affordance),但無 cursor、無 `select-none`;停用時對讀屏隱藏。`showLine={false}` 又停用時連線都不畫。
+- **拖到 min / max 卡住**:上下限由元件擋(傳 `min` / `max`),拖拉期間 line 維持 `bg-primary` 不另示警。
+- **同列多 handle 並存**(多欄 column resize):各 handle 為獨立 `<span>`,無互相協調;`-3px` outward offset 使相鄰欄命中區可能相接,先命中者(DOM 順序 / pointer target)收事件,先命中的那一顆調哪一欄由使用端的 `onValueChange` 決定。鄰格本身不得蓋住把手的外側(`z-index: 1`,見命中區)。
+- **RTL**:全域明定 LTR-only(`packages/design-system/README.md` 相容矩陣)；本元件使用 physical `left/right` 定位，不提供 RTL 鏡像。
 - **已知缺口:Enter 收合 / 還原**:[APG Window Splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/) 的 Enter「If the primary pane is not collapsed, collapses the pane. If the pane is collapsed, restores the splitter to its previous position.」本元件沒有;2026-10-14 AI 建議延後、user 以「其他app shell 我沒意見的部分…就照你建議做」核准(D:29),記待辦總帳 Q5。
 
-## Roadmap(用 user 既有的 v2 framing)
+## 誰在用(原施工順序)
 
 | Phase | Scope | Status |
 |---|---|---|
 | **Phase 1** | Ship primitive `<ResizeHandle>` + spec.md | ✅ 2026-05-21 |
 | Phase 2 | DataTable column resize 消費本 primitive(value-driven,`data-table.tsx` 欄寬把手 = 同一顆元件,不再經 TanStack `getResizeHandler`) | ✅ 2026-09-02 |
-| Phase 3 | AppShell Menu(Sidebar)拖寬,含 Menu 浮層(consume primitive) | 已拍板(user 2026-10-14 規格 U:4),隨 AppShell「版面規則」落地 |
-| Phase 4 | AppShell Right panel 拖寬 + AI agent 浮層可拖(consume primitive) | 已拍板(user 2026-10-14 規格 U:4),同上 |
+| Phase 3 | AppShell Menu(Sidebar)拖寬,含 Menu 浮層(consume primitive) | 已拍板(user 2026-10-14 規格 U:4),✅ 已上線 |
+| Phase 4 | AppShell Right panel 拖寬 + AI agent 浮層可拖(consume primitive) | 已拍板(user 2026-10-14 規格 U:4),✅ 已上線 |
 
 Phase 3-4 原訂「需獨立 RFC + user 拍板」(2026-05-21 AI 提的施工順序,user 以「都照你建議做」整包採納,commit `197401cc`;同日 user 要求 drag resize 要有最小寬度,commit `e58576a6`)。**拍板 = user 2026-10-14 規格 U:4「除 Main 外，皆為可開關、可拖曳調寬的面板」**;原句的「+ localStorage 持久化」不沿用 —— 寬度跨重新整理由產品自存、DS 不存(「版面規則」§7)。Phase 1-2 已 ship,本 spec 鎖住視覺 canonical 與 splitter 語意。
 

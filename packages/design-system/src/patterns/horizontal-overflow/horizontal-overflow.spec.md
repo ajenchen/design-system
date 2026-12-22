@@ -24,10 +24,11 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 
 ### Canonical 規則
 
-**所有 horizontal overflow 的 affordance 一律是 `<Button variant="text" size="sm" iconOnly>`。**
+**可捲動的一排同類項目(Tabs、Chip、縮圖列)的捲動箭頭與總覽選單一律是 `<Button variant="text" size="sm" iconOnly>`。**
 
 - 左右 scroll arrow → text button,ChevronLeft / ChevronRight
 - Menu trigger → text button,ChevronDown
+- 按鈕列放不下不歸這裡管 → `../action-bar/action-bar.spec.md`「七、空間不足時的降級」
 - **禁止**用 item 自身的視覺語言(chip 形狀、tab 底線等)來渲染 overflow trigger——overflow affordance 是「工具層」,不是「業務層」,不該跟內容爭視覺重量(「工具層必須是視覺重量最低的一層」— 本 spec codify 此原則,owner SSOT 在此)。
 - 分頁列**不是**本模組的消費者、不走 overflow(owner `pagination.spec.md`「為什麼不捲」;2026-09-10 撤銷舊「Pagination 最後一階」例外的經過與查證來源 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 

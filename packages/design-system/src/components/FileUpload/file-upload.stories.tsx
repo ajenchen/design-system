@@ -257,7 +257,7 @@ export const OpenAndFileActionsContract = {
 export const FileListRemoveFocusContract = {
   name: '移除焦點接力驗證',
   // 示範焦點是本則的主題(story-rules.md「示範時的焦點」):不放掉 play 造出的鍵盤焦點
-  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:129「本元件的退路 = 上傳鈕或拖放區」
+  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:131「本元件的退路 = 上傳鈕或拖放區」
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],
   render: () => <FileListDemo />,
@@ -275,7 +275,7 @@ export const FileListRemoveFocusContract = {
 export const FileListKeyboardContract = {
   name: '檔案清單鍵盤走法驗證',
   // 示範焦點是本則的主題(story-rules.md「示範時的焦點」):不放掉 play 造出的鍵盤焦點
-  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:236「上 / 下一列,不繞回」
+  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:238「上 / 下一列,不繞回」
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],
   render: () => <FileListDemo withActions />,

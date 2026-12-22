@@ -118,12 +118,13 @@ M21 新元件三題:
 
 **為什麼必填、沒有預設**:決策 A「最大寬只由使用端給數字」;不需要最大寬就不要包這一層(= 填滿)。只用到一個寬度軸,所以沒有 `size` / 檔位(props-naming 規則 4)。
 
-**Token**:只消費 `--layout-space-loose`(兩側留邊與門檻公式);寬上限寫成 `calc(maxWidth px + 2 × var(--layout-space-loose))`(border-box),不寫死 16 / 24。
+**Token**:只消費 `--layout-space-loose`(兩側留邊與門檻公式);寬上限寫成 `calc(maxWidth px + 2 × var(--layout-space-loose))`(border-box),不寫死 16 / 24;放在浮層 body 裡時左右內距變數是 0,見「浮層 body 已經是那一層」。
 
 ```tsx
 import { WidthContainer } from '@qijenchen/design-system'
 
 // 設定頁主區:WidthContainer 就是左右內距那一層,也宣告自己是 body(上下內距由容器自判)
+// PageHeader / AcmeSidebar 是產品自己的元件(頁首用 ChromeHeader 組)
 <AppShell header={<PageHeader title="Settings" />} sidebar={<AcmeSidebar />}>
   <WidthContainer maxWidth={640} data-layout-body="fill">
     <FieldGroup>…</FieldGroup>
