@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton 「**Aside 底部區(`footer`,選填;2026-12-01,BL-147)**:放在捲動區**之外**、不跟著捲的一區(例:討論串的留言輸入盒,永遠在面板底部)」 sha:3c2fa3778c68
+// @implements packages/design-system/src/components/AppShell/app-shell.spec.md#API skeleton 「**Aside 底部區(`footer`,選填;2026-12-01,BL-147)**:放在捲動區**之外**、不跟著捲的一區(例:討論串的留言輸入盒,永遠在面板底部)」 sha:8c93ede5fc49
 // @implements-reviewed 2026-12-20: 「API skeleton」段 AppShellAside「標題下限」前提外那一句改寫(BL-633):「超過多少就擠出多少:超出不到 loose 時擠進右內距,超出更多時 × 會被擠出面板、點不到」;「右側操作不收合」另加一句「0.1.0-beta.168 BL-633 做預設會收合的 `Toolbar` 時三個容器一起看過、維持不收」;都只管標頭標題列,本閘量的 footer 那一句一字未改,判定不用改
 // @implements-reviewed 2026-12-19: 「API skeleton」段多了 AppShellAside 的「標題下限(`titleMinWidth`,選填;2026-12-19,BL-710 第三輪)」一段(推導算式、前提「右側整組 + 3 × loose ≤ widthRange.min 時」、右側操作不收合),只管標頭標題列;本閘量的是 Aside 底部區(footer)的位置與捲動,判定不用改
 // @implements-reviewed 2026-12-17: Aside body padding 段尾加一句「內容自帶的留白放在捲動內容裡(ScrollArea 內層),不放在 aside 捲動區外面」(BL-632,指向 scroll-area.spec.md 通用規則);只說留白放哪一層,footer 那一句一字未改,判定不用改
@@ -7,6 +7,7 @@
 // @implements-reviewed 2026-12-12: 同日第二次,Aside body padding 那一句改成「DS 擺成靠上、上下各 2 × `bottom`(面板下緣是視窗底、不算邊),不傳 `placement`」(BL-392,空狀態預設靠上);只動主體裡的空狀態,footer 那一句一字未改,判定不用改
 // @implements-reviewed 2026-12-12: 「API skeleton」的 Aside body padding 補一句「主體只放一個 Empty 時不包內距層、DS 在面板可視高置中」(BL-392);footer 那一句一字未改,判定不用改
 // @implements-reviewed 2026-12-11: 同段 Sub-component 簽名加了「onWidthCommit? tabsSlot? actions? footer?」裡的 tabsSlot / actions,並多一段「Aside 標頭(`tabsSlot` / `actions`,選填」(BL-427);兩者都在標頭,footer 仍在捲動區之外、貼面板底部,判定不用改
+// @implements-reviewed 2026-12-22: 只改出處標示,新字「2026-07-17 原記 user 拍板,查無原話」(BL-269);本檔引的句子一字未改
 // ═══════════════════════════════════════════════════════════════════════════
 // AppShellAside 的底部區(footer)不跟著捲、貼在面板底部(BL-147,2026-12-01)
 // ═══════════════════════════════════════════════════════════════════════════

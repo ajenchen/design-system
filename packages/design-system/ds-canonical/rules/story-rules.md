@@ -83,6 +83,7 @@ paths:
 
 展示層使用設計系統控制項。禁用原生 `<button>`、`<input>`、`<textarea>`、`<select>`，僅限 Radix `asChild` 觸發外殼、`sr-only` 測試輔助或 `@anatomy-exempt-next` 標記的情形例外。只顯示圖示的按鈕須有可及名稱。
 鍵盤事件由實際負責導覽的元件處理。若父層已透過原生選單處理，`role="option"` 不重複綁定。
+可能放不下的表格包 `ScrollArea` 加一條橫向 `ScrollBar`，不手寫 `overflow-x-auto`。鍵盤停點由元件依捲不捲得動決定，手寫的只在量到的那個寬度成立。
 
 ## 按鈕 variant 的選擇
 

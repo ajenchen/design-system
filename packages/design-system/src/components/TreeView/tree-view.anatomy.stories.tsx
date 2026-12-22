@@ -9,6 +9,7 @@ import { Dialog, DialogBody, DialogClose, DialogContent, DialogFooter, DialogHea
 import { Field, FieldError, FieldLabel, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/TreeView/設計規格',
@@ -47,7 +48,7 @@ export const Overview: Story = {
 
       <div>
         <H3>TreeView 的四項職責(不超出此範圍)</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>職責</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -57,12 +58,13 @@ export const Overview: Story = {
               <tr><Td>4. 步驟導覽樹(stepNavigation)</Td><Td>點大步驟的文字:會換位置就去那裡並只展開、什麼都不會變才開合(同一列的連點只算一下);收起的沒頁面大步驟替目前那一步代顯灰底與列尾結果</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -97,7 +99,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -199,7 +202,7 @@ export const SizeMatrix: Story = {
       <div>
         <H3>尺寸與列高</H3>
         <Desc>整棵樹共用一種尺寸。列高、字級、圖示大小與每層縮排一起調整。</Desc>
-        <div className="overflow-x-auto mb-4">
+        <ScrollArea className="mb-4">
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -217,7 +220,8 @@ export const SizeMatrix: Story = {
               <tr><Td mono>lg</Td><Td mono>h-field-lg</Td><Td mono>text-body-lg</Td><Td mono>20px</Td><Td mono>28px(chevron + gap-2)</Td><Td>需閱讀舒適的場景(doc outline)</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
         <div className="flex flex-col gap-6">
           {(['sm', 'md', 'lg'] as const).map(size => (
             <div key={size} className="border border-dashed border-divider rounded-md p-4 max-w-md">
@@ -247,7 +251,7 @@ export const ColorMatrix: Story = {
         <div>
           <H3>列的狀態色彩</H3>
           <Desc>對照同一列在滑過、選取前後的底色與文字顏色。</Desc>
-          <div className="overflow-x-auto mb-4">
+          <ScrollArea className="mb-4">
             <table className="text-caption border-collapse">
               <thead>
                 <tr>
@@ -284,7 +288,8 @@ export const ColorMatrix: Story = {
                 </tr>
               </tbody>
             </table>
-          </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
           <p className="text-footnote text-fg-muted mt-3">
             selected 用 <code>--neutral-selected</code>(不是 primary 色)——tree 的選取是「當前導航位置」的標記,
             不是「重要強調項」。用 primary 會讓使用者誤以為是可互動操作。
@@ -298,7 +303,7 @@ export const ColorMatrix: Story = {
             停用的列一律停用色、靠形狀(勾 / 叉)分辨(disabled 勝過其他狀態)。畫出來的樣子見{' '}
             <StoryLink kind="Design System/Components/TreeView/展示" name="步驟引導">步驟引導</StoryLink>(預設、灰底、代顯)。
           </Desc>
-          <div className="overflow-x-auto">
+          <ScrollArea>
             <table className="text-caption border-collapse">
               <thead>
                 <tr>
@@ -335,7 +340,8 @@ export const ColorMatrix: Story = {
                 </tr>
               </tbody>
             </table>
-          </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         </div>
 
         <div>
@@ -535,7 +541,7 @@ export const KeyboardMatrix: Story = {
       <div>
         <H3>鍵盤操作對照 — 焦點在列上</H3>
         <Desc>Tab 會回到上次停留的列。首次進入時，焦點落在已選取的列，沒有選取時落在第一列。啟用 <code>draggable</code> 後，表中最後三組按鍵每按一次就觸發一次 <code>onDragEnd</code>。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>按鍵</Th><Th>行為</Th></tr></thead>
             <tbody>
@@ -550,12 +556,13 @@ export const KeyboardMatrix: Story = {
               <tr><Td mono>Cmd/Ctrl+Shift+←</Td><Td>重排:移出,成為 parent 的下一個 sibling</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
       <div>
         <H3>鍵盤操作對照 — 焦點在列上的按鈕</H3>
         <Desc>列上的按鈕(更多、新增…)平常可能隱藏,焦點在這一列裡時一定看得到。可實際操作的範例在{' '}<StoryLink kind="Design System/Components/TreeView/展示" name="列上的動作">列上的動作</StoryLink>。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>按鍵</Th><Th>行為</Th></tr></thead>
             <tbody>
@@ -567,7 +574,8 @@ export const KeyboardMatrix: Story = {
               <tr><Td mono>Shift+Tab</Td><Td>回到這一列</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </ExampleStack>
   ),

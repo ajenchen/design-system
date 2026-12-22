@@ -640,6 +640,15 @@ test('人為觸發的「該由人看」(dueHumanReviews):碰到宣告的路徑�
   // 只改既有的(M)、不是新增 → component-quality-gate 不列;路徑前綴不得只靠字串開頭(rules-extra/ 不是 rules/)
   const edits = [{ at: at('2026-12-05T00:00:00Z'), files: [{ status: 'M', path: 'fixture/components/Old/old.spec.md' }, { status: 'M', path: 'fixture/rules-extra/x.md' }] }]
   assert.deepEqual(dueHumanReviews({ rows: [gate, reviewer], branchChanges: edits, lastRun: none }), [])
+  // newFolder:新增的檔落在 origin/main 已經有的資料夾(把既有規格拆成兩檔)→ 不列;新資料夾(新元件)→ 照列;讀不到 origin/main 的樹 → 照列(BL-460)
+  const newComponent = { ...gate, humanDue: { ...gate.humanDue, newFolder: true } }
+  const split = [{ at: at('2026-12-05T00:00:00Z'), files: [{ status: 'A', path: 'fixture/components/Field/field-interaction.spec.md' }] }]
+  const onMain = (dir) => dir === 'fixture/components/Field'
+  const dueSkills = (args) => dueHumanReviews({ lastRun: none, ...args }).map((item) => item.skill)
+  assert.deepEqual(dueSkills({ rows: [newComponent], branchChanges: split, folderOnMain: onMain }), [], '只搬子規格不是新元件')
+  assert.deepEqual(dueSkills({ rows: [gate], branchChanges: split, folderOnMain: onMain }), ['component-quality-gate'], '對照組:沒有 newFolder 時同一筆會列(修前)')
+  assert.deepEqual(dueSkills({ rows: [newComponent], branchChanges: changes, folderOnMain: onMain }), ['component-quality-gate'], '新元件資料夾照列')
+  assert.deepEqual(dueSkills({ rows: [newComponent], branchChanges: split, folderOnMain: () => null }), ['component-quality-gate'], '讀不到 origin/main 的樹 → 不當成舊資料夾')
   // 執行紀錄晚於最後一個碰到的 commit → ok;早於 → due(看過之後又改了)
   const ran = (iso) => () => ({ state: 'read', at: at(iso) })
   assert.equal(dueHumanReviews({ rows: [reviewer], branchChanges: changes, lastRun: ran('2026-12-06T01:00:00Z') })[0].state, 'ok')

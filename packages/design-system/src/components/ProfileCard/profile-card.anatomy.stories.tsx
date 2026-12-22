@@ -16,6 +16,7 @@ import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/ana
 import { SAMPLE_PEOPLE, demoPersonActions, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
 import { cn } from '@/lib/utils'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 // 範例人員一律讀共用名錄(stories-helpers/scene/person-card.tsx):同一個人在全 DS 範例同一組部門 / ID / 員工編號
 // (2026-10-28 前本頁的 Ada Chen 是 EMP-2101,HoverCard 頁是 ADACHEN / 1048217)
@@ -69,7 +70,7 @@ export const Overview: Story = {
 
       <div>
         <H3>區段與顯示條件</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>區段</Th><Th>內容</Th><Th>觸發條件</Th><Th>分隔</Th></tr></thead>
             <tbody>
@@ -80,12 +81,13 @@ export const Overview: Story = {
               <tr><Td>查看更多</Td><Td>滿寬的連結按鈕</Td><Td mono>onViewMore 有值</Td><Td mono>border-t border-divider</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -106,12 +108,13 @@ export const Overview: Story = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>Layout Token</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>位置</Th><Th>Token / Value</Th></tr></thead>
             <tbody>
@@ -125,7 +128,8 @@ export const Overview: Story = {
               <tr><Td>Section 分隔</Td><Td mono>border-t border-divider</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -226,7 +230,7 @@ export const ColorMatrix: Story = {
       <div>
         <H3>聯絡狀態</H3>
         <Desc>頭像和狀態標籤共用同一組形狀與顏色。忙碌與請勿打擾同色，靠白色橫槓區分。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>status</Th><Th>顯示文字</Th><Th>形狀</Th><Th>狀態點</Th><Th>語意</Th></tr></thead>
             <tbody>
@@ -237,12 +241,13 @@ export const ColorMatrix: Story = {
               <tr><Td mono>offline</Td><Td>離線</Td><Td><PresenceDot status="offline" size="md" /></Td><Td><TokenCell token="--status-offline" /></Td><Td>離線</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>文字與標籤</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>區域</Th><Th>Token / Class</Th><Th>色彩</Th></tr></thead>
             <tbody>
@@ -255,7 +260,8 @@ export const ColorMatrix: Story = {
               <tr><Td>查看更多</Td><Td mono>Button variant=link size=sm</Td><Td><TokenCell token="--primary" /></Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -284,7 +290,7 @@ export const HoverCardIntegration: Story = {
 
       <div>
         <H3>互動分工</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>行為</Th><Th>負責元件</Th></tr></thead>
             <tbody>
@@ -295,7 +301,8 @@ export const HoverCardIntegration: Story = {
               <tr><Td>固定 320px 寬</Td><Td mono>ProfileCard</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),

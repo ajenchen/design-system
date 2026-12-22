@@ -319,7 +319,8 @@ interface PopoverTitleContextValue {
 
 const PopoverTitleContext = React.createContext<PopoverTitleContextValue | null>(null)
 
-interface PopoverContentProps extends React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content> {
+// asChild Omit(BL-705;同 DialogContent):子固定是 DS 的區域 provider,傳了合併到的是內部包裝、不是使用端元素
+interface PopoverContentProps extends Omit<React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>, 'asChild'> {
   /**
    * 浮層寬(2026-11-15;`ds-canonical/references/props-naming.md`「尺寸參數」= user「尺寸:甲」)。不傳 = 預設 18rem(`w-72`,畫面不變)。
    * - 數字 = px 固定寬,夾在視窗內(`OVERLAY_VIEWPORT_MAX_WIDTH`,左右各留 1rem)—— 視窗再窄也不超出畫面;
@@ -510,6 +511,7 @@ const PopoverContent = React.forwardRef<
             ...style,
           }}
           {...props}
+          asChild={false}
           {...(coverAnchor ? OVERLAY_COVER_PLACEMENT : null)}
           // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層
           // 且在這一層裡面(面板裡改過的欄位 / 鍵盤拖曳中的條件)→ 留給控件、不關;控件在外面(可打字的 DatePicker 欄位 + 它自己的日曆)→ 照舊關這一層

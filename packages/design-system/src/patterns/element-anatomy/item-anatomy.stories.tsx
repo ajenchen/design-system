@@ -1511,8 +1511,8 @@ export const IconActionPrimitiveDecision = {
         title="三步選出合適的操作"
       >
         {/* Q3 那列的例外說明最長,這張表捲不捲得動看內容區多寬(說明頁比範例頁窄)。停點與焦點框交給 ScrollArea(捲得動才是停點、框照 scroll-area.spec.md「A11y 預設」;見 Th / Td 上方說明);
-            這裡另給具名區域(role="region" + 名稱,掛在 ScrollArea 根層 —— 根層包住真正捲動的 Viewport,讀屏進到停點時報得出是哪一張表) */}
-        <ScrollArea role="region" aria-label="圖示動作 3 步決策樹(可橫向捲動)">
+            這裡另給名稱(ScrollArea 把它跟 role="region" 掛在真正捲動的 Viewport 上,讀屏停到時報得出是哪一張表) */}
+        <ScrollArea aria-label="圖示動作 3 步決策樹(可橫向捲動)">
           <table className="border-collapse text-caption">
             <thead>
               <tr>
@@ -1944,6 +1944,26 @@ export const MixedDescriptionRowsProbe = {
         </ul>
       ))}
     </div>
+  ),
+}
+
+// 只給量測閘用(test-only):快速找的列用 `size="lg"` 換一欄(頭像 40 > 兩行字高 35.8)——
+// 量「前綴與列尾的對齊盒 = max(兩行字高, 頭像直徑)、文字塊中線 = 頭像中線」(BL-770;item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」)
+export const TallAvatarRowsProbe = {
+  name: '頭像換一欄,比兩行字高',
+  tags: ['test-only'],
+  render: () => (
+    <ul aria-label="專案負責人" className="flex w-[320px] flex-col rounded-md border border-border bg-surface px-[var(--layout-space-loose)]">
+      {ON_CALL_CONTACTS.filter((p) => p.note).map((p) => (
+        <li key={p.name} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>
+          <ItemAvatar mode="block" size="lg" src={avatarSrc(p.name, 64)} alt={p.name} />
+          <ItemContent mode="scanning" className="flex-1" label={p.name} labelClassName="font-medium" description={p.note} />
+          <ItemSuffix>
+            <ItemInlineActionButton icon={X} aria-label={`移除 ${p.name}`} />
+          </ItemSuffix>
+        </li>
+      ))}
+    </ul>
   ),
 }
 

@@ -9,6 +9,7 @@ import {
 } from './accordion'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Accordion/設計規格',
@@ -48,7 +49,7 @@ export const Overview: Story = {
 
       <div>
         <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -84,7 +85,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -222,7 +224,7 @@ export const ColorMatrix: Story = {
         <Desc>
           標題會在原處展開內容。滑過時只改字色，避免讓人誤以為是連結。
         </Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -271,12 +273,13 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>結構 token</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -303,7 +306,8 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -322,7 +326,7 @@ export const SizeMatrix: Story = {
         <Desc>
           標題和內容都使用 <code>text-body</code>，間距不隨密度改變。
         </Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -359,7 +363,8 @@ export const SizeMatrix: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),

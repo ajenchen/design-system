@@ -18,7 +18,7 @@ benchmark:
 
 ## 定位
 
-Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定位、新增事件,並在詳情浮層裡就地修改。本規格一次定**月 / 週 / 日 / 議程**四種檢視,實作分兩段 —— 第一段重做月檢視並發一版,第二段做週 / 日 / 議程【C5】。週 / 日 / 議程的規格住 `./calendar-views.spec.md`(2026-11-28 user 定案後寫成;本檔只寫四種共用的與月檢視)。
+Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定位、新增事件,並在詳情浮層裡就地修改。本規格一次定**月 / 週 / 日 / 議程**四種檢視,實作分兩段 —— 第一段重做月檢視並發一版,第二段做週 / 日 / 議程【C5】。週 / 日 / 議程的規格住 `./calendar-views.spec.md`(2026-11-28 user 定案後寫成,原話見 `./calendar-decision-ledger.spec.md`;本檔只寫四種共用的與月檢視)。
 
 **實作狀態**:第一段(月檢視)已在 0.1.0-beta.151 實作,相對改寫前程式的破壞性、新增與畫面變更逐條登記在變更帳本 `../../../ds-changes.json` 的 `Calendar.*` / `CalendarEvent.*` / `CalendarEventSegment` / `CalendarLabels*` / `CAT_*` 條目(登記規則 `../../../ds-canonical/references/props-naming.md`「相容政策」);週 / 日 / 議程第一批在 0.1.0-beta.154(範圍與第二批見 `./calendar-views.spec.md`「實作狀態」)。
 

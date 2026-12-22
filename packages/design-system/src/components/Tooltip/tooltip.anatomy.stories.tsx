@@ -19,6 +19,7 @@ import { Button } from '../Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { PropRow, Swatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, SectionDescription } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Tooltip/設計規格',
@@ -109,7 +110,7 @@ export const Overview = {
 
       {/* Composition parts */}
       <ExampleSection title="組合零件">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>零件</Th><Th>元素</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -123,12 +124,13 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* Props */}
       <ExampleSection title="Props（TooltipContent）">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -143,7 +145,8 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       <ExampleSection title="連續查看提示" paragraph>
@@ -317,7 +320,7 @@ export const PlacementReference = {
       <ExampleSection title="動畫" description="依實際顯示方向滑入。">
         {/* 表格與它下方那句說明是 labeling(說明級的字替緊鄰的表格補一句)→ tight(layoutSpace.spec.md「親疏 3 級」Functional 交互的 labeling) */}
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Side</Th><Th>進場動畫</Th><Th>出場動畫</Th></tr></thead>
             <tbody>
@@ -332,7 +335,8 @@ export const PlacementReference = {
               <tr><Td mono>共通</Td><Td mono>fade-in-0 + zoom-in-95</Td><Td mono>fade-out-0 + zoom-out-95</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
         <SectionDescription>縮放原點由 --radix-tooltip-content-transform-origin 決定。</SectionDescription>
         </div>
       </ExampleSection>

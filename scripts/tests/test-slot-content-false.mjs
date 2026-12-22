@@ -8,15 +8,15 @@
  *             Button / Chip / Tabs / SegmentedControl 的 badge 與字、Tabs 的 inlineAction、DataTableCellContent 的 description、
  *             FileUpload 的 fileActions 回 false、Notice 的 endContent(× 前不畫分隔線)、ChromeHeader / SurfaceHeader 的插槽、
  *             AppShell 右側面板標頭 actions、行事曆來源列 actions、Command 的 shortcut、Checkbox / Switch / RadioGroup 的 label、
- *             Switch 的 description、MenuItem 的 tag;另有一格「真的有東西」的對照(badge 傳 <span>)必須跟不傳不同 —— 量具看得到差別。
+ *             Switch 的 description、MenuItem 的 tag、DropdownMenuItem 的 badge / tag、SelectMenu 的 footer、思考過程的 currentStep、
+ *             AppShell 的 agent 與右側面板 footer;另有一格「真的有東西」的對照(badge 傳 <span>)必須跟不傳不同 —— 量具看得到差別。
  *         (B) 型別掃描:DS 原始碼(不含範例)裡每一個 `x != null` / `x !== undefined` / `x == null` / `x === undefined`,
  *             x 的型別同時可以是 `false` 與 ReactElement(= ReactNode 位置)的,只准三種:同一串 && / || 裡同一個 x 也排掉了 false / boolean;
  *             呼叫 hasSlotContent;或列在本檔 ALLOW 表(每格寫為什麼不是「要不要畫這個位置」)。新寫一個沒排掉 false 的 → 紅並指名 檔:行。
  *   紅: 對照組 —— 把 hasSlotContent 改回 `node != null`(突變 SELFTEST_MUTANT)時 (A) 的 badge / label / 插槽格逐一紅;
  *       (B) 在掃描輸入多塞一行 `badge != null` 的假檔必紅;ALLOW 裡有一格在原始碼找不到(行被改掉了)→ 紅(表不准放著過期)。
  *   綠: node --test 全過。純靜態(esbuild + react-dom/server、TypeScript 型別檢查),不開瀏覽器、不讀時間。
- *   不涵蓋: 渲染在浮層 / 收合區裡、靜態渲染畫不出來的位置(SelectMenu 的 footer、AgentPanel 的 currentStep、AppShell 的 agent 與右側面板
- *           footer、DropdownMenuItem 的 badge)—— 這幾處只由 (B) 型別掃描守(寫法用 hasSlotContent),DOM 對照交 CI 的瀏覽器範例量。
+ *   不涵蓋: Tabs 的 endContent={false}(DOM 刻意跟不傳不同,理由在 ALLOW 表);浮層的 Portal 與右側面板的寬在靜態渲染下用替身(render-in-place),真實位置與寬由瀏覽器閘量。
  */
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -51,10 +51,19 @@ import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
+import { AgentThinking } from '@/design-system/components/AgentPanel/agent-panel'
+import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app-shell'
 
 const wrap = (el) => <TooltipProvider>{el}</TooltipProvider>
 const html = (el) => { try { return renderToStaticMarkup(wrap(el)) } catch (e) { return 'RENDER_ERROR ' + (e && e.message) } }
 const noop = () => {}
+const menu = (item) => <DropdownMenu open><DropdownMenuTrigger asChild><button type="button">更多</button></DropdownMenuTrigger><DropdownMenuContent>{item}</DropdownMenuContent></DropdownMenu>
+const LABELS = [{ value: 'bug', label: '錯誤' }, { value: 'security', label: '資安' }]
+const select = (props) => <SelectMenu open onOpenChange={noop} searchable aria-label="標籤" options={LABELS} value="bug" onValueChange={noop} {...props}><button type="button">標籤</button></SelectMenu>
+const shell = (props) => <AppShell mainMinWidth={600} {...props}><p>議題清單</p></AppShell>
+const aside = (props) => <AppShellAside title="議題詳情" {...props}><p>付款頁在 Safari 白畫面</p></AppShellAside>
 const FILES = [{ id: 'f1', name: '2026 Q4 營收報告.pdf', size: 1048576, status: 'completed' }]
 // 每格:[名字, 不傳, 傳 false]
 const CASES = [
@@ -83,10 +92,22 @@ const CASES = [
   ['Switch description', <Switch label="電子郵件通知" />, <Switch label="電子郵件通知" description={false} />],
   ['RadioGroup label', <RadioGroup aria-label="方案" defaultValue="pro"><RadioGroupItem value="pro" aria-label="專業版" /></RadioGroup>, <RadioGroup aria-label="方案" defaultValue="pro"><RadioGroupItem value="pro" aria-label="專業版" label={false} /></RadioGroup>],
   ['MenuItem tag', <MenuItem>重新命名</MenuItem>, <MenuItem tag={false}>重新命名</MenuItem>],
+  ['MenuItem tag(帶說明的列)', <MenuItem description="每週一上午 9 點寄出" descriptionLineEndContent={<span>啟用中</span>}>週報</MenuItem>, <MenuItem description="每週一上午 9 點寄出" descriptionLineEndContent={<span>啟用中</span>} tag={false}>週報</MenuItem>],
+  ['DropdownMenuItem badge', menu(<DropdownMenuItem description="跨專案找議題" descriptionLineEndContent={<span>⌘K</span>}>搜尋</DropdownMenuItem>), menu(<DropdownMenuItem description="跨專案找議題" descriptionLineEndContent={<span>⌘K</span>} badge={false}>搜尋</DropdownMenuItem>)],
+  ['DropdownMenuItem tag', menu(<DropdownMenuItem description="指派給我的" descriptionLineEndContent={<span>3 筆</span>}>收件匣</DropdownMenuItem>), menu(<DropdownMenuItem description="指派給我的" descriptionLineEndContent={<span>3 筆</span>} tag={false}>收件匣</DropdownMenuItem>)],
+  ['SelectMenu footer', select({}), select({ footer: false })],
+  ['AgentPanel 思考過程 currentStep', <AgentThinking open thinking steps={[<span key="1">已讀取 48 筆待辦</span>]} />, <AgentThinking open thinking steps={[<span key="1">已讀取 48 筆待辦</span>]} currentStep={false} />],
+  ['AppShell agent', shell({}), shell({ agent: false })],
+  ['AppShell 右側面板 footer', shell({ aside: aside({}) }), shell({ aside: aside({ footer: false }) })],
 ]
 // 量具看得到差別:真的有東西時必須跟不傳不同
 const SENSE = ['Button badge 有東西', <Button>匯出</Button>, <Button badge={<span>3</span>}>匯出</Button>]
-const out = { cases: CASES.map(([name, a, b]) => ({ name, absent: html(a), falsy: html(b) })), sense: { name: SENSE[0], absent: html(SENSE[1]), present: html(SENSE[2]) } }
+// 浮層與面板那幾格真的畫出了內容(浮層沒展開 / 面板回 null 時,不傳與傳 false 當然相同 = 沒有眼睛)
+const VISIBLE = {
+  'DropdownMenuItem badge': '搜尋', 'DropdownMenuItem tag': '收件匣', 'SelectMenu footer': '資安',
+  'AgentPanel 思考過程 currentStep': '已讀取 48 筆待辦', 'AppShell 右側面板 footer': '付款頁在 Safari 白畫面',
+}
+const out = { visible: VISIBLE, cases: CASES.map(([name, a, b]) => ({ name, absent: html(a), falsy: html(b) })), sense: { name: SENSE[0], absent: html(SENSE[1]), present: html(SENSE[2]) } }
 export { out }
 `
 
@@ -95,7 +116,25 @@ export const SELFTEST_MUTANT = { file: 'packages/design-system/src/lib/slot-cont
 
 export async function measure({ mutate = false } = {}) {
   mkdirSync(join(ROOT, 'scripts/.gate-bundles'), { recursive: true })
-  const plugins = mutate ? [{
+  // 浮層的 Portal 在靜態渲染下不畫(要 document):換成就地畫的 div;右側面板的寬要瀏覽器量,換成固定值。兩個替身都不碰被測的插槽判斷。
+  const inPlace = {
+    name: 'render-in-place',
+    setup(b) {
+      b.onResolve({ filter: /^@radix-ui\/react-portal$/ }, () => ({ path: 'portal', namespace: 'slot-probe' }))
+      b.onLoad({ filter: /.*/, namespace: 'slot-probe' }, () => ({
+        contents: "import * as React from 'react'\nexport const Portal = React.forwardRef(({ container, asChild, ...props }, ref) => <div ref={ref} {...props} />)\nexport const Root = Portal\n",
+        loader: 'tsx', resolveDir: ROOT,
+      }))
+      b.onLoad({ filter: /AppShell[\\/]app-shell-context\.ts$/ }, async (args) => {
+        const { readFileSync } = await import('node:fs')
+        const src = readFileSync(args.path, 'utf8')
+        const decl = 'export function useAppShellPanel('
+        if (!src.includes(decl)) throw new Error('替身點找不到(儀器失效):app-shell-context.ts 的 useAppShellPanel 已改名')
+        return { contents: `${src.replace(decl, 'export function measuredAppShellPanel(')}\nexport const useAppShellPanel = () => ({ display: 'side-by-side', width: 360, range: { min: 320, initial: 360, max: 640 }, onResize() {}, onResizeCommit() {}, onDraggingChange() {} })\n`, loader: 'ts' }
+      })
+    },
+  }
+  const plugins = mutate ? [inPlace, {
     name: 'slot-content-mutant',
     setup(b) {
       b.onLoad({ filter: /lib[\\/]slot-content\.ts$/ }, async (args) => {
@@ -105,7 +144,7 @@ export async function measure({ mutate = false } = {}) {
         return { contents: src.replace(SELFTEST_MUTANT.from, SELFTEST_MUTANT.to), loader: 'ts' }
       })
     },
-  }] : []
+  }] : [inPlace]
   const outName = mutate ? 'slot-content-false-probe-mutant.mjs' : 'slot-content-false-probe.mjs'
   let built
   try {
@@ -134,6 +173,7 @@ export function caseProblems(out) {
   const problems = []
   for (const c of out.cases) {
     if (c.absent.startsWith('RENDER_ERROR') || c.falsy.startsWith('RENDER_ERROR')) problems.push({ name: c.name, problem: `渲染失敗(儀器失效):${c.absent.startsWith('RENDER_ERROR') ? c.absent : c.falsy}` })
+    else if (out.visible?.[c.name] && !c.absent.includes(out.visible[c.name])) problems.push({ name: c.name, problem: `內容沒有畫出來(儀器失效):HTML 裡找不到「${out.visible[c.name]}」` })
     else if (c.absent !== c.falsy) problems.push({ name: c.name, problem: '傳 false 的 DOM 跟不傳不同' })
   }
   return problems
@@ -155,7 +195,7 @@ export const ALLOW = [
   { file: 'packages/design-system/src/components/ProfileCard/profile-card.tsx', expr: 'value == null', why: '預設欄位的值有沒有填(開發期列出缺漏的鍵),不決定畫不畫位置' },
   { file: 'packages/design-system/src/components/Tabs/tabs-trailing.tsx', expr: 'endContent === undefined', why: '尾端插槽:沒傳才回 null,傳了再經下一行 typeof boolean 排掉(resolveTabsEndContent)' },
   { file: 'packages/design-system/src/components/Tabs/tabs-trailing.tsx', expr: 'node === null', why: 'resolveTabsEndContent 的回傳(已排掉 boolean / 空字串)' },
-  { file: 'packages/design-system/src/components/Tabs/tabs.tsx', expr: 'endContent !== undefined', why: '刻意只看「有沒有傳」:外框形狀不隨函式這一次回什麼變(捲動容器不重掛),畫不畫由 resolveTabsEndContent 判(已排掉 boolean)' },
+  { file: 'packages/design-system/src/components/Tabs/tabs.tsx', expr: 'endContent !== undefined', why: '刻意只看「有沒有傳」,所以字面 endContent={false} 的 DOM 跟不傳不同(捲動區 class 是 flex-[0_1_auto] 不是 flex-1,並多掛一個回 null 的 TabsEndSlot;畫面上不多任何東西):外框形狀不隨函式這一次回什麼變(捲動容器不重掛),畫不畫由 resolveTabsEndContent 判(已排掉 boolean)' },
   { file: 'packages/design-system/src/components/Tabs/tabs.tsx', expr: 'resolveTabsEndContent(endContent, canScroll) !== null', why: '同上(回傳已排掉 boolean)' },
   { file: 'packages/design-system/src/components/DataTable/data-table.tsx', expr: 'cellStartContent(colType, meta, cell.row.original) != null', why: 'cellStartContent(lib/navigate-valued.ts)已把 false 換成 null' },
   { file: 'packages/design-system/src/components/FileUpload/file-upload.tsx', expr: 'product != null', why: 'product 只存 isRenderableNode 過的值(file-upload.tsx productActions.set 前已排掉 boolean / 空字串),由 (A)「FileUpload fileActions 回 false」格守' },
@@ -232,16 +272,16 @@ if (isMain || process.env.NODE_TEST_CONTEXT) {
     assert.ok(!out.sense.absent.startsWith('RENDER_ERROR'), out.sense.absent)
     const problems = caseProblems(out)
     assert.deepEqual(problems, [], problems.map((p) => `${p.name}:${p.problem}`).join('\n'))
-    assert.ok(out.cases.length >= 25, `格數 ${out.cases.length}`)
+    assert.ok(out.cases.length >= 32, `格數 ${out.cases.length}`)
   })
 
   test('(A) 對照組:hasSlotContent 改回 != null 時 badge / 字 / 插槽格逐一紅', async () => {
     const out = await measure({ mutate: true })
     const red = new Set(caseProblems(out).map((p) => p.name))
-    for (const name of ['Button badge', 'Chip badge', 'Tabs badge', 'Tabs inlineAction', 'SegmentedControl badge', 'DataTableCellContent description', 'Notice endContent(× 前的分隔線)', 'ChromeHeader tabsSlot', 'SurfaceHeader actions(有 ×,分隔線)', 'AppShell 右側面板標頭 actions', '行事曆來源列 actions', 'Checkbox label', 'Switch label', 'RadioGroup label']) {
+    for (const name of ['Button badge', 'Chip badge', 'Tabs badge', 'Tabs inlineAction', 'SegmentedControl badge', 'DataTableCellContent description', 'Notice endContent(× 前的分隔線)', 'ChromeHeader tabsSlot', 'SurfaceHeader actions(有 ×,分隔線)', 'AppShell 右側面板標頭 actions', '行事曆來源列 actions', 'Checkbox label', 'Switch label', 'RadioGroup label', 'MenuItem tag(帶說明的列)', 'DropdownMenuItem badge', 'DropdownMenuItem tag', 'SelectMenu footer', 'AgentPanel 思考過程 currentStep', 'AppShell agent', 'AppShell 右側面板 footer']) {
       assert.ok(red.has(name), `對照組沒紅:${name}(量具看不到差別)`)
     }
-    // FileUpload 那一格不經 hasSlotContent(isRenderableNode 先排掉),突變後仍綠;MenuItem tag 在沒有說明 / 行尾操作的列不組行尾容器,突變後也不變(那條路徑由 (B) 守)
+    // FileUpload 那一格不經 hasSlotContent(isRenderableNode 先排掉),突變後仍綠;沒有說明 / 行尾操作的 MenuItem tag 不組行尾容器,突變後也不變(帶說明的那一格會紅)
     assert.ok(!red.has('FileUpload fileActions 回 false'), 'FileUpload 那一格不該受 hasSlotContent 突變影響')
   })
 

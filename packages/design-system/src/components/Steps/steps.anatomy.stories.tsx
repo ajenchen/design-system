@@ -9,6 +9,7 @@ import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 // 自訂網域寄件時要複製到 DNS 的 TXT 記錄。
 // p= 是真的 2048-bit RSA 公鑰(openssl 產生、私鑰當場丟棄),2026-10-21 前是手打的字母序列(…fGhJ5kMnO7PqRsTuVwXyZ0a1B2c3D4…),一眼看得出是假的(r1b OTH-12)
@@ -42,7 +43,7 @@ export const Overview: Story = {
 
       <div>
         <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -67,7 +68,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -187,7 +189,7 @@ export const ColorMatrix: Story = {
       <div>
         <H3>指示點、標題與連接線</H3>
         <Desc>下表以預設的循序模式、中尺寸為例。錯誤優先於已完成，兩者都優先於目前步驟的一般樣式。</Desc>
-        <div className="overflow-x-auto mb-4">
+        <ScrollArea className="mb-4">
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -229,7 +231,8 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>

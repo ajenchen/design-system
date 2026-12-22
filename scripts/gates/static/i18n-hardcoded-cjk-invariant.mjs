@@ -53,6 +53,8 @@ function selftest() {
     red('預設字物件沒交給解析函式', "const DEFAULTS = { title: '篩選' }\nexport const A = () => <p>{DEFAULTS.title}</p>"),
     red('i18n-dev-only 沒寫理由', "export const A = () => <p aria-label={'關閉' /* i18n-dev-only: */} />"),
     green('t() 第三個參數', "export const A = () => { const { t } = useI18n(); return <button aria-label={t('foo', 'close', '關閉')} /> }"),
+    green('t() 第三個參數用方括號取值(鍵名有連字號)', "const DEFAULTS = { status: { 'do-not-disturb': '請勿打擾' } }\nexport const A = () => { const { t } = useI18n(); return <p>{t('foo', 'dnd', DEFAULTS.status['do-not-disturb'])}</p> }"),
+    red('方括號取值但沒交給 t()', "const DEFAULTS = { status: { 'do-not-disturb': '請勿打擾' } }\nexport const A = () => <p>{DEFAULTS.status['do-not-disturb']}</p>"),
     green('t() 的函式預設', "export const A = ({ n }: { n: number }) => { const { t } = useI18n(); return <p>{t('foo', 'count', (c: number) => `已選 ${c} 項`)(n)}</p> }"),
     green('交給 useI18nLabels 的預設字物件(含 ... 展開別檔)', "import { BASE } from './base'\nconst DEFAULTS = { ...BASE, title: '篩選' }\nexport const A = () => { const l = useI18nLabels('foo', DEFAULTS); return <p>{l.title}{l.close}</p> }",
       { 'src/components/Foo/base.ts': "export const BASE = { close: '關閉' }\n" }),

@@ -8,6 +8,7 @@ import { Toaster } from '@/design-system/components/Toast/toast'
 import { H3, Desc, Td, Th, Swatch } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 // 圖片檔的縮圖要是那個檔案的畫面:「Alan Profile.png」是 Alan Chen 的大頭照 → 照片名冊裡 Alan Chen 那一張(同展示頁 file-item.stories.tsx)。
 // 2026-11-21 前寫「beach-photo.jpg」「photo.jpg」、元件檢閱器寫「Q1 行銷報告.pdf」,縮圖卻是 pravatar 的人臉(檔名與畫面對不上,A75 ②)
@@ -47,7 +48,7 @@ export const Overview: Story = {
 
       <div>
         <H3>屬性速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -68,7 +69,8 @@ export const Overview: Story = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -109,7 +111,7 @@ export const ColorMatrix: Story = {
       <div>
         <H3>各狀態的文字與圖示</H3>
         <Desc>上傳狀態改變進度條與狀態圖示的顏色。失敗時會加強錯誤說明，檔名和整列底色維持原樣。</Desc>
-        <div className="overflow-x-auto mb-4">
+        <ScrollArea className="mb-4">
           <table className="text-caption border-collapse min-w-[720px]">
             <thead>
               <tr>
@@ -151,13 +153,14 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>列與按鈕的滑過底色</H3>
         <Desc>只有提供 <code>onClick</code> 的列才會改變底色。指標移到按鈕時，按鈕自己的滑過色疊在列底色上。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr><Th>Mode / State</Th><Th>Background</Th><Th>Rationale</Th></tr>
@@ -174,7 +177,8 @@ export const ColorMatrix: Story = {
               <tr><Td mono>error</Td><Td><span className="font-mono">容器不變</span></Td><Td>只升階 description / bar / icon,不染容器——避免整 row 轉紅蓋過其他 metadata</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -216,7 +220,7 @@ export const SizeMatrix: Story = {
       <div>
         <H3>兩種模式的尺寸</H3>
         <Desc>兩種模式共用檔名字級，差異在縮圖、進度條和內距。</Desc>
-        <div className="overflow-x-auto mb-4">
+        <ScrollArea className="mb-4">
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -235,7 +239,8 @@ export const SizeMatrix: Story = {
               <tr><Td>使用場景</Td><Td>批次上傳、log 列表、CSV/JSON</Td><Td>圖片上傳、文件附件、需預覽的檔案</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
     </div>

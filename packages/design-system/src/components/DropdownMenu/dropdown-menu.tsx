@@ -327,7 +327,8 @@ DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName
 // ── SubContent ──
 const DropdownMenuSubContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.SubContent>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>
+  // asChild Omit(BL-705;同 DropdownMenuContent):子固定是 DS 的 provider + ScrollArea,傳了合併到的是內部包裝
+  Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>, 'asChild'>
 >(({ className, children, onKeyDown, onEscapeKeyDown, sideOffset = OVERLAY_SIDE_OFFSET, alignOffset = 0, collisionPadding = OVERLAY_COLLISION_PADDING, avoidCollisions = true, style, ...props }, ref) => {
   const size = useRowSize()
   // 子選單裡 Tab 收起全部層(B11)、Esc 只關這一層(B10)—— dropdown-menu-keyboard.ts
@@ -370,6 +371,7 @@ const DropdownMenuSubContent = React.forwardRef<
       className={cn(floatingLayerClass, 'flex flex-col min-h-0', className)}
       style={{ boxShadow: 'var(--elevation-200)', minWidth: DROPDOWN_MENU_MIN_WIDTH_PX, maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT), ...style }}
       {...props}
+      asChild={false}
       onPointerMove={touchAsHover(props.onPointerMove)}
       onKeyDown={subKeyboard.onKeyDown}
       onEscapeKeyDown={subKeyboard.onEscapeKeyDown}
@@ -658,7 +660,8 @@ DropdownMenuCheckboxItem.displayName = DropdownMenuPrimitive.CheckboxItem.displa
 // ── Label（群組標題）──
 const DropdownMenuLabel = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Label>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Label>
+  // asChild Omit(BL-705):子固定是 DS 的 MenuItem,傳了合併到的是內部那一列、不是使用端元素
+  Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Label>, 'asChild'>
 >(({ className, children, ...props }, ref) => {
   const size = useRowSize()
   return (
@@ -667,6 +670,7 @@ const DropdownMenuLabel = React.forwardRef<
       // @focus-suppress E — E 浮層程式落點;承擔者:浮層開啟時的程式落點;內部每個 item 各自有 D 類指示
       className={cn('outline-none', className)}
       {...props}
+      asChild={false}
     >
       <MenuItem
         size={size}

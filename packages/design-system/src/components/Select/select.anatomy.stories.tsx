@@ -12,6 +12,7 @@ import { CATEGORICAL_HUES, CAT_SUBTLE_TOKENS, type CategoricalColor, type Catego
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, PropRow, Swatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Select/設計規格',
@@ -195,7 +196,7 @@ export const Overview = {
 
       {/* ── Props table ── */}
       <ExampleSection title="Props">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -232,7 +233,8 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </div>
   ),
@@ -508,7 +510,7 @@ export const ColorMatrix = {
       <ExampleSection title="各模式的欄位色彩" description="plain 與 tag 共用欄位外框色彩。切換主題可對照實際顏色。" />
 
       {/* ── Normal: mode x state ── */}
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse">
           <thead><tr><Th>Mode</Th>{COLOR_STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
           <tbody>
@@ -535,11 +537,12 @@ export const ColorMatrix = {
             ))}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
 
       {/* ── Error state (edit only) ── */}
       <ExampleSection title="error = true（僅 edit 模式有視覺效果）">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse">
             <thead><tr><Th>State</Th>{(['default', 'hover', 'focus'] as const).map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
             <tbody>
@@ -554,12 +557,13 @@ export const ColorMatrix = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* ── Tag mode color comparison ── */}
       <ExampleSection title="純文字與標籤的色彩差異">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse">
             <thead><tr><Th>Mode</Th><Th>plain 模式</Th><Th>tag 模式</Th><Th>差異說明</Th></tr></thead>
             <tbody>
@@ -581,12 +585,13 @@ export const ColorMatrix = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* ── tag 模式 × 全部類別色 ── */}
       <ExampleSection title="標籤色票" description="tagVariant 接受 neutral 或 12 種類別色。未指定或無法辨識時，欄位顯示中性標籤，清單顯示純文字。">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse">
             <thead><tr><Th>tagVariant</Th><Th>編輯</Th><Th>唯讀</Th><Th>底色</Th><Th>字色</Th></tr></thead>
             <tbody>
@@ -601,7 +606,8 @@ export const ColorMatrix = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -652,7 +658,7 @@ export const SizeMatrix = {
 
       {/* ── text mode token table ── */}
       <ExampleSection title="text 模式">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse text-caption">
             <thead><tr>
               <Th>屬性</Th>
@@ -681,12 +687,13 @@ export const SizeMatrix = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* ── tag mode additional tokens ── */}
       <ExampleSection title="tag 模式額外 token" description={<>tag 模式的 padding 用 calc() 公式讓 Tag 四邊等距：px = (field-height − 2px 邊框 − tag-height) / 2（sm/md 3px、lg 5px）。右側 paddingRight 固定 12px（--field-px token）。</>}>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse text-caption">
             <thead><tr>
               <Th>屬性</Th>
@@ -722,12 +729,13 @@ export const SizeMatrix = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* ── Visual preview: text mode ── */}
       <ExampleSection title="預覽 — text 模式">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse">
             <thead><tr>
               <Th>Mode</Th>
@@ -746,12 +754,13 @@ export const SizeMatrix = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
 
       {/* ── Visual preview: tag mode ── */}
       <ExampleSection title="預覽 — tag 模式">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="border-collapse">
             <thead><tr>
               <Th>Mode</Th>
@@ -770,7 +779,8 @@ export const SizeMatrix = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </ExampleStack>
   ),

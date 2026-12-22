@@ -2352,6 +2352,8 @@ jobs:
     # 25(慢 job 那一檔):2026-12-03 本機(負載 15–20)造樹約 20 秒、14 支閘同時 2 支約 6 分半,最長一支 nested-dismiss 的版本相依 selftest 356 秒、
     # escape-and-focus 192 秒;CI 再加安裝與 Chromium 約 3 分 —— 15 分只剩約 30% 餘裕,而逾時在 GitHub 上是 cancelled、沒有裁決(見 verify-browser-interaction 檔頭)。
     # 每支另有 600 秒上限(--gate-timeout),一支掛住只紅那一支、不拖到 job 逾時。
+    # 2026-12-22(BL-666):lane 裡標 strict 的九支同一棵樹上再跑一趟使用端開發模式(React 開發版 + StrictMode)。加之前這一步 CI 607 秒(run 50728316146);
+    # 九趟照同一輪逐支秒數相加約 700 秒、同時 2 支 → 估整個 job 約 16–17 分,仍在 25 分內;實際值讀 CI。
     timeout-minutes: 25
     needs: ci-scope
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-range-latest')

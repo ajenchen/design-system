@@ -27,6 +27,7 @@ import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { H3, Desc, Td, Th, Swatch } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Internal/Notice/設計規格',
@@ -103,7 +104,7 @@ export const Overview: Story = {
 
       <div>
         <H3>Slot 對照</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -146,12 +147,13 @@ export const Overview: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -212,7 +214,8 @@ export const Overview: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -326,7 +329,7 @@ export const VariantIconMap: Story = {
       <div>
         <H3>預設圖示與顏色</H3>
         <Desc>下表列出淺底 Alert 的圖示色。實心底色由外層主題決定，見<StoryLink kind="Design System/Components/Alert/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -386,7 +389,8 @@ export const VariantIconMap: Story = {
               })}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
     </ExampleStack>
@@ -420,7 +424,7 @@ export const StateBehavior: Story = {
       <div>
         <H3>關閉按鈕的顏色</H3>
         <Desc>按鈕使用 Button 的 dismiss 樣式，圖示為 16px。</Desc>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead>
               <tr>
@@ -472,7 +476,8 @@ export const StateBehavior: Story = {
               </tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>

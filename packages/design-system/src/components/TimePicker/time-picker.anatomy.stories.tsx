@@ -12,6 +12,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { TimePicker } from './time-picker'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 /**
  * TimePicker 設計規格 — 完整技術規格。anatomy 7 story(6-canonical 去 StateBehavior,
@@ -59,7 +60,7 @@ export const ColorMatrix: Story = {
     return (
       <ExampleStack>
         <ExampleSection title="時間欄位" description="焦點移到面板時，欄位維持主色框線。有錯誤時維持錯誤色。">
-          <div className="overflow-x-auto">
+          <ScrollArea>
             <table className="text-caption border-collapse min-w-[640px]">
               <thead>
                 <tr>
@@ -102,7 +103,8 @@ export const ColorMatrix: Story = {
                 </tr>
               </tbody>
             </table>
-          </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
           <div className="flex gap-3">
             <LiveTimePicker value="09:00" aria-label="時間欄位配色(預設)" />
             <LiveTimePicker value="09:00" error aria-label="時間欄位配色(錯誤狀態)" />
@@ -112,7 +114,7 @@ export const ColorMatrix: Story = {
 
         {/* Panel layer */}
         <ExampleSection title="面板選項" description="選中的時、分、秒和上下午各自保留灰底，滑鼠移入也不變色。">
-          <div className="overflow-x-auto">
+          <ScrollArea>
             <table className="text-caption border-collapse min-w-[640px]">
               <thead>
                 <tr>
@@ -144,7 +146,8 @@ export const ColorMatrix: Story = {
                 </tr>
               </tbody>
             </table>
-          </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         </ExampleSection>
       </ExampleStack>
     )

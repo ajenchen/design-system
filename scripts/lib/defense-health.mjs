@@ -1357,7 +1357,8 @@ export function dueAiSkills({ branchCommits, deepAuditLastAt, governanceHealthLa
 
 /**
  * 人為觸發(T1 / on-demand)的「該由人看」(BL-279 規格 (1):需要人看了,由機器偵測並提出)。一個通用判定涵蓋所有宣告了到期條件的列:
- * 清單列的 `humanDue` = { when: 'added' | 'changed', paths: [路徑前綴…], endsWith?: [副檔名…], source: { file, quote } }(出處 = 寫著「什麼時候該跑」的那一句)。
+ * 清單列的 `humanDue` = { when: 'added' | 'changed', paths: [路徑前綴…], endsWith?: [副檔名…], newFolder?: true, source: { file, quote } }(出處 = 寫著「什麼時候該跑」的那一句)。
+ * `newFolder` = 新增的檔所在資料夾在 origin/main 還沒有才算(新元件算、把既有規格拆成兩檔不算;BL-460);folderOnMain(資料夾) → true / false,讀不到回 null = 照算(不當成舊資料夾)。
  * 證據 = 這條分支(origin/main..HEAD)碰到那些路徑的 commit(added 只算新增的檔)vs 那支技能最後一次執行紀錄(lastSkillRun;
  * 跑完 `node scripts/lib/defense-health.mjs --record-run=<技能名>`)。
  *   有碰到、而且碰到之後沒有執行紀錄 → due(印「👀 該由人看」;看不看、怎麼看是人的判斷,但這一項發現要有未結待辦點名或執行紀錄,
@@ -1369,7 +1370,7 @@ export function dueAiSkills({ branchCommits, deepAuditLastAt, governanceHealthLa
  *   分支讀不到 / 紀錄壞了 → unmeasured(量不到,不當成沒到期)
  * rows = 帶 humanDue 的清單列;branchChanges = [{ at: Date, files: [{ status, path }] }] 或 null;lastRun(skill) → lastSkillRun 的回傳。純函式。
  */
-export function dueHumanReviews({ rows = [], branchChanges, lastRun }) {
+export function dueHumanReviews({ rows = [], branchChanges, lastRun, folderOnMain = () => null }) {
   const out = []
   for (const row of rows) {
     const own = row?.humanDue
@@ -1385,6 +1386,7 @@ export function dueHumanReviews({ rows = [], branchChanges, lastRun }) {
     const touches = (file) => (due.when === 'added' ? file.status === 'A' : true)
       && due.paths.some((prefix) => file.path === prefix || file.path.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))
       && (!Array.isArray(due.endsWith) || due.endsWith.some((suffix) => file.path.endsWith(suffix)))
+      && !(due.newFolder === true && folderOnMain(file.path.slice(0, file.path.lastIndexOf('/'))) === true)
     const hits = branchChanges.map((commit) => ({ at: commit.at, files: commit.files.filter(touches) })).filter((commit) => commit.files.length)
     if (!hits.length) continue
     const latest = hits.reduce((max, commit) => (commit.at > max ? commit.at : max), hits[0].at)
@@ -1974,7 +1976,7 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   health.aiSkills = dueAiSkills({ branchCommits, deepAuditLastAt: lastAudit, governanceHealthLastRun: healthRun, now })
   const changes = git(['log', '--format=%x1e%cI', '--name-status', 'origin/main..HEAD'])
   health.humanRowsDeclared = humanRows.length
-  health.humanReviews = dueHumanReviews({ rows: humanRows, branchChanges: changes?.ok ? parseBranchChanges(changes.stdout) : null, lastRun: skillLastRun })
+  health.humanReviews = dueHumanReviews({ rows: humanRows, branchChanges: changes?.ok ? parseBranchChanges(changes.stdout) : null, lastRun: skillLastRun, folderOnMain: (dir) => { const listed = git(['ls-tree', '-d', '--name-only', 'origin/main', '--', dir]); return listed?.ok ? String(listed.stdout).trim() === dir : null } })
   try { health.thresholds = thresholdLedger() } catch (error) { health.thresholds = { state: 'unreadable', reason: error.message } }
   // 只印不擋的三個讀數(BL-337 / BL-350 / BL-341 G-13;不進 findings,見 summarizeAdapterFailures 上方說明)
   if (readAdapterFailures) { try { health.adapterFailures = readAdapterFailures() } catch (error) { health.adapterFailures = { state: 'unreadable', reason: error.message } } }

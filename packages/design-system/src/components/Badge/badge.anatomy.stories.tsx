@@ -9,6 +9,7 @@ import { Badge } from './badge'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, PropRow, Swatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/Badge/設計規格',
@@ -135,7 +136,7 @@ export const Overview = {
 
       {/* Props table */}
       <ExampleSection title="Props">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -149,7 +150,8 @@ export const Overview = {
               ))}
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </ExampleSection>
     </div>
   ),
@@ -335,7 +337,7 @@ export const ColorMatrix = {
       <ExampleSection title="Variant 色彩對照" description="數字有四種強度，圓點只提供 high 和 critical。" />
     {/* Count mode */}
     <ExampleSection title="Count 模式">
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse">
           <thead><tr><Th>Variant</Th><Th>預覽</Th><Th>Fill</Th><Th>Text</Th></tr></thead>
           <tbody>
@@ -368,12 +370,13 @@ export const ColorMatrix = {
             })}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </ExampleSection>
 
     {/* Dot mode */}
     <ExampleSection title="Dot 模式">
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse">
           <thead><tr><Th>Variant</Th><Th>預覽</Th><Th>Fill</Th></tr></thead>
           <tbody>
@@ -398,12 +401,13 @@ export const ColorMatrix = {
             })}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </ExampleSection>
 
     {/* Button pairing guidance */}
     <ExampleSection title="底色與最低強度" description="依底色找出最容易看清的最低強度。訊息若更急迫，保留較高的強度。">
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse text-caption">
           <thead><tr><Th>容器</Th><Th>Contrast floor（最低層級）</Th></tr></thead>
           <tbody>
@@ -417,7 +421,8 @@ export const ColorMatrix = {
             ))}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </ExampleSection>
     </ExampleStack>
   ),
@@ -434,7 +439,7 @@ export const SizeMatrix = {
     <ExampleStack>
       <ExampleSection title="尺寸 Token 對照" description="Badge 只有兩種固定尺寸模式，不隨 density 變化。Count 模式高 16px，Dot 模式 6×6px。" />
     {/* Token comparison */}
-    <div className="overflow-x-auto">
+    <ScrollArea>
       <table className="border-collapse text-caption">
         <thead><tr>
           <Th>屬性</Th>
@@ -477,11 +482,12 @@ export const SizeMatrix = {
           ))}
         </tbody>
       </table>
-    </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
 
     {/* Visual preview */}
     <ExampleSection title="預覽">
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="border-collapse">
           <thead><tr>
             <Th>Variant</Th>
@@ -502,7 +508,8 @@ export const SizeMatrix = {
             ))}
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </ExampleSection>
     </ExampleStack>
   ),

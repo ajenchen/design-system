@@ -7,6 +7,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { InfoTooltip } from './info-tooltip'
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Components/InfoTooltip/設計規格',
@@ -30,7 +31,7 @@ export const Overview: Story = {
 
       <div>
         <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
@@ -38,12 +39,13 @@ export const Overview: Story = {
               <tr><Td mono>size</Td><Td mono>{"'sm' | 'md' | 'lg'"}</Td><Td mono>列尺寸，預設 md</Td><Td>指定後會覆蓋列尺寸</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       <div>
         <H3>狀態</H3>
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="text-caption border-collapse">
             <thead><tr><Th>狀態</Th><Th>圖示色</Th><Th>底色</Th><Th>游標</Th></tr></thead>
             <tbody>
@@ -52,7 +54,8 @@ export const Overview: Story = {
               <tr><Td>鍵盤聚焦</Td><Td mono>fg-muted</Td><Td>無，顯示全域焦點框</Td><Td>—</Td></tr>
             </tbody>
           </table>
-        </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
     </div>
   ),
@@ -65,7 +68,7 @@ export const SizeMatrix: Story = {
     <div>
       <H3>尺寸</H3>
       <Desc>未指定尺寸時跟隨所在列，列外預設 md，FieldLabel 固定 md。切換密度不會改變圖示大小。</Desc>
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="text-caption border-collapse">
           <thead><tr><Th>size</Th><Th>圖示</Th><Th>用在</Th><Th>範例</Th></tr></thead>
           <tbody>
@@ -83,7 +86,8 @@ export const SizeMatrix: Story = {
             </tr>
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </div>
   ),
 }
@@ -92,7 +96,7 @@ export const Accessibility: Story = {
   name: '無障礙與鍵盤',
   render: () => (
     <div className="flex flex-col gap-4">
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="text-caption border-collapse">
           <thead><tr><Th>項目</Th><Th>行為</Th></tr></thead>
           <tbody>
@@ -103,7 +107,8 @@ export const Accessibility: Story = {
             <tr><Td>標籤</Td><Td>按鈕放在 <code>{'<label>'}</code> 外，避免干擾標籤對應的控制項</Td></tr>
           </tbody>
         </table>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </div>
   ),
 }
