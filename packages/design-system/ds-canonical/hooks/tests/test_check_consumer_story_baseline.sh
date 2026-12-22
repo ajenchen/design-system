@@ -223,12 +223,14 @@ export const A = () => <DS.Dialog defaultOpen><DS.DialogContent>hi</DS.DialogCon
 expect_block "T3. marker 寫 none(不是引用)→ BLOCK" "@story-baseline-allow"
 # T4. story 檔只收 story 範例,規格錨點在這裡不算(check_ds_anchor_preflight 才收)
 run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: overlay-surface.spec.md「Viewport-aware scroll chain invariant」
-export const A = () => <div />;'
-expect_block "T4. story 檔的 marker 指規格 → BLOCK" "不是規格"
-# T4b(eng32h 修正輪,BL-715 (1) 訊息照實):寫法認不出(產品 20 個檔的實際寫法,指的 IconCollapse 範例其實存在)→ 照擋,
+import * as DS from "@qijenchen/design-system";
+export const A = () => <DS.Dialog defaultOpen><DS.DialogContent>hi</DS.DialogContent></DS.Dialog>;'
+expect_block "T4. 必寫標記的 story 檔,marker 指規格 → BLOCK" "不是規格"
+# T4b(eng32h 修正輪,BL-715 (1) 訊息照實):必寫標記的檔,寫法認不出(產品 20 個檔的實際寫法,指的 IconCollapse 範例其實存在)→ 照擋,
 #     但訊息說「寫法認不出」並給正確寫法,不說「範例不存在 = 沒有讀過」;寫法對、檔不存在 → 才說範例不存在(T2 同一支 lib)
 run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: node_modules/@qijenchen/design-system — Sidebar/展示 `IconCollapse`(收合成一排圖示的導覽列)
-export const A = () => <div />;'
+import * as DS from "@qijenchen/design-system";
+export const A = () => <DS.Dialog defaultOpen><DS.DialogContent>hi</DS.DialogContent></DS.Dialog>;'
 if [ "$EXIT" = "2" ] && printf '%s' "$STDERR_TEXT" | grep -qF '寫法認不出指到哪一個 DS 範例' \
   && printf '%s' "$STDERR_TEXT" | grep -qF 'stories.tsx#<Export>' \
   && ! printf '%s' "$STDERR_TEXT" | grep -qF '範例不存在' && ! printf '%s' "$STDERR_TEXT" | grep -qF '沒有讀過'; then
@@ -245,6 +247,43 @@ else
   echo "  FAIL  T4c. 寫法對、檔不存在的訊息不對(exit=$EXIT)"; echo "$STDERR_TEXT" | sed 's/^/    /'
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - T4c"
 fi
+# T4d–T4f(2026-12-22,BL-837;錨例 = 產品 24 個範例檔):不必寫標記的檔 —— 沒用到高風險元件、同名元件是產品自己的、或寫了有理由的豁免 ——
+#     寫法認不出不擋;寫法認得出、卻指到從來沒有的範例照擋(T2 是檔不存在,T4g 是 export 不存在)
+run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: node_modules/@qijenchen/design-system — AppShell/展示 `FourRegions`(Menu + Main)、AgentPanel/展示
+import { Button } from "@qijenchen/design-system";
+export const A = () => <Button>ok</Button>;'
+expect_pass_silent "T4d. 不必寫標記的檔,寫法認不出 → 不擋"
+run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: story-rules.md「Technical probe visibility」
+import { Dialog } from "./local-dialog";
+export const A = () => <Dialog open>hi</Dialog>;'
+expect_pass_silent "T4e. 同名元件是產品自己的,寫法認不出 → 不擋"
+run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: Dialog/展示
+// @story-baseline-allow: 只量鍵盤順序,沒有可對照的範例
+import * as DS from "@qijenchen/design-system";
+export const A = () => <DS.Dialog defaultOpen><DS.DialogContent>hi</DS.DialogContent></DS.Dialog>;'
+expect_pass_silent "T4f. 有理由的豁免 + 寫法認不出 → 不擋"
+# @cite-fixture:下面故意指到 DS 從來沒有的 export
+run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: AppShell/展示
+// @story-baseline: @qijenchen/design-system/components/Dialog/dialog.stories.tsx#FormDialog
+export const A = () => <div />;'
+if [ "$EXIT" = "2" ] && printf '%s' "$STDERR_TEXT" | grep -qF '沒有 export FormDialog' && ! printf '%s' "$STDERR_TEXT" | grep -qF '寫法認不出'; then
+  echo "  PASS  T4g. 不必寫標記的檔,指到從來沒有的範例 → 擋,而且只講那一個"; PASS=$((PASS+1))
+else
+  echo "  FAIL  T4g. 不必寫標記的檔,指到從來沒有的範例沒擋、或訊息夾了寫法(exit=$EXIT)"; echo "$STDERR_TEXT" | sed 's/^/    /'
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - T4g"
+fi
+# T4h(2026-12-22,BL-837;錨例 = 產品 9 個標記):DS 自己改名 / 併掉的範例,舊名在 ds-story-moves.json 裡 → 不擋,必寫標記的檔也一樣;
+#     只寫檔名也對得到。同一個檔裡、對照表沒有的名字照擋。
+# @cite-fixture:下面三個是舊名與不存在的名字,不是引用
+for ref in '@qijenchen/design-system/components/Accordion/accordion.stories.tsx#SettingsSections' 'accordion.stories.tsx#SettingsSections(舊名)' 'packages/design-system/src/components/CircularProgress/circular-progress.principles.stories.tsx#SizeMatchContextRule'; do
+  run_hook "Write" "$CONSUMER_STORY" "// @story-baseline: $ref
+import * as DS from \"@qijenchen/design-system\";
+export const A = () => <DS.Dialog defaultOpen><DS.DialogContent>hi</DS.DialogContent></DS.Dialog>;"
+  expect_pass_silent "T4h. DS 改過名的範例,標記寫舊名 → 不擋($ref)"
+done
+run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: @qijenchen/design-system/components/Accordion/accordion.stories.tsx#SettingsSection
+export const A = () => <div />;'  # @cite-fixture
+expect_block "T4i. 對照表沒有的名字(差一個字)→ 照擋" "沒有 export SettingsSection"
 # T5. 對照組:存在的 story export、DS 範例共用的 demo helper export → silent
 run_hook "Write" "$CONSUMER_STORY" '// @story-baseline: @qijenchen/design-system/components/Sidebar/sidebar.stories.tsx#IconCollapse
 // @story-baseline: packages/design-system/src/components/AppShell/_demo-helpers.tsx#GlobalHeader

@@ -1023,7 +1023,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "c8ca6ae4229908d77347ac4109499e44044fe5b28d894e36e4854defbd52008b",
+      "sha256": "75296b9ff00df06f32a45c14b253e33e33cdc7575b396c345ecc7bd5993b2be8",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1631,7 +1631,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "85db102b8fc9a06673280bc097f03d3e9139347acde7433c3a82f8eedfc5cacd",
+      "sha256": "4717a2e960f224a5ad5aab065af541c964384307cb2bbf5124a112b596b871de",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1639,7 +1639,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_code_quality.sh",
-      "sha256": "362a270673f1bb52b2b8684e0cfcd6228ecc609771d4cd583df751140f81bbd7",
+      "sha256": "4a5ba44f7b9ae37a84b880e243212814d2176a76368c4867f12a6549ecbc2479",
       "source": "check_consumer_code_quality.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1647,7 +1647,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_ds_anchor_preflight.sh",
-      "sha256": "381e9faafacdb52f20bfd2a1bb4f41ae19056195f583bc2227ababbc3b6c17ed",
+      "sha256": "0dec533b36ffac667553fe4fb62859e85178e24aa8a8346104d0fd299128be0b",
       "source": "check_ds_anchor_preflight.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1815,7 +1815,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_story_baseline_target.sh",
-      "sha256": "25166170fab41c18638231f88921946140797b14ac9c9bd8e55ceb59f92594de",
+      "sha256": "be5f087faecc20299d1f52572f58d5ef923949ea826797875eab7fd20275bb76",
       "source": "lib/_story_baseline_target.sh",
       "classification": "HELPER",
       "destination": null

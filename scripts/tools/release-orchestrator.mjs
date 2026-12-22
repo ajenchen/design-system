@@ -36,7 +36,7 @@ import { scheduleDeferralStatus } from '../gates/static/schedule-deferral-gate.m
 import { SCHEDULED_RUN_WORKFLOWS } from '../gates/static/scheduled-run-request.mjs'
 import { MODE_IDS, RETIRED_MODE_IDS } from '../lib/registry-install-verification.mjs'
 import { PUBLIC_REPOSITORY, SCAN_RUNS_API, headVerdict } from './public-push-check.mjs'
-import { productAwaitingProblems } from '../../packages/design-system/tools/changes/ledger.mjs'
+import { RELEASE_NOTES_MAX_CHARS, STORY_MOVES_REPO_PATH, productAwaitingProblems, releaseNotesLengthProblem, renderReleaseNotes } from '../../packages/design-system/tools/changes/ledger.mjs'
 // npm `files` 的出貨判定住 scripts/lib/npm-shipped-paths.mjs(純函式;夾具那一支也用,不必 import 本主程式),這裡原名轉出
 import { npmFilesPatternRegExp, npmShippedPathMatcher } from '../lib/npm-shipped-paths.mjs'
 export { npmFilesPatternRegExp, npmShippedPathMatcher }
@@ -1485,6 +1485,32 @@ export function readProductCandidateState(workflow, { version, headSha }) {
   const awaiting = productAwaitingForVersion({ ledger, version, items })
   const currentDigest = awaiting.state === 'awaited' ? releaseContentDigest(ref) : null
   return { ...productCandidateCoverage({ awaiting, receipts: awaiting.state === 'awaited' ? readProductCandidateReceipts(workflow) : [], currentDigest }), version, ref }
+}
+
+/**
+ * 發版說明放不放得進 GitHub Release(純函式;2026-12-22,BL-837:0.1.0-beta.168 的說明一度 132,026 字元,建 Release 要到 npm 發布之後才失敗)。
+ * 判定 = 帳本 lib 的 releaseNotesLengthProblem,PR CI 的 release-notes-coverage 用同一支。ledger 讀不到 = unreadable,不當成放得下。
+ */
+export function releaseNotesLengthState({ ledger, storyMoves = null, version } = {}) {
+  if (!ledger?.releases) return { state: 'unreadable', length: null, max: RELEASE_NOTES_MAX_CHARS, reason: `讀不到 ${LEDGER_FILE}` }
+  try {
+    const text = renderReleaseNotes(ledger, version, { storyMoves })
+    const reason = releaseNotesLengthProblem(text)
+    return { state: reason ? 'too-long' : 'fits', length: text.length, max: RELEASE_NOTES_MAX_CHARS, reason }
+  } catch (error) {
+    return { state: 'unreadable', length: null, max: RELEASE_NOTES_MAX_CHARS, reason: String(error?.message || error).slice(0, 200) }
+  }
+}
+export function readReleaseNotesLengthState({ version, headSha }) {
+  let ref = HEX40.test(headSha || '') ? headSha : 'HEAD'
+  let ledger = gitShowJson(ref, LEDGER_FILE)
+  if (!ledger && ref !== 'HEAD') { ref = 'HEAD'; ledger = gitShowJson(ref, LEDGER_FILE) }
+  return { ...releaseNotesLengthState({ ledger, storyMoves: gitShowJson(ref, STORY_MOVES_REPO_PATH), version }), version, ref }
+}
+export function formatReleaseNotesLengthLine(state) {
+  if (!state) return []
+  if (state.state === 'fits') return [`   ⓘ 發版說明:${state.length} 字元(上限 ${state.max})`]
+  return [`   🔴 發版說明:${state.reason}`]
 }
 
 /** release:status / AWAITING_PRODUCT_CANDIDATE_VERIFICATION 印的那幾行(純函式)。 */
@@ -5190,6 +5216,7 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
     productCandidate: onProtectedMain || headContentOnMain || prHeadMerged({ pullRequest, headSha })
       ? null
       : readProductCandidateState(workflow, { version, headSha: pullRequest?.headRefOid || headSha }),
+    releaseNotesLength: readReleaseNotesLengthState({ version, headSha: pullRequest?.headRefOid || headSha }),
     tagCommitSha,
     tagReadState: tagRead.state,
     mainReleaseContent,
@@ -5425,6 +5452,8 @@ function printReport(workflow, observation, json, { summarize = false } = {}) {
   report.publishedBaselineRef = baselineRef
   // BL-545:產品候選驗證(要附的證據、缺什麼;合併前由 release:auto 停在 AWAITING_PRODUCT_CANDIDATE_VERIFICATION)
   report.productCandidate = observation.productCandidate ?? null
+  // 發版說明太長要在合併前就看得到(PR CI 的 release-notes-coverage 同一個判定);已經建好 Release 的版本不用再講
+  report.releaseNotesLength = observation.release ? null : observation.releaseNotesLength ?? null
   report.productChange = productChangeSinceBaseline(baselineRef, observation.headSha)
   // `merge: consumer-owned` 的 consumer(產品 canary):不在上面五步的狀態裡,但要講出來 —— 只講不擋。
   report.consumerOwnedUpgrades = observation.release ? summarizeConsumerOwnedUpgrades(observation) : []
@@ -5451,6 +5480,7 @@ function printReport(workflow, observation, json, { summarize = false } = {}) {
     // BL-530:分支的 PR 已合併、HEAD 又多了 commit → release:status 就講出來(release:auto 在這裡停下、不推不開)
     if (report.steps[0]?.status === 'merged-new-commits') print(`   🔴 ${mergedBranchNewCommitsMessage(observation)}`)
     for (const line of formatProductCandidateLines(observation.productCandidate)) print(line)
+    for (const line of formatReleaseNotesLengthLine(report.releaseNotesLength)) print(line)
     // BL-542 第 1 點:session 專案資料夾沒同步到發布的 commit → 紅(behind 由 release:auto 同步;其餘要先處理)
     const readbackStatus = report.steps.find(step => step.id === 'readback')?.status || ''
     if (readbackStatus.startsWith('session-folder-')) {

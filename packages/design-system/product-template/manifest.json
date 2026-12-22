@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "a41a9c8c33cfafc344601febdb24b74537e4d3f319e45c6a9cba11127b67b733",
+      "sha256": "a6d517e45bdc2ff6828dfc9199e5a78fc60dd6c29cc63c540974af45fedcdf38",
       "mode": "644"
     },
     {
@@ -1600,7 +1600,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "c8ca6ae4229908d77347ac4109499e44044fe5b28d894e36e4854defbd52008b",
+      "sha256": "75296b9ff00df06f32a45c14b253e33e33cdc7575b396c345ecc7bd5993b2be8",
       "mode": "755"
     },
     {
