@@ -55,6 +55,9 @@ function measurementProblem(state) {
   return null
 }
 
+/** 讀屏樹裡的連結網址帶本機靜態站的連接埠,每次 --shoot 都換一個 —— 那是拍的人不同、不是畫面不同,比之前拿掉(只拿掉連接埠,路徑照比)。 */
+const withoutLocalPort = (aria) => aria.replace(/(http:\/\/127\.0\.0\.1):\d+/g, '$1')
+
 /** 兩份 --shoot 輸出的 states.json(加上圖的像素差函式)比成收據內容。純函式:pixelDiff(base 檔, head 檔) → 不同的像素數。 */
 export function compareShoots(baseStates, headStates, { pixelDiff, explain = {} }) {
   const reasonOf = (key) => {
@@ -80,8 +83,9 @@ export function compareShoots(baseStates, headStates, { pixelDiff, explain = {} 
     const px = pixelDiff(a.shot, b.shot)
     if (px === 0) counts.same++
     else { counts.differ++; diffs.push({ key: `${key}|pixel`, detail: px < 0 ? '尺寸不同' : `${px} 像素不同`, reason: reasonOf(`${key}|pixel`) }) }
-    if (a.aria === b.aria) counts.aria.same++
-    else { counts.aria.differ++; diffs.push({ key: `${key}|aria`, detail: firstLineDiff(a.aria, b.aria), reason: reasonOf(`${key}|aria`) }) }
+    const [ariaA, ariaB] = [withoutLocalPort(a.aria), withoutLocalPort(b.aria)]
+    if (ariaA === ariaB) counts.aria.same++
+    else { counts.aria.differ++; diffs.push({ key: `${key}|aria`, detail: firstLineDiff(ariaA, ariaB), reason: reasonOf(`${key}|aria`) }) }
     if (a.focus === b.focus) counts.focus.same++
     else { counts.focus.differ++; diffs.push({ key: `${key}|focus`, detail: `${a.focus} → ${b.focus}`, reason: reasonOf(`${key}|focus`) }) }
   }
@@ -256,6 +260,11 @@ async function selftest() {
   expect(r.diffs.length === 1 && r.diffs[0].key === 's|light|hover-c0|pixel' && r.unexplained === 1, '滑過那張差 1 像素 → 報那一格、沒寫原因')
   r = compareShoots(st(), st({ 's|light|static': { shot: 'a', aria: '- button "儲存"', focus: 'body' } }), { pixelDiff: same })
   expect(r.diffs.length === 1 && /aria$/.test(r.diffs[0].key) && /存檔.*儲存/.test(r.diffs[0].detail), '讀屏樹改一個字 → 報讀屏樹、指出那一行')
+  const linkTo = (port, path) => ({ 's|light|static': { shot: 'a', aria: `- /url: http://127.0.0.1:${port}/${path}`, focus: 'body' } })
+  r = compareShoots(st(linkTo(39143, 'a')), st(linkTo(41591, 'a')), { pixelDiff: same })
+  expect(r.diffs.length === 0, '連結只差本機連接埠 → 0 差異')
+  r = compareShoots(st(linkTo(39143, 'a')), st(linkTo(41591, 'b')), { pixelDiff: same })
+  expect(r.diffs.length === 1 && /aria$/.test(r.diffs[0].key), '連結的路徑不同 → 照樣報讀屏樹')
   r = compareShoots(st(), st({ 's|light|tab-1': { shot: 'd', aria: 'x', focus: 'body' } }), { pixelDiff: same })
   expect(r.diffs.length === 1 && /focus$/.test(r.diffs[0].key), '焦點落點不同 → 報焦點')
   r = compareShoots(st(), st({ 's|light|tab-1': { shot: 'd', aria: 'x', focus: 'body' } }), { pixelDiff: same, explain: { 's|light|tab*': '預期:停點順序改了(合成說明)' } })

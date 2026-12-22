@@ -1449,7 +1449,8 @@ function measureLineEndFont({ controls, scope }) {
       if (!content) { errors.push(`第一行行尾「${slot.textContent.trim().slice(0, 12)}」找不到這一列的內容欄 [data-item-text]`); continue }
       const label = (content.textContent || '').trim().slice(0, 14)
       const text = slot.textContent.trim()
-      // 合成的行尾(DropdownMenuItem 的 `tag` + `badge`)是一層裝好幾樣東西(BL-787 起字串與元素同一層、顏色靠繼承),parts = 那一層裝了幾樣
+      // 合成的行尾(DropdownMenuItem 的 `tag` + `badge`):每一樣各一層(字那一段成盒、元素那一段不成盒,menu-item.tsx lineEndText),或一層裝好幾樣;
+      // parts = 這一格行尾總共幾樣 —— 只數「一層裡幾樣」,拆成各一層後合成的行尾會一個都認不到(0 個 → 儀器失效)
       const layers = [...slot.querySelectorAll('[data-line-end-text]')].filter((l) => !l.parentElement.closest('[data-line-end-text]'))
       if (!layers.length) { out.push({ label, text: text.slice(0, 12), hasLayer: false, hasText: !!text }); continue }
       if (sabotage) for (const layer of layers) {
@@ -1459,7 +1460,7 @@ function measureLineEndFont({ controls, scope }) {
         }
       }
       for (const layer of layers) {
-        const parts = [...layer.childNodes].filter((n) => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim())).length
+        const parts = layers.flatMap((l) => [...l.childNodes]).filter((n) => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim())).length
         const directText = [...layer.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
         // (x) 打回修前:合成的行尾整段當成元素(字串那一段不弱化,顏色跟著名字)。只動直接裝字的合成行尾 —— 修前弄丟弱化色的就是那段字串;
         // 裝的全是元素的合成行尾(ItemContent 傳時間 + Badge)修前修後一樣,動它會紅在另一條(沒寫顏色的元素;BL-787 起才判),那條由 (v) 證明
