@@ -13,7 +13,7 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「負載超過核心數 2 倍時的逾時記成沒量到」 value:HIGH_LOAD_FACTOR
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「草稿 PR 依改動選 job」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫」
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static`,便宜的門檻與總量上限同」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前至少跑便宜全庫靜態那組 `--merge-point --cheap-static --run`,便宜的門檻與總量上限同」
  * @gate-contract
  *   保證: --fan-in(必過檢查 Verify 的判定):綠 ⇔ ci-scope 成功、輸出讀得懂,而且每個上游 job 要嘛 success、要嘛正好是 ci-scope 點名
  *         「依改動略過」而且結果真的是 skipped(逐個印理由);--full-suite(必過檢查 Full suite 的判定,BL-340 選項 B):mode = full 那一輪
