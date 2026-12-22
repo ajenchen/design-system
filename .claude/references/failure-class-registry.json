@@ -2134,6 +2134,7 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/src/components/Command/command.spec.md#常見誤解","sha":"77910808813d","reason":"只有文字、AI 仍要做:選元件時的常見誤解。這次把寫死的「< 6 項」拿掉、換成「不需要搜尋、選完即觸發動作」,數量門檻只住 select-menu.spec.md「何時開搜尋」,本段不重寫"},
   {"ref":"packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表(逐 home,cite 查證過)","sha":"27ec9063fefe","rest":true,"reason":"eslint-plugin 那一列拿掉寫死的案例數「| eslint-plugin | 自帶 node --test(50 case」,換成「自帶 node --test;隨套件出貨」,CI 步驟名與出貨位置照現況;哪個 home 有沒有檢查的判定沒變,列出的七支照舊守得住"},
   {"ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層(2026-10-01;AI 推導,待辦總帳 N68)","sha":"0870944607c7","rest":true,"reason":"只把範例名或指路改成現況,規則的意思沒變,守這一段的檢查不用跟著改;改了的字:「Sheet principles」"},
   {"ref":"packages/design-system/ds-canonical/references/build-ui-canonicals.md#overflow 使用三規則(避免跨 OS 跑版)","sha":"668cfb9f420e","rest":true,"reason":"只更正事實或指路(範例現名、正本所在的檔與段、舊數字),規則的意思沒變,守這一段的檢查不用跟著改;改了的字:「外:DataTable 走一個原生捲動盒(」、「原生捲動盒(`components/ScrollArea/scroll-area.spec.md」、「data-table.spec.md`三、三區域架構),該」"},

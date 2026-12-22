@@ -87,8 +87,6 @@ function extractColumns<TData extends RowData>(columns: ColumnDef<DataTableFeatu
     const type: ColumnType | undefined = meta?.type
     if (!type) continue
     if (meta?.filterable === false) continue
-    // 只有時間的欄還沒有自己的條件,套日期的條件一定 0 筆 → 不進清單(filter-operators.spec.md「2026-05-02 v3 datetime 拍板」第 13 項)
-    if (type === 'time') continue
     out.push({
       id,
       label: getColumnLabel(col, id),

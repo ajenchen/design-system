@@ -119,7 +119,7 @@ Consumer 無需額外處理 a11y,保留 cmdk 原結構 + 使用 `<CommandInput>`
 
 ## 常見誤解
 
-- 「選單一律用 Command」— < 6 項、選完即觸發動作的操作選單是 `DropdownMenu`(見「與 DropdownMenu 的分界」)。
+- 「選單一律用 Command」— 不需要搜尋、選完即觸發動作的操作選單是 `DropdownMenu`(見「與 DropdownMenu 的分界」)。
 - 「Command 搜尋框可以自己定尺寸」— 已撤回(2026-09-08):高度 / 字級 / placeholder 都吃 Field token,只是沒有外框(浮層內的一列)。
   **搜尋列不畫外框、只有底部分隔線 = 定案**(user 2026-09-09 回答:跟世界級的設計一樣就維持現狀;對照 shadcn `CommandInput` 外層只有 `border-b`:https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/command.tsx#L69-L70);先前「他應該要長得跟我們的input 一模一樣吧?」(登記簿 B18)指的是尺寸、字級、提示文字、停用態同一套 token,不含外框。
 - 「cmdk `data-selected` = 持續選中態」— 它是鍵盤 / 指標的臨時 roving highlight(游標),不是選中:滑鼠移過搬的反白用 `bg-neutral-hover`(它就是 hover)、鍵盤搬的反白畫框不上底色,永遠不用 `bg-neutral-selected`(見「為何無 StateBehavior」)。
