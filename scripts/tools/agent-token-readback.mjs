@@ -83,7 +83,7 @@
 //   - 對話紀錄不在這台電腦(別台 / 別的 provider / 別人的 session)→ --no-transcript=<理由>:coordinator 記 null、每一包花費記量不到、
 //     理由寫進那一筆的 unmeasured.transcript。不拿手邊別的 session 代替(--session / --transcript 跟它一起給 → 不寫)。
 //   - 之後拿回來了 → node scripts/tools/agent-token-readback.mjs --fill=<合回點代號> [--session=<那個主 session .jsonl> [--since] [--until] [--assign=…]]
-//     [--required-fixes=<包:數,包:數>] [--ledger=<檔>] [--dry-run]:只補那一筆記成量不到的格(fillMergeEntry),已量到的不覆寫(要改就紅);
+//     [--required-fixes=<包:數,包:數>] [--returns=<包:數,包:數>] [--ledger=<檔>] [--dry-run]:只補那一筆記成量不到的格(fillMergeEntry),已量到的不覆寫(要改就紅);
 //     代號、head、covers、CI 都不動。補花費要整筆重讀(協調者與各包同一份 session),補必修數可以一包一包補。
 //   --ci-head(BL-578,0.1.0-beta.167):CI 讀回的那一輪跑在 PR head、而合回點的 head(合回 merge commit 之後)的 tree 與它**逐字相同**
 //   (兩個 40 碼 tree 相等 = 逐位元同一份內容)時,記 PR head 那一輪即可,不必為了記帳把 merge commit 再推一次、再等一輪 CI
@@ -105,7 +105,28 @@
 //   依時間數到第一個 success。記成 ci.roundsRead = { state, rounds, green, runs[{ id, sha, attempts, conclusion }], reason?, shas, closed },
 //   measured 時 ci.rounds = 它的 rounds(讀者 lib/defense-health.mjs 照舊讀 ci.rounds)。還沒綠、後面還可能再推 = pending(ci.rounds null),
 //   下一次 --record 或 node scripts/tools/agent-token-readback.mjs --fill-rounds [--ledger=<檔>] [--dry-run] 重讀(碰 pending 與沒讀到輪數的筆;
-//   沒有 roundsRead 的舊筆不動)。範圍收了、只有被取消的那幾輪 = cancelled(不算紅、不算量到)。讀不到 = unmeasured(不當成 1 輪);只有這時才用 --ci-rounds 手填的數。
+//   沒有 roundsRead 的舊筆由下面的 --backfill-rounds 補)。範圍收了、只有被取消的那幾輪 = cancelled(不算紅、不算量到)。讀不到 = unmeasured(不當成 1 輪);只有這時才用 --ci-rounds 手填的數。
+//   舊筆一次性回填(記帳當時還沒有 roundsRead、也沒手填輪數的;可重跑、skip-identical:讀到過的與手填的不碰,讀出來一樣的不寫):
+//   node scripts/tools/agent-token-readback.mjs --backfill-rounds [--version=<版號>] [--ledger=<檔>] [--dry-run]
+//   輪數的性質不變(同一支 readCiRounds / countCiRounds),只多一種範圍來源:head 已不在現在這條分支的歷史裡(那一版已合併發布、或歷史改寫過)時,
+//   從 runId 找到那一輪所屬的 PR,用那個 PR 最後的 commit 當分支尾端(pastRoundRange;PR 關了 = 範圍收了)。
+//   不猜、寫理由(state unmeasured)的四種:runId 不是 ci.yml 的輪(記成 job 編號的先用 jobs API 換回它所屬的那一輪,換不到才算讀不到)/
+//   找不到所屬 PR 或那個 PR 的 commit 不在這台 / 那一輪跑的 commit 不在這個合回點的範圍 / 同一輪也被別的合回點算進去(dropSharedRuns)。
+//   夾在兩個合回點之間、自己又帶進新合回的推送不算進前一筆(roundRangeOf 遇到下一個合回就收)。
+//   首輪記 failure、記的那一輪卻是綠的 → 記的 runId 不是首輪,輪數會少算,也記量不到。
+//   rounds 從這一筆的 head(或記的那一輪)開始數;同一批合回在那之前就推過、讀回過的輪另記 roundsRead.earlier = [{ id, sha, attempts, conclusion }]
+//   (earlierRounds:同分支同觸發、跑的 commit 已帶著這一筆 covers 裡的合回;取消的不算)。讀者兩個數都印:這批合回總共讀回 = earlier + rounds。
+//   沒有這一欄 = 那時沒讀(--backfill-rounds 會補,已讀到的 rounds 不動)。
+//   退回重做幾次(G-22,0.1.0-beta.168 起;packageReturnsOf):規格核對判必修 > 0、退回實作者重做、再交一次 = 1 次(協調者自己改掉的不算)。
+//   來源 = 交件草稿的 returns(scripts/schemas/shared-drafts.schema.json;merge-point --apply 原樣存進 alignments 那一包的列)或
+//   --returns=<包:數,包:數>(蓋過草稿)。--record 寫進 packages[].returns;沒有來源 → returns: null 與 returnsUnmeasured: <理由>(不當成 0;
+//   草稿寫 0 而核對有必修 = 草稿是退回前寫的,也記量不到)。事後查到 → --fill=<合回點代號> --returns=<包:數>。這一欄之前的筆沒有它 = 量不到。
+//   說好的時間(G-09,0.1.0-beta.168 起):帳本 promises,形狀(唯一住處,promisesProblems 驗)
+//     [{ version, id: <代號>, what: <說的是哪件事,人話一句>, due: { from, to }(對使用者說好的時間區間,UTC ISO), saidAt: <什麼時候說的>,
+//        doneAt: <真的做完的時間;還沒 = null>, reason?: <改期原因> }]
+//   說好一次記一筆:node scripts/tools/agent-token-readback.mjs --promise=<代號> --version=<版號> --what=<一句> --due=<起>/<迄> --said-at=<ISO> [--dry-run]
+//   改期 = 同一個代號再記一筆、多帶 --reason=<為什麼改>(舊的那筆不動;沒寫原因不寫)。做完 = --promise=<代號> --version=<版號> --done-at=<ISO>
+//   (寫在最後那一筆;已經有的不覆寫)。讀者 lib/defense-health.mjs promiseReadings:release:status「這一版走到哪」印說好 / 趕上 / 晚了 / 還沒到。
 //   一筆帶 head 與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,從 git 算,lib/defense-health.mjs
 //   mergePointCovers);covers 是空的 = 這個 head 沒有帶進新的合回、不是新的合回點,不寫。M37 三問見 lib/defense-health.mjs 檔頭。
 //   不經 merge commit 的合回(G-31,0.1.0-beta.168 起):直接帶入、套補丁、cherry-pick 的合回 commit 訊息寫獨立一行
@@ -1155,6 +1176,47 @@ export function requiredFixesProblems(pkg, at) {
   return [`${at}.requiredFixes 要是 ≥ 0 的整數(必修數,協調者合回步驟填);查不到可核實的數就寫 --required-fixes-unmeasured=<包>:<理由,至少 6 個字>(記量不到,不寫 0、不猜)`]
 }
 
+/** 退回重做幾次(G-22;檔頭「退回重做幾次」):沒有這一欄 = 這一欄之前的筆;有就要是 ≥ 0 的整數,或 null + 理由。 */
+export function returnsProblems(pkg, at) {
+  if (pkg?.returns === undefined && pkg?.returnsUnmeasured === undefined) return []
+  const counted = Number.isInteger(pkg.returns) && pkg.returns >= 0
+  return counted ? (pkg.returnsUnmeasured === undefined ? [] : [`${at}:退回重做已經是 ${pkg.returns} 次,不能又寫 returnsUnmeasured`])
+    : pkg.returns === null && isReason(pkg.returnsUnmeasured) ? [] : [`${at}.returns 要是 ≥ 0 的整數,或 null 加 returnsUnmeasured: <理由,至少 6 個字>(量不到不寫 0)`]
+}
+
+/** --returns=<包:數,…> → { counts: { 包: 數 }, problems }(純函式)。 */
+export function returnCountsOf(text, packageNames) {
+  const counts = {}
+  const problems = []
+  for (const pair of String(text === true ? ':' : text ?? '').split(',').map((item) => item.trim()).filter(Boolean)) {
+    const [, name, count] = /^([^:]*):(\d+)$/.exec(pair) ?? []
+    if (name === undefined) problems.push(`--returns 的「${pair}」要寫成 <包>:<≥ 0 的整數>;不知道就不要給(會記量不到)`)
+    else if (!packageNames.includes(name)) problems.push(`--returns 的「${name}」不在這一筆的包裡(${packageNames.join('、')})`)
+    else counts[name] = Number(count)
+  }
+  return { counts, problems }
+}
+
+/**
+ * 這一筆每一包退回重做幾次(純函式;檔頭「退回重做幾次」)。counts = --returns;requiredFixes = { 包: 必修數 }。
+ * 同一版前一筆已經合過這一包、草稿的列又沒有更新(row.at 不晚於那一筆的 at)→ 那個數是前一筆的,不重算第二次。
+ * 回 { 包: { returns: 數 } 或 { returns: null, returnsUnmeasured: 理由 } }。
+ */
+export function packageReturnsOf({ ledger, version, packageNames, counts = {}, requiredFixes = {} }) {
+  const rows = (version && Array.isArray(ledger?.alignments) ? ledger.alignments.filter((item) => item?.version === version).at(-1)?.packages : null) ?? []
+  return Object.fromEntries(packageNames.map((name) => {
+    if (name in counts) return [name, { returns: counts[name] }]
+    const row = rows.find((item) => item?.pkg === name)
+    const earlier = (ledger?.merges ?? []).findLast((merge) => merge?.version === version && merge.packages?.some((pkg) => pkg.name === name))
+    const reason = !row ? '這一包的草稿沒進包 × 目標表,也沒給 --returns'
+      : row.returns === undefined ? '交件草稿沒寫退回重做幾次(returns),也沒給 --returns'
+        : row.returns.unmeasured ? row.returns.unmeasured
+          : earlier && !(Date.parse(row.at) > Date.parse(earlier.at)) ? `草稿上的次數屬於前一筆「${earlier.id}」,這一次沒有新草稿`
+            : row.returns.count === 0 && requiredFixes[name] > 0 ? `草稿寫 0 次,但核對有 ${requiredFixes[name]} 條必修(草稿是退回前寫的,或協調者自己改掉);用 --returns 指定` : null
+    return [name, reason ? { returns: null, returnsUnmeasured: reason } : { returns: row.returns.count }]
+  }))
+}
+
 /** 整筆沒有對話紀錄(BL-773):unmeasured.transcript 有理由時,協調者與每一包的花費都要是 null(不得混進別的 session 的讀數)。 */
 function transcriptUnmeasuredProblems(merge, where) {
   if (merge?.unmeasured === undefined) return []
@@ -1192,12 +1254,16 @@ export function requiredFixesOf({ counts = '', unmeasured = [], packageNames }) 
 
 /**
  * 補一筆記成量不到的格(純函式;--fill,檔頭「量不到也要記」)。merge = 帳本那一筆;read = 從那個 session 讀回的
- * { groups, coordinator, coordinatorAgents, skills, contextCost, budgets }(只補必修數時 null);fixes = { 包: 數 }。
- * 只碰量不到的格:花費只在 unmeasured.transcript 還在時補(整筆一起);必修數只在 null 時補。其餘原樣。回 { entry, problems }。
+ * { groups, coordinator, coordinatorAgents, skills, contextCost, budgets }(只補必修數時 null);fixes = { 包: 數 };returns = { 包: 數 }(退回重做)。
+ * 只碰量不到的格:花費只在 unmeasured.transcript 還在時補(整筆一起);必修數與退回重做只在還沒有數時補。其餘原樣。回 { entry, problems }。
  */
-export function fillMergeEntry(merge, { read = null, fixes = {} }) {
+export function fillMergeEntry(merge, { read = null, fixes = {}, returns = {} }) {
   const problems = []
-  if (!read && !Object.keys(fixes).length) problems.push('沒有要補的:給 --session(補花費)或 --required-fixes(補必修數)')
+  if (!read && !Object.keys(fixes).length && !Object.keys(returns).length) problems.push('沒有要補的:給 --session(補花費)、--required-fixes(補必修數)或 --returns(補退回重做幾次)')
+  for (const name of Object.keys(returns)) {
+    const pkg = merge.packages.find((item) => item.name === name)
+    if (Number.isInteger(pkg?.returns)) problems.push(`「${merge.id}」的 ${name} 退回重做已經是 ${pkg.returns} 次,不覆寫`)
+  }
   if (read && !merge.unmeasured?.transcript) problems.push(`「${merge.id}」的花費不是整筆量不到(沒有 unmeasured.transcript),不覆寫`)
   for (const name of Object.keys(fixes)) {
     const pkg = merge.packages.find((item) => item.name === name)
@@ -1207,9 +1273,10 @@ export function fillMergeEntry(merge, { read = null, fixes = {} }) {
   if (read && !read.groups.some((group) => merge.packages.some((pkg) => pkg.name === group.name)) && !read.coordinator?.replies) problems.push('這個 session 在時間窗內沒有協調者回覆、也認不出這一筆的任何一包 —— 不是那個合回點的紀錄')
   if (problems.length) return { entry: null, problems }
   const filled = merge.packages.map((pkg) => {
-    if (!(pkg.name in fixes)) return pkg
-    const { requiredFixesUnmeasured: _reason, ...rest } = pkg
-    return { ...rest, requiredFixes: fixes[pkg.name] }
+    let next = pkg
+    if (pkg.name in fixes) { const { requiredFixesUnmeasured: _reason, ...rest } = next; next = { ...rest, requiredFixes: fixes[pkg.name] } }
+    if (pkg.name in returns) { const { returnsUnmeasured: _reason, ...rest } = next; next = { ...rest, returns: returns[pkg.name] } }
+    return next
   })
   if (!read) return { entry: { ...merge, packages: filled }, problems }
   const { unmeasured: _unmeasured, ...rest } = merge
@@ -1218,6 +1285,7 @@ export function fillMergeEntry(merge, { read = null, fixes = {} }) {
     ...read, coordinator, id: merge.id, at: merge.at, version: merge.version, head: merge.head, covers: merge.covers, coversByTrailer: merge.coversByTrailer ?? [],
     packageNames: filled.map((pkg) => pkg.name), requiredFixes: Object.fromEntries(filled.map((pkg) => [pkg.name, pkg.requiredFixes])),
     fixesUnmeasured: Object.fromEntries(filled.filter((pkg) => pkg.requiredFixesUnmeasured).map((pkg) => [pkg.name, pkg.requiredFixesUnmeasured])), ciRunId: null, ciFirst: null,
+    returns: Object.fromEntries(filled.filter((pkg) => pkg.returns !== undefined).map((pkg) => [pkg.name, { returns: pkg.returns, ...(pkg.returnsUnmeasured ? { returnsUnmeasured: pkg.returnsUnmeasured } : {}) }])),
   })
   return { entry: { ...rest, packages: entry.packages, coordinator: entry.coordinator, coordinatorAgents: entry.coordinatorAgents, skills: entry.skills, contextCost: entry.contextCost }, problems }
 }
@@ -1233,7 +1301,7 @@ export function validateLedger(ledger) {
   const errors = []
   if (!ledger || typeof ledger !== 'object' || ledger.schemaVersion !== 1 || !Array.isArray(ledger.merges)) return ['不是 { schemaVersion: 1, merges: [] }']
   if (ledger.trackFrom !== undefined && ledger.trackFrom !== null && !/^[0-9a-f]{40}$/.test(String(ledger.trackFrom))) errors.push('trackFrom 要是 40 碼 commit 或 null')
-  errors.push(...capsProblems(ledger.caps))
+  errors.push(...capsProblems(ledger.caps), ...promisesProblems(ledger.promises))
   const ids = new Set()
   const heads = new Set()
   // 本機秒數只住 ciCost.local(0.1.0-beta.167 placement 規格核對必修 1:帳本的本機那一半只留一處)
@@ -1264,6 +1332,7 @@ export function validateLedger(ledger) {
       const at = `${where}.packages[${offset}]`
       if (typeof pkg?.name !== 'string' || !pkg.name) errors.push(`${at}.name 要是非空字串`)
       errors.push(...requiredFixesProblems(pkg, at))
+      errors.push(...returnsProblems(pkg, at))
       if (pkg?.tokens !== null && !(pkg?.tokens && TOKEN_FIELDS.every((field) => Number.isFinite(pkg.tokens[field])))) errors.push(`${at}.tokens 要是四項 token 或 null(量不到)`)
       if (!Array.isArray(pkg?.over) || !Array.isArray(pkg?.unmeasured)) errors.push(`${at}.over / unmeasured 要是陣列`)
       // C1(BL-338)加的欄:舊的合回點沒有 = 量不到(讀者照實印),有就要對
@@ -1575,6 +1644,48 @@ export function capsProblems(caps) {
   return errors
 }
 
+const PROMISE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{3})?)?Z$/
+/** 說好的時間的形狀(檔頭「說好的時間」;undefined = 還沒有人記過)。 */
+export function promisesProblems(promises) {
+  if (promises === undefined) return []
+  if (!Array.isArray(promises)) return ['promises 要是陣列(檔頭「說好的時間」)']
+  const errors = []
+  const time = (value) => (PROMISE_TIME.test(String(value)) ? Date.parse(value) : NaN)
+  promises.forEach((row, index) => {
+    const where = `promises[${index}]「${row?.id ?? '?'}」`
+    const earlier = promises.slice(0, index).findLast((item) => item?.version === row?.version && item?.id === row?.id)
+    const [from, to, said, done] = [row?.due?.from, row?.due?.to, row?.saidAt, row?.doneAt].map(time)
+    if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/.test(String(row?.version))) errors.push(`${where}.version 不是版號`)
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(String(row?.id))) errors.push(`${where}.id 要是小寫英數與 - 的代號`)
+    if (!isReason(row?.what)) errors.push(`${where}.what 要用一句話寫說的是哪件事(至少 6 個字)`)
+    if (!(from <= to)) errors.push(`${where}.due 要是 <起>/<迄> 兩個 UTC 時間(例 2026-12-22T23:00Z/2026-12-23T01:00Z),起不晚於迄`)
+    if (!(said <= to)) errors.push(`${where}.saidAt 要是 UTC 時間,而且不晚於說好的時間`)
+    if (row?.doneAt !== null && !(done >= said)) errors.push(`${where}.doneAt 要是 null(還沒做完)或不早於 saidAt 的 UTC 時間`)
+    if (earlier && !isReason(row?.reason)) errors.push(`${where} 是改期,要寫 reason(--reason=<為什麼改>,至少 6 個字)`)
+    if (!earlier && row?.reason !== undefined) errors.push(`${where} 是第一次說,沒有改期原因可寫(拿掉 reason)`)
+    if (earlier && !(said > time(earlier.saidAt))) errors.push(`${where}.saidAt 要晚於前一次說的時間`)
+    if (earlier && earlier.doneAt !== null) errors.push(`${where}:這件事前一筆已經做完(${earlier.doneAt}),不能再改期`)
+  })
+  return errors
+}
+
+/** --promise 的寫入(純函式):說一次 / 改期 = 加一筆,做完 = 把時間寫進最後那一筆(已有的不覆寫)。回 { next, problems }。 */
+export function withPromise(ledger, { version, id, what, due, saidAt, reason, doneAt }) {
+  const rows = ledger.promises ?? []
+  const last = rows.findLastIndex((row) => row?.version === version && row?.id === id)
+  if (doneAt !== undefined) {
+    if ([what, due, saidAt, reason].some((value) => value !== undefined)) return { next: null, problems: ['--done-at 只跟 --promise、--version 一起給(記做完的時間,不改說好的內容)'] }
+    if (last < 0) return { next: null, problems: [`帳本沒有 ${version} 的「${id}」這一次,先記說好的時間`] }
+    if (rows[last].doneAt !== null) return { next: null, problems: [`「${id}」已經記了做完的時間 ${rows[last].doneAt},不覆寫`] }
+    const next = { ...ledger, promises: rows.with(last, { ...rows[last], doneAt }) }
+    return { next, problems: promisesProblems(next.promises) }
+  }
+  const [from, to] = String(due ?? '').split('/')
+  const row = { version, id, what: what ?? rows[last]?.what, due: { from, to }, saidAt, doneAt: null, ...(reason === undefined ? {} : { reason }) }
+  const next = { ...ledger, promises: [...rows, row] }
+  return { next, problems: promisesProblems(next.promises) }
+}
+
 /**
  * BL-578:CI 讀回那一輪跑的 commit(ciHead)跟合回點的 head 不是同一個時,只有兩者的 tree 逐字相同才准記(純函式)。
  * 回 { ok, ciHead, detail };ciHead 沒給 / 等於 head → { ok: true, ciHead: null }(照舊:那一輪就是跑在 head)。
@@ -1589,7 +1700,7 @@ export function ciHeadVerdict({ head, ciHead = null, headTree = null, ciHeadTree
 }
 
 /** 合回點一筆(純函式):packages = groupByPackage 的結果裡被點名的那幾包;requiredFixes = { 包: 數 }、fixesUnmeasured = { 包: 理由 };transcriptUnmeasured = 沒有對話紀錄的理由。ciHead = ciHeadVerdict 通過的 commit(沒有 = null)。 */
-export function buildMergeEntry({ id, at, version, head = null, covers = [], coversByTrailer = [], groups, packageNames, requiredFixes, fixesUnmeasured = {}, transcriptUnmeasured = null, ciRunId, ciFirst, ciRounds = null, ciRoundsRead = null, ciHead = null, ciFirstFailures = null, coordinator, coordinatorAgents = [], skills = [], contextCost = null, ciCost = null, budgets = new Map(), usageReasons = {} }) {
+export function buildMergeEntry({ id, at, version, head = null, covers = [], coversByTrailer = [], groups, packageNames, requiredFixes, fixesUnmeasured = {}, transcriptUnmeasured = null, ciRunId, ciFirst, ciRounds = null, ciRoundsRead = null, ciHead = null, ciFirstFailures = null, coordinator, coordinatorAgents = [], skills = [], contextCost = null, ciCost = null, budgets = new Map(), usageReasons = {}, returns = {} }) {
   const missing = packageNames.filter((name) => !groups.some((group) => group.name === name))
   const packages = packageNames.map((name) => {
     const group = groups.find((item) => item.name === name)
@@ -1612,6 +1723,8 @@ export function buildMergeEntry({ id, at, version, head = null, covers = [], cov
       unmeasured: group ? [...group.judgement.unmeasured, ...(group.errors.length ? ['tokens-read'] : [])] : ['transcript'],
       requiredFixes: Number.isInteger(fixes) ? fixes : null,
       ...(fixesUnmeasured[name] ? { requiredFixesUnmeasured: fixesUnmeasured[name] } : {}),
+      // 退回重做幾次(packageReturnsOf;沒傳 = 不寫這一欄)
+      ...(returns[name] ?? {}),
       // 這台讀不到、草稿也沒帶花費:寫為什麼(不留空)
       ...(!group && usageReasons[name] ? { usageUnmeasured: usageReasons[name] } : {}),
     }
@@ -1832,18 +1945,141 @@ export function readCiRounds({ repository, runId, range, githubBatch, ciWorkflow
   return { ...countCiRounds(runs, { event: typeof run.event === 'string' ? run.event : null, closed: range.closed }), shas: [...range.shas], closed: range.closed }
 }
 
+/**
+ * 舊筆的範圍(I/O 注入;檔頭「舊筆一次性回填」):head 不在現在這條分支的歷史裡時,從記的 runId 找那一輪 → 它所屬的 PR → PR 最後的 commit 當尾端,
+ * 再交給同一支 roundRangeOf。記的那一輪跑在 head 之前(先推、記帳時 head 已往後)→ 從那一輪的 commit 沿第一父鏈接到 head;中間有別的合回點的 head
+ *(otherHeads)= 記的 runId 是別的合回點的,不算。回 { runId, pull, range, runOfJob? } 或 { reason }。
+ */
+export function pastRoundRange({ merge, repository, githubBatch, git, ciWorkflowFile = 'ci.yml', otherHeads = [] }) {
+  const get = (path) => { const res = githubBatch([`repos/${repository}/${path}`])[0]; try { return res?.ok ? JSON.parse(res.text) : null } catch { return null } }
+  const recorded = String(merge?.ci?.runId ?? '')
+  if (!repository || !/^\d+$/.test(recorded)) return { reason: `讀不到 repository 或 run id「${recorded}」不是數字` }
+  let run = get(`actions/runs/${recorded}`)
+  const job = run ? null : get(`actions/jobs/${recorded}`)
+  if (/^\d+$/.test(String(job?.run_id ?? ''))) run = get(`actions/runs/${job.run_id}`)
+  if (!run) return { reason: `編號 ${recorded} 在 GitHub 的輪與 job 兩邊都讀不到(過期、沒有權限或記錯)` }
+  const file = String(run.path ?? '').split('@')[0]
+  if (!file.endsWith(`/${ciWorkflowFile}`)) return { reason: `run ${run.id} 是 ${file || '不明的 workflow'} 的輪,不是 ${ciWorkflowFile}` }
+  const pulls = get(`pulls?head=${repository.split('/')[0]}:${encodeURIComponent(run.head_branch)}&state=all&per_page=100`)
+  if (!Array.isArray(pulls)) return { reason: `讀不到分支 ${run.head_branch} 的 PR 清單` }
+  const at = Date.parse(run.created_at)
+  const pull = pulls.find((item) => Date.parse(item.created_at) <= at && (!item.closed_at || at <= Date.parse(item.closed_at)))
+  const tip = pull?.head?.sha
+  if (!pull) return { reason: `run ${run.id}(${run.created_at})不在分支 ${run.head_branch} 任何一個 PR 開著的期間` }
+  if (!git(['cat-file', '-e', `${tip}^{commit}`])?.ok) return { reason: `PR #${pull.number} 最後的 commit ${String(tip).slice(0, 8)} 不在這台(git fetch origin refs/pull/${pull.number}/head 之後重跑)` }
+  const range = roundRangeOf(git, { head: merge.head, ciHead: merge.ci.head ?? null, tip, viaMerge: true })
+  if (!range) return { reason: `head ${String(merge.head).slice(0, 8)} 不在 PR #${pull.number} 最後那條歷史裡` }
+  let before = []
+  if (!range.shas.includes(run.head_sha)) {
+    const log = git(['log', '--first-parent', '--reverse', '--format=%H %P', `${run.head_sha}..${merge.head}`])
+    const rows = log?.ok ? log.stdout.trim().split('\n').filter(Boolean).map((row) => row.split(' ')) : []
+    if (rows[0]?.[1] !== run.head_sha) return { reason: `run ${run.id} 跑的 ${String(run.head_sha).slice(0, 8)} 不在這個合回點的範圍(從 head ${String(merge.head).slice(0, 8)} 起)` }
+    before = [run.head_sha, ...rows.map(([sha]) => sha).filter((sha) => sha !== merge.head)]
+    const crossed = before.find((sha) => otherHeads.includes(sha))
+    if (crossed) return { reason: `run ${run.id} 到 head 之間隔著別的合回點(head ${crossed.slice(0, 8)}),記的 runId 不是這一筆的` }
+  }
+  return { runId: String(run.id), pull: pull.number, range: { shas: [...before, ...range.shas], closed: range.closed || pull.state === 'closed' }, ...(job ? { runOfJob: String(run.id) } : {}) }
+}
+
+/**
+ * 同一批合回在這一筆的範圍之前就推過、讀回過的輪(純函式;檔頭 roundsRead.earlier)。runs = 同一分支、同一種觸發的 ci.yml 輪;shas = 這一筆的範圍;
+ * has(a, b) = a 是不是 b 的祖先(或同一個)。取消 / 略過 / 沒跑完的不算;不帶這一筆任何一個合回的 = 別的推送(前一筆的修正、還沒合回時的推送),不算。
+ */
+export function earlierRounds({ runs, merge, shas, has }) {
+  return runs.filter((run) => run?.status === 'completed' && !['cancelled', 'skipped'].includes(String(run.conclusion)) && !shas.includes(run.head_sha)
+    && has(run.head_sha, merge.head) && (merge.covers ?? []).some((cover) => has(cover, run.head_sha)))
+    .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+    .map((run) => ({ id: String(run.id), sha: String(run.head_sha), attempts: Number.isInteger(run.run_attempt) && run.run_attempt >= 1 ? run.run_attempt : 1, conclusion: String(run.conclusion) }))
+}
+
+/** earlierRounds 的讀法(I/O 注入):記的那一輪 → 分支與觸發 → 那條分支全部的 ci.yml 輪(逐頁讀滿 total_count)。讀不到 → null(量不到,不是 0 輪)。 */
+function readEarlierRounds({ merge, runId, shas, repository, githubBatch, git, ciWorkflowFile }) {
+  const get = (path) => { const res = githubBatch([`repos/${repository}/${path}`])[0]; try { return res?.ok ? JSON.parse(res.text) : null } catch { return null } }
+  const run = get(`actions/runs/${runId}`)
+  if (!run?.head_branch || !run.event) return null
+  const runs = []
+  for (let page = 1; page <= 10; page++) {
+    const body = get(`actions/workflows/${ciWorkflowFile}/runs?branch=${encodeURIComponent(run.head_branch)}&event=${run.event}&per_page=100&page=${page}`)
+    if (!Array.isArray(body?.workflow_runs)) return null
+    runs.push(...body.workflow_runs)
+    if (runs.length >= body.total_count) return earlierRounds({ runs, merge, shas, has: (a, b) => a === b || Boolean(git(['merge-base', '--is-ancestor', a, b])?.ok) })
+    if (!body.workflow_runs.length) return null
+  }
+  return null
+}
+
+/**
+ * 一筆的輪數(--record、--fill-rounds、--backfill-rounds 共用,I/O 注入):先用現在這條分支的歷史(roundRangeOf);讀不到才走 pastRoundRange,
+ * 兩條都用同一支 readCiRounds 數。走後者時多記 pull(所屬 PR)與 runOfJob(記的 runId 其實是 job 編號時,它所屬的那一輪)。
+ */
+export function readMergeRounds(merge, { repository, githubBatch, git, ciWorkflowFile = 'ci.yml', otherHeads = [] }) {
+  const unmeasured = (reason) => ({ state: 'unmeasured', rounds: null, green: false, runs: [], reason })
+  let value = readCiRounds({ repository, runId: merge.ci.runId, range: roundRangeOf(git, { head: merge.head, ciHead: merge.ci.head ?? null, viaMerge: true }), ciWorkflowFile, githubBatch })
+  if (value.state === 'unmeasured') {
+    const past = pastRoundRange({ merge, repository, githubBatch, git, ciWorkflowFile, otherHeads })
+    if (past.reason) return unmeasured(past.reason)
+    value = { ...readCiRounds({ repository, runId: past.runId, range: past.range, ciWorkflowFile, githubBatch }), pull: past.pull, ...(past.runOfJob ? { runOfJob: past.runOfJob } : {}) }
+  }
+  if (value.state === 'unmeasured') return value
+  const first = value.runs[0]
+  if (merge.ci.firstReadback === 'failure' && first?.id === String(value.runOfJob ?? merge.ci.runId) && first.conclusion === 'success' && first.attempts === 1) return unmeasured(`首輪記 failure,但記的 run ${first.id} 是綠的 —— 記的 runId 不是首輪那一輪,前面紅過的輪數不到`)
+  const earlier = readEarlierRounds({ merge, runId: value.runOfJob ?? merge.ci.runId, shas: value.shas, repository, githubBatch, git, ciWorkflowFile })
+  return { ...value, ...(earlier ? { earlier } : {}) }
+}
+
+/** --record 那條路交給 readMergeRounds 的那一筆(純函式)。首輪結論要一起交:少了它,「首輪記紅、記的那一輪卻是綠的」會被算成 1 輪到綠 */
+export function recordRoundsTarget({ head, covers, ciHead = null, args }) {
+  return { head, covers, ci: { runId: String(args['ci-run']), head: ciHead ?? null, firstReadback: args['ci-first'] ?? null } }
+}
+
+/**
+ * 同一輪不能算進兩個合回點(純函式)。ids = 這一次回填的代號:它數到的某一輪,別的筆也記成自己的那一輪(ci.runId 或 runOfJob)、或兩筆都數到而都不是自己的
+ * → 這一筆改記 unmeasured、寫是哪一筆。那一輪是自己的、別筆只是數到 → 問題在別筆,這一筆照留。回 Map(代號 → 理由)。
+ */
+export function dropSharedRuns(merges, ids) {
+  const ownOf = (merge) => String(merge.ci?.roundsRead?.runOfJob ?? merge.ci?.runId ?? '')
+  const dropped = new Map()
+  for (const merge of merges.filter((item) => ids.includes(item.id))) {
+    for (const { id: run } of merge.ci.roundsRead?.runs ?? []) {
+      const mine = ownOf(merge) === run
+      const other = merges.find((item) => item !== merge && (ownOf(item) === run || (!mine && item.ci?.roundsRead?.runs?.some((row) => row.id === run))))
+      if (other) { dropped.set(merge.id, `run ${run} 也算在合回點「${other.id}」,分不出是哪一筆的`); break }
+    }
+  }
+  return dropped
+}
+
+/**
+ * 舊筆回填(純函式;--backfill-rounds;read = merge → readMergeRounds 的結果)。只碰有 runId、ci.rounds 沒有數、而且沒有 roundsRead 或是 unmeasured 的筆;
+ * 手填過的、還沒收的(pending,由 --fill-rounds 補)一個字不動;讀到過而缺 earlier 的只補那一欄。讀出來跟帳本一樣 → unchanged。回 { next, filled, unchanged, kept }。
+ */
+export function backfillRounds(ledger, read, { version = null } = {}) {
+  const all = ledger?.merges ?? []
+  const scope = all.filter((merge) => (!version || merge?.version === version) && /^\d+$/.test(String(merge?.ci?.runId ?? '')))
+  const ids = scope.filter((merge) => !Number.isInteger(merge.ci.rounds) && [undefined, 'unmeasured'].includes(merge.ci.roundsRead?.state)).map((merge) => merge.id)
+  const partial = scope.filter((merge) => ['measured', 'cancelled'].includes(merge.ci.roundsRead?.state) && !merge.ci.roundsRead.earlier).map((merge) => merge.id)
+  const withRounds = (merge, value) => { const { runId, firstReadback, rounds: _rounds, roundsRead: _read, ...rest } = merge.ci; return { ...merge, ci: { runId, firstReadback, rounds: value.state === 'measured' ? value.rounds : null, roundsRead: value, ...rest } } }
+  const withEarlier = (merge, { earlier }) => (earlier ? { ...merge, ci: { ...merge.ci, roundsRead: { ...merge.ci.roundsRead, earlier } } } : merge)
+  let merges = all.map((merge) => (ids.includes(merge.id) ? withRounds(merge, read(merge)) : partial.includes(merge.id) ? withEarlier(merge, read(merge)) : merge))
+  const dropped = dropSharedRuns(merges, ids)
+  merges = merges.map((merge) => (dropped.has(merge.id) ? withRounds(merge, { state: 'unmeasured', rounds: null, green: false, runs: [], reason: dropped.get(merge.id) }) : merge))
+  const same = (id) => JSON.stringify(merges.find((merge) => merge.id === id).ci) === JSON.stringify(all.find((merge) => merge.id === id).ci)
+  return { next: { ...ledger, merges }, filled: [...ids, ...partial].filter((id) => !same(id)), unchanged: [...ids, ...partial].filter(same), kept: scope.filter((merge) => ![...ids, ...partial].includes(merge.id)).map((merge) => merge.id) }
+}
+
 /** ci.roundsRead 的形狀(唯一住處;validateLedger 驗)。measured 時 ci.rounds 要等於它的 rounds。 */
 export function roundsReadProblems(value, rounds, where) {
   if (value === undefined) return []
   const ok = value && typeof value === 'object' && ['measured', 'pending', 'cancelled', 'unmeasured'].includes(value.state) && Array.isArray(value.runs)
     && value.runs.every((run) => /^\d+$/.test(String(run?.id)) && Number.isInteger(run?.attempts) && run.attempts >= 1 && typeof run?.conclusion === 'string')
+    && (value.earlier === undefined || (Array.isArray(value.earlier) && value.earlier.every((run) => /^\d+$/.test(String(run?.id)) && Number.isInteger(run?.attempts) && !value.runs.some((row) => row.id === run.id))))
     && (value.state === 'measured' ? Number.isInteger(value.rounds) && value.rounds >= 1 && typeof value.green === 'boolean' && rounds === value.rounds : value.rounds === null && typeof value.reason === 'string' && value.reason.length > 0)
-  return ok ? [] : [`${where} 要是 { state: measured | pending | cancelled | unmeasured, rounds, green, runs[{ id, sha, attempts, conclusion }], reason? }(measured 時 ci.rounds 要等於 rounds;readCiRounds)`]
+  return ok ? [] : [`${where} 要是 { state: measured | pending | cancelled | unmeasured, rounds, green, runs[{ id, sha, attempts, conclusion }], earlier?(同形、不與 runs 重複), reason? }(measured 時 ci.rounds 要等於 rounds;readCiRounds)`]
 }
 
 /**
  * 補還沒收的輪數(純函式;read = merge → readCiRounds 的結果)。只碰 ci.roundsRead.state = pending(範圍還沒收)或 unmeasured(那時讀不到、也沒手填)的筆;
- * 沒有 roundsRead 的舊筆一律不動(不追溯改寫;讀者照舊讀手填的 ci.rounds 或記量不到)。讀出來跟帳本一樣 → unchanged。
+ * 沒有 roundsRead 的舊筆不動(沒手填輪數的由 --backfill-rounds 補;手填的讀者照舊讀 ci.rounds)。讀出來跟帳本一樣 → unchanged。
  */
 export function fillPendingRounds(ledger, read) {
   const filled = []
@@ -1859,20 +2095,33 @@ export function fillPendingRounds(ledger, read) {
   return { next: { ...ledger, merges }, filled, unchanged }
 }
 
-/** --fill-rounds(檔頭「CI 到綠的輪數」):帳本裡輪數還沒收(pending)或沒讀到的每一筆重讀;讀出來一樣不寫。--dry-run 只印。 */
+/** --record / --fill-rounds / --backfill-rounds 讀輪數的那一支(I/O:GitHub 唯讀 GET 與本機 git)。 */
+async function roundsReader(ledger) {
+  const automation = (() => { try { return JSON.parse(readFileSync(resolve('infra/governance/release-workflow.json'), 'utf8')).automation } catch { return null } })()
+  const { curlGitHubParallel } = await import('./release-orchestrator.mjs')
+  const git = (gitArgs) => { const out = spawnSync('git', gitArgs, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return { ok: out.status === 0, stdout: out.stdout || '' } }
+  // 同一個 GET 一次執行只送一次(同一條分支的輪清單每一筆都要讀);讀失敗的不留,下一筆再試
+  const seen = new Map()
+  const githubBatch = (paths) => {
+    const need = paths.filter((path) => !seen.has(path))
+    const failed = new Map()
+    curlGitHubParallel(need).forEach((res, index) => (res?.ok ? seen : failed).set(need[index], res))
+    return paths.map((path) => seen.get(path) ?? failed.get(path))
+  }
+  return (merge) => readMergeRounds(merge, { repository: automation?.repository ?? null, ciWorkflowFile: automation?.ciWorkflow?.file ?? 'ci.yml', githubBatch, git, otherHeads: ledger.merges.filter((item) => item.id !== merge.id).map((item) => item.head) })
+}
+
+/** --fill-rounds(還沒收與沒讀到的重讀)與 --backfill-rounds(舊筆回填);檔頭「CI 到綠的輪數」。讀出來一樣不寫。--dry-run 只印。 */
 async function fillRoundsCli(args) {
   const ledgerFile = resolve(args.ledger || LEDGER_PATH)
   let ledger
   try { ledger = JSON.parse(readFileSync(ledgerFile, 'utf8')) } catch (error) { console.error(`✗ 讀不到合回點帳本 ${ledgerFile}(${error.message})`); return 1 }
-  const automation = (() => { try { return JSON.parse(readFileSync(resolve('infra/governance/release-workflow.json'), 'utf8')).automation } catch { return null } })()
-  const { curlGitHubParallel } = await import('./release-orchestrator.mjs')
-  const git = (gitArgs) => { const out = spawnSync('git', gitArgs, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return { ok: out.status === 0, stdout: out.stdout || '' } }
-  const read = (merge) => readCiRounds({ repository: automation?.repository ?? null, runId: merge.ci.runId, range: roundRangeOf(git, { head: merge.head, ciHead: merge.ci.head ?? null, viaMerge: true }), ciWorkflowFile: automation?.ciWorkflow?.file ?? 'ci.yml', githubBatch: (paths) => curlGitHubParallel(paths) })
-  const result = fillPendingRounds(ledger, read)
+  const read = await roundsReader(ledger)
+  const result = args['backfill-rounds'] ? backfillRounds(ledger, read, { version: typeof args.version === 'string' ? args.version : null }) : fillPendingRounds(ledger, read)
   const errors = validateLedger(result.next)
   if (errors.length) { console.error(`✗ 不寫:\n  ${errors.join('\n  ')}`); return 1 }
   if (!args['dry-run'] && result.filled.length) writeFileSync(ledgerFile, ledgerText(result.next))
-  console.log(`${args['dry-run'] ? '(--dry-run,不寫)' : '✓'} CI 到綠的輪數:補 ${result.filled.length} 筆、讀出來一樣不寫 ${result.unchanged.length} 筆`)
+  console.log(`${args['dry-run'] ? '(--dry-run,不寫)' : '✓'} CI 到綠的輪數:補 ${result.filled.length} 筆、讀出來一樣不寫 ${result.unchanged.length} 筆${result.kept ? `、已有數或還沒收不碰 ${result.kept.length} 筆` : ''}`)
   for (const id of [...result.filled, ...result.unchanged]) console.log(`  ${id}:${formatRounds(result.next.merges.find((m) => m.id === id).ci.roundsRead)}`)
   return 0
 }
@@ -1880,8 +2129,9 @@ async function fillRoundsCli(args) {
 /** 一行字(印表用)。 */
 export function formatRounds(value) {
   if (!value) return '量不到(沒有讀)'
-  if (value.state === 'measured') return `${value.rounds} 輪${value.green ? '到綠' : '(範圍收了還沒綠)'}(${value.runs.map((run) => `${run.id}×${run.attempts} ${run.conclusion}`).join('、')})`
-  return `${{ pending: '還沒收', cancelled: '被取消' }[value.state] ?? '量不到'}(${value.reason})`
+  const earlier = value.earlier?.length ? `;同一批合回之前另讀回 ${value.earlier.reduce((sum, run) => sum + run.attempts, 0)} 輪(${value.earlier.map((run) => `${run.id} ${run.conclusion}`).join('、')})` : ''
+  if (value.state === 'measured') return `${value.rounds} 輪${value.green ? '到綠' : '(範圍收了還沒綠)'}(${value.runs.map((run) => `${run.id}×${run.attempts} ${run.conclusion}`).join('、')})${earlier}`
+  return `${{ pending: '還沒收', cancelled: '被取消' }[value.state] ?? '量不到'}(${value.reason})${earlier}`
 }
 
 /** --backfill-first-failures(檔頭「首輪紅的步驟」):帳本裡有 ci.runId、首輪紅的步驟還沒量到的每一筆,用 readFirstFailures 補。 */
@@ -1957,9 +2207,10 @@ function fillCli(args, readOf) {
   if (index < 0) { console.error(`✗ 合回點紀錄不寫:帳本沒有「${args.fill}」這一筆`); return 1 }
   const merge = ledger.merges[index]
   const counts = requiredFixesOf({ counts: args['required-fixes'] ?? '', packageNames: merge.packages.map((pkg) => pkg.name) })
-  const { entry, problems } = fillMergeEntry(merge, { read: readOf ? readOf(merge, ledger) : null, fixes: counts.fixes })
+  const returned = returnCountsOf(args.returns, merge.packages.map((pkg) => pkg.name))
+  const { entry, problems } = fillMergeEntry(merge, { read: readOf ? readOf(merge, ledger) : null, fixes: counts.fixes, returns: returned.counts })
   const next = entry && { ...ledger, merges: ledger.merges.with(index, entry) }
-  const errors = [...counts.problems, ...problems, ...(next ? validateLedger(next) : [])]
+  const errors = [...counts.problems, ...returned.problems, ...problems, ...(next ? validateLedger(next) : [])]
   if (errors.length) { console.error(`✗ 合回點紀錄不寫:\n  ${errors.join('\n  ')}`); return 1 }
   if (!args['dry-run']) writeFileSync(ledgerFile, ledgerText(next))
   const left = [...(entry.unmeasured ? ['花費'] : []), ...entry.packages.filter((pkg) => pkg.requiredFixes === null).map((pkg) => `${pkg.name} 的必修數`)]
@@ -1980,6 +2231,20 @@ function fillBudgetsCli(args) {
   const left = next.merges.filter((merge) => merge.version === args.version && String(merge.at ?? '') >= DRAFT_BUDGET_FILL_FROM).flatMap((merge) => merge.packages.filter((pkg) => !pkg.budget).map((pkg) => `${merge.id}/${pkg.name}`))
   console.log(`${args['dry-run'] ? '(--dry-run,不寫)' : '✓'} 派工預算(${DRAFT_BUDGET_FILL_FROM} 起記的合回點):補 ${filled.length} 包次;仍沒有 ${left.length} 包次(那一包的草稿沒進包 × 目標表,或草稿沒寫預算)`)
   for (const item of filled) console.log(`  補 ${item}`)
+  return 0
+}
+
+/** --promise=<代號>(檔頭「說好的時間」):withPromise 寫回帳本;格式不對不寫、結束碼 1。 */
+function promiseCli(args) {
+  const ledgerFile = resolve(args.ledger || LEDGER_PATH)
+  let ledger
+  try { ledger = readLedger(args) } catch (error) { console.error(`✗ 讀不到合回點帳本 ${ledgerFile}(${error.message})`); return 1 }
+  const { next, problems } = withPromise(ledger, { version: args.version, id: args.promise, what: args.what, due: args.due, saidAt: args['said-at'], reason: args.reason, doneAt: args['done-at'] })
+  const errors = problems.length ? problems : validateLedger(next)
+  if (errors.length) { console.error(`✗ 不寫:\n  ${errors.join('\n  ')}`); return 1 }
+  if (!args['dry-run']) writeFileSync(ledgerFile, ledgerText(next))
+  const row = next.promises.findLast((item) => item.version === args.version && item.id === args.promise)
+  console.log(`${args['dry-run'] ? '(--dry-run,不寫)' : '✓'} 說好的時間「${row.id}」(${row.version}):${row.what};說好 ${row.due.from} – ${row.due.to}${row.reason ? `(改期:${row.reason})` : ''};${row.doneAt ? `做完 ${row.doneAt}` : '還沒做完'}`)
   return 0
 }
 
@@ -2036,7 +2301,8 @@ async function main() {
   const args = parseArgs(process.argv.slice(2))
   if (args['fill-sessions']) process.exit(await fillSessions(args))
   if (args['backfill-first-failures']) process.exit(await backfillFirstFailuresCli(args))
-  if (args['fill-rounds']) process.exit(await fillRoundsCli(args))
+  if (args['fill-rounds'] || args['backfill-rounds']) process.exit(await fillRoundsCli(args))
+  if (args.promise !== undefined) process.exit(promiseCli(args))
   if (args['fill-budgets']) process.exit(fillBudgetsCli(args))
   if (args['usage-for']) process.exit(await usageForCli(args))
   if (args.usageUnmeasured.length) process.exit(noteUsageCli(args))
@@ -2109,7 +2375,8 @@ async function main() {
     const packageNames = String(args.packages || '').split(',').map((name) => name.trim()).filter(Boolean)
     if (!packageNames.length) { console.error('✗ --record 要帶 --packages=<這個合回點合回的包,逗號分隔>'); process.exit(2) }
     const fixes = requiredFixesOf({ counts: args['required-fixes'] ?? '', unmeasured: args.fixesUnmeasured, packageNames })
-    if (fixes.problems.length) { console.error(`✗ 合回點紀錄不寫:\n  ${fixes.problems.join('\n  ')}`); process.exit(1) }
+    const returned = returnCountsOf(args.returns, packageNames)
+    if (fixes.problems.length || returned.problems.length) { console.error(`✗ 合回點紀錄不寫:\n  ${[...fixes.problems, ...returned.problems].join('\n  ')}`); process.exit(1) }
     // 一筆 = 一個合回點:head = 推到 PR、CI 讀回的 commit;covers = head 之前還沒被任何一筆涵蓋的合回 merge commit(從 git 算)
     const git = (gitArgs) => { const out = spawnSync('git', gitArgs, { encoding: 'utf8' }); return { ok: out.status === 0, stdout: out.stdout || '' } }
     const headRead = git(['rev-parse', '--verify', `${args.head || 'HEAD'}^{commit}`])
@@ -2122,7 +2389,7 @@ async function main() {
     if (covers === null) { console.error('✗ 合回點紀錄不寫:讀不到 origin/main..head 的 merge commit 或帶包名尾行的 commit(要有 origin/main)'); process.exit(1) }
     const trailerOnly = [...new Set(coversByTrailer.flatMap((row) => row.packages))].filter((name) => !packageNames.includes(name))
     if (trailerOnly.length) { console.error(`✗ 合回點紀錄不寫:${MERGE_PACKAGE_TRAILER} 尾行合回了 ${trailerOnly.join('、')},不在 --packages 裡(那幾包的花費會漏記);加進 --packages 再記`); process.exit(1) }
-    if (!covers.length) { console.error(`✗ 合回點紀錄不寫:${headSha.slice(0, 8)} 之前沒有還沒記的合回 merge commit —— 不是新的合回點(同一個合回點只記一筆;CI 紅修正再推用 --ci-rounds)`); process.exit(1) }
+    if (!covers.length) { console.error(`✗ 合回點紀錄不寫:${headSha.slice(0, 8)} 之前沒有還沒記的合回(merge commit 或帶 Merge-Package 尾行的 commit)—— 不是新的合回點(同一個合回點只記一筆;CI 紅修正再推不用再記,輪數由 --fill-rounds 或下一次 --record 補)`); process.exit(1) }
     // --ci-head:CI 那一輪跑在別的 commit(PR head)時,tree 要與 head 逐字相同才記(不必為記帳再推一輪)
     const treeOf = (ref) => { const out = git(['rev-parse', '--verify', `${ref}^{tree}`]); return out.ok ? out.stdout.trim() : null }
     const ciHeadSha = args['ci-head'] ? (git(['rev-parse', '--verify', `${args['ci-head']}^{commit}`]).stdout || '').trim() || String(args['ci-head']) : null
@@ -2145,8 +2412,8 @@ async function main() {
       const { curlGitHubParallel } = await import('./release-orchestrator.mjs')
       ciCost = readMergePointCiCost({ ledger, runId: String(args['ci-run']), receipts: timing.receipts, repository: automation?.repository ?? null, ciWorkflowFile: automation?.ciWorkflow?.file ?? 'ci.yml', githubBatch: (paths) => curlGitHubParallel(paths), git })
       // CI 到綠的輪數(G-22;檔頭「CI 到綠的輪數」):這一筆自己算;前面還沒收(pending)的筆一起重讀。--ci-rounds 只在算不出來時當退路
-      const readRounds = (merge) => readCiRounds({ repository: automation?.repository ?? null, runId: merge.ci.runId, range: roundRangeOf(git, { head: merge.head, ciHead: merge.ci.head ?? null, viaMerge: true }), ciWorkflowFile: automation?.ciWorkflow?.file ?? 'ci.yml', githubBatch: (paths) => curlGitHubParallel(paths) })
-      ciRoundsRead = readRounds({ head: headSha, ci: { runId: String(args['ci-run']), head: ciHeadCheck.ciHead ?? null } })
+      const readRounds = await roundsReader(ledger)
+      ciRoundsRead = readRounds(recordRoundsTarget({ head: headSha, covers, ciHead: ciHeadCheck.ciHead, args }))
       if (args['ci-rounds'] !== undefined && ciRoundsRead.state === 'measured' && Number(args['ci-rounds']) !== ciRoundsRead.rounds) console.log(`⚠️ --ci-rounds=${args['ci-rounds']} 跟算出來的 ${ciRoundsRead.rounds} 輪不同,記算出來的(${formatRounds(ciRoundsRead)})`)
       pendingFill = fillPendingRounds(ledger, readRounds)
       // 首輪紅的步驟(檔頭「首輪紅的步驟」;讀不到照樣記這一筆,欄位寫 unmeasured)
@@ -2161,7 +2428,7 @@ async function main() {
       transcriptUnmeasured: args['no-transcript'] === undefined ? null : args['no-transcript'].trim(), ciRunId: args['ci-run'] ?? null, ciFirst: args['ci-first'] ?? null, ciRounds: args['ci-rounds'] === undefined ? null : Number(args['ci-rounds']), ciRoundsRead, ciHead: ciHeadCheck.ciHead, ciFirstFailures,
       coordinator: coordinatorRow(), coordinatorAgents,
       skills: skillRows,
-      contextCost, ciCost, budgets: draftBudgets,
+      contextCost, ciCost, budgets: draftBudgets, returns: packageReturnsOf({ ledger, version: args.version || null, packageNames, counts: returned.counts, requiredFixes: fixes.fixes }),
     })
     // 前面的筆裡,草稿後來才進 alignments 的預算一起補(fillDraftBudgets)
     const budgetFill = fillDraftBudgets(pendingFill?.next ?? ledger, args.version || null)
@@ -2173,7 +2440,7 @@ async function main() {
     console.log(`  CI 到綠的輪數:${formatRounds(entry.ci.roundsRead ?? null)}${entry.ci.roundsRead ? '' : (Number.isInteger(entry.ci.rounds) ? `(--ci-rounds 手填 ${entry.ci.rounds})` : '')}`)
     if (budgetFill.filled.length) console.log(`  前面沒對到預算的包,從草稿補上:${budgetFill.filled.join('、')}`)
     for (const id of pendingFill?.filled ?? []) console.log(`  前面還沒收的「${id}」補上:${formatRounds(next.merges.find((m) => m.id === id).ci.roundsRead)}`)
-    console.log(`✓ 已記一筆合回點「${entry.id}」(head ${headSha.slice(0, 8)},涵蓋 ${covers.length} 個合回 merge commit)到 ${ledgerFile}${entry.unmeasured ? `(⚠️ 沒有對話紀錄,花費全部記量不到:${entry.unmeasured.transcript};拿回來後 --fill=${entry.id} 補)` : missing.length ? `(⚠️ 找不到這幾包的對話紀錄,token 記成量不到:${missing.join('、')})` : ''}`)
+    console.log(`✓ 已記一筆合回點「${entry.id}」(head ${headSha.slice(0, 8)},涵蓋 ${covers.length} 個合回 commit)到 ${ledgerFile}${entry.unmeasured ? `(⚠️ 沒有對話紀錄,花費全部記量不到:${entry.unmeasured.transcript};拿回來後 --fill=${entry.id} 補)` : missing.length ? `(⚠️ 找不到這幾包的對話紀錄,token 記成量不到:${missing.join('、')})` : ''}`)
   }
   if (args.json) console.log(JSON.stringify({ agents, packages: groups, coordinator, skills: executions, contextCost }, null, 2))
   else { printTable(agents, groups, coordinator); console.log(formatContextCost(contextCost)); if (args.skills) printSkills(executions) }

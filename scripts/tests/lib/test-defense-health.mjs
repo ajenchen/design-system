@@ -24,7 +24,7 @@ import {
   contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir,
 } from '../../lib/defense-health.mjs'
 import {
-  alignmentRowLines, currentSessionFile, formatHookLoadLines, formatVersionProgressLines, readReleaseCadence, hookLoadOf, hookLoadState, startLoadsHooks, versionProgress,
+  alignmentRowLines, mergePointCounts, formatMergePointCounts, promiseReadings, currentSessionFile, formatHookLoadLines, formatVersionProgressLines, readReleaseCadence, hookLoadOf, hookLoadState, startLoadsHooks, versionProgress,
   ciJobCost, ciRedUnread, claudeProjectTranscriptDir, describeUnreadJobLists, formatCiCostLines, formatCiRedUnreadLines, formatHookLatencyLines, governanceCostFindings, governanceTimeText,
   hookLatencyReading, hookLatencySamplesFromText, jobListProblem, onlyAdvisoryRed, readCiRedUnread, readHookLatency, readJobPages,
   ciCostDelta, ciCostSnapshot, localVsCiSteps, readRunJobCost,
@@ -291,6 +291,7 @@ test('每個合回點都要有一筆(classifyMergePoints;一筆 = 一個合回�
   const trend = classifyMergePoints({ merges: states }, { branchMerges: [] })
   const lines = formatDefenseHealthLines(fullHealth({ mergePoints: trend })).join('\n')
   assert.match(lines, /2 輪仍未綠.*2 輪到綠/)
+  assert.match(lines, /次數\(全部版本,2 個合回點\):CI 輪數 自己算出來 2 筆共 4 輪\(到綠 1 筆、範圍收了仍未綠 1 筆\)/, '次數跟趨勢印在一起')
   assert.deepEqual(stopOf(fullHealth({ mergePoints: gap })).findings.map((item) => item.key), [`defense-health/unmeasured/merge-points/${'e'.repeat(12)}`])
   // 點名一次之後再缺:讀數變了 → 舊的點名對不上、再停一次(再驗 B:不帶讀數的鍵點一次就永遠不停)
   const tracked = [...items, { id: 'BL-9', status: 'open', evidence: [`defense-health/unmeasured/merge-points/${'e'.repeat(12)}`] }]
@@ -2562,4 +2563,37 @@ test('凍結名單同一個長度第二次出現要重新點名(G-26):main 上�
   assert.equal(stopOf(grown([]), [...items, ...named(key)]).stop, false, '第一次:這條分支點名 → 過')
   assert.deepEqual(stopOf(grown(named(key)), [...items, ...named(key)]).findings.map((item) => item.key), [`${key}/0.1.0-beta.168`], '第二次:main 上的舊點名蓋不住 → 停')
   assert.equal(stopOf(grown(named(key)), [...items, ...named(key, `${key}/0.1.0-beta.168`)]).stop, false, '帶版號重新點名 → 過')
+})
+
+test('G-22 這一版的次數(兩面):算出來、手填、取消、還沒收、量不到各自數;退回重做沒記過 = 量不到,不印 0 次', () => {
+  const version = '0.1.0-beta.90'
+  const merge = (ci, packages = [{}], v = version) => ({ version: v, ci, packages })
+  const merges = [
+    merge({ rounds: 2, roundsRead: { state: 'measured', green: true, earlier: [{ attempts: 1 }, { attempts: 2 }] } }, [{ returns: 1 }, { returns: 0 }]),
+    merge({ rounds: 1, roundsRead: { state: 'measured', green: false } }, [{ returns: null, returnsUnmeasured: '草稿沒寫' }]),
+    merge({ rounds: 3 }), merge({ rounds: null, roundsRead: { state: 'cancelled', earlier: [] } }), merge({ rounds: null, roundsRead: { state: 'pending' } }),
+    merge({ rounds: null, roundsRead: { state: 'unmeasured' } }), merge({ rounds: null }), merge({ rounds: 9 }, [{ returns: 9 }], '0.1.0-beta.89'),
+  ]
+  const counts = mergePointCounts(merges, version)
+  assert.deepEqual(counts.rounds, { read: 2, sum: 3, green: 1, notGreen: 1, earlier: 3, earlierBlind: 1, hand: 1, handSum: 3, cancelled: 1, pending: 1, unmeasured: 2 })
+  assert.deepEqual(counts.returns, { packages: 2, sum: 1, unmeasured: 6 })
+  assert.match(formatMergePointCounts(counts).join(''), /量不到 2 筆;退回重做:2 包次量到、共 1 次、量不到 6 包次/)
+  assert.match(formatMergePointCounts(mergePointCounts([merge({ rounds: 1 })], version)).join(''), /退回重做:量不到\(沒有一包記過\)、量不到 1 包次/)
+})
+
+test('G-09 有沒有趕上說好的時間(兩面):趕上 / 晚了 / 還沒到 / 過了還沒做完;改期不讓舊的那次消失;沒紀錄 = 量不到', () => {
+  const version = '0.1.0-beta.90'
+  const row = (id, to, doneAt = null, v = version) => ({ version: v, id, what: `事情 ${id}`, due: { from: to, to }, doneAt })
+  const now = new Date('2026-12-23T00:00:00Z')
+  const read = (promises) => promiseReadings({ promises, version, now })
+  assert.deepEqual(read([row('a', '2026-12-22T10:00Z', '2026-12-22T10:00Z'), row('b', '2026-12-24T00:00Z')]), { total: 2, moved: 0, kept: 1, waiting: 1, late: [] })
+  const moved = read([row('a', '2026-12-22T10:00Z'), row('a', '2026-12-22T12:00Z', '2026-12-22T11:30Z')])
+  assert.deepEqual([moved.total, moved.moved, moved.kept, moved.late.map((item) => [item.minutes, item.done])], [2, 1, 1, [[90, true]]], '第一次說的照它自己的時間判:晚 90 分;改期後那次趕上')
+  assert.deepEqual(read([row('a', '2026-12-22T22:00Z')]).late.map((item) => [item.minutes, item.done]), [[120, false]], '過了還沒做完 = 晚了,算到現在')
+  assert.equal(read(undefined), null)
+  assert.equal(read([row('a', '2026-12-22T10:00Z', '2026-12-22T09:00Z', '0.1.0-beta.89')]), null, '別版的不算')
+  const line = (promises) => formatVersionProgressLines(versionProgress({ version, backlogItems: [], ledger: { merges: [], promises }, releasedAt: null, now })).find((text) => text.includes('說好的時間'))
+  assert.match(line(undefined), /說好的時間:量不到/)
+  assert.doesNotMatch(line(undefined), /趕上/)
+  assert.match(line([row('a', '2026-12-22T22:00Z')]), /說好 1 次\(其中改期 0 次\)、趕上 0 次、晚了 1 次\(事情 a 晚 2 小時,還沒做完\)、還沒到 0 次/)
 })

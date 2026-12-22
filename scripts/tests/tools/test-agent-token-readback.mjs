@@ -17,7 +17,7 @@ import {
   sessionFillPlan, sessionFillTargets, sessionIdOf, withSession,
   MERGE_PACKAGE_TRAILER, mergePointCoverage, packageTrailerCommits, packageTrailersOf,
   countCiRounds, fillPendingRounds, formatRounds, readCiRounds, roundRangeOf, roundsReadProblems,
-  fillMergeEntry, requiredFixesOf, requiredFixesProblems,
+  fillMergeEntry, requiredFixesOf, requiredFixesProblems, backfillRounds, earlierRounds, readMergeRounds, recordRoundsTarget, packageReturnsOf, returnCountsOf, returnsProblems, promisesProblems, withPromise,
   citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK, workChanged, usageForDraft, draftUsageOf, fillDraftBudgets, noteUsageUnmeasured, bashWritesFiles } from '../../tools/agent-token-readback.mjs'
 import { mergePointRecordCheck } from '../../gates/static/merge-point.mjs'
 import { branchMergeCommits, branchIntegrations, classifyMergePoints, compactCiCost, expandCiCost, formatDefenseHealthLines, versionStops, countLedgerReadings } from '../../lib/defense-health.mjs'
@@ -1372,4 +1372,112 @@ test('G-22 被取消的那一輪單獨列(兩面):不算輪數、不算紅、不
   assert.deepEqual([both.state, both.rounds, both.cancelled], ['measured', 1, ['1']])
   assert.equal(countCiRounds([], { event, closed: true }).state, 'unmeasured')
   assert.ok(!('cancelled' in countCiRounds([run(2, 'success', '2026-12-22T01:00:00Z')], { event })))
+})
+
+test('G-22 舊筆回填(真 git + 假 GitHub):head 已不在現在這條分支 → 用那一輪所屬 PR 最後的 commit 當尾端;夾著的新合回、別的 workflow、找不到 PR、兩筆共用、首輪對不上都不猜', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'token-readback-past-'))
+  assert.ok(repo && repo.length > 5, 'mkdtemp 沒拿到目錄')
+  try {
+    const sh = (...args) => spawnSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...args], { cwd: repo, encoding: 'utf8' })
+    const git = (args) => { const out = sh(...args); return { ok: out.status === 0, stdout: out.stdout || '' } }
+    const commit = (file, message) => { writeFileSync(join(repo, file), `${file}\n`); assert.equal(sh('add', '-A').status, 0); assert.equal(sh('commit', '-qm', message).status, 0); return sh('rev-parse', 'HEAD').stdout.trim() }
+    const merged = (name) => commit(`${name}.txt`, `合 ${name} 包\n\n${MERGE_PACKAGE_TRAILER}: ${name}`)
+    assert.equal(sh('init', '-q', '-b', 'main').status, 0)
+    commit('base.txt', 'base')
+    assert.equal(sh('update-ref', 'refs/remotes/origin/main', 'HEAD').status, 0)
+    assert.equal(sh('switch', '-qc', 'old').status, 0)
+    const [cover, early, head, fix, between, last, lastFix] = [merged('a'), commit('e.txt', '先推一次'), commit('h.txt', '合回點 a'), commit('f.txt', '修 CI 紅'), merged('b'), commit('l.txt', '合回點 b'), commit('m.txt', '修 b')]
+    assert.equal(sh('switch', '-q', 'main').status, 0)
+    commit('now.txt', '現在的分支沒有那段歷史')
+    const at = (minute) => `2026-12-01T00:${String(minute).padStart(2, '0')}:00Z`
+    const run = (id, sha, minute, conclusion, extra = {}) => ({ id, head_sha: sha, head_branch: 'old', path: '.github/workflows/ci.yml', event: 'pull_request', status: 'completed', conclusion, run_attempt: 1, created_at: at(minute), ...extra })
+    const runs = [run(1, early, 1, 'failure'), run(2, head, 2, 'failure'), run(3, fix, 3, 'success'), run(4, between, 4, 'failure'), run(5, last, 5, 'failure'), run(6, lastFix, 6, 'failure'), run(7, early, 1, 'cancelled')]
+    const other = [run(8, head, 2, 'failure', { path: '.github/workflows/release.yml' }), run(9, head, 59, 'failure')]
+    const pull = { number: 7, state: 'closed', created_at: at(0), closed_at: at(10), head: { sha: lastFix } }
+    const batchOf = (pulls) => (paths) => paths.map((path) => {
+      const reply = (body) => (body ? { ok: true, code: 200, text: JSON.stringify(body) } : { ok: false, code: 404, text: '' })
+      const id = /actions\/runs\/(\d+)$/.exec(path)?.[1]
+      if (id) return reply([...runs, ...other].find((item) => String(item.id) === id))
+      if (/actions\/jobs\/77$/.test(path)) return reply({ id: 77, run_id: 2 })
+      if (path.includes('/pulls?')) return reply(pulls)
+      const sha = /head_sha=([0-9a-f]{40})/.exec(path)?.[1]
+      const list = sha ? runs.filter((item) => item.head_sha === sha) : path.includes('branch=old') ? runs : null
+      return reply(list && { total_count: list.length, workflow_runs: list })
+    })
+    const merge = (runId, over = {}) => ({ id: `m${runId}`, version: 'v', head, covers: [cover], ci: { runId: String(runId), firstReadback: 'failure', rounds: null, firstFailures: { state: 'measured' } }, ...over })
+    const io = { repository: 'o/r', git, githubBatch: batchOf([pull]) }
+    const a = readMergeRounds(merge(2), io)
+    assert.deepEqual([a.state, a.rounds, a.green, a.closed, a.pull, a.runs.map((row) => row.id)], ['measured', 2, true, true, 7, ['2', '3']], '範圍到下一個合回為止;夾在中間自己帶新合回的那一次(run 4)不算進來')
+    assert.deepEqual(a.earlier.map((row) => row.id), ['1'], '同一批合回在 head 之前就讀回過的另記;被取消的 run 7 不算')
+    const b = readMergeRounds(merge(5, { head: last, covers: [between] }), io)
+    assert.deepEqual([b.rounds, b.green, b.closed, b.earlier.map((row) => row.id)], [2, false, true, ['4']], 'PR 關了 = 範圍收了,還沒綠照實記')
+    assert.equal(readMergeRounds(merge(5, { head: last, covers: [between] }), { ...io, githubBatch: batchOf([{ ...pull, state: 'open', closed_at: null }]) }).state, 'pending', '對照組:PR 還開著、還沒綠 → 還沒收')
+    assert.deepEqual([readMergeRounds(merge(77), io).runOfJob, readMergeRounds(merge(77), io).rounds], ['2', 2], '記成 job 編號 → 換回它所屬的那一輪')
+    const reason = (item, over = {}) => { const value = readMergeRounds(item, { ...io, ...over }); assert.deepEqual([value.state, value.rounds], ['unmeasured', null]); return value.reason }
+    assert.match(reason(merge(404)), /兩邊都讀不到/)
+    assert.match(reason(merge(8)), /release\.yml 的輪,不是 ci\.yml/)
+    assert.match(reason(merge(9)), /任何一個 PR 開著的期間/)
+    assert.match(reason(merge(2), { githubBatch: batchOf([{ ...pull, head: { sha: 'f'.repeat(40) } }]) }), /不在這台/)
+    assert.match(reason(merge(1, { head: last, covers: [between] }), { otherHeads: [head] }), /隔著別的合回點/)
+    assert.match(reason(merge(3, { head: fix })), /記的 runId 不是首輪那一輪/, '首輪記 failure、記的那一輪是綠的 → 會少算,不記 1 輪')
+    assert.equal(readMergeRounds(merge(3, { head: fix, ci: { runId: '3', firstReadback: 'success', rounds: null } }), io).rounds, 1, '對照組:首輪本來就記 success → 1 輪')
+    // --record 那條路:首輪結論要跟著交進去(少交 = 手填的正確輪數被算出來的 1 輪蓋掉)
+    const recorded = (first) => readMergeRounds(recordRoundsTarget({ head: fix, covers: [cover], args: { 'ci-run': 3, ...(first ? { 'ci-first': first } : {}) } }), io)
+    assert.deepEqual([recorded('failure').state, recorded('failure').rounds, recorded('success').rounds], ['unmeasured', null, 1])
+    assert.match(readFileSync(READBACK_CLI, 'utf8'), /ciRoundsRead = readRounds\(recordRoundsTarget\(/, '寫入者真的用這一支')
+    // 帳本:手填的不動、讀到過缺 earlier 的只補那一欄、兩筆共用同一輪 → 兩筆都不猜、再跑一次不寫
+    const hand = merge(2, { id: 'hand', version: 'w', ci: { runId: '999', firstReadback: 'failure', rounds: 3 } })
+    const { earlier: _earlier, ...plain } = b
+    const partial = merge(5, { id: 'partial', head: last, covers: [between], ci: { runId: '5', firstReadback: 'failure', rounds: 2, roundsRead: plain } })
+    const read = (item) => readMergeRounds(item, io)
+    const once = backfillRounds({ merges: [merge(2), hand, partial] }, read)
+    assert.deepEqual([once.filled, once.kept, once.next.merges[1]], [['m2', 'partial'], ['hand'], hand])
+    assert.deepEqual([once.next.merges[2].ci.rounds, once.next.merges[2].ci.roundsRead.earlier.length], [2, 1])
+    assert.deepEqual(Object.keys(once.next.merges[0].ci), ['runId', 'firstReadback', 'rounds', 'roundsRead', 'firstFailures'], '只動 rounds / roundsRead,其餘欄位照舊')
+    assert.deepEqual([backfillRounds(once.next, read).filled, backfillRounds({ merges: [merge(2)] }, read, { version: 'w' }).filled], [[], []], '再跑一次不寫;--version 只補那一版')
+    const shared = backfillRounds({ merges: [merge(2), merge(2, { id: 'twin' })] }, read)
+    for (const item of shared.next.merges) assert.match(`${item.ci.rounds} ${item.ci.roundsRead.reason}`, /^null run 2 也算在合回點「(twin|m2)」/)
+    assert.deepEqual(roundsReadProblems(a, 2, 'x'), [])
+    assert.equal(roundsReadProblems({ ...a, earlier: a.runs }, 2, 'x').length, 1, '同一輪同時寫在 runs 與 earlier → 紅')
+    assert.deepEqual(earlierRounds({ runs, merge: merge(2, { covers: [] }), shas: [], has: () => true }), [], '沒有合回可對 → 不算')
+  } finally { rmSync(repo, { recursive: true, force: true }) }
+})
+
+test('G-22 退回重做幾次(兩面):草稿或 --returns 有寫才有數;沒寫、舊草稿、寫 0 卻有必修都記量不到並寫理由', () => {
+  const row = (pkg, returns, at = '2026-12-22T02:00:00Z') => ({ pkg, at, ...(returns ? { returns } : {}) })
+  const ledger = { merges: [{ id: 'm1', version: 'v', at: '2026-12-22T01:00:00Z', packages: [{ name: 'again' }, { name: 'stale' }] }],
+    alignments: [{ version: 'v', packages: [row('two', { count: 2 }), row('zero', { count: 0 }), row('late', { count: 0 }), row('none'), row('why', { unmeasured: '交件紀錄已回收' }), row('again', { count: 1 }), row('stale', { count: 1 }, '2026-12-22T00:30:00Z'), row('flag', { count: 0 })] }] }
+  const names = ['two', 'zero', 'late', 'none', 'why', 'again', 'stale', 'flag', 'absent']
+  const out = packageReturnsOf({ ledger, version: 'v', packageNames: names, counts: { flag: 3 }, requiredFixes: { late: 2, two: 4 } })
+  assert.deepEqual(names.map((name) => out[name].returns), [2, 0, null, null, null, 1, null, 3, null])
+  assert.match(out.late.returnsUnmeasured, /寫 0 次,但核對有 2 條必修/)
+  assert.match(out.stale.returnsUnmeasured, /屬於前一筆「m1」/)
+  assert.match(`${out.none.returnsUnmeasured}${out.absent.returnsUnmeasured}${out.why.returnsUnmeasured}`, /沒寫退回重做幾次.*沒進包 × 目標表.*交件紀錄已回收/)
+  const { entry } = buildMergeEntry({ id: 'x', at: '2026-12-22T03:00:00Z', version: 'v', groups: [], packageNames: ['two', 'none'], requiredFixes: { two: 4, none: 0 }, ciRunId: null, ciFirst: null, returns: out })
+  assert.deepEqual(entry.packages.map((pkg) => [pkg.returns, returnsProblems(pkg, 'p')]), [[2, []], [null, []]])
+  assert.deepEqual(returnsProblems({}, 'p'), [], '這一欄之前的筆沒有它 → 照舊合法(讀者記量不到)')
+  for (const bad of [{ returns: null }, { returns: -1 }, { returns: 1, returnsUnmeasured: '交件紀錄已回收' }]) assert.equal(returnsProblems(bad, 'p').length, 1, JSON.stringify(bad))
+  assert.deepEqual(returnCountsOf('a:1,b:0', ['a', 'b']), { counts: { a: 1, b: 0 }, problems: [] })
+  assert.equal(returnCountsOf('a:x,c:1', ['a', 'b']).problems.length, 2)
+  const filled = fillMergeEntry(entry, { returns: { none: 1 } })
+  assert.deepEqual([filled.problems, filled.entry.packages[1].returns, 'returnsUnmeasured' in filled.entry.packages[1]], [[], 1, false], '事後查到的補得進去')
+  assert.match(fillMergeEntry(entry, { returns: { two: 1 } }).problems.join(), /已經是 2 次,不覆寫/)
+})
+
+test('G-09 說好的時間(寫入,兩面):說一次記一筆、改期加一筆要寫原因、做完只寫一次;格式不對不寫', () => {
+  const base = { version: '0.1.0-beta.9', id: 'decide', what: '請你決定要不要發版', due: '2026-12-22T23:00Z/2026-12-23T01:00Z', saidAt: '2026-12-22T17:55Z' }
+  const first = withPromise({ merges: [] }, base)
+  assert.deepEqual([first.problems, first.next.promises.length, first.next.promises[0].doneAt], [[], 1, null])
+  const moved = withPromise(first.next, { ...base, what: undefined, due: '2026-12-23T01:00Z/2026-12-23T02:00Z', saidAt: '2026-12-22T20:08Z', reason: '表格包多花時間' })
+  assert.deepEqual([moved.problems, moved.next.promises.length, moved.next.promises[0], moved.next.promises[1].what], [[], 2, first.next.promises[0], base.what], '改期不覆蓋舊的')
+  assert.match(withPromise(first.next, { ...base, saidAt: '2026-12-22T20:08Z' }).problems.join(), /是改期,要寫 reason/)
+  const done = withPromise(moved.next, { version: base.version, id: 'decide', doneAt: '2026-12-23T01:30Z' })
+  assert.deepEqual([done.problems, done.next.promises.map((row) => row.doneAt)], [[], [null, '2026-12-23T01:30Z']])
+  const bad = (ledger, over) => withPromise(ledger, over).problems.join()
+  assert.match(bad(done.next, { version: base.version, id: 'decide', doneAt: '2026-12-23T01:40Z' }), /不覆寫/)
+  assert.match(bad(done.next, { ...base, saidAt: '2026-12-23T00:00Z', reason: '又想改一次期' }), /已經做完/)
+  assert.match(bad({ merges: [] }, { version: base.version, id: 'decide', doneAt: '2026-12-23T01:30Z' }), /先記說好的時間/)
+  for (const [over, why] of [[{ due: '早上 7–9 點' }, /due 要是/], [{ due: '2026-12-23T01:00Z/2026-12-22T23:00Z' }, /起不晚於迄/], [{ saidAt: '2026-12-24T00:00Z' }, /saidAt/], [{ version: '下一版' }, /不是版號/], [{ what: '好' }, /what/], [{ reason: '第一次就寫原因' }, /沒有改期原因/]]) assert.match(bad({ merges: [] }, { ...base, ...over }), why)
+  assert.deepEqual(promisesProblems(undefined), [])
+  assert.match(validateLedger({ schemaVersion: 1, merges: [], promises: [{ ...first.next.promises[0], doneAt: '昨天' }] }).join(), /doneAt 要是 null/)
 })

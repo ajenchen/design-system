@@ -311,6 +311,14 @@
         }
       ]
     },
+    "returns": {
+      "description": "退回重做幾次(G-22):規格核對判必修 > 0、退回實作者重做、再交一次 = 1 次。第一次交件寫 { count: 0 },每退回重交一次加 1;協調者自己改掉的不算。不知道 = { unmeasured: 理由 }(不寫 0)。merge-point --apply 原樣存進合回點帳本那一包的列,agent-token-readback --record 寫進 packages[].returns。沒寫只提醒、不紅(帳本記量不到)",
+      "type": "object",
+      "oneOf": [
+        { "additionalProperties": false, "required": ["count"], "properties": { "count": { "type": "integer", "minimum": 0 } } },
+        { "additionalProperties": false, "required": ["unmeasured"], "properties": { "unmeasured": { "type": "string", "minLength": 6 } } }
+      ]
+    },
     "budget": {
       "description": "派工預算(BL-338 的 G-04 寫入那一半;AGENTS.md「分診與預算」:「派工先寫預算(代理數/花費/牆鐘/治理佔比)」)。每份草稿必填(merge-point --check-draft / --apply 沒寫就紅;budgetProblems):實作者照派工單逐項抄,協調者自己做的那一份照開工前定的寫。agents = 代理數(含之後派的核對者;協調者自己做 = 0);tokens = 花費上限(token 數);metric = tokens 比的是 fresh(新處理 = input + output + 快取寫入,預設)或 total(四項合計,含快取讀取);wallMinutes = 牆鐘上限(分鐘;派工單寫區間取上限);governanceSharePercent = 治理佔比(計畫值 %,0–100);source = 派工單的出處或那一行原文(選填)。--apply 原樣寫進合回點帳本 alignments 這一包的列 budget,agent-token-readback --record 拿它判超預算(不再從派工 prompt 的文字猜)",
       "type": "object",

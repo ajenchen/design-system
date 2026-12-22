@@ -319,6 +319,37 @@ export function declaredListGrowth({ registry, readBase, readText }) {
 export const FROZEN_LIST_EXEMPT = { [GOAL_COVERAGE_FILE]: ['goals'] }
 
 /**
+ * 這一版的次數(純函式;G-22;只印不擋):CI 輪數與退回重做各量到幾筆、量不到幾筆 —— 量不到的另外數,不當成 0 或 1 輪。
+ * rounds:read = 自己算出來的(green 到綠 / notGreen 範圍收了仍未綠),earlier = 同一批合回在那之前就讀回過的輪數合計(earlierBlind = 沒讀這一欄的筆數);
+ * hand = 只有手填的數;returns:一包一個合回點算一包次。寫入者與欄位的意思 → scripts/tools/agent-token-readback.mjs 檔頭「CI 到綠的輪數」「退回重做幾次」。
+ */
+export function mergePointCounts(merges, version = null) {
+  const rows = (merges ?? []).filter((merge) => !version || merge?.version === version)
+  const inState = (state) => rows.filter((merge) => merge.ci?.roundsRead?.state === state)
+  const read = inState('measured')
+  const hand = rows.filter((merge) => !['measured', 'pending', 'cancelled'].includes(merge.ci?.roundsRead?.state) && Number.isInteger(merge.ci?.rounds))
+  const total = (list, pick) => list.reduce((sum, item) => sum + pick(item), 0)
+  const withEarlier = rows.filter((merge) => Array.isArray(merge.ci?.roundsRead?.earlier))
+  const packages = rows.flatMap((merge) => merge.packages ?? [])
+  const returned = packages.filter((pkg) => Number.isInteger(pkg?.returns))
+  return {
+    version, merges: rows.length,
+    rounds: { read: read.length, sum: total(read, (merge) => merge.ci.rounds), green: read.filter((merge) => merge.ci.roundsRead.green).length, notGreen: read.filter((merge) => !merge.ci.roundsRead.green).length,
+      earlier: total(withEarlier, (merge) => total(merge.ci.roundsRead.earlier, (run) => run.attempts)), earlierBlind: read.length + inState('cancelled').length - withEarlier.filter((merge) => ['measured', 'cancelled'].includes(merge.ci.roundsRead.state)).length,
+      hand: hand.length, handSum: total(hand, (merge) => merge.ci.rounds), cancelled: inState('cancelled').length, pending: inState('pending').length,
+      unmeasured: rows.length - read.length - hand.length - inState('cancelled').length - inState('pending').length },
+    returns: { packages: returned.length, sum: total(returned, (pkg) => pkg.returns), unmeasured: packages.length - returned.length },
+  }
+}
+/** mergePointCounts 印成一行(release:status 合回點趨勢的下一行)。 */
+export function formatMergePointCounts(counts) {
+  if (!counts) return []
+  const { rounds: r, returns } = counts
+  const rounds = `自己算出來 ${r.read} 筆共 ${r.sum} 輪(到綠 ${r.green} 筆、範圍收了仍未綠 ${r.notGreen} 筆)、同一批合回在那之前另讀回 ${r.earlier} 輪${r.earlierBlind ? `(${r.earlierBlind} 筆沒讀這一欄)` : ''}、只有手填 ${r.hand} 筆共 ${r.handSum} 輪、被下一次推送取消 ${r.cancelled} 筆、還沒收 ${r.pending} 筆、量不到 ${r.unmeasured} 筆`
+  return [`      次數(${counts.version ?? '全部版本'},${counts.merges} 個合回點):CI 輪數 ${rounds};退回重做:${returns.packages ? `${returns.packages} 包次量到、共 ${returns.sum} 次` : '量不到(沒有一包記過)'}、量不到 ${returns.unmeasured} 包次`]
+}
+
+/**
  * 合回點趨勢(純函式;BL-313)。ledger = governance/merge-points/ledger.json 解析後的物件,讀不到 = null。
  * 發現:最新一個合回點有包超預算 → over-budget;有包預算或花費讀不到 → unmeasured;各合回點必修數合計最近 3 點連續上升
  * → required-fixes-rising;CI 第一次讀回連續 DEFENSE_ESCALATE_NON_GREEN_STREAK 次沒綠 → ci-first-red(與排程升級同一個「連續 2 次」,
@@ -398,7 +429,7 @@ export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREE
   const placement = placementFindings(ledger.merges)
   findings.push(...placement.findings)
   // 缺口之間不一定連續，候選趨勢僅供診斷，不當成已連續超標而另外阻擋。
-  return { ...(partial ? { ...partial, partialFindings: findings, findings: [] } : { ok: true, findings }), trend: trend.slice(-5), placement: { latest: placement.latest, changes: placement.changes, firstMeasured: placement.firstMeasured, ciReadable: placement.now.ciReadable, threshold: placement.now.threshold?.seconds ?? null, local: placement.now.local.size, blind: placement.now.blind.map((code) => PLACEMENT_BLIND[code]?.label ?? code) } }
+  return { ...(partial ? { ...partial, partialFindings: findings, findings: [] } : { ok: true, findings }), trend: trend.slice(-5), counts: mergePointCounts(ledger.merges, version), placement: { latest: placement.latest, changes: placement.changes, firstMeasured: placement.firstMeasured, ciReadable: placement.now.ciReadable, threshold: placement.now.threshold?.seconds ?? null, local: placement.now.local.size, blind: placement.now.blind.map((code) => PLACEMENT_BLIND[code]?.label ?? code) } }
 }
 
 /**
@@ -1831,7 +1862,7 @@ export function formatDefenseHealthLines(health) {
     if (!merges.ok) lines.push(`   ⚠️ 僅列已記錄的合回點，區間不完整${merges.partialFindings?.length ? '。觀察到 ' + merges.partialFindings.map((f) => f.key).join('、') : ''}`)
     const fmt = (value) => (Number.isFinite(value) ? value.toLocaleString('en-US') : '量不到')
     lines.push(`   ⓘ 合回點趨勢(${MERGE_POINT_LEDGER},最近 ${merges.trend.length} 個;token = 新處理的 / 四項合計):` +
-      merges.trend.map((point) => `${point.id} ${fmt(point.fresh)} / ${fmt(point.total)}、產品類 ${point.productShare === null ? '量不到' : `${point.productShare}%`}、必修 ${fmt(point.requiredFixes)}、CI 首讀 ${point.ciFirst ?? '量不到'}${rounds(point)}${point.ciMachine === null ? '' : `、CI 機器 ${point.ciMachine} 分${point.ciSameJobsDelta === null ? '' : `(同 job 比合回前 ${point.ciSameJobsDelta >= 0 ? '+' : ''}${point.ciSameJobsDelta})`}`}`).join(' → '))
+      merges.trend.map((point) => `${point.id} ${fmt(point.fresh)} / ${fmt(point.total)}、產品類 ${point.productShare === null ? '量不到' : `${point.productShare}%`}、必修 ${fmt(point.requiredFixes)}、CI 首讀 ${point.ciFirst ?? '量不到'}${rounds(point)}${point.ciMachine === null ? '' : `、CI 機器 ${point.ciMachine} 分${point.ciSameJobsDelta === null ? '' : `(同 job 比合回前 ${point.ciSameJobsDelta >= 0 ? '+' : ''}${point.ciSameJobsDelta})`}`}`).join(' → '), ...formatMergePointCounts(merges.counts))
   }
   const place = merges?.placement
   if (place) {
@@ -3459,6 +3490,29 @@ export function formatReleaseCadenceLines(cadence) {
   ]
 }
 /**
+ * 有沒有趕上說好的時間(純函式;G-09;只印不擋)。promises = 合回點帳本 promises(寫入者與形狀 → scripts/tools/agent-token-readback.mjs 檔頭「說好的時間」)。
+ * 每一筆照它自己的 due.to 判;同一件事改過期的,真的做完的時間寫在最後一筆,前面每一筆都用它判 —— 改期不會讓舊的那次變成沒說過。
+ * 做完:不晚於 due.to = 趕上,晚了記差幾分鐘;沒做完:還沒過 due.to = 還沒到,過了 = 晚了(算到現在、done: false)。
+ * 這一版一筆都沒有 → null(讀者印量不到,不當成趕上)。
+ */
+export function promiseReadings({ promises, version, now = new Date() }) {
+  const rows = (Array.isArray(promises) ? promises : []).filter((row) => row?.version === version)
+  if (!rows.length) return null
+  const judged = rows.map((row) => {
+    const doneAt = rows.findLast((item) => item.id === row.id)?.doneAt ?? null
+    const minutes = Math.round(((doneAt ? Date.parse(doneAt) : now.getTime()) - Date.parse(row.due.to)) / 60_000)
+    return { id: row.id, what: row.what, done: Boolean(doneAt), minutes, state: minutes > 0 ? 'late' : doneAt ? 'kept' : 'waiting' }
+  })
+  const late = judged.filter((row) => row.state === 'late').sort((a, b) => b.minutes - a.minutes)
+  return { total: rows.length, moved: rows.length - new Set(rows.map((row) => row.id)).size, kept: judged.filter((row) => row.state === 'kept').length, waiting: judged.filter((row) => row.state === 'waiting').length, late }
+}
+function formatPromiseLine(readings) {
+  if (!readings) return '      說好的時間:量不到(這一版沒有紀錄)'
+  const { late } = readings
+  const span = (minutes) => (minutes < 60 ? `${minutes} 分` : `${Math.round(minutes / 6) / 10} 小時`)
+  return `      說好的時間:說好 ${readings.total} 次(其中改期 ${readings.moved} 次)、趕上 ${readings.kept} 次、晚了 ${late.length} 次${late.length ? `(${late.map((row) => `${row.what} 晚 ${span(row.minutes)}${row.done ? '' : ',還沒做完'}`).join('、')})` : ''}、還沒到 ${readings.waiting} 次`
+}
+/**
  * 這一版走到哪(純函式;G-09;只印不擋)。全部從既有資料算,不多要人填:releasedAt = 上一版 tag 的時間;待辦正本(排這一版的 = scheduledVersionLabel、
  * 做完的 = doneRef);合回點帳本;health.handins / ciRedUnread。四段:等使用者 = 未結又要 user 決定的;等實作 = 其餘未結;
  * 等核對 = 交件沒派核對 + 每包最後一次合回沒有核對結果;等 CI = 最後一筆合回點那一輪還沒跑完,或這條分支最新一次推送還在跑。卡在哪 = 實作 → 核對 → CI → 使用者
@@ -3489,6 +3543,7 @@ export function versionProgress({ version, backlogItems, ledger, releasedAt, spa
     slowest: timed.slice(0, 3).map((pkg) => ({ name: pkg.name, hours: round(pkg.wall / 60) })), untimed: packages.length - timed.length,
     ci: { merges: merges.length, waitHours: ciRows.length ? round(ciRows.reduce((sum, merge) => sum + merge.ci.rounds * merge.ciCost.after.wallMinutes, 0) / 60) : null, cancelled: merges.filter((merge) => merge.ci?.roundsRead?.state === 'cancelled').length, unmeasured: merges.filter((merge) => !ciRows.includes(merge) && merge.ci?.roundsRead?.state !== 'cancelled').length },
     etaDays: perDay && open.length ? round(open.length / perDay) : null,
+    promises: promiseReadings({ promises: ledger.promises, version, now }),
     cadence: spans ? { current: releaseCadence({ span: spans.current, version, backlogItems, ledger, now }), previous: spans.previous ? releaseCadence({ span: spans.previous, version: spans.previous.version, backlogItems, ledger, now }) : null } : null,
   }
 }
@@ -3502,6 +3557,7 @@ export function formatVersionProgressLines(progress) {
     `   ⓘ 這一版走到哪(${progress.version}):上一版發布後第 ${n(progress.days)} 天,做完 ${progress.done} 項、還有 ${progress.open} 項;現在卡在${progress.at ? label[progress.at] : '沒有未結的,可以收尾'}(等實作 ${stages.implement} 項、等核對 ${stages.review} 包、等 CI ${stages.ci} 輪、等使用者 ${stages.user} 項${progress.userItems.length ? `:${progress.userItems.join('、')}` : ''})`,
     `      未結的從提出到現在:中位 ${n(asked.medianDays, ' 天')}${asked.oldest ? `、最久 ${asked.oldest.id} ${asked.oldest.days} 天` : ''}${asked.undated ? `、提出日期量不到 ${asked.undated} 項` : ''};最久的三包(含暫停):${progress.slowest.length ? progress.slowest.map((pkg) => `${pkg.name} ${pkg.hours} 小時`).join('、') : '量不到'}${progress.untimed ? `(另 ${progress.untimed} 包沒有時間,可能更久)` : ''}`,
     `      為什麼久:合回 ${ci.merges} 次、等 CI 合計至少 ${n(ci.waitHours, ' 小時')}(沒加的:整輪被下一次推送取消 ${ci.cancelled} 次、量不到 ${ci.unmeasured} 次);照這一版到現在的速度,未結的還要約 ${progress.open ? n(progress.etaDays, ' 天') : '0 天'}(推估,不含等 CI 與等使用者)`,
+    formatPromiseLine(progress.promises),
     ...formatReleaseCadenceLines(progress.cadence),
   ]
 }
