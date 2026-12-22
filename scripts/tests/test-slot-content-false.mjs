@@ -186,7 +186,9 @@ const VISIBLE = {
   'Carousel 條件圖片': '共 2 張', 'Steps vertical 中間的條件步驟': '確認並送出',
   'AgentPanel 思考過程 currentStep': '已讀取 48 筆待辦', 'AppShell 右側面板 footer': '付款頁在 Safari 白畫面',
 }
-const out = { visible: VISIBLE, cases: CASES.map(([name, a, b]) => ({ name, absent: html(a), falsy: html(b) })), sense: { name: SENSE[0], absent: html(SENSE[1]), present: html(SENSE[2]) } }
+// 停用但有值:不帶「-」那個提示字(畫面看不出來,讀屏會多念;2026-12-22 逐狀態對照抓到)
+const FILLED = { Input: html(<Input disabled aria-label="專案名稱" value="付款改版" onChange={noop} />), Textarea: html(<Textarea disabled aria-label="說明" value="補充背景" onChange={noop} />) }
+const out = { visible: VISIBLE, filled: FILLED, cases: CASES.map(([name, a, b]) => ({ name, absent: html(a), falsy: html(b) })), sense: { name: SENSE[0], absent: html(SENSE[1]), present: html(SENSE[2]) } }
 export { out }
 `
 
@@ -213,7 +215,7 @@ export const FIELD_MUTANT = [
     ['f.value === FIELD_PLACEHOLDER || isMissingFieldValue(f.value)', 'f.value === FIELD_PLACEHOLDER']] },
   { filter: /Select[\\/]select\.tsx$/, swaps: [['function ReadonlyDisplay({', 'function ReadonlyDisplay({ placeholder,'], ['<ReadonlyDisplay mode=', '<ReadonlyDisplay placeholder={placeholder} mode='],
     ['const emptyDisplay = useFieldEmptyDisplay()', 'const dash = useFieldEmptyDisplay(), emptyDisplay = placeholder ?? dash']] },
-  ...['Input[\\\\/]input', 'Textarea[\\\\/]textarea'].map((file) => ({ filter: new RegExp(`[\\\\/]${file}\\.tsx$`), swaps: [["resolvedMode === 'disabled' ? emptyDisplay : props.placeholder", 'props.placeholder']] })),
+  ...['Input[\\\\/]input', 'Textarea[\\\\/]textarea'].map((file) => ({ filter: new RegExp(`[\\\\/]${file}\\.tsx$`), swaps: [["resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder", 'props.placeholder']] })),
 ]
 
 /** mutate:false = 現行;true = SELFTEST_MUTANT;'count' = COUNT_MUTANT;'field' = FIELD_MUTANT;'fragment' = FRAGMENT_MUTANT */
@@ -399,6 +401,10 @@ if (isMain || process.env.NODE_TEST_CONTEXT) {
     const problems = caseProblems(out)
     assert.deepEqual(problems, [], problems.map((p) => `${p.name}:${p.problem}`).join('\n'))
     assert.ok(out.cases.length >= 32, `格數 ${out.cases.length}`)
+    for (const [name, value] of [['Input', '付款改版'], ['Textarea', '補充背景']]) {
+      assert.ok(out.filled[name].includes(value), `停用有值的 ${name} 沒畫出值(儀器失效):${out.filled[name]}`)
+      assert.ok(!out.filled[name].includes('placeholder='), `停用有值的 ${name} 不該帶提示字:${out.filled[name]}`)
+    }
   })
 
   test('(A) 對照組:hasSlotContent 改回 != null 時 badge / 字 / 插槽格逐一紅', async () => {

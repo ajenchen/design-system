@@ -374,7 +374,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         )}
         {...props}
         // 停用又沒有值畫「-」,不畫提示字(field-controls.spec.md「null / undefined 值」);仍是原生輸入元素,框高與計數不變
-        placeholder={resolvedMode === 'disabled' ? emptyDisplay : props.placeholder}
+        placeholder={resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder}
         // 置於 {...props} 後、合併外面的 style:放在前面時 {...props} 帶的 style 會整個取代撐滿 / 自動長高的尺寸
         style={sizingStyle ? { ...sizingStyle, ...props.style } : props.style}
         // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
