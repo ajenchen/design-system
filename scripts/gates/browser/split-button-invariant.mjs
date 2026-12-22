@@ -459,8 +459,8 @@ const INJECT = {
 // 像素與疊放的注入:[說明, 注入, 量, 判, 應出現的字]
 const PIXEL_INJECT = [
   ['框畫兩次', () => { for (const g of document.querySelectorAll('[data-variant="tertiary"]')) { const [m, a] = g.querySelectorAll('button'); m.style.borderRightWidth = '1px'; a.style.marginLeft = '-1px' } }, readSeamColors, judgeSeamColor, '不同色'],
-  ['SegmentedControl 兩項各畫一條', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[role="radiogroup"]>button:not([data-state=on]):not(:hover),[role="group"]>button[data-state]:not([data-state=on]):not(:hover){border-color:var(--border)!important;background-clip:border-box!important}' })) }, readJoinedSeams, judgeSeamColor, 'SegmentedControl'],
-  ['FieldControlGroup 兩格各畫一條', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-field-control-group]>:not(:hover,:focus-within,[data-error],[data-field-mode=disabled]){border-color:var(--border)!important;background-clip:border-box!important}' })) }, readJoinedSeams, judgeSeamColor, 'FieldControlGroup'],
+  ['SegmentedControl 兩項各畫一條', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[role="radiogroup"]>button:not([data-state=on]):not(:hover),[role="group"]>button[data-state]:not([data-state=on]):not(:hover){border-color:var(--border)!important;background:var(--surface)!important}' })) }, readJoinedSeams, judgeSeamColor, 'SegmentedControl'],
+  ['FieldControlGroup 兩格各畫一條', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-field-control-group]>:not(:hover,:focus-within,[data-error],[data-field-mode=disabled]){border-color:var(--border)!important;background:var(--surface)!important}' })) }, readJoinedSeams, judgeSeamColor, 'FieldControlGroup'],
   ['聚焦不往上疊', () => { for (const b of document.querySelectorAll('[data-split-button] > button')) b.style.zIndex = '10' }, readStack, judgeStack, '沒有疊在滑過之上'],
 ]
 

@@ -182,7 +182,7 @@ const itemVariants = cva(
   [
     'relative inline-flex items-center justify-center',
     'whitespace-nowrap font-medium',
-    'border border-border bg-surface text-fg-secondary',
+    'border border-border text-fg-secondary',
     // 不寫 transition-colors:hover 的外框與字色一律瞬間(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 由底色延伸到字色與外框,待辦總帳 L9 / N4(3))。
     // 選中的外框與字色跟 hover 是同一組 CSS 屬性,滑鼠點選時指標必在項目上 → 選中變色一併瞬間(與 Chip 同一處理)。
     'cursor-pointer select-none',
@@ -213,11 +213,12 @@ const itemVariants = cva(
     'first:rounded-l-md last:rounded-r-md',
     '[&:not(:first-child)]:-ml-px',
     // 共用的那條線只畫一次(深色的框與底都是半透明,兩項各畫一條疊起來會比外框亮;segmented-control.spec.md「Item 連體」,原則同 SplitButton):
-    //   底只畫到框內緣;靜止與停用的項目不畫右框,由右邊那一項的左框畫;滑過的項目四邊自己畫,右邊那一項讓出左框(選中的不讓 —— 它在最上面)
-    'bg-clip-padding',
-    '[&:not(:last-child):not(:hover):not([data-state=on])]:border-r-transparent',
-    '[&:not(:last-child):is(:disabled,[aria-disabled=true])]:!border-r-transparent',
-    '[button:hover:not(:disabled):not([aria-disabled=true])+&:not([data-state=on])]:border-l-transparent',
+    //   靜止與停用的項目不畫右框,由右邊那一項的左框畫;滑過的項目四邊自己畫,右邊那一項讓出左框(選中的不讓 —— 它在最上面)。
+    //   讓出的那一欄連底也不畫(--seam-l / --seam-r = 左 / 右各收幾 px),所以底用 background 簡寫畫,不用 bg-surface;外框底下的底照舊,顏色不變
+    '[--seam-l:0px] [--seam-r:0px] [background:linear-gradient(var(--surface),var(--surface))_var(--seam-l)_0/calc(100%_-_var(--seam-l)_-_var(--seam-r))_100%_no-repeat_border-box]',
+    '[&:not(:last-child):not(:hover):not([data-state=on])]:border-r-transparent [&:not(:last-child):not(:hover):not([data-state=on])]:[--seam-r:1px]',
+    '[&:not(:last-child):is(:disabled,[aria-disabled=true])]:!border-r-transparent [&:not(:last-child):is(:disabled,[aria-disabled=true])]:[--seam-r:1px]',
+    '[button:hover:not(:disabled):not([aria-disabled=true])+&:not([data-state=on])]:border-l-transparent [button:hover:not(:disabled):not([aria-disabled=true])+&:not([data-state=on])]:[--seam-l:1px]',
   ],
   {
     variants: {

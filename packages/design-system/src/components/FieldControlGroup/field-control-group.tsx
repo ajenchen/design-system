@@ -112,12 +112,16 @@ const FieldControlGroup = React.forwardRef<HTMLDivElement, FieldControlGroupProp
           // border overlap(重疊一個欄位框寬,讀 --field-border-width;2026-11-25 前寫死 -ml-px,值不變)
           '[&>*+*]:-ml-[var(--field-border-width)]',
           // 共用的那條線只畫一次(field-control-group.spec.md「共用的那條線只畫一次」;深色的框與底都是半透明,兩格各畫一條疊起來會比外框亮):
-          // 底只畫到框內緣;左邊那格不畫右框,由右邊那格的左框畫。滑過 / 聚焦 / 開著 / 驗證錯誤的那格四邊自己畫,右邊那格讓出左框。
-          // 只認兩邊都有看得見的框(`framed-control`):唯讀欄位、文字鈕的框是透明的,旁邊那格照樣畫滿四邊。
-          '[&>.framed-control]:bg-clip-padding',
-          '[&>.framed-control:has(+.framed-control):not(:hover,:focus-within,[data-field-open],[data-error]:not(:has(+:hover)))]:border-r-transparent',
-          '[&>.framed-control:has(+.framed-control):is([data-field-mode=disabled],[disabled])]:border-r-transparent',
-          '[&>.framed-control:is(:hover,[data-error]):not([data-field-mode=disabled],[disabled])+.framed-control:not(:hover)]:border-l-transparent',
+          // 左邊那格不畫右框,由右邊那格的左框畫;滑過 / 驗證錯誤的那格四邊自己畫,右邊那格讓出左框;聚焦 / 開著的那格本來就疊在最上面。
+          // 讓出的那一欄連底也不畫(--seam-l / --seam-r = 左 / 右各收多寬),所以欄位的底在這裡改用 background 簡寫畫;外框底下的底照舊,顏色不變。
+          // 只認兩邊都有看得見的框(`framed-control`):唯讀欄位、文字鈕的框是透明的,旁邊那格照樣畫滿四邊。按鈕的底不歸這裡管,只有欄位會讓。
+          '[&>.framed-control[data-field-mode]]:[--seam-l:0px] [&>.framed-control[data-field-mode]]:[--seam-r:0px] [&>.framed-control[data-field-mode]]:[--seam-bg:var(--surface)] [&>.framed-control[data-field-mode=disabled]]:[--seam-bg:var(--bg-disabled)]',
+          '[&>.framed-control[data-field-mode]]:[background:linear-gradient(var(--seam-bg),var(--seam-bg))_var(--seam-l)_0/calc(100%_-_var(--seam-l)_-_var(--seam-r))_100%_no-repeat_border-box]',
+          '[&>.framed-control[data-field-mode]:has(+.framed-control):not(:hover,:focus-within,[data-field-open],[data-error]:not(:has(+:hover)))]:border-r-transparent',
+          '[&>.framed-control[data-field-mode]:has(+.framed-control):not(:hover,:focus-within,[data-field-open],[data-error]:not(:has(+:hover)))]:[--seam-r:var(--field-border-width)]',
+          '[&>.framed-control[data-field-mode=disabled]:has(+.framed-control)]:border-r-transparent [&>.framed-control[data-field-mode=disabled]:has(+.framed-control)]:[--seam-r:var(--field-border-width)]',
+          '[&>.framed-control[data-field-mode]:is(:hover,[data-error]):not([data-field-mode=disabled])+.framed-control[data-field-mode]:not(:hover)]:border-l-transparent',
+          '[&>.framed-control[data-field-mode]:is(:hover,[data-error]):not([data-field-mode=disabled])+.framed-control[data-field-mode]:not(:hover)]:[--seam-l:var(--field-border-width)]',
           // border radius — 中間 0,首/尾保留外側 radii
           '[&>*:not(:first-child):not(:last-child)]:rounded-none',
           '[&>*:first-child:not(:last-child)]:rounded-r-none',
