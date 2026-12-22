@@ -1171,6 +1171,47 @@ run_hook "$PROD_TSX" "// @ds-misuse-allow: external print palette
 export const A = () => <p style={{ color: '#111' }}>x</p>"
 expect_silent "90e. 既有檔案豁免"
 
+# C32 疊放層級 / C33 動畫時間(2026-12-22,BL-732)。判法的細格在 scripts/tests/test-setup-governance.mjs,這裡只守接線、放行與訊息
+run_hook "$PROD_TSX" 'export const A = () => <div className="fixed inset-0 z-50">x</div>'
+expect_block "91a. 蓋整頁的 z-50 → 擋,指出行號" '第 1 行 z-50'
+run_hook "$PROD_TSX" 'export const A = () => <div className="fixed inset-0 z-50">x</div>'
+expect_block "91a2. 訊息給得出三條路" '@layer-allow:'
+run_hook "$PROD_TSX" 'export const A = () => <div className="relative isolate"><i className="absolute z-[999]" /><b className="absolute z-10" /></div>'
+expect_silent "91b. isolate 裡隨便排、20 以內 → 放行"
+run_hook "$PROD_TSX" 'export const A = () => <Popover><PopoverContent><i className="absolute z-50" /></PopoverContent></Popover>'
+expect_silent "91c. DS 浮層裡面自由疊 → 放行"
+run_hook "$PROD_TSX" 'export const A = () => <PopoverContent className="z-[70] p-2">x</PopoverContent>'
+expect_block "91d. 改 DS 浮層自己的層級 → 擋" '改了 DS 浮層自己的層級'
+run_hook "$PROD_TSX" 'export const A = () => (
+  // @layer-allow: 全頁編輯器要蓋過 AI agent 浮層
+  <div className="fixed inset-0 z-[46]">x</div>
+)'
+expect_silent "91e. 上一行寫了理由 → 放行"
+run_hook "$PROD_TSX" 'export const A = () => <div className="transition-colors duration-700">x</div>'
+expect_block "91f. DS 沒有的時長 → 擋,指名 token" 'duration-[var(--motion-duration-overlay)]'
+run_hook "$PROD_TSX" 'export const A = () => <div className="transition-colors duration-150 hover:duration-[var(--motion-duration-surface)]"><i className="animate-[blink_1s_infinite]" /></div>'
+expect_silent "91g. DS 的時長、token、一直重複的動畫 → 放行"
+run_hook "$PROD_TSX" 'export const A = () => <div className="duration-700" /* @motion-allow: 定位後的底色要停久一點 */>x</div>'
+expect_silent "91h. 同一行寫了理由 → 放行"
+run_hook "$PROD_CSS" '.a { position: fixed; z-index: 50; transition: opacity .3s; }'
+expect_block "91i. .css 的 z-index" 'z-index: 50'
+run_hook "$PROD_CSS" '.a { isolation: isolate; } .a .b { z-index: 90; transition: opacity .15s; }'
+expect_silent "91j. .css 有 isolation 圈住、DS 的時長 → 放行"
+run_hook "$PROD_TSX" '<div className="absolute z-50" />' Edit
+expect_silent "91k. 片段看不到外層容器,留待整檔驗"
+run_hook "$PROD_TSX" 'export const A = ({ open }) => <div style={{ position: "fixed", zIndex: open ? 1000 : 1 }}>x</div>'
+expect_block "91l. style 條件式裡的層級(快篩要讓它進來)" 'zIndex: 1000'
+run_hook "$PROD_CSS" '.a {
+  transition:
+    opacity 0.4s ease;
+}'
+expect_block "91m. .css 換行寫的時長(快篩要讓它進來)" 'opacity 0.4s ease'
+run_hook "$PROD_TSX" 'export const A = () => (
+  /** @layer-allow: 全頁白板要蓋過側欄 */
+  <div className="fixed inset-0 z-[46]">x</div>
+)'
+expect_silent "91n. JSDoc 形式的理由 → 放行"
+
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"
 if [ "$FAIL" -gt 0 ]; then

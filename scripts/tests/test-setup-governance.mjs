@@ -3267,8 +3267,9 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
   // The parser shortcut must retain independent reviews and escaped public imports.
   const direct = body => findConsumerUiIssues('raw.tsx', body).map(i => i.rule)
   assert.deepEqual(direct('<div className="truncate" />'), [])
-  assert.deepEqual(direct('<div className="z-20 transition" />'), ['layer-review', 'motion-review'])
-  assert.deepEqual(direct('<div style={{ zIndex: 8, animation: "open" }} />'), ['layer-review', 'motion-review'])
+  assert.deepEqual(direct('<div className="z-20 transition" />'), [])
+  assert.deepEqual(direct('<div className="transition-transform hover:scale-105" />'), ['motion-review'])
+  assert.deepEqual(direct('<div className="motion-safe:transition-transform animate-spin" />'), [])
   assert.deepEqual(direct("import { PopoverContent } from '\\x40qijenchen/design-system'; const p = <PopoverContent data-density='lg' />"), ['overlay-density'])
   assert.deepEqual(direct("import { InlineEdit } from '@qijenchen/design-system/components/InlineEdit'; const p = <InlineEdit renderRead={v => v.toLocaleDateString()} />"), ['inline-date'])
   const rules = body => issues(body).map(x => x.rule)
@@ -3521,10 +3522,126 @@ test('consumer UI rules use the DS binding and leave review hints nonblocking', 
     'new Intl.DateTimeFormat("en",{timeZone:"UTC",hour:"numeric",minute:"2-digit"}).format(v)',
   ]) assert.deepEqual(read(value), [], value)
   assert.deepEqual(rules("import { formatDate } from './other'; const el = <InlineEdit renderRead={v => formatDate(v)} />"), [])
-  const review = issues('<section className="z-[999] transition-opacity" />')
-  assert.deepEqual(review.map(x => x.rule), ['layer-review', 'motion-review'])
+  const review = issues('<section className="transition-all" />')
+  assert.deepEqual(review.map(x => x.rule), ['motion-review'])
   assert.ok(review.every(x => x.advisory))
   assert.deepEqual(rules('const sample = \'<B variant="primary" />\''), [])
+})
+
+// 2026-12-22(BL-732):局部疊放與 DS 出貨的時長放行,只擋「自己排到整頁那一層」與「DS 沒有的時長」。每格 = 名稱、檔名、內容、應得的命中。
+test('consumer layers and durations stay free until they compete with the whole page', async () => {
+  const { findLayerMotionIssues, LOCAL_LAYER_MAX } = await import('../lint-ds-internal-imports.mjs')
+  const { createRequire } = await import('node:module')
+  const ts = () => createRequire(import.meta.url)('typescript')
+  const css = readFileSync('packages/design-system/src/tokens/motion/motion.css', 'utf8')
+  const durations = [...css.matchAll(/^\s*--motion-duration-[\w-]+:\s*(\d+)ms/gm)].map(m => Number(m[1]))
+  assert.deepEqual([...durations].sort(), [150, 200, 250], '規格情境表寫的三個時長要跟 motion.css 一樣')
+  assert.match(readFileSync('packages/design-system/src/tokens/elevation/elevation.spec.md', 'utf8'), new RegExp(`局部列的\\*\\*數字\\*\\*值 ≤ ${LOCAL_LAYER_MAX}`))
+  const x = body => `export function A(){ return (${body}) }`
+  const t = (name, file, content, want) => assert.equal(findLayerMotionIssues(file, content, ts, { durations }).map(i => `${i.kind}:${i.text}`).join('|'), want, name)
+  t('局部 z-10','a.tsx',x('<div className="relative"><span className="absolute z-10"/></div>'),'')
+  t('z-20','a.tsx',x('<div className="absolute z-20"/>'),'')
+  t('全頁 z-50','a.tsx',x('<div className="fixed inset-0 z-50"/>'),'layer:z-50')
+  t('z-[999]','a.tsx',x('<div className="absolute z-[999]"/>'),'layer:z-[999]')
+  t('isolate 裡 z-[999]','a.tsx',x('<div className="isolate"><div className="absolute z-[999]"/></div>'),'')
+  t('自己 isolate 不算','a.tsx',x('<div className="isolate z-50"/>'),'layer:z-50')
+  t('variant','a.tsx',x('<div className="absolute md:z-50"/>'),'layer:md:z-50')
+  t('variant2','a.tsx',x('<div className="absolute group-hover/msg:!z-50 [&>*:hover]:z-[60]"/>'),'layer:group-hover/msg:!z-50|layer:[&>*:hover]:z-[60]')
+  t('style','a.tsx',x('<div style={{ position: "absolute", zIndex: 100 }}/>'),'layer:zIndex: 100')
+  t('style isolate','a.tsx',x('<div style={{ isolation: "isolate" }}><div style={{ zIndex: 100 }}/></div>'),'')
+  t('cn 條件','a.tsx',x('<div className={cn("absolute", open && "z-50")}/>'),'layer:z-50')
+  t('const','a.tsx','const L = "absolute z-50"\n'+x('<div className={L}/>'),'layer:z-50')
+  t('const isolate','a.tsx','const L = "absolute z-50"\nconst B={ root: "isolate p-2" }\n'+x('<div className={B.root}><div className={L}/></div>'),'')
+  t('portal 逃出 isolate','a.tsx',x('<div className="isolate">{createPortal(<div className="fixed z-50"/>, document.body)}</div>'),'layer:z-50')
+  t('浮層內容','a.tsx',x('<Popover><PopoverContent><div className="absolute z-50"/></PopoverContent></Popover>'),'')
+  t('浮層改自己','a.tsx',x('<PopoverContent className="z-[70]"/>'),'layer:z-[70]')
+  t('理由同行','a.tsx',x('<div className="fixed z-50" /* @layer-allow: 全頁編輯器 */ />'),'')
+  t('理由上行','a.tsx','export function A(){ return (\n // @layer-allow: 全頁編輯器\n <div\n className="fixed z-50"/>)}','')
+  t('空理由','a.tsx','export function A(){ return (\n // @layer-allow:\n <div className="fixed z-50"/>)}','layer:z-50')
+  t('空理由2','a.tsx',x('<div className="fixed z-50" /* @layer-allow: */ />'),'layer:z-50')
+  t('理由寫在字串','a.tsx',x('<div title="@layer-allow: x" className="fixed z-50"/>'),'layer:z-50')
+  t('拖影','a.tsx',x('<DragOverlay zIndex={999}/>'),''); t('拖影別的','a.tsx',x('<DragOverlay zIndex={1000}/>'),'layer:zIndex={1000}')
+  t('同檔元件都在 isolate','a.tsx','function H(){ return <i className="absolute z-50"/> }\n'+x('<div className="isolate"><H/></div>'),'')
+  t('同檔元件有一處沒有','a.tsx','function H(){ return <i className="absolute z-50"/> }\n'+x('<div><div className="isolate"><H/></div><H/></div>'),'layer:z-50')
+  t('變數值','a.tsx',x('<div className="z-[var(--n)]" style={{zIndex: i}}/>'),'')
+  t('.ts fixed','a.ts','export const L = "fixed inset-0 z-50"','layer:z-50'); t('.ts 局部','a.ts','export const L = "absolute z-50"','')
+  t('duration-150','a.tsx',x('<div className="transition-colors duration-150"/>'),''); t('duration-700','a.tsx',x('<div className="transition-colors duration-700"/>'),'motion:duration-700')
+  t('duration-[300ms]','a.tsx',x('<div className="duration-[300ms] duration-[.25s] duration-[var(--motion-duration-surface)]"/>'),'motion:duration-[300ms]')
+  t('animate','a.tsx',x('<div className="motion-safe:animate-[pop_700ms_both] animate-[a_1s_infinite] animate-[b_150ms_300ms_ease-out]"/>'),'motion:motion-safe:animate-[pop_700ms_both]')
+  t('style transition','a.tsx',x('<div style={{ transition: "opacity 300ms cubic-bezier(0,0,.2s,1) 100ms, width 150ms" }}/>'),'motion:transition: opacity 300ms cubic-bezier(0,0,.2s,1) 100ms, width 150ms')
+  t('style var','a.tsx',x('<div style={{ transition: "opacity var(--motion-duration-overlay) var(--motion-easing-enter)" }}/>'),'')
+  t('spin','a.tsx',x('<div className="animate-spin duration-1000 delay-300"/>'),''); t('duration-0','a.tsx',x('<div className="duration-0"/>'),'')
+  t('動效理由','a.tsx',x('<div className="duration-700" /* @motion-allow: 底色提示要停得夠久 */ />'),'')
+  t('字串說明','a.tsx',x('<p>duration-700 z-50</p>'),'')
+  t('css','a.css','.a { position: fixed; z-index: 50; }\n.b { z-index: 10 }','layer:z-index: 50')
+  t('css isolate','a.css','.b { isolation: isolate }\n.b .c { z-index: 90 }\n.b__d { z-index: 90 }\n.b{ &:hover { z-index: 90 } }\n.e .c{z-index:90}','layer:z-index: 90|layer:z-index: 90')
+  t('css 理由','a.css','.a {\n /* @layer-allow: 蓋住狀態列 */\n z-index: 50; }',''); t('css apply','a.css','.a { @apply fixed z-50 duration-300; }','layer:z-50|motion:duration-300')
+  t('css 時長','a.css','.a { transition: opacity .15s, width .3s ease; animation: blink 1.06s steps(1) infinite; }\n@keyframes x { to { z-index: 99 } }\n.c{animation-duration: 1s}','motion:transition: opacity .15s, width .3s ease|motion:animation-duration: 1s')
+  t('任意屬性','a.tsx',x('<div className="absolute [z-index:50] [transition:opacity_300ms]"/>'),'layer:[z-index:50]|motion:[transition:opacity_300ms]')
+  t('條件裡的字不是 class','a.tsx',x('<div className={m === "fixed" ? "p-2" : "p-1"}><i className="absolute z-50"/></div>'),'layer:z-50')
+  t('常數的理由寫在用的地方','a.tsx','const L = "duration-700"\n'+x('<div className={L} /* @motion-allow: 要看得清楚 */ />'),'')
+  t('匯出常數','a.ts','export const L = "transition duration-700"','motion:duration-700')
+  t('說明用的屬性','a.tsx',x('<Code code="duration-700"/>'),'')
+  t('理由兩行','a.tsx','export function A(){ return (\n // @layer-allow: 全頁編輯器\n // 要蓋過側欄\n <div className="fixed z-50"/>)}','')
+  t('理由在 JSX 子層','a.tsx',x('<section>\n{/* @layer-allow: 全頁編輯器 */}\n<div className="fixed z-50"/></section>'),'')
+  t('網址裡的字不算理由','a.tsx',x('<div title="http://a @layer-allow: x" className="fixed z-50"/>'),'layer:z-50')
+  // 規格核對找到的寫法(BL-732):規格說可以自由做的要放行,寫死的值不管怎麼寫都要判。
+  const free = [
+    ['浮層零件拆檔', 'a.tsx', x('<DialogBody><div className="relative"><i className="absolute z-50"/></div></DialogBody>')],
+    ['SheetBody 與 PopoverBody', 'a.tsx', x('<><SheetBody><i className="z-30"/></SheetBody><PopoverBody><i className="z-50"/></PopoverBody></>')],
+    ['Coachmark 的內容', 'a.tsx', x('<Coachmark open title="看板" description={<span className="relative block"><i className="absolute z-50"/></span>}><Button/></Coachmark>')],
+    ['css 外層 sticky', 'a.css', '.bar { position: sticky; top: 0; }\n.bar .badge { z-index: 30; }'],
+    ['css 外層合寫', 'a.css', '.card, .tile { isolation: isolate; }\n.card .x, .tile > .y { z-index: 40; }'],
+    ['css 外層帶狀態', 'a.css', '.card { isolation: isolate; }\n.card.open .x { z-index: 40; }\n.card__badge { z-index: 40; }'],
+    ['css 巢狀', 'a.css', '.card, .tile { isolation: isolate; & > .x { z-index: 40; } }'],
+    ['style 一直重複', 'a.tsx', x('<i style={{ animationName: "blink", animationDuration: "1.2s", animationIterationCount: "infinite" }}/>')],
+    ['class 一直重複', 'a.tsx', x('<i className="animate-[blink_1.2s_linear_infinite] duration-1000"/>')],
+    ['JSDoc 理由', 'a.tsx', 'export const A = () => (\n  /** @layer-allow: 全頁白板要蓋過側欄 */\n  <div className="fixed z-[46]"/>\n)'],
+    ['理由在註解第二行', 'a.tsx', 'export const A = () => (\n  /*\n   * @layer-allow: 全頁白板\n   * 要蓋過側欄\n   */\n  <div className="fixed z-[46]"/>\n)'],
+    ['css 理由在註解第二行', 'a.css', '.a {\n  /*\n   * @layer-allow: 蓋住狀態列\n   */\n  z-index: 50; }'],
+    ['css 理由在整條規則上面', 'a.css', '/* @motion-allow: 提示要看得清楚 */\n.a {\n  color: red;\n  transition: opacity 400ms;\n}'],
+    ['render 函式畫在 isolate 裡', 'a.tsx', 'export function A({ rows }){ const badge = r => <b className="absolute z-[100]">{r.n}</b>\n return <div className="isolate">{rows.map(badge)}</div> }'],
+    ['不是 class 的字串', 'a.ts', "export const PRESETS = [{ id: 'duration-30' }]; track('filter', 'duration-60')"],
+    ['變數是時長、數字是延遲', 'a.css', '.a { transition: opacity var(--motion-duration-overlay) var(--motion-easing-enter) 400ms; }'],
+    ['css 容器自己的偽元素', 'a.css', '.card { isolation: isolate; &::after { z-index: 40; } }\n.card::before, .card:hover:after { z-index: 30; }'],
+    ['class 容器自己的偽元素與子元素', 'a.tsx', x('<div className="relative isolate after:absolute after:z-[99] [&>img]:z-50 *:z-30"/>')],
+    ['同名常數各看各的', 'a.tsx', 'function P(){ const style = { zIndex: 9 }; return <i style={style}/> }\nfunction Q(){ const style = { zIndex: 50 }; return <div className="isolate"><i style={style}/></div> }'],
+    ['css 零件自己的偽元素與零件裡面', 'a.css', '.card { isolation: isolate; }\n.card__badge::after { z-index: 40; }\n.card__body .badge { z-index: 40; }'],
+    ['方括號裡還有方括號', 'a.tsx', x('<div className="isolate [&[data-open]>img]:z-50"/>')],
+    ['變體的名稱不是 class', 'a.ts', "export const slot = cva('p-2', { variants: { slot: { 'duration-30': 'h-4' } }, defaultVariants: { slot: 'duration-30' } })"],
+    ['參數跟外層常數同名', 'a.tsx', 'const style = { zIndex: 9999 }\nexport const Dot = ({ style }) => <i style={style}/>'],
+    ['只匯出的單一 class', 'a.ts', "export const SLOW = 'duration-700'"],
+    ['減少動態', 'a.css', '* { transition-duration: 1ms !important; animation-duration: 0.01ms !important; }'],
+  ]
+  for (const [name, file, content] of free) t(name, file, content, '')
+  const written = [
+    ['style 條件式', 'a.tsx', x('<div style={{ position: "fixed", zIndex: open ? 1000 : 1 }}/>'), 'layer:zIndex: 1000'],
+    ['style 字串', 'a.tsx', x('<div style={{ zIndex: "1000" }}/>'), 'layer:zIndex: 1000'],
+    ['style 常數', 'a.tsx', 'const S = { mask: { position: "fixed", zIndex: 9999 } } as const\n' + x('<div style={S.mask}/>'), 'layer:zIndex: 9999'],
+    ['匯出的 style', 'a.ts', "export const mask = { position: 'fixed', inset: 0, zIndex: 9999 } as const", 'layer:zIndex: 9999'],
+    ['匯出的局部 style', 'a.ts', "export const mark = { position: 'absolute', zIndex: 9999 }", ''],
+    ['transition 條件式', 'a.tsx', x('<div style={{ transition: open ? "opacity 400ms" : "none" }}/>'), 'motion:transition: opacity 400ms'],
+    ['transition 樣板', 'a.tsx', x('<div style={{ transition: `opacity 400ms ${ease}` }}/>'), 'motion:transition: opacity 400ms ?'],
+    ['偽元素沒有容器', 'a.tsx', x('<div className="relative after:absolute after:z-[99]"/>'), 'layer:after:z-[99]'],
+    ['css 偽元素沒有容器', 'a.css', '.card { position: relative; }\n.card::before { z-index: 30; }', 'layer:z-index: 30'],
+    ['自己的狀態不是偽元素', 'a.tsx', x('<div className="isolate [&:hover]:z-50"/>'), 'layer:[&:hover]:z-50'],
+    ['自己含有圖片的狀態', 'a.tsx', x('<div className="isolate [&:has(>img)]:z-50"/>'), 'layer:[&:has(>img)]:z-50'],
+    ['cva 的變體', 'a.ts', "export const card = cva('transition-colors', { variants: { slow: { true: 'duration-700' } } })", 'motion:duration-700'],
+    ['opacity-100 不成容器', 'a.tsx', x('<div className="relative opacity-100"><i className="absolute z-50"/></div>'), 'layer:z-50'],
+    ['css 名字開頭相同', 'a.css', '.app { isolation: isolate; }\n.app-mask { position: fixed; z-index: 999; }', 'layer:z-index: 999'],
+    ['css 同一個元素', 'a.css', '.card { isolation: isolate; }\n.card.open { z-index: 90; }', 'layer:z-index: 90'],
+    ['css 旁邊的元素', 'a.css', '.card { isolation: isolate; }\n.card + .x { z-index: 90; }', 'layer:z-index: 90'],
+    ['css 只有一半在容器裡', 'a.css', '.card { isolation: isolate; }\n.card .x, .other { z-index: 40; }', 'layer:z-index: 40'],
+    ['Coachmark 指著的元素不算內容', 'a.tsx', x('<Coachmark open title="看板"><i className="absolute z-50"/></Coachmark>'), 'layer:z-50'],
+    ['空的 JSDoc 理由', 'a.tsx', 'export const A = () => (\n  /** @layer-allow: */\n  <div className="fixed z-[46]"/>\n)', 'layer:z-[46]'],
+  ]
+  for (const [name, file, content, want] of written) t(name, file, content, want)
+  // 浮層零件對公開出口:出口多一個零件,這裡就要說得出它在浮層裡面還是外面。
+  const outside = /(?:Trigger|Anchor|Portal|Overlay|Provider|Surface|Labels|Props)$/
+  const parts = [...new Set(readFileSync('packages/design-system/src/index.ts', 'utf8').match(/\b(?:Dialog|Sheet|Popover|HoverCard|DropdownMenu|ContextMenu|Tooltip)[A-Z]\w*/g))]
+  for (const part of parts.filter(name => !outside.test(name) || name === 'DropdownMenuSubTrigger')) t(`浮層零件 ${part}`, 'a.tsx', x(`<${part}><i className="absolute z-50"/></${part}>`), '')
+  assert.ok(parts.includes('DialogBody') && parts.includes('DropdownMenuItem'), '公開出口讀得到浮層零件')
+  t('理由隔一行不算','a.tsx','export function A(){ return (<section>\n{/* @layer-allow: 全頁編輯器 */}\n<p/>\n<div className="fixed z-50"/></section>)}','layer:z-50')
 })
 
 // 2026-11-27(上游判定 B4):規範位置的建置輸出清單只住 scripts/lib/consumer-output-roots.mjs。
