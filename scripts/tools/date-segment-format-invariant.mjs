@@ -28,7 +28,7 @@
  *         GRID-LANG    DateGrid 根節點的 lang = 實際用的語系(不傳 = zh-TW、字串照字串、date-fns 物件照它的 code),使用端傳 lang 勝過(date-grid.spec.md「Locale」;
  *                      修前字串語系不交給 react-day-picker,它自己填 en-US → 中文日期用英文語音念);
  *         RANGE-EMPTY / RANGE-HALF  DatePicker.Range 唯讀 / 停用:兩端都空 = 只有一個「-」(唯讀 text-foreground、停用 text-fg-disabled)、沒有提示字與箭頭
- *                      (field-controls.spec.md「null / undefined 值」);只空一端 = 有值那端的日期 + 箭頭 + 另一端的提示字(現況)。
+ *                      (field-controls.spec.md「null / undefined 值」);只空一端 = 有值那端的日期 + 箭頭 + 空的那端一個「-」(同一節;2026-12-22 前空的那端畫提示字)。
  *   對照組(每一趟都跑,量具有眼睛): 同一條「沒有中文」判定套在 2026-12-01 前的寫法(不傳 format、只借 zh-TW 語系)的跨日全天
  *         (DatePicker.Range locale zh-TW + 兩位數年月日,= Calendar 詳情 Team offsite 那一格)上必須判「有中文」(「至」)—— 判不出來 = 儀器失效。
  *   紅: 任一格不符 → 逐格點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(含修前寫法:合併顯示不理 format、單日 / 端點不理 format、
@@ -194,8 +194,8 @@ const ROWS = [
     (o) => JSON.stringify(o.gridLang) === JSON.stringify(['zh-TW', 'en-US', 'de-DE', 'en-US', 'ja'])],
   ['RANGE-EMPTY', 'DatePicker.Range 唯讀 / 停用兩端都空:只有一個「-」(唯讀 text-foreground、停用 text-fg-disabled)、沒有箭頭',
     (o) => [[o.rangeEmptyReadonly, 'text-foreground'], [o.rangeEmptyDisabled, 'text-fg-disabled']].every(([r, color]) => r.text === '-' && r.emptyClass === color && !r.arrow)],
-  ['RANGE-HALF', 'DatePicker.Range 唯讀只空一端:照舊「2026/07/08」+ 箭頭 + 「結束日期」',
-    (o) => o.rangeHalfReadonly.text === '2026/07/08 結束日期' && o.rangeHalfReadonly.arrow],
+  ['RANGE-HALF', 'DatePicker.Range 唯讀只空一端:「2026/07/08」+ 箭頭 + 「-」、沒有提示字',
+    (o) => o.rangeHalfReadonly.text === '2026/07/08 -' && o.rangeHalfReadonly.arrow],
 ]
 const ROW_IDS = ROWS.map(([id]) => id)
 
@@ -300,6 +300,9 @@ const MUTANTS = [
   { id: 'range-half-dash', what: 'DatePicker.Range 只空一端也整欄畫「-」(蓋掉有值的那一端)', file: DATE_PICKER,
     expectRed: ['RANGE-HALF'],
     apply: (src) => replaceOnce(src, /\{!startIso && !endIso \? \(/, '{!startIso || !endIso ? (') },
+  { id: 'range-half-placeholder', what: 'DatePicker.Range 唯讀只空一端,空的那端畫提示字「結束日期」(= 2026-12-22 前)', file: DATE_PICKER,
+    expectRed: ['RANGE-HALF'],
+    apply: (src) => replaceOnce(src, /(\{endIso \? formatDateOrDateTime\(endIso, [^\n]*\) : )emptyDisplay\}/, '$1resolvedPlaceholder[1]}') },
   { id: 'endpoint-name-only', what: 'DatePicker.Range 端點鈕讀屏名稱改回只用端點名(= 2026-12-01 前:aria-label 蓋掉已選的值)', file: DATE_PICKER,
     expectRed: ['EP-VALUE', 'EP-I18N'],
     apply: (src) => replaceOnce(
