@@ -152,8 +152,8 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,但**語意與視覺�
 - **形狀 documented 例外**:override `rounded-md` → **`rounded-full`**(圓形)。理由:media carousel 的 overlay control 需要與矩形媒體 frame 清楚分層，圓形也讓 icon 在各方向保持相同 inset。本 DS 內 Button default 是 `rounded-md`,這裡是唯一文明 override,documented 例外記錄即為本段(同步 `carousel.tsx` Button `className="rounded-full"` 旁 inline 註解)。**不傳染**:其他元件的 Button 仍走 rounded-md。
 - 尺寸:`size="md"` 對應 `--field-height-md`(default/md 32px / lg 36px),iconOnly 正方形
 - 為什麼 tertiary:`bg-surface` + `border-border`、無陰影,hover 僅改 text/border 為 `primary-hover`——無 bg-hover tint,視覺最輕,不搶 media 權重;secondary 有 neutral 邊框+hover 較重,primary 有底色更搶焦點,均不合適
-- **疊在照片上的底色與邊框**:`bg-surface-raised/85`、`border-0`,整顆標 `data-theme="dark"`。為什麼可以半透明、滑過怎麼變、對比多少住 `../../tokens/color/color.spec.md`「Surface 分層」。底已經跟照片分開,不再加一圈邊框。產品換了 `variant` 就照那個 variant 自己的底與框
-- hover / focus-visible:繼承 Button tertiary variant 的 token,不自訂;疊在照片上的滑過見「配色」
+- hover / focus-visible:繼承 Button tertiary variant 的 token,不自訂
+- **疊在照片上**(靜止、滑過、按住):顏色見「配色」,為什麼可以半透明、對比多少住 `../../tokens/color/color.spec.md`「Surface 分層」。產品換了 `variant` 就照那個 variant 自己的底與框
 - 圖標:`startIcon={ChevronLeft}` / `startIcon={ChevronRight}`,尺寸由 Button 內部程式化決定
 - **絕對定位 wrapper**:Button 外層 `<div>` 負責 `absolute` 定位 + hover-only opacity(`group-hover/carousel:opacity-100` / `has-[:focus-visible]:opacity-100`);Button 本身不做任何定位或可見性邏輯(職責分離)
 
@@ -232,7 +232,7 @@ Carousel 常疊在圖片上,沿用 Ant Carousel 的「白點於照片上」慣�
 
 **為什麼 active 加寬而非變色**:寬度變化比顏色變化更易辨識,對色弱使用者友善;Ant Design 採此法(選中加寬到 `dotActiveWidth`,[style/index.ts#L327-L331](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/carousel/style/index.ts#L327-L331));Swiper 相反,選中只換色與不透明度、寬度不變([pagination.css#L95-L98](https://github.com/nolimits4web/swiper/blob/82cb393aaf3793c92bd31ae23006215c813ab984/src/modules/pagination/pagination.css#L95-L98))。
 
-顏色是白是深見「配色」:照片上固定白色,文字卡照頁面的字色;滑過其他張往前一階,滑過現張不變色。
+顏色見「配色」;滑過現張不變色。
 
 完整尺寸 / 不透明度 / class 對照見 anatomy `ColorMatrix`(Dots 三態)+ `SizeMatrix`。
 
@@ -301,7 +301,7 @@ W3C APG carousel pattern 有兩條合法路:**tabbed**(dot `role="tab"` + slide 
 ## 視覺規則
 
 - **Arrow**:見「視覺規格」「hover-only 顯示」,疊於照片 / media 上仍清晰可見
-- **Dots**:照片上固定白點、文字卡上照頁面的字色(見「配色」),現張加寬(對色弱友善)
+- **Dots**:顏色見「配色」,現張加寬(對色弱友善)
 - **焦點框**:箭頭與指示點都走全域外描邊(`styles/base.css` 的 `:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }`,元件不寫任何 class);幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」(2026-09-24 訂正,原「走 ring token」是已退役的機制)
 
 完整 state × token / class 對照見 anatomy(`ColorMatrix` Arrow + Dots 兩組 + `SizeMatrix`)。

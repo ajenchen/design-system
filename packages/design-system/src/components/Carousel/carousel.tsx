@@ -39,7 +39,7 @@ interface CarouselProps {
   plugins?: CarouselPlugin
   orientation?: 'horizontal' | 'vertical'
   /**
-   * 箭頭放哪,同時決定配色:`inside`(預設)疊在照片、影片上,滑過或鍵盤聚焦才出現,箭頭固定深色底,箭頭與指示點固定白色;
+   * 箭頭放哪,同時決定配色:`inside`(預設)疊在照片、影片上,滑過或鍵盤聚焦才出現,箭頭與指示點固定白色、箭頭有深色底;
    * `outside` 放在內容外側(左右各讓出一顆箭頭的位置)、一直看得到,到端點顯示停用,配色跟著頁面走。投影片是文字卡時用。
    */
   arrowPlacement?: 'inside' | 'outside'
@@ -501,8 +501,8 @@ export const carouselMeta = {
   // 2026-07-07 詞彙統一 DS-wide 交叉掃補修)。dot hover 為自有 hover 態(字色換一階)。
   states: ['default', 'hover', 'focus-visible', 'disabled'],
   tokens: {
-    bg: [],
-    fg: [],
+    bg: ['bg-surface-raised'], // 疊在照片上的箭頭;放外側的底由 Button 出(見 buttonMeta)
+    fg: ['text-fg-muted', 'text-fg-secondary', 'text-foreground'], // 指示點三階
     ring: ['--ring'],
   },
 } as const

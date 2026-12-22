@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { ChevronRight } from 'lucide-react'
 import {
   Carousel,
   CarouselContent,
@@ -9,7 +8,7 @@ import {
   CarouselNext,
   CarouselDots,
 } from './carousel'
-import { CITY_PHOTOS, demoPhoto } from './_carousel-demo'
+import { CITY_PHOTOS, demoPhoto, photoUnderText } from './_carousel-demo'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
@@ -25,14 +24,14 @@ type Story = StoryObj
 // 2026-11-18 前本頁自己寫 seed/kyoto 等網址:展示頁因稽核 A113 換了照片,這裡沒跟上(「推薦目的地 京都」配海鷗照,PV2 反駁 #2);
 // 這段註解原本還寫「設計原則層刻意用輕量 gradient placeholder、media 來源與此二層不同」—— 原則頁早已改用同一組照片,一併刪。
 // 註:ColorMatrix「視覺樣本」cell 刻意保留純色 swatch(深色、淺色主題的 bg-surface-raised)——那是 token 色票,非 slide 內容,
-// 用純色才能精準標三階字色。深色那塊 = 照片上(固定白點),淺色那塊 = 放在淺色頁面上。
+// 用純色才能精準標三階字色。
 
 const slides = CITY_PHOTOS.map((c) => ({ label: c.city, image: demoPhoto(c.seed, 720, 360) }))
 
 const SampleSlide = ({ label, image, height = 240 }: { label: string; image: string; height?: number }) => (
   <div
     className="rounded-md overflow-hidden flex items-end p-6 text-on-emphasis bg-cover bg-center"
-    style={{ backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.05) 50%, rgba(0,0,0,0.6) 100%), url(${image})`, height }}
+    style={{ backgroundImage: photoUnderText(image), height }}
   >
     <div className="relative z-10">
       <div className="text-caption">推薦目的地</div>
@@ -177,57 +176,45 @@ const DotSwatches = ({ dot }: { dot: string }) => (
   </div>
 )
 
-/** 疊在照片上的箭頭樣本:跟元件同一組樣式(固定深色主題) */
-const ArrowSwatch = ({ hover = false }: { hover?: boolean }) => (
-  <span data-theme="dark" className={`flex size-8 items-center justify-center rounded-full bg-surface-raised/85 text-foreground ${hover ? 'bg-interaction-hover' : ''}`}>
-    <ChevronRight size={16} aria-hidden />
-  </span>
-)
-
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
         <H3>疊在照片上的箭頭</H3>
-        <Desc>圓形的按鈕，固定用深色主題的浮層底加 85% 透明度，沒有邊框，也沒有陰影，頁面切換深淺色時不變。圖示永遠跟目前的指示點同色，滑過時只有底亮一點。</Desc>
+        <Desc>圓形的按鈕，固定用深色主題的浮層底加 85% 透明度，沒有邊框，也沒有陰影，頁面切換深淺色時不變。圖示永遠跟目前的指示點同色，滑過時只有底亮一點。實際的樣子在「元件檢閱器」切到「固定顯示」看。</Desc>
         <DocTable>
-            <thead><tr><Th>State</Th><Th>Fill</Th><Th>Stroke</Th><Th>Opacity</Th><Th>視覺樣本</Th></tr></thead>
+            <thead><tr><Th>State</Th><Th>Fill</Th><Th>Stroke</Th><Th>Opacity</Th></tr></thead>
             <tbody>
               <tr>
                 <Td mono>default</Td>
                 <Td mono>bg-surface-raised/85</Td>
                 <Td mono>—</Td>
                 <Td mono>0(隱藏)</Td>
-                <Td><ArrowSwatch /></Td>
               </tr>
               <tr>
                 <Td mono>group-hover</Td>
                 <Td mono>bg-surface-raised/85</Td>
                 <Td mono>—</Td>
                 <Td mono>1(顯示)</Td>
-                <Td><ArrowSwatch /></Td>
               </tr>
               <tr>
                 <Td mono>hover(button 自身)</Td>
                 <Td mono>bg-surface-raised/85<br />疊 bg-interaction-hover</Td>
                 <Td mono>—</Td>
                 <Td mono>1</Td>
-                <Td><ArrowSwatch hover /></Td>
               </tr>
               <tr>
                 <Td mono>focus-visible</Td>
                 <Td mono>bg-surface-raised/85</Td>
                 <Td mono>outline 2px --ring，外移 2px</Td>
                 <Td mono>1(強制顯示 / a11y)</Td>
-                <Td><ArrowSwatch /></Td>
               </tr>
               <tr>
                 <Td mono>disabled(邊界)</Td>
                 <Td mono>—</Td>
                 <Td mono>—</Td>
                 <Td mono>0 + pointer-events-none</Td>
-                <Td mono>—</Td>
               </tr>
             </tbody>
           </DocTable>

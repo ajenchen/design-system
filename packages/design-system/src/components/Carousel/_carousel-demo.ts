@@ -16,6 +16,10 @@
 export const demoPhoto = (seed: string, width: number, height: number) =>
   `https://picsum.photos/seed/${seed}/${width}/${height}`
 
+/** 上面要疊白字的照片(背景圖的值):下緣加一層由透明到深色的漸層,字才讀得到(carousel.spec.md「配色」;只給字用,指示點與箭頭不靠它)。 */
+export const photoUnderText = (image: string) =>
+  `linear-gradient(180deg, rgba(0,0,0,0.05) 50%, rgba(0,0,0,0.6) 100%), url(${image})`
+
 /** 四個推薦目的地。city 會疊在照片上、tagline 是展示頁主視覺的標語 —— 兩者都要跟照片內容對得上。 */
 export const CITY_PHOTOS = [
   { city: '京都', tagline: '秋日楓紅限定行程', seed: 'demo-1100' }, // Picsum 923:紅葉林間步道
@@ -30,7 +34,7 @@ export const LAPTOP_NAME = '輕薄筆電 13 吋'
 
 /** 同一台筆電的八張照片(Picsum 第 0–9 張是同一組桌面系列,第 7 張沒有筆電、第 4 張只拍到一角,不用)。
  *  label = 這張拍的是什麼,給讀屏的圖片名稱用。前四張 = 展示頁「商品圖片輪播」;八張全部 = 原則頁「8 張商品總覽用 Grid」。
- *  第一張(輪播預設畫面)選底部中央偏暗的那張:指示點是白色、疊在照片上(carousel.spec.md「視覺規格(photo overlay convention)」),
+ *  第一張(輪播預設畫面)選底部中央偏暗的那張:指示點是白色、疊在照片上(carousel.spec.md「配色」),
  *  原本第一張是亮白溪水,指示點對比 1.05(實量,見 8337d81c 的 commit 訊息)。 */
 export const LAPTOP_PHOTOS = [
   { label: '使用情境', seed: 'demo-1977' }, // Picsum 5:雙手在筆電上打字
