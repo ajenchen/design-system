@@ -1,6 +1,6 @@
 ---
 name: ensure-canonical
-description: User 說「確保 X 一定要 / 不可繞過 / 永不漂移 / ensure X always」trigger phrase → 自動規劃完整 defense-in-depth pipeline(M14 5-layer + M8 benchmark + M17 SSOT + M10 下游),至少 3 層落地。對應 canonical meta-pattern M19。Invoke via /ensure-canonical OR auto-recognize trigger keywords(確保 / 一定 / 不可繞過 / 不准 silent / 永不漂移 / ensure / always / never bypass / never silent)。也收新原則:Invoke when user says「我想加一條設計原則 X」「新原則 Y」。
+description: User 說「確保 X 一定要 / 不可繞過 / 永不漂移 / ensure X always」trigger phrase → 查世界級對照、找住處、規劃多層防線(M19),至少 3 層落地。Invoke via /ensure-canonical OR auto-recognize trigger keywords(確保 / 一定 / 不可繞過 / 不准 silent / 永不漂移 / ensure / always / never bypass / never silent)。也收新原則:Invoke when user says「我想加一條設計原則 X」「新原則 Y」。
 ---
 <!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M19 「「確保 / 一定 / 永不漂移 / ensure / always」trigger → 自動 5-layer ≥ 3 層落地 + M8 + M17 + M10」 -->
 

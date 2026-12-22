@@ -1,6 +1,6 @@
 ---
 name: codify-corrections
-description: Process $GOVERNANCE_STATE_DIR/user-corrections.jsonl — the Stop-hook-harvested signals of user corrections ("不是" / "不對" / "應該" / "糾正" etc.). Dedup by session + keyword, cluster by topic, and apply edits to the canonical owner(ds-canonical rule / repository memory / canonical skill reference / spec.md rationale) under the shared authority classifier. After codification archive processed entries in the same Git-owned runtime state root. Invoke when user-corrections.jsonl exceeds 40 entries(session_start hard blocker; there is no soft reminder)or when the user asks.
+description: 把 Stop hook 收到的 user 糾正($GOVERNANCE_STATE_DIR/user-corrections.jsonl:"不是" / "不對" / "應該" / "糾正")去重、分題,寫進該住的規則、記憶、技能或規格,再歸檔。Invoke when user-corrections.jsonl exceeds 40 entries(session_start hard blocker)or when the user asks(「處理 correction」「codify」「看一下 log」)。
 ---
 <!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「使用者 tell me once 不該要 tell me twice」 -->
 <!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「AI 執行(`ai-mechanical`),**觸發必須是機械條件**:門檻 / 計數 / 事件 → session_start / UserPromptSubmit 注入、Stop 擋,或 release:status 提出;禁止靠 AI 記得」 -->
