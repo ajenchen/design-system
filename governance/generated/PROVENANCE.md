@@ -26,7 +26,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-provider-marker-regex-helper | `packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs` | `sha256:365a3c6d87b55a8982903f449028739dcde59dda90442d330ecc3d5496c37617` |
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:022b7e527cc7a76e9cda3b02a7ad05d8a5e57c36646755448a2ff68fd9afa7c5` |
-| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:bbae62a11928a7b50c39b9ef22e64b46915ac473e383650881c933006617b2aa` |
+| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:c9cda0db443f3a31477021e7bedffa63a340b152db2efd1245e6a0a27039975c` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:c63375d370cb0638e545bb8fed3ee45396ff5aacf7a841605ef63108b24b5f77` |
 | canonical-references | `packages/design-system/ds-canonical/references` | `sha256:c8bb548e983742909c9d8503d211365eaea80440081fc418704c284b565ea786` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:0f75fedfe40282313e1f168a004102b501238ed89a81249ed00dd3f1408d0854` |
@@ -307,7 +307,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:88cdd99fee079d00b7ee0206de344eab4021c1f399d6768e406de22fe86a061e` |
 | provider-neutral-memory | `governance/memory` | `sha256:c49338d202a1aef4d771c498e2de5851ff64f6d180b158ebe9a8bf1c4357178e` |
 | provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:9bfd8de7eabc7d60111eab239976f83f1a968819c46f0022a1ffa3974519bcb5` |
-| provider-neutral-planning-ledger | `governance/planning` | `sha256:73e116c9c4911f84fdc18834d6386f77d55102fda8d1c8a00f0e33f689fb89de` |
+| provider-neutral-planning-ledger | `governance/planning` | `sha256:108071deddd6283e58a08a1f29547e8c3f9e3fa6cc60a03d3b54f5d36a9a59a9` |
 | provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:c92e59586dcc424f7f3fcee4c6b7191a0aa90b3bb24af757153f613fcdcbede7` |
 | provider-neutral-residue-guard-tests | `scripts/tests/gates/static/test-check-provider-neutral-ssot-residue.mjs` | `sha256:360f4155127637a3455d13f924a7bf19b7e1f237ba59f252d1d6f62f9946d882` |
 | provider-review-binding-library | `packages/governance/src/provider-review-binding.mjs` | `sha256:00fd8e1f7193dc0d76b8c3d586889c51b8f8ff47e991a4682e6105937f3a3514` |
@@ -349,7 +349,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:2dfbc04327ab04993bd680009b64c470e877d206defb384290ce501e2381a1f1` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:c8d612af44248007b4f6f3871cc78f6b077f3e83d9c5afd032960c7fe6c7c369` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:395d1600e7c9322792dc11bda585aeef4e029cc154cfeeb3fe83e765e541c271` |
-| repository-automation-corpus | `scripts` | `sha256:7e0070cfbf459486765f67d74930483b953001014c8fddcb15a78dd6be91c641` |
+| repository-automation-corpus | `scripts` | `sha256:9256cf698728190fde6e1961af09c7f39b3e771ed8aa34a011c6a329d24ca2f2` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

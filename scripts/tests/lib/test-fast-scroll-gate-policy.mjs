@@ -1484,7 +1484,7 @@ for (const row of AA_TABLE) {
 {
   // 可達性:閘真的用 lib 的 A/A(呼叫點不含 import)
   const sites = Object.fromEntries(['aaNoise', 'combineWithAA', 'roundOrderOf'].map((n) => [n, countCallSites(gateSrc0, n)]))
-  const addsAA = /BUILDS\.push\(\{ label: AA_LABEL, dir: refBuild\.dir, aa: true \}\)/.test(gateSrc0)
+  const addsAA = /BUILDS\.push\(\{ \.\.\.refBuild, label: AA_LABEL, aa: true \}\)/.test(gateSrc0)
   const ok = Object.values(sites).every((c) => c >= 1) && addsAA
   if (!ok) fail++
   console.log(`${ok ? '✓' : '✗'} 可達性:A/A ${Object.entries(sites).map(([n, c]) => `${n} ${c} 個`).join('、')}呼叫點;有 --ref 時自動加 A/A 那份建置 ${addsAA ? '是' : '否'}`)
