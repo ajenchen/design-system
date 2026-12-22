@@ -122,7 +122,11 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,但**語意與視覺�
 - ✅ 箭頭疊在 image / video / gradient background / solid card bg —— OK(背景可辨識箭頭無資訊損失)
 - ❌ 箭頭疊在 title text / body paragraph / testimonial quote / product description —— 違反(user 看不完文字 + 被遮)
 
-**修法(若發生)**:(a) 把文字區域左右內縮、避開箭頭覆蓋區(具體內縮值屬 story / code 層決策);或 (b) 改把箭頭移到 carousel **外側**。選擇由內容是否仍有完整、不被 controls 覆蓋的閱讀區決定。
+**修法(若發生)**:(a) 把文字區域左右內縮、避開箭頭覆蓋區(具體內縮值屬 story / code 層決策);或 (b) 改把箭頭移到 carousel **外側**(`<Carousel arrowPlacement="outside">`,見「箭頭在外側」)。選擇由內容是否仍有完整、不被 controls 覆蓋的閱讀區決定。
+
+### 箭頭在外側(`arrowPlacement="outside"`)
+
+投影片以文字為主(顧客評語、公告卡)時用。左右(垂直輪播 = 上下)各讓出一顆箭頭加 12px 的位置,箭頭不蓋內容,所以**一直看得到**;到端點顯示停用、不消失 —— 「hover-only」是為了不擋照片,這裡沒有東西要讓。預設 `inside` 照上方規則。來源:user 2026-12-22「我認為輪播元件可以照你建議」(14-018)。
 
 ### 視覺規格
 
@@ -130,7 +134,8 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,但**語意與視覺�
 - **形狀 documented 例外**:override `rounded-md` → **`rounded-full`**(圓形)。理由:media carousel 的 overlay control 需要與矩形媒體 frame 清楚分層，圓形也讓 icon 在各方向保持相同 inset。本 DS 內 Button default 是 `rounded-md`,這裡是唯一文明 override,documented 例外記錄即為本段(同步 `carousel.tsx` Button `className="rounded-full"` 旁 inline 註解)。**不傳染**:其他元件的 Button 仍走 rounded-md。
 - 尺寸:`size="md"` 對應 `--field-height-md`(default/md 32px / lg 36px),iconOnly 正方形
 - 為什麼 tertiary:`bg-surface` + `border-border`、無陰影,hover 僅改 text/border 為 `primary-hover`——無 bg-hover tint,視覺最輕,不搶 media 權重;secondary 有 neutral 邊框+hover 較重,primary 有底色更搶焦點,均不合適
-- 背景 / 邊框 / hover / focus-visible:全部繼承 Button tertiary variant 的 token,不自訂
+- **底色**:`bg-surface-raised`(不透明)。Button tertiary 的 `bg-surface` 在深色模式是半透明,疊在淺色照片上會透出照片、看不清箭頭;淺色模式兩者同色,長相不變。來源:user 2026-12-22「我認為輪播元件可以照你建議」(14-021)
+- 邊框 / hover / focus-visible:全部繼承 Button tertiary variant 的 token,不自訂
 - 圖標:`startIcon={ChevronLeft}` / `startIcon={ChevronRight}`,尺寸由 Button 內部程式化決定
 - **絕對定位 wrapper**:Button 外層 `<div>` 負責 `absolute` 定位 + hover-only opacity(`group-hover/carousel:opacity-100` / `has-[:focus-visible]:opacity-100`);Button 本身不做任何定位或可見性邏輯(職責分離)
 
@@ -160,7 +165,7 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,但**語意與視覺�
 
 ### 位置與互動
 
-- 底部中央:水平置中、貼齊媒體底緣疊於其上(定位 class 見 `.tsx`);垂直輪播改在右側中央直排(【AI 建議,待 user 選】;見「Orientation」)
+- 底部中央:水平置中、貼齊媒體底緣疊於其上(定位 class 見 `.tsx`);垂直輪播改在右側中央直排(user 2026-12-22「我認為輪播元件可以照你建議」,14-016;見「Orientation」)
 - 間距:`gap-1.5`(6px)
 - 點擊:`scrollTo(i)` 直接跳該張
 - 鍵盤:每個 dot 是 `<button>`,`Tab` 可進入
@@ -209,7 +214,7 @@ Carousel 常疊在圖片上,沿用 Ant Carousel 的「白點於照片上」慣�
 
 **為什麼 active 加寬而非變色**:寬度變化比顏色變化更易辨識,對色弱使用者友善;Ant Design 採此法(選中加寬到 `dotActiveWidth`,[style/index.ts#L327-L331](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/carousel/style/index.ts#L327-L331));Swiper 相反,選中只換色與不透明度、寬度不變([pagination.css#L95-L98](https://github.com/nolimits4web/swiper/blob/82cb393aaf3793c92bd31ae23006215c813ab984/src/modules/pagination/pagination.css#L95-L98))。
 
-**限制**:此 dots 視覺適用於「疊在深色 / 圖片內容上」,若 carousel 放在白底 section 內,consumer 可 override `className` 改用 `bg-foreground` 系列。
+**底下是頁面或卡片底色時**:`<CarouselDots surface="page">`,點改用 `foreground`(未選 60%、滑過 80%、現張 100%),跟著頁面走 —— 淺色模式深點、深色模式淺點。預設 `media` 固定白點,因為照片不會跟著深淺色模式變。大小、加寬、命中區兩者相同。來源:user 2026-12-22「我認為輪播元件可以照你建議」(14-015)。
 
 完整尺寸 / 不透明度 / class 對照見 anatomy `ColorMatrix`(Dots 三態)+ `SizeMatrix`。
 
@@ -222,7 +227,7 @@ Carousel 常疊在圖片上,沿用 Ant Carousel 的「白點於照片上」慣�
 | `horizontal` ★default | 99% 場景(hero banner / product image / testimonial) |
 | `vertical` | 少見,用於長內容垂直輪播(影片 feed、垂直故事卡);範例目前沒有示範 |
 
-`vertical` 時 `CarouselPrevious` / `CarouselNext` 自動旋轉 90° 並改為 `top-3` / `bottom-3`;`CarouselDots` 改到右側中央直排(`right-3`)、現張改成加高,命中區兩軸對調【AI 建議,待 user 選】—— 底部中央是「下一張」的位置,留在那裡會被箭頭蓋住、按不到(Swiper 垂直方向的分頁點同樣放右側中央直排,[pagination.css#L100-L122](https://github.com/nolimits4web/swiper/blob/82cb393aaf3793c92bd31ae23006215c813ab984/src/modules/pagination/pagination.css#L99-L122))。
+`vertical` 時 `CarouselPrevious` / `CarouselNext` 自動旋轉 90° 並改為 `top-3` / `bottom-3`;`CarouselDots` 改到右側中央直排(`right-3`)、現張改成加高,命中區兩軸對調(user 2026-12-22「我認為輪播元件可以照你建議」,14-016)—— 底部中央是「下一張」的位置,留在那裡會被箭頭蓋住、按不到(Swiper 垂直方向的分頁點同樣放右側中央直排,[pagination.css#L100-L122](https://github.com/nolimits4web/swiper/blob/82cb393aaf3793c92bd31ae23006215c813ab984/src/modules/pagination/pagination.css#L99-L122))。
 
 ---
 
@@ -278,7 +283,7 @@ W3C APG carousel pattern 有兩條合法路:**tabbed**(dot `role="tab"` + slide 
 ## 視覺規則
 
 - **Arrow**:見「視覺規格」「hover-only 顯示」,疊於照片 / media 上仍清晰可見
-- **Dots**:photo overlay convention(白點於照片上),active 加寬不變色(對色弱友善)
+- **Dots**:照片上白點、頁面底色上跟著頁面走(`surface`),active 加寬不變色(對色弱友善)
 - **焦點框**:箭頭與指示點都走全域外描邊(`styles/base.css` 的 `:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }`,元件不寫任何 class);幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」(2026-09-24 訂正,原「走 ring token」是已退役的機制)
 
 完整 state × token / class 對照見 anatomy(`ColorMatrix` Arrow + Dots 兩組 + `SizeMatrix`)。
@@ -297,7 +302,7 @@ W3C APG carousel pattern 有兩條合法路:**tabbed**(dot `role="tab"` + slide 
 - ❌ **不用於水平列表捲動**——改用 ScrollArea
 - ❌ **不用於資料表格**——改用 DataTable
 - ❌ **不用於 gallery 總覽**(超過 7 張)——改用 Grid 或 thumbnail + preview pattern
-- ❌ **Arrow 永遠可見**——違反 hover-only 慣例,干擾主視覺
+- ❌ **疊在內容上的 Arrow 永遠可見**(放外側的例外見「箭頭在外側」)——違反 hover-only 慣例,干擾主視覺
 - ❌ **自動播放不提供暫停**——違反 WCAG 2.2.2
 - ❌ **Dot 用顏色區分 active / inactive 而不變寬度**——色弱使用者無法辨識
 - ❌ **單一項目仍渲染 dots**——只有一張時自動不渲染(spec 已內建,consumer 不必手動判斷)

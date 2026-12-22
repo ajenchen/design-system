@@ -38,6 +38,7 @@ Sheet 是**從畫面邊緣滑入的浮層面板**。**消費者 API = 右側滑�
 | 需要集中注意力的確認 / 破壞性動作 | `Dialog` | Dialog 是居中 modal，視覺更聚焦；Sheet 靠邊較輕 |
 | 短暫的回饋訊息（成功 / 失敗）| `Toast` | Toast 自動消失，Sheet 需使用者明確關閉 |
 | 持久性頁面通知 | `Alert` | Alert 是 inline，Sheet 是浮層 |
+| 開著時主區還要能操作 | `AppShellAside`(`../AppShell/app-shell.spec.md`「何時用」) | Sheet 給使用端的唯一形式是右側 modal(`sheet.tsx` 檔頭);不自己傳 `modal={false}` 做出「開著也能點背後」的 Sheet |
 | 主導覽外殼 | `Sidebar` | Sidebar 持續存在，Sheet 是暫時浮層 |
 | Hover 補充資訊 | `HoverCard` / `Tooltip` | Sheet 觸發是點擊、體積大 |
 | 選值 / 選單 | `Select` / `DropdownMenu` | Sheet 太重，選單用專用元件 |

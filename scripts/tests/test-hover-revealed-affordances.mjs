@@ -378,6 +378,12 @@ function noHoverSelfCheck(readSource = (rel) => readFileSync(join(ROOT, rel), 'u
 }
 
 let failures = 0
+{
+  const endArrowSource = blankComments(readFileSync(join(ROOT, END_ARROW_SOURCE), 'utf8')).code
+  const broken = END_ARROW_CONDITIONS.filter(({ re }) => !re.test(endArrowSource))
+  for (const { why } of broken) console.error(`✗ 到端點的箭頭(${END_ARROW_SOURCE}): ${why}`)
+  failures += broken.length
+}
 for (const entry of REGISTRY) {
   const source = readFileSync(join(ROOT, entry.file), 'utf8')
   const start = source.indexOf(entry.anchor)

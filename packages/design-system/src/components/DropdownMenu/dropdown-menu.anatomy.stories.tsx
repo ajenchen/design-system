@@ -592,7 +592,7 @@ export const ColorMatrix = {
                 ['suffix value text', '--fg-muted', '"深色", "已啟用"'],
                 ['shortcut text', '--fg-muted', '⌘C, ⌘E — via shortcut prop'],
                 ['prefix icon / label (disabled)', '--fg-disabled', 'startIcon 與 label 同步切 disabled'],
-                ['suffix icon / shortcut (disabled)', '--fg-muted', '整列套 opacity-disabled 減淡,不換成 fg-disabled'],
+                ['suffix icon / shortcut (disabled)', '--fg-disabled', '跟 label 同步切 disabled'],
               ].map(([role, token, ex], i) => (
                 <tr key={i}>
                   <Td>{role}</Td>

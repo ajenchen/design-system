@@ -244,7 +244,7 @@ DatePicker 使用**本 DS 自建 DateGrid** + Popover 而非瀏覽器原生 `<in
 **規則**:
 - `formatRange`(預設 `false`)只管 `mode="view"`:兩端都有值時輸出**一段文字**,用標準 `Intl.DateTimeFormat.prototype.formatRange` —— 同一天自動合併、跨日寫兩端、起訖完全相同只寫一個值。合併規則全交給 Intl(ECMA-402 §11.5.8 [PartitionDateTimeRangePattern](https://tc39.es/ecma402/#sec-partitiondatetimerangepattern);MDN:「If the start and end dates are equivalent at the precision of the output, the output will only contain a single date.」[formatRange](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/formatRange)),元件不自己判斷「同一天」。
 - **不合併、退回兩段**【AI 推導】:只有一端有值;任一端解析不了;起點晚於終點(值本身有問題,照兩段讓人看到兩端;舊版引擎的 formatRange 對它丟例外、新版照順序寫,兩種都不採);`showTime` 但一端帶時間、一端沒有(合併會吃掉其中一端的時間);執行環境沒有 `formatRange`。
-- **退回兩段的長相**【AI 推導 2026-11-25】:版面與 `formatRange={false}` 相同(起 → 終兩段、中間箭頭、各自截斷、空的那端顯示 placeholder),**每一端的日期與時間用合併顯示的同一套寫法**(下方「日期寫法」:兩位數月日、時間 12 / 24 跟語系;傳了 `formatOptions` 也是同一套補法)—— 開了 `formatRange` 的一頁上,合併的列與退回的列並排出現,不會一列 `07`、一列 `7`。2026-11-26 起這套寫法與兩段顯示的預設相同(都是兩位數月日)。時間照每一端自己:只有一端帶時間時,另一端只寫日期(與兩段顯示相同)。只有解析不了的那一端照原樣(與不開相同)。實作 `range-format.ts` `formatDateRangeEndpoint`;判定表 F 列與「同一頁日期樣式一致」性質把退回的列算進去(對照組:退回的列換成 2026-11-25 版的不補零寫法,同一支檢查必紅)。
+- **退回兩段的長相**【AI 推導 2026-11-25】:版面與 `formatRange={false}` 相同(起 → 終兩段、中間箭頭、各自截斷、空的那端照 `../Field/field-controls.spec.md`「null / undefined 值」),**每一端的日期與時間用合併顯示的同一套寫法**(下方「日期寫法」:兩位數月日、時間 12 / 24 跟語系;傳了 `formatOptions` 也是同一套補法)—— 開了 `formatRange` 的一頁上,合併的列與退回的列並排出現,不會一列 `07`、一列 `7`。2026-11-26 起這套寫法與兩段顯示的預設相同(都是兩位數月日)。時間照每一端自己:只有一端帶時間時,另一端只寫日期(與兩段顯示相同)。只有解析不了的那一端照原樣(與不開相同)。實作 `range-format.ts` `formatDateRangeEndpoint`;判定表 F 列與「同一頁日期樣式一致」性質把退回的列算進去(對照組:退回的列換成 2026-11-25 版的不補零寫法,同一支檢查必紅)。
 - **只管 view**【AI 推導】:edit / readonly / disabled 仍是起 → 終兩段 —— 那三種模式的兩端各是一個欄位值(edit 時各是一顆可點、會切換作用端的鈕),合併之後「改哪一端」沒有對象。所以開了 `formatRange` 的 view 與 edit 觸發文字**刻意不同**(下方「格式化」那句「兩者一致」的例外)。
 - **結束日照舊是「含」**:本元件的值本來就是含,不做全天換算;拿「不含結束日」資料(例 iCal 的 DTEND)來顯示的呼叫端先自己換成含(Calendar 由 `../Calendar/calendar.spec.md` 那一端換算)。
 - **截斷照舊**:一段文字一個 `TruncatedText`,實際截斷才顯示完整值的 tooltip(`../Tooltip/tooltip.spec.md`「何時用」截斷文字那條)。
@@ -265,7 +265,7 @@ DatePicker 使用**本 DS 自建 DateGrid** + Popover 而非瀏覽器原生 `<in
 | 跨日全天(只有日期) | 7/15 → 7/17 | `2026/07/15至2026/07/17`(ICU 原本寫 `2026/7/15至2026/7/17`,補回) | `07/15/2026 – 07/17/2026`(補回) | `15/07/2026 – 17/07/2026` |
 | 跨日有時段 | 7/15 22:00 → 7/16 01:00 | `2026/07/15 下午10:00 – 2026/07/16 上午1:00` | `07/15/2026, 10:00 PM – 07/16/2026, 1:00 AM` | `15/07/2026, 22:00 – 16/07/2026, 01:00` |
 | 同一刻 | 7/15 10:00 → 7/15 10:00 | `2026/07/15 上午10:00` | `07/15/2026, 10:00 AM` | `15/07/2026, 10:00` |
-| 一端空 | 7/15 10:00 → 空 | 兩段:`2026/07/15 上午10:00` → 結束端 placeholder | 兩段:`07/15/2026, 10:00 AM` → 結束端 placeholder | (同左,兩段) |
+| 一端空 | 7/15 10:00 → 空 | 兩段:`2026/07/15 上午10:00` → `-` | 兩段:`07/15/2026, 10:00 AM` → `-` | (同左,兩段) |
 
 對照組(換成它們,同一支「同一頁日期樣式一致」檢查必紅):
 - **區間不補零(ICU 原樣)**:只有日期的跨日區間與帶秒的區間,ICU 會丟掉補零 → `2026/7/15至2026/7/17`,同一頁同時出現 `07` 與 `7` —— 補回那一步拿掉就紅。
@@ -332,7 +332,7 @@ DatePicker 使用**本 DS 自建 DateGrid** + Popover 而非瀏覽器原生 `<in
   機械防線仍在:`scripts/gates/browser/overlay-footer-gutter-invariant.mjs` 量像素、不看寫法,那支閘不得退役
 - Footer 排版(對齊 Ant `marginInlineStart: auto` on OK):左「此刻」(`mr-auto` push;把現在填進面板、不關閉,要確認時仍要按「確定」)、右「確定」(needConfirm)或「關閉」
 - Range showTime footer **無「此刻」**(對齊 Ant `showNow={multiple ? false : showNow}`)— 只「確定」走 SurfaceFooter justify-end
-- value 格式:`'YYYY-MM-DDTHH:MM:SS'`(local-time 語意,不帶 timezone)。只選日期 = 時間 00:00;只選時間 = 日期用今天
+- value 格式:`'YYYY-MM-DDTHH:MM:SS'`(local-time 語意,不帶 timezone)。只選日期、或可打字時只打日期 = 時間 00:00;只選時間 = 日期用今天
 - 沒有停用某些時段的參數(TimePicker 的 `disabledTime` 這裡沒有),時段限制在表單送出時驗證;日曆與時間欄之間一條 divider 直線
 - needConfirm=true 時 user 編輯先暫存 draft,trigger text 即時讀 draft(canonical 2026-05-03 v8 修);按確定才 onChange;false 時邊編邊 commit
 - **needConfirm 獨立於 showTime**(2026-07-05 D4 codify):date-only `<DatePicker needConfirm>` 亦成立,footer 渲染 gate = `showTime || needConfirm`(single 與 Range 一致)——needConfirm 時「確定」是唯一 commit 路徑,漏渲 footer = draft 永遠無法 commit 的死路(2026-07-05 修 single 漏 `|| needConfirm`)

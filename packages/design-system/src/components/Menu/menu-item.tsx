@@ -11,6 +11,7 @@ import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { CheckboxIndicatorBox } from '@/design-system/components/Checkbox/checkbox-box'
 import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { SwitchIndicatorTrack } from '@/design-system/components/Switch/switch-track'
+import { disabledParts } from './disabled-parts'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
 import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemContent, ItemSuffix, LINE_END_ICON_COLOR, LINE_END_TEXT_ATTR, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -149,7 +150,7 @@ export interface MenuItemProps
   labelEndContent?: React.ReactNode
   /**
    * **第一行行尾**(Tag / Badge / 狀態;使用者會上下比較、每一列同一個位置找的東西),靠右、對第一行。
-   * 純文字(字串 / 數字)預設弱化色(`text-fg-muted`;停用的列顏色不換、整盒變淡一次)、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14,沒有說明的列也照這張表);
+   * 純文字(字串 / 數字)預設弱化色(`text-fg-muted`;停用的列照停用字色)、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14,沒有說明的列也照這張表);
    * 傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己,圖示不改顏色;沒寫顏色的元素跟著弱化色(row-suffix.spec.md「怎麼寫」)。
    */
   tag?: React.ReactNode
@@ -267,14 +268,13 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
 
     // 名字後面 / 第二行行尾(BL-370;row-suffix.spec.md「列後面的東西:三個位置」):交給 ItemContent 的同名參數排。
     // 有第二行行尾時,第一行行尾(`tag`,以及第 1 題排在它右邊的操作)也進 ItemContent —— 兩個行尾才在同一欄、右緣對成一直線;
-    // 沒有第二行行尾的列 DOM 與修前相同(`tag` 照舊住下面的後綴容器)。停用時這些位置跟後綴容器一樣吃 opacity-disabled,
-    // 只變淡一次:容器裡的字維持啟用時的顏色、整盒降透明;不再換成停用字色(兩者疊在一起會比同列的名字更淡)。
-    // 所以這裡寫回 text-foreground —— 列自己與外層選單項在停用時都把字色設成停用色,不擋會繼承進來。
+    // 沒有第二行行尾的列 DOM 與修前相同(`tag` 照舊住下面的後綴容器)。停用時這些位置跟後綴容器一樣交給 disabledParts:
+    // 文字與圖示換停用字色、自帶顏色的元件整塊變淡,每一段只變淡一次(M24 停用 > 弱化)。外層寫回 text-foreground,自訂元件裡繼承字色的字才不會又換色又變淡。
     const dim = (node: React.ReactNode) =>
-      disabled && hasSlotContent(node) ? <span className="inline-flex items-center gap-2 opacity-disabled text-foreground">{node}</span> : node
+      disabled && hasSlotContent(node) ? <span className="inline-flex items-center gap-2 text-foreground">{disabledParts(node)}</span> : node
     const lineEndsInContent = !!description && hasSlotContent(descriptionLineEndContent)
     // 第一行行尾裝字的那一層(row-suffix.spec.md「行尾的純文字」那一條;0.1.0-beta.168 BL-754 / BL-787):字級 = 這一列說明的字級、顏色 = 弱化色,
-    // 都靠繼承給 —— 沒寫字級 / 顏色的元素跟著它,自帶的照它自己,直接傳的圖示不改顏色(LINE_END_ICON_COLOR)。停用時顏色不換,由外面那一盒的 opacity-disabled 一次變淡。
+    // 都靠繼承給 —— 沒寫字級 / 顏色的元素跟著它,自帶的照它自己,直接傳的圖示不改顏色(LINE_END_ICON_COLOR)。停用的列照停用字色(disabledParts)。
     // 直接傳的字自己成一個盒(字高 = 自己的行高,對格子置中),元素包 contents 不成盒;字若也不成盒,會改對名字那一級的基線、往下掉 1px。
     // 排進 ItemContent 的那一條由 ItemContent 自己包(同一份 descriptionTextClass)
     const lineEndTextClass = cn(LINE_END_ICON_COLOR, descriptionTextClass(readingMode, sizeKey === 'lg' ? 'lg' : 'md'))
@@ -285,7 +285,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
         return React.Children.toArray(node.props.children).map((part, index) => <React.Fragment key={index}>{lineEndText(part)}</React.Fragment>)
       }
       const plain = typeof node === 'string' || typeof node === 'number'
-      return <span {...{ [LINE_END_TEXT_ATTR]: '' }} className={cn(!plain && 'contents', 'text-fg-muted', lineEndTextClass)}>{node}</span>
+      return <span {...{ [LINE_END_TEXT_ATTR]: '' }} className={cn(!plain && 'contents', disabled && plain ? 'text-fg-disabled' : 'text-fg-muted', lineEndTextClass)}>{disabled && !plain ? disabledParts(node) : node}</span>
     }
 
     // 列尾盒裡有 > 24px 的東西(欄位高的下拉等)+ 說明 → 列尾也對兩行字中間,不論前綴(row-suffix.spec.md「列尾對哪裡」;BL-449)
@@ -297,7 +297,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     // 有第二行行尾時右邊一定看得到第 3 題的東西 → 大前綴的列不放列尾、操作排第一行行尾(第 1 題),不論有沒有 `tag`;
     // 這時「要不要列尾」只看前綴、不量列尾 —— 量列尾要先畫出列尾盒,盒畫不畫又取決於量到的結果,會來回跳。
     // 小前綴的列放了比 24 高的列尾又放行尾,是「一條限制」那張表的誤用(比 24 高的控件 + 要比較的東西 → 這一列不放行尾),不另排。
-    // endContent 只裝一顆滑過才出現的後綴(`<ItemSuffix hoverReveal>`;停用的列照舊包容器,吃容器的 opacity-disabled)
+    // endContent 只裝一顆滑過才出現的後綴(`<ItemSuffix hoverReveal>`;停用的列照舊包容器、由 disabledParts 變淡)
     const revealSuffix = !switchIndicator && !disabled && React.isValidElement<ItemSuffixProps>(endContent)
       && endContent.type === ItemSuffix && endContent.props.hoverReveal === true && endContent.props.hoverGroup !== 'cell'
       ? endContent : null
@@ -480,14 +480,13 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
             className={cn(
               itemPrefixAlignVariants({ align: hasRowEnd && blockRowEnd ? prefixBlockAlign(readingMode, sizeKey) : 'inline' }),
               'ml-auto',
-              // 只降透明、不換停用字色(同上方 dim)
-              disabled && 'opacity-disabled text-foreground',
+              // 停用由裡面每一段自己變淡(disabledParts);同上方 dim 寫回 text-foreground
+              disabled && 'text-foreground',
             )}
             style={rowEndSuffixStyle(MENU_ITEM_PX)}
           >
             {!lineEndsInContent && lineEndText(tag)}
-            {endContent}
-            {switchIndicator && switchNode}
+            {disabled ? disabledParts(<>{endContent}{switchIndicator && switchNode}</>) : <>{endContent}{switchIndicator && switchNode}</>}
           </div>
         )}
       </div>

@@ -3,7 +3,8 @@ import * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group'
 import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode } from '@/design-system/components/Field/field-context'
+import { FieldValueDisplay } from '@/design-system/components/Field/field-value-display'
 import type { SizingMode } from '@/design-system/components/Field/field-types'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
@@ -90,6 +91,20 @@ export interface SegmentedControlProps
   onValueChange?: (value: string) => void
 }
 
+/** 目前選中那一項的字:有文字用文字,只有圖示用它的 aria-label(純顯示 / 唯讀用) */
+function selectedItemText(children: React.ReactNode, selected: string): React.ReactNode {
+  for (const child of React.Children.toArray(children)) {
+    if (!React.isValidElement<{ value?: string; children?: React.ReactNode; 'aria-label'?: string }>(child)) continue
+    if (child.type === React.Fragment) {
+      const found = selectedItemText(child.props.children, selected)
+      if (found !== null) return found
+    } else if (child.props.value === selected) {
+      return hasSlotContent(child.props.children) ? child.props.children : child.props['aria-label'] ?? selected
+    }
+  }
+  return null
+}
+
 const SegmentedControl = React.forwardRef<
   React.ElementRef<typeof ToggleGroupPrimitive.Root>,
   SegmentedControlProps
@@ -130,6 +145,15 @@ const SegmentedControl = React.forwardRef<
     // 放在工具列裡(role="toolbar";Toolbar、Calendar 工具列):每一項改當工具列的控件 —— 停點與 ← → 歸工具列、↑ ↓ 在組裡繞,
     // 自己的 roving 關掉(W3C APG Toolbar 範例的 radio group,https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/;spec「Keyboard 行為」在工具列裡那條、keyboard-model-canonical.md「工具列」)
     const inToolbar = React.useContext(ToolbarRadiosContext)
+
+    // 純顯示 / 唯讀的欄位裡只顯示選中的文字(segmented-control.spec.md「狀態」)
+    const mode = useResolvedFieldMode({ mode: undefined, disabled })
+    if (mode === 'view' || mode === 'readonly') {
+      return (
+        <FieldValueDisplay mode={mode} size={resolvedSize === 'xs' ? 'sm' : resolvedSize} aria-label={props['aria-label']} aria-labelledby={labelledBy} id={props.id}
+          text={resolvedValue ? selectedItemText(children, resolvedValue) ?? resolvedValue : null} className={className} ref={ref as React.Ref<HTMLDivElement>} />
+      )
+    }
 
     return (
       <SegmentedControlContext.Provider value={ctxValue}>

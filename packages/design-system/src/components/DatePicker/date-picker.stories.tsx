@@ -492,3 +492,45 @@ export const ArrowDownOpensNonTypeable: Story = {
     await within(document.body).findByRole('dialog', { name: '日期選擇' })
   },
 }
+
+// 只打日期不打時間:送出的值補 00:00,跟面板只選日期一樣(date-picker.spec.md value 格式)
+export const TypedDateOnlyIsMidnight: Story = {
+  name: '日期加時間只打日期 = 00:00(回歸鎖)',
+  tags: ['test-only'],
+  render: () => {
+    const [value, setValue] = React.useState('')
+    return (
+      <div className="flex max-w-xs flex-col gap-[var(--layout-space-tight)]">
+        <DatePicker typeable showTime value={value} onChange={setValue} aria-label="預約時間" />
+        <output className="text-caption text-fg-secondary">{value}</output>
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const input = within(canvasElement).getByRole('combobox', { name: '預約時間' })
+    const sent = canvasElement.querySelector('output')
+    for (const text of ['2026/05/20', 'May 20 2026']) {
+      await userEvent.clear(input)
+      await userEvent.type(input, `${text}{Enter}`)
+      await waitFor(() => expect(sent).toHaveTextContent('2026-05-20T00:00:00'))
+    }
+  },
+}
+
+// 不能編輯的區間只填了一端:空的那端是「-」,不放「結束日期」這種提示字(../Field/field-controls.spec.md「null / undefined 值」)
+export const RangeOneEndEmpty: Story = {
+  name: '不能編輯的區間只填一端(回歸鎖)',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex max-w-sm flex-col gap-[var(--layout-space-tight)]">
+      <DatePicker.Range mode="view" value={['2026-07-15', null]} />
+      <DatePicker.Range mode="readonly" value={['2026-07-15', null]} aria-label="簽約期間" />
+      <DatePicker.Range mode="disabled" value={[null, '2026-07-31']} aria-label="保固期間" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getAllByText('-')).toHaveLength(3)
+    await expect(canvas.queryByText(/開始日期|結束日期/)).toBeNull()
+  },
+}

@@ -94,6 +94,8 @@ export const Overview: Story = {
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
+                ['arrowPlacement', "'inside'|'outside'", "'inside'", '箭頭疊在內容上，或放在內容外側並一直顯示'],
+                ['CarouselDots surface', "'media'|'page'", "'media'", '指示點底下是照片，還是頁面底色'],
                 ['orientation', "'horizontal'|'vertical'", "'horizontal'", '水平使用左右方向鍵，垂直使用上下方向鍵'],
                 ['opts', 'EmblaOptionsType', '—', <>Embla options(<code>loop</code>、<code>align</code>、<code>dragFree</code> 等)</>],
                 ['plugins', 'EmblaPluginType[]', '—', '如加入自動播放外掛，必須提供暫停操作'],
