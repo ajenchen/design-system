@@ -54997,9 +54997,7 @@
         "G15",
         "G16",
         "G17",
-        "G18",
-        "G19",
-        "G20"
+        "G18"
       ],
       "packages": [
         {
@@ -60920,6 +60918,58 @@
           "at": "2026-12-22T15:44:44.690Z"
         },
         {
+          "pkg": "review2-b1",
+          "goals": {
+            "G1": "滿足",
+            "G2": "不適用",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0,
+            "derived": []
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 1500000,
+            "wallMinutes": 120,
+            "governanceSharePercent": 100,
+            "source": "派工單沒有寫預算數字;這裡是核對者照三批、兩小時內交件估的上限"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:這一份本身就是核對者寫的結案)"
+          },
+          "at": "2026-12-22T15:56:01.212Z"
+        },
+        {
           "pkg": "review2-b3",
           "goals": {
             "G1": "滿足",
@@ -60969,6 +61019,162 @@
             "reason": "沒有規格核對報告(manifest noReport:這一份本身就是核對者重判)"
           },
           "at": "2026-12-22T14:29:34.752Z"
+        },
+        {
+          "pkg": "review2-b3c",
+          "goals": {
+            "G1": "滿足",
+            "G2": "不適用",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0,
+            "derived": []
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 1500000,
+            "wallMinutes": 120,
+            "governanceSharePercent": 100,
+            "source": "派工單沒有寫預算數字;這裡是核對者照三批、兩小時內交件估的上限"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:這一份本身就是核對者寫的結案)"
+          },
+          "at": "2026-12-22T15:56:01.212Z"
+        },
+        {
+          "pkg": "review2-b4c",
+          "goals": {
+            "G1": "滿足",
+            "G2": "不適用",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0,
+            "derived": []
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 1500000,
+            "wallMinutes": 120,
+            "governanceSharePercent": 100,
+            "source": "派工單沒有寫預算數字;這裡是核對者估的上限"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:這一份本身就是核對者寫的結案)"
+          },
+          "at": "2026-12-22T15:56:01.212Z"
+        },
+        {
+          "pkg": "review2-b5c",
+          "goals": {
+            "G1": "滿足",
+            "G2": "不適用",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0,
+            "derived": []
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 1500000,
+            "wallMinutes": 120,
+            "governanceSharePercent": 100,
+            "source": "派工單沒有寫預算數字;這裡是核對者估的上限"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:這一份本身就是核對者寫的結案)"
+          },
+          "at": "2026-12-22T15:56:01.212Z"
         },
         {
           "pkg": "rounds-1",
@@ -62361,6 +62567,65 @@
             "reason": "../ui/ui-final.md:沒寫「做多 N 處」"
           },
           "at": "2026-12-22T05:12:47.168Z"
+        },
+        {
+          "pkg": "unrestricted",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 0,
+            "derived": []
+          },
+          "consumerImpact": {
+            "files": 5,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "unrestricted-receipt.json",
+                "diffs": 10,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 200000,
+            "metric": "fresh",
+            "wallMinutes": 60,
+            "governanceSharePercent": 20,
+            "source": "代理 1 個;同一包的增量,瀏覽器檢查只跑擴充的那一支加逐狀態對照"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+          },
+          "at": "2026-12-22T15:56:01.212Z"
         },
         {
           "pkg": "vis3",
