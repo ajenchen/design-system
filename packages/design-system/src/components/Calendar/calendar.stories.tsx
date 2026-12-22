@@ -1164,6 +1164,28 @@ export const SourceStripAgendaFocusProbe: Story = {
   ),
 }
 
+// ── 量測夾具(test-only,不進文件頁):多個來源的月檢視 —— 視覺基準圖(BL-186)──
+// 同一份事件的展示範例「多個來源」開頁就打開「來源」選單(勾選框的讀屏與對比檢查要量開著的樣子),選單會蓋住兩格日期;
+// 標準圖看的是來源色條,這一則不開選單。只服務視覺回歸(scripts/data/visual-assertions.json;story-rules.md「Technical probe visibility」)。
+export const SourceStripMonthBaselineProbe: Story = {
+  name: '量測夾具:多個來源的月檢視(視覺基準)',
+  tags: ['test-only'],
+  render: () => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <CalendarDemo
+        defaultReferenceDate={now}
+        today={now}
+        locale={LOCALE}
+        events={workspaceSourceEvents}
+        eventSources={WORKSPACE_SOURCES}
+        categories={WORKSPACE_CATEGORIES}
+        views={ALL_VIEWS}
+        defaultView="month"
+      />
+    </div>
+  ),
+}
+
 // ── 量測夾具(test-only,不進文件頁):多個來源的週檢視 —— 視覺基準圖(BL-186)──
 // curated 視覺基準的行事曆場景原本都是月檢視、沒有來源:週檢視的來源色條(有時段方塊的四角、全天列的有底色長相)與
 // 週 / 日 / 議程縮短後的標題(「2026年7月」)跑掉,Visual Regression 比不到。這一則開在 7/5–7/11 那一週(「衝刺規劃會議」1.5 小時、

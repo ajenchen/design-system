@@ -341,6 +341,7 @@
           "design-system-components-calendar-展示--sidebar-date-navigator-and-sources",
           "design-system-components-calendar-展示--add-event-source-dialog-open-probe",
           "design-system-components-calendar-展示--source-strip-agenda-focus-probe",
+          "design-system-components-calendar-展示--source-strip-month-baseline-probe",
           "design-system-components-calendar-展示--source-strip-week-baseline-probe",
           "design-system-components-calendar-展示--views-coming-soon",
           "design-system-components-calendar-展示--ticket-tiles",
@@ -2093,5 +2094,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1141
+  "totalStories": 1142
 }
