@@ -13,7 +13,7 @@
 # @implements packages/design-system/src/components/AppShell/app-shell.spec.md#帳號入口(Account entry) 「**Rule:帳號入口只能出現一次**(視覺 SSOT,同 WorkspaceBrand)」
 # @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「`any` 使用 | P0 | grep `: any` / `as any`」
 # @implements packages/design-system/src/components/Columns/columns.spec.md#禁止事項 「**兩個 `w-1/2` / `basis-1/2` 或沒有窄寬退路的 `grid-cols-2` 排兩塊** —— 寫死各占一半,窄了每塊被擠到 240 以下」
-# @implements packages/design-system/src/components/Columns/columns.spec.md#機械強制 「沒有前綴的 `grid-cols-2`(含 `grid-cols-[1fr_1fr]`、`grid-cols-[repeat(2,…)]`)而同一個 className 沒有任何帶前綴的 `grid-cols-*` 退路,或同一層兩個以上沒有前綴的 `w-1/2` / `basis-1/2`(`Skeleton` 的佔位寬不算)→ 擋」
+# @implements packages/design-system/src/components/Columns/columns.spec.md#機械強制 「沒有前綴的 `grid-cols-2`(含 `grid-cols-[1fr_1fr]`、`grid-cols-[repeat(2,…)]`)而同一個 className 沒有任何帶前綴的 `grid-cols-*` 退路,或同一層兩個以上沒有前綴的 `w-1/2` / `basis-1/2`(自己定位的元素不算:帶 `absolute` / `fixed`,或帶 `left-*` 這類位移而不是 `relative` —— 例如示意圖裡兩個錯開交疊的小視窗;`Skeleton` 的佔位寬不算)→ 擋」
 
 set -uo pipefail
 QUALITY_HOOK_DIR=$(dirname "$0") || exit 70

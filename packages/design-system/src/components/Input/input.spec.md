@@ -237,6 +237,7 @@ Auto-size 只服務 inline editing：view 與 edit 共用內容寬度，避免�
 - `date-picker.spec.md`
 - `field-controls.spec.md`
 - `form-validation.spec.md`
+- `inline-edit.spec.md`
 - `link-input.spec.md`
 - `number-input.spec.md`
 - `select-menu.spec.md`

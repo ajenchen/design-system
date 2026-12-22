@@ -129,6 +129,9 @@ const TooltipLiveContext = React.createContext(true)
 // - 兩個出在同一側才會互相蓋住。停用選項的原因出在行尾那一側(DropdownMenu / Command 的 `side="right"`)、選項全名出在上方,兩個都讀得到,照舊都開;
 // - 裡面的元素真的在外層觸發點的 DOM 裡(欄位的選單、日曆畫在 Portal,React 事件雖然冒泡得到,看起來卻不在外層裡面);
 // - 聚焦時外層只在自己就是聚焦的那個元素才開(下方 TooltipTrigger onFocus),所以焦點落在裡面的元素時由裡面的開。
+// 反過來也一樣(2026-12-22,BL-846):外層是截斷提示、滑鼠直接落在裡面一顆有自己提示的按鈕上(選單 / 日期 / 多選欄位放不下的值包住整個欄位,
+// 裡面有清除 ×),兩個計時器同一次滑過排下、一起到期 → 值的全文蓋住「清除選取」。這一次滑過由按鈕那一個接手,外層的截斷提示不排開啟;
+// 滑回字上時照常排。同側、真的在 DOM 裡面兩項同上。
 // 只在事件當下判,不訂閱外層的狀態:表格每一格都有截斷提示,外層開關不該讓它們重畫。
 type TooltipLayer = {
   outer: TooltipLayer | null
@@ -152,6 +155,17 @@ function yieldsToOuterTooltip(self: TooltipLayer | null, el: HTMLElement, by: "h
     if (by === "hover" ? trigger.contains(el) : trigger === el) return true
   }
   return false
+}
+
+/** 這一次滑過由裡面哪些提示接手(出在哪一側);裡面的 onPointerMove 先跑、外層的後跑,同一顆事件 */
+const hoverClaims = new WeakMap<Event, TooltipLayer["contentSide"][]>()
+function claimHover(self: TooltipLayer | null, event: React.PointerEvent<HTMLElement>) {
+  if (!self || self.yields || self.contentSide === null) return
+  hoverClaims.set(event.nativeEvent, [...(hoverClaims.get(event.nativeEvent) ?? []), self.contentSide])
+}
+function yieldsToInnerTooltip(self: TooltipLayer | null, event: React.PointerEvent<HTMLElement>): boolean {
+  if (!self?.yields || !hoverClaims.get(event.nativeEvent)?.includes(self.contentSide)) return false
+  return event.target instanceof Node && event.currentTarget.contains(event.target)
 }
 
 /** 空內容不掛浮層(tooltip.spec.md「邊界狀態」);外層提示有沒有東西可說也用同一個判法 */
@@ -492,9 +506,13 @@ const TooltipTrigger = React.forwardRef<
         onPointerMove?.(event)
         // 壓住不開的提示:滑過不排開啟計時器(不經 Provider、不派送 tooltip.open,見上方 TooltipSuppressedContext)
         // 外層的提示這一次也會開:截斷提示讓位,同樣不進 Radix 的打開流程(見上方「外層已經有自己的提示時…」)
-        if (suppressed || yieldsToOuterTooltip(layer, event.currentTarget, "hover")) hideFromRadixOpen(event)
-        // 觸控也走滑過(BL-006):Radix 讀到觸控指標就不排開啟計時器,這裡讓它照滑鼠那條路走(lib/touch-hover.ts)
-        else treatTouchAsHover(event)
+        // 滑鼠落在裡面一顆有自己提示的按鈕上:這一次由它接手,外層的截斷提示讓位
+        if (suppressed || yieldsToOuterTooltip(layer, event.currentTarget, "hover") || yieldsToInnerTooltip(layer, event)) hideFromRadixOpen(event)
+        else {
+          claimHover(layer, event)
+          // 觸控也走滑過(BL-006):Radix 讀到觸控指標就不排開啟計時器,這裡讓它照滑鼠那條路走(lib/touch-hover.ts)
+          treatTouchAsHover(event)
+        }
       }}
       onFocus={(event) => {
         onFocus?.(event)

@@ -133,7 +133,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:4e92d5ae153bfd501516896b4961b9ba9f98483fab23899b6159918f419e764a",
+      "hash": "sha256:7102112c8f12e005e6feeea47a4853aea074d7f378485143bfa1c268dbbbf4a4",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:7a8a78455240c4d1ce9d08a2aef14f26b7ac1b06905a05e0f74e4a9800ec8e64",
+      "hash": "sha256:4cc3ea6e167907b90f63ec5bbaf998341b6a7cb118c7f83471d85eba1a12c921",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 158,
-      "hash": "sha256:e8ad62934ca525175e440804b1b23d518d5ff82c806095d5693c25302bfbc16c",
+      "hash": "sha256:b07b23cd27844d5948ec75c65cc858cf543a2eb763d28565b889766057425e96",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1616,7 +1616,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 246,
-      "hash": "sha256:ba60596ee6f6d46e3dea911e6899814a065d3d1b94b939795c193f885fcf40cd",
+      "hash": "sha256:b8f030b42babc63357cc6836c348ef1c18cf72ca68dc8d837a412618f1f58ccd",
       "id": "governance-baseline-authority",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2678,7 +2678,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 1,
-      "hash": "sha256:09a4ddcdce943d3405294c2d946aa2ba8b461a264b530d9ef0b7dc83dbbc28c8",
+      "hash": "sha256:198c39a9d1aa271509ad388bcb67d23e5e5d4daabee0b5ea40f455f8f25b8091",
       "id": "provider-neutral-merge-point-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2992,7 +2992,7 @@
         "scripts/generated/"
       ],
       "files": 1021,
-      "hash": "sha256:0a33ad44589ce728584c01e89fd6586c28a06e2cd5313759f1c90493a74a23dc",
+      "hash": "sha256:26bae8ca7920a58bc81738fbd5333fb74e1efbcb949aa64259c93dd20165a4b5",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3432,10 +3432,10 @@
           "targetDigest": "sha256:f0e2e6da57312c277cf42ef03e6461c8804d95b2435ef037dd01142968d76a58"
         },
         {
-          "expectedTargetDigest": "sha256:a87856b9535f75385b59e07407f2cc1c7ac6ad100c31cc15e652c77183409547",
+          "expectedTargetDigest": "sha256:9a63c9c1d867dc87dbb276cfb49e1e978c3f1c89bb7842f293240465e21658c0",
           "name": "propose-options",
-          "sourceDigest": "sha256:e9d73f936582842eb0c6842a93accfc780b936cb4c9936ba320a2243ad7ee426",
-          "targetDigest": "sha256:a87856b9535f75385b59e07407f2cc1c7ac6ad100c31cc15e652c77183409547"
+          "sourceDigest": "sha256:d15939144a0b1f59d51501647468db684743db3f904e2ec4d8b033d47dc2f76e",
+          "targetDigest": "sha256:9a63c9c1d867dc87dbb276cfb49e1e978c3f1c89bb7842f293240465e21658c0"
         },
         {
           "expectedTargetDigest": "sha256:f17e8b0d8c0d165e8a70170a13a73ae8b644b5a794e31d421c6c6b9168eb25a0",
@@ -3671,10 +3671,10 @@
           "targetDigest": "sha256:071d214209561c3532307ff0e201e373017e109ce5da15997c987f1c46faf889"
         },
         {
-          "expectedTargetDigest": "sha256:616d4351714030e36dd5f5fd4ec4732c096c185e24e5ea1129bf9f4fb75eefa3",
+          "expectedTargetDigest": "sha256:5bca6292fe54c0543ff7d71ab8c39748f9e455b4613ab7e3614e2b76e3f980e1",
           "name": "propose-options",
-          "sourceDigest": "sha256:e9d73f936582842eb0c6842a93accfc780b936cb4c9936ba320a2243ad7ee426",
-          "targetDigest": "sha256:616d4351714030e36dd5f5fd4ec4732c096c185e24e5ea1129bf9f4fb75eefa3"
+          "sourceDigest": "sha256:d15939144a0b1f59d51501647468db684743db3f904e2ec4d8b033d47dc2f76e",
+          "targetDigest": "sha256:5bca6292fe54c0543ff7d71ab8c39748f9e455b4613ab7e3614e2b76e3f980e1"
         },
         {
           "expectedTargetDigest": "sha256:2b30e3cad104dd51d8333f4353c1c23940ff682bb8ab6ad38e4e44f611a3b1b1",
