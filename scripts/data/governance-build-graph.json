@@ -315,39 +315,6 @@
       "sourceOutputOverlaps": []
     },
     {
-      "id": "baseline-mirrors",
-      "auditScope": "none",
-      "generate": [
-        "node",
-        "scripts/generators/sync-governance-baseline-mirrors.mjs"
-      ],
-      "check": [
-        "node",
-        "scripts/generators/sync-governance-baseline-mirrors.mjs",
-        "--check"
-      ],
-      "runtimeEntrypoints": [
-        "scripts/generators/sync-governance-baseline-mirrors.mjs"
-      ],
-      "sources": [
-        "infra/governance/baseline/visual/",
-        "packages/governance/src/closed-tool-execution.mjs",
-        "scripts/generators/sync-governance-baseline-mirrors.mjs",
-        "scripts/lib/closed-tool-execution.mjs",
-        "scripts/lib/governance-visual-baselines.mjs"
-      ],
-      "sourceResolvers": [],
-      "sourceExcludes": [],
-      "outputs": [
-        ".claude/snapshots-baseline",
-        ".claude/snapshots-baseline/",
-        "snapshots-baseline",
-        "snapshots-baseline/"
-      ],
-      "outputResolvers": [],
-      "sourceOutputOverlaps": []
-    },
-    {
       "id": "product-template-payload",
       "auditScope": "none",
       "generate": [
@@ -569,7 +536,6 @@
         "infra/governance/lib/playwright-runtime.mjs",
         "infra/governance/lib/provider-compatibility.mjs",
         "infra/governance/lib/role-surface-policy.mjs",
-        "infra/governance/model-evidence-plan.json",
         "infra/governance/providers/",
         "infra/governance/providers/certifications.json",
         "infra/governance/providers/compatibility-matrix.json",
@@ -595,8 +561,6 @@
         "infra/governance/schemas/consumer-fanout-dispatch-evidence.schema.json",
         "infra/governance/schemas/consumer-fanout-review.schema.json",
         "infra/governance/schemas/consumer-upgrade-protocol.schema.json",
-        "infra/governance/schemas/external-runtime-certification-proposal.schema.json",
-        "infra/governance/schemas/external-surface-import-receipt.schema.json",
         "infra/governance/schemas/github-mutation-boundary-contract.schema.json",
         "infra/governance/schemas/harness-authority-contracts.schema.json",
         "infra/governance/schemas/harness-non-governance-exclusions.schema.json",
@@ -604,8 +568,6 @@
         "infra/governance/schemas/harness-source-inventory.schema.json",
         "infra/governance/schemas/hook-evidence-plan.schema.json",
         "infra/governance/schemas/managed-repos.schema.json",
-        "infra/governance/schemas/model-deep-audit-result.schema.json",
-        "infra/governance/schemas/model-evidence-plan.schema.json",
         "infra/governance/schemas/model-invocation-profiles.schema.json",
         "infra/governance/schemas/provider-cli-toolchain.schema.json",
         "infra/governance/schemas/provider-surface-certification.schema.json",
@@ -637,7 +599,6 @@
         "scripts/gates/static/ensure-playwright-browsers.mjs",
         "scripts/gates/static/install-candidate-dependencies.mjs",
         "scripts/gates/static/setup-authority-governance.mjs",
-        "scripts/lib/component-dependency-source-inventory.mjs",
         "scripts/lib/consumer-control-plane-policy.mjs",
         "scripts/lib/deep-audit-deterministic-plan.mjs",
         "scripts/lib/deep-audit-evidence-contract.mjs",

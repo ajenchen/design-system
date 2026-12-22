@@ -6,7 +6,7 @@
  * 為什麼要這支(2026-10-21,r1b fields F4):「+N」量測的 `useOverflowCount` 2026-10-13 從 `combobox.tsx` 搬到
  * `OverflowIndicator/overflow-tag-list.tsx`,規格、程式註解、設計規格頁的指標沒跟著改 —— `combobox.spec.md` 仍寫「`combobox.tsx` `useOverflowCount`」,
  * 讀的人點過去找不到。同一次全 DS 掃描另抓到 `tree-view.spec.md` 仍說消費「`select-menu.tsx` `SelectMenuLiveStatus`」(那個元件早已收進
- * Command 根的 `CommandEmptyStatus`)。這跟 `hook-citation-liveness-invariant.mjs` 是同一種病(文件寫的東西不在了),差別只在查的是程式符號。
+ * Command 根的 `CommandEmptyStatus`)。這跟 `check-dangling-infra-ref.mjs` 是同一種病(文件寫的東西不在了):那支查 hook 與腳本檔名,這支查程式符號。
  *
  * 判準:packages/design-system/src 底下的 .md / .ts / .tsx,同一行裡「反引號包住的檔名(.ts / .tsx / .mjs)」緊接「反引號包住的識別字」=
  * 一個指標;檔名解析成 DS 裡的那一支檔(相對路徑、或全 DS 唯一的檔名),那支檔裡必須有這個識別字的**定義**(function / const / class /

@@ -1,6 +1,12 @@
 <!-- Authority/status: governance/planning/registry.json -->
 # Phase 2 Planning Docs(2026-05-06 v15.0+)
 
+> **2026-12-22:四件都有結果,這份不再接手,下面留原文與 user 原話。**
+> - P2-1 樹狀列拖曳:0.1.0-beta.160 做完(BL-084)。
+> - P2-2 選人欄位以 Select / Combobox 為底:做完(`people-picker.tsx` 用的就是這兩個元件)。
+> - P2-3 拖曳落點抽成一份:不抽。樹狀清單與表格的 25 / 50 / 25 比例相同,但展開中的列與縮排深度的判法不同,合成一份要多帶兩個開關;表格那份的理由寫在 `DataTable/lib/row-move.ts` `rowDropZone` 的註解。
+> - P2-4:hook 數量由開場檢查看;待辦只住 `governance/backlog/items.json`。
+
 本 doc 收 v15.0 後 deferred 任務。**任一 session 任一時間都能無痛接軌**。每條都有:context / current state / scope / impl steps / verify criteria / where to start。
 
 ## Cross-reference:Planning dir 全貌
@@ -10,7 +16,7 @@
 | Plan | 狀態 | Trigger |
 |------|------|--------|
 | **本 doc(`phase-2-pending.md`)** | v15.0 完成後 deferred 任務(P2-1~P2-4)| 「P2-X 開做 / 上述 deferred 開始」 |
-| **`team-distribution-roadmap.md`** | **Architecture decided 2026-05-01,6 phases NOT STARTED**(npm workspaces 拆 / Storybook 拆 / Claude plugin / release pipeline / product-workspace template / onboarding doc)| 「開始 team distribution / 拆 npm package」 |
+| **`team-distribution-roadmap.md`**(2026-12-22 移除,已被取代;全文在 v0.1.0-beta.167)| **Architecture decided 2026-05-01,6 phases NOT STARTED**(npm workspaces 拆 / Storybook 拆 / Claude plugin / release pipeline / product-workspace template / onboarding doc)| 「開始 team distribution / 拆 npm package」 |
 | **`story-auto-compile.md`** | Phase 1-3 done,**Phase 4 migration 58/59 元件未跑** | 「做 migration / phase 4」 |
 | `row-primitive-consolidation.md.rejected` | 2026-04-24 declined(over-engineering)| 歷史 archive |
 

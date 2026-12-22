@@ -12,7 +12,7 @@
  *
  * DataTable 捲軸完整可見閘(Windows 幾何)—— 2026-09-08(Codex R4 補強版)
  *
- * 背景:Bug H(2026-04/05,治理帳 `2026-05-18-phaseB-codex-reply.md:2507`)「Windows 上水平/垂直捲軸
+ * 背景:Bug H(2026-04/05,原文 `governance/archive/2026-12-22-quotes-from-removed-transcripts.md`「Bug H」)「Windows 上水平/垂直捲軸
  * 各有一半溢出圓角外框」。當年的 interim 修法沒被實機驗過;macOS 的覆蓋式捲軸厚度 0,本機永遠看不到。
  * 本閘把 Windows 的幾何搬到任何機器上重現:
  *   1. 拿掉 Playwright headless 預設的 `--hide-scrollbars`(有它就永遠是 0px);

@@ -115,7 +115,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
   - **另一側留白** = Dialog 的 `--layout-space-viewport-inset`(`../Dialog/dialog.spec.md`「Viewport Inset」是 owner);2026-10-14 起語意是「浮層另一側至少留 48px」(user U:55),寬度不再是「版面寬 − 48」撐滿,而是照紀錄(「版面規則」§9);
   - **遮罩點擊行為改動(2026-09-17 user 裁示)**:原裁示(2026-09-16,逐字保留在上方)是「若點擊到該遮罩不會有任何反應故點擊遮罩
     不會關閉 agent panel」;2026-09-17 user 改裁示為**點擊遮罩關閉面板**(原話逐字見 `governance/planning/2026-09-06-agent-principles-v14.md`「來源總帳(2026-09-17)」)。**後者取代前者**,舊句不刪(M36:兩條裁示都是 user 的,
-    保留才看得出演變)。改動理由與 DS 既有語言一致 —— `../Dialog/dialog.spec.md`「Overlay click:點擊 overlay 關閉」、
+    保留才看得出演變)。改動理由與 DS 既有語言一致 —— `../Dialog/dialog.spec.md`「A11y 預設」的 Overlay click 那一條、
     「洞外點下去是外部點擊 → 關閉(modal 語意)」,先前的「點了不關」反而是那條線上的例外。
     **並存 modal 時只關面板、modal 留著**(2026-09-17 user 在 a / b 兩案中選 a):遮罩在面板的保留集合裡,並存 modal 的
     外部點擊守衛看到目標**按下當時**落在保留區子樹內就不關(遮罩與入口鈕點了就卸載,觸控在 click 時才判 —— 守衛用按下當時的傳遞路徑,`../Dialog/dialog.spec.md`「框外事件的守衛」),所以並存邏輯一行未動;面板收掉後 modal 自然完整露出。**遮罩分兩段時(宿主那段 portal 出去蓋 App Bar)同一條**:保留遮罩就連宿主那段一起保留,滑鼠與觸控點 App Bar 上的遮罩都只關面板(`lib/overlay-coexistence.ts` `withMaskHostSegments` / `logicalPath`;閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS9)。**在 AppShell 裡**:AppShell 把整個 `agent` 槽位(AgentPanelDock:面板、遮罩、入口鈕)包成並存 modal 的常駐節點,與並存定位框一起由 `useAppShell().coexistence` 交出(`../AppShell/app-shell.spec.md`「Dialog / Sheet / Popover 互動」)。

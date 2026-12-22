@@ -67,7 +67,7 @@ Overlay family 的 header title typography 依「modal vs non-modal」分級,**�
 
 ## Size canonical(per-overlay default size SSOT,2026-05-04)
 
-> **背景**:Popover / HoverCard 是「輕量浮層」(chrome 45 / slot 21 / title 小一級;Popover 版面間距鎖 md、HoverCard 不鎖 —— 兩者控制項大小都跟觸發點那一區,`tokens/density/density.spec.md` 情境 1 表);Dialog / Sheet 是「heavy commitment chrome」(chrome 48 / slot 24)。Per-surface body+footer button/field default size 跟「輕量 vs heavy」分化對應。
+> **背景**:Popover / HoverCard 是「輕量浮層」(Popover 標頭 chrome 45 / slot 21 / title 小一級,HoverCard 沒有標頭;Popover 版面間距鎖 md、HoverCard 不鎖 —— 兩者控制項大小都跟觸發點那一區,`tokens/density/density.spec.md` 情境 1 表);Dialog / Sheet 是「heavy commitment chrome」(chrome 48 / slot 24)。Per-surface body+footer button/field default size 跟「輕量 vs heavy」分化對應。
 >
 > **依據**:Linear / Notion / Airtable / Carbon / Material Menu / Atlassian Popup popover bodies 共識用 sm-density;Material AlertDialog / Carbon Modal / shadcn Dialog 共識用 md。world-class 雙派分明依「浮層密度」分。 <!-- @benchmark-unverified -->
 
@@ -119,7 +119,7 @@ Overlay family 的 header title typography 依「modal vs non-modal」分級,**�
 | Button 類型 | 判定(button.tsx `unboundedAttr`)| Trick 套用 | Layout 佔位 | Dialog/Sheet header (slot 24)| Popover header (slot 21)|
 |--|--|--|--|--|--|
 | **Unbounded** | `variant === 'text'` OR `dismiss` → `data-unbounded="true"` | ✓ 套負 my | = `var(--surface-chrome-slot-h)` | max(24, 24) + py-tight = **48**(寬鬆 56) | max(21, 21) + py-tight = **45** |
-| **Bounded** | `primary` / `tertiary` / `outline` 等(有 bg/border) | ✗ 不套 | = native sm (28 md / 32 lg) | max(24, 28) + py-tight = **52**(自然長)| max(21, 28) + py-tight = **52**(自然長)|
+| **Bounded** | `primary` / `secondary` / `tertiary`(有 bg/border) | ✗ 不套 | = native sm (28 md / 32 lg) | max(24, 28) + py-tight = **52**(自然長)| max(21, 28) + py-tight = **52**(自然長)|
 
 **為什麼差別**:Unbounded 沒視覺邊界 → native 28 是純 hit-target padding,縮 layout 不損視覺;Bounded 的 bg/border 就是內容,縮會切掉 → 必須讓 chrome 自然長高,**這是設計宣告「此 chrome 有重要 action,視覺重量該配得上」**。
 
@@ -176,7 +176,7 @@ const CHROME_UNBOUNDED_SLOT = '[&_[data-unbounded]:not([data-slot=surface-header
 
 **Rationale**:Unbounded 無 bg/border → 2×py-tight 過大,縮 layout 佔位至 xs(24)讓 header = chrome-header-height = 48 自然閉合,跟 Sidebar / page header / top bar 對齊。Bounded 自帶視覺重量,自然長到 52+,跟 footer 一致。
 
-**共通 rationale**(全 overlay + banner 家族):corner close X 屬 **action group region**,必用 `<Button>` primitive(不自刻 `<button><X /></button>` 繞 DS token / a11y,不用 `ItemInlineActionButton`)。
+**共通 rationale**(全 overlay + banner 家族):corner close X 用 `<Button>`,不自刻、不用 `ItemInlineActionButton`;理由見 `../element-anatomy/inline-action.spec.md`「Dismiss canonical — X close only」。
 
 **震盪歷史備忘(M12 FP 記憶;v1–v4 錯在哪、v5 為何對)** → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 

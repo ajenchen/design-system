@@ -26,6 +26,8 @@ Button、Input、Checkbox/Radio SelectionItem 等互動元件。
 
 **消費 `--field-height-*` token 的元件組成「field-height family」。這個 family 必須共享同一個 default size = `md`——違反即設計 bug。**
 
+例外兩種:① 沒寫 `size` 時所在區域先給(Popover 內文與底部、HoverCard 內容、標頭 = sm;清單只住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」);② InlineEdit 自己預設 `sm`(`../../components/InlineEdit/inline-edit.spec.md`)。
+
 #### Family 成員
 
 | 元件 | size prop | Default | 預設 token |
@@ -36,6 +38,7 @@ Button、Input、Checkbox/Radio SelectionItem 等互動元件。
 | `DatePicker` | sm / md / lg | **`md`** | `--field-height-md` |
 | `Select` | sm / md / lg | **`md`** | `--field-height-md` |
 | `Combobox` | sm / md / lg | **`md`** | `--field-height-md` |
+| `PeoplePicker` | sm / md / lg | **`md`** | `--field-height-md` |
 | `LinkInput` | sm / md / lg | **`md`** | `--field-height-md` |
 | `Textarea` | sm / md / lg | **`md`** | `--field-height-md` |
 | `Switch` | sm / md / lg | **`md`** | `--field-height-md` |
@@ -201,7 +204,7 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 
 比 24px 更小的互動區域只存在於元件內部的 Inline Action（如 Tag dismiss、Field endAction），由宿主元件的 spec 定義規格。
 
-**地板管的是自帶盒子的獨立元件(Button / Input / Chip 這類 pill 或框),不是「嵌在一列中的小控件」**:Checkbox(16 / 20)、Radio、Switch(20 / 24)、Rating 的星(20 / 24)本身只有內容高,列高由宿主供給(Field 控件槽 `min-h-field-* + items-center`、SelectionItem 的 py 公式、表格格子、列),它們不消費 field-height 容器、也不為了湊 24 把命中盒撐大(`hit-area-canonical.md`「命中區 = 可視形狀」;2026-09-27 Rating 改回小控件模型的經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
+**地板管的是自帶盒子的獨立元件(Button / Input / Chip 這類 pill 或框),不是「嵌在一列中的小控件」**:Checkbox(16 / 20)、Radio、Switch(20 / 24)、Rating 的星(20 / 24)本身只有內容高,列高由宿主供給(Field 控件槽 `min-h-field-* + items-center`、SelectionItem 的 py 公式、表格格子、列),它們不消費 field-height 容器、也不為了湊 24 把命中盒撐大(`hit-area-canonical.md`「一-4 細則:控件的懸停回饋形狀 ≡ 命中區」;2026-09-27 Rating 改回小控件模型的經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 ### Icon 尺寸 Tier
 

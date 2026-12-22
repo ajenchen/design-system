@@ -145,7 +145,7 @@ import { createReadStream, existsSync, readdirSync, readFileSync, realpathSync, 
 import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-import { MERGE_PACKAGE_TRAILER, REPO_HOOK_ENTRY, currentSessionFile, sessionStartFolder, startLoadsHooks, packageTrailersOf, branchIntegrations, ciCostDelta, ciCostSnapshot, jobListProblem, localVsCiSteps, mergePointCovers, readCiCost, readCiDocsAtSha, readJobPages, readRunJobCost } from '../lib/defense-health.mjs'
+import { MERGE_PACKAGE_TRAILER, REPO_HOOK_ENTRY, currentSessionFile, sessionStartFolder, startLoadsHooks, packageTrailersOf, branchIntegrations, ciCostDelta, ciCostSnapshot, compactCiCost, jobListProblem, localVsCiSteps, mergePointCovers, readCiCost, readCiDocsAtSha, readJobPages, readRunJobCost } from '../lib/defense-health.mjs'
 import { ciJobKeys } from '../lib/defense-overlap.mjs'
 import { localSamples, localSecondsProblems, measuredReceiptStep, placementMedian, readReceiptTiming, receiptSeconds } from '../lib/check-placement.mjs'
 import { registeredHookNames } from '../lib/hook-fire-observability.mjs'
@@ -1222,6 +1222,12 @@ export function fillMergeEntry(merge, { read = null, fixes = {} }) {
   return { entry: { ...rest, packages: entry.packages, coordinator: entry.coordinator, coordinatorAgents: entry.coordinatorAgents, skills: entry.skills, contextCost: entry.contextCost }, problems }
 }
 
+/** 合回點帳本的落檔文字(每一個寫入處都走這裡):能從別筆算回來的 CI 讀數不存第二份(defense-health compactCiCost;舊紀錄也在下一次寫入時收掉)。 */
+export function ledgerText(ledger) {
+  const merges = ledger.merges.map((merge) => (merge?.ciCost ? { ...merge, ciCost: compactCiCost(merge.ciCost, ledger.merges) } : merge))
+  return `${JSON.stringify({ ...ledger, merges }, null, 2)}\n`
+}
+
 /** 合回點紀錄的形狀(純函式):錯誤字串陣列,空 = 對。release:status 讀之前也用它驗。 */
 export function validateLedger(ledger) {
   const errors = []
@@ -1280,6 +1286,8 @@ export function validateLedger(ledger) {
     if (merge?.coordinator?.session !== undefined && merge.coordinator.session !== null && !SESSION_ID_RE.test(String(merge.coordinator.session))) errors.push(`${where}.coordinator.session 要是主 session 的 id(檔名去掉 .jsonl;不記路徑)或 null(量不到)`)
     errors.push(...contextCostProblems(merge?.contextCost, `${where}.contextCost`))
     errors.push(...ciCostProblems(merge?.ciCost, `${where}.ciCost`))
+    const from = merge?.ciCost?.before?.jobs === undefined ? merge?.ciCost?.before?.from : undefined
+    if (from !== undefined && !ledger.merges.slice(0, index).some((prior) => prior?.id === from && prior?.ciCost?.after)) errors.push(`${where}.ciCost.before.from「${from}」前面沒有這一筆的合回後讀數,補不回合回前`)
     if (!CI_CONCLUSIONS.has(merge?.ci?.firstReadback)) errors.push(`${where}.ci.firstReadback 要是 GitHub 的 run 結論(${[...CI_CONCLUSIONS].join(' / ')})`)
     if (!/^\d+$/.test(String(merge?.ci?.runId ?? ''))) errors.push(`${where}.ci.runId 要是數字`)
     errors.push(...firstFailuresProblems(merge?.ci?.firstFailures, `${where}.ci.firstFailures`))
@@ -1299,13 +1307,19 @@ export function ciCostProblems(cost, where = 'ciCost') {
   for (const side of ['after', 'before']) {
     const snap = cost[side]
     if (snap === null) continue
+    // 合回前 = 上一筆的合回後:只存 { basis, from },讀的時候補回(defense-health expandCiCost)
+    if (side === 'before' && snap?.basis === 'previous-merge-point' && snap.jobs === undefined) {
+      if (typeof snap.from !== 'string' || Object.keys(snap).length !== 2) errors.push(`${where}.before 省略讀數時只能是 { basis: 'previous-merge-point', from: 合回點 id }`)
+      continue
+    }
     if (!snap || typeof snap !== 'object' || !CI_COST_BASES.has(snap.basis) || !Array.isArray(snap.runIds) || !snap.runIds.every((id) => /^\d+$/.test(String(id)))
       || !finiteOrNull(snap.wallMinutes) || !finiteOrNull(snap.machineMinutes) || !snap.jobs || typeof snap.jobs !== 'object' || !Object.values(snap.jobs).every(finiteOrNull)) {
       errors.push(`${where}.${side} 要是 null 或 { basis(${[...CI_COST_BASES].join(' / ')}), runIds, wallMinutes, machineMinutes, jobs: { job 鍵: 機器分鐘 } }`)
     }
     if (snap && snap.attempt !== undefined && !(side === 'after' && Number.isInteger(snap.attempt) && snap.attempt >= 1)) errors.push(`${where}.${side}.attempt 只有 after 有,要是 ≥ 1 的整數(GitHub run_attempt)`)
   }
-  if (cost.delta !== null && !(cost.delta && Array.isArray(cost.delta.jobs) && Number.isInteger(cost.delta.sameJobs))) errors.push(`${where}.delta 要是 null 或 ciCostDelta 的形狀`)
+  // 沒有 delta = 由 before / after 算(expandCiCost);有就要是完整的形狀
+  if (cost.delta !== null && cost.delta !== undefined && !(cost.delta && Array.isArray(cost.delta.jobs) && Number.isInteger(cost.delta.sameJobs))) errors.push(`${where}.delta 要是 null 或 ciCostDelta 的形狀`)
   errors.push(...ciCostLocalProblems(cost.local, `${where}.local`))
   if (!Array.isArray(cost.unmeasured) || !cost.unmeasured.every((reason) => typeof reason === 'string' && reason)) errors.push(`${where}.unmeasured 要是理由字串陣列`)
   return errors
@@ -1722,7 +1736,7 @@ async function fillSessions(args) {
   const next = { ...ledger, merges: ledger.merges.map((merge, index) => (byIndex.has(index) ? { ...merge, coordinator: withSession(merge.coordinator, byIndex.get(index)) } : merge)) }
   const errors = validateLedger(next)
   if (errors.length) { console.error(`✗ 不寫:\n  ${errors.join('\n  ')}`); return 1 }
-  if (!args['dry-run'] && plan.filled.length) writeFileSync(ledgerFile, `${JSON.stringify(next, null, 2)}\n`)
+  if (!args['dry-run'] && plan.filled.length) writeFileSync(ledgerFile, ledgerText(next))
   const bySession = new Map()
   for (const item of plan.filled) bySession.set(item.session, [...(bySession.get(item.session) ?? []), `${item.version} ${item.id}`])
   console.log(`${args['dry-run'] ? '(--dry-run,不寫)' : '✓'} 要補 ${targets.length} 筆、讀了 ${files.length} 份主 session 紀錄:補 ${plan.filled.length} 筆`)
@@ -1857,7 +1871,7 @@ async function fillRoundsCli(args) {
   const result = fillPendingRounds(ledger, read)
   const errors = validateLedger(result.next)
   if (errors.length) { console.error(`✗ 不寫:\n  ${errors.join('\n  ')}`); return 1 }
-  if (!args['dry-run'] && result.filled.length) writeFileSync(ledgerFile, `${JSON.stringify(result.next, null, 2)}\n`)
+  if (!args['dry-run'] && result.filled.length) writeFileSync(ledgerFile, ledgerText(result.next))
   console.log(`${args['dry-run'] ? '(--dry-run,不寫)' : '✓'} CI 到綠的輪數:補 ${result.filled.length} 筆、讀出來一樣不寫 ${result.unchanged.length} 筆`)
   for (const id of [...result.filled, ...result.unchanged]) console.log(`  ${id}:${formatRounds(result.next.merges.find((m) => m.id === id).ci.roundsRead)}`)
   return 0
@@ -1882,7 +1896,7 @@ async function backfillFirstFailuresCli(args) {
   const result = backfillFirstFailures(ledger, read, { version: typeof args.version === 'string' ? args.version : null })
   const errors = validateLedger(result.next)
   if (errors.length) { console.error(`✗ 不寫:\n  ${errors.join('\n  ')}`); return 1 }
-  if (!args['dry-run'] && result.filled.length) writeFileSync(ledgerFile, `${JSON.stringify(result.next, null, 2)}\n`)
+  if (!args['dry-run'] && result.filled.length) writeFileSync(ledgerFile, ledgerText(result.next))
   const byState = (ids) => ids.map((id) => result.next.merges.find((m) => m.id === id)).reduce((acc, m) => { const k = m.ci.firstFailures.state; acc[k] = (acc[k] ?? 0) + 1; return acc }, {})
   console.log(`${args['dry-run'] ? '(--dry-run,不寫)' : '✓'} 首輪紅的步驟:補 ${result.filled.length} 筆(${JSON.stringify(byState(result.filled))})、讀出來一樣不寫 ${result.unchanged.length} 筆、已量到不重讀 ${result.kept.length} 筆`)
   for (const id of [...result.filled, ...result.unchanged]) {
@@ -1947,7 +1961,7 @@ function fillCli(args, readOf) {
   const next = entry && { ...ledger, merges: ledger.merges.with(index, entry) }
   const errors = [...counts.problems, ...problems, ...(next ? validateLedger(next) : [])]
   if (errors.length) { console.error(`✗ 合回點紀錄不寫:\n  ${errors.join('\n  ')}`); return 1 }
-  if (!args['dry-run']) writeFileSync(ledgerFile, `${JSON.stringify(next, null, 2)}\n`)
+  if (!args['dry-run']) writeFileSync(ledgerFile, ledgerText(next))
   const left = [...(entry.unmeasured ? ['花費'] : []), ...entry.packages.filter((pkg) => pkg.requiredFixes === null).map((pkg) => `${pkg.name} 的必修數`)]
   console.log(`${args['dry-run'] ? '(--dry-run,不寫)' : '✓'} 補「${entry.id}」${left.length ? `,仍量不到:${left.join('、')}` : ',沒有量不到的格了'}`)
   return 0
@@ -2154,7 +2168,7 @@ async function main() {
     const next = { ...budgetFill.next, merges: [...budgetFill.next.merges, entry] }
     const errors = validateLedger(next)
     if (errors.length) { console.error(`✗ 合回點紀錄不寫:\n  ${errors.join('\n  ')}`); process.exit(1) }
-    writeFileSync(ledgerFile, `${JSON.stringify(next, null, 2)}\n`)
+    writeFileSync(ledgerFile, ledgerText(next))
     if (ciCost) console.log(formatMergePointCiCost(ciCost))
     console.log(`  CI 到綠的輪數:${formatRounds(entry.ci.roundsRead ?? null)}${entry.ci.roundsRead ? '' : (Number.isInteger(entry.ci.rounds) ? `(--ci-rounds 手填 ${entry.ci.rounds})` : '')}`)
     if (budgetFill.filled.length) console.log(`  前面沒對到預算的包,從草稿補上:${budgetFill.filled.join('、')}`)

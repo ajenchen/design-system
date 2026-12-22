@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md#2. SSOT dead link 「治理文件提到的 hook 檔名必須真的存在於 canonical hook 樹,不在就要在同一行寫明已不存在 / 未實作,或直接改寫成現在的檔名」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group Q — Fork-shipped packaging integrity 「(governance docs 引用的 hook/script 必存在磁碟 OR 同行 annotate retired/未實作」
 // check-dangling-infra-ref.mjs — infra-self integrity lint(2026-05-30 ship per user「讓 deep-audit 真正含所有 infra」)
 //
@@ -7,17 +8,22 @@
 // 而沒有任何機械防線抓(M7/M34 broad-vs-narrow gap)。本 lint = deep-audit Group Q dim 的執行 SSOT。
 //
 // 掃 governance docs 引用的 hook/script/path 名,assert 每個 target 存在磁碟 OR 同行有 retired/未實作 標註。
+// hook 檔名另掃 repo 裡其他每一份現行 .md(2026-12-22 從 hook-citation-liveness-invariant.mjs 併入,那支檔案已不存在):
+// 兩支原本各認一半的命名、放行規則也不同,同一個死名在兩邊判定不一樣。現在一份名單、一套放行(同一行寫明)。
 // 3-bucket: A=annotated-retired(OK) / B=dangling-LIVE(FAIL,--check exit 1) / C=path-deadref。
 // Usage: node scripts/gates/static/check-dangling-infra-ref.mjs [--check]
 //
 // @gate-contract
 //   保證: 治理文件(ds-canonical skills / rules / references / commands、governance/memory、AGENTS.md、CLAUDE.md 的 .md / .json,
 //         以及 .github/workflows 的每一支 .yml)引用的 hook 名(check_ / stop_ … .sh / .py)與 .mjs 腳本在磁碟上真的找得到,
-//         或同一行明確標註已退役 / 未實作 —— 文件講的那道防線、CI 要跑的那支腳本,檔案真的在
+//         或同一行明確標註已退役 / 未實作 —— 文件講的那道防線、CI 要跑的那支腳本,檔案真的在;
+//         repo 裡其他現行 .md(第三方、產生檢視、planning / archive 除外)另查 hook 名。hook 名只認「檔案真的在 hook 樹裡」或
+//         「出貨給產品、manifest 有登記而且檔案在」,已併進別支的舊名不算存在,要在同一行寫明
 //   紅: 文件裡寫一個不存在的 hook 名、指到 scripts / hooks / 根目錄以外的裸 .mjs 檔名、帶目錄但檔案不在的 .mjs 路徑、
 //       或 workflow 呼叫一支不存在的 .mjs(含簽出前綴 `$GITHUB_WORKSPACE/`、`trusted/` 等寫法)→ --check 指名「檔案:行號 → 名稱」並 exit 1;
 //       宣告要掃的目錄裡有檔卻 0 份被收進來、或整趟 0 份文件 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成「沒有懸空引用」
 //       (scripts/tests/gates/static/test-check-dangling-infra-ref.mjs 在隔離夾具裡逐面驗)
+//       hook 三種死名都紅:檔案不在、出貨清單登記了但檔案不在、檔案在出貨資料夾但清單沒登記
 //   綠: 引用全部解析得到時 exit 0;只讀檔(.yml 用 js-yaml 取簽出位置)+ 正規表示式,不讀時間、不依機器速度,重複跑結果相同;
 //       meta-test 的「完整路徑、檔案在 → 綠」「workflow 帶簽出前綴、檔案在 → 綠」兩面證明綠不是靠略過
 //       (2026-10-14 前帶目錄的引用與整個 .github/workflows 都是被略過的)
@@ -25,7 +31,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { join, posix, resolve } from 'node:path'
 import { load as loadYaml } from 'js-yaml'
 import { scriptPathsByName } from '../../lib/script-placement.mjs'
-import { forkShippedHookNames, readForkManifestHooks } from '../../lib/fork-shipped-hooks.mjs'
+import { FORK_MANIFEST, forkShippedHookNames, readForkManifestHooks } from '../../lib/fork-shipped-hooks.mjs'
 
 const rootIndex = process.argv.indexOf('--root')
 if (rootIndex !== -1 && !process.argv[rootIndex + 1]) {
@@ -54,6 +60,7 @@ const EXCLUDE = /\/planning\/|\/scratch\/|\/retired\/|\/tmp\/|node_modules/
 // product-story-film 的剪輯引擎 npm 鎖檔(2026-11-30)—— npm 產生、版本逐一鎖定,裡面的 "bin" 值
 // (tools/codemods/cli.mjs、lib/jiti-cli.mjs …)是安裝後套件內部的路徑,不是本 repo 的腳本引用;完整性照舊由 npm ci 驗 integrity。
 // 同一個 skill 的 SKILL.md / references 與其他任何 package-lock.json 照常掃(scripts/tests/gates/static/test-check-dangling-infra-ref.mjs 兩面驗)。
+const instrumentFailures = []
 const NON_DOC_FILES = new Set([
   'packages/design-system/ds-canonical/skills/product-story-film/assets/engine/package-lock.json',
 ])
@@ -69,7 +76,8 @@ const NON_DOC_FILES = new Set([
 const ANNOTATED = /retired|未實作|planned|待\s*ship|deprecated|mindset enforcement|@[a-z-]+-skip|@[a-z-]+-allow|folded|rename →|不存在/i
 
 // ── infra name patterns(hook / script)──
-const HOOK_RE = /\b((?:check|stop|inject|pre_edit|post_edit|enforce|auto_regen|block)_[a-z0-9_]+\.(?:sh|py))\b/g
+// 名單 = hook 樹現在用到的全部開頭,`_` 開頭 = 給 hook 載入的共用段;新開頭沒列進來會讓那一支沒人查,由 hookNamesOnDisk() 對真樹核對(認不得 = 儀器失效)。
+const HOOK_RE = /(?<![\w-])((?:(?:check|stop|inject|pre_edit|pre_write|pre_new|post_edit|post_tool|session_start|enforce|auto_regen|block|log|record|sync|chrome_header|governance_control)_[a-z0-9_]+|_[a-z][a-z0-9_-]*)\.(?:sh|py))\b/g
 // Keep the complete repo-relative path when one is present.  The old pattern
 // matched only the suffix after a dot, so
 // `infra/governance/test/provider-surface.test.mjs` became `test.mjs` and was
@@ -77,61 +85,43 @@ const HOOK_RE = /\b((?:check|stop|inject|pre_edit|post_edit|enforce|auto_regen|b
 const MJS_RE = /(?<![a-z0-9._/-])((?:[a-z0-9._-]+\/)*[a-z0-9][a-z0-9._-]*\.mjs)\b/gi
 
 // ── where a referenced name could legitimately live on disk ──
-// 含 hook-consolidation lib form:`check_X.sh`/`stop_X.sh` 的 logic 常被搬成 `_X.sh`
-// lib helper(被 post_edit_dispatcher / chrome_header_dispatcher source,降 hook count),
-// 跟 `check_token_hygiene→_token_hygiene` 同 pattern。視 lib form 為 live(functionally 存在)。
 // scripts/ 依「自己是什麼」分子資料夾(BL-315):裸的 .mjs 檔名照分類樹 + 第一層找(身分 = 檔名),不只看 scripts/<檔名>
 let scriptsByName = null
-let forkShippedNames = null
 function resolvesOnDisk(rawName) {
   // 指令範例用環境變數當資料夾(`node "$FLOW/check-flow.mjs"`)會被抓成 `FLOW/check-flow.mjs`:變數段不是路徑,去掉再找。
   const name = rawName.replace(/^[A-Z][A-Z0-9_]*\//, '')
+  if (!name.endsWith('.mjs')) return hookNamesOnDisk().has(name)
   if (name.includes('/') && existsSync(join(ROOT, name))) return true
-  if (name.endsWith('.mjs') && !name.includes('/') && (scriptsByName ??= scriptPathsByName(ROOT)).has(name)) return true
-  const variants = [name]
-  const libForm = name.replace(/^(?:check|stop|inject|pre_edit|post_edit|enforce|auto_regen|block)_/, '_')
-  if (libForm !== name) variants.push(libForm)
-  const dirs = name.endsWith('.mjs')
-    // ui-flow-tools = 隨 @qijenchen/storybook-config 出貨的流程畫布工具(ui-flow 技能呼叫);ds-canonical = 規則檔裡寫的 `hooks/lib/x.mjs`
-    ? ['scripts', 'packages/design-system/ds-canonical/hooks', 'packages/design-system/ds-canonical', 'packages/storybook-config/ui-flow-tools', '.']
-    : ['packages/design-system/ds-canonical/hooks', 'packages/design-system/ds-canonical/hooks/lib', 'packages/design-system/ds-canonical/hooks/tests', 'hooks/scripts',
-       // fork-launcher homes:intentionally fork-shipped hooks(非 ds-source),live on disk
-       'template/ds-product-template/.claude/hooks', 'packages/design-system/ds-canonical/fork/launchers', '.']
-  if (variants.some((v) => dirs.some((d) => existsSync(join(ROOT, d, v))))) return true
-  // 出貨給產品的 hook(fork manifest 登記、檔案在 fork/ 底下;正本可在 scripts/fork-hook-overrides/):判定同 hook-citation-liveness-invariant.mjs,
-  // 住 scripts/lib/fork-shipped-hooks.mjs。0.1.0-beta.168 前這裡只認上面幾個目錄,BL-714 (a) 的 check_fork_product_quality.sh 被判懸空。
-  // manifest 讀不到(夾具 repo 沒有)= 沒有出貨 hook 可認 —— 只會讓更多名字紅,不會讓懸空的名字綠。
-  if (!name.endsWith('.mjs') && (forkShippedNames ??= forkShippedHookNames(readForkManifestHooks(ROOT), (p) => existsSync(join(ROOT, p))).names).has(name)) return true
-  // folded-provenance form:hook merge 把整個 check_X.sh logic 搬進 mega-dispatcher,
-  // 並在 dispatcher 內留 `原 [lib/]check_X.sh` provenance 註解(eg. check_story_invariants.sh
-  // R1「原 lib/check_story_anatomy.sh」/ check_canonical_propagation.sh E.1「原 check_principles_canonical」)。
-  // logic functionally 存在 → 視為 live(同 lib-form 精神),非「拿 example 通用字假綠」。
-  return foldedProvenance().has(name)
+  if (!name.includes('/') && (scriptsByName ??= scriptPathsByName(ROOT)).has(name)) return true
+  // ui-flow-tools = 隨 @qijenchen/storybook-config 出貨的流程畫布工具(ui-flow 技能呼叫);ds-canonical = 規則檔裡寫的 `hooks/lib/x.mjs`
+  return ['scripts', 'packages/design-system/ds-canonical/hooks', 'packages/design-system/ds-canonical', 'packages/storybook-config/ui-flow-tools', '.']
+    .some((dir) => existsSync(join(ROOT, dir, name)))
 }
 
-// 掃 live hooks 的 `原 [path/]<name>.{sh,py}` fold-provenance 註解,建「已 merge 進 dispatcher」index。
-let _foldCache = null
-function foldedProvenance() {
-  if (_foldCache) return _foldCache
-  _foldCache = new Set()
-  const hookDirs = ['packages/design-system/ds-canonical/hooks', 'packages/design-system/ds-canonical/hooks/lib']
-  // 副檔名 optional — fold 註解有寫 `原 check_X.sh` 也有省成 `原 check_X`(eg. principles)。
-  // 抓 base name 後同時 index 帶 .sh / .py 兩種 ref 形式,讓 doc 引用 `check_X.sh` 也命中。
-  const provRe = /原\s+(?:[a-z0-9_]+\/)*((?:check|stop|inject|pre_edit|post_edit|enforce|auto_regen|block)_[a-z0-9_]+?)(?:\.(?:sh|py))?(?=[\s,，。)）]|$)/g
-  for (const d of hookDirs) {
+// 真的存在的 hook 檔名:hook 樹(含 lib/、tests/、retired/)、產品端薄啟動檔,加上出貨給產品的 hook(fork manifest 登記而且檔案在,
+// 判定住 scripts/lib/fork-shipped-hooks.mjs)。manifest 檔在卻讀不出來 = 儀器失效;整份沒有(夾具 repo)= 沒有出貨 hook 可認,只會讓更多名字紅。
+const HOOK_HOMES = ['packages/design-system/ds-canonical/hooks', 'template/ds-product-template/.claude/hooks', 'packages/design-system/ds-canonical/fork/launchers']
+let hookNames = null
+function hookNamesOnDisk() {
+  if (hookNames) return hookNames
+  hookNames = new Set()
+  const collect = (dir) => {
     let ents
-    try { ents = readdirSync(join(ROOT, d), { withFileTypes: true }) } catch { continue }
+    try { ents = readdirSync(join(ROOT, dir), { withFileTypes: true }) } catch { return }
     for (const e of ents) {
-      if (!e.isFile() || !/\.(sh|py)$/.test(e.name)) continue
-      let body
-      try { body = readFileSync(join(ROOT, d, e.name), 'utf8') } catch { continue }
-      for (const m of body.matchAll(provRe)) {
-        _foldCache.add(`${m[1]}.sh`)
-        _foldCache.add(`${m[1]}.py`)
+      if (e.isDirectory()) collect(`${dir}/${e.name}`)
+      else if (/\.(?:sh|py)$/.test(e.name)) {
+        hookNames.add(e.name)
+        // 真樹第一層每一支都要被 HOOK_RE 認得,否則文件寫錯它的名字沒人會紅
+        if (dir === HOOK_HOMES[0] && !e.name.match(HOOK_RE)) instrumentFailures.push(`${dir}/${e.name}:檔名開頭不在 HOOK_RE 的名單裡,文件引用它時沒人查`)
       }
     }
   }
-  return _foldCache
+  for (const home of HOOK_HOMES) collect(home)
+  const shipped = forkShippedHookNames(readForkManifestHooks(ROOT), (p) => existsSync(join(ROOT, p)))
+  if (shipped.problem && existsSync(join(ROOT, FORK_MANIFEST))) instrumentFailures.push(`${shipped.problem} —— 出貨 hook 量不到,不判`)
+  for (const name of shipped.names) hookNames.add(name)
+  return hookNames
 }
 
 // ── 收哪些檔 ──
@@ -163,7 +153,6 @@ function hasAnyFile(dir) {
   })
 }
 
-const instrumentFailures = []
 const files = []
 for (const d of SCAN_DIRS) {
   const before = files.length
@@ -171,6 +160,20 @@ for (const d of SCAN_DIRS) {
   if (files.length === before && hasAnyFile(d)) instrumentFailures.push(`${d}:目錄裡有檔,卻 0 份被收進掃描(收檔的副檔名規則沒對上這個目錄)`)
 }
 for (const f of SCAN_FILES) if (existsSync(join(ROOT, f))) files.push(f)
+// 上面那幾處以外的現行 .md:只查 hook 名(.mjs 在元件文件裡多半是第三方範例)。不跟捷徑;產生檢視、第三方、講過去的 planning / archive 不掃。
+const SKIP_DIR = new Set(['node_modules', '.git', '.claude', '.agents', '.codex', 'generated', 'planning', 'archive', 'dist', 'storybook-static', 'coverage', '.next'])
+const hookOnlyFiles = []
+const scanned = new Set(files)
+function walkMarkdown(dir) {
+  for (const e of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
+    if (SKIP_DIR.has(e.name)) continue
+    const rel = dir === '.' ? e.name : `${dir}/${e.name}`
+    if (e.isDirectory()) walkMarkdown(rel)
+    else if (e.isFile() && e.name.endsWith('.md') && !scanned.has(rel)) hookOnlyFiles.push(rel)
+  }
+}
+walkMarkdown('.')
+hookNamesOnDisk()
 if (files.length === 0) instrumentFailures.push(`${ROOT}:0 份文件被掃到 —— 根目錄或掃描路徑錯了,不是「沒有懸空引用」`)
 
 // ── workflow 裡的路徑相對於「簽出位置」,不是 repo 根(2026-10-14)──
@@ -278,13 +281,14 @@ const bucketA = [] // annotated-retired = disclosed OK
 const seen = new Set()
 let workflowCount = 0
 
-for (const f of files) {
+for (const f of [...files, ...hookOnlyFiles]) {
   let text
   try { text = readFileSync(join(ROOT, f), 'utf8') } catch (error) {
     instrumentFailures.push(`${f}:讀不到(${error.code ?? error.message}),這一份等於沒掃`)
     continue
   }
   const workflow = isWorkflowFile(f)
+  const hookOnly = !scanned.has(f)
   const checkoutPaths = workflow ? workflowCheckoutPaths(f, text) : []
   if (!checkoutPaths) continue
   if (workflow) workflowCount++
@@ -298,7 +302,7 @@ for (const f of files) {
     const foreignUrls = [...full.matchAll(/https?:\/\/[^\s)）」>`]+/g)].map((m) => m[0]).filter((u) => !u.includes('ajenchen/design-system'))
     const foreignBasenames = new Set(foreignUrls.map((u) => u.split(/[?#]/)[0].split('/').pop()))
     const line = foreignUrls.reduce((s, u) => s.split(u).join(' '), full)
-    const refs = [...line.matchAll(HOOK_RE), ...line.matchAll(MJS_RE)].map((m) => m[1]).filter((n) => !foreignBasenames.has(n))
+    const refs = [...line.matchAll(HOOK_RE), ...(hookOnly ? [] : line.matchAll(MJS_RE))].map((m) => m[1]).filter((n) => !foreignBasenames.has(n))
     for (const name of refs) {
       if (BUILD_ARTIFACT.test(name)) continue
       // 註解行是寫給人看的說明,路徑照 repo 根讀;只有指令行(run / shell / env 值)相對於步驟的工作目錄
@@ -311,7 +315,8 @@ for (const f of files) {
       seen.add(key)
       const shown = target === name ? name : `${name}(對到 repo 的 ${target})`
       const entry = { file: f, line: i + 1, name: shown, text: raw.trim().slice(0, 120) }
-      if (ANNOTATED.test(raw)) bucketA.push(entry)
+      // 檔名自己帶 folded / retired 這類字不算寫明,先拿掉檔名再看這一行
+      if (ANNOTATED.test(raw.split(name).join(' '))) bucketA.push(entry)
       else bucketB.push(entry)
     }
   })
@@ -319,7 +324,7 @@ for (const f of files) {
 
 console.log('═══════════════════════════════════════════════════')
 console.log('▶ Infra-ref integrity(dangling hook/script reference scan)')
-console.log(`   Scanned ${files.length} governance docs(其中 workflow ${workflowCount} 支)`)
+console.log(`   Scanned ${files.length} governance docs(其中 workflow ${workflowCount} 支);另 ${hookOnlyFiles.length} 份 .md 只查 hook 名`)
 console.log(`   Bucket A(annotated retired/未實作/folded/不存在 — OK): ${bucketA.length}`)
 console.log(`   Bucket B(dangling LIVE — no annotation, FAIL):   ${bucketB.length}`)
 console.log('═══════════════════════════════════════════════════')

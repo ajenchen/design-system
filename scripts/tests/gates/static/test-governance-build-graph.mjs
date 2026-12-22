@@ -106,7 +106,7 @@ const allIds = (path) => affectedStages(graph, [path]).map((stage) => stage.id).
 // Preserve the focused producer/consumer assertions below; governance-metadata
 // intentionally observes broad repository inputs and is asserted separately.
 const ids = (path) => allIds(path).filter((id) => id !== 'governance-metadata')
-assert.deepEqual(graph.stages.map((stage) => stage.id), ['release-version', 'provider-adapters', 'plugin-aliases', 'harness-authority-bindings', 'fork-template', 'baseline-mirrors', 'product-template-payload', 'governance-metadata', 'backlog', 'control-plane'])
+assert.deepEqual(graph.stages.map((stage) => stage.id), ['release-version', 'provider-adapters', 'plugin-aliases', 'harness-authority-bindings', 'fork-template', 'product-template-payload', 'governance-metadata', 'backlog', 'control-plane'])
 assert.equal(graph.schemaVersion, 5)
 assert.deepEqual(missingForkTemplateExactSources(graph.stages), [])
 assert.deepEqual(validateForkTemplateRuntimeBoundary(graph.stages), { missing: [], forbidden: [], generated: [] })
@@ -439,16 +439,12 @@ const explicitEvidenceControlPlaneSources = {
   'deep-audit-hook-evidence-producer-tests': 'scripts/tests/tools/test-produce-hook-enforced-evidence.mjs',
   'deep-audit-ci-observation-schema': 'scripts/schemas/ci-evidence-observation.schema.json',
   'deep-audit-ci-attestation-schema': 'scripts/schemas/ci-evidence-attestation.schema.json',
-  'deep-audit-model-evidence-plan': 'infra/governance/model-evidence-plan.json',
-  'deep-audit-model-evidence-plan-schema': 'infra/governance/schemas/model-evidence-plan.schema.json',
-  'deep-audit-model-result-schema': 'infra/governance/schemas/model-deep-audit-result.schema.json',
   'model-invocation-profiles': 'infra/governance/providers/model-invocation-profiles.json',
   'model-invocation-profiles-schema': 'infra/governance/schemas/model-invocation-profiles.schema.json',
   'review-capability-registry': 'infra/governance/providers/review-capability-registry.json',
   'review-capability-registry-schema': 'infra/governance/schemas/review-capability-registry.schema.json',
   'review-capability-certifications': 'infra/governance/providers/review-capability-certifications.json',
   'review-capability-certifications-schema': 'infra/governance/schemas/review-capability-certifications.schema.json',
-  'provider-review-capability-certification-proposal-schema': 'infra/governance/schemas/provider-review-capability-certification-proposal.schema.json',
   'review-capability-selection-tests': 'scripts/tests/test-review-capability-selection.mjs',
   'model-release-registry': 'infra/governance/providers/model-release-registry.json',
   'model-release-registry-schema': 'infra/governance/schemas/model-release-registry.schema.json',
@@ -457,8 +453,6 @@ const explicitEvidenceControlPlaneSources = {
   'model-release-registry-library': 'scripts/lib/model-release-registry.mjs',
   'deep-audit-model-evidence-plan-library': 'scripts/lib/model-evidence-plan.mjs',
   'deep-audit-model-api-transport': 'scripts/lib/model-api-transport.mjs',
-  'component-dependency-source-inventory': 'scripts/lib/component-dependency-source-inventory.mjs',
-  'component-claim-inventory': 'scripts/lib/component-claim-inventory.mjs',
   'deep-audit-evidence-schema-parity-tests': 'scripts/tests/test-deep-audit-evidence-schema-parity.mjs',
   'consumer-repository-path-topology-library': 'infra/governance/lib/repository-path-topology.mjs',
   'consumer-repository-path-topology-tests': 'infra/governance/test/repository-path-topology.test.mjs',
@@ -537,9 +531,7 @@ assert.deepEqual(ids('infra/governance/test/reconcile-github.test.mjs'), ['contr
 assert.deepEqual(ids('infra/governance/waivers.json'), ['control-plane'])
 assert.deepEqual(ids('infra/governance/runtime/.gitignore'), ['control-plane'])
 assert.deepEqual(ids('infra/governance/runtime/provider-runtime-conformance.json'), [])
-assert.deepEqual(ids('infra/governance/baseline/visual/curated/button.png'), ['baseline-mirrors', 'control-plane'])
-assert.deepEqual(ids('snapshots-baseline'), ['baseline-mirrors'])
-assert.deepEqual(ids('.claude/snapshots-baseline'), ['baseline-mirrors'])
+assert.deepEqual(ids('infra/governance/baseline/visual/curated/button.png'), ['control-plane'])
 assert.deepEqual(ids('packages/governance/canonical/provider-lifecycle.json'), ['control-plane', 'fork-template', 'release-version'])
 assert.deepEqual(ids('packages/governance/canonical/providers.json'), ['control-plane', 'fork-template', 'plugin-aliases', 'provider-adapters', 'release-version'])
 assert.deepEqual(ids('packages/governance/canonical/schemas/provider-lifecycle.schema.json'), ['control-plane', 'fork-template'])
@@ -623,7 +615,6 @@ for (const releaseTrustSource of [
   'infra/governance/lib/issuer-registry.mjs',
   'infra/governance/privileged-trust-roots.json',
   'infra/governance/schemas/privileged-trust-roots.schema.json',
-  'infra/governance/schemas/privileged-change-authorization.schema.json',
   'scripts/gates/static/verify-privileged-change.mjs',
   'infra/governance/lib/signed-release-tag.mjs',
   '.github/workflows/release.yml',
@@ -636,7 +627,6 @@ for (const releaseTrustSource of [
   'scripts/tools/release-npm-readback.mjs',
   'scripts/tools/release-github-release.mjs',
   'packages/design-system/tools/changes/ledger.mjs',
-  'scripts/tools/release-remote-tag.mjs',
   'scripts/tests/test-release-bom.mjs',
   'scripts/gates/static/audit-workflow-security.mjs',
   'scripts/tests/test-workflow-security.mjs',
@@ -777,14 +767,14 @@ assert.equal(
   'atomic generation must seed generated manifest sources before staged graph validation',
 )
 assert.equal(
-  graphSeedTargets(graph).includes('.claude/snapshots-baseline'),
+  graphSeedTargets(graph).includes('hooks/scripts'),
   true,
   'atomic generation must seed generated protected-root path shapes before staged graph validation',
 )
 assert.deepEqual(ids('governance/generated/control-plane.json'), ['control-plane'])
 assert.deepEqual(ids('governance/control-plane.lock.json'), ['control-plane'])
-assert.deepEqual(ids('scripts/data/governance-build-graph.json'), ['backlog', 'baseline-mirrors', 'control-plane', 'fork-template', 'harness-authority-bindings', 'plugin-aliases', 'product-template-payload', 'provider-adapters', 'release-version'])
-assert.deepEqual(ids('scripts/tests/gates/static/test-governance-build-graph.mjs'), ['backlog', 'baseline-mirrors', 'control-plane', 'fork-template', 'harness-authority-bindings', 'plugin-aliases', 'product-template-payload', 'provider-adapters', 'release-version'])
+assert.deepEqual(ids('scripts/data/governance-build-graph.json'), ['backlog', 'control-plane', 'fork-template', 'harness-authority-bindings', 'plugin-aliases', 'product-template-payload', 'provider-adapters', 'release-version'])
+assert.deepEqual(ids('scripts/tests/gates/static/test-governance-build-graph.mjs'), ['backlog', 'control-plane', 'fork-template', 'harness-authority-bindings', 'plugin-aliases', 'product-template-payload', 'provider-adapters', 'release-version'])
 assert.deepEqual(allIds('packages/governance/node_modules/fixture/index.js'), [])
 assert.deepEqual(allIds('packages/design-system/dist/index.js'), [])
 assert.deepEqual(allIds('scripts/generated/obsolete.mjs'), [])

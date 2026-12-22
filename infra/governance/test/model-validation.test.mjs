@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { doctorRepository } from '../bin/consumerctl.mjs'
 import { FixtureApiClient, reconcileFixtureTestHarness } from '../bin/reconcile-github.mjs'
 import { readJson, validateInventory } from '../lib/common.mjs'
-import { validateCertifications, validateDesiredGithub, validateGovernanceModel, validateProviderRegistry, validateReleaseRings } from '../lib/model-validation.mjs'
+import { validateCertifications, validateDesiredGithub, validateGovernanceModel, validateProviderRegistry, validateReleaseRings, validateWaivers } from '../lib/model-validation.mjs'
 import { compareUtf8Bytes, sha256, stableStringify } from '../lib/common.mjs'
 import {
   prepareClaudeAuthorityRoutingProbe,
@@ -1071,6 +1071,39 @@ test('provider surface and certification identities are unique and known', () =>
   assert.deepEqual(client.calls, [])
 })
 
+test('waiver ledger is judged by its published schema plus the cross-record rules a schema cannot express', () => {
+  const waiver = {
+    id: 'WV-2026-001',
+    scope: { repository: inventory.repositories[0].id, controlType: 'required-check', controlId: 'Verify consumer' },
+    reason: 'The hosted runner image is being replaced this week.',
+    risk: 'low',
+    owner: 'governance-owner',
+    approvedBy: ['governance-owner'],
+    issuedAt: '2026-07-01T00:00:00Z',
+    expiresAt: '2026-08-01T00:00:00Z',
+    status: 'active',
+    compensatingControls: ['manual run of the same check'],
+    evidence: ['run 1'],
+  }
+  const ledger = (...rows) => ({ schemaVersion: 1, waivers: rows })
+  assert.equal(validateWaivers(inventory, ledger(waiver)), true)
+  const rejected = [
+    // 規格檔判的(以前多寫的欄位、打錯的 scope 欄位都會默默放行)
+    [ledger({ ...waiver, note: 'x' }), /waivers schema validation failed: data\/waivers\/0 must NOT have additional properties/],
+    [ledger({ ...waiver, scope: { ...waiver.scope, branch: 'main' } }), /waivers schema validation failed: data\/waivers\/0\/scope must NOT have additional properties/],
+    [ledger({ ...waiver, risk: 'none' }), /waivers schema validation failed: data\/waivers\/0\/risk/],
+    [ledger({ ...waiver, approvedBy: [] }), /waivers schema validation failed: data\/waivers\/0\/approvedBy/],
+    [ledger({ ...waiver, evidence: undefined }), /waivers schema validation failed: data\/waivers\/0 must have required property 'evidence'/],
+    [{ schemaVersion: 1 }, /waivers schema validation failed: data must have required property 'waivers'/],
+    // 規格檔表達不了的
+    [ledger(waiver, waiver), /Duplicate waiver id/],
+    [ledger({ ...waiver, scope: { ...waiver.scope, repository: 'nobody/nothing' } }), /unknown repository/],
+    [ledger({ ...waiver, reason: `short${' '.repeat(30)}` }), /reason must contain at least 20 characters/],
+    [ledger({ ...waiver, expiresAt: waiver.issuedAt }), /expiresAt must be after issuedAt/],
+  ]
+  for (const [value, expected] of rejected) assert.throws(() => validateWaivers(inventory, value), expected)
+})
+
 test('future providers are registry-driven, while unknown and unregistered aliases fail closed', () => {
   const schema = readJson(resolve(dirname(fileURLToPath(import.meta.url)), '../schemas/provider-surface-certification.schema.json'))
   assert.equal(schema.$defs.certification.properties.provider.enum, undefined)
@@ -1238,7 +1271,7 @@ test('consumer doctor validates all control-plane ledgers before inspecting a ch
     { name: 'inventory', inventory: readJson(resolve(FIXTURES, 'inventory-unknown-requirement.json')), expected: /Unknown surface requirement/ },
     { name: 'desired', desired: { ...desired, schemaVersion: 2 }, expected: /Desired GitHub schemaVersion/ },
     { name: 'rings', rings: { ...rings, schemaVersion: 1 }, expected: /Release rings schemaVersion|rings schema validation failed/ },
-    { name: 'waivers', waivers: { schemaVersion: 2, waivers: [] }, expected: /Waiver ledger schemaVersion/ },
+    { name: 'waivers', waivers: { schemaVersion: 2, waivers: [] }, expected: /waivers schema validation failed: data\/schemaVersion/ },
   ]
   for (const invalid of invalidCases) {
     assert.throws(

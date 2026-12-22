@@ -225,7 +225,7 @@ const form = useFormValidation({
 
 ### Loading canonical(composite 元件 opacity pattern)
 
-Rating 是**複合 element**(多顆星共同組成評分值),loading 走 **composite 整塊 dim** 策略(對齊 FileUpload / Sidebar menu row),**不**套 skeleton 替換星星:
+Rating 是**複合 element**(多顆星共同組成評分值),loading 走 **composite 整塊 dim** 策略,**不**套 skeleton 替換星星:
 - **為什麼不 skeleton**:星星數是 schema(`max=5`)不是 data,loading 中消失變成「動態結構」,使用者誤以為星星數本身在變
 - **為什麼不 spinner**:會與 readOnly 圖示混淆;loading 是**暫時性等待**不是「純展示」
 - 唯讀精簡版 loading 同樣整塊淡化 + `aria-busy`

@@ -33,8 +33,6 @@
         "provider-role-surface-policy-schema",
         "provider-role-surface-policy-library",
         "provider-surface-certifications",
-        "external-surface-import-receipt-schema",
-        "external-runtime-certification-proposal-schema",
         "consumer-upgrade-protocol",
         "consumer-upgrade-protocol-schema",
         "consumer-upgrade-protocol-library",

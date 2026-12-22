@@ -364,9 +364,9 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 **禁止**:AppShell.Main 強制 padding(會跟內部 DataTable / naked list 衝突 + 違反規則 1B「純 layout primitive 無邊界 → 父層管」)。
 
 **Consumer examples**(per codex Layer B 建議補):
-- Page header(`<DashboardHeader>` 類自帶 `px-loose` chrome)→ 直接 mount(規則 1A)
+- 產品自己的頁首(自帶 `px-loose`)→ 直接 mount(規則 1A)
 - Card / Panel(自帶 border + bg)→ wrap consumer 自加 `px-loose` 父層(規則 1B)
-- DataTable(naked structure)→ consumer wrap `<div className="px-[var(--layout-space-loose)]">` 父層管(規則 1B)
+- DataTable(自己不留左右內距)→ consumer wrap `<div className="px-[var(--layout-space-loose)]">` 父層管(規則 1B)
 - naked list(`.map()` 不包 wrapper)→ 每 item 自帶 `px-loose`(規則 1C)
 
 **Scroll ownership**(per Atlassian Layout 慣例 <https://atlassian.design/components/navigation-system>):

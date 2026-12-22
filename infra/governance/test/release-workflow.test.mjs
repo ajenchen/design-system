@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { RELEASE_SOURCE_PREFIX } from '../../../scripts/tools/release-source-coverage.mjs'
 import { createHash } from 'node:crypto'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -50,7 +51,6 @@ import {
   matchesConsumerPullRequest,
   selectPublishRun,
   automationBranchNamespace,
-  RELEASE_SOURCE_PREFIX,
   dispatchBaselineRunId,
   isRunDispatchedAfter,
   readLatestRun,

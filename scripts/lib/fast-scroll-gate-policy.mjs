@@ -541,7 +541,6 @@ export const CHECKERBOARD_FLOOR = 15
  */
 export const AA_SUFFIX = '~aa'
 export const AA_NOISE_SHARE = 0.5
-export const AA_CLEAN_LOG = AA_NOISE_SHARE * Math.log(BLANK_RATIO_LIMIT)
 
 /**
  * A/A 這一對的偏差與乾淨判定。`refVals` / `aaVals` = 同一份建置兩個獨立伺服器的各趟值。

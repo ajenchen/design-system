@@ -21,6 +21,7 @@ import {
   validateRuntimeEvidenceProfileBinding,
   validateRuntimeEvidenceFreshness,
   verifyRuntimeEvidenceAttestation,
+  versionMatches,
 } from './provider-runtime-conformance.mjs'
 import { loadIssuerRegistry } from './issuer-registry.mjs'
 import {
@@ -258,12 +259,6 @@ function safeEvidencePath(repoRoot, reference, artifactSha256) {
   }
   invariant(lstatSync(path).isFile(), `Runtime certification evidence is not a regular file: ${reference}`)
   return path
-}
-
-function versionMatches(observed, expected) {
-  if (typeof observed !== 'string' || typeof expected !== 'string') return false
-  const versions = observed.match(/\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/g) ?? []
-  return versions.includes(expected)
 }
 
 const TARGET_AXES = Object.freeze(['operatingSystem', 'platform', 'arch', 'executionEnvironment', 'distributionVersion', 'pathClass'])

@@ -464,7 +464,7 @@ CommandInput.displayName = CommandPrimitive.Input.displayName
  * `cmdk-list-sizer` ResizeObserver 只量 offsetHeight 設 CSS var `--cmdk-list-height`
  * (純測量,非 scroll logic),wrap 不影響。
  *
- * 跨 DS 一致:DataTable / Sheet / Sidebar / DropdownMenu / Command 皆走 ScrollArea。
+ * 跨 DS 一致:Sheet / Sidebar / DropdownMenu / Command 皆走 ScrollArea(DataTable 例外,見 scroll-area.spec.md「何時用」)。
  */
 interface CommandListProps extends React.ComponentPropsWithoutRef<typeof CommandPrimitive.List> {
   /**

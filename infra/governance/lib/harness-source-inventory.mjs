@@ -22,7 +22,7 @@ import {
   isGateMetaLaneCommand,
   validateGateMetaLanes,
 } from '../../../scripts/lib/gate-meta-test-inventory.mjs'
-import { compareUtf8Bytes } from './common.mjs'
+import { compareUtf8Bytes, invariant } from './common.mjs'
 
 const GOVERNANCE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const DEFAULT_HARNESS_SOURCE_REPO_ROOT = resolve(GOVERNANCE_ROOT, '../..')
@@ -75,10 +75,6 @@ const REVIEWED_ENTRYPOINT_COMPILER_OPTIONS = Object.freeze({
 })
 const reviewedEntrypointSafetyCache = new Map()
 const fatalUtf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false })
-
-function invariant(condition, message) {
-  if (!condition) throw new Error(message)
-}
 
 function exactKeys(value, expected, label) {
   invariant(value && typeof value === 'object' && !Array.isArray(value), `${label} must be an object`)

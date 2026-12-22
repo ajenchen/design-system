@@ -24,12 +24,13 @@
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { classifyRedSurfaces, RED_SURFACES } from '../../../gates/static/audit-gate-meta-test-coverage.mjs'
 import { selftestScriptInvocations, workflowRunText, workflowTriggers } from '../../../lib/workflow-invocation-surface.mjs'
+import { workflowTriggers as textTriggers } from '../../../lib/script-placement.mjs'
 
 const ROOT = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../..'))
 const AUDIT = 'scripts/gates/static/audit-gate-meta-test-coverage.mjs'
@@ -60,6 +61,12 @@ assert.deepEqual(workflowTriggers('on: pull_request\njobs: {}\n'), ['pull_reques
 assert.deepEqual(workflowTriggers('on: [push, schedule]\njobs: {}\n'), ['push', 'schedule'])
 assert.deepEqual(workflowTriggers(workflow('x', 'schedule:\n    - cron: "0 3 * * *"')), ['schedule'])
 assert.throws(() => workflowTriggers('jobs: {}\n'), /沒有 on:/)
+// script-placement 有一份不靠 YAML 解析器的讀法(沒裝套件時也要能判),讀不懂時回空清單、不丟錯。
+// 兩份對每一支真的 workflow 必須讀出同一組觸發,否則那一份默默少讀一種不會有人知道。
+for (const file of readdirSync(join(ROOT, '.github/workflows')).filter((name) => /\.ya?ml$/.test(name))) {
+  const source = readFileSync(join(ROOT, '.github/workflows', file), 'utf8')
+  assert.deepEqual(textTriggers(source).sort(), workflowTriggers(source).sort(), `${file}:兩份觸發讀法不一致`)
+}
 ok('workflow 只認 step 的 run(name / env 不算、折行還原、註解剔除);觸發事件三種寫法都讀得到,沒寫 = 例外')
 
 const surface = (scripts = [], selftests = []) => ({ scripts: new Set(scripts), selftests: new Set(selftests) })

@@ -177,7 +177,7 @@ Switch 可透過 `label` / `description` props 內部直接渲染一整列設定
 
 自帶標題的設定列視覺上等同於 horizontal `<DescriptionItem>`(label 左 / value 右 `justify-between`)——同一個心智模型:**label 描述、trailing slot 呈現狀態**(value 或 toggle)。
 
-**同一畫面多個 horizontal Switch Field → 必搭配 `FieldGroup labelWidth={...}`**:否則每個 label 會被內容撐到不同寬度,Switch 左邊緣不對齊,整排參差不齊(只發生在開關跟其他輸入框混在同一張水平表單時;設定頁的開關用上面的自帶標題寫法,不包 Field)。見 `../Field/field-group.spec.md`「FieldGroup labelWidth cascade」。
+**同一畫面多個 horizontal Switch Field → 必搭配 `FieldGroup labelWidth={...}`**:否則每個 label 會被內容撐到不同寬度,Switch 左邊緣不對齊,整排參差不齊(只發生在開關跟其他輸入框混在同一張水平表單時;設定頁的開關用上面的自帶標題寫法,不包 Field)。見 `../Field/field-group.spec.md`「FieldGroup `labelWidth` cascade」。
 
 ### 對齊情境:Settings list vs Form edit(2026-04-20)
 

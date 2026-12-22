@@ -266,9 +266,6 @@ function deriveRowGeometry(t) {
   heights['body-caption'] = t.bodySize * t.body + t.gap.reading + t.captionSize * t.compact
   return { avatars: out, heights }
 }
-export function deriveBlockAvatarTable(t) {
-  return deriveRowGeometry(t).avatars
-}
 /** 判定(純函式):讀 token 與程式表,重算後逐格比;讀不到 = 儀器失效 */
 export function judgeAvatarTable(readText) {
   const problems = []

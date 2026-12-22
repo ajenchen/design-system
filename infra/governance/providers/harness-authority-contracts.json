@@ -1225,9 +1225,6 @@
         "provider-review-binding-library",
         "provider-compatibility-matrix",
         "provider-surface-certifications",
-        "deep-audit-model-evidence-plan",
-        "deep-audit-model-evidence-plan-schema",
-        "deep-audit-model-result-schema",
         "model-invocation-profiles",
         "model-invocation-profiles-schema",
         "review-capability-registry",
@@ -1239,8 +1236,6 @@
         "model-release-documentation-assertion-schema",
         "deep-audit-evidence-contract",
         "deep-audit-model-evidence-plan-library",
-        "component-dependency-source-inventory",
-        "component-claim-inventory",
         "model-release-registry-library",
         "exact-independent-review-skill",
         "exact-deep-audit-skill",
@@ -1311,13 +1306,8 @@
           "kind": "proves",
           "text": "The model-broker execution layer retired 2026-08-04: judgment and A1b model envelopes fail closed outright, broker or managed receipts are permanently rejected, and the waived self-review route (recorded waiver, self-attested coverage, visible unverifiedModelCoverage) is the only review path a deep-audit run can carry.",
           "sourceIds": [
-            "deep-audit-model-evidence-plan",
-            "deep-audit-model-evidence-plan-schema",
-            "deep-audit-model-result-schema",
             "deep-audit-evidence-contract",
-            "deep-audit-model-evidence-plan-library",
-            "component-dependency-source-inventory",
-            "component-claim-inventory"
+            "deep-audit-model-evidence-plan-library"
           ],
           "executionOwners": [
             {
@@ -1879,9 +1869,6 @@
         "issuer-registry",
         "visual-baseline-review-policy",
         "provider-surface-certifications-schema",
-        "external-surface-import-receipt-schema",
-        "external-runtime-certification-proposal-schema",
-        "provider-review-capability-certification-proposal-schema",
         "provider-role-surface-policy-schema",
         "consumer-bootstrap-managed-repos-schema",
         "issuer-registry-schema",
@@ -1955,7 +1942,6 @@
             "model-invocation-profiles",
             "provider-runtime-conformance-profile",
             "provider-surface-certifications-schema",
-            "external-surface-import-receipt-schema",
             "exact-runtime-conformance-evidence-schema",
             "provider-runtime-conformance-profile-schema",
             "exact-external-surface-evidence-schema"
@@ -1993,8 +1979,6 @@
             "exact-runtime-certification-library",
             "exact-runtime-promotion-cli",
             "issuer-registry",
-            "external-runtime-certification-proposal-schema",
-            "provider-review-capability-certification-proposal-schema",
             "issuer-registry-schema"
           ],
           "executionOwners": [

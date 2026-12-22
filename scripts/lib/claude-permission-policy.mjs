@@ -385,4 +385,3 @@ export function assertClaudePermissionMaterialization(value, policy, {
   return true
 }
 
-export const assertClaudeGovernanceSettingsMaterialization = assertClaudePermissionMaterialization

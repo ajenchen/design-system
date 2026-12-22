@@ -58,7 +58,7 @@ for (const [label, referenceValue, tagObjectValue, pattern] of [
   ['wrong tag name', reference, { ...tagObject, tag: 'v9.9.9' }, /tag name mismatch/],
   ['nested tag target', reference, { ...tagObject, object: { type: 'tag', sha: commit } }, /directly target a commit/],
   // 預設 requireSignature=true 維持 fail-closed(高保證 finalizer 消費);
-  // ordinary 入口(release-remote-tag)顯式 requireSignature:false。
+  // ordinary 入口顯式 requireSignature:false。
   ['unsigned tag (default strict)', reference, { ...tagObject, verification: { verified: false, reason: 'unsigned', signature: null, payload: null, verified_at: null } }, /not acceptable for release.*unsigned/],
   ['bad signature', reference, { ...tagObject, verification: { ...tagObject.verification, verified: false, reason: 'invalid' } }, /not acceptable for release.*invalid/],
   ['unknown key', reference, { ...tagObject, verification: { ...tagObject.verification, verified: false, reason: 'unknown_key' } }, /not acceptable for release.*unknown_key/],

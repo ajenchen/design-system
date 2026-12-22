@@ -230,6 +230,8 @@ Variant 控制**視覺強調等級**（visual weight），不決定語意意圖�
 | `secondary` + `danger` | 有警示意圖，但點下去**還可以反悔**——後面還有一層確認 |
 | `text` + `danger` | 低強調的危險操作——工具列刪除 icon（有後續確認）|
 
+**不加 `danger` 的兩個位置**(點下去先開確認框,紅色留給確認框最後那一顆):批次操作列(`../BulkActionBar/bulk-action-bar.spec.md`「Slot」)、清單與表格列尾的刪除圖示(每一列都有一顆,加了整欄都紅)【AI 推導:照現況寫下】。
+
 ---
 
 ## 常見配對模式
@@ -391,6 +393,7 @@ icon-only 不是獨立尺寸——加上 `iconOnly` prop 讓任何尺寸變正�
 
 - Dialog / Sheet / Popover / Alert **chrome corner close X** → `<Button iconOnly dismiss />`(action group region;corner 左側可並排 refresh / share + Separator)
 - Toast / Coachmark corner close X → 同上
+- BulkActionBar 最左的 ✕(清除選取 = 整條列收起)→ `<Button iconOnly dismiss size="md" />`(`../BulkActionBar/bulk-action-bar.spec.md`「Slot」)
 - FileItem / DataTable **row delete(Trash icon)**→ 一律 Button xs,**不套 dismiss**
 - Tag dismiss X / Input clear X → Inline Action(host chrome padding 內,不是 Button)
 
@@ -416,7 +419,7 @@ Button 在 `<Field>` 裡、沒有框(`text` / `link`)且不是只有圖示時另
 
 ### dismiss 的禁止事項
 
-- ❌ Trash / Delete / Clear 套 `dismiss` prop — 語意誤用;destructive/clear 本身有明確語意,弱化會混淆
+- ❌ Trash / Delete / Clear(清空欄位值)套 `dismiss` prop — 語意誤用;destructive/clear 本身有明確語意,弱化會混淆
 - ❌ Dismiss Button 帶 label(「關閉」/ Close)— 雙重 affordance 違反本質
 - ❌ Dismiss Button 用 `variant="primary/secondary/tertiary"` — `dismiss` prop 內部強制 text,傳其他 variant 無效
 - ❌ X close 用 Inline Action 在 chrome corner — corner 屬 action group region(多 action 排列 + Separator),必 Button

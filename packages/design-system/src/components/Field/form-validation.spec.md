@@ -128,7 +128,7 @@ const form = useFormValidation({
 
 Ant Design 預設 `validateTrigger` 是 `'onChange'`([form/index.en-US.md#L91](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/form/index.en-US.md#L91))對使用者 aggressive — 才打「user@」就跳「invalid email」碎念,reader 思路被打斷。Carbon 指引在離開欄位時才驗(「should happen as soon as the field loses focus」,[forms pattern](https://www.carbondesignsystem.com/building-blocks/core/patterns/forms)),讓使用者「先表達完意圖再評斷」。
 
-捨棄 onChange 即時驗證的代價是「打錯看不到反饋」(打到第 3 位才發現密碼太短)——本 spec 規範 default 行為(blur + submit);DS 目前無 onChange hint API。
+捨棄 onChange 即時驗證的代價是「打錯看不到反饋」(打到第 3 位才發現密碼太短)——本 spec 規範 default 行為(blur + submit);邊打邊看得到的只有字數計數(`./field-controls.spec.md`「字數計數」,是提示、不是錯誤),其他格式沒有 onChange 提示。
 
 **(2) Edit 清 error + blur 重驗(已出錯後),非 onChange 重驗**
 
@@ -165,7 +165,7 @@ Form validation 的 ARIA / 鍵盤行為(對齊 WCAG 3.3.1 Error Identification +
 - **Submit error scroll**:submit 失敗後,focus 自動 jump 到被送出那張表單的第一個 invalid field(`field.focus()` + `scrollIntoView({block: 'center'})`;定位得到哪些控件見「v1 邊界」(b))
 - **Error 宣告**:`<FieldError>` 為 `role="alert"`(隱含 `aria-live="assertive"`,`field.tsx` `FieldError`)——error 文字一出現即由 SR 宣讀;children 有值才渲染(children-gated,非讀 Field.invalid)。錯誤**不**另設 `aria-live="polite"` 容器(送出成功的 polite 宣告由 `<Toaster />` 的朗讀區承擔,見下一條),跨欄位 / async error 亦透過對應 field 的 `<FieldError>` 呈現
 - **Submit 成功宣告**(WCAG 4.1.3 Status Messages):**送出成功 → Toast**(user 2026-10-01 逐字:「以上噎一律處理到完美，然後送出成功跳提示」;待辦總帳 N64 已決)。在 onSubmit 的成功路徑呼叫 `toast({ variant, title })`(`../Toast/toast.spec.md`「何時用」:操作結果短暫回饋;`variant` 依 `../Toast/toast.spec.md` 檔頭 `variants` 各項的 `when` 選 —— Toast variant 怎麼選只住那裡,本段不重述、不寫死;不帶 `action` → 預設 4000ms(toast.spec.md「API」`duration`),不另傳 duration;業務驗證回傳錯誤或 onSubmit 拋錯時不跳),讀屏由 `<Toaster />` 的 polite 朗讀區宣讀(toast.spec.md「DS 自帶完整 announcer」:consumer 不應另建 live region),表單內**不**自建 `role="status"`。文案用 toast.spec 範例的「名詞 + 已 + 動詞」句型(「專案設定已儲存」「專案已建立」「評分已送出」;Polaris "noun + verb",<https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris.shopify.com/content/components/internal-only/toast.mdx#L81-L88>;Carbon success notification "Confirm a task was completed as expected",<https://github.com/carbon-design-system/carbon-website/blob/5e9cd1da43c32d3d3b991dc947b427f674da61a8/src/pages/components/notification/usage.mdx#L169>)。範例 `field.stories.tsx` UpdateProjectSettingsForm / CreateProjectForm、`../Rating/rating.stories.tsx`「包在 Field 內」,以及放在浮層裡、送出成功就關閉的四則:`../Dialog/dialog.stories.tsx`「表單」(「專案已建立」)、`../Sheet/sheet.stories.tsx`「建立新專案」(「專案已建立」)/「編輯成員詳情」(「成員資料已儲存」)、`../AgentPanel/agent-panel.stories.tsx` 網址註冊表的任務對話框(「任務已儲存」/「任務已建立」)(每個 story root 掛一個 `<Toaster />`,toast.spec.md 允許)。**送出成功就關閉的浮層表單**:先 `toast()` 再關;建立表單每次**打開**那一刻 `reset()` 回到空白、更新表單打開時 `reset()` 回到最後存下的值(AI 推導:關閉當下不清,收起動畫期間欄位不會先閃掉;修前送出後再打開,上一次打的字還在)。hook 本身不加 toast 選項:表單層對回饋零耦合,文案屬於 consumer。
-- **Required indicator**:label 的 `*` 為純視覺、對讀屏隱藏(`aria-hidden="true"`,`field.tsx` `FieldLabel` 的星號);required 語意由內部輸入控件的 `aria-required`(`input.tsx`)承擔,避免讀屏讀出「asterisk」語義不清
+- **Required indicator**:label 的 `*` 為純視覺、對讀屏隱藏(`aria-hidden="true"`,`field.tsx` `FieldLabel` 的星號);required 語意由內部輸入控件的 `aria-required`(`input.tsx`)承擔(角色不准用的例外見 `./field.spec.md`「產品自己寫的控件怎麼接 aria-*」),避免讀屏讀出「asterisk」語義不清
 - **Color-only error 警告**:error border 紅色之外必有文字訊息(WCAG 1.4.1 不僅靠顏色)— 由 `<FieldError>` 文字承擔;DS **不**在 input 內放 error 狀態 icon(見 `field-controls.spec.md`「禁止事項」)
 
 **空值 / Loading(明文 N/A)**:本 spec 是跨 Field 控件的驗證時機原則(非 UI 元件)——空值渲染與 loading 狀態分屬各控件 spec(SSOT → `field-controls.spec.md`「null / undefined 值」+「Loading state」段)。
@@ -181,6 +181,7 @@ Form validation 的 ARIA / 鍵盤行為(對齊 WCAG 3.3.1 Error Identification +
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `agent-panel.spec.md`
+- `calendar-parts.spec.md`
 - `calendar.spec.md`
 - `checkbox.spec.md`
 - `combobox.spec.md`

@@ -16,9 +16,9 @@
 
 import { CANONICAL_NPM_REGISTRY, DECLARED_UNMEASURED_MARKER, replaceRegistryHost } from './npm-registry-mirror.mjs'
 import { compareReleaseVersions, withdrawnRelease } from './consumer-control-plane-policy.mjs'
+import { PLAYWRIGHT_BROWSER_NOTICE_CODE } from './playwright-runtime.mjs'
 
-// BL-021(另一包)會在 scripts/lib/playwright-runtime.mjs 匯出同名常數;整合時改成 import,這裡不另定義第二份。
-export const PLAYWRIGHT_BROWSER_NOTICE_CODE = 'GOV-PLAYWRIGHT-NOTICE'
+export { PLAYWRIGHT_BROWSER_NOTICE_CODE }
 export const DEFAULT_CI_WORKFLOW = '.github/workflows/audit.yml'
 /** 地端 GitLab 的 CI 設定(BL-576 第 5 點;範本根目錄,只呼叫 npm run verify:consumer)。 */
 export const GITLAB_CI_FILE = '.gitlab-ci.yml'

@@ -361,7 +361,7 @@ Consumer 自行組合。兩種 mode 都用 **Button iconOnly `size="xs"`**(24 �
 
 **FileUpload 內建清單也走這個插槽**:`FileUpload` 的 `fileActions(file)`(產品自己的預覽 / 下載 / 複製連結)與移除鈕一起放進這裡,產品動作在前、移除鈕在最尾端,不另畫一份列尾(`../FileUpload/file-upload.spec.md`「檔案列的產品動作」)。
 
-**Trash/Delete 不是 dismiss 語意**:`dismiss` 嚴格保留給「X close overlay session」(Dialog / Sheet / Popover / Alert close X)。Row 的 Trash/Delete 語意是 `onRemove`(從集合移除一個 item,見 `ds-canonical/rules/ui-development.md`「元件 Props 命名」「onRemove」),**不套 Button `dismiss` prop**:用一般的 Button `variant="text"`,顏色照 Button 規格(`../Button/button.spec.md`),這裡不轉述(兩 mode 同)。
+**Trash/Delete 不是 dismiss 語意**(`../Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」):Row 的 Trash/Delete 語意是 `onRemove`(從集合移除一個 item,見 `ds-canonical/rules/ui-development.md`「元件 Props 命名」「onRemove」),**不套 Button `dismiss` prop**:用一般的 Button `variant="text"`,顏色照 Button 規格(`../Button/button.spec.md`),這裡不轉述(兩 mode 同)。
 
 
 

@@ -57,7 +57,7 @@
 
 - Button、Input、Select、Checkbox、Tag
 - 不浮起來的容器(頁面上的卡片、內嵌通知;DS 不提供 Card 元件,有框區塊由消費者自組,見 `../../patterns/header-canonical/header-canonical.spec.md`「何時不用」)
-- 表格格子
+- 表格的外框、可排序表頭的點擊區(格子本身是直角)
 - Tooltip(雖然帶浮層陰影,圓角跟一般元件同一檔;`../elevation/elevation.spec.md`「浮層共用樣式」寫明這個例外)
 - 浮起來的單一元素:拖影(TreeView / DataTable / 看板範例共用 `../../lib/drag-visual.ts` `dragGhostClass`)、圖表提示(`../../components/Chart/chart.tsx`)、跳過連結(`../../components/AppShell/app-shell-skip-link.tsx`)。它們帶浮層陰影、底色照浮層配對用 `bg-surface-raised`,但不是裝別的元件的外殼,圓角跟一般元件同一檔(2026-12-11 前 TreeView 拖影寫 8px,BL-380 L-03)
 

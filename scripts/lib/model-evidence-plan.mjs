@@ -9,12 +9,7 @@ import {
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
-import {
-  digestInventorySelection,
-  sha256,
-  stableStringify,
-} from './deep-audit-evidence-contract.mjs'
-import { buildComponentClaimReceipt } from './component-claim-inventory.mjs'
+import { sha256, stableStringify } from './deep-audit-evidence-contract.mjs'
 // model-api-transport survives the 2026-08-04 broker retirement as a PURE
 // CONTRACT module (no I/O, no model invocation): it validates the live
 // invocation-profile registry and the response-substitution fail-closed rules.
@@ -41,9 +36,7 @@ export {
 
 const SCRIPT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_ROOT = resolve(SCRIPT_ROOT, '..')
-export const DEFAULT_MODEL_EVIDENCE_PLAN = 'infra/governance/model-evidence-plan.json'
 export const DEFAULT_MODEL_INVOCATION_PROFILES = 'infra/governance/providers/model-invocation-profiles.json'
-export const DEFAULT_MODEL_RESULT_SCHEMA = 'infra/governance/schemas/model-deep-audit-result.schema.json'
 const PLACEHOLDER = /^\{(?:model|resultSchemaJson|sessionId|emptyMcpConfig|resultSchemaPath|resultOutputPath|snapshotRoot)\}$/
 const EXTERNAL_ENTITLEMENT_PLACEHOLDER =
   /^\{(?:model|effort|emptyTools|resultSchemaJson|systemPrompt|emptyMcpConfig)\}$/
@@ -256,40 +249,6 @@ function validateSchema(root, value, schemaPath, label) {
   if (!validate(value)) fail(`${label} schema validation failed:${new Ajv2020().errorsText(validate.errors)}`)
 }
 
-function matrixJudgmentDimensions(root, path) {
-  const source = readFileSync(repositoryFile(root, path, 'audit coverage matrix'), 'utf8')
-  const records = []
-  for (const line of source.split(/\r?\n/)) {
-    const match = line.match(/^\s*(\d+):\s*\{\s*tier:\s*'([^']+)',\s*mechanism:\s*(.+?)\s*\},?\s*$/)
-    if (!match) continue
-    const literal = match[3].match(/^'((?:\\.|[^'])*)'$/)
-    records.push({ dim: Number(match[1]), tier: match[2], mechanism: literal ? literal[1].replaceAll("\\'", "'") : match[3] })
-  }
-  if (records.length !== 91 || records.some((record, index) => record.dim !== index + 1)) fail('audit matrix must enumerate dimensions 1..91 exactly once')
-  return records.filter((record) => record.tier === 'PURE-JUDGMENT')
-}
-
-export function loadModelEvidencePlan({ repoRoot = DEFAULT_ROOT, planPath = DEFAULT_MODEL_EVIDENCE_PLAN } = {}) {
-  const root = realpathSync(resolve(repoRoot))
-  const read = readJson(root, planPath, 'model evidence plan')
-  validateSchema(root, read.value, 'infra/governance/schemas/model-evidence-plan.schema.json', 'model evidence plan')
-  const plan = read.value
-  exactKeys(plan, ['$schema', 'schemaVersion', 'evidenceKind', 'matrixSource', 'judgment', 'componentA1b', 'reviewGraph', 'promptContract'], 'model evidence plan')
-  const matrix = matrixJudgmentDimensions(root, plan.matrixSource)
-  const expected = matrix.map(({ dim }) => ({ dim, ruleId: `DS-DIM-${String(dim).padStart(3, '0')}` }))
-  if (stableStringify(plan.judgment.dimensions) !== stableStringify(expected)) {
-    fail(`judgment plan must exactly enumerate all PURE-JUDGMENT dimensions:${expected.map((item) => item.dim).join(',')}`)
-  }
-  return {
-    root,
-    path: repositoryFile(root, planPath, 'model evidence plan'),
-    plan,
-    planDigest: sha256(read.bytes),
-    judgmentDimensions: matrix,
-    judgmentByDimension: new Map(matrix.map((record) => [record.dim, record])),
-  }
-}
-
 export function loadModelInvocationProfiles({ repoRoot = DEFAULT_ROOT, profilePath = DEFAULT_MODEL_INVOCATION_PROFILES } = {}) {
   const root = realpathSync(resolve(repoRoot))
   const releaseState = loadModelReleaseRegistry({ repoRoot: root })
@@ -412,37 +371,6 @@ export function loadModelInvocationProfiles({ repoRoot = DEFAULT_ROOT, profilePa
     brokerProfileDigest: sha256(stableStringify(registry.profiles)),
     releaseState,
   }
-}
-
-export function validateExplicitModel(value) {
-  if (typeof value !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(value) || !/\d/.test(value)
-    || /(?:^|[._:-])(?:latest|default|auto|model|placeholder)(?:$|[._:-])/i.test(value)) {
-    fail('model must be an explicit immutable identifier without an alias or placeholder token')
-  }
-  return value
-}
-
-export function expandJudgmentCoverage(manifest) {
-  const rubric = new Set(manifest.rubricPaths)
-  const inventoryPaths = manifest.inventory
-    .filter((row) => row.kind !== 'missing' && (row.path.startsWith('packages/design-system/') || rubric.has(row.path)))
-    .map((row) => row.path)
-    .sort()
-  if (inventoryPaths.length === 0) fail('judgment coverage is empty')
-  return { inventoryPaths, inventoryDigest: digestInventorySelection(manifest, inventoryPaths), filesScanned: inventoryPaths.length }
-}
-
-export function expandComponentA1bCoverage(manifest, component) {
-  const record = manifest.components.find((item) => item.name === component)
-  if (!record) fail(`component is absent from active manifest:${component}`)
-  return { inventoryPaths: record.paths, inventoryDigest: record.digest, filesScanned: record.paths.length }
-}
-
-export function renderInvocationArguments(profile, values, forbiddenArguments) {
-  const args = profile.arguments.map((token) => PLACEHOLDER.test(token) ? values[token.slice(1, -1)] : token)
-  if (args.some((token) => typeof token !== 'string' || !token || /[\0\r\n]/.test(token))) fail('rendered invocation arguments are incomplete or unsafe')
-  if (args.some((token) => forbiddenArguments.includes(token))) fail('rendered invocation contains a forbidden argument')
-  return args
 }
 
 function externalEntitlementAuthDigest(adapter, authReadback) {
@@ -602,82 +530,6 @@ function externalBatchSystemPrompt(request) {
     memberInstructionSetDigest: sha256(stableStringify(memberInstructions)),
     instruction:
       'Evaluate every ordered member exactly once using only its canonical member instructions and the content-addressed request evidence. Return only the exact batch result schema.',
-  })
-}
-
-export function readExternalEntitlementRuntimePreflight({
-  profile,
-  repoRoot = DEFAULT_ROOT,
-  environment,
-  workingDirectory,
-  runtimeTarget,
-  forbiddenArguments = [],
-} = {}) {
-  const adapter = validateExternalEntitlementDeploymentAdapter(profile, {
-    forbiddenArguments,
-  })
-  const runtimeAuthority = externalRuntimeAuthorityProjection(
-    verifyProviderCliRuntimeForCertification({
-      rootPath: repoRoot,
-      executable: adapter.executable,
-    }),
-  )
-  const target = externalRuntimeTarget(runtimeTarget)
-  if (typeof workingDirectory !== 'string' || !isAbsolute(workingDirectory)
-    || !environment || typeof environment !== 'object'
-    || Array.isArray(environment)) {
-    fail('external entitlement runtime preflight requires exact isolation and environment inputs')
-  }
-  const isolatedRoot = realpathSync(workingDirectory)
-  const repositoryRoot = realpathSync(repoRoot)
-  const info = lstatSync(isolatedRoot)
-  if (!info.isDirectory() || info.isSymbolicLink()
-    || (info.mode & 0o077) !== 0
-    || readdirSync(isolatedRoot).length !== 0
-    || isolatedRoot === repositoryRoot
-    || isolatedRoot.startsWith(`${repositoryRoot}${sep}`)
-    || target.pathClass !== pathClassForAbsolutePath(repositoryRoot)) {
-    fail('external entitlement runtime preflight isolation/target binding is invalid')
-  }
-  const invocationPlan = {
-    command: runtimeAuthority.command,
-    runtimeExecutableAuthority: runtimeAuthority,
-    timeoutSeconds: adapter.timeoutSeconds,
-  }
-  const authText = exactExternalReadback({
-    invocationPlan,
-    adapter,
-    environment,
-    workingDirectory: isolatedRoot,
-    args: adapter.authStatusArguments,
-    label: 'authentication',
-  })
-  let authReadback
-  try { authReadback = JSON.parse(authText) } catch {
-    fail('external entitlement authentication readback is invalid JSON')
-  }
-  const authReadbackDigest = externalEntitlementAuthDigest(adapter, authReadback)
-  const versionText = exactExternalReadback({
-    invocationPlan,
-    adapter,
-    environment,
-    workingDirectory: isolatedRoot,
-    args: adapter.versionArguments,
-    label: 'version',
-  })
-  const escapedVersion = target.distributionVersion
-    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  if (!new RegExp(`(?:^|[^0-9A-Za-z.-])${escapedVersion}(?:$|[^0-9A-Za-z.-])`)
-    .test(versionText)) {
-    fail('external entitlement executable version differs from the exact certified runtime target')
-  }
-  return Object.freeze({
-    authReadback: Object.freeze(authReadback),
-    authReadbackDigest,
-    versionReadbackDigest: sha256(versionText),
-    runtimeExecutableAuthorityDigest: runtimeAuthority.binding.authorityDigest,
-    runtimeExecutableBindingDigest: runtimeAuthority.bindingDigest,
-    runtimeTargetDigest: sha256(stableStringify(target)),
   })
 }
 
@@ -1065,75 +917,3 @@ export function normalizeExternalEntitlementReviewResponse({
   }
 }
 
-export function buildModelPrompt({ kind, subject, coverage, claimInventory = null, planState, resultSchemaSha256 } = {}) {
-  if (!['judgment', 'component-a1b'].includes(kind)) fail(`prompt kind is invalid:${kind}`)
-  const common = {
-    schemaVersion: 1,
-    evidenceKind: 'deep-audit-model-prompt',
-    taskKind: kind,
-    subject,
-    auditPlanDigest: planState.planDigest,
-    resultSchemaSha256,
-    coverage: {
-      inventoryDigest: coverage.inventoryDigest,
-      filesScanned: coverage.filesScanned,
-      inventoryPaths: coverage.inventoryPaths,
-    },
-    instructions: {
-      sampling: 'forbidden-read-every-listed-file',
-      sourceBoundary: 'read-only-exact-disposable-manifest-snapshot',
-      findings: 'return-only-closed-schema-path-positive-line-severity-and-remediation',
-      emptyResult: 'allowed-only-after-reading-every-listed-file-and-returning-exact-coverage-digest',
-      sourceEcho: 'forbidden',
-    },
-  }
-  if (kind === 'judgment') {
-    const record = planState.judgmentByDimension.get(subject)
-    if (!record) fail(`judgment dimension is not planned:${subject}`)
-    common.rule = { dim: record.dim, ruleId: `DS-DIM-${String(record.dim).padStart(3, '0')}`, mechanism: record.mechanism }
-  } else {
-    if (!claimInventory || claimInventory.component !== subject || !Array.isArray(claimInventory.claims)
-      || claimInventory.claims.length !== claimInventory.claimCount) fail(`component claim inventory is incomplete:${subject}`)
-    common.component = subject
-    common.claimContract = {
-      inventoryDigest: claimInventory.claimInventoryDigest,
-      claimCount: claimInventory.claimCount,
-      claims: claimInventory.claims,
-      verdictClosure: 'return-one-verified-or-false-verdict-for-every-claimId-exactly-once',
-    }
-  }
-  return `${stableStringify(common, 2)}\n`
-}
-
-export function validateModelResult(result, { repoRoot = DEFAULT_ROOT, kind, subject, coverage, claimInventory = null } = {}) {
-  validateSchema(repoRoot, result, DEFAULT_MODEL_RESULT_SCHEMA, 'model deep-audit result')
-  const expectedKind = kind === 'judgment' ? 'deep-audit-judgment-result' : 'deep-audit-component-a1b-result'
-  if (result.evidenceKind !== expectedKind) fail('model result kind mismatches task')
-  if ((kind === 'judgment' ? result.dim : result.component) !== subject) fail('model result subject mismatches task')
-  if (result.coverage.inventoryDigest !== coverage.inventoryDigest || result.coverage.filesScanned !== coverage.filesScanned) fail('model result coverage mismatches exact task inventory')
-  const paths = new Set(coverage.inventoryPaths)
-  const findings = kind === 'judgment' ? result.findings : result.falseClaims
-  for (const finding of findings) if (!paths.has(finding.path)) fail(`model result finding path is outside exact coverage:${finding.path}`)
-  if (kind === 'component-a1b') {
-    if (!claimInventory || result.claimsVerified !== claimInventory.claimCount) fail('A1b claimsVerified does not equal the exact deterministic claim count')
-    buildComponentClaimReceipt({
-      claimInventory,
-      claimVerdicts: result.claimVerdicts,
-      falseClaims: result.falseClaims,
-    })
-    const claimById = new Map(claimInventory.claims.map((claim) => [claim.claimId, claim]))
-    for (const falseClaim of result.falseClaims) {
-      const claim = claimById.get(falseClaim.claimId)
-      if (!claim || falseClaim.path !== claim.path || falseClaim.line !== claim.line) {
-        fail(`A1b false-claim location does not match its deterministic claim:${falseClaim.claimId}`)
-      }
-    }
-  }
-  return result
-}
-
-export function modelResultSchemaState({ repoRoot = DEFAULT_ROOT } = {}) {
-  const root = realpathSync(resolve(repoRoot))
-  const read = readJson(root, DEFAULT_MODEL_RESULT_SCHEMA, 'model result schema')
-  return { path: repositoryFile(root, DEFAULT_MODEL_RESULT_SCHEMA, 'model result schema'), schema: read.value, sha256: sha256(read.bytes), bytes: read.bytes }
-}
