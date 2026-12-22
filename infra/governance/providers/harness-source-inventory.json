@@ -472,7 +472,7 @@
           },
           {
             "path": "scripts/tests/gates/browser/test-escape-and-focus-contract-invariant.mjs",
-            "timeoutMs": 1800000
+            "timeoutMs": 2940000
           },
           {
             "path": "scripts/tests/gates/browser/test-form-gap-token-invariant.mjs",
@@ -480,7 +480,7 @@
           },
           {
             "path": "scripts/tests/gates/browser/test-overlay-placement-invariant.mjs",
-            "timeoutMs": 480000
+            "timeoutMs": 780000
           },
           {
             "path": "scripts/tests/gates/browser/test-storybook-third-party-notices-invariant.mjs",
@@ -491,7 +491,7 @@
             "timeoutMs": 3600000
           }
         ],
-        "totalTimeoutMs": 13020000,
+        "totalTimeoutMs": 14460000,
         "members": [
           "scripts/tests/gates/browser/test-a11y-corpus-invariant.mjs",
           "scripts/tests/gates/browser/test-agent-decision-card-clear-invariant.mjs",
@@ -585,8 +585,12 @@
             "timeoutMs": 600000
           },
           {
+            "path": "scripts/tests/gates/browser/test-overlay-header-title-area-invariant.mjs",
+            "timeoutMs": 720000
+          },
+          {
             "path": "scripts/tests/gates/browser/test-row-suffix-first-line-invariant.mjs",
-            "timeoutMs": 540000
+            "timeoutMs": 840000
           },
           {
             "path": "scripts/tests/gates/browser/test-searchable-menu-focus-invariant.mjs",
@@ -597,7 +601,7 @@
             "timeoutMs": 1620000
           }
         ],
-        "totalTimeoutMs": 10020000,
+        "totalTimeoutMs": 10740000,
         "members": [
           "scripts/tests/gates/browser/test-agent-fab-hit-area-invariant.mjs",
           "scripts/tests/gates/browser/test-agent-message-overflow-invariant.mjs",

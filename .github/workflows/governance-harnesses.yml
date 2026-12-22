@@ -97,9 +97,11 @@ jobs:
           # 2026-12-06(BL-055 夜間第一次讀回):browser-4 原 140 < 145(lane 129 + 1 + 15);lane 預算改照實測單支預算的和重算。
           # 2026-12-19(0.1.0-beta.168 sched 包修正輪必修 2):⏱ 的幾支與用到單支預算八成以上的幾支,單支預算照分支請求 run 50465234538 實測 × 1.5 重訂
           #(harness-source-inventory.json;browser-1 的表格基準閘在分支請求要比完整一份參考建置,先給 60 分量),lane 與這裡跟著改。
-          - { part: browser-1, timeout: 233 }
+          # 2026-12-22:四支單獨重跑全綠但超過或貼著單支預算,照「實測與逾時當時的預算取大 × 1.5」重訂:焦點契約 32m12s → 49 分、浮層擺放 8m29s → 13、
+          # 浮層標題區 7m21s → 12、列尾第一行 8m32s(先前逾時 9 分)→ 14;browser-1、browser-3 的 lane 與這裡跟著改。
+          - { part: browser-1, timeout: 257 }
           - { part: browser-2, timeout: 172 }
-          - { part: browser-3, timeout: 183 }
+          - { part: browser-3, timeout: 195 }
           - { part: browser-4, timeout: 198 }
           - { part: browser-5, timeout: 181 }
           - { part: browser-6, timeout: 177 }
