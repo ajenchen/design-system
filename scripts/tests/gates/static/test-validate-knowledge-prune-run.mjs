@@ -156,7 +156,18 @@ const REPORT = `# Prune report(2026-11-18,fixture)
 - Total spec.md: 28,286 → 28,286(0 行)
 - Hooks: 58 → 57(-1 個 hook retired)
 - Skills: 25 → 25(0 個 skill retired)
+- 固定載入(DS 端): 88,000 → 80,000 字元
+- 固定載入(產品端): 21,000 → 21,000 字元
+- 檢查總量: 210 → 209(job + .mjs + hook)
 - **Retire rate: 2.5% = retired 1 / total 40**(target ≥ 5%)
+
+## 處置總表
+| 處置 | 項數 | 依據 |
+|---|---|---|
+| 合併 | 1 | 四個案例都照舊 |
+
+## 機器時間與 token
+- 一輪 PR CI 294 → 280 機器分;小任務 token 量不到(沒有對照紀錄)
 
 ## 2. Retired(實際)
 - \`check_old_rule.sh\`:併進 \`check_new_rule.sh\`(${short(C_SHA)})。確認無引用:\`git grep -n check_old_rule HEAD -- .\` → 0 筆

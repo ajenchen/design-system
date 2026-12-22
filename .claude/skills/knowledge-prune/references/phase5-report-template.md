@@ -13,9 +13,20 @@ Phase 5 報告格式只有這一個住所。SKILL.md「Phase 5」只留指標;`s
 - Total spec.md: B → A(-Z 行)
 - Hooks: B → A(-N 個 hook retired)
 - Skills: B → A(-N 個 skill retired)
+- 固定載入(DS 端): B → A 字元
+- 固定載入(產品端): B → A 字元
+- 檢查總量: B → A(job + .mjs + hook)
 - **Retire rate: X% = retired N / total M**(target ≥ 5%)
   - 公式套用見 SKILL.md「Phase 5」頂部
   - 若 < 5% 必附 rationale(成熟 / 無冗贅 / deferred 等)
+
+### 處置總表 <!-- id: dispositions -->
+| 處置 | 項數 | 依據(擋什麼、之後誰擋;合併或改寫的附四個案例結果) |
+|---|---|---|
+| {保留 / 合併 / 移動 / 降成提醒 / 退場} | {N} | {…} |
+
+### 機器時間與 token <!-- id: cost -->
+- {一輪 PR CI 的機器分鐘與牆鐘、代表性小任務的固定載入 token:前 → 後;量不到的寫量不到與原因}
 
 ### Retired(實際) <!-- id: retired -->
 - {list of retired items + why + grep 確認無 reference}
@@ -55,7 +66,7 @@ Phase 5 報告格式只有這一個住所。SKILL.md「Phase 5」只留指標;`s
 ## validator 怎麼讀上面這段
 
 - **必備段落** = 範本裡的每一個標題。標題尾端的 `<!-- id: … -->` 是 validator 用的代號,報告不必抄。報告的標題去掉前面的編號、後面的括號說明之後,開頭跟範本段名相同就算數(例:`## 3. Retired(實際)` 對得到 `### Retired(實際)`),標題層級不比。「未達 retire target rationale」只在 Retire rate 低於 target 時必備,而且那時不得是空的。
-- **Metric delta 五列** = Metric delta 段裡寫 `B → A` 的每一列。報告每一列都要寫出「前 → 後」的數字;寫成條列或表格都可以,列名開頭要相同。
+- **Metric delta 各列** = Metric delta 段裡寫 `B → A` 的每一列。報告每一列都要寫出「前 → 後」的數字;寫成條列或表格都可以,列名開頭要相同。
 - **Retire rate** = 報告裡寫著 `Retire rate`、同時有 `N / M` 和百分比的那一行;百分比要等於 N / M(容許照小數位四捨五入)。target 從上面那一行的 `target ≥ 5%` 讀。
 - **逐維三選一** = 表格每一列的維度代號。報告裡每一維的「判定」欄恰好一個:`有候選 N`(N 要寫數字)/ `無候選` / `儀器全盲`。SKILL.md D2 寫的「儀器全盲、無候選」視同 `儀器全盲`。子項的說明寫在其他欄,不要再用這三個詞。
 - **Retired** 每一項都要附一條 grep 指令(反引號包住的 `git grep …` / `grep …` / `rg …`),證明刪掉後沒有斷鏈。沒有退場就寫「無」;但 Retire rate 的 N 大於 0 時不得寫「無」。

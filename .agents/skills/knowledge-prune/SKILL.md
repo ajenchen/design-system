@@ -5,7 +5,7 @@ description: Prune governance sprawl across provider-neutral instructions / spec
 
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md; provider: codex; do not edit this adapter view. -->
 
-<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=27; assumptionFingerprint=sha256:a0e1466a60f6ff78b3d2f2385ad3ec0b61345afb2f182e10983a28294efe82da; evidence=packages/governance/canonical/providers.json#codex -->
+<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=23; assumptionFingerprint=sha256:80f0ff9b89944fc648af557c1345e37fd478118019077f2d5290c853e48d98c9; evidence=packages/governance/canonical/providers.json#codex -->
 
 ## Provider binding contract
 
@@ -37,7 +37,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 - `npm run release:status`「防線健康」列出零捕獲退場候選時(CI 步驟在最近 3 個 PR 的 CI 裡一次都沒擋過、而且在失敗或被取代的 run 裡至少跑完 3 次 —— 跑完不到的標量不到、不列候選,沒觀察到 ≠ 沒擋過;3 個 PR 與 3 次是 AI 推導的初值,BL-482;本句是 `scripts/lib/defense-health.mjs`(DS repo 專用)這兩個常數的 `@value-source` 出處,數字只住這裡,常數由 gate-reachability-invariant 逐字綁定;判是否退場照 D6,觸發層級見 `design-system-audit/references/rule-placement.md`「觸發層級」)
 - `npm run release:status`「防線健康」列出檢查重疊候選時(鍵 `defense-health/overlap/<步驟>`;兩道檢查在驗同一件事,判合併或退場照 D1「檢查版」),或檢查的總量比上一個發布點多時(scripts 下 `.mjs` 支數、`ci.yml` 頂層 job 數;多 1 個就列,與 session_start Check 7 的 hook 數同一種「比上次多就響」;鍵 `defense-health/check-total/<對象>/<現在的數>`;判新加的檢查有沒有既有的可併或該退場,同照 D1「檢查版」)
 - `npm run release:status`「防線健康」列出 CI 貴又零捕獲的 job 時(鍵 `defense-health/ci-cost`;機器分鐘在所有 job 的中位數以上、而且是上一條的零捕獲;依牆鐘影響排序,BL-526;判法照 D6「CI 檢查的成本」)
-- 上面三種(零捕獲、檢查重疊、CI 貴又零捕獲)判完每一支都記一列判定:`node scripts/lib/defense-health.mjs --record-verdict=<zero-catch|overlap|ci-cost> --key=<鍵> --verdict=<keep|merge|retire> --reason=<理由> --prs=<窗的 PR 數> --runs=<窗的 run 數>`(寫進 `governance/defense-verdicts/verdicts.json`,commit 與指令指紋由程式算、不手填;BL-490 (1));判 keep 而指令沒變的,防線健康下次不再列。DS repo 專用:使用端不裝這支技能、也沒有防線健康,不適用
+- 上面三種(零捕獲、檢查重疊、CI 貴又零捕獲)判完每一支都記一列判定:`node scripts/lib/defense-health.mjs --record-verdict=<zero-catch|overlap|ci-cost> --key=<鍵> --verdict=<keep|merge|retire|move|remind> --reason=<理由> --prs=<窗的 PR 數> --runs=<窗的 run 數>`(寫進 `governance/defense-verdicts/verdicts.json`,commit 與指令指紋由程式算、不手填;BL-490 (1));判 keep 而指令沒變的,防線健康下次不再列。DS repo 專用:使用端不裝這支技能、也沒有防線健康,不適用
 - `npm run release:status`「防線健康」列出 `/knowledge-prune` 整理 goals 到期時(`governance/backlog/goal-coverage.json` 合理 / 部分合理、沒被取代的目標句超過 `goalLimit`;鍵 `defense-health/skill-due/knowledge-prune/goals-<句數>`),照 references/prune-dimensions-d5-d10.md「整理 goals」
 - `/design-system-audit --deep` Phase 4.5 自動 chain
 - 單一 spec.md 超過 `check_file_size_budget.sh` case 表的上限(寫入當下判:超過預算只警告;寫完超過過渡上限而且這次變長才擋)
@@ -64,6 +64,10 @@ spec.md total     N files        per-file 分級(check_file_size_budget.sh case 
 SKILL.md total    N files        per-file ≤250
 hooks             N scripts      (count only, D2 看 fire log;數法 = hooks/lib/_hook_count.sh)
 memory files      N              per-file ≤100
+每次固定載入      N 字元         DS 端與產品端分開量(指引 + 不帶 paths 的 rules;產品端量 template 的同一組)
+檢查總量          job / .mjs / hook   防線健康的 check-total 與 Check 7 同一數法
+機器時間          分鐘 / 牆鐘    一輪 PR CI,讀防線健康「CI 各檢查的成本」;讀不到 = 量不到
+知識庫大檔        前 10 大 bytes 待辦正本另列已結 / 未結與每次任務實際會讀進多少
 <absolute-git-dir>/governance-runtime/evidence/ parse existing evidence(feed Phase 3)
 ```
 
@@ -84,17 +88,12 @@ memory files      N              per-file ≤100
 
 ### Phase 1 — 10 維 scan(D1–D10,並行 sub-agent)
 
-依維度分 sub-agent 並行跑(D5–D10 細節在 references/prune-dimensions-d5-d10.md);**每一維都要回報「有候選 / 無候選 / 儀器全盲」三選一**,不得因本節只展開 D1–D4 就略過 D5–D10:
+先讓程式列候選(計數、重複、孤兒、大檔),AI 只判候選;各維共用 Phase 0 那一份清單,不各自重讀。要平行時才分 sub-agent(D5–D10 細節在 references/prune-dimensions-d5-d10.md);**每一維都要回報「有候選 / 無候選 / 儀器全盲」三選一**,不得因本節只展開 D1–D4 就略過 D5–D10:
 
 #### D1 — Duplicate across homes(Rule-of-3)
 <!-- @implements AGENTS.md#治理 canonical 「(2) **Rule-of-3**:同概念 ≥ 3 處 → 選 SSOT 其他 pointer」 sha:5b250d674330 -->
 
 Scan:同概念(同 keyword / 同 canonical)出現在 ≥ 3 個不同 home 寫完整 rule?
-
-Example violations(historic — 2026-05-22 prune verify 後均已收斂為 pointer 模式,僅留作教學範例):
-- `Portal 逃脫 theme`:過去在 hover-card.spec.md / avatar.spec.md / color.spec.md 各重述;現只 M3 SSOT + 各 spec pointer。2026-05-22 audit verify 為已對齊(僅 ui-development.md / meta-patterns.md 2 home 涉及,clean pointer)
-- `Inline Action vs Button predicate`:過去 `AGENTS.md` / item-anatomy.spec.md / button.spec.md 各完整;現 `inline-action.spec.md` 為 SSOT,其他 cross-link
-- 新範例(2026-05-22 抓):**hook count threshold** 在當年 `AGENTS.md` `# 治理 canonical` 行數預算表(現已移除)/ meta-patterns M14 / M20 / `session_start_governance_check.sh` 4 處 drift 3 值(40/35/30)→ M14/M20 strip 數字改 pointer SSOT 修
 
 **檢查版(同一件事由兩道檢查守 = 檢查的 Rule-of-3)**:規則文字以外,CI 檢查也會重複。讀 `npm run release:status`「防線健康」的檢查重疊候選(判法 `scripts/lib/defense-overlap.mjs`):與零捕獲同一窗的 PR CI(含被取代的 run)與排程裡,A 新抓到東西時 B 也新抓到,**一起新紅至少 2 次、A 從沒單獨紅過**(B 有跑完而且綠的那幾次 = A 單獨紅)→ A 是被 B 涵蓋的候選。候選不是判決:先看同一行的突變確認(A 的突變組套上後 B 全紅才算涵蓋;沒有突變組 = 量不到,不判重疊),再逐項判合併、退場或留著(寫理由);判退場照 `design-system-audit/references/rule-placement.md` 的退場程序,不自動刪。
 
@@ -125,10 +124,6 @@ Example violations(historic — 2026-05-22 prune verify 後均已收斂為 point
 
 Scan:Meta-Pattern / spec / memory 條目是「單次 bug 敘述」而非「meta 抽象」?
 
-Example:
-- M-row 是「2026-04-22 Dialog autoFocus tooltip 洩漏 / body 未用 ScrollArea / ... 7 題炸」這種純敘述 → 是否該抽成「凡 overlay + subtree context,必 self-scan N 題」的 meta rule?
-- feedback memory 條目:「2026-04-21 User 抓到 applicable-where-meaningful」→ 是否已被 M10 / M14 吸收?
-
 **Output**:候選 abstract proposal + 被吸收後可刪的下游條目
 
 帶 `@watch` 的 M-rule 去留(升 sharp keep / 降級)用 references/prune-dimensions-d5-d10.md「D3 補充 — @watch 判法」數證據。
@@ -138,10 +133,6 @@ Example:
 <!-- @implements packages/design-system/ds-canonical/rules/spec-rules.md#核心原則 「與既有 spec 有邏輯衝突 / 概念混淆 → 主動提出討論,不默默改 / 不迴避」 sha:6901b638ceaa -->
 
 Scan:`AGENTS.md` canonical vs spec.md vs skill reference 描述同概念時**語義衝突**(非表達差異)?
-
-Example:
-- `AGENTS.md` M3 說「Portal 必繼承 data-theme」;但 avatar.spec.md 說「Portal 必繼承 data-theme + data-density」— 差 `data-density`,看誰真 SSOT
-- `AGENTS.md` `# 稽核 canonical` 列 D4 UX 同時也談 3-tier scope — 2026-04-24 已合併為一章(原本 2 章重疊)
 
 **Output**:matrix of 衝突點 + 誰該讓步
 
@@ -165,6 +156,13 @@ Priority:
 - P2E (AUTO):抽工程治理 meta / 解 governance contradiction / 撤工程 Meta-Pattern / 改治理 SSOT ownership
 - P2H (HUMAN-ONLY):resolution 會改變產品／UI／UX SSOT，且 evidence 收斂後仍有真實選擇或取捨
 
+每個候選寫一個處置(先問它擋的是什麼、拿掉後誰擋):
+- 保留:有獨有風險,含很少發生但損害大的;沒有數據 ≠ 沒有價值
+- 合併:兩處在守同一件事 → 先重播真錯與誤擋,再留一處
+- 移動:有用但放錯時機或放錯家(例:每次都載入、只有某類任務要用)→ 移到用得到時才讀或才跑
+- 降成提醒:只有建議價值 → 不再擋
+- 退場:證明拿掉後保障沒變低才做
+
 Execution receipt:P0/P1/P2E 的分組、evidence、review binding、rollback；P2H 若有則 batch-at-end 一次列出。
 「要 user 決定」只准出現在 P2H。遙測開關、要讀主資料夾(user 本機、代理不准讀)才能判的東西,寫進「量不到 / 外部前提」,不寫成要 user 決定。
 ```
@@ -176,6 +174,7 @@ Execution receipt:P0/P1/P2E 的分組、evidence、review binding、rollback；P
 - 每個 cluster 一個 commit(`prune: duplicate X → SSOT owner Y / pointers elsewhere`)
 - 每個 prune commit(含 Phase 4 的 P2 commit)訊息末尾都要帶 `Prune-Items: <Phase 1 ID>` 與 `Phase0-After: <bootstrap 行數>/<hook 數>/<meta-patterns 字數>/<memory 索引條數>`;P2 項再加 `Prune-Priority: P2E|P2H` 且只准 1 個 ID。格式見 references/phase5-report-template.md「prune commit 訊息」,`validate-knowledge-prune-run.mjs --commits-only` 會驗;歷史不改寫,漏了事後補不回來
 - 每個 commit:跑跟這個 commit 改到的檔有關的檢查,並重量 Phase 0 寫進 `Phase0-After`(確認 size 有下降;validator 只驗格式、不重算數字)。第二格是 session_start Check 7 的 hook 數增量基準,必須在 commit 改完後用 `hooks/lib/_hook_count.sh` 同一數法量;第四格是 Check 8 的 memory 索引增量基準,用 `validate-memory-contract.mjs --index-budget` 的 `entries` 量(寫數字、不讀樹:release squash 合回後樹是整版收尾的樹)
+- 合併或改寫規則、檢查之後,用四個案例驗行為沒變:舊錯例仍會紅、合法例外仍放行、無關案例不變,再加一個規則沒列出的近似情境,只讀新規則仍推得出同一個答案。少一個就不算做完;會改到 user 已核准的畫面就從本輪拆出去
 - 全套(`npm run governance:generate` 後 `npm run governance:check` + `node scripts/tools/validate-memory-contract.mjs` + `npm run test:reciprocal-pointers`)在最終狀態跑一次,再推 CI(prune 不動 code;要防的是治理檔與指標斷鏈,`tsc -b` 根本不看這些)。依據:`governance/memory/feedback_propose_discipline.md` Sub-rule 9 How to apply —— 本機 / CI 各跑什麼照 `rules/work-process.md`
 
 ### Phase 4 — P2 resolution + apply

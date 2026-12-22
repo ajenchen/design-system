@@ -2711,15 +2711,15 @@ export function localVsCiSteps({ stepSeconds, jobs, doc, top = 10 }) {
  *   ci-cost   —— 貴又零捕獲的 CI job(ciJobCost due;鍵 = ci.yml 的 job 鍵;定義 = 那個 job 整段:名字、matrix、每一步);
  *   zero-catch —— 零捕獲退場候選的步驟(zeroCatchSteps candidates;鍵 = job 鍵 › 步驟名;定義 = 那一步整段:run / uses / with / env / if);
  *   overlap   —— 檢查重疊的候選 A 步驟(overlapVerdict candidates 的 a;鍵 = job 顯示名去後綴 › 步驟名,同 defense-health/overlap/<鍵>;定義同上)。
- * 一列 = { kind, key, verdict: keep / merge / retire, reason, window: { prs, runs }(判定時的窗), commit(判定時 HEAD,40 碼),
+ * 一列 = { kind, key, verdict: keep / merge / retire / move(放錯時機)/ remind(降成提醒), reason, window: { prs, runs }(判定時的窗), commit(判定時 HEAD,40 碼),
  *   fingerprint(判定時那一段定義的雜湊前 16 碼,verdictFingerprint), at }。
- * 寫入者只有 `node scripts/lib/defense-health.mjs --record-verdict=<ci-cost|zero-catch|overlap> --key=<鍵> --verdict=<keep|merge|retire> --reason=<理由> --prs=<n> --runs=<n>`
+ * 寫入者只有 `node scripts/lib/defense-health.mjs --record-verdict=<ci-cost|zero-catch|overlap> --key=<鍵> --verdict=<keep|merge|retire|move|remind> --reason=<理由> --prs=<n> --runs=<n>`
  *(commit 與 fingerprint 由程式算,不手填;定義在現在的 ci.yml 找不到 → 不寫)。同一個鍵多列 → 最後一列算。只有 keep 會讓候選不再列:
- * merge / retire 判了要做,那一段還在且沒變 = 還沒做,照列。紀錄讀不到或形狀錯、現在的 ci.yml 讀不到 → 一列都不拿掉(讀不到 ≠ 都判過)。
+ * 其他四種判了要做,那一段還在且沒變 = 還沒做,照列。紀錄讀不到或形狀錯、現在的 ci.yml 讀不到 → 一列都不拿掉(讀不到 ≠ 都判過)。
  */
 export const DEFENSE_VERDICTS_FILE = 'governance/defense-verdicts/verdicts.json'
 export const DEFENSE_VERDICT_KINDS = ['ci-cost', 'zero-catch', 'overlap']
-export const DEFENSE_VERDICT_VALUES = ['keep', 'merge', 'retire']
+export const DEFENSE_VERDICT_VALUES = ['keep', 'merge', 'retire', 'move', 'remind']
 
 const canonicalJson = (value) => (Array.isArray(value) ? `[${value.map(canonicalJson).join(',')}]`
   : value && typeof value === 'object' ? `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(',')}}`
@@ -2832,7 +2832,7 @@ export function formatVerdictLines(verdicts) {
   const label = { 'ci-cost': 'CI 貴又零捕獲', 'zero-catch': '零捕獲', overlap: '檢查重疊' }
   const judged = Object.entries(verdicts.judged).map(([kind, rows]) => `${label[kind]} ${rows.length} 個(${rows.slice(0, 3).map((row) => row.key).join('、')}${rows.length > 3 ? ' …' : ''})`)
   const stale = Object.entries(verdicts.stale).map(([kind, rows]) => `${label[kind]} ${Object.keys(rows).length} 個(${Object.entries(rows).slice(0, 3).map(([key, why]) => `${key}:${why}`).join('、')})`)
-  return [`   ⓘ 判定紀錄(BL-490 (1),${DEFENSE_VERDICTS_FILE}):判過留下、定義沒變而不再列 —— ${judged.length ? judged.join(';') : '0 個'}${stale.length ? `;判過但照列 —— ${stale.join(';')}` : ''};判完記一列:node scripts/lib/defense-health.mjs --record-verdict=<ci-cost|zero-catch|overlap> --key=<鍵> --verdict=<keep|merge|retire> --reason=<理由> --prs=<n> --runs=<n>(DS repo 專用)`]
+  return [`   ⓘ 判定紀錄(BL-490 (1),${DEFENSE_VERDICTS_FILE}):判過留下、定義沒變而不再列 —— ${judged.length ? judged.join(';') : '0 個'}${stale.length ? `;判過但照列 —— ${stale.join(';')}` : ''};判完記一列:node scripts/lib/defense-health.mjs --record-verdict=<ci-cost|zero-catch|overlap> --key=<鍵> --verdict=<keep|merge|retire|move|remind> --reason=<理由> --prs=<n> --runs=<n>(DS repo 專用)`]
 }
 
 /** 記一列判定(CLI --record-verdict 用;I/O)。回寫入的那一列。 */
@@ -3139,7 +3139,7 @@ if (invokedDirectly) {
     } catch (error) { console.error(`✗ ${error.message}`); process.exit(1) }
   }
   const flag = argv.find((arg) => arg.startsWith('--record-run='))
-  if (!flag) { console.error('用法:node scripts/lib/defense-health.mjs --record-run=<技能名>(例:governance-health)|--record-verdict=<ci-cost|zero-catch|overlap> --key=<鍵> --verdict=<keep|merge|retire> --reason=<理由> --prs=<n> --runs=<n>'); process.exit(2) }
+  if (!flag) { console.error('用法:node scripts/lib/defense-health.mjs --record-run=<技能名>(例:governance-health)|--record-verdict=<ci-cost|zero-catch|overlap> --key=<鍵> --verdict=<keep|merge|retire|move|remind> --reason=<理由> --prs=<n> --runs=<n>'); process.exit(2) }
   recordSkillRun({ repoRoot: process.cwd(), skill: flag.slice('--record-run='.length) })
     .then((file) => console.log(`✓ 已記錄執行:${file}`))
     .catch((error) => { console.error(`✗ 記錄失敗:${error.message}`); process.exit(1) })

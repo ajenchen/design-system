@@ -297,8 +297,8 @@
         "provider-identity",
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 27,
-      "assumptionFingerprint": "sha256:a0e1466a60f6ff78b3d2f2385ad3ec0b61345afb2f182e10983a28294efe82da"
+      "assumptionFindingCount": 23,
+      "assumptionFingerprint": "sha256:80f0ff9b89944fc648af557c1345e37fd478118019077f2d5290c853e48d98c9"
     },
     {
       "name": "new-component",
