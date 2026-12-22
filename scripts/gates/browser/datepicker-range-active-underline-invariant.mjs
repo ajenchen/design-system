@@ -116,6 +116,7 @@ const INSET_USE_ANCHOR = /RANGE_END_INSET\[size \?\? 'md'\],/
 /** Range 外框那一處(12 格縮排;單日 DatePicker 那一處縮排不同,不會命中) */
 const OPEN_MARK_ANCHOR = /\n {12}\{\.\.\.fieldOpenProps\(open\)\}/
 
+const MUTANT_FILE = 'components/DatePicker/date-picker.tsx'
 const kindIs = (...kinds) => (row) => kinds.includes(row.kind)
 const MUTANTS = [
   {
@@ -187,7 +188,6 @@ const MUTANTS = [
 // scope(選填):只跑這幾欄(forced = 是否也跑高對比段)—— 只給「該紅的列只出現在少數幾欄」的突變用,
 // 省 CI 時間(25 分上限);範圍裡必須同時有該紅與不該紅的列,「剛好紅該紅的」才有意義。沒有 scope = 全部跑。
 // 覆蓋率照舊對全部契約列算:每一種列都至少有一個不帶 scope 的突變能讓它全部紅(F、H、T 列由帶 scope 的突變負責,範圍已含全部那種列)。
-const MUTANT_FILE = 'components/DatePicker/date-picker.tsx'
 
 const HARNESS = `
 import * as React from 'react'
