@@ -990,8 +990,9 @@ function insertNode(nodes: DemoNode[], targetId: string, node: DemoNode, positio
 
 function renderNodes(nodes: DemoNode[]) {
   return nodes.map(n => (
-    <TreeItem key={n.id} id={n.id} icon={n.icon} label={n.label}>
-      {n.children && n.children.length > 0 && renderNodes(n.children)}
+    // acceptsChildren:資料夾裡的東西全拖走後還是資料夾,拖得回去
+    <TreeItem key={n.id} id={n.id} icon={n.icon} label={n.label} acceptsChildren={n.children != null}>
+      {n.children && renderNodes(n.children)}
     </TreeItem>
   ))
 }
@@ -1159,7 +1160,7 @@ const WikiMoveTree = ({ openMenuOf }: { openMenuOf?: string }) => {
     setPages((prev) => placePage(prev, page.id, copy, 'after'))
   }
   const render = (list: WikiPage[]): React.ReactNode => list.map((p) => (
-    <TreeItem key={p.id} id={p.id} icon={p.children ? Folder : FileText} label={p.label}
+    <TreeItem key={p.id} id={p.id} icon={p.children ? Folder : FileText} label={p.label} acceptsChildren={p.children != null}
       inlineActionsSlot={<WikiPageMenu page={p} onDuplicate={() => duplicate(p)} defaultOpen={p.id === openMenuOf} />}>
       {p.children ? render(p.children) : undefined}
     </TreeItem>

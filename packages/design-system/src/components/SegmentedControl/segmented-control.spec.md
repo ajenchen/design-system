@@ -217,6 +217,8 @@ SegmentedControl 必須能塞進 `Field` 容器（就像 `Input` / `Button` / `S
 
 Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只有一條線。第一個 item `rounded-l-md`，最後一個 `rounded-r-md`，中間 `rounded-none`。
 
+**共用的那條線只畫一次**,兩個主題都跟外框同色:靜止與停用的項目不畫右框,由右邊那一項的左框畫;選中或滑過的那一項四邊都自己畫,鄰居讓出那條線。讓出的那 1px 連底也不畫,外框底下的底照舊,所以外框顏色跟單獨的欄位相同。深色的框與底都是半透明,兩項各畫一條疊在一起會比外框亮(2026-12-22 前實量:外框 85、接縫 138;灰階 0–255)。原則同 `../SplitButton/split-button.spec.md`「四型的組成」。不改用 `--border-opaque`:它在深色是 64,整組會比旁邊單獨的欄位(85)暗一截;也不把底整圈收到框內(`bg-clip-padding`),同樣會變暗(71)。
+
 ### disabled
 
 - **整個 SegmentedControl disabled**：所有 item 變灰，不可互動
@@ -301,6 +303,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 - `button.spec.md`
 - `calendar.spec.md`
 - `chip.spec.md`
+- `field-control-group.spec.md`
 - `horizontal-overflow.spec.md`
 - `pagination.spec.md`
 - `radio-group.spec.md`
