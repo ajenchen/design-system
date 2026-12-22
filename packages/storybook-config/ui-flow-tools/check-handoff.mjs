@@ -459,8 +459,11 @@ try {
       early++
       assert(!last.recorded, '取景後應能檢閱即時圖層')
       assert.equal(first.tag, tag, edge.from + ' 初次命中應與即時圖層一致')
+      // 原型的名稱表在面板出現後才載入，到齊再比。
+      await top.waitForFunction(() => window.inspectEvents.at(-1)?.layers?.names !== 'loading')
+      const named = await top.evaluate(() => window.inspectEvents.at(-1))
       const owner = ({ layers }) => [layers?.path.at(-1)?.component, layers?.path.at(-1)?.within]
-      assert.deepEqual(owner(last), owner(first), edge.from + ' 取景與原型的元件名稱不同')
+      assert.deepEqual(owner(named), owner(first), edge.from + ' 取景與原型的元件名稱不同')
       for (const k of ['width', 'height', 'x', 'y'])
         assert(Math.abs(first.rect[k] - rect[k]) < 1, edge.from + ' 初次選框 ' + k)
       // Count the same neighbors on both sides of the handoff. When

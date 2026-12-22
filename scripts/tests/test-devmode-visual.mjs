@@ -485,7 +485,7 @@ async function checkOwnership(origin) {
         window.__STORYBOOK_ADDONS_CHANNEL__.on('ds-devmode/inspect', (payload) => (window.__inspected = payload))
         window.__STORYBOOK_ADDONS_CHANNEL__.emit('ds-devmode/toggle', 'live')
       })
-      // 名稱載入完成後同一層會再送一次，等得到任何名稱才開始比對。
+      // 名稱在面板出現後才載入，載入完成會再送一次。到齊才比對。
       for (const [selector, expected] of cases) {
         const target = page.locator(selector).first()
         await instrumentStep(`「${story}」找不到 ${selector}`, target.waitFor({ timeout: STEP_TIMEOUT_MS }))
@@ -493,7 +493,7 @@ async function checkOwnership(origin) {
           window.__inspected = null
           el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }))
         })
-        await addonStep(`「${story}」選取 ${selector} 後，路徑上沒有任何元件名稱`, page.waitForFunction(() => window.__inspected?.layers?.path.some((node) => node.component), null, { timeout: STEP_TIMEOUT_MS }))
+        await addonStep(`「${story}」選取 ${selector} 後，元件名稱沒有載入完成`, page.waitForFunction(() => window.__inspected?.layers && !window.__inspected.layers.names, null, { timeout: STEP_TIMEOUT_MS }))
         const { component, within } = await page.evaluate(() => window.__inspected.layers.path.at(-1))
         const got = { ...(component && { component }), ...(within && { within }) }
         if (JSON.stringify(got) !== JSON.stringify(expected ?? {})) wrong.push(`${story} ${selector}:應為 ${JSON.stringify(expected ?? {})}，實得 ${JSON.stringify(got)}`)
