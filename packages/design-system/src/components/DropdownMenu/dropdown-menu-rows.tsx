@@ -7,6 +7,11 @@
  *    所以 DropdownMenuGroup 的自動分隔(相鄰兩組之間才有線)照舊成立。
  *  - 打字跳到項目:Radix 只在 DOM 裡現有的項目裡找,沒畫的找不到 → 先把真正的下一個符合者畫出來,再交給 Radix 走原本那一步。
  */
+// @story-baseline: packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx#ThousandsOfItems
+// ── 消費的 SSOT ──
+// - 捲動容器:../ScrollArea/scroll-area.tsx;列的尺寸與頭像大小:patterns/element-anatomy/item-anatomy.tsx
+// - 只畫看得到的列:lib/windowed-rows.tsx;Field 尺寸不往選單裡傳:../Field/field-context.ts
+// - 設計規則:./dropdown-menu.spec.md
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'

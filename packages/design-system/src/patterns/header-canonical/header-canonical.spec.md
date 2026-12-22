@@ -357,6 +357,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 - `agent-panel.spec.md`
 - `app-shell.spec.md`
 - `calendar.spec.md`
+- `data-table.spec.md`
 - `density.spec.md`
 - `dialog.spec.md`
 - `elevation.spec.md`

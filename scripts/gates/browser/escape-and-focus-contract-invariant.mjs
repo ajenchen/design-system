@@ -190,7 +190,7 @@
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
  *   頁尾那一步退回自寫選擇器(Dialog / Sheet)→ F-open-landing-footer
- *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm;選單關閉不問移除接力 → F-remove-menu;對話框還焦點不問移除接力 → F-remove-confirm;
+ *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm / F-remove-table-own;選單關閉不問移除接力 → F-remove-menu / F-remove-table-own;對話框還焦點不問移除接力 → F-remove-confirm;
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   結算 Enter 不 preventDefault → F-enter-commit;LinkInput Enter 一律 blur → F-link-enter-stay
  *   輸入盒外框不留焦點 → C-composer-mouse;輸入盒不接力 → C-composer-keyboard
@@ -512,14 +512,16 @@ const MUTANTS = [
     id: 'removal-ignores-layer',
     what: '公開做法不認浮層裡的焦點(焦點在 ⋯ 選單 / 確認框裡 → 當成焦點不在清單裡、不動;2026-11-29 前的寫法)',
     file: 'lib/collection-removal-focus.ts',
-    expectRed: ['F-remove-menu', 'F-remove-confirm'],
+    // F-remove-table-own 的第二步也是從 ⋯ 選單裡呼叫公開做法,給的退路沒被登記 → 連帶紅
+    expectRed: ['F-remove-menu', 'F-remove-confirm', 'F-remove-table-own'],
     apply: (src) => replaceOnce(src, /const viaLayer = !!resting && resting\.layers\.length > 0 && /, 'const viaLayer = false && '),
   },
   {
     id: 'menu-close-no-relay',
     what: 'DropdownMenu 關閉時不問移除接力(觸發鈕跟著列移除了,照 Radix 還給它 → body)',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
-    expectRed: ['F-remove-menu'],
+    // F-remove-table-own 的第二步也從 ⋯ 選單移除,產品給的退路就是在選單關閉這一步交焦點 → 連帶紅
+    expectRed: ['F-remove-menu', 'F-remove-table-own'],
     apply: (src) => replaceOnce(src, /\n {6}const replacement = takeRemovedOpenerReplacement\([^\n]*\n {6}if \(!replacement\) return\n {6}event\.preventDefault\(\)\n {6}replacement\.focus\(\)\n/, '\n'),
   },
   {
@@ -802,7 +804,8 @@ const MUTANTS = [
     id: 'virtual-ends-unpinned',
     what: 'virtualScroll:頭尾不釘在 DOM 裡(End / Home 只走到畫出來的最後 / 第一列)',
     file: 'lib/windowed-rows.tsx',
-    expectRed: ['V-virtual-keys'],
+    // 總高由釘住的最後一列撐出來:尾端不釘 → 清單在最後畫出來的那一列就結束,捲動總高跟著短,連帶紅 V-virtual-scroll
+    expectRed: ['V-virtual-keys', 'V-virtual-scroll'],
     apply: (src) => replaceOnce(replaceOnce(src, /\{ add\(i\); add\(count - 1 - i\) \}/, '{}'), /  add\(nextReachable\(count, 0, 1, unreachable\)\)\n  add\(nextReachable\(count, count - 1, -1, unreachable\)\)\n/, ''),
   },
   {
@@ -3085,7 +3088,8 @@ async function runChecks(page) {
         await d.press('Enter')
         await waitSel(kind === 'menu' ? '[role="menuitem"]' : '[role="option"]', `${sceneName}:${kind} 沒開`)
         got.opened = await listState()
-        needs(got.opened.scrollable > 5000, `${sceneName}:${kind} 的清單沒有 600 列高,量不到捲動`, got.opened)
+        // 600 列高只有「全部都在 DOM」的對照那一份是量具前提;開 virtualScroll 的總高靠空白撐出來,短了是產品錯(V-virtual-scroll)
+        needs(mode === 'off' ? got.opened.scrollable > 5000 : got.opened.scrollable > 0, `${sceneName}:${kind} 的清單${mode === 'off' ? '沒有 600 列高' : '不能捲'},量不到捲動`, got.opened)
         await d.press('End'); got.end = await listState()
         await d.press('ArrowUp'); got.beforeEnd = await listState()
         await d.press('Home'); got.home = await listState()
@@ -3110,7 +3114,10 @@ async function runChecks(page) {
     everyLong('on', (g) => realEnds(g) && g.opened.drawn < 200 && g.end.drawn < 200 && g.middle.drawn < 200), { menu: long['on-menu'], select: long['on-select'] })
   check('V-virtual-typeahead', 'contract', '開了 virtualScroll 的選單:打字跳得到還沒畫出來的項目(e59 → E590),並捲進畫面',
     long['on-menu'].typed.active === 'E590 貨位' && long['on-menu'].typed.activeSeen, long['on-menu'].typed)
-  check('V-virtual-scroll', 'contract', '開了 virtualScroll:捲到中間,看得到的範圍裡沒有空白', everyLong('on', noBlank), { menu: long['on-menu'].middle, select: long['on-select'].middle })
+  // 列高是量到的實數,加總後捲動高只差捨入
+  const sameHeight = (kind) => Math.abs(long[`on-${kind}`].opened.scrollable - long[`off-${kind}`].opened.scrollable) <= 2
+  check('V-virtual-scroll', 'contract', '開了 virtualScroll:捲動總高與不開時相同(沒畫的列有空白撐著),捲到中間,看得到的範圍裡沒有空白', everyLong('on', noBlank) && sameHeight('menu') && sameHeight('select'),
+    { menu: long['on-menu'].middle, select: long['on-select'].middle, scrollable: Object.fromEntries(Object.entries(long).map(([key, g]) => [key, g.opened.scrollable])) })
   check('V-virtual-position', 'contract', '開了 virtualScroll:每一列都標「第幾項、共 600 項」(aria-posinset / aria-setsize)',
     everyLong('on', (g) => g.opened.placed && g.end.placed && g.middle.placed), { menu: long['on-menu'].middle, select: long['on-select'].middle })
   check('CTRL-virtual-off', 'control', '對照:不開 → 600 列都在 DOM、沒有 aria-posinset / aria-setsize,同一組按鍵與捲動同樣成立(量具認得出兩種)',

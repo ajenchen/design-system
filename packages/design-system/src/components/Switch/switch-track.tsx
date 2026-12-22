@@ -3,6 +3,9 @@
  * `switch.tsx` 真的開關用這裡的 class,Radix 管狀態與鍵盤;`SwitchIndicatorTrack` 是選單列尾的狀態指示(`Menu/menu-item.tsx`),
  * 看得見的節點跟 Radix 停在同一個狀態時一樣,少的是表單用的隱形 `<input>` 與 `value`;只有畫面(aria-hidden + inert)。
  */
+// ── 消費的 SSOT ──
+// - 色:語意 token(primary / border);圖示:lucide Check;整塊不可互動:lib/inert.ts
+// - 設計規則:./switch.spec.md
 import type * as React from 'react'
 import { Check } from 'lucide-react'
 import { cva } from 'class-variance-authority'

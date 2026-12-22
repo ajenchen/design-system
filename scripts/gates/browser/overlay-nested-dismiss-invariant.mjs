@@ -187,13 +187,14 @@ const MUTANTS = [
     // 「緊接著的那一下」是按下當下判點外時才成立的形狀:延到 click 才判的 Radix(popover 1.3 起)在 click 冒泡到 document 時才叫 onInteractOutside,
     // 這時掛上的 click 攔截吞到的是**再下一下**(下一個情境打開宿主那一下 → 儀器失效「popover 宿主沒有打開」,CI 47655181678 3/5)。
     // 所以在「按下當下判」的依賴環境裡做(範圍下緣的時點;同環境乾淨基準必須全綠)
+    // DS 自己補的「剛打開就按在外面」那一下一律等 click 過後才判(popover.tsx useDroppedOutsidePress),與依賴環境無關 → 只認還在派送中的按下(eventPhase ≠ 0)
     env: POINTERDOWN_OUTSIDE_ENV,
     expectRed: [
       ...HOSTS.flatMap((h) => SELECT_MENU_FAMILY.map((c) => `D-${h}-${c}-next`)),
       'P-sort-next', 'P-filter-next',
     ],
     apply: (src) => replaceOnce(src, /(\n {10}if \(ownTree\.owns\(e\.detail\.originalEvent\) \|\| isPointerOnTrigger\(e\.detail\.originalEvent, popupKeys\.triggerRef\.current\)\) \{\n {12}e\.preventDefault\(\)\n {10}\})/,
-      "$1 else if (e.detail.originalEvent.type === 'pointerdown') {\n            document.addEventListener('click', (c) => { c.stopPropagation(); c.preventDefault() }, { capture: true, once: true })\n          }"),
+      "$1 else if (e.detail.originalEvent.type === 'pointerdown' && e.detail.originalEvent.eventPhase !== 0) {\n            document.addEventListener('click', (c) => { c.stopPropagation(); c.preventDefault() }, { capture: true, once: true })\n          }"),
   },
   {
     id: 'inline-edit-pointer-any-overlay',
@@ -270,7 +271,8 @@ const MUTANTS = [
     id: 'nesting-dropdown-unregistered',
     what: 'DropdownMenuContent 不登記進浮層疊(詳情標題列「⋯」這種從詳情開出來的選單不被認成清單的子層 —— 一打開就關清單)',
     file: 'components/DropdownMenu/dropdown-menu.tsx',
-    expectRed: ['N-detail-menu'],
+    // 剛打開就按 Esc 時,宿主靠同一份登記(hasOpenChildLayer)知道上面還有選單;沒登記 → 宿主先關,連帶紅
+    expectRed: ['N-detail-menu', 'E-dialog-menu-esc-at-open'],
     // 登記那一步在 visibilityRef 裡(錨點看得到與否 + 登記進浮層疊;BL-233 D5 ebdbdb5d 起,之前是直接把 layerRef 交給 useTriggerRegionDensity):
     // 只拿掉登記、照樣轉交鍵盤那一份 ref(= layerRef 原本會轉交的 menuKeyboard.ref),錨點看得到與否、擺放量測照舊
     // (2026-12-08 BL-352 在同一個 callback 加了 attachPlacement,錨點跟著改成現在的寫法)

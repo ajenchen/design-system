@@ -1800,7 +1800,8 @@ suite: try {
   console.log('✅ negative: story determinism blocks in strict replay as GOV-CONTENT-001 BLOCKER')
 
   const missingAnchorPath = join(mirror, 'apps/template/src/MissingAnchor.tsx')
-  writeFileSync(missingAnchorPath, `import { Button } from '@qijenchen/design-system'\nexport const MissingAnchor = () => <Button>Save</Button>\n`)
+  // 要標記的是高風險元件名單(hooks/lib/_story_baseline_target.sh);一般元件(Button)2026-12-22 起不用標
+  writeFileSync(missingAnchorPath, `import { Popover, PopoverTrigger } from '@qijenchen/design-system'\nexport const MissingAnchor = () => <Popover><PopoverTrigger>Save</PopoverTrigger></Popover>\n`)
   expectFailure('GOV-CONTENT-001')
   rmSync(missingAnchorPath)
   console.log('✅ negative: transcript-free CI requires durable @story-baseline evidence')

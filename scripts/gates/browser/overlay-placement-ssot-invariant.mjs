@@ -16,7 +16,7 @@
  *        alignOffset 例外:不寫、或寫 0(= 不位移,等同 Radix 預設)都可以。
  *     P2 實作只一份:(a) 每個內容元素的 sideOffset 要讀到 `useOverlayPlacement` 的結果(改擺真的接上),而且檔裡 `useOverlayPlacement(` 呼叫數 = 內容元素數;
  *        (b) 擺放算式 sideFallbackPlacement / fieldMenuAlign / anchorAlign / lockedSideOffsets 只准在 `lib/overlay-placement.ts` 呼叫(定義住 overlay-geometry.ts);
- *        (c) 匯入 Radix 錨定浮層套件的 DS 檔只准是本檔 POLICY 的四個,內容元素數照 POLICY(新的錨定浮層要先進本表);
+ *        (c) 匯入 Radix 錨定浮層套件的 DS 檔只准是本檔 POLICY 列的那幾個,內容元素數照 POLICY(新的錨定浮層要先進本表);
  *        (d) 欄位類選單(SelectMenu / DatePicker / TimePicker)的每一個 `<PopoverContent>` 都包在 `<FieldMenuAlignScope>` 裡(擺放第 2 條「由 DS 判的」)。
  *     P3 DS 元件(範例 `*.stories.tsx`、`stories-helpers/`、測試除外)裡每個錨定浮層的使用處(PopoverContent / DropdownMenuContent / DropdownMenuSubContent /
  *        HoverCardContent / TooltipContent / SelectMenu / Coachmark / ContextMenuContent):sideOffset / alignOffset / collisionPadding 出現數字字面值或
@@ -58,6 +58,8 @@ export const POLICY = [
   { name: 'DropdownMenu(主選單 + 子選單)', file: `${DS}/components/DropdownMenu/dropdown-menu.tsx`, contents: 2 },
   { name: 'HoverCard', file: `${DS}/components/HoverCard/hover-card.tsx`, contents: 1 },
   { name: 'Tooltip', file: `${DS}/components/Tooltip/tooltip.tsx`, contents: 1 },
+  // 只拿 Radix 的 RadioGroup 認「這是一組列」,自己沒有內容元素:登記 0 個,之後多出任何一個內容元素就紅
+  { name: 'DropdownMenu 的列(沒有內容元素)', file: `${DS}/components/DropdownMenu/dropdown-menu-rows.tsx`, contents: 0 },
 ]
 const POLICY_FILES = new Map(POLICY.map((p) => [p.file, p]))
 /** 欄位類選單(P2d):每一個 <PopoverContent> 都包在 <FieldMenuAlignScope> 裡(min = 至少幾個) */
@@ -395,7 +397,7 @@ function selftest() {
   const files = repoFiles()
   const real = (rel, edit) => (f) => (f === rel ? edit(readRepo(f)) : readRepo(f))
   const mustChange = (before, after, what) => { if (before === after) throw new Error(`對照組注入沒有改到 ${what} —— 破法失效`); return after }
-  const POP = POLICY[0].file, DD = POLICY[1].file, HC = POLICY[2].file, TT = POLICY[3].file
+  const POP = POLICY[0].file, DD = POLICY[1].file, HC = POLICY[2].file, TT = POLICY[3].file, ROWS = POLICY[4].file
   const FAKE = `${DS}/components/Foo/foo.tsx`
   const withFake = (src) => ({ files: [...files, FAKE], read: (f) => (f === FAKE ? src : readRepo(f)) })
   const named = (rule, where) => (r) => r.violations.filter((v) => v.rule === rule && (!where || `${v.file}:${v.line}`.includes(where)))
@@ -408,6 +410,7 @@ function selftest() {
     ['P2 HoverCard 多掛一次 useOverlayPlacement(呼叫數 ≠ 內容元素數)', () => judge({ files, read: real(HC, (s) => mustChange(s, s.replace(/(\n(\s*)const overlayPlacement = useOverlayPlacement)/, '\n$2useOverlayPlacement({ enabled: false, side: "top", align: "center", sideOffset: 0, collisionPadding: 0, reference: () => null })$1'), 'hover-card.tsx 的 useOverlayPlacement')) }), 'P2', HC],
     ['P2 Popover 另寫一套左右放不下(直接呼叫 sideFallbackPlacement)', () => judge({ files, read: real(POP, (s) => mustChange(s, s.replace('import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"', 'import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"\nimport { sideFallbackPlacement as fallback2 } from "@/design-system/tokens/elevation/overlay-geometry"\nexport const again = () => fallback2({ anchor: { left: 0, top: 0, width: 1, height: 1 }, size: { width: 1, height: 1 }, viewport: { width: 1, height: 1 }, side: "right", align: "start", sideOffset: 8 })'), 'popover.tsx 的匯入')) }), 'P2', POP],
     ['P2 新檔匯入 Radix 錨定浮層套件(不在 POLICY)', () => judge(withFake('import * as SelectPrimitive from "@radix-ui/react-select"\nexport const X = () => <SelectPrimitive.Content />')), 'P2', FAKE],
+    ['P2 登記 0 個內容元素的選單列檔多出一個 Radix 內容元素', () => judge({ files, read: real(ROWS, (s) => `${s}\nexport const Extra = () => <DropdownMenuPrimitive.Content />\n`) }), 'P2', ROWS],
     ['P2 DatePicker 的日曆拿掉 FieldMenuAlignScope', () => judge({ files, read: real(FIELD_MENUS[1].file, (s) => mustChange(s, s.replace(/<FieldMenuAlignScope>\n/, '<>\n').replace(/<\/FieldMenuAlignScope>\n/, '</>\n'), 'date-picker.tsx 第一個 FieldMenuAlignScope')) }), 'P2', FIELD_MENUS[1].file],
     ['P3 新寫一處 <DropdownMenuContent align="end">(沒登記)', () => judge(withFake('export const X = () => <DropdownMenuContent align="end">…</DropdownMenuContent>')), 'P3', FAKE],
     ['P3 使用處寫死 sideOffset={4}', () => judge(withFake('export const X = () => <PopoverContent sideOffset={4}>…</PopoverContent>')), 'P3', FAKE],
