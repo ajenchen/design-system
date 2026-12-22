@@ -86,6 +86,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 - `date-picker.spec.md`
 - `dialog.spec.md`
 - `inline-edit.spec.md`
+- `input.spec.md`
 - `item-anatomy.spec.md`
 - `link-input.spec.md`
 - `steps.spec.md`

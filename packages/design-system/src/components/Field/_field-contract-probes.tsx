@@ -219,7 +219,7 @@ export function ViewAlignmentProbe() {
 // 真的滑過每一格的字、等全文提示畫出來(表格的格子由同一支閘另外量「第一行對齊夾具」的窄欄)。
 // `tooltip` = 這一格的字放不下、必須有全文提示;`none` = 放得下的對照,不得出提示;`secret` = 放不下但不該露出(密碼),不得出提示;
 // `reason` = 整格外面再包一個說明停用原因的提示(field-controls.spec.md「disabled 的停用原因」),字放不下也只准出原因那一個。
-// 每一格刻意窄(w-24 / w-44),值用真的會這麼長的內容;`plain-*` = TruncatedText 直接放在一般區塊 / 已截斷的外層裡(產品自己的用法)。
+// 沒有包 Field,唯讀 / 停用的欄位自己帶 aria-label 給讀屏名稱;每一格刻意窄(w-24 / w-44),值用真的會這麼長的內容;`plain-*` = TruncatedText 直接放在一般區塊 / 已截斷的外層裡(產品自己的用法)。
 const TRUNCATION_TITLE = 'WM-142 結帳流程改版:信用卡分期、行動支付與發票載具整合(第二階段)'
 const TRUNCATION_URL = 'https://acme.example/projects/checkout-revamp/specs/installment-payment'
 const TRUNCATION_URL_LABEL = '結帳流程改版規格:信用卡分期與行動支付' // 沒給 label 的網址只顯示主機名,放得下
@@ -231,34 +231,34 @@ function DisabledReason({ text = '專案已封存,解除封存後才能修改', 
 }
 const truncationCases: { key: string; expect: 'tooltip' | 'none' | 'secret' | 'reason'; narrow?: boolean; control: React.ReactNode }[] = [
   { key: 'input-view', expect: 'tooltip', control: <Input mode="view" value={TRUNCATION_TITLE} onChange={() => {}} /> },
-  { key: 'input-readonly', expect: 'tooltip', control: <Input mode="readonly" value={TRUNCATION_TITLE} onChange={() => {}} /> },
-  { key: 'input-disabled', expect: 'tooltip', control: <Input mode="disabled" value={TRUNCATION_TITLE} onChange={() => {}} /> },
+  { key: 'input-readonly', expect: 'tooltip', control: <Input mode="readonly" aria-label="任務名稱" value={TRUNCATION_TITLE} onChange={() => {}} /> },
+  { key: 'input-disabled', expect: 'tooltip', control: <Input mode="disabled" aria-label="任務名稱" value={TRUNCATION_TITLE} onChange={() => {}} /> },
   { key: 'number-view', expect: 'tooltip', narrow: true, control: <NumberInput mode="view" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
-  { key: 'number-readonly', expect: 'tooltip', narrow: true, control: <NumberInput mode="readonly" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
-  { key: 'number-disabled', expect: 'tooltip', narrow: true, control: <NumberInput mode="disabled" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
+  { key: 'number-readonly', expect: 'tooltip', narrow: true, control: <NumberInput mode="readonly" aria-label="金額" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
+  { key: 'number-disabled', expect: 'tooltip', narrow: true, control: <NumberInput mode="disabled" aria-label="金額" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
   { key: 'link-view', expect: 'tooltip', control: <LinkInput mode="view" value={TRUNCATION_URL} label={TRUNCATION_URL_LABEL} onChange={() => {}} /> },
-  { key: 'link-disabled', expect: 'tooltip', control: <LinkInput mode="disabled" value={TRUNCATION_URL} label={TRUNCATION_URL_LABEL} onChange={() => {}} /> },
-  { key: 'link-disabled-icon', expect: 'tooltip', control: <LinkInput mode="disabled" icon={Globe} value={TRUNCATION_URL} label={TRUNCATION_URL_LABEL} onChange={() => {}} /> },
+  { key: 'link-disabled', expect: 'tooltip', control: <LinkInput mode="disabled" aria-label="規格連結" value={TRUNCATION_URL} label={TRUNCATION_URL_LABEL} onChange={() => {}} /> },
+  { key: 'link-disabled-icon', expect: 'tooltip', control: <LinkInput mode="disabled" aria-label="規格連結" icon={Globe} value={TRUNCATION_URL} label={TRUNCATION_URL_LABEL} onChange={() => {}} /> },
   { key: 'select-view', expect: 'tooltip', control: <Select mode="view" options={truncationPlans} value="enterprise" /> },
-  { key: 'select-disabled', expect: 'tooltip', control: <Select mode="disabled" options={truncationPlans} value="enterprise" /> },
+  { key: 'select-disabled', expect: 'tooltip', control: <Select mode="disabled" aria-label="方案" options={truncationPlans} value="enterprise" /> },
   { key: 'date-view', expect: 'tooltip', narrow: true, control: <DatePicker mode="view" showTime value="2026-06-20T14:30" onChange={() => {}} /> },
-  { key: 'date-disabled', expect: 'tooltip', narrow: true, control: <DatePicker mode="disabled" showTime value="2026-06-20T14:30" onChange={() => {}} /> },
+  { key: 'date-disabled', expect: 'tooltip', narrow: true, control: <DatePicker mode="disabled" aria-label="截止時間" showTime value="2026-06-20T14:30" onChange={() => {}} /> },
   { key: 'range-view', expect: 'tooltip', narrow: true, control: <DatePicker.Range mode="view" formatRange value={['2026-06-01', '2026-07-20']} onChange={() => {}} /> },
   { key: 'range-view-two-ends', expect: 'tooltip', narrow: true, control: <DatePicker.Range mode="view" value={['2026-06-01', '2026-07-20']} onChange={() => {}} /> },
   { key: 'plain-in-block', expect: 'tooltip', control: <div className="text-body"><TruncatedText>{TRUNCATION_TITLE}</TruncatedText></div> },
   { key: 'plain-in-truncated', expect: 'tooltip', control: <div className="truncate text-body"><TruncatedText>{TRUNCATION_TITLE}</TruncatedText></div> },
   { key: 'input-view-short', expect: 'none', control: <Input mode="view" value="結帳流程改版" onChange={() => {}} /> },
-  { key: 'input-disabled-short', expect: 'none', control: <Input mode="disabled" value="結帳流程改版" onChange={() => {}} /> },
-  { key: 'input-password', expect: 'secret', narrow: true, control: <Input mode="disabled" type="password" value="checkout-revamp-2026" onChange={() => {}} /> },
+  { key: 'input-disabled-short', expect: 'none', control: <Input mode="disabled" aria-label="任務名稱" value="結帳流程改版" onChange={() => {}} /> },
+  { key: 'input-password', expect: 'secret', narrow: true, control: <Input mode="disabled" aria-label="存取密碼" type="password" value="checkout-revamp-2026" onChange={() => {}} /> },
   { key: 'number-view-short', expect: 'none', control: <NumberInput mode="view" value={42} onChange={() => {}} /> },
-  { key: 'link-disabled-short', expect: 'none', control: <LinkInput mode="disabled" value="https://acme.example" onChange={() => {}} /> },
-  { key: 'input-reason', expect: 'reason', control: <DisabledReason><Input mode="disabled" value={TRUNCATION_TITLE} onChange={() => {}} /></DisabledReason> },
-  { key: 'number-reason', expect: 'reason', narrow: true, control: <DisabledReason><NumberInput mode="disabled" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /></DisabledReason> },
-  { key: 'link-reason', expect: 'reason', control: <DisabledReason><LinkInput mode="disabled" value={TRUNCATION_URL} label={TRUNCATION_URL_LABEL} onChange={() => {}} /></DisabledReason> },
-  { key: 'person-reason', expect: 'reason', narrow: true, control: <DisabledReason><PeoplePicker mode="disabled" value={truncationPerson} people={[truncationPerson]} /></DisabledReason> },
-  { key: 'select-reason', expect: 'reason', control: <DisabledReason><Select mode="disabled" options={truncationPlans} value="enterprise" /></DisabledReason> },
-  { key: 'date-reason', expect: 'reason', narrow: true, control: <DisabledReason><DatePicker mode="disabled" showTime value="2026-06-20T14:30" onChange={() => {}} /></DisabledReason> },
-  { key: 'number-reason-empty', expect: 'tooltip', narrow: true, control: <DisabledReason text=""><NumberInput mode="disabled" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /></DisabledReason> },
+  { key: 'link-disabled-short', expect: 'none', control: <LinkInput mode="disabled" aria-label="規格連結" value="https://acme.example" onChange={() => {}} /> },
+  { key: 'input-reason', expect: 'reason', control: <DisabledReason><Input mode="disabled" aria-label="任務名稱" value={TRUNCATION_TITLE} onChange={() => {}} /></DisabledReason> },
+  { key: 'number-reason', expect: 'reason', narrow: true, control: <DisabledReason><NumberInput mode="disabled" aria-label="金額" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /></DisabledReason> },
+  { key: 'link-reason', expect: 'reason', control: <DisabledReason><LinkInput mode="disabled" aria-label="規格連結" value={TRUNCATION_URL} label={TRUNCATION_URL_LABEL} onChange={() => {}} /></DisabledReason> },
+  { key: 'person-reason', expect: 'reason', narrow: true, control: <DisabledReason><PeoplePicker mode="disabled" aria-label="負責人" value={truncationPerson} people={[truncationPerson]} /></DisabledReason> },
+  { key: 'select-reason', expect: 'reason', control: <DisabledReason><Select mode="disabled" aria-label="方案" options={truncationPlans} value="enterprise" /></DisabledReason> },
+  { key: 'date-reason', expect: 'reason', narrow: true, control: <DisabledReason><DatePicker mode="disabled" aria-label="截止時間" showTime value="2026-06-20T14:30" onChange={() => {}} /></DisabledReason> },
+  { key: 'number-reason-empty', expect: 'tooltip', narrow: true, control: <DisabledReason text=""><NumberInput mode="disabled" aria-label="金額" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /></DisabledReason> },
   { key: 'plain-in-block-short', expect: 'none', control: <div className="text-body"><TruncatedText>結帳流程改版</TruncatedText></div> },
 ]
 export function ValueTruncationTooltipProbe() {

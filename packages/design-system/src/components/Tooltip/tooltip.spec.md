@@ -185,6 +185,7 @@ Tooltip 是**單一職責 hover 提示 primitive**(一句話補充),刻意無變
 - `hover-card.spec.md`
 - `info-tooltip.spec.md`
 - `inline-edit.spec.md`
+- `input.spec.md`
 - `item-anatomy.spec.md`
 - `link-input.spec.md`
 - `motion.spec.md`
