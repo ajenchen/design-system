@@ -226,7 +226,7 @@
     "packages/design-system/src/components/Avatar/avatar.spec.md": 17,
     "packages/design-system/src/components/Badge/badge.spec.md": 31,
     "packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md": 14,
-    "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md": 18,
+    "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md": 13,
     "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md": 13,
     "packages/design-system/src/components/Calendar/calendar-parts.spec.md": 2,
     "packages/design-system/src/components/Calendar/calendar-views.spec.md": 12,
