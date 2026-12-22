@@ -204,8 +204,7 @@ Semantic token 按**載體類型**分成四個 family,**family 之間的 token �
 | **Background**(背景) | `--bg-*` / `--surface` / `--muted` / 色相 subtle | 填充色 | `--surface`, `--muted`, `--bg-disabled`, `--primary-subtle` |
 | **Border**(邊框 / 分隔)| `--border`, `--border-hover`, `--divider` | 視覺分隔線、容器邊框 | `--border`, `--border-hover` |
 | **Ring**(聚焦環)| `--ring` | `focus-visible` 的聚焦環 | `--ring` |
-
-不是顏色、但跟著主題切換的一顆:`--seam-yield` = 相連的兩格共用一條線時,被蓋住的那格裁掉多寬。深色的 `--surface` 與 `--border` 半透明,兩格各畫一條會疊亮,所以深色 = 一個欄位框寬;淺色不透明、蓋得住,沒有值(不裁)。只有 FieldControlGroup 與 SegmentedControl 用(`../../styles/base.css` `seam-yield-left` / `seam-yield-right`),產品不讀。
+| **接縫**(不是顏色,跟著主題切換)| `--seam-yield` | 相連的兩格共用一條線時,被蓋住的那格裁掉多寬。深色的 `--surface` 與 `--border` 半透明,兩格各畫一條會疊亮,所以深色 = 一個欄位框寬;淺色不透明、蓋得住,沒有值(不裁)。只有 FieldControlGroup 與 SegmentedControl 用(`../../styles/base.css` `seam-yield-left` / `seam-yield-right`),產品不讀 | — |
 
 **跨 family 借用是 smell**,即使「剛好是我想要的顏色」。曾經踩過的例子:
 

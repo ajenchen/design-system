@@ -6,9 +6,16 @@
  *         以及相對 main 沒有真實的效能回歸
  *   紅: 把列內容強制隱藏(selftest 正對照)→ 呈現幀數塌下來、空白偵測器必須紅並指名該趟
  *   綠: 沒弄壞時必須綠,而且**不是抽籤** —— 這是本閘 2026-09-19/20 連紅三次學到的:
- *        (a) 比值判定只比**聚合量**(長工合計、平均幀距),不比尾端統計(單趟最大)。
+ *        (a) 比值判定比**聚合量**(長工合計、平均幀距),不直接比尾端統計(單趟最大)。
  *            同一份建置實測:單趟最大幀距 215 vs 311(±45%)、長工合計 main 自己 849–1552(1.83×),
  *            而門檻是 1.25× —— 噪音比門檻寬時紅綠都不帶資訊。
+ *            例外只有一項,而且判法不同(2026-12-22):「捲動中最長多久沒有新畫面」(lib `stillPictureStats`)。平均看不到「大部分很順、
+ *            中間停一下」。它能判是因為 9 月之後多了兩樣東西:超過 1.5 倍也要分布分得開才紅(R1d)、同一份參考自己比(A/A)不乾淨時
+ *            要兩份參考都紅才紅。歷史資料重算(CI 338 組 = 每輪 × 每種跑法):同結構比較 179 組 0 組紅,參考是三容器、受測是單一捲動盒的
+ *            159 組裡 3 組紅(滑鼠滾輪 1.31 / 1.67 倍、釘選欄 1.38 倍),那 3 組的平均幀距全部判過。
+ *            `scripts/gates/browser/data-table-scroll-perception.mjs` 印的同名數字由這一項判。
+ *            「只剩骨架底多久」只印不判:捲得比重畫快時先不畫、露出骨架底是規格寫的做法(data-table-scroll-performance.spec.md
+ *            「重畫落地時整批在畫面外就先不畫」),它最久可以多久沒有人定過;main 整段都有列內容、這一項是 0,比值沒有分母。
  *        (b) 兩邊沒有任何會進 bundle 的原始碼差異時,**明確跳過比值判定**並印出理由
  *            (那種情況下它量到的只有 runner 的排程雜訊)。絕對門檻與目的地判定不受影響,照跑。
  *        (c) 比值超過 1.25 ≠ 已證明變慢(2026-10-14):長工合計與幀距 1.5 倍以上要雜訊撐得住才紅(秩檢定分得開、或對數 Welch t
@@ -139,7 +146,7 @@ function runtimeSourceDiffers(ref) {
 }
 import { attributeLongFrames, compareAttribution, cpuInLongFrames, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
 import { pinnedMechanismPlan, pinnedComparable, gpPointerLabels, aaMechanismCheck, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, checkerboardDecision, CHECKERBOARD_FLOOR } from '../../lib/fast-scroll-gate-policy.mjs'
-import { DEFAULT_GESTURE_PX, classifyRun, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS } from '../../lib/fast-scroll-gate-policy.mjs'
+import { DEFAULT_GESTURE_PX, classifyRun, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, stillPictureStats, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (name, def) => { const hit = process.argv.find((a) => a.startsWith(`--${name}=`)); return hit ? hit.slice(name.length + 3) : def }
@@ -591,6 +598,8 @@ const analyzeGesture = (shots, frames, gestureEndFallback, windowEndTs = null) =
     windowEndTs,
     // 畫面推進的幀(捲動欄像素有變):advanced 張、平均 / 最大間隔 —— 幀距判準(理由見 lib `advanceGapStats`)
     ...advanceGapStats(shots, windowEndTs),
+    // 捲動中最長多久沒有新畫面、只剩骨架底多久(lib `stillPictureStats`)
+    ...stillPictureStats(shots, windowEndTs),
   }
 }
 // 純函式對照(selftest):公式在該紅的序列上要給出對的數字
@@ -876,6 +885,7 @@ const line = (r, i) => {
   const tag = `[${r.build}/${r.mode}${r.sabotage ? '/對照組' : ''} #${i}]`
   if (r.g) return `${tag} 呈現 ${r.g.presented} 幀(幀距 max ${r.g.presentedGapMax.toFixed(0)}ms 平均 ${r.g.presentedGapMean.toFixed(1)}ms);` +
     (Number.isFinite(r.g.advanceGapMean) ? `畫面推進 ${r.g.advanced} 幀(幀距 max ${r.g.advanceGapMax.toFixed(0)}ms 平均 ${r.g.advanceGapMean.toFixed(1)}ms);` : '') +
+    (Number.isFinite(r.g.stillMaxMs) ? `最長 ${r.g.stillMaxMs.toFixed(0)}ms 沒有新畫面、只剩骨架底 ${r.g.skeletonOnlyFrames} 幀(最長連續 ${r.g.skeletonOnlyMaxMs.toFixed(0)}ms);` : '') +
     `中央空白:${r.g.blankFrames} 幀、最多 ${r.g.blankMaxBands}/${r.g.bandsPerFrame} 帶、最長連續 ${r.g.blankLongestMs.toFixed(0)}ms、面積×時間 ${r.g.blankAreaMs.toFixed(0)}ms;` +
     (r.g.bodyUsable ? `整個表身(${[r.g.bodyUsable.left ? '左釘選' : null, '中央', r.g.bodyUsable.right ? '右釘選' : null].filter(Boolean).join('+')})露白:${r.g.bodyBlankFrames} 幀、最長連續 ${r.g.bodyBlankLongestMs.toFixed(0)}ms、面積×時間 ${r.g.bodyBlankAreaMs.toFixed(0)}ms;釘選區露白 ${r.g.pinnedBlankFrames} 幀;` : '') +
     `列殼:${r.g.shellFrames} 幀(最多 ${r.g.shellMax} 列)、停捲後 ${Number.isFinite(r.g.fillMs) ? r.g.fillMs.toFixed(0) + 'ms 補齊' : '沒補完(窗尾仍有殼)'};手勢 ${r.g.gestureWallMs}ms 捲 ${r.scrolled}px;` +
@@ -915,7 +925,8 @@ if (INJECT_RUNS) {
   // 接受兩種形狀:舊的 run 陣列,或 `--json` 寫出的物件(`{ results: [...] }`,2026-11-16 起)—— CI artifact 可以原樣重算判定
   const injected = JSON.parse(readFileSync(INJECT_RUNS, 'utf8'))
   for (const r of Array.isArray(injected) ? injected : (injected.results ?? [])) {
-    results.push({ build: r.build ?? 'inject', mode: r.mode ?? 'gesture', errors: r.errors ?? [], frames: r.frames ?? [], scrolled: r.scrolled ?? 0, g: r.g ?? null, paintMax: r.paintMax ?? 0, domMax: r.domMax ?? 0, longSum: r.longSum ?? NaN, setup: r.setup ?? null, pinnedPointer: r.pinnedPointer ?? null })
+    results.push({ build: r.build ?? 'inject', mode: r.mode ?? 'gesture', errors: r.errors ?? [], frames: r.frames ?? [], scrolled: r.scrolled ?? 0, g: r.g ? { ...(r.g.stillMaxMs == null ? stillPictureStats(r.g.shots, r.g.windowEndTs ?? null) : {}), ...r.g } : null, // 舊 artifact 沒有這幾欄 → 從它存的幀重算
+      paintMax: r.paintMax ?? 0, domMax: r.domMax ?? 0, longSum: r.longSum ?? NaN, setup: r.setup ?? null, pinnedPointer: r.pinnedPointer ?? null })
   }
   // 計分的追蹤趟(`--json` 寫出的 traceTrips 原樣吃回;沒有這個欄位 = 沒有追蹤資料,判定段依 `traceJudged` 以儀器失效紅,不當 0)
   for (const t of Array.isArray(injected) ? [] : (injected.traceTrips ?? [])) {
@@ -948,6 +959,15 @@ const RATIO_CHECKS = {
     name: () => '畫面推進的幀距平均',
     rawLimit: ASSERT_FRAME_GAP_MS, needsRuntimeDiff: true, capNeedsNoiseSupport: true,
     pick: (r) => r.g?.advanceGapMean ?? NaN,
+  },
+  // 捲動中最長多久沒有新畫面(2026-12-22,BL-709;lib stillPictureStats)。平均那一條看不到「中間停一下」;為什麼 2026-09-19 說最大值不能比、現在可以,見檔頭 (a)。
+  // 不進結構換代的 1.6 倍(lib STRUCTURE_CHANGE_CHECKS 沒有它:user 看過的讀數是長工合計與推進幀距平均,不是最長一次)。
+  // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「「捲動中最長多久沒有新畫面」是產品數字,跟參考建置在同一台機器、同一輪比,由快速捲動閘判」
+  stillMax: {
+    key: 'stillMax',
+    name: () => '捲動中最長多久沒有新畫面',
+    rawLimit: ASSERT_FRAME_GAP_MS, needsRuntimeDiff: true, capNeedsNoiseSupport: true,
+    pick: (r) => r.g?.stillMaxMs ?? NaN,
   },
   // 持續空白(2026-11-16 A25 覆核二修補;lib `checkerboardDecision`):白幀張數(上面 blank 的地板)只數連續幾張,整片白而且不變時截圖串流不重送,
   // 持續的白只算 1 張。這一項改用 CDP 追蹤裡有缺圖的合成幀數(合成器每畫一幀、每個缺圖塊的層記一次,歸回張數;不靠截圖節奏)。
@@ -1360,7 +1380,7 @@ if (!SELFTEST) {
     console.log(`   ${build.label}/${mode} 預估paint ${spark(w.paint)}\n   ${build.label}/${mode} DOM     ${spark(w.dom)}\n   ${build.label}/${mode} 幀間隔ms ${w.frames.slice(1).map((f) => Math.round(f.dt)).join(' ')}`)
   }
   console.log('\n對照表(每格 = 中位數 / 最大值,跨 runs)')
-  const gcols = [['空白幀', (r) => r.g?.blankFrames ?? 0, String], ['最長連續空白ms', (r) => r.g?.blankLongestMs ?? 0, (v) => v.toFixed(0)], ['空白面積×ms', (r) => r.g?.blankAreaMs ?? 0, (v) => v.toFixed(0)], ['表身露白幀', (r) => r.g?.bodyBlankFrames ?? NaN, (v) => (Number.isFinite(v) ? String(v) : '-')], ['表身露白面積×ms', (r) => r.g?.bodyBlankAreaMs ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(0) : '-')], ['釘選區露白幀', (r) => r.g?.pinnedBlankFrames ?? NaN, (v) => (Number.isFinite(v) ? String(v) : '-')], ['殼幀', (r) => r.g?.shellFrames ?? 0, String], ['停捲後補齊ms', (r) => r.g?.fillMs ?? 0, (v) => (Number.isFinite(v) ? v.toFixed(0) : '沒補完')], ['呈現幀距max', (r) => r.g?.presentedGapMax ?? NaN, (v) => v.toFixed(0)], ['呈現幀距平均', (r) => r.g?.presentedGapMean ?? NaN, (v) => v.toFixed(1)], ['推進幀距平均', (r) => r.g?.advanceGapMean ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(1) : '-')], ['long task max', (r) => r.longMax, (v) => v.toFixed(0)], ['long task 合計ms', (r) => r.longSum, (v) => v.toFixed(0)], ['script ms', (r) => r.perf.ScriptDuration * 1000, (v) => v.toFixed(0)]]
+  const gcols = [['空白幀', (r) => r.g?.blankFrames ?? 0, String], ['最長連續空白ms', (r) => r.g?.blankLongestMs ?? 0, (v) => v.toFixed(0)], ['空白面積×ms', (r) => r.g?.blankAreaMs ?? 0, (v) => v.toFixed(0)], ['表身露白幀', (r) => r.g?.bodyBlankFrames ?? NaN, (v) => (Number.isFinite(v) ? String(v) : '-')], ['表身露白面積×ms', (r) => r.g?.bodyBlankAreaMs ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(0) : '-')], ['釘選區露白幀', (r) => r.g?.pinnedBlankFrames ?? NaN, (v) => (Number.isFinite(v) ? String(v) : '-')], ['殼幀', (r) => r.g?.shellFrames ?? 0, String], ['停捲後補齊ms', (r) => r.g?.fillMs ?? 0, (v) => (Number.isFinite(v) ? v.toFixed(0) : '沒補完')], ['呈現幀距max', (r) => r.g?.presentedGapMax ?? NaN, (v) => v.toFixed(0)], ['呈現幀距平均', (r) => r.g?.presentedGapMean ?? NaN, (v) => v.toFixed(1)], ['推進幀距平均', (r) => r.g?.advanceGapMean ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(1) : '-')], ['最長沒有新畫面ms', (r) => r.g?.stillMaxMs ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(0) : '-')], ['只剩骨架底最長ms', (r) => r.g?.skeletonOnlyMaxMs ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(0) : '-')], ['long task max', (r) => r.longMax, (v) => v.toFixed(0)], ['long task 合計ms', (r) => r.longSum, (v) => v.toFixed(0)], ['script ms', (r) => r.perf.ScriptDuration * 1000, (v) => v.toFixed(0)]]
   const cols = [['預估paint空白 max', (r) => r.paintMax, pct], ['paint 連續幀', (r) => r.paintStreak.frames, String], ['paint 連續 ms', (r) => r.paintStreak.ms, (v) => v.toFixed(0)], ['DOM空白 max', (r) => r.domMax, pct], ['主幀間隔 max ms', (r) => r.dtMax, (v) => v.toFixed(0)], ['long task 數', (r) => r.longCount, String], ['long task 最長 ms', (r) => r.longMax, (v) => v.toFixed(0)], ['long task 合計 ms', (r) => r.longSum, (v) => v.toFixed(0)], ['script ms', (r) => r.perf.ScriptDuration * 1000, (v) => v.toFixed(0)], ['commits', (r) => r.commits, String]]
   for (const build of BUILDS) for (const mode of MODES) {
     const rs = results.filter((r) => r.build === build.label && r.mode === mode); if (!rs.length) continue
@@ -1552,6 +1572,7 @@ if (ASSERTING) {
     blank: () => (ASSERT_BLANK_MS === '' ? null : { limitRaw: ASSERT_BLANK_MS, name: '中央區最長連續空白(絕對門檻)', ceiling: CEILING_FACTOR.blank, pick: (r) => r.g.blankLongestMs }),
     longSum: () => (ASSERT_LONG_TASK_MS === '' ? null : { limitRaw: String(longTaskAbsLimit().limit), name: '主執行緒單一任務最長(絕對門檻)', ceiling: CEILING_FACTOR.longTask, pick: (r) => r.longMax }),
     frameGap: () => (ASSERT_FRAME_GAP_MS === '' ? null : { limitRaw: ASSERT_FRAME_GAP_MS, name: '畫面推進的幀距最大(絕對門檻)', ceiling: CEILING_FACTOR.frameGap, pick: (r) => r.g?.advanceGapMax ?? NaN }),
+    stillMax: () => (ASSERT_FRAME_GAP_MS === '' ? null : { limitRaw: ASSERT_FRAME_GAP_MS, name: '捲動中最長多久沒有新畫面(絕對門檻)', ceiling: CEILING_FACTOR.frameGap, pick: (r) => r.g?.stillMaxMs ?? NaN }),
   }
   // 有參考建置(`--ref`)時,**會被機器速度影響的三個指標**都改判「本 build ÷ 參考 ≤ 比值上限」——
   // 那是唯一不受 runner 漂移影響的形式。沒有參考(或參考那項是 0)就退回絕對門檻,並**印出來說明**(不可靜默降級)。
@@ -1765,6 +1786,8 @@ if (ASSERTING) {
     // 正對照(強制隱藏列內容)只呈現 14 幀、正常 51-56 幀,同樣手勢長度下平均幀距漲 3-4 倍,
     // 遠超過 1.25×。單趟最大仍印在 extra 與比較表當診斷線索,絕對門檻路徑(無 --ref)也照舊用 max。
     relGate(RATIO_CHECKS.frameGap)
+    // 2026-12-22:平均沒看到的「中間停一下」。上面那段說單趟最大不能比,是在 R1d 與 A/A 之前;現在的判法與歷史資料重算見檔頭 (a)。
+    relGate(RATIO_CHECKS.stillMax)
   } else if (ASSERT_LONG_TASK_MS !== '') {
     // 沒有參考建置時的後備:門檻相對於這台機器自己的能力(理由見 lib 的 longTaskLimit)
     const { limit, worstCost } = longTaskAbsLimit()
