@@ -28,8 +28,8 @@ OverflowIndicator 是 **`+N` 溢出指示器 + HoverCard 顯示隱藏內容**—
 | 場景 | 正確做法 |
 |------|---------|
 | Combobox 多選 tag 溢出 | `Combobox` 單行模式內部消費 OverflowIndicator |
-| 人員選擇器 +N | `PeoplePicker`（`PersonDisplay`）內部消費 OverflowIndicator |
-| Avatar stack 溢出（「+3 more」）| `MultiPersonDisplay`(頭像堆疊)（未來）內部消費 |
+| 人員選擇器 +N（多人時是頭像堆疊）| `PeoplePicker`（`PersonDisplay`）內部消費 OverflowIndicator |
+| AI 面板的附件列 +N | `AgentPanel` 內部消費 |
 | Tabs / 水平 chip 列溢出 | 走 `horizontal-overflow` pattern 的 `OverflowMenuTriggerButton`（DropdownMenu affordance），**非** OverflowIndicator（規劃中：未來若需 hover 展開可改消費 OverflowIndicator）|
 | 直接在 JSX 用 `<OverflowIndicator>` | 僅當消費者是自訂 list / custom overflow pattern 時 |
 
@@ -107,7 +107,7 @@ sm / md 跟 Tag 同階（20/24px），lg 對齊 md（尺寸需求一致，不需
 
 OverflowIndicator 是**承載 count + HoverCard 的 trigger primitive**,無獨立色彩與互動狀態變體:
 
-- **無 ColorMatrix**:trigger 只有 neutral 一種色彩(`circle` 與 `tag` 同一顆 `--secondary`:`circle` 畫在內層的圓上、`tag` 走 `tagVariants` 的 neutral,見下方「底色」段),無 variant 色彩選項——OverflowIndicator 是結構 primitive,色彩屬於 consumer 決策(若需要色相,trigger 的外框 / 內容由 consumer 包)。
+- **無 ColorMatrix**:trigger 只有 neutral 一種色彩(`circle` 與 `tag` 同一顆 `--secondary`:`circle` 畫在內層的圓上、`tag` 走 `tagVariants` 的 neutral,見上方「底色」段),無 variant 色彩選項——OverflowIndicator 是結構 primitive,色彩屬於 consumer 決策(若需要色相,trigger 的外框 / 內容由 consumer 包)。
 - **無 StateBehavior**:trigger 為 HoverCard 觸發點(keyboard-focusable,有 focus-visible ring),hover / focus 只觸發 HoverCard 開啟,本身無 hover / active / disabled / selected 變化——互動狀態屬於 HoverCard trigger 行為(見 `hover-card.spec.md`),不屬 OverflowIndicator 層級。
 
 對應 anatomy story:保留 `Overview` / `Inspector` / `SizeMatrix`,額外追加元件特有的 `ShapeMatrix`(取代 ColorMatrix 展示 circle vs tag 兩種形狀變體)。
@@ -134,7 +134,7 @@ OverflowIndicator 是 **composite**(HoverCard trigger + tag-styled `+N` span + H
 - `../Tag/tag.spec.md` — trigger 的 `tagVariants` 樣式來源
 - `../Combobox/combobox.spec.md` — 主要消費者（多選溢出）
 - `../../patterns/horizontal-overflow/horizontal-overflow.spec.md` — 水平溢出 pattern（其 menu 模式 trigger 為 `OverflowMenuTriggerButton`，DropdownMenu affordance；與 OverflowIndicator 目前無直接消費關係，兩者語義不同：前者 click 開選單、後者 hover 展開）
-- `../Avatar/avatar.spec.md` — Avatar stack 溢出場景（未來消費者）
+- `../Avatar/avatar.spec.md` — 頭像堆疊的「+N」(在 `PeoplePicker` 裡)
 
 ## A11y 預設
 

@@ -31,7 +31,7 @@ Hover delay token 是「hover 觸發 → 延遲 N ms → overlay 顯示」的延
 |---|---|---|---|
 | `MOTION_DELAY_PLAIN_MS` | `500ms` | Tooltip 純文字提示 | 被動 hint,需 user「真停留」才觸發,避免滑過列表時 N 次視覺擾動。對齊 Material 3 plain tooltip 500ms / Apple HIG ~500ms(Radix 預設 700ms、shadcn 預設 0ms,不算在內,見「世界級對照」) | <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL;2026-12-12 待辦 BL-378 L-08 改寫此句時對過同檔「世界級對照」表 -->
 | `MOTION_DELAY_RICH_MS` | `700ms` | HoverCard / ProfileCard 內容預覽 | 含 avatar / fields / actions 的 rich content(可能含 fetch)。User 必須「真的想看」才停留 700ms,避免列表掃視時誤觸發 N 個 fetch waterfall |
-| `MOTION_DELAY_CLOSE_MS` | `200ms` | 所有 overlay 關閉 | Mouse leave 後給 200ms 緩衝(user 可能誤滑出再回來)。對齊 UX 共識「close delay ≤ open delay」+ 既有 Avatar `closeDelay={200}` 值 |
+| `MOTION_DELAY_CLOSE_MS` | `200ms` | 滑過打開的內容卡關閉(HoverCard、Avatar 名片、+N 溢出清單;Tooltip 與點擊打開的浮層沒有這段延遲) | Mouse leave 後給 200ms 緩衝(user 可能誤滑出再回來)。對齊 UX 共識「close delay ≤ open delay」+ 既有 Avatar `closeDelay={200}` 值 |
 | `MOTION_DELAY_SKIP_MS` | `300ms` | Tooltip 掃描窗口(Provider `skipDelayDuration`) | 剛關掉一個提示後的這段時間內滑到下一個觸發點,下一個提示不再等 plain 的 500ms、立即出現(同一行為的第二階段,`../../components/Tooltip/tooltip.spec.md`「出現時機」)。值沿用 Radix Tooltip Provider 的預設 300ms([Radix Tooltip API Reference · Provider](https://www.radix-ui.com/primitives/docs/components/tooltip#provider)),畫面與行為不變;2026-12-01 BL-148 起由 DS 給,產品的 `<TooltipProvider>` 不帶數字 |
 
 > **2026-11-15 起這三個值只住程式常數** `tokens/motion/motion.ts`(`MOTION_DELAY_PLAIN_MS` / `MOTION_DELAY_RICH_MS` / `MOTION_DELAY_CLOSE_MS`;2026-12-01 加的第四檔 `MOTION_DELAY_SKIP_MS` 同樣只住這裡,根出口公開)。上表第一欄就是這四個常數;2026-11-15 前另有同值的 CSS 名 `--motion-delay-plain` / `--motion-delay-rich` / `--motion-delay-close`,已退場(帳本 0.1.0-beta.149):執行期沒有任何 CSS 讀者(Radix 的延遲參數只吃數字,四個消費元件一直讀常數),產品又不讀 motion;舊的保留理由「CSS 留一份給設計稿看 + 未來可能有程式讀」與 `../token-system.spec.md` 第 0 題「禁止『之後可能有人用』就先開」矛盾(稽核 P09 與反查更正;`../orphan-tokens.spec.md` 原 §8 同日撤掉)。寫程式一律 import 常數,不寫 `var(--motion-delay-*)`(讀不到值)。【AI 推導 2026-11-15:照稽核 P09 做的工程收斂,值不變;依據是產品不讀 motion(分類表 `--motion-` 列 `product: no`),不是 user 的決定 —— 2026-11-11 決策頁上 AI 寫在「照既有原則直接做（不用你決定）」清單的那句是「沒人用的名字、值住在別處又沒鎖住的、佔位名字、開頭跟主人對不上的、規格放錯的，全部同值替換或刪除，畫面零差異。」—— 那是 AI 寫的句子,user「看過」不等於同意】
@@ -52,7 +52,7 @@ Hover delay token 是「hover 觸發 → 延遲 N ms → overlay 顯示」的延
 | Avatar / Username → 顯示完整人物卡 | rich(`MOTION_DELAY_RICH_MS`) | 含 fetch + multi-section content |
 | OverflowIndicator → 顯示隱藏列表 | plain(`MOTION_DELAY_PLAIN_MS`) | 純列表展開,無 fetch |
 | Tag / Chip → 顯示說明 | plain(`MOTION_DELAY_PLAIN_MS`) | 純文字 |
-| 任何 overlay 關閉延遲 | close(`MOTION_DELAY_CLOSE_MS`) | universal |
+| 滑過打開的內容卡,滑出後關閉 | close(`MOTION_DELAY_CLOSE_MS`) | 見上表 |
 | Click-triggered Popover / Dialog | — | N/A,click 不適用 hover delay |
 | Tooltip 鍵盤 focus 觸發 | — | N/A,直接顯示(本 DS 決定:鍵盤使用者是逐一走過去才聚焦,不會像滑鼠那樣掃過誤觸,不需要延遲擋誤觸)([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/tooltip/tooltip-pattern.html#L27-L28)) |
 
@@ -267,11 +267,11 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 | (反例,不採用)Ant Design Table | `components/table/style/index.ts` td `transition: background-color ${motionDurationMid}` = 200ms([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/table/style/index.ts#L316)) |
 | (反例,不採用)MUI ListItemButton | `ListItemButton.js` `getTransitionStyles(theme,'background-color',{duration: shortest})` = 150ms([來源](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/ListItemButton/ListItemButton.js#L71-L72)) |
 
-**唯一的例外(已登記)**:Checkbox、Radio(RadioGroupItem)與 Switch 保留 `transition-colors` —— 那條過渡的主人是 **checked ↔ unchecked 的狀態切換**(勾選框打勾、單選圓轉主色、開關滑動 —— 值改變了,過渡讓使用者看見「剛剛變了」),不是 hover;它們是控件大小的點目標,不是指標掃過去的列面。滑過的外框升階與它共用同一條過渡,這是例外的已知代價。例外必須在該行上方寫 `// @hover-transition-allow: <理由>`(`checkbox.tsx`、`radio-group.tsx`、`switch.tsx` 各一處)。Radio 2026-09-26 補登:它與 Checkbox 同一份狀態規格(`components/Checkbox/checkbox.spec.md`「狀態 › Radio」),先前漏列。
+**唯一的例外(已登記)**:Checkbox、Radio(RadioGroupItem)與 Switch 保留 `transition-colors` —— 那條過渡的主人是 **checked ↔ unchecked 的狀態切換**(勾選框打勾、單選圓轉主色、開關滑動 —— 值改變了,過渡讓使用者看見「剛剛變了」),不是 hover;它們是控件大小的點目標,不是指標掃過去的列面。滑過的外框升階與它共用同一條過渡,這是例外的已知代價。例外必須在該行上方寫 `// @hover-transition-allow: <理由>`(`checkbox-box.tsx`、`radio-group.tsx`、`switch-track.tsx` 各一處)。Radio 2026-09-26 補登:它與 Checkbox 同一份狀態規格(`components/Checkbox/checkbox.spec.md`「狀態 › Radio」),先前漏列。
 
 **不在本規則(不是 hover 觸發,保留過渡)**:選中切換類動畫 —— 分頁底線淡出 / 淡入(`after:transition-colors`;每個分頁自己的底線,不會滑過去)、原地展開收合(手風琴 / 樹 / 思考塊,`disclosureMotion`)、展開箭頭旋轉(手風琴 / 樹 / 表格 / 側欄群組 / 思考塊 / 選單觸發點,`disclosureIndicatorMotion` / `overlayIndicatorMotion`,見「展開箭頭跟它打開的東西同步」)、輪播指示點寬度(`transition-[width]`)、側欄收合寬度、進度條數值、浮層進出場(本檔「進出場動畫 token」段)。
 
-**不在本規則(2026-09-26 同意範圍未涵蓋,維持現況)**:hover 造成的**形變與高度** —— 微放大(`hover:scale-*`)與陰影升級(`hover:shadow-*` / `hover:[box-shadow:…]`)。目前用到的只有 AI 浮動按鈕(`components/AgentPanel/agent-panel-fab.tsx`,微放大 + 陰影 150ms)與滑桿把手的陰影(`components/Slider/slider.tsx`,外框已瞬間、陰影 150ms)。要不要也改成瞬間是另一題,未經 user 決定前不動。
+**不在本規則(2026-09-26 同意範圍未涵蓋,維持現況)**:hover 造成的**形變與高度** —— 微放大(`hover:scale-*`)與陰影升級(`hover:shadow-*` / `hover:[box-shadow:…]`)。目前用到的只有 AI 浮動按鈕(`components/AgentPanel/agent-panel-fab.tsx`,微放大 + 陰影 150ms)與滑桿把手的陰影(`components/Slider/slider.tsx`,外框已瞬間、陰影 150ms);看板卡範例的陰影是瞬間的,沒有過渡。要不要也改成瞬間是另一題,未經 user 決定前不動。
 
 **機械強制**:`scripts/gates/static/hover-instant-invariant.mjs` —— 同一個 class 宣告單位(一個 `cn()` / `cva()` 呼叫、一個 `*className` 屬性、一個 class 值的 const 或物件屬性)裡,同時有「hover 驅動的底色 / 字色 / 外框 / ring / 顯隱」與「會過渡同一族屬性、作用在同一個目標(元素本身 vs `after:` 等偽元素 vs 子元素)的 transition」→ 紅。hover class 或 transition 寫在別的 const、經 import 或函式回傳再傳進來也算(例:Calendar 事件方塊的 `CAT_EVENT`、Textarea 的 `fieldDefaultChromeCompounds`)。`--selftest` 的正反例證明它該紅時會紅、該綠時不紅(個數不在此寫死;理由 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。**掃不到**:hover 由 JS 狀態驅動、class 裡看不到 hover 字樣的淡入(例 `opacity: visible ? 1 : 0`),這類由元件自己的規格負責,已知清單見待辦總帳。「底」的滑過疊層(`bg-interaction-hover`,background-image)本來就不會被 `transition-colors` 過渡,天然瞬間。
 

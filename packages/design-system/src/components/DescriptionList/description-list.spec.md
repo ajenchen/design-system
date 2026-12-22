@@ -61,7 +61,7 @@ benchmark:
 
 ### divided(horizontal 專用)
 
-每個 item 下方加 `border-b border-divider`,rows 之間有視覺格線。**長列表 / key 長度不一**時建議開;短列表(< 4 rows)或單一相似長度 keys 不需要。
+每個 item 下方加 `border-b border-divider`,rows 之間有視覺格線。**何時開**:檔案資訊 / 設定這類逐列查的 → 開;其餘 ≥ 4 列或標籤長短差很多 → 開;否則不開。
 
 ```tsx
 // 短 metadata 列,無需 divider
@@ -70,7 +70,7 @@ benchmark:
   <DescriptionItem label="修改">2026-04-20</DescriptionItem>
 </DescriptionList>
 
-// 檔案資訊 — 多 row + key 長度不一 → divided 對齊格線
+// 檔案資訊 — 逐列查 → divided
 <DescriptionList orientation="horizontal" divided>
   <DescriptionItem label="檔名">Q1 財報分析.xlsx</DescriptionItem>
   <DescriptionItem label="類型">application/vnd.xlsx</DescriptionItem>
@@ -90,7 +90,7 @@ benchmark:
 
 **規則**:horizontal 的一列裡,標籤第一行與值第一行內容的中線在同一條錨線上 —— 錨線 = 文字一行(1lh)的中線,值以什麼開頭都一樣(字、人員的頭像、多人頭像、Tag、一組 Tag)。值是字時兩邊同一條基線;值以頭像 / Tag 開頭時,頭像 / Tag 置中在值的第一行,不把標籤往下拉,也不撐高那一行。
 
-**依據**(三個既有正本;本段只把錨高換成文字行):
+**依據**(五個既有正本;本段只把錨高換成文字行):
 
 - `../Field/field.spec.md`「Control area:Inline vs Block」:「**核心原則:無論哪一種,「control 第一行內容的中線」都錨在 `field-height/2`**」—— Field 有欄位框,錨線是欄位高的一半;DescriptionList 沒有欄位框,錨線就是文字行本身(1lh 的一半)。
 - `../../patterns/element-anatomy/item-anatomy.spec.md`「名字後面與行尾限 24px 高;列尾可以比 24 高」:「它們是一行高的盒子(24 的鈕溢出、不撐高那一行)」;實作是 `item-anatomy.tsx` 的 `LINE_SLOT_BOX`(`h-[1lh]` + `items-center`)。
@@ -103,7 +103,7 @@ benchmark:
 1. 列用 `items-start`:dt 與 dd 同字級同行高(上一段「兩者行高均為 1.5」),兩邊第一行從同一個頂開始,值是字就同一條基線。
 2. 值以頭像開頭:值自己的元件已經把頭像包成一行高的盒子(上面第三條),本元件不另外處理。`MultiPersonDisplay`(頭像疊)的根是行內盒:沒有字的行內盒照基線放,頭像的底會坐在字的基線上、那一行多出字母下伸那一截(修前實測比純文字列高 6.5px = 下伸 5 + 頭像溢出格子 1.5),所以它自己靠行頂(`../PeoplePicker/person-display.tsx` 根元素 `align-top`,同 LinkInput 連結的寫法;父層是 flex / grid 時不起作用),一行高的頭像疊剛好佔滿第一行、不撐高。
    - 頭像直接放(`Avatar` 本身當值,沒包在一行高盒子裡)、評分星列直接放(`Rating` 本身當值):兩者都是沒有字的行內盒,外框自己靠行頂(`../Avatar/avatar.spec.md`「放進一行字裡」、`../Rating/rating.spec.md`「Size」),本元件再照第 3 點同一條式子上下各收 (1lh − 盒高)/2 —— 置中在值的第一行、列高等於純文字列,任何直徑 / 星高都收:比一行矮的結果為正、比一行高的為負,都不撐高那一行(`description-list.tsx` `VALUE_AVATAR_LINE`、`VALUE_RATING_LINE`)。盒高讀元件自己寫在外框上的值:頭像 `--avatar-size`(直徑;`size` 是任意數字,本元件不列直徑)、星列 `--rating-star-size`(星高)。修前(0.1.0-beta.168 BL-642 / BL-609 實量):24 的頭像照基線放,列比純文字列高 8px、頭像中線比標籤那一行低 1.5px;只收 20 / 24 時,預設 32 的頭像列高多 11px、中線低 5.5px,40 的多 19px、低 9.5px;星高 24 的評分星列列高多 3px、中線低 1.5px。只認元件自己的標記:頭像的 `data-avatar-size`、星列的 `data-rating-stars`(唯讀精簡版有字、照字的基線放,不帶);只在 horizontal 的值裡生效。
-3. 值是 Tag(一個,或一組):照上面第四條的第一排錨點規則,錨高換成文字一行(本元件沒有欄位框,不減框)—— Tag 靠行頂、上下各收 (1lh − Tag 高)/2:第一排中線落在那一行的中線上、其後往下長;只有一排時結果就是置中、列高等於純文字列,換行時群組上緣外凸、下緣同樣收回。Tag 比一行高,結果為負,所以收的是外距(`description-list.tsx` `VALUE_TAG_LINE`)。字的值套同一條式子得 0(錨高 = 一行字高),就是第 1 點。
+3. 值是 Tag(一個,或一組):照上面第五條的第一排錨點規則,錨高換成文字一行(本元件沒有欄位框,不減框)—— Tag 靠行頂、上下各收 (1lh − Tag 高)/2:第一排中線落在那一行的中線上、其後往下長;只有一排時結果就是置中、列高等於純文字列,換行時群組上緣外凸、下緣同樣收回。Tag 比一行高,結果為負,所以收的是外距(`description-list.tsx` `VALUE_TAG_LINE`)。字的值套同一條式子得 0(錨高 = 一行字高),就是第 1 點。
    - 一個 Tag = dd 底下直接放的 Tag(行內盒,靠行頂 = Field 的 `items-start`);一組 = dd 底下直接裝 Tag 的容器(consumer 寫的 `flex flex-wrap gap-1`;DS 沒有 TagGroup 元件),收在容器上,排與排之間照 `../Tag/tag.spec.md`「圓角與間距」:「Tag 與 Tag 之間：`gap-1`（4px）」,換行後仍是 4px。不收在每個 Tag 身上 —— 那樣換行後上下排只剩 1px,違反 Tag 的 4px。
    - Tag 高取 md:值是 text-body,`../Tag/tag.spec.md`「Tag md pair Field md(text-body 14px)」。Tag 元件本身與 consumer API 不變;只認 Tag 自己的標記 `data-tag-root`;只在 horizontal 的值裡生效,vertical、DataTable、item 列裡的 Tag 不受影響。
 
@@ -155,8 +155,7 @@ benchmark:
 
 - 每個 item `py-[var(--layout-space-tight)]`(density-aware,形成 cell-like row 高度);**最後一個 item 不帶下內距**(`last:pb-0`,同不分隔模式的 `last:mb-0`),底部由容器給 —— 最後一列沒有底線,下方就是容器底,同一段距離只由一層給(`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4 核心句)。第一個 item 的上內距不動(FileViewer「檔案資訊」標題 → 第一列 = 列 → 列靠它)
 - 每個 item 底部 `border-b border-divider`,`last:border-b-0`——row 之間視覺格線,key 長度不一時易於對齊掃描
-- **何時開 divided**:長列表(≥ 4 rows)/ key 長度差異大(短 vs 長 label 並排易顯亂) → divided 可對齊格線;短列表(< 4 rows)且 key 長度相近 → 不需 divided(border 反而噪音)
-- **使用判準**:divided 適用需要逐列掃描與明確 row boundary 的 file info / settings 表面；單一短清單不為裝飾而強加 divider
+- 何時開見「divided(horizontal 專用)」
 
 ## Props
 
@@ -218,7 +217,7 @@ Heading 與第一個 item 的 gap 使用同一 section rhythm，不另開一個�
 ## 禁止事項
 
 - ❌ 不要把 DescriptionList 拿來做 Form field label——表單需要編輯的 label + control 對應關係由 `Field`(含 `FieldLabel`)承載;DL 是唯讀 `<dl>` 語意,沒有 `<label for>` 對 input 的綁定
-- ❌ 不要在同一資料卡內混用 Field 和 DescriptionList——同一 section 的 label / value 語意必須一致,否則 screen reader 會讀出混淆的 term/description 對話。要編輯用全 Field,要唯讀全 DL
+- ❌ 不要在同一資料卡內混用 Field 和 DescriptionList——同一 section 的 label / value 語意必須一致,否則 screen reader 會讀出混淆的 term/description 對話。永遠唯讀的整塊用 DL,會進入編輯的整塊用 Field(見「何時不用」)
 - ❌ 不要用 DescriptionList 展示多筆同結構資料(使用者清單、訂單清單)——DL 是單實體屬性列表,多筆用 `DataTable`
 - ❌ 不要在 `<dt>` / `<dd>` 內嵌互動元件(Button / Input)——DL 是 `<dl>` 唯讀語意,塞互動會破壞 SR 敘事流;需要互動改用 Field 或 action row
 - ❌ 不要覆寫 label / value typography token(例改 `<dt>` 成 `text-heading-sm`)——DL 層級靠色彩區分不靠 size,改 size 會破壞「屬性-值」對應感

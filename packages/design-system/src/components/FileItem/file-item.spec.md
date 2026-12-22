@@ -46,7 +46,7 @@ benchmark:
 | Mode | Prefix | Typography | 適用場景 |
 |---|---|---|---|
 | `compact`（預設） | Paperclip icon 16px | 掃描模式 | 批次上傳的一般檔案（CSV、JSON） |
-| `rich` | Avatar 48px square(固定) | 掃描模式(兩 mode 統一,見下「為什麼兩 mode 都 scanning」) | 需要縮圖預覽的檔案（圖片、文件） |
+| `rich` | Avatar 48px square(固定);沒傳 `thumbnailSrc` 或載入失敗 → 檔名第一個字 | 掃描模式(兩 mode 統一,見下「為什麼兩 mode 都 scanning」) | 需要縮圖預覽的檔案（圖片、文件） |
 
 compact 為預設——多數 upload 清單是「快速掃視多檔」場景，只有需要縮圖預覽才升級為 rich。
 
@@ -57,7 +57,7 @@ compact 為預設——多數 upload 清單是「快速掃視多檔」場景，�
 | | compact | rich |
 |---|---|---|
 | label | text-body (14px) + `leading-compact` (1.3) | text-body (14px) + `leading-compact` (1.3) |
-| description | text-caption (12px) + `leading-compact` | text-caption (12px) + `leading-compact` |
+| description | text-caption (12px) + `leading-compact` | text-caption (12px) + `leading-compact`(只有失敗時顯示;要一直看到大小用 rich) |
 | ItemContent `mode` | `"scanning"` | `"scanning"` |
 | Gap token | `--item-gap-label-desc-scanning` | `--item-gap-label-desc-scanning` |
 
@@ -190,7 +190,7 @@ Avatar **固定 48px square**,不隨 content 高度變化。content(label + desc
   name="report.pdf"
   status="completed"
   onDownload={() => download(id)}
-  actions={<Button size="xs" iconOnly variant="text" startIcon={Trash2} onClick={del} aria-label="刪除" />}
+  actions={<Button size="xs" iconOnly variant="text" startIcon={Trash2} onClick={del} aria-label="刪除 report.pdf" />}
 />
 ```
 
@@ -213,9 +213,8 @@ Avatar **固定 48px square**,不隨 content 高度變化。content(label + desc
 <FileItem
   mode="compact"
   name="report.pdf"
-  description="2.3 MB"
   onClick={() => openViewer(id)}
-  actions={hasDeletePermission ? <Button size="xs" iconOnly variant="text" startIcon={Trash2} onClick={del} aria-label="刪除" /> : undefined}
+  actions={hasDeletePermission ? <Button size="xs" iconOnly variant="text" startIcon={Trash2} onClick={del} aria-label="刪除 report.pdf" /> : undefined}
 />
 ```
 
@@ -256,7 +255,7 @@ Description 是 ReactNode,**不限純文字**。常見場景:
 **Invariant 2 — completed-保留 跟 靜態-無 status 不共存**:
 upload-manager 的 completed(100% bar + ✓)屬「剛完成的 upload session」視覺;form 靜態(無 bar / status=undefined)屬「已存 attachment」視覺 —— 業務語義互斥。表單情境完成後 consumer 把 item 清掉 status 轉靜態,不會同時顯示「completed with bar」+「無 bar」。
 
-**合法 mixed 情境**(email 草稿 / 多步驟 upload flow):同一 form list 內「上傳中」(`status="uploading"`/`error`,顯示進度)+「已存附件」(無 status,靜態)— 只在 **compact mode 內**。
+**合法 mixed 情境**(email 草稿 / 多步驟 upload flow):同一 form list 內「上傳中」(`status="uploading"`/`error`,顯示進度)+「已存附件」(無 status,靜態)— 兩種 mode 都可以;不可混的是 mode 本身(Invariant 1)與 completed 保留態(Invariant 2)。
 
 ---
 
@@ -351,33 +350,24 @@ upload-manager 的 completed(100% bar + ✓)屬「剛完成的 upload session」
 
 ## Actions（suffix,row dedicated region canonical）
 
-Consumer 自行組合。按 `patterns/element-anatomy/inline-action.spec.md`「Predicate:Inline Action vs Button iconOnly(canonical)」+「Row action 絕對值 cap(核心原則)」,**row dedicated action 絕對值 cap = ≤ 24px,不隨 row tier 放大**。依 row 高度分兩種實作:
-
-**兩 mode 統一(2026-04-23 canonical)**:rich + compact 都用 **Button iconOnly `size="xs"`**(24 固定,≤ cap):
-
-| Mode | 實作 | 尺寸 |
-|------|------|------|
-| `rich` | **Button iconOnly `size="xs"`**(24 固定,不隨 row 放大) | 24 |
-| `compact` | **Button iconOnly `size="xs"`**(同 rich;放在列尾一行高格子(ItemSuffix 的 `line-slot`)裡置中溢出,不撐高 row,視覺與命中區仍 24) | 24 |
+Consumer 自行組合。兩種 mode 都用 **Button iconOnly `size="xs"`**(24 固定;compact 放在列尾一行高格子 `line-slot` 裡置中溢出、不撐高列);為什麼固定 24:`patterns/element-anatomy/inline-action.spec.md`「Row action 絕對值 cap(核心原則)」。
 
 ```tsx
 // Rich + Compact 統一 → Button xs iconOnly 固定 24(≤ 24 cap)
 <FileItem actions={
-  <Button size="xs" iconOnly variant="text" startIcon={Trash2} aria-label="刪除" onClick={del} />
+  <Button size="xs" iconOnly variant="text" startIcon={Trash2} aria-label="刪除 report.pdf" onClick={del} />
 } />
 ```
 
 **FileUpload 內建清單也走這個插槽**:`FileUpload` 的 `fileActions(file)`(產品自己的預覽 / 下載 / 複製連結)與移除鈕一起放進這裡,產品動作在前、移除鈕在最尾端,不另畫一份列尾(`../FileUpload/file-upload.spec.md`「檔案列的產品動作」)。
 
-**為什麼 row action 固定 Button xs(24)**:row 放大不代表 action 要放大；row 高度變化只影響資料 padding 與 content，utility action 維持固定的輔助權重。compact row 雖矮,但 Button 24 放在 ItemSuffix 的一行高格子裡(`styles/base.css` `line-slot`,`../../patterns/element-anatomy/element-anatomy.spec.md`「第一行中線」)置中溢出,不撐高 row、不會填滿 row。
-
 **Trash/Delete 不是 dismiss 語意**:`dismiss` 嚴格保留給「X close overlay session」(Dialog / Sheet / Popover / Alert close X)。Row 的 Trash/Delete 語意是 `onRemove`(從集合移除一個 item,見 `ds-canonical/rules/ui-development.md`「元件 Props 命名」「onRemove」),**不套 Button `dismiss` prop**:用一般的 Button `variant="text"`,顏色照 Button 規格(`../Button/button.spec.md`),這裡不轉述(兩 mode 同)。
 
-參見 `patterns/element-anatomy/inline-action.spec.md`「Predicate:Inline Action vs Button iconOnly(canonical)」+「Real case 表(所有 DS 用法一覽)」+「Row action 絕對值 cap(核心原則)」。
+
 
 ## Status ↔ Action hover-swap（passive → active affordance）
 
-**互動模式**:status 預設是 passive 狀態標記(綠 ✓ / 紅 ✗),使用者 hover 整個 row 時,**狀態 icon 自動換成「相應的操作」**,click 即觸發 —— 同一個位置先告訴你「現在怎樣」,要動手時再告訴你「可以做什麼」,不必另外多放一排按鈕:
+**互動模式**:status 預設是 passive 狀態標記(綠 ✓ / 紅 ✗),使用者 hover 整個 row、或鍵盤焦點在這一列裡時,**狀態 icon 自動換成「相應的操作」**,click 即觸發 —— 同一個位置先告訴你「現在怎樣」,要動手時再告訴你「可以做什麼」,不必另外多放一排按鈕:
 
 | status | Passive icon | Hover 換成 | Consumer handler |
 |--------|-------------|-----------|------------------|
@@ -427,10 +417,10 @@ rich 的縮圖靠上是 `../../patterns/element-anatomy/item-anatomy.spec.md`「
 ## A11y 預設
 
 - **ProgressBar 整合(進度 context 帶檔名)**:消費的 `<ProgressBar>` 自帶 `role="progressbar"` + `aria-valuenow` / `aria-valuemax`(Radix Progress primitive 提供),本元件再傳 `aria-label={檔名 上傳進度}` 作 context;keyboard 不需 focus progress bar(被動指示器,非互動元素)。
-- **Action button labels**:Download / retry / remove 等 inline action 必傳 `aria-label`(中文 / consumer locale)— 「下載 report.pdf」/「重試上傳」/「移除附件」,單純「下載」/「刪除」缺檔名 context SR user 無法區分多 row。
+- **Action button labels**:下載 / 重試由元件命名(「下載 report.pdf」「重試 report.pdf」);`actions` 裡的鈕必傳帶檔名的 `aria-label`(「刪除 report.pdf」),單純「下載」/「刪除」缺檔名 context SR user 無法區分多 row。
 - **Status icon hover-swap a11y**:hover-swap 不改變 SR 語意 — passive status icon `aria-hidden`,active action button 自帶 `aria-label`,避免 SR user 收到視覺 swap 噪音。
 - **Row primary action 鍵盤可達且不 nested-interactive**:傳 `onClick` 時，row 保持非互動容器並保留整列 pointer hit area；另渲染與 trailing actions 同層的透明 full-row native button（pointer-events none，只承接 Tab / Enter / Space），focus-visible 的框畫在 row 上(往內畫的內描邊;form 的 compact 列有 `status` 時畫在 row 的 `::before` 框圖層、進度條那段挖空,見「焦點框 × 貼著列底的進度條」)。**為什麼是內描邊,理由是結構性的**:拿到焦點的是那顆 `opacity-0` 的透明整列 button,它自己畫不出框,所以指示器改畫在 row 上 —— 這正是 `ds-canonical/references/focus-canonical.md` 認可的「指示器畫在別的元素上,而且必須指得出承擔者」形狀,承擔者就是 row。而全域外描邊只作用在「被聚焦的那個元素」身上,套不到非焦點的 row;能掛在 row 上的只有 `focus-ring-inset` 與填色專用的 `focus-ring-inset-emphasis`,row 不是主色填色 → `focus-ring-inset`。**不是**因為四周淨空(表單的列間 4–8px;上傳管理器的列 2026-09-25 起鋪滿面板、列間 0 —— 兩種幾何都一樣用內描邊),**也不是**因為捲動容器會裁切(捲動與否明文不進判準)。幾何 SSOT = `ds-canonical/references/focus-canonical.md`「框怎麼畫」。`actionAriaLabel` 預設「開啟 {name}」且可由 consumer 覆寫。Primary button 與下載／重試／移除皆為 sibling，禁止把 row 本身改成 `role="button"` 包住互動後代。
-- **status / error 不額外加 row ARIA**:`status="uploading"` / `status="error"` 不在 row 上加 `aria-busy` / `role="status"` / `aria-live`;狀態由 progress bar 的 `role="progressbar"` 與 description 文字本身傳達。若 consumer 需要上傳完成 / 失敗的即時 announce,由外層上傳流程容器(FileUpload)統一管理 live region,避免每列各自宣告造成 SR 噪音。
+- **status / error 不額外加 row ARIA**:`status="uploading"` / `status="error"` 不在 row 上加 `aria-busy` / `role="status"` / `aria-live`;狀態由 progress bar 的 `role="progressbar"` 與 description 文字本身傳達。若 consumer 需要上傳完成 / 失敗的即時 announce,由產品在上傳流程的容器放一個 live region(FileUpload 目前不播報單檔結果),避免每列各自宣告造成 SR 噪音。
 
 ---
 

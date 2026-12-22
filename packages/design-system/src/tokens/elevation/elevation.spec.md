@@ -21,12 +21,12 @@ Elevation 定義陰影層級，區分內容層（Card）和浮層（Modal/Popove
 | Token | 用途 | 對應元件 |
 |-------|------|----------|
 | `--elevation-100` | 頁面內容層，靜止 | Card 類內容容器(DS 不提供 Card 元件,有框區塊由消費者自組,見 `patterns/header-canonical/header-canonical.spec.md`「何時不用」;現行唯一 DS consumer = Slider thumb hover 陰影,per `slider.spec.md` 互動 canonical) |
-| `--elevation-100-hover` | 頁面內容層，hover / 拖拽 lift | —(目前無 DS 內建 consumer;預留給 consumer 的可拖拽 / hover-lift card,如 board card drag) |
+| `--elevation-100-hover` | 頁面內容層，hover / 拖拽 lift | 看板卡滑過(AppShell 看板範例) |
 | `--elevation-200` | 浮層，靜止 | Modal、popover、dropdown、overlay drawer |
-| `--elevation-200-hover` | 浮層，hover | —(同上,預留) |
+| `--elevation-200-hover` | 浮層，hover | AI 入口鈕滑過(`../../components/AgentPanel/agent-panel-fab.spec.md`) |
 <!-- elevation-scale:end -->
 
-elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為靜止 token 的「抬升一階」變體:元素被 hover / 拖起時切換,幾何(offset / blur)不變、只加深陰影 alpha(`tokens/color/primitives.css` 定義,light / dark 各一組)。
+elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為靜止 token 的「抬升一階」變體:元素被 hover / 拖起時切換,幾何(offset / blur)不變、只加深陰影 alpha(`tokens/color/primitives.css` 定義,light / dark 各一組)。例外:Slider 把手靜止無陰影,滑過 100、按住 200。
 
 ## 與 Surface 的配對規則
 
@@ -56,12 +56,8 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 
 **視窗邊緣碰撞(邊界案例)**:浮層貼近 viewport 邊不足以容納時,Radix `avoidCollisions`(預設開)自動翻轉 / 平移,並與邊緣保持 `collisionPadding` = `OVERLAY_COLLISION_PADDING`(8px;Tooltip / Popover / DropdownMenu 與子選單 / HoverCard 皆接此 const);左右側浮層兩側都放不下時照下方「擺放」第 3 條。2026-12-08 BL-352 前 HoverCard 用 12(註解寫「Radix / browser rounding 讓 visual padding 少 1-2px」—— 實測不成立:修前貼邊的卡片離視窗邊就是 12、改回 8 後就是 8,沒有少,閘 `scripts/gates/browser/overlay-placement-invariant.mjs` E 列)、子選單沒傳(= Radix 預設 0,可以貼死視窗邊),都改回此 const。
 
-| 浮層類型 | sideOffset | 說明 |
+| 8px 的例外 | sideOffset | 說明 |
 |---------|-----------|------|
-| Tooltip | 8px | TooltipContent 預設值 |
-| SelectMenu | 8px | PopoverContent sideOffset |
-| DropdownMenu | 8px | DropdownMenuContent sideOffset |
-| Popover | 8px | 通用浮層 |
 | Popover `coverAnchor`(蓋在錨點上) | 不適用 | 例外:浮層蓋在錨點上、中心 = 錨點中心,沒有「與觸發點的間距」;碰到視窗邊推回時仍離邊 `OVERLAY_COLLISION_PADDING`(8px)。規則 → `../../components/Popover/popover.spec.md`「蓋在錨點上(展開型)」 |
 | ContextMenu 右鍵 / 長按(錨點 = 指標那一個點) | 2px | 例外:本節的 8px 量的是浮層與**觸發元件**之間,不外推到一個點;點的值照 Radix ContextMenu 預設,常數 `overlay-geometry.ts` 的 `OVERLAY_POINTER_OFFSET`(元件內部用,不進 barrel)。`Shift+F10` / 選單鍵打開時錨點是焦點元素,照本節 8px。規則與出處 → `../../components/ContextMenu/context-menu.spec.md`「開在哪裡」 |
 
@@ -156,7 +152,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 
 ## 浮層共用樣式
 
-所有 elevation-200 浮層共用：
+錨定在觸發元件上的淺色浮層(Popover、選單、名片)共用。提示框類是深色(`--tooltip`);Sheet、全螢幕檢視與拖影不照這張表,圓角一律看 `../radius/radius.spec.md`「四檔」。
 
 | 屬性 | Token | 值 |
 |------|-------|-----|
@@ -164,7 +160,6 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 | 陰影 | `--elevation-200` | 浮層陰影 |
 | 圓角 | `rounded-lg` | 8px(**Tooltip 例外 = `rounded-md` 4px**,圓角的唯一住處 `../radius/radius.spec.md`「四檔」;閘 `scripts/gates/browser/radius-usage-invariant.mjs` 照那張表量)|
 | 邊框 | `border border-border` | 1px |
-| sideOffset | 8px | 與觸發元件的間距 |
 
 ## 疊放順序(z-index 層級表)
 

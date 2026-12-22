@@ -13423,8 +13423,8 @@
               "anchor": "**字的中心壓在整點線上**【HOUR-LABEL-ON-LINE(定)】"
             },
             {
-              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:65",
-              "anchor": "2026-12-09 前在整點線下 4、放在 24 高的框裡置中(研究 8.2 比照週數框離格頂 4,【AI 推導】,沒有給 user 選過)"
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:124",
+              "anchor": "原本的「在整點線下 4、放在 24 高的框裡置中」(AI 推導,研究 8.2 比照週數框)"
             },
             {
               "at": "packages/design-system/src/components/Calendar/calendar-time-grid.tsx:556",
@@ -13499,8 +13499,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:65",
-              "anchor": "選「壓在整點線上（建議）」"
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:124",
+              "anchor": "→ 選「壓在整點線上（建議）」"
             },
             {
               "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:124",

@@ -27,7 +27,7 @@ Sheet 是**從畫面邊緣滑入的浮層面板**。**消費者 API = 右側滑�
 
 ## 何時用
 
-- **側邊操作面板**：detail pane、task 編輯 side sheet（篩選條件用 `Popover`）
+- **側邊操作面板**：看完或改完就關的 detail pane、task 編輯 side sheet（開著時還要操作主區 → 右側面板 `AppShellAside`,`../AppShell/app-shell.spec.md`「何時用」；篩選條件用 `Popover`）
 - **暫時性內容展示**：notification drawer、cart summary、activity history
 - **跟主頁面平行的工作流程**：使用者在主頁看清單，sheet 編輯某一項，不離開清單 context
 

@@ -31,7 +31,7 @@ benchmark:
 # Sidebar 設計原則
 
 > **Foundational SSOT rationale**(2026-04-24 approved,cap 800):
-> Sidebar 有獨立 `sidebarMenuButtonVariants` cva(對齊 MenuItem 但獨立實作,同步風險見 item-anatomy.spec「SidebarMenuButton 獨立實作風險」)+ 20+ Sidebar-specific features SSOT(Chrome header/footer 高度 / Collapsible / Icon 模式 / SidebarTrigger 位置 / 放不下時 / 持久化 / 快捷鍵 / Group 收合 / Single selection / Inline actions / Keyboard shortcuts),scope > 單一 MenuItem consumer。Full cva consume 提案經二次評估 declined(2026-04-24,詳 `governance/planning/row-primitive-consolidation.md.rejected.20260424.md`)— ROW_PADDING_BY_SIZE token SSOT 已是 practical best。
+> Sidebar 有獨立 `sidebarMenuButtonVariants` cva(對齊 MenuItem 但獨立實作,同步風險見 `ds-canonical/references/item-anatomy-recipe.md`)+ 20+ Sidebar-specific features SSOT(Chrome header/footer 高度 / Collapsible / Icon 模式 / SidebarTrigger 位置 / 放不下時 / 持久化 / 快捷鍵 / Group 收合 / Single selection / Inline actions / Keyboard shortcuts),scope > 單一 MenuItem consumer。Full cva consume 提案經二次評估 declined(2026-04-24,詳 `governance/planning/row-primitive-consolidation.md.rejected.20260424.md`)— ROW_PADDING_BY_SIZE token SSOT 已是 practical best。
 
 ## 定位
 
@@ -58,7 +58,7 @@ benchmark:
 |------|------|------|
 | 頁面頂部水平導覽（單頁品牌、行銷站、電商）| 自訂 Nav / NavigationMenu | Sidebar 專於垂直結構、持續存在 |
 | 同層切換內容（總覽 / 成員 / 設定）| `Tabs` | Tabs 切換的是平行視圖，不是跨頁導覽 |
-| 暫時性的側邊面板（filter、detail pane）| `Sheet` | Sheet 可以被關閉消失，Sidebar 持續存在 |
+| 暫時性的側邊面板（看完就關的 detail pane；與主區並用 → `AppShellAside`）| `Sheet` | Sheet 可以被關閉消失，Sidebar 持續存在 |
 | 跨頁搜尋 / 快速跳轉 | `Command`（Cmd+K palette）| Sidebar 是持久清單，Command 是即時查詢 |
 | 少於 3 個頂層項目的 app | 頂部 tab bar 或直接頁面 | Sidebar 的視覺成本對小 app 過高 |
 
@@ -142,7 +142,7 @@ Sidebar 有兩種正交的內容形態，consumer 嚴格擇一或混用：
 | 形態 | 元件 | 深度 | 數量 | Icon 模式 |
 |------|------|------|------|----------|
 | **扁平導覽** | `SidebarMenu` | **嚴格 1 層** | **有限可列舉** | ✅ 顯示 icon(hover tooltip 為 opt-in,需 per-button 傳 `tooltip` prop) |
-| **階層樹** | `TreeView` | 任意 | 任意 | ❌ 整區隱藏 |
+| **階層樹** | `TreeView` | 任意 | 任意 | ❌ 整區隱藏(產品加 class,見「規則 3」) |
 
 ### 判斷規則
 
@@ -211,13 +211,15 @@ Settings 不在 sidebar，從 footer 的 avatar / user menu 觸發 modal 或快�
 
 ## Chrome header / footer 高度：density-responsive shared token
 
-`SidebarHeader` 的高度 = `var(--chrome-header-height)`，**不是寫死**，也**不是完全 content-based**(SidebarFooter 為 content-based,見上方 2026-06-12 修正)。這個 token：
+`SidebarHeader` 的高度 = `var(--chrome-header-height)`，**不是寫死**，也不隨內容變(頁尾才隨內容,見上方)。
 
-> **跨家族 SSOT pointer**:本元件 SidebarHeader 屬 **Chrome header(Fixed-h)家族**;border / padding / dismiss size / tabsSlot(tabs 經 tabsSlot 進 header 時 border auto-suppress + tabs size 對應 + flush stack)的跨家族視覺契約 SSOT 詳 `patterns/header-canonical/header-canonical.spec.md`。本節僅 codify Sidebar 特有的高度 + token rationale。
+> **跨家族 SSOT pointer**:本元件 SidebarHeader 屬 **Chrome header(Fixed-h)家族**;border / padding / dismiss size / tabsSlot(tabs 經 tabsSlot 進 header 時 border auto-suppress + tabs size 對應 + flush stack)的跨家族視覺契約 SSOT 詳 `patterns/header-canonical/header-canonical.spec.md`。本節只寫高度。
+
+這個 token：
 
 - md density: `3rem`（48px）
 - lg density: `3.5rem`（56px）
-- **跨元件共享**：sidebar header、主內容 page header 都用同一個 token(sidebar footer 為 content-based,見上方 2026-06-12 修正)
+- **跨元件共享**：sidebar header、主內容 page header 都用同一個 token
 - **隨 density 同步變**
 
 ### 為什麼是這個設計（不是 h-12 寫死 或 py-3 純 padding）
@@ -245,7 +247,7 @@ Settings 不在 sidebar，從 footer 的 avatar / user menu 觸發 modal 或快�
 
 ### Chrome 內容的約束
 
-放在 SidebarHeader（固定高度 `--chrome-header-height`）裡的元件必須能容納在這個高度內（**SidebarFooter 為 content-based，高度隨內容 flex、不受此固定高度約束**）：
+放在 SidebarHeader（固定高度 `--chrome-header-height`）裡的元件必須能容納在這個高度內：
 
 - Avatar: `size={24}` —— **chrome header avatar canonical（density-fixed / row-size-fixed）**。consumer 用 **raw `<Avatar size={24}>`**（chrome header 不是 row context → 不該用 `<ItemAvatar>`）。對應 CSS local token `--chrome-header-avatar-size: 1.5rem`（`header-canonical.css`），sidebar 收合對齊公式消費此 token。詳 `header-canonical.spec.md`「4.5 Chrome header avatar SSOT」段 + `../../patterns/header-canonical/header-canonical.spec.md`「Chrome header 不是 row context」段。
 - Button(與其他有欄位高度的控件):永遠 `size="sm"`,不混用不同高度 —— 正本 `patterns/header-canonical/header-canonical.spec.md`「4. Dismiss icon button(close X)」的「永遠 size="sm"」(2026-06-12 原記 user 拍板〔UD-J06〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;SidebarTrigger 本身就是 sm,`sidebar.tsx` `SidebarTrigger`)
@@ -301,7 +303,7 @@ Modal header(A 家族,`SurfaceHeader`)用 **padding-based**(`py-[var(--layout-sp
 
 ### 規則 3：TreeView 在 icon 模式整個隱藏
 
-不做 icon 化、不做 flyout、不做 popover。Tree 無法壓縮成單排 icon，所以 icon 模式下整段隱藏。
+不做 icon 化、不做 flyout、不做 popover。Tree 無法壓縮成單排 icon，所以 icon 模式下整段隱藏 —— **由產品做**:外層 `SidebarGroup` 加 `className="group-data-[collapsible=icon]:hidden"`,不加就照畫。
 
 ### 規則 4：重新看階層資料的唯一路徑 = 展開 sidebar
 
@@ -644,7 +646,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 
 **之後要改這裡的判準**:想放大命中區,就把**可視形狀**一起放大(讓底色真的變大),不要再長一圈看不見的帶。
 
-**Canonical 實作**:`ItemInlineAction` + `ItemSuffix`(`item-anatomy.tsx`)。未來 DropdownMenuItem / TreeItem / Field / Tag 都應逐步遷移到這個共用元件,消除「每個 host 各自複製 18 行 JSX」的技術債——見 `inline-action.spec.md`(Inline Action SSOT)。
+**Canonical 實作**:`ItemInlineAction` + `ItemSuffix`(`item-anatomy.tsx`)。尺寸與顏色照 `inline-action.spec.md`。
 
 **何時用**:
 - ✅ Favorites / Bookmarks 類 user data item 的 hover-reveal 「⋯」/「×」
@@ -694,14 +696,6 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 
 ---
 
-## 常見誤解
-
-- 「SidebarMenuSub 可做第 2 層選單」——本 DS 不 export;深度 > 1 一律 TreeView(見「內容形態選擇」)
-- 「Settings 子頁要佔 sidebar 位置」——走 in-page secondary nav / user menu modal(見「Settings 這類有子頁的頁面」)
-- 「點 icon 可順便展開 sidebar」——行為不可預測;重新看階層資料的唯一路徑 = 展開 sidebar(見「Icon 模式的行為規則」)
-
----
-
 ## 禁止事項
 
 - ❌ **使用 SidebarMenuSub / 讓 SidebarMenu 超過 1 層**——用 TreeView 或 in-page secondary nav
@@ -717,7 +711,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 
 ## 與其他元件的關係
 
-- **TreeView**：放在 SidebarContent 內；icon 模式不會自動隱藏，TreeView／可收合 tree group 的承載 group 必須傳 `className="group-data-[collapsible=icon]:hidden"`；`context="sidebar"` 讓 TreeView 使用 sidebar padding token
+- **TreeView**：放在 SidebarContent 內；icon 模式的隱藏見「規則 3」；`context="sidebar"` 讓 TreeView 使用 sidebar padding token
 - **Command（Cmd+K）**：icon 模式下深層頁面跳轉的逃生艙
 - **Tabs**：Settings 等頁面的 in-page secondary nav
 - **DropdownMenu**：SidebarHeader 的 workspace switcher、SidebarFooter 的 user menu
@@ -755,9 +749,9 @@ Item-level default / hover / selected / disabled **色彩**完全共用 item-ana
 - **Collapsed accessible name(2026-07-05 D4 修)**:icon 模式 label 以 `sr-only` 視覺隱藏(非 display:none),SidebarMenuButton 對 SR 保留 accessible name(WCAG 4.1.2);Tooltip 僅 hover 提示、不供名;badge / inline actions 仍 display:none(補充資訊,供名責任在 label)。
 - **Tooltip 只給細列**:`SidebarMenuButton` 的 `tooltip` 只在**版面上那一份收成細列**時會開;展開的 Menu(並排或浮層)看得到字,Tooltip `open={false}`(元素樹不換、只切 `open`,全 DS 同一條:`../../patterns/element-anatomy/truncated-text.spec.md`)。不得用 `TooltipContent hidden` 藏:藏起來的提示仍會開、吃掉第一下 Esc、`aria-describedby` 念兩次(修前實測 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 - **Menu 浮層 focus trap**:AppShell 判定 Menu 為浮層時以 Sheet 承載,Radix Dialog 自帶 focus trap + Esc dismiss(詳 sheet.spec.md;Esc / 點外部 = 收回暫藏)。開啟時焦點落點照 Sheet 預設(沒有 body 標記 → 落在浮層殼上),**殼不畫焦點框**(`ds-canonical/references/focus-canonical.md`「問題一之二」E 類,與 FileViewer 殼同一種;AI 推導,2026-10-14),選單項各自畫框。**開關鈕 `aria-expanded`** 跟畫面(展開的 Menu 看得到 = true,暫藏 / 關閉 = false)並以 `aria-controls` 指向 Menu(`../AppShell/app-shell.spec.md`「版面規則」§10)。**關閉焦點還原**:浮層 Sheet 無顯式 `<SheetTrigger>`，SidebarTrigger 會直接傳入自身作為 opener；快捷鍵路徑則在叫出浮層前記錄當下聚焦元素。Sheet 關閉時透過 `onCloseAutoFocus` 還原仍連線的 opener；若 opener 已卸載則不強搶焦。還法全 DS 一支 `../../lib/overlay-focus-return.ts` `returnFocusToOpener`(沒有觸發點 + modal;指標關閉不畫鍵盤框、焦點已被別處接走不搶;2026-09-30 自本元件自建那份收成共用)。
-- **Provider cardinality**:每個 document／app shell 只掛一個 SidebarProvider。多 Provider 的 local trigger 仍各自隔離，但 document-level Cmd/Ctrl+B shortcut 沒有 active-provider arbitration，不屬支援拓撲。
+- **Provider cardinality**:一頁只掛一個帶 `<Sidebar>`(會收合)的 Provider;頁內子頁選單的 Provider 不算(見「Settings 這類有子頁的頁面」)。多個會收合的 Provider 的 local trigger 仍各自隔離，但 document-level Cmd/Ctrl+B shortcut 沒有 active-provider arbitration，不屬支援拓撲。
 - **Collapsible group**:`<SidebarGroup collapsible>` 的**尾端 chevron button**(`Collapsible.Trigger asChild` 包 `ItemInlineActionButton`)帶 `aria-expanded` + `aria-controls` 指向 GroupContent id,SR 可朗讀展開狀態(label 本身維持 `role="presentation"`,不承載 aria-expanded)。
-- **Sticky header / footer focus order**:Tab 順序按 DOM 順序 — Header → Content → Footer,SidebarTrigger 在 Pattern A/B 都位於 page top-left,Tab 第一站即可達。Content 的捲動區本身不是停靠點;每一串 `SidebarMenu` 各佔一站、串內用方向鍵(見「鍵盤:一串 `SidebarMenu` = 一個 Tab 停靠點」);群組收合鈕、`SidebarGroupAction`、`TreeView` 各自一站。
+- **Sticky header / footer focus order**:Tab 順序按 DOM 順序 — Header → Content → Footer,開關鈕也照這個順序:Pattern B 的緊接在跳過連結之後,Pattern A 的在整個側欄之後(要快速到達用 ⌘B 或跳過連結)。Content 的捲動區本身不是停靠點;每一串 `SidebarMenu` 各佔一站、串內用方向鍵(見「鍵盤:一串 `SidebarMenu` = 一個 Tab 停靠點」);群組收合鈕、`SidebarGroupAction`、`TreeView` 各自一站。
 - **不使用 `SidebarMenuSub`**:避免 nested menu aria-tree 複雜度,階層交給 TreeView(`role="treegrid"`,`aria-level` 住在列上;2026-09-25 由 `role="tree"` 改,待辦總帳 B9,見 `../TreeView/tree-view.spec.md`「ARIA」)。
 
 ---
@@ -766,7 +760,7 @@ Item-level default / hover / selected / disabled **色彩**完全共用 item-ana
 
 - **Disabled item**:SidebarMenuButton `disabled` prop 走 native button disabled(`text-fg-disabled` + 不觸發 onClick + 不可聚焦,`↑` `↓` / `Home` `End` 自動跳過、不會成為這一串的 Tab 停靠點);**不自動設 `aria-disabled`**——cva 另備 `aria-disabled:` 樣式,consumer 自傳 `aria-disabled`(如 asChild 非 button host)時同樣式生效。
 - **第一次掛上不滑開**(2026-12-01,BL-145):展開 / 收合的寬度過渡(`transition-[width] 200ms`)只給掛上之後的寬度改變(按開關、⌘B、版面切換);第一次定寬那幾格不過渡 —— 掛上後第一個畫面畫完才掛過渡(`sidebar.tsx` 的 `Sidebar`:狀態 widthMotionArmed 在掛上後兩個畫面才設為 true)。修前 AppShell 在掛上時量版面、登記面板,寬度的「改變前樣式」被定在細列 48,主側欄佈局一載入 Menu 就從 48 滑到 240(約 90ms;workspace 平台殼為此掛載後 300ms 才開轉場,現在可以拿掉)。同下一條「持續存在的 chrome」:載入時不讓 shell 改形。閘 `scripts/gates/browser/app-shell-first-mount-width-invariant.mjs`(第一次掛上寬度序列沒有中間值;按開關仍有過渡)。
-- **Loading(nav data-fetch)**:async nav tree fetch 時 consumer 應在對應 group 內渲 `<Skeleton>` line-stack(常見 3-5 條 sidebar nav skeleton 行)而非 Empty + spinner — Sidebar 是持續存在的 chrome 不是 panel，skeleton 能保留導覽列的空間與節奏，不讓內容載入時整個 shell 改形。
+- **Loading(nav data-fetch)**:async nav tree fetch 時 consumer 應在對應 group 內渲 3–5 條 `SidebarMenuSkeleton`(列高跟著側欄尺寸)而非 Empty + spinner — Sidebar 是持續存在的 chrome 不是 panel，skeleton 能保留導覽列的空間與節奏，不讓內容載入時整個 shell 改形。
 - **Empty(no nav items)**:罕見場景(用戶無權限 / 全空 workspace)。若整個 group 無 item,consumer 應 conditional 不渲該 group(不渲空 group label);若整個 sidebar 無 item,可能該 hide sidebar(走 layout context 不渲)。不渲空白 sidebar。
 - **Dark mode / density**:Sidebar 為 chrome surface,走 chrome-header token 自動 adapt;density 預設 lock 跟隨 app density chrome token,不獨立 own。
 - **Collapsed mode(icon-only)**:label / inline actions suffix 隱藏,只留 icon(hover tooltip 為 opt-in — 未傳 `tooltip` prop 的 collapsed button 無 hover 提示,collapsed 導覽 button 建議都傳 `tooltip`);TreeView 整區隱藏,重新看階層資料的唯一路徑 = 展開 sidebar(完整規則見「Icon 模式的行為規則」段)。

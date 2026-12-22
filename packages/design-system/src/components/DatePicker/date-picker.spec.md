@@ -47,7 +47,7 @@ DatePicker 是**單一日期**的輸入與顯示元件(form 場景選定絕對�
 
 - 要確認時，`date-picker.tsx` 的 `handleConfirm` 呼叫 `onChange` 再關閉。
 - `needConfirm=false` 時，選日即關閉。
-- Esc 或點浮層外可收起面板。
+- Esc 或點浮層外可收起面板:要確認時 = 放棄這次的選擇、欄位回到原值;不用確認時選了就已送出。時間選擇器不同,每選一格就送出(`../TimePicker/time-picker.spec.md`「驗證時機」)。
 
 **範圍例外**。`DatePicker.Range` 內部協調兩端與開關，只收 `defaultOpen`，不收 `onOpenChange` 與受控 `open`。
 【AI 推導:做法與「開啟時作用端從開始端起」】2026-11-27:放在 `InlineEdit` 裡時點一下進編輯就開好日曆、焦點在日曆裡,同表格編輯器的一步展開;修前沒有這個參數,Calendar 詳情的時間欄點一下只把焦點交給開始端、要再點一次,user 2026-11-27 原話「為何日期就地編輯點了第一下不會自動 focus?」
@@ -101,12 +101,9 @@ DatePicker 使用**本 DS 自建 DateGrid** + Popover 而非瀏覽器原生 `<in
 
 日期格每種狀態(正常 / today / disabled / outside / selected 與 range 端點 / range track / hover / range 預覽框 / focus-visible)的視覺與 token 角色,正本是 `../DateGrid/date-grid.spec.md`「五種 cell state canonical」狀態表與「組合狀態」,本處不重抄清單(2026-12-11 前這裡列了 6 種、漏了 outside、range 預覽框與 focus-visible)。共同語言:每種狀態用不同形狀 / 色彩避免混淆 —— today 是數字下方的藍色短線(**非 ring circle**,不與 hover 的瞬時圈共用形狀)、selected 是**藍底白字圓**、hover 是藍圈 outline **無 fill**。
 
-**為什麼 selected 用 primary 非 neutral**:DatePicker 的 selected 是「**最終選定日期**」強 affordance,用 primary 顯示確定性。**對照 TimePicker 選項 selected 用 `bg-neutral-selected`**(見 `time-picker.spec.md`),因為 TimePicker panel 是「**列表選中**」語意(user 在時分選項間切換),跟 SelectMenu 同流派。兩者差異 codified 在各 spec,不互調。
+**為什麼 selected 用 primary 非 neutral**:DatePicker 的 selected 是「**最終選定日期**」強 affordance,用 primary 顯示確定性。時間選項用灰底是另一種語意,見 `../TimePicker/time-picker.spec.md`「欄內 item 狀態」。
 
-**State stacking(組合狀態處理)**:
-- today + selected → **selected 勝出**(藍底白字圓)
-- today + range-middle → track 灰底 + underline 仍可見
-- outside month(鄰月日子)→ **一條原則:只在同一天不會被畫兩次時顯示** —— 一張月曆淡字(不套 disabled 灰底圓,outside 只是「非當月」不是「禁選」)、兩張以上並排不渲染;原則、八家對照與實作 SSOT 見 `../DateGrid/date-grid.spec.md`「鄰月日子:一條原則」
+疊加時誰贏見 `../DateGrid/date-grid.spec.md`「組合狀態」;鄰月日子見同檔「鄰月日子:一條原則」。
 
 其他區塊(月份 caption / Nav 按鈕 / 星期標頭)視覺層級:月份 caption 與 SelectMenu 標題同等、Nav 按鈕消費 `Button variant="text" size="xs" iconOnly`(色彩走 Button 預設 text-foreground)、星期標頭與 caption 同視覺權重(不弱化,2026-05-03 撤銷 fg-secondary)。
 
@@ -178,7 +175,7 @@ DatePicker 使用**本 DS 自建 DateGrid** + Popover 而非瀏覽器原生 `<in
 
 - 點 start input → `activeEnd='start'` + 開 popover;DateGrid range 選的端點落到 start
 - 點 end input → `activeEnd='end'` + 開 popover;同理只更新 end
-- **Auto-advance**:選完 start → 自動切 `activeEnd='end'` 等待 user 選 end(一次連續選完一段區間,不必再去點結束欄)
+- **選完會怎樣**(跳不跳到另一端、關不關)見「Popover 行為」的表
 - **showTime=true 時 TimeColumns 套 active end 的 time**(只能編一端的時間,符合單一焦點原則)
 - 視覺指示:作用端**盒子**(RANGE-END(定)2026-11-27)。user 原話(逐字;前兩句是問句,⏎ = 原文換行):決策頁 q6 備註「不要有底線，然後整段寬上淺藍色底，但會有相等的邊距不會貼在邊上？邊距看要怎麼訂比較符合我們ds一致的設計語言」;對第 1 輪建議(關著時保留線)的回應「那為何不能直接以原本焦點框的視覺定義原則去決定到底焦點框⏎要怎麼長？為何要執著在那一條線？⏎那一條線不就是因為不清楚才被淘汰掉的嗎？？？？？」;對外框取捨(當時 AI 建議 (ii) 外框不亮)的回應「確認的話就照你建議」。2026-11-26 的 RANGE-FOCUS-BAR(定)(壓在欄位框下邊上的線;user 第四輪留言「應該是甲，但是你的圖片的底線長度應該要等同於上方的時間吧？」)**由上述原話取代**。
   - 盒子 = 欄位裡 Tag 的四邊等距矩形:內縮 =(欄位高 − 2 × 框寬 − Tag 高)/ 2(`../Field/field-wrapper.tsx` `fieldTagInsetX` 同一個式子:小 3 / 中 3 / 大 5px),上下離框內緣、開始端離框左內緣與中間箭頭、結束端離箭頭與右側下一個元素都 = 內縮;高 = `--tag-height-*`(`../Tag/tag.spec.md`「尺寸」);圓角同 Tag(`rounded-md`)。字的位置不變(盒內左距 = 原距離 − 內縮)【AI 推導:答 q6「邊距看要怎麼訂」—— 沿用欄位裡已有的 Tag 內縮,不新增數值】。
@@ -192,17 +189,22 @@ DatePicker 使用**本 DS 自建 DateGrid** + Popover 而非瀏覽器原生 `<in
 ### Popover 行為
 
 - 用 `mode="single"` + 自管 `rangeModifiers`(**不**用 RDP 內建 `mode="range"`——其 click 配對邏輯與 activeEnd 衝突,見 date-picker.tsx Range DateGrid「mode='single' + manual modifiers」註解);`numberOfMonths={showTime ? 1 : 2}`：date-only Range 兩月並列以便同時看起訖範圍，showTime Range 保留一月讓時間 controls 有穩定空間。**兩月時鄰月日子不渲染**(DateGrid 規則,`../DateGrid/date-grid.spec.md`「outside」列;2026-09-23 user 拍板(結構化選擇「兩月時不顯示鄰月日子」,原話見本檔「區間預覽」來源總帳):同一天不再出現兩次,藍圓與框只畫一次);單月(showTime)鄰月日子照舊顯示淡字
-- 點 date → 依 `activeEnd` 更新對應端點(start | end);auto-advance 至 end 等選。點 / 按 `Enter` **作用端已選的那天**也一樣(送同一天、照常前進 / 關閉),不是清空(BL-041;清空只走清除鈕,見「Clearable」)
-- showTime=false:兩端點都填好 → Popover **自動關閉**
-- showTime=true:`needConfirm=true`(default),user 按「確定」才 commit + close
-- range track 視覺由已選端點靜態算出(`rangeModifiers` 讀 committed start/end,見 date-picker.tsx `rangeModifiers` 註解);**停留預覽**:滑鼠停在／看得見的鍵盤焦點落在某一天時,依 `activeEnd` 算出「點下去會變成」的區間交給 DateGrid 畫成藍色細框 —— 規則表見下方「區間預覽」(2026-09-23 user 拍板;此處舊句「無 hover 預覽」不是決定,見該段「來源總帳」)
+- 點 date → 依 `activeEnd` 更新對應端點(start | end),接著:
+
+| 情況 | 選完一天之後 |
+|---|---|
+| 只有日期 | 兩端都有值 → 送出並關閉;只有開始 → 跳到結束那端 |
+| 只有日期 + `needConfirm` | 兩端都填好也不關,按「確定」才送出並關閉 |
+| 帶時間(`showTime`) | 選日、選時間都不跳端;「確定」在開始端 = 換到結束端,在結束端 = 送出並關閉 |
+
+- 點 / 按 `Enter` **作用端已選的那天**也一樣(送同一天、照常前進 / 關閉),不是清空(BL-041;清空只走清除鈕,見「Clearable」)
+- range track 由目前面板上的兩端算出(要確認時 = 草稿,否則 = 已送出的值;date-picker.tsx `rangeModifiers`);**停留預覽**:滑鼠停在／看得見的鍵盤焦點落在某一天時,依 `activeEnd` 算出「點下去會變成」的區間交給 DateGrid 畫成藍色細框 —— 規則表見下方「區間預覽」(2026-09-23 user 拍板;此處舊句「無 hover 預覽」不是決定,見該段「來源總帳」)
+- **帶時間的區間**:日曆只標正在改的那一端(藍圓),不畫灰色區間底、另一端也不標;停留預覽框照畫(user 2026-09-23 答 Q7「照你建議」)
 - Clear 按鈕清空兩端點 `onChange([null, null])`
 
 ### Range 視覺規則
 
-- **range_start / range_end**:沿用 single selected 的視覺(藍底白字圓)
-- **range middle**:灰底矩形橫條(實作層級詳 `date-grid.tsx`);停留時不畫單格 hover 圈,由「區間預覽」的框接手(見下段)
-- **端點 ↔ 中間的接縫**:端點朝區間外側保留完整圓弧、朝區間內側與矩形無縫銜接,形成連續底色帶；實作 class 對照由 anatomy 管理
+區間長相見 `../DateGrid/date-grid.spec.md`「Range track canonical」。停留時不畫單格 hover 圈,由「區間預覽」的框接手(見下段)。
 
 ### 區間預覽(2026-09-23 user 拍板)
 
@@ -316,10 +318,10 @@ DatePicker 使用**本 DS 自建 DateGrid** + Popover 而非瀏覽器原生 `<in
 - TimePickerSidePanel 結構:**上內距 `var(--field-px)` + h-field-xs flex center + mb-3**(與 `../DateGrid/date-grid.spec.md`「Caption row alignment canonical」同一個運算式;top 對齊 DateGrid month_caption 同 Y baseline;**bottom = 0,讓 time list 連續延伸到 SurfaceFooter border-t**,對齊 Ant time-picker 「continuous scroll」idiom — canonical 2026-05-03 v10)
 - TimePickerSidePanel header **下方無 divider**(對齊 DateGrid month_caption 也無 border-b),DS internal canonical M23 優先於 Ant time-picker header divider 慣例 — 兩 panel 同層級 caption 視覺對稱(canonical 2026-05-03 v10)
 - 底部 footer **消費 SurfaceFooter SSOT**(`patterns/overlay-surface`)— border-t + py-tight,**不**自寫 Separator + p-2 + ml-auto wrapper(canonical 2026-05-03 v8)。
-  **左右內距覆寫成 12px**(`px-[var(--item-px,var(--field-px))]`,與 `DateGrid` 根同一個運算式):判準 owner 是
+  **左右內距覆寫成 12px**(`px-[var(--item-px,var(--field-px))]`,與 `DateGrid` 每張月曆同一個運算式):判準 owner 是
   `../../patterns/overlay-surface/overlay-surface.spec.md`「`SurfaceFooter` 的左右內距要對齊誰」——
   footer 對齊的是**這個浮層的內容左邊界** = **12px**(2026-09-18 user 拍板以原規格的 12 為準;原話(逐字)「我認為就是以原本規格說的12px為主吧?」,對話紀錄 b1e3fe19 第 159724 行)。
-  寫法是 `px-[var(--item-px,var(--field-px))]` —— 跟 `DateGrid` 容器**同一個運算式、同一個來源**,
+  寫法是 `px-[var(--item-px,var(--field-px))]` —— 跟 `DateGrid` 每張月曆**同一個運算式、同一個來源**,
   不是兩個剛好都等於 12 的字面值。實測:chevron 12 = 星期標頭 12 = 日期格 12 = footer 按鈕 12。
   完整脈絡(最外圈 4px 怎麼來的、為何抵銷、上游與同 repo 先例)在
   `../DateGrid/date-grid.spec.md`「Spacing canonical」(**那裡是 owner,本處不重述**)。
@@ -328,14 +330,14 @@ DatePicker 使用**本 DS 自建 DateGrid** + Popover 而非瀏覽器原生 `<in
   ✅ **2026-09-18 起兩邊是綁定的,不再是巧合**:footer 與 `DateGrid` 每張月曆的左右讀**同一個運算式** `var(--item-px,var(--field-px))`;
   右側時間欄的上內距跟月曆的上下讀 `var(--field-px)`(2026-12-05 把左右與上下拆開【AI 推導;user 採納,出處見 `../Calendar/calendar-parts.spec.md`「導覽小月曆」放哪、多寬】);任何容器覆寫 `--item-px`,只動左右。
   機械防線仍在:`scripts/gates/browser/overlay-footer-gutter-invariant.mjs` 量像素、不看寫法,那支閘不得退役
-- Footer 排版(對齊 Ant `marginInlineStart: auto` on OK):左「此刻」(`mr-auto` push)、右「確定」(needConfirm)或「關閉」
+- Footer 排版(對齊 Ant `marginInlineStart: auto` on OK):左「此刻」(`mr-auto` push;把現在填進面板、不關閉,要確認時仍要按「確定」)、右「確定」(needConfirm)或「關閉」
 - Range showTime footer **無「此刻」**(對齊 Ant `showNow={multiple ? false : showNow}`)— 只「確定」走 SurfaceFooter justify-end
-- value 格式:`'YYYY-MM-DDTHH:MM:SS'`(local-time 語意,不帶 timezone)
+- value 格式:`'YYYY-MM-DDTHH:MM:SS'`(local-time 語意,不帶 timezone)。只選日期 = 時間 00:00;只選時間 = 日期用今天
+- 沒有停用某些時段的參數(TimePicker 的 `disabledTime` 這裡沒有),時段限制在表單送出時驗證;日曆與時間欄之間一條 divider 直線
 - needConfirm=true 時 user 編輯先暫存 draft,trigger text 即時讀 draft(canonical 2026-05-03 v8 修);按確定才 onChange;false 時邊編邊 commit
 - **needConfirm 獨立於 showTime**(2026-07-05 D4 codify):date-only `<DatePicker needConfirm>` 亦成立,footer 渲染 gate = `showTime || needConfirm`(single 與 Range 一致)——needConfirm 時「確定」是唯一 commit 路徑,漏渲 footer = draft 永遠無法 commit 的死路(2026-07-05 修 single 漏 `|| needConfirm`)
-- showSeconds=false(default)→ TimeColumns 只顯示 H/M(對齊 Ant 預設)
+- showSeconds=false(預設)→ 不顯示秒欄;12 小時制語系另有上下午欄(`../TimePicker/time-picker.spec.md`「顯示格式化」)
 - Range cell disable(對齊 Ant `useRangeDisabledDate`):activeEnd='start' + end 已選 → date > end disabled;activeEnd='end' + start 已選 → date < start disabled
-- Range stadium pattern(canonical 2026-05-03 v8):SSOT → `../DateGrid/date-grid.spec.md`(`range_start` / `range_end` 半圓 stadium 規則;class 細節見 `date-grid.tsx`)
 
 ### 為什麼用 prop 而非分離 `<DateTimePicker>` 元件
 
@@ -391,7 +393,7 @@ View / readonly / disabled 模式(含 DataTable cell)與 Edit 模式 trigger 文
 
 ## 週起始日
 
-日曆面(單日與 `DatePicker.Range` 都是)一週從哪天開始:有傳 `weekStartsOn`(0 = 週日 … 6 = 週六)就用;沒傳時由 `locale` 推 —— 語系 → CLDR,規則的唯一住處是 `../DateGrid/date-grid.spec.md`「週起始日」(實作 `../../lib/date-locale.ts` `resolveWeekStartsOn`)。預設語系 zh-TW = 週日,所以沒傳 `locale` 也沒傳 `weekStartsOn` 的日曆畫面不變;傳 `locale="en-GB"` / `"de-DE"` / `"zh-CN"` 的,2026-11-24 起日曆面是週一起(之前日曆面一律是 react-day-picker 預設的週日起,不看 `locale`)。產品有「一週從週一開始」這類使用者偏好時,在 app 層把同一個值傳給每一個日期元件的 `weekStartsOn`(不要在個別元件寫死數字,理由見 DateGrid 設計原則「週首日不可在元件內硬寫」)。日曆面的月份與星期文字也跟 `locale`(上方「預設語系 zh-TW」;規則 `../DateGrid/date-grid.spec.md`「語系」)。
+日曆面(單日與 `DatePicker.Range` 都是)一週從哪天開始:都收 `weekStartsOn`,規則見 `../DateGrid/date-grid.spec.md`「週起始日」(實作 `../../lib/date-locale.ts` `resolveWeekStartsOn`)。預設語系 zh-TW = 週日,所以沒傳 `locale` 也沒傳 `weekStartsOn` 的日曆畫面不變;傳 `locale="en-GB"` / `"de-DE"` / `"zh-CN"` 的,2026-11-24 起日曆面是週一起(之前日曆面一律是 react-day-picker 預設的週日起,不看 `locale`)。產品有「一週從週一開始」這類使用者偏好時,在 app 層把同一個值傳給每一個日期元件的 `weekStartsOn`(不要在個別元件寫死數字,理由見 DateGrid 設計原則「週首日不可在元件內硬寫」)。日曆面的月份與星期文字也跟 `locale`(上方「預設語系 zh-TW」;規則 `../DateGrid/date-grid.spec.md`「語系」)。
 
 ---
 
@@ -406,15 +408,15 @@ View / readonly / disabled 模式(含 DataTable cell)與 Edit 模式 trigger 文
 - **清空只有清除鈕這一條路**:日曆上點 / 按 `Enter` 已選的那天 = **選這一天**(送同一天、照常關閉;`needConfirm` 時照常等「確定」),不是取消選取 —— react-day-picker 單選模式的預設是「再點已選日 = 送 `undefined`」,DS 改用它一起傳來的 `triggerDate`(`date-picker.tsx` 兩處 `onSelect`;BL-041,修前再選已選日日曆不關、值不變;閘 `scripts/gates/browser/datepicker-typeable-open.mjs` E / F 段)
 - **鍵盤清得掉**:焦點在清除鈕上按 `Enter` / 空白 = 清除(按鈕自己的行為),**不**打開日曆 —— 觸發欄位的 `onKeyDown` 對「事件來自欄位裡的按鈕」直接放行(Select / Combobox / TimePicker 2026-07-14 已修同一條,本元件 2026-09-30 補:修前這兩鍵被觸發欄位 `preventDefault` 吃掉、改成打開日曆,鍵盤永遠清不掉,實測)
 - **清除後焦點**:按鈕隨清除卸載,焦點在它身上時交回欄位(可打字 → 輸入框;否則觸發欄位;區間 → 起始日那顆鈕),不掉到 `body`(`../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`,Select / Combobox / TimePicker 同一支)
-- **Dual-state sync canonical**(2026-05-03 v10):X 點擊必同時 `onChange?.('')` + `setDraft(null)`(Range 同),否則 `needConfirm=true`(showTime 預設)且 popover 開著時 `displayValue=draft` 仍顯示舊值,trigger 看起來「沒清」。X 在 trigger 上是 standard clear affordance,不走 needConfirm「等確定」語義 — 立刻 commit + 同步 draft
+- **Dual-state sync canonical**(2026-05-03 v10):X 點擊必同時送出空值並清草稿(單日有值時 `''`;Range `[null, null]`),否則 `needConfirm=true`(showTime 預設)且 popover 開著時 `displayValue=draft` 仍顯示舊值,trigger 看起來「沒清」。X 在 trigger 上是 standard clear affordance,不走 needConfirm「等確定」語義 — 立刻 commit + 同步 draft
 
 ---
 
 ## 禁止事項
 
 - ❌ 不在 readonly / disabled 模式顯示 clear 按鈕
-- ❌ 不改 DateGrid 視覺 token 為本 DS 以外的顏色(`bg-primary` / `ring-primary` 等必須來自 semantic token,不可硬寫)
-- ❌ 不用其他 calendar library 平行實作(若有 DateRange / DateTime 未來需求,擴充本 DateGrid 而非引入第二個 library)
+- ❌ 不改 DateGrid 視覺 token 為本 DS 以外的顏色(`bg-primary` 等必須來自 semantic token,不可硬寫)
+- ❌ 不用其他 calendar library 平行實作(區間與日期加時間都用本元件)
 
 ---
 
@@ -434,7 +436,7 @@ DatePicker 套 `React.forwardRef` + `displayName`;`DatePickerProps` extends `Omi
 
 - Trigger:非 typeable 由 Field wrapper 持 `role="combobox"`;typeable 由真 `<input>` 持 combobox 語意,外層 wrapper 不重複 ARIA。兩者皆有 `aria-haspopup="dialog"` + `aria-expanded={open}` + accessible name(`aria-label` / 或外層 `<label>` / 或 fieldCtx label),並只在 popup 已掛載時輸出 `aria-controls` 指向同一個 dialog ID(關閉時移除,不得留下懸空 IDREF)
 - Popover content:`role="dialog"`;單一日期 popover 的 PopoverContent 讀屏名稱 = `labels.panelLabel`(DS 預設「日期選擇」),Range popover = `labels.rangePanelLabel`(DS 預設「日期區間選擇」)—— 有 `DatePickerLabels` 文案物件就不寫死讀屏名稱(`../../lib/i18n/README.md`「Fallback chain」;0.1.0-beta.154 起,預設字與先前寫死的相同)。面板底的鈕與清除鈕的讀屏名稱也在同一份(`now`「此刻」/ `confirm`「確定」/ `close`「關閉」/ `clear`「清除日期」/ `clearRange`「清除日期區間」,0.1.0-beta.158 起;預設字與先前寫死的相同),每個鍵 `labels` prop → I18nProvider `date-picker.<鍵>` → 預設
-- DateGrid 鍵盤:Arrow keys 切日 / PageUp/Down 切月 / Home/End 行首尾(react-day-picker 內建);Range 模式下焦點移到哪一天就預覽哪一天(見「區間預覽」),鍵盤與滑鼠看到同一件事
+- 日曆鍵盤見 `../DateGrid/date-grid.spec.md`「A11y 預設」;Range 模式下焦點移到哪一天就預覽哪一天(見「區間預覽」),鍵盤與滑鼠看到同一件事
 - Trigger 鍵盤(Space / Enter open;Esc close + 回焦):單一 DatePicker 的 `<div role="combobox">` 無 native Enter/Space→click,由元件**自建 `onKeyDown`** 開 popover(Radix PopoverTrigger 只 compose onClick;`date-picker.tsx#DatePicker` 觸發點 `onKeyDown` 上方那段註解),Esc 關閉後靠 PopoverTrigger 的 Radix **內建** `triggerRef.focus()` 回焦;**可打字時**外層觸發 div 不可聚焦(焦點站是內層 `<input>`),Radix 還給它 = 什麼都沒還 —— 鍵盤 `↓` 開日曆(焦點進日曆)再按 Esc 收起,焦點掉到 `body`(2026-10-01 實測:修改前的基準樹量到 BODY),改由 `onCloseAutoFocus` 經 `../../lib/overlay-focus-return.ts` `returnFocusToOpener`(沒有觸發點)還給輸入框:鍵盤收起 / 在日曆裡挑日期 → 回輸入框(指標挑的不畫鍵盤框),點外面收起不搶(AI 推導,同 Range 的既有做法;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-date-return);Range 用 native `<button>` onClick 開、只掛 PopoverAnchor(triggerRef 恆 null → 內建回焦 no-op),改由 `onCloseAutoFocus` 交給全 DS 一支 `../../lib/overlay-focus-return.ts` `returnFocusToOpener` 回焦 active 端 button(沒有觸發點 + 非 modal:點外面收起不搶;守 WCAG 2.4.3;2026-09-30 前本元件自己記 `hasInteractedOutside`,判斷相同)
 - Range 雙 trigger:`activeEnd` state 指向當前編輯端,`aria-expanded` 對應只當該 trigger active 時 true
 - **Range 端點鈕的讀屏名稱要含已選的值(2026-12-01 bug 修正)**:有值 = 端點名 + 鈕上看得到的那串值(`labels.rangeEndpointValue(端點名, 值)`,預設「{端點名},{值}」,例「開始日期,2026/07/08」;I18nProvider `date-picker.rangeEndpointValue` 可換),沒值 = 端點名。端點名 = 消費端的 `placeholder`,沒傳 = `labels.rangeStartPlaceholder` / `rangeEndPlaceholder`(帶時間 `rangeStartDateTimePlaceholder` / `rangeEndDateTimePlaceholder`),預設「開始日期 / 結束日期」、帶時間同字【AI 推導,證據收斂;2026-12-01 BL-128 決策頁採用】—— Ant zh_TW `rangePlaceholder: ['開始日期', '結束日期']`(<https://github.com/ant-design/ant-design/blob/6.7.2/components/date-picker/locale/zh_TW.ts#L14>;Ant `getRangePlaceholder` 在 picker='date'(含 showTime)一律落到這一組,沒有另一組日期時間字)、MUI X zhTW `startDate: '開始日期'` / `endDate: '結束日期'`(<https://github.com/mui/mui-x/blob/v9.18.1/packages/x-date-pickers/src/locales/zhTW.ts#L26-L28>);修前寫死英文 Start date / End date,中文畫面讀屏念成「Start date,2026/05/04」。英文字表 `EN_US_LABELS` 照舊 Start date / End date。修前 `aria-label` 一律只給端點名:`aria-label` 先於鈕的內容(accname 1.2 步驟 2D「Otherwise, return the value of `aria-label`.」先於 2F Name From Content,<https://www.w3.org/TR/accname-1.2/>),讀屏念不到已選的日期。依據:WAI-ARIA APG 日期選擇對話框範例,開日曆的鈕「When users select a date, the accessible name is changed to "Change Date, DATE_STRING"」(<https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/>)。閘 `scripts/tools/date-segment-format-invariant.mjs` EP-VALUE / EP-EMPTY / EP-I18N(對照組:改回只用端點名 → 紅)
@@ -446,7 +448,7 @@ DatePicker 套 `React.forwardRef` + `displayName`;`DatePickerProps` extends `Omi
 走 Field SSOT(`Field/form-validation.spec.md`)。DatePicker 為 form control,validation 行為:
 
 - `required` + `value=null` → submit 時 trigger error,`aria-invalid="true"` + error border
-- Range mode:start > end → invalid;component 內建 `isOutOfRangeOrder` 在 picker 端視覺 disable 違序日期(activeEnd='end' 時 `date < start` disable;activeEnd='start' 時 `date > end` disable),consumer 仍應在 submit 端確保 start 先 commit 才接受 end。另一端不跟著移;行事曆事件詳情改開始整筆移是事件專屬的例外,理由與範圍見 `../Calendar/calendar.spec.md`「事件詳情浮層」內文欄位「開始」列(DT-START-SHIFT(定))
+- Range mode:start > end → invalid;component 內建 `isOutOfRangeOrder` 在 picker 端視覺 disable 違序日期(activeEnd='end' 時 `date < start` disable;activeEnd='start' 時 `date > end` disable),只擋日期:同一天時間先後(15:00 → 10:00)面板不擋,由表單送出驗證報錯。另一端不跟著移;行事曆事件詳情改開始整筆移是事件專屬的例外,理由與範圍見 `../Calendar/calendar.spec.md`「事件詳情浮層」內文欄位「開始」列(DT-START-SHIFT(定))
 - Typed input(`typeable=true`):`parseDateInput` 失敗 → `aria-invalid` + error border(欄位自己掛;說明文字由外層 Field 給),blur 觸發;解析成功但落在 `disabledDate` 回 `true` 的日子,同樣處理(見「不可選日期」)
 - Validation timing:typed input → blur + submit;picker pick → onChange 即時(已選有效日期不需延遲)
 
@@ -454,7 +456,7 @@ DatePicker 套 `React.forwardRef` + `displayName`;`DatePickerProps` extends `Omi
 
 - **Disabled**:Field SSOT own;resolvedMode='disabled' 走 readonly / disabled 純 wrapper 分支(無 Popover trigger、`aria-disabled`、不開 picker),文字與 Calendar icon 切 `text-fg-disabled`。readonly 不顯示 Calendar icon(類型身份 indicator 規則,SSOT field-controls.spec.md「下拉箭頭（Select / Combobox）與類型身份 indicator」);disabled 保留並切 `fg-disabled`。顯式 `mode="view"` 永遠最優先(useResolvedFieldMode step 1,見 field-context.ts):view + disabled 同傳走 view 分支不套 disabled token;要 disabled chrome 傳 `disabled` 或 `mode="disabled"`。
 - **Loading(server-rendered grid)**:DatePicker 為 sync UI 不獨立 own loading。若 consumer 場景需 async date constraint fetch(如後端 disabled-dates list;清單本身經 `disabledDate` 傳入,見「不可選日期」),consumer 應先 disable trigger 直到 fetch 完成,或在 popover 開啟後 body 切成載入狀態:`<Skeleton>`,或具名的 `role="status"` 包 `<CircularProgress>`(近例 `../FileUpload/file-upload.tsx` 載入分支);有文字解釋時才用 `<Empty icon={<CircularProgress/>} description="…" />`,只有轉圈不得用 Empty(規則住 `../Empty/empty.spec.md`「禁止事項」第 1 條;浮層內容載入的近親寫法同 `../Sheet/sheet.spec.md` 邊界案例「Loading(panel content loading)」)。本 spec scope 內不渲 loading state。2026-12-09 前本句寫只有轉圈的 `<Empty icon={<CircularProgress/>}/>`,還指向一個不存在的「panel-body loading SSOT」(稽核 H-04)。
-- **Empty(no value)**:`value=null` → trigger 顯 placeholder(預設 `YYYY/MM/DD`,showTime 時 24 小時語系 `YYYY/MM/DD HH:MM`、12 小時語系照面板同一份 12 / 24 寫成 zh-TW `YYYY/MM/DD 上午/下午HH:MM`【AI 推導 2026-11-26,TIME-12H-PANEL(定)「空白提示字也用 12 小時」的寫法,列入預覽清單】;consumer 可傳 `placeholder` 覆寫)。無導覽目標時鍵盤焦點停留(react-day-picker v9 內建)。
+- **Empty(no value)**:`value=null` → trigger 顯 placeholder(預設 `YYYY/MM/DD`,showTime 時 24 小時語系 `YYYY/MM/DD HH:MM`、12 小時語系照面板同一份 12 / 24 寫成 zh-TW `YYYY/MM/DD 上午/下午HH:MM`【AI 推導 2026-11-26,TIME-12H-PANEL(定)「空白提示字也用 12 小時」的寫法,列入預覽清單】;consumer 可傳 `placeholder` 覆寫)。無導覽目標時鍵盤焦點停留(react-day-picker 內建)。
 - **Invalid date input**:Field validation 處理 `aria-invalid="true"` + error border + 下方 error message;DatePicker 本身不 own validation 規則。
 - **極長格式化日期**:trigger 文字單行 `truncate`(ellipsis),不換行不撐高(View / Edit / typeable / Range 雙 input 皆同);實際截斷時 hover / focus 顯完整值 tooltip(僅實際截斷才顯——rule owner `components/Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容。」):View 路徑消費 `<TruncatedText>`;Edit trigger 與 Range 兩端 button 為 interactive host,消費 `useTruncated` 自組(trigger = host、量測內層值 span,SSOT `patterns/element-anatomy/truncated-text.spec.md`「兩層架構(對齊世界級聯集)」:trigger ≠ 量測元素時只用 hook 自組),popover 開啟時靜默。typeable `<input>` 可捲動編輯,無截斷補救需求。
 - **RTL**:不支援；全域 LTR-only compatibility contract 見 `packages/design-system/README.md#compatibility-matrix`。trigger / Range / DateGrid 不在本檔另立支援決策。

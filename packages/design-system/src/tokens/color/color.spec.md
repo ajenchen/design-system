@@ -219,7 +219,7 @@ Semantic token 按**載體類型**分成四個 family,**family 之間的 token �
 2. **沒有合適 token 時,新增 semantic alias,不要借** family——例如若 bg family 沒有「中層填充」token,在 semantic.css 開 `--fill-muted` 或類似名稱,不要借 `--fg-disabled`
 3. **Code review 檢查**:看到 `bg-fg-*` / `bg-foreground` / `text-surface` / `border-fg-*` 這類命名組合,立刻質疑是否 family 借用
 
-**唯一合法例外**:`--foreground` 偶爾用在 `bg-foreground`(暗色填充)表達「inverse surface」(例如 Tooltip 深底)——但這是 inverse namespace 的設計意圖,有專門的 `--inverse-*` token family 處理,不是隨便借。一般元件不該 `bg-foreground`。
+反色的面用 `--tooltip` / `--inverse-*`,不用 `bg-foreground`。
 
 ## Icon 色彩原則
 
@@ -254,7 +254,7 @@ Icon 色彩 canonical 的 SSOT 住 `patterns/element-anatomy/item-anatomy.spec.m
 <a className="text-primary hover:text-primary-hover">查看詳情</a>
 ```
 
-**連結 hover = 換色(`text-primary-hover`),不用底線** —— `text-primary hover:underline` 偏離 canonical。真元件 Breadcrumb / Button / RadioGroup 已遵循。**例外:`LinkInput` 是「外部連結值」顯示,刻意保留 hover 底線作為「可點開連結」affordance(見 `link-input.spec.md`),非 violator**。story 導覽連結由 `check_story_invariants.sh` R10 機械防 drift(P1 warn,豁免 `// @link-style-allow:`)。
+**連結 hover = 換色(`text-primary-hover`),不用底線**:滑過時底線不增不減(平常有沒有底線看位置,`../../components/Button/button.spec.md`「連結的三種樣子」) —— `text-primary hover:underline` 偏離 canonical。真元件 Breadcrumb / Button / RadioGroup 已遵循。**例外:`LinkInput` 是「外部連結值」顯示,刻意保留 hover 底線作為「可點開連結」affordance(見 `link-input.spec.md`),非 violator**。story 導覽連結由 `check_story_invariants.sh` R10 機械防 drift(P1 warn,豁免 `// @link-style-allow:`)。
 
 ### Status
 
@@ -274,12 +274,12 @@ Icon 色彩 canonical 的 SSOT 住 `patterns/element-anatomy/item-anatomy.spec.m
 
 ```tsx
 // ✅ 正確
-<Progress className="bg-info" value={60} />
+<ProgressBar status="inProgress" value={60} />
 <Tag color="blue">進行中</Tag>  {/* Tag 走 categorical 色相、語意靠文字(tag.spec.md「禁止事項」),不用 className 套 status 色 */}
 <p className="text-error">此操作無法復原</p>
 
 // ❌ 錯誤——progress bar 不是互動操作
-<Progress className="bg-primary" value={60} />
+<ProgressBar className="bg-primary" value={60} />  {/* 只染到軌道;顏色由 status 決定 */}
 ```
 
 **機械強制**:此規則對 status 元件(ProgressBar / CircularProgress / Steps / Calendar today)由 `scripts/gates/static/status-color-invariant.mjs` 鎖住(required CI:`ci.yml` verify-static 直呼,2026-11-20 接上;它在該紅的時候會紅,由同一步接著跑的配對測試 `scripts/tests/gates/static/test-status-color-invariant.mjs` 證明;接上前的住處 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段),回潮 `--primary` 即 fail。2026-06-05 把這 4 個元件的 progress/step/in-progress 填色從 `--primary` 全遷 `--info`(同色 blue-6 零視覺差,語義正確 + 互動色換色時不受牽連)—— 當時 commit `96f75ac1` 記載 user 在選項題選了『改用 --info(對齊 token 字典)』(選項由 AI 提供);那段對話紀錄已不存在、登記簿查無原話,來源以該 commit 記載為準。
@@ -399,9 +399,9 @@ Tag、Avatar 等需要多色區分的場景（專案標籤、團隊分類等）�
 | Step | 用途 | 範例 |
 |------|------|------|
 | step-1 | subtle 背景（淡色填充） | `--color-blue-1` |
-| step-5 | dismiss hover（solid 模式） | `--color-blue-5` |
+| step-5 | dismiss hover（solid 模式） | `--blue-hover`(不直接用原料色) |
 | step-6 | solid 背景（全色填充）;Calendar 有時段事件的色條(`tokens/categorical-color.ts` `CAT_ACCENT`,只給顏色) | `--color-blue-6` |
-| step-7 | subtle 文字、dismiss active（solid 模式） | `--color-blue-7` |
+| step-7 | subtle 文字、dismiss active（solid 模式） | 文字 `--color-blue-7`;active `--blue-active` |
 
 可用 categorical 色相（12 個，SSOT `tokens/categorical-color.ts` `CATEGORICAL_HUES`）：blue、green、deep-orange、yellow、red、orange、amber、lime、turquoise、indigo、purple、magenta。Tag / Avatar / Calendar event 三者共用此組,每個色相 variant 名 1:1 對 `--color-{hue}-*`（零 offset）。Calendar 的用法:全天 / 跨日長條 = step-1 底 + step-7 字 + 滑過 step-2(`CAT_EVENT`;唯讀 `CAT_SUBTLE`),有時段事件 = 透明列 + 左側 step-6 色條(`CAT_ACCENT`);neutral 不是色相,Calendar 的 neutral 事件色在同檔 `CAT_EVENT_NEUTRAL`(`--secondary` 底 / `--secondary-hover` 滑過 / `--color-neutral-9` 色條)。規則住 `components/Calendar/calendar.spec.md`「事件的兩種長相」。
 
@@ -493,8 +493,8 @@ Tag、Avatar 等需要多色區分的場景（專案標籤、團隊分類等）�
 | Status text | 「進行中」「已完成」等 | 狀態描述，不引導動作 |
 
 **不該用 `--{hue}-text` 的場景**：
-- ❌ Button label（用 `text-white` on primary bg）
-- ❌ Link（用 `text-primary` = step-6，鮮豔度優先）—— **唯一例外**:放在有色訊息句子裡的連結(例:錯誤描述裡的「查看紀錄」)沿用那句訊息的 `-text` 色 + 平常就有底線,**滑過不換色**(user 2026-09-26 選「乙 紅字 + 底線，滑過不變」;範例與理由見 `../../components/FileItem/file-item.spec.md`「Description ReactNode 可含 clickable 元素」;世界級同款 Polaris Banner 內 Link 的 monochrome)。範圍只限「整句已經是有色訊息」;一般內文連結照上一行用 `text-primary`([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Link/Link.tsx#L48-L54))
+- ❌ Button label（用 `text-on-emphasis`）
+- ❌ Link（用 `text-primary` = step-6，鮮豔度優先）—— **有色訊息句中的例外**:放在有色訊息句子裡的連結(例:錯誤描述裡的「查看紀錄」)沿用那句訊息的 `-text` 色 + 平常就有底線,**滑過不換色**(user 2026-09-26 選「乙 紅字 + 底線，滑過不變」;範例與理由見 `../../components/FileItem/file-item.spec.md`「Description ReactNode 可含 clickable 元素」;世界級同款 Polaris Banner 內 Link 的 monochrome)。範圍只限「整句已經是有色訊息」;一般內文連結照上一行用 `text-primary`([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Link/Link.tsx#L48-L54))
 - ❌ 任何 hover/active 互動回饋(上一條例外的連結因此滑過不換色,不得拿 `--{hue}-hover` 補 —— 那是 step-6 填色的配對)
 
 #### 為什麼 step-7 在兩個 mode 都對
@@ -572,7 +572,7 @@ cursor 變化 + 細微色移疊加仍提供足夠互動回饋。
 
 | Token | 指向 primitive |
 |-------|----------------|
-| --primary / --primary-hover / --primary-active / --primary-subtle | → blue-6 / blue-5 / blue-7 / blue-1 |
+| --primary / --primary-hover / --primary-active / --primary-subtle / --primary-text | → blue-6 / blue-5 / blue-7 / blue-1 / blue-7(`--primary-text` 目前沒有人用,也沒有 class) |
 | --info / --info-hover / --info-active / --info-subtle / --info-text | → blue-6 / blue-5 / blue-7 / blue-1 / blue-7 |
 | --error / --error-hover / --error-active / --error-subtle / --error-text | → deep-orange-6 / deep-orange-5 / deep-orange-7 / deep-orange-1 / deep-orange-7 |
 | --success / --success-hover / --success-active / --success-subtle / --success-text | → green-6 / green-5 / green-7 / green-1 / green-7 |
@@ -714,6 +714,7 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 
 新增完一個語意色相，逐項對照：
 
+- [ ] 分類表已登記(`../token-system.spec.md`「新增 / 搬家 / 退場時要做的事」)
 - [ ] Primitive base-6 已定義（或已存在）
 - [ ] Semantic 五件套全部寫齊（base / hover / active / subtle / text）
 - [ ] Dark mode `hover` / `active` 方向反轉已加
@@ -732,8 +733,8 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 
 | Token | 語意 | 生命週期 | 典型場景 |
 |---|---|---|---|
-| `--neutral-active` | `:active` 瞬間 click 回饋 | **Transient**（按下去那一瞬間，放開就消失） | Button `:active`、list row 點擊回饋、inline action 按下瞬間 |
-| `--neutral-selected` | 持續 toggle on / 長時間選中狀態 | **Persistent**（一直維持直到使用者切換） | Button text pressed、DropdownMenu 單選項目、SelectMenu 單選項目、Tab active、selected menu item |
+| `--neutral-active` | `:active` 瞬間 click 回饋 | **Transient**（按下去那一瞬間，放開就消失） | Button `:active`、inline action 按下瞬間(清單列按下不變色,見「Hover 換色配對總則」) |
+| `--neutral-selected` | 持續 toggle on / 長時間選中狀態 | **Persistent**（一直維持直到使用者切換） | Button text pressed、DropdownMenu 單選項目、SelectMenu 單選項目、selected menu item |
 
 **判斷法**：「這個狀態在使用者放開滑鼠後還存在嗎？」
 - 不存在 → `active`（瞬間回饋）
@@ -759,7 +760,7 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 | `bg-neutral-active` | neutral-2 | `:active` 瞬間 click 回饋 |
 
 ```tsx
-<div className="hover:bg-neutral-hover active:bg-neutral-active">list row</div>
+<Button variant="text">重新整理</Button>  {/* 滑過 neutral-hover、按下 neutral-active;清單列只有滑過 */}
 ```
 
 ### Hover 換色配對總則(2026-09-25)
@@ -878,9 +879,9 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 
 | Utility | Token | 用途 |
 |---------|-------|------|
-| `border-border` | neutral-5 alpha 15% | 元件標準邊框（input / Field family / standalone control)|
-| `border-border-hover` | neutral-6 alpha 25% | input、checkbox、radio 的 hover 邊框——**未 focus 的欄位 hover 走中性、不搶藍**(2026-07-07 源碼實查:MUI `text.primary` / Polaris `color-input-border-hover` / Fluent `colorNeutralStroke1Hover` 都是中性;藍色保留給 focus / 選中)([來源](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/OutlinedInput/OutlinedInput.js#L52-L53)、[來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-tokens/src/themes/base/color.ts#L1178)、[來源](https://github.com/microsoft/fluentui/blob/8830c10bfb2f4c1bdd540287b09713b9679cd1ad/packages/tokens/src/alias/lightColor.ts#L151)) |
-| `border-divider` | neutral-4 alpha 9% | 分隔線（比 border 更淡)/ **table 外框 + row divider 同色**(T-junction connectivity)|
+| `border-border` | neutral-5(淺 15% 黑 / 深 25% 白) | 元件標準邊框（input / Field family / standalone control)|
+| `border-border-hover` | neutral-6(淺 25% / 深 45%) | input、checkbox、radio 的 hover 邊框——**未 focus 的欄位 hover 走中性、不搶藍**(2026-07-07 源碼實查:MUI `text.primary` / Polaris `color-input-border-hover` / Fluent `colorNeutralStroke1Hover` 都是中性;藍色保留給 focus / 選中)([來源](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/OutlinedInput/OutlinedInput.js#L52-L53)、[來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-tokens/src/themes/base/color.ts#L1178)、[來源](https://github.com/microsoft/fluentui/blob/8830c10bfb2f4c1bdd540287b09713b9679cd1ad/packages/tokens/src/alias/lightColor.ts#L151)) |
+| `border-divider` | neutral-4(淺 9% / 深 15%) | 分隔線（比 border 更淡)/ **table 外框 + row divider 同色**(T-junction connectivity)|
 | `border-[var(--border-opaque)]` | neutral-5 opaque | alpha-immune 變體;cell bg 非白(disabled 灰底 / nested surface)時用 |
 
 選中狀態的邊框或文字使用 base token(2026-07-06 原記拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269:持續選中站 base、hover 階專屬瞬時態 —— 持續的狀態用最穩定的那一階,滑過這種一閃而過的狀態才動用 hover 階,兩者才分得開;SSOT = semantic.css「選中狀態」段):

@@ -30,7 +30,7 @@
 | `datetime_range` | `<DatePickerRange showTime>` | datetime 介於(`includeTime=true`) |
 | `select_multi` | `<Combobox>` from `column.meta.options` | 多選(`select.is` 也走這 — OR 語意) |
 | `person_multi` | `<PeoplePicker multiple>` | 多人員(`person.is` 也走這 — OR 語意) |
-| `select_single` | `<Select>` from `column.meta.options` | (預留)罕用 |
+| `select_single` | `<Select>` from `column.meta.options` | 目前沒有運算子用到 |
 | `person_single` | `<PeoplePicker>` 單選 | (預留)罕用 |
 
 **date_relative 預設選項**(13 個,分過去 / 目前 / 未來三組 — 對齊 code `DATE_RELATIVE_OPTIONS` / `DATE_RELATIVE_GROUPS`):
@@ -40,73 +40,75 @@
 
 ## 2. Operator Registry — 各 columnType 完整 op set
 
+英文字住 `lib/i18n/en-us.ts`,用字原則見第 9 節英文那一條。
+
 ### `string`(6 ops)
-| op key | 中 | en | valueShape | AT | NT |
-|---|---|---|---|---|---|
-| `contains` | 包含 | contains | `text` | ✓ | ✓ |
-| `does_not_contain` | 不包含 | does not contain | `text` | ✓ | ✓ |
-| `is` | 等於 | is | `text` | ✓ | ✓ |
-| `is_not` | 不等於 | is not | `text` | ✓ | ✓ |
-| `is_set` | 已設定 | is set | `none` | ✓ | ✓ |
-| `is_not_set` | 未設定 | is not set | `none` | ✓ | ✓ |
+| op key | 中 | valueShape | AT | NT |
+|---|---|---|---|---|
+| `contains` | 包含 | `text` | ✓ | ✓ |
+| `does_not_contain` | 不包含 | `text` | ✓ | ✓ |
+| `is` | 等於 | `text` | ✓ | ✓ |
+| `is_not` | 不等於 | `text` | ✓ | ✓ |
+| `is_set` | 已設定 | `none` | ✓ | ✓ |
+| `is_not_set` | 未設定 | `none` | ✓ | ✓ |
 
 **default op**:`contains`。
-**為何有 `is` / `is_not`**(v2 加;AT + NT 都有):`title is "Project Alpha"` 跟 `contains "Project"` 語意不同 — 精確等於不被部分匹配誤觸發。
+**為何有 `is` / `is_not`**(v2 加;AT + NT 都有):`title is "Project Alpha"` 跟 `contains "Project"` 語意不同 — 精確等於不被部分匹配誤觸發。文字一律不分大小寫;「不等於」「不包含」會留下空白的列。
 
 ### `url`(8 ops — 獨立於 string)
-| op key | 中 | en | valueShape | AT | NT |
-|---|---|---|---|---|---|
-| `contains` | 包含 | contains | `text` | ✓ | ✓ |
-| `does_not_contain` | 不包含 | does not contain | `text` | ✓ | ✓ |
-| `is` | 等於 | is | `text` | ✓ | ✓ |
-| `is_not` | 不等於 | is not | `text` | ✓ | ✓ |
-| `starts_with` | 開頭為 | starts with | `text` | — | ✓ |
-| `ends_with` | 結尾為 | ends with | `text` | — | ✓ |
-| `is_set` | 已設定 | is set | `none` | ✓ | ✓ |
-| `is_not_set` | 未設定 | is not set | `none` | ✓ | ✓ |
+| op key | 中 | valueShape | AT | NT |
+|---|---|---|---|---|
+| `contains` | 包含 | `text` | ✓ | ✓ |
+| `does_not_contain` | 不包含 | `text` | ✓ | ✓ |
+| `is` | 等於 | `text` | ✓ | ✓ |
+| `is_not` | 不等於 | `text` | ✓ | ✓ |
+| `starts_with` | 開頭為 | `text` | — | ✓ |
+| `ends_with` | 結尾為 | `text` | — | ✓ |
+| `is_set` | 已設定 | `none` | ✓ | ✓ |
+| `is_not_set` | 未設定 | `none` | ✓ | ✓ |
 
 **default op**:`contains`。
 **為何獨立 string**:URL filtering 場景 prefix / suffix 匹配是強剛需(`starts_with "https://"` / `ends_with ".pdf"`)。string 場景則否。語意分流避免 over-extension。
 
 ### `number` / `currency`(8 ops — v3 砍 between)
-| op key | 中 | en | valueShape | AT | NT |
-|---|---|---|---|---|---|
-| `equals` | 等於 | = | `number` | ✓ | ✓ |
-| `not_equals` | 不等於 | ≠ | `number` | ✓ | ✓ |
-| `gt` | 大於 | > | `number` | ✓ | ✓ |
-| `gte` | 大於等於 | ≥ | `number` | ✓ | ✓ |
-| `lt` | 小於 | < | `number` | ✓ | ✓ |
-| `lte` | 小於等於 | ≤ | `number` | ✓ | ✓ |
-| `is_set` | 已設定 | is set | `none` | ✓ | ✓ |
-| `is_not_set` | 未設定 | is not set | `none` | ✓ | ✓ |
+| op key | 中 | valueShape | AT | NT |
+|---|---|---|---|---|
+| `equals` | 等於 | `number` | ✓ | ✓ |
+| `not_equals` | 不等於 | `number` | ✓ | ✓ |
+| `gt` | 大於 | `number` | ✓ | ✓ |
+| `gte` | 大於等於 | `number` | ✓ | ✓ |
+| `lt` | 小於 | `number` | ✓ | ✓ |
+| `lte` | 小於等於 | `number` | ✓ | ✓ |
+| `is_set` | 已設定 | `none` | ✓ | ✓ |
+| `is_not_set` | 未設定 | `none` | ✓ | ✓ |
 
 **default op**:`equals`。`currency` 共用同 set,渲染依 `column.meta.precision/prefix` 格式化。
 **`between` 已砍**:同 field 重複 condition 可組 `gte X AND lte Y`,區間沒有自然的單一控件,本 DS 也沒有 NumberRangeInput 元件。
 
 ### `date` / `datetime`(9 ops — `includeTime` 旗標切 ValueShape)
-| op key | 中 | en | valueShape(includeTime=false → true) | AT | NT |
-|---|---|---|---|---|---|
-| `is` | 是 | is | `date_single` → `datetime_single` | ✓ | ✓ |
-| `is_before` | 早於 | before | `date_single` → `datetime_single` | ✓ | ✓ |
-| `is_after` | 晚於 | after | `date_single` → `datetime_single` | ✓ | ✓ |
-| `is_on_or_before` | 不晚於 | on or before | `date_single` → `datetime_single` | ✓ | ✓ |
-| `is_on_or_after` | 不早於 | on or after | `date_single` → `datetime_single` | ✓ | ✓ |
-| `is_between` | 介於 | between | `date_range` → `datetime_range` | ✓ | — |
-| `is_relative` | 相對 | relative | `date_relative`(不變,relative 仍 day-level) | ✓ | ✓ |
-| `is_set` | 已設定 | is set | `none` | ✓ | ✓ |
-| `is_not_set` | 未設定 | is not set | `none` | ✓ | ✓ |
+| op key | 中 | valueShape(includeTime=false → true) | AT | NT |
+|---|---|---|---|---|
+| `is` | 是 | `date_single` → `datetime_single` | ✓ | ✓ |
+| `is_before` | 早於 | `date_single` → `datetime_single` | ✓ | ✓ |
+| `is_after` | 晚於 | `date_single` → `datetime_single` | ✓ | ✓ |
+| `is_on_or_before` | 不晚於 | `date_single` → `datetime_single` | ✓ | ✓ |
+| `is_on_or_after` | 不早於 | `date_single` → `datetime_single` | ✓ | ✓ |
+| `is_between` | 介於 | `date_range` → `datetime_range` | ✓ | — |
+| `is_relative` | 相對 | `date_relative`(不變,relative 仍 day-level) | ✓ | ✓ |
+| `is_set` | 已設定 | `none` | ✓ | ✓ |
+| `is_not_set` | 未設定 | `none` | ✓ | ✓ |
 
 **default op**:`is`。
 **為何有 `is_on_or_before` / `is_on_or_after`**(v2 加;AT + NT 都有):實務「截止 ≤ 今天(含當天)」不能用嚴格 `before` 表達。
 **`includeTime` 行為**:`column.meta.includeTime=true` 時 ValueShape 切 datetime_*,filter 比對走 ms 精度。`is_relative` 不受影響(relative 本質仍 day-level,`today` = 從今天 00:00 到 23:59:59)。
 
 ### `select`(4 ops — `is` 直接收多值,不另設 is_any_of)
-| op key | 中 | en | valueShape | AT | NT |
-|---|---|---|---|---|---|
-| `is` | 是 | is | `select_multi` | ✓ | ✓ |
-| `is_not` | 不是 | is not | `select_multi` | ✓ | ✓ |
-| `is_set` | 已設定 | is set | `none` | ✓ | ✓ |
-| `is_not_set` | 未設定 | is not set | `none` | ✓ | ✓ |
+| op key | 中 | valueShape | AT | NT |
+|---|---|---|---|---|
+| `is` | 是 | `select_multi` | ✓ | ✓ |
+| `is_not` | 不是 | `select_multi` | ✓ | ✓ |
+| `is_set` | 已設定 | `none` | ✓ | ✓ |
+| `is_not_set` | 未設定 | `none` | ✓ | ✓ |
 
 **default op**:`is`。
 **關鍵**:`is` / `is_not` 配 `select_multi`(picker 多選,1 個值也合法)。
@@ -116,13 +118,13 @@
 `is` 直接接受多值,**不另設 `is_any_of` / `is_none_of`**(Airtable 單選欄另有 "is any of",https://support.airtable.com/docs/filtering-records-using-conditions;本 DS 認為過度切)。
 
 ### `multiSelect`(5 ops)
-| op key | 中 | en | valueShape | AT | NT |
-|---|---|---|---|---|---|
-| `has_any_of` | 含其中之一 | Any | `select_multi` | ✓ | ✓(叫 contains)|
-| `has_all_of` | 全部包含 | All | `select_multi` | ✓ | — |
-| `has_none_of` | 不含其中任一 | None of | `select_multi` | ✓ | ✓(叫 does_not_contain)|
-| `is_set` | 已設定 | is set | `none` | ✓ | ✓ |
-| `is_not_set` | 未設定 | is not set | `none` | ✓ | ✓ |
+| op key | 中 | valueShape | AT | NT |
+|---|---|---|---|---|
+| `has_any_of` | 含其中之一 | `select_multi` | ✓ | ✓(叫 contains)|
+| `has_all_of` | 全部包含 | `select_multi` | ✓ | — |
+| `has_none_of` | 不含其中任一 | `select_multi` | ✓ | ✓(叫 does_not_contain)|
+| `is_set` | 已設定 | `none` | ✓ | ✓ |
+| `is_not_set` | 未設定 | `none` | ✓ | ✓ |
 
 **default op**:`has_any_of`。**`is_exactly` 已砍**(原記 user 確認 v1 不需,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;實務 edge case)。
 
@@ -136,33 +138,33 @@
 差異**根源於 cell 資料形狀**,不是 picker 不同。Value picker 兩者都共用 `<Combobox>` DS 既有元件(code 真值 `data-table-filter-value-picker.tsx` select_multi case;2026-07-14 拆檔自 panel)。
 
 ### `person`(4 ops — 跟 select 同邏輯)
-| op key | 中 | en | valueShape | AT | NT |
-|---|---|---|---|---|---|
-| `is` | 是 | is | `person_multi` | ✓ | ✓ |
-| `is_not` | 不是 | is not | `person_multi` | ✓ | ✓ |
-| `is_set` | 已指派 | is set | `none` | ✓ | ✓ |
-| `is_not_set` | 未指派 | is not set | `none` | ✓ | ✓ |
+| op key | 中 | valueShape | AT | NT |
+|---|---|---|---|---|
+| `is` | 是 | `person_multi` | ✓ | ✓ |
+| `is_not` | 不是 | `person_multi` | ✓ | ✓ |
+| `is_set` | 已指派 | `none` | ✓ | ✓ |
+| `is_not_set` | 未指派 | `none` | ✓ | ✓ |
 
 **default op**:`is`。一格一個人、picker 可多選(同 `select`:`is [甲, 乙]` = 甲 OR 乙)。
 
 ### `multiPerson`(5 ops — 跟 multiSelect 同邏輯)
-| op key | 中 | en | valueShape | AT | NT |
-|---|---|---|---|---|---|
-| `has_any_of` | 含其中之一 | Any | `person_multi` | ✓ | ✓ |
-| `has_all_of` | 全部包含 | All | `person_multi` | ✓ | — |
-| `has_none_of` | 不含其中任一 | None of | `person_multi` | ✓ | ✓ |
-| `is_set` | 已指派 | is set | `none` | ✓ | ✓ |
-| `is_not_set` | 未指派 | is not set | `none` | ✓ | ✓ |
+| op key | 中 | valueShape | AT | NT |
+|---|---|---|---|---|
+| `has_any_of` | 含其中之一 | `person_multi` | ✓ | ✓ |
+| `has_all_of` | 全部包含 | `person_multi` | ✓ | — |
+| `has_none_of` | 不含其中任一 | `person_multi` | ✓ | ✓ |
+| `is_set` | 已指派 | `none` | ✓ | ✓ |
+| `is_not_set` | 未指派 | `none` | ✓ | ✓ |
 
 **default op**:`has_any_of`。
 
 ### `boolean`(2 ops)
-| op key | 中 | en | valueShape | AT | NT |
-|---|---|---|---|---|---|
-| `is_true` | 是 | is checked | `none` | ✓ | ✓ |
-| `is_false` | 否 | is not checked | `none` | ✓ | ✓ |
+| op key | 中 | valueShape | AT | NT |
+|---|---|---|---|---|
+| `is_true` | 是 | `none` | ✓ | ✓ |
+| `is_false` | 否 | `none` | ✓ | ✓ |
 
-**default op**:`is_true`。**沒有 `is_set`**(boolean 在 DB 通常 default false,語意上不存在 unset 狀態)。
+**default op**:`is_true`。**沒有 `is_set`**(boolean 在 DB 通常 default false,語意上不存在 unset 狀態;資料是 `null` 時「是」「否」都找不到那一列,先轉成 `false` 再給表格)。
 
 ## 3. 數量總覽(v3)
 
@@ -234,12 +236,12 @@
 同一 field 可加多筆 condition(用 AND 組出區間或排除),例:
 
 ```
-(Status is Open OR Status is Review) AND Priority is High
+金額 ≥ 1000 AND 金額 ≤ 5000
 ```
 
 我們的 FilterTree model 天然支援。
 
-**技術坑(信心 85%,`data-table.spec.md`「L4:Advanced Filter」「二、求值策略」詳)**:TanStack `ColumnFiltersState` per-column 一筆 filter value,N 條同 column 會 AND-chain 不能 OR。**業界標準解法**:棄用 `columnFilters`,改自管 FilterTree state + 用 `globalFilter` + 自訂 `globalFilterFn` 走樹求 boolean。
+求值怎麼做:`data-table.spec.md`「二、求值策略」。
 
 ## 8. 邊界案例(code 真值 — `filter-tree.ts` / filter panel 家族:`data-table-filter-panel.tsx` + `data-table-filter-group.tsx`)
 
@@ -252,16 +254,11 @@
 
 **A11y / Loading(明文 N/A)**:本 spec 是 Operator × ColumnType × ValueShape 資料模型 SSOT(非 UI 元件)——filter panel 的互動 a11y / loading 狀態屬 UI 層 owner(`data-table.spec.md` + filter panel 家族元件)與各 Field 控件 spec。
 
-## 9. Phase B 進度
+## 9. 換字與英文用字
 
-- [x] ValueShape × DS 元件對照 — 完成,coverage 8/12 直接消費 + 4 預留;datetime 走 `<DatePicker showTime>` / `<DatePickerRange showTime>` prop variant(M21,非新元件)
-- [x] InputSurface 議題消失(配合砍 `number.between`)
-- [x] FilterTree data model + DataTable 耦合 — 已落地 `filter-tree.ts` + `data-table-filter-panel.tsx`(原規劃 `advanced-filter.draft.md` 未另立檔,內容即本 spec + code)
-- [x] datetime spec — 併入本 spec v3(原規劃 `datetime-picker.draft.md` 不需要,無新元件)
-- [x] i18n 策略 — registry 繁中 label 保持預設 SSOT；`DataTableFilterPanel labels` 可 deep-partial override operator、relative-date group / option 與全部 panel chrome(2026-07-31)
-- [x] I18nProvider(2026-12-01,BL-087)— 運算子的字一個語意一個鍵(`FILTER_OPERATOR_DEFAULT_LABELS`,同一個 op 在不同欄型別意思不同就分鍵:文字 `is` = `operatorTextIs`、單選 / 人員 `is` = `operatorIs`、日期 `is` = `operatorDateIs`(2026-12-01 BL-128 拆出,英文不同)、人員 `is_set` = `operatorIsAssigned`…),registry 每條 `labelKey` 指向它、`label` 從它取;相對日期同法(`DATE_RELATIVE_DEFAULT_LABELS`)。順序:`labels.operatorLabels[op]` → I18nProvider `data-table-filter-panel.<鍵>` → 預設。`OperatorSpec.labelEn` 已刪(沒有出處的英文)
-- [x] 英文(2026-12-01,BL-128)— user 原話:「篩選面板的運算子確保就是找一家最世界級的設計且運算子種類不小於我們的,然後直接參考,不同運算子的文案請勿分不同的設計系統去參考」。一手查證四家**都不涵蓋 DS 全部運算子**:MUI X(<https://github.com/mui/mui-x/blob/v9.18.1/packages/x-data-grid/src/constants/localeTextConstants.ts#L153-L202>)缺 between / 相對日期 / has all of / has none of / 布林述語;AG Grid(<https://github.com/ag-grid/ag-grid/blob/release-36.3.0/community-modules/locale/src/en-US.ts#L118-L158>)缺 has all of、相對日期是逐區間各一個運算子;Airtable(<https://support.airtable.com/docs/filtering-records-using-conditions>)缺 starts / ends with、between、布林述語;HubSpot(<https://knowledge.hubspot.com/segments/determine-filter-criteria>)缺布林述語與日期 on or before / after。user 2026-12-01「篩選條件用字照你建議」= **整套逐字照 AG Grid advancedFilter**(缺口最少、同樣是「欄位 / 運算子 / 值」小寫片語),AG Grid 沒有的兩個鍵由 DS 照同一種小寫片語自補、逐個標「AG Grid 沒有,DS 自己的字」:`operatorHasAllOf`「is all of」、`operatorIsRelative`「is within」;日期不晚於 / 不早於用 AG Grid 原字 `<=` / `>=`(<https://github.com/ag-grid/ag-grid/blob/release-36.3.0/community-modules/locale/src/en-US.ts#L129-L131>;2026-12-01 協調者更正:給 user 的選項原先把它們列成 AG Grid 缺的,實際 AG Grid 有,照「整套照一家」原則改用)。覆蓋表 = `../../lib/i18n/en-us-filter-operators.json`(DS 鍵 → AG Grid 鍵、行號、逐字);閘 `scripts/gates/browser/i18n-en-us-labels-invariant.mjs` OP-AG(英文字表 = 覆蓋表 = 記錄的 AG Grid 原文,例外只准這兩個;對照組:改一個字、多一個沒列的例外各自紅)
-- [→] Phase B.5 lock canonical via `/ensure-canonical`(spec 全收斂後)
+- i18n 策略 — registry 繁中 label 保持預設 SSOT；`DataTableFilterPanel labels` 可 deep-partial override operator、relative-date group / option 與全部 panel chrome(2026-07-31)
+- I18nProvider(2026-12-01,BL-087)— 運算子的字一個語意一個鍵(`FILTER_OPERATOR_DEFAULT_LABELS`,同一個 op 在不同欄型別意思不同就分鍵:文字 `is` = `operatorTextIs`、單選 / 人員 `is` = `operatorIs`、日期 `is` = `operatorDateIs`(2026-12-01 BL-128 拆出,英文不同)、人員 `is_set` = `operatorIsAssigned`…),registry 每條 `labelKey` 指向它、`label` 從它取;相對日期同法(`DATE_RELATIVE_DEFAULT_LABELS`)。順序:`labels.operatorLabels[op]` → I18nProvider `data-table-filter-panel.<鍵>` → 預設。`OperatorSpec.labelEn` 已刪(沒有出處的英文)
+- 英文(2026-12-01,BL-128)— user 原話:「篩選面板的運算子確保就是找一家最世界級的設計且運算子種類不小於我們的,然後直接參考,不同運算子的文案請勿分不同的設計系統去參考」。一手查證四家**都不涵蓋 DS 全部運算子**:MUI X(<https://github.com/mui/mui-x/blob/v9.18.1/packages/x-data-grid/src/constants/localeTextConstants.ts#L153-L202>)缺 between / 相對日期 / has all of / has none of / 布林述語;AG Grid(<https://github.com/ag-grid/ag-grid/blob/release-36.3.0/community-modules/locale/src/en-US.ts#L118-L158>)缺 has all of、相對日期是逐區間各一個運算子;Airtable(<https://support.airtable.com/docs/filtering-records-using-conditions>)缺 starts / ends with、between、布林述語;HubSpot(<https://knowledge.hubspot.com/segments/determine-filter-criteria>)缺布林述語與日期 on or before / after。user 2026-12-01「篩選條件用字照你建議」= **整套逐字照 AG Grid advancedFilter**(缺口最少、同樣是「欄位 / 運算子 / 值」小寫片語),AG Grid 沒有的兩個鍵由 DS 照同一種小寫片語自補、逐個標「AG Grid 沒有,DS 自己的字」:`operatorHasAllOf`「is all of」、`operatorIsRelative`「is within」;日期不晚於 / 不早於用 AG Grid 原字 `<=` / `>=`(<https://github.com/ag-grid/ag-grid/blob/release-36.3.0/community-modules/locale/src/en-US.ts#L129-L131>;2026-12-01 協調者更正:給 user 的選項原先把它們列成 AG Grid 缺的,實際 AG Grid 有,照「整套照一家」原則改用)。覆蓋表 = `../../lib/i18n/en-us-filter-operators.json`(DS 鍵 → AG Grid 鍵、行號、逐字);閘 `scripts/gates/browser/i18n-en-us-labels-invariant.mjs` OP-AG(英文字表 = 覆蓋表 = 記錄的 AG Grid 原文,例外只准這兩個;對照組:改一個字、多一個沒列的例外各自紅)
 
 ## Sources(M8 benchmark)
 

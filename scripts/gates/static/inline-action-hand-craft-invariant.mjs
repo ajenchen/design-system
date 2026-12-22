@@ -57,7 +57,7 @@
 //
 // 不判(超出本閘、由別的 owner 管):
 //   · 帶可見文字的 <button> 沒用 <Button>(不是行內動作;Button 家族的事);
-//   · 列上 icon-only <Button> 在 ROW_HOSTS 之外的手刻列(div 列):列高 ≥ 28 時 spec「決策樹(3 步)」本來就允許 Button xs,
+//   · 列上 icon-only <Button> 在 ROW_HOSTS 之外的手刻列(div 列):列高 ≥ 28 時 spec「決策樹(2 步)」本來就允許 Button xs,
 //     靜態掃描分不出列高,寧可不判也不誤判;
 //   · spec 之間的張力(data-table.spec.md「四、UI canonical」的 Trash text Button vs inline-action.spec.md「Same-row consistency rule(防混用)」)—— 那是 spec 的裁決,
 //     不是這支閘能定的;命中的那幾顆都在 ROW_HOSTS 之外,本閘不碰。
