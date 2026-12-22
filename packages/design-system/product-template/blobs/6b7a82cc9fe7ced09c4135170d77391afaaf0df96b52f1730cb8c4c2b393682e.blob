@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "190b7d2e20be5d983cdaec03c47811a5401001aaa9aa7109d5105bd68083d601",
+    "forkCorpusLockSha256": "3745a1e5678edd5a38302f48254ac45783647444680d58008232b583a0e692a6",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -110,7 +110,7 @@
       "scripts/check-plugin-installed.mjs": "4c8b6c9fd6d2e3e62e2306f0579931ab965651cc2e42ef5e6bfb0e5282d35573",
       "scripts/cloud-setup.sh": "c2a368281f8816a0e0512425ca9caadf5f23b4bb993aa56fb7dfa258c7de681d",
       "scripts/consumer-source-harness.mjs": "8bf511c3f31c3d52591ae0fa52ccd5b52dab8145371124a7e4dcf228d1d9b20a",
-      "scripts/lib/a11y-static-server.mjs": "7c8515c455463955f6929f7e329dea3808b28307846912bc63a2602e078db63b",
+      "scripts/lib/a11y-static-server.mjs": "1f6d6857081a66d5b7c9fb86e42f47768036b02a4e9148c888b0647f871847e9",
       "scripts/lib/browser-gate-markers.mjs": "893614d85f29c232283635605d3386bf6ee4d8b7e53836d3dc475f7844ca5209",
       "scripts/lib/canonical-path-containment.mjs": "0244e31dc3be5015bed3efd65a5a77086a2e4676e9ac79cd0801c8cde6a74fcd",
       "scripts/lib/closed-tool-execution.mjs": "bdf2b5152baf43527b6efbbb62498b5cd1e1c4304b31a3454d7968ccb13c5773",

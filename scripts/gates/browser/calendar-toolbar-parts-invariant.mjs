@@ -56,10 +56,14 @@
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
+/** 對照組同時開幾個瀏覽器(--lanes=<n>) */
+const LANES = lanesFromArgs()
+const VIEWPORT = { width: 1280, height: 800 }
 
 const STORY_DEFAULT = 'design-system-components-calendar-展示--team-week-view'
 const STORY_COMPOSED = 'design-system-components-calendar-展示--toolbar-parts-default-composition'
@@ -757,7 +761,7 @@ async function main() {
     const browser = await launchBrowser()
     try {
       // 沙箱參數(--single-process)下一個 browser 只能開一個 context:整支只開一頁,每一趟換 story 時導覽(注入的樣式 / 監聽隨導覽清掉)
-      const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+      const page = await browser.newPage({ viewport: VIEWPORT })
       const { results: base, sweeps } = await runOnce(page, null)
       for (const r of base) console.log(`${r.ok ? '✓' : '✗'} ${r.id}${r.detail ? ` | ${r.detail}` : ''}`)
       fail = base.filter((r) => !r.ok).length
@@ -765,13 +769,18 @@ async function main() {
         // 基準 = 一趟完整判定(npm 別名與 CI 只跑 --selftest,2026-12-05 BL-261):基準紅就是產品裁決,上面已逐格印出紅在哪
         if (fail) console.log(`\n✗ 現行原始碼(selftest 基準 = 一趟完整判定)有 ${fail} 格紅 —— 這是產品裁決;對照組不跑`)
         else {
-          for (const mutant of MUTANTS) {
-            const { results: res } = await runOnce(page, mutant)
+          // 每條 lane 一個自己的瀏覽器(同一個瀏覽器只開得了一個 context);基準那一個先關掉。結果照 MUTANTS 順序印
+          await browser.close()
+          const judgeMutant = ({ results: res }, mutant) => {
             const red = res.filter((r) => !r.ok).map((r) => r.id)
             const caught = mutant.expect.every((prefix) => red.some((id) => id.startsWith(prefix)))
             console.log(`${caught ? '✓' : '✗'} 對照組「${mutant.name}」${caught ? `點名 ${mutant.expect.join(' / ')}` : `沒有全部點名(應紅 ${mutant.expect.join(' / ')},實紅 ${red.join(' / ') || '無'})`}`)
             if (!caught) missed++
           }
+          await runLanes({
+            items: MUTANTS, lanes: LANES, onResult: judgeMutant, run: (mutant, lane) => runOnce(lane.page, mutant),
+            ...pageLanes({ launch: launchBrowser, openPage: (b) => b.newPage({ viewport: VIEWPORT }) }),
+          })
           for (const row of (runOnce.tableRows = judgeTable(sweeps))) {
             console.log(`${row.caught ? '✓' : '✗'} 對照組「${row.name}」${row.caught ? `點名 ${row.expect.join(' / ')}` : `沒有點名(實紅 ${row.red.join(' / ') || '無'})`}`)
             if (!row.caught) missed++

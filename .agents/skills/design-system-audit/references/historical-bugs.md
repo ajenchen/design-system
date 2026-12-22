@@ -2082,6 +2082,7 @@ v23:0.1.0-beta.168 合回點第一次 CI 讀回 34 / 44 輪紅;靜態紅出現�
 |---|---|---|---|
 | v27 | 2026-12-22 | 逐狀態對照:新元件沒有改前可比,不算 | `governance/planning/2026-12-22-work-process-evidence-v27.md` |
 | v28 | 2026-12-22 | 逐狀態對照的範圍寫句首;覆蓋核對讀完整輸出;交件夾放什麼 | `governance/planning/2026-12-22-work-process-evidence-v28.md` |
+| v29 | 2026-12-22 | 推送前那條指令補 `--run`;派工檢查寫明只在 DS repo | `governance/planning/2026-12-22-work-process-evidence-v29.md` |
 
 ## DataTable 自適應緩衝(2026-09-12 到 2026-12-14)
 

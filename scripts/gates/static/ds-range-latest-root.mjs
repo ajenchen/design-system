@@ -40,9 +40,9 @@
  *
  * 用法:
  *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir>                 造樹(dir 必須不存在或是空的)
- *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir> --run [--jobs=<n>] [--gate-timeout=<秒>]   造樹,接著在這棵樹上跑整條 lane(同時跑 n 支,預設 2;
+ *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir> --run [--part=normal|strict] [--jobs=<n>] [--gate-timeout=<秒>]   造樹,接著在這棵樹上跑整條 lane(同時跑 n 支,預設 2;
  *        每支上限預設 600 秒,逾時砍掉、記紅 —— 2026-12-03 本機實測 field-label-binding 在 React 19 的樹上印完 PASS 卻不結束,
- *        沒有每支上限時整條 lane 卡到 job 逾時、看不出是哪一支)
+ *        沒有每支上限時整條 lane 卡到 job 逾時、看不出是哪一支)。--part 只跑一半:normal = 每支平常那一趟、strict = 使用端開發模式那幾趟;CI 兩格各跑一半,合起來 = 整條(--selftest 驗)
  *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir> --pin=<名稱@版本>,…   造樹,但某些套件釘在指定版本(本機兩面對照用:例 --pin=@radix-ui/react-popover@1.1.15)
  *   node scripts/gates/static/ds-range-latest-root.mjs --check                     只驗 lane 的歸類與範圍下緣(不造樹、不連網)
  * 結束碼:0 = 造好(--run:lane 全綠);1 = 參數錯 / lane 歸類不全 / 安裝失敗 / 簽章或弱點稽核失敗 / 解析不到關鍵套件 / lane 有閘紅或儀器失效
@@ -123,6 +123,13 @@ const SELFTEST_ARGS = new Set(['--selftest', '--version-dependent'])
 /** 使用端開發模式那一趟。選段參數(`--source` / `--sortable-only`)要照帶 —— 少了它,閘會去跑要 storybook 建置的主段(CI run 51017998333 四支 MISSING-BUILD) */
 export const strictRuns = (lane = RANGE_LATEST_LANE) => lane.filter((g) => g.strict === true)
   .map(({ gate, args }) => ({ gate, args: [...args.filter((a) => !SELFTEST_ARGS.has(a)), '--react19-strict'] }))
+
+/** 這一格要跑的趟:part = normal(每支一趟)/ strict(使用端開發模式那幾趟);沒給 = 兩者都跑。認不得回 null,不默默跑全部 */
+export function laneRuns(part = null, lane = RANGE_LATEST_LANE) {
+  const parts = { normal: lane, strict: strictRuns(lane) }
+  if (part === null) return [...parts.normal, ...parts.strict]
+  return Object.hasOwn(parts, part) ? parts[part] : null
+}
 
 /** lane 歸類的問題(空陣列 = 齊全) */
 // 閘住 scripts/ 哪個子資料夾都行(身分 = 檔名;scripts/lib/script-placement.mjs 的 scriptPathsByName)
@@ -283,6 +290,8 @@ function strictColumnSelftest() {
   return [
     ...(now.length ? [`現在的表就有沒寫 strict 的:${now.join(' / ')}`] : []),
     ...(JSON.stringify(strictCase) === JSON.stringify([['--source', '--react19-strict'], ['--react19-strict']]) ? [] : [`使用端開發模式那一趟要帶選段參數、不帶對照組參數、跳過沒標 true 的,得 ${JSON.stringify(strictCase)}`]),
+    ...(JSON.stringify([...laneRuns('normal'), ...laneRuns('strict')]) === JSON.stringify(laneRuns()) && laneRuns('normal').length && laneRuns('strict').length ? [] : ['--part=normal 與 --part=strict 合起來要剛好 = 整條 lane、兩份都不空']),
+    ...(laneRuns('strcit') === null ? [] : ['--part 寫錯要認得出來(回 null),不得默默跑全部']),
     ...(dropped.length === 1 && dropped[0].startsWith(RANGE_LATEST_LANE[0].gate) ? [] : [`拿掉 ${RANGE_LATEST_LANE[0].gate} 的 strict 應該剛好紅那一支,得 ${JSON.stringify(dropped)}`]),
   ]
 }
@@ -325,6 +334,9 @@ if (isMain) {
   const outArg = arg('out')
   if (!outArg) { console.error('✗ 要給 --out=<dir>'); process.exit(1) }
   const JOBS = Math.max(1, Number(arg('jobs') ?? 2) || 2)
+  const PART = arg('part') ?? null
+  const runs = laneRuns(PART)
+  if (!runs) { console.error(`✗ --part=${PART} 認不得(只收 normal / strict)`); process.exit(1) }
   const GATE_TIMEOUT_S = Math.max(1, Number(arg('gate-timeout') ?? 600) || 600)
   if (existsSync(resolve(process.cwd(), outArg)) && readdirSync(resolve(process.cwd(), outArg)).length) {
     console.error(`✗ ${resolve(process.cwd(), outArg)} 不是空的(怕蓋掉別的東西,請給新的目錄)`)
@@ -404,8 +416,8 @@ if (isMain) {
         done({ label, code, secs: Math.round((Date.now() - started) / 1000), text })
       })
     })
-    const runs = [...RANGE_LATEST_LANE, ...strictRuns()]
-    console.log(`\n── 在這棵樹上跑 ${RANGE_LATEST_LANE.length} 支閘 + 其中 ${runs.length - RANGE_LATEST_LANE.length} 支的使用端開發模式(--react19-strict)那一趟(同時 ${JOBS} 支;每支完整輸出在 ${logDir}) ──`)
+    const strictCount = runs.filter((r) => r.args.includes('--react19-strict')).length
+    console.log(`\n── 在這棵樹上跑 ${runs.length} 趟:平常模式 ${runs.length - strictCount} 支、使用端開發模式(--react19-strict)${strictCount} 支${PART ? `(--part=${PART};另一半在另一格)` : ''}(同時 ${JOBS} 支;每支完整輸出在 ${logDir}) ──`)
     const results = []
     let next = 0
     await Promise.all(Array.from({ length: Math.min(JOBS, runs.length) }, async () => {
