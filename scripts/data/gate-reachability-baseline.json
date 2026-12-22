@@ -251,7 +251,7 @@
     "packages/design-system/src/components/Field/form-validation.spec.md": 4,
     "packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md": 10,
     "packages/design-system/src/components/FileItem/file-item.spec.md": 21,
-    "packages/design-system/src/components/FileUpload/file-upload.spec.md": 9,
+    "packages/design-system/src/components/FileUpload/file-upload.spec.md": 8,
     "packages/design-system/src/components/FileViewer/file-viewer.spec.md": 8,
     "packages/design-system/src/components/HoverCard/hover-card.spec.md": 9,
     "packages/design-system/src/components/InfoTooltip/info-tooltip.spec.md": 7,

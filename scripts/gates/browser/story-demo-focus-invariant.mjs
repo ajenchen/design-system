@@ -14,7 +14,7 @@
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#放進 Field 「放進 `<Field>` 就跟著它,不用另外傳」
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#選中指示器 「每一段只變淡一次,不又換色又降透明」
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「停用的列照停用字色」
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Avatar HoverCard 原則(DS-wide canonical,必遵守) 「產品還沒接時不藏起來、也不改成停用,按了不做事,開發模式印提醒。」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Avatar HoverCard 原則(DS-wide canonical,必遵守) 「產品還沒接時不藏起來」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#A11y 預設 「一張圖只有這一個 Tab 停點」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Prev/Next 檔案切換(idle-fade) 「用鍵盤按到底的那一顆留著、變成可聚焦的停用,焦點離開才收」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#狀態處理的職責邊界 「`allowDownload={false}` 時不提下載(`previewUnavailableNoDownload`)」

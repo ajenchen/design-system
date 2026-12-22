@@ -35,8 +35,8 @@
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「| `descriptionLineEndContent` | 第二行行尾(要有 `description`) | 說明的第一行 |」
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「- 名字後面、第二行行尾(0.1.0-beta.168,BL-370):同名轉給 `ItemContent`。」
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「有第二行行尾的列,`tag`(與照第 1 題排在它右邊的操作)也由 `ItemContent` 排,兩個行尾右緣對成一直線;大頭像 + 說明的列這時不放列尾,`endContent` / 開關排在第一行行尾最右邊(不論有沒有 `tag`)。」
- * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 佈局 「`badge` 右邊只有它時在列尾,同一列還有 `tag` 或第二行行尾時排在 `tag` 右邊、一起在第一行行尾」
- * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Suffix 模式 「同一列還有 `tag` 時 `badge` 改排在 `tag` 右邊(第一行行尾)」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 佈局 「`badge` 右邊只有它時在列尾」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Suffix 模式 「大頭像 + 說明的列對兩行字中間」
  *   講的是直式 DescriptionList 的值(收法住 description-list.spec.md、由 description-item-first-line-invariant 量),不是清單列;本檔宣告實作的三句一字未改,判定不用改。
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」

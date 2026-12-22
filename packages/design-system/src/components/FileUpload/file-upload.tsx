@@ -400,7 +400,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         onFocus={handleFileListFocus}
       >
         {files!.map((f) => {
-          // 列底貼著 FileItem 的進度條時(compact 且有 status),框改畫在列自己的框圖層 ::before,進度條那一段挖空
+          // 列底貼著 FileItem 的進度條時(compact 且傳送中 / 失敗;傳完的沒有進度條),框改畫在列自己的框圖層 ::before,進度條那一段挖空
           // (file-item.spec.md「焦點框 × 貼著列底的進度條」;挖的位置由 FileItem 給,與進度條同源)。其餘列照舊畫在列上。
           const ringCutout = fileItemRingCutoutStyle({ mode: fileListMode, status: listStatus(f.status) })
           return (

@@ -215,7 +215,7 @@ export const Overview = {
                 ['checked', "boolean | 'indeterminate'", 'false', 'checkbox 選中狀態'],
                 ['selected', 'boolean', 'false', '單選選中（bg-neutral-selected 背景）'],
                 ['labelEndContent', 'ReactNode', '—', '緊接名稱。名稱可換行時改用 tag'],
-                ['tag', 'ReactNode', '—', '第一行行尾。純文字字級與說明相同'],
+                ['tag', 'ReactNode', '—', '第一行行尾。純文字字級與說明相同；沒有說明時與名稱相同'],
                 ['descriptionLineEndContent', 'ReactNode', '—', '說明首行的行尾，有 description 才顯示。右緣與 tag 對齊'],
                 ['disabled', 'boolean', 'false', '停用時保留頭像原色，其餘見色彩對照表'],
                 ['header', 'boolean', 'false', '群組標題，不能選取，滑過時不變色'],
