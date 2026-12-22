@@ -180,6 +180,10 @@ const HOOK_RULE_ENFORCEMENT = {
   53: { enforcement: 'block', rule: 'check_spec_class_drift.sh:命中且 spec 檔頭沒有 @spec-class-drift-allow → exit 2;沒有只提醒的路徑(2026-11-21 WP-15b 升級,outputMode governance-context-or-block)' },
   57: { enforcement: 'block', rule: 'check_ds_anchor_preflight.sh M29 anchor:同 turn 未讀 DS canonical baseline → exit 2' },
   61: { enforcement: 'block-and-warn', rule: 'check_item_list_gap.sh(blocking):FileItem 清單外層這次寫入新增的 gap / 外框違規 → exit 2;check_datatable_invariants.sh r2(M23c,governance-context)只提醒' },
+  69: { enforcement: 'block', rule: 'check_consumer_app_invariants.sh r1_no_ds_catalog:命中 → exit 2;沒有只提醒的路徑' },
+  70: { enforcement: 'block', rule: 'check_consumer_app_invariants.sh r2_story_baseline:命中 → exit 2;沒有只提醒的路徑' },
+  71: { enforcement: 'block-and-warn', rule: 'check_consumer_app_invariants.sh r3_ds_primitive_misuse:命中 → exit 2;只有 C34(改到 DS 元件裡面,BL-844)在 R3_REACH_BLOCKS=0 時只列 governanceContext' },
+  82: { enforcement: 'block', rule: 'check_consumer_app_invariants.sh r4_app_story_title:命中 → exit 2;沒有只提醒的路徑' },
   78: { enforcement: 'block', rule: 'check_audit_post_report_validator.sh Validator R / L:宣稱做過獨立審查、有拍板題或 deep final report 卻沒寫審查狀態、文字豁免沒綁這一輪的 run → CRITICAL_FAIL → exit 2' },
 }
 const ENFORCEMENT_VALUES = ['block', 'warn', 'block-and-warn']

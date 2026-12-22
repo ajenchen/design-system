@@ -853,6 +853,7 @@ function commentLines(ts, source, pattern) {
 // The same rule in a form the text cannot settle (a hidden loading branch, a dot from another file) stays with the screen review.
 const dotTone = /(?:^|\s)bg-(?:success|error|warning|info|status-[a-z-]+)(?:-(?:emphasis|text))?(?=\s|$)/
 const dotSize = /(?:^|\s)(?:size-(?:1|1\.5|2|2\.5|3)|h-(?:1|1\.5|2|2\.5|3)\s+w-(?:1|1\.5|2|2\.5|3)|w-(?:1|1\.5|2|2\.5|3)\s+h-(?:1|1\.5|2|2\.5|3))(?=\s|$)/
+const shownName = /^(?:label|title|name|text|children|header|content)$/ // what a reader sees when an example is written as data
 const placeholder = /^(?:Option|Item|Label|Choice|選項|項目)\s?[A-Z1-9]$/
 export function findPlainMistakes(file, content, loadParser = () => requireTool('typescript'), { ds = false } = {}) {
   const issues = [], story = /\.stories\.[jt]sx$/.test(file)
@@ -898,7 +899,7 @@ export function findPlainMistakes(file, content, loadParser = () => requireTool(
       const c = cls(o)
       if (/^(?:span|div|i|b)$/.test(tag(o)) && !kids(n).length && /(?:^|\s)rounded-full(?=\s|$)/.test(c) && dotSize.test(c) && dotTone.test(c) &&
           !o.attributes.properties.some(p => ts.isJsxSpreadAttribute(p) || /^(?:aria-hidden|aria-label|aria-labelledby|title|role|children)$/.test(p.name.getText(source)))) {
-        add(n, 'color-dot-only', '色點自己說不出狀態,看不出顏色的人和讀屏都讀不到。旁邊寫出狀態的字並在色點加 aria-hidden;真的放不下字,在色點加 role="img" 與 aria-label。')
+        add(n, 'color-dot-only', '色點自己說不出狀態,看不出顏色的人和讀屏都讀不到。旁邊已經有狀態的字 → 在色點加 aria-hidden 就好;沒有 → 補上字再加;真的放不下字,在色點加 role="img" 與 aria-label。')
       }
       if (!ds && avatar && /^(?:li|div)$/.test(tag(o)) && kids(n).length > 1 && opening(kids(n)[0]) && tag(opening(kids(n)[0])) === avatar && /(?:^|\s)flex(?=\s|$)/.test(c) && /(?:^|\s)hover:!?bg-\S+/.test(c)) {
         add(n, 'hand-made-row', '自己拼的清單列(頭像、名字、滑過變色)在不同列高會對不齊。整列可點用 <MenuItem avatar={{ alt }}>;列尾有按鈕就用 <ItemAvatar>、<ItemLabel>、<ItemSuffix> 組(item-anatomy.spec.md)。')
@@ -914,7 +915,12 @@ export function findPlainMistakes(file, content, loadParser = () => requireTool(
           add(n, 'name-pushes-row', '名字一長就把同一列後面的東西擠出去。這一格改成 min-w-0 flex-1,名字用 <TruncatedText> 包起來。')
         }
       }
-      if (story && ts.isJsxElement(n) && kids(n).length === 1 && ts.isJsxText(kids(n)[0]) && placeholder.test(kids(n)[0].text.trim())) names.push(n)
+    }
+    if (story) {
+      const shown = ts.isJsxElement(n) && kids(n).length === 1 ? plain(kids(n)[0])
+        : (ts.isPropertyAssignment(n) || ts.isJsxAttribute(n)) && shownName.test(n.name.text ?? n.name.getText(source)) ? plain(n.initializer)
+        : n.parent && ts.isArrayLiteralExpression(n.parent) ? n : null
+      if (shown && (ts.isJsxText(shown) || ts.isStringLiteralLike(shown)) && placeholder.test(shown.text.trim())) names.push({ n, text: shown.text.trim() })
     }
     if (ts.isConditionalExpression(n) && [[n.whenTrue, n.whenFalse], [n.whenFalse, n.whenTrue]].some(([a, b]) => onlySpinner(a) && holds(b, 'DataTable'))) add(n, 'table-loading', '表格載入中只放一個轉圈,資料回來時整塊會跳。拿掉這個條件,直接把 loading 傳給 <DataTable loading={…}>,它會先畫好表頭與骨架列。')
     if (ts.isFunctionLike(n) && n.body && ts.isBlock(n.body)) {
@@ -924,7 +930,7 @@ export function findPlainMistakes(file, content, loadParser = () => requireTool(
     }
     ts.forEachChild(n, visit)
   })(source)
-  if (names.length > 1) add(names[0], 'placeholder-example', `範例用了佔位字(${names.slice(0, 3).map(n => kids(n)[0].text.trim()).join('、')})。換成這個產品真的會出現的內容,才看得出長度、斷行與對齊對不對。`)
+  if (names.length > 1) add(names[0].n, 'placeholder-example', `範例用了佔位字(${names.slice(0, 3).map(name => name.text).join('、')})。換成這個產品真的會出現的內容,才看得出長度、斷行與對齊對不對。`)
   return issues
 }
 

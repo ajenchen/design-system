@@ -6,7 +6,7 @@
     "canonicalHookRegistry": "packages/design-system/ds-canonical/hooks/registrations.json",
     "providerRegistry": "packages/governance/canonical/providers.json",
     "inputSha256": {
-      "hookRegistrations": "sha256:c850ba1cc3cff670daa68e36d69e044b7ee7bd785a907a6d45f53e2ec9201e90",
+      "hookRegistrations": "sha256:cfd4a32793599a20876d635b024e7f5ee075186a46ea43e6cbd479c2a9547eeb",
       "providerRegistry": "sha256:9c7fc48daf138213604e6fea0ec7373b5aa48f3361b4c83da18149abf02c3b8d",
       "coverageSchema": "sha256:48f268aba7cc6a750883299b937bc92f8611f53ae2efdd8db4aec981d42e2d07"
     }
@@ -468,7 +468,7 @@
           "hook": "check_consumer_app_invariants.sh",
           "kind": "hook",
           "runtime": "bash",
-          "outputMode": "blocking",
+          "outputMode": "governance-context-or-block",
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
           "nativeEvent": "PostToolUse",
@@ -1209,7 +1209,7 @@
           "hook": "check_consumer_app_invariants.sh",
           "kind": "hook",
           "runtime": "bash",
-          "outputMode": "blocking",
+          "outputMode": "governance-context-or-block",
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
           "nativeEvent": "PostToolUse",
@@ -2134,7 +2134,7 @@
           "hook": "check_consumer_app_invariants.sh",
           "kind": "hook",
           "runtime": "bash",
-          "outputMode": "blocking",
+          "outputMode": "governance-context-or-block",
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
           "nativeCoverage": "gap",

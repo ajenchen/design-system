@@ -3545,6 +3545,9 @@ test('plain mistakes are reported only when the text settles them', async () => 
     ['copied-license', '/* SPDX-License-Identifier: GPL-3.0-or-later */\nexport const pad = n => n\n', 'apps/orders/src/vendor/pad.ts'],
     ['copied-license', '// This program is free software under the GNU Affero General Public License.\nexport const a = 1\n', 'packages/ui/src/a.ts'],
     ['placeholder-example', page('<ul><li>Option A</li><li>Option B</li></ul>'), 'apps/orders/src/App.stories.tsx'],
+    ['placeholder-example', page("<Select options={[{ value: 'a', label: 'Option A' }, { value: 'b', label: 'Option B' }]} />"), 'apps/orders/src/App.stories.tsx'],
+    ['placeholder-example', page('<><Tab title="Item 1" /><Tab title="Item 2" /></>'), 'apps/orders/src/App.stories.tsx'],
+    ['placeholder-example', page("<ul>{['選項 A', '選項 B'].map(name => <li key={name}>{name}</li>)}</ul>"), 'apps/orders/src/App.stories.tsx'],
   ]) assert.equal(rules(code, file), want, code)
   for (const [code, file] of [
     [page('<td><span aria-hidden className="size-2 rounded-full bg-error" />付款失敗</td>')],
@@ -3563,6 +3566,9 @@ test('plain mistakes are reported only when the text settles them', async () => 
     ["export const banned = ['GPL-3.0', 'GNU General Public License']\n", 'apps/orders/src/license.ts'],
     [page('<ul><li>A 棟倉庫</li><li>B 棟倉庫</li></ul>'), 'apps/orders/src/App.stories.tsx'],
     [page('<h2>Option A</h2>'), 'apps/orders/src/App.stories.tsx'],
+    [page("<Select options={[{ value: 'Option A', label: 'A 棟倉庫' }, { value: 'Option B', label: 'B 棟倉庫' }]} />"), 'apps/orders/src/App.stories.tsx'],
+    [page("<Select options={[{ value: 'a', label: 'Option A' }]} />"), 'apps/orders/src/App.stories.tsx'],
+    [page("<Select options={[{ value: 'a', label: 'Option A' }, { value: 'b', label: 'Option B' }]} />")],
     [page('<ul><li>Option A</li><li>Option B</li></ul>')],
     [page('<td>{/* @ds-misuse-allow: 圖例的色樣,旁邊的表頭已寫狀態 */}\n<span className="size-2 rounded-full bg-error" /></td>')],
   ]) assert.equal(rules(code, file), '', code)

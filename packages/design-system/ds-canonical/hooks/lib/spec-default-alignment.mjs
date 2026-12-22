@@ -7,7 +7,7 @@
 // 輸出:每個不一致一行 TSV —— prop \t spec 寫的值 \t tsx 的預設(多個用「 / 」接)\t tsx 位置 \t spec 那一句(截 160 字)。沒有輸出 = 一致或無從比較。
 // 退出碼:0 判完;2 參數錯;3 TypeScript 不在或 tsx 解析失敗(呼叫端以 GOVERNANCE_INTEGRITY 名義 exit 70,不得讀成「一致」)。
 //
-// 另判「固定 Npx」:同資料夾的程式與樣式裡任何寫法(Npx、N、Tailwind 的 N/4)都沒有這個數字 → 一行,prop 欄寫「固定尺寸」。
+// 另判「固定 Npx」:同資料夾的程式與樣式裡任何寫法(Npx、N、Tailwind 的 N/4)都沒有這個數字 → 一行,prop 欄寫「固定尺寸」。註解不算(日期 -11 會被當成 44px)。
 // 判什麼(兩邊都要有,缺一邊 = 無從比較,不判):
 //   spec 句型(只認 prop 與值都在反引號裡、而且緊貼「預設 / default」的寫法):
 //     (1) `prop` + 至多 8 個字 + 預設(值)/ default + 連接字(為 / 是 / = / : / 空白 / 括號 / 粗體)+ `值`
@@ -30,6 +30,7 @@
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve, relative } from 'node:path'
+import { maskComments } from '../../../../../scripts/lib/source-comments.mjs'
 
 const args = process.argv.slice(2)
 if (args.length !== 1 || !args[0].endsWith('.spec.md')) process.exit(2)
@@ -102,7 +103,7 @@ try {
 }
 if (!sources.length) process.exit(0)
 if (fixedSizes.length) {
-  const code = [...sources, ...readdirSync(dir).filter((name) => name.endsWith('.css')).map((name) => join(dir, name))].map((file) => readFileSync(file, 'utf8')).join('\n')
+  const code = [...sources, ...readdirSync(dir).filter((name) => name.endsWith('.css')).map((name) => join(dir, name))].map((file) => maskComments(readFileSync(file, 'utf8'), { path: file })).join('\n')
   for (const { px, said, line } of fixedSizes) {
     const step = String(px / 4).replace('.', '\\.')
     if (new RegExp(`-${step}(?![\\d.])|(?<![\\d.])${String(px).replace('.', '\\.')}(?:px)?(?![\\d.])`).test(code) || (px === 1 && /-px\b|\bborder\b/.test(code))) continue

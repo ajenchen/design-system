@@ -303,6 +303,12 @@ run_hook "$E3_SPEC" '
 - 圖示與文字之間固定 52px。
 ' Write
 expect_exit "E.3.9 規格寫固定 52px、程式沒有 → BLOCK" 2 "規格寫「固定 52px」"
+printf '/* 2026-06-13 改過,原本 52px */\n.dense { height: 28px }\n' > "$(dirname "$E3_SPEC")/dense.css"
+run_hook "$E3_SPEC" '
+## Size
+- 圖示與文字之間固定 52px。
+' Write
+expect_exit "E.3.9a 只有註解裡的日期與舊值對得上 → 照擋" 2 "規格寫「固定 52px」"
 run_hook "$E3_SPEC" '
 ## Size
 - 密集列高固定 28px。

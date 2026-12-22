@@ -78,7 +78,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/spec-default-alignment.mjs",
-        "sha256": "dbcff78cfcbd4312448bf08bf6f74f7aa38983380e808b4001e1ebea3e177df7",
+        "sha256": "e2bdf2cab536821d807405111a141679b060203305168a1436da91f884343cac",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_canonical_propagation.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_canonical_propagation.sh"

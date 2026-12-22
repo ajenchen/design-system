@@ -1278,7 +1278,7 @@
       "id": "ds-builtin",
       "dimension": "元件內建",
       "fallback": true,
-      "invariant": "元件自己的結構、內部幾何與行為由元件做對,產品用元件就拿到(產品改尺寸歸 param-size-bypass、手刻替代歸 component-selection;用選擇器改元件裡面的元素要寫理由)",
+      "invariant": "元件自己的結構、內部幾何與行為由元件做對,產品用元件就拿到(產品改尺寸歸 param-size-bypass、手刻替代歸 component-selection;用選擇器改元件裡面的元素,寫入當下會提醒)",
       "claim": {
         "headings": [
           "結構|API|[Pp]rops|實作|幾何|[Aa]natomy|定位|設計哲學|架構|模式|[Rr]untime|[Pp]erf|效能|預掛|虛擬|[Vv]ariant|[Ss]ize|[Ss]tate|狀態|元件|[Ss]lot|欄位|列|格|頁尾|頁首|工具列|容器|外殼|子元件|組合|內容|決定|user 決定|規則|原則|總則|[Cc]anonical|視覺|呈現|樣式|圖|表|項|區|面板|模型|定義|概念|用途|情境|場景|設定|資料|分類|類型|型別|值|範圍|選項|入口|觸發|浮層|標記|單位|檢視|層|段|架|典範|約束|守則|已知|缺陷|來源|範例|機制|[Rr]egistry|[Rr]enderer|[Mm]ode|議程|週|日|月|解剖|參數|擴展點|[Nn]ode|[Ss]ortable|Agent|[Ff]ilterable|[Cc]olumn|[Pp]rogress|[Aa]ffix|分組|[Gg]roup|primitive|[Tt]oken|目的|這一節|結果|推論|[Cc]onsisten|[Cc]hip|為什麼|v\\d|20\\d\\d|方塊|\\bops\\b|落點|連點保護"
@@ -1294,7 +1294,7 @@
         {
           "kind": "hook",
           "ref": "check_consumer_app_invariants.sh## C34",
-          "note": ".orders [role=columnheader] { … }、<Avatar className=\"[&>div]:…\">:選到的元素是 DS 畫的 → 擋,有理由放行(BL-844)",
+          "note": ".orders [role=columnheader] { … }、<Avatar className=\"[&>div]:…\">:選到的元素是 DS 畫的 → 寫入當下提醒,不擋;寫了理由就不提醒(BL-844,要不要擋等使用者回覆)",
           "covers": [
             "*"
           ]

@@ -62,7 +62,7 @@ run_hook() {
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
   set -e
-  STDERR_TEXT=$(cat "$STDERR" 2>/dev/null)
+  STDERR_TEXT=$(cat "$STDERR" 2>/dev/null); STDOUT_TEXT=$(cat "$STDOUT" 2>/dev/null)
   rm -f "$STDOUT" "$STDERR"
 }
 
@@ -79,7 +79,7 @@ expect_block() {
 
 expect_silent() {
   local name="$1"
-  if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ]; then
+  if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT$STDOUT_TEXT" ]; then
     echo "  PASS  $name"; PASS=$((PASS+1))
   else
     echo "  FAIL  $name (expected silent exit=0, got exit=$EXIT, stderr=$([ -n "$STDERR_TEXT" ] && echo non-empty || echo empty))"
@@ -99,7 +99,7 @@ set +e
 printf '%s' "$payload_read" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
 EXIT=$?
 set -e
-STDERR_TEXT=$(cat "$STDERR" 2>/dev/null); rm -f "$STDOUT" "$STDERR"
+STDERR_TEXT=$(cat "$STDERR" 2>/dev/null); STDOUT_TEXT=$(cat "$STDOUT" 2>/dev/null); rm -f "$STDOUT" "$STDERR"
 expect_silent "1. tool=Read → skip"
 
 # 2. Out-of-scope path(DS internal src)→ silent,即使含 anti-pattern
@@ -1022,6 +1022,7 @@ for picked in "<Select defaultValue=\"n/a\" options={[{ value: 'n/a', label: '�
   "<Select value={kind ?? 'n/a'} options={KINDS} />" \
   "<Select value={kind ?? 'n/a'} groups={[{ label: '其他', options: [{ value: 'n/a', label: '不適用' }] }]} />" \
   "<Combobox value={kinds ?? ['n/a']} options={KINDS} onChange={setKinds} />" \
+  "<Select value={kind ?? 'n/a'} options={[...KINDS, { value: 'other', label: '其他' }]} />" \
   "<SelectMenu value={kind ?? 'n/a'} options={KINDS}><Button>類別</Button></SelectMenu>" \
   "<ChipGroup defaultValue=\"n/a\"><Chip value=\"n/a\">不適用</Chip></ChipGroup>"; do
   run_hook "$PROD_TSX" "import { Button, Select, Combobox, SelectMenu, Chip, ChipGroup, type SelectOption } from '@qijenchen/design-system'
@@ -1030,7 +1031,7 @@ export const D = () => $picked"
   expect_silent "84d. C28 選項的識別值 n/a $picked → 不報"
 done
 # 選項不在這個檔(匯入、參數、函式)= 讀不到有沒有這個識別值 → 不判(2026-12-22,BL-842)
-for elsewhere in "<Select value={kind ?? 'n/a'} options={KINDS} />" "<Select value={kind ?? 'n/a'} options={kindOptions(locale)} />" "<Combobox value={kinds ?? ['n/a']} groups={props.groups} onChange={setKinds} />"; do
+for elsewhere in "<Select value={kind ?? 'n/a'} options={KINDS} />" "<Select value={kind ?? 'n/a'} options={kindOptions(locale)} />" "<Combobox value={kinds ?? ['n/a']} groups={props.groups} onChange={setKinds} />" "<Select value={kind ?? 'n/a'} options={[...KINDS, { value: 'other', label: '其他' }]} />" "<Select value={kind ?? 'n/a'} options={[...kindOptions(locale)]} />"; do
   run_hook "$PROD_TSX" "import { Select, Combobox } from '@qijenchen/design-system'
 import { KINDS, kindOptions } from './kinds'
 export const D = (props) => $elsewhere"
@@ -1235,11 +1236,29 @@ run_hook "$PROD_TSX" 'export const A = () => (
 )'
 expect_silent "91n. JSDoc 形式的理由 → 放行"
 
-# C34 改到 DS 元件裡面(2026-12-22,BL-844)。判法的細格在 scripts/tests/test-setup-governance.mjs,這裡守接線、快篩與訊息
+# C34 改到 DS 元件裡面(2026-12-22,BL-844)。判法的細格在 scripts/tests/test-setup-governance.mjs,這裡守接線、快篩與訊息。
+# 出貨的是「只提醒」還是「擋」看 hook 裡的 R3_REACH_BLOCKS;兩種都在這裡量,改那個數字不用改測試。
+SHIPPED_HOOK="$HOOK"
+FLIPPED="$TMP_DIR/ds/ds-canonical/hooks"
+mkdir -p "$FLIPPED"
+ln -s "$(cd "$SCRIPT_DIR/../../../src" && pwd -P)" "$TMP_DIR/ds/src"
+for part in lib _log-fire.sh; do ln -s "$SCRIPT_DIR/../$part" "$FLIPPED/$part"; done
+reach_mode() { sed "s/^R3_REACH_BLOCKS=[01]/R3_REACH_BLOCKS=$1/" "$SHIPPED_HOOK" > "$FLIPPED/reach-$1.sh"; HOOK="$FLIPPED/reach-$1.sh"; }
+expect_notice() {
+  if [ "$EXIT" = 0 ] && [ -z "$STDERR_TEXT" ] && jq -e --arg want "$2" '.governanceContext | .hookEventName == "PostToolUse" and (.message | contains($want))' >/dev/null 2>&1 <<<"$STDOUT_TEXT"; then
+    echo "  PASS  $1"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $1 (expected exit=0 + context '$2', got exit=$EXIT, stdout=$STDOUT_TEXT, stderr=$STDERR_TEXT)"
+    FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $1"
+  fi
+}
+for reach in 0 1; do
+reach_mode "$reach"
+if [ "$reach" = 1 ]; then expect_reach() { expect_block "$1(擋)" "$2"; }; else expect_reach() { expect_notice "$1(只提醒)" "$2"; }; fi
 mkdir -p "$TMP_DIR/apps/web/src"
 printf '%s' 'export const Orders = () => <div className="orders" />' > "$TMP_DIR/apps/web/src/Orders.tsx"
 run_hook "$PROD_CSS" '.orders [role="columnheader"] { background: var(--surface-raised); }'
-expect_block "92a. .css 改 DataTable 的表頭格 → 擋,指出選擇器與放行寫法" '@ds-inside-allow:'
+expect_reach "92a. .css 改 DataTable 的表頭格 → 指出選擇器與放行寫法" '@ds-inside-allow:'
 run_hook "$PROD_CSS" '.orders { border: 1px solid var(--border); }
 .orders:has([data-state="open"]) { background: var(--surface-raised); }
 [data-theme="dark"] .orders { color: var(--foreground); }'
@@ -1249,10 +1268,19 @@ run_hook "$PROD_CSS" '/* @ds-inside-allow: 表頭要分兩段看;DataTable 沒�
 expect_silent "92c. 上一行寫了理由 → 放行"
 run_hook "$PROD_TSX" "import { Avatar } from '@qijenchen/design-system'
 export const A = () => <Avatar alt=\"王小明\" className=\"[&>div]:!rounded-none\" />"
-expect_block "92d. class 往 DS 元件裡面選 → 擋,指出行號" '第 2 行 [&>div]:!rounded-none(Avatar 畫的,參數有 size、shape'
+expect_reach "92d. class 往 DS 元件裡面選 → 指出行號" '第 2 行 [&>div]:!rounded-none(Avatar 畫的,參數有 size、shape'
 run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
 export const A = () => <div className=\"[&_svg]:rotate-90 [&>p]:mt-2\"><p>訂單</p><Button startIcon={ChevronRight} className=\"[&_svg]:rotate-90\">展開</Button></div>"
 expect_silent "92e. 自己的元素、傳進去的圖示 → 放行"
+done
+# 只提醒時:同一次寫入有別的違規 → 照擋,提醒不混進 stdout;整庫重播不出聲(重播把任何訊息都算違規)。
+reach_mode 0
+run_hook "$PROD_CSS" '.orders [role="columnheader"] { background: #ff0000; }'
+expect_block "92f. 只提醒 + 寫死色值 → 照擋" '硬寫色值'
+GOVERNANCE_STATIC_REPLAY=1 run_hook "$PROD_CSS" '.orders [role="columnheader"] { background: var(--surface-raised); }'
+expect_silent "92g. 只提醒 + 整庫重播 → 不出聲"
+if grep -qE '^R3_REACH_BLOCKS=[01] #' "$SHIPPED_HOOK"; then echo "  PASS  92h. 開關只有一處"; PASS=$((PASS+1)); else echo "  FAIL  92h. hook 裡找不到 R3_REACH_BLOCKS 開關"; FAIL=$((FAIL+1)); fi
+HOOK="$SHIPPED_HOOK"
 
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"
