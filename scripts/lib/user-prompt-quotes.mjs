@@ -43,6 +43,22 @@ export const quoteKey = (text) => String(text ?? '').replace(/⏎/g, '').replace
  */
 // @value-source: governance/backlog/README.md 「拿掉空白後不到 8 字的與純確認詞不列」
 export const QUOTE_MIN_CHARS = 8
+
+/** 列清單常切在這個字數;0.1.0-beta.168 有 29 則登記的原話剛好這麼長、話沒講完(G-28)。 */
+const QUOTE_CUT_CHARS = 60
+/**
+ * 登記的原話是不是被切斷(純函式;merge-point 草稿檢查與合回共用,只判這次新加的):剛好 QUOTE_CUT_CHARS 字而且沒停在句尾,或再接一個刪節號 → 回紅字,否則 null。
+ * 原話本來就這麼長:出處或理由寫「整則 60 字」就收。
+ */
+export function cutQuoteProblem(quote, note = '') {
+  const text = String(quote ?? '')
+  const body = text.replace(/(?:…+|\.{3})$/u, '')
+  const lengths = [body.length, [...body].length]
+  if (!lengths.includes(QUOTE_CUT_CHARS)) return null
+  if (body === text && /[。！？!?.」』”"'）)]\s*$/u.test(body)) return null
+  if (String(note ?? '').includes(`整則 ${QUOTE_CUT_CHARS} 字`)) return null
+  return `原話剛好存到 ${QUOTE_CUT_CHARS} 字、沒停在句尾,看起來被切斷 —— 回對話紀錄取全文;原話真的就這麼長,出處或理由寫「整則 ${QUOTE_CUT_CHARS} 字」`
+}
 const keyMatches = (promptKey, key) => (key.length >= QUOTE_MIN_CHARS ? promptKey.includes(key) : promptKey === key)
 
 const hasToolResult = (content) => Array.isArray(content) && content.some((block) => block?.type === 'tool_result')
