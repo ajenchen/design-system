@@ -28,9 +28,8 @@ Accordion 是**垂直堆疊、可收合的多區塊容器**——每個 item 由
 ## 何時用
 
 - **FAQ / 說明**：常見問題、使用教學（預設全收合，使用者展開有興趣的）
-- **設定分組**：一般 / 通知 / 安全 / 付款等多節 settings 頁（長 form 拆段）
-- **進階選項可隱藏**：預設展示主要欄位，「進階選項」收合起來避免壓力
-- **單邊 sidebar 多分類(淺層分組)**:notion-style 工作區 sidebar 的 section 收合;檔案樹 / 深度 tree 改用 `TreeView`(見「何時不用」)
+- **設定分組**：一般 / 通知 / 安全 / 付款等多節 settings 頁（拆表單的條件見「禁止事項」）
+- **進階設定有兩段以上可各自收合**：預設展示主要欄位（只有一段見「何時不用」）
 - **多段獨立收合（非互斥切換）**：各段內容垂直堆疊、可各自展開收合——若是「同一塊空間互斥切換視圖」改用 Tabs（見「何時不用」）
 
 ## 何時不用
@@ -39,6 +38,7 @@ Accordion 是**垂直堆疊、可收合的多區塊容器**——每個 item 由
 |------|------|------|
 | 只有一個區塊要收合 | `<details>` 或自組 toggle | Accordion 是「多 item」pattern,單 item 無必要 |
 | 切換平行視圖（A / B / C 三選一）| `Tabs` | Tabs 是互斥切換,Accordion 是獨立收合(或單選) |
+| 側欄裡的分類收合 | `Sidebar` 的可收合群組 | 側欄元件自己就有 |
 | 複雜 sidebar 導航（深度 tree）| `TreeView` / `Sidebar` | Accordion 無 nested 結構 |
 | 收合整個浮層/側欄 | `Dialog` / `Sheet` / `Popover` | 那是浮層控制不是 inline 收合 |
 | 長列表只顯示 N 個 | 自組 「顯示更多」按鈕 | Accordion 不是「more / less」pattern |
@@ -67,10 +67,10 @@ Accordion 是**垂直堆疊、可收合的多區塊容器**——每個 item 由
 
 ## 視覺規則
 
-- **AccordionItem 底線**:相鄰 item 以底 divider 分隔(視覺界定每一段)
-- **Trigger 文字**:正常閱讀色 + medium 字重(可掃視的 section heading 等級)
+- **AccordionItem 底線**:每段底部一條 divider,包括最後一段(視覺界定每一段)
+- **Trigger 文字**:正常閱讀色 + medium 字重(可掃視的 section heading 等級);讀屏讀成第三級標題(`h3`,目前不能改),放在 `h2` 之下用
 - **Trigger hover**:文字色 tint 弱化,**不用 underline**
-- **Chevron**:朝下 → data-state=open 旋轉 180° → 朝上;旋轉跟內容展開同一份時長與曲線(`disclosureIndicatorMotion`:`--motion-duration-disclosure` 200ms、`ease-out`),兩者一起開始、一起停;減少動態下直接換角度不轉(owner = `tokens/motion/motion.spec.md「展開箭頭跟它打開的東西同步」`)
+- **Chevron**:朝下 → data-state=open 旋轉 180° → 朝上;旋轉跟內容展開同一份時長與曲線(`disclosureIndicatorMotion`),兩者一起開始、一起停;減少動態下直接換角度不轉(owner = `tokens/motion/motion.spec.md「展開箭頭跟它打開的東西同步」`)
 - **Content 文字**:次要閱讀色—— 主資訊在 trigger,展開內容是補充
 - **焦點框**:鍵盤 focus 畫內描邊(`focus-visible:focus-ring-inset`,往內 2px)—— trigger 撐滿標題列高,往外 +2px 會壓到下方內容區;幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」
 - **焦點框不壓字(2026-11-27)**:trigger 左右各補一個焦點框的位置 = 框寬 2px + `--stack-gap` 2px = 4px,再以同寬的負外距借回(`accordion.tsx` `ACCORDION_TRIGGER_FOCUS_ROOM_CLASS`)。結果:框內緣離字與箭頭 **2px**;平常畫面字的左緣仍對齊項目底線左端、箭頭右緣仍對齊底線右端,**零位移**,只有鍵盤聚焦時框落在字外 2px、左右比底線各寬出 4px。原本標題只有 `py-4`、左右零內距,框壓在字與箭頭上 —— 與分頁同一類問題、同一批處理(`../Tabs/tabs.spec.md`「焦點框不壓字」)。框內緣至少離字 2px 的依據:WCAG 沒有這一條,依據是 user 2026-09-23 在日期格焦點框選 D 的理由「我會想要選D,因為 c的白線幾乎要切到文字了，你覺得呢？」(`focus-canonical.md`「這條規則的來源總帳(M36)」段逐字),D 案每邊淨空 2px;2px 縫與全域往外框同一個 token `--stack-gap`。user 2026-11-26 在畫面確認卡 E13 選了「A:零位移補內距(推薦)」(手風琴標題同一批照做寫在該選項說明裡);4px 的拆法與負外距借回是 AI 推導,做法同 `../Combobox/combobox.tsx` `tagRowFocusRoomClass`。閘:`scripts/gates/browser/focus-indicator-invariants.mjs` F7(框內緣到字 ≥ `--stack-gap`、字左緣 / 箭頭右緣 = 項目兩端;對照組 `--selftest-focus-room`)
@@ -90,7 +90,7 @@ Accordion 是**垂直堆疊、可收合的多區塊容器**——每個 item 由
 - ❌ **不寫「全部展開 / 全部收合」按鈕**（違反 accordion 節省空間的設計意圖;若需要此功能,改用 TreeView 或 DescriptionList）
 - ❌ **單一 item 不用 Accordion**（用 `<details>` 或自組 toggle;見「何時不用」）
 - ❌ **不用 Accordion 做主要導航**（主導航用 Tabs / Sidebar,Accordion 是 content-level 收合）
-- ❌ **AccordionContent 不放重焦點互動元素**（例:complex form / Dialog trigger）——a11y 硬限制:item 被收合時(尤其 `single` 模式展開他段會自動收合本段)內部焦點隨 content 隱藏而消失,鍵盤使用者失去落點。少量輸入欄位可以(UX 建議層級:使用者通常完成填寫才切換)
+- ❌ **AccordionContent 不放重焦點互動元素**（例:complex form / Dialog trigger）——a11y 硬限制:item 被收合時(尤其 `single` 模式展開他段會自動收合本段)內部焦點隨 content 隱藏而消失,鍵盤使用者失去落點。**放表單的判斷:展開別段會不會把正在填的那段收掉?** 會(`type="single"`)→ 不放表單;不會(`type="multiple"`)→ 長表單可以拆段【AI 推導】
 
 ---
 

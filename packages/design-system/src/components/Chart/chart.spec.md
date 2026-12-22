@@ -23,21 +23,14 @@ Chart 是**資料視覺化**元件——把數列(時間、類別、比例)畫�
 
 **高度決定**:`ChartContainer` **預設 `aspect-video`(16:9)**——卡片寬度跟著容器走、高度由比例算出,consumer 不必每張圖手給高度;Recharts ResponsiveContainer 需 parent 有高度,不給 fallback 會坍塌([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/chart.tsx#L67))。
 
-**覆寫為其他 ratio**:consumer 包 `AspectRatio` primitive,其 `padding-bottom` 高度會蓋過 ChartContainer 的 aspect-video:
+**覆寫為其他 ratio**:直接用 `className` 換掉預設比例(外包 `AspectRatio` 蓋不過 ChartContainer 自己的 16:9,會超出框):
 
 ```tsx
 {/* 2:1 寬 stat tile */}
-<AspectRatio ratio={2}>
-  <ChartContainer config={config}>...</ChartContainer>
-</AspectRatio>
-
-{/* 3:1 hero banner chart */}
-<AspectRatio ratio={3}>
-  <ChartContainer config={config}>...</ChartContainer>
-</AspectRatio>
+<ChartContainer config={config} className="aspect-[2/1]">...</ChartContainer>
 ```
 
-理由:不強制 consumer 寫 AspectRatio(80% 情境 16/9 剛好),但留覆寫門路給特殊 ratio 場景。與 AspectRatio primitive 保持 ownership 清晰:chart = 資料視覺化,ratio = layout primitive 職責。
+理由:80% 情境 16:9 剛好,特殊比例用 `className` 換。
 
 ---
 
@@ -53,10 +46,10 @@ Chart 是**資料視覺化**元件——把數列(時間、類別、比例)畫�
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 單一大數字 KPI（今日營收 $12,345）| `Badge` / 純文字 | 單值不需要視覺化 |
+| 單一大數字 KPI（今日營收 $12,345）| 大字數字（純文字） | 單值不需要視覺化 |
 | 2-3 個小數字對照 | `DescriptionList` / table | 數字本身就夠清晰,chart 反而多餘 |
 | 列表式資料 | `DataTable` | 可排序篩選,chart 看不細節 |
-| 即時系統狀態指示(online/offline) | `Badge` / `CircularProgress` | 狀態非數據 |
+| 即時系統狀態指示(online/offline) | `Tag` / `CircularProgress` | 狀態非數據 |
 
 ## 近親元件分界
 
@@ -65,16 +58,16 @@ Chart 是**資料視覺化**元件——把數列(時間、類別、比例)畫�
 | **DataTable** | DataTable 是 row-level scanning + sort/filter;Chart 是 aggregate pattern recognition | 看趨勢 / 分布 / 比例,非個別 row |
 | **ProgressBar / CircularProgress** | Progress 是單值 0–100%;Chart 是 multi-series / 多時點 | 跨時間或跨類別比較 |
 | **DescriptionList** | DL 是離散 label-value;Chart 是 visual encoding(position / length / angle) | 數據量 ≥ 5 點且需 pattern |
-| **Badge / Tag** | Badge 是單值 indicator;Chart 是 data viz | 多點數據 |
+| **Badge / Tag** | Badge 是計數、Tag 是文字標記;Chart 是 data viz | 多點數據 |
 
-判準:chart 為 multi-point visual encoding,單值用 Badge / KPI block(見上表「Badge / Tag」列)。
+判準:chart 為 multi-point visual encoding,單值用大字數字。
 
 ## 常見誤解
 
 | 誤解 | 正解 |
 |------|------|
 | 「chart 可當裝飾背景 / 氛圍圖」 | Chart 是資料視覺化,不是裝飾視覺效果(見「定位」) |
-| 「單一 KPI 數字也畫成 chart」 | 單值用 Badge / 純文字(見「何時不用」) |
+| 「單一 KPI 數字也畫成 chart」 | 單值用大字數字(見「何時不用」) |
 | 「要看個別 row 細節也用 chart」 | row-level scanning 用 DataTable(見「近親元件分界」) |
 | 「類別超過 5 個就加 `--chart-6`」 | 5 色是上限——改 grouping 或切換視覺化類型(見「類別配色規則」) |
 
@@ -105,7 +98,7 @@ const config = {
 
 **為什麼固定到 primitive 而非 semantic token**：避免未來互動色換色（`--primary` 改色）時 chart-1 跟著漂移——data viz 的色彩意義是「類別」,不應被互動色變動污染。
 
-**超過 5 類別時**：不應再加 `--chart-6+`,改用 grouping（「其他」分類）或切換 visualization（pie → bar / stacked）。5 色是人類短期記憶上限，超過即難區分。
+**超過 5 種顏色時**(系列或圓餅切片;單一顏色的橫軸項目不受此限)：不應再加 `--chart-6+`,改用 grouping（「其他」分類）或切換 visualization（pie → bar / stacked）。5 色是人類短期記憶上限，超過即難區分。
 
 ---
 
@@ -159,7 +152,7 @@ const config = {
 - ❌ **不用 shadcn chart color token**(`--chart-1`..`--chart-5` 我們有自己的定義;shadcn 預設是另一套色票(現行指向 Tailwind 色階,如 `--chart-1: var(--color-blue-300)`),沿用會與我們的 oklch palette 漂移)([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/app/globals.css#L120))
 - ❌ **不自訂 Tooltip / Legend 視覺**（一律用 `ChartTooltipContent` / `ChartLegendContent`,確保跨圖表視覺一致）
 - ❌ **不自訂滑過指示的顏色**(`<ChartTooltip cursor={{ fill: … }} />` 這類):`chart.tsx` 只換 Recharts 的預設色,自己傳的顏色會原樣畫出來、繞過 DS token;同上一條的理由
-- ❌ **不超過 5 類別**（見上節;改用 grouping 或切視覺化類型）
+- ❌ **同一張圖不超過 5 種顏色**（系列或圓餅切片；單一顏色的橫軸項目不受此限；見上節;改用 grouping 或切視覺化類型）
 - ❌ **不在 chart 裡放互動元件**（Button / Input）——chart 是 passive 視覺化層,互動走 toolbar / filter（action-bar pattern）
 
 ---
@@ -169,8 +162,8 @@ const config = {
 Chart 是 **composite data-visualization** 元件,不是單一互動 primitive:
 
 - **有 Inspector(chart-type + 視覺選項 playground)**:chart 的「決定性 props」是資料(`data`)與配色(`ChartConfig`),不是單一 variant/size 切換,所以 Inspector 不是 variant 切換器,而是 chart 類型 playground——右側 Controls 即時切 `type`(bar / line / area / pie)、`showLegend`、`showGrid`、`tooltipIndicator`(dot / line / dashed),觀察同一份 `ChartConfig` 在不同圖表類型下的色彩與指示器應用,取代 SizeMatrix / StateBehavior。
-- **無 SizeMatrix**:chart 無 sm/md/lg size prop,高度由 `aspect-video`(預設)或 consumer 包 `AspectRatio` 覆寫決定(見本 spec「定位」段)。尺寸屬 container 職責,不是 chart 的變體維度。
-- **無 StateBehavior**:chart 是 passive 視覺化層,本身無 hover / focus / active / selected / disabled 互動狀態——滑過時會出現的只有 Recharts 的提示與滑過指示(見「滑過指示」),都是「給你看資訊」,不是元件狀態(提示的色彩規則已在 `ColorMatrix` 覆蓋)。
+- **無 SizeMatrix**:chart 無 sm/md/lg size prop,高度由 `aspect-video`(預設)或 `className` 換掉決定(見本 spec「定位」段)。尺寸屬 container 職責,不是 chart 的變體維度。
+- **無 StateBehavior**:chart 是 passive 視覺化層,本身無 hover / active / selected / disabled 互動狀態(鍵盤聚焦時有全域焦點框)——滑過時會出現的只有 Recharts 的提示與滑過指示(見「滑過指示」),都是「給你看資訊」,不是元件狀態(提示的色彩規則已在 `ColorMatrix` 覆蓋)。
 
 對應 anatomy story:`Overview`(多種 chart 類型實例)+ `Inspector`(chart-type playground)+ `CategoryTokens`(元件特有 5 色 categorical token)+ `ColorMatrix`(tooltip/legend/grid 視覺 token)+ `Accessibility`(無障礙)。
 

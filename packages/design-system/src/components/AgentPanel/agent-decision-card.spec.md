@@ -90,7 +90,7 @@
   第二題按「上一題」回第一題:第一題沒有上一題,那顆鈕跟著卸載 —— 焦點在它身上時交給第一題的選項入口(單選 = 已選的圓、沒選 = 第一個圓;複選 = 第一個方框),不掉到 body
   (`../../../ds-canonical/references/keyboard-model-canonical.md`「焦點不可因 DOM unmount 掉到 body」;落點【AI 推導】:按上一題 = 要改上一題的答案,同「清除選取」後的落點;
   焦點不在它身上不動,同 `../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`;第三題回第二題時上一題還在,焦點留在原處)。
-  「下一題」/「送出」恆可按(新建表單,`../Field/form-validation.spec.md`「Submit Button 狀態」),只在按下時驗這一題(「其他」要不要填看「其他」選了沒 = 跨欄位,規則 9):
+  「下一題」/「送出」恆可按,只有一題時也是(不走 `../Field/form-validation.spec.md`「Submit Button 狀態」的「只有一個」那一列),只在按下時驗這一題(「其他」要不要填看「其他」選了沒 = 跨欄位,規則 9):
   沒選(選填題 `optional` 除外 —— 題目後有「(選填)」,見 Header 條:照常前進,值為空字串)或「其他」空白 → 不前進,`FieldError` 放在最後一張選項卡之後,**距離 = 卡間距 8**
   (依據:user 2026-10-29 原話(逐字;與 10-29 對話第十一輪的逐字彙整一字不差,本機紀錄不進版控)「此外決策卡是否next/submit按鈕都不應該disable?然後點擊這些按鈕若有出錯 應該用跟 field 的 error msg 一樣的字放在最後一個選項的後面跟最後一個選項距離=選項跟選項之間的距離？你覺得如何？」—— 問句,照提案落地;
   8 這個數是 AI 依既有規則定:世界級一致的只有「錯誤不比選項之間更靠近最後一個選項」—— Polaris ChoiceList 選項間 16 時錯誤也離 16、選項貼齊時錯誤 4
@@ -123,14 +123,14 @@
 2. ⚙ **一題一步**:一次只顯示一題;N≥2 才顯示小標「n / N」;第二題起可「上一題」回頭改答(答案保留),不可跳題。
    ([GOV.UK 需要才加簡單「Question 3 of 9」](https://design-system.service.gov.uk/patterns/question-pages/);
    [NN/g wizards 標出目前步、強制順序](https://www.nngroup.com/articles/wizards/))
-3. ⚙ **題目=一句完整問句、以「?」結尾、句內點名決策對象**(「公告要用哪種語氣?」);禁「確定嗎?」「注意!」。
+3. ⚙ **題目=一句完整問句、以「?」結尾**;靠出題者自查(元件不警告):句內點名決策對象(「公告要用哪種語氣?」),禁「確定嗎?」「注意!」。
    選填題標 `optional`,「(選填)」由元件接在題目後(Header 條),代理不寫該字樣(DEV 警告)。
    ([Material 第 1 版(2014)對話框標題=問句或陳述、禁 Are you sure?](https://m1.material.io/components/dialogs.html):「Use a clear question or statement with an explanation in the content area」「Avoid apologies, ambiguity, or questions, such as “Warning!” or “Are you sure?”」;
    該頁自標「Material 1 is no longer maintained.」,Material 3 的對話框頁是單頁應用、2026-11-21 讀不到內文,未比對)
 4. ⚙ **具名選項 2–4 個**(不含「其他」);>4 → 拆題。
    ([SDK 2–4 options](https://code.claude.com/docs/en/agent-sdk/user-input);
    [NN/g ≤5 用 radio](https://www.nngroup.com/articles/listbox-dropdown/);`../RadioGroup/radio-group.spec.md`「2-5 個選項且全部可見」)
-5. ⚙ **選項標籤單行、≤10 字、無句尾標點、同題平行結構**;標籤說「選了會怎樣」,禁 A/B/C、「方案一」。
+5. ⚙ **選項標籤單行、≤10 字、無句尾標點**;靠出題者自查(元件不警告):同題平行結構、標籤說「選了會怎樣」,禁 A/B/C、「方案一」。
    ([Polaris ChoiceList:label based on what the option will do、無句尾標點](https://github.com/Shopify/polaris/blob/main/polaris.shopify.com/content/components/selection-and-input/choice-list.mdx))
 6. ⚙ **每個具名選項附一行差異描述**:單句、無句號、不重複標籤、同題各選項比同一個維度(後果/取捨)。
    ([GOV.UK hint 單句無句號](https://design-system.service.gov.uk/components/radios/))

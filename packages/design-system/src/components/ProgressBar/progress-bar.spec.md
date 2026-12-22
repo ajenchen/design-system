@@ -46,7 +46,7 @@ ProgressBar 是**量化 linear 進度** primitive——consumer 必須能回答�
 |------|------|------|
 | **檔案上傳 / 下載列表** | `FileItem` | FileItem 是檔案情境 canonical consumer-facing primitive,內部已消費 ProgressBar(見「與 FileItem 的分界」)——consumer 不自組 raw ProgressBar + 檔名 + icon 做上傳 UI |
 | 進度無法量化(fetch / 等待 server) | `CircularProgress`(無 value,indeterminate) | ProgressBar 需已知 0-100%,無法估算終點時用 CircularProgress 的 indeterminate 語意 |
-| <1 秒的短暫操作 | `CircularProgress` 或不顯示 | ProgressBar 動畫(300ms transition)在極短操作反而造成閃爍 |
+| <1 秒的短暫操作 | 不顯示 | ProgressBar 動畫(300ms transition)在極短操作反而造成閃爍 |
 | 骨架載入(預期內容形狀) | `Skeleton` | Skeleton 保留 layout,ProgressBar 只傳達「執行中量化」 |
 | 步驟導覽(顯示 step 1/2/3 結構) | `Steps` | Steps 強調 step 本身是什麼、ProgressBar 只看整體百分比 |
 | 容量 / 配額靜態顯示(非動態進行中) | 可用 ProgressBar(不傳 status,預設 inProgress 即可) | 可接受——ProgressBar 也能表達靜態 ratio,但若只是裝飾比例、非「進行中」語意,考慮 Chart bar 類元件 |
@@ -61,7 +61,7 @@ ProgressBar 是**量化 linear 進度** primitive——consumer 必須能回答�
 
 **核心判斷**:兩個維度擇一(兩者都必須通過才選 ProgressBar):
 1. **能量化進度嗎?**(ProgressBar 必須能;CircularProgress 兩態都接受)
-2. **形狀適合 linear 還是 circular?**(頁面級 / 表單 wizard / 上傳列表 = linear;inline 小空間 / Button / Field = circular)
+2. **形狀適合 linear 還是 circular?**(頁面級 / 表單 wizard = linear;inline 小空間 / Button / Field = circular)
 
 | 維度 | ProgressBar | CircularProgress |
 |------|-------------|------------------|
@@ -85,7 +85,7 @@ ProgressBar 是**量化 linear 進度** primitive——consumer 必須能回答�
    │
    └─ 有(0-100%)
       2. 場景形狀適合?
-         ├─ 頁面級 / 表單級 / 上傳列表 / 大區塊 ─→ ProgressBar
+         ├─ 頁面級 / 表單級 / 大區塊 ─→ ProgressBar(檔案上傳 → FileItem)
          └─ inline 小空間 / Button / Field / cell ─→ CircularProgress(傳 value)
 ```
 
@@ -128,7 +128,7 @@ size variant，也不應寫入 consumer recipe。
 - 過往分 size 的刻度差太小,視覺差異使用者幾乎無法區分,形同冗餘 API
 - 分 size 反而讓 consumer 每次要「判斷該選哪個」,增加認知負擔
 - 需要更強調的場景應改變容器排版與文字層級，不為 ProgressBar 新增高度 variant。
-- 若需要視覺強調(hero level progress),改用 full-width 排版 + 放大百分比文字 / swap 為 CircularProgress 大尺寸,不靠 size 階梯撐
+- 若需要視覺強調(hero level progress),改用 full-width 排版 + 放大百分比文字,不靠 size 階梯撐
 
 ### 與 FileItem 的分界(consumer 選哪個)
 
@@ -161,9 +161,9 @@ size variant，也不應寫入 consumer recipe。
 
 ❌ **不得將 ProgressBar 當 CircularProgress 用**——進度不可量化的操作一律用 `CircularProgress`(不傳 value),不要傳 `value={indeterminate ? ... : ...}` 假裝進度
 
-❌ **不得堆疊多個 ProgressBar 在同一操作**——每個操作一個 bar。多檔上傳清單 = 每檔一個 ProgressBar,但「整體進度」不再加一條總 bar(每檔的 bar 已經把進度講完,再加總 bar 是同一件事講兩次)
+❌ **不得堆疊多個 ProgressBar 在同一操作**——每個操作一個 bar。多檔上傳清單 = 每檔一個 `FileItem`,「整體進度」不再加一條總 bar(每檔的 bar 已經把進度講完,再加總 bar 是同一件事講兩次)
 
-❌ **不得用於 <1 秒的短暫操作**——動畫 transition(300ms)會造成閃爍,改用 CircularProgress 或不顯示
+❌ **不得用於 <1 秒的短暫操作**——動畫 transition(300ms)會造成閃爍,不顯示
 
 ❌ **不得用於未知進度**(詳見「與 CircularProgress 的分界」)
 
@@ -195,9 +195,9 @@ size variant，也不應寫入 consumer recipe。
 Radix `Progress.Root` 自動提供：
 - `role="progressbar"`
 - `aria-valuenow={value}` / `aria-valuemin={0}` / `aria-valuemax={100}`
-- 如需客製 announce（e.g.「上傳中 45%」）,在 parent 傳 `aria-valuetext="上傳中 45%"` override
+- 如需客製 announce（e.g.「上傳中 45%」）,在 `<ProgressBar>` 上傳 `aria-valuetext="上傳中 45%"` override
 
-**Consumer 需補**:若此 ProgressBar 代表特定語境任務,在 parent 加 `aria-label`(e.g.「檔案上傳進度」)讓螢幕閱讀器能辨認。
+**Consumer 需補**:若此 ProgressBar 代表特定語境任務,在 `<ProgressBar>` 上加 `aria-label`(e.g.「檔案上傳進度」)讓螢幕閱讀器能辨認。
 
 ---
 
