@@ -99,8 +99,8 @@ Ant Pagination 的 `responsive`(`useBreakpoint`,[Pagination.tsx#L99-L120](https:
 我們用 `ResizeObserver` 而不是 CSS container query,因為第 2 階(改格位數)本來就得在 JS 做,
 用兩套機制守同一條階梯只會讓它們有機會不同步。
 
-**每一階砍掉的都不是導覽模型本身**,所以數字頁碼一路活到最窄 —— 這條線 2026-09-04 原記 user 定的,repo 內查無原話 —— 2026-12-22 改標 AI 推導,BL-057
-(原話(逐字)「pagination rwd確實要保持固定的瀏覽模式」,對話紀錄 b1e3fe19 第 78369 行,回的是「分頁窄容器策略 —— 上面推導出來的混合方案採不採?」);Carbon 窄式(容器 < 42rem)藏掉頁碼與每頁筆數選單、只留筆數範圍文字與 ◀▶([_pagination.scss#L60-L72](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/pagination/_pagination.scss#L60-L72))、Ant `simple` 把數字換成(rc-pagination [#L423-L424](https://github.com/react-component/pagination/blob/f71d381edfabb6047ff5f1f3d8a82651f1377fcd/src/Pagination.tsx#L423-L424))
+**每一階砍掉的都不是導覽模型本身**,所以數字頁碼一路活到最窄 —— 這條線是 2026-09-04 user 定的(原話(逐字)「pagination rwd確實要保持固定的瀏覽模式」,對話紀錄 b1e3fe19 第 78369 行,回的是「分頁窄容器策略 —— 上面推導出來的混合方案採不採?」);
+Carbon 窄式(容器 < 42rem)藏掉頁碼與每頁筆數選單、只留筆數範圍文字與 ◀▶([_pagination.scss#L60-L72](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/pagination/_pagination.scss#L60-L72))、Ant `simple` 把數字換成(rc-pagination [#L423-L424](https://github.com/react-component/pagination/blob/f71d381edfabb6047ff5f1f3d8a82651f1377fcd/src/Pagination.tsx#L423-L424))
 `n / N`,兩者都會在窄寬下切換成本規格「樣式派系」段明文排除的另一種導覽模式,故不採。
 
 | 階 | 砍掉什麼 | 性質 |

@@ -95,6 +95,7 @@ import { PRECOMMIT_HANDOFFS, precommitHandoffProblems } from '../../../gates/sta
 import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, isHookSuiteLine, localCommand, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nodeTestGlobFiles, resolveExtensionless, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scannableSource, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
+import { withPermissionBits } from '../../../lib/permission-bits.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
 import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyOnlyRemainder, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness, spawnedScripts } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
 
@@ -1427,8 +1428,14 @@ for (const [list, bad] of [
       // 已收掉、只等 1 號行程回收的殭屍(Z)也收得到 kill -0(雲端容器的 1 號行程約隔 1 秒以上才回收):看行程狀態,不看訊號送不送得到
       grandchildAlive = /^[^Z\s]/.test(spawnSync('ps', ['-o', 'stat=', '-p', String(grandchild)], { encoding: 'utf8' }).stdout.trim())
       if (grandchildAlive) process.kill(grandchild, 'SIGKILL')
-      // 對照組:舊寫法的刪法(不補權限)→ 清不掉,但 runner 記成這一支 FAIL、不崩潰
-      plain = runNightlyHarnessMember(member, { harnessEnv, removeHome: (home) => { rmSync(home, { recursive: true, force: true }); return { removed: true } } })
+      // 對照組:舊寫法的刪法(不補權限)→ 清不掉,但 runner 記成這一支 FAIL、不崩潰。
+      // 刪在「權限位元擋得住」的行程裡做:root 會略過 0500,原本以 root 跑時這一格只能印沒量到
+      plain = runNightlyHarnessMember(member, { harnessEnv, removeHome: (home) => {
+        const { command, args } = withPermissionBits('/bin/rm', ['-rf', home])
+        const removal = spawnSync(command, args, { encoding: 'utf8' })
+        if (removal.status !== 0) throw new Error(removal.stderr.trim())
+        return { removed: true }
+      } })
     } finally {
       for (const home of homes) removeTreeRepairingOwnerPermissions(home)
       rmSync(probeDir, { recursive: true, force: true })
@@ -1438,8 +1445,7 @@ for (const [list, bad] of [
       assert.equal(grandchildAlive, false, '背景孫行程在成員結束後還活著(沒有整組收掉)')
       assert.equal(existsSync(homes[0]), false, '隔離 HOME 沒刪掉')
     })
-    if (process.getuid?.() === 0) console.log('  沒量到(以 root 執行,唯讀權限擋不住刪檔):不補權限的刪法清不掉唯讀殘留 —— CI 以一般使用者跑時照驗')
-    else check('對照組:不補權限的刪法清不掉唯讀殘留 → 這一支記 FAIL 並寫「隔離 HOME 清不掉」,runner 不崩潰', () => {
+    check('對照組:不補權限的刪法清不掉唯讀殘留 → 這一支記 FAIL 並寫「隔離 HOME 清不掉」,runner 不崩潰', () => {
       assert.equal(plain.status, 'FAIL')
       assert.match(plain.cleanupError ?? '', /隔離 HOME 清不掉/)
     })

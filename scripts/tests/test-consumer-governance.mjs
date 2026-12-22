@@ -8,11 +8,14 @@ import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
+import { withPermissionBits } from '../lib/permission-bits.mjs'
 import { compareUtf8Bytes } from '../lib/provider-lifecycle.mjs'
 import { compareVersions } from '../../packages/design-system/tools/changes/ledger.mjs'
 import { installProductThemeToolchain, installShippedDsSources, installShippedTokenFiles, shippedDsSourceFilter } from '../lib/shipped-token-files.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
+// 雲端容器設了 NODE_PATH 指向全域套件(裡面有 typescript),「專案裡沒裝 typescript」那一格就造不出來:夾具只准從自己的 node_modules 解析
+delete process.env.NODE_PATH
 const PROPOSED_REPLAY_SHELL_FIXTURE = join(
   root,
   'scripts/test-fixtures/transitive-execution/consumer-governance-proposed-replay.sh',
@@ -780,15 +783,17 @@ suite: try {
   rmSync(join(mirror, '.claude/.cc-writes'), { recursive: true, force: true })
   console.log('✅ negative: runtime-state skip stays .claude-scoped, exact-name, directory-only, symlink-hostile')
 
-  if (typeof process.getuid !== 'function' || process.getuid() !== 0) {
+  {
     // Permission-denied traversal entries degrade to GOV-SANDBOX-001 WARNING, never a crash (WM F3).
+    // root 會略過權限位元,所以檢查程式一律在「權限位元擋得住」的行程裡跑(一般使用者原樣執行)
     const deniedDir = join(mirror, 'denied-fixture')
     mkdirSync(deniedDir, { recursive: true })
     writeFileSync(join(deniedDir, 'inner.txt'), 'x\n')
     chmodSync(deniedDir, 0o000)
     let denied
     try {
-      denied = spawnSync(process.execPath, ['--', checkScript, '--repo', mirror, '--json', '--hooks-off'], { cwd: root, encoding: 'utf8' })
+      const { command, args } = withPermissionBits(process.execPath, ['--', checkScript, '--repo', mirror, '--json', '--hooks-off'])
+      denied = spawnSync(command, args, { cwd: root, encoding: 'utf8' })
     } finally {
       chmodSync(deniedDir, 0o755)
     }
