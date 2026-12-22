@@ -22,7 +22,7 @@ import {
   contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir,
 } from '../../lib/defense-health.mjs'
 import {
-  alignmentRowLines, currentSessionFile, formatHookLoadLines, formatVersionProgressLines, hookLoadOf, hookLoadState, startLoadsHooks, versionProgress,
+  alignmentRowLines, currentSessionFile, formatHookLoadLines, formatVersionProgressLines, readReleaseCadence, hookLoadOf, hookLoadState, startLoadsHooks, versionProgress,
   ciJobCost, ciRedUnread, claudeProjectTranscriptDir, describeUnreadJobLists, formatCiCostLines, formatCiRedUnreadLines, formatHookLatencyLines, governanceCostFindings, governanceTimeText,
   hookLatencyReading, hookLatencySamplesFromText, jobListProblem, onlyAdvisoryRed, readCiRedUnread, readHookLatency, readJobPages,
   ciCostDelta, ciCostSnapshot, localVsCiSteps, readRunJobCost,
@@ -2336,7 +2336,7 @@ test('G-09 這一版走到哪(兩面):各段數量、卡在哪、最久三包、
   assert.deepEqual([progress.days, progress.open, progress.done, progress.etaDays], [5, 2, 10, 1])
   assert.deepEqual(progress.asked, { medianDays: 14.5, oldest: { id: `${NO}902`, on: '2026-12-01', days: 19 }, undated: 0 })
   assert.deepEqual([progress.slowest.map((x) => x.name), progress.untimed], [['a', 'b'], 1], '後一筆沒量到時間 → 沿用前一筆,不丟掉')
-  assert.deepEqual(progress.ci, { merges: 2, firstGreen: 1, waitHours: 1, cancelled: 0, unmeasured: 1 })
+  assert.deepEqual(progress.ci, { merges: 2, waitHours: 1, cancelled: 0, unmeasured: 1 })
   const cut = read({ ledger: { merges: [ledger.merges[0], { ...ledger.merges[1], ci: { rounds: null, firstReadback: 'failure', roundsRead: { state: 'cancelled' } } }] } })
   assert.deepEqual([cut.ci.cancelled, cut.ci.unmeasured, cut.stages.ci], [1, 0, 0], '被取消的單獨一欄,不混進量不到')
   // 對照:實作做完就往後一段;全結了 = 可以收尾
@@ -2347,6 +2347,42 @@ test('G-09 這一版走到哪(兩面):各段數量、卡在哪、最久三包、
   assert.match(formatVersionProgressLines(progress).join('\n'), new RegExp(`現在卡在等實作.*等使用者 1 項:${NO}902`))
   assert.match(formatVersionProgressLines(read({ releasedAt: null })).join('\n'), /第 量不到 天[\s\S]*還要約 量不到/)
   assert.match(formatVersionProgressLines(read({ backlogItems: null })).join('\n'), /走到哪:量不到/)
+})
+
+test('BL-313 交付節奏(兩面):兩版並排;取消不進分母;壓成一筆的不當成 1 個;讀不到標籤寫量不到、不當 0', () => {
+  const version = '0.1.0-beta.90'
+  const replies = {
+    'rev-list --count v0.1.0-beta.89..HEAD': '40', 'rev-list --count --no-merges v0.1.0-beta.89..HEAD': '30', 'log --format=%s v0.1.0-beta.89..HEAD': Array(40).fill('fix: 對齊').join('\n'),
+    'rev-list --count v0.1.0-beta.88..v0.1.0-beta.89': '1', 'rev-list --count --no-merges v0.1.0-beta.88..v0.1.0-beta.89': '1', 'log --format=%s v0.1.0-beta.88..v0.1.0-beta.89': '0.1.0-beta.89 (#12)',
+    'log -1 --format=%cI v0.1.0-beta.89': '2026-12-15T00:00:00Z', 'log -1 --format=%cI v0.1.0-beta.88': '2026-12-13T12:00:00Z', 'log -1 --format=%cI v0.1.0-beta.90': '2026-12-18T00:00:00Z',
+    'rev-list --count v0.1.0-beta.89..v0.1.0-beta.90': '2', 'rev-list --count --no-merges v0.1.0-beta.89..v0.1.0-beta.90': '2', 'log --format=%s v0.1.0-beta.89..v0.1.0-beta.90': 'a (#13)\nb',
+  }
+  const git = (args) => (args.join(' ') in replies ? { ok: true, stdout: `${replies[args.join(' ')]}\n` } : { ok: false })
+  const tags = (...names) => names.map((n) => ({ version: `0.1.0-beta.${n}` }))
+  const item = (id, kind, doneRef, date) => ({ id, kind, status: 'done', doneRef, source: [{ date }] })
+  const backlogItems = [item('u1', 'user-directed', version, '2026-12-10'), item('u2', 'user-decision', version, '2026-12-18'), item('e1', 'engineering', version, '2026-01-01'), item('u0', 'user-directed', '0.1.0-beta.89', '2026-12-14')]
+  const merge = (firstReadback, v = version) => ({ version: v, packages: [], ci: { firstReadback } })
+  const ledger = { merges: [merge('success'), merge('failure'), merge('failure'), merge('cancelled'), merge(null)] }
+  const read = (list) => versionProgress({ version, backlogItems, ledger, releasedAt: null, spans: readReleaseCadence({ git, tags: list, version }), now: new Date('2026-12-20T00:00:00Z') })
+  const { current, previous } = read(tags(88, 89)).cadence
+  assert.deepEqual([current.commits, current.noMerges, current.days, current.released, current.squashed], [40, 30, 5, false, false])
+  assert.deepEqual(current.firstRead, { green: 1, judged: 3, percent: 33, cancelled: 1, unread: 1 })
+  assert.deepEqual(current.lead, { items: 2, medianDays: 6, longest: { id: 'u1', days: 10 }, undated: 0 }, '工程項不算')
+  assert.deepEqual([previous.days, previous.squashed, previous.lead.medianDays], [1.5, true, 1])
+  const text = formatVersionProgressLines(read(tags(88, 89))).join('\n')
+  assert.match(text, /累積 commit 40 個\(扣掉合併 30\),上一版 0\.1\.0-beta\.89 比不了\(合進主線時壓成 1 筆\)/)
+  assert.match(text, /第一次讀回就綠 1 ÷ 3 = 33%,另取消 1,沒讀回 1,上一版 0\.1\.0-beta\.89 沒有紀錄/)
+  // 發布之後改用兩版標籤的時間差,天數不再跟著今天長
+  const after = read(tags(88, 89, 90)).cadence.current
+  assert.deepEqual([after.released, after.days, after.commits, after.squashed, after.lead.longest.days], [true, 3, 2, false, 8])
+  // 有標籤但 git 讀不到:量不到,不是 0
+  const broken = readReleaseCadence({ git: () => ({ ok: false }), tags: tags(88, 89), version }).current
+  assert.deepEqual([broken.commits, broken.noMerges, broken.since], [null, null, null])
+  assert.match(broken.reason, /git 讀不到/)
+  // 對照:沒有標籤(淺複製)
+  const none = read([])
+  assert.deepEqual([none.cadence.current.commits, none.cadence.current.days, none.cadence.previous], [null, null, null])
+  assert.match(formatVersionProgressLines(none).join('\n'), /累積 commit 量不到\(讀不到前一版的標籤[^)]*\),上一版 沒有紀錄;距前一版 量不到/)
 })
 
 test('G-05 沒載入 hook 要講出來(兩面):起點沒掛 = 沒載入;跑過結束前檢查 = 有載入;證據不足 = 量不到;舊筆只在四個條件都成立時推定', () => {
