@@ -12,7 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../check_story_determinism.sh"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../../../.." && pwd)"
 RUNNER="$REPO_ROOT/scripts/run-provider-hook.mjs"
-FIXTURE=$(mktemp -d)
+FIXTURE=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${FIXTURE:-}" ] && [ -d "$FIXTURE" ] || { echo "❌ mktemp -d failed(FIXTURE;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$FIXTURE"' EXIT
 PASS=0

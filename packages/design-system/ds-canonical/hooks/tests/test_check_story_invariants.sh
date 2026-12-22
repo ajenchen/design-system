@@ -32,7 +32,7 @@ PASS=0
 FAIL=0
 FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -49,7 +49,7 @@ run_hook() {
       --arg ev "$event" --arg tn "$tool" --arg fp "$file_path" \
       '{hook_event_name:$ev, tool_name:$tn, tool_input:{file_path:$fp, content:.}}')
   fi
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$TMP_DIR" GOVERNANCE_PROVIDER=codex \
     GOVERNANCE_READ_ONLY=1 bash "$HOOK" >"$STDOUT" 2>"$STDERR"
@@ -62,7 +62,7 @@ run_hook() {
 
 run_raw() {
   local payload="$1"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$TMP_DIR" GOVERNANCE_PROVIDER=codex \
     GOVERNANCE_READ_ONLY=1 bash "$HOOK" >"$STDOUT" 2>"$STDERR"
@@ -76,7 +76,7 @@ run_raw() {
 run_raw_trusted() {
   local payload="$1"
   CURRENT_EVENT="PreToolUse"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" \
     | GOVERNANCE_PROJECT_DIR="$TMP_DIR" GOVERNANCE_PROVIDER=codex \
@@ -94,7 +94,7 @@ run_raw_bounded() {
   local input_file="$TMP_DIR/bounded-hook-input.json"
   CURRENT_EVENT="PreToolUse"
   printf '%s' "$payload" > "$input_file"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   python3 - "$HOOK" "$input_file" "$STDOUT" "$STDERR" "$TMP_DIR" <<'PY'
 import os
@@ -1268,7 +1268,7 @@ TRAP_PAYLOAD=$(jq -cn \
     tool_name:"Write",
     tool_input:{file_path:$fp,content:"export const Disabled = {};"}
   }')
-STDOUT=$(mktemp); STDERR=$(mktemp)
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 (
   cd "$TMP_DIR" || exit 71

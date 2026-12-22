@@ -17,7 +17,7 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../check_audit_post_report_validator.sh"
-TMPDIR_TEST=$(mktemp -d)
+TMPDIR_TEST=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMPDIR_TEST:-}" ] && [ -d "$TMPDIR_TEST" ] || { echo "❌ mktemp -d failed(TMPDIR_TEST;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMPDIR_TEST"' EXIT
 mkdir -p "$TMPDIR_TEST/.claude/logs"
@@ -110,7 +110,7 @@ run_hook() {
   local payload
   payload=$(jq -n --arg fp "$file_path" --arg tn "$tool" \
     '{tool_name: $tn, tool_input: {file_path: $fp}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   export GOVERNANCE_PROJECT_DIR="$TMPDIR_TEST"
   export GOVERNANCE_CORPUS_ROOT="$TMPDIR_TEST/corpus"

@@ -11,7 +11,7 @@ PASS=0; FAIL=0; FAILED_TESTS=""
 
 run_hook() {
   local file_path="$1" content="$2" tool="${3:-Write}"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   jq -n --arg tool "$tool" --arg fp "$file_path" --arg c "$content" \
     '{tool_name:$tool, tool_input:{file_path:$fp, content:$c}}' \
@@ -52,7 +52,7 @@ expect_exit() {
 echo "=== D.1 premature abstraction ==="
 
 # Setup: temp components/ — create Button base so suffix matching can find it
-TMP_DS=$(mktemp -d)
+TMP_DS=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DS:-}" ] && [ -d "$TMP_DS" ] || { echo "❌ mktemp -d failed(TMP_DS;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 mkdir -p "$TMP_DS/packages/design-system/src/components/Button"
 echo "// existing base" > "$TMP_DS/packages/design-system/src/components/Button/button.tsx"
@@ -86,7 +86,7 @@ echo ""
 echo "=== D.2 internal namespace consistency ==="
 
 # Setup: temp dir with conflicting sibling stories
-TMP_NS=$(mktemp -d)
+TMP_NS=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_NS:-}" ] && [ -d "$TMP_NS" ] || { echo "❌ mktemp -d failed(TMP_NS;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 mkdir -p "$TMP_NS/SelectionControl"
 cat >"$TMP_NS/SelectionControl/sibling.stories.tsx" <<'EOF'
@@ -159,7 +159,7 @@ expect_exit "D.3.5b 豁免記號沒寫理由 → exit 2(兩行都指名)" 2 '3:c
 # 13-17(BL-760):只擋這次寫進去的行;既有的不擋;CI 靜態重播照舊整份輸出原訊息(基準指紋不變)
 run_hook_edit() {
   local file_path="$1" old="$2" new="$3"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   jq -n --arg fp "$file_path" --arg o "$old" --arg n "$new" \
     '{tool_name:"Edit", tool_input:{file_path:$fp, old_string:$o, new_string:$n, content:$n}}' \
@@ -169,7 +169,7 @@ run_hook_edit() {
   STDOUT_TEXT=$(cat "$STDOUT")
   STDERR_TEXT=$(cat "$STDERR"); rm -f "$STDOUT" "$STDERR"
 }
-D3_ROOT=$(mktemp -d)
+D3_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${D3_ROOT:-}" ] && [ -d "$D3_ROOT" ] || { echo "❌ mktemp -d failed(D3_ROOT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 D3_DIR="$D3_ROOT/packages/design-system/src/components/Coach"
 mkdir -p "$D3_DIR"
@@ -195,7 +195,7 @@ run_hook "$D3_FILE" "$(cat "$D3_FILE")" Write
 unset GOVERNANCE_STATIC_REPLAY
 expect_context "D.3.11 CI 靜態重播(GOVERNANCE_STATIC_REPLAY=1)→ 照舊整份輸出原訊息(基準指紋不變)" "primitive color var WARN"
 # 對照組(M32):複本把「寫入前已有的行」清空 → D.3.6 改擋
-D3_MUT_DIR=$(mktemp -d)
+D3_MUT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${D3_MUT_DIR:-}" ] && [ -d "$D3_MUT_DIR" ] || { echo "❌ mktemp -d failed(D3_MUT_DIR)" >&2; exit 1; }
 cp "$HOOK" "$D3_MUT_DIR/check_naming_and_abstraction.sh"
 cp "$SCRIPT_DIR/../_log-fire.sh" "$D3_MUT_DIR/" 2>/dev/null || true

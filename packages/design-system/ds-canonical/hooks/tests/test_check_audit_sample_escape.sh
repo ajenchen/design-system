@@ -22,7 +22,7 @@ run_hook() {
   local payload
   payload=$(jq -n --arg tn "$tool" --arg p "$(with_budget "$tool" "$prompt")" \
     '{tool_name: $tn, tool_input: {prompt: $p}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -102,7 +102,7 @@ expect_pass_silent "7. @audit-sample-allow escape → silent"
 # 2026-12-20 起四項都擋:代理數與牆鐘(BL-606)、花費與治理佔比(BL-760;改前同 session 第一次只提醒,並在 runtime 記「已寫 / 已提醒」)。
 # 提醒與記號一起拿掉,所以本段兩面:寫齊 → 放行、stdout 空;缺任一項 → 擋並指名缺哪項;並鎖「不再寫任何 runtime 狀態」。
 # GOVERNANCE_READ_ONLY=0 照樣明寫(run-all.sh export 1;舊版靠它才寫得了記號):證明一般 session 也不寫。
-BUDGET_TMP=$(mktemp -d)
+BUDGET_TMP=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${BUDGET_TMP:-}" ] && [ -d "$BUDGET_TMP" ] || { echo "❌ mktemp -d failed(BUDGET_TMP;TMPDIR=${TMPDIR:-unset})" >&2; exit 1; }
 BUDGET_TMP="$(cd "$BUDGET_TMP" && pwd -P)"
 trap 'rm -rf "$BUDGET_TMP"' EXIT

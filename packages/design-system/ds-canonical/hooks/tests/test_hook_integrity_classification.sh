@@ -8,7 +8,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK_DIR="$SCRIPT_DIR/.."
 REPO_ROOT=$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)
-TMP_ROOT=$(mktemp -d)
+TMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_ROOT:-}" ] && [ -d "$TMP_ROOT" ] || { echo "❌ mktemp -d failed(TMP_ROOT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_ROOT"' EXIT
 
@@ -19,8 +19,8 @@ expect_integrity() {
   local name="$1" payload="$2"
   shift 2
   local stdout_file stderr_file rc stderr_text
-  stdout_file=$(mktemp)
-  stderr_file=$(mktemp)
+  stdout_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+  stderr_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | "$@" >"$stdout_file" 2>"$stderr_file"
   rc=$?
@@ -42,8 +42,8 @@ expect_silent() {
   local name="$1" payload="$2"
   shift 2
   local stdout_file stderr_file rc
-  stdout_file=$(mktemp)
-  stderr_file=$(mktemp)
+  stdout_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+  stderr_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | "$@" >"$stdout_file" 2>"$stderr_file"
   rc=$?

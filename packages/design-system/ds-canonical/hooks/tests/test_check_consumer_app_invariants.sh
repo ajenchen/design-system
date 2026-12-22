@@ -10,7 +10,7 @@ bash "$DIR/test_check_consumer_story_baseline.sh" < /dev/null || { echo "SUB-FAI
 bash "$DIR/test_check_consumer_ds_primitive_misuse.sh" < /dev/null || { echo "SUB-FAIL: test_check_consumer_ds_primitive_misuse.sh"; fail=1; }
 bash "$DIR/test_check_consumer_app_story_title.sh" < /dev/null || { echo "SUB-FAIL: test_check_consumer_app_story_title.sh"; fail=1; }
 
-FAULT_DIR=$(mktemp -d)
+FAULT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${FAULT_DIR:-}" ] && [ -d "$FAULT_DIR" ] || { echo "❌ mktemp -d failed(FAULT_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf -- "$FAULT_DIR"' EXIT
 # 2026-11-27 r72:hook 改成 source lib/_comment_mask.sh(缺 lib = GOVERNANCE_INTEGRITY exit 70,與 check_consumer_code_quality 同);

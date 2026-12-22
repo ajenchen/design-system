@@ -10,7 +10,7 @@
   "contractDigest": "sha256:9c5c7b7e5eed4712a0ed35b7de1616d08f103109716603eaeb1c0d6ae303e1d3",
   "files": [
     {
-      "hash": "sha256:79b6dea360c56116e401e22a82a6463009beac2875374093be82d4be1c5ad5e1",
+      "hash": "sha256:16e85db1b636be04b8578bad0d9a12edad42212ea18c906dc063fc94b659cea7",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60182,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:90a5e707672ec8860f3320b44c96522ab562a5a9713d6487d51e3dbc40aa0e8d",
+      "hash": "sha256:e19ba856f26a1c1ba9e629058a7f81026fbfa20b0cb6e4a39ef87bdb03948bd2",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 144916,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:80e07778ebf2136e5dea53c311eadca45bfd8dd43af0deeebf99c5d0d3cd047e",
+  "inputDigest": "sha256:6c2456f8671ad532fd0073f6cbdea9691a14da62b546fca410e164ef8f0cc4b1",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -582,7 +582,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:6d538284ddb6ba01a5d0d14ef0aa8ef3e81bd6cd599d8f6022543dbff82446ba",
+  "snapshotDigest": "sha256:90f14ec3aa22cb13f8f2b3b517c7b4f8e423ba5d6cc7491e522bb02ca351d9e1",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -718,7 +718,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 234,
-      "hash": "sha256:909f09701eaa8cf18d3762ba52d64000fc354da473555c37e2a7814d77fa8c42",
+      "hash": "sha256:b56e73a806bdd45f6fd3f55255a500de360493d05b57f9e789c83fcf77e26c79",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1395,12 +1395,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:76676faad6fc1e9c4d604dcc8395d6289849af85c839b29b7baf7b75eade110b",
+      "hash": "sha256:c72165a52d5b4bcc5452d60046dd3979835cd6457d3c414fb28d5df31f4d8b86",
       "id": "exact-canonical-hook-suite",
       "mode": "0755",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/hooks/tests/run-all.sh",
-      "size": 18349,
+      "size": 18409,
       "type": "file"
     },
     {
@@ -3692,7 +3692,7 @@
         "scripts/generated/"
       ],
       "files": 1031,
-      "hash": "sha256:1d1fffb3e2a3b38457e10cd4c8ef943a97e792df79009603c1923badfd825af9",
+      "hash": "sha256:31d5e63bc3c7213baa4f9862c0dc1ed4958ba21b0e221730bb1096d70ce502ec",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

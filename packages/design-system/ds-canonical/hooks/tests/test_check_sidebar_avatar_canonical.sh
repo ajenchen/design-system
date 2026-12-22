@@ -33,7 +33,7 @@ PASS=0
 FAIL=0
 FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 # mktemp 失敗會回空字串;空字串拿去 cd / git init 就落回目前目錄(run-all.sh 已經切到測試語料)。先驗再用。
 if [ -z "${TMP_DIR:-}" ] || [ ! -d "$TMP_DIR" ]; then
   echo "❌ mktemp -d failed(TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2

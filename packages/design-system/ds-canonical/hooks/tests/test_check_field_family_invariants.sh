@@ -39,7 +39,7 @@ run_hook() {
   local payload
   payload=$(jq -n --arg tool "$tool" --arg fp "$file_path" --arg c "$content" \
     '{hook_event_name:"PreToolUse", tool_name: $tool, tool_input: {file_path: $fp, content: $c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -50,7 +50,7 @@ run_hook() {
 
 run_raw() {
   local payload="$1"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -243,7 +243,7 @@ function F() { return (
 expect_exit "A.2.8 標記沒有理由 → BLOCK" 2 "$A2"
 
 # Edit:片段的前幾行不是檔頭 → 看磁碟原檔的前 5 行(要真的檔,所以這兩格用自己的專案根)
-A2_PROJECT=$(mktemp -d)
+A2_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${A2_PROJECT:-}" ] && [ -d "$A2_PROJECT" ] || { echo "❌ mktemp -d failed(A2_PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 mkdir -p "$A2_PROJECT/packages/design-system/src/components/Filter"
 A2_FILE="$A2_PROJECT/packages/design-system/src/components/Filter/filter.tsx"
@@ -251,7 +251,7 @@ run_edit_in_a2_project() {
   local fragment="$1" payload
   payload=$(jq -n --arg fp "$A2_FILE" --arg c "$fragment" \
     '{hook_event_name:"PreToolUse", tool_name:"Edit", tool_input:{file_path:$fp, old_string:"<FilterValuePicker />", new_string:$c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$A2_PROJECT" bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -592,7 +592,7 @@ fi
 # Edit / MultiEdit:觸發看片段,覆寫與豁免看寫完的整份檔(WP-15b 審查必修 2)。
 #   修正前只看片段:片段帶到原檔既有的 muted 那一行、覆寫寫在片段外 → 合規的檔被擋(textarea.tsx 等四個真檔都是)。
 #   要真的檔,所以這幾格用自己的專案根。
-A4_PROJECT=$(mktemp -d)
+A4_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${A4_PROJECT:-}" ] && [ -d "$A4_PROJECT" ] || { echo "❌ mktemp -d failed(A4_PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 mkdir -p "$A4_PROJECT/packages/design-system/src/components/Custom"
 A4_FILE="$A4_PROJECT/packages/design-system/src/components/Custom/custom.tsx"
@@ -601,7 +601,7 @@ run_in_a4_project() { # $1 = tool_name,$2 = tool_input(不含 file_path 的 JSON
   local payload
   payload=$(jq -n --arg tool "$1" --arg fp "$A4_FILE" --argjson ti "$2" \
     '{hook_event_name:"PreToolUse", tool_name:$tool, tool_input:({file_path:$fp} + $ti)}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$A4_PROJECT" bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
