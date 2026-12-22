@@ -8,7 +8,7 @@ ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null)" || {
   exit 1
 }
 ROOT="$(cd "$ROOT" && pwd -P)"
-FIXTURE=$(mktemp -d)
+FIXTURE=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 if [ -z "${FIXTURE:-}" ] || [ ! -d "$FIXTURE" ]; then
   echo "❌ mktemp -d failed(TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2
   exit 1

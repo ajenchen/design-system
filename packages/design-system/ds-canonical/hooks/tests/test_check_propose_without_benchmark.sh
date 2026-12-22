@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../check_propose_without_benchmark.sh"
 [ ! -f "$HOOK" ] && { echo "FATAL"; exit 1; }
 PASS=0; FAIL=0
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -36,7 +36,7 @@ if [ -z "$STDOUT" ]; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL: sh
 
 # Test 4:true-positive + transcript with < 2 WebFetch → inject
 echo "Test 4: true-positive + 0 fetch in transcript → inject"
-TMP_TR=$(mktemp)
+TMP_TR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 echo '{"message":{"role":"user","content":"hello"}}' > "$TMP_TR"
 run "建議.方案 sidebar collapse" "$TMP_TR"
 # 建議.方案 matches the tightened regex

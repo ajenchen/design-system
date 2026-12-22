@@ -19,7 +19,7 @@ import {
   withdrawnRelease,
 } from '../lib/consumer-control-plane-policy.mjs'
 import { skippedReleaseError } from '../refresh-fork-launchers.mjs'
-import { nextConsumerVersion as orchestratorNextConsumerVersion, withdrawnInstalledRelease } from '../tools/release-orchestrator.mjs'
+import { consumerOwnedUpgradeState, consumerOwnedUpgradeTarget, nextConsumerVersion as orchestratorNextConsumerVersion, withdrawnInstalledRelease } from '../tools/release-orchestrator.mjs'
 
 const lifecycle = (releaseVersion, boundPrevious) => ({ schemaVersion: 4, releaseVersion, immutableHead: { releaseVersion: boundPrevious } })
 
@@ -96,6 +96,22 @@ test('withdrawn release: a repository on 164 is told it cannot upgrade automatic
     assert.ok(compareReleaseVersions(item.previous, item.version) < 0, `${item.version} 綁回的 ${item.previous} 必須是較舊的版本`)
     assert.ok(item.stopsWith && item.reason, `${item.version} 要寫停在哪一句與理由`)
   }
+})
+
+test('BL-533 upcompat N1:consumer-owned 的派工目標(行為,不比原始碼字串)—— 手上是退出的版本帶 blocked,手上是前一版就跳過退出的那一版', () => {
+  const tags = ['v0.1.0-beta.166', 'v0.1.0-beta.165', 'v0.1.0-beta.164', 'v0.1.0-beta.163']
+  const asked = []
+  const targetFor = (installed, delivery = 'repository-dispatch-pr') => consumerOwnedUpgradeTarget({ repository: 'o/product', delivery }, { repository: 'o/ds', version: '0.1.0-beta.166', releaseCommitSha: 'c166' }, {
+    installedVersion: () => installed, releaseTags: () => tags, commitForTag: (repository, tag) => { asked.push(`${repository}@${tag}`); return `commit-of-${tag}` },
+  })
+  assert.deepEqual(targetFor('0.1.0-beta.163'), { version: '0.1.0-beta.165', commit: 'commit-of-v0.1.0-beta.165' }, '163 的下一版跳過退出的 164')
+  assert.deepEqual(asked, ['o/ds@v0.1.0-beta.165'], '中間版本的 commit 從設計系統 repo 的 tag 讀')
+  const blocked = targetFor('0.1.0-beta.164')
+  assert.equal(blocked.blocked, withdrawnRelease('0.1.0-beta.164'), '手上是 164 → 帶那筆登記')
+  assert.equal(consumerOwnedUpgradeState({ upgradeBlocked: blocked.blocked }), 'blocked', '帶了 blocked,現況就是接不上(不派工)')
+  assert.equal('blocked' in targetFor('0.1.0-beta.164', 'release-published-pr'), false, '對照:範本鏡像整份覆寫 → 不帶 blocked')
+  assert.deepEqual(targetFor('0.1.0-beta.165'), { version: '0.1.0-beta.166', commit: 'c166' }, '下一版就是這一版 → 用這一輪的發布 commit,不另讀 tag')
+  assert.deepEqual(targetFor(null), { version: '0.1.0-beta.166', commit: 'c166' }, '讀不到手上那一版 → 退回目前這一版')
 })
 
 test('release step 5: a consumer on a withdrawn release is not dispatched; the template mirror is (it overwrites, it does not upgrade)', () => {

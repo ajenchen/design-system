@@ -52,17 +52,24 @@ mkdirSync(resolve(SANDBOX, 'transcripts', 'proj'), { recursive: true })
 const {
   buildFiveStepStatus, consentCoversHead, loadReleaseWorkflow, previewUrls, PRODUCT_DIGEST_ALGORITHM,
   productContentDigest, productVisibleFilesChanged, PRODUCT_VISIBLE, readReleaseConsent,
-  consentReleaseLedger, recordConsentRelease, withdrawReleaseConsent, writeReleaseConsent,
+  consentReleaseLedger, recordConsentRelease, withdrawReleaseConsent, writeReleaseConsent: writeConsentReceipt,
   npmShippedPathMatcher, readVersionBump, releaseContentDigest,
-  writePendingReleaseConsent, readPendingReleaseConsent, consentedPreviewCommit, bindPendingReleaseConsent,
+  writePendingReleaseConsent: writePendingReceipt, readPendingReleaseConsent, consentedPreviewCommit, bindPendingReleaseConsent,
   applyBoundReleaseConsent, PENDING_CONSENT_FILE,
-  settleConsentCandidates, describeSettledConsent, consentProvenanceGate, CONSENT_CANDIDATE_DIR,
+  settleConsentCandidates: settleCandidates, describeSettledConsent, consentProvenanceGate, CONSENT_CANDIDATE_DIR,
+  consentSaidBeforeContent, gitOwnedPath,
 } = await import('../tools/release-orchestrator.mjs')
+// 「說話之後產品內容有沒有再變」(BL-698)看的是真的 commit 時間 —— 夾具的顏色不得取決於 HEAD 是哪天 commit 的,所以本檔一律注入「沒變」;
+// 判定本身在 15m 用注入的時間線驗
+const sameContent = () => null
+const writeReleaseConsent = (input) => writeConsentReceipt({ contentLookup: sameContent, ...input })
+const writePendingReleaseConsent = (input) => writePendingReceipt({ contentLookup: sameContent, ...input })
+const settleConsentCandidates = (input) => settleCandidates({ contentFor: sameContent, ...input })
 const { consentPromptProvenance, consentWithdrawnAfter, promptRecordOfTranscript } = await import('../lib/user-prompt-quotes.mjs')
 const { authorizationEvidence, promptRecordOrigin, userVoiceText } = await import('../../packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs')
 // hook 記的收據要對過對話紀錄(2026-12-18):以下沿用既有格子的 hook 落地,一律帶這一則的編號、注入「對過了、是 user 打的」
 const PROMPT_REF = { promptId: 'test-prompt-0001', sessionId: 'test-session-0001' }
-const userSaid = () => ({ status: 'user', reason: 'selftest:對話紀錄那一則是 user 打的' })
+const userSaid = () => ({ status: 'user', reason: 'selftest:對話紀錄那一則是 user 打的', at: new Date().toISOString() })
 // 帶編號的落地對到 user 那一則之後還要查「之後沒有再撤回」(取捨 4 同族):注入「對過了」的夾具沒有那一則的時間與紀錄,一併注入「之後沒有撤回」
 const noLaterWithdrawal = () => null
 // 0.1.0-beta.168 包 consentrel ⑤:手動落地也要對過對話紀錄(帶 prompt_id 或 session_id);夾具裡只為了「有一份同意」而落地的,一律帶這組(對到 user 打的那一則)
@@ -1360,8 +1367,8 @@ export const PaidStampProbe: Story = {
     assert.equal(userVoiceText({ type: 'user', promptSource: 'system', turnOrigin: 'scheduled', message: { role: 'user', content: CRON } }), '',
       '13a:userVoiceText(核准閘、原話核對、transcript 錨點共用)也不把排程提示當 user 的話')
 
-    // 13a' 兩份判斷同一張表(M17;合併成一份前的防漂移):hooks 讀 user 說了什麼走 bash 端 lib/_turn_boundary.sh,
-    //      其餘走 node 端 promptRecordOrigin / userVoiceText。同一批只差來源欄位的紀錄,兩邊認成「user 說的」必須是同一批。
+    // 13a' 來源欄位表只有一份(approval-evidence.mjs PROMPT_ORIGIN_RULES;BL-693,2026-12-22):bash 端 lib/_turn_boundary.sh 用 sed 取出同一份
+    //      JSON 交給 jq。這一格驗兩邊的「讀法」一致:同一批只差來源欄位的紀錄,兩邊認成「user 說的」必須是同一批;marks 的種類逐格釘住。
     {
       const shapes = {
         scheduled: SCHEDULED, scheduledNoMeta: { promptSource: 'system', turnOrigin: 'scheduled' }, wakeupOnly: { wakeupSource: 'schedule_wakeup' },
@@ -1384,13 +1391,29 @@ export const PaidStampProbe: Story = {
         .split('\n').map((text) => text.match(/parity-(\w+)/)?.[1]).filter(Boolean).sort()
       const nodeSaid = lines.filter((line) => userVoiceText(JSON.parse(line.json)) !== '').map((line) => line.name).sort()
       assert.deepEqual(bashSaid, nodeSaid, "13a':bash 端(_turn_boundary.sh)與 node 端(userVoiceText)認成 user 說的是同一批")
+      const marksScript = resolve(SANDBOX, 'turn-boundary-marks.sh')
+      writeFileSync(marksScript, 'source "$1"; governance_turn_marks "$2"\n')
+      const kinds = Object.fromEntries(execFileSync('bash', ['--', marksScript, turnBoundary, parityFile], { encoding: 'utf8' }).trim().split('\n')
+        .map((row) => row.split(' ')).map(([line, kind]) => [lines[Number(line) - 1].name, kind]))
+      // 排程叫醒 = wake(要自己推播;先前算 meta);壓縮摘要沿用被摘要那一回合的 turnOrigin,仍是 meta;sdk 仍開新回合
+      assert.deepEqual(kinds, { scheduled: 'wake', scheduledNoMeta: 'wake', wakeupOnly: 'wake', systemOnly: 'meta', hostSynthetic: 'meta', notification: 'wake', peer: 'wake',
+        compact: 'meta', visibleOnly: 'meta', unknownOrigin: 'meta', human: 'human', typed: 'human', sdk: 'human', unlabeled: 'human' }, "13a':回合切片的種類")
+      // 弄壞那張表(拿掉 turnOrigin / wakeupSource 判 wake 的兩列)→ 種類要跟著變:證明 bash 真的讀那張表,不是另有一份
+      const brokenLib = resolve(SANDBOX, 'broken-lib'); mkdirSync(brokenLib, { recursive: true })
+      writeFileSync(resolve(brokenLib, '_turn_boundary.sh'), readFileSync(turnBoundary, 'utf8'))
+      writeFileSync(resolve(brokenLib, 'approval-evidence.mjs'), readFileSync(resolve(dirname(turnBoundary), 'approval-evidence.mjs'), 'utf8')
+        .split('\n').filter((row) => !/^ {2}\{"field":"(?:turnOrigin","in"|wakeupSource")/.test(row)).join('\n'))
+      const brokenKinds = execFileSync('bash', ['--', marksScript, resolve(brokenLib, '_turn_boundary.sh'), parityFile], { encoding: 'utf8' })
+      assert.match(brokenKinds, /^2 meta$/m, "13a' 對照:表裡沒有那兩列 → 排程不再是 wake")
       assert.deepEqual(nodeSaid, ['human', 'typed', 'unlabeled'], "13a':量具拿得到資料 —— 兩邊都收這三種(沒有來源欄位 = 確認不了,核准閘照收、發版同意不收;turnOrigin sdk 2026-12-20 起兩邊都不收,BL-699),不是兩邊一起空")
     }
 
     // 13a''(BL-699,2026-12-20):核准閘(userVoiceText → authorizationEvidence)對 turnOrigin sdk 改判不收,與發版同意的「確認不了」一致。
     //      讀過的紀錄:本機 Codex 對話紀錄 200 份(~/.codex/sessions,2026-07 到 2026-10)role=user 595 筆,沒有一筆帶 turnOrigin / promptSource /
     //      origin.kind(= unlabeled,照收,不受影響);本機 Claude Desktop 的 user 打的字 = turnOrigin human + promptSource sdk(照收);
-    //      雲端 session 的對話紀錄本機讀不到(list_events 回 elevated_session_untrusted_device)—— 那一半沒量到。
+    //      雲端 session(2026-12-22 在雲端 session 裡量,只讀欄位):user 開場那一則 = turnOrigin human + promptSource sdk + origin.kind human、
+    //      entrypoint remote_mobile;AI 忙時送來的 3 則 = queued_command(commandMode prompt、origin.kind human、humanTurn true、prompt 是文字塊陣列),
+    //      沒有 turnOrigin / promptSource。兩種都不是 turnOrigin sdk → 照收。
     //      兩面:同一句「可以,Button 改成紅色」、同一個目標,只差來源欄位 —— human(桌面形狀)→ approved;sdk 合成紀錄 → blocked。
     {
       const target = 'packages/design-system/src/components/Button/button.tsx'
@@ -1401,6 +1424,18 @@ export const PaidStampProbe: Story = {
       }
       const human = decide('human', HUMAN)
       assert.equal(human.decision, 'approved', `13a'':桌面 app 的 user 原話(turnOrigin human + promptSource sdk)照收 —— ${human.reasonCode}`)
+      const cloud = decide('cloud', { promptSource: 'sdk', turnOrigin: 'human', origin: { kind: 'human' }, entrypoint: 'remote_mobile', userType: 'external' })
+      assert.equal(cloud.decision, 'approved', `13a'':雲端 session 的 user 原話(真實欄位形狀)照收 —— ${cloud.reasonCode}`)
+      const cloudQueuedFile = resolve(SANDBOX, 'bl699-cloud-queued.jsonl')
+      const cloudQueued = (origin) => {
+        writeFileSync(cloudQueuedFile, [
+          { type: 'user', promptSource: 'sdk', turnOrigin: 'human', origin: { kind: 'human' }, entrypoint: 'remote_mobile', message: { role: 'user', content: '先看一下 CI' } },
+          { type: 'attachment', entrypoint: 'remote_mobile', attachment: { type: 'queued_command', commandMode: 'prompt', humanTurn: true, ...origin, prompt: [{ type: 'text', text: '可以,Button 改成紅色' }] } },
+        ].map((row) => JSON.stringify(row)).join('\n') + '\n')
+        return authorizationEvidence(cloudQueuedFile, { target }).decision
+      }
+      assert.equal(cloudQueued({ origin: { kind: 'human' } }), 'approved', "13a'':雲端 AI 忙時 user 送來的訊息(queued_command)照收")
+      assert.equal(cloudQueued({ origin: { kind: 'peer' } }), 'blocked', "13a'' 對照:同一筆換成別的代理送的 → 不收")
       const sdk = decide('sdk', { promptSource: 'sdk', turnOrigin: 'sdk' })
       assert.equal(sdk.decision, 'blocked', `13a'':turnOrigin sdk 的合成紀錄不算 user 的話 → 核准閘不收(改前 approved)—— ${sdk.reasonCode}`)
       const unlabeled = decide('unlabeled', {})
@@ -1886,6 +1921,40 @@ export const PaidStampProbe: Story = {
     transcript(said('p-user-0015l4', '看過預覽了，可以改，發版', 60 * 1000))
     const realHook = asHook('看過預覽了，可以改，發版', { promptId: 'p-user-0015l4', sessionId: S15 })
     assert.deepEqual([realHook.source, realHook.promptProvenance?.status], ['hook-user-prompt', 'user'], '15l 對照:hook 正常路徑照記')
+
+    // 15m(BL-698)手動落地對到的那一則,說話之後產品內容又變了 → 不記,說出要 user 看過新預覽再說;說話之後沒變(預覽之後說的)→ 收。
+    //     判定用注入的時間線驗(old 9 點、new 11 點;內容指紋不同),不看真 repo 的 commit 時間
+    const OLD = 'a'.repeat(40); const NEW = 'b'.repeat(40)
+    const line = [{ sha: NEW, at: '2026-12-01T11:00:00Z' }, { sha: OLD, at: '2026-12-01T09:00:00Z' }]
+    const timeline = { digestFor: (at) => ({ [OLD]: 'digest-old', [NEW]: 'digest-new' })[at] ?? null,
+      commitAt: (_head, at) => line.find((one) => Date.parse(one.at) <= Date.parse(at))?.sha ?? null }
+    const landed = (source, over = {}) => ({ source, consentedHeadSha: NEW, recordedAt: '2026-12-01T12:00:00Z', ...over })
+    const judge = (receipt, at, deps = {}) => consentSaidBeforeContent(receipt, at, { ...timeline, ...deps })?.status ?? 'ok'
+    assert.equal(judge(landed('manual-agent'), '2026-12-01T10:00:00Z'), 'stale', '15m:舊話(說完之後內容又變)→ stale')
+    assert.equal(judge(landed('manual-agent'), '2026-12-01T11:30:00Z'), 'ok', '15m 對照:預覽內容最後一次變動之後說的 → 收')
+    assert.equal(judge(landed('manual-agent'), '2026-12-01T10:00:00Z', { digestFor: () => 'same' }), 'ok', '15m 對照:之後只有預覽看不見的改動(指紋沒變)→ 收')
+    assert.equal(judge(landed('manual-agent'), '2026-12-01T08:00:00Z'), 'unmeasured', '15m:說話當下這條線上沒有 commit → 量不到,不放行')
+    assert.equal(judge(landed('manual-agent'), ''), 'unmeasured', '15m:那一則沒有時間 → 量不到')
+    assert.equal(judge({ source: 'manual-agent', mainHeadSha: NEW, recordedAt: '2026-12-01T12:00:00Z' }, '2026-12-01T10:00:00Z'), 'stale', '15m:main 上的待綁定同一條')
+    assert.equal(judge(landed('hook-user-prompt', { recordedAt: '2026-12-01T10:05:00Z' }), '2026-12-01T10:00:00Z'), 'ok', '15m 對照:hook 當場記的(AI 忙時送來、5 分鐘內記下)不套')
+    assert.equal(judge(landed('hook-user-prompt'), '2026-12-01T10:00:00Z'), 'stale', '15m:冒稱 hook 出處、拿兩小時前那句 → 照套(BL-466 同族)')
+    clean()
+    transcript(said('p-user-0015m1', '發版', 10 * 60 * 1000), tool('p-user-0015m1', 60 * 1000))
+    const changedAfter = () => ({ status: 'stale', reason: '之後產品內容又變了,要 user 看過新的預覽之後再說「發版」' })
+    for (const reference of [{ sessionId: S15 }, { promptId: 'p-user-0015m1', sessionId: S15 }]) {
+      assert.throws(() => manual('發版', reference, { contentLookup: changedAfter }), /RELEASE_CONSENT_STALE.*看過新的預覽/, '15m:兩種編號帶法都不記,並說出要做什麼')
+      assert.equal(existsSync(CURRENT) || existsSync(CANDIDATES15), false, '15m:不寫收據也不寫暫存')
+      assert.equal(typeof manual('發版', reference).promptProvenance?.at, 'string', '15m 對照:說話之後沒變 → 照記,收據留下那一則的時間')
+      clean()
+    }
+
+    // 15n(BL-765)git worktree 的 .git 是一個檔:收據路徑換成它指的 git 目錄;一般 clone 照舊
+    const tree = resolve(SANDBOX, 'worktree-15n'); const plain = resolve(SANDBOX, 'clone-15n')
+    mkdirSync(tree, { recursive: true }); mkdirSync(resolve(plain, '.git'), { recursive: true })
+    writeFileSync(resolve(tree, '.git'), 'gitdir: ../main-15n/.git/worktrees/one\n')
+    assert.equal(gitOwnedPath(tree, '.git/governance-runtime/release-consent'), resolve(SANDBOX, 'main-15n/.git/worktrees/one/governance-runtime/release-consent'), '15n:worktree')
+    assert.equal(gitOwnedPath(plain, '.git/governance-runtime/release-consent'), resolve(plain, '.git/governance-runtime/release-consent'), '15n 對照:一般 clone')
+    assert.equal(gitOwnedPath(tree, 'elsewhere/x'), resolve(tree, 'elsewhere/x'), '15n:不在 .git 底下的路徑不動')
 
     // 15i(協調者追加 2)舊位置的收據(branch__<分支>.json / <headSha>.json)沒對過 → 訊息照實說「不會再被核對、不算數」,不說 release:auto 會去對
     clean()

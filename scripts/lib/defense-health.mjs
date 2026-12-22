@@ -68,7 +68,8 @@
 // BL-706:同一份對話紀錄記了好幾筆的讀數只算一次(countLedgerReadings);判不出是哪一份紀錄的帶值讀數記量不到,不當成 0
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由 `scripts/tools/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0」 sha:510710efeb16
 // @implements-reviewed 2026-12-16: 合回 hooks 後 gate-reachability「改到的句子要有著落」逐句交代:「檢查的帳」第二條整句算改到(過半那一項加「這一版不滿 10 次就往前逐版加總到滿 10 次再判」),第三條加 retiredIn 一句。本檔真的在量的補宣告:checkLedger 的三種發現(stop-reword / zero-true-block / governance-share)進 findings,defenseMergeStop 對沒有未結待辦點名的發現一律停;governance-share 量的就是「其餘」= 不是 user 點名的治理那一份的佔比;stopChecks 有 retiredIn 的那一支在 pooledStopReadings 與連續零真擋兩處都跳過、不再點名。「在 `stopChecks` 記 `retiredIn`」是放寬或移除時 AI 要寫的欄位,沒寫的照判回覆文字算(fail-closed),沒有閘量有沒有寫,登 textOnlyRules
-// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」 sha:3a69dde4e80f
+// @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`」 sha:a605cdb47e58
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」 sha:cb2492b9eccb
 // @implements-reviewed 2026-12-16: 合回 quotes(v19)後「合回點」每版目標覆蓋核對那一句改成「從同檔 goals[] 的全部目標句往下重拆」並加包 × 目標表,整句算改到。本檔真的在量的只有核對模型:goalReviewRun 從合回點紀錄裡包名 goal-review 那一包讀出對話紀錄的模型,不等於 reviewerModel → goal-review/model-<版號> 發現(合併前停)。沒參與這一版規劃、推最後一輪前派、怎麼重拆與三題的內容本檔量不到(review.answers 有 A / B / C 三欄只是 goal-coverage.schema.json 的形狀),登 textOnlyRules
 // @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」那句沒變;alignmentReadings 讀合回點帳本 alignments 的 conflicts 只印「同目標不同項 N 個」讀數、不出發現,帳本形狀沒變,判定不用改
 // @implements-reviewed 2026-12-19: 合回點第一句改成「與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工)」(v22,BL-716:合回點本機另跑全庫靜態檢查,由 ci-steps-for-changes.mjs 與 check-placement.mjs 宣告);本檔量的目標覆蓋核對紀錄與 reviewerModel 那一句字沒變,判定不用改
@@ -76,6 +77,7 @@
 // @implements-reviewed 2026-12-19: 住處 v23 規格核對必修 2(0.1.0-beta.168 wp21)「合回點」第一句括號裡改成「便宜的門檻與總量上限同」;本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
 // @implements-reviewed 2026-12-20: 住處「v24(2026-12-20)」只改「合回點」每版目標覆蓋核對那一句(拿掉「現行指定見 `governance/backlog/goal-coverage.json` 的 `reviewerModel`」,改「由沒參與這一版規劃的模型做(不指定是哪一個)」、「從同檔 goals[]」改「從 `governance/backlog/goal-coverage.json` goals[]」,BL-753 ①);本檔拿掉核對模型比對(goal-review/model-<版號>),宣告改指「沒有這一版的紀錄」那一句;核對跑過的證據(帳本有 goal-review 那一包)照舊,配對測試 test-defense-health.mjs「核對跑過的證據」
 // @implements-reviewed 2026-12-20: 住處「v25(2026-12-20)」(0.1.0-beta.168 goal 包,BL-719)只在「合回點」每版目標覆蓋核對那一段把「沒有這一版的紀錄 → `release:auto` 合併前停」改成「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」,版本紀錄加 v25 一列(證據 governance/planning/2026-12-19-work-process-evidence-bl719.md);本檔就是那一句的判定(readGoalReviewBase / goalReviewVerdicts / goalGapHandover,鍵見檔頭「每版目標覆蓋核對綁最終 head」,整段點名不能放行),宣告改引新的整句;「核對在最後一包合回後做」量的是基準有沒有包含最後一包(stale-<版號>),量不到核對者真的在最終 head 重拆(檔頭三問 (3)(a))
+// @implements-reviewed 2026-12-22: 住處「v28(2026-12-22)」「合回點」只在每版目標覆蓋核對那一句加「用 `GOVERNANCE_FULL_OUTPUT=1 npm run release:status` 讀完整輸出」(BL-523 (3));本檔宣告實作的那幾句字沒變、意思沒變,判定不用改
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -1700,7 +1702,7 @@ export function formatDefenseHealthLines(health) {
   lines.push(...formatCheckLedgerLines(health?.checkLedger, health))
   lines.push(...formatAdapterFailureLines(health?.adapterFailures), ...formatConsumerReportLines(health?.consumerReports), ...formatUserFollowupLines(health?.userFollowups))
   lines.push(...formatContextCostLines(health?.contextCost), ...formatMainFolderLagLines(health?.mainFolderLag))
-  lines.push(...formatCiCostLines(health?.ciCost), ...formatVerdictLines(health?.verdicts), ...formatHookLatencyLines(health?.hookLatency), ...formatCiRedUnreadLines(health?.ciRedUnread))
+  lines.push(...formatCiCostLines(health?.ciCost), ...formatVerdictLines(health?.verdicts), ...formatHookLatencyLines(health?.hookLatency), ...formatHookDebtLines(health?.hookDebt), ...formatHandinLines(health?.handins), ...formatCiRedUnreadLines(health?.ciRedUnread))
   const findings = Array.isArray(health?.findings) ? health.findings : null
   if (!findings) lines.push('   🚫 發現清單:沒有讀回 —— release:auto 不合併(證明不了每一項發現都有人點名)')
   else {
@@ -1855,7 +1857,7 @@ function readOverlap({ historyError, history, scheduleFiles, ciWorkflowFile, rea
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readHookRegistrations = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/hooks/registrations.json'), 'utf8')), readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readConsumerLedger = () => readConsumerLedgerAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, readHookLatencyReading = null, readVerdicts = () => JSON.parse(readFileSync(join(REPO_ROOT, DEFENSE_VERDICTS_FILE), 'utf8')), componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), readGoalDeferralCorpus = () => readDeferralCorpus(REPO_ROOT), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readHookRegistrations = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/hooks/registrations.json'), 'utf8')), readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readConsumerLedger = () => readConsumerLedgerAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, readHookLatencyReading = null, readHookDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, HOOK_REPLAY_BASELINE_FILE), 'utf8')), readHandins = null, readVerdicts = () => JSON.parse(readFileSync(join(REPO_ROOT, DEFENSE_VERDICTS_FILE), 'utf8')), componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), readGoalDeferralCorpus = () => readDeferralCorpus(REPO_ROOT), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -2071,6 +2073,10 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   }
   // BL-526 ②:hook 延遲(本機對話紀錄;注入才讀 —— release-orchestrator 注入,單元測試不碰本機紀錄)
   if (readHookLatencyReading) { try { health.hookLatency = readHookLatencyReading() } catch (error) { health.hookLatency = { ok: false, reason: error instanceof Error ? error.message : String(error) } } }
+  // BL-497 (1):寫入當下不再唸的既有違規,每支 hook 還剩幾筆(只印不擋)
+  try { health.hookDebt = hookDebtCounts(readHookDebt()) } catch (error) { health.hookDebt = { ok: false, reason: error instanceof Error ? error.message : String(error) } }
+  // BL-744:交件了沒派規格核對的包(注入才讀:交件夾不進版控,只在協調者那台機器上)
+  if (readHandins) { try { health.handins = handinsAwaitingReview({ folders: readHandins(), ledger, version }) } catch (error) { health.handins = { ok: false, reason: error instanceof Error ? error.message : String(error) } } }
   // BL-538:這條分支最新一次推送的 CI 有沒有人讀到終局
   let gatingNames = null
   try { gatingNames = expectedCiJobNames(readWorkflowDoc(ciWorkflowFile) ?? null).gating ?? null } catch { gatingNames = null }
@@ -3177,6 +3183,62 @@ export function formatHookLatencyLines(reading) {
  *   read-back(合回點紀錄記了那一輪)/ red-unread(列出、指名 job;localAhead = 本機 HEAD 已不是那個 commit,一併講)。
  * 點名鍵 = defense-health/ci-red-unread/<run id>:讀過、決定先不修的,在處理它的未結待辦 evidence 寫這一條 —— 那就是讀回紀錄。
  */
+
+/** CI 靜態重播的既有違規名單(hook-ci-replay-invariant.mjs 的基準;cells 的鍵 = `hook\t事件\t檔`)。 */
+export const HOOK_REPLAY_BASELINE_FILE = 'scripts/data/hook-ci-replay-baseline.json'
+/** 名單依 hook 分組數筆數(多到少)。名單形狀不對 = 量不到,不當成 0。 */
+export function hookDebtCounts(baseline) {
+  const cells = baseline?.cells
+  if (!cells || typeof cells !== 'object' || Array.isArray(cells)) return { ok: false, reason: `${HOOK_REPLAY_BASELINE_FILE} 沒有 cells` }
+  const counts = new Map()
+  for (const key of Object.keys(cells)) counts.set(key.split('\t')[0], (counts.get(key.split('\t')[0]) ?? 0) + 1)
+  return { ok: true, total: Object.keys(cells).length, hooks: [...counts].map(([hook, count]) => ({ hook, count })).sort((a, b) => b.count - a.count || a.hook.localeCompare(b.hook)) }
+}
+export function formatHookDebtLines(debt) {
+  if (!debt) return []
+  if (!debt.ok) return [`   ⚠️ hook 既有違規:量不到(${debt.reason})`]
+  if (!debt.total) return ['   ⓘ hook 既有違規:0 筆']
+  return [`   ⓘ hook 既有違規(寫入當下不唸、CI 只擋新的;${HOOK_REPLAY_BASELINE_FILE}):${debt.total} 筆 —— ${debt.hooks.map((item) => `${item.hook} ${item.count}`).join('、')}`]
+}
+
+/**
+ * 已交件、沒派規格核對的包(BL-744;work-process.md「每一包」第 2 點每包都要核對)。交件夾 = `tmp/merge<版>/<包>/`(不進版控):
+ * 有草稿 `*.json`(manifest 不算)與交件報告 `*handin*.md` = 已交件;有 `*review*` = 核對過或正在核對;這一版合回點帳本已有這一包 = 已合回,不列。
+ * 交件時間 = 草稿與交件報告最後改動的那一刻(檔案時間,不是誰說的)。folders 讀不到 → 呼叫端丟錯 = 量不到。
+ */
+export function handinsAwaitingReview({ folders, ledger = null, version = null }) {
+  const merged = new Set((ledger?.merges ?? []).filter((merge) => !version || merge.version === version).flatMap((merge) => (merge.packages ?? []).map((item) => item.name)))
+  const waiting = []
+  for (const { name, files } of folders) {
+    const drafts = files.filter((file) => file.name.endsWith('.json') && file.name !== 'manifest.json' && !/review/i.test(file.name))
+    const reports = files.filter((file) => /handin[^/]*\.md$/i.test(file.name))
+    if (!drafts.length || !reports.length || merged.has(name) || files.some((file) => /review/i.test(file.name))) continue
+    waiting.push({ name, handedInAt: new Date(Math.max(...[...drafts, ...reports].map((file) => file.mtimeMs))).toISOString() })
+  }
+  return { ok: true, waiting: waiting.sort((a, b) => a.handedInAt.localeCompare(b.handedInAt)) }
+}
+/** 每個工作樹的 tmp/merge<版>/<包>/ 底下有哪些檔(只看一層;沒有 tmp/merge* = 空清單)。 */
+export function readHandinFolders(roots) {
+  const folders = []
+  for (const root of roots) {
+    const tmp = join(root, 'tmp')
+    for (const batch of existsSync(tmp) ? readdirSync(tmp, { withFileTypes: true }) : []) {
+      if (!batch.isDirectory() || !/^merge[0-9]+$/.test(batch.name)) continue
+      for (const pack of readdirSync(join(tmp, batch.name), { withFileTypes: true })) {
+        if (!pack.isDirectory()) continue
+        const folder = join(tmp, batch.name, pack.name)
+        folders.push({ name: pack.name, files: readdirSync(folder, { withFileTypes: true }).filter((file) => file.isFile()).map((file) => ({ name: file.name, mtimeMs: statSync(join(folder, file.name)).mtimeMs })) })
+      }
+    }
+  }
+  return folders
+}
+export function formatHandinLines(handins) {
+  if (!handins) return []
+  if (!handins.ok) return [`   ⚠️ 已交件沒派規格核對:量不到(${handins.reason})`]
+  if (!handins.waiting.length) return []
+  return [`   🔔 已交件、還沒派規格核對的包 ${handins.waiting.length} 個(work-process.md「每一包」第 2 點;交件夾 tmp/merge<版>/<包>/):${handins.waiting.map((item) => `${item.name}(${item.handedInAt} 交件)`).join('、')}`]
+}
 
 /**
  * 紅的 job 是不是全在必過那一組以外(純函式;0.1.0-beta.167 合回點)。必過那一組 = expectedCiJobNames 的 gating,與合併前全套判定

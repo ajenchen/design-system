@@ -23,6 +23,7 @@ import {
   FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth, goalsHealth, alignmentReadings, readGoalReviewBase, goalReviewVerdicts, goalGapHandover,
   checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS, GOAL_REVIEW_PACKAGE, countLedgerReadings, versionStops, versionSkills,
   CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
+  formatHandinLines, formatHookDebtLines, handinsAwaitingReview, HOOK_REPLAY_BASELINE_FILE, hookDebtCounts, readHandinFolders,
   contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir,
 } from '../../lib/defense-health.mjs'
 import {
@@ -2320,6 +2321,37 @@ test('規則出處欠債每版進度:沒達到 → 只印「落後」、不進�
   assert.deepEqual(defenseFindings(fullHealth({ implementsDueQuota: null }), items), [], '讀不到 → 不是發現')
   assert.equal(stopOf(fullHealth({ implementsDueQuota: null }), []).stop, false, '讀不到 → 不停')
   assert.match(progressLine(null), /^ {3}⚠️ 規則出處欠債每版進度:量不到\([^)]*只印不擋\)$/)
+})
+
+test('BL-497 (1) hookDebtCounts:既有違規依 hook 分組;多一筆 cell → 那一支 +1;名單形狀不對 = 量不到,不當成 0', () => {
+  const cells = { 'a.sh\tPreToolUse\tx.tsx': ['1'], 'b.sh\tPostToolUse\tx.tsx': ['1'], 'b.sh\tPostToolUse\ty.tsx': ['1'] }
+  const before = hookDebtCounts({ cells })
+  assert.deepEqual(before, { ok: true, total: 3, hooks: [{ hook: 'b.sh', count: 2 }, { hook: 'a.sh', count: 1 }] })
+  const after = hookDebtCounts({ cells: { ...cells, 'a.sh\tPreToolUse\tz.tsx': ['1'] } })
+  assert.equal(after.hooks.find((item) => item.hook === 'a.sh').count, 2, '造一筆 cell → 該支 +1')
+  assert.equal(after.hooks.find((item) => item.hook === 'b.sh').count, 2, '別支不動')
+  assert.match(formatHookDebtLines(before).join('\n'), /3 筆 —— b\.sh 2、a\.sh 1/)
+  assert.match(formatHookDebtLines(hookDebtCounts({})).join('\n'), /量不到/)
+  const real = hookDebtCounts(JSON.parse(readFileSync(HOOK_REPLAY_BASELINE_FILE, 'utf8')))
+  assert.equal(real.total, JSON.parse(readFileSync(HOOK_REPLAY_BASELINE_FILE, 'utf8')).cellCount, '真的名單讀得到,總數 = 名單自己寫的 cellCount')
+})
+
+test('BL-744 handinsAwaitingReview:有草稿 + 交件報告、沒有核對報告 → 列出並附交件時間;有核對報告 / 已合回 / 還沒交件 → 不列', () => {
+  const root = mkdtempSync(join(tmpdir(), 'handin-'))
+  try {
+    const put = (path) => { mkdirSync(join(root, 'tmp', path, '..'), { recursive: true }); writeFileSync(join(root, 'tmp', path), '{}') }
+    for (const path of ['merge168/waiting/waiting.json', 'merge168/waiting/waiting-handin-report.md', 'merge168/reviewed/reviewed.json', 'merge168/reviewed/handin.md', 'merge168/reviewed/reviewed-review.md',
+      'merge168/merged/merged.json', 'merge168/merged/handin.md', 'merge168/working/working.json', 'merge168/split/manifest.json', 'merge168/split/handin.md', 'other/x/x.json', 'other/x/handin.md']) put(path)
+    const folders = readHandinFolders([root, join(root, 'no-tmp')])
+    const ledger = { merges: [{ version: '1', packages: [{ name: 'merged' }] }] }
+    const out = handinsAwaitingReview({ folders, ledger, version: '1' })
+    assert.deepEqual(out.waiting.map((item) => item.name), ['waiting'])
+    assert.equal(out.waiting[0].handedInAt, new Date(Math.max(statSync(join(root, 'tmp/merge168/waiting/waiting.json')).mtimeMs, statSync(join(root, 'tmp/merge168/waiting/waiting-handin-report.md')).mtimeMs)).toISOString())
+    assert.match(formatHandinLines(out).join('\n'), /1 個.*waiting\(.+ 交件\)/)
+    assert.deepEqual(handinsAwaitingReview({ folders, ledger: { merges: [{ version: '0', packages: [{ name: 'merged' }] }] }, version: '1' }).waiting.map((item) => item.name).sort(), ['merged', 'waiting'], '上一版同名的包不算已合回')
+    assert.deepEqual(formatHandinLines({ ok: true, waiting: [] }), [], '沒有就不出聲')
+    assert.match(formatHandinLines({ ok: false, reason: 'x' }).join(''), /量不到/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
 test('BL-501 寫入前 hook 擋下帳:同一份紀錄記兩次只算一次;只回文字 / 過半重送要點名;零紀錄的動作守門不得當退場理由;讀不到 = 量不到', () => {

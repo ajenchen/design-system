@@ -601,6 +601,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Evidence for work-process.md v27: the per-state comparison receipt required by 每一包 point 1 does not apply to a new component, because the base commit has nothing to compare. Records the package that was blocked (BL-008, range 09287723b..08b3ef4fc), the property the receipt protects, how a rename is told apart from a new component, the two-sided selftest controls, and the opening-files byte count. Also holds the v23 row moved out of the version table. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-22-work-process-evidence-v28.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v28: the DS-repo-only scope of the state-compare receipt moves to the start of the sentence (BL-676); the per-version goal-coverage review reads GOVERNANCE_FULL_OUTPUT=1 output (BL-523 (3)); the hand-in folder layout that release:status reads to list packages handed in without a spec check (BL-744). Records where each problem was observed and the before/after output counts. Reference only; the rule lives in work-process.md."
     }
   ]
 }

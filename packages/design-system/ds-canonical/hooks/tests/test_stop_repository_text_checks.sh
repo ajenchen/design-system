@@ -8,7 +8,7 @@ set -u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../stop_repository_text_checks.sh"
 ORIGINAL_PATH="$PATH"
-TMP_ROOT=$(mktemp -d)
+TMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "$TMP_ROOT" ] && [ -d "$TMP_ROOT" ] || { echo "FATAL: mktemp failed"; exit 1; }
 trap 'rm -rf "$TMP_ROOT"' EXIT HUP INT TERM
 mkdir -p "$TMP_ROOT/bin" "$TMP_ROOT/project/scripts"
@@ -42,7 +42,7 @@ fail() { printf '  FAIL  %s\n' "$1"; FAIL=$((FAIL+1)); }
 
 run_hook() {
   local cq="$1" rules="$2"
-  STDOUT_FILE=$(mktemp); STDERR_FILE=$(mktemp)
+  STDOUT_FILE=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR_FILE=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '{"hook_event_name":"Stop","last_assistant_message":"fixture"}\n' \
     | PATH="$TMP_ROOT/bin:$ORIGINAL_PATH" FAKE_CQ_MODE="$cq" FAKE_RULES_MODE="$rules" \

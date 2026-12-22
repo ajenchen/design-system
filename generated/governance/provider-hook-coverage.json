@@ -6,7 +6,7 @@
     "canonicalHookRegistry": "packages/design-system/ds-canonical/hooks/registrations.json",
     "providerRegistry": "packages/governance/canonical/providers.json",
     "inputSha256": {
-      "hookRegistrations": "sha256:668a8dd15de446885fc0b4284ded3afe0fe0372840a359ce185df92e8afa962c",
+      "hookRegistrations": "sha256:624d43a4f511c55bc631d4cc7ac2aa943b7affc040e23ccd377407b9410fdcc6",
       "providerRegistry": "sha256:9c7fc48daf138213604e6fea0ec7373b5aa48f3361b4c83da18149abf02c3b8d",
       "coverageSchema": "sha256:747d9f8c642af560d0f55b1d005ebaac88db4620221fb1cf9df4440fa85b3c34"
     }
@@ -92,7 +92,7 @@
         },
         {
           "event": "PreToolUse",
-          "canonicalMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create",
+          "canonicalMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create|SendUserFile",
           "hook": "check_review_page_publish.sh",
           "kind": "hook",
           "runtime": "bash",
@@ -101,7 +101,7 @@
           "transcriptRequirement": "none",
           "requirements": [],
           "nativeEvent": "PreToolUse",
-          "projectedMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|^mcp__.+__batch$|mcp__claude_ai_Claude_Docs__update|^mcp__.+__update$|mcp__claude_ai_Claude_Docs__create|^mcp__.+__create$",
+          "projectedMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|^mcp__.+__batch$|mcp__claude_ai_Claude_Docs__update|^mcp__.+__update$|mcp__claude_ai_Claude_Docs__create|^mcp__.+__create$|SendUserFile",
           "nativeCoverage": "projected",
           "certificationImpact": "runtime-certification-required"
         },
@@ -936,7 +936,7 @@
         },
         {
           "event": "PreToolUse",
-          "canonicalMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create",
+          "canonicalMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create|SendUserFile",
           "hook": "check_review_page_publish.sh",
           "kind": "hook",
           "runtime": "bash",
@@ -945,7 +945,7 @@
           "transcriptRequirement": "none",
           "requirements": [],
           "nativeEvent": "PreToolUse",
-          "projectedMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create",
+          "projectedMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create|SendUserFile",
           "nativeCoverage": "projected",
           "certificationImpact": "runtime-certification-required"
         },
@@ -1845,7 +1845,7 @@
         },
         {
           "event": "PreToolUse",
-          "canonicalMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create",
+          "canonicalMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create|SendUserFile",
           "hook": "check_review_page_publish.sh",
           "kind": "hook",
           "runtime": "bash",

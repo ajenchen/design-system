@@ -25,19 +25,20 @@
     "entries": [
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-        "sha256": "72e87430cfe9a707de75e2aa8de5bb2f80003ba57bd4267051451230a99d06bc",
+        "sha256": "02edabd6ee8ec48506f5422a3c1cd9cfe2f221cc2f7cdaa8a0817a77401fb5ab",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/lib/_turn_boundary.sh",
           "packages/design-system/ds-canonical/hooks/record_release_consent.sh",
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
+          "packages/design-system/ds-canonical/hooks/tests/test_check_propose_discipline.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh"
         ]
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/ask-route.mjs",
-        "sha256": "18fbe0658713a3f95f424ecd96d5970104425dd1ca5b1da5a46e1633a394ec7b",
+        "sha256": "ebec3756a68a2c89b0504f878038af7a6c0a1f9a17e0f4f6a14bfc40ebbfadab",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_user_question.sh",
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
@@ -61,10 +62,9 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs",
-        "sha256": "7395275574a3d3c1b65b6e6fc58aedbbd95caf157e0cd5cf07d0107a4531bd65",
+        "sha256": "365a3c6d87b55a8982903f449028739dcde59dda90442d330ecc3d5496c37617",
         "consumers": [
-          "packages/design-system/ds-canonical/hooks/check_codex_brief_invariants.sh",
-          "packages/design-system/ds-canonical/hooks/stop_self_audit.sh"
+          "packages/design-system/ds-canonical/hooks/check_codex_brief_invariants.sh"
         ]
       },
       {
@@ -77,7 +77,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
-        "sha256": "0e671b4265c0520c20c09ef7dc843b8d56a51b0ee23fe9de6ec3989fef0741a0",
+        "sha256": "626bf6d278df61c3cf2592ba4b60faf1a710c924703ae80f099260cb5f7a394a",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"

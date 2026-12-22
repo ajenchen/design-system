@@ -54,7 +54,7 @@ handoff_phrase_in() { # $1 = 開場輸出的 JSON 或純文字;回 0 = 含交辦
 }
 
 setup_proj() {
-  TMP_PROJ=$(mktemp -d)
+  TMP_PROJ=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   [ -n "${TMP_PROJ:-}" ] && [ -d "$TMP_PROJ" ] || { echo "❌ mktemp -d failed(TMP_PROJ;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
   # 2026-05-08 fix:test isolation — empty memory dir 強制 hook 走 PROJECT_DIR scope,
   # committed repo memory is the only SSOT; isolate it inside the fixture.
@@ -81,7 +81,7 @@ setup_proj() {
 teardown_proj() { rm -rf "$TMP_PROJ"; }
 
 run_hook() {
-  STDOUT=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   GOVERNANCE_PROJECT_DIR="$TMP_PROJ" \
     GOVERNANCE_RUNTIME_ROOT="$GOVERNANCE_TEST_STATE" \
@@ -593,7 +593,7 @@ test17_round() {
   local db="$1" pin="${GIT_CONFIG_COUNT:-0}" had_count="${GIT_CONFIG_COUNT+1}" saved_count="${GIT_CONFIG_COUNT-}"
   local fx="" base="" ahead="" a b c d e f
   export "GIT_CONFIG_KEY_${pin}=init.defaultBranch" "GIT_CONFIG_VALUE_${pin}=${db}" "GIT_CONFIG_COUNT=$((pin + 1))"
-  REMOTE_17=$(mktemp -d)
+  REMOTE_17=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   [ -n "${REMOTE_17:-}" ] && [ -d "$REMOTE_17" ] || { echo "❌ mktemp -d failed(REMOTE_17;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
   git init -q --bare "$REMOTE_17/origin.git" || fx="${fx} init-bare"
   git -C "$REMOTE_17/origin.git" symbolic-ref HEAD refs/heads/main || fx="${fx} origin-HEAD"
@@ -704,7 +704,7 @@ fi
 echo "Test 18: cloud session pins Node from scripts/.node-version"
 REPO_ROOT_18="$(cd "$SCRIPT_DIR/../../../../.." && pwd)"
 CHECK_18=""
-FX18=$(mktemp -d)
+FX18=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${FX18:-}" ] && [ -d "$FX18" ] || { echo "❌ mktemp -d failed(FX18;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 setup_proj
 mkdir -p "$TMP_PROJ/scripts"
@@ -719,7 +719,7 @@ LINE_18="export PATH=\"$FX18/good/node-v$V18/bin:\$PATH\""
 : > "$FX18/env-a"; : > "$FX18/env-c"; : > "$FX18/env-d"; : > "$FX18/env-e"
 run_hook_18() { # <session env file> [VAR=VALUE ...]
   local env_file="$1"; shift
-  STDOUT=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   env -u GOVERNANCE_CLOUD_SESSION "$@" \
     GOVERNANCE_PROJECT_DIR="$TMP_PROJ" \
@@ -820,7 +820,7 @@ git -C "$TMP_PROJ" ls-files -z -- .claude/skills | xargs -0 git -C "$TMP_PROJ" u
 [ "$(git -C "$TMP_PROJ" ls-files -v -- .claude/skills | grep -c '^S ')" = 4 ] || CHECK_20="${CHECK_20} fixture(S≠4)"
 run_hook
 case "$EXIT|$STDOUT_TEXT" in "0|"*"略過寫入"*) CHECK_20="${CHECK_20} a" ;; "0|"*) ;; *) CHECK_20="${CHECK_20} a(exit=$EXIT)" ;; esac
-PARK_20=$(mktemp -d)
+PARK_20=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${PARK_20:-}" ] && [ -d "$PARK_20" ] || { echo "❌ mktemp -d failed(PARK_20;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 mv "$TMP_PROJ/.claude/skills/story-film" "$PARK_20/" || CHECK_20="${CHECK_20} fixture(mv-dir)"
 mv "$TMP_PROJ/.claude/skills/triage/notes.md" "$PARK_20/" || CHECK_20="${CHECK_20} fixture(mv-file)"
@@ -894,7 +894,7 @@ fi
 #   子代理(輸入帶 agent_id)→ 三條通道都不輸出;壓縮後重跑(source = compact)→ 只留 BLOCKERS。
 #   同一個專案狀態(AGENTS.md 801 行 = BLOCKER、peer CLI 不在 = env-smoke 進 PRUNE_TRIGGERS),只差 hook 輸入。
 run_hook_input() {  # $1 = hook 輸入 JSON
-  STDOUT=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$1" | GOVERNANCE_PROJECT_DIR="$TMP_PROJ" \
     GOVERNANCE_RUNTIME_ROOT="$GOVERNANCE_TEST_STATE" \

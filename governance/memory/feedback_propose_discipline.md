@@ -18,7 +18,7 @@ User 2026-05-15 + 2026-05-27 系列 directives codified per Rule-of-3 absorb pri
 
 **Format**:`### 決策 N:<一句話標題>` → **現況**(目前行為,人話)→ **影響**(不改/改了會怎樣)→ **選項** A/B/C 各附後果 → **我推** X 因 Y。
 **禁止**:`L1-L7` / `canonical` / `primitive` / `SSOT` / `consume` / `traits` / `M-rule` / `cva` / `tier` / `tokens` / `wrapper` 等內部術語 propose 內裸用。翻譯:canonical/primitive/SSOT/spec →「主檔或標準寫法/共用零件/單一資料源/規格檔」;consume/traits/tier →「沿用/行為類型/層級」;tokens/wrapper →「設計變數/外殼」。
-**Mechanical enforcement**:`packages/design-system/ds-canonical/hooks/check_propose_discipline.sh` r1(2026-06-11 merge)由 provider adapters 接入，結束前會擋三種:最後一則回覆以英文為主(程式碼、路徑、網址以外的英文字 ≥ 30 且多於漢字一半,r1-reply,`check_propose_discipline.sh:276-282`)、要拍板的回覆有一行只列內部代號沒有中文說明(r1-codes,`:283-293`)、做事中途的文字以英文為主(r1-mid,`:188-195`)。**沒有術語偵測**:原本「要拍板的回覆術語 ≥ 10 個 → 只出聲提醒」那段 2026-12-20 照 `hooks/README.md` 第 5 條退場(重播誤報 32%–46%,BL-760);中文語法夾術語、英文不到 30 字的拍板回覆,機器不擋,只靠下方「How to apply」4-test 第 (1) 題送出前自查(缺口登記在待辦)。
+**Mechanical enforcement**:`packages/design-system/ds-canonical/hooks/check_propose_discipline.sh` r1(2026-06-11 merge)由 provider adapters 接入，結束前會擋三種:最後一則回覆以英文為主(程式碼、路徑、網址以外的英文字 ≥ 30 且多於漢字一半,r1-reply,`check_propose_discipline.sh:276-282`)、要拍板的回覆有一行只列內部代號沒有中文說明(r1-codes,`:283-293`)、做事中途的文字以英文為主(r1-mid,`:188-195`)。**沒有術語偵測**:原本「要拍板的回覆術語 ≥ 10 個 → 只出聲提醒」那段 2026-12-20 照 `hooks/README.md` 第 5 條退場(重播誤報 32%–46%,BL-760);中文語法夾術語、英文不到 30 字的拍板回覆,機器不擋,只靠下方「How to apply」4-test 第 (1) 題送出前自查。拿上面「禁止」與「必翻對照」的字逐字比也不行(BL-806 判定不設檢查):規格核對者 2026-12-20 重播 254 則要拍板的回覆,96 則會中,而抽到的那一則中的是必寫的範圍代號 —— 規則准許「識別碼後面緊跟中文解釋」,字樣比對分不出裸用與有解釋的。
 
 ## Sub-rule 2 — file:line cite(原 propose_without_cite_fabrication)
 **Rule**:propose 含 claim「規定 / 必配 / canonical 寫 / spec 說 / 文件規定」必附 inline file:line cite。沒 cite = 視為瞎掰,自動撤回。

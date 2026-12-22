@@ -190,7 +190,7 @@ export function PerfDebugOverlay() {
         position: 'fixed', right: 12, bottom: 12, zIndex: 99999,
         background: 'rgba(0,0,0,.88)', color: '#fff', padding: '10px 12px',
         font: '12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace',
-        borderRadius: 8, whiteSpace: 'pre', pointerEvents: 'none',
+        borderRadius: 8, whiteSpace: 'pre', pointerEvents: 'none', // @token-registry-ok: 開發量具(網址帶 ?perfdebug 才出現,elevation.spec.md 第 11 層「非產品層」),樣式寫死才不受被量的主題影響
       }}
     >
       {text}

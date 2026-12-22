@@ -286,7 +286,7 @@ async function realBuildControls(server, contract, entries) {
 //         篩選條件列最後一欄到刪除鈕、頁首標題到按鈕(gap-2、沒補外距);每一格要指名這一列,量到的距離 = 造的距離
 //   綠格:同樣寫法間距 16、共用一個畫出來的外框(對話輸入列)、拼成一條的相連組、頁首標題補了外距、不在 B 家族頁首的標題(不量)
 // 欄位外框照 DS 的 Input:[data-field-mode] 帶框線與 4px 圓角,input 本身無框。
-export const SHAPE_CSS = ':root{--field-height-sm:28px;--layout-space-loose:16px;--elevation-200:0 1px 2px rgba(0,0,0,.2);--elevation-200-hover:0 2px 4px rgba(0,0,0,.2);--elevation-100:0 1px 1px rgba(0,0,0,.12);--chrome-header-height:48px}'
+export const SHAPE_CSS = ':root{--field-height-xs:24px;--field-height-sm:28px;--layout-space-loose:16px;--elevation-200:0 1px 2px rgba(0,0,0,.2);--elevation-200-hover:0 2px 4px rgba(0,0,0,.2);--elevation-100:0 1px 1px rgba(0,0,0,.12);--chrome-header-height:48px}'
   + 'body{font:14px sans-serif;margin:0}.row{display:flex;align-items:center;width:900px;margin:8px 0}'
   + '[data-field-mode]{display:flex;border:1px solid #888;border-radius:4px;height:32px}[data-field-mode] input{border:0;outline:0;width:200px}button{height:32px}header button{height:var(--field-height-sm)}'
 const FIELD = '<div data-field-mode="edit"><input type="search" placeholder="搜尋任務"></div>'

@@ -11,7 +11,7 @@ PASS=0; FAIL=0; FAILED_TESTS=""
 
 run_hook() {
   local file_path="$1" content="$2" tool="${3:-Write}"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   jq -n --arg tool "$tool" --arg fp "$file_path" --arg c "$content" \
     '{hook_event_name:"PreToolUse", tool_name:$tool, tool_input:{file_path:$fp, content:$c}}' \
@@ -23,7 +23,7 @@ run_hook() {
 
 run_raw() {
   local payload="$1"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -160,7 +160,7 @@ import * as Anatomy from '@/design-system/patterns/element-anatomy/item-anatomy'
 expect_exit "E.2.7 namespace import → BLOCK" 2 "整包匯入"
 
 # 8e. 名單讀不到 = 量具失效(exit 70),不讀成「沒有違規」
-E2_EMPTY=$(mktemp -d)
+E2_EMPTY=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${E2_EMPTY:-}" ] && [ -d "$E2_EMPTY" ] || { echo "❌ mktemp -d failed;E.2 fixture unavailable" >&2; exit 1; }
 GOVERNANCE_PROJECT_DIR="$E2_EMPTY" run_hook "/r/src/app/page.tsx" "
 import { ItemInlineAction } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -179,7 +179,7 @@ echo "=== E.3 spec-impl default alignment ==="
 # 2026-12-06 收窄(D6-B02):只判「這次改到的句子用反引號寫出 `prop` 與預設值,而同資料夾 tsx 對同名 prop 的預設是另一個值」→ 擋;
 # 判定住 lib/spec-default-alignment.mjs。收窄前只要出現「預設」就提醒(exit 0 + context),104 份 spec 有 101 份命中。
 # 每組兩面:違規情境(收窄前提醒、收窄後擋)/ 只提到「預設」但與程式一致或無從比較(收窄前提醒、收窄後不出聲)。
-E3_DIR=$(mktemp -d)
+E3_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${E3_DIR:-}" ] && [ -d "$E3_DIR" ] || { echo "❌ mktemp -d failed;E.3 fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$E3_DIR"' EXIT
 mkdir -p "$E3_DIR/components/Foo"
@@ -199,7 +199,7 @@ E3_SPEC="$E3_DIR/components/Foo/foo.spec.md"
 
 run_edit() {
   local file_path="$1" old="$2" new="$3"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   jq -n --arg fp "$file_path" --arg o "$old" --arg n "$new" \
     '{hook_event_name:"PreToolUse", tool_name:"Edit", tool_input:{file_path:$fp, old_string:$o, new_string:$n}}' \
@@ -316,7 +316,7 @@ run_raw "$(jq -cn --arg fp "$H3B_E1" '{hook_event_name:"PreToolUse",tool_name:"E
 expect_exit "H3B-E3. 改名修正 Forbidden* → WhenNotToUse 不被舊名擋(以前磁碟檔 + 新內容接起來算,修正本身會中)" 0 ""
 run_raw "$(jq -cn --arg fp "$H3B_E1" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"export const WhenToUse = () => <div />",new_string:"export const WhenToUse = () => <section />"}}')"
 expect_exit "H3B-E4. 寫入前就有的 Forbidden*,這次只改別處 → 寫入當下不擋" 0 ""
-STDOUT=$(mktemp); STDERR=$(mktemp)
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 jq -cn --arg fp "$H3B_E1" --rawfile c "$H3B_E1" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:$fp,content:$c,new_string:$c}}' \
   | GOVERNANCE_STATIC_REPLAY=1 bash "$HOOK" >"$STDOUT" 2>"$STDERR"

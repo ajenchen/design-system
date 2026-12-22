@@ -14,7 +14,7 @@ HOOK="$SCRIPT_DIR/../inject_pending_self_audit.sh"
 PASS=0; FAIL=0; FAILED=""
 
 setup_proj() {
-  TMP_PROJ=$(mktemp -d)
+  TMP_PROJ=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   [ -n "${TMP_PROJ:-}" ] && [ -d "$TMP_PROJ" ] || { echo "❌ mktemp -d failed(TMP_PROJ;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
   git -C "$TMP_PROJ" init -q
   STATE_DIR="$TMP_PROJ/.git/governance-runtime"
@@ -307,7 +307,7 @@ done
 
 # ── Test 11b:直接量 lib —— human-text 收排隊的 user 訊息、不收別的來源;marks(回合切片)不收排隊訊息,輸出不變 ──
 echo "Test 11b: _turn_boundary human-text picks up queued user prompts; marks unchanged"
-TB_TMP=$(mktemp -d)
+TB_TMP=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TB_TMP:-}" ] && [ -d "$TB_TMP" ] || { echo "❌ mktemp -d failed(TB_TMP)" >&2; exit 1; }
 {
   jq -cn '{type:"user",uuid:"u1",promptId:"p1",turnOrigin:"human",message:{role:"user",content:"幫我修 Button 的間距"}}'
