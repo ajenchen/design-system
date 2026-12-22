@@ -20,6 +20,7 @@ import { RowAvatarScope, RowSizeProvider, useRowSize } from "@/design-system/pat
 import { dispatchRelayedKey, markPointerGrab, useCursorMover } from "@/design-system/hooks/use-input-modality"
 import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
 import { cursorStaysReleased, startUpFromLastOption, useCursorReleaseOnDisabledPointer } from "./command-pointer-release"
+import { syncCommandRows } from "./command-row-roles"
 import { isOwnPointerTarget, keepFocusOnPointerPress } from "@/design-system/lib/pointer-press"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
@@ -27,9 +28,7 @@ import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import {
   isTextEntryElement,
   listRovingControls,
-  removeRovingControlsFromTabOrder,
   resolveRovingKey,
-  scopeRovingSelector,
 } from "@/design-system/lib/roving-list-keyboard"; import { hasSlotContent } from '@/design-system/lib/slot-content' // 同一行:本檔貼著 800 行上限
 
 type CommandSize = 'sm' | 'md' | 'lg'
@@ -59,14 +58,6 @@ const EmptyTextContext = React.createContext<((text: string | null) => void) | n
 //     所以這裡擋預設後自己 click 按鈕 / 連結(全 DS 唯一一處;AgentPanel 歷史列原本另寫一份,2026-09-26 收回這裡)。
 //   - Esc 不接(規範「本檔不規定」),照舊由外殼(Popover / Dialog)處理。
 // 只有列裡真的有可聚焦東西的清單才受影響;今天全 DS 只有 AgentPanel 歷史列與 SelectMenu 帶名片頭像的人員選項(PeoplePicker)。
-
-// 不用 `:is()`:舊版 jsdom(單元測試)不認得
-const COMMAND_ROW_CONTROLS_IN_ITEM = scopeRovingSelector('[cmdk-item]')
-
-/** 列裡的東西一律不在 Tab 路上。只在值不同時才寫(同值 setAttribute 也會產生 mutation,會讓 observer 自我觸發)。 */
-function syncCommandRowTabStops(root: HTMLElement) {
-  removeRovingControlsFromTabOrder(root.querySelectorAll<HTMLElement>(COMMAND_ROW_CONTROLS_IN_ITEM))
-}
 
 function routeCommandRowKeys(event: React.KeyboardEvent<HTMLDivElement>) {
   if (isImeComposing(event)) return // 判準唯一住所 lib/ime-composition.ts(2026-09-30 前只看 isComposing)
@@ -250,7 +241,7 @@ function restoreLostCursor(root: HTMLElement): boolean {
  * Command 根的 observer —— 列會隨搜尋過濾重掛、列裡的東西(如頭像名片)也可能自己重繪、反白會被滑鼠 / 鍵盤搬動、
  * cmdk 每次重繪都會把自己那份(可能是空的)aria-activedescendant 寫回去,所以用 MutationObserver 收,不靠某一次 render。
  * 同一個 observer 管三件事:
- *   (1) 列上可聚焦東西不在 Tab 路上(B9,syncCommandRowTabStops)
+ *   (1) 列上可聚焦東西不在 Tab 路上(B9)、列上有操作鈕的清單換成 grid 角色(BL-790)—— 都是 ./command-row-roles.ts syncCommandRows
  *   (2) 游標弄丟時放回第一項(restoreLostCursor;指標移到停用項清掉的反白在下一次鍵盤輸入前不補,BL-134 ./command-pointer-release.ts)
  *   (3) 反白列 id → 寫上本 Command 的搜尋框與清單,並連同清單 id 回報給觸發欄位內握著焦點的輸入框
  *       (onActiveOptionChange;卸載時回報 undefined)
@@ -277,13 +268,13 @@ function useCommandRootObserver(
       reported = { id, listboxId }
       onActiveOptionChangeRef.current?.(reported)
     }
-    syncCommandRowTabStops(root)
+    syncCommandRows(root)
     // 掛上的這一刻 cmdk 的第一個反白還在它自己的排程裡(列註冊後才選第一項 / 已選項)→ 只讀不補;下一格畫面 cmdk 已定,再讀一次並補
     syncActiveOption(false)
     const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => syncActiveOption(true)) : 0
     if (typeof MutationObserver === 'undefined') return () => cancelAnimationFrame(raf)
     const observer = new MutationObserver((records) => {
-      if (records.some((r) => r.type === 'childList' || r.attributeName === 'tabindex')) syncCommandRowTabStops(root)
+      if (records.some((r) => r.type === 'childList' || r.attributeName === 'tabindex')) syncCommandRows(root)
       syncActiveOption(true)
     })
     observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex', 'data-selected', 'aria-activedescendant'] })
@@ -526,7 +517,8 @@ CommandList.displayName = CommandPrimitive.List.displayName
  */
 const CommandEmpty = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Empty>,
-  React.ComponentPropsWithoutRef<typeof CommandPrimitive.Empty> & { size?: CommandSize }
+  // asChild Omit(BL-705):子固定是 DS 的 MenuGroup,傳了合併到的是內部群組、不是使用端元素
+  Omit<React.ComponentPropsWithoutRef<typeof CommandPrimitive.Empty>, 'asChild'> & { size?: CommandSize }
 >(({ className, children, size: sizeProp, ...props }, ref) => {
   const inherited = useRowSize('md')
   const size = sizeProp ?? inherited
@@ -539,7 +531,7 @@ const CommandEmpty = React.forwardRef<
   // 只由群組提供;SelectMenu 的選項永遠在群組裡,連可建立列也是)。用 MenuGroup(不經 cmdk Group 註冊,Empty 槽只在
   // 0 筆時顯示、不需要 cmdk 的群組過濾)。
   return (
-    <CommandPrimitive.Empty ref={ref} className={className} {...props}>
+    <CommandPrimitive.Empty ref={ref} className={className} {...props} asChild={false}>
       <MenuGroup>
         {typeof children === 'string' || typeof children === 'number'
           ? <MenuItem size={size} message>{String(children)}</MenuItem>

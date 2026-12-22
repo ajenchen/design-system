@@ -1,0 +1,51 @@
+/**
+ * Command 列的 DOM 同步(Command 根 observer 呼叫):列裡的東西不在 Tab 路上,以及 ——
+ * 列上有操作鈕的清單:讀屏角色由 listbox / option 換成 grid / row / gridcell(2026-12-22,BL-790;規則 = command.spec.md「A11y 預設」
+ * 「列上有操作鈕的清單是格狀清單」)。呼叫端只有 command.tsx 的 Command 根 observer(列隨搜尋重掛、列上的鈕可能後來才出現,所以跟其他三件事一樣由 observer 收)。
+ *
+ * 為什麼:option 裡面的東西讀屏當成一段字,放在裡面的改名 / 封存鈕念不到、操作不到(axe nested-interactive)。W3C APG Listbox 逐字
+ * 「does not provide an accessible way to present a list of interactive elements」「To present a list of interactive elements, see the Grid Pattern」
+ * (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/);combobox 的彈出清單可以是 grid(https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)。
+ * 一列一格、字與鈕都在同一格 = React Aria GridList 的組法(https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/src/gridlist/useGridListItem.ts
+ * `role: 'row'` / `role: 'gridcell'`)。鍵盤本來就是 grid 的走法(↑↓ 換列、→ 進列裡的鈕,command.tsx routeCommandRowKeys),不改;畫面不改。
+ *
+ * 為什麼直接寫 DOM:cmdk 把 role 寫死在 consumer props 之後(cmdk 1.1.1 `dist/index.mjs` List `role:"listbox"`、Item `role:"option"`、
+ * Group 內層 `role:"group"`),沒有參數可換。React 只在自己的值變了才寫回,這幾個值是常數,所以寫上去不會被蓋掉;新掛上的列由 observer 補。
+ */
+import { removeRovingControlsFromTabOrder, scopeRovingSelector } from '@/design-system/lib/roving-list-keyboard'
+
+// 不用 `:is()`:舊版 jsdom(單元測試)不認得
+const COMMAND_ROW_CONTROLS_IN_ITEM = scopeRovingSelector('[cmdk-item]')
+const ROW_ACTION_SELECTOR = '[cmdk-item] button, [cmdk-item] a[href], [cmdk-item] [role="button"]'
+
+function setRole(el: Element | null, role: string) {
+  if (el && el.getAttribute('role') !== role) el.setAttribute('role', role)
+}
+
+/**
+ * 有任何一列放了操作鈕 → 整份清單是 grid;沒有 → cmdk 原本的 listbox。
+ * 勾選列(aria-checked)維持 listbox:row 沒有 aria-checked,換了會丟掉勾選狀態;勾選清單的列上只有名片頭像、沒有操作鈕。
+ */
+function syncCommandRowRoles(root: HTMLElement) {
+  const list = root.querySelector('[cmdk-list]')
+  if (!list?.querySelector('[cmdk-item]')) return // 0 筆(搜尋沒有結果)時維持上一次的角色,不來回換
+  const grid = !!list.querySelector(ROW_ACTION_SELECTOR) && !list.querySelector('[cmdk-item][aria-checked]')
+  if (!grid && list.getAttribute('role') !== 'grid') return
+  setRole(list, grid ? 'grid' : 'listbox')
+  list.querySelectorAll('[cmdk-group-items]').forEach((el) => setRole(el, grid ? 'rowgroup' : 'group'))
+  list.querySelectorAll('[cmdk-item]').forEach((item) => {
+    setRole(item, grid ? 'row' : 'option')
+    setRole(item.querySelector('[role="presentation"], [role="gridcell"]'), grid ? 'gridcell' : 'presentation')
+  })
+  // combobox 沒寫 aria-haspopup = listbox;彈出的是 grid 時要明說
+  const input = root.querySelector('[cmdk-input]')
+  if (grid) input?.setAttribute('aria-haspopup', 'grid')
+  else input?.removeAttribute('aria-haspopup')
+}
+
+/** 列掛上 / 換了內容後要重做的兩件事。只在值不同時才寫(同值 setAttribute 也會產生 mutation,會讓 observer 自我觸發)。 */
+export function syncCommandRows(root: HTMLElement) {
+  // 列裡的東西一律不在 Tab 路上(B9;按鍵表住 command.spec.md「A11y 預設」)
+  removeRovingControlsFromTabOrder(root.querySelectorAll<HTMLElement>(COMMAND_ROW_CONTROLS_IN_ITEM))
+  syncCommandRowRoles(root)
+}
