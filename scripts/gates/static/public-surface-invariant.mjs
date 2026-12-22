@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @takes-over packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**登記變更帳本**(取代相容墊片的機制,給升版的消費端 —— 通常是 AI —— 照表改):`../../ds-changes.json`(repo 路徑 `packages/design-system/ds-changes.json`,隨 npm 出貨)「下一版」那一節,每條寫 surface / target / change / to / do / spec,能機械改寫就附 `fix`;token 退場另在分類表 `retired` 登記 user 原話(`../../src/tokens/orphan-tokens.spec.md`「退場流程」)。節的鍵 = 含這些變更的版本號;已發布的節不改,寫錯在新節加 `errata`。」
- * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**登記變更帳本**(取代相容墊片的機制,給升版的消費端 —— 通常是 AI —— 照表改):`../../ds-changes.json`(repo 路徑 `packages/design-system/ds-changes.json`,隨 npm 出貨)「下一版」那一節,每條寫 surface / target / change / to / do / spec,能機械改寫就附 `fix`」
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**登記變更帳本**(取代相容墊片的機制,給升版的消費端 —— 通常是 AI —— 照表改):`../../ds-changes.json`(repo 路徑 `packages/design-system/ds-changes.json`,隨 npm 出貨)「下一版」那一節,每條寫 surface / target / change / to / do / spec」
  * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**登記變更帳本**(取代相容墊片的機制,給升版的消費端 —— 通常是 AI —— 照表改)」
  * @gate-contract
  *   保證: 跟「上一個發布 tag」比,下面「量得到的範圍」裡每一個破壞性差異都寫在變更帳本 `packages/design-system/ds-changes.json`

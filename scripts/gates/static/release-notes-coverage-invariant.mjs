@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
  * @takes-over packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**每條寫什麼**:`added` / `updated` 寫 `id`(`<版本>/<英數>`)、`target`(消費端寫得出來的名字)、`note`(一到三句:消費端看得到什麼)、`spec`(出貨檔「段名」)、`paths`(涵蓋的 repo 檔,或以 `/` 結尾的資料夾;不用萬用字元,資料夾至少三層、在 `packages/<套件>/src/` 底下要指到 `src/<類別>/<名字>/`);`added` 另可列 `exports`(涵蓋的新出口)。破壞性變更條目也可以帶 `paths`,已寫在那裡的改動不必再寫一條。」
- * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**每條寫什麼**:`added` / `updated` 寫 `id`(`<版本>/<英數>`)、`target`(消費端寫得出來的名字)、`note`(一到三句:消費端看得到什麼)、`spec`(出貨檔「段名」)、`paths`(涵蓋的 repo 檔,或以 `/` 結尾的資料夾;不用萬用字元,資料夾至少三層、在 `packages/<套件>/src/` 底下要指到 `src/<類別>/<名字>/`);`added` 另可列 `exports`(涵蓋的新出口)。破壞性變更條目也可以帶 `paths`,已寫在那裡的改動不必再寫一條。」
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**每條寫什麼**:`added` / `updated` 寫 `id`(`<版本>/<英數>`)、`target`」
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「`note`(一到三句」
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「`spec`(出貨檔「段名」)、`paths`(涵蓋的 repo 檔,或以 `/` 結尾的資料夾;不用萬用字元,資料夾至少三層、在 `packages/<套件>/src/` 底下要指到 `src/<類別>/<名字>/`);`added` 另可列 `exports`(涵蓋的新出口)。破壞性變更條目也可以帶 `paths`,已寫在那裡的改動不必再寫一條。」
  * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**一個改動登記成下面其中一類**,寫進變更帳本「下一版」那一節(與破壞性變更同一節)」
  * @gate-contract
  *   保證: 跟「上一個發布 tag」比,下面兩種改動在變更帳本 `packages/design-system/ds-changes.json`「下一版」那一節都有對應登記 ——

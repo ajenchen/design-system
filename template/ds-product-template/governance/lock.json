@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "3745a1e5678edd5a38302f48254ac45783647444680d58008232b583a0e692a6",
+    "forkCorpusLockSha256": "aa6d7fe9966c0e0d97285f081e5bdf6f52acbf08e6dab6df050e81fce51f2000",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -53,13 +53,13 @@
       "claude": {
         "instructionSha256": "6b7a991ec643aea50295b80a16d29cd1cf3a4079ad41c07c2326a809ccf10f23",
         "hookSha256": "b17888945b06f3433e8cbeb0b659d63e41dbd391906461b6453500d8ec8ecec1",
-        "skillsSha256": "3022502697a92818a737763f36b3c3e10251e81dfcc4592937fa1318d84e7866",
+        "skillsSha256": "9f19441aaa0fc255d895aa885705e0b42c0fbbcaed71846aad2f90fb64de1c5a",
         "treeDigests": {}
       },
       "codex": {
         "instructionSha256": "3787d4754022f2fbc47d32215f44d11135680a33129b77e16e30ee9f6f0ec7a6",
         "hookSha256": "3d3fe2418c2288c9d80c3e6d62aa08300f8c5c52fc58e8fdc985b92547185592",
-        "skillsSha256": "f04b83b7d8709c644e5b86cca747ee66babe1b2ce942977daee04b131790ff05",
+        "skillsSha256": "0fad4bd7c50476f6e858e482f268ccfd813ad73901b9ecadd42bfd8f00a6135a",
         "treeDigests": {}
       },
       "generic": {
@@ -72,9 +72,9 @@
     "mergeSurfaceDigests": {
       "claude": "b17888945b06f3433e8cbeb0b659d63e41dbd391906461b6453500d8ec8ecec1"
     },
-    "governanceCheckSha256": "1106a5c26a451a0acd5c34cdd25a769d89aa8486d1c69dc596625bf1e5abad0d",
+    "governanceCheckSha256": "5897aa4d29f0b05919b42f47d363a475bc8a49b23049967400f866951a72afa0",
     "utilityRegistrySha256": "0590572487dd74fdc55de6a29c4280dc4a3ca74735132edaf556ae293b4c575f",
-    "sharedSkillsSha256": "bf8532f1fbf2fec1851f3c1bd06d696151fdd941ba1aa2a2608f9e343503e08d",
+    "sharedSkillsSha256": "7f8d3ef439204e3e9e6af1a38ed5af611464ac888b86aad7bc33f1ff42977e91",
     "sharedSkillCount": 13,
     "requiredScripts": {
       "audit:a11y": "node scripts/audit-consumer-a11y.mjs",

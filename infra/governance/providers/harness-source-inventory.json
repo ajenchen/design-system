@@ -70,7 +70,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
-        "sha256": "adb1e7108679e4db46f0519cbeb8306bcbef0d9d29c94dd3279646786cfbd9a8",
+        "sha256": "53f6cabccc10587f30184f96059d51f28a04f7ebd16829fadee244b1e68190fb",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"
@@ -884,6 +884,7 @@
           "scripts/tests/gates/static/test-audit-story-quality.mjs",
           "scripts/tests/gates/static/test-audit-workflow-security.mjs",
           "scripts/tests/gates/static/test-benchmark-citation-invariant.mjs",
+          "scripts/tests/gates/static/test-blocker-wording-invariant.mjs",
           "scripts/tests/gates/static/test-bulk-select-hint-invariant.mjs",
           "scripts/tests/gates/static/test-calendar-geometry-invariant.mjs",
           "scripts/tests/gates/static/test-calendar-render-contract-invariant.mjs",

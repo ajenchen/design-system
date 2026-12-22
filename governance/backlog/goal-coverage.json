@@ -47,7 +47,7 @@
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:95",
           "means": [{"what": "沒宣告規則出處的檢查直接紅,沒有名單可以進", "ref": "scripts/gates/static/gate-reachability-invariant.mjs:1067 「const gatesWithoutImplements = [] // 住 scripts/gates/ 或名字像閘、會判對錯卻沒宣告」"}],
           "gaps": ["G-20"],
-          "measure": [{"what": "還沒宣告的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').gatesWithoutImplements.length)\"", "value": 110, "at": "264c0718"}, {"what": "還沒宣告的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').gatesWithoutImplements.length)\"", "value": 103, "at": "2cdac9d0"}, {"what": "還沒宣告的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').gatesWithoutImplements.length)\"", "value": 103, "at": "921df5f5"}]
+          "measure": [{"what": "還沒宣告的支數", "cmd": "git show v0.1.0-beta.162:scripts/data/gate-reachability-baseline.json | jq '.gatesWithoutImplements | length'", "value": 110, "at": "264c0718"}, {"what": "還沒宣告的支數", "cmd": "git show v0.1.0-beta.167:scripts/data/gate-reachability-baseline.json | jq '.gatesWithoutImplements | length'", "value": 103, "at": "2cdac9d0"}, {"what": "還沒宣告的支數", "cmd": "git show v0.1.0-beta.167:scripts/data/gate-reachability-baseline.json | jq '.gatesWithoutImplements | length'", "value": 103, "at": "921df5f5"}, {"what": "還沒宣告的支數(0.1.0-beta.168 起沒有名單,直接讀檢查印的數)", "cmd": "node scripts/gates/static/gate-reachability-invariant.mjs | grep -o '閘沒有宣告 [0-9]* 支'", "value": 0, "at": "64547fe4"}]
         },
         {
           "id": "ssot-copied",

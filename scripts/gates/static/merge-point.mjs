@@ -5,7 +5,7 @@
  * @takes-over governance/backlog/README.md#規則 「**未結項要有查證**:`open` / `in-progress` / `blocked` 必附 `verifiedAt`(查證時的 commit 短碼)與 `evidence`(檔:行,或指令與輸出)。查不到、已修好、前提已不在的不收進來。`done` 必附 `doneRef`(版號或 commit),`dropped` 必附 `droppedReason`;做完改狀態,不刪項。」
  * @implements governance/backlog/README.md#規則 「**user 類項上的判定逐則點名原話**(`decisions`;`scripts/generators/backlog.mjs --check` 與 `--selftest` 守,BL-502):協調者在 user 類項上下判定 —— 接受偏離標竿、改或留舊行為、結構取捨、自己定或交 user —— 寫成該項 `decisions` 的一筆:`id`(D1、D2…)、日期、誰判、題目、判定,與 `sourceChecks`:本項**每一則** `source` 一列,判「相關」(引那一則的逐字片段 `quote`、寫怎麼守 `how`)、「無關」(寫理由)或「衝突」(兩則以上原話相拉、協調者不選:引片段、寫理由、`to` = 交 user 的未結 `user-decision` 或 `askUser` 項)。判定還靠別項的原話時(例:BL-481 source[2])加一列帶 `item`。」
  * @implements governance/backlog/README.md#規則 「`--brief` 把判定紀錄印在逐句覆蓋表後面(AI 的判定,不是規格基準)」
- * @implements governance/backlog/README.md#規則 「**未結項要有查證**:`open` / `in-progress` / `blocked` 必附 `verifiedAt`(查證時的 commit 短碼)與 `evidence`(檔:行,或指令與輸出)。」
+ * @implements governance/backlog/README.md#規則 「**未結項要有查證**:`open` / `in-progress` / `blocked` 必附 `verifiedAt`(查證時的 commit 短碼)與 `evidence`」
  * @implements governance/backlog/README.md#規則 「`done` 必附 `doneRef`(版號或 commit),`dropped` 必附 `droppedReason`」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#派工單 「途中新發現預設只記錄、排下一版;排這一版要在 orderReason 寫分診依據(AGENTS.md「分診與預算」①②③,③ 附這一項的原話)」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「派工前查各包手寫檔交集(有就串行派或併包)、交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」
