@@ -60,6 +60,8 @@
 
 每個合回點把各包草稿的 `goalAlignment` 彙成包 × 目標表(`--apply` 印出並寫進合回點帳本),同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項。
 
+AI 推的、使用者看得到的決定(草稿 `basis` c 的 `shown`)合回時彙成一張清單;還沒給使用者看過的不是 0 → `release:auto` 合併前停,點名不放行。逐件與怎麼清:`npm run release:status`。
+
 每版推最後一輪前做一次目標覆蓋核對:由沒參與這一版規劃的模型做(不指定是哪一個),從 `governance/backlog/goal-coverage.json` goals[] 的全部目標句往下重拆(包 × 目標表是輸入之一,不取代重拆),用 `GOVERNANCE_FULL_OUTPUT=1 npm run release:status` 讀完整輸出,固定回答三題 ——(A)這一版有沒有機制接手了原本由 AI 或人寫的產出,那份產出的規則逐句點過了沒,新增或改過、寫機器擋的宣告弄壞一次會不會紅,漏擋的要有未結待辦;(B)哪幾支檢查還在判回覆用字、誤擋多少;(C)哪幾道檢查連續沒抓到真問題或誤擋過半、治理佔了多少。另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一。結果寫回同檔的 `review` 與 `gaps`。核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)。
 
 收尾給 user 看或決定的頁照 `governance/memory/feedback_propose_discipline.md` Sub-rule 7 篩;每項先寫出它改的 UI/UX 規格 檔:行(或範例本身的畫面變化),寫不出就 AI 自查。
