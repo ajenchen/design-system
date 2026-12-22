@@ -2134,7 +2134,7 @@
  },
  "textOnlyRules": [
   {"ref":"packages/design-system/src/components/TreeView/tree-view.spec.md#結構","sha":"0ae2ef50b6c0","rest":true,"reason":"新增「條件渲染沒成立的」不算有 children 由 escape-and-focus-contract-invariant S-tree-empty-child 量;其餘句子一字未改"},
-  {"ref":"packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例(code 真值 — `filter-tree.ts` / filter panel 家族:`data-table-filter-panel.tsx` + `data-table-filter-group.tsx`)","sha":"f2e887d9e501","rest":true,"reason":"新增「空值只有一種判法」與「多選、多人清空後的值是 `[]`」由 data-table-panel-reset-clear-invariant 量;其餘句子一字未改"},
+  {"ref":"packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例(code 真值 — `filter-tree.ts` / filter panel 家族:`data-table-filter-panel.tsx` + `data-table-filter-group.tsx`)","sha":"d700e729a563","rest":true,"reason":"新增「空值只有一種判法」與「多選、多人清空後的值是 `[]`」由 data-table-panel-reset-clear-invariant 量;其餘句子一字未改"},
   {"ref":"packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical","sha":"8e1dbed23ba7","rest":true,"reason":"新增「鍵盤刪掉一條後焦點」由 data-table-panel-reset-clear-invariant 量;「Trash / 刪除」那一句的按鈕種類沒變;data-table-filter-group-spacing-invariant 量的間距沒變,判定不用改"},
   {"ref":"packages/design-system/src/components/DataTable/data-table.spec.md#六、Selection × filter / sort 互動","sha":"196628366751","rest":true,"reason":"新增「只有被篩掉(或資料裡沒有了)才清」由 data-table-click-outside-invariant S-collapse-keeps-child / S-page-keeps-selection 量;其餘句子一字未改"},
   {"ref":"packages/design-system/src/components/Combobox/combobox.spec.md#單一路徑（不分裝置）","sha":"cdd088485e54","rest":true,"reason":"新增「沒開搜尋 = 沒有輸入框,寫在觸發區本身」由 escape-and-focus-contract-invariant F-combobox-field-list 量;combobox-single-path-invariant 量的浮層種類與輸入框所在沒變"},
