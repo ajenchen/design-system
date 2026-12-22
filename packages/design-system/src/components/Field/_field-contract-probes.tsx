@@ -223,7 +223,8 @@ const TRUNCATION_URL = 'https://acme.example/projects/checkout-revamp/specs/inst
 const truncationPlans = [{ value: 'enterprise', label: '企業方案(含單一登入、稽核紀錄與專屬客服)' }]
 const truncationCases: { key: string; expect: 'tooltip' | 'none'; narrow?: boolean; control: React.ReactNode }[] = [
   { key: 'input-view', expect: 'tooltip', control: <Input mode="view" value={TRUNCATION_TITLE} onChange={() => {}} /> },
-  // 有值的唯讀 Input 不在這裡:它是原生 <input readOnly>(field-controls.spec.md「readonly native input 兩派統一」:保留選取 / 複製),字在輸入框裡、可聚焦捲著看,不是 TruncatedText
+  // 唯讀有值是原生輸入框(可選取、複製),觸發點就是輸入框本身
+  { key: 'input-readonly', expect: 'tooltip', control: <Input mode="readonly" value={TRUNCATION_TITLE} onChange={() => {}} /> },
   { key: 'number-view', expect: 'tooltip', narrow: true, control: <NumberInput mode="view" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
   { key: 'number-readonly', expect: 'tooltip', narrow: true, control: <NumberInput mode="readonly" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
   { key: 'number-disabled', expect: 'tooltip', narrow: true, control: <NumberInput mode="disabled" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
@@ -239,6 +240,8 @@ const truncationCases: { key: string; expect: 'tooltip' | 'none'; narrow?: boole
   { key: 'plain-in-block', expect: 'tooltip', control: <div className="text-body"><TruncatedText>{TRUNCATION_TITLE}</TruncatedText></div> },
   { key: 'plain-in-truncated', expect: 'tooltip', control: <div className="truncate text-body"><TruncatedText>{TRUNCATION_TITLE}</TruncatedText></div> },
   { key: 'input-view-short', expect: 'none', control: <Input mode="view" value="結帳流程改版" onChange={() => {}} /> },
+  { key: 'input-readonly-short', expect: 'none', control: <Input mode="readonly" value="結帳流程改版" onChange={() => {}} /> },
+  { key: 'input-edit-long', expect: 'none', control: <Input value={TRUNCATION_TITLE} onChange={() => {}} /> },
   { key: 'number-view-short', expect: 'none', control: <NumberInput mode="view" value={42} onChange={() => {}} /> },
   { key: 'link-disabled-short', expect: 'none', control: <LinkInput mode="disabled" value="https://acme.example" onChange={() => {}} /> },
   { key: 'plain-in-block-short', expect: 'none', control: <div className="text-body"><TruncatedText>結帳流程改版</TruncatedText></div> },
