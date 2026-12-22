@@ -390,6 +390,10 @@ break_site '直接讀磁碟原檔的檔頭' lib/_code_quality.sh '<<<"$(governan
 break_site '檔頭放行換回自己的 awk' check_spec_class_drift.sh 'governance_spec_head_allows "$(cat "$FILE_PATH")" spec-class-drift-allow' "awk '/@spec-class-drift-allow:/ { found = 1 } END { exit(found ? 0 : 1) }' < \"\$FILE_PATH\"" '@spec-class-drift-allow'
 break_site '換給產品的那一支直接讀磁碟檔頭' scripts/fork-hook-overrides/check_story_invariants.sh '"$(governance_real_markers "$DISK_HEAD")"' '"$DISK_HEAD"' '@story-baseline-allow'
 break_site 'CI 閘直接對整行找字' scripts/gates/static/status-color-invariant.mjs 'ESCAPE.test(realMarkers(line))' 'ESCAPE.test(line)' 'status-color-allow'
+CATALOG_HEAD='if [ -f "$FILE" ] && grep -q '"'@consumer-catalog-allow:'"' <<<"$(governance_real_markers "$(cat "$FILE" 2>/dev/null)")"; then exit 0; fi'
+break_site 'case 的樣式直接比磁碟檔' check_consumer_app_invariants.sh "$CATALOG_HEAD" $'case "$(cat "$FILE" 2>/dev/null)" in\n  *"@consumer-catalog-allow:"*) exit 0 ;;\nesac' '@consumer-catalog-allow'
+break_site '用 rg 直接讀磁碟檔' check_consumer_app_invariants.sh "$CATALOG_HEAD" "if rg -q '@consumer-catalog-allow:' \"\$FILE\"; then exit 0; fi" '@consumer-catalog-allow'
+break_site '同一句先用共用判法、再直接讀磁碟檔' check_file_size_budget.sh 'if governance_spec_head_allows "$(cat "$rel")" size-budget-allow; then' "if governance_spec_head_allows \"\$(cat \"\$rel\")\" size-budget-allow || grep -q '@size-budget-allow:' \"\$rel\"; then" '@size-budget-allow、size-budget-allow'
 # 先收完輸出再比:pipefail 下 grep -q 先離開會讓左邊收到 SIGPIPE,偶爾判成沒抓到
 if [[ "$(marker_table '對照' old_side)" == *FAIL* ]]; then printf '  PASS  對照:整行找字的舊寫法過不了這張表\n'; PASS=$((PASS + 1))
 else printf '  FAIL  對照:整行找字的舊寫法也全過,這張表分不出好壞\n'; FAIL=$((FAIL + 1)); fi

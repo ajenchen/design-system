@@ -75,7 +75,9 @@ function uiExemptions(ts, source) {
     if (seen.has(start)) return
     seen.add(start)
     const comment = source.text.slice(start, end).replace(/\*\/$/, '')
-    const match = /^\s*@(footer-cancel-variant-ok|dropdown-item-control-ok|ds-misuse-allow)\b(.*)$/u.exec(comment.slice(2))
+    // 整檔豁免照共用判法逐行判:註解的任一行開頭(可有 *),或緊接在另一個標記後面(同 eslint-plugin 的 class-string.js)
+    if (/^[ \t]*(?:\*[ \t]*)?(?:@[a-z][a-z0-9-]*[ \t]+)*@ds-misuse-allow:/m.test(comment.slice(2))) markers.push({ kind: 'ds-misuse-allow' })
+    const match = /^\s*@(footer-cancel-variant-ok|dropdown-item-control-ok)\b(.*)$/u.exec(comment.slice(2))
     if (match) markers.push({
       kind: match[1],
       line: source.getLineAndCharacterOfPosition(start).line + 1,
@@ -496,7 +498,7 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
   // resolve visible labels and guard the default only for ordinary text buttons.
   const exemptions = uiExemptions(ts, source)
   const markers = exemptions.filter(m => m.kind === 'footer-cancel-variant-ok')
-  const globalMisuse = exemptions.some(m => m.kind === 'ds-misuse-allow' && m.colon)
+  const globalMisuse = exemptions.some(m => m.kind === 'ds-misuse-allow')
   const cancel = /^(?:Cancel|取消)$/i
   const attr = (n, key) => opening(n).attributes.properties.findLast(p => ts.isJsxSpreadAttribute(p) || p.name.text === key)
   function inline(n) {

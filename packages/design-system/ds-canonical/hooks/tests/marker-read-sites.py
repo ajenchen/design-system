@@ -8,7 +8,12 @@
 
 判法:把 shell 切成一句一句(引號、括號、heredoc 都收完才算一句),照順序記每個變數裝的是哪一種文字 ——
   raw = 從原始輸入取的寫入內容,或磁碟上的檔;clean = 經過 lib/_hook_integrity.sh 的共用判法;都不是 = 跟內容無關。
-提到標記名的那一句讀到 raw → 紅;讀不到任何 clean → 也紅(追不到來源不等於沒問題)。
+提到標記名的那一句讀到 raw → 紅;讀不到任何 clean → 也紅(追不到來源不等於沒問題)。一句裡用 ||、&&、; 接起來的幾段,各段分開判。
+
+只認得這幾種寫法,其他寫法不會被數到,也就不會紅:
+  shell — 把標記交給 grep / rg / awk / sed / perl / python3 / node、[[ … ]]、case 的樣式、檔內函式、governance_* 共用判法。
+  JS — 同一行裡用 test / exec / includes / indexOf / match / matchAll / search / startsWith / split 比標記(直接寫,或先存成單行的 const;replace 只認存成 const 的)。
+已知沒數到的:shell 的 ${X#*@foo-allow:};JS 用 let 或物件屬性存比對式、includes( 之後換行、陣列的 .some、const X = 之後換行;同一行一半用 realMarkers、一半直接比原文(整行算過濾過);MARK 沒列的新字尾。
 """
 import glob
 import os
@@ -24,9 +29,9 @@ SELF_FILTERING = re.compile(r"\b(?:governance_drop_escaped_hits|governance_spec_
 # governance_mask_comments 的第 2、3 個參數是另一種寫法:只認詞法上的整段註解,自帶等價判法(lib/_comment_mask.sh)
 LEXICAL_ALLOW = re.compile(r"governance_mask_comments \"\" \"@[a-z-]+\"")
 PATHISH = r"(?:[A-Z0-9_]*(?:FILE|PATH|DISK)[A-Z0-9_]*|rel|file|path)"
-READER = r"\b(?:cat|head|tail|sed|awk|grep|perl|tr)\b"
+READER = r"\b(?:cat|head|tail|sed|awk|[ef]?grep|rg|perl|tr)\b"
 # 找字要靠這些;一句裡一個都沒有(只有 echo、printf 或拼訊息)= 教人怎麼寫的說明,不是讀取點
-MATCHER = re.compile(r"\b(?:grep|awk|sed|perl|python3|node|case|governance_\w+)\b|\[\[")
+MATCHER = re.compile(r"\b(?:[ef]?grep|rg|awk|sed|perl|python3|node|case|governance_\w+)\b|\[\[")
 # `@x-allow: <理由>`:教人怎麼寫的說明,不是比對式
 PLACEHOLDER = re.compile(r"@?(?:[a-z][a-z0-9]*-)+(?:allow|ok|skip|rationale|exempt(?:-next)?|pair):? ?(?:[a-z-]+ )?<")
 
@@ -58,7 +63,7 @@ JS_OWN = {
     "scripts/governance-check.mjs",  # 隨套件單獨出貨,帶一份逐字相同的正規式(上層測試比對)
     "scripts/lib/real-marker.mjs",  # 共用判法本身
     "scripts/lib/product-workspaces.mjs",  # 比對式自己帶註解開頭
-    "scripts/lint-ds-internal-imports.mjs",  # 讀語法樹裡的註解,標記要在註解開頭
+    "scripts/lint-ds-internal-imports.mjs",  # 讀語法樹裡的註解,標記要在註解或它某一行的開頭
     "scripts/gates/static/story-layer-drift-invariant.mjs",  # 自己拆註解(commentMarkers)
     "scripts/tools/exemption-expiry-invariant.mjs",  # 只收註解開頭的標記,自帶對照組
 }
@@ -122,6 +127,53 @@ def statements(text):
                     break
             i += 1
         out.append((start_line, text[start:i], body))
+    return out
+
+
+def segments(code):
+    """[(段落, 前後都在最外層)]:用 ||、&&、; 接起來的一句拆開。字串裡與 [[ … ]] 裡的不拆。"""
+    out, stack, start, outer, i = [], [], 0, True, 0
+    while i < len(code):
+        top, step = (stack[-1] if stack else ""), 1
+        if top == "'":
+            if code[i] == "'":
+                stack.pop()
+        elif code[i] == "\\":
+            step = 2
+        elif code[i] == '"':
+            stack.pop() if top == '"' else stack.append('"')
+        elif code.startswith("$(", i) or (code[i] == "(" and top != '"'):
+            stack.append("(")
+            step = 2 if code[i] == "$" else 1
+        elif code[i] == ")" and top == "(":
+            stack.pop()
+        elif top != '"':
+            if code[i] == "'":
+                stack.append("'")
+            elif code.startswith("[[ ", i):
+                stack.append("[[")
+            elif code.startswith("]]", i) and top == "[[":
+                stack.pop()
+            elif top != "[[" and (code[i] == ";" or code[i:i + 2] in ("||", "&&")):
+                out.append((code[start:i], outer and not stack))
+                step = 1 if code[i] == ";" else 2
+                start, outer = i + step, not stack
+        i += step
+    return out + [(code[start:], outer and not stack)]
+
+
+def case_subjects(parts):
+    """{句子索引: 它所在的 case 拿來比的東西}。`case "$X" in` 與底下的樣式是不同句,要接回來才看得出比的是哪一份。"""
+    out, stack = {}, []
+    for index, (_, code, _) in enumerate(parts):
+        shell = re.sub(r"'[^']*'", "''", code)
+        if stack:
+            out[index] = stack[-1]
+        found = re.search(r"(?:^|[\s;(])case\s+(.+?)\s+in(?=\s|$)", shell, re.S)
+        ends = len(re.findall(r"(?:^|[\s;])esac\b", shell))
+        if found:
+            stack.append(found.group(1))
+        del stack[max(0, len(stack) - ends):]
     return out
 
 
@@ -214,6 +266,7 @@ def scan(path):
     text = open(path, encoding="utf-8").read()
     parts = statements(text)
     spans = functions(parts)
+    subjects = case_subjects(parts)
     final = walk(parts, Flow()).state
     final = walk(parts, Flow(final)).state
     flow, constants, programs, problems, count = Flow(final), {}, {}, [], [0]
@@ -241,7 +294,24 @@ def scan(path):
             kinds |= {flow.source(c) for at, (_, c, _) in enumerate(parts) if owner and not spans[owner][0] <= at <= spans[owner][1] and owner in calls(c)}
         return "raw" if "raw" in kinds else ("clean" if "clean" in kinds else "")
 
+    def mix(kind, code, body, index, marks, named):
+        """整句判過之後逐段再判:一段過濾過,不代表同一句裡另一段也是。named 都在的那一段已經點名判過。"""
+        kinds = {kind}
+        names = [re.escape(mark) for mark in marks] + [rf"\$\{{?{name}\b" for name in constants if constants[name] & marks]
+        parted = segments(code)
+        for part, outer in parted if len(parted) > 1 else []:
+            shell = re.sub(r"'[^']*'", "''", part)
+            if not re.search("|".join(names), PLACEHOLDER.sub("", part)) or not (MATCHER.search(shell) or calls(part)) or named and named <= used(part):
+                continue
+            kind = judge(part, body if "<<" in part else "", index, marks)
+            if kind or outer:
+                kinds.add(kind)
+        return "raw" if "raw" in kinds else ("" if "" in kinds else "clean")
+
     def visit(index, line, code, body):
+        pattern = re.match(r"\s*\(?((?:[^\s()|'\"]|'[^']*'|\"[^\"]*\"|\s*\|\s*)+)\)", code) if index in subjects else None
+        if pattern and (MARK.search(pattern.group(1)) or used(pattern.group(1)) & set(constants)):
+            code = f"case {subjects[index]} in {pattern.group(1)})"
         whole = PLACEHOLDER.sub("", code + body)
         # 沒有 @ 的家族:後面接冒號,或當參數交給檔內的函式,才是標記(不然只是普通的英文詞)
         bare = r"(?<=\s)['\"]?{}['\"]?(?=[\s;)])" if calls(code) or SELF_FILTERING.search(code) else r"{}:"
@@ -261,8 +331,9 @@ def scan(path):
         count[0] += 1
         named = {NAMED_SOURCE[(path, mark)] for mark in marks if (path, mark) in NAMED_SOURCE}
         kind = judge(code, body, index, marks) if not named else ("clean" if all("clean" in (flow.get(v), flow.get("file:" + v)) and v in used(code) for v in named) else "raw")
-        if kind != "clean":
-            problems.append(f"{path}:{line}:{'讀的是沒過濾的原文' if kind == 'raw' else '追不到讀的是哪一份文字'}({'、'.join(sorted(marks))})")
+        mixed = mix(kind, code, body, index, marks, named)
+        if mixed != "clean":
+            problems.append(f"{path}:{line}:{'讀的是沒過濾的原文' if mixed == 'raw' else '追不到讀的是哪一份文字'}({'、'.join(sorted(marks))})")
 
     walk(parts, flow, visit)
     return problems, count[0]
