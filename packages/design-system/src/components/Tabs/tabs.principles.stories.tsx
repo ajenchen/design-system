@@ -83,7 +83,7 @@ export const UsageGuidance: Story = {
             </TabsList>
             <TabsContent value="home" className="text-body">春季新品上市，會員享免運。</TabsContent>
             <TabsContent value="products" className="text-body">本季推出 12 款旅行收納袋。</TabsContent>
-            <TabsContent value="about" className="text-body">我們在台南設計和製作旅行用品。</TabsContent>
+            <TabsContent value="about" className="text-body">我們自己設計和製作旅行用品。</TabsContent>
           </Tabs>
         </TutorialRule>
       </UsageSection>

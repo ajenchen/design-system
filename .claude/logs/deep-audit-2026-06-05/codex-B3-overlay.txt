@@ -6219,7 +6219,7 @@ export const LongContent = {
     // 對齊 user 要求 + ProfileCard 資訊量:
     //   - avatar:real photo src(pravatar seed 確保每人不同面孔)
     //   - title:name(body font-medium)
-    //   - description:「職稱｜員編｜工號」格式(text-caption text-fg-secondary = neutral-8)
+    //   - description:「職稱｜ID｜員工編號」格式(text-caption text-fg-secondary = neutral-8)
     //     → 世界級 Slack / Linear / Notion 成員卡都用「職稱」而非「公司名」作為 subtitle 核心(辨識工作身份)
     // item-anatomy Family 2 reading mode — prefix Avatar 40 / content title + description 2 行
     // hover bg flush to body padded edge(無 item px)—— 2026-04-22 canonical

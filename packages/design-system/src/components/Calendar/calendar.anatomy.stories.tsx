@@ -457,7 +457,7 @@ export const MoreListOpen: Story = {
 const detailEvents: CalendarEvent[] = [
   { id: 'd1', title: '設計審查', start: `${thisMonth}-05T10:00`, end: `${thisMonth}-05T11:00`, color: 'blue', categoryId: 'meeting', location: '台北辦公室 3F 大會議室', description: '結帳頁改版第二輪:確認信用卡分期的金額顯示與錯誤訊息。' },
   { id: 'd2', title: 'Alex 休假', start: `${thisMonth}-20`, end: `${thisMonth}-23`, color: 'yellow', allDay: true, categoryId: 'leave' },
-  { id: 'd3', title: '客戶會議', start: `${thisMonth}-25T15:00`, end: `${thisMonth}-25T16:00`, color: 'orange', categoryId: 'customer', location: '宏達工業 新竹廠' },
+  { id: 'd3', title: '客戶會議', start: `${thisMonth}-25T15:00`, end: `${thisMonth}-25T16:00`, color: 'orange', categoryId: 'customer', location: '宏達工業 桃園廠' },
   // 有時段、過夜(開始 / 結束兩列各寫一天;2026-12-08 BL-353 起訖拆兩列,閘 DT-split 三種之一)
   { id: 'd4', title: '夜間部署', start: `${thisMonth}-09T22:00`, end: `${thisMonth}-10T01:00`, color: 'blue', categoryId: 'meeting' },
 ]

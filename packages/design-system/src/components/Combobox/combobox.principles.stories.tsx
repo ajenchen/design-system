@@ -70,7 +70,7 @@ export const UsageGuidance: Story = {
               { value: 'new-taipei', label: '新北市' },
               { value: 'taoyuan', label: '桃園市' },
               { value: 'taichung', label: '台中市' },
-              { value: 'tainan', label: '台南市' },
+              { value: 'keelung', label: '基隆市' },
               { value: 'kaohsiung', label: '高雄市' },
             ]}
             searchable

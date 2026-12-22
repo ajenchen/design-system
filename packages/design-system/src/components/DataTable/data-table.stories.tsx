@@ -2612,7 +2612,7 @@ export const SelectionKeyboardAndShift: StoryObj<{ selectable: 'single' | 'multi
    閘 scripts/gates/browser/data-table-invariants.mjs I59 讀這則(「全部」時表頭沒有勾選框、Cmd/Ctrl+A 不全選;選了類別之後兩者都回來)。 */
 type ApprovalRequest = { id: string; category: '費用報銷' | '採購' | '差旅'; subject: string; applicant: string; amount: number }
 const APPROVAL_REQUESTS: ApprovalRequest[] = [
-  { id: 'EXP-2041', category: '費用報銷', subject: '拜訪新竹客戶計程車資', applicant: '林怡君', amount: 860 },
+  { id: 'EXP-2041', category: '費用報銷', subject: '拜訪桃園客戶計程車資', applicant: '林怡君', amount: 860 },
   { id: 'PO-1187', category: '採購', subject: '設計組 27 吋螢幕 × 2', applicant: '陳建宏', amount: 23800 },
   { id: 'TRV-0352', category: '差旅', subject: '東京展會 3 天住宿與機票', applicant: '王雅婷', amount: 48600 },
   { id: 'EXP-2043', category: '費用報銷', subject: '季度團隊聚餐', applicant: '張志明', amount: 5400 },

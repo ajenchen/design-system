@@ -128,7 +128,7 @@ const teamEvents: CalendarEvent[] = [
   { id: '6', title: 'Q2 OKR 檢討', start: `${thisMonth}-18T14:00`, end: `${thisMonth}-18T16:00`, color: 'green', categoryId: 'review', location: '台北辦公室 3F 大會議室', description: '各組回顧 Q2 關鍵結果的達成率,並提出 Q3 的調整。' },
   // 休假 7/20–7/22 三天:end 不含 → 23(一條橫跨三格的長條)
   { id: '7', title: 'Alex 休假', start: `${thisMonth}-20`, end: `${thisMonth}-23`, color: 'yellow', allDay: true, categoryId: 'leave' },
-  { id: '8', title: '客戶會議', start: `${thisMonth}-25T15:00`, end: `${thisMonth}-25T16:00`, color: 'orange', categoryId: 'customer', location: '宏達工業 新竹廠' },
+  { id: '8', title: '客戶會議', start: `${thisMonth}-25T15:00`, end: `${thisMonth}-25T16:00`, color: 'orange', categoryId: 'customer', location: '宏達工業 桃園廠' },
 ]
 
 // ── 週 / 日 / 議程(calendar-views.spec.md;2026-11-28 第二段)──────────────────────────────────────
@@ -157,7 +157,7 @@ const weekEvents: CalendarEvent[] = [
   { id: 'w17', title: '季度規劃', start: `${thisMonth}-16T11:00`, end: `${thisMonth}-16T12:00`, color: 'purple', categoryId: 'meeting' },
   // 過夜不滿 24 小時:時間格裡分兩天畫(週四 22:00 起、週五畫到 01:00)
   { id: 'w18', title: '資料庫遷移值班', start: `${thisMonth}-16T22:00`, end: `${thisMonth}-17T01:00`, color: 'red', categoryId: 'deadline' },
-  { id: 'w19', title: '宏達工業季度回顧', start: `${thisMonth}-17T14:00`, end: `${thisMonth}-17T15:00`, color: 'orange', categoryId: 'customer', location: '宏達工業 新竹廠' },
+  { id: 'w19', title: '宏達工業季度回顧', start: `${thisMonth}-17T14:00`, end: `${thisMonth}-17T15:00`, color: 'orange', categoryId: 'customer', location: '宏達工業 桃園廠' },
   // 截止是一個時刻(零長度):畫成 30 分鐘大小、寫一行字(同不到 30 分的事件,SHORT-30)
   { id: 'w20', title: 'Orion 專案截止', start: `${thisMonth}-17T18:00`, end: `${thisMonth}-17T18:00`, color: 'red', categoryId: 'deadline' },
   { id: 'w21', title: 'Alex 休假', start: `${thisMonth}-20`, end: `${thisMonth}-23`, color: 'yellow', allDay: true, categoryId: 'leave' },
@@ -232,7 +232,7 @@ const sharedEvents: CalendarEvent[] = [
   { id: 'own1', title: '設計審查', start: `${thisMonth}-05T10:00`, end: `${thisMonth}-05T11:00`, color: 'blue', categoryId: 'meeting', location: '台北辦公室 3F 大會議室' },
   { id: 'own2', title: '衝刺規劃會議', start: `${thisMonth}-08T14:00`, end: `${thisMonth}-08T15:30`, color: 'blue', categoryId: 'meeting', location: 'Google Meet' },
   { id: 'own3', title: '每日站會', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T09:45`, color: 'blue', categoryId: 'meeting', location: 'Slack 語音頻道' },
-  { id: 'sales1', title: '宏達工業季度回顧', start: `${thisMonth}-16T14:00`, end: `${thisMonth}-16T15:30`, color: 'orange', categoryId: 'customer', location: '宏達工業 新竹廠', description: '業務部主持:回顧 Q2 出貨與下一季報價,產品團隊列席回答結帳流程的問題。', metadata: { calendar: SALES_CALENDAR } },
+  { id: 'sales1', title: '宏達工業季度回顧', start: `${thisMonth}-16T14:00`, end: `${thisMonth}-16T15:30`, color: 'orange', categoryId: 'customer', location: '宏達工業 桃園廠', description: '業務部主持:回顧 Q2 出貨與下一季報價,產品團隊列席回答結帳流程的問題。', metadata: { calendar: SALES_CALENDAR } },
   { id: 'sales2', title: '經銷商年度大會', start: `${thisMonth}-22`, end: `${thisMonth}-24`, color: 'orange', allDay: true, categoryId: 'customer', location: '台北國際會議中心', metadata: { calendar: SALES_CALENDAR } },
 ]
 export const SharedViewOnlyEvents: Story = {

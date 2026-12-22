@@ -19,8 +19,8 @@
  *        「任何一層浮層 = 自己的」(overlay-nested-dismiss,同日)同一個形狀:用「同一類容器的任何一個」代替「這一個」(M37)。
  *
  * ── 判定表(列名 = <種類>-<哪張表>-<動作>)──
- *   T-a-range-click-b      台北倉表選出 2×2 區間 → 點新竹倉表的格 → 台北倉區間 0 格、沒有游標;新竹倉游標在被點的格(儀器)
- *   T-b-range-click-a      反過來:新竹倉選區間 → 點台北倉的格 → 新竹倉清掉
+ *   T-a-range-click-b      台北倉表選出 2×2 區間 → 點桃園倉表的格 → 台北倉區間 0 格、沒有游標;桃園倉游標在被點的格(儀器)
+ *   T-b-range-click-a      反過來:桃園倉選區間 → 點台北倉的格 → 桃園倉清掉
  *   T-inner-range-click-outer  出貨單表第 1 列的格子裡裝著零件表:零件表選區間 → 點出貨單表第 2 列的格 → 零件表清掉
  *   C-a-range-click-blank  [對照] 台北倉選區間 → 點頁面標題空白處 → 清掉(修前就對;證明量具看得到「清掉」)
  *   C-a-shift-extend       [對照] 台北倉選區間 → Shift+點台北倉第 3 列 → 區間延伸成 3×2(按在本表上不是外面;證明量具看得到「區間長大」)
@@ -101,10 +101,10 @@ const TAIPEI = [
   { sku: 'TP-002', name: '機械鍵盤', qty: 18 },
   { sku: 'TP-003', name: '27 吋螢幕', qty: 7 },
 ]
-const HSINCHU = [
-  { sku: 'HC-001', name: '無線滑鼠', qty: 15 },
-  { sku: 'HC-002', name: '機械鍵盤', qty: 33 },
-  { sku: 'HC-003', name: '27 吋螢幕', qty: 4 },
+const TAOYUAN = [
+  { sku: 'TY-001', name: '無線滑鼠', qty: 15 },
+  { sku: 'TY-002', name: '機械鍵盤', qty: 33 },
+  { sku: 'TY-003', name: '27 吋螢幕', qty: 4 },
 ]
 const PARTS = [
   { sku: 'PT-101', name: '電源供應器', qty: 2 },
@@ -140,7 +140,7 @@ function App() {
       <main data-scene={String(key)} key={key} style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16, width: 760 }}>
         <p data-blank style={{ margin: 0 }}>各倉庫存(本週)</p>
         <Sheet id="a" rows={TAIPEI} label="台北倉" />
-        <Sheet id="b" rows={HSINCHU} label="新竹倉" />
+        <Sheet id="b" rows={TAOYUAN} label="桃園倉" />
         <section data-sheet="outer" aria-label="出貨單">
           <DataTable columns={ORDER_COLS} data={ORDERS} maxHeight="none" spreadsheetMode
             getRowId={(r) => r.order} tableOptions={{ getRowId: (r) => r.order }} />
@@ -212,21 +212,21 @@ async function runChecks(page, label) {
   await fresh()
   await makeRange('a', ['TP-001', 'TP-002'])
   await shoot('a-range')
-  await pressCell('b', 'HC-001:name')
-  if (!(await becomes('b', { cursor: true }))) throw new InstrumentError(`點新竹倉的格之後新竹倉沒有游標:${JSON.stringify(await sheet('b'))}`)
+  await pressCell('b', 'TY-001:name')
+  if (!(await becomes('b', { cursor: true }))) throw new InstrumentError(`點桃園倉的格之後桃園倉沒有游標:${JSON.stringify(await sheet('b'))}`)
   {
     const ok = await becomes('a', { range: 0, cursor: false })
     const a = await sheet('a')
-    check('T-a-range-click-b', 'contract', '台北倉選了 2×2 區間 → 點新竹倉的格 → 台北倉區間 0 格、沒有游標', ok, { a, b: await sheet('b') })
+    check('T-a-range-click-b', 'contract', '台北倉選了 2×2 區間 → 點桃園倉的格 → 台北倉區間 0 格、沒有游標', ok, { a, b: await sheet('b') })
   }
   await shoot('a-range-click-b')
 
   // T-b-range-click-a
   await fresh()
-  await makeRange('b', ['HC-001', 'HC-002'])
+  await makeRange('b', ['TY-001', 'TY-002'])
   await pressCell('a', 'TP-003:name')
   if (!(await becomes('a', { cursor: true }))) throw new InstrumentError(`點台北倉的格之後台北倉沒有游標:${JSON.stringify(await sheet('a'))}`)
-  check('T-b-range-click-a', 'contract', '新竹倉選了 2×2 區間 → 點台北倉的格 → 新竹倉清掉', await becomes('b', { range: 0, cursor: false }), { b: await sheet('b') })
+  check('T-b-range-click-a', 'contract', '桃園倉選了 2×2 區間 → 點台北倉的格 → 桃園倉清掉', await becomes('b', { range: 0, cursor: false }), { b: await sheet('b') })
 
   // T-inner-range-click-outer
   await fresh()

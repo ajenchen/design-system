@@ -81,7 +81,7 @@ const WorkspaceBrand = () => (
  * 點開「個人資料 / 設定 / 登出」。Rule owner = `app-shell.spec.md`
  * 「帳號入口(Account entry)放置 SSOT」:primary-sidebar mode 帳號家 = SidebarFooter,
  * 入口開帳號選單、不是 ProfileCard——ProfileCard 是看「別人」的人員卡
- * (預設動作 Chat / 通話,用在自己身上不對);職稱 / 工號等身份資訊歸
+ * (預設動作 Chat / 通話,用在自己身上不對);職稱 / 員工編號等身份資訊歸
  * 帳號選單頂部 DropdownMenuLabel 第二行(text-caption)。
  *
  * Avatar 尺寸遵守 item-layout.spec 的預設:
