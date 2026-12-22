@@ -2159,7 +2159,8 @@ export function cardJudge({ ctx, rows = [] }) {
         const named = (text) => new RegExp(`${b.said}(?!\\d)`).test(text)
         // 只有標準圖的項目沒有程式檔可查 commit:原話那一項的標題或佐證要提到圖上那個元件
         const drawn = (items ?? []).flatMap((i) => i.candidates.filter((c) => c.type === 'baseline').map((c) => c.path.split('/').pop().split('-')[0]))
-        const related = (!touched.length && !drawn.length) || drawn.some((name) => JSON.stringify(item).toLowerCase().includes(name)) || (items ?? []).some((i) => i.id === b.said || named(JSON.stringify((i.rows ?? []).map((r) => r.entry ?? {})))) || touched.some((c) => (ctx.commitsTouching?.(c.path) ?? []).some((m) => named(m.message)))
+        const about = [item.title, item.suggestion, ...(item.evidence ?? []), ...(item.source ?? []).map((s) => s.quote)].join('\n').toLowerCase() // 只看內容,不看欄位名(date、source …)
+        const related = (!touched.length && !drawn.length) || drawn.some((name) => about.includes(name)) || (items ?? []).some((i) => i.id === b.said || named(JSON.stringify((i.rows ?? []).map((r) => r.entry ?? {})))) || touched.some((c) => (ctx.commitsTouching?.(c.path) ?? []).some((m) => named(m.message)))
         return related ? null : `${b.said} 跟這一項對不起來(帳本條目${touched.length ? `與改到 ${touched[0].path} 的 commit ` : '與標準圖的元件名'}都對不到 ${b.said})`
       }
       if (b.rule) {
@@ -2582,7 +2583,7 @@ function selftest() {
     [ANAT]: 'export const A = () => <p>新說明</p>\n',
   }
   const backlog = new Map([
-    [B1, { id: B1, status: 'done', source: [{ date: '2026-12-07', quote: '高度改成 28 就對了', ref: '對話' }],
+    [B1, { id: B1, title: 'Chip 的高度', status: 'done', source: [{ date: '2026-12-07', quote: '高度改成 28 就對了', ref: '對話' }],
       evidence: ['2026-12-08 檢視頁 https://claude.ai/artifact/x 第 2 項:user 回「28 看起來對了」(10:30)', '2026-12-08 對話:user 說「這個高度我同意」(10:00)',
         '2026-12-08 對話截圖(協調者傳的 shots/after-28.png,拍改動後的建置):user 回「圖改後沒問題」(10:40)', '2026-12-08 對話截圖:user 回「截圖都看了」(10:45)'] }],
     [B2, { id: B2, status: 'done', evidence: ['2026-12-06 決定:user 回「箭頭跟旁邊主圖示同粗就沒問題」(00:12)'] }],
@@ -3397,7 +3398,7 @@ function selftest() {
     red(make({ shots: [...good.shots, ...good.shots] }), '出現 2 次', '同一張圖兩次 → 紅')
     red(make({ measured: '很長'.repeat(40) }), '「量到」那一行', '量到那一行超過上限 → 紅')
     red(make({}, { cards: [{ ...good, items: undefined }], left: { X: '看不出' } }), '沒寫涵蓋哪幾項', '卡片沒寫對到哪一項 → 紅')
-    eq(check(make({}, { approve: [{ ...good, id: 'a1', items: undefined, baseline: ['bl-x.png'] }], cards: [], left: { X: '看不出' }, judge: { unseen: () => true } })), [], '只換標準圖的卡寫 baseline → 綠')
+    eq(check(make({}, { approve: [{ ...good, id: 'a1', items: undefined, baseline: ['chip-x.png'] }], cards: [], left: { X: '看不出' }, judge: { unseen: () => true } })), [], '只換標準圖的卡寫 baseline → 綠')
     red(make({ items: ['Z'] }), '不在給看集合', '指到機器沒算進給看的項目 → 紅')
     red(make({ items: ['Y'] }), '改到元件程式', '元件程式的項目沒放卡片也沒寫理由 → 紅')
     eq(check(make({ items: ['Y'] }, { left: { X: '只改讀屏名稱,畫面沒變' }, judge: { unseen: () => true } })), [], '機器量得出看不見 → 一句理由就好')
@@ -3408,7 +3409,7 @@ function selftest() {
     red(leave({ said: B1, quote: '線要撐滿' }), '原話不在該項', '原話對不上 → 紅')
     red(leave({ said: B4, quote: '高度改成 28 就對了吧' }), '是問句', '問句不是拍板 → 紅')
     eq(by(B2).basis({ said: B1, quote: '高度改成 28 就對了' }, [items[0]])?.includes('跟這一項對不起來'), true, '拿別項的原話當依據 → 紅')
-    eq(by(B1).basis({ said: B1, quote: '高度改成 28 就對了' }, [{ id: 'z', candidates: [{ type: 'baseline', path: 'tree-default.png' }] }])?.includes('對不到'), true, '只有標準圖、圖上的元件跟那句原話無關 → 紅')
+    eq(['tree-default.png', 'date-default.png'].map((path) => by(B1).basis({ said: B1, quote: '高度改成 28 就對了' }, [{ id: 'z', candidates: [{ type: 'baseline', path }] }])?.includes('對不到')), [true, true], '只有標準圖、圖上的元件跟那句原話無關(撞到欄位名也不算有關)→ 紅')
     red(leave({ rule: 'AGENTS.md', quote: '設計系統的規則' }), '不是規格檔', '隨便引一份文件 → 紅')
     red(leave({ rule: SPEC_PATH, quote: '高 28。' }), '上一版沒有', '這一版才寫的規則 → 紅')
     eq(check(leave({ rule: SPEC_PATH, quote: '按 Esc 只關最內層' })), [], '照上一版就有的規則修 → 綠')
@@ -3419,7 +3420,7 @@ function selftest() {
     red(make({ shots: [{ after: 'b.png' }] }, { judge: { existed: () => true } }), '元件上一版就有', '新範例沒跟上一版的元件比 → 紅')
     eq(check(make({ shots: [{ after: 'b.png' }], compared: '分隔線 28 變 48，其他一樣' }, { judge: { existed: () => true } })), [], '寫了跟上一版比出什麼 → 綠')
     // BL-540:「請你說可以改」整組都不該給看 → 擋,不是照放;順便一起問的那種寫法也不收
-    const ask = (over = {}, spec = {}) => make({}, { approve: [{ ...good, id: 'a1', items: undefined, baseline: ['bl-x.png'], shots: [{ after: 'wide.png' }], ...over }], ...spec })
+    const ask = (over = {}, spec = {}) => make({}, { approve: [{ ...good, id: 'a1', items: undefined, baseline: ['chip-x.png'], shots: [{ after: 'wide.png' }], ...over }], ...spec })
     eq(check(ask()), [], '範例真的變了的標準圖 → 綠')
     red(ask({}, { judge: { baseline: (f) => ({ show: false, detail: `${f} 不用問 user` }) } }), '不用問 user', '機器判得出不用問 → 紅')
     red(ask({ baseline: undefined, items: ['X'] }), '沒寫是哪幾張標準圖', '沒列檔名 → 紅')
