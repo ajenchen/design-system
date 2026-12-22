@@ -213,6 +213,7 @@ case "$FILE_PATH" in
       elif ((.tool_input.new_string // "") | length) > 0 then .tool_input.new_string
       else ([.tool_input.edits[]? | .new_string // ""] | join("\n")) end
     ' 2>/dev/null) || governance_hook_integrity_fail 'field family A.2 content extraction failed'
+    A2_SRC=$(governance_real_markers "$A2_SRC")
     if [ "$A2_HEADER_ALLOW" = 0 ] && grep -q '<FieldControlGroup' <<<"$A2_SRC"; then
       SUSPECT=$(printf '%s' "$A2_SRC" | awk -v re="$A2_MARK_AWK" '
         /<FieldControlGroup/ { inFCG=1; prev=$0; next }

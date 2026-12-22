@@ -31,6 +31,7 @@ import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 
@@ -107,7 +108,7 @@ export function findEmptyCompositePromises(files) {
       const role = m[1] || m[2]
       const lineIndex = source.slice(0, m.index).split('\n').length - 1
       const nearby = [lines[lineIndex - 1] ?? '', lines[lineIndex] ?? ''].join('\n')
-      if (ESCAPE_RE.test(nearby)) continue
+      if (ESCAPE_RE.test(realMarkers(nearby))) continue
       if (hasEvidence) continue
       problems.push({ path, role, line: lineIndex + 1 })
     }

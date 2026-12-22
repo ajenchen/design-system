@@ -65,6 +65,7 @@
 import { globSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import ts from 'typescript';
+import { realMarkers } from '../../lib/real-marker.mjs';
 
 // Storybook also exposes token and pattern stories; a content gate limited to
 // components would let reader-visible drift ship through those two IA branches.
@@ -438,7 +439,7 @@ function checkReaderStories(file, stories) {
 function anatomyRationaleHeader(content) {
   const firstImport = content.search(/^import\s/m);
   const header = content.slice(0, firstImport < 0 ? content.length : firstImport);
-  const marker = header.indexOf('@anatomy-rationale:');
+  const marker = realMarkers(header).indexOf('@anatomy-rationale:');
   return marker < 0 ? '' : header.slice(marker);
 }
 

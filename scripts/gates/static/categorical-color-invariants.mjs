@@ -33,6 +33,7 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SSOT = join(ROOT, 'packages/design-system/src/tokens/categorical-color.ts')
@@ -349,7 +350,7 @@ const hardcoded = []
 for (const file of scanFiles) {
   scannedFiles++
   readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
-    if (SOLID_BG_RE.test(line) && HARD_TEXT_RE.test(line) && !line.includes('@cat-solid-ok:')) hardcoded.push(`${file.startsWith(ROOT) ? file.slice(ROOT.length + 1) : file}:${i + 1}`)
+    if (SOLID_BG_RE.test(line) && HARD_TEXT_RE.test(line) && !realMarkers(line).includes('@cat-solid-ok:')) hardcoded.push(`${file.startsWith(ROOT) ? file.slice(ROOT.length + 1) : file}:${i + 1}`)
   })
 }
 rec('I6', `類別色實心底的字色不寫死(掃 ${scannedFiles} 個檔)`, scannedFiles > 0 && hardcoded.length === 0,
