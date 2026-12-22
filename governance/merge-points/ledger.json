@@ -41785,6 +41785,77 @@
           "at": "2026-12-22T17:18:39.971Z"
         },
         {
+          "pkg": "derived77",
+          "goals": {
+            "G1": "部分",
+            "G2": "滿足",
+            "G3": "部分",
+            "G4": "滿足",
+            "G5": "部分",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用",
+            "G19": "滿足",
+            "G20": "滿足"
+          },
+          "items": {
+            "G1": "BL-862",
+            "G3": "BL-862",
+            "G5": "BL-862"
+          },
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 1,
+            "derived": [
+              {
+                "decision": "補不回來的包不另外擋發版,跟只存個數的舊包同一個做法",
+                "item": "BL-862",
+                "shown": "看不到:只多 release:status 的一段文字,產品與範例畫面不變"
+              }
+            ]
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 200000,
+            "metric": "fresh",
+            "wallMinutes": 30,
+            "governanceSharePercent": 100,
+            "source": "派工單:30 分鐘、20 萬 token。代理 1、治理 100% 與花費種類派工單沒寫,是實作者照內容填的;實際超過這個預算"
+          },
+          "usage": {
+            "unmeasured": "讀回工具把整個工作階段 65 個代理都算進這一包(實作 34 支、核對 31 支),這一包只有 1 支;分不開,不寫數字"
+          },
+          "returns": {
+            "count": 0
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+          },
+          "at": "2026-12-22T22:05:09.569Z"
+        },
+        {
           "pkg": "devmode",
           "goals": {
             "G1": "滿足",
@@ -48550,6 +48621,10 @@
               "item": "BL-525"
             },
             {
+              "pkg": "derived77",
+              "item": "BL-862"
+            },
+            {
               "pkg": "g22-rounds",
               "item": "BL-313"
             },
@@ -48593,6 +48668,10 @@
             {
               "pkg": "coord-v3b",
               "item": "BL-803"
+            },
+            {
+              "pkg": "derived77",
+              "item": "BL-862"
             },
             {
               "pkg": "devmode",
@@ -48818,6 +48897,10 @@
             {
               "pkg": "coord-mpalign",
               "item": "BL-773"
+            },
+            {
+              "pkg": "derived77",
+              "item": "BL-862"
             },
             {
               "pkg": "g22-rounds",
