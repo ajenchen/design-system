@@ -3191,9 +3191,12 @@ async function runChecks(page) {
   const TOAST = '[data-sonner-toast]:not([data-removed="true"])'
   const showToast = async (name) => {
     await scene(name)
-    // sonner 把還開著的通知補發給新掛上的清單(dist/index.mjs `subscribe`)→ 先收掉前一段留下的
-    await page.evaluate(() => document.querySelectorAll('[data-sonner-toast] button[aria-label="關閉通知"]').forEach((b) => b.click()))
-    await page.waitForFunction(() => !document.querySelector('[data-sonner-toast]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('前一段留下的通知收不掉') })
+    // sonner 把還開著的通知補發給新掛上的清單(dist/index.mjs `subscribe`,隔一個計時器才畫)→ 等的時候看到一則收一則;每則只按一次(重按會把它的收起往後延)
+    await page.waitForFunction(() => {
+      const left = [...document.querySelectorAll('[data-sonner-toast]')]
+      for (const el of left) if (!el.dataset.gateClosed) { el.dataset.gateClosed = '1'; el.querySelector('button[aria-label="關閉通知"]')?.click() }
+      return left.length === 0
+    }, null, { timeout: WAIT_CAP_MS }).catch((error) => { throw new InstrumentError(`前一段留下的通知收不掉(${String(error?.message ?? error).split('\n')[0]})`) })
     await d.click('[data-create]')
     await waitSel(TOAST, `${name}:按「建立任務」後沒跳通知`)
   }
