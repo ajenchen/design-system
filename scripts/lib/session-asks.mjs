@@ -6,6 +6,11 @@
  *   node scripts/lib/session-asks.mjs --out=<user-asks.json> [--session=<編號 8 碼>] [--transcript=<對話紀錄.jsonl>]
  *     在那一台跑:列出使用者親手送的每一則,寫成清點檔。重跑保留已補的 backlog / answered / caughtUp(舊的清點格式也讀得進來)。
  *     沒給 --session / --transcript:取這台最近有動靜的那一份。印出還沒對到待辦的是第幾則;人只補這幾則。
+ *   node scripts/lib/session-asks.mjs --before-asking=<BL-###,…> <清點檔…>
+ *     把題目交給使用者之前跑:題目對到的待辦,清點裡使用者已經說過話(不是純問句)→ 指名那幾則並停(exit 1)。
+ *     那一句真的沒答到這一題,才在那一則寫 stillAsk(為什麼)。決策頁由 user-review-page.mjs --page --asks= 走同一支判定。
+ *   node scripts/lib/session-asks.mjs --ledger=<總帳.md> <名稱>=<清點檔> …
+ *     收尾總帳:每一則 → 待辦 → 做完 / 誰在做 / 等使用者 / 已回答 → 證據;對不上的列在最前面,也印出來(exit 1)。含原話,只放私人資料夾。
  *   node scripts/lib/session-asks.mjs --selftest
  *
  * @gate-contract
@@ -14,9 +19,11 @@
  *         merge-point 的 sessionPromptProblems 逐則比,不重複判)。只有一台工作 → 整段略過。
  *   紅: 沒附檔、形狀不對、檔案是別台的、一則沒對到也沒標、寫的待辦不存在、送出了卻沒進到對話 → 各自紅;
  *       訊息只印台、第幾則、時間與待辦編號,**不印原話**(合回紀錄會進公開 repo)。
- *   綠: 全部對到,或只有一台。不到 8 字的短句與純確認詞(「繼續」「可以」)不用對。
+ *       --before-asking:題目在清點裡已有答覆 → 紅,印台、第幾則、時間(判的是題目的待辦編號,不讀回覆用字);
+ *       --ledger:沒對到待辦、沒有狀態、做完卻沒證據 → 逐列列出並紅。
+ *   綠: 全部對到,或只有一台;題目沒人答過、只反問過、或寫了 stillAsk。不到 8 字的短句與純確認詞(「繼續」「可以」)不用對。
  *   對照組: --selftest 每一種壞法各造一份必紅、正常的一份必綠;約 1 秒,不開瀏覽器。
- *   不涵蓋: 清點檔是不是真的從那一台的紀錄產出(合回這台讀不到別台的紀錄);待辦做完了沒(只印出還沒收尾的,紅不紅由待辦正本與發版檢查判)。
+ *   不涵蓋: 沒對到這一題的待辦編號、卻其實答了它的那一句(對錯編號要人看);清點檔是不是真的從那一台的紀錄產出(合回這台讀不到別台的紀錄);待辦做完了沒(只印出還沒收尾的,紅不紅由待辦正本與發版檢查判)。
  *
  * 「誰說的」的判定只有一份:scripts/lib/user-prompt-quotes.mjs(排除通知、別台轉來的、代理、壓縮摘要)。這裡只多讀排隊紀錄
  *(queue-operation 的 enqueue):送出的時間,以及送出後有沒有進到對話。
@@ -29,6 +36,7 @@ import Ajv2020 from 'ajv/dist/2020.js'
 import { isDirectRun } from './direct-run.mjs'
 import { QUOTE_MIN_CHARS, findSessionTranscripts, humanPromptsOfTranscript, isAcknowledgementOnly, quoteKey, transcriptRoots } from './user-prompt-quotes.mjs'
 import { userVoiceOfPrompt } from './release-consent-language.mjs'
+import { hasAnswerClause } from './user-verbatim.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 export const ASKS_SCHEMA_PATH = 'scripts/schemas/user-asks.schema.json'
@@ -65,6 +73,10 @@ export function asksOfTranscript(text) {
   return rows.sort((a, b) => a.sentAt.localeCompare(b.sentAt))
 }
 
+/** 一段字裡的待辦編號:BL-###、<包名>:BL-NEW-<n>、別的 repo 的編號(例 UP-78)。 */
+const BACKLOG_IDS = /(?<![\w-])(?:[\w-]+:BL-NEW-\d+|[A-Z]{2,6}-\d+)/g
+const elsewhere = (id) => !/BL-/.test(id)
+
 /** 已補過的欄位搬到新清點(同一則 = 同一段字 + 同一個時間;時間對不到才只看字)。old 可以是舊格式(backlog 字串、state: 'answered')。 */
 export function carryOver(rows, old) {
   const olds = (Array.isArray(old) ? old : old?.asks ?? []).filter((o) => o && typeof o.quote === 'string')
@@ -72,27 +84,33 @@ export function carryOver(rows, old) {
     const same = olds.filter((o) => quoteKey(o.quote) === quoteKey(row.quote))
     const hit = same.find((o) => o.sentAt === row.sentAt || (o.at && o.at === row.at)) ?? (same.length === 1 ? same[0] : null)
     if (!hit) return row
-    const ids = [hit.backlog ?? []].flat().filter((id) => /BL-/.test(id))
-    return { ...row, ...(ids.length ? { backlog: ids } : {}), ...(hit.answered === true || hit.state === 'answered' ? { answered: true } : {}), ...(row.at === null && hit.caughtUp ? { caughtUp: hit.caughtUp } : {}) }
+    const ids = [...new Set([hit.backlog ?? []].flat().flatMap((id) => String(id).match(BACKLOG_IDS) ?? []))]
+    const kept = Object.fromEntries(['stillAsk', 'owner', 'evidence'].filter((k) => typeof hit[k] === 'string' && hit[k].trim()).map((k) => [k, hit[k]]))
+    return { ...row, ...(ids.length ? { backlog: ids } : {}), ...(hit.answered === true || hit.state === 'answered' ? { answered: true } : {}), ...(['done', 'doing', 'waiting-owner'].includes(hit.state) ? { state: hit.state } : {}), ...kept, ...(row.at === null && hit.caughtUp ? { caughtUp: hit.caughtUp } : {}) }
   })
 }
 
 /** 還沒對到的那幾則(從 1 起)。短句與純確認詞不用對 —— 跟待辦登記同一條(QUOTE_MIN_CHARS、isAcknowledgementOnly)。 */
 const unmapped = (asks) => asks.map((a, i) => [a, i + 1]).filter(([a]) => !a.backlog?.length && a.answered !== true && quoteKey(a.quote).length >= QUOTE_MIN_CHARS && !isAcknowledgementOnly(a.quote)).map(([, n]) => n)
 
+const CLOSED = new Set(['done', 'dropped'])
 let validator
+function askFileShapeProblems(raw) {
+  validator ??= new Ajv2020({ allErrors: true, strict: false }).compile(JSON.parse(readFileSync(join(ROOT, ASKS_SCHEMA_PATH), 'utf8')))
+  return validator(raw) ? [] : validator.errors.slice(0, 5).map((e) => `清點檔 ${e.instancePath || '(最上層)'} ${e.keyword === 'additionalProperties' ? `不認得的欄位「${e.params.additionalProperty}」` : e.message}—— 形狀見 ${ASKS_SCHEMA_PATH},重跑 scripts/lib/session-asks.mjs --out=<同一個檔> 會轉成現行格式`)
+}
 /**
  * 一份清點檔的問題(空 = 過)。訊息不含原話。
  * statusOf(id) → 那個待辦編號的狀態;不存在回 null(含這次合回剛取號的 <包名>:BL-NEW-<n>)。
  */
 export function askFileProblems(raw, { session, statusOf }) {
-  validator ??= new Ajv2020({ allErrors: true, strict: false }).compile(JSON.parse(readFileSync(join(ROOT, ASKS_SCHEMA_PATH), 'utf8')))
-  if (!validator(raw)) return validator.errors.slice(0, 5).map((e) => `清點檔 ${e.instancePath || '(最上層)'} ${e.keyword === 'additionalProperties' ? `不認得的欄位「${e.params.additionalProperty}」` : e.message}—— 形狀見 ${ASKS_SCHEMA_PATH},重跑 scripts/lib/session-asks.mjs --out=<同一個檔> 會轉成現行格式`)
+  const shape = askFileShapeProblems(raw)
+  if (shape.length) return shape
   const problems = []
   if (!raw.session.toLowerCase().startsWith(session)) problems.push(`附的清點檔是 ${raw.session.slice(0, 8)} 那一台的,不是這一台`)
   for (const n of unmapped(raw.asks)) problems.push(`使用者第 ${n} 則(${raw.asks[n - 1].sentAt})沒對到待辦、也沒標「問句已回答」—— 補 backlog 或 answered: true`)
   raw.asks.forEach((a, i) => {
-    for (const id of a.backlog ?? []) if (!statusOf(id)) problems.push(`使用者第 ${i + 1} 則(${a.sentAt})寫的 ${id} 不在待辦正本、也不是這次合回的新項`)
+    for (const id of a.backlog ?? []) if (!elsewhere(id) && !statusOf(id)) problems.push(`使用者第 ${i + 1} 則(${a.sentAt})寫的 ${id} 不在待辦正本、也不是這次合回的新項`)
     if (a.at === null && !a.caughtUp) problems.push(`使用者第 ${i + 1} 則(${a.sentAt})送出了卻沒進到那一台的對話 —— 那一台重跑清點;還是沒進到就照做,並寫 caughtUp(什麼時候、怎麼補看到)`)
   })
   return problems
@@ -130,11 +148,65 @@ export function sessionAsksProblems(sessions, { manifestDir, statusOf, transcrip
     problems.push(...found.map((p) => `session ${id}:${p}`))
     if (Array.isArray(raw.asks)) {
       const ids = [...new Set(raw.asks.flatMap((a) => a?.backlog ?? []))]
-      const open = ids.filter((item) => !['done', 'dropped'].includes(statusOf(item)))
+      const open = ids.filter((item) => !elsewhere(item) && !CLOSED.has(statusOf(item)))
       logs.push(`session ${id}:使用者 ${raw.asks.length} 則,對到待辦 ${raw.asks.filter((a) => a?.backlog?.length).length} 則(${ids.join('、') || '無'};還沒收尾:${open.join('、') || '無'})、問句已回答 ${raw.asks.filter((a) => a?.answered).length} 則`)
     }
   }
   return { problems, logs }
+}
+
+/**
+ * 題目交給使用者之前:ids 裡的每一題,清點有沒有使用者說過、而且不是純問句的話 → 一則一句(空 = 可以問)。
+ * files = [{ name, asks }]。送出了還沒進到對話的也算 —— 漏看答案再問一次正是這樣發生的。
+ */
+export function alreadyAnswered(ids, files) {
+  return ids.flatMap((id) => files.flatMap(({ name, asks }) => asks.flatMap((a, i) => (
+    a.backlog?.includes(id) && a.answered !== true && !a.stillAsk && hasAnswerClause(a.quote)
+      ? [`${id}:使用者已經對「${name}」說過(第 ${i + 1} 則,${a.sentAt}${a.at === null ? ',還沒進到對話' : ''})—— 照那一句做,不再問;那一句真的沒答到這一題,在那一則寫 stillAsk(為什麼)`] : []))))
+}
+
+/** 讀清點檔;讀不到或形狀不對就丟錯(沒讀到不是沒說過)。 */
+export function readAskFiles(paths) {
+  return paths.map((arg) => {
+    const [, label, path] = /^(?:([^=/]+)=)?(.+)$/.exec(arg)
+    const raw = JSON.parse(readFileSync(path, 'utf8'))
+    const shape = askFileShapeProblems(raw)
+    if (shape.length) throw new Error(`${path}:${shape[0]}`)
+    return { name: label ?? raw.session.slice(0, 8), asks: raw.asks }
+  })
+}
+
+const cell = (text) => String(text ?? '').replace(/\s+/g, ' ').replace(/\|/g, '\\|').trim()
+/** 收尾總帳 → { md, problems }。problems 不含原話。 */
+export function ledgerOf(files, statusOf) {
+  const problems = []
+  const wide = new Map()
+  const count = { 做完: 0, 進行中: 0, 等使用者: 0, 已回答: 0, 對不上: 0 }
+  const sections = files.map(({ name, asks }) => {
+    const rows = asks.map((a, i) => {
+      const at = `${name} 第 ${i + 1} 則(${a.sentAt})`
+      const ids = a.backlog ?? []
+      const local = ids.filter((id) => !elsewhere(id))
+      const open = local.filter((id) => !CLOSED.has(statusOf(id)))
+      const needsNothing = a.answered || isAcknowledgementOnly(a.quote) || quoteKey(a.quote).length < QUOTE_MIN_CHARS
+      for (const id of local) if (!statusOf(id)) problems.push(`${at}:${id} 不在待辦正本`)
+      if (!ids.length && !needsNothing) problems.push(`${at}:沒對到待辦`)
+      const kind = a.answered ? '已回答'
+        : a.state === 'waiting-owner' ? '等使用者'
+          : a.state === 'done' || (!a.state && ids.length && ids.length === local.length && !open.length) ? '做完'
+            : a.state === 'doing' || open.length ? '進行中'
+              : needsNothing ? '已回答' : '對不上'
+      if (kind === '對不上') problems.push(`${at}:沒有狀態`)
+      if (kind === '做完' && !a.evidence && (open.length || !local.length)) problems.push(`${at}:寫做完,沒有證據`)
+      if (kind === '做完') for (const id of open) wide.set(id, (wide.get(id) ?? 0) + 1)
+      count[kind] += 1
+      return `| ${a.sentAt.slice(5, 16).replace('T', ' ')} | ${cell(a.quote)} | ${ids.map((id) => (open.includes(id) ? `${id}(未收尾)` : id)).join('、') || '—'} | ${kind === '進行中' ? `進行中:${cell(a.owner ?? name)}` : kind} | ${cell(a.evidence)} |`
+    })
+    return `## ${name}(${asks.length} 則)\n\n${rows.length ? `| 時間(UTC) | 原話 | 待辦 | 狀態 | 證據 |\n|---|---|---|---|---|\n${rows.join('\n')}` : '使用者沒有直接說話。'}`
+  })
+  const notes = [...wide].map(([id, n]) => `${id}:${n} 則寫做完,待辦正本還沒收尾`)
+  const list = (title, lines) => `## ${title}\n\n${lines.length ? lines.map((l) => `- ${l}`).join('\n') : '沒有。'}`
+  return { problems, notes, md: `# 使用者要求總帳\n\n由 scripts/lib/session-asks.mjs --ledger 產生,不手改。含原話,只放私人資料夾。\n合計:${Object.entries(count).map(([k, n]) => `${k} ${n}`).join('、')}\n\n${list('對不上的', problems)}\n\n${list('這一則做完、待辦還沒收尾', notes)}\n\n${sections.join('\n\n')}\n` }
 }
 
 function latestTranscript(roots) {
@@ -208,6 +280,20 @@ function selftest() {
   expect(here({ session: 'aaaaaaaa', asks: 'a.json' }).length === 0, '紀錄在這台、附了補好的檔 → 綠')
   writeFileSync(join(dir, 'a.json'), JSON.stringify({ ...good, asks: good.asks.slice(1) }))
   expect(here({ session: 'aaaaaaaa', asks: 'a.json' }).some((p) => p.includes('少了')), '紀錄在這台、檔案少一則 → 紅')
+  // 出題前:題目在清點裡已有答覆 → 指名那一則;只反問過、沒人說過、寫了 stillAsk → 放行
+  const said = (row) => [{ name: '甲', asks: [{ sentAt: '2026-01-01T02:00:00Z', at: null, quote: SAID, backlog: ['BL-101'], ...row }] }]
+  const hits = alreadyAnswered(['BL-101'], said({}))
+  expect(hits.length === 1 && hits[0].includes('甲') && hits[0].includes('第 1 則') && !hits[0].includes(SAID), '出題前:已有答覆(還沒進到對話的也算)→ 指名那一則,不印原話')
+  expect([alreadyAnswered(['BL-102'], said({})), alreadyAnswered(['BL-101'], said({ quote: ASKED })), alreadyAnswered(['BL-101'], said({ stillAsk: '那一句說的是別的情境' }))].every((r) => r.length === 0), '出題前:別題的話、只反問過、寫了 stillAsk → 放行')
+  expect(alreadyAnswered(['BL-101'], said({ quote: '都照你建議，這樣對嗎？' })).length === 1, '出題前:前半答了、後半反問 → 照算有答覆')
+  // 總帳
+  const book = ledgerOf([{ name: '甲', asks: [
+    { sentAt: '2026-01-01T02:00:00Z', at: 'x', quote: SAID, backlog: ['BL-101'] }, { sentAt: '2026-01-01T03:00:00Z', at: 'x', quote: LOST, backlog: ['ui:BL-NEW-1'] },
+    { sentAt: '2026-01-01T04:00:00Z', at: 'x', quote: ASKED, answered: true }, { sentAt: '2026-01-01T05:00:00Z', at: 'x', quote: LOST, backlog: ['UP-7'], state: 'waiting-owner' },
+  ] }], statusOf)
+  expect(book.problems.length === 0 && book.md.includes('做完 1、進行中 1、等使用者 1、已回答 1、對不上 0') && book.md.includes('進行中:甲'), `總帳:每一則有待辦與狀態 → 沒有對不上的(實得 ${book.problems.join(';') || '0 項'})`)
+  const gaps = ledgerOf([{ name: '乙', asks: [{ sentAt: '2026-01-01T02:00:00Z', at: 'x', quote: SAID }, { sentAt: '2026-01-01T03:00:00Z', at: 'x', quote: LOST, backlog: ['UP-7'], state: 'done' }] }], statusOf).problems
+  expect(['沒對到待辦', '沒有狀態', '沒有證據'].every((w) => gaps.some((p) => p.includes(w))) && gaps.length === 3, `總帳:沒對到、沒狀態、沒證據各列一筆(實得 ${gaps.length})`)
   console.log(bad ? `\n✗ session-asks selftest:${bad} 項不符` : '\n✅ session-asks selftest PASS')
   return bad ? 1 : 0
 }
@@ -216,6 +302,25 @@ if (isDirectRun(import.meta.url)) {
   const args = process.argv.slice(2)
   const value = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? null
   if (args.includes('--selftest')) process.exit(selftest())
+  const rest = args.filter((a) => !a.startsWith('--'))
+  if (value('before-asking') || value('ledger')) {
+    if (!rest.length) { console.error('✗ 沒給清點檔 —— 沒讀過不是沒說過'); process.exit(2) }
+    let problems
+    try {
+      const files = readAskFiles(rest)
+      if (value('before-asking')) problems = alreadyAnswered(value('before-asking').split(','), files)
+      else {
+        const items = new Map(JSON.parse(readFileSync(join(ROOT, 'governance/backlog/items.json'), 'utf8')).items.map((i) => [i.id, i.status]))
+        const book = ledgerOf(files, (id) => items.get(id) ?? null)
+        writeFileSync(value('ledger'), book.md)
+        problems = book.problems
+        for (const n of book.notes) console.log(`· ${n}`)
+      }
+    } catch (e) { console.error(`✗ 讀不到清點檔:${e.message}`); process.exit(2) }
+    for (const p of problems) console.error(`✗ ${p}`)
+    if (!problems.length) console.log(value('ledger') ? '✓ 每一則都有待辦與狀態' : '✓ 這幾題清點裡沒有答覆,可以問')
+    process.exit(problems.length ? 1 : 0)
+  }
   const out = value('out')
   if (!out) { console.error('用法:session-asks.mjs --out=<user-asks.json> [--session=<編號>] [--transcript=<對話紀錄.jsonl>] | --selftest'); process.exit(2) }
   const session = value('session')?.toLowerCase()
