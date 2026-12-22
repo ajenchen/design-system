@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -395,7 +395,7 @@ console.log('✓ hook launch finds the project root from any subdirectory and sa
 
 // ── 專案根對不上 / 讀不到:代碼後面要用白話說這次沒檢查、該回到哪個資料夾(BL-857)──────────────────────────────
 // 派工器每一格都用「拿掉白話、其餘逐字相同」的同一支程式再跑一次:結束碼與代碼一樣、只少那一句 → 證明量得到,也證明只加說明。
-// DS 入口的對照組是同一次輸出拿掉那一句:來源清單不准測試用載入器改寫受測程式。
+// DS 入口同一個做法:把入口與它讀的檔複製一份到暫存資料夾,只在那一份拿掉白話(或拿掉送給 AI 的那一步),照同一條啟動路徑跑。
 {
   const sandbox = realpathSync(mkdtempSync(resolve(tmpdir(), 'provider-hook-project-root-notice-')))
   try {
@@ -468,9 +468,34 @@ console.log('✓ hook launch finds the project root from any subdirectory and sa
     assert.equal(matching.status, 0, matching.stderr)
     assert.equal(matching.stderr, '')
 
-    // DS repo 的執行入口:一般模式放行(0)、嚴格模式 70,兩種都要說
+    // DS repo 的執行入口:一般模式放行(0)、嚴格模式 70,兩種都要說;一般模式另外要送進 AI 讀得到的輸出(BL-883)
+    const entrySource = readFileSync(resolve(ROOT, 'scripts/run-provider-hook.mjs'), 'utf8')
+    const entryCopyRoot = resolve(sandbox, 'entry-copy')
+    // 嚴格模式會先驗過整份 hook 語料才判專案根,所以語料也要一起複製(少一份就停在別的錯,下面逐字比會紅)
+    for (const path of [
+      'AGENTS.md', 'package.json', 'infra/governance', 'packages/governance', 'packages/design-system/ds-canonical',
+      'packages/design-system/ds-changes.json', 'packages/design-system/tools/changes', 'packages/design-system/src/tokens/utility-registry.json',
+      'scripts/data', 'scripts/fork-role-sources', 'scripts/lib', 'scripts/lint-ds-internal-imports.mjs', 'scripts/schemas',
+    ]) {
+      cpSync(resolve(ROOT, path), resolve(entryCopyRoot, path), { recursive: true, filter: (file) => !/\/(?:node_modules|fork)$/.test(file) })
+    }
+    symlinkSync(resolve(ROOT, 'node_modules'), resolve(entryCopyRoot, 'node_modules'))
+    const copyEntry = (name, source) => {
+      const file = resolve(entryCopyRoot, 'scripts', name)
+      writeFileSync(file, source)
+      return file
+    }
     const entry = resolve(ROOT, 'scripts/run-provider-hook.mjs')
-    const entryArguments = [entry, '--provider', 'claude', '--event', 'PreToolUse', '--group', '0']
+    const silentEntry = copyEntry('silent-entry.mjs', without(entrySource, /:這次沒檢查:\$\{why\}[^`\n]*/g, 1))
+    const unannouncedEntry = copyEntry('unannounced-entry.mjs', without(entrySource, /\n  failureNoticeEvent = requestedEvent(?=\n  fail\(`provider hook adapter blocked:\$\{code\})/g, 1))
+    // stdout 上那一筆通知的內容。claude 的 PreToolUse / PostToolUse / UserPromptSubmit / SessionStart 走 additionalContext,AI 讀得到;
+    // Stop 走 systemMessage,只給使用者看(專案根判定時還不知道是不是續跑);codex 走它既有的通知欄位 systemMessage
+    const announced = (result) => {
+      if (!result.stdout) return ''
+      const output = JSON.parse(result.stdout)
+      return output.hookSpecificOutput?.additionalContext ?? output.systemMessage ?? ''
+    }
+    const tells = (text, code, returnTo) => saysWhereToGo({ stderr: text }, code, returnTo)
     for (const [label, cwd, env, code, returnTo, modes] of [
       ['two variables disagree', first, { GOVERNANCE_PROJECT_DIR: first, CLAUDE_PROJECT_DIR: second }, 'PROJECT_ROOT_MISMATCH', second, ['', '1']],
       ['current folder is not in git', outside, {}, 'PROJECT_ROOT_UNVERIFIED', ROOT, ['', '1']],
@@ -478,12 +503,38 @@ console.log('✓ hook launch finds the project root from any subdirectory and sa
     ]) {
       for (const strict of modes) {
         const environment = { ...env, GOVERNANCE_HOOK_STRICT: strict, GOVERNANCE_READ_ONLY: '1' }
-        const current = runEntry(entryArguments, cwd, environment)
-        const silent = { stderr: without(current.stderr, /:這次沒檢查:[^\n]*/g, 1) }
+        const start = (file, event = 'PreToolUse', id = 'claude') => runEntry([file, '--provider', id, '--event', event, '--group', '0'], cwd, environment)
+        const current = start(entry)
         assert.equal(current.status, strict ? 70 : 0, `${label}: ${current.stderr}`)
         assert.ok(saysWhereToGo(current, code, returnTo), `${label}: ${current.stderr}`)
-        assert.ok(silent.stderr.includes(`provider hook adapter blocked:${code}\n`), `${label}: ${silent.stderr}`)
+        assert.equal(tells(announced(current), code, returnTo), !strict, `${label}: ${current.stdout}`)
+
+        // 拿掉白話:結束碼與代碼一樣,只少那一句
+        const silent = start(silentEntry)
+        assert.equal(silent.status, current.status, `${label}: ${silent.stderr}`)
+        assert.equal(silent.stderr, without(current.stderr, /:這次沒檢查:[^\n]*/g, 1), label)
         assert.equal(saysWhereToGo(silent, code, returnTo), false, `${label}: control must turn red`)
+        assert.equal(tells(announced(silent), code, returnTo), false, `${label}: control must turn red`)
+
+        if (strict) continue
+        // 拿掉送給 AI 的那一步(改前的樣子):結束碼一樣、錯誤輸出還有那一句,AI 那一份是空的
+        const unannounced = start(unannouncedEntry)
+        assert.equal(unannounced.status, current.status, `${label}: ${unannounced.stderr}`)
+        assert.ok(unannounced.stderr.includes(`${code}:這次沒檢查:`), `${label}: ${unannounced.stderr}`)
+        assert.equal(unannounced.stdout, '', `${label}: control must turn red`)
+        assert.ok(JSON.parse(current.stdout).hookSpecificOutput?.additionalContext, `${label}: ${current.stdout}`)
+        assert.equal(current.stdout.includes('。。'), false, current.stdout)
+        for (const event of ['PostToolUse', 'UserPromptSubmit', 'SessionStart', 'Stop']) {
+          const other = start(entry, event)
+          assert.equal(other.status, 0, `${label} ${event}: ${other.stderr}`)
+          assert.ok(tells(announced(other), code, returnTo), `${label} ${event}: ${other.stdout}`)
+          assert.equal(Boolean(JSON.parse(other.stdout).hookSpecificOutput?.additionalContext), event !== 'Stop', `${label} ${event}: ${other.stdout}`)
+        }
+        if (env.CLAUDE_PROJECT_DIR) continue
+        // 專案根變數只有 claude 有自己的;不靠變數的那一種,codex 也要送出同一句
+        const codex = start(entry, 'PreToolUse', 'codex')
+        assert.equal(codex.status, 0, `${label} codex: ${codex.stderr}`)
+        assert.ok(tells(announced(codex), code, returnTo), `${label} codex: ${codex.stdout}`)
       }
     }
   } finally {
