@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#互動狀態 「**滑過才出現的 trigger(`ItemSuffix hoverReveal`)在浮層開著時也維持看得見**:指標離開那一列,⋯ 不消失」
+// @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#互動狀態 「`ItemInlineActionButton` 認自己身上的 `aria-haspopup` + `aria-expanded="true"`」
 // ═══════════════════════════════════════════════════════════════════════════
 // 滑過才出現的列尾動作,在它自己開的選單開著時不消失(BL-173,2026-12-02)
 // ═══════════════════════════════════════════════════════════════════════════
