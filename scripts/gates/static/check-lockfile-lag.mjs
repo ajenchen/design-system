@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「DS 的 `dependencies` 在相依範圍內有比鎖檔新的版本,而且其中最早一版已發布超過 30 天,就要維護鎖檔。」 value:LOCK_LAG_GRACE_DAYS
 /**
  * @gate-contract
  *   保證: DS 鎖檔不會長期落後消費端照範圍裝到的版本 —— packages/design-system/package.json 的每一個 dependencies(消費端裝 DS 時

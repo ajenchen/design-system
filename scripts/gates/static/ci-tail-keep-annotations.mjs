@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#CI 環境與量具 「CI 步驟失敗時,註解要看得到失敗原因:既有的錯誤指名不得被截掉,一行都沒有時補上輸出的最後幾行。」
 /**
  * @gate-contract
  *   保證: (1) 濾器模式:Visual Regression 裡 visual-audit 的 `::error` / `::warning` / `::notice` 指名行一行都不被截掉

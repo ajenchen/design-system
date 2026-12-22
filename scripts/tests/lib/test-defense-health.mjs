@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { judgeDue } from '../../lib/frozen-list-due.mjs'
 import {
   classifyMergePoints, classifyShouldFire, defenseFindings, defenseMergeStop, dueAiSkills, frozenListGrowth, dueHumanReviews, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
   lastSkillRun, lastSkillRunAcross, newestDeepAuditEvidenceAcross, newestSkillRun, remoteRepositoryKey, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, windowByPrs,
@@ -17,7 +18,7 @@ import {
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, frozenListDueFindings,
   FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth, goalsHealth, alignmentReadings, readGoalReviewBase, goalReviewVerdicts, goalGapHandover,
   checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS, GOAL_REVIEW_PACKAGE, countLedgerReadings, versionStops, versionSkills,
-  CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
+  CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countRuleSections, declaredListGrowth, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
   formatHandinLines, formatHookDebtLines, handinsAwaitingReview, HOOK_REPLAY_BASELINE_FILE, hookDebtCounts, readHandinFolders,
   contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir,
 } from '../../lib/defense-health.mjs'
@@ -297,13 +298,58 @@ test('mergePointCovers(寫入者):新的一筆只涵蓋還沒被任何一筆涵�
   assert.equal(mergePointCovers({ schemaVersion: 1, merges: [] }, null), null, '讀不到 ≠ 沒有')
 })
 
-test('凍結名單變長(frozenListGrowth):陣列比長度、物件比 key 數;新出現的名單從 0 算;讀不到 → 量不到', () => {
-  const base = { note: 'x', count: 3, orphans: ['a'], manualOnly: { a: 1 }, unsourcedThresholds: ['t1', 't2'] }
+test('凍結名單變長(frozenListGrowth):陣列比長度、物件比裡面共幾筆;新出現的名單從 0 算;讀不到 → 量不到', () => {
+  const base = { note: 'x', count: 3, orphans: ['a'], manualOnly: { a: '理由一' }, unsourcedThresholds: ['t1', 't2'] }
   assert.deepEqual(frozenListGrowth({ file: 'f.json', base, head: base }).grew, [], '對照組:一樣長')
   assert.deepEqual(frozenListGrowth({ file: 'f.json', base, head: { ...base, unsourcedThresholds: ['t1'] } }).grew, [], '變短不算')
-  assert.deepEqual(frozenListGrowth({ file: 'f.json', base, head: { ...base, unsourcedThresholds: ['t1', 't2', 't3'], manualOnly: { a: 1, b: 2 }, gatesWithoutImplements: ['x'] } }).grew.map((item) => `${item.list} ${item.before}→${item.now}`),
+  assert.deepEqual(frozenListGrowth({ file: 'f.json', base, head: { ...base, unsourcedThresholds: ['t1', 't2', 't3'], manualOnly: { a: '理由一', b: '理由二' }, gatesWithoutImplements: ['x'] } }).grew.map((item) => `${item.list} ${item.before}→${item.now}`),
     ['manualOnly 1→2', 'unsourcedThresholds 2→3', 'gatesWithoutImplements 0→1'])
   assert.equal(frozenListGrowth({ file: 'f.json', base: null, head: base }).ok, false)
+})
+
+test('每一份登記為只准縮的名單都跟 origin/main 比(G-26):陣列 / 程式碼常數 / 每檔幾筆的總數變長 → 紅;變短、record、整檔已比過的兩個檔 → 不列;讀不到 → 量不到', () => {
+  const entry = { kind: 'shrink-only', why: '合成:還清不掉的理由' }
+  const registry = { frozenListDue: { 'a.json#debt': entry, 'b.json#files': entry, 'c.mjs#KNOWN': entry, 'd.json#log': { kind: 'record', why: '合成:紀錄,不是名單' }, 'scripts/data/gate-reachability-baseline.json#orphans': entry } }
+  const was = { 'a.json': '{"debt":["x"]}', 'b.json': '{"files":{"p":3,"q":1}}', 'c.mjs': "const KNOWN = new Set(['x'])", 'd.json': '{"log":[]}' }
+  const run = (now, base = was) => declaredListGrowth({ registry, readText: (file) => now[file], readBase: (file) => (base[file] === undefined ? { state: 'absent', text: null } : { state: base[file] === null ? 'unreadable' : 'read', text: base[file] }) })
+  assert.deepEqual([run(was).ok, run(was).total, run(was).grew.length], [true, 3, 0], '對照組:一樣長')
+  const longer = { 'a.json': '{"debt":["x","y"]}', 'b.json': '{"files":{"p":5,"q":1}}', 'c.mjs': "const KNOWN = new Set(['x', 'y'])", 'd.json': '{"log":[1,2,3]}' }
+  assert.deepEqual(run(longer).grew.map((item) => `${item.list} ${item.before}→${item.now}`), ['a.json#debt 1→2', 'b.json#files 4→6', 'c.mjs#KNOWN 1→2'], '同一個檔多幾筆、鍵沒變多也算變長')
+  assert.deepEqual(run(was, longer).grew, [], '變短不算')
+  assert.deepEqual(run(was, { ...was, 'a.json': undefined }).grew.map((item) => item.list), ['a.json#debt'], '這條分支新加的名單從 0 算')
+  assert.match(run(was, { ...was, 'a.json': null }).reason, /a\.json#debt/, 'origin/main 讀不到 → 量不到')
+  assert.match(run({ ...was, 'c.mjs': 'const OTHER = []' }).reason, /c\.mjs#KNOWN/, '這一份找不到了 → 量不到')
+  assert.equal(declaredListGrowth({ registry: null }).ok, false)
+  assert.deepEqual(defenseFindings(fullHealth({ frozenLists: [run(longer)] }), []).filter((item) => item.kind === 'list-growth').map((item) => item.key), ['defense-health/list-growth/a.json#debt/2', 'defense-health/list-growth/b.json#files/6', 'defense-health/list-growth/c.mjs#KNOWN/2'])
+  // 接線:readDefenseHealth 真的把登記的名單比進 findings
+  const git = (args) => (args[0] === 'show' ? { ok: true, stdout: args[1].endsWith('a.json') ? was['a.json'] : '{}' } : { ok: true, stdout: '' })
+  const health = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: (paths) => paths.map(() => ({ ok: false, code: 0, text: '' })), git, readFailureRegistry: () => ({ frozenListDue: { 'a.json#debt': entry } }), readRepoText: (file) => longer[file] ?? '{}' })
+  assert.ok(health.findings.some((item) => item.key === 'defense-health/list-growth/a.json#debt/2'))
+})
+
+test('名單的同一格多一筆也算變長(G-26):指紋陣列、巢狀 count、gate-reachability 每檔幾段;一樣多不算', () => {
+  const grew = (before, now) => declaredListGrowth({ registry: { frozenListDue: { 'a.json#cells': { kind: 'shrink-only', why: '合成:還清不掉的理由' } } }, readText: () => JSON.stringify({ cells: now }), readBase: () => ({ state: 'read', text: JSON.stringify({ cells: before }) }) }).grew.map((item) => `${item.before}→${item.now}`)
+  assert.deepEqual(grew({ p: ['x'], q: ['y'] }, { p: ['x', 'z'], q: ['y'] }), ['2→3'])
+  assert.deepEqual(grew({ p: { rule: { count: 3, hits: ['a'] } } }, { p: { rule: { count: 8, hits: ['a'] } } }), ['3→8'])
+  assert.deepEqual(grew({ p: '理由一', q: ['y'] }, { p: '理由改寫', q: ['w'] }), [])
+  assert.deepEqual(grew({ _note: '說明', nightlyOnly: 1, pairs: ['x'] }, { _note: '說明', nightlyOnly: 2, pairs: ['x', 'y'] }), ['3→5'], '說明、計數、名單放在一起的也看得到變長')
+  const file = 'scripts/data/gate-reachability-baseline.json'
+  assert.deepEqual(frozenListGrowth({ file, base: { ruleCoveragePending: { a: 4 } }, head: { ruleCoveragePending: { a: 14 } } }).grew.map((item) => `${item.before}→${item.now}`), ['4→14'])
+  assert.deepEqual(frozenListGrowth({ file, base: { ruleCoveragePending: { a: 4 } }, head: { ruleCoveragePending: { a: 4 } } }).grew, [])
+  assert.deepEqual(frozenListGrowth({ file, base: { ruleCoveragePending: ['a', 'b'] }, head: { ruleCoveragePending: { a: 14 } } }).grew, [], '名單換形狀:比有幾項')
+})
+
+test('名單變長時 origin/main 的待辦讀不到 → 量不到,不當成點名有效(G-26)', () => {
+  const git = (args) => (args[0] !== 'show' ? { ok: true, stdout: '' } : args[1].endsWith('items.json') ? { ok: true, stdout: '壞掉的 JSON' } : { ok: true, stdout: '{"unsourcedThresholds":["t1"]}' })
+  const health = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: (paths) => paths.map(() => ({ ok: false, code: 0, text: '' })), git, readFrozenList: () => ({ unsourcedThresholds: ['t1', 't2'] }) })
+  assert.ok(health.frozenLists.some((list) => !list.ok && /items\.json 讀不到/.test(list.reason ?? '')))
+})
+
+test('凍結名單的到期日可寫可不寫(G-15):沒寫 = 只准縮、不過期;寫了就要格式對、90 天內;沒寫理由照紅', () => {
+  const today = '2026-12-22'
+  const due = { none: { why: '合成:只准縮、不訂期限的名單' }, past: { expires: '2026-12-21', why: '合成:寫了到期日而且過了' }, far: { expires: '2027-06-01', why: '合成:寫了太遠的到期日的名單' }, bad: { expires: '下個月', why: '合成:到期日格式不對的名單' }, noWhy: {} }
+  const out = judgeDue({ ids: Object.keys(due), due, today })
+  assert.deepEqual([out.missing, out.beyond.map((item) => item.id), out.expired.map((item) => item.id)], [['bad', 'noWhy'], ['far'], ['past']])
 })
 
 test('readDefenseHealth(BL-313 接線):合回點紀錄、凍結名單(git show origin/main)、CI 時間餘裕都進 findings;每一項帶 trackedBy', () => {
@@ -884,7 +930,7 @@ test('凍結名單到期 → 合併前停(G5):只看 shrink-only、到期日當�
   assert.equal(frozenListDueFindings({ registry: null, today: '2027-03-08', backlogItems: [] }), null)
   assert.deepEqual(ours(null).map((item) => item.key), ['defense-health/unmeasured/frozen-list-due'], 'registry 讀不到 → 量不到(不是 0 份)')
   const printed = formatDefenseHealthLines({ schedules: null, frozenListDue: found }).join('\n')
-  assert.match(printed, /🚫 凍結名單到期:只准縮的名單 2 份,過期 1 份/)
+  assert.match(printed, /🚫 凍結名單到期:只准縮的名單 2 份、寫了到期日 2 份,過期 1 份/)
   assert.match(printed, /scripts\/x-baseline\.json#debt:3 筆,到期 2027-03-07/, '逐份印長度與到期日')
   assert.match(printed, /scripts\/x-baseline\.json#later:1 筆,到期 2027-06-01/)
   assert.match(formatDefenseHealthLines({ schedules: null, frozenListDue: blind }).join('\n'), /#debt:長度量不到,到期 2027-03-07/)
@@ -1729,7 +1775,10 @@ test('BL-440 檢查的總量:數法同 sus-checks 的 measure(兩邊都讀 git �
   assert.equal(countCiJobs({ name: 'x' }), null, '沒有 jobs = 量不到')
   const tree = (n) => Array.from({ length: n }, (_, i) => `scripts/s${i}.mjs`).join('\0')
   const yaml = (n) => `jobs:\n${Array.from({ length: n }, (_, i) => `  j${i}:\n    runs-on: x\n`).join('')}`
+  const rulesOf = (rev, counts) => counts[rev] && Array.from({ length: counts[rev].rules ?? 4 }, (_, i) => `## 段 ${i}\n\n第 ${i} 條。`).join('\n\n').split('\n')
   const gitAt = (counts) => (args) => {
+    if (args[0] === 'ls-tree' && args[6] === 'AGENTS.md') return counts[args[4]] ? { ok: true, stdout: 'AGENTS.md\0' } : { ok: false, stdout: '' }
+    if (args[0] === 'grep') { const rev = args[7]; return counts[rev] ? { ok: true, stdout: rulesOf(rev, counts).map((line, i) => `${rev}:AGENTS.md\0${i + 1}\0${line}`).join('\n') + '\n' } : { ok: false, stdout: '' } }
     if (args[0] === 'ls-tree') return counts[args[4]] ? { ok: true, stdout: tree(counts[args[4]].mjs) } : { ok: false, stdout: '' }
     if (args[0] === 'show') { const rev = args[1].split(':')[0]; return counts[rev] ? { ok: true, stdout: yaml(counts[rev].jobs) } : { ok: false, stdout: '' } }
     return { ok: false, stdout: '' }
@@ -1740,13 +1789,21 @@ test('BL-440 檢查的總量:數法同 sus-checks 的 measure(兩邊都讀 git �
   assert.equal(grew.baseRef, 'v0.1.0-beta.161', '上一個發布點 = 版號最大的 tag')
   assert.deepEqual(defenseFindings({ checkTotal: grew }, items).filter((f) => f.key.includes('check-total')).map((f) => f.key), ['defense-health/check-total/scripts-mjs/12'])
   assert.match(formatCheckTotalLines(grew).join('\n'), /🔴 檢查的總量\(比上一個發布點 v0\.1\.0-beta\.161.*10 → 12\(\+2\).*3 → 3\(\+0\)/)
+  // 規則段數(BL-311 第 3 件的 G-25):多一段 → 指名、帶現在的數、叫去看能不能併;少一段 → 不列;樹上有規則檔、全文讀不到 → 量不到
+  const ruleKeys = (now, was) => defenseFindings({ checkTotal: readCheckTotal({ git: gitAt({ HEAD: { mjs: 10, jobs: 3, rules: now }, 'v0.1.0-beta.161': { mjs: 10, jobs: 3, rules: was } }), tags }) }, items).filter((f) => f.key.includes('check-total'))
+  assert.deepEqual(ruleKeys(5, 4).map((f) => f.key), ['defense-health/check-total/rule-sections/5'])
+  assert.match(ruleKeys(5, 4)[0].detail, /規則檔的段數.*4 → 現在 5\(多 1\).*併進既有的/)
+  assert.deepEqual(ruleKeys(3, 4), [])
+  const only = gitAt({ HEAD: { mjs: 1, jobs: 1, rules: 6 } })
+  assert.equal(countRuleSections(only, 'HEAD'), 6)
+  assert.equal(countRuleSections((args) => (args[0] === 'grep' ? { ok: false, stdout: '' } : only(args)), 'HEAD'), null)
   // 綠面(對照組):一樣多、變少 → 沒有發現
   const same = readCheckTotal({ git: gitAt({ HEAD: { mjs: 10, jobs: 2 }, 'v0.1.0-beta.161': { mjs: 10, jobs: 3 } }), tags })
   assert.deepEqual(defenseFindings({ checkTotal: same }, items).filter((f) => f.key.includes('check-total')), [], '沒變多 → 不列')
   assert.match(formatCheckTotalLines(same)[0], /^   ⓘ 檢查的總量/)
   // 量不到:沒有 tag、tag 那一份讀不到 → 量不到(要點名),不當成沒變多
   assert.deepEqual(defenseFindings({ checkTotal: readCheckTotal({ git: gitAt({ HEAD: { mjs: 10, jobs: 3 } }), tags: [] }) }, items).map((f) => f.key).filter((key) => key.includes('check-total')), ['defense-health/unmeasured/check-total'])
-  assert.deepEqual(defenseFindings({ checkTotal: readCheckTotal({ git: gitAt({ HEAD: { mjs: 10, jobs: 3 } }), tags }) }, items).map((f) => f.key).filter((key) => key.includes('check-total')).sort(), ['defense-health/unmeasured/check-total/ci-jobs', 'defense-health/unmeasured/check-total/scripts-mjs'])
+  assert.deepEqual(defenseFindings({ checkTotal: readCheckTotal({ git: gitAt({ HEAD: { mjs: 10, jobs: 3 } }), tags }) }, items).map((f) => f.key).filter((key) => key.includes('check-total')).sort(), ['defense-health/unmeasured/check-total/ci-jobs', 'defense-health/unmeasured/check-total/rule-sections', 'defense-health/unmeasured/check-total/scripts-mjs'])
   assert.equal(checkTotalGrowth({ baseRef: null }).ok, false)
   assert.deepEqual(formatCheckTotalLines(undefined), [], '沒讀 = 不印')
   // 接線:readDefenseHealth 讀 for-each-ref 的 tag、把總量接進 findings 與防線健康那一行
@@ -2314,4 +2371,13 @@ test('BL-279 GitHub 端保護設定每輪唯讀讀回:讀到相同 / 不同 / �
   assert.match(text, /量不到.*o\/b/)
   assert.match(text, /🔴 o\/c .*fleet\/x/)
   assert.match(formatDefenseHealthLines({ protections: [rows[0]] }).join('\n'), /1 個 repo 都跟登記的相同/)
+})
+
+test('凍結名單同一個長度第二次出現要重新點名(G-26):main 上早就有的點名不算', () => {
+  const key = 'defense-health/list-growth/gaps/24'
+  const named = (...evidence) => [{ id: 'BL-9', status: 'open', evidence }]
+  const grown = (baseItems) => fullHealth({ frozenLists: [{ ok: true, file: 'f.json', grew: [{ file: 'f.json', list: 'gaps', before: 23, now: 24 }] }], listNamings: { baseItems, version: '0.1.0-beta.168' } })
+  assert.equal(stopOf(grown([]), [...items, ...named(key)]).stop, false, '第一次:這條分支點名 → 過')
+  assert.deepEqual(stopOf(grown(named(key)), [...items, ...named(key)]).findings.map((item) => item.key), [`${key}/0.1.0-beta.168`], '第二次:main 上的舊點名蓋不住 → 停')
+  assert.equal(stopOf(grown(named(key)), [...items, ...named(key, `${key}/0.1.0-beta.168`)]).stop, false, '帶版號重新點名 → 過')
 })

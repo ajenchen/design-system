@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements governance/backlog/README.md#規則 「重跑有 `verifyCmd` 的項(輸出含 `fixedSignal` = 已解)」
 // verify-backlog.mjs — 證據鏈 backlog 對帳 runner(2026-07-07 治理進化軌道 3)
 //
 // Why:deep-audit backlog 清單會過期(anchor:2026-07-07 C1 十筆殘項考古半小時,

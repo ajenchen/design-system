@@ -90,7 +90,7 @@
  *       規則檔(lib RULE_FILES)有一段沒有實作也沒列 textOnlyRules / textOnlyRules 那段改過了 /
  *       @takes-over 指到的段有一句(或一句裡的一段要求)沒有 @implements 引文也沒有 textOnlyRules quote(不吃 ruleCoveragePending 豁免)/
  *       規則句寫「由 `scripts/x.mjs` 產生」而 x 沒有 @takes-over 指回那一段(絆線)/
- *       防線沒有宣告 / 新增沒有宣告的閘(gatesWithoutImplements 只准縮);CI 找不到合併基底 = 量具失效
+ *       防線沒有宣告 / 會判對錯的閘沒有宣告(沒有名單可以進;說不出「不對」的是工具,不算);CI 找不到合併基底 = 量具失效
  *   綠: selftest 注入合成 canonical 與合成程式,逐字對得上 / 改引文那句 / 改、加、刪同段另一句 / value 漂移 / 反方向 /
  *       實作跟上與沒跟上 / 名單進出,期望值寫死,兩面都驗;另拿真檔 defense-health.mjs 驗「連續 2 次」改成 3 必紅;
  *       接手不取代:合成一段三句(引文 / AI 仍要做 / 兩者皆無)→ 紅且指名第三句、補上 → 綠;一句兩個要求只引後半 → 紅且指名前半;
@@ -130,7 +130,7 @@ import { maskComments } from '../../lib/source-comments.mjs'
 import { GATE_LIKE, GATE_SCRIPT_LIKE } from '../../lib/value-source-scope.mjs'
 import { FROZEN_LIST_DUE_KEY, FROZEN_LIST_SOURCES_KEY, GENERIC_READER, frozenListFiles, frozenListUnits, adjacentConstUnits, judgeFrozenLists, locateList, mentionsShrinkOnly, phraseScanFiles, readerCallsFrozenListDue, siblingUnits, splitListId } from '../../lib/frozen-list-due.mjs'
 import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, defenseRowOwnFile, isCompatible, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from '../../lib/defense-trigger-model.mjs'
-import { REGISTRY_FILE, changedRuleUnits, extraDeclaredUnits, judgeChangedRules, judgeSectionText, judgedUnits, logicOf, markdownRange, pendingUnitCounts, ruleUnits, textOnlyFragments, textOnlyRest, unguardedSentences, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, generatorTripwires, tripwireFiles, hashSection, kindOf, markdownSection, parseImplements, parseTakesOver, quoteInSection, ownSection, sectionOf, takeOverCoverage, vanishedRules, verifyDeclarations } from '../../lib/implements-trace.mjs'
+import { REGISTRY_FILE, changedRuleUnits, extraDeclaredUnits, judgeChangedRules, judgeSectionText, judgedUnits, logicOf, namedWithoutDeclaring, markdownRange, pendingUnitCounts, ruleUnits, saysWrong, textOnlyFragments, textOnlyRest, unguardedSentences, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, generatorTripwires, tripwireFiles, hashSection, kindOf, markdownSection, parseImplements, parseTakesOver, quoteInSection, ownSection, sectionOf, takeOverCoverage, vanishedRules, verifyDeclarations } from '../../lib/implements-trace.mjs'
 import { spawnSync } from 'node:child_process'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
@@ -287,7 +287,7 @@ const discoveredBy = new Map([[GATE_META_RUNNER, pairs.map(({ file }) => file)]]
 // test-<stem>.mjs → <stem>.mjs:meta-test 跑它的閘(多半經 runGateSelftestMeta helper,不是執行形狀,所以另立一條)
 const pairGateOf = new Map(pairs.map(({ file, stem }) => [file, `${stem}.mjs`]))
 if (SELFTEST) {
-  for (const f of SYNTHETICS) { scripts.push(f); source[f] = `// 合成腳本 ${f}:只給對照組用\n` }
+  for (const f of SYNTHETICS) { scripts.push(f); source[f] = `// 合成腳本 ${f}:只給對照組用\n${f === SYNTHETIC_PKG_ONLY ? '// throw 只寫在註解裡、只正常結束:是工具\nconsole.log(1)\nprocess.exit(0)\n' : 'process.exit(1)\n'}` }
   // 探索者 A 的配對測試真的在跑它的閘(執行形狀);B 的配對測試只用 helper 呼叫(只有 test-<stem> 規則搆得到)
   source[SYNTHETIC_PAIR_TEST] = `spawnSync(process.execPath, ['scripts/${SYNTHETIC_PAIR_GATE}'])\n`
   source[SYNTHETIC_EXEC_PAIR_TEST] = `runGateSelftestMeta('scripts/${SYNTHETIC_EXEC_PAIR_GATE}')\n`
@@ -843,11 +843,11 @@ else {
     if (!nightlyTestsActual.includes(file)) infraErrors.push(`nightlyTests.groups.${via}:scripts/${file} 已不是只在夜間跑(${scripts.includes(file) ? `現在是 ${classOf(file)}` : '檔案不在了'})—— 從清單移除`)
   }
 }
-// ── 凍結名單的到期日與讀者(G5;BL-279「凍結名單被當成終點」;判定 = lib/frozen-list-due.mjs)──
+// ── 凍結名單的登記與讀者(G5;BL-279「凍結名單被當成終點」;判定 = lib/frozen-list-due.mjs)──
 // 應有集合兩條路:① git 追蹤的 *baseline* / *waiver* / *allowlist* / *exemption(s)* JSON 的每個頂層欄位,每一份都要在 registry frozenListDue 宣告;
 // ② 寫了「只准縮 / 棘輪」的每一支程式 / JSON 都要交代(住著已宣告的名單,或 registry frozenListSources 寫 lists / why)。
 // 讀者「真的讀」:通用讀者 defense-health.mjs 要有一行把 frozenListDueFindings 的結果接進防線健康(只有函式定義不算);
-// 其他讀者的程式碼(去掉註解行)要寫到那個檔名。每份 shrink-only 都要量得到長度(讀者逐份印長度與到期日)。
+// 其他讀者的程式碼(去掉註解行)要寫到那個檔名。每份 shrink-only 都要量得到長度(讀者逐份印長度)。
 const frozenUnits = []
 for (const file of frozenListFiles(gitFiles)) {
   let json
@@ -885,12 +885,13 @@ if (SELFTEST) {
   const reader = { path: GENERIC_READER, does: '合成:印長度與到期日,過期停' }
   frozenDeclared['scripts/synthetic-shrink-declared.mjs#PENDING'] = { kind: 'shrink-only', expires: new Date().toISOString().slice(0, 10), why: '合成:程式碼常數的名單', reader }
   frozenDeclared['scripts/synthetic-shrink-declared.mjs#COUNT'] = { kind: 'shrink-only', expires: new Date().toISOString().slice(0, 10), why: '合成:數不出筆數的名單', reader }
-  // G5 對照組(期望值寫死):實際多一份沒宣告 → 紅;宣告了、實際沒有 → 紅;shrink-only 沒寫到期日 / 讀者沒讀它 / 到期超過 90 天 → 各紅;
+  // G5 對照組(期望值寫死):實際多一份沒宣告 → 紅;宣告了、實際沒有 → 紅;shrink-only 沒寫理由 / 讀者沒讀它 / 到期超過 90 天 → 各紅;沒寫到期日、
   // record 有理由 → 綠
-  frozenUnits.push('scripts/synthetic-frozen-baseline.json#undeclared', 'scripts/synthetic-frozen-baseline.json#noDue', 'scripts/synthetic-frozen-baseline.json#deafReader', 'scripts/synthetic-frozen-baseline.json#far', 'scripts/synthetic-frozen-baseline.json#record')
+  frozenUnits.push('scripts/synthetic-frozen-baseline.json#undeclared', 'scripts/synthetic-frozen-baseline.json#noWhy', 'scripts/synthetic-frozen-baseline.json#undated', 'scripts/synthetic-frozen-baseline.json#deafReader', 'scripts/synthetic-frozen-baseline.json#far', 'scripts/synthetic-frozen-baseline.json#record')
   Object.assign(frozenDeclared, {
     'scripts/synthetic-frozen-baseline.json#ghost': { kind: 'record', why: '合成:實際已經沒有這一份' },
-    'scripts/synthetic-frozen-baseline.json#noDue': { kind: 'shrink-only', reader },
+    'scripts/synthetic-frozen-baseline.json#noWhy': { kind: 'shrink-only', reader },
+    'scripts/synthetic-frozen-baseline.json#undated': { kind: 'shrink-only', why: '合成:只准縮、不訂期限的名單', reader },
     'scripts/synthetic-frozen-baseline.json#deafReader': { kind: 'shrink-only', expires: new Date().toISOString().slice(0, 10), why: '合成:讀者沒有讀它', reader: { path: 'scripts/data/gate-reachability-baseline.json', does: '合成:這個檔沒寫到合成名單的檔名' } },
     'scripts/synthetic-frozen-baseline.json#far': { kind: 'shrink-only', expires: '2099-01-01', why: '合成:到期日離今天太遠的一份名單', reader },
     'scripts/synthetic-frozen-baseline.json#record': { kind: 'record', why: '合成:量測紀錄,不是名單' },
@@ -1056,14 +1057,14 @@ for (const [f, text] of thresholdScan) {
 
 // ── 規則出處(`@implements`;rule-placement.md「觸發層級」落地「規則出處」;判定表住 lib/implements-trace.mjs)──
 // 每道防線(清單每一列、會擋的 hook、名字像閘的腳本)宣告它實作哪條 canonical 規則 + 逐字引文;引文對不上目前的 canonical → 紅,
-// 列出同一段的所有實作。防線沒有宣告 → 紅;閘沒有宣告的凍結名單只准縮(與門檻出處同一個嚴格版)。
+// 列出同一段的所有實作。防線或閘沒有宣告 → 紅,沒有名單可以進(2026-12-22 舊閘清空)。
 const planCommands = Object.fromEntries((plan.commands ?? []).map((command) => [command.id, command.argv ?? []]))
 const readRepoText = (path) => (existsSync(join(ROOT, path)) ? read(join(ROOT, path)) : null)
 const traceCanonicalOverride = new Map() // selftest 注入的合成 canonical 原文
 const readCanonical = (path) => (traceCanonicalOverride.has(path) ? traceCanonicalOverride.get(path) : readRepoText(path))
 const tracePrograms = []        // { program, decls }
 const implementsMissing = []    // 清單列 / 會擋的 hook 沒有宣告
-const gatesWithoutImplements = [] // 必須宣告的腳本沒有宣告(PR / 排程 / 發版實際呼叫的,扣掉配對測試;名字像閘的照舊)
+const gatesWithoutImplements = [] // 住 scripts/gates/ 或名字像閘、會判對錯卻沒宣告
 const traceSeen = new Set()
 const addProgram = (program, parsed, text = '') => { if (!traceSeen.has(program)) { traceSeen.add(program); tracePrograms.push({ program, text, ...parsed }) } }
 const sourceOf = (f) => (f === SELF ? read(join(ROOT, pathOf(SELF))) : source[f] ?? '')
@@ -1150,9 +1151,11 @@ for (const hook of registeredHookNames) {
   if (!parsed.decls.length) implementsMissing.push(`hook:${hook}`)
 }
 // 必須宣告的 = 閘:住 scripts/gates/ 的(放哪一夾由執行面算、放錯就紅,script-placement-invariant.mjs)+ 名字像閘的。
-// 產生器、工具、測試不下判定,規則改了不會有「拿舊的去檢查」這回事,不必宣告(寫了照樣驗)。
+// 其中說不出「不對」的是工具,不必宣告(lib saysWrong 看程式碼認,不是逐支寫豁免);產生器與測試也不必(寫了照樣驗)。
 // 抄了規則的值的程式不另列名單:0.1.0-beta.168 拿掉手寫的 `copiedValues: previousBaseline.copiedValues ?? [],` —— 那 67 支都已宣告規則段,值由 @value-source / value: 綁住那一句。
-const mustDeclareScript = (f) => pathOf(f).startsWith('scripts/gates/') || GATE_SCRIPT_LIKE(f)
+const looksLikeCheck = (f) => pathOf(f).startsWith('scripts/gates/') || GATE_SCRIPT_LIKE(f)
+const mustDeclareScript = (f) => looksLikeCheck(f) && saysWrong(sourceOf(f))
+const toolsNotChecks = scripts.filter((f) => looksLikeCheck(f) && !mustDeclareScript(f)).sort()
 for (const f of [...scripts.filter(mustDeclareScript), ...(mustDeclareScript(SELF) ? [SELF] : [])].sort()) {
   const parsed = parseImplements(sourceOf(f), 'js')
   addProgram(pathOf(f), parsed, sourceOf(f))
@@ -1349,9 +1352,6 @@ if (UPDATE) {
     // 每筆「檔:常數=值」(scripts/lib 的檔前綴 lib/);值改了就不是這一筆 → 紅(BL-279 剩餘 (6))
     unsourcedThresholdsCount: unsourcedThresholds.length,
     unsourcedThresholds,
-    // 規則出處(@implements):沒有宣告的閘(只准縮;規則只住自己檔頭的舊閘,新的一律要宣告)
-    gatesWithoutImplementsCount: gatesWithoutImplements.length,
-    gatesWithoutImplements,
     // 反方向:既有規則檔還沒逐段判完的 → 還沒著落的段數(只准變少;新檔不准進來 —— 新檔一出現就照常判)
     ruleCoveragePendingCount: ruleCoveragePending.filter((file) => ruleCoveragePendingListed.has(file)).length,
     ruleCoveragePending: Object.fromEntries(ruleCoveragePending.filter((file) => ruleCoveragePendingListed.has(file)).map((file) => [file, pendingUnits[file] ?? 0])),
@@ -1369,7 +1369,7 @@ if (UPDATE) {
 if (!existsSync(BASELINE)) instrumentFail(`找不到 baseline(${BASELINE})—— 先跑 --update-baseline`)
 const baseline = JSON.parse(read(BASELINE))
 // 計數與清單必須一致:手改其中一個沒改另一個,棘輪比的就不是同一份東西
-for (const [countKey, listKey] of [['count', 'orphans'], ['nightlyOnlyCount', 'nightlyOnly'], ['elsewhereOnlyCount', 'elsewhereOnly'], ['triggerDeviationsCount', 'triggerDeviations'], ['hooksWithoutCiCopyCount', 'hooksWithoutCiCopy'], ['humanRowsWithoutDueCount', 'humanRowsWithoutDue'], ['unsourcedThresholdsCount', 'unsourcedThresholds'], ['gatesWithoutImplementsCount', 'gatesWithoutImplements']]) {
+for (const [countKey, listKey] of [['count', 'orphans'], ['nightlyOnlyCount', 'nightlyOnly'], ['elsewhereOnlyCount', 'elsewhereOnly'], ['triggerDeviationsCount', 'triggerDeviations'], ['hooksWithoutCiCopyCount', 'hooksWithoutCiCopy'], ['humanRowsWithoutDueCount', 'humanRowsWithoutDue'], ['unsourcedThresholdsCount', 'unsourcedThresholds']]) {
   if (!Array.isArray(baseline[listKey]) || baseline[countKey] !== baseline[listKey].length) {
     instrumentFail(`baseline 的 ${countKey}(${JSON.stringify(baseline[countKey])})與 ${listKey} 的長度(${Array.isArray(baseline[listKey]) ? baseline[listKey].length : '不是陣列'})對不上 —— 跑 --update-baseline 重記`)
   }
@@ -1428,7 +1428,7 @@ for (const hook of hookCopyDiff.added) console.log(`  ✗ 新增會擋卻沒有 
 if (deviationDiff.fixed.length) console.log(`↓ 觸發偏離已歸位 ${deviationDiff.fixed.length} 列:${deviationDiff.fixed.join(', ')}\n   → 跑 --update-baseline`)
 if (hookCopyDiff.fixed.length) console.log(`↓ 已有 CI 那一份(或已宣告為動作 / 寫入當下守門)的 hook ${hookCopyDiff.fixed.length} 支:${hookCopyDiff.fixed.join(', ')}\n   → 跑 --update-baseline`)
 console.log(`人為觸發的到期條件(humanDue):human / on-demand ${humanRowsWithoutDue.length + defenseRows.filter((row) => row?.humanDue && ['human', 'on-demand'].includes(row.trigger)).length} 列,已宣告 ${defenseRows.filter((row) => row?.humanDue).length} 列;還沒有 ${humanRowsWithoutDue.length} 列(baseline ${baseline.humanRowsWithoutDueCount});宣告錯誤 ${humanDueErrors.length} 筆`)
-console.log(`凍結名單(只准縮的名單 / baseline / 豁免清單;G5):從 repo 算出 ${frozenUnits.length} 份(檔名、只准縮那行下的常數、點路徑的兄弟欄位)、寫了「只准縮 / 棘輪」的檔 ${frozenPhraseFiles.length} 支(交代在 frozenListSources ${Object.keys(frozenSources).length} 支),shrink-only ${frozenJudgement.shrinkOnly.length} 份要有到期日與讀者;宣告錯誤 ${frozenJudgement.errors.length} 筆(宣告 = failure-class-registry.json frozenListDue)`)
+console.log(`凍結名單(只准縮的名單 / baseline / 豁免清單;G5):從 repo 算出 ${frozenUnits.length} 份(檔名、只准縮那行下的常數、點路徑的兄弟欄位)、寫了「只准縮 / 棘輪」的檔 ${frozenPhraseFiles.length} 支(交代在 frozenListSources ${Object.keys(frozenSources).length} 支),shrink-only ${frozenJudgement.shrinkOnly.length} 份要有理由與讀者;宣告錯誤 ${frozenJudgement.errors.length} 筆(宣告 = failure-class-registry.json frozenListDue)`)
 for (const error of humanDueErrors) console.log(`  ✗ ${error}`)
 for (const id of humanDueDiff.added) console.log(`  ✗ 新增沒有到期條件的人為觸發列:${id} —— 寫 humanDue(什麼改動之後該由人看 + 出處那一句),或 --update-baseline 讓名單的差異出現在 PR diff 裡`)
 if (humanDueDiff.fixed.length) console.log(`↓ 已宣告到期條件(或已移除)的人為觸發列 ${humanDueDiff.fixed.length} 列:${humanDueDiff.fixed.join(', ')}\n   → 跑 --update-baseline`)
@@ -1457,9 +1457,9 @@ for (const entry of valueRoleDiff.added) console.log(`  ✗ 新增 @value-role �
 for (const entry of valueRoleDiff.removed) console.log(`  ✗ baseline 記的 @value-role 標記已不在原始碼:${entry} —— 跑 --update-baseline`)
 if (thresholdDiff.fixed.length) console.log(`↓ 已補出處(或已移除)的門檻 ${thresholdDiff.fixed.length} 個:${thresholdDiff.fixed.slice(0, 8).join(', ')}${thresholdDiff.fixed.length > 8 ? ' …' : ''}\n   → 跑 --update-baseline`)
 // 規則出處(@implements)
-const gateImplementsDiff = ratchet(gatesWithoutImplements, baseline.gatesWithoutImplements)
 console.log(`規則出處(@implements;rule-placement.md「觸發層級」落地「規則出處」):宣告 ${tracePrograms.reduce((n, p) => n + p.decls.length, 0)} 處、${traceJudgement.byRef.size} 段規則;引文對不上 ${traceErrors.length} 筆;` +
-  `防線(清單每一列、登記的 hook)沒有宣告 ${implementsMissing.length} 道;閘沒有宣告 ${gatesWithoutImplements.length} 支(baseline ${baseline.gatesWithoutImplementsCount});PR 比對:${traceDiff.status}`)
+  `防線(清單每一列、登記的 hook)沒有宣告 ${implementsMissing.length} 道;閘沒有宣告 ${gatesWithoutImplements.length} 支;PR 比對:${traceDiff.status}`)
+console.log(`  名字像閘或住 scripts/gates/、但程式裡沒有任何地方說得出「不對」的工具 ${toolsNotChecks.length} 支(不必宣告;lib saysWrong 看程式碼認):${toolsNotChecks.map(pathOf).join('、')}`)
 for (const error of traceErrors) console.log(`  ✗ ${error}`)
 for (const error of textOnlyErrors) console.log(`  ✗ ${error}`)
 console.log(`  反方向:規則檔 ${ruleFiles.length} 份、${coverage.units.length} 段(標題自己的文字 + 每一列 M-rule);有實作或列「只有文字」${coverage.units.length - uncoveredAll.length} 段;還沒逐段判(在下一行名單內,沒有實作宣告)${uncoveredAll.length - coverage.uncovered.length} 段;textOnlyRules ${textOnlyRules.length} 筆`)
@@ -1488,9 +1488,8 @@ for (const ref of coverage.uncovered) console.log(`  ✗ 規則段落沒有任�
 console.log(`  接手不取代(@takes-over;meta-patterns M7 子規則):接手者 ${takers.length} 支、被接手的段 ${takeOver.targets.length} 段(${takeOver.targets.map((t) => t.ref.split('/').pop()).join('、') || '無'});沒有機器擋也沒列 AI 仍要做 ${takeOver.errors.length} 處;絆線(規則明寫由腳本產生、腳本沒宣告接手)${takeOverTripwires.length} 處`)
 for (const error of [...takeOver.errors, ...takeOverTripwires]) console.log(`  ✗ ${error}`)
 for (const id of SELFTEST ? [] : implementsMissing) console.log(`  ✗ 沒有規則出處的防線:${id} —— 在它的宣告處寫 @implements <canonical 檔>#<段> 「逐字引文」(寫不出規則依據 = 照 T6 退場或併入既有)`)
-for (const f of gateImplementsDiff.added) console.log(`  ✗ 新增沒有規則出處的閘:scripts/${f} —— 檔頭寫 @implements <canonical 檔>#<段> 「逐字引文」`)
-if (gateImplementsDiff.fixed.length) console.log(`↓ 已補規則出處(或已移除)${gateImplementsDiff.fixed.length} 筆:${gateImplementsDiff.fixed.slice(0, 8).join(', ')}${gateImplementsDiff.fixed.length > 8 ? ' …' : ''}\n   → 跑 --update-baseline`)
-const traceRed = traceErrors.length + traceDiff.changedRuleErrors.length + pendingUnitErrors.length + textOnlyErrors.length + coverage.uncovered.length + takeOver.errors.length + takeOverTripwires.length + implementsMissing.length + gateImplementsDiff.added.length + gateImplementsDiff.fixed.length
+for (const f of gatesWithoutImplements) console.log(`  ✗ 沒有規則出處的閘:${pathOf(f)} —— 檔頭寫 @implements <canonical 檔>#<段> 「逐字引文」`)
+const traceRed = traceErrors.length + traceDiff.changedRuleErrors.length + pendingUnitErrors.length + textOnlyErrors.length + coverage.uncovered.length + takeOver.errors.length + takeOverTripwires.length + implementsMissing.length + gatesWithoutImplements.length
 const defenseRed = traceRed + defenseErrors.length + deviationDiff.added.length + hookCopyDiff.added.length + deviationDiff.fixed.length + hookCopyDiff.fixed.length +
   thresholdErrors.length + thresholdDiff.changed.length + thresholdDiff.added.length + thresholdDiff.fixed.length + valueRoleDiff.added.length + valueRoleDiff.removed.length + humanDueErrors.length + humanDueDiff.added.length + humanDueDiff.fixed.length
 
@@ -1641,7 +1640,7 @@ if (SELFTEST) {
     ['scripts/test-synthetic-elsewhere-only.mjs', '只在其他非 PR 面被提到'],
     ['凍結名單 scripts/synthetic-frozen-baseline.json#undeclared', '實際有、宣告沒有'],
     ['凍結名單 scripts/synthetic-frozen-baseline.json#ghost', '宣告有、實際沒有'],
-    ['凍結名單 scripts/synthetic-frozen-baseline.json#noDue', '要寫到期日'],
+    ['凍結名單 scripts/synthetic-frozen-baseline.json#noWhy', '要寫還清不掉的理由'],
     ['凍結名單 scripts/synthetic-frozen-baseline.json#deafReader', '沒有讀它'],
     ['凍結名單 scripts/synthetic-frozen-baseline.json#far', '超過 90 天'],
     ['凍結名單 scripts/synthetic-shrink-const.mjs', '沒有交代它的名單'],
@@ -1654,7 +1653,7 @@ if (SELFTEST) {
     if (!pass) ok = false
     console.log(`  ${pass ? '✓' : '✗'} selftest 所有 infra ${prefix}:應紅(${phrase})`)
   }
-  const recordRed = infraErrors.filter((error) => error.startsWith('凍結名單 scripts/synthetic-frozen-baseline.json#record'))
+  const recordRed = infraErrors.filter((error) => error.startsWith('凍結名單 scripts/synthetic-frozen-baseline.json#record') || error.startsWith('凍結名單 scripts/synthetic-frozen-baseline.json#undated'))
   const realFrozenRed = infraErrors.filter((error) => error.startsWith('凍結名單') && !error.includes('synthetic-frozen-baseline.json') && !error.includes('synthetic-shrink-'))
   const declaredConstRed = infraErrors.filter((error) => error.startsWith('凍結名單 scripts/synthetic-shrink-declared.mjs#PENDING') || error.startsWith('凍結名單 scripts/synthetic-shrink-declared.mjs:'))
   const pendingLength = locateList('scripts/synthetic-shrink-declared.mjs#PENDING', frozenSynthetic.get('scripts/synthetic-shrink-declared.mjs')).length
@@ -1667,7 +1666,7 @@ if (SELFTEST) {
   const readerPass = readerCallsFrozenListDue(genericText) && !readerCallsFrozenListDue(callStripped) && /function\s+frozenListDueFindings\s*\(/.test(callStripped)
   if (!readerPass) ok = false
   console.log(`  ${readerPass ? '✓' : '✗'} selftest 凍結名單讀者:${GENERIC_READER} 真的把 frozenListDueFindings 接進防線健康 → 讀;拿掉那一行、只剩函式定義 → 不讀`)
-  console.log(`  ${recordRed.length || realFrozenRed.length ? '✗' : '✓'} selftest 凍結名單:有理由的 record 與真的每一份宣告都綠(應綠)${recordRed.length || realFrozenRed.length ? `,實得 ${[...recordRed, ...realFrozenRed].join(' | ')}` : ''}`)
+  console.log(`  ${recordRed.length || realFrozenRed.length ? '✗' : '✓'} selftest 凍結名單:有理由的 record、沒寫到期日的只准縮名單與真的每一份宣告都綠(應綠)${recordRed.length || realFrozenRed.length ? `,實得 ${[...recordRed, ...realFrozenRed].join(' | ')}` : ''}`)
   const realSharedRed = infraErrors.filter((error) => error.startsWith('hook 共用檔') && !error.includes('_synthetic_orphan_shared.sh'))
   if (realSharedRed.length) ok = false
   console.log(`  ${realSharedRed.length ? '✗' : '✓'} selftest 所有 infra:真的共用檔都有已註冊 hook 用到(應綠)${realSharedRed.length ? `,實得 ${realSharedRed.join(' | ')}` : ''}`)
@@ -1716,13 +1715,36 @@ if (SELFTEST) {
   if (!stringPass) ok = false
   console.log(`  ${stringPass ? '✓' : '✗'} selftest 規則出處:程式字串裡的範例不算宣告`)
   const listTrace = [
-    [SYNTHETIC, gateImplementsDiff.added, true, '名字像閘、沒有宣告 → 新增'],
+    [SYNTHETIC, gatesWithoutImplements, true, '名字像閘、會判對錯、沒有宣告 → 紅'],
+    [SYNTHETIC_PKG_ONLY, gatesWithoutImplements, false, '名字像閘、但說不出「不對」的工具 → 不必宣告'],
+    [SYNTHETIC_PKG_ONLY, toolsNotChecks, true, '那支工具印在工具那一行'],
     [SYNTHETIC_VIA_NPM, gatesWithoutImplements, false, '名字像閘、有宣告 → 不在名單'],
     ['check:deep-audit/synthetic-args-differ', implementsMissing, true, '清單列沒有宣告 → 在名單'],
     ['check:deep-audit/synthetic-args-alias', implementsMissing, false, '清單列自帶宣告 → 不在名單'],
     ['hook:synthetic-decision-hook.sh', implementsMissing, true, '會擋的 hook 沒有宣告 → 在名單'],
     ['hook:synthetic-traced-hook.sh', implementsMissing, false, '會擋的 hook 有宣告 → 不在名單'],
   ]
+  // 說得出「不對」的寫法兩面都驗:換個寫法叫不出 process.exit 字樣,也不得變成工具
+  for (const [source, isCheck] of [
+    ...['process.exit(1)', 'process.exit(main())', "process['exit'](1)", 'process?.exit(1)', 'process.exit?.(1)', 'const { exit } = process; exit(1)', "import { exit } from 'node:process'", 'const bye = process.exit; bye(1)',
+      'process.exitCode = bad', 'process.exitCode ||= 1', "process['exitCode'] = 1", 'Object.assign(process, { exitCode: 1 })', 'await Promise.reject(new Error(1))', "fail('x')", 'assertTree(1)', "import './lib/real-check.mjs'",
+      "execFileSync('node', ['x'], { stdio: 'inherit' })"].map((line) => [`console.log(1)\n${line}\n`, true]),
+    ["import { main } from './lib/real-check.mjs'\nawait main()\n", true],
+    ['console.log(1)\nprocess.exit(0)\n', false], ['// throw、process.exit(1) 只在註解裡\nwriteFileSync(a, b)\nprocess.exitCode = 0\n', false],
+  ]) {
+    const pass = saysWrong(source) === isCheck
+    if (!pass) ok = false
+    console.log(`  ${pass ? '✓' : '✗'} selftest 說得出「不對」:${JSON.stringify(source)} → ${isCheck ? '檢查' : '工具'}`)
+  }
+  // 檢查點名了一段卻沒宣告 → --judge 不准記成只有文字;宣告了、只寫檔名、只寫別段 → 不報
+  const namedRef = 'packages/x/demo.spec.md#外殼 > 判斷標準(2026-12-01 起)'
+  const namedPrograms = { bare: '// 規格:demo.spec.md「判斷標準」第 2 條', declared: `// @implements ${namedRef} 「一句」\n// demo.spec.md「判斷標準」`, fileOnly: '// 見 demo.spec.md', other: '// demo.spec.md「外觀」' }
+  const named = namedWithoutDeclaring(namedRef, Object.entries(namedPrograms).map(([name, text]) => ({ program: `scripts/${name}.mjs`, text }))).map((hit) => `${hit.program}:${hit.line}`)
+  if (named.join() !== 'scripts/bare.mjs:1') ok = false
+  const short = namedWithoutDeclaring('packages/x/demo.spec.md#尺寸', [{ program: 'scripts/hit.mjs', text: '// demo.spec.md「尺寸」' }, { program: 'scripts/longer.mjs', text: '// demo.spec.md「尺寸表」' }]).map((hit) => hit.program).join()
+  if (short !== 'scripts/hit.mjs') ok = false
+  console.log(`  ${short === 'scripts/hit.mjs' ? '✓' : '✗'} selftest 兩個字的段名:整個段名一樣才算點名`)
+  console.log(`  ${named.join() === 'scripts/bare.mjs:1' ? '✓' : '✗'} selftest 點名了一段卻沒宣告:只報沒宣告的那一支${named.join() === 'scripts/bare.mjs:1' ? '' : `,實得 ${named.join('、')}`}`)
   for (const [id, list, mustIn, what] of listTrace) {
     const pass = list.includes(id) === mustIn
     if (!pass) ok = false

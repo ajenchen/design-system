@@ -355,7 +355,7 @@ const checkDisplayEditStability = async (storyId, cellTypes, waitSelector = '[ro
     }
 
     if (t.editEntry === 'pencil') {
-      // url 量 Pencil 這個入口(點格入口由 data-table-link-cell-invariant L2 量;cell-registry.tsx UrlCell `aria-label="編輯連結"`;
+      // url 量 Pencil 這個入口(點格是開連結、不進編輯,由 data-table-link-cell-invariant L2 量;cell-registry.tsx UrlCell `aria-label="編輯連結"`;
       // 缺陷 T,2026-09-29 補):真的把指標移進格子讓它顯出來,再點鈕本身 —— 不用 JS `.click()` 跳過揭示(M32)。
       await page.mouse.move(display.left + display.width / 2, display.top + display.height / 2)
       await page.waitForTimeout(200) // 等滑過揭示(hover 回饋不做過渡,這裡等的是 hover 事件派發後的重繪)
@@ -394,7 +394,7 @@ const checkDisplayEditStability = async (storyId, cellTypes, waitSelector = '[ro
 
     if (!edit) {
       // 沒進 edit mode。**只有 boolean 是設計上就沒有 in-cell 編輯欄位的**(Checkbox 直接 toggle);
-      // url 有 in-cell 編輯欄位,這裡量 Pencil 這個入口(上方 `editEntry: 'pencil'` 路徑;點格入口由 data-table-link-cell-invariant L2 量;
+      // url 有 in-cell 編輯欄位,這裡量 Pencil 這個入口(上方 `editEntry: 'pencil'` 路徑;點格是開連結、不進編輯,由 data-table-link-cell-invariant L2 量;
       // 2026-09-29 之前這裡把 url 也寫成「設計上就沒有」而跳過,缺陷 T 登記待補的就是這一格)。boolean 標成 SKIP 並印出來,
       // 讓覆蓋範圍是「明示的」而不是「靜默的」;其餘型別沒進 edit 就是真的壞了,照樣紅。
       // (2026-09-04 逐格實測校正:multiSelect / person / multiPerson / date / time **都有**
@@ -442,7 +442,7 @@ await checkDisplayEditStability('design-system-components-datatable-展示--inli
   { row: 0, col: 6, label: 'Owner(person)' },
   { row: 0, col: 7, label: 'Reviewers(multiPerson)' },
   { row: 0, col: 8, label: 'In(boolean)', noInCellField: true },
-  // url 量 Pencil 這個入口(點格入口由 data-table-link-cell-invariant L2 量;缺陷 T「登記待補」→ 2026-09-29 補上;edit 態是 naked Input,帶 data-field-mode="edit")
+  // url 量 Pencil 這個入口(點格是開連結、不進編輯,由 data-table-link-cell-invariant L2 量;缺陷 T「登記待補」→ 2026-09-29 補上;edit 態是 naked Input,帶 data-field-mode="edit")
   { row: 0, col: 9, label: 'URL(url,Pencil 入口)', editEntry: 'pencil' },
   { row: 0, col: 10, label: 'Price(currency)' },
   { row: 0, col: 11, label: 'Release(date)' },
@@ -4584,7 +4584,7 @@ if (!beforeFit) {
  * url 有 in-cell 編輯欄位:滑過 / 聚焦出現的 Pencil(`aria-label="編輯連結"`,cell-registry.tsx UrlCell)按下去就渲染 `<Input variant="naked">`,
  * wrapper 帶 `data-field-mode="edit"`;spec 第十二段 url 列與 navigate-valued 通用類別第 4 條都要求「edit
  * 觸發後 = 一般 field 行為契約,與其他型別零特例」,所以 (2)(3)(4) 三條不變條件對 url 同樣成立、也同樣可量。
- * 這裡走 Pencil 這個入口(hover cell → click Pencil;點格入口由 data-table-link-cell-invariant L2 量),量的三個 delta 與 I1–I4 同門檻。
+ * 這裡走 Pencil 這個入口(hover cell → click Pencil;點格是開連結、不進編輯,由 data-table-link-cell-invariant L2 量),量的三個 delta 與 I1–I4 同門檻。
  */
 await loadStory(I20_PLUS_STORY('inline-edit'), '[role="row"][data-row-index]')
 const URL_CELL = { row: 0, col: 9 } // 欄序見 data-table.stories.tsx InlineEdit editableColumns(col 9 = url)

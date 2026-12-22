@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/tokens/color/color.spec.md#使用方式 「同一個元素要重新宣告字色」
+// @implements packages/design-system/src/components/Notice/notice.spec.md#Theme 策略 「消費者在 container 設 `data-theme` + `text-foreground`」
+// @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「focus 開啟 surface,**不 trap**,focus 仍在 trigger」
 // @font-independent: R13 / R14 先把英文探針寫進欄位(長 email、「Engineering / Platform」「Senior Product Designer」)再量換行與溢出,沒換行就報失敗;截斷的標籤那一格也是英文長標籤,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#高度與捲動 「**最高到可用高度**:上限沿用 Popover 外殼」
@@ -762,6 +765,14 @@ async function runRuntime({ mutateRow = null } = {}) {
     }
     if (reached) {
       opened = await page.waitForFunction(() => !!document.querySelector('[data-radix-popper-content-wrapper] [data-state]'), null, { timeout: 4000 }).then(() => true, () => false)
+    }
+    // 焦點留在觸發點、再按 Tab 走得出去(不關住焦點;hover-card.spec.md「A11y 預設」)
+    const isTrigger = () => page.evaluate(() => document.activeElement !== document.body && /@Ada Chen/.test(document.activeElement?.textContent ?? '') && !document.activeElement.closest('[data-radix-popper-content-wrapper]'))
+    if (opened) {
+      rec('R4', await isTrigger(), '@Ada Chen 開卡後焦點不在觸發點')
+      await page.keyboard.press('Tab')
+      const inside = await page.evaluate(() => !!document.activeElement?.closest('[data-radix-popper-content-wrapper]'))
+      rec('R4', !inside && !(await isTrigger()), `@Ada Chen 開卡後再按 Tab:焦點${inside ? '跑進卡片裡' : '還卡在觸發點'}`)
     }
     rec('R4', reached && opened, `@Ada Chen 觸發點:Tab 60 下${reached ? '到得了' : '到不了'}${reached ? (opened ? '、開了卡' : '、聚焦後沒開卡') : ''}`)
     await closeHoverCards()

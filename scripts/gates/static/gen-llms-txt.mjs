@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#出貨的產生檔 「隨 npm 出貨的 `llms.txt` 與 `llms-full.txt` 要跟從各份規格重新產生的結果逐位元組相同。」
 /**
  * @gate-contract
  *   保證: 隨 npm 出貨的 `packages/design-system/llms.txt` / `llms-full.txt`(package `files` + `exports` 的公開資產)

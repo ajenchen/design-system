@@ -15,6 +15,7 @@
 # 強制改 token OR 加 `// @layout-space-magic-ok: <rationale>` escape comment(per-line)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 5:橫排 Input Gap(固定不隨 density) 「橫排並列的 input fields **固定 gap,不走 layout-space token**」
 # @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「**核心**:layout-space token(density-scaling)只管 **macro 結構間距**;**不是所有 px 都該 token 化**」
 # @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「`.css` 用同一份判定:同一塊宣告的 `display` / `align-items` / `gap` 先換成同義的 class 再判,同一個值不會在 `.tsx` 放行、在 `.css` 擋下。」
 # @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Main slot 「**完全遵循 `layoutSpace.spec.md` 既有 6 條規則 + 親疏 3 級**」
@@ -151,7 +152,7 @@ governance_hook_grep_capture MAGIC_LINES_FILTERED 'layout-space canonical-divide
 MAGIC_LINES="$MAGIC_LINES_FILTERED"
 [ -n "$MAGIC_LINES" ] || exit 0
 
-# layoutSpace.spec.md L265-284:token scaling owns macro structure, while fixed micro/control/list
+# layoutSpace.spec.md:token scaling owns macro structure, while fixed micro/control/list
 # geometry and rule-5 grouped horizontal fields must not be over-tokenized. The shared classifier
 # consumes the authenticated utility registry and admits only JSX-tree structural evidence about the
 # element that carries the gap (its own opening tag, direct children, subtree and ancestor chain —
@@ -202,7 +203,7 @@ cat >&2 << EOF
   Detected Tailwind spacing magic numbers in $FILE without escape:
 $(printf '%b' "$UNJUSTIFIED" | sed 's/^/    /')
 
-  per app-shell.spec.md L205-219 + layoutSpace.spec.md SSOT:consumer content 必遵循
+  per app-shell.spec.md「Main slot」+ layoutSpace.spec.md SSOT:consumer content 必遵循
   layoutSpace 6 條規則 + 親疏 3 級,**禁** 硬寫 Tailwind magic numbers。改用:
     p-[var(--layout-space-loose)]      /* 16px 規則 1A/1B chrome / wrap */
     gap-[var(--layout-space-tight)]    /* 12px 規則 3 親 gap(跨範疇相關) */

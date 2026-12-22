@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#3. Mirror Workflow Chain(Scenario B 自動同步) 「鏡像的每個檔都要在受保護分支的允許名單內,名單上必有的檔一個都不能少,不得有符號連結。」
 
 // Mirror-tree inventory validation against the protected-base allowlist policy.
 // The signed evidence-envelope layer (receipt + activation-boundary proof) was

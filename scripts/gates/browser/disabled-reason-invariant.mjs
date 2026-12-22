@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#A11y 預設 「停在有原因的停用項上時不選、值不變」
 /**
  * @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#disabled 「有原因的停用項:**方向鍵停得到、Enter / 空白 / 點擊不切換、值不變**;**滑過與聚焦出 Tooltip 說原因**」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#邊界案例 「有原因的停用項:**鍵盤停得到、不能執行**」

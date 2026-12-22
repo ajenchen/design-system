@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/ui-development.md#Public component vs Internal primitive canonical 「CI 重跑兩支、產物有差就紅」
 // gen-component-indexes.mjs — Phase 5.1 per-component index.ts re-export gen
 //
 // Why: re-enable `./components/*` + `./patterns/*` subpath imports in package.json exports map

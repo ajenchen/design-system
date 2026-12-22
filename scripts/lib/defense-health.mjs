@@ -80,10 +80,11 @@ import { registeredHookNames } from './hook-fire-observability.mjs'
 import { candidateMutantSources, ciJobKeys, ciStepRoles, formatOverlapLines, jobFamily, measureOverlap, scheduledRunsToRead, STEP_SEPARATOR, zeroCatchSteps } from './defense-overlap.mjs'
 import { failureClassFindings, formatFailureClassCoverageLines, readFailureClassCoverage as readFailureClassCoverageAt } from './failure-class-coverage.mjs'
 import { formatConsumerLedgerLines, readConsumerLedger as readConsumerLedgerAt } from './consumer-exemptions.mjs'
-import { FROZEN_LIST_DUE_KEY, judgeDue, locateList, splitListId } from './frozen-list-due.mjs'
+import { FROZEN_LIST_DUE_KEY, judgeDue, locateList, splitListId, listAmount } from './frozen-list-due.mjs'
 import { parseNameStatusZ, splitNulPaths } from './git-nul-paths.mjs'
 import { createGitPathReader } from './git-path-at-rev.mjs'
 import { PLACE_LABEL, PLACEMENT_BLIND, placementFindings } from './check-placement.mjs'
+import { discoverRuleFiles, ruleUnits } from './implements-trace.mjs'
 import { corpusTextsFrom, deferrals, reasonOf, scheduledVersionLabel, versionNumber } from './schedule-deferral.mjs'
 // release-orchestrator.mjs 從這裡一併匯入(不在它檔頭另加一行:那支檔被其他檔以行號引用,加行會讓引用移位)
 export { readFailureClassCoverage } from './failure-class-coverage.mjs'
@@ -219,7 +220,7 @@ export function classifyShouldFire({ file, runs, min = SHOULD_FIRE_MIN }) {
  * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「鍵只寫是哪一種發現,會漂的讀數放明細(點名不因讀數變動而失效);凍結名單長度、檢查總量例外,讀數留在鍵裡:名單只准縮、總量變多要重判,再變一次就再停一次。」
  * 鍵的寫法:defense-health/<種類>/<對象>(與 cost 包 FINDING_KEY_PREFIX 同一格式)。鍵只表示「是哪一種發現」,
  * 會隨 CI 讀數漂的數字放 detail(BL-348,2026-12-08:ci-headroom/<job 數> 在 161 收尾 22 → 18 → 19 每變一次就要重點名;
- * zero-catch/<候選數> 同族)。凍結名單變長 list-growth/<名單>/<長度> 的長度刻意留在鍵裡:名單只准縮,已點名的長度再變長是新的違反,要重新點名。
+ * zero-catch/<候選數> 同族)。凍結名單變長 list-growth/<名單>/<長度> 的長度刻意留在鍵裡:名單只准縮,已點名的長度再變長是新的違反,要重新點名;同一個長度第二次出現也是(listGrowthKey)。
  */
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
 
@@ -256,10 +257,35 @@ export const MERGE_POINT_LEDGER = 'governance/merge-points/ledger.json'
 /** 目標缺口表(BL-341 規劃 2.0;規則與驗法 = governance/backlog/README.md「四個檔」、scripts/generators/backlog.mjs goalCoverageProblems)。 */
 export const GOAL_COVERAGE_FILE = 'governance/backlog/goal-coverage.json'
 /**
- * 凍結名單(只准縮)。這裡比 origin/main 那一份,名單變長 = 一項發現:gate-reachability baseline(scripts/gates/static/gate-reachability-invariant.mjs 寫);
+ * 凍結名單(只准縮),整檔每個欄位都比的兩個檔(其餘每一份由 declaredListGrowth 照登記比)。這裡比 origin/main 那一份,名單變長 = 一項發現:gate-reachability baseline(scripts/gates/static/gate-reachability-invariant.mjs 寫);
  * 目標缺口表(缺口數只准縮、新增要點名 → 鍵 defense-health/list-growth/gaps/<數>;它的每個頂層欄位都會被數,新增一塊 blocks 也算變長)。
  */
 export const FROZEN_LIST_FILES = ['scripts/data/gate-reachability-baseline.json', GOAL_COVERAGE_FILE]
+/**
+ * 其餘每一份只准縮的名單(純函式):registry frozenListDue 裡 kind = shrink-only、又不在 FROZEN_LIST_FILES 那兩個檔的每一份,跟 origin/main 比長度,
+ * 變長 = 一項發現(鍵 defense-health/list-growth/<檔>#<欄位>/<現在的數>)。所以新登記一份名單就自動進比對,不必再改這裡。
+ * readBase(檔) → { state: 'read' | 'absent' | 'unreadable', text };absent(origin/main 沒有這個檔)與那一份在 origin/main 還沒有 = 從 0 算。
+ * 比的是裡面總共幾筆(frozen-list-due.mjs listAmount):同一個檔多了幾筆、鍵沒變多也算變長;一檔多、另一檔少會互抵,那一半由各名單自己的閘逐筆擋。讀不到或數不出來 = 量不到,不當成沒變長。
+ */
+export function declaredListGrowth({ registry, readBase, readText }) {
+  const declared = registry?.[FROZEN_LIST_DUE_KEY]
+  if (!declared) return { ok: false, file: '其餘只准縮的名單', reason: '讀不到 failure-class-registry.json frozenListDue', grew: [] }
+  const ids = Object.keys(declared).filter((id) => declared[id]?.kind === 'shrink-only' && !FROZEN_LIST_FILES.includes(splitListId(id).file)).sort()
+  const grew = []
+  const blind = []
+  for (const id of ids) {
+    const { file, key } = splitListId(id)
+    let base
+    let head
+    try { base = readBase(file); head = locateList(id, readText(file)) } catch { blind.push(id); continue }
+    const was = base.state === 'absent' ? { found: false, length: null } : base.state === 'read' ? locateList(id, base.text) : null
+    const before = was && (was.found ? was.amount ?? was.length : 0)
+    const now = head.amount ?? head.length
+    if (before === null || now === null) blind.push(id)
+    else if (now > before) grew.push({ file, list: `${file}#${key}`, before, now })
+  }
+  return { ok: blind.length === 0, file: `其餘只准縮的名單 ${ids.length} 份`, total: ids.length, reason: blind.length ? `量不到這幾份有沒有變長:${blind.join('、')}` : undefined, grew }
+}
 /**
  * 凍結名單裡不算「只准縮」的欄位:goal-coverage.json 的 goals(user 的長期目標句會增加;管它的是 goalLimit 上限 + 取代不刪除,
  * 見 goalsHealth —— 超過上限 → /knowledge-prune 整理 goals 到期、拿掉一列 / 調高上限 → 要點名)。
@@ -362,20 +388,24 @@ export function mergePointCovers(ledger, reachable) {
 
 /**
  * 凍結名單變長(純函式)。base / head = 同一份名單檔在 origin/main 與這條分支的解析結果(讀不到 = null)。
- * 每個陣列欄位比長度、物件欄位比 key 數;head 比 base 多 = 一項發現(名單「只准縮」由閘守新增,但同一個 PR 一起改名單檔就過得了閘 ——
+ * 每個陣列欄位比長度、物件欄位比裡面總共幾筆;head 比 base 多 = 一項發現(名單「只准縮」由閘守新增,但同一個 PR 一起改名單檔就過得了閘 ——
  * 2026-12-07 目標覆蓋核對 G5:門檻名單 137 → 163、trace 新增兩份,沒有任何讀者)。
  */
 export function frozenListGrowth({ file, base, head, baseAbsent = false }) {
   // baseAbsent = origin/main 讀得到、但還沒有這個檔(這條分支新加的名單檔):每一份從 0 算,不是「讀不到」(讀不到才是量不到)
   if (baseAbsent) base = {}
   if (!base || !head || typeof base !== 'object' || typeof head !== 'object') return { ok: false, file, reason: `讀不到 ${file} 在 origin/main 或這條分支的內容`, grew: [] }
-  const size = (value) => (Array.isArray(value) ? value.length : value && typeof value === 'object' ? Object.keys(value).length : null)
+  // 目標缺口表的物件欄位(review)是一筆紀錄,數欄位;其餘數裡面總共幾筆(每檔幾段那種名單,同一個檔變多也看得到)
+  const size = (value) => (!value || typeof value !== 'object' ? null : file === GOAL_COVERAGE_FILE && !Array.isArray(value) ? Object.keys(value).length : listAmount(value))
   const grew = []
   for (const [name, value] of Object.entries(head)) {
     if ((FROZEN_LIST_EXEMPT[file] ?? []).includes(name)) continue
-    const now = size(value)
+    // 名單換過形狀(原本列檔名、現在每檔記幾段):兩邊單位不同,改比有幾項
+    const reshaped = base[name] && typeof base[name] === 'object' && Array.isArray(base[name]) !== Array.isArray(value)
+    const measure = reshaped ? (list) => (list && typeof list === 'object' ? Object.keys(list).length : null) : size
+    const now = measure(value)
     if (now === null) continue
-    const before = size(base[name]) ?? 0
+    const before = measure(base[name]) ?? 0
     if (now > before) grew.push({ file, list: name, before, now })
   }
   // file 一併回傳:release:status 那一行印檔名(162 開工前印成「凍結名單 undefined」,BL-341 規劃 E7 末行)
@@ -1071,6 +1101,17 @@ export function governanceShare({ merges, backlogItems, version = undefined, rea
  * 凍結名單 /<名單>/<長度>、合回點缺紀錄 /<classifyMergePoints 的 reading> 的讀數留在鍵裡:讀數一變,舊的點名就對不上、再停一次 ——
  * 這就是點名的到期(2026-12-07 規格核對非必修 1)。
  */
+/**
+ * 凍結名單變長的鍵。同一個長度 origin/main 的待辦早就點名過(以前長到這個數、縮回去、這次又長到同一個數)→ 鍵多帶這一版的版號,
+ * 舊的點名對不上,要重新點名(G-26:167 以前同一個數第二次出現會被舊點名蓋掉)。
+ */
+const BACKLOG_ITEMS_FILE = 'governance/backlog/items.json'
+export function listGrowthKey({ list, now }, { baseItems = [], version = null } = {}) {
+  const key = `${FINDING_KEY_PREFIX}list-growth/${list}/${now}`
+  const named = (baseItems ?? []).some((item) => (item?.evidence ?? []).some((line) => typeof line === 'string' && line.trim() === key))
+  return named ? `${key}/${version ?? 'again'}` : key
+}
+
 export function defenseFindings(health, backlogItems) {
   const findings = []
   // untrackable(BL-719,只給每版目標覆蓋核對那一段):點名不能放行 —— trackedBy 固定是空陣列(待辦讀不到照舊是 null)
@@ -1120,7 +1161,7 @@ export function defenseFindings(health, backlogItems) {
     if (!Array.isArray(lists)) push('unmeasured', U('frozen-lists'), '凍結名單沒有讀回')
     for (const list of lists || []) {
       if (!list.ok) push('unmeasured', U('frozen-lists'), list.reason)
-      for (const item of list.grew || []) push('list-growth', `${FINDING_KEY_PREFIX}list-growth/${item.list}/${item.now}`, `凍結名單 ${item.file} 的 ${item.list} 變長:${item.before} → ${item.now}`)
+      for (const item of list.grew || []) push('list-growth', listGrowthKey(item, health.listNamings), `凍結名單 ${item.file} 的 ${item.list} 變長:${item.before} → ${item.now}`)
     }
     // 目標缺口表(BL-341 規劃 2.0):讀不到 = 量不到;這一版沒有覆蓋核對紀錄 → goal-review/version-<版號>(版號讀不到 = 量不到,不當成有做)
     // BL-719:這一段每一項都點名不能放行(檔頭「例外(BL-719)」);基準 / 逐句判定 / 缺口接手項三種新發現的鍵見檔頭「每版目標覆蓋核對綁最終 head」
@@ -1684,9 +1725,9 @@ export function formatDefenseHealthLines(health) {
 
   const frozenDue = health?.frozenListDue
   if (frozenDue === null) lines.push('   🚫 凍結名單到期:量不到(failure-class-registry.json frozenListDue 讀不到;鍵 defense-health/unmeasured/frozen-list-due)')
-  else if (frozenDue) lines.push(`   ${frozenDue.expired.length ? '🚫' : 'ⓘ'} 凍結名單到期:只准縮的名單 ${frozenDue.total} 份,過期 ${frozenDue.expired.length} 份(宣告 = failure-class-registry.json frozenListDue;過期又沒人點名 → release:auto 不合併)`)
-  // 逐份印長度與到期日(讀者說明寫的那件事;只准縮 = 這個數字只該變小,到期日前要清完或寫新理由延期)
-  for (const item of frozenDue?.lists || []) lines.push(`      · ${item.id}:${item.length === null ? '長度量不到' : `${item.length} 筆`},到期 ${item.expires ?? '(沒寫)'}`)
+  else if (frozenDue) lines.push(`   ${frozenDue.expired.length ? '🚫' : 'ⓘ'} 凍結名單到期:只准縮的名單 ${frozenDue.total} 份、寫了到期日 ${frozenDue.lists.filter((item) => item.expires).length} 份,過期 ${frozenDue.expired.length} 份(宣告 = failure-class-registry.json frozenListDue;過期又沒人點名 → release:auto 不合併)`)
+  // 逐份印長度與到期日(讀者說明寫的那件事;只准縮 = 這個數字只該變小,變長由上面「凍結名單」那幾行比 origin/main 擋)
+  for (const item of frozenDue?.lists || []) lines.push(`      · ${item.id}:${item.length === null ? '長度量不到' : `${item.length} 筆`}${item.expires ? `,到期 ${item.expires}` : ''}`)
   for (const item of frozenDue?.expired || []) lines.push(`      🚫 ${item.key}:到期日 ${item.expires} 已過${item.trackedBy?.length ? `,處理中:${item.trackedBy.join('、')}` : ''}`)
   // 品質 = 失效類別 × 抓它的儀器 × 紅燈證明(G8;算法 = lib/failure-class-coverage.mjs,readDefenseHealth 在算 findings 之前讀進 health.failureClasses)
   lines.push(...formatFailureClassCoverageLines(health?.failureClasses), ...formatProtectionLines(health?.protections))
@@ -1962,13 +2003,14 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
     if (pairs.has(file)) return pairs.get(file)
     let base = null
     let baseState = 'unreadable'
+    let baseText = null
     let shown
     try { shown = basePaths.readAt('origin/main', file) } catch { shown = undefined }
     if (shown === null) baseState = 'absent'
-    else if (shown) { try { base = JSON.parse(shown.text); baseState = 'read' } catch { base = null } }
+    else if (shown) { baseText = shown.text; try { base = JSON.parse(shown.text); baseState = 'read' } catch { base = null } }
     let head = null
-    try { head = readFrozenList(file) } catch { head = null }
-    const pair = { base, head, baseState }
+    if (file.endsWith('.json')) { try { head = readFrozenList(file) } catch { head = null } }
+    const pair = { base, head, baseState, baseText }
     pairs.set(file, pair)
     return pair
   }
@@ -1998,6 +2040,12 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
     let registrations = null
     try { registrations = readHookRegistrations() } catch { registrations = null }
     health.preToolStops = preToolStopReading({ merges: ledger?.merges, registered: registrations && registeredHookNames(registrations, 'PreToolUse'), guards: failureRegistry?.hookActionGuards && Object.keys(failureRegistry.hookActionGuards) })
+  }
+  health.frozenLists.push(declaredListGrowth({ registry: failureRegistry, readText: readRepoText, readBase: (file) => { const { baseState, baseText } = listPair(file); return { state: baseText === null ? (baseState === 'absent' ? 'absent' : 'unreadable') : 'read', text: baseText } } }))
+  if (health.frozenLists.some((list) => list.grew?.length)) {
+    const { base, baseState } = listPair(BACKLOG_ITEMS_FILE)
+    if (baseState === 'unreadable') health.frozenLists.push({ ok: false, reason: `origin/main 的 ${BACKLOG_ITEMS_FILE} 讀不到 —— 證明不了名單變長的點名是不是這一次的` })
+    health.listNamings = { baseItems: Array.isArray(base) ? base : base?.items ?? [], version }
   }
   health.frozenListDue = frozenListDueFindings({ registry: failureRegistry, today: now.toISOString().slice(0, 10), backlogItems, readText: readRepoText })
   // 檢查的帳(BL-338;C2):合回點紀錄 + 待辦正本 + stopChecks(failure-class-registry.json;stop 包同版加)
@@ -2477,6 +2525,7 @@ export function formatUserFollowupLines(count) {
 // ── 檢查的總量(BL-440;目標缺口表 sustainable 塊的組成 sus-checks「看的是檢查、規則、例外名單的總量會不會只增不減」)──────────
 // 數法照 goal-coverage.json sus-checks 的兩條 measure:scripts 下的 .mjs 支數(含子資料夾;`git ls-tree -r --name-only <rev> scripts`
 // 數 .mjs 結尾)、ci.yml 頂層 job 數(js-yaml 解析後 jobs 的 key 數)。兩邊同一種數法、都讀 git 物件:現在 = HEAD,上一個發布點 =
+// 規則的總量(rule-sections)= 規則檔的段數,跟規則出處的反方向同一種數法(lib/implements-trace.mjs discoverRuleFiles + ruleUnits),一樣兩邊讀 git 物件。
 // 版號最大的 v* tag(release:auto 從 protected main 發布時打的那一個)—— 不讀工作樹(還沒 commit 的改動不算進這一版)。
 // 變多就是一項發現,鍵 defense-health/check-total/<對象>/<現在的數>:帶讀數,數字一變舊的點名就對不上、再停一次(同凍結名單 list-growth)。
 // 讀不到(沒有 tag、ls-tree 失敗或數到 0、ci.yml 解析不出 jobs)= 量不到,同樣要點名,不當成沒變多(M37 第八種形狀)。
@@ -2487,11 +2536,37 @@ export const CHECK_TOTAL_GROWTH_MIN = 1
 export const CHECK_TOTAL_SUBJECTS = [
   { id: 'scripts-mjs', plain: 'scripts 下的 .mjs 支數(含子資料夾)' },
   { id: 'ci-jobs', plain: 'ci.yml 頂層 job 數' },
+  { id: 'rule-sections', plain: '規則檔的段數', todo: '交 /knowledge-prune 判新加的能不能併進既有的、或有沒有舊的該退場' },
 ]
 /** `git ls-tree -r --name-only -z <rev> -- scripts` 的輸出 → .mjs 支數;0 支 = 證明不了讀得到,回 null(臨時查詢回 0 筆先證明拿得到資料,M32)。 */
 export function countScriptsMjs(stdout) {
   const count = splitNulPaths(stdout).filter((path) => path.endsWith('.mjs')).length
   return count > 0 ? count : null
+}
+/**
+ * 某個 rev 的規則檔段數:檔名讀 ls-tree、全文一次讀回(`git grep -z -n ''` = 每一行),段的算法 = ruleUnits(規則出處反方向那一份)。
+ * 讀不到、0 段、或讀回的檔不到樹上規則檔的全部 = null(量不到,不當成變少)。
+ */
+export function countRuleSections(git, rev) {
+  const DS = 'packages/design-system'
+  const tree = git(['ls-tree', '-r', '--name-only', '-z', rev, '--', 'AGENTS.md', `${DS}/ds-canonical/rules`, `${DS}/ds-canonical/references`, `${DS}/ds-canonical/skills`, `${DS}/src`])
+  if (!tree?.ok) return null
+  const names = splitNulPaths(tree.stdout)
+  const inTree = new Set(names)
+  const files = discoverRuleFiles('', (dir) => names.filter((name) => name.startsWith(`${dir}/`)).map((name) => name.slice(dir.length + 1))).filter((entry) => inTree.has(entry.file))
+  if (!files.length) return null
+  const shown = git(['grep', '-z', '-n', '--no-color', '--full-name', '-e', '', rev, '--', ...new Set(files.map((entry) => `:(literal)${entry.file}`))])
+  if (!shown?.ok) return null
+  const texts = new Map()
+  for (const line of String(shown.stdout ?? '').split('\n')) {
+    const [name, , ...rest] = line.split('\0')
+    if (!rest.length) continue
+    const file = name.slice(rev.length + 1)
+    if (!texts.has(file)) texts.set(file, [])
+    texts.get(file).push(rest.join('\0'))
+  }
+  if (files.some((entry) => !texts.has(entry.file))) return null
+  return ruleUnits(files, (file) => texts.get(file).join('\n'), new Set()).units.length || null
 }
 /** 解析後的 workflow → 頂層 job 數;沒有 jobs 物件或 0 個 = null(量不到)。 */
 export function countCiJobs(doc) {
@@ -2508,10 +2583,10 @@ export function checkTotalGrowth({ baseRef, base, head, min = CHECK_TOTAL_GROWTH
   if (!baseRef) return { ok: false, reason: '讀不到上一個發布點(沒有 v* tag)—— 不當成沒變多' }
   return {
     ok: true, baseRef, min,
-    items: CHECK_TOTAL_SUBJECTS.map(({ id, plain }) => {
+    items: CHECK_TOTAL_SUBJECTS.map(({ id, plain, todo }) => {
       const before = Number.isInteger(base?.[id]) ? base[id] : null
       const now = Number.isInteger(head?.[id]) ? head[id] : null
-      return { id, plain, base: before, now, grew: before === null || now === null ? null : now - before >= min }
+      return { id, plain, ...(todo ? { todo } : {}), base: before, now, grew: before === null || now === null ? null : now - before >= min }
     }),
   }
 }
@@ -2523,7 +2598,7 @@ export function checkTotalFindings(total) {
   const out = []
   for (const item of total.items) {
     if (item.grew === null) out.push({ kind: 'unmeasured', key: U(`check-total/${item.id}`), detail: `檢查的總量 ${item.plain}:量不到(${total.baseRef} ${item.base ?? '讀不到'}、現在 ${item.now ?? '讀不到'})` })
-    else if (item.grew) out.push({ kind: 'check-total', key: `${FINDING_KEY_PREFIX}check-total/${item.id}/${item.now}`, detail: `檢查的總量 ${item.plain}:${total.baseRef} ${item.base} → 現在 ${item.now}(多 ${item.now - item.base})—— 交 /knowledge-prune 判新加的有沒有既有的可併或該退場(D1「檢查版」)` })
+    else if (item.grew) out.push({ kind: 'check-total', key: `${FINDING_KEY_PREFIX}check-total/${item.id}/${item.now}`, detail: `檢查的總量 ${item.plain}:${total.baseRef} ${item.base} → 現在 ${item.now}(多 ${item.now - item.base})—— ${item.todo ?? '交 /knowledge-prune 判新加的有沒有既有的可併或該退場(D1「檢查版」)'}` })
   }
   return out
 }
@@ -2550,7 +2625,7 @@ export function readCheckTotal({ git, tags, ciWorkflowFile = 'ci.yml', loadYaml 
     const shown = git(['show', `${rev}:.github/workflows/${ciWorkflowFile}`])
     let jobs = null
     if (shown?.ok) { try { jobs = countCiJobs(loadYaml(String(shown.stdout ?? ''))) } catch { jobs = null } }
-    return { 'scripts-mjs': tree?.ok ? countScriptsMjs(tree.stdout) : null, 'ci-jobs': jobs }
+    return { 'scripts-mjs': tree?.ok ? countScriptsMjs(tree.stdout) : null, 'ci-jobs': jobs, 'rule-sections': countRuleSections(git, rev) }
   }
   return checkTotalGrowth({ baseRef, base: baseRef ? measure(baseRef) : null, head: measure('HEAD') })
 }

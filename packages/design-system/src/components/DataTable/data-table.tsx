@@ -595,7 +595,7 @@ export interface DataTableProps<TData extends RowData>
    */
   rowMoveActions?: readonly DataTableRowMoveAction[]
   /**
-   * DataTable 主體的字(Partial,與 `DATA_TABLE_DEFAULT_LABELS` 合併;沒給的字串鍵再看 I18nProvider 的 `data-table` 那一組,函式鍵只經這裡):
+   * DataTable 主體的字(Partial,與 `DATA_TABLE_DEFAULT_LABELS` 合併;沒給的鍵再看 I18nProvider 的 `data-table` 那一組,字串鍵與函式鍵都是):
    * 列拖曳把手的讀屏名與排序中的停用提示(2026-11-26 起,workspace F 組 F3)、表頭 ⌄ 欄位選單的項目與讀屏名、排序的順位描述與播報句
    * (2026-11-27 起,workspace H42)。之前寫死中文;預設值就是原本的字。
    */

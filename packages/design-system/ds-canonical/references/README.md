@@ -16,6 +16,7 @@ Agent 在執行時按需讀的深度 reference 檔 — audit protocol / FP 記�
 | `cva-patterns.md` | cva 適用 / 不適用 + 例外清單(跟 canonical `packages/design-system/ds-canonical/rules/ui-development.md` shadcn 規範互補) |
 | `drag-canonical.md` | 現行 drag behavior/visual ownership、DataTable/TreeView 能力矩陣與保留中的未來擴充邊界 |
 | `focus-canonical.md` | 鍵盤游標與焦點指示的跨元件 SSOT — 誰能移動游標(只有鍵盤;已開啟的浮層選單是唯一例外,會搶反白的浮層選單與不搶的常駐清單兩類分開)、游標長什麼樣(一律畫框、不上底色;判準只有一題「是不是插入點控件」—— 2026-09-06 的「懸停→選中兩段式」判準已於 2026-09-09 撤回)、內外描邊判準(外 +2px / 放不下就內 −2px / 填色元素的白線) |
+| `engineering-check-rules.md` | 沒有別的正本、卻有檢查在判的工程要求(安裝與供應鏈、CI 環境、視覺基準、豁免複查);每條由一支檢查以 `@implements` 引到 |
 | `failure-class-registry.json` | 被抓過的 failure class → mechanical defense／judgment audit 的封閉追蹤表 |
 | `hit-area-canonical.md` | **滑過原則**的跨元件唯一住所(2026-09-26:滑過只為三件事 —— 告訴你能操作、叫出按鈕、給你看資訊;能點的元件「滑過有變化的位置點下去一定有反應、能點的地方不一定要變」;判斷順序四題)+ 可點範圍細則:懸停回饋的形狀 ≡ 命中區、唯一例外(線與點)的四個條件、外擴硬限制、DS 現況盤點 |
 | `keyboard-model-canonical.md` | 一串東西該用 Tab 逐項走還是 Tab 一次進去再用方向鍵的跨元件 SSOT — 五條判準(節點可被施加動作 / 真需要 tree 鍵盤 / 深度無上界 / 內容由使用者產生可改動 / 啟動不保證換 URL,同時滿足才是樹)、「列上有小按鈕的一串」一串一站 + 方向鍵(2026-09-25 user 拍板路線乙)、彈出框開著時 `Tab` / `Esc` 的單一住所、`aria-current` ≠ `aria-selected`、撤回「有沒有選中狀態」「是不是連結」「在不在側邊欄」三條錯判準、宣告 composite 角色就必須實作那套鍵盤 |

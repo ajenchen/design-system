@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#CI 環境與量具 「結束前自查的動態門檻取最近 10000 筆紀錄算,滿 100 筆才啟用,紀錄壞掉就停下、不猜。」 value:SAMPLE_WINDOW
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#CI 環境與量具 「結束前自查的動態門檻取最近 10000 筆紀錄算,滿 100 筆才啟用,紀錄壞掉就停下、不猜。」 value:MINIMUM_SAMPLES
 // Dynamic self-audit thresholds from read-only Git-owned telemetry — the ONE implementation.
 // Aligns with Datadog Watchdog's mean + 2σ outlier-detection philosophy, over the latest 10000
 // samples once ≥ 100 exist. stop_self_audit.sh calls `--thresholds` and applies

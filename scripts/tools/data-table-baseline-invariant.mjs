@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#畫面基準與預覽 「DataTable 的畫面跟合併基底逐則比位置大小、樣式與像素,沒宣告的範例一則都不能變,宣告了的每一則都要真的變。」
 /**
  * DataTable 逐像素基準對照閘 —— 兩份 Storybook 靜態建置(基準 = 合併基底、候選 = 工作樹),逐則比「畫得出表格的範例」:
  *   ① 每個元素的位置與大小(到 0.01px)② 每個元素的 class / style 屬性 ③ 整頁截圖逐像素。

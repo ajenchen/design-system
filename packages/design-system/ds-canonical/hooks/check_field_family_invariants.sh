@@ -36,6 +36,7 @@
 #    空理由、只在說明文字裡提到標記名也過;A.2 本來就要理由。理由必填、空理由照擋)
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/src/components/Field/field-controls.spec.md#禁止事項 「不可編輯 view / readonly 空值用全形 em dash `—`」
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M24 「元件在 disabled state 時,內部所有文字載體(label / value / placeholder / icon)統一切 disabled token(`text-fg-disabled` neutral-6)」
 # @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M24 「Hook `check_field_family_invariants.sh` A.4」
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M4 「Group 必建自己的 Context 告訴 items「你在 group 裡」」

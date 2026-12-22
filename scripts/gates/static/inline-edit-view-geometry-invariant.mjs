@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/Textarea/textarea.spec.md#垂直 padding 公式(2026-07-28 SSOT) 「calc((var(--field-height-{size}) − 1lh) / 2 − var(--field-border-width))」
 /**
  * @implements packages/design-system/src/tokens/uiSize/uiSize.spec.md#Field Control Vertical Padding 「`1lh` 在使用端解析成那個元素自己的行高,減一個 `--field-border-width` 補 border-box 裡上下各一條框」
  * @implements packages/design-system/src/tokens/uiSize/uiSize.spec.md#Field Control Vertical Padding 「讀者:Textarea 編輯態、多行 view(`Field/field-wrapper.tsx`;兩者相等 = InlineEdit 多行零跳」

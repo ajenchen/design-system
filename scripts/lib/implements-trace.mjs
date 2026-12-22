@@ -113,6 +113,25 @@ export function tripwireFiles(root, listFiles = (dir) => { try { return readdirS
 }
 
 const DECL = /@implements\s+([^\s#「]+)#([^「\n]+?)\s*「(.*)」(?:\s+value:([A-Za-z_$][\w$]*))?/
+/**
+ * 這支程式說得出「不對」嗎(看去掉註解的程式碼):會丟錯、會用斷言或 fail、會以非 0 結束、有 `--check` 或 `--selftest` 模式,
+ * 或它是薄殼(只叫別的程式跑、自己不印也不寫檔)—— 任一種就是會判對錯 = 檢查。都沒有 = 它只產出或印東西 → 工具,不必宣告規則出處。
+ * 寧可多認成檢查:拿 process 的方式認不得(方括號、解構、改名)也算檢查,不因為換個寫法就變工具。兩面的例子在閘的 --selftest。
+ */
+const SAYS_WRONG = [
+  /\bthrow\b/, /\bPromise\.reject\b/, /\bassert\w*\b/, /\bfail\w*\s*\(/, /--(?:check|selftest)\b/,
+  /\bprocess\s*\??\.\s*(?:abort|kill|reallyExit)\b/,
+  /\bprocess\s*\??\.\s*exit\b(?!\s*\(\s*0?\s*\))/,
+  /\bprocess\s*(?:\?\.\s*)?\[/, /\}\s*=\s*process\b/, /\bfrom\s*['"](?:node:)?process['"]/,
+  /\bexitCode\s*=(?!=|\s*0\s*(?:[;\n}]|$))/, /\bexitCode\s*(?:\|\||\?\?|&&|[-+|])=/, /\bexitCode\s*:/,
+  /^\s*import\s*['"]\.{1,2}\//m, /\bstdio:\s*['"]inherit['"]/,
+]
+const SPEAKS = /\bconsole\s*\.|\bprocess\s*\.\s*std(?:out|err)\b|\b(?:write|append|copy|cp|rename)\w*\s*\(/
+export function saysWrong(source) {
+  const code = maskComments(String(source ?? ''), { kind: 'ts' })
+  return SAYS_WRONG.some((pattern) => pattern.test(code)) || !SPEAKS.test(code)
+}
+
 export const squash = (text) => String(text ?? '').replace(/\s+/g, '')
 // 規則段落裡提到的腳本路徑先收成檔名形(scripts/<分類子資料夾>/x.mjs → scripts/x.mjs;身分 = 檔名、同名不准重複):
 // 腳本搬子資料夾不是規則改了,不該讓宣告這段的實作全部變舊(BL-315 一次搬 751 支時 306 筆宣告會一起紅)
@@ -939,6 +958,26 @@ export function judgeSectionText(text, { ref, reason, rest, sha, same = (other) 
   return `${text.slice(0, open)}\n  ${entry}${empty ? '\n' : ','}${text.slice(open)}`
 }
 
+/**
+ * 點名了這一段、卻沒有宣告 @implements 它的檢查(純函式):去掉宣告行後,同一行寫了那份規格的檔名和「段名(段名從頭開始,括號以後的補充不用抄)。
+ * --judge 要把一段記成「只有文字」時先問這一支:有人點名就不能直接記,要嘛補 @implements,要嘛理由裡寫出那支的檔名說為什麼不是在判這一段。
+ * programs = [{ program, text }];回 [{ program, line }],每支只報第一處。
+ */
+export function namedWithoutDeclaring(ref, programs) {
+  const { file, anchor } = refParts(ref)
+  const plain = (text) => text.replace(/[`*]/g, '')
+  const title = plain(anchor.split(' > ').pop()).replace(/^\d+[.、]\s*/, '').split(/[((—]/)[0].trim()
+  const base = file.split('/').pop()
+  if (!title) return []
+  const named = title.length < 3 ? `「${title}」` : `「${title}` // 兩個字的段名(「尺寸」)要整個段名一樣,不然「尺寸表」也會中
+  return programs.flatMap(({ program, text }) => {
+    if (!text.includes(base)) return []
+    const at = text.split('\n').findIndex((line) => line.includes(base) && !/@(?:implements|takes-over)\b/.test(line) && plain(line).includes(named))
+    if (at < 0 || parseImplements(text, kindOf(program)).decls.some((d) => d.ref === ref || (d.file === file && ref.startsWith(`${d.ref} > `)))) return []
+    return [{ program, line: at + 1 }]
+  })
+}
+
 // ── CLI ──
 if (isDirectRun(import.meta.url)) {
   const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -971,6 +1010,13 @@ if (isDirectRun(import.meta.url)) {
     if (reason.trim().length < 10) { console.error('✗ --reason 要寫出怎麼判的(規則改了的,用「」引出改了的字)'); process.exit(2) }
     const decls = (await declaringFiles()).flatMap((path) => parseImplements(readCanonical(path), kindOf(path)).decls)
     const unit = [...judgedUnits(ruleUnits([{ file }], readCanonical, new Set(decls.map((d) => d.ref)))), ...extraDeclaredUnits([], decls.filter((d) => d.file === file), readCanonical)].find((u) => u.own === own)
+    const { execFileSync } = await import('node:child_process')
+    const checks = splitNulPaths(execFileSync('git', ['ls-files', '-z', '--', 'scripts', HOOKS_DIR], { cwd: ROOT, encoding: 'utf8' })).filter((path) => /\.(?:mjs|sh)$/.test(path) && !/\/(?:generators|tests|retired)\//.test(path))
+    const named = namedWithoutDeclaring(unit?.ref ?? judge, checks.map((program) => ({ program, text: readCanonical(program) ?? '' }))).filter(({ program }) => !reason.includes(program.split('/').pop()))
+    if (named.length) {
+      console.error(`✗ 不能記:這幾支檢查的程式點名了這一段、卻沒有宣告。是在判它就補 @implements;不是就在 --reason 寫出檔名說為什麼\n${named.map(({ program, line }) => `  ${program}:${line}`).join('\n')}`)
+      process.exit(2)
+    }
     const same = (other) => { const at = refParts(other); return at.file === file && ownSection(readCanonical(file), file, at.anchor) === own }
     try {
       writeFileSync(join(ROOT, REGISTRY_FILE), judgeSectionText(readCanonical(REGISTRY_FILE), { ref: unit?.ref ?? judge, reason, rest: unit?.by === 'implements', sha: hashSection(own), same }))

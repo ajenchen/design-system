@@ -233,7 +233,7 @@ Empty primitive 不自帶 role；consumer 擁有 table、search region 或 initi
 />
 
 // 有框、高度固定的區域(上下都是框線的定高區)→ placement="framed":撐滿剩下的高、垂直置中(上下同值)
-// 區塊卡片(高度跟著內容)也用 framed:<div className="rounded-md border border-border px-8"><Empty placement="framed" … /></div> → 上下各 bottom
+// 區塊卡片(高度跟著內容)也用 framed:<div className="rounded-md border border-border px-[var(--layout-space-loose)]"><Empty placement="framed" … /></div> → 上下各 bottom
 <div className="flex h-80 flex-col rounded-md border border-border">
   <Empty placement="framed" icon={Inbox} description="這裡還沒有通知" />
 </div>

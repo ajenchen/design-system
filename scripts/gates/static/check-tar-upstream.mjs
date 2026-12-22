@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「tar 通報限期接受期間,上游有變動或離到期剩 7 天以內就要處理;讀不到上游算儀器失效,不算沒變動。」 value:EXPIRY_WARNING_DAYS
 /**
  * @gate-contract
  *   保證: tar 通報限期接受(TAR_ADVISORY_DISPOSITIONS 的 accepted-risk 列)期間,上游一出現可能的真修 ——

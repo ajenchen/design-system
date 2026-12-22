@@ -39,7 +39,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 mkdir -p "$TMP_DIR/scripts/gates/static" "$TMP_DIR/.claude/logs"
 mkdir -p "$TMP_DIR/packages/design-system/src"
 printf 'export {}\n' > "$TMP_DIR/packages/design-system/src/index.ts"
-# per-component 產生器的輸出格式照真檔(scripts/gates/static/gen-component-indexes.mjs:168)
+# per-component 產生器的輸出格式照真檔(scripts/gates/static/gen-component-indexes.mjs:169)
 cat > "$TMP_DIR/scripts/gates/static/gen-component-indexes.mjs" <<'EOF'
 console.log("Generated/updated 0 index.ts (of 12 target dirs).");
 console.log("Skipped 12 already in sync.");

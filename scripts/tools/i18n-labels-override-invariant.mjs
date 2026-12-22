@@ -21,7 +21,7 @@
  *             按「送出」→ 量 role="alert" 錯誤訊息(複選沒勾 / 不預選單選沒選 / 選了「其他」沒打字),不包的那一份量預設中文。
  *             找按鈕只靠結構(區塊裡最後一顆 button = 主鈕、最後一個 radio =「其他」),不靠被驗的字 —— 突變把字弄回中文時照樣按得到、紅在格上。
  *         (TB / CH)Tabs / ChipGroup 溢出工具鈕的讀屏名稱(2026-11-29,0.1.0-beta.154 BL-012 片):左右箭頭 `labels` prop → I18nProvider `tabs.*` / `chip.*`
- *             → 預設「向左捲動 / 向右捲動」,prop 勝過 provider;⌄ 的 `overflowMenu(count)` 只經 prop。箭頭與 ⌄ 放不下才畫 → 在 Chromium 裡掛(OV_PROBE)。
+ *             → 預設「向左捲動 / 向右捲動」,prop 勝過 provider;⌄ 的 `overflowMenu(count)` 同一條路(provider 收函式,2026-12-01 起)。箭頭與 ⌄ 放不下才畫 → 在 Chromium 裡掛(OV_PROBE)。
  *         (BV)Checkbox / Switch 檢視態(勾 / 叉)的讀屏字(2026-11-29,0.1.0-beta.154 工作區 H9):aria-label prop → I18nProvider `boolean-value.true` / `.false`
  *             → 預設「是 / 否」(修前兩個元件各寫死中文);DataTable 唯讀布林格經 Checkbox 檢視態同一份。
  *         (DR)DataTable 格內控件依列給讀屏名稱(2026-11-29,工作區 H9):`meta.ariaLabel` 是函式時每一列各自的名字(修前 12 個勾選框都叫欄名),
@@ -81,7 +81,7 @@ const SWITCH = 'components/Switch/switch.tsx'
 
 /**
  * (TB / CH)Tabs 與 ChipGroup 溢出工具鈕的讀屏名稱(2026-11-29,0.1.0-beta.154 BL-012 片;tabs.spec.md / chip.spec.md「讀屏名稱」):
- * 左右箭頭 `labels` prop → I18nProvider `tabs.*` / `chip.*` → 預設「向左捲動 / 向右捲動」;⌄ 的 `overflowMenu(count)` 只經 prop。
+ * 左右箭頭 `labels` prop → I18nProvider `tabs.*` / `chip.*` → 預設「向左捲動 / 向右捲動」;⌄ 的 `overflowMenu(count)` 同一條路(provider 收函式,2026-12-01 起)。
  * 箭頭與 ⌄ 要「放不下」才畫(useScrollEdges 在瀏覽器量),所以在 Chromium 裡掛:每一份放在 160px 寬的 <section data-ov>,
  * 捲到中間(左右箭頭同時在),讀箭頭與 ⌄ 的 aria-label。harness 沒有 Tailwind 建置 → 注入讓「放不下」成立的最少幾條 CSS(量的是字,不是版面)。
  */
