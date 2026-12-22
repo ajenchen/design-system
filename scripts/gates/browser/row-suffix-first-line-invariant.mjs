@@ -1369,7 +1369,7 @@ async function runReading(page, sv, sabotage) {
 // ══ 行尾字級段(2026-12-20,0.1.0-beta.168 BL-754;row-suffix.spec.md「怎麼寫」行尾的純文字那一條)══
 // 保證:第一行行尾裝字的那一層([data-line-end-text];ItemContent 與 MenuItem 的 `tag` 共用 item-anatomy.tsx descriptionTextClass)字級 = 這一列說明的字級
 //       —— 快速找 12、閱讀 14、大尺寸 14;沒有說明的列([data-item-text] 沒有 data-item-desc)= 名字的字級;期望值由名字的字級(內容欄 [data-item-text] 的計算字級)與字的種類推,不讀 class(M37)。
-//       往那一層裡放一個沒寫字級的探針 → 繼承那一級;放一個自帶字級的探針(text-body-lg)→ 照它自己(消費者蓋得過);
+//       往那一層裡放一個沒寫字級的探針 → 繼承那一級;放一個自帶字級的探針(text-h4,比每一種名字都大)→ 照它自己(消費者蓋得過);
 //       那一層直接裝的字(字串 / 數字)= 弱化色(text-fg-muted 的計算值);顏色同一個道理(BL-787):沒寫顏色的元素探針 → 繼承弱化色,
 //       自帶顏色的探針(text-foreground)→ 照它自己;直接放一個圖示(svg)→ 照名字的顏色(圖示不改顏色),圖示自帶顏色 → 照它自己。停用的列:直接放的字與圖示換停用字色、自帶顏色的元素整塊變淡,那一列的顏色不在這裡判(menu-item.stories.tsx DisabledRowDimsOnce 判)。第一行行尾有字卻沒有那一層 = 紅(BL-754 修前 MenuItem `tag` 住後綴容器的樣子)。
 // 紅:那一層字級 ≠ 表 / 沒寫字級的探針 ≠ 表 / 自帶字級的探針被蓋掉 / 直接裝的字或沒寫顏色的探針不是弱化色 / 自帶顏色的探針被蓋掉 / 圖示的探針不是名字的顏色 / 有字沒有那一層;
@@ -1412,12 +1412,13 @@ function measureLineEndFont({ controls, scope }) {
     const ref = (attrs) => { const e = document.createElement('span'); Object.assign(e, attrs); document.body.append(e); const cs = getComputedStyle(e); const v = { fs: parseFloat(cs.fontSize), color: cs.color }; e.remove(); return v }
     const body = ref({ style: 'font-size: var(--font-body-size)' }).fs
     const caption = ref({ style: 'font-size: var(--font-caption-size)' }).fs
-    const own = ref({ className: 'text-body-lg' }).fs
+    const largestLabel = ref({ style: 'font-size: var(--font-body-lg-size)' }).fs
+    const own = ref({ className: 'text-h4' }).fs
     const muted = ref({ className: 'text-fg-muted' }).color
     const ownColorRef = ref({ className: 'text-foreground' }).color
     if (!(body > 0) || !(caption > 0) || caption >= body) errors.push(`token 參考值讀不到或不合理(body ${body}、caption ${caption})`)
     if (muted === ownColorRef) errors.push(`弱化色與自帶顏色探針(text-foreground)同色 ${muted} —— 分不出「照它自己」與「繼承」`)
-    if (!(own > body)) errors.push(`自帶字級探針(text-body-lg)讀到 ${own},不比 body ${body} 大 —— 分不出「照它自己」與「繼承」`)
+    if (!(own > largestLabel)) errors.push(`自帶字級探針(text-h4)讀到 ${own},不比最大的名字 ${largestLabel} 大 —— 分不出「照它自己」與「繼承」`)
     if (sabotage === 'force-inherit') { const st = document.createElement('style'); st.textContent = '[data-line-end-text] * { font-size: inherit !important; }'; document.head.append(st); undo.push(() => st.remove()) }
     if (sabotage === 'force-inherit-color') { const st = document.createElement('style'); st.textContent = '[data-line-end-text] * { color: inherit !important; }'; document.head.append(st); undo.push(() => st.remove()) }
     if (sabotage === 'icon-muted') { const st = document.createElement('style'); st.textContent = '[data-line-end-text] > svg { color: inherit !important; }'; document.head.append(st); undo.push(() => st.remove()) }
@@ -1457,7 +1458,7 @@ function measureLineEndFont({ controls, scope }) {
         const iconProbe = (cls) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); if (cls) e.setAttribute('class', cls); layer.append(e); const color = getComputedStyle(e).color; e.remove(); return color }
         const plainProbe = probe('')
         const part = layers.length > 1 ? `[${layers.indexOf(layer) + 1}/${layers.length}]` : ''
-        out.push({ label: `${label}${part}`, text: (layer.textContent || text).trim().slice(0, 12), hasLayer: true, hasText: !!text, parts, disabled: !!slot.closest('[aria-disabled="true"], [data-disabled]'), mode, lg, bare, labelFs, expected, layerFs: fs(layer), plainFs: plainProbe.fs, plainColor: plainProbe.color, ownFs: probe('text-body-lg').fs, own, ownColor: probe('text-foreground').color, ownColorRef, iconColor: iconProbe(''), iconOwnColor: iconProbe('text-fg-muted'), directText, color: getComputedStyle(layer).color, muted, labelColor: getComputedStyle(content).color })
+        out.push({ label: `${label}${part}`, text: (layer.textContent || text).trim().slice(0, 12), hasLayer: true, hasText: !!text, parts, disabled: !!slot.closest('[aria-disabled="true"], [data-disabled]'), mode, lg, bare, labelFs, expected, layerFs: fs(layer), plainFs: plainProbe.fs, plainColor: plainProbe.color, ownFs: probe('text-h4').fs, own, ownColor: probe('text-foreground').color, ownColorRef, iconColor: iconProbe(''), iconOwnColor: iconProbe('text-fg-muted'), directText, color: getComputedStyle(layer).color, muted, labelColor: getComputedStyle(content).color })
       }
     }
     return { out, errors }
