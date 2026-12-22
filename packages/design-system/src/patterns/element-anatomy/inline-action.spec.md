@@ -110,17 +110,7 @@ Field 內部根據自己的 size 決定 icon 尺寸、hover 背景大小、視�
 
 **一顆或多顆、單顆停用**(0.1.0-beta.168):Field 的 `endAction` 收一顆或一個陣列(`InlineActionConfig | InlineActionConfig[]`;Row 家族的 `inlineActions` 本來就是陣列,下方「Escape hatch」host 表)。陣列每一顆都是同一支 `ItemInlineAction`,所以尺寸、右緣距離、色、滑過、焦點框、提示、aria-label 與清除 × 完全同一套;顆與顆之間 = 上方「多個 Inline Action 並排」的 `gap-2`(就是外框的元素間距),陣列順序 = 畫面左到右。單顆暫時不能按 → 那一顆傳 `disabled: true`:長相照「互動狀態」表「自身停用」列,走原生 `disabled`(Tab 跳過;滑過仍出提示,同 `../../components/Button/button.spec.md` 沒給停用原因的原生停用);宿主停用 / 唯讀時整組照舊不渲染。
 
-```tsx
-// 尋找列:清除 + 上一筆 / 下一筆,沒有相符結果時上下兩顆停用
-<Input
-  value={query}
-  endAction={[
-    ...(query ? [{ icon: X, label: '清除', onClick: clear }] : []),
-    { icon: ChevronUp, label: '上一筆', onClick: prev, disabled: matchCount === 0 },
-    { icon: ChevronDown, label: '下一筆', onClick: next, disabled: matchCount === 0 },
-  ]}
-/>
-```
+多顆的寫法範例(權杖欄的顯示 + 複製)→ `../../components/Input/input.spec.md`「endAction 的常見模式」。
 
 ### 實作要求
 
@@ -169,7 +159,7 @@ Q2. 位置在哪?
 | Host | Context | Primitive | Why |
 |------|---------|-----------|-----|
 | Input / NumberInput / Combobox clear X(Input / NumberInput 由使用端經 `endAction` 傳入,`../../components/Input/input.spec.md`「endAction 的常見模式」清除內容;Combobox 與 Select / DatePicker / TimePicker / LinkInput(2026-11-21 起)是內建 `clearable`,× 同一顆 `FieldClearButton`,PeoplePicker 轉發 Select / Combobox)| Field chrome padding | Inline Action | Embedded |
-| Input 尋找列的上一筆 / 下一筆(使用端經 `endAction` 陣列傳入,與清除 × 並排;沒有相符結果時停用,上方「API 設計」)| Field chrome padding | Inline Action | Embedded,與同框的清除 × 同一類(下方「Same-row consistency rule」)|
+| Input 尋找欄的上一筆 / 下一筆(使用端跟筆數一起放進 `endSlot`,用公開的 `ItemInlineAction`;`../../components/Input/input.spec.md`「在內容裡尋找」)| Field chrome padding | Inline Action | Embedded,長相同欄位自己畫的框內小鈕(下方「Same-row consistency rule」)|
 | Tag dismiss X | Pill body | Inline Action(colored host 繼承色)| Embedded |
 | Menu / TreeView / SidebarMenuButton suffix | Row inline flow | Inline Action | Inline with content |
 | SidebarGroup header chevron | Aux toggle | Inline Action | Inline header toggle |
@@ -265,6 +255,7 @@ hook `check_story_invariants.sh` R1(原 `check_story_anatomy.sh` 規則 B,已 fo
 
 一顆或多顆「按了就執行」的框內小鈕都由宣告式表達(Field `endAction` 收陣列、Row `inlineActions` 本來就是陣列;上方「API 設計」),不走 slot。少數 config 結構表達不出的場景:
 - 自訂 popover trigger(DropdownMenuTrigger asChild + 自家 anchor)
+- 框內除了小鈕還有一段不是按鈕的字(尋找欄的筆數;`../../components/Input/input.spec.md`「在內容裡尋找」)
 - 多 tier 動作(stepper button group)
 - 跟 host 自帶 chrome 互動的元素(如 Combobox 的 ChevronDown 不屬 endAction)
 
@@ -280,7 +271,7 @@ DatePicker / Combobox / Select / TimePicker / LinkInput 沒有 `endAction` / `en
 ```tsx
 // ✅ 90% case
 <Input endAction={{ icon: X, label: '清除', onClick: handleClear }} />
-<Input endAction={[{ icon: ChevronUp, label: '上一筆', onClick: prev }, { icon: ChevronDown, label: '下一筆', onClick: next }]} />
+<Input endAction={[{ icon: Eye, label: '顯示權杖', onClick: reveal }, { icon: Copy, label: '複製權杖', onClick: copy }]} />
 <TreeItem inlineActions={[{ icon: MoreVertical, label: '更多', onClick: ... }]} />
 
 // ✅ 10% case(escape hatch):框內小鈕當選單觸發 —— 公開的 ItemInlineActionButton,不傳 size;提示由使用端包,TooltipTrigger 放最內側
