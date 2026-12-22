@@ -6,7 +6,8 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「非互動:`role="presentation"` + `pointer-events-none`;次要色 `text-fg-muted`」 sha:cd66d06d2e37
  * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),select-menu.spec.md#Empty state 規範字沒變,判定不用改;改到的字:「**2026-09-08 AI 建議、user 採納**(user 原話(逐字)」「沒有結果的高度可以跟只有一列選項的時候一樣，我沒意見」「,登記簿 UD-H11,對話紀錄 b1e3fe19 訊息 a1503de4;原話只說到」「沒有結果的高度 = 一列選項」「不是選項的列一律走 MenuItem 列幾何」「的推廣是 AI 推導):選單裡不是選項的列一律走 MenuItem 的列幾何。」「**文案(三態;user 原話(逐字)2026-09-08」「確保消費端可覆寫即可，目前可以一致」「No option」「之類的文案」「〔UD-H13〕、2026-09-09」「總之，只有實際上真的沒有任何選項可以選的時候才會顯示沒有結果的狀態」「〔UD-H14〕,對話紀錄 b1e3fe19;三句字樣由 AI 擬)**:一句到底、consumer 可覆寫。」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Loading 「**只在選單內**:清單裡沒有任何可顯示的選項時,Empty 槽渲 `<CommandLoading label={loadingText} />`」 sha:6b3fe6d6bf7e
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Suggestions 「**預設版型 = 一個群組 + 標題「建議」**(`suggestionsLabel`,可覆寫)」 sha:8d888f3a77c9
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Suggestions 「**預設版型 = 一個群組 + 標題「建議」**(`suggestionsLabel`,可覆寫)」 sha:af8da41aca65
+ * @implements-reviewed 2026-12-22: 只改出處標示(BL-057:查無原話的改標 AI 推導、找得到原話的補逐字),select-menu.spec.md#Suggestions 規範字沒變,判定不用改;改到的字:「## Suggestions(建議群組)」
  * 選單訊息列閘(2026-09-08 user 拍板;2026-09-09 user 拍板改版:兩個字兩件事 / 遠端清舊清單 / 建議群組)
  *
  * 共識:選單(SelectMenu / Command / Select / Combobox / PeoplePicker)裡「不是選項的列」一律走 MenuItem 的列幾何 ——

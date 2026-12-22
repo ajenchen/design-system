@@ -1067,10 +1067,17 @@ export async function downloadCanonicalNpmTarball(url, { timeoutMs = 30_000, ret
   }), { label: 'canonical npm', retryLimit, backoffMs, sleep, report })
 }
 
+// 下載白名單 = 本版認證的修補層版本(現行 + 歷史),從版本常數推導:修補層升版只改常數,這裡跟著變(BL-646「修補層版本 +1」的突變抓到這裡原本另寫一份)。
+const overlayTarballPaths = (name, versions) => versions.map((version) => `${name}/-/${name}-${version}`)
+const NPM_RUNTIME_OVERLAY_TARBALL_PATH_PATTERN = new RegExp(`^/(?:${[
+  ...overlayTarballPaths(NPM_RUNTIME_OVERLAY_PACKAGE, [NPM_RUNTIME_OVERLAY_VERSION, ...NPM_RUNTIME_OVERLAY_HISTORICAL_VERSIONS]),
+  ...overlayTarballPaths(NPM_RUNTIME_SECONDARY_OVERLAY_PACKAGE, NPM_RUNTIME_SECONDARY_OVERLAY_ACCEPTED_VERSIONS),
+].map((path) => path.replaceAll('.', '\\.')).join('|')})\\.tgz$`)
+
 export async function downloadCanonicalNpmSecurityOverlayTarball(url, { timeoutMs = 30_000, retryLimit, backoffMs, sleep, report, environment, openTunnel, registryPolicy, authorization } = {}) {
   return downloadWithTransientRetry(() => downloadCanonicalRegistryTarball(url, {
     label: 'canonical npm security overlay',
-    pathPattern: /^\/(?:brace-expansion\/-\/brace-expansion-5\.0\.(?:12|9)|tar\/-\/tar-7\.5\.(?:24|22))\.tgz$/,
+    pathPattern: NPM_RUNTIME_OVERLAY_TARBALL_PATH_PATTERN,
     timeoutMs,
     ...(environment === undefined ? {} : { environment }),
     ...(openTunnel === undefined ? {} : { openTunnel }),

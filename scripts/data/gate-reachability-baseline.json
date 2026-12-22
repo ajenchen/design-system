@@ -912,7 +912,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 19
+      "units": 18
     },
     "coverage:packages/design-system/src/components/Dialog/dialog.spec.md": {
       "expires": "2027-03-01",
@@ -1128,7 +1128,7 @@
       "expires": "2027-03-01",
       "why": "既有規格 / 技能檔在本版才進反方向(2026-12-07 規格核對必修 2:新增的規則檔自動進來),舊檔的段落還沒逐段判;逐段宣告實作或寫進 textOnlyRules,判完 --update-baseline 移出",
       "owner": "BL-311",
-      "units": 54
+      "units": 53
     },
     "coverage:packages/design-system/src/components/Skeleton/skeleton.spec.md": {
       "expires": "2027-03-01",

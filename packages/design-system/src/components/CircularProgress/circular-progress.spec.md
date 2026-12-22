@@ -101,7 +101,7 @@ export interface CircularProgressProps extends React.HTMLAttributes<HTMLSpanElem
 | Button startIcon loading | `iconSize`(16 / 20) | Button 內部程式化 `<CircularProgress size={iconSize}/>` |
 | Field endAction loading | `ICON_SIZE[size]`(16 / 16 / 20) | Input / Field 內部程式化(`loading` prop) |
 | 選單訊息列(`CommandLoading`,載入列前綴) | `ICON_SIZE[size]`(sm/md 16 / lg 20) | Command 內部程式化(`command.tsx#CommandLoading`);與同列選項的圖示同刻度,2026-09-08 |
-| Select・Combobox・PeoplePicker 觸發點 loading | `iconSize`(16 / 20) | trigger 內部程式化(`select.tsx#CustomSelect`、`select.tsx#NativeSelect`、`combobox.tsx#chevronEl`);搜尋列 2026-09-09 起不轉圈(原記 user 拍板;最接近的一句是 user 問句提案「那乾脆選單的讀取狀態就只會出現在選單內，field control 右側的circular progress留給該field control 的value讀取與驗證，這樣不是更乾淨嗎？」(2026-09-09,對話紀錄 b1e3fe19 第 105815 行),核准查無 —— 2026-12-19 改標 AI 推導,BL-269;理由見 `command.tsx#CommandInput` 的註解) |
+| Select・Combobox・PeoplePicker 觸發點 loading | `iconSize`(16 / 20) | trigger 內部程式化(`select.tsx#CustomSelect`、`select.tsx#NativeSelect`、`combobox.tsx#chevronEl`);搜尋列 2026-09-09 起不轉圈(原記 user 拍板,核准查無、2026-12-19 改標 AI 推導(BL-269);最接近的一句是 user 問句提案「那乾脆選單的讀取狀態就只會出現在選單內，field control 右側的circular progress留給該field control 的value讀取與驗證，這樣不是更乾淨嗎？」(2026-09-09,對話紀錄 b1e3fe19 第 105815 行);理由見 `command.tsx#CommandInput` 的註解) |
 | 取代 Avatar | 與 Avatar size 相同 | Consumer 傳 |
 | Empty overlay 全頁 loading(有 description) | **48** | Empty 範例與 story convention;**下拉選單不是 48 的使用者**(2026-09-08 起載入列走上方 16 / 20) |
 | 大型 card 中央 | 32–48 | Consumer 判 |

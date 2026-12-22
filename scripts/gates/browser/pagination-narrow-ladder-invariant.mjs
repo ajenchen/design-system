@@ -25,13 +25,14 @@
  * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
  *
  * 沙箱起不了 Chromium → SKIPPED-ENV(exit 0),請在可開瀏覽器的環境(CI)補驗。
- * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**量的是容器不是視窗。**」 sha:5c0d766e26f7
- * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**每一階砍掉的都不是導覽模型本身**,所以數字頁碼一路活到最窄」 sha:5c0d766e26f7
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**量的是容器不是視窗。**」 sha:bbd9071b5efc
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**每一階砍掉的都不是導覽模型本身**,所以數字頁碼一路活到最窄」 sha:bbd9071b5efc
  * @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),pagination.spec.md#窄容器階梯 規範字沒變,判定不用改;改到的字:「(原話(逐字)」「pagination rwd確實要保持固定的瀏覽模式」「,對話紀錄 b1e3fe19 第 78369 行,回的是」「分頁窄容器策略 —— 上面推導出來的混合方案採不採?」「- **資訊文字永遠不超過一行**(user 要求;原話(逐字)」「反正我希望rwd可以讓 資訊文字幾乎完全不會超過一行」「,2026-09-04 對話紀錄 b1e3fe19 第 78391 行〔UD-H21〕;原話是」「幾乎完全不會」「,寫成」「永遠」「是 AI 收成硬規則):`whitespace-nowrap` + `shrink-0`;階梯在它需要換行之前」
  * @implements-reviewed 2026-12-12: 段內「Ant 的 `useBreakpoint`」是把 DS 程式碼裡沒有的 hook 名標明是外部來源(BL-378 L-05),規則沒改,判定不用改
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#完整形態 「- **每頁筆數選單依內容寬**(2026-12-20 BL-751):寬度軸 = `width="hug"`(`../Field/field-controls.spec.md`「寬度軸」),觸發鈕寬 = 目前那一項的字 + 箭頭 + 內距,經下方「換字」換成英 / 德 / 日等較長的字也不截斷、不出省略號;修前寫死 112px(`w-28`),長字被省略號吃掉。」 sha:7926b0bb9860
  * @implements-reviewed 2026-12-20: 「完整形態」BL-751 新條的「窄容器階梯照舊量各子元素的實際寬(下方」「窄容器階梯」「),選單變寬就照實際寬提早收。」這一句本檔不另加判定:階梯程式沒改(needRef 取各階實際寬的 Math.max),P0–P5 照舊守預設字的階梯;長字的提早收由 P6 的「選單右緣不超出分頁列」在全寬下守一半,窄容器 × 長字沒有範例。交件時一次性量過(換字範例視窗 1000 → 280px 共 16 格:德文選單 185.9px 在容器 608px 收、英文 128.2px 在 568px 收、日文 138px 在 528px 收,預設字 102.9px 在階梯範例 600px 還在、480px 收;每格都沒裁字、沒超出分頁列、資訊文字一行),量測腳本與輸出在 notes/b168/bl751 交件報告
  * @implements-reviewed 2026-12-20: 「完整形態」BL-751 新條的世界級對照與閘指向兩句只是出處與指路、本檔不另判:「三家的每頁筆數選單都不給固定寬:Ant `width: 'auto'`([pagination/style/index.ts#L545-L547](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/pagination/style/index.ts#L545-L547))/ Carbon `inline-size: auto` + `min-inline-size: auto`([_pagination.scss#L87-L93](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/pagination/_pagination.scss#L87-L93))/ MUI TablePagination 的選單只給內距與外距、沒有寬([TablePagination.js#L86-L109](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/TablePagination/TablePagination.js#L86-L109))。」「閘 `scripts/gates/browser/pagination-narrow-ladder-invariant.mjs` P6。」
+ * @implements-reviewed 2026-12-22: 只改出處標示(BL-057:查無原話的改標 AI 推導、找得到原話的補逐字),pagination.spec.md#窄容器階梯 規範字沒變,判定不用改;改到的字:「**每一階砍掉的都不是導覽模型本身**,所以數字頁碼一路活到最窄 —— 這條線 2026-09-04 原記 user 定的,repo 內查無原話 —— 2026-12-22 改標 AI 推導,BL-057」
  */
 import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
