@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Input } from '@/design-system/components/Input/input'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { ExampleStack, StoryLink, TutorialPage, TutorialSection } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocText, StoryLink, TutorialPage, TutorialSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Tokens/Density',
@@ -29,9 +30,9 @@ function ColHeader() {
     // @layout-space-magic-ok: token 表表頭列幾何 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
     <div className="grid gap-x-4 pb-2 border-b border-border mb-1" style={{ gridTemplateColumns: columns }}>
       <span />
-      <span className="text-caption text-fg-muted">標準 md</span>
+      <SpecLabel>標準 md</SpecLabel>
       <span />
-      <span className="text-caption text-fg-muted">寬鬆 lg</span>
+      <SpecLabel>寬鬆 lg</SpecLabel>
       <span />
     </div>
   )
@@ -42,11 +43,11 @@ function TokenRow({ token, md, lg }: { token: string; md: string; lg: string }) 
     // @layout-space-magic-ok: token 表同質列 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
     <div className="grid items-center gap-x-4 border-b border-border py-3 last:border-0"
       style={{ gridTemplateColumns: columns }}>
-      <code className="block whitespace-normal wrap-anywhere text-caption font-medium text-fg-secondary">{token}</code>
+      <SpecLabel tone="secondary" className="font-mono wrap-anywhere">{token}</SpecLabel>
       <div data-ui-size="md" className="rounded-md bg-primary" style={{ height: `var(${token})` }} />
-      <span className="text-caption text-fg-muted text-right">{md}</span>
+      <SpecLabel className="text-right">{md}</SpecLabel>
       <div data-ui-size="lg" className="rounded-md bg-primary" style={{ height: `var(${token})` }} />
-      <span className="text-caption text-fg-muted text-right">{lg}</span>
+      <SpecLabel className="text-right">{lg}</SpecLabel>
     </div>
   )
 }
@@ -57,21 +58,21 @@ const Page = ({ mode, keepSize = false }: { mode: 'md' | 'lg'; keepSize?: boolea
       className="border-b border-border bg-surface flex items-center"
       style={{ paddingLeft: 'var(--layout-space-loose)', paddingRight: 'var(--layout-space-loose)', paddingTop: 'var(--layout-space-tight)', paddingBottom: 'var(--layout-space-tight)' }}
     >
-      <span className="text-caption font-medium text-fg-secondary">
+      <SpecLabel tone="secondary" className="font-medium">
         {keepSize ? '只增加間距' : mode === 'md' ? '標準密度（md）' : '寬鬆密度（lg）'}
-      </span>
+      </SpecLabel>
     </div>
-    <ExampleStack className="px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)]">
+    <div className="flex flex-col px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)]">
       <Input aria-label="專案名稱" defaultValue="行動版改版" />
-      <div className="flex">
+      <div className="flex mt-[calc(var(--layout-space-loose)*2)]">
         <Button variant="primary" onClick={() => toast({ variant: 'success', title: '已儲存變更' })}>儲存變更</Button>
       </div>
-    </ExampleStack>
+    </div>
     {/* 按鈕 → 整頁底 = bottom 48:整頁高度撐滿、最後是一般元素(layoutSpace.spec.md 規則 4 第 1 列;user 2026-10-28 對整頁 Main 改 48
         回「這個沒問題」)。2026-07-14 audit Dim 68 之後這段 48 一度畫在「內容 → 按鈕」之間,照規則 4 改回 body 最後一個元素之下。 */}
     <div style={{ height: 'var(--layout-space-bottom)', borderTop: '1px dashed var(--border)' }}
       className="flex items-center justify-center">
-      <span className="text-caption text-fg-muted">按鈕下方固定留 48px</span>
+      <SpecLabel>按鈕下方固定留 48px</SpecLabel>
     </div>
   </div>
 )
@@ -87,7 +88,7 @@ export const Overview: Story = {
             <Page mode="lg" keepSize />
             <Page mode="lg" />
           </div>
-          <p>只增加間距時，用 <code>data-density="lg"</code> 搭配 <code>data-ui-size="md"</code>。欄位和按鈕維持原高，<StoryLink kind="Design System/Tokens/LayoutSpace" name="總覽">頁面留白</StoryLink>依寬鬆密度調整。</p>
+          <DocText>只增加間距時，用 <code>data-density="lg"</code> 搭配 <code>data-ui-size="md"</code>。欄位和按鈕維持原高，<StoryLink kind="Design System/Tokens/LayoutSpace" name="總覽">頁面留白</StoryLink>依寬鬆密度調整。</DocText>
         </TutorialSection>
       </TutorialPage>
       <Toaster />

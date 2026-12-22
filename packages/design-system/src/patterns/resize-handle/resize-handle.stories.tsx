@@ -3,6 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { ResizeHandle } from './resize-handle'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof ResizeHandle> = {
   title: 'Design System/Patterns/Resize Handle',
@@ -25,7 +27,7 @@ type Story = StoryObj<typeof ResizeHandle>
 const ColumnDemo: React.FC<{ disabled?: boolean; max?: number }> = ({ disabled, max }) => {
   const [width, setWidth] = React.useState(200)
   return (
-    <div className="flex flex-col gap-[var(--layout-space-tight)]">
+    <ExampleGroup>
       <div className="relative flex items-center h-[var(--table-row-md)] bg-surface border border-divider px-[var(--layout-space-loose)]" style={{ width }}>
         <span className="text-body font-medium">訂單金額</span>
         <ResizeHandle
@@ -41,8 +43,8 @@ const ColumnDemo: React.FC<{ disabled?: boolean; max?: number }> = ({ disabled, 
           onValueChange={setWidth}
         />
       </div>
-      <span className="text-caption text-fg-muted">寬 {width}px</span>
-    </div>
+      <ExampleCaption>寬 {width}px</ExampleCaption>
+    </ExampleGroup>
   )
 }
 
@@ -55,14 +57,16 @@ function ColumnSizeDemo() {
         <SegmentedControlItem value="limited">上限 320px</SegmentedControlItem>
         <SegmentedControlItem value="disabled">停用</SegmentedControlItem>
       </SegmentedControl>
-      <ColumnDemo key={mode} disabled={mode === 'disabled'} max={mode === 'limited' ? 320 : undefined} />
-      <p className="max-w-sm text-caption text-fg-secondary">
-        {mode === 'disabled'
-          ? '只保留分隔線。無法拖曳，按 Tab 也會略過。'
-          : '拖曳右側邊線，或聚焦後按左右鍵，每次移動 16px。按 Home 回到 120px。'}
-        {mode === 'limited' && '按 End 跳到 320px。'}
-        {mode === 'free' && '沒有上限時，按 End 不會改變欄寬。'}
-      </p>
+      <ExampleGroup align="start" className="max-w-sm">
+        <ColumnDemo key={mode} disabled={mode === 'disabled'} max={mode === 'limited' ? 320 : undefined} />
+        <ExampleCaption>
+          {mode === 'disabled'
+            ? '只保留分隔線。無法拖曳，按 Tab 也會略過。'
+            : '拖曳右側邊線，或聚焦後按左右鍵，每次移動 16px。按 Home 回到 120px。'}
+          {mode === 'limited' && '按 End 跳到 320px。'}
+          {mode === 'free' && '沒有上限時，按 End 不會改變欄寬。'}
+        </ExampleCaption>
+      </ExampleGroup>
     </div>
   )
 }
@@ -79,7 +83,7 @@ export const Vertical: Story = {
     return (
       <div className="relative bg-surface border border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] w-[300px]" style={{ height }}>
         <span className="text-body">查詢結果面板 · 高 {height}px</span>
-        <p className="text-caption text-fg-secondary">拖曳下緣或按上下鍵調整高度。</p>
+        <SpecLabel as="p" tone="secondary">拖曳下緣或按上下鍵調整高度。</SpecLabel>
         <ResizeHandle direction="vertical" position="end" value={height} min={80} max={240} ariaLabel="調整結果面板高度" onValueChange={setHeight} />
       </div>
     )

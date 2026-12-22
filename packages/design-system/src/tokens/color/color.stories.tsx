@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { TutorialPage, TutorialSection, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { DocText, TutorialPage, TutorialSection, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { setDocumentTheme, type DocumentTheme } from '@/design-system/tokens/color/document-theme'
@@ -23,30 +25,33 @@ type Story = StoryObj
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-// 規則的內容是示範 + 它的 token 註記,子節點照順序以 tight 排
-const TutorialRule = createTutorialRule()
+// 規則的內容是示範 + 它的 token 註記
+const TutorialRule = createTutorialRule({ examples: true })
 
+/** 色票 + 它的說明:狀態名 → token 名 → 用途,有什麼寫什麼 */
 function SwatchBg({
   bg,
-  label,
+  state,
+  token,
   desc,
   bordered = false,
 }: {
   bg: string
-  label: string
-  desc: string
+  state?: string
+  token: string
+  desc?: string
   bordered?: boolean
 }) {
   return (
-    // @layout-space-magic-ok: 色票方塊 ↔ token 名 ↔ 值三行(同一個色票格) —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
-    <div className="space-y-1.5">
+    <ExampleGroup>
       <div
         className={`h-14 w-full rounded-md ${bordered ? 'border border-border' : ''}`}
         style={{ background: bg }}
       />
-      <code className="block whitespace-normal text-caption font-medium">{label}</code>
-      <span className="block text-caption text-fg-muted">{desc}</span>
-    </div>
+      {state && <SpecLabel as="div" tone="foreground">{state}</SpecLabel>}
+      <SpecLabel as="div" tone="secondary" className="font-mono">{token}</SpecLabel>
+      {desc && <SpecLabel as="div">{desc}</SpecLabel>}
+    </ExampleGroup>
   )
 }
 
@@ -61,17 +66,16 @@ function SwatchText({
 }) {
   return (
     // @layout-space-magic-ok: 文字色票同質列 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
-    <div className="border-b border-border py-3 last:border-0">
-      {/* @layout-space-magic-ok: 列內 範例句 ↔ token 名 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
-      <p className={`text-body mb-1 ${className}`}>
+    <ExampleGroup className="border-b border-border py-3 last:border-0">
+      <p className={`text-body ${className}`}>
         此專案將永久刪除。
       </p>
       {/* @layout-space-magic-ok: 列內 token 名 ↔ 說明 12px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
-      <div className="flex gap-3">
-        <code className="text-caption font-medium">{label}</code>
-        <span className="text-caption text-fg-muted">{desc}</span>
-      </div>
-    </div>
+      <SpecLabel as="div" className="flex gap-3">
+        <SpecLabel tone="secondary" className="font-mono whitespace-nowrap">{label}</SpecLabel>
+        {desc}
+      </SpecLabel>
+    </ExampleGroup>
   )
 }
 
@@ -121,25 +125,25 @@ export const Primitives: Story = {
       { name: 'red' },
     ]
     return (
-      <div className="max-w-2xl space-y-[var(--layout-space-tight)]">
+      <TutorialPage>
         {/* @layout-space-magic-ok: primitive 色階表同質列距 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
-        <div className="space-y-1">
+        <div className="max-w-176 space-y-1">
           {/* @layout-space-magic-ok: 色階表表頭列幾何 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
-          <div className="grid pb-2 border-b border-border mb-2" style={{ gridTemplateColumns: '192px repeat(9, 1fr)' }}>
-            <span className="text-caption text-fg-muted">色相</span>
+          <div className="grid pb-2 border-b border-border mb-2" style={{ gridTemplateColumns: '224px repeat(9, 1fr)' }}>
+            <SpecLabel>色相</SpecLabel>
             {[1,2,3,4,5,6,7,8,9].map(n => (
-              <span key={n} className="text-caption text-fg-muted text-center">{n}</span>
+              <SpecLabel key={n} className="text-center">{n}</SpecLabel>
             ))}
           </div>
           {HUES.map(({ name, suffix = '' }) => {
             const semantic = SEMANTIC_MAP[name]
             return (
               // @layout-space-magic-ok: 色階表同質列(欄距 / 列內距) —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
-              <div key={name} className="grid items-center gap-x-1 py-0.5" style={{ gridTemplateColumns: '192px repeat(9, 1fr)' }}>
+              <div key={name} className="grid items-center gap-x-1 py-0.5" style={{ gridTemplateColumns: '224px repeat(9, 1fr)' }}>
                 {/* @layout-space-magic-ok: 色階名 ↔ 「→ 語義 token」行內註記 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
                 <div className="flex items-center gap-1.5 truncate">
-                  <span className="text-caption text-fg-muted">{name}</span>
-                  {semantic && <span className="text-footnote text-[var(--primary)] font-medium">→ {semantic}</span>}
+                  <SpecLabel>{name}</SpecLabel>
+                  {semantic && <SpecLabel tone="secondary">→ {semantic}</SpecLabel>}
                 </div>
                 {/* 滑過色票顯示它的 token 全名(已發布版用瀏覽器原生 title,改用 DS Tooltip —— 登記簿 B07 有元件就用元件)。
                     列名 + 欄號推不出 neutral 這列的全名(畫的是 -opaque 版,另有一顆同名不帶 -opaque 的),畫面不夠清楚 → 用 tooltip 補充
@@ -159,10 +163,8 @@ export const Primitives: Story = {
             )
           })}
         </div>
-        <p className="text-caption text-fg-muted">
-          neutral 顯示不透明色票（-opaque）。沒有箭頭的顏色可用來區分圖表或標籤類別。
-        </p>
-      </div>
+        <DocText>neutral 顯示不透明色票（-opaque）。沒有箭頭的顏色可用來區分圖表或標籤類別。</DocText>
+      </TutorialPage>
     )
   },
 }
@@ -181,25 +183,19 @@ export const Surface: Story = {
   render: () => (
     <div className="max-w-xl space-y-[var(--layout-space-loose)]">
       <div className="grid grid-cols-3 gap-[var(--layout-space-loose)]">
-        <SwatchBg bg="var(--canvas)"         bordered label="bg-canvas"         desc="頁面最底層背景" />
-        <SwatchBg bg="var(--surface)"        bordered label="bg-surface"        desc="卡片、側欄、表格" />
-        <SwatchBg bg="var(--surface-raised)" bordered label="bg-surface-raised" desc="對話框、浮動面板、選單" />
+        <SwatchBg bg="var(--canvas)"         bordered token="bg-canvas"         desc="頁面最底層背景" />
+        <SwatchBg bg="var(--surface)"        bordered token="bg-surface"        desc="卡片、側欄、表格" />
+        <SwatchBg bg="var(--surface-raised)" bordered token="bg-surface-raised" desc="對話框、浮動面板、選單" />
       </div>
       <div className="grid grid-cols-2 gap-[var(--layout-space-loose)] max-w-sm">
-        {/* @layout-space-magic-ok: 色票方塊 ↔ token 名 ↔ 值三行(同一個色票格) —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
-        <div className="space-y-1.5">
-          <div className="h-14 w-full rounded-md border border-border" style={{ background: 'var(--overlay)' }} />
-          <code className="block text-caption font-medium">bg-overlay</code>
-          <span className="block text-caption text-fg-muted">對話框後方的遮罩</span>
-        </div>
-        {/* @layout-space-magic-ok: 色票方塊 ↔ token 名 ↔ 值三行(同一個色票格) —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
-        <div className="space-y-1.5">
+        <SwatchBg bg="var(--overlay)" bordered token="bg-overlay" desc="對話框後方的遮罩" />
+        <ExampleGroup>
           <div className="h-14 w-full rounded-md flex items-center justify-center" style={{ background: 'var(--tooltip)' }}>
             <span className="text-caption text-on-emphasis">提示文字</span>
           </div>
-          <code className="block text-caption font-medium">bg-tooltip</code>
-          <span className="block text-caption text-fg-muted">提示框的不透明底色</span>
-        </div>
+          <SpecLabel as="div" tone="secondary" className="font-mono">bg-tooltip</SpecLabel>
+          <SpecLabel as="div">提示框的不透明底色</SpecLabel>
+        </ExampleGroup>
       </div>
     </div>
   ),
@@ -225,7 +221,7 @@ export const Text: Story = {
       {/* @layout-space-magic-ok: 反白文字示範條自身內距 / 槽距(樣本微幾何) —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
       <div className="mt-[var(--layout-space-loose)] flex items-center gap-3 px-3 py-2 rounded-md" style={{ backgroundColor: 'var(--primary)' }}>
         <span style={{ color: 'var(--on-emphasis)' }} className="text-body font-medium">text-on-emphasis</span>
-        <span style={{ color: 'var(--on-emphasis)' }} className="text-caption">用於彩色頭像、步驟編號等飽和底色</span>
+        <SpecLabel style={{ color: 'var(--on-emphasis)' }}>用於彩色頭像、步驟編號等飽和底色</SpecLabel>
       </div>
     </div>
   ),
@@ -249,8 +245,8 @@ export const Semantic: Story = {
       {/* Action */}
       <TutorialSection title="主要操作">
         <div className="grid grid-cols-2 gap-[var(--layout-space-loose)] max-w-xs">
-          <SwatchBg bg="var(--primary)"        label="bg-primary"        desc="按鈕、連結與焦點框" />
-          <SwatchBg bg="var(--primary-subtle)" bordered label="bg-primary-subtle" desc="選取時的淡色背景" />
+          <SwatchBg bg="var(--primary)"        token="bg-primary"        desc="按鈕、連結與焦點框" />
+          <SwatchBg bg="var(--primary-subtle)" bordered token="bg-primary-subtle" desc="選取時的淡色背景" />
         </div>
       </TutorialSection>
 
@@ -264,8 +260,8 @@ export const Semantic: Story = {
             ['warning', '警告'],
           ].map(([role, label]) => (
             <div key={role} className="flex flex-col gap-[var(--layout-space-tight)]">
-              <SwatchBg bg={`var(--${role})`} label={`bg-${role}`} desc={label} />
-              <SwatchBg bg={`var(--${role}-subtle)`} bordered label={`bg-${role}-subtle`} desc={`${label}的淡底`} />
+              <SwatchBg bg={`var(--${role})`} token={`bg-${role}`} desc={label} />
+              <SwatchBg bg={`var(--${role}-subtle)`} bordered token={`bg-${role}-subtle`} desc={`${label}的淡底`} />
             </div>
           ))}
         </div>
@@ -274,8 +270,8 @@ export const Semantic: Story = {
       {/* Other */}
       <TutorialSection title="通知與品牌">
         <div className="grid grid-cols-2 gap-[var(--layout-space-loose)] max-w-xs">
-          <SwatchBg bg="var(--notification)" label="bg-notification" desc="未讀數與通知點" />
-          <SwatchBg bg="var(--brand)"        label="bg-brand"        desc="固定品牌色" />
+          <SwatchBg bg="var(--notification)" token="bg-notification" desc="未讀數與通知點" />
+          <SwatchBg bg="var(--brand)"        token="bg-brand"        desc="固定品牌色" />
         </div>
       </TutorialSection>
 
@@ -291,9 +287,9 @@ export const Semantic: Story = {
             <div key={label} className="flex items-center gap-4">
               <div className="h-10 w-24 rounded-md bg-surface" style={style} />
               <div>
-                <code className="text-caption font-medium">{label}</code>
+                <SpecLabel tone="secondary" className="font-mono">{label}</SpecLabel>
                 {/* @layout-space-magic-ok: 行內 token 名 ↔ 說明 8px,與 radius.stories 各段標頭同值 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
-                <span className="ml-2 text-caption text-fg-muted">{desc}</span>
+                <SpecLabel className="ml-2">{desc}</SpecLabel>
               </div>
             </div>
           ))}
@@ -327,15 +323,15 @@ export const Interactive: Story = {
           ['success', '成功'],
           ['warning', '警告'],
         ].map(([prefix, name]) => (
-          <div key={prefix}>
-            <span className="text-body mb-[var(--layout-space-tight)] block">{name}</span>
+          <ExampleGroup key={prefix}>
+            <SpecLabel as="div" tone="foreground">{name}</SpecLabel>
             <div className="grid grid-cols-3 gap-[var(--layout-space-loose)]">
               {BASE_STATE_DEMOS.map(({ state, suffix }) => {
                 const token = prefix + suffix
-                return <SwatchBg key={token} bg={`var(--${token})`} label={state} desc={`bg-${token}`} />
+                return <SwatchBg key={token} bg={`var(--${token})`} state={state} token={`bg-${token}`} />
               })}
             </div>
-          </div>
+          </ExampleGroup>
         ))}
       </div>
 
@@ -359,8 +355,8 @@ export const Interactive: Story = {
               style={{ background: bg }}
             >
               <span className="h-4 w-4 shrink-0 rounded-md bg-[var(--fg-disabled)]" />
-              <span className="flex-1 text-fg-disabled">{label}</span>
-              {token && <code className="text-caption text-fg-muted">{token}</code>}
+              <span className="flex-1"><SpecLabel tone="foreground">{label}</SpecLabel></span>
+              {token && <SpecLabel tone="secondary" className="font-mono">{token}</SpecLabel>}
             </div>
           ))}
         </div>
@@ -383,9 +379,8 @@ export const Interactive: Story = {
                   // @layout-space-magic-ok: 疊層示範條自身內距(樣本微幾何) —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
                   className={`${base} ${layer} flex flex-col items-start gap-[var(--item-gap-label-desc-scanning)] rounded-md border border-border px-3 py-2 text-body`}
                 >
-                  <span>{state}</span>
-                  {/* whitespace-normal:說明頁的 <code> 一律不斷行(src/globals.css);這裡的 token 名比示範條還寬,照上面的設計只在「-」處換行(2026-11-21 SIB-PV) */}
-                  <code className="whitespace-normal text-caption text-fg-muted">{layer || base}</code>
+                  <span><SpecLabel tone="foreground">{state}</SpecLabel></span>
+                  <SpecLabel tone="secondary" className="font-mono">{layer || base}</SpecLabel>
                 </div>
               ))}
             </div>
@@ -395,9 +390,9 @@ export const Interactive: Story = {
 
       <TutorialSection title="已有填色的元件直接換色">
         <div className="grid max-w-lg grid-cols-3 gap-[var(--layout-space-loose)]">
-          <SwatchBg bg="var(--secondary)"        label="平常" desc="bg-secondary" />
-          <SwatchBg bg="var(--secondary-hover)"  label="滑過" desc="bg-secondary-hover" />
-          <SwatchBg bg="var(--secondary-active)" label="按住" desc="bg-secondary-active" />
+          <SwatchBg bg="var(--secondary)"        state="平常" token="bg-secondary" />
+          <SwatchBg bg="var(--secondary-hover)"  state="滑過" token="bg-secondary-hover" />
+          <SwatchBg bg="var(--secondary-active)" state="按住" token="bg-secondary-active" />
         </div>
       </TutorialSection>
     </TutorialPage>
@@ -408,25 +403,25 @@ export const FunctionalHighlight: Story = {
   render: () => (
     // 規則外框 = 共用教學頁元件(2026-10-20 T7 甲 / T8:原本手寫 section + h3 教學框)
     <TutorialPage>
-      <TutorialRule paragraph={false} title="選取文字">
+      <TutorialRule title="選取文字">
         {/* 示範框寬 = 原本的整頁 max-w-xl(頁根不再自訂寬,BA-tutorial-width) */}
-        <p data-selection-demo className="max-w-xl rounded-md border border-border bg-surface p-[var(--layout-space-loose)] text-body">
+        <p data-selection-demo className="max-w-xl rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] text-body">
           第三季營收報告已送交審閱。
         </p>
-        <span className="block text-caption text-fg-muted">
+        <ExampleCaption>
           反白只改底色（<code>--text-selection</code>），保留字色。
-        </span>
+        </ExampleCaption>
       </TutorialRule>
-      <TutorialRule paragraph={false} title="頁內搜尋「報表」">
-        <p className="max-w-xl rounded-md border border-border bg-surface p-[var(--layout-space-loose)] text-body">
+      <TutorialRule title="頁內搜尋「報表」">
+        <p className="max-w-xl rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] text-body">
           月度<mark className="rounded-md bg-search-match text-inherit">報表</mark>
           已歸檔，季度<mark className="rounded-md bg-search-match-current text-inherit">報表</mark>
           待審核，年度<mark className="rounded-md bg-search-match text-inherit">報表</mark>
           排定下週產出。
         </p>
-        <span className="block text-caption text-fg-muted">
+        <ExampleCaption>
           一般結果用 <code>bg-search-match</code>。目前停在第二筆，改用 <code>bg-search-match-current</code>。
-        </span>
+        </ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),

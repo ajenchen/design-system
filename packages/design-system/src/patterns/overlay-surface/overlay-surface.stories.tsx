@@ -17,6 +17,7 @@ import { Dialog, DialogHeader, DialogTitle, DialogPaneHeader, DialogPaneTitle } 
 import { Sheet, SheetHeader, SheetTitle } from '@/design-system/components/Sheet/sheet'
 import { ValueTruncationTooltipProbe } from '@/design-system/components/Field/_field-contract-probes'
 import { Popover, PopoverHeader, PopoverTitle } from '@/design-system/components/Popover/popover'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Internal Patterns/Overlay Surface',
@@ -58,7 +59,7 @@ function Shell({ children, className, inert }: { children: ReactNode; className?
 export const ThreePartStructure: Story = {
   name: '三段式結構',
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)]">
+    <ExampleGroup className="max-w-[420px]">
       <Shell className="w-[420px] max-w-full" inert>
         <SurfaceHeader>
           {/* 標題單行截斷 → 截斷時掛全文 tooltip(同 DialogTitle:TruncatedText display="block") */}
@@ -79,10 +80,8 @@ export const ThreePartStructure: Story = {
           <Button variant="primary">寄出邀請</Button>
         </SurfaceFooter>
       </Shell>
-      <p className="max-w-[420px] text-caption text-fg-muted">
-        這是靜態示意。標題與操作列各自帶分隔線，內容區不必再加線。
-      </p>
-    </div>
+      <ExampleCaption>這是靜態示意。標題與操作列各自帶分隔線，內容區不必再加線。</ExampleCaption>
+    </ExampleGroup>
   ),
 }
 
@@ -92,7 +91,7 @@ export const ThreePartStructure: Story = {
 // 鍵盤焦點的驗證搬到下面 test-only 的「內文捲動(鍵盤)」,展示這則不再留著程式造出的焦點。
 function BodyScrollDemo() {
   return (
-    <div className="flex flex-col gap-[var(--layout-space-tight)]">
+    <ExampleGroup className="max-w-[420px]">
       <Shell className="flex h-[280px] w-[420px] max-w-full flex-col">
         <SurfaceHeader {...INERT_SPREAD}>
           <h2 className="flex-1 min-w-0 text-body-lg font-medium text-foreground"><TruncatedText display="block">服務條款更新</TruncatedText></h2>
@@ -118,10 +117,8 @@ function BodyScrollDemo() {
           <Button variant="primary">我已閱讀並同意</Button>
         </SurfaceFooter>
       </Shell>
-      <p className="max-w-[420px] text-caption text-fg-muted">
-        用 Tab 移到條款，再按方向鍵捲動。標題與操作列會留在原位，按鈕僅供示意。
-      </p>
-    </div>
+      <ExampleCaption>用 Tab 移到條款，再按方向鍵捲動。標題與操作列會留在原位，按鈕僅供示意。</ExampleCaption>
+    </ExampleGroup>
   )
 }
 

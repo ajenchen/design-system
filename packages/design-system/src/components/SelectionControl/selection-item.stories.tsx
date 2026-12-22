@@ -6,6 +6,7 @@ import { samplePersonCard, demoPersonPhoto, type DemoPersonName } from '@/design
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof SelectionItem> = {
   title: 'Design System/Internal/SelectionControl/展示',
@@ -48,10 +49,8 @@ export const WithPrefixIcon: Story = {
 export const WithPrefixAvatarBlock: Story = {
   name: '前綴頭像',
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-md">
-      <p className="text-caption text-fg-muted">
-        選擇審核人。職稱與團隊有助於辨認同名成員，頭像和勾選框對齊兩行文字的中心。
-      </p>
+    <ExampleGroup className="max-w-md">
+      <ExampleCaption>選擇審核人。職稱與團隊有助於辨認同名成員，頭像和勾選框對齊兩行文字的中心。</ExampleCaption>
       <CheckboxGroup aria-label="選擇審核人">
         <Checkbox
           defaultChecked
@@ -74,7 +73,7 @@ export const WithPrefixAvatarBlock: Story = {
           readingMode="scanning"
         />
       </CheckboxGroup>
-    </div>
+    </ExampleGroup>
   ),
 }
 

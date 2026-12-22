@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Slider } from './slider'
 import { useState } from 'react'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Components/Slider/設計規格',
@@ -94,7 +95,7 @@ export const SizeMatrix: Story = {
     <ExampleSection title="容器高度" description="size 決定容器高度，方便與同尺寸的欄位並排。三種尺寸的軌道厚度都是 4px，把手直徑 16px，邊框 2px。" className="max-w-md">
       {(['sm', 'md', 'lg'] as const).map(size => (
         <div key={size} className="flex items-center gap-3 px-3 border border-dashed border-divider rounded-md">
-          <span className="text-caption text-fg-muted font-mono w-8">{size}</span>
+          <SpecLabel className="font-mono w-8">{size}</SpecLabel>
           <Slider size={size} defaultValue={[50]} aria-label={size + ' 音量'} className="flex-1" />
         </div>
       ))}
@@ -136,8 +137,10 @@ export const KeyboardMatrix: Story = {
     const [volume, setVolume] = useState([50])
     return (
       <ExampleSection title="每次調整 5 個百分點" description="按 Tab 移到把手，先按一次左方向鍵，再按 Page Up。音量會從 50% 變成 45%，接著升到 95%。" className="max-w-md">
-        <Slider value={volume} onValueChange={setVolume} step={5} aria-label="音量" />
-        <span className="text-body">音量 {volume[0]}%</span>
+        <ExampleGroup>
+          <Slider value={volume} onValueChange={setVolume} step={5} aria-label="音量" />
+          <ExampleCaption>音量 {volume[0]}%</ExampleCaption>
+        </ExampleGroup>
         <TutorialList>
           <li>← 或 ↓ 減少一步，→ 或 ↑ 增加一步。</li>
           <li>Page Down 或 Page Up 一次減少或增加十步。</li>

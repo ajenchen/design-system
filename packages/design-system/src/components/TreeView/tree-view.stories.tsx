@@ -11,7 +11,8 @@ import { TreeView, TreeItem, TreeItemMoveItems } from './tree-view'
 import type { StepResult } from './tree-step-navigation'
 import { Button } from '@/design-system/components/Button/button'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { Field, FieldError, FieldGroup, FieldLabel, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
@@ -659,9 +660,9 @@ const RowActionsContractTree = () => {
           <TreeItem id="meeting-notes" icon={FileText} label="週會紀錄" inlineActions={[more('週會紀錄'), add('週會紀錄')]} />
         </TreeView>
       </div>
-      <p className="text-caption text-fg-muted" aria-live="polite">
+      <SpecLabel as="p" aria-live="polite">
         {lastAction ? `最近一次動作:${lastAction}` : '尚未執行任何動作'}
-      </p>
+      </SpecLabel>
       <button type="button" className="sr-only">樹狀清單之後</button>
     </ExampleGroup>
   )
@@ -1057,12 +1058,10 @@ export const DragAndDrop: Story = {
   render: () => {
     const [tree, setTree] = React.useState(INITIAL_TREE)
     return (
-      // 說明 → 樹 = tight(說明在替樹命名,layoutSpace.spec.md 規則 3)。
+      // 說明 ↔ 樹的距離由 ExampleGroup 給(文件樣式的圖說)。
       // 2026-10-27 前旁邊還有「重設」鈕與「移動紀錄」欄(稽核 H20):拖曳的結果就是樹的順序變了,不需要讀數;鍵盤重排的播報由元件的 live region 負責
-      <ExampleGroup>
-        <p className="text-caption text-fg-muted max-w-xs">
-          拖到另一列的上方或下方可換順序，拖到中間可移入該列。也可以從列尾選單搬移，或按住 Cmd/Ctrl + Shift，用上下鍵排序、左右鍵改層級。
-        </p>
+      <ExampleGroup className="max-w-xs">
+        <ExampleCaption>拖到另一列的上方或下方可換順序，拖到中間可移入該列。也可以從列尾選單搬移，或按住 Cmd/Ctrl + Shift，用上下鍵排序、左右鍵改層級。</ExampleCaption>
         {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
         <div className="w-[280px] border border-divider rounded-md bg-surface overflow-hidden py-2">
           <TreeView

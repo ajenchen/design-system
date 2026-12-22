@@ -28,7 +28,7 @@ import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-h
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { TutorialPage, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { done, DemoToggle as Toggle, DemoMenu, ConfirmTrash } from '@/design-system/stories-helpers/examples/demo-actions'
 import { TITLE_ROW_TITLE_GAP, TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
 
@@ -483,13 +483,13 @@ export const Overflow: Story = {
         note="比較同寬的兩列。按鈕何時收起取決於可用寬度，滑過截短的標題可讀全文。"
       >
         {TITLE_ROW_WIDTHS.map(({ width, caption }) => (
-          <Fragment key={width}>
+          <ExampleGroup key={width}>
             <div className={cn('flex flex-col', width)}>
               <TitleRow {...TITLE_ROW_SHORT} actions={ISSUE_TITLE_ROW_ACTIONS} />
               <TitleRow {...TITLE_ROW_LONG} actions={ISSUE_TITLE_ROW_ACTIONS} />
             </div>
             <ExampleCaption>{caption}</ExampleCaption>
-          </Fragment>
+          </ExampleGroup>
         ))}
       </TutorialRule>
     </TutorialPage>
@@ -561,14 +561,14 @@ export const VerticalOverflow: Story = {
         note="目前開著的最後才收，內建 app 與商店永遠看得到。"
       >
         <div className="flex gap-[var(--layout-space-loose)]">
-          <div>
+          <ExampleGroup>
             <AppRail label="高視窗的 app 列" className="h-[384px]" />
             <ExampleCaption>放得下：全部顯示，沒有「更多」。</ExampleCaption>
-          </div>
-          <div>
+          </ExampleGroup>
+          <ExampleGroup>
             <AppRail label="矮視窗的 app 列" className="h-[256px]" />
             <ExampleCaption>放不下：從最後一個收起。</ExampleCaption>
-          </div>
+          </ExampleGroup>
         </div>
       </TutorialRule>
     </TutorialPage>

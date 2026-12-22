@@ -6,7 +6,8 @@ import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Badge } from '@/design-system/components/Badge/badge'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Plus } from 'lucide-react'
-import { TutorialPage, TutorialSection, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocText, TutorialPage, TutorialSection, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SAMPLE_PEOPLE, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
 
 const meta: Meta = {
@@ -39,7 +40,7 @@ export const Overview: Story = {
             <div aria-hidden="true" className="rounded-sm bg-success h-2 w-2" />
             <div aria-hidden="true" className="rounded-sm bg-error h-2 w-2" />
           </div>
-          <span className="text-caption text-fg-muted">8 × 8px 的圖例用 2px 圓角，仍看得出方形。</span>
+          <SpecLabel>8 × 8px 的圖例用 2px 圓角，仍看得出方形。</SpecLabel>
         </div>
       </TutorialSection>
 
@@ -58,10 +59,10 @@ export const Overview: Story = {
 
       <TutorialSection title="浮層外框 · rounded-lg · 8px">
         {/* 原本是手畫的「Popover」浮層殼(M23 手刻浮層殼子規則 / 登記簿 B35:浮層一律消費 Popover);token 頁不開真浮層蓋住下方段落,改連到 Popover 頁看實物 */}
-        <p className="text-body text-fg-secondary">
+        <DocText>
           提示文字（Tooltip）沿用 4px。8px 的外框請見{' '}
           <StoryLink kind="Design System/Components/Popover/展示" name="篩選面板">篩選面板</StoryLink>。
-        </p>
+        </DocText>
       </TutorialSection>
 
       <TutorialSection title="膠囊與圓形 · rounded-full · 9999px">

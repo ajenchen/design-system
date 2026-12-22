@@ -140,7 +140,7 @@ export const ImmediateVsSubmitRule: Story = {
           title="表單允許取消，儲存後才更新"
           note="改選分類後，先按取消還原。再改一次並按儲存，對照下方已儲存的分類。"
         >
-          <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
+          <div className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
             <Field>
               <FieldLabel>商品分類</FieldLabel>
               <Select options={categoryOptions} value={draft} onChange={setDraft} />
