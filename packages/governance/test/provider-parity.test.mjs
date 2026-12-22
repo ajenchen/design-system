@@ -151,6 +151,7 @@ test('a newly registered provider is automatically included in roles, rules, and
             provider: future,
             event: 'PreToolUse',
             groupIndex: 0,
+            form: 'argv',
           }),
         }],
       }],

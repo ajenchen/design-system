@@ -1699,7 +1699,7 @@ if (!PROJECT_ROOT) fail('provider hook adapter blocked:PROJECT_ROOT_UNVERIFIED')
 
 // ── BL-457(2026-12-12):提示指向的副本 ≠ 正在執行的這份入口所在的副本 ────────────────────────────────────────
 // session 用 change_directory 換到同一專案的另一份 checkout 之後,CLAUDE_PROJECT_DIR 仍是開 session 時的資料夾,
-// 而設定檔的指令是相對路徑(node scripts/run-provider-hook.mjs)→ 執行的入口與 hook 是新 cwd 那一份、專案根卻是舊的那一份:
+// 而設定檔的指令先從目前資料夾往上找專案根(transport buildRepositoryHookLaunchArgv)→ 執行的入口與 hook 是新 cwd 那一份、專案根卻是舊的那一份:
 // stop_repository_text_checks.sh 等 6 支用 $PROJECT_DIR/scripts/… 的 hook 去舊資料夾找程式(舊資料夾沒有就 Cannot find module、
 // 整支沒跑),record_release_consent.sh 讀舊資料夾的分支、收據卻寫進新資料夾(BL-455 第二例 recordedOnBranch 記成 main)。
 // 提示是「專案在哪」的代理值,要保證的是「專案根 = 跑這批 hook 的那份程式所在的 checkout」(M37)。
