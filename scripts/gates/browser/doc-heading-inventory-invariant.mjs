@@ -433,7 +433,7 @@ if (isDirectRun(import.meta.url)) {
       exitCode = EXIT[verdict]
       if (verdict === 'instrument') console.log(`✗ ${GATE_NAME}:儀器失效 —— 這次沒有量完(exit 2;不是產品裁決,也不算通過;${seconds()} 秒)`)
       else if (verdict === 'red') console.log(`\n✗ ${GATE_NAME}:${scan.total} 則 story 裡有 ${result.findings.length} 處標題不是文件樣式的樣子(逐筆見上;${seconds()} 秒)`)
-      else console.log(`\n✅ ${GATE_NAME}:${scan.total} 則 story${LIMIT ? `(--limit=${LIMIT})` : ''},每個文件標題的級數、字級、上下距、最寬都照文件樣式,兩種密度相同(${seconds()} 秒)`)
+      else console.log(`\n✅ ${GATE_NAME}:${scan.total} 則 story${LIMIT ? `(--limit=${LIMIT})` : ''},${waiting.length ? '已換成文件樣式的頁' : ''}每個文件標題的級數、字級、上下距、最寬都照文件樣式,兩種密度相同${waiting.length ? ';還沒換的見上,沒判' : ''}(${seconds()} 秒)`)
     }
   } catch (error) {
     // 閘自己的程式錯照舊往外丟(finally 先收尾);只有「沒量到」走儀器失效的出口
