@@ -852,7 +852,7 @@ const TITLE_BP_SIDE = { below: '斷點下', above: '斷點上' }
 // 對照組(--selftest):改寫 hook「視窗尺寸變了 → 比對標題下限」那一個比較 = 永遠沒變(修前:只看容器與項目的寬)→ 跨過斷點的格子 T4 / T6 紅
 const TITLE_BP_PATCH = {
   name: '跨過斷點不重量(修前 hook)', where: 'useOverflowCollapse 視窗尺寸變了時比對標題下限', expect: 'T4 / T6',
-  re: /getComputedStyle\(([A-Za-z_$][\w$]*)\)\.minInlineSize!==([A-Za-z_$][\w$]*)/g, replace: () => '!1',
+  re: /[A-Za-z_$][\w$]*\.floor\(getComputedStyle\([A-Za-z_$][\w$]*\)\)!==[A-Za-z_$][\w$]*/g, replace: () => '!1',
   red: (c) => c.how === '跨' && (anyFrame(c, 'noOverflow') || anyFrame(c, 'minimal') || anyFrame(c, 'allFitNoCollapse')),
 }
 /** 量斷點案一輪(patch = null 是現況);回 { cells, floor, sets } 或 { instrument } */
