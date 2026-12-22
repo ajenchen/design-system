@@ -94,7 +94,7 @@ export const TeamCalendar: Story = {
     docs: {
       description: {
         story:
-          '比較 7 月 5 日的設計審查、20 至 22 日的休假和 3 日的公司紀念日。會議可開啟詳情修改，休假以長條跨日顯示，紀念日只做標記。',
+          '比較 7 月 7 日的設計審查、20 至 22 日的休假和 3 日的公司紀念日。會議可開啟詳情修改，休假以長條跨日顯示，紀念日只做標記。',
       },
     },
   },
@@ -122,8 +122,8 @@ const teamEvents: CalendarEvent[] = [
   { id: '1', title: '設計審查', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue', categoryId: 'meeting', location: '台北辦公室 3F 大會議室', description: '結帳頁改版第二輪:確認信用卡分期的金額顯示與錯誤訊息。' },
   { id: '2', title: '衝刺規劃會議', start: `${thisMonth}-08T14:00`, end: `${thisMonth}-08T15:30`, color: 'blue', categoryId: 'meeting', location: 'Google Meet' },
   // 截止是一個時刻(有時段的零長度:畫在那一天,不警告)
-  { id: '3', title: 'Orion 專案截止', start: `${thisMonth}-12T18:00`, end: `${thisMonth}-12T18:00`, color: 'red', categoryId: 'deadline' },
-  { id: '4', title: '與 Sarah 一對一', start: `${thisMonth}-12T10:00`, end: `${thisMonth}-12T10:30`, color: 'purple', categoryId: 'one-on-one', location: '小會議室 B' },
+  { id: '3', title: 'Orion 專案截止', start: `${thisMonth}-13T18:00`, end: `${thisMonth}-13T18:00`, color: 'red', categoryId: 'deadline' },
+  { id: '4', title: '與 Sarah 一對一', start: `${thisMonth}-13T10:00`, end: `${thisMonth}-13T10:30`, color: 'purple', categoryId: 'one-on-one', location: '小會議室 B' },
   { id: '5', title: '每日站會', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T09:45`, color: 'blue', categoryId: 'meeting', location: 'Slack 語音頻道' },
   { id: '6', title: 'Q2 OKR 檢討', start: `${thisMonth}-17T14:00`, end: `${thisMonth}-17T16:00`, color: 'green', categoryId: 'review', location: '台北辦公室 3F 大會議室', description: '各組回顧 Q2 關鍵結果的達成率,並提出 Q3 的調整。' },
   // 休假 7/20–7/22 三天:end 不含 → 23(一條橫跨三格的長條)
@@ -1565,7 +1565,7 @@ function DetailChangeLogDemo() {
           defaultReferenceDate={now}
           today={now}
           locale={LOCALE}
-          events={[{ id: 'mv1', title: '設計審查:結帳頁改版第二輪(信用卡分期顯示)', start: `${thisMonth}-05T10:00`, end: `${thisMonth}-05T11:00`, color: 'blue' }]}
+          events={[{ id: 'mv1', title: '設計審查:結帳頁改版第二輪(信用卡分期顯示)', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue' }]}
           onEventChange={(event, patch) => setLog((prev) => [...prev, { id: event.id, patch }])}
           extraActions={(event, update) => (
             <>
