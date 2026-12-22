@@ -115,7 +115,8 @@ if [ "${EVENT:-}" != "PostToolUse" ]; then
 /g' -e 's/與/\
 /g')"
   done <<<"$BRIEF_REFS"
-  BRIEF_HITS=$(jq -rn --arg t "$BRIEF_TEXT" '$t | split("\n")[] | select(test("--brief") and test("第\\s*[0-9]+\\s*(?:(?:[–—~～\\-、,，]|到|至)\\s*[0-9]+\\s*)*列") and (test("全文") | not))')
+  # 走 stdin:單一參數上限 128 KiB,長派工檔放進 --arg 會起不了 jq,這條就靜靜不判
+  BRIEF_HITS=$(jq -Rrs 'split("\n")[] | select(test("--brief") and test("第\\s*[0-9]+\\s*(?:(?:[–—~～\\-、,，]|到|至)\\s*[0-9]+\\s*)*列") and (test("全文") | not))' <<<"$BRIEF_TEXT")
   if [ -n "$BRIEF_HITS" ]; then
     printf '🚨 派工單只准引 --brief 全文(governance/backlog/README.md 第 11 條;rules/work-process.md 第 1 點「規格 = --brief 的輸出」):\n' >&2
     printf '%s\n' "$BRIEF_HITS" | head -5 | while IFS= read -r hit; do printf '   • %s\n' "$hit" >&2; done
@@ -221,7 +222,7 @@ fi
 #   (訊息教寫進 prompt);SendMessage 續派不經本 hook。
 if [ "${EVENT:-}" != "PostToolUse" ]; then
   DISPATCH_RULES_MARK='work-process.md「派工單」'
-  if ! printf '%s\n' "${BRIEF_TEXT:-$PROMPT}" | LC_ALL=C grep -qF "$DISPATCH_RULES_MARK"; then
+  if ! LC_ALL=C grep -qF "$DISPATCH_RULES_MARK" <<<"${BRIEF_TEXT:-$PROMPT}"; then
     printf '🚨 派工單沒帶共用規則(BL-782 (4);packages/design-system/ds-canonical/rules/work-process.md「派工單」):\n' >&2
     printf '   prompt 與它指到的 tmp/ 交接檔裡沒有「%s」這一行。\n' "$DISPATCH_RULES_MARK" >&2
     if [ -n "${BRIEF_FILES:-}" ]; then printf '   讀過的派工檔:%s\n' "$(printf '%s' "$BRIEF_FILES" | tr '\n' ' ')" >&2; fi

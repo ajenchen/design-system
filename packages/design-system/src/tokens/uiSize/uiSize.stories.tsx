@@ -32,14 +32,14 @@ function HeightRow({ token, px, usage, isDefault }: {
     <div className="grid items-center gap-x-6 border-b border-border py-3 last:border-0"
       style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 145px), 1fr))' }}>
       <div>
-        <SpecLabel as="div" className="font-mono">{token}</SpecLabel>
+        <SpecLabel as="div" mono>{token}</SpecLabel>
         {isDefault && <SpecLabel as="div">預設</SpecLabel>}
       </div>
       <div
         className="rounded-md bg-primary"
         style={{ height: `var(${token})`, width: '100%' }}
       />
-      <SpecLabel className="font-mono">{px}</SpecLabel>
+      <SpecLabel mono>{px}</SpecLabel>
       <DocText>{usage}</DocText>
     </div>
   )
@@ -50,11 +50,11 @@ function IconTierRow({ tier, iconPx, note }: { tier: string; iconPx: number; not
     // @layout-space-magic-ok: token 表同質列 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
     <div className="grid items-center gap-x-6 border-b border-border py-3 last:border-0"
       style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))' }}>
-      <SpecLabel className="font-mono">{tier}</SpecLabel>
+      <SpecLabel mono>{tier}</SpecLabel>
       {/* @layout-space-magic-ok: 圖示 ↔ 尺寸標籤 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
       <span className="flex items-center gap-2">
         <Download size={iconPx} className="text-foreground" aria-hidden />
-        <SpecLabel className="font-mono">{iconPx}px</SpecLabel>
+        <SpecLabel mono>{iconPx}px</SpecLabel>
       </span>
       <DocText>{note}</DocText>
     </div>
@@ -222,7 +222,7 @@ function PermissionConditionsPanel({ density }: { density: DensityMode }) {
         </div>
         <p className="text-caption text-fg-muted">條件設定好才會生效。</p>
       </div>
-      <SpecLabel as="div" className="font-mono">{measured}</SpecLabel>
+      <SpecLabel as="div" mono>{measured}</SpecLabel>
     </ExampleGroup>
   )
 }

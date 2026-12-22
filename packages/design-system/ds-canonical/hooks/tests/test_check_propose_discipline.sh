@@ -412,7 +412,7 @@ r2_case() {
   fi
 }
 r2_case "R2-BL330-T1 擋下訊息第一行帶 [stop:r2](共用出口)" 1 '照規定 caption 配 muted。'
-if head -n 1 "$R2_DIR/err" | grep -qE '^\[stop:r2\] 🚨 PROPOSE-WITHOUT-CITE BLOCKER'; then
+if grep -qE '^\[stop:r2\] 🚨 PROPOSE-WITHOUT-CITE BLOCKER' <<<"$(head -n 1 "$R2_DIR/err")"; then
   echo "PASS: R2-BL330-T1b 第一行 = [stop:r2] + 原訊息"
 else
   echo "SUB-FAIL: R2-BL330-T1b 擋下沒帶 [stop:r2](第一行:$(head -n 1 "$R2_DIR/err" | head -c 120))"; fail=1

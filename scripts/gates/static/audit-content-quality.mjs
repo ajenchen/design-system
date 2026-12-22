@@ -823,7 +823,7 @@ for (const file of walk(STORIES_DIR)) {
 
   // === Check 4e: JSX canvas 中的 literal Markdown emphasis ===
   // Storybook canvas renders JSX text/attributes as plain text. Writing
-  // `<Desc>這是**重點**</Desc>` or `note="這是**重點**"` leaks the asterisks
+  // `<DocText>這是**重點**</DocText>` or `note="這是**重點**"` leaks the asterisks
   // to readers; use React markup(<strong>)or concise plain text instead.
   const markdownEmphasisSamples = findLiteralMarkdownEmphasis(file, content);
   if (markdownEmphasisSamples.length > 0) {

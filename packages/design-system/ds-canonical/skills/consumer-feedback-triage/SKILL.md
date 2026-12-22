@@ -118,7 +118,7 @@ M12 三問:根本不變式是什麼 / 症狀在哪一層 / 修在哪一層。只
 
 `escapedDrift` 必填(BL-711「漏了幾次」):這條是不是產品事後才找到的漂移 —— 是 → `drift` 寫檔:行 + 一句、`shouldHaveBlocked` 寫本來該擋它的那道出貨檢查(fork/hooks 的檔名,或 governance:check 的規則 id;沒有任何一道管 → `none`,算缺口)、`why` 寫為什麼沒擋;不是 → `null`(判過、不是漏擋)。沒有這一欄 = 沒判,release:status 印「漏了幾次沒量到」,不印 0。
 
-回報附了產品的 `governance:check --json` 收據(範本 `docs/04-ds-upgrade.md`「Report the checks back to the design system」),或分流紀錄有任何一筆 `escapedDrift` 不是 null → 另存進 repo 的 `governance/consumer-receipts/<產品>/`:收據包一層來源存成 `<DS 版號>.json`(`{schemaVersion: 1, kind: "governance-check-receipt", product, dsVersion, receivedVia, receivedAt: "YYYY-MM-DD", report: <原文>}`),分流紀錄整份存成 `triage-<日期>.json`。release:status「防線健康」由 `scripts/lib/consumer-exemptions.mjs` 讀這個資料夾,算每道出貨檢查在產品端擋了幾次、被豁免幾處(誤擋候選)、漏了幾次、governance:check 耗時對範本 job 上限;形狀不對的檔照實列出、不算收到(`node scripts/lib/consumer-exemptions.mjs` 先自己跑一次)。其餘欄位目前沒有驗證腳本,格式靠本段。
+回報附了產品的 `governance:check --json` 收據(範本 `docs/04-ds-upgrade.md`「Report the checks back to the design system」),或分流紀錄有任何一筆 `escapedDrift` 不是 null → 另存進 repo 的 `governance/consumer-receipts/<產品>/`:收據用 `node scripts/lib/consumer-exemptions.mjs --pack=<原檔> --product=<產品> --via=<哪一份回報> --received=<YYYY-MM-DD>`(候選版加 `--candidate=<commit>`)存成 `<DS 版號>.json`:只留數字與檢查名,產品的路徑、原始碼、理由原文不進這個公開的 repo,原檔留在回報那邊;直接貼原檔會被判成形狀不對,分流紀錄整份存成 `triage-<日期>.json`。release:status「防線健康」由 `scripts/lib/consumer-exemptions.mjs` 讀這個資料夾,算每道出貨檢查在產品端擋了幾次、被豁免幾處(誤擋候選)、漏了幾次、governance:check 耗時對範本 job 上限;形狀不對的檔照實列出、不算收到(`node scripts/lib/consumer-exemptions.mjs` 先自己跑一次)。其餘欄位目前沒有驗證腳本,格式靠本段。
 
 ### Step 9 — 回填
 

@@ -1,7 +1,6 @@
 // @story-baseline-allow: 說明頁自己的排版小工具(標題、說明、表格、規格標註),不是產品元件,沒有可對照的範例;樣子的正本是 stories-helpers/document.css(複查 2026-12-22)
 import React from 'react'
 import { cn } from '@/lib/utils'
-import { SectionTitle, SectionDescription } from '../examples/section-heading'
 
 export { DocDetails, DocPre, DocText, DocTable, Td, Th } from '../examples/document'
 
@@ -15,18 +14,6 @@ export { DocDetails, DocPre, DocText, DocTable, Td, Th } from '../examples/docum
  *
  * If you must diverge locally, add a comment explaining why.
  */
-
-/**
- * 設計規格頁的小標與說明 = 文件樣式的標題與內文(stories-helpers/document.css,跟 `ExampleSection` 同一份)。
- * 這兩個跟內容是兄弟節點、各頁直接排在內容前面,所以由它們自己給下一個節點文件的塊距。
- */
-export const H3 = ({ children }: { children: React.ReactNode }) => (
-  <SectionTitle data-spec-heading="" className="document-gap-next">{children}</SectionTitle>
-)
-
-export const Desc = ({ children }: { children: React.ReactNode }) => (
-  <SectionDescription data-spec-desc="" className="document-gap-next">{children}</SectionDescription>
-)
 
 /**
  * Token color preview swatch.
@@ -76,28 +63,36 @@ export interface SpecLabelProps extends React.HTMLAttributes<HTMLElement> {
   as?: 'span' | 'p' | 'div'
   /** 只給檢閱器面板的標題;不給 = 標籤的字色(color.spec.md「文字 / Icon 層級」的結構標籤)。 */
   tone?: 'foreground'
+  /** 小標:替底下或右邊那一塊命名的標籤(面板標題、列名、圖例的名稱)。 */
+  strong?: boolean
+  /** token 名、prop 名與解析值。 */
+  mono?: boolean
 }
 
 /**
  * 設計規格頁的標籤:列名、小標、token 名與解析值都用這一個。一句話以上的說明用 `DocText`,緊貼一塊範例的說明用 `ExampleCaption`。
  * 樣子 = 文件樣式的標籤(stories-helpers/document.css `document-label`)。
  * 之前各頁手寫 9 / 10 / 11 / 12px 四種任意值共四百多處,同一種標籤在同一頁就有兩種大小。
- * `className` 只放寬度、排版與字重,不放字級(scripts/gates/static/story-layer-drift-invariant.mjs (d) 擋)。
+ * 粗細、字體、字色只有上面三個選項;跟上下文的距離由 `ExampleGroup` / `ExampleSection` 或外層的排版給。
+ * `className` 只放寬度、排版與區塊外框(scripts/gates/static/story-layer-drift-invariant.mjs (f) 擋其餘)。
  */
-export const SpecLabel = ({ as: Tag = 'span', tone, className, ...rest }: SpecLabelProps) => (
-  <Tag className={cn('document-label', tone && 'text-foreground', className)} {...rest} />
+export const SpecLabel = ({ as: Tag = 'span', tone, strong, mono, className, ...rest }: SpecLabelProps) => (
+  <Tag
+    className={cn('document-label', tone && 'document-label-foreground', strong && 'document-label-strong', mono && 'document-label-mono', className)}
+    {...rest}
+  />
 )
 
 /** 檢閱器面板裡一組屬性的小標(色彩 / 尺寸 / 文字 …)。 */
 export const PropGroupTitle = ({ children }: { children: React.ReactNode }) => (
-  <div className="py-2 border-b border-divider"><SpecLabel className="font-medium">{children}</SpecLabel></div>
+  <div className="py-2 border-b border-divider"><SpecLabel strong>{children}</SpecLabel></div>
 )
 
 /** token 名(主)+ 解析值(次):檢閱器的值欄。 */
 export const TkVal = ({ token, value }: { token: string; value?: string }) => (
   <div className="flex flex-col gap-0.5">
-    <SpecLabel className="font-mono">{token}</SpecLabel>
-    {value && <SpecLabel className="font-mono">{value}</SpecLabel>}
+    <SpecLabel mono>{token}</SpecLabel>
+    {value && <SpecLabel mono>{value}</SpecLabel>}
   </div>
 )
 
@@ -118,11 +113,11 @@ export const PropRow = ({
 }) => (
   <div className="flex items-start gap-3 py-2 border-b border-divider last:border-b-0">
     {/* 標籤與值同字級,第一行自然對齊(以前標籤 11px、值 12px,靠 pt-0.5 補) */}
-    <SpecLabel className={cn('font-medium w-20 shrink-0 flex items-center gap-1.5', labelClassName)}>
+    <SpecLabel strong className={cn('w-20 shrink-0 flex items-center gap-1.5', labelClassName)}>
       {dot && <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: dot }} />}
       {label}
     </SpecLabel>
-    <SpecLabel as="div" className="flex-1 min-w-0 font-mono">{children}</SpecLabel>
+    <SpecLabel as="div" mono className="flex-1 min-w-0">{children}</SpecLabel>
   </div>
 )
 
@@ -171,8 +166,8 @@ export const INPUT_ZONES = {
 export const BpZone = ({ w, color, label, sub }: { w: number; color: ZoneColor; label: string; sub?: string }) => (
   <div className="flex flex-col items-center justify-center shrink-0 gap-0.5 px-1 whitespace-nowrap"
     style={{ minWidth: w, height: '100%', background: color.bg, borderLeft: `1.5px dashed ${color.border}`, borderRight: `1.5px dashed ${color.border}` }}>
-    <SpecLabel className="font-mono font-bold" style={{ color: color.text }}>{label}</SpecLabel>
-    {sub && <SpecLabel className="font-mono">{sub}</SpecLabel>}
+    <SpecLabel strong mono style={{ color: color.text }}>{label}</SpecLabel>
+    {sub && <SpecLabel mono>{sub}</SpecLabel>}
   </div>
 )
 
@@ -201,7 +196,7 @@ export function TokenAnnotation<K extends string>({ colors, rows }: { colors: Pa
           <Swatch value={byKey[key] ?? ''} size="sm" />
           <span className="inline-flex items-baseline gap-1">
             <span className="min-w-7 shrink-0">{label}</span>
-            <span className="font-mono">{byKey[key]}</span>
+            <SpecLabel mono>{byKey[key]}</SpecLabel>
           </span>
         </SpecLabel>
       ))}

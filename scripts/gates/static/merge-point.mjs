@@ -125,7 +125,8 @@
 //       --report 只在有人記得帶時才跑,這裡是強制點;只在合回強制(實作者交件時核對報告還不存在)。
 //       新登記的 user 原話(sourceAdd、newItems 的 source / userHold)逐則對本機對話紀錄(BL-314 (1)):ref 寫了 session 編號(8 碼起頭)就到
 //       本機對話紀錄資料夾找那一份,--transcript= 可另給;quotesUnverified = "<理由>"(manifest 那份草稿)只豁免「紀錄不在本機、量不到」,照印。
-//       manifest.sessions(必填)= 這一版 user 說過話的 session:["<編號 8 碼起頭>" | { "session": "<編號>", "quotesUnverified": "<理由>" }]。
+//       manifest.sessions(必填)= 這一版 user 說過話的 session:["<編號 8 碼起頭>" | { "session": "<編號>", "quotesUnverified": "<理由>", "asks": "<清點檔>" }]。
+//       兩台以上:紀錄不在這台的每一台都要附 asks = 那一台跑 node scripts/lib/session-asks.mjs --out=<檔> 產的清點檔(相對 manifest;含原話,不進公開 repo)。
 //       逐則取 user 本人的訊息,沒登記進正本任何 source / userHold、也沒標非任務的 → 紅並列全句(BL-314 第 3 列,不判不收);
 //       跟任務有關 → 草稿 sourceAdd / newItems 登記;無關 → 草稿 nonTaskPrompts: [{ session, quote(逐字,至少 8 字或整則), reason }]。
 //       套進 governance/backlog/items.json、packages/design-system/ds-changes.json(releases["<version>"],只動最後一節)、
@@ -218,6 +219,7 @@
 //         reason? } —— 交了沒、幾處差異、收據路徑;收據在合回這台讀不到 → diffs / unexplained 為 null。不擋(交件已擋),缺的包由讀者列。
 //       budget(BL-338 G-04)= 草稿 budget 原樣 { agents, tokens, metric?, wallMinutes, governanceSharePercent, source? };草稿必填(budgetProblems,
 //         --check-draft 與 --apply 同一套),agent-token-readback --record 讀它判超預算(packages[].budget.from = 'draft'),不再從派工 prompt 文字猜。
+//       usage(G-04 / G-14)= 草稿 usage 原樣:這一包實際花的 token、牆鐘、實作與核對各幾支(agent-token-readback --usage-for 自動寫;讀不到 = { unmeasured: 理由 });沒帶只提醒。
 //       review(G-33 前半,overreachRecord)= { reports: 份數, overreach: 規格核對判「做多」幾處 | null, reason? } —— 從 manifest 指的規格核對報告
 //         讀「做多 N 處」那一行(一份恰好一行;程式碼框、「…」、`…` 裡的不算);沒寫 / 寫兩行 / 沒有報告 → null(量不到,不擋)。
 //     同一個目標兩包以上指到不同項 → 表上標 ⚠、不停(目標很大,底下本來就有多個不同缺口;
@@ -241,6 +243,7 @@ import { askSpans, readAskRouteSsot } from '../../../packages/design-system/ds-c
 import { parseAnchoredRef, squashSpace, verifyAnchoredRef } from '../../lib/anchored-ref.mjs'
 import { corpusTextsFrom, deferralProblems, scheduledVersion, versionNumber } from '../../lib/schedule-deferral.mjs'
 import { QUOTE_MIN_CHARS, findSessionTranscripts, goalUnjudgedPrompts, humanPromptsOfTranscript, quoteKey, transcriptRoots as defaultTranscriptRoots, unjudgedPrompts, verifyQuotesAgainstTranscripts } from '../../lib/user-prompt-quotes.mjs'
+import { sessionAsksProblems } from '../../lib/session-asks.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const DRAFT_SCHEMA_PATH = 'scripts/schemas/shared-drafts.schema.json'
@@ -1010,7 +1013,8 @@ export function quoteProvenanceProblems(newQuotes, verification, { waivers = new
  * user 說過的話沒進任何一項(BL-314 第 3 列「確保所有任務的目標都有涵括我的原話」;規格核對 2026-12-15 M1):
  * manifest.sessions 指名的每一個 session,找本機對話紀錄(--transcript= 另給的也算,檔名以 session 編號起頭),
  * 逐則取 user 本人的訊息,沒登記進正本任何 source / userHold、也沒標 nonTaskPrompts 的 → 紅並列出全句(不判不收)。
- * 紀錄不在本機 → 那一個 session 寫 quotesUnverified 理由才放行、照印。sessions = ['<編號>' | { session, quotesUnverified }]。
+ * 紀錄不在本機 → 那一個 session 寫 quotesUnverified 理由或附清點檔(asks)才放行、照印。sessions = ['<編號>' | { session, quotesUnverified?, asks? }]。
+ * 兩台以上時,紀錄不在這台的都要附清點檔:scripts/lib/session-asks.mjs sessionAsksProblems(BL-839)。
  */
 export function sessionPromptProblems(sessions, doc, { transcripts = [], roots = defaultTranscriptRoots() } = {}) {
   const problems = []
@@ -1020,7 +1024,8 @@ export function sessionPromptProblems(sessions, doc, { transcripts = [], roots =
     const waiver = typeof entry === 'string' ? null : entry.quotesUnverified
     const files = [...new Set([...findSessionTranscripts([id], roots), ...transcripts.filter((f) => f.split('/').pop().toLowerCase().startsWith(id))])]
     if (!files.length) {
-      if (waiver) logs.push(`session ${id} 的對話紀錄不在本機,沒逐則比對 user 訊息;quotesUnverified:${waiver}`)
+      if (entry.asks) logs.push(`session ${id} 的對話紀錄不在本機,改驗它附的清點檔`)
+      else if (waiver) logs.push(`session ${id} 的對話紀錄不在本機,沒逐則比對 user 訊息;quotesUnverified:${waiver}`)
       else problems.push(`session ${id}:本機找不到這個 session 的對話紀錄 —— 沒比對過不是都登記了;--transcript=<對話紀錄.jsonl> 給那一份,或紀錄真的不在本機(雲端 / 別台)就在 manifest.sessions 寫 { "session": "${id}", "quotesUnverified": "<理由>" }(照印)`)
       continue
     }
@@ -2011,7 +2016,7 @@ async function draftAlignmentProblems({ repo, pkg, raw, coverage, coverageText =
 const publishedFilesField = (repo) => JSON.parse(readText(repo, `${PUBLISHED_PACKAGE_DIR}/package.json`)).files
 
 /**
- * 合回點的包 × 目標表(純函式;holistic §5「合回點」第 4 點)。drafts = [{ pkg, raw, waived }];回 { packages: [{ pkg, goals: { G1: verdict… }, items, basis: { a, b, c },
+ * 合回點的包 × 目標表(純函式;holistic §5「合回點」第 4 點)。drafts = [{ pkg, raw, waived }];回 { packages: [{ pkg, goals: { G1: verdict… }, items, basis: { a, b, c, derived: [{ decision, item }] },
  * consumerImpact: { files(寫了幾檔), unmeasured(收據豁免、量不到改到哪些檔) } }], conflicts: [同一個目標判部分 / 違反、指到不同項的包;只在表上標出、不擋] }。
  * 寫進 governance/merge-points/ledger.json 的 alignments(一版一筆;防線健康讀)。idMaps(applyDrafts 回傳)把草稿佔號換成取到的號 ——
  * 佔號只在那份草稿裡有意義,寫進帳本就對不回正本(BL-707;0.1.0-beta.168 有 14 包的列是佔號,已照合回 commit 改正)。
@@ -2021,12 +2026,16 @@ export function alignmentTable(drafts, idMaps = new Map()) {
     pkg,
     goals: Object.fromEntries((raw.goalAlignment ?? []).map((row) => [row.goal, row.verdict])),
     items: Object.fromEntries((raw.goalAlignment ?? []).filter((row) => row.item).map((row) => [row.goal, idMaps.get(pkg)?.get(row.item) ?? row.item])),
-    basis: { a: 0, b: 0, c: 0, ...Object.fromEntries(['a', 'b', 'c'].map((kind) => [kind, (raw.basis ?? []).filter((row) => row.kind === kind).length])) },
+    basis: { a: 0, b: 0, c: 0, ...Object.fromEntries(['a', 'b', 'c'].map((kind) => [kind, (raw.basis ?? []).filter((row) => row.kind === kind).length])),
+      // AI 自己推導的是哪幾個決定、指到哪一項(G-33;讀者 defense-health alignmentRows);舊列只有個數
+      derived: (raw.basis ?? []).filter((row) => row.kind === 'c').map((row) => { const id = /BL-(?:\d{3,}|NEW-\d+)/.exec(row.ref ?? '')?.[0] ?? null; return { decision: row.decision, item: idMaps.get(pkg)?.get(id) ?? id } }) },
     consumerImpact: { files: (raw.consumerImpact ?? []).length, unmeasured: Boolean(waived) && !raw.changedRange },
     // 逐狀態對照摘要(BL-708;stateCompareSummary 的結果,呼叫端算好傳進來;沒傳 = 不寫這一欄,讀者記量不到)
     ...(stateCompare !== undefined ? { stateCompare } : {}),
     // 派工預算(G-04;草稿 budget 原樣;agent-token-readback --record 讀這一欄判超預算)
     ...(raw.budget !== undefined ? { budget: raw.budget } : {}),
+    // 實際花費與核對者(G-04 / G-14;做這一包的那台跑 agent-token-readback --usage-for 寫進草稿;--record 在這台讀不到對話紀錄時用它)
+    ...(raw.usage !== undefined ? { usage: raw.usage } : {}),
     // 規格核對判「做多」幾處(G-33 前半;overreachRecord 的結果,呼叫端從 manifest 的報告算好傳進來;沒傳 = 不寫這一欄)
     ...(review !== undefined ? { review } : {}),
   }))
@@ -2249,6 +2258,8 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = nu
   // 收據:有就照驗;沒有 = 一次合一包、收據由那一輪 PR CI 取代(BL-568)—— 交件不紅,印清楚;合回點(--apply)驗 manifest 的 localChecksWaiver
   if (raw.localChecks == null) out(`  ⓘ ${pkg ?? file}:${NO_RECEIPT_NOTICE}。幾包同一輪 CI 時合回點照舊要收據(${RECEIPT_COMMAND})`)
   else for (const p of localChecksProblems(raw.localChecks, { repo, mode: 'check-draft' })) res.problems.push(`${pkg ?? file} localChecks:${p}`)
+  // 花費沒帶(G-04):只提醒、不紅 —— 在做這一包的那台跑才讀得到,這裡不代跑
+  if (raw.usage === undefined) out(`  ⓘ ${pkg ?? file}:草稿沒帶實際花費 —— 在做這一包的那台跑 node scripts/tools/agent-token-readback.mjs --usage-for=${file}(自動算好寫進 usage,讀不到會寫理由)`)
   for (const step of raw.localChecks?.baseRed ?? []) out(`  ⓘ ${pkg ?? file}:${step} 在包的基底就紅,不算這一包的 —— 在整合分支修`)
   // 回寫(item 3):這一包自己的 commit(收據 base..HEAD)提到的未結項,套上草稿之後要有回寫 —— 同 backlog-reconcile R1,整合分支的 CI 也這樣判
   // 區間起點 = 收據的 base;一次合一包、收據由 PR CI 取代(work-process.md「本機檢查」)時沒有收據,交件帶 --base=<包基底>
@@ -2348,8 +2359,11 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   if (!Array.isArray(manifest.sessions) || !manifest.sessions.length) mProblems.push('manifest.sessions 要列這一版 user 說過話的 session 編號(8 碼起頭;紀錄不在本機寫 { session, quotesUnverified: "<理由>" })—— 合回時逐則比對 user 訊息有沒有登記(BL-314)')
   else for (const [i, s] of manifest.sessions.entries()) {
     const ok = typeof s === 'string' ? /^[0-9a-f]{8}/i.test(s)
-      : (s && typeof s === 'object' && Object.keys(s).every((k) => ['session', 'quotesUnverified'].includes(k)) && /^[0-9a-f]{8}/i.test(s.session ?? '') && typeof s.quotesUnverified === 'string' && s.quotesUnverified.trim().length >= 6)
-    if (!ok) mProblems.push(`manifest.sessions[${i}]:要是 session 編號(8 碼起頭),或 { session, quotesUnverified: "<理由,至少 6 個字>" }`)
+      : (s && typeof s === 'object' && Object.keys(s).every((k) => ['session', 'quotesUnverified', 'asks'].includes(k)) && /^[0-9a-f]{8}/i.test(s.session ?? '')
+        && ('quotesUnverified' in s || 'asks' in s)
+        && (!('quotesUnverified' in s) || (typeof s.quotesUnverified === 'string' && s.quotesUnverified.trim().length >= 6))
+        && (!('asks' in s) || (typeof s.asks === 'string' && s.asks.trim())))
+    if (!ok) mProblems.push(`manifest.sessions[${i}]:要是 session 編號(8 碼起頭),或 { session, asks: "<那一台的清點檔>" } / { session, quotesUnverified: "<理由,至少 6 個字>" }`)
   }
   if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(manifest.version || '')) mProblems.push('manifest.version 不是版號')
   if (!Array.isArray(manifest.drafts)) mProblems.push('manifest.drafts 要是陣列')
@@ -2422,6 +2436,12 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
     const s = sessionPromptProblems(manifest.sessions, res.doc, { transcripts, ...(transcriptRoots ? { roots: transcriptRoots } : {}) })
     res.logs.push(...s.logs)
     res.problems.push(...s.problems)
+    // 使用者對別台說的每一則(BL-839):兩台以上時驗各台附的清點檔;只有一台整段略過
+    const statuses = new Map((res.doc?.items ?? inputs.itemsDoc.items).map((item) => [item.id, item.status]))
+    const statusOf = (id) => { const [, pkg, fresh] = /^([\w-]+):(BL-NEW-\d+)$/.exec(id) ?? []; return statuses.get(pkg ? res.idMaps?.get(pkg)?.get(fresh) : id) ?? null }
+    const asks = sessionAsksProblems(manifest.sessions, { manifestDir: dirname(resolve(manifestPath)), statusOf, transcripts, ...(transcriptRoots ? { roots: transcriptRoots } : {}) })
+    res.logs.push(...asks.logs)
+    res.problems.push(...asks.problems)
   }
   // 包 × 目標表(holistic §5「合回點」):印出來,寫進合回點帳本的 alignments(防線健康讀)
   const goalIds = (appliedCoverage?.goals ?? []).filter(goalIsActive).map((goal) => goal.id)
@@ -3632,6 +3652,21 @@ async function selftest() {
   expect(sr.code === 1 && sr.said.includes('本機找不到這個 session'), `未登記:manifest 指名的 session 紀錄不在本機、沒寫理由 → 紅(實得 exit ${sr.code})`)
   sr = await sessionApply({}, [{ session: '0badc0de', quotesUnverified: '雲端 session,紀錄不在本機' }])
   expect(sr.code === 0 && sr.said.includes('quotesUnverified:雲端 session'), `未登記:紀錄不在本機 + quotesUnverified 理由 → 收並照印(實得 exit ${sr.code})`)
+  // 使用者對別台說的話(BL-839):兩台以上、紀錄不在這台的要附清點檔(逐種壞法在 scripts/lib/session-asks.mjs --selftest)
+  {
+    const away = (extra) => ({ session: '0badc0de', quotesUnverified: '紀錄在另一台', ...extra })
+    const other = { session: '0badc0df', asks: 'asks-b.json' }
+    writeFileSync(join(mdir, 'asks-b.json'), JSON.stringify({ version: 1, session: '0badc0df', generatedAt: '2026-01-01T08:00:00Z', asks: [] }))
+    const asksFile = (backlog) => writeFileSync(join(mdir, 'asks-a.json'), JSON.stringify({ version: 1, session: '0badc0de', generatedAt: '2026-01-01T08:00:00Z', asks: [{ sentAt: '2026-01-01T00:00:00Z', at: '2026-01-01T00:00:01Z', quote: '合成的一句話,不是真的有人說過', ...(backlog ? { backlog: [backlog] } : {}) }] }))
+    sr = await sessionApply({}, [away(), other])
+    expect(sr.code === 1 && sr.said.includes('要附它自己的清點檔'), `清點檔:兩台、一台沒附 → 紅(實得 exit ${sr.code})`)
+    asksFile(null)
+    sr = await sessionApply({}, [away({ asks: 'asks-a.json' }), other])
+    expect(sr.code === 1 && sr.said.includes('第 1 則') && !sr.said.includes('合成的一句話'), `清點檔:一則沒對到待辦 → 紅,而且不印原話(實得 exit ${sr.code})`)
+    asksFile(engOpen.id)
+    sr = await sessionApply({}, [away({ asks: 'asks-a.json' }), other])
+    expect(sr.code === 0 && sr.said.includes(`對到待辦 1 則(${engOpen.id};還沒收尾:${engOpen.id})`), `清點檔:都對到了 → 收(實得 exit ${sr.code})`)
+  }
   sr = await sessionApply({}, undefined)
   expect(sr.code === 2 && sr.said.includes('manifest.sessions'), `未登記:manifest 沒寫 sessions → 用法錯(沒比對不是都登記了;實得 exit ${sr.code})`)
   const marked = run({ nonTaskPrompts: [{ session: 'fedcba98', quote: said2, reason: '問本機效能,不是任務', goal: false }], backlog: [markConfirm('問本機效能')] })
@@ -4033,6 +4068,9 @@ async function selftest() {
     expect(has(ph, '待填字樣「EVIDENCE_COMMIT_PLACEHOLDER」') && !has(noPh, '待填字樣'), '待填字樣:EVIDENCE_COMMIT_PLACEHOLDER → 紅;提到 PLACEHOLDER_RE 這個名字 → 不紅')
     // 包 × 目標表
     const tbl = alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(901) }], basis: basisOk, consumerImpact: [row(hookA)] } }, { pkg: 'b', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(902) }], basis: [] }, waived: true }])
+    // G-33 / G-04:推導的是哪一個決定、草稿帶的花費,都要留在表上
+    const kept = alignmentTable([{ pkg: 'a', raw: { basis: [{ decision: '間距取 8', kind: 'c', ref: `AI 推導;補來源 BL-NEW-1` }, { decision: '沿用正本', kind: 'b', ref: '檔 「句」' }], usage: { unmeasured: '紀錄讀不到' } } }, { pkg: 'b', raw: {} }], new Map([['a', new Map([['BL-NEW-1', fid(901)]])]])).packages
+    expect(isDeepStrictEqual(kept[0].basis, { a: 0, b: 1, c: 1, derived: [{ decision: '間距取 8', item: fid(901) }] }) && kept[0].usage?.unmeasured === '紀錄讀不到' && !('usage' in kept[1]), `包 × 目標表:AI 推導的決定存是哪一個(佔號換成取到的號)、花費原樣存;沒帶 = 不寫(實得 ${JSON.stringify(kept)})`)
     const tblSame = alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '部分', ref: '還差', item: fid(901) }] } }, { pkg: 'b', raw: { goalAlignment: [{ goal: 'G2', verdict: '違反', ref: '還差', item: fid(901) }] } }])
     expect(tbl.conflicts.length === 1 && tbl.conflicts[0].goal === 'G2' && tblSame.conflicts.length === 0 && tbl.packages[0].basis.c === 1 && tbl.packages[0].consumerImpact.files === 1 && tbl.packages[1].consumerImpact.unmeasured, '包 × 目標:同一個目標兩包指到不同項 → 標出;同一項 → 不標;basis / 使用端讀數照實')
     expect(formatAlignmentTable(tbl, ['G2']).some((line) => line.includes('⚠ G2') && line.includes('只標出、不擋')), '包 × 目標:印出的表點名同目標不同項,寫明只標出、不擋(work-process.md v20)')

@@ -256,7 +256,7 @@ function ViewTabsDemo() {
                   inlineAction={
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <ItemInlineActionButton icon={MoreVertical} aria-label={`檢視「${v.name}」的更多動作`} overlayTrigger />
+                        <ItemInlineActionButton icon={MoreVertical} aria-label={`檢視「${v.name}」的更多動作`} />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="start">
                         <ViewMenuItems view={v} lastOne={views.length === 1} onRemove={remove} />

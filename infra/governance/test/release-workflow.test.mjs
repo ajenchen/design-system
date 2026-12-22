@@ -139,6 +139,8 @@ import { loadGovernanceBuildGraph } from '../../../scripts/gates/static/governan
 import {
   PRODUCT_CANDIDATE_MERGE_STOP,
   formatProductCandidateLines,
+  formatReleaseNotesLengthLine,
+  releaseNotesLengthState,
   normalizeSha512,
   parseCandidateFlags,
   productAwaitingForVersion,
@@ -3784,7 +3786,13 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   // (1) 名字展開:對真的 ci.yml 展開,比對 2026-12-08 全套 run 48017343495 讀回的 87 個 job 名(GET jobs;本次新增的 ci-scope 是第 88 個;2026-12-13 Verify static 拆 a / b 兩格,多一個)
   const expected = expectedCiJobNames(ciDoc)
   assert.equal(expected.why, null)
-  for (const name of ['Verify static(tsc + tests + build) (a)', 'Verify static(tsc + tests + build) (b)', 'Verify browser(DataTable pixel gates) (a)', 'Verify browser(DataTable pixel baseline gate) (5/6)', 'Hook CI replay(0/6)', 'Nightly harness tests touched by this change(2/3)', 'Verify(tsc + tests + compile + build)', 'CI scope(依改動選 job)', 'Verify authority candidate without credentials']) {
+  // 分片的 job:片數照 ci.yml 當下寫的取最後一片(寫死「(2/3)」時,2026-12-22 夜間測試拆成 5 片就紅在這裡,跟展開對不對無關)
+  const lastShard = (name) => {
+    const { strategy } = Object.values(ciDoc.jobs).find((job) => job.name?.startsWith(name)) ?? {}
+    assert.ok(strategy?.matrix?.shard?.length > 1, `ci.yml 找不到分片的「${name}」`)
+    return `(${strategy.matrix.shard.at(-1)})`
+  }
+  for (const name of ['Verify static(tsc + tests + build) (a)', 'Verify static(tsc + tests + build) (b)', 'Verify browser(DataTable pixel gates) (a)', `Verify browser(DataTable pixel baseline gate) ${lastShard('Verify browser(DataTable pixel baseline gate)')}`, `Hook CI replay${lastShard('Hook CI replay')}`, `Nightly harness tests touched by this change${lastShard('Nightly harness tests touched by this change')}`, 'Verify(tsc + tests + compile + build)', 'CI scope(依改動選 job)', 'Verify authority candidate without credentials']) {
     assert.ok(expected.names.includes(name), `展開的 job 名要有「${name}」`)
   }
   assert.equal(new Set(expected.names).size, expected.names.length, 'job 名不得重複')
@@ -4339,6 +4347,26 @@ test('BL-578 合併後不等 main CI:只有「main 的樹 = PR head 的樹、hea
   assert.equal(releaseMainCiRedVerdict([]).kind, 'incident', '紅卻一列紅都讀不出 → 照紅處理(不當成沒有裁決)')
   assert.match(ORCHESTRATOR_SOURCE, /const releaseMainCiRows = release && releaseCommitSha \? protectedMainCiRows\(workflow, repository, releaseCommitSha\) : undefined/, 'collectLiveObservation 已發布就讀發布那個 commit 的 main CI')
   assert.match(ORCHESTRATOR_SOURCE, /readFullSuiteState\(repository, headSha, workflow\.automation\.ciWorkflow\.file, \{ mainSha: main\?\.sha \?\? null \}\)/, 'pr-checks 的合併前判定照相對 main 的選法')
+})
+
+// ── BL-837(2026-12-22):發版說明太長,release:status 要先講(建 Release 失敗時 npm 已經發布)
+test('BL-837:發版說明放不放得進 GitHub Release —— 放得下印字數,縮到底還太長印 🔴,帳本讀不到不當成放得下', () => {
+  const V = '9.9.10'
+  const ledgerOf = (count, note) => ({ releases: { [V]: {
+    changes: [], updated: Array.from({ length: count }, (_, i) => ({ id: `${V}/u${i}`, target: 'Bar', note, spec: 'src/x.spec.md「a」', paths: ['packages/design-system/src/components/Bar/bar.css'] })),
+  } } })
+  const fits = releaseNotesLengthState({ ledger: ledgerOf(3, '底色改了。'), version: V })
+  assert.equal(fits.state, 'fits')
+  assert.match(formatReleaseNotesLengthLine(fits)[0], /ⓘ 發版說明:\d+ 字元\(上限 \d+\)/)
+  const long = releaseNotesLengthState({ ledger: ledgerOf(900, `${'畫面說明'.repeat(40)}。`), version: V })
+  assert.equal(long.state, 'too-long')
+  assert.match(formatReleaseNotesLengthLine(long)[0], /🔴 發版說明:發版說明太長/)
+  const unreadable = releaseNotesLengthState({ ledger: null, version: V })
+  assert.equal(unreadable.state, 'unreadable')
+  assert.match(formatReleaseNotesLengthLine(unreadable)[0], /🔴 發版說明:讀不到/)
+  assert.deepEqual(formatReleaseNotesLengthLine(null), [])
+  const src = readFileSync(join(ROOT, 'scripts/tools/release-orchestrator.mjs'), 'utf8')
+  assert.match(src.slice(src.indexOf('function printReport(')), /formatReleaseNotesLengthLine\(report\.releaseNotesLength\)/, 'release:status 要印出來')
 })
 
 // ── BL-545(2026-12-16):產品在等的版本,發布前先給候選版、產品跑過才發 ───────────────────────────────────────────────

@@ -375,6 +375,7 @@ export const IconCollapse: Story = {
 // SidebarMenuAction 的 hover 階梯證據。2026-09-24 起它委派 `ItemInlineActionButton`(不再手刻),
 // 所以這則同時是「委派後幾何正確」的視覺回歸樣本:16 圖示 / 18 懸停底色。
 // 用 public Sidebar composition render 真實 row/action 關係,不直接複製 action class。
+// 兩顆都是選單的觸發鈕:選單開著時維持滑過的底色,不用另外寫(scripts/gates/browser/hover-reveal-open-menu-invariant.mjs 量)。
 // 第二列 = `showOnHover`(滑過才出現):沒出現不佔位、出現時字讓位(BL-221),scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs 量這一列。
 export const ActionHoverState: Story = {
   name: '側邊欄動作懸停狀態',
@@ -387,13 +388,27 @@ export const ActionHoverState: Story = {
             <SidebarMenuButton id="roadmap" startIcon={Folder}>
               產品路線圖
             </SidebarMenuButton>
-            <SidebarMenuAction icon={MoreVertical} aria-label="更多產品路線圖操作" data-visual-hover-target />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <SidebarMenuAction icon={MoreVertical} aria-label="更多產品路線圖操作" data-visual-hover-target />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem startIcon={StarOff}>取消收藏</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton id="release-checklist" startIcon={Folder}>
               發布前檢查清單
             </SidebarMenuButton>
-            <SidebarMenuAction icon={MoreVertical} showOnHover aria-label="更多發布前檢查清單操作" />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <SidebarMenuAction icon={MoreVertical} showOnHover aria-label="更多發布前檢查清單操作" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem startIcon={StarOff}>取消收藏</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarProvider>
@@ -623,12 +638,12 @@ function FavoriteRowActions({ project, onUnfavorite, menuOpen = false }: { proje
   return (
     <>
     <DropdownMenu defaultOpen={menuOpen}>
-      {/* TooltipTrigger 放最內側:放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open,overlayTrigger 的「選單開著維持底色」不出
+      {/* TooltipTrigger 放最內側:放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open
           (lib/toggle-under-tooltip.tsx 檔頭;scripts/gates/browser/context-menu-invariant.mjs Z2) */}
       <Tooltip>
         <DropdownMenuTrigger asChild>
           <TooltipTrigger asChild>
-            <ItemInlineActionButton icon={MoreVertical} aria-label="更多動作" overlayTrigger />
+            <ItemInlineActionButton icon={MoreVertical} aria-label="更多動作" />
           </TooltipTrigger>
         </DropdownMenuTrigger>
         <TooltipContent>更多動作</TooltipContent>

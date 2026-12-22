@@ -303,6 +303,20 @@ run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '
 '
 expect_exit "C.2.9 @inline-action-gap-allow → silent" 0 ""
 
+# 註解記號在字串裡、違規在後面(BL-837):image/* 的 /* 不是註解開頭;真的註解裡寫的照樣不算
+run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '
+<input accept="image/*" />
+<div className="flex gap-3"><ItemInlineAction /></div>
+{/* 說明 */}
+'
+expect_exit "C.2.10 字串裡有註解記號、gap-3 在後面 → BLOCK" 2 "$C2"
+run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '
+<input accept="image/*" />
+{/* <div className="flex gap-3"><ItemInlineAction /></div> */}
+<div className="flex gap-2"><ItemInlineAction /></div>
+'
+expect_exit "C.2.11 字串裡有註解記號、gap-3 只寫在後面的註解裡 → silent" 0 ""
+
 echo ""
 echo "=== C.3 primitive wrapper padding (BLOCK) ==="
 
@@ -727,6 +741,15 @@ run_hook "$P" '// ❌ <div className="py-12"><Empty description="x" /></div>
 /* <Empty className="my-8" /> */
 <Empty placement="page" description="x" />'
 expect_exit "C.8.18 註解裡的寫法不算 → silent" 0
+
+run_hook "$P" '<input accept="image/*" />
+<div className="py-12"><Empty description="還沒有訂單" /></div>
+{/* 說明 */}'
+expect_exit "C.8.51 字串裡有註解記號、手寫 py-12 在後面 → BLOCK" 2 "$C8"
+run_hook "$P" '<input accept="image/*" />
+{/* <div className="py-12"><Empty description="x" /></div> */}
+<Empty placement="page" description="x" />'
+expect_exit "C.8.52 字串裡有註解記號、py-12 只寫在後面的註解裡 → silent" 0
 
 # 2026-12-09 規格核對建議 S1 甲(沒傳 placement)與 S3(inline style)
 # 該擋

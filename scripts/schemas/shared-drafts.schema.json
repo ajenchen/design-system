@@ -113,6 +113,185 @@
         }
       }
     },
+    "usage": {
+      "description": "這一包實際花的(G-04 / G-14):在做這一包的那台跑 node scripts/tools/agent-token-readback.mjs --usage-for=<草稿> 自動寫,不手填。讀不到對話紀錄 = { unmeasured: 理由 }。roles / perRole = 實作與核對各幾支、各花多少(核對者 = 同一個工作階段裡另一支代理;不記模型名稱)。沒帶只提醒、不紅",
+      "type": "object",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "unmeasured"
+          ],
+          "properties": {
+            "unmeasured": {
+              "type": "string",
+              "minLength": 6
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "agents",
+            "tokens",
+            "wallMinutes",
+            "roles",
+            "perRole",
+            "split",
+            "stops",
+            "preToolStops"
+          ],
+          "properties": {
+            "agents": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "tokens": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "input",
+                "output",
+                "cacheRead",
+                "cacheWrite",
+                "total",
+                "fresh"
+              ],
+              "properties": {
+                "input": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "output": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cacheRead": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cacheWrite": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "fresh": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "wallMinutes": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "roles": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "implement",
+                "review"
+              ],
+              "properties": {
+                "implement": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "review": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "perRole": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "implement",
+                "review"
+              ],
+              "properties": {
+                "implement": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "fresh",
+                    "total"
+                  ],
+                  "properties": {
+                    "fresh": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "review": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "fresh",
+                    "total"
+                  ],
+                  "properties": {
+                    "fresh": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            },
+            "split": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "product",
+                "tool",
+                "readOnly"
+              ],
+              "properties": {
+                "product": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tool": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "readOnly": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "stops": {
+              "type": "object"
+            },
+            "preToolStops": {
+              "type": "object"
+            }
+          }
+        }
+      ]
+    },
     "budget": {
       "description": "派工預算(BL-338 的 G-04 寫入那一半;AGENTS.md「分診與預算」:「派工先寫預算(代理數/花費/牆鐘/治理佔比)」)。每份草稿必填(merge-point --check-draft / --apply 沒寫就紅;budgetProblems):實作者照派工單逐項抄,協調者自己做的那一份照開工前定的寫。agents = 代理數(含之後派的核對者;協調者自己做 = 0);tokens = 花費上限(token 數);metric = tokens 比的是 fresh(新處理 = input + output + 快取寫入,預設)或 total(四項合計,含快取讀取);wallMinutes = 牆鐘上限(分鐘;派工單寫區間取上限);governanceSharePercent = 治理佔比(計畫值 %,0–100);source = 派工單的出處或那一行原文(選填)。--apply 原樣寫進合回點帳本 alignments 這一包的列 budget,agent-token-readback --record 拿它判超預算(不再從派工 prompt 的文字猜)",
       "type": "object",

@@ -9,7 +9,7 @@ import ts from 'typescript'
 export const DOCUMENT_HELPERS = new Set([
   'TutorialPage', 'TutorialSection', 'TutorialRule', 'TutorialList', 'UsageSection', 'UsageGuidance', 'ExampleStack', 'ExampleSection', 'ExampleGroup', 'ExampleCaption',
   'CaptionedExamples', 'DocText', 'DocTable', 'DocPre', 'DocDetails', 'DocumentLevelProvider', 'SectionTitle', 'SectionDescription', 'StoryLink',
-  'H3', 'Desc', 'Td', 'Th', 'TkVal', 'TokenCell', 'TokenAnnotation', 'PropRow', 'PropGroupTitle', 'SpecLabel', 'BpZone', 'Swatch', 'Fragment', 'React.Fragment',
+  'Td', 'Th', 'TkVal', 'TokenCell', 'TokenAnnotation', 'PropRow', 'PropGroupTitle', 'SpecLabel', 'BpZone', 'Swatch', 'Fragment', 'React.Fragment',
 ])
 /** 樣子由小工具自己給的位置(表格格子、標籤、清單項):裡面的 <p> 不是「頁面自己排一段說明」 */
 const FRAMED = /^(?:border|rounded|shadow|ring|outline)(?:-|$)|^bg-(?!transparent$)/
@@ -20,10 +20,21 @@ const LIST_STYLE = /^list-(?:disc|decimal)$/
 const OWN_SPACING = /^-?m[tby]-(?!0$|auto$)|^max-w-/
 const CLIPPED = /^(?:truncate|text-ellipsis|line-clamp-\d+)$/
 /** 自己帶標題的小工具:上方距離由標題級數決定,上下疊的時候由 ExampleStack 擺 */
-const HEADING_HELPER = /^(?:ExampleSection|TutorialRule|TutorialSection|UsageSection|SectionTitle|H3)$/
+const HEADING_HELPER = /^(?:ExampleSection|TutorialRule|TutorialSection|UsageSection|SectionTitle)$/
 /** 說明與標籤的字色由樣式給(內文 = 主要文字,標籤 = 次要文字);比它更淡的只有圖說用 */
 const OWN_COLOR_HELPER = /^(?:DocText|SpecLabel|TutorialList)$/
 const FAINT_COLOR = /^text-fg-(?:muted|disabled)$/
+/** 小工具自己的粗細、字體、字級、行高、字距、字色(對齊與換行不算)*/
+const OWN_TYPE = /^(?:font|leading|tracking)-|^text-(?!(?:left|right|center|start|end|justify|nowrap|wrap|balance|pretty|ellipsis|clip)$)/
+const INNER_TYPE = /^(?:font|leading|tracking)-|^text-(?:h[1-6]|body|body-lg|caption|footnote)$/
+/** 只管排版的小工具:往上找「這幾個字屬於誰」時穿過去 */
+const LAYOUT_HELPER = /^(?:Example(?:Group|Stack|Section)|CaptionedExamples|Fragment|React\.Fragment)$/
+/** 表格的格子:裡面的字自己寫字體或粗細也算;同時寫了標題或內文大字的是產品樣本(字級表、檔名旁的圖示),不算 */
+const CELL_HELPER = /^(?:Td|Th)$/
+const CELL_SAMPLE = /^text-(?:h[1-6]|body-lg)$/
+const OWN_MARGIN = /^-?m[tby]?-(?!0$|auto$)/
+const OWN_PADDING = /^p[tby]?-(?!0$)/
+const OWN_STYLE_KEY = /^(?:font(?:Weight|Size|Family)?|lineHeight|letterSpacing|margin(?:Top|Bottom|Block|BlockStart|BlockEnd)?)$/
 /** 教學頁的骨架:底下直接寫的段落與清單就是這一頁的說明(規則框 = createTutorialRule 做出來的那幾個名字) */
 const TUTORIAL_PART = /^(?:TutorialPage|TutorialSection|UsageSection)$/
 const STACK_GAP = /^(?:gap(?:-y)?|space-y)-(?!0$)/
@@ -69,19 +80,19 @@ export function documentTextHits(sf, { layer, documentPage = false, excluded = (
     ts.forEachChild(n, collect)
   }
   collect(sf)
-  const classCache = new Map()
-  const classesOf = (n) => {
-    if (classCache.has(n)) return classCache.get(n)
+  const classCache = { className: new Map(), labelClassName: new Map() }
+  const classesOf = (n, name = 'className') => {
+    if (classCache[name].has(n)) return classCache[name].get(n)
     const out = []
     const visit = (x) => {
       if (ts.isStringLiteralLike(x) || ts.isTemplateHead(x) || ts.isTemplateMiddle(x) || ts.isTemplateTail(x)) out.push(x.text)
       else if (ts.isIdentifier(x) && constants.has(x.text)) out.push(constants.get(x.text))
       ts.forEachChild(x, visit)
     }
-    const attr = attributeOf(n, 'className')
+    const attr = attributeOf(n, name)
     if (attr?.initializer) visit(attr.initializer)
     const words = out.join(' ').split(/\s+/).filter(Boolean).map(baseOf)
-    classCache.set(n, words)
+    classCache[name].set(n, words)
     return words
   }
   const framed = (n) => classesOf(n).some((c) => FRAMED.test(c)) || Boolean(attributeOf(n, 'style'))
@@ -159,6 +170,30 @@ export function documentTextHits(sf, { layer, documentPage = false, excluded = (
     return null
   }
 
+  /** 小工具的 className / style(或說明、標籤裡那幾個字)自己寫粗細、字體、字級、字色或上下距。 */
+  const restylesDocumentText = (n) => {
+    const tag = tagOf(n)
+    if (/^[a-z]/.test(tag)) {
+      if (!(n.children ?? []).some((c) => (ts.isJsxText(c) && c.getText().trim() !== '') || (ts.isJsxExpression(c) && c.expression))) return null
+      for (let p = n.parent; p; p = p.parent) {
+        if (!isElement(p) || /^[a-z]/.test(tagOf(p))) continue
+        const holder = tagOf(p)
+        if (LAYOUT_HELPER.test(holder)) continue
+        const cell = CELL_HELPER.test(holder)
+        if (!cell && !OWN_COLOR_HELPER.test(holder)) return null
+        if (cell && (framed(n) || classesOf(n).some((c) => CELL_SAMPLE.test(c)))) return null
+        const own = classesOf(n).filter((c) => (cell ? /^font-/.test(c) : INNER_TYPE.test(c) || OWN_MARGIN.test(c)))
+        return own.length ? { helper: holder, own } : null
+      }
+      return null
+    }
+    if (!helpers.has(tag)) return null
+    const own = [...classesOf(n), ...classesOf(n, 'labelClassName')].filter((c) => OWN_TYPE.test(c) || OWN_MARGIN.test(c) || (OWN_COLOR_HELPER.test(tag) && !framed(n) && OWN_PADDING.test(c)))
+    const style = attributeOf(n, 'style')?.initializer
+    if (style && ts.isJsxExpression(style) && style.expression && ts.isObjectLiteralExpression(style.expression)) for (const p of style.expression.properties) if (p.name && OWN_STYLE_KEY.test(p.name.getText())) own.push(`style.${p.name.getText()}`)
+    return own.length ? { helper: tag, own } : null
+  }
+
   const judge = (n) => {
     const tag = tagOf(n)
     const styled = classesOf(n).find((c) => DOCUMENT_CLASS.test(c))
@@ -194,8 +229,14 @@ export function documentTextHits(sf, { layer, documentPage = false, excluded = (
     if (isElement(n)) {
       if (excluded(n.getStart(sf))) return
       const faded = fadesDocumentText(n)
-      const use = faded ?? judge(n)
-      if (use) {
+      const restyled = faded ? null : restylesDocumentText(n)
+      const use = faded ?? restyled?.helper ?? judge(n)
+      if (restyled) {
+        hits.push({
+          pos: n.getStart(sf), token: `<${[tagOf(n), ...restyled.own].join(' ')}>`, use,
+          note: CELL_HELPER.test(use) ? `<${use}> 裡的字體與粗細由文件樣式給:色票加 token 名用 <TokenCell>、整格是 token 名或值寫 <Td mono>、一格裡只有幾個字用 <code> / <strong>` : `<${use}> 的粗細、字體、字級、字色與上下距由文件樣式給:標籤要當小標寫 strong、token 名與值寫 mono,距離交給 <ExampleGroup> / <ExampleSection>;className 只放寬度、排版與區塊外框`,
+        })
+      } else if (use) {
         const shown = classesOf(n).filter((c) => (faded ? FAINT_COLOR.test(c) : HEADING_SIZE.test(c) || DOCUMENT_SIZE.test(c) || QUIET_COLOR.test(c) || LIST_STYLE.test(c) || DOCUMENT_CLASS.test(c) || OWN_SPACING.test(c) || (use === 'ExampleStack' && STACK_GAP.test(c))))
         hits.push({ pos: n.getStart(sf), token: `<${[tagOf(n), ...shown].join(' ')}>`, use, ...(faded && { note: `<${faded}> 的字色由文件樣式給,拿掉這個字色;要更淡的一句附註用 <ExampleCaption>` }) })
       }

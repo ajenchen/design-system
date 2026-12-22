@@ -62,7 +62,7 @@ fi
 
 ACTIVE_PROVIDER="${GOVERNANCE_PROVIDER:-${GOVERNANCE_SELF_PROVIDER:-}}"
 provider_contract_available() {
-  printf '%s' "$ACTIVE_PROVIDER" | grep -qE '^[a-z][a-z0-9-]*$' || return 1
+  grep -qE '^[a-z][a-z0-9-]*$' <<<"$ACTIVE_PROVIDER" || return 1
 
   # A product hook may trust adapter bytes only when they are byte-for-byte the provider record in
   # the immutable manifest beside this shipped hook. An arbitrary direct-hook environment cannot

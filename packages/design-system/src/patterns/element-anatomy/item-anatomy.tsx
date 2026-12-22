@@ -1084,7 +1084,7 @@ export interface ItemInlineActionButtonProps
    *
    * 預設 `group-hover/action:bg-neutral-hover group-active/action:bg-neutral-active`。
    * 提供後**完全取代** hover + active 雙態 className,但**不影響** rest 態(永遠 bg-transparent)
-   * 與 overlay-trigger 態(`group-data-[state=open]/action:bg-neutral-hover` — 維持 host hover bg)。
+   * 與浮層開著的那一態(維持 `bg-neutral-hover`;見下方 `overlayTrigger`)。
    *
    * Consumer 須**同時**包含 hover + active 兩態 selector,例:
    * `'group-hover/action:bg-[var(--my-hover)] group-active/action:bg-[var(--my-active)]'`
@@ -1093,13 +1093,11 @@ export interface ItemInlineActionButtonProps
    */
   hoverBgClassName?: string
   /**
-   * 標記本 button 是 **overlay trigger**(DropdownMenu / Popover / Tooltip 透過 `asChild` 包覆)。
+   * 只有 HoverCard 的觸發鈕要寫。DropdownMenu / Popover 的觸發鈕**不用寫**:它們會在這顆上寫 `aria-haspopup` + `aria-expanded`,
+   * 元件認這兩個屬性,浮層開著時自動維持滑過的樣子,讓人看得出浮層是哪一顆開的。
    *
-   * `true` 時:Radix overlay open 期間(`data-state="open"`)button 維持 host hover 樣式
-   * — 視覺鎖,讓 user 追溯 floating panel 來源。
-   *
-   * `false` 時(default):無 data-state=open 樣式 — 適用 in-place 互動如 `Collapsible.Trigger`
-   * (展開內容接在 trigger 下方,不需追溯)、drag handle、dismiss X 等。
+   * HoverCard 不寫 `aria-haspopup`,只寫 `data-state="open"`,跟就地展開的 `Collapsible.Trigger` 分不出來 → `true` = 這是浮層,認 `data-state`。
+   * Collapsible、拖曳把手、關閉 X 都不寫(展開的內容就接在下面,不必標出來源)。
    *
    * Canonical 詳 `inline-action.spec.md`「Overlay trigger canonical」段。
    *
@@ -1110,7 +1108,7 @@ export interface ItemInlineActionButtonProps
 
 /**
  * 框內小鈕(Inline Action)的底層按鈕 —— 公開(0.1.0-beta.168):宿主 slot 裡要接 Radix `asChild` 的那一顆用它
- *(選單 / 浮層觸發:`<DropdownMenuTrigger asChild><ItemInlineActionButton icon={ChevronDown} aria-label="…" overlayTrigger /></DropdownMenuTrigger>`)。
+ *(選單 / 浮層觸發:`<DropdownMenuTrigger asChild><ItemInlineActionButton icon={ChevronDown} aria-label="…" /></DropdownMenuTrigger>`;選單開著時自動維持滑過的樣子)。
  * 放在宿主 slot 裡(Input / NumberInput `endSlot`、TreeItem / SidebarMenuButton `inlineActionsSlot`)尺寸自動跟宿主(宿主給 RowSizeProvider),不傳 `size`;
  * 根是 `<button>`、沒有提示 —— 提示由使用端包,TooltipTrigger 放最內側(inline-action.spec.md「Escape hatch」規則;同 TreeView 補的 ⋯)。
  * 不接 asChild 的一般框內小鈕用宿主的宣告式 API(`endAction` / `inlineActions`)或 `ItemInlineAction`。
@@ -1148,9 +1146,11 @@ export const ItemInlineActionButton = React.forwardRef<
         // tokens/color/semantic.css:53 為 rule owner。
         // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」)
         disabled ? "text-fg-disabled" : "text-fg-muted hover:text-fg-secondary active:text-fg-secondary",
-        // Overlay trigger active state — 只在 consumer 顯式宣告 overlayTrigger=true 時生效
-        // (canonical 2026-05-05:Collapsible / drag / dismiss 等 in-place 互動 ≠ overlay,
-        // 不應 leak 視覺 lock。詳 inline-action.spec.md「Overlay trigger canonical」)
+        // 自己開的浮層開著 = 維持滑過的字色(inline-action.spec.md「Overlay trigger canonical」)。判準同 REVEAL_WHILE_POPUP_OPEN(本檔):
+        // 有 aria-haspopup 而且 aria-expanded="true";就地展開(Collapsible、樹與表格的展開箭頭)只寫 aria-expanded,不中。
+        // `:where()` 讓它不比滑過那一條重:呼叫端把字色釘住的(例 SidebarMenuAction 當前項旁那顆釘 foreground)照舊釘住
+        !disabled && "[&:where([aria-haspopup][aria-expanded=true])]:text-fg-secondary",
+        // HoverCard 不寫 aria-haspopup:呼叫端宣告 overlayTrigger 才認 data-state
         overlayTrigger && "data-[state=open]:text-fg-secondary",
         // 2026-09-07:刪掉本地 focus-visible:outline-2 + outline-ring —— 與全域
       // styles/base.css 全域 `:focus-visible` 逐字等價(同 2px、同 --ring、offset 也吃全域的 2px),
@@ -1177,7 +1177,8 @@ export const ItemInlineActionButton = React.forwardRef<
           "rounded-md",
           "bg-transparent",
           !disabled && (hoverBgClassName ?? "group-hover/action:bg-neutral-hover group-active/action:bg-neutral-active"),
-          // Overlay 開啟 = 維持 host hover bg(只在 overlayTrigger=true 時生效)
+          // 自己開的浮層開著 = 維持滑過的底色;判準與寫法同上面字色那兩條
+          !disabled && "group-[:where([aria-haspopup][aria-expanded=true])]/action:bg-neutral-hover",
           overlayTrigger && "group-data-[state=open]/action:bg-neutral-hover"
         )}
         style={{

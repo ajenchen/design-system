@@ -766,7 +766,7 @@ export const RowActionsKeyboardContract: Story = {
 // 「if you hover over any existing page in your sidebar, you'll see a `+` appear. Click that to add a page nested inside that page.」
 // https://www.notion.com/help/navigate-with-the-sidebar )。
 // 平常隱藏、滑過或鍵盤焦點在這一列時出現;鍵盤路線見 docs 說明,自動驗證在 test-only「列上的動作 — 鍵盤路線」。
-// 「更多操作」是選單觸發鈕:走 inlineActionsSlot(inline-action.spec.md「Escape hatch slot」;觸發鈕 = ItemInlineActionButton + overlayTrigger,
+// 「更多操作」是選單觸發鈕:走 inlineActionsSlot(inline-action.spec.md「Escape hatch slot」;觸發鈕 = ItemInlineActionButton,
 // 同 Breadcrumb 折疊 ⋯ / DataTable 欄位選單),圖示、尺寸、滑過底色與 inlineActions 那顆同一個 primitive。
 // folder = 這一列是資料夾(圖示);頁面加了子頁仍是頁面圖示,只多出展開箭頭
 interface DocNode { id: string; label: string; folder?: boolean; children?: DocNode[] }
@@ -796,12 +796,12 @@ function DocRowActions({ node, onDuplicate, onAddPage }: { node: DocNode; onDupl
   return (
     <>
       <DropdownMenu>
-        {/* TooltipTrigger 放最內側:放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open,overlayTrigger 的「選單開著維持底色」不出
+        {/* TooltipTrigger 放最內側:放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open
             (lib/toggle-under-tooltip.tsx 檔頭;scripts/gates/browser/context-menu-invariant.mjs Z2) */}
         <Tooltip>
           <DropdownMenuTrigger asChild>
             <TooltipTrigger asChild>
-              <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" overlayTrigger />
+              <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" />
             </TooltipTrigger>
           </DropdownMenuTrigger>
           <TooltipContent>更多操作</TooltipContent>
@@ -1011,6 +1011,89 @@ const INITIAL_TREE: DemoNode[] = [
   { id: 'settings', label: 'Settings', icon: Settings },
 ]
 
+/* 資料晚到(test-only):列由子元件自己讀資料後才畫出來,那一刻 TreeView 本身不會重畫。
+   樹要照樣留一站給 Tab:沒有選中 → 第一個可用列;有選中 → 選中的那一列;原本全部停用、後來開放 → 開放的那一列。 */
+const LATE_FOLDERS = [
+  { id: 'contracts', label: '採購合約' },
+  { id: 'invoices', label: '發票' },
+  { id: 'receipts', label: '驗收單' },
+]
+type LateStage = 'empty' | 'disabled' | 'ready'
+/** 列的狀態只活在這個子元件裡;`advance` 交給外面的按鈕 */
+function LateRows({ advance }: { advance: React.MutableRefObject<(stage: LateStage) => void> }) {
+  const [stage, setStage] = React.useState<LateStage>('empty')
+  advance.current = setStage
+  if (stage === 'empty') return null
+  return <>{LATE_FOLDERS.map((f) => <TreeItem key={f.id} id={f.id} icon={Folder} label={f.label} disabled={stage === 'disabled'} />)}</>
+}
+function LateTree({ label, selected }: { label: string; selected?: string }) {
+  const advance = React.useRef<(stage: LateStage) => void>(() => {})
+  return (
+    <section className="flex flex-col gap-2">
+      <div className="flex gap-2">
+        <Button variant="tertiary" size="sm" onClick={() => advance.current('disabled')}>{`載入${label}(唯讀)`}</Button>
+        <Button variant="tertiary" size="sm" onClick={() => advance.current('ready')}>{`載入${label}`}</Button>
+      </div>
+      <TreeView aria-label={label} selectionMode="single" defaultSelectedIds={selected ? [selected] : undefined}>
+        <LateRows advance={advance} />
+      </TreeView>
+    </section>
+  )
+}
+/** 一次選中很多列:停靠點要整棵樹重算,一輪只准算一次(每列各算一次時,2000 列全選慢三倍) */
+const BATCH_ROWS = Array.from({ length: 40 }, (_, index) => `批次文件 ${index + 1}`)
+function SelectAllTree() {
+  const [selected, setSelected] = React.useState<Set<string>>(new Set())
+  return (
+    <section className="flex flex-col gap-2">
+      <Button variant="tertiary" size="sm" onClick={() => setSelected(new Set(BATCH_ROWS))}>全選批次文件</Button>
+      <TreeView aria-label="批次文件" selectionMode="multiple" selectedIds={selected} onSelectedChange={setSelected}>
+        {BATCH_ROWS.map((name) => <TreeItem key={name} id={name} icon={Folder} label={name} />)}
+      </TreeView>
+    </section>
+  )
+}
+export const RowsArriveLate: Story = {
+  name: '資料晚到 — Tab 停靠點',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex w-[300px] flex-col gap-4">
+      <LateTree label="專案文件" />
+      <LateTree label="已選的文件" selected="invoices" />
+      <SelectAllTree />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const stops = (name: string) =>
+      Array.from(canvas.getByRole('treegrid', { name }).querySelectorAll<HTMLElement>('[tabindex="0"]')).map((el) => el.dataset.treeRow)
+    await expect(stops('專案文件'), '空的樹沒有東西可以停').toEqual([])
+
+    await userEvent.click(canvas.getByRole('button', { name: '載入專案文件' }))
+    await waitFor(() => expect(stops('專案文件'), '資料到了,第一列要能用 Tab 走進去').toEqual(['contracts']))
+    await userEvent.tab()
+    await expect(canvasElement.ownerDocument.activeElement).toHaveAttribute('data-tree-row', 'contracts')
+
+    await userEvent.click(canvas.getByRole('button', { name: '載入已選的文件(唯讀)' }))
+    await canvas.findAllByRole('row', { name: '發票' })
+    await expect(stops('已選的文件'), '全部停用時沒有一站').toEqual([])
+    await userEvent.click(canvas.getByRole('button', { name: '載入已選的文件' }))
+    await waitFor(() => expect(stops('已選的文件'), '開放之後落在選中的那一列').toEqual(['invoices']))
+    await userEvent.tab()
+    await expect(canvasElement.ownerDocument.activeElement).toHaveAttribute('data-tree-row', 'invoices')
+
+    // 量次數不量毫秒:掃整棵樹 = 對樹根叫一次 querySelectorAll
+    const batch = canvas.getByRole('treegrid', { name: '批次文件' })
+    const scan = batch.querySelectorAll.bind(batch)
+    let scans = 0
+    batch.querySelectorAll = ((selector: string) => { scans += 1; return scan(selector) }) as typeof batch.querySelectorAll
+    await userEvent.click(canvas.getByRole('button', { name: '全選批次文件' }))
+    await waitFor(() => expect(scan('[role="row"][aria-selected="true"]')).toHaveLength(BATCH_ROWS.length))
+    await expect(scans, '全選 40 列,掃整棵樹的次數跟列數無關').toBeLessThanOrEqual(3)
+    await expect(stops('批次文件')).toEqual([BATCH_ROWS[0]])
+  },
+}
+
 // 空資料夾:宣告 acceptsChildren 的列,鍵盤「移入」放得進去;沒宣告的葉節點照舊不行(tree-view.spec.md「Drag and Drop」)。指標那條路由 tree-view-move-menu-invariant.mjs 量。
 export const EmptyFolderAcceptsItems: Story = {
   name: '空資料夾可以收東西(回歸鎖)',
@@ -1134,7 +1217,7 @@ function WikiPageMenu({ page, onDuplicate, defaultOpen }: { page: WikiPage; onDu
       <Tooltip>
         <DropdownMenuTrigger asChild>
           <TooltipTrigger asChild>
-            <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" overlayTrigger />
+            <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" />
           </TooltipTrigger>
         </DropdownMenuTrigger>
         <TooltipContent>更多操作</TooltipContent>

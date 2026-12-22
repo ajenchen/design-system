@@ -13,6 +13,8 @@
 #   以前字串裡的 /*(例 accept="image/*")或 " // " 會被當成註解開頭,一路遮到後面某個 */,中間的程式整段漏判。
 #   單引號前一個字是英數字時(JSX 文字裡的 Don't)不當字串開頭。
 #   全庫只有這一份實作:_micro_geometry.sh 解析 JSX 結構前也呼叫這支(不另寫第二份正規式)。
+# governance_mask_css_comments < text(2026-12-22,BL-837):樣式檔用這一支 —— CSS 只有 /*…*/ 是註解,// 與反引號都是一般的字;
+#   當成 tsx 遮的話,`color: red; // var(…)` 後半行會看不到。字串(可用反斜線接到下一行)同樣先跳過再認註解。
 # 跟 check_consumer_code_quality.sh「先去註解再判結構、豁免標記對原文判」是同一套做法;這裡改成等長空白是為了行號不變。
 governance_mask_comments() {
   local drop_marker="${1:-}"
@@ -59,4 +61,7 @@ governance_mask_comments() {
     }
     print join("\n", @lines);
   '
+}
+governance_mask_css_comments() {
+  perl -0777 -pe 's#("(?:[^"\\\n]|\\.)*"|\x27(?:[^\x27\\\n]|\\.)*\x27)|/\*.*?\*/#defined $1 ? $1 : $& =~ s/[^\n]/ /gr#gse'
 }

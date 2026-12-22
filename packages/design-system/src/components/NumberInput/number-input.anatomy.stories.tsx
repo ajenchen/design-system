@@ -5,7 +5,7 @@ import { X } from 'lucide-react'
 import { NumberInput, type NumberInputProps } from './number-input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import type { FieldMode } from '@/design-system/components/Field/field-types'
-import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -229,7 +229,7 @@ const InspectorInner = () => {
               {[{ c: Z.pad, l: '左右內距' }, { c: Z.input, l: 'Input' }, ...(isEdit && hasEndAction ? [{ c: Z.gap, l: 'gap' }, { c: Z.action, l: 'endAction' }] : [])].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                  <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                  <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
             </SpecLabel>
@@ -261,7 +261,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">檢閱</SpecLabel>
+            <SpecLabel tone="foreground" strong>檢閱</SpecLabel>
           </div>
 
           {/* COLOR */}
@@ -352,9 +352,9 @@ export const ColorMatrix = {
                         />
                       </div>
                     </Td>
-                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.bg} size="sm" /><span className="font-mono">{c.bg}</span></span></Td>
-                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.text} size="sm" /><span className="font-mono">{c.text}</span></span></Td>
-                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.border} size="sm" /><span className="font-mono">{c.border}</span></span></Td>
+                    <Td><TokenCell token={c.bg} /></Td>
+                    <Td><TokenCell token={c.text} /></Td>
+                    <Td><TokenCell token={c.border} /></Td>
                   </tr>
                 )
               })}
@@ -385,9 +385,9 @@ export const ColorMatrix = {
                         <NumberInput mode={m} value={2490} prefix="$" aria-label={`價格（${m} 模式）`} />
                       </div>
                     </Td>
-                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.bg} size="sm" /><span className="font-mono">{c.bg}</span></span></Td>
-                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.text} size="sm" /><span className="font-mono">{c.text}</span></span></Td>
-                    <Td><span className="inline-flex items-center gap-1.5"><Swatch value={c.border} size="sm" /><span className="font-mono">{c.border}</span></span></Td>
+                    <Td><TokenCell token={c.bg} /></Td>
+                    <Td><TokenCell token={c.text} /></Td>
+                    <Td><TokenCell token={c.border} /></Td>
                   </tr>
                 )
               })}
@@ -402,18 +402,18 @@ export const ColorMatrix = {
             <tbody>
               <tr>
                 <Td mono>default</Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--fg-muted" size="sm" /><span className="font-mono">--fg-muted</span></span></Td>
-                <Td><span className="font-mono">transparent</span></Td>
+                <Td><TokenCell token="--fg-muted" /></Td>
+                <Td mono>transparent</Td>
               </tr>
               <tr>
                 <Td mono>hover</Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--fg-secondary" size="sm" /><span className="font-mono">--fg-secondary</span></span></Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--neutral-hover" size="sm" /><span className="font-mono">--neutral-hover</span></span></Td>
+                <Td><TokenCell token="--fg-secondary" /></Td>
+                <Td><TokenCell token="--neutral-hover" /></Td>
               </tr>
               <tr>
                 <Td mono>active</Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--fg-secondary" size="sm" /><span className="font-mono">--fg-secondary</span></span></Td>
-                <Td><span className="inline-flex items-center gap-1.5"><Swatch value="--neutral-active" size="sm" /><span className="font-mono">--neutral-active</span></span></Td>
+                <Td><TokenCell token="--fg-secondary" /></Td>
+                <Td><TokenCell token="--neutral-active" /></Td>
               </tr>
             </tbody>
           </DocTable>

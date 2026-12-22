@@ -18,7 +18,12 @@
 #   其中至少 15 個指的範例其實存在,舊訊息卻說「範例不存在 = 沒有讀過」—— 內容不實):
 #     F = 寫法認不出指到哪一個範例(不是範例檔路徑、缺 #<Export>、只寫檔名卻對到多個同名檔、r2 裡指規格)→ 只能說寫法不對
 #     M = 寫法認得出、但檔 / export / 規格段落在已安裝的套件裡找不到 → 才說「範例不存在」
+#   範例改過名、併掉或拿掉的舊名(套件的 ds-story-moves.json,CI 保證漏登記會紅)算找得到:
+#   是 DS 改了名字,產品沒有寫錯(2026-12-22,BL-837:0.1.0-beta.168 拿掉 136 個範例名,產品 9 個標記因此被擋)。
 #   回傳 70 = 找不到已安裝的 DS 套件(量不到,不是通過;呼叫端照 GOVERNANCE_INTEGRITY 處理)。
+# governance_story_baseline_blocking <1 = 這個檔必寫標記|0 = 不必> < bad_lines(上面那支的輸出)
+#   不必寫標記的檔,標記寫法認不出(F)不擋 —— 拿掉整行就會過,擋它沒有保護到任何東西(2026-12-22,BL-837:產品 24 個範例檔因此被擋)。
+#   寫法認得出、卻指到從來沒有的範例(M)不論必不必寫都擋:那是錯的引用。
 #
 # 產品端要求帶標記的高風險 primitive(composition-fidelity.md「機制三層」層 1「consumer wrap 高風險 primitive 必標」):兩支 hook 同一份名單。
 GOVERNANCE_STORY_BASELINE_HIGH_RISK='DataTable|Dialog|Sheet|Popover|DropdownMenu|Tooltip|HoverCard|LinkInput|RadioGroup|CircularProgress|AppShell|Sidebar'
@@ -69,6 +74,22 @@ bad = []
 EXAMPLE = re.compile(r"(\.stories\.tsx?|(^|/)_?[a-z-]*demo[a-z-]*\.tsx?|story-helpers\.tsx?)$|(^|/)stories-helpers/")
 
 
+moves = None
+
+
+def moved(rel, export):
+    """DS 自己改名、併掉或拿掉的範例:舊名在對照表裡就算找得到。只寫檔名的標記用檔名對。讀不到對照表 = 照舊判不存在。"""
+    global moves
+    if moves is None:
+        try:
+            with open(os.path.join(pkg, "ds-story-moves.json"), encoding="utf-8") as f:
+                moves = {old for table in json.load(f)["releases"].values() for old in table}
+        except (OSError, ValueError, KeyError, AttributeError):
+            moves = set()
+    want = re.sub(r"^src/", "", rel) + "#" + export
+    return want in moves or ("/" not in rel and any(old.endswith("/" + want) for old in moves))
+
+
 def locate(rel):
     """路徑照寫的找;只寫檔名(sidebar.stories.tsx)時在套件 src 裡找同名檔,剛好一個才算(多個 = 指不清楚)。"""
     for c in (os.path.join(pkg, rel), os.path.join(pkg, "src", rel)):
@@ -112,6 +133,8 @@ for m in re.finditer(r"@story-baseline:[ \t]*([^\s*\u300c(\uff08,\uff0c]+)(\u300
         bad.append("F\t%s → 認不出指到哪一個 DS 範例(不是範例檔的路徑)" % whole)
         continue
     found, count = locate(rel)
+    if not found and not count and export and moved(rel, export):
+        continue
     if not found:
         bad.append("F\t%s → 對到 %d 個同名檔,寫完整路徑" % (shown, count) if count > 1 else "M\t%s → 已安裝的 DS 套件裡沒有這個 story 檔" % shown)
         continue
@@ -122,7 +145,7 @@ for m in re.finditer(r"@story-baseline:[ \t]*([^\s*\u300c(\uff08,\uff0c]+)(\u300
     named = set(re.findall(r"^export\s+(?:const|function|let)\s+([A-Za-z_]\w*)", src, re.M))
     for block in re.findall(r"^export\s*\{([^}]*)\}", src, re.M):
         named.update(n.split(" as ")[-1].strip() for n in block.split(",") if n.strip())
-    if export not in named:
+    if export not in named and not moved(rel, export):
         bad.append("M\t%s → %s 沒有 export %s" % (ref, rel, export))
 seen = []
 for b in bad:
@@ -130,6 +153,10 @@ for b in bad:
         seen.append(b)
 sys.stdout.write("\n".join(seen))
 '
+}
+
+governance_story_baseline_blocking() {
+  if [ "${1:-1}" = "1" ]; then cat; else awk '!/^F\t/'; fi
 }
 
 # governance_story_baseline_report [spec-ok] < bad_lines(上面那支的輸出)

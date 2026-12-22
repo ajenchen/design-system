@@ -68,40 +68,44 @@ type Passed = { type: unknown; props?: unknown; key?: string | null }
 // What the caller handed over: elements and functions, in props, lists, short
 // config objects (items, columns) and inside other passed elements. A component
 // may clone or unwrap its children, so the nested ones are collected as well.
-function passed(value: unknown, out: Passed[], budget: { left: number }, depth = 0) {
-  if (!value || budget.left-- <= 0) return
-  if (typeof value === 'function') out.push({ type: value })
-  if (typeof value !== 'object') return
-  if ('$$typeof' in value) {
-    out.push('props' in value ? (value as unknown as Passed) : { type: value })
-    if ('props' in value) fields(value.props as object, out, budget, 0)
-    return
+// Read level by level: the children a component wraps come long before the rows
+// of a big table or the branches of a tree. Text and numbers can't hold markup
+// and don't count towards the limit.
+const limit = 20000
+function passed(props: object) {
+  const items: Passed[] = []
+  const queue: object[] = [props]
+  const seen = new Set<object>(queue)
+  let complete = true
+  const add = (value: unknown) => {
+    if (typeof value === 'function') items.push({ type: value })
+    if (!value || typeof value !== 'object') return
+    let next: unknown = value
+    if ('$$typeof' in value) {
+      items.push('props' in value ? (value as unknown as Passed) : { type: value })
+      next = (value as Partial<Passed>).props
+    } else if (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype) return
+    if (!next || typeof next !== 'object' || seen.has(next)) return
+    if (queue.length >= limit) {
+      complete = false
+      return
+    }
+    seen.add(next)
+    queue.push(next)
   }
-  // Too deep to follow. Report the list as incomplete instead of missing an element in it.
-  if (depth > 6) {
-    if (Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype) budget.left = 0
-    return
+  for (const at of queue) {
+    if (Array.isArray(at)) at.forEach(add)
+    else for (const [name, value] of Object.entries(at)) if (!(typeof value === 'function' && reports.test(name))) add(value)
   }
-  if (Array.isArray(value)) for (const item of value) passed(item, out, budget, depth + 1)
-  else if (Object.getPrototypeOf(value) === Object.prototype) fields(value, out, budget, depth + 1)
-}
-function fields(props: object, out: Passed[], budget: { left: number }, depth: number) {
-  for (const [name, value] of Object.entries(props))
-    if (!(typeof value === 'function' && reports.test(name))) passed(value, out, budget, depth)
+  return { items, complete }
 }
 
 // Props are immutable, so one walk per render serves every element below it.
-const received = new WeakMap<object, { items: Passed[]; complete: boolean }>()
+const received = new WeakMap<object, ReturnType<typeof passed>>()
 function given(props: Record<string, unknown> | null | undefined) {
   if (!props) return { items: [], complete: true }
   let list = received.get(props)
-  if (!list) {
-    const budget = { left: 20000 }
-    const items: Passed[] = []
-    fields(props, items, budget, 0)
-    list = { items, complete: budget.left > 0 }
-    received.set(props, list)
-  }
+  if (!list) received.set(props, (list = passed(props)))
   return list
 }
 
@@ -122,11 +126,13 @@ function cloned(item: Passed, fiber: Fiber) {
 function owns(component: Fiber, path: Fiber[]) {
   const now = given(component.memoizedProps)
   const before = given(component.alternate?.memoizedProps)
-  if (!now.complete || !before.complete) return false
   const items = [...now.items, ...before.items]
+  const inside = path.slice(1).some((fiber) => HOST.has(fiber.tag))
+  // With more data than can be read, only the parts inside stay unnamed. The
+  // component's own root is settled by what was read first.
+  if (inside && !(now.complete && before.complete)) return false
   // A component that got a function may be showing what it returned: a cell, a
   // tile, a panel. Below its root nothing can tell the two apart.
-  const inside = path.slice(1).some((fiber) => HOST.has(fiber.tag))
   if (inside && items.some((item) => typeof item.type === 'function' && !item.props)) return false
   return !path.some((fiber) =>
     items.some((item) =>
@@ -135,6 +141,24 @@ function owns(component: Fiber, path: Fiber[]) {
         : item.type === fiber.elementType,
     ),
   )
+}
+
+// A trigger only adds handlers and ids to the element it adopts. A Button
+// adopting a link also gives it a look: classes or styles that neither the
+// element nor the Button's own caller wrote.
+function looks(props: unknown): string[] {
+  const { className, style } = (props ?? {}) as { className?: unknown; style?: object }
+  return [...String(className ?? '').split(/\s+/), ...Object.entries(style ?? {}).map(String)].filter(Boolean)
+}
+function dresses(component: Fiber, path: Fiber[]) {
+  const versions = [component.memoizedProps, component.alternate?.memoizedProps]
+  for (const fiber of [...path].reverse()) {
+    const same = versions.flatMap((props) =>
+      given(props).items.filter((item) => item.props && cloned(item, fiber)).map((item) => [...looks(item.props), ...looks(props)]),
+    )
+    if (same.length) return !same.some((known) => looks(fiber.memoizedProps).every((one) => known.includes(one)))
+  }
+  return true
 }
 
 /**
@@ -155,6 +179,7 @@ function resolve(el: Element): Identity & { slot?: boolean } {
   let component: string | undefined
   let root = true
   let slot = false
+  let trigger: string | undefined
   for (let fiber = own.return; fiber; fiber = fiber.return) {
     if (HOST.has(fiber.tag)) root = false
     if (!root && component) break
@@ -164,14 +189,18 @@ function resolve(el: Element): Identity & { slot?: boolean } {
         if (!root) return { within: name }
         component = name
       } else if (root && !component && fiber.memoizedProps?.asChild) {
-        // A Button rendered as the caller's own link is still that Button.
-        component = name
-        slot = true
+        // A Button rendered as the caller's own link is still that Button. A
+        // trigger says nothing about the element. Prefer the component that wrote it.
+        if (dresses(fiber, path)) {
+          component = name
+          slot = true
+        } else trigger ??= name
       }
     }
     path.push(fiber)
   }
-  return component ? { component, slot } : {}
+  if (component) return { component, slot }
+  return trigger ? { component: trigger, slot: true } : {}
 }
 
 // An icon the caller handed to a control is worth placing: it sits in that

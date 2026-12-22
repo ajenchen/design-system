@@ -749,7 +749,7 @@ try {
     }
     // 執行面對照:hook 真的有把出處傳下去,否則上面全是空談
     const hookSource = readFileSync(resolve(ROOT, 'packages/design-system/ds-canonical/hooks/record_release_consent.sh'), 'utf8')
-    assert.match(hookSource, /consent --quote "\$PROMPT" --branch "\$BRANCH" --source hook-user-prompt/,
+    assert.match(hookSource, /printf '%s' "\$PROMPT" \| node "\$ORCH" consent --quote-stdin --branch "\$BRANCH" --source hook-user-prompt/,
       'hook 必須自報出處,否則它落地的收據會被降級成 agent 落地')
     const orchSource = readFileSync(resolve(ROOT, 'scripts/tools/release-orchestrator.mjs'), 'utf8')
     assert.match(orchSource, /source: options\.source/, 'CLI 必須把 --source 傳給 writeReleaseConsent')

@@ -55,7 +55,7 @@ export const Overview = {
               <div className="w-28 shrink-0">
                 <ProgressBar value={s === 'success' ? 100 : s === 'error' ? 60 : 45} status={s} aria-label={STATUS_TOKEN[s].desc} />
               </div>
-              <SpecLabel className="font-mono w-20">{s}</SpecLabel>
+              <SpecLabel mono className="w-20">{s}</SpecLabel>
               <SpecLabel>{STATUS_TOKEN[s].desc}</SpecLabel>
             </div>
           ))}
@@ -133,7 +133,7 @@ const InspectorInner = () => {
           <SpecLabel className="w-16 shrink-0">進度</SpecLabel>
           {/* 原生 range 換 DS Slider(稽核 E1 native-control:story 不用原生控件) */}
           <Slider min={0} max={100} value={[value]} onValueChange={([v]) => setValue(v ?? 0)} className="w-[240px] min-w-0" aria-label="調整進度值" />
-          <SpecLabel className="font-mono tabular-nums w-10">{value}%</SpecLabel>
+          <SpecLabel mono className="tabular-nums w-10">{value}%</SpecLabel>
         </div>
       </div>
 
@@ -157,7 +157,7 @@ const InspectorInner = () => {
         {/* Right: inspect panel */}
         <div className="w-[300px] max-w-full border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-medium">目前規格</SpecLabel>
+            <SpecLabel tone="foreground" strong>目前規格</SpecLabel>
           </div>
 
           <div className="px-4 py-1">
@@ -202,7 +202,6 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    // H3 / Desc 自己帶下方距離(anatomy-utils:標題 ↔ 說明 2px、標題區 → 內容 loose),外層不再加 gap(A-S1 同一段距離只由一層給)
     <ExampleSection title="元件檢閱器" description="拖動滑桿調整進度，再切換狀態，觀察填色寬度與顏色。">
       <InspectorInner />
     </ExampleSection>
@@ -217,7 +216,6 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      {/* H3 / Desc 自己帶下方距離,放在沒有 gap 的那一層(A-S1 同一段距離只由一層給) */}
       <ExampleSection title="Status × Token 對照" description="軌道顏色固定，成功和失敗時可在右側顯示同色圖示。">
       <DocTable align="middle">
           <thead>

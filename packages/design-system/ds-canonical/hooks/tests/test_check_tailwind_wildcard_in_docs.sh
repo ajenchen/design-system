@@ -206,6 +206,16 @@ expect_block "W3r. 同一支 .css 的宣告裡寫 var(--tab-height-*) → BLOCK(
 run_hook "Write" "$PROJ/packages/design-system/src/components/Tabs/tabs.css" \
   $'/* @tailwind-wildcard-allow: 文件範例 */\n.tab { height: var(--tab-height-*); }'
 expect_silent "W3e. .css 豁免標記寫在註解裡 → 對原文判,silent"
+# 註解記號在字串裡(BL-837):'../src/*.tsx' 的 /* 不是註解開頭;CSS 也沒有 // 註解
+run_hook "Write" "$PROJ/apps/web/src/app.css" \
+  $'@source \'../src/*.tsx\';\n.tab { height: var(--tab-height-*); }\n/* 說明 */'
+expect_block "W3s. 字串裡有註解記號、違規在後面 → BLOCK"
+run_hook "Write" "$PROJ/apps/web/src/app.css" \
+  $'@source \'../src/*.tsx\';\n/* 高度吃 var(--tab-height-*) */\n.tab { height: var(--tab-height-md); }'
+expect_silent "W3t. 字串裡有註解記號、後面真的註解裡才寫 → silent"
+run_hook "Write" "$PROJ/apps/web/src/app.css" \
+  $'.tab { color: red; // height: var(--tab-height-*);\n}'
+expect_block "W3u. .css 的 // 不是註解 → BLOCK"
 run_hook "Write" "$PROJ/packages/design-system/src/tokens/foo.ts" 'const note = "var(--field-height-*)"'
 expect_block "W4r. DS src 的 .ts(@source 會掃)→ BLOCK"
 run_hook "Write" "$PROJ/packages/design-system/ds-canonical/skills/demo/SKILL.md" '用 `var(--elevation-*)`'

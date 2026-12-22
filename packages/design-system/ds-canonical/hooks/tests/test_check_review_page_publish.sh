@@ -97,6 +97,7 @@ echo "== 放行"
 publish_content "$ORIG"; expect_pass "產生器原樣的頁"
 NOTED=$(printf '%s' "$ORIG" | sed 's#<!--ai-note:9.9.9/x--><p class="hint">[^<]*</p><!--/ai-note:9.9.9/x-->#<!--ai-note:9.9.9/x--><p>改前高 24、改後 28(量到 28 = 規則 md 28)</p><!--/ai-note:9.9.9/x-->#')
 publish_content "$NOTED"; expect_pass "只補 ai-note 說明"
+publish_content "$(printf '%s' "$ORIG" | sed 's#<p class="hint">[^<]*</p>#<p class="hint">請寫:改之前是什麼樣子</p>#')"; expect_block "說明還留著產生器的提示" "說明還沒填"
 run_hook mcp__claude-artifacts__publish_version "$(jq -n '{title: "行事曆月檢視原型", content: "<!DOCTYPE html><h1>月檢視 / 週檢視</h1>"}')"; expect_pass "不是檢視頁的頁(DS 詞「月檢視」不誤擋)"
 run_hook Bash '{"command":"echo 檢視頁"}'; expect_pass "別的工具"
 run_hook mcp__claude-artifacts__publish_files "$(jq -n --arg p "$PAGE" '{title: "161", files: [{as: "index.html", path: $p}]}')"; expect_pass "publish_files 指到產生器的頁"

@@ -35,7 +35,8 @@
 //
 // 用法:node ask-route.mjs --root <repo>            回覆從 stdin;印一行 JSON。0 通過 / 2 有問題 / 66 量不到 / 64 用法錯
 //       node ask-route.mjs --root <repo> --ssot     印讀到的集合與出處
-//       --user-text-env <變數名>(可省)= 本回合 user 原話(從該環境變數讀),只給「小標題在複述 user 的問題」那條判定用(BL-330)
+//       --user-text-stdin(可省)= 標準輸入是「回覆 NUL 本回合 user 原話」,原話只給「小標題在複述 user 的問題」那條判定用(BL-330)。
+//       不走環境變數或參數:單一字串上限 128 KiB,user 貼一大段(約 4 萬多個中文字)就起不了 node,整支結束前自檢跟著失效
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -671,7 +672,17 @@ if (invokedAsCli()) {
     process.stdout.write(`${JSON.stringify(view)}\n`)
     process.exit(0)
   }
-  const draft = readFileSync(0, 'utf8')
+  let draft = readFileSync(0, 'utf8')
+  let userText = ''
+  if (process.argv.includes('--user-text-stdin')) {
+    const cut = draft.indexOf('\0')
+    if (cut < 0) {
+      process.stdout.write(`${JSON.stringify({ ok: false, instrument: true, error: '標準輸入少了分隔回覆與 user 原話的 NUL' })}\n`)
+      process.exit(66)
+    }
+    userText = draft.slice(cut + 1)
+    draft = draft.slice(0, cut)
+  }
   if (process.argv.includes('--questions')) {
     let input
     try {
@@ -684,9 +695,6 @@ if (invokedAsCli()) {
     if (failure) console.error(failure)
     process.exit(failure ? 2 : 0)
   }
-  // --user-text-env <變數名>:本回合 user 原話(stop_self_audit.sh 從對話紀錄讀出、經環境變數交進來;不用檔案描述子,因為 Harness 守門擋 node 後面的 < 轉向),給小標題複述判定用;沒給 = 不放行任何小標題
-  const userEnv = argument('--user-text-env')
-  const userText = userEnv !== null ? (process.env[userEnv] ?? '') : ''
   const problems = draftProblems(draft, ssot, { userText })
   process.stdout.write(`${JSON.stringify({ ok: problems.length === 0, problems, ...view })}\n`)
   process.exit(problems.length === 0 ? 0 : 2)

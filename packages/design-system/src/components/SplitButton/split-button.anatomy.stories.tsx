@@ -138,7 +138,7 @@ export const Overview: Story = {
       <div className="grid grid-cols-2 gap-[var(--layout-space-loose)] sm:grid-cols-4">
         {KINDS.map(({ kind, label }) => (
           <div key={kind} className="flex flex-col gap-2">
-            <SpecLabel className="font-mono">{label}</SpecLabel>
+            <SpecLabel mono>{label}</SpecLabel>
             <KindCell kind={kind} />
           </div>
         ))}
