@@ -1980,6 +1980,29 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
         ['init-package-json 落在專案自己的相依', /npm audit init-package-json finding is not on the npm-bundled init-package-json node/, (v) => { v['init-package-json'].nodes = ['node_modules/init-package-json'] }],
       ]) assert.throws(() => consumerEvaluate(semverMutate((v) => { promzardShape(v); fn(v) }), mode, decided), pattern, `promzard ${why}(${mode})→ 照擋`)
     }
+    // 2026-12-22T20:29Z 真實形狀(CI run 51159616694):postcss-selector-parser GHSA-67xj-gfww-g738 打到 npm 11.21.3 內建的 7.1.6(只有這一則)
+    // 與 11.19.0 內建的 7.1.4(連同 GHSA-rj75 兩則)。兩種都過;每格只動一個條件照擋;拿掉這一列 = 設計系統照擋、使用端只提醒。
+    const selectorAdvisory = { source: 1254466, name: 'postcss-selector-parser', dependency: 'postcss-selector-parser', title: 'postcss-selector-parser: Quadratic complexity in selector parsing allows CPU exhaustion', url: 'https://github.com/advisories/GHSA-67xj-gfww-g738', severity: 'moderate', range: '>=7.0.0 <7.1.8' }
+    const selectorShape = (keepOlder) => (v) => {
+      const finding = v['postcss-selector-parser']
+      finding.via = [...(keepOlder ? finding.via : []), { ...selectorAdvisory }]
+      finding.range = '7.0.0 - 7.1.7'
+    }
+    const selectorRows = NPM_BUNDLED_TRIAGED_FINDINGS['postcss-selector-parser']
+    const beforeSelector = { ...decided, npmBundledFindings: { ...NPM_BUNDLED_TRIAGED_FINDINGS, 'postcss-selector-parser': { ...selectorRows, advisories: selectorRows.advisories.filter((row) => row.url !== selectorAdvisory.url) } } }
+    for (const keepOlder of [false, true]) {
+      const value = semverMutate(selectorShape(keepOlder))
+      for (const mode of ['fail', 'report']) {
+        assert.deepEqual(consumerEvaluate(value, mode, decided).untriagedRuntimeFindings ?? [], [], `選擇器解析的新一則逐則認列(${mode})→ 過、不提醒`)
+        for (const [why, pattern, fn] of [
+          ['範圍改了', /postcss-selector-parser finding has advisories that are not verified:drifted:/, (v) => { v['postcss-selector-parser'].via.at(-1).range = '>=7.0.0 <7.2.0' }],
+          ['嚴重度改了', /postcss-selector-parser finding has advisories that are not verified:drifted:/, (v) => { v['postcss-selector-parser'].via.at(-1).severity = 'high'; v['postcss-selector-parser'].severity = 'high' }],
+          ['落在專案自己的相依', /postcss-selector-parser finding is not on the npm-bundled postcss-selector-parser node/, (v) => { v['postcss-selector-parser'].nodes = ['node_modules/postcss-selector-parser'] }],
+        ]) assert.throws(() => consumerEvaluate(semverMutate((v) => { selectorShape(keepOlder)(v); fn(v) }), mode, decided), pattern, `選擇器解析的新一則 ${why}(${mode})→ 照擋`)
+      }
+      assert.throws(() => consumerEvaluate(value, 'fail', beforeSelector), /postcss-selector-parser finding has advisories that are not verified:not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-67xj-gfww-g738/, '拿掉這一列 = 2026-12-22 CI 停在安裝步驟的那一句')
+      assert.ok(consumerReleaseAdvisoryNotice(consumerEvaluate(value, 'report', beforeSelector)).join('\n').includes('GHSA-67xj-gfww-g738'), '拿掉這一列 → 使用端只提醒、指名這一則')
+    }
     // 沒認列它的版本(= 發版後才公布):同一份真實形狀 → 設計系統照擋;使用端放行並逐筆提醒三筆。中間層 init-package-json 自己沒有通報,
     // 原本判不到新的一則而照擋(2026-12-22 產品端用 beta.168 候選實跑 setup:all 被擋在這裡)。四個反例各動一個條件,照擋。
     const beforePromzard = { ...decided, npmBundledFindings: Object.fromEntries(Object.entries(NPM_BUNDLED_TRIAGED_FINDINGS).filter(([name]) => !['promzard', 'init-package-json'].includes(name))) }
