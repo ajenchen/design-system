@@ -116,7 +116,7 @@ function selftest() {
   // 11. ci.yml run 原文:註解行不算、npm run 遞移展開
   const said = scriptsMentioned('# node scripts/a.mjs\nnpm run foo\nnode scripts/b.mjs --check', { foo: 'node scripts/c.mjs && npm run bar', bar: 'bash scripts/d.sh' })
   check('註解行不算有人跑、npm run 遞移展開', !said.has('scripts/a.mjs') && ['scripts/b.mjs', 'scripts/c.mjs', 'scripts/d.sh'].every((p) => said.has(p)), [...said].join(','))
-  // 12. 寫入前 hook:帳本有 preToolStops 就照實寫「記了幾次、讀者由 readers 包接」,不寫「沒有帳」;鍵照帳本格式(不帶 .sh)對到 registry 的 hook:<名>.sh
+  // 12. 寫入前 hook:帳本有 preToolStops 就照實寫「記了幾次、去重讀數看防線健康、真擋 / 誤擋分不出」,不寫「沒有帳」;鍵照帳本格式(不帶 .sh)對到 registry 的 hook:<名>.sh
   const hookRow = rows.find((row) => row.kind === 'defense' && /^hook:.+\.sh$/.test(row.id) && env.preToolNames.has(row.id.slice(5)) && !env.hookMs?.has(row.id.slice(5)))
   const hookKey = hookRow.id.slice(5).replace(/\.sh$/, '')
   const ledgerFake = { merges: [
@@ -129,7 +129,7 @@ function selftest() {
   check('preToolStopsOf:這一版沒有任何一筆帶 preToolStops → null(量不到,不是空表)', preToolStopsOf({ merges: [{ id: 'x', version: 'v-now', packages: [{}] }] }, 'v-now') === null, 'not null')
   const read12 = readingsOf(hookRow, { ...env, preToolStops: pts })
   const said12 = ['cost', 'catches', 'falseBlocks'].map((f) => read12[f]?.unmeasured ?? '')
-  check('hook 有擋下帳 → 三個理由都寫記了擋下 3 次、讀者由 readers 包接,不寫「沒有帳」', said12.every((r) => r.includes('記了擋下 3 次') && r.includes('readers 包') && !/沒有真擋的帳|沒有這一種的帳/.test(r)), said12.join(' | '))
+  check('hook 有擋下帳 → 三個理由都寫記了擋下 3 次、分不出該不該擋,不寫「沒有帳」', said12.every((r) => r.includes('記了擋下 3 次') && r.includes('分不出那一次該不該擋') && !/沒有真擋的帳|沒有這一種的帳/.test(r)), said12.join(' | '))
   const read12b = readingsOf(hookRow, { ...env, preToolStops: new Map() })
   check('hook 這一版沒被記到 → 理由寫「沒觀察到擋下 ≠ 量到 0」', ['catches', 'falseBlocks'].every((f) => read12b[f]?.unmeasured?.includes(`preToolStops 沒有 ${hookKey}`) && read12b[f].unmeasured.includes('≠ 量到 0')), JSON.stringify(read12b.catches))
   const read12c = readingsOf(hookRow, { ...env, preToolStops: null })

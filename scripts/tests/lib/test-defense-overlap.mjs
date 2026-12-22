@@ -67,6 +67,7 @@ function readHealth(m, history, options = {}) {
     repository: REPO, ciWorkflowFile: 'ci.yml', workflowRunFiles: [], githubBatch: fakeGitHub(history, options),
     monitors: files.length ? Object.fromEntries(files.map((file) => [file, { file, verdict: 'green', kind: 'ok', nonGreenStreak: 0, ...(options.standIns ? { standIn: true } : {}) }])) : null,
     git: () => ({ ok: false, stdout: '' }), readBacklog: () => null, deepAuditLastAt: () => null,
+    readVerdicts: () => ({ schemaVersion: 1, verdicts: [] }), // 不讀真的判定紀錄:夾具用真的步驟名,判過「留」的會被拿掉
     readMergeLedger: () => null, readFrozenList: () => null, readFailureRegistry: () => null, readImplementsDebt: () => null,
     readRepoText: () => null, readFailureClasses: () => ({ error: '這裡不讀' }), readRepositoryIa: () => ({ error: '這裡不讀' }),
     readWorkflowDoc: (file) => (file === 'ci.yml' ? realDoc : NIGHTLY_DOC), measureStepOverlap: (args) => m.measureOverlap({ ...args, ...options.measure }),

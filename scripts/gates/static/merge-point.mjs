@@ -764,6 +764,30 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
     newCoverageText = newCoverageText.split(`"ref":${JSON.stringify(swap.from)}`).join(`"ref":${JSON.stringify(swap.to)}`).split(`"ref": ${JSON.stringify(swap.from)}`).join(`"ref": ${JSON.stringify(swap.to)}`)
     if (!isDeepStrictEqual(JSON.parse(newCoverageText), table)) problems.push(`${where}:就地換字後解析結果跟預期不同(排版不是一列一個手段?)`)
   }
+  // 缺口表裡過時的說明換句(coverageTextReplace;BL-518):只准動一個缺口的 plain、或一個組成的手段說明(means[].what),
+  // from 在那一處恰好出現一次;引文、出處、判定都不准經這裡改
+  if (newCoverageText) for (const d of drafts) for (const [i, swap] of (d.raw.coverageTextReplace ?? []).entries()) {
+    const where = `${d.pkg} coverageTextReplace[${i}](${swap?.in})`
+    const table = JSON.parse(newCoverageText)
+    const gap = (table.gaps ?? []).find((row) => row.id === swap?.in)
+    const means = gap ? [] : table.blocks.flatMap((block) => block.components ?? []).filter((component) => component.id === swap?.in).flatMap((component) => component.means ?? [])
+    if (!gap && !means.length) { problems.push(`${where}:正本沒有這個缺口 id 或組成 id`); continue }
+    const slots = gap ? [[gap, 'plain']] : means.map((mean) => [mean, 'what'])
+    const hits = slots.filter(([row, field]) => String(row[field] ?? '').split(swap.from).length === 2)
+    if (hits.length !== 1) {
+      if (!hits.length && slots.some(([row, field]) => String(row[field] ?? '').includes(swap.to))) logs.push(`${where}:已套過`)
+      else problems.push(`${where}:from「${swap.from.slice(0, 40)}」在這一處不是恰好出現一次 —— 先讀正本再寫草稿`)
+      continue
+    }
+    const [[row, field]] = hits
+    const old = row[field]
+    row[field] = old.replace(swap.from, () => swap.to)
+    const [oldText, newText] = [JSON.stringify(old), JSON.stringify(row[field])]
+    if (newCoverageText.split(oldText).length !== 2) { problems.push(`${where}:這一段在正本檔案裡不是恰好一處,不動`); continue }
+    newCoverageText = newCoverageText.replace(oldText, () => newText)
+    if (!isDeepStrictEqual(JSON.parse(newCoverageText), table)) problems.push(`${where}:就地換字後解析結果跟預期不同`)
+    else logs.push(`${where}:換了 1 句`)
+  }
   // 目標句整列取代(goalRowReplace)與塊引文整組取代(blockQuotesReplace)(0.1.0-beta.167 quotes 包):目標句的出處 / 也出自要指到
   // 這份草稿才登記的原話(sourceAdd 的 BL-xxx source[n])時,分支上的 goal-coverage.json 還指不到它(指了 backlog.mjs 就紅),只能跟原話
   // 同一次合回套。只准取代既有的列 / 塊;取代後由下面同一套 goalCoverageProblems 判(逐字、塊接、原話判了 G 就要列在那一列)。
@@ -4079,6 +4103,11 @@ async function selftest() {
     expect(has(run(withAlign({ meansRefReplace: [{ from: 'nope.md:1', to: 'nope.md:1 「x」' }] })), '不是任何手段的 ref') && has(run(withAlign({ meansRefReplace: [{ from: firstMean.ref, to: `other/${meanPath} 「x」` }] })), '同一個檔'), 'meansRefReplace:from 不存在 → 紅;to 換了檔 → 紅')
     const nested = run(withAlign({ meansRefReplace: [{ from: firstMean.ref, to: `${firstMean.ref} 「句子裡有「巢狀」引號」` }] }))
     expect(nested.coverageText.includes('句子裡有「巢狀」引號') && !nested.problems.some((p) => p.includes('meansRefReplace')) && has(run(withAlign({ meansRefReplace: [{ from: firstMean.ref, to: `${meanPath}.bak 「x」` }] })), '同一個檔'), 'meansRefReplace:句子裡有巢狀「」照收(同 parseAnchoredRef);檔名只是前綴相同 → 紅')
+    // 缺口表過時說明換句(coverageTextReplace;BL-518)
+    const textGap = coverageNow.gaps[0], textFrom = textGap.plain.slice(0, 12)
+    const tr = run(withAlign({ coverageTextReplace: [{ in: textGap.id, from: textFrom, to: '夾具:換過的說明' }] }))
+    expect(JSON.parse(tr.coverageText).gaps[0].plain === `夾具:換過的說明${textGap.plain.slice(12)}` && !has(tr, 'coverageTextReplace'), 'coverageTextReplace:只換那一個缺口的那一句')
+    expect(has(run(withAlign({ coverageTextReplace: [{ in: textGap.id, from: '這句不在缺口說明裡', to: '夾具:換過的說明' }] })), '不是恰好出現一次') && has(run(withAlign({ coverageTextReplace: [{ in: 'G-99999', from: textFrom, to: '夾具:換過的說明' }] })), '正本沒有這個缺口'), 'coverageTextReplace:from 找不到、或 id 不存在 → 紅')
     // 拿掉頂層已退場欄位(coverageFieldRemove;0.1.0-beta.168 BL-753 ①):正本合回前後都要能跑 —— 正本沒有那一欄時先塞回一行再判
     {
       const lines = inputs.coverageText.split('\n')
