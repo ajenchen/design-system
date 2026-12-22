@@ -54227,11 +54227,11 @@
         "firstReadback": "failure",
         "rounds": null,
         "roundsRead": {
-          "state": "pending",
+          "state": "unmeasured",
           "rounds": null,
           "green": false,
           "runs": [],
-          "reason": "run 51069486243 還沒跑完",
+          "reason": "範圍裡的 commit 沒有一輪 ci.yml(同一種觸發)",
           "shas": [
             "4d4b015a0f80bd2d7dd8c217abba77183c713a2d"
           ],
@@ -54240,6 +54240,334 @@
         "firstFailures": {
           "state": "unmeasured",
           "reason": "run 51069486243 第 1 次跑的 job 清單:79 個 job 還沒跑完"
+        }
+      }
+    },
+    {
+      "id": "168-mp-next13",
+      "at": "2026-12-22T14:02:11.378Z",
+      "version": "0.1.0-beta.168",
+      "head": "f650da80cccf39c3740e56717e61b3a592071859",
+      "covers": [
+        "cceaeaa7f2387c6fe88e6aeed9fdae87d3bfdb6c",
+        "97f252097c47e3b1dcc20ba838b082cbdb6ee4a7",
+        "fb9be8024ba3c6b51679e23e9ad9b353f0fddda0",
+        "36d07f764c17c8bed03d8848144c123a2aa1d95b",
+        "c8a879f0fe5e0053d16e71969a67a6f312c78530",
+        "3b098c0b018c7884e6d1fd8c4d32a30aa389a3f5",
+        "8dceff932a527499b9de99fbe158be177b7a2b3b",
+        "9b31946668271c426eacbd32dbdc7141b4f53a1a"
+      ],
+      "packages": [
+        {
+          "name": "decided",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "使用者逐張看圖定案;規格核對併在下一包的清理裡"
+        },
+        {
+          "name": "audit5",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "核對還沒派到這一包"
+        },
+        {
+          "name": "focus-ring",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 2
+        },
+        {
+          "name": "anatomy-type",
+          "agents": [
+            "a4ed5d2940bb9df23"
+          ],
+          "tokens": {
+            "input": 1312,
+            "output": 758235,
+            "cacheRead": 171779421,
+            "cacheWrite": 7494820,
+            "total": 180033788,
+            "fresh": 8254367
+          },
+          "wallMinutes": 340.46,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 8254367,
+              "total": 180033788,
+              "models": []
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0,
+              "models": []
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 0,
+            "readOnly": 8254367
+          },
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "budget": {
+            "agents": 2,
+            "tokens": 4000000,
+            "metric": "fresh",
+            "wallMinutes": 360,
+            "governanceSharePercent": 45,
+            "from": "draft"
+          },
+          "over": [
+            "tokens"
+          ],
+          "unmeasured": [],
+          "requiredFixes": 2
+        },
+        {
+          "name": "browser-red",
+          "agents": [
+            "a7d0d9f7ea4afe8f5"
+          ],
+          "tokens": {
+            "input": 1566,
+            "output": 730839,
+            "cacheRead": 195148457,
+            "cacheWrite": 8132543,
+            "total": 204013405,
+            "fresh": 8864948
+          },
+          "wallMinutes": 613.66,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 8864948,
+              "total": 204013405,
+              "models": []
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0,
+              "models": []
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 0,
+            "readOnly": 8864948
+          },
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 900000,
+            "metric": "fresh",
+            "wallMinutes": 240,
+            "governanceSharePercent": 85,
+            "from": "draft"
+          },
+          "over": [
+            "tokens",
+            "wall"
+          ],
+          "unmeasured": [],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "同一支量具的對照組修正;沒有另派核對"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 4293,
+          "output": 1927925,
+          "cacheRead": 575452517,
+          "cacheWrite": 13944951,
+          "total": 591329686,
+          "fresh": 15877169
+        },
+        "since": null,
+        "until": null,
+        "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+        "models": [],
+        "stops": {},
+        "preToolStops": {}
+      },
+      "coordinatorAgents": [
+        "a38c21ab06e1db24c",
+        "a7cfd153569c4af51",
+        "ab414f869bf80ce42"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 10160,
+        "toolCalls": 15057,
+        "contextTokens": 2714405801,
+        "over300kTokens": 118351578,
+        "subagentContextTokens": 2125004040,
+        "fixedLoad": {
+          "at": "2026-12-22T14:00:04.450Z",
+          "files": [
+            "~/design-system/CLAUDE.md",
+            "~/design-system/AGENTS.md",
+            "~/design-system/.claude/rules/meta-patterns.md",
+            "~/design-system/.claude/rules/work-process.md",
+            "~/workspace/CLAUDE.md",
+            "~/workspace/AGENTS.md"
+          ],
+          "instructionsChars": 68288,
+          "instructionsCjk": 13604,
+          "skillListingChars": 28275,
+          "skillListingCjk": 1023,
+          "estTokens": 59143
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": {
+          "calls": 240,
+          "p50Ms": 12,
+          "p90Ms": 26,
+          "byEvent": {
+            "SessionStart": {
+              "calls": 240,
+              "p50Ms": 12,
+              "p90Ms": 26
+            }
+          }
+        }
+      },
+      "ciCost": {
+        "after": null,
+        "before": {
+          "basis": "previous-merge-point",
+          "runIds": [
+            "51036597044"
+          ],
+          "wallMinutes": 35.82,
+          "machineMinutes": 1060.68,
+          "jobs": {
+            "build-browser-artifact": 1.58,
+            "container-closed-git": 1.8,
+            "governance-control-plane": 7.22,
+            "hooks-ci-replay": 19.17,
+            "hooks-linux": 12.82,
+            "pack-release-candidate": 3.6,
+            "verify-authority-candidate": 1.2,
+            "verify-browser-a11y": 21.1,
+            "verify-browser-agent": 20.95,
+            "verify-browser-calendar-month": 45.65,
+            "verify-browser-control-groups": 22.35,
+            "verify-browser-cursor": 10.7,
+            "verify-browser-datatable": 22.68,
+            "verify-browser-datatable-baseline": 59.22,
+            "verify-browser-datatable-dpr2": 7.17,
+            "verify-browser-datatable-handles": 24.87,
+            "verify-browser-datatable-perception": 8.78,
+            "verify-browser-datatable-pinned": 13.08,
+            "verify-browser-datepicker-range-underline": 17.02,
+            "verify-browser-doc-headings": 34.38,
+            "verify-browser-escape-focus-control": 203.12,
+            "verify-browser-field-dialog-steps": 22.85,
+            "verify-browser-field-edges": 13.88,
+            "verify-browser-film": 14.23,
+            "verify-browser-focus-inputs": 34.17,
+            "verify-browser-footer-gutter": 9.45,
+            "verify-browser-horizontal-overflow": 5.63,
+            "verify-browser-interaction": 21.25,
+            "verify-browser-layout": 3.33,
+            "verify-browser-layout-edges": 46.53,
+            "verify-browser-nested-dismiss": 82.23,
+            "verify-browser-overlay": 22.32,
+            "verify-browser-overlay-rows": 16.9,
+            "verify-browser-overlay-rows-control": 8.03,
+            "verify-browser-range-latest": 21.82,
+            "verify-browser-searchable-fields": 40.67,
+            "verify-browser-searchable-menu-focus": 15.12,
+            "verify-browser-select-all": 14.93,
+            "verify-browser-sidebar-keyboard": 13.68,
+            "verify-browser-sweeps": 25.27,
+            "verify-browser-tree-navigation": 13.95,
+            "verify-fresh-consumer": 13.05,
+            "verify-nightly-harness-for-changes": 36.75,
+            "verify-static": 4.42
+          },
+          "from": "168-mp-next11"
+        },
+        "delta": null,
+        "local": null,
+        "unmeasured": [
+          "合回後(run 51074009080):run 51074009080 還沒跑完(queued)—— 跑完才有每個 job 的起訖時間",
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "51074009080",
+        "firstReadback": "failure",
+        "rounds": null,
+        "roundsRead": {
+          "state": "pending",
+          "rounds": null,
+          "green": false,
+          "runs": [],
+          "reason": "run 51074009080 還沒跑完",
+          "shas": [
+            "f650da80cccf39c3740e56717e61b3a592071859",
+            "068f9db4485e8018934c43387497e97303876af3"
+          ],
+          "closed": false
+        },
+        "firstFailures": {
+          "state": "unmeasured",
+          "reason": "run 51074009080 第 1 次跑的 job 清單:83 個 job 還沒跑完"
         }
       }
     }
@@ -57179,7 +57507,7 @@
             "overreach": null,
             "reason": "沒有規格核對報告(manifest noReport:協調者的登記,由下一輪核對者一起看)"
           },
-          "at": "2026-12-22T13:37:53.508Z"
+          "at": "2026-12-22T14:02:16.287Z"
         },
         {
           "pkg": "coordtk",
