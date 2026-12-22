@@ -16,6 +16,9 @@
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 5:橫排 Input Gap(固定不隨 density) 「橫排並列的 input fields **固定 gap,不走 layout-space token**」
+# @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 5:橫排 Input Gap(固定不隨 density) 「帶間距的那一層用 `<fieldset>`,或寫 `role="group"` 並給 `aria-label`;裡面直接放輸入元件或 `Field` 都可以。」
+# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#搜尋框 / 標題(列裡可壓縮的項目;搜尋框 2026-09-16、標題 2026-12-04、會縮不撐開的下拉 2026-12-05 BL-183) 「**例外:只開搜尋對話框、不在原地打字的搜尋框是按鈕**」
+# @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region in overlay body 「當 overlay body(Dialog / Sheet / Popover)**內容是一個 unbounded list**」
 # @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「**核心**:layout-space token(density-scaling)只管 **macro 結構間距**;**不是所有 px 都該 token 化**」
 # @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「`.css` 用同一份判定:同一塊宣告的 `display` / `align-items` / `gap` 先換成同義的 class 再判,同一個值不會在 `.tsx` 放行、在 `.css` 擋下。」
 # @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Main slot 「**完全遵循 `layoutSpace.spec.md` 既有 6 條規則 + 親疏 3 級**」

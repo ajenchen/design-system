@@ -658,7 +658,7 @@ Scan consumer 自建的視覺邊界容器(非 chrome primitive 消費)是否有 
 - file:line
 - container 類型(div/section/etc)
 - 視覺邊界類(bg / border / shadow)
-- 建議 padding token(chrome → `--layout-space-loose/tight`;其他 → `px-3` 等)
+- 建議 padding token(`--layout-space-loose` 或 `--layout-space-tight`,照 `tokens/layoutSpace/layoutSpace.spec.md` 規則 1 選;不建議 `px-3` 這類寫死的值)
 
 Report format:
 ```

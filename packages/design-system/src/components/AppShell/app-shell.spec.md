@@ -83,7 +83,7 @@ Sub-component:`<AppShellAside title={...} contentType={...} widthRange={{ min, i
 Public compound API hook,讓 consumer 自拼 custom aside / 自管 modal layout(對齊 MUI `useFormControl` / Mantine `useAppShellContext` 慣例)([來源](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/packages/@mantine/core/src/components/AppShell/index.ts#L36)、[來源](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/docs/data/material/components/text-fields/text-fields.md#L192-L200))。
 
 ```tsx
-import { useAppShell } from '@/design-system/components/AppShell/app-shell'
+import { useAppShell } from '@qijenchen/design-system'
 
 function CustomAside() {
   const { asideOpen, setAsideOpen, requestAside, display } = useAppShell()
@@ -95,7 +95,10 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
   if (!coexistence.portalContainer) return null // 定位框第一次 commit 前是 null
   return (
     <Dialog open={open} onOpenChange={onOpenChange} persistentElements={coexistence.persistentElements}>
-      <DialogContent portalContainer={coexistence.portalContainer} maskContainer={coexistence.maskContainer}>…</DialogContent>
+      <DialogContent portalContainer={coexistence.portalContainer} maskContainer={coexistence.maskContainer}>
+        <DialogHeader><DialogTitle>任務詳情</DialogTitle></DialogHeader>
+        <DialogBody>…</DialogBody>
+      </DialogContent>
     </Dialog>
   )
 }

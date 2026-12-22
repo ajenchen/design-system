@@ -85,7 +85,7 @@ Tailwind v4 的 vite plugin 預設也掃 `.md` / `.spec.md` 等文件;文件裡�
 
 | 類別 | 允許 utility | 備註 |
 |------|-------------|------|
-| **Layout / Flex / Grid** | `flex`, `grid`, `items-*`, `justify-*`, `gap-*`, `p-*`, `m-*`, `w-*`, `h-*`, `min-*`, `max-*` 等 Tailwind 預設 | spacing scale `p-4` / `gap-2` 等都 OK |
+| **Layout / Flex / Grid** | `flex`, `grid`, `items-*`, `justify-*`, `gap-*`, `p-*`, `m-*`, `w-*`, `h-*`, `min-*`, `max-*` 等 Tailwind 預設 | 內距、外距、間距的刻度(`p-4` / `gap-2` 等)只限 DS 元件內部的固定尺寸;產品畫面的版面間距用 `--layout-space-tight` / `--layout-space-loose`(`packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md`)|
 | **Display / Position** | `block`, `hidden`, `absolute`, `relative`, `z-*` | |
 | **我們 DS 自訂 token utility** | `bg-surface-raised`, `text-foreground`, `text-fg-secondary`, `text-fg-muted`, `border-border`, `border-divider`, `text-body`, `text-caption`, `h-field-*`, `rounded-md` 等 | 所有 semantic token 對應的 utility |
 | **CSS variable 任意值** | `shadow-[var(--elevation-200)]`, `h-[var(--field-height-md)]` 等 | **必須 `var()` 包覆**,不能 `[--foo]` shorthand |

@@ -47,15 +47,15 @@
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:95",
           "means": [{"what": "沒宣告規則出處的檢查直接紅,沒有名單可以進", "ref": "scripts/gates/static/gate-reachability-invariant.mjs:1067 「const gatesWithoutImplements = [] // 住 scripts/gates/ 或名字像閘、會判對錯卻沒宣告」"}],
           "gaps": ["G-20"],
-          "measure": [{"what": "還沒宣告的支數", "cmd": "git show v0.1.0-beta.162:scripts/data/gate-reachability-baseline.json | jq '.gatesWithoutImplements | length'", "value": 110, "at": "264c0718"}, {"what": "還沒宣告的支數", "cmd": "git show v0.1.0-beta.167:scripts/data/gate-reachability-baseline.json | jq '.gatesWithoutImplements | length'", "value": 103, "at": "2cdac9d0"}, {"what": "還沒宣告的支數", "cmd": "git show v0.1.0-beta.167:scripts/data/gate-reachability-baseline.json | jq '.gatesWithoutImplements | length'", "value": 103, "at": "921df5f5"}, {"what": "還沒宣告的支數(0.1.0-beta.168 起沒有名單,直接讀檢查印的數)", "cmd": "node scripts/gates/static/gate-reachability-invariant.mjs | grep -o '閘沒有宣告 [0-9]* 支'", "value": 0, "at": "64547fe4"}]
+          "measure": [{"what":"還沒宣告的支數(閘印的那一行)","cmd":"node scripts/gates/static/gate-reachability-invariant.mjs | grep -o '閘沒有宣告 [0-9]* 支' | head -1 | grep -o '[0-9]*'","value":0,"at":"c9358e24d"}]
         },
         {
           "id": "ssot-copied",
           "plain": "程式抄了規則的值",
           "quote": "抄了規則的值、還沒讀正本的程式",
           "from": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170",
-          "means": [{"what": "抄了值的程式列進只准縮、有到期日的欠債名單", "ref": "scripts/gates/static/gate-reachability-invariant.mjs:1349 「copiedValues: previousBaseline.copiedValues ?? [],」"}],
-          "measure": [{"what": "還沒改讀正本的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').copiedValues.length)\"", "value": 67, "at": "264c0718"}, {"what": "還沒改讀正本的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').copiedValues.length)\"", "value": 67, "at": "2cdac9d0"}, {"what": "還沒改讀正本的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').copiedValues.length)\"", "value": 67, "at": "921df5f5"}]
+          "means": [{"what":"抄了規則值的常數綁住規則那一句,那一句沒有這個值就紅","ref":"packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:171 「那個常數的值必須以獨立數字出現在引文裡」"}],
+          "measure": [{"what":"寫不出出處的門檻筆數(只准縮的名單)","cmd":"node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').unsourcedThresholds.length)\"","value":114,"at":"c9358e24d"}]
         },
         { "id": "ssot-best", "plain": "每一塊的做法對照業界最佳實務", "quote": "前者是每一塊做法的要求(有沒有對照業界)", "from": "governance/planning/2026-12-08-goal-coverage-plan.md:43", "gaps": ["G-19"] }
       ]

@@ -746,6 +746,193 @@ run_hook "Write" "$APP_TSX" "content" \
   </div>
 );'
 expect_block "X3g. 前綴格旁邊是一整塊卡片 → BLOCK"
+# ── 規格的正例餵進來不該被擋(2026-12-22):輸入元件並排、Popover 裡的清單、只開對話框的搜尋框 ──
+# D. 欄位並排直接放 DS 輸入元件(field_control_elements;名單由 token-twin-invariant 對 field-controls.spec.md)
+for control in Input NumberInput DatePicker DatePicker.Range Select Combobox LinkInput TimePicker Textarea PeoplePicker; do
+  run_hook "Write" "$APP_TSX" "content" "const Period = () => (
+  <div role=\"group\" aria-label=\"時段\" className=\"flex gap-2\">
+    <$control aria-label=\"開始\" />
+    <$control aria-label=\"結束\" />
+  </div>
+);"
+  expect_silent "N1. 群組裡兩個 $control 並排 gap-2 → silent"
+done
+run_hook "Write" "$APP_TSX" "content" \
+  'const P = () => (
+  <fieldset className="flex gap-4">
+    <TimePicker aria-label="開始" />
+    <TimePicker aria-label="結束" />
+  </fieldset>
+);'
+expect_silent "N2. fieldset 裡兩個 TimePicker gap-4 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const P = () => (
+  <div className="flex gap-2">
+    <Input aria-label="開始" />
+    <Input aria-label="結束" />
+  </div>
+);'
+expect_block "NX1. 兩個 Input 沒有群組語意 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const P = () => (
+  <div role="group" className="flex gap-2">
+    <Input aria-label="搜尋" />
+    <Button>匯出</Button>
+  </div>
+);'
+expect_block "NX2. 群組裡一個 Input 配按鈕 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const P = () => (
+  <div role="group" className="flex gap-2">
+    <Slider aria-label="音量" />
+    <Slider aria-label="亮度" />
+  </div>
+);'
+expect_block "NX3. 群組裡兩個 Slider(不是輸入框) → BLOCK"
+# B. Popover 主體跟 Dialog / Sheet 同一條
+run_hook "Write" "$APP_TSX" "content" \
+  'const M = () => (
+  <PopoverBody className="!px-0">
+    <div data-layout-region="unbounded" className="py-2">{members.map((m) => <MemberRow key={m.id} member={m} />)}</div>
+  </PopoverBody>
+);'
+expect_silent "N3. PopoverBody 裡標了 unbounded 的清單 py-2 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const M = () => (
+  <PopoverBody className="!px-0">
+    <div className="py-2">{members.map((m) => <MemberRow key={m.id} member={m} />)}</div>
+  </PopoverBody>
+);'
+expect_block "NX4. PopoverBody 裡沒標清單的 py-2 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const M = () => (
+  <PopoverBody>
+    <div className="flex items-center gap-3">
+      <ItemAvatar mode="block" alt="小林" />
+      <ItemContent mode="scanning" label="小林" description="北區" />
+    </div>
+  </PopoverBody>
+);'
+expect_silent "N4. PopoverBody 裡的零件列 gap-3 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const M = () => (
+  <PopoverBody className="!px-0">
+    <div className="flex items-center gap-3">
+      <ItemAvatar mode="block" alt="小林" />
+      <ItemContent mode="scanning" label="小林" description="北區" />
+    </div>
+  </PopoverBody>
+);'
+expect_block "NX5. PopoverBody 撤掉左右內距、列又沒給 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const M = () => (
+  <PopoverContent>
+    <div className="flex items-center gap-3">
+      <ItemAvatar mode="block" alt="小林" />
+      <ItemContent mode="scanning" label="小林" description="北區" />
+    </div>
+  </PopoverContent>
+);'
+expect_block "NX6. PopoverContent 裡沒有主體的零件列 → BLOCK"
+# C. 只開對話框的搜尋框(action-bar.spec.md「例外」)
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input data-opens-dialog="" aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_silent "N5. 開對話框的搜尋框 + 按鈕 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <div className="min-w-40 max-w-xs flex-1"><Input data-opens-dialog="" aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} /></div>
+    <Button>問答</Button>
+  </div>
+);'
+expect_silent "N6. 同上,外面包一層管寬度 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <SidebarInput data-opens-dialog="" aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_silent "N7. SidebarInput 同一條 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX7. 沒寫 data-opens-dialog → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input readOnly aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX8. 用 readOnly 代替 data-opens-dialog → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input data-opens-dialog="" value="" aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX9. 沒寫 aria-haspopup → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input data-opens-dialog="" aria-haspopup="dialog" value="發票" aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX10. 框裡有字 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input data-opens-dialog="" aria-haspopup="dialog" value={query} aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX11. 值是變數 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input data-opens-dialog="" aria-haspopup="dialog" value="" aria-label="搜尋文件" {...rest} onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX12. 展開屬性可能蓋掉記號 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input data-opens-dialog="" aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} />
+    <Input data-opens-dialog="" aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX13. 兩個都是搜尋框 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input data-opens-dialog="" aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} />
+    <Input aria-label="篩選" />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX14. 旁邊多一個可打字的欄位 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex flex-col gap-2">
+    <Input data-opens-dialog="" aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX15. 直排 → BLOCK"
 # X1. 反例:沒有 FileItem 的 flex-col gap-2 → 照擋
 run_hook "Write" "$APP_TSX" "content" \
   'const Cards = () => (

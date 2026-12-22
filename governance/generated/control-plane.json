@@ -27,12 +27,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c8e3e3405a1abe60fd3b8996988494f26f63e76ae92cfa9cd86d33e2c01f6cdd",
+      "hash": "sha256:b8286373991abdcb9893fada1a7e562c16182ca1f90f8aec5f9e9b18f9fa134b",
       "id": "audit-rubric",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md",
-      "size": 75309,
+      "size": 75391,
       "type": "file"
     },
     {
@@ -133,7 +133,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:3a2610f14a84145f85af4377b6983377fbb30b13df9bb04aa5ba112c9f24cf99",
+      "hash": "sha256:de9e3fed91762a3d73b5a9e55f7ca206dedae00c3b1bff9e6a0b1e152636b306",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 30,
-      "hash": "sha256:b91224759c7886f44d96316bf5fc4c2983d4ba79903dec77c094c55310da9a28",
+      "hash": "sha256:63da7647af8dd4fb01d54d6ca9ab07e276d6d134a30a6e14f8aa0eda835caba3",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 158,
-      "hash": "sha256:16d4e3a17ed654b438b9e6ab235f23ff205e50b614feb2b5e00797be271d315d",
+      "hash": "sha256:60275c90b32bdf71c4b8d87238e4ae1f189ea57f838b204326e49688c4a7615e",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -718,21 +718,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0590572487dd74fdc55de6a29c4280dc4a3ca74735132edaf556ae293b4c575f",
+      "hash": "sha256:17983e2bde5ebc83703ce3b6bb45528d928a700dad90f59f803a28c9d42a0692",
       "id": "design-system-utility-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/src/tokens/utility-registry.json",
-      "size": 37348,
+      "size": 38353,
       "type": "file"
     },
     {
-      "hash": "sha256:1806a190a6f93473f586627f850a83d9778d676692b4b041ac4349a378480deb",
+      "hash": "sha256:4c09cfdeab025d2ccbbbf2d3dd2d2349776e200d4cef69ce3580c945b0a6186d",
       "id": "design-system-utility-registry-schema",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/src/tokens/utility-registry.schema.json",
-      "size": 22815,
+      "size": 22884,
       "type": "file"
     },
     {
@@ -2981,7 +2981,7 @@
         "scripts/generated/"
       ],
       "files": 1020,
-      "hash": "sha256:28c01aebcc72cb25027d1c7c6b0141596ce91b1af6a2c77e63130a9afc62e13a",
+      "hash": "sha256:36174010f2b0db7a52163869e2380ef92d14f31dd17946544c36b37e08b7ff76",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3361,10 +3361,10 @@
           "targetDigest": "sha256:e6f27cd3b67f2b7a2c46f9d74b32c4b990f098ff5697c8358e6c3c094345c882"
         },
         {
-          "expectedTargetDigest": "sha256:68dbe8de05025b85b22f7a8d14b9dc643c5c36633d553bdb27d634b8d56b0a16",
+          "expectedTargetDigest": "sha256:a925644d094a4062a4c9ee6fbc360a81ea1dd87e53b230643c66218ed6459bc2",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:4fee7afddcdd3fca2c9df485d0fae5aacbbdea5e4eaf221d23355d198970dc81",
-          "targetDigest": "sha256:68dbe8de05025b85b22f7a8d14b9dc643c5c36633d553bdb27d634b8d56b0a16"
+          "sourceDigest": "sha256:247dd990dcd81235aa5f4dee108de3964c1f0dbfcf849185ba9e584d28f4d1fe",
+          "targetDigest": "sha256:a925644d094a4062a4c9ee6fbc360a81ea1dd87e53b230643c66218ed6459bc2"
         },
         {
           "expectedTargetDigest": "sha256:40fcea2a9b8721c93c45d04c73a66b9111acae931c718b1a1d428c8f12b15477",
@@ -3600,10 +3600,10 @@
           "targetDigest": "sha256:010196936bf81bdc5ec7d990f134e857f780ac45d7fa06b1cc95b4f5c65ca5db"
         },
         {
-          "expectedTargetDigest": "sha256:bfa352e0d1f1118884a6bd1688d24eb35d3d443d0bae1e397ca2c0e60ef46959",
+          "expectedTargetDigest": "sha256:59599dc0cb4fd3b3ef8897fecd785088649257308e931f971ed489a740331951",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:4fee7afddcdd3fca2c9df485d0fae5aacbbdea5e4eaf221d23355d198970dc81",
-          "targetDigest": "sha256:bfa352e0d1f1118884a6bd1688d24eb35d3d443d0bae1e397ca2c0e60ef46959"
+          "sourceDigest": "sha256:247dd990dcd81235aa5f4dee108de3964c1f0dbfcf849185ba9e584d28f4d1fe",
+          "targetDigest": "sha256:59599dc0cb4fd3b3ef8897fecd785088649257308e931f971ed489a740331951"
         },
         {
           "expectedTargetDigest": "sha256:4e90b25692561c62ff1dd417d632f8626a15b822cb9640c7f1d999d1d4ca4220",

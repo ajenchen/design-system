@@ -101,10 +101,11 @@ if not isinstance(policy, dict) or set(policy) != expected_keys:
 #   ancestor_any —— owner 的祖先鏈(parent 一路往上)有這些元件之一(取代 ancestor_line_limit 的「往上 24 行」);
 #   padded_by —— 不可點、無底色的頁面列，左右留白歸祖先容器。prefix_above —— 前綴比兩行字高，直屬文字欄對前綴置中。
 #   direct_children_all + direct_children_min、field_children_min —— 見上。
+#   dialog_opener(要配 direct_children_all)—— 直屬子元素另外要剛好有一個「只開對話框的搜尋框」(is_dialog_opener)。
 SPEC_PATTERN_KEYS = {
     "id", "utilities", "utilities_any", "utilities_none", "magic_tokens_exact", "magic_tokens_subset", "owner_any",
     "subtree_text_all", "subtree_components", "subtree_min", "item_components", "item_min", "item_companions", "ancestor_any",
-    "direct_children_all", "direct_children_min", "field_children_min", "padded_by", "prefix_above", "source",
+    "direct_children_all", "direct_children_min", "field_children_min", "padded_by", "prefix_above", "dialog_opener", "source",
 }
 # 整數鍵的 (下限, 上限);field_children_min 下限 2:規則 5 是「並列」,一個欄位不成列
 SPEC_PATTERN_INT_KEYS = {"subtree_min": (1, 8), "item_min": (1, 8), "direct_children_min": (1, 8), "field_children_min": (2, 8)}
@@ -124,6 +125,7 @@ for pattern in spec_patterns:
         or ("item_components" in pattern) != ("item_min" in pattern)
         or ("item_companions" in pattern and "item_components" not in pattern)
         or ("direct_children_all" in pattern) != ("direct_children_min" in pattern)
+        or ("dialog_opener" in pattern and "direct_children_all" not in pattern)
     ):
         raise ValueError("canonical micro-geometry spec pattern shape is invalid")
     if "prefix_above" in pattern:
@@ -533,9 +535,15 @@ def is_rule5_field_row(node, minimum):
         return False
     bearing = sum(
         1 for kid, _ in dom_children(node)
-        if kid["name"] in field_controls or node_has_tag_in(kid, field_controls)
+        if is_field_control(kid) or any(is_field_control(sub) for sub in iter_subtree(kid))
     )
     return bearing >= minimum
+
+
+def is_field_control(node):
+    """欄位或輸入元件。`DS.` 前綴與子元件(DatePicker.Range)照它的主元件認。"""
+    name = (node["name"] or "").removeprefix("DS.")
+    return name.split(".")[0] in field_controls
 
 
 # 不產生 DOM 的包層:<>…</>、<Fragment>、<React.Fragment>(`.map(` 常回傳一個 Fragment 包 <li>)。
@@ -1808,6 +1816,20 @@ def tall_prefix_row(lines, node, heights, tokens):
     return int(px) > threshold
 
 
+def is_dialog_opener(lines, node, names):
+    """只開對話框的搜尋框(action-bar.spec.md「例外」):三個記號都寫在輸入框自己身上;展開屬性可能蓋掉記號,不採信。"""
+    if node["name"] in ("div", "span"):
+        kids = drawn_children(lines, node)
+        return bool(kids) and len(kids) == 1 and kids[0][0]["name"] not in ("div", "span") and is_dialog_opener(lines, kids[0][0], names)
+    return (
+        (node["name"] or "").removeprefix("DS.") in names
+        and "..." not in dict(jsx_attributes(node["attrs"]))
+        and jsx_prop(node, "data-opens-dialog")[0] in ("true", "literal")
+        and jsx_prop(node, "aria-haspopup") == ("literal", "dialog")
+        and jsx_prop(node, "value") == ("literal", "")
+    )
+
+
 def spec_pattern_owner_ok(lines, node, pattern):
     """一個 owner 符合一筆規格登記的寫法:每個條件都對 owner 自己(開標籤、子樹、祖先鏈)判,見檔頭 SPEC_PATTERN_KEYS 的說明。"""
     attrs = node["attrs"]
@@ -1849,9 +1871,14 @@ def spec_pattern_owner_ok(lines, node, pattern):
         # 跟一排 Tag 同一個判法:展開運算式與 .map(,有文字或看不出畫什麼({children}、{items.map(renderCard)})= 不放行
         drawn_steps[0] = 0
         kids = drawn_children(lines, node)
-        if kids is None or len(kids) < pattern["direct_children_min"] or any(
-            kid["name"].removeprefix("DS.") not in pattern["direct_children_all"] for kid, _ in kids
-        ):
+        if kids is None or len(kids) < pattern["direct_children_min"]:
+            return False
+        if "dialog_opener" in pattern:
+            rest = [pair for pair in kids if not is_dialog_opener(lines, pair[0], pattern["dialog_opener"])]
+            if len(rest) != len(kids) - 1:
+                return False
+            kids = rest
+        if any(kid["name"].removeprefix("DS.") not in pattern["direct_children_all"] for kid, _ in kids):
             return False
     if "field_children_min" in pattern and not is_rule5_field_row(node, pattern["field_children_min"]):
         return False
