@@ -2,6 +2,7 @@
 // 而非 prop-variant control;互動 state 由 embla 內建處理(arrow visibility hover-revealed / dots active state)
 // 在 hero story 內已 demonstrate。Trait gap pre-existing(非本 audit fix scope),allowlist for image-content fix。
 import type { Meta } from '@storybook/react-vite'
+import { expect, waitFor } from 'storybook/test'
 import {
   Carousel,
   CarouselContent,
@@ -120,3 +121,37 @@ export const ProductImageGallery = {
 //     範例示範
 //
 // 如果 consumer 有這兩類需求,自己評估合適性 — DS 不 demo 等於不背書
+
+// 垂直輪播:指示點在右側中央直排,不疊到底部中央的「下一張」(carousel.spec.md「Orientation」)
+export const VerticalDotsClearArrows = {
+  name: '垂直:指示點不疊到箭頭(回歸鎖)',
+  tags: ['test-only'],
+  render: () => (
+    <Carousel orientation="vertical" className="w-[320px]" aria-label={`${PRODUCT_NAME}照片`}>
+      <CarouselContent className="h-[320px]">
+        {productImages.map((photo) => (
+          <CarouselItem key={photo.label}><img src={photo.image} alt={photo.label} className="h-[320px] w-full object-cover" /></CarouselItem>
+        ))}
+      </CarouselContent>
+      <CarouselPrevious />
+      <CarouselNext />
+      <CarouselDots />
+    </Carousel>
+  ),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const box = (el: Element) => el.getBoundingClientRect()
+    const dots = await waitFor(() => {
+      const found = [...canvasElement.querySelectorAll('[aria-label="輪播指示器"] button')]
+      if (found.length !== productImages.length) throw new Error(`指示點 ${found.length} 個`)
+      return found
+    })
+    const arrows = [...canvasElement.querySelectorAll('[aria-label="上一張"], [aria-label="下一張"]')]
+    await expect(arrows).toHaveLength(2)
+    for (const dot of dots) for (const arrow of arrows) {
+      const a = box(dot), b = box(arrow)
+      const apart = a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
+      await expect(apart, `「${dot.getAttribute('aria-label')}」疊到「${arrow.getAttribute('aria-label')}」`).toBe(true)
+    }
+    await expect(new Set(dots.map((dot) => Math.round(box(dot).left))).size, '指示點排成一直排').toBe(1)
+  },
+}
