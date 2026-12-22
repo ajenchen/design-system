@@ -1343,7 +1343,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "6494c97cc34d295a98d4a1e08315e40f70db34f402db546b67579b20ac6a64e5",
+      "sha256": "8a0d7b6e5de021c4b19fc5c9ab6e4ea42adf7d598042944b24b2c5115c266c4e",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1535,7 +1535,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "5c40dc8c56b2e6011bc0271624c72e5bd4d631d155b2eaa3f48bc265b2bd64f4",
+      "sha256": "35bd653483531dbcae3097a5a33efdd3f42bd01dc5e4b68570d24c5d0e45c9fd",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"

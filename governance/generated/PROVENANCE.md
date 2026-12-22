@@ -26,7 +26,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:463f1d83329a84e9c3692b014e20f5f1a538ee5119a0f1b85f9ff38582e56d18` |
 | canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:16391cf884ecf53e8104fb29479e6f6e6c0d036c2a0202ae570dc45939ed7181` |
-| canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:c03d2e5dffe7618a1f433cab3f736e1883477ab150a85d965fc514ff48150b6c` |
+| canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:41d375b4924dde03115ced91728e2bd0d9fb49afcbc4c6dc9a0068afbfa2e62c` |
 | canonical-references | `packages/design-system/ds-canonical/references` | `sha256:c5c1509a95d7035d888320d248273fdc39ad10bae9f960dd9a512584ad5075fe` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:968d4691eaef3f23a569fb104a834b2190dc9c7e831620cfef9d83784d216316` |
 | canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:d179b6593c6b7da9372236a423b33ac35d9714fb745aa8c678f9f181f2c69f10` |
@@ -276,7 +276,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | product-template-onboarding-banner | `template/ds-product-template/.devcontainer/onboard-banner.sh` | `sha256:762c1fda165b0f8c9d2f6e13ac313f37da65d427334328638f4445d29da50a63` |
 | product-template-package-contract | `template/ds-product-template/package.json` | `sha256:aedbf3149d129f7d4c9b6f6f0826ceb54d371e12b5c1ce83871fc8b80bab3e0b` |
 | product-template-post-create | `template/ds-product-template/.devcontainer/post-create.mjs` | `sha256:6bc05d2597a54e8f6a5a087901e92ccc89acc3d5873d96ad20814f8f539a146b` |
-| product-template-readme | `template/ds-product-template/README.md` | `sha256:6aec749994349ab605db0f09b4fd7989c0d29303dc4e24473d5bd715b928d952` |
+| product-template-readme | `template/ds-product-template/README.md` | `sha256:7efca19b8c93927449ec2049d20cd71f7b539a10466f08a23294be65b9dcc1cc` |
 | protected-root-classification-inventory | `infra/governance/protected-root-classification.json` | `sha256:37ed59f2edaf3bfad4a093005e017f3ede05bc5474bc51d6777611e66a3ae7a4` |
 | protected-root-classification-schema | `infra/governance/schemas/protected-root-classification.schema.json` | `sha256:95c51eb244a955e64a1ba32b8e2010621ce38bab69c16051f45baf394478e53f` |
 | protected-root-classification-tests | `scripts/tests/lib/test-governance-protected-roots.mjs` | `sha256:879199b60ede4e0f00aae1064972cc8afaef7452cd7e04fd9ea849d26fa73ce5` |
@@ -335,7 +335,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:08e4d2a094a7f3e1bac92fbad96ecd1f4cf54501bbed95a27ae768eb44304827` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:c8d612af44248007b4f6f3871cc78f6b077f3e83d9c5afd032960c7fe6c7c369` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:bab38130fd195c8bb260fcfc0e924d7f53f5e79e14e489147113b62fb6396cda` |
-| repository-automation-corpus | `scripts` | `sha256:816c074cb14b1f274e0da6298a37e2f35c6cf8dead083281652b862a0de2dabe` |
+| repository-automation-corpus | `scripts` | `sha256:b9a94541bd9c6341e9422b52c99b15947a932f33d0bee284115b7d1b0a216d91` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

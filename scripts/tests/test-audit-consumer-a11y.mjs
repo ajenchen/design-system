@@ -41,6 +41,13 @@
  *         系統瀏覽器的執行檔交到啟動處且印出名稱版本;宣告受限 + 有系統瀏覽器 → 照量;宣告受限 + 都沒有 → 沒量到含 UI 幾何)。
  *         真瀏覽器那一面在完整 meta-test(runUiGeometryBrowserProbe:頁首 48px 綠 / 56px 紅並指名 ui-geometry-chrome-header-height);
  *         DS 自己的範例 0 誤擋與三種真建置破法在 scripts/gates/browser/radius-usage-invariant.mjs(CI test:radius-usage)。
+ *
+ *   入口頁以外逐頁打開(BL-734,0.1.0-beta.168):
+ *   保證: 產品列在 apps/<app>/audit-pages.json 的每一頁都跟入口頁同一套量(含那一頁宣告的互動狀態),違規以 page-<id>-- 的代號逐頁判;
+ *         沒列的頁面每次明說沒量到;清單寫壞、有一頁沒量到、網址打錯退回首頁、宣告的元素入口頁上就有 = INSTRUMENT-FAIL,不是綠。
+ *   紅 / 綠: `--decision-table` 的 runUiGeometryDecisionTable —— 清單形狀 19 格寫壞必紅、少量一頁或一個狀態 5 格必紅、入口頁登記過的同一條規則蓋不到別頁;
+ *         真瀏覽器兩面在 runAuditPagesBrowserProbe(完整 meta-test;只跑這段用 --pages):違規只在別頁的對話框打開後才有 ——
+ *         沒列 → 綠但明說沒量到、列了 → 只有那一個狀態紅、修好 → 綠;# 路由、路徑路由、另一份 html 三種網址各一。
  */
 
 import assert from 'node:assert/strict'
@@ -69,6 +76,7 @@ import {
   evaluateConsumerA11yDebt,
   evaluateDsDevWarnings,
   loadDsDevWarningRegistry,
+  loadAuditPages,
   loadAuditStates,
   unmeasuredPages,
   auditTargets,
@@ -786,7 +794,7 @@ async function runFixtureChild(appsDir, registryModulePath) {
     appsDir, loadDevWarningRegistry: () => loadDsDevWarningRegistry({ modulePath: registryModulePath }), buildDevApp: copyDevBuild,
     auditUrl: async (options) => {
       const result = await auditUrlWithAxe(options)
-      for (const sample of [result, ...result.states]) {
+      for (const sample of [result, ...result.pages].flatMap((view) => [view, ...view.states])) {
         assert.ok(sample.review instanceof Map)
         assert.deepEqual(JSON.parse(JSON.stringify(sample.review)), [...sample.review])
       }
@@ -1580,6 +1588,72 @@ async function runUiGeometryBrowserProbe() {
   console.log('✅ consumer UI geometry in a real browser:header = token green / 56px red naming ui-geometry-chrome-header-height / restored green;<div> page header at the top of #app-shell-main 48 green / 56 red (also inside a page wrapper) / list row without a heading not measured')
 }
 
+/**
+ * 逐頁打開的真瀏覽器兩面(BL-734):違規只在別頁的對話框打開後才出現。沒列清單 → 綠但明說沒量到；列了 → 紅並指名那一頁的狀態；修好 → 綠。
+ * 三種網址各一：# 路由、路徑路由(主機導回 index.html)、建出來的另一份 html。網址打錯退回首頁 → 儀器失效,不是綠。
+ */
+async function runAuditPagesBrowserProbe() {
+  const fixtureRoot = mkdtempSync(join(tmpdir(), 'consumer-pages-browser-'))
+  const appsDir = join(fixtureRoot, 'apps')
+  const appDir = join(appsDir, 'roadmap')
+  try {
+    mkdirSync(join(appDir, 'dist', 'assets'), { recursive: true })
+    writeFileSync(join(appDir, 'index.html'), SOURCE_ENTRY)
+    const shell = (body) => GEOMETRY_PAGE('var(--chrome-header-height)').replace('<main><p>Billing migration ships in August.</p></main>', () => body)
+    const router = (label) => `
+      const page = location.hash.slice(1) || location.pathname
+      const views = {
+        '/projects': '<h2>Projects</h2><button type="button" aria-haspopup="dialog" id="open">New project</button><div role="dialog" aria-label="New project" id="panel" hidden><button type="button">${label}</button></div>',
+        '/teams/7': '<h2>Platform team</h2><p>Six people.</p>',
+      }
+      const view = document.getElementById('view')
+      setTimeout(() => {
+        view.innerHTML = views[page] ?? '<h2>Overview</h2><p>Billing migration ships in August.</p><a href="#/projects">Projects</a> <a href="/teams/7">Platform team</a> <a href="#view">Skip</a>'
+        document.getElementById('open')?.addEventListener('click', () => { document.getElementById('panel').hidden = false })
+      }, 150)`
+    const write = (label) => {
+      writeFileSync(join(appDir, 'dist', 'index.html'), shell('<main id="view">Loading</main><script src="/assets/app.js"></script>'))
+      writeFileSync(join(appDir, 'dist', 'assets', 'app.js'), router(label))
+      writeFileSync(join(appDir, 'dist', 'help.html'), shell('<main><h2>Help</h2><p>Ask the platform team.</p></main>'))
+    }
+    const list = join(appDir, 'audit-pages.json')
+    const PROJECTS = { id: 'projects', path: '#/projects', role: 'heading', name: 'Projects', states: [{ id: 'new', trigger: 'New project', role: 'dialog', name: 'New project' }] }
+    const all = [PROJECTS, { id: 'team', path: '/teams/7', role: 'heading', name: 'Platform team' }, { id: 'help', path: 'help.html', role: 'heading', name: 'Help' }]
+    write('')
+    const before = runFixture(appsDir)
+    assert.equal(before.status, 0, `沒列清單:別頁的違規量不到 → 綠,但要明說\n${before.stdout}\n${before.stderr}`)
+    assert.match(before.stdout, /本次只量入口頁.*未列其他頁面 \(audit-pages\.json\)。沒量到：這個 app 的其他頁面與網址，含建出來的 help\.html/)
+    assert.match(before.stdout, /有 2 個站內連結沒列進 audit-pages\.json：\/#\/projects、\/teams\/7\n/)
+    writeFileSync(list, JSON.stringify(all))
+    const red = runFixture(appsDir)
+    assert.equal(red.status, 1, `列了 → 紅\n${red.stdout}\n${red.stderr}`)
+    assert.doesNotMatch(red.stdout + red.stderr, /INSTRUMENT-FAIL/)
+    assert.match(red.stdout + red.stderr, /roadmap › page-projects--state-new--button-name:1 node\(s\), not recorded/)
+    assert.doesNotMatch(red.stdout + red.stderr, /page-projects--button-name|page-team|page-help--/, '只有那一個狀態紅')
+    write('Create')
+    const fixed = runFixture(appsDir)
+    assert.equal(fixed.status, 0, `修好 → 綠\n${fixed.stdout}\n${fixed.stderr}`)
+    assert.match(fixed.stdout, /本次量入口頁、3 個宣告頁面與這些頁面打得開的 1 個宣告狀態。沒量到：audit-pages\.json 沒列的頁面與網址\n/)
+    assert.match(fixed.stdout, /頁面 projects \(#\/projects\)：axe 與 UI 幾何已量測，0 條違規\n/)
+    assert.match(fixed.stdout, /頁面 team \(\/teams\/7\)：axe 與 UI 幾何已量測，0 條違規。建置裡沒有這個檔，照主機導回 index\.html 的方式開\n/)
+    assert.match(fixed.stdout, /頁面 help \(help\.html\)：axe 與 UI 幾何已量測，0 條違規\n/)
+    assert.doesNotMatch(fixed.stdout, /沒列進 audit-pages\.json/)
+    // 對照組:網址打錯,app 畫回首頁;宣告的元素本來就在首頁 → 兩種都是沒量到
+    for (const [page, why] of [
+      [{ ...PROJECTS, path: '#/project' }, /INSTRUMENT-FAIL.*頁面 projects \(#\/project\) 未量到：.*沒有出現 heading Projects（看得到的 heading：.*heading "Overview"/],
+      [{ id: 'home', path: '#/project', role: 'heading', name: 'Overview' }, /INSTRUMENT-FAIL.*home 的 heading Overview 在入口頁就看得到/],
+    ]) {
+      writeFileSync(list, JSON.stringify([page]))
+      const wrong = runFixture(appsDir)
+      assert.equal(wrong.status, 1, wrong.stdout + wrong.stderr)
+      assert.match(wrong.stdout + wrong.stderr, why)
+    }
+  } finally {
+    rmSync(fixtureRoot, { recursive: true, force: true })
+  }
+  console.log('✅ consumer pages in a real browser:unlisted → green naming what was not measured / listed → red naming page-<id>--state-<id>-- / fixed → green (hash route, path route, second html); wrong address or an element the entry page already shows → INSTRUMENT-FAIL (BL-734)')
+}
+
 // BL-740 用:AppShell 主內容區(#app-shell-main)裡放產品自己的內容;頁首是 <div>、沒有任何 DS 記號
 const GEOMETRY_PAGE_MAIN = (body) => {
   const page = GEOMETRY_PAGE('var(--chrome-header-height)')
@@ -1891,9 +1965,11 @@ async function runUiGeometryDecisionTable() {
     const pages = join(root, 'pages')
     mkdirSync(join(pages, 'help'), { recursive: true })
     for (const page of ['index.html', 'help/index.html', 'delivery.html', 'app.js']) writeFileSync(join(pages, page), '')
-    assert.match(unmeasuredPages(pages, 2), /入口頁與它打得開的 2 個宣告狀態。沒量到：這個 app 的其他頁面與網址，含建出來的 delivery\.html、help\/index\.html$/)
+    assert.match(unmeasuredPages(pages, 2), /本次只量入口頁與它打得開的 2 個宣告狀態，未列其他頁面 \(audit-pages\.json\)。沒量到：這個 app 的其他頁面與網址，含建出來的 delivery\.html、help\/index\.html$/)
+    assert.match(unmeasuredPages(pages, 3, [{ address: '/#/projects' }, { address: '/help/index.html?tab=faq' }]),
+      /^本次量入口頁、2 個宣告頁面與這些頁面打得開的 3 個宣告狀態。沒量到：audit-pages\.json 沒列的頁面與網址，含建出來的 delivery\.html$/, '列進清單的 html 不再點名')
     for (const page of ['a', 'b', 'c', 'd', 'e']) writeFileSync(join(pages, `${page}.html`), '')
-    assert.match(unmeasuredPages(pages, 0), /未宣告互動情境 \(audit-states\.json\)。.*、delivery\.html 等 7 個$/)
+    assert.match(unmeasuredPages(pages, 0), /未宣告互動情境 \(audit-states\.json\)，未列其他頁面 \(audit-pages\.json\)。.*、delivery\.html 等 7 個$/)
     const issue = (target) => ({ id: 'button-name', description: 'button name', nodes: [{ html: '<button>', target: [target] }] })
     const normal = [issue('#original')]
     const debt = await run({ auditUrl: async () => auditResult(normal), debt: { mode: 'record', by: 'fixture', reason: 'existing' } })
@@ -2013,6 +2089,48 @@ async function runUiGeometryDecisionTable() {
     assert.match((await keyboard({ via: 2 })).text, /INSTRUMENT-FAIL.*沒有量到狀態 format 的焦點/s)
     assert.equal((await keyboard({ via: 2, focus: [] })).status, 0)
     rmSync(path)
+    // BL-734：入口頁以外逐頁量。清單寫壞、有一頁沒量到 = 儀器失效；每一頁、頁上每個狀態各有自己的欠債鍵。
+    const pagesPath = join(appDir, 'audit-pages.json')
+    const PROJECTS = { id: 'projects', path: '#/projects', role: 'heading', name: 'Projects' }
+    assert.deepEqual(loadAuditPages(appDir), [])
+    for (const invalid of [[], {}, [{ ...PROJECTS, id: 'a--b' }], [PROJECTS, { ...PROJECTS, path: '#/teams' }], [PROJECTS, { ...PROJECTS, id: 'again' }],
+      [{ ...PROJECTS, path: undefined }], [{ ...PROJECTS, path: ' ' }], [{ ...PROJECTS, path: '/' }], [{ ...PROJECTS, path: 'index.html' }], [{ ...PROJECTS, path: '#' }],
+      [{ ...PROJECTS, path: 'https://example.com/' }], [{ ...PROJECTS, path: '//example.com/' }], [{ ...PROJECTS, path: 'javascript:alert(1)' }], [{ ...PROJECTS, path: '/%zz' }],
+      [{ ...PROJECTS, role: 'button' }], [{ ...PROJECTS, name: '' }], [{ ...PROJECTS, selector: '#x' }], [{ ...PROJECTS, states: [] }], [{ ...PROJECTS, states: [{ ...SEARCH_STATE, role: 'link' }] }]]) {
+      writeFileSync(pagesPath, JSON.stringify(invalid))
+      assert.throws(() => loadAuditPages(appDir), /audit-pages\.json/, JSON.stringify(invalid))
+    }
+    writeFileSync(pagesPath, JSON.stringify([PROJECTS, { ...PROJECTS, id: 'team', path: '/teams/7?tab=people', states: [SEARCH_STATE, { id: 'title', layout: 'header' }] }]))
+    assert.deepEqual(loadAuditPages(appDir).map(({ id, address, states }) => [id, address, states.length]), [['projects', '/#/projects', 0], ['team', '/teams/7?tab=people', 2]])
+    writeFileSync(pagesPath, JSON.stringify([{ ...PROJECTS, path: 'help.html' }]))
+    assert.match((await run({})).text, /INSTRUMENT-FAIL.*projects 的 \/help\.html 不在建置結果裡/)
+    writeFileSync(pagesPath, JSON.stringify([{ ...PROJECTS, states: [SEARCH_STATE] }]))
+    const pageView = (extra = {}) => ({ id: 'projects', violations: [], geometry: geometryAt(), states: [{ id: 'search', violations: [], geometry: geometryAt() }], ...extra })
+    const viaPages = (pages, more = {}) => run({ ...more, auditUrl: async () => ({ ...auditResult(normal), pages }) })
+    for (const [missing, why] of [
+      [undefined, /沒有量到頁面 projects/], [[], /沒有量到頁面 projects/], [[pageView({ id: 'other' })], /沒有量到頁面 projects/],
+      [[pageView({ geometry: null })], /頁面 projects 缺 geometry/], [[pageView({ states: [] })], /沒有量到頁面 projects 狀態 search/],
+    ]) {
+      const blindPage = await viaPages(missing)
+      assert.equal(blindPage.status, 1, blindPage.text)
+      assert.match(blindPage.text, /INSTRUMENT-FAIL/)
+      assert.match(blindPage.text, why)
+    }
+    const measuredPage = await viaPages([pageView({ links: ['/', '/index.html#/projects', '/#/teams', '/reports'] })])
+    assert.equal(measuredPage.status, 0, measuredPage.text)
+    assert.deepEqual(measuredPage.seen[0].auditPages.map(({ id, html, auditStates }) => ({ id, html, auditStates })), [{ id: 'projects', html: null, auditStates: [SEARCH_STATE] }])
+    assert.match(measuredPage.text, /本次量入口頁、1 個宣告頁面與這些頁面打得開的 1 個宣告狀態/)
+    assert.match(measuredPage.text, /頁面 projects \(#\/projects\)：axe 與 UI 幾何已量測，0 條違規/)
+    assert.match(measuredPage.text, /頁面 projects 狀態 search \(dialog Search\)：axe 與 UI 幾何已量測，0 條違規/)
+    assert.match(measuredPage.text, /有 2 個站內連結沒列進 audit-pages\.json：\/#\/teams、\/reports\n/)
+    assert.equal(measuredPage.text.match(/^  UI 幾何量到:/gm).length, 1, '每個 app 只印一次入口頁的量測數(安裝驗收照這個數)')
+    // 入口頁登記過的同一條規則蓋不到別頁，也蓋不到別頁的狀態
+    const onPage = await viaPages([pageView({ violations: normal, states: [{ id: 'search', violations: normal, geometry: geometryAt() }] })])
+    assert.equal(onPage.status, 1, onPage.text)
+    assert.match(onPage.text, /web › page-projects--button-name:1 node\(s\), not recorded/)
+    assert.match(onPage.text, /web › page-projects--state-search--button-name:1 node\(s\), not recorded/)
+    assert.doesNotMatch(onPage.text, /web › button-name/)
+    rmSync(pagesPath)
     rmSync(join(root, A11Y_DEBT_BASELINE_PATH))
     // ② 缺 geometry / 讀不到量具 = INSTRUMENT-FAIL
     const blind = await run({ auditUrl: async () => ({ violations: [], devWarnings: [], browserVersion: 'x' }) })
@@ -2079,6 +2197,9 @@ if (process.argv[2] === CHILD_FLAG) {
   await runBrowserLaunchDecisionTable()
   await runDeclaredRestrictedDecisionTable()
   await runUiGeometryDecisionTable()
+} else if (process.argv[2] === '--pages') {
+  // 只跑逐頁打開那一段(BL-734;約半分鐘)
+  await runAuditPagesBrowserProbe()
 } else if (process.argv[2] === '--text-fit') {
   // 只跑截字與撐破那一段(起一次瀏覽器,約 20 秒)
   runTextFitDecisionTable()
@@ -2092,5 +2213,6 @@ if (process.argv[2] === CHILD_FLAG) {
   await runMetaTest()
   await runTextFitBrowserProbe()
   await runUiGeometryBrowserProbe()
+  await runAuditPagesBrowserProbe()
   await runSystemBrowserControlProbe()
 }

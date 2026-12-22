@@ -47,7 +47,12 @@
 //   認領了、這次沒觸發 → 只印(提醒多半取決於資料,測試資料重現不了不代表產品不會觸發;對照 ESLint reportUnusedDisableDirectives 預設只警告)。
 // 認領檔 `governance/ds-dev-warning-claims.txt`(產品自有;沒有這個檔 = 一條都沒認領):一行一條 `代號 | 哪一個 | 理由`,`#` 開頭是註解;
 // 「哪一個」= 提醒記下的名字(DataTable = 根元素的 aria-label → aria-labelledby 指到的字 → id;讀不到名字的寫 `-`)。
-// 開發提醒只收入口頁。正式建置的 axe / 幾何另量產品明列的狀態(BL-734,loadAuditStates)。
+// 開發提醒收入口頁與 audit-pages.json 的每一頁(剛打開的樣子),不收互動狀態。
+//
+// **量哪些畫面**(2026-12-22,BL-734):入口頁一定量;產品在 apps/<app>/audit-states.json 明列入口頁上打得開的狀態(loadAuditStates),
+// 在 apps/<app>/audit-pages.json 明列入口頁以外的頁面與那一頁的狀態(loadAuditPages)。每一頁走同一支 measureAuditPage、同一套判定。
+// 一頁要寫一個只有它才看得到的元素:等它出現才量;一直沒出現、或入口頁上就看得到 → INSTRUMENT-FAIL(網址打錯會退回首頁,量到的是首頁)。
+// 違規代號前綴 page-<id>--(狀態再接 state-<id>--),欠債逐頁登記。沒列的不猜著開,每次印出沒量到哪裡(unmeasuredPages、站內連結提示)。
 //
 // **宣告受限的環境不硬擋**(BL-576;2026-12-16 user:「沒有 github 的環境你會如何調整？應該不會硬擋天生有環境限制的消費者？」):
 // 找不到 setup 裝好的 Chromium、這台也沒有裝好的 Chrome / Edge,而且這個 repo 提交的 governance/npm-registry.json 宣告了 closedNetwork、
@@ -62,9 +67,9 @@
 // 量 rect 數字不比像素;每個 token 在元素自己的密度脈絡裡當場讀值。寬度量兩種(UI_GEOMETRY_VIEWPORTS:1440 / 1024,與產品原本自寫的那支相同),
 // 換寬度後等版面連續靜止才量(settleAfterInteraction,不用固定睡眠)。違規以 `ui-geometry-<對照表那一列的 id>` 的代號併進上面那份欠債清單
 // (圓角分 ui-geometry-radius-r0…r3;同一個元素兩種寬度都違規算兩個),--record / --prune / 判定全部照舊。
-// 讀不到 DS 的量具或對照表、token 讀不到值、量具回傳少一列 → INSTRUMENT-FAIL(沒量到,不是通過)。範圍 = app 入口頁與明列可重播的互動情境。
+// 讀不到 DS 的量具或對照表、token 讀不到值、量具回傳少一列 → INSTRUMENT-FAIL(沒量到,不是通過)。範圍 = 上面「量哪些畫面」。
 //
-// **截字與撐破**(2026-12-22):同兩種寬度,只量入口頁。單行文字被切掉而且滑過去看不到全文 = `ui-geometry-text-cut`;字畫到框外 = `ui-geometry-text-spill`。
+// **截字與撐破**(2026-12-22):同兩種寬度,量入口頁與宣告頁剛打開的樣子,不量互動狀態。單行文字被切掉而且滑過去看不到全文 = `ui-geometry-text-cut`;字畫到框外 = `ui-geometry-text-spill`。
 // 「看不看得到全文」用真的滑鼠移上去看,所以 DS 元件自帶的提示、產品自己的提示都算;量法、不判的情況與引用的規格句住 DS 的 tools/ui-geometry/text-fit.mjs。
 //
 // **瀏覽器順序**(2026-12-19,0.1.0-beta.168 系統瀏覽器):setup 裝的鎖定版 Chromium(從 Playwright CDN 或宣告的 playwrightBrowserMirror 裝進來的都是它)
@@ -920,7 +925,7 @@ function entryLayoutPlan(contract, layout) {
       // 明列的手刻頁首先量，量具的 seen 會扣掉自動辨識的同一列。ChromeHeader 自帶內層標頭列，仍走原本的量法。
       header.targets.unshift({ select: handHeader(item.id) })
     } else {
-      if (!sidebar.tiers.some(t => t.size === item.size)) throw new Error(`audit-states.json ${select} 的 size 不在 DS 側欄尺寸中`)
+      if (!sidebar.tiers.some(t => t.size === item.size)) throw new Error(`宣告的 ${select} size 不在 DS 側欄尺寸中`)
       plan.rules.push({ ...sidebar, id: 'entry-' + item.id, select })
     }
   }
@@ -929,13 +934,16 @@ function entryLayoutPlan(contract, layout) {
   return plan
 }
 
-// 每次、每個 app 都說清楚這次沒量到哪裡(BL-734)。產品沒有一份頁面清單可以逐頁打開:其他網址(例 #/projects)列不出名字,
-// 建出來的其他 html 列得出來就點名。綠燈只代表量到的那些畫面。
-export function unmeasuredPages(distPath, stateCount) {
-  const pages = readdirSync(distPath, { recursive: true }).map((path) => String(path).replaceAll('\\', '/'))
-    .filter((path) => path.endsWith('.html') && path !== 'index.html').sort()
-  return `本次只量入口頁${stateCount ? `與它打得開的 ${stateCount} 個宣告狀態` : '，未宣告互動情境 (audit-states.json)'}。沒量到：這個 app 的其他頁面與網址`
-    + (pages.length ? `，含建出來的 ${pages.slice(0, 5).join('、')}${pages.length > 5 ? ` 等 ${pages.length} 個` : ''}` : '')
+// 每次、每個 app 都說清楚這次沒量到哪裡(BL-734)。要逐頁量的頁面由產品列在 audit-pages.json;沒列的不猜,
+// 建出來的其他 html 列得出名字就點名。綠燈只代表量到的那些畫面。
+export function unmeasuredPages(distPath, stateCount, pages = []) {
+  const listed = new Set(pages.map(({ address }) => decodeURIComponent(address.split(/[?#]/, 1)[0]).slice(1)))
+  const built = readdirSync(distPath, { recursive: true }).map((path) => String(path).replaceAll('\\', '/'))
+    .filter((path) => path.endsWith('.html') && path !== 'index.html' && !listed.has(path)).sort()
+  const states = stateCount ? `與${pages.length ? '這些頁面' : '它'}打得開的 ${stateCount} 個宣告狀態` : '，未宣告互動情境 (audit-states.json)'
+  return (pages.length ? `本次量入口頁、${pages.length} 個宣告頁面${states}。沒量到：audit-pages.json 沒列的頁面與網址`
+    : `本次只量入口頁${states}，未列其他頁面 (audit-pages.json)。沒量到：這個 app 的其他頁面與網址`)
+    + (built.length ? `，含建出來的 ${built.slice(0, 5).join('、')}${built.length > 5 ? ` 等 ${built.length} 個` : ''}` : '')
 }
 
 function bindEntryLayout(measurements, layout) {
@@ -945,7 +953,7 @@ function bindEntryLayout(measurements, layout) {
       const header = item.layout === 'header'
       const key = 'entry-' + item.id
       const rows = header ? measured?.['chrome-header-height']?.filter(m => m.target === handHeader(item.id)) : measured?.[key]
-      const where = `audit-states.json #${item.id} (${width}px)`
+      const where = `宣告的 #${item.id} (${width}px)`
       if (rows?.length !== 1 || rows[0].multiLine) throw new Error(`${where} 需要唯一可見的手刻頁首或單行側欄列`)
       rows[0].label = ('#' + item.id + ' ' + rows[0].label).trim()
       if (header) continue
@@ -965,7 +973,10 @@ export function loadAuditStates(appDir) {
   const path = join(appDir, 'audit-states.json')
   if (!pathEntryExists(path)) return []
   if (!lstatSync(path).isFile()) throw new Error(`${path} 必須是一般檔案`)
-  const states = JSON.parse(readFileSync(path, 'utf8'))
+  return parseAuditStates(JSON.parse(readFileSync(path, 'utf8')), path)
+}
+
+function parseAuditStates(states, path) {
   if (!Array.isArray(states) || !states.length) throw new Error(`${path} 必須列出至少一個待量狀態`)
   const ids = new Set()
   for (const state of states) {
@@ -1004,6 +1015,57 @@ export function loadAuditStates(appDir) {
     }
   }
   return states
+}
+
+// apps/<app>/audit-pages.json 由產品列出入口頁以外要逐頁打開的畫面(BL-734)。
+// 例 [{"id":"projects","path":"#/projects","role":"heading","name":"Projects","states":[…同 audit-states.json]}]。
+// path 只收這個 app 自己的網址(#、? 或站內路徑)。role + name 是只有那一頁才看得到的元素:等它出現才量,
+// 入口頁上就看得到則分不出有沒有換頁(網址打錯會退回首頁,同一個畫面量兩次還是綠),算沒量到。
+// id 進入欠債鍵(page-<id>--),換一頁不會沿用入口頁的額度。
+const AUDIT_PAGE_ROLES = ['heading', 'region', 'main', 'complementary', 'article', 'form', 'table', 'grid', 'treegrid', 'list', 'tabpanel', 'dialog']
+const AUDIT_PAGE_BASE = 'http://app.invalid/'
+const pageAddress = (path) => {
+  try {
+    const { origin, pathname, search, hash } = new URL(path, AUDIT_PAGE_BASE)
+    decodeURIComponent(pathname)
+    return origin === new URL(AUDIT_PAGE_BASE).origin ? pathname.replace(/^\/index\.html$/, '/') + search + hash : null
+  } catch {
+    return null
+  }
+}
+export function loadAuditPages(appDir) {
+  const path = join(appDir, 'audit-pages.json')
+  if (!pathEntryExists(path)) return []
+  if (!lstatSync(path).isFile()) throw new Error(`${path} 必須是一般檔案`)
+  const pages = JSON.parse(readFileSync(path, 'utf8'))
+  if (!Array.isArray(pages) || !pages.length) throw new Error(`${path} 必須列出至少一個頁面`)
+  const ids = new Set()
+  const addresses = new Set(['/'])
+  return pages.map((page) => {
+    if (!isRecord(page) || typeof page.id !== 'string' || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(page.id) || ids.has(page.id)) {
+      throw new Error(`${path} 需要唯一的 id`)
+    }
+    ids.add(page.id)
+    if (Object.keys(page).some((key) => !['id', 'path', 'role', 'name', 'states'].includes(key)) || !AUDIT_PAGE_ROLES.includes(page.role)) {
+      throw new Error(`${path} ${page.id} 欄位或 role 不合法(role 只收 ${AUDIT_PAGE_ROLES.join(' / ')})`)
+    }
+    for (const key of ['path', 'name']) {
+      if (!nonEmptySingleLine(page[key], `${path} ${page.id}.${key}`).trim()) throw new Error(`${path} ${page.id}.${key} 不可空白`)
+    }
+    const address = pageAddress(page.path)
+    if (!address || addresses.has(address)) throw new Error(`${path} ${page.id}.path 要是這個 app 自己的網址,而且不是入口頁、沒有重複`)
+    addresses.add(address)
+    return { ...page, address, states: 'states' in page ? parseAuditStates(page.states, `${path} ${page.id}.states`) : [] }
+  })
+}
+
+// 網址對不到建置裡的檔:路由寫在路徑裡的 app(/projects)靠主機把它導回 index.html,這裡照樣給 index.html;
+// 帶副檔名的(help.html)沒建出來就是缺檔,不拿首頁頂替。回傳 null = 檔案在,由靜態站照常供檔。
+function pageFallbackHtml(distPath, { id, address }) {
+  const pathname = address.split(/[?#]/, 1)[0]
+  if (pathname === '/' || resolveA11yStaticFile(distPath, pathname)) return null
+  if (/\.[^/]*$/.test(pathname)) throw new Error(`audit-pages.json ${id} 的 ${pathname} 不在建置結果裡`)
+  return readFileSync(resolveA11yStaticFile(distPath, '/index.html'), 'utf8')
 }
 
 // 選單關閉時項目會卸載。只有產品明列的雙步驟路徑才用原選單按鈕驗證還焦。
@@ -1207,6 +1269,255 @@ function reviewEntries(value, label) {
   return entries
 }
 
+const ENTRY_PAGE_LABEL = '入口頁'
+
+// html 有值 = 這個網址由主機導回 index.html(pageFallbackHtml):導覽請求直接給那一份,其他檔案照常向靜態站要。
+async function openAuditTab(context, url, html) {
+  const tab = await context.newPage()
+  if (html !== null) await tab.route((address) => address.pathname === new URL(url).pathname, (route) => route.request().isNavigationRequest()
+    ? route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }) : route.fallback(), { times: 1 })
+  return tab
+}
+
+// 宣告頁自己的元素(audit-pages.json 的 role + name):看得見才算那一頁打開了。
+const ownElement = (tab, { role, name }) => tab.getByRole(role, { name, exact: true }).filter({ visible: true })
+async function waitForOwnElement(tab, item, timeout) {
+  try {
+    await ownElement(tab, item).first().waitFor({ state: 'visible', timeout })
+  } catch (cause) {
+    // 名字少一個字也對不上,把那一頁同角色的元素念出來,照著改清單就好
+    const seen = []
+    for (const element of (await tab.getByRole(item.role).filter({ visible: true }).all()).slice(0, 5)) {
+      seen.push((await element.ariaSnapshot()).split('\n')[0].replace(/^- |:$/g, ''))
+    }
+    throw new Error(`沒有出現 ${item.role} ${item.name}（看得到的 ${item.role}：${seen.join('、') || '沒有'}）`, { cause })
+  }
+}
+
+// 開一頁、量一頁(含那一頁宣告的互動狀態)。入口頁與 audit-pages.json 的每一頁走同一支,判法與等候條件相同。
+async function measureAuditPage(context, {
+  url, app, label, html = null, notFound, axeBundlePath, settleFrames, healthTimeoutMs, uiGeometry, uiGeometryViewports, auditStates, entryContract,
+  // shown(tab):等到這一頁自己的元素出現;opened(tab):開好之後、量之前的核對
+  shown = null, opened = null,
+  // 網址一開就帶著對話框的頁(role: dialog):背後被遮住的字色照互動狀態那一套,不判
+  overlay = false,
+}) {
+  const page = await openAuditTab(context, url, html)
+  // 載入列在網路已靜止後仍可能整批換成資料。只等畫面上宣告忙碌的區塊，
+  // 不讓背景輪詢阻塞整頁。刻意展示載入狀態仍可量，但要說明範圍。
+  const loading = []
+  const waitForContent = async (sample, label) => {
+    const busy = sample.locator('[aria-busy="true" i]:visible:not([aria-hidden="true"], [aria-hidden="true"] *)').first()
+    try {
+      await busy.waitFor({ state: 'hidden', timeout: Math.min(healthTimeoutMs, PENDING_TIMER_HORIZON_MS) })
+    } catch (error) {
+      if (error.name !== 'TimeoutError') throw error
+      loading.push(label)
+    }
+  }
+  // 共用的「真的渲染完成了」:document 模式 = 根節點(#root / main / body)有內容、document/script/stylesheet
+  // 沒有缺檔、沒有頁面例外、渲染期間發出的請求全部結束、版面靜止 —— 任何一項不成立就丟,不量。
+  // images: false(2026-10-14):axe 的裁決不看像素,圖片載到或載不到造成的 DOM 變化(<img> 換成縮寫)在 requestsSettled
+  // 等到每個請求有結果之後就已發生;這支會被鏡像到 consumer repo 跑,不在那裡新增「遠端圖連不到 = 儀器失效」這種與 a11y 無關的紅。
+  try {
+    await openStory(page, url, {
+      storybook: false,
+      beforeSettle: async () => {
+        await shown?.(page)
+        await waitForContent(page, label)
+      },
+      label: app,
+      notFound,
+      requestsSettled: true,
+      images: false,
+      settleFrames,
+      healthTimeoutMs,
+    })
+  } catch (error) {
+    if (label === ENTRY_PAGE_LABEL) throw new ConsumerAppRenderError({ app, cause: error })
+    throw new Error(`沒有打開：${error.message}`, { cause: error })
+  }
+  await opened?.(page)
+
+  // 狀態與入口頁走同一套 axe / 幾何。僅開一個瀏覽器，無宣告時不加頁面或互動。
+  const measure = async (sample, target = null) => {
+    const assertTarget = async () => {
+      if (target && !(await target.isVisible())) throw new Error('量測時目標已消失')
+    }
+    await sample.addScriptTag({ path: axeBundlePath })
+    await assertTarget()
+    // axe 會因其他元素出現而為同一節點改寫 selector。用頁內物件辨識，不改 DOM；
+    // 跨 frame 沒有 elementRef，保留 axe 的完整 target 路徑。
+    const probe = await sample.evaluateHandle(({ accepted, overlay }) => {
+      const ids = new WeakMap()
+      let serial = 0
+      // 1. 浮層打開時,背後 aria-hidden 或 inert 的內容正被遮罩蓋住,那個當下的字色不判(入口頁已經量過它平常的樣子)。
+      // 2. DS 自己畫、規格已接受對比的元素不判(accepted-contrast.json):認元素,也認字色真的是那顆 token。
+      //    浮層自己裡面標 aria-hidden 的字仍然看得到、照判。
+      const behindOverlay = (el) => {
+        const hidden = overlay && el?.closest('[aria-hidden="true"], [inert]')
+        return Boolean(hidden) && !hidden.closest('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"]')
+      }
+      const skipContrast = (node) => {
+        const el = node.element
+        if (!el) return false
+        if (behindOverlay(el)) return true
+        if (!accepted || !accepted.selectors.some((selector) => el.matches(selector))) return false
+        const ratio = Math.max(0, ...(node.any ?? []).map((check) => check.data?.contrastRatio ?? 0))
+        if (ratio < accepted.minContrast) return false
+        const swatch = document.createElement('span')
+        swatch.style.color = `var(${accepted.token})`
+        el.append(swatch)
+        const same = getComputedStyle(swatch).color === getComputedStyle(el).color && getComputedStyle(el).getPropertyValue(accepted.token).trim() !== ''
+        swatch.remove()
+        return same
+      }
+      return async () => {
+        const { violations: raw, incomplete } = await window.axe.run({
+          runOnly: ['wcag2a', 'wcag2aa'], resultTypes: ['violations', 'incomplete'], elementRef: true,
+        })
+        const violations = raw
+          .map((rule) => rule.id === 'color-contrast' ? { ...rule, nodes: rule.nodes.filter((node) => !skipContrast(node)) } : rule)
+          .filter((rule) => rule.nodes.length)
+        // axe 判不出的項目只傳回規則與原因。避免把背景重疊、文字太短等情況算成通過或既有欠債。
+        const review = new Set()
+        for (const { id, nodes } of incomplete) for (const node of nodes) {
+          if (id === 'color-contrast' && behindOverlay(node.element)) continue
+          const reason = node.any?.find((check) => check.data?.messageKey)?.data.messageKey
+          review.add(typeof reason === 'string' && /^[a-z0-9_-]+$/i.test(reason) ? `${id}/${reason}` : id)
+        }
+        for (const { nodes } of violations) for (const node of nodes) {
+          if (!node.element) continue
+          if (!ids.has(node.element)) ids.set(node.element, ++serial)
+          node.elementId = ids.get(node.element)
+          delete node.element
+        }
+        return { violations, review: [...review] }
+      }
+    }, { accepted: uiGeometry?.acceptedContrast ?? null, overlay: overlay || target !== null })
+    const review = new ManualReview()
+    const scan = async (width) => {
+      const result = await probe.evaluate((run) => run())
+      for (const reason of result.review) {
+        if (!review.has(reason)) review.set(reason, [])
+        review.get(reason).push(width)
+      }
+      return validateAxeViolations(result.violations)
+    }
+    const violations = await scan('原視窗')
+    const geometry = uiGeometry ? [] : null
+    if (uiGeometry) for (const viewport of uiGeometryViewports) {
+      await sample.setViewportSize(viewport)
+      const settled = await settleAfterInteraction(sample, { frames: Math.max(1, settleFrames), capMs: healthTimeoutMs })
+      if (!settled.ok) throw new Error(`寬 ${viewport.width}px 時版面沒有連續靜止，UI 幾何沒量到`)
+      await assertTarget()
+      const contract = target ? uiGeometry.contract : entryContract ?? uiGeometry.contract
+      const result = await sample.evaluate(uiGeometry.probe, contract)
+      geometry.push({ viewport: { ...viewport }, result, axe: await scan(`${viewport.width}px`) })
+    }
+    await assertTarget()
+    await probe.dispose()
+    return { violations, geometry, review }
+  }
+  const unlisted = await unlistedPopups(page, auditStates)
+  const links = await page.evaluate(sameSiteLinks)
+  const { violations, geometry, review } = await measure(page)
+  // 截字與撐破要真的滑過去看有沒有全文,會動到滑鼠與捲動,所以排在這一頁其他量測都做完之後;
+  // 不量互動狀態:在那裡移動滑鼠會改到選單的作用列與還焦的結果。
+  const textFit = uiGeometry?.textFit ? [] : null
+  if (textFit) for (const viewport of uiGeometryViewports) {
+    await page.setViewportSize(viewport)
+    const settled = await settleAfterInteraction(page, { frames: Math.max(1, settleFrames), capMs: healthTimeoutMs })
+    if (!settled.ok) throw new Error(`寬 ${viewport.width}px 時版面沒有連續靜止，截字沒量到`)
+    textFit.push({ viewport: { ...viewport }, rows: await uiGeometry.textFit.measure(page) })
+  }
+  const states = []
+  for (const state of auditStates) {
+    const sample = await openAuditTab(context, url, html)
+    const errors = []
+    // 用 context 攔截，包含 window.open 開新頁的第一個請求。僅允許讀取本機靜態建置。
+    const allowAssets = (route) => {
+      const req = route.request()
+      if (req.method() === 'GET' && !req.isNavigationRequest() && new URL(req.url()).origin === new URL(url).origin) return route.continue()
+      errors.push('操作引發非同源讀取、寫入或導覽')
+      return route.abort()
+    }
+    try {
+      sample.on('pageerror', (error) => errors.push(error.message))
+      const pending = new Set()
+      let opened
+      let visited = 0
+      // Playwright 的 WebSocket 攔截要在文件建立前掛上，否則點擊時仍能直接連線。
+      await sample.routeWebSocket('**/*', (ws) => {
+        errors.push('操作開啟 WebSocket')
+        return ws.close()
+      })
+      await openStory(sample, url, {
+        storybook: false, label: state.id, notFound, images: false, requestsSettled: true, settleFrames, healthTimeoutMs,
+        beforeSettle: async () => {
+          await shown?.(sample)
+          await context.route('**/*', allowAssets)
+          sample.on('popup', () => errors.push('操作開啟新頁'))
+          sample.on('request', (request) => pending.add(request))
+          sample.on('requestfinished', (request) => pending.delete(request))
+          sample.on('requestfailed', () => errors.push('操作後請求失敗'))
+          sample.on('response', (r) => {
+            if (r.status() >= 400) errors.push(`操作需要的資源讀取失敗 (${r.status()})`)
+          })
+          let scope = sample
+          let menuButton
+          for (const step of (state.menuDialog ? [firstAuditStep(state)] : state.via ?? [])) {
+            try {
+              const { target, original } = await openAuditState(sample, step, healthTimeoutMs, scope)
+              if (state.menuDialog) menuButton = original
+              const settled = await settleAfterInteraction(sample, { frames: Math.max(1, settleFrames), capMs: healthTimeoutMs })
+              if (errors.length || pending.size || !settled.ok || !await target.isVisible()) throw new Error(errors[0] ?? '前置畫面未穩定或請求尚未完成')
+              scope = target
+              visited++
+            } catch (cause) {
+              throw new Error(`前置第 ${visited + 1} 步（${step.trigger}）失敗：${cause.message}`, { cause })
+            }
+          }
+          opened = await openAuditState(sample, state, healthTimeoutMs, scope)
+          if (state.menuDialog) opened.original = menuButton
+          await waitForContent(sample, state.id)
+        },
+      })
+      if (!opened || pending.size || errors.length) throw new Error(errors[0] ?? '未達到目標狀態或尚有請求未完成')
+      if (state.returnFocus) opened.entered = await opened.target.evaluate((el) => el.contains(document.activeElement))
+      const result = { id: state.id, ...await measure(sample, opened.target) }
+      if (state.via) result.via = visited
+      if (state.role === 'toolbar') Object.assign(result, await checkToolbar(sample, state, opened.target, healthTimeoutMs, settleFrames))
+      if (state.returnFocus) {
+        result.focus = await checkDialogFocus(sample, state, opened, healthTimeoutMs, settleFrames)
+        if (!result.focus.length) result.pointer = await opened.original.evaluate(observeReturnedTrigger).catch(() => 'unmeasured')
+      }
+      states.push(result)
+      if (pending.size || errors.length) throw new Error(errors[0] ?? '量測時仍有請求未完成')
+    } catch (cause) {
+      throw new Error(`狀態 ${state.id} (${state.role} ${state.name}) 未量到：${cause.message}`, { cause })
+    } finally {
+      await sample.close()
+      await context.unroute('**/*', allowAssets)
+    }
+  }
+  await page.close()
+  return { violations, geometry, review, textFit, states, unlisted, loading, links }
+}
+
+// 頁面上看得見的站內連結(同頁錨點與檔案下載不算):只用來提示還有哪些頁面沒列進 audit-pages.json,不照著開。
+function sameSiteLinks() {
+  const found = new Set()
+  for (const link of document.querySelectorAll('a[href]')) {
+    const { origin, pathname, search, hash } = new URL(link.href, location.href)
+    if (origin !== location.origin || link.hasAttribute('download') || !link.checkVisibility()) continue
+    if (/\.(?!html$)[^/.]+$/i.test(pathname)) continue
+    if (hash.length > 1 && pathname === location.pathname && search === location.search && link.getRootNode().querySelector(`[id="${CSS.escape(hash.slice(1))}"]`)) continue
+    found.add(pathname + search + (hash === '#' ? '' : hash))
+  }
+  return [...found]
+}
+
 export async function auditUrlWithAxe({
   url,
   app = url,
@@ -1231,6 +1542,8 @@ export async function auditUrlWithAxe({
   uiGeometryViewports = UI_GEOMETRY_VIEWPORTS,
   auditStates = [],
   entryContract = null,
+  // 入口頁以外要逐頁量的頁面:loadAuditPages 的項目 + { auditStates, entryContract, html, devHtml }
+  auditPages = [],
 } = {}) {
   let browser
   try {
@@ -1241,210 +1554,40 @@ export async function auditUrlWithAxe({
     // PLAYWRIGHT_BROWSERS_PATH 只有別版時不再整批 INSTRUMENT-FAIL;真的找不到時,錯誤第一行(摘要只印第一行)指名要的 revision 與安裝法。
     // 系統瀏覽器(完整版 Chrome / Edge)不帶 --single-process(auditBrowserLaunchOptions;BL-738)
     browser = await launchProvisionedChromium(browserType, auditBrowserLaunchOptions(executablePath), launchContext)
-    const context = await browser.newContext(auditStates.length ? { serviceWorkers: 'block' } : {})
-    const page = await context.newPage()
-    // 載入列在網路已靜止後仍可能整批換成資料。只等畫面上宣告忙碌的區塊，
-    // 不讓背景輪詢阻塞整頁。刻意展示載入狀態仍可量，但要說明範圍。
-    const loading = []
-    const waitForContent = async (sample, label) => {
-      const busy = sample.locator('[aria-busy="true" i]:visible:not([aria-hidden="true"], [aria-hidden="true"] *)').first()
+    const context = await browser.newContext([{ auditStates }, ...auditPages].some((item) => item.auditStates.length) ? { serviceWorkers: 'block' } : {})
+    const shared = { app, axeBundlePath, settleFrames, healthTimeoutMs, uiGeometry, uiGeometryViewports }
+    const entry = await measureAuditPage(context, {
+      ...shared, url, label: ENTRY_PAGE_LABEL, notFound, auditStates, entryContract,
+      opened: async (tab) => {
+        for (const item of auditPages) {
+          if (await ownElement(tab, item).count()) throw new Error(`audit-pages.json ${item.id} 的 ${item.role} ${item.name} 在入口頁就看得到，分不出有沒有換頁`)
+        }
+      },
+    })
+    const pages = []
+    for (const item of auditPages) {
       try {
-        await busy.waitFor({ state: 'hidden', timeout: Math.min(healthTimeoutMs, PENDING_TIMER_HORIZON_MS) })
-      } catch (error) {
-        if (error.name !== 'TimeoutError') throw error
-        loading.push(label)
-      }
-    }
-    // 共用的「真的渲染完成了」:document 模式 = 根節點(#root / main / body)有內容、document/script/stylesheet
-    // 沒有缺檔、沒有頁面例外、渲染期間發出的請求全部結束、版面靜止 —— 任何一項不成立就丟,不量。
-    // images: false(2026-10-14):axe 的裁決不看像素,圖片載到或載不到造成的 DOM 變化(<img> 換成縮寫)在 requestsSettled
-    // 等到每個請求有結果之後就已發生;這支會被鏡像到 consumer repo 跑,不在那裡新增「遠端圖連不到 = 儀器失效」這種與 a11y 無關的紅。
-    try {
-      await openStory(page, url, {
-        storybook: false,
-        beforeSettle: () => waitForContent(page, '入口頁'),
-        label: app,
-        notFound,
-        requestsSettled: true,
-        images: false,
-        settleFrames,
-        healthTimeoutMs,
-      })
-    } catch (error) {
-      throw new ConsumerAppRenderError({ app, cause: error })
-    }
-
-    // 狀態與入口頁走同一套 axe / 幾何。僅開一個瀏覽器，無宣告時不加頁面或互動。
-    const measure = async (sample, target = null) => {
-      const assertTarget = async () => {
-        if (target && !(await target.isVisible())) throw new Error('量測時目標已消失')
-      }
-      await sample.addScriptTag({ path: axeBundlePath })
-      await assertTarget()
-      // axe 會因其他元素出現而為同一節點改寫 selector。用頁內物件辨識，不改 DOM；
-      // 跨 frame 沒有 elementRef，保留 axe 的完整 target 路徑。
-      const probe = await sample.evaluateHandle(({ accepted, overlay }) => {
-        const ids = new WeakMap()
-        let serial = 0
-        // 1. 浮層打開時,背後 aria-hidden 或 inert 的內容正被遮罩蓋住,那個當下的字色不判(入口頁已經量過它平常的樣子)。
-        // 2. DS 自己畫、規格已接受對比的元素不判(accepted-contrast.json):認元素,也認字色真的是那顆 token。
-        //    浮層自己裡面標 aria-hidden 的字仍然看得到、照判。
-        const behindOverlay = (el) => {
-          const hidden = overlay && el?.closest('[aria-hidden="true"], [inert]')
-          return Boolean(hidden) && !hidden.closest('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"]')
-        }
-        const skipContrast = (node) => {
-          const el = node.element
-          if (!el) return false
-          if (behindOverlay(el)) return true
-          if (!accepted || !accepted.selectors.some((selector) => el.matches(selector))) return false
-          const ratio = Math.max(0, ...(node.any ?? []).map((check) => check.data?.contrastRatio ?? 0))
-          if (ratio < accepted.minContrast) return false
-          const swatch = document.createElement('span')
-          swatch.style.color = `var(${accepted.token})`
-          el.append(swatch)
-          const same = getComputedStyle(swatch).color === getComputedStyle(el).color && getComputedStyle(el).getPropertyValue(accepted.token).trim() !== ''
-          swatch.remove()
-          return same
-        }
-        return async () => {
-          const { violations: raw, incomplete } = await window.axe.run({
-            runOnly: ['wcag2a', 'wcag2aa'], resultTypes: ['violations', 'incomplete'], elementRef: true,
-          })
-          const violations = raw
-            .map((rule) => rule.id === 'color-contrast' ? { ...rule, nodes: rule.nodes.filter((node) => !skipContrast(node)) } : rule)
-            .filter((rule) => rule.nodes.length)
-          // axe 判不出的項目只傳回規則與原因。避免把背景重疊、文字太短等情況算成通過或既有欠債。
-          const review = new Set()
-          for (const { id, nodes } of incomplete) for (const node of nodes) {
-            if (id === 'color-contrast' && behindOverlay(node.element)) continue
-            const reason = node.any?.find((check) => check.data?.messageKey)?.data.messageKey
-            review.add(typeof reason === 'string' && /^[a-z0-9_-]+$/i.test(reason) ? `${id}/${reason}` : id)
-          }
-          for (const { nodes } of violations) for (const node of nodes) {
-            if (!node.element) continue
-            if (!ids.has(node.element)) ids.set(node.element, ++serial)
-            node.elementId = ids.get(node.element)
-            delete node.element
-          }
-          return { violations, review: [...review] }
-        }
-      }, { accepted: uiGeometry?.acceptedContrast ?? null, overlay: target !== null })
-      const review = new ManualReview()
-      const scan = async (width) => {
-        const result = await probe.evaluate((run) => run())
-        for (const reason of result.review) {
-          if (!review.has(reason)) review.set(reason, [])
-          review.get(reason).push(width)
-        }
-        return validateAxeViolations(result.violations)
-      }
-      const violations = await scan('原視窗')
-      const geometry = uiGeometry ? [] : null
-      if (uiGeometry) for (const viewport of uiGeometryViewports) {
-        await sample.setViewportSize(viewport)
-        const settled = await settleAfterInteraction(sample, { frames: Math.max(1, settleFrames), capMs: healthTimeoutMs })
-        if (!settled.ok) throw new Error(`寬 ${viewport.width}px 時版面沒有連續靜止，UI 幾何沒量到`)
-        await assertTarget()
-        const contract = target ? uiGeometry.contract : entryContract ?? uiGeometry.contract
-        const result = await sample.evaluate(uiGeometry.probe, contract)
-        geometry.push({ viewport: { ...viewport }, result, axe: await scan(`${viewport.width}px`) })
-      }
-      await assertTarget()
-      await probe.dispose()
-      return { violations, geometry, review }
-    }
-    const unlisted = await unlistedPopups(page, auditStates)
-    const { violations, geometry, review } = await measure(page)
-    // 截字與撐破要真的滑過去看有沒有全文,會動到滑鼠與捲動,所以排在入口頁其他量測都做完之後;
-    // 只量入口頁:互動狀態裡移動滑鼠會改到選單的作用列與還焦的結果。
-    const textFit = uiGeometry?.textFit ? [] : null
-    if (textFit) for (const viewport of uiGeometryViewports) {
-      await page.setViewportSize(viewport)
-      const settled = await settleAfterInteraction(page, { frames: Math.max(1, settleFrames), capMs: healthTimeoutMs })
-      if (!settled.ok) throw new Error(`寬 ${viewport.width}px 時版面沒有連續靜止，截字沒量到`)
-      textFit.push({ viewport: { ...viewport }, rows: await uiGeometry.textFit.measure(page) })
-    }
-    const states = []
-    for (const state of auditStates) {
-      const sample = await context.newPage()
-      const errors = []
-      // 用 context 攔截，包含 window.open 開新頁的第一個請求。僅允許讀取本機靜態建置。
-      const allowAssets = (route) => {
-        const req = route.request()
-        if (req.method() === 'GET' && !req.isNavigationRequest() && new URL(req.url()).origin === new URL(url).origin) return route.continue()
-        errors.push('操作引發非同源讀取、寫入或導覽')
-        return route.abort()
-      }
-      try {
-        sample.on('pageerror', (error) => errors.push(error.message))
-        const pending = new Set()
-        let opened
-        let visited = 0
-        // Playwright 的 WebSocket 攔截要在文件建立前掛上，否則點擊時仍能直接連線。
-        await sample.routeWebSocket('**/*', (ws) => {
-          errors.push('操作開啟 WebSocket')
-          return ws.close()
-        })
-        await openStory(sample, url, {
-          storybook: false, label: state.id, notFound, images: false, requestsSettled: true, settleFrames, healthTimeoutMs,
-          beforeSettle: async () => {
-            await context.route('**/*', allowAssets)
-            sample.on('popup', () => errors.push('操作開啟新頁'))
-            sample.on('request', (request) => pending.add(request))
-            sample.on('requestfinished', (request) => pending.delete(request))
-            sample.on('requestfailed', () => errors.push('操作後請求失敗'))
-            sample.on('response', (r) => {
-              if (r.status() >= 400) errors.push(`操作需要的資源讀取失敗 (${r.status()})`)
-            })
-            let scope = sample
-            let menuButton
-            for (const step of (state.menuDialog ? [firstAuditStep(state)] : state.via ?? [])) {
-              try {
-                const { target, original } = await openAuditState(sample, step, healthTimeoutMs, scope)
-                if (state.menuDialog) menuButton = original
-                const settled = await settleAfterInteraction(sample, { frames: Math.max(1, settleFrames), capMs: healthTimeoutMs })
-                if (errors.length || pending.size || !settled.ok || !await target.isVisible()) throw new Error(errors[0] ?? '前置畫面未穩定或請求尚未完成')
-                scope = target
-                visited++
-              } catch (cause) {
-                throw new Error(`前置第 ${visited + 1} 步（${step.trigger}）失敗：${cause.message}`, { cause })
-              }
-            }
-            opened = await openAuditState(sample, state, healthTimeoutMs, scope)
-            if (state.menuDialog) opened.original = menuButton
-            await waitForContent(sample, state.id)
-          },
-        })
-        if (!opened || pending.size || errors.length) throw new Error(errors[0] ?? '未達到目標狀態或尚有請求未完成')
-        if (state.returnFocus) opened.entered = await opened.target.evaluate((el) => el.contains(document.activeElement))
-        const result = { id: state.id, ...await measure(sample, opened.target) }
-        if (state.via) result.via = visited
-        if (state.role === 'toolbar') Object.assign(result, await checkToolbar(sample, state, opened.target, healthTimeoutMs, settleFrames))
-        if (state.returnFocus) {
-          result.focus = await checkDialogFocus(sample, state, opened, healthTimeoutMs, settleFrames)
-          if (!result.focus.length) result.pointer = await opened.original.evaluate(observeReturnedTrigger).catch(() => 'unmeasured')
-        }
-        states.push(result)
-        if (pending.size || errors.length) throw new Error(errors[0] ?? '量測時仍有請求未完成')
+        pages.push({ id: item.id, ...await measureAuditPage(context, {
+          ...shared, url: new URL(item.address, url).href, html: item.html ?? null, label: `頁面 ${item.id}`, notFound,
+          auditStates: item.auditStates, entryContract: item.entryContract, shown: (tab) => waitForOwnElement(tab, item, healthTimeoutMs), overlay: item.role === 'dialog',
+        }) })
       } catch (cause) {
-        throw new Error(`狀態 ${state.id} (${state.role} ${state.name}) 未量到：${cause.message}`, { cause })
-      } finally {
-        await sample.close()
-        await context.unroute('**/*', allowAssets)
+        throw new Error(`頁面 ${item.id} (${item.path}) 未量到：${cause.message}`, { cause })
       }
     }
-    // DS 開發提醒:另開一頁開開發模式建置(另一個 origin),收集器只掛在這一頁、在 DS 的任何程式跑之前就放;同一套「真的渲染完成」才讀。
+    // DS 開發提醒:每一頁(入口頁與宣告頁)另開一頁開開發模式建置(另一個 origin),收集器只掛在這一頁、在 DS 的任何程式跑之前就放;同一套「真的渲染完成」才讀。
     // 同一個 context 開第二頁、不開第二個 context:SANDBOX_ARGS 的 --single-process 下第二個 context 一開就被關(2026-12-11 本機實測)。
     // 收集器不是陣列(被頁面蓋掉)= null:沒量到,不讀成 0 則
     let devWarnings = null
-    if (devWarningCollectorKey && devWarningUrl) {
-      const devPage = await context.newPage()
+    if (devWarningCollectorKey && devWarningUrl) for (const item of [null, ...auditPages]) {
+      const address = item ? new URL(item.address, devWarningUrl).href : devWarningUrl
+      const devPage = await openAuditTab(context, address, item?.devHtml ?? null)
       await devPage.addInitScript((key) => { globalThis[key] = [] }, devWarningCollectorKey)
       try {
-        await openStory(devPage, devWarningUrl, {
+        await openStory(devPage, address, {
           storybook: false,
-          label: `${app}(開發模式建置)`,
+          label: `${app}(開發模式建置${item ? `,頁面 ${item.id}` : ''})`,
+          ...(item ? { beforeSettle: () => waitForOwnElement(devPage, item, healthTimeoutMs) } : {}),
           notFound: devWarningNotFound,
           requestsSettled: true,
           images: false,
@@ -1454,12 +1597,15 @@ export async function auditUrlWithAxe({
       } catch (error) {
         throw new ConsumerAppRenderError({ app, cause: error })
       }
-      devWarnings = await devPage.evaluate((key) => {
+      const records = await devPage.evaluate((key) => {
         const value = globalThis[key]
         return Array.isArray(value) ? value.map((record) => ({ code: record?.code, subject: record?.subject ?? null, message: record?.message })) : null
       }, devWarningCollectorKey)
+      await devPage.close()
+      devWarnings = records && [...(devWarnings ?? []), ...records]
+      if (!records) break
     }
-    return { violations, devWarnings, geometry, textFit, states, unlisted, loading, review, browserVersion: browser.version() }
+    return { ...entry, pages, devWarnings, browserVersion: browser.version() }
   } finally {
     await browser?.close()
   }
@@ -1615,21 +1761,26 @@ export async function runConsumerA11yAudit({
     let devOutDir
     const ownedLoopback = (candidate) => candidate && /^http:\/\/127\.0\.0\.1:\d+$/.test(candidate.origin || '') && typeof candidate.stop === 'function'
     try {
-      const cases = loadAuditStates(join(appsDir, app))
-      const auditStates = auditTargets(cases)
-      const layout = cases.filter(item => item.layout)
-      const entryContract = layout.length ? entryLayoutPlan(uiGeometry.contract, layout) : null
+      // 一頁的互動狀態與舊版標記;入口頁讀 audit-states.json,其他頁讀 audit-pages.json 那一筆的 states
+      const statePlan = (cases) => {
+        const layout = cases.filter(item => item.layout)
+        return { auditStates: auditTargets(cases), layout, entryContract: layout.length ? entryLayoutPlan(uiGeometry.contract, layout) : null }
+      }
+      const { auditStates, layout, entryContract } = statePlan(loadAuditStates(join(appsDir, app)))
+      const auditPages = loadAuditPages(join(appsDir, app)).map((item) => ({ ...item, ...statePlan(item.states), html: pageFallbackHtml(distPath, item) }))
       server = await startServer({ app, distPath })
       if (!ownedLoopback(server)) throw new Error('static server did not return an owned IPv4 loopback capability')
       // DS 開發提醒只在開發模式建置裡有(見檔頭):另建一份到這次獨佔的暫存資料夾,a11y 量的 dist/ 不動
       devOutDir = mkdtempSync(join(tmpdir(), 'ds-dev-warnings-'))
       await buildDevApp({ app, appDir: join(appsDir, app), outDir: devOutDir })
+      for (const item of auditPages) item.devHtml = pageFallbackHtml(devOutDir, item)
       devServer = await startServer({ app, distPath: devOutDir })
       if (!ownedLoopback(devServer)) throw new Error('static server (development-mode build) did not return an owned IPv4 loopback capability')
       const measured = await auditUrl({
         ...auditOptions,
         auditStates,
         entryContract,
+        auditPages,
         url: server.origin,
         app,
         // 伺服器端的同源 404 帳本:缺檔時點名是哪個檔(瀏覽器事件可能晚到,伺服器記的不會)
@@ -1645,13 +1796,6 @@ export async function runConsumerA11yAudit({
         logger.log(`  瀏覽器:${browserLabel}${typeof measured.browserVersion === 'string' && measured.browserVersion ? ` ${measured.browserVersion}` : '(版本沒讀到)'}`)
         browserVersionLogged = true
       }
-      const entryAxe = measuredAxe(measured, '入口頁')
-      if (layout.length) bindEntryLayout(measured.geometry, layout)
-      const geometryVerdict = uiGeometryAxeViolations({ measurements: measured.geometry, geometry: uiGeometry })
-      logger.log(`  UI 幾何量到:${Object.entries(geometryVerdict.counts).map(([rule, perWidth]) => `${rule} ${perWidth.join(' / ')}`).join(';')}`)
-      const textFit = uiGeometry.textFit ? textFitAxeViolations({ measurements: measured.textFit, textFit: uiGeometry.textFit }) : []
-      const violations = validateAxeViolations([...entryAxe, ...geometryVerdict.violations, ...textFit, ...buildNoticesViolations(join(appsDir, app))])
-      logger.log(`  ${unmeasuredPages(distPath, auditStates.length)}`)
       const reportReview = (sample, label) => {
         const review = reviewEntries(sample.review, label)
         if (!review.length) return
@@ -1659,40 +1803,77 @@ export async function runConsumerA11yAudit({
         const reasons = review.map(([reason, widths]) => `${reason} (${widths.join(' / ')})`)
         logger.log(`  待人工確認 ${label}：${reasons.join('、')}`)
       }
-      reportReview(measured, '入口頁')
-      if (measured.loading?.length) manualReview = true
-      if (measured.loading?.length) logger.log(`  提示 ${measured.loading.join('、')} 等候後仍有 aria-busy，未確認載入後的內容`)
-      if (measured.unlisted > 0) logger.log(`  提示 入口原視窗有 ${measured.unlisted} 個浮層觸發器未列為第一步，請確認 audit-states.json 是否涵蓋代表情境`)
-      // 互動狀態會重測全頁。只縮短同站、同規則、各寬度有序明細皆相同的輸出。
-      // 明細相同不代表同一個 DOM 節點。每個狀態仍有自己的判定和登記。
+      // 其他頁與互動狀態會重測整個外框。只縮短同站、同規則、各寬度有序明細皆與入口相同的輸出。
+      // 明細相同不代表同一個 DOM 節點。每一頁、每個狀態仍有自己的判定和登記。
       const repeatedGeometry = new Map()
-      for (const [i, state] of auditStates.entries()) {
-        const sample = measured.states?.[i]
-        if (sample?.id !== state.id) throw new Error(`沒有量到狀態 ${state.id} 的完整寬度`)
-        reportReview(sample, state.id)
-        const findings = measuredAxe(sample, `狀態 ${state.id} `)
-        const view = uiGeometryAxeViolations({ measurements: sample.geometry, geometry: uiGeometry })
-        findings.push(...view.violations)
-        if (state.via && state.via.length !== sample.via) throw new Error(`沒有量到狀態 ${state.id} 的完整前置步驟`)
-        const keys = state.returnFocus ? '焦點與 Escape' : state.role === 'toolbar'
-          ? `Tab、Shift+Tab、ArrowRight${sample.arrowLeft ? '、ArrowLeft' : ''}` : ''
-        if (keys) {
-          if (!Array.isArray(sample.focus)) throw new Error(`沒有量到狀態 ${state.id} 的焦點`)
-          findings.push(...validateAxeViolations(sample.focus))
-        }
-        const focus = keys ? `、${keys}（${sample.geometry.at(-1).viewport.width}px）` : ''
-        const via = state.via ? `前置 ${sample.via} 步，` : ''
-        logger.log(`  狀態 ${state.id} (${state.role} ${state.name})：${via}axe 與 UI 幾何${focus}已量測，${findings.length} 條違規`)
-        if (sample.pointer === 'covered') logger.log(`  提示 ${state.id}（${sample.geometry.at(-1).viewport.width}px）關窗還焦後，原觸發器 9 個樣點均先命中其他元素，請確認指標操作`)
-        if (sample.pointer === 'unmeasured') logger.log(`  提示 ${state.id} 關窗還焦後未量到指標落點`)
+      const violations = []
+      let entryGeometry = []
+      const addFindings = (findings, prefix, geometryFindings) => {
         for (const finding of findings) {
-          const violation = { ...finding, id: `state-${state.id}--${finding.id}` }
+          const violation = prefix ? { ...finding, id: prefix + finding.id } : finding
           violations.push(violation)
-          if (view.violations.includes(finding) && geometryVerdict.violations.some(entry => isDeepStrictEqual(entry, finding))) {
+          if (prefix && geometryFindings.includes(finding) && entryGeometry.some(entry => isDeepStrictEqual(entry, finding))) {
             repeatedGeometry.set(violation, finding.id)
           }
         }
       }
+      // 入口頁(page = null)與 audit-pages.json 的每一頁同一套判定,只差欠債鍵的前綴與印出來的稱呼。
+      const judgePage = (sample, { auditStates, layout }, page = null) => {
+        const name = page ? `頁面 ${page.id}` : '入口頁'
+        const prefix = page ? `page-${page.id}--` : ''
+        const axe = measuredAxe(sample, page ? `${name} ` : name)
+        if (layout.length) bindEntryLayout(sample.geometry, layout)
+        const verdict = uiGeometryAxeViolations({ measurements: sample.geometry, geometry: uiGeometry })
+        const textFit = uiGeometry.textFit ? textFitAxeViolations({ measurements: sample.textFit, textFit: uiGeometry.textFit }) : []
+        const findings = validateAxeViolations([...axe, ...verdict.violations, ...textFit, ...(page ? [] : buildNoticesViolations(join(appsDir, app)))])
+        if (page) {
+          logger.log(`  ${name} (${page.path})：axe 與 UI 幾何已量測，${findings.length} 條違規${page.html === null ? '' : '。建置裡沒有這個檔，照主機導回 index.html 的方式開'}`)
+        } else {
+          logger.log(`  UI 幾何量到:${Object.entries(verdict.counts).map(([rule, perWidth]) => `${rule} ${perWidth.join(' / ')}`).join(';')}`)
+          logger.log(`  ${unmeasuredPages(distPath, [{ auditStates }, ...auditPages].reduce((sum, item) => sum + item.auditStates.length, 0), auditPages)}`)
+        }
+        reportReview(sample, name)
+        if (sample.loading?.length) {
+          manualReview = true
+          logger.log(`  提示 ${sample.loading.join('、')} 等候後仍有 aria-busy，未確認載入後的內容`)
+        }
+        if (sample.unlisted > 0) {
+          logger.log(`  提示 ${page ? `${name} ` : '入口'}原視窗有 ${sample.unlisted} 個浮層觸發器未列為第一步，請確認 ${page ? 'audit-pages.json 那一頁的 states' : 'audit-states.json'} 是否涵蓋代表情境`)
+        }
+        addFindings(findings, prefix, verdict.violations)
+        if (!page) entryGeometry = verdict.violations
+        for (const [i, state] of auditStates.entries()) judgeState(sample.states?.[i], state, page ? `${name} ` : '', prefix)
+      }
+      const judgeState = (sample, state, owner, prefix) => {
+        const label = `${owner}狀態 ${state.id}`
+        if (sample?.id !== state.id) throw new Error(`沒有量到${label} 的完整寬度`)
+        reportReview(sample, owner + state.id)
+        const findings = measuredAxe(sample, `${label} `)
+        const view = uiGeometryAxeViolations({ measurements: sample.geometry, geometry: uiGeometry })
+        findings.push(...view.violations)
+        if (state.via && state.via.length !== sample.via) throw new Error(`沒有量到${label} 的完整前置步驟`)
+        const keys = state.returnFocus ? '焦點與 Escape' : state.role === 'toolbar'
+          ? `Tab、Shift+Tab、ArrowRight${sample.arrowLeft ? '、ArrowLeft' : ''}` : ''
+        if (keys) {
+          if (!Array.isArray(sample.focus)) throw new Error(`沒有量到${label} 的焦點`)
+          findings.push(...validateAxeViolations(sample.focus))
+        }
+        const focus = keys ? `、${keys}（${sample.geometry.at(-1).viewport.width}px）` : ''
+        const via = state.via ? `前置 ${sample.via} 步，` : ''
+        logger.log(`  ${label} (${state.role} ${state.name})：${via}axe 與 UI 幾何${focus}已量測，${findings.length} 條違規`)
+        if (sample.pointer === 'covered') logger.log(`  提示 ${owner}${state.id}（${sample.geometry.at(-1).viewport.width}px）關窗還焦後，原觸發器 9 個樣點均先命中其他元素，請確認指標操作`)
+        if (sample.pointer === 'unmeasured') logger.log(`  提示 ${owner}${state.id} 關窗還焦後未量到指標落點`)
+        addFindings(findings, `${prefix}state-${state.id}--`, view.violations)
+      }
+      judgePage(measured, { auditStates, layout })
+      for (const [i, page] of auditPages.entries()) {
+        const sample = measured.pages?.[i]
+        if (sample?.id !== page.id) throw new Error(`沒有量到頁面 ${page.id}`)
+        judgePage(sample, page, page)
+      }
+      const listed = new Set(['/', ...auditPages.map(({ address }) => address)])
+      const unlistedLinks = [...new Set([measured, ...(measured.pages ?? [])].flatMap(({ links }) => links ?? []).map(pageAddress))].filter((address) => address && !listed.has(address))
+      if (unlistedLinks.length) logger.log(`  提示 量到的畫面上有 ${unlistedLinks.length} 個站內連結沒列進 audit-pages.json：${unlistedLinks.slice(0, 5).join('、')}${unlistedLinks.length > 5 ? ' 等' : ''}`)
       // devWarnings 不是陣列 = 收集器沒量到(不讀成 0 則)
       const devWarnings = validateDsDevWarningRecords(measured.devWarnings)
 
@@ -1711,7 +1892,7 @@ export async function runConsumerA11yAudit({
             logger.log(`         · 明細同入口 ${repeatedGeometry.get(violation)}，仍獨立判定`)
             continue
           }
-          if (violation.id === NOTICES_RULE || violation.id.startsWith(UI_GEOMETRY_RULE_PREFIX) || violation.id.startsWith('state-') || violation.id.startsWith('responsive--')) {
+          if (violation.id === NOTICES_RULE || violation.id.startsWith(UI_GEOMETRY_RULE_PREFIX) || /^(?:page-|state-|responsive--)/.test(violation.id)) {
             for (const node of violation.nodes) {
               const target = violation.id === NOTICES_RULE || violation.id.includes(UI_GEOMETRY_RULE_PREFIX) ? '' : `${node.target.join(' › ')} `
               logger.log(`         · ${target}${node.failureSummary ?? node.html}`)
@@ -1807,7 +1988,7 @@ export async function runConsumerA11yAudit({
   const subject = skipped.length ? `${apps.length} web app(s)` : 'apps'
   const summary = manualReview
     ? pending
-    : `✅ All ${subject} pass WCAG 2 A + AA automated checks and the DS UI-geometry rules on the entry and declared states only`
+    : `✅ All ${subject} pass WCAG 2 A + AA automated checks and the DS UI-geometry rules on the entry, the pages in audit-pages.json and the declared states only`
   logger.log(summary + skippedNote
     + ` (axe: initial viewport + ${UI_GEOMETRY_VIEWPORTS.map(({ width }) => width + 'px').join(' / ')})`)
   return 0

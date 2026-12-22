@@ -1000,9 +1000,9 @@
           "screenProbe": "<(?:Dialog|Sheet|Popover|DropdownMenu|Tabs|Drawer|HoverCard)\\b"
         },
         {
-          "what": "入口頁以外的頁面與網址沒有逐頁打開,axe 與 UI 幾何都沒量。產品目前沒有一份頁面清單可照著開;audit:a11y 每次都印出這塊沒量到,建出來的其他 html 會點名。",
-          "item": "BL-734",
-          "defended": "none"
+          "what": "入口頁以外的頁面,audit-pages.json 明列的會逐頁打開,跟入口頁同一套量(axe、UI 幾何、截字、DS 開發提醒、那一頁宣告的互動狀態)。沒列的不算實測。",
+          "reason": "有哪些頁面、哪一個網址代表哪一種畫面只有產品知道:沒列的不猜著開,audit:a11y 每次印出沒量到哪裡 —— 建出來的其他 html、量到的畫面上沒列進清單的站內連結都點名;只能從按鈕進去的頁面看不出來,要產品自己列。",
+          "defended": "partial"
         }
       ],
       "screenProbe": "\\baria-[a-z]+=|<(?:Button|IconButton|Input|Select|Checkbox|Switch|Link)\\b"

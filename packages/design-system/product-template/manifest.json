@@ -1335,7 +1335,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "6aec749994349ab605db0f09b4fd7989c0d29303dc4e24473d5bd715b928d952",
+      "sha256": "7efca19b8c93927449ec2049d20cd71f7b539a10466f08a23294be65b9dcc1cc",
       "mode": "644"
     },
     {
@@ -1490,12 +1490,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "6494c97cc34d295a98d4a1e08315e40f70db34f402db546b67579b20ac6a64e5",
+      "sha256": "8a0d7b6e5de021c4b19fc5c9ab6e4ea42adf7d598042944b24b2c5115c266c4e",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "86fe23f05a440869d46797378eece55796fd70aea9917bbd4d53e2e54d8f7644",
+      "sha256": "ac72950e176e30d839ded636b78a52f7a3a7f75cc1d9aa114e307a0f2b5f3db6",
       "mode": "644"
     },
     {
@@ -1570,7 +1570,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "5c40dc8c56b2e6011bc0271624c72e5bd4d631d155b2eaa3f48bc265b2bd64f4",
+      "sha256": "35bd653483531dbcae3097a5a33efdd3f42bd01dc5e4b68570d24c5d0e45c9fd",
       "mode": "755"
     },
     {
