@@ -204,7 +204,14 @@ fi
 HAS_CANONICAL_READ=${HAS_CANONICAL_READ:-0}
 
 # Pass condition(b):AI 已 written 3-column owner table OR cite `@story-baseline:` marker
-HAS_3COL_OR_MARKER=$(printf '%s' "$RECENT_TRANSCRIPT" | \
+# 只認 AI 自己寫的字(回覆文字、工具輸入):本 hook 的擋下訊息也含這些字,會以工具結果或 user 訊息回到紀錄,算進去等於原樣重送就放行。
+AI_WRITTEN=$(printf '%s' "$RECENT_TRANSCRIPT" | \
+  jq -r 'select((.type? // "") == "assistant" or (.message.role? // "") == "assistant") | .message.content // empty |
+    if type == "array" then
+      (.[]? | if .type == "text" then (.text // "") elif .type == "tool_use" then (.input | tostring) else empty end)
+    else tostring
+    end' 2>/dev/null) || governance_hook_integrity_fail 'DS anchor AI text query failed'
+HAS_3COL_OR_MARKER=$(printf '%s' "$AI_WRITTEN" | \
   grep -cE '@story-baseline:|owner spec|canonical sentence|3-column' 2>/dev/null)
 _GREP_RC=$?
 if [ "$_GREP_RC" -gt 1 ]; then
