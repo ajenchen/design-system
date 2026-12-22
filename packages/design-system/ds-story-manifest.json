@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-22T15:46:26.964Z"
+    "generatedAt": "2026-12-22T17:14:09.064Z"
   },
   "components": {
     "accordion": {
@@ -148,7 +148,9 @@
           "design-system-components-appshell-展示--coexisting-dialog-open-overlay",
           "design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar",
           "design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar-overlay",
-          "design-system-components-appshell-展示--aside-empty-with-footer"
+          "design-system-components-appshell-展示--aside-empty-with-footer",
+          "design-system-components-appshell-展示--layers-inside-menu",
+          "design-system-components-appshell-展示--layers-outside-menu"
         ],
         "設計規格": [
           "design-system-components-appshell-設計規格--overview",
@@ -2090,5 +2092,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1138
+  "totalStories": 1140
 }
