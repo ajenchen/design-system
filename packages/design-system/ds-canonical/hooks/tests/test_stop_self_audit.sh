@@ -526,7 +526,7 @@ repeat_warning_case() {
   row=$(tail -1 "$state/self-audit-warnings.jsonl")
   [ "$(jq -r '.warnings' <<< "$row" | wc -l)" -ge 2 ] || row=""
   for _ in 1 2 3 4 5; do printf '%s\n' "$row"; done > "$state/self-audit-warnings.jsonl"
-  rm -f "$state"/.last-blocked-claim.txt
+  rm -f "$state"/stop-blocked-*.txt
   out=$(repeat_stop); lines=$(wc -l < "$state/self-audit-warnings.jsonl" | tr -d ' ')
   if [ -n "$row" ] && [ "$lines" = 5 ] && printf '%s' "$out" | grep -q '"governanceDecision":"block"'; then
     echo "  PASS  $name"; PASS=$((PASS+1))
@@ -958,6 +958,29 @@ T95=$(printf '%s\n' "$(rec_user '收尾')" "$(rec_text "$LONG_REPLY")" \
   "$(jq -nc '{type:"user",origin:{kind:"task-notification",producer:"session-task"},message:{role:"user",content:"<task-notification>\n<status>completed</status>\n</task-notification>"}}')" \
   "$(rec_text "背景測試跑完了。$LONG_REPLY")")
 push_case "Test 95: 背景通知叫醒的回覆沒推播(通知切 Mechanism 6 的回合)→ block" 1 "$T95" "PUSH-NOTIFICATION"
+# Test 95b(D-16):同一段話擋到上限就放,正式預設(遙測關)也照算;換對話、換回合、記不下來時重新照擋。
+# 改前:次數只記在遙測檔,正式預設不寫 → 每次都擋,註解寫的上限從沒生效。
+limit_case() {
+  local state="$GIT_DIR/governance-runtime/limit" claim="$TMPDIR/limit-claim.jsonl" push="$TMPDIR/limit-push.jsonl" got=""
+  mkdir -p "$state"; rm -f "$state"/stop-blocked-*.txt
+  claim_turn() { printf '%s\n' "$(rec_user '修好它')" "$(rec_tool_use Edit toolu_limit)" "$(rec_text '全部 verified ✓')"; }
+  limit_stop() { # <代號> <對話> <唯讀 0/1> <紀錄> <回覆>;擋 = 印 B、放 = 印 -
+    if jq -nc --arg path "$4" --arg s "$2" --arg m "$5" '{transcript_path:$path,session_id:$s,last_assistant_message:$m}' \
+      | GOVERNANCE_PUSH_NOTIFICATION_AVAILABLE="${LIMIT_PUSH:-0}" GOVERNANCE_TELEMETRY_OPT_IN=0 GOVERNANCE_READ_ONLY="$3" \
+        GOVERNANCE_RUNTIME_ROOT="$GIT_DIR/governance-runtime" GOVERNANCE_STATE_DIR="$state" bash "$HOOK" 2>/dev/null | grep -qF "[stop:$1]"
+    then got="${got}B"; else got="${got}-"; fi
+  }
+  claim_turn > "$claim"
+  limit_stop M1 one 0 "$claim" '全部 verified ✓'; limit_stop M1 one 0 "$claim" '全部 verified ✓'
+  limit_stop M1 two 0 "$claim" '全部 verified ✓'
+  claim_turn >> "$claim"; limit_stop M1 one 0 "$claim" '全部 verified ✓'
+  limit_stop M1 three 1 "$claim" '全部 verified ✓'; limit_stop M1 three 1 "$claim" '全部 verified ✓'
+  printf '%s\n' "$(rec_user '收尾')" "$(rec_text "$LONG_REPLY")" > "$push"
+  LIMIT_PUSH=1
+  for _ in 1 2 3 4; do limit_stop M6 one 0 "$push" "$LONG_REPLY"; done
+  if [ "$got" = "B-BBBBBBB-" ]; then echo "  PASS  $1"; else echo "  FAIL  $1(要 B-BBBBBBB-,得 $got)"; fi
+}
+queue_case limit_case "Test 95b: 同一段話 M1 擋一次、M6 擋三次就放;換對話 / 換回合 / 唯讀照擋"
 # Mechanism 10b 的範圍(E2 審查 PROBE-6):擋下之後夾一則背景通知 / hook 回饋,擋下紀錄仍在本回合
 rec_classifier_denial() { jq -nc --arg t "$CLASSIFIER_DENIAL" '{type:"user",toolDenialKind:"automode-blocked",message:{role:"user",content:[{type:"tool_result",is_error:true,content:$t}]}}'; }
 T96=$(printf '%s\n' "$(rec_user '收尾')" "$(rec_classifier_denial)" \
@@ -1123,9 +1146,9 @@ ask_case_one() {
 }
 ask_case "Test 113: 「要你決定」沒有 scope id 與出處 → block" 1 '這兩種做法要你決定。'
 # 產品取捨的 scope 另要「DS 查過:<spec 檔>:<行>」(0.1.0-beta.168,BL-605;Tests 171a-171h)
-ASK_DS_CHECKED='DS 查過:packages/design-system/src/components/Dialog/dialog.spec.md:298、toast.spec.md:91,都沒有寫這件事。'
+ASK_DS_CHECKED='DS 查過:packages/design-system/src/components/Dialog/dialog.spec.md:299、toast.spec.md:91,都沒有寫這件事。'
 # 同段另要「它改的規格:」(0.1.0-beta.168,BL-753 ⑤;Tests 180a-180h)
-ASK_SPEC_CHANGED='它改的規格:packages/design-system/src/components/Dialog/dialog.spec.md:298。'
+ASK_SPEC_CHANGED='它改的規格:packages/design-system/src/components/Dialog/dialog.spec.md:299。'
 ask_case "Test 114: 同一句寫出 scope id 與出處(同段列了 DS 查過與它改的規格)→ no block" 0 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}${ASK_SPEC_CHANGED}"
 ask_case "Test 115: 否定句(目前沒有需要你決定的事)→ no block" 0 '目前沒有需要你決定的事,我照規格做完了。'
 ask_case "Test 116: 講過去(當時請你點頭的兩條)→ no block" 0 '當時請你點頭的兩條已經結案。'
@@ -2342,7 +2365,7 @@ ask_case "Test 180b: 同 114 拿掉它改的規格 → block" 1 "這兩種做法
 ask_case "Test 180c: 它改的規格寫 spec 檔「段名」(段名逐字在檔裡)→ no block" 0 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}它改的規格:packages/design-system/src/components/Dialog/dialog.spec.md「何時不用」。"
 # @deadlink-allow: Test 180d 的夾具故意指到 dialog.spec.md 沒有的段名,驗「它改的規格的段名不在那個檔 → block」
 ask_case "Test 180d: 它改的規格的段名不在那個檔 → block" 1 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}它改的規格:packages/design-system/src/components/Dialog/dialog.spec.md「並沒有這一段」。"
-ask_case "Test 180e: 它改的規格指到範例檔(不是 *.spec.md)→ block" 1 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}它改的規格:packages/design-system/src/components/Rating/rating.stories.tsx:10。"
+ask_case "Test 180e: 它改的規格指到範例檔(不是 *.spec.md)→ block" 1 "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}它改的規格:packages/design-system/src/components/Rating/rating.stories.tsx:11。"
 ask_case "Test 180f: 它改的規格寫在下一段(不同段)→ block" 1 "$(printf '%s\n\n%s' "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}" "$ASK_SPEC_CHANGED")"
 ASK_SPEC_WHY=$(printf '%s' "這兩種做法要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}" | node -- "$ASK_ROUTE" --root "$REPO_ROOT" 2>/dev/null || true)
 if printf '%s' "$ASK_SPEC_WHY" | grep -qF '改由 AI 自查'; then echo "  PASS  Test 180g: 擋下的原因提示改 AI 自查"; PASS=$((PASS+1)); else echo "  FAIL  Test 180g: 擋下的原因沒提示改 AI 自查(${ASK_SPEC_WHY:0:160})"; FAIL=$((FAIL+1)); fi

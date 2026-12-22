@@ -540,7 +540,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
                 機械閘 `scripts/gates/browser/overlay-footer-gutter-invariant.mjs` 對這種面板只檢查「內距必須是既有 layout token」。
                 此刻 mr-auto 把確定推右,視覺等同原 justify-between。 */}
             <SurfaceFooter className="px-[var(--layout-space-tight)]">
-              <NowButton variant="text" unavailable={nowUnavailable} label={t('time-picker', 'now', '此刻')} reason={t('time-picker', 'nowDisabledReason', '現在的時間不可選')} onNow={handleNow} />
+              <NowButton unavailable={nowUnavailable} label={t('time-picker', 'now', '此刻')} reason={t('time-picker', 'nowDisabledReason', '現在的時間不可選')} onNow={handleNow} />
               <Button
                 variant="primary"
                 size="sm"

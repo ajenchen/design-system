@@ -40,7 +40,7 @@ originSessionId: b1e3fe19-f71f-4828-b483-cf3fe2323f47
 
 ❌ pass-through / single-track / 省工跳 verify ❌ `which codex` 失敗即斷言 unreachable / `sudo npm i -g` ❌ Explore 替身 ❌ 大 brief + 任何降檔 ❌ 空輸出當 clean ❌ brief 缺三 invariant ❌ ASK non-SSOT ❌ bypass 下允許 codex 改 source
 
-**Mechanical**:`check_audit_sample_escape.sh`(派工不得抽樣)/ `check_audit_post_report_validator.sh`(報告宣稱審查時要有綁定的 peer)/ `codex-run-guarded.mjs`。
+**Mechanical**:`check_audit_sample_escape.sh`(派工不得抽樣)/ `check_audit_post_report_validator.sh`(宣稱做過審查一律擋)/ `codex-run-guarded.mjs`(只用 `--classify` 判結果)。
 **Trigger**:user 明確說「比稿 / 2nd opinion / dual-track / codex」→ AGENTS.md「Independent second opinion」路由(`/independent-review`、`/deep-audit-cross-codex`;明確要求才啟動)。
 
 **規則正本**(2026-12-20 BL-488 E-03:Claude Code 2.1.348 起 `MEMORY.md` 不再被當成必須照做的指示,Codex 本來就不讀;固定規則住下列正本,本檔只留狀態、偏好、決策紀錄與經過):何時啟動、peer 怎麼選、缺 peer 怎麼標 = `AGENTS.md`「Independent second opinion」+ meta-patterns.md M31 + `independent-review` / `deep-audit-cross-codex` SKILL;C 節的禁問 = `AGENTS.md`「自主執行 canonical」;Q0 = `propose-options` SKILL。A 節是 user 授權紀錄(Level 6 決策紀錄),B 節是 provider 專屬操作紀錄(本檔自己標了不是 SSOT)。

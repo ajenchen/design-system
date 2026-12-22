@@ -1,0 +1,75 @@
+import * as React from 'react'
+import { cn } from '@/lib/utils'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+
+/**
+ * 說明頁的內文、清單、表格(2026-12-22,user「一律全部換成文件樣式，確保樣式SSOT」)。
+ * 展示 / 設計原則 / 設計規格頁裡「給讀者看的說明」一律用這裡與 section-heading.tsx / tutorial-page.tsx 的零件,各頁不自己寫 class。
+ *
+ * ── 消費的 SSOT ──
+ * - 樣子:styles/document.css(文件樣式的唯一正本),這裡只套樣式名
+ * - 表格橫向捲動:components/ScrollArea(捲得動時才是鍵盤停點,由 ScrollArea 量)
+ */
+
+/** 一段說明文字。 */
+export function DocText({ children }: { children: React.ReactNode }) {
+  return <p className="document-text">{children}</p>
+}
+
+export interface DocListProps {
+  /** 有先後順序(步驟)→ `true`,用編號。 */
+  ordered?: boolean
+  children: React.ReactNode
+}
+
+/** 說明用的清單;子節點直接寫 `<li>`。 */
+export function DocList({ ordered, children }: DocListProps) {
+  const Tag = ordered ? 'ol' : 'ul'
+  return <Tag className="document-list">{children}</Tag>
+}
+
+export interface DocDetailsProps {
+  /** 開關上的字。 */
+  summary: React.ReactNode
+  children: React.ReactNode
+}
+
+/** 收合的補充內容(完整屬性表、實際 class 之類),點開才看得到。 */
+export function DocDetails({ summary, children }: DocDetailsProps) {
+  return (
+    <details>
+      <summary className="document-summary">{summary}</summary>
+      <div className="document-flow document-gap">{children}</div>
+    </details>
+  )
+}
+
+export interface DocTableProps {
+  /** 表格的名稱(捲得動時念給讀屏聽);同一頁有兩張以上的表時給。 */
+  'aria-label'?: string
+  /** 格子裡放的是元件範例(例:狀態 × 尺寸的對照)→ `middle`,標籤跟元件上下置中;說明文字的表用預設。 */
+  align?: 'top' | 'middle'
+  /** `<thead>` / `<tbody>`,格子用 `Th` / `Td`。 */
+  children: React.ReactNode
+}
+
+/** 說明用的表格:外框、格線、放不下時橫向捲動都在這裡,各頁不再包 ScrollArea。 */
+export function DocTable({ align = 'top', children, 'aria-label': ariaLabel }: DocTableProps) {
+  return (
+    <ScrollArea aria-label={ariaLabel} className="document-table-frame">
+      <table aria-label={ariaLabel} className={cn('document-table', align === 'middle' && '[&>*>tr>*]:align-middle')}>{children}</table>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
+  )
+}
+
+export interface DocCellProps extends React.TdHTMLAttributes<HTMLTableCellElement> {
+  /** token 名、class、程式碼。 */
+  mono?: boolean
+}
+
+/** 表格的內容格。`mono` 不斷行:瀏覽器會在「-」後面換行,token 名被拆開就讀不出是同一個名字(同 src/globals.css 對 `<code>` 的規則)。 */
+export const Td = ({ mono, className, ...rest }: DocCellProps) => <td className={cn(mono && 'font-mono whitespace-nowrap', className)} {...rest} />
+
+/** 表格的標題格。 */
+export const Th = ({ className, ...rest }: React.ThHTMLAttributes<HTMLTableCellElement>) => <th className={cn('whitespace-nowrap', className)} {...rest} />

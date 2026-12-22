@@ -4,6 +4,8 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import { useFieldContext, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { FieldValueDisplay } from '@/design-system/components/Field/field-value-display'
+import { useControllable } from '@/design-system/hooks/use-controllable'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 
 /**
@@ -61,14 +63,12 @@ export interface SliderProps
 const Slider = React.forwardRef<
   React.ElementRef<typeof SliderPrimitive.Root>,
   SliderProps
->(({ className, size, value, defaultValue, 'aria-label': ariaLabel, ...props }, ref) => {
+>(({ className, size, value, defaultValue, onValueChange, 'aria-label': ariaLabel, ...props }, ref) => {
   // Field 家族整合:被 <Field mode="disabled"> 包裹時自動 disabled(per slider.spec.md「Slider 作為 Field
   // 家族整合時繼承其 canonical」)。Slider 已有完整 data-[disabled] 視覺,故只需把 fieldCtx disabled 接上。
   // 2026-06-08 SSOT:讀 useResolvedFieldDisabled()(fieldCtx.disabled)→ <Field disabled> 與 <Field mode="disabled"> 都生效
-  // 2026-06-12 補:<Field mode="readonly"> → 鎖互動保留視覺(readonly ≠ disabled,不降色)
   const fieldDisabled = useResolvedFieldDisabled()
   const fieldMode = useResolvedFieldMode({ mode: undefined, disabled: undefined, readOnly: undefined })
-  const fieldReadonly = fieldMode === 'readonly'
   // 外高跟著 Field 的 size(2026-12-10 BL-381 M-02:field-controls.spec.md「Field context cascade」把 size 流給所有子控件,名單含 Slider);
   // 傳 fallback 'md' = 同 Switch / Checkbox:prop > Field 明確指定的 size > 所在區域的預設尺寸(區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)> md,
   // 不接表格尺寸(Slider 不放進表格格子;順序住 field-controls.spec.md「Field context cascade」表 size 列)
@@ -88,6 +88,8 @@ const Slider = React.forwardRef<
     Array.isArray(value) && value.length === 0 ? [minValue] : value
   const safeDefaultValue =
     Array.isArray(defaultValue) && defaultValue.length === 0 ? [minValue] : defaultValue
+  // 值由這一層持有(同 RadioGroup):純顯示 / 唯讀不畫軌道,只傳 defaultValue 時也要讀得到目前的值
+  const [currentValue, setCurrentValue] = useControllable<number[]>({ value: safeValue, defaultValue: safeDefaultValue ?? [minValue], onChange: onValueChange })
   // 推導要渲染幾個 thumb:controlled 用 value,uncontrolled 用 defaultValue,
   // 都沒有時 fallback 單 thumb(Radix 預設行為)
   const thumbCount =
@@ -114,17 +116,19 @@ const Slider = React.forwardRef<
     return { id, 'aria-label': ownName, 'aria-labelledby': `${fieldLabelId} ${id}` }
   }
 
+  // 純顯示 / 唯讀:只顯示數值,區間寫「起 – 迄」(slider.spec.md「Readonly 與 View」)
+  if (fieldMode === 'view' || fieldMode === 'readonly') {
+    return <FieldValueDisplay mode={fieldMode} size={resolvedSize} text={currentValue.join(' – ')} aria-label={ariaLabel} id={props.id} className={className} ref={ref as React.Ref<HTMLDivElement>} />
+  }
+
   return (
     <SliderPrimitive.Root
       ref={ref}
-      value={safeValue}
-      defaultValue={safeDefaultValue}
-      className={cn(sliderRootVariants({ size: resolvedSize }), fieldReadonly && 'pointer-events-none', className)}
+      value={currentValue}
+      onValueChange={setCurrentValue}
+      className={cn(sliderRootVariants({ size: resolvedSize }), className)}
       {...props}
       disabled={(props as { disabled?: boolean }).disabled || fieldDisabled}
-      // <Field mode="readonly"> cascade(2026-06-12 補):鎖互動、保留正常視覺(readonly
-      // 不降色;值仍可讀)。pointer-events-none 擋滑鼠,thumb tabIndex=-1 擋鍵盤。
-      data-readonly={fieldReadonly || undefined}
     >
       {/*
         Track — rest 用 bg-secondary(n-3,「微淡可辨」),disabled 用 bg-disabled(n-2,元件停用狀態色)。
@@ -181,10 +185,6 @@ const Slider = React.forwardRef<
       {Array.from({ length: thumbCount }).map((_, i) => (
         <SliderPrimitive.Thumb
           key={i}
-          // tabIndex 只在唯讀時才帶這個 key:Radix 先放自己的 `disabled ? undefined : 0` 再展開我們的 props,
-          // 明寫 0 會讓停用的把手仍停 Tab,明寫 undefined 會讓全部把手都停不到(2026-09-07 踩過)。同 RadioGroupItem 的寫法
-          {...(fieldReadonly ? { tabIndex: -1 } : {})}
-          aria-readonly={fieldReadonly || undefined}
           className={cn(
             'block h-4 w-4 shrink-0 rounded-full cursor-grab',
             'bg-on-emphasis border-2 border-primary',

@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
-import { layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
+import { layoutBorderBox, layoutContentBlockSize, layoutContentInlineSize, layoutOuterBlockSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 import { compositeTabStopOf } from '@/design-system/lib/roving-list-keyboard'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
@@ -386,6 +386,18 @@ export interface OverflowCollapseTriggerOptions {
   pinned?: boolean
 }
 
+// code-quality-allow: dead-export — hook options type — API surface for consumers who want to annotate(2026-12-22 UP-54)
+export interface UseOverflowCollapseOptions {
+  /**
+   * 項目排的方向。`'horizontal'`(預設)= 量寬;`'vertical'` = 量高:直向的一排(App Bar 這種圖示欄)放不下時把後面的收進「更多」。
+   * 收合的先後、觸發鈕、群組、分隔線、下限與兩種樣子都是同一套規則,下面寫「寬」的地方直向時一律換成「高」:
+   * 欄距 = `row-gap`、下限 = `min-h-*`、容器的高**不能由內容決定**(例如直排裡的 `flex-1 min-h-0`)。
+   * 掛載後不換方向(換方向 = 另一個元件)。
+   * 命名:同本 DS `ButtonGroup` / `Carousel` 的 `orientation`,與 WAI-ARIA `aria-orientation` 同兩個值。
+   */
+  orientation?: 'horizontal' | 'vertical'
+}
+
 // code-quality-allow: dead-export — hook return type — API surface for consumers who want to annotate(2026-11-27 H31,見 action-bar.spec.md「量法」)
 export interface UseOverflowCollapseResult<C extends HTMLElement> {
   /** 綁在工具列本身(項目、觸發鈕、分隔線的父元素);它的寬**不能由內容決定**(例如 `flex-1 min-w-0` 或 `w-full`) */
@@ -451,9 +463,52 @@ function orderCollapseSteps(steps: CollapseStep[]): CollapseStep[] {
   return [...steps].sort((a, b) => a.key - b.key || rank(a) - rank(b) || a.priority - b.priority || b.i - a.i)
 }
 
-/** 沒註冊、以下限計的子項(標題、搜尋框、並排的下拉)現在的下限(computed `min-inline-size`)與上一次決定時記下的,有一個不同就是變了(已卸載的不算) */
-function floorsChanged(floors: Map<HTMLElement, string>): boolean {
-  for (const [el, was] of floors) if (el.isConnected && getComputedStyle(el).minInlineSize !== was) return true
+/** 量哪一軸:橫向量寬、直向量高;規則完全一樣,差別只在這張表 */
+interface CollapseAxis {
+  /** 容器的內容大小 */
+  content: (el: Element) => number
+  /** 一個子項連外距的大小 */
+  outer: (el: Element) => number
+  /** 一個子項的外框大小(不含外距) */
+  box: (el: Element) => number
+  gap: (cs: CSSStyleDeclaration) => number
+  floor: (cs: CSSStyleDeclaration) => string
+  clips: (cs: CSSStyleDeclaration) => boolean
+  scroll: (el: HTMLElement) => number
+  observedContent: (entry: ResizeObserverEntry) => number
+  observedBox: (entry: ResizeObserverEntry) => number | undefined
+  floorClass: string
+}
+const COLLAPSE_AXES: Record<'horizontal' | 'vertical', CollapseAxis> = {
+  horizontal: {
+    content: layoutContentInlineSize,
+    outer: layoutOuterInlineSize,
+    box: (el) => layoutBorderBox(el).width,
+    gap: (cs) => parseFloat(cs.columnGap) || 0,
+    floor: (cs) => cs.minInlineSize,
+    clips: (cs) => cs.overflowX !== 'visible',
+    scroll: (el) => el.scrollWidth,
+    observedContent: (e) => e.contentRect.width,
+    observedBox: (e) => e.borderBoxSize?.[0]?.inlineSize,
+    floorClass: 'min-w',
+  },
+  vertical: {
+    content: layoutContentBlockSize,
+    outer: layoutOuterBlockSize,
+    box: (el) => layoutBorderBox(el).height,
+    gap: (cs) => parseFloat(cs.rowGap) || 0,
+    floor: (cs) => cs.minBlockSize,
+    clips: (cs) => cs.overflowY !== 'visible',
+    scroll: (el) => el.scrollHeight,
+    observedContent: (e) => e.contentRect.height,
+    observedBox: (e) => e.borderBoxSize?.[0]?.blockSize,
+    floorClass: 'min-h',
+  },
+}
+
+/** 沒註冊、以下限計的子項(標題、搜尋框、並排的下拉)現在的下限(computed `min-inline-size`,直向 `min-block-size`)與上一次決定時記下的,有一個不同就是變了(已卸載的不算) */
+function floorsChanged(floors: Map<HTMLElement, string>, axis: CollapseAxis): boolean {
+  for (const [el, was] of floors) if (el.isConnected && axis.floor(getComputedStyle(el)) !== was) return true
   return false
 }
 
@@ -487,7 +542,13 @@ function floorsChanged(floors: Map<HTMLElement, string>): boolean {
  *      一步一步做,每個候選都把「那時會出現的觸發鈕」算進去,取第一個放得下的。
  *   ④ **寫回**:收起的項目、不需要的觸發鈕、孤立的分隔線直接寫 `hidden`(與 setState 同一個工作,畫面更新前定案,
  *     不會有一格畫面是「項目收了、選單還沒列」)。掛載與註冊有變時在 layout effect 裡做;之後由 ResizeObserver
- *     (容器、每一項、觸發鈕、分隔線的寬變了)或視窗尺寸變了而標題的下限跟著變(斷點)觸發,回呼在下一格畫面之前跑,以 `flushSync` 同步提交。
+ *     (容器、每一項、觸發鈕、分隔線,以及沒註冊、照常量的子項的寬變了)、直屬子項增減(MutationObserver)或視窗尺寸變了而標題的下限跟著變(斷點)
+ *     觸發,回呼在下一格畫面之前跑,以 `flushSync` 同步提交。沒註冊的子項:「已選 3 項」變「已選 5,370 項」、選取變了多出一顆自訂動作,
+ *     都不經過 `registerItem`,修前同一次掛載裡不重量、放不下也不收(2026-12-22 BL-633)。
+ *
+ * ── 直向 ──
+ *   `useOverflowCollapse({ orientation: 'vertical' })`:直排的圖示欄(App Bar)量高度收進「更多」(2026-12-22 workspace UP-54)。常駐的項目
+ *   (內建 app、永遠看得到的商店入口)不註冊就好,照常量、不收;自己寫死高度的加 `shrink-0`。範例 `action-bar.stories.tsx`「直向:放不下時收進更多」。
  *
  * ── 前提 ──
  *   - 項目、觸發鈕、分隔線都是容器的**直接子項**,同一排 flex、間距用 `gap`(`ButtonGroup` 就是)。中間不得夾 `display: contents` 的包裝。
@@ -527,7 +588,8 @@ function floorsChanged(floors: Map<HTMLElement, string>): boolean {
  * })}
  * ```
  */
-export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseOverflowCollapseResult<C> {
+export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orientation = 'horizontal' }: UseOverflowCollapseOptions = {}): UseOverflowCollapseResult<C> {
+  const axis = COLLAPSE_AXES[orientation]
   const containerRef = React.useRef<C | null>(null)
   const items = React.useRef(new Map<number, CollapseItemRecord>())
   const triggers = React.useRef(new Map<string, HTMLElement>())
@@ -536,8 +598,11 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
   const dividers = React.useRef(new Map<string, HTMLElement>())
   const refCache = React.useRef(new Map<string, (el: HTMLElement | null) => void>())
   const observer = React.useRef<ResizeObserver | null>(null)
-  /** 這次決定用過的寬(ResizeObserver 拿來比:一樣就不重算)與沒註冊、以下限計的子項各自的下限(視窗尺寸變了拿來比:`floorsChanged`) */
-  const used = React.useRef<{ contentW: number; widths: Map<Element, number>; floors: Map<HTMLElement, string> } | null>(null)
+  /** 這次決定用過的寬(ResizeObserver 拿來比:一樣就不重算)、沒註冊、以下限計的子項各自的下限(視窗尺寸變了拿來比:`floorsChanged`),
+   *  與當時沒註冊的直屬子項(`unregistered`:增減了拿來比) */
+  const used = React.useRef<{ contentW: number; widths: Map<Element, number>; floors: Map<HTMLElement, string>; unregistered: Set<Element> } | null>(null)
+  /** 監看中的「沒註冊、照常量」的子項 → 平常(不是攤開量的那一刻)最後看到的寬;還沒回報過 = undefined */
+  const watched = React.useRef(new Map<Element, number | undefined>())
   /** 註冊有變(新項目、換優先順序、換群組、卸載)就加一:layout effect 只在它變了時重量 */
   const version = React.useRef(0)
   const decidedVersion = React.useRef(-1)
@@ -564,6 +629,23 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
     observer.current?.observe(el, { box: 'border-box' })
   }, [])
   const untrack = React.useCallback((el: HTMLElement) => { observer.current?.unobserve(el) }, [])
+
+  const registeredElements = React.useCallback(() => new Set<Element>([
+    ...[...items.current.values()].map((r) => r.el), ...triggers.current.values(), ...dividers.current.values(),
+  ]), [])
+  /** 監看名單改成這一次量到的那幾個(已經改成有註冊的由 track 接手,不能替它停掉) */
+  const watch = React.useCallback((els: Set<Element>, registered: Set<Element>) => {
+    for (const el of [...watched.current.keys()]) {
+      if (els.has(el)) continue
+      watched.current.delete(el)
+      if (!registered.has(el)) observer.current?.unobserve(el)
+    }
+    for (const el of els) {
+      if (watched.current.has(el)) continue
+      watched.current.set(el, undefined)
+      observer.current?.observe(el, { box: 'border-box' })
+    }
+  }, [])
 
   const cached = (key: string, make: () => (el: HTMLElement | null) => void) => {
     let ref = refCache.current.get(key)
@@ -661,7 +743,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       el.hidden = false
       if (pinnedTriggers.current.has(g)) continue
       saved.set(el, [el.style.position, el.style.visibility])
-      el.style.position = 'absolute'
+      // 直向留在排版裡量(絕對定位會讓它不再撐滿欄寬,字可能折成不同行數、量到的高就不對),下面加總時略過它
+      if (orientation === 'horizontal') el.style.position = 'absolute'
       el.style.visibility = 'hidden'
     }
     for (const [, el] of dividers.current) el.hidden = false
@@ -672,42 +755,48 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
     //     按鈕永遠不收(2026-12-05 BL-183 下游回報:任務詳情那一排的類型 / 狀態下拉)。
     // 同一條路:量的那一刻不撐開、基準寬歸零 → 排出來的寬 = 它的下限。下限沒宣告(`min-width: auto` 又不裁切)= 不會縮到內容以下,照常量。
     // 下限是 0 卻有內容(`min-w-0`、或 `truncate` 沒寫下限)= 會先被擠到看不見 → 標 `data-overflow-floor-missing`(閘 action-bar-toolbar-invariant「會縮的子項」)。
-    const registered = new Set<Element>([...records.map(([, r]) => r.el), ...triggers.current.values(), ...dividers.current.values()])
+    const registered = registeredElements()
     const atFloor = new Map<HTMLElement, [string, string]>()
     const floors = new Map<HTMLElement, string>()
+    const unregistered = new Set<Element>()
     for (const child of Array.from(container.children)) {
-      if (registered.has(child) || !(child instanceof HTMLElement)) continue
+      if (registered.has(child)) continue
+      unregistered.add(child)
+      if (!(child instanceof HTMLElement)) continue
       const style = getComputedStyle(child)
       const grows = parseFloat(style.flexGrow) > 0
-      const declaredFloor = style.minInlineSize !== 'auto' || style.overflowX !== 'visible'
+      const declaredFloor = axis.floor(style) !== 'auto' || axis.clips(style)
       if (!grows && !(parseFloat(style.flexShrink) > 0 && declaredFloor)) continue
       // 這次以哪個下限計:記下來,下限隨視窗斷點變時拿來比(下方「視窗尺寸變了」)
-      floors.set(child, style.minInlineSize)
+      floors.set(child, axis.floor(style))
       atFloor.set(child, [child.style.flexGrow, child.style.flexBasis])
       child.style.flexGrow = '0'
       child.style.flexBasis = '0px'
     }
     // ② 量(這一次讀版面就把下面要量的全部排好;一律版面盒 —— lib/layout-box.ts,祖先縮放中也量到不縮放時的寬)
-    const contentW = layoutContentInlineSize(container)
+    const contentW = axis.content(container)
     const cs = getComputedStyle(container)
-    const gap = parseFloat(cs.columnGap) || 0
+    const gap = axis.gap(cs)
+    /** 沒註冊、照常量的子項:之後它們的寬變了要重量(以下限計的不在裡面 —— 收不收與它們此刻多寬無關) */
+    const asIs = new Set<Element>()
     let natural = 0
     let flowCount = 0
     for (const child of Array.from(container.children)) {
-      if (child.getClientRects().length === 0) continue
       const pos = getComputedStyle(child).position
-      if (pos === 'absolute' || pos === 'fixed') continue
-      natural += layoutOuterInlineSize(child)
+      if (pos === 'absolute' || pos === 'fixed' || saved.has(child as HTMLElement)) continue
+      if (unregistered.has(child) && !atFloor.has(child as HTMLElement)) asIs.add(child)
+      if (child.getClientRects().length === 0) continue
+      natural += axis.outer(child)
       flowCount++
     }
     natural += gap * Math.max(0, flowCount - 1)
     // 以下限計的子項:下限是 0 卻有內容 = 沒宣告下限(寫回在下方還原那一步,不在讀版面中途寫)
     const floorMissing = new Map<HTMLElement, boolean>()
-    for (const [child] of atFloor) floorMissing.set(child, layoutOuterInlineSize(child) < 0.5 && child.scrollWidth > 0.5)
+    for (const [child] of atFloor) floorMissing.set(child, axis.outer(child) < 0.5 && axis.scroll(child) > 0.5)
     const widths = new Map<Element, number>()
     const footprint = (el: HTMLElement) => {
-      const w = layoutOuterInlineSize(el)
-      widths.set(el, layoutBorderBox(el).width)
+      const w = axis.outer(el)
+      widths.set(el, axis.box(el))
       return w + gap
     }
     // 能換樣子的項目(只剩圖示 / 下拉鈕):此刻畫的是哪一種(畫面上那一個決定,不是已送出的),量到的寬記進那一種;另一種沒量過 → 記下來,待會先讓它畫一次(probe)
@@ -716,7 +805,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
     const formOf = new Map<number, { full: number; compact: number }>()
     for (const [i, r] of records) {
       if (!r.iconOnlyFallback && !r.menuFallback) continue
-      const now = layoutOuterInlineSize(r.el)
+      const now = axis.outer(r.el)
       const known = formWidths.current.get(i) ?? {}
       const next = shownCompact.has(i) ? { ...known, compact: now } : { ...known, full: now }
       formWidths.current.set(i, next)
@@ -747,6 +836,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       // 能收成圖示的那一顆收進觸發鈕時省下的是「只剩圖示」那個寬
       rawSteps.push({ kind: 'collapse', i: o.i, group: o.r.group, priority: o.r.priority, key: o.form ? Math.max(o.r.priority, labelMax) : o.r.priority, reduce: o.form ? o.form.compact + gap : o.w })
     }
+    for (const el of asIs) widths.set(el, axis.box(el))
     const order = orderCollapseSteps(rawSteps)
     const triggerW = new Map<string, number>()
     for (const [g, el] of triggers.current) triggerW.set(g, footprint(el))
@@ -761,7 +851,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       // 開發期警告(慣例同 select-menu.tsx):同一個元素只警告一次
       if (missing && process.env.NODE_ENV !== 'production' && !warnedFloorMissing.has(el)) {
         warnedFloorMissing.add(el)
-        dsDevWarn('overflow-collapse/item-without-min-width', '[useOverflowCollapse] 容器裡沒註冊、可壓縮的子項下限是 0(`min-w-0`,或 `truncate` 沒寫下限):它會先被擠到看不見,按鈕永遠不收。請寫明確下限 `min-w-*`(action-bar.spec.md 七「搜尋框 / 標題」第一列)。', { detail: el })
+        dsDevWarn('overflow-collapse/item-without-min-width', `[useOverflowCollapse] 容器裡沒註冊、可壓縮的子項下限是 0(\`${axis.floorClass}-0\`,或 \`truncate\` 沒寫下限):它會先被擠到看不見,按鈕永遠不收。請寫明確下限 \`${axis.floorClass}-*\`(action-bar.spec.md 七「搜尋框 / 標題」第一列)。`, { detail: el })
       }
     }
     if (contentW <= 0) { apply(new Set(decisionRef.current.indices)); return null }
@@ -813,13 +903,14 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
     const iconOnly = done.filter((o) => o.kind === 'label' && !collapsed.has(o.i)).map((o) => o.i).sort((a, b) => a - b)
     const menu = done.filter((o) => o.kind === 'menu').map((o) => o.i).sort((a, b) => a - b)
     apply(collapsed)
-    used.current = { contentW, widths, floors }
+    used.current = { contentW, widths, floors, unregistered }
+    watch(asIs, registered)
     const groupOf = new Map<number, string>()
     for (const o of done) if (o.kind === 'collapse') groupOf.set(o.i, o.group)
     // 收完仍放不下:做完 k 步之後(k 可能已是全部)工具列仍比容器寬
     const overflowsAfterCollapse = contentAt[k] + triggerAt[k] > contentW + FIT_EPSILON_PX
     return { indices: [...collapsed].sort((a, b) => a - b), groupOf, iconOnly, menu, overflowsAfterCollapse }
-  }, [apply])
+  }, [apply, axis, orientation, registeredElements, watch])
 
   const commit = React.useCallback((next: CollapseDecision | null, sync: boolean) => {
     if (!next) return
@@ -857,15 +948,22 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       const u = used.current
       if (!u) return true
       const t = entry.target
-      if (t === container) return Math.abs(entry.contentRect.width - u.contentW) > FIT_EPSILON_PX
+      if (t === container) return Math.abs(axis.observedContent(entry) - u.contentW) > FIT_EPSILON_PX
+      // borderBoxSize 本身就是版面值(不受 transform 影響);舊瀏覽器沒給時同樣量版面盒
+      const now = axis.observedBox(entry) ?? axis.box(t)
+      if (watched.current.has(t)) {
+        // 沒註冊的子項可能在放不下時被擠窄:攤開量的寬與平常的寬不一定相同,所以跟「上次看到的」比,第一次回報才跟量到的比
+        const seen = watched.current.get(t) ?? u.widths.get(t)
+        watched.current.set(t, now)
+        return seen === undefined || Math.abs(now - seen) > FIT_EPSILON_PX
+      }
       if ((t as HTMLElement).hidden) return false
       const was = u.widths.get(t)
-      // borderBoxSize 本身就是版面值(不受 transform 影響);舊瀏覽器沒給時同樣量版面盒
-      const now = entry.borderBoxSize?.[0]?.inlineSize ?? layoutBorderBox(t).width
       return was === undefined || Math.abs(now - was) > FIT_EPSILON_PX
     }
     const ro = new ResizeObserver((entries) => {
-      if (!entries.some(stale)) return
+      // 每一筆都要看過(stale 會記下看到的寬),不能找到一筆就停
+      if (!entries.filter(stale).length) return
       commit(decide(), true)
     })
     observer.current = ro
@@ -873,16 +971,28 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
     for (const [, r] of items.current) ro.observe(r.el, { box: 'border-box' })
     for (const [, el] of triggers.current) ro.observe(el, { box: 'border-box' })
     for (const [, el] of dividers.current) ro.observe(el, { box: 'border-box' })
+    for (const el of watched.current.keys()) ro.observe(el, { box: 'border-box' })
+    // 直屬子項增減:多一顆沒註冊的自訂動作時沒有人的寬變、也沒有 registerItem;有註冊的由上面的 layout effect 量過了 → 版本相同就不重算
+    const mo = new MutationObserver(() => {
+      const now = Array.from(container.children)
+      const registered = registeredElements()
+      const others = now.filter((el) => !registered.has(el))
+      const was = used.current?.unregistered
+      if (decidedVersion.current === version.current && was && others.length === was.size && others.every((el) => was.has(el))) return
+      decidedVersion.current = version.current
+      commit(decide(), true)
+    })
+    mo.observe(container, { childList: true })
     // 標題的下限隨視窗斷點變(例 `min-w-30 md:min-w-40`):跨過斷點時容器可能不變寬窄(固定寬、被側欄撐住),項目也沒變,
     // ResizeObserver 不會叫 —— 視窗尺寸變了就直接比對下限本身,變了才重量(2026-12-04 BL-183 實測:修前停在舊的那一階 ——
     // 跨到下限較大的一側,標題被撐到新下限、列溢出;跨到下限較小的一側,多收、放不回去;閘 action-bar-toolbar-invariant「標題列」斷點案)
     const onViewport = () => {
       const u = used.current
-      if (u && floorsChanged(u.floors)) commit(decide(), true)
+      if (u && floorsChanged(u.floors, axis)) commit(decide(), true)
     }
     window.addEventListener('resize', onViewport)
-    return () => { ro.disconnect(); observer.current = null; window.removeEventListener('resize', onViewport) }
-  }, [commit, decide])
+    return () => { ro.disconnect(); mo.disconnect(); observer.current = null; window.removeEventListener('resize', onViewport) }
+  }, [axis, commit, decide, registeredElements])
 
   const overflowIndicesOf = React.useCallback(
     (group: string = DEFAULT_OVERFLOW_GROUP) => decision.indices.filter((i) => decision.groupOf.get(i) === group),

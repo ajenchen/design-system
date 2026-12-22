@@ -3,9 +3,9 @@
   "generatedBy": "scripts/tools/exemption-expiry-invariant.mjs --update-baseline",
   "reviewAfterDays": 180,
   "recordedAt": "2026-12-22",
-  "count": 339,
+  "count": 335,
   "byKind": {
-    "unanchored": 328,
+    "unanchored": 324,
     "expired": 11
   },
   "entries": [
@@ -1450,36 +1450,12 @@
       "hint": "// @anatomy-rationale: // StateBehavior covered by ColorMatrix「Mode x State 色彩對照」段(3 mode × // 4 sta"
     },
     {
-      "key": "cq|packages/design-system/src/components/Select/select.tsx|code-quality-allow|8a5962e5fd93",
-      "family": "cq",
-      "file": "packages/design-system/src/components/Select/select.tsx",
-      "marker": "code-quality-allow",
-      "kind": "unanchored",
-      "hint": "// code-quality-allow: file-size — Select 含 3 子元件(NativeSelect/CustomSelect/ReadonlyDisplay)+ helper"
-    },
-    {
       "key": "cq|packages/design-system/src/components/Select/select.tsx|code-quality-allow|32ef3df4e312",
       "family": "cq",
       "file": "packages/design-system/src/components/Select/select.tsx",
       "marker": "code-quality-allow",
       "kind": "unanchored",
       "hint": "// code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state "
-    },
-    {
-      "key": "cq|packages/design-system/src/components/Select/select.tsx|code-quality-allow|32ef3df4e312#2",
-      "family": "cq",
-      "file": "packages/design-system/src/components/Select/select.tsx",
-      "marker": "code-quality-allow",
-      "kind": "unanchored",
-      "hint": "// code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state "
-    },
-    {
-      "key": "cast|packages/design-system/src/components/Select/select.tsx|as unknown as|f1589acf6cc4",
-      "family": "cast",
-      "file": "packages/design-system/src/components/Select/select.tsx",
-      "marker": "as unknown as",
-      "kind": "unanchored",
-      "hint": "// onKeyDownProp 在 handler 內先跑(見下)。mobile-only attrs(autoFocus / autoComplete) // 已在 destructure 層丟棄"
     },
     {
       "key": "cast|packages/design-system/src/components/Select/select.tsx|as unknown as|377fabda9d74",
@@ -2640,14 +2616,6 @@
       "marker": "@benchmark-unverified",
       "kind": "unanchored",
       "hint": "- Material App Bar 56dp(mobile)/ 64dp(desktop);Airbnb 主站 header 80px;Shopify 64px <!-- @benchmark-un"
-    },
-    {
-      "key": "escape|packages/design-system/src/tokens/uiSize/uiSize.spec.md|@benchmark-unverified|956eac740ef5",
-      "family": "escape",
-      "file": "packages/design-system/src/tokens/uiSize/uiSize.spec.md",
-      "marker": "@benchmark-unverified",
-      "kind": "unanchored",
-      "hint": "| Material M3 | AppBar 56/64 dp | Dialog min-height + padding | <!-- @benchmark-unverified -->"
     },
     {
       "key": "escape|packages/design-system/src/tokens/uiSize/uiSize.spec.md|@benchmark-unverified|b30da85d2c86",

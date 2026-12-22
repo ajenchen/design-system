@@ -431,7 +431,7 @@
           "abbr",
           "small"
         ],
-        "rationale": "一行字與它自己的圖示 / 色點:帶間距的元素橫排(flex、不是 flex-col)且有垂直對齊,直屬畫出來的東西剛好一顆圖示(icon_modules 匯入)、狀態點元件或沒有內容的小圓點(rounded-full + dot_size_utilities),其餘只有字與 text_elements。這是元件內部的前綴 ↔ 內容,不是版面間距,值同 prefix ↔ content(8)與更緊的 4。混了按鈕、欄位、別的元件、兩顆以上圖示、.map( 產生的內容、沒有對齊或直排,一律照擋。",
+        "rationale": "一行字與它自己的圖示 / 色點:帶間距的元素橫排(flex、不是 flex-col)且有垂直對齊,直屬畫出來的東西剛好一顆圖示(icon_modules 匯入)、狀態點元件或沒有內容的小圓點(rounded-full + dot_size_utilities),其餘只有字與最多一個 text_elements;運算式要看得出是一段字({label}、{count}),{children}、{actions}、{renderToolbar()} 這類看不出畫什麼的不放行(跟一排 Tag 同一個判法)。這是元件內部的前綴 ↔ 內容,不是版面間距,值同 prefix ↔ content(8)與更緊的 4。混了按鈕、欄位、別的元件、兩顆以上圖示、.map( 產生的內容、沒有對齊或直排,一律照擋。",
         "rationale_path": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「消費元件預設」prefix ↔ content gap 8px(gap-2); packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md「該用 token(縮放)vs 刻意固定」micro / icon / 控件內部"
       },
       "chain": {

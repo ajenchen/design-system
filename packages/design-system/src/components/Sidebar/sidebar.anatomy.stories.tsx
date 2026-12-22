@@ -20,7 +20,7 @@ import {
 import { ItemAvatar } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
-import { H3, Desc, Swatch as BaseSwatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Swatch as BaseSwatch, Td, Th, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { SectionDescription, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { MAIN_NAV, navLabel } from '@/design-system/stories-helpers/data/sidebar-nav'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
@@ -36,15 +36,9 @@ type Story = StoryObj
 // ── Shared UI ─────────────────────────────────────────────────────────────
 // H3 / Desc 用共用版(anatomy-utils:小標 ↔ 說明 2px、標題區 → 並列內容 loose,2026-10-21 A4 甲;SB-a4)——
 // 間距由這兩個元件的下方 margin 給,所以包它們的區塊不再用 flex gap。
-// 仍留本地的:Th / Td(`p-2 border-b divider`,與共用版的格線表不同)、Swatch(共用版外加 `mr-1.5`)、Label。
+// 仍留本地的:Swatch(共用版外加 `mr-1.5`)、Label。
 const Label = ({ children }: { children: React.ReactNode }) => (
   <span className="text-footnote font-medium text-fg-muted">{children}</span>
-)
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
 )
 
 const Swatch = ({ value }: { value: string }) => <span className="mr-1.5"><BaseSwatch value={value} /></span>
@@ -187,7 +181,7 @@ export const Overview: Story = {
       {/* Primary exports table */}
       <div>
         <H3>組成元件</H3>
-        <table className="min-w-full text-left border-collapse">
+        <DocTable>
           <thead>
             <tr>
               <Th>元件</Th>
@@ -264,7 +258,7 @@ export const Overview: Story = {
               <Td>切換收合的 Button(text + iconOnly)</Td>
             </tr>
           </tbody>
-        </table>
+        </DocTable>
       </div>
     </div>
   ),
@@ -347,7 +341,7 @@ export const SizeMatrix: Story = {
       <div>
         <H3>Token 公式</H3>
         <div className="flex flex-col gap-2">
-          <table className="min-w-full text-left border-collapse">
+          <DocTable>
             <thead>
               <tr>
                 <Th>Property</Th>
@@ -394,7 +388,7 @@ export const SizeMatrix: Story = {
                 <Td mono>font-medium</Td>
               </tr>
             </tbody>
-          </table>
+          </DocTable>
           <p className="text-caption text-fg-muted">
             各 token 在標準 / 寬鬆密度的實際值見 <StoryLink kind="Design System/Tokens/UiSize" name="總覽">UiSize 設計變數</StoryLink>。
           </p>
@@ -417,7 +411,7 @@ export const ColorMatrix: Story = {
         <Desc>
           跟 TreeItem / MenuItem 共用同一組 semantic token。Default → hover → selected 的色彩都一致。
         </Desc>
-        <table className="min-w-full text-left border-collapse">
+        <DocTable>
           <thead>
             <tr>
               <Th>State</Th>
@@ -452,12 +446,12 @@ export const ColorMatrix: Story = {
               <Td mono>500</Td>
             </tr>
           </tbody>
-        </table>
+        </DocTable>
       </div>
 
       <div>
         <H3>SidebarGroupLabel</H3>
-        <table className="min-w-full text-left border-collapse">
+        <DocTable>
           <thead>
             <tr>
               <Th>Property</Th>
@@ -482,7 +476,7 @@ export const ColorMatrix: Story = {
               <Td mono>pointer-events-none</Td>
             </tr>
           </tbody>
-        </table>
+        </DocTable>
       </div>
     </div>
   ),
@@ -691,7 +685,7 @@ export const ChromeTokens: Story = {
       <div>
         <H3>側欄寬度</H3>
         <Desc>收合寬度會依圖示尺寸調整。在 AppShell 內，左右面板的最小寬度預設為 240px，可透過 <code>widthRange</code> 調整。</Desc>
-        <table className="min-w-full text-left border-collapse">
+        <DocTable>
           <thead>
             <tr>
               <Th>Token</Th>
@@ -711,13 +705,13 @@ export const ChromeTokens: Story = {
               <Td>icon 收合模式寬度(= 左右各一個 loose + 這個 Sidebar 畫出來的圖示寬:標準密度 2×16+16 = 48 / 寬鬆密度 2×24+16 = 64;<code>size="lg"</code> 的圖示是 20,各多 4 = 52 / 68。展開與收合時圖示中心 x 不動;換了密度的區塊裡照區塊的密度算)</Td>
             </tr>
           </tbody>
-        </table>
+        </DocTable>
       </div>
 
       <div>
         <H3>共用頁首高度</H3>
         <Desc>側欄與主內容的頁首共用高度，會隨密度一起調整。頁尾高度由內容決定。</Desc>
-        <table className="min-w-full text-left border-collapse">
+        <DocTable>
           <thead>
             <tr>
               <Th>Token</Th>
@@ -730,7 +724,7 @@ export const ChromeTokens: Story = {
               <Td>Sidebar header 固定高度（footer 為 content-based，不消費此 token）；標準 / 寬鬆密度的實際值見 <StoryLink kind="Design System/Tokens/UiSize" name="總覽">UiSize 設計變數</StoryLink></Td>
             </tr>
           </tbody>
-        </table>
+        </DocTable>
       </div>
     </div>
   ),

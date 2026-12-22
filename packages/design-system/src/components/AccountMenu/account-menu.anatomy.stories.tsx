@@ -7,8 +7,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AccountMenu } from './account-menu'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { fn } from 'storybook/test'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta<typeof AccountMenu> = {
   title: 'Design System/Components/AccountMenu/設計規格',
@@ -41,8 +40,7 @@ export const Overview: Story = {
 
       <section>
         <H3>固定結構</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>部位</Th><Th>設定</Th><Th>作用</Th></tr></thead>
             <tbody>
               <tr><Td>頭像</Td><Td mono>user.avatar.status</Td><Td>有值時顯示狀態點，讀屏名稱附上狀態。</Td></tr>
@@ -50,9 +48,7 @@ export const Overview: Story = {
               <tr><Td>預設動作</Td><Td mono>DropdownMenuGroup</Td><Td>個人資料與設定同組，登出獨立一組。</Td></tr>
               <tr><Td>自訂動作</Td><Td mono>children</Td><Td>取代預設動作，保留姓名。</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </section>
     </div>
   ),

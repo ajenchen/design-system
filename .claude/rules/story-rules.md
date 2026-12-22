@@ -97,6 +97,8 @@ paths:
 
 跨檔共用的元件、資料、產生器與型別集中在 `packages/design-system/src/stories-helpers/`，使用端放在自己的共用目錄。不同範例檔不可重複六行以上的相同頂層宣告，忽略空白，既有重複只准減少。
 
+範例與共用小工具的文字只用 DS 的字級、行高與字距 class，不寫任意值。設計規格頁的標籤、附註與量測標註用 `text-caption`，中性字色的用 `anatomy-utils.tsx` 的 `SpecLabel`。
+
 ## Storybook 版本與匯入路徑
 
 - 版本跟隨根目錄 `package.json` 的 `storybook`，相關套件統一精確版號。主設定與附加套件預設檔使用 ESM，初值用 `initialGlobals`，收尾用 `afterEach`。

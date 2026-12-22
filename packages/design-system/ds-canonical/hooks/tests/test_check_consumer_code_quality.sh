@@ -74,6 +74,10 @@ printf 'export const bad: any = 1\n' > "$FILE"; expect 2 any
 printf 'export const n: number = 1 // the API may return: any shape\n' > "$FILE"; expect 0 any-in-trailing-comment
 printf 'export const V = () => <div>{/* props: any were removed */}</div>\n' > "$FILE"; expect 0 any-in-jsx-comment
 printf 'export const bad: any = 1 // legacy\n' > "$FILE"; expect 2 any-code-with-trailing-comment
+printf 'export const hint = "accepts: any shape, cast as any"\n' > "$FILE"; expect 0 any-inside-string
+printf 'export const V = () => <p>Allowed: any file</p>\n' > "$FILE"; expect 0 any-in-jsx-text
+printf 'export const bad = parse("x") as any as Row\n' > "$FILE"; expect 2 any-cast-after-string
+printf "export type Bad = Record<'a', any>\n" > "$FILE"; expect 2 any-record-with-string-key
 printf 'export const ok: any = 1 // any-allow: third-party callback payload is untyped upstream\n' > "$FILE"; expect 0 any-allow-same-line
 printf "export const ok: any = parse('any-allow: third-party callback payload')\n" > "$FILE"; expect 2 any-allow-inside-string
 printf '<div className="flex gap-2 px-[var(--layout-space-loose)] hover:bg-neutral-hover rounded-md" />\n' > "$FILE"; expect 2 raw-row
@@ -82,6 +86,9 @@ printf '<div className="flex gap-2 px-[var(--layout-space-loose)] hover:bg-secon
 printf '<div className="flex gap-2 px-[var(--layout-space-loose)] hover:!bg-[var(--surface-hover)] rounded-md" />\n' > "$FILE"; expect 2 raw-row-var-hover
 printf '<div className="flex gap-2 px-[var(--layout-space-loose)] hover:opacity-80 rounded-md" />\n' > "$FILE"; expect 0 raw-row-no-hover-pair-token
 printf '<div className="px-[var(--layout-space-loose)] border-b border-divider" />\n' > "$FILE"; expect 2 overlay
+# 2026-12-22:字串裡的 /* 不是註解開頭(以前一路吃到後面的 */,中間的手刻列沒判到)
+printf '<input accept="image/*" />\n<div className="px-[var(--layout-space-loose)] border-b border-divider" />\n/** note */\n' > "$FILE"; expect 2 overlay-after-accept-glob
+printf '/* <div className="px-[var(--layout-space-loose)] border-b border-divider" /> */\nexport const ok = 1\n' > "$FILE"; expect 0 overlay-only-in-comment
 # 頁面內有框區塊的標頭(header-canonical.spec.md「何時不用」;user 2026-11-26 E6)→ 不擋;同一塊放進浮層 → 照擋。
 printf 'export const S = () => (\n  <div className="rounded-md border border-border bg-surface">\n    <div className="flex items-center px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] border-b border-divider"><h2 className="text-h6">帳單資訊</h2></div>\n    <p>下次扣款日 12/01</p>\n  </div>\n)\n' > "$FILE"; expect 0 overlay-page-block-header
 printf 'export const S = () => (\n  <PopoverContent>\n    <div className="rounded-md border border-border bg-surface">\n      <div className="flex items-center px-[var(--layout-space-loose)] py-2 border-b border-divider"><span>帳單資訊</span></div>\n    </div>\n  </PopoverContent>\n)\n' > "$FILE"; expect 2 overlay-page-block-in-popover

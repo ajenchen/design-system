@@ -12,7 +12,7 @@ description: 把 Stop hook 收到的 user 糾正($GOVERNANCE_STATE_DIR/user-corr
 **對齊 canonical governance**:
 - 治理 canonical L2(per-commit)下游
 - mindset #6「user tell me once,我不該要 tell me twice」執行面
-- `packages/design-system/ds-canonical/rules/meta-patterns.md` M14 AUTO integrate pipeline 第 7 層(memory / canonical rule 落地)
+- `packages/design-system/ds-canonical/rules/meta-patterns.md` M14 AUTO integrate pipeline 的「記憶」與「規則」兩層落地
 - **分權(本檔只寫這一次,以下各 Phase / Gate 都照這句)**:照共同 bootstrap(repo 根的共用指令檔)「# 自主執行 canonical」—— 純工程／治理 canonical substantive(含新 engineering M-row)依 evidence AUTO,不得把工程判斷轉交 user;只有會改產品／UI／UX SSOT、且仍有真取捨才是 P2H(human-only);independent review 只在 task／deliverable 明確要求時才加,user waiver 要記錄、不得冒充已做,缺席不阻擋 P2E
 
 ## When to run

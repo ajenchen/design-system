@@ -6,8 +6,7 @@
 //   --border),完整設計規則見 separator.spec.md。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Separator } from './separator'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Components/Separator/設計規格',
@@ -22,16 +21,13 @@ export const Overview: Story = {
     <div>
       <H3>分隔線方向與長度</H3>
       <Desc>線條固定為 1px。水平線沿著容器的寬度延伸，垂直線則需要父層提供高度。</Desc>
-      <ScrollArea>
-        <table className="text-caption border-collapse">
+      <DocTable>
           <thead><tr><Th>屬性</Th><Th>可用值</Th><Th>預設值</Th><Th>作用</Th></tr></thead>
           <tbody>
             <tr><Td mono>orientation</Td><Td mono>horizontal | vertical</Td><Td mono>horizontal</Td><Td>決定線條方向。</Td></tr>
             <tr><Td mono>decorative</Td><Td mono>boolean</Td><Td mono>true</Td><Td>決定是否略過分隔語意，不影響外觀。</Td></tr>
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </div>
   ),
 }

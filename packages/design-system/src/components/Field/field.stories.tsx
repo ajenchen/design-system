@@ -268,7 +268,7 @@ export const StateCascade: Story = {
         </div>
       </ExampleGroup>
       <ExampleGroup>
-        <p className="text-caption font-medium text-fg-secondary">{'<Field mode="readonly"> — 鎖定表單:文字控件灰框;boolean/單選 = 灰框 + 勾/叉 icon/選中項(2026-06-12 拍板);Rating 顯示精簡版「★ 數值」、Slider 鎖互動保留視覺'}</p>
+        <p className="text-caption font-medium text-fg-secondary">{'<Field mode="readonly"> — 鎖定表單:文字控件灰框;boolean/單選 = 灰框 + 勾/叉 icon/選中項(2026-06-12 拍板);Slider 灰框 + 數值、SegmentedControl 灰框 + 選中項、Rating 顯示精簡版「★ 數值」'}</p>
         <div className="flex flex-wrap gap-[var(--layout-space-loose)] max-w-3xl">
           <Field mode="readonly" className="w-44"><FieldLabel>負責人</FieldLabel><Input value="王小明" onChange={() => {}} /></Field>
           <Field mode="readonly" className="w-44"><FieldLabel>同意條款</FieldLabel><Checkbox checked /></Field>
@@ -280,7 +280,7 @@ export const StateCascade: Story = {
         </div>
       </ExampleGroup>
       <ExampleGroup>
-        <p className="text-caption font-medium text-fg-secondary">{'<Field mode="view"> — 有展示態的控件自動切純展示（Select / DatePicker / Checkbox / Switch 修復後生效）'}</p>
+        <p className="text-caption font-medium text-fg-secondary">{'<Field mode="view"> — 所有控件自動切純展示,值跟唯讀一樣、沒有灰框'}</p>
         <div className="flex flex-wrap gap-[var(--layout-space-loose)] max-w-3xl">
           <Field mode="view" className="w-44"><FieldLabel>負責人</FieldLabel><Input value="王小明" onChange={() => {}} /></Field>
           <Field mode="view" className="w-44"><FieldLabel>優先級</FieldLabel><Select options={CASCADE_PRIORITY} value="high" aria-label="優先級" /></Field>
@@ -292,6 +292,33 @@ export const StateCascade: Story = {
       </ExampleGroup>
     </div>
   ),
+}
+
+/** 評分、滑桿、分段控制:唯讀與純顯示是同一個值,差別只有灰底框與停點(field-controls.spec.md「Mode」)。 */
+export const ValueInsteadOfControl: Story = {
+  name: '唯讀與純顯示用同一個值',
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      {(['edit', 'readonly', 'view'] as const).map((mode) => (
+        <div key={mode} data-row={mode} className="flex flex-wrap gap-[var(--layout-space-loose)]">
+          <Field mode={mode} className="w-44"><FieldLabel>滿意度</FieldLabel><Rating defaultValue={4} /></Field>
+          <Field mode={mode} className="w-44"><FieldLabel>完成度(%)</FieldLabel><Slider defaultValue={[40]} /></Field>
+          <Field mode={mode} className="w-44"><FieldLabel>年齡範圍</FieldLabel><Slider defaultValue={[20, 60]} /></Field>
+          <Field mode={mode} className="w-44"><FieldLabel>計費週期</FieldLabel><SegmentedControl defaultValue="year"><SegmentedControlItem value="month">月繳</SegmentedControlItem><SegmentedControlItem value="year">年繳</SegmentedControlItem></SegmentedControl></Field>
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const row = (mode: string) => canvasElement.querySelector(`[data-row="${mode}"]`)!
+    await expect(row('edit').querySelectorAll('[role="slider"]').length, '編輯態照常畫控件').toBe(4)
+    for (const mode of ['readonly', 'view']) {
+      await expect(row(mode).querySelectorAll('[role="slider"], [role="radio"]').length, `${mode} 不畫控件`).toBe(0)
+      for (const value of ['4', '40', '20 – 60', '年繳']) await expect(within(row(mode) as HTMLElement).getByText(value)).toBeVisible()
+      await expect(within(row(mode) as HTMLElement).queryByText('月繳')).toBeNull()
+      await expect(row(mode).querySelectorAll('[tabindex="0"]').length, `${mode} 的停點`).toBe(mode === 'readonly' ? 3 : 0)
+    }
+  },
 }
 
 // ── Horizontal ──────────────────────────────────────────────────────────

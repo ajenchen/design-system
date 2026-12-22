@@ -33,6 +33,7 @@ description: Performance audit for design-system components and product UI. Chec
 |------|------|----------------|
 | 新元件 merge 前 | 進階強制 | 全面(render count / memo / bundle) |
 | 元件新功能 | 進階強制 | 全面 scoped to 新 prop / variant |
+| 產品 demo 前 | 進階強制 | scoped to URL(常用頁 route) |
 | 日常 dev | 高效 | tsc pass + bundle diff 門檻即可 |
 
 ## Preconditions

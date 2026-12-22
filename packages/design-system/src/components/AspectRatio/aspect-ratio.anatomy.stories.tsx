@@ -8,8 +8,7 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AspectRatio } from './aspect-ratio'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 /**
  * AspectRatio 設計規格——固定長寬比容器 primitive。
@@ -36,8 +35,7 @@ export const Overview: Story = {
     <div>
       <H3>比例框的尺寸</H3>
       <Desc>外框寬度跟隨父層，高度等於寬度除以 ratio。例如寬 320px、比例 16:9 時，高度是 180px。</Desc>
-      <ScrollArea>
-        <table className="text-caption border-collapse">
+      <DocTable>
           <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>作用</Th></tr></thead>
           <tbody>
             <tr><Td mono>ratio</Td><Td mono>number</Td><Td mono>1</Td><Td>寬除以高，請傳入正數。</Td></tr>
@@ -45,9 +43,7 @@ export const Overview: Story = {
             <tr><Td mono>className</Td><Td mono>string</Td><Td mono>—</Td><Td>套在內層容器，可設定底色、圓角與溢出裁切。</Td></tr>
             <tr><Td mono>children</Td><Td mono>ReactNode</Td><Td mono>—</Td><Td>內容不會自動填滿。圖片可用 <code>w-full h-full object-cover</code>。</Td></tr>
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </div>
   ),
 }
@@ -80,14 +76,14 @@ const InspectorDemo = () => {
             <img src={PHOTO} alt="黑膠唱盤" className="w-full h-full object-cover" />
           </AspectRatio>
         </div>
-        <table className="text-caption border-collapse">
+        <DocTable>
           <thead><tr><Th>尺寸計算</Th><Th>值</Th></tr></thead>
           <tbody>
             <tr><Td mono>ratio</Td><Td mono>{current.label} ≈ {current.value.toFixed(4)}</Td></tr>
             <tr><Td mono>padding-bottom</Td><Td mono>{(100 / current.value).toFixed(2)}%</Td></tr>
             <tr><Td>寬 420px 時的高度</Td><Td mono>{Math.round(420 / current.value)}px</Td></tr>
           </tbody>
-        </table>
+        </DocTable>
       </div>
     </div>
   )

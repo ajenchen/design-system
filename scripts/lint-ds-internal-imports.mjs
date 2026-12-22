@@ -635,6 +635,26 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       return
     }
   }
+  // Can this value draw something the file does not show? Follow both sides of a condition and the result of `.map(`.
+  function opaque(value) {
+    const x = unwrapValue(value)
+    if (!x) return false
+    if (ts.isConditionalExpression(x)) return opaque(x.whenTrue) || opaque(x.whenFalse)
+    if (ts.isBinaryExpression(x)) {
+      const op = x.operatorToken.kind
+      if (op === ts.SyntaxKind.AmpersandAmpersandToken) return opaque(x.right)
+      if (op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.QuestionQuestionToken) return opaque(x.left) || opaque(x.right)
+      return false
+    }
+    if (ts.isIdentifier(x)) return x.text !== 'undefined'
+    if (ts.isPropertyAccessExpression(x)) return /children|content|body|render/i.test(x.name.text)
+    if (ts.isElementAccessExpression(x)) return true
+    if (ts.isCallExpression(x)) {
+      const fn = ts.isPropertyAccessExpression(x.expression) && x.expression.name.text === 'map' ? unwrapValue(x.arguments[0]) : null
+      return !fn || !ts.isArrowFunction(fn) || (!ts.isBlock(fn.body) && opaque(fn.body))
+    }
+    return false
+  }
   // Every tag drawn below this element. null = something here cannot be read (a call, {children}, a component of the app).
   function drawnTags(n) {
     const tags = []
@@ -642,8 +662,7 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
     ts.forEachChild(n, function walk(c) {
       if (ts.isJsxAttribute(c)) return
       if (ts.isJsxExpression(c) && c.expression) {
-        const x = unwrapValue(c)
-        if (ts.isIdentifier(x) || (ts.isPropertyAccessExpression(x) && /children|content|body|render/i.test(x.name.text)) || (ts.isCallExpression(x) && !/\.map$/.test(x.expression.getText(source)))) unknown = true
+        if (opaque(c)) unknown = true
       }
       if (opening(c)) {
         const tag = opening(c).tagName
@@ -655,7 +674,7 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
     return { tags, unknown }
   }
   const spread = n => opening(n).attributes.properties.some(p => ts.isJsxSpreadAttribute(p))
-  const swallowOnly = /^\(?\s*(\w+)\s*\)?\s*=>\s*\{?\s*(?:\1\.(?:stopPropagation|preventDefault)\(\)\s*;?\s*)+\}?$/
+  const swallowOnly = /^\(?\s*(\w+)(?:\s*:\s*[\w.<>[\]| ]+)?\s*\)?\s*=>\s*\{?\s*(?:\1\.(?:stopPropagation|preventDefault)\(\)\s*;?\s*)+\}?$/
   function checkHandmade(n, tag) {
     const raw = opening(n).tagName.getText(source)
     if (tag === 'DialogContent' && ts.isJsxElement(n) && !spread(n) && !attr(n, 'aria-label') && !attr(n, 'aria-labelledby')) {
@@ -685,7 +704,11 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       }
     }
     // A transparent input is the typing cell of a composed control (a tag field, a document title), not a bare field.
-    if (raw === 'input' && !spread(n) && !attr(n, 'ref') && !/(?:^|\s)bg-transparent(?:\s|$)/.test(attr(n, 'className')?.getText(source).replace(/[`"'{}]/g, ' ') ?? '') && !content.includes('fieldWrapperStyles')) {
+    // A hidden input (e.g. the account name a password manager reads) has no component to replace it.
+    const inputClass = ` ${classText(prop(n, 'className')) ?? ''} `
+    const hiddenInput = attr(n, 'hidden') || inputClass.includes(' hidden ') ||
+      (inputClass.includes(' sr-only ') && prop(n, 'aria-hidden')?.getText(source).replace(/["']/g, '') !== 'false' && attr(n, 'aria-hidden'))
+    if (raw === 'input' && !hiddenInput && !spread(n) && !attr(n, 'ref') && !/(?:^|\s)bg-transparent(?:\s|$)/.test(attr(n, 'className')?.getText(source).replace(/[`"'{}]/g, ' ') ?? '') && !content.includes('fieldWrapperStyles')) {
       const type = prop(n, 'type')
       if (!attr(n, 'type') || textInputs.has(str(type))) add(n, 'raw-input', '文字輸入用 <Input>、<NumberInput> 或 <DatePicker>，有標籤時外面包 <Field>(build-ui-canonicals.md「Input 欄位」列)。')
     }

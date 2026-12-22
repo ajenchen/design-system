@@ -2,8 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Slider } from './slider'
 import { useState } from 'react'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Components/Slider/設計規格',
@@ -23,8 +22,7 @@ export const Overview: Story = {
         <Slider defaultValue={[20, 80]} aria-label="價格範圍" className="max-w-md" />
       </ExampleSection>
       <ExampleSection title="屬性">
-        <ScrollArea aria-label="Slider 屬性表">
-          <table className="text-caption border-collapse">
+        <DocTable aria-label="Slider 屬性表">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
@@ -40,9 +38,7 @@ export const Overview: Story = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -81,17 +77,14 @@ export const Inspector: StoryObj<typeof Slider> = {
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <ScrollArea aria-label="Slider 色彩表">
-      <table className="text-caption border-collapse">
+    <DocTable aria-label="Slider 色彩表">
         <thead><tr><Th>部位</Th><Th>一般</Th><Th>停用</Th></tr></thead>
         <tbody>
           <tr><Td>軌道底色</Td><Td><TokenCell token="--secondary" /></Td><Td><TokenCell token="--bg-disabled" /></Td></tr>
           <tr><Td>選取區間與把手邊框</Td><Td><TokenCell token="--primary" /></Td><Td><TokenCell token="--border" /></Td></tr>
           <tr><Td>把手底色</Td><Td><TokenCell token="--on-emphasis" /></Td><Td><TokenCell token="--canvas" /></Td></tr>
         </tbody>
-      </table>
-      <ScrollBar orientation="horizontal" />
-    </ScrollArea>
+      </DocTable>
   ),
 }
 

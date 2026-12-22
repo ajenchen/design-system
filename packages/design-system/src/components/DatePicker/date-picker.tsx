@@ -229,7 +229,8 @@ function parseDateInput(input: string, opts: { allowTime: boolean; locale: strin
     if (timeText !== undefined && time === null) return { iso: null, valid: false }
     const date = new Date(Number(y), Number(m) - 1, Number(d))
     if (isNaN(date.getTime()) || date.getMonth() !== Number(m) - 1) return { iso: null, valid: false }
-    if (time && opts.allowTime) return { iso: combineDateAndTime(date, time), valid: true }
+    // 日期加時間的欄位只打日期 = 時間 00:00,跟面板只選日期一樣(date-picker.spec.md「時間」value 格式)
+    if (opts.allowTime) return { iso: combineDateAndTime(date, time ?? MIDNIGHT), valid: true }
     return { iso: dateToIso(date), valid: true }
   }
   // 2. US / EU locale MM/DD/YYYY or DD/MM/YYYY — ambiguous;v1 fallback Date.parse 並接受結果
@@ -237,7 +238,7 @@ function parseDateInput(input: string, opts: { allowTime: boolean; locale: strin
   const parsed = typedFallbackDate(trimmed)
   if (parsed) {
     const datePart = dateToIso(parsed)
-    if (opts.allowTime && (trimmed.includes(':') || trimmed.includes('T'))) {
+    if (opts.allowTime) {
       const h2 = String(parsed.getHours()).padStart(2, '0')
       const m2 = String(parsed.getMinutes()).padStart(2, '0')
       const s2 = String(parsed.getSeconds()).padStart(2, '0')
@@ -255,6 +256,8 @@ function dateToIso(date: Date | undefined): string {
   const d = String(date.getDate()).padStart(2, '0')
   return `${y}-${m}-${d}`
 }
+
+const MIDNIGHT: TimeParts = { hours: 0, minutes: 0, seconds: 0 }
 
 function combineDateAndTime(date: Date, time: TimeParts): string {
   const datePart = dateToIso(date)
@@ -876,7 +879,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 onMouseDown={handleFieldMouseDown}
                 // Radix PopoverTrigger 只 compose onClick(onOpenToggle),`<div>` trigger 無
                 // native Enter/Space→click → 自建 onKeyDown 開 popover(對齊 select.tsx desktop
-                // trigger canonical:Enter/Space → 開;Esc → 關)。typeable 模式不攔 — 內層
+                // trigger canonical:Enter / Space / ↓ → 開;Esc → 關)。typeable 模式不攔 — 內層
                 // <input> 自有 Enter/Esc 語意(commit / reset draft);點欄位任何地方都開(見上方 handleFieldClick),
                 // 避免 div 層 keydown 與 input 衝突。
                 onKeyDown={typeable ? undefined : (e) => {
@@ -886,7 +889,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                   // 事件來自欄位裡的按鈕(「清除日期」)時照按鈕自己的行為走 —— 否則下面的 preventDefault 取消按鈕的啟動、
                   // 反而打開日曆,鍵盤永遠清不掉(2026-09-30 實測 Enter / 空白都是;Select / Combobox / TimePicker 2026-07-14 已修同一條,本檔漏了)
                   if (e.target !== e.currentTarget && (e.target as HTMLElement).closest?.('button')) return
-                  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(true) }
+                  if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); setOpen(true) }
                   if (e.key === 'Escape') setOpen(false)
                 }}
               >
@@ -1074,7 +1077,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
               // date-only `needConfirm` 時 onSelect 只寫 draft 且不關 popover,footer「確定」是唯一
               // commit 路徑,原 gate 漏渲 footer = draft 永遠無法 commit 的死路。
               <SurfaceFooter className="px-[var(--item-px,var(--field-px))]">
-                <NowButton variant="tertiary" unavailable={todayUnavailable} label={labels.now} reason={labels.nowDisabledReason} onNow={handleNow} />
+                <NowButton unavailable={todayUnavailable} label={labels.now} reason={labels.nowDisabledReason} onNow={handleNow} />
                 {needConfirm ? (
                   <Button variant="primary" size="sm" onClick={handleConfirm} disabled={!draft}>{labels.confirm}</Button>
                 ) : (
@@ -1475,12 +1478,12 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
       return (
         <span className={cn('inline-flex items-center min-w-0', nakedCellRowModeAlign, className)}>
           {/* 截斷必附 tooltip(tooltip.spec.md:30)— start / end 各自獨立截斷、各自量測 */}
-          <TruncatedText className={cn(!startIso && 'text-fg-muted')}>
-            {startIso ? viewEndpointText(startIso, startDate) : resolvedPlaceholder[0]}
+          <TruncatedText className={cn(!startIso && fieldEmptyColorClass(resolvedMode))}>
+            {startIso ? viewEndpointText(startIso, startDate) : emptyDisplay}
           </TruncatedText>
           <ArrowRight size={iconSize} className="shrink-0 text-fg-muted mx-2" aria-hidden />
-          <TruncatedText className={cn(!endIso && 'text-fg-muted')}>
-            {endIso ? viewEndpointText(endIso, endDate) : resolvedPlaceholder[1]}
+          <TruncatedText className={cn(!endIso && fieldEmptyColorClass(resolvedMode))}>
+            {endIso ? viewEndpointText(endIso, endDate) : emptyDisplay}
           </TruncatedText>
         </span>
       )
@@ -1499,19 +1502,19 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
           style={fieldWidthStyle(width, props.style)}
         >
           {/* 截斷必附 tooltip(tooltip.spec.md:30)— readonly/disabled 無編輯入口,tooltip 是唯一補救路徑 */}
-          {/* 兩端都空 = 這一欄沒有值 → 只畫一個空值符號(field-controls.spec.md「null / undefined 值」,同單日版);只空一端照兩段畫 */}
+          {/* 兩端都空 = 這一欄沒有值 → 只畫一個空值符號(field-controls.spec.md「null / undefined 值」,同單日版);只空一端照兩段畫,空的那端也是「-」 */}
           {!startIso && !endIso ? (
             <TruncatedText className={cn('flex-1', resolvedMode === 'disabled' && 'text-fg-disabled')}>
               <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
             </TruncatedText>
           ) : (
             <>
-              <TruncatedText className={cn('flex-1', !startIso && 'text-fg-muted', resolvedMode === 'disabled' && 'text-fg-disabled')}>
-                {startIso ? formatDateOrDateTime(startIso, showTime, showSeconds, { formatOptions, locale, format }) : resolvedPlaceholder[0]}
+              <TruncatedText className={cn('flex-1', !startIso && fieldEmptyColorClass(resolvedMode), resolvedMode === 'disabled' && 'text-fg-disabled')}>
+                {startIso ? formatDateOrDateTime(startIso, showTime, showSeconds, { formatOptions, locale, format }) : emptyDisplay}
               </TruncatedText>
               <ArrowRight size={iconSize} className={cn('shrink-0 mx-2', resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted')} aria-hidden />
-              <TruncatedText className={cn('flex-1', !endIso && 'text-fg-muted', resolvedMode === 'disabled' && 'text-fg-disabled')}>
-                {endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : resolvedPlaceholder[1]}
+              <TruncatedText className={cn('flex-1', !endIso && fieldEmptyColorClass(resolvedMode), resolvedMode === 'disabled' && 'text-fg-disabled')}>
+                {endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : emptyDisplay}
               </TruncatedText>
             </>
           )}
@@ -1810,7 +1813,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
             <SurfaceFooter className="px-[var(--item-px,var(--field-px))]">
               {!showTime && (
                 // 今天不可選時停用,同單日那一顆;區間的「不可選」與日期格同一支判斷(順序不合也算,否則寫出起晚於迄)
-                <NowButton variant="tertiary" unavailable={isDayDisabled(new Date())} label={labels.now} reason={labels.nowDisabledReason} onNow={handleNow} />
+                <NowButton unavailable={isDayDisabled(new Date())} label={labels.now} reason={labels.nowDisabledReason} onNow={handleNow} />
               )}
               {needConfirm ? (
                 <Button

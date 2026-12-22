@@ -313,6 +313,17 @@ export const Default: Story = {
 "
 expect_pass_silent "9c. R4 示範資料的人名 / 檔名(巢狀物件與非 export 物件)→ silent(舊判準誤判 25 支)"
 run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
+export default { title: 'X', excludeStories: ['demoUser'] };
+export const demoUser = { name: 'Alice Chen' };
+"
+expect_pass_silent "9c2. R4 excludeStories(陣列)列出的匯出不是 story → silent"
+run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
+export default { title: 'X', excludeStories: /^demo/ };
+export const demoUser = { name: 'Alice Chen' };
+export const Other = { name: 'Alice Chen' };
+"
+expect_block "9c3. R4 excludeStories(正規式)沒列到的照擋" 'L4 "Alice Chen"'
+run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
 export const Default: Story = {
   // @story-name-canonical-allow: 對外 API 名稱就是英文,讀者以這個字搜尋
   name: 'onValueChange',
@@ -1326,6 +1337,14 @@ run_hook "PreToolUse" "Write" "$STORIES_BTN" '
 export const Demo = { render: () => <table><tbody><tr><td>x</td></tr></tbody></table> };
 '
 expect_block "BL232-2c. 註解之外的真 <table> → BLOCK" "A.2 raw <table>"
+run_hook "PreToolUse" "Write" "$STORIES_BTN" "
+export const Demo = { parameters: { docs: { description: { story: '欄位多時不用 <table>,改用 DataTable' } } }, render: () => <Button>送出</Button> };
+"
+expect_pass_silent "BL232-2d. 說明字串裡的 <table> → silent"
+run_hook "PreToolUse" "Write" "$STORIES_BTN" "
+export const Demo = { render: () => <div dangerouslySetInnerHTML={{ __html: '<table></table>' }} /> };
+"
+expect_block "BL232-2e. __html 真的畫出表格 → BLOCK(2d 的另一面)" "A.2 raw <table>"
 
 # (3) B:開標籤裡的 {…}(含 =>)不再截斷比對
 run_hook "PreToolUse" "Write" "$STORIES_BTN" '

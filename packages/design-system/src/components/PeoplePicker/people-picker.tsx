@@ -287,11 +287,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     let cachedTagArea: HTMLElement | null = null
     const chrome: StackChromeCache = { chromePx: null }
     const calc = () => {
-      // 2026-08-05 native-parity fix(touch 實圖抓「多人只剩 +N」):NativeCombobox root 無
-      // role="combobox"(a11y 在隱藏 <select> 上)→ 原查法 trigger=null → available=0 → 全
-      // overflow。雙分支通用:查無 combobox role 時 root 自身就是 trigger(native __triggerRef
-      // 即 field wrapper root),tagArea(flex-1 min-w-0)兩分支同構。
-      // (NativeCombobox 2026-09-18 已移除,Combobox 只剩一條路、root 恆是 role=combobox;這條退路是當時的歷史,留著不影響結果)
+      // root 恆是 role="combobox"(Combobox 只有一條路);找不到時退回 root 自己,免得量到寬 0、全部收進「+N」
       const trigger = cachedTrigger?.isConnected
         ? cachedTrigger
         : (cachedTrigger = root.matches('[role="combobox"]') ? root : (root.querySelector<HTMLElement>('[role="combobox"]') ?? root))
@@ -459,7 +455,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         className={className}
         aria-label={ariaLabel}
         selectedItemRenderer={(opt) => <PersonDisplay value={directory.personOf(opt.value)} size={size} />}
-        // **codex P2 forward**:Select 原生屬性走 allowlist(`Pick<SelectHTMLAttributes>`,
+        // **codex P2 forward**:Select 的 DOM 屬性走 allowlist(`Pick<SelectHTMLAttributes>`,
         // 2026-07-14 API 策展 D,見 select.tsx SelectProps docblock),event handler element
         // 型別跟 PeoplePicker `HTMLAttributes<HTMLDivElement>` 不一致(`onCopy` / `onChange` 等)。
         // Runtime spread 等效 — DOM 收到 attrs 不挑剔(非 allowlist attrs 落 CustomSelect rest,
