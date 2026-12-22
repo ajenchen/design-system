@@ -22,6 +22,7 @@ import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGrou
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { Field, FieldLabel } from './field'
+import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 // 區段標題用共用的 SectionTitle(BL-024 DT6;只匯入輕量的 section-heading,不經 tutorial-page,免得 storybook 套件的型別宣告跟著出貨)
 import { SectionTitle } from '@/design-system/stories-helpers/examples/section-heading'
 
@@ -223,7 +224,7 @@ const TRUNCATION_TITLE = 'WM-142 結帳流程改版:信用卡分期、行動支�
 const TRUNCATION_URL = 'https://acme.example/projects/checkout-revamp/specs/installment-payment'
 const TRUNCATION_URL_LABEL = '結帳流程改版規格:信用卡分期與行動支付' // 沒給 label 的網址只顯示主機名,放得下
 const truncationPlans = [{ value: 'enterprise', label: '企業方案(含單一登入、稽核紀錄與專屬客服)' }]
-const truncationPerson: PersonValue = { name: '歐陽明月 Alexandra Montgomery' }
+const truncationPerson: PersonValue = { name: '歐陽明月 Alexandra Montgomery', avatarUrl: demoPersonPhoto('Alice Chen', 48) } // 給頭像圖:沒圖會畫縮寫字,量到的就不是名字
 /** 停用原因:`text` 給空字串 = 這一筆沒有原因(產品常把原因寫成變數),外層提示不畫 → 裡面的全文照出 */
 function DisabledReason({ text = '專案已封存,解除封存後才能修改', children }: { text?: string; children: React.ReactNode }) {
   return <Tooltip><TooltipTrigger asChild><div data-reason={text}>{children}</div></TooltipTrigger><TooltipContent>{text}</TooltipContent></Tooltip>
