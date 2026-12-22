@@ -85,8 +85,18 @@ Tailwind utility 透過 `@theme inline` 橋接 semantic token，元件寫 `bg-pr
 | `bg-canvas`         | 頁面最底層背景 | HTML body 背景色 |
 | `bg-surface`        | 非遮蓋型容器 | card、sidebar、table，dark mode 半透明 |
 | `bg-surface-raised` | 遮蓋型浮層 | modal、popover、dropdown，必須不透明 |
+| `bg-surface-on-photo` | 站在照片、影片上的按鈕自己的底 | 固定白 65%，不跟深淺色模式變 |
 
 `bg-surface-raised` 必須不透明，避免底層內容透出。
+
+### 照片上的底
+
+直接站在照片、影片上的按鈕(目前只有輪播的箭頭)底下是什麼顏色不一定,自己墊一塊 `bg-surface-on-photo`:固定白 65%(`--white-a65`),不跟頁面的深淺色變,因為照片不會跟著變。按鈕同時標 `data-theme="light"`,圖示與焦點框就是淺色主題的顏色。站在頁面、卡片、浮層上的按鈕不准用,照它們原本的配色。
+
+- **滑過換成 `bg-surface-on-photo-hover`**(不透明的白):滑過時圖示變 `primary-hover`,對比比平常低,底要補回來。配對登記在「Hover 換色配對總則」。
+- **對比**(圖形的下限是 3:1,[WCAG 2.2 SC 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)):最難的情況是全黑照片,白 65% 疊上去圖示仍有 6.1:1;滑過的圖示留在 65% 只剩 1.4,換成不透明是 3.5。
+
+出處:user 2026-12-22「我覺得 surface rasised 在圖片上佔據的面積有點大，感覺可以加上透明度，但這些客製化都只有圖片上的才會有」「照片上的按鈕就用現在定義的那個白色按鈕，所以照片上不會在有設定主題模式的設計」;65% 與滑過變不透明是 AI 建議,user 同日回「照你建議，確保最SSOT」。
 
 ## 文字 / Icon 層級
 
@@ -338,10 +348,6 @@ Icon 色彩 canonical 的 SSOT 住 `patterns/element-anatomy/item-anatomy.spec.m
 |-------|---------|------|------|
 | `--drop-target` | `bg-drop-target` | `--primary` @ 15% 半透明(兩模式同一公式) | 合法放置 / 停靠區域的底色 |
 | `--drop-target-border` | `border-drop-target-border` | = `--primary-hover`(light blue-5 / dark blue-7) | 同一區域的邊框色 |
-
-**`@theme inline` bridge 別名**:`semantic.css` 另定義 `--color-drop-target` / `--color-drop-target-border`
-(= 同名 semantic token 的 alias),這是 Tailwind v4 產出 `bg-drop-target` / `border-drop-target-border` utility 的橋接
-(token-system.spec.md「命名 › Tailwind 轉接不改名」),**不是第二組語意 token**;改值一律改上面那兩顆。
 
 設計依據(2026-09-03 原記拍板;最接近的一句是 user 問句「此外你認為藍框區域是否要上底色？用帶有透明度的藍？可能是 primary-subtle 那個顏色？如果其light mode沒有透明度那應該是 dark mode那種帶有透明度的？」(對話紀錄 b1e3fe19 第 64005 行),核准查無 —— 2026-12-19 改標 AI 推導,BL-269):
 
@@ -708,18 +714,11 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 
 讓 `bg-accent`、`text-accent-text`、`hover:bg-accent-hover` 等 Tailwind utility 可用。
 
----
-
 ### 檢查清單
 
-新增完一個語意色相，逐項對照：
+四步都做完之後,再對:
 
 - [ ] 分類表已登記(`../token-system.spec.md`「新增 / 搬家 / 退場時要做的事」)
-- [ ] Primitive base-6 已定義（或已存在）
-- [ ] Semantic 五件套全部寫齊（base / hover / active / subtle / text）
-- [ ] Dark mode `hover` / `active` 方向反轉已加
-- [ ] Dark mode `subtle` / `text` 沒亂加（primitives 已處理）
-- [ ] Tailwind bridge 五件套全部加齊
 - [ ] 命名遵循 `--{name}` / `--{name}-{role}` 模式（不混色相名）
 - [ ] 用 `npm run build:lib` 檢查零型別錯誤（根目錄的 `npx tsc --noEmit` 一個檔都不檢查：根 `tsconfig.json` 是 `files: []`，見 AGENTS.md 失敗記憶索引）
 
@@ -773,7 +772,7 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 |---|---|---|
 | 透明(列、選單項、文字鈕) | 把底色換成 `--neutral-hover` / `--neutral-active` | 透明底的配對就是這一對 |
 | **「底」**:`--canvas` / `--surface` / `--surface-raised`(頁面、卡片、浮層容器這類層色) | **底色不換,在上面疊一層**:`hover:bg-interaction-hover` / `active:bg-interaction-active`(= 把 `--neutral-hover` / `--neutral-active` 畫成 background-image,在底色之上、內容之下,範圍與底色相同;開啟中同滑過,`data-[state=open]:bg-interaction-hover`) | 底是「它在哪一層」的顏色,互動不該把它換成別的東西;深色的 `--surface` 本身是白 8% 半透明,換成 `--neutral-hover`(白 4%)會**變暗**(實測 FileItem 卡片 `#1D1D1D`→`#141414`),按住換成 `--neutral-active`(白 8%)則完全沒反應;疊一層兩個主題、任何容器裡方向都對,與透明列滑過同色。預期值(R14 實測):淺 `#FFFFFF`→滑過 `#FAFAFA`→按住 `#F5F5F5`;深(`--surface` 在頁面上)`#1D1D1D`→`#262626`→`#2E2E2E`。user 2026-09-25 選『採用，底色不換、疊一層 (Recommended)』(題目限定『同一型態下,平常底色是「底」(surface 類)的東西』;題目與選項都是 AI 寫的) |
-| 元件自己的填色:`--secondary`、強調與狀態色、`--surface-strong`、`--neutral-selected`(已按下型態)… | 換成**它自己的配對** —— 同一條色階的下一階(`--secondary` → `--secondary-hover` / `--secondary-active`,2026-09-25 新增;淺 `#F0F0F0`→`#E8E8E8`→`#D9D9D9`,深約 `#272727`→`#2F2F2F`→`#474747`,頁面底上計算值) | 填色是元件本身的顏色,照本檔開頭「架構流派定位」的換色流派 |
+| 元件自己的填色:`--secondary`、強調與狀態色、`--surface-strong`、`--surface-on-photo`、`--neutral-selected`(已按下型態)… | 換成**它自己的配對** —— 同一條色階的下一階(`--secondary` → `--secondary-hover` / `--secondary-active`,2026-09-25 新增;淺 `#F0F0F0`→`#E8E8E8`→`#D9D9D9`,深約 `#272727`→`#2F2F2F`→`#474747`,頁面底上計算值) | 填色是元件本身的顏色,照本檔開頭「架構流派定位」的換色流派 |
 
 **借用別的底色的配對一律禁止**(例:有底色的元素換成透明底專用的 `--neutral-hover`)。疊層 utility 是 background-image,已在 `lib/utils.ts` 登記為 tailwind-merge `bg-image` 群組(不登記的話 `cn('bg-surface', 'bg-interaction-hover')` 會把底色刪掉);背景圖不做過渡,`motion/motion.spec.md`「hover 回饋不做過渡」天然成立。
 
@@ -783,7 +782,7 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 
 - 錨例(2026-09-25 Calendar 非當月格借透明底配對、2026-09-07 已按下切換鈕借 neutral-1)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 - **能不能當可互動元素的靜止底**:`--secondary` 可以 —— 「Static Subtle Background」段表格 `bg-secondary` 列定義它「存在且微淡可辨 — 元素是正常狀態,但需要退後一級」;`--muted` 不可以 —— 同表 `bg-muted` 列定義它「靜態非互動 surface — 退化 / placeholder / locked 視覺」。
-- 疊層只用在「底」:彩色 / 色相色的底、元件自己的填色都換色,不疊(理由見本檔開頭「架構流派定位」)。底色本身換不掉的圖片 / 媒體,改元素自己的不透明度(例:Carousel 圓點,`carousel.spec.md`「視覺規格(photo overlay convention)」)。
+- 疊層只用在「底」:彩色 / 色相色的底、元件自己的填色都換色,不疊(理由見本檔開頭「架構流派定位」)。站在圖片 / 影片上的按鈕用自己的底與它的配對(「照片上的底」)。
 - 「底」用疊層是**刻意偏離** Atlassian:[atlassian.design/foundations/elevation](https://atlassian.design/foundations/elevation) 原文 "Elevations use surface color changes to communicate hovered and pressed states"(表面換成 `elevation.surface.hovered` 這類配對 token)。換色派的其他家也沒有「表面疊、其他換」的先例,只有 Material 3 全面疊層([state layers](https://m3.material.io/foundations/interaction/states/state-layers))。畫面效果有前例:Ant 表格列把「表面 + 一層」先算成實心值再換上去([table style](https://github.com/ant-design/ant-design/blob/master/components/table/style/index.ts),`colorFillAlterSolid`)、Adobe Spectrum 2 表格列同理([TableView.tsx](https://github.com/adobe/react-spectrum/blob/main/packages/%40react-spectrum/s2/src/TableView.tsx),`colorMix`)。
 - 填色需要的配對還不存在 → 依命名 `--{底}-hover` / `--{底}-active` 新增,值取同一條色階的下一階(2026-09-25 依此新增 `--secondary-hover` / `--secondary-active`);同值不同名照樣分開建(下方「禁止事項」;例 `--secondary-active` 與 `--border` 同為 neutral-5)。按壓怎麼走由各家族自己定(飽和色見「互動狀態推導」;中性見下方階梯表)。
 
@@ -798,6 +797,7 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 | `--border`(neutral-5) | `--border-hover`(neutral-6) | 無 |
 | `--scrollbar-thumb`(= `--border`) | `--scrollbar-thumb-hover`(= `--border-hover`) | 無 —— ScrollArea 拇指、DataTable 原生捲軸(Firefox) |
 | `--surface-strong`(neutral-6-opaque) | `--surface-strong-hover`(neutral-7-opaque;淺 `#BFBFBF`→`#8C8C8C` 變深、深 `#737373`→`#A6A6A6` 變亮) | 無 —— PeoplePicker 頭像移除鈕 |
+| `--surface-on-photo`(白 65%) | `--surface-on-photo-hover`(不透明的白)—— 輪播疊在照片上的箭頭 | 無 |
 | inverse 底上的透明子元素 | `--inverse-neutral-hover` | `--inverse-neutral-active`(「`--inverse-*` namespace」段) |
 | `--primary` / `--info` / `--error` / `--success` / `--warning`(step-6) | `--{名}-hover` | `--{名}-active`(「互動狀態推導」段) |
 | 12 色相實心底 `--color-{hue}-6` | `--{hue}-hover` | `--{hue}-active`(「`--{hue}-hover/active`」段) |

@@ -39,7 +39,7 @@
 
 **直式 DescriptionList 的值沒有列的上內距**:值上方只有標籤 → 值的 2px,24px 頭像的上溢出(1.5px)落不進去、會吃掉這段間距,所以那裡改由值往下推上溢出量、下溢出落在 item 之間的間距 —— `../../components/DescriptionList/description-list.spec.md`「間距 › Vertical orientation」。
 
-FileItem 大縮圖版的縮圖靠上不是例外:48 縮圖比兩行字高,前綴照 `item-anatomy.spec.md`「前綴比兩行字高:字對前綴置中」(列 `items-start`、縮圖靠上,文字欄對縮圖置中),有進度條時文字欄改兩端對齊才是那一節的例外(2026-04-23 user 校準,見 `../../components/FileItem/file-item.spec.md`「Rich Avatar 對齊的明文例外」)。它的列尾照上表,對「檔名一行 + 間距 + 說明一行」的中間(2026-12-09 user 定)。
+FileItem 大縮圖版的縮圖靠上不是例外,前綴的對齊見 `../../components/FileItem/file-item.spec.md`「Rich Avatar 對齊的明文例外」。它的列尾照上表,對「檔名一行 + 間距 + 說明一行」的中間(2026-12-09 user 定)。
 
 ### 一條限制:行尾和列尾不以不同的基準同時出現
 

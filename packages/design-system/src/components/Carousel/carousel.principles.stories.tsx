@@ -9,7 +9,7 @@ import {
   CarouselNext,
   CarouselDots,
 } from './carousel'
-import { CITY_PHOTOS, LAPTOP_PHOTOS, demoPhoto } from './_carousel-demo'
+import { CITY_PHOTOS, LAPTOP_PHOTOS, SEASIDE_PHOTOS, demoPhoto } from './_carousel-demo'
 import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -55,6 +55,21 @@ const DotsSample = ({ label, dotsClassName }: { label: string; dotsClassName?: s
   </Carousel>
 )
 
+/** 照片下緣的亮暗對照:兩組只差照片,箭頭固定顯示方便一起看 */
+const PhotoSample = ({ label, photos }: { label: string; photos: readonly { label: string; seed: string }[] }) => (
+  <Carousel aria-label={label} className="w-60">
+    <CarouselContent>
+      {photos.map((photo) => (
+        <CarouselItem key={photo.label}>
+          <div role="img" aria-label={photo.label} className="h-40 rounded-md bg-cover bg-center" style={{ backgroundImage: `url(${demoPhoto(photo.seed, 480, 480)})` }} />
+        </CarouselItem>
+      ))}
+    </CarouselContent>
+    <CarouselPrevious wrapperClassName="opacity-100" />
+    <CarouselNext wrapperClassName="opacity-100" />
+    <CarouselDots />
+  </Carousel>
+)
 
 const CATEGORY_OPTIONS = ['全部', '3C 家電', '居家生活', '服飾配件', '美妝保養', '食品飲料', '運動戶外', '圖書文具', '母嬰玩具']
 /** 商品分類篩選列:DS ChipGroup 橫向捲動(可以真的勾選) */
@@ -126,6 +141,19 @@ export const ArrowHoverOnly: Story = {
         <ExampleGroup>
           <DotsSample label="僅以顏色標示位置" dotsClassName="[&>[aria-current=true]]:w-1.5 [&>[aria-current=true]]:bg-info" />
           <ExampleCaption warn>若只改顏色，相同寬度的點就難以辨認。</ExampleCaption>
+        </ExampleGroup>
+      </TutorialRule>
+      <TutorialRule
+        title="照片下緣不要太亮"
+        note="照片上的指示點固定是白色，箭頭固定是白底，不會跟著照片或深淺色模式變。挑照片時讓底部中央暗一點，左右兩側不放重要內容。"
+      >
+        <ExampleGroup>
+          <PhotoSample label="輕薄筆電" photos={LAPTOP_PHOTOS.slice(0, 3)} />
+          <ExampleCaption>照片下緣偏暗，白色指示點清楚。</ExampleCaption>
+        </ExampleGroup>
+        <ExampleGroup>
+          <PhotoSample label="海景民宿" photos={SEASIDE_PHOTOS} />
+          <ExampleCaption warn>下緣是白色浪花，指示點融進照片。</ExampleCaption>
         </ExampleGroup>
       </TutorialRule>
     </TutorialPage>

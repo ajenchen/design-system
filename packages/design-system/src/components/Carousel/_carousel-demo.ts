@@ -42,3 +42,10 @@ export const LAPTOP_PHOTOS = [
   { label: '側面', seed: 'demo-129' }, // 6:側面
   { label: '桌面俯視', seed: 'demo-1090' }, // 9:正上方俯視
 ] as const
+
+/** 三張下緣都很亮的海邊照片:只給原則頁「照片下緣不要太亮」的反例,白色指示點疊上去看不清楚。 */
+export const SEASIDE_PHOTOS = [
+  { label: '近岸浪花', seed: 'demo-267' },
+  { label: '海面與小島', seed: 'demo-453' },
+  { label: '天空與海鳥', seed: 'demo-298' },
+] as const

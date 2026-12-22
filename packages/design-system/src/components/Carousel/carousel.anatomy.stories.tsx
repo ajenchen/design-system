@@ -23,9 +23,8 @@ type Story = StoryObj
 // 展示 / 設計原則 / 設計規格三層用同一組真實照片,資料只住 ./_carousel-demo.ts(為什麼用真實照片、seed 怎麼找的都寫在那裡)。
 // 2026-11-18 前本頁自己寫 seed/kyoto 等網址:展示頁因稽核 A113 換了照片,這裡沒跟上(「推薦目的地 京都」配海鷗照,PV2 反駁 #2);
 // 這段註解原本還寫「設計原則層刻意用輕量 gradient placeholder、media 來源與此二層不同」—— 原則頁早已改用同一組照片,一併刪。
-// 註:ColorMatrix「視覺樣本」cell 刻意保留純色 swatch(bg-foreground)——那是 token 色票
-// 非 slide 內容,用純色才能精準標 dot 的 bg-on-emphasis/60 · /80 · 全(--on-emphasis = white)token。
-// 外框固定 data-theme="light":--foreground 會隨主題翻成白、--on-emphasis 不翻,不固定的話深色主題會變成白點疊白底。
+// 註:ColorMatrix「視覺樣本」cell 刻意保留純色 swatch(深色、淺色主題的 bg-surface-raised)——那是 token 色票,非 slide 內容,
+// 用純色才能精準標三階字色。深色那塊 = 照片上(固定白點),淺色那塊 = 放在淺色頁面上。
 
 const slides = CITY_PHOTOS.map((c) => ({ label: c.city, image: demoPhoto(c.seed, 720, 360) }))
 
@@ -89,8 +88,7 @@ export const Overview: Story = {
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['arrowPlacement', "'inside'|'outside'", "'inside'", '箭頭疊在內容上，或放在內容外側並一直顯示'],
-                ['CarouselDots surface', "'media'|'page'", "'media'", '指示點底下是照片，還是頁面底色'],
+                ['arrowPlacement', "'inside'|'outside'", "'inside'", '箭頭疊在照片上，或放在文字卡外側並一直顯示。配色跟著它走'],
                 ['orientation', "'horizontal'|'vertical'", "'horizontal'", '水平使用左右方向鍵，垂直使用上下方向鍵'],
                 ['opts', 'EmblaOptionsType', '—', <>Embla options(<code>loop</code>、<code>align</code>、<code>dragFree</code> 等)</>],
                 ['plugins', 'EmblaPluginType[]', '—', '如加入自動播放外掛，必須提供暫停操作'],
@@ -167,47 +165,53 @@ export const Inspector: Story = {
    3. 色彩對照表
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/** 指示點樣本:左 = 照片上(固定深色主題的白點),右 = 淺色頁面上 */
+const DotSwatches = ({ dot }: { dot: string }) => (
+  <div className="flex gap-2">
+    {(['dark', 'light'] as const).map((theme) => (
+      <div key={theme} data-theme={theme} className="bg-surface-raised text-foreground border border-border p-4 rounded-md">
+        <span className={`block h-1.5 rounded-full bg-current ${dot}`} />
+      </div>
+    ))}
+  </div>
+)
+
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
     <div className="flex flex-col gap-10">
       <div>
-        <H3>切換箭頭</H3>
-        <Desc>預設使用圓形 tertiary 按鈕，底色和邊框沿用 Button，沒有額外陰影。</Desc>
+        <H3>疊在照片上的箭頭</H3>
+        <Desc>圓形的 tertiary 按鈕，底色固定白 65%，沒有邊框，也沒有陰影，頁面切換深淺色時不變。滑過時圖示變藍，底同時換成不透明。</Desc>
         <DocTable>
-            <thead><tr><Th>State</Th><Th>Fill</Th><Th>Stroke</Th><Th>Shadow</Th><Th>Opacity</Th></tr></thead>
+            <thead><tr><Th>State</Th><Th>Fill</Th><Th>Stroke</Th><Th>Opacity</Th></tr></thead>
             <tbody>
               <tr>
                 <Td mono>default</Td>
-                <Td mono><TokenCell token="--surface" /></Td>
-                <Td mono><TokenCell token="--border" /></Td>
+                <Td mono><TokenCell token="--surface-on-photo" /></Td>
                 <Td mono>—</Td>
                 <Td mono>0(隱藏)</Td>
               </tr>
               <tr>
                 <Td mono>group-hover</Td>
-                <Td mono><TokenCell token="--surface" /></Td>
-                <Td mono><TokenCell token="--border" /></Td>
+                <Td mono><TokenCell token="--surface-on-photo" /></Td>
                 <Td mono>—</Td>
                 <Td mono>1(顯示)</Td>
               </tr>
               <tr>
                 <Td mono>hover(button 自身)</Td>
-                <Td mono><TokenCell token="--surface" /></Td>
-                <Td mono>text/border → --primary-hover</Td>
-                <Td mono>—</Td>
+                <Td mono><TokenCell token="--surface-on-photo-hover" /></Td>
+                <Td mono>icon → --primary-hover</Td>
                 <Td mono>1</Td>
               </tr>
               <tr>
                 <Td mono>focus-visible</Td>
-                <Td mono><TokenCell token="--surface" /></Td>
-                <Td mono>outline: 2px solid var(--ring),往外 2px(全域 :focus-visible 規則,無 class)</Td>
-                <Td mono>—</Td>
+                <Td mono><TokenCell token="--surface-on-photo" /></Td>
+                <Td mono>outline 2px --ring，外移 2px</Td>
                 <Td mono>1(強制顯示 / a11y)</Td>
               </tr>
               <tr>
                 <Td mono>disabled(邊界)</Td>
-                <Td mono>—</Td>
                 <Td mono>—</Td>
                 <Td mono>—</Td>
                 <Td mono>0 + pointer-events-none</Td>
@@ -217,39 +221,67 @@ export const ColorMatrix: Story = {
       </div>
 
       <div>
-        <H3>照片上的指示點</H3>
-        <Desc>目前的指示點較寬，指標移入時保持原色。其他指示點在移入時提高不透明度。</Desc>
+        <H3>放在頁面上的箭頭</H3>
+        <Desc>除了圓形，其餘跟一般的 tertiary 按鈕一樣，跟著頁面的深淺色走。</Desc>
+        <DocTable>
+            <thead><tr><Th>State</Th><Th>Fill</Th><Th>Stroke</Th><Th>Opacity</Th></tr></thead>
+            <tbody>
+              <tr>
+                <Td mono>default</Td>
+                <Td mono><TokenCell token="--surface" /></Td>
+                <Td mono><TokenCell token="--border" /></Td>
+                <Td mono>1</Td>
+              </tr>
+              <tr>
+                <Td mono>hover(button 自身)</Td>
+                <Td mono><TokenCell token="--surface" /></Td>
+                <Td mono>text/border → --primary-hover</Td>
+                <Td mono>1</Td>
+              </tr>
+              <tr>
+                <Td mono>focus-visible</Td>
+                <Td mono><TokenCell token="--surface" /></Td>
+                <Td mono>outline 2px --ring，外移 2px</Td>
+                <Td mono>1</Td>
+              </tr>
+              <tr>
+                <Td mono>disabled(邊界)</Td>
+                <Td mono>transparent</Td>
+                <Td mono><TokenCell token="--border" /></Td>
+                <Td mono>1(停用，不消失)</Td>
+              </tr>
+            </tbody>
+          </DocTable>
+      </div>
+
+      <div>
+        <H3>指示點</H3>
+        <Desc>目前的指示點較寬，指標移入時保持原色。其他指示點較淡，移入時更明顯。疊在照片上時固定白色（樣本左邊），放在文字卡上時用頁面的字色（樣本右邊是淺色模式）。</Desc>
         <DocTable>
             <thead><tr><Th>State</Th><Th>Width × Height</Th><Th>Fill</Th><Th>視覺樣本</Th></tr></thead>
             <tbody>
               <tr>
                 <Td mono>inactive</Td>
                 <Td mono>6 × 6 px</Td>
-                <Td mono>bg-on-emphasis/60</Td>
+                <Td mono>text-fg-muted</Td>
                 <Td>
-                  <div data-theme="light" className="bg-foreground p-4 rounded-md inline-block">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-on-emphasis/60" />
-                  </div>
+                  <DotSwatches dot="w-1.5 text-fg-muted" />
                 </Td>
               </tr>
               <tr>
                 <Td mono>hover</Td>
                 <Td mono>6 × 6 px</Td>
-                <Td mono>bg-on-emphasis/80</Td>
+                <Td mono>text-fg-secondary</Td>
                 <Td>
-                  <div data-theme="light" className="bg-foreground p-4 rounded-md inline-block">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-on-emphasis/80" />
-                  </div>
+                  <DotSwatches dot="w-1.5 text-fg-secondary" />
                 </Td>
               </tr>
               <tr>
                 <Td mono>active</Td>
                 <Td mono>24 × 6 px</Td>
-                <Td mono>bg-on-emphasis</Td>
+                <Td mono>text-foreground</Td>
                 <Td>
-                  <div data-theme="light" className="bg-foreground p-4 rounded-md inline-block">
-                    <span className="inline-block w-6 h-1.5 rounded-full bg-on-emphasis" />
-                  </div>
+                  <DotSwatches dot="w-6 text-foreground" />
                 </Td>
               </tr>
             </tbody>
