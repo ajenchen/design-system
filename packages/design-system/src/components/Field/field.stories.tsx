@@ -562,7 +562,7 @@ export const SegmentedControlInField: Story = {
 export const ButtonAsControl: Story = {
   name: '用按鈕選取附件',
   render: () => {
-    // 附件欄位的控件 = FileUpload 的按鈕樣式(file-upload.principles「表單內 inline field — 用 FileUpload variant="button"」):
+    // 附件欄位的控件 = FileUpload 的按鈕樣式(file-upload.principles「填寫表單時，用按鈕附檔」):
     // 點「上傳檔案」開檔案選擇器,選好的檔案列在按鈕下方、可移除(同 file-upload.stories 內建 files 清單的接法)
     const [files, setFiles] = React.useState<{ id: string; name: string; size?: number; status?: 'completed' }[]>([])
     return (

@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 /** 自己有底色的原生元素(色點、色塊):換字色蓋不掉,跟自帶顏色的元件一樣整塊變淡 */
 const hasOwnFill = (props: { className?: string; style?: React.CSSProperties }) =>
@@ -17,7 +18,7 @@ export function disabledParts(node: React.ReactNode): React.ReactNode {
     if (part.type === React.Fragment) return <>{disabledParts(part.props.children)}</>
     if (typeof part.type === 'string' && part.type !== 'img' && !hasOwnFill(part.props)) {
       const className = cn(part.props.className, 'text-fg-disabled')
-      if (part.type === 'svg' || part.props.children === undefined) return React.cloneElement(part, { className })
+      if (part.type === 'svg' || !hasSlotContent(part.props.children)) return React.cloneElement(part, { className })
       // 只有字的照放,不多包一層
       const plain = React.Children.toArray(part.props.children).every((child) => typeof child === 'string' || typeof child === 'number')
       return React.cloneElement(part, { className }, plain ? part.props.children : disabledParts(part.props.children))

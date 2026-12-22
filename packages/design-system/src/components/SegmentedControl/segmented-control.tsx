@@ -97,7 +97,7 @@ function selectedItemText(children: React.ReactNode, selected: string): React.Re
     if (!React.isValidElement<{ value?: string; children?: React.ReactNode; 'aria-label'?: string }>(child)) continue
     if (child.type === React.Fragment) {
       const found = selectedItemText(child.props.children, selected)
-      if (found !== null) return found
+      if (hasSlotContent(found)) return found
     } else if (child.props.value === selected) {
       return hasSlotContent(child.props.children) ? child.props.children : child.props['aria-label'] ?? selected
     }

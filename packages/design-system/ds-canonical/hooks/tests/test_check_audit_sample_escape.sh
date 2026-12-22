@@ -102,6 +102,13 @@ run_hook "Agent" "audit Dim 12 DS-wide, 兩組分別 spot check"
 expect_block "6e. 「分別」不是否定 → block" "AUDIT NO-SAMPLE ESCAPE CLAUSE BLOCKER"
 run_hook "Agent" "audit Dim 12 DS-wide, 不得 skip rest, but sample top 10 is fine"
 expect_block "6f. 同一句裡另有取樣 → block" "AUDIT NO-SAMPLE ESCAPE CLAUSE BLOCKER"
+# 6g. 問句裡的「不」不是禁止(在問可不可以抽樣)→ 照擋;前面有「能」的禁止句(「這次不能 spot check」)仍放行
+for question in "能不能 spot check 就好" "可不可以 subset" "要不 spot check 就好" "why not random sample" "Why don't we spot check"; do
+  run_hook "Agent" "audit Dim 12 DS-wide, $question"
+  expect_block "6g. 問句「$question」→ block" "AUDIT NO-SAMPLE ESCAPE CLAUSE BLOCKER"
+done
+run_hook "Agent" "audit Dim 12 DS-wide, all components; 這次不能 spot check, 絕對不要 subset"
+expect_pass_silent "6h. 不是問句的「不能 / 不要」→ silent(6g 的另一面)"
 
 # 7. Escape allowlist → silent
 run_hook "Agent" "// @audit-sample-allow: rare integration test scope

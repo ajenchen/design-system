@@ -43,7 +43,7 @@ OverflowIndicator 是 **`+N` 溢出指示器 + HoverCard 顯示隱藏內容**—
 - **Tag +N**：hover 清單中每個 tag 可能需要個別 dismiss
 - **一般 +N**：穩定顯示、使用者可把滑鼠移到浮層上閱讀
 
-Tooltip 純文字、不可互動、滑鼠離開 trigger 即消失——不適合承載這些需求。
+Tooltip 純文字、不可互動(停留行為見 `../HoverCard/hover-card.spec.md`「與 Tooltip 的分界」)——不適合承載這些需求。
 
 **注意**:浮層內互動(tag dismiss / nested ProfileCard)為**滑鼠增強**——Radix HoverCard content 鍵盤不可達(見「A11y 預設」鍵盤限制),鍵盤等效操作由主列可見項承擔,勿把唯一操作入口放在浮層內。
 

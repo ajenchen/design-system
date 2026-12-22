@@ -114,17 +114,20 @@ function ConjunctionLabel({
   )
 }
 
+// 只有時間的欄還沒有自己的條件,套日期的條件一定 0 筆 → 不能新選(filter-operators.spec.md「2026-05-02 v3 datetime 拍板」第 13 項)。
+// 例外:存下來的條件本來就用了它 → 那一列照樣看得到欄名,才知道要改或刪哪一條
+export const canPickColumn = (col: FilterColumn, usedField?: string): boolean => col.type !== 'time' || col.id === usedField
+
 // ── FilterRow(flat 用 + group 內共用) ──────────────────────────────
 
 export function FilterRow({
-  index, condition, conjunction, filterableColumns, fieldOptions,
+  index, condition, conjunction, filterableColumns,
   onChangeConjunction, onChangeField, onChangeOp, onChangeValue, onRemove, groupRemovalTarget, labels,
 }: {
   index: number
   condition: FilterCondition
   conjunction: Conjunction
   filterableColumns: FilterColumn[]
-  fieldOptions: SelectOption[]
   onChangeConjunction: (c: Conjunction) => void
   onChangeField: (v: string) => void
   onChangeOp: (v: string) => void
@@ -136,6 +139,10 @@ export function FilterRow({
   labels: ResolvedDataTableFilterPanelLabels
 }) {
   const colInfo = filterableColumns.find((c) => c.id === condition.field)
+  const fieldOptions = React.useMemo(
+    () => filterableColumns.filter((c) => canPickColumn(c, condition.field)).map((c): SelectOption => ({ value: c.id, label: c.label })),
+    [filterableColumns, condition.field],
+  )
   const operatorOptions = getOperatorOptions(colInfo?.type, labels)
   const hasField = !!condition.field
   const opSpec = colInfo ? getOperatorSpec(colInfo.type, condition.op) : null
@@ -205,7 +212,7 @@ export function FilterRow({
 // ── GroupBlock(nested 用) ────────────────────────────────────────────
 
 export function GroupBlock({
-  index, group, rootConjunction, filterableColumns, fieldOptions,
+  index, group, rootConjunction, filterableColumns,
   onChangeRootConjunction, onChangeGroupConjunction,
   onChangeCondition, onRemoveCondition, onAddCondition, onRemoveGroup,
   canAddCondition, labels,
@@ -214,7 +221,6 @@ export function GroupBlock({
   group: FilterGroup
   rootConjunction: Conjunction
   filterableColumns: FilterColumn[]
-  fieldOptions: SelectOption[]
   onChangeRootConjunction: (c: Conjunction) => void
   onChangeGroupConjunction: (c: Conjunction) => void
   onChangeCondition: (condId: string, patch: Partial<FilterCondition>) => void
@@ -242,7 +248,6 @@ export function GroupBlock({
             condition={cond}
             conjunction={group.conjunction}
             filterableColumns={filterableColumns}
-            fieldOptions={fieldOptions}
             onChangeConjunction={onChangeGroupConjunction}
             onChangeField={(v) => {
               const newCol = filterableColumns.find((c) => c.id === v)

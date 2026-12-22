@@ -1,5 +1,5 @@
 // 完整 AppShell 範例(第二種版面:primary-header)— 對齊 DS canonical `app-shell.stories.tsx#PrimaryHeader` baseline
-// (per `packages/design-system/ds-canonical/rules/story-rules.md`「Production-grade composition fidelity」+ M23(d) nearest-same-purpose canonical wins)
+// (per `packages/design-system/ds-canonical/rules/story-rules.md`「整頁情境」)
 //
 // @story-baseline: @qijenchen/design-system/components/AppShell/app-shell.stories.tsx#PrimaryHeader
 //

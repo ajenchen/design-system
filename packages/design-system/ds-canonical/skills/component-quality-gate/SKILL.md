@@ -28,7 +28,7 @@ Purpose: 元件進 `packages/design-system/src/components/` 前的最終 checkli
 
 ### Phase 1 — Spec 審查(先於 code,spec 是 judgment home)
 
-逐條走 `references/checklist.md` 的 **Spec section**(12 項):定位明確 / 實作基礎宣告 / 每個 prop/variant 有何時用何時不用 / 互斥規則 / 為什麼不只是什麼 / 術語一致 / 無視覺描述 / 禁止事項列出 / 邊界案例覆蓋 / 近親 SSOT pointer / 對標世界級 7 維度。
+逐條走 `references/checklist.md` 的 **Spec section**(12 項):定位明確 / 實作基礎宣告 / 每個 prop/variant 有何時用何時不用 / 互斥規則 / 為什麼不只是什麼 / 術語一致 / 無視覺描述 / 禁止事項列出 / 邊界案例覆蓋 / 近親 SSOT pointer / 對標世界級維度。
 
 任一不過 → 停下補 spec。**不往下跑 Phase 2**。
 

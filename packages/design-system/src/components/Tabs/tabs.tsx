@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import * as TabsPrimitive from '@radix-ui/react-tabs'
 import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { cn } from '@/lib/utils'
 import {
   useScrollEdges,
@@ -169,24 +170,9 @@ const TabsValueContext = React.createContext<{
 }>({})
 
 
-// 遞迴攤平 Fragment：React.Children.toArray 不展開 <>…</>(把 Fragment 當單一 element),
-// 導致 menu 模式 dropdown 漏掉被 Fragment 包起來的 trigger（如條件渲染的溢出 tabs）。攤平後每個 keyless child 補 path-index key,
-// 對齊 React.Children.toArray 的自動 key 行為,避免 list key warning。
-// (2026-11-11 前這份清單也拿來 cloneElement 合併 ref,供選單選取後找 tab 去 scrollIntoView;揭露搬進 useRevealSelected 後只剩選單用,
-//  tablist 裡的 triggers 原樣渲染,getElementRef 一併拿掉。)
-function flattenTabTriggers(children: React.ReactNode, prefix = ''): React.ReactElement[] {
-  const out: React.ReactElement[] = []
-  React.Children.forEach(children, (child, i) => {
-    if (!React.isValidElement(child)) return
-    if (child.type === React.Fragment) {
-      out.push(
-        ...flattenTabTriggers((child.props as { children?: React.ReactNode }).children, `${prefix}${i}.`),
-      )
-    } else {
-      out.push(child.key != null ? child : React.cloneElement(child, { key: `tab-${prefix}${i}` }))
-    }
-  })
-  return out
+// 條件渲染、用 Fragment 包起來的 trigger 也要進選單(攤平判法 = lib/flatten-children.ts);純字串不是頁籤,濾掉
+function flattenTabTriggers(children: React.ReactNode): React.ReactElement[] {
+  return flattenChildren(children).filter((child): child is React.ReactElement => React.isValidElement(child))
 }
 
 const Tabs = React.forwardRef<

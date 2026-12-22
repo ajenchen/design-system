@@ -2,7 +2,7 @@
 // into a single `UsageGuidance` story (3 sections) per 2026-04-26 user mandate to
 // consolidate decision-related stories. NeedsTooltipRule kept as separate principle.
 // @overlay-open-skip: 2026-12-11 BL-026 —— 本檔為設計原則頁:提示要滑過才出現,本頁多則規則並排,全部預設打開會互相蓋住、也不是使用者看到的樣子;
-// 「不把關鍵資訊只放在 tooltip」那則的確認框是模態浮層,讀者看的 story 一律按了才開(story-rules.md「預設開啟的模態浮層 story」)。
+// 「操作後果要在確認前看得到」那則的確認框是模態浮層,讀者看的 story 一律按了才開(story-rules.md「預設開啟的模態浮層 story」)。
 // 提示打開的樣子由 tooltip.stories.tsx「基本用法」與 tooltip.anatomy.stories.tsx(defaultOpen)拍;開著的 sm 確認框由 dialog.stories.tsx 的 test-only「開啟狀態」拍。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Save } from 'lucide-react'
