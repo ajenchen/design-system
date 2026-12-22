@@ -38,7 +38,7 @@ function DeployCommitAlert() {
   if (!shown) return null
   return (
     <Alert
-      variant="warning"
+      variant="info"
       appearance="subtle"
       title="有新的部署進度"
       description="重新整理即可查看結果。"

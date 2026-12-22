@@ -192,7 +192,7 @@
           "kind": "step",
           "ref": "audit:a11y",
           "judge": "measure",
-          "note": "UI 幾何(同上):圓角照用途,不是浮層外殼不用浮層那一檔(ui-geometry-radius-r0…r3,BL-710)"
+          "note": "UI 幾何(同上):圓角照用途,不是浮層外殼不用浮層那一檔、短邊 10px 以下的小色塊用 2px(ui-geometry-radius-r0…r4,BL-710)"
         }
       ],
       "gaps": [],

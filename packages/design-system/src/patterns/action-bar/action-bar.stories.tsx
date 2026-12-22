@@ -461,7 +461,7 @@ export const Overflow: Story = {
                 </ToolbarItem>
               ))}
             </ToolbarGroup>
-            {/* 群組 B：插入元素(全部攤開;放不下時從尾端收進 +) */}
+            {/* 群組 B：插入元素 + 溢出(常駐:表格、分隔線本來就收在 + 裡;放不下時其餘的也從尾端收進同一個 +) */}
             <ToolbarGroup overflow={{ label: '更多插入', icon: Plus, children: [<DropdownMenuItem key="table">插入表格</DropdownMenuItem>, <DropdownMenuItem key="hr">插入分隔線</DropdownMenuItem>] }}>
               {RICH_TEXT_INSERT_ACTIONS.map((a) => (
                 <ToolbarItem key={a.label} priority={a.priority} menuItem={<DropdownMenuItem startIcon={a.icon}>{a.label}</DropdownMenuItem>}>
@@ -476,7 +476,7 @@ export const Overflow: Story = {
             </ToolbarGroup>
           </Toolbar>
         </ToolbarFrame>
-        <ExampleCaption>格式有自己的選單，插入與歷史操作保持展開。</ExampleCaption>
+        <ExampleCaption>格式與插入各有自己的選單，歷史操作保持展開。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule

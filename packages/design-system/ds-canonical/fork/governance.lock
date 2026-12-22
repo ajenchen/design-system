@@ -1535,7 +1535,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "35bd653483531dbcae3097a5a33efdd3f42bd01dc5e4b68570d24c5d0e45c9fd",
+      "sha256": "74aaccb0af3827cc98a15c4d2e87cfc9772341870250c509b1988d91247fb208",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"

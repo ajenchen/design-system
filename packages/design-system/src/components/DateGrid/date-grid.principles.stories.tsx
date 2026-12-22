@@ -41,12 +41,12 @@ export const UsageGuidance: Story = {
       <TutorialPage>
         <UsageSection kind="when">
           <TutorialList>
-            <li>排班時要一直對照整月，把月曆留在<StoryLink kind="Design System/Internal/DateGrid/展示" name="行內 — 儀表板小卡">儀表板小卡</StoryLink>裡。</li>
+            <li>產品不直接放 DateGrid。欄位選日期用 DatePicker，行事曆側欄要一直顯示月曆用<StoryLink kind="Design System/Internal/DateGrid/展示" name="常駐 — 行事曆側欄的小月曆">CalendarDateNavigator</StoryLink>。</li>
             <li><StoryLink kind="Design System/Internal/DateGrid/展示" name="單日 — 生日 / 到期日">生日</StoryLink>只選一天。<StoryLink kind="Design System/Internal/DateGrid/展示" name="多日 — 活動可參加日期">可出席的日子</StoryLink>可跳著選，<StoryLink kind="Design System/Internal/DateGrid/展示" name="範圍 — 分析時段 / 訂單範圍">報表期間</StoryLink>則選兩端並包含中間每一天。</li>
           </TutorialList>
         </UsageSection>
         <UsageSection kind="whenNot">
-          <DocText>要瀏覽會議用 Calendar，行事曆側欄只負責跳到某天時用 CalendarDateNavigator。</DocText>
+          <DocText>要瀏覽會議用 Calendar。</DocText>
         </UsageSection>
         <UsageSection kind="siblings">
           <TutorialRule title="表單只需顯示一個日期" note="用 DatePicker 讓使用者在修改時才展開月曆。只讀日期可直接顯示文字。">

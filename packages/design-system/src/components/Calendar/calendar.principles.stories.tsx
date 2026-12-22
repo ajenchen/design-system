@@ -74,6 +74,14 @@ export const UsageGuidance: Story = {
   },
 }
 
+// 一個團隊一個顏色(詳情「類別」欄寫團隊名)
+const teamCategories = [
+  { id: 'design', name: '設計組', color: 'blue' },
+  { id: 'engineering', name: '工程組', color: 'orange' },
+  { id: 'sales', name: '業務組', color: 'green' },
+  { id: 'marketing', name: '行銷組', color: 'purple' },
+] as const satisfies readonly { id: string; name: string; color: CalendarEvent['color'] }[]
+
 // ── 原則 — Event color 是類別語意,不是 severity ─────────────────────────────
 export const ColorSemantic: Story = {
   name: '用顏色區分事件類別',
@@ -81,7 +89,7 @@ export const ColorSemantic: Story = {
     <TutorialPage>
       <TutorialRule
         title="用顏色辨認團隊，緊急程度寫進標題"
-        note="比較工程組的衝刺規劃與緊急修正，兩筆都維持橘色。即使不看顏色，標題也能告訴讀者哪件事要優先處理。"
+        note="比較工程組的衝刺規劃與緊急修正，兩筆都維持橘色。即使不看顏色，標題也能告訴讀者哪件事要優先處理。點開事件，可看到是哪個團隊。"
         paragraph={false}
       >
         <ExampleFrame>
@@ -91,12 +99,14 @@ export const ColorSemantic: Story = {
               defaultReferenceDate={now}
               locale={LOCALE}
               today={now}
+              categories={teamCategories}
+              // 標題 4 個字、鐘點一位數:月格寫了開始時間後放得下的長度,再長會被截斷,就看不出哪件急;團隊寫在詳情的「類別」
               events={[
-                { id: '1', title: '設計組:設計審查', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue' },
-                { id: '2', title: '工程組:衝刺規劃', start: `${thisMonth}-08T14:00`, end: `${thisMonth}-08T15:30`, color: 'orange' },
-                { id: '3', title: '工程組:緊急修正結帳頁金額', start: `${thisMonth}-13T18:00`, end: `${thisMonth}-13T18:00`, color: 'orange' },
-                { id: '4', title: '業務組:季度檢討', start: `${thisMonth}-17T14:00`, end: `${thisMonth}-17T16:00`, color: 'green' },
-                { id: '5', title: '行銷組:行銷週會', start: `${thisMonth}-22T10:00`, end: `${thisMonth}-22T11:00`, color: 'purple' },
+                { id: '1', title: '設計審查', start: `${thisMonth}-07T15:00`, end: `${thisMonth}-07T16:00`, color: 'blue', categoryId: 'design' },
+                { id: '2', title: '衝刺規劃', start: `${thisMonth}-08T14:00`, end: `${thisMonth}-08T15:30`, color: 'orange', categoryId: 'engineering' },
+                { id: '3', title: '緊急修正', start: `${thisMonth}-13T18:00`, end: `${thisMonth}-13T20:00`, color: 'orange', categoryId: 'engineering', description: '結帳頁顯示的金額與實際扣款不同，當天要修好。' },
+                { id: '4', title: '季度檢討', start: `${thisMonth}-17T14:00`, end: `${thisMonth}-17T16:00`, color: 'green', categoryId: 'sales' },
+                { id: '5', title: '行銷週會', start: `${thisMonth}-22T09:00`, end: `${thisMonth}-22T10:00`, color: 'purple', categoryId: 'marketing' },
               ] as CalendarEvent[]}
             />
           </div>
@@ -217,7 +227,7 @@ function FullEditExample() {
         events={[
           { id: 'f1', title: '季度業務檢討', start: `${thisMonth}-21T14:00`, end: `${thisMonth}-21T16:00`, color: 'green', location: '台北辦公室 5F 董事會議室' },
         ] as CalendarEvent[]}
-        // 「開完整編輯」放在標題列操作位,「⋯」之前(action-bar.spec.md:117 / :125:可見操作在前、溢出永遠在末端)
+        // 「開完整編輯」放在標題列操作位,「⋯」之前(action-bar.spec.md「全局排序」「溢出位置」:可見操作在前、溢出永遠在末端)
         extraActions={(event) => <Button variant="text" size="sm" onClick={() => { setDraft(settings); setEditing(event) }}>開完整編輯</Button>}
       />
       <Dialog open={editing != null} onOpenChange={(open) => { if (!open) setEditing(null) }}>

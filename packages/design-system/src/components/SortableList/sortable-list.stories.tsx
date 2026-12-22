@@ -9,7 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
 import { Switch } from '@/design-system/components/Switch/switch'
-import { Popover, PopoverBody, PopoverFooter, PopoverHeader, PopoverTitle } from '@/design-system/components/Popover/popover'
+import { Popover, PopoverBody, PopoverContent, PopoverFooter, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 const meta: Meta<typeof SortableList> = {
@@ -30,6 +30,10 @@ export default meta
 
 type Story = StoryObj<typeof SortableList>
 
+// 三則都是「觸發鈕 + 浮層面板」。單獨開這一則時面板先打開:畫面比對(scripts/data/visual-assertions.json)拍的是面板。
+// 文件頁把三則畫在同一頁,同時打開會搶焦點、互相關掉 → 文件頁按了才開(story-rules.md「預設開啟的模態浮層 story」同一個理由)。
+interface PanelProps { defaultOpen: boolean }
+
 // ── 專案檢視清單:可點、選中、底部新增 ──
 type ViewType = 'list' | 'calendar' | 'board'
 interface ProjectView { id: string; name: string; type: ViewType }
@@ -41,7 +45,7 @@ const PROJECT_VIEWS: ProjectView[] = [
   { id: 'sprint-board', name: 'Sprint 24 看板', type: 'board' },
 ]
 
-function ProjectViewsPanel() {
+function ProjectViewsPanel({ defaultOpen }: PanelProps) {
   const [views, setViews] = React.useState(PROJECT_VIEWS)
   const [current, setCurrent] = React.useState('calendar')
   // 拖曳中 Esc 的範圍 = 整個面板(標題列 ×、底部「新增檢視」也在面板裡;sortable-list.spec.md「鍵盤」Esc 列)
@@ -51,9 +55,13 @@ function ProjectViewsPanel() {
     setViews((prev) => [...prev, { id, name: `清單檢視 ${prev.length + 1}`, type: 'list' }])
     setCurrent(id)
   }
+  const currentView = views.find((v) => v.id === current)
   return (
-    <Popover>
-      <div ref={setPanelElement} className="flex w-72 flex-col">
+    <Popover defaultOpen={defaultOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="tertiary" startIcon={currentView && VIEW_ICONS[currentView.type]}>{`檢視：${currentView?.name ?? ''}`}</Button>
+      </PopoverTrigger>
+      <PopoverContent ref={setPanelElement} align="start">
         <PopoverHeader>
           <PopoverTitle>檢視</PopoverTitle>
         </PopoverHeader>
@@ -83,7 +91,7 @@ function ProjectViewsPanel() {
         <PopoverFooter className="justify-start">
           <Button variant="tertiary" size="sm" startIcon={Plus} onClick={addView}>新增檢視</Button>
         </PopoverFooter>
-      </div>
+      </PopoverContent>
     </Popover>
   )
 }
@@ -94,11 +102,11 @@ export const ProjectViews: Story = {
     docs: {
       description: {
         story:
-          '點名稱切換檢視，拖曳把手調整順序。把「行事曆」移到第一列，仍會停留在原本選取的檢視。',
+          '按「檢視」按鈕打開面板。點名稱切換檢視，拖曳把手調整順序。把「行事曆」移到第一列，仍會停留在原本選取的檢視。',
       },
     },
   },
-  render: () => <ProjectViewsPanel />,
+  render: (_args, { viewMode }) => <ProjectViewsPanel defaultOpen={viewMode !== 'docs'} />,
 }
 
 // ── 看板狀態欄:不能點、沒有後綴、第一欄鎖定 ──
@@ -112,12 +120,15 @@ const BOARD_COLUMNS = [
 /** 新卡片一律先進「待處理」,這一欄永遠在最前面 */
 const LOCKED_BOARD_COLUMN = 'todo'
 
-function BoardColumnsPanel() {
+function BoardColumnsPanel({ defaultOpen }: PanelProps) {
   const [columns, setColumns] = React.useState(BOARD_COLUMNS)
   const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
   return (
-    <Popover>
-      <div ref={setPanelElement} className="flex w-72 flex-col">
+    <Popover defaultOpen={defaultOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="tertiary">調整欄位順序</Button>
+      </PopoverTrigger>
+      <PopoverContent ref={setPanelElement} align="start">
         <PopoverHeader>
           <PopoverTitle>看板欄位順序</PopoverTitle>
         </PopoverHeader>
@@ -140,7 +151,7 @@ function BoardColumnsPanel() {
             ))}
           </SortableList>
         </PopoverBody>
-      </div>
+      </PopoverContent>
     </Popover>
   )
 }
@@ -151,11 +162,11 @@ export const BoardColumns: Story = {
     docs: {
       description: {
         story:
-          '新卡片一律先進入「待處理」，所以這一欄固定在最前面。試著把「卡關」移到「待審核」前面。',
+          '按「調整欄位順序」打開面板。新卡片一律先進入「待處理」，所以這一欄固定在最前面。試著把「卡關」移到「待審核」前面。',
       },
     },
   },
-  render: () => <BoardColumnsPanel />,
+  render: (_args, { viewMode }) => <BoardColumnsPanel defaultOpen={viewMode !== 'docs'} />,
 }
 
 // ── 帶後綴:每一列一顆顯示 / 隱藏 ──
@@ -166,13 +177,16 @@ const DASHBOARD_WIDGETS = [
   { id: 'open-tickets', name: '未結客服單' },
 ]
 
-function DashboardWidgetsPanel() {
+function DashboardWidgetsPanel({ defaultOpen }: PanelProps) {
   const [widgets, setWidgets] = React.useState(DASHBOARD_WIDGETS)
   const [hidden, setHidden] = React.useState<Record<string, boolean>>({ churn: true })
   const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
   return (
-    <Popover>
-      <div ref={setPanelElement} className="flex w-72 flex-col">
+    <Popover defaultOpen={defaultOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="tertiary">編輯小工具</Button>
+      </PopoverTrigger>
+      <PopoverContent ref={setPanelElement} align="start">
         <PopoverHeader>
           <PopoverTitle>儀表板小工具</PopoverTitle>
         </PopoverHeader>
@@ -206,7 +220,7 @@ function DashboardWidgetsPanel() {
             })}
           </SortableList>
         </PopoverBody>
-      </div>
+      </PopoverContent>
     </Popover>
   )
 }
@@ -217,11 +231,11 @@ export const WithEndContent: Story = {
     docs: {
       description: {
         story:
-          '拖曳把手調整儀表板順序，按眼睛圖示切換顯示或隱藏。按名稱不會切換狀態。',
+          '按「編輯小工具」打開面板。拖曳把手調整儀表板順序，按眼睛圖示切換顯示或隱藏。按名稱不會切換狀態。',
       },
     },
   },
-  render: () => <DashboardWidgetsPanel />,
+  render: (_args, { viewMode }) => <DashboardWidgetsPanel defaultOpen={viewMode !== 'docs'} />,
 }
 
 // 可點的列 + 後綴的 ⋯ 選單、連結、開關、輸入框:點它們、點選單項都不是「點這一列」(sortable-list.spec.md「行為」點整列);對照組 = 點名稱照常切換。

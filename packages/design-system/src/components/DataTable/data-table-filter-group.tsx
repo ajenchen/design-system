@@ -16,6 +16,7 @@ import * as React from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
+import { canStartColumnFilter } from './lib/column-meta'
 import { focusAfterPanelRowRemoval } from './lib/panel-row-removal'
 import { FieldControlGroup } from '@/design-system/components/FieldControlGroup/field-control-group'
 import type { ColumnType } from './column-types'
@@ -116,7 +117,7 @@ function ConjunctionLabel({
 
 // 只有時間的欄還沒有自己的條件,套日期的條件一定 0 筆 → 不能新選(filter-operators.spec.md「2026-05-02 v3 datetime 拍板」第 13 項)。
 // 例外:存下來的條件本來就用了它 → 那一列照樣看得到欄名,才知道要改或刪哪一條
-export const canPickColumn = (col: FilterColumn, usedField?: string): boolean => col.type !== 'time' || col.id === usedField
+export const canPickColumn = (col: FilterColumn, usedField?: string): boolean => canStartColumnFilter(col) || col.id === usedField
 
 // ── FilterRow(flat 用 + group 內共用) ──────────────────────────────
 

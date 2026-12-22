@@ -420,7 +420,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   // ── single mode → wraps Select ────────────────────────────────────────────
   if (!isMulti) {
     // clearable X 清空時 Select emit onChange('') — 空字串必映射為空陣列,
-    // 不可進 findPerson(fallback 會回 '' 字串 = 假人員)。清除後回 placeholder 態(select.spec.md「Clearable」)。
+    // 不可進 `directory.personOf`(fallback 會回 '' 字串 = 假人員)。清除後回 placeholder 態(select.spec.md「Clearable」)。
     const handleSingleChange = (key: string) => onChange?.(key ? [directory.personOf(key)] : [])
     return (
       <Select

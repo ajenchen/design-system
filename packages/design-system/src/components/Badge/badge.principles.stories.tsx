@@ -146,7 +146,7 @@ export const ContrastFloorRule: Story = {
     <TutorialPage>
       <TutorialRule
         title="先判斷急迫性，再檢查底色"
-        note="淺底按鈕能容納四種強度，實際用哪一種取決於內容。深色主按鈕至少要用 high 才容易辨識。"
+        note="淺底按鈕能容納四種強度，實際用哪一種取決於內容。深色主按鈕上只用 critical，其他三種看不清楚。"
       >
         {/* 稽核 M014:拿掉「Case 1 / 2 / 3」序號(A10),每列的情境寫在它的說明裡 */}
         <div className="flex items-center gap-[var(--layout-space-tight)]">

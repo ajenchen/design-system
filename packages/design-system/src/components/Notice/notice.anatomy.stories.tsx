@@ -419,8 +419,8 @@ export const StateBehavior: Story = {
         <div className="max-w-md">
           <Alert
             variant="warning"
-            title="本月已用掉 95% 的儲存空間，預計 3 天後用完"
-            description="空間用完後將無法上傳。請清空垃圾桶或升級方案。"
+            title="行銷素材資料夾已用掉 95% 的儲存空間，照目前的上傳速度，預計 3 天後用完"
+            description="空間用完後，所有成員都無法上傳檔案，已有的檔案仍可檢視和下載。請清空垃圾桶、刪除不需要的影片，或升級方案。"
           />
         </div>
       </ExampleSection>

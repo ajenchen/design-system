@@ -29,8 +29,7 @@ export const Overview: Story = {
     <ExampleStack className="max-w-3xl">
       <ExampleSection
         title="清除、選取數量與批次動作"
-        description={<>按鈕使用 <code>md</code> 和 <code>tertiary</code>，間距 8px。水平內距為 <code>--layout-space-loose</code>，垂直為 <code>--layout-space-tight</code>。
-          整列含上框線，在 md 和 lg 密度下分別高 57px、69px。</>}
+        description={<>按鈕使用 <code>md</code> 和 <code>tertiary</code>，間距 8px。水平內距為 <code>--layout-space-loose</code>，垂直為 <code>--layout-space-tight</code>。整列含上框線，在 md 和 lg 密度下分別高 57px、69px。</>}
       >
         <div className="border border-divider rounded-md">
           <BulkActionBar
@@ -66,7 +65,7 @@ export const Overview: Story = {
             title={
               <>
                 已選取本頁全部 50 個。{' '}
-                <Button variant="link" inline>點此選取全部 5370 個項目</Button>
+                <Button variant="link" inline>點此選取全部 5,370 個項目</Button>
               </>
             }
           />

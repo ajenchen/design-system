@@ -41,20 +41,31 @@ const sampleEvents: CalendarEvent[] = [
 //(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。右上角「新事件」是全域新增入口,onCreateEvent 與 hideCreate(頁面已有新增入口)二擇一(同段「新事件」那條,M23(f))。
 // 規格頁的可點範例也給**真的結果**(CalendarDemo:點事件開內建詳情、點日期 / 新事件開「新增事件」對話框、送出跳 Toast),與展示頁同一個示範殼。
 
+// 一格裡有好幾個 token / class 時一個一行:等寬字的格子不斷行(document.tsx `Td mono`),接成一長句會把「說明」欄擠出畫面
+const TokenLines = ({ lines }: { lines: readonly string[] }) => (
+  <>{lines.map((line, i) => <Fragment key={line}>{i > 0 && <br />}{line}</Fragment>)}</>
+)
+
 // class 說明字串拆成片段再接起來:讀者看得到 {color} 佔位,Tailwind 掃描原始碼時也不會撿到一個不合法的任意值 class。
 // 事件列 = Tag md(calendar.spec.md「間距」):高 h-[var(--tag-height-md)] 24、text-body 14px font-normal;字左緣 8(兩種長相同一條線)
 // 長條(全天 / 跨日):文字內距 8 = 外層 4 + 文字 4(兩層都讀 --calendar-gap)
 const BAR_EVENT_CLASS_GUIDE = [
-  'bg-[var(--color-', '{color}', '-1)] · text-[var(--color-', '{color}',
-  '-7)] · rounded-md · h-[var(--tag-height-md)] · 外層 px-[var(--calendar-gap)] + 文字 px-[var(--calendar-gap)] · text-body · font-normal · truncate',
-].join('')
+  ['bg-[var(--color-', '{color}', '-1)]'].join(''),
+  ['text-[var(--color-', '{color}', '-7)]'].join(''),
+  'text-body font-normal truncate',
+  'h-[var(--tag-height-md)] rounded-md',
+  'px-[var(--calendar-gap)]',
+]
 // 有時段:透明列 + 色條(寬 --calendar-accent-w 2、離列左 / 上 / 下各 --calendar-accent-inset 2、高 = 列高 − 4、rounded-sm;與有底色長相的來源色條同一套【BAR-2PX(定)】)+ 間隔 4 + 時間 + 標題
 const TIMED_EVENT_CLASS_GUIDE = [
-  '無底 · 色條 bg-[var(--color-', '{color}', '-6)] w-[var(--calendar-accent-w)] self-stretch my-[var(--calendar-accent-inset)] ms-[var(--calendar-accent-inset)] rounded-sm · gap-[var(--calendar-gap)] · 右內距 pe-[var(--calendar-text-inset)] 8 · 時間 text-fg-secondary · 標題 text-foreground',
-].join('')
-const BAR_HOVER_CLASS_GUIDE = [
-  'hover:bg-[var(--color-', '{color}', '-2)]',
-].join('')
+  ['bg-[var(--color-', '{color}', '-6)]'].join(''),
+  'w-[var(--calendar-accent-w)] rounded-sm',
+  'my-[var(--calendar-accent-inset)]',
+  'ms-[var(--calendar-accent-inset)]',
+  'gap-[var(--calendar-gap)]',
+  'pe-[var(--calendar-text-inset)]',
+]
+const BAR_HOVER_CLASS_GUIDE = ['hover:bg-[var(--color-', '{color}', '-2)]'].join('')
 
 // 元件檢閱器的週起始日選項(0 = 週日 … 6 = 週六;不選 = 從語系推)
 const WEEK_START_LABELS: Record<string, string> = { 0: '0 週日', 1: '1 週一', 2: '2 週二', 3: '3 週三', 4: '4 週四', 5: '5 週五', 6: '6 週六' }
@@ -215,8 +226,7 @@ export const ColorMatrix: Story = {
         <ExampleStack>
         <ExampleSection
           title="事件類別色"
-          description={<>12 種類別色與 Tag、Avatar 共用。每格上方是全天長條，下方是有時段的事件。
-            未分類的 neutral 長條用 --secondary，色條用 --color-neutral-9。</>}
+          description={<>12 種類別色與 Tag、Avatar 共用。每格上方是全天長條，下方是有時段的事件。未分類的 neutral 長條用 <code>--secondary</code>，色條用 <code>--color-neutral-9</code>。</>}
         >
           {/* 給明確高度(同設計原則「唯讀的日期格與事件」的整月示範):不給高度時週列照內容排開,每格只有格最小高 61、很擠;
               560 時整月五週都看得到、不用捲 */}
@@ -225,7 +235,7 @@ export const ColorMatrix: Story = {
           </div>
         </ExampleSection>
 
-        <ExampleSection title="日期格視覺 token" description="月檢視各週等高，每格至少 61px。事件列高 24px，格內間距為 --calendar-gap（4px）。">
+        <ExampleSection title="日期格視覺 token" description={<>月檢視各週等高，每格至少 61px。事件列高 24px，格內間距為 <code>--calendar-gap</code>（4px）。</>}>
           <DocTable>
               <thead>
                 <tr>
@@ -237,68 +247,68 @@ export const ColorMatrix: Story = {
               <tbody>
                 <tr>
                   <Td>格高</Td>
-                  <Td mono>grid-template-rows: repeat(週數, minmax(var(--calendar-cell-min-h), 1fr))(最小 61px)</Td>
-                  <Td>每一週等高、平分格陣高度,不被內容撐高;格最小高 = 上內距 4 + 日期框 24 + 4 + 一列 24 + 下內距 4 + 格線 1(底線畫在格高裡面)。每格放幾列依量到的格高算,放不下的由最後一列的「+N」取代,列不壓扁(事件列一律 24)。容器比「週數 × 61」還矮時週列在格陣裡捲,工具列與星期列不捲</Td>
+                  <Td mono><TokenLines lines={['grid-template-rows', 'repeat(週數, minmax(var(--calendar-cell-min-h), 1fr))']} /></Td>
+                  <Td>各週等高，平分月曆的高度，不被內容撐高。最小高 61 = 上內距 4 + 日期框 24 + 間距 4 + 事件列 24 + 下內距 4 + 格線 1。每格放幾列依格高計算，放不下的由最後一列「+N」取代，事件列維持 24。月曆比「週數 × 61」矮時，週列可以捲動，工具列與星期列不動。</Td>
                 </tr>
                 <tr>
-                  <Td>格子內距 / 列距</Td>
-                  <Td mono>p-[var(--calendar-gap)] · gap-[var(--calendar-gap)](4px)</Td>
-                  <Td>格邊到事件列 = 事件列到事件列 = 日期框到第一列 = 4(四邊等距)</Td>
+                  <Td>格子內距與列距</Td>
+                  <Td mono><TokenLines lines={['p-[var(--calendar-gap)]', 'gap-[var(--calendar-gap)]']} /></Td>
+                  <Td>格邊到事件列、事件列之間、日期框到第一列都是 4。</Td>
                 </tr>
                 <tr>
                   <Td>星期列</Td>
-                  <Td mono>role=row(格陣第一列)· columnheader p-[var(--calendar-gap)] · 內容 h-[var(--tag-height-md)] · text-body font-medium text-fg-secondary · 無底色 · 只畫底線 border-b border-divider</Td>
-                  <Td>列高 32 = 4 + 24 + 4(與日期列同一個列高單位);看得見的字「週日」,讀屏名稱「星期日」</Td>
+                  <Td mono><TokenLines lines={['p-[var(--calendar-gap)]', 'h-[var(--tag-height-md)]', 'text-body font-medium text-fg-secondary', 'border-b border-divider']} /></Td>
+                  <Td>列高 32 = 4 + 24 + 4，沒有底色，只畫底線。畫面寫「週日」，讀屏讀「星期日」。結構上是月曆的第一列（<code>role=row</code>），每格是 <code>columnheader</code>。</Td>
                 </tr>
                 <tr>
                   <Td>欄寬</Td>
-                  <Td mono>grid-template-columns: [週數欄] repeat(看得見的日子數, minmax(0, 1fr))</Td>
-                  <Td>看得見的日子等分(平常 7 欄;隱藏週末時少那幾欄)。星期列與週列讀同一個欄設定,欄寬一致</Td>
+                  <Td mono><TokenLines lines={['grid-template-columns', 'repeat(看得見的日子數, minmax(0, 1fr))']} /></Td>
+                  <Td>看得見的日子平分寬度，平常 7 欄，隱藏週末時少那幾欄。開啟週數時，最左邊多一欄。星期列與週列用同一組欄寬。</Td>
                 </tr>
                 <tr>
                   <Td>日期框</Td>
-                  <Td mono>h-[var(--tag-height-md)] · min-w-[var(--tag-height-md)] · rounded-full · text-body · font-medium(左上)</Td>
-                  <Td>左上角,高 24(= 一列的高)、離格頂 4、離格左 4;每月 1 號顯示「7月1日」(Intl month short + day),其他日子只寫數字</Td>
+                  <Td mono><TokenLines lines={['h-[var(--tag-height-md)]', 'min-w-[var(--tag-height-md)]', 'text-body font-medium rounded-full']} /></Td>
+                  <Td>在格子左上角，高 24，離格頂與格左各 4。每月 1 號顯示「7月1日」，其他日子只寫數字。</Td>
                 </tr>
                 <tr>
-                  <Td>今天(日期數字)</Td>
-                  <Td mono>bg-info · text-on-emphasis · rounded-full · h-[var(--tag-height-md)] min-w-[var(--tag-height-md)] · px-[var(--calendar-text-inset)] · text-body font-medium</Td>
-                  <Td>info 實心底,高 24;比 24 寬(今天、「7月1日」)時左右內距 8 = 4 + 4;今天剛好是 1 號時實心底包住整段字</Td>
+                  <Td>今天（日期數字）</Td>
+                  <Td mono><TokenLines lines={['bg-info text-on-emphasis', 'px-[var(--calendar-text-inset)]', '其餘同日期框']} /></Td>
+                  <Td>info 實心底，高 24。內容比 24 寬時（例如「7月1日」），左右內距各 8，實心底包住整段字。</Td>
                 </tr>
                 <tr>
                   <Td>非當月格</Td>
-                  <Td mono>text-fg-muted · 無底色</Td>
-                  <Td>上/下月溢出日期只用淡字區分;格子跟當月一樣可點、滑過一樣不變色(同 DateGrid 鄰月日子)</Td>
+                  <Td mono>text-fg-muted</Td>
+                  <Td>上個月與下個月的日期用淡字區分，沒有底色。格子一樣可點，滑過一樣不變色。</Td>
                 </tr>
                 <tr>
                   <Td>滑過日期格</Td>
-                  <Td mono>cursor-pointer · 無滑過底色</Td>
-                  <Td>日期格可點時:滑過格子不變色,只有手形游標提示「點了在這天新增」。指到事件上只有事件自己變;指到唯讀的事件上游標是箭頭、點了什麼都不發生。鍵盤焦點框照舊</Td>
+                  <Td mono>cursor-pointer</Td>
+                  <Td>日期格可點時，滑過不變色，只出現手形游標。指到事件時只有那個事件變色。指到唯讀的事件時游標是箭頭，點了沒有反應。鍵盤焦點框照常顯示。</Td>
                 </tr>
                 <tr>
-                  <Td>唯讀的格(readOnlyDates)</Td>
-                  <Td mono>無 cursor-pointer · 日期數字為 span(同字級、同今天 pill)· 格子 focus-visible:focus-ring-inset</Td>
-                  <Td>沒有「點日子新增」時宣告:格子不是點擊目標、日期數字不是按鈕、游標不變(箭頭);鍵盤停靠點改為格子本身,方向鍵照常</Td>
+                  <Td>唯讀的格（readOnlyDates）</Td>
+                  <Td mono>focus-visible:focus-ring-inset</Td>
+                  <Td>不提供「點日子新增」時使用。格子與日期數字都不是按鈕，游標維持箭頭，日期的樣子不變。鍵盤焦點停在格子上，方向鍵照常移動。</Td>
                 </tr>
                 <tr>
-                  <Td>週末(hideWeekends)</Td>
-                  <Td mono>週末不加底;hideWeekends → 那幾欄不畫</Td>
-                  <Td>週末 = 語系的週末(zh-TW 週六、週日;en-IL 週五、週六),開了以後那幾欄與星期列一起拿掉,只落在週末的事件不畫;鍵盤跳過被藏的日子</Td>
+                  <Td>週末（hideWeekends）</Td>
+                  <Td mono>—</Td>
+                  <Td>週末不加底色。週末是哪兩天照語系，zh-TW 是週六、週日，en-IL 是週五、週六。開啟後，那幾欄與星期列一起拿掉，只落在週末的事件不顯示，鍵盤也會跳過那些日子。</Td>
                 </tr>
                 <tr>
-                  <Td>週數欄(showWeekNumbers)</Td>
-                  <Td mono>寬 calc(2 × var(--calendar-gap) + var(--tag-height-md) + var(--calendar-grid-line)) · p-[var(--calendar-gap)] · 週數框 h-[var(--tag-height-md)] min-w-[var(--tag-height-md)](同日期框)· text-body font-normal text-fg-secondary tabular-nums</Td>
-                  <Td>左側獨立窄欄,與日期格同一套:格子內距 4、週數放在與日期框同一個 24 寬的框裡置中,欄寬 = 4 + 24 + 4 + 格線 1 = 33,週數與日期數字離格線同一套算法;欄頭「週」上下左右置中,跟著星期列不畫底色;格線同日期格。週數格是 rowheader;沒開週檢視時不是操作目標,開了週檢視裡面的週數是按鈕(點整格或按 Enter 切到那一週的週檢視),不另畫滑過樣式</Td>
+                  <Td>週數欄（showWeekNumbers）</Td>
+                  <Td mono><TokenLines lines={['p-[var(--calendar-gap)]', 'h-[var(--tag-height-md)]', 'min-w-[var(--tag-height-md)]', 'text-body font-normal', 'text-fg-secondary tabular-nums']} /></Td>
+                  <Td>左側的窄欄。欄寬 33 = 內距 4 + 週數框 24 + 內距 4 + 格線 1（<code>--calendar-grid-line</code>）。週數在框裡置中，欄頭寫「週」。每格是 <code>rowheader</code>。開啟週檢視後，週數變成按鈕，點整格或按 Enter 切到那一週，滑過不變色。</Td>
                 </tr>
                 <tr>
-                  <Td>載入中(loading)</Td>
-                  <Td mono>Skeleton · h-[var(--tag-height-md)] · w-full · aria-hidden;格陣 aria-busy</Td>
-                  <Td>每格事件區換成一條與事件列同高的骨架,不畫事件與「+N」;日期數字照畫、仍可點空白新增</Td>
+                  <Td>載入中（loading）</Td>
+                  <Td mono><TokenLines lines={['Skeleton', 'h-[var(--tag-height-md)] w-full']} /></Td>
+                  <Td>每格的事件區換成一條與事件列同高的骨架，不顯示事件與「+N」。日期數字照常顯示，仍可點空白處新增。月曆標 <code>aria-busy</code>，骨架標 <code>aria-hidden</code>。</Td>
                 </tr>
                 <tr>
                   <Td>窄寬度</Td>
-                  <Td mono>欄寬 ≤ 60(calendar-geometry.ts CALENDAR_NARROW_COLUMN_MAX_PX)</Td>
-                  <Td>星期縮成一個字(Intl weekday narrow,zh-TW「日」)、每月 1 號只顯示「1」、有時段事件拿掉開始時間(只留色條與標題);只看欄寬、不看視窗寬</Td>
+                  <Td mono>CALENDAR_NARROW_COLUMN_MAX_PX</Td>
+                  <Td>欄寬 60 以下時，星期縮成一個字（zh-TW「日」），每月 1 號只寫「1」，有時段的事件不寫開始時間，只留色條與標題。只看欄寬，不看視窗寬。</Td>
                 </tr>
               </tbody>
             </DocTable>
@@ -318,34 +328,34 @@ export const ColorMatrix: Story = {
               </thead>
               <tbody>
                 <tr>
-                  <Td>全天 / 跨日長條</Td>
-                  <Td mono>{BAR_EVENT_CLASS_GUIDE}</Td>
-                  <Td>類別淡底(step-1)+ 同色深一階的字(step-7),不帶色條;同一天排在有時段事件之前;多日事件畫成一條橫跨多格的長條,換週切段、第二段起重複標題,斷開那一端直角(只有真正的起點與終點圓角)。只有日期、沒寫 allDay 的事件也當全天。有時段但滿 24 小時的事件也畫成長條,含開始那天的那一段標題前加開始時間。色名必須 1:1 對應 <code>--color-{'{hue}'}-*</code>,零 offset(red → <code>--color-red-*</code>、orange → <code>--color-orange-*</code> 各自獨立,不接 deep-orange)</Td>
+                  <Td>全天與跨日長條</Td>
+                  <Td mono><TokenLines lines={BAR_EVENT_CLASS_GUIDE} /></Td>
+                  <Td>類別淡底（第 1 階）配同色深字（第 7 階），不帶色條，排在有時段的事件之前。文字左右內距各 8，外層與文字各 4。多日事件畫成一條橫跨多格的長條。換週時切段，第二段起重複標題，切開的那一端是直角。沒寫 <code>allDay</code>、只有日期的事件也算全天。有時段但滿 24 小時的事件也畫成長條，第一段標題前加開始時間。色名對應同名的 <code>--color-{'{hue}'}-*</code>，例如 red 對 <code>--color-red-*</code>，orange 對 <code>--color-orange-*</code>。</Td>
                 </tr>
                 <tr>
-                  <Td>有時段事件(未滿 24 小時)</Td>
-                  <Td mono>{TIMED_EVENT_CLASS_GUIDE}</Td>
-                  <Td>無底的一列:左側色條(寬 2、離列左 / 上 / 下各 2、高 = 列高 − 4、圓角;與有底色長相的來源色條同一套)、間隔 4,接開始時間(灰,text-fg-secondary)與標題(主色,text-foreground);時間依 locale(zh-TW「上午10:00」)、可用 eventTimeFormat 換格式。欄寬 ≤ 60 時拿掉時間。圓角只在滑過 / 焦點時看得見</Td>
+                  <Td>有時段事件（未滿 24 小時）</Td>
+                  <Td mono><TokenLines lines={TIMED_EVENT_CLASS_GUIDE} /></Td>
+                  <Td>沒有底色。左側色條寬 2，離左、上、下各 2，與標題間隔 4。開始時間用 <code>text-fg-secondary</code>，標題用 <code>text-foreground</code>。時間格式照語系（zh-TW「上午10:00」），可用 <code>eventTimeFormat</code> 更換。欄寬 60 以下時不寫時間。圓角在滑過與聚焦時才看得見。</Td>
                 </tr>
                 <tr>
-                  <Td>neutral(不屬於任何類別)</Td>
-                  <Td mono>長條 bg-secondary · text-foreground · hover:bg-secondary-hover;色條 bg-[var(--color-neutral-9)]</Td>{/* @primitive-color-allow: 規格對照文字,寫的是 calendar-event-piece.tsx 色條真的用的顏色(calendar.spec.md「中性灰事件」),這一格不套這個 class */}
-                  <Td>例:全公司的假日。長條用 --secondary 底(與 Tag neutral 同),滑過換它自己的下一階 --secondary-hover;唯讀時只有底與字</Td>
+                  <Td>neutral（不屬於任何類別）</Td>
+                  <Td mono><TokenLines lines={['bg-secondary text-foreground', 'hover:bg-secondary-hover', 'bg-[var(--color-neutral-9)]']} /></Td>{/* @primitive-color-allow: 規格對照文字,寫的是 calendar-event-piece.tsx 色條真的用的顏色(calendar.spec.md「中性灰事件」),這一格不套這個 class */}
+                  <Td>例如全公司的假日。前兩行是長條，底色與 Tag 的 neutral 相同，滑過換成 <code>--secondary-hover</code>。最後一行是色條。唯讀時只有底與字。</Td>
                 </tr>
                 <tr>
-                  <Td>滑過(可點時)</Td>
-                  <Td mono>長條 {BAR_HOVER_CLASS_GUIDE} · 有時段 hover:bg-neutral-hover</Td>
-                  <Td>長條換同色濃一階(淺色變深、深色變亮);有時段的透明列換透明底的配對 --neutral-hover;格子本身不變色;瞬間切換、不做過渡</Td>
+                  <Td>滑過（可點時）</Td>
+                  <Td mono><TokenLines lines={[BAR_HOVER_CLASS_GUIDE, 'hover:bg-neutral-hover']} /></Td>
+                  <Td>第一行是長條，換成同色的下一階，淺色主題變深，深色主題變亮。第二行是有時段的事件。格子本身不變色。顏色直接切換，沒有過渡動畫。</Td>
                 </tr>
                 <tr>
-                  <Td>唯讀的事件(readOnlyEvents / 單筆 readOnly)</Td>
-                  <Td mono>長條同上色、不帶 hover(CAT_SUBTLE)· 有時段列不亮 · 無 cursor-pointer</Td>
-                  <Td>事件沒有詳情可開時宣告:方塊不亮、不是按鈕、不進格內導覽(F2 找不到它);指在它上面游標是箭頭(點了什麼都不發生);截斷時仍有提示</Td>
+                  <Td>唯讀的事件（readOnlyEvents / 單筆 readOnly）</Td>
+                  <Td mono>CAT_SUBTLE</Td>
+                  <Td>事件沒有詳情可開時使用。長條顏色不變，滑過也不變色，游標是箭頭，點了沒有反應。它不是按鈕，按 F2 進格子時會略過。標題被截斷時仍有提示。</Td>
                 </tr>
                 <tr>
                   <Td>放不下的格</Td>
-                  <Td mono>「+N」原生按鈕 · 第 k 列 · h-[var(--tag-height-md)] · px-[var(--calendar-text-inset)] · rounded-md · text-body · text-fg-secondary · hover:bg-neutral-hover · cursor-pointer</Td>
-                  <Td>每格放幾列(k)依格高;放不下時最後一列換成「+N」(N = 這一格沒畫出來的筆數,看車道不看筆數),與事件列同高 24。點它以那一格為中心展開當天全部事件,不會在這天新增;鍵盤從日期按 F2 進格,方向鍵走到「+N」(排在這一天的事件之後)再按 Enter</Td>
+                  <Td mono><TokenLines lines={['h-[var(--tag-height-md)] rounded-md', 'px-[var(--calendar-text-inset)]', 'text-body text-fg-secondary', 'hover:bg-neutral-hover cursor-pointer']} /></Td>
+                  <Td>放不下時，最後一列換成「+N」按鈕，N 是這一格沒顯示的筆數，高 24。點它會以那一格為中心展開當天全部事件，不會在這天新增。用鍵盤時，在日期按 F2 進格子，方向鍵走到「+N」再按 Enter。</Td>
                 </tr>
               </tbody>
             </DocTable>

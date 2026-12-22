@@ -28,7 +28,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="whenNot">
         <TutorialRule
           title="同一筆資料要一起顯示"
-          note="等姓名和信箱都拿到再換掉整列骨架。若確定沒有信箱，就顯示「未填寫」。"
+          note="等姓名和信箱都拿到再換掉整列骨架。若確定沒有信箱，就顯示「-」。"
         >
           <ExampleGroup>
             {/* @layout-space-magic-ok: 真 Avatar ↔ 文字區 = 列的 prefix ↔ content,item-anatomy.spec.md「頁面列表（以 slot 零件組）」表「prefix ↔ content gap」12px(`gap-3`)(已發布同值) */}

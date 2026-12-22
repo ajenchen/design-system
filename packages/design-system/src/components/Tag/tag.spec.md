@@ -225,7 +225,7 @@ Inline Action 的其他規則（尺寸、hover 背景 pattern）不變。
 | `onRemove` | `() => void` | 可移除——Tag 自動渲染 remove 按鈕並控制尺寸與互動樣式(從集合移除 item) |
 | `removeAriaLabel` | `string` | remove 按鈕 aria-label 的目標名(對齊 FileUpload `removeAriaLabel` 同場景 + `<動作>AriaLabel` 命名慣例)。**children 為非字串 ReactNode 時必傳**,否則 SR 只讀得出泛稱「移除」、辨識不出移除哪個 Tag;children 為字串時預設取 children |
 | ~~`dismissLabel`~~ | — | **已移除**(2026-07-17 改名 `removeAriaLabel`,2026-11-15 拿掉舊名;dismiss 保留給 Alert/Notice/Toast「通知被忽略」)。升版對照:`dismissLabel="…"` → `removeAriaLabel="…"` |
-| `solid` | `boolean` | 深底配對前景模式（step-6 背景；yellow/amber/lime 用深字，其餘白字），預設 false |
+| `solid` | `boolean` | 深底配對前景模式（12 色相用 step-6 背景：yellow/amber/lime 用深字，其餘色相白字；neutral 用 `--color-neutral-9` 背景 + `--inverse-fg` 文字），預設 false |
 | `unbounded` | `boolean` | 預設 false = 寬度 cap 160px;true = 寬度交給 parent constrain（cell-as-input narrow cell 場景），詳「邊界案例」 |
 
 ## 圓角與間距

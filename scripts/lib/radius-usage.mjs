@@ -11,7 +11,7 @@ export { RADIUS_RULE_TEXT as RULE_TEXT, cornerPx, judgeRadius } from '../../pack
 /**
  * 例外 / 待決清單的一筆有沒有對到這個元素;對到就回對中的那一個 story 寫法(stories 裡的一項,結尾 * = 開頭相同),沒對到回 null。
  * 呼叫端用回傳值記「這一項用過」—— 清單裡任何一項沒用過 = 過期。
- * el.violation.rule = 圓角的 R0–R3,或 UI 幾何對照表其他列的 id(chrome-header-height 等)。
+ * el.violation.rule = 圓角的 R0–R4,或 UI 幾何對照表其他列的 id(chrome-header-height 等)。
  */
 export function entryMatch(entry, story, el) {
   if (entry.rule && entry.rule !== el.violation?.rule) return null

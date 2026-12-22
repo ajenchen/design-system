@@ -344,9 +344,11 @@ function TimePickerSidePanel({
       <div className="h-field-xs flex items-center justify-center mb-3">
         <span className="text-body font-medium tabular-nums">{headerText}</span>
       </div>
-      {/* Columns:flex-1 填滿剩餘 height,無 horizontal padding(填滿容器寬度) */}
-      <div className="flex-1 min-h-0 flex">
+      {/* Columns:flex-1 填滿剩餘 height,無 horizontal padding(填滿容器寬度)。窄畫面排在月曆下面時沒有月曆高可填,
+          改用 TimePicker 面板同一個高 216;欄寬跟著填滿面板 */}
+      <div className="flex-1 min-h-0 flex max-sm:flex-none max-sm:h-[216px]">
         <TimeColumns
+          className="max-sm:w-full"
           value={value}
           onChange={onChange}
           showSeconds={showSeconds}
@@ -363,6 +365,7 @@ function TimePickerSidePanel({
  * showTime panel container — 包 DateGrid + TimePicker side panel,DateGrid 主導 row 高度,
  * TimePicker absolute 撐滿同高,不影響 layout。Spacer div 留 layout 寬度給 absolute panel。
  * 寬度讀 TimeColumns 同一支 `timeColumnsWidthClass`(欄數 × 約 80px;12 小時制多上下午一欄),佔位與面板不會一寬一窄。
+ * 視窗窄於 640(`sm`)放不下並排:時間欄改排到月曆下面、與月曆同寬,跟兩張月曆改上下排同一個斷點(date-picker.spec.md「行為」)。
  */
 interface CalendarTimeContainerProps {
   showTime: boolean
@@ -382,10 +385,10 @@ function CalendarTimeContainer({ showTime, showSeconds, panelFormat, calendar, t
         {calendar}
         {/* Spacer 佔 layout 寬度給 absolute TimePicker;border-l 在這層,不在 absolute 層
             (避免 stacking + border 雙繪) */}
-        <div className={cn('shrink-0 border-l border-divider', panelWidth)} />
+        <div className={cn('shrink-0 border-l border-divider max-sm:hidden', panelWidth)} />
       </div>
-      {/* TimePicker absolute 撐滿 DateGrid 高度(top-0 bottom-0),right-0 對齊 spacer */}
-      <div className={cn('absolute top-0 right-0 bottom-0', panelWidth)}>
+      {/* TimePicker absolute 撐滿 DateGrid 高度(top-0 bottom-0),right-0 對齊 spacer;窄畫面回到一般排版、排在月曆下面,分隔線換到上緣 */}
+      <div className={cn('absolute top-0 right-0 bottom-0 max-sm:static max-sm:w-full max-sm:border-t max-sm:border-divider', panelWidth)}>
         {timePanel}
       </div>
     </div>
@@ -711,7 +714,9 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
         onChange?.(iso)
         setDraft(iso)
       }
-    }, [onChange, showTime, locale, disabledDate, displayLive])
+      // 框裡換成這個值的顯示寫法:重打同一天(或只剩空白)時值沒變、上方的同步不會跑,字會停在打的樣子
+      setInputDraft(formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format }))
+    }, [onChange, showTime, showSeconds, formatOptions, format, locale, disabledDate, displayLive])
 
     // 截斷 tooltip(tooltip.spec.md:30 截斷 → 顯完整內容,僅實際截斷時):非 typeable edit
     // trigger 的值 span(bareInputStyles + truncate)是截斷元素;trigger = 整個 field wrapper
