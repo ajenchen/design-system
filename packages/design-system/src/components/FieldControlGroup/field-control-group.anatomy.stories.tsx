@@ -91,7 +91,7 @@ export const StateBehavior: Story = {
           <Input className="flex-1" defaultValue="無線滑鼠" aria-label="篩選值" />
         </FieldControlGroup>
       </ExampleSection>
-      <ExampleSection title="整組唯讀" description="檢視別人建立的篩選條件。兩格都是唯讀的灰底，沒有外框，也沒有分隔線。">
+      <ExampleSection title="整組唯讀" description="檢視別人建立的篩選條件。兩格都是唯讀的灰底，沒有外框，中間相接的地方有一條淡淡的線。">
         <FieldControlGroup width="fill">
           <Select width={120} options={FIELDS} defaultValue="name" mode="readonly" aria-label="篩選欄位" />
           <Input className="flex-1" defaultValue="無線滑鼠" mode="readonly" aria-label="篩選值" />
