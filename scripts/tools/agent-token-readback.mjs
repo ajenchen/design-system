@@ -842,6 +842,15 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
 }
 
 /**
+ * --since / --until 讀不讀得懂(純函式;BL-338):讀不懂的時間跟誰比都是 false → 每則回覆都算窗外、「之前」又是 0 則,
+ * 會記成「從頭讀、花費 0」,讀者再把同一份紀錄前面已記的扣光。所以寫錯就不記,不猜。
+ */
+export function windowProblem(window) {
+  const bad = ['since', 'until'].filter((key) => window?.[key] && !Number.isFinite(Date.parse(window[key])))
+  return bad.length ? `${bad.map((key) => `--${key}=${window[key]}`).join('、')} 不是讀得懂的時間(寫 ISO,例如 2026-12-07T02:02:00Z)` : null
+}
+
+/**
  * 記帳時寫進帳本的 since(純函式;BL-338):給了 --since、但協調者與每支代理的紀錄在它之前一則回覆都沒有 = 其實都從頭讀起 → 記成空。
  * 讀者(lib/defense-health.mjs countLedgerReadings)看到帶 since 又沒有前一筆讀過的,會判「開頭那一段沒讀到」;不記成空,新開的工作階段接著上一個工作階段的時間記帳就會被誤判。
  * 每包跟協調者共用這個 since,所以任一支代理在它之前有回覆、或讀不到(沒有 beforeSince)→ 照寫,不宣稱從頭讀。
@@ -1828,6 +1837,8 @@ async function main() {
     process.exit(2)
   }
   const window = { since: args.since || null, until: args.until || null }
+  const badWindow = windowProblem(window)
+  if (badWindow) { console.error(`✗ ${badWindow}`); process.exit(2) }
   const claimed = new Set()
   // 主 session 先讀:它的回覆先登記,fork 出來的子代理抄到的那段歷史不重算
   let coordinator = null

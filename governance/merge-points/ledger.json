@@ -49053,6 +49053,58 @@
           "at": "2026-12-20T00:36:01.680Z"
         },
         {
+          "pkg": "merge",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "部分",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {
+            "G4": "BL-338"
+          },
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 4
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 1500000,
+            "wallMinutes": 150,
+            "governanceSharePercent": 100,
+            "source": "派工單:代理 1 個、花費 1,500,000 新處理 token、牆鐘 150 分鐘、治理佔比 100%"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": 0
+          },
+          "at": "2026-12-22T03:22:54.310Z"
+        },
+        {
           "pkg": "page",
           "goals": {
             "G1": "滿足",
@@ -50012,6 +50064,10 @@
             {
               "pkg": "hook3a",
               "item": "BL-760"
+            },
+            {
+              "pkg": "merge",
+              "item": "BL-338"
             },
             {
               "pkg": "prod",
