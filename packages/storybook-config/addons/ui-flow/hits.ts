@@ -40,6 +40,19 @@ export function hitRegions(index: (el: Element) => number): number[][] {
       const offsets = [extra.left, extra.top, extra.right, extra.bottom].map((value) => -(parseFloat(value) || 0))
       reach = Math.max(reach, extra.position === 'static' ? 0 : Math.max(0, ...offsets))
     }
+    // List markers and text that leaves its own box are hit as the element too.
+    if (style.display === 'list-item' && style.listStylePosition === 'outside' && style.listStyleType !== 'none') {
+      const { left, top, right, bottom } = el.getBoundingClientRect()
+      shaped.push([left - 48, top, right + 48, bottom])
+    }
+    if (style.display === 'contents' || el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight)
+      for (const node of Array.from(el.childNodes)) {
+        if (node.nodeType !== Node.TEXT_NODE || !node.nodeValue?.trim()) continue
+        const range = document.createRange()
+        range.selectNodeContents(node)
+        for (const { left, top, right, bottom } of Array.from(range.getClientRects()))
+          shaped.push([left, top, right, bottom])
+      }
     for (const box of Array.from(el.getClientRects())) {
       if (irregular || reach >= 0) {
         const more = Math.max(0, reach)

@@ -4,7 +4,7 @@ import { stripTypeScriptTypes } from 'node:module'
 import test from 'node:test'
 
 const source = new URL('../addons/ui-flow/scene.ts', import.meta.url)
-const { validMap, scene, hasReturnPaths } = existsSync(source)
+const { validMap, scene, hasReturnPaths, labelHeight } = existsSync(source)
   ? await import(
       'data:text/javascript;base64,' +
         Buffer.from(stripTypeScriptTypes(readFileSync(source, 'utf8'))).toString('base64')
@@ -225,12 +225,14 @@ test('單欄同一畫面分出多條支線時，標示各占一列，返回線�
   ]
   const draw = (narrow, returns) => scene(flow, { ...legacy, edges }, journey, 260, narrow, returns)
   const layout = draw(true, true)
-  // 最寬 92px 的標示在縮小時最多放大到 2.35 倍，但總覽不顯示標示。以可讀尺寸的兩行高度核對。
-  const rows = layout.lines.filter((l) => l.kind !== 'go')
-  assert.equal(rows.length, 5)
-  for (const [i, a] of rows.entries())
-    for (const b of rows.slice(i + 1))
-      assert.ok(Math.abs(a.lx - b.lx) >= 92 || Math.abs(a.ly - b.ly) >= 56, a.edge.to + ' 與 ' + b.edge.to + ' 重疊')
+  // 單欄全圖會把標示放大到 2.35 倍，比畫面還寬，所以任兩個只能靠上下錯開。主線的標示也算在內。
+  assert.equal(layout.lines.length, 6)
+  for (const [i, a] of layout.lines.entries())
+    for (const b of layout.lines.slice(i + 1))
+      assert.ok(
+        Math.abs(a.ly - b.ly) >= (labelHeight(a.edge.action) + labelHeight(b.edge.action)) / 2 - 0.01,
+        a.edge.action + ' 與 ' + b.edge.action + ' 重疊',
+      )
   // 往下移的畫面仍要留出完整的標題列，每列標示也不能壓到下一格。
   const ordered = [...layout.frames].sort((a, b) => a.y - b.y)
   ordered.slice(1).forEach((frame, i) => assert.ok(frame.y - ordered[i].y >= layout.h + 156))

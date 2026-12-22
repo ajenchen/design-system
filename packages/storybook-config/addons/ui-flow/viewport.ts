@@ -1,9 +1,9 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { bindGestures, distance, type Point } from './gestures'
+import { maxLabelScale } from './scene'
 
 export type View = Point & { scale: number }
 type Bounds = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>
-const maxLabelScale = 2.35
 const arrowSize = 12
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 

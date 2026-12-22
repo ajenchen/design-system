@@ -12,7 +12,7 @@ const toggle = event('toggle')
 const clear = event('clear')
 const ready = 'ui-flow:replayed'
 export const replayFailed = 'ui-flow:failed'
-export type Point = { x: number; y: number; deep: boolean; repeatFrom?: { x: number; y: number } }
+export type Point = { x: number; y: number; deep: boolean; nearest?: boolean; repeatFrom?: { x: number; y: number } }
 export type Visit = {
   id: string
   area: HTMLImageElement
@@ -174,6 +174,7 @@ export function useCanvasMode(
           x: e.detail ? (hit.clientX - box.left) / box.width : 0.5,
           y: e.detail ? (hit.clientY - box.top) / box.height : 0.5,
           deep: e.ctrlKey || e.metaKey || bus.last(event('pick-mode'))?.[0] === 'dom',
+          nearest: !e.detail,
         }
         if (mode === 'off') bus.emit(toggle, 'live')
         open({ id, area, point, origin: picking, repeated: e.detail > 1 })
@@ -540,6 +541,7 @@ export function connectFrame(
     }
     launch = 0
     pending = true
+    if (!layers) status('正在開啟原型，讀取元件規格…')
     frame.src = url
     // Only allocate the nested browsing context when replay really starts.
     // Rapid picks can now be answered without initializing a blank document.

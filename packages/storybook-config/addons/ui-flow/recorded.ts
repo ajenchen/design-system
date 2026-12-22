@@ -75,8 +75,26 @@ function hitAt(frame: Frame, point: Pick<Point, 'x' | 'y'>) {
   return frame.hits.find(([l, t, r, b]) => l <= x && x < r && t <= y && y < b)
 }
 
+// Enter has no pointer. A sparse screen may have nothing at its center, so
+// start from the closest layer instead of answering with an empty selection.
+function closest(frame: Frame, point: Point) {
+  const x = point.x * frame.width
+  const y = point.y * frame.height
+  let best: number[] | undefined
+  let least = Infinity
+  for (const hit of frame.hits) {
+    const [l, t, r, b] = hit
+    const far = Math.hypot(Math.max(l - x, x - r, 0), Math.max(t - y, y - b, 0))
+    if (far < least) {
+      least = far
+      best = hit
+    }
+  }
+  return best
+}
+
 export function recordedPick(frame: Frame, point: Point) {
-  const hit = hitAt(frame, point)
+  const hit = hitAt(frame, point) ?? (point.nearest ? closest(frame, point) : undefined)
   if (!hit) return
   const leaf = frame.nodes[hit[4]]
   const previous = point.repeatFrom && hitAt(frame, point.repeatFrom)
@@ -241,7 +259,7 @@ export function createRecordedLayers(frame: Frame, initial: InspectPayload) {
     },
     point(initialPoint: Point): Point {
       const spec = nodes[current].spec
-      if (spec === initial) return initialPoint
+      if (spec === initial && !initialPoint.nearest) return initialPoint
       // The center of a clipped control may be outside the viewport or
       // obscured by an unrelated overlay. Use a visible pixel of our own,
       // or of a descendant if the wrapper has no exposed surface.
