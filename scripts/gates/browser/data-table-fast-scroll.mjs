@@ -273,7 +273,7 @@ const BUILDS = arg('builds', '')
 {
   // A/A 那一份:參考建置的同一個目錄(selftest 與注入模式不加;參考不在 --builds 裡也不加 —— 那時比值本來就是 no-ref)
   const refBuild = REF_LABEL && AA_MODE === 'on' && !SELFTEST && !arg('inject-runs', '') ? BUILDS.find((b) => b.label === REF_LABEL) : null
-  if (refBuild && !BUILDS.some((b) => b.label === AA_LABEL)) BUILDS.push({ label: AA_LABEL, dir: refBuild.dir, aa: true })
+  if (refBuild && !BUILDS.some((b) => b.label === AA_LABEL)) BUILDS.push({ ...refBuild, label: AA_LABEL, aa: true }) // 整份照抄:參考是 AG Grid 示範頁時連網址一起帶,不然會去開不存在的 iframe.html
 }
 for (const m of MODES) if (!['wheel', 'pinned', 'mouse', 'gesture'].includes(m)) { console.error(`✗ 不認識的 --mode ${m}(wheel / pinned / mouse / gesture)`); process.exit(1) }
 if (!SELFTEST && !(RUNS >= 1)) { console.error('✗ --runs 必須 ≥ 1(0 次會沒有任何結果卻 exit 0)'); process.exit(1) }
