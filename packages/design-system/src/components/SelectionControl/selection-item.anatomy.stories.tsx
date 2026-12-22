@@ -12,10 +12,9 @@ import { samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpe
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { AVATAR_SIZE, ICON_SIZE, blockAvatarSize } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Internal/SelectionControl/設計規格',
@@ -73,8 +72,7 @@ export const Overview: Story = {
 
       <div>
         <H3>各部位的排列</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>Slot</Th>
@@ -115,15 +113,12 @@ export const Overview: Story = {
                 <Td mono>mt-[var(--item-gap-label-desc-reading)]（lg → -reading-lg）</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>屬性速查</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>Prop</Th>
@@ -200,9 +195,7 @@ export const Overview: Story = {
                 <Td>說明最多顯示 1 至 6 行，預設不限</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -282,7 +275,7 @@ function SelectionInspector() {
 
         <div>
           <H3>規格值（標準密度）</H3>
-          <table className="text-caption border-collapse w-full">
+          <DocTable>
             <tbody>
               <tr>
                 <Td>單行高度</Td>
@@ -319,7 +312,7 @@ function SelectionInspector() {
                 <Td mono>(field-height - 1lh) / 2</Td>
               </tr>
             </tbody>
-          </table>
+          </DocTable>
         </div>
       </ExampleStack>
     </div>
@@ -340,8 +333,7 @@ export const PrefixAlignment: Story = {
           高度不超過 24px 時對齊第一行，較大的頭像有說明時才對齊兩行文字的中心。
           同組只要有人有說明，全組都用大頭像，沒有說明的列仍對齊第一行。下表依 sm、md、lg 排列。
         </Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>條件</Th>
@@ -376,9 +368,7 @@ export const PrefixAlignment: Story = {
                 <Td mono>兩行文字中心</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
@@ -451,8 +441,7 @@ export const SizeMatrix: Story = {
           <code className="font-mono text-footnote mx-1">py = (field-height - 1lh) / 2</code>
           計算，與相同尺寸的輸入框對齊。
         </Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>Size</Th>
@@ -478,9 +467,7 @@ export const SizeMatrix: Story = {
                 )
               })}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>

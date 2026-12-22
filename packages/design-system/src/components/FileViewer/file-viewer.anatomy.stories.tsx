@@ -3,8 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { FileViewer, type FileInfo } from './file-viewer'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Components/FileViewer/設計規格',
@@ -46,8 +45,7 @@ export const Overview: Story = {
       <div>
         <H3>檢視器的四個區域</H3>
         <Desc>開啟後，工具列固定在上方，檔案填滿剩餘空間。按 I 展開右側資訊面板，多檔瀏覽時可在下方加上縮圖列。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>區塊</Th>
@@ -82,15 +80,12 @@ export const Overview: Story = {
                 <Td>水平捲動，可直接跳到指定檔案。</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>FileViewer 屬性</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>屬性</Th>
@@ -126,15 +121,12 @@ export const Overview: Story = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>FileInfo 檔案資料</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>欄位</Th>
@@ -161,9 +153,7 @@ export const Overview: Story = {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -239,8 +229,7 @@ export const ColorMatrix: Story = {
       <div>
         <H3>檢視器固定使用深色</H3>
         <Desc>遮罩和檢視器使用 <code>data-theme="dark"</code>，頁面保留自己的主題。工具列、資訊面板與縮圖列都有不透明底色，讓文字與按鈕保持清楚。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>區塊</Th>
@@ -320,9 +309,7 @@ export const ColorMatrix: Story = {
                 <Td>襯托檔案圖示。</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -337,8 +324,7 @@ export const SizeMatrix: Story = {
       <div>
         <H3>框架尺寸</H3>
         <Desc>檢視器填滿可用空間，沒有尺寸選項。工具列高度、按鈕和間距隨密度調整。資訊面板固定寬 320 px，縮圖列固定高 96 px，剩餘區域留給檔案。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>區塊</Th>
@@ -393,15 +379,12 @@ export const SizeMatrix: Story = {
                 <Td>按鈕比工具列按鈕大一級。</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>資訊面板尺寸</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>區塊</Th>
@@ -441,9 +424,7 @@ export const SizeMatrix: Story = {
                 <Td>預留五行，超過時可捲動。</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -457,8 +438,7 @@ export const StateBehavior: Story = {
     <div className="flex flex-col gap-10">
       <div>
         <H3>圖片縮放與平移</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>狀態</Th>
@@ -513,15 +493,12 @@ export const StateBehavior: Story = {
                 <Td>超出範圍時限制在 10% 至 400% 之間。</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>控制項的顯示條件</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>區域</Th>
@@ -556,16 +533,13 @@ export const StateBehavior: Story = {
                 <Td>檔案無法預覽時自動隱藏。</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>快捷鍵與畫面操作</H3>
         <Desc>在說明欄、縮放輸入框或其他可編輯區域打字時，不會換檔、縮放或切換資訊面板。按 Esc 仍可關閉檢視器。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>鍵</Th>
@@ -624,15 +598,12 @@ export const StateBehavior: Story = {
                 <Td>工具列「展開 / 收合詳細資訊面板」</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>載入、空清單與錯誤</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>狀態</Th>
@@ -662,9 +633,7 @@ export const StateBehavior: Story = {
                 <Td>顯示檔名及下載提示。</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -679,8 +648,7 @@ export const RendererRegistry: Story = {
       <div>
         <H3>預覽方式的選擇順序</H3>
         <Desc>要支援 PDF 等其他格式，可用 <code>registerFileRenderer</code> 註冊預覽元件。檢視器依序測試 <code>canRender</code>，採用第一個符合條件的元件。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>優先序</Th>
@@ -705,9 +673,7 @@ export const RendererRegistry: Story = {
                 <Td mono>其他所有檔案</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>

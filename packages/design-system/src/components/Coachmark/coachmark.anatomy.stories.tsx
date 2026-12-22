@@ -6,8 +6,7 @@ import { MediaGradient } from './coachmark-story-helpers'
 import { Button } from '@/design-system/components/Button/button'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
-import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { Desc, DocTable, H3, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Components/Coachmark/設計規格',
@@ -66,23 +65,19 @@ export const Overview: Story = {
 
       <div>
         <H3>各區顯示條件</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>區塊</Th><Th>條件渲染</Th><Th>Padding</Th><Th>說明</Th></tr></thead>
             <tbody>
               <tr><Td>Media</Td><Td mono>image != null</Td><Td mono>無 inner padding</Td><Td>full-width bg-muted,overflow-hidden;比例由 mediaRatio 控制(預設 16:9)</Td></tr>
               <tr><Td>Body</Td><Td mono>title || description</Td><Td mono>PopoverBody(px-loose;上下由容器自己給,layoutSpace 規則 4)</Td><Td>title(body-lg)+ desc(body)垂直 stack,desc 套 mt <code>--item-gap-label-desc-reading-lg</code>(2px)</Td></tr>
               <tr><Td>Footer</Td><Td mono>step || onSkip || onNext || onPrev</Td><Td mono>PopoverFooter(px-loose py-tight)</Td><Td>justify-between(不是 justify-end);上方不畫分隔線(PopoverFooter 預設有,這裡用 !border-t-0 拿掉)</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>Props 速查</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               <tr><Td mono>children</Td><Td mono>ReactElement</Td><Td mono>—</Td><Td>傳入一個觸發元件，省略時卡片固定在視窗右下角</Td></tr>
@@ -105,9 +100,7 @@ export const Overview: Story = {
               <tr><Td mono>sideOffset</Td><Td mono>number</Td><Td mono>8</Td><Td>跟 Popover 一致的浮層間距(8px)</Td></tr>
               <tr><Td mono>className</Td><Td mono>string</Td><Td mono>'w-80 p-0 overflow-hidden'</Td><Td>預設寬 320px(比 Popover 的 w-72 寬,因放 media + 多行文字)</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -161,8 +154,7 @@ export const Inspector: Story = {
 
         <div>
           <H3>檢閱設定</H3>
-          <ScrollArea>
-            <table className="text-caption border-collapse w-full">
+          <DocTable>
               <thead><tr><Th>類別</Th><Th>Token / 值</Th></tr></thead>
               <tbody>
                 <tr><Td>外殼 bg</Td><Td><TokenCell token="--surface-raised" display="bg-surface-raised" /></Td></tr>
@@ -186,9 +178,7 @@ export const Inspector: Story = {
                 <tr><Td>sideOffset</Td><Td mono>8px(對齊 Popover DS 設計準則)</Td></tr>
                 <tr><Td>Layout-space</Td><Td mono>繼承 Popover(鎖 layout-space md;ui-size 跟觸發點那一區)</Td></tr>
               </tbody>
-            </table>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+            </DocTable>
         </div>
       </div>
     )
@@ -206,8 +196,7 @@ export const ColorMatrix: Story = {
         <Desc>
           背景、邊框與陰影沿用 Popover。圖片區另有底色，步驟計數採次要文字色。
         </Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>區塊</Th><Th>Token</Th><Th>說明</Th></tr></thead>
             <tbody>
               <tr><Td>外殼 bg(繼承 Popover)</Td><Td><TokenCell token="--surface-raised" display="bg-surface-raised" /></Td><Td>浮層背景,比 surface 高一階</Td></tr>
@@ -217,9 +206,7 @@ export const ColorMatrix: Story = {
               <tr><Td>Description</Td><Td><TokenCell token="--fg-secondary" display="text-fg-secondary" /></Td><Td>次要說明文字</Td></tr>
               <tr><Td>Step 計數</Td><Td><TokenCell token="--fg-secondary" display="text-fg-secondary" /></Td><Td>footer 左側數字(tabular-nums)</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -234,17 +221,14 @@ export const SizeMatrix: Story = {
       <div>
         <H3>卡片寬度與圖片高度</H3>
         <Desc>預設寬度為 <code>w-80</code>（320px）。圖片高度等於可用寬度除以 <code>mediaRatio</code>，超出範圍的部分會裁掉。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>用途</Th><Th>mediaRatio</Th><Th>圖片寬 320px 時的高度</Th></tr></thead>
             <tbody>
               <tr><Td>橫向示意圖（預設）</Td><Td mono>16 / 9</Td><Td>180px</Td></tr>
               <tr><Td>產品截圖</Td><Td mono>4 / 3</Td><Td>240px</Td></tr>
               <tr><Td>方形插圖</Td><Td mono>1</Td><Td>320px</Td></tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -317,8 +301,7 @@ export const StateBehavior: Story = {
           <Desc>
             計數靠左，按鈕靠右。沒有計數與可用動作時省略頁腳。
           </Desc>
-          <ScrollArea>
-            <table className="text-caption border-collapse">
+          <DocTable>
               <thead><tr><Th>情境</Th><Th>Footer 渲染</Th></tr></thead>
               <tbody>
                 <tr><Td>無 step、無 callback</Td><Td>Footer 不渲染(僅 media + body)</Td></tr>
@@ -327,9 +310,7 @@ export const StateBehavior: Story = {
                 <tr><Td>step + onPrev + onSkip + onNext</Td><Td>左 step 計數 / 右 上一步 + 下一步(有 onPrev 時略過鍵被抑制,見 CTA 語義表)</Td></tr>
                 <tr><Td>isLastStep + onNext + onPrev</Td><Td>「上一步」與「完成」</Td></tr>
               </tbody>
-            </table>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+            </DocTable>
         </div>
 
       </div>

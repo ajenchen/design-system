@@ -23,9 +23,8 @@ import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { H3, Desc, Td, Th, Swatch } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Desc, DocTable, H3, Swatch, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 const meta: Meta = {
   title: 'Design System/Internal/Notice/設計規格',
@@ -102,8 +101,7 @@ export const Overview: Story = {
 
       <div>
         <H3>Slot 對照</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>Slot</Th>
@@ -144,15 +142,12 @@ export const Overview: Story = {
                 <Td mono>16px icon / 24px hover bg(Button iconOnly xs)</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>
         <H3>Props 速查</H3>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>Prop</Th>
@@ -211,9 +206,7 @@ export const Overview: Story = {
                 <Td>指定圖示顏色</Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
     </div>
   ),
@@ -327,8 +320,7 @@ export const VariantIconMap: Story = {
       <div>
         <H3>預設圖示與顏色</H3>
         <Desc>下表列出淺底 Alert 的圖示色。實心底色由外層主題決定，見<StoryLink kind="Design System/Components/Alert/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable align="middle">
             <thead>
               <tr>
                 <Th>Variant</Th>
@@ -386,9 +378,7 @@ export const VariantIconMap: Story = {
                 )
               })}
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
     </ExampleStack>
@@ -422,8 +412,7 @@ export const StateBehavior: Story = {
       <div>
         <H3>關閉按鈕的顏色</H3>
         <Desc>按鈕使用 Button 的 dismiss 樣式，圖示為 16px。</Desc>
-        <ScrollArea>
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead>
               <tr>
                 <Th>State</Th>
@@ -473,9 +462,7 @@ export const StateBehavior: Story = {
                 </Td>
               </tr>
             </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+          </DocTable>
       </div>
 
       <div>

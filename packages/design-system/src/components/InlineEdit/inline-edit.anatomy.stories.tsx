@@ -3,8 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { InlineEdit } from './inline-edit'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+import { DocTable, ExampleSection, ExampleStack, Td, Th, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 // 就地編輯無 disabled 態的世界級對照(cite,per M22):
 //   MUI X isCellEditable/cellMode https://mui.com/x/react-data-grid/editing/
@@ -85,14 +84,13 @@ export const Inspector: StoryObj<InspectorArgs> = {
 
 function PropertyTable() {
   return (
-    <ScrollArea className="max-w-[860px]" aria-label="InlineEdit 屬性表">
-      <table className="w-full">
+    <DocTable aria-label="InlineEdit 屬性表" align="middle">
         <thead>
-          <tr className="border-b-2 border-border text-left">
-            <th className="py-2 pr-4 text-caption font-semibold text-fg-muted">Prop</th>
-            <th className="py-2 pr-4 text-caption font-semibold text-fg-muted">型別</th>
-            <th className="py-2 pr-4 text-caption font-semibold text-fg-muted">預設</th>
-            <th className="py-2 text-caption font-semibold text-fg-muted">說明</th>
+          <tr>
+            <Th>Prop</Th>
+            <Th>型別</Th>
+            <Th>預設</Th>
+            <Th>說明</Th>
           </tr>
         </thead>
         <tbody>
@@ -108,9 +106,7 @@ function PropertyTable() {
           <PropRow name="size" type="'sm'|'md'|'lg'" def="sm" desc="優先使用指定尺寸，未指定則繼承 Field。" />
           <PropRow name="label" type="string" def="—" desc="用於編輯按鈕和輸入框的無障礙名稱。" />
         </tbody>
-      </table>
-      <ScrollBar orientation="horizontal" />
-    </ScrollArea>
+      </DocTable>
   )
 }
 
@@ -121,23 +117,20 @@ export const ColorMatrix: Story = {
       <p className="text-body text-fg-secondary">
         檢視時滑過只改底色，鍵盤聚焦才顯示邊框。編輯時沿用對應欄位的色彩。
       </p>
-      <ScrollArea aria-label="InlineEdit 色彩表">
-        <table className="w-full text-caption">
+      <DocTable aria-label="InlineEdit 色彩表">
           <thead>
-            <tr className="border-b-2 border-border text-left">
-              <th className="p-2">狀態</th><th className="p-2">背景</th><th className="p-2">邊框</th><th className="p-2">文字</th>
+            <tr>
+              <Th>狀態</Th><Th>背景</Th><Th>邊框</Th><Th>文字</Th>
             </tr>
           </thead>
           <tbody>
-            <tr className="border-b border-divider"><td className="p-2 font-mono">view</td><td className="p-2 font-mono">transparent</td><td className="p-2 font-mono">transparent</td><td className="p-2 font-mono">--foreground</td></tr>
-            <tr className="border-b border-divider"><td className="p-2 font-mono">view:hover</td><td className="p-2 font-mono">--neutral-hover</td><td className="p-2 font-mono">transparent</td><td className="p-2 font-mono">--foreground</td></tr>
-            <tr className="border-b border-divider"><td className="p-2 font-mono">view:focus-visible</td><td className="p-2 font-mono">transparent</td><td className="p-2 font-mono">--primary</td><td className="p-2 font-mono">--foreground</td></tr>
-            <tr className="border-b border-divider"><td className="p-2 font-mono">editable=false</td><td className="p-2 font-mono">transparent</td><td className="p-2 font-mono">transparent</td><td className="p-2 font-mono">--foreground</td></tr>
-            <tr><td className="p-2 font-mono">edit</td><td className="p-2 font-mono">--surface</td><td className="p-2 font-mono">--border / --primary focus</td><td className="p-2 font-mono">--foreground</td></tr>
+            <tr><Td mono>view</Td><Td mono>transparent</Td><Td mono>transparent</Td><Td mono>--foreground</Td></tr>
+            <tr><Td mono>view:hover</Td><Td mono>--neutral-hover</Td><Td mono>transparent</Td><Td mono>--foreground</Td></tr>
+            <tr><Td mono>view:focus-visible</Td><Td mono>transparent</Td><Td mono>--primary</Td><Td mono>--foreground</Td></tr>
+            <tr><Td mono>editable=false</Td><Td mono>transparent</Td><Td mono>transparent</Td><Td mono>--foreground</Td></tr>
+            <tr><Td mono>edit</Td><Td mono>--surface</Td><Td mono>--border / --primary focus</Td><Td mono>--foreground</Td></tr>
           </tbody>
-        </table>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        </DocTable>
     </div>
   ),
 }
@@ -149,18 +142,18 @@ export const SizeMatrix: Story = {
       <p className="text-body text-fg-secondary">
         單獨使用或外層 Field 未指定尺寸時，預設為 <code>sm</code>。點選下方任一列可比較進入編輯前後的高度。
       </p>
-      <table className="w-full text-caption">
+      <DocTable>
         <thead>
-          <tr className="border-b-2 border-border text-left">
-            <th className="p-2">size</th><th className="p-2">高度 token</th><th className="p-2">水平內距</th><th className="p-2">字級</th>
+          <tr>
+            <Th>size</Th><Th>高度 token</Th><Th>水平內距</Th><Th>字級</Th>
           </tr>
         </thead>
         <tbody>
-          <tr className="border-b border-divider"><td className="p-2 font-mono">sm（預設）</td><td className="p-2 font-mono">--field-height-sm</td><td className="p-2 font-mono">--field-px</td><td className="p-2 font-mono">text-body</td></tr>
-          <tr className="border-b border-divider"><td className="p-2 font-mono">md</td><td className="p-2 font-mono">--field-height-md</td><td className="p-2 font-mono">--field-px</td><td className="p-2 font-mono">text-body</td></tr>
-          <tr><td className="p-2 font-mono">lg</td><td className="p-2 font-mono">--field-height-lg</td><td className="p-2 font-mono">--field-px</td><td className="p-2 font-mono">text-body-lg</td></tr>
+          <tr><Td mono>sm（預設）</Td><Td mono>--field-height-sm</Td><Td mono>--field-px</Td><Td mono>text-body</Td></tr>
+          <tr><Td mono>md</Td><Td mono>--field-height-md</Td><Td mono>--field-px</Td><Td mono>text-body</Td></tr>
+          <tr><Td mono>lg</Td><Td mono>--field-height-lg</Td><Td mono>--field-px</Td><Td mono>text-body-lg</Td></tr>
         </tbody>
-      </table>
+      </DocTable>
       <div className="grid grid-cols-[80px_1fr] items-center gap-x-6 gap-y-4">
         {(['sm', 'md', 'lg'] as const).map(size => (
           <React.Fragment key={size}>
