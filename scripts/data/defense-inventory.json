@@ -308,7 +308,7 @@
     "gate:scripts/gates/browser/agent-panel-reopen-state.mjs": "ui-render",
     "gate:scripts/gates/browser/agent-url-registry-demo-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/app-shell-aside-footer-invariant.mjs": "ui-render",
-    "gate:scripts/gates/browser/app-shell-first-mount-width-invariant.mjs": "ui-render",
+    "gate:scripts/gates/static/app-shell-first-mount-width-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/app-shell-layout-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/audit-a11y.mjs": "ui-render",
     "gate:scripts/gates/browser/avatar-anchor-box-invariant.mjs": "ui-render",

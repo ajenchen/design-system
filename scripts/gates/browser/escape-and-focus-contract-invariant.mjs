@@ -811,7 +811,8 @@ const MUTANTS = [
     id: 'exit-start-focus-return-off',
     what: '收起動畫期間不提早還焦點(等內容卸載才由 Radix 還;T11 之後 2026-10-21 r1b fields N1 前的形狀;Dialog / Sheet 到 2026-10-27 都是這樣)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['N-esc-tab', 'N-esc-tab-modal'],
+    // F-menu-delete-parent(2026-12-22):詳情與選單一起收,靠的就是收起那一刻還焦點;等內容卸載才還時選單已經把焦點帶走
+    expectRed: ['F-menu-delete-parent', 'N-esc-tab', 'N-esc-tab-modal'],
     apply: (src) => replaceOnce(src, /if \(closed && !handledRef\.current && node\.isConnected\) \{/, 'if (false) {'),
   },
   {

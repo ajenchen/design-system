@@ -603,7 +603,6 @@
           "scripts/tests/gates/browser/test-agent-fab-hit-area-invariant.mjs",
           "scripts/tests/gates/browser/test-agent-message-overflow-invariant.mjs",
           "scripts/tests/gates/browser/test-app-shell-aside-footer-invariant.mjs",
-          "scripts/tests/gates/browser/test-app-shell-first-mount-width-invariant.mjs",
           "scripts/tests/gates/browser/test-board-scroll-edge-invariant.mjs",
           "scripts/tests/gates/browser/test-combobox-single-path-invariant.mjs",
           "scripts/tests/gates/browser/test-data-table-header-scroll-sync.mjs",
@@ -619,7 +618,8 @@
           "scripts/tests/gates/browser/test-searchable-menu-focus-invariant.mjs",
           "scripts/tests/gates/browser/test-storybook-docs-race-invariant.mjs",
           "scripts/tests/gates/browser/test-tag-overflow-room-invariant.mjs",
-          "scripts/tests/gates/browser/test-tree-view-step-navigation-invariant.mjs"
+          "scripts/tests/gates/browser/test-tree-view-step-navigation-invariant.mjs",
+          "scripts/tests/gates/static/test-app-shell-first-mount-width-invariant.mjs"
         ]
       },
       {

@@ -665,14 +665,14 @@ const MUTANTS = [
     what: '修前:只有時間的欄也列出來(條件是日期的,永遠 0 筆)',
     file: FILTER_GROUP,
     expectRed: ['filter-no-time-column'],
-    apply: (src) => replaceOnce(src, /col\.type !== 'time' \|\| col\.id === usedField/, 'true'),
+    apply: (src) => replaceOnce(src, /canStartColumnFilter\(col\) \|\| col\.id === usedField/, 'true'),
   },
   {
     id: 'filter-saved-time-column-dropped',
     what: '只有時間的欄一律不列,存下來的條件那一列變空白',
     file: FILTER_GROUP,
     expectRed: ['filter-saved-time-column'],
-    apply: (src) => replaceOnce(src, /col\.type !== 'time' \|\| col\.id === usedField/, "col.type !== 'time'"),
+    apply: (src) => replaceOnce(src, /canStartColumnFilter\(col\) \|\| col\.id === usedField/, 'canStartColumnFilter(col)'),
   },
   {
     id: 'eval-empty-list-complete',

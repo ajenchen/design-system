@@ -180,7 +180,7 @@ DS 7.5.24 鎖檔的真稽核:tar 仍 22 則(npm 內建那份鎖檔記 7.5.19,ph3
 
 那時的題目只有引號裡那一句,沒寫日期。同日把日期(2027-04-13,約三個月)與「產品最晚 2027-01-06 要升到這一版,隔天起上一版的安裝會被擋」都寫出來再問,user 2026-12-22 同意到 2027-04-13。每週上游檢查照舊、上游一換就移除。
 
-落地:`TAR_ADVISORY_DISPOSITIONS` 的 14 列 accepted-risk `expiresOn` 由 2027-01-13 改 2027-04-13;`userQuote` 與 `quoteSource` 前段不動,這次的原話接在後段(`TAR_ACCEPTED_RISK_EXTENSION_2026_12_22`)。判法不變:今天(UTC)晚於 `expiresOn` 才擋。
+落地:`TAR_ADVISORY_DISPOSITIONS` 的 14 列 accepted-risk `expiresOn` 由 2027-01-13 改 2027-04-13;`userQuote` 與 `quoteSource` 前段不動,這次的原話接在後段(`TAR_ACCEPTED_RISK_EXTENSION_2026_12_22`,`scripts/lib/governance-dependency-bootstrap.mjs:462`)。判法不變:今天(UTC)晚於 `expiresOn` 才擋。
 
 **歷史列 ph3c(只給還裝著修補層 7.5.22 的產品)不延,照舊 2027-01-13 到期。** 延期的理由是「上游還沒有能用的修正」,ph3c 不成立:7.5.24 已修,升級就是真修。範本與已知的產品都已是 7.5.24。還停在 npm 11.19.0 的舊產品本來就先被 semver 那一列(2027-01-06 到期,BL-591)擋下,多延這一列也裝不起來。
 到期日從此有兩個,所以 `check-tar-upstream.mjs` 改成逐個日期提醒並指名是哪幾則;只剩歷史列到期時說「拿掉這幾列」,過期的歷史列不蓋掉本版清單的提醒(自測加兩格)。
