@@ -190,7 +190,7 @@ const Carousel = React.forwardRef<
         <div
           ref={ref}
           onKeyDownCapture={handleKeyDown}
-          className={cn('group/carousel relative', arrowPlacement === 'outside' && (orientation === 'horizontal' ? 'px-[calc(var(--field-height-md)+0.75rem)]' : 'py-[calc(var(--field-height-md)+0.75rem)]'), className)}
+          className={cn('group/carousel relative', arrowPlacement === 'outside' && (orientation === 'horizontal' ? 'px-[calc(var(--field-height-md)+var(--layout-space-loose))]' : 'py-[calc(var(--field-height-md)+var(--layout-space-loose))]'), className)}
           role="region"
           aria-roledescription="carousel"
           aria-label={t('carousel', 'regionLabel', '輪播')}
