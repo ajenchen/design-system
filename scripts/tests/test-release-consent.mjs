@@ -1936,8 +1936,27 @@ export const PaidStampProbe: Story = {
     assert.equal(judge(landed('manual-agent'), '2026-12-01T08:00:00Z'), 'unmeasured', '15m:說話當下這條線上沒有 commit → 量不到,不放行')
     assert.equal(judge(landed('manual-agent'), ''), 'unmeasured', '15m:那一則沒有時間 → 量不到')
     assert.equal(judge({ source: 'manual-agent', mainHeadSha: NEW, recordedAt: '2026-12-01T12:00:00Z' }, '2026-12-01T10:00:00Z'), 'stale', '15m:main 上的待綁定同一條')
-    assert.equal(judge(landed('hook-user-prompt', { recordedAt: '2026-12-01T10:05:00Z' }), '2026-12-01T10:00:00Z'), 'ok', '15m 對照:hook 當場記的(AI 忙時送來、5 分鐘內記下)不套')
-    assert.equal(judge(landed('hook-user-prompt'), '2026-12-01T10:00:00Z'), 'stale', '15m:冒稱 hook 出處、拿兩小時前那句 → 照套(BL-466 同族)')
+    // 規格核對 r2 必修 1:出處標籤與「記下的時間離說話多近」都不得代替比內容。改前 hook 出處 + 15 分鐘內就不比,
+    //     AI 忙時送來的「發版」輪到 hook 記下時產品已經又改了,照樣綁到 user 沒看過的那一版。兩種出處各兩面,記下時間都只差 5 分鐘:
+    for (const source of ['hook-user-prompt', 'manual-agent']) {
+      const soon = landed(source, { recordedAt: '2026-12-01T11:05:00Z' }) // 10:58 說、11:00 產品又改、11:05 記下
+      assert.equal(judge(soon, '2026-12-01T10:58:00Z'), 'stale', `15m(${source}):說完到記下只隔幾分鐘,中間產品又改了 → 拒`)
+      assert.equal(judge(soon, '2026-12-01T10:58:00Z', { digestFor: () => 'same' }), 'ok', `15m 對照(${source}):中間只改了預覽看不見的東西 → 收`)
+      assert.equal(judge(soon, '2026-12-01T10:58:00Z', { digestFor: (at) => (at === OLD ? 'digest-old' : null) }), 'unmeasured', `15m(${source}):要綁的那一版算不出內容指紋 → 不放行`)
+    }
+    // 說話當下的 commit 就是要綁的那個 → 收,不必再算指紋(算不出也不誤擋)
+    assert.equal(judge(landed('hook-user-prompt', { recordedAt: '2026-12-01T11:06:00Z' }), '2026-12-01T11:05:00Z', { digestFor: () => null }), 'ok', '15m 對照:說話當下的 commit 就是要綁的 → 收')
+    // 舊版 hook 的收據(settleConsentCandidates 補上「對過」)同一條:對到 user 打的那一則、但說完之後產品又改了 → 丟掉;量不到 → 留著不算;沒變 → 補上
+    for (const [status, expected] of [['stale', 'dropped'], ['unmeasured', 'waiting'], [null, 'promoted']]) {
+      clean()
+      transcript(said('p-user-0015m0', '發版', 60 * 1000))
+      const legacyReceipt = { ...manual('發版', { promptId: 'p-user-0015m0', sessionId: S15 }), source: 'hook-user-prompt' }
+      delete legacyReceipt.prompt; delete legacyReceipt.promptProvenance
+      writeFileSync(CURRENT, `${JSON.stringify(legacyReceipt, null, 2)}\n`)
+      const settledLegacy = settleConsentCandidates({ contentFor: () => (status ? { status, reason: `測試注入:${status}` } : null) })
+      assert.deepEqual([settledLegacy.promoted.length, settledLegacy.dropped.length, settledLegacy.waiting.length].map((n, i) => (n ? ['promoted', 'dropped', 'waiting'][i] : null)).filter(Boolean), [expected],
+        `15m:舊版 hook 的收據,說完之後的內容判定 ${status ?? '沒變'} → ${expected}`)
+    }
     clean()
     transcript(said('p-user-0015m1', '發版', 10 * 60 * 1000), tool('p-user-0015m1', 60 * 1000))
     const changedAfter = () => ({ status: 'stale', reason: '之後產品內容又變了,要 user 看過新的預覽之後再說「發版」' })

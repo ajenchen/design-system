@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-21T16:41:19.841Z"
+    "generatedAt": "2026-12-22T03:59:07.073Z"
   },
   "components": {
     "accordion": {
@@ -878,6 +878,7 @@
           "design-system-components-dropdownmenu-展示--groups",
           "design-system-components-dropdownmenu-展示--sub-menu",
           "design-system-components-dropdownmenu-展示--nested-sub-menu",
+          "design-system-components-dropdownmenu-展示--thousands-of-items",
           "design-system-components-dropdownmenu-展示--checkbox-items",
           "design-system-components-dropdownmenu-展示--switch-items",
           "design-system-components-dropdownmenu-展示--colored-checkbox-items",
@@ -1529,6 +1530,7 @@
           "design-system-components-select-展示--hug-width",
           "design-system-components-select-展示--clearable",
           "design-system-components-select-展示--searchable",
+          "design-system-components-select-展示--thousands-of-options",
           "design-system-components-select-展示--creatable",
           "design-system-components-select-展示--loading-first-open",
           "design-system-components-select-展示--value-loading",
@@ -1664,7 +1666,9 @@
           "design-system-components-sidebar-展示--mixed-content",
           "design-system-components-sidebar-展示--offcanvas",
           "design-system-components-sidebar-展示--integration-sidebar",
-          "design-system-components-sidebar-展示--in-page-sub-nav"
+          "design-system-components-sidebar-展示--in-page-sub-nav",
+          "design-system-components-sidebar-展示--account-menu-open",
+          "design-system-components-sidebar-展示--favorite-menu-open"
         ],
         "設計規格": [
           "design-system-components-sidebar-設計規格--overview",
@@ -1682,7 +1686,10 @@
           "design-system-components-sidebar-設計原則--settings-scenario"
         ]
       },
-      "openSnapshotIds": [],
+      "openSnapshotIds": [
+        "design-system-components-sidebar-展示--account-menu-open",
+        "design-system-components-sidebar-展示--favorite-menu-open"
+      ],
       "exception": null
     },
     "skeleton": {
@@ -2045,5 +2052,5 @@
     }
   },
   "totalComponents": 72,
-  "totalStories": 1108
+  "totalStories": 1112
 }

@@ -43,6 +43,8 @@ check "$claude" '[{"question":"'"$question"'"}]' 2 'DS 查過'
 check "$claude" '[{"question":"'"$owner"'","options":[{"label":"稍後","description":"'"$hit"'"}]}]' 2 '第 1 題'
 check "$claude" '[{"question":"登入已逾時。\n\n'"$owner"'"}]' 0 ''
 check "$claude" '[{"question":"可以先發版嗎？ release-workflow.json"}]' 0 ''
+# 標了合法的 scope id、講的卻不是那一類(BL-764 錨例)→ 擋;對照是上面 $owner(同一類、指名登入)
+check "$claude" '[{"question":"要核准我派一位新的實作者做這四項嗎？ (account-holder-platform-action 出處 AGENTS.md#canonical-decision-authority)"}]' 2 '只有帳號本人做得到的動作'
 check "$codex" '[]' 2 'questions'
 check "$codex" '[{"title":42}]' 2 '第 1 題'
 for tool in "$claude" "$codex" request_user_input;do

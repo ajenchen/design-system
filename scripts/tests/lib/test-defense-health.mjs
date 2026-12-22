@@ -2351,6 +2351,7 @@ test('BL-744 handinsAwaitingReview:有草稿 + 交件報告、沒有核對報告
     assert.deepEqual(handinsAwaitingReview({ folders, ledger: { merges: [{ version: '0', packages: [{ name: 'merged' }] }] }, version: '1' }).waiting.map((item) => item.name).sort(), ['merged', 'waiting'], '上一版同名的包不算已合回')
     assert.deepEqual(formatHandinLines({ ok: true, waiting: [] }), [], '沒有就不出聲')
     assert.match(formatHandinLines({ ok: false, reason: 'x' }).join(''), /量不到/)
+    assert.match(formatHandinLines(handinsAwaitingReview({ folders: readHandinFolders([join(root, 'no-tmp')]), ledger, version: '1' })).join(''), /量不到/, '一個交件夾都沒看到(各包在分開的副本)→ 量不到,不是沒有包在等')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 

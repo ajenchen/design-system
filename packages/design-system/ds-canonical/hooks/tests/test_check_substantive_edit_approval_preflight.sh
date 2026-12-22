@@ -2372,6 +2372,13 @@ ln -sf /tmp/a.tsx $BASH_DS_TSX
 git ls-files packages/design-system/src | xargs -n2 ln -sf
 for f in \$(git diff --name-only --diff-filter=U); do git show ":2:\$f" > "\$f"; done
 git diff --name-only | while read -r f; do git show HEAD~1:\$f > "\$f"; done
+for f in \$(git diff --name-only); do git show "HEAD~1:\$f" > "./\$f"; done
+for f in \$(git diff --name-only); do git show "HEAD~1:\$f" > "\$PWD/\$f"; done
+for f in \$(ls packages/design-system/src/components/Button); do cat /dev/null > packages/design-system/src/components/Button/\$f; done
+for f in \$(git diff --name-only); do git show "HEAD~1:\$f" > "$FX_PROJECT/\$f"; done
+for f in button.tsx; do cat /dev/null > packages/design-system/src/components/Button/\$f; done
+for n in button; do cat /dev/null > "packages/design-system/src/components/Button/\$n.tsx"; done
+git diff --name-only | while IFS= read -r f; do git show HEAD~1:\$f > "./\$f"; done
 EOF
 W_N=0
 while IFS= read -r case_cmd; do
@@ -2385,6 +2392,11 @@ grep -n 'a => b' $BASH_DS_TSX
 git diff --output=$W_OUT/d.txt -- $BASH_DS_TSX
 ln -sf \$PWD/$BASH_DS_TSX $W_OUT/button.tsx
 for f in \$(git diff --name-only); do git show "HEAD:\$f" > "$W_OUT/\$f.txt"; done
+for f in \$(git diff --name-only); do git show "HEAD:\$f" > "$W_OUT/\$f"; done
+for f in \$(ls governance/backlog); do cat /dev/null > ./governance/backlog/\$f; done
+for f in button.tsx; do git show "HEAD:packages/design-system/src/components/Button/\$f" > "$W_OUT/\$f"; done
+for n in button; do cat /dev/null > "packages/design-system/src/components/Button/\$n.log"; done
+for f in \$(git diff --name-only); do wc -l "\$f" > "\$PWD/notes/\$f.txt"; done
 find packages/design-system/src -name '*.tsx' -print
 EOF
 
