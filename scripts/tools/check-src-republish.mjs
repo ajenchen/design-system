@@ -55,6 +55,7 @@ const ROOT_SHIPPED = [
   `${PKG}/CLAUDE.md`,
   `${PKG}/cli-init.mjs`,
   `${PKG}/ds-story-manifest.json`,
+  `${PKG}/ds-story-moves.json`,
   `${PKG}/llms.txt`,
   `${PKG}/llms-full.txt`,
   `${PKG}/package.json`,

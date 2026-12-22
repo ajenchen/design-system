@@ -248,6 +248,12 @@ printf '<div className="flex"><div className="md:w-1/2" /><div className="md:w-1
 printf '<div className="space-y-2"><Skeleton className="w-1/2 h-4" /><Skeleton className="w-1/2 h-4" /></div>\n' > "$FILE"; expect 0 halves-skeleton-placeholders
 printf '<div><div><div className="w-1/2" /></div><div><div className="w-1/2" /></div></div>\n' > "$FILE"; expect 0 halves-different-parents
 printf '<ul>{rows.map((r) => <li key={r.id} className="w-1/2">{r.name}</li>)}</ul>\n' > "$FILE"; expect 0 halves-one-element-in-map
+# 自己定位的元素不佔並排的位置(2026-12-22,BL-837;錨例 = 產品縮放設定的示意圖,兩個小視窗錯開交疊)→ 不擋;relative 位移、或只有一塊定位、另外兩塊照排 → 照擋
+printf 'const a = <><MiniWindow className={/* 插圖比例 */ "left-2 top-1.5 w-1/2"} /><MiniWindow className="right-2 bottom-1.5 w-1/2" /></>\n' > "$FILE"; expect 0 halves-offset-overlap-anchor
+printf '<div className="relative"><div className="absolute left-0 w-1/2" /><div className="absolute right-0 w-1/2" /></div>\n' > "$FILE"; expect 0 halves-absolute
+printf '<div className="flex"><div className="relative left-2 w-1/2" /><div className="relative w-1/2" /></div>\n' > "$FILE"; expect 2 halves-relative-offset-still-in-flow
+printf '<div className="flex"><i className="absolute w-1/2" /><div className="w-1/2" /><div className="w-1/2" /></div>\n' > "$FILE"; expect 2 halves-two-in-flow-plus-one-absolute
+printf '<div className="flex"><div className="w-1/2 md:absolute text-left border-right-2" /><div className="w-1/2" /></div>\n' > "$FILE"; expect 2 halves-lookalike-words-not-positioned
 printf 'export const V = () => <div>{/* 以前是 grid-cols-2 與兩個 w-1/2 */}<Columns><A /><B /></Columns></div>\n' > "$FILE"; expect 0 halves-comment-mention
 printf 'const isSmall = a < b && c > d\n' > "$FILE"; expect 0 halves-comparison-not-tag
 printf '// @columns-allow: 匯出 A4 報表固定兩欄,紙張寬度不會變\n<div className="grid grid-cols-2"><Card /><Card /></div>\n' > "$FILE"; expect 0 halves-escape-previous-line

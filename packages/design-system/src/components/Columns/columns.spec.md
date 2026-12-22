@@ -192,7 +192,7 @@ import { Columns } from '@qijenchen/design-system'
 ## 機械強制
 
 - **量測閘**:`scripts/gates/browser/header-content-sides-invariant.mjs` 的並排段(與版心段同一支、同一次瀏覽器啟動;不另開閘)—— 建置好的 Storybook 裡,原始碼用到 `<Columns` 的每一個範例檔的每一則 story 都打開,頁面上每一個實例 md / lg 各量:門檻 + 4(標準密度 = 500)並排、每塊 ≥ 240、兩塊等寬、中間左右 = loose;剛好門檻並排、每塊 = 240;門檻 − 1 與門檻 − 6(標準密度 = 490)上下排、每塊 = 那一區寬、中間上下 = loose、沒有水平溢出;200 寬上下排、沒有水平溢出。每次都跑對照組(寫死兩欄、下限改小、間距拿掉),沒紅 = 儀器失效;用到 Columns 的範例檔在建置裡找不到、或一個實例都沒畫出來 = 儀器失效。
-- **產品端檢查**:`check_consumer_code_quality.sh` —— 產品 `apps/*/src` 與登記過的共用層:沒有前綴的 `grid-cols-2`(含 `grid-cols-[1fr_1fr]`、`grid-cols-[repeat(2,…)]`)而同一個 className 沒有任何帶前綴的 `grid-cols-*` 退路,或同一層兩個以上沒有前綴的 `w-1/2` / `basis-1/2`(`Skeleton` 的佔位寬不算)→ 擋;真有理由在那一行或上一行寫 `@columns-allow: <至少 8 個字的理由>`。
+- **產品端檢查**:`check_consumer_code_quality.sh` —— 產品 `apps/*/src` 與登記過的共用層:沒有前綴的 `grid-cols-2`(含 `grid-cols-[1fr_1fr]`、`grid-cols-[repeat(2,…)]`)而同一個 className 沒有任何帶前綴的 `grid-cols-*` 退路,或同一層兩個以上沒有前綴的 `w-1/2` / `basis-1/2`(自己定位的元素不算:帶 `absolute` / `fixed`,或帶 `left-*` 這類位移而不是 `relative` —— 例如示意圖裡兩個錯開交疊的小視窗;`Skeleton` 的佔位寬不算)→ 擋;真有理由在那一行或上一行寫 `@columns-allow: <至少 8 個字的理由>`。
 - **型別與開發提醒**:放三塊以上 → `columns/child-count`(`../../lib/dev-warnings.ts`,寫錯類,不能認領)。
 
 ## 相關
