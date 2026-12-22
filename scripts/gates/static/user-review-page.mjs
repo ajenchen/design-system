@@ -1895,21 +1895,23 @@ export const CARD_MEASURED_MAX = 60
 /**
  * 卡片頁(--page --cards=<json>):一張卡 = 一件看得見的改動,同一個原因的改動併成一張。要你決定(最上)→ 請你說「可以改」的基準圖 → 要你看 → 頁尾。
  * 樣式、標記、圖檔規則跟逐項頁同一套(PAGE_STYLE、ds-review-page、img/<sha256>.png),所以發布前的檢查不用另寫一套。
- * card = { id, title, where, now, change, why?, measured?(量到的數字對哪一條規則,白話), shots: [{ file, before?, after, caption }], source: [字串] };before 不給 = 這一版新增的,只放一張。
+ * card = { id, title, where, now, change, why?, measured?(量到的數字對哪一條規則,白話), shots: [{ before?, after, caption, width?(圖畫幾像素寬;圖比手機寬就縮到頁寬) }], source: [字串] };
+ * before 不給 = 上一版沒有得比,只放一張(noBefore 寫原因,預設「那時還沒有這個」)。
  * decisions = [{ id, title, now, change, why?, ask }](字由協調者給;沒有就寫「還在整理」或「沒有」)。
  */
 export function renderCards({ heading, version = '', base = '', head = '', repo = '', decisions = [], decisionsPending = false, approve = [], cards, textOnlyCount = 0, operate = [], notes = [] }) {
   const block = (cls, label, text) => (text ? `<div class="${cls}"><strong>${label}</strong> ${esc(text)}</div>` : '')
   const said = (c) => `<div class="note"><!--ai-note:${esc(c.id)}-->${block('now', '現在', c.now)}${block('change', '改成', c.change)}${block('why', '為什麼', c.why)}${block('measured hint', '量到', c.measured)}${block('ask', '要你回', c.ask)}<!--/ai-note:${esc(c.id)}--></div>`
+  const size = (s) => (Number.isFinite(s.width) && s.width > 0 ? ` width="${Math.round(s.width)}"` : '')
   const figure = (s) => (s.before
-    ? `<figure class="shot" data-review-shot="${esc(s.file)}"><div class="pair"><div><img src="${esc(s.before.src)}" alt="改之前"><p class="cap">改之前</p></div><div><img src="${esc(s.after.src)}" alt="改之後"><p class="cap">改之後</p></div></div>${s.caption ? `<figcaption>${esc(s.caption)}</figcaption>` : ''}</figure>`
-    : `<figure class="shot" data-new-shot="${esc(s.file)}"><img src="${esc(s.after.src)}" alt="${esc(s.caption ?? '這一版新增')}"><figcaption>${esc(s.caption ?? '這一版新增')}</figcaption></figure>`)
+    ? `<figure class="shot" data-review-shot="${esc(s.file)}"><div class="pair"><div><img src="${esc(s.before.src)}" alt="改之前"${size(s)}><p class="cap">改之前</p></div><div><img src="${esc(s.after.src)}" alt="改之後"${size(s)}><p class="cap">改之後</p></div></div>${s.caption ? `<figcaption>${esc(s.caption)}</figcaption>` : ''}</figure>`
+    : `<figure class="shot" data-new-shot="${esc(s.file)}"><img src="${esc(s.after.src)}" alt="${esc(s.caption ?? '這一版新增')}"${size(s)}><figcaption>${esc(s.caption ?? '這一版新增')}</figcaption></figure>`)
   const card = (c) => `<section ${'data-review-item'}="${esc(c.id)}" data-card>
 <h3>${esc(c.title ?? '(標題待補)')}</h3>
 ${c.where ? `<p class="hint">在哪裡看:${esc(c.where)}</p>` : ''}
-${(c.shots ?? []).length && c.shots.every((s) => !s.before) ? '<p class="hint" data-no-figure>沒有圖:上一版沒有這個可以比,只放這一版的樣子</p>' : ''}
-${(c.shots ?? []).map(figure).join('\n')}
 ${said(c)}
+${(c.shots ?? []).length && c.shots.every((s) => !s.before) ? `<p class="hint">上一版<span data-no-figure>沒有圖:${esc(c.noBefore ?? '那時還沒有這個')}</span></p>` : ''}
+${(c.shots ?? []).map(figure).join('\n')}
 ${sourceBlock(c.source ?? [])}
 </section>`
   const decide = decisions.length
@@ -1920,7 +1922,7 @@ ${sourceBlock(c.source ?? [])}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="ds-review-page" content="${REVIEW_PAGE_FORMAT};repo=${esc(repo)};head=${esc(head)};digest=">
 <title>${esc(heading)}</title>
-<style>${PAGE_STYLE}.cap{color:var(--muted);font-size:14px;margin:.25rem 0 0}</style>
+<style>${PAGE_STYLE}.shot img{max-width:100%}.cap{color:var(--muted);font-size:14px;margin:.25rem 0 0}</style>
 </head><body>
 <h1>${esc(heading)}</h1>
 <p>只放畫面真的有變、你還沒看過成品的。左邊(手機上是上面)是上一版,右邊是這一版。</p>
@@ -1931,7 +1933,7 @@ ${approve.length ? `<h2>請你說「可以改」(${approve.length} 組)</h2>\n<p
 ${cards.map(card).join('\n') || '<p>沒有。</p>'}
 <footer>
 ${operate.length ? `<h2>圖拍不到、要操作才看得到</h2><ul>${operate.map((o) => `<li data-operate>${esc(o)}</li>`).join('')}</ul>` : ''}
-${textOnlyCount ? `<p data-text-only-count>另有 ${textOnlyCount} 項只改文字、說明頁或看不出差別的地方,已自行核對,不列在這裡。</p>` : ''}
+${textOnlyCount ? `<p data-text-only-count>另有 ${textOnlyCount} 項是文字、說明頁、操作與讀屏的修正,或照既有規則的小修,已自行核對,不列在這裡。</p>` : ''}
 ${sourceBlock([`比較範圍:${base} → ${head.slice(0, 12)}`, `版本:${version}`, '產生這一頁的程式:scripts/gates/static/user-review-page.mjs --page --cards', ...notes])}
 </footer>
 </body></html>
@@ -1990,7 +1992,7 @@ export function buildCards({ spec, readImage, items, version, base, head, repo, 
     const d = before ? pngDiffOf(before.buf, after.buf) : null
     touched[file] = before ? d.verdict === 'dimension-mismatch' || d.diffPixels > 0 : null
     if (touched[file] === false) problems.push(`卡片「${c.id}」第 ${i + 1} 組圖前後一樣 —— 不放`)
-    return [{ file, caption: s.caption, after: { src: after.src }, ...(before ? { before: { src: before.src } } : {}) }]
+    return [{ file, caption: s.caption, width: s.width, after: { src: after.src }, ...(before ? { before: { src: before.src } } : {}) }]
   }) })
   const approve = (spec.approve ?? []).map(place)
   const cards = (spec.cards ?? []).map(place)
@@ -2000,7 +2002,7 @@ export function buildCards({ spec, readImage, items, version, base, head, repo, 
   const ids = [...(spec.decisions ?? []), ...approve, ...cards].map((c) => c.id)
   const figures = Object.fromEntries([...approve, ...cards].map((c) => {
     const pairs = c.shots.filter((s) => s.before).map((s) => s.file)
-    return [c.id, { measured: pairs, shown: pairs, refs: [], none: pairs.length ? null : '沒有圖:上一版沒有這個可以比,只放這一版的樣子' }]
+    return [c.id, { measured: pairs, shown: pairs, refs: [], none: pairs.length ? null : `沒有圖:${c.noBefore ?? '那時還沒有這個'}` }]
   }))
   const cardState = Object.fromEntries([...approve, ...cards].map((c) => [c.id, { touched: c.shots.some((s) => touched[s.file] !== false), isNew: c.shots.every((s) => !s.before) }]))
   return { html, assets, coverage, problems, manifest: { head, ids, look: Object.keys(figures), figures, cards: cardState, sameMachine, skeletonDigest: skeletonDigest(html) } }
@@ -3039,6 +3041,7 @@ function selftest() {
     red(make({ items: ['Y'] }), '改到元件程式', '元件程式的項目沒放卡片也沒寫理由 → 紅')
     eq(check(make({ items: ['Y'] }, { left: { X: '只改讀屏名稱,畫面沒變' } })), [], '同一項寫了理由 → 綠')
     eq(check(make({ shots: [{ after: 'b.png', caption: '新元件' }] })), [], '這一版新增、沒有上一版 → 綠(寫明沒有得比)')
+    eq(/\.shot img\{max-width:100%\}/.test(make().html), true, '只放一張的圖也縮到頁寬(手機不橫向捲動)')
     eq(make({}, { decisions: [{ id: 'd1', title: '要不要', now: '甲', change: '乙', ask: '回甲或乙' }] }).html.includes('class="ask"'), true, '決策題的「要你回」放黃底區塊')
   })
   t('BL-446 (2) 量具不穩 / 點的不是同一個:同一份建置重拍差超過門檻 → 不當成畫面改動(不放圖、寫「不能拿來比」、看不出也不成立);重拍一樣 → 照放;改前改後點到的名字不同 → 不比', () => {
