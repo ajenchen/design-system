@@ -1137,11 +1137,13 @@ jobs:
           # CDP Tracing 摘要 lib 的判定表 + 三個突變對照組(2026-11-16,A25):快速捲動閘 --trace 與感知閘送幀缺口診斷都靠它歸因,
           # 算錯 = 紅的當下指錯執行緒;沒人呼叫它就是沒寫(M32 第二問)。
           node scripts/tests/lib/test-cdp-trace-summary.mjs --selftest
+          # 量時間的那支先單獨跑完(不能跟別的瀏覽器搶處理器),下面三支才同時跑(2026-12-22:這一格原本 13.1 分)。
+          node scripts/gates/browser/data-table-scroll-cost.mjs
+          # ci-parallel: 3
           node scripts/gates/browser/data-table-invariants.mjs
           # 表頭欄間線一致性(2026-09-24,理由寫在 verify-static 的「Registered test scripts」那一段)。
           npm run test:datatable-column-divider
           node scripts/gates/browser/data-table-scrollbar-visibility.mjs --quick
-          node scripts/gates/browser/data-table-scroll-cost.mjs
 
       - name: DataTable fast-scroll ratio gates (browser)
         if: matrix.part == 'b'
@@ -1923,6 +1925,7 @@ jobs:
     # 0.1.0-beta.160 main 47612195089 與其前六輪 PR 第 b 格 56–83%(整個 job 14.0–20.9 分;那一步 12.4–18.5 分,其中 --selftest 約 1 分),
     # PR #189 47627429168 16.6 分。閘加 --shard(單位 = 一則 story 在一種時序下的那一趟或一段改寬,編號取模;腳本檔頭),
     # 判定拆成第 b / c 兩格各一半、--selftest 跟第 b 格 → 每格約 2.5 分準備 + 7–9 分(b 再加 1 分)≈ 10–12.5 分(40–50%)。
+    # 2026-12-22(縮短一輪總時間):run 51036597044 第 b / c 格 16.1 / 13.2 分(Tag 列那一步 15.1 / 12.3)→ 判定改三片:b = 0/3 + 對照組、c = 1/3、d = 2/3。
     name: Verify browser(searchable field keys + tag overflow room)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -1931,7 +1934,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b', 'c']
+        part: ['a', 'b', 'c', 'd']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1989,7 +1992,7 @@ jobs:
           # 一則 test-only story、7 次滑過 × 2 輪;--selftest 是判定表、不開瀏覽器。CI 未實測時間(本機沙箱起不了 Chromium)。
           npm run test:people-picker-sole-person-parity
 
-      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 0/2 + selftest)
+      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 0/3 + selftest)
         if: matrix.part == 'b'
         run: |
           # 單行 Tag 列(Combobox 文字標籤的檢視 / 唯讀 / 編輯、DataTable 多選格、依內容寬的欄位、AgentPanel 附件列)每一格畫出來的畫面
@@ -1999,24 +2002,35 @@ jobs:
           # 依內容寬欄位父層 192 → 400 → 120 → 400px(空間回來要放回去)。看哪些 story:import 圖走得到 OverflowTagList 的全部 story(本機 208 則)逐則開,
           # 有 Tag 列卻沒列進清單就紅。--selftest:判定表 + 在修好的建置上疊一份 RDM-101 修前畫面必紅 + 強制時序真的生效。
           # 修前 0fe34e2e 兩種時序都紅(RDM-101 / RDM-105 編輯格,一般時序另有空白格與數字錯的格)。本機主跑 2.5–3 分、selftest 6 秒。
-          # 2026-12-06 起判定分兩片(第 b 格 0/2、第 c 格 1/2,聯集 = 不分片那一趟),--selftest 只在這一格跑一次;本機 npm run test:tag-overflow-room 照舊全跑。
-          node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=0/2
+          # 判定分三片(第 b 格 0/3、c 格 1/3、d 格 2/3,聯集 = 不分片那一趟;2026-12-06 起分片),--selftest 只在這一格跑一次;本機 npm run test:tag-overflow-room 照舊全跑。
+          node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=0/3
           node scripts/gates/browser/tag-overflow-room-invariant.mjs --selftest
 
-      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 1/2)
+      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 1/3)
         if: matrix.part == 'c'
         run: |
-          # 同上一步的閘,判定的另一半(--shard 的切法在腳本檔頭)。
-          node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=1/2
+          # 同上一步的閘,判定的第二片(--shard 的切法在腳本檔頭)。
+          node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=1/3
+
+      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 2/3)
+        if: matrix.part == 'd'
+        run: |
+          # 同上,判定的第三片。
+          node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=2/3
 
   verify-browser-searchable-menu-focus:
     # 2026-10-14 拆自 verify-browser-searchable-fields(待辦總帳 G10;照主題拆平行 job、不調高上限,上限沿用原 job 的 25)。
     # 原 job 最近 15 次 CI p90 24.1 分 / 上限 25(96%);本 job 只跑可搜尋選單焦點閘(判定 + 對照組),估約 13.5 分。
+    # 2026-12-22(縮短一輪總時間):run 51036597044 整格 15.1 分(判定約 4.5 分、對照組約 9.8 分)→ 拆兩格 matrix:a 判定、b 對照組。
     name: Verify browser(searchable menu focus)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-searchable-menu-focus')
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2047,10 +2061,14 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      - name: Searchable menu keeps focus in its search box (browser)
+      - name: Install Chromium + pinned CJK font
         run: |
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
+
+      - name: Searchable menu keeps focus in its search box (browser)
+        if: matrix.part == 'a'
+        run: |
           # 可搜尋選單開著時,滑鼠點選項 = 按 Enter(user 2026-09-30 同意,原話「其他部分我覺得”可以”」;SSOT select-menu.spec.md
           #「A11y 預設」Focus 段 +「搜尋關鍵字何時保留、何時清空」、combobox.spec.md「Tag 操作」與「邊界案例」Empty、command.spec.md「A11y 預設」)。
           # 量的(每一條點名型別 / story / 第幾個觸發點):挑選時與挑選後焦點留在搜尋框、點完打的字進得去、aria-activedescendant 指向反白那一列而且關聯得上、
@@ -2061,7 +2079,11 @@ jobs:
           # 逐一真的點開判型,四型與直接使用者都要量到;--selftest 在頁面上把修法逐一拆掉(13 組),每一組都必須紅在指定的型與直接使用者。
           # 2026-10-01 從 verify-browser-select-all 搬到 datatable-handles、10-07 搬到 verify-browser-searchable-fields,10-14 拆成自己的 job
           #(待辦總帳 G10:searchable-fields 最近 15 次 p90 24.1 分 / 上限 25);本步 CI 實測 p50 657 / p90 684 秒。
-          npm run test:searchable-menu-focus
+          node scripts/gates/browser/searchable-menu-focus-invariant.mjs
+
+      - name: Searchable menu keeps focus in its search box —— control group (browser)
+        if: matrix.part == 'b'
+        run: node scripts/gates/browser/searchable-menu-focus-invariant.mjs --selftest
 
   verify-browser-tree-navigation:
     # 2026-10-07 拆出(照 overlay / perception / sweeps / select-all / field-edges / searchable-fields 的先例:照主題拆平行 job,不調高上限)。
@@ -3466,11 +3488,17 @@ jobs:
     # 與 main run 47612195089,BL-114):整個 job 8.7–11.1 分;不開瀏覽器的自測 59–85 秒、實拍(四段 + 突變一段 + 版面體檢只讀)312–407 秒、
     # 引擎 golden 69–87 秒,其餘(簽出 / Node / 安裝 / apt / Chromium)約 1.5 分(161 起 Chromium 那一步多裝固定版本中文字型,BL-276)
     # → 上限 25 約用到 35–44%(讀回若逼近上限,golden 那一步整步搬成自己的 job,照 verify-browser-sweeps 拆 job 的先例)。
+    # 2026-12-22(縮短一輪總時間):run 51036597044 整格 14.2 分(自測 1.8、實拍 8.5、定格 2.5)→ 拆兩格 matrix:a 實拍、b 自測 + 定格。
+    # 實拍量的是真實時間的影格間隔,不跟別的檢查同時跑 —— 所以拆機器,不在同一台並行。
     name: Verify browser(product film skill real capture + media self-tests)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     needs: ci-scope
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-film')
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅(capture.cjs 起不了瀏覽器直接 exit 1,不會印成略過)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -3513,6 +3541,7 @@ jobs:
       #   引擎與故事分開(test_story_engine,BL-216):範例故事的總格數 / cue 清單 / camlint 報告 / 淡入淡出清單與分開前逐字相同,
       #   9:16 範例故事照自己的尺寸排得出來(合成 take 要 Pillow,所以在這個 job)。
       - name: Product film skill media self-tests (numpy, Pillow, ffmpeg)
+        if: matrix.part == 'b'
         run: |
           T="$RUNNER_TEMP/film-selftests"
           for t in test_filmcheck test_jumps test_motioncheck test_srt test_cadence test_self_clocked_judge; do
@@ -3540,6 +3569,7 @@ jobs:
           node scripts/gates/static/ci-install-cjk-font.mjs
 
       - name: Product film skill real capture (browser)
+        if: matrix.part == 'a'
         run: |
           # 背景量具(2026-12-04 ci3;只量、不改拍攝):PR #187 run 47259545977 這一步 5.3 分 exit 143,之後連 if: always() 的上傳與 Post 步驟都 skipped、
           # 只留 annotation —— 紀錄與 artifact 都讀不到。所以每 25 秒取一次樣(RUNNER_TEMP 所在磁碟可用 MB、free -m 的 available、正在拍哪一段與已寫幾張影格),
@@ -3599,7 +3629,7 @@ jobs:
       # 字型 @import 兩邊一樣拿掉),範例故事 30 張定格逐像素相同、cue 清單逐位元組相同、9:16 範例照自己的尺寸畫得出來;
       # 對照組 = 這個引擎整個畫面移 1px,必須被判成定格不同(比對本身會紅的證明)。golden_check 包了準備、比對與對照組。
       - name: Product film engine golden (pixel for pixel, on the repo's node_modules)
-        if: success() || failure()
+        if: matrix.part == 'b' && (success() || failure())
         run: |
           bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/golden_check.sh "$RUNNER_TEMP/film-golden"
 
@@ -3607,7 +3637,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: film-self-clocked
+          name: film-self-clocked-${{ matrix.part }}
           path: |
             ${{ runner.temp }}/self-clocked/*.log
             ${{ runner.temp }}/self-clocked/*/*/meta.json
@@ -3802,7 +3832,8 @@ jobs:
         # 2026-11-28 兩格 → 三格(拆平行、不調高上限):protected main 66c5139c 第 1 格 21.8 分 = 上限 87%,同族 escape-focus / layout / overlay 同日處理。
         # 2026-12-03(BL-046)三格 → 四格(同一做法、不調高上限):最近四輪(pkg/b160 PR 47133567850 / 47102166830 / 47094658424、main 46884480200)
         # 最慢的一格 16.4–21.4 分 = 上限 66–86%(47094658424 的 2/3 那格掃描一步 19.2 分);同一包拿掉了 (d) 每則 story 開頁那一趟量測(BL-093)。
-        shard: ['0/4', '1/4', '2/4', '3/4']
+        # 2026-12-22 四格 → 五格:run 51036597044 最慢兩格 13.5 / 13.4 分。
+        shard: ['0/5', '1/5', '2/5', '3/5', '4/5']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -3977,6 +4008,11 @@ jobs:
     timeout-minutes: 25
     needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-select-all')
+    # 2026-12-22(縮短一輪總時間):run 51036597044 整格 14.9 分(全選頁尾判定 8.7、它的對照組 2.5、其他兩支 2.8)→ a 判定、b 對照組 + 其他兩支。
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -4007,17 +4043,28 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      - name: Multi-select footer label/state (browser)
+      - name: Install Chromium + pinned CJK font
         run: |
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
+
+      - name: Multi-select footer label/state (browser)
+        if: matrix.part == 'a'
+        run: |
           # 多選選單底部那顆全選按鈕的字必須跟「是不是已經全選」綁死(user 2026-09-17 拍板 A 案:
           # 三態勾選列 → SurfaceFooter + 兩態按鈕)。W3C 按鈕規範裡「標籤會變」與 aria-pressed 互斥,
           # 選了前者,標籤就是唯一的狀態出口,一脫鉤使用者沒有別的線索可以察覺。
           # 驗的是對應關係不是字串(標籤是 prop,可換語言);對照組把標籤釘死,這支必須紅。
-          npm run test:select-all-footer
+          node scripts/gates/browser/select-all-footer-invariant.mjs
+
+      - name: Multi-select footer label/state —— control groups (browser)
+        if: matrix.part == 'b'
+        run: |
+          node scripts/gates/browser/select-all-footer-invariant.mjs --selftest
+          node scripts/gates/browser/select-all-footer-invariant.mjs --selftest-unrestricted
 
       - name: Single-select Tab leaves the dropdown (browser)
+        if: matrix.part == 'b'
         run: |
           # 單選下拉開著按 Tab / Shift+Tab(2026-09-25 待辦總帳 B11):選定反白那一項、收起、焦點落在觸發欄位的下一格 / 上一格
           # (= 關著時按同一鍵的落點;在對話框型面板裡只在那一層繞圈)。多選面板(有全選)行為不變、Tab 在面板裡繞圈,
@@ -4026,6 +4073,7 @@ jobs:
           npm run test:select-tab-leave
 
       - name: Unrestricted option row (browser)
+        if: matrix.part == 'b'
         run: |
           # 多選選單可由消費端打開一列「不限」(user 2026-09-18 拍板:預設關閉,因為只有消費端知道
           # 自己的選單內容適不適合出現這一列)。它長得像選項但語意相反,四件事都會靜默壞掉:
