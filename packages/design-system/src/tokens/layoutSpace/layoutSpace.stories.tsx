@@ -10,7 +10,7 @@ import { Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverBody, Po
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, TutorialSection, TutorialList, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, TutorialSection, TutorialList, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Tokens/LayoutSpace',
