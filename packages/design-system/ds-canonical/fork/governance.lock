@@ -1607,7 +1607,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_code_quality.sh",
-      "sha256": "b8a50f23a7b6106b89ca0c430484a946ff039acaf9d422107c1309dbaae5b6bb",
+      "sha256": "18f8ee3c138a38e4caaef93c4c20523848d01c38c3fe9abe6a90aaf54896e8d7",
       "source": "check_consumer_code_quality.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1679,7 +1679,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_pattern_invariants.sh",
-      "sha256": "545e346c319806d97ac40037e446b9182e2a51cbd4b2e8898ab248b64f9489d5",
+      "sha256": "4cd5d7145a49e13e3aeff7d87bdaa0d3ec6630aa01817b9fa6a744644e87aaf3",
       "source": "check_pattern_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null

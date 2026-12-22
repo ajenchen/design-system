@@ -76,8 +76,9 @@ VIOLATIONS=""
 
 # ── 1. consumer code quality(原範圍 apps/*/src 的 js/ts/jsx/tsx;含登記過的共用層)──
 if [ "$QUALITY" = 1 ]; then
+# 字串先跳過再剝註解(2026-12-22):`accept="image/*"` 的 /* 以前被當成註解開頭,後面整段程式沒判到。
 # Remove comments before structural signatures. Escape markers are checked against the original.
-BODY=$(perl -0777 -pe 's{\{/\*.*?\*/\}}{}gs; s{/\*.*?\*/}{}gs; s{^[ \t]*//.*$}{}gm' "$FILE_PATH" 2>/dev/null) \
+BODY=$(perl -0777 -pe 's{((?<![A-Za-z0-9_])\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)|\{/\*.*?\*/\}|/\*.*?\*/|^[ \t]*//[^\n]*$}{defined $1 ? $1 : ""}gsme' "$FILE_PATH" 2>/dev/null) \
   || governance_hook_integrity_fail 'consumer quality target could not be parsed'
 add_violation() { VIOLATIONS="${VIOLATIONS}\n- $1"; }
 has_rationale() {

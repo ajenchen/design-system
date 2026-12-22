@@ -338,6 +338,18 @@ function Foo() {
 '
 expect_exit "C.3.4 p-4 wrapping Calendar → silent(container gives the spacing)" 0 ""
 
+# 9c. 註解裡的反例 → silent;同檔註解之外真的包 → 照擋
+run_hook "/r/src/app/foo.tsx" '
+// 不要寫 <div className="p-2"><DateGrid /></div>
+function Foo() { return <DateGrid /> }
+'
+expect_exit "C.3.5 註解裡的反例 → silent" 0 ""
+run_hook "/r/src/app/foo.tsx" '
+// 不要寫 <div className="p-2"><DateGrid /></div>
+function Foo() { return <div className="p-2"><DateGrid /></div> }
+'
+expect_exit "C.3.6 註解之外真的包 → BLOCK" 2 "line 3"
+
 echo ""
 echo "=== C.4 row slot handcraft (BLOCK) ==="
 

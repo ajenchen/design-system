@@ -577,7 +577,12 @@ if [ "$ALLOW_C3" = "0" ]; then
   # Calendar 不在名單:它的根節點沒有內距、四周距離由容器給(calendar.spec.md「外殼」的「四周距離:元件不帶外距,由容器給」),
   # 外層包 p-* 是正確用法;2026-11-27 前名單裡有它,會把照規格寫的範例外層擋下(R8-E27)。
   PRIMITIVES_REGEX='DateGrid|Surface|SurfaceHeader|SurfaceBody|SurfaceFooter'
-  VIOLATIONS_C3=$(printf '%s' "$NEW_CONTENT" | perl -0777 -ne '
+  # 註解裡的反例不是程式(2026-12-22):先遮註解;遮罩讀不到就用原文判(寧可多擋)。
+  CONTENT_C3=$NEW_CONTENT
+  if source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null; then
+    CONTENT_C3=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments) || CONTENT_C3=$NEW_CONTENT
+  fi
+  VIOLATIONS_C3=$(printf '%s' "$CONTENT_C3" | perl -0777 -ne '
     while (/<div\b[^>]*className\s*=\s*["\x27`][^"\x27`]*\bp-\d+[^"\x27`]*["\x27`][^>]*>(?:[^<]*<(?!\/div\b)){0,8}\s*<('"$PRIMITIVES_REGEX"')\b/gs) {
       my $primitive = $1;
       my $offset = $-[0];
