@@ -259,6 +259,7 @@
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs                  判定(現行原始碼)
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --selftest       對照組(全部單一根因突變,個數見 MUTANTS)
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --selftest --shard=<k>/<n>   只跑第 k 片突變(CI matrix 平行;覆蓋率靜態驗)
+ *   … --selftest --full     突變也走全部段(平常只走相關的段,見 rowsFor;改這支閘的結構時用它對照)
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --root=<dir>     改量另一棵原始碼(例:git archive 出來的修改前基準樹)
  */
 import {
@@ -286,7 +287,7 @@ const SELFTEST = process.argv.includes('--selftest')
 const SOURCE_ROOT = resolveSourceRoot()
 /**
  * selftest 同時跑幾個突變(每條 lane 一個瀏覽器、一個分頁 —— 同 story-demo-focus:焦點與鍵盤事件不跨 lane 共用)。
- * 單一突變要把全部列整趟走完(大多是等版面 / 焦點靜止,CPU 約 20%;2026-10-21 加 B-leave / N-esc-tab 之後每趟多約 33 秒),全部變體循序跑要半小時以上;
+ * 2026-12-22 前:單一突變要把全部列整趟走完(大多是等版面 / 焦點靜止,CPU 約 20%;2026-10-21 加 B-leave / N-esc-tab 之後每趟多約 33 秒),全部變體循序跑要半小時以上;
  * 判定(非 selftest)只跑一趟,不受影響。`--lanes=1` = 循序(除錯用)。
  */
 const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 4) || 4)
@@ -297,7 +298,7 @@ const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.
  * verify-browser-escape-focus-control 的 matrix;2026-10-21 加 B-leave / N-esc-tab 之後整趟估 1.3–1.5 倍,單一 job 會貼到 25 分上限):
  * 各片各自驗「每個突變剛好紅它的 expectRed」;覆蓋率改成靜態驗 —— 每一條契約列都必須出現在某個突變的 expectRed(各片都證明了自己的突變
  * 剛好紅 expectRed,所有片合起來 = 動態覆蓋;靜態覆蓋只在第 0 片驗)。
- * 基準 = 一趟完整判定,只在第 0 片跑(2026-11-26:每片都跑 = 同一趟判定一次 CI 跑 n 次);其他片的每個突變那一趟也量全部列、紅的列必須剛好等於 expectRed,所以現行原始碼哪一列退步,那幾片照樣紅,第 0 片的基準另印判定那一行。CI 不另跑判定(2026-11-26 拿掉 verify-browser-overlay 那一趟:它與這裡的基準是同一個 runVariant、同一個分頁設定)。
+ * 基準 = 一趟完整判定,只在第 0 片跑(2026-11-26:每片都跑 = 同一趟判定一次 CI 跑 n 次);其他片的每個突變那一趟量它與鄰居突變該紅的列加固定抽樣列(見下方 rowsFor)、紅的列必須剛好等於 expectRed,所以現行原始碼哪一列退步,那幾片照樣紅,第 0 片的基準另印判定那一行。CI 不另跑判定(2026-11-26 拿掉 verify-browser-overlay 那一趟:它與這裡的基準是同一個 runVariant、同一個分頁設定)。
  * 不給 = 一片跑全部(本機 `npm run test:escape-and-focus-contract`、meta-test)。
  */
 const SHARD = (() => {
@@ -2572,7 +2573,22 @@ window.__scene('ctrl')
 // ─── 量具 ────────────────────────────────────────────────────────────────────
 const DIALOG = '#scene-dialog'
 
-async function runChecks(page) {
+/**
+ * 對照組的每個突變只走這幾段(2026-12-22;之前每個突變都把全部的列走一遍,本機一趟 367 秒、打包只占 0.6 秒,時間幾乎都花在跟這個突變無關的列):
+ *   (1) 量得到這個突變 expectRed 的段;(2) 鄰居突變該紅的段 —— 鄰居 = **改同一支檔**,或**有一條共用的 expectRed**(同一個行為常由兩支檔接力:
+ *       清單接力 lib/collection-removal-focus.ts 與選單關閉 dropdown-menu-keyboard.ts,只看同一支檔會漏量連帶紅的 F-unfavorite-focus);
+ *   (3) 固定抽樣(對照列 + 最常共用的 Esc 規則)。
+ * 走到的每一列都照舊判:紅的列必須剛好等於 expectRed。判定模式、第 0 片的基準與依賴環境的乾淨基準照走全部段;`--full` = 突變也走全部段(改這支閘的結構時用它對照)。
+ */
+const SAMPLE_ROWS = ['CTRL-clean', 'CTRL-button', 'E-link-edit', 'F-enter-commit', 'E-inline-edit']
+const FULL = process.argv.includes('--full')
+const neighboursOf = (m) => MUTANTS.filter((o) => o.file === m.file || o.expectRed.some((id) => m.expectRed.includes(id)))
+const rowsFor = (m) => FULL ? null : new Set([...SAMPLE_ROWS, ...neighboursOf(m).flatMap((o) => o.expectRed)])
+/** `part` 的第一個參數:這一段要真的 DS 樣式(量長相、版面、收起動畫),量完拿掉 */
+const STYLED = { styled: true }
+
+/** @param only 只走含這些列的段(rowsFor);null = 全部 */
+async function runChecks(page, only) {
   const out = []
   const check = (id, kind, title, pass, detail) => out.push({ id, kind, title, pass: Boolean(pass), detail })
   const d = makeDriver(page)
@@ -2620,20 +2636,158 @@ async function runChecks(page) {
   const closedAt = (steps, layer = 'dialog') => steps.findIndex((s) => !s[layer]) + 1 // 1-based;0 = 沒關
   const needs = (cond, what, got) => { if (!cond) throw new InstrumentError(`${what}:${JSON.stringify(got)}`) }
 
+  // ── 各段共用的小工具(段與段互不相依;每一段自己掛場景)──
+  let steps, before, s
+  /** 一段 = 自己掛場景、量一列或幾列。段裡有哪些列從 `check('<列>'` 讀,不另列一份;`only` 沒點到任何一列就整段不走 */
+  const seen = new Set()
+  const part = async (options, run = options) => {
+    const rows = [...run.toString().matchAll(/\bcheck\('([^']+)'/g)].map((m) => m[1])
+    if (!rows.length) throw new InstrumentError('有一段沒有任何 check(寫死列名的)—— 選段會漏掉它')
+    for (const row of rows) seen.add(row)
+    if (only && !rows.some((row) => only.has(row))) return
+    const style = options.styled ? await page.addStyleTag({ content: STYLE }) : null
+    if (style) await d.settle()
+    const before = out.length
+    await run()
+    const got = new Set(out.slice(before).map((c) => c.id))
+    const missing = rows.filter((row) => !got.has(row))
+    if (missing.length) throw new InstrumentError(`這一段沒有量到 ${missing.join(' / ')}`)
+    if (style) { await style.evaluate((el) => el.remove()); await d.settle() }
+  }
+  const enterDateEdit = async () => {
+    await d.click('#scene-dialog button[aria-label="編輯 截止日"]')
+    const s0 = await snap('inlineDate')
+    // 不要求進編輯時焦點已在輸入框(那是 F-inline-edit-enter-focus 量的;這裡接著就點輸入框):放進前置條件,
+    // 「進編輯不補焦點」的突變與修改前的基準樹會在這裡變成儀器失效,而不是照實量完這一列
+    needs(s0.editing && !s0.calendar, 'InlineEdit 沒進編輯 / 日曆不該開卻開了', s0)
+    await d.click('#scene-dialog [data-editing="true"] input[role=combobox]')
+    return s0
+  }
+  const activeOption = () => page.evaluate(() => {
+    const focused = document.activeElement
+    return { focused: ['cmdk-list', 'cmdk-root'].find((name) => focused.hasAttribute(name)) ?? window.__describe(focused),
+      points: document.getElementById(focused.getAttribute('aria-activedescendant') ?? '')?.textContent.trim() ?? null,
+      highlighted: document.querySelector('[cmdk-item][data-selected="true"]')?.textContent.trim() ?? null }
+  })
+  const ROW_MENU = (name) => 'button[aria-label="更多動作:' + name + '"]'
+  const pickRowMenu = async (name, item) => {
+    await d.focus(ROW_MENU(name)); await d.press('Enter')
+    await waitSel('[role="menuitem"]', '⋯ 選單沒開')
+    for (let i = 0; i < item; i += 1) await d.press('ArrowDown')
+    await d.press('Enter')
+  }
+  const dialogGone = () => page.waitForFunction(() => !document.querySelector('#scene-dialog'), null, { timeout: WAIT_CAP_MS })
+    .catch(() => { throw new InstrumentError('確認框收不掉') })
+  const TABLE_X = (name) => '[data-table-remove] [data-row-index] button[aria-label="移除 ' + name + '"]'
+  const LF = 'form[aria-label="離開表單"] [role="combobox"]'
+  const LEAVE = [
+    { key: 'bank', sel: `${LF}[aria-label="收款銀行"]`, popup: '[cmdk-root]', kbd: 'ArrowDown', next: 'DIV:分行' },
+    { key: 'branch', sel: `${LF}[aria-label="分行"]`, popup: '[cmdk-item]', kbd: 'ArrowDown', next: 'DIV:標籤' },
+    { key: 'tags', sel: `${LF}[aria-label="標籤"]`, popup: '[cmdk-item]', kbd: 'ArrowDown', next: 'DIV:截止日' },
+    { key: 'due', sel: `${LF}[aria-label="截止日"]`, popup: '[role="dialog"][aria-label="日期選擇"]', kbd: 'Enter', next: 'DIV:時間' },
+    { key: 'at', sel: `${LF}[aria-label="時間"]`, popup: '[role="dialog"][aria-label="選擇時間"]', kbd: 'Enter', next: 'INPUT:備註' },
+  ]
+  const leaveRun = async (c, how) => {
+    await scene('leave')
+    if (how === 'kbd') { await d.focus(c.sel); await d.press(c.kbd) } else await d.click(c.sel)
+    await waitSel(c.popup, `${c.key} 的彈出層沒開`)
+    // 打開那一刻就驗證了 = 焦點搬進彈出層被當成離開(N83 / B-popup 那一條);這幾列連帶紅,不當成儀器失效
+    const open = await snap('leave')
+    return open.errors.length === 0 && !open.blur[c.key]
+  }
+  const leaveOk = (s, key) => s.openClean && s.errors.includes(key) && s.blur[key] === 1
+  const away = async () => { await page.mouse.move(VIEWPORT.width - 4, VIEWPORT.height - 4); await d.settle() }
+  const centerOf = async (selector) => {
+    const b = await page.locator(selector).boundingBox()
+    if (!b) throw new InstrumentError(`量不到 ${selector} 的位置`)
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+  }
+  const landingState = () => page.evaluate(() => {
+    const a = document.activeElement
+    const label = (el) => {
+      const ids = el?.getAttribute('aria-labelledby')
+      if (ids) return ids.split(/\s+/).map((id) => document.getElementById(id)?.textContent?.trim() ?? '').join(' ').trim()
+      return (el?.getAttribute('aria-label') ?? '').trim()
+    }
+    return {
+      tag: a?.tagName ?? null, role: a?.getAttribute('role') ?? null, tabIndex: a ? a.tabIndex : null, type: a?.getAttribute('type') ?? null,
+      inAriaHidden: !!a?.closest('[aria-hidden="true"]'), name: label(a), field: a?.closest('[data-landing]')?.getAttribute('data-landing') ?? null,
+      traps: { hidden: !!document.querySelector('input[type="hidden"][name="issue"]'), mirror: !!document.querySelector('[data-landing="project"] input[aria-hidden="true"][tabindex="-1"]') },
+    }
+  })
+  const anchorOpener = (s) => s.active.startsWith('BUTTON:狀態:')
+  const TOAST = '[data-sonner-toast]:not([data-removed="true"])'
+  const showToast = async (name) => {
+    await scene(name)
+    // sonner 把還開著的通知補發給新掛上的清單(dist/index.mjs `subscribe`,隔一個計時器才畫)→ 等的時候看到一則收一則;每則只按一次(重按會把它的收起往後延)
+    await page.waitForFunction(() => {
+      const left = [...document.querySelectorAll('[data-sonner-toast]')]
+      for (const el of left) if (!el.dataset.gateClosed) { el.dataset.gateClosed = '1'; el.querySelector('button[aria-label="關閉通知"]')?.click() }
+      return left.length === 0
+    }, null, { timeout: WAIT_CAP_MS }).catch((error) => { throw new InstrumentError(`前一段留下的通知收不掉(${String(error?.message ?? error).split('\n')[0]})`) })
+    await d.click('[data-create]')
+    await waitSel(TOAST, `${name}:按「建立任務」後沒跳通知`)
+  }
+  const inTarget = (st) => st.dialog && !st.onToast && (st.active === 'INPUT:title' || st.active === 'SHELL:scene-dialog')
+  const pageSide = () => page.evaluate(() => document.querySelector('[data-cmdb="page"] [data-side]')?.getAttribute('data-state') ?? null)
+  const cmdbPress = async () => {
+    const pageBefore = await pageSide()
+    await page.evaluate(() => {
+      window.__cookieWrites = []
+      window.__cmdbPrevented = null
+      window.__cmdbProbe = (e) => { if (e.key === 'b') window.__cmdbPrevented = e.defaultPrevented }
+      window.addEventListener('keydown', window.__cmdbProbe)
+    })
+    await d.press('Control+b')
+    return page.evaluate((before) => {
+      window.removeEventListener('keydown', window.__cmdbProbe)
+      return {
+        prevented: window.__cmdbPrevented,
+        cookie: window.__cookieWrites.filter((w) => w.startsWith('sidebar_state=')),
+        pageBefore: before,
+        page: document.querySelector('[data-cmdb="page"] [data-side]')?.getAttribute('data-state') ?? null,
+        active: window.__describe(document.activeElement),
+      }
+    }, pageBefore)
+  }
+  const pageUntouched = (r) => r.pageBefore !== null && r.page === r.pageBefore
+  const asideShown = () => page.evaluate(() => !!document.querySelector('aside[data-app-shell-panel="right"]'))
+  const dotPress = async () => {
+    const before = await asideShown()
+    await page.evaluate(() => {
+      window.__dotPrevented = null
+      window.addEventListener('keydown', (e) => { if (e.key === '.') window.__dotPrevented = e.defaultPrevented })
+    })
+    await d.press('Control+.')
+    return { before, after: await asideShown(), prevented: await page.evaluate(() => window.__dotPrevented), active: (await snap()).active }
+  }
+  const ASIDE_CLOSE = 'aside[data-app-shell-panel="right"] button[aria-label^="關閉"]'
+  const openAside = async () => {
+    await d.focus('[data-aside-open]'); await d.press('Enter')
+    await waitSel(ASIDE_CLOSE, '右側面板沒開 / 找不到 ×')
+  }
+  const asideEnd = async () => {
+    needs(!(await asideShown()), '右側面板沒收起', {})
+    return page.evaluate(() => ({ active: window.__describe(document.activeElement), id: document.activeElement?.id ?? '', ring: !!document.activeElement?.matches(':focus-visible') }))
+  }
+
+  await part(async () => {
   // ── CTRL-clean / CTRL-button(對照)──
   await scene('ctrl'); await openDialog()
   await d.click('[data-plain]')
-  let steps = await escapeUntilClosed()
+  steps = await escapeUntilClosed()
   // 對照只量「量具看得到關閉」:焦點回不回開啟鈕是契約(OE29,F-menu / form-validation-contract R-return),放進對照會讓天然對照組的對照列也紅
   check('CTRL-clean', 'control', '對照:乾淨的欄位按第一下 Esc 就關對話框', closedAt(steps) === 1, steps)
   await openDialog(); await d.click('[data-plain-button]')
   steps = await escapeUntilClosed()
   check('CTRL-button', 'control', '對照:焦點在對話框裡的按鈕上按第一下 Esc 就關', closedAt(steps) === 1, steps)
+  })
 
+  await part(async () => {
   // ── E-link-edit ──
   await scene('link'); await openDialog()
   await d.click('button[aria-label="編輯連結"]')
-  let before = await snap('link')
+  before = await snap('link')
   needs(before.input, 'LinkInput 按鉛筆後沒進編輯', before)
   steps = await escapeUntilClosed('link')
   check('E-link-edit', 'contract', 'Dialog 裡的 LinkInput 進編輯 → 第一下 Esc 取消編輯(回連結狀態、焦點給鉛筆)、對話框不關 → 1–2 下後才關(鉛筆的 Tooltip 若開著算一層);焦點從不落 body',
@@ -2646,7 +2800,7 @@ async function runChecks(page) {
   await scene('inline'); await openDialog()
   await d.click('button[aria-label="編輯 標題"]')
   await page.keyboard.press('End'); await d.type(' v2'); await d.press('Enter')
-  let s = await snap('inline')
+  s = await snap('inline')
   check('F-enter-commit', 'contract', 'LinkInput 編輯後按 Enter → 回連結狀態、onChange 一次、焦點在鉛筆;InlineEdit 按 Enter → 回檢視、onCommit 一次、焦點在檢視鈕(都不把編輯重開)',
     linkEnter.dialog && !linkEnter.input && linkEnter.url === 'https://acme.com/docs/x' && linkEnter.calls === 1 && linkEnter.active === 'BUTTON:編輯連結'
     && s.dialog && !s.editing && s.value === 'Q3 roadmap v2' && s.calls === 1 && s.active === 'BUTTON:編輯 標題', { linkEnter, inline: s })
@@ -2658,7 +2812,9 @@ async function runChecks(page) {
   steps = await escapeUntilClosed('inline')
   check('E-inline-edit', 'contract', 'Dialog 裡的 InlineEdit 進編輯 → 第一下 Esc 回檢視(焦點回檢視鈕)、對話框不關 → 第二下關;焦點從不落 body',
     steps.length === 2 && steps[0].dialog && !steps[0].editing && steps[0].active === 'BUTTON:編輯 標題' && !steps[1].dialog && neverBody(steps), steps)
+  })
 
+  await part(async () => {
   // ── E-inline-edit-custom(自訂編輯控件 = Select,進編輯即開選單)──
   await scene('inlineSelect'); await openDialog()
   await d.click('#scene-dialog button[aria-label="編輯 狀態"]')
@@ -2676,7 +2832,9 @@ async function runChecks(page) {
     steps.length === 3 && steps[0].dialog && !steps[0].list && steps[0].editing && !!steps[0].draft?.includes('已完成') && steps[0].calls === 0
     && steps[1].dialog && !steps[1].editing && steps[1].value === 'doing' && steps[1].calls === 0 && steps[1].active === 'BUTTON:編輯 狀態'
     && !steps[2].dialog && neverBody(steps), { picked, before, steps })
+  })
 
+  await part(async () => {
   // ── F-inline-edit-enter-focus(自訂編輯控件 = Select,不開選單;Select 沒有 autoFocus 參數)──
   await scene('inlineSelectClosed'); await openDialog()
   await d.click('#scene-dialog button[aria-label="編輯 狀態"]')
@@ -2686,7 +2844,9 @@ async function runChecks(page) {
   check('F-inline-edit-enter-focus', 'contract', 'Dialog 裡的 InlineEdit(renderEdit = Select、不開選單)進編輯 → 焦點在編輯控件上 → 第一下 Esc 取消編輯、焦點回檢視鈕、對話框不關 → 第二下關;焦點從不落 body',
     entered.focusInEdit && steps.length === 2 && steps[0].dialog && !steps[0].editing && steps[0].calls === 0 && steps[0].active === 'BUTTON:編輯 狀態'
     && !steps[1].dialog && neverBody(steps), { entered, steps })
+  })
 
+  await part(async () => {
   // ── F-inline-edit-click-open(Calendar 詳情的「開始」欄:InlineEdit + DatePicker showTime;**滑鼠**點一下進編輯。2026-12-08 BL-353 起訖拆兩列前是時間欄的 DatePicker.Range)──
   // 有彈出層的控件進編輯 = 彈出層開好、焦點在裡面(inline-edit.spec.md「Focus 管理」;同 DataTable 格的一步打開)。
   // 2026-11-27 前 DatePicker.Range 沒有 defaultOpen:焦點只落在開始端(F-inline-edit-enter-focus 那條保護有效),日曆沒開,要再點一次(user 2026-11-27)
@@ -2712,15 +2872,9 @@ async function runChecks(page) {
   // 兩道各守一段,所以這一列走兩段(2026-11-25 實測:只走「打了字」那段,拿掉「Radix 已用掉」照綠 —— 打了字時第一下由「就近的那一層」先擋下):
   //   (a) 打了字:輸入框自己宣告更內層 → 「就近的那一層」擋住編輯容器(拿掉 → 第二下同時還原草稿又取消編輯)
   //   (b) 沒打字:輸入框沒有宣告,就近的是編輯容器;日曆是 Radix 那一層 → 「Radix 已用掉」擋住編輯容器(拿掉 → 第一下同時關日曆又取消編輯)
-  const enterDateEdit = async () => {
-    await d.click('#scene-dialog button[aria-label="編輯 截止日"]')
-    const s0 = await snap('inlineDate')
-    // 不要求進編輯時焦點已在輸入框(那是 F-inline-edit-enter-focus 量的;這裡接著就點輸入框):放進前置條件,
-    // 「進編輯不補焦點」的突變與修改前的基準樹會在這裡變成儀器失效,而不是照實量完這一列
-    needs(s0.editing && !s0.calendar, 'InlineEdit 沒進編輯 / 日曆不該開卻開了', s0)
-    await d.click('#scene-dialog [data-editing="true"] input[role=combobox]')
-    return s0
-  }
+  })
+
+  await part(async () => {
   await scene('inlineDate'); await openDialog()
   const dateEntered = await enterDateEdit()
   await page.keyboard.press('End'); await d.type('9')
@@ -2742,7 +2896,9 @@ async function runChecks(page) {
     && cleanSteps[0].dialog && !cleanSteps[0].calendar && cleanSteps[0].editing && cleanSteps[0].focusInEdit
     && cleanSteps[1].dialog && !cleanSteps[1].editing && cleanSteps[1].value === '2026-03-12' && cleanSteps[1].calls === 0 && cleanSteps[1].active === 'BUTTON:編輯 截止日'
     && !cleanSteps[2].dialog && neverBody(cleanSteps), { dateEntered, dateTyped, typedSteps, dateOpened, cleanSteps })
+  })
 
+  await part(async () => {
   // ── E-link-typed / F-link-enter-stay ──
   await scene('linkEmpty'); await openDialog()
   await d.click('#scene-dialog input[type=url]'); await d.type('acme')
@@ -2759,7 +2915,9 @@ async function runChecks(page) {
   check('F-link-enter-stay', 'contract', "LinkInput 打了不合法網址按 Enter → 留在輸入框、紅框、焦點在輸入框;清空按 Enter → onChange('')、輸入框仍在、焦點仍在輸入框(修前兩種都掉到 body)",
     invalidEnter.dialog && invalidEnter.input && invalidEnter.invalid && invalidEnter.active.startsWith('INPUT')
     && clearedEnter.dialog && clearedEnter.input && clearedEnter.url === '' && clearedEnter.active.startsWith('INPUT'), { invalidEnter, clearedEnter })
+  })
 
+  await part(async () => {
   // ── F-link-enter-next ──(Enter 之後再點一次輸入框:Enter 把焦點弄丟是 F-link-enter-stay 量的,不該連帶紅這一列)
   await scene('linkPage')
   const pageLink = () => page.evaluate(() => {
@@ -2777,7 +2935,9 @@ async function runChecks(page) {
   check('F-link-enter-next', 'contract', 'LinkInput 打了不合法網址按 Enter,改成 acme.com 後用滑鼠點「備註」→ 提交、焦點在備註;同樣步驟改點頁面上的字 → 提交、焦點不跳到鉛筆(修前都被搶回鉛筆)',
     !afterEnter.input && afterEnter.url === 'https://acme.com' && afterEnter.active === 'INPUT:備註'
     && !afterEnterBlank.input && afterEnterBlank.url === 'https://acme.com/b' && afterEnterBlank.active === 'BODY', { enterInvalid, afterEnter, afterEnterBlank })
+  })
 
+  await part(async () => {
   // ── F-edit-next ──(各改一次,每次都用滑鼠點「備註」)
   await scene('editNext'); await openDialog()
   const nextLandings = []
@@ -2787,7 +2947,9 @@ async function runChecks(page) {
   }
   check('F-edit-next', 'contract', 'Dialog 裡 LinkInput(改既有值 / 原本是空的)、InlineEdit 改完用滑鼠點「備註」→ 值提交、回到檢視、焦點在備註(修前落到對話框外殼)',
     nextLandings.every((r) => r.active === 'INPUT:備註' && !r.editing) && nextLandings[2].values === 'https://acme.com/a|https://acme.com/b|第四季報價', nextLandings)
+  })
 
+  await part(async () => {
   // ── F-end-action / F-end-action-keep ──(鍵盤:焦點放到那顆上按 Enter)
   await scene('endAction'); await openDialog()
   const pressEndAction = async (label) => {
@@ -2803,7 +2965,9 @@ async function runChecks(page) {
   const moved = await pressEndAction('清空並跳到備註')
   check('F-end-action-keep', 'contract', '按了只換名字的那顆(顯示密碼 → 隱藏密碼)焦點留在它身上;使用端按下時自己把焦點移到備註、按鈕隨後消失 → 焦點留在備註',
     toggled.active === 'BUTTON:隱藏密碼' && !moved.still && moved.active === 'INPUT:備註', { toggled, moved })
+  })
 
+  await part(async () => {
   // ── E-datepicker-draft ──
   await scene('date'); await openDialog()
   await d.click('#scene-dialog input[role=combobox]')
@@ -2813,7 +2977,9 @@ async function runChecks(page) {
   steps = await escapeUntilClosed('date')
   check('E-datepicker-draft', 'contract', 'Dialog 裡可打字的 DatePicker:日曆開著且草稿改過 → 第一下 Esc 只關日曆、草稿不動 → 第二下還原草稿、對話框不關 → 第三下關',
     steps.length === 3 && steps[0].dialog && !steps[0].calendar && steps[0].draft === '2026/03/129' && steps[1].dialog && steps[1].draft === '2026/03/12' && !steps[2].dialog && neverBody(steps), steps)
+  })
 
+  await part(async () => {
   // ── E-datatable-cursor ──
   await scene('table'); await openDialog()
   await d.click('#scene-dialog [role="gridcell"]')
@@ -2822,7 +2988,9 @@ async function runChecks(page) {
   steps = await escapeUntilClosed('table')
   check('E-datatable-cursor', 'contract', 'Dialog 裡試算表模式的 DataTable 有格游標 → 第一下 Esc 清游標、焦點留在表格、對話框不關 → 第二下關',
     steps.length === 2 && steps[0].dialog && !steps[0].cursor && !lost(steps[0].active) && !steps[1].dialog && neverBody(steps), steps)
+  })
 
+  await part(async () => {
   // ── E-drag-table ──
   await scene('tableDrag'); await openDialog()
   await d.click('#scene-dialog [role="gridcell"]')
@@ -2890,7 +3058,9 @@ async function runChecks(page) {
   check('F-datatable-edit-in-dialog', 'contract', 'Dialog 裡可編輯的 DataTable:編輯結束(Esc 不寫回 / Enter 結算 / 選單選值,後兩者各寫回一次)後焦點回到那一格(一般模式)或表格根、格游標停在那一格(試算表模式),不停在對話框外框、不落 body、對話框不關',
     plainOk(editRuns.plainTextEsc, 'r1:title', 0) && plainOk(editRuns.plainTextEnter, 'r1:title', 1) && plainOk(editRuns.plainSelectPick, 'r1:status', 1)
       && sheetOk(editRuns.sheetTextEsc, 'r1:title', 0) && sheetOk(editRuns.sheetTextEnter, 'r1:title', 1) && sheetOk(editRuns.sheetSelectPick, 'r1:status', 1), editRuns)
+  })
 
+  await part(async () => {
   // ── E-calendar-tile ──
   await scene('calendar'); await openDialog()
   // 從長條的第 2 天(3/13)進格:長條的 DOM 在 3/12 那格,出格要回進格那一天 3/13(2026-11-25;之前回 DOM 所在的 3/12)
@@ -2901,7 +3071,9 @@ async function runChecks(page) {
   steps = await escapeUntilClosed('cal')
   check('E-calendar-tile', 'contract', 'Dialog 裡的 Calendar:從長條的第 2 天 F2 進格內(焦點在事件方塊)→ 第一下 Esc 出格回進格那一天的日期鈕、對話框不關 → 第二下關',
     steps.length === 2 && steps[0].dialog && steps[0].day && steps[0].dayIso === '2026-03-13' && !steps[1].dialog && neverBody(steps), steps)
+  })
 
+  await part(async () => {
   // ── E-drag(排序面板 in Popover)──
   await scene('drag'); await d.click('[data-open]')
   await waitSel('#scene-popover[data-state="open"]', '排序面板沒開')
@@ -2913,7 +3085,9 @@ async function runChecks(page) {
   steps = await escapeUntilClosed('drag', 5, 'popover')
   check('E-drag', 'contract', 'Popover 裡的排序面板:把手按空白鍵提起 → ↓ → 第一下 Esc 只取消拖曳(播報「已取消」)、面板不關 → 第二下關面板',
     steps.length === 2 && steps[0].popover && /已取消/.test(steps[0].live) && steps[0].handles === 2 && !steps[1].popover && neverBody(steps), steps)
+  })
 
+  await part(async () => {
   // ── E-drag-pointer(排序面板 in Popover;焦點在清單外 + 指標拖曳)──
   // 浮層守門從**焦點**往上找 Esc 層。指標拖曳時焦點可能還停在面板裡清單外的控件上(Safari / macOS Firefox 點按鈕不移焦點;
   // 這裡在捕獲階段擋掉 mousedown 的預設動作來模擬),層只掛在清單上就找不到,整個面板被關掉 —— 2026-12-04 BL-078 一度如此,E-drag(焦點在把手)照樣綠。
@@ -2940,7 +3114,9 @@ async function runChecks(page) {
   }
   check('E-drag-pointer', 'contract', 'Popover 裡的排序面板:焦點留在清單外的「加排序」(點按鈕不移焦點)時指標拖曳 → 第一下 Esc 只取消拖曳(播報「已取消」)、面板不關、焦點不動 → 第二下關面板',
     steps.length === 2 && steps[0].popover && /已取消/.test(steps[0].live) && steps[0].addFocused && !steps[1].popover && neverBody(steps), steps)
+  })
 
+  await part(async () => {
   // ── E-combobox-popup / E-combobox ──
   await scene('combo'); await openDialog()
   // 用鍵盤開清單:harness 沒有版面 CSS,觸發區的正中央可能剛好是 Tag 的 ×,用滑鼠點會把值移掉
@@ -2984,7 +3160,9 @@ async function runChecks(page) {
   const okPeopleMulti = await popupPart('people-multi', 'form [role="combobox"][aria-label="關注者"]', '[cmdk-item]', 'ArrowDown', 'people')
   check('B-popup', 'contract', '必填的 Select / Combobox / DatePicker / TimePicker / PeoplePicker(單選、多選)經 getInputProps 接線:打開彈出層時沒有錯誤(焦點搬進彈出層不算離開)、Esc 關掉後也沒有、Tab 離開欄位才有',
     okSelect && okCombo && okDate && okTime && okPeopleSingle && okPeopleMulti, parts)
+  })
 
+  await part(async () => {
   // ── C-combobox-focus(填好 Select 再送出,第一個錯誤 = Combobox)──
   await scene('popup')
   await d.focus('form [role="combobox"][aria-label="負責人"]'); await d.press('ArrowDown')
@@ -2994,7 +3172,9 @@ async function runChecks(page) {
   s = await snap('err')
   check('C-combobox-focus', 'contract', '必填表單填好 Select 後送出(Combobox / DatePicker / TimePicker 空著)→ 三欄報錯,焦點落在 DOM 第一個錯誤 = Combobox 的觸發區(name="tags"、role=combobox;修前觸發區沒有 name,焦點落不到)',
     s.errors.includes('tags') && !s.errors.includes('owner') && s.activeName === 'tags' && s.activeRole === 'combobox', s)
+  })
 
+  await part(async () => {
   // ── C-people-focus(PeoplePicker 兩個都空著送出;單選在前 / 多選在前各一趟)──
   await scene('people')
   await d.click('[data-submit]')
@@ -3009,7 +3189,9 @@ async function runChecks(page) {
       && peopleSingleFirst.activeName === 'lead'
       && peopleMultiFirst.activeName === 'watchers' && peopleMultiFirst.activeRole === 'combobox',
     { singleFirst: peopleSingleFirst, multiFirst: peopleMultiFirst })
+  })
 
+  await part(async () => {
   // ── F-menu ──
   await scene('menu')
   await d.click('[data-menu-trigger]')
@@ -3020,7 +3202,9 @@ async function runChecks(page) {
   s = await snap()
   check('F-menu', 'contract', 'DropdownMenu 的項目開了受控 Dialog(沒有 DialogTrigger)→ Esc 關閉後焦點回選單的觸發鈕「更多動作」(修前 body)',
     !s.dialog && s.active === 'BUTTON:更多動作', s)
+  })
 
+  await part(async () => {
   // ── F-menu-fileviewer ──(2026-10-20 OV-01:FileViewer 直接用 Radix Dialog、不經 DialogContent —— 預設那支 hook 要它自己消費)
   await scene('menuFileViewer')
   await d.click('[data-menu-trigger]')
@@ -3031,7 +3215,9 @@ async function runChecks(page) {
   s = await snap()
   check('F-menu-fileviewer', 'contract', 'DropdownMenu 的項目開了受控 FileViewer(沒有觸發點、不經 DialogContent)→ Esc 關閉後焦點回選單的觸發鈕「附件動作」(修前 body)',
     !s.dialog && s.active === 'BUTTON:附件動作', s)
+  })
 
+  await part(async () => {
   // ── F-remove ──
   // 焦點在列上、按 × 時按鈕不拿焦點(Safari / macOS 點按鈕的行為;Chromium 的真滑鼠會在 mousedown 把焦點給那顆 ×,量不到「基準是誰」)
   // → 用元素自己的 click() 派發,焦點留在列上
@@ -3041,7 +3227,9 @@ async function runChecks(page) {
   s = await snap('remove')
   check('F-remove', 'contract', 'FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 剩 2 項,焦點接到下一顆 ×(「移除 mockup.png」),不是上傳鈕',
     s.removes === 2 && s.onRemove && s.label === '移除 mockup.png', s)
+  })
 
+  await part(async () => {
   // ── C-composer-mouse / C-composer-keyboard ──
   await scene('composer')
   await d.click('textarea'); await d.type('hi')
@@ -3049,6 +3237,9 @@ async function runChecks(page) {
   s = await snap('comp')
   check('C-composer-mouse', 'contract', 'AgentPanel 輸入盒 textarea 握著焦點時用滑鼠按附件 × → 附件移除、焦點與打到一半的字都留在 textarea(修前 body)',
     s.tags === 1 && s.value === 'hi' && s.active.startsWith('TEXTAREA'), s)
+  })
+
+  await part(async () => {
   await scene('composer')
   await d.focus('button[aria-label="移除 brief.pdf"]')
   await d.press('Enter')
@@ -3069,17 +3260,13 @@ async function runChecks(page) {
   }
   check('F-month-nav', 'contract', 'DateGrid(單月、雙月)焦點在 › 連按兩下 Enter → 前進兩個月、焦點一直留在 ›(修前第一下就掉到 body)',
     Object.values(monthNav).every((steps) => steps.join() === 'BUTTON:下一個月 2026-8,BUTTON:下一個月 2026-9'), monthNav)
+  })
 
+  await part(async () => {
   // ── F-list-active ──
   await scene('city')
   await d.focus('[data-city="plain"] [role="combobox"]'); await d.press('Enter')
   await waitSel('[role="option"]', '城市 Select 沒開')
-  const activeOption = () => page.evaluate(() => {
-    const focused = document.activeElement
-    return { focused: ['cmdk-list', 'cmdk-root'].find((name) => focused.hasAttribute(name)) ?? window.__describe(focused),
-      points: document.getElementById(focused.getAttribute('aria-activedescendant') ?? '')?.textContent.trim() ?? null,
-      highlighted: document.querySelector('[cmdk-item][data-selected="true"]')?.textContent.trim() ?? null }
-  })
   const openedOn = await activeOption()
   await d.press('ArrowDown')
   const movedTo = await activeOption()
@@ -3087,7 +3274,9 @@ async function runChecks(page) {
   check('F-list-active', 'contract', '不可打字的 Select 一打開,握著焦點的元素就帶 aria-activedescendant 指到反白那一項;按 ↓ 之後照跟(修前打開時指不到)',
     [openedOn, movedTo].every((s) => s.points === s.highlighted), { openedOn, movedTo })
   await d.press('Escape')
+  })
 
+  await part(async () => {
   // ── V-search-trim / V-search-order ──
   await scene('city')
   await d.focus('[data-city="search"]'); await d.press('Enter')
@@ -3110,7 +3299,9 @@ async function runChecks(page) {
   await d.press('Escape')
   check('V-search-trim', 'contract', '浮層內搜尋「日本 」(字尾多一個空白)照樣找到日本;「user 」找不到但仍有「建立 user」那一列',
     trailing === '亞洲,日本' && creating === '建立 user', { trailing, creating })
+  })
 
+  await part(async () => {
   // ── F-remove-list-mid / -last / -empty / -outside(公開做法在產品自組清單上;keyboard-model-canonical.md「鍵盤移除接力」)──
   await scene('members')
   await d.focus('button[aria-label="移除 陳大文"]')
@@ -3118,18 +3309,27 @@ async function runChecks(page) {
   s = await snap('members')
   check('F-remove-list-mid', 'contract', '產品自組清單(三列 + 量寬用的隱形一份)焦點在中間那列的 × 按 Enter → 剩 2 列,焦點接到下一列的 ×(「移除 張美玲」)',
     s.rows === 2 && s.active === 'BUTTON:移除 張美玲', s)
+  })
+
+  await part(async () => {
   await scene('members')
   await d.focus('button[aria-label="移除 張美玲"]')
   await d.press('Enter')
   s = await snap('members')
   check('F-remove-list-last', 'contract', '焦點在最後一列的 × 按 Enter → 剩 2 列,焦點接到上一列的 ×(「移除 陳大文」);列後面那一份隱形的 × 不算落點、焦點不落 body',
     s.rows === 2 && s.active === 'BUTTON:移除 陳大文', s)
+  })
+
+  await part(async () => {
   await scene('members')
   await d.focus('button[aria-label="移除 王小明"]')
   const emptySteps = []
   for (let i = 0; i < 3; i += 1) { await d.press('Enter'); emptySteps.push(await snap('members')) }
   check('F-remove-list-empty', 'contract', '焦點在第一列的 × 連按三下 Enter → 依序接到「移除 陳大文」「移除 張美玲」,清單清空後回退路(「新增成員」輸入框);焦點從不落 body',
     emptySteps[0].active === 'BUTTON:移除 陳大文' && emptySteps[1].active === 'BUTTON:移除 張美玲' && emptySteps[2].rows === 0 && emptySteps[2].active === 'INPUT:新增成員' && neverBody(emptySteps), emptySteps)
+  })
+
+  await part(async () => {
   await scene('members')
   await d.click('input[aria-label="新增成員"]'); await d.type('lin')
   // 焦點在退路輸入框、按 × 不拿焦點(元素自己的 click(),同 Safari / 鍵盤以外的移除路徑)→ 公開做法不得把焦點搶到清單裡
@@ -3140,16 +3340,10 @@ async function runChecks(page) {
     s.rows === 2 && s.active === 'INPUT:新增成員' && s.owner === 'lin', s)
 
   // ── F-remove-menu / F-remove-confirm(從 ⋯ 選單 / 確認框移除;BL-064)──
-  const ROW_MENU = (name) => 'button[aria-label="更多動作:' + name + '"]'
   // 用鍵盤在那一列的 ⋯ 上開選單(Enter 開、焦點在第一項),再走到第 item 項按 Enter
-  const pickRowMenu = async (name, item) => {
-    await d.focus(ROW_MENU(name)); await d.press('Enter')
-    await waitSel('[role="menuitem"]', '⋯ 選單沒開')
-    for (let i = 0; i < item; i += 1) await d.press('ArrowDown')
-    await d.press('Enter')
-  }
-  const dialogGone = () => page.waitForFunction(() => !document.querySelector('#scene-dialog'), null, { timeout: WAIT_CAP_MS })
-    .catch(() => { throw new InstrumentError('確認框收不掉') })
+  })
+
+  await part(async () => {
   await scene('rowMenu')
   await pickRowMenu('陳大文', 0)
   const menuSteps = [await snap('rowMenu')]
@@ -3158,6 +3352,9 @@ async function runChecks(page) {
   needs(menuSteps[1].removes === 2, '⋯ 選單的「移除」沒有呼叫到移除', menuSteps)
   check('F-remove-menu', 'contract', '⋯ 選單直接移除中間那列(陳大文)→ 焦點接到下一列的 ⋯(張美玲);再移除最後一列(張美玲)→ 上一列的 ⋯(王小明);從不落 body(修前選單把焦點還給已移除的 ⋯ → body)',
     menuSteps[0].rows === 2 && menuSteps[0].active === 'BUTTON:更多動作:張美玲' && menuSteps[1].rows === 1 && menuSteps[1].active === 'BUTTON:更多動作:王小明' && neverBody(menuSteps), menuSteps)
+  })
+
+  await part(async () => {
   await scene('rowMenu')
   const confirmSteps = []
   for (const name of ['張美玲', '王小明', '陳大文']) {
@@ -3173,25 +3370,35 @@ async function runChecks(page) {
 
   // ── F-remove-table-next / -prev / -empty(DataTable 內建接力;BL-062)──
   // 表頭有一份量欄寬用的隱形 rowActions(同名的 ×)→ 只找列裡的那一顆
-  const TABLE_X = (name) => '[data-table-remove] [data-row-index] button[aria-label="移除 ' + name + '"]'
+  })
+
+  await part(async () => {
   await scene('tableRemove')
   await d.focus(TABLE_X('陳大文')); await d.press('Enter')
   s = await snap('tableRemove')
   needs(s.removes === 1, '表格列的 × 沒有呼叫到移除', s)
   check('F-remove-table-next', 'contract', 'DataTable rowActions 的 ×(只更新資料、不呼叫公開做法)焦點在中間那列按 Enter → 剩 2 列,焦點接到下一列的 ×(「移除 張美玲」)',
     s.rows === 2 && s.active === 'BUTTON:移除 張美玲', s)
+  })
+
+  await part(async () => {
   await scene('tableRemove')
   await d.focus(TABLE_X('張美玲')); await d.press('Enter')
   s = await snap('tableRemove')
   check('F-remove-table-prev', 'contract', 'DataTable 焦點在最後一列的 × 按 Enter → 剩 2 列,焦點接到上一列的 ×(「移除 陳大文」)',
     s.rows === 2 && s.active === 'BUTTON:移除 陳大文', s)
+  })
+
+  await part(async () => {
   await scene('tableRemove')
   await d.focus(TABLE_X('王小明'))
   const tableSteps = []
   for (let i = 0; i < 3; i += 1) { await d.press('Enter'); tableSteps.push(await snap('tableRemove')) }
   check('F-remove-table-empty', 'contract', 'DataTable 焦點在第一列的 × 連按三下 Enter → 依序接到「移除 陳大文」「移除 張美玲」,清空後落在表格本身;焦點從不落 body',
     tableSteps[0].active === 'BUTTON:移除 陳大文' && tableSteps[1].active === 'BUTTON:移除 張美玲' && tableSteps[2].rows === 0 && tableSteps[2].onTable && neverBody(tableSteps), tableSteps)
+  })
 
+  await part(async () => {
   // ── F-remove-table-own(產品自己決定焦點去哪 → 內建讓路;keyboard-model-canonical.md「鍵盤移除接力」「已經呼叫的照樣能用、不重複搬」;BL-089)──
   await scene('tableRemoveOwn')
   await d.focus(TABLE_X('陳大文')); await d.press('Enter')
@@ -3203,7 +3410,9 @@ async function runChecks(page) {
   needs(ownSteps[1].removes === 2, '產品自己搬焦點的表格:× 或 ⋯ 選單的「移除」沒有呼叫到移除', ownSteps)
   check('F-remove-table-own', 'contract', '產品自己決定焦點去哪時 DataTable 內建讓路:× 的 onClick 先把焦點搬到「復原」→ 移除後仍停在「復原」;⋯ 選單移除最後一列、呼叫公開做法並給退路 → 落在產品的退路「新增收件者」,中途也沒有先搬到內建的退路(表格本身);從不落 body',
     ownSteps[0].rows === 1 && ownSteps[0].active === 'BUTTON:復原' && ownSteps[1].rows === 0 && ownSteps[1].active === 'INPUT:新增收件者' && ownSteps[1].tableItselfFocused === 0 && neverBody(ownSteps), ownSteps)
+  })
 
+  await part(async () => {
   // ── F-date-return(可打字的 DatePicker 用鍵盤開日曆,Esc 收起後焦點回輸入框)──
   await scene('date'); await openDialog()
   await d.focus('#scene-dialog input[role=combobox]')
@@ -3212,7 +3421,9 @@ async function runChecks(page) {
   steps = await escapeUntilClosed('date', 4, 'calendar')
   check('F-date-return', 'contract', 'Dialog 裡可打字的 DatePicker 用 ↓ 開日曆(焦點進日曆)→ 連按 Esc 收起日曆(格內按鈕的 Tooltip 若開著算一層)→ 焦點回輸入框、對話框不關;焦點從不落 body(修前收起後掉到 body)',
     closedAt(steps, 'calendar') >= 1 && steps[closedAt(steps, 'calendar') - 1].dialog && steps[closedAt(steps, 'calendar') - 1].active.startsWith('INPUT') && neverBody(steps), steps)
+  })
 
+  await part(async () => {
   // ── F-pagination(按到底的那顆箭頭握著焦點時變停用 → 焦點留在原鈕)──
   await scene('pagination')
   await d.focus('button[aria-label="下一頁"]')
@@ -3220,7 +3431,9 @@ async function runChecks(page) {
   s = await snap('page')
   check('F-pagination', 'contract', '分頁在第 2 / 3 頁、鍵盤在「下一頁」按 Enter → 到第 3 頁,焦點仍在「下一頁」(aria-disabled、原生 disabled=false;修前掉到 body)',
     s.current === '3' && s.active === 'BUTTON:下一頁' && s.nextAriaDisabled && s.nextNativeDisabled === false, s)
+  })
 
+  await part(async () => {
   // ── F-label-action(Field 標籤行的「重設」按了之後自己變停用 → 焦點留在原鈕)──
   await scene('labelAction')
   await d.focus('[data-field-slot="label-action"]')
@@ -3228,7 +3441,9 @@ async function runChecks(page) {
   s = await snap('labelAction')
   check('F-label-action', 'contract', 'Field 標籤行「重設」鍵盤按 Enter → 值回「每天 09:00」、它自己停用,焦點仍在「重設」(aria-disabled、原生 disabled=false;修前掉到 body)',
     s.value === '每天 09:00' && s.active === 'BUTTON:重設' && s.ariaDisabled && s.nativeDisabled === false, s)
+  })
 
+  await part(async () => {
   // ── E-datatable-hidden-col(格游標所在的欄被隱藏 → 游標不懸空、Esc 不被困住)──
   await scene('tableHide'); await openDialog()
   await d.click('#scene-dialog [data-cell-id="r1:qty"]')
@@ -3244,7 +3459,9 @@ async function runChecks(page) {
   steps = await escapeUntilClosed('table')
   check('E-datatable-hidden-col', 'contract', 'Dialog 裡試算表 DataTable:點「數量」格 → 隱藏「數量」欄 → ↓ 重新放上游標(游標不懸空)→ 第一下 Esc 清游標、對話框不關 → 第二下關;焦點從不落 body(修前游標懸空:方向鍵沒反應、Esc 五下都關不掉)',
     reseeded.cursor && steps.length === 2 && steps[0].dialog && !steps[0].cursor && !steps[1].dialog && neverBody(steps), { reseeded, steps })
+  })
 
+  await part(async () => {
   // ── E-unchained(consumer 蓋掉 getInputProps 的 onKeyDown 沒轉呼叫 → 沒有回復,但第一下 Esc 照常關)──
   await scene('unchained'); await openDialog()
   await d.click('#scene-dialog input[name="title"]'); await page.keyboard.press('End'); await d.type('(急)')
@@ -3259,11 +3476,9 @@ async function runChecks(page) {
   check('E-unchained', 'contract', 'Dialog 裡 consumer 展開 getInputProps 後自己蓋掉 onKeyDown、沒轉呼叫(輸入框、可打字 DatePicker 各一),欄位改過 → 第一下 Esc 就關對話框(沒有回復,但不困住;修前的 Esc 層實作五下都關不掉)',
     // 只量「不困住」;關閉後焦點回哪裡是 F-menu / form-validation-contract R-return 的事(基準樹的受控對話框關閉後焦點掉到 body,不讓這一列跟著紅)
     closedAt(titleSteps) === 1 && closedAt(dueSteps) === 1, { titleSteps, dueSteps })
+  })
 
-  // ── 以下兩列要量長相:注入同一棵樹編出的 DS 樣式(compileDsCss),量完拿掉,不影響其他列 ──
-  const styleTag = await page.addStyleTag({ content: STYLE })
-  await d.settle()
-
+  await part(STYLED, async () => {
   // ── B-overflow(Combobox「+N」浮出清單也是同一個欄位)──
   await scene('overflow')
   await d.focus('form[aria-label="標籤表單"] [role="combobox"]')
@@ -3284,23 +3499,9 @@ async function runChecks(page) {
 
   // ── B-leave / N-esc-tab(2026-10-21 r1b fields F1 / N1;用到版面與收起動畫,放在注入樣式之後)──
   // 彈出層開著時離開欄位(點空白處 / 直接點下一格 / 不可搜尋與可搜尋的 Select 按 Tab),必填驗證跑一次;Esc 收起後馬上按 Tab 走到下一格
-  const LF = 'form[aria-label="離開表單"] [role="combobox"]'
-  const LEAVE = [
-    { key: 'bank', sel: `${LF}[aria-label="收款銀行"]`, popup: '[cmdk-root]', kbd: 'ArrowDown', next: 'DIV:分行' },
-    { key: 'branch', sel: `${LF}[aria-label="分行"]`, popup: '[cmdk-item]', kbd: 'ArrowDown', next: 'DIV:標籤' },
-    { key: 'tags', sel: `${LF}[aria-label="標籤"]`, popup: '[cmdk-item]', kbd: 'ArrowDown', next: 'DIV:截止日' },
-    { key: 'due', sel: `${LF}[aria-label="截止日"]`, popup: '[role="dialog"][aria-label="日期選擇"]', kbd: 'Enter', next: 'DIV:時間' },
-    { key: 'at', sel: `${LF}[aria-label="時間"]`, popup: '[role="dialog"][aria-label="選擇時間"]', kbd: 'Enter', next: 'INPUT:備註' },
-  ]
-  const leaveRun = async (c, how) => {
-    await scene('leave')
-    if (how === 'kbd') { await d.focus(c.sel); await d.press(c.kbd) } else await d.click(c.sel)
-    await waitSel(c.popup, `${c.key} 的彈出層沒開`)
-    // 打開那一刻就驗證了 = 焦點搬進彈出層被當成離開(N83 / B-popup 那一條);這幾列連帶紅,不當成儀器失效
-    const open = await snap('leave')
-    return open.errors.length === 0 && !open.blur[c.key]
-  }
-  const leaveOk = (s, key) => s.openClean && s.errors.includes(key) && s.blur[key] === 1
+  })
+
+  await part(STYLED, async () => {
   const blank = {}
   for (const c of LEAVE) {
     const openClean = await leaveRun(c, 'click')
@@ -3327,6 +3528,9 @@ async function runChecks(page) {
   }
   check('B-leave-tab', 'contract', '不可搜尋與可搜尋的 Select 清單開著按 Tab → 選定反白那一項、焦點走到下一格、那一欄的驗證跑一次(修前不跑;Combobox / DatePicker / TimePicker 開著按 Tab 照規格在面板裡繞圈,不算離開)',
     LEAVE.slice(0, 2).every((c) => tabbed[c.key].openClean && tabbed[c.key].blur[c.key] === 1 && tabbed[c.key].active === c.next), tabbed)
+  })
+
+  await part(STYLED, async () => {
   const escTab = {}
   // 量這一列時把收起動畫放慢到 1200ms(同 select-tab-leave 的注入):Esc → 確認收起已開始 → Tab 三步都經 CDP 來回,
   // 產品的 150ms 空窗在慢的 runner 上會被整段跨過 —— 2026-10-21 selftest 四條 lane 並行時實測 Tab 晚到 8ms、或連「收起已開始」都沒看到
@@ -3362,6 +3566,9 @@ async function runChecks(page) {
   await escTabRun('popover', async () => { await d.focus('[data-leave-pop]'); await d.press('Enter'); await waitSel('[aria-label="篩選面板"]', 'Popover 沒開') }, '[aria-label="篩選面板"]', 'BUTTON:之後')
   check('N-esc-tab', 'contract', 'Esc 收起後、收起動畫還在播時按 Tab(五種欄位 + 一般 Popover)→ 焦點走到觸發點的下一格(不停在原處、不掉到 body);欄位的驗證跑一次(修前 Tab 被吃掉:焦點停在原欄位,可搜尋 Select 掉到 body;T11 讓收起動畫真的會播之後才有)',
     LEAVE.every((c) => escTab[c.key].active === c.next && escTab[c.key].blur[c.key] === 1) && escTab.popover.active === 'BUTTON:之後', escTab)
+  })
+
+  await part(STYLED, async () => {
   // N-esc-tab-modal(2026-10-27,待辦總帳 R1b-FN1b):Dialog / Sheet 的收起動畫 250ms,同上放慢到 1200ms(理由同上 —— 被量的事與動畫多長無關)
   const MODAL_EXIT = [
     { key: 'dialog', next: 'BUTTON:之後一', close: async () => { await page.keyboard.press('Escape') } },
@@ -3398,6 +3605,9 @@ async function runChecks(page) {
   }
   check('N-esc-tab-modal', 'contract', 'Dialog / Sheet 由觸發鈕開、FileViewer 由一般按鈕受控開:Esc 收起後、收起動畫還在播時按 Tab → 焦點走到觸發鈕的下一格;同一段空窗裡觸發鈕的祖先鏈沒有 aria-hidden、淡出中的內容 inert;對話框裡的「儲存」非同步關閉也一樣(修前 Tab 被吃掉:焦點等內容卸載才回觸發鈕,期間觸發鈕在 aria-hidden 底下)',
     MODAL_EXIT.every((c) => modalExit[c.key].active === c.next && modalExit[c.key].during.hidden.length === 0 && modalExit[c.key].during.inert === true), modalExit)
+  })
+
+  await part(STYLED, async () => {
   // ── F-confirm-close-parent(2026-12-11,BL-430):從疊在 Dialog / Sheet 上的確認框關掉整個外層 → 焦點回外層的觸發鈕 ──
   // 要有收起動畫才量得到(確認框先進收起、外層後進收起,兩段重疊):本段在注入 STYLE 的範圍內(沒有動畫時兩層當下卸載,修前也回得去)
   const confirmParent = {}
@@ -3421,24 +3631,23 @@ async function runChecks(page) {
     atTrigger('confirmParentDialog') && atTrigger('confirmParentSheet'), confirmParent)
   check('CTRL-confirm-close-parent', 'control', '對照:同一個疊法、確認框不擋還焦點(先還給外層 ×、外層再關)→ 焦點在外層的觸發鈕(量具看得到「回到觸發鈕」)',
     atTrigger('confirmParentDialogDefault') && atTrigger('confirmParentSheetDefault'), confirmParent)
+  })
+
+  await part(STYLED, async () => {
   // 對照:彈出層關著時 Tab 離開 —— 量具看得到 blur 與錯誤(全部突變都必須綠)
   await scene('leave')
   await d.focus(LEAVE[0].sel); await d.press('Tab')
   const closedLeave = await snap('leave')
   check('CTRL-leave', 'control', '彈出層關著時 Tab 離開必填 Select → 驗證跑一次、錯誤出現(量具看得到 blur 與錯誤)', closedLeave.errors.includes('bank') && closedLeave.blur.bank === 1 && closedLeave.active === 'DIV:分行', closedLeave)
+  })
 
+  await part(STYLED, async () => {
   // ── F-look(可聚焦的停用與原生停用逐項同色:靜止 / 滑過 / 按住 × 淺深兩色)──
   await scene('look')
   const lookOf = (selector) => page.$eval(selector, (el) => {
     const c = getComputedStyle(el)
     return { bg: c.backgroundColor, color: c.color, border: [c.borderTopColor, c.borderRightColor, c.borderBottomColor, c.borderLeftColor].join(' '), opacity: c.opacity, cursor: c.cursor }
   })
-  const away = async () => { await page.mouse.move(VIEWPORT.width - 4, VIEWPORT.height - 4); await d.settle() }
-  const centerOf = async (selector) => {
-    const b = await page.locator(selector).boundingBox()
-    if (!b) throw new InstrumentError(`量不到 ${selector} 的位置`)
-    return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
-  }
   const lookStates = async (selector) => {
     await away(); const rest = await lookOf(selector)
     const c = await centerOf(selector)
@@ -3475,7 +3684,11 @@ async function runChecks(page) {
   for (const key of Object.keys(nativeHover)) if (nativeHover[key] !== heldHover[key]) lookDiffs.push(`light held hover ${key}:原生 ${nativeHover[key]} / 可聚焦 ${heldHover[key]}`)
   await away()
   await page.evaluate(() => { delete document.documentElement.dataset.theme })
+  check('F-look', 'contract', '可聚焦的停用(忙碌鈕 primary / secondary / tertiary / text / link / 三種 danger;存檔後握著焦點的送出鈕)與原生停用逐項同色 —— 靜止 / 滑過 / 按住 × 淺深兩色,背景 / 字 / 四邊框 / 不透明度 / 游標;忙碌鈕確實是可聚焦的停用(修前滑過變回原本的填色)',
+    lookDiffs.length === 0 && lookFacts.every(Boolean) && heldFacts.focusable && heldFacts.focused, { diffs: lookDiffs.slice(0, 12), diffCount: lookDiffs.length, notFocusable: lookFacts.filter((f) => !f).length, heldFacts })
+  })
 
+  await part(STYLED, async () => {
   // ── F-shell-ring(浮層裡沒有可聚焦控件 → 開啟落點是殼 → 殼不畫焦點框;focus-canonical.md「E. 浮層程式落點」)──
   // 量具前提(needs):焦點真的在殼上、殼是 :focus-visible —— 不成立就量不到框,是儀器失效不是通過。
   // 對照組:突變 dialog-shell-ring / sheet-shell-ring 各把殼的 outline-none 拿掉,這一列必紅(Popover 那一格是同族、修前就綠)。
@@ -3496,22 +3709,14 @@ async function runChecks(page) {
     await closeOverlay()
   }
 
+  check('F-shell-ring', 'contract', '浮層裡沒有可聚焦控件(Dialog / Sheet / Popover,只有標題列的 ×),用鍵盤開啟 → 開啟落點是殼、殼是 :focus-visible,殼不畫焦點框(outline-style none;focus-canonical E 類;修前 Dialog / Sheet 畫 2px 框)',
+    shellRows.length === 3 && shellRows.every((r) => r.outlineStyle === 'none'), shellRows)
+  })
+
+  await part(STYLED, async () => {
   // ── F-open-landing(浮層 body 第一個欄位是 DS 下拉 → 開啟落點是那個下拉的觸發欄位;dialog.spec.md「A11y 預設」開啟落點)──
   // 量具前提(needs):浮層真的開了、兩層陷阱(type=hidden、Select 的鏡像輸入框)真的在場 —— 不在場這一列就量不到修前那個錯。
   // 對照組:突變 open-focus-no-combobox / open-focus-no-tabbable-filter(lib 那一支)、dialog / sheet / popover-open-landing-own-selector(各自退回修前選擇器)。
-  const landingState = () => page.evaluate(() => {
-    const a = document.activeElement
-    const label = (el) => {
-      const ids = el?.getAttribute('aria-labelledby')
-      if (ids) return ids.split(/\s+/).map((id) => document.getElementById(id)?.textContent?.trim() ?? '').join(' ').trim()
-      return (el?.getAttribute('aria-label') ?? '').trim()
-    }
-    return {
-      tag: a?.tagName ?? null, role: a?.getAttribute('role') ?? null, tabIndex: a ? a.tabIndex : null, type: a?.getAttribute('type') ?? null,
-      inAriaHidden: !!a?.closest('[aria-hidden="true"]'), name: label(a), field: a?.closest('[data-landing]')?.getAttribute('data-landing') ?? null,
-      traps: { hidden: !!document.querySelector('input[type="hidden"][name="issue"]'), mirror: !!document.querySelector('[data-landing="project"] input[aria-hidden="true"][tabindex="-1"]') },
-    }
-  })
   const landingRows = []
   for (const [kind, sel] of [['dialog', DIALOG], ['sheet', DIALOG], ['popover', '#scene-popover'], ['popoverBody', '#scene-popover']]) {
     await scene(`landing${kind[0].toUpperCase()}${kind.slice(1)}`)
@@ -3525,7 +3730,12 @@ async function runChecks(page) {
     landingRows.push({ kind, opened, afterTab: { field: afterTab.field, role: afterTab.role, name: afterTab.name } })
     await closeOverlay()
   }
+  check('F-open-landing', 'contract', '浮層 body 第一個欄位是 DS 下拉(Dialog / Sheet / Popover / Popover 有標題列動作與 PopoverBody;表單最前面有 type=hidden、Select 內有鏡像輸入框),用鍵盤開啟 → 焦點在那個下拉的觸發欄位(role=combobox、在 Tab 路上、不在 aria-hidden 裡、可及名稱 =「專案」);按 Tab 到下一個欄位「狀態」(修前落在鏡像輸入框 / hidden:讀屏念不到、Enter 打不開、Tab 跳過「專案」)',
+    landingRows.length === 4 && landingRows.every((r) => r.opened.role === 'combobox' && r.opened.tabIndex >= 0 && !r.opened.inAriaHidden && r.opened.name === '專案'
+      && r.opened.field === 'project' && r.afterTab.field === 'status' && r.afterTab.role === 'combobox'), landingRows)
+  })
 
+  await part(STYLED, async () => {
   // ── F-open-landing-footer(body 沒有可聚焦控件 → 頁尾第一顆按得到的按鈕;BL-247)。Popover 沒有這一步:它的第二步已看整個浮層 ──
   const footerRows = []
   for (const kind of ['Dialog', 'Sheet']) {
@@ -3542,7 +3752,11 @@ async function runChecks(page) {
     footerRows.push({ kind, ...got })
     await closeOverlay()
   }
+  check('F-open-landing-footer', 'contract', 'Dialog / Sheet 的 body 只有說明文字、頁尾第一顆「上一步」只藏起來佔位,用鍵盤開啟 → 焦點在頁尾第一顆按得到的按鈕「取消」(不是外殼、不是藏起來的那顆)',
+    footerRows.length === 2 && footerRows.every((r) => r.tag === 'BUTTON' && r.text === '取消'), footerRows)
+  })
 
+  await part(STYLED, async () => {
   // ── F-open-landing-roving(Dialog body 第一個控件是 roving 複合元件 → 開啟落點是它的停靠項 = 選中的那一項;dialog.spec.md「A11y 預設」開啟落點)──
   // 量具前提(needs):群組真的是 Radix roving 的樣子 —— 除了此刻握著焦點的那一項,每一項 tabindex=-1(還沒聚焦過的群組全是 -1,
   // 焦點一進去 Radix 才把那一項改成 0)、群組本身 tabindex=0(Tab 路上那一站),選中的那一項不是第一項 —— 不在場就量不到「整組跳過」與「落第一項」。
@@ -3584,7 +3798,12 @@ async function runChecks(page) {
     rovingRows.push({ kind, expect, opened, afterTab: { role: afterTab.role, text: afterTab.text, inGroup: afterTab.inGroup, field: afterTab.field } })
     await closeOverlay()
   }
+  check('F-open-landing-roving', 'contract', 'Dialog body 第一個控件是 roving 複合元件(RadioGroup 後接檔名欄 / 只有 SegmentedControl / Tabs;群組裡每一項 tabindex=-1、群組本身在 Tab 路上、選中的不是第一項),用鍵盤開啟 → 焦點在群組的停靠項 = 選中的那一項(Excel / 週 / 成員);按一次 Tab 就離開群組(單選那一格到檔名欄)(4bb42b4c1 整組跳過:落到檔名欄 / 頁尾「取消」;更早的選擇器落第一項)',
+    rovingRows.length === 3 && rovingRows.every((r) => r.opened.inGroup && r.opened.role === r.expect.role && r.opened.selected && r.opened.text === r.expect.text
+      && !r.afterTab.inGroup && (r.kind !== 'radio' || r.afterTab.field === 'next')), rovingRows)
+  })
 
+  await part(STYLED, async () => {
   // ── F-select-pick-in-dialog(Dialog / Sheet 裡的可搜尋 Select 選定後,焦點回那個欄位;select-menu.spec.md「A11y 預設」Focus 段)──
   // 這一列要真的 DS 樣式(收起動畫):沒有動畫時清單當下卸載,錯不會出現(2026-12-04 探針:不加樣式時修前也綠、加了樣式修前紅)。
   // 修前:欄位內搜尋框隨收起卸載 → 焦點掉到 body → modal 的 FocusScope 把它停到對話框外框 → 歸還判斷把外框當成「被接走」(鍵盤、滑鼠都不還),
@@ -3625,7 +3844,11 @@ async function runChecks(page) {
     await pickStyle.evaluate((n) => n.remove()).catch(() => {})
   }
   await d.settle()
+  check('F-select-pick-in-dialog', 'contract', 'Dialog / Sheet 裡的可搜尋 Select(真的 DS 樣式、有收起動畫):鍵盤(Enter 開、打字、Enter 選)與滑鼠(點欄位、點選項)選定後,焦點都回到那個欄位的觸發區(修前停在對話框 / 側板外框,頁面上的同一個 Select 本來就對)',
+    pickRows.length === 2 && pickRows.every((r) => [r.keyboard, r.mouse].every((s) => s.field === 'project' && s.role === 'combobox')), pickRows)
+  })
 
+  await part(STYLED, async () => {
   // ── V-virtual-*(長清單只畫看得到的列;select-menu.spec.md「長清單只畫看得到的列(`virtualScroll`)」;BL-505)──
   // 要真的 DS 樣式:列高與捲動區高度決定畫哪幾列。前提(needs):清單真的能捲、頭尾那兩個停用項真的停用。
   const listState = () => page.evaluate(() => {
@@ -3691,7 +3914,9 @@ async function runChecks(page) {
     everyLong('on', (g) => g.opened.placed && g.end.placed && g.middle.placed), { menu: long['on-menu'].middle, select: long['on-select'].middle })
   check('CTRL-virtual-off', 'control', '對照:不開 → 600 列都在 DOM、沒有 aria-posinset / aria-setsize,同一組按鍵與捲動同樣成立(量具認得出兩種)',
     everyLong('off', (g) => g.opened.drawn === 600 && g.middle.drawn === 600 && g.opened.unplaced && realEnds(g) && noBlank(g)) && long['off-menu'].typed.active === 'E590 貨位', long)
+  })
 
+  await part(STYLED, async () => {
   // ── F-inline-disabled(行內動作鈕自身停用:游標 not-allowed、字色 = fg-disabled、滑過 / 按住字色與底色釘在靜止;真滑鼠)──
   await scene('inlineDisabled')
   const inlineLook = (selector) => page.$eval(selector, (el) => {
@@ -3716,29 +3941,14 @@ async function runChecks(page) {
   const pinned = (k) => inlineOff.hover[k] === inlineOff.rest[k] && inlineOff.press[k] === inlineOff.rest[k]
   check('F-inline-disabled', 'contract', '行內動作鈕自身停用(SidebarGroupAction disabled):游標 not-allowed、字色 = text-fg-disabled、滑過 / 按住的字色與底色釘在靜止(修前游標是手指、滑過字色變深、出 neutral-hover 底色)',
     inlineOff.rest.cursor === 'not-allowed' && inlineOff.rest.color === disabledColor && pinned('color') && pinned('bg'), { disabledColor, inlineOff })
-  await styleTag.evaluate((el) => el.remove())
-  await d.settle()
-  check('F-look', 'contract', '可聚焦的停用(忙碌鈕 primary / secondary / tertiary / text / link / 三種 danger;存檔後握著焦點的送出鈕)與原生停用逐項同色 —— 靜止 / 滑過 / 按住 × 淺深兩色,背景 / 字 / 四邊框 / 不透明度 / 游標;忙碌鈕確實是可聚焦的停用(修前滑過變回原本的填色)',
-    lookDiffs.length === 0 && lookFacts.every(Boolean) && heldFacts.focusable && heldFacts.focused, { diffs: lookDiffs.slice(0, 12), diffCount: lookDiffs.length, notFocusable: lookFacts.filter((f) => !f).length, heldFacts })
-
-  check('F-shell-ring', 'contract', '浮層裡沒有可聚焦控件(Dialog / Sheet / Popover,只有標題列的 ×),用鍵盤開啟 → 開啟落點是殼、殼是 :focus-visible,殼不畫焦點框(outline-style none;focus-canonical E 類;修前 Dialog / Sheet 畫 2px 框)',
-    shellRows.length === 3 && shellRows.every((r) => r.outlineStyle === 'none'), shellRows)
-  check('F-open-landing', 'contract', '浮層 body 第一個欄位是 DS 下拉(Dialog / Sheet / Popover / Popover 有標題列動作與 PopoverBody;表單最前面有 type=hidden、Select 內有鏡像輸入框),用鍵盤開啟 → 焦點在那個下拉的觸發欄位(role=combobox、在 Tab 路上、不在 aria-hidden 裡、可及名稱 =「專案」);按 Tab 到下一個欄位「狀態」(修前落在鏡像輸入框 / hidden:讀屏念不到、Enter 打不開、Tab 跳過「專案」)',
-    landingRows.length === 4 && landingRows.every((r) => r.opened.role === 'combobox' && r.opened.tabIndex >= 0 && !r.opened.inAriaHidden && r.opened.name === '專案'
-      && r.opened.field === 'project' && r.afterTab.field === 'status' && r.afterTab.role === 'combobox'), landingRows)
-  check('F-open-landing-footer', 'contract', 'Dialog / Sheet 的 body 只有說明文字、頁尾第一顆「上一步」只藏起來佔位,用鍵盤開啟 → 焦點在頁尾第一顆按得到的按鈕「取消」(不是外殼、不是藏起來的那顆)',
-    footerRows.length === 2 && footerRows.every((r) => r.tag === 'BUTTON' && r.text === '取消'), footerRows)
-  check('F-open-landing-roving', 'contract', 'Dialog body 第一個控件是 roving 複合元件(RadioGroup 後接檔名欄 / 只有 SegmentedControl / Tabs;群組裡每一項 tabindex=-1、群組本身在 Tab 路上、選中的不是第一項),用鍵盤開啟 → 焦點在群組的停靠項 = 選中的那一項(Excel / 週 / 成員);按一次 Tab 就離開群組(單選那一格到檔名欄)(4bb42b4c1 整組跳過:落到檔名欄 / 頁尾「取消」;更早的選擇器落第一項)',
-    rovingRows.length === 3 && rovingRows.every((r) => r.opened.inGroup && r.opened.role === r.expect.role && r.opened.selected && r.opened.text === r.expect.text
-      && !r.afterTab.inGroup && (r.kind !== 'radio' || r.afterTab.field === 'next')), rovingRows)
-  check('F-select-pick-in-dialog', 'contract', 'Dialog / Sheet 裡的可搜尋 Select(真的 DS 樣式、有收起動畫):鍵盤(Enter 開、打字、Enter 選)與滑鼠(點欄位、點選項)選定後,焦點都回到那個欄位的觸發區(修前停在對話框 / 側板外框,頁面上的同一個 Select 本來就對)',
-    pickRows.length === 2 && pickRows.every((r) => [r.keyboard, r.mouse].every((s) => s.field === 'project' && s.role === 'combobox')), pickRows)
 
   // ── F-popover-anchor / F-popover-anchor-outside(錨點型 Popover:沒有 PopoverTrigger;popover.spec.md「A11y 預設」關閉返回;產品 canary 回報 H20)──
   // 三格:(1) 鍵盤開 → Esc → 焦點回開啟鈕;(2) 滑鼠開 → 點選項(選完收起)→ 焦點回開啟鈕(字已換成選的值);(3) 滑鼠開 → 點頁面空白處收起 → 焦點不被搶回開啟鈕。
   // 量具前提(needs):浮層真的開了、真的收了 —— 沒開 / 沒收就不是在量還焦點。對照組:突變 popover-anchor-no-return(拿掉預設)→ 前兩格焦點落 body 必紅;
   // popover-anchor-steal-outside(當成 modal)→ 第三格焦點被搶回開啟鈕必紅。
-  const anchorOpener = (s) => s.active.startsWith('BUTTON:狀態:')
+  })
+
+  await part(async () => {
   await scene('anchorPopover')
   await d.focus('[data-open]')
   await d.press('Enter')
@@ -3763,19 +3973,10 @@ async function runChecks(page) {
     !anchorOpener(anchorOut), anchorOut)
 
   // ── F-toast-*(通知與頁面 / 浮層之間的焦點交接;toast.spec.md「A11y 預設」焦點交接、「層級」;2026-12-22 產品端回報)──
-  const TOAST = '[data-sonner-toast]:not([data-removed="true"])'
-  const showToast = async (name) => {
-    await scene(name)
-    // sonner 把還開著的通知補發給新掛上的清單(dist/index.mjs `subscribe`,隔一個計時器才畫)→ 等的時候看到一則收一則;每則只按一次(重按會把它的收起往後延)
-    await page.waitForFunction(() => {
-      const left = [...document.querySelectorAll('[data-sonner-toast]')]
-      for (const el of left) if (!el.dataset.gateClosed) { el.dataset.gateClosed = '1'; el.querySelector('button[aria-label="關閉通知"]')?.click() }
-      return left.length === 0
-    }, null, { timeout: WAIT_CAP_MS }).catch((error) => { throw new InstrumentError(`前一段留下的通知收不掉(${String(error?.message ?? error).split('\n')[0]})`) })
-    await d.click('[data-create]')
-    await waitSel(TOAST, `${name}:按「建立任務」後沒跳通知`)
-  }
-  const inTarget = (st) => st.dialog && !st.onToast && (st.active === 'INPUT:title' || st.active === 'SHELL:scene-dialog') // FileViewer 沒有欄位,開啟落點是殼
+  })
+
+  await part(async () => {
+ // FileViewer 沒有欄位,開啟落點是殼
   const toastAction = {}
   for (const kind of ['Coexist', 'Sheet', 'Viewer', 'Modal']) {
     await showToast(`toast${kind}`)
@@ -3789,7 +3990,9 @@ async function runChecks(page) {
   }
   check('F-toast-action', 'contract', '按通知的動作鈕開詳情(並存 Dialog / 非 modal Sheet / 並存 FileViewer / modal Dialog,滑鼠與鍵盤):詳情留著開、焦點在詳情裡;Esc 收起後焦點回觸發通知的那顆鈕',
     Object.values(toastAction).every((r) => inTarget(r.mouse) && inTarget(r.key) && !r.close.dialog && r.close.active === 'BUTTON:建立任務'), toastAction)
+  })
 
+  await part(async () => {
   await showToast('toastJump')
   await d.click(`${TOAST} button:has-text("檢視")`)
   const jumped = await snap('toast')
@@ -3807,7 +4010,9 @@ async function runChecks(page) {
   const closedOne = await snap('toast')
   check('F-toast-leave', 'contract', '離開通知時焦點去使用者要去的地方:動作鈕把焦點交給頁面欄位 → 停在那裡;點過通知本體再點別的欄位 → 第一下就停在那裡;兩則通知時按 × 收掉一則 → 焦點回進通知之前的鈕,不落 body',
     jumped.active === 'INPUT:jump' && left.active === 'INPUT:search' && closedOne.toasts === 1 && closedOne.active === 'BUTTON:建立任務', { jumped, onBody, left, closedOne })
+  })
 
+  await part(async () => {
   const toastOutside = {}
   for (const kind of ['Coexist', 'Sheet', 'Viewer']) {
     await showToast(`toast${kind}`)
@@ -3820,7 +4025,9 @@ async function runChecks(page) {
   }
   check('F-toast-outside', 'contract', '並存 Dialog / 非 modal Sheet / 並存 FileViewer 開著時,點通知本體、按通知的 × → 通知照常反應,詳情不關、焦點回詳情裡(通知不算點外面;modal 那半由 layer-order 的閘量)',
     Object.values(toastOutside).every((r) => r.body.dialog && r.body.toasts === 1 && r.x.dialog && r.x.toasts === 0 && inTarget(r.x)), toastOutside)
+  })
 
+  await part(async () => {
   const toastShortcut = {}
   for (const kind of ['Coexist', 'Modal', 'Popover']) {
     await showToast(`toast${kind}`)
@@ -3834,7 +4041,9 @@ async function runChecks(page) {
   }
   check('F-toast-shortcut', 'contract', '焦點在通知裡時用快捷鍵開 Dialog(並存 / modal)、Popover → 留著開、焦點在第一欄;Esc 收起後焦點回進通知之前的鈕(不是等一下就消失的通知)',
     Object.values(toastShortcut).every((r) => inTarget(r.opened) && !r.close.dialog && r.close.active === 'BUTTON:建立任務'), toastShortcut)
+  })
 
+  await part(async () => {
   // ── F-create-*(可搜尋可新建:選建立列跟選既有選項走同一條收尾;select-menu.spec.md「搜尋關鍵字何時保留、何時清空」)──
   const CREATE_ROW = '[cmdk-item]:has-text("直接使用")'
   const pickCreate = async (field, word, how) => {
@@ -3858,7 +4067,9 @@ async function runChecks(page) {
   const multiDone = (r) => r.mouse.list && r.key.list && r.mouse.query === '' && r.key.query === '' && JSON.stringify(JSON.parse(r.key.created).multi) === '["急件","待釐清"]'
   check('F-create-multi', 'contract', '多選(Combobox,搜尋框在欄位裡 / 在清單裡)選建立列(滑鼠 / Enter)→ 加進已選、清單不收、關鍵字清空,可以接著挑',
     multiDone(created.trigger) && multiDone(created.panel), { trigger: created.trigger, panel: created.panel })
+  })
 
+  await part(async () => {
   // ── F-breadcrumb-no-href(麵包屑裡沒有 href 的那一層不能是「讀起來可 Tab、其實聚焦不了」的元素;breadcrumb.spec.md「邊界案例」)──
   await scene('breadcrumbDialog'); await openDialog()
   needs(await page.evaluate(() => document.querySelector('#scene-dialog nav ol')?.textContent?.includes('行銷')), '對話框標題列沒有麵包屑第一層', await snap('crumb'))
@@ -3870,7 +4081,9 @@ async function runChecks(page) {
   check('F-breadcrumb-no-href', 'contract', 'Dialog 標題列的麵包屑第一層沒有 href:焦點在頁尾最後一顆鈕按 Tab → 繞回第一個連結「官網改版」(不停在原地);再按 Shift+Tab → 回到那顆鈕',
     wrapped.active === 'A:官網改版' && back.active === 'BUTTON:儲存', { wrapped, back })
   await closeOverlay()
+  })
 
+  await part(async () => {
   // ── F-toast-modal-key(一般對話框開著時鍵盤也到得了通知;toast.spec.md「A11y 預設」「層級」畫在上面就操作得到)──
   const toastModalKey = {}
   for (const kind of ['Modal', 'ModalSheet', 'ModalViewer']) {
@@ -3896,7 +4109,9 @@ async function runChecks(page) {
   check('F-toast-modal-key', 'contract', 'modal Dialog / Sheet / FileViewer 開著時按 Alt+T → 焦點進通知,Tab 走得到動作鈕與「關閉通知」;再 Tab 離開 → 回對話框裡(不落到遮罩底下);在 × 上按 Enter → 通知收起、對話框還開著、焦點回對話框裡',
     Object.values(toastModalKey).every((r) => r.jumped.onToast && r.jumped.dialog && r.action.active === 'BUTTON:檢視' && r.x.active === 'BUTTON:關閉通知' && !r.out.onToast && r.out.active === r.before.active
       && r.onX.onToast && r.closed.toasts === 0 && r.closed.dialog && r.inside), toastModalKey)
+  })
 
+  await part(async () => {
   // 焦點在通知裡按 Esc:只離開通知(焦點回進通知之前那一格),對話框留著;再按一下才關。會擋背景(modal)與不擋背景的同一條
   const toastEsc = async (kinds) => {
     const rows = {}
@@ -3918,7 +4133,9 @@ async function runChecks(page) {
   check('F-toast-modal-esc', 'contract', 'modal 開著、焦點在通知裡按 Esc → 焦點回對話框裡、對話框還開著、通知還在;再按一下 Esc → 對話框才關', escLeavesToast(modalEsc), modalEsc)
   const coexistEsc = await toastEsc(['Coexist', 'Sheet', 'Viewer'])
   check('F-toast-coexist-esc', 'contract', '不擋背景的 Dialog / Sheet / FileViewer 開著、焦點在通知裡按 Esc → 同上:先離開通知,再按一下才關(user 2026-12-22 拍板)', escLeavesToast(coexistEsc), coexistEsc)
+  })
 
+  await part(async () => {
   // ── F-combobox-field-list(搜尋框位置設在欄位、但沒開搜尋:焦點留在欄位,反白靠欄位上的 aria-activedescendant;combobox.spec.md「A11y 預設」)──
   await scene('comboFieldList')
   const comboRow = () => page.evaluate(() => {
@@ -3937,7 +4154,9 @@ async function runChecks(page) {
   check('F-combobox-field-list', 'contract', 'Combobox 搜尋框位置設在欄位、沒開搜尋:Enter 打開 → 焦點留在欄位,欄位指到反白的「門市」;↓ → 指到「網路商店」;開著時 aria-controls = 那份 listbox(ARIA 1.2:aria-activedescendant 的必要條件);Esc 收起 → 不再指到任何一項、aria-controls 回到原來的浮層',
     comboOpened.focus && comboOpened.points === '門市' && comboMoved.focus && comboMoved.highlighted === '網路商店' && comboMoved.points === '網路商店'
       && comboEnd.open === 'false' && comboEnd.points === null && [comboOpened, comboMoved].every((r) => r.controlsRole === 'listbox') && comboEnd.controls === comboClosed.controls, { comboClosed, comboOpened, comboMoved, comboEnd })
+  })
 
+  await part(async () => {
   // ── S-*(子項與空值怎麼認:同頁兩棵樹、條件渲染的子項、Fragment 包的項目、還沒選的原生選單)──
   await scene('tree')
   const dropOn = async (twin, target, ratio) => {
@@ -3960,9 +4179,10 @@ async function runChecks(page) {
   const emptyRows = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-empty] [data-tree-row]')].map((r) => [r.dataset.treeRow, { expanded: r.getAttribute('aria-expanded'), chevron: !!r.querySelector('button') }])))
   check('S-tree-empty-child', 'contract', 'TreeItem 的子項是 false / null / 只包著它們的 Fragment → 是葉節點(沒有展開鈕、沒有 aria-expanded);Fragment 裡有真的子項 → 是資料夾',
     ['off', 'none', 'fragment'].every((id) => emptyRows[id]?.expanded === null && !emptyRows[id].chevron) && emptyRows.folder?.expanded === 'false' && emptyRows.folder.chevron, emptyRows)
+  })
 
+  await part(STYLED, async () => {
   // ── S-fragment-*(子項用 Fragment 包、夾著沒成立的條件渲染:跟直接寫長得一樣;lib/flatten-children.ts)──
-  const fragmentStyle = await page.addStyleTag({ content: STYLE })
   await scene('fragments')
   const pairs = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-pair]')].map((pair) => {
     // 每一份自己的 id 不同(useId / radix-*)→ 照出現順序換成編號再比
@@ -3981,8 +4201,9 @@ async function runChecks(page) {
   const chipMenu = await page.evaluate(() => [...document.querySelectorAll('[role="menu"] [role^="menuitem"]')].map((el) => el.textContent.trim()))
   await d.press('Escape')
   check('S-fragment-chip', 'contract', 'ChipGroup layout="menu" 的 Chip 用 Fragment 包 → ⌄ 選單照樣列出每一顆', same('chip') && chipMenu.join() === '待處理,進行中,已完成,已封存', { chipMenu, ...pairs.chip })
-  await fragmentStyle.evaluate((el) => el.remove())
+  })
 
+  await part(async () => {
   await scene('breadcrumbFragment')
   const trailText = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-trail]')].map((t) => [t.dataset.trail, [...t.querySelectorAll('li:not([role="presentation"])')].map((li) => li.textContent.trim() || '⋯')])))
   // 項目整段消失時連 ⋯ 都沒有 → 選單讀成空的、這一列紅(不是量具失效)
@@ -3995,33 +4216,14 @@ async function runChecks(page) {
   check('S-breadcrumb-fragment', 'contract', '麵包屑的項目用 Fragment 包(map 出「項目 + 分隔」)→ 每一層都在;超過上限時中段收進 ⋯,選單裡每一項是連結',
     JSON.stringify(trailText) === '{"short":["首頁","專案","官網改版","電子報"],"long":["首頁","⋯","電子報"]}' && JSON.stringify(crumbMenu) === '["A:行銷:#行銷","A:專案:#專案","A:官網改版:#官網改版"]', { trailText, crumbMenu })
 
+  })
+
+  await part(async () => {
   // ── K-cmdb(⌘B 只歸可收合、而且不在 modal 背景的側欄;sidebar.spec.md「持久化與快捷鍵」;產品 canary 回報 C13)──
   // 每一下前在 window 掛一個**最後註冊**的監聽(晚於兩個 SidebarProvider)→ 讀得到它們處理完的 defaultPrevented;cookie 量「寫了沒」(harness 的 document.cookie 換成記錄器)
   await scene('cmdb')
   // 「背景頁側欄沒切」量的是按之前 / 之後同一個狀態(pageBefore → page),不是「按完是 expanded」:前一列若把它切成收起,
   // 這一列再切一次剛好回到 expanded,只看終值會漏掉這一次切換(2026-12-02,0.1.0-beta.158 CI 突變那一趟就是這樣)
-  const pageSide = () => page.evaluate(() => document.querySelector('[data-cmdb="page"] [data-side]')?.getAttribute('data-state') ?? null)
-  const cmdbPress = async () => {
-    const pageBefore = await pageSide()
-    await page.evaluate(() => {
-      window.__cookieWrites = []
-      window.__cmdbPrevented = null
-      window.__cmdbProbe = (e) => { if (e.key === 'b') window.__cmdbPrevented = e.defaultPrevented }
-      window.addEventListener('keydown', window.__cmdbProbe)
-    })
-    await d.press('Control+b')
-    return page.evaluate((before) => {
-      window.removeEventListener('keydown', window.__cmdbProbe)
-      return {
-        prevented: window.__cmdbPrevented,
-        cookie: window.__cookieWrites.filter((w) => w.startsWith('sidebar_state=')),
-        pageBefore: before,
-        page: document.querySelector('[data-cmdb="page"] [data-side]')?.getAttribute('data-state') ?? null,
-        active: window.__describe(document.activeElement),
-      }
-    }, pageBefore)
-  }
-  const pageUntouched = (r) => r.pageBefore !== null && r.page === r.pageBefore
   // 對照:對話框關著、焦點在頁面上 → ⌘B 切頁面側欄、寫 cookie、攔下(證明三個量具都看得到);再按一下展開回來
   await d.focus('[data-open]')
   const ctrlCmdb = await cmdbPress()
@@ -4058,19 +4260,11 @@ async function runChecks(page) {
   check('K-cmdb-rowonly-cookie', 'contract', '沒有 <Sidebar> 登記的 Provider(頁內子頁選單)經 useSidebar().setOpen 開關 → 不寫全站共用的 sidebar_state cookie(修前照寫,蓋掉 app 側欄的收合紀錄)',
     rowOnlyCookie.length === 0, { rowOnlyCookie })
   await closeOverlay()
+  })
 
+  await part(async () => {
   // ── K-cmdb-live / K-cmddot* / F-aside* ──(⌘. 也用「最後註冊的監聽」讀 defaultPrevented,同 cmdbPress)
   await scene('appShell')
-  const asideShown = () => page.evaluate(() => !!document.querySelector('aside[data-app-shell-panel="right"]'))
-  const dotPress = async () => {
-    const before = await asideShown()
-    await page.evaluate(() => {
-      window.__dotPrevented = null
-      window.addEventListener('keydown', (e) => { if (e.key === '.') window.__dotPrevented = e.defaultPrevented })
-    })
-    await d.press('Control+.')
-    return { before, after: await asideShown(), prevented: await page.evaluate(() => window.__dotPrevented), active: (await snap()).active }
-  }
   await d.focus('[data-open]')
   const dotOpen = await dotPress()
   const dotClose = await dotPress()
@@ -4085,6 +4279,9 @@ async function runChecks(page) {
     pageUntouched(liveB) && liveB.prevented === false && liveB.cookie.length === 0, liveB)
   const modalDot = await dotPress()
   check('K-cmddot-modal', 'contract', '確認框開著按 ⌘. → 背景頁右側面板不開關、沒有人攔下', modalDot.before === modalDot.after && modalDot.prevented === false, modalDot)
+  })
+
+  await part(async () => {
   await scene('appShell')
   await d.click('[data-popover-open]'); await waitSel('#scene-popover[data-state="open"]', '篩選浮層沒開')
   await d.focus('[data-in-popover]')
@@ -4092,15 +4289,9 @@ async function runChecks(page) {
   check('K-cmddot-popover', 'contract', '非 modal 的 Popover 開著、焦點在裡面按 ⌘. → 右側面板照常打開', !popoverDot.before && popoverDot.after && popoverDot.prevented === true, popoverDot)
   await d.press('Escape')
   // F-aside-return:三種收法,每次都從「開啟 ENG-1038 詳情」用鍵盤打開
-  const ASIDE_CLOSE = 'aside[data-app-shell-panel="right"] button[aria-label^="關閉"]'
-  const openAside = async () => {
-    await d.focus('[data-aside-open]'); await d.press('Enter')
-    await waitSel(ASIDE_CLOSE, '右側面板沒開 / 找不到 ×')
-  }
-  const asideEnd = async () => {
-    needs(!(await asideShown()), '右側面板沒收起', {})
-    return page.evaluate(() => ({ active: window.__describe(document.activeElement), id: document.activeElement?.id ?? '', ring: !!document.activeElement?.matches(':focus-visible') }))
-  }
+  })
+
+  await part(async () => {
   await scene('appShell')
   await openAside(); await d.focus(ASIDE_CLOSE); await d.press('Enter')
   const byEnter = await asideEnd()
@@ -4115,7 +4306,9 @@ async function runChecks(page) {
   await d.focus(ASIDE_CLOSE); await d.press('Enter')
   const openerGone = await asideEnd()
   check('F-aside-fallback', 'contract', '打開右側面板的那顆鈕已不在 → 收起後焦點到 #app-shell-main(修前掉到 body)', openerGone.id === 'app-shell-main', openerGone)
+  })
 
+  await part(async () => {
   // ── F-decision-short ──(量長相,注入同一棵樹的 DS 樣式)
   const decisionStyle = await page.addStyleTag({ content: STYLE })
   await scene('decision')
@@ -4146,7 +4339,9 @@ async function runChecks(page) {
   check('F-decision-short', 'contract', '決策卡比面板高(視窗高 360)→ × 與送出鈕在面板裡、選項區捲到底看得到最後一格;放得下時(高 800)高度與不設上限時相同、不捲(修前題目與 × 切在畫面外)',
     within(short.dismiss, short.panel) && within(short.submit, short.panel) && short.scrolls > 0 && within(short.last, short.area)
     && roomy.height === roomy.natural && roomy.scrolls <= 0, { roomy, short })
+  })
 
+  await part(async () => {
   // ── F-unfavorite-*(Sidebar「混合內容」範例本身)──
   await scene('mixedContent')
   const unfavorite = async (label) => {
@@ -4210,18 +4405,24 @@ async function runChecks(page) {
     escOk && cancelOk && saveOk, { typed, steps, cancelled, pristine, emptied, filled, saved })
 
   return out
+  })
+
+
+  const unknown = [...(only ?? [])].filter((row) => !seen.has(row))
+  if (unknown.length) throw new InstrumentError(`沒有任何一段量這幾列:${unknown.join(' / ')}`)
+  return out
 }
 
 /** B-overflow / F-look 量長相用的樣式:同一棵樹(SOURCE_ROOT)的 DS 樣式用 tailwindcss 原始碼編出來(突變只動 .tsx 的邏輯,不動 class,所以整趟共用一份) */
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 const VIEWPORT = { width: 1100, height: 800 }
 
-async function runVariant(page, label, mutate, depEnv) {
+async function runVariant(page, label, mutate, depEnv, only = null) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'escape-and-focus-contract-harness.tsx', mutate, depEnv })
   mutate?.assertApplied?.()
   const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene="ctrl"]')
   try {
-    const checks = await runChecks(page)
+    const checks = await runChecks(page, only)
     if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
     return { label, checks }
   } finally {
@@ -4261,7 +4462,7 @@ try {
     // 基準只在不分片或第 0 片跑(見 SHARD 的說明);其他片 contractIds = null,靜態覆蓋也由第 0 片驗
     let contractIds = null
     const withBaseline = !SHARD || SHARD.k === 0
-    if (!withBaseline) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟仍量全部列,紅的列必須剛好等於 expectRed`)
+    if (!withBaseline) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟量它與鄰居突變該紅的列加固定抽樣列,紅的列必須剛好等於 expectRed`)
     const covered = new Set()
     const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : MUTANTS)
       .filter((m) => !SHARD || MUTANTS.indexOf(m) % SHARD.n === SHARD.k)
@@ -4290,7 +4491,7 @@ try {
       for (let i = next++; i < queue.length && !laneFailure; i = next++) {
         const { title, m, env } = queue[i]
         try {
-          results[i] = await runVariant(lanePage, title, m ? mutantFor(SOURCE_ROOT, m.file, m.apply) : null, env)
+          results[i] = await runVariant(lanePage, title, m ? mutantFor(SOURCE_ROOT, m.file, m.apply) : null, env, m ? rowsFor(m) : null)
         } catch (error) {
           // 儀器失效要說出是哪一個突變那一趟(lane 並行,結尾只印第一個失效;沒有 id 就無從判斷是突變弄壞了場景還是機器慢)
           if (error instanceof InstrumentError) error.message = `${m ? `突變 ${m.id}` : title}:${error.message}`

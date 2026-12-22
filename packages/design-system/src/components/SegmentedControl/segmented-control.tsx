@@ -234,7 +234,7 @@ const itemVariants = cva(
     // item 連體：除第一個外，-ml-px 讓相鄰 border 重疊
     'first:rounded-l-md last:rounded-r-md',
     '[&:not(:first-child)]:-ml-px',
-    // 共用的那條線只畫一次(segmented-control.spec.md「Item 連體」):線由選中 > 滑過 > 右邊那一項畫(聚焦的 z-20 只為了焦點框,框色沒變,不換人畫),
+    // 共用的那條線只畫一次(segmented-control.spec.md「Item 連體」):線由選中 > 滑過 > 右邊那一項畫(聚焦的 z-20 只為了焦點框,框色沒變;深色不換人畫,淺色底不透明、由聚焦那項蓋住),
     //   被蓋住的那一項把自己那 1px 整欄裁掉(框與底一起)。只有深色會裁,理由住 styles/base.css `seam-yield-*`
     '[&:not(:last-child,:hover,[data-state=on])]:seam-yield-right [&:not([data-state=on]):has(+button[data-state=on])]:seam-yield-right',
     '[button[data-state=on]+&]:seam-yield-left [button:hover+&:not([data-state=on])]:seam-yield-left',

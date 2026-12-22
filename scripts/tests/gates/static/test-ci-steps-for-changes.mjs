@@ -1487,9 +1487,9 @@ for (const [list, bad] of [
     const two = wf(['0/2', '1/2']); two.jobs.b = { strategy: { matrix: { shard: ['0/3', '1/3', '2/3'] } }, steps: [{ run: 'node scripts/g.mjs --shard="$SHARD"' }] }
     assert.throws(() => shardCountFromWorkflow(two, 'scripts/g.mjs'), /切法不同/)
   })
-  check('真 ci.yml:四支夜間只跑第 0 片的 meta-test 讀得到分母(3 / 5 / 10 / 5)', () => {
+  check('真 ci.yml:四支夜間只跑第 0 片的 meta-test 讀得到分母(3 / 5 / 3 / 5)', () => {
     assert.deepEqual(['calendar-month-invariant', 'data-table-panel-reset-clear-invariant', 'escape-and-focus-contract-invariant', 'overlay-nested-dismiss-invariant']
-      .map((g) => shardCountFromWorkflow(ciDoc, `scripts/gates/browser/${g}.mjs`)), [3, 5, 10, 5])
+      .map((g) => shardCountFromWorkflow(ciDoc, `scripts/gates/browser/${g}.mjs`)), [3, 5, 3, 5])
   })
 }
 
@@ -2069,9 +2069,9 @@ for (const [list, bad] of [
     const panelFp = footprint(new Set([panel]))
     assert.ok(!panelFp.paths.includes('template'), `${panel} 的 footprint 不該有 template`)
     assert.ok(panelFp.paths.includes('packages/design-system/src/components/AgentPanel/agent-panel.tsx'), '對照組:同檔真的路徑字面照收')
-    // 單字當類別名稱用(`mode === 'template'`)不是路徑;掃描根清單裡的同一個單字、寫到底下某個檔的,照收(0.1.0-beta.168)
-    const parser = 'scripts/lib/workflow-invocation-surface.mjs'
-    assert.match(readFileSync(join(ROOT, parser), 'utf8'), /mode === 'template'/, '證據:原文仍有這一句(拿掉 → 換一個證據)')
+    // 單字當類別名稱用(`phase: 'template'`)不是路徑;掃描根清單裡的同一個單字、寫到底下某個檔的,照收(0.1.0-beta.168)
+    const parser = 'scripts/lib/published-template-provider-surfaces.mjs'
+    assert.match(readFileSync(join(ROOT, parser), 'utf8'), /phase: 'template'/, '證據:原文仍有這一句(拿掉 → 換一個證據)')
     assert.ok(!footprint(new Set([parser])).paths.includes('template'), `${parser} 的 footprint 不該有 template`)
     for (const reader of ['scripts/gates/static/categorical-color-invariants.mjs', 'scripts/verify-consumer-css-entry.mjs']) assert.ok(footprintHit('template/ds-product-template/package.json', footprint(new Set([reader]))), `對照組:${reader} 真的掃範本 → 照選`)
   })

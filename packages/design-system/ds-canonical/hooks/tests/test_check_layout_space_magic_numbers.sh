@@ -270,13 +270,13 @@ micro_case block '<div className="flex items-center gap-2"><Truck size={16} /><B
 micro_case block '<div className="flex items-center gap-2"><Truck size={16} />{rows.map((r) => <span key={r}>{r}</span>)}</div>' "IL9. 後面是一串 → BLOCK"
 micro_case block '<div className="flex items-center gap-2"><Avatar size={24} />運送中</div>' "IL10. 不是圖示 → BLOCK"
 micro_case block '<p className="flex items-center gap-2 p-4"><Truck size={16} />運送中</p>' "IL11. 同一個元素混了 p-4 → BLOCK"
-for opaque in '{children}' '{actions}' '{renderToolbar()}' '{row.actions}' '{open && children}' '{cards}' '{rows}' '{menu}' '{left}{right}' '{[a, b, c]}' '{open ? [a, b] : label}' '{[a, b].filter(Boolean)}' '{([a, b])}' '{[actions, a][0]}' '{data.map(renderCard)[0]}' '{data.map(renderCard).at(-1)}' '{[<b>x</b>, a].at(0)}'; do
+for opaque in '{children}' '{actions}' '{renderToolbar()}' '{row.actions}' '{open && children}' '{cards}' '{rows}' '{menu}' '{left}{right}' '{props.left}' '{this.props.right}' '{props?.card}' '{[a, b, c]}' '{open ? [a, b] : label}' '{[a, b].filter(Boolean)}' '{([a, b])}' '{[actions, a][0]}' '{data.map(renderCard)[0]}' '{data.map(renderCard).at(-1)}' '{[<b>x</b>, a].at(0)}'; do
   micro_case block "<div className=\"flex items-center gap-2\"><Truck size={16} />$opaque</div>" "IL12. 圖示 + 看不出畫什麼的 $opaque → BLOCK"
 done
 micro_case block '<div className="flex items-center gap-2"><Truck size={16} /><a href="/a">A</a><a href="/b">B</a><a href="/c">C</a></div>' "IL13. 圖示 + 三個連結是一排並列 → BLOCK"
 for text in '{label}' '{row.name}' '{rows.length} 筆' '{formatDate(row.at)}' '{open ? "展開" : "收合"}' '<span>{label}</span>' \
   "{[user.dept, user.title].filter(Boolean).join(' · ')}" '{[a, b].join(" / ")}' '{([a, b]).join(" / ")}' '{[...new Set(tags)].join("、")}' '{open ? [a, b].join("、") : label}' \
-  '{data.map((d) => d.name)[0]}' '{data.map((d) => d.name).at(-1)}' '{data.map((d) => d.name).find(Boolean)}' '{data.map((d) => d.name)?.[0] ?? label}' '{[a, b][step]}' '{["draft", "sent"].includes(state) ? "未完成" : "完成"}' '{[a, b].toString()}' '{[start, end].map(fmt).join(" – ")}' '{Math.max(...data.map((d) => d.count))} 筆' '{user.group}'; do
+  '{data.map((d) => d.name)[0]}' '{data.map((d) => d.name).at(-1)}' '{data.map((d) => d.name).find(Boolean)}' '{data.map((d) => d.name)?.[0] ?? label}' '{[a, b][step]}' '{["draft", "sent"].includes(state) ? "未完成" : "完成"}' '{[a, b].toString()}' '{[start, end].map(fmt).join(" – ")}' '{Math.max(...data.map((d) => d.count))} 筆' '{user.group}' '{range.left}'; do
   micro_case silent "<div className=\"flex items-center gap-2\"><Truck size={16} />$text</div>" "IL14. 圖示 + 單純文字 $text → silent"
 done
 # 名字像一串東西,但同一份檔裡的定義寫著一段字 → 放;定義看不出來 → 照名字擋

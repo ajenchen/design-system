@@ -180,7 +180,7 @@ const PATH_LITERAL = /['"`]((?:packages|scripts|infra|governance|apps|template|\
 const TAG_NAME_ARG = /\bcreateElement\(\s*(['"`])[A-Za-z][\w-]*\1/g
 /**
  * `end: 'template'` / `mode === 'generated'` / `type: 'docs'` 這類:單一個字、當類別名稱用(欄位或變數叫 type / mode / kind / state / phase / end / id / status / value),
- * 剛好跟頂層資料夾同名,不是路徑 —— 收字面之前先拿掉。起因(0.1.0-beta.168):scripts/lib/source-comments.mjs 當時的剖析狀態 `end: 'template'` 讓三個瀏覽器 job
+ * 剛好跟頂層資料夾同名,不是路徑 —— 收字面之前先拿掉。錨(0.1.0-beta.168):剖析註解那支程式的狀態名 `end: 'template'`(現已改名;同型的還有 scripts/lib/published-template-provider-surfaces.mjs 的 `phase: 'template'`)讓三個瀏覽器 job
  * 只改範本 package.json 也被選到。只認這幾個欄位名:掃描根清單(陣列)裡的單字是真的要讀的資料夾,照收;
  * 帶 `/` 的一律照收(寧可多列)。
  */
