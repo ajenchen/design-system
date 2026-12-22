@@ -365,6 +365,21 @@ else
   echo "  FAIL  18. relapse after recovery not re-injected (lines=${LINES_AFTER_4} round3=${ROUND3:0:120} round4=${ROUND4:0:120})"
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 18. R5 relapse"
 fi
+# 18b(D-05):掉分提醒 —— 上次 92、這次 80(各維度都在門檻以上)→ 要提醒;改前上次的分數從一份沒有人寫的檔讀,恆不出聲。
+r5_score_fixture 90 92
+r5_round wp06-r5-5
+r5_score_fixture 85 80
+sleep 1
+r5_round wp06-r5-6
+DROP="$INJECT_TEXT"
+sleep 1
+r5_round wp06-r5-7
+if printf '%s' "$DROP" | grep -qF '92 → 80(drop 12)' && ! printf '%s' "$INJECT_TEXT" | grep -qF 'SCORE REGRESSION'; then
+  echo "  PASS  18b. score 92 → 80 is announced once"; PASS=$((PASS+1))
+else
+  echo "  FAIL  18b. regression reminder (drop=${DROP:0:200} next=${INJECT_TEXT:0:200})"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 18b. R5 regression"
+fi
 rm -rf "$TMP_PROJECT"
 
 # 19(BL-498):本支在 Stop 是單獨一組、同步。跟其餘 Stop hook 同一組 = 它的時間整段加在每次 Stop 上;

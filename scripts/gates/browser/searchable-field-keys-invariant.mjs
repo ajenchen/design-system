@@ -742,16 +742,18 @@ function controlIdleSearchJoinsWrap() {
   new MutationObserver(fix).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] })
 }
 // F3K:可用寬又變成「量自己那一格」(= 修前編輯態 tagArea.clientWidth:欄位依內容寬時,那一格的寬就是上一輪畫出來的頭像,
-// 再扣掉搜尋框那一格 → 每輪少一顆的棘輪)。做法:讓欄位外框所在容器回報的 clientWidth 等於欄位自己的寬。
+// 再扣掉搜尋框那一格 → 每輪少一顆的棘輪)。做法:讓欄位外框所在容器的版面內容寬等於欄位自己的寬
+//(PeoplePicker/avatar-stack-overflow.ts 的 containerRoomPx 經 lib/layout-box.ts 讀 getComputedStyle 的 width)。
 function controlStackMeasuresItself() {
-  const desc = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')
-  Object.defineProperty(Element.prototype, 'clientWidth', {
-    configurable: true,
-    get() {
-      const own = this.querySelector?.(':scope > [data-field-mode="edit"][role="combobox"][aria-label^="協作者(依內容寬"]')
-      return own ? Math.round(own.getBoundingClientRect().width) : desc.get.call(this)
-    },
-  })
+  const real = window.getComputedStyle.bind(window)
+  window.getComputedStyle = (el, pseudo) => {
+    const cs = real(el, pseudo)
+    const own = pseudo ? null : el.querySelector?.(':scope > [data-field-mode="edit"][role="combobox"][aria-label^="協作者(依內容寬"]')
+    if (!own) return cs
+    const edges = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((sum, k) => sum + (parseFloat(cs[k]) || 0), 0)
+    const width = `${own.getBoundingClientRect().width + (cs.boxSizing === 'border-box' ? edges : 0)}px`
+    return new Proxy(cs, { get: (t, k) => { if (k === 'width') return width; const v = t[k]; return typeof v === 'function' ? v.bind(t) : v } })
+  }
 }
 // F3V:換行欄位空值時又套換行幾何(上對齊 + Tag 上下內距)(= 修前:提示字頂在上內距,比單行偏上 1.5px)
 function controlWrapGeometryWhenEmpty() {

@@ -149,8 +149,12 @@ RUNNER="$REPO_ROOT/scripts/run-provider-hook.mjs"
 if [ ! -f "$RUNNER" ]; then
   echo "  ✗ 找不到 $RUNNER —— 端到端無法驗證"; FAIL=$((FAIL+1))
 else
+  # 入口只在開遙測時收 GOVERNANCE_STATE_DIR,而且要在 runtime 根底下:每格給自己的子目錄,用完刪,不寫進真的狀態檔。
+  E2E_STATE_ROOT="$(git -C "$REPO_ROOT" rev-parse --absolute-git-dir)/governance-runtime/push-gate-test-$$"
+  trap 'rm -rf "$WORK" "$E2E_STATE_ROOT"' EXIT
   run_e2e() {  # $1 = case 名;不自己塞能力變數,一切交給真實入口決定
-    ( cd "$REPO_ROOT" && CLAUDE_PLUGIN_ROOT="$REPO_ROOT" node "$RUNNER" \
+    ( cd "$REPO_ROOT" && CLAUDE_PLUGIN_ROOT="$REPO_ROOT" GOVERNANCE_TELEMETRY_OPT_IN=1 \
+        GOVERNANCE_STATE_DIR="$E2E_STATE_ROOT/$1${2:+-$2}" node "$RUNNER" \
         --provider claude --event Stop --group 0 --target-role ds-author \
         <<< "{\"transcript_path\":\"$WORK/$1.jsonl\",\"hook_event_name\":\"Stop\"}" 2>&1 ) \
       | grep -c "PUSH-NOTIFICATION BLOCKER"
@@ -160,7 +164,8 @@ else
   check_e2e a 0 "本 turn 真的呼叫過 → 真實入口安靜"
   check_e2e h 0 "工具清單沒有 PushNotification → 真實入口也不擋"
   run_e2e_agent() {  # 真實入口要把 agent_id 轉交給 hook(scripts/run-provider-hook.mjs);沒轉交 → hook 看主紀錄 → 擋
-    ( cd "$REPO_ROOT" && CLAUDE_PLUGIN_ROOT="$REPO_ROOT" node "$RUNNER" \
+    ( cd "$REPO_ROOT" && CLAUDE_PLUGIN_ROOT="$REPO_ROOT" GOVERNANCE_TELEMETRY_OPT_IN=1 \
+        GOVERNANCE_STATE_DIR="$E2E_STATE_ROOT/$1${2:+-$2}" node "$RUNNER" \
         --provider claude --event Stop --group 0 --target-role ds-author \
         <<< "{\"transcript_path\":\"$WORK/$1.jsonl\",\"hook_event_name\":\"Stop\",\"agent_id\":\"$2\"}" 2>&1 ) \
       | grep -c "PUSH-NOTIFICATION BLOCKER"

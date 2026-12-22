@@ -106,7 +106,7 @@ LINES=$(wc -l < "$STATE_DIR/metric-snapshots.jsonl" | tr -d ' ')
 if [ "$EXIT" = "0" ] && [ "$LINES" = "2" ]; then
   # Verify new entry has expected fields
   LATEST=$(tail -1 "$STATE_DIR/metric-snapshots.jsonl")
-  if echo "$LATEST" | jq -e '.untested_hooks != null and .corrections_pending != null and .instruction_lines == 3' > /dev/null 2>&1; then
+  if echo "$LATEST" | jq -e '(has("untested_hooks") | not) and .schema_version == "v4" and .corrections_pending != null and .instruction_lines == 3' > /dev/null 2>&1; then
     echo "  PASS  Test 3 old snapshot triggers new(schema correct)"
     PASS=$((PASS+1))
   else

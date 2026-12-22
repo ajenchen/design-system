@@ -20,6 +20,7 @@ const meta: Meta<typeof SelectMenu> = {
   },
 }
 export default meta
+type Story = StoryObj<typeof meta>
 
 // ── 單選（Select 觸發）──
 

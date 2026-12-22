@@ -39,7 +39,7 @@
  *   紅: --selftest 在送到瀏覽器的夾具程式裡造回錯的寫法,各組必紅(兩面對照):
  *     M1 不畫說明(errorLineText 換成 null)→ E1 / E4 / E5 紅;M2 aria-describedby 不接說明 → E1 紅;
  *     M3 Field 不讓使用端的字優先 → E6 紅;M4 打字不清錯誤 → E2 紅;
- *     M5 外部存進來的值一掛上就驗(localError 初值 = 值非空白;夾具裡外部給的值都不是網址,等同 2026-11-22 第 1 次修正撤掉的那版)→ E7 紅。
+ *     M5 外部存進來的值一掛上就驗(草稿跟外部值同步時,值非空白就當成錯;夾具裡外部給的值都不是網址,等同 2026-11-22 第 1 次修正撤掉的那版)→ E7 紅。
  *     M6 Field 不畫計數 → C1 / C2 / C4 紅;M7 計數掉到說明下面一行 → C1 紅;M8 計數不靠右 → C2 / C5 紅;M9 打字不更新 → C3 紅;
  *     M10 aria-describedby 不接計數 → C4 / C5 紅;M11 播報區不念 → C4 / C5 紅;M12 原生 maxLength 沒傳到輸入元素 → C3 紅;
  *     M13 單獨用又沒給 id 時不自動給輸入元素 id(修前的寫法:計數找不到輸入元素、永遠不念)→ C5 紅。
@@ -464,8 +464,9 @@ const MUTANTS = [
   // 紅框的初值改成「值非空白就紅」:值的識別字取自緊鄰的上一行 useState(<值> ?? "")(esbuild 撞名會加數字尾碼,不寫死)
   {
     name: 'M5 外部存進來的值一掛上就驗',
-    patches: [[/(useState\((\w+) \?\? ""\);\s*const \[localError\d*, setLocalError\d*\] = \w+\.useState\()false\)/g,
-      (_, head, v) => `${head}() => !!${v} && ${v}.trim() !== "")`]],
+    // use-link-draft-sync.ts 的同步 effect 一掛上就把錯誤歸零,所以改的是那一行(改 useState 的初值會被它蓋掉)
+    patches: [[/(setLocalValue\d*\((\w+) \?\? ""\);\s*setLocalError\d*\()false(\);\s*setEditing\d*\(false\);\s*\}, \[)/g,
+      (_, head, v, tail) => `${head}!!${v} && ${v}.trim() !== ""${tail}`]],
     mustRed: ['E7'],
   },
   // ── 字數計數(C 組)的對照組:改的是送到瀏覽器的 field-count.tsx / field.tsx / input.tsx / textarea.tsx 打包結果 ──

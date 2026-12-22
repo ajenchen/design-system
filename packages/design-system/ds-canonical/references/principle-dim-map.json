@@ -88,7 +88,7 @@
     "M14": {
       "name": "對話結論 AUTO integrate 5-layer",
       "dims": [],
-      "note": "governance pipeline;由 ensure-canonical / codify-principle skill cover"
+      "note": "governance pipeline;由 ensure-canonical skill cover"
     },
     "M15": {
       "name": "Product UI flow visual-audit coverable",
@@ -243,7 +243,7 @@
     },
     "isStructural": {
       "dims": [],
-      "note": "考慮加 dim 50 structural-element scan"
+      "note": "考慮加一維(編號待定)structural-element scan"
     },
     "isInputLike": {
       "dims": [
@@ -300,10 +300,6 @@
         30
       ],
       "note": "1 hook 3 invariant"
-    },
-    "codex_collab_5step": {
-      "dims": [],
-      "note": "governance/runtime only,not visible audit"
     },
     "datatable_invariants": {
       "dims": [
@@ -394,7 +390,7 @@
     },
     "wrapper_primitive_schema_drift": {
       "dims": [],
-      "note": "考慮加 dim 52 wrapper-extends scan"
+      "note": "考慮加一維(編號待定)wrapper-extends scan"
     },
     "audit_post_report_validator": {
       "dims": [],
@@ -452,10 +448,6 @@
     "bash_command_shape": {
       "dims": [],
       "note": "2026-11-26 entry add per audit-preflight gap(F3 讓副本寫檔照常跑 hook 後才浮出:PostToolUse post_edit_dispatcher 改任何 spec.md 都被擋):PreToolUse Bash 的 deny 語意比對 + emulate sh 提示;runtime 指令紀律,governance-only,不是元件 audit 面"
-    },
-    "codex_brief_invariants": {
-      "dims": [],
-      "note": "2026-07-03 entry add per audit-preflight gap:codex-collab runtime 紀律(brief 三 invariant);governance-only,solo mode 不涉"
     },
     "consumer_app_invariants": {
       "dims": [

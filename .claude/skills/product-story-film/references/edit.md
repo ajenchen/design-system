@@ -7,7 +7,7 @@
 
 這個特性有兩個好處：
 - **golden test**：改引擎的程式之後，同一格算出來的圖必須完全相同，可以拿來證明重構沒有改變畫面。
-- **regress**：修改影片之後，可以證明沒被要求改的地方，連一個像素都沒有變。
+- **regress**：修改影片之後，可以證明沒被要求改的地方沒有變：定格把每 60×60 px 一格的平均差超過 2 級當成有變，影片比每一格的縮圖特徵。逐像素的比對在 golden test。
 
 ## 專案資料夾（`scripts/init_project.sh` 會建好）
 
@@ -80,7 +80,7 @@
 
 不另發明鏡頭種類：新的片用既有的種類組合；真的缺一種，在那支片實跑時補，並用 golden test 證明範例故事的畫面不變。
 
-**畫面尺寸**：`output: { w, h, fps }` 由故事決定（例：16:9 的 1920×1080、9:16 的 1080×1920）。所有鏡頭的座標都以輸出的像素計算；取景的縮放依 `capture`（擷取時的視窗，CSS px）換算。字卡、開場大字、回顧在直式畫面會改成上下排列。工具會把頁面調成故事的尺寸（`scripts/engine_ready.cjs`），定格和算圖的每一張就是一格輸出。
+**畫面尺寸**：`output: { w, h, fps }` 由故事決定（例：16:9 的 1920×1080、9:16 的 1080×1920）。`fps` 只支援 60（擷取、定格、算圖、混音和驗收都以每秒 60 格計），寫別的值引擎不會開機，並指出是哪個故事。所有鏡頭的座標都以輸出的像素計算；取景的縮放依 `capture`（擷取時的視窗，CSS px）換算。字卡、開場大字、回顧在直式畫面會改成上下排列。工具會把頁面調成故事的尺寸（`scripts/engine_ready.cjs`），定格和算圖的每一張就是一格輸出。
 
 ### `take` 的欄位
 
@@ -158,7 +158,7 @@ live animation 規則的門檻（1.4 倍、3 格、6 格、30 ± 4 格）還沒�
   - AI 0.12 秒：跳過一格（這時還沒有轉圈圖示）。
   - （pbf-v8 時還有 AI 4.15 秒：t=4.01–4.31 之間跳過 408、417 兩格。camlint 抓到之後，「最佳實務」查出轉圈標誌其實轉到原始格 459，所以在 pbf-v9 修正：加了一個只帶 `src` 的關鍵影格，並設定 `scrollFx.chrome`。這個舊版本存成 `known-bad.json` 的 `AI_V8_NO_CHROME`，camlint 會報出「0.18 倍」和跳格）
   - （pbf-v7 時還有 Task 2.85–3.65 秒、6.13–6.37 秒「插值途中被推出邊界」。camlint 抓到後，「最佳實務」在 pbf-v8 修正：縮到全景 1.0 倍的地方讓鏡頭停 0.08 秒，靠邊的目標往內移 3–5px。現在推擠是 0。這條保留在 `known-bad.json` 的 `TASK_BEFORE_V8`）
-- 已知有問題的鏡頭（`test/known-bad.json`）全部都會被擋下，包括：
+- 已知有問題的鏡頭（`test/known-bad.json`）每一支都會被報出來：7 支是 error（擋下），`AI_V25_SPED_UP` 和 `AI_V8_NO_CHROME` 只是警告。哪一支該報什麼，由 `packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_camlint_live.mjs` 逐支驗。例如：
   - `AI_BEFORE_24`：卡頓加上殘影。
   - `AI_V25_SPED_UP`：思考時快轉 5.5 倍，以警告的形式出現。
   - `SCROLLFX_THEN_STOP`：捲動結束，停了 7 格，鏡頭才接著動。
@@ -194,41 +194,14 @@ live animation 規則的門檻（1.4 倍、3 格、6 格、30 ± 4 格）還沒�
 
 **為什麼用 TypeScript 模組，不用 JSON**：每支世界級的片都會有一兩個量身打造的畫面，例如範例故事的「被淹沒」。那種畫面放在 `src/story/custom/`，故事檔用 `custom` 鏡頭指名它、把它要的資料放在 `data`；TypeScript 還有型別檢查。
 
-故事檔的欄位與型別以 `src/core/story.ts` 為準，範例見 `src/story/example.story.ts`。下面是 2026-11 寫下的**原始構想**，保留作為設計紀錄；實作時的差異：鏡頭用資料物件（`{ kind: 'take', … }`）不用函式、`vo` 是 `{ id, at }`、`sound.music.sections` 的寫法見 sound.md、`bury` 成了 `custom` 鏡頭。
+故事檔的欄位與型別以 `src/core/story.ts` 為準，範例見 `src/story/example.story.ts`（16:9）和 `example-vertical.story.ts`（9:16）。聲音怎麼編排見 sound.md。
 
-```ts
-// video/src/story/<name>.story.ts  —— 換故事只換這個檔案（加上 cap/takes 和 narration.json）
-import { defineStory, take, title, montage, sink, recap, logo, rect } from '../core'
-import { Bury } from './custom/Bury'                  // 這支片專屬的畫面，可以有，但要少
-
-export default defineStory({
-  brand: { name: 'Acme', logo: '/brand/logo.svg', tagline: 'Nothing slips.', accent: '#2563eb' },
-  style: 'example',                                   // src/style/example.ts：這支片選定的風格（引擎沒有預設）
-  output: { w: 1920, h: 1080, fps: 60 },
-  chapters: { chat: { label: 'Chat', icon: 'MessageCircle' }, ai: { label: 'AI agent', icon: 'Sparkles' } /* … */ },
-  shots: [
-    title({ dur: 2.0, lines: ['上線倒數', '21 天'], vo: [['H1', 0.2]] }),
-    montage({ dur: 3.4, cutouts: ['b_dm', 'b_mention', 'b_approvals', 'b_forward'], hero: 'b_all', vo: [['H2', 0.15]] }),
-    take({ name: 'Talk', take: 'story_chat2', mood: 'tension', dur: 9.3,
-      card: { text: 'Talk', chapter: 'chat', hold: 1.4, unfold: 0.8, hero: rect('story_chat2', 'BANNER') },
-      keys: [/* 同目前的寫法 */], emphs: [/* … */], cursor: [{ from: 0.02, to: 0.75 }], vo: [['S1', 1.6], ['S2', 7.7]] }),
-    Bury({ dur: 6.4, take: 'story_chat2', src: 378, vo: [['P1', 0.9], ['P2', 3.3]] }),
-    /* … */
-    recap({ dur: 5.2, tiles: ['Talk', 'AI', 'Task', 'Time'], connector: 'chain', vo: [['E1', 0.3]] }),
-    logo({ dur: 5.0, vo: [['E2', 0.35]] }),
-  ],
-  sound: {
-    sfx: { send: 'pop', ask: 'whoosh-up', answered: 'chime', dueSet: 'tick' },        // mark → 音效
-    music: { key: 'D', sections: [{ at: 'start', mood: 'tension' }, { at: 'cue:reveal', mood: 'bright' }, { at: 'cue:recap', mood: 'swell' }] },
-  },
-})
-```
-
-- `rect(take, name)` 從 `meta.rects` 讀取，重拍之後會自動更新，不必再手動量。
 - 旁白的文字只放在 `narration.json`：TTS、字幕和混音都讀它。故事檔只引用 id 和時間點。
 - 引擎用 `@qijenchen/design-system` 只是為了 tokens 的 CSS。`package.json` 不寫它的版本：`init_project.sh` 裝產品 repo 鎖的那一版，字和顏色才跟擷取的畫面一致，也不會每次發版就過期。在設計系統自己的 repo 裡（鎖檔記的是 workspace 連結），改裝本地打包的那一份（`video/vendor/`），開發中還沒發布的版本也裝得起來。產品不用這套設計系統時，`init_project.sh` 不裝它、印出提醒；把 `src/styles.css` 的 tokens import 換成那個產品自己的 tokens 和字型。
 
-## 遷移步驟（每一步都要通過 golden test）
+## 改引擎：golden test
+
+改 `assets/engine/` 之後都要跑，證明範例故事的畫面、cue 和聲音沒有被改到：
 
 ```
 bash scripts/tests/golden_prepare.sh <舊引擎資料夾> <新引擎資料夾> <out>   # 兩個工作夾，同一份合成的 take
@@ -238,10 +211,9 @@ bash scripts/tests/golden_engine.sh <out>/old <out>/new             # 定格、c
 
 舊引擎資料夾可以從 git 取：`git archive <改之前的 commit> -- <skill>/assets/engine | tar -x -C <dir>`。在設計系統 repo 裡可以一行做完，不另裝套件：`bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/golden_check.sh <空資料夾> [改之前的 commit]`（在 repo 根目錄跑，要先 `npm ci`；預設基準是引擎和故事分開之前的 f7f55380a）。它讓兩邊都用 repo 根的 node_modules（`golden_prepare.sh` 的 `GOLDEN_DEPS`；字型的 `@import` 兩邊一樣拿掉），比完再跑一次對照組：引擎整個畫面移 1px，必須被判成定格不同。兩邊用的是同一套相依（repo 的 React 18、沒有 `@fontsource`），所以它證明的是「引擎的修改沒改到畫面」，不是片子用引擎自己的鎖檔時的長相；設計系統 repo 的 CI 每個 PR 都跑。刻意改畫面的引擎修改，用 `GOLDEN_ACCEPT=<檔>` 列出允許變的定格和理由（一行一張：`<定格檔名> <理由>`），其他定格仍要完全相同。不開瀏覽器的部分（總格數、cue 清單、camlint 報告、原地淡入淡出清單）由 `node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs <空資料夾>`（在 repo 根目錄跑）對照 `assets/engine/test/example-story.golden.json`，設計系統 repo 的 CI 每個 PR 都跑。
 
-1. **已完成**：把鏡頭數學抽到 `core/camera.ts`，加上 camlint、`BRAND`、`STYLE`。每收到一版「最佳實務」的更新，都重新做 golden test；最近一次是在 pbf-v9 上，結果完全相同：27 張定格（包含思考段、scrollFx 和 chrome）、112 個 cue、3676 格。
-2. **已完成（2026-12-04）**：故事、鏡頭清單、矩形、`TAKES`、`CUTOUTS`、回顧的影格搬進 `story/example.story.ts`；開場大字、湧入、回顧、片尾寫死的內容改成故事給的參數；「被淹沒」搬到 `story/custom/bury.tsx`。驗證：範例故事 3676 格逐格比對（不開瀏覽器，React 伺服器端算出的畫面結構加上每一個 canvas 繪圖指令）跟分開之前完全相同；對照組：回顧的一格移 1px，312 格被抓到不同。真瀏覽器的逐像素 golden test 由設計系統 repo 的 CI 每個 PR 跑（`golden_check.sh`，基準是分開之前的引擎）；要在別的地方跑，用上面的指令。
-3. **已完成（2026-12-04）**：`cutCues` 只看故事（`core/cues.ts`）；被排除的 mark、打字的範圍都寫在故事的 `cues`。各個 mark 配什麼音效交給 `sound.sfx`，配樂讀 `sound.music`（sound.md）。驗證：範例故事的總格數、112 個 cue、camlint 報告、4 個原地淡入淡出，跟分開之前逐字相同；配樂與音效重算，WAV 跟分開之前逐位元組相同。
-4. 用一個新情境（另一種類型的產品），只做到風格定格和素材審查表為止，確認換故事只需要動 story 檔、風格檔、take 腳本和旁白稿（2026-12 起風格檔也管字型、字卡、轉場和動態，幾個風格方向不必改引擎就能在這些地方不同）。還沒做：等第一支用這個引擎的新片實跑（workspace 的 某產品 片，設計系統發版後讀回）。
+- 聲音：改 `scripts/audio.py`、`audio_cut2.py`、`score.py` 時，用同一份 cue 清單和 `sound.json` 前後各算一次，WAV 要逐位元組相同（刻意改聲音時除外）。
+- 深色介面：`golden_check.sh` 最後用反相的範例 take 跑 `dark_scroll.sh`，捲動中段不能比前後更亮（底色取自捲動區自己的顏色，不是白色）。
+- 還沒做：用另一種類型的產品從頭實跑一支片，確認換故事只需要動故事檔、風格檔、take 腳本和旁白稿。
 
 ## 效能與穩定
 

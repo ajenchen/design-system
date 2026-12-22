@@ -1,6 +1,6 @@
 ---
 name: delivery-handoff
-description: Generate stakeholder-ready handoff documentation when a product / feature is confirmed final. Produces Storybook handoff page + UI flow diagram + component usage inventory + token consumption report + a11y checklist + per-screen spec — a Figma-like inspectable delivery package. Invoke via /delivery-handoff when user says「要交付」「handoff」「交付文件」「給 X 團隊的文件」「產品確認要上線了」. **只在產品確認 final 後才 invoke**,非 prototype 階段。
+description: Generate stakeholder-ready handoff documentation when a product / feature is confirmed final. Produces Storybook handoff page + UI flow diagram + component usage inventory + token consumption report + a11y checklist + per-screen spec. Invoke via /delivery-handoff when user says「要交付」「handoff」「交付文件」「給 X 團隊的文件」「產品確認要上線了」. **只在產品確認 final 後才 invoke**,非 prototype 階段。
 ---
 
 <!-- _generated: canonical provider skill projection; source: skills/delivery-handoff/SKILL.md; provider: codex; do not edit this adapter view. -->
@@ -90,7 +90,7 @@ scan 目標 feature 的 code,自動 inventory:
    | --error | 3 hits | ... |
    ```
 
-3. **Layout primitives 消費**: Empty / item-layout / overlay-surface / ScrollArea / AspectRatio 各幾次。
+3. **Layout primitives 消費**: Empty / item-anatomy / overlay-surface / ScrollArea / AspectRatio 各幾次。
 
 4. **A11y checklist**(先掃再人工 review):
    - aria-label 齊全

@@ -8,6 +8,56 @@ governance_hook_integrity_fail() {
   exit 70
 }
 
+# governance-context-or-block 的 hook 共用收尾:呼叫端先把 stdout / stderr 都收進 $_HOOK_OUTPUT_CAPTURE(原輸出留在 fd 3 / 4)、
+# 設好 $_HOOK_CONTEXT_EVENT,再 trap "governance_hook_finalize_context '<訊息用的名稱>' [warning|context]" EXIT。
+#   exit 0 = 有輸出就包成 context;2 = 只送 stderr(夾帶 GOVERNANCE_INTEGRITY 時改 70);70 與其他值 = 量具失效。
+governance_hook_finalize_context() {
+  _hook_rc=$?
+  local label="$1" envelope="${2:-warning}"
+  trap - EXIT
+  exec 1>&3 2>&4
+  _hook_output=$(cat "$_HOOK_OUTPUT_CAPTURE" 2>/dev/null || true)
+  rm -f "$_HOOK_OUTPUT_CAPTURE" 2>/dev/null || true
+
+  case "$_hook_rc" in
+    0)
+      [ -z "$_hook_output" ] && exit 0
+      if ! jq -cn \
+        --arg event "$_HOOK_CONTEXT_EVENT" \
+        --arg message "$_hook_output" \
+        '{governanceContext:{hookEventName:$event,message:$message}}'; then
+        printf 'GOVERNANCE_INTEGRITY: %s %s envelope encoding failed\n' "$label" "$envelope" >&2
+        exit 70
+      fi
+      exit 0
+      ;;
+    2)
+      if grep -q 'GOVERNANCE_INTEGRITY:' <<<"$_hook_output"; then
+        printf '%s\n' "$_hook_output" >&2
+        exit 70
+      elif [ -n "$_hook_output" ]; then
+        printf '%s\n' "$_hook_output" >&2
+      else
+        printf '%s hook blocked without diagnostic\n' "$label" >&2
+      fi
+      exit 2
+      ;;
+    70)
+      if [ -n "$_hook_output" ]; then
+        printf '%s\n' "$_hook_output" >&2
+      else
+        printf 'GOVERNANCE_INTEGRITY: %s failed without diagnostic\n' "$label" >&2
+      fi
+      exit 70
+      ;;
+    *)
+      printf 'GOVERNANCE_INTEGRITY: %s undefined exit code %s\n' "$label" "$_hook_rc" >&2
+      [ -n "$_hook_output" ] && printf '%s\n' "$_hook_output" >&2
+      exit 70
+      ;;
+  esac
+}
+
 governance_hook_require_commands() {
   local command_name
   for command_name in "$@"; do

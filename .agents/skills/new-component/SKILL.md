@@ -1,11 +1,11 @@
 ---
 name: new-component
-description: Create-phase workflow for building a new design-system component from scratch. Walks through 6 phases (近親 spec → Family 判定 → 7-dim spec → tsx → Storybook → self quality-gate) with checkpoints, ensuring world-class discipline is applied *while building*, not discovered in review. Complements /component-quality-gate (review-phase gate). Invoke when user says「我要做新元件 X」「新增 X 元件」「create new X component」or is about to `mkdir packages/design-system/src/components/Xyz`.
+description: Create-phase workflow for building a new design-system component from scratch. Walks through 6 phases (近親 spec → Family 判定 → 7-dim spec → tsx → Storybook → self quality-gate) with checkpoints; /component-quality-gate is its review-phase gate. Invoke when user says「我要做新元件 X」「新增 X 元件」「create new X component」or is about to `mkdir packages/design-system/src/components/Xyz`.
 ---
 
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/new-component/SKILL.md; provider: codex; do not edit this adapter view. -->
 
-<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=13; assumptionFingerprint=sha256:7bfdbfda8e41087c243da76403a55d4e8da1db234205297bec94e49f9caa9eed; evidence=packages/governance/canonical/providers.json#codex -->
+<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=9; assumptionFingerprint=sha256:9123cba04b9262f3c9be94a876689d29eb7547781d5e689bbfb3b8bc3804618d; evidence=packages/governance/canonical/providers.json#codex -->
 
 ## Provider binding contract
 
@@ -21,7 +21,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 `/component-quality-gate` 是 **review-phase** gate(元件做完後驗 35 項),但建 **create-phase** 沒 workflow guide → AI 每次從 AGENTS.md + canonical rules 零散規則自己湊,容易漏規則、誤套 pattern。
 
-本 skill 填 create-phase 空缺:6 phase 帶著 AI 一步一步建元件,對齊 AGENTS.md + canonical rules 所有規則(Layout Family / Props 命名 / Spec 7 維度 / Stories 真實業務場景 / visual audit),最後自動 chain `/component-quality-gate` 做 exit check。
+本 skill 填 create-phase 空缺:6 phase 帶著 AI 一步一步建元件,對齊 AGENTS.md + canonical rules 所有規則(Layout Family / Props 命名 / Spec 各段 / Stories 真實業務場景 / visual audit),最後自動 chain `/component-quality-gate` 做 exit check。
 
 **跟 /component-quality-gate 互補**:create(本 skill)在元件沒寫前先指引;quality-gate 在元件寫完後驗收。兩者不重疊。
 
@@ -57,7 +57,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
    - API surface(props 命名 / 型別)
    - 禁止事項(往往透露 gotcha)
    - SSOT anchor(往哪指)
-3. **查世界級對照**:Polaris / Material / Atlassian / Ant / Apple HIG 有沒對應元件?**至少 2 個** DS 的做法,記 3 行筆記(naming / API / 視覺模式)。
+3. **查世界級對照**:Polaris / Material / Atlassian / Ant / Apple HIG 有沒對應元件?**至少 3 家** DS 的做法(少於 3 家就繼續查一手來源),記 3 行筆記(naming / API / 視覺模式)。
 4. **查 baseline 狀況**:`ls packages/design-system/src/components/` 確認名字衝突;`grep` AGENTS.md「失敗記憶索引」看有沒同類別的歷史 bug。
 5. **產出「primitive 覆蓋對照表」artifact**(2026-07-07 治理進化方向 3 洞 c,強制產物非心算):逐 anatomy 段列「這段 × 消費哪個既有 primitive」——row → item-anatomy、浮層 → overlay-surface、chrome 標題列 → ChromeHeader、橫向溢出 → horizontal-overflow、輸入 chrome → field-wrapper、pill → Button「Pill Layout」。**每段必有著落;對不上的段才准自建,且必附「自建 + 理由」**(進 spec 定位段)。寫 tsx 時此表轉錄為檔頭「── 消費的 SSOT ──」段(hook `check_ssot_header_declaration.sh` P0 驗新檔必有)。
 
@@ -66,7 +66,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 記錄:
 - 元件名稱(按 AGENTS.md `# 命名與語言一致性` 三重 test)
 - 近親元件清單 + 跟本元件的異同一句話
-- 世界級對照 2 個(Ant Design 叫 X / Material 叫 Y)
+- 世界級對照 ≥ 3 家(Ant Design 叫 X / Material 叫 Y / Polaris 叫 Z)
 - **primitive 覆蓋對照表**(Phase 1 step 5 artifact;自建段落 + 理由醒目標出)
 
 若名稱、scope 或 public component semantics 仍有多個可行選擇，且會導向不同產品／
@@ -91,9 +91,9 @@ requirement、近親 SSOT 與 benchmark 已唯一決定 positioning，直接記�
 - 若 Family 3 → follow Button Pill Layout canonical
 - 若 Family 4 → follow field-controls.spec.md
 
-### Phase 3 — 寫 spec.md 7 維度(先 spec 後 code,spec 是 judgment home)
+### Phase 3 — 寫 spec.md(先 spec 後 code,spec 是 judgment home)
 
-對齊 `packages/design-system/ds-canonical/rules/spec-rules.md`。7 維度缺一不可(除非元件本質無該面向,寫「本元件無 X 狀態」):
+對齊 `packages/design-system/ds-canonical/rules/spec-rules.md`。下面 7 段加上該檔的對照清單,缺一不可(除非元件本質無該面向,寫「本元件無 X 狀態」):
 
 1. **定位**(positioning + 實作基礎 + Layout Family + 世界級對照)
 2. **何時用**。用真實任務說明適用條件，條件相同的情境合併。
@@ -102,6 +102,28 @@ requirement、近親 SSOT 與 benchmark 已唯一決定 positioning，直接記�
 5. **相關 / SSOT pointer**(近親元件互相 link,ownership 明確)
 6. **空值呈現 / 驗證時機**(Field 家族必寫 / 非 Field 可簡答)
 7. **Loading / 無障礙**(async 場景的 state / a11y 預設)
+
+**spec 檔頭(YAML frontmatter,放在 H1 之前)**:與 Phase 4 的 `*Meta` 成對,名稱必須一一對上;每一格都寫真實依據,不留 TODO。
+
+```yaml
+---
+component: Xyz
+family: 3                      # 1–4,或 composite(同「定位」段的 Layout Family)
+variants:
+  primary:
+    when: "什麼情境用它"
+    world-class: ["Ant …", "Material …", "Polaris …"]
+sizes:
+  md: { when: "什麼情境用它" }
+traits: [hasVariants, hasSizes]  # 可用的值見 `story-writing/references/category-templates.md`
+禁止事項:                        # 可省;寫了就三格都要有
+  - rule: "…"
+    reason: "…"
+    反例: "…"
+---
+```
+
+沒有變體或尺寸就寫 `variants: {}` / `sizes: {}`;宣告了 `hasVariants` / `hasSizes` 就不能是空的。
 
 **Positioning receipt / conditional P2H checkpoint**:spec 寫完先以近親 SSOT、benchmark
 與 user 已明示 requirement 驗證 positioning。若答案唯一或 user 已 exact 指定，記錄 receipt
@@ -118,10 +140,16 @@ requirement、近親 SSOT 與 benchmark 已唯一決定 positioning，直接記�
    - 行為 → `onDismiss` / `onClose` / `onClear` / `onRemove`(語意分層,見 `packages/design-system/ds-canonical/references/props-naming.md`)
    - Slot icon → `startIcon` / `endIcon`(type `LucideIcon`)
    - Slot media → `avatar`(type `ReactNode`)
-4. **Token 消費**:Padding / icon size / hover bg / shadow 全走 token(見 `packages/design-system/ds-canonical/rules/ui-development.md` 三層分層)
+4. **Token 消費**:Padding / icon size / hover bg / shadow 全走 token(見 `packages/design-system/ds-canonical/rules/ui-development.md` 三層分層;圖示尺寸照 `packages/design-system/ds-canonical/references/ui-dev-rules.md`「Icon size 來源分層規則」)
 5. **禁止 shadcn compat alias**(`bg-popover` / `text-muted-foreground` 等)—— 用 direct token
 6. **Field 家族元件**:default `size="md"` 對齊 field-height family(見 `tokens/uiSize/uiSize.spec.md`)
 7. **cva defaultVariants 異動**:改之後必 grep 元件所有檔案同步三方(spec / docblock / anatomy story)
+8. **元件中繼資料**:tsx 結尾 `export const <name>Meta = { … } as const`(近例 `Tag/tag.tsx` 的 `tagMeta`),欄位 `component` / `family` / `variants` / `sizes` / `defaultVariant` / `defaultSize` / `states` / `tokens`(`bg` / `fg` / `ring`)。從 cva 與實際用到的 token 抄,不憑空填。
+   - `variants` 與 `sizes` 的名稱必須與 spec 檔頭一一對上。
+   - 值只能是純字面值,或同檔單行的大寫字面常數(例:`TAG_HEIGHT_PX.sm`);引用別的檔會讀不懂。
+   - 資料夾名與檔名不同(例:`Menu/menu-item`)時,寫在與 spec 同名的那支 tsx。
+   - 自驗 `node scripts/gates/static/compile-stories.mjs <Name> --check`;PR CI 對全部元件跑同一支,缺中繼資料或讀不懂都會紅。
+9. **型別證明**:`npm run build:lib` 過(根目錄 `tsc --noEmit` 一個檔都不檢查、`tsc -b` 不檢查 DS 原始碼,都不算)
 
 ### Phase 5 — 建立 Storybook 文件
 
@@ -136,8 +164,18 @@ requirement、近親 SSOT 與 benchmark 已唯一決定 positioning，直接記�
 **如何 chain**:
 1. Invoke `/component-quality-gate` skill,以本元件為 scope
 2. 35 項全綠 + visual 過關才算 create-phase 完成
-3. 若 quality-gate 發現問題 → 回 Phase 3 / 4 / 5 對應階段修,再跑 quality-gate
+3. 若 quality-gate 發現問題 → 照下表回對應階段修,再跑 quality-gate
 4. 通過 → 回報 user「元件 {Name} 建立完成,已過 create + review 雙 gate」
+
+| quality-gate 的發現 | 回哪個 phase |
+|---|---|
+| 名字跟既有元件撞語義 | Phase 1(改名後重過 Checkpoint 1) |
+| Layout Family 判錯 / 不消費 MenuItem | Phase 2 |
+| spec 漏段 / 定位不明 | Phase 3 |
+| cva 結構錯 / 硬色 / token 漏 / 中繼資料對不上 | Phase 4 |
+| 範例用 Option A/B/C 或虛構情境 | Phase 5 |
+| 視覺稽核對比不過 | Phase 4(改 token),重跑 Phase 6 |
+| 視覺稽核幾何不過(等高 / 對稱內距 / 間距) | Phase 4(改 tsx,或寫明斷言的理由),重跑 Phase 6 |
 
 ## Non-goals
 
@@ -146,10 +184,6 @@ requirement、近親 SSOT 與 benchmark 已唯一決定 positioning，直接記�
   已唯一決定的 positioning 必自主落地，不得重問。
 - 不跳過 spec(`packages/design-system/ds-canonical/rules/spec-rules.md`:先 spec 後 code,spec 是 judgment home)
 - 不省略 quality-gate(Phase 6 chain mandatory,merge 前必過)
-
-## References
-
-- `references/new-component-checklist.md` — 完整 6 phase checklist + 各項 AGENTS.md pointer
 
 ## 相關 skill
 

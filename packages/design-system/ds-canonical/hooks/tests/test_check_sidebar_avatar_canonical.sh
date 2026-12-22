@@ -424,9 +424,22 @@ expect_silent "R3-12. 上一行附理由的 @row-avatar-ok → 放行"
 run_hook "$APP_FILE" $'{/* @row-avatar-ok: */}\n<DropdownMenuItem>\n  <Avatar size={32} alt="Acme" />\n</DropdownMenuItem>'
 expect_block "R3-13. 空理由的 @row-avatar-ok → 照擋" "$R3_NEEDLE"
 run_hook "$APP_FILE" $'<DropdownMenuItem>\n  <Avatar size={20} alt="Alan" />\n</DropdownMenuItem>' "content" "Write" "PreToolUse" "GOVERNANCE_BYPASS_ROW_RAW_AVATAR=1"
-expect_silent "R3-14. GOVERNANCE_BYPASS_ROW_RAW_AVATAR=1 → 放行(audit-logged)"
-run_hook "$USER_FOOTER" "$DRIFT_AVATAR" "content" "Write" "PreToolUse" "GOVERNANCE_BYPASS_ROW_RAW_AVATAR=1"
-expect_block "R3-15. r3 的 bypass 不放行 r2" "$R2_NEEDLE"
+expect_block "R3-14. r3 沒有整條略過的環境變數,設了也照擋;例外只走 @row-avatar-ok" "$R3_NEEDLE" "GOVERNANCE_BYPASS_ROW_RAW_AVATAR"
+
+# 字串裡的 /* 不是註解開頭(遮罩用 lib/_comment_mask.sh):accept="image/*" 後面的程式照判,配只差那個字的對照
+STAR_TAIL=$'\nexport const x = 1 /* 說明 */'
+run_hook "$APP_FILE" $'<SidebarHeader>\n  <input accept="image/png" />\n  <ItemAvatar alt="A" />\n</SidebarHeader>'"$STAR_TAIL"
+expect_block "M-1. r1:accept=image/png → 擋(對照)" "$R1_NEEDLE"
+run_hook "$APP_FILE" $'<SidebarHeader>\n  <input accept="image/*" />\n  <ItemAvatar alt="A" />\n</SidebarHeader>'"$STAR_TAIL"
+expect_block "M-2. r1:accept=image/* → 照擋" "$R1_NEEDLE"
+run_hook "$APP_FILE" $'<input accept="image/*" />\n<DropdownMenuItem>\n  <Avatar size={20} alt="A" />\n</DropdownMenuItem>'"$STAR_TAIL"
+expect_block "M-3. r3:accept=image/* → 照擋" "$R3_NEEDLE"
+run_hook "$APP_FILE" $'<SidebarHeader>\n  <input accept="image/*" />\n  {/* 不要用 <ItemAvatar /> */}\n  <Avatar size={24} alt="A" />\n</SidebarHeader>'"$STAR_TAIL"
+expect_silent "M-4. 真的寫在註解裡的 <ItemAvatar> → 放行(另一面)"
+run_hook "$APP_FILE" $'<input accept="image/*" />\n{/* @row-avatar-ok: 品牌規定\n    這一列用方形頭像 */}\n<DropdownMenuItem>\n  <Avatar size={32} alt="A" />\n</DropdownMenuItem>'
+expect_silent "M-5. 跨行的 @row-avatar-ok 註解緊接在列上方 → 放行"
+run_hook "$APP_FILE" $'const u = 1 // 只收 image/*\n<SidebarHeader>\n  <ItemAvatar alt="A" />\n</SidebarHeader>'"$STAR_TAIL"
+expect_block "M-6. 行尾 // 註解裡的 /* 不會吃掉後面的程式 → 照擋" "$R1_NEEDLE"
 # 同一份來源，三條同時命中，按原順序逐一回報。只啟動一次判讀，不得因第一條違規就停。
 TRIPLE_DRIFT="$BOTH_DRIFT"$'\n'"$R3_ASCHILD_RAW"
 TRACE_BIN="$TMP_DIR/trace-bin"
