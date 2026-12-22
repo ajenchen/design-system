@@ -231,6 +231,25 @@ else
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - A.2.7"
 fi
 
+# 該擋:標記寫在說明文字或字串裡不算(BL-289;A.2 自己重讀一次原始輸入,那一份也要過濾)
+run_hook "/r/packages/design-system/src/components/Filter/filter.tsx" '
+function F() { return (
+  <FieldControlGroup>
+    <div title="寫 @fcg-wrapper-allow: 理由 就放行"><FilterValuePicker /></div>
+  </FieldControlGroup>
+)}
+'
+expect_exit "A.2.7b 標記寫在同一行的字串裡 → 照擋" 2 "$A2"
+run_hook "/r/packages/design-system/src/components/Filter/filter.tsx" '
+function F() { return (
+  <FieldControlGroup>
+    {/* 這裡不能標 @fcg-wrapper-allow: 理由 */}
+    <div className="flex-1 min-w-0"><FilterValuePicker /></div>
+  </FieldControlGroup>
+)}
+'
+expect_exit "A.2.7c 上一行註解的說明文字提到標記 → 照擋" 2 "$A2"
+
 # 該擋:標記沒有理由
 run_hook "/r/packages/design-system/src/components/Filter/filter.tsx" '
 function F() { return (

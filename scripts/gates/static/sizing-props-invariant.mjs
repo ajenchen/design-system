@@ -59,6 +59,7 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { compatPolicyFor, readCompatPolicy, POLICY_DOC } from '../../lib/compat-policy.mjs'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = process.cwd()
 
@@ -301,7 +302,7 @@ export function widthContainerHits(path, text) {
   const tagOf = (el) => opening(el).tagName.getText(sf)
   const isEl = (n) => ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)
   const escapeAt = (i) => {
-    const at = i >= 0 ? (lines[i] ?? '').indexOf(R7_ESCAPE) : -1
+    const at = i >= 0 ? realMarkers(lines[i] ?? '').indexOf(R7_ESCAPE) : -1
     return at < 0 ? null : (lines[i].slice(at + R7_ESCAPE.length).replace(/\*\/\}?\s*$/, '').trim())
   }
   const hits = []
@@ -349,7 +350,7 @@ export function widthContainerHits(path, text) {
   }
   visit(sf)
   lines.forEach((line, i) => {
-    if (line.includes(R7_ESCAPE) && !usedEscapes.has(i)) {
+    if (realMarkers(line).includes(R7_ESCAPE) && !usedEscapes.has(i)) {
       hits.push({ rule: 'R7', path, line: i + 1, found: `${R7_ESCAPE}(這一行與下一行沒有表單寬度的寫法)`, fix: '例外過期:拿掉這行註解(沒有作用的豁免就是沒人看的洞)' })
     }
   })

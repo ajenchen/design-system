@@ -21,6 +21,7 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 
@@ -50,7 +51,7 @@ for (const rel of GUARDED) {
   scanned++
   src.split('\n').forEach((line, i) => {
     // 跳過註解行裡單純提到 "primary" 作命名說明(非 token 使用)+ 有逃生註解的行
-    if (ESCAPE.test(line)) return
+    if (ESCAPE.test(realMarkers(line))) return
     // 跳過 JSX variant="primary"(Button 互動入口合法) — 該形式不含 bg-/text-/var(--primary)
     if (PRIMARY_TOKEN.test(line)) {
       // 排除純命名 rationale 註解(如「`primary` 會撞 Button」)— 這類不含 token 形式,上面 regex 也不會中

@@ -127,7 +127,7 @@ if [ "${1:-}" = "--check-tree" ]; then
     amount="${measured%%$'\t'*}"
     checked=$((checked + 1))
     [ "$amount" -gt "$transition" ] || continue
-    if awk '/^## / { body = 1 } !body && /@size-budget-allow:[ \t]*[^ \t>*-]/ { found = 1 } END { exit(found ? 0 : 1) }' <<<"$(governance_real_markers "$(cat "$rel")")"; then
+    if governance_spec_head_allows "$(cat "$rel")" size-budget-allow; then
       printf 'ⓘ %s:%s %s,超過過渡上限 %s,檔頭有 @size-budget-allow(照理由放行)\n' "$rel" "$amount" "$unit" "$transition"
       continue
     fi
@@ -281,11 +281,7 @@ AUTO_NOTE=""
 
 # 檔案層級豁免:寫完的檔在檔頭(第一個 `## ` 標題之前)有 `@size-budget-allow: <reason>`
 EXEMPT=0
-if [ "$CAN_BLOCK" = 1 ] && awk '
-    /^## / { body = 1 }
-    !body && /@size-budget-allow:[ \t]*[^ \t>*-]/ { found = 1 }
-    END { exit(found ? 0 : 1) }
-  ' <<<"$(governance_real_markers "$(cat "$AFTER_FILE")")"; then
+if [ "$CAN_BLOCK" = 1 ] && governance_spec_head_allows "$(cat "$AFTER_FILE")" size-budget-allow; then
   EXEMPT=1
 fi
 

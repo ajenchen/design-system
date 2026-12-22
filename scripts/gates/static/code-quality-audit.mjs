@@ -38,6 +38,7 @@ import { globSync } from 'node:fs'
 import { execFileSync, execSync } from 'node:child_process'
 import os from 'node:os'
 import { fileURLToPath } from 'node:url'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const args = process.argv.slice(2)
 if (args.includes('--selftest')) {
@@ -121,9 +122,9 @@ function checkAny(f) {
     const line = lines[i]
     // Skip comments at line start / line-allow marker present
     if (/^\s*\/\//.test(line) || /^\s*\*/.test(line)) continue
-    if (/any-allow/.test(line)) continue
+    if (/any-allow/.test(realMarkers(line))) continue
     // Look 1 line above for any-allow marker
-    if (i > 0 && /any-allow/.test(lines[i - 1])) continue
+    if (i > 0 && /any-allow/.test(realMarkers(lines[i - 1]))) continue
 
     // Patterns: `: any` or `as any` or `<any>` or `any[]` or `Record<string, any>`
     const matches = [
@@ -155,7 +156,7 @@ function checkFileSize(f) {
   const content = fs.readFileSync(f, 'utf-8')
   // Exemption marker:前 20 行有 `// code-quality-allow: file-size {rationale}` → skip
   const head = content.split('\n').slice(0, 20).join('\n')
-  if (/code-quality-allow:\s*file-size/i.test(head)) return
+  if (/code-quality-allow:\s*file-size/i.test(realMarkers(head))) return
   // `wc -l` 口徑(SKILL 表列 2):以換行結尾的檔,split 會多出最後一個空字串 —— 舊寫法把剛好 800 行的檔算成 801(量具差一)
   const lineCount = content.split('\n').length - (content.endsWith('\n') ? 1 : 0)
   const key = frozenKey(f)
@@ -195,7 +196,7 @@ function checkLongFunctions(f) {
     // (2026-05-18 widened from 3 → 20 per codex Phase B F6: Tabs marker:242 命中:247 distance 5+ /
     //  Chip marker:220 命中:225 distance 5+ — 原 3-line window 漏抓)
     const exemptWindow = lines.slice(Math.max(0, i - 20), i).join('\n')
-    if (/code-quality-allow:\s*long-function/i.test(exemptWindow)) continue
+    if (/code-quality-allow:\s*long-function/i.test(realMarkers(exemptWindow))) continue
     // Look for opening { on this line or within next 5 lines
     let openLine = -1
     for (let j = i; j < Math.min(lines.length, i + 5); j++) {
@@ -263,7 +264,7 @@ function checkDeadExports() {
       const lines = content.split('\n')
       let exempted = false
       for (let i = 0; i < lines.length; i++) {
-        if (/code-quality-allow:\s*dead-export/i.test(lines[i])) {
+        if (/code-quality-allow:\s*dead-export/i.test(realMarkers(lines[i]))) {
           for (let j = i; j < Math.min(lines.length, i + 4); j++) {
             if (new RegExp(`export[^\\n]*\\b${name}\\b`).test(lines[j])) {
               exempted = true
