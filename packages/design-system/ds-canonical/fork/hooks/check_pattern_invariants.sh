@@ -238,6 +238,38 @@ def close_paren(i, open_ch, close_ch):
     return len(src)
 
 
+def tag_close(i):
+    # 開頭標籤的 >:大括號裡的箭頭函式(=>)與引號裡的 > 不算
+    d, q = 0, ""
+    for k in range(i, len(src)):
+        c = src[k]
+        if q:
+            q = "" if c == q else q
+        elif c in "\"\x27`":
+            q = c
+        elif c == "{":
+            d += 1
+        elif c == "}":
+            d -= 1
+        elif c == ">" and d <= 0:
+            return k
+    return len(src)
+
+
+def array_open(a, i):
+    # 字串在陣列裡 → 回陣列開頭;陣列的條件寫在 [ 前面(cva variants 的 selected: { true: [...] })
+    d = 0
+    for k in range(i - 1, a - 1, -1):
+        c = src[k]
+        if c in ")]}":
+            d += 1
+        elif c in "([{":
+            if d == 0:
+                return k if c == "[" else i
+            d -= 1
+    return i
+
+
 regions = []
 for m in re.finditer(r"\bclassName\s*=\s*", src):
     j = m.end()
@@ -258,12 +290,14 @@ for a, b in regions:
         if not TOKEN.search(val):
             continue
         before = src[a:sm.start()].rstrip()
+        outer = src[a:array_open(a, sm.start())].rstrip()
         after = src[sm.end():b].lstrip()
+        if outer.endswith(("&&", "?", ":")):
+            continue
         if before.endswith(("&&", "?", ":", "||")) or after.startswith(":"):
             continue
         tag_start = src.rfind("<", 0, sm.start())
-        tag_end = src.find(">", sm.end())
-        if tag_start >= 0 and STATE_ATTR.search(src[tag_start:tag_end if tag_end >= 0 else len(src)]):
+        if tag_start >= 0 and STATE_ATTR.search(src[tag_start:tag_close(tag_start)]):
             continue
         hits.append("%d: %s" % (src.count("\n", 0, sm.start()) + 1, val.strip()[:80]))
 print("\n".join(sorted(set(hits), key=lambda h: int(h.split(":")[0]))))

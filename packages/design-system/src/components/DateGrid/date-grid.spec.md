@@ -440,5 +440,4 @@ DateGrid 本元件是**對 `react-day-picker` 的 `<DayPicker>` 元件薄包裝*
 - `calendar.spec.md`
 - `data-table.spec.md`
 - `date-picker.spec.md`
-- `filter-operators.spec.md`
 - `sidebar.spec.md`

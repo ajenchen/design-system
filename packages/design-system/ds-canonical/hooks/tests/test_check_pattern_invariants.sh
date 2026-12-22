@@ -571,6 +571,18 @@ run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
 export function RuleCard() { return <div className="bg-neutral-selected rounded-md">x</div> } // @token-state-allow: 示意選中色票
 '
 expect_exit "C.6.11 @token-state-allow: 理由 → silent" 0 ""
+run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
+const v = cva("flex", { variants: { selected: { true: ["bg-neutral-selected", "text-foreground"], false: "" } } })
+export const A = ({ on, toggle }) => <>
+  <button className="rounded bg-neutral-selected" onClick={() => toggle()} aria-pressed="true" />
+  <div className={cn("rounded", on && ["text-foreground", "bg-neutral-selected"])} />
+</>
+'
+expect_exit "C.6.14 variants / 條件式的陣列值、狀態屬性寫在箭頭函式後面 → silent" 0 ""
+run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
+export const A = () => <div className={cn(["rounded", "bg-neutral-selected"])} onClick={() => open()}><i aria-pressed="true" /></div>
+'
+expect_exit "C.6.15 沒有條件的陣列、狀態屬性在子元素上 → 照擋" 2 "選取色當一般底"
 # C.6 兩條規則共用豁免邊界。行尾只管當行,獨立註解只管緊接的下一行。
 C6_PATH=/x/proj/apps/web/src/RuleCard.tsx
 C6_BAD='const a = <div className="hover:bg-neutral-selected-active" />'
