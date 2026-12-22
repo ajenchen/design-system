@@ -906,6 +906,10 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
     status,
     selection: revision,
   } = React.useSyncExternalStore(session.subscribe, session.read)
+  // Filling an empty panel, the name and size answer the click and the rest
+  // follows in the next frame. Deferring only "is there a payload" keeps every
+  // later payload, such as a hover, down to a single render.
+  const filled = React.useDeferredValue(!!p)
   const { emit } = session
   const [view, setView] = React.useState('List')
   const theme = useTheme()
@@ -989,7 +993,7 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
             </div>
           </div>
         </section>
-      ) : (
+      ) : !filled ? null : (
         <>
           <Notes p={p} emit={emit} />
           {(mode === 'pin' || p.recorded || p.siblingDistance) && <Spacing p={p} />}

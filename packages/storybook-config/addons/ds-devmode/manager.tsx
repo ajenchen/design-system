@@ -27,10 +27,10 @@ addons.setConfig({
 })
 
 const ToolbarButton: React.FC<{ session: InspectionState }> = ({ session }) => {
-  const mode = React.useSyncExternalStore(session.subscribe, session.mode)
+  // Only on or off. Pinning an element must not draw the toolbar again.
+  const active = React.useSyncExternalStore(session.subscribe, () => session.mode() !== 'off')
   const { emit } = session
-  const next: DevmodeMode = mode === 'off' ? 'live' : 'off'
-  const active = mode !== 'off'
+  const next: DevmodeMode = active ? 'off' : 'live'
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.repeat || !event.altKey || event.code !== 'KeyI') return

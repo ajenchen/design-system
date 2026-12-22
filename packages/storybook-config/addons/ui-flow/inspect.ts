@@ -129,11 +129,13 @@ export function useCanvasMode(
   close: () => void,
 ) {
   const bus = addons.getChannel()
-  const [mode, set] = useState<Mode>(() => bus.last(toggle)?.[0] ?? 'off')
+  // Only on or off. Pinning an element must not draw the canvas again.
+  const [inspecting, set] = useState(() => (bus.last(toggle)?.[0] ?? 'off') !== 'off')
   useLayoutEffect(() => {
-    bus.on(toggle, set)
+    const change = (mode: Mode) => set(mode !== 'off')
+    bus.on(toggle, change)
     return () => {
-      bus.off(toggle, set)
+      bus.off(toggle, change)
     }
   }, [bus])
   const release = useRef<PointerEvent | null>(null)
@@ -157,7 +159,7 @@ export function useCanvasMode(
       if (e instanceof PointerEvent && e.type === 'pointerup' && e.isPrimary && e.button === 0)
         release.current = e
       const picking = e.type === 'click' && el.closest<HTMLElement>('.uf-open')
-      if (!picking && mode === 'off') return
+      if (!picking && !inspecting) return
       e.stopPropagation()
       // Leave native activation, modifier clicks and middle clicks intact.
       if (el.closest('a.uf-play[href], .uf-card a[href]')) return
@@ -192,7 +194,7 @@ export function useCanvasMode(
           deep: e.ctrlKey || e.metaKey || bus.last(event('pick-mode'))?.[0] === 'dom',
           nearest: !e.detail,
         }
-        if (mode === 'off') bus.emit(toggle, 'live')
+        if (!inspecting) bus.emit(toggle, 'live')
         open({ id, area, point, origin: picking, repeated: e.detail > 1 })
         return
       }
@@ -217,8 +219,8 @@ export function useCanvasMode(
     ])
       window.addEventListener(name, capture, options)
     return () => scope.abort()
-  }, [bus, mode, open, close, root])
-  return mode
+  }, [bus, inspecting, open, close, root])
+  return inspecting
 }
 
 export function connectFrame(
