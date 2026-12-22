@@ -40983,6 +40983,29 @@
         }
       ],
       "doneRef": "ba38e688f91fb0587d081986d939430572b094fe"
+    },
+    {
+      "id": "BL-860",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "rootCause": "upgrade-notes-omit-product-owned-steps",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.168。協調者決定把範本端驗證整理的升級說明收進這一版",
+      "title": "從 0.1.0-beta.167 升到 0.1.0-beta.168,產品要自己改的事沒有寫齊:setup:all 只說 vite 有重大弱點、沒說怎麼修;升級清單的完成條件漏了 audit:a11y;標題列沒說要補最小寬;十句必填介面文字沒有現成翻譯可以抄",
+      "suggestion": "setup:all 擋下產品自己的重大弱點時,列出要改的 package.json 與一條修得完的指令(與升級驗證共用同一支);升級清單的完成條件改成 setup:all 與 verify:consumer;04-ds-upgrade.md 加一節寫五件要自己改的事,附十句必填介面文字的繁中、簡中、日文、德文;帳本補正三條",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-install"
+      },
+      "evidence": [
+        "2026-12-22 範本端驗證(workspace 分支 claude/tasks-ui-flow 的 b168-template/):用 6e2e09166 打包的套件從 0.1.0-beta.167 實際升級,typecheck 與 build 都過,但 lint:imports 擋標題列、audit:a11y 擋第三方授權聲明、setup:all 只印「unremediated critical finding:vite」",
+        "2026-12-22 upgnotes 包:在這一包的底(第二顆整合分支)上,封閉網路整段升級重跑,照抄 setup:all 印出的那一條 npm install,再照說明改兩個 app 的 vite.config.ts 與標題列,setup:all、verify:consumer、build-storybook 結束碼 0",
+        "2026-12-22 upgnotes 包:對照 —— 照 npm 自己印的 npm audit fix --force 做,根目錄的 npm 從 11.19.0 變成 ^9.6.2,setup:all 停在「package.json must pin npm」;所以訊息與說明都寫明不要照做",
+        "2026-12-22 upgnotes 包:TypeScript 比對兩版的 I18nLabelCatalog,461 → 471 鍵,新增十鍵,說明附的四種語言各十句都對得上;簡中、日文、德文還沒有母語者看過",
+        "failure-class/downstream-install-upgrade-broken"
+      ]
     }
   ],
   "nonTaskPrompts": [
