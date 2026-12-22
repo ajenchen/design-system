@@ -133,7 +133,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:a1736c7cdae9887c80c3a40cb9a6f45e0cbc27f44462cbaac6359278f17d425d",
+      "hash": "sha256:f6ae7672c6e3ff78dfa3c453db6293bd1b5a254814d81516c3ea4522e93cffc3",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -673,12 +673,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:58cad4ddc17777c279bfdba15ba840e64d31f2fa7fcbc7979081f1fb6de5e59c",
+      "hash": "sha256:9c6c48c302c1799068c9612cc589dc10ece63ca962c6bb1bb24a5584d972ca37",
       "id": "design-system-utility-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/src/tokens/utility-registry.json",
-      "size": 43737,
+      "size": 43689,
       "type": "file"
     },
     {

@@ -2575,6 +2575,9 @@ def patterns(policy, change):
 corpora = {name: edit(lambda policy, name=name: policy["list_cell"].update({name: ["LaneRemoved"]})) for name in lists}
 corpora["double-inset"] = edit(lambda policy: policy["list_cell"]["wrappers"].append("MenuGroup"))
 corpora["marked"] = edit(lambda policy: patterns(policy, lambda p: p.pop("owner_any", None)))
+corpora["framed-off"] = edit(lambda policy: policy.update(spec_registered_patterns=[p for p in policy["spec_registered_patterns"] if p["id"] != "framed-row-list"]))
+# 改成只看裡面有沒有一個零件(BL-869 以前的寫法)
+corpora["framed-any-part"] = edit(lambda policy: [(p.pop("rows_only"), p.update(subtree_components=["ItemLabel", "ItemContent", "MenuItem"], subtree_min=1)) for p in policy["spec_registered_patterns"] if p["id"] == "framed-row-list"])
 corpora["ancestor"] = edit(lambda policy: patterns(policy, lambda p: p.pop("ancestor_any")))
 for name in sorted({*code, *corpora}):
     target = f"{out}/{name}"
@@ -2647,6 +2650,8 @@ lc silent "LC16. 整包匯入(Kit.MenuItem)" namespace "$(lc_scroll "$LC_DIV" '{
 lc silent "LC17. 別檔的列元件" unseen "$(lc_body "$LC_REGION" "$LC_ROWS")"
 lc silent "LC18. 可拖曳的清單(拖曳外層與讀屏播報不畫東西)" unpainted_members "$(lc_body "$LC_REGION" "<DndContext onDragEnd={end}>{drag.liveRegion}<SortableContext items={ids}>$LC_ROWS</SortableContext></DndContext>")"
 lc silent "LC19. ol" item "$(lc_body 'ol className="py-2"' "$LC_LI")"
+LC_FRAME='div role="list" className="rounded-lg border border-border py-2"'
+lc silent "LC20. 有外框的列清單" framed-off "$(lc_scroll "$LC_FRAME" "$LC_MENU" | sed 's/ScrollArea/section/')"
 
 # 擋:混了別的內容
 lc block "LCX1. 說明 + 輸入框 + 一個選單項目" every-one "$(lc_scroll "$LC_DIV" '<p>先選範圍</p><Input value={q} /><DropdownMenuItem>全部</DropdownMenuItem>')"
@@ -2671,6 +2676,7 @@ lc block "LCX17. 列的後面接一張表單" several "$(lc_body "$LC_REGION" "$
 lc block "LCX18. 一排設計系統的 Alert" known-design-system "$(lc_body "$LC_LIST" '{alerts.map((a) => <Alert key={a.id} title={a.title} />)}')"
 lc block "LCX19. 一排產品自己的輸入框" known-field-name "$(lc_body "$LC_REGION" '{fields.map((f) => <NameInput key={f} />)}')"
 lc block "LCX20. 清單元件自己帶上下 8(SortableList)" known-design-system "$(lc_body "$LC_REGION" '{groups.map((g) => <SortableList key={g.id} items={g.items} />)}')"
+lc block "LCX20b. 有外框、標了清單,裡面是說明與一個零件" framed-any-part "$(lc_scroll "$LC_FRAME" '<p>說明</p><div className="flex flex-col"><ItemLabel>名稱</ItemLabel><Input /></div>' | sed 's/ScrollArea/section/')"
 lc block "LCX21. 對話框裡沒標成清單" marked "$(lc_body "$LC_DIV" "$LC_MENU")"
 lc block "LCX22. 不在捲動區也不在浮層主體" ancestor "$(lc_scroll "$LC_DIV" "$LC_MENU" | sed 's/ScrollArea/section/')"
 
