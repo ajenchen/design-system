@@ -5,13 +5,13 @@
 # 依 Standing Authorization 執行，產品／UI／UX 真取捨則須有 user 對 exact target + choice 的
 # 明確核准（operation digest 為可選佐證，不得強制；835b519e 先例），否則 P0 BLOCKER(stderr + exit 2)。
 #
-# 對比 stop_self_audit.sh post-action BLOCKER:本 hook 是 PRE-action gate,
+# 本 hook 是 PRE-action gate(唯一判這件事的地方),
 # 在 edit 落地前就攔(propose-only OR exact target-bound decision evidence),
+# user 直接糾正(commit 698ff58):「設計決策的東西你應該要先問過我讓我決策吧?為什麼就直接開跑」。
 # 避免「edit → stop hook BLOCKER → revert」waste cycle(user 抓 2026-05-12 anti-pattern)。
 #
 # 對齊 Option 3 hybrid(M32 split 後 (f) ship gate 的 PRE-flight 補位):
 # - PreToolUse P0 BLOCKER = pre-action enforcement(本 hook)
-# - Stop hook BLOCKER = post-action backstop(stop_self_audit.sh Mechanism 4)
 # - AI inline self-statement = discipline(M31 Layer A/C marker + 本 hook context)
 #
 # 對齊:AGENTS.md `# 稽核 canonical` Audit-vs-execute 分權 + M31 Layer A/C + 原 M32(f) ship gate(現住 AGENTS.md `# 稽核 canonical`)。
@@ -360,5 +360,5 @@ echo "  - 產品／UI／UX 真取捨:先取得 exact target + exact choice，再
 echo "  - 工程 remediation:補可驗證 operation/transcript evidence；provider 無 transcript 能力時走" >&2
 echo "    同一 canonical runner + protected hard gate，不向 user 索取工程核准。" >&2
 echo "" >&2
-echo "「user echo hypothesis」≠「user approve」— M4 sub-check enforces。" >&2
+echo "「user echo hypothesis」≠「user approve」。" >&2
 exit 2

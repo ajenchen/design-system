@@ -5,7 +5,7 @@
 #   A) NO-SAMPLE keyword 偵測
 #   B) matrix-derived full Dim coverage
 #   C) audit-prompts.md prompt count
-#   E) prune-chain-trigger → emit additionalContext JSON
+#   R) 審查狀態:宣稱做過一律擋;沒寫狀態卻有拍板題也擋
 #
 # 只 fire 在 file_path matches `*/audit-report-*.json` 或 `*/project_audit_progress.md`,
 # 且 file 必須真實存在於 disk(`[ -f "$FILE_PATH" ] || exit 0`)。
@@ -39,14 +39,6 @@ if (mode === 'waived') {
   }))
   process.exit(0)
 }
-if (mode === 'selected') {
-  process.stdout.write(JSON.stringify({
-    evidenceKind: 'deep-audit-coverage-verification',
-    secondOpinion: 'completed',
-    providers: { self: 'alpha', peer: 'beta' },
-  }))
-  process.exit(0)
-}
 process.exit(2)
 EOF
 cat > "$TMPDIR_TEST/corpus/packages/governance/canonical/providers.json" <<'EOF'
@@ -76,27 +68,6 @@ cat > "$TMPDIR_TEST/corpus/packages/governance/canonical/providers.json" <<'EOF'
   ]
 }
 EOF
-
-# Model the provider-hook adapter boundary:the hook receives only a concrete peer
-# resolved from a certified independent-review binding,never a guessed provider literal.
-resolve_fixture_peer() {
-  local self_provider="$1" resolved
-  resolved=$(jq -cer --arg self "$self_provider" '
-    . as $registry
-    | first($registry.providers[] | select(.id == $self)) as $selfProvider
-    | $selfProvider.adapter.skillBindings["deep-audit-cross-codex"] as $binding
-    | select(
-        $binding.self == $self
-        and $binding.certificationContract == "exact-provider-runtime-surface-role-target-v1"
-      )
-    | first($registry.providers[] | select(.id == $binding.peer))
-    | {id, displayName}
-  ' "$TMPDIR_TEST/corpus/packages/governance/canonical/providers.json") || return 1
-  export GOVERNANCE_SELF_PROVIDER="$self_provider"
-  GOVERNANCE_PEER_PROVIDER=$(printf '%s' "$resolved" | jq -er '.id') || return 1
-  GOVERNANCE_PEER_DISPLAY_NAME=$(printf '%s' "$resolved" | jq -er '.displayName') || return 1
-  export GOVERNANCE_PEER_PROVIDER GOVERNANCE_PEER_DISPLAY_NAME
-}
 
 if [ ! -f "$HOOK" ]; then echo "FATAL: hook not found: $HOOK"; exit 1; fi
 
@@ -239,8 +210,8 @@ else
   echo "  FAIL  5c. 對照組(exit=$EXIT;stderr 要有 VALIDATOR BLOCK、不得有 NO-SAMPLE violation)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 5c"
 fi
 
-# 6/7. Validator K:when review is required,a decision needs SSOT-check /
-#    world-class cite / registry-resolved peer verdict / design-fit.
+# 6/7. Validator K:每題要有 SSOT-check / 世界級 cite / design-fit;
+#    任務沒要求審查時不要求另一家的結論。
 #    First satisfy Validator C so these cases isolate K.
 cat > "$TMPDIR_TEST/corpus/canonical/skills/design-system-audit/references/audit-prompts.md" <<'EOF'
 ## 1. foo
@@ -249,19 +220,15 @@ prompt
 prompt
 EOF
 mkdir -p "$TMPDIR_TEST/.claude/logs/deep-audit-test"
-resolve_fixture_peer alpha || {
-  echo "FATAL:fixture lacks a concrete certified independent-review peer"
-  exit 1
-}
 cat > "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" <<'EOF'
 # Deep Audit 報告
 Dim 1: pass
+second opinion: not required by task
 
 ### 待你拍板
 1. 決策一:Popover 內距是否改 12px
    - SSOT 理由:改跨元件 canonical 視覺結構
    - SSOT-check:grep spec + memory,無既有拍板
-   - Beta verdict:agree(辯論共識)
    - 設計語言 fit:符合 density canonical
 EOF
 run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
@@ -270,6 +237,30 @@ expect_block_stderr "6. 決策缺世界級 cite → Validator K exit-2 block" "�
 cat > "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" <<'EOF'
 # Deep Audit 報告
 Dim 1: pass
+second opinion: not required by task
+
+### 待你拍板
+1. 決策一:Popover 內距是否改 12px
+   - SSOT 理由:改跨元件 canonical 視覺結構
+   - SSOT-check:grep spec + memory,無既有拍板
+   - 世界級:Polaris https://polaris.shopify.com/tokens/space / Material / Ant(3 家)
+   - 設計語言 fit:符合 density canonical
+EOF
+run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
+if [ "$EXIT" = "0" ]; then
+  echo "  PASS  7. 三要件齊 → Validator K pass(exit 0)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  7. 三要件齊 → Validator K pass (expected exit 0, got $EXIT, stderr=[$STDERR_TEXT])"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 7. 三要件齊 pass"
+fi
+
+# 8. 宣稱做過審查:寫了哪一家的結論都擋,因為沒有路線能驗;改標 REVIEW-BLOCKED 就過。
+#    同一份報告只差狀態那一行 = 對照組。
+for claim in "second opinion: completed" "Phase B 比稿已完成"; do
+  cat > "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" <<EOF
+# Deep Audit 報告
+Dim 1: pass
+$claim
 
 ### 待你拍板
 1. 決策一:Popover 內距是否改 12px
@@ -279,43 +270,16 @@ Dim 1: pass
    - Beta verdict:agree(辯論共識)
    - 設計語言 fit:符合 density canonical
 EOF
-run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
-if [ "$EXIT" = "0" ]; then
-  echo "  PASS  7. 四要件齊 → Validator K pass(exit 0)"; PASS=$((PASS+1))
-else
-  echo "  FAIL  7. 四要件齊 → Validator K pass (expected exit 0, got $EXIT, stderr=[$STDERR_TEXT])"
-  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 7. 四要件齊 pass"
-fi
-
-# 8. The independent-review requirement follows the registry-resolved peer,
-#    not a provider literal baked into the validator.
-cat > "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" <<'EOF'
-# Deep Audit 報告
-Dim 1: pass
-
-### 待你拍板
-1. 決策一:Popover 內距是否改 12px
-   - SSOT 理由:改跨元件 canonical 視覺結構
-   - SSOT-check:grep spec + memory,無既有拍板
-   - 世界級:Polaris https://polaris.shopify.com/tokens/space / Material / Ant(3 家)
-   - Nebula verdict:agree
-   - 設計語言 fit:符合 density canonical
-EOF
-resolve_fixture_peer future-author || {
-  echo "  FAIL  8. future peer fixture lacks a certified registry binding"
-  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 8. future peer fixture binding"
-}
-run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
-if [ "$EXIT" = "0" ]; then
-  echo "  PASS  8. future peer verdict satisfies the same four requirements"; PASS=$((PASS+1))
-else
-  echo "  FAIL  8. future peer was coupled to a Codex literal (exit=$EXIT, stderr=[$STDERR_TEXT])"
-  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 8. future peer verdict"
-fi
+  run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
+  expect_block_stderr "8. 宣稱做過審查($claim)→ block" "目前沒有可驗證的審查路線"
+  sed "s/^$claim\$/second opinion: REVIEW-BLOCKED(沒有可用的審查者)/" "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" > "$TMPDIR_TEST/blocked.md"
+  cp "$TMPDIR_TEST/blocked.md" "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md"
+  run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
+  expect_silent "8b. 同一份報告標 REVIEW-BLOCKED → pass"
+done
 
 # 9. Report prose alone cannot authorize a waiver. The same receipt passes only
 #    when the current immutable run verifier proves the exact one-run waiver.
-unset GOVERNANCE_PEER_PROVIDER GOVERNANCE_PEER_DISPLAY_NAME
 cat > "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" <<'EOF'
 # Deep Audit 報告
 Dim 1: pass
@@ -335,10 +299,6 @@ printf 'waived\n' > "$TMPDIR_TEST/.fixture-review-mode"
 run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
 expect_silent "9b. immutable user-waived run → no peer context required"
 
-printf 'selected\n' > "$TMPDIR_TEST/.fixture-review-mode"
-run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
-expect_block_stderr "9c. selected run cannot be waived by report prose" "Report 文字不是 second-opinion waiver authority"
-
 printf 'tampered\n' > "$TMPDIR_TEST/.fixture-review-mode"
 run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
 expect_block_stderr "9d. tampered/missing active waiver proof → block" "Report 文字不是 second-opinion waiver authority"
@@ -356,7 +316,7 @@ Dim 1: pass
    - 設計語言 fit:符合 density canonical
 EOF
 run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
-expect_block_stderr "9e. active waiver still requires explicit report receipt" "registry-resolved peer provider"
+expect_block_stderr "9e. active waiver still requires explicit report receipt" "卻沒寫審查狀態"
 
 # 10. A general report with no decision and an explicit task-level receipt also
 #     has no peer dependency.
@@ -368,15 +328,14 @@ EOF
 run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
 expect_silent "10. no-decision scoped report → no peer context required"
 
-# 11. If the report does require independent review,it must carry the adapter's
-#     registry-resolved peer context.
+# 11. 寫「required」也是宣稱:沒有路線能驗,擋。
 cat > "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" <<'EOF'
 # Scoped Audit 報告
 Dim 1: pass
 second opinion: required
 EOF
 run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
-expect_block_stderr "11. required review without peer → block" "registry-resolved peer provider"
+expect_block_stderr "11. required review → block" "目前沒有可驗證的審查路線"
 
 # 12/13. A deep final report must close knowledge prune and governance coverage
 #        in the same run. The recovery trigger is not a final-report receipt.
@@ -405,6 +364,41 @@ knowledge-prune: same-run complete
 EOF
 run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
 expect_silent "13. deep final with all same-run receipts → pass"
+
+# 14. 有決策題、任務沒要求獨立審查 → 明記一行就好,不強迫找 peer(AGENTS「Independent second opinion」)。
+#     對照 = 9e:同一份報告沒寫那一行仍擋。
+DECISION_REPORT='# Deep Audit 報告
+Dim 1: pass
+RECEIPT_LINE
+
+### 待你拍板
+1. 決策一:Popover 內距是否改 12px
+   - SSOT 理由:改跨元件 canonical 視覺結構
+   - SSOT-check:grep spec + memory,無既有拍板
+   - 世界級:Polaris https://polaris.shopify.com/tokens/space / Material / Ant(3 家)
+   - 設計語言 fit:符合 density canonical'
+printf 'tampered\n' > "$TMPDIR_TEST/.fixture-review-mode"
+printf '%s\n' "${DECISION_REPORT/RECEIPT_LINE/second opinion: not required by task}" > "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md"
+run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
+expect_silent "14. decision items + 『not required by task』 → no peer required"
+
+# 16. 抽樣字樣:不擋,但當場把提醒交給模型(改前只寫進一份檔,別的條件沒中就沒有人看得到)。
+printf '# Audit\nsampled components only\nsecond opinion: not required by task\n' > "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md"
+run_hook "$TMPDIR_TEST/.claude/logs/deep-audit-test/C1-final-report.md" "Write"
+expect_stdout_contains "16. sample wording → reminder reaches the model" "NO-SAMPLE violation"
+
+# 17. 真的有人派送:經真實入口寫一份報告,提醒要出現。改前登記綁 peer-review-binding,正式環境恆不派送、這格紅。
+#     入口只收 repo 裡的路徑,所以放在 git 忽略的 tmp/。
+REPO_ROOT="$(cd "$(dirname "$HOOK")/../../../.." && pwd -P)"
+mkdir -p "$REPO_ROOT/tmp"
+DISPATCH_DIR=$(mktemp -d "$REPO_ROOT/tmp/ht.XXXXXXXX")
+printf '# Audit\nsampled components only\n' > "$DISPATCH_DIR/C1-final-report.md"
+STDOUT_TEXT=$(cd "$REPO_ROOT" && jq -nc --arg f "$DISPATCH_DIR/C1-final-report.md" \
+    '{hook_event_name:"PostToolUse",tool_name:"Write",session_id:"dispatch",tool_input:{file_path:$f,content:"x"}}' \
+  | env -i HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" GOVERNANCE_READ_ONLY=1 \
+    node scripts/run-provider-hook.mjs --provider claude --hook check_audit_post_report_validator.sh 2>&1); EXIT=$?
+rm -rf "$DISPATCH_DIR"
+expect_stdout_contains "17. dispatched by the real runner" "NO-SAMPLE violation"
 
 echo ""
 echo "=== Summary ==="

@@ -50,6 +50,12 @@ case "$FILE" in *sweep.json|*audit-report.json) ;; *) exit 0 ;; esac
 
 CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'full-story sweep report extraction failed'
+# 寫入後才跑,Edit / MultiEdit 只收到改到的片段(不是合法 JSON)→ 判磁碟上寫完的整份報告。
+EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
+  || governance_hook_integrity_fail 'full-story sweep event extraction failed'
+if [ "$EVENT" = PostToolUse ] && [ "$TOOL" != Write ] && [ -f "$FILE" ]; then
+  CONTENT=$(cat "$FILE" 2>/dev/null) || governance_hook_integrity_fail 'full-story sweep report could not be read'
+fi
 
 # The report is enforcement evidence. Invalid JSON/schema is an integrity fault; a valid report
 # with no coverage is a genuine policy failure and is handled by the comparison below.

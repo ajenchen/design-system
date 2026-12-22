@@ -141,12 +141,6 @@
       "required": true
     },
     {
-      "id": "canonical-hook-provider-marker-regex-helper",
-      "ownerRepo": "design-system",
-      "path": "packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs",
-      "required": true
-    },
-    {
       "id": "canonical-hook-audit-report-validator-helper",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/hooks/lib/audit-report-validator.mjs",

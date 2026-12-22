@@ -206,7 +206,7 @@ export function decisionAskProblems(html) {
   for (const m of page.matchAll(/<section data-review-item="([^"]+)">([\s\S]*?)<\/section>/g)) {
     if (!m[2].includes('data-decision-version')) continue
     const id = m[1]
-    const note = new RegExp(`<!--ai-note:${id.replace(/[.*+?^${}()|[\]\\]/g, '\\/** 純函式:手機版面 —— 有沒有 viewport、長字會不會換行(REVIEW_PAGE_LAYOUT)、字夠不夠大(fontSizeProblems)。 */')}-->([\\s\\S]*?)<!--/ai-note:`).exec(m[2])?.[1] ?? ''
+    const note = new RegExp(`<!--ai-note:${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-->([\\s\\S]*?)<!--/ai-note:`).exec(m[2])?.[1] ?? ''
     if (!/<[a-z]+[^>]*\sclass="[^"]*\bask\b[^"]*"[^>]*>[\s\S]*?\S[\s\S]*?<\//i.test(note)) out.push(`決策題「${id}」的說明沒有「要你回」的醒目區塊 —— 要你回什麼寫在 class="ask" 的區塊裡(黃底),不跟其他字混成同一種純文字`)
   }
   return out

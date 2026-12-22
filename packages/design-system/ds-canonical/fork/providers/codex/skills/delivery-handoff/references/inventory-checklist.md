@@ -98,7 +98,7 @@ grep -rhnE '<ScrollArea\b' {target} | wc -l
 # AspectRatio
 grep -rhnE '<AspectRatio\b' {target} | wc -l
 
-# item-layout (MenuItem etc.)
+# item-anatomy (MenuItem etc.)
 grep -rhnE '<(MenuItem|TreeItem|SidebarMenuButton|ItemIcon|ItemAvatar|ItemLabel|ItemSuffix)\b' {target} | wc -l
 
 # overlay-surface (Dialog/Popover auto consume)
@@ -113,7 +113,7 @@ grep -rhnE '<(DialogHeader|DialogBody|DialogFooter|PopoverHeader|PopoverBody|Pop
 | Primitive | Count | Note |
 |-----------|-------|------|
 | Empty     | 1     | EmptyCart.tsx |
-| item-layout | 5   | via MenuItem(3) / TreeItem(2) |
+| item-anatomy | 5  | via MenuItem(3) / TreeItem(2) |
 | overlay-surface | 4 | via Dialog sub-components |
 | ScrollArea | 1    | ItemList.tsx |
 | AspectRatio | 0   | 本 feature 無 media container |
@@ -128,9 +128,8 @@ grep -rhnE '<(DialogHeader|DialogBody|DialogFooter|PopoverHeader|PopoverBody|Pop
 ### 自動掃描(visible)
 
 ```bash
-# icon-only 無 aria-label
-grep -rnE '(iconOnly|startIcon=\{)' {target} | \
-  xargs -I {} sh -c 'echo {} | grep -v "aria-label"'
+# icon-only 無 aria-label(命中再看同一個標籤的其他行;標籤內有 aria-label 或看得到的文字就不算)
+grep -rnE '(iconOnly|startIcon=\{)' {target} | grep -v 'aria-label'
 
 # 非 button 綁 onClick
 grep -rnE '<(div|span)[^>]*onClick=' {target}

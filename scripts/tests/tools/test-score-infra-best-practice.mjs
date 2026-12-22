@@ -52,7 +52,7 @@ function fixture() {
   write(root, 'canonical/hooks/registrations.json', `${JSON.stringify({ hooks: { Stop: [{ hooks: [{ hook: 'stop_self_audit.sh' }] }] } })}\n`)
   write(root, 'canonical/hooks/stop_self_audit.sh', '#!/bin/sh\n')
   write(root, 'canonical/hooks/tests/test_stop_self_audit.sh', '#!/bin/sh\n')
-  write(root, 'canonical/skills/codify-principle/SKILL.md', '# Canonical principle\n')
+  write(root, 'canonical/skills/ensure-canonical/SKILL.md', '# Canonical principle\n')
   write(root, 'canonical/agents/reviewer.md', '# Reviewer\n')
   for (const name of ['one', 'two', 'three']) write(root, `canonical/rules/${name}.md`, `# ${name}\n`)
   write(root, 'AGENTS.md', '# Shared\n')

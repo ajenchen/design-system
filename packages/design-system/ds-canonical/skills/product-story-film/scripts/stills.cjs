@@ -17,9 +17,6 @@ const engineReady = require('./engine_ready.cjs');
   await engineReady(p);
   const output = await p.evaluate(() => window.__output);
   if (output) console.log(`output ${output.w}x${output.h}`); // the story's frame size (golden_engine.sh checks the PNGs against it)
-  // warm fonts/images across the whole film
-  const total = await p.evaluate(() => window.__totalFrames);
-  for (let f = 0; f < 0; f += 20) await p.evaluate((n) => window.__setFrame(n), f);
   await p.evaluate(() => document.fonts.ready);
   await p.waitForTimeout(300);
   for (const s of ts) {

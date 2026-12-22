@@ -9,8 +9,8 @@
 
 先在本目錄修改並經 Git review，再執行 `npm run sync-memory` 將內容單向刷新到 Claude home。
 `node scripts/tools/sync-memory.mjs --check` 是 read-only drift probe；`--reverse` 會 fail closed。
-`node scripts/tools/validate-memory-contract.mjs` 會驗 index 與 top-level Markdown exact inventory、20-entry/
-100-line 上限、active planning pointer、regular-file/no-symlink 與高可信 secret 形狀；任何 orphan、漏檔或重複連結都失敗。
+`node scripts/tools/validate-memory-contract.mjs` 會驗 index 與 top-level Markdown exact inventory、條數與行數上限
+(數值見 `contract.json`)、active planning pointer、regular-file/no-symlink 與高可信 secret 形狀；任何 orphan、漏檔或重複連結都失敗。
 
 ## 注意
 

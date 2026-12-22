@@ -1129,8 +1129,7 @@ export function resolveProviderReviewBinding({
 }
 
 /**
- * Resolve native-hook projection eligibility from the same provider registry and review-binding
- * authority used at runtime. Both the adapter generator and the event dispatcher consume this
+ * Resolve native-hook projection eligibility from the same provider registry used at runtime. Both the adapter generator and the event dispatcher consume this
  * function so a batch cannot silently select a different descriptor set than its generated view.
  */
 export function resolveProviderHookEligibility({
@@ -1138,7 +1137,6 @@ export function resolveProviderHookEligibility({
   providerId,
   descriptor,
   hasUsableVersionedTranscript,
-  allowDeferredSelection = false,
 } = {}) {
   object(registry, 'HOOK_ELIGIBILITY_REGISTRY_INVALID', 'provider registry')
   object(descriptor, 'HOOK_ELIGIBILITY_DESCRIPTOR_INVALID', 'hook descriptor')
@@ -1156,69 +1154,7 @@ export function resolveProviderHookEligibility({
     }
   }
 
-  const requirements = descriptor.requires || []
-  if (!requirements.length) return { eligible: true, reasonCode: null, detail: null, peer: null }
-  let resolved = null
-  try {
-    resolved = resolveProviderReviewBinding({
-      registry,
-      skill: descriptor.reviewSkill,
-      selfProviderId: providerId,
-      requireCertificationContract: ['deep-audit-cross-codex', 'independent-review'].includes(descriptor.reviewSkill),
-    })
-  } catch (error) {
-    if (requirements.includes('peer-review-binding') || requirements.includes('peer-cli')) {
-      return {
-        eligible: false,
-        reasonCode: error.code || 'PEER_REVIEW_BINDING_UNAVAILABLE',
-        detail: `${providerId} has no distinct registered ${descriptor.reviewSkill} peer`,
-        peer: null,
-      }
-    }
-    throw error
-  }
-  if (!resolved.peer && (requirements.includes('peer-review-binding') || requirements.includes('peer-cli'))) {
-    if (allowDeferredSelection) {
-      return {
-        eligible: true,
-        reasonCode: null,
-        detail: null,
-        peer: null,
-        selectionStatus: 'deferred-to-review-prepare',
-        selectionPolicy: resolved.binding.selectionPolicy,
-        reviewClass: resolved.binding.reviewClass,
-      }
-    }
-    return {
-      eligible: false,
-      reasonCode: resolved.selectionReasonCode || 'REVIEW_CAPABILITY_SELECTION_REQUIRED',
-      detail: `${providerId} requires a distinct certified capability selection at review prepare time`,
-      peer: null,
-      selectionPolicy: resolved.binding.selectionPolicy,
-      reviewClass: resolved.binding.reviewClass,
-    }
-  }
-  if (requirements.includes('peer-cli')) {
-    const cli = resolved.peer?.runtime?.cli
-    if (!cli?.executable
-      || !cli?.localExecutable
-      || !cli?.replyArtifactPrefix
-      || !cli?.briefInvocationMarkers?.length
-      || !cli?.discoveryMarkers?.length) {
-      return {
-        eligible: false,
-        reasonCode: 'PEER_CLI_METADATA_UNAVAILABLE',
-        detail: `${providerId} peer ${resolved.peer?.id || '<missing>'} has no complete CLI/reply/discovery metadata`,
-        peer: null,
-      }
-    }
-  }
-  return {
-    eligible: true,
-    reasonCode: null,
-    detail: null,
-    peer: resolved.peer,
-  }
+  return { eligible: true, reasonCode: null, detail: null, peer: null }
 }
 
 export function compatibilityProviderIdForAdapter(compatibilityMatrix, adapterProviderId) {

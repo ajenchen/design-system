@@ -63,7 +63,7 @@ export type Sound = { sfx: Record<string, string>; music: { key: string; section
 export type Story = {
   brand: Brand
   style: string // the style file under src/style/ this film plays in (references/story.md, "風格")
-  output: { w: number; h: number; fps: number }
+  output: { w: number; h: number; fps: 60 } // 60 only: takes are captured at 60 and every tool counts 60 a second
   capture: { w: number; h: number } // the capture viewport of the takes, CSS px
   takes: readonly string[]
   cutouts: readonly string[] // cap/out/cutouts/<name>.png, preloaded
@@ -76,8 +76,5 @@ export type Story = {
 }
 
 export const defineStory = (s: Story): Story => s
-
-// the cue a shot is known by in a recap's `landing` and in lint reports
-export const shotName = (s: Shot, i: number) => (s.kind === 'take' && s.card ? s.card.text : `${s.kind}${i}`)
 
 export type { Cam, Key, Rect }

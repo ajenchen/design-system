@@ -5,7 +5,7 @@ metadata:
   type: feedback
 ---
 
-新的編排做法(工作流程、合回、量具、監看)一律先用 1–2 個樣本實跑並做兩面對照(故意弄壞會紅、還原會綠),證明可行才放大;不准「先放大、靠事後的檢查或 user 抓錯」。流程本身的改動另照 `packages/design-system/ds-canonical/rules/work-process.md`「迭代」。
+新的編排做法(工作流程、合回、量具、監看)一律先用 1–2 個樣本實跑並做兩面對照(故意弄壞會紅、還原會綠),證明可行才放大;不准「先放大、靠事後的檢查或 user 抓錯」。流程本身的改動另照 `packages/design-system/ds-canonical/rules/work-process.md`「迭代」。監看另有兩點:第一次輪詢必印出當下狀態,解析不出來或空結果印「MONITOR-BROKEN」而不是沉默;必過的項目不存在 = 儀器失效(紅),不是當綠燈等(經過:`packages/design-system/ds-canonical/skills/design-system-audit/references/historical-bugs.md`)。
 
 **Why:** 2026-11-18 一天內同一族的錯換形狀反覆出現:重複量測、量具把沒跑完的 gate 判成通過、比對工具看不到新檔、子代理回報被截在 4000–6000 字(102 個 notDone 沒人接)、相依檢查被截斷而讓前置不成立的包開工、同時開 14 個代理把負載推到 72(逾時假紅、測試卡死 40 分鐘)、zsh 不拆變數 50+ 次、被擋後換寫法照跑、對 user 報了沒從 log 核對的數字(93/93 實為 91/91)。user 原話:「確定所有時間都花得有意義？最有效率同時確保品質完美？」「root cause 是什麼」「你這邊應該是否優先完成所有跟避免浪費資源同時確保產出品質完美的相關任務？這樣到時候接手的帳號就不會跟你一樣白痴亂揮霍了？」。完整稽核在當批交接資料夾 tmp/work-2026-10-13/batch1-2026-11-10/handoff-2026-11-12/ 的 logs/process-audit-2026-11-18.md(tmp/ 不進 repo)。
 
@@ -14,7 +14,7 @@ metadata:
 - 子代理回報、相依條件、待辦一律給全文路徑,不嵌截斷字串;什麼要寫進追蹤、合回怎麼走,照 `rules/work-process.md`(本檔不重述)。
 - 同時跑會跑整串檢查的代理有全機上限,看負載再開;上限與負載門檻的數值見交接 state/schedule.json 的 settings(本檔不抄數字)。
 - 修補不收斂 → 停下找根因、改設計,不再修表面。本檔不寫門檻:什麼時候算不收斂、審查與再修照 `rules/work-process.md`,當批的停線輪數見交接 state/schedule.json 的 settings。
-- Bash 工具是 zsh:每個指令第一行 `emulate sh`;不准 `<(…)`;管線結束碼先存檔。
+- shell 陷阱(zsh 才要先 `emulate sh`,bash 沒有這個指令;`<(…)` 的限制)照 `AGENTS.md`「失敗記憶索引」工具靜默陷阱列;管線結束碼先存檔。
 - 被權限 / 分類器擋下的處置只照 `rules/meta-patterns.md` M36(b'') 與 `reference_auto_mode_sandbox_boundaries.md` 第三節(本檔不重述)。
 - 推送前本機要跑哪些檢查、推送後怎麼讀回 CI,照 `rules/work-process.md`「合回點」(本檔不重述)。
 - 對 user 的數字從 log 用指令擷取、時間用台灣時間、預估附算式與量測條件。
@@ -24,10 +24,10 @@ metadata:
 
 ## 交接常備與額度(2026-11-25 加;不屬下面「來源」重建的 11-18 原文)
 
-1. **交接常備**:每做完一包、每個合回點、進入長等待(等 CI、等 user、預期停工)前,當場更新當批的任務總表與 NEXT-SESSION 交接。放在不會被清的地方:repo 工作目錄下不進版控的 `tmp/`,加上已推上去的工作分支;scratch / `/private/tmp` 3 天沒存取會被系統清掉(`reference_deploy_targets.md`「/tmp scratchpad 的壽命」那一段)。交接必含:做完了什麼(commit)、下一步的確切步驟、怎麼驗證(指令)、已定決策與 user 原話、待 user 回覆的題、只在本機的分支備份(`git bundle`)。標準:任何時刻停下,另一個 session 或另一家 provider 照交接就能無縫接手,不必回頭問。
+1. **交接常備**:規則住 `packages/design-system/ds-canonical/skills/bug-fix-rhythm/references/multi-agent-orchestration.md` 第 5 條(2026-12-22 搬出)。
 2. **額度**:agent 看不到額度。user 一說剩多少,就照優先序(先 user 看得到的、會被擋住的,再其他)把額度用到約剩 1–3%,不提早停、不囤;快重置時還有剩就用完。因為第 1 條是常備的,停在哪裡都不會遺失。
 3. **效率**:派工預算、分診、只驗改到的檔 → `AGENTS.md`「# 自主執行 canonical」的「分診與預算」與 `packages/design-system/ds-canonical/rules/work-process.md`(本檔不重述)。
-4. **避免重讀**(2026-12-20 加):同一包從實作、修正到再驗,由同一位代理做到底(修正 / 再驗用 SendMessage 續原代理,不另派新代理重讀規則與檔案);相關的小包併成一包;預算一次給夠,不做到一半交棒給新人;只讀要的段落與摘要,量測原始輸出寫檔不進脈絡;等鎖、等建置用一次阻塞到結束的指令,不輪詢;脈絡超過約 20 萬 token 先寫精簡狀態檔再回報。原因:快取讀取以十分之一折算仍約佔花費八成,每多一位新代理就把同一批規則與檔案再讀一遍(2026-12-19 14:00Z 起 agent-token-readback 實測)。user 原話(逐字)2026-12-20 9ad80e37「而且你他媽要避免重讀的情況發生吧？重讀不就是最浪費token的嗎」。
+4. **避免重讀**(2026-12-20 加):規則住同一份 reference 第 9 條(2026-12-22 搬出),本點只留原因與原話。原因:快取讀取以十分之一折算仍約佔花費八成,每多一位新代理就把同一批規則與檔案再讀一遍(2026-12-19 14:00Z 起 agent-token-readback 實測)。user 原話(逐字)2026-12-20 9ad80e37「而且你他媽要避免重讀的情況發生吧？重讀不就是最浪費token的嗎」。
 
 機械提醒:user 訊息的同一句(以句號、問號、驚嘆號、分號或換行分句;逗號不分句,例「我的額度，還剩 21%」算一句)裡提到額度 / quota,又帶百分比或「重置 / 用完 / 用光 / 快沒 / 剩」→ `packages/design-system/ds-canonical/hooks/check_propose_without_benchmark.sh` 注入一行指向本節;Netlify 等第三方免費額度的子句不算(例「netlify 免費額度 1,000,000 次」)。
 
