@@ -218,17 +218,18 @@ export function ViewAlignmentProbe() {
 // `tooltip` = 這一格的字放不下、必須有全文提示;`none` = 放得下的對照,不得出提示。
 // 每一格刻意窄(w-24 / w-44),值用真的會這麼長的內容;`plain-*` = TruncatedText 直接放在一般區塊 / 已截斷的外層裡(產品自己的用法)。
 const TRUNCATION_TITLE = 'WM-142 結帳流程改版:信用卡分期、行動支付與發票載具整合(第二階段)'
+// 連結不給顯示文字時只畫網域(link-input.spec.md),所以放不下的對照要有長的顯示文字,不是長路徑
 const TRUNCATION_URL = 'https://acme.example/projects/checkout-revamp/specs/installment-payment'
 const truncationPlans = [{ value: 'enterprise', label: '企業方案(含單一登入、稽核紀錄與專屬客服)' }]
 const truncationCases: { key: string; expect: 'tooltip' | 'none'; narrow?: boolean; control: React.ReactNode }[] = [
   { key: 'input-view', expect: 'tooltip', control: <Input mode="view" value={TRUNCATION_TITLE} onChange={() => {}} /> },
-  { key: 'input-readonly', expect: 'tooltip', control: <Input mode="readonly" value={TRUNCATION_TITLE} onChange={() => {}} /> },
+  // 有值的唯讀 Input 不在這裡:它是原生 <input readOnly>(field-controls.spec.md「readonly native input 兩派統一」:保留選取 / 複製),字在輸入框裡、可聚焦捲著看,不是 TruncatedText
   { key: 'number-view', expect: 'tooltip', narrow: true, control: <NumberInput mode="view" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
   { key: 'number-readonly', expect: 'tooltip', narrow: true, control: <NumberInput mode="readonly" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
   { key: 'number-disabled', expect: 'tooltip', narrow: true, control: <NumberInput mode="disabled" value={128450000} prefix="NT$ " precision={2} onChange={() => {}} /> },
-  { key: 'link-view', expect: 'tooltip', control: <LinkInput mode="view" value={TRUNCATION_URL} onChange={() => {}} /> },
-  { key: 'link-disabled', expect: 'tooltip', control: <LinkInput mode="disabled" value={TRUNCATION_URL} onChange={() => {}} /> },
-  { key: 'link-disabled-icon', expect: 'tooltip', control: <LinkInput mode="disabled" icon={Globe} value={TRUNCATION_URL} onChange={() => {}} /> },
+  { key: 'link-view', expect: 'tooltip', control: <LinkInput mode="view" value={TRUNCATION_URL} label={TRUNCATION_TITLE} onChange={() => {}} /> },
+  { key: 'link-disabled', expect: 'tooltip', control: <LinkInput mode="disabled" value={TRUNCATION_URL} label={TRUNCATION_TITLE} onChange={() => {}} /> },
+  { key: 'link-disabled-icon', expect: 'tooltip', control: <LinkInput mode="disabled" icon={Globe} value={TRUNCATION_URL} label={TRUNCATION_TITLE} onChange={() => {}} /> },
   { key: 'select-view', expect: 'tooltip', control: <Select mode="view" options={truncationPlans} value="enterprise" /> },
   { key: 'select-disabled', expect: 'tooltip', control: <Select mode="disabled" options={truncationPlans} value="enterprise" /> },
   { key: 'date-view', expect: 'tooltip', narrow: true, control: <DatePicker mode="view" showTime value="2026-06-20T14:30" onChange={() => {}} /> },

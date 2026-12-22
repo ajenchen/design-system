@@ -209,9 +209,9 @@ const JUDGE_TABLE = [
 // 前提(不成立 = 儀器失效):寫了 tooltip 的那一格字真的放不下、寫了 none 的真的放得下。
 const NARROW = Number(readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8').match(/export const MIN_COLUMN_WIDTH = (\d+)/)?.[1])
 const TABLE_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_person', 't_url', 't_title']
-const tableConfig = (editable) => ({ size: 'md', editable, cols: TABLE_COLS, rows: 'single', rowCount: 3, colWidth: NARROW, width: 1400 })
+const tableConfig = (editable) => ({ size: 'md', editable, cols: TABLE_COLS, rows: 'single', rowCount: 3, longValues: true, colWidth: NARROW, width: 1400 })
 const TOOLTIP_PAGES = [
-  { id: 'design-system-internal-patterns-overlay-surface--header-title-tooltip', min: 24 },
+  { id: 'design-system-internal-patterns-overlay-surface--header-title-tooltip', min: 23 },
   { id: 'design-system-components-datatable-展示--first-line-matrix', name: 'table', cols: TABLE_COLS, cfg: tableConfig(false), min: TABLE_COLS.length },
   { id: 'design-system-components-datatable-展示--first-line-matrix', name: 'table-editable', cols: TABLE_COLS, cfg: tableConfig(true), min: TABLE_COLS.length },
 ]
@@ -371,7 +371,7 @@ if (SELFTEST) {
   }
   // (e) tooltip 畫不出來(包住浮層內容的那層藏掉)→ 每一格放不下的都必紅、放得下的照舊綠
   // (f) 截斷字打回純行內(BL-816 修前的樣子)→ 不在 flex 裡的那幾格必紅(flex 子項本來就會變成區塊,不受牽連)、放得下的照舊綠
-  const INLINE_CASES = ['input-view', 'input-readonly', 'select-view', 'plain-in-block', 'plain-in-truncated', 't_string']
+  const INLINE_CASES = ['input-view', 'select-view', 'plain-in-block', 'plain-in-truncated', 't_string']
   for (const [name, css, isRed] of [
     ['tooltip 藏掉', '[data-radix-popper-content-wrapper]{display:none!important}', (rows) => rows.every((r) => (r.expect ? !r.ok : r.ok))],
     ['截斷字打回純行內', '.truncate.inline-block{display:inline!important}', (rows) => INLINE_CASES.every((c) => rows.some((r) => r.case === c && !r.ok)) && rows.every((r) => r.expect || r.ok)],
