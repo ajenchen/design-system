@@ -40,7 +40,7 @@ function HeightRow({ token, px, usage, isDefault }: {
         style={{ height: `var(${token})`, width: '100%' }}
       />
       <SpecLabel className="font-mono">{px}</SpecLabel>
-      <SpecLabel tone="foreground">{usage}</SpecLabel>
+      <DocText>{usage}</DocText>
     </div>
   )
 }
@@ -56,7 +56,7 @@ function IconTierRow({ tier, iconPx, note }: { tier: string; iconPx: number; not
         <Download size={iconPx} className="text-foreground" aria-hidden />
         <SpecLabel className="font-mono">{iconPx}px</SpecLabel>
       </span>
-      <SpecLabel tone="foreground">{note}</SpecLabel>
+      <DocText>{note}</DocText>
     </div>
   )
 }

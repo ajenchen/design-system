@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/Menu/設計原則',
@@ -13,14 +13,14 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>MenuItem 排列選項裡的內容。<StoryLink kind="Design System/Internal/Menu/展示" name="基本">名稱</StoryLink>足夠辨識時就只放名稱。</p>
+        <DocText>MenuItem 排列選項裡的內容。<StoryLink kind="Design System/Internal/Menu/展示" name="基本">名稱</StoryLink>足夠辨識時就只放名稱。</DocText>
         <TutorialList>
           <li>需要分辨通知方式，可加<StoryLink kind="Design System/Internal/Menu/展示" name="前置圖示 + 說明文字">圖示和說明</StoryLink>。工作類型用<StoryLink kind="Design System/Internal/Menu/展示" name="自訂前綴內容">徽章</StoryLink>。</li>
           <li>選人用<StoryLink kind="Design System/Internal/Menu/展示" name="頭像">頭像</StoryLink>，跨部門時再<StoryLink kind="Design System/Internal/Menu/展示" name="頭像 + 說明文字">補上部門</StoryLink>。<StoryLink kind="Design System/Internal/Menu/展示" name="多選成員">多選時</StoryLink>勾選框放在頭像前，按「全選」也會略過已離職的成員。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>不要單獨把 MenuItem 當成選單。開關、鍵盤操作和焦點移動都由外層元件處理。</p>
+        <DocText>不要單獨把 MenuItem 當成選單。開關、鍵盤操作和焦點移動都由外層元件處理。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>
