@@ -43,6 +43,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { lookup, DS_ROOT, REGISTRY_PATH } from '../lib/token-registry-lookup.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { maskComments } from '../lib/source-comments.mjs'
 
 // 用 fileURLToPath,不用 URL.pathname:repo 路徑含中文,pathname 是百分號編碼,直接拿去 resolve 會指到不存在的目錄
 //(第一版就這樣寫,閘以「讀不到 = 儀器失效」紅掉,沒有被讀成通過 —— M37 第八個形狀的反面證據)。
@@ -86,7 +87,7 @@ export const RULE_TWINS = [
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /** 讀 CSS 裡每一個 `<selector> { … <prop>: <數字>; … }` 區塊的數字(去掉註解),照出現順序。 */
 export function readCssRuleNumbers(text, selector, prop) {
-  const src = text.replace(/\/\*[\s\S]*?\*\//g, ' ')
+  const src = maskComments(text, { kind: 'css' })
   const out = []
   for (const m of src.matchAll(new RegExp(`(?:^|[}\\s,;])${escapeRe(selector)}\\s*\\{([^}]*)\\}`, 'g'))) {
     const d = m[1].match(new RegExp(`(?<![\\w-])${escapeRe(prop)}\\s*:\\s*(-?\\d+(?:\\.\\d+)?)\\s*(?:;|$)`))
@@ -117,7 +118,7 @@ export function judgeRuleTwins(twins, readText) {
 
 /** 讀 CSS 裡某名字每一個宣告的值字串(去掉註解、壓空白),照出現順序。 */
 export function readCssValuesAll(text, cssVar) {
-  const src = text.replace(/\/\*[\s\S]*?\*\//g, ' ')
+  const src = maskComments(text, { kind: 'css' })
   const re = new RegExp(`(?<![\\w-])${cssVar.replace(/[-]/g, '\\-')}\\s*:\\s*([^;{}]+);`, 'g')
   return [...src.matchAll(re)].map((m) => m[1].trim().replace(/\s+/g, ' '))
 }
@@ -232,7 +233,7 @@ export const AVATAR_TABLE_SOURCES = {
 }
 /** 讀 `@utility <name> { … line-height: <數字>; }` 的行高;讀不到回 null */
 function readUtilityLineHeight(text, name) {
-  const m = text.replace(/\/\*[\s\S]*?\*\//g, ' ').match(new RegExp(`@utility\\s+${escapeRe(name)}\\s*\\{[^}]*line-height\\s*:\\s*(\\d+(?:\\.\\d+)?)`))
+  const m = maskComments(text, { kind: 'css' }).match(new RegExp(`@utility\\s+${escapeRe(name)}\\s*\\{[^}]*line-height\\s*:\\s*(\\d+(?:\\.\\d+)?)`))
   return m ? Number(m[1]) : null
 }
 /** 讀 TS 裡 AVATAR_SIZE 的某一組 `<key>: { sm: n, md: n, lg: n }`;讀不到回 null */

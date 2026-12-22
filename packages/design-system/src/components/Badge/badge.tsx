@@ -39,7 +39,7 @@ const badgeVariants = cva(
       dot: {
         true: 'w-1.5 h-1.5',
         // leading-none 要寫在字級後面:tailwind-merge 多數版本會把字級前面的 leading-* 刪掉(3.7.1 例外),寫在前面行高就看安裝到哪一版。
-        false: 'min-w-4 h-4 px-1 text-[10px] leading-none font-medium',
+        false: 'min-w-4 h-4 px-1 text-[10px] leading-none font-medium', // @token-registry-ok: 數字徽章 10px(badge.spec.md「字體例外」)
       },
     },
     defaultVariants: {
@@ -88,7 +88,7 @@ const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
     // a11y(2026-04-25 axe aria-prohibited-attr fix):
     // span default 無 role → 不接 aria-label(WCAG 禁止)。Badge 是通知指示器,
     // `role="status"` 語意正確(live region 可播報計數變化)且允許 aria-label。
-    // Consumer 可 override(傳 role="img" / role={undefined})。
+    // Consumer 可 override(傳 role="img";傳 undefined 等於沒傳)。
     return (
       <span
         ref={ref}

@@ -17,7 +17,7 @@
 | Pattern 內多檔 flat 並列 | folder 為 topic 領域,含 overview + 具體 topic 各自檔案 | `element-anatomy/` folder 內 flat 放 `element-anatomy.spec.md`(taxonomy overview)+ `item-anatomy.spec.md / .tsx / .stories.tsx`(F1/F2 具體) |
 | Demo / non-export helper 檔 | `_` prefix + kebab-case;不進 index.ts barrel / 不 export 給 consumer,只供同資料夾 stories / anatomy 消費(2026-06-12 codify)| `AppShell/_demo-helpers.tsx` |
 | Hooks 資料夾 | lowercase | `hooks/` |
-| Hooks 檔案 | kebab-case(對齊 shadcn) | `use-is-mobile.ts`、`use-overflow-items.ts` |
+| Hooks 檔案 | kebab-case(對齊 shadcn) | `use-is-touch-device.ts`、`use-overflow-items.ts` |
 | Token 資料夾 | 單字 lowercase / 多字 camelCase | `color/`、`radius/`;`uiSize/`、`layoutSpace/` |
 | Token 檔案 | 與資料夾同名 | `color.css`、`uiSize.css`、`layoutSpace.spec.md` |
 

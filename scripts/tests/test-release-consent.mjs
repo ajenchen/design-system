@@ -31,6 +31,7 @@ import { fileURLToPath } from 'node:url'
 import { decisionCandidates } from '../generators/backlog.mjs'
 import { scheduledVersionLabel, versionNumber } from '../lib/schedule-deferral.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../lib/git-output-cap.mjs'
+import { maskComments } from '../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const REAL_DIR = resolve(ROOT, '.git/governance-runtime/release-consent')
@@ -724,11 +725,14 @@ try {
     '沒動產品檔卻判成「變了」= 恆為真的壞法,同意會在每個新 commit 失效')
 
   // 10. run() 回 { ok, stdout, stderr } 沒有 status;讀 .status 恆為真且靜默
-  const orch = readFileSync(resolve(ROOT, 'scripts/tools/release-orchestrator.mjs'), 'utf8')
-    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1')
-  for (const m of orch.matchAll(/(?:const|let)\s+(\w+)\s*=\s*run\(/g)) {
-    assert.doesNotMatch(orch, new RegExp(`\\b${m[1]}\\.status\\b`), `run() 沒有 status,但 ${m[1]}.status 被讀`)
+  const readsRunStatus = (source) => {
+    const code = maskComments(source, { kind: 'ts' })
+    return [...code.matchAll(/(?:const|let)\s+(\w+)\s*=\s*run\(/g)].map((m) => m[1]).filter((name) => new RegExp(`\\b${name}\\.status\\b`).test(code))
   }
+  assert.deepEqual(readsRunStatus(readFileSync(resolve(ROOT, 'scripts/tools/release-orchestrator.mjs'), 'utf8')), [], 'run() 沒有 status,這幾個變數的 .status 卻被讀')
+  // 對照組(BL-817 同族):註解記號在字串裡、違規在後面 → 照抓;只在註解裡提到 → 不算
+  assert.deepEqual(readsRunStatus("const glob = 'src/*'\nconst r = run('git')\nif (r.status) stop()\n/* 說明 */"), ['r'])
+  assert.deepEqual(readsRunStatus("const r = run('git') // 不要讀 r.status"), [])
 
   // ── 出處:hook 落地 vs agent 落地必須分得出來(2026-09-21)──────────────────────
   // 兩條路以前都寫死 'manual',收據上看不出哪一條。前者是 user 當場打進對話的字,

@@ -7,7 +7,7 @@ import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
  * Columns 設計原則 —— 何時用 / 何時不用 / 和相近元件怎麼選。完整規則見 `columns.spec.md`。
@@ -76,7 +76,7 @@ export const UsageGuidance: Story = {
           </Region>
           <ExampleCaption warn>比較「每週摘要」的寄送時間在哪裡換行。</ExampleCaption>
         </TutorialRule>
-        <p>Columns 只處理兩塊內容。三張以上的卡片或放不下的操作按鈕，應另外安排版面。</p>
+        <DocText>Columns 只處理兩塊內容。三張以上的卡片或放不下的操作按鈕，應另外安排版面。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>

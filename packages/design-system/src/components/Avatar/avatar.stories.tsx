@@ -2,7 +2,7 @@ import type { Meta } from '@storybook/react-vite'
 import { Building2 } from 'lucide-react'
 import { Avatar } from './avatar'
 import { MenuItem, MenuGroup } from '@/design-system/components/Menu/menu-item'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 
@@ -49,7 +49,7 @@ export const Modes = {
         ].map(({ label, el }) => (
           <ExampleGroup key={label} align="center">
             {el}
-            <span className="text-caption text-fg-muted">{label}</span>
+            <ExampleCaption>{label}</ExampleCaption>
           </ExampleGroup>
         ))}
       </div>
@@ -73,15 +73,15 @@ export const Fallback = {
       <div className="flex items-center gap-[var(--layout-space-loose)]">
         <ExampleGroup align="center">
           <Avatar size={40} src={demoPersonPhoto('Alice Chen', 80)} alt={alice.name} hoverCard={samplePersonCard(alice)} />
-          <span className="text-caption text-fg-muted">Alice 的照片</span>
+          <ExampleCaption>Alice 的照片</ExampleCaption>
         </ExampleGroup>
         <ExampleGroup align="center">
           <Avatar size={40} src={missingAvatarImage} alt={bob.name} color="green" hoverCard={samplePersonCard({ ...bob, avatarSrc: missingAvatarImage })} />
-          <span className="text-caption text-fg-muted">Bob 的姓名首字</span>
+          <ExampleCaption>Bob 的姓名首字</ExampleCaption>
         </ExampleGroup>
         <ExampleGroup align="center">
           <Avatar size={40} src={missingAvatarImage} color="yellow" />
-          <span className="text-caption text-fg-muted">缺少姓名</span>
+          <ExampleCaption>缺少姓名</ExampleCaption>
         </ExampleGroup>
       </div>
     </ExampleSection>
@@ -97,8 +97,8 @@ export const InContext = {
   render: () => (
     <ExampleSection title="成員選單" description="選單會依文字行數自動調整頭像大小。">
       <div className="flex gap-[var(--layout-space-loose)]">
-        <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <span className="text-caption font-medium text-fg-secondary">只列姓名</span>
+        <ExampleGroup>
+          <ExampleCaption>只列姓名</ExampleCaption>
           <div className="w-[280px] border border-divider rounded-md bg-surface">
             <MenuGroup aria-label="無說明文字的成員選單">
               <MenuItem role="presentation" avatar={{ src: demoPersonPhoto('Alice Chen', 48), alt: alice.name, hoverCard: samplePersonCard(alice) }}>
@@ -112,9 +112,9 @@ export const InContext = {
               </MenuItem>
             </MenuGroup>
           </div>
-        </div>
-        <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <span className="text-caption font-medium text-fg-secondary">姓名與職稱</span>
+        </ExampleGroup>
+        <ExampleGroup>
+          <ExampleCaption>姓名與職稱</ExampleCaption>
           <div className="w-[320px] border border-divider rounded-md bg-surface">
             <MenuGroup aria-label="含職稱說明的成員選單">
               <MenuItem role="presentation"
@@ -137,7 +137,7 @@ export const InContext = {
               </MenuItem>
             </MenuGroup>
           </div>
-        </div>
+        </ExampleGroup>
       </div>
     </ExampleSection>
   ),

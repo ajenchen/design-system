@@ -182,9 +182,10 @@ export function recordUpgradeStamp({ repoRoot, readGit = defaultReadGit, run }) 
  */
 export function upgradePreflight({ repoRoot, sourceRoots, from, installed, readGit = defaultReadGit, force = false }) {
   if (force) return
-  const status = readGit(repoRoot, ['status', '--porcelain=v1', '--untracked-files=all', '--', ...sourceRoots])
+  const status = readGit(repoRoot, ['status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all', '--', ...sourceRoots])
   if (status === null) fail('cannot read git status of the source roots (not a git repository?) — commit first, or pass --force')
-  const dirty = status.split('\n').filter(Boolean).map((line) => line.slice(3).replace(/^.* -> /, '').replace(/^"|"$/g, ''))
+  // -z:檔名原樣、以 NUL 分隔(不帶的話有中文或空白的檔名會變成帶引號的跳脫字,訊息印出來對不到檔);--no-renames:一筆一個路徑
+  const dirty = status.split('\0').filter(Boolean).map((entry) => entry.slice(3))
     .filter((path) => !UPGRADE_DIRTY_EXEMPT.has(path.split('/').pop()))
   if (dirty.length) fail(`uncommitted changes in the source roots (${dirty.slice(0, 5).join(', ')}${dirty.length > 5 ? ', …' : ''}) — commit or stash them first so a re-run cannot apply the same renames twice, or pass --force`)
   const fromVersion = resolveFromVersion({ repoRoot, from, installed, readGit })

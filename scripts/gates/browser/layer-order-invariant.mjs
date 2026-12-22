@@ -77,6 +77,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const DS_SRC = path.join(REPO, 'packages/design-system/src')
@@ -147,7 +148,7 @@ export function scanSource(rel, text, { dndDefault = DND_DEFAULT_Z } = {}) {
   out.dragOverlays = []
   const push = (value, line, raw) => out.push({ file: rel, line, value, raw })
   if (rel.endsWith('.css')) {
-    const clean = text.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '))
+    const clean = maskComments(text, { kind: 'css' })
     clean.split('\n').forEach((l, i) => { for (const m of l.matchAll(CSS_Z)) push(normaliseToken(m[1]), i + 1, m[0]) })
     return out
   }

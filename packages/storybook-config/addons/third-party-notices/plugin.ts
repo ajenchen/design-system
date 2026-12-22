@@ -107,7 +107,8 @@ export function findPackageDir(name: string, fromDir: string): string | null {
  * @plugin 載入的 JS 外掛在編譯時產生 CSS:裸名稱 = 第三方套件;相對路徑是專案自己的外掛,不是 CSS,不跟進去。
  */
 export const cssImportsOf = (css: string) => {
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  // 字串先留著再去註解:@source "../src/**/*.tsx" 裡的 /* 不是註解,不留的話後面的 @plugin 會一起不見
+  const text = css.replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\/\*[\s\S]*?\*\//g, '$1')
   return [
     ...[...text.matchAll(/@import\s+(?:url\(\s*)?(["'])([^"']+)\1/g)].map((m) => m[2]),
     ...[...text.matchAll(/@plugin\s+(["'])([^"']+)\1/g)].map((m) => m[2]).filter((spec) => !spec.startsWith('.') && !spec.startsWith('/')),

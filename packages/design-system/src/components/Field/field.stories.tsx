@@ -19,7 +19,7 @@ import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Rating } from '@/design-system/components/Rating/rating'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { InlineSearchYieldWidthProbe, ViewAlignmentProbe } from './_field-contract-probes'
 import { ReadingContextDemo, ReadingContextFixture } from './_demo-reading-context'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -255,7 +255,7 @@ export const StateCascade: Story = {
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       <ExampleGroup>
-        <p className="text-caption font-medium text-fg-secondary">{'<Field disabled> — 所有控件自動停用（含 Switch / Rating / Slider / Select / DatePicker）'}</p>
+        <ExampleCaption>{'<Field disabled> — 所有控件自動停用（含 Switch / Rating / Slider / Select / DatePicker）'}</ExampleCaption>
         <div className="flex flex-wrap gap-[var(--layout-space-loose)] max-w-3xl">
           <Field disabled className="w-44"><FieldLabel>負責人</FieldLabel><Input value="王小明" onChange={() => {}} /></Field>
           <Field disabled className="w-44"><FieldLabel>優先級</FieldLabel><Select options={CASCADE_PRIORITY} value="high" onChange={() => {}} aria-label="優先級" /></Field>
@@ -268,7 +268,7 @@ export const StateCascade: Story = {
         </div>
       </ExampleGroup>
       <ExampleGroup>
-        <p className="text-caption font-medium text-fg-secondary">{'<Field mode="readonly"> — 鎖定表單:文字控件灰框;boolean/單選 = 灰框 + 勾/叉 icon/選中項(2026-06-12 拍板);Slider 灰框 + 數值、SegmentedControl 灰框 + 選中項、Rating 顯示精簡版「★ 數值」'}</p>
+        <ExampleCaption>{'<Field mode="readonly"> — 鎖定表單:文字控件灰框;boolean/單選 = 灰框 + 勾/叉 icon/選中項(2026-06-12 拍板);Slider 灰框 + 數值、SegmentedControl 灰框 + 選中項、Rating 顯示精簡版「★ 數值」'}</ExampleCaption>
         <div className="flex flex-wrap gap-[var(--layout-space-loose)] max-w-3xl">
           <Field mode="readonly" className="w-44"><FieldLabel>負責人</FieldLabel><Input value="王小明" onChange={() => {}} /></Field>
           <Field mode="readonly" className="w-44"><FieldLabel>同意條款</FieldLabel><Checkbox checked /></Field>
@@ -280,7 +280,7 @@ export const StateCascade: Story = {
         </div>
       </ExampleGroup>
       <ExampleGroup>
-        <p className="text-caption font-medium text-fg-secondary">{'<Field mode="view"> — 所有控件自動切純展示,值跟唯讀一樣、沒有灰框'}</p>
+        <ExampleCaption>{'<Field mode="view"> — 所有控件自動切純展示,值跟唯讀一樣、沒有灰框'}</ExampleCaption>
         <div className="flex flex-wrap gap-[var(--layout-space-loose)] max-w-3xl">
           <Field mode="view" className="w-44"><FieldLabel>負責人</FieldLabel><Input value="王小明" onChange={() => {}} /></Field>
           <Field mode="view" className="w-44"><FieldLabel>優先級</FieldLabel><Select options={CASCADE_PRIORITY} value="high" aria-label="優先級" /></Field>
@@ -379,27 +379,27 @@ export const HorizontalLabelAlignment: Story = {
       <ExampleSection title="驗證：size 切換時 label 自動跟隨" description={<>公式用 <code>var(--field-height-&#123;size&#125;)</code>，size 切換時 padding-top 自動重算，
           無需 JS 測量。</>}>
         <div className="flex flex-col gap-[var(--layout-space-loose)]">
-          <div>
-            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">小尺寸 sm — 控件高 28px</div>
+          <ExampleGroup>
+            <ExampleCaption>小尺寸 sm — 控件高 28px</ExampleCaption>
             <Field orientation="horizontal" labelWidth="100px" size="sm">
               <FieldLabel>電子郵件</FieldLabel>
               <Input size="sm" placeholder="name@example.com" />
             </Field>
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">中尺寸 md — 控件高 32px</div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <ExampleCaption>中尺寸 md — 控件高 32px</ExampleCaption>
             <Field orientation="horizontal" labelWidth="100px" size="md">
               <FieldLabel>電子郵件</FieldLabel>
               <Input size="md" placeholder="name@example.com" />
             </Field>
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">大尺寸 lg — 控件高 36px</div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <ExampleCaption>大尺寸 lg — 控件高 36px</ExampleCaption>
             <Field orientation="horizontal" labelWidth="100px" size="lg">
               <FieldLabel>電子郵件</FieldLabel>
               <Input size="lg" placeholder="name@example.com" />
             </Field>
-          </div>
+          </ExampleGroup>
         </div>
       </ExampleSection>
     </ExampleStack>
@@ -481,8 +481,8 @@ export const SegmentedControlInField: Story = {
       <ExampleSection title="Vertical：SegmentedControl 自動繼承 Field size" description={<>分段控制器放進欄位後,會自動沿用欄位設定的尺寸,不需要再單獨指定——跟按鈕、輸入框的做法一致。
           整個欄位改尺寸時,分段控制器也會跟著一起縮放。</>}>
         <FieldGroup>
-          <div>
-            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">小尺寸 sm</div>
+          <ExampleGroup>
+            <ExampleCaption>小尺寸 sm</ExampleCaption>
             <Field size="sm">
               <FieldLabel>檢視模式</FieldLabel>
               <SegmentedControl defaultValue="list">
@@ -492,9 +492,9 @@ export const SegmentedControlInField: Story = {
               </SegmentedControl>
               <FieldDescription>切換內容呈現方式</FieldDescription>
             </Field>
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">中尺寸 md</div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <ExampleCaption>中尺寸 md</ExampleCaption>
             <Field size="md">
               <FieldLabel>檢視模式</FieldLabel>
               <SegmentedControl defaultValue="list">
@@ -503,9 +503,9 @@ export const SegmentedControlInField: Story = {
                 <SegmentedControlItem value="calendar">行事曆</SegmentedControlItem>
               </SegmentedControl>
             </Field>
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">大尺寸 lg</div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <ExampleCaption>大尺寸 lg</ExampleCaption>
             <Field size="lg">
               <FieldLabel>檢視模式</FieldLabel>
               <SegmentedControl defaultValue="list">
@@ -514,7 +514,7 @@ export const SegmentedControlInField: Story = {
                 <SegmentedControlItem value="calendar">行事曆</SegmentedControlItem>
               </SegmentedControl>
             </Field>
-          </div>
+          </ExampleGroup>
         </FieldGroup>
       </ExampleSection>
 
@@ -562,11 +562,11 @@ export const SegmentedControlInField: Story = {
 export const ButtonAsControl: Story = {
   name: '用按鈕選取附件',
   render: () => {
-    // 附件欄位的控件 = FileUpload 的按鈕樣式(file-upload.principles「表單內 inline field — 用 FileUpload variant="button"」):
+    // 附件欄位的控件 = FileUpload 的按鈕樣式(file-upload.principles「填寫表單時，用按鈕附檔」):
     // 點「上傳檔案」開檔案選擇器,選好的檔案列在按鈕下方、可移除(同 file-upload.stories 內建 files 清單的接法)
     const [files, setFiles] = React.useState<{ id: string; name: string; size?: number; status?: 'completed' }[]>([])
     return (
-      <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-3xl">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明) */}
+      <ExampleStack className="max-w-3xl">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明) */}
         <ExampleSection title="選取附件" description="按「上傳檔案」挑選文件。選取的檔案會列在附件欄。">
           <FieldGroup labelWidth={120}>
             <Field orientation="horizontal" required>
@@ -595,7 +595,7 @@ export const ButtonAsControl: Story = {
             </Field>
           </FieldGroup>
         </ExampleSection>
-      </div>
+      </ExampleStack>
     )
   },
 }
@@ -627,15 +627,15 @@ export const SliderAlignsWithOtherFields: Story = {
   tags: ['test-only'],
   render: () => (
     <ExampleGroup>
-      <p className="text-caption text-fg-secondary max-w-[560px]">
+      <ExampleCaption>
         把 Slider、Input、NumberInput 並排在同一個 Field 行裡,會看到三者的高度
         完全對齊(<code>h-field-*</code>)——Slider 的 track/thumb 視覺身分不變,只有容器
         外高跟著 Field size 變。
-      </p>
+      </ExampleCaption>
       <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {(['sm', 'md', 'lg'] as const).map(size => (
-        <div key={size}>
-          <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">size = {size}</div>
+        <ExampleGroup key={size}>
+          <ExampleCaption>size = {size}</ExampleCaption>
           <FieldGroup labelWidth={96}>
             <Field orientation="horizontal">
               <FieldLabel>姓名</FieldLabel>
@@ -650,7 +650,7 @@ export const SliderAlignsWithOtherFields: Story = {
               <Slider size={size} defaultValue={[50]} />
             </Field>
           </FieldGroup>
-        </div>
+        </ExampleGroup>
       ))}
       </div>
     </ExampleGroup>
@@ -684,8 +684,8 @@ function UpdateProjectSettingsForm() {
     },
   })
   return (
-    // 表單放進卡片(四邊 loose,同 Checkbox 設計原則的卡片):按鈕下方 = 卡片自己的底內距,不貼邊也不另訂(layoutSpace.spec.md 規則 4「最後一個東西 → 容器底邊」;依 user 2026-10-21 09:25 同意的 Q5 建議「表單放進看得見的容器」,原話逐字「Q5可以基於你的建議」)
-    <form onSubmit={form.handleSubmit} className="w-80 border border-border rounded-md p-[var(--layout-space-loose)]" aria-label="專案設定">
+    // 表單放進卡片(左右下 loose;最上面是文字,上方 tight —— layoutSpace.spec.md 總原則 ③ 第 1 條):按鈕下方 = 卡片自己的底內距,不貼邊也不另訂(layoutSpace.spec.md 規則 4「最後一個東西 → 容器底邊」;依 user 2026-10-21 09:25 同意的 Q5 建議「表單放進看得見的容器」,原話逐字「Q5可以基於你的建議」)
+    <form onSubmit={form.handleSubmit} className="w-80 border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]" aria-label="專案設定">
       <FieldGroup>
         <Field required invalid={!!form.errors.name}>
           <FieldLabel>專案名稱</FieldLabel>
@@ -721,7 +721,7 @@ function CreateProjectForm() {
   })
   return (
     // 表單放進卡片:同上方更新表單
-    <form onSubmit={form.handleSubmit} className="w-80 border border-border rounded-md p-[var(--layout-space-loose)]" aria-label="建立專案">
+    <form onSubmit={form.handleSubmit} className="w-80 border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]" aria-label="建立專案">
       <FieldGroup>
         <Field required invalid={!!form.errors.name}>
           <FieldLabel>專案名稱</FieldLabel>

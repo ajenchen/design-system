@@ -1,13 +1,14 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
 // @anatomy-rationale:
 //   SizeMatrix N/A — Calendar 是看事件的頁面畫布(月 / 週 / 日 / 議程四種檢視),沒有 size 參數(密度只經 token 影響,calendar.spec.md「Anatomy N/A rationale」)。
+import { Fragment } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { Calendar, type CalendarEvent, type CalendarEventDetail } from './calendar'
 import { CalendarDemo } from './_calendar-demo'
 import { CATEGORICAL_HUES, type CategoricalColor } from '@/design-system/tokens/categorical-color'
-import { Desc, DocTable, H3, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<typeof Calendar> = {
   title: 'Design System/Components/Calendar/設計規格',
@@ -28,10 +29,10 @@ const LOCALE = 'zh-TW'
 // 事件資料照 calendar.spec.md「資料語意」:end 一律不含(全天寫到隔天,有時段寫真的時間)。
 // 「機房搬遷」週五到週一跨過週末:元件檢閱器開隱藏週末時,長條在被藏的週末切成兩段、內側兩端直角(Cell 規則「隱藏週末」)。
 const sampleEvents: CalendarEvent[] = [
-  { id: 'e1', title: '設計審查', start: `${thisMonth}-05T10:00`, end: `${thisMonth}-05T11:00`, color: 'blue' },
+  { id: 'e1', title: '設計審查', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue' },
   { id: 'e2', title: '衝刺規劃會議', start: `${thisMonth}-08T14:00`, end: `${thisMonth}-08T15:30`, color: 'blue' },
-  { id: 'e3', title: '版本發布截止', start: `${thisMonth}-12T18:00`, end: `${thisMonth}-12T18:00`, color: 'red' },
-  { id: 'e4', title: '季度檢討', start: `${thisMonth}-18T14:00`, end: `${thisMonth}-18T16:00`, color: 'green' },
+  { id: 'e3', title: '版本發布截止', start: `${thisMonth}-13T18:00`, end: `${thisMonth}-13T18:00`, color: 'red' },
+  { id: 'e4', title: '季度檢討', start: `${thisMonth}-17T14:00`, end: `${thisMonth}-17T16:00`, color: 'green' },
   { id: 'e5', title: 'Alex 休假', start: `${thisMonth}-20`, end: `${thisMonth}-23`, color: 'yellow', allDay: true },
   { id: 'e6', title: '機房搬遷', start: `${thisMonth}-24`, end: `${thisMonth}-28`, color: 'red', allDay: true },
 ]
@@ -100,9 +101,8 @@ export const Overview: Story = {
         <CalendarDemo events={sampleEvents} defaultReferenceDate={now} today={now} locale={LOCALE} />
       </div>
       {/* 右欄不設捲動:捲動區沒有可聚焦的東西時鍵盤捲不到(axe scrollable-region-focusable),內容比視窗高就整頁捲 */}
-      <div className="w-full lg:w-80 shrink-0 flex flex-col gap-[var(--layout-space-loose)] wrap-anywhere">
-        <div>
-          <H3>部位</H3>
+      <ExampleStack className="w-full lg:w-80 shrink-0 wrap-anywhere">
+        <ExampleSection title="部位">
           <DocTable>
             <tbody>
               {OVERVIEW_PARTS.map(([part, note]) => (
@@ -110,19 +110,18 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-        </div>
-        <div>
-          <H3>參數速查</H3>
-          <dl className="divide-y divide-border text-caption">
+        </ExampleSection>
+        <ExampleSection title="參數速查" paragraph>
+          <TutorialList>
             {OVERVIEW_PROPS.map(([prop, note]) => (
-              <div key={prop} className="py-[var(--layout-space-tight)] first:pt-0 last:pb-0">
-                <dt className="font-mono font-medium">{prop}</dt>
-                <dd className="text-fg-secondary">{note}</dd>
-              </div>
+              <li key={prop}>
+                {/* 一個名稱一段 code:名稱不斷行,連著寫會凸出 320 寬的右欄 */}
+                {prop.split(' / ').map((name, i) => <Fragment key={name}>{i > 0 && ' / '}<code>{name}</code></Fragment>)} {note}
+              </li>
             ))}
-          </dl>
-        </div>
-      </div>
+          </TutorialList>
+        </ExampleSection>
+      </ExampleStack>
     </div>
   ),
 }
@@ -212,23 +211,21 @@ export const ColorMatrix: Story = {
       { id: `timed-${c}`, title: c, start: `${day(i)}T10:00`, end: `${day(i)}T11:00`, color: c },
     ])
     return (
-      <div className="p-[var(--layout-space-loose)] bg-canvas flex flex-col gap-10">
-        <div>
-          <H3>事件類別色</H3>
-          <Desc>
-            12 種類別色與 Tag、Avatar 共用。每格上方是全天長條，下方是有時段的事件。
-            未分類的 neutral 長條用 --secondary，色條用 --color-neutral-9。
-          </Desc>
+      <div className="p-[var(--layout-space-loose)] bg-canvas">
+        <ExampleStack>
+        <ExampleSection
+          title="事件類別色"
+          description={<>12 種類別色與 Tag、Avatar 共用。每格上方是全天長條，下方是有時段的事件。
+            未分類的 neutral 長條用 --secondary，色條用 --color-neutral-9。</>}
+        >
           {/* 給明確高度(同設計原則「唯讀的日期格與事件」的整月示範):不給高度時週列照內容排開,每格只有格最小高 61、很擠;
               560 時整月五週都看得到、不用捲 */}
           <div className="h-[560px]">
             <CalendarDemo events={colorEvents} defaultReferenceDate={now} today={now} locale={LOCALE} />
           </div>
-        </div>
+        </ExampleSection>
 
-        <div>
-          <H3>日期格視覺 token</H3>
-          <Desc>月檢視各週等高，每格至少 61px。事件列高 24px，格內間距為 --calendar-gap（4px）。</Desc>
+        <ExampleSection title="日期格視覺 token" description="月檢視各週等高，每格至少 61px。事件列高 24px，格內間距為 --calendar-gap（4px）。">
           <DocTable>
               <thead>
                 <tr>
@@ -305,11 +302,12 @@ export const ColorMatrix: Story = {
                 </tr>
               </tbody>
             </DocTable>
-        </div>
+        </ExampleSection>
 
-        <div>
-          <H3>事件視覺 token</H3>
-          <Desc>長條用 CAT_EVENT，唯讀用 CAT_SUBTLE，時段色條用 CAT_ACCENT。兩種事件的文字都從左側 8px 處開始。</Desc>
+        <ExampleSection
+          title="事件視覺 token"
+          description="長條用 CAT_EVENT，唯讀用 CAT_SUBTLE，時段色條用 CAT_ACCENT。兩種事件的文字都從左側 8px 處開始。"
+        >
           <DocTable>
               <thead>
                 <tr>
@@ -351,7 +349,8 @@ export const ColorMatrix: Story = {
                 </tr>
               </tbody>
             </DocTable>
-        </div>
+        </ExampleSection>
+        </ExampleStack>
       </div>
     )
   },
@@ -362,10 +361,12 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
-      <div className="text-body text-fg-muted space-y-1" data-story-notes>
-        <p>月曆以實心圓標出今天。相鄰月份的淡色日期仍可點選，點空白處觸發 <code>onDateClick</code>。</p>
-        <p>移入跨日長條，底色改用同色系第 2 階。移入有時段的事件，底色改用 <code>--neutral-hover</code>。日期格本身不變色。</p>
-        <p>日期格與事件可分別設為<StoryLink kind="Design System/Components/Calendar/設計原則" name="唯讀的日期格與事件">唯讀</StoryLink>，工具列仍可新增。</p>
+      <div data-story-notes>
+        <TutorialList>
+          <li>月曆以實心圓標出今天。相鄰月份的淡色日期仍可點選，點空白處觸發 <code>onDateClick</code>。</li>
+          <li>移入跨日長條，底色改用同色系第 2 階。移入有時段的事件，底色改用 <code>--neutral-hover</code>。日期格本身不變色。</li>
+          <li>日期格與事件可分別設為<StoryLink kind="Design System/Components/Calendar/設計原則" name="唯讀的日期格與事件">唯讀</StoryLink>，工具列仍可新增。</li>
+        </TutorialList>
       </div>
       <div className="flex-1 min-h-0">
         <CalendarDemo events={sampleEvents} defaultReferenceDate={now} today={now} locale={LOCALE} />
@@ -410,11 +411,13 @@ export const MoreListOpen: Story = {
   name: '狀態行為:「+N」清單開著',
   render: () => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
-      <div className="text-body text-fg-muted space-y-1" data-story-notes>
-        <div>• <b>位置</b>:以「+N」那一格為中心(水平 + 垂直)蓋在格子上,碰到視窗邊推回、留 8;寬 = 格寬與浮層預設寬取大</div>
-        <div>• <b>內容</b>:當天全部事件(含格內已畫出來的),順序與格內相同;跨日的「大會週」兩端都斷開、直角;唯讀的「場地布置」照樣列出、是純文字</div>
-        <div>• <b>標題列與內距</b>:標準浮層標題列、底下不畫分隔線,內文頂部 0;上下 12、列距 4(同格內)、左右 16</div>
-        <div>• <b>高度</b>:標題列 + 9 列 + 半列;超過時最後一列切在一半,只有清單捲,標題列不動。Esc 關清單、焦點回「+N」</div>
+      <div data-story-notes>
+        <TutorialList>
+          <li><b>位置</b>:以「+N」那一格為中心(水平 + 垂直)蓋在格子上,碰到視窗邊推回、留 8;寬 = 格寬與浮層預設寬取大</li>
+          <li><b>內容</b>:當天全部事件(含格內已畫出來的),順序與格內相同;跨日的「大會週」兩端都斷開、直角;唯讀的「場地布置」照樣列出、是純文字</li>
+          <li><b>標題列與內距</b>:標準浮層標題列、底下不畫分隔線,內文頂部 0;上下 12、列距 4(同格內)、左右 16</li>
+          <li><b>高度</b>:標題列 + 9 列 + 半列;超過時最後一列切在一半,只有清單捲,標題列不動。Esc 關清單、焦點回「+N」</li>
+        </TutorialList>
       </div>
       <div className="flex-1 min-h-0">
         <CalendarDemo events={conferenceEvents} defaultReferenceDate={now} today={now} locale={LOCALE} />
@@ -467,11 +470,13 @@ export const DetailOpen: Story = {
   name: '狀態行為:事件詳情開著',
   render: () => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
-      <div className="text-body text-fg-muted space-y-1" data-story-notes>
-        <div>• <b>位置</b>:與選單的子選單同一種擺法 —— 開在事件右側、頂端對齊、與事件隔 8;右邊放不下才翻到左側(例:最右一欄 7/25 的「客戶會議」)</div>
-        <div>• <b>寬與標題列</b>:寬 = 360(版面間距用大檔;開始、結束各一列,進編輯也放得下);標題列放事件名稱、字和對話框標題一樣大(16),右側〔⋯〕〔×〕與標題同一條中線,標題列下不畫線;沒有儲存鈕,每一欄自己提交</div>
-        <div>• <b>間距</b>:標題到第一欄 24、欄與欄 16、最後一欄到底 16(兩種密度相同;按鈕與欄位大小跟著頁面密度)</div>
-        <div>• <b>欄位</b>:標題(可改時才有;改完標題列跟著換)、開始、結束(各一列;改開始整筆跟著移)、全天(開關直接切)、地點、說明、類別,標籤在上;產品可依事件只留其中幾欄、再接自己的欄位;Esc 一次關一層,焦點回打開它的那一段</div>
+      <div data-story-notes>
+        <TutorialList>
+          <li><b>位置</b>:與選單的子選單同一種擺法 —— 開在事件右側、頂端對齊、與事件隔 8;右邊放不下才翻到左側(例:最右一欄 7/25 的「客戶會議」)</li>
+          <li><b>寬與標題列</b>:寬 = 360(版面間距用大檔;開始、結束各一列,進編輯也放得下);標題列放事件名稱、字和對話框標題一樣大(16),右側〔⋯〕〔×〕與標題同一條中線,標題列下不畫線;沒有儲存鈕,每一欄自己提交</li>
+          <li><b>間距</b>:標題到第一欄 24、欄與欄 16、最後一欄到底 16(兩種密度相同;按鈕與欄位大小跟著頁面密度)</li>
+          <li><b>欄位</b>:標題(可改時才有;改完標題列跟著換)、開始、結束(各一列;改開始整筆跟著移)、全天(開關直接切)、地點、說明、類別,標籤在上;產品可依事件只留其中幾欄、再接自己的欄位;Esc 一次關一層,焦點回打開它的那一段</li>
+        </TutorialList>
       </div>
       <div className="flex-1 min-h-0">
         <CalendarDemo events={detailEvents} defaultReferenceDate={now} today={now} locale={LOCALE} categories={DETAIL_CATEGORIES} />
@@ -524,9 +529,11 @@ export const DetailFromMoreList: Story = {
   name: '狀態行為:從清單開詳情',
   render: () => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
-      <div className="text-body text-fg-muted space-y-1" data-story-notes>
-        <div>• <b>兩層並存</b>:點清單裡的事件,詳情開在清單旁、水平貼著清單外緣、上緣對齊那一列;清單不關,那一列維持滑過色</div>
-        <div>• <b>Esc 一次一層</b>:第一下關詳情(焦點回那一列),第二下關清單(焦點回「+N」);點清單上 = 只關詳情,點頁面 = 兩層都關</div>
+      <div data-story-notes>
+        <TutorialList>
+          <li><b>兩層並存</b>:點清單裡的事件,詳情開在清單旁、水平貼著清單外緣、上緣對齊那一列;清單不關,那一列維持滑過色</li>
+          <li><b>Esc 一次一層</b>:第一下關詳情(焦點回那一列),第二下關清單(焦點回「+N」);點清單上 = 只關詳情,點頁面 = 兩層都關</li>
+        </TutorialList>
       </div>
       <div className="flex-1 min-h-0">
         <CalendarDemo events={conferenceEvents} defaultReferenceDate={now} today={now} locale={LOCALE} />
@@ -607,28 +614,27 @@ export const LateNightShortEvents: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl p-[var(--layout-space-loose)] text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p><b>月檢視</b>使用 <code>grid</code>，以月份命名。星期列為 <code>columnheader</code>，每週一個 <code>row</code>，每天一個 <code>gridcell</code>。日期按鈕讀出完整日期和事件數，今天另標 <code>aria-current="date"</code>。用 <code>labels</code> 覆寫讀屏文字。</p>
-        <ul className="list-disc pl-5 space-y-1">
+    <div className="p-[var(--layout-space-loose)]">
+      <ExampleSection title="無障礙設計" paragraph>
+        <DocText><b>月檢視</b>使用 <code>grid</code>，以月份命名。星期列為 <code>columnheader</code>，每週一個 <code>row</code>，每天一個 <code>gridcell</code>。日期按鈕讀出完整日期和事件數，今天另標 <code>aria-current="date"</code>。用 <code>labels</code> 覆寫讀屏文字。</DocText>
+        <TutorialList>
           <li>工具列與月曆各占一個 Tab 停靠點。工具列用左右鍵移動，上下鍵切換檢視。</li>
           <li>月曆先停在今天，今天不在本月時停在月初。左右鍵移動一天，上下鍵移動一週。Home 和 End 到該週第一個或最後一個可見日。隱藏週末後，從週五往右會到下週一。</li>
           <li>Page Up 和 Page Down 切月，搭配 Shift 切年。若目標月份沒有同一日，移到月底。</li>
           <li>按 Enter 或空白鍵觸發 <code>onDateClick</code>。唯讀日期的焦點在格子上，按 Enter 或 F2 進入事件。</li>
           <li>顯示週數時，週次是 <code>rowheader</code>。啟用週檢視後，從該週第一天按左鍵可移到週次按鈕，再按 Enter 切換。</li>
           <li>載入時標示 <code>aria-busy="true"</code>，隱藏骨架的讀屏內容，暫不朗讀事件數。</li>
-        </ul>
-        <p><b>週與日檢視</b>用左右鍵切換日期，上下鍵每次移動半小時。從第一格往上可到全天列，再往上是星期列。議程使用 <code>list</code>，依日期分組。</p>
-        <p><b>事件導覽</b>按 F2 進入當天事件，用方向鍵逐筆移動。事件按鈕讀出標題和時間或日期，全天事件另讀「全天」。唯讀事件不進入按鈕順序。</p>
-        <ul className="list-disc pl-5 space-y-1">
+        </TutorialList>
+        <DocText><b>週與日檢視</b>用左右鍵切換日期，上下鍵每次移動半小時。從第一格往上可到全天列，再往上是星期列。議程使用 <code>list</code>，依日期分組。</DocText>
+        <DocText><b>事件導覽</b>按 F2 進入當天事件，用方向鍵逐筆移動。事件按鈕讀出標題和時間或日期，全天事件另讀「全天」。唯讀事件不進入按鈕順序。</DocText>
+        <TutorialList>
           <li>Enter 或空白鍵開啟詳情或觸發 <code>onEventClick</code>。跨日事件按 F2 或 Esc 返回進入時的日期。</li>
           <li>「+N」以 <code>aria-haspopup="dialog"</code> 和 <code>aria-expanded</code> 標記清單，讀出完整日期和隱藏筆數。開啟後聚焦第一筆可點選的事件，全部唯讀時聚焦清單本身。</li>
           <li>Tab 在清單內循環。Esc 依序關閉欄位面板、結束編輯、關閉詳情並回到事件，再關閉清單並回到「+N」。點選外部則保留點選位置的焦點。</li>
           <li>日期按鈕和事件的焦點框向外 2px。唯讀日期格與清單列向內畫框，避開格線與捲動區邊界。</li>
-        </ul>
-        <p><b>對比限制</b> 文字的 AA 門檻為 4.5:1，介面圖形為 3:1。淺色主題有五種淡底上的文字未達門檻（綠 3.70、黃 2.45、橘 3.82、琥珀 3.10、萊姆 2.78）。鄰月日期的 <code>--fg-muted</code> 為 3.36:1。</p>
-      </div>
+        </TutorialList>
+        <DocText><b>對比限制</b> 文字的 AA 門檻為 4.5:1，介面圖形為 3:1。淺色主題有五種淡底上的文字未達門檻（綠 3.70、黃 2.45、橘 3.82、琥珀 3.10、萊姆 2.78）。鄰月日期的 <code>--fg-muted</code> 為 3.36:1。</DocText>
+      </ExampleSection>
     </div>
   ),
 }

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AspectRatio } from './aspect-ratio'
 import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
  * AspectRatio 設計原則——何時用 / 不用 / 如何選 ratio / 與 Skeleton 分界。
@@ -24,8 +24,8 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>欄寬能決定圖片高度時，先用比例框留位。<StoryLink kind="Design System/Components/AspectRatio/展示" name="商品縮圖載入前後">商品列表</StoryLink>的名稱和價格放在框外。輪播的每張圖用相同比例，切換時高度才會固定。</p>
-        <p>先看<StoryLink kind="Design System/Components/AspectRatio/設計規格" name="標準比例視覺對照">五種裁切範圍</StoryLink>，選能保留主體的比例。人像常用 3:4，方格縮圖用 1:1，商品照用 4:3，影片用 16:9。橫幅可用 21:9，先確認上下裁切後還看得清主體。</p>
+        <DocText>欄寬能決定圖片高度時，先用比例框留位。<StoryLink kind="Design System/Components/AspectRatio/展示" name="商品縮圖載入前後">商品列表</StoryLink>的名稱和價格放在框外。輪播的每張圖用相同比例，切換時高度才會固定。</DocText>
+        <DocText>先看<StoryLink kind="Design System/Components/AspectRatio/設計規格" name="標準比例視覺對照">五種裁切範圍</StoryLink>，選能保留主體的比例。人像常用 3:4，方格縮圖用 1:1，商品照用 4:3，影片用 16:9。橫幅可用 21:9，先確認上下裁切後還看得清主體。</DocText>
       </UsageSection>
       <UsageSection kind="whenNot">
         <TutorialList>
@@ -34,7 +34,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="siblings">
-        <p>要提示資料正在載入，可在比例框裡放 <StoryLink kind="Design System/Components/AspectRatio/設計原則" name="灰底占位與 Skeleton 的分界">Skeleton</StoryLink>。確認沒有資料時，用 Empty 說明原因。</p>
+        <DocText>要提示資料正在載入，可在比例框裡放 <StoryLink kind="Design System/Components/AspectRatio/設計原則" name="灰底占位與 Skeleton 的分界">Skeleton</StoryLink>。確認沒有資料時，用 Empty 說明原因。</DocText>
       </UsageSection>
     </TutorialPage>
   ),

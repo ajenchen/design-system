@@ -116,6 +116,7 @@ async function fixture(t) {
     ['scripts/lib/browser-gate-markers.mjs'],
     ['scripts/lint-ds-internal-imports.mjs'],
     ['scripts/lib/consumer-output-roots.mjs'],
+    ['scripts/lib/source-comments.mjs'],
     ['packages/design-system/ds-canonical/references'],
     ['packages/design-system/ds-canonical/rules'],
     ['packages/design-system/ds-canonical/skills'],

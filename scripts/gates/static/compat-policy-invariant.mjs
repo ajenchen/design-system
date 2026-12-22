@@ -40,6 +40,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { COMPAT_POLICY_TABLE, CompatPolicyError, compatPolicyFor, POLICY_DOC, readCompatPolicy } from '../../lib/compat-policy.mjs'
 import { LEDGER_FIX_OPS, LEDGER_REPO_PATH } from '../../../packages/design-system/tools/changes/ledger.mjs'
 
@@ -156,7 +157,7 @@ export function checkNc2(files, policy) {
 const git = (args, opts = {}) => execFileSync('git', args, { cwd: ROOT, maxBuffer: 512 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'], ...opts })
 /** tag 上某幾個資料夾的檔(cat-file --batch 一次讀完) */
 function filesAt(ref, dirs, accept) {
-  const list = git(['ls-tree', '-r', '--name-only', ref, '--', ...dirs], { encoding: 'utf8' }).split('\n').filter((p) => p && accept(p))
+  const list = splitNulPaths(git(['ls-tree', '-r', '-z', '--name-only', ref, '--', ...dirs], { encoding: 'utf8' })).filter((p) => accept(p))
   const out = new Map()
   if (!list.length) return out
   const buf = git(['cat-file', '--batch'], { input: list.map((p) => `${ref}:${p}`).join('\n') + '\n' })

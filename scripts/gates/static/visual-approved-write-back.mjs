@@ -35,6 +35,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runClosedGit } from '../../../packages/governance/src/closed-tool-execution.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { ANNOTATION_MESSAGE_LIMIT, escapeData, escapeProperty, messageBytes } from './ci-tail-keep-annotations.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)))
@@ -66,7 +67,7 @@ function git(repoRoot, args, { output = 'capture' } = {}) {
 
 /** git HEAD 裡某個檔的位元組;沒有這個檔 → null。 */
 function committedBytes(repoRoot, path) {
-  const listed = String(git(repoRoot, ['ls-tree', '--name-only', 'HEAD', '--', path]).stdout).trim()
+  const [listed] = splitNulPaths(git(repoRoot, ['ls-tree', '-z', '--name-only', 'HEAD', '--', path]).stdout)
   if (listed !== path) return null
   return Buffer.from(git(repoRoot, ['show', `HEAD:${path}`], { output: 'buffer' }).stdout)
 }

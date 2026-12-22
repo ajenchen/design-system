@@ -99,7 +99,8 @@ export const ProductImageGallery = {
         <CarouselNext />
         <CarouselDots />
       </Carousel>
-      <div className="mt-[var(--layout-space-tight)] flex items-baseline justify-between">
+      {/* 按鈕比一行字高,對「品名 + 價格」兩行的中間,不對第一行(row-suffix.spec.md「三個位置」的列尾表) */}
+      <div className="mt-[var(--layout-space-tight)] flex items-center justify-between">
         <div>
           <div className="text-body font-medium">{PRODUCT_NAME}</div>
           <div className="text-caption text-fg-muted">NT$ 32,900</div>
@@ -120,7 +121,7 @@ const reviews = [
 export const CustomerReviews = {
   name: '顧客評語輪播',
   parameters: {
-    docs: { description: { story: '投影片是文字時，箭頭放在卡片外側並一直顯示，不會蓋住內容。切到深色模式，指示點會跟著頁面底色變淺。' } },
+    docs: { description: { story: '投影片是文字時，箭頭放在卡片外側並一直顯示，不會蓋住內容。箭頭和指示點沒有疊在照片上，配色跟著頁面的深淺色走。' } },
   },
   render: () => (
     <div className="max-w-[640px]">
@@ -138,7 +139,7 @@ export const CustomerReviews = {
         </CarouselContent>
         <CarouselPrevious />
         <CarouselNext />
-        <CarouselDots surface="page" />
+        <CarouselDots />
       </Carousel>
     </div>
   ),
@@ -197,5 +198,65 @@ export const VerticalDotsClearArrows = {
     await expect(new Set(dots.map((dot) => Math.round(box(dot).left))).size, '指示點排成一直排').toBe(1)
     await userEvent.click(dots[1])
     await waitFor(() => expect(dots.findIndex((dot) => dot.getAttribute('aria-current') === 'true'), '點第 2 個指示點,現張跟著變').toBe(1))
+  },
+}
+
+// 配色只看箭頭擺哪:疊在照片上 = 白點、深色底的按鈕,不跟頁面變;放外側 = 照頁面(carousel.spec.md「配色:疊在照片上,或放在頁面上」)
+const COLOR_CASES = (['light', 'dark'] as const).flatMap((page) => (['inside', 'outside'] as const).map((arrows) => ({ page, arrows, label: `${page} ${arrows}` })))
+
+export const PhotoColorsStayFixed = {
+  name: '配色:照片上固定、文字卡照頁面(回歸鎖)',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
+      {COLOR_CASES.map((c) => (
+        <div key={c.label} data-theme={c.page} className="text-foreground bg-canvas p-[var(--layout-space-loose)]">
+          <Carousel aria-label={c.label} arrowPlacement={c.arrows} className="w-[240px]">
+            <CarouselContent>
+              {productImages.map((photo) => (
+                <CarouselItem key={photo.label}>
+                  {c.arrows === 'inside'
+                    ? <img src={photo.image} alt={photo.label} className="h-[160px] w-full object-cover" />
+                    : <div className="h-[160px] rounded-md border border-border bg-surface p-[var(--layout-space-tight)] text-body">{photo.label}</div>}
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+            <CarouselPrevious />
+            <CarouselNext />
+            <CarouselDots />
+          </Carousel>
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const tokenColor = (theme: string, token: string) => {
+      const probe = document.createElement('span')
+      probe.dataset.theme = theme
+      probe.style.backgroundColor = token.startsWith('--') ? `var(${token})` : token
+      canvasElement.append(probe)
+      const value = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      return value
+    }
+    for (const c of COLOR_CASES) {
+      const root = canvasElement.querySelector(`[aria-label="${c.label}"]`)!
+      const dots = await waitFor(() => {
+        const found = [...root.querySelectorAll('[aria-label="輪播指示器"] button')]
+        if (found.length !== productImages.length) throw new Error(`「${c.label}」指示點 ${found.length} 個`)
+        return found
+      })
+      const onPhoto = c.arrows === 'inside'
+      const ink = onPhoto ? 'dark' : c.page
+      const [current, ...others] = dots
+      await expect(getComputedStyle(current).backgroundColor, `「${c.label}」現張`).toBe(tokenColor(ink, '--foreground'))
+      for (const other of others) await expect(getComputedStyle(other).backgroundColor, `「${c.label}」其他張`).toBe(tokenColor(ink, '--fg-muted'))
+      await expect(dots.map((dot) => [dot.clientWidth, dot.clientHeight]), `「${c.label}」現張 24×6、其他 6×6`).toEqual([[24, 6], [6, 6], [6, 6], [6, 6]])
+      const group = getComputedStyle(current.parentElement!)
+      await expect([group.columnGap, group.backgroundColor], `「${c.label}」間距 6、沒有墊底`).toEqual(['6px', 'rgba(0, 0, 0, 0)'])
+      const arrow = getComputedStyle(root.querySelector('[aria-label="下一張"]')!)
+      await expect([arrow.backgroundColor, arrow.color, arrow.borderTopWidth], `「${c.label}」箭頭的底、圖示、邊框`)
+        .toEqual(onPhoto ? [tokenColor('dark', 'color-mix(in oklab, var(--surface-raised) 85%, transparent)'), tokenColor('dark', '--foreground'), '0px'] : [tokenColor(c.page, '--surface'), tokenColor(c.page, '--foreground'), '1px'])
+    }
   },
 }

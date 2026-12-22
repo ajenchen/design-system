@@ -40,7 +40,8 @@
  *                          DatePicker / TimePicker / DropdownMenu 只驗「前一個關、≤ 1」:那三種不經 SelectMenu,「點下一格一下打開」不是本閘的契約(讀數照記)。
  *   E-popover-<欄位>-esc   開欄位的彈出層 → Esc → 彈出層關、宿主不關 → Esc → 宿主關(對照:keyboard-model-canonical「每按一次少一層」)
  *   E-<宿主>-<欄位>-esc-at-open  彈出層剛掛上、宿主那一層還沒重繪的那一刻按 Esc(BL-300;同一個工作裡派送,不靠時間)→ 只關彈出層、宿主不關
- *   D-<宿主>-<欄位>-blank-at-open  彈出層剛掛上、Radix 還沒開始聽「按在外面」的那一刻按宿主空白處(BL-305;同一個工作裡派送,不靠時間)→ 彈出層關、宿主不關
+ *   D-<宿主>-<欄位>-blank-at-open  彈出層剛掛上、Radix 還沒開始聽「按在外面」的那一刻按宿主空白處(BL-305;同一個工作裡派送,不靠時間)→ 彈出層關、宿主不關;
+ *                          欄位 = context:兩列各一個右鍵選單,甲列的開著、乙列再按右鍵,乙列那一份剛掛上就按
  *   P-sort-blank / P-sort-next     DataTable 排序面板(Popover):第 1 列的欄位選單開著 → 點面板標題 / 點同一列的方向選單(一下打開、剛好 1 個)
  *   P-filter-blank / P-filter-next DataTable 篩選面板(Popover):第 1 列的欄位選單開著 → 點面板標題 / 點同一列的運算子選單(同上)
  *   K-plusn-card / K-plusn-remove  Popover 裡的 Combobox(窄欄位四個 Tag)選單開著 → 按「+N」浮出清單的卡片本身 / 卡片裡的 × → 選單照開(後者那一項移除)
@@ -228,7 +229,7 @@ const MUTANTS = [
       ...[...SELECT_MENU_FAMILY, ...NESTING_SENSITIVE].flatMap((c) => [`D-popover-${c}-blank`, `D-popover-${c}-next`]),
       'P-sort-blank', 'P-sort-next', 'P-filter-blank', 'P-filter-next', 'K-foreign-card',
       // 剛打開就按面板空白(BL-300):面板被當成自己的子層 → 補的那一下也不關,同一個判斷一起紅
-      'D-popover-select-blank-at-open', 'D-popover-menu-blank-at-open',
+      'D-popover-select-blank-at-open', 'D-popover-menu-blank-at-open', 'D-popover-context-blank-at-open',
       'N-foreign-later', 'N-list-blank', 'N-reanchored-earlier',
     ],
     apply: (src) => replaceOnce(src, /if \(record === own\) return false\n {4}if \(record\.order <= own\.order\) return false/, 'return record !== own'),
@@ -287,7 +288,7 @@ const MUTANTS = [
     id: 'early-press-unheard',
     what: '彈出層剛掛上、Radix 還沒開始聽時按在外面的那一下沒有人補(修前:彈出層留著不關)',
     file: 'lib/overlay-early-press.ts',
-    expectRed: ['D-popover-select-blank-at-open', 'D-dialog-select-blank-at-open', 'D-popover-menu-blank-at-open', 'D-dialog-menu-blank-at-open'],
+    expectRed: ['D-popover-select-blank-at-open', 'D-dialog-select-blank-at-open', 'D-popover-menu-blank-at-open', 'D-dialog-menu-blank-at-open', 'D-popover-context-blank-at-open', 'D-dialog-context-blank-at-open'],
     apply: (src) => replaceOnce(src, /=> deaf\.get\(node\) === true/, '=> false'),
   },
   {
@@ -307,6 +308,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetBody } from '@/design-system/components/Sheet/sheet'
 import { Popover, PopoverTrigger, PopoverAnchor, PopoverContent, PopoverHeader, PopoverTitle, PopoverBody } from '@/design-system/components/Popover/popover'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/design-system/components/ContextMenu/context-menu'
 import { Button } from '@/design-system/components/Button/button'
 import { Select } from '@/design-system/components/Select/select'
 import { Combobox } from '@/design-system/components/Combobox/combobox'
@@ -340,6 +342,17 @@ function Field({ ctl }) {
         <DropdownMenuTrigger asChild><Button aria-label="欄位甲" variant="secondary">更多動作</Button></DropdownMenuTrigger>
         <DropdownMenuContent><DropdownMenuItem>重新命名</DropdownMenuItem><DropdownMenuItem>封存</DropdownMenuItem></DropdownMenuContent>
       </DropdownMenu>
+    )
+    // 兩列各一個右鍵選單(檔案清單、表格列同一個接法):開著甲列的、在乙列再按右鍵
+    case 'context': return (
+      <div>
+        {[['a', '季度報告.pdf'], ['b', '合約草稿.docx']].map(([row, name]) => (
+          <ContextMenu key={row}>
+            <ContextMenuTrigger asChild><div data-context-row={row} style={{ padding: '8px 0' }}>{name}</div></ContextMenuTrigger>
+            <ContextMenuContent><DropdownMenuItem>重新命名</DropdownMenuItem><DropdownMenuItem>封存</DropdownMenuItem></ContextMenuContent>
+          </ContextMenu>
+        ))}
+      </div>
     )
     case 'plusn': return <NarrowTags name="欄位甲" />
     // 編輯中 = [data-editing="true"](檢視態那一層也帶 data-editing="false",只認屬性存在會永遠讀成編輯中)
@@ -741,9 +754,18 @@ async function runChecks(page) {
   for (const [act, host, ctl] of [
     ['esc', 'popover', 'select'], ['esc', 'dialog', 'select'], ['esc', 'sheet', 'select'], ['esc', 'dialog', 'menu'],
     ['press', 'popover', 'select'], ['press', 'dialog', 'select'], ['press', 'popover', 'menu'], ['press', 'dialog', 'menu'],
+    ['press', 'popover', 'context'], ['press', 'dialog', 'context'],
   ]) {
     await sceneOf(host, ctl)
-    const opened = await page.evaluate(([sel, byKey, capMs, how]) => new Promise((done) => {
+    // 右鍵選單:甲列的先用真滑鼠開著,要等的是乙列那一份(回報的序列:右鍵甲列 → 右鍵乙列 → 馬上左鍵點外面)
+    let earlier = null
+    if (ctl === 'context') {
+      await page.click('[data-context-row="a"]', { button: 'right', position: { x: 24, y: 8 } })
+      if (!(await layersBecome(1))) throw new InstrumentError(`${host}:甲列的右鍵選單沒有打開`)
+      await d.settle()
+      ;[earlier] = await layers()
+    }
+    const opened = await page.evaluate(([sel, how2open, capMs, how, earlier]) => new Promise((done) => {
       const trigger = document.querySelector(sel)
       const deliver = () => {
         if (how === 'esc') {
@@ -763,22 +785,31 @@ async function runChecks(page) {
       }
       // DOM 一出現彈出層就在同一個工作裡派送(MutationObserver 是 microtask,早於 React 排給下層的重繪、也早於 Radix 的計時器)
       const observer = new MutationObserver(() => {
-        if (window.__openLayers().length !== 1) return
+        const open = window.__openLayers().filter((id) => id !== earlier)
+        if (open.length !== 1) return
         observer.disconnect()
         done(deliver())
       })
       observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state'] })
       setTimeout(() => { observer.disconnect(); done(false) }, capMs)
+      if (how2open === 'right') {
+        const at = trigger.getBoundingClientRect()
+        const init = { bubbles: true, cancelable: true, composed: true, button: 2, clientX: at.left + 24, clientY: at.top + 8, pointerId: 1, pointerType: 'mouse', isPrimary: true }
+        trigger.dispatchEvent(new PointerEvent('pointerdown', { ...init, buttons: 2 }))
+        trigger.dispatchEvent(new MouseEvent('mousedown', { ...init, buttons: 2 }))
+        trigger.dispatchEvent(new MouseEvent('contextmenu', { ...init, buttons: 2 }))
+        return
+      }
       trigger.focus()
-      if (byKey) trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }))
+      if (how2open === 'key') trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }))
       else trigger.click()
-    }), [triggerOf(ctl), ctl === 'menu', WAIT_CAP_MS, act])
+    }), [ctl === 'context' ? '[data-context-row="b"]' : triggerOf(ctl), { menu: 'key', context: 'right' }[ctl] ?? 'click', WAIT_CAP_MS, act, earlier])
     if (!opened) throw new InstrumentError(`${host}:${ctl} 用程式打開之後沒有等到彈出層(或宿主沒有空白處可按)`)
     await layersBecome(0)
     await d.settle()
     const after = { layers: await layers(), host: await hostOpen() }
     const [id, key] = act === 'esc' ? [`E-${host}-${ctl}-esc-at-open`, '按 Esc'] : [`D-${host}-${ctl}-blank-at-open`, `按 ${host} 的空白處`]
-    check(id, 'contract', `${host} 裡的 ${ctl} 剛打開的那一刻${key} → 只關 ${ctl}、${host} 不關`,
+    check(id, 'contract', `${host} 裡的 ${ctl} ${ctl === 'context' ? '甲列開著、乙列再開' : '剛打開'}的那一刻${key} → 只關 ${ctl}、${host} 不關`,
       after.layers.length === 0 && after.host, after)
     await finish()
   }

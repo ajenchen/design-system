@@ -143,7 +143,7 @@ URL 格式要求：`http://` 或 `https://` 開頭的網址;**沒寫協定、但
 - **哪些地方畫**:值畫成連結的每一處 —— 編輯模式的連結狀態、readonly、view(裸 / 外殼)、DataTable 網址格;**停用**:跟字一起 `text-fg-disabled`(M24,同 Select「Value icon」停用時 fg-disabled 勝出);**值不是網址**(畫成一般文字的 readonly / view / 表格格):照畫,跟字同為一般文字色【AI 推導 2026-11-27:`../Field/field-controls.spec.md`「Icon 色彩原則」代表 value 的 icon「icon 本身就是 value 的一部分」—— 值還在,它的圖示就在】;**空值**:不畫【AI 推導:Select 沒有選值就沒有值的前綴】;**打字狀態**(按 Pencil 後、空值、網址不合法):不畫 —— 框裡是正在改的完整網址、不是值的顯示,進編輯時字往左移一個圖示 + 間距(user 在 152 決策頁第 14 題選「甲 打字狀態不畫圖示」,交接資料夾 `notes/decisions/decide152-db/answers/latest.json` 的 `q15`;理由【AI 推導:同 Select 可搜尋的欄位打開打字時只留 `startIcon`、不畫值的圖示(`../Select/select.tsx` `searchable && open` 那一支)】)。**同族都照這一句**:Input / Textarea 的 `startContent`、DataTable 標題欄的前置節點(`../DataTable/data-table.spec.md`「前置節點」)、Select 的值圖示與值節點 —— 打字狀態一律不畫;閘 `scripts/tools/link-input-url-display-invariant.mjs` 打字狀態那一組(各元件 × 各模式逐格數前置節點)
 - **截斷**:字截斷、圖示不縮(`ItemPrefix` `shrink-0`;同 `../DataTable/data-table.spec.md`「十一、Cell 單行截斷原則」Person「avatar 不縮 name truncate」);截斷提示照舊在字上(`TruncatedText`)【AI 推導:沿用該條既有規則,不是 user 這次的原話】
 - **讀屏**:圖示 `aria-hidden`,連結的名字仍是顯示的字(`label` 或主機名)加下方「新分頁預告」,不因加圖示改變(同 `../Field/field-controls.spec.md`「startIcon」的 `aria-hidden` —— 圖示不另帶意思,意思在字上)
-- **範例**:展示頁「連結帶圖示」;閘 `scripts/tools/link-input-url-display-invariant.mjs`(各模式 × 各種值:圖示在不在連結裡、讀屏略過、名字不變;靜態)+ `scripts/gates/browser/data-table-link-cell-invariant.mjs` L11(圖示在連結裡、顏色 = 字色、滑過圖示 = 滑過連結、圖示 ↔ 字 8、截斷不縮、停用同色;瀏覽器)
+- **範例**:展示頁「可清除」;閘 `scripts/tools/link-input-url-display-invariant.mjs`(各模式 × 各種值:圖示在不在連結裡、讀屏略過、名字不變;靜態)+ `scripts/gates/browser/data-table-link-cell-invariant.mjs` L11(圖示在連結裡、顏色 = 字色、滑過圖示 = 滑過連結、圖示 ↔ 字 8、截斷不縮、停用同色;瀏覽器)
 
 ## 新分頁預告
 
@@ -162,7 +162,7 @@ URL 格式要求：`http://` 或 `https://` 開頭的網址;**沒寫協定、但
 與其他 Field 一致：
 - readonly：顯示藍色連結（可點擊），無 Pencil action
 - **readonly 的焦點**(2026-11-11):連結是這個欄位唯一的 tab stop —— 鍵盤聚焦 = 連結自己的全域 2px 外描邊(下方「Focus」),**欄位邊框不亮**(一個 tab stop 一個指示器;`focus-within` 會讓連結外描邊 + 欄位邊框兩個同時出現);滑鼠點連結兩者都不畫(唯讀欄位滑鼠點不變,規則 `../Field/field-controls.spec.md`「Focus 行為」readonly 段)
-- **值不是網址時(readonly / view,含 DataTable 連結格)畫成一般文字、不給連結**(2026-10-13,待辦總帳 Q3e;2026-10-21 F2 乙):判準與編輯模式同一支 `toWebUrl`(本檔「驗證」:http(s) 開頭,或看起來像網址就補 `https://` —— 例:`www.acme.com` 畫成連結、`href` = `https://www.acme.com`),`javascript:`、`data:`、`mailto:` 等別的協定與信箱永遠不會變成 `href`。**唯一另外放行的是站內路徑**(以 `/` 開頭、解析後仍在同一個網站,例:`/projects/8821/tasks/4821`):它解析後就是本站的 http(s),修前就畫成連結,`AgentPanel` 網址登記示範的任務標題欄靠它開對話框;`//host`、`/\host` 這類會被瀏覽器正規化成別的網站的寫法不算。編輯模式不收站內路徑(只收網頁網址;上方「不適用場景」站內路由請用 Input)。DataTable 存檔時的驗證仍由 consumer 做(`../DataTable/data-table.spec.md` cellErrors),表格不另加
+- **值不是網址時(readonly / view,含 DataTable 連結格)畫成一般文字、不給連結**(2026-10-13,待辦總帳 Q3e;2026-10-21 F2 乙):判準與編輯模式同一支 `toWebUrl`(本檔「驗證」:http(s) 開頭,或看起來像網址就補 `https://` —— 例:`www.acme.com` 畫成連結、`href` = `https://www.acme.com`),`javascript:`、`data:`、`mailto:` 等別的協定與信箱永遠不會變成 `href`。**唯一另外放行的是站內路徑**(以 `/` 開頭、解析後仍在同一個網站,例:`/projects/8821/tasks/4821`):它解析後就是本站的 http(s),修前就畫成連結,`AgentPanel` 網址登記示範的任務標題欄靠它開對話框;`//host`、`/\host` 這類會被瀏覽器正規化成別的網站的寫法不算。編輯模式不收站內路徑(只收網頁網址;上方「何時不用」站內路由請用 Input)。DataTable 存檔時的驗證仍由 consumer 做(`../DataTable/data-table.spec.md` cellErrors),表格不另加
 - disabled：連結灰化，不可點擊。**顯示的字與 readonly 同一份**(合法網址顯示主機名、其他值顯示原字串;停用只換顏色,有值不能畫成「-」—— M24):`link-input.tsx` `linkDisplayText` 一支給連結、一般文字、停用三處用(2026-10-21,r1b fields F2;閘 `scripts/tools/link-input-url-display-invariant.mjs` 判定表「停用時字與唯讀不同」必紅)
 
 ---

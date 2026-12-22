@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
  * 說明貼著範例時一律用 `ExampleGroup`,不在說明上自己寫 `mt-` / `mb-`。
  *
  * ── 消費的 SSOT ──
- * - 說明的樣子、說明 ↔ 它說的範例(4)= styles/document.css 的圖說(`document-caption` / `document-figure`);
+ * - 說明的樣子、說明 ↔ 它說的範例(4)= stories-helpers/document.css 的圖說(`document-caption` / `document-figure`);
  *   2026-12-22 前是 `--layout-space-tight`,user「一律全部換成文件樣式，確保樣式SSOT」後照文件樣式;
  * - 範例組 ↔ 下一個範例組 = 範例的排法,`tokens/layoutSpace/layoutSpace.spec.md` 規則 3 → `--layout-space-loose`。
  *
@@ -19,14 +19,14 @@ import { cn } from '@/lib/utils'
  *   併成一組(前面沒有範例時跟後面那一則併成一組 —— 標題式的說明);組與組之間 loose。一段裡有好幾則範例時,範例之間照樣 loose。
  *
  * 不收的:同一列裡「✅/❌ 符號 + 樣本 + 一兩個字」的行內群、token 表列裡「色塊 / 圖示 + 名稱」的儲存格(行內 item 的 micro 幾何,
- * layoutSpace.spec.md:272);卡片 / 列裡「標題 ↔ 說明」同一個文字塊(item-anatomy.spec.md「兩種閱讀模式」的
+ * layoutSpace.spec.md「該用 token(縮放)vs 刻意固定」);卡片 / 列裡「標題 ↔ 說明」同一個文字塊(item-anatomy.spec.md「兩種閱讀模式」的
  * `--item-gap-label-desc-*`);只有說明、沒有範例的 Rule(一串並列的 ✅ / ❌ 敘述,彼此照樣 loose)。
  */
 
 type Layout = 'column' | 'wrap'
 
 /**
- * 範例的說明 = 文件樣式的圖說(styles/document.css `document-caption`)。
+ * 範例的說明 = 文件樣式的圖說(stories-helpers/document.css `document-caption`)。
  * `warn` = 反例的說明。各頁不再自定說明元件(閘:scripts/gates/static/tutorial-page-invariant.mjs)。
  */
 export function ExampleCaption({ children, warn }: { children: React.ReactNode; warn?: boolean }) {

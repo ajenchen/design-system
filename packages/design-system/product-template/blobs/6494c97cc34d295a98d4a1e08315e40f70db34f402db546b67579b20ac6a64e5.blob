@@ -239,7 +239,8 @@ and `docs/04-ds-upgrade.md`.
 
 `governance/a11y-debt-baseline.json` is product-owned (the template ships it empty; a missing file is the
 same as an empty one). `npm run audit:a11y` (in `Verify consumer`) reads it: each entry is one web app
-× one axe rule (or one DS UI-geometry rule, `ui-geometry-<rule>`, measured at 1440 and 1024 px wide, or `third-party-notices`: a Vite app that bundles the DS without a valid
+× one axe rule (or one DS UI-geometry rule, `ui-geometry-<rule>`, measured at 1440 and 1024 px wide; `ui-geometry-text-cut` = one-line text that is cut off and shows
+no full text on hover, `ui-geometry-text-spill` = text drawn outside its own box or past the page edge; or `third-party-notices`: a Vite app that bundles the DS without a valid
 `dist/THIRD_PARTY_NOTICES.txt`) × the
 number of violating nodes. A recorded count does not block; a rule that is not
 recorded, or more nodes than recorded, blocks; fewer nodes than recorded passes and prints the entries to

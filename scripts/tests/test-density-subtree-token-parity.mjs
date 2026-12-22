@@ -38,6 +38,7 @@ import { fileURLToPath } from 'node:url'
 import { launchBrowserOrSkip } from '../lib/launch-browser.mjs'
 import { DS_ROOT, REGISTRY_PATH } from '../lib/token-registry-lookup.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { maskComments } from '../lib/source-comments.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const DS = join(REPO, 'packages/design-system/src')
@@ -113,7 +114,7 @@ export function measuredCss(overrides = new Map(), registry = readRegistry()) {
 
 /** 宣告過的 token 名(去掉註解;`@theme` 裡的 Tailwind 轉接名不是執行期變數,不算)。 */
 export function declaredNames(css) {
-  const src = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@theme[^{]*\{[^}]*\}/g, '')
+  const src = maskComments(css, { kind: 'css' }).replace(/@theme[^{]*\{[^}]*\}/g, '')
   return [...new Set([...src.matchAll(/(--[A-Za-z0-9_-]+)\s*:/g)].map((m) => m[1]))].sort()
 }
 

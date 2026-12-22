@@ -42,6 +42,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 const SRC = join(ROOT, 'packages/design-system/src')
@@ -50,10 +51,7 @@ const CATEGORICAL_TS = join(SRC, 'tokens/categorical-color.ts')
 const ANATOMY_UTILS = join(SRC, 'stories-helpers/anatomy/anatomy-utils.tsx')
 const MIN_ROWS = 15
 /** 登記在案、還沒修的寫死字色:檔案 → 處數上限(超過就紅;少於上限會提醒把數字改小或刪列) */
-const KNOWN_UNFIXED = {
-  'packages/design-system/src/components/Combobox/combobox.anatomy.stories.tsx': 6,
-  'packages/design-system/src/components/Select/select.anatomy.stories.tsx': 7,
-}
+const KNOWN_UNFIXED = {}
 
 function walk(dir, out = [], ext = '.stories.tsx') {
   for (const e of readdirSync(dir)) {
@@ -68,7 +66,7 @@ export function parseTokenThemes(cssSources) {
   const light = new Map()
   const darkOnly = new Map()
   for (const css of cssSources) {
-    for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    for (const m of maskComments(css, { kind: 'css' }).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       const selector = m[1].trim()
       if (selector.startsWith('@')) continue
       const target = /\[data-theme="dark"\]/.test(selector) ? darkOnly : /^:root\b/.test(selector) ? light : null
@@ -282,7 +280,7 @@ export function checkTextAndTokens(file, source, tokens) {
 function allTokens(light) {
   const out = new Map()
   for (const f of walk(SRC, [], '.css')) {
-    for (const m of readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w-]+)\s*:\s*([^;}]+)[;}]/g)) if (!out.has(m[1])) out.set(m[1], m[2].trim())
+    for (const m of maskComments(readFileSync(f, 'utf8'), { kind: 'css' }).matchAll(/(--[\w-]+)\s*:\s*([^;}]+)[;}]/g)) if (!out.has(m[1])) out.set(m[1], m[2].trim())
   }
   return new Map([...out, ...light])
 }

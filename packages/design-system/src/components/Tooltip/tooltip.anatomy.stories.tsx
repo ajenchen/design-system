@@ -17,7 +17,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 import { Button } from '../Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, DocText, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, SectionDescription, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Tooltip/設計規格',
@@ -49,7 +50,7 @@ const BpZone = ({ w, h, color, label, sub }: { w: number; h?: number; color: typ
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       {/* Anatomy */}
       <ExampleSection title="觸發點與提示" description='TooltipTrigger 指定觸發點，sideOffset 控制間距。TooltipContent 以 data-theme="dark" 讓子元素配合深色背景。'>
         <div className="flex gap-8 items-start">
@@ -81,7 +82,7 @@ export const Overview = {
           {/* Live example */}
           <div className="flex flex-col gap-2 items-start">
             <SpecLabel className="font-medium">即時預覽</SpecLabel>
-            {/* 觸發點是一個真的動作(按了記到 Actions 面板),Tooltip 補一句非必要的說明;只給資訊的 ⓘ 改用 FieldLabel info(tooltip.principles「Tooltip — 純文字」那則) */}
+            {/* 觸發點是一個真的動作(按了記到 Actions 面板),Tooltip 補一句非必要的說明;只給資訊的 ⓘ 改用 FieldLabel info(tooltip.principles「使用指引」) */}
             <Tooltip defaultOpen>
               <TooltipTrigger asChild>
                 <Button variant="tertiary" startIcon={Download} size="sm" onClick={fn().mockName('下載對帳單')}>下載對帳單</Button>
@@ -131,7 +132,7 @@ export const Overview = {
       <ExampleSection title="連續查看提示" paragraph>
         <DocText>首次停留 500ms 後顯示（<code>delayDuration</code>）。關閉後 300ms 內移到下一個觸發點，提示立即出現（<code>skipDelayDuration</code>）。超過這段時間就要重新等待。</DocText>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -202,7 +203,7 @@ const InspectorInner = () => {
         {/* Right: token panel */}
         <div className="flex flex-col gap-0 min-w-[260px] border border-divider rounded-md overflow-hidden">
           <div className="px-3 py-2 bg-surface-raised border-b border-divider">
-            <SpecLabel tone="secondary" className="font-semibold">Token Details</SpecLabel>
+            <SpecLabel className="font-medium">Token Details</SpecLabel>
           </div>
 
           <div className="px-3 py-1">
@@ -275,7 +276,7 @@ export const PlacementReference = {
       left: { label: '更多操作', tip: '檢視全部可用的操作' },
     }
     return (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       <ExampleSection title="四個方向" description="side 指定優先方向。預設與視窗邊緣至少相隔 8px，空間不足時自動換邊。">
       <div className="grid grid-cols-2 gap-6 max-w-[600px]">
         {(['top', 'right', 'bottom', 'left'] as const).map((s) => (
@@ -297,9 +298,8 @@ export const PlacementReference = {
 
       {/* Animation */}
       <ExampleSection title="動畫" description="依實際顯示方向滑入。">
-        {/* 表格與它下方那句說明是 labeling(說明級的字替緊鄰的表格補一句)→ tight(layoutSpace.spec.md「親疏 3 級」Functional 交互的 labeling) */}
-        <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <DocTable>
+        <ExampleGroup>
+          <DocTable>
             <thead><tr><Th>Side</Th><Th>進場動畫</Th><Th>出場動畫</Th></tr></thead>
             <tbody>
               {[
@@ -313,10 +313,10 @@ export const PlacementReference = {
               <tr><Td mono>共通</Td><Td mono>fade-in-0 + zoom-in-95</Td><Td mono>fade-out-0 + zoom-out-95</Td></tr>
             </tbody>
           </DocTable>
-        <SectionDescription>縮放原點由 --radix-tooltip-content-transform-origin 決定。</SectionDescription>
-        </div>
+          <ExampleCaption>縮放原點由 <code>--radix-tooltip-content-transform-origin</code> 決定。</ExampleCaption>
+        </ExampleGroup>
       </ExampleSection>
-    </div>
+    </ExampleStack>
     )
   },
 }

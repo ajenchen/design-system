@@ -61,18 +61,18 @@
  *     媒體特徵的名稱與值不分大小寫(`(HOVER: NONE)` 一樣擋);條件寫成好幾行(括號裡換行)也擋,行號報起點那一行。
  *     (這三種 2026-11-14 審查 A 實測原本放行,補進對照組。)
  *   不擋:註解裡提到(區塊註解、JSX 註解、`//` 行尾註解;data-table.tsx 現在那段說明「收回」的註解就是這一種)、.spec.md、*.stories.tsx、
- *     正向的 `(hover: hover)`(只給有滑過能力的裝置加東西,桌機本來的行為)、`(pointer: coarse)`(hooks/use-is-touch-device.ts 既有的觸控判斷,
- *     Select 觸控走原生選單那一題 user 也已決維持,不屬本條 —— 所以「用那支 hook 的結果替觸控加樣式」這條靜態檢查看不到,照實寫)。
+ *     正向的 `(hover: hover)`(只給有滑過能力的裝置加東西,桌機本來的行為)、`(pointer: coarse)`(hooks/use-is-touch-device.ts 既有的觸控判斷;
+ *     DS 的 Select 2026-12-22 起不分裝置、已不用它 —— 所以「用那支 hook 的結果替觸控加樣式」這條靜態檢查看不到,照實寫)。
  *   沒有例外清單:要替不能滑過的裝置加東西,先拿 09-26 那一則去問 user,不是在這裡加一筆。
- *   剝註解的做法(`blankComments`,兩條全 DS 掃描共用):逐字元走,先認行尾註解與字串(單引號 / 雙引號 / 反引號),
+ *   剝註解的做法(`blankComments`,兩條全 DS 掃描共用):判法住 scripts/lib/source-comments.mjs,認得字串、樣板字串、正規式與 JSX 內文,
  *     字串裡、行尾註解裡的「斜線 + 星號」不當區塊註解的起頭 —— 用一條正規式先剝區塊註解的話,那個位置到下一個註解結尾之間的程式會整段被當成註解
- *     (靜默漏掃)。2026-11-14 實量:行尾註解裡的粗體字讓 data-table.tsx 13 行、date-picker.tsx 77 行程式沒被掃到;
- *     FileUpload 的 `p.endsWith('/*')` 是字串版的同一種,只是它後面剛好沒有註解結尾才沒出事。
+ *     (靜默漏掃)。2026-11-14 實量:行尾註解裡的粗體字讓 data-table.tsx 13 行、date-picker.tsx 77 行程式沒被掃到。
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { treatTouchAsHover } from '../../packages/design-system/src/lib/touch-hover.ts'
+import { commentRanges, maskComments } from '../lib/source-comments.mjs'
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 
@@ -225,38 +225,14 @@ function revealSelfCheck(re = FOCUS_WITHIN_REVEAL) {
 // ── 「不能滑過的裝置」的媒體條件(規則、依據、擋 / 不擋見檔頭「再加全 DS 一條」)────────────────────────────
 /**
  * 把註解換成同樣位置的空白(行數、每一行的欄位都不變),回傳 `{ code, unterminated }`。純函式。
- * 逐字元走:字串(單引號 / 雙引號到同一行結束為止、反引號可跨行)裡的註解起頭不算;`lineComments: false`(.css)不認兩條斜線
- * (CSS 沒有這種註解,`url(http://…)` 會被切掉);兩條斜線前面緊接冒號(`https://`)也不認。
- * `unterminated` = 檔尾還停在區塊註解或反引號字串裡 —— 這個檔剝出來的結果不可靠,呼叫端要當儀器失效。
- * 走錯的方向一律偏向「多掃」:JSX 文字裡落單的引號會讓那一行剩下的註解被當成程式(可能多報,不會漏報)。
+ * 判法住 scripts/lib/source-comments.mjs(BL-817 同族);`lineComments: false`(.css)不認兩條斜線(CSS 沒有這種註解)。
+ * `unterminated` = 檔尾還停在區塊註解裡 —— 這個檔剝出來的結果不可靠,呼叫端要當儀器失效。反引號字串沒收尾是語法錯,TypeScript 會擋。
  */
 function blankComments(source, { lineComments = true } = {}) {
-  let code = ''
-  let state = 'code' // code | single | double | template | line | block
-  for (let i = 0; i < source.length; i += 1) {
-    const c = source[i]
-    const next = source[i + 1]
-    if (state === 'line') {
-      if (c === '\n') { state = 'code'; code += c } else code += ' '
-    } else if (state === 'block') {
-      if (c === '*' && next === '/') { state = 'code'; code += '  '; i += 1 } else code += c === '\n' ? c : ' '
-    } else if (state !== 'code') {
-      code += c
-      if (c === '\\' && next !== undefined) { code += next; i += 1 }
-      else if ((state === 'single' && c === "'") || (state === 'double' && c === '"') || (state === 'template' && c === '`')) state = 'code'
-      else if (c === '\n' && state !== 'template') state = 'code'
-    } else if (c === '/' && next === '*') {
-      state = 'block'; code += '  '; i += 1
-    } else if (lineComments && c === '/' && next === '/' && source[i - 1] !== ':') {
-      state = 'line'; code += '  '; i += 1
-    } else {
-      if (c === "'") state = 'single'
-      else if (c === '"') state = 'double'
-      else if (c === '`') state = 'template'
-      code += c
-    }
-  }
-  return { code, unterminated: state === 'block' || state === 'template' ? state : null }
+  const kind = lineComments ? 'tsx' : 'css'
+  const [start, end] = commentRanges(source, { kind }).at(-1) ?? [0, 0]
+  const last = source.slice(start, end)
+  return { code: maskComments(source, { kind }), unterminated: last.startsWith('/*') && (last.length < 4 || !last.endsWith('*/')) ? 'block' : null }
 }
 
 /**
@@ -463,7 +439,7 @@ for (const entry of REGISTRY) {
     .map((f) => ({ rel: f.slice(ROOT.length + 1), unterminated: blankComments(readFileSync(f, 'utf8'), { lineComments: !f.endsWith('.css') }).unterminated }))
     .filter((entry) => entry.unterminated)
   if (unreliable.length) {
-    console.error(`✗ INSTRUMENT-FAIL 全 DS 掃描:這些檔剝註解沒有收尾,掃到的結果不可靠(不讀成通過):\n    - ${unreliable.map((entry) => `${entry.rel}(檔尾還停在${entry.unterminated === 'block' ? '區塊註解' : '反引號字串'}裡)`).join('\n    - ')}`)
+    console.error(`✗ INSTRUMENT-FAIL 全 DS 掃描:這些檔剝註解沒有收尾,掃到的結果不可靠(不讀成通過):\n    - ${unreliable.map((entry) => `${entry.rel}(檔尾還停在區塊註解裡)`).join('\n    - ')}`)
     process.exit(2)
   }
   const found = []

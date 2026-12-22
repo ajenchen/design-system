@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import useEmblaCarousel, { type UseEmblaCarouselType } from 'embla-carousel-react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -39,8 +40,8 @@ interface CarouselProps {
   plugins?: CarouselPlugin
   orientation?: 'horizontal' | 'vertical'
   /**
-   * 箭頭放哪:`inside`(預設)疊在內容上、滑過或鍵盤聚焦才出現;
-   * `outside` 放在內容外側(左右各讓出一顆箭頭的位置)、一直看得到,到端點顯示停用。投影片以文字為主時用。
+   * 箭頭放哪,同時決定配色:`inside`(預設)疊在照片、影片上,滑過或鍵盤聚焦才出現,箭頭固定深色底,箭頭與指示點固定白色;
+   * `outside` 放在內容外側(左右各讓出一顆箭頭的位置)、一直看得到,到端點顯示停用,配色跟著頁面走。投影片是文字卡時用。
    */
   arrowPlacement?: 'inside' | 'outside'
   setApi?: (api: CarouselApi) => void
@@ -206,14 +207,6 @@ Carousel.displayName = 'Carousel'
 
 // ── Content / Item ──────────────────────────────────────────────────────────
 
-/** 攤平成一張一個:條件渲染的 `false` / `null` 由 toArray 丟掉、Fragment 展開(同 steps.tsx `flattenSteps`),位置與總數只數真的會畫出來的圖。 */
-function flattenSlides(children: React.ReactNode): React.ReactNode[] {
-  return React.Children.toArray(children).flatMap((child) =>
-    React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment
-      ? flattenSlides(child.props.children).map((inner) => (React.isValidElement(inner) ? React.cloneElement(inner, { key: `${child.key}/${inner.key}` }) : inner))
-      : [child])
-}
-
 const CarouselContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
@@ -222,7 +215,7 @@ const CarouselContent = React.forwardRef<
   // 2026-07-18 決策5:注入 slide index/total 給 CarouselItem 自動產生「第 N 張,共 M 張」a11y 位置名
   //   (WAI-ARIA APG carousel「N of M」https://www.w3.org/WAI/ARIA/apg/patterns/carousel/)。total 數
   //   children(可靠,不依賴 embla init 後的 scrollSnaps),不數條件渲染的空位。
-  const slides = flattenSlides(children)
+  const slides = flattenChildren(children) // 只數真的會畫出來的圖
   const total = slides.filter((child) => React.isValidElement(child)).length
   let slideIndex = 0
   return (
@@ -284,8 +277,8 @@ CarouselItem.displayName = 'CarouselItem'
 // 使用 DS Button (tertiary + iconOnly size md);hover-only 顯示由 wrapper 的
 // opacity 控制(Button 本身不負責),**瞬間出現、不淡入**(滑過造成的變化一律不做過渡,
 // tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 待辦總帳 L9「全部瞬間」延伸,
-// user:「確定這樣才是一致設計語言就做」)。此 wrapper 存在僅為絕對定位 +
-// hover/focus 可見性,不再覆寫 Button 的視覺 token。
+// user:「確定這樣才是一致設計語言就做」)。此 wrapper 管絕對定位、
+// hover/focus 可見性與照片上的深色主題;按鈕只換形狀與照片上的配色(見 arrowButtonClass)。
 
 // 2026-07-18 決策14(user 授權 B 案:開放完整 Button props + wrapperClassName):
 // `className` 指**箭頭按鈕本身**(非定位 wrapper),
@@ -298,12 +291,16 @@ type ArrowProps = Omit<React.ComponentPropsWithoutRef<typeof Button>, 'iconOnly'
   wrapperClassName?: string
 }
 
-// 放在內容外側:不蓋內容 → 一直看得到,到端點顯示停用、不消失(user 2026-12-22「我認為輪播元件可以照你建議」)
-const arrowOutsideWrapperClass = 'absolute z-10'
-// 深色模式的 --surface 是半透明白,疊在淺色照片上看不見 → 箭頭自己鋪不透明底(淺色同色,長相不變)
-const arrowButtonClass = 'rounded-full bg-surface-raised'
+// 疊在照片上:固定深色主題、半透明的浮層底、沒有邊框,圖示永遠跟現張的指示點同色(color.spec.md「Surface 分層」);放外側的就是一般的 tertiary,只換成圓形。
+// 產品換了 variant 就照那個 variant 自己的底與框
+const arrowButtonClass = (outside: boolean, variant: ArrowProps['variant']) =>
+  cn(
+    'rounded-full',
+    !outside && variant === 'tertiary' &&
+      'border-0 bg-surface-raised/85 hover:bg-interaction-hover active:bg-interaction-active hover:text-foreground active:text-foreground aria-disabled:bg-none',
+  )
+// 疊在照片上才藏起來;放外側不蓋內容,一直看得到,到端點顯示停用、不消失(user 2026-12-22「我認為輪播元件可以照你建議」)
 const arrowWrapperClass = cn(
-  'absolute z-10',
   'opacity-0 group-hover/carousel:opacity-100',
   // 鍵盤聚焦強制顯示用 has-[:focus-visible] 不用 focus-within(2026-10-21,r1b DT-06 同族):滑鼠點箭頭 focus-within 就成立,
   // 指標移開後箭頭一直蓋在圖上;滑鼠按的不留、鍵盤按的留,與下面「到端點」那兩行同一個判準(理由的住所 = item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc)
@@ -333,8 +330,10 @@ const CarouselPrevious = React.forwardRef<HTMLButtonElement, ArrowProps>(
     const ariaLabel = ariaLabelProp ?? t('carousel', 'previous', '上一張')
     return (
       <div
+        data-theme={outside ? undefined : 'dark'}
         className={cn(
-          outside ? arrowOutsideWrapperClass : arrowWrapperClass,
+          'absolute z-10 text-foreground',
+          !outside && arrowWrapperClass,
           orientation === 'horizontal'
             ? cn(outside ? 'left-0' : 'left-3', 'top-1/2 -translate-y-1/2')
             : cn(outside ? 'top-0' : 'top-3', 'left-1/2 -translate-x-1/2 rotate-90'),
@@ -354,7 +353,7 @@ const CarouselPrevious = React.forwardRef<HTMLButtonElement, ArrowProps>(
           // documented exception:視覺取向的 media carousel 箭頭用 rounded-full 圓形,
           // 不用 DS default rounded-md:圓形減少視覺方塊感壓迫內容。spec「箭頭視覺規格」有明示。
           // consumer className 疊加在後可覆寫(決策14)。
-          className={cn(arrowButtonClass, className)}
+          className={cn(arrowButtonClass(outside, variant), className)}
         />
       </div>
     )
@@ -384,8 +383,10 @@ const CarouselNext = React.forwardRef<HTMLButtonElement, ArrowProps>(
     const ariaLabel = ariaLabelProp ?? t('carousel', 'next', '下一張')
     return (
       <div
+        data-theme={outside ? undefined : 'dark'}
         className={cn(
-          outside ? arrowOutsideWrapperClass : arrowWrapperClass,
+          'absolute z-10 text-foreground',
+          !outside && arrowWrapperClass,
           orientation === 'horizontal'
             ? cn(outside ? 'right-0' : 'right-3', 'top-1/2 -translate-y-1/2')
             : cn(outside ? 'bottom-0' : 'bottom-3', 'left-1/2 -translate-x-1/2 rotate-90'),
@@ -403,7 +404,7 @@ const CarouselNext = React.forwardRef<HTMLButtonElement, ArrowProps>(
           disabled={!canScrollNext || disabled}
           onClick={(e) => { scrollNext(); onClick?.(e) }}
           // documented exception:同 Previous,媒體導向 carousel 箭頭圓形;consumer className 疊加可覆寫。
-          className={cn(arrowButtonClass, className)}
+          className={cn(arrowButtonClass(outside, variant), className)}
         />
       </div>
     )
@@ -413,27 +414,21 @@ CarouselNext.displayName = 'CarouselNext'
 
 // ── Dots indicator(水平:底部中央;垂直:右側中央直排)───────────────────────────────────────────────
 
-export interface CarouselDotsProps extends React.HTMLAttributes<HTMLDivElement> {
-  /**
-   * 指示點底下是什麼:`media`(預設)= 照片、影片,固定白點,不跟深淺色模式變;
-   * `page` = 頁面或卡片的底色,點跟著頁面走(淺色模式深點、深色模式淺點)。
-   */
-  surface?: 'media' | 'page'
-}
-
 const CarouselDots = React.forwardRef<
   HTMLDivElement,
-  CarouselDotsProps
->(({ className, surface = 'media', ...props }, ref) => {
-  const { orientation, scrollSnaps, selectedIndex, scrollTo } = useCarousel()
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => {
+  const { orientation, arrowPlacement, scrollSnaps, selectedIndex, scrollTo } = useCarousel()
   const { t } = useI18n()
   if (scrollSnaps.length <= 1) return null
   const goToSlide = t('carousel', 'goToSlide', (position: number) => `跳至第 ${position} 張`)
   return (
     <div
       ref={ref}
+      // 照片上固定深色主題 = 白點,不跟頁面的深淺色變;放外側(文字卡)跟著頁面走
+      data-theme={arrowPlacement === 'outside' ? undefined : 'dark'}
       className={cn(
-        'absolute z-10 flex items-center gap-1.5',
+        'absolute z-10 flex items-center gap-1.5 text-foreground',
         // 垂直:底部中央是「下一張」箭頭的位置(CarouselNext bottom-3),疊著會互相遮住、按不到 → 改到右側中央、直排(carousel.spec.md「Orientation」)
         orientation === 'horizontal' ? 'bottom-3 left-1/2 -translate-x-1/2' : 'right-3 top-1/2 -translate-y-1/2 flex-col',
         className,
@@ -464,7 +459,8 @@ const CarouselDots = React.forwardRef<
           onClick={() => scrollTo(i)}
           className={cn(
             // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」);只留選中指示點的寬度變化 —— 在畫面上變化的兩頭緩曲線(motion.spec.md「在畫面上變化」,BL-083);150ms = 改前 Tailwind 預設時長、只有指示點讀,不開 token;只在 motion-safe 底下過渡
-            'rounded-full',
+            // 點用畫圖示的方式上色(字色 + bg-current),三階字色:現張 foreground(繼承)、滑過 fg-secondary、其他 fg-muted
+            'rounded-full bg-current',
             orientation === 'horizontal'
               ? 'h-1.5 motion-safe:[transition:width_150ms_var(--motion-easing-standard)]'
               : 'w-1.5 motion-safe:[transition:height_150ms_var(--motion-easing-standard)]',
@@ -473,12 +469,7 @@ const CarouselDots = React.forwardRef<
             // 垂直直排:兩軸對調(水平擴至 24px、垂直 ±3px)
             'relative before:absolute before:content-[""]',
             orientation === 'horizontal' ? 'before:-inset-y-[9px] before:-inset-x-[3px]' : 'before:-inset-x-[9px] before:-inset-y-[3px]',
-            // Dots 疊在 media(image/video)之上,不是 token color 底——用 --on-emphasis 保持語義
-            // 跟其他「於飽和色底上的淺色前景」一致
-            surface === 'media' ? 'bg-on-emphasis/60 hover:bg-on-emphasis/80' : 'bg-foreground/60 hover:bg-foreground/80',
-            // 2026-08-11 修偏移(item-anatomy「選中 × 互動疊加」同原則):現張 dot 再點 = no-op,
-            // 但 base hover /80(0,2,0)蓋過 plain bg(0,1,0)→ hover 反而變淡 = 意外。釘住不變。
-            i === selectedIndex && (surface === 'media' ? 'bg-on-emphasis hover:bg-on-emphasis' : 'bg-foreground hover:bg-foreground'),
+            i !== selectedIndex && 'text-fg-muted hover:text-fg-secondary',
             orientation === 'horizontal' ? (i === selectedIndex ? 'w-6' : 'w-1.5') : (i === selectedIndex ? 'h-6' : 'h-1.5'),
           )}
         />
@@ -500,7 +491,7 @@ export const carouselMeta = {
 
   },
   // 'active' 移除 — 全檔無按壓視覺(prev/next 按壓屬內嵌 Button meta,同 Notice/Alert 排除慣例;
-  // 2026-07-07 詞彙統一 DS-wide 交叉掃補修)。dot hover 為自有 hover 態(bg-on-emphasis alpha 變體)。
+  // 2026-07-07 詞彙統一 DS-wide 交叉掃補修)。dot hover 為自有 hover 態(字色換一階)。
   states: ['default', 'hover', 'focus-visible', 'disabled'],
   tokens: {
     bg: [],

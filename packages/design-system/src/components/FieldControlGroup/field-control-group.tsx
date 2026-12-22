@@ -110,6 +110,13 @@ const FieldControlGroup = React.forwardRef<HTMLDivElement, FieldControlGroupProp
           '[&>*[disabled]:hover]:z-0 [&>*:has(:not(option)[disabled]):hover]:z-0',
           // border overlap(重疊一個欄位框寬,讀 --field-border-width;2026-11-25 前寫死 -ml-px,值不變)
           '[&>*+*]:-ml-[var(--field-border-width)]',
+          // 共用的那條線只畫一次(field-control-group.spec.md「共用的那條線只畫一次」):線由疊在上面的那一格畫(層級 = 上面那幾條 z-index),
+          // 被蓋住的那一格把自己那 1px 整欄裁掉(`seam-yield-*`,styles/base.css;框與底一起,底色、框色、大小都不碰)。只有深色會裁:淺色的底不透明,上面那格本來就蓋得住。兩邊都要有看得見的框才裁 —— `framed-control` 記號不夠:唯讀欄位、主要按鈕(text-on-emphasis)、按下的切換鈕
+          // 有記號但框是透明的;aria-disabled 的按鈕整顆變淡,線會跟著淡掉。停用的那格沒有滑過樣式,被滑過也照讓。
+          // 左邊那格讓右欄(右邊疊在上面;左邊被滑過 / 聚焦 / 開著時換它在上面,除非右邊正聚焦 / 開著)
+          '[&>.framed-control:not([data-field-mode=readonly],.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):has(+.framed-control:not([data-field-mode=readonly],.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on]))):not(:is(:hover,:focus-within,[data-field-open]):not([data-field-mode=disabled],:disabled):not(:has(+:is(:focus-within,[data-field-open]))))]:seam-yield-right',
+          // 右邊那格讓左欄(左邊疊在上面)
+          '[&>.framed-control:not([data-field-mode=readonly],.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):is(:hover,:focus-within,[data-field-open]):not([data-field-mode=disabled],:disabled)+.framed-control:not([data-field-mode=readonly],.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):not(:is(:focus-within,[data-field-open]))]:seam-yield-left',
           // border radius — 中間 0,首/尾保留外側 radii
           '[&>*:not(:first-child):not(:last-child)]:rounded-none',
           '[&>*:first-child:not(:last-child)]:rounded-r-none',

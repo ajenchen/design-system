@@ -28,7 +28,7 @@ import { AgentLogo, type AgentLogoState } from './agent-panel-logo'
 import { AgentPanelDock } from './agent-panel-fab'
 import { FabClickProbe } from './_fab-click-probe'
 import { Button } from '@/design-system/components/Button/button'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
 import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
 import { ExternalLink, Plus, Search, Trash2 } from 'lucide-react'
@@ -752,7 +752,7 @@ export const LogoStates: Story = {
       ).map(([state, label]) => (
         <ExampleGroup key={state} align="center">
           <AgentLogo state={state} size={72} label={label} />
-          <span className="text-caption text-fg-muted">{label}</span>
+          <ExampleCaption>{label}</ExampleCaption>
         </ExampleGroup>
       ))}
     </div>
@@ -1018,7 +1018,7 @@ function TaskDialog({ task, portalContainer, persistentElements, onSave, onCance
 
 /** 沒有 URL 的確認框:一般 modal(不傳 persistentElements),傳送到畫布,蓋住一切含代理(v14 條 A)。 */
 /**
- * 沒有網址的刪除確認框:照 Dialog 規格的破壞性動作範本(dialog.anatomy「破壞性動作 Dialog」/ dialog.spec「何時用」):
+ * 沒有網址的刪除確認框:照 Dialog 規格的破壞性動作範本(dialog.stories「危險操作」/ dialog.spec「何時用」):
  * header 只放一行問句、body 說明是哪一筆與後果、footer 取消(tertiary)+ 刪除(primary danger)。
  * 2026-09-09 user 抓到:我把任務名稱塞進標題(兩行)、沒有 body、用 DialogDescription 硬撐 —— root cause 是沒照範本,自己拼。
  * 位置:遮罩蓋整張畫布(含代理,v14 條 A),框由 DS Dialog 自己置中於它被傳送進的容器 = 整個模擬視窗(dialog.tsx `left-1/2 top-1/2

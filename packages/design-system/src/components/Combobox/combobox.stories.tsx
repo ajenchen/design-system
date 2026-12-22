@@ -11,6 +11,7 @@ import '@/design-system/components/DataTable/column-types'
 import { CATEGORY_OPTIONS_WITH_CLOTHING as categoryOptions } from '@/design-system/stories-helpers/data/product-catalog'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { WORK_ITEM_STATUSES, WORK_ITEM_TYPES, workItemTypeBadge } from '@/design-system/stories-helpers/scene/work-item-type'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof Combobox> = {
   title: 'Design System/Components/Combobox/展示',
@@ -142,8 +143,8 @@ export const Searchable: Story = {
     const [value2, setValue2] = React.useState<string[]>(['frontend'])
     return (
       <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
-        <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <p className="text-caption text-fg-muted">在選單搜尋，勾選後保留關鍵字</p>
+        <ExampleGroup>
+          <ExampleCaption>在選單搜尋，勾選後保留關鍵字</ExampleCaption>
           <Combobox
             options={articleTagOptions}
             value={value}
@@ -151,9 +152,9 @@ export const Searchable: Story = {
             searchable
             aria-label="文章標籤(浮層內搜尋)"
           />
-        </div>
-        <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <p className="text-caption text-fg-muted">在欄位搜尋，勾選後清空關鍵字</p>
+        </ExampleGroup>
+        <ExampleGroup>
+          <ExampleCaption>在欄位搜尋，勾選後清空關鍵字</ExampleCaption>
           <Combobox
             options={articleTagOptions}
             value={value2}
@@ -162,7 +163,7 @@ export const Searchable: Story = {
             searchIn="trigger"
             aria-label="文章標籤(欄位內搜尋)"
           />
-        </div>
+        </ExampleGroup>
       </div>
     )
   },
@@ -716,10 +717,10 @@ export const InDataTable: Story = {
     ]
 
     return (
-      <div>
-        <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">同一欄可同時顯示多個分類，每個分類各有一個標籤。</p>
+      <ExampleGroup>
+        <ExampleCaption>同一欄可同時顯示多個分類，每個分類各有一個標籤。</ExampleCaption>
         <DataTable columns={columns} data={data} maxHeight="none" />
-      </div>
+      </ExampleGroup>
     )
   },
 }

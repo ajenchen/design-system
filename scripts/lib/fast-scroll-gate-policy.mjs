@@ -685,6 +685,38 @@ export function advanceGapStats(shots, windowEndTs = null) {
   return { advanced, advanceGapMean: ((last - t0) * 1000) / advanced, advanceGapMax: gapMax }
 }
 
+/** 中央區的墨跡掉到開跑前那一張(整窗都是列)的幾成以下 = 這一張只剩骨架底。CI 2026-12-22 實測:只剩骨架底 0.18、列只補了一部分 0.41 以上 */
+export const SKELETON_ONLY_INK_SHARE = 0.3 // @value-role: fixture — 分辨「只剩骨架底」與「有列內容」的畫面,不是通過與否的門檻
+
+/**
+ * **捲動中最長多久沒有新畫面**,與**只剩骨架底多久**(2026-12-22,BL-709)。兩件事分開量,都是產品數字。
+ *
+ * 為什麼不直接用 `advanceGapMax`:它只看捲動欄像素有沒有變,而骨架底每一列長得一樣 —— 捲了列高的整數倍,新的一張跟上一張逐像素相同,
+ * 於是「畫面一直在動、只是都是骨架」被記成「停住」。CI run 51036597044 釘選欄上捲的一趟,`advanceGapMax` 1155ms,那段時間其實送出 8 張新畫面
+ * (同一段 DOM 讀到的捲動位置從 9,300 走到 16,900px),張張只剩骨架底;照這裡的算法停住最長 285ms、只剩骨架底最長 1579ms(M37:「像素有變」不是「有新畫面」)。
+ *
+ * - `stillMaxMs`:相鄰兩張新畫面之間最長的時間。新畫面 = 捲動欄像素有變,或前後兩張都只剩骨架底(這時會送出新的一張,就是捲動位置變了)。
+ *   一張新畫面都沒有 → 整個觀測窗。
+ *   限制:只剩骨架底時若因別的原因多送一張(捲動位置沒變),也會被算成新畫面;那段時間由 `skeletonOnlyMaxMs` 照實記著,不會消失。
+ * - `skeletonOnlyFrames` / `skeletonOnlyMaxMs`:只剩骨架底的張數、最長連續多久(每一張停到下一張送出為止)。
+ *
+ * @returns {{ stillMaxMs: number, skeletonOnlyFrames: number, skeletonOnlyMaxMs: number }}(沒有 scrollSig / centerInk 時全 NaN)
+ */
+export function stillPictureStats(shots, windowEndTs = null) {
+  const full = shots?.[0]?.centerInk
+  if (!shots?.length || !(full > 0) || shots.some((s) => s.scrollSig == null || !Number.isFinite(s.centerInk))) return { stillMaxMs: NaN, skeletonOnlyFrames: NaN, skeletonOnlyMaxMs: NaN }
+  const bare = shots.map((s) => s.centerInk < SKELETON_ONLY_INK_SHARE * full)
+  const endTs = windowEndTs ?? shots.at(-1).ts
+  let last = shots[0].ts, moved = 0, still = 0, from = null, longest = 0
+  for (let i = 0; i < shots.length; i++) {
+    if (i > 0 && (shots[i].scrollSig !== shots[i - 1].scrollSig || (bare[i] && bare[i - 1]))) { still = Math.max(still, (shots[i].ts - last) * 1000); last = shots[i].ts; moved++ }
+    if (!bare[i]) { from = null; continue }
+    from ??= shots[i].ts
+    longest = Math.max(longest, ((shots[i + 1]?.ts ?? Math.max(endTs, shots[i].ts)) - from) * 1000)
+  }
+  return { stillMaxMs: moved ? still : windowEndTs != null ? Math.max(0, (windowEndTs - shots[0].ts) * 1000) : NaN, skeletonOnlyFrames: bare.filter(Boolean).length, skeletonOnlyMaxMs: longest }
+}
+
 /**
  * 一趟量測「能不能當證據」。**量不到 ≠ 量到壞東西** —— 兩者的修法完全相反。
  *

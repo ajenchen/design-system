@@ -517,6 +517,10 @@ const checks = [
     'missing SizeMatrix without scoped'],
   [anatomyTarget, '// @anatomy-rationale:\n// SizeMatrix N/A — 此範例只接受由外層提供的固定尺寸。\n' + missingSize, ''],
   // stories-helpers:整檔 test-only 又掛 Internal 才過;漏標或掛到公開群組各紅一次。
+  // 字串裡有註解記號(image/*),佔位文案寫在它後面照抓;真的寫在註解裡不算
+  [target, orig + "\nconst accept = 'image/*'\nconst label = '按鈕一'\n/* 說明 */\n", '按鈕一/二/三'],
+  [target, orig + "\nconst accept = 'image/*'\n/* 按鈕一 */\n// 按鈕二\n", ''],
+  [target, orig + "\nconst note = '配色跟頁面上的按鈕一樣，箭頭按鈕一直顯示'\n", ''],
   [helperTarget, helperPage('Internal', "tags: ['test-only'], "), ''],
   [helperTarget, helperPage('Internal', ''), 'Save 放在 stories-helpers,只供自動量測,須標 test-only'],
   [helperTarget, helperPage('Components', "tags: ['test-only'], "), 'Story title 與來源或子頁不符：Design System/Components/OrderFlow/展示'],

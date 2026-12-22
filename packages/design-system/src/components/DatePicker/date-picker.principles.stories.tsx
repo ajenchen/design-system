@@ -2,7 +2,7 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { DatePicker } from './date-picker'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/DatePicker/設計原則',
@@ -30,10 +30,10 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <p>要安排一整週的會議，用 Calendar 瀏覽事件。只要原樣保留日期字串時，用 Input。</p>
+        <DocText>要安排一整週的會議，用 Calendar 瀏覽事件。只要原樣保留日期字串時，用 Input。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
-        <p>每天固定時間提醒，用 TimePicker。只在某一天提醒，用 DatePicker <StoryLink kind="Design System/Components/DatePicker/展示" name="選擇會議開始時間">同時設定日期和時間</StoryLink>。</p>
+        <DocText>每天固定時間提醒，用 TimePicker。只在某一天提醒，用 DatePicker <StoryLink kind="Design System/Components/DatePicker/展示" name="選擇會議開始時間">同時設定日期和時間</StoryLink>。</DocText>
       </UsageSection>
     </TutorialPage>
   ),

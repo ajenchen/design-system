@@ -279,7 +279,7 @@ export function ToolbarItem({ priority, menuItem, fallback, children }: ToolbarI
 }
 
 /** 選單內容:固定項目 → 分隔線 → 收起的項目(依工具列上的先後;換組時一條分隔線 = 第六節「選單內用 section divider 表達功能分群」) */
-function OverflowMenuBody({ group, fixed }: { group: string; fixed: React.ReactNode }) {
+function OverflowMenuBody({ group, fixed, pinned }: { group: string; fixed: React.ReactNode; pinned: boolean }) {
   const ctx = useToolbarContext('Toolbar')
   const [, rerender] = React.useReducer((n: number) => n + 1, 0)
   React.useLayoutEffect(() => {
@@ -292,11 +292,10 @@ function OverflowMenuBody({ group, fixed }: { group: string; fixed: React.ReactN
       return entry ? [{ i, entry }] : []
     })
     .sort((a, b) => byToolbarOrder(a.entry, b.entry))
-  const hasFixed = React.Children.toArray(fixed).length > 0
   return (
     <>
       {fixed}
-      {hasFixed && collapsed.length > 0 && <DropdownMenuSeparator />}
+      {pinned && collapsed.length > 0 && <DropdownMenuSeparator />}
       {collapsed.map(({ i, entry }, n) => (
         <React.Fragment key={i}>
           {n > 0 && collapsed[n - 1].entry.section !== entry.section && <DropdownMenuSeparator />}
@@ -310,7 +309,7 @@ function OverflowMenuBody({ group, fixed }: { group: string; fixed: React.ReactN
 // @overlay-open-skip: 收合鈕的選單只在有收起時才有內容;打開的樣子由 dropdown-menu.stories.tsx 負責
 function GroupOverflowMenu({ group, overflow }: { group: string; overflow: ToolbarGroupOverflow }) {
   const ctx = useToolbarContext('ToolbarGroup')
-  const pinned = React.Children.toArray(overflow.children).length > 0
+  const pinned = flattenChildren(overflow.children).length > 0
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -327,7 +326,7 @@ function GroupOverflowMenu({ group, overflow }: { group: string; overflow: Toolb
       </DropdownMenuTrigger>
       {/* 群組溢出接在那一群後面:選單往起點對齊(同 action-bar.stories.tsx「群組溢出」範例 align="start") */}
       <DropdownMenuContent align="start">
-        <OverflowMenuBody group={group} fixed={overflow.children} />
+        <OverflowMenuBody group={group} fixed={overflow.children} pinned={pinned} />
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -336,7 +335,7 @@ function GroupOverflowMenu({ group, overflow }: { group: string; overflow: Toolb
 /** 末端「⋯」(產品放的 ToolbarOverflowMenu 與 Toolbar 自己接上的同一份) */
 function EndOverflowMenu({ fixed }: { fixed?: React.ReactNode }) {
   const ctx = useToolbarContext('ToolbarOverflowMenu')
-  const pinned = React.Children.toArray(fixed).length > 0
+  const pinned = flattenChildren(fixed).length > 0
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -352,7 +351,7 @@ function EndOverflowMenu({ fixed }: { fixed?: React.ReactNode }) {
         />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <OverflowMenuBody group={END_GROUP} fixed={fixed} />
+        <OverflowMenuBody group={END_GROUP} fixed={fixed} pinned={pinned} />
       </DropdownMenuContent>
     </DropdownMenu>
   )

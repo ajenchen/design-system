@@ -550,9 +550,16 @@ function measureHorizontal({ kinds, sabotage, fieldGap, list = false, only = nul
   }
   const OPEN_MENU = '[role="menu"][data-state="open"]'
   const SUFFIX_BOX = '[class*="ml-auto"][class~="line-slot"]' // 列尾格 = 一行高格子(styles/base.css line-slot)+ ml-auto
+  // 選單列的開關 → 它所在的後綴容器(MenuItem 標的 data-item-slot)。不用 sw.parentElement:停用的列,開關外面多一層只管變淡的 span
+  //(Menu/disabled-parts.tsx;2026-12-22 run 51036597044 量到那一層,它前面沒有兄弟元素 → 整支閘丟例外)
+  const menuSuffix = (sw) => sw.closest('[data-item-slot="row-end"], [data-item-slot="label-line-end"]')
+  const menuSwitches = () => [...document.querySelectorAll(`${OPEN_MENU} [role="menuitemcheckbox"] button[role="switch"]`)].filter((sw) => {
+    if (menuSuffix(sw)) return true
+    errors.push('選單列的開關不在任何後綴容器裡(data-item-slot 改名了?)')
+    return false
+  })
   const FIND = {
-    'menu-row-end': () => [...document.querySelectorAll(`${OPEN_MENU} [role="menuitemcheckbox"] button[role="switch"]`)]
-      .map((sw) => ({ S: sw.parentElement, row: sw.parentElement.parentElement, contentRight: flow(sw.parentElement) })),
+    'menu-row-end': () => menuSwitches().map(menuSuffix).map((S) => ({ S, row: S.parentElement, contentRight: flow(S) })),
     'sidebar-group-suffix': () => [...document.querySelectorAll('[data-sidebar="group-label-suffix"]')].filter((S) => S.getBoundingClientRect().width > 0)
       .map((S) => ({ S, row: S.closest('[data-sidebar="group-label"]'), contentRight: flow(S) })),
     'sidebar-inline-actions': () => [...document.querySelectorAll('[data-sidebar="menu-inline-actions"]')]
@@ -627,8 +634,8 @@ function measureHorizontal({ kinds, sabotage, fieldGap, list = false, only = nul
   // 寬度跟內容的選單:最長那一列的字尾 → 開關 = A(量字形,不是盒)
   if (kinds.includes('menu-longest')) {
     const menu = document.querySelector(OPEN_MENU)
-    const rows = [...document.querySelectorAll(`${OPEN_MENU} [role="menuitemcheckbox"] button[role="switch"]`)].map((sw) => {
-      const S = sw.parentElement
+    const rows = menuSwitches().map((sw) => {
+      const S = menuSuffix(sw)
       const content = S.previousElementSibling
       let textRight = -Infinity
       const w = document.createTreeWalker(content, NodeFilter.SHOW_TEXT)
@@ -1364,7 +1371,7 @@ async function runReading(page, sv, sabotage) {
 //       —— 快速找 12、閱讀 14、大尺寸 14,沒有說明的列也照這張表;期望值由名字的字級(內容欄 [data-item-text] 的計算字級)與字的種類推,不讀 class(M37)。
 //       往那一層裡放一個沒寫字級的探針 → 繼承那一級;放一個自帶字級的探針(text-body-lg)→ 照它自己(消費者蓋得過);
 //       那一層直接裝的字(字串 / 數字)= 弱化色(text-fg-muted 的計算值);顏色同一個道理(BL-787):沒寫顏色的元素探針 → 繼承弱化色,
-//       自帶顏色的探針(text-foreground)→ 照它自己;直接放一個圖示(svg)→ 照名字的顏色(圖示不改顏色),圖示自帶顏色 → 照它自己。停用的列顏色不換、整盒變淡一次,那一列的顏色不在這裡判(menu-item.stories.tsx DisabledRowDimsOnce 判)。第一行行尾有字卻沒有那一層 = 紅(BL-754 修前 MenuItem `tag` 住後綴容器的樣子)。
+//       自帶顏色的探針(text-foreground)→ 照它自己;直接放一個圖示(svg)→ 照名字的顏色(圖示不改顏色),圖示自帶顏色 → 照它自己。停用的列:直接放的字與圖示換停用字色、自帶顏色的元素整塊變淡,那一列的顏色不在這裡判(menu-item.stories.tsx DisabledRowDimsOnce 判)。第一行行尾有字卻沒有那一層 = 紅(BL-754 修前 MenuItem `tag` 住後綴容器的樣子)。
 // 紅:那一層字級 ≠ 表 / 沒寫字級的探針 ≠ 表 / 自帶字級的探針被蓋掉 / 直接裝的字或沒寫顏色的探針不是弱化色 / 自帶顏色的探針被蓋掉 / 圖示的探針不是名字的顏色 / 有字沒有那一層;
 //     快速找 md 的列(期望 12 ≠ 名字 14,分得出「同名字」與「同說明」)、直接裝字的那一層、閱讀、大尺寸的列或合成行尾不到下限 = 儀器失效。
 // 對照組(--selftest):(t) 那一層的字級改回繼承名字(= 修前「字級同那一行」)→ 期望值 ≠ 名字的每一層紅、其餘照綠;

@@ -8,7 +8,7 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
 import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import { Folder, FileText } from 'lucide-react'
@@ -32,7 +32,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>讀者能從標題挑出想看的內容時，依照需要同時閱讀的段數選擇。</p>
+        <DocText>讀者能從標題挑出想看的內容時，依照需要同時閱讀的段數選擇。</DocText>
         <TutorialList>
           <li><StoryLink kind="Design System/Components/Accordion/展示" name="FAQ 常見問題">常見問題</StoryLink>一次看一則，讀完再按標題就能全部收起。</li>
           <li><StoryLink kind="Design System/Components/Accordion/展示" name="退款方式始終展開一段">核對退款時間</StoryLink>要保留一段，切換方式才收起上一段。</li>

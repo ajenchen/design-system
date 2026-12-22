@@ -8,6 +8,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { FieldControlGroup } from './field-control-group'
 import { Select } from '@/design-system/components/Select/select'
 import { Input } from '@/design-system/components/Input/input'
+import { Button } from '@/design-system/components/Button/button'
 import { OPERATOR_REGISTRY } from '@/design-system/components/DataTable/filter-operators'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -83,10 +84,29 @@ export const StateBehavior: Story = {
           <Input className="flex-1" defaultValue="無線滑鼠" disabled aria-label="篩選值" />
         </FieldControlGroup>
       </ExampleSection>
-      <ExampleSection title="單欄錯誤" description="最後一欄缺少篩選值。錯誤只改變邊框顏色，聚焦相鄰欄位時，共用的線會跟著焦點變色。">
+      <ExampleSection title="單欄錯誤" description="中間欄還沒選條件。錯誤只改變邊框顏色，不把那格抬高：右邊共用的線由右邊那格畫，滑過、聚焦或開啟時才四邊都是自己的框色。">
         <FieldControlGroup width="fill">
           <Select width={120} options={FIELDS} defaultValue="name" aria-label="篩選欄位" />
-          <Input className="flex-1" placeholder="請填寫篩選值" error aria-label="篩選值" />
+          <Select width={100} options={OPS} placeholder="條件" error aria-label="篩選運算子" />
+          <Input className="flex-1" defaultValue="無線滑鼠" aria-label="篩選值" />
+        </FieldControlGroup>
+      </ExampleSection>
+      <ExampleSection title="整組唯讀" description="檢視別人建立的篩選條件。兩格都是唯讀的灰底，沒有外框，中間相接的地方有一條淡淡的線。">
+        <FieldControlGroup width="fill">
+          <Select width={120} options={FIELDS} defaultValue="name" mode="readonly" aria-label="篩選欄位" />
+          <Input className="flex-1" defaultValue="無線滑鼠" mode="readonly" aria-label="篩選值" />
+        </FieldControlGroup>
+      </ExampleSection>
+      <ExampleSection title="可編輯接唯讀" description="欄位可以換，篩選值由系統帶入。唯讀那格保留灰底，可編輯那格的框仍畫滿四邊。">
+        <FieldControlGroup width="fill">
+          <Select width={120} options={FIELDS} defaultValue="name" aria-label="篩選欄位" />
+          <Input className="flex-1" defaultValue="無線滑鼠" mode="readonly" aria-label="篩選值" />
+        </FieldControlGroup>
+      </ExampleSection>
+      <ExampleSection title="欄位接停用的主要按鈕" description="還沒輸入關鍵字，搜尋先停用。停用的主要按鈕沒有外框，分隔線由欄位的右框畫。">
+        <FieldControlGroup width="fill">
+          <Input className="flex-1" placeholder="輸入商品名稱" aria-label="關鍵字" />
+          <Button variant="primary" disabled>搜尋</Button>
         </FieldControlGroup>
       </ExampleSection>
     </ExampleStack>

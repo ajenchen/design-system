@@ -66,6 +66,12 @@ governance_hook_require_commands() {
   done
 }
 
+# MultiEdit 直接送進來時只有 edits[](沒有 new_string、也沒有 content):寫入的文字 = 每筆 new_string 用換行接起來。
+# 正式入口(scripts/run-provider-hook.mjs、fork/launchers/product-hook-dispatch-runtime.mjs)會先接好放進 content / new_string,
+# 這一條接的是沒經過入口直接呼叫的情形 —— 以前讀成空字串,整支不判就放行(2026-12-22,11 支同一個寫法)。
+# 唯一一份:自己用 jq 讀寫入內容的 hook 也接這個字串,不另外寫。
+GOVERNANCE_JQ_EDITS_TEXT='([.tool_input.edits[]? | .new_string? | strings] | join("\n"))'
+
 governance_hook_load_input() {
   governance_hook_require_commands cat jq
   if ! INPUT=$(cat); then
@@ -137,9 +143,10 @@ governance_hook_load_input() {
       file_path+=' // .file_path // .path' ;;
     metadata|metadata-notebook) ;;
     # Empty strings are intentional. Edit-aware checks prefer new_string, while
-    # content checks preserve the opposite precedence. Neither flattens edits.
-    write|write-notebook) body_expr='.tool_input.new_string // .tool_input.content' ;;
-    content) body_expr='.tool_input.content // .tool_input.new_string' ;;
+    # content checks preserve the opposite precedence. Both fall back to edits[]
+    # (GOVERNANCE_JQ_EDITS_TEXT) when the event carries neither field.
+    write|write-notebook) body_expr=".tool_input.new_string // .tool_input.content // $GOVERNANCE_JQ_EDITS_TEXT" ;;
+    content) body_expr=".tool_input.content // .tool_input.new_string // $GOVERNANCE_JQ_EDITS_TEXT" ;;
     *) governance_hook_integrity_fail 'invalid input projection' ;;
   esac
   case "$1" in

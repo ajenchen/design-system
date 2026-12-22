@@ -108,6 +108,45 @@ const TooltipSuppressedContext = React.createContext(false)
 // 轉接只給掛上時壓住的觸發點;掛上時就活著的照修前直接包(2026-12-15,見 TooltipTrigger「掛上當下提示就活著的觸發點不走轉接」)。
 const TooltipLiveContext = React.createContext(true)
 
+// ── 外層已經有自己的提示時,裡面的截斷提示讓位(2026-12-22,BL-816)──
+// 停用欄位的標準寫法是「提示包住整個欄位、說明停用原因」(field-controls.spec.md「disabled 的停用原因」);欄位裡放不下的值也包著一個截斷提示。
+// 同一次滑過會冒泡到兩個觸發點,兩個 0.5 秒計時器一起到期 → 全文與原因同時開、互相蓋住。
+// 規則:裡面那個是截斷提示(掛上時就壓著、放不下才放開 = truncated-text.spec.md「`open` 控制而非條件 wrap」那個固定寫法),
+// 而外層某個提示這一次也會開 → 裡面的不開,只留外層的(外層是使用端刻意寫的說明)。不是截斷提示的(圖示鈕的名稱等)照舊各開各的。
+// 「外層這一次也會開」要逐項成立,少一項就不讓位,免得兩個都不開:
+// - 外層沒有壓著、而且有內容(原因是空的時候外層不畫,見 TooltipContentImpl 的空內容);
+// - 兩個出在同一側才會互相蓋住。停用選項的原因出在行尾那一側(DropdownMenu / Command 的 `side="right"`)、選項全名出在上方,兩個都讀得到,照舊都開;
+// - 裡面的元素真的在外層觸發點的 DOM 裡(欄位的選單、日曆畫在 Portal,React 事件雖然冒泡得到,看起來卻不在外層裡面);
+// - 聚焦時外層只在自己就是聚焦的那個元素才開(下方 TooltipTrigger onFocus),所以焦點落在裡面的元素時由裡面的開。
+// 只在事件當下判,不訂閱外層的狀態:表格每一格都有截斷提示,外層開關不該讓它們重畫。
+type TooltipLayer = {
+  outer: TooltipLayer | null
+  /** 截斷提示(掛上時就壓著的那一種)才讓位 */
+  yields: boolean
+  suppressed: boolean
+  /** 提示出在觸發點的哪一側;null = 沒有內容、不會畫出來 */
+  contentSide: React.ComponentProps<typeof TooltipPrimitive.Content>["side"] | null
+  trigger: React.MutableRefObject<HTMLElement | null> | null
+}
+/** 自己這一組(Root 給 Trigger / Content) */
+const TooltipLayerContext = React.createContext<TooltipLayer | null>(null)
+/** 包在外面的那一組(TooltipTrigger 給它裡面的東西) */
+const OuterTooltipContext = React.createContext<TooltipLayer | null>(null)
+
+function yieldsToOuterTooltip(self: TooltipLayer | null, el: HTMLElement, by: "hover" | "focus"): boolean {
+  if (!self?.yields) return false
+  for (let layer = self.outer; layer; layer = layer.outer) {
+    const trigger = layer.trigger?.current
+    if (layer.suppressed || !trigger || layer.contentSide === null || layer.contentSide !== self.contentSide) continue
+    if (by === "hover" ? trigger.contains(el) : trigger === el) return true
+  }
+  return false
+}
+
+/** 空內容不掛浮層(tooltip.spec.md「邊界狀態」);外層提示有沒有東西可說也用同一個判法 */
+const isEmptyTooltipContent = (children: React.ReactNode): boolean =>
+  children == null || children === false || (typeof children === "string" && children.trim() === "")
+
 /** 比對用的字:連續空白(含換行、不換行空白、全形空白,即 JS `\s`)併成一個半形空白、去掉頭尾;其餘逐字比(大小寫、標點不同 = 不同字) */
 function flatText(text: string): string {
   return text.replace(/\s+/g, " ").trim()
@@ -206,6 +245,11 @@ const Tooltip = ({
 
   // 壓住不開:受控為 false、而且沒有 onOpenChange 可以接手(見上方 TooltipSuppressedContext)
   const suppressed = openProp === false && onOpenChange === undefined
+  // 截斷提示 = 掛上時就壓著的那一種(見上方「外層已經有自己的提示時,裡面的截斷提示讓位」);整個生命週期不換
+  const outer = React.useContext(OuterTooltipContext)
+  const [layer] = React.useState<TooltipLayer>(() => ({ outer, yields: suppressed, suppressed, contentSide: null, trigger: null }))
+  layer.outer = outer
+  layer.suppressed = suppressed
   // Radix 的觸發點與內容:從一開始就壓住的先不掛,第一次不壓住起一直掛著(見上方 TooltipLiveContext;render 中設 state = React 的「由 props 推導」寫法)
   const [everLive, setEverLive] = React.useState(!suppressed)
   if (!suppressed && !everLive) setEverLive(true)
@@ -215,15 +259,17 @@ const Tooltip = ({
       <TooltipDescriptionEchoContext.Provider value={descriptionEcho}>
         <TooltipSuppressedContext.Provider value={suppressed}>
           <TooltipLiveContext.Provider value={everLive || !suppressed}>
-            {/* 觸發點登記處:Content 從觸發點那一區讀密度(lib/overlay-density.tsx;density.spec.md「浮層跟觸發點」),也從這裡拿觸發點比讀屏名稱 */}
-            <OverlayAnchorScope family="tooltip">
-              <TooltipPrimitive.Root
-                delayDuration={delayDuration}
-                open={open}
-                onOpenChange={handleOpenChange}
-                {...props}
-              />
-            </OverlayAnchorScope>
+            <TooltipLayerContext.Provider value={layer}>
+              {/* 觸發點登記處:Content 從觸發點那一區讀密度(lib/overlay-density.tsx;density.spec.md「浮層跟觸發點」),也從這裡拿觸發點比讀屏名稱 */}
+              <OverlayAnchorScope family="tooltip">
+                <TooltipPrimitive.Root
+                  delayDuration={delayDuration}
+                  open={open}
+                  onOpenChange={handleOpenChange}
+                  {...props}
+                />
+              </OverlayAnchorScope>
+            </TooltipLayerContext.Provider>
           </TooltipLiveContext.Provider>
         </TooltipSuppressedContext.Provider>
       </TooltipDescriptionEchoContext.Provider>
@@ -365,6 +411,9 @@ const TooltipTrigger = React.forwardRef<
   const descriptionEcho = React.useContext(TooltipDescriptionEchoContext)
   const suppressed = React.useContext(TooltipSuppressedContext)
   const live = React.useContext(TooltipLiveContext)
+  const layer = React.useContext(TooltipLayerContext)
+  const anchors = useOverlayAnchorRegistry("tooltip")
+  if (layer) layer.trigger = anchors?.trigger ?? null
   // 掛上當下提示就活著 → 照修前直接包(見上方「掛上當下提示就活著的觸發點不走轉接」);只在掛上時決定一次,之後不換(換了 span 會重掛)
   const [mountedLive] = React.useState(live)
   const registerRef = useRegisterOverlayNode("tooltip", "trigger", ref)
@@ -429,7 +478,8 @@ const TooltipTrigger = React.forwardRef<
       onPointerMove={(event) => {
         onPointerMove?.(event)
         // 壓住不開的提示:滑過不排開啟計時器(不經 Provider、不派送 tooltip.open,見上方 TooltipSuppressedContext)
-        if (suppressed) hideFromRadixOpen(event)
+        // 外層的提示這一次也會開:截斷提示讓位,同樣不進 Radix 的打開流程(見上方「外層已經有自己的提示時…」)
+        if (suppressed || yieldsToOuterTooltip(layer, event.currentTarget, "hover")) hideFromRadixOpen(event)
         // 觸控也走滑過(BL-006):Radix 讀到觸控指標就不排開啟計時器,這裡讓它照滑鼠那條路走(lib/touch-hover.ts)
         else treatTouchAsHover(event)
       }}
@@ -443,7 +493,7 @@ const TooltipTrigger = React.forwardRef<
         // 鍵盤 Tab / Esc 關浮層還焦點 = :focus-visible → 照開;滑過由 Radix 的指標事件照開,不受這裡影響。
         // 世界級:React Aria useTooltipTrigger 聚焦時只在 isFocusVisible() 才顯示(https://github.com/adobe/react-spectrum/blob/6dec77beccf0545a04318e6a01b8eb9cbe2dccc6/packages/react-aria/src/tooltip/useTooltipTrigger.ts#L118-L124)。
         // 壓住不開的提示(suppressed)任何聚焦都不進 Radix 的打開流程(見上方 TooltipSuppressedContext)。
-        if (guardRef && (suppressed || !matchesFocusVisible(event.currentTarget) || hoverFocusEvents.has(event.nativeEvent))) hideFromRadixOpen(event)
+        if (guardRef && (suppressed || !matchesFocusVisible(event.currentTarget) || hoverFocusEvents.has(event.nativeEvent) || yieldsToOuterTooltip(layer, event.currentTarget, "focus"))) hideFromRadixOpen(event)
         installScrollTracker()
         if (guardRef) {
           const now = performance.now()
@@ -459,7 +509,13 @@ const TooltipTrigger = React.forwardRef<
     </TooltipPrimitive.Trigger>
   )
   // 掛上當下提示就活著:同修前,Radix 以 asChild 把 props 與 ref 直接合併到 span 上,第一個 commit 就帶著 Radix 的 handler
-  if (mountedLive) return radixTrigger(<TriggerElement asChild={asChild} describedBy={describedBy}>{children}</TriggerElement>, registerRef)
+  if (mountedLive) {
+    return (
+      <OuterTooltipContext.Provider value={layer}>
+        {radixTrigger(<TriggerElement asChild={asChild} describedBy={describedBy}>{children}</TriggerElement>, registerRef)}
+      </OuterTooltipContext.Provider>
+    )
+  }
 
   let spanProps: RelayProps
   if (live && relayed) {
@@ -497,12 +553,12 @@ const TooltipTrigger = React.forwardRef<
   }
 
   return (
-    <>
+    <OuterTooltipContext.Provider value={layer}>
       <TriggerElement ref={spanRef as React.Ref<HTMLButtonElement>} asChild={asChild} {...(spanProps as React.ButtonHTMLAttributes<HTMLButtonElement>)} describedBy={describedBy}>
         {children}
       </TriggerElement>
       {live ? radixTrigger(<TriggerBridge relay={relay} release={release} />) : null}
-    </>
+    </OuterTooltipContext.Provider>
   )
 })
 TooltipTrigger.displayName = TooltipPrimitive.Trigger.displayName
@@ -534,7 +590,9 @@ const TooltipContentImpl = React.forwardRef<
     if (!forScreenReader) return
     const description = flatText(forScreenReader.textContent ?? "")
     // 同值時 React 不重繪(useState 的 bail-out),所以每次都設不必先比
-    setEchoed(description !== "" && description === flatText(accessibleNameOf(trigger)))
+    // 觸發點是輸入框時,讀屏念完名稱接著念整個值 → 提示就是那個值(唯讀 Input 放不下時的全文)也算同字
+    const value = trigger instanceof HTMLInputElement ? flatText(trigger.value) : ""
+    setEchoed(description !== "" && (description === flatText(accessibleNameOf(trigger)) || description === value))
   }, [registry, setEchoed])
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)
   const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("tooltip", hideWhenDetached, collisionPadding)
@@ -554,11 +612,7 @@ const TooltipContentImpl = React.forwardRef<
     if (node) compareWithTriggerName()
   }, [densityRef, attachAnchorVisibility, attachPlacement, compareWithTriggerName])
   React.useLayoutEffect(compareWithTriggerName)
-  const isEmptyContent =
-    children == null ||
-    children === false ||
-    (typeof children === 'string' && children.trim() === '')
-  if (isEmptyContent) return null
+  if (isEmptyTooltipContent(children)) return null
   return (
   // collisionPadding default 8px:避免 tooltip 貼 viewport 邊(Radix avoidCollisions 預設 true 但 padding 0 會貼邊)
   // 消費 OVERLAY_COLLISION_PADDING overlay 家族 canonical(與 Popover / DropdownMenu / HoverCard 同一個值,elevation.spec.md「擺放」)避免 viewport edge clipping
@@ -631,6 +685,14 @@ const TooltipContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
 >(({ side = OVERLAY_PREFERRED_PLACEMENT.tooltip.side, align = OVERLAY_PREFERRED_PLACEMENT.tooltip.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, ...props }, ref) => {
   const live = React.useContext(TooltipLiveContext)
+  // 有東西可說時出在哪一側(截斷提示讓不讓位要看,見檔上方「外層已經有自己的提示時…」);沒內容或這一層卸下 = null
+  const layer = React.useContext(TooltipLayerContext)
+  const contentSide = isEmptyTooltipContent(props.children) ? null : side
+  React.useLayoutEffect(() => {
+    if (!layer) return
+    layer.contentSide = contentSide
+    return () => { layer.contentSide = null }
+  }, [layer, contentSide])
   // 預設值兩層都寫、讀同一組 overlay-geometry 常數:這一層是對外的元件(public-surface-invariant 從這裡讀預設),
   // 上方 TooltipContentImpl 是交給 Radix Content 的地方(overlay-placement-ssot-invariant P1 在那裡驗預設讀常數)
   return live ? (

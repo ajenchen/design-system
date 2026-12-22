@@ -9,10 +9,10 @@ import {
   CarouselNext,
   CarouselDots,
 } from './carousel'
-import { CITY_PHOTOS, LAPTOP_PHOTOS, demoPhoto } from './_carousel-demo'
+import { CITY_PHOTOS, LAPTOP_PHOTOS, SEASIDE_PHOTOS, demoPhoto } from './_carousel-demo'
 import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Carousel/設計原則',
@@ -55,6 +55,21 @@ const DotsSample = ({ label, dotsClassName }: { label: string; dotsClassName?: s
   </Carousel>
 )
 
+/** 照片下緣的亮暗對照:兩組只差照片,箭頭固定顯示方便一起看 */
+const PhotoSample = ({ label, photos }: { label: string; photos: readonly { label: string; seed: string }[] }) => (
+  <Carousel aria-label={label} className="w-60">
+    <CarouselContent>
+      {photos.map((photo) => (
+        <CarouselItem key={photo.label}>
+          <div role="img" aria-label={photo.label} className="h-40 rounded-md bg-cover bg-center" style={{ backgroundImage: `url(${demoPhoto(photo.seed, 480, 480)})` }} />
+        </CarouselItem>
+      ))}
+    </CarouselContent>
+    <CarouselPrevious wrapperClassName="opacity-100" />
+    <CarouselNext wrapperClassName="opacity-100" />
+    <CarouselDots />
+  </Carousel>
+)
 
 const CATEGORY_OPTIONS = ['全部', '3C 家電', '居家生活', '服飾配件', '美妝保養', '食品飲料', '運動戶外', '圖書文具', '母嬰玩具']
 /** 商品分類篩選列:DS ChipGroup 橫向捲動(可以真的勾選) */
@@ -74,7 +89,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>先想像使用者會說「再看下一張」，還是「我要找成員名單」。前者適合輪播，例如<StoryLink kind="Design System/Components/Carousel/展示" name="商品圖片輪播">同一商品的不同角度</StoryLink>。</p>
+        <DocText>先想像使用者會說「再看下一張」，還是「我要找成員名單」。前者適合輪播，例如<StoryLink kind="Design System/Components/Carousel/展示" name="商品圖片輪播">同一商品的不同角度</StoryLink>。</DocText>
       </UsageSection>
       <UsageSection kind="whenNot">
         <TutorialList>
@@ -83,7 +98,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="siblings">
-        <p>要直接找到成員名單，用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink> 按名稱切換，省去逐頁翻找。</p>
+        <DocText>要直接找到成員名單，用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink> 按名稱切換，省去逐頁翻找。</DocText>
         <TutorialRule title="分類篩選列用水平捲動" note="使用者需要掃視並勾選多個分類，可讓標籤列在任意位置停下。">
           <div className="w-[480px] max-w-full">
             <CategoryChipScroll />
@@ -126,6 +141,19 @@ export const ArrowHoverOnly: Story = {
         <ExampleGroup>
           <DotsSample label="僅以顏色標示位置" dotsClassName="[&>[aria-current=true]]:w-1.5 [&>[aria-current=true]]:bg-info" />
           <ExampleCaption warn>若只改顏色，相同寬度的點就難以辨認。</ExampleCaption>
+        </ExampleGroup>
+      </TutorialRule>
+      <TutorialRule
+        title="照片下緣不要太亮"
+        note="照片上的指示點與箭頭固定是白色，不會跟著照片或深淺色模式變。挑照片時讓底部中央暗一點，左右兩側不放重要內容。"
+      >
+        <ExampleGroup>
+          <PhotoSample label="輕薄筆電" photos={LAPTOP_PHOTOS.slice(0, 3)} />
+          <ExampleCaption>照片下緣偏暗，白色指示點清楚。</ExampleCaption>
+        </ExampleGroup>
+        <ExampleGroup>
+          <PhotoSample label="海景民宿" photos={SEASIDE_PHOTOS} />
+          <ExampleCaption warn>下緣是白色浪花，指示點融進照片。</ExampleCaption>
         </ExampleGroup>
       </TutorialRule>
     </TutorialPage>

@@ -412,7 +412,3 @@ interface StepGetterArgs {
   currentCoordinates: { x: number; y: number }
   context: StepGetterContext
 }
-
-// ── Type exports for consumer ─────────────────────────────────────────────
-
-export type DropPosition = 'before' | 'after' | 'inside'

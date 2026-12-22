@@ -18,6 +18,7 @@ import {
 } from '@/design-system/tokens/categorical-color'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 // 量測頁的人員頭像也帶名片(avatar.spec.md「Avatar HoverCard 原則」適用範圍無例外;登記簿 B21「我說所有」):名片讀共用名錄,
@@ -87,7 +88,7 @@ const TokenValue = ({ value }: { value: string }) => (
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       {/* Anatomy - Three Modes */}
       <ExampleSection title="三種內容模式" description="同時提供多種內容時，依序採用圖片、圖示、姓名首字。">
         <div className="flex gap-8">
@@ -101,7 +102,7 @@ export const Overview = {
                 {el}
               </div>
               <div className="flex flex-col items-center gap-0.5">
-                <SpecLabel tone="secondary" className="font-mono font-semibold">{mode}</SpecLabel>
+                <SpecLabel className="font-mono font-medium">{mode}</SpecLabel>
                 <SpecLabel className="text-center max-w-40">{desc}</SpecLabel>
               </div>
             </div>
@@ -149,7 +150,7 @@ export const Overview = {
             </tbody>
           </DocTable>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -280,14 +281,14 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={`${size}px`} value="width = height" /></div>
               </div>
             </div>
-            <SpecLabel as="p">容器為示意比例，實際尺寸由 size prop 決定</SpecLabel>
+            <ExampleCaption>容器為示意比例，實際尺寸由 size prop 決定</ExampleCaption>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <SpecLabel tone="foreground" className="font-semibold">Inspect</SpecLabel>
+            <SpecLabel tone="foreground" className="font-medium">Inspect</SpecLabel>
           </div>
 
           {/* LAYOUT */}
@@ -376,13 +377,13 @@ export const ColorMatrix = {
                   <Td>
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.bg} size="md" />
-                      <SpecLabel tone="secondary" className="font-mono">{tokens.bg}</SpecLabel>
+                      <SpecLabel className="font-mono">{tokens.bg}</SpecLabel>
                     </span>
                   </Td>
                   <Td>
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.text} size="md" />
-                      <SpecLabel tone="secondary" className="font-mono">{tokens.text}</SpecLabel>
+                      <SpecLabel className="font-mono">{tokens.text}</SpecLabel>
                     </span>
                   </Td>
                 </tr>
@@ -419,11 +420,11 @@ export const ColorMatrix = {
                   <Td>
                     <span className="inline-flex items-center gap-2">
                       <Swatch value={tokens.bg} size="md" />
-                      <SpecLabel tone="secondary" className="font-mono">{tokens.bg}</SpecLabel>
+                      <SpecLabel className="font-mono">{tokens.bg}</SpecLabel>
                     </span>
                   </Td>
                   <Td>
-                    <SpecLabel tone="secondary" className="font-mono">{tokens.text}</SpecLabel>
+                    <SpecLabel className="font-mono">{tokens.text}</SpecLabel>
                   </Td>
                 </tr>
               )
@@ -582,7 +583,7 @@ const PRESENCE_LABEL = { online: '線上', busy: '忙碌', 'do-not-disturb': '�
 export const StateBehavior = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       <ExampleSection
         title="圖片失效時的顯示順序"
         description="即使已有照片，仍要提供 alt。缺少姓名時顯示的通用圖示無法辨識身分。"
@@ -634,7 +635,7 @@ export const StateBehavior = {
         ))}
       </div>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 

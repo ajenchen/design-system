@@ -1100,8 +1100,9 @@ def drawn(lines, lo, hi, depth=0):
     if last[0] == "(":
         callee = text[first[1]:last[1]].strip()
         args = arguments(lines, last)
-        if callee.endswith(".map") and args:
-            lo, hi = args[0]
+        draws = 0 if callee.endswith(".map") else 1 if callee == "Array.from" else None
+        if draws is not None and len(args) > draws:
+            lo, hi = args[draws]
             name = text[lo:hi].strip()
             if re.fullmatch(r"[A-Za-z_$][\w$]*", name):
                 lo, hi = binding(lines, name, lo) or (0, 0)
@@ -1200,17 +1201,95 @@ def is_label_glyph(lines, node):
     )
 
 
-# 名字就說它裝的是元件、不是一段字的運算式:{children}、{actions}、{renderToolbar()}、{row.icon}
-opaque_name = re.compile(r"(?i)^(?:render\w*|\w*(?:children|content|body|actions?|buttons?|toolbar|slot|extra|prefix|suffix|header|footer|icon|nodes?|elements?|view|items|controls?|links|tags|badges?|component))$")
+# 名字就說它裝的是元件或一串東西、不是一段字的運算式:{children}、{actions}、{cards}、{left}{right}、{renderToolbar()}、{row.icon}
+opaque_name = re.compile(
+    r"(?i)^(?:render\w*|left|right|leading|trailing|\w*(?:children|content|body|actions?|buttons?|toolbar|slots?|extra|prefix|suffix|header|footer|icons?|nodes?"
+    r"|elements?|view|items|controls?|links|tags|badges?|chips|avatars|components?|rows|cards?|list|menus?|form|fields|options|panels?|sections|columns|cells|tabs|groups?|grid))$")
+# 寫在資料後面時多半是一段字的欄位名:{user.group}、{invoice.card};單獨的 {group}、{card} 照上面判
+data_field = re.compile(r"^(?:group|card|form|left|right)$")
+# 點前面是 props 的是元件收進來的一塊畫面({props.left}),不是資料的欄位
+from_props = re.compile(r"(?<![\w$])props\s*\??\.\s*$")
+chain_step = re.compile(r"\s*(?:\??\.\s*([A-Za-z_$][\w$]*)\s*(?:\?\.\s*)?(\()?|(?:\?\.\s*)?(\[))")
+# 接在一串東西後面:變成一段字、一個數或是非;只挑出一個;還是一串
+to_text = {"join", "reduce", "reduceRight", "some", "every", "includes", "indexOf", "findIndex", "toString", "toLocaleString", "length", "size"}
+to_one = {"at", "find", "findLast", "pop", "shift"}
+still_many = {"filter", "sort", "toSorted", "toSpliced", "slice", "concat", "reverse", "toReversed", "with", "flat", "map", "flatMap"}
+strings = re.compile(r"\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'")
+# 後面接 . 的只是資料的來源(items.length、row.name),看最後一段
+last_names = re.compile(r"(?<![\w$])[A-Za-z_$][\w$]*(?!\s*\??\.|[\w$])")
 
 
-def is_text_expression(expr):
-    """運算式只會畫出一段字:裡面沒有元素、沒有 .map(,也沒有名字說它裝的是元件的變數或函式。"""
-    bare = re.sub(r"\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'", '""', expr)
-    if not bare.strip() or "<" in bare or re.search(r"\.map\s*\(", bare):
+def becomes(lines, text, lo, at, hi):
+    """一串東西(收尾在 at)後面接了什麼:(「字」/「一個」/「一串」, 接完的位置)。"""
+    while at:
+        step = chain_step.match(text, at - lo)
+        if step and (step[3] or step[1] in to_one):
+            return "一個", close_of(lines, lo + step.end() - 1, hi) if step[2] or step[3] else lo + step.end()
+        if step and step[1] in to_text:
+            return "字", close_of(lines, lo + step.end() - 1, hi) if step[2] else lo + step.end()
+        if not step or step[1] not in still_many or not step[2]:
+            break
+        at = close_of(lines, lo + step.end() - 1, hi)
+    return "一串", at
+
+
+def read_drawn(lines, lo, hi):
+    """這一段程式會不會畫出元件或一串東西,與「已經接成一段字的部分換成空字串」後剩下的程式。
+    畫得出來 = 寫了元素;或陣列、.map( / Array.from( 的結果沒有接成一段字(.join(…)、.length),挑出來的那一個也看得出是元件。"""
+    blank = lambda m: m[0][0] + " " * (len(m[0]) - 2) + m[0][-1]
+    text = strings.sub(blank, jsx_tree(lines)["text"][lo:hi])
+    # 前面緊接名字的 < 是泛型(useMemo<string>),不是元素
+    if re.search(r"(?<![\w$])<[A-Za-z>]", text):
+        return True, text
+    # 整段包在這幾個函式裡的,結果是一個數或一段字:Math.max(...rows.map(…))
+    for m in re.finditer(r"\bMath\.\w+\s*\(|\b(?:String|Number|Boolean)\s*\(", text):
+        end = close_of(lines, lo + m.end() - 1, hi)
+        if end and text[m.start():end - lo].strip():
+            text = text[:m.start()] + '"' + " " * (end - lo - m.start() - 2) + '"' + text[end - lo:]
+    left = text
+    many = [(m.end() - 1, m[0].count("(")) for m in re.finditer(r"(?:^|=>|[?:&|]|\breturn)\s*(?:\(\s*)*\[", text)]
+    many += [(m.end() - 1, 0) for m in re.finditer(r"\.(?:map|flatMap)\s*\(|\bArray\.from\s*\(", text)]
+    for start, wrapped in many:
+        at = close_of(lines, lo + start, hi)
+        while at and wrapped and re.match(r"\s*\)", text[at - lo:]):
+            at, wrapped = lo + text.index(")", at - lo) + 1, wrapped - 1
+        kind, end = becomes(lines, text, lo, at, hi)
+        if kind == "一串" or not end:
+            return True, text
+        if kind == "一個" and any(opaque_name.match(name) for name in last_names.findall(text[start:end - lo])):
+            return True, text
+        if kind == "字":
+            left = left[:start] + '"' + " " * (end - lo - start - 2) + '"' + left[end - lo:]
+    return False, left
+
+
+def draws_things(lines, lo, hi):
+    return read_drawn(lines, lo, hi)[0]
+
+
+def spelled_text(lines, lo, hi):
+    """定義本身就寫著一段字:const right = `${n} 筆`、const group = open ? "展開" : "收合"。包在別的呼叫裡的字(useSlot("actions"))不算。"""
+    drawn, left = read_drawn(lines, lo, hi)
+    while re.search(r"\([^()]*\)", left):
+        left = re.sub(r"\([^()]*\)", "", left)
+    return not drawn and bool(re.search(r"[\"'`]", left)) and is_text_expression(lines, lo, hi)
+
+
+def is_text_expression(lines, lo, hi):
+    """運算式只會畫出一段字:裡面沒有元件或一串東西;用到的變數,名字與同一份檔裡的定義也都看不出裝的是那些。"""
+    if not jsx_tree(lines)["text"][lo:hi].strip():
         return False
-    # 後面接 . 的只是資料的來源(items.length、row.name),看最後一段
-    return not any(opaque_name.match(word) for word in re.findall(r"[A-Za-z_$][\w$]*(?!\s*\??\.|[\w$])", bare))
+    drawn, bare = read_drawn(lines, lo, hi)
+    if drawn or "<" in bare:
+        return False
+    for m in last_names.finditer(bare):
+        member = bare[:m.start()].rstrip()[-1:] == "."
+        found = None if member else binding(lines, m[0], lo)
+        if opaque_name.match(m[0]) and not (member and data_field.match(m[0]) and not from_props.search(bare[:m.start()])) and not (found and found[1] and spelled_text(lines, *found)):
+            return False
+        if found and found[1] and draws_things(lines, *found):
+            return False
+    return True
 
 
 def is_inline_label(lines, node):
@@ -1230,7 +1309,7 @@ def is_inline_label(lines, node):
         elif text[at] == "{":
             end = close_of(lines, at, node["close_start"])
             got = drawn(lines, at + 1, end - 1, 1) if end else None
-            if end and got is None and is_text_expression(text[at + 1:end - 1]):
+            if end and got is None and is_text_expression(lines, at + 1, end - 1):
                 got, words = [], True
         else:
             words, end, got = words or not text[at].isspace(), at + 1, []

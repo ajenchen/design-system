@@ -51,6 +51,8 @@ grep -qF 'GOV-CONSUMER-QUALITY-001' "$TMP/stderr" && grep -qF 'GOV-DS-REMOVED-NA
   || { echo 'FAIL combined-report: stderr lacks one of the two report codes'; sed 's/^/  /' "$TMP/stderr"; exit 1; }
 printf '.a { border-radius: var(--radius-xs); }\n' > "$CSS"; expect 2 removed-token-in-css "$CSS"
 printf '/* var(--radius-xs) 已改名 */\n.a { border-radius: var(--radius-sm); }\n' > "$CSS"; expect 0 css-comment-decoy "$CSS"
+# 註解記號在字串裡、舊名在後面:範本 globals.css 的 @source 就是這個形狀(以前從那裡到下一個註解結尾整段看不到)
+printf "@source '../src/**/*.tsx';\n.a { border-radius: var(--radius-xs); }\n/* 說明 */\n" > "$CSS"; expect 2 css-removed-token-after-source-glob "$CSS"
 # 品質檢查範圍外(.css / docs)只跑名單檢查:品質規則會擋的寫法在這裡不擋
 printf '.a { color: var(--radius-sm); }\n.b { composes: bg-popover text-popover-foreground; }\n' > "$CSS"; expect 0 css-outside-quality-scope-only-names "$CSS"
 printf '# 範例\n\n```ts\nexport const bad: any = 1\n```\n' > "$DOC"; expect 0 doc-outside-quality-scope-only-names "$DOC"

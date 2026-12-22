@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group'
 import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
@@ -8,7 +9,6 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/compone
 import { useFieldContext } from '@/design-system/components/Field/field-context'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
-import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { blockActivation, stripActivationHandlers } from '@/design-system/lib/focusable-disabled'
 import {

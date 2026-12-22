@@ -11,6 +11,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
 const CSS = 'packages/design-system/src/tokens/color/primitives.css'
@@ -19,13 +20,14 @@ const TOL = 0.01
 const TOL_H = 0.5
 
 /** light 段:所有以 `:root` 開頭且選擇器不含 dark 的頂層區塊串接(品牌色不隨主題,只對 light 基準)。 */
-export function lightBlock(css) {
+export function lightBlock(source) {
+  const css = maskComments(source, { kind: 'css' })
   const blocks = []
   let cursor = 0
   while (cursor < css.length) {
     const open = css.indexOf('{', cursor)
     if (open < 0) break
-    const selector = css.slice(css.lastIndexOf('}', open) + 1, open).replace(/\/\*[\s\S]*?\*\//gu, '').trim()
+    const selector = css.slice(css.lastIndexOf('}', open) + 1, open).trim()
     let depth = 0
     let close = -1
     for (let i = open; i < css.length; i += 1) {
