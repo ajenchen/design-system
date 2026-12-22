@@ -1,16 +1,15 @@
 /* 自動「文件」頁:只寫 Storybook 的哪個節點套文件樣式的哪個樣式名。
-   樣子與數值的唯一正本 = packages/design-system/src/styles/document.css,這裡不寫字級、顏色、距離。
-   除此之外只留三件 Storybook 專屬的事:頁面底色與頁首距離、把 Storybook 預設樣式歸零、Markdown 多包的那層 div。 */
+   樣子與數值的唯一正本 = packages/design-system/src/stories-helpers/document.css,這裡不寫字級、顏色、距離。
+   除此之外只留三件 Storybook 專屬的事:頁面底色、把 Storybook 預設樣式歸零、Markdown 多包的那層 div。 */
 @reference "tailwindcss";
 @reference "../packages/design-system/src/tokens/typography/typography.css";
 @reference "../packages/design-system/src/tokens/color/semantic.css";
 @reference "../packages/design-system/src/tokens/radius/radius.css";
-@reference "../packages/design-system/src/styles/document.css";
+@reference "../packages/design-system/src/stories-helpers/document.css";
 
 #storybook-docs .sbdocs-wrapper:has(> .sbdocs-content > [data-ds-docs]) {
   background-color: var(--canvas);
-  /* 頁名上方 = 標題 1 上方;用 padding,捲到頂時底色才蓋得到 */
-  padding-block-start: calc(var(--font-body-lg-size) * 2.5);
+  @apply document-page-top;
 }
 
 #storybook-docs [data-ds-docs] {

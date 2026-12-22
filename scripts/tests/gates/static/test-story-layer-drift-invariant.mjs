@@ -18,7 +18,7 @@
  *       乾淨 → 0;三層各注入一筆 → 1(展示層那筆同時驗 gap-x / inline style margin / cn() 參數都被點名);數字一致的手改基準
  *       (+1、合法指紋、totals 跟著加)對 base → 1;格式不合的基準 → 1;CI 沒有 base → 2;掃到 0 個 story → 2;
  *       本機沒有 origin/main → 2(只有本地 main 分支也是 2,不退回 HEAD 跟自己比)、補上 origin/main → 0;
- *       規格層範例或 stories-helpers 手寫字級 / 行高 / 字距 → 1 並點名、小工具 0 檔 → 2(2026-12-22);@submit-intent 出處原文被拿掉 → 2;CI 裡數字變少卻沒收緊基準 → 1(本機 → 0);新增一個逃生口放行 → 1、--write-baseline 後 → 0。
+ *       規格層範例或 stories-helpers 手寫字級 / 行高 / 字距、頁面自己寫一段說明的樣式 → 1 並點名、小工具 0 檔 → 2(2026-12-22);@submit-intent 出處原文被拿掉 → 2;CI 裡數字變少卻沒收緊基準 → 1(本機 → 0);新增一個逃生口放行 → 1、--write-baseline 後 → 0。
  *   綠: selftest 全過;全樹對已提交的基準沒有新增、基準格式合法;全樹一次判與逐檔判的結果逐筆相同;
  *        送出鈕用 useFormValidation 自己的 submitDisabled 時 0 筆。判定函式直接 import 呼叫;子行程只有被測閘自己叫的分類器、
  *        臨時 repo 的 git,以及兩次真的 `node scripts/gates/static/story-layer-drift-invariant.mjs`(驗進入點那一行)。不讀時間、不開瀏覽器,重複跑結果相同。
@@ -142,8 +142,9 @@ check('「基準不得比 base 寬」用真資料走一遍:git 讀得到 HEAD �
 
 // 2026-10-01 掃除時另有工作進行、留待下一輪的九個資料夾。下一輪掃完後這份清單清空,基準裡就不准再有任何漂移數字(只剩反例標記)。
 const NOT_YET_SWEPT = ['Field', 'Rating', 'TreeView', 'Steps', 'AgentPanel', 'Dialog', 'Sheet', 'Toast', 'Button'].map((d) => `packages/design-system/src/components/${d}/`)
-const RELEASED = new Set([COUNTER_KEY, ESCAPE_KEY])
-check('基準只剩「還沒輪到的九個資料夾」的漂移;其他檔在基準裡只准出現被標記放行的數字(反例標記 / 逃生口)', () => {
+// document-text(2026-12-22 新增的第 (f) 條)正在逐頁換:每一檔的數字由閘自己跟 base 比(上面幾題驗過),不看資料夾
+const RELEASED = new Set([COUNTER_KEY, ESCAPE_KEY, 'document-text'])
+check('基準只剩「還沒輪到的九個資料夾」的漂移;其他檔在基準裡只准出現被標記放行的數字(反例標記 / 逃生口)與正在逐頁換的 (f)', () => {
   const stray = []
   for (const [rel, entry] of Object.entries(baseline.files)) {
     if (NOT_YET_SWEPT.some((dir) => rel.startsWith(dir))) continue
@@ -190,9 +191,10 @@ check('同一個反例只有在原則頁加上標記才可使用固定間距', (
   const lines = text.split('\n')
   const markerAt = lines.findIndex((l) => l.includes('@story-counter-example: 反例示範固定間距')) + 1
   assert.ok(markerAt > 0, `${COUNTER_PRINCIPLES} 找不到 @story-counter-example(被改寫了?請更新本突變的錨點)`)
-  assert.deepEqual(analyzeSource(COUNTER_PRINCIPLES, text, instruments).hits, [], `${COUNTER_PRINCIPLES} 目前應 0 筆`)
+  const spacingHits = (src) => analyzeSource(COUNTER_PRINCIPLES, src, instruments).hits.filter((h) => h.rule === 'hardcoded-spacing')
+  assert.deepEqual(spacingHits(text), [], `${COUNTER_PRINCIPLES} 目前應 0 筆寫死間距`)
   const stripped = [...lines.slice(0, markerAt - 1), ...lines.slice(markerAt)].join('\n')
-  const hits = analyzeSource(COUNTER_PRINCIPLES, stripped, instruments).hits
+  const hits = spacingHits(stripped)
   assert.deepEqual(keys(hits), [`hardcoded-spacing@${markerAt}`], '拿掉反例標記後,原本被標的那一行(上移一行)應紅')
   const asShowcase = analyzeSource(COUNTER_SHOWCASE, text, instruments).hits.filter((h) => h.line === markerAt + 1)
   assert.ok(asShowcase.length === 1 && asShowcase[0].note?.includes('只在設計原則層'), `同一份原文當展示層看,被標的那一行應仍紅並說明,實得 ${JSON.stringify(asShowcase)}`)
@@ -204,7 +206,8 @@ const TIME_PICKER_ANATOMY = 'packages/design-system/src/components/TimePicker/ti
 // h3「訂單摘要」;「規格層真檔的寫死間距照樣 0 筆」仍量 time-picker.anatomy(55 處寫死間距類 class,判定 0 筆 = 規格層不收)。
 const HEADING_REAL = 'packages/design-system/src/components/DescriptionList/description-list.stories.tsx'
 check('突變:真檔 description-list 展示的 h3 標題改回 div → (c) 在那一行紅;規格層真檔 time-picker.anatomy 的寫死間距照樣 0 筆', () => {
-  assert.deepEqual(analyzeSource(TIME_PICKER_ANATOMY, readFileSync(join(REPO, TIME_PICKER_ANATOMY), 'utf8'), instruments).hits, [], `${TIME_PICKER_ANATOMY} 目前應 0 筆`)
+  // 這裡只問間距;那一檔的說明文字還沒換文件樣式之前有 (f) 的命中,由棘輪記帳
+  assert.deepEqual(analyzeSource(TIME_PICKER_ANATOMY, readFileSync(join(REPO, TIME_PICKER_ANATOMY), 'utf8'), instruments).hits.filter((h) => h.rule !== 'document-text'), [], `${TIME_PICKER_ANATOMY} 目前應 0 筆`)
   const text = readFileSync(join(REPO, HEADING_REAL), 'utf8')
   const lines = text.split('\n')
   const at = lines.findIndex((l) => /<h([1-6]) className="text-h6 font-(?:semibold|medium)[^"]*">[^<]+<\/h\1>/.test(l)) + 1
@@ -302,6 +305,8 @@ const FIXTURE_FILES = [
   'scripts/lib/git-path-at-rev.mjs',
   // git-path-at-rev.mjs 的緩衝上限常數住這支(0.1.0-beta.168 enobufs2 包),import 鏈少了它閘在夾具裡載入就失敗
   'scripts/lib/git-output-cap.mjs',
+  // (f) 頁面自己寫說明文字的樣式:判斷式(2026-12-22)
+  'scripts/lib/document-text-hits.mjs',
   // hook 的共用 lib 整個資料夾帶過去:分類器(_micro_geometry.sh)會再載別支,手列漏過兩次(2026-12-01 _comment_mask.sh、2026-12-22 _hook_integrity.sh)
   ...globSync('packages/design-system/ds-canonical/hooks/lib/*.sh', { cwd: REPO }),
   'packages/design-system/src/tokens/utility-registry.json',
@@ -416,10 +421,18 @@ try {
   })
 
   // 2026-12-22:設計規格層與 stories-helpers 原本都看不到手寫字級(前者明文不收、後者不在掃描範圍),四百多處就是這樣留下來的
-  check('CLI 接線:規格層範例或共用小工具手寫字級 / 行高 / 字距 → 1 並點名那一行;小工具一檔都掃不到 → 2', () => {
+  check('CLI 接線:規格層範例或共用小工具手寫字級 / 行高 / 字距、頁面自己寫說明的樣式 → 1 並點名那一行;小工具一檔都掃不到 → 2', () => {
     fxEdit(fixture, FX.anatomy, '    <Inspector />', '    <span className="text-[11px] leading-none text-fg-muted">尺寸</span>\n    <span className="text-caption uppercase tracking-wider">色彩</span>')
     const anat = fxRun(fixture, ['--base=HEAD'])
     for (const token of [`${FX.anatomy}:4  [設計規格層] (d)`, 'text-[11px]', 'leading-none', `${FX.anatomy}:5  [設計規格層] (d)`, 'tracking-wider']) assert.ok(anat.code === 1 && anat.text.includes(token), `規格層的 ${token} 應紅並點名:\n${anat.text}`)
+    fxReset(fixture)
+    // (f):同一頁多一段自己寫樣式的說明 → 1、點名該用的小工具;換成共用小工具 → 0(夾具基準裡那個 h4 是既有的 1 筆,不擋)
+    fxEdit(fixture, FX.anatomy, '    <Inspector />', '    <p className="text-body text-fg-secondary">高度固定的一列。</p>\n    <Inspector />')
+    const doc = fxRun(fixture, ['--base=HEAD'])
+    for (const token of [`${FX.anatomy}  (f) 頁面自己寫說明文字的樣式  1 → 2`, `${FX.anatomy}:4  [設計規格層] (f)`, '改用 <DocText>']) assert.ok(doc.code === 1 && doc.text.includes(token), `頁面自己寫的說明應紅並點名「${token}」:\n${doc.text}`)
+    fxReset(fixture)
+    fxEdit(fixture, FX.anatomy, '    <Inspector />', '    <DocText>高度固定的一列。</DocText>\n    <Inspector />')
+    assert.equal(fxRun(fixture, ['--base=HEAD']).code, 0, '用共用小工具寫說明應綠')
     fxReset(fixture)
     fxEdit(fixture, FX_HELPER, 'text-caption', 'text-[9px]')
     const helper = fxRun(fixture, ['--base=HEAD'])
@@ -463,6 +476,27 @@ try {
     const m = fxRun(fixture, ['--base=HEAD'])
     assert.ok(m.code === 1 && m.text.includes('格式不合'), `格式不合的基準應紅:\n${m.text}`)
     fxReset(fixture)
+  })
+
+  // 2026-12-22:一條規則第一次進來時,base 沒有更早的數字可以守(跟整支閘第一次進來一樣);合併後 base 有了它,同一筆就擋
+  check('CLI 接線:base 的基準檔還沒列的規則 = 本次引入 → 0 並印起點;base 已經列了 → 同一筆手改 1', () => {
+    const start = fxGit(fixture, 'rev-parse', 'HEAD').trim()
+    const path = join(fixture, BASELINE_PATH)
+    const doc = JSON.parse(readFileSync(path, 'utf8'))
+    const addOne = () => {
+      fxEdit(fixture, FX.anatomy, '    <Inspector />', '    <p className="text-body text-fg-secondary">高度固定的一列。</p>\n    <Inspector />')
+      assert.equal(fxRun(fixture, ['--write-baseline']).code, 0)
+      return fxRun(fixture, ['--base=HEAD'])
+    }
+    const known = addOne()
+    assert.ok(known.code === 1 && known.text.includes('基準卻記 2 筆'), `base 已經有這條規則時應擋:\n${known.text}`)
+    fxReset(fixture)
+    writeFileSync(path, `${JSON.stringify({ ...doc, rules: doc.rules.filter((r) => r !== 'document-text') }, null, 2)}\n`)
+    fxGit(fixture, 'commit', '-q', '-am', 'base without the rule')
+    const introduced = addOne()
+    assert.ok(introduced.code === 0 && introduced.text.includes('以這次提交的 2 筆當起點'), `base 還沒有這條規則時應綠並印起點:\n${introduced.text}`)
+    fxReset(fixture)
+    fxGit(fixture, 'reset', '-q', '--hard', start)
   })
 
   check('CLI 接線:CI 找不到 base → 2;掃到 0 個 story → 2;@submit-intent 出處原文被拿掉 → 2', () => {

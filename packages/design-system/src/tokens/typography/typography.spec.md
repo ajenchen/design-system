@@ -51,6 +51,31 @@ Typography 由三個獨立維度組成，分開疊加：
 **h5（16px）vs body-lg（16px）/ h6（14px）vs body（14px）**：同尺寸配對的統一判別法——line-height 區分角色（標題 1.3 / 段落 1.5），使用端再疊 font-weight / color 強化標題層級，需有意識地選擇（詳「同尺寸但不同角色的選法」）。
 
 
+## 文件樣式(2026-12-22)
+
+說明文字(標題、段落、清單、連結、行內程式碼、表格、圖說)的樣子。DS 的自動「文件」頁與展示、設計原則、設計規格三種單頁共用同一份;範例裡的元件與產品畫面照各自的規格,不套這一份。
+
+**正本只有一份** `../../stories-helpers/document.css`:數值寫在那裡,由 token 推出;本段只寫角色與對應。別的 CSS、共用小工具與範例頁都只套它的樣式名(`document-*`),不自己寫字級、粗細、顏色與上下距。
+
+| 角色 | 字級 / 粗細 | 上方距離 |
+|---|---|---|
+| 標題 1(頁名) | `text-h2` / `font-bold` | 內文字級 × 2.5 |
+| 標題 2 | `text-h3` / `font-bold` | 內文字級 × 2 |
+| 標題 3 | `text-h4` / `font-medium` | 內文字級 × 1.5 |
+| 標題 4 | `text-h5` / `font-medium` | 內文字級 × 1.25 |
+| 段落、清單 | `text-body-lg`,`text-foreground` | 12 |
+| 表格 | `text-body`,列高 = `--table-row-md` | 同段落 |
+| 行內程式碼 | `text-body`(標題裡跟標題同大,表格裡 `text-caption`) | — |
+| 圖說、標籤、附註 | `text-caption`,`text-fg-muted` | 離它說的東西 4 |
+
+- **標題的樣子跟著真正的級數走**(標籤 `h1`–`h4` 與樣式名由同一個數字決定,`stories-helpers/examples/section-heading.tsx`)。單頁:段落 = 標題 2、規則與小標 = 標題 3。嵌進自動文件頁時,範例名稱是標題 2,頁內各往下一級 —— 不同級、不倒掛。
+- **標題下方不另外留**:底下第一塊用它自己的上方距離,不看底下有幾塊。
+- **一行最寬 760**(`--document-measure`,正本裡唯一沒有對應 token 的長度);表格至少這麼寬,欄位多時可以寬到整個內容區。
+- **距離不跟密度變**:換密度看的是範例裡的元件,說明文字不動。
+- **來源**:user 2026-12-22 看完對照圖後逐字「一律全部換成文件樣式，確保樣式SSOT」。數值照 Workspace 的文件版內容樣式。這則取代 2026-10-07、10-27、11-11、11-12 對說明頁標題與間距的決定(原話 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。「不跟密度變」「表格可以比 760 寬」「標籤與附註用圖說的樣子」是【AI 推導 2026-12-22】。
+- **閘**:`scripts/gates/static/tutorial-page-invariant.mjs` R14(出現第二份定義、小工具或自動文件頁自己寫值 → 紅);`scripts/gates/static/story-layer-drift-invariant.mjs` (f)(範例頁自己寫說明文字的樣式 → 紅,既有的只准減少)。
+
+
 ## 整頁預設字級(2026-11-24)
 
 **整頁預設字級 = `text-body`**:`../../styles/base.css` 的 `body` 規則寫 `font-size: var(--font-body-size)` 與 `line-height: 1.5` —— 字級 token 與行高都跟上表 `text-body` 那一列相同(`typography.css` 的 `@utility text-body`)。**唯一住處就是那條規則**:DS 的元件外殼與浮層不另設「這一區的預設字級」,repo 裡其他 CSS 也不在 `html` / `body` 上設字級。

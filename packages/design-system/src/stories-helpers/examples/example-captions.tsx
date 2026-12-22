@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
  * 說明貼著範例時一律用 `ExampleGroup`,不在說明上自己寫 `mt-` / `mb-`。
  *
  * ── 消費的 SSOT ──
- * - 說明的樣子、說明 ↔ 它說的範例(4)= styles/document.css 的圖說(`document-caption` / `document-figure`);
+ * - 說明的樣子、說明 ↔ 它說的範例(4)= stories-helpers/document.css 的圖說(`document-caption` / `document-figure`);
  *   2026-12-22 前是 `--layout-space-tight`,user「一律全部換成文件樣式，確保樣式SSOT」後照文件樣式;
  * - 範例組 ↔ 下一個範例組 = 範例的排法,`tokens/layoutSpace/layoutSpace.spec.md` 規則 3 → `--layout-space-loose`。
  *
@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils'
 type Layout = 'column' | 'wrap'
 
 /**
- * 範例的說明 = 文件樣式的圖說(styles/document.css `document-caption`)。
+ * 範例的說明 = 文件樣式的圖說(stories-helpers/document.css `document-caption`)。
  * `warn` = 反例的說明。各頁不再自定說明元件(閘:scripts/gates/static/tutorial-page-invariant.mjs)。
  */
 export function ExampleCaption({ children, warn }: { children: React.ReactNode; warn?: boolean }) {

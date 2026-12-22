@@ -83,7 +83,7 @@ paths:
 
 展示層使用設計系統控制項。禁用原生 `<button>`、`<input>`、`<textarea>`、`<select>`，僅限 Radix `asChild` 觸發外殼、`sr-only` 測試輔助或 `@anatomy-exempt-next` 標記的情形例外。只顯示圖示的按鈕須有可及名稱。
 鍵盤事件由實際負責導覽的元件處理。若父層已透過原生選單處理，`role="option"` 不重複綁定。
-可能放不下的表格包 `ScrollArea` 加一條橫向 `ScrollBar`，不手寫 `overflow-x-auto`。鍵盤停點由元件依捲不捲得動決定，手寫的只在量到的那個寬度成立。
+說明用的表格用 `DocTable`，橫向捲動已經內建。其他可能放不下的表格包 `ScrollArea` 加一條橫向 `ScrollBar`，不手寫 `overflow-x-auto`。鍵盤停點由元件依捲不捲得動決定，手寫的只在量到的那個寬度成立。
 
 ## 按鈕 variant 的選擇
 
@@ -97,7 +97,9 @@ paths:
 
 跨檔共用的元件、資料、產生器與型別集中在 `packages/design-system/src/stories-helpers/`，使用端放在自己的共用目錄。不同範例檔不可重複六行以上的相同頂層宣告，忽略空白，既有重複只准減少。
 
-範例與共用小工具的文字只用 DS 的字級、行高與字距 class，不寫任意值。設計規格頁的標籤、附註與量測標註用 `text-caption`，中性字色的用 `anatomy-utils.tsx` 的 `SpecLabel`。
+說明用的標題、段落、清單、表格、標籤與附註一律用共用小工具，頁面不自己寫它們的樣式。樣子照 `typography.spec.md`「文件樣式」，自動文件頁與三種單頁是同一份。小工具的用法見 [教學框的間距與標題](../skills/story-writing/references/category-templates.md#教學框的間距與標題)，設計規格頁的標籤、附註與量測標註用 `SpecLabel`。示範的元件與產品畫面照產品規格，不套文件樣式。
+
+範例與共用小工具的文字只用 DS 的字級、行高與字距 class，不寫任意值。
 
 ## Storybook 版本與匯入路徑
 
