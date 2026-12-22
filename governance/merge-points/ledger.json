@@ -52348,6 +52348,70 @@
           "at": "2026-12-20T04:04:16.787Z"
         },
         {
+          "pkg": "audit",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 186,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "state-compare.json",
+                "diffs": null,
+                "unexplained": null
+              },
+              {
+                "path": "state-compare-overflow.json",
+                "diffs": null,
+                "unexplained": null
+              }
+            ],
+            "reason": "2 份收據在合回這台讀不到(差異數量不到)"
+          },
+          "budget": {
+            "agents": 42,
+            "tokens": 9000000,
+            "metric": "total",
+            "wallMinutes": 170,
+            "governanceSharePercent": 30,
+            "source": "子代理回報的 token 加總估計;精確花費量不到"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "~/b168-work/reviews/audit-2.md:沒寫「做多 N 處」"
+          },
+          "at": "2026-12-22T09:27:48.385Z"
+        },
+        {
           "pkg": "avdot",
           "goals": {
             "G1": "滿足",
@@ -52573,6 +52637,75 @@
           "at": "2026-12-22T05:56:24.515Z"
         },
         {
+          "pkg": "bulkbar",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "滿足",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 6,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 5,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "state-compare-bulk-action-bar.json",
+                "diffs": null,
+                "unexplained": null
+              },
+              {
+                "path": "state-compare-action-bar.json",
+                "diffs": null,
+                "unexplained": null
+              },
+              {
+                "path": "state-compare-other-users.json",
+                "diffs": null,
+                "unexplained": null
+              }
+            ],
+            "reason": "3 份收據在合回這台讀不到(差異數量不到)"
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 3000000,
+            "metric": "fresh",
+            "wallMinutes": 240,
+            "governanceSharePercent": 40,
+            "source": "派工單沒有寫預算,這四個數字是交件時補的估計,請協調者改成實際派工值"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "~/b168-work/reviews/bulkbar.md:沒寫「做多 N 處」"
+          },
+          "at": "2026-12-22T09:27:48.385Z"
+        },
+        {
           "pkg": "cdocs",
           "goals": {
             "G1": "滿足",
@@ -52740,6 +52873,58 @@
             "reason": "../ci/ci-final.md:沒寫「做多 N 處」"
           },
           "at": "2026-12-22T05:12:47.168Z"
+        },
+        {
+          "pkg": "ci2",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 3,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 3,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 700000,
+            "metric": "fresh",
+            "wallMinutes": 240,
+            "governanceSharePercent": 90,
+            "source": "派工單沒寫預算;實作者照範圍補:代理 1 個,任務就是收 CI 紅燈,改到的檔幾乎都是量具"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:只收 CI 紅燈與補變更登記,由下一輪 CI 判)"
+          },
+          "at": "2026-12-22T09:27:48.385Z"
         },
         {
           "pkg": "ci3",
@@ -54446,7 +54631,7 @@
             "G1": "滿足",
             "G2": "滿足",
             "G3": "滿足",
-            "G4": "不適用",
+            "G4": "滿足",
             "G5": "滿足",
             "G6": "不適用",
             "G7": "滿足",
@@ -54456,7 +54641,7 @@
             "G11": "不適用",
             "G12": "滿足",
             "G13": "不適用",
-            "G14": "滿足",
+            "G14": "不適用",
             "G15": "不適用",
             "G16": "滿足",
             "G17": "不適用",
@@ -54466,10 +54651,10 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 0
+            "c": 1
           },
           "consumerImpact": {
-            "files": 2,
+            "files": 1,
             "unmeasured": false
           },
           "stateCompare": {
@@ -54479,18 +54664,18 @@
           },
           "budget": {
             "agents": 0,
-            "tokens": 6000000,
+            "tokens": 600000,
             "metric": "total",
             "wallMinutes": 60,
-            "governanceSharePercent": 40,
-            "source": "協調者自己登記;沒有派工單"
+            "governanceSharePercent": 70,
+            "source": "使用者:token 沒有上限但要有效率使用;協調者自己做,沒有派工上限"
           },
           "review": {
             "reports": 0,
             "overreach": null,
-            "reason": "沒有規格核對報告(manifest noReport:協調者自己登記 user 新提的需求與這一輪的說明,沒有派工、沒有規格核對報告)"
+            "reason": "沒有規格核對報告(manifest noReport:協調者只登記 user 原話與兩支檢查的修正)"
           },
-          "at": "2026-12-22T05:56:24.515Z"
+          "at": "2026-12-22T09:27:48.385Z"
         },
         {
           "pkg": "coordtk",
@@ -54924,6 +55109,62 @@
             "reason": "reports/nv1-goal-review.md:沒寫「做多 N 處」"
           },
           "at": "2026-12-20T12:14:03.368Z"
+        },
+        {
+          "pkg": "goals",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "部分",
+            "G5": "部分",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "滿足",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "部分"
+          },
+          "items": {
+            "G4": "BL-279",
+            "G5": "BL-279",
+            "G18": "BL-804"
+          },
+          "basis": {
+            "a": 1,
+            "b": 1,
+            "c": 1
+          },
+          "consumerImpact": {
+            "files": 1,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 1800000,
+            "metric": "fresh",
+            "wallMinutes": 180,
+            "governanceSharePercent": 100,
+            "source": "代理 1 個、花費 1,800,000 新處理 token、牆鐘 180 分鐘、治理佔比 100%"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "~/b168-work/reviews/goals-r4.md:沒寫「做多 N 處」"
+          },
+          "at": "2026-12-22T09:27:48.385Z"
         },
         {
           "pkg": "hdr",
@@ -55807,6 +56048,64 @@
           "at": "2026-12-19T20:47:41.478Z"
         },
         {
+          "pkg": "prune",
+          "goals": {
+            "G1": "滿足",
+            "G2": "部分",
+            "G3": "部分",
+            "G4": "滿足",
+            "G5": "部分",
+            "G6": "滿足",
+            "G7": "部分",
+            "G8": "不適用",
+            "G9": "部分",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "滿足",
+            "G18": "滿足"
+          },
+          "items": {
+            "G2": "BL-804",
+            "G3": "BL-808",
+            "G5": "BL-804",
+            "G7": "BL-808",
+            "G9": "BL-804"
+          },
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 1
+          },
+          "consumerImpact": {
+            "files": 359,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 4,
+            "tokens": 2000000,
+            "metric": "total",
+            "wallMinutes": 180,
+            "governanceSharePercent": 100,
+            "source": "派工時的估計:四位代理分四組改;實際用量平台沒有給"
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "~/b168-work/reviews/prune-23.md:沒寫「做多 N 處」"
+          },
+          "at": "2026-12-22T09:27:48.385Z"
+        },
+        {
           "pkg": "row",
           "goals": {
             "G1": "滿足",
@@ -56532,6 +56831,23 @@
       ],
       "conflicts": [
         {
+          "goal": "G2",
+          "packages": [
+            {
+              "pkg": "align",
+              "item": "BL-770"
+            },
+            {
+              "pkg": "prune",
+              "item": "BL-804"
+            },
+            {
+              "pkg": "spec2",
+              "item": "BL-770"
+            }
+          ]
+        },
+        {
           "goal": "G9",
           "packages": [
             {
@@ -56549,6 +56865,10 @@
             {
               "pkg": "prod",
               "item": "BL-711"
+            },
+            {
+              "pkg": "prune",
+              "item": "BL-804"
             },
             {
               "pkg": "tblb-r3",
@@ -56580,6 +56900,10 @@
               "item": "BL-556"
             },
             {
+              "pkg": "goals",
+              "item": "BL-279"
+            },
+            {
               "pkg": "hook3a",
               "item": "BL-760"
             },
@@ -56598,6 +56922,10 @@
             {
               "pkg": "prod",
               "item": "BL-626"
+            },
+            {
+              "pkg": "prune",
+              "item": "BL-804"
             },
             {
               "pkg": "table",
@@ -56654,6 +56982,10 @@
               "item": "BL-699"
             },
             {
+              "pkg": "prune",
+              "item": "BL-808"
+            },
+            {
               "pkg": "tblb",
               "item": "BL-709"
             },
@@ -56681,6 +57013,10 @@
             {
               "pkg": "coordtk",
               "item": "BL-807"
+            },
+            {
+              "pkg": "goals",
+              "item": "BL-804"
             }
           ]
         },
@@ -56698,6 +57034,10 @@
             {
               "pkg": "prod",
               "item": "BL-626"
+            },
+            {
+              "pkg": "prune",
+              "item": "BL-808"
             },
             {
               "pkg": "tb2",
@@ -56719,6 +57059,10 @@
             {
               "pkg": "coordtk",
               "item": "BL-807"
+            },
+            {
+              "pkg": "goals",
+              "item": "BL-279"
             },
             {
               "pkg": "hook3a",
