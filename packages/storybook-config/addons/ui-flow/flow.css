@@ -370,7 +370,9 @@ html:not([data-uf-pointer]) .uf-play:focus,
   /* Shrink-to-fit measures the space left of the plane's edge and would wrap
      a label that is centered near it. Only max-width decides where to wrap. */
   width: max-content;
-  translate: -50% -50%;
+  left: 0;
+  top: 0;
+  translate: calc(var(--x) - 50%) calc(var(--y) - 50%);
   z-index: 3;
 }
 .uf-dot {
@@ -442,7 +444,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
   color: var(--error-text);
   background: var(--error-subtle);
 }
-/* Notes are black and white: small squares and hairlines never read as the
+/* Notes are black and white: square numbers and hairlines never read as the
    round dots and coloured wires of a route. Screens stay light in both themes. */
 .uf-app[data-notes='false'] .uf-notes-of {
   visibility: hidden;
@@ -467,53 +469,96 @@ html:not([data-uf-pointer]) .uf-action:focus {
   stroke-width: calc(3px * var(--uf-pen, 1));
   stroke: #ffffffb3;
 }
+.uf-number {
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #20242e;
+  color: white;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
 .uf-app .uf-pin {
   position: absolute;
+  left: 0;
+  top: 0;
+  --at-x: var(--badge-x);
+  --at-y: var(--badge-y);
   z-index: 3;
   padding: 3px;
 }
-.uf-pin > span {
-  display: block;
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
-  background: #20242e;
+.uf-pin > .uf-number {
   box-shadow: 0 0 0 1px white;
 }
-/* The mark stays small so the screen comes first. Give fingers more room. */
+/* The unfolded text carries the number. Only a point stays at the element. */
+.uf-world[data-notes='text'] .uf-pin {
+  --at-x: var(--x);
+  --at-y: var(--y);
+}
+.uf-world[data-notes='text'] .uf-pin > .uf-number {
+  min-width: 0;
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border-radius: 2px;
+  font-size: 0;
+}
+/* Fingers need more room, except from afar where the screens are small too. */
 @media (pointer: coarse) {
-  .uf-pin::after {
+  .uf-world:not([data-overview='true']) .uf-pin::after {
     content: '';
     position: absolute;
     inset: -6px;
   }
 }
-/* The mark leaves the element's edge and never covers the element. */
-.uf-app [data-at='right'] .uf-pin {
-  translate: 0 -50%;
+/* It leaves the element's edge and never covers the element. */
+.uf-world[data-notes='text'] [data-at='right'] .uf-pin,
+.uf-world:not([data-notes='text']) [data-badge='right'] .uf-pin {
+  translate: var(--at-x) calc(var(--at-y) - 50%);
   transform-origin: 0 50%;
 }
-.uf-app [data-at='left'] .uf-pin {
-  translate: -100% -50%;
+.uf-world[data-notes='text'] [data-at='left'] .uf-pin,
+.uf-world:not([data-notes='text']) [data-badge='left'] .uf-pin {
+  translate: calc(var(--at-x) - 100%) calc(var(--at-y) - 50%);
   transform-origin: 100% 50%;
 }
-.uf-app [data-at='below'] .uf-pin {
-  translate: -50% 0;
+.uf-world[data-notes='text'] [data-at='below'] .uf-pin,
+.uf-world:not([data-notes='text']) [data-badge='below'] .uf-pin {
+  translate: calc(var(--at-x) - 50%) var(--at-y);
   transform-origin: 50% 0;
 }
-.uf-app [data-at='above'] .uf-pin {
-  translate: -50% -100%;
+.uf-world[data-notes='text'] [data-at='above'] .uf-pin,
+.uf-world:not([data-notes='text']) [data-badge='above'] .uf-pin {
+  translate: calc(var(--at-x) - 50%) calc(var(--at-y) - 100%);
   transform-origin: 50% 100%;
 }
-/* From afar, stay below the route and let every click reach the screen. */
-.uf-world[data-notes='mark'] .uf-pin {
-  z-index: 0;
-  pointer-events: none;
+/* Step back from a route or from another number. */
+.uf-world:not([data-notes='text']) [data-badge='right'] .uf-pin {
+  transform: translateX(calc(1px * var(--skip)));
+}
+.uf-world:not([data-notes='text']) [data-badge='left'] .uf-pin {
+  transform: translateX(calc(-1px * var(--skip)));
+}
+.uf-world:not([data-notes='text']) [data-badge='below'] .uf-pin {
+  transform: translateY(calc(1px * var(--skip)));
+}
+.uf-world:not([data-notes='text']) [data-badge='above'] .uf-pin {
+  transform: translateY(calc(-1px * var(--skip)));
 }
 .uf-app .uf-card {
-  display: block;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
   cursor: pointer;
   position: absolute;
+  left: 0;
+  top: 0;
+  translate: var(--x) var(--y);
   z-index: 3;
   padding: 8px;
   text-align: start;
@@ -539,8 +584,17 @@ html:not([data-uf-pointer]) .uf-action:focus {
 .uf-card ol {
   list-style: decimal;
 }
-.uf-app .uf-card > * + * {
+.uf-app .uf-card > div > * + * {
   margin-top: 4px;
+}
+.uf-card > .uf-number {
+  flex: none;
+  margin-top: 1px;
+  background: var(--uf-ink);
+  color: var(--canvas);
+}
+.uf-card > div {
+  min-width: 0;
 }
 .uf-card a {
   color: var(--uf-picked);
@@ -558,8 +612,9 @@ html:not([data-uf-pointer]) .uf-action:focus {
   stroke: var(--uf-blue);
   border-color: var(--uf-blue);
 }
-.uf-note:is(:hover, :focus-within) .uf-pin > span {
+.uf-note:is(:hover, :focus-within) .uf-number {
   background: var(--uf-blue);
+  color: white;
 }
 .uf-note:is(:hover, :focus-within) {
   z-index: 4;

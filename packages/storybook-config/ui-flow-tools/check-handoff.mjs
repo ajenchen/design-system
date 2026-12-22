@@ -649,7 +649,7 @@ try {
       await p.keyboard.press('Enter')
       await selected(0, '按 Enter ')
       for (let i = 1; i < notes.length; i++) {
-        await panel.getByRole('button', { name: `選取備註 ${i + 1} 說明的元素`, exact: true }).click()
+        await panel.getByRole('button', { name: `選取備註 ${await mark(i).textContent()} 說明的元素`, exact: true }).click()
         await selected(i, '從面板選取')
       }
       await mark(notes.length - 1).focus()

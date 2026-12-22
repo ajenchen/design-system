@@ -16,11 +16,11 @@ import { Control, LiveFrame } from './LiveFrame'
 import { useFlowFocus } from './focus'
 import { recordedFrame } from './recorded'
 import { playUrl } from './storyUrl'
-import { useViewport } from './viewport'
+import { pinned, useViewport } from './viewport'
 import { NoteMark, ScreenInfo } from './NoteMarks'
 import { openInspector, useCanvasMode, type Visit } from './inspect'
 import type { Flow } from './replay'
-import { hasNotes, hasReturnPaths, scene, validMap, type Anchor, type MapData } from './scene'
+import { hasNotes, hasReturnPaths, noteNumbers, scene, validMap, type Anchor, type MapData } from './scene'
 import '@qijenchen/storybook-config/ui-flow.css'
 
 type Props = {
@@ -168,7 +168,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
   function notesOf(id: string, area?: HTMLImageElement | null): NonNullable<Visit['notes']> {
     const boxes = data?.notes?.[id] ?? []
     return boxes.map((box, i) => ({
-      number: i + 1,
+      number: firstNote[id] + i,
       text: graph.nodes[id].notes![i].text,
       box,
       read: () => {
@@ -225,6 +225,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
     () => (width ? tasks.map((t) => scene(graph, layout, t, baseWidth, narrow, returns)) : []),
     [graph, layout, width, tasks, baseWidth, narrow, returns],
   )
+  const firstNote = useMemo(() => noteNumbers(graph, scenes), [graph, scenes])
   // A single plane, shared by the overview, focused journeys and inspection.
   // Keep the order of journeys in the DOM identical to the toolbar order.
   const lanes = width >= 1050 && tasks.length >= 4 ? Math.max(2, Math.round(Math.sqrt(tasks.length / 2))) : 1
@@ -620,7 +621,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
                                 <span
                                   className={'uf-dot' + (e.key ? ' uf-key' : '')}
                                   aria-hidden="true"
-                                  style={style(l.sx, l.sy)}
+                                  style={pinned(l.sx, l.sy)}
                                   data-uf-edge={edgeId(e)}
                                   data-source={e.from + '-' + e.to}
                                   data-uf-from={e.from}
@@ -633,7 +634,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
                                 className="uf-action"
                                 onClick={() => go(t.id, e.to)}
                                 aria-label={title}
-                                style={style(l.lx, l.ly)}
+                                style={pinned(l.lx, l.ly)}
                                 data-uf-edge={edgeId(e)}
                                 data-route={e.from + '-' + e.to}
                               >

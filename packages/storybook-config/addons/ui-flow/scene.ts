@@ -1,4 +1,4 @@
-import { noteGap, noteScale, placeNotes, segments, type NotePlace } from './notes.js'
+import { noteGap, noteScale, placeBadges, placeNotes, segments, type NotePlace } from './notes.js'
 import type { Flow } from './replay'
 
 export type Anchor = {
@@ -142,6 +142,20 @@ export function hasReturnPaths(graph: Flow) {
   return graph.journeys.some(
     (task) => !task.branchOf && routes(graph, task).links.some(({ resume }) => !resume),
   )
+}
+
+/** The first number on each screen. One count runs through the whole flow in
+ * reading order, so a number never means two notes. */
+export function noteNumbers(graph: Flow, scenes: { frames: Frame[] }[]) {
+  const first: Record<string, number> = {}
+  let next = 1
+  for (const { frames } of scenes)
+    for (const { id } of [...frames].sort((a, b) => (a.number < b.number ? -1 : 1))) {
+      if (first[id]) continue
+      first[id] = next
+      next += graph.nodes[id].notes?.length ?? 0
+    }
+  return first
 }
 
 export const hasNotes = (graph: Flow) => Object.values(graph.nodes).some((node) => node.notes?.length)
@@ -394,9 +408,19 @@ export function scene(
     lines.push({ edge, path, sx, sy, lx, ly, src, dst, kind: p.kind })
   }
   const shown = returns ? lines : lines.filter((line) => line.kind !== 'return')
+  // Hidden returns count as obstacles too. Toggling them moves nothing.
+  const drawn = data.notes ? lines.map((line) => segments(line.path)) : []
+  const wires = drawn.flat()
+  const dots = drawn.flatMap((route) => [
+    { x: route[0][0], y: route[0][1] },
+    { x: route.at(-1)![2], y: route.at(-1)![3] },
+  ])
+  // From where labels stop growing to where the text unfolds, or to the closest look.
+  const zooms = [1 / maxLabelScale]
+  while (zooms.at(-1)! < (noted ? noteScale(w) : 8)) zooms.push(zooms.at(-1)! * 1.3)
+  const badges = (frame: Frame) =>
+    placeBadges({ frame, w, h, ratio: scale, boxes: data.notes![frame.id] }, dots, wires, zooms)
   if (noted && data.notes) {
-    // Hidden returns count as obstacles too. Toggling them moves nothing.
-    const wires = lines.flatMap((line) => segments(line.path))
     const zoom = noteScale(w)
     const taken = lines.map(({ lx, ly, edge }) => ({
       left: lx - 48 / zoom,
@@ -409,18 +433,24 @@ export function scene(
       const boxes = data.notes[frame.id]
       if (!texts.length || !boxes) continue
       const notes = texts.map(({ text }, i) => ({ text, box: boxes[i] }))
-      frame.notes = placeNotes({ frame, w, h, ratio: scale, notes, wires, taken })
+      const badge = badges(frame)
+      frame.notes = placeNotes({ frame, w, h, ratio: scale, notes, wires, taken }).map((place) => ({
+        ...place,
+        badge: badge[place.index],
+      }))
     }
   } else if (data.notes) {
-    // One column has no room beside a frame. The marks alone point at the elements.
+    // One column has no room beside a frame. The numbers alone point at the elements.
     for (const frame of frames)
-      frame.notes = (data.notes[frame.id] ?? []).map((box, index) => ({
-        index,
-        side: 'right' as const,
-        at: 'right' as const,
-        px: frame.x + Math.min(w, (box.x + box.width) * scale),
-        py: frame.y + (box.y + box.height / 2) * scale,
-      }))
+      if (data.notes[frame.id])
+        frame.notes = badges(frame).map((badge, index) => ({
+          index,
+          side: 'right' as const,
+          at: badge.at,
+          px: badge.x,
+          py: badge.y,
+          badge,
+        }))
   }
   return {
     width,

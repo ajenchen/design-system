@@ -1,7 +1,10 @@
 import { noteBlocks } from '../ds-devmode/utils/note-text.js'
 import type { Box } from './scene'
 
-/** A mark stays beside its element. The text sits outside the frame, joined by a leader. */
+/** An edge of the element, and the screen pixels the number steps back from it. */
+export type Badge = { x: number; y: number; at: NotePlace['at']; skip: number }
+/** A number stays beside its element. Once there is room, the text sits outside
+ * the frame, joined by a leader. */
 export type NotePlace = {
   index: number
   side: 'left' | 'right'
@@ -9,6 +12,8 @@ export type NotePlace = {
   px: number
   py: number
   at: 'left' | 'right' | 'above' | 'below'
+  /** Where the number sits until the text unfolds. */
+  badge: Badge
   /** Missing when neither side of the frame has room for the text. */
   card?: { x: number; y: number; cy: number; inside: string; outside: string }
 }
@@ -16,12 +21,12 @@ type Segment = [x1: number, y1: number, x2: number, y2: number]
 type Rect = { left: number; right: number; top: number; bottom: number }
 
 // Screen pixels. Cards keep this size and unfold once the gap can hold them.
-export const noteWidth = 208
+export const noteWidth = 224
 const line = 18
 const inset = 10
 export function noteHeight(text: string) {
-  // Text column: the card less its padding and border. Never underestimate.
-  const column = noteWidth - 20
+  // Text column: the card less its padding, border and number. Never underestimate.
+  const column = noteWidth - 20 - 26
   let height = 14
   for (const { kind, items } of noteBlocks(text)) {
     height += 4
@@ -137,6 +142,71 @@ function stack(wanted: number[], heights: number[], from: number, until: number,
   return { tops, cost: cost[slots] }
 }
 
+type Plot = { frame: { x: number; y: number }; w: number; h: number; ratio: number; boxes: Box[] }
+/** Numbers keep their size on screen while everything around them grows, so try
+ * each place at every given camera scale and judge it by the worst one. */
+export function placeBadges(
+  { frame, w, h, ratio, boxes }: Plot,
+  dots: { x: number; y: number }[],
+  wires: Segment[],
+  zooms: number[],
+): Badge[] {
+  const halfWidth = 14
+  const half = 11
+  type Center = (zoom: number) => { x: number; y: number }
+  const used: Center[] = []
+  return boxes.map((box) => {
+    const left = frame.x + box.x * ratio
+    const right = Math.min(frame.x + w, left + box.width * ratio)
+    const top = frame.y + box.y * ratio
+    const bottom = top + box.height * ratio
+    const along = (from: number, to: number, room: number) =>
+      to - from > (4 * room) / zooms[0]
+        ? [(from + to) / 2, from + room / zooms[0], to - room / zooms[0]]
+        : [(from + to) / 2]
+    const ys = along(top, bottom, half)
+    const xs = along(left, right, halfWidth)
+    const near = left + right < 2 * frame.x + w ? 'left' : 'right'
+    const edges = [
+      ...ys.map((y) => ({ at: 'left' as const, x: left, y })),
+      ...ys.map((y) => ({ at: 'right' as const, x: right, y })),
+      ...xs.map((x) => ({ at: 'below' as const, x, y: bottom })),
+      ...xs.map((x) => ({ at: 'above' as const, x, y: top })),
+    ]
+    function cost(center: Center, zoom: number) {
+      const px = 1 / zoom
+      const { x, y } = center(zoom)
+      const meets = (one: { x: number; y: number }, dx: number, dy: number) =>
+        Math.abs(one.x - x) < dx * px && Math.abs(one.y - y) < dy * px
+      let sum = 0
+      if (used.some((one) => meets(one(zoom), 2 * halfWidth - 4, 2 * half - 4))) sum += 200
+      // On a route, a number hides where it goes and reads as one of its steps.
+      if (dots.some((one) => meets(one, halfWidth + 3, half + 4))) sum += 60
+      if (wires.some((wire) => distance(x, y, wire) < 10 * px)) sum += 20
+      // Titles sit right above a frame.
+      if (y - half * px < frame.y - 4 * px || y + half * px > frame.y + h + 4 * px) sum += 30
+      return sum
+    }
+    let best: { badge: Badge; center: Center; cost: number } | undefined
+    // Step back a little for a route, or by a whole number for another note.
+    for (const skip of [0, 8, 20])
+      for (const edge of edges) {
+        const [dx, dy] = {
+          left: [-halfWidth - skip, 0],
+          right: [halfWidth + skip, 0],
+          above: [0, -half - skip],
+          below: [0, half + skip],
+        }[edge.at]
+        const center: Center = (zoom) => ({ x: edge.x + dx / zoom, y: edge.y + dy / zoom })
+        const prefer = skip * 0.4 + (edge.at === near ? 0 : edge.at === 'below' ? 5 : edge.at === 'above' ? 6 : 3)
+        const sum = prefer + Math.max(...zooms.map((zoom) => cost(center, zoom)))
+        if (!best || sum < best.cost) best = { badge: { ...edge, skip }, center, cost: sum }
+      }
+    used.push(best!.center)
+    return best!.badge
+  })
+}
+
 type Input = {
   frame: { x: number; y: number }
   w: number
@@ -148,7 +218,7 @@ type Input = {
   taken: Rect[]
 }
 
-export function placeNotes({ frame, w, h, ratio, notes, wires, taken }: Input): NotePlace[] {
+export function placeNotes({ frame, w, h, ratio, notes, wires, taken }: Input): Omit<NotePlace, 'badge'>[] {
   const scale = noteScale(w)
   const width = noteWidth / scale
   // From the element's edge to the center of its mark, once the text unfolds.
@@ -208,7 +278,7 @@ export function placeNotes({ frame, w, h, ratio, notes, wires, taken }: Input): 
   }
   const choice = items.map((item) => ({ left: spots(item, 'left'), right: spots(item, 'right') }))
   function attempt(sides: NotePlace['side'][]) {
-    const out: NotePlace[] = []
+    const out: Omit<NotePlace, 'badge'>[] = []
     let total = 0
     for (const side of ['left', 'right'] as const) {
       const column = columns[side]

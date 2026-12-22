@@ -8,7 +8,7 @@ const strip = (path) => stripTypeScriptTypes(readFileSync(new URL(path, source),
 const code = (text) => 'data:text/javascript;base64,' + Buffer.from(text).toString('base64')
 const load = existsSync(source)
 const notesUrl = load && code(strip('./notes.ts').replace('../ds-devmode/utils/note-text.js', code(strip('../ds-devmode/utils/note-text.ts'))))
-const { validMap, scene, hasReturnPaths, labelHeight } = load
+const { validMap, scene, hasReturnPaths, labelHeight, maxLabelScale, noteNumbers } = load
   ? await import(code(strip('./scene.ts').replace('./notes.js', notesUrl)))
   : await import('../dist/addons/ui-flow/scene.js')
 const { segments, noteHeight, noteWidth } = load ? await import(notesUrl) : await import('../dist/addons/ui-flow/notes.js')
@@ -336,6 +336,39 @@ test('備註排在畫面外，不互相重疊，不壓到畫面、流程線和�
       assert.ok(card.left >= 0 && card.right <= g.width, `${w} ${card.id} 超出畫布`)
     }
   }
+})
+
+test('編號在任何大小都不疊在一起，不壓到流程的起點', () => {
+  const { flow, data } = annotated()
+  for (const [w, narrow] of [[260, false], [296, false], [430, false], [710, false], [218, true]]) {
+    const g = scene(flow, data, flow.journeys[0], w, narrow, true)
+    for (let zoom = 1 / maxLabelScale; zoom < (g.noteScale ?? 8); zoom *= 1.07) {
+      const px = 1 / zoom
+      const badges = g.frames.flatMap((f) =>
+        f.notes.map(({ index, badge: { x, y, at, skip } }) => {
+          const out = { left: [-1, 0], right: [1, 0], above: [0, -1], below: [0, 1] }[at]
+          // 兩位數寬 20px，高 16px，外圍留 3px。
+          return { id: `${w} ${zoom.toFixed(2)} ${f.id} ${index}`, x: x + out[0] * (13 + skip) * px, y: y + out[1] * (11 + skip) * px }
+        }),
+      )
+      assert.equal(badges.length, 8)
+      for (const [i, one] of badges.entries()) {
+        for (const other of badges.slice(i + 1))
+          assert.ok(Math.abs(one.x - other.x) >= 20 * px || Math.abs(one.y - other.y) >= 16 * px, one.id + ' 疊到 ' + other.id)
+        for (const line of g.lines)
+          assert.ok(Math.abs(one.x - line.sx) >= 14 * px || Math.abs(one.y - line.sy) >= 13 * px, one.id + ' 壓到流程的起點')
+      }
+    }
+  }
+})
+
+test('整條流程的備註連續編號，同一張畫面在每一段都是同一號', () => {
+  const { flow, data } = annotated()
+  const scenes = [...flow.journeys, { id: 'again', path: ['list', 'form'] }].map((j) => scene(flow, data, j, 296, false, true))
+  const first = noteNumbers(flow, scenes)
+  const all = Object.entries(first).flatMap(([id, n]) => flow.nodes[id].notes.map((_, i) => n + i))
+  assert.deepEqual(all.sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8])
+  assert.deepEqual([first.list, first.form], [1, 3])
 })
 
 test('左側的元素往左拉，右側的往右拉，欄距一致且開關返回線時不移動', () => {
