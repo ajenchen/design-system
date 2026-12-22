@@ -1612,6 +1612,97 @@
       "commit": "28c3b7173e9025e7368f6108a7ed7dd0c6910cca",
       "fingerprint": "845acd6a6f63aa81",
       "at": "2026-12-22T09:05:57.231Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify static(tsc + tests + build) › Focus and drag invariants (static)",
+      "verdict": "keep",
+      "reason": "使用者 2026-12-22 同意留。弄壞對照:按鈕滑過改成慢慢變色、同名數值不一致 → 這一步紅,「沒人跑的登記測試」那一步沒有一條因此紅",
+      "window": {
+        "prs": 3,
+        "runs": 179
+      },
+      "commit": "5a42f149e6cabbbbb4747dda158fac8c2973114d",
+      "fingerprint": "d805c0bbd8fc2f8a",
+      "at": "2026-12-22T16:52:59.629Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(DS-wide story sweeps) › Avatar anchor box sweep (browser)",
+      "verdict": "keep",
+      "reason": "使用者 2026-12-22 同意留。弄壞對照:頭像外框撐寬 → 這一步指出 133 處,浮層範例那一步同一份建置全綠",
+      "window": {
+        "prs": 3,
+        "runs": 179
+      },
+      "commit": "5a42f149e6cabbbbb4747dda158fac8c2973114d",
+      "fingerprint": "14ac422efd053631",
+      "at": "2026-12-22T16:52:59.753Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(layout spacing and density gates) › Layout spacing and density invariants (browser, part b)",
+      "verdict": "keep",
+      "reason": "使用者 2026-12-22 同意留。弄壞對照:篩選面板內距調大一級 → 這一步紅;夜間測試那一步對這個改動 127 支挑到 0 支,不會跑",
+      "window": {
+        "prs": 3,
+        "runs": 179
+      },
+      "commit": "5a42f149e6cabbbbb4747dda158fac8c2973114d",
+      "fingerprint": "367c48bd17907de5",
+      "at": "2026-12-22T16:52:59.887Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(focus, drag, date picker and link input gates) › Menu, hover reveal, pointer focus and shell invariants (browser)",
+      "verdict": "keep",
+      "reason": "使用者 2026-12-22 同意留。弄壞對照:側欄收合的過渡永遠不打開 → 這一步紅,安裝驗證四種情境全綠",
+      "window": {
+        "prs": 3,
+        "runs": 179
+      },
+      "commit": "5a42f149e6cabbbbb4747dda158fac8c2973114d",
+      "fingerprint": "4fa39f51b7c3d111",
+      "at": "2026-12-22T16:53:00.017Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(escape and focus contract control group) › Escape and focus contract — control group (browser)",
+      "verdict": "keep",
+      "reason": "使用者 2026-12-22 同意留。有一段真的重疊:範圍內最新依賴那一步跑同一支檢查,通知不認領 Esc 時兩邊都紅。只有這一步守得到檢查自己壞掉:把其中一條改成永遠通過 → 這一步紅、對方綠",
+      "window": {
+        "prs": 3,
+        "runs": 179
+      },
+      "commit": "5a42f149e6cabbbbb4747dda158fac8c2973114d",
+      "fingerprint": "a1506009bae81215",
+      "at": "2026-12-22T16:53:00.152Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(overlay + theme gates) › Overlay and theme invariants (browser, part b)",
+      "verdict": "keep",
+      "reason": "使用者 2026-12-22 同意留。弄壞對照:開關圓點多一圈白邊 → 這一步紅,表格手感、最新依賴、Esc 與焦點(只跑第 1 片)、換文字四步沒有因此紅,表格像素比對也會紅(部分重疊);表單欄位間距縮一級 → 這一步紅,表格像素比對抽 24 項都相同",
+      "window": {
+        "prs": 3,
+        "runs": 179
+      },
+      "commit": "5a42f149e6cabbbbb4747dda158fac8c2973114d",
+      "fingerprint": "213889f01b0e51ca",
+      "at": "2026-12-22T16:53:00.278Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(range-latest dependencies) › Source-harness gates on range-latest dependencies (browser)",
+      "verdict": "keep",
+      "reason": "使用者 2026-12-22 同意留。弄壞對照:通知不認領 Esc → 這一步紅,「沒人跑的登記測試」36 條全綠;只有這一步用使用端會裝到的最新依賴跑",
+      "window": {
+        "prs": 3,
+        "runs": 179
+      },
+      "commit": "5a42f149e6cabbbbb4747dda158fac8c2973114d",
+      "fingerprint": "62ab2f5cbb048adc",
+      "at": "2026-12-22T16:53:00.408Z"
     }
   ]
 }
