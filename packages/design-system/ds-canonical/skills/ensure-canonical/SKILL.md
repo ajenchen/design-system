@@ -6,7 +6,7 @@ description: User 說「確保 X 一定要 / 不可繞過 / 永不漂移 / ensur
 
 # Ensure Canonical — User Trigger Phrase → Auto Defense-in-Depth
 
-**目的**: User 提出「某事 X 一定要照規矩發生」類 request → 自動套 5-layer defense-in-depth(canonical / hook / skill / audit / verify),不靠 AI 自律,不靠多次糾正,不留 silent bypass。
+**目的**: User 提出「某事 X 一定要照規矩發生」類 request → 自動套 5-layer defense-in-depth(五層清單 = meta-patterns M14),不靠 AI 自律,不靠多次糾正,不留 silent bypass。
 
 **對應**:`packages/design-system/ds-canonical/rules/meta-patterns.md` M19。世界級對照 Spotify Backstage / Polaris / Material / Carbon 4 家「rule + lint + test + doc」共識。
 

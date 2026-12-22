@@ -127,7 +127,7 @@ Q4. 能用 script「機械化自動執行」嗎?(pre/post tool)
 
 Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
     → YES: Skill `references/*.md` 或 spec.md(視上層所在)
-    → NO: **不合任何 home——依 Engineering Decision Policy 重新思考 scope/home；只有產品/UI/UX SSOT 真取捨才 ask user，純工程/治理分類不得轉問 user**
+    → NO: **不合任何 home——照共同 bootstrap 的 `canonical-decision-authority` 重新思考 scope/home；只有產品/UI/UX SSOT 真取捨才 ask user，純工程/治理分類不得轉問 user**
 ```
 
 **硬輔助:README charter gate**(本 audit 新增)
@@ -207,7 +207,7 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 | 命名三重 test | provider bootstrap(舊) | `packages/design-system/ds-canonical/references/naming-conventions.md` | 每次新 variant/prop 都觸發,Level 1 |
 | cva 適用範圍 | provider bootstrap(舊) | `packages/design-system/ds-canonical/references/cva-patterns.md` | 寫元件 code 的 pattern 決策,Level 1 |
 | 4-Family Model 頂層 taxonomy | provider bootstrap + item-layout SSOT(舊) | `patterns/element-anatomy/element-anatomy.spec.md`(taxonomy overview)+ `patterns/element-anatomy/item-anatomy.spec.md`(F1/F2 deep)flat 並列 | 2026-04-20 refactor:folder `element-anatomy` = topic home,flat 多檔 topical pattern(overview + 具體 topic),對齊 Material / Polaris Foundations 組織法;不用 nested / 不用頂層飛地 |
-| 「先不管」語意區分 | provider bootstrap(❌ 錯放) | **`design-system-audit` Checkpoint 7** | AI↔user 對話 protocol,不是設計規則;只在 audit triage 情境需要 |
+| 「先不管」語意區分 | provider bootstrap(❌ 錯放) | **`design-system-audit` SKILL「「先不管」語意表」** | AI↔user 對話 protocol,不是設計規則;只在 audit triage 情境需要 |
 | full-dim per design-system-audit SSOT | provider bootstrap(❌ 若放這會污染) | **`design-system-audit` skill** | 只在 `/design-system-audit` invoke 時需要 |
 | Tech debt 清單 | provider bootstrap(❌ 會過期變誤導) | **Memory** | 隨時間變化的 session 狀態 |
 | Spec 寫作要交叉比對 | bootstrap 或 spec 或 Hook(舊) | **shared governance mindset #3「改一處必看三處」**(`pre_edit_spec_check.sh` retired,現居 `packages/design-system/ds-canonical/hooks/retired/`;`check_sync_update.sh` retired/未實作)| Edit 前讀 spec + mindset 連動 |

@@ -24,8 +24,11 @@ Working directory: <verified-repository-root>
 
 ### 常見 false positive(記憶)
 
+一般維度的誤判記在這裡;D6 專屬的記在 `principle-audit-protocol.md`「常見 false positive 記憶」。
+
 - **「缺 dark mode 覆蓋」** → 若 spec 寫「semantic token 自動處理(見 color.spec.md)」或元件用 `--primary` / `--foreground` 等 semantic token = **自動豁免**
 - **「缺 empty state」** → 若 spec 寫「empty 由 consumer 用 `<Empty>`」= **豁免**
+- **「anatomy 缺 Inspector」** → 預設必備;props < 2 的(Separator / Skeleton / CircularProgress)有明確理由才豁免。
 - **「SSOT reciprocal 缺」** → SSOT pointer 可是 inline prose 不一定是 `##` heading(例:RadioGroup line 24 prose pointer 就足夠)。flag 前 grep 對方 spec 完整,**找不到 target 的 anchor 才是 violation**
 - **「7-dim 7 維度不足」** → scope defaults 豁免「Internal 類 / wrapper 類 / 互動極少類」;flag 前驗證 scope default 是否適用
 - **「設計規格缺章節」** → 依第 13 項查規格頁檔頭。主規格可解釋適用範圍，不能替代逐章註解。
@@ -71,6 +74,8 @@ For each component in packages/design-system/src/components/ with a `defaultVari
 3. Check `.tsx` top-of-file docblock (JSDoc)
 4. Check `.anatomy.stories.tsx` SIZE_SPECS / prop table / default markers
 
+寫入當下 `check_canonical_propagation.sh` 只擋規格句子裡寫的預設值;表格、檔頭註解、anatomy 沒有程式比,由第 9 維逐檔讀元件時用這份步驟判。
+
 Report ONLY mismatches. Format:
 - `ComponentName: cva says X='A', spec.md:N says ★B, anatomy:M says C`
 
@@ -84,45 +89,20 @@ End: `N components checked, M mismatches.` Under 400 words. Don't fix.
 **Rationale home**: N/A — dead link is never acceptable
 **另外兩種指標(2026-12-15 補進本段,原本只住閘檔頭)**:同一行裡反引號包住的檔名(`.ts` / `.tsx` / `.mjs`)緊接反引號包住的識別字 = 程式符號指標,那個符號必須真的定義在那支檔裡,只在註解提到不算(閘 `scripts/gates/static/code-pointer-liveness-invariant.mjs`)。治理文件提到的 hook 檔名必須真的存在於 canonical hook 樹,不在就要在那幾行明講它是舊名 / 已併入別支 / 已退役 / 未實作(閘 `scripts/gates/static/hook-citation-liveness-invariant.mjs`)。兩支閘都是 DS repo 專用,消費端照 Part B 的手動查法。
 
+**程式判的部分只讀結果**:同一個 commit 的 PR CI,或 `node scripts/tools/run-deterministic-deep-audit.mjs --from-ci --dims=2`;讀不到才 `--execute`。不要另寫搜尋重做一次。
+
+程式看不到、仍要判的兩件事:
+
 ```
-Your job: verify all SSOT pointers in .spec.md / .tsx files resolve (1) to real headings AND (2) to real filesystem paths.
+Your job: judge the two pointer problems no script checks. Heading pointers (`X.spec.md「段名」`) are already judged by
+scripts/gates/static/audit-spec-deadlinks.mjs; do not grep them again.
 
-## Part A — Heading anchor checks
-Grep patterns to collect:
-- `\.spec\.md「[^」]+」`
-- `\.spec\.md\s*的「[^」]+」`
+Part A — 裸檔路徑:只看設計系統自己的路徑(`packages/design-system/...`、`src/...` 指到 `.tsx` / `.ts` / `.md`),出現在規格或元件註解裡。
+檔案不存在 → P0;改名或搬家 → 寫出現在的路徑。別家開源專案的路徑(引用來源)不是我們的檔,跳過。
 
-For each `xxx.spec.md「HEADING」`:
-1. Open xxx.spec.md
-2. Verify a `##` or `###` heading matching HEADING exactly exists
-3. Report mismatches with `file:line — pointer — actual closest heading`
+Part B — 規格自稱的位置:開頭段落寫「放 / 住 / 位於」某處,但檔案實際在別處(對照 packages/design-system/src/README.md)→ self-placement drift。
 
-## Part B — File path existence checks(2026-04-22 補盲點)
-
-先前盲點:只檢 heading anchor「」,未檢 bare file-path reference。例如 item-anatomy.spec.md 曾寫
-`→ packages/design-system/src/ELEMENT-ANATOMY.md`(此 file 從未存在),agent 視為 legitimate 因為
-無「」anchor 落在檢測外。
-
-Grep patterns:
-- `src/[a-zA-Z0-9/_.-]+\.(md|tsx|ts)` 作為 pointer 出現在 .md / .tsx 文件內(非 import)
-- 尤其 ALL-CAPS filename convention(`ELEMENT-ANATOMY.md` / `CLAUDE.md` / `README.md` 等)
-- 注意排除 code comments 講路徑但實為 illustration 的(e.g. `// 見 src/...`)
-
-For each file-path reference:
-1. `test -f <path>` 檢查 file 實際存在
-2. 若 pointer 指向不存在的 file → P0 dead pointer
-3. 若 pointer 指向 file 但 file 已 rename / moved → suggest correct path
-
-## Part C — Spec self-placement consistency(2026-04-22 新增)
-
-檢查 spec 是否自稱在某個位置但實際 location 不符(doc drift):
-
-- Grep spec.md 開頭段落中「放/住/位於」等 location claim
-- 例:「本檔放頂層 `packages/design-system/src/`」但檔案實際在 `patterns/element-anatomy/`
-- Cross-check with `packages/design-system/src/README.md` 的 home governance 決策
-- 若 claim 不符實際 → Flag「self-placement drift」
-
-End: `N pointers checked, M heading-dead, K path-dead, L self-placement drift.` Under 400 words. Don't fix.
+End: `N files checked, K path-dead, L self-placement drift.` Under 400 words. Don't fix.
 ```
 
 ## 3. SSOT reciprocal
@@ -131,32 +111,7 @@ End: `N pointers checked, M heading-dead, K path-dead, L self-placement drift.` 
 **Canonical source**: `packages/design-system/ds-canonical/references/spec-rules.md`「SSOT 結構規則」→ "reciprocal 必須存在,不可單向"
 **Rationale home**: N/A — single-direction SSOT is a bug
 
-```
-Your job: verify every cross-spec SSOT pointer has a reciprocal pointer back.
-
-Canonical `references/spec-rules.md`「SSOT 結構規則」:"Own 方寫深度 section；被指方寫一行 pointer (reciprocal 必須存在，不可單向)".
-
-For each pointer A → B「section」 found:
-1. Open B.spec.md
-2. Search for a pointer back to A.spec.md (anywhere, any format)
-3. If missing, flag as non-reciprocal
-
-Common patterns of reverse pointer:
-- `../A/A.spec.md` in 「相關」section
-- Inline `詳見 ../A/A.spec.md` reference
-
-Report: `A.spec.md → B.spec.md:N — B 未指回 A`
-
-Focus on current SSOT anchors (`packages/design-system/ds-canonical/references/spec-rules.md`「SSOT 結構規則」lists them):
-- tabs ↔ segmented-control
-- select ↔ radio-group
-- checkbox ↔ switch
-- hover-card ↔ tooltip
-- item-anatomy ↔ row primitive consumers (MenuItem / TreeItem / SidebarMenuButton / Steps)
-- field-controls ↔ Field family consumers
-
-End: `N pointers checked, M non-reciprocal.` Under 400 words. Don't fix.
-```
+**程式判的部分只讀結果**:同一個 commit 的 PR CI,或 `node scripts/tools/run-deterministic-deep-audit.mjs --from-ci --dims=3`;讀不到才 `--execute`。不要另寫搜尋重做一次。 程式(`add-reciprocal-pointers.mjs --check`)報缺的反向指標逐筆列 `A.spec.md → B.spec.md:N — B 未指回 A`;行內一句「詳見 X」也算反向指標。沒有另外的人工判準。
 
 ## 4. Tailwind v4 / tailwind-merge grep
 
@@ -190,6 +145,8 @@ End: `N .tsx files checked, M violations.` Under 400 words. Don't fix.
 **Type**: Absolute
 **Canonical source**: `packages/design-system/ds-canonical/rules/ui-development.md`「Tailwind 5 條核心」 → 禁止清單 (hex / rgb / shadow-md/sm / raw px 等)
 **Rationale home**: N/A — tokens bypass breaks dark mode / density / 互動色換色
+
+確定性指令(`audit-orphan-tokens.mjs`)只驗孤兒 token,不看硬寫值;下面這份由第 9 維逐檔讀元件時一起跑。
 
 ```
 Your job: grep packages/design-system/src/components/*.tsx for hardcoded color values, pixel values, or magic numbers that should use tokens.
@@ -234,6 +191,10 @@ Don't flag:
 - cva variant string literals
 - SSOT pointers referencing class names
 
+同一次逐份讀規格時,一起判第 15 維的兩條:
+- 規格段內不一致:Mode 表 / 字級 / 內距 / 間距在同一份規格的不同段寫成不同值
+- 跨規格整段重複:同一條規則在 ≥ 2 份規格都寫完整(超過 5 行雷同,不是指標)→ 選一份當正本,其餘改指標
+
 Report: `file:line — 違規句 — 替換方向`
 End: `N specs checked, V violations, top offenders: [list]` Under 500 words. Don't fix.
 ```
@@ -266,28 +227,17 @@ End: `N specs checked, M genuine gaps, L scope-N/A accepted.` Under 500 words. D
 ## 8. 7-維度 對標覆蓋
 
 **Type**: Consistency
-**Canonical source**: `packages/design-system/ds-canonical/rules/spec-rules.md` → 對標世界級 DS 七維度 (何時用 / 不用 / 近親分界 / 誤解 / 相關 / 空值 / 驗證時機 / Loading / a11y)
+**Canonical source**: `packages/design-system/ds-canonical/rules/spec-rules.md` → 「核心原則」列的對標維度(清單只住那裡)
 **Rationale home**: element .spec.md — 某維度 N/A 時須一行說明 (「本元件為純版面 primitive,無驗證時機」)
 
 ```
-Your job: for each .spec.md, verify coverage of the 7 world-class DS dimensions (`packages/design-system/ds-canonical/rules/spec-rules.md` → 對標世界級 DS).
+Your job: for each .spec.md, verify it covers every benchmark dimension listed in `packages/design-system/ds-canonical/rules/spec-rules.md`「核心原則」(read the list there; do not use a remembered one).
 
-The 7 dimensions:
-1. 何時用 / 何時不用 (when to use / not use)
-2. 與近親元件的分界 (vs neighboring components — SSOT)
-3. 常見誤解 / 禁止事項 (common misuses)
-4. 相關元件 links (related)
-5. 空值呈現 (empty state)
-6. 驗證時機 (validation timing — for form-related)
-7. Loading / 無障礙預設 (loading / a11y defaults)
-
-For each spec, list which dimensions are missing that should be present (apply judgment — pure layout primitives may skip 6/7, behavior primitives may skip 5).
+List which dimensions are missing that should be present (apply judgment — pure layout primitives may skip validation / loading, behavior primitives may skip empty state).
 
 Report: `ComponentName — covered: [list] | missing: [list]`
 
-Include: analysis of 3 specs as exemplars (Button / SegmentedControl / Badge should hit all 7 if applicable).
-
-End: `N specs checked, average dimensions covered: X/7. Specs needing most attention: [top 5]`. Under 600 words. Don't fix.
+End: `N specs checked. Specs needing most attention: [top 5]`. Under 600 words. Don't fix.
 ```
 
 ---
@@ -314,7 +264,12 @@ Each component's main exported component must have:
 Flag components missing any of these. Report per component:
 - `ComponentName — missing: forwardRef / displayName / ...props / asChild / radix data-attribute`
 
-Exclude:
+While each component file is open, also judge what no script judges (report under its own dimension number):
+- 第 1 維:cva `defaultVariants` 對規格表格、檔頭註解、anatomy 表的預設值(步驟見「1.」)
+- 第 5 維:硬寫的顏色與該用 token 的尺寸(步驟見「5.」)
+- 第 15 維:檔頭註解對規格、註解對同檔程式、過期的升級標記(步驟見「15.」)
+
+Exclude (shadcn completeness only):
 - Internal-only helpers (SelectionItem, anatomy-utils)
 - Simple function components that aren't the main export
 
@@ -356,18 +311,7 @@ End: `N files checked, M a11y gaps, top offenders: [list]`. Under 500 words. Don
 **Canonical source**: `packages/design-system/src/story-governance/category-matrix.json` 的 `requiredStories`(SKILL.md Dim 11;2026-06-05 RFC P2 起不再寫死「Components 三層 / Internal 展示 + anatomy」)
 **Rationale home**: 同一份 category-matrix.json(改規矩只改那裡)
 
-```
-Your job: for every DS unit, resolve its category with category-matrix.json `_decisionTree`, then verify the story layers that category's `requiredStories` demands (e.g. Component → 展示 / 設計規格 / 設計原則;Pattern → guidance / composed-example;Internal → reference —— the JSON is authoritative, not this example).
-
-Scan packages/design-system/src/components/ + packages/design-system/src/patterns/ — for each unit:
-1. List files
-2. Resolve category per category-matrix.json
-3. Report missing layer per category
-
-Report: `UnitName (category) — missing: [stories type]`
-
-End: `N component folders checked, M missing layers.` Under 400 words. Don't fix.
-```
+**程式判的部分只讀結果**:同一個 commit 的 PR CI,或 `node scripts/tools/run-deterministic-deep-audit.mjs --from-ci --dims=11`;讀不到才 `--execute`。不要另寫搜尋重做一次。 程式(`check-three-layer-stories.mjs`、`category-classification-invariant.mjs`)報缺的頁逐筆列 `UnitName (category) — missing: [stories type]`。內容好不好由第 12、13、25、30 維判。
 
 ## 12. Story 人話範例
 
@@ -424,50 +368,31 @@ Report: `path — violation — suggested correction`
 End: `N files checked, M violations across C categories.` Under 600 words. Don't fix.
 ```
 
-## 15. Cross-doc 一致性(canonical governance + spec.md + tsx docblock + generated instruction projection 全域 drift)
+## 15. Cross-doc 一致性(canonical governance + spec.md + tsx docblock 互相對得上)
 
 **Type**: Absolute
 **Canonical source**:`packages/design-system/ds-canonical/` + owning specs(per `references/rule-placement.md`)
 **Rationale home**: N/A — duplicated / contradictory / drift 永遠是 bug
 
-**2026-04-30 擴 scope**:從原「單一 provider instruction 自身」擴到 cross-doc(canonical governance + shared bootstrap + generated provider instruction projection + spec.md +
-tsx docblock + inline comments)— 補本 thread 暴露的 3 個漏洞:
-1. spec.md 兩家描寫同 canonical 不同值(popover 重複 overlay)
-2. tsx docblock claims X 但 spec.md 說 Y(overlay-surface docblock stale 提 xs canonical
-   實際 sm+v5 trick)
-3. 元件升級後 docblock 沒同步(stale upgrade marker)
+確定性指令 `audit-content-quality.mjs` 只驗 story 的命名、章節、文字樣式與退役用字,讀同一個 commit 的 CI 結果即可。其餘每條各有負責的地方,報告逐條寫結果,沒跑的寫沒跑:
 
-```
-Your job: audit cross-doc consistency for `packages/design-system/ds-canonical/`, `AGENTS.md`, every registry-declared generated provider instruction projection, all spec.md, and tsx docblocks. Generated provider instructions are delivery/discovery projections, not authority or edit targets.
+| 判準 | 誰判 |
+|---|---|
+| 治理文件同一條規則寫兩份 | `/knowledge-prune` D1 |
+| 治理文件互相矛盾(一段說一律做、另一段說不准做) | `/knowledge-prune` D4 |
+| 治理文件指到的段落不存在 | 「檔名.md「段名」」寫法由 `audit-spec-deadlinks.mjs` 判(第 2 維);只寫「# 段名」、沒帶檔名的,由 `/knowledge-prune` D4 讀同一批文件時一起看 |
+| 跨規格整段重複、規格段內不一致 | 第 6 維 |
+| 檔頭註解與規格不符 | 第 9 維,步驟見下 |
+| 註解與同檔程式不符 | 第 9 維,步驟見下 |
+| 過期的升級標記 | 第 9 維,步驟見下 |
 
-Checks(原 instruction checks 7 條 + 新 cross-doc 3 條):
+第 9 維逐檔讀元件時的步驟:
 
-# Canonical governance + generated instruction projections
-1. No duplicated rules (same rule stated in 2 sections)
-2. No contradictions (section X says "always do A" + Y says "never do A")
-3. Internal section references resolve (`# Story`, `# Spec 規則`等真實存在)
-4. Rule coverage: every item in 「失敗記憶索引」 has an anchor section
-5. Pointer format: `# Section` or `# A → ## B` not mixed
-6. Task navigation table entries all resolve to real sections
-7. Mindset rules referenced in other sections exist
-
-# Cross-doc(2026-04-30 擴 scope)
-8. **Cross-spec full duplication**:同 canonical 在 ≥ 2 spec.md 完整描寫(非 pointer)
-   = 違 Rule-of-3。grep 同 keyword 的 H2/H3 段落,若內容超過 5 行雷同 → flag。
-   Example: "Chrome dismiss size canonical" 完整段若在 popover.spec.md 與 overlay-chrome-sizing.spec.md
-   都有 → 一個必降為 SSOT pointer(現況:只住 overlay-chrome-sizing.spec.md,popover 只留指標)。
-9. **Docblock-spec drift**:tsx 檔頭 / inline 註解 claim 某 canonical(「v5 unbounded trick
-   2026-04-22」「xs canonical」「sm+trick」等),grep 對應 spec.md 是否一致。
-   Example: overlay-surface.tsx docblock 寫「unbounded 從 xs canonical」但 inline-action.spec.md
-   寫「sm + v5 trick canonical」→ docblock 為 stale,P0 修。
-10. **Stale upgrade markers**:docblock / spec 含日期(`2026-XX-XX`)+ canonical change keyword
-    (`canonical`/`upgrade`/`v\d`),檢查實際 tsx code 是否真用該 canonical。
-    Example: spec 說「2026-04 升 v5 trick」但 tsx 仍 hardcode xs → drift。
+- **檔頭註解 vs 規格**:檔頭或行內註解宣稱某條規則(版本、日期、尺寸名)→ 對照它指的規格。例:註解寫「從 xs 規則」、規格寫 sm → 註解過期,P0。
+- **註解 vs 同檔程式**:註解說的行為與下面的程式不同 → 過期。
+- **過期的升級標記**:註解或規格寫「某日期升級成 X」→ 查程式是不是真的用 X;元件升級了、註解沒跟上也算。
 
 Report: `file:line — issue — affected files — suggestion`
-
-End: `Total issues found: M. Categories: [breakdown 1-10]`. Under 600 words. Don't fix.
-```
 
 ---
 
@@ -494,28 +419,7 @@ After all return:
 **Canonical source**: `packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md`
 **Rationale home**: element .spec.md — 聲明「本元件不屬於 4-Family Model」+ reason (self-contained / composite) is an acceptable rationale
 
-```
-Your job: verify every component spec.md under packages/design-system/src/components/ has a「Layout Family」declaration in its first section (after 定位/實作基礎, before 何時用).
-
-The 4-Family Model (`packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md`):
-- Family 1: Menu item layout
-- Family 2: List item layout
-- Family 3: Pill layout
-- Family 4: Field control layout
-
-Acceptable declarations:
-- "Layout Family: element-anatomy 4-Family Model **Family N（...）**消費者"
-- 「本元件不屬於 4-Family Model」+ reason (self-contained primitive / composite)
-
-Report components missing the declaration:
-- `ComponentName: no Layout Family declaration` (should be added)
-
-Don't flag:
-- Pattern specs (item-anatomy is the SSOT itself, not a consumer)
-- Internal primitives with documented reason for no Family
-
-End: `N component specs checked, M missing Family declaration, top 5: [list]`. Under 300 words. Don't fix.
-```
+**程式判的部分只讀結果**:同一個 commit 的 PR CI,或 `node scripts/tools/run-deterministic-deep-audit.mjs --from-ci --dims=16`;讀不到才 `--execute`。不要另寫搜尋重做一次。 程式(`audit-layout-family-frontmatter.mjs`)只看有沒有宣告;宣告的 Family 對不對,照上面 Canonical source 的 4-Family Model 逐份判。
 
 ## 17. Prop value 跨元件認知衝突
 
@@ -644,13 +548,13 @@ End: `N specs checked, M hardcoded violations, top 5: [list]`. Under 400 words. 
 
 ---
 
-## L1. Stories / consumer code 手刻繞 DS canonical(視覺對齊盲點的可機械化前哨)(legacy cross-ref — 不在 SKILL.md dim table;原佔 dim 21 slot,renumber 避免與現行 dim 21「連續 item list wrapper gap」撞號)
+## L1. Stories / consumer code 手刻繞 DS canonical(視覺對齊盲點的可機械化前哨)(第 68 維逐份讀 story 時一起判)
 
 **Type**: Absolute
 **Canonical source**: 共同 bootstrap mindset #2「優先消費既有」+ `rules/meta-patterns.md` M23 + 元件 spec.md(提供的 API)
 **Rationale home**: N/A — hand-craft 繞 DS canonical 是 absolute bug,不容 rationale 例外
 
-**背景**:pixel-level 視覺對齊無法 grep(需 visual regression 工具,長期基建 tech debt)。但「stories 自刻 `absolute + translate-y-1/2` 繞過 DS 元件的 loading / overlay / search 等 pattern」是**強信號**——這類 hand-craft 在不同 size / density 下視覺對齊跑掉,是視覺 bug 的上游。本 dim 抓 hand-craft 反 canonical 路徑,預防視覺 bug 進 production。
+**背景**:「stories 自刻 `absolute + translate-y-1/2` 繞過 DS 元件的 loading / overlay / search 等 pattern」是**強信號**——這類 hand-craft 在不同 size / density 下視覺對齊跑掉,是視覺 bug 的上游。本 dim 抓 hand-craft 反 canonical 路徑,預防視覺 bug 進 production。
 
 ```
 Your job: grep stories (.stories.tsx / .anatomy.stories.tsx / .principles.stories.tsx) and non-DS consumer code for hand-crafted patterns that bypass existing DS component APIs. Per canonical mindset #2「優先消費既有」+ meta-patterns M23.
@@ -692,72 +596,6 @@ Report format:
 - `path/to/explorations/x.tsx:L88 [signal C] — 手刻全頁 overlay,改用 <Skeleton> 或 role="status" 包 <CircularProgress>`
 
 End: `N files checked, V violations by signal: A=?, B=?, C=?, D=?, E=?. Top 5 worst: [list]`. Under 700 words. Don't fix.
-```
-
----
-
-**後續待辦(已記 memory tech debt)**:pixel-level 視覺 regression 基建(Chromatic / Playwright screenshots)— 本 dim 只是**上游攔截**,不涵蓋「已用對 API 但視覺仍跑掉」的 pixel bug。真正視覺對齊 audit 需要視覺工具,不是 grep 能 cover 的維度。
-
----
-
-# Group H — Principle self-audit (D6 子維,session-learned 2026-04-22)
-
-## L2. D6e Predicate coherence(對齊 canonical Meta-Pattern M9)(legacy cross-ref — 不在 SKILL.md dim table;原佔 dim 22 slot,renumber 避免與現行 dim 22「視覺容器 inner breathing」撞號)
-
-**Type**: Consistency
-**Canonical source**: `packages/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` → D6e Predicate coherence scan;`packages/design-system/ds-canonical/rules/meta-patterns.md` M9(Predicate Self-Test)
-**Rationale home**: spec.md — 若某 example 故意違反 predicate(教學反例),必在旁邊明示「反例」/「故意違反 X cap」;cap 值本身更動需在 spec 留 rationale + benchmark
-
-```
-Your job: audit spec.md 內「含 decision tree + example 表 + cap / predicate 定義」的 spec(典型:inline-action.spec.md / button「Dismiss canonical」/ action-bar predicate 等),走 D6e 4 題 coherence check 防 predicate drift。
-
-**Phase 0(必跑)**:grep 專案所有 `patterns/**/*.spec.md` + `components/**/*.spec.md` 找 predicate / decision tree / example 表位置,列清單。
-
-**Per predicate spec 4 題 scan**:
-
-Q1. **Membership drift** — example 表每一筆 literally 符合 predicate?
-   - `pointer-events-none` / `aria-hidden` icon 不該列入 action predicate(decorative indicator)
-   - Trash / Delete / Clear / Remove 不該列入 Dismiss predicate(Dismiss 嚴格 = X close only)
-   - 邊界 case(status dot / loading indicator / badge overlay)歸屬是否明示
-
-Q2. **Cap / size 違反** — example 的幾何值符合 predicate 定義的 cap?
-   - Row action 絕對值 cap = 24 — example 是否 row tier 放大就讓 action 同步放大(違反 cap)
-   - Dismiss 尺寸統一 — example 是否有 tier 自己另訂尺寸
-
-Q3. **World-class 對照覆蓋** — 每個 predicate 決策都有至少 3 家 world-class DS 對照?
-   - Polaris / Material / Atlassian / Apple HIG / Ant / Carbon / Figma / Linear 至少 3 家
-   - 對照缺 = predicate 根據薄 → P1 flag(請補 benchmark 或 downgrade 為 heuristic 不上升 canonical)
-
-Q4. **Empty category** — predicate 有 category 但 example 表沒 real case?
-   - 空 category = 概念未收斂 / predicate 未完成 → P1 flag
-
-**報告格式**:
-- `spec.md:L42 [Q1 membership drift] — DatePicker Calendar icon 列入 Inline Action 但 pointer-events-none / aria-hidden → 改歸 decorative indicator`
-- `spec.md:L88 [Q2 cap 違反] — FileItem rich row 56 → Button size md (32) 違反 row ≤ 24 cap`
-- `spec.md:L120 [Q3 benchmark 缺] — overlay close X 無 world-class 對照 → 補 Material / Polaris / Apple HIG`
-- `spec.md:L200 [Q4 empty] — Cat 3 standalone action 無 real example → 待補或刪 category`
-
-End: `N predicate specs scanned, V1/V2/V3/V4 violations by Q. Top offenders: [list]`. Under 600 words. Don't fix.
-```
-
-## L3. Benchmark-First discipline(對齊 canonical Meta-Pattern M8)(legacy cross-ref — 不在 SKILL.md dim table;原佔 dim 23 slot,renumber 避免與現行 dim 23「Story canonical-drift + Migration coverage」撞號)
-
-**Type**: Consistency
-**Canonical source**: `packages/design-system/ds-canonical/rules/meta-patterns.md` M8(訂 canonical 前必 benchmark 至少 3 家 world-class);principle-audit-protocol.md D6e Q3
-**Rationale home**: spec.md / memory — 若 canonical 刻意偏離 benchmark 或 benchmark 不適用,需明文 rationale
-
-```
-Your job: audit「spec 訂 canonical 決策」是否前置 benchmark(M8)。防「憑直覺訂 → 疊代 4 次 → user 拉回」bug class(2026-04-22 Icon Action Primitive 案例)。
-
-For each canonical declaration in spec.md(任何「Row action cap = X」「Dismiss 嚴格 = X only」「predicate A vs B 分類」等 canonical 聲明):
-1. 該段落 / 近區有無至少 3 家 world-class DS 對照(Polaris / Material / Atlassian / Apple HIG / Ant / Carbon / Figma / Linear / Notion)
-2. 有對照 → `benchmark ✓`
-3. 無對照但在 governance memory / canonical `meta-patterns.md` 有 rationale → `rationale ✓`
-4. 兩者皆無 → P1 flag「canonical 無 benchmark 根據,疑似憑直覺訂」
-
-Report: `spec.md:L{line} — canonical「{宣告}」無 benchmark 對照 → 補 world-class 至少 3 家 or 降級為 heuristic`
-
-End: `N canonical declarations scanned, M without benchmark, top 3: [list]`. Under 400 words. Don't fix.
 ```
 
 ---
@@ -809,9 +647,9 @@ Scan consumer 自建的視覺邊界容器(非 chrome primitive 消費)是否有 
 
 若同 className 無 `p-N` / `px-N` / `py-N` / `p-\[var(...)\]` / `pt-N` / `pb-N` → violation。
 
-Hook `check_container_breathing.sh`(retired;audit-only via 本 dim 22)— 本 dim 為 audit 層捕 hook 遺漏 / 多行 className split 的 case。
+沒有寫入當下的檢查(原 `check_container_breathing.sh` retired),只有本維判;className 拆成多行的也要看。
 
-**排除**(hook 同邏輯):
+**排除**:
 - Chrome primitive(SurfaceHeader / SurfaceBody / SurfaceFooter / Field wrapper / Button / Input)= 自帶 canonical padding
 - `@breathing-exempt:` / `@breathing-exempt-next` 標記
 - Specific justification in spec (e.g. SheetBody variant="list" 刻意 `py-2 no px`)
@@ -837,7 +675,7 @@ End: `N containers scanned, M violations, top 3: [list]`. Under 300 words. Don't
 
 # Group I — Form & State integrity(2026-04-24 新增,補 24-checklist #3+#12 gap)
 
-## Dim 26 詳版(原誤標「23.」;現行 dim 23 = Story canonical-drift,DETERMINISTIC)— Controlled / Uncontrolled dual-mode coherence
+## 26. Controlled / Uncontrolled dual-mode coherence
 
 **Type**: Absolute
 **Canonical source**: React docs + `components/Field/field-controls.spec.md` + 每元件自己 spec 的「controlled / uncontrolled」節(若適用)
@@ -909,7 +747,7 @@ End: `N components scanned, M violations, by type: V1=X V2=Y V3=Z V4=W`. Under 4
 
 ---
 
-# Compact prompts(Dim 24-28 + 31-51,2026-05-17 補完)
+# Compact prompts(Dim 24-25、27-28、31-51)
 
 ## 24. 範例重複性
 
@@ -922,12 +760,6 @@ End: `N components scanned, M violations, by type: V1=X V2=Y V3=Z V4=W`. Under 4
 **Type**: AI-judgement
 
 依 `rules/story-rules.md`「規格與範例雙向檢閱」全查各例。記下規格依據、移除後的具體損失與能否由其他頁面或控制項補足。換一個未示範的任務驗證能否推論結果，再改變判斷條件。回報保留、合併或待釐清的依據，另列測試依賴，不改檔。
-
-## 26. Controlled / Uncontrolled dual-mode coherence
-
-**Type**: Absolute / **Canonical**: SKILL.md Group J Dim 26 / **Home**: spec.md「Dual-mode rationale」段
-
-對 form-like + overlay-like 元件 grep dual-mode prop pair:`value/defaultValue + onChange` / `open/defaultOpen + onOpenChange`。**4 違反 case**:V1 missing uncontrolled / V2 missing controlled / V3 no callback / V4 internal state shadows prop。Radix wrapper 必 forward 3 個 prop。**例外**:刻意 single mode 必 spec.md rationale。Report per-component pair status。
 
 ## 27. Clean code 量化(auto-chain `/code-quality-audit`)
 
@@ -961,7 +793,7 @@ Per-component verify:
 - (a) Internal vs Components 一致性(對齊 Dim 44)
 - (b) Premature abstraction:`<Existing>+suffix` 需 3-test 過(prop variant 不行嗎 / ≥ 3 家 world-class 分離 / value 結構真不同),否則退 prop(M18 子規則,原 M21)
 - (c) Sub-component 5-file 結構過度
-- (d) Benchmark claim 缺 source(M22 inline cite)
+- (d) Benchmark claim 缺 source(M22 inline cite);規格裡訂的 canonical(「X 一律 = Y」這類)附近沒有至少 3 家對照,記憶與 `meta-patterns.md` 也沒有理由 → P1(M8)
 - (e) DS internal canonical 優先(M23):visual decision 未先 grep DS token / variant / pattern 命中 → flag
 - (f) Component benchmark evidence debt 必為零:`rg '@benchmark-unverified|@benchmark-citation-allow' packages/design-system/src/components -g '*.spec.md'` 任一命中即 fail(SKILL.md Dim 33(f))
 
@@ -1191,7 +1023,7 @@ Report file:line gaps。End:`N onboarding 環節 checked, M gaps`。Don't fix.
 
 ```
 Your job(NO-SAMPLE):驗 protected DS PR required check → squash merge → immutable npm/GitHub publish/readback → 本次被選中 consumer 的 exact-version PR → `Verify consumer` 整鏈無斷；任何 direct-main、PAT fallback、mutable tag dependency 都是失敗。
-**Consumer 範圍**:template(`upgrade: automatic`、合併由 orchestrator 負責)每次都被選中、必須交「已合併、已讀回」的升級證據；產品 canary `ajenchen/workspace`(`upgrade: automatic`、`merge: consumer-owned`)每次都被選中但只被開出升級 PR,合併由它自己決定(user 2026-11-25 原話:「此外，設計系統 repo 要把 canary 換成 ajenchen/workspace，換過來之後，設計系統出新版時，這個 repo 也會自動收到升級 PR。」),在 observation 記成 `consumerSelection.consumerOwned`(`pull-request-only-not-a-completion-condition`),**不是 gap**;**禁止為了讓本 dim 變綠而去合併它的 PR**。`upgrade: on-request` 的 consumer 只在 user 要求、以 `RELEASE_REQUESTED_CONSUMERS=<owner>/<repo>` 帶進 `release:auto` 與 `audit:ci-evidence-observe` 時才被選中,沒被要求的記成 `consumerSelection.notRequested`(`not-requested-this-release`);這個值是為 work-management 加的(user 2026-11-05 原話:「以後WM的升級都不要自動做除非我有特別要求」),該 repo 已於 2026-11-25 退場,目前沒有 consumer 使用。判定唯一實作 `scripts/lib/release-consumer-selection.mjs`,orchestrator 第五步與本 dim 證據共用。
+**Consumer 範圍**:template(`upgrade: automatic`、合併由 orchestrator 負責)每次都被選中、必須交「已合併、已讀回」的升級證據；產品 canary `ajenchen/workspace`(`upgrade: automatic`、`merge: consumer-owned`)每次都被選中但只被開出升級 PR,合併由它自己決定(user 原話見 `knowledge-prune/references/phase-z-cross-repo-ssot-propagation.md` 第 5 步),在 observation 記成 `consumerSelection.consumerOwned`(`pull-request-only-not-a-completion-condition`),**不是 gap**;**禁止為了讓本 dim 變綠而去合併它的 PR**。`upgrade: on-request` 的 consumer 只在 user 要求、以 `RELEASE_REQUESTED_CONSUMERS=<owner>/<repo>` 帶進 `release:auto` 與 `audit:ci-evidence-observe` 時才被選中,沒被要求的記成 `consumerSelection.notRequested`(`not-requested-this-release`);這個值是為 work-management 加的(user 2026-11-05 原話:「以後WM的升級都不要自動做除非我有特別要求」),該 repo 已於 2026-11-25 退場,目前沒有 consumer 使用。判定唯一實作 `scripts/lib/release-consumer-selection.mjs`,orchestrator 第五步與本 dim 證據共用。
 **成立條件**:必須由 `npm run audit:ci-evidence-observe` live readback 證明 active PR tree = squash-merge tree = tag tree、release/mirror 均為成功 repository_dispatch、immutable release/BOM 與三包 npm SLSA provenance 一致、**本次被選中升級的每個 consumer**(template 恆在;產品 canary 記成 `consumerSelection.consumerOwned`,不交已合併證據)lockfile 的 version/integrity/resolved 逐包一致、未被選中的 consumer 逐一記成 `not-requested-this-release` 不得默默消失，且 dim 64/66 receipt 共用同一 observation digest。candidate freeze、external activation、offline completion attestor、staging/import、只讀 workflow 原始碼、模型判斷或手寫 JSON 均不得充當 standard PASS。
 Enumerate + Read:protected-main `release.yml` exact-tag build-once/publish/readback → `mirror-to-published-template.yml` repository_dispatch → `consumerctl governance-release` exact-version PR → 被選中 consumer 的 `audit.yml / Verify consumer` → standard CI evidence plan(含 `consumerSelection`)。對每環節驗 exact workflow bytes/event/commit/tree/BOM/npm/lock/PR/check producer 綁定、無 PAT scope 漏或 direct-main fallback。Report file:line。End:`N 環節, M gaps`。Don't fix.
 ```
@@ -1203,17 +1035,17 @@ Enumerate + Read:protected-main `release.yml` exact-tag build-once/publish/readb
 ```
 Your job(NO-SAMPLE 全 component):驗 stories 教的 pattern 與 spec.md「禁止事項」+ story-baseline-registry.json
 antiPatterns 一致(marker 為建議性輔助,存在時順驗其與 spec 一致;缺 marker 非 finding),
-且 anatomy/principles 教的 pattern 未與 spec「禁止事項」矛盾。Enumerate 全 83 component。Report file:line drift。
+且 anatomy/principles 教的 pattern 未與 spec「禁止事項」矛盾。同一次也照「L1.」的五種信號找手刻繞過 DS 元件的寫法。Enumerate 全 83 component。Report file:line drift。
 End:`N components, M drift`。Don't fix.
 ```
 
 ## 72. DS API surface tightening(PURE-JUDGMENT,2026-05-31 補)
 
-**Type**: Watch / **Canonical**: per-component API surface + `tightening-roadmap.md`(若存在;不存在則以 props-naming.md + 各 spec API 段為準)/ **Home**: 該 component spec.md API 段
+**Type**: Watch / **Canonical**: per-component API surface + `props-naming.md` + 各 spec API 段/ **Home**: 該 component spec.md API 段
 
 ```
-Your job(NO-SAMPLE 全 component):per-component review 公開 API surface 是否過寬 / 漏緊(eg. CircularProgress
-size?:number 該否限 token tier、prop 命名違 props-naming canonical、escape-hatch prop 該收)。Enumerate 全 component
+Your job(NO-SAMPLE 全 component):per-component review 公開 API surface 是否過寬 / 漏緊(eg. 真正必填的語意 prop
+沒在型別層必填、prop 命名違 props-naming canonical、escape-hatch prop 該收;規格明列合法的數值尺寸,如 `CircularProgress size`,不報)。Enumerate 全 component
 export interface。Report over-broad / mis-named API with file:line + 建議 tighten 方向(propose only,不自動改 = SSOT-UI/UX)。
 End:`N components, M API-surface concerns`。Don't fix。
 

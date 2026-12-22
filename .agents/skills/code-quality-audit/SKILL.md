@@ -1,6 +1,6 @@
 ---
 name: code-quality-audit
-description: Clean code 量化稽核 — `any` 使用 / dead export / file size / long function / circular dep / magic number。補 `/design-system-audit` 只管「design canonical」的缺口。scope=all 的確定性判定每個 PR 由 CI 跑(P0 只准縮的基準;觸發照 rule-placement.md「觸發層級」),本技能讀同一個 commit 的 CI 結果看細節、不重跑;手動 /code-quality-audit scope=changed OR scope=component:X 做聚焦檢視。Auto-chain by `/design-system-audit --deep` Dim 27 + `/component-quality-gate` Ship phase + `/new-component` Phase 4.5。
+description: Clean code 量化稽核 — `any` 使用 / dead export / file size / long function / circular dep / magic number。scope=all 的確定性判定每個 PR 由 CI 跑(P0 只准縮的基準;觸發照 rule-placement.md「觸發層級」),本技能讀同一個 commit 的 CI 結果看細節、不重跑;手動 /code-quality-audit scope=changed OR scope=component:X 做聚焦檢視。Auto-chain by `/design-system-audit --deep` Dim 27 + `/component-quality-gate` Ship phase(新元件由它串到)。
 ---
 
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md; provider: codex; do not edit this adapter view. -->
@@ -13,14 +13,14 @@ Scope:**tsx / ts code hygiene**,跟 design canonical 正交。
 
 ## 為什麼要這 skill
 
-`/design-system-audit`(全 dim per design-system-audit SSOT)管 design / spec / canonical correctness。但 **clean code 面向**(`any` 濫用 / dead export / 函式爆長 / circular dep / 檔案超標)**無任何 dim 覆蓋**。每次建元件 / audit / ship 都該跑這層。
+`/design-system-audit`(全 dim per design-system-audit SSOT)管 design / spec / canonical correctness。**clean code 面向**(`any` 濫用 / dead export / 函式爆長 / circular dep / 檔案超標)由本 skill 管,它的 Dim 27 指到這裡。
 
 ## 6 個 check
 
 | # | Check | Severity | 如何判定 |
 |---|-------|---------|---------|
 | 1 | `any` 使用 | P0 | grep `: any` / `as any` / `<any>` / `any[]` / `Record<X, any>`;支援 `// any-allow: {rationale}` 逃生口(同行或上一行) |
-| 2 | File size(.tsx)| P0 > 800 / P1 > 500 | `wc -l`;budget 500 / transition cap 800(tsx SSOT = `scripts/gates/static/code-quality-audit.mjs:67-68` + `lib/_code_quality.sh`;`check_file_size_budget.sh` 僅管治理 md,數字精神一致非同一 policy)|
+| 2 | File size(.tsx)| P0 > 800 / P1 > 500 | `wc -l`;budget 500 / transition cap 800(數字住 `scripts/gates/static/code-quality-audit.mjs` 的 `FILE_SIZE_BUDGET_TSX` / `FILE_SIZE_TRANSITION_CAP`;`check_file_size_budget.sh` 只管治理 md,是另一條政策)|
 | 3 | Long function | P1 > 80 行 | naive:`function`/`const` 宣告到 matching `}` indent 行距 |
 | 4 | Dead export | P1 | `export` 名稱在其他 src/ 檔無出現;exempt `*Props/Options/Config/Args/Context/Variants/Value` 型別 API 慣例 |
 | 5 | Circular dep | P0 | DFS import graph,找 cycle |
@@ -30,7 +30,6 @@ Scope:**tsx / ts code hygiene**,跟 design canonical 正交。
 
 - **Daily**:`/code-quality-audit --scope=changed`(git diff)
 - **Component ship**:`/component-quality-gate` Ship phase auto-chain
-- **New component**:`/new-component` Phase 4.5 auto-chain
 - **每個 PR**:CI 跑 `code-quality-audit.mjs --scope=all --check`(ci.yml governance-control-plane 的 BL-279 那一步);沒有季度觸發
 - **Focus one component**:`/code-quality-audit --scope=component:<Name>`
 - **CI gate**:`node scripts/gates/static/code-quality-audit.mjs --check`(P0 violation → exit 1)
@@ -59,10 +58,9 @@ Scope:**tsx / ts code hygiene**,跟 design canonical 正交。
 
 | Skill / Hook | How |
 |---|---|
-| `/design-system-audit` Dim 27 | `--deep` 必 chain 本 skill scope=all |
+| `/design-system-audit` Dim 27 | `--deep` 讀 CI 在同一個 commit 的 scope=all 結果,不重跑 |
 | `/component-quality-gate` Ship | chain 本 skill scope=component:{Name} |
-| `/new-component` Phase 4.5 | 元件建完必跑 scope=component:{Name} |
-| Hook `post_edit_dispatcher.sh` → `lib/_code_quality.sh` | PostToolUse Edit/Write on src/ — 只跑 any + file-size(quick);原 check_code_quality.sh folded(2026-05-13 dispatcher consolidation)|
+| Hook `post_edit_dispatcher.sh` → `lib/_code_quality.sh` | PostToolUse Edit/Write on src/ — 只跑 any + file-size(quick)|
 
 ## References
 

@@ -603,7 +603,7 @@
     },
     "72": {
       "tier": "PURE-JUDGMENT",
-      "mechanism": "DS API surface tightening per-component review(tightening-roadmap.md)— dispatch 必 DS-wide enumerate ALL component API surface",
+      "mechanism": "DS API surface tightening per-component review— dispatch 必 DS-wide enumerate ALL component API surface",
       "id": "DS-DIM-072",
       "critical": false
     },

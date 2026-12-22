@@ -5,7 +5,7 @@ description: Prune governance sprawl across provider-neutral instructions / spec
 
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md; provider: codex; do not edit this adapter view. -->
 
-<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=21; assumptionFingerprint=sha256:2b13f8b8be10cb46da77bcdbbe2c610f67b16c77140d3a7ae54957e09017a934; evidence=packages/governance/canonical/providers.json#codex -->
+<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=20; assumptionFingerprint=sha256:696fd4f171cf786a4e7649120d96b758d9ec2cb940274ebd7c7024c193deac07; evidence=packages/governance/canonical/providers.json#codex -->
 
 ## Provider binding contract
 

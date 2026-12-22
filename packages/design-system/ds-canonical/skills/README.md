@@ -8,7 +8,7 @@
 - `SKILL.md` — frontmatter(`name` / `description`) + 完整 workflow body
 - `references/` — 深度細節檔(AI 在跑 workflow 時按需讀)
 
-**核心特徵**:只在相關或 user invoke 時載入(不佔每 session context)；採 Agent Skills 共用形式，並投影到所有已認證 provider surface。只有改變產品／UI／UX SSOT 且仍有真實選擇或取捨時才設 user checkpoint；純工程／治理決策依 shared governance 的 Engineering Decision Policy 與 Standing Authorization 自動收斂，純讀、deterministic 的 one-shot 檢查可無 checkpoint。
+**核心特徵**:只在相關或 user invoke 時載入(不佔每 session context)；採 Agent Skills 共用形式，並投影到所有已認證 provider surface。只有改變產品／UI／UX SSOT 且仍有真實選擇或取捨時才設 user checkpoint；純工程／治理決策依 shared governance 的 `canonical-decision-authority` 自動收斂，純讀、deterministic 的 one-shot 檢查可無 checkpoint。
 
 ## 現有技能
 

@@ -30,7 +30,7 @@ function MyMenuProvider({ size = "md", children }: { size?: RowSize, children: R
 
 **為什麼**:讓子樹的所有 `<ItemIcon>` / `<ItemAvatar>` / `<ItemInlineAction>` 自動拿到對的 size。沒這層,asChild consumer 就要自己手算 size,必定漂移。
 
-### Step 2 — Item cva 用 item-layout 公式
+### Step 2 — Item cva 用 item-anatomy 公式
 
 不要自己發明 padding / typography 公式;size 直接消費 `ROW_PADDING_BY_SIZE`(MenuItem / SidebarMenuButton 的 cva 都這樣寫):
 

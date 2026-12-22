@@ -1484,10 +1484,16 @@ fi
 
 # Pattern 6: Overlay trigger without defaultOpen state for visual demo
 # (Skip in production .tsx; only enforce in .stories.tsx where visual snapshot matters)
+# 只看非模態浮層:Dialog / Sheet 讀者操作後才開(rules/story-rules.md「預設開啟的模態浮層 story」)。
 if echo "$FILE" | grep -qE '\.stories\.tsx$'; then
-  for overlay in Tooltip Popover Dialog Sheet DropdownMenu; do
+  # 寫入後才跑、Edit 只收到改到的片段:有沒有開啟狀態,連磁碟上寫完的整檔一起看
+  P6_OPEN_SCOPE="$CONTENT"
+  case "$HOOK_EVENT:$TOOL" in
+    PostToolUse:Edit|PostToolUse:MultiEdit) [ -f "$FILE" ] && [ -r "$FILE" ] && P6_OPEN_SCOPE="$CONTENT"$'\n'"$(cat "$FILE")" ;;
+  esac
+  for overlay in Tooltip Popover DropdownMenu; do
     if grep -qE "<(DS\.)?${overlay}\b" <<<"$CONTENT" && \
-       ! grep -qE "(defaultOpen|open=\{(true|isOpen)\})" <<<"$CONTENT"; then
+       ! grep -qE "(defaultOpen|open=\{(true|isOpen)\})" <<<"$P6_OPEN_SCOPE"; then
       VIOLATIONS="${VIOLATIONS}  - Story uses <${overlay}> without defaultOpen — visual audit can't see overlay content\n"
     fi
   done

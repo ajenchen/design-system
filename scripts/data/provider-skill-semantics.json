@@ -104,11 +104,10 @@
       "description": "Batch fixes, verify claims at runtime, and complete one exhaustive end-of-batch regression scan.",
       "declaredIdentifiers": [],
       "allowedAssumptions": [
-        "provider-identity",
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 4,
-      "assumptionFingerprint": "sha256:45202f237adbed348e84e4979ac466eb73182b7c790475672b99a7b158317a33"
+      "assumptionFindingCount": 2,
+      "assumptionFingerprint": "sha256:c5b5780cf03810b7c2802a0afb5060f924c54a02fa1601c246b885ed35f226ce"
     },
     {
       "name": "canonical-reviewer",
@@ -217,11 +216,10 @@
       "declaredIdentifiers": [],
       "allowedAssumptions": [
         "provider-identity",
-        "provider-surface-path",
-        "provider-transport"
+        "provider-surface-path"
       ],
-      "assumptionFindingCount": 84,
-      "assumptionFingerprint": "sha256:f3cf7a47a2201086d4cc626b57215ee0ae23e01cc649630a0e18a2bdbba07f99"
+      "assumptionFindingCount": 74,
+      "assumptionFingerprint": "sha256:8cd2dec1893245856210cf0cde930a61f64418b9499e0a4ac45d76479c6cc4ff"
     },
     {
       "name": "ensure-canonical",
@@ -288,8 +286,8 @@
         "provider-identity",
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 21,
-      "assumptionFingerprint": "sha256:2b13f8b8be10cb46da77bcdbbe2c610f67b16c77140d3a7ae54957e09017a934"
+      "assumptionFindingCount": 20,
+      "assumptionFingerprint": "sha256:696fd4f171cf786a4e7649120d96b758d9ec2cb940274ebd7c7024c193deac07"
     },
     {
       "name": "new-component",
@@ -302,8 +300,8 @@
       "allowedAssumptions": [
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 13,
-      "assumptionFingerprint": "sha256:7bfdbfda8e41087c243da76403a55d4e8da1db234205297bec94e49f9caa9eed"
+      "assumptionFindingCount": 9,
+      "assumptionFingerprint": "sha256:9123cba04b9262f3c9be94a876689d29eb7547781d5e689bbfb3b8bc3804618d"
     },
     {
       "name": "performance-audit",
@@ -344,8 +342,8 @@
         "provider-identity",
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 3,
-      "assumptionFingerprint": "sha256:3f2f72c912df95fa56c51f9620f6a76f5ce9fd59b3b1ab07c4e7d9b35fc939dd"
+      "assumptionFindingCount": 2,
+      "assumptionFingerprint": "sha256:13927565dd57d3bc827a95fa37ab32fbc265c7e50194ff8cb8b634f3d4c87118"
     },
     {
       "name": "prototype",

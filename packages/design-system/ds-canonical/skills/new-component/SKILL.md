@@ -11,7 +11,7 @@ description: Create-phase workflow for building a new design-system component fr
 
 `/component-quality-gate` 是 **review-phase** gate(元件做完後驗 35 項),但建 **create-phase** 沒 workflow guide → AI 每次從 AGENTS.md + canonical rules 零散規則自己湊,容易漏規則、誤套 pattern。
 
-本 skill 填 create-phase 空缺:6 phase 帶著 AI 一步一步建元件,對齊 AGENTS.md + canonical rules 所有規則(Layout Family / Props 命名 / Spec 7 維度 / Stories 真實業務場景 / visual audit),最後自動 chain `/component-quality-gate` 做 exit check。
+本 skill 填 create-phase 空缺:6 phase 帶著 AI 一步一步建元件,對齊 AGENTS.md + canonical rules 所有規則(Layout Family / Props 命名 / Spec 各段 / Stories 真實業務場景 / visual audit),最後自動 chain `/component-quality-gate` 做 exit check。
 
 **跟 /component-quality-gate 互補**:create(本 skill)在元件沒寫前先指引;quality-gate 在元件寫完後驗收。兩者不重疊。
 
@@ -81,9 +81,9 @@ requirement、近親 SSOT 與 benchmark 已唯一決定 positioning，直接記�
 - 若 Family 3 → follow Button Pill Layout canonical
 - 若 Family 4 → follow field-controls.spec.md
 
-### Phase 3 — 寫 spec.md 7 維度(先 spec 後 code,spec 是 judgment home)
+### Phase 3 — 寫 spec.md(先 spec 後 code,spec 是 judgment home)
 
-對齊 `packages/design-system/ds-canonical/rules/spec-rules.md`。7 維度缺一不可(除非元件本質無該面向,寫「本元件無 X 狀態」):
+對齊 `packages/design-system/ds-canonical/rules/spec-rules.md`。下面 7 段加上該檔的對照清單,缺一不可(除非元件本質無該面向,寫「本元件無 X 狀態」):
 
 1. **定位**(positioning + 實作基礎 + Layout Family + 世界級對照)
 2. **何時用**。用真實任務說明適用條件，條件相同的情境合併。
@@ -161,7 +161,7 @@ traits: [hasVariants, hasSizes]  # 可用的值見 `story-writing/references/cat
 |---|---|
 | 名字跟既有元件撞語義 | Phase 1(改名後重過 Checkpoint 1) |
 | Layout Family 判錯 / 不消費 MenuItem | Phase 2 |
-| spec 7 維度漏項 / 定位不明 | Phase 3 |
+| spec 漏段 / 定位不明 | Phase 3 |
 | cva 結構錯 / 硬色 / token 漏 / 中繼資料對不上 | Phase 4 |
 | 範例用 Option A/B/C 或虛構情境 | Phase 5 |
 | 視覺稽核對比不過 | Phase 4(改 token),重跑 Phase 6 |

@@ -42,7 +42,7 @@ grep -nE '#[0-9a-fA-F]{3,8}\b|rgb\(|rgba\(|hsl\(|hsla\(' {target}
 ### Check 1.5: 硬寫 px 當應用 token
 
 ```
-grep -nE 'w-\[\d+px\]|h-\[\d+px\]|text-\[\d+px\]|gap-\[\d+px\]|p-\[\d+px\]' {target}
+grep -nE '\b(w|h|text|gap|p)-\[[0-9]+px\]' {target}
 ```
 
 **Severity**: P1(需 case-by-case 判斷)。**Rule**: 若有對應 field-height / layout-space / icon-size token,應改 token;若是 genuinely unique 尺寸則保留 + spec 解釋。
@@ -62,9 +62,9 @@ grep -nE 'flex.*flex-col.*items-center.*text-center' {target}
 - LucideIcon 置頂 + title + desc(3-layer vertical stack)
 - 且 parent 是**空狀態 / 空目錄 / 無資料 / 拖放區 / 首次引導**等語境
 
-**Severity**: P1。**Fix**: `<Empty placement="page" icon={Icon} title="..." description="..." />`(例:沒有外框的頁面區段)。`placement` 看**空狀態取代的那一塊**的四個邊選,不是看外面的容器有沒有框 —— 照 `components/Empty/empty.spec.md`「垂直定位(DS 擺,消費端不寫上下 class)」的判準與「一翻兩瞪眼:放在哪就怎麼寫」那張表:四邊都是容器自己的邊(有框)→ 置中:DataTable 用 `emptyState`、DialogBody / SheetBody 裡只放一個 Empty 不傳、高度固定或撐滿的有框區域 `framed`、高度跟著內容走的卡片不傳;有一邊是別的內容、或根本沒有邊(無框:頁面區段,或對話框 / 卡片裡上方還有別的內容,例:邀請欄下的清單清空)→ 靠上 `page`。原本包層的上下內距 / 置中 class 拿掉(C.8 會擋)。
+**Severity**: P1。**Fix**: 換成 `<Empty icon={Icon} title="..." description="..." />`;要不要傳 `placement`、傳哪個,照 `components/Empty/empty.spec.md`「垂直定位(DS 擺,消費端不寫上下 class)」那張表選,這裡不重述。原本包層的上下內距 / 置中 class 拿掉(C.8 會擋)。
 
-### Check 2.2: row prefix+content+suffix → 應消費 item-layout
+### Check 2.2: row prefix+content+suffix → 應消費 item-anatomy
 
 ```
 grep -nE 'flex.*items-center.*gap-2' {target}
@@ -98,7 +98,7 @@ grep -nE '\boverflow-(auto|scroll|x-auto|x-scroll|y-auto|y-scroll)\b' {target} |
 ### Check 2.5: 硬寫 aspect-* → 應用 AspectRatio
 
 ```
-grep -nE '\baspect-(video|square|\[[\d/]+\])' {target}
+grep -nE '\baspect-(video|square|\[[0-9/]+\])' {target}
 ```
 
 **Exception**: icon-only Button 以 `aspect-square w-X` 形成正方形 hit area(如 Sidebar trigger)屬幾何 layout 不是 media container,保留。
@@ -201,7 +201,7 @@ repo evidence 唯一推導的留白 = P2E，自主修復／移除並驗證；只
 ### Check 5.2: 自造 typography tier
 
 ```
-grep -nE 'text-\[\d+px\]' {target}
+grep -nE 'text-\[[0-9]+px\]' {target}
 ```
 
 用 `text-[13px]` 等自造尺寸 → flag。
@@ -217,7 +217,7 @@ grep -nE 'text-\[\d+px\]' {target}
 ### Check 6.2: 非 button 用 onClick
 
 ```
-grep -nE '<(div|span)[^>]*onClick='
+grep -nE '<(div|span)[^>]*onClick=' {target}
 ```
 
 非 `<button>` 元素綁 onClick → flag(缺 keyboard / screen reader)。

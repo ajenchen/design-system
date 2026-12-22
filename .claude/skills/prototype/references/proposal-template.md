@@ -152,8 +152,7 @@ Phase 4 summary 整理完畢後,stakeholder 決定採用,走 graduation 流程:
 ```tsx
 import type { Meta, StoryObj } from '@storybook/react-vite'
 // 從 DS import 既有元件
-import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
-import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { Checkbox, Popover, PopoverContent, PopoverTrigger } from '@qijenchen/design-system'
 // ...
 
 const meta: Meta = {

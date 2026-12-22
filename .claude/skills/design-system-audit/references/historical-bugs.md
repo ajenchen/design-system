@@ -356,6 +356,8 @@ Visual Regression 改成在釘死的 Playwright 容器裡跑之後,連續兩次�
 2026-10-07 同族全掃(M10):2026-09-29 只改了 `self-verify.md`,另有 11 份 skill / rule 仍寫「`npx tsc -b` 無錯」當型別證明,`stop_self_audit.sh` Mechanism 1 也把裸 `npx tsc` 當驗證證據 —— 一併改成 `npm run build:lib`(fork 投影自動換成產品 repo 的 `npm run build`),裸 `tsc -b` 不再能讓「宣告完成」過關(`test_stop_self_audit.sh` Test 3b)。
 同日複核再補一族:另有 4 份 skill 參考檔寫「`npx tsc --noEmit` 必過 / 無錯」當型別證明 —— 根目錄 tsconfig 是 `files: []`,實測 `npx tsc --noEmit --listFilesOnly` 列出 **0** 個檔,比 `tsc -b` 更糟(永遠綠);而第一輪改寫時把幾份 skill 裡「禁 `--noEmit`」的提醒一起刪了,正本一度沒有任何一處記得這件事。現在全部改成 `npm run build:lib`(story 檔加 `npm run typecheck:stories`),提醒收在 bootstrap 失敗記憶索引 `tsc -b` 那一列與 `self-verify.md` Post-edit 列;`stop_passive_logging.sh` 的 R1(turn 動 .ts 就跑根目錄 `tsc -b --noEmit` 記錯誤數)退役 —— 量錯範圍、macOS 沒有 `timeout` 指令所以從沒真的跑過、記錄檔沒有讀者。
 
+從 `rules/self-verify.md` Post-edit 列搬來(原處只留結論):**任何 tsx/ts 改動的型別證明一律 = `npm run build:lib` exit 0**(失敗記憶索引:`tsc -b` 在本 repo 的 composite 設定下**根本不檢查 DS 原始碼**,「tsc -b 通過」不構成型別正確的證據;2026-09-27 依此改寫,舊句拿 `npx tsc -b` 當第一步已撤)。`npx tsc -b` 只剩「跑得快的煙霧測試」角色,綠了不算證明;根目錄 `npx tsc --noEmit` 連煙霧測試都不是 —— 根目錄 tsconfig 是 `files: []`,實測 `--listFilesOnly` 列出 0 個檔,永遠綠(2026-10-07 複核:4 份 skill 仍拿它當型別證明,已全改);動 export/型別 surface(interface/type/cva variant union/discriminated union/新 export)更是如此 —— `tsc -b`(composite/build mode)**不做 declaration emit**,漏 TS4023「cannot be named」等 declaration-emit 錯;Netlify build.command = `build:lib && build-storybook`(`build:lib` 含 `build:dts` = `tsc -p` emit .d.ts)才會炸。**tsc -b PASS ≠ deploy-safe**(2026-06-05 anchor:Badge discriminated union BadgeDotProps 沒 export → Sidebar SidebarMenuBadge .d.ts TS4023 → Netlify build 連掛 3 commit,tsc -b 全綠騙過)。type-surface deploy-safety 證明 = `build:lib` exit 0,非 tsc -b。
+
 ### hook 測試直跑留 fixture `.git/` 進 corpus
 
 | hook 測試直跑留 fixture `.git/` 進 corpus | `git status` 不顯但 snapshot tree fingerprint 全算 → trio 漂移;測試必經 run-all.sh(自帶隔離),清 debris 用 `find -type f` 對照 `git ls-files`(2026-08-05) |
@@ -1890,3 +1892,138 @@ field-wrapper / Textarea / Select+Combobox,Menu 漏掉。」
 
 - 2026-09-20 一日七犯:①consent↔commit / ②required check↔名字 / ③provenance↔job 名 / ④閘存在↔檔案存在 / ⑤回傳形狀假設 / ⑥已渲染↔900ms / ⑦已派工↔已處理(全部有 commit + 兩面對照組 receipt;原文詳 historical-bugs.md「M37 七個同日錨例」)。
 
+## 焦點框規則:搬出的經過
+
+現行規則住 `packages/design-system/ds-canonical/references/focus-canonical.md`;下面是從那裡搬來的原文。
+
+**這張表之前是怎麼寫的(2026-09-07 user 問「未修改前到底怎麼定義」,原文保留)**
+
+**沒有這張表。** 全文只有兩處抽象的例外句(內容相同):
+
+> 刻意不畫的唯一合法理由是**指示器畫在別的元素上**,而且必須指得出承擔者(file:line)。
+
+**文字輸入這一類**(B 類)當時是靠 **規則二第三列**間接涵蓋的,原文逐字:
+
+> | **單一狀態控制項**(文字輸入框、Textarea、Field 內的輸入)| 滑鼠與鍵盤**共用同一套 focus 樣式** | 這類沒有「懸停候選 → 確認選它」的中間態 |
+
+**那句話說了什麼、沒說什麼** —— 這是它後來出事的原因:
+
+| 它說了 | 它**沒**說 |
+|---|---|
+| 文字輸入的滑鼠與鍵盤共用**同一套** focus 樣式 | 那一套**是什麼**(我們的答案是「整個欄位的邊框轉 primary」,寫在 `field-wrapper.tsx#fieldDefaultChromeCompounds`,但規則裡沒提) |
+| | 所以**輸入框自己不畫框** |
+
+也就是說,「文字編輯器不用特別畫框」**從來沒有被寫下來過** ——
+讀的人要自己走三步推論:共用一套 → 那一套是外框邊框 → 所以裡面的 input 不畫。
+三步都沒寫,於是:
+
+- **Combobox 的根節點漏寫 `focus-visible:outline-none`**,全域外描邊一直畫在它上面,
+  成為 Field 家族裡唯一的例外 —— 而且沒有人發現,因為規則裡本來就沒有一句話可以拿來對照它。
+- 每次遇到新的輸入類控件,都要重走那三步推論一次。
+
+現在 B 類把三步全部寫出來了:**誰承擔(`field-wrapper.tsx#fieldDefaultChromeCompounds`)、憑什麼合法(實測 5.19:1 / 5.35:1 過 AA)、
+以及「所以輸入框自己不畫」**,而且 `scripts/gates/static/focus-suppression-registry.mjs` 要求每一處都在現場寫明承擔者。
+
+**判準演進紀錄(三次訂正,全部由 user 抓出)**
+
+| 版本 | 判準 | 為什麼錯 |
+|---|---|---|
+| v1 | 祖先 `overflow` 不是 `visible` 就往裡 | **看寫法不看設計**。永遠不捲、四周又空的容器,框根本不會被切,硬判往裡會造成「明明有空間卻縮在裡面」 |
+| v2 | 可捲動容器該軸淨空視為 0,配 `scroll-margin` | **過度設計**。元素四周的空間會跟著元素一起捲,框畫在那個空間裡就不會被裁 |
+| **v3(現行)** | **只量被聚焦元素四周最小淨空,`≥ 4px` 往外、`< 4px` 往裡** | — |
+| v3 結論表重跑(2026-09-24) | 判準不變;**結論表沒跟著 09-23 的重判更新** —— 「套回實測值」表與「每個元件只有一個答案」句仍寫 DateGrid 日期格往外 +2px,與 `date-grid.tsx` / `date-grid.spec.md` / 本檔「填色元素上的內描邊」的往內矛盾(2026-09-24 已改正兩處) | 判準改了、結論表沒重跑 = 文件自我矛盾(下方遷移紀錄的鐵律);M10 兩維度自檢的第二維(結論兩兩相容)漏跑 —— 09-23 只改了寫新結論的那幾行,沒把舊結論列成清單逐對問「還能同時為真嗎」 |
+
+v3 之所以能把 `overflow` 完全踢出判準,是因為**裁切邊只有在元素貼著它時才成為障礙**,
+而那種情況「淨空 < 4px」本來就涵蓋了。一條尺量到底。
+
+**v3 上線時漏做的一件事(2026-09-07 補)**:換判準之後,**先前用舊判準判過的結論必須整批重判**,
+不能只改判準的敘述。實際漏了三列(SidebarMenuAction / Tabs / Avatar),其中一列結論因此是錯的。
+往後任何判準改版,一律連帶重跑既有結論表 —— 判準與結論不同步 = 文件自我矛盾,
+而矛盾在單句層級恆為隱形(每一句單看都成立)。
+
+**遷移完成紀錄(2026-09-07)**
+
+user 2026-09-07 拍板「A9用甲啊」(全域 `outline`),附條件是「確保在做到理想狀態後都沒有缺點
+且不會改壞任何東西」。下面是那個條件的交代。
+
+**收斂結果:5 種幾何 → 2 種,而且兩種都不用元件自己寫值**
+
+| | 怎麼寫 | 住在哪 |
+|---|---|---|
+| **外描邊**(預設) | **什麼都不寫** | `styles/base.css` 的 `:focus-visible` |
+| **內描邊** | `focus-visible:focus-ring-inset`(真焦點)/ `focus-ring-inset`(虛擬游標) | `styles/base.css` 的 `@utility` |
+| **填色元素內描邊**(2026-09-23 加,只給往內畫且底色就是主色的元素) | `[&>button]:focus-visible:focus-ring-inset-emphasis`(掛在填色格的 modifier) | `styles/base.css` 的 `@utility`;規則見「問題二」→「填色元素上的內描邊」 |
+
+遷移前是:全域 outline + `ring-offset-1`(17 處)+ `ring-offset-2`(6 處)+ `ring-2` 無 offset(15 處)
++ `ring-inset`(2 處)。**絕大多數元件的改法是「刪掉那串 class」**,不是新增樣式。
+
+**順帶修掉的三件事(都不是為了修它們才做,是遷移的必然結果)**
+
+1. **深色主題露白邊**:`--tw-ring-offset-color` 預設 `#fff` 且 `inherits:false`
+   (寫進 `:root` 完全不生效、還靜默無錯),全 repo 0 處覆寫 → 那 22 處在深色下都露一圈不透明白。
+   遷移後間隙是透明的。實測:遷移前 22 站有白邊,遷移後 **0 站**(唯一剩下的 box-shadow 是
+   skip link 的正當投影)。
+2. **高對比模式下完全沒有焦點框**:`box-shadow` 在 forced-colors 下被強制 `none`(MDN 明文),
+   而 `outline` 會照畫。原本 20 個「`outline-none` + ring」的元件在那個模式是全裸的。
+3. **`--neutral-selected-focus` 退役**:user 拍板畫框之後它自然沒人用(5 處全遷),token 已刪。
+   順序是「先補框、再退役」——先刪會讓 4 處退化。
+
+**「不會改壞」是怎麼驗的**
+
+不是逐站用眼睛看,是兩支機械閘:
+
+- **靜態** `scripts/gates/static/focus-geometry-invariant.mjs`(selftest 9/9):守「只准兩種幾何」。
+  R1 禁 `ring-offset-*` / R2 禁 `focus-visible:ring-*` / R3 禁 `outline-none` 與
+  `focus-ring-inset` 同字串打架 / R4 禁抄全域 / R5 禁手寫內描邊三件組(必須消費 utility)。
+- **動態** `scripts/gates/browser/focus-geometry-browser-audit.mjs`:真 Playwright、真 Tab、逐站算出框實際
+  佔到的外框,再檢查它有沒有越過**會裁切的**祖先、或壓到不重疊的鄰居。
+  結果:**72 站外描邊正確 / 1 站已知殘留 / 10 站無框且指示器都在別的元素上**。
+
+**量法踩過的坑(記著,不然下次還會犯)**
+
+第一版把「祖先的內容邊」一律當障礙,結果全 DS 每一站都量到淨空 0 —— 因為 flex 容器的內容框
+本來就剛好包住子元素。**錯在:不裁切的祖先根本不會切到框**,框畫過它的內容邊什麼事都不會發生。
+修正成「只有會裁切的祖先才算障礙」之後,分佈才合理(72 外 / 1 內)。
+
+這也反過來印證了判準把 `overflow` 踢出去是對的:需要的不是「有沒有 overflow」這個布林,
+而是「框畫出去會不會真的被切」這個量測。
+
+**一件留給 user 拍板的事 —— **2026-09-07 已撤回,不需要拍板****
+
+我先前在這裡寫「Field 家族只有 1px 邊框,不過 WCAG 2.2 AA,建議全家加 2px 內描邊」。
+**那個前提是錯的,整條建議撤回**:
+
+- 條號與等級都講錯了 —— 「焦點指示器面積至少相當於 2px 厚周長」是
+  **2.4.13 Focus Appearance,在 WCAG 2.2 定案版是 AAA**,不是 2.4.11、也不是 AA。
+  AA 層級適用的是 2.4.7(要有可見指示,無尺寸要求)與 1.4.11(對比 ≥ 3:1)。
+- 而且實測是過的:聚焦邊框對頁面底色 **淺色 5.19:1 / 深色 5.35:1**,遠高於 3:1。
+
+所以 Field 家族的 1px 邊框語言**本來就合規**,不需要改。
+真正的問題只有一個而且已修:**Combobox 的根節點漏寫 `focus-visible:outline-none`**,
+全域外描邊一直畫在它上面,是家族裡唯一的例外(user 2026-09-07 抓到:
+「combobox 不用有內描邊吧?到底為何突然加 combobox 內描邊?」——
+查證後那圈框在遷移前就存在且是往外的,我只是把它改成往內;正解是跟家族一樣抑制掉)。
+
+判準已寫進 `focus-canonical.md`「問題一之二:框由誰畫」的 B 類。
+
+## 多包 / 多步工作流程的依據與舊版本列
+
+從 `rules/work-process.md`「依據」「版本紀錄」逐字搬來(原處只留指標與最後一列)。
+
+v1(輕做法 = 實作者照規格實作並自驗、沒有審查,本檔再加第 2 點;重流程 = 每包多道審查、修到沒有必修為止):
+
+- WP-23 同任務盲評:兩位評審都選輕做法;重流程版漏做規格一項、改了範圍外 4 個檔,它的審查仍判通過。輕做法 20 分鐘,重流程數小時。
+- WP-17:輕做法 39 分鐘做完,重流程 6 小時以上 0 commit。
+- 回溯(`rules/work-process.md` v1):代理花費 72.6% 用在流程工具。出處:`governance/planning/2026-11-20-work-process-evidence.md`
+
+v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只有 2 條真紅,CI 同一個 job 也跑。出處:`governance/planning/2026-11-26-work-process-evidence-v4.md`
+
+v18:本機一包完整收據 4525.1 秒,依改動選 job 的 CI 一輪 19.2 分;本機收據的紅沒有一筆是 CI 抓不到的。出處:`governance/planning/2026-12-15-work-process-evidence-v18.md`(DS repo 專用;使用端沒有這份出處,照「本機檢查」的結論做)
+
+v23:0.1.0-beta.168 合回點第一次 CI 讀回 34 / 44 輪紅;靜態紅出現在 27 / 34 輪,有兩面對照的 5 支裡 4 支在包自己的 HEAD 就紅;15 輪帶著已知紅推出。出處:`governance/planning/2026-12-19-work-process-evidence-v23.md`
+
+舊版本列:v1–v8 的列逐字搬到 `governance/planning/2026-12-16-work-process-evidence-v21.md` 第 6 節,v9–v22 → `governance/planning/2026-12-19-work-process-evidence-v23.md` 第 6 節,v23 → `governance/planning/2026-12-22-work-process-evidence-v27.md` 第 5 節,v24–v26 → `governance/planning/2026-12-22-work-process-evidence-v28.md` 第 4 節。
+
+| 版本 | 日期 | 改了什麼 | 證據 |
+|---|---|---|---|
+| v27 | 2026-12-22 | 逐狀態對照:新元件沒有改前可比,不算 | `governance/planning/2026-12-22-work-process-evidence-v27.md` |
