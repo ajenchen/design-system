@@ -14,17 +14,20 @@
  *             裡面只有名稱、顏色兩個欄位、焦點在名稱;填名稱按「新增」→ 對話框關、清單最後多一列而且勾選、焦點回那顆按鈕(只量標準密度)。
  *         SC5 同一次新增裡的「顏色」= 前綴色票 + 名稱(select.spec.md「選顏色的選單」;user 2026-12-22):12 個選項每列都有一顆色票、圓 14 置中在 16 的圖示格,
  *             欄位上的已選值也有;選「洋紅色」加進清單後,勾選框的顏色 = 剛才那顆色票的顏色。
- *   紅: --selftest 逐一造壞(各自點名的格必須紅):左欄上方讓出量拿掉、左欄被主區上方內距往下推 12、側欄沒有新增入口、新來源沒有勾選、色票改成淡底那一階、選項沒有色票。
+ *   紅: --selftest 逐一造壞(各自點名的格必須紅):左欄上方讓出量拿掉、左欄被主區上方內距往下推 12、側欄沒有新增入口、新來源沒有勾選、色票改成淡底那一階、選項沒有色票、進場動畫拉長而沒等它收完就量(照等的那一組要全綠)。
  *   綠: 全部量到且照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等工具列與小月曆出現);量不到 = 儀器失效(exit 2)。
  *
  * Run: `node scripts/gates/browser/calendar-side-column-align-invariant.mjs [--selftest]`(讀 `<cwd>/storybook-static`)
  */
 import { join } from 'node:path'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, settleAfterInteraction, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 const STORY = 'design-system-components-calendar-展示--sidebar-date-navigator-and-sources'
+
+// 進場動畫拉長:等動畫收完的量法照樣要綠,沒等的要紅
+const SLOW_ENTER = '[data-state="open"] { animation-duration: 1500ms !important; }'
 
 const MUTANTS = [
   { name: '左欄上方讓出量拿掉', expect: ['SC1', 'SC3'], css: '[data-calendar-side-column] { padding-top: 0 !important; }' },
@@ -33,7 +36,16 @@ const MUTANTS = [
   { name: '新來源沒有勾選(預設藏起來)', expect: ['SC4'], uncheckAdded: true },
   { name: '色票畫成淡底那一階(跟清單的勾選框不同色)', expect: ['SC5'], add: true, css: '[role="option"] [data-prefix-type="content"] > span > span { background: var(--color-magenta-1) !important; }' },
   { name: '顏色選項沒有色票', expect: ['SC5'], add: true, css: '[role="option"] [data-prefix-type="content"] { display: none !important; }' },
+  { name: '進場動畫拉長而沒有等它收完就量', expect: ['SC5'], add: true, noSettle: true, css: SLOW_ENTER },
+  { name: '進場動畫拉長、照等', expect: [], add: true, css: SLOW_ENTER },
 ]
+
+/** 等選單進場動畫收完再量:動畫中途整張選單是縮小的,色票 16 / 14 會量成 15.2 / 13.3(2026-12-22 CI 實測)。等不到靜止 = 儀器失效 */
+async function settleMenu(page, mutant) {
+  if (mutant?.noSettle) return
+  const quiet = await settleAfterInteraction(page)
+  if (!quiet.ok) throw new StoryRenderInstrumentError({ storyId: STORY, kind: 'probe', reason: '選單打開後等不到靜止,量不到色票' })
+}
 
 const read = () => {
   const column = document.querySelector('[data-calendar-side-column]')
@@ -101,6 +113,7 @@ async function runAdd(page, mutant) {
   await color.click()
   const options = page.getByRole('option')
   await options.first().waitFor({ timeout: 5000 })
+  await settleMenu(page, mutant)
   const swatches = await options.evaluateAll((els, fn) => { const read = new Function(`return (${fn})`)(); return els.map((el) => ({ name: el.textContent.trim(), ...(read(el.querySelector('[data-prefix-type="content"]')) ?? {}) })) }, swatchOf.toString())
   await page.getByRole('option', { name: '洋紅色' }).click()
   const fieldDot = await color.evaluate((el) => { const lead = [...el.querySelectorAll('span[aria-hidden]')].find((s) => s.firstElementChild && getComputedStyle(s.firstElementChild).borderRadius !== '0px'); return lead ? getComputedStyle(lead.firstElementChild).backgroundColor : null })
@@ -166,8 +179,8 @@ async function main() {
         else {
           for (const mutant of MUTANTS) {
             const red = (await runOnce(page, mutant)).filter((r) => !r.ok).map((r) => r.id)
-            const caught = mutant.expect.every((prefix) => red.some((id) => id.startsWith(prefix)))
-            console.log(`${caught ? '✓' : '✗'} 對照組「${mutant.name}」${caught ? `點名 ${mutant.expect.join(' / ')}` : `沒有全部點名(應紅 ${mutant.expect.join(' / ')},實紅 ${red.join(' / ') || '無'})`}`)
+            const caught = mutant.expect.length ? mutant.expect.every((prefix) => red.some((id) => id.startsWith(prefix))) : red.length === 0
+            console.log(`${caught ? '✓' : '✗'} 對照組「${mutant.name}」${caught ? (mutant.expect.length ? `點名 ${mutant.expect.join(' / ')}` : '照樣全綠') : `沒有全部點名(應紅 ${mutant.expect.join(' / ') || '無'},實紅 ${red.join(' / ') || '無'})`}`)
             if (!caught) missed++
           }
         }
@@ -188,7 +201,7 @@ async function main() {
   }
   if (SELFTEST) {
     if (fail || missed) { console.log(`\n✗ selftest:${fail ? '現行原始碼有紅格' : `${missed} 個對照組沒被抓到`}`); process.exit(1) }
-    console.log(`\n✓ selftest:${MUTANTS.length} 個對照組都被指定的格抓到`)
+    console.log(`\n✓ selftest:${MUTANTS.length} 個對照組結果都符合預期`)
     process.exit(0)
   }
   console.log(fail ? `\n✗ ${fail} 格未通過` : '\n✓ 全部通過')
