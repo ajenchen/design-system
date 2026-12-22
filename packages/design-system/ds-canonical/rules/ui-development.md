@@ -104,7 +104,7 @@ paths:
 
 ## shadcn 元件規範
 
-**結構**:每元件 `{name}.{tsx,spec.md,stories.tsx,anatomy.stories.tsx,principles.stories.tsx}`。tsx 用 forwardRef + cva + VariantProps + cn() + `{Component, componentVariants}` export。Import `@/design-system/components/{Name}/{name}`(無 barrel)。`npx shadcn add` 後**立刻 grep 移除 shadcn compat alias**。
+**結構**:每元件 `{name}.{tsx,spec.md,stories.tsx,anatomy.stories.tsx,principles.stories.tsx}`。tsx 用 forwardRef + cva + VariantProps + cn() + `{Component, componentVariants}` export。Import:DS 內部直接指到檔 `@/design-system/components/{Name}/{name}`;使用端只用套件公開匯出(見「Public component vs Internal primitive」)。`npx shadcn add` 後**立刻 grep 移除 shadcn compat alias**。
 
 **cva 適用**:className-only 差異 → cva;style 物件 → object map + `style={{}}`;不同 JSX 樹 → conditional rendering。
 

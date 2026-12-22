@@ -127,7 +127,7 @@ Q4. 能用 script「機械化自動執行」嗎?(pre/post tool)
 
 Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
     → YES: Skill `references/*.md` 或 spec.md(視上層所在)
-    → NO: **不合任何 home——依 Engineering Decision Policy 重新思考 scope/home；只有產品/UI/UX SSOT 真取捨才 ask user，純工程/治理分類不得轉問 user**
+    → NO: **不合任何 home——照共同 bootstrap 的 `canonical-decision-authority` 重新思考 scope/home；只有產品/UI/UX SSOT 真取捨才 ask user，純工程/治理分類不得轉問 user**
 ```
 
 **硬輔助:README charter gate**(本 audit 新增)
