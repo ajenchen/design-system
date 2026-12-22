@@ -293,7 +293,7 @@ trigger 的互動狀態(focus / invalid / disabled / readonly)完全繼承 `../F
 
 - **Disabled**:Field SSOT own;trigger 自動 disabled(`text-fg-disabled` + 不開 picker)。顯式 `mode` 優先於 `disabled` prop(`useResolvedFieldMode` prop > disabled),view 分支無 disabled token 邏輯——要 disabled 視覺走 `mode="disabled"`(readonly/disabled 分支 `text-fg-disabled`,時間格式維持)。
 - **Loading**:TimePicker 為 sync UI(time math 在 client),無 loading state。極端 case(後端 disabled-times list)應由 consumer 先 disable trigger 直到 fetch 完成。
-- **Empty(no value)**:`value=null` 為合法 initial state,trigger 顯 placeholder;**未傳 `placeholder` 時 default = 格式遮罩**(24 小時 `HH:MM`,showSeconds=true 時 `HH:MM:SS`;12 小時照語系順序,zh-TW「上午/下午HH:MM」、en-US「HH:MM AM/PM」,見「顯示格式化」),非固定文案。`null` + view mode 顯半形 `-`(hyphen + `text-foreground`;`mode="disabled"` → fg-disabled)對齊 Input view empty 慣例。
+- **Empty(no value)**:`value=null` 為合法 initial state,編輯時 trigger 顯 placeholder;**未傳 `placeholder` 時 default = 格式遮罩**(24 小時 `HH:MM`,showSeconds=true 時 `HH:MM:SS`;12 小時照語系順序,zh-TW「上午/下午HH:MM」、en-US「HH:MM AM/PM」,見「顯示格式化」),非固定文案。`null` 在檢視、唯讀、停用時都顯半形 `-`(hyphen + `text-foreground`;`mode="disabled"` → fg-disabled)對齊 Input view empty 慣例。
 - **Empty(disabled all times)**:極端場景(`disabledHours` / `disabledMinutes` 覆蓋全範圍),panel column 全 disabled,鍵盤焦點停留無導覽目標。
 - **Panel 開啟中外部 value 變更**:controlled 單向資料流——欄位選中即時反映新 value,並 scroll-into-view(`behavior:'smooth'`,mount 後的變更;見「Spacing + 結構」的 Scroll-into-view 條)。
 - **Dark mode / density**:走 Field + Popover SSOT 自動 adapt;面板每格高 `h-field-sm`,隨密度縮放。

@@ -1488,6 +1488,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
 
     // readonly / disabled view — plain wrapper,no popover(唯讀 = 可 Tab、不可開,field-controls.spec.md「Focus 行為」readonly 那段)
     if (!isEditable) {
+      // 空的那一端:停用一律畫空值符號,寫了提示字也不畫(field-controls.spec.md「null / undefined 值」停用那一列)
+      const emptyEndpoint = (end: 0 | 1) => (resolvedMode === 'disabled' ? emptyDisplay : resolvedPlaceholder[end])
       return (
         <div
           ref={ref}
@@ -1507,11 +1509,11 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
           ) : (
             <>
               <TruncatedText className={cn('flex-1', !startIso && 'text-fg-muted', resolvedMode === 'disabled' && 'text-fg-disabled')}>
-                {startIso ? formatDateOrDateTime(startIso, showTime, showSeconds, { formatOptions, locale, format }) : resolvedPlaceholder[0]}
+                {startIso ? formatDateOrDateTime(startIso, showTime, showSeconds, { formatOptions, locale, format }) : emptyEndpoint(0)}
               </TruncatedText>
               <ArrowRight size={iconSize} className={cn('shrink-0 mx-2', resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted')} aria-hidden />
               <TruncatedText className={cn('flex-1', !endIso && 'text-fg-muted', resolvedMode === 'disabled' && 'text-fg-disabled')}>
-                {endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : resolvedPlaceholder[1]}
+                {endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : emptyEndpoint(1)}
               </TruncatedText>
             </>
           )}

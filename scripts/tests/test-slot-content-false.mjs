@@ -5,6 +5,7 @@
  * @implements packages/design-system/src/components/Steps/steps.spec.md#邊界案例 「- **條件渲染的步驟**(`{cond && <StepItem>}`):沒畫出來的不佔序號、不算進總數,最後一個畫出來的步驟後面沒有連接線;用 Fragment 包起來的步驟逐一算(同 Tabs、Toolbar 攤平子項)。」
  * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#邊界案例 「**Info fields 缺值**:default fields 永遠 render,缺資料(沒給、`null` 或空字串;consumer `fields` 的值同一個判斷)顯半形 `-` placeholder(`text-foreground`——對齊 DS 空值顯示 canonical:不可編輯供檢視的空值同 readonly 值色;section 結構不收合);consumer `fields` label 撞 default 時 consumer 值 win(dedup canonical,詳 `profile-card.tsx`)」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值(2026-07-08 user 拍板 — 半形 hyphen + editable × surface 分流) 「| 不可編輯 — 停用 | mode='disabled' | **半形 `-` + `text-fg-disabled`**,欄位寫了提示字也不畫 |」
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#區間檢視合併(formatRange) 「停用時只填一端,空的那一端畫「-」、不畫提示字(`../Field/field-controls.spec.md`「null / undefined 值」停用那一列)。」
  * @gate-contract
  *   保證: DS 元件判「這個位置有沒有東西要畫」時,傳 `false` 跟沒傳一樣(`packages/design-system/src/lib/slot-content.ts` hasSlotContent;
  *         BL-766,0.1.0-beta.168;同一個判準 BL-370 規格核對必修 2 在 menu-item.tsx 先立)。
@@ -116,9 +117,14 @@ const DISABLED_EMPTY = [
   ['Combobox', (p) => <Combobox disabled aria-label="標籤" options={LABELS} value={[]} onChange={noop} {...p} />, '選擇標籤'],
   ['DatePicker', (p) => <DatePicker disabled aria-label="到期日" {...p} />, '選擇日期'],
   ['DatePicker.Range', (p) => <DatePicker.Range disabled aria-label="期間" {...p} />, ['開始日', '結束日']],
+  // 只填一端:空的那一端也是「停用又沒有值」(2026-12-22 規格核對抓到)
+  ['DatePicker.Range(只有開始)', (p) => <DatePicker.Range disabled aria-label="期間" value={['2026-01-05', null]} onChange={noop} {...p} />, ['開始日', '結束日']],
+  ['DatePicker.Range(只有結束)', (p) => <DatePicker.Range disabled aria-label="期間" value={[null, '2026-01-05']} onChange={noop} {...p} />, ['開始日', '結束日']],
   ['TimePicker', (p) => <TimePicker disabled aria-label="時間" {...p} />, '選擇時間'],
   ['PeoplePicker', (p) => <PeoplePicker disabled aria-label="負責人" people={[]} value={null} onChange={noop} {...p} />, '選擇負責人'],
 ]
+// 停用來自外層 Field(自己沒寫 disabled)也一樣;Select 那兩格用 mode、Input 上面已有一格,不重複
+DISABLED_EMPTY.push(...DISABLED_EMPTY.filter(([n]) => !/^(Select|Input)/.test(n)).map(([n, draw, placeholder]) => [n + ' · 外層 Field 停用', (p) => <Field disabled><FieldLabel>專案</FieldLabel>{draw({ disabled: undefined, ...p })}</Field>, placeholder]))
 // 每格:[名字, 不傳, 傳 false]
 const CASES = [
   ['Button badge', <Button>匯出</Button>, <Button badge={false}>匯出</Button>],
@@ -216,6 +222,7 @@ export const FIELD_MUTANT = [
   { filter: /Select[\\/]select\.tsx$/, swaps: [['function ReadonlyDisplay({', 'function ReadonlyDisplay({ placeholder,'], ['<ReadonlyDisplay mode=', '<ReadonlyDisplay placeholder={placeholder} mode='],
     ['const emptyDisplay = useFieldEmptyDisplay()', 'const dash = useFieldEmptyDisplay(), emptyDisplay = placeholder ?? dash']] },
   ...['Input[\\\\/]input', 'Textarea[\\\\/]textarea'].map((file) => ({ filter: new RegExp(`[\\\\/]${file}\\.tsx$`), swaps: [["resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder", 'props.placeholder']] })),
+  { filter: /DatePicker[\\/]date-picker\.tsx$/, swaps: [["(resolvedMode === 'disabled' ? emptyDisplay : resolvedPlaceholder[end])", 'resolvedPlaceholder[end]']] },
 ]
 
 /** mutate:false = 現行;true = SELFTEST_MUTANT;'count' = COUNT_MUTANT;'field' = FIELD_MUTANT;'fragment' = FRAGMENT_MUTANT */
@@ -433,8 +440,8 @@ if (isMain || process.env.NODE_TEST_CONTEXT) {
 
   test('(A) 對照組:ProfileCard 不把空字串當缺值、檢視與停用也畫提示字時,那幾格逐一紅、其他格不變', async () => {
     const out = await measure({ mutate: 'field' })
-    const expected = out.cases.map((c) => c.name).filter((name) => /^(ProfileCard |Select |停用空值 (Input|Textarea|Select))/.test(name))
-    assert.equal(expected.length, 14, `ProfileCard / Select / 停用空值的格數 ${expected.length}(應 14)`)
+    const expected = out.cases.map((c) => c.name).filter((name) => /^(ProfileCard |Select |停用空值 (Input|Textarea|Select|DatePicker\.Range\(只有))/.test(name))
+    assert.equal(expected.length, 19, `ProfileCard / Select / 停用空值的格數 ${expected.length}(應 19)`)
     assert.deepEqual(caseProblems(out).map((p) => p.name), expected)
   })
 
