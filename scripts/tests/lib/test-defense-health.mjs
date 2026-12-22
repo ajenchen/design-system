@@ -2,6 +2,7 @@
 // 讀不到的一律是「量不到」,不得被讀成 0 或綠(M37 第八種形狀)。readDefenseHealth 用假的 githubBatch / git 驗
 // 「篩選寫在網址上 ≠ 回來的就是那種東西」與「0 筆 ≠ 沒有」。CI:ci.yml governance-control-plane 的 BL-279 那一步。
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「連續 3 次排程沒綠起,點名還要對得上最近一次紅在哪」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」
 import assert from 'node:assert/strict'
@@ -11,7 +12,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import {
-  classifyMergePoints, classifyShouldFire, defenseFindings, defenseMergeStop, dueAiSkills, frozenListGrowth, dueHumanReviews, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
+  classifyMergePoints, classifyShouldFire, defenseFindings, defenseMergeStop, dueAiSkills, frozenListGrowth, dueHumanReviews, scheduleCauses, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
   lastSkillRun, lastSkillRunAcross, newestDeepAuditEvidenceAcross, newestSkillRun, remoteRepositoryKey, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, windowByPrs,
   readThresholdLedger,
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, frozenListDueFindings,
@@ -45,6 +46,38 @@ test('排程升級:連續 2 次沒綠、沒有未結待辦點名 → blocking �
   })
   assert.deepEqual(out.blocking, ['a11y-and-size.yml'])
   assert.deepEqual(out.escalated.map((item) => [item.file, item.trackedBy]), [['a11y-and-size.yml', []], ['governance-harnesses.yml', ['BL-1']]])
+})
+
+// 排程紅因(T3「連續 3 次」):只點名 workflow 檔不夠,最近一次紅在哪要有人接手;紅因換了,舊點名對不上 → 再停
+test('排程紅因:連 3 次沒綠、最近一次的紅因沒人點名 → 停;點名了 → 只印不停;紅因換了 → 再停;連 2 次不要求紅因;讀不到 job → 停', () => {
+  const failed = (name, failedStep, conclusion = 'failure') => ({ name, failedStep, conclusion })
+  const run = (streak, failedJobs, backlog) => {
+    const health = fullHealth({ schedules: escalateScheduledMonitors({ monitors: { a: monitor('nightly.yml', streak, { failedJobs }) }, backlogItems: backlog }) })
+    return { stop: stopOf(health, backlog), lines: formatDefenseHealthLines({ ...health, findings: defenseFindings(health, backlog) }).join('\n') }
+  }
+  const named = (...keys) => [{ id: 'BL-9', status: 'open', evidence: ['defense-health/schedule/nightly.yml', ...keys] }]
+  const jobs = [failed('Harness(browser)', 'Run suite')]
+  const key = 'defense-health/schedule-cause/nightly.yml/Harness(browser)/Run suite'
+  const unnamed = run(3, jobs, named())
+  assert.deepEqual(unnamed.stop.findings.map((item) => item.key), [key], '只點名 workflow 檔 → 停,指名紅因')
+  assert.ok(unnamed.lines.includes(key), '防線健康印出要點名的鍵')
+  const taken = run(3, jobs, named(key))
+  assert.equal(taken.stop.stop, false, '有人接手最近一次的紅因 → 不停')
+  assert.match(taken.lines, /連續 3 次沒綠/, '不停但照印')
+  assert.deepEqual(run(4, [failed('Harness(static)', 'Lint')], named(key)).stop.findings.map((item) => item.key), ['defense-health/schedule-cause/nightly.yml/Harness(static)/Lint'], '紅因換了 → 舊點名不算')
+  assert.deepEqual(run(3, [...jobs, failed('Harness(static)', 'Lint')], named(key)).stop.findings.map((item) => item.key), ['defense-health/schedule-cause/nightly.yml/Harness(static)/Lint'], '兩個紅因只接手一個 → 停在另一個')
+  // GitHub 把跑到逾時的 job 記成 cancelled:同一次另有 job 失敗時也要列,否則沒人知道它逾時
+  const withTimeout = [...jobs, failed('Harness(deep)', 'Deep sweep', 'cancelled')]
+  const timeoutKey = 'defense-health/schedule-cause/nightly.yml/Harness(deep)/Deep sweep'
+  assert.deepEqual(run(3, withTimeout, named()).stop.findings.map((item) => item.key).sort(), [key, timeoutKey].sort(), '一個失敗、一個逾時 → 兩條都列')
+  assert.deepEqual(run(3, withTimeout, named(key)).stop.findings.map((item) => item.key), [timeoutKey], '只接手失敗那條 → 停在逾時那條')
+  assert.equal(run(3, withTimeout, named(key, timeoutKey)).stop.stop, false, '兩條都接手 → 不停')
+  assert.equal(run(2, jobs, named()).stop.stop, false, '連 2 次:照舊只要點名 workflow 檔')
+  assert.deepEqual(run(2, jobs, []).stop.findings.map((item) => item.key), ['defense-health/schedule/nightly.yml'], '連 2 次沒人點名:照舊停(沒有放寬)')
+  assert.equal(run(1, jobs, []).stop.stop, false, '紅一次不停')
+  assert.equal(run(3, null, named()).stop.findings[0].key, 'defense-health/schedule-cause/nightly.yml/unreadable', '讀不到 job 明細 ≠ 有人接手')
+  assert.deepEqual(scheduleCauses({ failedJobs: [] }), ['no-job'])
+  assert.deepEqual(scheduleCauses({ failedJobs: [failed('A', 'x', 'cancelled')] }), ['A/x'], '全部都是取消時照列')
 })
 
 test('排程升級:量不到的監看列成量不到、不升級也不放行成綠;待辦讀不到 → blocking 不列(合併前停不停由 defenseMergeStop 判:待辦讀不到也停)', () => {
@@ -1237,6 +1270,25 @@ test('檢查的帳:判回覆文字的檢查擋 12 次、只改說法 8 次 → �
   const health = fullHealth({ checkLedger: checkLedger({ ledger: with162({ M13: stopRow(12, 8) }), version: ver, backlogItems: backlogFor, stopChecks: {} }) })
   assert.deepEqual(stopOf(health).findings.map((item) => item.key), ['defense-health/stop-reword/M13'], '進合併前停點')
   assert.equal(stopOf(health, [...items, { id: 'BL-330', status: 'open', evidence: ['defense-health/stop-reword/M13'] }]).stop, false, '點名 → 過')
+})
+
+// 「檢查的帳」10%:超過就印建議,不進合併前停點;過半照舊停
+test('檢查的帳:只改說法超過 10% → 只印建議、不停;剛好 10% / 樣本不足 / 退場 / 判交付物 → 不印;過半 → 照舊點名並停', () => {
+  const ver = '0.1.0-beta.162'
+  const account = (row, id = 'M13', extra = {}) => checkLedger({ ledger: { schemaVersion: 1, caps: { default: { otherSharePercent: 100 } }, merges: [ledgerMerge('m1', ver, [ledgerPkg('a', { stops: { [id]: row } })])] }, version: ver, backlogItems: backlogFor, stopChecks: { M13: { judges: 'reply-text', ...extra }, M6: { judges: 'deliverable' } } })
+  const says = (item) => /建議改判或降成提醒\(只印,不擋發版\)/.test(formatCheckLedgerLines(item).join('\n'))
+  const over = account(stopRow(66, 25, 41))
+  assert.ok(says(over), '38% → 印')
+  assert.deepEqual(over.findings, [], '38% → 不是發現,不擋發版')
+  assert.ok(says(account(stopRow(19, 2, 17))), '10.5%(四捨五入 11%)→ 印')
+  assert.ok(says(account(stopRow(100, 11, 89))))
+  assert.ok(!says(account(stopRow(10, 1, 9))), '剛好 10% → 不印')
+  assert.ok(!says(account(stopRow(9, 4, 5))), '樣本 9 次 → 不印')
+  assert.ok(!says(account(stopRow(66, 25, 41), 'M13', { retiredIn: ver })), '已退場 → 不印')
+  assert.ok(!says(account(stopRow(66, 25, 41), 'M6')), '判交付物的不受這條管')
+  const half = account(stopRow(12, 8, 4))
+  assert.ok(!says(half))
+  assert.deepEqual(half.findings.map((item) => item.key), ['defense-health/stop-reword/M13'], '過半照舊點名')
 })
 
 // BL-338(0.1.0-beta.167,holistic-review-167 S13):單版樣本常年不滿 10 次 → 往前逐版加總到滿 10 次再判。

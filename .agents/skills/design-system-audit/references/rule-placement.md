@@ -148,7 +148,7 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 |---|---|---|
 | T1 | 需要人的產品 / UI / UX 判斷? | 人為(`human`);但「需要人看了」由機器偵測並提出(例:預覽看得見的檔變了 → 檢視頁與發版同意) |
 | T2 | 合併前那一刻的 GitHub 端保護設定,或只在發布時有意義(npm 讀回、發布當下那一版的頁、下游升級)? | 發版步驟(`release`,`infra/governance/release-workflow.json`) |
-| T3 | 沒有任何 commit 也會變壞(上游公告、registry、到期日、發布之後才會變的已發布產物、下游 repo)? | 排程(`scheduled`);**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`(點名 = 下方「自我迭代」那條的「整條等於」;只寫檔名不算),否則 release:auto 停在合併前(`DEFENSE_ESCALATION_UNTRACKED`) |
+| T3 | 沒有任何 commit 也會變壞(上游公告、registry、到期日、發布之後才會變的已發布產物、下游 repo)? | 排程(`scheduled`);**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`(點名 = 下方「自我迭代」那條的「整條等於」;只寫檔名不算),否則 release:auto 停在合併前(`DEFENSE_ESCALATION_UNTRACKED`)。連續 3 次排程沒綠起,點名還要對得上最近一次紅在哪:每個紅因各一條 `defense-health/schedule-cause/<workflow 檔>/<job 名>/<第一個沒過的步驟>`,有未結待辦點名就只印、不停;停的條件是沒人接手,不是紅(外部原因的紅也能點名接手)。紅因換了,舊的點名就對不上 |
 | T4 | 確定性、不需判斷、防壞東西進 main? | PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)。能 1 秒內在寫入當下判的另加 hook 當加速器(hook 不是信任邊界)。PR 預算裝不下(太慢 / 太貴)才改排程跑同一份,清單寫 `postSubmitWhy`,紅照 T3 升級 |
 | T5 | 要 AI 判斷、不需要人(深度稽核、相似 bug 掃描、prune、糾正整理)? | AI 執行(`ai-mechanical`),**觸發必須是機械條件**:門檻 / 計數 / 事件 → session_start / UserPromptSubmit 注入、Stop 擋,或 release:status 提出;禁止靠 AI 記得 |
 | T6 | 以上皆否 | 不該存在,或併入既有一列(清單不收這一類) |
@@ -178,6 +178,7 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 - 每道防線(`failure-class-registry.json` `defenses` 每一列、`stopChecks` 每一支)由機器記三個讀數:**真擋**(擋下後交付物有改;CI = 那個 job 紅過而且不是重跑就綠)、**誤擋**(擋下後只改了說法;CI = 重跑就綠)、**花費**(CI 機器分鐘;被擋多出的回合與 token;技能一次執行的 token)。讀數住 `governance/merge-points/ledger.json`,由 `scripts/tools/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0。
 - `release:status`「防線健康」列帳。下列各算一項發現,沒有未結待辦點名 → 與 T3 同一個合併前停點:判回覆文字的檢查只改說法的比例過半(樣本至少 10 次;這一版不滿 10 次就往前逐版加總到滿 10 次再判,讀數照實印在防線健康);有出手、連續 2 版零真擋;這一版「不是 user 點名的治理」佔比超過 `ledger.json` `caps` 的上限。
 - 被點名的防線三選一:改成查交付物、放寬、移除(退場判法照 `/knowledge-prune`「只移除有證據的噪音」)。放寬成只提醒或移除的結束前檢查,在 `stopChecks` 記 `retiredIn`(從哪一版起不再擋下),舊版的帳不再點名它。
+- 只改說法的比例超過 10%(同一個樣本下限)、還沒過半 → 防線健康印「建議改判或降成提醒」,只印、不擋發版。10% 出自 Google 的靜態檢查守則「Produce less than 10% effective false positives」,有效誤報 =「if developers did not take some positive action after seeing the issue」(Software Engineering at Google 第 20 章,https://abseil.io/resources/swe-book/html/ch20.html);對判回覆文字的檢查,改說法有時正是要的動作,所以這個比例只當要不要重看的線索,不當成誤擋率。
 - 門檻(過半、10 次、2 版)是 AI 推導的初值:過半 = 這道檢查製造的重工比它擋下的多;2 版沿用「觸發層級」的連續 2 次;兩版實測後重定,改值只改本節。
 
 ---
