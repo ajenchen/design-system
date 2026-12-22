@@ -6,7 +6,6 @@ import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Badge } from '@/design-system/components/Badge/badge'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Plus } from 'lucide-react'
-import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { DocText, TutorialPage, TutorialSection, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SAMPLE_PEOPLE, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
 
@@ -40,7 +39,7 @@ export const Overview: Story = {
             <div aria-hidden="true" className="rounded-sm bg-success h-2 w-2" />
             <div aria-hidden="true" className="rounded-sm bg-error h-2 w-2" />
           </div>
-          <SpecLabel>8 × 8px 的圖例用 2px 圓角，仍看得出方形。</SpecLabel>
+          <DocText>8 × 8px 的圖例用 2px 圓角，仍看得出方形。</DocText>
         </div>
       </TutorialSection>
 

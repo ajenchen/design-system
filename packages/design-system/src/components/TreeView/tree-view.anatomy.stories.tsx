@@ -203,7 +203,7 @@ export const SizeMatrix: Story = {
               <tr><Td mono>lg</Td><Td mono>h-field-lg</Td><Td mono>text-body-lg</Td><Td mono>20px</Td><Td mono>28px(chevron + gap-2)</Td><Td>需閱讀舒適的場景(doc outline)</Td></tr>
             </tbody>
           </DocTable>
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-[var(--layout-space-loose)]">
           {(['sm', 'md', 'lg'] as const).map(size => (
             <ExampleGroup key={size} className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
               <SpecLabel as="div" className="font-mono">size="{size}"</SpecLabel>

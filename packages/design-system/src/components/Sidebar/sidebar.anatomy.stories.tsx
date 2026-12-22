@@ -152,7 +152,7 @@ export const Overview: Story = {
           </ExampleGroup>
           <ExampleGroup>
             <SpecLabel>結構樹</SpecLabel>
-            <pre className="bg-canvas px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] rounded-md border border-divider"><SpecLabel tone="secondary" className="block font-mono">{`SidebarProvider
+            <pre className="bg-canvas px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] rounded-md border border-divider"><SpecLabel className="block font-mono">{`SidebarProvider
   Sidebar
     SidebarHeader          ← h-[var(--chrome-header-height)]
     SidebarContent         ← flex-1 + ScrollArea 捲動

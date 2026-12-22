@@ -43,7 +43,7 @@ function TokenRow({ token, md, lg }: { token: string; md: string; lg: string }) 
     // @layout-space-magic-ok: token 表同質列 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
     <div className="grid items-center gap-x-4 border-b border-border py-3 last:border-0"
       style={{ gridTemplateColumns: columns }}>
-      <SpecLabel tone="secondary" className="font-mono wrap-anywhere">{token}</SpecLabel>
+      <SpecLabel className="font-mono wrap-anywhere">{token}</SpecLabel>
       <div data-ui-size="md" className="rounded-md bg-primary" style={{ height: `var(${token})` }} />
       <SpecLabel className="text-right">{md}</SpecLabel>
       <div data-ui-size="lg" className="rounded-md bg-primary" style={{ height: `var(${token})` }} />
@@ -58,7 +58,7 @@ const Page = ({ mode, keepSize = false }: { mode: 'md' | 'lg'; keepSize?: boolea
       className="border-b border-border bg-surface flex items-center"
       style={{ paddingLeft: 'var(--layout-space-loose)', paddingRight: 'var(--layout-space-loose)', paddingTop: 'var(--layout-space-tight)', paddingBottom: 'var(--layout-space-tight)' }}
     >
-      <SpecLabel tone="secondary" className="font-medium">
+      <SpecLabel className="font-medium">
         {keepSize ? '只增加間距' : mode === 'md' ? '標準密度（md）' : '寬鬆密度（lg）'}
       </SpecLabel>
     </div>

@@ -49,7 +49,7 @@ function SwatchBg({
         style={{ background: bg }}
       />
       {state && <SpecLabel as="div" tone="foreground">{state}</SpecLabel>}
-      <SpecLabel as="div" tone="secondary" className="font-mono">{token}</SpecLabel>
+      <SpecLabel as="div" className="font-mono">{token}</SpecLabel>
       {desc && <SpecLabel as="div">{desc}</SpecLabel>}
     </ExampleGroup>
   )
@@ -72,7 +72,7 @@ function SwatchText({
       </p>
       {/* @layout-space-magic-ok: 列內 token 名 ↔ 說明 12px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
       <SpecLabel as="div" className="flex gap-3">
-        <SpecLabel tone="secondary" className="font-mono whitespace-nowrap">{label}</SpecLabel>
+        <SpecLabel className="font-mono whitespace-nowrap">{label}</SpecLabel>
         {desc}
       </SpecLabel>
     </ExampleGroup>
@@ -143,7 +143,7 @@ export const Primitives: Story = {
                 {/* @layout-space-magic-ok: 色階名 ↔ 「→ 語義 token」行內註記 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
                 <div className="flex items-center gap-1.5 truncate">
                   <SpecLabel>{name}</SpecLabel>
-                  {semantic && <SpecLabel tone="secondary">→ {semantic}</SpecLabel>}
+                  {semantic && <SpecLabel>→ {semantic}</SpecLabel>}
                 </div>
                 {/* 滑過色票顯示它的 token 全名(已發布版用瀏覽器原生 title,改用 DS Tooltip —— 登記簿 B07 有元件就用元件)。
                     列名 + 欄號推不出 neutral 這列的全名(畫的是 -opaque 版,另有一顆同名不帶 -opaque 的),畫面不夠清楚 → 用 tooltip 補充
@@ -193,7 +193,7 @@ export const Surface: Story = {
           <div className="h-14 w-full rounded-md flex items-center justify-center" style={{ background: 'var(--tooltip)' }}>
             <span className="text-caption text-on-emphasis">提示文字</span>
           </div>
-          <SpecLabel as="div" tone="secondary" className="font-mono">bg-tooltip</SpecLabel>
+          <SpecLabel as="div" className="font-mono">bg-tooltip</SpecLabel>
           <SpecLabel as="div">提示框的不透明底色</SpecLabel>
         </ExampleGroup>
       </div>
@@ -287,7 +287,7 @@ export const Semantic: Story = {
             <div key={label} className="flex items-center gap-4">
               <div className="h-10 w-24 rounded-md bg-surface" style={style} />
               <div>
-                <SpecLabel tone="secondary" className="font-mono">{label}</SpecLabel>
+                <SpecLabel className="font-mono">{label}</SpecLabel>
                 {/* @layout-space-magic-ok: 行內 token 名 ↔ 說明 8px,與 radius.stories 各段標頭同值 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值) */}
                 <SpecLabel className="ml-2">{desc}</SpecLabel>
               </div>
@@ -356,7 +356,7 @@ export const Interactive: Story = {
             >
               <span className="h-4 w-4 shrink-0 rounded-md bg-[var(--fg-disabled)]" />
               <span className="flex-1"><SpecLabel tone="foreground">{label}</SpecLabel></span>
-              {token && <SpecLabel tone="secondary" className="font-mono">{token}</SpecLabel>}
+              {token && <SpecLabel className="font-mono">{token}</SpecLabel>}
             </div>
           ))}
         </div>
@@ -380,7 +380,7 @@ export const Interactive: Story = {
                   className={`${base} ${layer} flex flex-col items-start gap-[var(--item-gap-label-desc-scanning)] rounded-md border border-border px-3 py-2 text-body`}
                 >
                   <span><SpecLabel tone="foreground">{state}</SpecLabel></span>
-                  <SpecLabel tone="secondary" className="font-mono">{layer || base}</SpecLabel>
+                  <SpecLabel className="font-mono">{layer || base}</SpecLabel>
                 </div>
               ))}
             </div>

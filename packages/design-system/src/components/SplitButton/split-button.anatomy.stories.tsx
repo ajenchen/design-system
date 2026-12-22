@@ -114,7 +114,7 @@ function KindCell({ kind, size = 'md' }: { kind: Kind; size?: SplitButtonSize })
       {kind === 'text'
         ? <HighlighterSplit size={size} />
         : <SplitButton variant={kind} size={size} startIcon={Plus} menuLabel="更多建立方式" menu={CREATE_MENU}>建立任務</SplitButton>}
-      <SpecLabel tone="secondary">
+      <SpecLabel>
         {g ? `箭頭鈕 ${g.arrowW} × ${g.arrowH} · 箭頭 ${g.arrowIcon} · ${seamText(g)}` : '量測中'}
       </SpecLabel>
     </div>
@@ -138,7 +138,7 @@ export const Overview: Story = {
       <div className="grid grid-cols-2 gap-[var(--layout-space-loose)] sm:grid-cols-4">
         {KINDS.map(({ kind, label }) => (
           <div key={kind} className="flex flex-col gap-2">
-            <SpecLabel tone="secondary" className="font-mono">{label}</SpecLabel>
+            <SpecLabel className="font-mono">{label}</SpecLabel>
             <KindCell kind={kind} />
           </div>
         ))}
@@ -225,7 +225,7 @@ function MenuAnchorDemo({ label, icon: Icon }: { label: string; icon: typeof Plu
   return (
     <div ref={ref} className="flex flex-col items-start gap-2">
       <SplitButton variant="primary" startIcon={Icon} menuLabel="更多建立方式" onOpenChange={onOpenChange} menu={CREATE_MENU}>{label}</SplitButton>
-      <SpecLabel tone="secondary" aria-live="polite">{reading}</SpecLabel>
+      <SpecLabel aria-live="polite">{reading}</SpecLabel>
     </div>
   )
 }
@@ -255,7 +255,7 @@ function VerticalGroupDemo() {
         <SplitButton variant="primary" menuLabel="其他送出方式" menu={SUBMIT_MENU}>送出申請</SplitButton>
         <Button variant="tertiary">儲存草稿</Button>
       </ButtonGroup>
-      <SpecLabel tone="secondary">
+      <SpecLabel>
         {g ? `整組 ${g.group} · 主鈕 ${g.mainW} · 箭頭鈕 ${g.arrowW} × ${g.arrowH}` : '量測中'}
       </SpecLabel>
     </div>

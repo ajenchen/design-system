@@ -458,7 +458,7 @@ export const SizeMatrix: Story = {
       </ExampleSection>
 
       <ExampleSection title="各尺寸的單行與雙行選項">
-        <div className="flex flex-col gap-6 max-w-lg">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-lg">
           {SIZES.map((s) => (
             <div key={s} className="flex flex-col gap-2">
               <SpecLabel className="font-mono">{s}</SpecLabel>

@@ -216,7 +216,7 @@ function OverflowInspector() {
       <ExampleStack>
         <ExampleSection title="即時預覽">
           <div className="p-6 rounded-md border border-divider bg-muted flex items-center gap-4">
-            <SpecLabel>滑過或聚焦查看預覽</SpecLabel>
+            <DocText>滑過或聚焦查看預覽</DocText>
             <OverflowIndicator count={count} shape={shape} size={size}>
               <HiddenItems shape={shape} count={count} />
             </OverflowIndicator>
@@ -224,7 +224,7 @@ function OverflowInspector() {
         </ExampleSection>
 
         <ExampleSection title="尺寸藍圖">
-          <SpecLabel as="div" tone="secondary" className="border border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] bg-muted">
+          <SpecLabel as="div" className="border border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] bg-muted">
             <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2">
               <dt><SpecLabel tone="foreground" className="font-medium">設定</SpecLabel></dt>
               <dd><code>shape={shape}</code>、<code>size={size}</code></dd>
@@ -259,7 +259,7 @@ function OverflowInspector() {
           <ExampleGroup>
             {/* DS Slider 取代原生 range(稽核 L054「有元件就用元件」) */}
             <Slider min={1} max={30} value={[count]} onValueChange={(v) => setCount(v[0] ?? 1)} aria-label="調整隱藏項目數量" />
-            <SpecLabel as="p" tone="secondary">隱藏 {count} 項</SpecLabel>
+            <SpecLabel as="p">隱藏 {count} 項</SpecLabel>
           </ExampleGroup>
         </ExampleSection>
 

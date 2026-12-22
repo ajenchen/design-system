@@ -246,7 +246,7 @@ function NoticeInspector() {
         </ExampleSection>
 
         <ExampleSection title="目前規格">
-          <SpecLabel as="div" tone="secondary" className="border border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] bg-muted">
+          <SpecLabel as="div" className="border border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] bg-muted">
             <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2">
               <dt><SpecLabel tone="foreground" className="font-medium">內距</SpecLabel></dt>
               <dd>左右 <code>--notice-px</code>（16px），上下 <code>py-3</code>（12px）</dd>

@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { ResizeHandle } from './resize-handle'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocText } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof ResizeHandle> = {
@@ -83,7 +83,7 @@ export const Vertical: Story = {
     return (
       <div className="relative bg-surface border border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] w-[300px]" style={{ height }}>
         <span className="text-body">查詢結果面板 · 高 {height}px</span>
-        <SpecLabel as="p" tone="secondary">拖曳下緣或按上下鍵調整高度。</SpecLabel>
+        <DocText>拖曳下緣或按上下鍵調整高度。</DocText>
         <ResizeHandle direction="vertical" position="end" value={height} min={80} max={240} ariaLabel="調整結果面板高度" onValueChange={setHeight} />
       </div>
     )

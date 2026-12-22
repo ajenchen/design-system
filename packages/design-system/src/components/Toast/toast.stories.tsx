@@ -22,7 +22,7 @@ function StaticToast({ pageTheme }: { pageTheme: 'light' | 'dark' }) {
   const [shown, setShown] = useState(true)
   return (
     <ExampleGroup>
-      <SpecLabel tone="secondary" className="font-medium">{pageTheme} mode</SpecLabel>
+      <SpecLabel className="font-medium">{pageTheme} mode</SpecLabel>
       {/* @layout-space-magic-ok: 依 layoutSpace.spec.md「刻意固定」的視覺平衡原則，示範框留 32px 內距展示陰影，陰影來源見 toast.spec.md「Container 架構」。 */}
       <div data-theme={pageTheme} className="p-8 rounded-md bg-canvas text-foreground border border-divider">
         <div className="w-[360px]">
