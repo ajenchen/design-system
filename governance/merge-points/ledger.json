@@ -55245,6 +55245,60 @@
           "at": "2026-12-22T14:39:54.266Z"
         },
         {
+          "pkg": "b168-ci-time",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "不適用",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "部分",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "滿足",
+            "G18": "不適用"
+          },
+          "items": {
+            "G12": "BL-821"
+          },
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0
+          },
+          "consumerImpact": {
+            "files": 6,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 3000000,
+            "metric": "total",
+            "wallMinutes": 60,
+            "governanceSharePercent": 100,
+            "source": "沒有開子代理;用量是估計,精確花費量不到"
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:核對在推送後同時進行)"
+          },
+          "at": "2026-12-22T14:56:21.695Z"
+        },
+        {
           "pkg": "b168-fix2-opener",
           "goals": {
             "G1": "滿足",
@@ -57769,7 +57823,7 @@
             "overreach": null,
             "reason": "沒有規格核對報告(manifest noReport:協調者的登記,由下一輪核對者一起看)"
           },
-          "at": "2026-12-22T14:39:54.266Z"
+          "at": "2026-12-22T14:56:21.695Z"
         },
         {
           "pkg": "coordtk",
@@ -61255,6 +61309,10 @@
         {
           "goal": "G12",
           "packages": [
+            {
+              "pkg": "b168-ci-time",
+              "item": "BL-821"
+            },
             {
               "pkg": "b168-fix2-speed",
               "item": "BL-804"

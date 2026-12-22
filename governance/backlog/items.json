@@ -36835,7 +36835,7 @@
     {
       "id": "BL-821",
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "oldIds": [],
       "rootCause": "browser-gates-fixed-waits",
       "valueGate": "recordOnly",
@@ -36844,10 +36844,11 @@
         "component": "quality-regress"
       },
       "orderReason": "排 0.1.0-beta.168。依 user 2026-12-22 接手的目標(所有北極星目標及必要改善都屬 beta.168),改排這一版。",
-      "title": "部分瀏覽器檢查用固定毫秒等待,機器忙時會誤紅",
+      "title": "瀏覽器檢查裡的固定毫秒等待改成等版面靜止:只剩還沒換的約 40 支(選單訊息列用假時鐘、捲動成本與快速捲動量的就是時間,換之前要先判能不能換)",
       "suggestion": "改等「版面靜止」或等元素出現(既有 settleAfterInteraction);逐支換、每支跑對照組",
       "evidence": [
-        "2026-12-22 發版前稽核:agent-panel-reopen-state 固定等 100 毫秒在忙的機器上誤紅,已改;同寫法還有其他支"
+        "2026-12-22 發版前稽核:agent-panel-reopen-state 固定等 100 毫秒在忙的機器上誤紅,已改;同寫法還有其他支",
+        "2026-12-22 第一批五支改完(虛擬游標、代理整頁示範、日期區間預覽、拖曳播報、「不限」選項),同機改前改後判定相同、對照組照樣紅;版面永遠不停時虛擬游標結束碼 2、代理整頁示範與日期區間預覽結束碼 1(都算沒量到)。單支時間幾乎沒變(代理示範 109 → 101 秒、「不限」對照組 59 → 55 秒),好處是機器忙時不會提早量"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -39494,6 +39495,25 @@
           "notTaken": "只決定這五處的先後,不另開目標"
         }
       }
+    },
+    {
+      "id": "BL-848",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "rootCause": "control-groups-run-on-unrelated-product-change",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:檢查不紅、使用者看不到;先等這一包的實際分鐘數再決定值不值得)",
+      "title": "只改元件時,瀏覽器檢查的對照組仍整批重跑",
+      "suggestion": "在各支檢查裡逐個突變判「它改的原始碼、檢查本身、共用程式有沒有變」,只在草稿 PR 略過沒受影響的突變;正式 PR 與合併前那一次照樣全跑。不能整格略過:有好幾支的基準判定只跑在 --selftest 裡,略過整格等於不檢查",
+      "evidence": [
+        "2026-12-22 用選格工具實測:改任何一支元件原始碼(含範例與規格)34 個瀏覽器 job 全選;只改一支檢查選 4 個;改共用的開瀏覽器程式選 33 個"
+      ],
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [
@@ -42108,6 +42128,12 @@
       "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
       "quote": "你目前這樣所有session總共用到多少核心多少記憶體",
       "reason": "問目前開著的機器合計資源;當場答完,沒有要做的事",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "quote": "你這樣全面加速預計何時可以做完",
+      "reason": "問預計完成時間;當場答時間表與會讓它變晚的兩件事,沒有新的要做的事",
       "goal": false
     }
   ]
