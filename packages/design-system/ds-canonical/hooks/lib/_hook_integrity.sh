@@ -115,11 +115,36 @@ governance_hook_load_input() {
   if [[ "$HOOK_CONTENT" == *$'\n' ]]; then HOOK_CONTENT=$(printf '%s' "$HOOK_CONTENT"); fi
 }
 
+# 一般路徑的捷徑(BL-626:寫入檢查幾乎每次都是這種路徑,不必為它開一支 python):root 是絕對路徑的真資料夾、
+# target 字面上在它底下、兩者都沒有 . / .. / 空段 / 換行,而且從 root 起每一段都不是連結 → 回 0。
+# 此時下面兩份 python(governance_hook_project_file_path、_provider_paths.sh 的 governance_project_relative_path)
+# 的答案就是 target 本身 / 去掉 root 的那一段。任一條不成立 → 回 1,由 python 照舊判。
+governance_plain_path_below() {
+  local root="$1" target="$2" rest cursor
+  case "$root" in /*) ;; *) return 1 ;; esac
+  case "$root/$target" in *$'\n'*) return 1 ;; esac
+  case "$root/" in *//*|*/./*|*/../*) return 1 ;; esac
+  case "$target/" in *//*|*/./*|*/../*) return 1 ;; esac
+  case "$target" in "$root"/?*) ;; *) return 1 ;; esac
+  [ -d "$root" ] && [ ! -L "$root" ] || return 1
+  rest="${target#"$root"/}"
+  cursor="$root"
+  while [ -n "$rest" ]; do
+    cursor="$cursor/${rest%%/*}"
+    [ ! -L "$cursor" ] || return 1
+    case "$rest" in */*) rest="${rest#*/}" ;; *) rest='' ;; esac
+  done
+}
+
 governance_hook_project_file_path() {
-  governance_hook_require_commands python3
   local raw_path="$1"
   local project_root="${GOVERNANCE_PROJECT_DIR:-$(pwd)}"
-  python3 - "$project_root" "$raw_path" <<'PY'
+  if governance_plain_path_below "$project_root" "$raw_path"; then
+    printf '%s\n' "$raw_path"
+    return 0
+  fi
+  governance_hook_require_commands python3
+  python3 -S - "$project_root" "$raw_path" <<'PY'
 import os
 import sys
 

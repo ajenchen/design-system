@@ -220,7 +220,7 @@ record_worst() {
 CORPUS_ROOT=$(governance_corpus_root 2>/dev/null) \
   || governance_hook_integrity_fail 'R8 consumer story baseline corpus root could not be resolved'
 REGISTRY_CANDIDATE="$CORPUS_ROOT/references/story-baseline-registry.json"
-REGISTRY=$(python3 - "$CORPUS_ROOT" "$REGISTRY_CANDIDATE" <<'PY'
+REGISTRY=$(python3 -S - "$CORPUS_ROOT" "$REGISTRY_CANDIDATE" <<'PY'
 import os
 import sys
 

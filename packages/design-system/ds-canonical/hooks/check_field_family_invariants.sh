@@ -501,7 +501,7 @@ if [ "$A4_MUTED_HIT" = 1 ] || [ "$A4_SPAN_HIT" = 1 ]; then
   A4_AFTER="$NEW_CONTENT"
   if [ "$TOOL" != "Write" ]; then
     if command -v python3 >/dev/null 2>&1 \
-       && A4_AFTER=$(printf '%s' "$INPUT" | python3 -I -c "$_A4_AFTER_IMAGE_PY" "$FILE_PATH" 2>/dev/null); then
+       && A4_AFTER=$(printf '%s' "$INPUT" | python3 -I -S -c "$_A4_AFTER_IMAGE_PY" "$FILE_PATH" 2>/dev/null); then
       :
     else
       A4_AFTER="$MERGED_CONTENT"

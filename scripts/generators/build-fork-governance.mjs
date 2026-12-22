@@ -1628,7 +1628,7 @@ export function buildCorpus({
         if (runtime !== 'bash' && runtime !== 'python3') {
           throw new Error(`CI replay hook ${sourceHook} uses ${runtime}; replay path scope parsing supports bash / python3 only`)
         }
-        const { suffixes: pathSuffixes } = parseReplayPathScope(content, { file: `hooks/${outName}`, kind: runtime === 'python3' ? 'python' : 'bash' })
+        const { suffixes: pathSuffixes, contentAny } = parseReplayPathScope(content, { file: `hooks/${outName}`, kind: runtime === 'python3' ? 'python' : 'bash' })
         manifest.ciReplay.push({
           event,
           file: `hooks/${outName}`,
@@ -1639,6 +1639,7 @@ export function buildCorpus({
           inputContract,
           transcriptRequirement,
           pathSuffixes,
+          contentAny,
         })
       }
     }

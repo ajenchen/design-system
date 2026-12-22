@@ -46,7 +46,7 @@
 # @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own」 sha:cd66d06d2e37
 # @implements-reviewed 2026-12-19: 只改出處標示(BL-269:查無原話的改標 AI 推導、找得到原話的補逐字),select-menu.spec.md#Empty state 規範字沒變,判定不用改;改到的字:「**2026-09-08 AI 建議、user 採納**(user 原話(逐字)」「沒有結果的高度可以跟只有一列選項的時候一樣，我沒意見」「,登記簿 UD-H11,對話紀錄 b1e3fe19 訊息 a1503de4;原話只說到」「沒有結果的高度 = 一列選項」「不是選項的列一律走 MenuItem 列幾何」「的推廣是 AI 推導):選單裡不是選項的列一律走 MenuItem 的列幾何。」「**文案(三態;user 原話(逐字)2026-09-08」「確保消費端可覆寫即可，目前可以一致」「No option」「之類的文案」「〔UD-H13〕、2026-09-09」「總之，只有實際上真的沒有任何選項可以選的時候才會顯示沒有結果的狀態」「〔UD-H14〕,對話紀錄 b1e3fe19;三句字樣由 AI 擬)**:一句到底、consumer 可覆寫。」
 # @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Prefix 垂直對齊 「或 `<ItemPrefix>`,不手刻 wrapper」 sha:a71968a48bbc
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group N — State precedence + chain invariants(2026-05-04 新增,M24/M25 codify) 「| 39 | **Row-layout slot primitive consumption**(M1+M17)| 禁自刻 `<span h-[1lh] shrink-0 flex items-center>` 或 `<span line-slot shrink-0>` slot wrapper(item-anatomy / field-wrapper 外),必消費 `<ItemPrefix>` / `<ItemSuffix>`」 sha:b9c872e593e8
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group N — State precedence + chain invariants(2026-05-04 新增,M24/M25 codify) 「| 39 | **Row-layout slot primitive consumption**(M1+M17)| 禁自刻 `<span h-[1lh] shrink-0 flex items-center>` 或 `<span line-slot shrink-0>` slot wrapper(item-anatomy / field-wrapper 外),必消費 `<ItemPrefix>` / `<ItemSuffix>`」 sha:6c60378a89da
 # @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在直接包住它的那個外層寫上下內距 / 外距 / 高度 / 置中」 sha:f6950f3a4156
 # @implements-reviewed 2026-12-12: 「root → SurfaceBody 之間**所有中間 wrapper 都 forward `flex flex-col h-full`**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
 # @implements-reviewed 2026-12-12: 「**間距**:`gap-2`(8px)——跟 fieldWrapperStyles 的元素間距一致」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
@@ -287,7 +287,7 @@ for a, b in regions:
         hits.append("%d: %s" % (src.count("\n", 0, sm.start()) + 1, val.strip()[:80]))
 print("\n".join(sorted(set(hits), key=lambda h: int(h.split(":")[0]))))
 '
-  SUSPECT_C6S=$(printf '%s' "$COLOR_TEXT" | python3 -c "$C6S_PY") || {
+  SUSPECT_C6S=$(printf '%s' "$COLOR_TEXT" | python3 -S -c "$C6S_PY") || {
     printf 'GOVERNANCE_INTEGRITY: C.6 selected-as-surface analyzer failed\n' >&2
     exit 70
   }
@@ -608,11 +608,18 @@ case "$FILE_PATH" in
         # 2026-12-19(BL-654,下游 ENG-32):原本只抽 className="…" 雙引號字面,cn(…) 的參數、單引號、樣板字串、常數、cva 基底字串都漏。
         # 改成:遮掉註解後,檔內**每一個字串字面**(" / ' / `)都當 class 候選 —— 寫法換了、class 字串本身沒變,同一條規則就該抓到。
         # 每個字面印成一行、外面包雙引號,下面兩條判斷照舊。
+        # 2026-12-22(BL-625 (a)):變體前綴與重要記號先剝掉(md:shrink-0、shrink-0!、!line-slot 都是同一個 class);
+        # cn / clsx / cx / twMerge 一次呼叫裡的字面另外合成一行 —— 拆成多個參數寫的手刻列槽也是同一個元素的 class。
         C4_TEXT="$NEW_CONTENT"
         if source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null; then
           C4_TEXT=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments) || C4_TEXT="$NEW_CONTENT"
         fi
-        C4_CLASSES=$(printf '%s' "$C4_TEXT" | perl -0777 -ne 'while (/"([^"\n]*)"|\x27([^\x27\n]*)\x27|`([^`]*)`/g) { my $v = defined $1 ? $1 : defined $2 ? $2 : $3; $v =~ s/\s+/ /g; print "\"$v\"\n"; }' 2>/dev/null || true)
+        C4_CLASSES=$(printf '%s' "$C4_TEXT" | perl -0777 -ne '
+          sub literals { my $t = $_[0]; my @v; while ($t =~ /"([^"\n]*)"|\x27([^\x27\n]*)\x27|`([^`]*)`/g) { push @v, defined $1 ? $1 : defined $2 ? $2 : $3 } @v }
+          sub show { my $v = join " ", map { s/^!|!$//gr } map { s/^(?:[\w@*-]*(?:\[[^\]\s]*\])?(?:\/[\w-]+)?:)+//r } split /\s+/, $_[0]; print "\"$v\"\n" }
+          show($_) for literals($_);
+          while (/\b(?:cn|clsx|cx|twMerge)(\((?:[^()]++|(?1))*+\))/g) { my $call = $1; my @v = literals($call); show(join " ", @v) if @v > 1 }
+        ' 2>/dev/null || true)
         C4_OLD=$(printf '%s\n' "$C4_CLASSES" | grep -F 'h-[1lh]' | grep -F 'shrink-0' | grep -F 'flex' | grep -F 'items-center' 2>/dev/null || true)
         C4_LINE_SLOT=$(printf '%s\n' "$C4_CLASSES" | grep -E '["[:space:]]line-slot["[:space:]]' | grep -E '["[:space:]]shrink-0["[:space:]]' 2>/dev/null || true)
         if ! grep -q '@row-slot-handcraft-allow:[[:space:]]*[^[:space:]*]' <<<"$NEW_CONTENT" \

@@ -19,7 +19,7 @@ governance_provider_registry_file() {
   local corpus registry
   corpus="$(governance_corpus_root)" || return 1
   registry="${GOVERNANCE_PROVIDER_REGISTRY:-$corpus/packages/governance/canonical/providers.json}"
-  registry="$(python3 - "$corpus" "$registry" <<'PY'
+  registry="$(python3 -S - "$corpus" "$registry" <<'PY'
 import os
 import sys
 
@@ -135,7 +135,12 @@ governance_project_root() {
 governance_project_relative_path() {
   local project target="$1"
   project="$(governance_project_root)" || return 1
-  python3 - "$project" "$target" <<'PY'
+  # 一般路徑不開 python(捷徑的條件住 _hook_integrity.sh;沒載入那一支時照舊走 python)
+  if declare -F governance_plain_path_below >/dev/null && governance_plain_path_below "$project" "$target"; then
+    printf '%s\n' "${target#"$project"/}"
+    return 0
+  fi
+  python3 -S - "$project" "$target" <<'PY'
 import os
 import sys
 

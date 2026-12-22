@@ -1550,28 +1550,63 @@ suite: try {
   if (runCheck().status !== 0) throw new Error('BL-157 layout-space fixtures did not restore a passing snapshot')
   console.log('✅ negative: an unrecorded content finding is quoted as the hook printed it, with source line numbers (BL-157)')
 
-  // BL-431:class 產生不出樣式(GOV-UNDEFINED-UTILITY-001)與 hook 重播同一套內容欠債基準。LegacyRefundBanner 的 bg-popover /
-  // text-popover-foreground(shadcn 相容別名:hook 早就擋,DS 主題也產生不出樣式)在 --record 時一起登記成一格,登記後不擋;
-  // 同一檔新寫一個 text-fg-link → 照擋、只指名新的那一個(檔:行:欄)。下面 rmSync 之後 --prune 連這一格一起移除(基準只准縮小)。
-  // 對照組:這一格不收進基準時,上面「recorded content debt still blocks」那條會紅(2026-12-11 實測過)。
+  // BL-438:class 產生不出樣式(GOV-UNDEFINED-UTILITY-001)不能登記成內容欠債;唯一不重擋的 = 同一個檔的同一個 class 已由
+  // token registry 檢查登記過。LegacyRefundBanner 的 bg-popover / text-popover-foreground(shadcn 相容別名)是那一種:--record 後
+  // 只有 check_opacity_token_usage.sh 那一格,沒有這個規則的格,檢查照綠。
+  // 對照組三個:(a) 同檔新寫 text-fg-link → 照擋、只指名那一個;(b) --record 收不進去、記完還是擋;(c) 已登記的 class 寫到另一個檔 → 照擋。
+  // (d) 0.1.0-beta.162–167 登記過的舊條目讀得進來、算待移除,--prune 拿掉後檢查照綠(舊基準不會卡死)。
   {
-    const utilityCell = recordedBaseline.entries.find((entry) => entry.ruleId === 'GOV-UNDEFINED-UTILITY-001' && entry.file === 'apps/template/src/LegacyRefundBanner.tsx')
+    const isUndefined = (d) => d.ruleId === 'GOV-UNDEFINED-UTILITY-001'
     if (
-      !utilityCell
-      || utilityCell.hook !== 'undefined-tailwind-utility'
-      || utilityCell.event !== 'governance:check'
-      || utilityCell.items.map((item) => item.text).sort().join(' | ') !== '"bg-popover" at #:# | "text-popover-foreground" at #:#'
-    ) throw new Error(`classes that produce no style must be recorded as one content-debt cell per file:${JSON.stringify(recordedBaseline.entries)}`)
+      recordedBaseline.entries.some((entry) => entry.ruleId === 'GOV-UNDEFINED-UTILITY-001')
+      || !recordedBaseline.entries.some((entry) => entry.file === 'apps/template/src/LegacyRefundBanner.tsx' && entry.hook === 'check_opacity_token_usage.sh'
+        && entry.items.some((item) => item.text.includes('bg-popover text-popover-foreground')))
+    ) throw new Error(`classes that produce no style must not become their own content-debt cell:${JSON.stringify(recordedBaseline.entries)}`)
+    const clean = runCheck()
+    if (clean.status !== 0 || clean.report.evidence.undefinedUtilities.alreadyRecorded !== 2) {
+      throw new Error(`a class the token registry check already recorded in the same file must not block twice:${JSON.stringify(clean.report.diagnostics)}\n${JSON.stringify(clean.report.evidence.undefinedUtilities)}`)
+    }
     writeFileSync(legacyRefund, `${legacyRefundContent}export const LegacyRefundTag = () => <span className="text-fg-link">RF-2041</span>\n`)
-    const utilityGrown = expectFailure('GOV-UNDEFINED-UTILITY-001').report.diagnostics.filter((d) => d.ruleId === 'GOV-UNDEFINED-UTILITY-001')
+    const utilityGrown = expectFailure('GOV-UNDEFINED-UTILITY-001').report.diagnostics.filter(isUndefined)
     if (
       utilityGrown.length !== 1
       || !utilityGrown[0].message.startsWith('apps/template/src/LegacyRefundBanner.tsx:3:')
       || !utilityGrown[0].message.includes('"text-fg-link"')
-    ) throw new Error(`a recorded no-style cell that grows must block on exactly the new class:${JSON.stringify(utilityGrown)}`)
+      || !String(utilityGrown[0].evidence).includes('cannot be recorded as content debt')
+    ) throw new Error(`a new class that produces no style must block on exactly that class:${JSON.stringify(utilityGrown)}`)
+    const beforeRecord = readFileSync(debtBaselinePath)
+    runDebt('--record', '--by', 'OG', '--reason', 'try to keep a class that produces no style')
+    if (
+      JSON.parse(readFileSync(debtBaselinePath, 'utf8')).entries.some((entry) => entry.ruleId === 'GOV-UNDEFINED-UTILITY-001')
+      || expectFailure('GOV-UNDEFINED-UTILITY-001').report.diagnostics.filter(isUndefined).length !== 1
+    ) throw new Error('--record must not register a class that produces no style')
+    writeFileSync(debtBaselinePath, beforeRecord)
     writeFileSync(legacyRefund, legacyRefundContent)
-    if (runCheck().status !== 0) throw new Error('BL-431 content-debt fixture did not restore a passing snapshot')
-    console.log('✅ ratchet: classes that produce no style are recorded content debt like hook findings; a new one in the same file still blocks by file:line')
+    const otherFile = join(mirror, 'apps/template/src/RefundPopover.tsx')
+    writeFileSync(otherFile, `export const RefundPopover = () => <div className="bg-popover">RF-2041</div>\n`)
+    if (!expectFailure('GOV-UNDEFINED-UTILITY-001').report.diagnostics.some((d) => isUndefined(d) && d.message.startsWith('apps/template/src/RefundPopover.tsx:1:'))) {
+      throw new Error('a class recorded in one file must still block in another file')
+    }
+    rmSync(otherFile)
+    const legacyBaseline = JSON.parse(beforeRecord.toString('utf8'))
+    const legacyText = '"bg-popover" at #:#'
+    legacyBaseline.entries.push({
+      ...legacyBaseline.entries.find((entry) => entry.file === 'apps/template/src/LegacyRefundBanner.tsx'),
+      hook: 'undefined-tailwind-utility',
+      event: 'governance:check',
+      ruleId: 'GOV-UNDEFINED-UTILITY-001',
+      items: [{ fingerprint: createHash('sha256').update(legacyText).digest('hex').slice(0, 16), text: legacyText, registration: legacyBaseline.registrations[0].id }],
+    })
+    const entryKey = (entry) => [entry.file, entry.hook, entry.event, entry.ruleId].join('\u0000')
+    legacyBaseline.entries.sort((a, b) => Buffer.compare(Buffer.from(entryKey(a)), Buffer.from(entryKey(b))))
+    legacyBaseline.entriesSha256 = createHash('sha256').update(JSON.stringify({ schemaVersion: 1, kind: legacyBaseline.kind, registrations: legacyBaseline.registrations, entries: legacyBaseline.entries })).digest('hex')
+    writeFileSync(debtBaselinePath, JSON.stringify(legacyBaseline, null, 2) + '\n')
+    const legacyStale = expectFailure('GOV-CONTENT-DEBT-002')
+    if (legacyStale.report.diagnostics.some((d) => d.ruleId === 'GOV-CONTENT-DEBT-001')) throw new Error(`a baseline with entries of the retired rule must stay readable:${JSON.stringify(legacyStale.report.diagnostics)}`)
+    if (runDebt('--prune').status !== 0 || !readFileSync(debtBaselinePath).equals(beforeRecord) || runCheck().status !== 0) {
+      throw new Error('--prune must remove the entries an older release recorded for this rule and restore a passing snapshot')
+    }
+    console.log('✅ positive/negative: a class that produces no style cannot be recorded; only the same class in the same file already recorded by the token registry check is not blocked twice; entries from older releases are pruned')
   }
 
   rmSync(legacyRefund)

@@ -78,6 +78,9 @@ if [ -L "$FILE" ] || [ ! -f "$FILE" ] || [ ! -r "$FILE" ]; then
 fi
 CONTENT=$(cat "$FILE" 2>/dev/null) || governance_hook_integrity_fail 'tabs-body target read failed'
 [ -z "$CONTENT" ] && exit 0
+# 每一條都要有 chrome body 元件才成立(重播的內容預篩宣告,BL-626,scripts/lib/replay-path-scope.mjs)
+# @replay-content-any: DialogBody SheetBody SurfaceBody PopoverBody
+case "$CONTENT" in *'DialogBody'*|*'SheetBody'*|*'SurfaceBody'*|*'PopoverBody'*) ;; *) exit 0 ;; esac
 
 # Check 3 (b) 的包含關係判定(BL-318):印出落在 chrome body 裡的 <TabsList 行號,空 = 沒有。
 #   用 read -d '' 收 heredoc(不放進 $(…):bash 3.2 解析 $(…) 裡 heredoc 的引號會出錯)。
@@ -354,7 +357,7 @@ if governance_hook_grep_q 'tabs-body TabsList matcher failed' "$CONTENT" -q '<Ta
   && governance_hook_grep_q 'tabs-body chrome-body matcher failed' "$CONTENT" -qE '<(DialogBody|SheetBody|SurfaceBody)\b' \
   && ! governance_hook_grep_q 'tabs-body tabsSlot matcher failed' "$CONTENT" -q 'tabsSlot' \
   && ! governance_hook_grep_q 'tabs-body root escape matcher failed' "$CONTENT" -q '@tabs-content-gap-ok:'; then
-  ROOT_SIG_B_LINES=$(python3 -c "$TABS_IN_BODY_PY" <<< "$CONTENT") \
+  ROOT_SIG_B_LINES=$(python3 -S -c "$TABS_IN_BODY_PY" <<< "$CONTENT") \
     || governance_hook_integrity_fail 'tabs-body containment analysis failed'
   [ -n "$ROOT_SIG_B_LINES" ] && ROOT_SIG_B="found"
 fi

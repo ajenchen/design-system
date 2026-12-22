@@ -46,7 +46,7 @@ source "$(dirname "$0")/lib/_css_utility_view.sh" 2>/dev/null || {
 set -uo pipefail
 
 governance_hook_load_input write-notebook
-governance_hook_require_commands grep head sed python3
+governance_hook_require_commands grep head sed perl python3
 TOOL=$HOOK_KEY
 
 case "${TOOL:-}" in
@@ -113,12 +113,7 @@ if [ -n "$PHANTOM_CANDIDATES" ]; then
   done
   [ -n "$LAYOUT_SPACE_CSS" ] \
     || governance_hook_integrity_fail 'layout-space token SSOT unavailable(DS repo 與 node_modules/@qijenchen/design-system 都找不到 layoutSpace.css)'
-  LAYOUT_SPACE_NAMES=$(python3 - "$LAYOUT_SPACE_CSS" <<'PY'
-import re, sys
-names = sorted(set(re.findall(r'--layout-space-([a-z0-9-]+)\s*:', open(sys.argv[1], encoding='utf-8').read())))
-print('|'.join(names))
-PY
-) || governance_hook_integrity_fail 'layout-space token declaration reader failed'
+  LAYOUT_SPACE_NAMES=$(perl -0777 -ne 'my %n; $n{$1} = 1 while /--layout-space-([a-z0-9-]+)\s*:/g; print join("|", sort keys %n)' "$LAYOUT_SPACE_CSS") || governance_hook_integrity_fail 'layout-space token declaration reader failed'
   [ -n "$LAYOUT_SPACE_NAMES" ] || governance_hook_integrity_fail 'layoutSpace.css 沒有宣告任何 --layout-space-* token'
   governance_hook_grep_capture PHANTOM 'layout-space phantom-token exclusion matcher failed' \
     "$PHANTOM_CANDIDATES" -vE "var\\(--layout-space-($LAYOUT_SPACE_NAMES)\\)"
@@ -140,6 +135,7 @@ fi
 governance_hook_grep_capture MAGIC_LINES_FILTERED 'layout-space canonical-divider filter failed' \
   "$MAGIC_LINES" -vE '(Separator|ButtonDivider)'
 MAGIC_LINES="$MAGIC_LINES_FILTERED"
+[ -n "$MAGIC_LINES" ] || exit 0
 
 # layoutSpace.spec.md L265-284:token scaling owns macro structure, while fixed micro/control/list
 # geometry and rule-5 grouped horizontal fields must not be over-tokenized. The shared classifier

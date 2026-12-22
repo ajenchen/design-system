@@ -1260,7 +1260,7 @@
     },
     {
       "path": ".github/workflows/sync-design-system.yml",
-      "sha256": "3b202a748c7390006432b2d9f5a02c48669921a05ca0206cb7bcc275c5a018df",
+      "sha256": "caf032478cdf9f0bee59a64c0c125a0a9c38e314118fde60244fd6bfec8044ba",
       "mode": "644"
     },
     {
@@ -1395,7 +1395,7 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "3d289ba4fd55a618c676e871f65c3ed94aaae025876a0e558f9d34dc8632c00e",
+      "sha256": "6d68588dd04fd526ba067d571d601048f5959592a965cee3a409eeea6db46cde",
       "mode": "644"
     },
     {
@@ -1470,12 +1470,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "d2dff6826647ab28a1fe2a357864ad18bcb9b986df78e76cc0b59244cde8dc1f",
+      "sha256": "7252d2a5ba0ea5327a47abdf3f650099af361ff141b89099d13381300b3acbc8",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "5da61e0d20da272d2692b6217df30358229bf31c9d11535962e65b0e3184638b",
+      "sha256": "0164a1b351b95c5a92bf3220cfb32060bc70a34ad451283a30b834047210f3a0",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/schemas/content-debt-baseline.schema.json",
-      "sha256": "ed46cda0d121fd4bd81bd83c3904284b43ee6e74122b4dd4e44055d85a001144",
+      "sha256": "34be0eec6bee58a945df130dd86077f7c70531de3d2b7f5aa400699b66a7f292",
       "mode": "644"
     },
     {
@@ -1520,7 +1520,7 @@
     },
     {
       "path": "netlify.toml",
-      "sha256": "98115c96bc7364fe054eb10faf754e00a86742fe44867ff4ce63e54726e7d0a1",
+      "sha256": "45035b76bdacad3dd9e7ec9663eb51c5fa50b2510a2c0b44d5ee7cafd6fb1da4",
       "mode": "644"
     },
     {
@@ -1545,7 +1545,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "e80bd9395cd480f8b91891a98c06165cbeed81d6c3e51c44584a4c60c662be4d",
+      "sha256": "a6fd414f84e22b1ce6268b2ac00e326ea9fedfd0fba59cbaa6334e493c798494",
       "mode": "755"
     },
     {
@@ -1575,7 +1575,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "c22916c3a49c03d9fc5659b757e271e721bb3797b2fce503c5cbd6fc1db00d02",
+      "sha256": "505c5274f4402c93135e74287dd8521d0e26d3c655f7c5cffd3d02bb96ccab8b",
       "mode": "755"
     },
     {

@@ -10,7 +10,7 @@
   "contractDigest": "sha256:9c5c7b7e5eed4712a0ed35b7de1616d08f103109716603eaeb1c0d6ae303e1d3",
   "files": [
     {
-      "hash": "sha256:cebc85c919f55a2402689f41d387ce389cde4687d515a495cb51f9b19ff0ab68",
+      "hash": "sha256:eeaef7c2843057d050f41823c3e833a00e07fe1b82c4f6e4e6ec08ba2fe45052",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 60182,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0999c1e990abc69c1bb539df3099eed0198250df36f3e0c5f1cc486192add7fa",
+      "hash": "sha256:99f0d929bf19ef181dcd5c3951e255b0d499560e9ac470cbd441eb84ba52aa83",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 144916,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:a063b729f141093a8e7ad114a00971fa8baf76836a23ca9eeac94809eab767e0",
+  "inputDigest": "sha256:d1eb0e39767e3a837c69630d8cc0dfae7ae2e9447a01ad2b9d84e5528a5c8d0d",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -144,10 +144,10 @@
           "targetDigest": "sha256:92af6c67d4743c158e007236e66517e2402ba6833b910de3cdce8de9392cd851"
         },
         {
-          "expectedTargetDigest": "sha256:478904e2f36b880c0536cf39bd6f9cb1d94ba554c2564eb77dc886a8a55b69cc",
+          "expectedTargetDigest": "sha256:1d15d5f64286c498f9e38f903b67f634e1dc566a484153f1b565dd91b26092d0",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:56d17a4cd6adfe81fa6b454d55a98fd8823db68469b57c8d1e641548b8e688a9",
-          "targetDigest": "sha256:478904e2f36b880c0536cf39bd6f9cb1d94ba554c2564eb77dc886a8a55b69cc"
+          "sourceDigest": "sha256:6e937fa653c966732077eb94a66aa0eae6b9264a4cc0bb9bfd9a2b5ebefcd672",
+          "targetDigest": "sha256:1d15d5f64286c498f9e38f903b67f634e1dc566a484153f1b565dd91b26092d0"
         },
         {
           "expectedTargetDigest": "sha256:aad0789d045bf514f4391d66776d0b1603dd4f6e979ed337c83f999c092cfbfb",
@@ -399,10 +399,10 @@
           "targetDigest": "sha256:04c0bbfec8ac41936a2f3bacc50b0b681e7035d566800899b9462d6a926a8c90"
         },
         {
-          "expectedTargetDigest": "sha256:a98d3903d4f78a79420ac51244b5fcd6a2a6916fe3bd33ecabfbe387f2b29228",
+          "expectedTargetDigest": "sha256:f6d21a5f1e9b4a20a0a076632e7fda6d063b172ab3c9dcd9080efea9eaeac131",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:56d17a4cd6adfe81fa6b454d55a98fd8823db68469b57c8d1e641548b8e688a9",
-          "targetDigest": "sha256:a98d3903d4f78a79420ac51244b5fcd6a2a6916fe3bd33ecabfbe387f2b29228"
+          "sourceDigest": "sha256:6e937fa653c966732077eb94a66aa0eae6b9264a4cc0bb9bfd9a2b5ebefcd672",
+          "targetDigest": "sha256:f6d21a5f1e9b4a20a0a076632e7fda6d063b172ab3c9dcd9080efea9eaeac131"
         },
         {
           "expectedTargetDigest": "sha256:1ac05c7ac32143e8cc24f39508293ab90e8535ba7b2f6faf17be5fd664c806e7",
@@ -582,7 +582,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:2e4657c2377c1a9f0874b93b37b2d09bd7009ec68fbb26904186aa5737ce29bb",
+  "snapshotDigest": "sha256:cbb0cb01c336cadd57480a77fe0c0926afdd745e1b8ae4c22a083e71da84fa97",
   "sources": [
     {
       "hash": "sha256:87e5b31e9be77ff5e6b36a3086f6d9fa5383e6223f863a83f757918ef194ad10",
@@ -718,7 +718,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 234,
-      "hash": "sha256:909f09701eaa8cf18d3762ba52d64000fc354da473555c37e2a7814d77fa8c42",
+      "hash": "sha256:4f4593986570b2caa6e96298c48601d1e196487db975df65af4631a0eab25e4d",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -729,7 +729,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:b4534840551ea64bbd72607e59715aa9a7373b3e06c33a91fc4efd0caf8f5b6f",
+      "hash": "sha256:c8f38bf9e9b9c6da53fcca7bc90191dc623103b2cbe515fc81fb3b539e9f8044",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -740,7 +740,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 29,
-      "hash": "sha256:43b872c0525ae2911930d5b78210c07afc732d18eff68e1081ea859d9e20e672",
+      "hash": "sha256:881ec87926437185389c4423d4bb61f7a2fa9034c98fd7f4fca0335fe1df53ec",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -762,7 +762,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 161,
-      "hash": "sha256:1eed0223e6247a72dc6565a943749ef326e6f51447642d7464e6ea56ff73f682",
+      "hash": "sha256:022bcdebd9ccb767558a6a61dd2d8c8c973e688e7abbd893c56fd65e07348572",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1530,12 +1530,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:60b6fb30d913d44e26cd2ddc0f50a70e3a6deec2bff67719d81fe0a3330faac3",
+      "hash": "sha256:f07bb3c03bc96b3fd0010d1aa25c034150668f347e4684cb949a4210127d4031",
       "id": "exact-fork-governance-builder",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/generators/build-fork-governance.mjs",
-      "size": 163741,
+      "size": 163775,
       "type": "file"
     },
     {
@@ -1998,12 +1998,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1a9d58f26fd8a0a5979c994bc269343017b2a46e4b509df671e0ceb1e8a505d7",
+      "hash": "sha256:70589c3219f6232c83fb878c090436a922b14874016b31a14f883645e539d6ea",
       "id": "exact-story-invariants-fork-override",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/fork-hook-overrides/check_story_invariants.sh",
-      "size": 18997,
+      "size": 19000,
       "type": "file"
     },
     {
@@ -2315,7 +2315,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 58,
-      "hash": "sha256:6bf91092f933a61b220c5f8aece34992eb063db84b42a742e12998e4cefdd38b",
+      "hash": "sha256:f87c6f2612ecc60f9e3333a4631114951c75206cc9b6a79b01b3b9860563a982",
       "id": "governance-control-plane-schemas",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2326,7 +2326,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:e37d886d4f3942b2cd98bd1d49882887ca90d39eae353cfb4660ded3eec6870c",
+      "hash": "sha256:cd90a720d6c8ffd2e39b5078e6e6fad2317e787cbf5f814cb61ed303638b6172",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3019,7 +3019,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 5,
-      "hash": "sha256:b123035a8a10a11da8cfa66434479b3b27cbb437580ef82abc6aef22a0447970",
+      "hash": "sha256:b2c6e40186b8dcbe05cd55c3b1944fa5eaadbfba69f2f62f8df0f99ce9b648e4",
       "id": "product-template-documentation",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3677,12 +3677,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:5f8cc4754e5dfb4fba223cf925cfafa040e800e015326549a4d27b50cf0338f7",
+      "hash": "sha256:b45009f86f386385d8924f688771db5eb92ef4c9a65d9443ed3aa53a2328427e",
       "id": "release-workflow-security-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-workflow-security.mjs",
-      "size": 84135,
+      "size": 84374,
       "type": "file"
     },
     {
@@ -3692,7 +3692,7 @@
         "scripts/generated/"
       ],
       "files": 1031,
-      "hash": "sha256:1d1fffb3e2a3b38457e10cd4c8ef943a97e792df79009603c1923badfd825af9",
+      "hash": "sha256:49082ef55450807286bb3468c60bdc02c653e4bf974ea1e2991554f77928fdbc",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3800,12 +3800,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:cb8c109fa6f555b852ac621dc18e29f0ca0e456555bd61de640b4d5c152b6fd7",
+      "hash": "sha256:1994630cdd41639f5110289af46367f0222caa8ac6b9437d483a01f31fc0bc62",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 388467,
+      "size": 388491,
       "type": "file"
     },
     {

@@ -36,7 +36,7 @@ governance_ds_removed_names_document() {
 governance_ds_removed_names_scan() {
   local file_path="$1" kind="$2" corpus_root="$3" document
   document=$(governance_ds_removed_names_document "$corpus_root") || return 70
-  DS_REMOVED_NAMES_DOCUMENT="$document" python3 - "$file_path" "$kind" <<'PY'
+  DS_REMOVED_NAMES_DOCUMENT="$document" python3 -S - "$file_path" "$kind" <<'PY'
 import json, os, re, sys
 
 file_path, kind = sys.argv[1], sys.argv[2]

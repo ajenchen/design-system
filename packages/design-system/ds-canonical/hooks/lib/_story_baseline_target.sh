@@ -19,6 +19,10 @@
 #     F = 寫法認不出指到哪一個範例(不是範例檔路徑、缺 #<Export>、只寫檔名卻對到多個同名檔、r2 裡指規格)→ 只能說寫法不對
 #     M = 寫法認得出、但檔 / export / 規格段落在已安裝的套件裡找不到 → 才說「範例不存在」
 #   回傳 70 = 找不到已安裝的 DS 套件(量不到,不是通過;呼叫端照 GOVERNANCE_INTEGRITY 處理)。
+#
+# 產品端要求帶標記的高風險 primitive(composition-fidelity.md「機制三層」層 1「consumer wrap 高風險 primitive 必標」):兩支 hook 同一份名單。
+GOVERNANCE_STORY_BASELINE_HIGH_RISK='DataTable|Dialog|Sheet|Popover|DropdownMenu|Tooltip|HoverCard|LinkInput|RadioGroup|CircularProgress|AppShell|Sidebar'
+
 governance_story_baseline_bad_targets() {
   local hook_dir="${1:-.}"
   local spec_mode="${2:-}"
@@ -39,7 +43,7 @@ governance_story_baseline_bad_targets() {
   [ -n "$pkg" ] || return 70
   local refs
   refs="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../../references" 2>/dev/null && pwd -P)" || return 70
-  STORY_BASELINE_REFS="$refs/story-baseline-registry.json" STORY_BASELINE_PKG="$pkg" STORY_BASELINE_SPEC="$spec_mode" python3 -c '
+  STORY_BASELINE_REFS="$refs/story-baseline-registry.json" STORY_BASELINE_PKG="$pkg" STORY_BASELINE_SPEC="$spec_mode" python3 -S -c '
 import json, os, re, sys
 pkg = os.environ["STORY_BASELINE_PKG"]
 spec_ok = os.environ.get("STORY_BASELINE_SPEC") == "spec-ok"

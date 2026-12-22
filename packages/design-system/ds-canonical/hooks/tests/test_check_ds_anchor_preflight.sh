@@ -117,6 +117,24 @@ else
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - Test 7"
 fi
 
+# Test 7b/7c(2026-12-22 BL-715 (3)):沒有對話紀錄時,產品程式只要求高風險 primitive 帶標記;DS 自己的原始碼照舊全要(對照組 = Test 7 的 <Sidebar>)
+echo "Test 7b: static replay + 非高風險 primitive(Button / Tag)+ no marker → pass"
+run_hook "/some/apps/product/src/OrderActions.tsx" 'export const OrderActions = () => <div><Tag>Paid</Tag><Button>Refund</Button></div>' "" 1
+if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ]; then
+  echo "  PASS  Test 7b"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 7b (low-risk primitive still needs a marker;exit=$EXIT)"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - Test 7b"
+fi
+echo "Test 7c: static replay + DS 原始碼用 Button + no marker → block"
+run_hook "/some/packages/design-system/src/components/Notice/notice.tsx" 'export const Notice = () => <div><Button>Refund</Button></div>' "" 1
+if [ "$EXIT" = "2" ] && echo "$STDERR_TEXT" | grep -q "deterministic evidence missing"; then
+  echo "  PASS  Test 7c"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 7c (DS source scope shrank;exit=$EXIT)"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - Test 7c"
+fi
+
 # Test 8:the same static predicate accepts durable evidence in the source
 echo "Test 8: static replay + committed marker → pass"
 run_hook "/some/apps/product/src/App.tsx" "$CONTENT_WITH_MARKER" "" 1

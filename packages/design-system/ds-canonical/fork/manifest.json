@@ -1359,7 +1359,8 @@
         ".tsx",
         ".stories.mdx",
         ".css"
-      ]
+      ],
+      "contentAny": null
     },
     {
       "event": "PostToolUse",
@@ -1373,6 +1374,9 @@
       "pathSuffixes": [
         ".ts",
         ".tsx"
+      ],
+      "contentAny": [
+        "explorations/"
       ]
     },
     {
@@ -1386,6 +1390,9 @@
       "transcriptRequirement": "none",
       "pathSuffixes": [
         ".tsx"
+      ],
+      "contentAny": [
+        "FileItem"
       ]
     },
     {
@@ -1399,7 +1406,8 @@
       "transcriptRequirement": "none",
       "pathSuffixes": [
         ".tsx"
-      ]
+      ],
+      "contentAny": null
     },
     {
       "event": "PreToolUse",
@@ -1413,7 +1421,8 @@
       "pathSuffixes": [
         ".tsx",
         ".ts"
-      ]
+      ],
+      "contentAny": null
     },
     {
       "event": "PreToolUse",
@@ -1426,6 +1435,10 @@
       "transcriptRequirement": "none",
       "pathSuffixes": [
         ".tsx"
+      ],
+      "contentAny": [
+        "<Avatar",
+        "<ItemAvatar"
       ]
     },
     {
@@ -1441,7 +1454,8 @@
         ".tsx",
         ".ts",
         ".css"
-      ]
+      ],
+      "contentAny": null
     },
     {
       "event": "PostToolUse",
@@ -1459,6 +1473,9 @@
         ".tsx",
         ".css",
         ".json"
+      ],
+      "contentAny": [
+        "var(--"
       ]
     },
     {
@@ -1472,6 +1489,12 @@
       "transcriptRequirement": "none",
       "pathSuffixes": [
         ".tsx"
+      ],
+      "contentAny": [
+        "DialogBody",
+        "SheetBody",
+        "SurfaceBody",
+        "PopoverBody"
       ]
     },
     {
@@ -1485,7 +1508,8 @@
       "transcriptRequirement": "none",
       "pathSuffixes": [
         ".stories.tsx"
-      ]
+      ],
+      "contentAny": null
     },
     {
       "event": "PreToolUse",
@@ -1499,6 +1523,9 @@
       "pathSuffixes": [
         ".tsx",
         ".ts"
+      ],
+      "contentAny": [
+        "${"
       ]
     },
     {
@@ -1525,7 +1552,8 @@
         ".mtsx",
         ".css",
         ".md"
-      ]
+      ],
+      "contentAny": null
     },
     {
       "event": "PreToolUse",
@@ -1539,7 +1567,8 @@
       "pathSuffixes": [
         ".tsx",
         ".css"
-      ]
+      ],
+      "contentAny": null
     },
     {
       "event": "PostToolUse",
@@ -1553,6 +1582,15 @@
       "pathSuffixes": [
         ".tsx",
         ".ts"
+      ],
+      "contentAny": [
+        "-allow",
+        "-ok",
+        "-skip",
+        "-rationale",
+        "benchmark-unverified",
+        "template-customized",
+        "anatomy-exempt"
       ]
     },
     {
@@ -1566,7 +1604,8 @@
       "transcriptRequirement": "optional",
       "pathSuffixes": [
         ".tsx"
-      ]
+      ],
+      "contentAny": null
     },
     {
       "event": "PreToolUse",
@@ -1579,7 +1618,8 @@
       "transcriptRequirement": "none",
       "pathSuffixes": [
         ".tsx"
-      ]
+      ],
+      "contentAny": null
     },
     {
       "event": "PostToolUse",
@@ -1592,7 +1632,8 @@
       "transcriptRequirement": "none",
       "pathSuffixes": [
         ".tsx"
-      ]
+      ],
+      "contentAny": null
     }
   ],
   "skills": [

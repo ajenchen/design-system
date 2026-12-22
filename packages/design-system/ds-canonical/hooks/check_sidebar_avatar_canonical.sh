@@ -70,6 +70,9 @@ case "$TOOL" in Edit|Write|MultiEdit) ;; *) exit 0 ;; esac
 # @replay-path-suffixes: .tsx
 case "$FILE_PATH" in *.tsx) ;; *) exit 0 ;; esac
 case "$FILE_PATH" in *.test.tsx|*.spec.md) exit 0 ;; esac
+# 三條規則都要有 <Avatar 或 <ItemAvatar 才成立(重播的內容預篩宣告,BL-626,scripts/lib/replay-path-scope.mjs)
+# @replay-content-any: <Avatar <ItemAvatar
+case "$NEW" in *'<Avatar'*|*'<ItemAvatar'*) ;; *) exit 0 ;; esac
 
 REL=${FILE_PATH#*/my-project/}
 
@@ -91,7 +94,7 @@ case "$REL" in
   packages/design-system/src/*.stories.tsx|*/packages/design-system/src/*.stories.tsx) ;;
   packages/design-system/src/*|*/packages/design-system/src/*) scan_row=0 ;;
 esac
-avatar_hits=$(printf '%s' "$NEW" | python3 -c '
+avatar_hits=$(printf '%s' "$NEW" | python3 -S -c '
 import re
 import sys
 
