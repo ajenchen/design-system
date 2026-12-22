@@ -10,6 +10,7 @@
  * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「**焦點交接:離開 Toast 時,焦點去使用者要去的地方**」 sha:d940e46b16a7
  * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「點 Toast、焦點進到 Toast 都不算點外面、不關它們」 sha:14b5fad83147
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Creatable 「單選選完收起、多選不收,跟選既有選項同一條」 sha:c84648e93993
+ * @implements packages/design-system/src/components/Select/select.spec.md#建立新選項 「create row 選取後跟選既有選項一樣收起,search 隨收起清空」 sha:cd48dc22e1d1
  * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#邊界案例 「中段項無 `href` 仍渲染 `BreadcrumbLink`,輸出 `<span>`」 sha:6818fd1422c5
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「打字元自動跳到 **label 符合**的 item(`virtualScroll` 時沒畫出來的也找得到)」 sha:0f4c3e423fee
  * @gate-contract
