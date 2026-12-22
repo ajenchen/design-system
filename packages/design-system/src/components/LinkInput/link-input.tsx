@@ -617,10 +617,10 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           <span className={cn('flex-1', LINK_HOST_CLASS)}>
             {resolvedMode === 'disabled'
               ? (displayText
-                  // 停用:圖示跟字一起是停用色(M24;同 Select 值圖示停用時 fg-disabled 勝出)
+                  // 停用:圖示跟字一起是停用色(M24;同 Select 值圖示停用時 fg-disabled 勝出);截斷照樣滑過看全文(同 DatePicker / Select 停用)
                   ? (valueIcon
-                      ? renderIconRow(valueIcon, <span className="block truncate min-w-0">{displayText}</span>, 'text-fg-disabled')
-                      : <span className="block truncate text-fg-disabled">{displayText}</span>)
+                      ? renderIconRow(valueIcon, <TruncatedText display="block">{displayText}</TruncatedText>, 'text-fg-disabled')
+                      : <TruncatedText display="block" className="text-fg-disabled">{displayText}</TruncatedText>)
                   : <span className={cn('block truncate', fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span>)
               : (value
                   ? renderLinkValue(value, label, true, valueIcon)
