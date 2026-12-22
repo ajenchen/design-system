@@ -675,7 +675,10 @@
         "found-by/not-user-followup:nonTaskPrompts[316] workspace Storybook 產品資料夾層級的討論(貼回 AI 回覆再問);只改 workspace(PR #201),DS 沒有要追的事",
         "found-by/not-user-followup:nonTaskPrompts[318] workspace Storybook 舊版截圖的提問;已改回,只動 workspace(PR #201),DS 沒有要追的事",
         "0.1.0-beta.168 合回點 split 草稿解除暫緩(userHold):依 source[1] user 原話「我目前想要開啟這個設計」;原暫緩 2026-08-28「這題先放在 backlog 之後再做」",
-        "2026-12-22 merge 包:合回工具的逐狀態對照判定改成分得出新元件:起點 commit 沒有這個元件資料夾 → 不要改前畫面,改要它的範例在無障礙基線裡。真實範圍 09287723b..08b3ef4fc 改前紅、改後綠"
+        "2026-12-22 merge 包:合回工具的逐狀態對照判定改成分得出新元件:起點 commit 沒有這個元件資料夾 → 不要改前畫面,改要它的範例在無障礙基線裡。真實範圍 09287723b..08b3ef4fc 改前紅、改後綠",
+        "2026-12-22 newcomp 包:品質關卡 S1–S10 修完。深色 tertiary 接縫 137 → 85(= 外框)、淺色停用 227 → 237(= 外框);主鈕聚焦的右邊 1px → 2px;直向容器裡 600 → 141(= 兩半 109 + 32);使用指引頁的按鈕 1068 → 143(分割按鈕)與 180(同頁對照的選單按鈕);滑鼠點箭頭再收起不再畫鍵盤焦點框,既有的焦點框量具「選單那一面」也加了這一則。放進 Toolbar 的鍵盤與收合補了範例(編輯器工具列)、規格與量測。以上在 a4e25fb5c 的建置量(split-button.tsx 與 split-button-invariant.mjs 到交件 head 一字未改;閘本體與 --selftest 結束碼 0)",
+        "2026-12-22 newcomp 包:整合分支 6d5bff68d 的 GitHub 檢查裡,split-button-invariant 與焦點框量具(含新加的「建立任務」那一則)本體與 --selftest 都過;逐狀態對照 536 格(起點 dd77049ec、修後交件 head)每處差異都寫了原因,收據 tmp/merge168/newcomp/receipt.json",
+        "2026-12-22 newcomp 包:還沒量 —— (1) 停用時用滑鼠滑過顯示原因(鍵盤停上去兩半都有顯示,對照裡拍到);(2) AppShell 示範標題截到時滑過讀得到全文;(3) 修前在舊閘上變紅那一次引品質關卡的紀錄(locator.hover 逾時、結束碼 1),這一包沒重跑"
       ],
       "order": 7,
       "orderReason": "排 0.1.0-beta.168(user 2026-12-21「讓他在版本168安排這個元件」,本版做完)",
@@ -827,10 +830,10 @@
               "anchor": "交接處那一條框兩半共用、只畫一次"
             }
           ],
-          "reason": "「之間視覺上看其來是共用粘接處的邊框」:箭頭鈕 -ms-px 往回疊 1px,兩半共用交接處那一條框(瀏覽器實測接縫 −1)",
+          "reason": "「之間視覺上看其來是共用粘接處的邊框」:交接處只有一條 1px 的框、兩半共用 —— 由箭頭鈕的左框畫,主鈕不畫右框(2026-12-22 起;原本兩條框疊 1px,深色的半透明框疊起來比外框亮)。瀏覽器實測接縫 0、兩個主題的接縫都與外框同色",
           "review": {
             "verdict": "做到",
-            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 split 實作;ad916b2dcb381f1a0,2026-12-21):tmp/merge168/split/split-review.md「一、23 列逐句覆蓋判定」第 8 列"
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與 newcomp 實作;2026-12-22):reviews/newcomp.md「逐項判定」S3 列與「草稿 BL-008」列"
           }
         },
         {
@@ -2876,7 +2879,7 @@
       "id": "BL-032",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "84eb821f7",
+      "verifiedAt": "2f991b841",
       "oldIds": [
         "A34",
         "A39",
@@ -2919,7 +2922,11 @@
         "2026-12-01 重核(main c706cbf7):可機械查的 part 逐項重查,全部仍如記載(沒有一項已解):A39 主資料夾仍有分支 claude/post-release-closure-2026-09-27、empty-home/ 仍在;A41 git worktree list 13 個;A44 scripts/agent-decision-card-clear-invariant.mjs:336 仍「最多 8 步」;A49 註解「同 pixel」移到 packages/design-system/src/components/DataTable/data-table.tsx:4049;A51 Coachmark/coachmark.spec.md:106 仍 Popover asChild;A64② Dialog/dialog.tsx:7(檔頭)仍「Body pt = layout-space-tight」;A74⑦ DropdownMenu/dropdown-menu.stories.tsx:141「重設檢視」仍在;A92 仍有 15 個 src 檔帶 `var(--item-px,` 後備值、token-registry.json:767 起 --item-px 條目仍寫「沒有預設宣告…待修」(行號從 :741 漂移);A93 scripts/overlay-footer-gutter-invariant.mjs:244-247 仍對 --layout-space-loose / tight / --item-px 直接 parseFloat(行號從 :185-187 漂移);A65① 定義句仍逐字散在 layoutSpace.spec.md、agent-decision-card.spec.md、agent-decision-card-validation-invariant.mjs(另有 4 支閘也引用);A71① data-filter-group 閘 :38 仍寫「不保證」;A79 scripts/lib/fast-scroll-gate-policy.mjs:322 仍「3 對 3 完全分開 = 0.05 → 當場紅」;D12 .github/workflows/ci.yml:575(從 :551 漂移)每次跑 governance-build-graph --check",
         "2026-12-01 重核(main c706cbf7):其餘 part(A34、A53、A54、A60、A62、A63、A75、A77、A89、A116、B8、B11、C8、C10、D6、D13、D19、D22)是「只記」的判定紀錄,依據在 tmp/work-2026-10-13/batch1-2026-11-10/handoff-2026-11-12/OPEN-ITEMS.md(:65、:66、:72、:77、:83、:85、:91、:101、:128、:148、:151、:168、:170、:181、:186、:191、:193 已逐行讀過);154–157 發版訊息沒有任何一個舊編號被處理",
         "tmp/work-2026-11-25-backup/notes/migration/open-items-carryover.json(對 a3330afe 查證;本線未改動所列檔)",
-        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:集合項整體維持只記;其中 hook 誤擋那一小列(A53)與 BL-318 同族,屬 worth-write(寫入當下的 hook 誤擋),那個組成的缺口 G-21 → BL-318 / BL-274,修法跟 BL-318 走。"
+        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:集合項整體維持只記;其中 hook 誤擋那一小列(A53)與 BL-318 同族,屬 worth-write(寫入當下的 hook 誤擋),那個組成的缺口 G-21 → BL-318 / BL-274,修法跟 BL-318 走。",
+        "同族併入(newcomp 原佔號 BL-NEW-2):三個新元件的小尾巴:SplitButton「建立任務」在 320 寬時按鈕超出卡片、設計規格頁窄視窗橫向捲動、「整組的寬 = 兩半的寬」只附一家出處",
+        "同族建議(newcomp):改到這幾支範例時順手修:split-button.stories.tsx「建立任務」在 320 寬讓按鈕換行;三個新元件設計規格頁的固定寬示範框改成可捲的容器;改到 split-button.spec.md 時把「整組的寬 = 兩半的寬」的出處補到三家一手來源(規格現在標【AI 推導】、只引 shadcn 一家)",
+        "2026-12-22 品質關卡(非必修,價值閘判記追蹤)與 newcomp 包:前兩件只影響範例頁,不影響元件本身",
+        "2026-12-22 規格核對(reviews/newcomp.md「三欄」):「整組的寬 = 兩半的寬」是這一包新寫的 AI 推導,只附一家出處"
       ],
       "parts": [
         {
@@ -33486,7 +33493,9 @@
         "2026-12-20 wc 包(da8e7a8b7 的乾淨建置):node scripts/gates/browser/visual-audit.mjs --static --scope=component:WidthContainer 結束碼 1,印「[visual-audit] ✗ INSTRUMENT-FAIL scope=component:WidthContainer 對不到任何 scenario」;scripts/data/visual-assertions.json 147 個場景沒有一個 id 含 -widthcontainer- 或 -columns-(filterScenarios 以 `-${元件名}-` 比對 id)。補場景要推送後跑 workflow_dispatch 補拍基準圖,本包不推送,交協調者",
         "2026-12-20 wc 規格核對(wc-review.md ③):照 scripts/gates/browser/visual-audit.mjs:831-835 的比對方式掃 71 個元件,沒有場景的是 AgentPanel、Columns、WidthContainer 三個;草稿原本漏 AgentPanel,依 M10「同族全修」併進本項,不另開",
         "2026-12-22 ui 包:visual-assertions.json 補 WidthContainer 3、Columns 2、AgentPanel 3 個場景,三個元件都對得到。",
-        "2026-12-22 ui 包:Ubuntu 基準圖只能由 visual-regression.yml 的 update_baseline 產:推送後跑一次,讀回這 8 個場景都有基準圖、一般模式綠。"
+        "2026-12-22 ui 包:Ubuntu 基準圖只能由 visual-regression.yml 的 update_baseline 產:推送後跑一次,讀回這 8 個場景都有基準圖、一般模式綠。",
+        "2026-12-22 newcomp 包:SplitButton 同一個根因(新元件沒帶場景,第二次),visual-assertions.json 補 4 個場景 × 淺深共 8 筆:選單開著、四型總覽、尺寸、狀態行為。基準圖照同一輪 visual-regression.yml update_baseline 產,讀回範圍加這 8 筆;現在還沒有基準圖,這 8 筆等於沒量。",
+        "2026-12-22 newcomp 包:同族第二次出現,該補機械面 —— 在既有靜態閘(code-quality-audit 或 compile-stories)加一條「根出口的公開元件在 visual-assertions.json 至少一個場景」,不另開閘;這一包沒做,只記"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -35925,6 +35934,171 @@
         "2026-12-22 ci 包:修法 —— 新增 scripts/lib/permission-bits.mjs:先量「這個行程寫不寫得進唯讀檔」(不看帳號是不是 0),寫得進就用 setpriv 拿掉 CAP_DAC_OVERRIDE / CAP_DAC_READ_SEARCH 再跑,並先實際寫一次證明擋得住;拿不掉就丟錯報量不到。launcher 與 release-workflow 那兩則整則在子行程重跑、要求子行程真的跑過一則;包裝只收 Node 與寫明的腳本,別的執行檔、動態程式碼選項、走 shell 一律丟錯(infra/governance/test/harness-source-inventory.test.mjs 驗兩面);fixture 防護那一支的 B 段會讓空字串路徑寫進根目錄,改成複製到暫存目錄、換擁有者、用一般帳號(65534)跑同一支檔",
         "2026-12-22 ci 包:兩面都跑過(root 與一般帳號 65534)—— launcher 那一則、BL-542 第 1 點都綠;fixture 防護那一支 root 56 ✓ 0 ✗、一般帳號 53 ✓ 0 ✗,根目錄沒有多檔。同族 test-ci-steps-for-changes.mjs 以 root 跑 176 格全過;一般帳號那一面改到的那一格過,後面 BL-680 那一格因為模擬用的帳號不是 repo 擁有者、寫不進 scripts/.gate-bundles/ 而停下,其後沒量到,交 CI(CI 的帳號就是擁有者)。同族 test-consumer-governance.mjs「讀不到的目錄」那一格以 root 跑過是綠的;同一支後面「專案沒裝 typescript」那一格在雲端容器紅(容器的 NODE_PATH 指向全域套件,裡面有 typescript),已改成夾具只從自己的 node_modules 解析,載入那一步單獨量過兩面;改後整支沒量到,交 CI"
       ]
+    },
+    {
+      "id": "BL-811",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "done",
+      "valueGate": "①",
+      "title": "通知(Toast)的動作鈕打開可並存的對話框時,對話框一開就被關掉;同一個根因還會讓一般對話框的焦點停在遮罩底下、點過通知後點欄位第一下被搶走",
+      "rootCause": "toast-list-steals-focus-back-on-blur",
+      "orderReason": "排 0.1.0-beta.168(①:產品操作流程當場遇得到,產品端不繞過、等這一版)",
+      "suggestion": "修在共用處:別人要拿焦點之前先請通知清單把焦點還給頁面(lib/toast-focus.ts),沒有遮罩的 Dialog / Sheet / FileViewer 開著時點通知不算點外面",
+      "evidence": [
+        "產品端從真實操作流程回報(下游資料,不是使用者原話)(UP-74):按通知的動作鈕 → 詳情對話框打開後馬上消失;詳情是帶 persistentElements 的非 modal 對話框",
+        "根因:通知清單用的 sonner 2.0.8 在焦點離開清單時一律把焦點搬回進清單之前的元素(dist/index.mjs 清單的 onBlur,沒有參數可關);非 modal 對話框收到「焦點跑到外面」就關。DS 其他浮層都經 overlay-focus-return.ts,焦點已經被接走就不搶,只有通知沒有這條",
+        "同族查過:Popover、DropdownMenu、ContextMenu、HoverCard、SelectMenu、Select、Tooltip、確認對話框搭配並存對話框,修前就不搶焦點;Dialog / Sheet / FileViewer 三種沒有遮罩的殼都把點通知當成點外面,一次補齊;Popover 在焦點還在通知裡時用快捷鍵打開會當場關,一併補",
+        "兩面:scripts/gates/browser/escape-and-focus-contract-invariant.mjs 的 F-toast-action / F-toast-leave / F-toast-outside / F-toast-shortcut 在修前原始碼(e4d3dcc0d)四條都紅、修後都綠;突變 toast-no-hand-back、toast-counts-as-outside 各自變紅,逐一拆掉八個接線點也都變紅",
+        "規格:toast.spec.md「A11y 預設」焦點交接與「層級」、dialog.spec.md「A11y 預設」;範例:通知設計規格頁「無障礙與鍵盤」"
+      ],
+      "goalLink": {
+        "none": "下游看得到的焦點行為修正,不屬目標缺口表任一組成"
+      },
+      "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-812",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "done",
+      "valueGate": "①",
+      "title": "單選下拉可以新建(creatable)時,選了建立列值選好了,清單卻不收起、蓋住下面的按鈕",
+      "rootCause": "select-menu-create-row-skips-single-select-close",
+      "orderReason": "排 0.1.0-beta.168(①:產品操作流程當場遇得到,產品端不繞過、等這一版)",
+      "suggestion": "建立列在單選時跟選既有選項同一條:選完收起;多選照舊不收、可以接著挑",
+      "evidence": [
+        "產品端從真實操作流程回報(下游資料,不是使用者原話)(UP-75):Select 帶 searchable creatable,打新名稱後點建立列或按 Enter,清單還開著",
+        "根因:select-menu.tsx 建立列的 onSelect 只呼叫 onCreate 與清關鍵字,沒走單選選完收起那一段",
+        "同族查過:不限列與全選列只在多選出現;在建立列按 Tab 只收起、不建立;footer 是附加動作;Select 與 Combobox 都經 SelectMenu 這一個入口。停用理由那一項(BL-782)沒有動到建立列,沒有重做",
+        "兩面:scripts/gates/browser/escape-and-focus-contract-invariant.mjs 的 F-create-single 修前紅、修後綠(滑鼠與 Enter、Select 與直接用 SelectMenu);多選那條修前就對,由突變 create-multi-closes 證明會紅",
+        "規格:select-menu.spec.md「搜尋關鍵字何時保留、何時清空」選建立列那一列與「Creatable」、select.spec.md「建立新選項」;範例:Select「建立新選項」的說明"
+      ],
+      "goalLink": {
+        "none": "下游看得到的下拉行為修正,不屬目標缺口表任一組成"
+      },
+      "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-813",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "done",
+      "valueGate": "①",
+      "title": "對話框標題列的麵包屑有一節沒有連結時,一直按 Tab 走到最後一個控制項就停住,繞不回第一個",
+      "rootCause": "breadcrumb-anchor-without-href-breaks-focus-trap",
+      "orderReason": "排 0.1.0-beta.168(①:產品操作流程當場遇得到,產品端不繞過、等這一版)",
+      "suggestion": "BreadcrumbLink 沒有 href 時輸出 <span>;長相與報讀不變",
+      "evidence": [
+        "產品端從真實操作流程回報(下游資料,不是使用者原話)(UP-77):第一節是沒有 href 的 BreadcrumbLink,Tab 停在最後一欄",
+        "根因:沒有 href 的 <a> 聚焦不了,DOM 的 tabIndex 卻讀到 0;對話框焦點鎖(Radix FocusScope 的 getTabbableCandidates)用 tabIndex >= 0 找第一個可以停的元素,繞回來時焦點放不上去",
+        "世界級讀過原始碼四家:Ant Design、React Aria Components、Carbon、Fluent UI v8 都是有 href(或點擊)才輸出連結,否則輸出文字;網址在 breadcrumb.spec.md「邊界案例」",
+        "同族查過:DS 原始碼會輸出沒有 href 的 <a> 只有這一處;逐則打開 1179 則範例找「tabIndex 讀起來 >= 0 但聚焦不了」的元素,18 則有命中,全部是背景或收起中的面板整塊停用(inert),沒有第二個同類",
+        "兩面:scripts/gates/browser/escape-and-focus-contract-invariant.mjs 的 F-breadcrumb-no-href 修前紅(焦點停在「儲存」)、修後綠;修前修後同一條麵包屑的截圖(靜止、滑過 × 淺色、深色)逐位元相同,讀屏樹相同",
+        "規格:breadcrumb.spec.md「邊界案例」中段項無 href、元件對照表;範例:麵包屑設計規格頁的元件表與「無障礙與鍵盤」"
+      ],
+      "goalLink": {
+        "none": "下游看得到的鍵盤行為修正,不屬目標缺口表任一組成"
+      },
+      "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-814",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "title": "SegmentedControl 與 FieldControlGroup 的相鄰框靠重疊 1px 共用,深色的框是半透明,交接處比外框亮",
+      "rootCause": "alpha-border-overlap-composites-twice",
+      "valueGate": "①",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "orderReason": "排 0.1.0-beta.168。①:深色下看得到兩格的交接處比外框亮;跟這一版剛修好的 SplitButton 同一個根因,規格核對(reviews/newcomp.md「非必修」)請協調者定要不要併進這一版,協調者 2026-12-22 分診併進、已另派實作",
+      "suggestion": "跟 SplitButton 同一個根因(兩條半透明的框疊在同一格上)。這兩個元件已經出貨,而且選中、滑過、聚焦、錯誤都靠疊放讓某一格的框浮上來,不能照抄 SplitButton 的「只畫一條」;先試把靜止的框換成 `--border-opaque`(semantic.css:這個 token 就是給疊起來會變色的框用;FieldControlGroup 的停用格已經這樣寫),改完兩個主題 × 靜止 / 選中 / 滑過 / 停用逐格量接縫 = 外框,附逐狀態對照收據",
+      "evidence": [
+        "2026-12-22 newcomp 包在瀏覽器裡逐點量(深色,接縫 / 外框的灰階):FieldControlGroup 137–138 / 85–86;SegmentedControl 靜止與停用都是 138 / 85–86。淺色兩者都是 217 / 217,看不出差別。對照:FieldControlGroup 停用格已經用 --border-opaque,量到 64 / 64,一致 —— 證明換這個 token 有效"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-815",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "title": "流程畫布的備註要能指到畫面裡的元素:看畫布的人讀得到,點了打開 Dev Mode 看那個元素的規格",
+      "rootCause": "ui-flow-notes-cannot-target-an-element",
+      "goalLink": {
+        "none": "這是流程畫布的新功能,由 user 選;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "orderReason": "排 0.1.0-beta.169。user 2026-12-22「登記成待辦」並要先仔細研究;不是 0.1.0-beta.168 已承諾的範圍。研究由做 Dev Mode 與流程畫布的那台機器先做,研究結論趕得上又不拖這一版就提前",
+      "suggestion": "先研究再做:比較至少三家(例 Figma 的註記、Zeplin、Storybook)怎麼把說明掛在元素上,對照 ui-flow 與 Dev Mode 現有的資料來源。需求:備註能指到元素、也能指整個畫面;看畫布就讀得到;點了選到那個元素並打開 Dev Mode;不手填座標,畫面改版後不會指錯或默默過期。要回答的題:沒有角色或名稱的區塊怎麼指、元素在捲動區外或被蓋住怎麼顯示、同一元素出現在很多格要不要重複、跟必填的 detail 怎麼分工、Mermaid 與交接輸出要不要帶。會改變使用者看得到的畫面,做法要給 user 選",
+      "evidence": [
+        "2026-12-22 產品端回報 UP-78:流程節點的 detail 畫布不顯示,只給讀屏念,看畫布的人看不到",
+        "found-by/not-user-followup: user 提出新功能,不是追問已回報的事"
+      ],
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "確認一下，目前如果想要在畫布上針對某些畫面下一些備注，最乾淨的最佳實務是什麼？",
+          "ref": "session session_01HSRtrAcTjkzqjmt7LoMyC8 2026-12-22T04:59:47Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "問目前最好的做法,需求本身在 source[3];不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "可是這種備註可能相對於某個元素和元件之類的吧",
+          "ref": "session session_01HSRtrAcTjkzqjmt7LoMyC8 2026-12-22T05:04:20Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "說明備註要對到什麼;不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "所以點備注點應該同時開dev mode呈現該元素的規格的意思",
+          "ref": "session session_01HSRtrAcTjkzqjmt7LoMyC8 2026-12-22T05:07:29Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "說明點備註之後的行為;不另開目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "登記成待辦回報給設計系統請他仔細研究看怎樣做最符合需求也最符合ds所做的相關工具的目標",
+          "ref": "session session_01HSRtrAcTjkzqjmt7LoMyC8 2026-12-22T05:10:58Z(雲端 session,user 親口)",
+          "goal": {
+            "notTaken": "一個產品功能的範圍,跟 G12 同向;不另開目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "確認一下，目前如果想要在畫布上針對某些畫面下一些備注，最乾淨的最佳實務是什麼？",
+          "state": "open",
+          "reason": "「確認一下，目前如果想要在畫布上針對某些畫面下一些備注，最乾淨的最佳實務是什麼？」:現在只能寫在節點的 detail,畫布不顯示,只給讀屏念;要研究出正式做法。接手 BL-815(本項,排 0.1.0-beta.169、該做的項)"
+        },
+        {
+          "source": 1,
+          "sentence": "可是這種備註可能相對於某個元素和元件之類的吧",
+          "state": "open",
+          "reason": "「可是這種備註可能相對於某個元素和元件之類的吧」:備註要能指到畫面裡的元素或元件,不只整個畫面。接手 BL-815(本項,排 0.1.0-beta.169、該做的項)"
+        },
+        {
+          "source": 2,
+          "sentence": "所以點備注點應該同時開dev mode呈現該元素的規格的意思",
+          "state": "open",
+          "reason": "「所以點備注點應該同時開dev mode呈現該元素的規格的意思」:點備註同時打開 Dev Mode、選到那個元素並看到規格。接手 BL-815(本項,排 0.1.0-beta.169、該做的項)"
+        },
+        {
+          "source": 3,
+          "sentence": "登記成待辦回報給設計系統請他仔細研究看怎樣做最符合需求也最符合ds所做的相關工具的目標",
+          "state": "open",
+          "reason": "「登記成待辦回報給設計系統請他仔細研究看怎樣做最符合需求也最符合ds所做的相關工具的目標」:先研究、比較、定案再做。接手 BL-815(本項,排 0.1.0-beta.169、該做的項)"
+        }
+      ],
+      "order": 133,
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [
@@ -38459,6 +38633,13 @@
       "at": "2026-12-22T04:56:15.552Z",
       "quote": "應該是codex做的？」回我了嗎",
       "reason": "問前一則回了沒,已重答",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-22T05:12:44.529Z",
+      "quote": "看要如何全面加速，你可以開很多台機器吧？你仔細研究怎樣分配資源最有效率，token沒有上限但要有效率使用",
+      "reason": "問資源怎麼分配,已照做:獨立的工作分到十台機器,合併與發版留一條線",
       "goal": false
     }
   ]
