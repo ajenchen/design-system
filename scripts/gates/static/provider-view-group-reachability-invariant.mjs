@@ -366,7 +366,7 @@ if (process.argv.includes('--selftest')) {
   const isEligible = (providerId, descriptor) => {
     try {
       return resolveProviderHookEligibility({
-        registry, providerId, descriptor, hasUsableVersionedTranscript, allowDeferredSelection: true,
+        registry, providerId, descriptor, hasUsableVersionedTranscript,
       }).eligible === true
     } catch { return true }  // 判不出來就當適用(fail closed 到「要求派工」這一邊)
   }

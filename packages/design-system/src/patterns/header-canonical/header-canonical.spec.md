@@ -92,19 +92,7 @@ benchmark:
 
 ---
 
-### 世界級對照(同一種兩分法)
-
-| DS | Fixed-height 實例 | Padding-based 實例 |
-|----|-------------------|-------------------|
-| Polaris | TopBar 56px | Modal padding-based |
-| Atlassian | global nav / top bar | Modal padding |
-| Carbon(IBM)| UIShell 48px | Modal |
-| Ant Design | Layout.Header | Modal(支援 subtitle prop)|
-| Apple HIG | NavigationBar(compact)| Alert padding + NavBar large title grow |
-| GitHub Primer | PageHeader | Dialog padding |
-| VS Code / Figma | Activity Bar / toolbar | — |
-
-**結論**:頁首用固定高、對話框用內距撐高,Polaris、Atlassian、Carbon、Ant Design、Apple HIG、GitHub Primer 都是這樣分;VS Code / Figma 只有固定高的工具列。
+**為什麼分兩種**:頁首是固定的一列,高度要跟側欄、工具列對齊,所以寫死高度;對話框與浮層的標題列可能多一行說明,寫死高度會把內容擠掉,所以用上下內距撐高。
 
 ---
 

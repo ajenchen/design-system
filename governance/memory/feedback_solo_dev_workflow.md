@@ -4,7 +4,7 @@
 
 ## Invariants
 
-- One chat (session) = one working branch = one pull request(AGENTS.md「# Git / release canonical」;`check_solo_workflow.sh` R1 以 session_id 執法,用功能狀態,不需要遙測 —— 見下方「Mechanical enforcement」R1).
+- One chat (session) = one working branch = one pull request(AGENTS.md「# Git / release canonical」;`check_solo_workflow.sh` R1 以 session_id 執法,用功能狀態,不需要遙測).
 - Never edit or push directly on `main`.
 - The PR is the only merge path. Required CI and resolved review threads are the `pr-checks` completion gates.
 - In this solo repository, the PR author cannot meaningfully self-approve. CODEOWNERS records ownership, but the ruleset uses zero required human approvals; protected checks, resolved conversations, protected-main merge/readback, immutable publish, exact release readback, and exact consumer readback are the authority.
@@ -16,38 +16,16 @@
 - **發版要確保下游建得起等價環境(BL-220)**(2026-12-04 user 原話:「此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋」):三層(合併前 = 本 commit 打包、發布後 = npm 上的 exact 版、每天 = npm 上最新發布版)的完成條件與執行面只住 `infra/governance/release-workflow.json`(readback 的 `npm-exact-version-fresh-consumer`、`automation.publishedConsumerWorkflow`)與待辦 BL-220,本檔不重述。
 - **產品 canary(ajenchen/workspace)每次發版自動收到升級 PR,合併由它自己決定**(2026-11-25 user 原話:「此外，設計系統 repo 要把 canary 換成 ajenchen/workspace，換過來之後，設計系統出新版時，這個 repo 也會自動收到升級 PR。」):它在 `infra/governance/release-workflow.json` 標 `upgrade: automatic`、`merge: consumer-owned`,第五步只替它派工、開 PR、讀回 PR 連結與檢查狀態 —— 不合併、不等合併,它的檢查紅也不讓發版失敗,不是完成條件(這個「只開 PR、不等合併」的區分是 AI 的工程判斷,不是 user 逐字指定的)。判定唯一實作在 `scripts/lib/release-consumer-selection.mjs` `consumerBlocksRelease`(orchestrator 只 re-export;深度稽核 dim 64/66 證據也用同一支,把它記成 `consumerOwned`,**不准為了讓稽核變綠而去合併它的 PR**)。測試:`infra/governance/test/release-workflow.test.mjs`「產品 canary」三支、`scripts/tests/test-standard-five-step-ci-evidence.mjs`。`upgrade: on-request`(只在 user 以 `RELEASE_REQUESTED_CONSUMERS=<owner>/<repo>` 明確要求時才碰)這個機制保留但目前沒有 consumer 使用 —— 它是為 work-management 加的(2026-11-05 user 原話:「以後WM的升級都不要自動做除非我有特別要求」),該 repo 已於 2026-11-25 退場(user 原話:「work-management 那個 repo不要了可以刪掉了」)。
 
-## Canonical sequence
+## 步驟與閘(正本在別處)
 
-1. Read this file and confirm the current working branch before editing.
-2. Make and verify changes on the single task branch.
-3. Commit and push that branch; create or update its single PR.
-4. If release-affecting SSOT changed, complete the exact version bump and generated projections on the same branch; no retired preflight attestation or extra approval ceremony is required.
-5. Run `npm run release:auto`; it stops at `AWAITING_USER_RELEASE_CONSENT` and prints the PR + Netlify deploy-preview URLs. Report the preview to the user and wait.
-5b. After the user says「發版」, rerun `npm run release:auto`(同意怎麼綁、之後的五步 → `skills/standard-release/SKILL.md`;產品 canary 見上方 invariant).
-6. If the user requests changes before merge, continue on the same branch and PR.
-7. If a human-only boundary (`infra/governance/release-workflow.json` `decisionAuthority.humanOnly`) pauses one action, complete that human action and rerun `release:auto`; it resumes from the first incomplete machine step.
-8. Confirm completion with `npm run release:status -- --json`; optional preview/canary/soak may continue asynchronously but cannot block standard completion.
-9. Delete the merged remote branch and clean local branch only after the orchestrator/readback says it is safe.
-
-## Mechanical enforcement (M28)
-
-`packages/design-system/ds-canonical/hooks/check_solo_workflow.sh` 是唯一 enforcement source；provider hook views 皆由它生成：
-
-- R1: a session cannot create a second working branch; both `git checkout -b` and `git switch -c` are recognized across provider branch prefixes. Enforced by `session_id` with enforcement state, not telemetry: the session→branch record lives in the enforcement state dir, so R1 blocks whether telemetry is on or off (the default is off). The cases R1 cannot record (and so cannot block) are listed in the hook header.
-- R2: any direct push to `main` is blocked. Standing authorization does not bypass protected-main architecture.
-Tag creation/push is owned by `release:auto` + the registered Release workflow, not a provider hook or retired local preflight marker. R3's transcript-keyword merge gate and the old R4 tag-attestation branch are retired because they inserted non-canonical ceremony. Remote protected checks and five-step live readback remain fail-closed.
-
-`GOVERNANCE_BYPASS_SOLO_WORKFLOW=1` remains an audit-logged break-glass mechanism for recovery only when injected into the hook host environment before the provider starts. A token inside command text is never authority and must not disable the guard. The override is not a normal path and does not bypass GitHub rulesets.
+- 改檔、開 PR、預覽、發版同意、五步、讀回、清分支 → `packages/design-system/ds-canonical/skills/standard-release/SKILL.md`;完成條件與擋下的停點 → `infra/governance/release-workflow.json`。
+- 一個 session 一條分支(R1)、禁直接推 main(R2)、救援用的 break-glass 與記不到的情況 → `packages/design-system/ds-canonical/hooks/check_solo_workflow.sh` 檔頭。
 
 ## Decision authority at merge
 
 決策分權只照 `AGENTS.md#canonical-decision-authority`(含 Human-only boundaries)與 `skills/standard-release/SKILL.md` 1.5 的發版同意(user 的閘,不是可自解的鎖);本檔不重述。
 
-**user 要做的只有四件(2026-11-28)**:產品／UI／UX SSOT 真取捨、視覺基準說「可以改」、發版同意(說「發版」)、真 human-only(登入 / MFA / OAuth、付費、帳號 / 組織權限)。清單出處是 `AGENTS.md#canonical-decision-authority`(「# 自主執行 canonical」分權表、「Visual baseline」、「Human-only boundaries」)與 `packages/design-system/ds-canonical/skills/standard-release/SKILL.md` 1.5,不是 user 逐字。被鎖時怎麼做、哪些指令不交給 user → meta-patterns M36(b)(b′) 與 `reference_auto_mode_sandbox_boundaries.md`(本檔不重述)。起因:2026-11-28 主資料夾要切到 PR 分支,協調者沒先試就把三行 git 交給 user、標成 account-holder-platform-action。user 原話(2026-11-28 09:25 台灣時間,session 17e82e93,逐字):「那就分兩次發，但為何又要我下指令？按照工作流程規範不是不應該作繭自縛嗎？root cause?我的工作不是用來幫你在終端機下指令的欸，你應該記得哪些工作才是我真的要做的吧？」
-
-## Release hard gate
-
-The standard release gate is the machine-readable five-step graph in `infra/governance/release-workflow.json`, executed by `npm run release:auto` and read by `npm run release:status -- --json`. Required PR CI, protected merge, immutable npm publish, GitHub/npm exact readback, and template exact-version protected-main readback are the only standard blockers (the product canary `ajenchen/workspace` is `merge: consumer-owned` since 2026-11-25 — its upgrade PR is opened automatically, merging is its own decision, and it never blocks). Optional assurance never rewrites this graph.
+**user 要做的只有四件(2026-11-28)**:產品／UI／UX SSOT 真取捨、視覺基準說「可以改」、發版同意(說「發版」)、真 human-only(登入 / MFA / OAuth、付費、帳號 / 組織權限)。清單出處是 `AGENTS.md#canonical-decision-authority`(「# 自主執行 canonical」分權表、「Visual baseline」、「Human-only boundaries」)與 standard-release SKILL 1.5,不是 user 逐字。被鎖時怎麼做、哪些指令不交給 user → meta-patterns M36(b)(b′) 與 `reference_auto_mode_sandbox_boundaries.md`(本檔不重述)。起因:2026-11-28 主資料夾要切到 PR 分支,協調者沒先試就把三行 git 交給 user、標成 account-holder-platform-action。user 原話(2026-11-28 09:25 台灣時間,session 17e82e93,逐字):「那就分兩次發，但為何又要我下指令？按照工作流程規範不是不應該作繭自縛嗎？root cause?我的工作不是用來幫你在終端機下指令的欸，你應該記得哪些工作才是我真的要做的吧？」
 
 ## Why the old flow was retired
 

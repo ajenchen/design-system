@@ -1,6 +1,6 @@
 ---
 name: component-quality-gate
-description: Pre-merge quality gate for new or significantly refactored design-system components. Walks through Spec / Code / Stories / Ship checklist (35 items) to ensure world-class discipline before a component enters `packages/design-system/src/components/`. Invoke when user says「元件做完了」「這元件可以收工了嗎」「元件 ready 嗎」「check 這個 element」「要 merge 進 DS 了」or before closing a component PR.
+description: Pre-merge quality gate for new or significantly refactored design-system components. Walks through Spec / Code / Stories / Ship checklist (35 items) before a component enters `packages/design-system/src/components/`. Invoke when user says「元件做完了」「這元件可以收工了嗎」「元件 ready 嗎」「check 這個 element」「要 merge 進 DS 了」or before closing a component PR.
 ---
 <!-- @implements AGENTS.md#元件完成 + Exploration 「merge 前 invoke `/component-quality-gate`(35 項 + visual + clean-code 三層)」 -->
 <!-- @implements AGENTS.md#稽核 canonical 「**Stakeholder-visible artifact**(prototype / 元件 merge / 產品 demo)**必過 code + visual 雙層 audit**(搭配 M6+M10)」 -->
@@ -52,7 +52,7 @@ Purpose: 元件進 `packages/design-system/src/components/` 前的最終 checkli
 3. import 路徑 `@/design-system/...`
 4. 分類標註(Internal vs public)正確
 5. **Visual audit 過關**(2026-04-21,stakeholder-gate 強制)
-6. **Story canonical-drift 過關**(2026-04-24,Phase 4 story auto-compile)— 若元件已 migration(有 `componentMeta` export + spec frontmatter)→ 跑 `node scripts/gates/static/compile-stories.mjs {Name} --check` 必 exit 0;migration 未做 → skip 此項(另 new-component skill 推動逐步 migration)
+6. **元件中繼資料對得上** — 跑 `node scripts/gates/static/compile-stories.mjs {Name} --check` 必 exit 0;沒有 `*Meta` 匯出或 spec 檔頭就先補(寫法見 `/new-component` Phase 3、Phase 4),不得略過
 7. **Code quality 過關**(2026-04-24,Dim 27)— 跑 `node scripts/gates/static/code-quality-audit.mjs --scope=component:{Name} --check` 必 exit 0(無 P0 clean-code violation)。P1 flag 但不 block;P0(`any` 無 escape / file-size > 800 / circular dep)必修才 ship
 
 ### Phase 4.5 — 進階稽核 6 維(強制 chain,對齊 shared governance `# 稽核 canonical` M6)
@@ -66,7 +66,7 @@ Purpose: 元件進 `packages/design-system/src/components/` 前的最終 checkli
 | **D3 元件效能** | 檢查 render / memo / bundle | chain `/performance-audit` |
 | **D4 UX 行為** | keyboard / focus / ARIA / animation / interaction canonical | chain `/ux-audit` |
 | **D5 視覺品質** | Layer A mechanical + Layer B AI judgement | Auto `npm run visual-audit -- --scope=component:{Name}` + chain `/visual-audit` |
-| D6 設計原則自檢(5 子維)| chain `principle-audit-protocol.md` 對該元件 scope scan | 合理 / 一致 / 無矛盾 / 完整 / predicate 自測;auto vs STOP 依判斷公式 |
+| D6 設計原則自檢| chain `principle-audit-protocol.md` 對該元件 scope scan | 該檔列的每一個子維;auto vs STOP 依判斷公式 |
 
 **執行步驟**:
 
@@ -75,7 +75,7 @@ Purpose: 元件進 `packages/design-system/src/components/` 前的最終 checkli
 3. Chain `/visual-audit`(D5 Layer B):讀 `snapshots/{Name}-*.png` 做 AI judgement
 4. Chain `/performance-audit --scope=component:{Name}`(D3)
 5. Chain `/ux-audit --scope=component:{Name}`(D4)
-6. **D6 真 scan**:讀 `packages/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` 對該元件 + 其 spec 跨指的 kin specs 跑該檔全部子維;先讀「常見 FP 記憶」節避免誤報
+6. **D6 真 scan**:讀 `packages/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` 對該元件 + 其 spec 跨指的 kin specs 跑該檔列的每一個子維;先讀「常見 FP 記憶」節避免誤報
 7. 彙整 6 維 findings並套用 shared governance authority classifier：**改變產品／UI／UX SSOT 且仍有真取捨 → P2H/STOP；對齊既有 canonical 或純工程／治理 remediation → P2E/AUTO**
 8. **Self-improvement capture**(強制):Phase 結束寫「新 FP / 新 pattern / user 糾正」—格式見 `design-system-audit/SKILL.md`「Phase 4 — Final report + memory + Self-improvement(強制)」;回填 home 的反向 cross-check 見 meta-patterns M7
 
@@ -91,7 +91,7 @@ Purpose: 元件進 `packages/design-system/src/components/` 前的最終 checkli
 - 列出 `<absolute-git-dir>/governance-runtime/evidence/visual/visual-audit/report.json` 摘要(contrast / geometry violation 數 = 0)
 - 若任一 phase 有合理例外(documented 在 spec),列出例外清單
 
-**Fail-closed 路由**:任一項不過都不得默默放行。純工程／治理失敗依 Engineering Decision Policy、tests 與 hard gates 自行釐清並 remediation；依既定重試仍無法收斂則回報 technical blocker，不把工程選擇轉問 user。只有改變產品／UI／UX SSOT 且仍有真實選擇或取捨才 P2H/STOP。**Phase 4.5 Layer A 有 violation 絕不放行**。
+**Fail-closed 路由**:任一項不過都不得默默放行。純工程／治理失敗依 shared governance 的 `canonical-decision-authority`、tests 與 hard gates 自行釐清並 remediation；依既定重試仍無法收斂則回報 technical blocker，不把工程選擇轉問 user。只有改變產品／UI／UX SSOT 且仍有真實選擇或取捨才 P2H/STOP。**Phase 4.5 Layer A 有 violation 絕不放行**。
 
 ## References
 

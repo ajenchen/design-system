@@ -5,7 +5,7 @@
 ## 為什麼用 Mermaid
 
 - **Text-based**:可 git diff / review / version control
-- **Storybook 支援**:`mdx` 可直接 render;純 `tsx` story 用 `<pre>` 包 mermaid source + 指引
+- **Storybook 要另裝套件才會畫成圖**:沒裝時 `mdx` 與 `tsx` 都只看得到原始碼,用 `<pre>` 包 mermaid source + 指引,圖另外匯出附上
 - **世界級工具支援**:GitHub / Notion / GitLab / Confluence 都 render
 - **Export**:可 export PNG / SVG / PDF 交付給不進 Storybook 的 stakeholder
 

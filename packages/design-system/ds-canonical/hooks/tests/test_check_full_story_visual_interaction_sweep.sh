@@ -135,6 +135,20 @@ expect_block "4. [POS] fallback summary.total=500<916 → BLOCK" "FULL-STORY-SWE
 run_hook ".claude/snapshots/visual-audit-report.json" "$(sampled_results 100)" "Edit" "1"
 expect_block "5. [POS] Edit new_string sampled 100<916 → BLOCK" "FULL-STORY-SWEEP BLOCKER"
 
+# 5b–5d. 正式環境:寫入後才跑,Edit 只收到改到的片段 → 判磁碟上寫完的整份報告
+DISK_REPORT="$TMP_DIR/visual-audit-report.json"
+run_edit_fragment() { # $1 = 磁碟上的整份報告;片段固定是一小段
+  printf '%s\n' "$1" > "$DISK_REPORT"
+  STDERR_TEXT=$(jq -n --arg fp "$DISK_REPORT" '{hook_event_name:"PostToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"x",content:"\"note\": \"改字\""}}' \
+    | bash "$HOOK" 2>&1 >/dev/null) && EXIT=0 || EXIT=$?
+}
+run_edit_fragment "$(sampled_results 916)"
+expect_pass_silent "5b. Edit 片段、整份報告 916 → silent"
+run_edit_fragment "$(sampled_results 100)"
+expect_block "5c. Edit 片段、整份報告只有 100 → BLOCK" "FULL-STORY-SWEEP BLOCKER"
+run_edit_fragment '{"storyResults": ['
+expect_integrity "5d. Edit 之後整份報告真的壞掉 → integrity failure" "report is malformed or invalid"
+
 # ── NEGATIVE cases(should NOT block)──────────────────────────────
 
 # 6. NEGATIVE: full sweep storyResults == 916 → silent

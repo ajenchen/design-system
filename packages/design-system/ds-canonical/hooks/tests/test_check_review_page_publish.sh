@@ -115,6 +115,12 @@ run_hook mcp__claude_ai_Claude_Docs__batch "$(jq -n '{container: {kind: "project
 run_hook mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "0.1.0-beta.161 發版前檢視"}')"; expect_block "Claude Docs 寫發版前檢視" "Claude Docs"
 run_hook mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "行事曆月檢視的欄寬筆記"}')"; expect_pass "Claude Docs 寫 DS 詞「月檢視」不誤擋"
 run_hook mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "季度目標:三項成果"}')"; expect_pass "Claude Docs 一般文件"
+echo "== 決策題的「要你回」區塊(編號含 . 與 / 也要判得出來)"
+DECISION=$(printf '%s' "$ORIG" | sed 's#</dl>#</dl><p data-decision-version="this">9</p>#')
+restamp "$DECISION"; write_manifest "$ALT_DIGEST" "$NO_FIG"
+publish_content "$(cat "$WORK/alt.html")"; expect_block "決策題沒有要你回區塊(編號 9.9.9/x)" "決策題「9.9.9/x」的說明沒有「要你回」"
+publish_content "$(sed 's#<p class="hint">[^<]*</p>#<div class="ask"><p>可以就回「可以」</p></div>#' "$WORK/alt.html")"; expect_pass "決策題有要你回區塊(編號 9.9.9/x)"
+write_manifest "$DIGEST" "$NO_FIG"
 echo "== 傳檔(BL-725)與舊網址"
 printf '%s' "$NOTED" > "$WORK/noted.html"
 printf '<!DOCTYPE html><title>季度營收</title><p>三項成果</p>' > "$WORK/report.html"

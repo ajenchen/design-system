@@ -276,7 +276,7 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 1. **{prop value collision}** → 建議改名 {X → Y}
 
 ## Self-improvement capture(每次 audit 結束寫)
-- 新發現的 FP pattern:{描述},回填到 audit-prompts.md
+- 新發現的 FP pattern:{描述},回填位置照下方「常見 false positive 記憶」開頭
 - 新確立的 meta-pattern:{描述},回填到 `packages/design-system/ds-canonical/rules/meta-patterns.md`
 - 修完的矛盾:{list},回填到 `governance/planning/` audit doc(DS repo 專用;使用端回填到產品 repo 自己的稽核紀錄;`design-system-audit/SKILL.md`「Phase 4 — Final report + memory + Self-improvement(強制)」;原 memory `project_audit_progress` 已刪)
 ```
@@ -285,16 +285,7 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 
 ## 常見 false positive 記憶(活文件,每次 audit 回填)
 
-**sub-agent 跑 D6 前必讀此節,避免重複過去 FP**。
-
-### 2026-04-21 Session 已收錄 FP
-
-- **SSOT reciprocal 以 `##` heading 為唯一格式** → FALSE。inline prose pointer「詳見 `X.spec.md`「Y」」也是合法 reciprocal。flag 前要完整 grep target spec 找 anchor 再判。
-- **「缺 dark mode section」** → FALSE,若 spec 用 semantic token(`--primary` / `--foreground` 等)= 自動豁免;若有 pointer 到 color.spec.md = 豁免。
-- **「缺 empty state」** → FALSE,若 spec 寫「empty 由 consumer 用 <Empty>」= 豁免。
-- **「anatomy 缺 Inspector」** → 2026-04-21 revert applicable-where-meaningful → 改回 strict-by-default。但確實 props < 2 的(Separator / Skeleton / CircularProgress)有 hard rationale 豁免。
-- **「ARIA / tabIndex 不對」** → FALSE,若 wrap Radix primitive(Radix 處理)= 豁免。grep import 確認。
-- **「7-dim 覆蓋不足」** → 多數是 scope default 豁免(Field family pointer / Internal / wrapper),flag 前驗 scope default。
+**sub-agent 跑 D6 前必讀此節與 `audit-prompts.md`「常見 false positive(記憶)」,避免重複過去 FP**。一般維度的誤判(深色模式、空狀態、反向指標、ARIA、對標維度、Inspector)只記在那一份;這裡只收 D6 專屬的(現有的在上方 D6e 的「常見 FP 記憶」)。
 
 ### Meta-lesson(AI 自我提醒)
 
@@ -352,8 +343,8 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 
 | Skill | Phase | Scope |
 |-------|-------|-------|
-| `/design-system-audit` --deep | Phase 3.5d | D6 全 5 子維,全 DS scope(真 scan 而非 triage) |
-| `/design-system-audit` --changed | Phase 3.5d | D6b(一致性)+ D6c(無矛盾)scope to changed files |
+| `/design-system-audit` --deep | Phase 3.5 | D6 全 5 子維,全 DS scope(真 scan 而非 triage) |
+| `/design-system-audit` 高效模式(scope=changed) | — | 不跑 D6(Phase 3.5 只跑 3.5a) |
 | `/component-quality-gate` | Phase 4.5(6 維內) | D6 scoped to 該元件 + 跨 spec pointer 涵及的 kin |
 | `/prototype` | Phase 3.5 | D6 scoped to exploration code 是否牴觸 DS 原則 |
 | `/product-ui-audit` | Dim 7 | D6 scoped to consumer code(檢查是否誤用 DS canonical) |
@@ -374,7 +365,7 @@ skill 不再重複 scan 方法 / 判斷表。
 
 每次 audit 結束,main agent 自動回填 4 類學習(對齊 `design-system-audit/SKILL.md`「Phase 4 — Final report + memory + Self-improvement(強制)」):
 
-1. 新 FP → 加到上方「常見 FP 記憶」
+1. 新 FP → D6 專屬的加到上方「常見 false positive 記憶」,一般維度的加到 `audit-prompts.md`「常見 false positive(記憶)」
 2. 新 meta-pattern → 提議加到 `packages/design-system/ds-canonical/rules/meta-patterns.md`
 3. 新 canonical SSOT 擴張 → 提議加到對應 pattern spec
 4. User 糾正 → `governance/memory/feedback_*.md`(DS repo 專用;使用端寫進產品 repo 自己的規則檔)

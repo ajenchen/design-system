@@ -6,12 +6,12 @@
 
 | 維度 | Skill | Audit scope |
 |------|-------|-------------|
-| **D1 設計語言一致** | `/product-ui-audit` | 7 dim(token 紀律 / layout primitive / 元件使用 / mindset / 幾何 / a11y / D6 原則自檢) |
+| **D1 設計語言一致** | `/product-ui-audit` | 該技能列的每一個 Dim |
 | **D2 程式語言一致** | `npm run typecheck:stories`(比稿是 story 檔)+ `npm run build:lib` + lint(根目錄 `tsc --noEmit` 一個檔都不檢查,不算) | exploration 目錄 |
 | **D3 元件效能** | `/performance-audit` | render / memo / bundle(per candidate) |
 | **D4 UX 行為** | `/ux-audit` | keyboard / focus / ARIA / animation |
 | **D5 視覺品質** | `/visual-audit` | Layer A mechanical + Layer B AI judgement |
-| **D6 設計原則自檢(5 子維)** | chain `principle-audit-protocol.md` | 合理 / 一致 / 無矛盾 / 完整 / predicate 自測 |
+| **D6 設計原則自檢** | chain `principle-audit-protocol.md` | 該檔列的每一個子維 |
 
 ## 執行順序
 
@@ -21,7 +21,7 @@
 3. Chain `/performance-audit`(D3)scope 到 exploration
 4. Chain `/ux-audit`(D4)scope 到 exploration
 5. Chain `/visual-audit`(D5 Layer B AI judgement)讀 `snapshots/*.png`
-6. **D6 真 scan**:chain `packages/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` 對 exploration code 跑該檔全部子維;依判斷公式 auto / STOP
+6. **D6 真 scan**:chain `packages/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` 對 exploration code 跑它列的每一個子維;依判斷公式 auto / STOP
 7. **Self-improvement capture**(強制 step,見 meta-patterns M7「audit skill 必加 Self-improvement capture」)
 
 ## Gate 規則(嚴格)

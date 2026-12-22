@@ -59,7 +59,7 @@ const COVERAGE = {
   7: { tier: 'PURE-JUDGMENT', mechanism: 'Spec 邊界案例 AI judgment;dispatch 必 DS-wide 全 spec.md 每 spec 過 7-dim 覆蓋' },
   8: { tier: 'PURE-JUDGMENT', mechanism: '7-維對標 AI judgment;dispatch 必 DS-wide 全 spec.md;每 spec 7-dim per row' },
   // Group C — Code conformance
-  9: { tier: 'PURE-JUDGMENT', mechanism: 'shadcn passthrough 完整度 — dispatch agent DS-wide 全掃 components/*.tsx 驗 forwardRef/displayName/asChild/...props/data-state 齊;無 write-time hook(2026-05-31 infra-audit 修:原誤標 HOOK-ENFORCED 且 cite 無關的 check_codex_collab_5step.sh(codex hook+soft-warn),實際是 audit-time grep)' },
+  9: { tier: 'PURE-JUDGMENT', mechanism: 'shadcn passthrough 完整度 — dispatch agent DS-wide 全掃 components/*.tsx 驗 forwardRef/displayName/asChild/...props/data-state 齊;無 write-time hook(2026-05-31 infra-audit 修:原誤標 HOOK-ENFORCED 且 cite 一支無關的 hook,實際是 audit-time grep)' },
   10: { tier: 'PURE-JUDGMENT', mechanism: 'a11y aria-label DS-wide AI judgment + scripts/gates/browser/audit-a11y.mjs(axe-core deterministic);dispatch 必 全 components grep aria-label coverage' },
   // Group D — Story layer
   11: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(11) + '，元件三層、內部參考與分類一致性。' },
@@ -136,13 +136,13 @@ const COVERAGE = {
   69: { tier: 'HOOK-ENFORCED', mechanism: 'check_consumer_app_invariants.sh r1_no_ds_catalog PostToolUse BLOCKER(原 check_consumer_no_ds_catalog.sh,2026-06-11 prune merge)' },
   70: { tier: 'HOOK-ENFORCED', mechanism: 'check_consumer_app_invariants.sh r2_story_baseline PostToolUse BLOCKER + ds-story-manifest.json(原 check_consumer_story_baseline.sh)' },
   71: { tier: 'HOOK-ENFORCED', mechanism: 'check_consumer_app_invariants.sh r3_ds_primitive_misuse BLOCKER(原 check_consumer_ds_primitive_misuse.sh)' },
-  72: { tier: 'PURE-JUDGMENT', mechanism: 'DS API surface tightening per-component review(tightening-roadmap.md)— dispatch 必 DS-wide enumerate ALL component API surface' },
+  72: { tier: 'PURE-JUDGMENT', mechanism: 'DS API surface tightening per-component review— dispatch 必 DS-wide enumerate ALL component API surface' },
   73: { tier: 'HOOK-ENFORCED', mechanism: 'check_full_story_visual_interaction_sweep.sh(length === manifest.totalStories,sample = reject)' },
   74: { tier: 'HOOK-ENFORCED', mechanism: 'check_overlay_open_focus_escape_probe.sh BLOCKER' },
   75: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(75) + ';npm run test:setup-governance(scripts/tests/test-setup-governance.mjs)驗 setup:all 依 committed exact lock 安裝、驗簽、高風險 audit 後才跑已安裝的 hooks-off checker,缺 lock / 多一份 shrinkwrap / 設定注入一律在安裝前擋;版本漂移由 checker 的 GOV-VERSION / GOV-PACKAGE-LOCK / GOV-SUPPLY / GOV-DEPS 擋。這一面只在夜間 governance-harnesses.yml 跑,PR 必過跑不到。2026-11-21 前另有 check_plugin_fork_health.sh 的 r2(legacy Claude plugin marketplace 版本差異提示,自述 non-authoritative),已 retired:只在 Claude + plugin + fork 才會跑,而 plugin 在非 ds-author target 一律不跑' },
   76: { tier: 'HOOK-ENFORCED', mechanism: 'check_escape_marker_abuse.sh(≥3 distinct OR ≥5 total = 超過額度 [consumer]:2026-11-27 起超過時理由 ≥10 字且不重複才放行,否則 BLOCK + per-line justification gate 空理由 BLOCK [consumer+DS] + -allow / -ok / -skip 三種字尾,2026-05-31 / 2026-11-27)' },
   77: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(77) },
-  78: { tier: 'HOOK-ENFORCED', mechanism: 'check_codex_brief_invariants.sh 4th invariant(禁列檔)' },
+  78: { tier: 'HOOK-ENFORCED', mechanism: 'check_audit_post_report_validator.sh(目前沒有可驗證的審查路線:宣稱做過審查一律擋;沒要求就明記,做不到標 REVIEW-BLOCKED)' },
   79: { tier: 'HOOK-ENFORCED', mechanism: 'check_tailwind_wildcard_in_docs.sh P0 BLOCKER' },
   80: { tier: 'HOOK-ENFORCED', mechanism: 'check_storybook_addon_packaging.sh r1_addon_subdir_ship P0 BLOCKER(原 check_addon_subdir_ship.sh,2026-06-11 prune merge)' },
   81: { tier: 'HOOK-ENFORCED', mechanism: 'check_storybook_addon_packaging.sh r2_preset_cjs P0 BLOCKER(原 check_storybook_addon_preset_cjs.sh)' },
@@ -180,6 +180,7 @@ const HOOK_RULE_ENFORCEMENT = {
   53: { enforcement: 'block', rule: 'check_spec_class_drift.sh:命中且 spec 檔頭沒有 @spec-class-drift-allow → exit 2;沒有只提醒的路徑(2026-11-21 WP-15b 升級,outputMode governance-context-or-block)' },
   57: { enforcement: 'block', rule: 'check_ds_anchor_preflight.sh M29 anchor:同 turn 未讀 DS canonical baseline → exit 2' },
   61: { enforcement: 'block-and-warn', rule: 'check_item_list_gap.sh(blocking):FileItem 清單外層這次寫入新增的 gap / 外框違規 → exit 2;check_datatable_invariants.sh r2(M23c,governance-context)只提醒' },
+  78: { enforcement: 'block', rule: 'check_audit_post_report_validator.sh Validator R / L:宣稱做過獨立審查、有拍板題或 deep final report 卻沒寫審查狀態、文字豁免沒綁這一輪的 run → CRITICAL_FAIL → exit 2' },
 }
 const ENFORCEMENT_VALUES = ['block', 'warn', 'block-and-warn']
 // registrations outputMode → 這支 hook 在 adapter 契約下「能做到的」(interpretProviderHookChildResult:

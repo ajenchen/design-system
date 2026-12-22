@@ -29,7 +29,6 @@ Claude 每個 prompt（包含 `Hi`）都在送出前顯示 `TRANSCRIPT_SIZE_OR_T
 | File | 用途 |
 |------|------|
 | `_log-fire.sh` | 各 hook source 的 fire-logging helper |
-| `lib/provider-marker-regex.mjs` | 驗證 provider registry marker array 並輸出 escaped ERE |
 | `lib/audit-report-validator.mjs` | audit report matrix / prompt / 決策證據的固定資料運算 |
 | `lib/tsx-governance-analysis.mjs` | 從 consumer project 解析 pinned TypeScript，執行三個 TSX AST governance analyzer |
 | `lib/benchmark-citation.mjs` | M22 世界級對照來源判定的唯一實作(關鍵字 / 網域 / 逐家比對 / 段落切法 / tsx 只看註解與 note= / md 跳過程式碼框);`check_benchmark_citation.sh` 與 `scripts/gates/static/benchmark-citation-invariant.mjs` 共用 |
@@ -100,31 +99,9 @@ Runtime telemetry 必須由 trusted adapter 明示設定 `GOVERNANCE_TELEMETRY_O
 - `exit 2` + stderr — **blocking**,AI 看到 stderr 訊息後必須處理
 - `stdout` with `{"governanceContext":{"hookEventName":"...","message":"..."}}` — provider-neutral non-blocking context;adapter 轉成各 provider 的 native transport
 
-## 已修(2026-04-28):Stop hook → UserPromptSubmit inject 鏈路
-
-**症狀**:Stop hooks(`stop_self_audit` / 當時的 `stop_meta_self_audit`,現為 `stop_passive_logging` R5)silent-log 但不 inject,M14 / M20 的「auto-inject corrective prompt」 不生效 → AI reactive 模式持續。
-
-**修法**:加 `inject_pending_self_audit.sh` 註冊在 UserPromptSubmit hook(該 event 確認支援 `hookSpecificOutput.additionalContext`)。鏈路:
-
-```
-turn 結束 Stop event → stop_self_audit / stop_passive_logging R5 silent log to $GOVERNANCE_STATE_DIR/
-                                              ↓
-user 下一個 prompt → UserPromptSubmit fires → inject_pending_self_audit.sh
-                                              ↓
-                                        讀 log (since last-inject-ts)
-                                        dedup + 24h filter + 3KB cap
-                                              ↓
-                                        inject 給 AI next-turn context
-```
-
-**Self-test**:`bash packages/design-system/ds-canonical/hooks/tests/test_inject_pending_self_audit.sh`。
-
 ## Retired
 
 `retired/` 目錄存舊 hook(不再註冊),保留 reference 不刪除。當前已 retire 的 hook 不在本 inventory 列出 — 以 canonical `registrations.json` 為 SSOT。
-
-最近 retire(2026-04-28):
-- `check_button_icon_literal.sh` — 違反 Rule-of-3(DS-wide 0 hits,只我 1 次失誤建)
 
 ## 建立前必 Read
 

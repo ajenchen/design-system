@@ -1,13 +1,13 @@
 ---
 name: bug-fix-rhythm
-description: Batch-end-verify rhythm + parallel tool batch + user-listed N-rule MUST-ALL + claim runtime verify. Invoke when entering multi-fix session 或 user 列 numbered rules. Replaces M32(c)(d)(h1)(h2) sub-invariants(2026-05-12 split per Knowledge-Prune Checkpoint 2)。
+description: Batch-end-verify rhythm + parallel tool batch + user-listed N-rule MUST-ALL + claim runtime verify. Invoke when entering multi-fix session 或 user 列 numbered rules. 不適用單一小修。
 ---
 <!-- @implements AGENTS.md#稽核 canonical 「**Surgical scope**(batch fix + 最後一次 pixel-quantified verify,不開 audit report)」 -->
 <!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M13 「**Corollary**:user 指定「所有 X 都要 Y」,同 session 全部做完 + 建 hook 防線」 -->
 
 # /bug-fix-rhythm — 多 fix session 的 rhythm canonical
 
-**目的**:當 session 有 ≥ 2 fixes(常見 visual bug session / user 列 N 條 numbered 規則),走 batch-end-verify rhythm,而非 per-fix verify cycle waste。**M32 split 後 (c)(d)(h1)(h2) 的 home**。
+**目的**:當 session 有 ≥ 2 fixes(常見 visual bug session / user 列 N 條 numbered 規則),走 batch-end-verify rhythm,而非 per-fix verify cycle waste。
 
 **對齊**:
 - AGENTS.md mindset #6「大原則吸收瑣碎」+ `packages/design-system/ds-canonical/rules/meta-patterns.md` M14「對話結論 AUTO integrate」(M14 列裡的計數檔與開場檢查是 DS repo 專用;使用端照產品共同指示「Fix the invariant」那一條把結論落到 owner)
@@ -41,7 +41,7 @@ description: Batch-end-verify rhythm + parallel tool batch + user-listed N-rule 
 
 ## Workflow(4 phases)
 
-### Phase 0 — Intake & MUST-ALL checklist 化(原 M32(h1))
+### Phase 0 — Intake & MUST-ALL checklist 化
 
 讀 user message:
 
@@ -60,13 +60,12 @@ description: Batch-end-verify rhythm + parallel tool batch + user-listed N-rule 
 - 漏 N 條中第 K 條當「做完」report
 - 改寫 user wording 為自己 paraphrase(verbatim 保留)
 
-**Sweep-first, edit-second(2026-07-07 治理進化軌道 2 codify)**:任一 fix 屬「跨切面決策」
+**Sweep-first, edit-second**:任一 fix 屬「跨切面決策」
 (改名 / 詞彙統一 / 規則性改動,可寫成 grep 謂詞者)→ **先跑謂詞產出「sweep manifest」**
 (grep 指令 + 全庫命中清單,artifact 化),照清單做完、驗證清單歸零,才算該 fix 完成。
-**禁**「先改直覺想到的檔、稽核抓漏再補」(anchor:2026-07-07 meta 詞彙統一三波 11→16→9 檔,
-規則在散文裡 → 三輪才收斂;寫成謂詞後一個 grep 掃平)。
+**禁**「先改直覺想到的檔、稽核抓漏再補」。
 
-### Phase 1 — Parallel tool batch(原 M32(d))
+### Phase 1 — Parallel tool batch
 
 Read / Grep / Glob 多檔需求 → **single message multi-tool-call**:
 
@@ -79,7 +78,7 @@ Read / Grep / Glob 多檔需求 → **single message multi-tool-call**:
 
 對齊 provider-neutral best practice:「在依賴關係允許時並行執行」。
 
-### Phase 2 — Batch fix(原 M32(c))
+### Phase 2 — Batch fix
 
 每 fix 用 Edit(不 Write,降風險)。**禁止 per-fix tsc / audit cycle**:
 
@@ -90,7 +89,7 @@ Read / Grep / Glob 多檔需求 → **single message multi-tool-call**:
 
 例外:某 fix 確實依賴前一 fix 的 type 結果 → sequential 必要時可,但 verify cycle 仍 batch-end-only。
 
-### ⚠️ Checkpoint 1 — Substantive vs surgical 分流
+### ⚠️ Checkpoint 1 — Substantive vs surgical 分流(Phase 2 每個 fix 落地前)
 
 每 fix 落地前 inline 判斷:
 
@@ -105,15 +104,17 @@ Read / Grep / Glob 多檔需求 → **single message multi-tool-call**:
 混合 batch:surgical + P2E 一起自主完成；P2H 保持 proposal-only。**禁止**:把 P2H
 偷渡進 engineering batch，也禁止把 P2E 轉交 user 做工程選擇。
 
-### Phase 3 — Final batch-end verify(原 M32(c)(h2))
+### Phase 3 — Final batch-end verify
 
-全 fix 完成後**一次性**驗證:
+全 fix 完成後**一次性**驗證,只跑改到的,全套交 CI:
 
 ```bash
 npm run build:lib                             # type(tsc -b 在本 repo 不檢查 DS 原始碼)
-npm run hooks:test                            # invariant
-node scripts/gates/browser/visual-audit.mjs --scope=changed # pixel-quantified per M32 主句(或 --scope=component:<X>)
+npm run hooks:test -- test_x.sh               # 只跑改到的那幾支 hook 測試
 ```
+
+- 要瀏覽器的(像素、幾何)交 CI 跑,讀它在同一個 commit 的結果;沒有 CI 可交時才在本機跑 `node scripts/gates/browser/visual-audit.mjs --scope=changed`。
+- 上面是 DS repo 的指令;使用端跑範本 CI 的那五項(見「When to invoke」)。
 
 **MUST-ALL re-check**(per Phase 0 checklist):
 
@@ -125,7 +126,7 @@ node scripts/gates/browser/visual-audit.mjs --scope=changed # pixel-quantified p
 - [x] 規則 N: ✓ verified via ...
 ```
 
-**禁止**(原 M32(h2) claim runtime verify):
+**禁止**:
 - 寫「不會有問題」「無 side-effect」「verified」「都實作完了」**沒**對應 verify trace
 - code-reading 推論當「verified」
 - ranked-priority 漏 N 條中第 K 條當「做完」
@@ -137,8 +138,6 @@ node scripts/gates/browser/visual-audit.mjs --scope=changed # pixel-quantified p
 ---
 
 ## ⚠️ Checkpoints(禁止跳)
-
-### Checkpoint 1 — Phase 2 surgical vs substantive(見上)
 
 ### Checkpoint 2 — Phase 3 verify trace 缺漏
 若 MUST-ALL N 條有 K 條無 verify trace → STOP report,先補 verify 再報 user。
@@ -153,14 +152,14 @@ node scripts/gates/browser/visual-audit.mjs --scope=changed # pixel-quantified p
 | Tool | Scope | 跟本 skill 關係 |
 |---|---|---|
 | `/scan-similar-bugs` | fix 後 DS-wide root-pattern scan | 本 skill batch-end-verify 後**才** chain `/scan-similar-bugs` |
-| `/visual-audit` | 單次視覺對齊 | Phase 3 sub-step,本 skill 包它 |
+| `/visual-audit` | 單次視覺對齊 | Phase 3 的像素驗證 |
 | `/component-quality-gate` | stakeholder gate | 不重疊(stakeholder vs daily bug fix) |
 | `stop_self_audit.sh`(hook) | claim-verify gap 攔 | 本 skill Phase 3 是 active side;hook 是 passive trip-wire |
-| `post_edit_contract_dispatcher.sh`(hook,lib `_pixel_quantified_audit.sh`) | M32 主句:audit script(`scripts/visual-audit*.mjs`,canonical = `visual-audit.mjs`)必 pixel,寫入當下擋 | 本 skill Phase 3 跑該 audit |
+| `post_edit_contract_dispatcher.sh`(hook,lib `_pixel_quantified_audit.sh`) | M32 主句:audit script(`scripts/visual-audit*.mjs`,canonical = `visual-audit.mjs`)必 pixel,寫入當下擋 | Phase 3 讀該 audit 的結果 |
 
-**3 層 防線**:
+**防線**:
 - **本 skill**(active workflow):MUST-ALL checklist + batch-end-verify rhythm
-- **stop_self_audit.sh**(passive hook,claim-verify gap,BLOCKER)+ **check_codex_collab_5step.sh**(passive hook,codex-collab commit 缺 cite+verify+verdict marker;本支被呼叫時會擋(exit 2),但目前 adapter 不會派本支,session 裡實際不生效 —— 見該檔頭「派送現況」)
+- **stop_self_audit.sh**(passive hook,claim-verify gap,BLOCKER)
 - **M20 / M32 主句(pixel-quantified)**(meta-rule):上游 invariant
 
 ---
@@ -183,12 +182,6 @@ node scripts/gates/browser/visual-audit.mjs --scope=changed # pixel-quantified p
 - (c) Phase 3 verify trace 有沒有「runtime verify needed」的條目漏標?
 - (d) 新發現 numbered-rule pattern → 加進 Phase 0 抽取 heuristic
 
-回填本 SKILL.md 或 references/。
+回填本 SKILL.md。
 
----
-
-## 歷史 absorbed failures(M32 split 來源)
-
-2026-05-12 4 prior failures absorbed by M32 → split 後本 skill 承接 (c)(d)(h1)(h2);4 筆原文 → `design-system-audit/references/historical-bugs.md`「M32 — Audit script 必 pixel-quantified verify」。
-
-具體 M32 主句(pixel-quantified)rule 仍在 meta-patterns.md,本 skill 是其 workflow side。
+經過 → `design-system-audit/references/historical-bugs.md`「M32 — Audit script 必 pixel-quantified verify」。

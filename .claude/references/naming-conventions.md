@@ -12,8 +12,8 @@
 |------|------|------|
 | 元件資料夾 | PascalCase | `Button/`、`DatePicker/`、`NumberInput/` |
 | 元件檔案 | kebab-case | `button.tsx`、`date-picker.tsx`、`number-input.tsx` |
-| Pattern 資料夾 | kebab-case | `item-anatomy/`、`action-bar/`、`horizontal-overflow/` |
-| Pattern spec 檔 | kebab-case(與資料夾同名) | `item-anatomy.spec.md`、`action-bar.spec.md` |
+| Pattern 資料夾 | kebab-case | `element-anatomy/`、`action-bar/`、`horizontal-overflow/` |
+| Pattern spec 檔 | kebab-case(與資料夾同名) | `element-anatomy.spec.md`、`action-bar.spec.md` |
 | Pattern 內多檔 flat 並列 | folder 為 topic 領域,含 overview + 具體 topic 各自檔案 | `element-anatomy/` folder 內 flat 放 `element-anatomy.spec.md`(taxonomy overview)+ `item-anatomy.spec.md / .tsx / .stories.tsx`(F1/F2 具體) |
 | Demo / non-export helper 檔 | `_` prefix + kebab-case;不進 index.ts barrel / 不 export 給 consumer,只供同資料夾 stories / anatomy 消費(2026-06-12 codify)| `AppShell/_demo-helpers.tsx` |
 | Hooks 資料夾 | lowercase | `hooks/` |

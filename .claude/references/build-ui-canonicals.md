@@ -60,7 +60,7 @@
 | **垂直居中 icon + title + description(+ action)** | `components/Empty/` — `<Empty>` 元件 | **「告訴使用者狀態」的 surface**:空資料 / 拖放邀請(FileUpload)/ 錯誤 / 首次引導 / 無權限 / 載入佔位(非 Skeleton)|
 | 橫向操作按鈕列（gap-2 分組）| `patterns/action-bar/` | Toolbar、page header actions、form footer buttons |
 | 水平溢出處理(捲動/收合,**隱藏捲軸+ fade-mask** UX)| `patterns/horizontal-overflow/` | Tabs / ChipGroup / 未來 Steps 的溢出(刻意隱藏 scrollbar) |
-| **跨 OS 一致 overlay 捲軸(顯示捲軸但不吃寬度)** | `components/ScrollArea/` | 寬內容水平捲動(DataTable 中央捲動區例外,走原生捲軸,見下方第 1 條)/ Sheet / Dialog body / Sidebar 長 nav 等需要使用者知道有捲軸又要跨 OS 視覺一致 |
+| **跨 OS 一致 overlay 捲軸(顯示捲軸但不吃寬度)** | `components/ScrollArea/` | 寬內容水平捲動(DataTable 例外,見下方「overflow 使用三規則」第 1 條)/ Sheet / Dialog body / Sidebar 長 nav 等需要使用者知道有捲軸又要跨 OS 視覺一致 |
 | **固定長寬比容器(防 CLS 坍塌,多張圖統一 ratio)** | `components/AspectRatio/` | Coachmark media / Carousel item image / Card thumbnail / Chart container(override default 16:9) |
 | Field wrapper（border + padding + startIcon + endAction 結構) | `components/Field/field-wrapper.tsx` + `field-controls.spec.md` | 所有單行可編輯欄位元件 |
 
@@ -81,7 +81,6 @@
 
 ## overflow 使用三規則(避免跨 OS 跑版)
 
-1. Design-system 元件 `.tsx` 內**禁止** raw `overflow-auto / overflow-scroll / overflow-{x,y}-{auto,scroll}`(hook `lib/_token_hygiene.sh` Check 5 守衛)。唯一規格明文例外:DataTable 走一個原生捲動盒(`components/ScrollArea/scroll-area.spec.md`「何時用」、`data-table.spec.md`「三、三區域架構」),該行標 `@native-overflow-ok:<理由>`
+1. Design-system 元件 `.tsx` 內**禁止** raw `overflow-auto / overflow-scroll / overflow-{x,y}-{auto,scroll}`(hook `lib/_token_hygiene.sh` Check 5 守衛)。唯一規格明文例外:DataTable 自己的捲動盒走瀏覽器原生捲動(結構只看 `data-table.spec.md`「捲軸(pinned header / column + scroll canonical)」),該行標 `@native-overflow-ok:<理由>`
 2. 需捲軸且跨 OS 一致 → 用 `ScrollArea`
 3. 刻意隱藏捲軸 + fade-mask → 用 `horizontal-overflow` pattern
-4. ~~例外:`overlay-surface` spec 明文允許 Dialog body `flex-1 overflow-y-auto`~~ —— **2026-09-11 撤回:這條例外從來不存在**。被引的 `overlay-surface.spec.md`「規則」段原文寫的是**禁止**(逐字:「Dialog / Sheet 的 body 會 viewport-fill + 長內容需捲動時,**必須用 `<ScrollArea>` wrap**,禁止自寫 overflow-y-auto / overflow-auto」),實作也確實是 ScrollArea(`dialog.tsx` 的 DialogBody)。

@@ -11,7 +11,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九、Row Actions 「函式換身分時每列的操作格各重跑一次、列的其他格不動(2026-12-17)」
  * DataTable 列 / 表頭元素快取的依賴完整性閘(2026-09-08;Codex R7 校正後 v2)。
  *
- * 列元素快取(`data-table.tsx` 的 `rowElCacheRef` + `rowRenderEpoch`)與表頭快取(`headerElCacheRef` + `headerRenderEpoch`)
+ * 列元素快取(`data-table.tsx` 的 `rowElCacheRef` + `rowRenderEpoch`)與表頭快取(`headerElCacheRef` + `headerCellsEpoch`)
  * 靠手列的 `epochDeps` / `headerEpochDeps` 判斷「舊元素可以直接重用」。手列會漏:I2 抓到 `resolvedWidths`(自動分配欄寬)
  * 沒列 → 欄寬變了舊列不重算,顯示↔編輯寬差 0.59px。本閘用 TypeScript 語法樹把 `renderRowFresh` / `renderHeaderRowFresh`
  * (含它們呼叫的、宣告在祖先作用域裡的 helper)讀到的每一個外層變數列出來,每一個都必須 (a) 在 deps 裡,或 (b) 在白名單
@@ -227,6 +227,11 @@ const ALLOW_HEADER = {
   isLastInRegion: 'render-time helper,本閘已展開其自由變數',
   centerBodyWidthRef: 'useRef;只在事件當下讀 .current(auto-fit 的上限;量測時與 centerBodyWidth state 一起寫),不是 render 輸入(2026-12-14 B-5:改讀 state 會被表頭快取關成舊寬)',
   liveColumnResizeRef: 'useRef;只在事件當下讀寫',
+  pointerResizingRef: 'useRef;只在事件當下讀寫(指標拖欄寬進行中,2026-12-22)',
+  holdingSizingRef: 'useRef;只在事件當下讀寫(這一次拖曳是否已經把列凍在舊寬,2026-12-22)',
+  setHeldColumnSizing: 'React.useState 的 setter,身分恆定;只在事件當下呼叫(2026-12-22)',
+  headerCellCacheRef: 'useRef;逐格快取本體,不是 render 輸入 —— 每一格的鍵 = 欄陣列 + headerCellsEpoch(= 本閘驗的 headerEpochDeps)+ 位置 + 自己的寬(2026-12-22)',
+  headerCellsEpoch: 'headerEpochDeps 每一項相同就回同一個號碼,是 deps 的摘要、不是另一個輸入(2026-12-22)',
   prevColumnSizingRef: 'useRef;只在事件當下讀寫',
   tableRef: 'useRef;只在事件當下讀 .current',
   headerIdBase: 'React.useId() 回傳值,元件生命週期內恆定(欄頭 id / 欄寬把手 aria-controls 的前綴)',

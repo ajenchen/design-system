@@ -73,16 +73,19 @@ canonical 手動分類。未掛載的 registered repo 是 unobserved，不可寫
 
 「該用 primitive 卻整段手刻」只在本維判讀(2026-12-20 BL-760:`check_ds_anchor_preflight.sh` 原本數 className 的「第一期 WARN 純手刻嫌疑」判不出有沒有現成 primitive,已拿掉):逐段對下表,寫出「對應哪個 primitive、為什麼沒用」;真的沒有 primitive 可用 → 記成 pattern 缺口,不算違規。
 
-| 視覺 pattern | 應消費 | 違規 signal |
-|------|---------|---------|
-| icon+title+desc 垂直居中 | `<Empty>` | 自己寫 flex flex-col items-center 3-layer text |
-| row prefix+content+suffix | `item-anatomy`(`patterns/element-anatomy/`) | 自己寫 flex items-center gap-2 3-slot |
-| overlay Header/Body/Footer | `overlay-surface` | 自己寫 border-b/border-t padding loose/tight |
-| 橫向按鈕列 | `action-bar` pattern | 自己 flex gap-2 按鈕組 |
-| 水平溢出 + fade mask | `horizontal-overflow` | 自己 overflow-x-auto + mask |
-| 跨 OS 一致捲軸 | `ScrollArea` | native `overflow-(auto\|scroll)` |
-| 圖像 / media 容器 | `AspectRatio` | 硬寫 `aspect-video` / `aspect-square` class |
-| Field wrapper | `Field` + `fieldWrapperStyles` | 自己 border + padding + startIcon + endAction |
+下表只列手刻長什麼樣;每一種該換成哪個 primitive,看標題指的那份清單。
+
+| 視覺 pattern | 手刻的樣子 |
+|------|---------|
+| icon+title+desc 垂直居中 | 自己寫 flex flex-col items-center 3-layer text |
+| row prefix+content+suffix | 自己寫 flex items-center gap-2 3-slot |
+| overlay Header/Body/Footer | 自己寫 border-b/border-t padding loose/tight |
+| 固定高度的標題列(chrome header) | 自己寫 flex h-12 items-center border-b |
+| 橫向按鈕列 | 自己 flex gap-2 按鈕組 |
+| 水平溢出 + fade mask | 自己 overflow-x-auto + mask |
+| 跨 OS 一致捲軸 | native `overflow-(auto\|scroll)` |
+| 圖像 / media 容器 | 硬寫 `aspect-video` / `aspect-square` class |
+| Field wrapper | 自己 border + padding + startIcon + endAction |
 
 ### Dim 3 — 元件使用正確性
 
@@ -126,13 +129,13 @@ canonical 手動分類。未掛載的 registered repo 是 unobserved，不可寫
 
 ### Dim 7 — D6 設計原則自檢(consumer 是否牴觸 DS canonical)
 
-chain `packages/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` 做 5 子維 scoped 對 consumer code:
+chain `packages/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` 逐個子維對 consumer code 做:
 
 - **D6a 合理性**:consumer 自己的設計判斷是否有 rationale(為什麼這樣用 DS 元件)
 - **D6b 一致性**:跨 feature 同概念處理一致(同 team 兩頁面 dismiss 不應用不同方式)
 - **D6c 無矛盾**:consumer 實作是否牴觸 DS spec 聲明(例:用 Button 作 dismiss 明顯違 item-anatomy SSOT)
 - **D6d 完整性**:state 覆蓋(error / loading / empty)
-- **D6e Predicate 自測**:見該檔「D6e Predicate coherence scan」
+- **D6e predicate 自測**:產品自己的規格有決策樹加範例表時,拿每個範例走一次決策樹,對不上就是 finding
 
 判斷 auto vs STOP 依 protocol 的 authority classifier。修 consumer code 一致化、工程 bug、
 a11y、performance 與治理修復 = AUTO；只有建議會改變產品／UI／UX SSOT 且存在真實取捨時
