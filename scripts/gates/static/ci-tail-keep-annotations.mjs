@@ -85,6 +85,7 @@ import { constants as osConstants, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
 import { fileURLToPath } from 'node:url'
+import { readPackageScripts, rewriteControls, scopeFromEnv } from '../../lib/ci-control-scope.mjs'
 import { hasParallelMarker } from '../../lib/ci-parallel-lines.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
@@ -177,6 +178,12 @@ export function runShell(scriptPath, { env = process.env, bash = 'bash' } = {}) 
   let script = ''
   try { script = readFileSync(scriptPath, 'utf8') } catch { /* 讀不到就由 bash 自己報錯 */ }
   const title = stepTitle({ job: env.GITHUB_JOB, action: env.GITHUB_ACTION, script })
+  // 草稿依改動那一輪:這次的改動碰不到的對照組換掉再跑(ci-control-scope.mjs;沒有清單 = 照原文)
+  const controls = scopeFromEnv(env)
+  if (controls && script) {
+    const rewritten = rewriteControls(script, controls, readPackageScripts())
+    if (rewritten !== script) writeFileSync(scriptPath, script = rewritten)
+  }
   const ring = []
   let sawError = false
   let stdoutAtLineStart = true
