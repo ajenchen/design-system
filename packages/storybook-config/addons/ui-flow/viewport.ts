@@ -158,8 +158,10 @@ function camera(
     }
     const pen = Math.min(1, 1 / scale)
     for (const one of items.lines) {
-      // Every change repaints the line. While moving, skip what nobody can see.
-      if (one.pen === pen || (endFrame && (Math.abs(one.pen / pen - 1) < 0.15 || !near(one.area, 8)))) continue
+      // Every change lays the line out again. While moving, wait for a visible
+      // difference and skip what nobody can see. Settle makes the width exact.
+      if (one.pen === pen) continue
+      if (endFrame && (Math.max(one.pen / pen, pen / one.pen) < 1.35 || !near(one.area, 8))) continue
       one.el.style.setProperty('--uf-pen', String(pen))
       one.pen = pen
     }
