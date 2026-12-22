@@ -2208,6 +2208,9 @@ function ConsumerCell({ render, context, truncate }: ConsumerCellProps) {
   return <>{out}</>
 }
 
+/** 內建文字 / 數字格外面那一層的盒子(renderCellContent);樣式同 `TruncatedText` 預設的行內方塊,只是不帶提示 */
+const CELL_TEXT_BOX = 'truncate min-w-0 inline-block max-w-full overflow-x-clip overflow-y-visible'
+
 /** DS 自動補的列 ⋯(開了列拖曳、有寫回回呼、沒傳 rowActions 時當 rowActions 用;模組層一份,身分穩定) */
 const autoRowMoveActions = (): React.ReactNode => <DataTableAutoRowMoveMenu />
 
@@ -2829,6 +2832,8 @@ function DataTableInner<TData extends RowData>(
   }, [])
   /** 單盒結構:直向代理捲軸(AG `fakeVScrollComp`,aria-hidden)。 */
   const vProxyRef = React.useRef<HTMLDivElement>(null)
+  /** 兩條代理捲軸與捲動盒:我們上次替那一邊寫的位置(讀回的實際值);使用者把那一邊捲到別處之後 = null(判法見下方 `isOwnScroll`)。 */
+  const syncedScrollRef = React.useRef<Record<'proxyX' | 'proxyY' | 'boxY', number | null>>({ proxyX: null, proxyY: null, boxY: null })
   /** 單盒結構:捲動區的 Tab 停點(Tab 順序與焦點框同 main:表頭控件 → 列勾選框 → 捲動區)。 */
   const scrollStopRef = React.useRef<HTMLDivElement>(null)
   /** 捲動區的焦點框(畫在捲動盒外):停點 :focus-visible 時由 syncScrollStopRing 標 `data-visible`。
@@ -2950,6 +2955,14 @@ function DataTableInner<TData extends RowData>(
       vScrollContentHRef.current = vContent
       const vInner = vProxyContentElRef.current
       if (vInner) vInner.style.height = `${vContent}px`
+      // 直向內容高變了:先前替代理寫的位置可能被舊高度夾住(換行欄一次捲到底:列掛上才量到真高,內容比寫的那一刻長),照捲動盒再對一次。
+      // 代理不在我們寫的那個位置 = 使用者正在拖它(事件還沒到),不動它(橫向同一件事在下面 max 那一段)
+      const proxy = vProxyRef.current
+      const synced = syncedScrollRef.current.proxyY
+      if (proxy && synced != null && Math.abs(proxy.scrollTop - synced) < 1 && Math.abs(proxy.scrollTop - body.scrollTop) >= 1) {
+        proxy.scrollTop = body.scrollTop
+        syncedScrollRef.current.proxyY = proxy.scrollTop
+      }
     }
     // 中間區的可視寬(欄寬分配的唯一輸入)= 捲動盒寬 − 左右釘選寬 − 直向代理寬(右釘選 lane 讓過它)。空表同一條式子。
     const lw = headerGroup?.querySelector<HTMLElement>('[data-datatable-header-panel="left"]')?.offsetWidth ?? 0
@@ -4007,8 +4020,6 @@ function DataTableInner<TData extends RowData>(
     if (axis === 'x') { if (el.scrollLeft !== value) el.scrollLeft = value }
     else if (Math.abs(el.scrollTop - value) >= 1) el.scrollTop = value
   }, [])
-  /** 我們上次替那一邊寫的位置(讀回的實際值);使用者把那一邊捲到別處之後 = null。 */
-  const syncedScrollRef = React.useRef<Record<'proxyX' | 'proxyY' | 'boxY', number | null>>({ proxyX: null, proxyY: null, boxY: null })
   const isOwnScroll = React.useCallback((side: 'proxyX' | 'proxyY' | 'boxY', now: number) => {
     const synced = syncedScrollRef.current[side]
     if (synced != null && Math.abs(now - synced) < 1) return true
@@ -4790,6 +4801,9 @@ function DataTableInner<TData extends RowData>(
     return isEditingThisCell ? content
       : wrap ? <span className="break-words min-w-0">{content}</span>
       : (isKnownCompound || isConsumerCompound) ? content
+      // 內建的文字 / 數字格:字由裡面的 Input / NumberInput 自己截斷、自己出提示(TruncatedText),這一層只給同一個盒子 ——
+      // 再包一個 TruncatedText 是每格兩套提示,外層又永遠量不到溢出(裡面最寬就到它),一次換一批列時白掛一半
+      : colType ? <span className={CELL_TEXT_BOX}>{content}</span>
       : <TruncatedText>{content}</TruncatedText>
   }
 

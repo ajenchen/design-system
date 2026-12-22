@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「每次替那一邊寫位置都記住寫完讀回的值,事件到時停在那個值 = 自己寫的,不傳回去;不在那個值才帶動另一邊」
+// @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「指標進到那段字之前不量截斷、不掛提示的觸發層」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「內建的文字、數字格只有一層截斷提示」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5),開始捲的第一次重畫就把兩側補到 10」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「首次渲染與排序後停住,可視窗下方多掛的列 ≤ 6」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「拖曳中重算的列元素 0、表格元件函式每步 1 次(拖釘選欄 2 次:中段可用寬也變)、掛著的每一格每一步都和欄頭同寬」
@@ -86,15 +88,16 @@ const STATIC = process.env.DT_STATIC || join(REPO, 'storybook-static')
 const SELFTEST = process.argv.includes('--selftest')
 const KEY_SCROLL_STYLE_BUDGET = 300
 const BUDGET = SELFTEST
-  ? { attrPerRow: 0, nodesPerRow: 0, nodesBase: 0, commits: 0, gbcrFine: 0, touchedOld: 0, renderedHeader: 0, rowOpFresh: 0, commitHeader: -1, keyScrollStyle: 0, scrollLost: -1, restBuffer: 0, dragFresh: -1, dragRuns: 0, dragRunsPinned: 0 }
+  ? { attrPerRow: 0, nodesPerRow: 0, nodesBase: 0, commits: 0, gbcrFine: 0, touchedOld: 0, renderedHeader: 0, rowOpFresh: 0, commitHeader: -1, keyScrollStyle: 0, scrollLost: -1, truncReads: -1, nestedTrunc: -1, restBuffer: 0, dragFresh: -1, dragRuns: 0, dragRunsPinned: 0 }
   // 修後實測值 × 餘裕,見檔尾記錄。commits 是「固定版本的回歸預算」(Codex R6):實測 6.0–6.15/步 = 1 次虛擬捲動
   // + 5 次新列掛載副作用鏈(Radix Tooltip 觸發器 ref-state / Radix Checkbox button ref + useSize / RowDragHandle
   // portal / dnd droppable 註冊 + Popper anchor + Tag 摺疊量測 / Avatar 圖片載入),全部只碰新列,不是整表。
   // rowOpFresh(R6)= 一列的段數(左釘選 / 中間 / 右釘選):單列操作只准那一列的元素重算
   // commitHeader(R6)= 送出一格編輯時表頭重畫的元件數:修後 0,修前每次把每個欄頭都重畫一遍
   // keyScrollStyle(S1)= 鍵盤捲一列時單次樣式重算的元素數上限:修後實測最多 55(換進來的那一列),修前每次 1532 以上(整張表)
-  : { attrPerRow: 2, nodesPerRow: 400, nodesBase: 8, commits: 8, gbcrFine: 12, touchedOld: 12, renderedHeader: 4, rowOpFresh: 3, commitHeader: 0, keyScrollStyle: KEY_SCROLL_STYLE_BUDGET, scrollLost: 1, restBuffer: 6, dragFresh: 0, dragRuns: 1.25, dragRunsPinned: 2.25 }
+  : { attrPerRow: 2, nodesPerRow: 400, nodesBase: 8, commits: 8, gbcrFine: 12, touchedOld: 12, renderedHeader: 4, rowOpFresh: 3, commitHeader: 0, keyScrollStyle: KEY_SCROLL_STYLE_BUDGET, scrollLost: 1, truncReads: 0, nestedTrunc: 0, restBuffer: 6, dragFresh: 0, dragRuns: 1.25, dragRunsPinned: 2.25 }
 // scrollLost(S5)= 送進去的捲動距離與真的捲到的差(px);1 = 捲動位置的取整
+// truncReads / nestedTrunc(S6)= 沒有人滑過時讀文字格寬度的次數、包兩層截斷提示的文字格數
 // restBuffer(S4)= 停住沒捲過時可視窗下方多掛的列:元件預設 overscan 5 + 1(列高估算的捨入);dragFresh / dragRuns = 拖欄寬中重算的列元素 / 每步元件函式跑幾次(拖釘選欄多一次:中段可用寬真的變了)
 const SCROLL_BUFFER = 10 // 捲過之後每一側的緩衝(data-table.tsx AG_GRID_ROW_BUFFER)
 const STORIES = ['design-system-components-datatable-展示--roadmap-all-in-one', 'design-system-components-datatable-展示--virtual-scroll']
@@ -344,10 +347,17 @@ const columnWidthGap = (page, colId) => page.evaluate((id) => {
   return { head: w ?? -1, cells: cells.length, off: cells.filter((c) => Math.abs(c.getBoundingClientRect().width - w) > 0.5).length }
 }, colId)
 
+// ── S6 沒有人滑過的字不量截斷(2026-12-22;patterns/element-anatomy/truncated-text.spec.md「指標進到那段字才量」)──
+// 篩選、排序、捲動一次掛上一整批文字格;每格若在掛上時就量截斷(各三次)、量到截斷再掛提示的觸發層,就多一輪重畫(篩選函式呼叫 152 萬對 124 萬次)。
+// 數的是「讀了幾次文字格的 scrollWidth」,和機器快慢無關。同時數內建文字格有沒有包兩層截斷提示。
+const FILTER_BOX = '搜尋 ID / 標題'
+const textCellReads = (page) => page.evaluate(() => window.__truncReads)
+
 // ── S5 同樣的捲動輸入要捲滿(2026-12-22;data-table.spec.md「三、三區域架構」代理捲軸)──
 // 捲動盒與代理捲軸互相同步,而 scroll 事件晚一拍才到:到的時候另一邊已經又往前了,若拿兩邊「現在的值」比,就會把使用者剛捲的那一格寫回去
 // (0.1.0-beta.168 開發中:6000px 的手勢只捲到 3223px)。兩面都量:真的手勢捲滿;再用固定順序造出「事件到之前另一邊又動了」,不靠機器快慢。
 const GESTURE_PX = 6000
+const GROW_STORY = 'design-system-components-datatable-展示--row-auto-height'
 // 在 from 的 scroll 事件裡(元件自己的處理跑完之後)立刻再把它往前捲一步,停下後兩邊都要在最後那一步
 const scrollRace = (page, { axis, from }) => page.evaluate(async ({ axis, from }) => {
   const box = document.querySelector('[data-datatable-hscroll]')
@@ -390,6 +400,10 @@ try {
     const orig = Element.prototype.getBoundingClientRect
     window.__gbcrBy = {}
     Element.prototype.getBoundingClientRect = function () { window.__gbcr++; if (window.__gbcrTrace) { const l = (new Error().stack || '').split('\n').slice(2, 4).map((x) => x.trim().replace(/\(.*\//, '(')).join(' < '); window.__gbcrBy[l] = (window.__gbcrBy[l] || 0) + 1 }; return orig.call(this) }
+    // S6:讀文字格寬度的次數(只數表格格子裡會截斷的字;DS 量截斷就是讀它)
+    window.__truncReads = 0
+    const sw = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollWidth')
+    Object.defineProperty(Element.prototype, 'scrollWidth', { ...sw, get() { if (this.tagName === 'SPAN' && this.classList.contains('truncate') && this.closest('[data-cell-id]')) window.__truncReads++; return sw.get.call(this) } })
     // React DevTools hook 的最小樁:production build 也會在每次 commit 呼叫 onCommitFiberRoot
     window.__commits = 0
     window.__rendered = {}
@@ -862,6 +876,80 @@ try {
       console.log(`${ctrlOk ? '✓' : '✗'} ${short} S5 對照組(加回寫回舊位置的寫法):要到 ${c?.want}、只捲到 ${c?.box}(必須少捲)`)
       if (!ctrlOk) { failed++; controlBad++ }
     }
+  }
+  // ── S6 沒有人滑過的字不量截斷 ──
+  {
+    const short = 'roadmap-all-in-one'
+    let opened = true
+    try {
+      await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(REST_STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: SETTLE_FRAMES, notFound: server.notFound })
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrumentFailures.push(REST_STORY); console.log(`✗ ${error.message}`); opened = false
+    }
+    if (opened) {
+      await page.mouse.move(2, 2) // 指標不在表格上
+      // 等版面靜止的那段共用程式也讀 scrollWidth,所以只算篩選這一段
+      const start = await textCellReads(page)
+      const firstRow = () => page.evaluate(() => document.querySelector('[data-datatable-rows] [data-column-id="title"]')?.textContent ?? '')
+      const before = await firstRow()
+      await page.getByPlaceholder(FILTER_BOX).fill('物流')
+      await page.waitForTimeout(600)
+      const after = await firstRow()
+      const reads = (await textCellReads(page)) - start
+      // 內建文字格:同一段字外面只准一層提示的觸發點(兩層 = 每格兩套提示,外層永遠量不到溢出)
+      const nested = await page.evaluate(() => [...document.querySelectorAll('[data-datatable-rows] [data-cell-id] span.truncate[data-state] span.truncate[data-state]')].map((e) => e.closest('[data-column-id]')?.dataset.columnId))
+      if (before === after) instrument(REST_STORY, ':S6 篩選之後第一列沒變 —— 沒有換掉一批列')
+      else {
+        const ok = reads <= BUDGET.truncReads
+        console.log(`${ok ? '✓' : '✗'} ${short} S6 篩選換掉整批列:沒有人滑過的文字格讀寬度 ${reads} 次 ≤ ${BUDGET.truncReads}`)
+        if (!ok) failed++
+        const one = nested.length <= BUDGET.nestedTrunc
+        console.log(`${one ? '✓' : '✗'} ${short} S6 包了兩層截斷提示的文字格 ${nested.length} 格 ≤ ${BUDGET.nestedTrunc}${one ? '' : `(欄:${[...new Set(nested)].join('、')})`}`)
+        if (!one) failed++
+      }
+      // 對照組:真的滑進一格文字,同一個計數器必須數得到(數不到 = 上面的 0 不構成證據)
+      const cell = page.locator('[data-datatable-rows] [data-column-id="title"] span.truncate').first()
+      const base = await textCellReads(page)
+      await cell.hover()
+      await page.waitForTimeout(200)
+      const hovered = (await textCellReads(page)) - base
+      console.log(`${hovered > 0 ? '✓' : '✗'} ${short} S6 對照組(滑進一格文字):讀寬度 ${hovered} 次(必須 > 0)`)
+      if (!(hovered > 0)) { failed++; controlBad++ }
+    }
+  }
+  // ── S5 換行欄的表一次捲到底:列掛上才量到真高,內容比「寫捲軸位置那一刻」長,長完兩邊要再對齊 ──
+  // 另開一個顯示傳統捲軸的瀏覽器:捲軸佔版面時舊寫法每次都差(6 趟 6 趟差 21px);預設把捲軸藏起來時要看時機,量不穩
+  {
+    const classic = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'] })
+    const page = await classic.newPage({ viewport: { width: 1400, height: 800 } })
+    const short = 'row-auto-height'
+    let opened = true
+    try {
+      await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(GROW_STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: SETTLE_FRAMES, notFound: server.notFound })
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrumentFailures.push(GROW_STORY); console.log(`✗ ${error.message}`); opened = false
+    }
+    if (opened) {
+      const m = await page.evaluate(async () => {
+        // 這一則有好幾張表,取捲得動的那一張
+        const box = [...document.querySelectorAll('[data-datatable-hscroll]')].find((b) => b.scrollHeight - b.clientHeight > 200)
+        const proxy = box?.closest('[role="table"], [role="grid"], [role="treegrid"]')?.querySelector('[data-datatable-vscroll-proxy]')
+        if (!box || !proxy) return null
+        const wait = (n) => new Promise((done) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : done()); f() })
+        const before = box.scrollHeight
+        box.scrollTop = 1e7; await wait(40)
+        return { grew: box.scrollHeight - before, box: box.scrollTop, proxy: proxy.scrollTop }
+      })
+      if (!m || m.grew < 50 || m.box === 0) instrument(GROW_STORY, `:S5 一次捲到底:內容只長了 ${m?.grew}px(要 ≥ 50 才造得出「寫的時候還沒長好」)、捲到 ${m?.box}`)
+      else {
+        const lost = Math.abs(m.proxy - m.box); const ok = lost <= BUDGET.scrollLost
+        console.log(`${ok ? '✓' : '✗'} ${short} S5 換行欄一次捲到底(內容邊捲邊長了 ${m.grew}px):內容在 ${m.box}、捲軸在 ${m.proxy}(差 ≤ ${BUDGET.scrollLost}px)`)
+        if (!ok) failed++
+      }
+    }
+    await classic.close()
   }
   // ── S4 停住時掛幾列、拖欄寬重畫幾列 ──
   {
