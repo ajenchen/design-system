@@ -35168,7 +35168,7 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 3,
+            "c": 2,
             "derived": [
               {
                 "decision": "長型別不換行,最後一欄的說明至少 160;放元件示範的格子不加寬,短表照舊放得下",
@@ -35177,15 +35177,11 @@
               {
                 "decision": "Calendar 範例維持最小寬 480、橫向捲",
                 "item": "BL-872"
-              },
-              {
-                "decision": "Pagination「元件總覽」與「不同語系的筆數格式」在手機寬留住完整形態、橫向捲;元件的窄容器階梯不變",
-                "item": "BL-872"
               }
             ]
           },
           "consumerImpact": {
-            "files": 9,
+            "files": 7,
             "unmeasured": false
           },
           "stateCompare": {
@@ -35214,22 +35210,22 @@
               "afca12aad85fb7369"
             ],
             "tokens": {
-              "input": 508,
-              "output": 304284,
-              "cacheRead": 69472959,
-              "cacheWrite": 2306052,
-              "total": 72083803,
-              "fresh": 2610844
+              "input": 540,
+              "output": 314780,
+              "cacheRead": 72937745,
+              "cacheWrite": 2331122,
+              "total": 75584187,
+              "fresh": 2646442
             },
-            "wallMinutes": 258.9,
+            "wallMinutes": 271.35,
             "roles": {
               "implement": 3,
               "review": 0
             },
             "perRole": {
               "implement": {
-                "fresh": 2610844,
-                "total": 72083803
+                "fresh": 2646442,
+                "total": 75584187
               },
               "review": {
                 "fresh": 0,
@@ -35237,7 +35233,7 @@
               }
             },
             "split": {
-              "product": 2499599,
+              "product": 2535197,
               "tool": 0,
               "readOnly": 111245
             },
@@ -35264,7 +35260,7 @@
                 "acted": 1,
                 "rewordOnly": 0,
                 "noReply": 0,
-                "fresh": 573562
+                "fresh": 609160
               },
               "M17": {
                 "blocks": 1,
@@ -35321,7 +35317,7 @@
             "overreach": null,
             "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
           },
-          "at": "2026-12-22T19:35:06.358Z"
+          "at": "2026-12-22T19:44:44.979Z"
         },
         {
           "pkg": "browser-red",
