@@ -18502,7 +18502,7 @@
             },
             {
               "at": "packages/design-system/src/components/Calendar/calendar-parts.spec.md:82",
-              "anchor": "有月而且月沒停用 → 月,否則第一個沒停用的"
+              "anchor": "`defaultView` 的預設見 `./calendar-views.spec.md`「API」預設檢視"
             }
           ],
           "review": {
@@ -33465,8 +33465,8 @@
               "anchor": "className={cn(\"contents\", LINE_END_ICON_COLOR, modeClass)}"
             },
             {
-              "at": "packages/design-system/src/components/Menu/menu-item.tsx:294",
-              "anchor": "cn(!plain && 'contents', !disabled && 'text-fg-muted', lineEndTextClass)"
+              "at": "packages/design-system/src/components/Menu/menu-item.tsx:288",
+              "anchor": "cn(!plain && 'contents', 'text-fg-muted', lineEndTextClass)"
             }
           ],
           "reason": "「這是預設值，消費者可以再客製化」:字級與弱化色掛在裝字的那一層(display:contents),是預設;傳入的元素自帶字級 / 顏色時照它自己。row-suffix-first-line-invariant 字級那一段的對照組量「自帶字級的元素蓋得過」(瀏覽器,交 CI)",

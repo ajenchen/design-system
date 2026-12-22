@@ -404,7 +404,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             (@radix-ui/react-popover index.js:145),不 inject 任何 onKeyDown。原生 <button>
             靠瀏覽器在 Enter/Space 自動派發 click 才能開;但本 trigger 是 <div role=combobox>,
             div 不會自動派發 click → 鍵盤使用者打不開 panel。故顯式加 onKeyDown
-            (對齊 select.tsx#CustomSelect 的 onKeyDown 既有 canonical)。 */}
+            (對齊 select.tsx#Select 的 onKeyDown 既有 canonical)。 */}
         {/* 按在一鍵清空 × 上不開關面板:× 不擋冒泡(BL-214,擋了別的浮層「點外面關閉」會失效),由這裡略過;preventDefault = Radix 不跑自己的開關。
             開著時點欄位其他地方 = 切換(不能打字;規則 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」,判準 lib/pointer-press.ts
             fieldClickToggles 對不能打字一律回切換 = Radix 原樣,這裡不另呼叫) */}
@@ -456,7 +456,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
                 e.preventDefault()
                 setOpen(true)
               }
-              // Escape → 關(Radix Content 已自帶,trigger 補位對齊 select.tsx#CustomSelect 的 onKeyDown)
+              // Escape → 關(Radix Content 已自帶,trigger 補位對齊 select.tsx#Select 的 onKeyDown)
               if (e.key === 'Escape') setOpen(false)
             }}
           >

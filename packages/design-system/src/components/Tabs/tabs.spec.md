@@ -42,7 +42,7 @@ Tabs 用於在**同一個上下文底下切換平行的視圖**——每個 tab 
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 切換的是**整個頁面**（路由層級）| navigation / breadcrumb | Tabs 是同上下文，路由是跨頁 |
+| 換到**別的對象或別的主功能** | `Sidebar` / navigation | 看是不是同一個對象：同一個客戶、工作區底下的平行內容用 Tabs，各分頁有沒有自己的網址不影響（user 2026-12-22「10-018照你建議」） |
 | 只有兩個狀態的開關 | `Switch` / `Button pressed` | 兩態用 toggle 直接，不需要 tab 視覺 |
 | 規模較小的局部內容變體切換 | `SegmentedControl` | compact control 更適合，見下「Tabs 與 SegmentedControl 的分界」 |
 
@@ -362,7 +362,7 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 
 - ❌ **固定分頁組至少兩個;有尾端新增入口的分頁組至少一個;0 個不畫**(2026-11-29 改寫)——固定的分頁組只剩一個 tab 沒有切換語意,應直接顯示內容;分頁是使用者自己建的、尾端有「+」(`endContent`)時可以只剩一個:「+」還在,看得出這裡能再建(下游產品「至少要有一個檢視,剩最後一個時不能刪」)。依據:user 2026-11-29 核准「「1 可以、2 乙」」(1 含「有尾端插槽時可只剩一個分頁」);Carbon 原文「There are always at least two tabs in non-dismissible tab groups and at least one in dismissible tab groups.」([來源](https://carbondesignsystem.com/components/tabs/usage/))
 - ❌ 不得用 Tabs 做表單單選（選 view ≠ 選 value）——改用 SegmentedControl
-- ❌ 不得用 Tabs 做頁面層級導覽（切路由）——改用 navigation
+- ❌ 不得用 Tabs 換到別的對象或別的主功能——改用 navigation（判準見「何時不用」）
 - ❌ Trigger `startIcon` 不得超過一個
 - ❌ **同一組 Tabs 內 `startIcon` 全有或全無**(2026-05-18 加;user 抓到截圖裡同一組 tabs 圖示混用)——禁止「總覽無 icon / 成員 + 通知 + 設定 有 icon」這種視覺重心散亂的混用。Scope **限縮 `startIcon`** — `endIcon`(badge / chevron-down 等狀態 indicator)可獨立判斷,因屬狀態 affordance 非語意 label icon
 - ❌ `endIcon` 不得放動詞性 icon（Download、Trash2）——tab 是視圖切換，不是觸發動作

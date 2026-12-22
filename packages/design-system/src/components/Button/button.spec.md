@@ -225,7 +225,7 @@ Variant 控制**視覺強調等級**（visual weight），不決定語意意圖�
 
 | 組合 | 使用場景 |
 |------|----------|
-| `primary` + `danger` | **立即且不可逆**——點下去就發生，前面沒有任何確認步驟 |
+| `primary` + `danger` | **立即且不可逆**——點下去就執行，**後面**沒有下一層確認（例：確認對話框的最後一顆） |
 | `secondary` + `danger` | 有警示意圖，但點下去**還可以反悔**——後面還有一層確認 |
 | `text` + `danger` | 低強調的危險操作——工具列刪除 icon（有後續確認）|
 
@@ -421,7 +421,7 @@ Button 自動加 **`data-unbounded="true"`** attribute 當 **`variant === 'text'
 
 Button 在 `<Field>` 裡、沒有框(`text` / `link`)且不是只有圖示時另掛 `data-field-frameless-action`(與 `data-unbounded` 分開:那個只管垂直縮位、不含 `link`)。`<Field mode="view">` 時沒有框的按鈕收掉左右內距、左右框寬與最小寬,字 / 圖示齊標籤左緣;有框的按鈕不動(框本來就齊左)。規則、出處(user C9「可見元素的邊界要看起來對齊」)與閘只住 `../Field/field.spec.md`「閱讀情境」的「檢視態的按鈕」,本檔不重述。
 
-### 禁止事項(dismiss)
+### dismiss 的禁止事項
 
 - ❌ Trash / Delete / Clear 套 `dismiss` prop — 語意誤用;destructive/clear 本身有明確語意,弱化會混淆
 - ❌ Dismiss Button 帶 label(「關閉」/ Close)— 雙重 affordance 違反本質
@@ -460,7 +460,7 @@ Button 在 `<Field>` 裡、沒有框(`text` / `link`)且不是只有圖示時另
 
 - ❌ 同一操作區不得超過一個 `primary`——超過一個時使用者無法判斷主次
 - ❌ 卡片清單的重複 CTA 不得用 `primary`——頁面充斥填滿按鈕會稀釋 primary 的信號強度，改用 `tertiary`
-- ❌ `primary` + `danger` 前面不得有任何確認步驟——它本身就是最後一步
+- ❌ `primary` + `danger` 按下去之後不得再跳確認——它本身就是最後一步
 - ❌ icon-only 不得省略 `aria-label`——tooltip 由元件自動產生，但 `aria-label` 是必要輸入
 - ❌ 不得引用 `lucide-react` 以外的 icon
 - ❌ `startIcon` 不得放超過一個

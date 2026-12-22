@@ -226,7 +226,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 
 ### focus-visible
 
-由底層 ToggleGroup 處理——左右箭頭在 items 間移動 focus，空白/Enter 選取。焦點框對齊 Button：全域 `:focus-visible` 外描邊（`styles/base.css` 的 `outline: 2px solid var(--ring)`，往外 `outline-offset: 2px`；item 不寫任何 ring / outline class，只加 `focus-visible:z-20` 把聚焦 item 提到相鄰 item 之上，讓外描邊浮在 `-ml-px` 重疊的鄰居 border 之上——與選中態 `z-10` 同一種手法；幾何 SSOT `ds-canonical/references/focus-canonical.md`「框怎麼畫」）。
+由底層 ToggleGroup 處理——左右箭頭在 items 間移動 focus，空白/Enter 選取。焦點框對齊 Button：全域 `:focus-visible` 外描邊（`styles/base.css`，往外；item 不寫任何 ring / outline class，只加 `focus-visible:z-20` 把聚焦 item 提到相鄰 item 之上，讓外描邊浮在 `-ml-px` 重疊的鄰居 border 之上——與選中態 `z-10` 同一種手法；幾何 SSOT `ds-canonical/references/focus-canonical.md`「框怎麼畫」）。
 
 ---
 
@@ -285,7 +285,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 - Enter / Space — 選取目前 focus 的 item(停在有原因的停用項上時不選、值不變;見「狀態 › disabled」)
 - **放在工具列裡**(`role="toolbar"` 的 `Toolbar`、行事曆工具列;2026-12-19 BL-633):上面四條換成工具列的 —— 每一項是工具列的控件,整條工具列只有一個 Tab 停點;`←` `→` / `Home` / `End` 照工具列走(最後一項按 `→` 到組外下一顆)、`↑` `↓` 在本組裡移、到頭繞回(只移焦點)、`Enter` / `Space` 照舊選取。照 W3C APG 工具列範例裡的 radio group:「because Left Arrow and Right Arrow are needed by the parent toolbar, they are not captured by the radio group.」(<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/>)。實作:工具列宿主給 `ToolbarRadiosContext` = true,本元件關掉 Radix roving(`rovingFocus={false}`)、根標 `data-toolbar-radios`、每一項先 `tabIndex=-1`,停點由工具列挑(跨元件規則 `../../../ds-canonical/references/keyboard-model-canonical.md`「工具列:整條一站 + ← →」)【AI 推導】
 
-**Focus**:Radix primitive 採 roving tabindex（整組共用單一 tab 停留點，方向鍵在 item 間移動焦點，不切換選取），非 Dialog 式 focus trap / restoration。焦點框對齊 Button focus-visible canonical（全域 `:focus-visible` 外描邊 `outline: 2px solid var(--ring)`，往外 2px——CSS outline，非 box-shadow ring；item 不寫任何 ring class）。
+**Focus**:Radix primitive 採 roving tabindex（整組共用單一 tab 停留點，方向鍵在 item 間移動焦點，不切換選取），非 Dialog 式 focus trap / restoration。焦點框對齊 Button focus-visible canonical（全域 `:focus-visible` 外描邊，往外；幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」——CSS outline，非 box-shadow ring；item 不寫任何 ring class）。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 

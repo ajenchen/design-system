@@ -266,3 +266,23 @@ export const EndContentPressIsNotRowPress: Story = {
     await waitFor(() => expect(log(), '點名稱照常切換').toBe('複製,切換'))
   },
 }
+
+// 固定在第一個的檢視:不能搬,但點了照樣切過去 → 名稱維持正文色,不能搬由鎖頭說;鎖定又不能點的列才是停用色(sortable-list.spec.md「結構」)。
+export const LockedButClickable: Story = {
+  name: '固定位置但可以點的列(回歸鎖)',
+  tags: ['test-only'],
+  render: () => (
+    <div className="w-[320px]">
+      <SortableList items={['due']} onReorder={() => {}} getItemName={() => '本週到期'} itemKind={{ text: '檢視' }}>
+        <SortableListItem id="all" locked dragHandleLabel="拖曳重排「全部任務」" selectLabel="切到「全部任務」" onSelect={() => {}}>全部任務</SortableListItem>
+        <SortableListItem id="due" dragHandleLabel="拖曳重排「本週到期」" selectLabel="切到「本週到期」" onSelect={() => {}}>本週到期</SortableListItem>
+        <SortableListItem id="trash" locked dragHandleLabel="拖曳重排「垃圾桶」">垃圾桶</SortableListItem>
+      </SortableList>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const color = (name: string) => getComputedStyle(within(canvasElement).getByText(name)).color
+    await expect(color('全部任務'), '可點的鎖定列與一般列同色').toBe(color('本週到期'))
+    await expect(color('垃圾桶'), '不能點的鎖定列是停用色').not.toBe(color('本週到期'))
+  },
+}

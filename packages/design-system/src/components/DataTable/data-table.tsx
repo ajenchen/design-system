@@ -1981,7 +1981,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
         //   (2) `cursor-grabbing` —— 違反 `drag-visual.ts` 的 `dragHandleCursorClass`
         //       (2026-05-07 v15.7 user directive:只 cursor-grab,不變 grabbing(轉述))。
         'bg-surface-raised hover:bg-surface-raised aria-disabled:bg-surface-raised',
-        'transition-opacity duration-150 ease-in-out motion-reduce:duration-0',
+        // 滑過才出現的東西瞬間切換,不淡入(tokens/motion/motion.spec.md「hover 回饋不做過渡」;同檔欄寬把手)
         // 層級表第 2 列(見上方 style 註解;BL-099):低於並存遮罩(第 3 列 z-30)
         'z-20',
         canDrag && dragHandleCursorClass,

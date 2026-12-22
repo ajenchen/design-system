@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import { Download, Image as ImageIcon, Link2, Paperclip } from 'lucide-react'
 import { FileUpload, type FileUploadStatus } from './file-upload'
 import { Button } from '@/design-system/components/Button/button'
+import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { LiveFileUpload, useDemoFiles, RejectedAlert } from './_file-upload-demo'
@@ -256,7 +257,7 @@ export const OpenAndFileActionsContract = {
 export const FileListRemoveFocusContract = {
   name: '移除焦點接力驗證',
   // 示範焦點是本則的主題(story-rules.md「示範時的焦點」):不放掉 play 造出的鍵盤焦點
-  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:118「移除焦點:在 callback 前把 focus 交給下一項 remove button」
+  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:129「本元件的退路 = 上傳鈕或拖放區」
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],
   render: () => <FileListDemo />,
@@ -274,7 +275,7 @@ export const FileListRemoveFocusContract = {
 export const FileListKeyboardContract = {
   name: '檔案清單鍵盤走法驗證',
   // 示範焦點是本則的主題(story-rules.md「示範時的焦點」):不放掉 play 造出的鍵盤焦點
-  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:227「上 / 下一列,不繞回」
+  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:237「上 / 下一列,不繞回」
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],
   render: () => <FileListDemo withActions />,
@@ -381,5 +382,38 @@ export const ButtonVariant = {
         <RejectedAlert rejected={sheet.rejected} limit="檔案大小" />
       </div>
     )
+  },
+}
+
+// 放進 Field 就跟著它:停用、唯讀、出錯、名稱(file-upload.spec.md「放進 Field」)
+const SIGNED_COPY: FileUploadStatus[] = [{ id: 'signed', name: '簽署頁.pdf', size: 182_000, status: 'completed' }]
+export const FollowsFieldContract = {
+  name: '放進 Field 跟著停用、唯讀、出錯(回歸鎖)',
+  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md「放進 Field」只留檔案清單:不畫拖放區或按鈕、沒有移除鈕
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex max-w-md flex-col gap-[var(--layout-space-loose)]">
+      <Field data-case="disabled" disabled><FieldLabel>合約附件(送審中)</FieldLabel><FileUpload /></Field>
+      <Field data-case="disabled-button" disabled><FieldLabel>報價單(送審中)</FieldLabel><FileUpload variant="button" /></Field>
+      <Field data-case="readonly" mode="readonly"><FieldLabel>已簽署的合約</FieldLabel><FileUpload files={SIGNED_COPY} onRemove={() => {}} /></Field>
+      <Field data-case="readonly-empty" mode="readonly"><FieldLabel>補充文件</FieldLabel><FileUpload /></Field>
+      <Field data-case="invalid" invalid><FieldLabel>身分證影本</FieldLabel><FileUpload /><FieldError>請上傳身分證影本</FieldError></Field>
+      <Field data-case="normal"><FieldLabel>其他附件</FieldLabel><FileUpload /></Field>
+    </div>
+  ),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const at = (name: string) => canvasElement.querySelector<HTMLElement>(`[data-case="${name}"]`)!
+    const trigger = (name: string) => at(name).querySelector<HTMLElement>('[data-file-upload-owner]')
+    await expect(trigger('disabled')).toHaveAttribute('aria-disabled', 'true')
+    await expect(trigger('disabled-button')).toBeDisabled()
+    for (const name of ['readonly', 'readonly-empty']) {
+      await expect(trigger(name), `${name}:沒有開檔的東西`).toBeNull()
+      await expect(at(name).querySelector('input[type="file"]')).toBeNull()
+    }
+    await expect(at('readonly')).toHaveTextContent('簽署頁.pdf')
+    await expect(within(at('readonly')).queryByRole('button', { name: /^移除/ })).toBeNull()
+    await expect(at('readonly-empty')).toHaveTextContent(/-$/)
+    await expect(getComputedStyle(trigger('invalid')!).borderTopColor).not.toBe(getComputedStyle(trigger('normal')!).borderTopColor)
+    await expect(within(at('invalid')).getByRole('button', { name: /^身分證影本 / })).toHaveAccessibleDescription('請上傳身分證影本')
   },
 }

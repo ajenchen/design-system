@@ -213,7 +213,7 @@ export type SortableListItemProps = {
   startIcon?: LucideIcon
   /** 列的右端後綴(例:欄位顯示面板的眼睛鈕)。不傳 = 沒有後綴 */
   endContent?: React.ReactNode
-  /** 鎖定:不能拖、別列排不到它的位置;把手位改成鎖頭圖示、名稱改停用色(例:DataTable 永遠在第一欄的欄位) */
+  /** 鎖定:不能拖、別列排不到它的位置;把手位改成鎖頭圖示;不能點的列名稱改停用色,可點的列維持正文色(例:DataTable 永遠在第一欄的欄位) */
   locked?: boolean
   /** 把手的讀屏名稱(例:`拖曳重排`;一排同名分不出哪一列時帶名稱:`拖曳重排「清單」`) */
   dragHandleLabel: string
@@ -282,7 +282,7 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
         // 名稱交給 ItemLabel(block:在 MenuItem 的名稱欄裡佔滿寬度,truncate 才量得到寬)
         labelMaxLines="none"
       >
-        <ItemLabel className={cn('block', locked && 'text-fg-disabled')}>{children}</ItemLabel>
+        <ItemLabel className={cn('block', locked && !selectable && 'text-fg-disabled')}>{children}</ItemLabel>
       </MenuItem>
     )
   },
@@ -301,7 +301,7 @@ export const sortableListMeta = {
   // 列的長相全部來自 MenuItem md(spec「結構」),狀態詞同 menuItemMeta:
   // hover / selected 只在可點的列(onSelect + selectLabel;spec「參數」可點 / 不能點是兩種列);
   // focus-visible = 可點的列鍵盤控件聚焦時框畫在整列(本檔 focus-ring-inset),把手與後綴各畫自己的框(spec「行為」焦點框);
-  // disabled = 鎖定的列(locked:名稱停用色 text-fg-disabled、不能拖;spec「結構」鎖定的列)。
+  // disabled = 鎖定又不能點的列(locked:名稱停用色 text-fg-disabled、不能拖;spec「結構」鎖定的列)。
   // 拖曳中來源半透(--opacity-disabled,經 dragSourceStyle)不另列狀態詞,同 treeViewMeta(會拖的樹也不列)。
   states: ['default', 'hover', 'selected', 'focus-visible', 'disabled'],
   tokens: {
