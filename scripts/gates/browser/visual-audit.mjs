@@ -244,7 +244,7 @@ async function waitForStorybook(url, maxWaitMs = 120_000) {
       const res = await fetch(url + '/iframe.html')
       if (res.ok) return true
     } catch {}
-    await new Promise((r) => setTimeout(r, 1000))
+    await new Promise((r) => setTimeout(r, 1000)) // 固定等待:輪詢間隔,等的是伺服器回應
   }
   return false
 }

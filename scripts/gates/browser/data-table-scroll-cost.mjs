@@ -76,7 +76,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { INSTRUMENT_FAIL_MARKER } from '../../lib/browser-gate-markers.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { startTrace } from '../../lib/cdp-trace-summary.mjs'
@@ -175,7 +175,7 @@ const keyScrollProbe = async (page, browser, { css = null, churn = false, liteOn
   if (liteOnSlow) await page.evaluate(() => { window.__dtRowRenderStats = { fresh: 0, missIdx: {}, ...(window.__dtRowRenderStats ?? {}), liteOnSlowScroll: true } })
   let tracer = null; let events = []; const presses = []
   try {
-    await page.waitForTimeout(400)
+    await untilSettled(page)
     tracer = await startTrace(browser, { categories: ['devtools.timeline', 'blink.user_timing'] })
     for (let i = 0; i < KEY_SCROLL_PRESSES; i++) {
       await page.evaluate((withChurn) => {
@@ -200,8 +200,8 @@ const keyScrollProbe = async (page, browser, { css = null, churn = false, liteOn
       }, churn)
       await page.keyboard.press('ArrowDown')
       const moved = await page.waitForFunction(() => document.querySelector('[data-datatable-hscroll]').scrollTop !== window.__s1.top, null, { timeout: 5000, polling: 'raf' }).then(() => true).catch(() => false)
-      // 停捲判定(虛擬化器 150ms)之後才補完整版:等過那一段再收
-      await page.waitForTimeout(450)
+      // 停捲判定(虛擬化器 150ms)之後才補完整版:計時器跑完、畫面停下再收
+      await untilSettled(page)
       presses.push({ moved, ...(await page.evaluate(() => { window.__s1obs.takeRecords(); window.__s1obs.disconnect(); return { kept: window.__s1.kept, fresh: window.__s1.fresh, again: window.__s1.again } })) })
     }
   } finally {
@@ -243,7 +243,7 @@ const openCardScrollProbe = async (page) => {
   await page.mouse.move(target.x - 40, target.y - 40); await page.mouse.move(target.x, target.y, { steps: 6 })
   const cardOpened = await page.waitForSelector(NAME_CARD, { timeout: 4000 }).then(() => true).catch(() => false)
   if (!cardOpened) return { found: true, cardOpened }
-  await page.waitForTimeout(250) // 名片的開啟動畫做完(收不收起不看這段時間)
+  await untilSettled(page) // 名片的開啟動畫做完(收不收起不看這段時間)
   const top0 = await scrollTop()
   const t0 = Date.now()
   await page.mouse.wheel(0, 100)
@@ -298,7 +298,7 @@ const pendingCardCrawlProbe = async (page) => {
   const start = await at()
   if (!start.onTrigger) return { found: true, onTrigger: false }
   const tEnd = Date.now() + CRAWL_MS
-  for (let k = 0; Date.now() < tEnd; k++) { await page.mouse.wheel(0, CRAWL_DELTAS[k % CRAWL_DELTAS.length]); await page.waitForTimeout(CRAWL_STEP_MS) }
+  for (let k = 0; Date.now() < tEnd; k++) { await page.mouse.wheel(0, CRAWL_DELTAS[k % CRAWL_DELTAS.length]); await page.waitForTimeout(CRAWL_STEP_MS) } // 固定等待:滾輪的輸入節奏(慢速捲動)
   const end = await at()
   await page.mouse.wheel(0, 100); await reach(end.top + 90, 1000)
   await page.mouse.wheel(0, 100); const reached = await reach(end.top + CRAWL_AFTER_PX, 1500)
@@ -384,6 +384,7 @@ const instrument = (id, why) => { instrumentFailures.push(id); console.log(`✗ 
 try {
   browser = await launchBrowser()
   const page = await browser.newPage({ viewport: { width: 1400, height: 800 } })
+  await installPendingTimerLedger(page, { currentDocument: true })
   await page.addInitScript((traceOn) => {
     window.__gbcrTraceOn = traceOn
     window.__gbcr = 0
@@ -538,12 +539,12 @@ try {
         if (!el) return null
         const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }
       }, [sel, nth])
-      const freshAfter = async (act) => { await page.waitForTimeout(200); await page.evaluate(() => { window.__dtRowRenderStats.fresh = 0 }); await act(); await page.waitForTimeout(300); return page.evaluate(() => window.__dtRowRenderStats.fresh) }
+      const freshAfter = async (act) => { await untilSettled(page); await page.evaluate(() => { window.__dtRowRenderStats.fresh = 0 }); await act(); await untilSettled(page); return page.evaluate(() => window.__dtRowRenderStats.fresh) }
       rowOp = { toggle: null, edit: null, commit: null }
       const box = await point('[data-datatable-hscroll] [data-row-index] [role="checkbox"]', 1)
-      if (box) { rowOp.toggle = await freshAfter(() => page.mouse.click(box.x, box.y)); await page.mouse.click(box.x, box.y); await page.waitForTimeout(200) }
+      if (box) { rowOp.toggle = await freshAfter(() => page.mouse.click(box.x, box.y)); await page.mouse.click(box.x, box.y); await untilSettled(page) }
       const cell = await point('[data-datatable-hscroll] [data-cell-id$=":title"]', 2)
-      if (cell) { rowOp.edit = await freshAfter(() => page.mouse.click(cell.x, cell.y)); rowOp.editing = await page.evaluate(() => !!document.activeElement?.closest('input, textarea, [contenteditable="true"]')); await page.keyboard.press('Escape'); await page.waitForTimeout(200) }
+      if (cell) { rowOp.edit = await freshAfter(() => page.mouse.click(cell.x, cell.y)); rowOp.editing = await page.evaluate(() => !!document.activeElement?.closest('input, textarea, [contenteditable="true"]')); await page.keyboard.press('Escape'); await untilSettled(page) }
       // 送出一格編輯只重算那一列(2026-12-18,BL-677):點標題格進編輯 → 打一個字 → Enter,數真的重算的列元素。
       // 挑最上層、沒有子列的一列:子列送出時,它每一層上層列的資料也跟著換(產品給新物件),那幾列照規則也要重畫,預算就不是「一列」了。
       const flat = await page.evaluate(() => {
@@ -559,7 +560,7 @@ try {
       })
       if (flat) {
         // 不按 End:macOS 的 Chromium 在文字欄位按 End 是把最近的捲動盒捲到底(編輯中的列被卸載),Linux 才是游標到行尾 —— 字打在哪裡不影響判定(只看格裡的字有沒有變)
-        await page.mouse.click(flat.x, flat.y); await page.waitForTimeout(300); await page.keyboard.type('x'); await page.waitForTimeout(200)
+        await page.mouse.click(flat.x, flat.y); await untilSettled(page); await page.keyboard.type('x'); await untilSettled(page)
         // 同一次送出順便數表頭重畫了幾個元件(2026-12-22):資料陣列換了、可選列的內容沒換,表頭不該跟著重畫
         await page.evaluate(() => { window.__rendered = {} })
         rowOp.commit = await freshAfter(() => page.keyboard.press('Enter'))
@@ -688,8 +689,8 @@ try {
       else {
         const [c0, c1, c2, , c4] = visibleCells
         await page.evaluate(() => { window.__dtRowRenderStats = { fresh: 0, missIdx: {} } })
-        await page.mouse.click(c0.x, c0.y); await page.waitForTimeout(300)
-        const sheetStep = async (act) => { await page.waitForTimeout(200); const before = await sheetFacts(); await page.evaluate(() => { window.__dtRowRenderStats.fresh = 0 }); await act(); await page.waitForTimeout(300); const after = await sheetFacts(); return { before, after, fresh: await page.evaluate(() => window.__dtRowRenderStats.fresh) } }
+        await page.mouse.click(c0.x, c0.y); await untilSettled(page)
+        const sheetStep = async (act) => { await untilSettled(page); const before = await sheetFacts(); await page.evaluate(() => { window.__dtRowRenderStats.fresh = 0 }); await act(); await untilSettled(page); const after = await sheetFacts(); return { before, after, fresh: await page.evaluate(() => window.__dtRowRenderStats.fresh) } }
         const changedRows = (s) => [...new Set([...Object.keys(s.before.answers), ...Object.keys(s.after.answers)])].filter((k) => s.before.answers[k] !== s.after.answers[k]).length
         // 判定(受測與對照組共用):沒捲動、畫面到了該有的樣子、至少一列重算、重算的列元素 ≤ 答案變了的列 × 段數(預算 0 的 --selftest 車道一律超標)
         const judgeSheet = (s, reached) => {
@@ -737,7 +738,7 @@ try {
       const start = await page.evaluate(() => { const el = document.querySelectorAll('[data-datatable-hscroll] [data-cell-id$=":name"]')[2]; if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 } })
       let atEdge = false
       if (start) {
-        await page.mouse.click(start.x, start.y); await page.waitForTimeout(300)
+        await page.mouse.click(start.x, start.y); await untilSettled(page)
         for (let i = 0; i < 30 && !atEdge; i++) {
           const top = await page.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollTop)
           await page.keyboard.press('ArrowDown')
@@ -836,7 +837,7 @@ try {
       const at = await page.evaluate(() => { const b = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 } })
       const cdp = await page.context().newCDPSession(page)
       await cdp.send('Input.synthesizeScrollGesture', { ...at, yDistance: -GESTURE_PX, speed: 2000, gestureSourceType: 'mouse', preventFling: true })
-      await page.waitForTimeout(500)
+      await untilSettled(page)
       const g = await page.evaluate(() => { const b = document.querySelector('[data-datatable-hscroll]'); return { top: b.scrollTop, max: b.scrollHeight - b.clientHeight, proxy: document.querySelector('[data-datatable-vscroll-proxy]')?.scrollTop ?? -1 } })
       if (g.max < GESTURE_PX || g.top === 0) instrument(REST_STORY, `:S5 可捲 ${g.max}px、捲到 ${g.top}px —— 不夠捲或沒捲到`)
       else {
@@ -894,11 +895,11 @@ try {
         const sortHead = await page.evaluate(() => { const h = document.querySelectorAll('[data-datatable-hscroll] [role="columnheader"][aria-sort]')[0]; if (!h) return null; const b = h.getBoundingClientRect(); return { x: b.left + 24, y: b.top + b.height / 2 } })
         const order = () => page.evaluate(() => [...document.querySelectorAll('[data-datatable-hscroll] [role="columnheader"]')].map((h) => h.getAttribute('aria-sort')).join())
         const before = await order()
-        if (sortHead) { await page.mouse.click(sortHead.x, sortHead.y); await page.waitForTimeout(400) }
+        if (sortHead) { await page.mouse.click(sortHead.x, sortHead.y); await untilSettled(page) }
         if (!sortHead || await order() === before) instrument(REST_STORY, ':S4 點了欄頭但排序沒變')
         else rest('排序換掉整批列之後停住', await mountedRows(page))
         // 對照組一:捲動過的表格兩側要有捲動用的緩衝(同一個計數器必須看得到;看不到 = 上面兩條的綠燈不構成證據,也代表捲動緩衝沒放寬)
-        await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop += 1200 }); await page.waitForTimeout(500)
+        await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop += 1200 }); await untilSettled(page)
         const wide = await mountedRows(page)
         const wideOk = Math.min(wide.above, wide.below) >= SCROLL_BUFFER - 2
         console.log(`${wideOk ? '✓' : '✗'} ${short} S4 對照組一(捲過之後):上方 ${wide.above} 列、下方 ${wide.below} 列(各要 ≥ ${SCROLL_BUFFER - 2} = 捲動用的緩衝)`)
@@ -923,23 +924,23 @@ try {
           const read = () => page.evaluate(() => ({ fresh: window.__dtRowRenderStats.fresh, renders: window.__dtRowRenderStats.renders }))
           const at = await page.evaluate((c) => { const b = document.querySelector(`[data-datatable-hscroll] [role="columnheader"][data-column-id="${CSS.escape(c)}"] [role="separator"]`).getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 } }, id)
           const w0 = (await columnWidthGap(page, id)).head
-          await page.mouse.move(at.x, at.y); await page.waitForTimeout(200); await page.mouse.down()
-          await page.mouse.move(at.x + 1, at.y); await page.waitForTimeout(200)
+          await page.mouse.move(at.x, at.y); await untilSettled(page); await page.mouse.down()
+          await page.mouse.move(at.x + 1, at.y); await untilSettled(page)
           await zero()
           let off = 0; let cells = 0
           for (let i = 1; i <= DRAG_STEPS; i++) {
-            await page.mouse.move(at.x + 1 + i * 5, at.y); await page.waitForTimeout(40)
+            await page.mouse.move(at.x + 1 + i * 5, at.y); await untilSettled(page, undefined, { frames: 2 })
             const g = await columnWidthGap(page, id); off += g.off; cells += g.cells
           }
           const during = await read(); const w1 = (await columnWidthGap(page, id)).head
           // 對照組二:把一格改成別的寬,對齊的計數器必須看得到(拖曳中的下一次重畫 / 放開會蓋回去)
           await page.evaluate((c) => { const el = document.querySelector(`[data-datatable-hscroll] [data-row-index] > [data-column-id="${CSS.escape(c)}"]`); el.style.width = '17px'; el.style.minWidth = '17px'; el.style.flex = 'none' }, id)
           const ctrlOff = (await columnWidthGap(page, id)).off
-          await page.mouse.up(); await page.waitForTimeout(300)
+          await page.mouse.up(); await untilSettled(page)
           const after = await read()
           // 對照組三:鍵盤調一步照舊整張重畫,同一個計數器必須看得到
           await zero(); await page.evaluate((c) => document.querySelector(`[data-datatable-hscroll] [role="columnheader"][data-column-id="${CSS.escape(c)}"] [role="separator"]`).focus(), id)
-          await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(300)
+          await page.keyboard.press('ArrowLeft'); await untilSettled(page)
           const key = await read()
           if (w1 - w0 < DRAG_STEPS * 5 - 2 || cells === 0) { instrument(REST_STORY, `:S4 拖${name} ${DRAG_STEPS} 步,欄寬 ${w0} → ${w1},量到 ${cells} 格 —— 沒拖到`); continue }
           const perStep = id === targets.left ? BUDGET.dragRunsPinned : BUDGET.dragRuns

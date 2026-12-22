@@ -72,7 +72,7 @@
 import { join, dirname, resolve } from 'node:path'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, ownSurfacePosition, parkPointer, StoryRenderInstrumentError, requireStorybookBuild, settleAfterInteraction } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, ownSurfacePosition, parkPointer, StoryRenderInstrumentError, requireStorybookBuild, settleAfterInteraction, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { MAX_INSTRUMENT_FAILURES, GEOMETRY_TOLERANCE_PX as EDGE_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
@@ -243,9 +243,9 @@ async function scanStory(page, s, { urlExtra = '', sabotage = true } = {}) {
       await parkPointer(page)
       await settleOr(`點開第 ${i + 1} 個下拉後把指標移開`)
       // 對照組要在**量之前**就把東西弄壞(幾何那條量的是 before),不然推了也量不到
-      // 對照組:注入後等 40ms 讓樣式 / 屬性生效(量測本身的 getBoundingClientRect 也會強制同步排版,這步只是保險)
-      if (sabotage && SELFTEST) { await page.evaluate(FREEZE_LABEL); await page.evaluate(SHIFT_FOOTER); await page.waitForTimeout(40) }
-      if (sabotage && SELFTEST_UNRESTRICTED) { await page.evaluate(STRIP_UNRESTRICTED_MARK); await page.waitForTimeout(40) }
+      // 對照組:注入後等樣式 / 屬性生效(量測本身的 getBoundingClientRect 也會強制同步排版,這步只是保險)
+      if (sabotage && SELFTEST) { await page.evaluate(FREEZE_LABEL); await page.evaluate(SHIFT_FOOTER); await untilSettled(page) }
+      if (sabotage && SELFTEST_UNRESTRICTED) { await page.evaluate(STRIP_UNRESTRICTED_MARK); await untilSettled(page) }
       const before = await page.evaluate(PROBE)
       if (!before) { await page.keyboard.press('Escape'); await settleOr(`關閉第 ${i + 1} 個下拉`); continue }
       footersChecked += 1
@@ -352,6 +352,7 @@ try {
   const browser = await launchBrowser()
   browsers.push(browser)
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  await installPendingTimerLedger(page, { currentDocument: true })
   await installCoverageBreak(page)
   for (;;) {
     if ((SELFTEST || SELFTEST_UNRESTRICTED) && bad.length > 0) break
@@ -381,6 +382,7 @@ try {
       const browser = await launchBrowser()
       browsers.push(browser)
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+      await installPendingTimerLedger(page, { currentDocument: true })
       await installCoverageBreak(page)
       for (const cid of sample) {
         const s = allStories.find((x) => x.id === cid) ?? { id: cid, name: cid }

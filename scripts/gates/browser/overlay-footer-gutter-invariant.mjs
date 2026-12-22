@@ -98,7 +98,7 @@
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, ownSurfacePosition, parkPointer, settleAfterInteraction, StoryRenderInstrumentError, requireStorybookBuild, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, ownSurfacePosition, parkPointer, settleAfterInteraction, StoryRenderInstrumentError, requireStorybookBuild, INSTRUMENT_FAIL_MARKER, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { GEOMETRY_TOLERANCE_PX as TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
@@ -461,6 +461,7 @@ try {
     const browser = await launchBrowser()
     browsers.push(browser)
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    await installPendingTimerLedger(page, { currentDocument: true })
     /** 這個 lane 目前在開哪一則(--selftest-crash 的注入依它決定 A / B) */
     let current = null
     if (SELFTEST_CRASH) {
@@ -500,7 +501,7 @@ try {
           else console.log(describeCjkFont(cjkFont))
         }
         const collect = async (how) => {
-          if (SELFTEST) { await page.evaluate(BREAK ? BREAKS[BREAK].inject : SHIFT); await page.waitForTimeout(30) }
+          if (SELFTEST) { await page.evaluate(BREAK ? BREAKS[BREAK].inject : SHIFT); await untilSettled(page) }
           const found = await page.evaluate(PROBE)
           // hug 按鈕不被擠(檔頭「順帶擋第二件事」):靜止時內容不超出;在橫排 flex 列裡的,列壓扁後寬仍 ≥ 不受列影響時的寬、內容不超出。
           // 只在主跑與自己的對照組(--break=squeeze)量:其他對照組要證明的是「只紅自己那一格」(--break=stretch 把 footer 按鈕寫成

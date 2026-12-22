@@ -150,7 +150,7 @@ export async function testInspectorMotion(img, point) {
       pane.removeEventListener('uf-viewchange', moved)
       pane.removeEventListener('uf-viewend', settled)
     }
-    await new Promise((resolve) => setTimeout(resolve, 160))
+    await new Promise((resolve) => setTimeout(resolve, 160)) // 固定等待：觀測窗，停手後仍要對齊
     check()
     require(zoomed && Math.abs(rect(image).width - start.width) < 1, '未完成來回縮放')
     gaps.sort((a, b) => a - b)

@@ -949,7 +949,7 @@ async function tabCells(page, c, prefix) {
   // 同字不掛 aria-describedby 時(tooltip.spec.md「A11y 預設」2026-11-28)認 Radix 的開關狀態 + 開著的提示內容
   const isOpen = (role) => { const t = document.querySelector(`[data-rail-probe="${role}"]`); const id = t?.getAttribute('aria-describedby'); return !!t && t.getAttribute('data-state') !== 'closed' && (document.getElementById(id ?? '')?.getAttribute('role') === 'tooltip' || (/^(delayed|instant)-open$/.test(t.getAttribute('data-state') ?? '') && !!document.querySelector('[data-radix-popper-content-wrapper] > [role="tooltip"]:not([data-state="closed"]), [data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]'))) }
   const opened = await page.waitForFunction(isOpen, TAB_ROLE, { timeout: 5000 }).then(() => true, () => false)
-  await page.waitForTimeout(TAB_PERSIST_MS)
+  await page.waitForTimeout(TAB_PERSIST_MS) // 固定等待:被驗的是「打開後過 TAB_PERSIST_MS 仍開著」
   const still = await page.evaluate(isOpen, TAB_ROLE)
   if (still) await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
   const tip = still ? await page.evaluate(railProbe, { kind: c.kind, op: 'tip', role: TAB_ROLE }) : { open: false }

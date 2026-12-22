@@ -277,8 +277,9 @@ test('document render health accepts product roots, rejects infrastructure-only 
 
   await page.setContent('<div id="root"><button>Interactive product</button></div>')
   await monitor.assertHealthy({ label: 'pre-interaction' })
+  const crashed = page.waitForEvent('pageerror')
   await page.evaluate(() => setTimeout(() => { throw new Error('post-interaction crash') }, 0))
-  await page.waitForTimeout(20)
+  await crashed
   await assert.rejects(
     monitor.assertHealthy({ label: 'post-interaction' }),
     /post-interaction:page exceptions=post-interaction crash/,

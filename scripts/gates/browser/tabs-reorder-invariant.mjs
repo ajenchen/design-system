@@ -178,7 +178,7 @@ async function pointerDrag(from, to, { hold = 0 } = {}) {
   await pg.mouse.down()
   await pg.mouse.move(from.x + 12, from.y, { steps: 4 })
   await pg.mouse.move(to.x, to.y, { steps: 16 })
-  if (hold) await pg.waitForTimeout(hold)
+  if (hold) await pg.waitForTimeout(hold) // 固定等待:停在邊緣多久就是被驗的條件(自動捲動)
   await settle()
 }
 // keydown 冒泡到 window 時有沒有被 preventDefault(React 與 dnd-kit 的處理都在這之前跑完)

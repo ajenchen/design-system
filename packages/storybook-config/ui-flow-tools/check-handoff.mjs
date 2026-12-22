@@ -430,7 +430,7 @@ try {
         window.inspectEvents.length > 0 &&
         window.__STORYBOOK_ADDONS_CHANNEL__.last('ds-devmode/toggle')?.[0] === 'pin',
     )
-    await p.waitForTimeout(140)
+    await p.waitForTimeout(140) // 固定等待：觀測窗，數這段時間內重複送出的訊息
     const { first, last, count } = await top.evaluate(() => ({
       first: window.inspectEvents[0],
       last: window.inspectEvents.at(-1),

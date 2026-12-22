@@ -12,7 +12,7 @@
 // (點名 story、附同源 404,exit 1)—— 不是表格的裁決。父程序只接受**本次執行、本次嘗試**寫的 summary.json
 // (以 run nonce + attempt 認身分,不以「路徑上剛好有一份」認):子程序沒寫出 summary 就是沒量到,不得拿上一次執行
 // 留在同一個 --out 的舊 summary 去判「停頓 → 重跑」或「慢機器判準 → 綠」。
-import { launchBrowser, openStory, StoryRenderInstrumentError } from "../../lib/launch-browser.mjs";
+import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from "../../lib/launch-browser.mjs";
 import { dtVisibleBand } from '../../lib/data-table-visible-band.mjs'
 import { MAX_ATTEMPTS as SHARED_MAX_ATTEMPTS, retryBackoffMs, EXTENSION_COOLDOWN_MS, deadlineMsFromEnv, extensionRoundPlan, attemptFits, STALL_FRACTION } from "../../lib/scroll-perception-budget.mjs";
 import fs from "node:fs";
@@ -201,6 +201,7 @@ try {
     viewport: { width: 1203, height: +arg("height", "592") },
     deviceScaleFactor: dpr,
   });
+  await installPendingTimerLedger(page, { currentDocument: true })
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -426,8 +427,8 @@ try {
     { markers, sabotage: arg("sabotage", "off"), sabotageSince: arg("sabotage-since", "visible"), band: await page.evaluate(dtVisibleBand, 0) }
   );
   await page.mouse.move(setup.x, setup.y);
-  // 游標移進表格後等 300ms:讓 hover 高亮與它引發的重畫在開始錄影之前走完(不算進捲動量測)
-  await page.waitForTimeout(300);
+  // 游標移進表格後等:讓 hover 高亮與它引發的重畫在開始錄影之前走完(不算進捲動量測)
+  await untilSettled(page);
   const cast = [];
   // 對照組 --capture-sabotage=hold-ack:手勢中間 400ms 收到幀不回報「收到了」→ 瀏覽器停送,畫面照樣更新、擷取漏掉(captureLoss 必須判無效)
   const holdAcks = arg("capture-sabotage", "off") === "hold-ack";
@@ -523,7 +524,7 @@ try {
     }
   const inputEnd = Date.now();
   // 輸入結束後繼續錄 900ms:量「靜止後補齊」與慣性尾段(這段是量測窗本身,不是等渲染)
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(900); // 固定等待:錄影的取樣窗本身(停手後 900ms)
   await cdp.send("Page.stopScreencast");
   const captureEnd = Date.now();
   await page.evaluate(() => console.timeStamp("pc-trace-end"));

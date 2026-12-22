@@ -25,7 +25,7 @@
  *   node scripts/tools/data-table-hover-follow.mjs [--cpu=6] [--step=12] [--gap=8] [--sabotage] <label>=<dir> …
  */
 import { resolve } from 'node:path'
-import { launchBrowser, openStory, StoryRenderInstrumentError } from '../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
 
 const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'
@@ -56,6 +56,7 @@ const run = async (label, dir) => {
 const measure = async (label, server, browser) => {
   const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: DPR })
   const page = await ctx.newPage()
+  await installPendingTimerLedger(page)
   const cdp = await ctx.newCDPSession(page)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU })
   await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, {
@@ -78,8 +79,8 @@ const measure = async (label, server, browser) => {
     const r = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect()
     return { x: Math.round(r.x + r.width / 2), y0: Math.round(r.y + 24), y1: Math.round(r.y + r.height - 24) }
   })
-  // 先把游標放到第一列、等 600ms 讓初次 hover 的高亮與它引發的重畫走完,再清掉這段取樣(不算進連續移動)
-  await page.mouse.move(box.x, box.y0); await sleep(600)
+  // 先把游標放到第一列、等初次 hover 的高亮與它引發的重畫走完,再清掉這段取樣(不算進連續移動)
+  await page.mouse.move(box.x, box.y0); await untilSettled(page)
   await page.evaluate(() => { window.__f.length = 0 })
   // **不能用 page.mouse.move 逐步 await** —— 它會等瀏覽器處理完才送下一步,等於同步餵食,
   // 高亮結構上不可能落後(2026-09-14 第一版就是這樣,對照組塞 60ms 忙碌仍量到落後 0 列)。
@@ -89,11 +90,11 @@ const measure = async (label, server, browser) => {
   for (let y = box.y0; y < box.y1; y += STEP) {
     sent++
     sends.push(cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y, button: 'none', buttons: 0 }))
-    await sleep(GAP) // 送出的節奏,不是等處理完的節奏
+    await sleep(GAP) // 送出的節奏,不是等處理完的節奏 —— 固定等待:輸入節奏
   }
   await Promise.all(sends)
-  // 送完之後等 800ms:讓排隊中的 pointermove 全部被頁面處理完(量的就是它們什麼時候到),再收取樣
-  await sleep(800)
+  // 送完之後等畫面停下:讓排隊中的 pointermove 全部被頁面處理完(量的就是它們什麼時候到),再收取樣
+  await untilSettled(page)
   const f = await page.evaluate(() => window.__f)
 
   const ts = f.map((r) => r.t)

@@ -1127,7 +1127,7 @@ async function tableEdit(column, tag) {
     await page.mouse.click(at.alignRight ? at.box.left + 4 : at.box.right - 4, midY)
   }
   let m = null
-  for (let i = 0; i < 30 && !m?.editing; i++) { if (i) await page.waitForTimeout(100); m = await page.evaluate(TABLE_PROBE, { column }) }
+  for (const end = Date.now() + 10_000; ;) { m = await page.evaluate(TABLE_PROBE, { column }); if (m?.editing || Date.now() > end) break; await page.waitForTimeout(50) } // 固定等待:輪詢間隔,等的是「進了編輯」
   if (!m?.editing) { instrumentFails.push({ cell: `G7 編輯:${column}`, detail: `${tag} 點了沒進編輯` }); await parkPointer(page); return null }
   await settle()
   m = await page.evaluate(TABLE_PROBE, { column })
@@ -1135,7 +1135,7 @@ async function tableEdit(column, tag) {
   let out = false
   for (let i = 0; i < 3 && !out; i++) {
     await page.keyboard.press('Escape')
-    for (let k = 0; k < 10 && !out; k++) { await page.waitForTimeout(50); out = !(await page.evaluate(TABLE_PROBE, { column }))?.editing }
+    for (const end = Date.now() + 3_000; !out && Date.now() < end;) { await page.waitForTimeout(50); out = !(await page.evaluate(TABLE_PROBE, { column }))?.editing } // 固定等待:輪詢間隔,等的是「離開編輯」
   }
   await parkPointer(page)
   if (!out) { instrumentFails.push({ cell: `G7 編輯:${column}`, detail: `${tag} 按 Esc 三下沒回到靜止` }); return null }

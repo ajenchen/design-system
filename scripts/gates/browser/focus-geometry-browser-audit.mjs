@@ -70,7 +70,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, settleAfterInteraction } from '../../lib/launch-browser.mjs'
+import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, settleAfterInteraction, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 
 const ARGV = process.argv.slice(2)
 const SELFTEST = ARGV.includes('--selftest')
@@ -400,6 +400,7 @@ const stations = { light: 0, dark: 0 }
 let selfCheck = { problems: [], lines: [] }
 try {
   const pg = await br.newPage({ viewport:{width:1440,height:900} })
+  await installPendingTimerLedger(pg, { currentDocument: true })
   selfCheck = instrumentSelfCheck()
   console.log('儀器自檢(判定表,每次執行都跑):')
   selfCheck.lines.forEach((l) => console.log('  ' + l))
@@ -442,9 +443,9 @@ try {
         if (SELFTEST_INSET) {
           await pg.addStyleTag({ content: `*:focus-visible{outline:2px solid var(--ring)!important;outline-offset:-2px!important}` })
         }
-        // 這 400ms **不再是**「已渲染」的代理(渲染完成已由 loadStory → 共用的 openStory 直接等到);留下的用途只剩
+        // 這一段等待**不再是**「已渲染」的代理(渲染完成已由 loadStory → 共用的 openStory 直接等到);留下的用途只剩
         // 切主題 / 注入樣式之後讓顏色過渡跑完(沿用原值)。
-        await pg.waitForTimeout(400)
+        await untilSettled(pg)
         // 承擔者證明的「聚焦前」= **走訪碰到任何東西之前**的樣式(2026-10-27):每個可聚焦元素的鄰域此刻先拍一份,
         // 第一次 Tab 抵達時再拍「聚焦後」。不能等走訪完再 blur → focus 重拍:走訪 / blur 會改變被量的東西本身 ——
         // Steps 註冊精靈(r1b OTH-04)的必填欄位被 Tab 離開就照 form-validation.spec.md 規則 2 驗證成錯誤態,
@@ -493,11 +494,11 @@ try {
           }
           unsettled.delete(k)
           seen.add(k); rows.push(m)
-          // 無框站的承擔者證明:第一次抵達就量(聚焦前 = 上面走訪前的快照)。等 700ms 讓邊框轉色的過渡跑完再取樣
+          // 無框站的承擔者證明:第一次抵達就量(聚焦前 = 上面走訪前的快照)。等邊框轉色的過渡跑完再取樣
           //(2026-09-08 坑:blur / focus 後立刻取樣量到過渡中間值,NumberInput 被誤判零差異)。
           // 抓不到聚焦前快照(元素是走訪途中才長出來的)或不是第一次被聚焦 → 留 'pending',走訪後用 blur → focus 退路量。
           if (m.carrier === 'pending') {
-            await pg.waitForTimeout(700)
+            await untilSettled(pg)
             const fa = await pg.evaluate((idx) => {
               const e = document.activeElement
               if (!e || e.getAttribute('data-fl-idx') !== String(idx)) return null
@@ -518,7 +519,7 @@ try {
         // 聚焦前後,自己或鄰域(往上 5 層 + 往下 30 個後代)的**可見**樣式差異必須非空。
         // 主路徑在走訪裡(第一次抵達,見上);這裡只補走訪中沒證明到的站(元素走訪途中才長出來、或第一次抵達沒量到),
         // 用 blur → focus 重拍。「可見」要濾掉兩種假差異:(a) outline-style 是 none 時的 color/width 變化畫不出來;
-        // (b) 過渡進行中的同色不同序列化(oklch ↔ oklab)。所以每次取樣前都等 700ms。
+        // (b) 過渡進行中的同色不同序列化(oklch ↔ oklab)。所以每次取樣前都等過渡跑完。
         const flCount = await pg.evaluate(() => window.__fl || 0)
         for (let n = 1; n <= flCount; n++) {
           if (rows.find((x) => x.flIdx === n)?.carrier !== 'pending') continue
@@ -531,9 +532,9 @@ try {
             window.__target = e
           }, sel)
           const snap = () => pg.evaluate(() => window.__chain.map(window.__snapOne))
-          await pg.evaluate(() => window.__target.blur()); await pg.waitForTimeout(700)
+          await pg.evaluate(() => window.__target.blur()); await untilSettled(pg)
           const before = await snap()
-          await pg.evaluate(() => window.__target.focus()); await pg.waitForTimeout(700)
+          await pg.evaluate(() => window.__target.focus()); await untilSettled(pg)
           const after = await snap()
           const names = await pg.evaluate(() => window.__chain.map((e) =>
             (e === window.__target ? '自己' : window.__target.contains(e) ? '後代' : '祖先') + ':' +

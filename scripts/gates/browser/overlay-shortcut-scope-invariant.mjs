@@ -37,7 +37,7 @@
 import { join } from 'node:path'
 import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { motionRows, runSourceRows, traceMove } from '../../lib/ds-source-rows.mjs'
-import { launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
@@ -122,7 +122,7 @@ async function viewerReady(page) {
     .catch(() => { throw new InstrumentError('檢視器的圖沒有載入') })
   let last = null
   for (let i = 0; i < 30; i++) {
-    await page.waitForTimeout(320)
+    await untilSettled(page)
     const now = await viewerState(page)
     if (last && same(now, last)) return now
     last = now
@@ -351,6 +351,7 @@ let instrumentFailure = null
 try {
   const browser = await launchBrowser()
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  await installPendingTimerLedger(page, { currentDocument: true })
   // 檢視器目前顯示哪一個檔案 —— 用標題文字當指紋
   const title = () => page.evaluate(() => {
     const dialog = document.querySelector('[role="dialog"]')
@@ -398,8 +399,8 @@ try {
     ck('前提:焦點真的在檢視器外的按鈕上', focusedOutside)
     if (focusedOutside) {
       await page.keyboard.press('ArrowRight')
-      // 觀察窗:給不看焦點的快捷鍵處理器 350ms 把檔案切走(「不得切換」是負向斷言,只能用觀察窗)
-      await page.waitForTimeout(350)
+      // 等到沒有計時器在排隊、畫面停下:不看焦點的快捷鍵處理器若會把檔案切走,這時已經切走了
+      await untilSettled(page)
       const after = await title()
       ck('A 焦點在檢視器外時,方向鍵**不得**切換檔案', after === before, `前=${before} 後=${after}`)
     }
@@ -415,7 +416,7 @@ try {
     if (focusedInside) {
       await page.keyboard.press('ArrowRight')
       // 等方向鍵切檔後檢視器標題重畫(與上面 (A) 同一個觀察窗,兩邊才可比)
-      await page.waitForTimeout(350)
+      await untilSettled(page)
       const after = await title()
       ck('B 對照組:焦點在檢視器內時,方向鍵**仍然**要切換檔案(沒把功能弄壞換綠燈)',
          after !== before, `前=${before} 後=${after}`)

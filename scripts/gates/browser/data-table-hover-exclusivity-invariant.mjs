@@ -35,7 +35,7 @@
  */
 import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -81,6 +81,7 @@ const CASES = [
 ]
 try {
   browser = await launchBrowser(); const page = await browser.newPage({ viewport: { width: 1400, height: 800 } })
+  await installPendingTimerLedger(page, { currentDocument: true })
   const cdp = await page.context().newCDPSession(page)
   const rec = (ok, msg) => { console.log(`${ok ? '✓' : '✗'} ${msg}`); if (!ok) failed++ }
   let sampled = 0
@@ -100,14 +101,14 @@ try {
     })
     const scrollTop = () => page.evaluate(() => document.querySelector('[data-datatable-hscroll]')?.scrollTop ?? null)
     // 每一組都先往下捲一段(yDistance 負值 = 往下),讓往回捲(y>0)的案例有空間 —— 從頂端往上捲一格都不會動
-    await gesture({ x: point.x, y: point.y, yDistance: -1500, speed: 8000 }); await page.waitForTimeout(700) // 等預捲的慣性停下、虛擬列重畫
+    await gesture({ x: point.x, y: point.y, yDistance: -1500, speed: 8000 }); await untilSettled(page) // 等預捲的慣性停下、虛擬列重畫
     await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y })
-    await page.waitForTimeout(400) // 等指標移入後的 hover 標記寫上
+    await untilSettled(page) // 等指標移入後的 hover 標記寫上
     const primed = await page.evaluate(() => document.querySelectorAll('[role="row"][data-hovered]').length > 0)
     if (!sampled) rec(primed, '前提：指標停在列上時該列已亮(否則這支閘空轉)')
     const topBefore = await scrollTop()
     await gesture({ x: point.x, y: point.y, yDistance: c.y, speed: c.speed })
-    await page.waitForTimeout(1600) // 不變式本身的定義:手勢停下 1.6 秒後讀(遲到的 mouseover / 補正都在這段內發生)
+    await page.waitForTimeout(1600) // 不變式本身的定義:手勢停下 1.6 秒後讀(遲到的 mouseover / 補正都在這段內發生) —— 固定等待:被驗的性質本身有時間窗(手勢停下 1.6 秒後讀)
     const topAfter = await scrollTop()
     // 手勢要真的把表格往預期方向捲動(y<0 往下 → scrollTop 變大;y>0 往上 → 變小),否則這一組量的是靜止的表格
     if (topBefore === null || topAfter === null || Math.sign(topAfter - topBefore) !== -Math.sign(c.y)) {
@@ -122,7 +123,7 @@ try {
         const rows = [...document.querySelectorAll('[role="row"][data-row-index]')].filter((r) => r.getBoundingClientRect().height > 0 && !r.hasAttribute('data-hovered'))
         if (rows[0]) rows[0].dataset.hovered = ''
       })
-      await page.waitForTimeout(60) // 等硬加的標記重算樣式
+      await untilSettled(page) // 等硬加的標記重算樣式
     }
     const st = await page.evaluate(LIT, [point.x, point.y])
     sampled++

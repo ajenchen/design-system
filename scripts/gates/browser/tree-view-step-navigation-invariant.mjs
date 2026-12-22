@@ -55,7 +55,7 @@
  */
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
+import { installPendingTimerLedger, launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -258,19 +258,10 @@ function makeSession(page, tag) {
     const f = document.querySelector(sel)
     return { selected: f?.dataset.selected ?? null, expanded: f?.dataset.expanded ?? null }
   }, fx(name))
-  /** 樹裡的動畫跑完、選取 / 展開連兩個影格不變 */
-  const settled = async (name) => {
-    const ok = await page.waitForFunction((sel) => {
-      const f = document.querySelector(sel)
-      if (!f) return false
-      if (f.getAnimations({ subtree: true }).some((a) => a.playState === 'running')) return false
-      const key = `${f.dataset.selected}|${f.dataset.expanded}|${document.activeElement?.dataset?.treeRow ?? ''}`
-      const prev = f.__settleKey
-      f.__settleKey = key
-      return prev === key
-    }, fx(name), { timeout: 5_000, polling: 'raf' }).then(() => true, () => false)
-    if (!ok) throw new InstrumentFailure(`${tag} 樹「${name}」5 秒內沒有靜止(動畫沒停或狀態一直在變)`)
-  }
+  /** 畫面停下來:動畫跑完、連 3 格沒有任何變動、沒有排隊中的短計時器。
+   *  只看「選取 / 展開連兩格不變」不夠:用計時器延後的反應(對照組 keyboard-toggle 就是 setTimeout 0)在忙的機器上比兩格晚到,
+   *  那時已經讀完了 —— 2026-12-22 對照組因此偶爾不紅(量具沒看到它該看到的東西)。 */
+  const settled = (name) => untilSettled(page, `${tag} 樹「${name}」動作`, { frames: 3 })
   /** 把夾具重設成指定起點,並等它真的變成那樣 */
   const reset = async (name, s) => {
     await page.evaluate(({ name, s }) => window.__treeStepFixture[name](s), { name, s })
@@ -300,7 +291,7 @@ function makeSession(page, tag) {
   /** 手勢之前與上一下點擊隔開超過連點時間窗(被驗的性質本身有時間窗,所以這裡是固定等待) */
   const spaced = async () => {
     const wait = lastGestureEnd + WINDOW_MS + 150 - Date.now()
-    if (wait > 0) await page.waitForTimeout(wait)
+    if (wait > 0) await page.waitForTimeout(wait) // 固定等待:被驗的就是連點時間窗(TreeView 的 WINDOW_MS)
   }
   /** 開始數某一列 aria-expanded 翻了幾次 */
   const watchFlips = (name, id) => page.evaluate(({ sel, id }) => {
@@ -390,7 +381,7 @@ const SECTIONS = {
     await s.gesture('pageless', 'p1', async () => {
       const p = await s.textPoint('pageless', 'p1')
       await page.mouse.click(p.x, p.y)
-      await page.waitForTimeout(250)
+      await page.waitForTimeout(250) // 固定等待:兩下的間隔就是被驗的條件(250ms 內算同一次)
       await page.mouse.click(p.x, p.y)
     })
     st = await s.state('pageless'); fl = await s.flips(); f = await s.focusRow()
@@ -403,7 +394,7 @@ const SECTIONS = {
     await s.gesture('pageless', 'p1', async () => {
       const p = await s.textPoint('pageless', 'p1')
       await page.mouse.click(p.x, p.y)
-      await page.waitForTimeout(700)
+      await page.waitForTimeout(700) // 固定等待:兩下的間隔就是被驗的條件(700ms 算兩次)
       await page.mouse.click(p.x, p.y)
     })
     st = await s.state('pageless'); fl = await s.flips()
@@ -421,7 +412,7 @@ const SECTIONS = {
     await s.gesture('pageless', 'p1', async () => {
       const p = await s.textPoint('pageless', 'p1')
       await page.touchscreen.tap(p.x, p.y)
-      await page.waitForTimeout(150)
+      await page.waitForTimeout(150) // 固定等待:兩下的間隔就是被驗的條件(150ms = 手指快點)
       await page.touchscreen.tap(p.x, p.y)
     })
     let st = await s.state('pageless'); let fl = await s.flips()
@@ -431,7 +422,7 @@ const SECTIONS = {
     await s.reset('pageless', { selected: 'p1a', expanded: ['p1'] })
     await s.gesture('pageless', 'p1', async () => {
       const p = await s.textPoint('pageless', 'p1')
-      for (let i = 0; i < 4; i++) { if (i) await page.waitForTimeout(150); await page.touchscreen.tap(p.x, p.y) }
+      for (let i = 0; i < 4; i++) { if (i) await page.waitForTimeout(150); await page.touchscreen.tap(p.x, p.y) } // 固定等待:兩下的間隔就是被驗的條件(150ms = 手指快點)
     })
     st = await s.state('pageless'); fl = await s.flips(); cl = await s.clicks()
     if (cl.split(',').length !== 4 || !cl.split(',').every((c) => c.endsWith('t'))) throw new InstrumentFailure(`${tag} 觸控快點四下送出的是 ${cl}`)
@@ -670,6 +661,7 @@ let touchContext = null
 async function freshPage(initScript, touch = false) {
   if (touch && !touchContext) touchContext = await (await launchBrowser()).newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true })
   const page = await (touch ? touchContext : context).newPage()
+  await installPendingTimerLedger(page)
   await page.addInitScript(RECORDER)
   if (initScript) await page.addInitScript(initScript)
   return page

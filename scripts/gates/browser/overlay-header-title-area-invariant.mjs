@@ -273,7 +273,7 @@ async function watchTooltips(reason) {
   const read = () => {
     for (const tip of document.querySelectorAll('[role="tooltip"]')) if (tip.parentElement.getBoundingClientRect().width > 1) seen.add(tip.textContent)
   }
-  const wait = (ms) => new Promise((done) => setTimeout(done, ms))
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms)) // 固定等待:取樣間隔:要看滿一個開啟延遲,才知道晚一步的第二個提示有沒有出來
   for (let waited = 0; waited < 2500 && !seen.has(reason); waited += 50) { await wait(50); read() }
   for (let waited = 0; waited < 700; waited += 50) { await wait(50); read() }
   return { reason: seen.has(reason), others: [...seen].filter((text) => text !== reason) }
