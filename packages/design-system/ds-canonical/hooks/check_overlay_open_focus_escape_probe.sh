@@ -5,7 +5,7 @@
 # states, but active hooks check overlay handcraft/static code only;沒 runtime
 # probe Tooltip/Popover/Dialog/Sheet/DropdownMenu/HoverCard 真 open / focus / Esc.
 #
-# Triggers on consumer apps/**/*.stories.tsx edit. For each story using a non-modal overlay
+# Triggers on any *.stories.tsx edit(DS 與 apps). For each story using a non-modal overlay
 # primitive(Tooltip / Popover / DropdownMenu / HoverCard;Dialog / Sheet 見下方 2026-12-11 段), verify story contains:
 #   - `defaultOpen` prop OR
 #   - controlled `open={...}` / bare `open` boolean attr(2026-07-16 dim 74 加廣)OR
@@ -50,6 +50,12 @@ if ! governance_hook_grep_q 'overlay-open scope matcher failed' "$FILE" -qE '\.s
 
 CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'overlay-open content extraction failed'
+# 寫入後才跑,Edit / MultiEdit 只收到改到的片段:開啟機制常在別行 → 判磁碟上寫完的整檔。
+EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
+  || governance_hook_integrity_fail 'overlay-open event extraction failed'
+if [ "$EVENT" = PostToolUse ] && [ "$TOOL" != Write ] && [ -f "$FILE" ]; then
+  CONTENT=$(cat "$FILE" 2>/dev/null) || governance_hook_integrity_fail 'overlay-open story file could not be read'
+fi
 CONTENT=$(governance_real_markers "$CONTENT")
 [ -z "$CONTENT" ] && exit 0
 

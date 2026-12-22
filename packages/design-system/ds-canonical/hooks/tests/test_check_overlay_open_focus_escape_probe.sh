@@ -223,6 +223,24 @@ export const A = () => (<Popover><PopoverTrigger>篩選</PopoverTrigger></Popove
 export const B = () => (<Tooltip><TooltipTrigger>說明</TooltipTrigger></Tooltip>)"
 expect_pass_silent "S4. 寫在檔頭(第一個宣告之前)→ 整檔放行"
 
+# E 系列:寫入後才跑(PostToolUse),Edit 只收到改到的片段 → 判磁碟上寫完的整檔
+DISK_STORY="$TMP_DIR/apps/web/src/Edit.stories.tsx"; mkdir -p "$(dirname "$DISK_STORY")"
+run_edit_fragment() { # $1 = 磁碟上的整檔 $2 = 這次的片段(執行器正規化後放在 content)
+  printf '%s\n' "$1" > "$DISK_STORY"
+  STDERR_TEXT=$(jq -n --arg fp "$DISK_STORY" --arg c "$2" \
+    '{hook_event_name:"PostToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"x",content:$c}}' | bash "$HOOK" 2>&1 >/dev/null) && EXIT=0 || EXIT=$?
+}
+CLOSED_STORY='export const A = () => (
+  <Popover>
+    <PopoverTrigger asChild>篩選</PopoverTrigger>
+  </Popover>)'
+run_edit_fragment "${CLOSED_STORY/<Popover>/<Popover defaultOpen>}" '    <PopoverTrigger asChild>篩選</PopoverTrigger>'
+expect_pass_silent "E1. 只改 trigger 那一行、整檔有 defaultOpen → silent"
+run_edit_fragment "$CLOSED_STORY" '    <PopoverTrigger asChild>篩選</PopoverTrigger>'
+expect_block "E2. 只改 trigger 那一行、整檔沒有開啟機制 → BLOCK" "<PopoverTrigger"
+run_edit_fragment "$CLOSED_STORY" '  <Popover>'
+expect_block "E3. 這次拿掉 defaultOpen、片段裡沒有 trigger → BLOCK(只看片段會漏)" "<PopoverTrigger"
+
 # N10. Empty content payload → silent (hook guards [ -z CONTENT ])
 run_hook "Edit" "$STORY" ''
 expect_pass_silent "N10. empty content → silent"
