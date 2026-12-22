@@ -124,27 +124,37 @@ function collectTextFit() {
 }
 
 /**
- * 在頁面裡執行:哪幾筆被整片遮罩蓋住。遮罩 = 固定定位、蓋滿視窗、會攔滑鼠,而且疊在這段字上面。
+ * 在頁面裡執行:哪幾筆被整片遮罩蓋住。遮罩 = 固定定位、蓋滿視窗、會攔滑鼠,而且疊在這段字那一層上面。
  * 有的對話框不把背景標成 aria-hidden(跟側邊面板並存的那種),只看標記會把背景的字當成「滑過去沒有全文」。
  * 只認蓋滿視窗的:卡片上鋪一層透明連結、把提示擋掉的,是真的看不到全文,照判。
+ * 一層只看一次(層 = 最近的固定定位祖先,沒有就是頁面本身),而且不捲動:捲到才畫的長清單一捲,列就換掉,後面量不到。
  */
 function behindBackdrop(found) {
+  const layerOf = (el) => {
+    for (let node = el; node; node = node.parentElement) if (getComputedStyle(node).position === 'fixed') return node
+    return null
+  }
+  const { clientWidth, clientHeight } = document.documentElement
   const isBackdrop = (el) => {
     if (getComputedStyle(el).position !== 'fixed') return false
     const box = el.getBoundingClientRect()
-    return box.left <= 0 && box.top <= 0 && box.right >= document.documentElement.clientWidth && box.bottom >= document.documentElement.clientHeight
+    return box.left <= 0 && box.top <= 0 && box.right >= clientWidth && box.bottom >= clientHeight
   }
-  return found.map(({ block, owner }) => {
-    block.scrollIntoView({ block: 'center', inline: 'nearest' })
-    const a = block.getBoundingClientRect()
-    const b = owner.getBoundingClientRect()
-    const x = (Math.max(a.left, b.left, 0) + Math.min(a.right, b.right, document.documentElement.clientWidth)) / 2
-    const y = (Math.max(a.top, b.top) + Math.min(a.bottom, b.bottom)) / 2
-    for (const el of document.elementsFromPoint(x, y)) {
-      if (el === block || block.contains(el) || el.contains(block)) return false
-      if (isBackdrop(el)) return true
+  const steps = [0.1, 0.3, 0.5, 0.7, 0.9]
+  const stacks = steps.flatMap((x) => steps.map((y) => document.elementsFromPoint(clientWidth * x, clientHeight * y)))
+  const covered = new Map()
+  const judge = (layer) => {
+    for (const stack of stacks) {
+      const backdrop = stack.findIndex((el) => el !== layer && !el.contains(layer) && isBackdrop(el))
+      const own = stack.findIndex((el) => layerOf(el) === layer)
+      if (backdrop >= 0 && own >= 0) return backdrop < own
     }
     return false
+  }
+  return found.map(({ block }) => {
+    const layer = layerOf(block)
+    if (!covered.has(layer)) covered.set(layer, judge(layer))
+    return covered.get(layer)
   })
 }
 

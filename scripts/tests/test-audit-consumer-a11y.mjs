@@ -880,6 +880,8 @@ async function runTextFitBrowserProbe() {
     ['跨出格子的長條,字在長條裡', '<div style="width:80px;border:1px solid #999"><div style="width:240px;background:#fc9;white-space:nowrap">New hire training week</div></div>', null],
     ['絕對定位的角標', '<div style="position:relative;width:40px;border:1px solid #999">A<span style="position:absolute;left:30px;white-space:nowrap">99 unread</span></div>', null],
     ['被對話框的整片遮罩蓋住(背景沒標 aria-hidden)', `<p style="${CUT}">${LONG}</p><p style="${CUT}">${LONG}</p>${BACKDROP}`, null],
+    ['遮罩底下、要捲才看得到的那一列', `<div style="height:3000px"></div><p style="${CUT}">${LONG}</p>${BACKDROP}`, null],
+    ['一捲就換掉列的長清單,每列都有提示', `<div style="height:60px;overflow:auto" onscroll="this.replaceChildren(...[...this.children].map((row) => row.cloneNode(true)))">${hinted(LONG, LONG).repeat(12)}</div>`, null],
     ['遮罩底下撐破卡片的長網址', `<div style="width:240px;border:1px solid #999;padding:8px"><p>${URL_TEXT}</p></div>${BACKDROP}`, null],
     ['遮罩上面的對話框裡(長相跟背景那段相同)', `<p style="${CUT}">${LONG}</p>${BACKDROP}<div style="position:fixed;left:200px;top:200px;background:#fff"><p style="${CUT}">${LONG}</p></div>`, 'text-cut'],
     ['卡片上鋪了透明連結,提示被擋住', `<div style="position:relative;width:200px">${hinted(LONG, LONG)}<a href="#order" style="position:absolute;inset:0" aria-label="Open"></a></div>`, 'text-cut'],
