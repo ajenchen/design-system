@@ -405,6 +405,38 @@ function silentInstrumentGates(files) {
   report(using > 50 && silent.length === 0, `沒量到時每支瀏覽器閘都印得出 INSTRUMENT-FAIL(掃了 ${using} 支會開 story 的閘)`, silent.join('、'))
 }
 
+// ── 儀器失效清單的欄位對得起來:印的欄位每一筆都要有,否則那一行印成「undefined」,照樣紅但看不出哪一則、為什麼 ──
+// 修前四支(avatar-anchor-box / select-all-footer / overlay-list-as-region / field-text-left-edge)印 `f.message`,量測途中丟例外那幾筆只給 `detail`。
+function undefinedInstrumentFields(files) {
+  return files.flatMap(({ name, source }) => {
+    const lines = source.split('\n')
+    const printed = new Set()
+    lines.forEach((line, i) => {
+      const loop = /for \(const (\w+) of ([\w.]+)\) console\.\w+\((.*)\)/.exec(line)
+      if (!loop) return
+      const scope = lines.slice(Math.max(0, i - 4), i + 1).join('\n')
+      if (!/instrument/i.test(loop[2]) && !/(?:function \w*instrument\w*\(|const \w*instrument\w* = \()/i.test(scope)) return
+      for (const [, field] of loop[3].matchAll(new RegExp(`\\b${loop[1]}\\.(\\w+)\\b(?!\\s*(?:\\?\\?|\\|\\|))`, 'g'))) printed.add(field)
+    })
+    return [...source.matchAll(/\b\w*instrument\w*\.push\((\{.*?\})\)(?=\s*(?:;|\}|$))/gim)].flatMap(([, pushed]) => (pushed.includes('...') ? [] : [...printed]
+      .filter((field) => !new RegExp(`[{,]\\s*${field}\\s*[:,}]`).test(pushed)).map((field) => `${name} 印 .${field},這一筆沒給:${pushed.slice(0, 60)}`)))
+  })
+}
+{
+  const dir = join(REPO, 'scripts/gates/browser')
+  const files = readdirSync(dir).filter((name) => name.endsWith('.mjs')).map((name) => ({ name, source: readFileSync(join(dir, name), 'utf8') }))
+  const print = 'for (const f of instrumentFailures) console.error(`  - ${f.message}`)'
+  const caught = undefinedInstrumentFields([
+    { name: 'undefined.mjs', source: `instrumentFailures.push({ story: s.id, detail: 'x' })\n${print}` },
+    { name: 'in-function.mjs', source: "result.instrumentFailures.push({ story: s.id, detail: 'x' }); continue\nfunction printInstrumentFailures(failures) {\n  for (const f of failures) console.error(`  - ${f.message}`)" },
+    { name: 'ok.mjs', source: `instrumentFailures.push({ story: s.id, message: 'x' })\n${print}` },
+    { name: 'fallback.mjs', source: "instrumentFailures.push({ story: s.id, detail: 'x' })\nfor (const f of instrumentFailures) console.error(`  - ${f.message ?? f.detail}`)" },
+  ])
+  report(caught.length === 2 && caught[0].startsWith('undefined.mjs') && caught[1].startsWith('in-function.mjs'), '儀器失效欄位掃描的對照組:印了沒給的欄位被抓到、有給或有後備的不誤抓', caught.join('、') || '(沒抓到)')
+  const bad = undefinedInstrumentFields(files)
+  report(bad.length === 0, '每支瀏覽器閘的儀器失效清單,印的欄位每一筆都有給(不會印成 undefined)', bad.join('\n'))
+}
+
 rmSync(work, { recursive: true, force: true })
 console.log(fail ? `\n✗ launch-browser:${fail} 項不符${libArg ? `(lib = ${LIB})` : ''}` : '\n✅ launch-browser PASS(略過 / 必需瀏覽器 / 旗標值 / 繞道掃描 / 用 setup 裝好的對版瀏覽器 / 建置新鮮度依 commit 全對)')
 process.exit(fail ? 1 : 0)

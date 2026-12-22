@@ -1047,6 +1047,8 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
       const insideViewer = !!content && !!target && (content === target || content.contains(target))
       const nothingFocused = !document.activeElement || document.activeElement === document.body
       if (!insideViewer && !nothingFocused) return
+      // 帶修飾鍵的組合留給瀏覽器與應用程式(尋找、縮放頁面、上一頁);Shift 不擋,多數鍵盤的 `+` 要按它
+      if (e.ctrlKey || e.metaKey || e.altKey) return
 
       if (e.key === 'ArrowLeft' && files.length > 1) {
         e.preventDefault()

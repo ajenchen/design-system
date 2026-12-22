@@ -281,10 +281,10 @@ export const PRODUCT_DIGEST_ALGORITHM = 'reader-visible-stories-v1'
 const STORY_FILE = /\.stories\.(tsx?|jsx?)$/
 
 export function productContentDigest(ref = 'HEAD', { readerVisibleStories = true } = {}) {
-  const listed = run('git', ['ls-tree', '-r', ref], { allowFailure: true })
+  const listed = run('git', ['ls-tree', '-r', '-z', ref], { allowFailure: true })
   if (!listed.ok || typeof listed.stdout !== 'string') return null
   const entries = []
-  for (const line of listed.stdout.split('\n')) {
+  for (const line of listed.stdout.split('\0')) { // -z:中文檔名原樣輸出;不加的話外面多一層引號,路徑一條都對不上
     // `<mode> blob <sha>\t<path>`
     const tab = line.indexOf('\t')
     if (tab < 0) continue
@@ -369,10 +369,10 @@ function releasePackageNames() {
 
 export function releaseContentDigest(ref = 'HEAD', { packageNames = releasePackageNames() } = {}) {
   if (!Array.isArray(packageNames) || packageNames.length === 0) return null
-  const listed = run('git', ['ls-tree', '-r', ref], { allowFailure: true })
+  const listed = run('git', ['ls-tree', '-r', '-z', ref], { allowFailure: true })
   if (!listed.ok || typeof listed.stdout !== 'string') return null
   const entries = []
-  for (const line of listed.stdout.split('\n')) {
+  for (const line of listed.stdout.split('\0')) { // -z:中文檔名原樣輸出;不加的話外面多一層引號,路徑一條都對不上
     const tab = line.indexOf('\t')
     if (tab < 0) continue
     const [, type, sha] = line.slice(0, tab).split(/\s+/)
@@ -407,9 +407,9 @@ export function productVisibleFilesChanged(fromSha, toSha) {
   // `run()` 回的是 { ok, stdout, stderr },**沒有 `status`** —— 先前寫成 `diff.status !== 0`,
   // `undefined !== 0` 恆為真,於是這支從第一天起永遠回「變了」,整個「同分支不必重講」形同虛設。
   // 2026-09-20 實測:同意落地後只 bump 版號(零個 packages/<pkg>/src 檔),仍被判要重新同意。
-  const diff = run('git', ['diff', '--name-only', `${fromSha}...${toSha}`], { allowFailure: true })
+  const diff = run('git', ['diff', '--name-only', '-z', `${fromSha}...${toSha}`], { allowFailure: true })
   if (!diff.ok || typeof diff.stdout !== 'string') return true
-  return diff.stdout.split('\n').some((f) => PRODUCT_VISIBLE.some((re) => re.test(f.trim())))
+  return diff.stdout.split('\0').some((f) => PRODUCT_VISIBLE.some((re) => re.test(f)))
 }
 
 /** v3 同意只有一份「當前有效」,因為使用者一次授權一份工作。撤回 = 刪掉它。 */

@@ -23,7 +23,7 @@ Chart 是**資料視覺化**元件——把數列(時間、類別、比例)畫�
 
 **高度決定**:`ChartContainer` **預設 `aspect-video`(16:9)**——卡片寬度跟著容器走、高度由比例算出,consumer 不必每張圖手給高度;Recharts ResponsiveContainer 需 parent 有高度,不給 fallback 會坍塌([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/chart.tsx#L67))。
 
-**覆寫為其他 ratio**:consumer 包 `AspectRatio` primitive,其 `padding-bottom` 高度會蓋過 ChartContainer 的 aspect-video:
+**覆寫為其他 ratio**:consumer 直接包一層 `AspectRatio` primitive;ChartContainer 是它的直接子層時讓出 aspect-video、改成填滿那個比例框(中間再隔一層 `div` 就不會,高度由那一層決定):
 
 ```tsx
 {/* 2:1 寬 stat tile */}

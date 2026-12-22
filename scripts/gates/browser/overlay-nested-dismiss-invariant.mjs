@@ -151,6 +151,8 @@ const MUTANTS = [
     versionDependent: true,
     expectRed: [
       ...SELECT_MENU_FAMILY.flatMap((c) => [`D-popover-${c}-blank`, `D-popover-${c}-next`]),
+      // 剛打開就按面板空白(BL-300)走的是同一個「是不是外面」判斷,一起紅
+      'D-popover-select-blank-at-open',
       'P-sort-blank', 'P-sort-next', 'P-filter-blank', 'P-filter-next', 'K-foreign-card',
       ...(RADIX.deferOutside ? ['K-plusn-remove'] : []),
     ],
@@ -225,6 +227,8 @@ const MUTANTS = [
     expectRed: [
       ...[...SELECT_MENU_FAMILY, ...NESTING_SENSITIVE].flatMap((c) => [`D-popover-${c}-blank`, `D-popover-${c}-next`]),
       'P-sort-blank', 'P-sort-next', 'P-filter-blank', 'P-filter-next', 'K-foreign-card',
+      // 剛打開就按面板空白(BL-300):面板被當成自己的子層 → 補的那一下也不關,同一個判斷一起紅
+      'D-popover-select-blank-at-open', 'D-popover-menu-blank-at-open',
       'N-foreign-later', 'N-list-blank', 'N-reanchored-earlier',
     ],
     apply: (src) => replaceOnce(src, /if \(record === own\) return false\n {4}if \(record\.order <= own\.order\) return false/, 'return record !== own'),

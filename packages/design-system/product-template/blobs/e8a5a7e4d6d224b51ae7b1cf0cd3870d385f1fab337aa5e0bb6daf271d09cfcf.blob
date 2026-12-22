@@ -29,5 +29,5 @@ export default meta
 type Story = StoryObj<typeof App>
 
 export const Default: Story = {
-  name: 'Dashboard 預設',
+  name: '待出貨訂單:側欄在左',
 }

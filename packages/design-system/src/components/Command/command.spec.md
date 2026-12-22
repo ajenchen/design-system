@@ -19,6 +19,8 @@ Command 是**搜尋 + 鍵盤導覽的指令清單**——提供搜尋框、分�
 
 **實作基礎**：shadcn passthrough——基於 cmdk + Radix Dialog（Command Palette 模式）。**視覺結構消費 DS primitive,不另寫一份**(2026-09-08 user 指出 Command 每一則 story 都跟 SelectMenu 不是同一套樣式之後改):搜尋列 = `CommandInput`(SelectMenu / CommandDialog / inline 三種形態共用同一個;高度 `--field-height-*` + 8px、字級 / placeholder / disabled token 與 Field 輸入控件相同,差別只有沒有外框、底部用分隔線收邊);項目 = `CommandItem` 內包 `MenuItem`(item-anatomy SSOT:icon 槽、label / description、尾端 tag / endContent / shortcut,跟 SelectMenu 包 option 的結構相同);分組標題 = `MenuItem header`。改 MenuItem 會連動 Command([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/command.tsx#L4-L46))。
 
+**搜尋字的前後空白與清空**:比對前去掉頭尾空白(cmdk 自己不去,「日本 」會找不到「日本」);搜尋字清空後清單回到原本的順序(cmdk 依分數直接搬 DOM、清空時不搬回去)。只管 cmdk 自己過濾的清單;`shouldFilter={false}` 的清單順序由 consumer 決定。實作 `command-search.tsx`
+
 **分類**：Internal primitive——由 SelectMenu 消費（Select / Combobox / PeoplePicker 透過 SelectMenu 使用）。App **不從 root barrel front-door 直接 import** Command 家族;若要 Command Palette 類 UX,經 per-component subpath `@qijenchen/design-system/components/Command` 取用 `CommandDialog`(自行包裝確認後使用,對齊 `../../../ds-canonical/rules/ui-development.md`「Root barrel front-door 排除」— internal ≠ 禁用;cmdk + Radix Dialog 包裝,showcase「CommandPalette」story 消費)。
 
 **Layout Family**：非上述 family — composite / multi-section（多區塊組合，自 own layout）。

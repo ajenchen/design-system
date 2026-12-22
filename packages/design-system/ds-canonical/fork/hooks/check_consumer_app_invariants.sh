@@ -226,7 +226,7 @@ $(echo "$USED" | sed 's/^/    /')
     (b) Escape:\`// @story-baseline-allow: <rationale>\` 顯式 documented exception
         (eg. pure behavior test / per ds-story-manifest.json exception list)
 
-  完整 mapping → packages/design-system/ds-story-manifest.json(DS package ship)
+  完整 mapping → node_modules/@qijenchen/design-system/ds-story-manifest.json(DS package ship)
 EOF
 exit 2
 }
@@ -1549,7 +1549,7 @@ if [ -n "$SHARED_WORKSPACE" ]; then
 
   Why blocked:
     ${SHARED_PROBLEM}
-    (packages/design-system/ds-canonical/rules/story-rules.md「Title 命名」)。
+    (node_modules/@qijenchen/design-system/ds-canonical/rules/story-rules.md「Title 命名」)。
 
   Fix:
     title: '${SHARED_EXPECTED}<Page Purpose>'
@@ -1572,7 +1572,7 @@ if ! grep -qE "title:\s*['\"\`]Apps/${APP_NAME}/" <<<"$TITLE_LINE"; then
 
   Why blocked:
     Consumer apps 內 stories 必用 \`Apps/<app-name>/<page-purpose>\` 開頭 namespace
-    (per packages/design-system/ds-canonical/rules/story-rules.md
+    (per node_modules/@qijenchen/design-system/ds-canonical/rules/story-rules.md
     「Title 命名」Consumer apps 列)。
     錯 prefix → Storybook glob 撈到後與 template/其他 app 撞 id → build duplicate
     warning + 只顯第一個 → 新 app 在 sidebar 不可見。

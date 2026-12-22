@@ -28,6 +28,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { afterFocusLands } from '@/design-system/lib/focus-landing'
 import { useOwnTreeEvents } from '@/design-system/lib/composite-field-focus'
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
@@ -182,11 +183,12 @@ function InlineEditImpl<T = string>(
 
   // commit(returnFocus):鍵盤結算傳 true(焦點回 view 按鈕);滑鼠 blur 傳 false(不搶焦、純 view)
   const commit = React.useCallback(
-    (returnFocus: boolean) => {
+    (returnFocus: boolean, next?: EventTarget | null) => {
       if (finalizedRef.current) return
       finalizedRef.current = true
       returnFocusRef.current = returnFocus
-      setEditing(false)
+      // `next` = 失焦時焦點要去的元素:輸入框等它拿到焦點才卸載(lib/focus-landing.ts)
+      afterFocusLands(next, () => setEditing(false))
       if (draftRef.current !== value) onCommit(draftRef.current)
     },
     [value, onCommit],
@@ -380,7 +382,7 @@ function InlineEditImpl<T = string>(
         size={size}
         aria-label={label}
         onChange={(e) => setDraftValue(e.target.value as unknown as T)}
-        onBlur={() => commit(false)}
+        onBlur={(e) => commit(false, e.relatedTarget)}
         // 多行:plain Enter=換行、Esc=cancel、Cmd/Ctrl+Enter=commit —— 全走 editSettleKeyProps SSOT(含 Esc 層宣告:
         // 編輯中是焦點所在控件自己的一層,放在 Dialog / Sheet 裡第一下 Esc 只取消編輯、不關浮層;lib/overlay-escape.ts)。
         {...editSettleKeyProps({ onCommit: () => commit(true), onCancel: cancel, commitOnEnter: false })}
@@ -393,7 +395,7 @@ function InlineEditImpl<T = string>(
         size={size}
         aria-label={label}
         onChange={(e) => setDraftValue(e.target.value as unknown as T)}
-        onBlur={() => commit(false)}
+        onBlur={(e) => commit(false, e.relatedTarget)}
         {...editSettleKeyProps({ onCommit: () => commit(true), onCancel: cancel })}
       />
     )
@@ -496,7 +498,7 @@ function InlineEditImpl<T = string>(
               // 讀屏名稱:I18nProvider `inline-edit.edit`(沒有 label 時參數是 undefined)→ DS 預設
               aria-label={t('inline-edit', 'edit', (name?: string) => (name ? `編輯 ${name}` : '編輯'))(label || undefined)}
               onClick={enterEdit}
-              // @focus-suppress C — C 隱形整列觸發器;承擔者:指示器在外層 div(見上方 inline-edit.tsx:480 的 `[&:has(button:focus-visible)]:border-primary`)
+              // @focus-suppress C — C 隱形整列觸發器;承擔者:指示器在外層 div(見上方 inline-edit.tsx:482 的 `[&:has(button:focus-visible)]:border-primary`)
               className="absolute -inset-[var(--field-border-width)] cursor-text rounded-md focus-visible:outline-none"
             />
           )}

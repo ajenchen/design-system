@@ -2598,6 +2598,33 @@ test('consumer documentation describes the release mirror gate without the retir
   assert.doesNotMatch(documentation, /(?:禁止|do not) (?:改用|replace)[^\n]*(?:Writer App|GitHub App)/i)
 })
 
+test('template onboarding docs only tell a product to do what works there', () => {
+  const root = 'template/ds-product-template'
+  const docs = readdirSync(`${root}/docs`).map(name => [`${root}/docs/${name}`, readFileSync(`${root}/docs/${name}`, 'utf8')])
+  const all = [...docs, ...[`${root}/README.md`, `${root}/.github/CODEOWNERS`, 'template/README.md'].map(path => [path, readFileSync(path, 'utf8')])]
+  assert.ok(docs.length >= 5, '範本 docs 沒讀到')
+  const skills = readdirSync(`${root}/.claude/skills`)
+  // agent 技能指令(反引號裡單獨一個 `/名字`)要是範本有出貨的技能
+  const missingSkills = source => [...source.matchAll(/`\/([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`/g)].map(match => match[1]).filter(name => !skills.includes(name))
+  assert.deepEqual(missingSkills('跑 `/component-quality-gate` 或 `/product-ui-audit`'), ['component-quality-gate'], '對照組:沒出貨的技能要被抓到')
+  for (const [path, source] of all) {
+    assert.deepEqual(missingSkills(source), [], `${path}: 叫人跑範本沒有的技能`)
+    assert.doesNotMatch(source, /sed -i ''/, `${path}: sed -i '' 只有 macOS 能跑,範本的 dev container 是 Linux`)
+    assert.doesNotMatch(source, /receiver, once shipped|之後的版本才出貨|接收升級 workflow 還沒出貨|接收升級 workflow 這一版不出貨|沒有 release-dispatch\/updater workflow/, `${path}: 接收升級的 workflow 已經出貨`)
+    for (const [, target] of source.matchAll(/\]\((?!https?:|#|mailto:)([^)#\s]+)[^)]*\)/g)) assert.ok(existsSync(join(dirname(path), target)), `${path}: 連結指到不存在的 ${target}`)
+  }
+  assert.ok(existsSync(`${root}/.github/workflows/sync-design-system.yml`))
+  const text = Object.fromEntries(docs.map(([path, source]) => [path.slice(path.lastIndexOf('/') + 1, path.lastIndexOf('/') + 3), source]))
+  // Dashboard 連線不會留下 .netlify/state.json,deploy-url 在那條路上一定失敗
+  assert.doesNotMatch(text['02'], /執行 `npm run deploy-url` 可隨時/)
+  // README「Governance model」:產品不能自己加 skill
+  assert.doesNotMatch(text['05'], /產品自有 skill 必/)
+  // 產品的 CSS 在 apps/<app>/src/,照抄的 @source 要跟範本實際那一行同一條
+  const source = /@source '[^']+design-system\/src[^']+';/.exec(readFileSync('apps/template/src/globals.css', 'utf8'))?.[0]
+  assert.ok(source, 'apps/template/src/globals.css 的 @source 沒讀到')
+  assert.ok(text['05'].includes(source), `docs/05 的 @source 要是 ${source}`)
+})
+
 test('current product docs bind provider-neutral bootstrap, runtime, five-step release, and delivery authority', () => {
   const currentDocs = [
     'template/ds-product-template/README.md',

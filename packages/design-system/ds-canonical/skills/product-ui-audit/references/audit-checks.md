@@ -42,7 +42,7 @@ grep -nE '#[0-9a-fA-F]{3,8}\b|rgb\(|rgba\(|hsl\(|hsla\(' {target}
 ### Check 1.5: 硬寫 px 當應用 token
 
 ```
-grep -nE 'w-\[\d+px\]|h-\[\d+px\]|text-\[\d+px\]|gap-\[\d+px\]|p-\[\d+px\]' {target}
+grep -nE 'w-\[[0-9]+px\]|h-\[[0-9]+px\]|text-\[[0-9]+px\]|gap-\[[0-9]+px\]|p-\[[0-9]+px\]' {target}
 ```
 
 **Severity**: P1(需 case-by-case 判斷)。**Rule**: 若有對應 field-height / layout-space / icon-size token,應改 token;若是 genuinely unique 尺寸則保留 + spec 解釋。
@@ -98,7 +98,7 @@ grep -nE '\boverflow-(auto|scroll|x-auto|x-scroll|y-auto|y-scroll)\b' {target} |
 ### Check 2.5: 硬寫 aspect-* → 應用 AspectRatio
 
 ```
-grep -nE '\baspect-(video|square|\[[\d/]+\])' {target}
+grep -nE '\baspect-(video|square|\[[0-9/]+\])' {target}
 ```
 
 **Exception**: icon-only Button 以 `aspect-square w-X` 形成正方形 hit area(如 Sidebar trigger)屬幾何 layout 不是 media container,保留。
@@ -201,7 +201,7 @@ repo evidence 唯一推導的留白 = P2E，自主修復／移除並驗證；只
 ### Check 5.2: 自造 typography tier
 
 ```
-grep -nE 'text-\[\d+px\]' {target}
+grep -nE 'text-\[[0-9]+px\]' {target}
 ```
 
 用 `text-[13px]` 等自造尺寸 → flag。

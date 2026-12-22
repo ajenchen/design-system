@@ -218,6 +218,6 @@ $(printf '%b' "$UNJUSTIFIED" | sed 's/^/    /')
   標題列裡有其他東西(輸入控件、Chip、有框按鈕…)/ 搜尋列 / 工具列 → 表用 gap-[var(--layout-space-tight)],塊與塊用 loose。
   一般 flex/grid/section 的 gap-1/2 沒有這些語意證據時仍是 blocker(手刻 div 排一排 chip 也是)。
 
-  完整 6 條規則 → packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md
+  完整 6 條規則 → node_modules/@qijenchen/design-system/src/tokens/layoutSpace/layoutSpace.spec.md
 EOF
 exit 2

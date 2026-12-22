@@ -69,7 +69,8 @@ export const Th = ({ children }: { children?: React.ReactNode }) => (
  * Token color preview swatch.
  * - `transparent` / `none` / `—` → checkerboard pattern (communicates "no color")
  * - `white` → literal #fff (CSS var won't resolve to white in all themes)
- * - otherwise → `var(--token-name)` via backgroundColor
+ * - `--token-name` → `var(--token-name)` via backgroundColor(token 要存在而且是顏色;anatomy-chip-palette-invariant.mjs)
+ * - 其他(`oklch(…)` 等色值)→ 直接當顏色畫
  */
 export const Swatch = ({ value, size = 'sm' }: { value: string; size?: 'sm' | 'md' }) => {
   const s = size === 'sm' ? 'w-3 h-3' : 'w-4 h-4'
@@ -89,7 +90,7 @@ export const Swatch = ({ value, size = 'sm' }: { value: string; size?: 'sm' | 'm
   return (
     <span
       className={`${s} rounded-md shrink-0 border border-black/10 inline-block align-middle`} /* @token-registry-ok: 色票外框要在任何色票(含白、含暗色主題)上都看得到,刻意不跟主題換;語意框色 border-border 疊在同色色票上會消失;2026-12-20 複查:理由成立 */
-      style={{ backgroundColor: value === 'white' ? '#fff' : `var(${value})` }}
+      style={{ backgroundColor: value === 'white' ? '#fff' : value.startsWith('--') ? `var(${value})` : value }}
     />
   )
 }
@@ -151,16 +152,33 @@ export interface ZoneColor {
 }
 
 /**
+ * 結構圖區塊色的唯一來源:底 = step-2、虛線框 = step-6、字 = step-8,三階都跟著深淺主題換(primitives.css)。
+ * 各頁自己的色表只決定「哪個零件用哪個色相」,值從這裡取;寫死 hex / rgba 的字色在深色主題會變成深字疊深底
+ * (機械:scripts/gates/static/anatomy-chip-palette-invariant.mjs)。
+ * `dim` = 尺寸標註線與外框(不是區塊),`outline` 是它的淡色版。
+ */
+export const ZONE_COLORS = {
+  lime: { bg: 'var(--color-lime-2)', border: 'var(--color-lime-6)', text: 'var(--color-lime-8)' },
+  blue: { bg: 'var(--color-blue-2)', border: 'var(--color-blue-6)', text: 'var(--color-blue-8)' },
+  amber: { bg: 'var(--color-amber-2)', border: 'var(--color-amber-6)', text: 'var(--color-amber-8)' },
+  purple: { bg: 'var(--color-purple-2)', border: 'var(--color-purple-6)', text: 'var(--color-purple-8)' },
+  red: { bg: 'var(--color-red-2)', border: 'var(--color-red-6)', text: 'var(--color-red-8)' },
+  magenta: { bg: 'var(--color-magenta-2)', border: 'var(--color-magenta-6)', text: 'var(--color-magenta-8)' },
+  turquoise: { bg: 'var(--color-turquoise-2)', border: 'var(--color-turquoise-6)', text: 'var(--color-turquoise-8)' },
+  dim: { bg: 'var(--error-subtle)', outline: 'var(--color-deep-orange-2)', text: 'var(--error-text)' },
+}
+
+/**
  * Input / DatePicker 設計規格頁的區塊色(邊距 / 圖示 / 間距 / 輸入區 / 動作 / 尺寸標註);兩頁原本各抄一份逐字相同的 `Z`。
- * 其他頁的 `Z` 鍵與顏色各不相同(各頁自己的結構),不併進來。
+ * 其他頁的 `Z` 鍵各不相同(各頁自己的結構),鍵不併進來,值一律取 `ZONE_COLORS`。
  */
 export const INPUT_ZONES = {
-  pad: { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  icon: { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#2d6a9f' },
-  gap: { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#8a6010' },
-  input: { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#6035a8' },
-  action: { bg: 'rgba(245,180,180,0.6)', border: 'rgba(210,100,100,0.9)', text: '#9f2d2d' },
-  dim: { text: '#d04040' },
+  pad: ZONE_COLORS.lime,
+  icon: ZONE_COLORS.blue,
+  gap: ZONE_COLORS.amber,
+  input: ZONE_COLORS.purple,
+  action: ZONE_COLORS.red,
+  dim: ZONE_COLORS.dim,
 }
 
 /**

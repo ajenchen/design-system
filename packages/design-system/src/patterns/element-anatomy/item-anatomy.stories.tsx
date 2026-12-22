@@ -29,7 +29,7 @@ import { ItemInlineActionButton, ItemSuffix } from '@/design-system/patterns/ele
 import { cn } from '@/lib/utils'
 import { TutorialPage, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
-import { Swatch } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Swatch, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ItemAvatar, ItemContent, ItemIcon, ROW_TEXT_PADDING, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
@@ -217,24 +217,21 @@ const PropRow = ({ label, dot, children }: { label: string; dot?: string; childr
   </div>
 )
 
-/** Blueprint zone colors
- * Text colors darkened 2026-04-22 to pass WCAG 4.5:1 contrast on 0.6-alpha tint bgs
- * (previous text 3.41-4.25 ratio failed Layer A audit — `pad/icon/gap/label`).
- */
+/** 結構圖區塊色:值取自共用的 ZONE_COLORS(深淺主題都跟著換) */
 const Z = {
-  pad:     { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#3d5520' },
+  pad:     ZONE_COLORS.lime,
   /** Control slot(SelectionItem 的 Checkbox / RadioGroupItem,永遠 inline) */
-  control: { bg: 'rgba(170,222,180,0.6)', border: 'rgba(85,165,110,0.9)', text: '#1f5030' },
-  icon:    { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#1f4d82' },
-  gap:     { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#664500' },
-  label:   { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#452578' },
-  dim:     { text: '#d04040' },
-  suffix:  { bg: 'rgba(253,186,186,0.5)', border: 'rgba(210,80,80,0.7)', text: '#a03030' },
+  control: ZONE_COLORS.turquoise,
+  icon:    ZONE_COLORS.blue,
+  gap:     ZONE_COLORS.amber,
+  label:   ZONE_COLORS.purple,
+  dim:     ZONE_COLORS.dim,
+  suffix:  ZONE_COLORS.red,
   /** flex-1 spacer:把 suffix 推到右邊的可擴展區域。用斜紋背景表達「會撐開」的性質,跟其他固定寬度的彩色區塊區隔 */
   spacer:  {
     bg: 'repeating-linear-gradient(45deg, rgba(160,160,160,0.12) 0 6px, rgba(160,160,160,0.22) 6px 12px)',
     border: 'rgba(140,140,140,0.6)',
-    text: '#666666',
+    text: 'var(--fg-secondary)',
   },
 }
 
@@ -545,7 +542,8 @@ const InspectorInner = () => {
               <div className="w-[360px]">
                 <SelectionItem
                   size={size}
-                  control={<Checkbox size={size} checked={true} aria-label={labelText} />}
+                  htmlFor="item-anatomy-inspector-checkbox"
+                  control={<Checkbox id="item-anatomy-inspector-checkbox" size={size} defaultChecked aria-label={labelText} />}
                   icon={effectiveHasPrefix && effectivePrefixType === 'icon' ? Mail : undefined}
                   avatar={effectiveHasPrefix && effectivePrefixType === 'avatar' ? { src: avatarSrc("Alice Chen", 64), alt: "Alice", color: "indigo" as const, hoverCard: personHover("Alice Chen", "Design team lead") } : undefined}
                   label={labelText}
@@ -607,7 +605,7 @@ const InspectorInner = () => {
               padding-y 區域固定 PY_ZONE(20px),演示「padding 不變,內容自然撐高」的 calc() 公式。
             */}
             <div className="flex items-start">
-              <div className="flex flex-col rounded-md overflow-hidden" style={{ width: 520, outline: `2px solid ${Z.dim.text}22` }}>
+              <div className="flex flex-col rounded-md overflow-hidden" style={{ width: 520, outline: `2px solid ${Z.dim.outline}` }}>
                 {/* Top padding zone */}
                 <div className="flex items-center justify-center"
                   style={{ height: PY_ZONE, background: Z.pad.bg, borderBottom: `1.5px dashed ${Z.pad.border}` }}>
@@ -807,10 +805,8 @@ const InspectorInner = () => {
                 </div>
               )}
               <div className="text-footnote text-fg-muted">
-                行數是 <strong>內容長度 + 容器寬 + clamp</strong> 三者共同決定的 emergent 結果,不是離散設定值。
+                行數是 <strong>內容長度 + 容器寬 + clamp</strong> 三者共同決定,不是固定的設定值。
                 左側 live preview 和右側藍圖同步反映相同的 clamp—改 toggle 兩邊一起變。
-                <br />
-                ※ <code>minLines</code> 概念目前在所有 consumer 都是 0,保留欄位是為了將來「避免 layout shift」的需求(例如 grid 列表需要每個 item 等高)
               </div>
             </div>
 
@@ -957,7 +953,7 @@ export const AlignmentThreshold = {
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             {/* Blueprint diagram — LARGE */}
             <div className="flex flex-col gap-[var(--layout-space-tight)]">
-              <div className="inline-flex items-stretch self-start rounded-md overflow-hidden" style={{ height: 88, outline: `2px solid ${Z.dim.text}22` }}>
+              <div className="inline-flex items-stretch self-start rounded-md overflow-hidden" style={{ height: 88, outline: `2px solid ${Z.dim.outline}` }}>
                 <div className="flex items-center justify-center shrink-0"
                   style={{ width: 72, height: '100%', background: Z.icon.bg, borderRight: `1.5px dashed ${Z.icon.border}` }}>
                   {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
@@ -1006,7 +1002,7 @@ export const AlignmentThreshold = {
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             {/* Blueprint diagram — LARGE */}
             <div className="flex flex-col gap-[var(--layout-space-tight)]">
-              <div className="inline-flex items-stretch self-start rounded-md overflow-hidden" style={{ height: 88, outline: `2px solid ${Z.dim.text}22` }}>
+              <div className="inline-flex items-stretch self-start rounded-md overflow-hidden" style={{ height: 88, outline: `2px solid ${Z.dim.outline}` }}>
                 <div className="flex items-center justify-center shrink-0"
                   style={{ width: 72, height: '100%', background: Z.icon.bg, borderRight: `1.5px dashed ${Z.icon.border}` }}>
                   {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
@@ -1162,7 +1158,8 @@ export const ReadingModes = {
                 <div className="w-[300px]">
                   <SelectionItem
                     size={sz}
-                    control={<Checkbox size={sz} checked={true} aria-label={`${sz} 尺寸電子郵件通知`} />}
+                    htmlFor={`item-anatomy-size-${sz}`}
+                    control={<Checkbox id={`item-anatomy-size-${sz}`} size={sz} defaultChecked aria-label={`${sz} 尺寸電子郵件通知`} />}
                     label="電子郵件通知"
                     description="每日寄送摘要信件到您的電子信箱"
                   />
@@ -1414,13 +1411,15 @@ export const IconColorsAndPresets = {
             <div className="w-[280px]">
               <SelectionItem
                 size="md"
-                control={<Checkbox size="md" checked={true} aria-label="電子郵件通知" />}
+                htmlFor="item-anatomy-email"
+                control={<Checkbox id="item-anatomy-email" size="md" defaultChecked aria-label="電子郵件通知" />}
                 label="電子郵件通知"
                 description="每日寄送摘要信件"
               />
               <SelectionItem
                 size="md"
-                control={<Checkbox size="md" aria-label="推送通知" />}
+                htmlFor="item-anatomy-push"
+                control={<Checkbox id="item-anatomy-push" size="md" aria-label="推送通知" />}
                 label="推送通知"
               />
             </div>
@@ -1561,7 +1560,7 @@ export const IconActionPrimitiveDecision = {
         paragraph={false}
         title="常見操作對照"
       >
-        <ScrollArea>
+        <ScrollArea aria-label="常見操作對照表(可橫向捲動)">
           <table className="border-collapse text-caption">
             <thead>
               <tr>

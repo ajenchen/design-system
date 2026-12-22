@@ -5,10 +5,10 @@
  * 凍結的 814 行;同 select-menu-keyboard.ts / select-menu-text.ts 的拆法),判斷與警告字一字未改。
  *
  * ── 消費的 SSOT ──
- * - cmdk 公開匯出的 `defaultFilter`:遠端模式自己比「不限」時,用跟 cmdk 本機過濾**同一支**函式,才不會本機一套標準、遠端另一套
+ * - Command 的 `commandFilter`:遠端模式自己比「不限」時,用跟本機過濾**同一支**函式,才不會本機一套標準、遠端另一套
  * - 搜尋字在觸發欄位時的比對:select-menu.tsx 的 labelMatchesSearch(一條規則,由呼叫端傳進來,這裡不另寫)
  */
-import { defaultFilter } from 'cmdk'
+import { commandFilter } from '../Command/command-search'
 import { dsDevWarn } from '../../lib/dev-warnings'
 
 // ── 不限:什麼時候出現(2026-09-18 user 拍板)────────────────────────────────
@@ -23,7 +23,7 @@ import { dsDevWarn } from '../../lib/dev-warnings'
 // 非遠端都搜得到嗎?但前提是關鍵字要有配對到吧?然後遠端搜尋的話,應該要等結果都回傳回來了
 // 才一起跟其他一般選項同時秀出?」)。
 //   本機(cmdk 自己過濾):照渲染出來,cmdk 用 `value` + `keywords` 比,跟其他選項同一套規則。
-//   遠端(`shouldFilter={false}`,cmdk 不過濾):cmdk 幫不上忙,自己用**同一支** `defaultFilter`
+//   遠端(`shouldFilter={false}`,cmdk 不過濾):cmdk 幫不上忙,自己用**同一支** `commandFilter`
 //     比一次;「等結果回傳」由 `!optionsLoading` 保證(載入中不出現)。
 //
 // 2026-09-18 之前這裡寫的是 `isIdle`(搜尋框一有字就整列不渲染)。那不是 user 說的,是我自己
@@ -61,7 +61,7 @@ export interface UnrestrictedRowState {
 export function showUnrestrictedRow(s: UnrestrictedRowState): boolean {
   const unrestrictedMatchesSearch = s.isIdle
     ? s.visibleOptionCount > 0
-    : s.isRemote ? defaultFilter(s.unrestrictedValue, s.search, [s.unrestrictedLabel]) > 0
+    : s.isRemote ? commandFilter(s.unrestrictedValue, s.search, [s.unrestrictedLabel]) > 0
     : !s.isTriggerSearch || s.labelMatchesSearch(s.unrestrictedLabel)
   return s.multiple && s.unrestricted && !s.optionsLoading && unrestrictedMatchesSearch
 }

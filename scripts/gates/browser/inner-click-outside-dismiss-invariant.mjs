@@ -2,12 +2,13 @@
 /**
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#結構:四個獨立 slot 「列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)」
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」
+ * @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#行為 「點後綴只做後綴自己的事(眼睛鈕只切顯示),不呼叫 `onSelect`:由元件略過落在後綴上的點擊,產品放什麼都不必自己擋(`../../patterns/element-anatomy/item-anatomy.spec.md`「suffix 可以塞什麼」Inline Action 列:不用 `stopPropagation`)。」
  *   Inline Action 那一列「不用 stopPropagation、宿主略過」一字未改,本閘判定不用改
  *   不再自己寫死「放列尾」(那一節的判斷表多了第 1 題);Inline Action 那一列一字未改,本閘判定不用改
  * @gate-contract
  *   保證: 頁面上有一個非 modal 浮層開著(例:行事曆工具列的「來源」)時,點元件裡「另有自己動作的零件」—— 欄位裡的 Tag / 頭像 ×、一鍵清空 ×、
  *        Combobox 欄位內的搜尋框(有字時)、LinkInput 的鉛筆、FileItem 的滑過動作鈕與 `actions`、FileUpload 的移除 ×、TreeView 的展開箭頭與列、
- *        DataTable 的勾選框 / 單選鈕 / 選取格空白處 / 表頭全選框 / 巢狀列展開箭頭、AgentPanel 歷史列的改名 / 刪除 —— 那個浮層照「點外面關閉」關掉;
+ *        DataTable 的勾選框 / 單選鈕 / 選取格空白處 / 表頭全選框 / 巢狀列展開箭頭、AgentPanel 歷史列的改名 / 刪除、SortableList 可點的列的列尾後綴 —— 那個浮層照「點外面關閉」關掉;
  *        同時零件與宿主的分工不變:零件自己的動作剛好做一次,宿主不跟著再做一次(欄位不開關選單、整列不開檔、樹不選列、勾選不切兩次、
  *        格子不進編輯 / 不放格游標、歷史列不選那一段對話)。
  *        每一列直接量 Radix 判「外面的點擊有沒有被攔下」的那幾個事件 —— pointerup / mousedown / mouseup / click 都冒泡到 document
@@ -36,6 +37,8 @@
  *   D-check / D-cell / D-header / D-radio   DataTable 勾選框 / 選取格空白處 / 表頭全選框 / 單選鈕 → 選取剛好變一次
  *   D-expander-edit / D-expander-sheet      巢狀列展開箭頭 → 展開;點格即編輯的表不進編輯、試算表不放格游標
  *   A-rename / A-delete            AgentPanel 歷史列的改名 / 刪除 → 開對應對話框、不選那一段對話
+ *   S-sortable-end / S-sortable-hover   SortableList 可點的列:點列尾的鈕(一直在的 / 滑過才出現的)→ 該動作 1 次、不選那一列
+ *   C-sortable-row                 [對照] 點 SortableList 的列名 → 選那一列 1 次
  *   C-file-row / C-agent-row / C-dt-edit-cell   [對照] 點整列開檔 1 次 / 點歷史列選對話 1 次 / 點一般資料格進編輯(修前就對;證明量具看得到「關」與宿主動作)
  *
  * 用法:
@@ -115,6 +118,12 @@ const ROWS = {
     title: 'FileItem:點 actions 裡的刪除鈕 → 刪除 1 次、不開檔', ok: (s) => calls(s, 'del') === 1 && calls(s, 'open') === 0 },
   'C-file-row': { scene: 'file', control: true, target: { text: 'Q3-財報.pdf', within: '[data-gate="file"]' },
     title: 'FileItem:點整列(檔名)→ 開檔 1 次', ok: (s) => calls(s, 'open') === 1 && calls(s, 'download') === 0 && calls(s, 'del') === 0 },
+  'S-sortable-end': { scene: 'sortable', target: { sel: '[data-gate="sortable"] button[aria-label="封存 看板"]' },
+    title: 'SortableList:點列尾的鈕 → 封存 1 次、不選那一列', ok: (s) => calls(s, 'archive') === 1 && calls(s, 'pick') === 0 },
+  'S-sortable-hover': { scene: 'sortable', hover: { text: '時間軸', within: '[data-gate="sortable"]' }, target: { sel: '[data-gate="sortable"] button[aria-label="封存 時間軸"]' },
+    title: 'SortableList:點滑過才出現的列尾鈕 → 封存 1 次、不選那一列', ok: (s) => calls(s, 'archive') === 1 && calls(s, 'pick') === 0 },
+  'C-sortable-row': { scene: 'sortable', control: true, target: { text: '看板', within: '[data-gate="sortable"]' },
+    title: 'SortableList:點列名 → 選那一列 1 次', ok: (s) => calls(s, 'pick') === 1 && last(s, 'pick') === 'board' && calls(s, 'archive') === 0 },
   'U-remove': { scene: 'upload', target: { sel: '[data-gate="upload"] [data-collection-remove]' },
     title: 'FileUpload:點清單的移除 × → onRemove 1 次', ok: (s) => calls(s, 'remove') === 1 },
   'T-chevron': { scene: 'tree', target: { sel: '[data-gate="tree"] [data-tree-chevron]' },
@@ -203,6 +212,8 @@ const MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(src, /onClick: \(\) => onRename\(\),/, 'onClick: (e) => { e?.stopPropagation(); onRename() },'), /onClick: \(\) => onDelete\(\),/, 'onClick: (e) => { e?.stopPropagation(); onDelete() },') },
   { id: 'agent-row-no-skip', what: 'AgentPanel 歷史列選取不略過落在改名 / 刪除上的點擊', file: 'components/AgentPanel/agent-panel.tsx', expectRed: ['A-delete', 'A-rename'],
     apply: (src) => replaceOnce(src, /onSelect=\{\(\) => \{ if \(pressedRowActionRef\.current\) pressedRowActionRef\.current = false; else onSelect\(\) \}\}/, 'onSelect={onSelect}') },
+  { id: 'sortable-end-no-skip', what: 'SortableList 可點的列不略過落在列尾後綴上的點擊', file: 'components/SortableList/sortable-list.tsx', expectRed: ['S-sortable-end', 'S-sortable-hover'],
+    apply: (src) => replaceOnce(src, /, \[data-item-slot="row-end"\]'/, "'") },
   { id: 'popover-dropped-press-unguarded', what: 'PopoverContent 不補新版 Radix 弄丟的點外關閉(同一下點擊掛上蓋全頁的對話框 → 「來源」不關)', file: 'components/Popover/popover.tsx',
     // 只有延到 click 才判點外的 Radix + React 19 分得出來:popover 1.1.15 在按下那一刻就判完、React 18 上 1.3.2 也不丟那一下,同一個突變一列都不紅;
     // 範圍內最新版那棵樹(scripts/gates/static/ds-range-latest-root.mjs,popover 1.3.2 / dismissable-layer 1.2.2)上紅這兩列(2026-12-05 BL-261 本機實測);
@@ -225,6 +236,8 @@ import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
+import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
+import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
@@ -283,6 +296,17 @@ function Upload() {
 const SCENES = {
   fields: () => <Fields />,
   link: () => <div data-gate="link" style={{ width: 320 }}><LinkInput mode="view" aria-label="規格文件" value="https://example.com/spec" viewEditAction={{ onClick: () => log('linkEdit', 1) }} /></div>,
+  sortable: () => {
+    const archive = (name) => <Button variant="text" size="xs" iconOnly startIcon={Trash2} aria-label={'封存 ' + name} onClick={() => log('archive', name)} />
+    return (
+      <div data-gate="sortable" style={{ width: 320 }}>
+        <SortableList items={['board', 'timeline']} onReorder={() => {}} getItemName={(id) => id}>
+          <SortableListItem id="board" dragHandleLabel="拖曳重排" onSelect={() => log('pick', 'board')} endContent={archive('看板')}>看板</SortableListItem>
+          <SortableListItem id="timeline" dragHandleLabel="拖曳重排" onSelect={() => log('pick', 'timeline')} endContent={<ItemSuffix hoverReveal>{archive('時間軸')}</ItemSuffix>}>時間軸</SortableListItem>
+        </SortableList>
+      </div>
+    )
+  },
   file: () => (
     <div data-gate="file" style={{ width: 420 }}>
       <FileItem name="Q3-財報.pdf" status="completed" onDownload={() => log('download', 1)} onClick={() => log('open', 1)}

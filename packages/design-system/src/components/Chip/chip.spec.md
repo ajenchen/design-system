@@ -268,6 +268,8 @@ ColorMatrix:展示 default / hover / selected / disabled 四狀態的 bg / borde
 
 **ARIA / Pattern**:繼承 Radix `toggle-group` primitive a11y 預設(role / aria-* / 鍵盤導覽)。詳 [Radix Accessibility docs](https://www.radix-ui.com/primitives/docs/components/toggle-group#accessibility)。
 
+**名稱**:ChipGroup 若放在 `<Field>` 裡(一般不放,見「禁止事項」),群組名稱自動接 `FieldLabel`(`aria-labelledby` = `fieldCtx.labelId`,同 RadioGroup;`../Field/field-controls.spec.md`「Focus 行為」:選項群組靠 `aria-labelledby` 命名);自己給了 `aria-label` / `aria-labelledby` 就用自己的。不在 Field 裡時由使用端給 `aria-label`。
+
 **Keyboard 行為**:
 
 - Tab — 進入整組 chip（整組只有一個 Tab 停留點）

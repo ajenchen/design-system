@@ -2,6 +2,7 @@
 // (scripts/gates/static/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 Calendar 資料夾裡的檔用。
 import { addDays, isSameWeek } from 'date-fns'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
+import { CALENDAR_SLOT_MINUTES } from './calendar-geometry'
 
 /**
  * 格子裡另有自己動作(或刻意什麼都不做)的子元素:日期鈕、事件列 / 長條 / 方塊(可點與唯讀;`data-calendar-covers`)、「+N」、清單裡的列。
@@ -20,6 +21,10 @@ export const CALENDAR_OWN_CLICK = 'button, [role="button"], [data-calendar-cover
  */
 export const closeOtherMoreList = (key: string) => (current: string | null): string | null =>
   current !== null && current !== key ? null : current
+
+/** 時間格一格的停靠點鍵(`data-calendar-slot`):有開始分鐘 = 那半小時一格,沒有 = 那天的全天格 */
+export const calendarSlotKey = (iso: string, startMinute: number | undefined): string =>
+  `${iso}|${startMinute === undefined ? 'allday' : Math.floor(startMinute / CALENDAR_SLOT_MINUTES)}`
 
 /**
  * 從 `date` 起往 `step` 方向找第一個看得見的日子(含 `date` 自己)。逐日用 date-fns `addDays`(日曆日,不用固定毫秒)。

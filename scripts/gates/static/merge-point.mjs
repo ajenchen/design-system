@@ -1650,9 +1650,9 @@ export function changedPathsOfDraft(repo, raw, { apply = false } = {}) {
     if (!now.ok || now.out.trim() !== range.head) return { error: `${from}.head ${range.head.slice(0, 8)} 不是這個工作樹的 HEAD(${now.out.trim().slice(0, 8) || '讀不到'})—— 在這一包最後一個 commit 重寫` }
   } else if (!git(repo, ['merge-base', '--is-ancestor', range.head, 'HEAD']).ok) return { error: `${from}.head ${range.head.slice(0, 8)} 還沒合進來 —— 先合這一包再套草稿` }
   if (!git(repo, ['merge-base', '--is-ancestor', range.base, range.head]).ok) return { error: `${from}.base ${range.base.slice(0, 8)} 不是 head ${range.head.slice(0, 8)} 的祖先 —— base 寫這一包最後合進來的整合分支 commit` }
-  const r = git(repo, ['diff', '--name-only', range.base, range.head])
+  const r = git(repo, ['diff', '--name-only', '-z', range.base, range.head])
   if (!r.ok) return { error: `git diff ${range.base.slice(0, 8)} ${range.head.slice(0, 8)} 失敗:${r.err.trim().slice(0, 120)}` }
-  return { paths: r.out.split('\n').filter(Boolean), base: range.base, head: range.head }
+  return { paths: r.out.split('\0').filter(Boolean), base: range.base, head: range.head }
 }
 /**
  * 草稿帳本條目的 paths 對得到改過的檔(純函式;回 { problems, logs },problems 空 = 符合)。判法 = ledger.mjs 的 pathCovers
@@ -3587,9 +3587,10 @@ async function selftest() {
     cg('init', '-q', '-b', 'main')
     cw({ [`${PUBLISHED_PACKAGE_DIR}/package.json`]: JSON.stringify({ files: ['ds-canonical'] }), 'scripts/y.mjs': '1\n' }); cg('add', '-A'); cg('commit', '-q', '-m', 'base')
     const rBase = cg('rev-parse', 'HEAD')
-    cw({ [`${PUBLISHED_PACKAGE_DIR}/ds-canonical/x.md`]: '新規則\n', 'scripts/y.mjs': '2\n' }); cg('add', '-A'); cg('commit', '-q', '-m', 'pkg')
+    // 會發布的檔用中文檔名:git 預設會加引號跳脫,沒帶 -z 就對不上會發布的路徑、漏要求寫 consumerImpact
+    cw({ [`${PUBLISHED_PACKAGE_DIR}/ds-canonical/規則.md`]: '新規則\n', 'scripts/y.mjs': '2\n' }); cg('add', '-A'); cg('commit', '-q', '-m', 'pkg')
     const rHead = cg('rev-parse', 'HEAD')
-    const shipped = `${PUBLISHED_PACKAGE_DIR}/ds-canonical/x.md`
+    const shipped = `${PUBLISHED_PACKAGE_DIR}/ds-canonical/規則.md`
     const ch = changedPathsOfDraft(cdir, { changedRange: { base: rBase, head: rHead } })
     expect(ch.paths?.join('|') === `${shipped}|scripts/y.mjs`, `changedRange:沒有收據也量得到改到的檔(實得 ${ch.error ?? ch.paths?.join('|')})`)
     expect(consumerImpactProblems([], ch.paths ?? [], ['ds-canonical']).some((p) => p.includes(`沒寫 ${shipped}`)), 'changedRange:改到會發布的檔、沒寫 consumerImpact → 紅並指名那支檔')

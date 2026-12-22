@@ -144,11 +144,11 @@ const RadioGroup = React.forwardRef<
     // 沿用同一個選項列幾何(selectionItemStyles),值的中線才會跟同排其他欄位的值同高(修前高 5.5 / lg 7.5px)。
     const viewRowClass = fieldCtx?.hasFieldWrapper === true ? selectionItemStyles({ size: resolvedBoxSize }) : undefined
     if (!selectedValue) {
-      return <div {...restDomProps} ref={setRef} role="group" className={cn('grid', className)}><span className={cn(viewRowClass, viewTextClass, fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span></div>
+      return <div aria-labelledby={fieldCtx?.labelId} {...restDomProps} ref={setRef} role="group" className={cn('grid', className)}><span className={cn(viewRowClass, viewTextClass, fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span></div>
     }
     const selectedLabel = findSelectedRadioLabel(children, selectedValue)
     return (
-      <div {...restDomProps} ref={setRef} role="group" className={cn('grid', className)}>
+      <div aria-labelledby={fieldCtx?.labelId} {...restDomProps} ref={setRef} role="group" className={cn('grid', className)}>
         <span className={cn(viewRowClass, viewTextClass, 'text-foreground')}>{selectedLabel ?? selectedValue}</span>
       </div>
     )
@@ -164,6 +164,7 @@ const RadioGroup = React.forwardRef<
     const boxSize = resolvedBoxSize
     return (
       <div
+        aria-describedby={fieldCtx?.descriptionId}
         {...restDomProps}
         ref={setRef}
         // ⛔ 2026-09-24:這裡原本是 role="radiogroup" + aria-readonly="true",是**空頭承諾**。
@@ -217,7 +218,10 @@ const RadioGroup = React.forwardRef<
           // standalone(無 Field)時皆 undefined,consumer 的 {...props} aria-* 照舊生效(置於 spread 前故可被覆蓋)。
           aria-labelledby={fieldCtx?.labelId}
           aria-invalid={fieldCtx?.invalid || undefined}
+          aria-errormessage={fieldCtx?.invalid ? fieldCtx.errorId : undefined}
           aria-describedby={fieldCtx?.descriptionId}
+          // 只在 Field 必填時帶:Radix 自己由 required 輸出 aria-required,明寫 undefined 會蓋掉它
+          {...(fieldCtx?.required ? { 'aria-required': true } : {})}
           // a11y(2026-07-14 dim-10):readonly 語意放 radiogroup(aria-readonly 合法 role;
           // 對齊上方 readonly-in-Field 分支 L133)。item(role=radio)不帶 aria-readonly —
           // axe 實證 radio 不允許該屬性,item 靠 data-readonly + tabIndex + click guard 鎖互動。

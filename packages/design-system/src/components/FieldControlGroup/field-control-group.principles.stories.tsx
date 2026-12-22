@@ -61,7 +61,7 @@ export const SizeRule: Story = {
         <Field size="lg">
           <FieldLabel>聯絡電話</FieldLabel>
           <FieldControlGroup width="fill">
-            <Select width={88} options={CODES} defaultValue="+886" aria-label="國碼" />
+            <Select width={104} options={CODES} defaultValue="+886" aria-label="國碼" />
             <Input className="flex-1" placeholder="912 345 678" aria-label="電話號碼" />
           </FieldControlGroup>
         </Field>

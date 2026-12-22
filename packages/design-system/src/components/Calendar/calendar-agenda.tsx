@@ -26,6 +26,8 @@ import type { CalendarEvent, CalendarLabels } from './calendar-props'
 // 事件列 = 「+N」清單同一種列(MonthEventPiece 清單宿主:可點是原生 <button>、各一個 Tab 停靠點,D18)。
 
 interface AgendaViewProps {
+  /** 詳情浮層找事件的列、關閉時還焦點都從這裡找(./calendar-detail-state.ts) */
+  gridRef: React.MutableRefObject<HTMLDivElement | null>
   days: readonly Date[]
   events: readonly NormalizedCalendarEvent<CalendarEvent>[]
   locale: string
@@ -47,7 +49,7 @@ interface AgendaViewProps {
 /** 議程載入中畫幾格骨架(日期框 + 一列)【AI 推導】 */
 const AGENDA_LOADING_DAYS = 3
 
-export function AgendaView({ days, events, locale, labels, listName, framed, loading, todayMs, dayTitle, rowText, eventModeOf, eventColorOf, barOf, renderEventTile, detailOpenIn }: AgendaViewProps) {
+export function AgendaView({ gridRef, days, events, locale, labels, listName, framed, loading, todayMs, dayTitle, rowText, eventModeOf, eventColorOf, barOf, renderEventTile, detailOpenIn }: AgendaViewProps) {
   // 只列有事件的日子(D16);跨日事件在涵蓋的每一天各列一次(calendar-layout.ts layoutDay:順序同格內排序、這一天之前 / 之後還有的那一端直角)
   const dayRows = React.useMemo(
     () => (loading ? days.slice(0, AGENDA_LOADING_DAYS).map((day) => ({ day, rows: [] })) : days.map((day) => ({ day, rows: layoutDay({ day, events, locale }) })).filter((d) => d.rows.length > 0)),
@@ -59,6 +61,7 @@ export function AgendaView({ days, events, locale, labels, listName, framed, loa
   // 貼邊(沒有框)照舊撐滿(flex-1),最後一天畫底線收尾。月 / 週 / 日不在此列:格子平分高度,本來就撐滿。
   return (
     <div
+      ref={gridRef}
       className={cn('flex flex-col min-h-0 bg-surface overflow-hidden', framed ? 'rounded-md border border-divider' : 'flex-1')}
       data-layout-region={framed ? 'bounded' : 'unbounded'}
       data-calendar-view="agenda"

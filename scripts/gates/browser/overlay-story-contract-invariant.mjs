@@ -35,6 +35,7 @@
  *         浮層裡勾選清單的讀屏狀態(2026-12-01,R27,BL-162;command.spec.md「A11y 預設」勾選列):Popover「依狀態篩選」、SelectMenu 多選、
  *         行事曆「來源」浮層各點一列切換後讀無障礙樹,每一列的 checked = 勾選框畫的狀態(cmdk 的 aria-selected 跟游標,不算)。
  *         為什麼擴這支:三格都是浮層範例、R26 已在這裡讀無障礙樹,小修不另開閘(AGENTS.md「分診與預算」)。
+ *         群組之間的分隔線(2026-12-22,S16;command.spec.md「A11y 預設」分隔線):CommandGroup 自己畫,兩個 CommandGroup 之間不手插 CommandSeparator(會變兩條線);
  *         按鈕彈出的清單(2026-12-03,S15,BL-213;popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」):DS 原始碼裡每個 PopoverContent,
  *         內容是一份清單(CommandItem / MenuItem / CommandList)時至少要有一樣做不成選單項的東西(提交鈕 / 輸入框 / 拖曳 / 列內按鈕),
  *         否則就是勾了就生效、只有選單項的清單 → 該用 DropdownMenu 或 SelectMenu。對照:修前的樹(本包基底 b70c5f2d)只紅行事曆「來源」那一個,
@@ -409,6 +410,26 @@ function runStatic(files, { quiet = false } = {}) {
       ts.forEachChild(n, visitS15)
     }
     visitS15(sf)
+    // S16 兩個 CommandGroup 之間不手插 CommandSeparator(command.spec.md「分隔線」:線由 CommandGroup 自己畫,手插 = 兩條線)
+  }
+  let commandGroups = 0
+  const S16_GROUP = /<CommandGroup\b/
+  for (const [rel, src] of files) {
+    if (!/\.tsx$/.test(rel) || !rel.startsWith('packages/design-system/src/') || !S16_GROUP.test(src)) continue
+    const sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    const visitS16 = (n) => {
+      if (ts.isJsxElement(n) && n.openingElement.tagName.getText() === 'CommandGroup') commandGroups++
+      if (ts.isJsxElement(n) || ts.isJsxFragment(n)) {
+        const kids = n.children.filter((c) => c.getText().trim() && !(ts.isJsxExpression(c) && !c.expression)) // 空白與 JSX 註解不算
+        kids.forEach((c, i) => {
+          if (/^(?:\{[^<]*)?<CommandSeparator\b/.test(c.getText()) && S16_GROUP.test(kids[i - 1]?.getText() ?? '') && S16_GROUP.test(kids[i + 1]?.getText() ?? '')) {
+            add('S16', `${rel}:${sf.getLineAndCharacterOfPosition(c.getStart()).line + 1} 兩個 CommandGroup 之間手插了 CommandSeparator —— 線由 CommandGroup 自己畫,手插會變兩條線(command.spec.md「分隔線」)`)
+          }
+        })
+      }
+      ts.forEachChild(n, visitS16)
+    }
+    visitS16(sf)
   }
   // S5 退役名稱只以歷史出現
   for (const [rel, src] of files) {
@@ -492,7 +513,7 @@ function runStatic(files, { quiet = false } = {}) {
     visit(sf)
   }
   if (currentDefaultLabels.length !== 2 && !quiet) add('INSTRUMENT', `S8 從 ${PROFILE_CARD_SRC} 讀不到 DEFAULT_LABELS 的 id / employeeNumber —— 量具對不上元件`)
-  const counts = { themeBoundaries, hoverContents, buttons, profileCardFields, labelledComponents, labelledPropsTables: labelledPropsTables.size, listPopovers: s15Popovers }
+  const counts = { commandGroups, themeBoundaries, hoverContents, buttons, profileCardFields, labelledComponents, labelledPropsTables: labelledPropsTables.size, listPopovers: s15Popovers }
   if (!quiet) for (const [k, v] of Object.entries(counts)) if (v === 0) add('INSTRUMENT', `靜態掃描 ${k} = 0 —— 什麼都沒掃到`)
   return { red, counts }
 }
@@ -514,6 +535,7 @@ const ROWS = {
   S13: 'Coachmark 頁腳靠右的理由指向真正的 owner(overlay-surface.spec.md);不把「計數 / 步數」說成 action-bar「對齊方向的決定」的條件(覆核 2026-10-21 題 3)',
   S14: '人員名片只有一個建構器 buildPersonProfileCard(story 共用 helper 不另組 <ProfileCard>;覆核 2026-10-21)',
   S15: 'Popover 裡是一份清單時,至少有一樣做不成選單項的東西(提交鈕 / 輸入框 / 拖曳 / 列內按鈕);否則該用 DropdownMenu 或 SelectMenu(popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」,BL-213)',
+  S16: '兩個 CommandGroup 之間不手插 CommandSeparator(線由 CommandGroup 自己畫;command.spec.md「分隔線」)',
   S11: 'story 裡 Button 的 variant 不用三元式隨狀態切換(目前 / 選中不是 variant;覆核 2026-10-21,Coachmark 錨點同族)',
   R1: '深色溢出清單(OverflowIndicator / HoverCard 深色殼)的文字在淺 / 深兩種頁面對比 ≥ 4.5:1(OV-02)',
   R2: '亮色 HoverCard 卡有 elevation-200 陰影(OV-V03)',
@@ -1531,6 +1553,8 @@ const STATIC_MUTANTS = [
   ['S13', 'packages/design-system/src/__selftest__/coachmark-footer-before.spec.md', '**順序的 owner 不在本檔**:`action-bar.spec.md`「對齊方向的決定」(有標題 / 計數在左時按鈕靠右,沒有時靠左)'],
   // S14:2026-10-20 第二輪的 stories-helpers/scene/person-card.tsx —— 自己組 ProfileCard
   ['S14', 'packages/design-system/src/__selftest__/person-card-before.tsx', 'export const card = () => (\n  <ProfileCard name="Ada Chen" defaultFieldValues={{ id: \'YHANAX\', employeeNumber: \'EMP-1001\' }} />\n)'],
+  // S16:command.stories.tsx「CommandPalette」2026-12-22 前的形狀 —— 群組之間手插一條(畫面上兩條線)
+  ['S16', 'packages/design-system/src/__selftest__/command-separator-before.stories.tsx', 'const a = (\n  <CommandList>\n    <CommandGroup heading="最近開啟"><CommandItem>週報</CommandItem></CommandGroup>\n    <CommandSeparator />\n    <CommandGroup heading="帳號"><CommandItem>登出</CommandItem></CommandGroup>\n  </CommandList>\n)'],
   // S15:行事曆「來源」2026-12-03 前的形狀 —— Popover + Command 勾選列 + 底部一顆「新增來源」(附加動作,不是提交)
   ['S15', 'packages/design-system/src/__selftest__/sources-popover-before.tsx', 'const a = (\n  <PopoverContent align="end" aria-label="來源">\n    <PopoverBody><Command><CommandList><CommandGroup><CommandItem checkbox checked>團隊會議</CommandItem></CommandGroup></CommandList></Command></PopoverBody>\n    <PopoverFooter><Button variant="tertiary" size="sm">新增來源</Button></PopoverFooter>\n  </PopoverContent>\n)'],
   // S11:Coachmark 展示頁 2026-10-21 前的錨點 —— 目前那一步換成 primary
@@ -1539,6 +1563,8 @@ const STATIC_MUTANTS = [
 
 /** 乾淨對照:本來就正確的寫法,注入後不得讓任何一列紅(S5:be2f1324 的兩句歷史句 —— 2026-10-20 曾因量具只認「同一行寫出接班者」被改寫) */
 const STATIC_CLEAN = [
+  // S16 乾淨對照:分隔的不是群組(規格留給它的用途)→ 不紅
+  ['packages/design-system/src/__selftest__/clean-command-separator.tsx', 'const a = (\n  <CommandList><CommandGroup><CommandItem>週報</CommandItem></CommandGroup><CommandSeparator /><p>共 1 筆</p></CommandList>\n)'],
   // S15 乾淨對照:要草稿的面板(清除 + 套用 = primary 提交鈕,StatusFilterPopover 的形狀)、有搜尋框的清單(AI 面板對話歷史的形狀)、
   // 列內有按鈕的清單 → 都做不成選單,是面板,不紅
   ['packages/design-system/src/__selftest__/clean-filter-panel.tsx', 'const a = (\n  <PopoverContent><PopoverBody><Command><CommandList><CommandItem checkbox>進行中</CommandItem></CommandList></Command></PopoverBody>\n    <PopoverFooter><Button variant="tertiary" size="sm">清除</Button><Button variant="primary" size="sm">套用</Button></PopoverFooter></PopoverContent>\n)'],
@@ -1584,7 +1610,7 @@ const report = (title, res) => {
 const staticRes = (fs) => {
   const { red, counts } = runStatic(fs)
   const m = new Map()
-  for (const id of ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15']) m.set(id, { ok: !red[id], detail: red[id] ?? [] })
+  for (const id of ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16']) m.set(id, { ok: !red[id], detail: red[id] ?? [] })
   for (const msg of red.INSTRUMENT ?? []) instrument.push(msg)
   return { m, counts }
 }
@@ -1592,7 +1618,7 @@ const staticRes = (fs) => {
 if (!SELFTEST) {
   const { m, counts } = staticRes(files)
   for (const [k, v] of m) mark(k, v.ok, v.detail)
-  console.log(`靜態:掃到換主題的元素 ${counts.themeBoundaries} 個、HoverCardContent ${counts.hoverContents} 個、Button ${counts.buttons} 個、帶 fields 的 ProfileCard ${counts.profileCardFields} 個、帶清單的 Popover ${counts.listPopovers} 個、有文案物件的元件 ${counts.labelledComponents} 支(其中設計規格有 Props 表的 ${counts.labelledPropsTables} 支)`)
+  console.log(`靜態:掃到換主題的元素 ${counts.themeBoundaries} 個、HoverCardContent ${counts.hoverContents} 個、Button ${counts.buttons} 個、帶 fields 的 ProfileCard ${counts.profileCardFields} 個、帶清單的 Popover ${counts.listPopovers} 個、CommandGroup ${counts.commandGroups} 個、有文案物件的元件 ${counts.labelledComponents} 支(其中設計規格有 Props 表的 ${counts.labelledPropsTables} 支)`)
   if (!STATIC_ONLY) {
     const rt = await runRuntime()
     for (const [k, v] of rt) mark(k, v.ok, v.detail)
