@@ -1141,6 +1141,30 @@ export function ownCriticalRemediations(report, manifests, { candidates = [], lo
   return { fixes, left }
 }
 
+/**
+ * ownCriticalRemediations 的 fixes → 要下的 npm 指令(argv;options 插在套件名前面)。同一個套件的所有宣告處放在同一條,
+ * 宣告處不同的分開下(理由見 registry-install-runner.mjs remediateBaseOwnCritical)。升級回合照它執行,setup 擋下 critical 時照它印給產品。
+ */
+export function remediationCommands(fixes, { options = [] } = {}) {
+  const groups = new Map()
+  for (const fix of fixes) {
+    for (const dev of [true, false]) {
+      const locations = fix.targets.filter((target) => target.dev === dev).map((target) => target.location).sort()
+      if (!locations.length) continue
+      const key = JSON.stringify([locations, fix.version ? (dev ? 'dev' : 'prod') : 'update'])
+      groups.set(key, [...(groups.get(key) || []), fix.version ? `${fix.name}@${fix.version}` : fix.name])
+    }
+  }
+  return [...groups].map(([key, specs]) => {
+    const [locations, kind] = JSON.parse(key)
+    const workspaces = locations.filter(Boolean)
+    const where = workspaces.length ? [...workspaces.map((location) => `--workspace=${location}`), ...(locations.includes('') ? ['--include-workspace-root'] : [])] : []
+    return kind === 'update'
+      ? ['npm', 'update', ...where, ...options, ...specs]
+      : ['npm', 'install', '--save-exact', ...(kind === 'dev' ? ['--save-dev'] : []), ...where, ...options, ...specs]
+  })
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 前進:新版自帶的升級程式能把專案升到下一版(BL-525 suggestion 1 括號「用候選版升到模擬的下一版驗」)
 // ─────────────────────────────────────────────────────────────────────────────

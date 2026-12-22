@@ -1023,7 +1023,7 @@ export const B = () => useShell().layout
   assert.match(report, /`9\.9\.2\/gone` 移除 `goneHelper`:0 處/)
   assert.match(report, /`9\.9\.2\/wrap` [^`]*`DataTable 換不換行逐欄決定`:0 處\(掃描範圍內沒用到\)/)
   assert.match(report, /- `src\/app\.tsx`:3 —— <Button \{\.\.\.spread\}> 可能帶著舊參數 fullWidth,要確認/)
-  assert.match(report, /依序跑 typecheck、lint:imports、governance:check、build/)
+  assert.match(report, /先跑 npm run setup:all.*再跑 npm run verify:consumer\(.*audit:a11y\)/)
 })
 
 test('shared multi-file writer rolls back exact before-images after a mid-publication failure', () => {

@@ -701,7 +701,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 32,
-      "hash": "sha256:6d0b4c6e9ff2ea65b0868f2b2b2d94a292b902925ac20ef39d57436b7104cfaf",
+      "hash": "sha256:0eb9dc9d330cc6d3a6751aad73fe6899e05ae987c340960825514ee00d9247ba",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -846,12 +846,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:24a450ce3c6dd2b78482e87693e1802e54303c28f84330f602be1989b9c15d5b",
+      "hash": "sha256:95776d40d8af4bb8ca907993c3fef057e62e0b4717d6668ba1daaa00df0cd928",
       "id": "exact-codemod-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/codemods/index.mjs",
-      "size": 104079,
+      "size": 104220,
       "type": "file"
     },
     {
@@ -1035,12 +1035,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:cf9fd43c448fd99f18637456104a3f2c0b7c0dda655df242567ab6b74e355547",
+      "hash": "sha256:f3881419bf028e339e80615d91feec91b6015a72792453e0f408343f032cb2ce",
       "id": "exact-governance-dependency-bootstrap-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "size": 155665,
+      "size": 155834,
       "type": "file"
     },
     {
@@ -1071,12 +1071,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:8bd23413289016875720866c60f60c2753773f1e7a70997f3f7d6ed692e00e38",
+      "hash": "sha256:0532a14059af8b445156f3215d82c6cd27a6c129a2ab57cc0bda80765fea12be",
       "id": "exact-governance-setup-cli",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/setup-governance.mjs",
-      "size": 33071,
+      "size": 34718,
       "type": "file"
     },
     {
@@ -2389,7 +2389,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 5,
-      "hash": "sha256:3dc9ef4817e2a2baf8782eb35c244cc4da63f7e046eaa0577059f8644844311b",
+      "hash": "sha256:6ed1fa1add6c5d317a13466831b920a423b03f2d24a25acb19224694364c616a",
       "id": "product-template-documentation",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2992,7 +2992,7 @@
         "scripts/generated/"
       ],
       "files": 1014,
-      "hash": "sha256:d48be2b1463abdba57ef2c6f18f059329a17676246c75246c3eb5e9e65057bf6",
+      "hash": "sha256:6292d87dbb9953b1878ab1d4d42fca169292dcde78ceb9fb62f2b1057c06deb3",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

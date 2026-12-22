@@ -61,6 +61,7 @@ import {
   npmRunChain,
   npxInstalledEntry,
   ownCriticalRemediations,
+  remediationCommands,
   UPGRADE_BASE_NOT_REMEDIATED,
   parseVerifyArgs,
   pickCiWorkflow,
@@ -1135,6 +1136,14 @@ test("升級回合的 base 先修產品自己的 critical(0.1.0-beta.168:上一�
   // 報告不是 v2(例:advisory 端點掛掉回錯誤物件)= 儀器失效,不當成「沒有要修的」
   assert.throws(() => ownCriticalRemediations({ message: "503 Service Unavailable" }, manifest), InstrumentFailure)
 
+  // fixes → npm 指令:同一個套件的宣告處同一條;dev / 一般相依、只給範圍內更新的各自一條;options 插在套件名前
+  const at0 = (location, dev = true) => ({ location, dev })
+  assert.deepEqual(remediationCommands([{ name: "vite", version: "6.4.6", targets: [at0("apps/web"), at0("")] }], { options: ["--no-audit"] }),
+    [["npm", "install", "--save-exact", "--save-dev", "--workspace=apps/web", "--include-workspace-root", "--no-audit", "vite@6.4.6"]])
+  assert.deepEqual(remediationCommands([{ name: "vite", version: "6.4.6", targets: [at0("")] }, { name: "ws", version: "8.1.0", targets: [at0("", false)] }, { name: "esbuild", version: null, targets: [at0("", false)] }]),
+    [["npm", "install", "--save-exact", "--save-dev", "vite@6.4.6"], ["npm", "install", "--save-exact", "ws@8.1.0"], ["npm", "update", "esbuild"]])
+  assert.deepEqual(remediationCommands([]), [])
+
   // 呼叫端真的消費它,而且排在升級之前:base 建完、鎖檔檢查過 → 先修 → 才升級(設計系統的升級交易 / 產品的更新指令)
   const runner = readFileSync(join(ROOT, "scripts/lib/registry-install-runner.mjs"), "utf8")
   const round = runner.slice(runner.indexOf("async function upgradeRound("), runner.indexOf("/** 在消費端跑升級交易本身"))
@@ -1142,5 +1151,5 @@ test("升級回合的 base 先修產品自己的 critical(0.1.0-beta.168:上一�
   assert.ok(at("if (!remediateBaseOwnCritical(cell, envs, state, base, ctx)) return") < at("if (!designSystem) {"))
   assert.ok(at("const base = buildRepo(") < at("remediateBaseOwnCritical("))
   const remediate = runner.slice(runner.indexOf("function remediateBaseOwnCritical("), runner.indexOf("async function upgradeRound("))
-  for (const call of ["ownCriticalRemediations(before, manifests, { candidates: ctx.expected.map((item) => item.name), lock })", "--workspace=${location}", "--include-workspace-root", "base.sha = sha", "還是 critical"]) assert.ok(remediate.includes(call), `remediateBaseOwnCritical 沒有 ${call}`)
+  for (const call of ["ownCriticalRemediations(before, manifests, { candidates: ctx.expected.map((item) => item.name), lock })", "remediationCommands(fixes, { options: common })", "base.sha = sha", "還是 critical"]) assert.ok(remediate.includes(call), `remediateBaseOwnCritical 沒有 ${call}`)
 })

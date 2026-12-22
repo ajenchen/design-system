@@ -1082,7 +1082,8 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   for (const [name, finding] of entries) {
     if (isCriticalAuditFinding(finding)) {
       counted.critical += 1
-      invariant(false, `npm audit contains an unremediated critical finding:${name}`)
+      // 帶著報告往外丟:setup-governance.mjs 拿它替產品自己的相依寫出修法指令
+      throw Object.assign(new Error(`GOV-DEPENDENCY-BOOTSTRAP-001:npm audit contains an unremediated critical finding:${name}`), { auditReport: report })
     }
     if (finding?.severity === 'high') counted.high += 1
     else if (finding?.severity === 'moderate') counted.moderate += 1
