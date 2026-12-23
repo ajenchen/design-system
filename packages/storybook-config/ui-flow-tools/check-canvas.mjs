@@ -184,7 +184,14 @@ try {
           if (!inspect?.querySelector('img') || inspect.disabled || !inspect.getAttribute('aria-label'))
             issues.push('缺少可檢閱的畫面 ' + n.dataset.step)
           const node = n.querySelector('img')
-          await node.decode()
+          // The canvas may trade the thumbnail for the sharp image right now,
+          // which aborts the read. Only an image that stays put can be broken.
+          for (let src; src !== node.src; ) {
+            src = node.src
+            await node.decode().catch((error) => {
+              if (node.src === src) throw error
+            })
+          }
           const divisor = node.currentSrc.includes('.thumb.webp') ? 3 : 1
           if (
             node.naturalWidth !== Math.round(data.width / divisor) ||

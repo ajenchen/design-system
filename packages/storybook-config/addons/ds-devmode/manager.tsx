@@ -26,6 +26,16 @@ addons.setConfig({
   },
 })
 
+// A state opened from the canvas is read on its own, without the other stories
+// beside it. Storybook removes these two settings from the address once it has
+// read them, so restate them before it starts, on a reload as well.
+const address = new URL(window.location.href)
+if (address.searchParams.has('uf')) {
+  for (const part of ['nav', 'panel'])
+    if (!address.searchParams.has(part)) address.searchParams.set(part, 'false')
+  window.history.replaceState(window.history.state, '', address)
+}
+
 const ToolbarButton: React.FC<{ session: InspectionState }> = ({ session }) => {
   // Only on or off. Pinning an element must not draw the toolbar again.
   const active = React.useSyncExternalStore(session.subscribe, () => session.mode() !== 'off')

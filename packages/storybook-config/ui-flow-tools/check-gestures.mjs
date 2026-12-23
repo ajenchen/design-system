@@ -31,7 +31,16 @@ async function test(name, run, { hasTouch = false, initial = false, tabs = 0 } =
     await image.waitFor()
     if (!initial) {
       await image.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }))
-      await image.evaluate((el) => el.decode())
+      // Coming into view trades the thumbnail for the sharp image, which
+      // aborts a read in progress. Only an image that stays put can be broken.
+      await image.evaluate(async (el) => {
+        for (let src; src !== el.src; ) {
+          src = el.src
+          await el.decode().catch((error) => {
+            if (el.src === src) throw error
+          })
+        }
+      })
     }
     const button = (name) => page.getByRole('button', { name, exact: true })
     const box = async () => {
@@ -436,6 +445,168 @@ try {
     },
     { initial: true },
   )
+  await test('放大停下後和原圖一樣清楚，換清晰圖時不留空白', async ({ page, image, box }) => {
+    const a = await box()
+    await page.evaluate(() => {
+      window.swaps = []
+      new MutationObserver((list) => {
+        for (const { target: el } of list)
+          swaps.push({ ready: el.complete && el.naturalWidth > 0, decoding: el.decoding })
+      }).observe(document.querySelector('.uf-world'), { subtree: true, attributeFilter: ['src'] })
+    })
+    const x = Math.round(a.x + a.width * 0.4),
+      y = Math.round(a.y + a.height * 0.45)
+    await page.mouse.move(x, y)
+    await page.keyboard.down('Control')
+    // Reach a comfortable reading size from any opening view.
+    const size = () => image.evaluate((el) => el.getBoundingClientRect().width / el.getAttribute('width'))
+    for (let i = 0; i < 40 && (await size()) < 1.2; i++) {
+      await page.mouse.wheel(0, -120)
+      await page.waitForTimeout(40)
+    }
+    await page.keyboard.up('Control')
+    await box()
+    await page.waitForFunction(
+      (el) => !el.dataset.thumb || el.getAttribute('src') === el.dataset.full,
+      await image.elementHandle(),
+    )
+    await page.waitForTimeout(300)
+    for (const swap of await page.evaluate(() => swaps))
+      assert.deepEqual(swap, { ready: true, decoding: 'sync' }, '清晰圖還沒解碼就換上，會閃一格空白')
+    // Read the frame the browser is really presenting. A screenshot may repaint
+    // a blurred layer, or keep it. The capture itself, drawn at the same size,
+    // is the only independent reference.
+    const session = await page.context().newCDPSession(page)
+    const frame = new Promise((resolve) => session.once('Page.screencastFrame', (e) => resolve(e.data)))
+    await session.send('Page.startScreencast', { format: 'png' })
+    await page.mouse.move(x + 1, y)
+    const picture = await frame
+    await session.send('Page.stopScreencast')
+    const [shown, source] = await image.evaluate(async (img, picture) => {
+      const box = img.getBoundingClientRect()
+      const pane = img.closest('.uf-scroll').getBoundingClientRect()
+      const left = Math.max(box.left, pane.left) + 8,
+        top = Math.max(box.top, pane.top) + 8
+      const w = Math.floor(Math.min(box.right, pane.right) - left - 8),
+        h = Math.floor(Math.min(box.bottom, pane.bottom) - top - 8)
+      const edges = (draw) => {
+        const surface = new OffscreenCanvas(w, h).getContext('2d')
+        surface.imageSmoothingQuality = 'high'
+        draw(surface)
+        const { data } = surface.getImageData(0, 0, w, h)
+        let sum = 0
+        for (let i = 4; i < data.length; i += 4) sum += Math.abs(data[i] - data[i - 4])
+        return sum / (w * h)
+      }
+      const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + picture)).blob())
+      return [
+        edges((c) => c.drawImage(bitmap, -left, -top, innerWidth, innerHeight)),
+        edges((c) => c.drawImage(img, box.left - left, box.top - top, box.width, box.height)),
+      ]
+    }, picture)
+    console.log('畫面銳利度', shown.toFixed(2), '原圖', source.toFixed(2))
+    assert(shown > source * 0.7, '停下後的畫面仍是放大的舊貼圖')
+  })
+  // A display scale of 100%, 200% and 300% reports one notch as 100, 50 and 33.
+  for (const notch of [100, 50, 33])
+    await test('滾輪一格一格轉（每格 ' + notch + '）時連續放大，不停頓、不跳格、不事後校正', async ({ page, box }) => {
+      const a = await box()
+      const at = { x: Math.round(a.x + a.width * 0.4), y: Math.round(a.y + a.height * 0.45) }
+      await page.mouse.move(at.x, at.y)
+      const run = await page.evaluate(
+        async ({ at, notch }) => {
+          const pane = document.querySelector('.uf-scroll')
+          const world = pane.querySelector('.uf-world')
+          const read = () => {
+            const { left, top } = world.getBoundingClientRect()
+            return { left, top, scale: new DOMMatrix(world.style.transform).a }
+          }
+          const inside = (view, x) => [(x - view.left) / view.scale, (at.y - view.top) / view.scale]
+          const next = () => new Promise(requestAnimationFrame)
+          const steps = []
+          const first = read()
+          let before = first
+          let last = 0
+          let sent = 0
+          let layered = false
+          let drift = 0
+          let time = await next()
+          // Turning a wheel nudges the mouse. It must not lose zoom or drift.
+          const spot = () => at.x + (sent % 2)
+          for (let quiet = 0; quiet < 12; ) {
+            if (sent < 7 && time - last >= 80) {
+              last = time
+              sent++
+              pane.dispatchEvent(
+                new WheelEvent('wheel', {
+                  clientX: spot(),
+                  clientY: at.y,
+                  deltaY: -notch,
+                  ctrlKey: true,
+                  bubbles: true,
+                  cancelable: true,
+                }),
+              )
+            }
+            const prior = time
+            time = await next()
+            const now = read()
+            layered ||= getComputedStyle(world).willChange !== 'auto'
+            const p = inside(before, spot()),
+              q = inside(now, spot())
+            drift = Math.max(drift, Math.hypot(p[0] - q[0], p[1] - q[1]) * now.scale)
+            steps.push({
+              step: Math.log(now.scale / before.scale),
+              turning: sent > 1 && sent < 7,
+              smooth: time - prior < 34,
+            })
+            quiet = sent === 7 && now.scale === before.scale ? quiet + 1 : 0
+            before = now
+          }
+          return { steps, layered, drift, total: Math.log(before.scale / first.scale) }
+        },
+        { at, notch },
+      )
+      const one = Math.min(notch * 0.003, 0.1 + notch * 0.001)
+      const turning = run.steps.filter((s) => s.turning).map((s) => s.step)
+      console.log(
+        '每格畫面放大',
+        (100 * Math.min(...turning)).toFixed(1) + '~' + (100 * Math.max(...turning)).toFixed(1) + '%',
+        '共',
+        run.total.toFixed(3),
+        '游標處偏移',
+        run.drift.toFixed(3),
+      )
+      assert(Math.min(...turning) > one * 0.02, '滾輪還在轉，畫面卻停住')
+      // A machine too busy to paint in time has to cover more in one frame.
+      assert(Math.max(0, ...run.steps.filter((s) => s.smooth).map((s) => s.step)) < one * 0.7, '一格滾輪在單一畫面內跳完')
+      assert(Math.min(...run.steps.map((s) => s.step)) >= 0, '縮放倒退')
+      assert(Math.abs(run.total - 7 * one) < 0.002, '游標微動就少放大了')
+      assert(run.drift < 0.1, '游標下的位置跑掉 ' + run.drift.toFixed(2) + ' px')
+      assert(!run.layered, '移動中畫的是縮放前的貼圖，停下時文字會再挪一次')
+    })
+  await test('縮放途中收起備註提示，停下後游標還在編號上才再顯示', async ({ page, box }) => {
+    const hint = page.locator('.uf-note-tip:not([data-state=closed])')
+    const pins = page.locator('.uf-pin')
+    if (!(await pins.count())) return console.log('流程沒有備註')
+    const pin = pins.first()
+    await pin.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }))
+    await box()
+    const at = await pin.boundingBox()
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2)
+    await hint.waitFor()
+    await page.keyboard.down('Control')
+    const seen = []
+    for (let i = 0; i < 12; i++) {
+      await page.mouse.wheel(0, i < 6 ? -40 : 40)
+      await page.waitForTimeout(40)
+      if (i) seen.push(await page.locator('.uf-scroll[data-animating]').count(), await hint.count())
+    }
+    await page.keyboard.up('Control')
+    assert.deepEqual(seen, seen.map((_, i) => (i % 2 ? 0 : 1)), '縮放途中提示擋住畫面')
+    await box()
+    if (await pin.evaluate((el) => el.matches(':hover'))) await hint.waitFor()
+  })
   for (const key of ['Control', 'Meta']) {
     await test(key + ' + 滾輪以指標放大', async ({ page, box }) => {
       const a = await box()

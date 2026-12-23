@@ -806,7 +806,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
 }
 .uf-stage[data-expanded='false'] .uf-slot {
   pointer-events: none;
-  will-change: transform;
 }
 .uf-stage[data-ready='false'][data-expanded='false'] .uf-slot {
   visibility: hidden;

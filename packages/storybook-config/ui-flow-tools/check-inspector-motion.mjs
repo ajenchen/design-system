@@ -153,6 +153,7 @@ export async function testInspectorMotion(img, point) {
     await new Promise((resolve) => setTimeout(resolve, 160)) // 固定等待：觀測窗，停手後仍要對齊
     check()
     require(zoomed && Math.abs(rect(image).width - start.width) < 1, '未完成來回縮放')
+    if (doc) require(getComputedStyle(slot).willChange === 'auto', '停下後原型仍沿用縮放前的貼圖，放大會模糊')
     gaps.sort((a, b) => a - b)
     return {
       recorded: captured,

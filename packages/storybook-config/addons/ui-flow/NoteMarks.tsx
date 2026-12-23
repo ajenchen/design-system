@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Info } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@qijenchen/design-system'
 import { NoteText } from '../ds-devmode/NoteText'
@@ -8,23 +8,45 @@ import { noteWidth, type NotePlace } from './notes'
 import { pinned } from './viewport'
 
 // The canvas handles clicks itself while Dev Mode is on.
-function press(run: () => void) {
+function press(run: () => void, anchor?: { current: HTMLElement | null }) {
   return {
     type: 'button' as const,
     onClick: run,
     ref: (el: HTMLButtonElement | null) => {
+      if (anchor) anchor.current = el
       if (el) actions.set(el, run)
     },
   }
 }
 
+// While the canvas moves, marks pass under a pointer that is not asking for
+// anything. Hints show only on a still canvas, and return to a mark that is
+// still under the pointer when it stops.
+function useHint(anchor: { current: HTMLElement | null }) {
+  const [open, setOpen] = useState(false)
+  const pane = () => anchor.current?.closest<HTMLElement>('.uf-scroll')
+  useEffect(() => {
+    if (!open) return
+    const canvas = pane()
+    const resume = () => anchor.current?.matches(':hover') && setOpen(true)
+    const close = () => {
+      setOpen(false)
+      canvas?.addEventListener('uf-viewend', resume, { once: true })
+    }
+    canvas?.addEventListener('uf-viewchange', close, { once: true })
+    return () => canvas?.removeEventListener('uf-viewchange', close)
+  }, [open])
+  return [open, (on: boolean) => setOpen(on && !pane()?.dataset.animating)] as const
+}
+
 /** What a whole screen is for. A tap toggles it where there is no hover. */
 export function ScreenInfo({ title, detail }: { title: string; detail: string }) {
-  const [open, setOpen] = useState(false)
+  const anchor = useRef<HTMLElement | null>(null)
+  const [open, setOpen] = useHint(anchor)
   return (
     <Tooltip open={open} onOpenChange={setOpen}>
       <TooltipTrigger asChild>
-        <button {...press(() => setOpen((on) => !on))} className="uf-info" aria-label={'畫面說明，' + title}>
+        <button {...press(() => setOpen(!open), anchor)} className="uf-info" aria-label={'畫面說明，' + title}>
           <Info size={14} aria-hidden />
         </button>
       </TooltipTrigger>
@@ -45,11 +67,12 @@ type Props = {
  * text outside the frame and leaves a point at the element. */
 export function NoteMark({ screen, note: { number, text }, place, zoom = 1, read }: Props) {
   const { side, at, px, py, card, badge } = place
-  const pin = useRef<HTMLDivElement>(null)
+  const pin = useRef<HTMLElement | null>(null)
+  const [hint, setHint] = useHint(pin)
   const plain = notePlain(text)
-  const open = () => read(pin.current!.querySelector('button')!)
+  const open = () => read(pin.current!)
   return (
-    <div className="uf-note" ref={pin} data-at={at} data-badge={badge.at} data-note={place.index + 1}>
+    <div className="uf-note" data-at={at} data-badge={badge.at} data-note={place.index + 1}>
       {card && (
         <svg aria-hidden>
           <path d={card.inside} data-halo="" />
@@ -57,10 +80,10 @@ export function NoteMark({ screen, note: { number, text }, place, zoom = 1, read
           <path d={card.outside} />
         </svg>
       )}
-      <Tooltip>
+      <Tooltip open={hint} onOpenChange={setHint}>
         <TooltipTrigger asChild>
           <button
-            {...press(open)}
+            {...press(open, pin)}
             className="uf-pin"
             aria-label={'備註 ' + number + '，' + screen + '，' + plain}
             style={{ ...pinned(px, py), '--badge-x': badge.x + 'px', '--badge-y': badge.y + 'px', '--skip': badge.skip } as CSSProperties}

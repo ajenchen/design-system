@@ -39,7 +39,9 @@ function opening(title: string, signal: AbortSignal) {
   const status = document.createElement('div')
   status.className = 'uf-opening'
   status.setAttribute('role', 'status')
-  status.textContent = '正在開啟「' + title + '」…'
+  // Steps prove that a screen was reached by reading the page. Keep this title
+  // out of their sight, or the cover itself passes for the product's own words.
+  status.attachShadow({ mode: 'open' }).textContent = '正在開啟「' + title + '」…'
   document.body.append(status)
   const stop = new AbortController()
   const close = () => {

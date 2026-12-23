@@ -158,7 +158,7 @@ notes: [
 每個功能只建一則 story。預設顯示流程，狀態由 [Storybook args](https://storybook.js.org/docs/10.6/writing-stories/args#setting-args-through-the-url) 指定。標題是原生連結，可從瀏覽器選單複製網址，部署於子目錄也會保留對應位置。
 
 - `?path=/story/apps-chat-flow--manage` 開啟畫布。目錄不會多出各節點的 story。
-- `?path=/story/apps-chat-flow--manage&args=node:invalid&uf=play` 在 Storybook 開啟名稱驗證狀態。新分頁提供 Dev Mode 工具列，重新整理回到指定狀態。避免讓不同分頁共用示範草稿。
+- `?path=/story/apps-chat-flow--manage&args=node:invalid&uf=play` 在 Storybook 開啟名稱驗證狀態。新分頁只有 Dev Mode 工具列和這個畫面，其他範例的側欄先收起，按工具列最左邊的按鈕叫回。重新整理回到指定狀態。避免讓不同分頁共用示範草稿。
 - `iframe.html?id=apps-chat-flow--manage&viewMode=story&args=node:invalid&uf=play` 只開預覽，沒有 Storybook 工具列。取景和正式重播仍使用沒有快速入口的網址。
 
 將要重用的原型傳給 `composeStories` 時，帶入預設設定和對應 story，保留原型裝飾器。每次開啟都會執行產品程式及操作，只能使用隔離的本機測試資料。畫布不再掛載背景原型，舊的 `warmup` 選項已停用。Storybook 仍可能預取鄰近故事的程式碼。

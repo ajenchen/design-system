@@ -60,7 +60,10 @@ function controls(world: HTMLElement, origin: DOMRect, unit: number) {
 }
 
 /** The plane has stable geometry. Only the camera moves, so every frame and wire
- * shares one scale. Retain native scrolling for tab focus and accessibility. */
+ * shares one scale. Retain native scrolling for tab focus and accessibility.
+ * Paint every frame at its real scale. A layer promoted while moving stretches
+ * its first picture and redraws it at each pause, so between two wheel notches
+ * text would first land a pixel off and then be corrected. */
 function camera(
   pane: HTMLElement,
   world: HTMLElement,
@@ -104,11 +107,26 @@ function camera(
         continue
       const img = el.querySelector<HTMLImageElement>('img[data-full]')
       const src = img?.dataset.full
-      if (img && src && img.getAttribute('src')?.includes('.thumb.webp') && !img.dataset.failedFull) {
-        img.fetchPriority = 'auto'
-        img.src = src
-      }
+      if (img && src && img.getAttribute('src')?.includes('.thumb.webp') && !img.dataset.failedFull)
+        replace(img, src)
     }
+  }
+  // Swapping the URL first blanks the screen for a paint while the new image is
+  // decoded. Decode it aside, then replace pixels with pixels.
+  const decoding = new WeakSet<HTMLImageElement>()
+  function replace(img: HTMLImageElement, src: string) {
+    if (decoding.has(img)) return
+    decoding.add(img)
+    const next = new Image()
+    next.src = src
+    const swap = () => {
+      decoding.delete(img)
+      // A new gesture asks again once it settles.
+      if (endFrame || !img.isConnected || img.dataset.full !== next.getAttribute('src')) return
+      img.decoding = 'sync'
+      img.src = src
+    }
+    next.decode().then(swap, swap)
   }
   function remember() {
     // Resizing can clamp scroll offsets before ResizeObserver sees the old view.
@@ -217,8 +235,7 @@ function camera(
     if (!endFrame) return
     unschedule()
     // The native range is only needed to reveal offscreen content on focus.
-    // Reuse its padding while the whole plane still fits. Keep the motion
-    // styles until after any synchronous scroll reads.
+    // Reuse its padding while the whole plane still fits.
     if (
       translation.x < 0 ||
       translation.y < 0 ||
@@ -348,17 +365,6 @@ function camera(
     // zoom-dependent and must never feed back into the next fit on resize.
     const width = Number(world.dataset.planeWidth)
     const height = world.offsetHeight
-    // A resized manager can re-rasterize the entire layer at the old zoom
-    // before the new camera settles. Never pin a layer under an outer zoom.
-    // Budget for both sides of a reflow, including the backing pixel density.
-    const host = window.frameElement
-    const rect = host?.getBoundingClientRect()
-    const natural = !host || (rect?.width === host.clientWidth && rect.height === host.clientHeight)
-    const nextScale = mode === 'manual' ? (prior.scale * previousBase) / ratio : 1
-    const resolution = Math.max(1, unit, nextScale) * Math.max(1, window.devicePixelRatio)
-    const compact =
-      Math.max(width, height) * resolution <= 4096 && width * height * resolution ** 2 <= 4194304
-    world.style.willChange = natural && compact ? 'transform' : ''
     modelWidth = width
     modelHeight = height
     base = ratio

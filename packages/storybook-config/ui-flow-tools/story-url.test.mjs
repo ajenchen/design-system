@@ -57,6 +57,7 @@ for (const prefix of ['/', '/preview/design-system/']) {
       path: '/story/orders-flow--shipping',
       args: 'node:empty-list',
       uf: 'play',
+      nav: 'false',
       panel: 'false',
       v: image,
     })

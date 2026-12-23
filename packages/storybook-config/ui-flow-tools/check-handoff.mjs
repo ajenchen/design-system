@@ -195,12 +195,44 @@ try {
       assert.equal(await embedded.count(), 0, '進入原型不應在畫布內另開檢視器')
       const childToggle = child.getByRole('switch', { name: 'DS Devmode' })
       assert.equal(await childToggle.getAttribute('aria-checked'), 'false', '分頁預設可操作原型')
+      const sidebar = child.getByRole('button', { name: 'Show sidebar' })
+      await sidebar.waitFor()
       if (tryInspect) {
+        // A shortcut that fails starts over in a clean document. By then
+        // Storybook has already taken its own settings out of the address.
+        const again = new URL(child.url())
+        assert.equal(again.searchParams.has('nav'), false)
+        again.searchParams.set('uf', 'replay')
+        await child.goto(again.href)
+        const reopened = await (await child.waitForSelector('#storybook-preview-iframe')).contentFrame()
+        await waitForStory(reopened, '[data-flow-ready="' + graph.start + '"]', 21000)
+        await sidebar.waitFor()
+        await sidebar.click()
+        await sidebar.waitFor({ state: 'detached' })
         await childToggle.click()
         await child.locator('.ds-devmode-root').waitFor()
         assert.equal(await childToggle.getAttribute('aria-checked'), 'true')
         assert.equal(await toggle.getAttribute('aria-checked'), 'false', '原型分頁不得切換畫布的檢閱模式')
         await childToggle.click()
+        // The steps read the page to prove they arrived. Words of our own
+        // cover would let them pass before, or without, the product's screen.
+        // On its own the preview is one document, watched from its first node.
+        await child.addInitScript(() => {
+          const covers = (window.__ufCovers = [])
+          new MutationObserver((records) => {
+            for (const { addedNodes } of records)
+              for (const node of addedNodes)
+                if (node.className === 'uf-opening')
+                  covers.push({ page: node.textContent, shown: node.shadowRoot?.textContent })
+          }).observe(document, { childList: true, subtree: true })
+        })
+        await child.goto(reopened.url())
+        await waitForStory(child, '[data-flow-ready="' + graph.start + '"]', 21000)
+        assert.deepEqual(
+          await child.evaluate(() => window.__ufCovers),
+          [{ page: '', shown: '正在開啟「' + graph.nodes[graph.start].title + '」…' }],
+          '開啟提示的文字不可混進產品頁面',
+        )
       }
     } finally {
       await child.close()
