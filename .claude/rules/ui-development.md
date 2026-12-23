@@ -47,7 +47,7 @@ paths:
 user 2026-12-23 原話(逐字):「不是說過不要管手機了嗎？我們的設計系統不是為手機特別做的，我們頂多支援桌機的rwd到較小尺寸的螢幕而已，有講過吧？」(2026-09-18 那次的原話在 `packages/design-system/src/components/Combobox/combobox.spec.md`「單一路徑（不分裝置）」)
 
 - **窄寬只處理一種情況**:桌機的版面縮到比較小的螢幕。怎麼收照各元件規格,只看自己有多寬,不看是什麼裝置。
-- **不為手機另做元件、變體、參數、樣式或行為**。手機上看到的就是桌機那一套。
+- **不為手機另做元件、變體、參數、樣式或行為**。手機上看到的就是桌機那一套。早就有的兩處照舊、不當先例:表格的浮動捲軸在主要用手指操作的裝置上不接指標(跟瀏覽器自己的捲軸一樣),右下角浮層離視窗邊的距離照 sonner 的預設(Toast 用的就是它)。〔例外這一句是 AI 推導 2026-12-23〕
 - **手機寬的樣子不列成要 user 選的題**,維持現在的做法。產品真的要在手機上用,由產品從既有的元件與參數挑合適的(例:步驟多就用直式的 `Steps`)。
 
 ## UI 開發 4 條核心
@@ -111,7 +111,7 @@ user 2026-12-23 原話(逐字):「不是說過不要管手機了嗎？我們的�
 
 **Badge 命名按放置**:`badge`(同一行)/ `overlayBadge`(疊在 icon 上)/ `badgeCount`(Avatar 數字)/ `status`(在線狀態點;FileItem 等的 `status` 是另一組值)→ `props-naming.md`「Badge 類 prop 名 canonical」。
 
-**Icon canonical**:更多動作 `MoreVertical` / 中間省略一段(麵包屑、頁碼)`MoreHorizontal` / 關閉 `X` / 結果成功 `CircleCheck`(勾選才用 `Check`)/ 警告 `TriangleAlert` / 資訊 `Info`;其他的 → `props-naming.md`「常用 icon canonical」。
+**Icon canonical**:更多動作 `MoreVertical` / 中間省略一段(麵包屑、頁碼)`MoreHorizontal` / 關閉 `X` / 結果成功 `CircleCheck`(勾選與步驟的完成節點用 `Check`)/ 警告 `TriangleAlert` / 資訊 `Info`;其他的 → `props-naming.md`「常用 icon canonical」。
 
 ## shadcn 元件規範
 

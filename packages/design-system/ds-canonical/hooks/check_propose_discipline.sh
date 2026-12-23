@@ -337,7 +337,7 @@ if grep -q 'propose-cite-skip' <<<"$LAST_REPLY" || grep -qF '撤回 claim' <<<"$
 fi
 
 # Detect claim keywords
-# 2026-12-08(BL-330;規劃 2.B 做法 3,照 /knowledge-prune「只移除有證據的噪音」):比宣稱字之前先拿掉兩種有證據的誤擋 ——
+# 2026-12-08(BL-330;規劃 2.B 做法 3,照 /knowledge-prune「核心前提」):比宣稱字之前先拿掉兩種有證據的誤擋 ——
 #   「說明文字 / 說明文」裡的「明文」(161 一個對話 4 次:第 32、34、40、44 次擋下,句子講的是說明文字,不是「明文規定」);
 #   描述檢查本身的「強制檢查」(161 第 37 次;BL-330「描述用的「強制」被當成規範宣稱」)。
 #   其他寫法照擋:「spec 明文寫了…」「DS 強制 caption 配 muted」(test_check_propose_discipline.sh 兩面對照)。

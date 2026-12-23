@@ -51,7 +51,7 @@
  * ── Scope(對齊 CLAUDE.md 稽核三級 policy)──
  *   --scope=changed       (default) 讀 git diff 自動掃動到的 component + direct consumer
  *   --scope=component:NAME          單一元件全 story(e.g. component:DatePicker)
- *   --scope=all                     full DS-wide(release / token 大改 / 季度健檢)
+ *   --scope=all                     full DS-wide(user 說要發版或稽核 / token 大改 / 超過 90 天沒跑)
  *   --urls=<csv>                    跑外部 URL(產品 app route,非 Storybook)
  *   --extra-scenarios=<json>        另加幾則 Storybook story([{ id, file }],只拍圖、沒有斷言;給 user-review-page.mjs --measure
  *                                   補拍範例檔裡沒有 curated 場景的 story。走同一條 Storybook 渲染與穩定截圖路徑,不改 curated 清單與基準圖)

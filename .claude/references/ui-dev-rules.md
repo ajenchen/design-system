@@ -76,7 +76,7 @@ Icon 尺寸按 context 分三類:
 2. 元件自己寫 `strokeWidth` → 直接生效,補粗用這個
 3. **不用 `absoluteStrokeWidth`**(那是鎖絕對 px;我們要的是小尺寸**相對**更粗)。唯一例外:Pill 家族後綴的下拉箭頭(`tokens/uiSize/icon-size.ts` `DISCLOSURE_INDICATOR_SIZE` / `DISCLOSURE_INDICATOR_STROKE_PX`,盒縮小線不變細),規則住 `components/Button/button.spec.md`「下拉箭頭的尺寸」(user 2026-11-28 核准 C,BL-043)
 
-線條粗細要量畫面上算出來的值,不能只看參數:全域 CSS 曾經蓋掉參數,補粗的寫法兩個月沒有真的生效(經過見 `styles/base.css` 那一段註解)。
+線條粗細要量畫面上算出來的值,不能只看參數:全域 CSS 曾經蓋掉參數,補粗的寫法兩個月沒有真的生效(經過見 `styles/base.css` 那一段註解)。那段期間「3.5 跟 3 看不出差別」的比較,兩邊其實都畫成 0.875px,不能當這組值的證據。
 
 **三個 bucket**(邊界判準 = 「控件內的裸線條 state glyph」才補償):
 

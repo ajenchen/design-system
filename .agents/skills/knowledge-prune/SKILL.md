@@ -39,6 +39,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
   - 檢查的總量比上一個發布點多時(鍵 `defense-health/check-total/<對象>/<現在的數>`):scripts 下 `.mjs` 支數、`ci.yml` 頂層 job 數、規則檔的段數,多 1 個就列;判新加的有沒有既有的可併或該退場。
   - 列出 CI 貴又零捕獲的 job 時(鍵 `defense-health/ci-cost`):機器分鐘在所有 job 的中位數以上、而且零捕獲;依牆鐘影響排序(BL-526)。
   - 判完每一支記一列:`node scripts/lib/defense-health.mjs --record-verdict=<zero-catch|overlap|ci-cost> --key=<鍵> --verdict=<keep|merge|retire|move|remind> --reason=<理由> --prs=<窗的 PR 數> --runs=<窗的 run 數>`(寫進 `governance/defense-verdicts/verdicts.json`,commit 與指令指紋由程式算;BL-490 (1));判 keep 而指令沒變的,下次不再列。
+- **D1、D4,只回報不處置**:`/design-system-audit` 沒帶 `--deep` 時 Phase 4.5 串來的。
 - **只做「整理 goals」**:防線健康列出 `defense-health/skill-due/knowledge-prune/goals-<句數>`(`governance/backlog/goal-coverage.json` 現行目標句超過 `goalLimit`),照 references/prune-dimensions-d5-d10.md「整理 goals」。
 
 ## Non-goals
@@ -91,7 +92,7 @@ hooks             N scripts      數法 = hooks/lib/_hook_count.sh
 
 Scan:同概念(同 keyword / 同 canonical)出現在 ≥ 3 個不同 home 寫完整 rule?一字不差的由 `--inventory` 列;換句話說的照概念找。
 
-**檢查版(同一件事由兩道檢查守 = 檢查的 Rule-of-3)**:規則文字以外,CI 檢查也會重複。讀 `npm run release:status`「防線健康」的檢查重疊候選(判法 `scripts/lib/defense-overlap.mjs`):與零捕獲同一窗的 PR CI(含被取代的 run)與排程裡,A 新抓到東西時 B 也新抓到,**一起新紅至少 2 次、A 從沒單獨紅過**(B 有跑完而且綠的那幾次 = A 單獨紅)→ A 是被 B 涵蓋的候選。候選不是判決:先看同一行的突變確認(A 的突變組套上後 B 全紅才算涵蓋;沒有突變組 = 量不到,不判重疊),再逐項判合併、退場或留著(寫理由);判退場照 `design-system-audit/references/rule-placement.md` 的退場程序,不自動刪。
+**檢查版(同一件事由兩道檢查守 = 檢查的 Rule-of-3)**:規則文字以外,CI 檢查也會重複。讀 `npm run release:status`「防線健康」的檢查重疊候選(判法 `scripts/lib/defense-overlap.mjs`):與零捕獲同一窗的 PR CI(含被取代的 run)與排程裡,A 新抓到東西時 B 也新抓到,**一起新紅至少 2 次、A 從沒單獨紅過**(B 有跑完而且綠的那幾次 = A 單獨紅)→ A 是被 B 涵蓋的候選。候選不是判決:先看同一行的突變確認(A 的突變組套上後 B 全紅才算涵蓋;沒有突變組 = 量不到,不判重疊),再逐項判合併、退場或留著(寫理由);判退場照下面「Retire rules(執行規則)」,不自動刪。
 
 **Output**:duplicate cluster 清單 + 建議 SSOT home。
 
@@ -127,7 +128,7 @@ Scan:Meta-Pattern / spec / memory 條目是「單次 bug 敘述」而非「meta 
 
 Scan:`AGENTS.md` canonical vs spec.md vs skill reference 描述同概念時**語義衝突**(非表達差異)?
 
-誰讓步:使用者原話 > 有出處的規格或規則 > 現行畫面與程式;同一層的取日期較新、適用範圍較窄的那一句。現行畫面只是證據,偶然的實作細節與已知缺陷不得升格成規則。這樣還判不出來才是未決的取捨(P2H)。
+誰讓步:使用者原話跟規格或規則相反,照 `propose-options/SKILL.md`「引原話或規格行當依據前,先比原題與所在段落」最後一段判;有出處的規格或規則 > 現行畫面與程式;同一層的取日期較新、適用範圍較窄的那一句。現行畫面只是證據,偶然的實作細節與已知缺陷不得升格成規則。這樣還判不出來才是未決的取捨(P2H)。
 
 **Output**:matrix of 衝突點 + 誰該讓步與依據
 
@@ -151,7 +152,7 @@ Priority:
 - 降成提醒:只有建議價值 → 不再擋(已上線的檢查與 hook 只走 `rule-placement.md`「檢查的帳」被點名後的三選一,要有誤擋讀數)
 - 退場:證明拿掉後保障沒變低才做
 
-Execution receipt:P0/P1/P2E 的分組、evidence、review binding、rollback；P2H 若有,題目備妥就先送、其餘照做不等(`propose-options`「給 user 的決策頁」)。
+Execution receipt:P0/P1/P2E 的分組、evidence、review binding、rollback；P2H 若有,題目備妥就先送、其餘照做不等(`propose-options`「給 user 的決策頁」);整庫稽核串來的那一輪,併進它最後一次列的清單。
 「要 user 決定」只准出現在 P2H。遙測開關、要讀主資料夾(user 本機、代理不准讀)才能判的東西,寫進「量不到 / 外部前提」,不寫成要 user 決定。
 ```
 

@@ -38,7 +38,7 @@
 
 **行數預算**:各檔上限 = `check_file_size_budget.sh` 的 case 表;開場檔總行數、hook 數、memory 筆數門檻 = `session_start_governance_check.sh` 檔頭「Checks + thresholds」與 Check 1 / 7 / 8;memory 的 CI 正本 = `governance/memory/contract.json`;動態值以 `scripts/tools/sync-governance-counters.mjs` 跑出為準。
 
-**Anti-bloat** 三層(L1 檔案大小閘 / L2 fire log / L3 `/knowledge-prune`)的 owner、觸發條件、遙測開關與「只移除有證據的噪音」鐵律 → `skills/knowledge-prune/SKILL.md`。
+**Anti-bloat** 三層(L1 檔案大小閘 / L2 fire log / L3 `/knowledge-prune`)的 owner、觸發條件、遙測開關與「核心前提」 → `skills/knowledge-prune/SKILL.md`。
 
 **加規則前必過 3 題**:(1) 既有 Meta-Pattern／近親 spec／canonical chapter 命中 → append pointer 不新寫;(2) **Rule-of-3**:同概念 ≥ 3 處 → 選 SSOT 其他 pointer;(3) 7 天後還會 fire 嗎?不確定 → 不寫。
 
@@ -50,7 +50,7 @@
 |------|------|-------|------|
 | 1 Stakeholder-gate(強制)| 新元件 merge / prototype / demo | artifact-scoped | `/component-quality-gate` / `/prototype` P3.5 / `/product-ui-audit` P5 |
 | 2 Daily dev | bug / refactor / 文字改 | git diff + direct consumer | `visual-audit --scope=changed`(default) |
-| 3 Periodic deep | release / token 大改 / 季度 | full DS | `/design-system-audit --deep` |
+| 3 Periodic deep | user 說要發版或稽核 / token 大改 / 超過 90 天沒跑 | full DS | `/design-system-audit --deep` |
 
 **6 維度 → skill**:D1 設計語言 / D2 程式語言 / D3 效能 / D4 UX / D5 視覺 / D6 原則自檢,各維對應的 skill 與判準 owner 在 `skills/design-system-audit/`(含 `references/audit-prompts.md` 判準 SSOT)。
 
@@ -83,7 +83,7 @@
 | **寫 story / 視覺 code** | `/story-writing` + `# SSOT 消費 canonical` |
 | **建產品／開新 product app** | `npm run create-app <name>` → `apps/<name>/`;2-scenario SSOT → `packages/design-system/ds-canonical/references/scenario-definition.md` |
 | **新 skill / hook / command** | `packages/design-system/ds-canonical/{skills,hooks,commands}/README.md` charter |
-| **Tailwind 出怪事** | `rules/ui-development.md`「Tailwind 5 條核心」+ `# 失敗記憶索引` |
+| **Tailwind 出怪事** | `rules/ui-development.md`「Tailwind 5 條核心」+ `references/tailwind-gotchas.md` |
 | **收到下游／消費者回報** | `/consumer-feedback-triage` |
 | **跨 provider 討論 / 多輪震盪 / 任何 peer 輸出** | `# Independent second opinion`(`packages/governance/src/provider-review-binding.mjs` 的 `resolveProviderReviewBinding` 依 `packages/governance/canonical/providers.json`;`/independent-review`、`/deep-audit-cross-codex`) |
 | **多代理批次工作** | `rules/work-process.md` + bug-fix-rhythm 的 `references/multi-agent-orchestration.md` |

@@ -29,7 +29,7 @@ description: Behavior audit by operating the screen — keyboard, focus, ARIA st
 
 機器已經判的只引用結果,不再手查:
 
-- 產品 repo:`npm run audit:a11y`(名稱、角色、對比、對話框焦點)與 `npm run lint:imports`(正數 `tabIndex`、拿掉焦點框、可點的 `<div>`、對話框標題、只靠顏色)。`audit:a11y` 只看入口頁與 `audit-states.json` 列出的狀態,沒列到的頁與狀態自己走。
+- 產品 repo:`npm run audit:a11y`(名稱、角色、對比、對話框焦點)與 `npm run lint:imports`(正數 `tabIndex`、拿掉焦點框、可點的 `<div>`、對話框標題、只靠顏色)。`audit:a11y` 只看入口頁、`audit-pages.json` 列出的頁、`audit-states.json` 列出的狀態,沒列到的頁與狀態自己走。
 - DS 元件:同一個 commit 的 PR CI 無障礙檢查結果。
 
 ### Phase 1 — Keyboard navigation

@@ -43,7 +43,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 1. **定目標**:從使用者指的畫面、這次改到的檔、第一層的 `report.json` 與 story 清單找。查得到就不問使用者。
 2. **沒有截圖就自己拍**:用既有的 Storybook 或產品截圖流程。視窗大小、密度、主題、元件尺寸取自同一次拍攝的紀錄,不用猜的。
 3. **真的拿不到圖**(沒有瀏覽器,或擋在只有本人能做的事,例:要本人登入;完整清單在 `AGENTS.md` 的 `canonical-decision-authority` 區塊「Human-only boundaries」):先做完其他準備,只請使用者做那一件事。拿到之前,量不到的項目記「無法判定」並寫缺哪張圖,結論寫「證據不足」,不寫通過。不需要畫面的稽核照跑。
-4. **規格沒寫這個值**:這一項記「規格缺口」,由接手修的人補進該寫它的那份規格,算 P2E(使用端缺的是 DS 的規格 → 回報 DS repo);補哪個值會造成產品／UI／UX 真取捨時才算 P2H。P2E 是自己修,P2H 是交使用者決定,判法見 `packages/design-system/ds-canonical/skills/product-ui-audit/references/report-template.md`「Severity 分類」。
+4. **規格沒寫這個值**:這一項記「規格缺口」,附上至少一家世界級系統怎麼做(寫出來源;只當參考,不取代規格),由接手修的人補進該寫它的那份規格,算 P2E(使用端缺的是 DS 的規格 → 回報 DS repo);補哪個值會造成產品／UI／UX 真取捨時才算 P2H。P2E 是自己修,P2H 是交使用者決定,判法見 `packages/design-system/ds-canonical/skills/product-ui-audit/references/report-template.md`「Severity 分類」。
 
 「看起來有點歪」不是稽核結論,每一條都要有量到的數字或指得出來的位置。
 

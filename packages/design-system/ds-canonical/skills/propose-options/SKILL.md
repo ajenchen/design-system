@@ -27,7 +27,7 @@ description: Auto-invoke when listing options / 建議 / 候選方案,或做給 
 
 ## Workflow(每題必過,缺一就 reject 此 option)
 
-每個選項過以下每一題,答案寫進「Workflow Output Format」那張表。沒過的不列成選項;user 提過、或一看就會想到的做法沒過,另寫一行「查過不建議:<原因>」。
+每個選項過以下每一題,答案寫進「Workflow Output Format」那張表。沒過的不列成選項,每一個另寫一行「查過不建議:<原因>」,user 看得到擋掉了什麼。
 
 ### Q0 — **Pre-ASK self-verify problem 真存在**
 

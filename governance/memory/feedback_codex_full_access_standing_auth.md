@@ -1,6 +1,6 @@
 ---
 name: Codex collab canonical(常設授權 + transport + dual-track 紀律,2026-08-12 三檔合併)
-description: 研究/審查 ad-hoc codex 常設授權全存取沙箱;地端 transport 4-test + 沒成功就停 + 最強模型禁降檔 + 小 focused brief;M31 dual-track 三層禁 pass-through + brief 三 invariant + Phase-A-first + auto-mode 禁問
+description: 研究/審查 ad-hoc codex 常設授權全存取沙箱;地端 transport 4-test + 沒成功就停 + 最強模型禁降檔 + 小 focused brief;M31 雙軌時 user 的原話與打擾 user 前的三重驗證(步驟住 M31 與技能)
 type: feedback
 originSessionId: b1e3fe19-f71f-4828-b483-cf3fe2323f47
 ---

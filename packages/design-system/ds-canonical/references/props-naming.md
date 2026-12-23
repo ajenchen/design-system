@@ -7,7 +7,7 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「元件
 
 **適用**:DS 公開元件與共用 hook 的參數。Radix / TanStack 原樣透傳的參數照外部的名字,不改。
 
-照順序問:
+照順序問【這個順序是 AI 推導 2026-12-23】:
 
 1. **真的要開 prop 嗎?** 只在深色底才需要的外觀不開:那塊容器標 `data-theme="dark"`,顏色 token 自己換(`../../src/tokens/color/color.spec.md`「Nested Theme」);實心色底上的字用 `--on-emphasis` 那一組(同檔)。跟著檔位一起變的尺寸也不開:交給 `size`。
 2. **DS 已經有同一件事的名字嗎?** 有、而且合「角色 → 名字的形狀」表的形狀才照抄;不合形狀的既有名字(表前列的那幾個)不照抄,照表取。外部各家怎麼叫,DS 沒有時才參考。
@@ -35,7 +35,7 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「元件
 | 介面上的字 | 整組一個 `labels` 物件 | 只有一句讀屏名稱 → `<東西>AriaLabel`(`closeAriaLabel`) |
 | 傳 DOM 元素 / 寬高 | 「傳元素的參數」 / 「尺寸參數」 | — |
 
-**已經有固定意思的字**(三重 test 第 (3) 題先查這張):
+**已經有固定意思的字**(三重 test 第 (3) 題先查這張)【AI 推導 2026-12-23:從現行公開參數歸納】:
 
 | 字 | 在 DS 裡指 | 想說別的事時用 |
 |---|---|---|
@@ -208,7 +208,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 | 返回上一層(子頁返回)| `ArrowLeft` | ❌ `ChevronLeft`(上一筆 / 上一頁 / 捲動箭頭 = 同一層裡移動,不是回上一層) |
 | 結果:成功 / 完成(通知、上傳、進度) | `CircleCheck` | — |
 | 結果:失敗 / 錯誤 | `XCircle` | — |
-| 勾選、是 / 否(勾選框、開關、布林值、步驟的節點) | `Check`(否或失敗的那一格用 `X`) | — |
+| 勾選、是 / 否(勾選框、開關、布林值、步驟的節點) | `Check`(否或失敗的那一格用 `X`)【跟上兩列的分法是 AI 推導:從現有元件歸納】 | — |
 | 警告 / 提醒 | `TriangleAlert` | — |
 | 資訊 / 說明 | `Info` | — |
 

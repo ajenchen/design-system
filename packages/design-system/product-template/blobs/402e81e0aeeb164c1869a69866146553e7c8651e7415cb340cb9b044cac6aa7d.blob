@@ -3,7 +3,7 @@ name: ux-audit
 description: Behavior audit by operating the screen — keyboard, focus, ARIA state, motion, drag/zoom, empty/loading/error states. Invoke when user says「鍵盤用不了」「focus 跑飛」「動畫怪怪的」「無障礙檢查」, auto-invoked by `/component-quality-gate` Phase 4.5 (advanced mode) and `/design-system-audit` Dimension D4. Not for pixels (/visual-audit) or code (/product-ui-audit).
 ---
 
-<!-- _generated: canonical provider skill projection; source: skills/ux-audit/SKILL.md; provider: claude; do not edit this adapter view. -->
+<!-- _generated: canonical provider skill projection; source: skills/ux-audit/SKILL.md; provider: codex; do not edit this adapter view. -->
 <!-- @implements AGENTS.md#稽核 canonical 「D1 設計語言 / D2 程式語言 / D3 效能 / D4 UX / D5 視覺 / D6 原則自檢」 -->
 <!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M11 「改完 UI 後 present 前必親自走 7 題 self-test(static / hover / focus-visible / active / keyboard / 範例真實性 / CSS 對稱)」 -->
 
@@ -31,7 +31,7 @@ description: Behavior audit by operating the screen — keyboard, focus, ARIA st
 
 機器已經判的只引用結果,不再手查:
 
-- 產品 repo:`npm run audit:a11y`(名稱、角色、對比、對話框焦點)與 `npm run lint:imports`(正數 `tabIndex`、拿掉焦點框、可點的 `<div>`、對話框標題、只靠顏色)。`audit:a11y` 只看入口頁與 `audit-states.json` 列出的狀態,沒列到的頁與狀態自己走。
+- 產品 repo:`npm run audit:a11y`(名稱、角色、對比、對話框焦點)與 `npm run lint:imports`(正數 `tabIndex`、拿掉焦點框、可點的 `<div>`、對話框標題、只靠顏色)。`audit:a11y` 只看入口頁、`audit-pages.json` 列出的頁、`audit-states.json` 列出的狀態,沒列到的頁與狀態自己走。
 - DS 元件:同一個 commit 的 PR CI 無障礙檢查結果。
 
 ### Phase 1 — Keyboard navigation

@@ -128,7 +128,7 @@ grep -nE 'h-(12|14|\[)[^"]*items-center[^"]*border-b|flex[^"]*gap-2[^"]*justify-
 grep -nE '(iconOnly|ItemInlineAction)' {target}
 ```
 
-**Severity**: P0。**機器**:`npm run audit:a11y` 判得到入口頁與 `audit-states.json` 列出的狀態;剩下:沒列進去的頁與狀態。**Fix**: 加 `aria-label`,寫「做什麼」(「刪除付款方式」),不寫圖示的名字。
+**Severity**: P0。**機器**:`npm run audit:a11y` 判得到入口頁、`audit-pages.json` 列出的頁、`audit-states.json` 列出的狀態;剩下:沒列進去的頁與狀態。**Fix**: 加 `aria-label`,寫「做什麼」(「刪除付款方式」),不寫圖示的名字。
 
 ### Check 3.2: Primary Button 堆疊
 
