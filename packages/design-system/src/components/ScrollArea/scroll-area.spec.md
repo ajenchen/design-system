@@ -176,7 +176,6 @@ Radix Viewport 內建 wrapper `min-width:100%; display:table`——這是**水�
 
 - `app-shell.spec.md`
 - `coachmark.spec.md`
-- `data-table-known-defects.spec.md`
 - `dialog.spec.md`
 - `dropdown-menu.spec.md`
 - `file-viewer.spec.md`
