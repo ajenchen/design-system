@@ -139,7 +139,7 @@ A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffe
 
 **CPU 節流只當本機重現與壓力工具,不當 CI 閘**:節流在共享 runner 上不是線性的,數字不能跨機器搬。
 
-**快速捲動的列殼:已停用,任何機器、任何速度都不出殼**(2026-09-16 起,0.1.0-beta.132;`data-table.tsx` `SHELL_ENGAGE_DISABLED = true`)。「不要看到空白」由上面的骨架底負責:它由合成執行緒貼圖,不必等主執行緒;列殼要主執行緒先畫出來,在慢機器上一路輸(停用時的對照數字逐字住該常數上方註解)。程式碼留著供回退,連同 `SHELL_ENGAGE_VIEWPORT_MS`、`SHELL_FRAME_BUDGET_MS` 與每列成本的學習;CI 仍跑的 `--assert-max-shell-frames=0`、`--assert-max-fill-ms=1000` 恆為 0 幀 / 0ms。標竿的同一招 `deferRender` 也不採用(「照搬 AG Grid 參數的前提」;https://github.com/ag-grid/ag-grid/tree/release-37.0.0 )。
+**快速捲動的列殼:已停用,任何機器、任何速度都不出殼**(2026-09-16 起,0.1.0-beta.132;`data-table.tsx` `SHELL_ENGAGE_DISABLED = true`)。「不要看到空白」由上面的骨架底負責:它由合成執行緒貼圖,不必等主執行緒;列殼要主執行緒先畫出來,在慢機器上一路輸(停用時的對照數字逐字住該常數上方註解)。程式碼留著供回退,連同 `SHELL_ENGAGE_VIEWPORT_MS`、`SHELL_FRAME_BUDGET_MS` 與每列成本的學習;CI 仍跑的 `--assert-max-shell-frames=0` 恆為 0 幀。標竿的同一招 `deferRender` 也不採用(「照搬 AG Grid 參數的前提」;https://github.com/ag-grid/ag-grid/tree/release-37.0.0 )。
 
 **捲動中不量沒人看的東西(2026-09-10 codify)**:捲動中的幾何讀取,先問「量出來的東西現在有沒有人看得到」。
 
