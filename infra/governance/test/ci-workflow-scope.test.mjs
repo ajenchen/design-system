@@ -219,7 +219,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       return { raw, commands, onlyIn }
     }
     const handles = splitJob('verify-browser-datatable-handles')
-    for (const pattern of [/^export DT_PERCEPTION_DEADLINE_EPOCH=/, /^npm run test:data-table-sort-cycle$/, /^npm run test:data-table-multi-sort$/, /^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=\$dpr /, /^node scripts\/gates\/browser\/data-table-scroll-perception\.mjs --dpr=\$dpr --peak=\$peak /, /--profile=bursts --assert=on/, /--profile=bursts --input=wheel /]) handles.onlyIn(pattern, 'a')
+    for (const pattern of [/^export DT_PERCEPTION_DEADLINE_EPOCH=/, /^npm run test:data-table-multi-sort$/, /^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=\$dpr /, /^node scripts\/gates\/browser\/data-table-scroll-perception\.mjs --dpr=\$dpr --peak=\$peak /, /--profile=bursts --assert=on/, /--profile=bursts --input=wheel /]) handles.onlyIn(pattern, 'a')
     for (const pattern of [/^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=2 --selftest /, /^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=2 --hover=follow --selftest /, /^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=2 --hover=follow --out=/, /^node scripts\/gates\/browser\/data-table-handle-clip-invariant\.mjs$/, /^node scripts\/gates\/browser\/data-table-pinned-resize-invariant\.mjs$/, /^npm run test:data-table-header-scroll-sync$/, /^npm run test:data-table-column-sorting$/, /^npm run test:modifier-click-focus$/, /^npm run test:data-table-row-estimate-density$/]) handles.onlyIn(pattern, 'b')
     // 截止時刻在第 a 格那一步開頭、感知迴圈在最後:截止之後只留得下 bursts + wheel 與上傳(ci.yml 該步註解)
     assert.ok(handles.commands.a[0].startsWith('export DT_PERCEPTION_DEADLINE_EPOCH='), 'verify-browser-datatable-handles 第 a 格:截止時刻必須是那一步第一行')
@@ -244,8 +244,8 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     // 表格閘在第 a 格、快速捲動比值閘與它要的參考建置在第 b 格(參考建置只在 b 放回);證據 artifact 跟著比值閘走。
     {
       const dt = splitJob('verify-browser-datatable')
-      for (const pattern of [/^node scripts\/tests\/test-distribute-column-widths\.mjs$/, /^node scripts\/tests\/lib\/test-fast-scroll-gate-policy\.mjs$/, /^node scripts\/gates\/browser\/data-table-invariants\.mjs$/, /^npm run test:datatable-column-divider$/, /^node scripts\/gates\/browser\/data-table-scrollbar-visibility\.mjs --quick$/, /^node scripts\/gates\/browser\/data-table-scroll-cost\.mjs$/]) dt.onlyIn(pattern, 'a')
-      for (const pattern of [/^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=gesture --runs=3 /, /^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=gesture --runs=2 /, /^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=mouse --runs=3 /, /^node scripts\/gates\/static\/data-table-row-cache-deps-invariant\.mjs$/]) dt.onlyIn(pattern, 'b')
+      for (const pattern of [/^node scripts\/gates\/browser\/data-table-invariants\.mjs$/, /^npm run test:datatable-column-divider$/, /^node scripts\/gates\/browser\/data-table-scrollbar-visibility\.mjs --quick$/, /^node scripts\/gates\/browser\/data-table-scroll-cost\.mjs$/]) dt.onlyIn(pattern, 'a')
+      for (const pattern of [/^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=gesture --runs=3 /, /^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=gesture --runs=2 /, /^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=mouse --runs=3 /]) dt.onlyIn(pattern, 'b')
       assert.equal(dt.raw.steps.find((s) => s.name === 'Restore the shared reference Storybook')?.if, "matrix.part == 'b'", 'verify-browser-datatable:參考建置只在第 b 格放回(快速捲動比值閘那一格)')
       assert.deepEqual(dt.raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => [s.if, s.with?.name]), [["always() && matrix.part == 'b'", 'datatable-fast-scroll']], 'verify-browser-datatable:快速捲動證據只從第 b 格上傳')
     }
@@ -253,7 +253,6 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     // 對照:任一支放錯格(切法跟實測對不上)或兩格都跑(一次 CI 跑兩次),onlyIn 指名那一支紅。
     const interaction = splitJob('verify-browser-interaction')
     interaction.onlyIn(/^npm run test:agent-panel-invariants$/, 'a')
-    interaction.onlyIn(/^node --test scripts\/tests\/test-agent-fab-drag-zones\.mjs$/, 'a')
     for (const alias of ['app-shell-layout', 'dropdown-menu-keyboard', 'disabled-reason', 'date-grid-header', 'calendar-side-column-align', 'pagination-invariants']) interaction.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     const controlGroups = splitJob('verify-browser-control-groups')
     controlGroups.onlyIn(/^node scripts\/gates\/browser\/virtual-cursor-modality-invariant\.mjs --selftest$/, 'a')
@@ -351,6 +350,30 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     verifyStatic.onlyIn(/^npm run test:focus-suppression$/, 'b')
     verifyStatic.onlyIn(/^npx --no-install tsc -b$/, 'a')
     verifyStatic.onlyIn(/^npm run --silent build$/, 'a')
+    // 2026-12-23:不進瀏覽器的判定表與靜態閘從瀏覽器 job 搬到第 b 格(紅得早、不佔瀏覽器 job 的時間)。
+    // 守:每支在第 b 格剛好一行,而且整份 ci.yml 只有這一處 —— 掉了、搬回瀏覽器 job、兩邊都跑,都指名那一支紅。
+    for (const command of [
+      'node scripts/tests/lib/test-fast-scroll-gate-policy.mjs',
+      'npm run test:app-shell-layout-model',
+      'node scripts/gates/static/data-table-row-cache-deps-invariant.mjs',
+      'node scripts/tests/test-distribute-column-widths.mjs',
+      'node scripts/tests/test-data-table-editing-rows.mjs --selftest',
+      'node scripts/tests/test-data-table-scroll-outrun.mjs --selftest',
+      'node scripts/tests/lib/test-scroll-benchmark-target.mjs --selftest',
+      'node scripts/tests/lib/test-cdp-trace-summary.mjs --selftest',
+      'npm run test:hover-latency-policy',
+      'npm run test:data-table-range-hover',
+      'npm run test:data-table-sort-cycle',
+      'npm run test:range-preview',
+      'npm run test:tree-keyboard-route',
+      'npm run test:tree-step-navigation',
+      'npm run test:roving-list-keyboard',
+      'node --test scripts/tests/test-agent-fab-drag-zones.mjs',
+      'node scripts/tests/test-native-custom-renderer-parity.mjs',
+    ]) {
+      assert.equal(verifyStatic.commands.b.filter((line) => line === command).length, 1, `verify-static 第 b 格必須剛好一行「${command}」`)
+      assert.equal(source.split('\n').filter((line) => line.trim() === command).length, 1, `ci.yml 只准一處跑「${command}」(不需要瀏覽器,不放瀏覽器 job;兩處都跑 = 一次 CI 跑兩次)`)
+    }
   }
   // 2026-12-01(BL-046):verify-browser-escape-focus-control 三格 → 四格(第 0 格多一趟基準,三格時一直是最慢的一格:pkg/b158 四輪 84–87%)。
   // 2026-12-06(BL-046,0.1.0-beta.161)四格 → 六格:突變長到 71 個,第 0 格八輪 92–98%、第 1–3 格 75–84%(數字與估值記在 ci.yml 該 job 檔頭)。
