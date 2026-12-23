@@ -5,6 +5,7 @@
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#展開箭頭跟它打開的東西同步 「**規則**:會跟著開合狀態旋轉的箭頭,旋轉的**時長與曲線**跟它打開的那個東西相同,兩者一起開始、一起停。」
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:開著的浮層換尺寸 「外框在 `--motion-duration-surface` 250ms 內從舊寬滑到新寬,曲線 `--motion-easing-standard`(兩頭緩:開始慢、中間快、結束慢),中心不動、左右同時長 / 收。只宣告在 `motion-safe:` 底下」
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:開著的浮層換尺寸 「寬度不另外過渡(打開時不會從 0 寬長出來)」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#浮層共用樣式 「開合時陰影由本體自己畫,停穩後才換手(比進場晚一個動畫的長度),而且兩邊只看同一支動畫」
  * @gate-contract
  *   保證: 全 DS 由 data-state 驅動的開合動畫(浮層進出場:Tooltip / Popover / HoverCard / DropdownMenu 含子選單 / Dialog / Sheet / FileViewer
  *         的遮罩與本體;原地展開收合:TreeView / Accordion / AgentPanel 思考塊)—— (E) 收起動畫跑完的那一刻,收起後的樣子由 CSS 撐住:
@@ -21,11 +22,14 @@
  *            W1b 過渡途中至少一格的寬在新舊之間(真的在內插),而且每一格的水平中心與換檔前相差 ≤ 1px(中心不動、左右同時長 / 收);
  *            W2 減少動態下換檔沒有任何寬度過渡、每一格不是舊寬就是新寬;W3 打開那一下沒有寬度過渡,進場動畫第一格的寬 = 停下來的寬
  *            (不會「從 0 寬長出來」)
+ *         (P)陰影自己一層的三種浮層(Tooltip / HoverCard / AI 決策卡),開、關、剛開就關、關到一半再開 —— 瀏覽器合成出來的每一張畫面,
+ *            陰影不會忽然不見又回來、也不會疊成兩份;而且換手排在進場結束的三格之後(同一刻換,慢一點的機器就會閃一格,2026-12-23)
  *   紅: --selftest 對每個成員注入舊形狀 —— 把關閉狀態的填充模式強制改回 none(= 終態只靠 JS 補丁,待辦總帳 T6 修前)、
  *       在減少動態底下用更高權重重新宣告動畫(= T7 修前「守衛輸給 data-[state=…] 權重」)、把進場 keyframe 換成空的(= 進場有跑但看不出來,
  *       T10 修前幾何判準對不上的樣子)、箭頭過渡改成 0.5s、減少動態下讓箭頭轉 —— E1 / E2 / R1 / N1 / C1 / C2 / R2 各自必須紅,少一條沒紅 → exit 1;
  *       換寬那一則另注入(只在那一則的頁面):曲線改 linear(W1)、置中改成只往右長(translate 0 -50%,W1b)、減少動態下宣告寬度過渡(W2)、
  *       `@starting-style` 把寬設 0(打開那一下從 0 寬長出來,W3)—— W1 / W1b / W2 / W3 各自必須紅;
+ *       陰影那一則另注入三種:換手排回進場結束那一刻(P1)、停穩前陰影空一段(P2)、換手前兩邊都畫(P2)—— 三種浮層各自必須紅;
  *       修前的建置(68d7860d)直接跑本閘:E1 / E2 / R1 全紅(證據見待辦總帳 T6 / T7 列);1ef86547 的建置:E0[Popover]、N1[Tooltip ×2]、
  *       C1 / C2(箭頭時長或曲線與內容不同)紅
  *   綠: 沒弄壞時必須綠;每個成員都要先證明「量到了」—— 一般模式下真的有收起動畫開始、結束,而且之後元素真的被卸載或隱藏
@@ -58,6 +62,11 @@
  *      (不透明度 / transform / 高度)不同 —— 只看「有沒有跑」會被「跑了但起點變數沒設」騙過
  *   C1 / C2 (有箭頭的成員)收起 / 打開動畫開始的那一刻,箭頭旋轉過渡的時長與曲線 = 目標動畫的時長與曲線
  *
+ *   P1 進場時,本體與它的 ::before 上除了進場那一支,其餘動畫都要比進場晚 ≥ SHADOW_GAP_MS 結束(沒有別的動畫 = 沒有換手,也算過)
+ *   P2 每一張合成好的畫面(CDP screencast,不是 rAF 取樣:位移在合成執行緒上跑,主執行緒看到的樣式跟螢幕上差一兩格)量本體邊外的陰影:
+ *      開 / 關只能一路變深 / 變淺,剛開就關、關到一半再開只能轉向一次,而且不得比停穩時深。陰影在這一頁放大成四面都黑(只改顏色),
+ *      不然決策卡上緣只差 0.1 階、量不出來
+ *
  * story 開不起來 / 前提不成立 = 儀器失效(exit 2,點名成員),不是產品裁決,selftest 也不算「對照組抓到了」。
  *
  * 箭頭怎麼認:成員的開 / 關動作在點下去之前,把**那一顆**觸發點裡的箭頭標上 `data-motion-probe-chevron`(tagChevron),量具只量它。
@@ -68,6 +77,7 @@ import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, exitOnBrowserLaunchFailure } from '../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
+import { PNG } from 'pngjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -685,6 +695,128 @@ async function runResize(mode) {
   }
 }
 
+// ── P:陰影自己一層的浮層,開合時每一張畫面都有陰影、而且只有一份(elevation.spec.md「浮層共用樣式」、styles/base.css)──────────
+const SHADOW_GAP_MS = 50 // 三格
+const SHADOW_TOLERANCE = 0.22 // 停穩時陰影量的 22%:位移 8px 會讓量的那一塊差一點;整個不見 = 100%、疊兩份 = 60% 以上
+const SHADOWS = [
+  { key: 'Tooltip 的陰影', story: 'design-system-components-tooltip-展示--default', trigger: '#storybook-root [data-state]', body: '[data-radix-popper-content-wrapper] > *', openDelay: 0, view: { width: 460, height: 560 } },
+  { key: 'HoverCard 的陰影', story: 'design-system-internal-hovercard-展示--person-profile-card', trigger: '#storybook-root [data-state]', body: '[data-radix-popper-content-wrapper] > *', openDelay: 700, view: { width: 460, height: 560 } },
+  { key: 'AI 決策卡的陰影', story: 'design-system-components-agentpanel-展示--decision-card-single', body: '[data-shadow-apart] > *', view: { width: 900, height: 700 } },
+]
+const SHADOW_BREAKS = {
+  同一刻換手: '.elevation-200-apart.elevation-200-apart { animation-duration: var(--tw-duration, .15s) !important }',
+  停穩前空一段: '@keyframes overlay-own-shadow { 0%, 60% { --overlay-shadow-own: var(--elevation-200); --overlay-shadow-apart: hidden } 61%, 80% { --overlay-shadow-own: none; --overlay-shadow-apart: hidden } 81%, to { --overlay-shadow-own: var(--elevation-200); --overlay-shadow-apart: hidden } }',
+  兩邊都畫: '.elevation-200-apart.elevation-200-apart::before { visibility: inherit !important }',
+}
+const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms))
+// 轉向次數:只算超過容差的
+function turnsOf(values) {
+  let extreme = values[0], direction = 0, turns = 0
+  for (const v of values) {
+    if (direction >= 0 && v < extreme - SHADOW_TOLERANCE) { if (direction > 0) turns++; direction = -1; extreme = v }
+    else if (direction <= 0 && v > extreme + SHADOW_TOLERANCE) { if (direction < 0) turns++; direction = 1; extreme = v }
+    else if (direction > 0 ? v > extreme : direction < 0 && v < extreme) extreme = v
+  }
+  return turns
+}
+async function runShadow(m, { broken = '', rounds = 3 } = {}) {
+  const tag = `[${m.key}${broken ? `・${broken}` : ''}]`
+  let cdp
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize(m.view)
+    await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(m.story)}&viewMode=story`, { settleFrames: 5, notFound: server.notFound, label: `${m.key}(${m.story})` })
+    await page.evaluate(() => { window.__handoffDelay = 0 })
+    await page.addStyleTag({ content: `*, *::before { --elevation-200: 0 0 24px rgb(0 0 0 / .9) !important } ${SHADOW_BREAKS[broken] ?? ''}` })
+    const raf = { polling: 'raf', timeout: 8_000 }
+    const opened = () => page.waitForFunction((s) => { const e = document.querySelector(s); return !!e && e.dataset.state !== 'closed' && !e.style.animation }, m.body, raf)
+    const closing = () => page.waitForFunction((s) => { const e = document.querySelector(s); return !e || e.dataset.state === 'closed' }, m.body, raf)
+    const gone = () => page.waitForFunction((s) => !document.querySelector(s), m.body, raf)
+    const off = [m.view.width - 8, m.view.height - 8]
+    let at
+    // 離開要分幾步:Radix 要看到滑鼠真的離開觸發點與內容之間那一塊才關
+    const leave = async () => { for (let i = 1; i <= 5; i++) { await page.mouse.move(at[0] + ((off[0] - at[0]) * i) / 5, at[1] + ((off[1] - at[1]) * i) / 5); await sleep(14) } }
+    const enter = () => page.mouse.move(at[0], at[1], { steps: 3 })
+    // 決策卡沒有觸發點:拿出來再放回去 = 重新進場(CSS 動畫重播),不改元件狀態
+    const remount = () => page.evaluate((s) => new Promise((ok) => { const box = document.querySelector(s).parentNode, home = box.parentNode; box.remove(); requestAnimationFrame(() => requestAnimationFrame(() => { home.append(box); ok() })) }), m.body)
+    if (m.trigger) {
+      await page.keyboard.press('Escape'); await page.mouse.move(...off); await gone()
+      at = await page.evaluate((s) => { const r = [...document.querySelectorAll(s)].find((e) => e.checkVisibility()).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }, m.trigger)
+      await enter()
+    }
+    await opened(); await sleep(700)
+    const box = await page.evaluate((s) => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, top: r.top, bottom: r.bottom, side: e.dataset.side ?? 'top' } }, m.body)
+    const zone = { x: Math.round(box.x) - 15, y: Math.round(box.side === 'top' ? box.top - 15 : box.bottom + 3), w: 30, h: 12 }
+    const light = (data) => { const g = PNG.sync.read(data); let sum = 0; for (let y = zone.y; y < zone.y + zone.h; y++) for (let x = zone.x; x < zone.x + zone.w; x++) { const i = (y * g.width + x) * 4; sum += g.data[i] + g.data[i + 1] + g.data[i + 2] } return sum / (zone.w * zone.h * 3) }
+    const rest = light(await page.screenshot())
+    if (m.trigger) { await leave(); await gone() } else await page.evaluate((s) => { document.querySelector(s).parentNode.style.visibility = 'hidden' }, m.body)
+    await sleep(120)
+    const ground = light(await page.screenshot())
+    if (!m.trigger) await page.evaluate((s) => { document.querySelector(s).parentNode.style.visibility = '' }, m.body)
+    if (ground - rest < 15) return instrument.push(`${tag} P0 停穩時陰影只比底暗 ${(ground - rest).toFixed(1)} 階 —— 量錯地方`)
+    // 進場時,本體與 ::before 上每一支動畫什麼時候結束
+    await page.evaluate((s) => {
+      const ends = (window.__shadowEnds = new Map())
+      const look = () => { for (const a of document.querySelector(s)?.getAnimations({ subtree: true }) ?? []) { const e = document.querySelector(s); if (a.effect?.target === e && a.startTime !== null && a.animationName && !/exit/.test(a.animationName)) ends.set(`${a.animationName}${a.effect.pseudoElement ?? ''}`, a.startTime + a.effect.getComputedTiming().endTime) } requestAnimationFrame(look) }
+      look()
+    }, m.body)
+    cdp = await page.context().newCDPSession(page)
+    let frames = []
+    cdp.on('Page.screencastFrame', (e) => { cdp.send('Page.screencastFrameAck', { sessionId: e.sessionId }).catch(() => null); frames.push([e.metadata.timestamp * 1000, e.data]) })
+    const record = async (act) => {
+      frames = []
+      await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 }); await sleep(80)
+      const mark = await act(); await sleep(60); await cdp.send('Page.stopScreencast')
+      return { mark, list: frames.map(([t, d]) => [t, (ground - light(Buffer.from(d, 'base64'))) / (ground - rest)]) }
+    }
+    const now = () => page.evaluate(() => performance.timeOrigin + performance.now())
+    const tally = {}
+    const judge = (kind, list, allowed) => {
+      const v = list.map((q) => q[1]), one = (tally[kind] ??= { rounds: 0, frames: 0, bad: [] })
+      one.rounds++; one.frames += v.length
+      const turns = turnsOf(v), deepest = Math.max(...v)
+      if (turns > allowed || deepest > 1 + SHADOW_TOLERANCE) one.bad.push(`${turns > allowed ? '忽然不見又回來' : '疊成兩份'} ${v.filter((x, i) => !i || Math.abs(x - v[i - 1]) > 0.01).map((x) => x.toFixed(2)).join(' ')}`)
+    }
+    const gaps = []
+    for (let i = 0; i < rounds; i++) {
+      await page.evaluate(() => window.__shadowEnds.clear())
+      const open = await record(async () => { if (m.trigger) await enter(); else await remount(); await opened(); await sleep(560); const t = await now(); if (m.trigger) { await leave(); await gone() } return t })
+      const ends = Object.fromEntries(await page.evaluate(() => [...window.__shadowEnds]))
+      const from = m.trigger ? 0 : Math.max(0, open.list.findIndex((q) => q[1] < 0.1))
+      judge('打開', open.list.slice(from).filter((q) => q[0] <= open.mark), 0)
+      if (!ends['overlay-enter']) return instrument.push(`${tag} P1 沒看到進場動畫 overlay-enter`)
+      gaps.push(...Object.entries(ends).filter(([k]) => k !== 'overlay-enter').map(([k, t]) => [k, Math.round(t - ends['overlay-enter'])]))
+      if (!m.trigger || broken) { if (m.trigger) await sleep(320); continue }
+      judge('關閉', open.list.filter((q) => q[0] >= open.mark - 40), 0)
+      await sleep(320)
+      // 剛開就關:按 Esc,落點涵蓋進場中、進場後換手前、換手後
+      const after = [60, 180, 290][i % 3]
+      judge('剛開就關', (await record(async () => { await enter(); await opened(); await sleep(after); await page.keyboard.press('Escape'); await gone() })).list, 1)
+      await leave(); await sleep(320)
+      // 關到一半再開:Tooltip 剛關掉時移回去會立刻開;HoverCard 有開啟延遲,先移回去、在延遲到期前一點按 Esc
+      const re = await record(async () => {
+        await enter(); await opened(); await sleep(420); const t = await now()
+        if (m.openDelay) { await page.mouse.move(at[0], off[1]); await sleep(20); await enter(); await sleep(m.openDelay - 90); await page.keyboard.press('Escape') } else { await leave(); await closing(); await sleep([20, 60, 95][i % 3]); await enter() }
+        await sleep(650); return t
+      })
+      const seg = re.list.filter((q) => q[0] >= re.mark - 20)
+      if (seg.some((q) => q[1] < 0.75)) judge('關到一半再開', seg, 1)
+      await leave(); await gone().catch(() => null); await sleep(320)
+    }
+    const early = gaps.filter(([, g]) => g < SHADOW_GAP_MS)
+    ck(`P1${tag} 陰影換手排在進場結束 ≥ ${SHADOW_GAP_MS}ms 之後`, early.length === 0, gaps.length ? [...new Set(gaps.map(([k, g]) => `${k} 晚 ${g}ms`))].join('、') : '進場時沒有別的動畫(不換手)')
+    if (!broken && (tally.打開?.frames ?? 0) < rounds * 5) return instrument.push(`${tag} P2 打開 ${rounds} 次只收到 ${tally.打開?.frames ?? 0} 張畫面,判不出來`)
+    const bad = Object.entries(tally).flatMap(([k, o]) => o.bad.map((b) => `${k} ${b}`))
+    ck(`P2${tag} 每一張畫面都有陰影、而且只有一份`, bad.length === 0, bad.length ? bad.slice(0, 2).join(' / ') : Object.entries(tally).map(([k, o]) => `${k} ${o.rounds} 次 ${o.frames} 張`).join('、'))
+  } catch (error) {
+    if (error instanceof StoryRenderInstrumentError) instrument.push(`${tag} ${error.message}`)
+    else instrument.push(`${tag} P 操作失敗:${String(error?.message || error).split('\n')[0]}`)
+  } finally {
+    await cdp?.detach().catch(() => null)
+    await page.setViewportSize({ width: 1280, height: 900 }).catch(() => null)
+  }
+}
+
 try {
   page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   await page.addInitScript(INSTRUMENT)
@@ -699,6 +831,11 @@ try {
   if (!ONLY || RESIZE.key.includes(ONLY)) {
     await runResize('N')
     await runResize('R')
+  }
+  for (const m of SHADOWS) {
+    if (ONLY && !m.key.includes(ONLY)) continue
+    if (SELFTEST) for (const broken of Object.keys(SHADOW_BREAKS)) await runShadow(m, { broken, rounds: 1 })
+    else await runShadow(m)
   }
 } finally {
   await page?.close().catch(() => null)
@@ -735,11 +872,19 @@ if (SELFTEST) {
       if (red < want) missed.push(`${id}[${RESIZE.key}](${red}/${want} 紅)`)
     }
   }
-  if (missed.length === 0) { console.log(`\n✓ selftest:舊形狀讓 ${members.length} 個成員的 E1 / E2 / R1 / N1(每種打開方式)全紅,有箭頭的成員 C1 / C2 / R2 也紅,換寬的 W1 / W1b / W2 / W3 也紅,量具會紅`); process.exit(0) }
+  // 陰影:同一刻換手 → P1 紅;空一段、兩邊都畫 → P2 紅
+  for (const m of SHADOWS) {
+    if (ONLY && !m.key.includes(ONLY)) continue
+    for (const [broken, id] of [['同一刻換手', 'P1'], ['停穩前空一段', 'P2'], ['兩邊都畫', 'P2']]) {
+      const r = results.find((x) => x.名.startsWith(`${id}[${m.key}・${broken}]`))
+      if (!r || r.通過) missed.push(`${id}[${m.key}・${broken}]`)
+    }
+  }
+  if (missed.length === 0) { console.log(`\n✓ selftest:舊形狀讓 ${members.length} 個成員的 E1 / E2 / R1 / N1(每種打開方式)全紅,有箭頭的成員 C1 / C2 / R2 也紅,換寬的 W1 / W1b / W2 / W3 也紅,陰影的 P1 / P2 也紅,量具會紅`); process.exit(0) }
   console.log(`\n✗ selftest:${missed.join(', ')} 沒有紅 —— 那幾條量具沒在量它宣稱的東西,綠燈不能當證據`)
   process.exit(1)
 }
 const 失敗 = results.filter((r) => !r.通過)
 if (失敗.length > 0) { console.log(`\n✗ ${失敗.length} 條不符`); process.exit(1) }
-console.log(`\n✓ 開合動畫:${members.length} 個成員打開都播看得見的進場、關閉都播收起動畫,收起後的樣子由 CSS 撐住(收尾晚到 ${HANDOFF_DELAY_MS}ms 也 0 格長回來),減少動態下不播任何開合動畫、箭頭不轉,箭頭與它打開的東西同一個時長與曲線;開著的對話框換寬 ${RESIZE_SPEC.duration} ${RESIZE_SPEC.easing}、中心不動,打開那一下與減少動態下不過渡`)
+console.log(`\n✓ 開合動畫:${members.length} 個成員打開都播看得見的進場、關閉都播收起動畫,收起後的樣子由 CSS 撐住(收尾晚到 ${HANDOFF_DELAY_MS}ms 也 0 格長回來),減少動態下不播任何開合動畫、箭頭不轉,箭頭與它打開的東西同一個時長與曲線;開著的對話框換寬 ${RESIZE_SPEC.duration} ${RESIZE_SPEC.easing}、中心不動,打開那一下與減少動態下不過渡;陰影自己一層的 ${SHADOWS.filter((m) => !ONLY || m.key.includes(ONLY)).length} 種浮層,開合時每一張畫面都有陰影、只有一份`)
 process.exit(0)
