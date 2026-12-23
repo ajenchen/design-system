@@ -175,7 +175,9 @@ async function pan(page, x, y, button, key) {
 try {
   // The hand moves once every 16 milliseconds. A busy machine hears of some of it late,
   // here one or two samples around the turn. The way back still leads to the start.
+  // So it does when the hand itself rests, which leaves the picture time to arrive.
   const late = [{}, { 12: 60 }, { 12: 250 }, { 11: 60, 12: 60 }, { 11: 250, 12: 60 }]
+  late.push({ 11: 250, 12: 60, rests: true }, { 12: 250, rests: true })
   await test(
     '跨全圖和細節的縮放只移動畫布，來回保持錨點',
     async ({ page, image, button }) => {
@@ -201,17 +203,22 @@ try {
           let due = performance.now()
           for (let i = 0; i < 24; i++) {
             const grow = i < 12
+            if (wait.rests && wait[i]) due = performance.now()
+            due += wait[i] ?? 16
+            while (wait.rests && performance.now() < due) await frame()
             const { x, y } = point(anchors[(grow ? i : 23 - i) % 2])
             const r = img.getBoundingClientRect()
             const event = new WheelEvent('wheel', {
               clientX: x,
               clientY: y,
               deltaY: grow ? -25 : 25,
+              // What Chromium counts for a pinch.
+              wheelDeltaY: wait.rests ? (grow ? 120 : -120) : 0,
               ctrlKey: true,
               bubbles: true,
               cancelable: true,
             })
-            Object.defineProperty(event, 'timeStamp', { value: (due += wait[i] ?? 16) })
+            Object.defineProperty(event, 'timeStamp', { value: due })
             pane.dispatchEvent(event)
             await frame()
             const next = img.getBoundingClientRect()
@@ -847,6 +854,33 @@ try {
         }
       }
     console.log('每格或每次放大，網頁 67% / 100% / 110% / 125% / 150% / 200% / 300% / 500%')
+    for (const [name, row] of Object.entries(table)) console.log(' ', name, row.join(' / '))
+  })
+  // Some companies run the browser on another machine and send only its pictures. The page
+  // there keeps the width of its window, however far the reader enlarged what they see.
+  await test('瀏覽器跑在別台電腦、只傳畫面回來，本機放大到 150% 一格也放大約四分之一', async ({ page, button, box }) => {
+    await enlarge(page, 1)
+    const table = {}
+    for (const [name, reading] of readings) {
+      // Elsewhere a notch counts just like fingers do, and nothing tells them apart.
+      if (['Windows 滑鼠，螢幕 250%', 'Linux 滑鼠', '舊版 Linux 滑鼠'].includes(name)) continue
+      for (const enlarged of [1, 1.1, 1.25, 1.5]) {
+        await button('全圖').click()
+        const a = await box()
+        const at = { x: Math.round(a.x + a.width / 2), y: Math.round(a.y + a.height / 2) }
+        await page.mouse.move(at.x, at.y)
+        const heard = !reading.unheard && !reading.pinch
+        if (heard) await page.keyboard.down('Control')
+        const percent = 100 * (Math.exp(await zoomedBy(page, at, reading, enlarged)) - 1)
+        if (heard) await page.keyboard.up('Control')
+        ;(table[name] ??= []).push(percent.toFixed(1) + '%')
+        const where = name + '，本機 ' + Math.round(100 * enlarged) + '%'
+        const wanted = 100 * (Math.exp((reading.delta / enlarged) * 0.01) - 1)
+        if (reading.fingers) assert(Math.abs(percent - wanted) < 0.1, where + '，每次放大 ' + percent.toFixed(2) + '%')
+        else assert(percent > 28 && percent < 29, where + '，一格放大 ' + percent.toFixed(1) + '%')
+      }
+    }
+    console.log('只傳畫面回來，每格或每次放大，本機 100% / 110% / 125% / 150%')
     for (const [name, row] of Object.entries(table)) console.log(' ', name, row.join(' / '))
   })
   // Within the page of another site the canvas cannot tell how far the reader enlarged it.
