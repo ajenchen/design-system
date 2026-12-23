@@ -120,6 +120,26 @@ export const pointerFocusGuard = {
   },
 }
 
+/**
+ * 指標點在別處、焦點由程式交給 `el`(點欄位標籤 → 它的控件,`components/Field/field.tsx` `focusLabelledControl`):跟指標直接點它一樣算 ——
+ * 不畫焦點框,之後真的按了鍵才畫,失焦就拿掉。不用 `focus({ focusVisible: false })`:Chromium 147 實測,那樣聚焦的 div 之後按方向鍵也不再判 `:focus-visible`,框回不來。
+ * 回傳有沒有真的聚焦(元素不收焦點 = false)。
+ */
+export function focusFromPointer(el: HTMLElement): boolean {
+  el.focus()
+  if (!el.matches(':focus')) return false
+  el.setAttribute(POINTER_FOCUS_ATTR, '')
+  const clear = () => {
+    el.removeAttribute(POINTER_FOCUS_ATTR)
+    el.removeEventListener('keydown', onKeyDown, true)
+    el.removeEventListener('blur', clear)
+  }
+  const onKeyDown = (e: KeyboardEvent) => { if (isKeyboardModalityKey(e)) clear() }
+  el.addEventListener('keydown', onKeyDown, true)
+  el.addEventListener('blur', clear)
+  return true
+}
+
 // ── 唯讀欄位:滑鼠點不畫焦點,鍵盤 Tab 進來才畫(2026-11-11)─────────────────────────────────────────────
 //
 // **規則**(`ds-canonical/references/focus-canonical.md` 規則二「唯讀的 Field 控件」列;`components/Field/field-controls.spec.md`「Focus 行為」):
