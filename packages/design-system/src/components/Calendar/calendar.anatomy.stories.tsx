@@ -620,18 +620,11 @@ const lateNightEvents: CalendarEvent[] = [
   { id: 'n8', title: '週末巡檢', start: lateDay(18, '21:00'), end: lateDay(18, '22:00'), color: 'blue' },
 ]
 
-// 只供量測(calendar-month-invariant.mjs 量近午夜短事件的位置與高度):極端時刻,不是一般讀者的情境
+// 只供量測(calendar-month-invariant.mjs 量近午夜短事件的位置與高度):極端時刻,不是一般讀者的情境。
+// 短事件至少占半小時:7 月 16 日的日報截止時間是 23:55 → 週檢視在午夜線下多留 25 分鐘的高度;日檢視只算當天超出的部分。
 export const LateNightShortEvents: Story = {
   name: '狀態行為:近午夜的短事件',
   tags: ['test-only'],
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '短事件至少占半小時。7 月 16 日的日報截止時間是 23:55，因此週檢視會在午夜線下多留 25 分鐘的高度。切到日檢視，只計算當天超出的部分。',
-      },
-    },
-  },
   args: { flush: false, defaultView: 'week' },
   argTypes: {
     flush: { control: 'boolean' },
