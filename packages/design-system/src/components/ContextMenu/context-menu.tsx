@@ -400,6 +400,8 @@ const ContextMenuContent = React.forwardRef<React.ElementRef<typeof DropdownMenu
         side={byPoint ? 'right' : 'bottom'}
         sideOffset={byPoint ? OVERLAY_POINTER_OFFSET : OVERLAY_SIDE_OFFSET}
         align="start"
+        // 錨點是視窗上的一點、在外面捲動就收起(上方)→ 在選單上捲也不帶著背景跑(lib/overlay-scroll-handoff.ts)
+        data-scroll-handoff="off"
         {...props}
         onCloseAutoFocus={(event) => {
           onCloseAutoFocus?.(event)

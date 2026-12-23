@@ -44793,24 +44793,97 @@
     },
     {
       "id": "BL-895",
-      "kind": "engineering",
-      "status": "open",
       "oldIds": [],
-      "title": "浮層貼著可捲內容、自己又捲不動時,滑鼠停在浮層上滾輪沒反應;要不要由 DS 的浮層把滾輪交給它貼著的那一塊",
+      "verifiedAt": "2f991b841",
+      "title": "滑鼠或手指停在浮層上捲動、浮層自己沒東西可捲時,改捲浮層貼著的那一塊內容",
+      "kind": "user-directed",
+      "status": "in-progress",
+      "order": 158,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-23 在對話:「確認知道root cause然後追根究底解決」)",
       "rootCause": "portaled-overlay-swallows-wheel",
-      "valueGate": "recordOnly",
       "goalLink": {
-        "block": "no-miss",
-        "component": "miss-similar"
+        "none": "元件操作行為的修正;八塊量的是治理與檢查本身,沒有這個組成"
       },
-      "orderReason": "排 0.1.0-beta.169(2026-12-23 產品任務詳情回報的根因查完後登記;產品那一處先在產品的共用編輯器修,DS 的浮層一起改會影響所有 Popover 的捲動手感,要先對照別家再做)",
-      "suggestion": "先量再定:(1) 在對話框裡與一般頁面各開一次 Popover、HoverCard、Tooltip、下拉選單,滑鼠停在浮層上滾輪,記內容捲了多少;(2) 對照至少三家怎麼處理貼著內容的浮層;(3) 決定由 packages/design-system/src/components/Popover/popover.tsx 統一處理,還是維持瀏覽器原生、由產品自己接。會改變所有產品的捲動手感,做之前要給 user 看",
+      "source": [
+        {
+          "date": "2026-12-23",
+          "quote": "Workspace task任務詳情似乎有一個bug,我在rich text editor區塊用滑鼠中鍵捲動的時候沒有反應，離開該區塊就可以捲",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T02:52:08Z(產品的任務詳情;user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的回報與修法,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "等等，我感覺可能是選取文字後出現 edit with ai 造成的，在這種情況就無法捲動",
+          "ref": "session 01HSRtrD4MnNqRBGhDCnP6pg 2026-12-23T03:18Z(在合併預備機那台;轉述,user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的回報與修法,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "確認知道root cause然後追根究底解決",
+          "ref": "session 01HSRtrD4MnNqRBGhDCnP6pg 2026-12-23T03:24Z(在合併預備機那台,聽完根因後;轉述,user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的回報與修法,不是長期目標"
+          }
+        }
+      ],
+      "suggestion": "由 DS 的浮層統一接手,產品不用改程式:滾輪與手指都算;浮層自己有清單可捲、背景被擋住、右鍵選單、自己管手勢的零件都維持原樣",
       "evidence": [
-        "2026-12-23 產品的任務詳情:在描述裡選字後,AI 編輯小條畫在對話框外、跟著選取移動,捲 30–60px 就跑到滑鼠底下,之後滾輪落在小條上被對話框的捲動鎖擋掉;0.1.0-beta.167 的產品就有,不是這一版造成的",
-        "試修(小條自己捲不動就捲編輯區所在的捲動區)由停在 30 變成捲到 270,根因成立;觸控與其他浮層還沒量",
+        "found-by/user-followup",
+        "根因:浮層畫在 document.body 底下,瀏覽器的捲動接不到它貼著的那一塊;在對話框裡時還會被捲動鎖擋掉。選字後的小條跟著選取移動,捲 30–60px 就跑到滑鼠底下,內容就停住。0.1.0-beta.167 就有,不是這一版造成的",
+        "量測:產品的流程畫布原型換上修正後的設計系統、產品程式沒改,選字後原地捲 0 → 240(修前停在 30 或 60);手指在小浮層上滑 240 → 321(修前不動)",
+        "沒量到:Safari、Firefox、真手機;手指放開後沒有慣性滑行",
         "同一個產品畫面,釘在欄底的留言框上滾輪也沒反應,是另一個原因(留言框不在捲動區裡),由產品自己修"
       ],
-      "verifiedAt": "2f991b841"
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "Workspace task任務詳情似乎有一個bug,我在rich text editor區塊用滑鼠中鍵捲動的時候沒有反應，離開該區塊就可以捲",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:136",
+              "anchor": "**指標停在浮層上捲動、浮層自己沒東西可捲時,捲的是錨點所在的捲動區**"
+            }
+          ],
+          "reason": "「Workspace task任務詳情似乎有一個bug,我在rich text editor區塊用滑鼠中鍵捲動的時候沒有反應，離開該區塊就可以捲」:重現後查到是選字後的小浮層擋住滾輪,照規則改成捲它貼著的那一塊"
+        },
+        {
+          "source": 1,
+          "sentence": "等等，我感覺可能是選取文字後出現 edit with ai 造成的，在這種情況就無法捲動",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:136",
+              "anchor": "**指標停在浮層上捲動、浮層自己沒東西可捲時,捲的是錨點所在的捲動區**"
+            },
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:143",
+              "anchor": "**為什麼要 DS 自己接**"
+            }
+          ],
+          "reason": "「等等，我感覺可能是選取文字後出現 edit with ai 造成的，在這種情況就無法捲動」:查證成立,原因寫進規格"
+        },
+        {
+          "source": 2,
+          "sentence": "確認知道root cause然後追根究底解決",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:143",
+              "anchor": "**為什麼要 DS 自己接**"
+            },
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:136",
+              "anchor": "**指標停在浮層上捲動、浮層自己沒東西可捲時,捲的是錨點所在的捲動區**"
+            }
+          ],
+          "reason": "「確認知道root cause然後追根究底解決」:在浮層的共用登記處修,四種浮層一次解決"
+        }
+      ]
     }
   ],
   "nonTaskPrompts": [

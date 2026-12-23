@@ -33,6 +33,7 @@
 
 import * as React from 'react'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { attachOverlayScrollHandoff } from '@/design-system/lib/overlay-scroll-handoff'
 
 interface LayerRecord {
   node: Element
@@ -55,6 +56,8 @@ export function registerOverlayLayer(node: Element, anchor: () => Element | null
   }
   const record: LayerRecord = { node, anchor, order }
   layers.set(node, record)
+  // 浮層自己沒東西可捲 → 捲動交給錨點所在的捲動區(登記過的每一種浮層都要,所以接在登記這裡)
+  if (node instanceof HTMLElement) attachOverlayScrollHandoff(node, anchor)
   const doc = node.ownerDocument
   if (doc && !listenedDocuments.has(doc)) {
     listenedDocuments.add(doc)

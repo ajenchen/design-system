@@ -1,0 +1,110 @@
+// 在浮層上捲動的執行期閘(scripts/gates/browser/overlay-scroll-handoff-invariant.mjs)的測試夾具 —— 閘自己掛載的頁面,不是 story。
+// 由 scripts/lib/storybook-css-fixture.mjs 用 esbuild 從原始碼打包,量到的是這次 checkout 的浮層元件。
+//
+// 為什麼不是 story:要量的是「指標停在浮層上捲動,錨點所在的捲動區動不動」,每種浮層 × 對話框內外 × 自己有沒有東西可捲各一格;
+// 寫成 story 等於拿量具的排列組合當範例。
+// 一次只開一格,走網址 ?case=<CASES 的 id>。捲動區 = #pane、浮層內容 = #layer。版面用行內樣式(本檔不在 Tailwind 的 @source 裡)。
+import { useRef, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { Popover, PopoverAnchor, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
+import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/design-system/components/ContextMenu/context-menu'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { Dialog, DialogContent, DialogTitle } from '@/design-system/components/Dialog/dialog'
+
+const kase = new URLSearchParams(window.location.search).get('case') ?? ''
+const NOTES = Array.from({ length: 40 }, (_, i) => `第 ${i + 1} 週:結帳逾時率、重試次數與付款供應商回應時間。`)
+const text = { padding: 12, width: 220 } as const
+
+/**
+ * 捲動區:錨點在第三段,前後都有內容可捲。
+ * 一定要有不透明底色(產品的捲動區都有):透明的捲動區,Chromium 有些合成方式會自己穿過浮層捲到它,同一格有時捲有時不捲,量不出是誰捲的。
+ */
+function Pane({ children }: { children: ReactNode }) {
+  return (
+    <div id="pane" style={{ height: 420, overflowY: 'auto', padding: 16, backgroundColor: 'var(--surface-raised)' }}>
+      {NOTES.slice(0, 2).map((n) => <p key={n} style={{ margin: '0 0 16px' }}>{n}</p>)}
+      {children}
+      {NOTES.slice(2).map((n) => <p key={n} style={{ margin: '0 0 16px' }}>{n}</p>)}
+    </div>
+  )
+}
+
+/** 跟著一段文字走的小浮層(虛擬錨點 + contextElement,同富文字編輯器選字後的工具) */
+function SelectionLayer({ children }: { children: ReactNode }) {
+  const paragraph = useRef<HTMLParagraphElement>(null)
+  const anchor = useRef({
+    getBoundingClientRect: () => paragraph.current?.getBoundingClientRect() ?? new DOMRect(),
+    get contextElement() { return paragraph.current ?? undefined },
+  })
+  return (
+    <>
+      <p id="anchor" ref={paragraph} style={{ margin: '0 0 16px' }}>選取的這一段</p>
+      <Popover open>
+        <PopoverAnchor virtualRef={anchor} />
+        <PopoverContent id="layer" align="start" width="hug" aria-label="編輯選取的文字" onOpenAutoFocus={(e) => e.preventDefault()}>{children}</PopoverContent>
+      </Popover>
+    </>
+  )
+}
+
+const short = <div style={text}>改寫這一段</div>
+const list = <div id="own" style={{ height: 120, overflowY: 'auto' }}>{NOTES.map((n) => <div key={n} style={text}>{n}</div>)}</div>
+const drag = <div id="drag" style={{ ...text, touchAction: 'none' }}>拖曳調整</div>
+
+const LAYERS: Record<string, ReactNode> = {
+  popover: <SelectionLayer>{short}</SelectionLayer>,
+  'own-scroll': <SelectionLayer>{list}</SelectionLayer>,
+  'touch-none': <SelectionLayer>{drag}</SelectionLayer>,
+  nested: (
+    <Popover open>
+      <PopoverTrigger id="anchor">篩選</PopoverTrigger>
+      <PopoverContent aria-label="篩選">
+        <Popover open>
+          <PopoverTrigger>狀態</PopoverTrigger>
+          <PopoverContent id="layer" aria-label="狀態">{short}</PopoverContent>
+        </Popover>
+      </PopoverContent>
+    </Popover>
+  ),
+  'popover-modal': (
+    <Popover open modal>
+      <PopoverTrigger id="anchor">篩選</PopoverTrigger>
+      <PopoverContent id="layer" aria-label="篩選">{short}</PopoverContent>
+    </Popover>
+  ),
+  dropdown: (
+    <DropdownMenu open>
+      <DropdownMenuTrigger id="anchor">更多動作</DropdownMenuTrigger>
+      <DropdownMenuContent id="layer"><DropdownMenuItem>複製連結</DropdownMenuItem><DropdownMenuItem>封存</DropdownMenuItem></DropdownMenuContent>
+    </DropdownMenu>
+  ),
+  'hover-card': (
+    <HoverCard open>
+      <HoverCardTrigger id="anchor" href="#">陳冠宇</HoverCardTrigger>
+      <HoverCardContent id="layer" className={HOVER_CARD_SURFACE_CLASS}>{short}</HoverCardContent>
+    </HoverCard>
+  ),
+  tooltip: (
+    <TooltipProvider><Tooltip open>
+      <TooltipTrigger id="anchor">逾時率</TooltipTrigger>
+      <TooltipContent id="layer">過去 48 小時付款確認逾時的比例</TooltipContent>
+    </Tooltip></TooltipProvider>
+  ),
+  // 閘用右鍵打開
+  'context-menu': (
+    <ContextMenu>
+      <ContextMenuTrigger><div id="anchor" style={{ height: 80 }}>付款服務</div></ContextMenuTrigger>
+      <ContextMenuContent id="layer"><DropdownMenuItem>複製連結</DropdownMenuItem><DropdownMenuItem>封存</DropdownMenuItem></ContextMenuContent>
+    </ContextMenu>
+  ),
+}
+
+const [place, layer] = kase.split(':')
+const pane = <Pane>{LAYERS[layer]}</Pane>
+createRoot(document.getElementById('fixture-root')!).render(
+  place === 'dialog'
+    ? <Dialog open><DialogContent aria-describedby={undefined}><DialogTitle>逾時調查</DialogTitle>{pane}</DialogContent></Dialog>
+    : <div style={{ width: 640 }}>{pane}</div>,
+)
