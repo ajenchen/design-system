@@ -304,7 +304,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon。箭頭本身就是共用
 
 **打字跳位**:焦點移到**下一個**名字以該字開頭的可見列(從目前這一列的下一列往後找,到底繞回第一列;折疊大小寫)。1 秒內連打多個字 = 以整串比對(「fr」→ Frontend);連打同一個字母而沒有名字以「bb」開頭時,退回在同字母的列之間輪流。`Space` 不算(它是選取)。依據 W3C APG Tree View(<https://www.w3.org/WAI/ARIA/apg/patterns/treeview/>)與 `ds-canonical/references/keyboard-model-canonical.md` 五條判準第 2 條;1 秒的累積窗與同字母退回是 AI 推導。
 
-**列被刪掉時焦點接力**:consumer 從資料裡拿掉節點時,焦點若在那一列(或它的按鈕)上,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」,以畫面順序的可見列計(下一個可能是頂層節點、上一個可能就是父節點)。收合中的分支不算候選(整段子樹一起卸載,落點是收合的那個父節點)。**兩種情況目前不接力**(待補):整棵樹清空時(程式只找下一列 → 上一列,焦點會掉到 `body`)、從列上的 ⋯ 選單 / 確認框刪除時(焦點在浮層裡;產品照同一節第 6 條呼叫 `focusAfterCollectionRemoval`)。範例與驗證 = `tree-view.stories.tsx`「刪除後焦點接力」。
+**列被刪掉時焦點接力**:consumer 從資料裡拿掉節點時,焦點若在那一列、它的按鈕、或從它打開的 ⋯ 選單 / 確認框裡,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」,以畫面順序的可見列計(下一個可能是頂層節點、上一個可能就是父節點)。收合中的分支不算候選(整段子樹一起卸載,落點是收合的那個父節點)。刪到一個不剩 → 落在樹本身;產品清空後另外畫空狀態的,自己把焦點放到空狀態的主要動作,樹不搶。**不接力的兩種**:那一列只是搬到別層(⋯ 選單的移入 / 移出),或產品自己用 `focusAfterCollectionRemoval` 指定了落點。範例與驗證 = `tree-view.stories.tsx`「刪除後焦點接力」。
 
 焦點在**列上的按鈕**上:`→` / `←` 換下一顆 / 上一顆(最後一顆再按 `→` 不動,第一顆再按 `←` 回到這一列);`↑` / `↓` 回到上 / 下一列、`Home` / `End` 到第一 / 最後一列,會開選單的按鈕也一樣(開選單用 `Enter` / `Space`);`Enter` / `Space` = 按鈕自己的動作;`Tab` / `Shift+Tab` 一下就離開整棵樹。跟側欄、檔案清單同一張表,正本與決定來源 = `../../../ds-canonical/references/keyboard-model-canonical.md`「列上有小按鈕的一串」(user 2026-09-25 拍板)。
 
@@ -564,7 +564,7 @@ TreeItem props slots(consumer 決定 node 視覺):
 
 - 焦點框 = 列自己的 `focus-visible:focus-ring-inset`(滑鼠點列不畫、鍵盤畫;與 Sidebar 選單鈕同寫法);焦點在列上的按鈕時由按鈕自己畫框,列不再多畫。
 - 點列上的按鈕時焦點留在按鈕;點列的其他地方或展開箭頭時焦點給列。
-- **無** focus trap、**無** focus restoration(樹不是浮層);焦點只在四種情況由元件移動:鍵盤重排(見「鍵盤重排」)、從 ⋯ 選單搬移(見「點得到的替代路徑」)、點大步驟跟到第一個子步驟(見「步驟導覽樹」)、握著焦點的列被移除時接力到下一個可見列。
+- **無** focus trap、**無** focus restoration(樹不是浮層);焦點只在四種情況由元件移動:鍵盤重排(見「鍵盤重排」)、從 ⋯ 選單搬移(見「點得到的替代路徑」)、點大步驟跟到第一個子步驟(見「步驟導覽樹」)、握著焦點的列被移除時接力(見上方「列被刪掉時焦點接力」)。
 - 換焦點只重畫離開與進入的那兩列,各一次(BL-819):焦點列與停靠點不放進整棵樹共用的 context,每一列只訂閱自己的狀態(`tree-view.tsx` `useRowFocus`)。
 
 **「單一 Tab 停靠點」包含列上的按鈕**:auto-render checkbox 與 consumer 傳入的 `checkbox` element 由 TreeItem 正規化為 `aria-hidden` + `tabIndex={-1}`(只鏡像列的 `aria-selected`);`inlineActions` / `inlineActionsSlot` 裡每一個可聚焦元素也都是 `tabIndex={-1}`,只能用 `→` / `←` 從自己那一列走到 —— 所以不論幾列有按鈕,Tab 一下就離開整棵樹。
