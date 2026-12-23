@@ -209,6 +209,21 @@
 [data-datatable-hscroll]::-webkit-scrollbar {
   display: none;
 }
+/* 捲動盒自己要有不透明的底(2026-12-23):Chromium 在螢幕倍率 1.5 以下(多數 Windows)為了保住文字的次像素平滑,底色透明的捲動盒不交給合成器捲 ——
+   每一格滾輪都要等主執行緒,頁面一忙就完全不動。實測把主執行緒卡住再滾:透明底畫面 0 變化,有底色照樣捲。
+   疊出來是表格根節點在這裡看起來的同一個顏色(同下方 `.dtStickyLane` 那三層),畫面不變;拆成兩個盒子是因為**兩層都只能用純色**:
+   - 實底寫在捲動盒的 background-color —— 只寫在內容盒上不算(實測每一格仍要等主執行緒);
+   - `--surface`(dark 是半透明白)那層寫在內容盒 `.dtScrollBackdrop` 的 background-color。寫成捲動盒的漸層底圖也交得給合成器,
+     但每一塊磚都要重算漸層:同一條捲動路線交錯量三輪,畫磚合計漸層 1112–1119ms、純色 723–855ms(上一版 655–690ms)。
+   內容盒至少跟捲動盒一樣高:列不滿一頁時,下面那段也要有同一層。 */
+[data-datatable-hscroll] {
+  background-color: var(--dt-underlay, var(--canvas));
+}
+.dtScrollBackdrop {
+  min-height: 100%;
+  background-color: var(--surface);
+  box-shadow: inset 0 0 0 100000px var(--dt-underlay-tint-color, transparent);
+}
 [data-datatable-hscroll-proxy],
 [data-datatable-vscroll-proxy],
 [data-datatable-scroll-corner],
