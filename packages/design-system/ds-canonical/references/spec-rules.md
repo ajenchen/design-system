@@ -58,4 +58,4 @@
 
 ## Foundational SSOT rationale 與行數上限
 
-部分 spec 檔頭的 `> **Foundational SSOT rationale**(…)` 只說明這份 spec 為什麼管到不只一個元件,**不決定行數上限**。上限只看 `packages/design-system/ds-canonical/hooks/lib/_size_budget.sh` 的 `governance_size_budget`(寫入時由 `check_file_size_budget.sh` 判);沒有單獨列在那裡的都走一般 spec 那一檔。檔頭提到的「cap 800」(上限 800 行)出自 2026-04-25 當時的例外清單,清單已經拿掉,檔頭寫的數字不算數。
+部分 spec 檔頭的 `> **Foundational SSOT rationale**(…)` 只說明這份 spec 為什麼管到不只一個元件,**不決定行數上限**。上限只看 `packages/design-system/ds-canonical/hooks/lib/_size_budget.sh` 的 `governance_size_budget`(寫入時由 `check_file_size_budget.sh` 判);沒有單獨列在那裡的都走一般 spec 那一檔。

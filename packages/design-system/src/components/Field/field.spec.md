@@ -10,7 +10,7 @@ sizes: {}
 
 # Field 設計原則
 
-> **Foundational SSOT rationale**(2026-04-25 approved;行數上限與當年「cap 800」的來歷 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
+> **Foundational SSOT rationale**(2026-04-25 approved;行數上限 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
 > 表單 layout container canonical。Input / NumberInput / Checkbox / RadioGroup / Switch / Select / Combobox / DatePicker 等 field controls 皆消費本 spec 的 `orientation` / `controlLayout` / context API(mode / disabled / required / invalid / id)/ 水平對齊公式。跨元件 pattern canonical,scope 本質 > 單一元件。
 
 ## 定位
@@ -59,7 +59,7 @@ Field 和 Field Controls（名單見 `./field-controls.spec.md`「哪些元件�
 
 (0.1.0-beta.158 前本段標題是「Field 次要 action 的預留位置（canonical,尚未實作）」—— 只有規則、沒有元件;0.1.0-beta.151 帳本條目以那個標題指到這裡。)
 
-Field 若需要次要 action（如「重設」「全選」「從範本帶入」），**唯一預留位置 = label 行最右端**（label 與 action 兩端對齊）：
+Field 若需要次要 action（如「重設」「全選」「從範本帶入」），**唯一預留位置 = label 行最右端**（label 與 action 兩端對齊；整個面板的「重設」不在這裡:面板有底部按鈕列 → 放底部左側(`../../patterns/overlay-surface/overlay-surface.spec.md`「底部區域:按鈕列 vs 列式」),沒有 → 放標題列右側(例:表格篩選面板的「恢復預設」、設定頁右欄的「全部重設」)）：
 
 - 形式：超連結樣文字（link-like text），**字級與行高皆同 FieldLabel**（`text-body` 14px、同 label 的 leading）——同字級同行高即天然等高,標籤行「不增高」靠的就是這一條。「不增高」是 user 2026-08-05 原話「且該文字不能影響到 field label 那行的高度,避免 field 被稱高」;用同字級同行高達成 = AI 推導(BL-269)。
 - 硬約束：**不得增加 label 行高度**（避免 field 被撐高）。等高機制之外還需三個盒模型條件缺一不可：(1) **零垂直 padding、無固定高度盒**——禁用 DS `Button`（xs 也自帶 `h-field-xs` 固定盒 + 自身 leading，`button.tsx` xs variant），必須是純文字元素；(2) **單行 `whitespace-nowrap`**（換行即行盒 ×2）；(3) **不得用 padding 把盒子撐大**（padding 直接長高 label 行）；也**不得在文字外加一圈看不見的邊**——命中區恆等於可視／懸停回饋的形狀，超連結樣文字的目標就是那行文字本身（owner = `ds-canonical/references/hit-area-canonical.md`）。underline／focus ring 不佔佈局，無礙。經過(2026-09-24 撤回原文的「a11y 觸控目標」依據與外擴處方)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
@@ -105,7 +105,7 @@ Field 若需要次要 action（如「重設」「全選」「從範本帶入」�
 | FieldError | `text-body`（14px）/ `text-error-text` / `role="alert"` |
 | Field 內部 gap（vertical） | `gap-1`（4px） |
 | Field 內部 gap（horizontal，content 欄） | `gap-1`（4px） |
-| Horizontal 模式 label 與 control 的 gap | `gap-x-3`（12px）;**固定 12、是 Field 自己的值,不隨密度與 size 變**(user 2026-11-25 在決策卡選「固定 12 (Recommended)」)。不借 `--field-px`(控件框裡的左右內距,`../../tokens/uiSize/uiSize.spec.md`「Field Horizontal Padding」;剛好也是 12,改它不該連帶改欄距),也不借 `--layout-space-tight`(版面間距管元件與元件之間,這裡是 Field 一個元件裡面怎麼排,`../../tokens/layoutSpace/layoutSpace.spec.md`「親疏 3 級」)。Fluent UI React v9 的 `Field` 水平排標籤也是一個固定的 12(`spacingHorizontalM`,<https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-field/library/src/components/Field/useFieldStyles.styles.ts>、<https://raw.githubusercontent.com/microsoft/fluentui/master/packages/tokens/src/global/spacings.ts>) |
+| Horizontal 模式 label 與 control 的 gap | `gap-x-3`（12px）;**固定 12、是 Field 自己的值,不隨密度與 size 變**(user 2026-11-25 在決策卡選「固定 12 (Recommended)」;選項與建議是 AI 擬的)。不借 `--field-px`(控件框裡的左右內距,`../../tokens/uiSize/uiSize.spec.md`「Field Horizontal Padding」;剛好也是 12,改它不該連帶改欄距),也不借 `--layout-space-tight`(版面間距管元件與元件之間,這裡是 Field 一個元件裡面怎麼排,`../../tokens/layoutSpace/layoutSpace.spec.md`「親疏 3 級」)。Fluent UI React v9 的 `Field` 水平排標籤也是一個固定的 12(`spacingHorizontalM`,<https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-field/library/src/components/Field/useFieldStyles.styles.ts>、<https://raw.githubusercontent.com/microsoft/fluentui/master/packages/tokens/src/global/spacings.ts>) |
 | Control area | inline:`min-h-field-{size}` + `flex items-center`;block:沒有 min-h(見「Control area:Inline vs Block」) |
 
 **Label / Description / Error 字體固定 `text-body`（14px），不隨 field size 變**——Field size 只影響 input 高度，不影響表單佈局元素的 typography。**為什麼固定**：label / helper 是跨 Field family 的結構文字；若跟 control size 一起縮放，同一表單會失去一致的 label hierarchy。
@@ -412,6 +412,7 @@ Field 內的資料輸入控件共用的三 mode、size、focus、endAction、vie
 | 場景 | 改用 | 原因 |
 |------|------|------|
 | 唯讀資訊展示 | `DescriptionList` | Field 是表單容器，純展示用 `dl/dt/dd` 語義 |
+| 表單送出審核後整張鎖住 | 看之後會不會再改:可能退回再改 → 照用 Field,每一欄改 `readonly`;已經核准結案 → `DescriptionList`【AI 推導】 | 退回時同一組欄位原地恢復成可以編輯;結案後就是唯讀資訊 |
 | 單一 Checkbox（勾選同意）without label 結構 | 直接 Checkbox + label prop | 單個 Checkbox 是 inline primitive，不需要 Field 佈局 |
 | DataTable cell 編輯（inline editable）| 直接放 Field Control | Field 是頁面表單佈局，table cell 空間受限 |
 | 把 Field 當輸入元件本身（常見誤解：「Field = form 輸入框」）| `Input` 等 Field Control | Field 只管佈局 + context，輸入行為住在 control（見「與 Field Controls 的職責切分」）|
@@ -438,7 +439,7 @@ Field 內的資料輸入控件共用的三 mode、size、focus、endAction、vie
 
 **欄位自己的浮層開著 = 維持聚焦的框**(本節是這條規則的唯一出處;其他規格與程式註解只指過來,不重述):
 - **規則與優先序**:欄位 + 它自己打開的浮層(選單 / 月曆 / 時間面板)= 同一個欄位,所以浮層開著時外框維持聚焦的樣子,不看焦點留在欄位裡還是已搬進浮層,也不分欄位種類。優先序:錯誤 > 自己的浮層開著 = 聚焦 > 滑過 > 預設 —— 錯誤欄位開著仍是 `--error` 紅框;開著又滑過仍是聚焦的框。只有 wrapper 型宿主在編輯模式有這條(`<textarea>` 自己是宿主,沒有浮層)。來源:AI 建議、user 2026-11-12 採納。「離開欄位才算 blur」是同一個想法(`../../lib/composite-field-focus.ts` 檔頭)。
-- **記號**:外框只認欄位自己掛的 `data-field-open`(屬性存在 = 開著),**不認 Radix 通用的 `data-state="open"`** —— 那個屬性任何一層 Trigger 都會寫,外面的浮層把欄位當觸發點時會蓋到欄位外框上(量測數字住 `../../lib/composite-field-focus.ts` 檔頭)。唯一寫入者 = 該檔的 `fieldOpenProps`;每個欄位的外框宿主自己展開 `{...fieldOpenProps(open)}`,寫在 consumer 傳進來的 props **之後**,外面傳同名屬性蓋不掉。讀它的只有 `field-wrapper.tsx` 的外框與 `../FieldControlGroup/field-control-group.tsx` 的疊放。
+- **記號**:外框只認欄位自己掛的 `data-field-open`(屬性存在 = 開著),**不認 Radix 通用的 `data-state="open"`** —— 那個屬性任何一層 Trigger 都會寫,外面的浮層把欄位當觸發點時會蓋到欄位外框上(量測數字住 `../../lib/composite-field-focus.ts` 檔頭)。唯一寫入者 = 該檔的 `fieldOpenProps`;每個欄位的外框宿主自己展開 `{...fieldOpenProps(open)}`,寫在 consumer 傳進來的 props **之後**,外面傳同名屬性蓋不掉。讀它的只有 `field-wrapper.tsx` 的外框與 `../FieldControlGroup/field-control-group.tsx` 的疊放。這個做法是【AI 推導 2026-11-13】。
   - **產品自己做的欄位控件**(DS 沒有的,例:接第三方富文字編輯器):外框用根出口的 **`fieldChromeVariants({ mode, error })`**(靜止 / 滑過 / 聚焦 / 開著 / 錯誤 / 唯讀 / 停用,與 DS 欄位同一份),產品不寫任何框色,尺寸與內距由控件自己給;自己的主浮層開著時,同樣在外框宿主上、consumer 的 props 之後展開根出口的 `{...fieldOpenProps(open)}` —— 唯一公開的寫法,手寫屬性由 hook 擋。範例「自訂控件接上 Field」。
   - **關掉之後**:記號消失,框色回到純聚焦機制 —— 選完選項焦點還給欄位 → 藍;點外面離開 → 灰。
 - **邊界:只認欄位自己的主浮層**(這幾條的寫法是 AI 推導):
@@ -452,7 +453,9 @@ Field 內的資料輸入控件共用的三 mode、size、focus、endAction、vie
 **Error × focus 疊加 canonical**(2026-07-05;查無 user 原話,AI 推導,BL-269):錯誤欄位聚焦時**視覺完全不變**(紅框同色同寬,無加深 / 加粗 / ring / 暈)。
 
 - **依據**:DS 的聚焦 =「邊框換 primary、沒有第二個訊號」,同款機制的 Mantine 在這題也選不變([Input.module.css#L208-L215](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/packages/@mantine/core/src/components/Input/Input.module.css#L208-L215))。聚焦時保留紅再加訊號的三家(MUI 加粗 [OutlinedInput.js#L63-L65](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/OutlinedInput/OutlinedInput.js#L63-L65) / Ant 暈 [input/style/variants.ts#L99-L105](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/style/variants.ts#L99-L105) / Bootstrap 暈 [v5.3.8 mixins/_forms.scss#L24-L76](https://github.com/twbs/bootstrap/blob/v5.3.8/scss/mixins/_forms.scss#L24-L76)),一般聚焦本來就有第二個訊號可以染紅,DS 沒有。聚焦切成藍的 Carbon 靠框內紅 icon 補償([_text-input.scss#L72-L75](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/text-input/_text-input.scss#L72-L75)、[#L122-L124](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/text-input/_text-input.scss#L122-L124)),DS 沒有這個通道,所以也不採。
-- **已知代價(取捨,不是 bug)**:沒有游標的觸發器(Select / DatePicker / TimePicker)error 聚焦時看不出聚焦(文字框靠游標)。未來若替全 DS 的聚焦加第二個訊號,本題一起重議(錯誤時把那個訊號染紅)。
+- **已知,還沒有定,這一版畫面不改**【AI 推導】:驗證錯誤、關著的下拉類欄位,鍵盤走到時看不出焦點在哪 —— 框照上面維持 `--error`,欄位裡又沒有閃動的插入點,畫面跟沒聚焦時一樣。
+  - **會這樣的**:Select、Combobox、PeoplePicker、TimePicker、不能打字的 DatePicker。**看得出來的**:焦點在打字處的欄位有閃動的插入點(Input、可打字的 DatePicker);日期區間的起、迄兩顆各自畫焦點框。
+  - **之後**:怎麼補還沒定。全 DS 的聚焦要加第二個訊號時一起處理(錯誤時把那個訊號染紅)。
 
 **反模式 ❌**:各元件自己寫 `open && 'border-primary'` / 在欄位外框上認 `data-[state=open]` 來換框色 / 在 `field-wrapper.tsx` 以外用 `data-[field-open]` 換框色 / 在 `../../lib/composite-field-focus.ts` 以外手寫這個記號。hook `check_field_family_invariants.sh` A.3 寫入當下擋,擋哪幾種寫法以 hook 本身為準。
 

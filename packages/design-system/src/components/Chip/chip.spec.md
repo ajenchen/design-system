@@ -41,7 +41,8 @@ Chip 有兩個分支(Material 3 的分類,https://m3.material.io/components/chip
 | 單一按鈕 on/off | `Button pressed` | 單個 toggle 不需要 Chip 的 group 語意 |
 | 純顯示不可互動 | `Tag` | Chip 是 control，Tag 是 label |
 | 計數 / 狀態指示器（不可互動）| `Badge`(`../Badge/badge.spec.md`) | Badge 是純視覺 indicator(count / status dot),Chip 是 selectable control |
-| 使用者已輸入的 token（收件人、filter summary）| `Combobox`（一般選項）/ `PeoplePicker`（人）| 那些是 input 內的 token，不是獨立選擇器 |
+| 輸入框裡已選的值（收件人）| `Combobox`（一般選項）/ `PeoplePicker`（人）| 那些是 input 內的 token，不是獨立選擇器 |
+| 只列出已套用的篩選條件、可以逐個移除 | `Tag` + `onRemove` | 條件在別處選，這裡只顯示和移除（見「為什麼不支援 dismiss X」）|
 
 ---
 
@@ -116,7 +117,7 @@ Chip **只有一個 size** = `h-field-sm`(md density 28px / lg density 32px),不
 | **Default** | `bg-surface border-border text-fg-secondary`(未選文字用 neutral-8,同 SegmentedControl / Tabs 未選;hover 才轉 `text-foreground`)|
 | **Hover**(未選)| `hover:border-border-hover hover:text-foreground`(border 加深一階,同 Input / SegmentedControl)|
 | **Selected** | `border-primary text-primary`,底色維持 `bg-surface`(同 SegmentedControl)|
-| **Hover(選中之上)** | `border-primary-hover text-primary-hover` —— 同色相升 hover 階,**不用** neutral 灰底([Ant 同派](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tag/style/index.ts#L99-L104)) |
+| **Hover(選中之上)** | `border-primary-hover text-primary-hover` —— 同色相升 hover 階,**不用** neutral 灰底([Ant 同派](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tag/style/index.ts#L99-L104))【AI 推導,BL-269】 |
 | **Disabled** | `cursor-not-allowed text-fg-disabled`,border 維持 `border-border` |
 | **Disabled × Selected** | disabled 全滅:`border-border text-fg-disabled`(M24 state > emphasis,同 Checkbox 已勾 + 停用)|
 | **Disabled + 原因**(assist,`disabledReason`)| 長相同 Disabled;不轉原生 `disabled`:Tab 停得到、按了不做事、滑過或聚焦出 Tooltip 說原因(標籤截斷時完整標籤一行、原因一行)、讀屏念原因。規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「單獨的按鈕與 assist chip」;filter 分支不適用 |
@@ -231,7 +232,7 @@ Chip 的 overflow 處理有三種模式(細節見「Overflow 三種模式」;該
 
 ## 設計規格 story 結構
 
-Chip 的決策維度 = selection type(`single` / `multiple`)× layout(`wrap` / `scroll` / `menu`)× overflow,由 `Inspector` 與設計原則 `LayoutRule` 覆蓋;`ColorMatrix` 展示 default / hover / selected / disabled 的 bg / border / text / icon token(值照「State」表)。
+Chip 的決策維度 = selection type(`single` / `multiple`)× layout(`wrap` / `scroll` / `menu`)× overflow,由 `Inspector` 與設計原則 `LayoutRule`(換行 / 捲動 / 選單)覆蓋;`ColorMatrix` 展示 default / hover / selected / disabled 的 bg / border / text / icon token(值照「State」表)。
 
 ---
 

@@ -418,7 +418,7 @@ const CommandInput = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Input>,
   Omit<React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>, 'size'> & {
     size?: CommandSize
-    // 2026-09-09 user 拍板:搜尋列**沒有** `loading` prop 了 —— 選項載入的指示只在清單內(CommandEmpty 槽的 CommandLoading),
+    // 2026-09-09 起搜尋列**沒有** `loading` prop 了(當時記為 user 拍板,那天的原話是問句提案【AI 推導,BL-269】) —— 選項載入的指示只在清單內(CommandEmpty 槽的 CommandLoading),
     // 搜尋列不為抓資料轉圈(2026-09-08 曾加、同日 user 抓到兩顆轉圈、09-09 退役;Polaris Autocomplete loading 時 TextField 也不轉)。(來源:https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Autocomplete/Autocomplete.tsx#L144-L195)
   }
 >(({ className, size: sizeProp, ...props }, ref) => {

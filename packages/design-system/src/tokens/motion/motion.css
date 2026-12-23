@@ -9,7 +9,7 @@
  * ── 2026-11-15:7 顆沒有讀者的名字退場(值都不變;稽核 P07 / P08 / P09 / P10)──
  * 留在本檔的都是執行期有 CSS 讀者的(overlay-motion.ts / disclosure-motion.ts 經 tw-animate-css 的 --tw-duration / --tw-ease 讀)。
  * 退場的值與它們現在唯一的住處:
- *   (A) hover 開 / 關延遲 plain 500ms / rich 700ms / close 200ms(2026-05-18/20 user 拍板 #3A)
+ *   (A) hover 開 / 關延遲 plain 500ms / rich 700ms / close 200ms(2026-05-18/20 起;原記 user 拍板、查無原話【AI 推導】)
  *       → tokens/motion/motion.ts 的 MOTION_DELAY_PLAIN_MS / RICH_MS / CLOSE_MS。Radix 的延遲參數只吃數字,
  *       四個消費元件一直讀這三個常數,CSS 版從沒有 CSS 讀者(motion.spec.md「三層 tier 系統」表後的註)。
  *   (B) 滑入距離 0.5rem / 縮放 0.95 → 7 個浮層各自的 tw-animate-css 幾何 class(slide-in-from-*-2 / zoom-in-95)。

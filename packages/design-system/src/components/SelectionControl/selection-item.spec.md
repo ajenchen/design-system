@@ -34,7 +34,9 @@ SelectionItem 是 **Checkbox 和 RadioGroup 共用的選項列**:控件 + 可選
 
 **SelectionItem 是 internal primitive**——不直接使用，透過 Checkbox / RadioGroup 消費。**裸用禁止；內部由 Checkbox / RadioGroup 組合消費允許**——consumer 與展示範例一律走公開 `<Checkbox label>` / `<RadioGroupItem label>` 路徑（自動 wire id/htmlFor）；primitive 自家 stories 展示自身 API 為唯一裸用豁免,裸用時仍要把 `htmlFor` 接到控件的 id(點文字會觸發控件,見「A11y 預設」;閘 `scripts/gates/static/field-label-binding-invariant.mjs` 保證(七))。
 
-選項前面要圖示或頭像 → `<Checkbox icon={...}>` / `<RadioGroupItem avatar={...}>`,它們轉發本檔「結構」的 `prefix` 槽。裸用 `<SelectionItem>` 會失去 Checkbox / Radio 的 ARIA 狀態、鍵盤與表單整合。
+**DS 自己還有兩個地方也算「內部組合消費」、可以直接用**:元件把選項放進自己的外框、由外框管上下內距(`../AgentPanel/agent-panel.tsx` 的選項卡,列自己的上下內距歸零);列解剖頁把每一種列並排比較(`../../patterns/element-anatomy/item-anatomy.stories.tsx`)。條件兩個都要:`control` 放真的 `<Checkbox>` / `<RadioGroupItem>`,`htmlFor` 接到那顆控件的 `id` —— 讀屏狀態、鍵盤與表單整合由控件帶著【AI 推導】。產品與其他展示範例照走公開元件。
+
+選項前面要圖示或頭像 → `<Checkbox icon={...}>` / `<RadioGroupItem avatar={...}>`,它們轉發本檔「結構」的 `prefix` 槽。裸用 `<SelectionItem>`、`control` 不放真的控件,會失去 Checkbox / Radio 的 ARIA 狀態、鍵盤與表單整合。
 
 ---
 
@@ -53,7 +55,7 @@ Checkbox 和 Radio 只差形狀與指示器;對齊、上下內距、截行、停
 - `flex items-start gap-2`:控件與內容對齊第一行。控件包在一行高的格子裡、跟第一行文字置中;標籤有好幾行時仍停在第一行,不跳到中間。
 - 標籤與說明隔 2px(`../../patterns/element-anatomy/item-anatomy.spec.md`「兩種閱讀模式」)。
 - **例外:頭像 + 說明**:
-  - 頭像用大的,控件與頭像一起對「標籤 + 說明」的中間 —— 兩者是同一個視覺單元(`selection-item.tsx` `useBlock`;設計規格頁「尺寸對照表」的「圖示和頭像對齊哪一行」)。
+  - 頭像用大的,控件與頭像一起對「標籤 + 說明」的中間 —— 兩者是同一個視覺單元(`selection-item.tsx` `useBlock`;設計規格「尺寸對照表」的「圖示和頭像對齊哪一行」)。
   - 大頭像多大,照 `../../patterns/element-anatomy/item-anatomy.spec.md`「Avatar 尺寸選擇」依 `readingMode` 查:預設閱讀(選項的說明多半是要讀的句子);說明是辨認用的短資料時傳 `readingMode="scanning"`。
   - 同一個 CheckboxGroup / RadioGroup 裡任一列有頭像 + 說明 → 整組都用大頭像;沒有說明的那幾列,控件與名字對頭像中間、列跟著頭像長高(同一節「同一份選單 / 名單只用一種頭像」)。
 
@@ -125,14 +127,14 @@ Checkbox、RadioGroup、Switch 都照這一段;各自的色彩表與開關軌道
 
 ## 禁止事項
 
-- ❌ 直接用 `<SelectionItem>`(理由與唯一豁免見「何時用 / 何時不用」)—— 用 `<Checkbox label>` / `<RadioGroupItem label>`。
+- ❌ 產品與展示範例直接用 `<SelectionItem>` —— 用 `<Checkbox label>` / `<RadioGroupItem label>`。DS 自己哪裡可以、條件是什麼,見「何時用 / 何時不用」。
 - ❌ 在 Checkbox / Radio 之外複製這份排版,或只替其中一個改上下內距 —— 兩者必須同步。
 
 ---
 
 ## 為何無 ColorMatrix / StateBehavior
 
-SelectionItem 只處理排版與上下內距,自己沒有底色、框線、滑過與選中;有回應的是傳進來的控件,色彩與狀態展示在 Checkbox / RadioGroup 的設計規格頁。它唯一的狀態是 `disabled`(見「停用」),`Inspector` 已足夠展示。設計規格頁 = `Overview` / `Inspector` / `SizeMatrix`(含圖示與頭像對哪一行)。
+SelectionItem 只處理排版與上下內距,自己沒有底色、框線、滑過與選中;有回應的是傳進來的控件,色彩與狀態展示在 Checkbox / RadioGroup 的設計規格頁。它唯一的狀態是 `disabled`(見「停用」),`Inspector` 已足夠展示。規格頁留 `Overview`、`Inspector`、`SizeMatrix`、`Accessibility`;形狀(對齊)的對照是 `SizeMatrix` 的其中一段「圖示和頭像對齊哪一行」,取代 ColorMatrix。
 
 ---
 

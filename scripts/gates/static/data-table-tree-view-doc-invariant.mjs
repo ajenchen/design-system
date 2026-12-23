@@ -205,7 +205,7 @@ export function treeButtonKeyHits(path, text) {
 /** 開頭標籤可以跨行;`>` 前允許一層箭頭函式的 `=>` */
 const TRASH_MENU_ITEM = /<(?:DropdownMenuItem|ContextMenuItem|MenuItem)\b(?:=>|[^>])*?=\{Trash2?\}(?:=>|[^>])*>/g
 export function destructiveMenuItemHits(path, text) {
-  return [...text.matchAll(TRASH_MENU_ITEM)].filter((m) => !m[0].includes('text-error'))
+  return [...text.matchAll(TRASH_MENU_ITEM)].filter((m) => !m[0].includes('text-error') && !/^\s*移[到至]垃圾桶/.test(text.slice(m.index + m[0].length)))
     .map((m) => ({ rule: 'P10', path, line: text.slice(0, m.index).split('\n').length, found: m[0].replace(/\s+/g, ' ').slice(0, 60), fix: '加 className="text-error"(dropdown-menu.spec.md:不可逆動作的圖示與字都用 text-error)' }))
 }
 export const p10Scope = (f) => f.startsWith('packages/design-system/src/') && /\.(tsx|ts|md)$/.test(f)

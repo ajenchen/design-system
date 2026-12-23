@@ -238,15 +238,15 @@ N/A — TimePicker 是純同步輸入,沒有 loading state。停用時段要從�
 
 ## ColorMatrix 說明(兩層 SSOT)
 
-`ColorMatrix` story 只列面板選項這一層(選中用灰底是時間面板自己的答案);欄位外框跟所有輸入欄位同色,看 Field 規格 `ColorMatrix`,不重複列。兩層顏色各有主人:
-- **Trigger 層**:`../Field/field-controls.spec.md`(跟 Input / Select 共用)
-- **Panel column item 層**:`patterns/element-anatomy/item-anatomy.spec.md` 的 `bg-neutral-selected`(非 `bg-primary`,見「欄內 item 狀態」)
+`ColorMatrix` story 只列面板選項這一層,不另定義顏色:
+- **面板選項**:選中用 `patterns/element-anatomy/item-anatomy.spec.md` 的 `bg-neutral-selected`(非 `bg-primary`,見「欄內 item 狀態」)
+- **欄位外框**:跟所有輸入欄位相同,看 Field 設計規格的 `ColorMatrix`(規則住 `../Field/field-controls.spec.md`),這裡不重複列
 
 ## 為何無 StateBehavior
 
 TimePicker 沒有自己的狀態行為,再寫一份只會跟來源漂移:trigger 的 focus / invalid / disabled / readonly 繼承 `../Field/field-controls.spec.md`「Mode」,panel 內 item 的 hover / selected / disabled 走 `patterns/element-anatomy/item-anatomy.spec.md`「選擇 / 狀態視覺規則」,開關由 Popover primitive 處理。
 
-對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix`(只列面板選項) + `Accessibility` + 元件特有 `PrecisionMatrix`;`ModeMatrix` 是只給檢查用的底稿(test-only),尺寸看 Field 規格 `SizeMatrix`。Field-level state 見 Field 展示 `ValueInsteadOfControl` + field-controls.spec.md;panel item-level state 見 SelectMenu / MenuItem 的對應 story。
+對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix`(只列面板選項) + `Accessibility` + 元件特有 `PrecisionMatrix`(精確到分 / 到秒、12 / 24 小時)。Field-level state 見 Field 展示 `ValueInsteadOfControl` + field-controls.spec.md;panel item-level state 見 SelectMenu / MenuItem 的對應 story。
 
 ---
 

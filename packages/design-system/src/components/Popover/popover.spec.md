@@ -106,7 +106,7 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 
 ### 按鈕彈出的清單:選單、選單型清單、面板(2026-12-03 BL-213)
 
-本段是唯一住處;`../DropdownMenu/dropdown-menu.spec.md`、`../SelectMenu/select-menu.spec.md`、`../../patterns/overlay-surface/overlay-surface.spec.md` 只放指標。**兩步決定完就定了,沒有第三步**(user 2026-12-02「前面兩點決定好之後不就一翻兩瞪眼了？」)。欄位觸發的選值(`Select` / `Combobox` / `PeoplePicker`)不在本段。彈出的不是清單(例:調欄寬的滑桿)一律是面板(`Popover`),第 1 步與「文意可見」照用:拖了就生效 → 不放套用,要草稿 → 底部「取消 / 套用」;「重設」放底部按鈕列(`../../patterns/overlay-surface/overlay-surface.spec.md`「底部區域:按鈕列 vs 列式」)【AI 推導】。
+本段是唯一住處;`../DropdownMenu/dropdown-menu.spec.md`、`../SelectMenu/select-menu.spec.md`、`../../patterns/overlay-surface/overlay-surface.spec.md` 只放指標。**兩步決定完就定了,沒有第三步**(user 2026-12-02「前面兩點決定好之後不就一翻兩瞪眼了？」)。欄位觸發的選值(`Select` / `Combobox` / `PeoplePicker`)不在本段。彈出的不是清單(例:調欄寬的滑桿)一律是面板(`Popover`),第 1 步與「文意可見」照用:拖了就生效 → 不放套用,要草稿 → 底部「取消 / 套用」;「重設」放底部按鈕列(`../../patterns/overlay-surface/overlay-surface.spec.md`「底部區域:按鈕列 vs 列式」),按下改草稿還是當場生效見 `../Slider/slider.spec.md`「何時用」【AI 推導】。
 
 **第 1 步 業務要不要草稿**:勾了 / 點了就生效,還是按「套用」才生效?要草稿 = 這一批改動在按下套用前**不能**生效(例:篩選條件組好才重查;標籤一起存)。
 

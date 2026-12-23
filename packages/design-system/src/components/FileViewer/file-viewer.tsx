@@ -440,7 +440,7 @@ const Toolbar: React.FC<ToolbarProps> = ({
       </div>
 
       {/* 按鈕順序 canonical:zoom → info → download → close(影響力遞增)
-          action-bar 三分區:zoom(data op)/ info+download(action group)/ close(dismiss)
+          右半邊三群:zoom(data op)/ info+download(action group)/ close(dismiss);順序住 file-viewer.spec.md「按鈕順序(canonical triangulation)」
           dismiss 前分隔線 = action-bar「dismiss 跟動作分群」canonical
 
           ── gap-2 canonical(2026-04-21 follow-up)──

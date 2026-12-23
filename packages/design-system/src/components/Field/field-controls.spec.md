@@ -9,7 +9,7 @@ traits:
 
 # Field Controls 設計原則
 
-> **Foundational SSOT rationale**(2026-04-25 approved;行數上限與當年「cap 800」的來歷 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
+> **Foundational SSOT rationale**(2026-04-25 approved;行數上限 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
 > Family 4 (Field Control Layout) SSOT owner。Input / NumberInput / DatePicker / Select / Combobox / LinkInput / TimePicker / Textarea / PeoplePicker 等皆消費 `fieldWrapperStyles` / edit-readonly-disabled 三態 mode architecture / endAction 處理 / `mode="view"` 渲染 pattern / Inline Action canonical(後者也 cascade 到 Sidebar / TreeView / DropdownMenu)。scope 本質 > 單一元件。
 
 > **注意**：此文件是 Field Controls（名單見「哪些元件吃 `<Field disabled>` cascade」)**共用**的設計原則;表單的 Layout 容器 `Field`(label / control / description / error 的排版與狀態 context)是另一個元件,住 `Field/field.spec.md`(分工見該檔「與 Field Controls 的職責切分」)。
@@ -34,12 +34,14 @@ Field Controls 是資料輸入與顯示的基礎元件。每種資料類型（te
 | 外框、尺寸、寬度、裸輸入框樣式、點外框聚焦 | `field-wrapper.tsx` |
 | context、各狀態的 resolver hook、空值 hook、surface | `field-context.ts` |
 | 型別(`FieldMode` / `FieldVariant` / `FieldWidth`) | `field-types.ts` |
-| 清除 ×、`endAction`、字數計數、只顯示值的唯讀 / 純顯示 | `field-clear-button.tsx`、`field-end-actions.tsx`、`field-count.tsx`、`field-value-display.tsx` |
+| 清除 ×、`endAction`、字數計數、只顯示值的唯讀 / 檢視 | `field-clear-button.tsx`、`field-end-actions.tsx`、`field-count.tsx`、`field-value-display.tsx` |
 | 浮層開著的記號、離開欄位才算 blur | `../../lib/composite-field-focus.ts` |
 
 每個元件統一以 `mode` prop 切換樣態：
 1. **edit / readonly / disabled** — Form 用，可編輯 / 鎖定 / 不可用
 2. **`mode="view"`** — 純格式化顯示，用在三處:DataTable cell、InlineEdit 的靜止態(委派路徑)、Field 層純顯示 `<Field mode="view">`(唯一用途 = 整組按「編輯」才變表單的區塊平常的樣子,`./field.spec.md`「閱讀情境」的「不變與邊界」)。不在原地變成表單的唯讀資訊區塊不用它,用 `DescriptionList`(`./field.spec.md`「何時不用」)
+
+四種模式的中文是**編輯(edit)、唯讀(readonly)、檢視(view)、停用(disabled)**,同 Field 展示頁「四種模式怎麼選」。指模式時寫「純顯示」「純展示」「展示」「view 態」的,都是同一個檢視【AI 推導】。
 
 ### 新的欄位控件照這張表
 
@@ -51,12 +53,12 @@ Field Controls 是資料輸入與顯示的基礎元件。每種資料類型（te
 | 可編輯 | surface 底 + 看得見的邊框;滑過深一階;聚焦、自己的浮層開著 = 邊框轉主色 | 「Mode」、`field.spec.md`「Field state machine SSOT」 |
 | 唯讀 | 灰底、看不見的框、字 `foreground`;型別圖示、×、行內動作都收掉;Tab 停得到、滑鼠點不變 | 「Mode」「Focus 行為」 |
 | 停用 | 灰底、看不見的框、字與圖示 `fg-disabled`;型別圖示留著,×、行內動作收掉 | 「Mode」「下拉箭頭」 |
-| 純顯示(`view`) | 沒有底色與看得見的框,值齊標籤左緣;只有值,不是停點 | 「軸一 `view` mode」 |
+| 檢視(`view`) | 沒有底色與看得見的框,值齊標籤左緣;只有值,不是停點 | 「軸一 `view` mode」 |
 | 表格格子裡 | `variant="naked"`,只有 edit / view 兩態;框與內距由格子給,字在格內 `--table-cell-px` | 「軸一 `mode`(4)× 軸二 `variant`(2)」 |
 | 錯誤 | 只在可編輯時:邊框 `--error`,聚焦、浮層開著都不變;不放狀態圖示,說明畫在框下 | 「Error」 |
-| 沒有值 | 可編輯 = 提示字;唯讀 / 純顯示 =「-」`foreground`;停用 =「-」`fg-disabled`;可以編輯的表格格 = 空白 | 「null / undefined 值」 |
+| 沒有值 | 可編輯 = 提示字;唯讀 / 檢視 =「-」`foreground`;停用 =「-」`fg-disabled`;可以編輯的表格格 = 空白 | 「null / undefined 值」 |
 | 清除 × | 有值或框裡有字才出現,在型別圖示左邊;唯讀 / 停用不出 | 「下拉箭頭」clearable 列、`field-interaction.spec.md` |
-| 沒有輸入框的(開關、單選、滑桿) | 唯讀 = 灰框 + 只顯示值,純顯示 = 同一個值、沒有框 | 「Boolean / 單選控件的 readonly」 |
+| 沒有輸入框的(開關、單選、滑桿) | 唯讀 = 灰框 + 只顯示值,檢視 = 同一個值、沒有框 | 「Boolean / 單選控件的 readonly」 |
 
 ## Field 框架地圖(兩軸 + InlineEdit 疊上層)— SSOT(2026-07-09 原記 user 拍板收斂,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)
 
@@ -95,7 +97,7 @@ Field 家族 = **一個 `fieldWrapperStyles` cva + 兩條正交軸**;`InlineEdit
 | Mode | 底色 | 邊框 | 文字色 | 用途 |
 |------|------|------|--------|------|
 | `edit` | surface | border（hover 深一階、focus primary） | foreground | 表單可編輯欄位 |
-| `readonly` | neutral-2(`--bg-readonly`)| 無 | foreground | 表單中不可編輯但可見的欄位;有就地編輯的區塊裡也可用(想明確表示不能改時;代價見 `../InlineEdit/inline-edit.spec.md`「editable 閘」,user 2026-12-08) |
+| `readonly` | neutral-2(`--bg-readonly`)| 無 | foreground | 表單中不可編輯但可見的欄位;有就地編輯的區塊裡也可用(想明確表示不能改時;代價見 `../InlineEdit/inline-edit.spec.md`「editable 閘」,user 2026-12-08);表單送審後整張鎖住時用不用它 → `./field.spec.md`「何時不用」 |
 | `disabled` | neutral-2(`--bg-disabled`)| 無 | fg-disabled | 表單中被停用的欄位;有就地編輯的區塊裡不用(不能改的值一律 `editable={false}`,同上) |
 
 三種模式共用同一個 wrapper 結構（`fieldWrapperStyles`），只有底色、邊框、文字色不同。
@@ -111,7 +113,7 @@ Field 家族 = **一個 `fieldWrapperStyles` cva + 兩條正交軸**;`InlineEdit
 
 ### Loading state(這個值在讀取 / 驗證 / 儲存)
 
-Loading **不是第四個 mode**,是 `edit` 的子狀態:**仍可輸入** —— 讀取現值 / 儲存中 user 常要接著改,凍結這一格反而打斷(Ant Input.Search 同:只有搜尋鈕轉圈,[Search.tsx#L167-L172](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/Search.tsx#L167-L172))。例外:Rating、FileUpload 的 `loading` 期間不能操作,長相見各自規格。
+Loading **不是第四個 mode**,是 `edit` 的子狀態:**仍可輸入** —— 這段期間 user 常要接著改,凍結這一格反而打斷(Ant Input.Search 同:只有搜尋鈕轉圈,[Search.tsx#L167-L172](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/Search.tsx#L167-L172))。例外:Rating、FileUpload 的 `loading` 期間不能操作,長相見各自規格。
 
 **什麼時候轉這一格**:`loading` = **這個值**自己在讀取 / 驗證 / 儲存。
 
@@ -204,7 +206,7 @@ Field 家族 wrapper 的寬度軸,與 mode / variant / size / error 全部正交
 
 | 控件 | `width` 收什麼 |
 |---|---|
-| Input / Select / Combobox / PeoplePicker / DatePicker / DatePicker.Range / TimePicker | `FieldWidth` = `'fill'` / `'hug'` / 數字 |
+| Input / Select / Combobox / PeoplePicker / DatePicker / DatePicker.Range / TimePicker | `FieldWidth` = `'fill'` / `'hug'` / 數字(TimePicker 也收 `width` 是【AI 推導 2026-11-15】) |
 | NumberInput / LinkInput | `'fill'` / 數字(依內容寬會隨輸入跳動、目前沒有情境,不開【AI 推導 2026-11-15】) |
 | Textarea | 不收(多行輸入一律撐滿) |
 
@@ -413,7 +415,7 @@ col.accessor('status', {
 
 **(d) View×default = edit 幾何減 chrome 與左內距**:規則、實作與閘見上方「軸一 `view` mode」;InlineEdit read↔edit 零跳由 `fieldViewGeometry` 外包補位。(hook `_field_controls_contracts.sh` 的 contract (d) 是 field-px token 檢查,不是這一條。)
 
-**(e) View typography canonical**(2026-05-14 user I2):Field family view path **必** consume `fieldWrapperStyles` size variants typography token — `sm/md → text-body`(14px line-height 1.5)/ `lg → text-body-lg`(16px)。不包 wrapper 的裸 span(LinkInput / Select / Combobox / DatePicker / TimePicker / PeoplePicker 的預設 view)沒寫字級就會吃外層的字級,所以**必**套 helper `fieldDisplayTextClass`。機械鎖:`scripts/gates/browser/field-view-font-size-invariant.mjs`(六個元件 × `showDisplayEndIcon` 兩值 × 三種 size × 有值 / 空值);同一支也原樣畫 8 則四模式範例,量 view 字級 = edit 字級。
+**(e) View typography canonical**(2026-05-14 user I2):Field family view path **必** consume `fieldWrapperStyles` size variants typography token — `sm/md → text-body`(14px line-height 1.5)/ `lg → text-body-lg`(16px)。不包 wrapper 的裸 span(LinkInput / Select / Combobox / DatePicker / TimePicker / PeoplePicker 的預設 view)沒寫字級就會吃外層的字級,所以**必**套 helper `fieldDisplayTextClass`(PeoplePicker 也在內是【AI 推導 2026-11-16】)。機械鎖:`scripts/gates/browser/field-view-font-size-invariant.mjs`(六個元件 × `showDisplayEndIcon` 兩值 × 三種 size × 有值 / 空值);同一支也原樣畫 8 則四模式範例,量 view 字級 = edit 字級。
 
 ## 字數計數(`maxLength` / `showCount`;2026-11-26,本段是唯一住所)
 

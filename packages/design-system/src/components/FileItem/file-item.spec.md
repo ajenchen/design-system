@@ -27,7 +27,7 @@ benchmark:
 
 - **檔案上傳清單**：drag-drop upload、multiple file selector 的選中檔案列表
 - **附件展示**：email / comment / ticket 的附件列表（rich mode 顯示縮圖 + 檔名）
-- **批次處理進度**：CSV / JSON 匯入的逐檔進度追蹤（compact mode，預設）
+- **一次匯入好幾個檔**：CSV / JSON 逐檔列出進度（compact mode，預設）;整批只給一條 → `ProgressBar`
 - **上傳錯誤回報**：顯示哪些檔案失敗 + 重試按鈕
 
 ## 何時不用
@@ -35,7 +35,7 @@ benchmark:
 | 場景 | 改用 | 原因 |
 |------|------|------|
 | 只是顯示已上傳檔名（純連結）| `LinkInput` / plain `<a>` | FileItem 承載 upload 狀態，靜態連結不需要 |
-| 下載進度（不是上傳）| 自訂 download 元件 | FileItem 專為 upload 流程設計，下載有不同 UX（瀏覽器原生）|
+| 下載進度（不是上傳）| 瀏覽器自己會顯示,不另做;要在畫面上顯示 → `ProgressBar`,算不出百分比 → `CircularProgress`（`../ProgressBar/progress-bar.spec.md`「與 FileItem 的分界(consumer 選哪個)」）| FileItem 專為 upload 流程設計，下載有不同 UX（瀏覽器原生）|
 | 照片 / 影片 gallery | Grid / Carousel | Gallery 需要預覽 grid 佈局，FileItem 是 list 單行 |
 | 資料夾階層 | `TreeView` | FileItem 是平面列表，階層用 tree |
 
@@ -435,7 +435,7 @@ rich 的縮圖靠上見上方「Rich Avatar 對齊的明文例外」;列尾不�
 - ❌ **不用 FileItem 做 selection picker**(選檔案、選 template)→ 改 `Combobox` / `Select`。FileItem 設計是「展示已存在的檔案 row」,不是「從候選池挑一個」;hover / selected state 與 picker 語義不對齊。
 - ❌ **不在 FileItem 內塞自組 ProgressBar**(`<div className="bg-primary h-1" style={{width: `${progress}%`}} />`)→ 必消費內建 `<ProgressBar>` SSOT。自組會視覺漂移(高度 / 動畫 / status 色不一致)+ 失去 a11y attributes。
 - ❌ **不混用 rich + compact 在同一 list**(詳「Invariant 1」)— 高度差破壞 row rhythm,prefix 視覺語言衝突。
-- ❌ **不用 FileItem 做下載進度**(瀏覽器原生下載 UX 已足夠)— FileItem 為 upload narrative 設計,download progress 走自訂元件。
+- ❌ **不用 FileItem 做下載進度**(瀏覽器原生下載 UX 已足夠)— FileItem 為 upload narrative 設計,改用什麼見「何時不用」。
 
 **常見誤解**:FileItem 一律有 / 一律沒有滑過底色 → 都不對,有 `onClick`(點了會有反應)才有(見「滑過」段);status 會染整 row 底色 → 只升階 progress bar / status icon / description(見「Inspector 與矩陣的教學分工」);`surface` 影響進度條 → 進度條只看 `status`(見「可下載狀態 canonical」)。
 

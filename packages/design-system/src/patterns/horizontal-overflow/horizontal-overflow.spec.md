@@ -18,11 +18,11 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 
 1. **一定放得下(數量固定、名稱短)→ 不處理**。
 2. **版面給得出第二排(篩選面板、空間夠的表單)→ 換行**:ChipGroup `layout="wrap"`、Combobox `wrap`、一排 assist chip。每個都看得到,少一次操作。
-3. **給不出第二排(標頭、工具列、分頁列、表格格子、高度定死的欄位)→ 看使用者拿這一排做什麼**:
+3. **給不出第二排(標頭、工具列、Tabs 的分頁、表格格子、高度定死的欄位)→ 看使用者拿這一排做什麼**:
 
 | 使用者要的是 | 做法 | 已經這樣做的 |
 |---|---|---|
-| 一個一個看過去再挑 | **橫向捲動**:兩端淡出 + 左右箭頭(`scroll`)。要能直接跳到任一個、或一次看完全部選項 → `menu`(捲動 + ⌄ 列出全部) | 分頁列、篩選 chip、縮圖列 |
+| 一個一個看過去再挑 | **橫向捲動**:兩端淡出 + 左右箭頭(`scroll`)。要能直接跳到任一個、或一次看完全部選項 → `menu`(捲動 + ⌄ 列出全部) | Tabs 的分頁、篩選 chip、縮圖列 |
 | 執行其中一個動作 | **收進「…」選單**,低頻的先收 | 工具列、標題列 → `../action-bar/action-bar.spec.md`「七、空間不足時的降級」 |
 | 知道還有幾個、是誰 | **`+N`**,滑過或聚焦列出其餘 | 已選的標籤、頭像、附件 → `../../components/OverflowIndicator/overflow-indicator.spec.md` |
 | 知道自己在一長串的哪裡 | **省略中間**,目前位置一定留著;不捲、不換行 | 頁碼 → `../../components/Pagination/pagination.spec.md`「為什麼不捲」;路徑 → `../../components/Breadcrumb/breadcrumb.spec.md`(中段折成一顆,點開列出折起來的那幾層) |

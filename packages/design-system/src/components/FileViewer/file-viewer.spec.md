@@ -98,9 +98,9 @@ FileViewer 的完整行為 contract 是 fullscreen modal、zoom/download/close t
 
 ---
 
-## Toolbar 三分區(對齊 action-bar pattern)
+## Toolbar 三分區
 
-FileViewer Toolbar 消費 `patterns/action-bar/action-bar.spec.md` 的**左中右三分區**(非 primitive,是 layout 原則):
+工具列分**左、中、右三區**,這是檢視器自己的分法(一般操作列由左到右的順序見 `patterns/action-bar/action-bar.spec.md`「二、標準結構」):
 
 | 區 | 職責 | FileViewer 對應 |
 |---|---|---|
@@ -112,7 +112,7 @@ FileViewer Toolbar 消費 `patterns/action-bar/action-bar.spec.md` 的**左中�
 
 ### 按鈕順序(canonical triangulation)
 
-**順序:zoom → info → download → close**,依影響力由小到大(`patterns/action-bar/action-bar.spec.md`「三、Variant 與排序」),× 永遠最右(`patterns/header-canonical/header-canonical.spec.md`「4. Dismiss icon button(close X)」):
+**順序:zoom → info → download → close**,依影響力由小到大。這是檢視器自己的順序:操作列一般是業務操作在左、固定工具在右(`patterns/action-bar/action-bar.spec.md`「二、標準結構」),這裡只有一個業務操作(下載),排在 × 前面【AI 推導】。× 永遠最右(`patterns/header-canonical/header-canonical.spec.md`「4. Dismiss icon button(close X)」):
 
 - **zoom** — 只動同一張檔案的顯示
 - **info** — 切換附加資訊面板,不破壞現有內容
@@ -258,7 +258,7 @@ registerFileRenderer({
 
 | 鍵 | 行為 | 生效條件 |
 |---|------|---------|
-| `Esc` | 關閉 viewer;三種情況不關(見下) | 永遠 |
+| `Esc` | 關閉 viewer;有幾種情況那一下不關(見下) | 永遠 |
 | `ArrowLeft` | 上一個檔案 | `files.length > 1` |
 | `ArrowRight` | 下一個檔案 | `files.length > 1` |
 | `+` / `=` | zoom in(下一個 preset) | `capabilities.zoom === true` |
@@ -271,7 +271,9 @@ registerFileRenderer({
 
 **快捷鍵只在焦點落在檢視器裡(或不在任何地方)時接手**:與 AI agent 並存時,在旁邊那一區按方向鍵、`+`、`F` 不會動到檢視器(`file-viewer.tsx` 鍵盤處理)。**焦點在 input / textarea / contentEditable 時也不觸發**:寫說明打到 `-` 不該縮小。
 
-**`Esc` 在輸入框裡照樣關**(Radix 在 document 捕獲階段監聽,不受上一段排除影響):在說明欄按 Esc 會關閉整個 viewer,還沒 blur 的草稿不會存。**不關的只有三種**:
+**`Esc` 在輸入框裡照樣關**(Radix 在 document 捕獲階段監聽,不受上一段排除影響):在說明欄按 Esc 會關閉整個 viewer,還沒 blur 的草稿不會存。**這幾種情況那一下不關**:
+- 焦點在 Toast 裡 → 只離開 Toast,再按一下才關(`../Toast/toast.spec.md`「A11y 預設」)。
+- 從檢視器開出來的另一層還開著(例:倍率選單、按鈕的提示)→ 先關那一層。
 - 輸入法組字中(縮放比例 / 說明欄選字時的 Esc 是取消選字)。
 - 焦點所在的控件宣告了自己還有一層 → 那一下歸控件(全 DS 一條,`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」;與上一種都由 `../../lib/overlay-escape.ts` `withOverlayEscape` 掛上)〔UD-U1021-28〕。
 - 並存時焦點在旁邊的 AI 面板裡 → 那一下歸面板(`../AgentPanel/agent-panel.spec.md`「Esc 與關閉語意」)。
@@ -314,7 +316,7 @@ registerFileRenderer({
 - ❌ **不用 FileViewer 做編輯**——viewer 是**檢視**殼,需 annotate / crop / mask 改用專屬編輯器
 - ❌ **不硬寫 shadow-md/lg 等 Tailwind 預設陰影**——用 `shadow-[var(--elevation-N)]` (N ∈ {100,200})(對齊 DS 陰影 token 系統)
 - ❌ **不繞過 registry 直接 switch file.mimeType 渲染**——破壞 extensibility,新檔案類型被迫改 shell;一律走 `registerFileRenderer`
-- ❌ **不把 toolbar 按鈕順序改成 close → zoom**——違反「影響力遞增」canonical,close always rightmost 是跨 DS 慣例
+- ❌ **不把 toolbar 按鈕順序改成 close → zoom**——違反「按鈕順序」那一段,× 永遠最右
 - ❌ **不自包 TooltipProvider / ThemeProvider**——對齊 DS「元件不得自包 Provider」規則,共享 app-level Provider
 - ❌ **不讓 keyboard shortcut 在 input/textarea focus 時觸發**(見「鍵盤支援」)
 
@@ -344,7 +346,7 @@ Radix DialogPrimitive 自動處理:
 - `../AspectRatio/aspect-ratio.spec.md` — Filmstrip thumb 固定比例
 - `../ScrollArea/scroll-area.spec.md` — InfoPanel body 高度受限時 scroll(`file-viewer.tsx#InfoPanel`);filmstrip 不用 ScrollArea(刻意走 fade-mask,屬 horizontal-overflow pattern)
 - `../../patterns/horizontal-overflow/horizontal-overflow.spec.md` — Filmstrip 水平捲動 + fade mask
-- `../../patterns/action-bar/action-bar.spec.md` — Toolbar 按鈕順序 canonical
+- `../../patterns/action-bar/action-bar.spec.md` — 一般操作列的順序與分隔線(檢視器的順序見「按鈕順序」)
 - `../FileItem/file-item.spec.md` — 上傳清單列元件(與 FileViewer 不同用途,FileItem 是 list item,FileViewer 是 fullscreen preview)
 - 本檔修訂沿革(取代 Popover、`autoWidth` 改名、`labels` 可覆寫前、縮圖列捲動、`Esc` 守門合併、不 nested 的舊理由、說明綁定、焦點返回三段經過)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段
 - 搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/file-viewer.md`

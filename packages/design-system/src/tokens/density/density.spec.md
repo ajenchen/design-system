@@ -77,7 +77,7 @@ Density 由**兩個獨立維度**構成,並配合一個 convenience attribute �
 
 **Tier alignment**:每個 overlay 的 layout-space tier 決定 header 高度(Dialog lg → title 24 + py-tight 16×2 = 56;Popover 鎖 md → 12 + 21 + 12 = 45,外加 1px 底線)。「對齊 `--chrome-header-height`」是**同 tier 內**成立(Popover 45 ≠ Dialog 56 ≠ chrome 48 本就允許,各宣告各 tier),非跨 page 強制。詳 `patterns/header-canonical/header-canonical.spec.md` A 家族。
 
-**標頭高各跟哪一軸**:外框標頭 `--chrome-header-height`(48 / 56)是**控制項大小這一軸**的共用刻度(宣告在 `uiSize.css`,跟 `data-ui-size` 走;它要容納同一軸的 md 按鈕,所以跟控制項一起變);浮層標頭 = 標題行高 + 2 × `--layout-space-tight`,是**版面間距這一軸**。兩軸同檔時兩者相等(48 / 56);不同檔時(例:`data-ui-size="lg"` + `data-layout-space="md"`)外框標頭 56、浮層標頭 45 —— 各照各的軸算,這是設計,不是誤差。【AI 推導:照程式行為寫下,user 沒有決定過哪一軸】
+**標頭高各跟哪一軸**:外框標頭 `--chrome-header-height`(48 / 56)是**控制項大小這一軸**的共用刻度(宣告在 `uiSize.css`,跟 `data-ui-size` 走;它要容納同一軸的 md 按鈕,所以跟控制項一起變);浮層標頭 = 標題行高 + 2 × `--layout-space-tight`,是**版面間距這一軸**。Dialog 與 Sheet 的標題一行高 24,兩軸同檔時跟外框標頭相等(48 / 56);不同檔時(例:`data-ui-size="lg"` + `data-layout-space="md"`)外框標頭 56、對話框標頭 48 —— 各照各的軸算,這是設計,不是誤差。Popover 與 Coachmark 的標題小一號(一行高 21)、版面間距又鎖 md,所以一律 45。【AI 推導:照程式行為寫下,user 沒有決定過哪一軸】
 
 ### Canonical 情境 2 — 單獨切 ui-size
 

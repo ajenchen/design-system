@@ -45,6 +45,7 @@ benchmark:
 | 情境 | 改用 | 原因 |
 |------|------|------|
 | 欄位標籤旁 | `<FieldLabel info>` | 已內建本元件,自己再放會重複 |
+| 選單項要補充說明 | 選單項自己的第二行說明(`description`) | 放進列裡是按鈕裡再有按鈕(見「尺寸」);放在列外,選單的鍵盤走不到【AI 推導】 |
 | 說明要兩句以上、要放連結或圖 | 欄位說明(`FieldDescription`)、頁面文字;只是圖文預覽才用 `HoverCard` | Tooltip 只放一句、不可互動(`../Tooltip/tooltip.spec.md`「何時不用」「內容完整性」) |
 | 不看就會出錯的資訊 | 直接寫在畫面上(欄位說明、`Notice`) | 藏在滑過裡的字容易被略過;EUI:「When possible, surface explanations inline within the UI, and only hide them behind a EuiIconTip as a last resort.」(<https://eui.elastic.co/docs/components/display/tooltip/>) |
 | 按下去要做事(開說明文件、展開面板) | `Button iconOnly` | 本元件點了不做事 |

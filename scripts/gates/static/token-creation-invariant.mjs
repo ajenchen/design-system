@@ -1214,7 +1214,8 @@ function selftest() {
         ['C10', true, '--color-brand', '刪掉指向產品可讀本尊的 Tailwind 轉接名(bg-brand)', () => run({ files: dropDecl(SEM, '--color-brand') })],
         ['C10', true, '--spacing-tree-indent-md', '刪掉樹狀縮排的轉接名(本尊 --tree-indent-* 產品可讀)', () => run({ files: dropDecl(UI, '--spacing-tree-indent-md') })],
         ['C10', true, '--radius-sm', '刪掉產品可讀的圓角刻度(@theme 裡直接給值的那種)', () => run({ files: dropDecl(RAD, '--radius-sm') })],
-        ['C10', false, '--motion-duration-surface', '刪掉 product: no 的動畫時長(產品不讀,刪是設計系統內部的事)', () => run({ files: dropDecl(MO, '--motion-duration-surface') })],
+        ['C10', true, '--motion-duration-surface', '刪掉產品可讀的動畫時長(產品自己的動效讀它)', () => run({ files: dropDecl(MO, '--motion-duration-surface') })],
+        ['C10', false, '--field-border-width', '刪掉 product: no 的欄位框線寬(產品不讀,刪是設計系統內部的事)', () => run({ files: dropDecl(UI, '--field-border-width') })],
         // 相容政策(scripts/lib/compat-policy.mjs):0.x 同一版刪、不要求版本欄;1.0 以後兩個版本必填且不同
         ['C10', false, '--brand', '0.x:同樣刪掉兩顆,分類表 retired 登記了原話(不要求版本欄,同一版刪)', () => run({ files: noBrandBoth, registry: withRetired([entry('--brand'), entry('--color-brand')]) })],
         ['C10', false, '--brand', '0.x:寫了 deprecatedIn = removedIn(同一版刪)也綠 —— 2026-11-15 前這格是紅', () => run({ files: noBrandBoth, registry: withRetired([entry('--brand', { deprecatedIn: '0.1.0-beta.149', removedIn: '0.1.0-beta.149' }), entry('--color-brand')]) })],

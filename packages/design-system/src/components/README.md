@@ -33,7 +33,7 @@
 
 | 疑似要放這但其實不是 | 實際應去 | 為什麼 |
 |-------------------|---------|--------|
-| 平坦 `.md` 檔(`components/foo.md`) | Skill / CLAUDE.md / spec | 本 dir 慣例是 PascalCase folder,平坦 md 破壞結構 |
+| 平坦 `.md` 檔(`components/foo.md`) | Skill / `AGENTS.md` / spec | 本 dir 慣例是 PascalCase folder,平坦 md 破壞結構 |
 | 跨元件共用的 checklist | `packages/design-system/ds-canonical/skills/component-quality-gate/` | 是 invoke-time workflow |
 | 跨元件 runtime primitive | `../patterns/` | 本 dir 是單元件,跨元件去 patterns |
 | 命名規則 / Props 命名慣例 | `packages/design-system/ds-canonical/references/naming-conventions.md`、`props-naming.md` | 跨元件共用的規則 |

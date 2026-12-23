@@ -43,7 +43,7 @@ export const ContentGuidelines: StoryObj = {
       <TutorialList>
         <li>一次問 1–3 題，每題都要能改變下一步。<StoryLink kind="Design System/Components/AgentPanel/展示" name="決策卡三題步進">公告範例</StoryLink>分別問語氣、時間和管道。若後一題取決於前一題的答案，等下一輪再問。</li>
         <li>用完整問句點名要決定的事，例如「公告要用哪種語氣？」。列出 2–4 個選項，每個標籤不超過 10 字，末尾不加標點。各用一行說明相同面向的差異，例如正式版用完整書面語，輕鬆版用口語短句。</li>
-        <li>單選把建議放第一個並預選。「建議」標記和最後的「其他」輸入格由元件補上。涉及署名、安全、法律或不可逆操作時，用 <code>noDefault</code> 留給使用者決定，並寫清楚後果。</li>
+        <li>單選把建議放第一個並預選。「建議」標記和最後的「其他」輸入格由元件補上。涉及署名、安全、法律或不可逆操作時，用 <code>noDefault</code> 留給使用者決定，並寫清楚後果。一送出就會執行、又不能復原的(例如永久刪除客戶)，送出後再開確認框，按了才執行。</li>
         <li>可以同時採用多個答案時才用 <code>multiSelect</code>，例如同步到多個管道。複選不預選。</li>
         <li>不回答也能繼續才設為 <code>optional</code>。<StoryLink kind="Design System/Components/AgentPanel/展示" name="決策卡選填題">清除封面選擇</StoryLink>可保留原稿。選「其他」就要填寫內容。</li>
         <li>面板太矮、放不下整張卡時，題目和按鈕留在原位，只有選項區自己捲動。</li>

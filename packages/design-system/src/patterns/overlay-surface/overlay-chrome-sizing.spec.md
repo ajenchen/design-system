@@ -64,7 +64,7 @@ Overlay family 的 header title typography 依「modal vs non-modal」分級,**�
 
 **為什麼不混用**(我們的做法):Popover 的 chrome 短、title 小、版面間距鎖 md,整體已是輕量浮層;body 若用 md(標準密度 32 / 寬鬆密度 36 高)配 footer sm(28 / 32 高),同一個浮層就有兩種視覺重量 → **全 sm**。Dialog 的 body 往往 form-heavy,md(標準密度 32 / 寬鬆密度 36)就是 Field family default(`--field-height-md` SSOT),footer 同 md 才配得上 modal 結論性 → **全 md**。
 
-**沒寫 size 時由區域給(2026-12-18;2026-12-20 加 HoverCard 內容與標頭)**:下表每一種區域裡**沒寫 `size`** 的欄位(`<Field>`)、欄位控件與按鈕自動是該區域的預設尺寸(高度照樣跟觸發點那一區的密度:sm 標準 28、寬鬆 32);**明寫的 `size`(寫在 Field 或控件上)永遠優先** —— 要例外就明寫。
+**沒寫 size 時由區域給(2026-12-18;2026-12-20 加 HoverCard 內容與標頭)**:下表每一種區域裡**沒寫 `size`** 的欄位(`<Field>`)、欄位控件與按鈕自動是該區域的預設尺寸(高度照樣跟觸發點那一區的密度:sm 標準 28、寬鬆 32);**明寫的 `size`(寫在 Field 或控件上)永遠優先** —— 要例外就明寫;只有標頭不行:明寫 md / lg 會被出貨的檢查擋(`../header-canonical/header-canonical.spec.md`「4. Dismiss icon button(close X)」)。
 
 - **整欄要例外就寫在 Field 上**(`<Field orientation="horizontal" size="md">`,標籤列與控件一起 md):寫在控件上的 `size` 只管那個控件,水平排的標籤列高跟 Field 的尺寸(Field 沒寫 = 區域給的那一檔)—— 區域裡只在控件寫 `size="md"`,標籤列是 sm(28)、輸入框是 md(32),兩者中線差 2px(2026-12-20 BL-684)。
 - **區域清單只住這張表**:其他規格、程式註解與閘的說明指向本段,不複述清單(每加一個區域只改這裡)。

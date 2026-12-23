@@ -9,7 +9,7 @@ scope: overlay / 常駐面板 / 頁面置底按鈕列的 shell sub-components (S
 
 # Overlay Surface 設計原則
 
-> **Foundational SSOT rationale**(2026-04-25 approved;行數上限與當年「cap 800」的來歷 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
+> **Foundational SSOT rationale**(2026-04-25 approved;行數上限 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
 > 多個 overlay 元件共用的結構 SSOT(誰在用以 import 為準,見檔頭 scope;本檔不列舉)。定義 SurfaceHeader / SurfaceBody / SurfaceFooter 的結構、清單當內文、底部區域、捲動、關閉與焦點;標題字級、標題列高度、控件與 × 的尺寸住 `./overlay-chrome-sizing.spec.md`。多 overlay 元件消費,scope 本質 > 單一 pattern。
 
 ## 定位
@@ -349,7 +349,7 @@ DatePicker **不是**例外 —— footer 對齊日曆第一格,寫法見 `../..
    非 dialog 全寬 footer——對齊 Atlassian 官方兩欄範例把 ModalFooter 巢狀進左欄([101-full-height-illustration.tsx#L88-L106](https://github.com/pioug/atlassian-frontend-mirror/blob/cee82aa5ac9c07849d00ae757b15b07214cae59b/design-system/modal-dialog/examples/101-full-height-illustration.tsx#L88-L106))。
    - **留言框常駐在原地**:留言 / 回覆輸入框一直顯示在原地(輸入框 + 送出鈕),不做「收起的留言框、點了才展開成編輯器」,不論放在對話框欄底、側欄或頁面(範例 `../../components/Dialog/dialog.stories.tsx` ExtraLargeTwoColumn)。出處:user 2026-11-26 決策卡 D1「我們沒有收起的設計，那不是應該就是一個常駐在原地的輸入框嗎？」(問句,判讀為不做收合 = AI)。
    - **多行留言框的高度上限**:會隨打字長高的多行留言框,**預設最大高度 160px**(與 AI 面板輸入盒同值),超過在框內捲動,框外的版面不再被往下推;**產品可以調整**:用 Textarea 的 `autoSize={{ maxRows }}` 以行數設上限(`../../components/Textarea/textarea.tsx`),或自己給別的上限值。
-     單行的留言框(`Input`)不長高,不適用。依據:user 2026-11-27 決策卡 H24b「最大高度可以設一個預設，但應該還是可以被消費者調整才對吧？然後高度可以照你建議」(建議 = 「統一 160px,跟 AI 面板輸入盒同值,超過就在框裡捲動」)。
+     單行的留言框(`Input`)不長高,不適用。依據:user 2026-11-27 決策卡 H24b「最大高度可以設一個預設，但應該還是可以被消費者調整才對吧？然後高度可以照你建議」(建議 = 「統一 160px,跟 AI 面板輸入盒同值,超過就在框裡捲動」,選項文字由 AI 擬;前半句是問句,讀成「要可調」= AI 判讀)。
 4. **header 維持全寬**,分欄從 body 才開始;× 留在這條標題列右端(`../../components/Dialog/dialog.spec.md`「關閉按鈕」)。
    依據:設定類 = 下方 C14 的 user 選擇;工作項詳情類 = 產品既有實作(`governance/planning/2026-07-10-dialog-split-body-proposal.md:52`),沒有對這一條的 user 原話【AI 推導】。
    同類先例:Salt 偏好設定對話框(頂端「Preferences」標題列與 × 跨全寬,下面左欄選單、右欄內容;<https://www.saltdesignsystem.com/salt/patterns/preferences-dialog>)。
@@ -376,7 +376,7 @@ DatePicker **不是**例外 —— footer 對齊日曆第一格,寫法見 `../..
   - **不放 `<Sidebar>` 外框** —— 它是版面上的 Menu,對話框在 AppShell 裡打開時仍在 AppShell 的元件樹裡,外框會去登記成 Menu【AI 推導】
 - **分隔線由左欄畫**(`border-r border-divider`,貫穿 body 頂到底)—— 第 2 條原文寫右欄畫,換成左導覽時改由左欄畫,
   與 Sidebar 自己畫右邊線一致(`sidebar.tsx` 的 `Sidebar`,左側 `border-r border-divider`)【AI 推導】。
-- **右欄**自帶 `<ScrollArea>`(第 1 條);× 仍只在全寬的標題列(第 4 條)。頂端用選中分類的字當標題,要不要標頭元件看內容(`../header-canonical/header-canonical.spec.md`「何時不用」第 ② 題),兩種寫法都可以(依據同下一條的 H24a):
+- **右欄**自帶 `<ScrollArea>`(第 1 條);× 仍只在全寬的標題列(第 4 條)。頂端用選中分類的字當標題,要不要標頭元件看內容(`../header-canonical/header-canonical.spec.md`「何時不用」第 ② 題),兩種寫法都可以(依據同下一條的 H24a;「右欄可以用標頭」是 AI 照那句字面判讀的):
   - (a)**欄內標頭** `DialogPaneHeader` + `DialogPaneTitle` —— 這一欄有自己的操作、標題列下要分頁時:不隨內容捲動、捲動區從它底下開始;沒有 × 與其餘規則住 `../../components/Dialog/dialog.spec.md`「欄內標頭(DialogPaneHeader)」
   - (b)**文字標題** —— 只有標題時:用文字樣式、隨內容捲動;也可以省略(Salt 窄版圖右欄直接從說明文字開始)。標題 → 第一個設定照 `../../tokens/layoutSpace/layoutSpace.spec.md`「標題區 → 內容」
 - **兩欄頂端不要求對齊**(左欄第一列離標題列 8、右欄標題離 12,差 4 是對的):左欄照 Sidebar 的規則(清單自帶上下內距),右欄照 `../../tokens/layoutSpace/layoutSpace.spec.md`(內容區上方 = 規則 2,第一個是標題 / 欄位等一般元素 → `tight`;有欄內標頭時從標頭底下算起);欄內標頭自己的高度 / 內距 / 字級 / 底線照 `../header-canonical/header-canonical.spec.md`(由 `DialogPaneHeader` 給)。兩欄的頂不為了彼此對齊而另開例外。
@@ -390,7 +390,7 @@ DatePicker **不是**例外 —— footer 對齊日曆第一格,寫法見 `../..
 (`TearsheetShell.js` 先建 `ModalHeader`、之後才在 `__body` 裡放 `__influencer`;
 <https://cdn.jsdelivr.net/npm/@carbon/ibm-products@2.104.0/es/components/Tearsheet/TearsheetShell.js>)。
 
-**範例**:`../../components/Dialog/dialog.stories.tsx#SettingsSubPage`(「個人設定」)。
+**範例**:`../../components/Dialog/dialog.stories.tsx#SettingsSubPage`(「個人設定」,右欄用寫法 (a))、`#ExtraLargeSettings`(「超大檔位:兩欄個人設定」,右欄用寫法 (b))。
 **閘**:`scripts/gates/browser/overlay-story-contract-invariant.mjs` R21–R25 量本節與上方工作項詳情類的兩則範例(標題列跨全寬、× 在標題列右端、兩欄各自捲動、右欄用寫法 (b)、右欄內容上方 = `tight`)。
 
 ## 不屬本 primitive 的職責
@@ -414,14 +414,14 @@ overlay-surface 是 **layout pattern**,不持有互動行為;以下是各浮層�
   - **選單類浮層 Tab = 收起並往下走**(DropdownMenu、單選下拉;規則住 `ds-canonical/references/keyboard-model-canonical.md`「彈出框開著時的 Tab 與 Esc」)
   - HoverCard 焦點不進卡片(Radix 把卡片內可 Tab 節點設 `tabindex="-1"`),Tab 從觸發元素照頁面順序走
   - 關閉後焦點還給誰:同上 keyboard-model「關了之後焦點去哪」
-- **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)。浮層疊浮層時點外面與 Esc 一樣一層一層關。**Esc** 一次只關最上層(跨元件樹也成立;新的一層剛開、下面還沒重繪時由 `../../lib/overlay-escape.ts` 交給它)。**點的地方算不算某一層的外面**,對每一層各問一次,由上往下取第一個符合的:
+- **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)。浮層疊浮層時點外面與 Esc 一樣一層一層關,差在一下能關幾層:**Esc** 一次只關最上層(跨元件樹也成立;新的一層剛開、下面還沒重繪時由 `../../lib/overlay-escape.ts` 交給它);**點外面**是每一層各問一次「這裡算不算我的外面」,算的都關 —— 點在上層外、下層裡只關上層,兩層都算外面(例:點頁面空白)就一起關。算不算某一層的外面,由上往下取第一個符合的:
 
   | 按在哪裡 | 關不關這一層 | 怎麼認 |
   |---|---|---|
   | 這一層自己的零件,含它 portal 出去的(JSX 寫在這一層裡面的另一個浮層也算,不管它錨在哪裡) | 不關;焦點搬進它也不關 | **元件樹**:這一下事件有沒有經過這個元件(`../../lib/composite-field-focus.ts` `useOwnTreeEvents`;Radix 也這樣認) |
   | 從這一層開出來、畫在它元件樹外的另一層,含它再往下開的層(例:清單浮層點一項,在那一項旁邊開的詳情) | 不關;焦點搬進它也不關 | **錨點在這一層裡、而且比這一層晚開**,兩個條件缺一不可,鏈上每一層都要成立(`../../lib/overlay-nesting.ts` `isInChildLayer`;Popover / DropdownMenu(含子選單)/ HoverCard 的內容都登記開啟順序與錨點) |
   | 畫在遮罩上面、不屬於這一層的東西(Toast、使用端疊在遮罩上的元素)—— 只有 modal 有這一列 | 不關 | 按下那一點**遮罩在目標底下**(`../../lib/overlay-modal-mask.ts`),不以「按在哪一種元件上」代替;規則與出處 → `../../tokens/elevation/elevation.spec.md`「疊放順序」的「畫在遮罩上面的就能操作」 |
-  | 其他:裝著它的外層面板、同一個外層裡的另一個欄位(連同那個欄位掛在另一層的零件)、錨在別處的浮層、遮罩本身、頁面 | 關 | 所以點在兩層以外時全關;錨在別處的浮層一打開、焦點搬進去就關,不等使用者點它 |
+  | 其他:裝著它的外層面板、同一個外層裡的另一個欄位(連同那個欄位掛在另一層的零件)、錨在別處的浮層、遮罩本身、頁面 | 關 | 錨在別處的浮層一打開、焦點搬進去就關,不等使用者點它 |
 
   - **不得放寬**成「按在任何一層浮層裡」或「按在不裝著它的那一層」(2026-11-03 SelectMenu / InlineEdit 修前就是前一種,面板裡的選單點外不關)。第二列也不能只看一半:只看錨點,一個先開著、後來被改錨到這一層某一列的浮層會被誤認;只看先後,一個晚開但錨在頁面別處的浮層會被誤認。
   - **「按在哪一層」照按下那一刻認**(2026-12-03 BL-214):Radix popover 1.3 起把點外關閉延到 click 才判,到那時第三層選單可能已經選完關掉,照判的那一刻認會認不到、清單被關。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` N 列(對照組:不認、放寬成任何一層、只看錨點、只看先後、只認一層、照判的那一刻認,各自紅;最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑)。

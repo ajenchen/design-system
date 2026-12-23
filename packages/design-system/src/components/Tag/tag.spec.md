@@ -189,7 +189,7 @@ Dismiss 是 Inline Action，icon 色**依宿主是否有色彩分兩支**(判斷
 
 分類與誰可以讀 → `tokens/token-registry.json`「--tag-height-」那一列。
 
-**寬度上限**：預設最寬 160px，放不下就截斷；`unbounded` 時交給外層決定。Tag 的 `max-width` 讀 `--tag-max-inline-size`(沒有預設宣告)：預設 `min(var(--tag-max-inline-size, 10rem), 10rem)`，`unbounded` 時 `var(--tag-max-inline-size, 100%)`。寫這個值的是**裝 Tag 的那一列**，產品不讀不寫：
+**寬度上限**：預設最寬 160px，放不下就截斷；`unbounded` 時交給外層決定。Tag 的 `max-width` 讀 `--tag-max-inline-size`(沒有預設宣告)：預設 `min(var(--tag-max-inline-size, 10rem), 10rem)`，`unbounded` 時 `var(--tag-max-inline-size, 100%)`。寫這個值的是**裝 Tag 的那一列**，產品不讀不寫【AI 推導】：
 
 - `../OverflowIndicator/overflow-tag-list.tsx` 量出這一列扣掉「+N」與欄位內搜尋框之後的可用寬，寫成 px(為什麼不用百分比見 `tag.tsx` 的註解)。
 - Combobox 換行加欄位內搜尋時寫 `100%`(`../Combobox/combobox.tsx`)。
@@ -255,7 +255,7 @@ Dismiss 是 Inline Action，icon 色**依宿主是否有色彩分兩支**(判斷
 
 ## 為何無 StateBehavior
 
-Tag 只顯示，沒有 hover / focus / active / selected / disabled；要互動改用 `Chip`。唯一的行為是移除（`onRemove`，Tag 不管移除動畫），× 的滑過屬 Inline Action（`inline-action.spec.md`）。對應 anatomy story:`Overview` + `Inspector` + `ColorMatrix`(solid/subtle)+ `SizeMatrix`,無 StateBehavior。
+Tag 只顯示，沒有 hover / focus / active / selected / disabled；要互動改用 `Chip`。唯一的行為是移除（`onRemove`，Tag 不管移除動畫），× 的滑過屬 Inline Action（`inline-action.spec.md`）。對應 anatomy story:`Overview` + `Inspector` + `ColorMatrix`(solid/subtle)+ `SizeMatrix` + `Accessibility`,無 StateBehavior。
 
 ---
 
@@ -268,7 +268,7 @@ Tag 是**純視覺 indicator**(非互動 control,互動版本是 Chip),預設 AR
 - **Keyboard**:靜態 Tag 不取得 focus;**例外:字被截斷時 `tabIndex=0`**,全文 Tooltip 才到得了鍵盤使用者(W3C Tooltip pattern 要求收到焦點就顯示,[來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/tooltip/tooltip-pattern.html#L27))。移除鈕走原生 button 鍵盤
 - **不只靠顏色**:用色相區分狀態時必有文字 label 或 prefix icon(WCAG 1.4.1「不僅靠顏色傳達」)
 - **對比**:字 4.5:1 / 圖示 3:1 是目標;下面兩處先從寬、不拿 AA 門檻當改色理由,axe 量到的 color-contrast 記在 `infra/governance/baseline/a11y-baseline.json` 當已知帳:
-  - **淡底(subtle)的 step-7 前景**(字;圖示與移除 × 跟字同色):yellow / lime / amber / green / orange 未達 AA,user 2026-09-29 確認維持 step-7;實測數字與原話住 `../../tokens/color/color.spec.md`「文字色 Step 原則」的「例外：step-6 滿版底色上的字不用 step-7…」那段。
+  - **淡底(subtle)的 step-7 前景**(字;圖示與移除 × 跟字同色):yellow / lime / amber / green / orange 未達 AA,user 2026-09-29 確認維持 step-7;實測數字與原話住 `../../tokens/color/color.spec.md`「文字色 Step 原則」的「已定案維持」那段。
   - **實心底(solid)的字與移除 ×**:照同檔「已定案(禁再問):類別色實心底的前景以綠色為基準」。
   - 從寬的依據(user 原話,逐字):「我認為就只是針對某些地方的對比度的檢查可以先從寬 而不是叫你完全耍廢忽視真的是問題的問題欸」(`governance/memory/feedback_propose_discipline.md` Sub-rule 9 更正 2)—— 從寬 = 仍記帳追蹤,不是不管
 

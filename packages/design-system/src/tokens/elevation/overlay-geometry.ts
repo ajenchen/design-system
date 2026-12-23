@@ -68,7 +68,7 @@ export const MODAL_AVAILABLE_HEIGHT = `calc(${MODAL_BLOCK_HEIGHT} - ${MODAL_VIEW
 /**
  * @internal —— 只給 DS 的 Coachmark 用,不進 root barrel(下面兩個同)。
  * 固定在視窗右下角、不錨定的浮層離視窗邊的距離(2026-12-01,BL-120;Coachmark 不指定錨點時,`coachmark.spec.md`「固定在畫面右下角(不指定錨點)」)——
- * **與 Toast 同一套**:sonner 2.0.7 的預設 `VIEWPORT_OFFSET = '24px'`;視窗寬 600px 以下 `MOBILE_VIEWPORT_OFFSET = '16px'`,
+ * **與 Toast 同一套**:sonner 2.0.8 的預設 `VIEWPORT_OFFSET = '24px'`;視窗寬 600px 以下 `MOBILE_VIEWPORT_OFFSET = '16px'`,
  * 切換條件是 sonner 樣式表的 `@media (max-width: 600px)`(https://github.com/emilkowalski/sonner/blob/8e4662b39255120b62138312058f5d77c0139a5e/src/index.tsx#L25-L28、
  * https://github.com/emilkowalski/sonner/blob/8e4662b39255120b62138312058f5d77c0139a5e/src/styles.css#L430)。
  * Toast 自己不傳這些值(`toast.spec.md`「落點」〔UD-H31〕:落點一律 sonner 預設),所以這裡是**照抄 sonner 預設的一份鏡像**,不是 Toast 的設定;
@@ -152,7 +152,7 @@ const listCaps = (kind: keyof typeof LIST_ROW_HEIGHT) => ({
  * 清單型浮層的預設捲動上限(CommandList;SelectMenu / Select / Combobox / PeoplePicker / CommandDialog 都經它):半列原則 ——
  * 群組上內距 + N 列 + 半列,依列的長相(`single` / `described`)與尺寸(Command 的 `size`)。列高讀 token,所以「一次看幾列」固定、像素跟密度與尺寸走。
  * CommandList 預設取 `single`;SelectMenu 的選項有說明時取 `described`。使用端的 `maxHeight` 參數取代這個預設(仍經 capHeight,不超出可用高)。
- * 是 TS 常數不是 CSS token —— `command.spec.md`「清單捲動上限(半列原則)」記載 2026-11-11 user 拍板 token 第 3 題「3全收」收回成元件自己的值。
+ * 是 TS 常數不是 CSS token:只有清單在讀。2026-11-11 user 拍板 token 第 3 題「3全收」收回成元件自己的值,紀錄住 `tokens/uiSize/uiSize.spec.md`「Field Height」。
  * 2026-11-24 前是寫死的 `18.75rem`(300px,不隨列高變;最後一列切在哪裡看運氣 —— Combobox 9 項只捲 4px、PeoplePicker 6 人只捲 14px)。
  */
 export const OVERLAY_LIST_MAX_HEIGHT: Readonly<Record<keyof typeof LIST_ROW_HEIGHT, Readonly<Record<'sm' | 'md' | 'lg', string>>>> = {

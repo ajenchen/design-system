@@ -35,7 +35,7 @@ Carousel 用於在**有限空間內輪播同類視覺內容**——單次只顯�
 
 - **Hero banner**:首頁 3–5 張大圖輪播(Airbnb city destinations、Netflix 精選)
 - **Product image gallery**:單一商品 3–6 張不同角度 / 情境照(例:電商商品頁的多角度商品照)
-- **Testimonial / review cards**:3–5 張 customer quote 卡片(例:SaaS 官網首頁的客戶推薦);箭頭放外側,見「箭頭在外側」
+- **Testimonial / review cards**:3–5 張 customer quote 卡片(例:SaaS 官網首頁的客戶推薦);箭頭不能壓在字上,放外側或把文字內縮,見「箭頭覆蓋範圍(canonical)」
 - **Onboarding walkthrough**:3–5 步驟的 illustration 介紹(一次看一張,按順序推進)
 
 ## 何時不用
@@ -106,7 +106,7 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,差在內容有沒有�
 - **照片上固定,不跟頁面的深淺色變**,因為照片不會跟著變。兩種擺法的形狀、大小、間距、命中區都相同,指示點都沒有墊底。
 - **箭頭跟現張的指示點同一個顏色**(都是 `foreground`)。照片上永遠是白色,滑過、按住由底疊一層表示;放外側的滑過照一般的 tertiary。
 - **照片上只是標 `data-theme="dark"`**(整排指示點、兩顆箭頭各一次),`foreground` / `fg-secondary` / `fg-muted` 就換成白色的那一套,不另外寫白色或透明度。點當成圖示畫(`text-*` 給色、`bg-current` 填滿,`../../tokens/color/color.spec.md`「跨 family 借用是 smell」)。
-- **照片由產品挑**:指示點與箭頭不判斷照片明暗,也不替照片加遮罩。底部中央(垂直輪播 = 右側中央)不要太亮,左右兩側不放臉、商品重點或字;照片上要疊字,投影片自己在下緣加由透明到深色的漸層(同設計原則「箭頭與指示點如何顯示」第一段的範例)。
+- **照片由產品挑**:指示點與箭頭不判斷照片明暗,也不替照片加遮罩。底部中央(垂直輪播 = 右側中央)不要太亮,左右兩側不放臉、商品重點或字;照片上要疊字,投影片自己在下緣加由透明到深色的漸層(同設計原則「箭頭與指示點如何顯示」的照片)。
 
 來源:user 2026-12-22「都沒有墊底」「照片上的圓點一律用白色，且是有透明度的ds 白色token，其實非照片上的也是可以SSOT 有透明度的foreground, secondary,muted token」「所以照片上不會在有設定主題模式的設計，反正操盤手自己調整素材去確保畫面不會被UI吃掉就好」;按鈕的底與箭頭顏色的原話在 `../../tokens/color/color.spec.md`「Surface 分層」。
 
@@ -120,13 +120,13 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,差在內容有沒有�
 
 - **為什麼不永遠可見**:carousel 內容(大圖 / 產品照)是主視覺,常駐箭頭會干擾閱讀
 - **a11y 例外**:用鍵盤聚焦到箭頭時強制顯示(wrapper `has-[:focus-visible]:opacity-100`),否則鍵盤使用者看不到焦點在哪。不用 `focus-within`:滑鼠點箭頭也會讓它成立,指標移開後箭頭一直蓋在圖上(理由的住所 = `../../patterns/element-anatomy/item-anatomy.tsx` `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc;閘 `scripts/tests/test-hover-revealed-affordances.mjs`)
-- **邊界**(沒開循環 `opts.loop` 時):到端點的箭頭直接收起、不佔點擊,不顯示停用的樣子,避免視覺噪音。**例外:用鍵盤按到端點的那顆留著**,轉成「可聚焦的停用」(`aria-disabled` + `data-disabled-focusable`,`../Button/button.tsx`),焦點框看得見(WCAG 2.4.7),焦點離開才轉回原生 `disabled` 並收起;滑鼠按到端點的當場收起。規則住 `ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」〔UD-U1021-28〕,程式 `carousel.tsx` `arrowWrapperClass`
+- **邊界**(沒開循環 `opts.loop` 時):`inside` 的箭頭到端點直接收起、不佔點擊(`outside` 不收,見「箭頭在外側」),不顯示停用的樣子,避免視覺噪音。**例外:用鍵盤按到端點的那顆留著**,轉成「可聚焦的停用」(`aria-disabled` + `data-disabled-focusable`,`../Button/button.tsx`),焦點框看得見(WCAG 2.4.7),焦點離開才轉回原生 `disabled` 並收起;滑鼠按到端點的當場收起。規則住 `ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」〔UD-U1021-28〕,程式 `carousel.tsx` `arrowWrapperClass`
 
 ### 箭頭覆蓋範圍(canonical)
 
 箭頭可以蓋在圖片、影片、漸層或純色底上,**不得壓在文字資訊上面**(標題、內文、評語、商品說明、圖說):文字是主訊息,被蓋住就讀不完。
 
-**修法(若發生)**:目標是留一塊完整、不被箭頭蓋住的閱讀區。整張是文字卡 → 把箭頭移到 carousel **外側**(`<Carousel arrowPlacement="outside">`,見「箭頭在外側」);照片、影片上疊字(一律用 `inside`)→ 把文字區域左右內縮、避開箭頭覆蓋區(內縮多少由 story / code 決定)。
+**修法(若發生)**:目標是留一塊完整、不被箭頭蓋住的閱讀區。整張是文字卡 → 把箭頭移到 carousel **外側**(`<Carousel arrowPlacement="outside">`,見「箭頭在外側」),或把文字區域左右內縮、避開箭頭覆蓋區,兩種都可以;照片、影片上疊字(一律用 `inside`)→ 只能內縮。離箭頭多遠還沒有定,要先看過圖再定;在那之前由每個畫面自己決定【AI 推導】。
 
 ### 箭頭在外側(`arrowPlacement="outside"`)
 
@@ -138,7 +138,7 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,差在內容有沒有�
 
 - **基於 DS Button**:`<Button variant="tertiary" size="md" iconOnly />`(default,可覆寫,見「Arrow Props」);尺寸 = `--field-height-md`(md 32 / lg 36)的正方形,滑過、焦點全照 Button tertiary。例外只有兩個:形狀(下一條)、疊在照片上時的底色與邊框(見「配色」)
 - **形狀 documented 例外**:`rounded-md` → **`rounded-full`**。疊在媒體上的控件要跟矩形畫面清楚分層,圓形也讓圖示四周留白相同。**不傳染**:其他元件的 Button 仍走 rounded-md
-- 為什麼 tertiary:`bg-surface` + `border-border`、無陰影,hover 僅改 text/border 為 `primary-hover`——無 bg-hover tint,視覺最輕,不搶 media 權重;secondary 有 neutral 邊框+hover 較重,primary 有底色更搶焦點,均不合適
+- 為什麼 tertiary:`bg-surface` + `border-border`、無陰影,hover 僅改 text/border 為 `primary-hover`——無 bg-hover tint,視覺最輕,不搶 media 權重;secondary 的框與字都是主色、primary 整顆是主色底,都比較搶眼,不合適
 - **疊在照片上的底色與邊框**(靜止、滑過、按住):見「配色」,為什麼可以半透明、對比多少住 `../../tokens/color/color.spec.md`「Surface 分層」。產品換了 `variant` 就照那個 variant 自己的底與框
 - **定位與可見性都在外層 `<div>`**(`wrapperClassName`),Button 本身不做(職責分離)
 
@@ -267,7 +267,7 @@ W3C APG carousel pattern 有兩條合法路:**tabbed**(dot `role="tab"` + slide 
 ## 邊界狀態
 
 - **條件渲染的圖**(`{cond && <CarouselItem>}`):沒畫出來的不算進「第 N 張,共 M 張」;用 Fragment 包起來的逐張算(同 Steps)。
-- **單一 item**:不畫 dots、箭頭也收起(兩端都到底)→ 純顯示單一 slide,consumer 不必手動判斷;autoplay 在這時也無作用,embla-carousel 自動處理
+- **單一 item**:不畫 dots;箭頭兩端都到底,`inside` 兩顆都收起 → 純顯示單一 slide,consumer 不必手動判斷。`outside` 的箭頭不收(「箭頭在外側」),會留下兩顆停用的箭頭 → 只有一張時不傳 `outside`【AI 推導】。autoplay 在這時也無作用,embla-carousel 自動處理
 - **零 items**:consumer 應在 items 為空時不 render Carousel(改用 `<Empty>`),本元件不自帶 empty state UI
 - **Loading**:Carousel API 無 loading prop；slide 內容與其遠端資料生命週期由 consumer own。
 - **Dark mode**:疊在照片上的箭頭與指示點不變,放外側時跟著頁面換(見「配色」)

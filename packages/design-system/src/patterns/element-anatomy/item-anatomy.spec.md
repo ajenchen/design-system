@@ -196,7 +196,7 @@
 - **會** —— 一次挑好幾個、在裡面搬移、項目多到要快速跳 → 鍵盤上也是一個東西:整串一個停靠點,進去後用方向鍵。
 - **不會** —— 每一筆各自處理 → 預設各自一個停靠點。
 
-完整判準(五條)、以及「列上帶小按鈕的一串」另收成一站的規則與適用範圍,只住 `ds-canonical/references/keyboard-model-canonical.md`(「五條判準」「列上有小按鈕的一串」)。
+答「會」的理由與一手依據住在 `ds-canonical/references/keyboard-model-canonical.md`「先講結論」第 1 種理由;其中是不是樹,用同檔「五條判準」判。列上帶小按鈕的一串,有幾種元件也收成一站(同段第 2 種理由),規則與適用範圍住同檔「列上有小按鈕的一串」。
 
 ### 第三層(對每一列問):這一列除了主要動作,還有沒有別的動作?
 
@@ -248,7 +248,7 @@
 列上名字、說明的**單行截斷**(`truncate` 或 `line-clamp-1`)一定要配「僅實際截斷時顯示」的 tooltip。`<ItemLabel>` 與 `<ItemContent>` 已經內建;手刻字的列要自己接 `useTruncated`。什麼時候用 → `components/Tooltip/tooltip.spec.md`「何時用」;怎麼量、多行為什麼不出 → `truncated-text.spec.md`「何時用 / 何時不用」。
 
 - **Hover-only**:提示掛在字上,那段字**不加 `tabIndex`** —— 選單列的方向鍵焦點在整列上,字再多一個停靠點會打斷它([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/menubar/menu-and-menubar-pattern.html#L60-L65))。鍵盤與讀屏沒有損失:列的名稱本來就念完整文字。
-- **兩行以上的截斷不出提示**(`descriptionClamp >= 2` / `descMaxLines >= 2`):多行截斷怎麼補全,DS 還沒有定案。
+- **兩行以上的截斷不出提示**(`descriptionClamp >= 2` / `descMaxLines >= 2`):點進詳情看全文(`../../components/Tooltip/tooltip.spec.md`「何時用」)【AI 推導】。
 
 ### 前綴比兩行字高:字對前綴置中
 
@@ -318,7 +318,7 @@ DataTable 格子不照本節:頭像對整列中線、列高由表決定(`../../c
 
 ## 連續 item 貼邊合法性(2026-04-22 canonical)
 
-**判準只有一題:這一列平常(沒滑過、沒選中)自己看得到外框或底色嗎?** 看得到 → 列和列之間要有間距;看不到 → 貼著合法。本節管同一組裡的列;組和組之間照「Group auto-separation」。
+**判準只有一題:這一列平常(沒滑過、沒選中)自己看得到外框或底色嗎?** 看得到 → 列和列之間要有間距;看不到 → 貼著合法【AI 推導,依 user 2026-04-22 問句「真正的不合法是非背景元素卻跟其他元素相鄰,應該是這樣吧？」〔UD-D18〕】。本節管同一組裡的列;組和組之間照「Group auto-separation」。
 
 ### 公式(3 條)
 
@@ -346,7 +346,7 @@ DataTable 格子不照本節:頭像對整列中線、列高由表決定(`../../c
 | **MenuItem / Select / DropdownMenuItem / SidebarMenuButton / TreeItem** | 透明 | 0 |
 | **SelectionItem**(Radio / Checkbox row) | 透明;選中看勾選框、不看列底色 | 0 |
 | **DataTable row** | 貼滿 + 底線 | 0 |
-| **FileItem `surface=upload-manager`**(rich + compact) | 貼滿、透明(compact 底部的進度條就是分隔線) | 0;列間的距離由兩列各自的上下內距相加(`components/FileItem/file-item.spec.md`「List wrapper canonical」) |
+| **FileItem `surface=upload-manager`**(rich + compact) | 貼滿、透明(compact 底部的進度條就是分隔線【AI 推導,BL-269】) | 0;列間的距離由兩列各自的上下內距相加(`components/FileItem/file-item.spec.md`「List wrapper canonical」) |
 | **FileItem rich `surface=form`** | 邊框 + 底色 + 圓角的卡片 | **≥ 8px** |
 | **FileItem compact + bg-secondary**(表單附件) | 底色 + 圓角的 pill | **≥ 4px** |
 | **StepItem / Timeline item** | 透明 + 連接線 | 0 |
@@ -746,7 +746,7 @@ const slotStyle = getUniformPrefixSlotStyle(size)
 | 閱讀模式 | 看說明那一行:成員名單 = 快速找;對話、通知、設定列 = 閱讀 | 「兩種閱讀模式」 |
 | 名字粗細 | 名單裡的名字 `font-medium`;設定列一般 | 「名字粗細」 |
 | 列尾移除(產品自組清單:專案成員、收件人) | `ItemSuffix` 裡一顆 `<Button variant="text" size="xs" iconOnly startIcon={X} aria-label="移除 {名字}">`,掛 `data-collection-remove`;步驟見下方「列尾移除的寫法」 | 鈕的選法與同列不混用見 `inline-action.spec.md`「Same-row consistency rule(防混用)」;從集合移除不套 `dismiss`(`../../components/Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」) |
-| 列尾改權限(分享名單) | 角色選擇器(`Button variant="text" size="sm"` + `ChevronDown` 開 DropdownMenu:檢視者 / 編輯者單選,最下面隔一條線放紅字「移除」→ 先確認);移除後焦點接到下一列的角色選擇器(`focusAfterCollectionRemoval` 的 `selector` 指到選擇器) | 分享名單的常見做法是用角色選擇器取代 ×(出處見下方);範例 `Patterns/Item Anatomy`「分享名單:角色選擇器與移除確認」。頁面上要排序、篩選的成員管理改用表格(DataTable test-only「專案成員（整列置中）」),兩種都合法,由產品選一種統一 |
+| 列尾改權限(分享名單) | 角色選擇器(`Button variant="text" size="sm"` + `ChevronDown` 開 DropdownMenu:檢視者 / 編輯者單選,最下面隔一條線放紅字「移除」→ 先確認);移除後焦點接到下一列的角色選擇器(`focusAfterCollectionRemoval` 的 `selector` 指到選擇器) | 分享名單的常見做法是用角色選擇器取代 ×(出處見下方);範例 `Patterns/Item Anatomy`「分享名單:角色選擇器與移除確認」。頁面上要排序、篩選的成員管理改用表格(`components/DataTable/data-table.spec.md`「何時用」),兩種都合法,由產品選一種統一 |
 
 - **頭像到文字照規格就寫 `gap-3`**:固定 12、不隨密度變(列內的距離是刻意固定值,`../../tokens/layoutSpace/layoutSpace.spec.md`「該用 token(縮放)vs 刻意固定」)。`gap-[var(--layout-space-tight)]` 標準密度剛好同值,寬鬆密度會變 16,不是這一格的值。
 - **列尾移除的寫法**:
@@ -846,7 +846,7 @@ const slotStyle = getUniformPrefixSlotStyle(size)
 
 ## Recipe + 自我檢查 → `ds-canonical/references/item-anatomy-recipe.md`
 
-建新的列元件照它的步驟與自我檢查做;規則以本檔為準。
+建立新的列元件的 7 步與自我檢查,住 `ds-canonical/references/item-anatomy-recipe.md`;規則以本檔為準。
 
 本檔搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/item-anatomy.md`。
 

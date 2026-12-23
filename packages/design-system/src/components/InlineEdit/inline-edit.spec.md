@@ -127,7 +127,7 @@ InlineEdit 為**泛型 `<T>`**（非只 string）:`value: T` / `onCommit: (next:
 | `renderEdit?(props)` | edit 態控件 | `multiline`→`<Textarea>` / 否則 `<Input>` | 非 string 值必傳（預設路徑僅 string） |
 | `multiline?` | 多行(工作項目描述這類長文欄位) | false | view `items-start` + 同尺寸 `--field-control-py-*` 換行(= Textarea edit 上下內距,見「幾何典範」)、edit Textarea(Enter=換行、Cmd/Ctrl+Enter 或 blur 提交) |
 
-**顯示 Tag 的寫法**:`renderRead={(v) => <Select mode="view" display="tag" value={v} options={opts} />}` —— 跟 DataTable 格子消費同一份格式化(`cell-registry.tsx` SelectCell view 分支);view 與 edit 用同一個 Select、只切 mode,格式不會分歧。示範見 `inline-edit.stories.tsx` `MetadataFields` 的「狀態」列。
+**顯示 Tag 的寫法**:`renderRead={(v) => <Select mode="view" display="tag" value={v} options={opts} />}` —— 跟 DataTable 格子消費同一份格式化(`cell-registry.tsx` SelectCell view 分支);view 與 edit 用同一個 Select、只切 mode,格式不會分歧。示範見 `inline-edit.stories.tsx` `MetadataFields`(「詳情欄位就地編輯」的狀態那一列)。
 
 **鍵盤結算 SSOT**:Enter=commit / Esc=cancel + **中文 IME 組字 guard** 住 `../Field/field-edit-keys.ts`(`makeEditSettleKeyHandler`,宿主經 `editSettleKeyProps` 取用),InlineEdit、LinkInput 與 DataTable 格共用。三處的草稿放哪、焦點怎麼走各自不同(單一實例 vs 整張表),所以只共用這一段按鍵,**不抽成共用狀態機**(見 `../Field/field-controls.spec.md`「Field 框架地圖」段)。
 

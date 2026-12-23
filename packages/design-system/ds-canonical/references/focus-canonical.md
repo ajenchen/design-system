@@ -126,6 +126,8 @@ Material 3 的滑過底色與焦點框是兩個元素;有格游標的六家日�
 插入點控件(插入點就是指示)與浮層的殼(不可操作)不算刻意不畫,也列在「問題一之二」。
 指不出來就是 WCAG 2.4.7 違規。
 
+**已知例外(待定,記追蹤)**【AI 推導】:驗證錯誤、關著的下拉類欄位(Select / Combobox / PeoplePicker / TimePicker / 不能打字的 DatePicker),鍵盤走到時框維持錯誤色、畫面沒有變化,指不出承擔者。這一版畫面不改;範圍與之後怎麼補住 `../../src/components/Field/field.spec.md`「Field state machine SSOT」。
+
 ## 框怎麼畫(幾何與顏色的一張表)
 
 元件不自己寫值,只掛 class。守它的兩支閘:靜態 `scripts/gates/static/focus-geometry-invariant.mjs`(沒有第四種幾何)、

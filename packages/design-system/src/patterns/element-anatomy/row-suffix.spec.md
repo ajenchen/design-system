@@ -80,7 +80,7 @@ FileItem 大縮圖版的縮圖靠上不是例外,前綴的對齊見 `../../compo
 | 選單項 | 小圖示 | 「新」標籤 | 標籤 | — | 快捷鍵、箭頭、開關 |
 | 設定列 | 無或小圖示 | — | 目前的值 | — | 開關、前往箭頭 |
 | 設定列(名字 + 說明,列尾是欄位高的下拉) | 無或小圖示 | — | 不放(值寫在下拉上) | — | 下拉,對兩行字中間 |
-| 側欄項 | 小圖示 | — | 計數 | — | 滑過的 ＋ / ⋯ |
+| 側欄項 | 小圖示 | — | 計數 | — | 滑過的 ⋯ / ＋ |
 | 搜尋結果 / 命令面板 | 圖示 | 類型標籤 | 日期 | — | 快捷鍵 |
 | 任務列 | 勾選框 | 標籤 | 到期日、負責人 | 專案名 | ⋯ |
 
@@ -167,7 +167,7 @@ user 原話(2026-11-29,逐字):「所以意思是要調整 item anatomy 後綴�
 | TreeView 結果格 / 動作格 | `var(--tree-view-px)` | 同上 |
 | FileItem 列尾 | `fileItemRowPadX(surface)` | 同上 |
 | Notice(Alert / Toast)右側操作區 | `var(--notice-px)` | 同上 |
-| 以 slot 零件組的頁面列表(列距 `gap-3`) | 列自己的 `1rem`,或給留白的容器那個運算式(例 `var(--layout-space-loose)`);另傳 `rowColumnGap="0.75rem"` | 產品自組的清單列。範例:`item-anatomy.stories.tsx`「列後面的三個位置」第二段成員名單、「分享名單:角色選擇器與移除確認」、「圖示什麼時候要淡」的 ListItem 模擬 |
+| 以 slot 零件組的頁面列表(列距 `gap-3`) | 列自己的 `1rem`,或給留白的容器那個運算式(例 `var(--layout-space-loose)`);另傳 `rowColumnGap="0.75rem"` | 產品自組的清單列。範例:`item-anatomy.stories.tsx`「列後面的三個位置」第二段成員名單、「分享名單:角色選擇器與移除確認」、「圖示什麼時候要淡」的頁面清單箭頭 |
 | Sidebar `inlineActions`、`SidebarMenuAction`、`SidebarMenuBadge` | 不傳,由列鈕讓出 | 三者絕對定位。徽章寬隨數字變,由徽章量自己的版面寬、寫到列上的 `--sidebar-menu-badge-w`(`../../components/Sidebar/sidebar.tsx` `SidebarMenuBadgeWidthContext`);範例 `sidebar.stories.tsx`「新增專案與未讀數」 |
 | SidebarGroupAction 的退回路徑(無標題列可掛時) | 不套用 | 外框裡只有動作、同列沒有內容 |
 | Select / Combobox / DatePicker / TimePicker / PeoplePicker / LinkInput 的 `ItemSuffix` | 不傳 | 欄位控件(Family 4),值 → 清除 / 箭頭維持 8 |
@@ -221,7 +221,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 - **為什麼跟列尾不同**:格的寬是欄寬,讓位會讓換行的格重新換行、整列長高。
 - **位置**:貼著內容右緣、對第一行。
 - **被蓋住的字**:第一行字尾用遮罩淡出 —— 鈕底下透明、往左 16px 漸淡(= Tabs 溢出的淡出寬,`../horizontal-overflow/horizontal-overflow.tsx` `FADE_WIDTH`;用遮罩、不疊底色,理由同 `../horizontal-overflow/horizontal-overflow.spec.md`「`scroll` 與 `menu` 共用的做法」);第二行以後不淡出。
-- **一格最多兩顆**(Button text xs iconOnly,`./inline-action.spec.md` 實例表),第三顆起收進「⋯」選單(那一顆算在兩顆裡;留在外面的是最常用的那一個動作【AI 推導】)。只管格子:列尾沒有顆數上限,放不下由名字截斷讓位(上一節)。
+- **一格最多兩顆**(Button text xs iconOnly,`./inline-action.spec.md` 實例表),第三顆起收進「⋯」選單(那一顆算在兩顆裡;留在外面的是最常用的那一個動作【AI 推導】)。只管格子:列尾幾顆照各元件自己的規格(樹狀列最多 2 顆,`../../components/TreeView/tree-view.spec.md`「Hover-only Inline Actions」),放不下由名字截斷讓位(上一節)。
 - **鍵盤 / 觸控**照上一節(鍵盤焦點 = `:focus-visible:not([data-pointer-focus])`;觸控 = 點到的格就是滑過,BL-006)。
 - **滑鼠與點擊都落在鈕上**:每顆鈕中心最上層的元素是那顆鈕、游標是手指。被蓋住的那一格掛了遮罩就自成一層、會蓋住沒定位的東西,所以鈕本身要定位(`hover-reveal-overlay` 的 `position: relative`,不設 z-index)。
 - **實作(一份)**:出現條件與兩塊的樣子只住 `../../styles/base.css` 的 `hover-reveal-overlay`(鈕:寬仍 0、不裁、往回挪一個列 gap,從內容右緣往左長)與 `hover-reveal-overlay-content`(鈕前一格內容:遮罩;出現時往外多長 `--stack-gap + 2px` 再用負外距抵回,焦點框不被裁)。`ItemSuffix` 在 `hoverGroup="cell"` 時掛前者,宿主只要在鈕前一個元素(撐滿的內容)掛後者(LinkInput 檢視外殼已掛;自訂格範例 = DataTable 展示「滑過或聚焦時顯示操作」)。

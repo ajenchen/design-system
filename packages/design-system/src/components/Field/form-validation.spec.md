@@ -62,6 +62,8 @@
 
 **Double-submit 防護**(規則 9 的配套,2026-07-05):`onSubmit` 進行中再按一次(連點按鈕 / 連按 Enter)一律忽略,否則同一筆會被建立兩次。送出中的狀態只看 `isSubmitting`(餵 Button `loading`;`submitDisabled` 同步為 true)。`onSubmit` 拋錯時先復位 `isSubmitting`、再把錯誤原樣拋出 —— 不吞錯,表單回到可以再送的狀態。
 
+**整張表單送出失敗、說不出是哪一欄**(例:伺服器錯誤、沒有權限):在表單最上方放 `Alert`(`variant="error"`),不寫進任何一欄;表單太長、提示在畫面外時,把畫面捲到提示那裡【AI 推導】。hook 不代做:`onSubmit` 拋出的錯由使用端接住,放提示、捲動都在那裡寫。為什麼用 Alert 不用 Toast → `../Alert/alert.spec.md`「與 Toast / Notice 的分界」。
+
 ### 驗證分層
 
 | 層級 | 負責者 | 時機 | 範例 |

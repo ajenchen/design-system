@@ -75,7 +75,7 @@ const INLINE_LINK_CLASSES = `${TEXT_LINK_CLASSES} underline`
  *   danger     套用危險色（紅色）；僅 primary / secondary / text 支援（tertiary / link 不支援，見 spec 禁止事項）
  *
  *   <Button variant="primary" danger>永久刪除</Button>        → 紅底白字（立即不可逆）
- *   <Button variant="secondary" danger>移至垃圾桶</Button>    → 紅框紅字（還會再跳確認，想先提醒時用；預設不加 danger）
+ *   <Button variant="secondary" danger>刪除專案</Button>      → 紅框紅字（還會再跳確認，想先提醒時用；預設不加 danger）
  *
  * ── pressed prop（toggle）──
  *   pressed    Toggle 按下狀態（持續 on/off），寫入 aria-pressed + data-state

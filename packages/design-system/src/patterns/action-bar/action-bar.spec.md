@@ -1,7 +1,7 @@
 
 # Action Bar 設計原則
 
-> **Foundational SSOT rationale**(2026-04-25 approved;行數上限與當年「cap 800」的來歷 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
+> **Foundational SSOT rationale**(2026-04-25 approved;行數上限 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
 > 跨 pattern operations / utilities 角色系統 SSOT。Toolbar / DataTable / FileViewer / Dialog 等 action region 皆消費本 spec 的 overflow mechanics / section divider rules / primary 位置 / danger placement。scope 本質 > 單一 pattern。
 
 ## 定位
@@ -70,14 +70,14 @@ Search 的角色**不由「產品核心是不是搜尋」決定**，而由——
 
 **擺放**：
 - 業務 search → 業務層，和 filter / sort / group 同區
-- 工具 search → 通常不在 action bar 內（放 app header 或快捷鍵）；若必須放 action bar，放工具層最右側（溢出鈕仍在它右邊）
+- 工具 search → 通常不在 action bar 內（放 app header 或快捷鍵）；若必須放 action bar，放在工具層，位置照第二節的先後順序
 
 ---
 
 ## 二、標準結構
 
 **工具層的位置由空間慣例決定，不由業務層排序推導。**
-工具層永遠在操作列最右側（LTR 語境），不隨對齊方式或業務層內容改變。
+整列由左到右固定是：業務操作 → 固定工具 → 工具搜尋 → 全域溢出（···）→ 關閉鈕（×）（LTR 語境）；沒有的略過，不隨對齊方式或業務層內容改變【AI 推導】。本檔講最右、最末的句子都照這個順序。兩個例外：群組溢出的收合鈕在它那一群的末端（第六節「群組溢出」）；`BulkActionBar` 的 × 在最左。
 
 > 為什麼：使用者對工具操作（設定、刷新、溢出）建立的是**位置記憶**，不是視覺掃描。位置一致比排序邏輯的對稱性更重要。
 
@@ -154,7 +154,7 @@ Search 的角色**不由「產品核心是不是搜尋」決定**，而由——
 
 **不允許**：primary、secondary（工具層必須是操作列中最低視覺重量）。`danger` 不適用於工具層——破壞性操作一定是對物件的業務操作，不是環境調整。
 
-**層內排序**：固定工具在前，全域溢出永遠最末。固定工具彼此的先後（例：重新整理、設定）DS 不規定，同一個產品每一頁用同一種順序（位置記憶，見第二節）【AI 推導】。
+**層內排序**：照第二節的先後順序。固定工具彼此的先後（例：重新整理、設定）DS 不規定，同一個產品每一頁用同一種順序（位置記憶，見第二節）【AI 推導】。
 
 ---
 
@@ -194,7 +194,7 @@ Search 的角色**不由「產品核心是不是搜尋」決定**，而由——
 - **同一顆按鈕搬家可能換 variant**：從 empty state 搬進 toolbar → tertiary 變 text。判斷依據不是按鈕本身，是它所處的脈絡
 - **成對出現不等於按鈕群**：Dialog 的 Cancel + Confirm 是兩顆，但 footer 區沒有脈絡暗示，兩顆都需要自帶 affordance——Cancel 仍是 tertiary、Confirm 仍是 primary，不會因為「成對」就變成 text 群組
 - **Toolbar 的工具按鈕群全程 text**(純圖示的工具鈕;帶字鈕在已有帶框帶字鈕的一排見下一條)：即使其中某顆被提升為 `tertiary` 想要加強可操作性，也要謹慎——它會在一排 text 按鈕中變得突兀。通常寧可全員 text + hover 狀態強化，也不要混合
-- **同一排的帶字鈕不混框**(2026-12-03,待辦 BL-191):同一排工具列**已經有**帶框的帶字鈕時(行事曆「今天」= `tertiary`,`../../components/Calendar/calendar-parts.spec.md`「工具列:標準零件 + 一組預設排法」),後加的帶字鈕 —— 包括開下拉選單的「來源 ▾」—— 跟著帶框(`tertiary`);純圖示的工具鈕(‹ ›、篩選圖示)維持 `text`。理由:同一排帶字的鈕有的有框、有的沒有,沒框的那顆會被讀成標籤(本節「判斷標準」)。整排帶字鈕都無框時照「常見應用」表 `text`;開下拉選單的鈕不是切換鈕,不帶 `pressed`(行事曆「來源」)。外部出處只到「同一排一致」:Fluent 2「When there are many available minor actions, use the outline, subtle, or transparent appearances on all buttons to avoid a busy layout.」(<https://fluent2.microsoft.design/components/web/react/core/button/usage>);「帶字帶框、圖示無框」是本 DS 由上一條推出。來源:AI 建議、user 2026-12-02 採納(「按鈕問題照你建議」)
+- **同一排的帶字鈕不混框**(2026-12-03,待辦 BL-191):同一排工具列**已經有**帶框的帶字鈕時(行事曆「今天」= `tertiary`,`../../components/Calendar/calendar-parts.spec.md`「工具列:標準零件 + 一組預設排法」),後加的帶字鈕 —— 包括開下拉選單的「來源 ▾」—— 跟著帶框(`tertiary`);純圖示的工具鈕(‹ ›、篩選圖示)維持 `text`。理由:同一排帶字的鈕有的有框、有的沒有,沒框的那顆會被讀成標籤(本節「判斷標準」)。整排帶字鈕都無框時照「常見應用」表 `text`;開下拉選單的鈕不是切換鈕,不帶 `pressed`(行事曆「來源」)。外部出處只到「同一排一致」:Fluent 2「When there are many available minor actions, use the outline, subtle, or transparent appearances on all buttons to avoid a busy layout.」(<https://fluent2.microsoft.design/components/web/react/core/button/usage>);「帶字帶框、圖示無框」是本 DS 由上一條推出。來源:AI 建議、user 2026-12-02 採納(「按鈕問題照你建議」,條件「規格要改的話要確保與現行的所有按鈕排列規則都沒有衝突才改」)
 
 ### 反例
 
@@ -285,18 +285,18 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 
 所有群組的低頻操作放進同一個選單，使用者能快速找到目標嗎？
 
-- **能** → 末端溢出（一個溢出在操作列最右，選單內用 section divider 分群）
+- **能** → 末端溢出（整列只有一個溢出，選單內用 section divider 分群）
 - **不能**（群組之間功能性質差異大，混在一起找東西慢）→ 群組溢出（各群組各自管理）
 
 ### 末端溢出
 
-**一個溢出按鈕，在操作列絕對末端**（這一列有關閉鈕時,× 在它右邊,中間一條分隔線:第五節理由 3）。選單內用 section divider 表達功能分群。
+**一個溢出按鈕，在操作列絕對末端**（只有關閉鈕 × 可以在它右邊,中間一條分隔線:第五節理由 3;整列的先後 → 第二節）。選單內用 section divider 表達功能分群。
 
 適用於大多數操作列（資料表工具列、對話框操作區、卡片操作列等）。
 
 ```
 [業務操作]  ┆  [固定工具]  [···]
-                              ↑ 唯一的溢出，永遠在最右
+                              ↑ 唯一的溢出，右邊只可能是關閉鈕
 
 [業務操作]  [···]             ← 沒有固定工具時
 ```
@@ -328,7 +328,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 
 ## 七、空間不足時的降級
 
-**手機沒有另一套**:收到第幾階只看這一列自己的寬(下方「搜尋框 / 標題」表第一列),不看螢幕寬、不分裝置 —— 手機、窄面板、側欄打開後變窄的主區都照這一節。會收合的是 `Toolbar` 或自己接 `useOverflowCollapse` 的列;只用 `ButtonGroup` 的橫排不收合,放不下時按鈕換到下一行(元件現況,`../../components/Button/button-group.tsx` 的 `flex-wrap`)。
+**手機沒有另一套**【AI 推導】:收到第幾階只看這一列自己的寬(下方「搜尋框 / 標題」表第一列),不看螢幕寬、不分裝置 —— 手機、窄面板、側欄打開後變窄的主區都照這一節。會收合的是 `Toolbar` 或自己接 `useOverflowCollapse` 的列;只用 `ButtonGroup` 的橫排不收合,放不下時按鈕換到下一行(元件現況,`../../components/Button/button-group.tsx` 的 `flex-wrap`)。
 
 ### 末端溢出的操作列
 
@@ -417,6 +417,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 ```
 
 - 儲存、複製 = 有框業務（tertiary）；🗑 = 無框業務（text danger）→ 同屬業務層、無功能域切換 → 不加
+- 🗑 攤開,是因為這個畫面的刪除高頻又可逆（第三節「danger 可見性」）；少一項就收進 ···global
 - 🗑（業務）→ ↺（工具）= 兩側都無框，邊界看不見 → 必加（理由 2）
 - ↺ → ···global = 同屬工具層、視覺同類但無換群 → 不加
 - ✕ 在末端且左邊緊鄰 ···global → 必加（理由 3 誤觸保護）；···global 左側那條屬理由 2，兩條各有理由，不是孤立

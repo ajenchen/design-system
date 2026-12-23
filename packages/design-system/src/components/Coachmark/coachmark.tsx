@@ -182,7 +182,7 @@ export interface CoachmarkProps extends Omit<React.HTMLAttributes<HTMLDivElement
 // ── 固定在畫面右下角(不指定錨點;spec「固定在畫面右下角(不指定錨點)」)────────────────────────────
 
 /**
- * 跳進右下角那一區的熱鍵 = Toast 的熱鍵:sonner 2.0.7 `<Toaster hotkey>` 的預設 `['altKey', 'KeyT']`
+ * 跳進右下角那一區的熱鍵 = Toast 的熱鍵:sonner 2.0.8 `<Toaster hotkey>` 的預設 `['altKey', 'KeyT']`
  * (https://github.com/emilkowalski/sonner/blob/8e4662b39255120b62138312058f5d77c0139a5e/src/index.tsx#L609;
  * DS 的 `<Toaster>` 不傳 hotkey;toast.spec.md「A11y 預設」⌥T)。判定式照抄 sonner 的
  * `hotkey.every((key) => event[key] || event.code === key)`
