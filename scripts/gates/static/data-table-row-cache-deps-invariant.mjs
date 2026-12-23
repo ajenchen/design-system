@@ -567,7 +567,7 @@ if (SELFTEST) {
     ['rowEl deps 拿掉 siblingExpand', (t) => t.replace(', rowStructureKey(row), siblingExpand,', ', rowStructureKey(row),'), 'siblingExpand'],
     ['命中時不比第一層欄位值', (t) => t.replace('if (hit && depsSame && (hit.row === row || sameRowData(hit.data, row.original)))', 'if (hit && depsSame)'), '命中時再比第一層欄位值'],
     ['renderRowFresh 自己另掃同層(不收 rowEl 算好的旗標)', (t) => t.replace('renderRowFresh(row, idx, opts, siblingExpand)', 'renderRowFresh(row, idx, opts, siblingsCanExpand(row))'), '同一個旗標交給 renderRowFresh'],
-    ['列清單放回全表依賴(改前)', (t) => t.replace('    cellErrors, onCellCommit, ', '    rows, cellErrors, onCellCommit, '), 'rows:列在 epochDeps'],
+    ['列清單放回全表依賴(改前)', (t) => t.replace('    cellErrors, quietErrorCells, onCellCommit, ', '    rows, cellErrors, quietErrorCells, onCellCommit, '), 'rows:列在 epochDeps'],
     ['siblingsCanExpand 不看列清單換了沒', (t) => t.replace('if (S.rows !== rows || S.epoch !== rowRenderEpoch || S.canExpandFn !== canExpandFn) { S.rows = rows; ', 'if (S.epoch !== rowRenderEpoch || S.canExpandFn !== canExpandFn) { '), 'siblingsCanExpand 沒有讀 rows'],
     ['rowStructureKey 不看列清單換了沒', (t) => t.replace('if (S.rows !== rows) { S.rows = rows; S.prev = S.cur; S.cur = new Map() }', ''), 'rowStructureKey 沒有讀 rows'],
   ]
