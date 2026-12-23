@@ -5,10 +5,9 @@ import { useRef, useState } from 'react'
 import { Download, Image as ImageIcon, Link2, Paperclip } from 'lucide-react'
 import { FileUpload, type FileUploadStatus } from './file-upload'
 import { Button } from '@/design-system/components/Button/button'
-import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
-import { Empty } from '@/design-system/components/Empty/empty'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/design-system/components/Field/field'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { LiveFileUpload, useDemoFiles, RejectedAlert } from './_file-upload-demo'
+import { useDemoFiles, RejectedAlert } from './_file-upload-demo'
 
 const meta: Meta<typeof FileUpload> = {
   title: 'Design System/Components/FileUpload/展示',
@@ -32,6 +31,7 @@ function reportOversizedAttachments(files: File[]) {
 // 選檔後列出那一個檔(單檔:再選一次就換掉)、可移除;格式或大小不符時欄位下方出錯誤提示(稽核 L069)
 export const ResumeUpload = {
   name: '單檔上傳',
+  parameters: { docs: { description: { story: '再選一次會換掉原本的檔案。格式不符或超過 5 MB 時，下方會列出沒收下的檔名和原因。' } } },
   render: () => {
     const resume = useDemoFiles({ single: true })
     return (
@@ -53,18 +53,6 @@ export const ResumeUpload = {
   },
 }
 
-// 批次上傳:相簿匯入 —— 一次拖進整批照片,逐檔顯示進度
-export const BulkImageUpload = {
-  name: '批次上傳',
-  render: () => (
-    <div className="max-w-lg">
-      <LiveFileUpload multiple accept="image/*">
-        <Empty icon={ImageIcon} title="加入相簿" description="拖曳或選取多張圖片，可分批加入" />
-      </LiveFileUpload>
-    </div>
-  ),
-}
-
 // WithUploadedList retired 2026-04-24(Dim 24 redundancy):教同樣「upload → list display」flow
 // WithFileList(DS-canonical built-in `files` prop),保留 display story 重複 principle。Consumer
 // 不傳 `files` 則自動回 pre-2026-04-24 consumer-composed pattern(無須 story 示範「不傳 prop」)。
@@ -81,12 +69,12 @@ const attachmentActions = (file: FileUploadStatus) =>
 
 // 內建 `files`:傳完的檔案是已上傳的靜態樣式,傳送中與失敗才有進度條和狀態圖示
 // `withActions`:同一份清單加上產品動作(只給「檔案清單鍵盤走法驗證」用,展示的那則照舊不帶)
-const FileListDemo = ({ withActions = false }: { withActions?: boolean }) => {
+const FileListDemo = ({ withActions = false, mode = 'compact' }: { withActions?: boolean; mode?: 'compact' | 'rich' }) => {
     type UploadItem = { id: string; name: string; size?: number; status?: 'uploading' | 'completed' | 'error'; progress?: number; description?: string }
     const [items, setItems] = useState<UploadItem[]>([
       { id: '1', name: '2026-Q1-report.pdf', size: 2_500_000, status: 'completed' },
       { id: '2', name: 'cover-image.png', size: 1_200_000, status: 'uploading', progress: 68 },
-      { id: '3', name: '投影工具安裝檔.exe', status: 'error', description: '檔案類型不允許' },
+      { id: '3', name: '財務附註.xlsx', status: 'error', description: '網路中斷，請移除後重新選取。' },
     ])
     return (
       <div className="max-w-lg">
@@ -97,7 +85,7 @@ const FileListDemo = ({ withActions = false }: { withActions?: boolean }) => {
           onReject={reportOversizedAttachments}
           maxSize={20_000_000}
           files={items}
-          fileListMode="compact"
+          fileListMode={mode}
           fileActions={withActions ? attachmentActions : undefined}
           onRemove={(id) => setItems((prev) => prev.filter((i) => i.id !== id))}
           onUpload={(accepted) =>
@@ -120,8 +108,10 @@ const FileListDemo = ({ withActions = false }: { withActions?: boolean }) => {
 
 export const WithFileList = {
   name: '附件清單與移除',
-  parameters: { docs: { description: { story: '比較已上傳、傳送中和失敗的附件。移除一列後，觀察鍵盤焦點移到哪一個檔案。' } } },
-  render: () => <FileListDemo />,
+  args: { mode: 'compact' },
+  argTypes: { mode: { name: '清單樣式', control: { type: 'radio', labels: { compact: '緊湊', rich: '豐富' } }, options: ['compact', 'rich'] } },
+  parameters: { docs: { description: { story: '一次可以選多個檔案，新檔案接在清單後面。傳完的檔案只留檔名，傳送中和失敗才有進度條。這份清單沒有重試，失敗時先移除那一列，再選同一個檔案。移除後，觀察鍵盤焦點移到哪一個檔案。' } } },
+  render: ({ mode }: { mode: 'compact' | 'rich' }) => <FileListDemo mode={mode} />,
 }
 
 // 議題附件區(專案管理工具議題頁的「附件」區塊):標題列右側「新增附件」經 `openRef` 打開拖放區同一個選檔視窗;
@@ -361,7 +351,8 @@ export const RemoveHoverState = {
 // variant="button":表單內緊湊上傳(*試算表檔案欄位場景)— 大 dropzone 太重時用按鈕觸發,
 // 檔案清單在按鈕下方(form compact 靜態)。2026-06-03 加 — FileUpload 常出現在 form。
 export const ButtonVariant = {
-  name: '以按鈕替換試算表',
+  name: '表單裡用按鈕附檔',
+  parameters: { docs: { description: { story: '按鈕不會顯示檔案限制，把可以選的格式寫在欄位說明。再選一次會換掉原本的檔案。' } } },
   render: () => {
     const sheet = useDemoFiles({
       single: true,
@@ -369,16 +360,20 @@ export const ButtonVariant = {
     })
     return (
       <div className="max-w-md flex flex-col gap-[var(--layout-space-tight)]">
-        <FileUpload
-          variant="button"
-          buttonLabel="選擇試算表"
-          accept=".xls,.xlsx,.csv"
-          files={sheet.files}
-          fileListMode="compact"
-          onRemove={sheet.onRemove}
-          onUpload={sheet.onUpload}
-          onReject={sheet.onReject}
-        />
+        <Field>
+          <FieldLabel>庫存試算表</FieldLabel>
+          <FileUpload
+            variant="button"
+            buttonLabel="選擇試算表"
+            accept=".xls,.xlsx,.csv"
+            files={sheet.files}
+            fileListMode="compact"
+            onRemove={sheet.onRemove}
+            onUpload={sheet.onUpload}
+            onReject={sheet.onReject}
+          />
+          <FieldDescription>可選 .xls、.xlsx 或 .csv</FieldDescription>
+        </Field>
         <RejectedAlert rejected={sheet.rejected} limit="檔案大小" />
       </div>
     )

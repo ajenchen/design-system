@@ -317,13 +317,64 @@ type Story = StoryObj
 // Anatomy 是 type-system structural canonical home(用 Product col helper 對齊其他 anatomy 範例);
 // 本 showcase 版用 custom `TypeDemo` interface,不對齊 anatomy 通用 type → noise。Retire showcase 版,anatomy 保留。
 
-// Retired 2026-07-14 audit Dim 24:`NumberAlignment` 跟 anatomy.stories.tsx AlignmentRule 重複
-// (同「數字/金額靠右、文字靠左」規則,anatomy 版含完整 rationale Desc + column type 對照)。
-// Alignment 規則 canonical home = anatomy `AlignmentRule`;showcase 版無額外內容 → retire(earn-existence 2-test 雙 NO)。
+// 對齊規則(數字與金額靠右、其他靠左)的住所 = 設計規格 `ColumnTypes`(欄位類型表的「預設對齊」欄)。
 
-/* ── Column resize(2026-05-06 v11):table 層級開關 + handle hover 變色 ── */
+/* ── 調整欄位:點欄名排序、拖欄名換順序(enableColumnReorder + columnDef.meta.locked)、拖分隔線改寬(enableColumnResize)──
+   設計準則:header 任一 reorderable cell 可拖,
+   drop indicator 在 target column 邊緣。SKU 標 `meta.locked=true` 鎖定不可拖,亦不可
+   接受 drop(主欄固定在最前)。System column(__select__)永遠鎖。
+   Pinned column 仍可 reorder 但只在自己 region 內(left/center/right 不跨 region)。 */
+export const ColumnReorder: Story = {
+  name: '調整欄位（排序、順序與寬度）',
+  render: () => {
+    // 2026-09-07 修:原本漏了 `seller`。TanStack 對沒列進 columnOrder 的欄位仍會渲染
+    // (排在有序的之後),於是畫面上有 7 欄、state 只有 6 個 —— 把某欄拖到 `seller` 上時
+    // 這個 handler 的 `indexOf` 回 -1 直接 `return prev`,順序不動,
+    // 但 DS 已經送出重排請求、螢幕閱讀器會聽到「已移動」。
+    // **列全**才是 controlled columnOrder 的正確用法。
+    const initialOrder = ['sku', 'name', 'category', 'price', 'stock', 'updatedAt', 'seller']
+    const [columnOrder, setColumnOrder] = React.useState<string[]>(initialOrder)
+    const lockedCols = columnsWithPrice.map((c) => {
+      const ak = (c as { accessorKey?: string }).accessorKey
+      return ak === 'sku' ? { ...c, meta: { ...(c.meta ?? {}), locked: true } } : c
+    }) as DataTableColumnDef<Product>[]
+    const handleColumnReorder = (sourceId: string, targetId: string, position: 'before' | 'after') => {
+      setColumnOrder((prev) => {
+        const next = prev.filter((id) => id !== sourceId)
+        const targetIdx = next.indexOf(targetId)
+        if (targetIdx === -1) return prev
+        const insertAt = position === 'before' ? targetIdx : targetIdx + 1
+        next.splice(insertAt, 0, sourceId)
+        return next
+      })
+    }
+    return (
+      <ExampleGroup className="max-w-5xl">
+        <DocText>
+          點欄名排序，再按住 Shift 點另一欄加入下一個排序條件。箭頭是方向，數字是順位。點已排序的欄只會切換方向，要移除就從欄位選單選「取消排序」。
+        </DocText>
+        <DocText>
+          拖曳欄名換順序，等指示線出現在目標欄左側或右側再放開。拖曳欄名右側的分隔線改變寬度。<strong>SKU 鎖定</strong>在第一欄，無法移動，也不能當作落點，但仍可改變寬度。
+        </DocText>
+        <DataTable
+          columns={lockedCols}
+          data={sampleData}
+          maxHeight="none"
+          tableOptions={{ state: { columnOrder } }}
+          enableColumnResize
+          enableColumnReorder
+          onColumnReorder={handleColumnReorder}
+        />
+      </ExampleGroup>
+    )
+  },
+}
+
+/* ── Column resize(2026-05-06 v11):table 層級開關 + handle hover 變色 ──
+   讀者看的在上一則「調整欄位」;這裡的兩張表(沒釘選 / 釘選兩欄)給 data-table-invariants I11、I23 與 data-table-header-scroll-sync 量。 */
 export const ColumnResize: Story = {
   name: '欄寬調整',
+  tags: ['test-only'],
   // 之前兩則說明底下各印一行「目前各欄寬度:{JSON}」—— 驗回呼用的讀數不放讀者看的範例(沒有讀數之後也不必接 onColumnResize:
   // 欄寬由 DataTable 自己的狀態管)
   render: () => {
@@ -351,56 +402,11 @@ export const ColumnResize: Story = {
   },
 }
 
-/* ── 欄拖曳重排 — enableColumnReorder + columnDef.meta.locked ──
-   設計準則:header 任一 reorderable cell 可拖,
-   drop indicator 在 target column 邊緣。SKU 標 `meta.locked=true` 鎖定不可拖,亦不可
-   接受 drop(主欄固定在最前)。System column(__select__)永遠鎖。
-   Pinned column 仍可 reorder 但只在自己 region 內(left/center/right 不跨 region)。 */
-export const ColumnReorder: Story = {
-  name: '欄位拖曳重排',
-  render: () => {
-    // 2026-09-07 修:原本漏了 `seller`。TanStack 對沒列進 columnOrder 的欄位仍會渲染
-    // (排在有序的之後),於是畫面上有 7 欄、state 只有 6 個 —— 把某欄拖到 `seller` 上時
-    // 這個 handler 的 `indexOf` 回 -1 直接 `return prev`,順序不動,
-    // 但 DS 已經送出重排請求、螢幕閱讀器會聽到「已移動」。
-    // **列全**才是 controlled columnOrder 的正確用法。
-    const initialOrder = ['sku', 'name', 'category', 'price', 'stock', 'updatedAt', 'seller']
-    const [columnOrder, setColumnOrder] = React.useState<string[]>(initialOrder)
-    const lockedCols = columnsWithPrice.map((c) => {
-      const ak = (c as { accessorKey?: string }).accessorKey
-      return ak === 'sku' ? { ...c, meta: { ...(c.meta ?? {}), locked: true } } : c
-    }) as DataTableColumnDef<Product>[]
-    const handleColumnReorder = (sourceId: string, targetId: string, position: 'before' | 'after') => {
-      setColumnOrder((prev) => {
-        const next = prev.filter((id) => id !== sourceId)
-        const targetIdx = next.indexOf(targetId)
-        if (targetIdx === -1) return prev
-        const insertAt = position === 'before' ? targetIdx : targetIdx + 1
-        next.splice(insertAt, 0, sourceId)
-        return next
-      })
-    }
-    return (
-      <ExampleGroup className="max-w-5xl">
-        <DocText>
-          拖曳欄名，等指示線出現在目標欄左側或右側再放開。<strong>SKU 鎖定</strong>在第一欄，無法移動，也不能當作落點。
-        </DocText>
-        <DataTable
-          columns={lockedCols}
-          data={sampleData}
-          maxHeight="none"
-          tableOptions={{ state: { columnOrder } }}
-          enableColumnReorder
-          onColumnReorder={handleColumnReorder}
-        />
-      </ExampleGroup>
-    )
-  },
-}
-
 /* ── 行高 — 每一列 = 取大者(標準列高, 內容 + 內距);0.1.0-beta.160 起只有這一種(BL-168 (3),rowHeight 參數已移除) ── */
+// 讀者看的在下一則「自動行高」的第二張表;這一則給 data-table-invariants(可編輯的換行欄)與 reading-context 量。
 export const RowAutoHeightInlineEdit: Story = {
   name: '自動行高 × 就地編輯',
+  tags: ['test-only'],
   parameters: {
     docs: { description: { story: '點備註欄修改長文。文字換行時，整列會長高，其他欄仍對齊第一行。SKU 保持唯讀。' } },
   },
@@ -450,7 +456,7 @@ export const RowAutoHeightModes: Story = {
       <ExampleSection title="每一格都是一行" description="整列內容垂直置中，太長的文字會截斷。">
         <DataTable columns={baseColumns} data={sampleData} maxHeight="none" />
       </ExampleSection>
-      <ExampleSection title="備註可換行" description="長備註會撐高該列，其他欄靠上對齊第一行。">
+      <ExampleSection title="備註可換行" description="長備註會撐高該列，其他欄靠上對齊第一行。備註欄開放編輯時，列高也會跟著輸入的文字增加。">
         <DataTable columns={columnsWithNote} data={dataWithNotes} maxHeight="none" />
       </ExampleSection>
     </ExampleStack>
@@ -551,8 +557,10 @@ const PROJECT_MEMBERS: ProjectMember[] = [
   { id: 'm3', person: SELLERS[2], email: 'carol.liu@sonic.example.com', role: 'member', joinedAt: '2025/03/03' },
   { id: 'm4', person: SELLERS[4], email: 'david.wu@sonic.example.com', role: 'viewer', joinedAt: '2025/03/21' },
 ]
+// 讀者看的在「匯入名單」那一則(沒有提示的列就是整列置中);這一則有勾選框、下拉與列尾操作,給 data-table-invariants 與 reading-context 量。
 export const RowHeightMiddleMembers: Story = {
   name: '專案成員（整列置中）',
+  tags: ['test-only'],
   parameters: {
     docs: { description: { story: '每列都顯示頭像、姓名與信箱。更換成員角色時，可對照下拉選單、勾選框和列尾操作如何沿整列中線對齊。' } },
   },
@@ -603,7 +611,7 @@ const IMPORT_PREVIEW_ERRORS: Record<string, string | string[]> = {
 export const CellErrorsImportPreview: Story = {
   name: '匯入名單（有提示的列靠上對齊）',
   parameters: {
-    docs: { description: { story: '第 3、4 行有匯入錯誤，第 5 行提示角色即將更新。只有這三列靠上對齊，其他列仍置中。錯誤由 `cellErrors` 提供，自訂提示用 `getRowHasExtraContent` 標記。' } },
+    docs: { description: { story: '沒有換行欄，也不能就地編輯時，頭像、姓名和其他欄沿整列中線對齊。第 3、4 行有匯入錯誤，第 5 行提示角色即將更新，只有這三列靠上對齊。錯誤由 `cellErrors` 提供，自訂提示用 `getRowHasExtraContent` 標記。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<ImportPreviewRow>[] = [
@@ -808,7 +816,7 @@ export const RowAutoHeight: Story = {
 }
 
 /* ── Empty State ── */
-// 「預設空狀態」pane = 「自訂空狀態」的對照基線;Empty primitive 消費教學 canonical → anatomy.EmptyState,此處不重複教學
+// 「預設空狀態」pane = 「自訂空狀態」的對照基線(沒傳 emptyState 時由 Empty 顯示「沒有資料」)
 export const EmptyState: Story = {
   name: '空狀態',
   render: function EmptyStateStory() {
@@ -820,7 +828,7 @@ export const EmptyState: Story = {
       <>
         <Toaster />
         <ExampleStack>
-          <ExampleSection title="預設空狀態">
+          <ExampleSection title="預設空狀態" description={<>沒有設定時只顯示「沒有資料」。正式頁面用 <code>emptyState</code> 說明原因和下一步。</>}>
             <DataTable columns={baseColumns} data={[]} />
           </ExampleSection>
           <ExampleSection title="自訂空狀態">
@@ -922,7 +930,7 @@ export const Loading: Story = {
 }
 
 /* ── Container 高度模式 — maxHeight prop(表格高度上限;2026-11-15 前叫 height) ── */
-// Bordered showcase retired — anatomy.BorderedProp 已 canonical 涵蓋(prop table + 何時用 false 的 rationale + 對照),showcase 純重複
+// 外框的開關與何時關掉 = 設計規格「元件檢閱器」的 bordered 控制項,這裡不另開一則
 export const ContainerHeight: Story = {
   name: '容器高度',
   render: () => {
@@ -933,7 +941,7 @@ export const ContainerHeight: Story = {
           <DataTable columns={baseColumns} data={sampleData} maxHeight="none" />
         </ExampleSection>
 
-        <ExampleSection title="在表格內捲動" description="表身上限為 300px。比較下方兩張表，只有資料超出上限時才出現垂直捲軸。">
+        <ExampleSection title="在表格內捲動" description="表身上限為 300px，資料超出時才出現垂直捲軸，表頭留在上方。設了上限、沒有分頁且超過 30 筆時，表格只繪製畫面內和附近的列。">
           <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2">
             <ExampleGroup className="bg-muted rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
               <ExampleCaption>3 筆資料</ExampleCaption>
@@ -987,9 +995,11 @@ export const RowActions: Story = {
   },
 }
 
-/* ── Pinned Columns ── */
+/* ── Pinned Columns ──
+   讀者看的在下一則「欄位釘選」;這裡的兩張表給 data-table-invariants(I9、I11、I13、I16、I17…)、捲軸與畫面比對量。 */
 export const PinnedColumns: Story = {
-  name: '欄位釘選',
+  name: '欄位釘選（兩張表的量測頁）',
+  tags: ['test-only'],
   render: function PinnedColumnsStory() {
     const manyRows = React.useMemo(() => generateLargeData(50), [])
     // 編輯開表單、⋯ 打開選單(複製 SKU / 刪除,刪除先確認)—— 之前兩顆鈕都沒有 onClick
@@ -1059,8 +1069,8 @@ function PinnedAutoUnfreezeDemo() {
     <>
       <Toaster />
       <ExampleStack>
-        <ExampleSection title="縮窄表格，觀察釘選欄"
-          description="向左拖曳滑桿。空間不足時，先解除品名欄的釘選，再解除 SKU。拉寬後會恢復，右側列操作始終固定。">
+        <ExampleSection title="空間不足時解除釘選"
+          description="往右捲動，SKU、品名和列操作會留在兩側。再把滑桿往左拖，空間不足時先解除品名欄的釘選，再解除 SKU，拉寬後恢復。右側的列操作始終固定。">
           <Field>
             <FieldLabel>表格寬度</FieldLabel>
             <Slider value={[width]} onValueChange={(v) => setWidth(v[0] ?? UNFREEZE_DEMO_MAX)} min={UNFREEZE_DEMO_MIN} max={UNFREEZE_DEMO_MAX} step={1} />
@@ -1085,11 +1095,11 @@ function PinnedAutoUnfreezeDemo() {
   )
 }
 export const PinnedAutoUnfreeze: Story = {
-  name: '空間不足時解除釘選',
+  name: '欄位釘選',
   parameters: {
     docs: {
       description: {
-        story: '縮窄表格，觀察哪些欄位會暫時解除釘選。滑桿只供這個範例使用。',
+        story: '欄位多到要左右捲動時，把辨認這一列的欄位固定在左側。滑桿只供這個範例使用。',
       },
     },
   },
@@ -1310,6 +1320,7 @@ export const BooleanControl: Story = {
 
 export const BooleanControlSpreadsheet: Story = {
   name: '開關與勾選框（試算表模式）',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: {
@@ -1912,6 +1923,7 @@ export const NestedRowsExpanderHoverState: Story = {
    - **Drop indicator**:水平 2px primary line(top/bottom)— 主檔對齊 TreeView */
 export const NestedRowsWithDrag: Story = {
   name: '巢狀列 × 拖曳重排',
+  tags: ['test-only'],
   parameters: {
     docs: { description: { story: '滑過最上層任務，拖曳左側把手調整順序。指示線標出放開後的位置。子任務會跟著父任務移動，無法單獨拖曳。' } },
   },
@@ -2174,7 +2186,7 @@ export const SubtaskMove: Story = {
   parameters: {
     docs: {
       description: {
-        story: '拖到任務上緣或下緣可調整順序，拖到中間可改成子任務。這個團隊只允許一層子任務，無法放置時不顯示落點。也可從每列的選單選「上移」、「下移」或「移到…」。',
+        story: '拖到任務上緣或下緣可調整順序，拖到中間可改成子任務，搬父任務時子任務一起移動。這個團隊只允許一層子任務，無法放置時不顯示落點。也可從每列的選單選「上移」、「下移」或「移到…」。如果只開放最上層換順序，子任務不會出現把手。',
       },
     },
   },
@@ -2295,9 +2307,10 @@ export const TreeOpenableTitleProbe: Story = {
   render: () => <TreeTitleProbeTables />,
 }
 
-/* ── 虛擬捲動（大量資料）── */
+/* ── 虛擬捲動（大量資料）── 讀者看的在「容器高度」;這一則 1 萬筆給捲動效能與虛擬捲動的檢查量。 */
 export const VirtualScroll: Story = {
   name: '大量資料',
+  tags: ['test-only'],
   render: () => {
     const largeData = React.useMemo(() => generateLargeData(10000), [])
     return (
@@ -2328,7 +2341,10 @@ const PRODUCT_DEFAULT_ALL_VISIBLE: Record<string, boolean> = {}
 
 export const WithBulkActions: Story = {
   name: '選取 + 批次操作',
-  parameters: { layout: 'fullscreen' },
+  parameters: {
+    layout: 'fullscreen',
+    docs: { description: { story: '勾選任一列，下方就會出現批次操作。選取期間仍可搜尋、篩選和排序。全選這一頁後，還能選取其他頁的商品。' } },
+  },
   render: () => {
     const [selection, setSelection] = React.useState<DataTableSelection>({ mode: 'include', ids: [] })
     const [search, setSearch] = React.useState('')
@@ -2585,8 +2601,10 @@ function ProductSelection({ mode }: { mode: 'single' | 'multi' }) {
   )
 }
 
+// 讀者看的在「單選、多選與不可選取的列」;這一則 15 列(有高度上限)給 data-table-invariants 與虛擬游標的檢查量。
 export const SelectionKeyboardAndShift: StoryObj<{ selectable: 'single' | 'multi' }> = {
   name: '單選、範圍選取與鍵盤',
+  tags: ['test-only'],
   args: { selectable: 'multi' },
   argTypes: { selectable: { options: ['single', 'multi'], control: 'inline-radio' } },
   parameters: { controls: { include: ['selectable'] } },
@@ -2655,29 +2673,38 @@ export const SelectionWithoutSelectAll: Story = {
   },
 }
 
-/* ── L2 Selection — disabled rows + filter 互動 ── */
-export const SelectionDisabledRows: Story = {
-  name: '不可選取的列',
-  render: () => {
-    const [selection, setSelection] = React.useState<DataTableSelection>({ mode: 'include', ids: [] })
-    return (
-      <ExampleGroup className="max-w-4xl">
-        <DocText>
-          缺貨商品（Out of stock）的勾選框會停用。試著全選，這些列仍會保留在清單中，但不會被選取。
-        </DocText>
-        <DataTable
-          columns={baseColumns}
-          data={sampleData}
-          maxHeight="none"
-          selectable
-          selection={selection}
-          onSelectionChange={setSelection}
-          getRowId={(row) => row.sku}
-          isRowSelectable={(row) => row.stock !== 'Out of stock'}
-        />
-      </ExampleGroup>
-    )
-  },
+/* ── L2 Selection — 單選、多選(範圍、鍵盤)與不可選取的列 ── */
+function StockSelection({ mode }: { mode: 'single' | 'multi' }) {
+  const [selection, setSelection] = React.useState<DataTableSelection>({ mode: 'include', ids: [] })
+  return (
+    <ExampleGroup className="max-w-4xl">
+      <DocText>
+        {mode === 'single' ? '點另一列的單選鈕，原先的選取會自動取消。缺貨商品（Out of stock）無法選取。' : (
+          <>
+            勾選第一列，按住 <kbd>Shift</kbd> 勾選最後一列，或移到最後一列的勾選框後按 <kbd>Shift</kbd> 加空白鍵，即可選取中間整段。按 <kbd>Ctrl+A</kbd> 或 <kbd>⌘A</kbd> 全選，按 <kbd>Esc</kbd> 清除選取。缺貨商品（Out of stock）無法選取，範圍選取和全選都會略過。
+          </>
+        )}
+      </DocText>
+      <DataTable
+        columns={baseColumns}
+        data={sampleData}
+        maxHeight="none"
+        selectable={mode}
+        selection={selection}
+        onSelectionChange={setSelection}
+        getRowId={(row) => row.sku}
+        isRowSelectable={(row) => row.stock !== 'Out of stock'}
+      />
+    </ExampleGroup>
+  )
+}
+
+export const SelectionDisabledRows: StoryObj<{ selectable: 'single' | 'multi' }> = {
+  name: '單選、多選與不可選取的列',
+  args: { selectable: 'multi' },
+  argTypes: { selectable: { options: ['single', 'multi'], control: 'inline-radio' } },
+  parameters: { controls: { include: ['selectable'] } },
+  render: ({ selectable }) => <StockSelection key={selectable} mode={selectable} />,
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -2827,8 +2854,10 @@ const FILTER_PANEL_ENGLISH_LABELS: Partial<DataTableFilterPanelLabels> = {
 // 下面三則「各種狀態」把面板攤開來並排比較,只放 `<Popover>` 根、不開浮層:× 恆渲染、關閉走 PopoverClose,要有 Popover 才能渲染
 // (data-table-filter-panel.tsx)。那三頁第一行告訴讀者 × 不會關;放行與理由登記在 overlay-story-contract-invariant.mjs S17。
 // 2026-11-10 前這幾格沒傳 onClose 就沒有 ×,跟產品裡的面板長相不同(n7 第七節 3、M23(f))。
+// 讀者從「選取 + 批次操作」工具列的「篩選」打開就是這個狀態;這一則給標題列與左緣的檢查量。
 export const FilterPanelEmpty: Story = {
   name: '進階篩選 — 空狀態',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '按「篩選」打開面板。還沒設條件時，面板先列出一列空白條件。' } } },
   render: (_args, { viewMode }) => {
     const [value, setValue] = React.useState<FilterTree>(() => createEmptyFilterTree('flat'))
@@ -2987,7 +3016,7 @@ export const SortPanelStates: Story = {
         <ExampleSection
           title="已變更排序"
           className={SORT_SECTION_WIDTH}
-          description="按「恢復預設」回到先排優先級、再排到期日。按「清除全部」移除所有排序條件。"
+          description="先依最上面的條件排，相同時再看下一條，拖曳可以換先後。按「恢復預設」回到先排優先級、再排到期日。按「清除全部」移除所有排序條件。"
         >
           <Popover><DataTableSortManager columns={ISSUE_SORT_COLUMNS} sorting={saved} onSortingChange={setSaved} defaultSorting={SAVED_FILTER_SORTING} /></Popover>
         </ExampleSection>
@@ -3049,7 +3078,7 @@ export const ColumnVisibilityPanelStates: Story = {
             />
           </Popover>
         </ExampleSection>
-        <ExampleSection title="跟預設一樣" description="試著拖動或隱藏一欄。當設定和預設值不同時，才會出現「恢復預設」。">
+        <ExampleSection title="跟預設一樣" description="試著拖動或隱藏一欄。當設定和預設值不同時，才會出現「恢復預設」。鍵值用來辨認每一筆，已鎖定在第一欄，不能隱藏或移動。">
           <Popover>
             <DataTableColumnVisibilityPanel
               className="w-72"
@@ -3276,8 +3305,10 @@ export const FilterPanelLabelsAndLimit: Story = {
    - sort 啟用時 drag handle 自動 disabled + Tooltip 解釋
    - pinned-left + pinned-right 同時存在 → source 留原位,2px drop indicator 跨三 region 同步標示落點
      (per-region useDraggable / useDroppable,不 auto-shift) */
+// 讀者看的在「列拖曳重排」(200 筆);這一則是唯一帶 pinnedRightColumns 的表,給把手位置、疊層與三區對齊的檢查量。
 export const RowDragInteractive: Story = {
   name: '列拖曳重排（含釘選欄）',
+  tags: ['test-only'],
   render: () => {
     const [list, setList] = React.useState<Product[]>(sampleData)
     const handleReorder = (sourceId: string, targetId: string, position: 'before' | 'after') => {
@@ -3571,7 +3602,7 @@ export const ColumnMenuItems: Story = {
   },
 }
 
-/* ── 列拖曳 × 虛擬捲動（200 列）────────────────────────────────────────────
+/* ── 列拖曳重排（200 列,會虛擬捲動）────────────────────────────────────────────
    v3 fix(2026-05-05)— scroll bug 修法:
    1. enableRowDrag 時 overscan 自動拉到 Math.max(overscan, 5)(避免 row unmount 時 useDraggable/useDroppable subscription 跟著
       消失導致 dnd-kit stale lookup → 拖到該 id 視覺錯位)
@@ -3583,7 +3614,7 @@ export const ColumnMenuItems: Story = {
    - 200 列 + 固定高度 → virtualizer 啟用
    - 拖曳長距離 + 持續往下捲 → 視覺位置仍對齊,放下後 onRowReorder 收到正確 sourceId / targetId */
 export const RowDragWithVirtualization: Story = {
-  name: '列拖曳 × 虛擬捲動',
+  name: '列拖曳重排',
   render: () => {
     const [list, setList] = React.useState<Product[]>(() => generateLargeData(200))
     const handleReorder = (sourceId: string, targetId: string, position: 'before' | 'after') => {
@@ -3604,7 +3635,7 @@ export const RowDragWithVirtualization: Story = {
         {/* 實作:enableRowDrag 自動拉高 overscan ≥ 5;被拖的那一列不量列高、其他列拖曳中照常量(2026-12-02 BL-175 撤掉 v3 的
             「drag 期間 freeze measureElement」);snapToCursorModifier 讓 ghost 對齊游標(不鎖軸)。 */}
         <DocText>
-          這裡有 200 筆商品。拖住一列移到表格下緣，等清單捲到目標位置，看到指示線後放開。
+          滑過一列，拖曳左側的把手，看到指示線後放開。要移到較遠的位置，就拖到表格上緣或下緣，等 200 筆商品的清單捲到目標位置。也可從列尾的選單選「上移」或「下移」。依某一欄排序時無法拖曳，要先從欄位選單選「取消排序」。
         </DocText>
         <DataTable
           columns={baseColumns}
@@ -4115,23 +4146,16 @@ export const WithPagination: Story = {
   name: '分頁',
   parameters: {
     // 參數說明放 docs、用人話寫(之前兩段 prop 名稱與實作術語印在畫布上)
-    docs: { description: { story: '128 筆訂單每頁顯示 20 筆，共 7 頁。下方的表格可調整每頁筆數，調整後會回到第一頁。' } },
+    docs: { description: { story: '128 筆訂單每頁顯示 20 筆，共 7 頁。調整每頁筆數後會回到第一頁。總筆數和每頁筆數選單要另外開啟，沒開時只有頁碼。' } },
   },
   render: () => (
     <div className="mx-[var(--layout-space-loose)] my-[var(--layout-space-loose)]">
-      <ExampleStack>
-        <ExampleSection title="預設形態">
-          <DataTable columns={orderColumns} data={ORDER_ROWS} pagination getRowId={(row) => row.id} />
-        </ExampleSection>
-        <ExampleSection title="完整形態" description="可查看總筆數和目前範圍，也能調整每頁筆數。">
-          <DataTable
-            columns={orderColumns}
-            data={ORDER_ROWS}
-            pagination={{ pageSize: 20, pageSizeOptions: [10, 20, 50], showTotal: true }}
-            getRowId={(row) => row.id}
-          />
-        </ExampleSection>
-      </ExampleStack>
+      <DataTable
+        columns={orderColumns}
+        data={ORDER_ROWS}
+        pagination={{ pageSize: 20, pageSizeOptions: [10, 20, 50], showTotal: true }}
+        getRowId={(row) => row.id}
+      />
     </div>
   ),
 }

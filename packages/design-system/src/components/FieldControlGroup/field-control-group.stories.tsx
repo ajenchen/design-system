@@ -6,7 +6,6 @@ import { ProductSearchDemo } from './_field-control-group-demo'
 import { Field, FieldLabel, FieldDescription } from '@/design-system/components/Field/field'
 import { Select } from '@/design-system/components/Select/select'
 import { Input } from '@/design-system/components/Input/input'
-import { NumberInput } from '@/design-system/components/NumberInput/number-input'
 import { OPERATOR_REGISTRY } from '@/design-system/components/DataTable/filter-operators'
 
 const meta: Meta<typeof FieldControlGroup> = {
@@ -34,16 +33,10 @@ const COUNTRY_CODES = [
   { value: '+852', label: '+852' },
 ]
 
-const CURRENCIES = [
-  { value: 'TWD', label: 'TWD' },
-  { value: 'USD', label: 'USD' },
-  { value: 'JPY', label: 'JPY' },
-  { value: 'EUR', label: 'EUR' },
-]
-
 /* ── 電話輸入(國碼 + 號碼)── */
 export const PhoneNumber: Story = {
   name: '電話',
+  parameters: { docs: { description: { story: '國碼固定寬度，號碼用剩下的寬度。說明寫在整組下方，兩格共用。' } } },
   render: () => {
     const [code, setCode] = React.useState('+886')
     const [num, setNum] = React.useState('')
@@ -77,42 +70,10 @@ export const PhoneNumber: Story = {
   },
 }
 
-/* ── 金額輸入(幣別 + 數字)── */
-export const CurrencyAmount: Story = {
-  name: '金額',
-  render: () => {
-    const [currency, setCurrency] = React.useState('TWD')
-    const [amount, setAmount] = React.useState<number | null>(null)
-    return (
-      <div className="max-w-[320px]">
-        <Field>
-          <FieldLabel>採購金額</FieldLabel>
-          <FieldControlGroup width="fill">
-            <Select
-              aria-label="幣別"
-              width={88}
-              className="flex-shrink-0"
-              options={CURRENCIES}
-              value={currency}
-              onChange={setCurrency}
-            />
-            <NumberInput
-              className="!flex-1 !min-w-0"
-              aria-label="採購金額"
-              value={amount}
-              onChange={setAmount}
-              placeholder="0"
-            />
-          </FieldControlGroup>
-        </Field>
-      </div>
-    )
-  },
-}
-
 /* ── 搜尋 + 提交按鈕 ── */
 export const SearchSubmit: Story = {
   name: '搜尋與提交',
+  parameters: { docs: { description: { story: '按「搜尋」或 Enter 都會列出符合的商品。清空關鍵字後，按鈕會停用。' } } },
   render: () => (
     <div className="max-w-[440px]">
       <ProductSearchDemo />
@@ -132,9 +93,10 @@ const STRING_OPS = OPERATOR_REGISTRY.string
   .filter((o) => o.valueShape === 'text')
   .map((o) => ({ value: o.op, label: o.label }))
 
+// 量測依據:scripts/gates/browser/field-open-border-invariant.mjs 量中間那格開著時的四邊框;讀者看設計規格「元件總覽」的「共用邊框」(同一排欄位)。
 export const FilterRow: Story = {
   name: '資料表篩選條件',
-  parameters: { docs: { description: { story: '由左到右選擇欄位和條件，再填入要比對的值，例如「名稱包含無線滑鼠」。' } } },
+  tags: ['test-only'],
   render: () => {
     const [field, setField] = React.useState('name')
     const [op, setOp] = React.useState('contains')

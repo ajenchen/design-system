@@ -12,7 +12,7 @@
 - Header:`[小標「n / N」(僅 N>1)][題目 text-body font-medium][×=取消]`;× 的名字(aria-label;icon-only Button 自動帶出同字 tooltip)=「取消」(`labels.cancel`,見「關閉」條);小標字樣、距題目與 × 的位置照 `../../patterns/overlay-surface/overlay-surface.spec.md`「SurfaceHeader」標題區(`SurfaceEyebrow`)。
   **選填題題目後加「(選填)」,必答題不變**(依據:user 2026-11-10 在決策頁選「標示:甲」,甲的原文:「選填題題目後加「(選填)」,必答題不變。」):
   字由元件加(`labels.optionalSuffix`,DS 預設「(選填)」,consumer 可換英文),接在題目文字後、同一行同字級同色 —— 照 DS 既有寫法
-  (`../Accordion/accordion.stories.tsx` 的 FieldLabel「專案識別碼(選填)」、`../PeoplePicker/people-picker.stories.tsx`「代理人(選填)」;
+  (`../Accordion/accordion.stories.tsx` 的 FieldLabel「專案識別碼(選填)」;
   同本卡選項後的「(建議)」接法)。只標少數那一邊:決策卡預設必答、選填是少數 —— GOV.UK「add ‘(optional)’ to the legend」「Never mark mandatory fields with asterisks.」
   (<https://design-system.service.gov.uk/patterns/question-pages/>)、Carbon「If the majority of the fields are required, mark only the optional field labels with (optional).」
   (<https://carbondesignsystem.com/patterns/forms-pattern/>)。

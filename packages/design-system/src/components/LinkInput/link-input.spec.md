@@ -99,7 +99,7 @@ LinkInput 是 **URL 的**輸入與顯示元件。外觀基於 Input，但 value 
 - **跟使用端的錯誤誰優先**:包在 Field 裡、使用端自己的 `<FieldError>` 有字時,只畫使用端那行(一個欄位只有一行錯誤);沒字(`<FieldError>{errors.link}</FieldError>` 而 `errors.link` 是空的)才畫 LinkInput 這行。紅框照舊(任一方有錯就紅)
 - **讀屏**:輸入框 `aria-invalid`,`aria-describedby` 加上這一行的 id(聚焦就念得到;WCAG 3.3.1),`aria-errormessage` 照 Field 家族指到同一行;這行出現時 `role="alert"` 播報
 - **驗證結果回呼 `onInvalidChange(invalid, draft)`**:上面「何時出現」那一態有變時呼叫 —— 變成不合法 → `true`;打字、按 ×、Esc、結算成合法或空白 → `false`。`draft` 是當下框裡的字。用途:表單層要知道這格現在不合法(擋送出)、或要自己寫一段更完整的說明放進 `<FieldError>`(這時 Field 只畫使用端那行)
-- **範例**:展示頁「錯誤說明」(預設字、`errorText` 換字;離開欄位後出現)、「儲存時查出的錯」(網址格式沒問題、按下儲存才查出的錯:包在 `<Field invalid>` 裡、字放 `<FieldError>`;按鉛筆後打字或按 × 時用 `onInput` 清掉)(2026-11-23 從「可清除」第二則移出:`../../../ds-canonical/rules/story-rules.md`「範例最高準則」每則只教一件事)
+- **範例**:展示頁「錯誤說明」(預設字;離開欄位後出現)、「儲存時查出的錯」(網址格式沒問題、按下儲存才查出的錯:包在 `<Field invalid>` 裡、字放 `<FieldError>`;按鉛筆後打字或按 × 時用 `onInput` 清掉)(2026-11-23 從「可清除」第二則移出:`../../../ds-canonical/rules/story-rules.md`「範例最高準則」每則只教一件事)
 
 ### 可清除(clearable)
 
@@ -185,7 +185,7 @@ URL 格式要求：`http://` 或 `https://` 開頭的網址;**沒寫協定、但
 
 LinkInput 是 **Field Controls family 成員**——互動狀態(focus / invalid / disabled / readonly)完全繼承 `../Field/field-controls.spec.md` 「Mode — 表單三態」。LinkInput 特有的狀態(edit 輸入 vs view 連結)已在 `Overview` 中說明。重寫 StateBehavior = 與 field-controls SSOT 漂移。
 
-對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix` + `SizeMatrix` + `Accessibility`。互動 state 見 Input 的 `StateBehavior` + field-controls.spec.md。
+對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix` + `Accessibility`,尺寸見 Field 的 `SizeMatrix`。互動 state 見 Input 的 `StateBehavior` + field-controls.spec.md。
 
 ---
 

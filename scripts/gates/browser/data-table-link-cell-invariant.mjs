@@ -838,7 +838,7 @@ async function ringCheck(group, label, { control = false } = {}) {
       await ringCheck('L8', `LinkInput「四模式」第 ${t.i + 1} 個連結(${t.host})`)
     }
   }
-  // (d) 可拖的欄頭(展示「欄位拖曳重排」):每一欄都 Tab 過去
+  // (d) 可拖的欄頭(展示「調整欄位（排序、順序與寬度）」):每一欄都 Tab 過去
   if (await open(DT('column-reorder'), '[role="columnheader"]')) {
     await page.mouse.move(2, 2)
     await page.evaluate(() => document.body.focus())

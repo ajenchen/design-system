@@ -22,7 +22,7 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li>姓名、搜尋詞和訂單編號都能在一行內填完。即使編號全是數字，也要保留開頭的零。</li>
           <li>表單欄位保持等寬。只有像<StoryLink kind="Design System/Components/Input/展示" name="檔名隨內容調整寬度">重新命名檔案</StoryLink>這類行內編輯才讓欄寬跟著文字改變。</li>
-          <li><StoryLink kind="Design System/Components/Input/展示" name="尾端操作">清除搜尋</StoryLink>只在有內容時出現，空白時把空間留給輸入區。</li>
+          <li><StoryLink kind="Design System/Components/Input/設計規格" name="元件總覽">清除搜尋</StoryLink>只在有內容時出現，空白時把空間留給輸入區。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
@@ -34,7 +34,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <TutorialList>
           <li>網址只貼一次、之後不用點開時用 Input。要儲存、之後會點開時用 LinkInput。</li>
-          <li><StoryLink kind="Design System/Components/Input/展示" name="四模式">只顯示結果用檢視模式</StoryLink>。仍需選取和複製時用唯讀，暫時停用則說明原因。</li>
+          <li><StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">只顯示結果用檢視模式</StoryLink>。仍需選取和複製時用唯讀，暫時停用則說明原因。</li>
         </TutorialList>
       </UsageSection>
     </TutorialPage>
@@ -52,7 +52,7 @@ export const StartIconRule: Story = {
         <Input startIcon={AlertCircle} type="email" defaultValue="alice@" error aria-label="電子郵件（誤用警告圖示）" />
       </TutorialRule>
       <TutorialList>
-        <li><StoryLink kind="Design System/Components/Input/展示" name="錯誤狀態">信箱少了網域</StoryLink>時，附上完整地址範例。若格式正確卻不能送出，寫出原因與下一步，例如「這個代號已有人使用，請換一個」。</li>
+        <li><StoryLink kind="Design System/Components/Input/展示" name="電子郵件格式錯誤">信箱少了網域</StoryLink>時，附上完整地址範例。若格式正確卻不能送出，寫出原因與下一步，例如「這個代號已有人使用，請換一個」。</li>
       </TutorialList>
     </TutorialPage>
   ),

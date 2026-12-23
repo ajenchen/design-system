@@ -84,7 +84,7 @@ export const Default: Story = {
   name: '調整欄寬或面板高度',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="調整欄寬" description="把手貼在欄位右緣，左右拖曳。不開放調整時切到「停用」，看看分隔線有什麼不同。">
+      <ExampleSection title="調整欄寬" description="把手貼在欄位右緣，左右拖曳。不開放調整時切到「停用」：線看起來一樣，但滑過沒有反應，也拖不動。">
         <ColumnSizeDemo />
       </ExampleSection>
       <ExampleSection title="調整面板高度" description="把手貼在面板下緣，上下拖曳，或聚焦後按上下鍵。">

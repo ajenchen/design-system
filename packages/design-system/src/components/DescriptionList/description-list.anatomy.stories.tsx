@@ -2,13 +2,13 @@
 // @anatomy-rationale:
 //   ColorMatrix N/A — 純 typography 元件,色彩固定為 fg-secondary(label)+
 //     foreground(value),無 variant × state 色彩矩陣。色彩 token 已於
-//     Overview「Typography(閱讀模式)」段列出。
-//   SizeMatrix N/A — 不提供 size prop;大小固定 text-body(14px reading mode),
-//     由 layout(cols / orientation / divided)而非 size 決定差異。ColsMatrix 已
-//     涵蓋 layout 變化。
+//     Overview「文字樣式」段列出(description-list.spec.md)。
+//   SizeMatrix N/A — 不提供 size prop;大小固定 text-body(14px),差異來自
+//     cols / orientation / divided,在 Inspector 切換。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { DescriptionList, DescriptionItem } from './description-list'
 import { ExampleStack, ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
@@ -27,13 +27,27 @@ export const Overview: Story = {
     <ExampleStack>
       <ExampleSection
         title="標籤與值"
-        description={<>一份清單使用 <code>dl</code>，每個 DescriptionItem 產生一組標籤與值。直式預設一欄，只有直式使用 <code>cols</code>。橫式每組占一列，可用 <code>divided</code> 加分隔線。</>}
+        description={<>每個 <code>DescriptionItem</code> 是一組標籤和值。直式把值放在標籤下方，橫式把值放在標籤右邊。</>}
       >
+        <ExampleGroup>
+          <ExampleCaption>直式，分成兩欄</ExampleCaption>
+          <DescriptionList cols={2} className="max-w-md">
+            <DescriptionItem label="訂單編號">SO-2026-0418</DescriptionItem>
+            <DescriptionItem label="預計送達">2026-04-20</DescriptionItem>
+          </DescriptionList>
+        </ExampleGroup>
+        <ExampleGroup>
+          <ExampleCaption>橫式</ExampleCaption>
+          <DescriptionList orientation="horizontal" className="max-w-md">
+            <DescriptionItem label="訂單編號">SO-2026-0418</DescriptionItem>
+            <DescriptionItem label="預計送達">2026-04-20</DescriptionItem>
+          </DescriptionList>
+        </ExampleGroup>
       </ExampleSection>
 
       <ExampleSection title="文字樣式" description="標籤與值都用 14px 字級、1.5 倍行高，以顏色區分層級。">
-        <DocTable>
-            <thead><tr><Th>Part</Th><Th>HTML</Th><Th>Typography</Th></tr></thead>
+        <DocTable aria-label="文字樣式">
+            <thead><tr><Th>部位</Th><Th>HTML 標籤</Th><Th>文字樣式</Th></tr></thead>
             <tbody>
               <tr><Td mono>label</Td><Td mono>&lt;dt&gt;</Td><Td mono>text-body(14px)+ text-fg-secondary(neutral-8)</Td></tr>
               <tr><Td mono>value</Td><Td mono>&lt;dd&gt;</Td><Td mono>text-body(14px)+ text-foreground(neutral-9)</Td></tr>
@@ -42,8 +56,8 @@ export const Overview: Story = {
       </ExampleSection>
 
       <ExampleSection title="間距" description="同一組標籤和值的距離比兩組之間更近。切換密度時，列距會跟著改變。">
-        <DocTable>
-            <thead><tr><Th>Orientation</Th><Th>位置</Th><Th>Value</Th><Th>Rationale</Th></tr></thead>
+        <DocTable aria-label="間距">
+            <thead><tr><Th>排列方式</Th><Th>位置</Th><Th>數值</Th><Th>說明</Th></tr></thead>
             <tbody>
               <tr><Td>直式</Td><Td>標籤到值</Td><Td mono>--item-gap-label-desc-reading</Td><Td>一般文字間距 2px</Td></tr>
               <tr><Td>直式</Td><Td>欄距</Td><Td mono>gap-x-4</Td><Td>相鄰兩欄相隔 16px</Td></tr>
@@ -53,56 +67,52 @@ export const Overview: Story = {
             </tbody>
           </DocTable>
       </ExampleSection>
+
+      <ExampleSection title="屬性與預設值">
+        <DocTable aria-label="屬性與預設值">
+          <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
+          <tbody>
+            {[
+              ['orientation', "'vertical' | 'horizontal'", "'vertical'", '直式或橫式'],
+              ['cols', '1 | 2 | 3', '1', '直式分成幾欄。橫式每組固定占一列'],
+              ['divided', 'boolean', 'false', '橫式的列間分隔線。直式沒有作用'],
+              ['label（DescriptionItem）', 'string', '必填', '標籤'],
+              ['children（DescriptionItem）', 'ReactNode', '無', '值。沒有值時顯示 -'],
+            ].map(([prop, type, initial, note]) => (
+              <tr key={prop}><Td mono>{prop}</Td><Td mono>{type}</Td><Td mono>{initial}</Td><Td>{note}</Td></tr>
+            ))}
+          </tbody>
+        </DocTable>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
 
 export const Inspector: Story = {
   name: '元件檢閱器',
-  parameters: {
-    docs: { description: { story: '直式可以切換欄數。改為橫式後，試著開關列間分隔線。' } },
-  },
   args: {
-    cols: 2,
     orientation: 'vertical',
+    cols: 1,
     divided: false,
   },
   argTypes: {
-    cols: { control: 'radio', options: [1, 2, 3] },
-    orientation: { control: 'radio', options: ['vertical', 'horizontal'] },
-    divided: { control: 'boolean', description: '橫式清單的列間分隔線' },
+    orientation: { control: 'radio', options: ['vertical', 'horizontal'], description: '直式或橫式' },
+    cols: { control: 'radio', options: [1, 2, 3], if: { arg: 'orientation', eq: 'vertical' }, description: '直式的欄數' },
+    divided: { control: 'boolean', if: { arg: 'orientation', eq: 'horizontal' }, description: '橫式的列間分隔線' },
   },
   render: (args) => (
-    <div className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-lg">
-      <DescriptionList {...args}>
-        <DescriptionItem label="Email">ada.chen@example.com</DescriptionItem>
-        <DescriptionItem label="團隊">Engineering</DescriptionItem>
-        <DescriptionItem label="職稱">Design Engineer</DescriptionItem>
-        <DescriptionItem label="時區">UTC+8(台北)</DescriptionItem>
-        <DescriptionItem label="建立時間">2026-04-18</DescriptionItem>
-        <DescriptionItem label="最後登入">2026-04-21 09:12</DescriptionItem>
-      </DescriptionList>
-    </div>
-  ),
-}
-
-export const ColsMatrix: Story = {
-  name: '欄數（1 / 2 / 3）',
-  render: () => (
-    <ExampleStack>
-      {([1, 2, 3] as const).map(cols => (
-        <ExampleSection key={cols} title={cols === 1 ? '一欄（預設）' : `${cols} 欄`}>
-          <DescriptionList cols={cols} className="max-w-2xl">
-            <DescriptionItem label="訂單編號">#20260418-001</DescriptionItem>
-            <DescriptionItem label="狀態">已出貨</DescriptionItem>
-            <DescriptionItem label="建立時間">2026-04-18 10:35</DescriptionItem>
-            <DescriptionItem label="配送方式">宅配</DescriptionItem>
-            <DescriptionItem label="付款方式">信用卡</DescriptionItem>
-            <DescriptionItem label="預計送達">2026-04-20</DescriptionItem>
-          </DescriptionList>
-        </ExampleSection>
-      ))}
-    </ExampleStack>
+    <ExampleSection description="預設直式一欄。容器夠寬時改成二或三欄，閱讀順序由左到右、再往下。改成橫式後，每組占一列，可以打開列間分隔線。">
+      <div className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-lg">
+        <DescriptionList {...args}>
+          <DescriptionItem label="Email">ada.chen@example.com</DescriptionItem>
+          <DescriptionItem label="團隊">Engineering</DescriptionItem>
+          <DescriptionItem label="職稱">Design Engineer</DescriptionItem>
+          <DescriptionItem label="時區">UTC+8（台北）</DescriptionItem>
+          <DescriptionItem label="建立時間">2026-04-18</DescriptionItem>
+          <DescriptionItem label="最後登入">2026-04-21 09:12</DescriptionItem>
+        </DescriptionList>
+      </div>
+    </ExampleSection>
   ),
 }
 
@@ -110,7 +120,7 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="空值與數字零" description={<>未定義的值、null、false、空字串與純空白都顯示半形連字號 <code>-</code>。數字 0 會保留。</>}>
+      <ExampleSection title="空值與數字零" description={<>未定義的值、null、false、空字串與純空白都顯示半形連字號 <code>-</code>，數字 0 會保留。<code>-</code> 代表確定沒有值，資料還在載入時改用 Skeleton。</>}>
         <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
           <DescriptionList cols={2}>
             <DescriptionItem label="姓名">Ada Chen</DescriptionItem>
@@ -125,7 +135,7 @@ export const StateBehavior: Story = {
 
       <ExampleSection
         title="長文字換行"
-        description={<>同列標籤靠上對齊，長文字會撐高整列。直式中沒有空格的長信箱可加 <code>min-w-0 break-all</code>，避免超出欄寬。</>}
+        description={<>同列標籤靠上對齊，長文字會撐高整列。橫式的長信箱會自動斷行，直式要自己加 <code>min-w-0 break-all</code>，避免超出欄寬。</>}
       >
         <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
           <DescriptionList cols={2}>
@@ -148,7 +158,7 @@ export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
     <ExampleSection title="無障礙設計" paragraph>
-      <DocText>每個標籤 <code>dt</code> 都對應一個值 <code>dd</code>。螢幕閱讀器依原始碼順序逐組讀取。清單本身不會取得鍵盤焦點，需編輯時改用有標籤的表單欄位。</DocText>
+      <DocText>每個標籤 <code>dt</code> 都對應一個值 <code>dd</code>。螢幕閱讀器依原始碼順序逐組讀取，分成多欄時也一樣，相關的屬性要寫在一起。清單本身不會取得鍵盤焦點。</DocText>
     </ExampleSection>
   ),
 }

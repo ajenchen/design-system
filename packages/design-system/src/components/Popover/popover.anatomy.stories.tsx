@@ -23,13 +23,19 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="觸發點與面板" description="按鈕決定面板的位置。標題列提供名稱與關閉按鈕，中間放選項，底部放「清除」與「套用」。">
+      <ExampleSection
+        title="觸發點與面板"
+        description={<>按鈕決定面板的位置。標題列提供名稱與關閉按鈕，中間放選項，底部放「清除」與「套用」。要看面板開著的樣子，到<StoryLink kind="Design System/Components/Popover/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>。</>}
+      >
         <div className="flex items-center gap-4">
           <StatusFilterPopover />
         </div>
       </ExampleSection>
 
-      <ExampleSection title="Props 速查" description={<>Popover / PopoverTrigger / PopoverContent 沿用 Radix Popover 的同名 prop（定位 / 開關 / modal 等 props 與 Radix 一致），並接上設計系統 token。唯一例外:PopoverContent 覆寫兩處 a11y 行為(<code>onOpenAutoFocus</code> 讓開啟焦點落 body 首個互動元素、自動接線 <code>aria-labelledby</code>),故行為非全等 Radix，詳「A11y 預設」段。Props 依宣告元件分開寫——定位類(align / side / sideOffset / collisionPadding)寫在 {'<PopoverContent>'} 上,開關 / modal 類(open / onOpenChange / defaultOpen / modal)寫在最外層 {'<Popover>'}(Root)上,× 的讀屏名稱(closeAriaLabel)寫在 {'<PopoverHeader>'} 上;寫錯元件不會生效(見「所屬元件」欄)。完整 API 見 <a href="https://www.radix-ui.com/primitives/docs/components/popover" target="_blank" rel="noreferrer">Radix Popover 官方文件</a>。</>}>
+      <ExampleSection
+        title="Props 速查"
+        description={<>定位、開關和 <code>modal</code> 沿用 Radix Popover 的參數。差別有兩個：開啟時焦點先落在面板內容，面板名稱自動取自標題。參數要寫在「所屬元件」那一欄列出的元件上，寫錯地方不會生效。完整清單見 <a href="https://www.radix-ui.com/primitives/docs/components/popover" target="_blank" rel="noreferrer">Radix Popover 官方文件</a>。</>}
+      >
         {/* @anatomy-exempt-next: Props 速查表為純文件對照(prop/type/default),非元件資料展示;DataTable 過重 */}
         <DocTable>
           <thead><tr><Th>Prop</Th><Th>所屬元件</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
@@ -40,7 +46,7 @@ export const Overview: Story = {
             <tr><Td mono>collisionPadding</Td><Td mono>PopoverContent</Td><Td mono>number</Td><Td mono>8</Td><Td>與視窗邊緣的最小間距（px）</Td></tr>
             <tr><Td mono>width</Td><Td mono>PopoverContent</Td><Td mono>{"number | 'hug'"}</Td><Td mono>18rem</Td><Td>面板寬度。數字是固定像素，hug 跟著內容</Td></tr>
             <tr><Td mono>minWidth</Td><Td mono>PopoverContent</Td><Td mono>number</Td><Td mono>—</Td><Td>最小寬度（px）。width 是 hug 時，內容再窄也不會小於它</Td></tr>
-            <tr><Td mono>maxHeight</Td><Td mono>PopoverContent</Td><Td mono>number | string</Td><Td>觸發點那一側的可用高度</Td><Td>只能設得比預設更矮，超出的內容在面板裡捲動</Td></tr>
+            <tr><Td mono>maxHeight</Td><Td mono>PopoverContent</Td><Td mono>number | string</Td><Td>觸發點那一側的可用高度</Td><Td>只能設得比預設更矮。內容太長時只捲動中間，標題列和底部按鈕留在原位</Td></tr>
             <tr><Td mono>coverAnchor</Td><Td mono>PopoverContent</Td><Td mono>boolean</Td><Td mono>false</Td><Td>面板蓋在 PopoverAnchor 指定的位置上，例如月曆的一格</Td></tr>
             <tr><Td mono>open / onOpenChange</Td><Td mono>Popover(Root)</Td><Td mono>{'boolean / (o) => void'}</Td><Td mono>—</Td><Td>受控的開關狀態與變更回呼</Td></tr>
             <tr><Td mono>defaultOpen</Td><Td mono>Popover(Root)</Td><Td mono>boolean</Td><Td mono>false</Td><Td>非受控時的初始開啟狀態</Td></tr>
@@ -66,14 +72,6 @@ interface InspectorArgs {
 
 export const Inspector: Story = {
   name: '元件檢閱器',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '用 Controls 調整方向、對齊與間距。觸發鈕靠左時選 start，置中選 center，靠右選 end。',
-      },
-    },
-  },
   args: {
     side: 'bottom',
     align: 'center',
@@ -108,9 +106,11 @@ export const Inspector: Story = {
   render: (args) => {
     const { side, align, sideOffset, width, showHeader, showFooter } = args as InspectorArgs
     return (
-      <div className="flex items-center justify-center py-20">
-        <StatusFilterPopover defaultOpen side={side} align={align} sideOffset={sideOffset} width={width} showHeader={showHeader} showFooter={showFooter} />
-      </div>
+      <ExampleSection title="元件檢閱器" description="用 Controls 調整方向、對齊與間距。觸發鈕靠左時選 start，置中選 center，靠右選 end。">
+        <div className="flex items-center justify-center py-20">
+          <StatusFilterPopover defaultOpen side={side} align={align} sideOffset={sideOffset} width={width} showHeader={showHeader} showFooter={showFooter} />
+        </div>
+      </ExampleSection>
     )
   },
 }

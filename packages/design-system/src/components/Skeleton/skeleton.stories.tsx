@@ -1,4 +1,4 @@
-// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#AlignmentRule
+// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#ColumnTypes
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Skeleton } from './skeleton'
 import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'

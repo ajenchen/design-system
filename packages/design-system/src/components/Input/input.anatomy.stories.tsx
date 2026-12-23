@@ -1,3 +1,6 @@
+// @anatomy-rationale:
+//   ColorMatrix N/A — 底色、文字、邊框和圖示是輸入欄位共用的外框色(field-controls.spec.md「Mode」)，對照見 Field 設計規格「色彩對照表」。
+//   SizeMatrix N/A — 高度、內距、字級和圖示是輸入欄位共用的尺寸(field-controls.spec.md「Size」)，對照見 Field 設計規格「尺寸對照表」。
 import type { Meta } from '@storybook/react-vite'
 import { useState, useEffect } from 'react'
 import * as React from 'react'
@@ -5,9 +8,9 @@ import { Search, Mail, X } from 'lucide-react'
 import { Input } from './input'
 import { Field, FieldError } from '@/design-system/components/Field/field'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { WideFigure } from '@/design-system/stories-helpers/examples/document'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -21,19 +24,16 @@ export default meta
    ═══════════════════════════════════════════════════════════════════════════ */
 
 type ModeKey = 'edit' | 'view' | 'readonly' | 'disabled'
-type StateKey = 'default' | 'hover' | 'focus' | 'error' | 'disabled'
+type StateKey = 'default' | 'error' | 'disabled'
 type SizeKey = 'sm' | 'md' | 'lg'
 type ColorSpec = { bg: string; text: string; border: string; placeholder: string }
 
 const MODES: ModeKey[] = ['edit', 'view', 'readonly', 'disabled']
-const EDIT_STATES = ['default', 'hover', 'focus', 'error'] as const
 const SIZES: SizeKey[] = ['sm', 'md', 'lg']
 
 const COLOR_MAP: Record<ModeKey, Partial<Record<StateKey, ColorSpec>>> = {
   edit: {
     default:  { bg: '--surface',      text: '--foreground',  border: '--border',        placeholder: '--fg-muted' },
-    hover:    { bg: '--surface',      text: '--foreground',  border: '--border-hover',  placeholder: '--fg-muted' },
-    focus:    { bg: '--surface',      text: '--foreground',  border: '--primary',       placeholder: '--fg-muted' },
     error:    { bg: '--surface',      text: '--foreground',  border: '--error',         placeholder: '--fg-muted' },
     disabled: { bg: '--bg-disabled',  text: '--fg-disabled', border: 'transparent',     placeholder: '--fg-disabled' },
   },
@@ -53,9 +53,6 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
   md: { heightToken: 'h-field-md', height: '32px', pxToken: 'px-[var(--field-px)]', px: 12, gapToken: 'gap-2', gap: 8, fontToken: 'text-body',    font: '14px', icon: 16, actionHover: 18 },
   lg: { heightToken: 'h-field-lg', height: '36px', pxToken: 'px-[var(--field-px)]', px: 12, gapToken: 'gap-2', gap: 8, fontToken: 'text-body-lg', font: '16px', icon: 20, actionHover: 22 },
 }
-
-/** 色彩對照表每格要註記的顏色(鍵, 標籤)。 */
-const TOKEN_ROWS = [['bg', '背景'], ['text', '文字'], ['border', '邊框'], ['placeholder', '提示']] as const
 
 const TokenValue = ({ value }: { value: string }) => (
   <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
@@ -90,7 +87,7 @@ export const Overview = {
           ))}
         </SpecLabel>
       </ExampleSection>
-      <ExampleSection title="純文字結果" description="只列出商品名稱時用 view，省去輸入框、圖示和操作。">
+      <ExampleSection title="純文字結果" description="只列出商品名稱時用 view，省去輸入框、圖示和操作。字太長時以省略號截斷，滑過可看全文。">
         <Input mode="view" value="無線耳機" aria-label="商品名稱" />
       </ExampleSection>
 
@@ -330,184 +327,17 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="切換模式、尺寸和圖示，對照文字區寬度與欄位色彩。">
+    <ExampleSection
+      title="元件檢閱器"
+      description={<>切換模式、尺寸和圖示，對照文字區寬度與欄位色彩。高度、外框色與四種模式是輸入欄位共用的，對照見 Field 的<StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>、<StoryLink kind="Design System/Components/Field/設計規格" name="色彩對照表">色彩對照表</StoryLink>和<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">四種模式怎麼選</StoryLink>。</>}
+    >
       <InspectorInner />
     </ExampleSection>
   ),
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   3. 色彩對照表 — Mode × State Token Matrix
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-export const ColorMatrix = {
-  name: '色彩對照表',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="編輯與驗證" description="在 hover 列滑過欄位，在 focus 列聚焦，對照右側的邊框色。">
-        <DocTable aria-label="編輯與驗證對照表">
-            <thead><tr><Th>狀態</Th><Th>預覽</Th><Th>色彩 Token</Th></tr></thead>
-            <tbody>
-              {EDIT_STATES.map((st) => {
-                const colors = COLOR_MAP.edit[st]!
-                return (
-                  <tr key={st}>
-                    <Td className="w-24" mono>{st}</Td>
-                    <Td className="min-w-[240px]">
-                      <Input
-                        mode="edit"
-                        error={st === 'error'}
-                        defaultValue="無線降噪耳機"
-                        size="md"
-                        aria-label={`商品名稱（${st} 狀態）`}
-                      />
-                    </Td>
-                    <Td>
-                      <TokenAnnotation colors={colors} rows={TOKEN_ROWS} />
-                    </Td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-
-      {/* readonly & disabled */}
-      <ExampleSection title="唯讀與停用" description="下表顯示靜止狀態。唯讀欄位用鍵盤聚焦時，邊框轉為主色。停用欄位無法聚焦。">
-        <DocTable aria-label="唯讀與停用對照表">
-            <thead><tr><Th>模式</Th><Th>預覽</Th><Th>色彩 Token</Th></tr></thead>
-            <tbody>
-              {(['readonly', 'disabled'] as const).map((m) => (
-                <tr key={m}>
-                  <Td className="w-24" mono>{m}</Td>
-                  <Td className="min-w-[240px]">
-                    <Input
-                      mode={m}
-                      defaultValue="無線降噪耳機"
-                      size="md"
-                      aria-label={`商品名稱（${m} 模式）`}
-                    />
-                  </Td>
-                  <Td>
-                    <TokenAnnotation colors={COLOR_MAP[m].default!} rows={TOKEN_ROWS} />
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-
-      {/* Icon color rules */}
-      <ExampleSection title="圖示色彩">
-        <DocTable aria-label="圖示色彩對照表">
-            <thead><tr><Th>元素</Th><Th>角色</Th><Th>default</Th><Th>hover</Th><Th>disabled</Th></tr></thead>
-            <tbody>
-              <tr>
-                <Td mono>startIcon</Td>
-                <Td>指示用途（如 Search）</Td>
-                <Td><TokenCell token="--fg-muted" /></Td>
-                <Td><span className="text-fg-muted">不變</span></Td>
-                <Td><TokenCell token="--fg-disabled" /></Td>
-              </tr>
-              <tr>
-                <Td mono>endAction</Td>
-                <Td>操作（如清除）</Td>
-                <Td><TokenCell token="--fg-muted" /></Td>
-                <Td><TokenCell token="--fg-secondary" /></Td>
-                <Td><span className="text-fg-muted">隱藏</span></Td>
-              </tr>
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   4. 尺寸對照表 — Size Token Comparison
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-export const SizeMatrix = {
-  name: '尺寸對照表',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="高度與圖示" description="欄位和同尺寸的按鈕等高。lg 的圖示由 16px 放大到 20px。">
-        <DocTable aria-label="尺寸比較">
-            <thead><tr>
-              <Th>屬性</Th>
-              {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
-            </tr></thead>
-            <tbody>
-              {([
-                { label: '高度', key: 'heightToken' as const, subKey: 'height' as const },
-                { label: '左右內距', key: 'pxToken' as const, subFn: (s: SizeSpec) => `${s.px}px` },
-                { label: '元素間距', key: 'gapToken' as const, subFn: (s: SizeSpec) => `${s.gap}px` },
-                { label: '字體', key: 'fontToken' as const, subFn: (s: SizeSpec) => s.font },
-                { label: 'Icon 尺寸', subFn: (s: SizeSpec) => `${s.icon}px` },
-                { label: 'Action hover', subFn: (s: SizeSpec) => `${s.actionHover}px (icon+2)` },
-              ] as const).map((row) => (
-                <tr key={row.label}>
-                  <Td>{row.label}</Td>
-                  {SIZES.map((sz) => {
-                    const spec = SIZE_SPECS[sz]
-                    const token = 'key' in row && row.key ? spec[row.key] as string : undefined
-                    const sub = 'subKey' in row && row.subKey ? spec[row.subKey] as string : 'subFn' in row ? row.subFn?.(spec) : undefined
-                    return (
-                      <Td key={sz} mono>
-                        {token && <div className="text-fg-secondary">{token}</div>}
-                        {sub && <SpecLabel as="div">{sub}</SpecLabel>}
-                      </Td>
-                    )
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-
-      {/* Visual preview — all sizes × all modes */}
-      <ExampleSection title="各尺寸的四種模式">
-        <DocTable aria-label="各尺寸的四種模式對照表" align="middle">
-            <thead><tr>
-              <Th>尺寸</Th>
-              {MODES.map((m) => <Th key={m}>{m}</Th>)}
-              <Th>edit + startIcon + endAction</Th>
-            </tr></thead>
-            <tbody>
-              {SIZES.map((sz) => (
-                <tr key={sz}>
-                  <Td mono>{sz}</Td>
-                  {MODES.map((m) => (
-                    <Td key={m}>
-                      <Input
-                        mode={m}
-                        size={sz}
-                        defaultValue="Headphones"
-                        aria-label={`商品名稱（${sz} 尺寸、${m} 模式）`}
-                        width={192}
-                      />
-                    </Td>
-                  ))}
-                  <Td>
-                    <ClearableInput
-                      size={sz}
-                      startIcon={Search}
-                      defaultValue="Headphones"
-                      aria-label={`商品搜尋（${sz} 尺寸）`}
-                      width={192}
-                    />
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   5. 狀態行為 — Focus / Error / Disabled
+   3. 狀態行為 — Focus / Error / Disabled
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const StateBehavior = {

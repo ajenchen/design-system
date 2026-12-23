@@ -334,7 +334,7 @@ export const Inspector = {
   render: () => (
     <ExampleSection
       title="元件檢閱器"
-      description={<>切換付款方式，檢閱「信用卡」選項的圓框與圓點。State 選 hover 時，將滑鼠移到選項上核對顏色。四種模式是欄位共用的，對照見<StoryLink kind="Design System/Components/Field/展示" name="唯讀與純顯示用同一個值">Field 展示</StoryLink>。沒有放進 Field 的唯讀群組會保留所有選項和原色。</>}
+      description={<>切換付款方式，檢閱「信用卡」選項的圓框與圓點。State 選 hover 時，將滑鼠移到選項上核對顏色。四種模式是欄位共用的，對照見<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。沒有放進 Field 的唯讀群組會保留所有選項和原色。</>}
     >
       <InspectorInner />
     </ExampleSection>

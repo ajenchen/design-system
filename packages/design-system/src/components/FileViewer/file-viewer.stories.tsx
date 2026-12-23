@@ -11,7 +11,7 @@ import { SimulatedBrowser } from '@/design-system/stories-helpers/scene/simulate
 import { Paperclip, Camera, PenTool } from 'lucide-react'
 
 /**
- * FileViewer 展示——真實業務場景(工單附件 / 文件配圖 / 設計稿審閱 / 郵件附件 / 活動相集)。
+ * FileViewer 展示——真實業務場景(工單附件 / 文件配圖 / 設計稿審閱 / 不支援的檔案)。
  * 設計規則詳見 `file-viewer.spec.md`。
  *
  * 展示情境都用 picsum.photos 真實圖片 + 真實業務文案,避免 placeholder 與
@@ -86,15 +86,15 @@ export const JiraAttachments: Story = {
 // ── Story 2:文件頁面內多張配圖預覽 ──────────────────────────────────────
 
 const notionInlinePics: FileInfo[] = [
-  { id: 'notion-1', url: img('demo-1100', 1600, 900), name: '秋日林道.jpg', mimeType: 'image/jpeg', size: 892_000 },
-  { id: 'notion-2', url: img('demo-1764', 1600, 900), name: '雪地極光.jpg', mimeType: 'image/jpeg', size: 532_000 },
-  { id: 'notion-3', url: img('demo-114', 1600, 900), name: '里斯本電車.jpg', mimeType: 'image/jpeg', size: 744_000 },
+  { id: 'notion-1', url: img('demo-1100', 1600, 900), name: '秋日林道.jpg', mimeType: 'image/jpeg', size: 892_000, description: '第一章開頭，放在標題下方。' },
+  { id: 'notion-2', url: img('demo-1764', 1600, 900), name: '雪地極光.jpg', mimeType: 'image/jpeg', size: 532_000, description: '第二章的跨頁圖，左側留給內文。' },
+  { id: 'notion-3', url: img('demo-114', 1600, 900), name: '里斯本電車.jpg', mimeType: 'image/jpeg', size: 744_000, description: '第三章附圖，圖說寫拍攝地點。' },
 ]
 
 export const NotionGallery: Story = {
   name: '從清單開啟指定配圖',
   parameters: {
-    docs: { description: { story: '從清單點選第二張配圖，檢視器就從第二張開始。也能點縮圖直接跳到另一張。' } },
+    docs: { description: { story: '從清單點選第二張配圖，檢視器就從第二張開始。點縮圖可以直接跳到另一張。按 I 可以選取、複製說明，但不能修改。' } },
   },
   render: () => {
     const [open, setOpen] = React.useState(false)
@@ -181,8 +181,10 @@ const gmailAttachments: FileInfo[] = [
   { id: 'gmail-2', url: img('demo-1959'), name: '筆電左前方.jpg', mimeType: 'image/jpeg', size: 312_000, description: '備選角度，供封面排版時參考。' },
 ]
 
+// 量測依據:scripts/data/visual-assertions.json 的截圖;讀者看的在「從清單開啟指定配圖」和設計原則「使用指引」。
 export const GmailAttachmentPreview: Story = {
   name: '逐張查看唯讀附件',
+  tags: ['test-only'],
   parameters: {
     docs: { description: { story: '寄件人提供唯讀附件，不顯示縮圖時仍可用方向鍵換檔。按 I 後可以選取、複製說明，無法修改。' } },
   },
@@ -216,8 +218,10 @@ const eventPhotos: FileInfo[] = Array.from({ length: 6 }, (_, i) => ({
   size: 1_200_000 + i * 80_000,
 }))
 
+// 量測依據:scripts/gates/browser 的 overflow-reveal-selected、board-scroll-edge、focus-indicator 量縮圖列;讀者看的在「核對工單附件與回報人」。
 export const EventPhotosCollection: Story = {
   name: '活動相集 — 縮圖膠卷展開',
+  tags: ['test-only'],
   parameters: {
     docs: { description: { story: '用縮圖挑一張攝影展入選作品，按 I 補上說明。離開欄位後，這次修改會保留到頁面重新整理。' } },
   },

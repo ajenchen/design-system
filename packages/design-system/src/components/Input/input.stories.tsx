@@ -22,9 +22,41 @@ const meta: Meta<typeof Input> = {
 export default meta
 type Story = StoryObj<typeof Input>
 
+/* ── 電子郵件格式錯誤 ── */
+// 離開欄位才檢查、開始修改就先清掉(form-validation.spec.md「驗證時機」);一進頁停在剛離開欄位的樣子。
+// 錯誤訊息用 Field + FieldError(2026-07-04 稽核 Dim 24:不手刻 <p>,重複 FieldError 內部樣式 = drift 來源)。
+function EmailWithError() {
+  const [email, setEmail] = React.useState('alice@')
+  const [checked, setChecked] = React.useState(true)
+  const invalid = checked && email !== '' && !/^\S+@\S+\.\S+$/.test(email)
+  return (
+    <Field invalid={invalid} className="max-w-sm">
+      <FieldLabel>電子郵件</FieldLabel>
+      <Input
+        type="email"
+        value={email}
+        onChange={(e) => { setEmail(e.target.value); setChecked(false) }}
+        onBlur={() => setChecked(true)}
+      />
+      <FieldError>
+        {invalid ? (email.endsWith('@') ? '請補上 @ 後的網域，例如 alice@example.com' : '請輸入完整的電子郵件，例如 alice@example.com') : undefined}
+      </FieldError>
+    </Field>
+  )
+}
+
+export const ErrorState: Story = {
+  name: '電子郵件格式錯誤',
+  parameters: { docs: { description: { story: '電子郵件少了網域。開始修改後錯誤會先消失，離開欄位再檢查一次。' } } },
+  render: () => <EmailWithError />,
+}
+
 /* ── 四模式 ── */
+// 量測依據:scripts/gates/browser/field-view-typography-invariant.mjs、readonly-focus-pointer-invariant.mjs 與視覺標準圖;
+// 讀者看 Field 展示「四種模式怎麼選」。
 export const Modes: Story = {
   name: '四模式',
+  tags: ['test-only'],
   render: () => (
     <ExampleStack className="max-w-sm">
       <ExampleSection title="edit" description="可以修改商品名稱">
@@ -111,7 +143,7 @@ export const EndAction: Story = {
 
     return (
       <ExampleStack className="max-w-sm">
-        <ExampleSection title="確認密碼">
+        <ExampleSection title="確認密碼" description="按眼睛圖示顯示密碼，核對後再按一次隱藏。">
           <Input
             type={showPwd ? 'text' : 'password'}
             defaultValue="Summer-Sale-2026"
@@ -123,27 +155,12 @@ export const EndAction: Story = {
             }}
           />
         </ExampleSection>
-        <ExampleSection title="在週會紀錄中尋找">
+        <ExampleSection title="在週會紀錄中尋找" description="框裡顯示目前是第幾筆，按箭頭跳到上一筆或下一筆。找不到時顯示 0/0，兩個箭頭停用。">
           <FindInNotes />
         </ExampleSection>
       </ExampleStack>
     )
   },
-}
-
-/* ── Error ── */
-// 2026-07-04 audit Dim 24/M23(d):錯誤訊息改消費 Field + FieldError primitive(對齊 Textarea / TimePicker /
-// Rating showcase idiom),不手刻 <p text-error>(重複 FieldError 內部樣式 = drift 來源)。
-export const ErrorState: Story = {
-  name: '錯誤狀態',
-  parameters: { docs: { description: { story: '電子郵件少了網域。這裡固定顯示驗證結果，方便檢查錯誤訊息的位置。' } } },
-  render: () => (
-    <Field invalid className="max-w-sm">
-      <FieldLabel>電子郵件</FieldLabel>
-      <Input type="email" defaultValue="alice@" />
-      <FieldError>請補上 @ 後的網域，例如 alice@example.com</FieldError>
-    </Field>
-  ),
 }
 
 // @story-history: BorderStates retired 2026-05-17 per audit Dim 24/25 strict re-run —

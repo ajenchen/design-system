@@ -1,4 +1,4 @@
-// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#AlignmentRule
+// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#ColumnTypes
 import React from 'react'
 import { createDataTableColumnHelper, DataTable } from '@/design-system/components/DataTable/data-table'
 import '@/design-system/components/DataTable/column-types'
@@ -48,7 +48,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <TutorialList>
           <li>調整音量時能邊聽邊拖曳，用 Slider。</li>
-          <li><StoryLink kind="Design System/Components/NumberInput/展示" name="四模式">輸入時靠左</StoryLink>，游標起點固定。<StoryLink kind="Design System/Components/NumberInput/展示" name="DataTable 整合">比較一欄金額或數量</StoryLink>時靠右，方便逐列比對位數。</li>
+          <li><StoryLink kind="Design System/Components/NumberInput/展示" name="格式化選項">輸入時靠左</StoryLink>，游標起點固定。<StoryLink kind="Design System/Components/DataTable/設計規格" name="欄位類型">在表格裡比較金額或數量</StoryLink>時靠右，方便逐列比對位數。千分位、幣別和百分比在表格欄位的 <code>meta</code> 設定，不必自己寫儲存格。</li>
         </TutorialList>
       </UsageSection>
     </TutorialPage>
@@ -66,16 +66,9 @@ export const FormatOptionsRule: Story = {
         <NumberInput mode="readonly" value={0.15} suffix="%" aria-label="直接加上百分比符號的錯誤結果" />
         <NumberInput mode="readonly" value={0.15 * 100} suffix="%" aria-label="折扣率" />
       </TutorialRule>
-      <TutorialRule
-        title="帳單金額統一小數位數"
-        note={<>美元金額統一顯示到美分。試著<StoryLink kind="Design System/Components/NumberInput/展示" name="格式化選項">調整報價稅率</StoryLink>，比較顯示與計算用的小數位數。</>}
-      >
-        <DescriptionList cols={3}>
-          <DescriptionItem label="商品金額"><NumberInput mode="view" value={2490} prefix="US$" precision={2} /></DescriptionItem>
-          <DescriptionItem label="運費"><NumberInput mode="view" value={12.5} prefix="US$" precision={2} /></DescriptionItem>
-          <DescriptionItem label="含運總額"><NumberInput mode="view" value={2490 + 12.5} prefix="US$" precision={2} /></DescriptionItem>
-        </DescriptionList>
-      </TutorialRule>
+      <TutorialList>
+        <li>美元金額統一顯示到美分，方便逐項核對。固定小數位數只影響檢視、唯讀和停用時的顯示，輸入框和計算都用原本的數字。試著<StoryLink kind="Design System/Components/NumberInput/展示" name="格式化選項">調整報價稅率</StoryLink>，比較兩邊的差別。</li>
+      </TutorialList>
     </TutorialPage>
   ),
 }

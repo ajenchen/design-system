@@ -84,7 +84,7 @@ export const Inspector: InspectorStory = {
   render: (args) => (
     <ExampleSection
       title="元件檢閱器"
-      description={<>在 Controls 切換尺寸和模式。填了 <code>label</code> 就是一整列設定：開關靠右、對齊標題那一行，點整列都能切換。多列相疊時，列距用 <code>--layout-space-loose</code>。四種模式是欄位共用的，對照見<StoryLink kind="Design System/Components/Field/展示" name="唯讀與純顯示用同一個值">Field 展示</StoryLink>。</>}
+      description={<>在 Controls 切換尺寸和模式。填了 <code>label</code> 就是一整列設定：開關靠右、對齊標題那一行，點整列都能切換。多列相疊時，列距用 <code>--layout-space-loose</code>。四種模式是欄位共用的，對照見<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}
     >
       <div className="max-w-sm"><Switch {...args} /></div>
     </ExampleSection>

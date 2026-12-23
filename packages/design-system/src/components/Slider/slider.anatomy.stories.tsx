@@ -70,7 +70,7 @@ export const Inspector: StoryObj<typeof Slider> = {
   render: (args) => (
     <ExampleSection
       title="元件檢閱器"
-      description={<>把 defaultValue 改成 [20, 80] 查看區間，再調整 step 並按方向鍵比較每次移動的距離。放進唯讀或純顯示的 Field 時，滑桿只顯示數值，對照見<StoryLink kind="Design System/Components/Field/展示" name="唯讀與純顯示用同一個值">Field 展示</StoryLink>。</>}
+      description={<>把 defaultValue 改成 [20, 80] 查看區間，再調整 step 並按方向鍵比較每次移動的距離。放進唯讀或純顯示的 Field 時，滑桿只顯示數值，對照見<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}
     >
       <Slider key={JSON.stringify(args.defaultValue)} {...args} className="max-w-md" />
     </ExampleSection>

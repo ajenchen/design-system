@@ -140,7 +140,7 @@ Carbon 窄式(容器 < 42rem)藏掉頁碼與每頁筆數選單、只留筆數範
   與 [Primer 的 `marginPageCount=1` / `surroundingPageCount=2`](https://github.com/primer/react/blob/31c717c3901f0940af23c40e0c54de9f54f9036c/packages/react/src/Pagination/Pagination.tsx#L128-L130)
   都把這兩顆旋鈕開成公開 API,只是交給開發者手填。**「隨容器寬自動轉」沒有現成一家在做,是我們的組合**(M22 誠實標註)。
 - **機械閘** = `scripts/gates/browser/pagination-narrow-ladder-invariant.mjs`(`npm run test:pagination-invariants`),
-  載入「窄容器階梯」story 的五個固定寬度容器 —— 各自在掛載時由 layout effect 收斂,不依賴
+  載入「容器變窄時先收什麼」story 的五個固定寬度容器 —— 各自在掛載時由 layout effect 收斂,不依賴
   ResizeObserver(背景分頁不送 RO callback,靠 RO 的驗證在很多環境會空轉)。
   斷言:P1 資訊文字 ≤ 1 行(量 `rect.height / lineHeight`,不是查 class)/ P2 階梯單調不回頭 /
   P3 每一階都還是數字頁碼 / P4 五個容器至少走過 3 個不同的階(否則本閘空轉)/ P5 隔一個 rAF 再量結果相同。

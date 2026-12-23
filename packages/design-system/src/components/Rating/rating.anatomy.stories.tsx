@@ -216,7 +216,7 @@ export const Inspector = {
   render: () => (
     <ExampleSection
       title="元件檢閱器"
-      description={<>先點選星數，再切換唯讀模式，查看星星大小、文字與無障礙屬性的變化。四種模式是欄位共用的，對照見<StoryLink kind="Design System/Components/Field/展示" name="唯讀與純顯示用同一個值">Field 展示</StoryLink>。</>}
+      description={<>先點選星數，再切換唯讀模式，查看星星大小、文字與無障礙屬性的變化。四種模式是欄位共用的，對照見<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}
     >
       <InspectorInner />
     </ExampleSection>

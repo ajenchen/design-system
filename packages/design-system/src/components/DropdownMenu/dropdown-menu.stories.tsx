@@ -31,6 +31,7 @@ export default meta
 
 export const Default: StoryObj = {
   name: '基本',
+  parameters: { docs: { description: { story: '打開「操作」。數量、外開箭頭和快捷鍵各自成組，同一組右側只放同一種。刪除單獨排在最後。' } } },
   render: () => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -67,8 +68,10 @@ export const Default: StoryObj = {
 // ── 群組 + Label ──
 // 一般動作選單用 raw DropdownMenu(account-menu.spec.md「何時不用」:排序 / 匯出 / row actions);帳號選單由 AccountMenu 負責
 
+// 量測依據 visual-assertions.json;讀者看的在「開關項」(兩組之間自動加線)與「勾選項」(群組標題)
 export const Groups: StoryObj = {
   name: '群組',
+  tags: ['test-only'],
   render: () => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -139,6 +142,15 @@ const SubMenuDemo = () => {
 
 export const SubMenu: StoryObj = {
   name: '子選單',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '打開「檢視」。「列密度」右側直接寫出目前的值，不必展開就看得到。在子選單改選一項，選單保持開啟，再選另一項就會換掉。' +
+          '子選單裡還能再放一層，按 Esc 或左方向鍵一次回上一層。',
+      },
+    },
+  },
   render: () => <SubMenuDemo />,
 }
 
@@ -188,8 +200,10 @@ const NestedSubMenuDemo = () => (
   </>
 )
 
+// 量測依據 dropdown-menu-keyboard-invariant.mjs(Esc 一次關一層、Tab 收起全部);讀者看的在「子選單」
 export const NestedSubMenu: StoryObj = {
   name: '多層子選單',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: {
@@ -204,8 +218,10 @@ export const NestedSubMenu: StoryObj = {
 
 // ── 上千個項目(virtualScroll,BL-505)──
 
+// 量測依據 dropdown-menu-rows.tsx 的 @story-baseline 與全部範例的無障礙檢查;讀者看的在 Select「上千個選項」
 export const ThousandsOfItems: StoryObj = {
   name: '上千個項目',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '子選單列出 3000 個貨位，只畫看得到的那幾列。打開「移到貨位」後直接輸入「退貨」，焦點跳到那一區的第一個貨位。' } } },
   render: () => {
     const [bin, setBin] = useState('常溫區 10-05-2')
@@ -250,8 +266,9 @@ const CheckboxDemo = () => {
         <DropdownMenuCheckboxItem checked={showActivity} onCheckedChange={setShowActivity}>
           最近活動
         </DropdownMenuCheckboxItem>
-        <DropdownMenuCheckboxItem checked disabled>
-          名稱（必要）
+        {/* 停用原因不寫進選項,滑過 / 方向鍵停到時出在選項右邊(dropdown-menu.spec.md「停用項的原因」) */}
+        <DropdownMenuCheckboxItem checked disabled disabledReason="每一列都要有名稱，不能隱藏">
+          名稱
         </DropdownMenuCheckboxItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -261,7 +278,7 @@ const CheckboxDemo = () => {
 export const CheckboxItems: StoryObj = {
   name: '勾選項',
   parameters: {
-    docs: { description: { story: '連續勾選要顯示的欄位，再取消其中一項。選單會保持開啟。' } },
+    docs: { description: { story: '連續勾選要顯示的欄位，再取消其中一項。選單會保持開啟。滑過「名稱」或用方向鍵移到該列，可查看不能隱藏的原因。' } },
   },
   render: () => <CheckboxDemo />,
 }
@@ -279,8 +296,8 @@ const SwitchDemo = () => {
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuGroup>
-          <DropdownMenuItem startIcon={Link}>複製聊天室連結</DropdownMenuItem>
-          <DropdownMenuItem startIcon={UserPlus}>邀請成員</DropdownMenuItem>
+          <DropdownMenuItem startIcon={Link} onSelect={fn().mockName('複製聊天室連結')}>複製聊天室連結</DropdownMenuItem>
+          <DropdownMenuItem startIcon={UserPlus} onSelect={fn().mockName('開啟邀請成員')}>邀請成員</DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuGroup>
           <DropdownMenuCheckboxItem indicator="switch" startIcon={MoveHorizontal} checked={fullWidth} onCheckedChange={setFullWidth}>
@@ -303,7 +320,7 @@ export const SwitchItems: StoryObj = {
       description: {
         story:
           '點「全寬顯示」整列切換設定。開關只顯示狀態，螢幕報讀器會讀出整列的勾選狀態。' +
-          '滑過「自動翻譯訊息」或用方向鍵移到該列，可查看管理員鎖定設定的原因。',
+          '滑過「自動翻譯訊息」或用方向鍵移到該列，可查看管理員鎖定設定的原因。動作和設定各包成一組，中間會自動加線。',
       },
     },
   },
@@ -367,8 +384,10 @@ const SourceLegendDemo = () => {
   )
 }
 
+// 量測依據 本則的 play(子選單裡染色勾選框的勾選狀態);讀者看的在 SelectMenu「按鈕觸發」
 export const ColoredCheckboxItems: StoryObj = {
   name: '勾選框當顏色圖例:行事曆來源收進更多操作',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: {
@@ -413,14 +432,20 @@ const RadioDemo = () => {
               {opt.label}
             </DropdownMenuRadioItem>
           ))}
+          {/* 刻意不寫停用原因:方向鍵跳過、滑過不反白的那一種停用項,只有這一列給檢查量(dropdown-menu.spec.md「邊界案例」Disabled item) */}
+          <DropdownMenuRadioItem value="owner" disabled>
+            擁有者
+          </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )
 }
 
+// 量測依據 virtual-cursor-modality-invariant.mjs(一打開就看得到單選、沒寫原因的停用項);讀者看的在「子選單」
 export const RadioItems: StoryObj = {
   name: '單選',
+  tags: ['test-only'],
   render: () => <RadioDemo />,
 }
 
@@ -454,8 +479,10 @@ function WorkItemTypeMenuDemo() {
   )
 }
 
+// 量測依據 本則的 play(前綴與圖示顏色有沒有轉過來);讀者看的在 Select「選項前綴:工作項類型」
 export const OptionPrefix: StoryObj = {
   name: '選項前綴:工作項類型',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '打開類型選單。上半部用彩色方塊區分類型，下半部用圖示顏色區分狀態。' } } },
   render: () => (<><WorkItemTypeMenuDemo /><Toaster /></>),
   play: async ({ canvasElement }) => {

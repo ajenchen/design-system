@@ -1,4 +1,4 @@
-// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#AlignmentRule
+// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#ColumnTypes
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { FileText } from 'lucide-react'

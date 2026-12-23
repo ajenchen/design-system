@@ -1419,11 +1419,11 @@ function MirrorRowProvider({
   // Mirror region(left / right pinned)**不掛任何 dnd-kit hook**:不當拖曳來源,也不註冊成 droppable。
   // 2026-12-04(BL-084):原本 mirror 掛 `useDroppable`(同一個 id)。dnd-kit 的 droppable 表以 id 為鍵、後掛的蓋掉先掛的,
   // 於是「指標底下那一列」的節點變成釘選區那一份;dnd-kit 拿 over 節點的可捲動祖先決定自動捲動誰,釘選面板 overflow hidden →
-  // 拖曳中停在表身頂邊不會往上捲(實測「列拖曳 × 虛擬捲動」補上自動 ⋯ 欄後:捲到 2000 拖起一列、指標停在頂邊 3 秒,scrollTop 一直 2028;
+  // 拖曳中停在表身頂邊不會往上捲(實測「列拖曳重排」補上自動 ⋯ 欄後:捲到 2000 拖起一列、指標停在頂邊 3 秒,scrollTop 一直 2028;
   // 同一則範例在沒有釘選區的修前 build 1.5 秒捲到 0)。
   // 這跟 v15.4 拆 Source / Mirror 的理由同一條(同 id 多份實例是 dnd-kit 反模式),那次只拆了 draggable。
   // 落點不需要 mirror 的 droppable:rowDropCollisionDetection 用 elementsFromPoint 找指標底下的列(釘選區的列也算)、
-  // 再用列的 id 去 droppable 表拿 center 那一份。閘:scripts/gates/browser/data-table-invariants.mjs G2(列拖曳 × 虛擬捲動 story 有自動 ⋯ 欄 = 右側釘選區)。
+  // 再用列的 id 去 droppable 表拿 center 那一份。閘:scripts/gates/browser/data-table-invariants.mjs G2(列拖曳重排 story 有自動 ⋯ 欄 = 右側釘選區)。
   // RowDragHandle Button 只在 primary region 渲染(per `showDragHandle = ... && isPrimaryRegion`),
   // mirror ctx 不需要 handle listeners / activator,相關 field 為 undefined。
   // **v15.8 Bug 3 fix**(對齊 user:source 沒一整條都有 disabled opacity(轉述)):
