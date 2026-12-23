@@ -11,6 +11,7 @@ import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/design-system/components/ContextMenu/context-menu'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { Dialog, DialogContent, DialogTitle } from '@/design-system/components/Dialog/dialog'
 
 const kase = new URLSearchParams(window.location.search).get('case') ?? ''
@@ -52,11 +53,23 @@ function SelectionLayer({ children }: { children: ReactNode }) {
 
 const short = <div style={text}>改寫這一段</div>
 const list = <div id="own" style={{ height: 120, overflowY: 'auto' }}>{NOTES.map((n) => <div key={n} style={text}>{n}</div>)}</div>
+const listContained = <div id="own" style={{ height: 120, overflowY: 'auto', overscrollBehavior: 'contain' }}>{NOTES.map((n) => <div key={n} style={text}>{n}</div>)}</div>
 const drag = <div id="drag" style={{ ...text, touchAction: 'none' }}>拖曳調整</div>
 
 const LAYERS: Record<string, ReactNode> = {
   popover: <SelectionLayer>{short}</SelectionLayer>,
   'own-scroll': <SelectionLayer>{list}</SelectionLayer>,
+  'own-contain': <SelectionLayer>{listContained}</SelectionLayer>,
+  // 清單上下有標題列與底列,清單用 ScrollArea(捲軸是捲動區的兄弟)
+  'own-parts': (
+    <SelectionLayer>
+      <div style={text}>最近的查詢</div>
+      <ScrollArea type="always" style={{ height: 120 }} ref={(area) => { const viewport = area?.querySelector('[data-radix-scroll-area-viewport]'); if (viewport) viewport.id = 'own' }}>
+        {NOTES.map((n) => <div key={n} style={text}>{n}</div>)}
+      </ScrollArea>
+      <div id="footer" style={text}>共 40 週</div>
+    </SelectionLayer>
+  ),
   'touch-none': <SelectionLayer>{drag}</SelectionLayer>,
   nested: (
     <Popover open>

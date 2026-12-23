@@ -787,7 +787,7 @@
             "timeoutMs": 720000
           }
         ],
-        "totalTimeoutMs": 9660000,
+        "totalTimeoutMs": 9960000,
         "members": [
           "scripts/tests/gates/browser/test-agent-decision-card-validation-invariant.mjs",
           "scripts/tests/gates/browser/test-agent-logo-continuity-invariant.mjs",

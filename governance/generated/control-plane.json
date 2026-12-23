@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 30,
-      "hash": "sha256:939eff521d119185f691819169fd2586d3fff0fa473c4d2e210a37d5e2215ed4",
+      "hash": "sha256:b45adc97f7716dacd1b1c35cfbdd06564bf8dc8daec19cbe095681ac05764145",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1515,7 +1515,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 20,
-      "hash": "sha256:347bd6a527fecb02b1d5421d5f6442342db45626996ca60b443e405204b16ef1",
+      "hash": "sha256:491f04f5b7e4d9495f6310a82aaa969f0dce2b3bff50f96d4a4254cac80a1542",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1708,12 +1708,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:314af5532737bae7015c92688e22873071fa51df3be3433b4e219c126a76f2f0",
+      "hash": "sha256:f352178ca9c25925f90ab4256acb6e8ddb9d5263e3ee92a4940b98e202d9cbad",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/harness-registry.json",
-      "size": 43765,
+      "size": 43766,
       "type": "file"
     },
     {
@@ -1771,7 +1771,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f42976d5cfd4cb6122646a319bd18beabf5c99fb30fcfe771b84ae1506cf9a22",
+      "hash": "sha256:5facd0f6b8cfe0e57adf0b775d7f83dfc26d050c2eebd57f08d79387ee105f28",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2451,7 +2451,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:52d85af0e2aacfb524809124dc5e6104cf3f0dc7923f2c051f9580b286363f4d",
+      "hash": "sha256:56260ec76f7086cc625bccadf4602102317364ef63e23d603fdd8871a1f5b677",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2902,7 +2902,7 @@
         "scripts/generated/"
       ],
       "files": 1014,
-      "hash": "sha256:41f58fc9c81f423753d2d006a84267d07116db5be9c90c06f4280ab6c3666bee",
+      "hash": "sha256:c021ceb590391a495bac1975c46d898aede2591382de1ebfee14876f5dc536a4",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

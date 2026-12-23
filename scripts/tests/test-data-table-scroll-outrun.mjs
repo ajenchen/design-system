@@ -87,8 +87,8 @@ run(real.nextScrollOutrun, 'real')
     ['多掛的高度 = 捲動方向多掛的列數 × 列高估計', /leadPx: SCROLL_LEAD_ROW_BUFFER \* resolvedEstimate,/.test(src)],
     ['commit 後才提升', /S\.outrun = S\.outrunNext\n/.test(src)],
     ['列範圍函式讀這一次要套用的狀態,而且把它當依賴', /const outrunNow = shellRef\.current\.outrunNext\n/.test(src) && /\}, \[editingRowIndexes, outrunNow, scrollingNow, rowsBelowFold\]\)/.test(src)],
-    ['進入後捲動方向那一側只掛 2 列(不超過基本緩衝);停住與沒進入時照舊', /const lead = !S\.scrolling \? range\.overscan : outrunNow \? Math\.min\(range\.overscan, SCROLL_OUTRUN_ROW_BUFFER\) : Math\.max\(range\.overscan, SCROLL_LEAD_ROW_BUFFER\)\n/.test(src) && /\n\s+const SCROLL_OUTRUN_ROW_BUFFER = 2\n/.test(src)],
-    ['進入後反向那一側不掛', /const trailMax = S\.scrolling && outrunNow \? 0 : range\.overscan\n/.test(src)],
+    ['進入後捲動方向那一側只掛 2 列(不超過基本緩衝);停住與沒進入時照舊', /const lead = !scrollingNow \? range\.overscan : outrunNow \? Math\.min\(range\.overscan, SCROLL_OUTRUN_ROW_BUFFER\) : Math\.max\(range\.overscan, SCROLL_LEAD_ROW_BUFFER\)\n/.test(src) && /\n\s+const SCROLL_OUTRUN_ROW_BUFFER = 2\n/.test(src)],
+    ['進入後反向那一側不掛', /const trailMax = scrollingNow && outrunNow \? 0 : range\.overscan\n/.test(src)],
     ['除錯出口回報的是這一次套用的狀態(與 lead / trail 同一次)', /outrun=\$\{shellRef\.current\.outrunNext \? 1 : 0\}/.test(src)],
   ]
   for (const [name, ok] of checks) { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 呼叫端|${name}`) }
@@ -121,7 +121,7 @@ runKeep(real.trailingRowsToKeep, 'real')
 {
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
   const checks = [
-    ['捲動中才照「只留已經掛著的」,停住照常掛滿', /const trail = !S\.scrolling \? trailMax : trailingRowsToKeep\(\{\n\s+edgeIndex: down \? range\.startIndex : range\.endIndex, step: down \? -1 : 1, maxRows: trailMax, belowFold: down \? 0 : rowsBelowFold,\n\s+isMounted: \(i\) => mountedRowIndexesRef\.current\.has\(i\),\n\s+\}\)\n/.test(src)],
+    ['捲動中才照「只留已經掛著的」,停住照常掛滿', /const trail = !scrollingNow \? trailMax : trailingRowsToKeep\(\{\n\s+edgeIndex: down \? range\.startIndex : range\.endIndex, step: down \? -1 : 1, maxRows: trailMax, belowFold: down \? 0 : rowsBelowFold,\n\s+isMounted: \(i\) => mountedRowIndexesRef\.current\.has\(i\),\n\s+\}\)\n/.test(src)],
     ['「已經掛著」= 上一次 render 真的掛出去的列號', /mountedRowIndexesRef\.current = new Set\(rowVirtualItems\.map\(\(r\) => r\.index\)\)\n/.test(src)],
     ['停捲時列範圍當場重算(把反向補滿)', /const scrollingNow = shellRef\.current\.scrolling\n/.test(src) && /outrunNow, scrollingNow, rowsBelowFold\]\)/.test(src)],
     ['停捲 = 上一筆捲動處理完之後安靜滿 SCROLL_END_MS:處理完才記時刻,計時器到得太早就把剩下的等完,收到新的一筆就作廢', /if \(quietTimer\) \{ window\.clearTimeout\(quietTimer\); quietTimer = 0 \}\n\s+if \(isScrolling\) \{ cb\(offset, true\); handledAt = wallMs\(\); return \}\n\s+const remaining = instance\.isScrolling \? handledAt \+ SCROLL_END_MS - wallMs\(\) : 0\n/.test(src)],

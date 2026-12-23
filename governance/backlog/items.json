@@ -21466,7 +21466,7 @@
           "reason": "「對話框開著的時候又再出現 toast,那 toast 不是應該算是疊在對話框上面嗎？」:是。疊放順序表本來就寫 Toast 在第 1–7 列(含一般 modal)之上;這次把「畫在最上層、看得到也操作得到」寫成同一節的原則",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:198",
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:214",
               "anchor": "上表「Toast 在第 1–7 列之上」就是畫在最上層、看得到也操作得到"
             }
           ],
@@ -21518,7 +21518,7 @@
           "reason": "「我們ds有漂移還是我有誤會你的意思？？？？」:是 DS 漂移、不是 user 誤會 —— 程式把畫在最上層的 Toast 設成點不到,層級閘只量誰畫在上面、沒量能不能點;規格寫明改動前的不一致,閘加 C3 量能不能點",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:198",
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:214",
               "anchor": "層級閘當時只量誰畫在上面、沒量能不能點"
             }
           ],
@@ -21538,7 +21538,7 @@
               "reason": "「照你建議」:照協調者建議做:使用端疊在遮罩上的元素改引 DS 既有正本、拿掉 AI 推導標記",
               "landed": [
                 {
-                  "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:198",
+                  "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:214",
                   "anchor": "畫在遮罩上面的就能操作,遮罩底下的不能"
                 }
               ]
@@ -21549,7 +21549,7 @@
               "reason": "「而且我依然覺得這個原則我們ds一定有某一條有講過吧」:有:dialog.spec.md「並存」遮罩那一條「洞裡沒有遮罩像素也沒有命中區,常駐區域照常可見可點」與 toast.spec.md「落點」〔UD-H31〕user 2026-10-13 那句「而且又不是關不掉toast」;規則段改引這兩句正本",
               "landed": [
                 {
-                  "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:198",
+                  "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:214",
                   "anchor": "不是新外推,DS 既有正本早有"
                 },
                 {
@@ -21586,7 +21586,7 @@
               "reason": "「而且這是 bug 吧」:是:畫在最上層的 Toast 點不到是程式與規格不一致,本包照修錯做(遮罩擋外部指標、body 保持可點,閘 layer-order-invariant C3)",
               "landed": [
                 {
-                  "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:198",
+                  "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:214",
                   "anchor": "改動前不一致(漂移)"
                 }
               ]
@@ -33478,7 +33478,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:230",
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:246",
               "anchor": "外層容器加 `isolate`,裡面幾層、多大的數字都行"
             },
             {
@@ -33498,7 +33498,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:230",
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:246",
               "anchor": "外層容器加 `isolate`,裡面幾層、多大的數字都行"
             },
             {
@@ -44848,7 +44848,7 @@
           "landed": [
             {
               "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:136",
-              "anchor": "**指標停在浮層上捲動、浮層自己沒東西可捲時,捲的是錨點所在的捲動區**"
+              "anchor": "**指標停在浮層上捲動、浮層自己沒得捲時,捲的是錨點所在的捲動區**"
             }
           ],
           "reason": "「Workspace task任務詳情似乎有一個bug,我在rich text editor區塊用滑鼠中鍵捲動的時候沒有反應，離開該區塊就可以捲」:重現後查到是選字後的小浮層擋住滾輪,照規則改成捲它貼著的那一塊"
@@ -44860,10 +44860,10 @@
           "landed": [
             {
               "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:136",
-              "anchor": "**指標停在浮層上捲動、浮層自己沒東西可捲時,捲的是錨點所在的捲動區**"
+              "anchor": "**指標停在浮層上捲動、浮層自己沒得捲時,捲的是錨點所在的捲動區**"
             },
             {
-              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:143",
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:146",
               "anchor": "**為什麼要 DS 自己接**"
             }
           ],
@@ -44875,12 +44875,12 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:143",
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:146",
               "anchor": "**為什麼要 DS 自己接**"
             },
             {
               "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:136",
-              "anchor": "**指標停在浮層上捲動、浮層自己沒東西可捲時,捲的是錨點所在的捲動區**"
+              "anchor": "**指標停在浮層上捲動、浮層自己沒得捲時,捲的是錨點所在的捲動區**"
             }
           ],
           "reason": "「確認知道root cause然後追根究底解決」:在浮層的共用登記處修,四種浮層一次解決"
