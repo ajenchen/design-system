@@ -58,6 +58,8 @@ interface TagRow {
 /** 列表本身(`display: contents`)的直接子項:每顆 Tag 一格,最後一格是「+N」 */
 const tagCellsOf = (list: HTMLElement): HTMLElement[] => (Array.from(list.children) as HTMLElement[]).slice(0, -1)
 const indicatorCellOf = (list: HTMLElement): HTMLElement | null => list.lastElementChild as HTMLElement | null
+/** 限制欄位寬度的那一層:欄位外框(`[data-field-mode]`,編輯態的 Tag 區在它裡面、唯讀 / 停用時容器就是它)的父層(見下方「誰會叫它重算」) */
+const frameParentOf = (list: HTMLElement): HTMLElement | null => list.closest<HTMLElement>('[data-field-mode]')?.parentElement ?? null
 
 /** 只顯示前 count 顆,「+N」在有東西收進去時才顯示(否則是量尺) */
 function showTags(list: HTMLElement, count: number, totalCount: number): void {
@@ -73,8 +75,7 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
   const { totalCount, gap } = row
   const tags = tagCellsOf(list)
   const indicator = indicatorCellOf(list)
-  // 限制欄位寬度的那一層:欄位外框(`[data-field-mode]`,編輯態的 Tag 區在它裡面、唯讀 / 停用時容器就是它)的父層(見下方「誰會叫它重算」)
-  const frameParent = container.closest<HTMLElement>('[data-field-mode]')?.parentElement ?? null
+  const frameParent = frameParentOf(list)
   const reserveEl = row.getReserveEl?.(container) ?? null
   // 「+N」的字(單一文字節點,OverflowIndicator `OverflowCount`):量各個候選數字時改它、量完改回 React 給的字
   const countText = indicator?.querySelector('[data-overflow-count]')?.firstChild
@@ -170,11 +171,14 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
       }
       return count
     },
-    /** 讀:大家都收好之後,這一列量到的寬還成不成立(寬由內容決定的列,會因為自己或旁邊的列收起來而變) */
-    holds: () => Math.abs(layoutContentInlineSize(container) - contentW) <= FIT_EPSILON_PX
-      && (!frameParent || Math.abs(layoutContentInlineSize(frameParent) - frameParentW) <= FIT_EPSILON_PX),
-    /** 寫:放回 unfold 之前的樣子 */
+    /** 讀:大家都收好之後,這一列量到的寬還成不成立 */
+    holds(): boolean {
+      return Math.abs(layoutContentInlineSize(container) - contentW) <= FIT_EPSILON_PX
+        && (!frameParent || Math.abs(layoutContentInlineSize(frameParent) - frameParentW) <= FIT_EPSILON_PX)
+    },
+    /** 寫:放回 unfold 之前的樣子,當作還沒決定過 */
     restore() {
+      row.used = null
       tags.forEach((el, i) => { el.hidden = before.hidden[i] })
       indicator?.toggleAttribute(OVERFLOW_MEASURE_ATTR, before.measuring)
       if (countNode) countNode.data = before.text
@@ -185,8 +189,14 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
 }
 type TagRowFit = ReturnType<typeof startFit>
 
-/** 幾列一起決定:每個步驟先替每一列做完,才進下一步 —— 讀與寫不交錯,強制版面的次數與列數無關 */
-function fitTogether(fits: TagRowFit[]): number[] {
+/**
+ * 決定幾列各看得見幾顆:每個步驟先替每一列做完,才進下一步 —— 讀與寫不交錯,強制版面的次數與列數無關。
+ *
+ * 一起量的前提是列與列互不影響,所以只有表格格子裡的列一起量(`inTableCell`)。格子裡又並排兩個依內容寬的欄位時前提不成立
+ *(全部攤開時量到的寬,比旁邊收好之後窄,會明明有空位卻多收):收好後再看一次寬還成不成立(`holds`),有一列不成立就全部放回原樣、
+ * 一個都不決定(`used` = null),由呼叫端照原本的時點與順序一列一列來(`fitTagRow`)。
+ */
+function fitTagRows(fits: TagRowFit[]): TagRowDecision[] {
   for (const fit of fits) fit.unfold()
   for (const fit of fits) fit.read()
   let probing = fits.filter((fit) => fit.probe())
@@ -194,41 +204,39 @@ function fitTogether(fits: TagRowFit[]): number[] {
     for (const fit of probing) fit.readProbe()
     probing = probing.filter((fit) => fit.probe())
   }
-  return fits.map((fit) => fit.fold())
+  const decisions = fits.map((fit) => ({ row: fit.row, count: fit.fold() }))
+  if (fits.length === 1 || fits.every((fit) => fit.holds())) return decisions
+  for (const fit of fits) fit.restore()
+  return []
 }
-
-/**
- * 決定幾列各看得見幾顆,經 `commit` 交給 React。
- * 一起量的前提是列與列互不影響。寬由內容決定的列(同一排兩個依內容寬的欄位)不成立:全部攤開時量到的寬,比旁邊收好之後窄,
- * 會明明有空位卻多收。所以收好後再看一次寬還成不成立,不成立的放回原樣、照順序一列一列決定。
- */
-function fitTagRows(fits: TagRowFit[], commit: (done: { row: TagRow; count: number }[]) => void): void {
-  const counts = fitTogether(fits)
-  const alone = fits.length > 1 ? fits.filter((fit) => !fit.holds()) : []
-  for (const fit of alone) fit.restore()
-  commit(fits.flatMap((fit, i) => (alone.includes(fit) ? [] : [{ row: fit.row, count: counts[i] }])))
-  for (const { row, list } of alone) {
-    const container = list.parentElement
-    if (container) commit([{ row, count: fitTogether([startFit(row, list, container)])[0] }])
-  }
-}
+interface TagRowDecision { row: TagRow; count: number }
+const startFits = (rows: [TagRow, HTMLElement][]): TagRowFit[] => rows.flatMap(([row, list]) => (list.parentElement ? [startFit(row, list, list.parentElement)] : []))
+const fitTagRow = (row: TagRow, list: HTMLElement): TagRowDecision[] => fitTagRows(startFits([[row, list]]))
+const showDecisions = (decisions: TagRowDecision[]) => { for (const { row, count } of decisions) row.setVisibleCount(count) }
 
 /** 這次畫面更新裡要重量的列(insertion effect 登記,第一個跑到的 layout effect 一次做完);鍵 = 列表的 `data-overflow-list` */
 const pendingRows = new Map<string, TagRow>()
 
-/** 登記中的每一列(連同自己);同一份文件裡找不到列表的留給它自己的 layout effect */
-function takePendingFits(id: string, row: TagRow, list: HTMLElement): TagRowFit[] {
-  const lists = new Map([[id, list]])
-  if (pendingRows.size > 1) {
-    const root = list.getRootNode() as Document | ShadowRoot | Element
-    for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-overflow-list]'))) lists.set(el.dataset.overflowList ?? '', el)
+/**
+ * 在表格的格子裡嗎:格子的寬 = 欄寬,不隨內容變,一列收了別列的寬不會動。
+ * 別處(表單、對話框、輸入區)的欄位可以依內容寬並排、互相影響,一列一列照順序決定才對。
+ */
+const inTableCell = (list: HTMLElement): boolean => list.closest('[data-column-id]') !== null
+
+/** 登記中可以跟自己一起量的每一列(連同自己);其餘的留給它自己的 layout effect */
+function takePendingRows(id: string, row: TagRow, list: HTMLElement): [TagRow, HTMLElement][] {
+  const rows: [TagRow, HTMLElement][] = [[row, list]]
+  pendingRows.delete(id)
+  if (pendingRows.size === 0 || !inTableCell(list)) return rows
+  const root = list.getRootNode() as Document | ShadowRoot | Element
+  for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-overflow-list]'))) {
+    const key = el.dataset.overflowList ?? ''
+    const pending = pendingRows.get(key)
+    if (!pending || !inTableCell(el)) continue
+    rows.push([pending, el])
+    pendingRows.delete(key)
   }
-  const rows = new Map(pendingRows).set(id, row)
-  pendingRows.clear()
-  return Array.from(rows).flatMap(([key, pending]) => {
-    const el = lists.get(key)
-    return el?.parentElement ? [startFit(pending, el, el.parentElement)] : []
-  })
+  return rows
 }
 
 /** 輸入變了才重算(見下方「一次掛載只量一次」):被收起的 Tag 不比(寬 0 是自己收的) */
@@ -242,35 +250,47 @@ function isStale(used: TagRowInputs, target: Element, width: number): boolean {
   return was === undefined || Math.abs(width - was) > FIT_EPSILON_PX
 }
 
-/** 全部 Tag 列共用一個 ResizeObserver:一次改很多列的寬(拖欄寬)時,一個回呼就拿到每一列的通知,才能一起量 */
-const watchedBy = new Map<Element, Map<TagRow, HTMLElement>>()
-let tagRowObserver: ResizeObserver | null = null
-function watchTagRow(row: TagRow, list: HTMLElement): () => void {
-  const observer = (tagRowObserver ??= new ResizeObserver((entries) => {
+/** 一個 ResizeObserver 看很多列:輸入變了的列一起重算 */
+function createTagRowWatcher(): (row: TagRow, list: HTMLElement) => () => void {
+  const watchedBy = new Map<Element, Map<TagRow, HTMLElement>>()
+  const observer = new ResizeObserver((entries) => {
     const stale = new Map<TagRow, HTMLElement>()
     for (const { target, contentRect } of entries) {
-      watchedBy.get(target)?.forEach((el, watching) => { if (!watching.used || isStale(watching.used, target, contentRect.width)) stale.set(watching, el) })
+      watchedBy.get(target)?.forEach((list, row) => { if (!row.used || isStale(row.used, target, contentRect.width)) stale.set(row, list) })
     }
-    const fits = Array.from(stale).flatMap(([staleRow, el]) => (el.parentElement ? [startFit(staleRow, el, el.parentElement)] : []))
-    if (fits.length === 0) return
+    if (stale.size === 0) return
     // 回呼在下一格畫面之前跑:Tag 的 hidden 與「+N」的數字都要在這一格定案 → 同步提交
-    fitTagRows(fits, (done) => flushSync(() => { for (const { row: { setVisibleCount }, count } of done) setVisibleCount(count) }))
-  }))
-  // 容器、每顆 Tag、「+N」、欄位內搜尋框的量尺(打字變寬 / 刪字變窄都重算)、欄位外框的父層(依內容寬的欄位只有它會在「空間回來」時變)
-  const targets = [list.parentElement, ...Array.from(list.children), row.used?.reserve, row.used?.frameParent].filter((el) => el != null)
-  for (const el of targets) {
-    const rows = watchedBy.get(el) ?? new Map<TagRow, HTMLElement>()
-    watchedBy.set(el, rows.set(row, list))
-    observer.observe(el)
-  }
-  return () => {
+    const rows = Array.from(stale)
+    const settled = fitTagRows(startFits(rows))
+    if (settled.length > 0) { flushSync(() => showDecisions(settled)); return }
+    for (const [row, list] of rows) {
+      const decision = fitTagRow(row, list)
+      flushSync(() => showDecisions(decision))
+    }
+  })
+  return (row, list) => {
+    // 容器、每顆 Tag、「+N」、欄位內搜尋框的量尺(打字變寬 / 刪字變窄都重算)、欄位外框的父層(依內容寬的欄位只有它會在「空間回來」時變)
+    const targets = [list.parentElement, ...Array.from(list.children), row.used?.reserve, row.used?.frameParent].filter((el) => el != null)
     for (const el of targets) {
-      const rows = watchedBy.get(el)
-      rows?.delete(row)
-      if (rows?.size === 0) { watchedBy.delete(el); observer.unobserve(el) }
+      const rows = watchedBy.get(el) ?? new Map<TagRow, HTMLElement>()
+      watchedBy.set(el, rows.set(row, list))
+      observer.unobserve(el) // 同一個父層的別列已經在看時也要重送第一發:這一列量的時候父層可能還沒定下來
+      observer.observe(el)
+    }
+    return () => {
+      for (const el of targets) {
+        const rows = watchedBy.get(el)
+        rows?.delete(row)
+        if (rows?.size === 0) { watchedBy.delete(el); observer.unobserve(el) }
+      }
     }
   }
 }
+/** 表格格子裡的列共用一個:一次改很多列的寬(拖欄寬)時,一個回呼就拿到每一列的通知,才能一起量 */
+let watchTableRow: ReturnType<typeof createTagRowWatcher> | null = null
+/** 開始觀察。格子以外的列各用各的:並排的欄位要等前一列重算完,下一列的通知帶的才是那之後的寬 */
+const watchTagRow = (row: TagRow, list: HTMLElement): (() => void) =>
+  (inTableCell(list) ? (watchTableRow ??= createTagRowWatcher()) : createTagRowWatcher())(row, list)
 
 /**
  * 單行 Tag 列看得見幾個(其餘收進「+N」)。規則 combobox.spec.md「單行溢出」;2026-10-13 重寫(待辦 Q1 / K6)。
@@ -307,7 +327,7 @@ function watchTagRow(row: TagRow, list: HTMLElement): () => void {
  * 所以填滿寬的儲存格掛載只跑一趟。2026-10-13 修前是「不分青紅皂白吞掉第一發」:第一發剛好是決定之後版面變了的那一發時(例如「+N」從 0 變 35px),
  * 該改正的機會就被吞掉 —— 判斷「這次量測可不可信」時也沒把「+N 的寬是猜的」算進去。
  *
- * **同一次畫面更新裡的每一列一起量**(2026-12-23):一次掛上、換掉很多列(表格排序、篩選、換頁)或一次改很多列的寬(拖欄寬)時,
+ * **同一次畫面更新裡,表格格子裡的列一起量**(2026-12-23):一次掛上、換掉很多列(排序、篩選、換頁)或一次改很多列的寬(拖欄寬)時,
  * 先把每一列都攤開、再一次讀完、最後才一起收(`fitTagRows`)—— 強制版面的次數不隨列數變多。那之前是一列量完就寫、下一列一讀又重排一次。
  * 順序:要重量的列在 insertion effect 登記(這次畫面更新的所有 DOM 都換好之前,任何 layout effect 都還沒跑),
  * 第一個跑到 layout effect 的列替登記的每一列做完決定 —— 所以外層的 layout effect 看到的一樣是已經定案的樣子。
@@ -343,7 +363,7 @@ function useOverflowCount({
   // 走 PersonDisplay SSOT。)明確 unhide(從 length>1 降到 1 時可能殘留 hidden)。
   const fixedCount = !enabled || totalCount === 0 ? totalCount : visibleCountOverride ?? (totalCount === 1 ? 1 : undefined)
 
-  // 登記要在任何 layout effect 之前(見上方「同一次畫面更新裡的每一列一起量」);這時 ref 還沒接上,只記設定不碰 DOM
+  // 登記要在任何 layout effect 之前(見上方「表格格子裡的列一起量」);這時 ref 還沒接上,只記設定不碰 DOM
   React.useInsertionEffect(() => {
     if (fixedCount !== undefined) return
     Object.assign(rowRef.current, { totalCount, gap, getReserveEl })
@@ -359,8 +379,8 @@ function useOverflowCount({
     }
     if (!list?.parentElement) return
     const row = rowRef.current
-    // 前面的列已經一起量過 → used 有值,不再量
-    if (!row.used) fitTagRows(takePendingFits(listId, row, list), (done) => { for (const { row: { setVisibleCount: set }, count } of done) set(count) })
+    if (!row.used) showDecisions(fitTagRows(startFits(takePendingRows(listId, row, list)))) // 前面的列已經一起量過 → used 有值,不再量
+    if (!row.used) showDecisions(fitTagRow(row, list)) // 一起量的前提不成立 → 自己量
     const unwatch = watchTagRow(row, list)
     return () => { unwatch(); row.used = null }
   // 2026-09-29 exhaustive-deps:listRef 是 OverflowTagList 自己 useRef 出來的 ref 物件,身分整個生命週期不變;
