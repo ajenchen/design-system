@@ -2028,7 +2028,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     // 滑過:卡片 = 具名群組 `group/agent-option`,自己不掛任何滑過樣式,只帶動卡內控件(OPTION_RADIO_HOVER /
     // OPTION_CHECKBOX_HOVER,理由與鏡射來源見其上方註解)。命中區 = 整卡(pressOptionCard)= 滑過回饋的範圍。
     const cardClass = 'group/agent-option cursor-pointer rounded-md bg-secondary px-3 py-2'
-    return (
+    const card = (
       <div
         ref={composedRootRef}
         role="group"
@@ -2038,9 +2038,9 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
         onKeyDown={onCardKeyDown}
         className={cn(
           // 繼承 Popover surface:rounded-lg/border/elevation-200;改寫:無下圓角、貼底。
-          'absolute inset-x-0 bottom-0 z-10 flex flex-col overflow-hidden',
+          'flex flex-col overflow-hidden',
           'rounded-t-lg rounded-b-none border border-b-0 border-border bg-surface-raised',
-          'shadow-[var(--elevation-200)]',
+          'elevation-200-apart',
           'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none',
           className,
         )}
@@ -2198,6 +2198,8 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
         </SurfaceFooter>
       </div>
     )
+    // 定位交給外框:陰影自己一層時以它為準,才不會被卡片的 overflow 裁掉(styles/base.css「elevation-200-apart」)
+    return <div data-shadow-apart="" className="absolute inset-x-0 bottom-0 z-10">{card}</div>
   },
 )
 AgentDecisionCard.displayName = 'AgentDecisionCard'
