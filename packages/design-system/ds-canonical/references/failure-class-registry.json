@@ -2237,7 +2237,7 @@
   {"ref":"packages/design-system/src/components/Steps/steps.spec.md#邊界案例","sha":"c08ace2bff45","rest":true,"reason":"文字收斂:改後「長相見 `./steps-state-visuals.spec.md`」;test-slot-content-false 守條件渲染那一條,不變 / 2026-12-22:加一句「一個步驟裡的名稱、說明、內容用 Fragment 包起來,跟直接寫一樣」,由 test-slot-content-false.mjs 的 Fragment Steps 直排、橫排兩格守(改前紅、改後綠)"},
   {"ref":"packages/design-system/src/components/TimePicker/time-picker.spec.md#鍵盤","sha":"f6b5cd7e0201","rest":true,"reason":"這段沿用「選取當下就送出了,不是放棄」那一版;datepicker-typeable-open 守的按鍵行為不變(這次拿掉「| Esc | 關 Panel(不確認) |」、換成「| Esc | 關 Panel(已選的值留著 —— 選取當下就送出了」)(這次拿掉「| Esc | 關 Panel(不確認) |」、換成「| Esc | 關 Panel(已選的值留著 —— 選取當下就送出了」)"},
   {"ref":"packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例","sha":"bc5d855cead0","rest":true,"reason":"改寫的「edit 路徑回查 `people` 與 `suggestions`(兩邊都有 `id` 比 `id`,否則比姓名)」與新增的同名、頭像堆疊兩條由 people-picker-sole-person-parity-invariant 的原始碼段量(同名點到誰就收到誰、+N 不超出欄位);查不到時退回純名字、沒給 id 的同名取第一位沒有格子量,其餘邊界案例沒改;併入發版前稽核的改字後重看:只補出處標示,做法與檢查的格子沒變;改了的字:「他人照舊是姓名。(AI 推導:`PersonData` 只有 `id」;同名那一條補三家出處(BL-830),拿掉「(AI 推導:`PersonData` 只有 `id` 分得出兩位同名的人」、加上「依據(顯示的字會重複時,由使用端給唯一的識別值)」;做法沒改,原始碼段照舊量,引文改收到「其他人照舊是姓名。」為止"},
-  {"ref":"infra/governance/providers/harness-authority-contracts.json#entries.entryId=release-supply-chain","sha":"9ee0ab3a4c4b","rest":true,"reason":"執行者清單拿掉已退場的「executedTestOwners[].path = scripts/tests/tools/test-check-src-republish.mjs」(工具本身沒有人跑;版號沒升由發版流程合併前的判定擋,release-workflow.test.mjs 的 R100 與 test-release-consent.mjs 的 BL-224 表在守)。兩句宣稱的字沒變;test-workflow-security.mjs 判的是物料清單與流程身分,不讀這支,不用改"},
+  {"ref":"infra/governance/providers/harness-authority-contracts.json#entries.entryId=release-supply-chain","sha":"9ee0ab3a4c4b","rest":true,"reason":"執行者清單拿掉已退場的「executedTestOwners[].path = scripts/tests/tools/test-check-src-republish.mjs」(檔案已不存在,工具本身沒有人跑;版號沒升由發版流程合併前的判定擋,infra/governance/test/release-workflow.test.mjs 的 R100 與 test-release-consent.mjs 的 BL-224 表在守)。兩句宣稱的字沒變;test-workflow-security.mjs 判的是物料清單與流程身分,不讀這支,不用改"},
   {"ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#預設:浮層的 body 是一份可選清單 → 走選單列(user 拍板;原話(逐字)「我是覺得若 modal 內的內容本質跟 select menu 一樣都是在做類似的事情的話（選擇某個東西的值），那應該預設是選單吧？至於欄位顯示的部分，我覺得也是選單」,2026-09-16 22:37 對話紀錄 b1e3fe19 第 150794 行,回的是「篩選面板要不要換成選單列」;規格原記 2026-09-17)","sha":"128f7d5c9896","rest":true,"reason":"標題的「2026-09-17 user 拍板」換成逐字原話與它回答的題目,規則一字未改;overlay-list-as-region-invariant 量的是這種清單的列前緣對齊標題,不受影響 / 新增「沒有搜尋框時清單自己在 `Tab` 路上、浮層打開焦點就落在它」由 escape-and-focus-contract-invariant 的 F-open-landing-list 量(Popover / Dialog / Sheet 各一);清單貼齊左右邊仍由 overlay-list-as-region-invariant 量(0.1.0-beta.168,2026-12-22)"},
   {"ref":"packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#常數","sha":"e3c6768c36e5","rest":true,"reason":"整列拿掉的「| `ARROW_BUTTON_WIDTH` | 32px |」換成跟按鈕尺寸同一個來源的兩個常數;board-scroll-edge-invariant 同一個 PR 改量箭頭實際寬,其他常數沒動"},
   {"ref":"packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W5:md tabs size 為 future tier,目前無 use case","sha":"10a514786c8e","rest":true,"reason":"只把原話移到同一句:「主內容區用 `sm`」取代原來的語序,md 仍沒有定案用途,實作不用動"},
@@ -3795,7 +3795,7 @@
   },
   "scripts/data/exemption-expiry-baseline.json#byKind": {
    "kind": "record",
-   "why": "entries 的分類計數(由 entries 算出),不是另一份名單"
+   "why": "這次掃到的分類計數(由檢查算出),不是另一份名單"
   },
   "scripts/data/exemption-expiry-baseline.json#entries": {
    "kind": "shrink-only",
@@ -3899,7 +3899,7 @@
   },
   "scripts/data/hook-ci-replay-baseline.json#texts": {
    "kind": "record",
-   "why": "cells 每格的原文(檔頭寫明只給人讀),跟著 cells 增減"
+   "why": "cells 的指紋對到的原文(每種一行,只給人讀),跟著 cells 增減"
   },
   "scripts/data/hook-latency-baseline.json#groups": {
    "kind": "record",
