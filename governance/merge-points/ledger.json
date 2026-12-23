@@ -41089,6 +41089,441 @@
           ]
         }
       }
+    },
+    {
+      "id": "168-mp-next30",
+      "at": "2026-12-23T23:11:08.829Z",
+      "version": "0.1.0-beta.168",
+      "head": "96b0a313864a6cc11ab99adbfe348193a733bb76",
+      "covers": [
+        "effd4fcfe576aa75a36a605aed2c728ce61e0fb9",
+        "376b91c84a69f2d5414c1dfc5cc72661cc0f2fcd",
+        "3cd385fb2d0543b2abbf7d157c984b7c8ea9b1f4",
+        "08e96df71d383bff3407d152a657e8ca359ff529",
+        "b9f8f495de08f15db43ca1b33b3f95f52cccf395",
+        "e306c22d0af1ccf973afa6a5c63ec9015a11041c",
+        "1f2eb5ad81882985a8c40b3a2c07e9de5cc23d0d",
+        "38809b42b6adeffb31b074e1f1af5390ff237c07",
+        "c8a69ebd5e76fd9b216df8716322d913f8deee04",
+        "64ecc42a4b543485e366db148ca0499ec9844a21",
+        "0d4717ec58220b7bde1a83a7e76c4055ee20af8e",
+        "4a81d89499f97cdf597c1ed800e84ec6f1e69a51",
+        "0ab344887ede6a0397f4a6ba9a9c0afb75493473",
+        "463e13ab0d0641f4699620364fa237d36ad40105",
+        "d916010e41d468fa23358904722b8537d763a0b8",
+        "91d2c0c64beb77971e438f145856afa58ed7ca24",
+        "761682de744b56a0cf3d91f296ae6e5ace868ece",
+        "07fbfe3108cdb94bf76c462dadb56ac6899ae1b3",
+        "8a6f46b747f5f18fb86be9536acb0cb5fc6efdf3",
+        "35cb24c1055cb2d16d24b1a9f6de8adce259afe4",
+        "0a0cbafb305e36522e2a08f71a39a0700b9db4ac",
+        "274c57696e369e233236793215f39f3318dc4b4b",
+        "daaf7e030bac7500d6b33d77aa138c76d5080109",
+        "c32a0ef8e5ef5e30bed51b0a29909c9d7c73412d",
+        "61097171c14af6b348af328b370c155549fd930d",
+        "fb23f006ce11f8b829a639207342fb2f071fb3a3",
+        "8e2fed3e825d32eb40a2126ae0377033b418ba63",
+        "5e3b1cb81e9ed5be7cf523721f93819cd78a5085",
+        "b74f809c085b38b6b24de8253a6eebf43f5d3d07",
+        "817d3b7a5b032cfb47dfa7bf3916a942d50915bd",
+        "d9d15ae15a670c868413d41e6942fde2c9ff89f8",
+        "2bb6545e40914e3ee9ba0fb9ee9aaf502733669d",
+        "8429f8f534632a0339eee765cef9a5f85a119a54",
+        "be5a3038081c3896e4a61e5fbfa90d91dbd0cada",
+        "70ab31971a99d6840aec09d6d1b9e74ec3c8e6f7",
+        "7a4b663e726a3c000fe2efc4914619f4987c3c88",
+        "c1b33a68732b9a5d3467ac43f535187ce30382ba",
+        "4fa732189d090b50aa083668267babe8c2052b21",
+        "aaae5b53783a2497ee7472b0a535d47dce5afe67",
+        "d886a47f955ff30954e2d58d6c0570841a926199",
+        "a3a9d77618713f3b2699a52ccde688f5c3962295",
+        "321c96758741d3b4314b829e57eaa931627d0c06",
+        "09b679a8aa371e96ad153ac7387206b05a079c6c",
+        "65c725cf0c6267da2f6639b69a1a8bb2895c2099",
+        "490689364e6f10daa2cc4696eb05962b10f4390a",
+        "c389af63a3c7391b7de27c7e555088e4b018f3a8",
+        "adb9e069ba6bdf81d16ab5b55ecbb3ff54f6aef0",
+        "2fbe6b54a54f2761d39a98289d0a2cd9ac826096"
+      ],
+      "packages": [
+        {
+          "name": "story-convergence",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 20,
+          "returns": 2
+        },
+        {
+          "name": "p2-bugs",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "returns": 0
+        },
+        {
+          "name": "prune2-main",
+          "agents": [
+            "aef81bf259d1251f1"
+          ],
+          "tokens": {
+            "input": 42,
+            "output": 51851,
+            "cacheRead": 2625470,
+            "cacheWrite": 898995,
+            "total": 3576358,
+            "fresh": 950888
+          },
+          "wallMinutes": 10.44,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 950888,
+              "total": 3576358,
+              "models": []
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0,
+              "models": []
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 0,
+            "readOnly": 950888
+          },
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 0,
+          "returns": 0
+        },
+        {
+          "name": "prune2-spec-2",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 2,
+          "returns": 1
+        },
+        {
+          "name": "prune2-checks",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "returns": 0
+        },
+        {
+          "name": "shadow-one",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "returns": 0
+        },
+        {
+          "name": "sidebar-sm",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "returns": 0
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 3251,
+          "output": 1081581,
+          "cacheRead": 414272913,
+          "cacheWrite": 8084437,
+          "total": 423442182,
+          "fresh": 9169269
+        },
+        "since": null,
+        "until": null,
+        "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+        "models": [],
+        "stops": {
+          "untagged": {
+            "blocks": 2,
+            "amended": 0,
+            "acted": 2,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 2419295
+          }
+        },
+        "preToolStops": {}
+      },
+      "coordinatorAgents": [],
+      "skills": [],
+      "contextCost": {
+        "calls": 1513,
+        "toolCalls": 2675,
+        "contextTokens": 425885108,
+        "over300kTokens": 20453968,
+        "subagentContextTokens": 3524507,
+        "fixedLoad": {
+          "at": "2026-12-23T22:49:48.687Z",
+          "files": [
+            "~/workspace/CLAUDE.md",
+            "~/workspace/AGENTS.md",
+            "~/design-system/CLAUDE.md",
+            "~/design-system/AGENTS.md",
+            "~/design-system/.claude/rules/meta-patterns.md",
+            "~/design-system/.claude/rules/work-process.md"
+          ],
+          "instructionsChars": 61734,
+          "instructionsCjk": 13166,
+          "skillListingChars": 29111,
+          "skillListingCjk": 909,
+          "estTokens": 55955
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": null,
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": [
+            "51453524598"
+          ],
+          "wallMinutes": 37.13,
+          "machineMinutes": 756.45,
+          "jobs": {
+            "build-browser-artifact": 1.77,
+            "build-reference-artifact": 2.37,
+            "container-closed-git": 1.83,
+            "governance-control-plane": 4.62,
+            "hooks-ci-replay": 19.28,
+            "hooks-linux": 13.43,
+            "pack-release-candidate": 2.8,
+            "verify-authority-candidate": 1.5,
+            "verify-browser-a11y": 19.93,
+            "verify-browser-agent": 22.03,
+            "verify-browser-calendar-month": 39.97,
+            "verify-browser-control-groups": 23.93,
+            "verify-browser-cursor": 10.9,
+            "verify-browser-datatable": 27.4,
+            "verify-browser-datatable-baseline": 33.4,
+            "verify-browser-datatable-dpr2": 8.28,
+            "verify-browser-datatable-handles": 25.83,
+            "verify-browser-datatable-perception": 14.02,
+            "verify-browser-datatable-pinned": 11.73,
+            "verify-browser-datepicker-range-underline": 7.42,
+            "verify-browser-doc-headings": 19.9,
+            "verify-browser-escape-focus-control": 33.47,
+            "verify-browser-field-dialog-steps": 12.82,
+            "verify-browser-field-edges": 10.7,
+            "verify-browser-film": 12.93,
+            "verify-browser-focus-inputs": 23.72,
+            "verify-browser-footer-gutter": 9.28,
+            "verify-browser-horizontal-overflow": 5.93,
+            "verify-browser-interaction": 16.1,
+            "verify-browser-layout": 17.67,
+            "verify-browser-layout-edges": 41.98,
+            "verify-browser-nested-dismiss": 70.62,
+            "verify-browser-overlay": 16.13,
+            "verify-browser-overlay-rows": 5.53,
+            "verify-browser-range-latest": 22.38,
+            "verify-browser-searchable-fields": 19.93,
+            "verify-browser-searchable-menu-focus": 13.42,
+            "verify-browser-select-all": 12.22,
+            "verify-browser-sidebar-keyboard": 9.62,
+            "verify-browser-sweeps": 14.47,
+            "verify-browser-tree-navigation": 11.43,
+            "verify-fresh-consumer": 12.65,
+            "verify-nightly-harness-for-changes": 44.33,
+            "verify-static": 5.13
+          },
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next29"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "51453524598",
+        "firstReadback": "failure",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "51453524598",
+              "sha": "96b0a313864a6cc11ab99adbfe348193a733bb76",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "96b0a313864a6cc11ab99adbfe348193a733bb76",
+            "74247239ef12459b98de9cc8e4964862f6ce5594",
+            "22f3212c665c2bd7078dc6a637854ff33f3e1990",
+            "5db41270e3bfd218ec7e5b641407e842f4a13343"
+          ],
+          "closed": true,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(0/5)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(2/5)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(3/5)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-authority-candidate",
+              "jobName": "Verify authority candidate without credentials",
+              "step": "Execute protected-base governance policy against candidate data"
+            },
+            {
+              "job": "verify-browser-a11y",
+              "jobName": "Verify browser(a11y axe baseline gate) (1/3)",
+              "step": "Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)"
+            },
+            {
+              "job": "verify-browser-cursor",
+              "jobName": "Verify browser(docs race + virtual cursor + devmode)",
+              "step": "Docs race, virtual cursor and Devmode gates (browser)"
+            },
+            {
+              "job": "verify-browser-field-dialog-steps",
+              "jobName": "Verify browser(field, dialog and steps gates + changed-component visual audit) (a)",
+              "step": "Field and dialog invariants (browser)"
+            },
+            {
+              "job": "verify-browser-searchable-fields",
+              "jobName": "Verify browser(searchable field keys + tag overflow room) (b)",
+              "step": "Tag rows show no +N while there is room, in every painted frame (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Verify the shipped Storybook manifest"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
+      }
     }
   ],
   "alignments": [
