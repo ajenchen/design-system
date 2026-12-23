@@ -57,21 +57,43 @@ function outsidePaddedViewport(rect: OverlayRect, viewport: OverlaySize, padding
  * 那一軸 overflow 不是 visible 才算裁那一軸;絕對定位元素只被它的包含區塊(定位過的祖先)以上裁,中間的靜態祖先不算;
  * 固定定位之後不再往上(包含區塊是視窗,視窗另外判)。`body` / `html` 不算(它們的 overflow 交給視窗)。
  * (2026-12-03 BL-214 寫在 `popover.tsx`,2026-12-07 搬來這裡給四種錨定浮層共用,內容不變)
+ *
+ * **黏在捲動區邊上的東西蓋住的那幾條也算看不到**(2026-12-23):掛 `COVERED_EDGES_ATTR` 的捲動區,`scroll-padding` 就是被蓋住的寬
+ * (CSS Scroll Snap「exclude regions of the scrollport that are obscured by other content」,<https://www.w3.org/TR/css-scroll-snap-1/#scroll-padding>)。
+ * 表格三區同在一個捲動盒,格子捲到釘選欄底下時仍在盒子範圍內 —— 只看 overflow 會判成看得到,選單浮在釘選欄上面。
+ * 錨點自己就在黏住的那一塊裡(釘選欄的「⋮」、黏頂表頭的選單)= 它是蓋人的那一個,那一軸不扣。要掛記號才算,別處拿 scroll-padding 當留白不受影響。
  */
+export const COVERED_EDGES_ATTR = "data-covered-edges"
+
 export function clipEdgesOf(anchor: Element): OverlayClipEdges[] {
   const view = anchor.ownerDocument.defaultView
   if (!view) return []
   const edges: OverlayClipEdges[] = []
-  let position = view.getComputedStyle(anchor).position
+  const anchorStyle = view.getComputedStyle(anchor)
+  let position = anchorStyle.position
+  const stuck = { x: false, y: false }
+  const noteSticky = (s: CSSStyleDeclaration) => {
+    if (s.position !== "sticky") return
+    if (s.left !== "auto" || s.right !== "auto") stuck.x = true
+    if (s.top !== "auto" || s.bottom !== "auto") stuck.y = true
+  }
+  noteSticky(anchorStyle)
   for (let el = anchor.parentElement; el && position !== "fixed" && el !== el.ownerDocument.body && el !== el.ownerDocument.documentElement; el = el.parentElement) {
     const style = view.getComputedStyle(el)
     if (position === "absolute" && style.position === "static") continue
     position = style.position
     const clipX = style.overflowX !== "visible"
     const clipY = style.overflowY !== "visible"
-    if (!clipX && !clipY) continue
+    if (!clipX && !clipY) { noteSticky(style); continue }
     const r = el.getBoundingClientRect()
-    edges.push({ ...(clipX ? { left: r.left, right: r.right } : null), ...(clipY ? { top: r.top, bottom: r.bottom } : null) })
+    const covered = (value: string, isStuck: boolean) => (!isStuck && el.hasAttribute(COVERED_EDGES_ATTR) ? Number.parseFloat(value) || 0 : 0)
+    edges.push({
+      ...(clipX ? { left: r.left + covered(style.scrollPaddingLeft, stuck.x), right: r.right - covered(style.scrollPaddingRight, stuck.x) } : null),
+      ...(clipY ? { top: r.top + covered(style.scrollPaddingTop, stuck.y), bottom: r.bottom - covered(style.scrollPaddingBottom, stuck.y) } : null),
+    })
+    // 黏住只對最近的那一個捲動區有意義;這一層自己黏在更外面的捲動區時從這裡重新記
+    stuck.x = stuck.y = false
+    noteSticky(style)
   }
   return edges
 }
