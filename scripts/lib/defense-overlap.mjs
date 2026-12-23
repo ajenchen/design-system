@@ -12,7 +12,8 @@
 // (2) 實際拿來判的值:
 //     歷史 —— 最近 CI_HISTORY_WINDOW 次 PR CI(與零捕獲同一個窗)裡 A 新抓到東西的那幾次(同一條分支上它前一次被看到時不是紅的;
 //     連紅好幾輪 = 同一件事,只算第一次):B 也新抓到 = a,B 有跑完而且綠 = b;B 新抓到、A 有跑完而且綠 = c。
-//     候選 = a ≥ OVERLAP_MIN_TOGETHER 且 b = 0。
+//     連紅期間 A 還紅著、B 跑完而且綠 = stillAlone(B 沒抓到 A 還在抓的那件事)。它只當反證、不進樣本數:同一件事連紅好幾輪不得把 a + b 灌大。
+//     候選 = a ≥ OVERLAP_MIN_TOGETHER 而且 A 從沒單獨紅過(b = 0、stillAlone = 0)。
 //     突變 —— 候選對拿 A 的原始碼突變逐個套上、跑 B:每一個 B 都紅才判「A 被 B 涵蓋」(judgeMutationCoverage)。
 // (3) 兩者何時分開(已知近似,方向寫明):
 //     a. B 在 A 紅的那幾次沒跑完(同一個 job 前一步紅,後面全跳過;取消;逾時;依改動略過)→ 那一次對這一對是「看不到」,
@@ -309,6 +310,7 @@ export function historyRuns({ runs, jobsByRun, roles }) {
 /**
  * 每一對有序的步驟 (A, B),A 在窗內至少新抓到一次(fresh):a = 那一次 B 也新抓到、b = 那一次 B 有跑完而且綠、
  * c = B 新抓到的那幾次 A 有跑完而且綠、blind = A 新抓到時 B 看不到(沒跑完,或 B 早就紅著、這次的紅說明不了它抓不抓得到 A 的那件事)。
+ * stillAlone = A 連紅期間(不是新抓到)B 有跑完而且綠的次數。
  * 只回 a + b ≥ 1 的對。純函式。usable 的每一筆 = { outcomes, fresh }(fresh 缺 = 每一個 caught 都算新抓到)。
  */
 export function overlapCounts(usable) {
@@ -337,8 +339,9 @@ export function overlapCounts(usable) {
       if (!together && !onlyA) continue
       let onlyB = 0
       for (const index of caughtIn.get(b) || []) if (usable[index].outcomes.get(a) === 'passed') onlyB += 1
+      const stillAlone = usable.filter((run) => run.outcomes.get(a) === 'caught' && run.outcomes.get(b) === 'passed' && !freshOf(run).has(a)).length
       // blindRuns(BL-482 (7)):A 新抓到、B 那次看不到的 run —— 反例的候選,要逐次讀內容才判得了涵蓋與否
-      pairs.push({ a, b, together, onlyA, onlyB, blind, blindRuns })
+      pairs.push({ a, b, together, onlyA, stillAlone, onlyB, blind, blindRuns })
     }
   }
   return pairs.sort((x, y) => y.together - x.together || x.a.localeCompare(y.a) || x.b.localeCompare(y.b))
@@ -347,8 +350,8 @@ export function overlapCounts(usable) {
 /**
  * 判定(純函式):
  *   unmeasured —— 沒有可用的失敗 run;或沒有任何一對「A 紅時 B 跑完」達到 minTogether 次(儀器沒有能力看到重疊,不等於沒重疊);
- *   measured   —— candidates = a ≥ minTogether 且 b = 0 的對(mutual = 反方向也是候選);
- *                 distinctPairs = 量得到而且 b > 0(A 抓過 B 沒抓到的東西 = 證明不涵蓋);insufficientPairs = a + b < minTogether(看不夠)。
+ *   measured   —— candidates = a ≥ minTogether 而且 A 從沒單獨紅過(b = 0、stillAlone = 0)的對(mutual = 反方向也是候選);
+ *                 distinctPairs = 量得到而且 A 單獨紅過(抓過 B 沒抓到的東西 = 證明不涵蓋);insufficientPairs = a + b < minTogether(看不夠)。
  */
 export function overlapVerdict({ usable, excluded = [], minTogether = OVERLAP_MIN_TOGETHER }) {
   const base = { usableRuns: usable.length, excluded, minTogether }
@@ -360,7 +363,8 @@ export function overlapVerdict({ usable, excluded = [], minTogether = OVERLAP_MI
   if (!measurable.length) {
     return { ...base, state: 'unmeasured', reason: `沒有任何一步「抓到東西時另一步也有跑完」達 ${minTogether} 次 —— 看不到,不等於沒重疊`, insufficientPairs: pairs.length }
   }
-  const isCandidate = (pair) => pair.together >= minTogether && pair.onlyA === 0
+  const wasAlone = (pair) => pair.onlyA > 0 || pair.stillAlone > 0
+  const isCandidate = (pair) => pair.together >= minTogether && !wasAlone(pair)
   const candidateKeys = new Set(measurable.filter(isCandidate).map((pair) => `${pair.a}\u0000${pair.b}`))
   const candidates = measurable.filter(isCandidate).map((pair) => ({ ...pair, mutual: candidateKeys.has(`${pair.b}\u0000${pair.a}`) }))
   return {
@@ -368,7 +372,7 @@ export function overlapVerdict({ usable, excluded = [], minTogether = OVERLAP_MI
     state: 'measured',
     candidates,
     measurablePairs: measurable.length,
-    distinctPairs: measurable.filter((pair) => pair.onlyA > 0).length,
+    distinctPairs: measurable.filter(wasAlone).length,
     insufficientPairs: pairs.length - measurable.length,
   }
 }

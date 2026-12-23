@@ -125,6 +125,17 @@ const ROWS = [
     const r = measure(m, [red(1, [A('failure'), B('success')]), green(2), red(3, [A('success'), B('failure')]), green(4), red(5, [A('failure'), B('failure')]), green(6)])
     return (r.state === 'measured' && r.candidates.length === 0 && r.distinctPairs === 2) || JSON.stringify(r)
   }],
+  ['一起新紅兩次、之後 B 修好了 A 還紅著 → A 單獨紅過,不是候選(反方向照列);樣本數不因連紅變大', (m) => {
+    const history = [red(1, [A('failure'), B('failure')]), green(2), red(3, [A('failure'), B('failure')]), red(4, [A('failure'), B('success')]), red(5, [A('failure'), B('success')]), green(6)]
+    const r = measure(m, history)
+    const once = measure(m, [red(1, [A('failure'), B('failure')]), red(2, [A('failure'), B('success')]), red(3, [A('failure'), B('success')]), green(4)])
+    return (r.state === 'measured' && !pairOf(r, KEY_A, KEY_B) && pairOf(r, KEY_B, KEY_A)?.together === 2 && once.state === 'unmeasured') || JSON.stringify({ r, once })
+  }],
+  ['連紅期間 B 也還紅著、或那次沒跑到 → 說明不了 A 單獨紅,照列候選', (m) => {
+    const both = measure(m, [red(1, [A('failure'), B('failure')]), green(2), red(3, [A('failure'), B('failure')]), red(4, [A('failure'), B('failure')]), green(5)])
+    const unseen = measure(m, [red(1, [A('failure'), B('failure')]), green(2), red(3, [A('failure'), B('failure')]), red(4, [A('failure'), B('cancelled')]), green(5)])
+    return (!!pairOf(both, KEY_A, KEY_B) && !!pairOf(unseen, KEY_A, KEY_B)) || JSON.stringify({ both, unseen })
+  }],
   ['一起紅兩次、但 A 單獨紅過一次 → b=1,不是候選', (m) => {
     const r = measure(m, [red(1, [A('failure'), B('failure')]), green(2), red(3, [A('failure'), B('failure')]), green(4), red(5, [A('failure'), B('success')]), green(6)])
     return (r.state === 'measured' && !pairOf(r, KEY_A, KEY_B) && !!pairOf(r, KEY_B, KEY_A)) || JSON.stringify(r.candidates)
@@ -367,7 +378,10 @@ function runTable(m) {
 const LIB_SOURCE = readFileSync(LIB, 'utf8')
 const libDir = new URL('../../lib/', import.meta.url)
 const MUTANTS = [
-  ['拿掉 b = 0 那個判斷(A 單獨紅過也列候選)', (src) => src.replace('pair.together >= minTogether && pair.onlyA === 0', 'pair.together >= minTogether')],
+  ['拿掉「A 從沒單獨紅過」那個判斷(A 單獨紅過也列候選)', (src) => src.replace('pair.together >= minTogether && !wasAlone(pair)', 'pair.together >= minTogether')],
+  ['連紅期間 A 單獨紅不算反證', (src) => src.replace('pair.onlyA > 0 || pair.stillAlone > 0', 'pair.onlyA > 0')],
+  ['連紅期間的單獨紅灌進樣本數', (src) => src.replace('      const stillAlone = usable.filter(', '      onlyA += usable.filter((run) => run.outcomes.get(a) === \'caught\' && run.outcomes.get(b) === \'passed\' && !freshOf(run).has(a)).length\n      const stillAlone = usable.filter(')],
+  ['連紅期間 B 沒跑到也當成 A 單獨紅', (src) => src.replace("run.outcomes.get(b) === 'passed' && !freshOf(run).has(a)).length\n", "run.outcomes.get(b) !== 'caught' && !freshOf(run).has(a)).length\n")],
   ['連紅好幾輪每輪都算新抓到', (src) => src.replace("outcome === 'caught' && prior.get(key) !== 'caught'", "outcome === 'caught'")],
   ['B 早就紅著也算一起紅', (src) => src.replace("if (outcome === 'caught' && freshOf(run).has(b)) together += 1", "if (outcome === 'caught') together += 1")],
   ['看不到當成綠(沒跑完算只 A 紅)', (src) => src.replace("else if (outcome === 'passed') onlyA += 1", "else if (outcome !== 'caught') onlyA += 1")],
