@@ -227,6 +227,7 @@ export const EN_US_LABELS = {
     ascending: 'ascending',
     autoFitColumnWidth: 'Autosize column',
     cancelSort: 'Clear sort',
+    cellErrorCount: (count) => `${n(count)} ${count === 1 ? 'cell has an error' : 'cells have errors'}`,
     collapseRow: 'Collapse',
     columnMenu: (column) => `${column} column menu`,
     columnResizeHandle: (column) => `Resize ${column} column`,

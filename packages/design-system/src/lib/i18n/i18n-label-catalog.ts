@@ -190,6 +190,7 @@ export interface I18nLabelCatalog {
     ascending: string
     autoFitColumnWidth: string
     cancelSort: string
+    cellErrorCount: (count: number) => string
     collapseRow: string
     columnMenu: (column: string) => string
     columnResizeHandle: (column: string) => string
