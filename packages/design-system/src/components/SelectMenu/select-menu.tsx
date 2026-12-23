@@ -15,7 +15,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { OVERLAY_LIST_MAX_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, OVERLAY_SIDE_OFFSET, OVERLAY_VIEWPORT_MAX_WIDTH } from '@/design-system/tokens/elevation/overlay-geometry'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { applySelectAll, clearSelection } from '@/design-system/lib/multi-select-ordering'
+import { applySelectAll } from '@/design-system/lib/multi-select-ordering'
 // 觸發欄位 ↔ 清單的鍵盤橋接(方向鍵轉送 / aria-activedescendant / 開著按 Tab / 不可打字單選的空白鍵)住在 select-menu-keyboard.ts
 import { isPointerOnTrigger, useSelectMenuPopupKeys, useTriggerSearch } from '@/design-system/components/SelectMenu/select-menu-keyboard'
 import { SelectMenuOptionRows, rankOptions } from '@/design-system/components/SelectMenu/select-menu-option-rows'
@@ -112,7 +112,7 @@ export interface SelectMenuProps {
    * 兩條路互斥,本 DS 選「標籤會變」那條,所以兩個狀態各需一段文字。
    */
   selectAllLabel?: string
-  /** 多選 footer 的全選按鈕文字 —— **已全選時**顯示這個,點下去清空(見 `selectAllLabel` 的規範依據)。 */
+  /** 多選 footer 的全選按鈕文字 —— **已全選時**顯示這個,點下去取消(停用而已選的留著;見 `selectAllLabel` 的規範依據)。 */
   deselectAllLabel?: string
   /**
    * 多選時底部要不要有全選 / 取消全選(預設 true = 照舊)。清單的目的不是「挑一批」、全選沒有意義時傳 `false`
@@ -429,7 +429,9 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   const handleSelectAll = React.useCallback(() => {
     if (!multiple) return
     if (allState === true) {
-      onValueChange?.(clearSelection())
+      // 取消全選只拿掉全選勾得到的那些:停用而已選的留著(select-menu.spec.md「架構」;DataTable 表頭同一個做法)
+      const locked = new Set(visibleOptions.filter((o) => o.disabled).map((o) => o.value))
+      onValueChange?.(selectedValues.filter((v) => locked.has(v)))
     } else {
       // 先把「不限」濾掉再交給 `applySelectAll`(2026-09-18):那支共用工具的語意是
       // 既有選取保留原順序、未選的依來源順序接在後(`multi-select-ordering.ts`,回傳 `[...existing, ...unselected]`),
@@ -443,7 +445,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
       onValueChange?.(applySelectAll(existing, selectableOptions.map((o) => o.value)))
     }
     clearAfterPick()
-  }, [multiple, allState, selectableOptions, selectedValues, onValueChange, unrestricted, unrestrictedValue, clearAfterPick])
+  }, [multiple, allState, visibleOptions, selectableOptions, selectedValues, onValueChange, unrestricted, unrestrictedValue, clearAfterPick])
 
   // ── Creatable ──
   const showCreate = React.useMemo(() => {

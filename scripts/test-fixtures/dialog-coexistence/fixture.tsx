@@ -10,7 +10,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from '@/design-system/components/Button/button'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
+import { Popover, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { Select } from '@/design-system/components/Select/select'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+
+const ASSIGNEES = Array.from({ length: 40 }, (_, i) => ({ value: `dept-${i + 1}`, label: `部門 ${i + 1}` }))
 
 function Fixture() {
   const [stage, setStage] = useState<HTMLDivElement | null>(null)
@@ -19,6 +23,7 @@ function Fixture() {
   const [open, setOpen] = useState(true)
   const [inside, setInside] = useState('')
   const [aside, setAside] = useState('')
+  const [assignee, setAssignee] = useState('')
   return (
     <div style={{ display: 'flex', height: '100svh' }}>
       <div
@@ -58,6 +63,19 @@ function Fixture() {
           <Input value={aside} onChange={(e) => setAside(e.target.value)} />
         </Field>
         <div><Button id="coexist-aside-btn" variant="primary" disabled={!aside.trim()} onClick={() => setAside('')}>送出</Button></div>
+        <Field id="coexist-aside-select">
+          <FieldLabel>轉給部門</FieldLabel>
+          <Select options={ASSIGNEES} value={assignee} onChange={setAssignee} />
+        </Field>
+        <Popover>
+          <PopoverTrigger asChild><Button id="coexist-aside-filter">篩選評論</Button></PopoverTrigger>
+          <PopoverContent><PopoverBody>
+            <Field id="coexist-aside-nested">
+              <FieldLabel>留言的部門</FieldLabel>
+              <Select options={ASSIGNEES} value={assignee} onChange={setAssignee} />
+            </Field>
+          </PopoverBody></PopoverContent>
+        </Popover>
       </aside>
     </div>
   )

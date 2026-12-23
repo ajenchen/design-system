@@ -246,7 +246,7 @@ export interface ComboboxProps {
   /** 多選 footer 全選按鈕文字 —— 還沒全選時(2026-09-17 補轉發:原本 SelectMenu 有這個 prop 但沒有任何 wrapper 傳下去,
    *  等於 Combobox / PeoplePicker / DataTable 的使用者永遠改不了文案);default「全選」 */
   selectAllLabel?: string
-  /** 多選 footer 全選按鈕文字 —— 已全選時,點下去清空;default「取消全選」 */
+  /** 多選 footer 全選按鈕文字 —— 已全選時,點下去取消(停用而已選的留著);default「取消全選」 */
   deselectAllLabel?: string
   /**
    * 多選:在清單最上面加一列「不限」。**預設關**,由消費端自行開啟(轉發給 `SelectMenu`,

@@ -54,7 +54,7 @@ export function applySelectAll<T>(existing: readonly T[], all: readonly T[]): T[
 /**
  * Companion:clear all selection。
  * Trivial wrapper for symmetry(consumer 用 `applySelectAll` ↔ `clearSelection` pair 達成
- * 「全選 → 取消全選」 toggle canonical)。
+ * 「全選 → 取消全選」 toggle canonical)。選項可以停用時,停用而已選的要留著,別直接用它(select-menu.spec.md「架構」)。
  */
 export function clearSelection<T>(): T[] {
   return []

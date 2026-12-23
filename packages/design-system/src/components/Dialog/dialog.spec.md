@@ -302,7 +302,7 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 - **捲動**:並存時**舞台鎖捲動**(它對宿主其餘部分仍然是 modal),**常駐區自己的捲動照常**。(2026-09-29 定,待辦總帳 OE13;user 原話「第二題照你建議」—— 建議由 AI 提出、user 採納)
   - 機制 = Radix 同款 `RemoveScroll shards`:Content 是鎖的根、常駐節點是 shards(只擋它捲到底之後的溢出),其餘一切的 wheel / touchmove 被擋;疊上一般 modal 時由它的鎖接手。DS 要自己掛,是因為 Radix 只在 modal 分支鎖([dialog.tsx](https://github.com/radix-ui/primitives/blob/main/packages/react/dialog/src/dialog.tsx)),並存走 `modal={false}`;`react-remove-scroll` 因此是 DS 直接相依(exact `2.7.2`,與 Radix 相依同版)。
   - body 有捲軸才拿掉並補寬(`removeScrollBar` 保留預設),並排佈局開關對話框時常駐側欄不位移。
-  - **限制**:常駐區自己 portal 到 body 的非模態浮層不在 shards 裡,滾輪會被擋。
+  - 常駐區**自己開出來的浮層**(下拉清單、它的面板裡再開的下拉)也照常可捲:它 portal 到 body,認法同上面「框外事件的守衛」第 2 條(`lib/overlay-coexistence.ts` `useKeptOverlayShard`)。
   - 四家預設都鎖背景捲動:[Radix](https://www.radix-ui.com/primitives/docs/components/dialog) `modal` 預設 `true`、[MUI](https://mui.com/material-ui/api/modal/) `disableScrollLock` 預設 `false`、[Ant Design](https://ant.design/components/modal) `scrollLock` 預設 `true`、[Chakra UI v2](https://v2.chakra-ui.com/docs/components/modal/props) `blockScrollOnMount` 預設 `true`。
 - **`portalContainer`**:Content 預設傳送到 body;帶 transform 的容器(舞台)讓 `fixed` 定位以它為準,modal 與遮罩不會跑出舞台。寬高上限也以這個容器計算(四邊各 48,見「Viewport Inset」):舞台寬小於「檔位 + 96」時縮到「舞台寬 − 96」。
   - **在 AppShell 裡的舞台 = `useAppShell().coexistence.portalContainer`**(AppShell 看得到的範圍扣掉並排中的 AI agent;常駐節點 = 同一個 `coexistence.persistentElements`;`../AppShell/app-shell.spec.md`「Dialog / Sheet / Popover 互動」)。例:AI agent 並排、定位框只剩 Main 最小寬 600 時,`md` 照原寬,`lg` / `xl` 都是 504【AI 推導,閘 W3 實量】。

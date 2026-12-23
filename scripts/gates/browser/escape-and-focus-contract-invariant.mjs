@@ -210,6 +210,7 @@
  *   F-hovercard-press      卡片開著時點觸發點 → 卡片留著;同一下打開對話框 → 對話框上面沒有卡片;手指點一下 → 開卡
  *   F-hovercard-return     觸發點同時是對話框的開啟鈕:滑鼠開、滑鼠點 × 關 → 開著時與關掉後卡片都不自己跳出來;鍵盤 Esc 關掉、焦點還回來 → 照開
  *   S-group-unmatched      選項的 group 對不到任何分組 → 照樣列出來(歸到沒有標題的那一組);看得到的 = 「全選」選得到的
+ *   S-deselect-keeps-disabled 多選按「取消全選」→ 只拿掉沒停用的;停用而已選的留著、鈕變回「全選」(select-menu.spec.md「架構」)
  *   S-tag-renderer-modes   Combobox 的 tagRenderer 在可編輯 / 唯讀 / 停用 / 純顯示都畫得出來;只有可編輯收得到 onRemove
  *   S-date-ref-modes       DatePicker 收得到 ref / data-* / style 的模式:可編輯、唯讀、停用、帶圖示的純顯示(純文字顯示例外,date-picker.spec.md)
  *   F-create-single / F-create-multi 可搜尋可新建:單選(Select、直接用 SelectMenu)選建立列(滑鼠 / Enter)→ 收起、關鍵字清空、焦點回欄位(同選既有選項;修前清單不收);
@@ -1309,6 +1310,13 @@ const MUTANTS = [
     file: 'components/SelectMenu/select-menu.tsx',
     expectRed: ['S-group-unmatched'],
     apply: (src) => replaceOnce(src, /!o\.group \|\| !groups\.some\(\(g\) => g\.key === o\.group\)/, '!o.group'),
+  },
+  {
+    id: 'deselect-clears-disabled',
+    what: '「取消全選」把值整個清空(BL-959 修前:停用而已選的成員跟著不見)',
+    file: 'components/SelectMenu/select-menu.tsx',
+    expectRed: ['S-deselect-keeps-disabled'],
+    apply: (src) => replaceOnce(src, /selectedValues\.filter\(\(v\) => locked\.has\(v\)\)/, '[]'),
   },
   {
     id: 'tag-renderer-edit-only',
@@ -2701,6 +2709,17 @@ function GroupUnmatchedScene() {
     <output data-group-value>{value.join(',')}</output>
   </div>
 }
+// S-deselect-keeps-disabled:建立者固定在名單裡(停用而已選)
+function DeselectScene() {
+  const [value, setValue] = React.useState(['owner', 'design'])
+  return <div>
+    <SelectMenu multiple value={value} onValueChange={setValue}
+      options={[{ value: 'design', label: '設計部' }, { value: 'owner', label: '建立者', disabled: true }, { value: 'sales', label: '業務部' }, { value: 'legal', label: '法務部', disabled: true }]}>
+      <button type="button" data-deselect-open>選擇通知對象</button>
+    </SelectMenu>
+    <output data-deselect-value>{value.join(',')}</output>
+  </div>
+}
 // S-tag-renderer-modes / S-date-ref-modes:同一份內容,四種模式並排
 const FOUR_MODES = [['edit', { mode: 'edit' }], ['readonly', { mode: 'readonly' }], ['disabled', { mode: 'disabled' }], ['view', { mode: 'view' }], ['viewIcon', { mode: 'view', showDisplayEndIcon: true }]]
 function ModesScene() {
@@ -2717,6 +2736,7 @@ const SCENES = {
   coexistAsideViewer: () => <CoexistAsideScene kind="viewer" />,
   hoverCardReturn: () => <HoverCardReturnScene />,
   groupUnmatched: () => <GroupUnmatchedScene />,
+  deselect: () => <DeselectScene />,
   modes: () => <ModesScene />,
   comboFieldList: () => <ComboFieldListScene />,
   tree: () => <TreeScene />,
@@ -4780,6 +4800,19 @@ async function runChecks(page, only) {
   await d.press('Escape')
   check('S-group-unmatched', 'contract', '選項的 group 對不到任何分組 → 照樣列出來、排在最前、沒有標題;按「全選」選到的就是看得到的那幾個',
     listed.rows.join() === '台北辦公室,東京辦公室' && listed.headings.join() === '海外' && picked === 'taipei,tokyo', { listed, picked })
+
+  // ── S-deselect-keeps-disabled(取消全選不碰停用的;select-menu.spec.md「架構」)──
+  await scene('deselect')
+  await d.click('[data-deselect-open]'); await waitSel('[cmdk-list]', '選單沒開')
+  const chosen = () => page.textContent('[data-deselect-value]')
+  await page.getByRole('button', { name: '全選', exact: true }).click(); await d.settle()
+  const allPicked = await chosen()
+  await page.getByRole('button', { name: '取消全選', exact: true }).click(); await d.settle()
+  const kept = await chosen()
+  const back = await page.getByRole('button', { name: '全選', exact: true }).count()
+  await d.press('Escape')
+  check('S-deselect-keeps-disabled', 'contract', '多選按「全選」再按「取消全選」→ 停用而已選的一直都在、停用沒選的不會選到,鈕變回「全選」',
+    allPicked === 'owner,design,sales' && kept === 'owner' && back === 1, { allPicked, kept, back })
   })
 
   await part(STYLED, async () => {
