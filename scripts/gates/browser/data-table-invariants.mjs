@@ -2404,9 +2404,11 @@ const perRowErrorVerdict = (m0, m1, m2) => {
   for (const [density, x, want, warns] of [['lg', 36, 44, false], ['lg', 32, 40, false], ['lg', 30, 40, true], [null, 32, 32, false], [null, 30, 32, true]]) {
     const s = await collect({ size: 'md', hug: false, cols: ['t_string'], rows: 'single', rowCount: 2, standardRowHeight: x, label: 'Approvals', ...(density ? { density } : {}) })
     const hs = heightsOf(s.m)
+    // 同一張表的同一則只算一次(同產品稽核 evaluateDsDevWarnings):掛載後密度訊號會再讀一次、印同一句
+    const codes = JSON.stringify([...new Set((s.records ?? []).map((r) => JSON.stringify([r.code, r.subject])))].map((r) => JSON.parse(r)))
     const wantCodes = warns ? [['datatable/standard-row-height-below-min', 'Approvals']] : []
-    record('I50', `提醒|standardRowHeight ${x}${density ? '、寬鬆密度' : ''}:列高 ${want},${warns ? '被夾到下限 → 印一則 datatable/standard-row-height-below-min' : '沒被夾 → 0 則'}(得 ${s.records ? codesOf(s) : '沒有收集器'};列高 ${hs.join('/')})`,
-      !!s.records && hs.length === 2 && hs.every((h) => Math.abs(h - want) <= 0.5) && codesOf(s) === JSON.stringify(wantCodes), !s.records ? noCollector : JSON.stringify(s.records))
+    record('I50', `提醒|standardRowHeight ${x}${density ? '、寬鬆密度' : ''}:列高 ${want},${warns ? '被夾到下限 → 印一則 datatable/standard-row-height-below-min' : '沒被夾 → 0 則'}(得 ${s.records ? codes : '沒有收集器'};列高 ${hs.join('/')})`,
+      !!s.records && hs.length === 2 && hs.every((h) => Math.abs(h - want) <= 0.5) && codes === JSON.stringify(wantCodes), !s.records ? noCollector : JSON.stringify(s.records))
   }
   // 消費端判定兩面(scripts/audit-consumer-a11y.mjs 同一支 parseDsDevWarningClaims + evaluateDsDevWarnings;認領檔一行 = 代號 | 哪一個 | 理由)
   const CLAIM = 'datatable/middle-row-height-varies | Approvals | 擁有者決定置中:事由換行的那幾列往下漂是已知代價'
