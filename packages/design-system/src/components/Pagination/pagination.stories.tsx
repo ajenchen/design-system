@@ -47,10 +47,12 @@ const LOCALIZED_QUEUES: { locale: string; queue: string; labels: I18nLabels }[] 
   },
 ]
 
-// 量測依據 pagination-narrow-ladder-invariant.mjs;讀者看設計規格「元件總覽」的 labels
+// 「整個產品換語言」給讀者看的就是這一則,別的元件屬性表寫到 I18nProvider 時連到這裡。也是 pagination-narrow-ladder-invariant.mjs P6 的量測對象
 export const LocalizedPageSize: Story = {
   name: '不同語系的筆數格式',
-  tags: ['test-only'],
+  parameters: {
+    docs: { description: { story: '整個產品換語言時，在最外層包一次 `I18nProvider`，元件裡的字就一起換。沒給的字維持中文。只改分頁列時傳 `labels`。帶數字的句子要給函式，因為各語言的數字位置不同，例如日文先寫總筆數。' } },
+  },
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {LOCALIZED_QUEUES.map((q) => (

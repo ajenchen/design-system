@@ -5,7 +5,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DocPre, DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -111,7 +111,7 @@ export const Overview: Story = {
                 ['showFilmstrip', 'boolean', 'false', '開啟後，至少有兩個檔案才會顯示縮圖列。'],
                 ['allowDownload', 'boolean', 'true', '是否顯示工具列的下載按鈕。'],
                 ['onDownload', '(file: FileInfo) => void', '—', '自訂下載方式。檔案放在別的網域時一定要傳，否則按下載只會另開分頁。'],
-                ['labels', 'FileViewerLabels', 'DEFAULT_LABELS', '可逐項覆寫按鈕與欄位提示。未指定時沿用 I18nProvider 或預設文字。'],
+                ['labels', 'FileViewerLabels', 'DEFAULT_LABELS', <>可逐項覆寫按鈕與欄位提示。未指定時沿用 <StoryLink kind="Design System/Components/Pagination/展示" name="不同語系的筆數格式">I18nProvider</StoryLink> 或預設文字。</>],
               ] as const).map(([p, t, d, desc]) => (
                 <tr key={p}>
                   <Td mono>{p}</Td>
