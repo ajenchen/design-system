@@ -213,7 +213,6 @@ function main() {
     writeFileSync(BASELINE, `${JSON.stringify({
       note: '進 required CI 但尚未宣告 @gate-contract 的閘。棘輪:新增的立刻紅,既有的逐步補,數字只准往下。',
       generatedBy: SELF,
-      count: missing.length,
       gates: missing.map((m) => m.path).sort(),
     }, null, 2)}\n`)
     console.log(`已記錄 baseline:${missing.length} 支尚未宣告`)

@@ -1561,12 +1561,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:ee5bf7045c37f237190fed0b097e29951be2f1e8ba967f5f45a9aa61315bed02",
+      "hash": "sha256:97385356d78ae0a5e3c1c75bc797c9d3f33c4eb575769b59ed46048077b1e364",
       "id": "governance-build-graph-definition",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/data/governance-build-graph.json",
-      "size": 29142,
+      "size": 29078,
       "type": "file"
     },
     {
@@ -2902,7 +2902,7 @@
         "scripts/generated/"
       ],
       "files": 1014,
-      "hash": "sha256:c5340a15ae5b66963dad287008895edd938ded15b8bd5bc2c15c4ea10354c944",
+      "hash": "sha256:a0ddbbd1ad9d40e847dde857b8659e5931034ea07f3f8469d6e6d29d25cf4476",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

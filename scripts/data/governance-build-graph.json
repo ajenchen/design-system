@@ -665,7 +665,6 @@
         "root-provider-views"
       ],
       "sourceExcludes": [
-        "packages/design-system/ds-canonical/fork/preamble.md",
         "scripts/.gate-bundles/"
       ],
       "outputs": [
