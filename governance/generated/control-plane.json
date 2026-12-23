@@ -18,12 +18,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:73ba7a66f964f2301a990f952b8f2176a6c4bd7c8577059267aaa99c9ec87284",
+      "hash": "sha256:d17116e5b98a2e43a3f6f56c68a108b403649dc2cc96dd65c1bf74418c5b498d",
       "id": "audit-coverage-matrix-source",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/audit-coverage-matrix.mjs",
-      "size": 40663,
+      "size": 42614,
       "type": "file"
     },
     {
@@ -1496,12 +1496,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:5e8526e13fe02b951845f4a9b299291ea527299f746c05fa19aa66b1cdf2cda6",
+      "hash": "sha256:6c9e2b903f486f48dcb894737505dd3f3d397828132f49cac62494b1018bb06b",
       "id": "governance-audit-coverage-metadata",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "generated/governance/audit-coverage-matrix.json",
-      "size": 33446,
+      "size": 35807,
       "type": "file"
     },
     {
@@ -2875,7 +2875,7 @@
         "scripts/generated/"
       ],
       "files": 998,
-      "hash": "sha256:723628a99a673951339279cd1bc76ed62fca749d7c82f67a9f9852eadbc2aa0d",
+      "hash": "sha256:8eb887ca5f01cf6419ad6cd9cb2b819039f29a889f9df1775e4fc9389eaa800a",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

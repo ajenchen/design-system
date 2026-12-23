@@ -10,7 +10,7 @@
   "contractDigest": "sha256:958e9fdefe9ec16f2521ce0b4d21ef2f95bd24146aeddb8f72b6a3491a80c48d",
   "files": [
     {
-      "hash": "sha256:0763d56eb4a1226793770a9d284620bdca2c03a6845b17e5bdc443eb83c67776",
+      "hash": "sha256:a6bb636b006fc48003c50bbd9892f8bc189d1e19eb35c85680a04f575d76ae52",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55563,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:b2a9ee8f1b76b4eb04217409865e001a78657a5626dd54770caf9dc8b678f850",
+      "hash": "sha256:d5f0a7628e90357a69a8e6eabe348c4fcea08a3d93b5e1d59090cf941195b089",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132883,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:e9c82ab85d0e9c8921f8937b153d9ae990de981efe954cee5c52d3715d8af233",
+  "inputDigest": "sha256:55e05c82c6f4fdcc9255a17888ee024fd7e0e405f1103db72d884d04637b9625",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:596f42a8a91bb6d3cd1228b59ce801377a54bf5526ea9ae9059fc648df6f685d",
+  "snapshotDigest": "sha256:d4e551343d19ace8f79e9e8cab3ca2ca7f4026a91e07c25e19c683d90810bc66",
   "sources": [
     {
       "hash": "sha256:8b590682fd2fe7f9d33a5e053069771641d47d9f5f34a416bee8330d5340bcc0",
@@ -530,12 +530,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:73ba7a66f964f2301a990f952b8f2176a6c4bd7c8577059267aaa99c9ec87284",
+      "hash": "sha256:d17116e5b98a2e43a3f6f56c68a108b403649dc2cc96dd65c1bf74418c5b498d",
       "id": "audit-coverage-matrix-source",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/audit-coverage-matrix.mjs",
-      "size": 40663,
+      "size": 42614,
       "type": "file"
     },
     {
@@ -2008,12 +2008,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:5e8526e13fe02b951845f4a9b299291ea527299f746c05fa19aa66b1cdf2cda6",
+      "hash": "sha256:6c9e2b903f486f48dcb894737505dd3f3d397828132f49cac62494b1018bb06b",
       "id": "governance-audit-coverage-metadata",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "generated/governance/audit-coverage-matrix.json",
-      "size": 33446,
+      "size": 35807,
       "type": "file"
     },
     {
@@ -3387,7 +3387,7 @@
         "scripts/generated/"
       ],
       "files": 998,
-      "hash": "sha256:723628a99a673951339279cd1bc76ed62fca749d7c82f67a9f9852eadbc2aa0d",
+      "hash": "sha256:8eb887ca5f01cf6419ad6cd9cb2b819039f29a889f9df1775e4fc9389eaa800a",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
