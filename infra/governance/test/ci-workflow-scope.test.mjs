@@ -372,6 +372,10 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       'npm run test:tree-step-navigation',
       'npm run test:roving-list-keyboard',
       'node --test scripts/tests/test-agent-fab-drag-zones.mjs',
+      'node scripts/gates/static/agent-panel-dismissable-layer-invariant.mjs',
+      'node scripts/gates/static/agent-panel-dismissable-layer-invariant.mjs --selftest',
+      'node scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs --selftest',
+      'node scripts/gates/static/agent-logo-brand-scale-invariant.mjs --selftest',
       'node scripts/tests/test-native-custom-renderer-parity.mjs',
       'node scripts/tests/tools/test-layout-space-story-coherence.mjs',
     ]) {
