@@ -175,14 +175,16 @@ function camera(
       const top = r.top - box.top
       return at.x >= left && at.x <= left + r.width && at.y >= top && at.y <= top + r.height
     }
+    const visible = (el: Element) => el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) !== false
     // What is painted last lies on top.
     for (const { el, area } of [...items.labels].reverse()) {
       if (x < area.left || x > area.right || y < area.top || y > area.bottom) continue
       // The marker of a trigger lets the pointer through to the screen below.
       if (el.matches('.uf-dot')) continue
       // A heading's box is much wider than its words.
-      if (!(el.matches('.uf-summary, h3') ? Array.from(el.children) : [el]).some(under)) continue
-      if (el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) === false) continue
+      // From afar its description is there but hidden, and nobody points at that.
+      if (!(el.matches('.uf-summary, h3') ? Array.from(el.children) : [el]).some((part) => under(part) && visible(part)))
+        continue
       const r = el.getBoundingClientRect()
       const css = getComputedStyle(el)
       const [left, top] = css.transformOrigin.split(' ').map(parseFloat)

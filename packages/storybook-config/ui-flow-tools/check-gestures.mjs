@@ -24,10 +24,16 @@ async function test(name, run, { hasTouch = false, initial = false, tabs = 0, ca
     // plane need the nearest spot that shows the plane itself.
     window.besideLabels = (x, y) => {
       // A check may pan by a few pixels first, which must not bring a label along.
+      // From afar an action still shows but lets the pointer through, so a hit alone misses it.
+      const names = '.uf-summary > *, h3, .uf-pin, .uf-card, .uf-action'
+      const shown = [...document.querySelectorAll(names)]
+        .filter((el) => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))
+        .map((el) => el.getBoundingClientRect())
       const clear = (x, y) =>
+        !shown.some((r) => x > r.left - 8 && x < r.right + 8 && y > r.top - 8 && y < r.bottom + 8) &&
         [[0, 0], [-8, -8], [8, -8], [-8, 8], [8, 8]].every(([u, v]) => {
           const el = document.elementFromPoint(x + u, y + v)
-          return el?.closest('.uf-scroll') && !el.closest('.uf-summary > *, h3, .uf-pin, .uf-card, .uf-action')
+          return el?.closest('.uf-scroll') && !el.closest(names)
         })
       for (let r = 0; r < 400; r += 4)
         for (const [u, v] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]])
@@ -478,8 +484,31 @@ try {
           swaps.push({ ready: el.complete && el.naturalWidth > 0, decoding: el.decoding })
       }).observe(document.querySelector('.uf-world'), { subtree: true, attributeFilter: ['src'] })
     })
-    const x = Math.round(a.x + a.width * 0.4),
-      y = Math.round(a.y + a.height * 0.45)
+    // Zoom in on the busiest part of the picture. An empty part looks the same
+    // sharp or blurred.
+    const { x, y } = await image.evaluate((img) => {
+      const r = img.getBoundingClientRect()
+      const v = img.closest('.uf-scroll').getBoundingClientRect()
+      const w = Math.round(r.width),
+        h = Math.round(r.height),
+        cell = 40
+      const surface = new OffscreenCanvas(w, h).getContext('2d')
+      surface.drawImage(img, 0, 0, w, h)
+      const { data } = surface.getImageData(0, 0, w, h)
+      let best = { sum: -1 }
+      for (let top = 0; top + cell <= h; top += cell)
+        for (let left = 0; left + cell <= w; left += cell) {
+          const x = Math.round(r.left + left + cell / 2),
+            y = Math.round(r.top + top + cell / 2)
+          if (document.elementFromPoint(x, y)?.closest('.uf-open')?.contains(img) !== true) continue
+          if (x < v.left + 100 || x > v.right - 100 || y < v.top + 100 || y > v.bottom - 100) continue
+          let sum = 0
+          for (let row = top; row < top + cell; row++)
+            for (let i = (row * w + left + 1) * 4, end = i + (cell - 1) * 4; i < end; i++) sum += Math.abs(data[i] - data[i - 4])
+          if (sum > best.sum) best = { sum, x, y }
+        }
+      return best
+    })
     await page.mouse.move(x, y)
     await page.keyboard.down('Control')
     // Reach a comfortable reading size from any opening view.
@@ -529,6 +558,7 @@ try {
       ]
     }, picture)
     console.log('畫面銳利度', shown.toFixed(2), '原圖', source.toFixed(2))
+    assert(source > 0.2, '量到的是空白，比不出清楚或模糊')
     assert(shown > source * 0.7, '停下後的畫面仍是放大的舊貼圖')
   }, { cached: true })
   // What the browser reports: milliseconds after the previous sample, then deltaX and deltaY.
@@ -1084,12 +1114,14 @@ try {
   // Titles, numbers and headings keep their size while the plane grows. Zooming
   // on one must keep it under the pointer, not the plane that lies behind it.
   await test('指著標題、編號或動作縮放，指著的東西留在游標下', async ({ page, pane, button }) => {
-    const labels = { 流程標題: '.uf-summary h2', 畫面標題: '.uf-frame h3 b', 編號: '.uf-pin .uf-number', 動作: '.uf-action' }
+    const labels = { 流程標題: '.uf-summary h2', 畫面標題: '.uf-frame h3 .uf-title', 編號: '.uf-pin .uf-number', 動作: '.uf-action' }
     for (const [name, selector] of Object.entries(labels))
       for (const view of ['全圖', '原尺寸']) {
         await button(view).click()
         await pane.evaluate(async (el) => {
           while (el.dataset.animating) await new Promise(requestAnimationFrame)
+          // Titles make room for their numbers in a short transition of its own.
+          await Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished))
         })
         const at = await pane.evaluate((el, selector) => {
           const v = el.getBoundingClientRect()
@@ -1138,6 +1170,29 @@ try {
         }
         await page.keyboard.up('Control')
       }
+  })
+  await test('全圖收起的說明文字不當成標籤', async ({ page, pane, box, button }) => {
+    await button('全圖').click()
+    await box()
+    const at = await pane.evaluate((el) => {
+      const v = el.getBoundingClientRect()
+      for (const text of el.querySelectorAll('.uf-world[data-overview=true] .uf-summary p')) {
+        const r = text.getBoundingClientRect()
+        for (let x = Math.ceil(r.left) + 2; x < r.right - 2; x += 8) {
+          const y = Math.round(r.top + r.height / 2)
+          if (x < v.left + 8 || x > v.right - 8 || y < v.top + 8 || y > v.bottom - 8) continue
+          const spot = window.besideLabels(x, y)
+          if (spot.x === x && spot.y === y) return spot
+        }
+      }
+    })
+    if (!at) return console.log('全圖沒有收起的說明文字，或都被別的標籤蓋住')
+    const a = await box()
+    await page.mouse.move(at.x, at.y)
+    await page.keyboard.down('Control')
+    for (let i = 0; i < 5; i++) await page.mouse.wheel(0, -100)
+    await page.keyboard.up('Control')
+    anchor(a, await box(), at.x, at.y)
   })
   // Recorded on a Mac: Chrome scrolled the canvas by the full turn of the wheel
   // on top of every zoom, up to 4697 px.

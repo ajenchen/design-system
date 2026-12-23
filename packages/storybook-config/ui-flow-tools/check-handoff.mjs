@@ -210,7 +210,8 @@ try {
           const seen = (window.__opening = [])
           const stage = () => {
             const now = document.querySelector('[data-ds-opening]')?.dataset.dsOpening ?? ''
-            if (now !== (seen.at(-1) ?? '')) seen.push(now)
+            if (now === (seen.at(-1)?.stage ?? '')) return
+            seen.push({ stage: now, at: performance.now() })
           }
           new MutationObserver(stage).observe(document, { childList: true, subtree: true, attributes: true })
         })
@@ -223,7 +224,18 @@ try {
         const reopened = await (await child.waitForSelector('#storybook-preview-iframe')).contentFrame()
         await waitForStory(reopened, '[data-flow-ready="' + graph.start + '"]', 21000)
         await alone()
-        assert.deepEqual(await child.evaluate(() => window.__opening), ['opening', ''], '開啟時要有提示，到了就收掉')
+        // The notice says that it takes longer after 6 seconds, on a machine this
+        // slow. Never before, and never later than that.
+        const notices = await child.evaluate(() => window.__opening)
+        const took = notices.at(-1).at - notices[0].at
+        console.log('重播到定位', Math.round(took), 'ms')
+        const late = notices.some(({ stage }) => stage === 'slow')
+        assert.deepEqual(
+          notices.map(({ stage }) => stage),
+          late ? ['opening', 'slow', ''] : ['opening', ''],
+          '開啟時要有提示，到了就收掉',
+        )
+        assert(late ? took >= 6000 : took < 6500, '載入較久的說明出現得不是時候：' + Math.round(took) + ' ms')
         assert.deepEqual(await reopened.evaluate(() => window.__opening), [], '提示不可混進產品頁面')
         await child.keyboard.press('Alt+s')
         await alone()
