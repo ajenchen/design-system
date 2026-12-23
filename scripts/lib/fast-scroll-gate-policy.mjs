@@ -698,7 +698,7 @@ export const SKELETON_ONLY_INK_SHARE = 0.3 // @value-role: fixture — 分辨「
  * - `stillMaxMs`:相鄰兩張新畫面之間最長的時間。新畫面 = 捲動欄像素有變,或前後兩張都只剩骨架底(這時會送出新的一張,就是捲動位置變了)。
  *   一張新畫面都沒有 → 整個觀測窗。
  *   限制:只剩骨架底時若因別的原因多送一張(捲動位置沒變),也會被算成新畫面;那段時間由 `skeletonOnlyMaxMs` 照實記著,不會消失。
- *   時刻用合成器畫出那一張的時刻(`drawnTs`,lib/cdp-trace-summary.mjs `castDrawTimes`),沒有才用截圖時間戳 `ts`:截圖停一陣子之後會晚約 250ms 才補拍。
+ *   時刻用合成器畫出那一張的時刻(`drawnTs`,lib/cdp-trace-summary.mjs `castDrawTimes`),拿不到才用截圖時間戳 `ts`(整趟一起,不混用):截圖停一陣子之後會晚約 250ms 才補拍。
  * - `skeletonOnlyFrames` / `skeletonOnlyMaxMs`:只剩骨架底的張數、最長連續多久(每一張停到下一張送出為止)。
  *
  * @returns {{ stillMaxMs: number, skeletonOnlyFrames: number, skeletonOnlyMaxMs: number }}(沒有 scrollSig / centerInk 時全 NaN)

@@ -442,31 +442,70 @@ const SEQ_SKELETON = [[0, 0.137, 3727], [196, 0.137, 6243], [232, 0.137, 6243], 
   cell('捲了卻一張新畫面都沒有 → 整個觀測窗', stillPictureStats(toStill([[0, 0.13, 1], [500, 0.13, 1]]), 3), { stillMaxMs: 3000, skeletonOnlyFrames: 0, skeletonOnlyMaxMs: 0 })
   cell('舊紀錄沒有簽章 → 量不到(呼叫端要明說,不可當 0)', stillPictureStats([{ ts: 0, centerInk: 0.13 }, { ts: 0.1, centerInk: 0.13 }]), { stillMaxMs: NaN, skeletonOnlyFrames: NaN, skeletonOnlyMaxMs: NaN })
 }
-// ── 截圖的時間戳會晚:「最長沒有新畫面」改用合成器畫出那一張的時刻(2026-12-22;lib/cdp-trace-summary.mjs castDrawTimes、unifyStillBasis)──
+// ── 截圖的時間戳會晚:「最長沒有新畫面」改用畫出來的時刻(2026-12-22;2026-12-23 更正配對;lib/cdp-trace-summary.mjs pairCasts、castDrawTimes、unifyStillBasis)──
 {
-  // 一列 = 一次畫面更新:[合成器畫出, 擷取開始, 擷取完成, 送到這邊的時間](ms);擷取是 null = 被擷取器擋掉
-  const eventsOf = (rows) => rows.flatMap(([draw, begin, end], i) => [
-    ...(draw == null ? [] : [{ name: 'DrawFrame', cat: 'disabled-by-default-devtools.timeline.frame', ph: 'I', ts: draw * 1000, pid: 1, tid: 1 }]),
-    ...(begin == null ? [] : [{ name: 'Capture', cat: 'gpu.capture', ph: 'b', ts: begin * 1000, pid: 1, tid: 2, id2: { local: `0x${i}` } }, { name: 'Capture', cat: 'gpu.capture', ph: 'e', ts: end * 1000, pid: 1, tid: 2, id2: { local: `0x${i}` } }]),
-  ])
-  const timesOf = (rows) => castDrawTimes(eventsOf(rows), rows.filter((r) => r[3] != null).map((r) => r[3] * 1000))
   const say = (name, ok, got) => { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 畫出的時刻|${name} → ${got}`) }
-  const ms = (t) => t.drawnUs.map((u) => Math.round(u / 1000))
+  // 一列 = 一次畫面更新(ms):draw 合成器畫出、begin / end 擷取開始與完成、vsync 預計顯示的時刻、by 誰觸發;begin 是 null = 被擷取器擋掉;sent: false = 拍了沒送到
+  const up = (draw, begin, end, vsync, by = 'compositor', more = {}) => ({ draw, begin, end, vsync, by, sent: begin != null, ...more })
+  const eventsOf = (rows) => rows.flatMap((r, i) => [
+    ...(r.draw == null ? [] : [{ name: 'DrawFrame', cat: 'disabled-by-default-devtools.timeline.frame', ph: 'I', ts: r.draw * 1000, pid: 1, tid: 1 }]),
+    ...(r.begin == null ? [] : [{ name: 'Capture', cat: 'gpu.capture', ph: 'b', ts: r.begin * 1000, pid: 1, tid: 2, id2: { local: `0x${i}` }, args: { trigger: r.by } },
+      { name: 'Capture', cat: 'gpu.capture', ph: 'e', ts: r.end * 1000, pid: 1, tid: 2, id2: { local: `0x${i}` }, args: { result: 1, timestamp_micros: Math.round((r.key ?? r.vsync) * 1000) - 900_000 } }]),
+  ])
+  // 截圖時間戳的兩種意義:display = 預計顯示的時刻(159);delivery = 完成之後才送到(147)
+  const CLOCKS = { display: (r) => r.vsync + 2.2, delivery: (r, i) => r.end + 0.3 + (i % 4) * 1.4 }
+  // 擷取要多久:真實的 14 筆(2026-12-23 本機手勢捲動,ms)。每一筆不一樣長,是分得出兩種時間戳的原因
+  const TOOK = [17.4, 18.2, 17.8, 16.6, 23.3, 19.9, 13.1, 28, 24.1, 15, 19.2, 15.1, 27.4, 16.1]
+  const castsOf = (rows, clock) => rows.filter((r) => r.sent).map((r, i) => CLOCKS[clock](r, i) * 1000)
+  const timesOf = (rows, clock) => castDrawTimes(eventsOf(rows), castsOf(rows, clock))
+  const ms = (t) => t.drawnUs.map((u) => Math.round(u / 1000)).join()
+  const stillOf = (rows, clock, read = timesOf) => { const casts = castsOf(rows, clock), at = read(rows, clock).drawnUs; return Math.round(stillPictureStats(casts.map((t, i) => ({ ts: t / 1e6, drawnTs: at[i] / 1e6, centerInk: 0.13, scrollSig: i }))).stillMaxMs) }
+  // 真實的樣子(2026-12-23 本機 159 的一段,時刻取整):擷取要 13–20ms,預計顯示的時刻早於擷取完成
+  const HEAD = [0, 1, 2, 3, 4].map((i) => up(1000 + i * 17, 1001 + i * 17, 1001 + i * 17 + TOOK[i], 1000 + i * 17 - (i % 3)))
   // 停下的那一張:1420 就畫出來,擷取器擋掉、250ms 後自己補拍(補拍那一筆沒有對應的新畫面)
-  const LATE = [[1000, 1001, 1012, 1013], [1017, 1018, 1030, 1031], [1420, null, null, null], [null, 1669, 1680, 1681], [1760, 1761, 1770, 1771]]
-  say('晚 250ms 才補拍的那一張 → 算它真的畫出來的 1420ms', JSON.stringify(ms(timesOf(LATE))) === '[1000,1017,1420,1760]', ms(timesOf(LATE)).join(' / '))
-  // 反面:真的晚畫的就是晚(擷取沒有晚)→ 一毫秒都不能少算
-  const SLOW = [[1000, 1001, 1012, 1013], [1017, 1018, 1030, 1031], [1669, 1670, 1680, 1681], [1760, 1761, 1770, 1771]]
-  say('真的 1669ms 才畫出來 → 照算 1669ms', JSON.stringify(ms(timesOf(SLOW))) === '[1000,1017,1669,1760]', ms(timesOf(SLOW)).join(' / '))
-  // 反面:畫了但從來沒有截圖拍到 → 不回報(不知道那張是什麼,不當成新畫面)
-  const UNSEEN = [[1000, 1001, 1012, 1013], [1300, null, null, null], [1600, 1601, 1610, 1611]]
-  say('畫了、沒人拍到的那一張不算', JSON.stringify(ms(timesOf(UNSEEN))) === '[1000,1600]', ms(timesOf(UNSEEN)).join(' / '))
-  const none = castDrawTimes([], [1000, 2000])
-  say('追蹤裡什麼都沒有 → 明說沒有資料、時刻照截圖', none.basis === 'no-data' && none.drawnUs.join() === '1000,2000', `${none.basis} ${none.drawnUs.join(' / ')}`)
-  // 接到 stillPictureStats:同一串畫面,截圖時間讀成停住 651ms,實際 403ms;真的慢的那一串兩種時刻都是 652ms
-  const stillOf = (rows) => { const t = timesOf(rows), casts = rows.filter((r) => r[3] != null); const shots = casts.map((r, i) => ({ ts: r[3] / 1000, drawnTs: t.drawnUs[i] / 1e6, centerInk: 0.13, scrollSig: i })); return [stillPictureStats(shots).stillMaxMs, stillPictureStats(shots.map((s) => ({ ...s, drawnTs: null }))).stillMaxMs].map(Math.round) }
-  say('晚拍的那一趟:真正 403ms、截圖時間 650ms', stillOf(LATE).join() === '403,650', stillOf(LATE).join(' / '))
-  say('真的慢的那一趟:照樣是 652ms,沒有被放過', stillOf(SLOW)[0] === 652, stillOf(SLOW).join(' / '))
+  const LATE = [...HEAD, up(1420, null, null, null), up(null, 1669, 1687, 1667, 'refresh'), up(1760, 1761, 1779, 1767)]
+  // 真的晚畫的就是晚:沒拍到 1420 那張,1669 又畫一次才拍到
+  const SLOW = [...HEAD, up(1420, null, null, null), up(1669, 1670, 1688, 1667), up(1760, 1761, 1779, 1767)]
+  const UNSEEN = [...HEAD, up(1300, null, null, null), up(1600, 1601, 1619, 1600)]
+  const LOST = [...HEAD, up(1090, 1091, 1105, 1090, 'compositor', { sent: false }), up(1140, 1141, 1159, 1140)]
+  // 一段正常捲動,之後把第 k 張起(連同畫出、擷取、時間戳)整段延後 600ms
+  const V = 1000 / 60, smooth = Array.from({ length: 14 }, (_, i) => up(1000 + i * V, 1001 + i * V, 1001 + i * V + TOOK[i], 1000 + i * V))
+  const later = (rows, k, by = 600) => rows.map((r, i) => (i < k ? r : { ...r, draw: r.draw + by, begin: r.begin + by, end: r.end + by, vsync: r.vsync + by }))
+  // 2026-12-22 的讀法:不管哪一種時間戳都當成「完成之後才送到」,配不到就默默用截圖時間
+  const naive = (rows, clock) => {
+    const done = rows.filter((r) => r.begin != null).map((r) => [r.end * 1000, r.begin * 1000]), draws = rows.filter((r) => r.draw != null).map((r) => r.draw * 1000)
+    let k = 0, d = -1, last = -Infinity
+    return { drawnUs: castsOf(rows, clock).map((t) => { let shot = null; while (k < done.length && done[k][0] <= t + 2000) shot = done[k++][1]; if (shot != null) while (d + 1 < draws.length && draws[d + 1] <= shot + 12_000) d++; return (last = Math.max(last, shot != null && d >= 0 ? Math.min(t, draws[d]) : t)) }) }
+  }
+  for (const clock of Object.keys(CLOCKS)) {
+    const got = (rows) => timesOf(rows, clock)
+    say(`${clock}|認得出是哪一種時間戳`, got(smooth).clock === clock && got(LATE).clock === clock, `${got(smooth).clock} / ${got(LATE).clock}`)
+    say(`${clock}|晚 250ms 才補拍的那一張 → 算它真的畫出來的 1420ms`, ms(got(LATE)) === '1001,1018,1035,1052,1069,1420,1761', ms(got(LATE)))
+    say(`${clock}|1669ms 又畫一次才拍到 → 照算 1670ms`, ms(got(SLOW)) === '1001,1018,1035,1052,1069,1670,1761', ms(got(SLOW)))
+    say(`${clock}|畫了、沒人拍到的那一張不算`, ms(got(UNSEEN)) === '1001,1018,1035,1052,1069,1601', ms(got(UNSEEN)))
+    say(`${clock}|拍了、沒送到的那一筆不會配給別張`, ms(got(LOST)) === '1001,1018,1035,1052,1069,1141', ms(got(LOST)))
+    say(`${clock}|中間停 600ms → 讀得到`, stillOf(later(smooth, 7), clock) === 617, `${stillOf(later(smooth, 7), clock)}(沒停 ${stillOf(smooth, clock)})`)
+    say(`${clock}|最後那一張晚 600ms → 讀得到`, stillOf(later(smooth, 13), clock) === 617, stillOf(later(smooth, 13), clock))
+  }
+  say('對照組:只認「完成之後送到」的讀法,在 display 上讀不到最後那一張晚 600ms', stillOf(later(smooth, 13), 'display', naive) < 100 && stillOf(later(smooth, 13), 'delivery', naive) > 580, `display ${stillOf(later(smooth, 13), 'display', naive)} / delivery ${stillOf(later(smooth, 13), 'delivery', naive)}`)
+  // 穩定捲動時瀏覽器把 `timestamp_micros` 改寫成平滑的節奏(真實的樣子:前一段準、之後愈差愈多):準的那幾張認出是哪一種,其餘照順序
+  const eased = smooth.map((r, i) => (i < 5 ? r : { ...r, key: r.vsync + (i - 4) * 9 }))
+  say('後面九張的鍵被改寫 → 照樣每一張都對', ms(timesOf(eased, 'display')) === ms(timesOf(smooth, 'display')) && timesOf(eased, 'display').clock === 'display', ms(timesOf(eased, 'display')))
+  // 真的位移剛好落在計票的格線上(一半的張數落在這一格、一半在下一格),差一個節拍的假位移卻全部在同一格:不把相鄰格一起算就會選到假的
+  const BEAT = 16.67, split = Array.from({ length: 24 }, (_, i) => up(1000 + i * BEAT, 1001 + i * BEAT, 1001 + i * BEAT + TOOK[i % TOOK.length], 1000 + i * BEAT, 'compositor', { key: 1000 + i * BEAT }))
+  const splitGot = castDrawTimes(eventsOf(split), split.map((r, i) => (r.vsync + 2.225 + (i % 2 ? 0.005 : -0.005)) * 1000))
+  say('真的位移被切成兩格 → 不會選到差一個節拍的假位移', splitGot.clock === 'display' && ms(splitGot) === split.map((r) => Math.round(r.begin)).join(), splitGot.clock)
+  // 抽掉一張、旁邊的鍵又被改寫:配給離擷取開始最近的那一組
+  const torn = eased.map((r, i) => (i === 9 ? { ...r, sent: false } : r))
+  say('鍵被改寫的那段又有一筆沒送到 → 空著的是沒送到的那一筆', ms(timesOf(torn, 'display')) === ms(timesOf(smooth.filter((_, i) => i !== 9), 'display')), ms(timesOf(torn, 'display')))
+  // 只認得出是哪一種、但有一張截圖找不到它的擷取(兩筆的事件不在追蹤裡)
+  const gone = eventsOf(smooth).filter((e) => !['0x7', '0x8'].includes(e.id2?.local))
+  for (const [name, events, casts] of [
+    ['追蹤裡少了兩筆擷取', gone, castsOf(smooth, 'display')],
+    ['預計顯示的時間戳、擷取卻沒有記鍵', eventsOf(smooth).map((e) => ({ ...e, args: { trigger: e.args?.trigger } })), castsOf(smooth, 'display')],
+    ['追蹤裡什麼都沒有', [], castsOf(smooth, 'display')],
+    ['只有 4 張', eventsOf(smooth.slice(0, 4)), castsOf(smooth.slice(0, 4), 'display')],
+  ]) { const t = castDrawTimes(events, casts); say(`${name} → 整趟用截圖時間,一張都不混`, t.basis === 'no-data' && t.clock === null && t.drawnUs.join() === casts.join(), t.basis) }
   // 兩邊用同一種時刻:有一趟拿不到就全部換成截圖時間
   const mixed = [{ stillBasis: 'drawn', stillMaxMs: 200, stillMaxCastMs: 450 }, { stillBasis: 'cast', stillMaxMs: 300, stillMaxCastMs: 300 }, { stillMaxMs: 99 }]
   const n = unifyStillBasis(mixed)
@@ -1639,6 +1678,19 @@ for (const row of AA_TABLE) {
   const ok = reach.every(([, c]) => c >= 2)
   if (!ok) fail++
   console.log(`${ok ? '✓' : '✗'} 可達性:${reach.map(([n, c]) => `${n} ${c} 個呼叫點`).join('、')}(判定與對照組各至少一個)`)
+}
+
+// ── 兩支瀏覽器閘都要先停截圖、再停追蹤(2026-12-23)──
+// 反過來的話,停追蹤那段時間又送來的截圖沒有擷取紀錄可以對,整趟只能退回截圖時間(滑鼠快捲 36 趟有 12 趟;改正後三種捲法 108 趟都配得到)
+{
+  const shotsFirst = (src) => { const a = src.search(/cdp\.send\(['"]Page\.stopScreencast['"]\)/), b = src.search(/await tracer\.stop\(\)/); return a > 0 && b > 0 && a < b }
+  for (const f of ['data-table-fast-scroll.mjs', 'data-table-scroll-perception.mjs']) {
+    const src = readFileSync(new URL(`../../gates/browser/${f}`, import.meta.url), 'utf8')
+    const swapped = src.replace(/cdp\.send\((['"])Page\.stopScreencast\1\)/, 'await tracer.stop()').replace(/await tracer\.stop\(\)(?![\s\S]*await tracer\.stop\(\))/, "cdp.send('Page.stopScreencast')")
+    const ok = shotsFirst(src) && !shotsFirst(swapped)
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} 停的順序|${f}:先停截圖、再停追蹤;對調之後要判紅`)
+  }
 }
 
 console.log(fail ? `\n✗ ${fail} 項判定不符` : '\n✓ 判定政策對照組全過:該紅的紅、該綠的綠(含呼叫端行為)')

@@ -440,7 +440,13 @@ const START_SAMPLER = ({ sabotage, startPx, band }) => {
   const loop = () => { if (!S.on) return; sample(); requestAnimationFrame(loop) }
   requestAnimationFrame(loop)
   const leftR = left ? left.getBoundingClientRect() : null
-  const leftPt = leftR && band ? { x: Math.max(leftR.left, band.left) + Math.min(40, (Math.min(leftR.right, band.right) - Math.max(leftR.left, band.left)) / 2), y: band.cy } : null
+  // 釘選欄上的落點照釘選欄自己的框算;在共用捲動盒裡的才再扣掉盒外看不見的部分。修前的釘選欄在捲動盒外面,拿捲動盒的左緣當起點會落在中央區的
+  // 第一個像素(2026-12-23:beta.167 落在 x=157,那是中央區;「停在釘選欄上」其實量到中央欄)。
+  // 算完再問一次那一點底下是不是釘選欄:不是 → 沒有落點(當沒量到,不默默量成中央欄)
+  const inBox = !!left && cb.contains(left)
+  const lx0 = leftR && band ? (inBox ? Math.max(leftR.left, band.left) : leftR.left) : NaN, lx1 = leftR && band ? (inBox ? Math.min(leftR.right, band.right) : leftR.right) : NaN
+  const lx = lx0 + Math.min(40, (lx1 - lx0) / 2)
+  const leftPt = lx1 > lx0 && document.elementFromPoint(lx, band.cy)?.closest('[data-datatable-panel]')?.getAttribute('data-datatable-panel') === 'left' ? { x: lx, y: band.cy } : null
   // 釘選面板在不在共用捲動盒裡 = 釘選欄上的滾輪是原生捲動(2026-11-05 Q2b 起)還是元件轉發(修前)
   return { ok: true, hasLeft: !!left, pinnedInScroller: !!left && cb.contains(left), px: leftPt?.x ?? null, py: leftPt?.y ?? null, rows: centerRowList(':not([data-fs-fake])').length, H: band ? band.bottom - band.top : cb.clientHeight, scrollHeight: cb.scrollHeight, cx: band ? band.cx : cbRect0.left + cbRect0.width / 2, cy: band ? band.cy : cbRect0.top + cbRect0.height / 2, hookOk: window.__REACT_DEVTOOLS_GLOBAL_HOOK__.renderers.size > 0, longtaskErr: S.longtaskErr || null }
 }
@@ -843,6 +849,9 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
       if (ticks.noTarget) return { noTarget: true }
     }
     if (mode !== 'gesture') await page.waitForTimeout(SETTLE_MS) // 停手後的觀測窗:繼續取樣,看空白要多久才補回 —— 固定等待:停手後的觀測窗本身
+    // 先停截圖、再停追蹤:反過來的話,停追蹤那段時間又送來的截圖沒有擷取紀錄可以對,整趟就只能用截圖時間(2026-12-23 滑鼠 36 趟有 12 趟)
+    await cdp.send('Page.stopScreencast').catch(() => {})
+    const windowEndTs = Date.now() / 1000 // 與 screencast metadata.timestamp 同為 epoch 秒
     let traceOut = null
     if (trace) {
       await page.evaluate(() => console.timeStamp('fs-trace-end'))
@@ -861,13 +870,14 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     // screencast 在所有模式都要收(2026-09-12):`gestureEnd` 只有 gesture 分支自己量得到,
     // 其餘模式用「最後一次 wheel 事件時間」當等價點 —— `analyzeGesture` 內部本來就會用
     // DOM 取樣裡最後一次 scrollTop 變動覆寫它,這裡給的是 fallback。
-    await cdp.send('Page.stopScreencast').catch(() => {})
-    const windowEndTs = Date.now() / 1000 // 與 screencast metadata.timestamp 同為 epoch 秒
+    cast.sort((a, b) => a.ts - b.ts) // 截圖在背景編碼,先拍的會後到(2026-12-23 實測 301 張有 4 處顛倒):照拍的順序看,不照送達的順序
     // 每一張截圖的畫面是合成器什麼時候畫的(epoch 秒,與 ts 同一個時鐘);找不到時鐘記號或沒有擷取事件 → 不給,`analyzeGesture` 記成 'cast'
     const clockUs = findMark(events, 'fs-clock')
     const drawn = clockUs == null ? null : castDrawTimes(events, cast.map((f) => clockUs + (f.ts * 1000 - clockEpochMs) * 1000))
+    // 這個瀏覽器的截圖時間戳是哪一種(lib `pairCasts`):印出來,換瀏覽器版本時看得到讀法有沒有跟著對
+    const castClock = drawn?.clock ?? null
     if (drawn?.basis === 'trace') cast.forEach((f, i) => { f.drawnTs = f.ts - (clockUs + (f.ts * 1000 - clockEpochMs) * 1000 - drawn.drawnUs[i]) / 1e6 })
-    gesture = cast.length ? { cast, gestureEnd: gesture?.gestureEnd ?? null, windowEndTs } : null
+    gesture = cast.length ? { cast, castClock, gestureEnd: gesture?.gestureEnd ?? null, windowEndTs } : null
     if (SHOTS && mode === 'mouse') { const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' }); shots.push({ afterTick: 0, b64: data }) } // 靜止基準:同一位置畫完後的近白比例
     let prof = null
     if (profile) { const { profile: p } = await cdp.send('Profiler.stop'); prof = p }
@@ -884,7 +894,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
       // 非 gesture 模式沒有自量的結束點:用最後一次 wheel 事件當 fallback(`analyzeGesture` 內部仍會以
       // DOM 取樣裡最後一次 scrollTop 變動覆寫;這裡只是避免 null 傳進去讓補齊時間變 NaN)。
       const endFallback = gesture.gestureEnd ?? (raw.wheelTs.length ? raw.wheelTs[raw.wheelTs.length - 1].t : 0)
-      g = { ...analyzeGesture(shotsG, raw.frames, endFallback, gesture.windowEndTs), gestureWallMs: ticks.wallMs }
+      g = { ...analyzeGesture(shotsG, raw.frames, endFallback, gesture.windowEndTs), gestureWallMs: ticks.wallMs, castClock: gesture.castClock }
     }
     const tickTs = raw.wheelTs.map((w) => w.t); const gaps = tickTs.slice(1).map((t, i) => t - tickTs[i])
     // 這台機器畫一個視窗要多久 = 視窗列數 × 每列成本 + commit 固定成本(全部取自元件自己量的 `data-shell-state`)。
@@ -936,7 +946,7 @@ const line = (r, i) => {
   const tag = `[${r.build}/${r.mode}${r.sabotage ? '/對照組' : ''} #${i}]`
   if (r.g) return `${tag} 呈現 ${r.g.presented} 幀(幀距 max ${r.g.presentedGapMax.toFixed(0)}ms 平均 ${r.g.presentedGapMean.toFixed(1)}ms);` +
     (Number.isFinite(r.g.advanceGapMean) ? `畫面推進 ${r.g.advanced} 幀(幀距 max ${r.g.advanceGapMax.toFixed(0)}ms 平均 ${r.g.advanceGapMean.toFixed(1)}ms);` : '') +
-    (Number.isFinite(r.g.stillMaxMs) ? `最長 ${r.g.stillMaxMs.toFixed(0)}ms 沒有新畫面${r.g.stillBasis === 'drawn' ? `(依合成器畫出的時刻;截圖時間 ${r.g.stillMaxCastMs.toFixed(0)}ms)` : r.g.stillBasis ? '(依截圖時間)' : ''}、只剩骨架底 ${r.g.skeletonOnlyFrames} 幀(最長連續 ${r.g.skeletonOnlyMaxMs.toFixed(0)}ms);` : '') +
+    (Number.isFinite(r.g.stillMaxMs) ? `最長 ${r.g.stillMaxMs.toFixed(0)}ms 沒有新畫面${r.g.stillBasis === 'drawn' ? `(依畫出來的時刻;截圖時間 ${r.g.stillMaxCastMs.toFixed(0)}ms,時間戳是${r.g.castClock === 'display' ? '預計顯示' : '送達'}的時刻)` : r.g.stillBasis ? '(依截圖時間)' : ''}、只剩骨架底 ${r.g.skeletonOnlyFrames} 幀(最長連續 ${r.g.skeletonOnlyMaxMs.toFixed(0)}ms);` : '') +
     `中央空白:${r.g.blankFrames} 幀、最多 ${r.g.blankMaxBands}/${r.g.bandsPerFrame} 帶、最長連續 ${r.g.blankLongestMs.toFixed(0)}ms、面積×時間 ${r.g.blankAreaMs.toFixed(0)}ms;` +
     (r.g.bodyUsable ? `整個表身(${[r.g.bodyUsable.left ? '左釘選' : null, '中央', r.g.bodyUsable.right ? '右釘選' : null].filter(Boolean).join('+')})露白:${r.g.bodyBlankFrames} 幀、最長連續 ${r.g.bodyBlankLongestMs.toFixed(0)}ms、面積×時間 ${r.g.bodyBlankAreaMs.toFixed(0)}ms;釘選區露白 ${r.g.pinnedBlankFrames} 幀;` : '') +
     `列殼:${r.g.shellFrames} 幀(最多 ${r.g.shellMax} 列)、停捲後 ${Number.isFinite(r.g.fillMs) ? r.g.fillMs.toFixed(0) + 'ms 補齊' : '沒補完(窗尾仍有殼)'};手勢 ${r.g.gestureWallMs}ms 捲 ${r.scrolled}px;` +
