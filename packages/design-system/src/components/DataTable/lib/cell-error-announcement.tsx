@@ -8,7 +8,8 @@ import * as React from 'react'
 
 type CellErrors = Record<string, string | string[]> | undefined
 
-/** 播報晚一點才放進去:已帶文字才掛上的 polite 區讀屏多半不唸(同 SelectMenu/select-menu-removal-status.tsx);200 毫秒 = AG Grid 合併播報的值 */
+/** 播報晚一點才放進去:已帶文字才掛上的 polite 區讀屏多半不唸(同 SelectMenu/select-menu-removal-status.tsx);200 毫秒 = AG Grid 合併播報的值
+ * (https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-stack/src/core/baseAriaAnnouncementService.ts#L12-L55) */
 const ANNOUNCE_DELAY_MS = 200
 
 interface Spoken {

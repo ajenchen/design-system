@@ -1043,7 +1043,11 @@ try {
       if (!alone.length) { instrument('S0e', ':收起右側面板後找不到捲得動的表格'); continue }
       await judge('入口鈕疊在表格上', alone)
       for (const [n, [label, css]] of PAGE_CONTROLS.entries()) {
-        if (n === 1) { await page.addStyleTag({ content: PLAIN_BUTTON_CSS }); await untilSettled(page); await judge('換成沒有自己一層的按鈕疊在表格上', alone) }
+        if (n === 1) { await page.addStyleTag({ content: PLAIN_BUTTON_CSS }); await untilSettled(page); await judge('換成沒有自己一層的按鈕疊在表格上', alone)
+          // 側邊面板(Sheet)也是 role="dialog",但不是置中的對話框:外框那一圈照樣要有自己的層(data-table.css 的例外只認 `data-dialog-height`)
+          await page.evaluate(() => document.querySelector('#storybook-root').setAttribute('role', 'dialog')); await untilSettled(page)
+          await judge('同上、外層是側邊面板那種 role="dialog"', alone)
+          await page.evaluate(() => document.querySelector('#storybook-root').removeAttribute('role')); await untilSettled(page) }
         const style = await page.evaluateHandle((text) => { const el = document.createElement('style'); el.textContent = text; document.head.append(el); return el }, css)
         await untilSettled(page)
         const ctrl = await pageScrollStart(page, scaled, alone[0])
