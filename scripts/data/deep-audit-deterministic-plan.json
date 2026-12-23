@@ -1,5 +1,5 @@
 {
-  "$schema": "./schemas/deep-audit-deterministic-plan.schema.json",
+  "$schema": "../schemas/deep-audit-deterministic-plan.schema.json",
   "schemaVersion": 1,
   "evidenceKind": "deep-audit-deterministic-execution-plan",
   "capabilityOrder": ["local", "build", "network", "published-release"],

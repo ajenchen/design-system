@@ -1,5 +1,5 @@
 {
-  "$schema": "./schemas/governance-build-graph.schema.json",
+  "$schema": "../schemas/governance-build-graph.schema.json",
   "schemaVersion": 5,
   "stages": [
     {

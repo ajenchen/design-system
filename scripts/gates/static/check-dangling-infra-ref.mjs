@@ -18,12 +18,14 @@
 //         以及 .github/workflows 的每一支 .yml)引用的 hook 名(check_ / stop_ … .sh / .py)與 .mjs 腳本在磁碟上真的找得到,
 //         或同一行明確標註已退役 / 未實作 —— 文件講的那道防線、CI 要跑的那支腳本,檔案真的在;
 //         repo 裡其他現行 .md(第三方、產生檢視、planning / archive 除外)另查 hook 名。hook 名只認「檔案真的在 hook 樹裡」或
-//         「出貨給產品、manifest 有登記而且檔案在」,已併進別支的舊名不算存在,要在同一行寫明
+//         「出貨給產品、manifest 有登記而且檔案在」,已併進別支的舊名不算存在,要在同一行寫明;
+//         repo 裡現行 .json 最上層的相對 `$schema` 從那個檔所在的資料夾算起,指得到規格檔
 //   紅: 文件裡寫一個不存在的 hook 名、指到 scripts / hooks / 根目錄以外的裸 .mjs 檔名、帶目錄但檔案不在的 .mjs 路徑、
 //       或 workflow 呼叫一支不存在的 .mjs(含簽出前綴 `$GITHUB_WORKSPACE/`、`trusted/` 等寫法)→ --check 指名「檔案:行號 → 名稱」並 exit 1;
 //       宣告要掃的目錄裡有檔卻 0 份被收進來、或整趟 0 份文件 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成「沒有懸空引用」
 //       (scripts/tests/gates/static/test-check-dangling-infra-ref.mjs 在隔離夾具裡逐面驗)
-//       hook 三種死名都紅:檔案不在、出貨清單登記了但檔案不在、檔案在出貨資料夾但清單沒登記
+//       hook 三種死名都紅:檔案不在、出貨清單登記了但檔案不在、檔案在出貨資料夾但清單沒登記;
+//       .json 的相對 `$schema` 指到不存在的檔(搬了檔、路徑沒跟著改)
 //   綠: 引用全部解析得到時 exit 0;只讀檔(.yml 用 js-yaml 取簽出位置)+ 正規表示式,不讀時間、不依機器速度,重複跑結果相同;
 //       meta-test 的「完整路徑、檔案在 → 綠」「workflow 帶簽出前綴、檔案在 → 綠」兩面證明綠不是靠略過
 //       (2026-10-14 前帶目錄的引用與整個 .github/workflows 都是被略過的)
@@ -161,18 +163,21 @@ for (const d of SCAN_DIRS) {
 }
 for (const f of SCAN_FILES) if (existsSync(join(ROOT, f))) files.push(f)
 // 上面那幾處以外的現行 .md:只查 hook 名(.mjs 在元件文件裡多半是第三方範例)。不跟捷徑;產生檢視、第三方、講過去的 planning / archive 不掃。
+// 同一趟收 .json 給下面的 `$schema` 判;fixtures 裡的檔是替別的位置寫的、tmp/ 不進 git,都不收。
 const SKIP_DIR = new Set(['node_modules', '.git', '.claude', '.agents', '.codex', 'generated', 'planning', 'archive', 'dist', 'storybook-static', 'coverage', '.next'])
 const hookOnlyFiles = []
+const jsonFiles = []
 const scanned = new Set(files)
-function walkMarkdown(dir) {
+function walkRepo(dir) {
   for (const e of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
     if (SKIP_DIR.has(e.name)) continue
     const rel = dir === '.' ? e.name : `${dir}/${e.name}`
-    if (e.isDirectory()) walkMarkdown(rel)
+    if (e.isDirectory()) walkRepo(rel)
     else if (e.isFile() && e.name.endsWith('.md') && !scanned.has(rel)) hookOnlyFiles.push(rel)
+    else if (e.isFile() && e.name.endsWith('.json') && !/(?:^|\/)(?:fixtures|tmp)\//.test(rel)) jsonFiles.push(rel)
   }
 }
-walkMarkdown('.')
+walkRepo('.')
 hookNamesOnDisk()
 if (files.length === 0) instrumentFailures.push(`${ROOT}:0 份文件被掃到 —— 根目錄或掃描路徑錯了,不是「沒有懸空引用」`)
 
@@ -322,9 +327,24 @@ for (const f of [...files, ...hookOnlyFiles]) {
   })
 }
 
+// JSON 最上層的 `$schema` 也是引用:相對路徑從那個檔所在的資料夾算起。網址、`#` 開頭與絕對路徑不是指 repo 的檔。
+let schemaRefCount = 0
+for (const f of jsonFiles) {
+  const text = readFileSync(join(ROOT, f), 'utf8')
+  if (!text.includes('"$schema"')) continue
+  let schema
+  try { schema = JSON.parse(text)?.$schema } catch { continue } // 帶註解的設定檔(tsconfig 等)由讀它的工具判
+  if (typeof schema !== 'string' || /^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(schema)) continue
+  schemaRefCount++
+  const target = posix.join(posix.dirname(f), schema)
+  if (!target.startsWith('../') && existsSync(join(ROOT, target))) continue
+  const line = text.split('\n').findIndex((l) => l.includes('"$schema"')) + 1
+  bucketB.push({ file: f, line, name: schema, text: `$schema 從 ${posix.dirname(f)}/ 算起指不到檔` })
+}
+
 console.log('═══════════════════════════════════════════════════')
 console.log('▶ Infra-ref integrity(dangling hook/script reference scan)')
-console.log(`   Scanned ${files.length} governance docs(其中 workflow ${workflowCount} 支);另 ${hookOnlyFiles.length} 份 .md 只查 hook 名`)
+console.log(`   Scanned ${files.length} governance docs(其中 workflow ${workflowCount} 支);另 ${hookOnlyFiles.length} 份 .md 只查 hook 名、${schemaRefCount} 份 .json 查相對 $schema`)
 console.log(`   Bucket A(annotated retired/未實作/folded/不存在 — OK): ${bucketA.length}`)
 console.log(`   Bucket B(dangling LIVE — no annotation, FAIL):   ${bucketB.length}`)
 console.log('═══════════════════════════════════════════════════')

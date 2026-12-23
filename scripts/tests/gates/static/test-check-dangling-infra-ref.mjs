@@ -8,6 +8,7 @@
 //       裸路徑相對工作目錄不在 → 閘必須 exit 非 0;
 //       fork manifest 登記了但檔案不在、或檔案在 fork/ 卻沒登記的出貨 hook 名 → 閘必須 exit 非 0;
 //       已併進別支的舊 hook 名沒在同一行寫明(只在程式註解或上面的標題提到)、治理資料夾以外的 .md 寫死名 → 閘必須 exit 非 0;
+//       .json 的相對 `$schema` 從檔案所在的資料夾指不到檔 → 閘必須 exit 非 0;
 //       hook 樹出現名單沒列的檔名開頭、fork manifest 檔在卻讀不出來、宣告要掃的目錄有檔卻 0 份收進來、整個根目錄 0 份文件、job 層 defaults.run.working-directory → 閘必須以 INSTRUMENT-FAIL 紅;任何一面沒照預期,本測試就紅並指名是哪一面
 //   綠: 呼叫端 repo 與只有一份乾淨文件的夾具必須 exit 0;「fork manifest 登記了、檔案在 fork/ 的出貨 hook 名」「完整路徑、檔案在」「workflow 帶簽出前綴、檔案在」「working-directory 底下退對層數、檔案在」必須 exit 0
 //       (證明閘沒有變成一律紅,也沒有把前綴寫法當成不存在);全程只寫隔離暫存目錄、repo 零寫入,重複跑結果相同
@@ -203,6 +204,22 @@ try {
     rmSync(join(fixture, 'packages/storybook-config'), { recursive: true, force: true })
   }
   writeFileSync(target, '# Fixture\n')
+
+  // JSON 的相對 `$schema` 從檔案所在的資料夾算起(2026-12-23:scripts/ 分子資料夾之後,三份清單還指著搬家前的位置)
+  for (const dir of ['scripts/data', 'scripts/schemas', 'probe/fixtures']) mkdirSync(join(fixture, dir), { recursive: true })
+  writeFileSync(join(fixture, 'scripts/schemas/probe.schema.json'), '{"$schema":"https://json-schema.org/draft/2020-12/schema"}\n')
+  const schemaFaces = [
+    ['(s1) 指到搬家前的位置', 'scripts/data/probe.json', './schemas/probe.schema.json', 'red'],
+    ['(s2) 指到現在的位置,規格檔自己指網址', 'scripts/data/probe.json', '../schemas/probe.schema.json', 'green'],
+    ['(s3) 指出 repo 外', 'scripts/data/probe.json', '../../../schemas/probe.schema.json', 'red'],
+    ['(s4) 夾具替別的位置寫,不判', 'probe/fixtures/probe.json', '../schemas/probe.schema.json', 'green'],
+  ]
+  for (const [label, file, schema, expect] of schemaFaces) {
+    writeFileSync(join(fixture, file), `${JSON.stringify({ $schema: schema }, null, 2)}\n`)
+    expectFace(`$schema ${label}`, fixture, expect)
+    rmSync(join(fixture, file))
+  }
+  for (const dir of ['scripts', 'probe']) rmSync(join(fixture, dir), { recursive: true, force: true })
 
   // 儀器失效兩面:宣告要掃的目錄有檔卻 0 份收進來(.github/workflows 修前的形狀);整個根目錄 0 份文件
   const memory = join(fixture, 'governance/memory')

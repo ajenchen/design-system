@@ -759,7 +759,7 @@ test('provider skill registry rejects same-provider peers and unknown provider i
   const schemaPath = resolve(REPO_ROOT, 'scripts/schemas/provider-skill-semantics.schema.json')
   const registry = readJson(registryPath)
   const schema = readJson(schemaPath)
-  assert.equal(registry.$schema, './schemas/provider-skill-semantics.schema.json')
+  assert.equal(resolve(REPO_ROOT, 'scripts/data', registry.$schema), schemaPath)
   assert.equal(schema.$id, 'https://qijenchen.dev/schemas/provider-skill-semantics-v3.json')
   assert.deepEqual(registry, PROVIDER_SKILL_SEMANTICS)
 
