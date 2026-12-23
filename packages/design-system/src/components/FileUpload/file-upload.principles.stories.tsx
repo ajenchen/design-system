@@ -46,7 +46,7 @@ export const UsageGuidance: Story = {
 
         <TutorialRule
           title="填寫表單時，用按鈕附檔"
-          note="附件只是其中一步。保留欄位旁的選檔按鈕，就不需要另占一整塊拖放空間。"
+          note="附件只是表單裡的一欄，放一顆按鈕就夠，不需要另占一整塊拖放空間。選好的檔案列在按鈕下方。"
         >
           <FieldGroup className="w-full">
             <Field>
@@ -54,11 +54,8 @@ export const UsageGuidance: Story = {
               <Input placeholder="王小明" />
             </Field>
             <Field>
-              <FieldLabel>申請人身分證</FieldLabel>
-              <div className="flex items-center gap-[var(--layout-space-tight)]">
-                <Input className="flex-1" placeholder="A123456789" />
-                <LiveFileUpload variant="button" buttonLabel="附上照片" accept="image/*" />
-              </div>
+              <FieldLabel>身分證照片</FieldLabel>
+              <LiveFileUpload variant="button" buttonLabel="附上照片" accept="image/*" />
             </Field>
           </FieldGroup>
         </TutorialRule>
