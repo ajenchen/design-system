@@ -115,18 +115,18 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-11-05:verify-browser-sidebar-keyboard(自 verify-browser-field-dialog-steps)沿用原 job 的 25(不是調高):原 job 三次 CI 24.6 / 24.1 /
   // 25.3 分(最後一次撞上限被取消),側欄鍵盤一支 464–517 秒(實測記在 ci.yml 該 job 檔頭)。
   // 2026-11-12:verify-browser-layout(自 verify-browser-field-dialog-steps)沿用原 job 的 25(不是調高):原 job 在 PR #172 9126e95b 撞上限被取消
-  //(前一次綠 21.6 分),版面間距 / 密度 / 浮層標題區十支合計 515 秒 + 從 interaction 搬來的水平溢出閘(實測記在 ci.yml 該 job 檔頭)。
+  //(前一次綠 21.6 分),版面間距 / 密度 / 浮層標題區十支合計 515 秒 + 從 interaction 搬來的水平溢出閘。
   // 2026-11-14:verify-browser-horizontal-overflow(自 verify-browser-layout)沿用原 job 的 25(不是調高):水平溢出閘加了夾具那一段(A7 ②),
-  // 原 job 在 1859b728 那一輪 19 分 45 秒 / 上限 25;本機 146 秒(實測記在 ci.yml 該 job 檔頭)。
+  // 原 job 在 1859b728 那一輪 19 分 45 秒 / 上限 25;本機 146 秒。
   // 2026-11-14:verify-browser-doc-headings(新 job,A7 ⑤ 說明頁標題全站盤點)25:同 sweeps 的全 story 掃描等級(一趟半再加重畫),
   // 本機並行 4 主跑 216–300 秒(實測記在 ci.yml 該 job 檔頭)。
   // 2026-11-17:verify-browser-layout-edges(新 job,A102 容器底距全站盤點)25:同 doc-headings 的全 story 掃描等級(另加每個觸發點重開一次、
-  // 一般按鈕 / 選單項目逐一點),不分片本機 721 秒 → 同一個 job 開兩格 matrix(--shard 0/2、1/2,照 escape-focus-control 的做法,不調高上限;
-  // 每片實測記在 ci.yml 該 job)。兩格都要帶 --shard 跑主閘與 --selftest(只准變少與 selftest 由閘自己限定在第 0 片)。
+  // 一般按鈕 / 選單項目逐一點),不分片本機 721 秒 → 同一個 job 開兩格 matrix(--shard 0/2、1/2,照 escape-focus-control 的做法,不調高上限)。
+  // 兩格都要帶 --shard 跑主閘與 --selftest(只准變少與 selftest 由閘自己限定在第 0 片)。
   // 2026-11-28 兩格 → 三格(同一做法,不調高上限):protected main 66c5139c 第 1 格 21.8 分 = 上限 87%,同族 verify-browser-layout 在 PR #178 撞滿 25 分被取消。
   {
     const raw = loadYaml(source).jobs['verify-browser-layout-edges']
-    // 2026-12-03(BL-046)三格 → 四格:最近四輪最慢的一格到上限 86%(數字記在 ci.yml 該 job)
+    // 2026-12-03(BL-046)三格 → 四格:最近四輪最慢的一格到上限 86%
     assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/5', '1/5', '2/5', '3/5', '4/5'] } }) // 2026-12-22 四格 → 五格(最慢 13.5 分)
     const run = raw.steps.map((s) => s.run ?? '').join('\n')
     assert.match(run, /node scripts\/gates\/browser\/layout-body-edges-invariant\.mjs --shard="\$SHARD"/)
@@ -150,7 +150,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.doesNotMatch(readWorkflow('a11y-and-size.yml'), /^\s*-?\s*(?:run:\s*)?npm run a11y:check/m, '夜間 a11y-and-size.yml 不得再跑 a11y:check(已搬進 PR)')
   }
   // 2026-11-26:verify-browser-calendar-month(自 verify-browser-horizontal-overflow)沿用原 job 的 25(不是調高):PR #174 1e468c7d 月檢視閘(163 格 + 114 個突變)
-  // 在原 job 跑 14.1 分未完被取消;拆出來依區塊分片成 matrix(--shard,分片表只住腳本 CALENDAR_MONTH_SHARDS;每片實測記在 ci.yml 該 job 檔頭)。
+  // 在原 job 跑 14.1 分未完被取消;拆出來依區塊分片成 matrix(--shard,分片表只住腳本 CALENDAR_MONTH_SHARDS)。
   // 同一支閘一次 CI 只跑一次:ci.yml 只准這個 job 跑它,而且兩行都帶 --shard(不帶 = 每格都跑全部區塊)。
   {
     const raw = loadYaml(source).jobs['verify-browser-calendar-month']
@@ -272,7 +272,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const searchableMenu = splitJob('verify-browser-searchable-menu-focus')
     searchableMenu.onlyIn(/^node scripts\/gates\/browser\/searchable-menu-focus-invariant\.mjs$/, 'a')
     searchableMenu.onlyIn(/^node scripts\/gates\/browser\/searchable-menu-focus-invariant\.mjs --selftest$/, 'b')
-    // 2026-12-03(BL-046 第三輪):verify-browser-agent(最近四輪 74–98%)與 verify-browser-doc-headings(64–94%)同一做法拆兩格(實測與切法記在 ci.yml 各 job 檔頭)
+    // 2026-12-03(BL-046 第三輪):verify-browser-agent(最近四輪 74–98%)與 verify-browser-doc-headings(64–94%)同一做法拆兩格
     // 2026-12-05:verify-browser-agent 第 b 格 15 分撞上限(資料工具列一支 13 分 19 秒,對照組佔 9 分 32 秒)→ 照實測改四格:
     // 資料工具列的正常量測在 b、對照組兩半在 c / d(--selftest-half;本機 test:action-bar-toolbar 必須仍三段全跑)
     const agent = splitJob('verify-browser-agent', ['a', 'b', 'c', 'd'])
@@ -312,7 +312,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.match(pkgScripts['test:overlay-footer-gutter-breaks'], /(?:^|&& )node scripts\/gates\/browser\/overlay-footer-gutter-invariant\.mjs --selftest --break=rows --story=\S+(?: &&|$)/, '-breaks 必須帶列前緣那一格的對照組')
     assert.equal(pkgScripts['test:action-bar-toolbar'], 'npm run test:action-bar-toolbar-scan && npm run test:action-bar-toolbar-selftest-1 && npm run test:action-bar-toolbar-selftest-2',
       '本機的 test:action-bar-toolbar 必須仍是正常量測 + 對照組兩半全跑(CI 三格各跑一段)')
-    // 2026-12-06(BL-046,0.1.0-beta.161):verify-browser-tree-navigation(七輪 65–93% / 上限 15,PR #189 47627429168 15.3 分撞上限被取消)同一做法拆兩格,切法照 job 日誌逐支時間戳(記在 ci.yml 該 job 檔頭):
+    // 2026-12-06(BL-046,0.1.0-beta.161):verify-browser-tree-navigation(七輪 65–93% / 上限 15,PR #189 47627429168 15.3 分撞上限被取消)同一做法拆兩格,切法照 job 日誌逐支時間戳:
     // 第 a 格 TreeView 三支 + Toast 落點、第 b 格疊放順序 + Coachmark 角落 + 樣板複製品比對。對照:任一支放錯格或兩格都跑,onlyIn 指名那一支紅。
     const treeNavigation = splitJob('verify-browser-tree-navigation')
     for (const alias of ['tree-view-keyboard-route', 'tree-view-move-menu', 'tree-view-step-navigation', 'toast-viewport-placement']) treeNavigation.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
@@ -372,7 +372,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     }
   }
   // 2026-12-01(BL-046):verify-browser-escape-focus-control 三格 → 四格(第 0 格多一趟基準,三格時一直是最慢的一格:pkg/b158 四輪 84–87%)。
-  // 2026-12-06(BL-046,0.1.0-beta.161)四格 → 六格:突變長到 71 個,第 0 格八輪 92–98%、第 1–3 格 75–84%(數字與估值記在 ci.yml 該 job 檔頭)。
+  // 2026-12-06(BL-046,0.1.0-beta.161)四格 → 六格:突變長到 71 個,第 0 格八輪 92–98%、第 1–3 格 75–84%。
   // 0.1.0-beta.168 六格 → 十格:突變長到 84 個,三格跑滿 25 分被切掉(run 50984931553);同一版每個突變改成只走相關的段,收回三格。
   {
     const raw = loadYaml(source).jobs['verify-browser-escape-focus-control']
@@ -427,12 +427,12 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.equal(download?.with?.name, 'release-candidate', '每一格下載的是打包 job 上傳的那一份')
   }
   // 2026-11-27:verify-browser-focus-inputs(自 verify-browser-interaction)沿用原 job 的 25(不是調高):原 job 在 PR #174 8a508469 跑 25.2 分撞上限被取消
-  //(瀏覽器閘那一步 main 1055 秒 → 本 PR 1394 秒;逐支計時記在 ci.yml 原 job 檔頭)。後半七支(焦點指示起,CI 合計 558 秒)搬到新 job。
+  //(瀏覽器閘那一步 main 1055 秒 → 本 PR 1394 秒)。後半七支(焦點指示起,CI 合計 558 秒)搬到新 job。
   // 2026-11-27:verify-browser-datepicker-range-underline(自 verify-browser-horizontal-overflow)沿用原 job 的 25(不是調高):原 job 在 PR #174 0d2de1b5
   // 跑 25.3 分撞上限被取消(DatePicker 區間線閘那一步最近六次 800–972 秒;實測記在 ci.yml 原 job 檔頭),整步搬到新 job。
   // 2026-11-16:verify-browser-datatable-pinned(自 verify-browser-datatable)沿用原 job 的 25(不是調高):A/A 與追蹤加進來之後不拆時估 19.7 分、
-  // 最壞 24.2 分,超過計畫的 22 分拆 job 線(2026-11-15 兩份 job log 的時間戳重估,寫在 ci.yml 該 job 檔頭)。
-  // 2026-12-03:verify-browser-range-latest(BL-214 (C))新 job 直接進慢的那一檔 25:本機造樹 + 14 支約 6 分半、最長一支 356 秒,加 CI 安裝後 15 分餘裕不足(實測記在 ci.yml 該 job 檔頭)。
+  // 最壞 24.2 分,超過計畫的 22 分拆 job 線(2026-11-15 兩份 job log 的時間戳重估)。
+  // 2026-12-03:verify-browser-range-latest(BL-214 (C))新 job 直接進慢的那一檔 25:本機造樹 + 14 支約 6 分半、最長一支 356 秒,加 CI 安裝後 15 分餘裕不足。
   // 2026-12-04(BL-114):verify-browser-film(新 job)25:apt 裝 ffmpeg / numpy / Pillow + Chromium,不開瀏覽器的媒體自測 + 3 倍解析度實拍
   // (fixed / control / limits ×2 / 突變)與逐格判定 + 版面體檢只讀的 1 倍實拍 + 剪輯引擎 golden(BL-216);各段估值與首次 CI 讀回後的實測
   // 只寫在 ci.yml 該 job 檔頭(本註解不重述數字)。

@@ -1551,7 +1551,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/ea94e914d5c8acb84ad7660e5bda0f01b6ccc8cf96b0f6b1ce048f8938d0f5b5.blob",
-      "sha256": "4c8b6c9fd6d2e3e62e2306f0579931ab965651cc2e42ef5e6bfb0e5282d35573",
+      "sha256": "59c072ede0fdec6e6903825bf0d70ad099f1849e245d37b169b4a102dd2c92ac",
       "source": "scripts/check-plugin-installed.mjs",
       "classification": null,
       "destination": "scripts/check-plugin-installed.mjs"

@@ -8,7 +8,7 @@
  *   - 2026-09-18 推播閘:hook 存在、測試 6 個情境全綠,但整條路徑被 `requires: peer-cli` 擋掉,
  *     真實 session 從沒跑過(測試全都直接跑 hook 檔,沒走過真實入口)。
  *   - 2026-09-18 native/custom parity 閘:只掛在自述「非 required check」的 nightly。
- *   - ci.yml 註解自己記過兩次 distribute-column-widths / pagination 同一種病。
+ *   - distribute-column-widths、pagination 兩支也是同一種病。
  *
  * 量法:把「執行面」當根(`.github/workflows/**`、`ds-canonical/hooks/**`、
  * `ds-canonical/skills/**`、`infra/governance/{test,lib}/**`、harness inventory),遞移展開它們提到的

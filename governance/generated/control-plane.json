@@ -1584,7 +1584,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 26,
-      "hash": "sha256:bb6eb6127cb6de3f2a6d98f2f616313590d4da70083d2555dec675b936e7cdd4",
+      "hash": "sha256:fe6b7784e92d21cdde065fb6234dc55d416421d6eacf5f4d7e1c8cf488a05969",
       "id": "governance-control-plane-libraries",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1606,7 +1606,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:4de1903d99475f72db878248d2f980f69fa4e86a7dd4f21c5aabcd23586f94a1",
+      "hash": "sha256:6514ec81486aea120f6965c4ab3d867206cb9c38a60c0db2693d346e8b1e7878",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1690,12 +1690,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:9ab5e0d5d96c279ea6f6231e9f19b810bd083a98529df84ea8f8e82814e0f568",
+      "hash": "sha256:f29589d403cbecf58f9780b9e4e87fa21678fe405bf344f1f05a1a4af92ff7ce",
       "id": "governance-harness-registry-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/lib/harness-registry.mjs",
-      "size": 67669,
+      "size": 67673,
       "type": "file"
     },
     {
@@ -1903,12 +1903,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ee02be8d95010996b3eb817c3688e4a776bd1e541732b0c6f4086c194a73e0ca",
+      "hash": "sha256:e8f523eb98524dc01b0dbfe3a6ca5bc9fb7f98e36f26940da3261bbe9cca0bd5",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 40552,
+      "size": 40494,
       "type": "file"
     },
     {
@@ -2568,7 +2568,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 20,
-      "hash": "sha256:be7237d2b8c95bf83e4870d2192625a9661efd5d0d1503082ab2fe8298e4f158",
+      "hash": "sha256:7baf87ac16ce14e7619ff7be207a1b448fa68a3d8c40b1e03315e9a1159f24c6",
       "id": "provider-neutral-memory",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2874,8 +2874,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 863,
-      "hash": "sha256:20efe2c9e37d7a0bb6e99d8c3bf9e3273b10b50babbcab7583170db2ac8196fb",
+      "files": 862,
+      "hash": "sha256:cb1cb11c6795ede571fba1cf3535db79355131851fb382a703447de2563e36e1",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
