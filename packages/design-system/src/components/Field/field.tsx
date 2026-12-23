@@ -491,9 +491,9 @@ export interface FieldLabelProps extends React.LabelHTMLAttributes<HTMLLabelElem
  * DS 的觸發欄位是 `<div role="combobox">`(Select / Combobox / PeoplePicker / DatePicker / TimePicker)、日期區間的 `id` 在外框上 ——
  * `for` 指得到,點了卻什麼都不發生,焦點留在 body。`label.control` 有值 = 瀏覽器自己會交,這裡不碰(勾選框點一下還是只切一次)。
  * 只給焦點、不替它點:選單不打開。控件本身不收焦點(日期區間的外框)→ 給裡面第一個可標示的元素,同 HTML 對沒寫 `for` 的 label 的取法。
- * 同一個做法:React Aria(npm react-aria@3.54.0 dist/private/select/useSelect.mjs `labelProps.onClick` → `ref.current?.focus()`)、
- * MUI(npm @mui/material@9.6.0 Select/SelectInput.js:325–342,點標籤 → `displayRef.current.focus()`)、
- * Base UI(npm @base-ui/react@1.10.0 internals/labelable-provider/useLabel.mjs `focusControl`)。
+ * 同一個做法:React Aria(https://unpkg.com/react-aria@3.54.0/dist/private/select/useSelect.mjs `labelProps.onClick` → `ref.current?.focus()`)、
+ * MUI(https://unpkg.com/@mui/material@9.6.0/Select/SelectInput.js:325–342,點標籤 → `displayRef.current.focus()`)、
+ * Base UI(https://unpkg.com/@base-ui/react@1.10.0/internals/labelable-provider/useLabel.mjs `focusControl`)。
  */
 function focusLabelledControl(label: HTMLLabelElement, pressed: EventTarget): void {
   if (label.control || !(pressed instanceof Element) || isOwnPointerTarget(label, pressed)) return
