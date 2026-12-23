@@ -486,7 +486,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       const steps = rawCi.jobs[id].steps
       const at = steps.findIndex((step) => step.name === 'Download the shared reference Storybook artifact')
       assert.deepEqual(steps[at].with, { name: upload.name, path: upload.path }, id)
-      assert.equal(steps[at + 1].run.trim(), 'node scripts/lib/browser-build-artifact.mjs --restore-reference="$RUNNER_TEMP/reference-storybook"', id)
+      assert.equal(steps[at + 1].run.trim(), 'node scripts/lib/browser-build-artifact.mjs --restore-reference="$RUNNER_TEMP/reference-storybook" --expect-commit="$(git merge-base HEAD origin/main)"', `${id}:放回參考版時要核對它就是這一輪要比的 main commit`)
       // 用到 tmp/ref-storybook 的每一步都在放回之後,而且放回那兩步跟它們在同一格跑(datatable 只有 b 格比 main)
       const users = steps.map((step, index) => ({ step, index })).filter(({ step }) => String(step.run ?? '').split('\n').some((line) => !/^\s*#/.test(line) && (line.includes('tmp/ref-storybook') || /test-data-table-baseline-invariant/.test(line))))
       assert.ok(users.length && users.every(({ index }) => index > at + 1), `${id}:用到參考的步驟在參考放回之後`)
