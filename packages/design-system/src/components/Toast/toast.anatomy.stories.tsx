@@ -3,8 +3,10 @@
 //     px-4 py-3、icon 16px),不提供 size prop——通知是跨 density 一致的訊息
 //     載體。Toast 本身無尺寸決策,
 //     由 sonner Provider 控制 viewport position 與 stacking。
+import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { toast, Toaster } from './toast'
+import { RotateCcw } from 'lucide-react'
+import { toast, Toaster, ToastSurface } from './toast'
 import { Button } from '@/design-system/components/Button/button'
 import { useInverseTheme } from '@/design-system/components/Notice/notice'
 import { DocTable, Swatch, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
@@ -17,6 +19,17 @@ const meta: Meta = {
 }
 export default meta
 type Story = StoryObj
+
+/** 三層容器的靜態樣本:跟 toast() 畫的是同一個外殼。按 × 會收起,收起後可以再叫出來 */
+function LayeredToastSample() {
+  const [shown, setShown] = useState(true)
+  if (!shown) return <Button variant="tertiary" size="sm" startIcon={RotateCcw} onClick={() => setShown(true)}>再顯示一次</Button>
+  return (
+    <div className="w-[360px] max-w-full">
+      <ToastSurface variant="success" title="報表已匯出" description="「第三季營收.csv」已下載到這部裝置" onDismiss={() => setShown(false)} />
+    </div>
+  )
+}
 
 export const Overview: Story = {
   name: '元件總覽',
@@ -46,6 +59,7 @@ export const Overview: Story = {
       </ExampleSection>
 
       <ExampleSection title="三層容器" description="陰影在最外層、跟著頁面主題，亮色頁面上的深色通知才不會出現過重的陰影。">
+        <LayeredToastSample />
         <DocTable>
             <thead><tr><Th>層</Th><Th>Class</Th><Th>作用</Th></tr></thead>
             <tbody>

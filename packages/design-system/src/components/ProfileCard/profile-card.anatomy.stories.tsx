@@ -6,7 +6,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ProfileCard, ProfileCardDefaultActions } from './profile-card'
 import { PresenceDot } from '@/design-system/components/Avatar/avatar-presence-dot'
 import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SAMPLE_PEOPLE, demoPersonActions, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
 import { cn } from '@/lib/utils'
@@ -35,6 +35,7 @@ type InspectorArgs = {
   status: 'none' | 'online' | 'busy' | 'do-not-disturb' | 'away' | 'offline'
   withStatusMessage: boolean
   withActions: boolean
+  withCallDisabled: boolean
   withFields: boolean
   withViewMore: boolean
 }
@@ -84,7 +85,7 @@ export const Overview: Story = {
                 ['avatar', 'AvatarData', '—', 'alt 必填。未傳 avatar 時取 name。尺寸和狀態由名片決定，不再開啟另一張名片'],
                 ['status', "'online' | 'busy' | 'do-not-disturb' | 'away' | 'offline'", '—', '同時更新頭像狀態點和狀態區'],
                 ['statusMessage', 'ReactNode', '—', '狀態說明，過長時可捲動'],
-                ['actions', 'ReactNode', '—', '聯絡按鈕，預設兩個 sm 按鈕等寬排列'],
+                ['actions', 'ReactNode', '—', '聯絡按鈕，預設兩個 sm 按鈕等寬排列。只停用其中一顆並說明原因時，用 ProfileCardDefaultActions 或 PersonData 的 actionStates'],
                 ['fields', '{ label: string; value: ReactNode }[]', '—', '在預設欄位後追加信箱、電話等資料'],
                 ['defaultFieldValues', "Partial<Record<'id' | 'employeeNumber', ReactNode>>", '—', '填入 ID 與員工編號，避免在 fields 重複傳入同名欄位'],
                 ['onViewMore', '() => void', '—', '按「查看更多」時執行'],
@@ -129,6 +130,7 @@ export const Inspector: InspectorStory = {
     status: ada.status,
     withStatusMessage: true,
     withActions: true,
+    withCallDisabled: false,
     withFields: true,
     withViewMore: true,
   },
@@ -142,6 +144,7 @@ export const Inspector: InspectorStory = {
     },
     withStatusMessage: { control: 'boolean', description: '是否提供狀態訊息（需搭配 status）' },
     withActions: { control: 'boolean', description: '是否顯示「傳訊息 + 語音通話」預設動作列' },
+    withCallDisabled: { control: 'boolean', description: '用 actionStates 只停用「語音通話」，滑過看原因' },
     withFields: { control: 'boolean', description: '是否在 ID 和員工編號後追加信箱、時區' },
     withViewMore: { control: 'boolean', description: '是否顯示「查看更多」' },
   },
@@ -151,7 +154,7 @@ export const Inspector: InspectorStory = {
     return (
       <ExampleSection
         title="切換狀態與區段"
-        description={<>在 Controls 切換狀態，頭像的點和狀態標籤會一起變。關掉區段，看名片怎麼收合。只有一項動作暫時不能用時，只停用那一顆並說明原因，見 Button 的<StoryLink kind="Design System/Components/Button/展示" name="停用">停用</StoryLink>。</>}
+        description={<>在 Controls 切換狀態，頭像的點和狀態標籤會一起變。關掉區段，看名片怎麼收合。打開 <code>withCallDisabled</code>，只有「語音通話」停用，滑過看原因。</>}
       >
         <InHoverCardShell>
           <ProfileCard
@@ -160,7 +163,7 @@ export const Inspector: InspectorStory = {
             status={status}
             avatar={{ src: ada.avatarSrc, alt: args.name }}
             statusMessage={args.withStatusMessage && status ? ada.statusMessage : undefined}
-            actions={args.withActions ? <ProfileCardDefaultActions onChat={onChat} onCall={onCall} /> : undefined}
+            actions={args.withActions ? <ProfileCardDefaultActions onChat={onChat} onCall={onCall} actionStates={args.withCallDisabled ? { call: { disabled: true, disabledReason: '對方沒有開放語音通話' } } : undefined} /> : undefined}
             fields={
               args.withFields
                 ? [

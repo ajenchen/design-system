@@ -19,11 +19,13 @@ export default meta
 type StateKey = 'default' | 'hover' | 'disabled'
 type CheckedKey = 'unchecked' | 'checked'
 type SizeKey = 'sm' | 'md' | 'lg'
+type ModeKey = 'edit' | 'view' | 'readonly' | 'disabled'
 type ColorSpec = { border: string; bg: string; dot: string }
 
 const STATES: StateKey[] = ['default', 'hover', 'disabled']
 const CHECKED_STATES: CheckedKey[] = ['unchecked', 'checked']
 const SIZES: SizeKey[] = ['sm', 'md', 'lg']
+const MODES: ModeKey[] = ['edit', 'view', 'readonly', 'disabled']
 
 /** Radio color tokens per checked × state */
 const TOKEN_MAP: Record<CheckedKey, Record<StateKey, ColorSpec>> = {
@@ -183,10 +185,13 @@ const BpZone = ({ w, h, color, label, sub, round }: { w: number; h?: number; col
 const InspectorInner = () => {
   const [checked, setChecked] = useState<CheckedKey>('checked')
   const [state, setState] = useState<StateKey>('default')
+  const [mode, setMode] = useState<ModeKey>('edit')
   const [size, setSize] = useState<SizeKey>('md')
   const [withDescription, setWithDescription] = useState(false)
 
-  const colors = TOKEN_MAP[checked][state]
+  // 右側色票跟著畫面走:整組停用也是停用色;唯讀與純顯示沒有滑過色
+  const shownState = mode === 'disabled' || state === 'disabled' ? 'disabled' : mode === 'edit' ? state : 'default'
+  const colors = TOKEN_MAP[checked][shownState]
   const s = SIZE_SPECS[size]
 
   return (
@@ -205,6 +210,13 @@ const InspectorInner = () => {
           <SegmentedControl size="sm" aria-label="State" value={state} onValueChange={(v) => setState(v as StateKey)}>
             {STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
           </SegmentedControl>
+        </div>
+        <div className="flex items-center gap-2">
+          <SpecLabel className="w-16 shrink-0">Mode</SpecLabel>
+          <SegmentedControl size="sm" aria-label="Mode" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
+            {MODES.map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
+          </SegmentedControl>
+          <SpecLabel>整組一起套用</SpecLabel>
         </div>
         <div className="flex items-center gap-2">
           <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
@@ -230,6 +242,7 @@ const InspectorInner = () => {
           <div className="p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider flex items-center justify-center gap-6">
             <RadioGroup
               aria-label="付款方式"
+              mode={mode}
               value={checked === 'checked' ? 'preview' : 'other'}
               onValueChange={(value) => setChecked(value === 'preview' ? 'checked' : 'unchecked')}
               orientation="horizontal"
@@ -334,7 +347,7 @@ export const Inspector = {
   render: () => (
     <ExampleSection
       title="元件檢閱器"
-      description={<>切換付款方式，檢閱「信用卡」選項的圓框與圓點。State 選 hover 時，將滑鼠移到選項上核對顏色。四種模式是欄位共用的，對照見<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。沒有放進 Field 的唯讀群組會保留所有選項和原色。</>}
+      description={<>切換付款方式，檢閱「信用卡」選項的圓框與圓點。State 選 hover 時，將滑鼠移到選項上核對顏色。Mode 切到 view 只留下選中的文字。切到 readonly 會保留所有選項和原色，因為這裡沒有放進 Field；放進 Field 的四種模式，對照見<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}
     >
       <InspectorInner />
     </ExampleSection>
