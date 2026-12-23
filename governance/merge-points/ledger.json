@@ -40662,6 +40662,433 @@
           ]
         }
       }
+    },
+    {
+      "id": "168-mp-next29",
+      "at": "2026-12-23T22:21:38.096Z",
+      "version": "0.1.0-beta.168",
+      "head": "28479eeee9afb9b3be53b7b7cea0ee844771f958",
+      "covers": [
+        "73643be4b3b30a8e1f431615171007c9bfb57a9b",
+        "3cf8da1c0bb7e6c6c986bf7e11f9a94f5cca34c3",
+        "5b2f664b33f9d3ad626fbe86ffe46c610ced8c1a",
+        "1ccc98294ce1f7aad3e6f1286e195c4caa44fa2b",
+        "f74a4bf03065bf92bee71ed29505d2f1fc3d6068",
+        "1e7d4002be4d9b71746697f58e4b5c74a5f8eb9b",
+        "91dc788e4c51a115b595d88f7b78d39eb3307803",
+        "4cc0874058943c806d40df0582a171806cf78e0d",
+        "455b37ba889367494b9853df1ef3c54e9be467c0",
+        "a14a71b8e3646ab7f3788ccd85735de71fc1141a",
+        "57d28252c5d0fa2867dc7a9dd7de4b0991dc026b",
+        "c5852ea5d9328348efafca2dfcc7462fd6922c5f",
+        "a2a6781cbd09547a335afb739599218036577c56",
+        "c0770dcb4bceabf0bcf7d8367c3a90886afe2476",
+        "97c6fdade73c0a0ef0e5c4a3ab2278a4277d3a46",
+        "fe1ce191476b01e3c3837f0bfdf292c3fc181278",
+        "7a30129b7081589d5c5a005798f72c847b37d5e6",
+        "042c6472c91845f843df05a1c20174129f8a573b",
+        "09bef78950f188247a47393c8c5ef1c783b64efb",
+        "53a56ca6cd033a3d31f96794f288a009ef224b99",
+        "b98cd00212f9a5c35865bacf7bfca29ae6db4b6f",
+        "afedfee9784facbbff514aa7ee9b4b78015a55a1",
+        "c0059aca6b2afe8c7835fb5381accae2df48bb5f",
+        "ea86bb70c8268eb6230381bff5019be0a77e3e2d",
+        "718b3521bb73cc100e373b02bd90a58c618890a9",
+        "dcf6c8e1ae8a0bc2619bdd3e5f88c833a7b52d0a",
+        "a438c572e69005aeaa1343d0ae1b1da64e714d31",
+        "851081034153dc83559b6cfb66369f00fc2e3c4b",
+        "a364631513a7d611cf85995b4491807a0e2e52ba",
+        "15b23cc4db3e13d27185908196a2a094fd240e12",
+        "c8f8349c38b2e3677643183e4c659f482eac3cc6",
+        "53807830f92fb7b798b9d1977e92dacea016f5bb",
+        "fef195b5cde1b9e927cee8ab8bf8345998a97009",
+        "f23b143861a8bfed9f300bfd8bc2a3f7a4074b7a",
+        "bbbc96c723d448ef7fcd8a1d58af51cd3efd8c63",
+        "4fb16520e544017b69bdb43b6c90ecebc968f063",
+        "816a0ef334d4ca32e7e3ef8ce7dfed7180fc1db1",
+        "d6cbeb0e0d8ae19eb8773136823af26e39b0dd2b",
+        "69d47fbd02ed1a396c0f13a78ef9d010fad3f9a0",
+        "ce32dc03e884db74dcc7c2a1ad88f7bd5f1cb903",
+        "76329b9156ef535090a599d75e363091a00ddb51",
+        "aab8ac045cd53af3d71c15ee072ca3d98f6a4d6b",
+        "3a2a921bde508dcad15c0fb60b1df31e78366255",
+        "aeed784b2f0b74287ab11e1ed156e2ec2411904c",
+        "283b66af7ea18a0100053fdee6e9a1c0ba3083cb",
+        "776256efb41d529a7b5eea6ab9856071bf118dc5",
+        "75b1c90f7029827bc945826c4e4c13a1250ffc78",
+        "3a8354251b98240217ac2c9b15b7fb8e245c5d81",
+        "c5e3a96d73a6205a6bd57a7a22440b76f4aeb057",
+        "100fcd9549bfcdf2e7b28650e61cd3c50257cd52",
+        "ffe24341c3fc39669e0a761d3b92010c26d07874",
+        "b4f8444a854721675463a39bc5b120af61ec42cd",
+        "996065074af25eb936fd6fe827f4f334c17c4aa6",
+        "09adba05f7512d319bd572a2f17fedfefee2a040",
+        "440250c599cf36ebd2fd3702af9b9e388dfffcb5",
+        "e10459003014a38b91460c13df890b93e61a6487",
+        "4e5c1eea7236a3f3e1a4f35d87e18b947ad3fa91",
+        "54afeb715b4f284f5b6faba9a87c1d66f3fd4b91",
+        "34e8eb4d2cb957978c78b270e79934119bed8cdb",
+        "55beeacc935786c21209c2d3ef9ffd3a46f7b803",
+        "18028e97dfebd04d3dea4b3c129c89d6f331cf34",
+        "39efb76d36fb9c78fbbb60cb97e83b6124867404",
+        "39854f70281dea542c899e715df8c988f91c8af6",
+        "28752ddc617b3377f84e65a8b57974e973f31143",
+        "6ee7a4cd5f6e98e39d53bda1f0e1a5fe915f3cc6",
+        "cbeaf66846cb8c8646f7069d9e5fa39c7b07c59b",
+        "5d22a2ad6fc0e32322180cb7fb9d0a1b62026a8b",
+        "29a3faca80776fa6eeaa1a057046da6e5e2a5375",
+        "ab73879f9d78aa3557a6ed549ae9e346e9a8645d",
+        "71e2fb4b3783fa11c64b13d2360feb7e135403c6",
+        "40c8962fedf251bedb001d84451e6b85e669d351",
+        "dee951c0c2495dd5d2298b5b08323441df269eb8",
+        "210f5ba42d8d5fb3ac29580f9c33fa18e44151bc",
+        "9fc57a1b182fc7cf4b2ffe323f43b933b4468f75",
+        "b14149014c01495b6f03d0afa2d6a44c5af56ff7",
+        "eec6c660c790aa6189e8e9045839bbfbe6159095",
+        "7ff380c545c5b816e40a5148be54cd2cded5daa7",
+        "4380b87a32b97030f26b0c4e0e1d520b1114b93c",
+        "d9438b5c942d8e3d3ab3c099fffbc1a233cb6bc1",
+        "0079431d3e62b729af7de39d14aa4ca0596295e8",
+        "f041c2b26417e3184c80f1e53c49af243a818b7e",
+        "e9273fec78c7fc30828e135bf03f80e8e2fa8d12"
+      ],
+      "packages": [
+        {
+          "name": "prune2-main",
+          "agents": [
+            "aef81bf259d1251f1"
+          ],
+          "tokens": {
+            "input": 42,
+            "output": 51851,
+            "cacheRead": 2625470,
+            "cacheWrite": 898995,
+            "total": 3576358,
+            "fresh": 950888
+          },
+          "wallMinutes": 10.44,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 950888,
+              "total": 3576358,
+              "models": []
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0,
+              "models": []
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 0,
+            "readOnly": 950888
+          },
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 1,
+          "returns": 1
+        },
+        {
+          "name": "prune2-checks",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 5,
+          "returns": 1
+        },
+        {
+          "name": "shadow-apart",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 5,
+          "returns": 2
+        },
+        {
+          "name": "ui-flow-canvas-focus",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "returns": 0
+        },
+        {
+          "name": "focus-today",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 2,
+          "returns": 1
+        },
+        {
+          "name": "consumer-lint-reason",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "returns": 0
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 3065,
+          "output": 1007623,
+          "cacheRead": 389656166,
+          "cacheWrite": 7494818,
+          "total": 398161672,
+          "fresh": 8505506
+        },
+        "since": null,
+        "until": null,
+        "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+        "models": [],
+        "stops": {
+          "untagged": {
+            "blocks": 2,
+            "amended": 0,
+            "acted": 2,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 1755532
+          }
+        },
+        "preToolStops": {}
+      },
+      "coordinatorAgents": [],
+      "skills": [],
+      "contextCost": {
+        "calls": 1421,
+        "toolCalls": 2493,
+        "contextTokens": 400678556,
+        "over300kTokens": 19387363,
+        "subagentContextTokens": 3524507,
+        "fixedLoad": {
+          "at": "2026-12-23T21:58:49.902Z",
+          "files": [
+            "~/workspace/CLAUDE.md",
+            "~/workspace/AGENTS.md",
+            "~/design-system/CLAUDE.md",
+            "~/design-system/AGENTS.md",
+            "~/design-system/.claude/rules/meta-patterns.md",
+            "~/design-system/.claude/rules/work-process.md"
+          ],
+          "instructionsChars": 61734,
+          "instructionsCjk": 13166,
+          "skillListingChars": 29111,
+          "skillListingCjk": 909,
+          "estTokens": 55955
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": null,
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": [
+            "51442438780"
+          ],
+          "wallMinutes": 35.97,
+          "machineMinutes": 780.1,
+          "jobs": {
+            "build-browser-artifact": 1.85,
+            "build-reference-artifact": 2.62,
+            "container-closed-git": 1.72,
+            "governance-control-plane": 7.05,
+            "hooks-ci-replay": 20.73,
+            "hooks-linux": 14.63,
+            "pack-release-candidate": 4.25,
+            "verify-authority-candidate": 1.08,
+            "verify-browser-a11y": 21.23,
+            "verify-browser-agent": 22.55,
+            "verify-browser-calendar-month": 37.95,
+            "verify-browser-control-groups": 26.22,
+            "verify-browser-cursor": 11.33,
+            "verify-browser-datatable": 25.65,
+            "verify-browser-datatable-baseline": 33.83,
+            "verify-browser-datatable-dpr2": 10.7,
+            "verify-browser-datatable-handles": 23.85,
+            "verify-browser-datatable-perception": 12.57,
+            "verify-browser-datatable-pinned": 13.2,
+            "verify-browser-datepicker-range-underline": 6.88,
+            "verify-browser-doc-headings": 21.77,
+            "verify-browser-escape-focus-control": 31,
+            "verify-browser-field-dialog-steps": 12.92,
+            "verify-browser-field-edges": 13.08,
+            "verify-browser-film": 14,
+            "verify-browser-focus-inputs": 24.45,
+            "verify-browser-footer-gutter": 8.33,
+            "verify-browser-horizontal-overflow": 5.83,
+            "verify-browser-interaction": 15.57,
+            "verify-browser-layout": 16.62,
+            "verify-browser-layout-edges": 45.58,
+            "verify-browser-nested-dismiss": 67.68,
+            "verify-browser-overlay": 14.08,
+            "verify-browser-overlay-rows": 5.27,
+            "verify-browser-range-latest": 21.13,
+            "verify-browser-searchable-fields": 21.43,
+            "verify-browser-searchable-menu-focus": 16,
+            "verify-browser-select-all": 13.73,
+            "verify-browser-sidebar-keyboard": 8.28,
+            "verify-browser-sweeps": 12.73,
+            "verify-browser-tree-navigation": 11.78,
+            "verify-fresh-consumer": 14.52,
+            "verify-nightly-harness-for-changes": 41.4,
+            "verify-static": 21.1
+          },
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next28"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "51442438780",
+        "firstReadback": "failure",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "51442438780",
+              "sha": "28479eeee9afb9b3be53b7b7cea0ee844771f958",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "28479eeee9afb9b3be53b7b7cea0ee844771f958"
+          ],
+          "closed": true,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(2/5)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(3/5)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-authority-candidate",
+              "jobName": "Verify authority candidate without credentials",
+              "step": "Execute protected-base governance policy against candidate data"
+            },
+            {
+              "job": "verify-browser-range-latest",
+              "jobName": "Verify browser(range-latest dependencies) (normal)",
+              "step": "Source-harness gates on range-latest dependencies (browser)"
+            },
+            {
+              "job": "verify-browser-range-latest",
+              "jobName": "Verify browser(range-latest dependencies) (strict)",
+              "step": "Source-harness gates on range-latest dependencies (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
+      }
     }
   ],
   "alignments": [
