@@ -426,7 +426,6 @@
     "gate:scripts/gates/browser/section-gap-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/select-all-footer-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/select-tab-leave-invariant.mjs": "ui-render",
-    "gate:scripts/gates/browser/shared-carrier-and-selection-focus.mjs": "ui-render",
     "gate:scripts/gates/browser/sidebar-handle-scrollbar-hit-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/sidebar-label-matches-header-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/sidebar-main-follows-selection-invariant.mjs": "ui-render",

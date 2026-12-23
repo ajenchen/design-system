@@ -1991,7 +1991,7 @@ jobs:
           # Textarea height="fill" 在對話框主體裡撐滿(2026-12-01 BL-154 甲;textarea.spec.md「Rows / 高度控制」)
           npm run test:textarea-fill-height
           # useFormValidation 契約不在這裡跑:verify-browser-control-groups 的 --selftest 基準就是同一趟判定(同一個 runVariant、同一個 CONTEXT),基準紅會印判定那一行並 exit 1。
-          npm run test:shared-carrier-focus
+          # 步驟名裡的 shared-carrier 沿用(接續歷史紀錄):它量的事由 data-table-invariants I29 / I30、virtual-cursor (E)、datepicker-range-active-underline 各自量。
 
       - name: Menu, hover reveal, pointer focus and shell invariants (browser)
         if: matrix.part == 'c'

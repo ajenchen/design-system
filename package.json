@@ -84,7 +84,6 @@
     "test:virtual-scroll-stress": "node scripts/gates/browser/virtual-scroll-stress.mjs && node scripts/gates/browser/virtual-scroll-stress.mjs --selftest",
     "test:overflow-indicator": "node scripts/gates/browser/overflow-indicator-containment.mjs && node scripts/gates/browser/overflow-indicator-containment.mjs --selftest",
     "test:tag-overflow-room": "node scripts/gates/browser/tag-overflow-room-invariant.mjs && node scripts/gates/browser/tag-overflow-room-invariant.mjs --selftest",
-    "test:shared-carrier-focus": "node scripts/gates/browser/shared-carrier-and-selection-focus.mjs",
     "test:tag-field-inset": "node scripts/gates/browser/tag-field-vertical-inset.mjs && node scripts/gates/browser/tag-field-vertical-inset.mjs --selftest",
     "test:sidebar-menu-keyboard": "node scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs && node scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs --selftest && npm run --silent test:sidebar-standalone-collapse",
     "test:sidebar-standalone-collapse": "node scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs --with-selftest",

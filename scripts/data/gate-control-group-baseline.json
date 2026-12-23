@@ -45,7 +45,6 @@
     "scripts/gates/browser/overlay-shortcut-scope-invariant.mjs",
     "scripts/gates/browser/pagination-narrow-ladder-invariant.mjs",
     "scripts/gates/static/rsync-checksum-invariant.mjs",
-    "scripts/gates/browser/shared-carrier-and-selection-focus.mjs",
     "scripts/gates/browser/storybook-docs-race-invariant.mjs",
     "scripts/gates/browser/tag-field-vertical-inset.mjs",
     "scripts/tests/test-authority-generation-reaper.mjs",
