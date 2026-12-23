@@ -154,10 +154,11 @@ const listCaps = (kind: keyof typeof LIST_ROW_HEIGHT) => ({
  * CommandList 預設取 `single`;SelectMenu 的選項有說明時取 `described`。使用端的 `maxHeight` 參數取代這個預設(仍經 capHeight,不超出可用高)。
  * 是 TS 常數不是 CSS token:只有清單在讀。2026-11-11 user 拍板 token 第 3 題「3全收」收回成元件自己的值,紀錄住 `tokens/uiSize/uiSize.spec.md`「Field Height」。
  * 2026-11-24 前是寫死的 `18.75rem`(300px,不隨列高變;最後一列切在哪裡看運氣 —— Combobox 9 項只捲 4px、PeoplePicker 6 人只捲 14px)。
+ * 兩個呼叫標 `@__PURE__`(= 沒有副作用):只有選單家族讀這張表;不標的話打包工具不敢丟,用到浮層擺放的元件(Button、AppShell)都會帶著它(壓縮後約 0.3 kB)。
  */
 export const OVERLAY_LIST_MAX_HEIGHT: Readonly<Record<keyof typeof LIST_ROW_HEIGHT, Readonly<Record<'sm' | 'md' | 'lg', string>>>> = {
-  single: listCaps('single'),
-  described: listCaps('described'),
+  single: /* @__PURE__ */ listCaps('single'),
+  described: /* @__PURE__ */ listCaps('described'),
 }
 
 // ── 蓋在錨點上的浮層(PopoverContent `coverAnchor`;2026-11-24,總帳 Q2b(定))──────────────────────────────
