@@ -74,6 +74,7 @@ import { sortFnForColumnType } from './lib/column-sorting'
 import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRowVerticalAlign, resolveVerticalAlign, rowHeightVariesWarning, splitExtraContentHits, undeclaredExtraContentRows, undeclaredExtraContentWarning } from './lib/vertical-align'
 import { fitPinnedLeft } from './lib/pinned-fit'
 import { rowDividerAttr } from './lib/row-divider'
+import { useCellErrorAnnouncement } from './lib/cell-error-announcement'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
 import { relayFocusFromDetachingRow } from './data-table-removal-focus'
@@ -239,6 +240,8 @@ export interface DataTableLabels extends DataTableSortLabels, DataTableCellLabel
   emptyState: string
   /** 唯讀模式可捲動時,中間捲動區(`role="rowgroup"`)的讀屏名 */
   scrollRegion: string
+  /** 一次出現好幾格錯誤(`cellErrors`)時唸的那一句(count = 此刻有錯的格數) */
+  cellErrorCount: (count: number) => string
   // 列 ⋯ 鈕與搬移項(`RowMoveMenuLabels`)、「移到…」對話框(`RowMoveDialogLabels`)的字住在 data-table-row-move-dialog.tsx,
   // 由上面的 extends 併進來(同 DataTableSortLabels / DataTableCellLabels;2026-12-05 BL-261 前在這裡重複宣告一次)
   /** 搬移項停用的原因:已在最前 / 最後、排序中、判斷回呼不允許、沒有可放的上層 */
@@ -269,6 +272,7 @@ export const DATA_TABLE_DEFAULT_LABELS: DataTableLabels = {
   collapseRow: '收合', // i18n-allow: DS 預設
   emptyState: '沒有資料', // i18n-allow: DS 預設
   scrollRegion: '表格內容,可捲動', // i18n-allow: DS 預設
+  cellErrorCount: (count) => `${formatCount(count)} 格有錯`, // i18n-allow: DS 預設
   rowMoreActions: '更多操作', // i18n-allow: DS 預設(= 「九、Row Actions」範例的 ⋯ 讀屏名)
   moveRowUp: '上移', // i18n-allow: DS 預設
   moveRowDown: '下移', // i18n-allow: DS 預設
@@ -403,6 +407,7 @@ export interface DataTableProps<TData extends RowData>
    *   - Edit cell 自動 clear 自己的 error(展開 portal Field 時消失,新值 commit 由 consumer
    *     onCellCommit 驗證後決定 set / clear)。
    *   - aria-describedby:cell wrapper 接 error message id,AT 讀 cell 內容後讀 error。
+   *   - 一次只有一格出錯 → 馬上唸那一則;一次出現好幾格 → 只唸一句「N 格有錯」(`labels.cellErrorCount`),不一格一格打斷。
    *
    */
   cellErrors?: Record<string, string | string[]>
@@ -4654,6 +4659,7 @@ function DataTableInner<TData extends RowData>(
   // 藏起一欄、取消釘選也會改列的自然高度,修前都不在清單上(量到列被舊 min-height 撐住:107 對自然 83;或三區錯開 83 / 107 / 83)。
   // 用字串鍵、不用物件身分:產品常寫成行內物件 / 陣列,每次 render 都是新身分,拿身分當依賴會每次 render 全量重量(強制 reflow)。
   const cellErrorsKey = cellErrors ? Object.entries(cellErrors).map(([k, v]) => `${k}=${Array.isArray(v) ? v.join('\n') : v}`).join('\u0000') : ''
+  const { quietCells: quietErrorCells, liveRegion: cellErrorLiveRegion } = useCellErrorAnnouncement(cellErrors, cellErrorsKey, editingCellId, tableLabels.cellErrorCount)
   const columnVisibilityKey = Object.entries(columnVisibility ?? {}).filter(([, visible]) => visible === false).map(([id]) => id).sort().join(',')
   const columnPinningKey = `${(columnPinningState.start ?? []).join(',')}|${(columnPinningState.end ?? []).join(',')}`
   // 解析後的欄寬(非拖拉模式由 centerBodyWidth 分配,見 resolvedWidths):釘選 / 取消釘選後中段寬由 ResizeObserver 量到、下一次 render 才分配,
@@ -5340,6 +5346,8 @@ function DataTableInner<TData extends RowData>(
     })()
     const hasCellError = cellErrorMessages != null && cellErrorMessages.length > 0
     const cellErrorId = hasCellError ? `cell-err-${cellRowId}-${cellColId}` : undefined
+    // 跟別格一起出現的錯誤不各自打斷,由 polite 區唸一句「N 格有錯」(lib/cell-error-announcement.tsx)
+    const cellErrorQuiet = quietErrorCells.has(`${cellRowId}:${cellColId}`)
     // 對齊:照第一行規則靠上;這一列置中時(rowMiddle:整張表置中、而且這一列此刻沒有格子錯誤或宣告的額外內容;BL-159 / BL-168 (8)(9))整列置中。
     // 置中只換對齊,不換盒:第一行盒照樣套(列高 = 取大者(x, 內容 + 內距)跟對齊無關),盒從靠上(self-start)改成對到列中線(self-center)。
     // 列高只有一種(2026-12-04 BL-168 (3)(7)):原本固定表的列整格置中、錯誤列另切自動列(H1,2026-05-10),兩條都退場。
@@ -5508,7 +5516,7 @@ function DataTableInner<TData extends RowData>(
             </span>
             {/* 錯誤訊息一律從行首排(text-start),不跟欄位的靠右走(user 2026-12-05「A可以」= 丁;data-table.spec.md「Cell errors」):
                 靠右只為了資料之間比較位數,錯誤訊息不是資料 —— 跟「表頭一律靠左」同一個理由。 */}
-            <span id={cellErrorId} className="text-body text-error break-words text-start" role="alert">
+            <span key={cellErrorQuiet ? 'quiet' : 'alert'} id={cellErrorId} data-dt-cell-error="" className="text-body text-error break-words text-start" role={cellErrorQuiet ? undefined : 'alert'}>
               {cellErrorMessages!.length === 1 ? (
                 cellErrorMessages![0]
               ) : (
@@ -6396,7 +6404,7 @@ function DataTableInner<TData extends RowData>(
     // enableHiding / meta 等 table options 都從它來;TanStack 改 options 時 rows / cols / column 身分全不變,快取不會順便失效)、setSelection(只依 isControlled)。
     // 2026-12-18 BL-677:列清單(rows)不在這裡 —— 資料一換它就換身分,放這裡 = 送出一格編輯整張表掛著的列全部重算。
     // 每一列自己的資料、位置與子孫由 rowEl 的每列依賴比(row.original / rowStructureKey / siblingsCanExpand,lib/row-cache-key.ts)。
-    cellErrors, onCellCommit, rowColumnSizing, isResizingColumn, spreadsheetMode, size, bordered, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, toggleRow, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, rowHeight, tableStateForEpoch.sorting, tableOptionsEpoch, setSelection, enableMultiSort,
+    cellErrors, quietErrorCells, onCellCommit, rowColumnSizing, isResizingColumn, spreadsheetMode, size, bordered, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, toggleRow, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, rowHeight, tableStateForEpoch.sorting, tableOptionsEpoch, setSelection, enableMultiSort,
     // 2026-11-27(HB2 包尾):F3 起列拖曳把手讀 tableLabels(labels prop → I18nProvider → 預設中文),換字時舊列要重畫
     tableLabels,
     // 2026-12-01 BL-159:整列置中(選取格、內容格、列尾操作、展開箭頭的對齊都讀它)
@@ -8286,6 +8294,7 @@ function DataTableInner<TData extends RowData>(
     return (
       <>
         {sortLiveRegion}
+        {cellErrorLiveRegion}
         <RadioGroupPrimitive.Root
           value={selection.mode === 'include' ? (selection.ids[0] ?? '') : ''}
           onValueChange={(v) => v && setSelection({ mode: 'include', ids: [v] })}
@@ -8301,6 +8310,7 @@ function DataTableInner<TData extends RowData>(
   return (
     <>
       {sortLiveRegion}
+      {cellErrorLiveRegion}
       {wrapWithDnd(composedContent)}
     </>
   )
