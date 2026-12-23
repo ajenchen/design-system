@@ -18,6 +18,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「捲動途中才打開的名片(開啟延遲在捲動中才到)打開的那一刻同樣只換那一列 —— 捲動期間沒有名片開著」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「在有外框(預設)的表格上開始捲動時,合成執行緒自己判得出要捲哪一個盒,不把命中測試丟回主執行緒 —— 追蹤裡 Chromium 的 PostingHitTestToMainThread 事件是 0 筆。」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**列首拖曳把手自己一個合成層**(`will-change: transform`;2026-12-23)」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**直的那條浮動捲軸自己一個合成層**」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**捲動盒自己有不透明的純色底**(`data-table.css` `[data-datatable-hscroll]` 的 `background-color`;2026-12-23)」
 /**
  * @gate-contract
@@ -33,6 +34,8 @@
  *        S0:6 格滾輪後追蹤裡有任何一筆回主執行緒的命中測試 → 紅,並指名祖先鏈上「圓角 + 裁切」或 clip-path 的那一層;
  *        滾輪沒讓表格捲動、或追蹤裡不到 6 次捲動開始 = 儀器失效(紅,不當成通過);
  *        S0 對照組(注入「圓角 + overflow:hidden」)量不到回主執行緒 = 這支閘看不見它要防的事(紅,--selftest 車道也紅)。
+ *        S0 第二個對照組(拿掉直的浮動捲軸自己那一層)量不到回主執行緒 = 紅,--selftest 車道也紅。
+ *        S0 連續滾(捲軸浮著、接指標)、S0b 每次等捲軸收起才滾:浮動捲軸造成的回主執行緒只有 S0 量得到,把手造成的只有 S0b 量得到,兩條都要留。
  *        S0b:滑鼠停在列上(列首把手亮著)、在內嵌框裡開始捲,有任何一筆回主執行緒的命中測試 → 紅;捲動盒自己的底不是不透明純色 → 紅;
  *        把手沒亮、捲動盒沒動、追蹤裡不到 4 次捲動開始 = 儀器失效(紅);兩個對照組(把手併回外框那一層、拿掉捲動盒的底)任一抓不到 = 紅,--selftest 車道也紅。
  *        S1:原本掛著的列裡有節點被增刪、或單次樣式重算超過 300 個元素、或新換進來的列掛上之後裡面又有節點被增刪(= 先畫輕量版、停下再換成完整版;
@@ -129,6 +132,8 @@ const FRAME_HOST_HTML = '<!doctype html><meta charset="utf-8"><style>body{margin
 const WHEEL_TICKS = 6
 // 對照組:把修掉的東西加回去(根節點圓角 + 裁切)。這一版瀏覽器若不再用這個事件名,對照組會量到 0 → 紅(儀器失效),不會默默放行
 const ROUNDED_CLIP_CSS = '[data-data-table-outer]{border-radius:4px !important;overflow:hidden !important}'
+// 第二個對照組:拿掉直的浮動捲軸自己那一層(data-table.css;2026-12-23)。捲動中兩條浮動捲軸都接指標,併成一層就蓋住整個捲動盒,第二下起每次捲動開始都回主執行緒
+const VPROXY_MERGED_CSS = '[data-datatable-vscroll-proxy]{will-change:auto !important}'
 const scrollStartProbe = async (page, browser, { css = null } = {}) => {
   const style = css ? await page.addStyleTag({ content: css }) : null
   let tracer = null; let events = []; let moved = 0
@@ -748,10 +753,14 @@ try {
       else {
         const ok = real.mainHitTests === 0
         if (!ok) failed++
-        console.log(`${ok ? '✓' : '✗'} ${short} S0 捲動開始不回主執行緒:${WHEEL_TICKS} 次捲動開始,回主執行緒問捲動目標 ${real.mainHitTests} 次(要 0)${ok ? '' : `;祖先鏈上帶圓角裁切或 clip-path 的元素:${real.culprits.join('、') || '找不到(換別的原因,看追蹤)'}`}`)
+        console.log(`${ok ? '✓' : '✗'} ${short} S0 捲動開始不回主執行緒:${WHEEL_TICKS} 次捲動開始,回主執行緒問捲動目標 ${real.mainHitTests} 次(要 0)${ok ? '' : `;祖先鏈上帶圓角裁切或 clip-path 的元素:${real.culprits.join('、') || '沒有;先看直的浮動捲軸有沒有自己的合成層(data-table.css [data-datatable-vscroll-proxy][data-overlay])'}`}`)
         const ctrlOk = !ctrl.error && ctrl.moved === WHEEL_TICKS && ctrl.mainHitTests > 0
         console.log(`${ctrlOk ? '✓' : '✗'} ${short} S0 對照組(根節點加回圓角裁切):回主執行緒 ${ctrl.error ?? ctrl.mainHitTests} 次(要 > 0;量不到 = 這條的綠燈不構成證據)`)
         if (!ctrlOk) { failed++; controlBad++ }
+        const merged = await scrollStartProbe(page, browser, { css: VPROXY_MERGED_CSS })
+        const mergedOk = !merged.error && merged.moved === WHEEL_TICKS && merged.mainHitTests > 0
+        console.log(`${mergedOk ? '✓' : '✗'} ${short} S0 對照組(拿掉直的浮動捲軸自己那一層):回主執行緒 ${merged.error ?? merged.mainHitTests} 次(要 > 0;量不到 = 這條的綠燈不構成證據)`)
+        if (!mergedOk) { failed++; controlBad++ }
       }
     }
   }
