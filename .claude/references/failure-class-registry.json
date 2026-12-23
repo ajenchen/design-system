@@ -231,7 +231,7 @@
    "id": "workflow:a11y-and-size.yml",
    "trigger": "scheduled",
    "reason": "T4",
-   "deviation": "唯一一個監看 job(size-limit)2026-12-08 起已逐字接進 ci.yml verify-static 的 check:bundle-size 之後(BL-290),每個 PR 都量;本支每天在 main 上再量一次同一件事,bundle size 只隨 commit 變,照決策表是 T6(不該存在)。歸位 = 刪掉本 workflow 與它在 scheduled-run-request.mjs SCHEDULED_RUN_WORKFLOWS、ci-workflow-scope.test.mjs、defense-inventory.json、凍結名單的列(2026-12-23 BL-279 核對)",
+   "deviation": "唯一一個監看 job(size-limit)2026-12-08 起已逐字接進 ci.yml verify-static 的 check:bundle-size 之後(BL-290),每個 PR 都量;本支每天在 main 上再量一次同一件事,bundle size 只隨 commit 變,照決策表是 T6(不該存在)。歸位 = 刪掉本 workflow 與它在 scheduled-run-request.mjs SCHEDULED_RUN_WORKFLOWS、infra/governance/test/ci-workflow-scope.test.mjs、defense-inventory.json、凍結名單的列(2026-12-23 BL-279 核對)",
    "retire": "已達成(size-limit 在 PR CI),刪除本 workflow"
   },
   {
