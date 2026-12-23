@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url'
 import { countCallSites } from '../../lib/gate-reachability.mjs'
 import { attributeLongFrames, chunkKey, compareAttribution, cpuInLongFrames, invokerKey, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
 import { castDrawTimes } from '../../lib/cdp-trace-summary.mjs'
-import { DEFAULT_GESTURE_PX, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, stillPictureStats, unifyStillBasis, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, restyleDecision, pinnedRowStats, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
+import { DEFAULT_GESTURE_PX, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, contentAtOf, stillPictureStats, unifyStillBasis, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, restyleDecision, pinnedRowStats, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const gateSrc0 = readFileSync(new URL('../../gates/browser/data-table-fast-scroll.mjs', import.meta.url), 'utf8')
 const BLANK_MS_LIMIT = 400 // CI 的 --assert-max-blank-ms
@@ -487,6 +487,14 @@ const SEQ_SKELETON = [[0, 0.137, 3727], [196, 0.137, 6243], [232, 0.137, 6243], 
     say(`${clock}|中間停 600ms → 讀得到`, stillOf(later(smooth, 7), clock) === 617, `${stillOf(later(smooth, 7), clock)}(沒停 ${stillOf(smooth, clock)})`)
     say(`${clock}|最後那一張晚 600ms → 讀得到`, stillOf(later(smooth, 13), clock) === 617, stillOf(later(smooth, 13), clock))
   }
+  // 停手後的畫面沒拍到、停捲重畫才拍到(2026-12-23 本機 159 四趟都是這個形狀):1420 就畫完整了,1669 只多掛畫面外的列
+  const swaps = [1410, 1660, 1750].map((t) => ({ name: 'ActivateLayerTree', cat: 'disabled-by-default-devtools.timeline.frame', ph: 'I', ts: t * 1000, pid: 1, tid: 1 }))
+  const page = (st, missing, at = 1405) => contentAtOf([{ t: 1000, visible: 9, missing: 0, empty: 0, st: 100, lst: 100 }, { t: 1300, visible: 9, missing: 4, empty: 0, st: 600, lst: 600 }, { t: at, visible: 9, missing, empty: 0, st, lst: st }, { t: 1650, visible: 9, missing: 0, empty: 0, st: 600, lst: 600 }], (t) => t * 1000)
+  const back = (contentAt, more = swaps) => ms(castDrawTimes([...eventsOf(SLOW), ...more], castsOf(SLOW, 'delivery'), { contentAt })).split(',').at(-2)
+  say('沒拍到的 1420 那次,頁面已經跟拍到時同一個樣子 → 算 1420ms', back(page(600, 0)) === '1420', back(page(600, 0)))
+  say('對照組:那一刻還有 4 列沒掛上(真的停住) → 照算 1670ms', back(page(600, 4)) === '1670', back(page(600, 4)))
+  say('對照組:那一刻捲動位置不同 → 照算 1670ms', back(page(580, 0)) === '1670', back(page(580, 0)))
+  say('對照組:頁面變成這個樣子之後沒換過圖層樹(只搬動捲動位置) → 照算 1670ms', back(page(600, 0, 1415)) === '1670', back(page(600, 0, 1415)))
   say('對照組:只認「完成之後送到」的讀法,在 display 上讀不到最後那一張晚 600ms', stillOf(later(smooth, 13), 'display', naive) < 100 && stillOf(later(smooth, 13), 'delivery', naive) > 580, `display ${stillOf(later(smooth, 13), 'display', naive)} / delivery ${stillOf(later(smooth, 13), 'delivery', naive)}`)
   // 穩定捲動時瀏覽器把 `timestamp_micros` 改寫成平滑的節奏(真實的樣子:前一段準、之後愈差愈多):準的那幾張認出是哪一種,其餘照順序
   const eased = smooth.map((r, i) => (i < 5 ? r : { ...r, key: r.vsync + (i - 4) * 9 }))

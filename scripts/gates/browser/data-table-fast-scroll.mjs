@@ -15,6 +15,11 @@
  *            要兩份參考都紅才紅。歷史資料重算(CI 338 組 = 每輪 × 每種跑法):同結構比較 179 組 0 組紅,參考是三容器、受測是單一捲動盒的
  *            159 組裡 3 組紅(滑鼠滾輪 1.31 / 1.67 倍、釘選欄 1.38 倍),那 3 組的平均幀距全部判過。
  *            時刻取合成器畫出那一張的時刻,不取截圖的時間戳(lib/cdp-trace-summary.mjs `castDrawTimes`:截圖停一陣子之後會晚約 250ms 才補拍)。
+ *            **截圖讀法為什麼會多算停捲那一次重畫**(2026-12-23,CI 51244577210 的 1.51 倍就是它):截圖擷取器停手前後擋掉更新(追蹤裡的 `FpsRateLimited`),
+ *            停手後 3–10ms 上了螢幕的完整畫面沒被拍到。表格停捲 150ms 後會再重畫一次(只多掛畫面外的列),擷取器拍到的是這一次,就記成「晚 220ms 才有新畫面」。
+ *            停捲後不再重畫的建置拿到的是補拍,算得回原本的時刻 —— 同一把尺兩種待遇。現在兩版都用同一條:拍到時的捲動位置與可視列,在前面某一次沒拍到的更新
+ *            就已經是這樣(`contentAtOf`,頁內每一影格的取樣)→ 算那一次;可視列還沒掛齊、還沒有字就不往回算,真的停住照紅。門檻與比法沒動。
+ *            沒改的一條:捲動途中畫了但沒拍到、之後內容又變了的那一張,兩版都不算新畫面(所以這個數字仍可能比實際上螢幕長幾十毫秒)。
  *            `scripts/gates/browser/data-table-scroll-perception.mjs` 印的同名數字由這一項判。
  *            跟 main 比的每一項都只看中央區,兩份建置量的那一塊不一樣大 = 儀器失效紅(lib `centerBoxDiffers`)。釘選欄不拿來比:兩容器的建置
  *            釘選欄在另一個捲動盒,捲得快時停在舊的列號,畫面上有字但字是錯的,算進來會被讀成「有內容」;列號對不對由
@@ -157,7 +162,7 @@ function runtimeSourceDiffers(ref) {
 }
 import { attributeLongFrames, compareAttribution, cpuInLongFrames, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
 import { pinnedMechanismPlan, pinnedComparable, gpPointerLabels, aaMechanismCheck, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, restyleDecision, RESTYLE_RATIO_LIMIT } from '../../lib/fast-scroll-gate-policy.mjs'
-import { DEFAULT_GESTURE_PX, classifyRun, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, stillPictureStats, unifyStillBasis, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
+import { DEFAULT_GESTURE_PX, classifyRun, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, contentAtOf, stillPictureStats, unifyStillBasis, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (name, def) => { const hit = process.argv.find((a) => a.startsWith(`--${name}=`)); return hit ? hit.slice(name.length + 3) : def }
@@ -790,7 +795,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     // 每一趟都收擷取端的追蹤(先開追蹤、再開 screencast,第一張才對得到):截圖的時間戳會晚,「最長沒有新畫面」要用合成器畫出那一張的時刻
     // (lib `castDrawTimes`;類別與感知閘同一組,開銷小)。追蹤趟(--trace)另外收執行緒與光柵。
     const tracer = await startTrace(browser, { categories: trace ? [...new Set([...TRACE_CATEGORIES, ...CAPTURE_TRACE_CATEGORIES])] : CAPTURE_TRACE_CATEGORIES })
-    const clockEpochMs = await page.evaluate(() => { console.timeStamp('fs-clock'); return performance.timeOrigin + performance.now() })
+    const [clockEpochMs, originMs] = await page.evaluate(() => { console.timeStamp('fs-clock'); return [performance.timeOrigin + performance.now(), performance.timeOrigin] })
     cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => { cast.push({ data, ts: metadata.timestamp }); cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}) })
     await cdp.send('Page.startScreencast', { format: 'png', maxWidth: VW, maxHeight: VH, everyNthFrame: 1 })
     for (const end = Date.now() + 5_000; !cast.length && Date.now() < end;) await page.waitForTimeout(10) // 截圖串流送來第一格之後才出手 —— 固定等待:輪詢間隔
@@ -871,13 +876,6 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     // 其餘模式用「最後一次 wheel 事件時間」當等價點 —— `analyzeGesture` 內部本來就會用
     // DOM 取樣裡最後一次 scrollTop 變動覆寫它,這裡給的是 fallback。
     cast.sort((a, b) => a.ts - b.ts) // 截圖在背景編碼,先拍的會後到(2026-12-23 實測 301 張有 4 處顛倒):照拍的順序看,不照送達的順序
-    // 每一張截圖的畫面是合成器什麼時候畫的(epoch 秒,與 ts 同一個時鐘);找不到時鐘記號或沒有擷取事件 → 不給,`analyzeGesture` 記成 'cast'
-    const clockUs = findMark(events, 'fs-clock')
-    const drawn = clockUs == null ? null : castDrawTimes(events, cast.map((f) => clockUs + (f.ts * 1000 - clockEpochMs) * 1000))
-    // 這個瀏覽器的截圖時間戳是哪一種(lib `pairCasts`):印出來,換瀏覽器版本時看得到讀法有沒有跟著對
-    const castClock = drawn?.clock ?? null
-    if (drawn?.basis === 'trace') cast.forEach((f, i) => { f.drawnTs = f.ts - (clockUs + (f.ts * 1000 - clockEpochMs) * 1000 - drawn.drawnUs[i]) / 1e6 })
-    gesture = cast.length ? { cast, castClock, gestureEnd: gesture?.gestureEnd ?? null, windowEndTs } : null
     if (SHOTS && mode === 'mouse') { const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' }); shots.push({ afterTick: 0, b64: data }) } // 靜止基準:同一位置畫完後的近白比例
     let prof = null
     if (profile) { const { profile: p } = await cdp.send('Profiler.stop'); prof = p }
@@ -885,6 +883,13 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     if (cpuAnchor != null) { const { profile: p } = await cdp.send('Profiler.stop'); cpuProf = p }
     const m1 = await metrics()
     const raw = await page.evaluate(STOP_SAMPLER)
+    // 每一張截圖的畫面是合成器什麼時候畫的(epoch 秒,與 ts 同一個時鐘);找不到時鐘記號或沒有擷取事件 → 不給,`analyzeGesture` 記成 'cast'
+    const clockUs = findMark(events, 'fs-clock')
+    const drawn = clockUs == null ? null : castDrawTimes(events, cast.map((f) => clockUs + (f.ts * 1000 - clockEpochMs) * 1000), { contentAt: contentAtOf(raw.frames, (t) => clockUs + (originMs + t - clockEpochMs) * 1000) })
+    // 這個瀏覽器的截圖時間戳是哪一種(lib `pairCasts`):印出來,換瀏覽器版本時看得到讀法有沒有跟著對
+    const castClock = drawn?.clock ?? null
+    if (drawn?.basis === 'trace') cast.forEach((f, i) => { f.drawnTs = f.ts - (clockUs + (f.ts * 1000 - clockEpochMs) * 1000 - drawn.drawnUs[i]) / 1e6 })
+    gesture = cast.length ? { cast, castClock, gestureEnd: gesture?.gestureEnd ?? null, windowEndTs } : null
     const shotStats = []
     for (const s of shots) shotStats.push({ afterTick: s.afterTick, ...(await page.evaluate(ANALYZE_SHOT, { b64: s.b64, band })) })
     const a = analyze(raw.frames)

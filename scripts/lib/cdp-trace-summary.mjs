@@ -361,20 +361,33 @@ export function pairCasts(events, castTsUs) {
  * 擷取自己記著是誰觸發的(`trigger`):`compositor` = 畫面更新的當下就拍 → 擷取開始的時刻;`refresh` / `demand` = 補拍,畫面是之前就畫好的
  * → 開始之前合成器最後畫的那一張。更新了但沒有任何截圖拍到的不回報(內容沒人看到,呼叫端不得當成新畫面);之後又畫一次才拍到的,算後面那一次。
  *
+ * **又畫一次、畫的卻是同一個樣子**(2026-12-23,`contentAt`):停手後那張完整的畫面 3–10ms 就上了螢幕,被擷取器擋掉;表格停捲 150ms 後再重畫一次
+ * (只多掛畫面外的列),這一張才被拍到 —— 照上一句會記成晚 220ms 才有內容。停捲後不再重畫的建置拿到的是補拍,算得回原本的時刻:同一把尺兩種待遇。
+ * 呼叫端給得出「頁面在那一刻的可視內容」時,從拍到的那一次往回找:沒拍到的更新,那一刻跟拍到時是同一個樣子,就算到它身上。
+ * `contentAt(us)` 回一個鍵(捲動位置 + 可視列都有內容),說不準(還有列沒掛上、沒有字)回 null = 不往回算,真的停住照樣停住。
+ * 那一次更新要在頁面變成這個樣子**之後**換過圖層樹才算(只搬動捲動位置的更新不帶新內容);換的若是前一次提交,誤差不超過一次提交。
+ *
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「**每一張新畫面的時刻取合成器畫出那一張的時刻**」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「畫了但沒有截圖拍到的那一張不當成新畫面。」
  *
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「那一刻頁面的捲動位置與可視列已經跟拍到時相同,就算沒拍到的那一次」
+ *
+ * @param {{ contentAt?: (us: number) => { key: string, sinceUs: number } | null }} [o] `sinceUs` = 頁面從什麼時候開始是這個樣子
  * @returns {{ basis:'trace'|'no-data', clock:'display'|'delivery'|null, drawnUs:number[] }} `drawnUs` 與 `castTsUs` 同順序、不遞減;
  *   'no-data' = 沒有擷取紀錄,或有任何一張配不到 → `drawnUs` 整份就是截圖時間戳,呼叫端標成截圖時間
  */
-export function castDrawTimes(events, castTsUs) {
+export function castDrawTimes(events, castTsUs, { contentAt = () => null } = {}) {
   const { clock, captures, draws, of } = pairCasts(events, castTsUs)
   if (!clock || of.some((k) => captures[k].trigger == null)) return { basis: 'no-data', clock: null, drawnUs: [...castTsUs] }
-  let last = -Infinity
+  const swapped = events.filter((e) => e.name === 'ActivateLayerTree').map((e) => e.ts)
+  let last = -Infinity, seen = -Infinity
   const drawnUs = of.map((k) => {
     const { begin, trigger } = captures[k]
     const own = trigger === 'compositor' ? begin : draws.filter((d) => d <= begin).at(-1) ?? begin
-    return (last = Math.max(last, own))
+    const now = contentAt(begin)
+    const same = now && draws.find((d) => d > seen + DRAW_TO_CAPTURE_TOLERANCE_US && d < own - DRAW_TO_CAPTURE_TOLERANCE_US && d > now.sinceUs && contentAt(d)?.key === now.key && swapped.some((a) => a > now.sinceUs && a <= d))
+    seen = begin
+    return (last = Math.max(last, same || own))
   })
   return { basis: 'trace', clock, drawnUs }
 }
