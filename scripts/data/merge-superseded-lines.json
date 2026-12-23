@@ -90,7 +90,7 @@
       "reason": "兩邊各修了同一個誤記,取畫布那一份;缺的兩行就是另一份的判斷,由 closing 取代",
       "replacedBy": {
         "file": "packages/storybook-config/ui-flow-tools/local-storybook.mjs",
-        "includes": "const closing = (error) => page.isClosed()"
+        "includes": "const closing = (error) =>"
       }
     }
   ]
