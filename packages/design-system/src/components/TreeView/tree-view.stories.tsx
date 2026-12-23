@@ -992,7 +992,7 @@ export const DeleteHandoff: Story = {
 
 // ── Drag and Drop (functional — items actually move) ────────────────────
 
-interface DemoNode { id: string; label: string; icon: LucideIcon; children?: DemoNode[] }
+interface DemoNode { id: string; label: string; icon: LucideIcon; children?: DemoNode[]; hasOwnMenu?: boolean }
 
 function removeNode(nodes: DemoNode[], id: string): [DemoNode[], DemoNode | null] {
   let removed: DemoNode | null = null
@@ -1025,11 +1025,12 @@ function insertNode(nodes: DemoNode[], targetId: string, node: DemoNode, positio
   return result
 }
 
-function renderNodes(nodes: DemoNode[]) {
+/** `menuOf`:列本來就有自己選單的,回傳那顆 ⋯;沒有的列由元件自己補 */
+function renderNodes(nodes: DemoNode[], menuOf: (n: DemoNode) => React.ReactNode) {
   return nodes.map(n => (
     // acceptsChildren:資料夾裡的東西全拖走後還是資料夾,拖得回去
-    <TreeItem key={n.id} id={n.id} icon={n.icon} label={n.label} acceptsChildren={n.children != null}>
-      {n.children && renderNodes(n.children)}
+    <TreeItem key={n.id} id={n.id} icon={n.icon} label={n.label} acceptsChildren={n.children != null} inlineActionsSlot={menuOf(n)}>
+      {n.children && renderNodes(n.children, menuOf)}
     </TreeItem>
   ))
 }
@@ -1042,7 +1043,7 @@ const INITIAL_TREE: DemoNode[] = [
   ]},
   { id: 'docs', label: 'Docs', icon: Folder, children: [
     { id: 'intro', label: 'Introduction', icon: FileCode },
-    { id: 'guide', label: 'Getting Started', icon: FileCode },
+    { id: 'guide', label: 'Getting Started', icon: FileCode, hasOwnMenu: true },
   ]},
   { id: 'settings', label: 'Settings', icon: Settings },
 ]
@@ -1177,28 +1178,38 @@ export const DragAndDrop: Story = {
   name: '拖曳重排',
   render: () => {
     const [tree, setTree] = React.useState(INITIAL_TREE)
+    const copies = React.useRef(0)
+    const duplicate = (n: DemoNode) => {
+      copies.current += 1
+      const copy = { ...n, id: `${n.id}-copy-${copies.current}`, label: `${n.label}(副本)` }
+      setTree((prev) => insertNode(prev, n.id, copy, 'after'))
+    }
     return (
-      // 操作說明放在樹的上方,用內文(ExampleSection 的 description)。
-      // 2026-10-27 前旁邊還有「重設」鈕與「移動紀錄」欄(稽核 H20):拖曳的結果就是樹的順序變了,不需要讀數;鍵盤重排的播報由元件的 live region 負責
-      <ExampleSection description="拖到另一列的上方或下方可換順序，拖到資料夾中間可移入。不想拖曳時，從列尾的「更多操作」搬移，或按住 Cmd/Ctrl + Shift，用上下鍵排序、左右鍵改層級。灰色的搬移項，滑過或用方向鍵移到就能看原因。列本來就有「更多操作」時，把搬移項放進同一個選單。">
-        {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
-        <div className="w-[280px] border border-divider rounded-md bg-surface overflow-hidden py-2">
-          <TreeView
-            aria-label="拖曳排序"
-            draggable
-            defaultExpandedIds={['pages', 'docs']}
-            onDragEnd={(e) => {
-              setTree(prev => {
-                const [without, node] = removeNode(prev, e.sourceId)
-                if (!node) return prev
-                return insertNode(without, e.targetId, node, e.position)
-              })
-            }}
-          >
-            {renderNodes(tree)}
-          </TreeView>
-        </div>
-      </ExampleSection>
+      <>
+        <Toaster />
+        {/* 操作說明放在樹的上方,用內文(ExampleSection 的 description)。
+            2026-10-27 前旁邊還有「重設」鈕與「移動紀錄」欄(稽核 H20):拖曳的結果就是樹的順序變了,不需要讀數;鍵盤重排的播報由元件的 live region 負責 */}
+        <ExampleSection description="拖到另一列的上方或下方可換順序，拖到資料夾中間可移入。不想拖曳時，從列尾的「更多操作」搬移，或按住 Cmd/Ctrl + Shift，用上下鍵排序、左右鍵改層級。灰色的搬移項，滑過或用方向鍵移到就能看原因。「Getting Started」本來就有自己的選單，搬移項放在同一個選單的第二組。">
+          {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
+          <div className="w-[280px] border border-divider rounded-md bg-surface overflow-hidden py-2">
+            <TreeView
+              aria-label="拖曳排序"
+              draggable
+              defaultExpandedIds={['pages', 'docs']}
+              onDragEnd={(e) => {
+                setTree(prev => {
+                  const [without, node] = removeNode(prev, e.sourceId)
+                  if (!node) return prev
+                  return insertNode(without, e.targetId, node, e.position)
+                })
+              }}
+            >
+              {/* 有自己選單的列 = 產品的項目 + TreeItemMoveItems(tree-view.spec.md「點得到的替代路徑」);其他列不傳,元件自己補 ⋯ */}
+              {renderNodes(tree, (n) => (n.hasOwnMenu ? <WikiPageMenu page={n} onDuplicate={() => duplicate(n)} /> : undefined))}
+            </TreeView>
+          </div>
+        </ExampleSection>
+      </>
     )
   },
 }
@@ -1304,7 +1315,7 @@ const WikiMoveTree = ({ openMenuOf }: { openMenuOf?: string }) => {
 }
 
 // 只給量測閘用(test-only):scripts/gates/browser/tree-view-move-menu-invariant.mjs(搬移項在同一個選單的第二組)與 hover-reveal-uniform-actions-invariant.mjs(每列滑過出現的動作一樣)。
-// 給讀者看的在「拖曳重排」:同樣的搬移項、停用原因,說明裡寫了「列本來就有更多操作」時怎麼放。
+// 給讀者看的在「拖曳重排」:同樣的搬移項、停用原因,「Getting Started」那一列示範放進產品自己的選單。
 export const MoveFromRowMenu: Story = {
   name: '列選單裡的搬移',
   tags: ['test-only'],

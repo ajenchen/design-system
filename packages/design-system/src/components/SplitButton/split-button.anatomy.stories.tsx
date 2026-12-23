@@ -13,7 +13,7 @@ import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
  * SplitButton 設計規格 —— 四型的接縫、箭頭鈕的寬、選單以整組為基準。
@@ -131,19 +131,46 @@ const KINDS: { kind: Kind; label: string }[] = [
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <ExampleSection
-      title="四型的組成"
-      description="主鈕與箭頭鈕都是 Button。交接處兩邊直角、外側維持 Button 圓角。primary 兩半之間空 1；secondary / tertiary 貼齊、共用一條框；只有圖示的 text 型貼齊，箭頭鈕寬同箭頭。"
-    >
-      <div className="grid grid-cols-2 gap-[var(--layout-space-loose)] sm:grid-cols-4">
-        {KINDS.map(({ kind, label }) => (
-          <div key={kind} className="flex flex-col gap-2">
-            <SpecLabel mono>{label}</SpecLabel>
-            <KindCell kind={kind} />
-          </div>
-        ))}
-      </div>
-    </ExampleSection>
+    <ExampleStack>
+      <ExampleSection
+        title="四型的組成"
+        description="主鈕與箭頭鈕都是 Button。交接處兩邊直角、外側維持 Button 圓角。primary 兩半之間空 1；secondary / tertiary 貼齊、共用一條框；只有圖示的 text 型貼齊，箭頭鈕寬同箭頭。"
+      >
+        <div className="grid grid-cols-2 gap-[var(--layout-space-loose)] sm:grid-cols-4">
+          {KINDS.map(({ kind, label }) => (
+            <div key={kind} className="flex flex-col gap-2">
+              <SpecLabel mono>{label}</SpecLabel>
+              <KindCell kind={kind} />
+            </div>
+          ))}
+        </div>
+      </ExampleSection>
+
+      <ExampleSection title="Props 速查">
+        <DocTable aria-label="SplitButton 屬性表">
+          <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
+          <tbody>
+            {[
+              ['children', 'ReactNode', '必填（有字的三型）', '主鈕的字，寫最常用的那個做法'],
+              ['onClick', '(event) => void', '—', '按主鈕才執行。箭頭只開選單'],
+              ['menu', 'ReactNode', '必填', '選單內容，放 DropdownMenuItem 等選單項目'],
+              ['menuLabel', 'string', "'更多選項'", '箭頭鈕的名稱，滑過會顯示，讀屏也會念。寫出這組選單是什麼，例如「更多建立方式」'],
+              ['variant', "'primary' | 'secondary' | 'tertiary' | 'text'", "'tertiary'", "只有圖示時固定是 'text'"],
+              ['iconOnly', 'boolean', 'false', '只有圖示的那一型，要一起傳 startIcon 和 aria-label'],
+              ['startIcon', 'LucideIcon', '—', '主鈕左側的圖示'],
+              ['aria-label', 'string', '必填（只有圖示時）', '主鈕的名稱，滑過會顯示，讀屏也會念'],
+              ['size', "'xs' | 'sm' | 'md' | 'lg'", "'md'", '沒有傳時，先跟著所在的欄位或區域'],
+              ['disabled', 'boolean', 'false', '兩半一起停用，不能只停一半'],
+              ['disabledReason', 'string', '—', '停用的原因，滑過任一半都看得到'],
+              ['open / defaultOpen', 'boolean', '—', '由外部控制選單開關，或一開始就打開。都不傳時元件自己管'],
+              ['onOpenChange', '(open: boolean) => void', '—', '選單打開或關上時呼叫'],
+            ].map(([p, t, d, desc]) => (
+              <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
+            ))}
+          </tbody>
+        </DocTable>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 

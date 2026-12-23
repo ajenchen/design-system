@@ -51,6 +51,9 @@ const labelOptions: SelectMenuOption[] = [
   { value: 'p2', label: 'P2', group: 'priority' },
 ]
 
+// 檢閱器打開 disabledReason 時,兩份清單各有一項不能選
+const DISABLED_REASONS: Record<string, string> = { done: '審查通過後才能標成完成', p0: '只有值班主管能標 P0' }
+
 const labelGroups: SelectMenuGroupConfig[] = [
   { key: 'type', label: '類型' },
   { key: 'priority', label: '優先度' },
@@ -95,7 +98,7 @@ export const Overview: Story = {
                   <Td mono>options</Td>
                   <Td mono>SelectMenuOption[]</Td>
                   <Td>—(必填)</Td>
-                  <Td>選項清單(value / label / description / icon / avatar / disabled / group)</Td>
+                  <Td>選項清單(value / label / description / icon / avatar / disabled / disabledReason / group)</Td>
                 </tr>
                 <tr>
                   <Td mono>value</Td>
@@ -251,6 +254,7 @@ function SelectMenuInspector() {
   const [searchable, setSearchable] = useState(true)
   const [creatable, setCreatable] = useState(false)
   const [grouped, setGrouped] = useState(false)
+  const [withDisabled, setWithDisabled] = useState(false)
   const [value, setValue] = useState<string | string[]>('in_progress')
   // creatable 建立的新選項真的加進清單並選取(同 Select 展示「建立新選項」);不再用瀏覽器 alert(原生對話框不是 DS 元件)
   const [inspectOptions, setInspectOptions] = useState<SelectMenuOption[]>(statusOptions)
@@ -273,7 +277,7 @@ function SelectMenuInspector() {
         <ExampleSection title="即時預覽" description={<>切換尺寸與功能，再打開清單對照。選項列的高度、字級，以及滑過和選取的底色是選單共用的，到 DropdownMenu 的<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>切換對照。</>}>
           <div className="flex items-start gap-4">
             <SelectMenu
-              options={inspectOptions}
+              options={withDisabled ? inspectOptions.map((o) => (DISABLED_REASONS[o.value] ? { ...o, disabled: true, disabledReason: DISABLED_REASONS[o.value] } : o)) : inspectOptions}
               groups={grouped ? labelGroups : undefined}
               value={value}
               onValueChange={setValue}
@@ -312,12 +316,13 @@ function SelectMenuInspector() {
         </ExampleSection>
 
         <ExampleSection title="功能">
-          {/* 四個功能開關是同一組選項 → <CheckboxGroup>,列距由 SelectionItem py 給、外層不加 gap(checkbox.spec.md「Canonical 鐵律:零外部 gap」) */}
+          {/* 五個功能開關是同一組選項 → <CheckboxGroup>,列距由 SelectionItem py 給、外層不加 gap(checkbox.spec.md「Canonical 鐵律:零外部 gap」) */}
           <CheckboxGroup aria-label="Mode">
             <Checkbox size="sm" checked={multiple} onCheckedChange={(v) => handleMultipleChange(v === true)} label={<span className="font-mono">multiple</span>} />
             <Checkbox size="sm" checked={searchable} onCheckedChange={(v) => setSearchable(v === true)} label={<span className="font-mono">searchable</span>} />
             <Checkbox size="sm" checked={creatable} onCheckedChange={(v) => setCreatable(v === true)} label={<span className="font-mono">creatable</span>} />
             <Checkbox size="sm" checked={grouped} onCheckedChange={(v) => handleGroupedChange(v === true)} label={<span className="font-mono">groups</span>} />
+            <Checkbox size="sm" checked={withDisabled} onCheckedChange={(v) => setWithDisabled(v === true)} label={<span className="font-mono">disabledReason</span>} description="最後一個狀態、或 P0 標籤不能選，滑過看原因" />
           </CheckboxGroup>
         </ExampleSection>
 
