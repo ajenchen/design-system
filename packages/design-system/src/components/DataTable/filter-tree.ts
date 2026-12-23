@@ -60,7 +60,7 @@ export interface FilterCondition {
   /** Date 欄位比對精度(2026-07-04 Q6 拍板,兌現 spec「includeTime」雙精度契約):
    *  panel 建 condition 時依 column meta 寫入 — includeTime=true → 'ms',否則 'day'
    *  (AG Grid midnight-truncate / MUI X setHours(0,0,0,0) 共識;避 Airtable 邊界漏抓地雷)。
-   *  非 date 欄位 / 舊 tree 無此欄 → undefined(date ops fallback 'day' 預設)。 */
+   *  非 date 欄位 / 舊 tree 無此欄 → undefined(date ops fallback 'day' 預設;`is` / `is_not` 各欄型共用,格值與條件值都是日期才算,見 isDateValue)。 */
   datePrecision?: 'day' | 'ms'
   /** Date 欄位「本週 / 上週 / 下週」的週起始日(0 = 週日;2026-11-24):panel 建 condition 時依 column meta 寫入 ——
    *  `meta.weekStartsOn` ?? 由 `meta.locale` 推(語系 → CLDR,`lib/date-locale.ts`)。沒有此欄(非 date 欄 / 舊 tree / consumer 自建)
@@ -194,7 +194,7 @@ interface PreparedCondition {
   filterTextLower: string | null
   /** is / is_not 陣列(多值 OR 語意)逐元素 lowercase */
   filterTextLowerArr: string[] | null
-  /** 單值 date ops(is_before 家族;is / is_not with datePrecision)— datePrecision 已套 */
+  /** 單值 date ops(is_before 家族;is / is_not 帶 datePrecision 或條件值是日期)— datePrecision 已套 */
   filterDateMs: number | null
   /** is_between 兩端(空端 = ±Infinity,語意同原 inline 邏輯) */
   filterDateStart: number | null
@@ -226,7 +226,7 @@ function prepareCondition(c: FilterCondition): PreparedCondition {
     filterTextLowerArr:
       (c.op === 'is' || c.op === 'is_not') && Array.isArray(fv) ? fv.map((v) => String(v).toLowerCase()) : null,
     filterDateMs:
-      DATE_SINGLE_OPS.has(c.op) || ((c.op === 'is' || c.op === 'is_not') && c.datePrecision !== undefined)
+      DATE_SINGLE_OPS.has(c.op) || ((c.op === 'is' || c.op === 'is_not') && (c.datePrecision !== undefined || isDateValue(fv)))
         ? toDateMs(fv, c.datePrecision)
         : null,
     filterDateStart: isBetweenPair ? (fv[0] ? toDateMs(fv[0], c.datePrecision) : -Infinity) : null,
@@ -328,6 +328,17 @@ function toDateMs(v: unknown, datePrecision?: 'day' | 'ms'): number {
   return datePrecision === 'ms' ? d.getTime() : startOfDay(d).getTime()
 }
 
+/** 是不是日期值:Date,或 `YYYY-MM-DD` 開頭(可再接時間)的字串 —— 日期格與 DatePicker 的兩種寫法。
+ *  條件沒帶 datePrecision(產品自己組的、以前存的)時,`is` / `is_not` 靠它認出是日期欄:evaluateTree 拿不到欄型。
+ *  兩邊都是日期才照日期比,所以文字、選項、人員欄照舊比字串(「2026-12-99」這種編號不是日期,也照舊)。 */
+const ISO_DATE_VALUE = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}|$)/
+function isDateValue(v: unknown): boolean {
+  return v instanceof Date || (typeof v === 'string' && ISO_DATE_VALUE.test(v) && !Number.isNaN(toDateMs(v)))
+}
+function isDateComparison(cellValue: unknown, filterValue: unknown, datePrecision?: 'day' | 'ms'): boolean {
+  return datePrecision !== undefined || (isDateValue(filterValue) && isDateValue(cellValue))
+}
+
 /** 本地日曆日 stamp(yyyymmdd)— is_relative 快取跨日失效判定(每 row 1 個 Date alloc,
  *  取代原 relativeKeyToRange 每 row 4-10 個 Date alloc + 區間重算) */
 function localDayKey(d: Date): number {
@@ -380,9 +391,9 @@ function matchOperator(op: string, cellValue: unknown, filterValue: unknown, dat
     // array(全選 options)→ String(array)= "v1,v2" → 永遠 != single cellValue → 結果空。
     // Fix:加 array handling,走 OR 語意:any → match;is_not → every-not-match。
     case 'is':
-      // Q6:date 欄位(datePrecision 有值)走日期比對非字串 — 「2026-06-01」與「2026-06-01 14:30」
+      // Q6:date 欄位走日期比對非字串 — 「2026-06-01」與「2026-06-01 14:30」
       // 在 day 精度下相等(原字串小寫相等連同日不同格式都漏)
-      if (datePrecision) {
+      if (isDateComparison(cellValue, filterValue, datePrecision)) {
         const a = toDateMs(cellValue, datePrecision)
         const b = prepared?.filterDateMs ?? toDateMs(filterValue, datePrecision)
         return !Number.isNaN(a) && a === b
@@ -394,7 +405,7 @@ function matchOperator(op: string, cellValue: unknown, filterValue: unknown, dat
       }
       return String(cellValue ?? '').toLowerCase() === (prepared?.filterTextLower ?? String(filterValue).toLowerCase())
     case 'is_not':
-      if (datePrecision) {
+      if (isDateComparison(cellValue, filterValue, datePrecision)) {
         const a = toDateMs(cellValue, datePrecision)
         const b = prepared?.filterDateMs ?? toDateMs(filterValue, datePrecision)
         return Number.isNaN(a) || a !== b

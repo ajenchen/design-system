@@ -56,6 +56,8 @@
  *            那個群組的「加入巢狀篩選」;移除空群組 → 下一個群組的刪除鈕(空群組 = 「移除空群組」)→ 上一個 → 「加入群組」。都不是 body。
  *        (9) 篩選求值的空值(2026-12-22;filter-operators.spec.md 第 8 節):同一份 `evaluateTree` 原始碼 —— 空陣列 = 沒有設定;空白的數字格不是 0,
  *            「等於 / 大於 / 大於等於 / 小於 / 小於等於」都不命中(「不等於」未定案、不判);選了又全部取消的值([])= 沒填,不參與求值。
+ *            條件沒帶 `datePrecision`(產品自己組的、以前存的)時,日期的「等於 / 不等於」照當天比,跟「當天或之前」同一個答案;
+ *            文字欄照舊比字串(對照列)。只有日期的值照當地那一天讀(在美洲時區量)。
  *        (10) 只有時間的欄不進篩選的欄位清單(filter-operators.spec.md「2026-05-02 v3 datetime 拍板」第 13 項;套日期的條件必定 0 筆)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS,含修前寫法:排序面板以 onReset 有無當「重置」渲染閘、
  *        兩個面板都沒有「清除全部」、欄位顯示面板以 resettable 開關 + 有隱藏欄當渲染閘、按下 = 全部顯示、只比也只還原顯示不管順序、
@@ -660,6 +662,13 @@ const MUTANTS = [
     file: TREE,
     expectRed: ['eval-blank-number'],
     apply: (src) => replaceOnce(src, CELL_NUMBER, 'return Number(value)'),
+  },
+  {
+    id: 'eval-date-needs-precision',
+    what: '修前:「等於 / 不等於」只有條件帶 datePrecision 才照日期比',
+    file: TREE,
+    expectRed: ['eval-date-no-precision'],
+    apply: (src) => replaceOnce(src, /return datePrecision !== undefined \|\| \(isDateValue\(filterValue\) && isDateValue\(cellValue\)\)/, 'return datePrecision !== undefined'),
   },
   {
     id: 'filter-time-column-listed',
@@ -1538,6 +1547,15 @@ async function runChecks(page) {
       or: window.__matched({ mode: 'flat', conjunction: 'or', children: [cond('has_any_of', ['林怡君']), cond('has_any_of', [])] }, rows),
     }
   }, LISTS)
+  const DAYS = [{ row: '只有日期', v: '2026-06-01' }, { row: '帶時間', v: '2026-06-01T14:30:00' }, { row: '隔天', v: '2026-06-02T00:00:00' }, { row: '空白', v: null }]
+  const dates = {}
+  for (const op of ['is', 'is_not', 'is_on_or_before']) dates[op] = await matched(op, DAYS, '2026-06-01')
+  check('eval-date-no-precision', 'contract', '條件沒帶 datePrecision:「等於」= 同一天都列出、「不等於」= 其餘,跟「當天或之前」不矛盾',
+    JSON.stringify(dates) === JSON.stringify({ is: ['只有日期', '帶時間'], is_not: ['隔天', '空白'], is_on_or_before: ['只有日期', '帶時間'] }), dates)
+  const TEXTS = [{ row: '同字', v: 'Todo' }, { row: '編號', v: '2026-12-99' }, { row: '含日期的字', v: '2026-06-01 改版' }]
+  const texts = { word: await matched('is', TEXTS, 'todo'), code: await matched('is', TEXTS, '2026-12-99'), day: await matched('is', TEXTS, '2026-06-01') }
+  check('eval-text-still-text', 'control', '文字照舊比字串:不分大小寫、像日期的編號只等於自己、含日期的字不等於那一天',
+    JSON.stringify(texts) === JSON.stringify({ word: ['同字'], code: ['編號'], day: [] }), texts)
   check('eval-empty-list-value', 'contract', '條件的值選了又全部取消(= [])→ 當成沒填:不算有篩選;「或」只看填了的那一條', emptied.active === false && JSON.stringify(emptied.or) === JSON.stringify(['兩位審核人']), emptied)
   return checks
 }
