@@ -58,7 +58,7 @@ paths:
 - 公開與內部的界線見 `ui-development.md`。元件用 PascalCase，子頁不重複元件名。模式的英文單字以空格分開，如 `Action Bar`。設計代碼沿用資料夾的構詞，如 `LayoutSpace`。
 - 產品的共用層依 `governance/shared-workspaces.json` 登記，名稱取自 `packages/` 下第一層目錄。建立應用程式時，`create-app` 會將範本內所有 `*.stories.{tsx,ts,mdx}` 的 `Apps/template/` 換成新名稱。
 - 保留英文 PascalCase 匯出名稱，`name` 用簡短的繁體中文寫出任務或章名，不加序號。必要的專有名詞可保留原文。
-- 除設計規格頁外，啟用 `autodocs` 的頁面須在 `parameters.docs.description.component` 用一至三句說明用途與選用條件。說明只補畫面看不出的原因、操作或限制。設計規格與設計原則沒有文件頁，給讀者看的說明寫在畫面上。
+- 除設計規格頁外，啟用 `autodocs` 的頁面須在 `parameters.docs.description.component` 用一至三句說明用途與選用條件。說明只補畫面看不出的原因、操作或限制。設計規格、設計原則與內部元件沒有文件頁，給讀者看的說明寫在畫面上。
 - **測試範例的可見性**（Technical probe visibility）　在單一測試範例標 `tags: ['test-only']`。側欄與文件頁不顯示，清單、直接網址、無障礙與互動測試仍保留。不得以 `!autodocs` 取代，也不得搭配 `!dev` 或 `!test`。檔案裡的第一則不可標，否則整個元件的文件頁會從側欄消失。公開範例不可用 `!dev` 或 `test-only` 隱藏。
 
 ## 整頁情境

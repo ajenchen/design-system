@@ -37,6 +37,7 @@ import { pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { useCursorMover } from '@/design-system/hooks/use-input-modality'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/Command/展示',
@@ -118,7 +119,6 @@ const PaletteDemo = () => {
 
 export const CommandPalette: Story = {
   name: '全域指令面板',
-  parameters: { docs: { description: { story: '按 ⌘K、Ctrl+K 或畫面上的按鈕打開。選一項就關閉面板並立刻執行。輸入「監控」可開啟專案，輸入「封存」可封存 issue，再到通知中按「復原」。' } } },
   render: () => <PaletteDemo />,
 }
 
@@ -139,21 +139,22 @@ const CHANNELS: { name: string; members: number }[] = [
 
 export const InlineCommand: Story = {
   name: '行內搜尋清單',
-  parameters: { docs: { description: { story: '輸入 office，找出台北和東京辦公室的頻道。按上下鍵移動，按 Enter 選取。找不到時關鍵字會留著，改幾個字就能再找。' } } },
   render: () => (
-    <InlineFrame>
-      <Command label="搜尋頻道">
-        <CommandInput placeholder="搜尋頻道…" />
-        <CommandEmpty>沒有符合的頻道</CommandEmpty>
-        <CommandList>
-          <CommandGroup heading="所有頻道">
-            {CHANNELS.map((c) => (
-              <CommandItem key={c.name} startIcon={Hash} description={`${c.members} 位成員`} onSelect={() => openPage(`#${c.name}`)}>{c.name}</CommandItem>
-            ))}
-          </CommandGroup>
-        </CommandList>
-      </Command>
-    </InlineFrame>
+    <ExampleSection description="輸入 office，找出台北和東京辦公室的頻道。按上下鍵移動，按 Enter 選取。找不到時關鍵字會留著，改幾個字就能再找。">
+      <InlineFrame>
+        <Command label="搜尋頻道">
+          <CommandInput placeholder="搜尋頻道…" />
+          <CommandEmpty>沒有符合的頻道</CommandEmpty>
+          <CommandList>
+            <CommandGroup heading="所有頻道">
+              {CHANNELS.map((c) => (
+                <CommandItem key={c.name} startIcon={Hash} description={`${c.members} 位成員`} onSelect={() => openPage(`#${c.name}`)}>{c.name}</CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </InlineFrame>
+    </ExampleSection>
   ),
 }
 
@@ -272,8 +273,11 @@ function ConversationRowActionsDemo() {
 
 export const ConversationRowActions: Story = {
   name: '對話列的封存鈕',
-  parameters: { docs: { description: { story: '反白一列後，按兩次右方向鍵，依序移到頭像名片和封存鈕。滑過也會顯示封存鈕，暫時隱藏的時間和未讀數仍可朗讀。封存後可在通知中復原。' } } },
-  render: () => <ConversationRowActionsDemo />,
+  render: () => (
+    <ExampleSection description="反白一列後，按兩次右方向鍵，依序移到頭像名片和封存鈕。滑過也會顯示封存鈕，暫時隱藏的時間和未讀數仍可朗讀。封存後可在通知中復原。">
+      <ConversationRowActionsDemo />
+    </ExampleSection>
+  ),
 }
 
 // 只給量測閘用(test-only):小圖示的選項有 `tag`(未讀數,第一行行尾)、列尾又是一顆滑過才出現的鈕 —— 列尾在第一行、和行尾並存,不藏行尾;
