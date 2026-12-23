@@ -1157,11 +1157,7 @@ for (const g of geom) {
 }
 await page.setViewportSize(prevViewI13)
 
-// ── I12:水平捲軸只吃掉 center 的高度,pinned 區必須補等高(2026-09-03,同一根因的縱軸孿生)──
-// center body 自己有 overflow-x:auto,捲軸佔掉它 15px 高;pinned 區沒有捲軸 →
-// 不補的話 pinned 會比 center 多露出一條列(實測 300 vs 285)。AG Grid 是把水平捲軸放到
-// 三個 row container 之外(ag-fake-horizontal-scroll 是 .ag-root 的 flex 子項),達成同一個結果;
-// 我們留在 center 內、改用等高 padding-bottom 補平(對照 MUI X 的 scrollbar filler 思路)。
+// ── I12:pinned 與 center 的可視列高必須一致(spec 六之二不變條件 (7))── 三區在同一個捲動盒裡、橫捲軸是盒外的代理,不用補高;這裡驗的是三區同一個捲動盒、可視列高與面板高一致。
 // 與 I11b 同樣用透明邊框造出「捲軸佔位」:啟動已拿掉 Playwright 的 `--hide-scrollbars`,CI 現在有真 gutter,
 // 這條注入在真 gutter 之上再加 15px,期望值寫成「注入前 + 注入量」(真 gutter 10 → 25),兩種環境都成立。
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--pinned-columns&viewMode=story`, '[data-datatable-panel="left"]')
@@ -3053,7 +3049,7 @@ for (const [label, extra] of [['無右區', {}], ['有列操作', { actions: 2 }
 }
 
 // ── I58(2026-12-08,BL-362):表身不限高時外框縮窄 —— 欄寬重分配那一下水平捲軸出現又消失,捲軸凹槽要跟著重量 ──
-// 要保證的性質(逐字,data-table-known-defects.spec.md 缺陷 W「已修」欄):表身不限高、內容放得下的表,外框縮窄 40px 後 300ms 內
+// 要保證的性質(data-table-known-defects.spec.md 缺陷 W):表身不限高、內容放得下的表,外框縮窄 40px 後 300ms 內
 //   `.dtScrollbarTrough` 0 個、左右釘選面板下邊框 0,之後一直是 0;真有溢出的表凹槽高 = 真捲軸高、面板下邊框 = 真捲軸高,一直在。
 // 量法(量版面,不看 state):第一行夾具(欄寬可分配、不鎖 colWidth)左凍結一欄;__tblPatch 把外框縮 40px(不重新掛載),
 //   之後每 30ms 取樣 2.5 秒:凹槽個數與高、兩側面板 border-bottom-width、表身 offsetHeight − clientHeight(真捲軸高)。
@@ -3205,7 +3201,7 @@ for (const [label, extra] of [['無右區', {}], ['有列操作', { actions: 2 }
   console.log([...passes, ...failures].filter((l) => l.includes(' I59 | ')).join('\n'))
 }
 
-// ── 測試用的較寬字型(I60 / I15「字型晚到」共用;2026-12-14 BL-512 / BL-513)──────────────────────────────
+// ── 測試用的較寬字型(I62 / I15「字型晚到」共用;2026-12-14 BL-512 / BL-513)──────────────────────────────
 // DS 不出貨的字:Storybook 自帶的 Nunito Sans(node_modules/storybook;建置 Storybook 本來就裝)經 FontFace 的 sizeAdjust 放大 150% ——
 // 比任何平台的備用字都寬,不靠這台機器裝了哪些字(回報的情境是「字型較寬」,寬多少不重要,重要的是放不下)。
 // 由 page.route 供應(網址每次不同,不吃快取):wideFont.hold 是 Promise 時攔住不給 = 「表格畫好之後才載入」。
@@ -3256,7 +3252,7 @@ const fontProbeInit = (family, cols, install) => {
 // 同一支 installWideFont 原文串進初始化腳本(不抄第二份)
 await page.addInitScript({ content: `(${fontProbeInit})(${JSON.stringify(WIDE_FONT_FAMILY)}, ${JSON.stringify(['c_fnel'])}, ${installWideFont})` })
 
-// ── I60(2026-12-14,BL-512):自訂格的 cell 寫成函式、回傳純文字 / 數字 —— 照純文字單行截斷 + 截斷才出提示 ──────────────
+// ── I62(2026-12-14,BL-512):自訂格的 cell 寫成函式、回傳純文字 / 數字 —— 照純文字單行截斷 + 截斷才出提示 ──────────────
 // 規則:data-table.spec.md「十一、Cell 單行截斷原則」的「使用端自訂 cell」與「十一之一」bypass 那句:判斷看 cell 函式的**回傳值**
 //   (字串 / 數字 → TruncatedText;元素 → 使用端自己排版、不包)。修前看的是 flexRender 的結果,而 flexRender 對任何函式都包成元素
 //   → 函式型 cell(含只寫 accessor 時 TanStack 的預設 cell)永不截斷,較寬的字型下「2026/11/23 09:20」在 148 寬的欄換成兩行、整列撐高(workspace 回報)。
@@ -3271,9 +3267,9 @@ await page.addInitScript({ content: `(${fontProbeInit})(${JSON.stringify(WIDE_FO
 //   見交付回報);同一輪另注入 white-space: normal → ① 必紅(量具抓得到換行)。
 // 「回傳元素的既有自訂格逐像素不變」不在這裡量:CI 的 DataTable 逐像素基準閘(scripts/tools/data-table-baseline-invariant.mjs)逐則比,沒宣告的範例一則都不能變。
 {
-  const I60_CUT = ['c_fnstr', 'c_fnnum', 'c_acc']
-  const I60_COLS = [...I60_CUT, 'c_fnel']
-  const cfg = { size: 'md', cols: I60_COLS, rows: 'single', rowCount: 3, width: 1400, colWidth: 148 }
+  const I62_CUT = ['c_fnstr', 'c_fnnum', 'c_acc']
+  const I62_COLS = [...I62_CUT, 'c_fnel']
+  const cfg = { size: 'md', cols: I62_COLS, rows: 'single', rowCount: 3, width: 1400, colWidth: 148 }
   // 排成一行時的寬 vs 格子內容盒(儀器;跟 DataTable 怎麼包無關:另放一個同字型、不換行的探針量)
   const overflowProbe = (cols) => page.evaluate((cols) => cols.map((col) => {
     const cells = [...document.querySelectorAll(`[data-first-line-fixture] :is([role="cell"],[role="gridcell"])[data-column-id="${col}"]`)]
@@ -3290,11 +3286,11 @@ await page.addInitScript({ content: `(${fontProbeInit})(${JSON.stringify(WIDE_FO
     })
   }).flat(), cols)
   await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
-  if (!WIDE_FONT_BYTES) record('I60', '儀器(測試字型)', false, WIDE_FONT_MISSING)
+  if (!WIDE_FONT_BYTES) record('I62', '儀器(測試字型)', false, WIDE_FONT_MISSING)
   else {
-    const loaded = await page.evaluate(installWideFont, { family: WIDE_FONT_FAMILY, cols: I60_COLS, wait: true })
+    const loaded = await page.evaluate(installWideFont, { family: WIDE_FONT_FAMILY, cols: I62_COLS, wait: true })
     await settleAfterInteraction(page); await settleAfterInteraction(page)
-    const probe = await overflowProbe(I60_CUT)
+    const probe = await overflowProbe(I62_CUT)
     const narrow = probe.filter((p) => Math.abs(p.width - 148) > 1)
     const fits = probe.filter((p) => !(p.one > p.content + 1))
     const notWide = probe.filter((p) => !p.family.includes(WIDE_FONT_FAMILY))
@@ -3303,20 +3299,20 @@ await page.addInitScript({ content: `(${fontProbeInit})(${JSON.stringify(WIDE_FO
       : notWide.length ? `測試字型沒套上:${notWide.map((p) => `${p.col} 用 ${p.family}`).join('、')}`
       : narrow.length ? `欄寬不是 148:${narrow.map((p) => `${p.col}=${p.width}`).join('、')}`
       : fits.length ? `字排成一行放得下(窄得不夠,量不到截斷):${fits.map((p) => `${p.col} 一行 ${p.one} ≤ 內容盒 ${p.content}`).join('、')}` : ''
-    if (instrument) record('I60', '儀器(測試字型載入且套上、欄寬 148、字排成一行放不下)', false, `儀器失效:${instrument}`)
+    if (instrument) record('I62', '儀器(測試字型載入且套上、欄寬 148、字排成一行放不下)', false, `儀器失效:${instrument}`)
     else {
-      const m = await measureNarrowCells(I60_CUT)
-      for (const col of I60_CUT) {
+      const m = await measureNarrowCells(I62_CUT)
+      for (const col of I62_CUT) {
         const mine = m.cells.filter((c) => c.col === col)
         const bad = mine.filter((c) => c.issues.length || c.truncated === 0)
-        record('I60', `① ${col}(${col === 'c_acc' ? '只寫 accessorKey、沒寫 cell = TanStack 預設 cell' : col === 'c_fnstr' ? 'cell 回傳字串' : 'cell 回傳數字'}、沒有 meta.type、較寬的字):單行、被截的字有省略號、不硬裁不溢出(${mine.length} 格,被截 ${mine.reduce((s, c) => s + c.truncated, 0)} 段)`,
+        record('I62', `① ${col}(${col === 'c_acc' ? '只寫 accessorKey、沒寫 cell = TanStack 預設 cell' : col === 'c_fnstr' ? 'cell 回傳字串' : 'cell 回傳數字'}、沒有 meta.type、較寬的字):單行、被截的字有省略號、不硬裁不溢出(${mine.length} 格,被截 ${mine.reduce((s, c) => s + c.truncated, 0)} 段)`,
           mine.length === 3 && bad.length === 0, mine.length !== 3 ? `量到 ${mine.length} 格` : bad.slice(0, 2).map((c) => `列 ${c.row}:${c.issues.slice(0, 3).join(';') || '放不下卻沒被截(字超出卻沒有省略號層)'}`).join(' | '))
       }
       // ② 被截才出提示:滑過 c_fnstr 第一格 → 提示內容 = 完整值
       const target = page.locator('[data-first-line-fixture] [role="row"][data-row-index="0"] :is([role="cell"],[role="gridcell"])[data-column-id="c_fnstr"]').first()
       await target.hover()
       const tip = await page.waitForFunction(() => document.querySelector('[role="tooltip"]')?.textContent?.trim() || null, null, { timeout: 4000 }).then((h) => h.jsonValue()).catch(() => null)
-      record('I60', `② c_fnstr 被截的那一格滑過出現完整值的提示(實得 ${tip == null ? '沒有提示' : `「${tip}」`})`, tip === '2026/11/23 09:20')
+      record('I62', `② c_fnstr 被截的那一格滑過出現完整值的提示(實得 ${tip == null ? '沒有提示' : `「${tip}」`})`, tip === '2026/11/23 09:20')
       await page.mouse.move(0, 0)
       await settleAfterInteraction(page)
       // ③ 回傳元素的格不替它截斷:同一段字照使用端的排版換行(c_fnel 每一格兩行以上)
@@ -3330,19 +3326,19 @@ await page.addInitScript({ content: `(${fontProbeInit})(${JSON.stringify(WIDE_FO
         }
         return lines
       }))
-      record('I60', `③ c_fnel(cell 回傳元素、同一段字):DataTable 不替它截斷,照使用端的排版換行(每一格行數 ${el.join(' / ') || '沒量到'})`, el.length === 3 && el.every((n) => n >= 2))
+      record('I62', `③ c_fnel(cell 回傳元素、同一段字):DataTable 不替它截斷,照使用端的排版換行(每一格行數 ${el.join(' / ') || '沒量到'})`, el.length === 3 && el.every((n) => n >= 2))
       // 對照組:允許換行 → ① 的量具必須量到 c_fnstr 換行
       const tag = await page.addStyleTag({ content: '[data-first-line-fixture] [data-column-id="c_fnstr"] *{white-space:normal!important}' })
       await settleAfterInteraction(page)
       const broken = await measureNarrowCells(['c_fnstr'])
       const flagged = (broken.cells ?? []).filter((c) => c.issues.some((s) => /換成 \d+ 行/.test(s))).length
-      record('I60', `對照組|c_fnstr 允許換行(white-space: normal):① 量到換行的格 > 0(實得 ${flagged})`, flagged > 0, broken.err ?? '')
+      record('I62', `對照組|c_fnstr 允許換行(white-space: normal):① 量到換行的格 > 0(實得 ${flagged})`, flagged > 0, broken.err ?? '')
       await tag.evaluate((n) => n.remove())
       await settleAfterInteraction(page)
     }
   }
-  console.log('\n--- I60 cell 回傳純文字的自訂格單行截斷(BL-512)---')
-  console.log([...passes, ...failures].filter((l) => l.includes(' I60 | ')).join('\n'))
+  console.log('\n--- I62 cell 回傳純文字的自訂格單行截斷(BL-512)---')
+  console.log([...passes, ...failures].filter((l) => l.includes(' I62 | ')).join('\n'))
 }
 
 // ── I1–I4 擴(2026-11-28,BL-045):自動行高進入編輯,第一行不位移、列高不變 —— 12 種可進編輯的註冊格 × 單行列 / 多行列 × 三尺寸 ──
@@ -4383,10 +4379,10 @@ await assertPinnedHeaderStable('pinned-columns', 'left', '欄位釘選')
 await assertPinnedHeaderStable('row-drag-interactive', 'right', '列拖曳重排')
 
 /* ── I21:rowActions 佔位格 —— header 佔位與 body 操作格必須同寬同左緣(缺陷 A)──
- * 根 invariant:header 與 body 是兩個各跑一次 CSS flex 的容器(spec 六之二不變條件 (6)),右區的參與者
+ * 根 invariant:操作格不走「欄寬只算一次」(spec 六之二不變條件 (9) 的唯一例外),header 與 body 的右區各自用 CSS flex 排,右區的參與者
  * 集合與 flex 因子必須兩邊一致(header 佔位 `flex-1` = body 操作格 `flex-1`,data-table.tsx `renderHeaderRow`
  * / `renderBodyRows`),剩餘空間才會分到同一格。AG Grid v33 沒有佔位格(操作欄是有寬度的 column),
- * 這是 DS 自己的殘留(spec 缺陷表 A / :206)。I11c 遇到「右區 0 個 columnheader」會直接 continue,
+ * 這是 DS 自己的殘留(data-table-known-defects.spec.md 缺陷 A)。I11c 遇到「右區 0 個 columnheader」會直接 continue,
  * 所以佔位格從來沒被比過 —— 把 header 的 `flex-1` 拿掉,CI 照樣全綠。
  * 目前全 repo 沒有「pinnedRightColumns + rowActions」同時成立的 story;先對 `pinned-columns`(右區只有
  * rowActions)量佔位格本身;有欄位的右區組合待該 story 補上後再把它加進下面的 story 清單即可。
