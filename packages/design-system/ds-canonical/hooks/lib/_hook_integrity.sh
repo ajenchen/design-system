@@ -72,6 +72,69 @@ governance_hook_require_commands() {
 # 唯一一份:自己用 jq 讀寫入內容的 hook 也接這個字串,不另外寫。
 GOVERNANCE_JQ_EDITS_TEXT='([.tool_input.edits[]? | .new_string? | strings] | join("\n"))'
 
+# 「寫完的樣子」只在這裡算(2026-12-23)。以前幾支 hook 各自把 old_string 換成 new_string,有三支只換第一處、不認 replace_all:
+# 一次全部取代時,第二處以後的違規看不到就放行。
+#   正式入口(registrations.json inputContract = proposed-text-v1):GOVERNANCE_WRITE_STATE_TRUST=runner-v1,tool_input 只有 file_path 與
+#     governance_write_state(入口算好的整份檔),沒有 content / old_string → 直接用那一份。
+#   直接呼叫(測試、手動):Write = content;Edit / MultiEdit = 磁碟檔逐筆套上改動。
+# governance_after_image <text|event>:text = 印出寫完的整份檔;event = 印出等值的整份 Write(content = 寫完的樣子)。
+#   exit 3 = 拼不出來(old_string 不在檔裡);4 = 入口交來的那一份缺了、壞了或是別的檔;5 = 這次是刪檔。
+GOVERNANCE_AFTER_IMAGE_PY='
+import json, os, sys
+event = json.loads(sys.stdin.buffer.read())
+mode, trust = sys.argv[1], sys.argv[2]
+tool, tool_input = event.get("tool_name") or "", event.get("tool_input") or {}
+path = tool_input.get("file_path") or ""
+def out(text):
+    if mode == "event":
+        print(json.dumps(dict(event, tool_name="Write", tool_input={"file_path": path, "content": text})))
+    else:
+        sys.stdout.buffer.write(text.encode("utf-8", "surrogatepass"))
+    sys.exit(0)
+if trust == "runner-v1":
+    state = tool_input.get("governance_write_state")
+    if not isinstance(state, dict) or state.get("schemaVersion") != 1 or not isinstance(state.get("path"), str) or not state["path"]:
+        sys.exit(4)
+    if path != state["path"] and not path.endswith("/" + state["path"]):
+        sys.exit(4)
+    if state.get("kind") == "deleted" and "content" not in state:
+        sys.exit(5)
+    if state.get("kind") != "text" or not isinstance(state.get("content"), str):
+        sys.exit(4)
+    out(state["content"])
+if trust not in ("", "unavailable"):
+    sys.exit(4)
+if tool == "Write" and isinstance(tool_input.get("content"), str):
+    out(tool_input["content"])
+edits = tool_input.get("edits") if isinstance(tool_input.get("edits"), list) else []
+if not edits:
+    new = tool_input.get("new_string")
+    edits = [dict(tool_input, new_string=new if isinstance(new, str) else tool_input.get("content"))]
+if not os.path.isfile(path):
+    sys.exit(3)
+with open(path, "rb") as handle:
+    text = handle.read().decode("utf-8", "replace")
+for edit in edits:
+    old, new = (edit.get("old_string"), edit.get("new_string")) if isinstance(edit, dict) else (None, None)
+    if not isinstance(old, str) or not old or not isinstance(new, str) or old not in text:
+        sys.exit(3)
+    text = text.replace(old, new) if edit.get("replace_all") is True else text.replace(old, new, 1)
+out(text)
+'
+governance_after_image() { python3 -I -S -c "$GOVERNANCE_AFTER_IMAGE_PY" "$1" "${GOVERNANCE_WRITE_STATE_TRUST:-}" <<<"$INPUT"; }
+# 把 $INPUT 換成等值的整份 Write(content = 寫完的樣子),後面照「整份寫入、跟磁碟原檔比」判。拼不出來 → $INPUT 不動,由 hook 退回只看片段;
+# 刪檔 → 沒有寫完的樣子,exit 0;入口交來的壞了 → exit 70。
+governance_hook_use_after_image() {
+  local shaped rc=0
+  shaped=$(governance_after_image event) || rc=$?
+  case "$rc" in
+    0) INPUT="$shaped" ;;
+    3) ;;
+    5) exit 0 ;;
+    *) governance_hook_integrity_fail 'proposed write state is missing, malformed or for another path' ;;
+  esac
+}
+
 governance_hook_load_input() {
   governance_hook_require_commands cat jq
   if ! INPUT=$(cat); then

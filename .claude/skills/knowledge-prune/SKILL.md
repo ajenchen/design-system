@@ -151,7 +151,7 @@ Priority:
 - 降成提醒:只有建議價值 → 不再擋
 - 退場:證明拿掉後保障沒變低才做
 
-Execution receipt:P0/P1/P2E 的分組、evidence、review binding、rollback；P2H 若有則 batch-at-end 一次列出。
+Execution receipt:P0/P1/P2E 的分組、evidence、review binding、rollback；P2H 若有,題目備妥就先送、其餘照做不等(`propose-options`「給 user 的決策頁」)。
 「要 user 決定」只准出現在 P2H。遙測開關、要讀主資料夾(user 本機、代理不准讀)才能判的東西,寫進「量不到 / 外部前提」,不寫成要 user 決定。
 ```
 

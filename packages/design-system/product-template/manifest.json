@@ -5,37 +5,37 @@
   "files": [
     {
       "path": ".agents/skills/bug-fix-rhythm/SKILL.md",
-      "sha256": "f21527083a26bb4c73a65d31886286ae23ab2fec24c982c7afad81d91d32e3f4",
+      "sha256": "a3b2315877c7c5c956e655bcede942720516c85bc98c6b4d78b8c7e376461c9a",
       "mode": "644"
     },
     {
       "path": ".agents/skills/bug-fix-rhythm/references/multi-agent-orchestration.md",
-      "sha256": "d58d643ba77d14eaa09d5c25891931390e51e2ee7610ceeaed1d03385581d3a7",
+      "sha256": "fcf5c9dae83fa8286115f47f0186974c7552cb77fc3ab8185418742e727a5407",
       "mode": "644"
     },
     {
       "path": ".agents/skills/code-quality-audit/SKILL.md",
-      "sha256": "9e6ccf1acfbbf9d5fb78cdb7421ff3d0c301a1f78bc2e19a68f4e35b36a2286a",
+      "sha256": "c3a71917f59ec86e19f374c3d93f195aa36f995687a1b45897e68336784673b6",
       "mode": "644"
     },
     {
       "path": ".agents/skills/delivery-handoff/SKILL.md",
-      "sha256": "abe0cdae74050dd449ec1800f1fb8386a778469a6b840eebece47c9d1e8406f6",
+      "sha256": "a34d69bd05db2fd2dfbcafbf25303f2384db3750d3f9a00a2226158fd7604274",
       "mode": "644"
     },
     {
       "path": ".agents/skills/delivery-handoff/references/flow-diagram.md",
-      "sha256": "58ba468074cfe3f9960f68ac832eb3858344608f93d58540f4f55085dc45396d",
+      "sha256": "f5cc328860bcbc7ed8b4d081bc611ddd263ed99cfea252273e7dab936ad9ec69",
       "mode": "644"
     },
     {
       "path": ".agents/skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "e1f41827265a6d9c6fce024a00f5f6aaac25bba14cd67afe2813f2c513daa1f7",
+      "sha256": "751252289d76f6f33d8f4487a25606a7696a4f92708d0638b0ebfc8a95c2097f",
       "mode": "644"
     },
     {
       "path": ".agents/skills/delivery-handoff/references/inventory-checklist.md",
-      "sha256": "39ef06f79478d655fa22115cfdf0cba3f8e42dda71b5252cbfc3fbe0cfb777c1",
+      "sha256": "1ebbe5d98b0bf9d19325ce1ec8f0732ec7264c4baabd543d8c6fbf7333176681",
       "mode": "644"
     },
     {
@@ -55,12 +55,12 @@
     },
     {
       "path": ".agents/skills/performance-audit/SKILL.md",
-      "sha256": "f2cdf080bf766cc87e1418207bb36b5141c9fafd950311f3e1dbede0baafd60e",
+      "sha256": "e914cce447d77af5b41b6925413a5baf2d2cf746bd76ea4b38e4744f3ef65b5f",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-story-film/SKILL.md",
-      "sha256": "ae2d7834c0b84c0b1cbf021b48b61ec9c9566c7d5d011e02b7aa3f97e6185f8a",
+      "sha256": "82aaa06ef5fb74eb159c81ead3825176089cf3c9780ad24334b1f294de834567",
       "mode": "644"
     },
     {
@@ -190,52 +190,57 @@
     },
     {
       "path": ".agents/skills/product-story-film/references/capture.md",
-      "sha256": "462363bf8e8fb44346c1c9cdecbc558556bbb2f36278fa4453c31bb5c32503ba",
+      "sha256": "6ccf43e3ba12c856e69840b7a3b6aabe3174517a5686295352570bd18e40cd84",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-story-film/references/edit.md",
-      "sha256": "a706ee39e92d0472a4768a67b173cbcc421ae7099ff03c65de88b583e66f8e43",
+      "sha256": "45c7f14948c8be452f994a26f8f8ef370fca7cb6c4c28f25c8582478936465c6",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-story-film/references/efficiency.md",
-      "sha256": "0f8ad665e586e9642f3aa33864532094dd7faf6531f141309f01669c6d0906f6",
+      "sha256": "972b4f735667afe7f60b68cebe06cbed8c4f63d3e9246e4ea484347455e5ab10",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-story-film/references/environment.md",
-      "sha256": "ce80dc8641d10c92d9a41cfb083fbd374675884fe55acf53d2f41b307575606c",
+      "sha256": "b8ec4c96dab6e153793157095e38c6565f605d36e6b4fe1b04b67e552e6106f9",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-story-film/references/feedback.md",
-      "sha256": "d745fb053329ac90e28a1e6a9c8a25ab497530a5ff818904b26e45e805ffd3f5",
+      "sha256": "c0d5bf1d23d4515ae6d06bd84bcd74a78fcee4442ae32f42cb0fddd9cb274ce4",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-story-film/references/product-facts-template.md",
-      "sha256": "fb146f6c88f7fb3503f01ad1a83cadd7326aa2f2d30512a10484aa756b8eec3f",
+      "sha256": "42c0e842bf353459b91dad232cab100ab60eea37567103613e5ce47829cc468c",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-story-film/references/qc.md",
-      "sha256": "8781583d9fd77e9994e0414edc44b3efd86412c1784cd18ef9d845b6c8233cea",
+      "sha256": "09f77174a1c826e311975388b72cb09225964c7ba2558d506434cb1513c98805",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-story-film/references/quality-bar.md",
-      "sha256": "604dde9f6c22a22e89dc6a30c69fe6475834fb51b36d5615ed3ae129db3d05b8",
+      "sha256": "8f41f015c6317c471347f49a587f525878ceb54370782666bf3af0dc12532de6",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-story-film/references/sound.md",
-      "sha256": "ef3eff259530c56fe8b7c492b5edd7bbba3eed76f32d66d10188dcdf03e27b43",
+      "sha256": "fb27b4a94be021badb72c9b6c7c67aab56f91a6a9ccc9f3c5980d33483c33c72",
+      "mode": "644"
+    },
+    {
+      "path": ".agents/skills/product-story-film/references/story-sources.md",
+      "sha256": "57df52d8949d015485e2175687b03fdc3eaed22512e18473ba0633480aab0160",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-story-film/references/story.md",
-      "sha256": "49bdeb69ec0929469e37720f966f22d60efeecc4d2cc97a0bc6b80e5652cac1c",
+      "sha256": "3bdc53f528277dd9840b795225a38791aa36e968129dfbea0dd3531906b9f495",
       "mode": "644"
     },
     {
@@ -505,67 +510,62 @@
     },
     {
       "path": ".agents/skills/product-ui-audit/SKILL.md",
-      "sha256": "4d49b03f0260b08da1ad5602584fb496ce2f61716f7f8fef748f001ecaa4a067",
+      "sha256": "4de178bdce0f142ad4e23308800b65accbbc069dfb1769233a61e7d7f1ae3a03",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "4ac9c0dcbc37d7db6c8029c0ac44c45c6a4991deb87fda5e7c6278960a4ce09b",
+      "sha256": "46a816acb9d4db00ffa2eb6df4042fdb0c4862b14d811ae22e1ef3a4f3f442bf",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "735e83efbb07fa42545ad0c4ae15b859356596c5568b1b6e4172ff8103067d98",
+      "sha256": "60158cb6e867fc61f46ef5917597d4f1d217ad479f1e19a85a02baecc0963d28",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-ui-audit/references/report-template.md",
-      "sha256": "cb3d7da2be6acf3fb5ed6abb170f1a637c6bf17528fa7f17231a9b1f2a95b010",
+      "sha256": "6c4dfe9eb53bddcd4e15553c44f2eac072e5b431068c2190eebad45b987e48e3",
       "mode": "644"
     },
     {
       "path": ".agents/skills/propose-options/SKILL.md",
-      "sha256": "06885e86f30d65e0a87f69a3684af9129f12d05492cbbe242fdca7fdf7805849",
+      "sha256": "a4f895f3a900d5bcc6e1f40a4576044746815669bc80a42d0d82adf370638458",
       "mode": "644"
     },
     {
       "path": ".agents/skills/prototype/SKILL.md",
-      "sha256": "de66f879277d958384b998feb707fd1094e8e3802b78555e85e9b13a4b0aafa6",
+      "sha256": "045426bb14b8123c8a0910ded40b4e1589877893dca957191ab925af79f67aa2",
       "mode": "644"
     },
     {
       "path": ".agents/skills/prototype/references/audit-checks.md",
-      "sha256": "5db71d06ec0894ba0b168106c128e1a0fc6ad86df4b9c383cf067a5e390090a2",
+      "sha256": "c60ffa8b8bf8dbd987dea6c74667677f5dad65430039a4f83844c3e4d47ba60e",
       "mode": "644"
     },
     {
       "path": ".agents/skills/prototype/references/benchmark-sources.md",
-      "sha256": "5bf8b038d2476c38c72cbb808f75e023655eaa7735d72c3e6071e199307e594b",
-      "mode": "644"
-    },
-    {
-      "path": ".agents/skills/prototype/references/checkpoints.md",
-      "sha256": "31245487c470c58f27281682ac2891129fca22de04439bad49b81207f9e845d6",
+      "sha256": "54aba996c4d8a944c41b5536299c66654a8a32e862ba8275a043573d4a037c66",
       "mode": "644"
     },
     {
       "path": ".agents/skills/prototype/references/evaluation-matrix.md",
-      "sha256": "ddefcb8d78c8f061c5256fd9fd6cbb608c23b0d593a8ab9fb52c9eab0664a678",
+      "sha256": "48dd271b309823372f9661586708075534debd47cd7bd45136800e5e243e8ebe",
       "mode": "644"
     },
     {
       "path": ".agents/skills/prototype/references/ooux-template.md",
-      "sha256": "3bdb1771170f06a4b8a507285de888a35b5d1530ea7d517618affe30d0ecc7fe",
+      "sha256": "9e4c022cb6e2dec542df8df7b9e38f1b92e23841bbd626f2e4c6ee0635298097",
       "mode": "644"
     },
     {
       "path": ".agents/skills/prototype/references/proposal-template.md",
-      "sha256": "6c6f76fed7d48f549df5e63bccc76260842f44a26cdc4518ffa4b0e7b661e3a0",
+      "sha256": "e0954e549ff5749cb64d278af6304d0d56f26aac54db067018bd954cffbab02f",
       "mode": "644"
     },
     {
       "path": ".agents/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "5d1d1aa616146b2b830a2319c9ef6fd672c9403b001b5b4260d8e3d273e212b6",
+      "sha256": "7ff00b6ef8c0b705c6fcc1d52a1d4b91666e066ac3687b96e3ff58079be71b7a",
       "mode": "644"
     },
     {
@@ -585,12 +585,12 @@
     },
     {
       "path": ".agents/skills/ux-audit/SKILL.md",
-      "sha256": "f1bf7b4c2ae7f1c157c3c6f4808256f323c8d8e17610a49ceeffd7d2ab276ecc",
+      "sha256": "6ccef7a0b3ea92dadf32865c8e0dcec693c06eaf83fc1d442a051acc78cdc7af",
       "mode": "644"
     },
     {
       "path": ".agents/skills/visual-audit/SKILL.md",
-      "sha256": "1545f43fb3d2cae7863b923013521d3a7dce567d0ddcb5a1683d84e5d2fea01e",
+      "sha256": "4aee6bb913e3a8d6da7fec506772abb7c75e63f73c79d7e03dc6021070a47303",
       "mode": "644"
     },
     {
@@ -600,17 +600,12 @@
     },
     {
       "path": ".agents/skills/visual-audit/references/audit-architecture.md",
-      "sha256": "92da6991ad8d0ac68daa5b7dcd5b96c3fd489490f1ea7ff8d3aed5f05c9bc496",
+      "sha256": "6d7a20975d4e6192cbcc928b6b565b2741a63226bfa0ce81333f6b0aaa4992db",
       "mode": "644"
     },
     {
       "path": ".agents/skills/visual-audit/references/visual-checklist.md",
-      "sha256": "91c15c0aeb8ac4fe9d85077ad503f72ebbf572a8aa842fd52e00fbdfcabe35e4",
-      "mode": "644"
-    },
-    {
-      "path": ".agents/skills/visual-audit/references/world-class-benchmarks.md",
-      "sha256": "7190806e5fb898862f9513af66fb3c8ebec5d1df6493334613d2a96678779be9",
+      "sha256": "ef17f8bb75522511a2d11e7dfbb9605d7cd3234794c2e4721eb61baea9545d72",
       "mode": "644"
     },
     {
@@ -620,37 +615,37 @@
     },
     {
       "path": ".claude/skills/bug-fix-rhythm/SKILL.md",
-      "sha256": "f5856f2d3b392097739479f154ec3486ba14d725bc2cd897643c6d153ae84b76",
+      "sha256": "aeee34a6d52843e01ac5acf8aeb2543eb2a4f433eebd8deae206cd207a24aaec",
       "mode": "644"
     },
     {
       "path": ".claude/skills/bug-fix-rhythm/references/multi-agent-orchestration.md",
-      "sha256": "d58d643ba77d14eaa09d5c25891931390e51e2ee7610ceeaed1d03385581d3a7",
+      "sha256": "fcf5c9dae83fa8286115f47f0186974c7552cb77fc3ab8185418742e727a5407",
       "mode": "644"
     },
     {
       "path": ".claude/skills/code-quality-audit/SKILL.md",
-      "sha256": "4b6b5033dc4788a4a96dca64c39648baec7422a357319440302474096731c32e",
+      "sha256": "7312620fdfc370189ba98978981c2b162af56d33aee831861be6300dbb33ab71",
       "mode": "644"
     },
     {
       "path": ".claude/skills/delivery-handoff/SKILL.md",
-      "sha256": "87d71cbc39f3e0639da4c336dae85d36c3de29a3fb6cd5aca9c88f0bda642a94",
+      "sha256": "ef91eb552a6301252937690771f9d91dbc9279ea31bbbc26e6346c647a353ac3",
       "mode": "644"
     },
     {
       "path": ".claude/skills/delivery-handoff/references/flow-diagram.md",
-      "sha256": "58ba468074cfe3f9960f68ac832eb3858344608f93d58540f4f55085dc45396d",
+      "sha256": "f5cc328860bcbc7ed8b4d081bc611ddd263ed99cfea252273e7dab936ad9ec69",
       "mode": "644"
     },
     {
       "path": ".claude/skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "e1f41827265a6d9c6fce024a00f5f6aaac25bba14cd67afe2813f2c513daa1f7",
+      "sha256": "751252289d76f6f33d8f4487a25606a7696a4f92708d0638b0ebfc8a95c2097f",
       "mode": "644"
     },
     {
       "path": ".claude/skills/delivery-handoff/references/inventory-checklist.md",
-      "sha256": "39ef06f79478d655fa22115cfdf0cba3f8e42dda71b5252cbfc3fbe0cfb777c1",
+      "sha256": "1ebbe5d98b0bf9d19325ce1ec8f0732ec7264c4baabd543d8c6fbf7333176681",
       "mode": "644"
     },
     {
@@ -670,12 +665,12 @@
     },
     {
       "path": ".claude/skills/performance-audit/SKILL.md",
-      "sha256": "1760b4d55c566b959ea3b1ddf4f345348bec616d392c3fc5b0fbad425cdfa9cb",
+      "sha256": "450ce41d27096da65de031125313bdebe87658738c3ddd3685561ef595591b57",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-story-film/SKILL.md",
-      "sha256": "b09c3ef20519ff3c1a7d9ac22e3347785e07e2c0d9e27b25ff4480531cf38f0c",
+      "sha256": "027b1d060c9bb0b641965d7a05ae4de75c26d4b0fc059bad9dfef2afec2e1a1b",
       "mode": "644"
     },
     {
@@ -805,52 +800,57 @@
     },
     {
       "path": ".claude/skills/product-story-film/references/capture.md",
-      "sha256": "462363bf8e8fb44346c1c9cdecbc558556bbb2f36278fa4453c31bb5c32503ba",
+      "sha256": "6ccf43e3ba12c856e69840b7a3b6aabe3174517a5686295352570bd18e40cd84",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-story-film/references/edit.md",
-      "sha256": "a706ee39e92d0472a4768a67b173cbcc421ae7099ff03c65de88b583e66f8e43",
+      "sha256": "45c7f14948c8be452f994a26f8f8ef370fca7cb6c4c28f25c8582478936465c6",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-story-film/references/efficiency.md",
-      "sha256": "0f8ad665e586e9642f3aa33864532094dd7faf6531f141309f01669c6d0906f6",
+      "sha256": "972b4f735667afe7f60b68cebe06cbed8c4f63d3e9246e4ea484347455e5ab10",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-story-film/references/environment.md",
-      "sha256": "ce80dc8641d10c92d9a41cfb083fbd374675884fe55acf53d2f41b307575606c",
+      "sha256": "b8ec4c96dab6e153793157095e38c6565f605d36e6b4fe1b04b67e552e6106f9",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-story-film/references/feedback.md",
-      "sha256": "d745fb053329ac90e28a1e6a9c8a25ab497530a5ff818904b26e45e805ffd3f5",
+      "sha256": "c0d5bf1d23d4515ae6d06bd84bcd74a78fcee4442ae32f42cb0fddd9cb274ce4",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-story-film/references/product-facts-template.md",
-      "sha256": "fb146f6c88f7fb3503f01ad1a83cadd7326aa2f2d30512a10484aa756b8eec3f",
+      "sha256": "42c0e842bf353459b91dad232cab100ab60eea37567103613e5ce47829cc468c",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-story-film/references/qc.md",
-      "sha256": "8781583d9fd77e9994e0414edc44b3efd86412c1784cd18ef9d845b6c8233cea",
+      "sha256": "09f77174a1c826e311975388b72cb09225964c7ba2558d506434cb1513c98805",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-story-film/references/quality-bar.md",
-      "sha256": "604dde9f6c22a22e89dc6a30c69fe6475834fb51b36d5615ed3ae129db3d05b8",
+      "sha256": "8f41f015c6317c471347f49a587f525878ceb54370782666bf3af0dc12532de6",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-story-film/references/sound.md",
-      "sha256": "ef3eff259530c56fe8b7c492b5edd7bbba3eed76f32d66d10188dcdf03e27b43",
+      "sha256": "fb27b4a94be021badb72c9b6c7c67aab56f91a6a9ccc9f3c5980d33483c33c72",
+      "mode": "644"
+    },
+    {
+      "path": ".claude/skills/product-story-film/references/story-sources.md",
+      "sha256": "57df52d8949d015485e2175687b03fdc3eaed22512e18473ba0633480aab0160",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-story-film/references/story.md",
-      "sha256": "49bdeb69ec0929469e37720f966f22d60efeecc4d2cc97a0bc6b80e5652cac1c",
+      "sha256": "3bdc53f528277dd9840b795225a38791aa36e968129dfbea0dd3531906b9f495",
       "mode": "644"
     },
     {
@@ -1120,67 +1120,62 @@
     },
     {
       "path": ".claude/skills/product-ui-audit/SKILL.md",
-      "sha256": "7d75d2f38e9ea96d7dae21ceb80d7fcdcea94ce0c5f7905be382bed11b22bc9d",
+      "sha256": "197cf6dcc392d6b6f71d0b403bb1b89e27bed1837baf9a2372581776f8118388",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "4ac9c0dcbc37d7db6c8029c0ac44c45c6a4991deb87fda5e7c6278960a4ce09b",
+      "sha256": "46a816acb9d4db00ffa2eb6df4042fdb0c4862b14d811ae22e1ef3a4f3f442bf",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "735e83efbb07fa42545ad0c4ae15b859356596c5568b1b6e4172ff8103067d98",
+      "sha256": "60158cb6e867fc61f46ef5917597d4f1d217ad479f1e19a85a02baecc0963d28",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-ui-audit/references/report-template.md",
-      "sha256": "cb3d7da2be6acf3fb5ed6abb170f1a637c6bf17528fa7f17231a9b1f2a95b010",
+      "sha256": "6c4dfe9eb53bddcd4e15553c44f2eac072e5b431068c2190eebad45b987e48e3",
       "mode": "644"
     },
     {
       "path": ".claude/skills/propose-options/SKILL.md",
-      "sha256": "bbeeef0c17e3646c638683e7ed385706fef2fad3787f1ff4d7fb70f2b04e0f5e",
+      "sha256": "0e00e143d23e086b2b6cc1656efa09ca7d170159d897cc263519d7a8f3158a62",
       "mode": "644"
     },
     {
       "path": ".claude/skills/prototype/SKILL.md",
-      "sha256": "f0d8afc40d8c2d5441b0a51269808322970aa85f69ff6654478e1ed14fa4cf87",
+      "sha256": "ccddd5792c261046074192853cd8f0c38303fb89bec30715bd513458ed4ae021",
       "mode": "644"
     },
     {
       "path": ".claude/skills/prototype/references/audit-checks.md",
-      "sha256": "5db71d06ec0894ba0b168106c128e1a0fc6ad86df4b9c383cf067a5e390090a2",
+      "sha256": "c60ffa8b8bf8dbd987dea6c74667677f5dad65430039a4f83844c3e4d47ba60e",
       "mode": "644"
     },
     {
       "path": ".claude/skills/prototype/references/benchmark-sources.md",
-      "sha256": "5bf8b038d2476c38c72cbb808f75e023655eaa7735d72c3e6071e199307e594b",
-      "mode": "644"
-    },
-    {
-      "path": ".claude/skills/prototype/references/checkpoints.md",
-      "sha256": "31245487c470c58f27281682ac2891129fca22de04439bad49b81207f9e845d6",
+      "sha256": "54aba996c4d8a944c41b5536299c66654a8a32e862ba8275a043573d4a037c66",
       "mode": "644"
     },
     {
       "path": ".claude/skills/prototype/references/evaluation-matrix.md",
-      "sha256": "ddefcb8d78c8f061c5256fd9fd6cbb608c23b0d593a8ab9fb52c9eab0664a678",
+      "sha256": "48dd271b309823372f9661586708075534debd47cd7bd45136800e5e243e8ebe",
       "mode": "644"
     },
     {
       "path": ".claude/skills/prototype/references/ooux-template.md",
-      "sha256": "3bdb1771170f06a4b8a507285de888a35b5d1530ea7d517618affe30d0ecc7fe",
+      "sha256": "9e4c022cb6e2dec542df8df7b9e38f1b92e23841bbd626f2e4c6ee0635298097",
       "mode": "644"
     },
     {
       "path": ".claude/skills/prototype/references/proposal-template.md",
-      "sha256": "6c6f76fed7d48f549df5e63bccc76260842f44a26cdc4518ffa4b0e7b661e3a0",
+      "sha256": "e0954e549ff5749cb64d278af6304d0d56f26aac54db067018bd954cffbab02f",
       "mode": "644"
     },
     {
       "path": ".claude/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "a57ed5fc8e6cc770a6aea6d4b2a88bd6422a8b80974c13ff3386a97b76c1270b",
+      "sha256": "4bc4d06eca7025b4037ce40e019a6516184fc7bfb77195ec72b4e6075616c398",
       "mode": "644"
     },
     {
@@ -1200,12 +1195,12 @@
     },
     {
       "path": ".claude/skills/ux-audit/SKILL.md",
-      "sha256": "ab8aece264ad150fc9b1075177d7fe9129f51cf99f94150e6017f99edccd21fd",
+      "sha256": "ab80641e5a0dc75b2a1f1390e8b392ef8798a58a7df4072ab10a3a577a4f0519",
       "mode": "644"
     },
     {
       "path": ".claude/skills/visual-audit/SKILL.md",
-      "sha256": "b9f7f6f6a2df3595189e32bab315b6aba54807ad938a3afe3bfb68862a6e286d",
+      "sha256": "e56ab41358bb11a33f186198af3fda6c59de3cb2362c123f063b44728a9e3a99",
       "mode": "644"
     },
     {
@@ -1215,17 +1210,12 @@
     },
     {
       "path": ".claude/skills/visual-audit/references/audit-architecture.md",
-      "sha256": "92da6991ad8d0ac68daa5b7dcd5b96c3fd489490f1ea7ff8d3aed5f05c9bc496",
+      "sha256": "6d7a20975d4e6192cbcc928b6b565b2741a63226bfa0ce81333f6b0aaa4992db",
       "mode": "644"
     },
     {
       "path": ".claude/skills/visual-audit/references/visual-checklist.md",
-      "sha256": "91c15c0aeb8ac4fe9d85077ad503f72ebbf572a8aa842fd52e00fbdfcabe35e4",
-      "mode": "644"
-    },
-    {
-      "path": ".claude/skills/visual-audit/references/world-class-benchmarks.md",
-      "sha256": "7190806e5fb898862f9513af66fb3c8ebec5d1df6493334613d2a96678779be9",
+      "sha256": "ef17f8bb75522511a2d11e7dfbb9605d7cd3234794c2e4721eb61baea9545d72",
       "mode": "644"
     },
     {
@@ -1435,7 +1425,7 @@
     },
     {
       "path": "governance/bin/approval-evidence.mjs",
-      "sha256": "5fbb59284cedcc0ef53cdd1baa78a27751ad36b52ecfce7209c38ac2582b414d",
+      "sha256": "937738b00a2b82597b8f2c3ca5fd602cb8514f8ed25773a5818eb075be655c39",
       "mode": "644"
     },
     {
@@ -1495,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "7071d1f90eac1c15fc9bf66e0148a7edf4c0fe6aa2b573ed4748868ff200d3d0",
+      "sha256": "4b15cd90f37400190624ff4fa8596d1fda46ca7419e6c25daaab12b527e5aa49",
       "mode": "644"
     },
     {
@@ -1805,7 +1795,7 @@
     },
     {
       "path": "scripts/verify-consumer-css-entry.mjs",
-      "sha256": "e978489c2e1d60e9d17e243e468aeb0251380126fd3d12279a44db14041094be",
+      "sha256": "34359bf88b5081c12cde6b7d4a92248833659a5dffa76db60d5107dd0e26ac7f",
       "mode": "644"
     },
     {

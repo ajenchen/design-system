@@ -151,8 +151,24 @@ expect_silent "2. Read tool → skip"
 run_hook "$TMPDIR_TEST/.claude/logs/audit-report-missing.json" "Write"
 expect_silent "3. missing file → skip"
 
+# 3b/3c. 維度清單讀不到(檔不在、沒有 expected_dims)→ 量具失效 exit 70,不退回寫死的 91 / 23(2026-12-23,D-30)
+mkdir -p "$TMPDIR_TEST/governance/memory" "$TMPDIR_TEST/generated/governance"
+AUDIT_MATRIX_FIXTURE="$TMPDIR_TEST/generated/governance/audit-coverage-matrix.json"
+printf '# Audit progress\nDim 1: pass\n' > "$TMPDIR_TEST/governance/memory/project_audit_progress.md"
+expect_matrix_integrity() {
+  run_hook "$TMPDIR_TEST/governance/memory/project_audit_progress.md" "Write"
+  if [ "$EXIT" = "70" ] && [ -z "$STDOUT_TEXT" ] && grep -qF 'GOVERNANCE_INTEGRITY:' <<<"$STDERR_TEXT" && grep -qF 'audit-coverage-matrix.json' <<<"$STDERR_TEXT"; then
+    echo "  PASS  $1"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $1(exit=$EXIT stdout=$STDOUT_TEXT stderr=$STDERR_TEXT)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $1"
+  fi
+}
+expect_matrix_integrity "3b. 維度清單不在 → exit 70"
+printf '{"coverage_by_dim":{}}\n' > "$AUDIT_MATRIX_FIXTURE"
+expect_matrix_integrity "3c. 維度清單沒有 expected_dims → exit 70"
+printf '{"expected_dims":91,"coverage_by_dim":{}}\n' > "$AUDIT_MATRIX_FIXTURE"
+
 # 4. project_audit_progress.md with NO-SAMPLE keyword but no audit-prompts.md → no prune trigger, silent stdout
-mkdir -p "$TMPDIR_TEST/governance/memory"
 cat > "$TMPDIR_TEST/governance/memory/project_audit_progress.md" <<'EOF'
 # Audit progress
 Dim 1: pass
@@ -168,7 +184,7 @@ expect_silent "4. valid file no prune trigger → silent stdout"
 #    (2026-05-31:原測 additionalContext soft;改測 set-membership C + exit-2 block)
 mkdir -p "$TMPDIR_TEST/.claude/skills/design-system-audit/references" "$TMPDIR_TEST/generated/governance"
 cat > "$TMPDIR_TEST/generated/governance/audit-coverage-matrix.json" <<'EOF'
-{"coverage_by_dim":{"99":{"tier":"PURE-JUDGMENT","mechanism":"test judgment dim"}}}
+{"expected_dims":91,"coverage_by_dim":{"99":{"tier":"PURE-JUDGMENT","mechanism":"test judgment dim"}}}
 EOF
 cat > "$TMPDIR_TEST/corpus/canonical/skills/design-system-audit/references/audit-prompts.md" <<'EOF'
 ## 1. foo

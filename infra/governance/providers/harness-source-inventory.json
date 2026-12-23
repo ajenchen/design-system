@@ -25,7 +25,7 @@
     "entries": [
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-        "sha256": "5fbb59284cedcc0ef53cdd1baa78a27751ad36b52ecfce7209c38ac2582b414d",
+        "sha256": "937738b00a2b82597b8f2c3ca5fd602cb8514f8ed25773a5818eb075be655c39",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/lib/_turn_boundary.sh",
@@ -47,7 +47,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/audit-report-validator.mjs",
-        "sha256": "8ae5a3c9d92ad15fc7e78c5ac363414160f38a5a194f116d8560fd7950b49765",
+        "sha256": "10cc572c2cdb2975e2d04194b6bc138539c4e4effedcef98a9273c641d8e9a45",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_audit_post_report_validator.sh"
         ]
@@ -86,7 +86,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs",
-        "sha256": "e81a5824085a1ed77ba63989585d2284e838507df036ff730c18c75d4dfb1cc4",
+        "sha256": "f8723606ff61ca533e956b07d26ca69ce36f71be15bd0f16882e6060e4c7a320",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh",
           "packages/design-system/ds-canonical/hooks/check_consumer_code_quality.sh",

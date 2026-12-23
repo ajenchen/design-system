@@ -380,6 +380,37 @@ run_hook "/Users/x/proj/apps/web/src/orders.tsx" "const columns = [
 expect_silent "H3B-DT13. 有理由的豁免 → 不擋"
 rm -rf -- "$H3B_DT_DIR"
 
+echo "=== 寫完的樣子(2026-12-23):一次全部取代時,第二處以後也要算 ==="
+RA_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+[ -n "${RA_DIR:-}" ] && [ -d "$RA_DIR" ] || { echo "❌ mktemp -d failed(RA_DIR)" >&2; exit 1; }
+RA_FILE="$RA_DIR/orders.tsx"
+RA_TEXT="// width: 240 是名稱欄的寬
+const columns = [{ accessorKey: 'name', width: 240 }]"
+printf '%s\n' "$RA_TEXT" > "$RA_FILE"
+ra_edit() { jq -cn --arg fp "$RA_FILE" --argjson all "$1" --arg n "$2" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"width: 240",new_string:$n,replace_all:$all}}'; }
+run_raw "$(ra_edit true 'size: 240')"
+expect_block "RA1. replace_all:第一處在註解、第二處才是欄定義 → 擋(只換第一處會漏)" "B.2 check_datatable_invariants"
+run_raw "$(ra_edit false 'size: 240')"
+expect_silent "RA2. 沒有 replace_all:只換到註解那一處 → 不擋"
+run_raw "$(ra_edit true 'minWidth: 240')"
+expect_silent "RA3. replace_all 但不是 size → 不擋"
+run_raw "$(jq -cn --arg fp "$RA_FILE" '{hook_event_name:"PreToolUse",tool_name:"MultiEdit",tool_input:{file_path:$fp,edits:[{old_string:"width: 240 是",new_string:"寬是"},{old_string:"width: 240",new_string:"size: 240"}]}}')"
+expect_block "RA4. MultiEdit 逐筆套上再判整份檔 → 擋" "B.2 check_datatable_invariants"
+# 正式入口交來的形狀(proposed-text-v1):只有 file_path 與寫完的整份檔,沒有 content / old_string
+proposed() { # <檔> <寫完的整份檔> [path 欄]
+  jq -cn --arg fp "$1" --arg c "$2" --arg p "${3:-$1}" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,path:$fp,governance_write_state:{schemaVersion:1,path:$p,kind:"text",content:$c}}}'
+}
+export GOVERNANCE_WRITE_STATE_TRUST=runner-v1
+run_raw "$(proposed "$RA_FILE" "${RA_TEXT//width: 240/size: 240}")"
+expect_block "RA5. 入口交來的整份檔有違規 → 擋" "B.2 check_datatable_invariants"
+run_raw "$(proposed "$RA_FILE" "$RA_TEXT")"
+expect_silent "RA6. 入口交來的整份檔乾淨 → 不擋"
+run_raw "$(jq -cn --arg fp "$RA_FILE" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp}}')"
+if [ "$EXIT" = 70 ] && [ -z "$STDOUT_TEXT" ] && grep -qF 'GOVERNANCE_INTEGRITY:' <<<"$STDERR_TEXT"; then echo "  PASS  RA7. 入口沒交來整份檔 → 量具失效,不放行"; PASS=$((PASS+1))
+else echo "  FAIL  RA7(exit=$EXIT)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - RA7"; fi
+unset GOVERNANCE_WRITE_STATE_TRUST
+rm -rf -- "$RA_DIR"
+
 echo ""
 echo "═══ Results: $PASS PASS, $FAIL FAIL ═══"
 [ "$FAIL" -gt 0 ] && { printf "Failed:%b\n" "$FAILED_TESTS"; exit 1; }

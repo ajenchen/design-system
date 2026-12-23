@@ -2,17 +2,9 @@
 
 **此檔是 D6「設計原則自檢」的唯一執行 SSOT**。所有 audit skill(design-system-audit / component-quality-gate / prototype / product-ui-audit)的 D6 phase 都 chain 本檔,不重複寫邏輯。
 
-對齊共同 bootstrap「# 稽核 canonical」的 audit taxonomy 與 Audit-vs-execute 分權(skill 層落地 = `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md`「Phase 2 — Triage + authority classification」)。
+對齊 `AGENTS.md`「# 稽核 canonical」的 audit taxonomy 與 Audit-vs-execute 分權(skill 層落地 = `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md`「Phase 2 — Triage + authority classification」)。
 
----
-
-## 為什麼有這個檔
-
-2026-04-21 user 發現 D6 過去只做 triage 不真 scan → 漏掉 Inline Action icon SSOT 矛盾(item-anatomy 說「統一 fg-muted」vs Tag spec 說「繼承 Tag 文字色」),跨 spec 矛盾自 2026 年初累積到被 user 透過 BTW 發現才修。
-
-**原因**:D6 散在各 skill 裡描述為「提議討論 triage」,無統一掃描方法 → 每次 audit 的 sub-agent 沒有強制 scan 動作 → 矛盾無人發現。
-
-**解**:本檔定義 D6 的 5 子維(D6a–D6e,見下表)+ auto-vs-STOP 判斷公式 + scan 方法。一處 SSOT,所有 skill chain。
+為什麼要有固定的掃描方法:以前 D6 散在各技能,只寫「提議討論」。Inline Action 圖示色在 item-anatomy 寫「統一 fg-muted」、在 Tag 規格寫「繼承 Tag 文字色」,每次稽核都沒有人比對,到 2026-04-21 才由 user 發現。
 
 ---
 
@@ -26,7 +18,7 @@
 | **D6b** | **一致性** | **cross-inventory**(必全掃)| 同概念跨 spec / 跨元件表達 / 術語是否一致? | 必先全掃建 inventory(見下 Phase 0)→ 比對 |
 | **D6c** | **無矛盾** | **cross-inventory**(必全掃)| spec↔spec / canonical rules↔spec / canonical 聲明衝突 | 必先全掃 canonical concept index(見下 Phase 0)→ 比對 |
 | **D6d** | **完整性** | **per-item + reference**(per spec 但要比 scope default canonical)| 原則有無覆蓋 applicable state / scope / edge case? | 單 spec 檢 + 對照 `references/spec-rules.md`「邊界案例覆蓋(Scope 預設 — 減少重複)」|
-| **D6e** | **Predicate 自測**(**new 2026-04-22**) | **predicate-internal**(對含 decision tree + example 表的 spec)| Membership drift / cap 違反 / example × world-class / empty category | 對齊 `rules/meta-patterns.md` M9;4 題 coherence check(見下 D6e scan) |
+| **D6e** | **Predicate 自測** | **predicate-internal**(對含 decision tree + example 表的 spec)| Membership drift / cap 違反 / example × world-class / empty category | 對齊 `rules/meta-patterns.md` M9;4 題 coherence check(見下 D6e scan) |
 
 ## Phase 0 — 全掃再判(cross-inventory 子維硬規則)
 
@@ -48,25 +40,10 @@
    (dismiss canonical / overlay padding canonical / icon size canonical 等)
 2. 對每個 concept,grep 所有 spec 宣告該 concept 的段落
    建 {concept: [{spec_path, line, prose, rule}]}
-3. 這是 baseline 的 concept matrix,**沒建完不能進 Phase 1 判決**
+3. 這是 baseline 的 concept matrix,**沒建完不能開始判**
 ```
 
-### Phase 0 自建 inventory(scan-only)
-
-D6b / D6c 跑前 inline grep 建 concept matrix(本檔上方 Phase 0 已展開步驟),scan-only,不判決。
-
-**為什麼 Phase 0 非走不可**:沒 inventory 就判 consistency = 盲人摸象。典型漏抓 case:
-- 只看 Tag spec 不看 item-anatomy.spec → 漏 Inline Action icon SSOT 矛盾(2026-04-21 實例)
-- 只看 Dialog spec 不看 Sheet / Popover → 漏 overlay padding 跨元件不一致
-- 只看一個 spec 判 token 用法 → 漏跨 spec 用錯層級
-
-## Phase 1 — 逐點判(per-item 子維 + cross-inventory 比對)
-
-基於 Phase 0 inventory,才進行:
-- D6a per-item:逐 spec 檢 rationale + 世界級對照
-- D6b 比對 inventory:找 token 用法不一致 / 同字 prop value 跨元件語義撞
-- D6c 比對 inventory:找 concept 兩聲明**不同規定** / canonical 有 drift
-- D6d per-item + 對照 scope default:單 spec 驗 coverage
+Phase 0 只建表、不判決。只讀一份規格就判,一定漏掉跨規格的矛盾:只看 Tag 不看 item-anatomy、只看 Dialog 不看 Sheet / Popover,都看不出兩邊寫得不一樣。
 
 ---
 
@@ -87,7 +64,7 @@ D6b / D6c 跑前 inline grep 建 concept matrix(本檔上方 Phase 0 已展開�
 
 ---
 
-| Finding 類型 | 動作 | 為何 STOP |
+| Finding 類型 | 動作 | 依據 |
 |--------------|------|----------|
 | spec 聲明的原則世界級對照有疑 | **CLASSIFY** | 照下方核心公式;看 benchmark 證據有沒有唯一答案 |
 | 跨 spec 矛盾 **兩邊都有 rationale** | **CLASSIFY** | 照下方核心公式;看 evidence 能不能收斂成一個 user-visible semantics |
@@ -134,26 +111,25 @@ D6b / D6c 跑前 inline grep 建 concept matrix(本檔上方 Phase 0 已展開�
    - 誤用 → AUTO 修
 
 2. Prop value literal 跨元件
-   - grep 所有 `variant:` / `size:` / `mode:` 在 .tsx
-   - 建立 {literal: [components]} 表
+   - 用 Phase 0a 的 literal 表
    - 同字跨元件 → 驗語義一致(命名三 test #3)
    - 語義不一致 → CLASSIFY(照核心公式;同上表「命名決策」列)
 
 3. 術語一致性
-   - 常見 drift:dismiss vs close vs dismiss vs onDismiss / onClose
+   - 常見 drift:dismiss 與 close 混用(prop 名 onDismiss / onClose 各在什麼時候用,看 `props-naming.md`)
    - fg-muted vs fg-secondary 用對層級
 ```
 
 ### D6c 無矛盾 scan(AI 讀 spec pairs)
 
 ```
-1. 建「canonical concept index」(從 `packages/design-system/ds-canonical/{rules,references}/` + patterns/*/spec.md)
-2. 對每個 canonical concept,grep 所有 spec 聲明該 concept 的段落
-3. 比對:
+1. 用 Phase 0b 的 concept 表逐個比對:
    - 同 concept 兩 spec 聲明**不同**規定 → P0 矛盾(修其一或擴 SSOT)
    - 同 concept 某 spec 靜默違反 canonical rule → P0 矛盾
    - 某 spec rationale 跟 tsx 實作不符 → P1 矛盾(spec 過時或 tsx 錯)
-4. 每個 P0 矛盾 flag 前驗是否為 documented deviation(rationale 存在 → deviation ✓)
+2. 每個 P0 矛盾 flag 前驗是否為 documented deviation:
+   - 一份寫明自己是另一份那條規則的例外,也寫了理由 → deviation ✓,不報
+   - 兩份各寫各的規定與理由,沒有一份說自己是例外 → 仍是矛盾,照上方分權表「跨 spec 矛盾 兩邊都有 rationale」那一列
 ```
 
 ### D6d 完整性 scan
@@ -210,20 +186,21 @@ category 分類,建 inventory 再逐個跑 4 題。不是隨機挑。
 Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 3 家的對應
 實作名 / API / spec 段落。
 
-**常見 FP 記憶**(2026-04-22 新增):
+**應抓出的例**:
 - decorative indicator 被誤列入 action predicate:DatePicker Calendar icon 放 Cat 1
-  Inline Action(實際 pointer-events-none 不可點)→ D6e 應抓出,flag 為「點了不做事
-  的 icon 不屬 action predicate」
-- cap 違反自 session 訂立的 cap:FileItem rich 用 Button sm(28),同 spec 說 ≤ 24 cap
-  → cap cross-check 應抓出
-- **Cap scope 必明示 context**(2026-04-22 D6e scan 自測發現)— 預估 cap 違反前先確認 example 屬該 cap 的 context
+  Inline Action(實際 `pointer-events-none` + `aria-hidden`,不可點)→ D6e 應抓出,flag 為「點了不做事
+  的 icon 不屬 action predicate」。status dot、CircularProgress 同理
+- cap 違反:FileItem rich 用 Button sm(28),`inline-action.spec.md`「Row dedicated action 永遠 ≤ 24px」
+  → cap cross-check 應抓出;列變高不該讓 action 跟著放大
+
+**常見 FP 記憶**(報之前先排除):
+- **Cap scope 必明示 context** — 預估 cap 違反前先確認 example 屬該 cap 的 context
   - 例:「Row dedicated action ≤ 24 cap」只適用 Row context,Chrome corner 不受此 cap 束縛
   - flag 前先 grep cap 句的 scope prefix(「Row」/「Chrome」/「Field」)再判斷
-- **Benchmark 粒度匹配 predicate 粒度**(2026-04-22 D6e scan 自測發現)— per-variant / per-category predicate 需 per-variant benchmark,不是整體兜底一句
-  - 例:Button 5 variant 選擇 predicate 需 per-variant world-class mapping(不只 L74 整體「Material / Polaris 共識」兜底)
+- **Benchmark 粒度匹配 predicate 粒度** — per-variant / per-category predicate 需 per-variant benchmark,不是整體兜底一句
+  - 例:Button 5 variant 選擇 predicate 需 per-variant world-class mapping(不是一句整體「Material / Polaris 共識」)
   - flag 時區分「predicate 粒度 vs benchmark 粒度」不匹配 = P1 補 pointer
-- **Overlay autoFocus canonical**(2026-04-22 新增)— Portal overlay 元件需檢開啟時的焦點落點:不得落在 chrome close X,落在哪照各元件 spec。詳見下方「Overlay autoFocus canonical」section。
-- **Binary strict rule 震盪 FP**(2026-04-22 新增,canonical M12):visual preference 類 rule 被寫成「必 X」或「禁 Y」時,**先驗 ≥3 世界級 DS 一致**再 flag;找得到 counter-example = variance 不是 canonical,這是 AI 最常陷的 FP。
+- **Binary strict rule 震盪 FP**(canonical M12):visual preference 類 rule 被寫成「必 X」或「禁 Y」時,**先驗 ≥3 世界級 DS 一致**再 flag;找得到 counter-example = variance 不是 canonical,這是 AI 最常陷的 FP。
   - 例:「hover bg 必 flush 容器內邊」— Material / Polaris / Linear list row 多 flush 但非 must,Material Bottom Sheet / Polaris card-in-modal 允許 inset → 不該寫成 strict rule
   - 例:「chrome close X 必 size=sm」— Dialog / Sheet sm,但 Popover 因輕量浮層用 xs 合法 → 必 per-component context 判
   - **判斷公式**:strict rule 寫完前自問「我能想出一個 legal 的反例嗎?」→ 能 → relax 成「canonical 偏好 + variance 允許」,不寫 strict
@@ -233,8 +210,6 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
     - Root invariant:「content 必在 bg 內有 padding」(content-vs-bg relationship,是 invariant)
     - 這兩 layer 的規則彼此 orthogonal:bg 邊可以 flush 也可以 inset,**content-inside-bg padding 跟 bg 邊位置無關**,但都必要
   - **AI 必自己跑此 check,不該靠 user 提醒**:rule 寫「必 / 禁」的瞬間就要觸發 M12 self-check。user 提醒第 3 次還沒 trigger = meta-loop 完全 bypass,違反「自我升級機制」
-- **Markdown 表格 row 計數 FP**(2026-04-22 audit session 發現)— sub-agent 跑 canonical meta-pattern 一致性 audit(Dim 15 count drift)時,若表格中間有**空行分隔**(`| **M11** | ... |` 後接空行再接 `| **M12** | ... |`),agent 可能只算到第一段 rows。實際上 markdown table 中的 blank line 是 **visual spacing**或**table 終止**(根據 parser)— 兩種都可能被誤判。Mitigation:agent 計數前 prefer `grep -c "^| \*\*M[0-9]" packages/design-system/ds-canonical/rules/meta-patterns.md` 機械式計數,不靠 visual scan。
-- **Dim 2 SSOT dead link 只檢 heading anchor 不檢 bare file path**(2026-04-22 audit session 漏掉)— element-anatomy.spec.md dead pointer `packages/design-system/src/ELEMENT-ANATOMY.md` 從未存在,但 agent 未 flag 因為 Dim 2 regex `\.spec\.md「」` 只抓 heading-anchor pointers。裸 file-path reference 落在檢測外。**已擴 Dim 2 prompt**(見 audit-prompts.md)增加 Part B(file path existence)+ Part C(spec self-placement drift)。本 FP 類別:**doc-structural drift**(doc 寫在 impl 前,impl 換方向後 doc 未更新),audit 應對 `README.md` home governance claim vs 實際 spec 位置交叉驗證
 
 ---
 
@@ -275,25 +250,19 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 ### 命名決策
 1. **{prop value collision}** → 建議改名 {X → Y}
 
-## Self-improvement capture(每次 audit 結束寫)
-- 新發現的 FP pattern:{描述},回填位置照下方「常見 false positive 記憶」開頭
-- 新確立的 meta-pattern:{描述},回填到 `packages/design-system/ds-canonical/rules/meta-patterns.md`
-- 修完的矛盾:{list},回填到 `governance/planning/` audit doc(DS repo 專用;使用端回填到產品 repo 自己的稽核紀錄;`design-system-audit/SKILL.md`「Phase 4 — Final report + memory + Self-improvement(強制)」;原 memory `project_audit_progress` 已刪)
+## Self-improvement capture
+- 三行照 `design-system-audit/SKILL.md`「Phase 4 — Final report + memory + Self-improvement(強制)」(使用端回填到產品 repo 自己的稽核紀錄與規則檔)
 ```
 
 ---
 
 ## 常見 false positive 記憶(活文件,每次 audit 回填)
 
-**sub-agent 跑 D6 前必讀此節與 `audit-prompts.md`「常見 false positive(記憶)」,避免重複過去 FP**。一般維度的誤判(深色模式、空狀態、反向指標、ARIA、對標維度、Inspector)只記在那一份;這裡只收 D6 專屬的(現有的在上方 D6e 的「常見 FP 記憶」)。
+**sub-agent 跑 D6 前必讀此節與 `audit-prompts.md`「常見 false positive(記憶)」,避免重複過去 FP**。一般維度的誤判(深色模式、空狀態、ARIA、對標維度、Inspector)只記在那一份;這裡只收 D6 專屬的(現有的在上方 D6e 的「常見 FP 記憶」)。
 
 ### Meta-lesson(AI 自我提醒)
 
-- **寫新 protocol / skill / rule 時,必反向自檢:**
-  - `packages/design-system/ds-canonical/` 既有 Meta-Principle(全部 active M-rules)/ Scope 預設 / 分權 canonical 有哪條適用?
-  - 若新 protocol 是 consistency-class audit → **必走 Phase 0 全掃再判**(canonical design-system-audit「一致性類稽核必先全掃再判」)
-  - 若新 protocol 是 audit skill → **必加 Self-improvement capture** step(格式見 `design-system-audit/SKILL.md`「Phase 4 — Final report + memory + Self-improvement(強制)」)
-  - **歷史**:2026-04-21 第一版 principle-audit-protocol.md 寫完未套「Phase 0 全掃」到 D6b/D6c,被 user 抓到「這也是跟一致性有關」才補。Meta-pattern:**新規則寫完,先跟既有原則 cross-check 再送出**。
+- 寫新 protocol / skill / rule → 照 `rules/meta-patterns.md` M7 反向自檢再送出。2026-04-21 本檔第一版沒把「Phase 0 全掃」套到 D6b/D6c,被 user 抓到「這也是跟一致性有關」才補。
 
 ### 回填格式
 
@@ -304,11 +273,9 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 
 ## Overlay autoFocus canonical(2026-04-22)
 
-**所有 Portal overlay** 開啟時 **必 avoid** focus 到 chrome close X(否則 tooltip leak bug — user-hostile,opening overlay 就彈 tooltip)。
+**所有 Portal overlay** 開啟時 **必 avoid** focus 到 chrome close X:它多半帶 aria-label tooltip,一開就彈「關閉」搶焦點(tooltip leak bug)。
 
 落在哪由各元件 spec 決定,不是同一個答案:Coachmark 放內容容器(刻意不 focus CTA)、DropdownMenu 滑鼠開啟時落在選單本身、FileViewer 落在外殼;沒寫的才照 Radix 預設。不要把這些已定的落點當成錯。
-
-**違反 → tooltip leak bug**(user-hostile):chrome close X 多半帶 aria-label tooltip,開 overlay 就顯示 tooltip 搶焦點,語意錯位(user 是來跟 overlay body 互動,不是關掉它)。
 
 **D6e scan memory**:跑 D6e predicate coherence check 時,對所有 overlay 元件 spec 額外檢:
 - 有無聲明 autoFocus 行為?
@@ -320,8 +287,6 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 - Material Dialog 有 `disableAutoFocus` 但預設走 first tab stop inside content
 - Polaris Modal focus 到 title + tab 到 primary action,不預設 close X
 - iOS sheet 開啟不 focus 到 dismiss handle
-
-**實例**(2026-04-22 Coachmark):Coachmark 原預設 autoFocus 到 chrome close X → 開 coachmark 立即彈「關閉」tooltip,打擾 user。修法:避開 chrome X;現行落點見 `coachmark.spec.md`。
 
 ## Portal theme/density subtree escape canonical（M3,2026-05-31 audit-time）
 
@@ -343,31 +308,8 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 
 | Skill | Phase | Scope |
 |-------|-------|-------|
-| `/design-system-audit` --deep | Phase 3.5 | D6 全 5 子維,全 DS scope(真 scan 而非 triage) |
+| `/design-system-audit` --deep | Phase 3.5d | D6 全 5 子維,全 DS scope(真 scan 而非 triage) |
 | `/design-system-audit` 高效模式(scope=changed) | — | 不跑 D6(Phase 3.5 只跑 3.5a) |
 | `/component-quality-gate` | Phase 4.5(6 維內) | D6 scoped to 該元件 + 跨 spec pointer 涵及的 kin |
 | `/prototype` | Phase 3.5 | D6 scoped to exploration code 是否牴觸 DS 原則 |
 | `/product-ui-audit` | Dim 7 | D6 scoped to consumer code(檢查是否誤用 DS canonical) |
-
-### 使用公式(每個 skill 的 Phase 對應段落)
-
-skill 只需寫:
-```
-Phase X — D6 設計原則自檢:chain `principle-audit-protocol.md`
-scope: {all / component:X / consumer_code_path}
-```
-
-skill 不再重複 scan 方法 / 判斷表。
-
----
-
-## 本 protocol 自己也是活文件
-
-每次 audit 結束,main agent 自動回填 4 類學習(對齊 `design-system-audit/SKILL.md`「Phase 4 — Final report + memory + Self-improvement(強制)」):
-
-1. 新 FP → D6 專屬的加到上方「常見 false positive 記憶」,一般維度的加到 `audit-prompts.md`「常見 false positive(記憶)」
-2. 新 meta-pattern → 提議加到 `packages/design-system/ds-canonical/rules/meta-patterns.md`
-3. 新 canonical SSOT 擴張 → 提議加到對應 pattern spec
-4. User 糾正 → `governance/memory/feedback_*.md`(DS repo 專用;使用端寫進產品 repo 自己的規則檔)
-
-無新 learning 必寫 "無新 pattern"(不省略,確保 step 被執行)。

@@ -336,7 +336,7 @@ fi
 # Mechanism 11(2026-12-20 退場)只在前一則 user 說「全部做完」時提醒「省工 / 下個 session」,額度觸發的砍範圍沒有任何檢查。
 # 判法:最後一則回覆裡,同一段(空行隔開)同時有額度字樣與砍範圍字樣 → 擋一次(本回合已擋過就只留提醒,不死鎖)。
 # 已經寫成正確說法的段(「額度只決定何時交接」「不因額度」…)不算。判的是回覆文字(failure-class-registry.json stopChecks M11q
-# judges reply-text);額度怎麼用的正本:governance/memory/feedback_orchestration_verify_before_scale.md「交接常備與額度」。
+# judges reply-text);額度怎麼用的正本:packages/design-system/ds-canonical/skills/bug-fix-rhythm/references/multi-agent-orchestration.md「5. 交接不截斷、對帳歸零」。
 # 抓不到(照實寫):額度與砍範圍分在兩段、只寫「token 不夠」不寫「額度」、砍範圍用字不在下面的表裡。
 QUOTA_WORD_RE='額度|quota|Quota'
 # 中文字後面不接 ? / {m,n}(正式環境 LC_ALL=C 下只作用在最後一個位元組),可省的字一律展開成兩個選項。
@@ -371,39 +371,24 @@ SUBSTANTIVE_REPLY_BYTES=200
 ANSWERED_TEXT_JQ='def sentence_count: [splits("[。！？!?\n]+") | select(test("\\S"))] | length;
   def answered_text($min): (utf8bytelength > $min) or (sentence_count >= 2);'
 
-# ── Mechanism 9: 問句必正面回答(2026-08-09)—— 2026-12-20 BL-760 hook3b 退場,改由寫的當下自查 ──
-# 原本:user 訊息最後一行以「好不好 / 可以嗎 / 對吧 / 嗎 / 吧」結尾,回覆開頭 400 位元組沒有表態詞表裡的字 → 提醒「問句未正面回答」
-#(BL-331 另加「先查再答」例外)。只提醒、從沒擋過。升成擋之前用本機 27 份主對話紀錄重播((a) 判式逐字;不含 (b) 例外,是上限):
-# 237 則徵詢句,159 則會提醒(67%)。抽讀的命中幾乎都已經正面回答,只是開頭的字不在表態詞表裡 ——「還沒完全確認」「您的電腦不慢」
-#「部分是」「你說得對，這不需要你挑」「有,tt 現在就能先做三件事」。中文的表態沒有封閉字表,改不準 → 照 hooks/README.md 第 5 條
-# 拿掉偵測、寫成審查指引:packages/design-system/ds-canonical/skills/propose-options/SKILL.md「問句必正面回答,禁虛構矛盾」與
-#「一題只答一次」(機械面那一段同步改寫)。上方共用的 WAIT_TOOL_RE / NOTIFY_TOOL_RE / SUBSTANTIVE_REPLY_BYTES / ANSWERED_TEXT_JQ
-# 仍由 Mechanism 6 與 Mechanism 15 使用。
+# ── Mechanism 9(問句有沒有正面回答)2026-12-20 退場,改由寫的當下自查(BL-760)──
+# 它比對回覆開頭有沒有表態詞:重播 27 份主對話紀錄,237 則徵詢句有 159 則會提醒,抽讀幾乎都已經正面回答 —— 中文的表態沒有封閉字表,改不準。
+# 規則在 packages/design-system/ds-canonical/skills/propose-options/SKILL.md「問句必正面回答,禁虛構矛盾」與「一題只答一次」。
 
 # ── Mechanism 10: 自鎖後把動作推給 user(M36(b),2026-09-19)────────────────
 # SSOT = meta-patterns M36(b)/(b') + governance/memory/reference_auto_mode_sandbox_boundaries.md(第三節分類器、第六節對照表)。
 #
-# 為什麼要機械化:這條規則 2026-08-08 就立了、2026-08-11 連環五鎖逐層拆完、2026-08-28 還特別
-# 寫下「**禁**指路 `!`(與 Bash 同沙箱必再擋)或推 user 終端機」(2026-11-16 更正:官方 sandboxing 文件說
-# v2.1.260 起一般 session 的 `!` 在沙箱外,背景 session 才仍在沙箱內;見 M36(b')(4))—— 然後 2026-09-19 又犯:
-# `git branch -D` 被 classifier 擋下,沒走等價的 `git update-ref -d`(plumbing,只寫 .git 可寫區),
-# 直接寫「你要清的話在終端機打 `! git branch -D ...` 就行」,而且是 user 反問才發現。
-# M36(a) 當時有 Mechanism 8 提醒(2026-12-20 退場、改寫的當下自查;擋的是 Mechanism 8b),M36(b) 一直是**零機械強制** —— 所以它才會重犯。
+# 為什麼要機械化:規則寫過三次仍再犯 —— `git branch -D` 被 classifier 擋下,沒走等價的 `git update-ref -d`(plumbing,只寫 .git 可寫區),
+# 就寫「你要清的話在終端機打 `! git branch -D ...` 就行」。一般 session 的 `!` 在沙箱外,背景 session 仍在沙箱內(M36(b')(4))。M36(a) 由 Mechanism 8b 擋。
 #
 # 判準:本 turn 有工具被擋(denied / EPERM / not permitted),且 reply 把一個**具體指令**交給
 # user 去跑 → CRITICAL。真正的 human-only 邊界(AGENTS.md#canonical-decision-authority「Human-only boundaries」)
 # 明文豁免,那些本來就該交給 user。
 #
-# 2026-11-18 補(工作包 E2;user 11-18 00:06「要打啥 確定沒有作繭自縛？確定這件事就是一定得為難我？」那次漏網)。
-# 第一版(001c964d)只換了比對字串,註解寫「這兩種說法舊清單一個都比不到」,讓人以為換了字串就修好 —— 照 session 96d711a5
-# 的原始紀錄結構重放,第一版一樣不會擋(反駁 #1)。那幾次交辦的真實形狀是:
-#   (a) 15:54:00Z 與 16:05:29Z 兩個 turn:被擋紀錄在本 turn,交辦字只寫在 thinking 區塊與 PushNotification 的 message
-#       (16:05 那則:「刪測試殘留又被擋:請在對話框貼上我給的那行 ! cd … && rm -rf … && git checkout … 指令」);
-#       本 turn 唯一的可見文字是英文(「Once you've run that command, I'll check `git status`, …」)。舊版只看可見文字、只認中文。
-#   (b) 15:55:07Z「在對話框貼上下面這一整行…」:是 user 問「要打什麼？」之後的新一輪,本輪沒有任何工具被擋 ——
-#       被擋的是上一輪 15:53:48Z 那條 rm -rf(deny 規則)。舊版只看本 turn 的被擋紀錄。
-#   (c) 15:55:13Z「請把上面那行指令貼到對話框…」:前面夾了一則 Stop hook 回饋(isMeta = true 的 user 紀錄),
-#       舊版把回饋當成新的 user 回合,「本 turn」只剩回饋之後那幾行。
+# 2026-11-18 補(工作包 E2;user 11-18 00:06「要打啥 確定沒有作繭自縛？確定這件事就是一定得為難我？」那次漏網)。交辦的三種真實形狀,判式都要接住:
+#   (a) 被擋紀錄在本 turn,交辦字只寫在 PushNotification 的 message,可見文字只有英文(「Once you've run that command, I'll check `git status`, …」);
+#   (b) user 問「要打什麼？」之後的新一輪才交辦,本輪沒有任何工具被擋,被擋的在上一輪;
+#   (c) 交辦前面夾了一則 Stop hook 回饋(isMeta = true 的 user 紀錄),它不是新的 user 回合。
 # 現行判式:
 #   ① 交辦文字 = 可見回覆 + 本 turn PushNotification 的 message + AskUserQuestion 的題目與選項(三者都會送到 user 面前)。
 #      thinking 不掃:那是推理,掃它會把「要不要叫 user 跑?不要」這種自我檢查也算成交辦。
@@ -532,11 +517,10 @@ $(LC_ALL=C awk -v mode=code "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE")"
   fi
 
   # ── 2026-11-28 擴充:直接把 git / npm / node / sh 指令交給 user 跑 = 擋,不論本輪有沒有被擋、也不因寫了 scope id 放行 ──
-  # 錨例(session 17e82e93,2026-11-28 09:22 台灣時間):主資料夾要切到 PR 分支,`.claude/settings.json` 與 `.claude/skills/**`
-  # 被平台沙箱鎖住;協調者**沒先試**就寫「在你自己的終端機貼這三行」+ 三行 `cd` / `git fetch` / `git switch` 的程式碼區塊,
-  # 還標成 account-holder-platform-action。上面那條要「本輪有工具被擋」才擋,沒試就交 = 沒被擋 = 漏網;HUMAN_ONLY_RE 又只看
-  # 有沒有字樣(標籤 ≠ 性質,M37)。正解是不碰被鎖路徑的 git 底層做法(governance/memory/reference_auto_mode_sandbox_boundaries.md
-  # 第一節「主資料夾要切到候選分支」那一列)。user 09:25 原話:「那就分兩次發，但為何又要我下指令？按照工作流程規範不是不應該作繭自縛嗎？
+  # 錨例(2026-11-28 09:22 台灣時間):主資料夾要切到 PR 分支、有路徑被平台沙箱鎖住,協調者**沒先試**就寫「在你自己的終端機貼這三行」+ 三行 git 指令,
+  # 還標成 account-holder-platform-action。上面那條要「本輪有工具被擋」才擋,沒試就交 = 漏網;HUMAN_ONLY_RE 只看有沒有字樣(標籤 ≠ 性質,M37)。
+  # 正解是不碰被鎖路徑的 git 底層做法(governance/memory/reference_auto_mode_sandbox_boundaries.md
+  # 第一節「主資料夾非換 commit 不可」那一列)。user 09:25 原話:「那就分兩次發，但為何又要我下指令？按照工作流程規範不是不應該作繭自縛嗎？
   # root cause?我的工作不是用來幫你在終端機下指令的欸，你應該記得哪些工作才是我真的要做的吧？」
   # 判準(同一份交辦文字 HANDOFF_SOURCE:可見回覆 + 推播 + 提問選項):
   #   ① 先拿掉不是交辦的部分:「…」『…』“…”整段(引述)、以 > 開頭的引用行、```diff / ```patch 區塊(給 user 看的改動);
@@ -701,10 +685,8 @@ $(LC_ALL=C awk -v mode=code "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE")"
   fi
 
   # ── 2026-12-14 擴充(BL-515):傳訊被拒,沒先換已驗證的管道就請 user 轉傳 ──
-  # 錨例(DS 0.1.0-beta.163 協調者 session ad410fb7 的紀錄):第 32650 行 mcp__claude-code-remote__send_message → 第 32652 行回
-  # non-retryable (elevated_session_untrusted_device)(錯誤原文還寫「Tell the user … they can send it themselves」);同一輪第 32700 行回覆
-  # 「你在信任的裝置上打開 TT 那個 session 貼過去就行」,之後第 32803(推播「請貼新版」)、33193、33195、33282、33299、33899、33970、33997 行
-  # 又請 user 貼給 TT,跨 9 輪,還說「重開也不會好」(錯);已驗證可通的 ListAgents → SendMessage(to 用列出的名字)只記在 tmp 交接筆記。
+  # 錨例:mcp__claude-code-remote__send_message 回 non-retryable (elevated_session_untrusted_device) 之後,跨 9 輪請 user 把訊息貼給另一個 session;
+  # 已驗證可通的 ListAgents → SendMessage(to 用列出的名字)只記在 tmp 交接筆記,一次都沒試。
   # user:「你他媽root cause是什麼？如何避免下次又耍笨再犯？」正本:consumer-feedback-triage/SKILL.md Step 7「傳輸」+
   # governance/memory/reference_auto_mode_sandbox_boundaries.md 第六節那一列;這是 M36(b') 第 3 問「有沒有已驗證可通的等價傳輸」在傳訊上的機械面。
   # 兩個條件同時成立才擋:
@@ -1765,7 +1747,7 @@ if [ "${CRITICAL_QUOTA_SCOPE:-0}" = "1" ]; then
     fi
   fi
   if [ "$QUOTA_PRIOR" -lt 1 ]; then
-    governance_stop_block M11q "🚨 QUOTA-SCOPE BLOCKER(BL-664;AGENTS.md「分診與預算」+ governance/memory/feedback_orchestration_verify_before_scale.md「交接常備與額度」):回覆同一段同時寫了額度與砍範圍(${QUOTA_SCOPE_HITS% })。額度只決定何時交接,不決定做不做;已定的範圍先查原話。①②③ 照分診照做,額度用到約剩 1–3% 再完整交接(交出已完成的與剩餘清單);不拿額度當理由翻 user 已定的事。把那一段改成照做的說法。"
+    governance_stop_block M11q "🚨 QUOTA-SCOPE BLOCKER(BL-664;AGENTS.md「分診與預算」+ packages/design-system/ds-canonical/skills/bug-fix-rhythm/references/multi-agent-orchestration.md「5. 交接不截斷、對帳歸零」):回覆同一段同時寫了額度與砍範圍(${QUOTA_SCOPE_HITS% })。額度只決定何時交接,不決定做不做;已定的範圍先查原話。①②③ 照分診照做,額度用到約剩 1–3% 再完整交接(交出已完成的與剩餘清單);不拿額度當理由翻 user 已定的事。把那一段改成照做的說法。"
   fi
 fi
 

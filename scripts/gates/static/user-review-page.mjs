@@ -36,7 +36,7 @@
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「基準圖候選也由同一支 `scripts/gates/static/user-review-page.mjs` 算(上一個發布 tag 以來有變的每一張),不給看的理由同樣寫帳本 `reviewPage`。」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「同一個原因的多項要併成一張看時加 `--cards=<json>`(一張卡一件事;沒放上卡片又改到元件程式的項目,要逐項寫不放的理由與依據:user 原話,或上一版就有的規則;沒寫、或依據是推的就紅)」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「禁止只丟代號」
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「非寫不可的識別碼(檔名、編號、指令)緊跟中文解釋(memory 同檔 Sub-rule 1)。」
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「非寫不可的識別碼(檔名、編號、指令)緊跟中文解釋。」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「檢視頁與決策頁的「要你決定」每一題標目標版本(這一版的改動由它代表 = 這一版;其餘照待辦那一項排程欄的「排 版號」;都沒有 = 沒標目標版本),頁上可以有別版的題目。」
  * 決策題只從待辦正本出(governance/backlog/README.md「決策頁只從正本出題」;那份不是 canonical 檔,不寫成 @implements)。
  * 頁上可以有別版的題目:BL-540 依 source[2] 撤回「別版的待決題不放」(判定在 decisionsByVersion / run(),selftest「BL-540」兩面)。

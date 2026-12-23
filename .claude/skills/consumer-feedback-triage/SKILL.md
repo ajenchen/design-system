@@ -1,6 +1,6 @@
 ---
 name: consumer-feedback-triage
-description: 收到下游 / 消費者(產品 repo、範本、其他 session)對設計系統的回報時的收件分流 —— 逐字存原文、逐條查證每一句事實、分類(不成立 / 資訊不足 / 已修 / bug / 功能缺口 / UI·UX 真取捨)、每條寫根因、去重與同族合併;能從既有規格或 user 已決推得出的自己定、bug 照工作流程直接修,只有產品 / UI / UX 真取捨進批次決策頁。Invoke via /consumer-feedback-triage,或 UserPromptSubmit 注入「下游 / 消費者回報 → 收件分流」時,或 user 說「workspace 回報」「下游的問題」「消費者回饋」「上游清單請查證」。
+description: 收到下游 / 消費者(產品 repo、範本、其他 session)對設計系統的回報時用:逐條查證、分類、寫根因、去重;bug 直接修,只有產品 / UI / UX 真取捨進批次決策頁交 user。UserPromptSubmit 注入「下游 / 消費者回報 → 收件分流」時,或 user 說「workspace 回報」「下游的問題」「消費者回饋」「上游清單請查證」時用。不適用:user 自己對本 repo 的糾正、子代理交回的結果、單純問進度。
 ---
 
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md; provider: claude; do not edit this adapter view. -->
@@ -11,13 +11,12 @@ description: 收到下游 / 消費者(產品 repo、範本、其他 session)對�
 
 **目的**:下游回報不照單全收。每一條先查證是不是真的問題;是 bug 就自己修;只有會改變產品 / UI / UX 規格的真取捨才交 user,而且交出去的題目不重複、不能由既有原則推出、都附根因。
 
-**來源**:user 2026-11-27 兩段原話(逐字)與為什麼有這支 skill → `governance/memory/feedback_propose_discipline.md` Sub-rule 11。本檔是流程本體;各步引用的既有規則只放指向,不重述。
+**來源**:user 2026-11-27 兩段原話 → `governance/memory/feedback_propose_discipline.md` Sub-rule 11。各步引用的既有規則只放指向;給 user 看的字與決策頁怎麼寫,正本是 `propose-options`「回覆與決策頁紀律」。
 
 ## When to run
 
 - **自動**:輸入含另一個 session 傳來的訊息框、內容像回報 → UserPromptSubmit 注入一段指向本 skill 的提示(只注入、不擋)。判準與已知認不到的情況 → `packages/design-system/ds-canonical/hooks/check_propose_without_benchmark.sh` 檔頭「第四件事」。
 - user 貼上或轉述下游回報,或說「workspace 回報」「下游的問題」「消費者回饋」「上游總清單請查證」。
-- 手動:`/consumer-feedback-triage`。
 
 ## When NOT to run
 
@@ -28,9 +27,8 @@ description: 收到下游 / 消費者(產品 repo、範本、其他 session)對�
 
 ## Preconditions
 
-- 讀共同 bootstrap(repo 根的共用指令檔)「自主執行 canonical」「遇不確定時的協議」與 `canonical-decision-authority` 區塊 —— 誰決定只照那裡,本檔不另列。
-- 讀 `packages/design-system/ds-canonical/rules/work-process.md`(實作、規格核對、合回都照它)。
-- 手邊要有:變更帳本 `packages/design-system/ds-changes.json`、owner 對照 `packages/design-system/ds-canonical/references/ssot-index.md`、這一批的交接資料夾(放原文與分流紀錄;交接資料夾只放那一批的狀態,照 work-process.md「適用」)。
+- 誰決定只照共同 bootstrap(repo 根的共用指令檔)`canonical-decision-authority` 區塊與「遇不確定時的協議」;實作、規格核對、合回照 `packages/design-system/ds-canonical/rules/work-process.md`。
+- 手邊要有:變更帳本 `packages/design-system/ds-changes.json`、owner 對照 `packages/design-system/ds-canonical/references/ssot-consultation.md`「視覺決策 → 必查清單(完整)」、這一批的交接資料夾(放原文與分流紀錄)。
 
 ## Workflow
 
@@ -45,10 +43,10 @@ description: 收到下游 / 消費者(產品 repo、範本、其他 session)對�
 
 - 把每條拆成一句一句的主張(現況、引用的規格行、「跟 X 衝突」、「沒有 Y」),逐句判 **屬實 / 部分 / 不實 / 無法驗證**,每句附 檔:行。
 - 讀規格與程式原文,不讀摘要;能重現就實跑(story、瀏覽器量測)。量不到 ≠ 沒發生(M37 第八個形狀)。
-- 回報引的規格行,放回它所在的段落比對適用對象(`governance/memory/feedback_propose_discipline.md` Sub-rule 8 效率版第 (4) 點);引文與原檔不符要明寫哪裡不符。
+- 回報引的規格行,放回它所在的段落比對適用對象(`propose-options`「引原話或規格行當依據前,先比原題與所在段落」做法第 4 點);引文與原檔不符要明寫哪裡不符。
 - 「跟某條規格衝突」先問是不是跨類別外推(M8 子規則):規格的例子只講 A 類,套到 B 類不是矛盾,是新主張。
 - **對照版本**:回報針對的版本之後,帳本有沒有相關條目(以元件 / target / 規格段搜);有,而且讀現行程式確認 → 已修,附帳本 id。
-- **對照既有紀錄**:之前的分流紀錄與 user 已決事項(含「先忽略 / 維持 / 照你建議」);決議過的不翻冷飯,程式跟規格對不上照修(Sub-rule 9)。
+- **對照既有紀錄**:之前的分流紀錄與 user 已決事項(含「先忽略 / 維持 / 照你建議」);決議過的不翻冷飯,程式跟規格對不上照修(`propose-options`「token 只花在 user 要的任務上(原 Sub-rule 9)」)。
 - 主張查證後不成立 → 判**不成立**,附依據與更正,不進後續步驟。缺重現步驟、版本或情境而查不下去 → 判**資訊不足**,一次問清具體缺什麼。
 
 ### Step 2 — 分類(查證屬實的才分)
@@ -57,16 +55,14 @@ description: 收到下游 / 消費者(產品 repo、範本、其他 session)對�
 - (a) **兩個以上產品會要**,或世界級 DS 普遍有(逐家附一手出處,M22 / M26)?
 - (b) **既有公開寫法 / 插槽 / 回呼 / 受控參數組得出來**嗎(先 grep,M23)?
 
-判法:(b) 組得出來 → 回覆組法,不改 DS(`decision: reply-compose`);組不出來、但只有單一產品要 → 優先開**通用接口**(插槽 / 回呼 / 受控參數 / 狀態回報),讓產品自組,不把該產品的特定功能做進元件(`open-extension-point`),其餘記待辦、等第二個需求(`backlog`);(a) 成立而且 (b) 組不出來 → 才做進元件(`build-in`),新外觀 / 新互動 / 新語意仍照 `canonical-decision-authority` 交 user。結果寫進 Step 8 的 `generality`。
-- **依據**(user 原話,逐字):2026-11-29「我是覺得你應該要好好判斷，到底下游送過來的要求是否真的都要全部照單全收，還是應該判斷看到底要不要做或是開放接口與客製化的空間讓消費者有能力自己組出符合需求的東西就好？我說的合理嗎？我們的工作流程規範是否有提到相關內容？我們要做的是通用元件」(問句;追問「…所以以後未來任何session都會經過此流程判斷，對嗎」);同方向的兩處:`packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md`「這些是預設;客製化」段(:72-73,user 2026-11-28 原話是問句,逐字在該段)、同檔 :214 H26「Ds不要包這個，這個真的要包也是消費者包」(交接資料夾 `notes/decisions/morning-151-answers.md` H26)。
+判法(先看 (b),再看 (a)):(b) 組得出來 → 回覆組法,不改 DS(`decision: reply-compose`);(b) 組不出來而且 (a) 成立 → 才做進元件(`build-in`),新外觀 / 新互動 / 新語意仍照 `canonical-decision-authority` 交 user((a) 兩項中一項就算成立:眼前只有單一產品要、但世界級 DS 普遍有,也走這一條);(b) 組不出來、(a) 也不成立(只有單一產品要,世界級也不普遍)→ 優先開**通用接口**(插槽 / 回呼 / 受控參數 / 狀態回報),讓產品自組,不把該產品的特定功能做進元件(`open-extension-point`),其餘記待辦、等第二個需求(`backlog`)。結果寫進 Step 8 的 `generality`。
+- **依據**(user 原話,逐字):2026-11-29「我是覺得你應該要好好判斷，到底下游送過來的要求是否真的都要全部照單全收，還是應該判斷看到底要不要做或是開放接口與客製化的空間讓消費者有能力自己組出符合需求的東西就好？我說的合理嗎？我們的工作流程規範是否有提到相關內容？我們要做的是通用元件」(問句;追問「…所以以後未來任何session都會經過此流程判斷，對嗎」);同方向的兩處:`packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md`「這些是預設;客製化」段(:72-73,user 2026-11-28 原話是問句,逐字在該段)、同檔「標題塊(標題 + 它標示的有框內容)」的出處「Ds不要包這個，這個真的要包也是消費者包」。
 - **實例**(2026-11-29 workspace 多檢視):分頁的管理入口 / 右鍵選單 → 產品用 inlineAction + `...props` 自組(`reply-compose`);拖曳排序 → 單一產品要、記待辦(`backlog`);尾端「+」→ 通用尾端插槽 + 溢出狀態回報(`open-extension-point`);⌄ 面板 → 內容可換的接口(`open-extension-point`);可排序清單面板 → 新的通用元件,排之後一版(`build-in`,外觀與互動照分權交 user)。
-
-誰決定照共同 bootstrap 的 `canonical-decision-authority` 區塊;下表只是把那裡的分權套到回報上:
 
 | 類別 | 判準 | 去處 |
 |---|---|---|
 | 已修 | 回報版本之後的帳本有對應條目,且現行程式確認 | 回覆附帳本 id,不改程式 |
-| bug | 程式違反既有規格;或兩份規格互相矛盾而 owner 明確(`ssot-index.md`、M29 三欄表) | Step 6 直接修 |
+| bug | 程式違反既有規格;或兩份規格互相矛盾而 owner 明確(`ssot-consultation.md`、M29 三欄表) | Step 6 直接修 |
 | 功能缺口 | 規格沒有、程式也沒有。先 grep 既有機制(M23):既有公開寫法做得到 → 回覆寫法,不改 DS | 新 API 的行為與外觀都能從既有規格推出 → 工程,照分診排;會帶出新外觀 / 新互動 / 新語意 → 改判下一類 |
 | UI/UX 真取捨 | 證據收斂後仍有真實選擇,而且會改產品 / UI / UX 規格 | Step 5 決策頁 |
 
@@ -79,18 +75,17 @@ M12 三問:根本不變式是什麼 / 症狀在哪一層 / 修在哪一層。只
 - 同根因的多條合成一項(例:同一支分類器不認得規格自己登記的寫法,造成三條不同元件的間距回報 → 一項)。
 - 能從同一條原則推出的不拆題。
 - 跟之前的回報或已在追蹤的項目重複 → `duplicateOf` 指向原項,不另開。
-- 同族全修(M10 子規則):修一條時列出同族全部呼叫點逐一判定。
+- 同族全修(M10 子規則):修一條時列出同族全部呼叫點逐一判定;一批修完用 `scan-similar-bugs`。
 
 ### Step 5 — 推得出的自己定;真取捨才進決策頁
 
-- 先過 Sub-rule 6 四道篩與「遇不確定時的協議」三步:user 說過的原則推得出、世界級一致、現行規格已寫明、已發版的舊事 → 不問,照答案做(寫進分流紀錄的 `recommend`)。
-- 子代理或回報者給的題目框架,先比 DS 既有立場(Sub-rule 8 效率版第 (5) 點);立場外的不問。
-- 真取捨:≥ 3 家一手來源(M26;讀不到原文的標 search-only)、`propose-options` 自檢、中文人話(Sub-rule 1);每題寫「畫面上看得到什麼 → 要你選什麼」,選項附後果與「我推」+ 理由。
-- 決策頁開新的成品,只放要 user 決定與要 user 看的(Sub-rule 7 / 10);整批收齊一次給,不逐條問。
+- 先過 `propose-options`「題目交給 user 之前必過四道篩」;任一題答得出 → 不問,照答案做(寫進分流紀錄的 `recommend`)。回報者給的題目框架,先搜 DS 既有裁示,立場外的不問。
+- 真取捨:≥ 3 家一手來源(M26;讀不到原文的標 search-only)、`propose-options` 自檢;每題寫「畫面上看得到什麼 → 要你選什麼」,選項附後果與「我推」+ 理由。
+- 決策頁照 `propose-options`「給 user 的決策頁」做。
 
 ### Step 6 — bug 與推得出的:直接做,不等 user
 
-- 照 `rules/work-process.md` 實作 + 規格核對 → 合回;排程照共同 bootstrap「分診與預算」,不排進這一版的寫進追蹤並標價值閘判定。
+- 照 `rules/work-process.md` 實作 + 規格核對 → 合回,一批多個 bug 的節奏照 `bug-fix-rhythm`;排程照共同 bootstrap「分診與預算」,不排進這一版的寫進追蹤並標價值閘判定。
 - 把待辦正本裡的下游項目排進某一版之前,沒過 Step 2 通用性一關的(該關 2026-11-29 才加,之前分流的都沒過)先補跑、結果寫進該項 evidence —— 2026-11-29 晚重排 BL-040 時只查「仍屬實、答應過」,沒重判「該不該由 DS 做」,user 追問(逐字節錄)「你確定你有按照工作規範評估到底下游回報的是否該做嗎？沒有的話，root cause是什麼？」。
 - 排版 / 改排程時,凡已對下游預告過版本的項目(回覆裡說過第 N 版會補),移出那一版的同一步就通知下游:新的版號,或改成不預告版號;不等新版出貨才說(傳訊時機見 Step 7 第 (3) 種)。2026-11-29 回覆 workspace 說 155 版會補,研究時移到 156 沒通知,BL-065 / 038 / 066 跳票、由下游先發現(BL-110)。
 - 出貨內容有變 → 照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」登記帳本。
@@ -136,22 +131,3 @@ M12 三問:根本不變式是什麼 / 症狀在哪一層 / 修在哪一層。只
 | WordPress Gutenberg Triage(https://developer.wordpress.org/block-editor/contributors/triage/) | "Triage is the practice of reviewing existing issues and pull requests to make sure they’re relevant, actionable," / "First search for duplicates." / "`Needs More Info`: When it’s not clear what the issue is or it would help to provide additional details." | Step 1 / 2 / 4 |
 
 本 DS 多出的一步【AI 推導】:三家都把「要不要做」留給維護者判斷;本 DS 照 `canonical-decision-authority`,工程判斷全自主,只把產品 / UI / UX 真取捨交 user。
-
-**命名**(三重測試):`consumer` 沿用 DS 既有詞(product-consumer、`check_consumer_*` hooks);`triage` 上表三家都用;DS 內既有的稽核發現分流 rubric 也叫 triage,同義(分類並分流),不衝突。
-
-## 與其他 skill 分工
-
-| Skill | 本流程哪一步用它 |
-|---|---|
-| `propose-options` | Step 5 真取捨列選項前的自檢 |
-| `scan-similar-bugs` | Step 4 同族全修 |
-| `bug-fix-rhythm` | Step 6 一批多個 bug 時的修正節奏 |
-| `codify-corrections` | 不用;那是 user 糾正本 repo 的路由 |
-
-## References
-
-- `governance/memory/feedback_propose_discipline.md` Sub-rule 1 / 6 / 7 / 8 / 9 / 10 / 11
-- `packages/design-system/ds-canonical/rules/meta-patterns.md` M8 子規則 / M10 / M12 / M23 / M26 / M29 / M36 / M37
-- `packages/design-system/ds-canonical/rules/work-process.md`
-- `packages/design-system/ds-canonical/references/ssot-index.md`、`packages/design-system/ds-canonical/references/props-naming.md`「相容政策」
-- 機械觸發:`packages/design-system/ds-canonical/hooks/check_propose_without_benchmark.sh`「第四件事」

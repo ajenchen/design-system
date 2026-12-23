@@ -154,10 +154,12 @@ fi
 
 # ─ Validator B: dim coverage(2026-05-30 M2/M3 fix per laziness-hunt:原 regex `5[01]` 只到 dim 51,
 #   52-88 完全不計（含 PURE-JUDGMENT dim 62/66/68/72）+ 寫死 46。改動態讀 dispatch total + count UNIQUE dim 號）─
-DIM_TOTAL=$(
-  node -- "$HOOK_DIR/lib/audit-report-validator.mjs" \
-    expected-dimensions "$AUDIT_MATRIX" 2>/dev/null || echo 91
-)
+# 清單讀不到 → 量具失效(exit 70),不拿寫死的數字頂著、也不當成沒有缺
+audit_validator() {
+  node -- "$HOOK_DIR/lib/audit-report-validator.mjs" "$@" 2>/dev/null \
+    || governance_hook_integrity_fail "audit validator could not read its input for $1 (generated/governance/audit-coverage-matrix.json or the report)"
+}
+DIM_TOTAL=$(audit_validator expected-dimensions "$AUDIT_MATRIX") || exit 70
 # Counts every dimension notation the corpus actually uses: `dim N`, `維度 N`, `第N維`, and `DN`.
 # A report written in any single notation the counter did not know scored 0 unique dimensions,
 # which silently disabled every dim-gated validator below — including M (2026-08-04 adversarial
@@ -187,10 +189,7 @@ if [ -f "$AUDIT_PROMPTS" ]; then
   # `|| echo 0` 再 append → "0\n0" → 下方 `[ -lt ]` integer error → trigger 失效。改 `|| true` + 取首行。
   # 2026-05-31 fix(infra-audit self-finding):原 `[53 -lt 23]` 是 count-vs-count = 永遠 false = dead gate。
   # 改 SET-MEMBERSHIP:逐個 PURE-JUDGMENT dim 號檢查 audit-prompts.md 有無對應 `## N.` heading,列出缺的。
-  MISSING_PROMPTS=$(
-    node -- "$HOOK_DIR/lib/audit-report-validator.mjs" \
-      missing-judgment-prompts "$AUDIT_MATRIX" "$AUDIT_PROMPTS" 2>/dev/null || echo ""
-  )
+  MISSING_PROMPTS=$(audit_validator missing-judgment-prompts "$AUDIT_MATRIX" "$AUDIT_PROMPTS") || exit 70
   if [ -n "$MISSING_PROMPTS" ]; then
     WARNINGS="${WARNINGS}\n  🔴 [C] audit-prompts.md 缺 judgment dim prompt:dim ${MISSING_PROMPTS} 是 PURE-JUDGMENT 卻無 \`## N.\` rubric → sub-agent 派不出正確 prompt → 必被跳過。補這些 dim 的 prompt 進 audit-prompts.md。"
     TRIGGER_PRUNE=1; CRITICAL_FAIL=1
@@ -212,10 +211,7 @@ if [ "$DIM_COUNT" -ge 10 ]; then   # 只對 full/deep-audit 規模 report 要求
   #   judgment dim 無 deterministic script / hook,只能靠「report 含 per-dim 真跑證據」當 proxy。
   #   evidence marker = 「files scanned / DS-wide 全N / file:line cite / 0 findings after 全掃」。
   #   evidence 數 < PURE-JUDGMENT dim 數 → 部分 judgment dim 可能 mention-only(偷懶 risk)。
-  PJ_COUNT=$(
-    node -- "$HOOK_DIR/lib/audit-report-validator.mjs" \
-      pure-judgment-count "$AUDIT_MATRIX" 2>/dev/null || echo 23
-  )
+  PJ_COUNT=$(audit_validator pure-judgment-count "$AUDIT_MATRIX") || exit 70
   EVIDENCE_COUNT=$(grep -oiE 'files? scanned|DS-wide|全 ?[0-9]+ (file|stories|component|spec)|[a-z0-9_.-]+\.(tsx|ts|md):[0-9]+|0 findings|scanned: ?[0-9]+' "$FILE_PATH" 2>/dev/null | wc -l | tr -d ' ')
   EVIDENCE_COUNT=${EVIDENCE_COUNT:-0}
   if [ "$EVIDENCE_COUNT" -lt "$PJ_COUNT" ]; then
@@ -262,11 +258,7 @@ fi
 #   審查狀態由上面 [R] 整份報告判一次。只掃本 hook file scope(audit report / C1-final-report)
 #   的拍板 section;無決策 block(「無待拍板」)= 合法 pass。
 if [ "$_HAS_DECISION_ITEMS" -eq 1 ]; then
-  _K_MISSING=$(
-    node -- "$HOOK_DIR/lib/audit-report-validator.mjs" \
-      missing-decision-evidence "$FILE_PATH" \
-      2>/dev/null || echo ""
-  )
+  _K_MISSING=$(audit_validator missing-decision-evidence "$FILE_PATH") || exit 70
   if [ -n "$_K_MISSING" ]; then
     CRITICAL_FAIL=1
     WARNINGS="${WARNINGS}\n  🔴 [K] 決策品質要件不全:${_K_MISSING} — 每個送 user 拍板的決策必含 (1)SSOT-check(先 grep 既有 canonical/已拍板)(2)≥3 世界級 cite(真 source + URL)(3)設計語言/原則 fit。缺 = 該題不成熟,退回研究,禁送 user。"

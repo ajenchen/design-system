@@ -67,7 +67,7 @@
 禁同一 agent 假扮另一 provider。
 **完整條文不在本檔重述**,owner 是 `packages/governance/canonical/providers.json`(selection policy)+ `packages/governance/src/provider-review-binding.mjs` 的 `resolveProviderReviewBinding` +
 `packages/design-system/ds-canonical/skills/independent-review/SKILL.md`(產品第二意見)與 `packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md`(重大 governance/release);
-啟動後的五步 → `packages/design-system/ds-canonical/skills/deep-audit-cross-codex/references/phase-a-workflow.md`「M31 五步」。禁從 skill 名稱推斷 peer。
+啟動後的五步 → 後一支技能的 `references/phase-a-workflow.md`「M31 五步」。禁從 skill 名稱推斷 peer。
 
 # SSOT 消費 canonical
 
@@ -154,4 +154,4 @@ Vite + React + TypeScript + Tailwind v4 + shadcn/ui + Storybook + 自訂 Design 
 
 # 元件完成 + Exploration
 
-merge 前 invoke `/component-quality-gate`(35 項 + visual + clean-code 三層)。正式 `packages/design-system/src/`,比稿 `src/explorations/`(`*.v1.stories.tsx` + `notes.md`,定案才升級 patterns/ 或 components/)。
+merge 前 invoke `/component-quality-gate`(35 項 + visual + clean-code 三層)。正式 `packages/design-system/src/`,比稿 `apps/<app>/src/explorations/`(`*.v1.stories.tsx` + `notes.md`,定案才升級 patterns/ 或 components/)。

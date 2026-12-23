@@ -1,8 +1,6 @@
 # 元件完成 Checklist(完整 35 項)
 
-每個元件在進入 design-system 前必須逐項對照。這是品質閘門,不可跳過。
-
-**本 checklist 是純勾選表**——規則定義在各自的 canonical home,此處只做 checkbox + pointer。勾每項前先讀該 pointer 指向的章節。
+只有勾選與指標。規則本身住每一段開頭寫的那份檔,勾之前先讀那一節。
 
 ---
 
@@ -39,16 +37,16 @@
 - [ ] 互動元素有 ARIA 屬性;icon-only 有 `aria-label`
 - [ ] 若屬 field-height family,`defaultVariants.size = 'md'`
 - [ ] `cva` 的 `defaultVariants` 與主規格、元件註解、設計規格頁一致。
-- [ ] 未使用 shadcn compat alias(`bg-popover` / `text-muted-foreground` / `bg-accent` 等),改用我們的 direct token
+- [ ] 沒有用 shadcn 舊別名(`bg-popover` 這類),用語意色
 
 ---
 
 ## Phase 3 — Storybook
 
-依元件分類與 `rules/story-rules.md`「規格與範例雙向檢閱」驗收適用的頁面。
+依元件分類與 `packages/design-system/ds-canonical/rules/story-rules.md`「規格與範例雙向檢閱」驗收適用的頁面。
 
-- [ ] 已完成 `story-writing/references/self-check.md`。
-- [ ] 設計規格頁按 `story-writing/references/anatomy-standard.md` 核對各段及省略理由。
+- [ ] 已完成 `packages/design-system/ds-canonical/skills/story-writing/references/self-check.md`。
+- [ ] 設計規格頁按 `packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md` 核對各段及省略理由。
 - [ ] 色彩與尺寸資料可追溯至元件實作。
 - [ ] 設計原則說明理由與改用其他做法的條件。
 - [ ] 頁面標題與公開、內部分類正確。
@@ -59,7 +57,7 @@
 ## Phase 4 — Ship(上線前)
 
 - [ ] `npm run storybook` 本地確認所有 stories 正常渲染
-- [ ] `npm run build:lib` 無錯(型別證明;設計系統本庫的 `tsc -b` 不檢查 DS 原始碼,不算 —— 對齊 `packages/design-system/ds-canonical/rules/self-verify.md` Post-edit)
+- [ ] `npm run build:lib` 無錯(這才是 DS 的型別證明;`tsc -b` 只看根目錄 `src/`,不檢查 DS 原始碼,不算)
 - [ ] Import 路徑正確(`@/design-system/...`)
 - [ ] 若為 internal primitive 或 shadcn passthrough,分類標註正確
 
@@ -68,13 +66,9 @@
 ## 簽結報告格式
 
 ```
-元件 {Name} Quality Gate 結果:
-- Phase 1 Spec: 12/12 ✓
-- Phase 2 Code: 13/13 ✓  (cva defaultVariants = 'sm',已同步 spec+docblock+anatomy)
-- Phase 3 Stories: 6/6 ✓
-- Phase 4 Ship: 4/4 ✓
-Total: 35/35 ✓
-
-Documented 例外:
-- (無 / 或列出元件 spec 明文允許的偏離 + 理由)
+元件 {Name}:35 / 35 過
+- Spec 12 / 12 · Code 13 / 13 · Storybook 6 / 6 · Ship 4 / 4
+- 機器結果:中繼資料 {過} · 程式整潔 P0 {0} P1 {N} · 第一層視覺違規 {0}
+- 6 維:D3 {N 條} · D4 {N 條} · D5 {N 條} · D6 {N 條}(已修 {N}、交使用者 {N})
+- 例外:{沒有 / 規格寫明的哪一條}
 ```

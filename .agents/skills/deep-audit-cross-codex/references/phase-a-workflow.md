@@ -32,7 +32,7 @@ Follow pointers to their owner. Do not treat a generated provider view as a seco
 
 ## 4. Execute complete coverage
 
-Partition the frozen inventory into non-overlapping work units. Parallel workers are allowed only when the current provider can preserve identical inputs and return a coverage ledger. Every rubric dimension must record:
+Partition the frozen inventory into bounded, content-addressed, non-overlapping work units. Each unit keeps its author, peer, model, version, coverage, and evidence. A missing, timed-out, or incomplete unit, a quota or authorization error, or a mismatched model identity fails the conclusion closed; empty output is not zero findings. Parallel workers are allowed only when the current provider can preserve identical inputs and return a coverage ledger. Every rubric dimension must record:
 
 - files inspected and their inventory membership;
 - findings with path/line evidence;
@@ -50,7 +50,7 @@ Classify each raw finding only after adversarial source verification:
 - **marginal**: non-material wording or style preference;
 - **false positive**: contradicted by source or an applicable exception.
 
-Route only genuine unresolved product／UI／UX SSOT choices for user decision. Apply engineering, governance, security, provider, release, rollout, and remediation corrections under the canonical Standing Authorization, including substantive engineering changes when required by the frozen scope. Run the complete deterministic gate set appropriate to the changed scope and retain artifacts.
+Who decides what: `triage-rubric.md`「Who decides」. Run the complete deterministic gate set appropriate to the changed scope and retain artifacts.
 
 ## Phase A output
 

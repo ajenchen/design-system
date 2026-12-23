@@ -496,6 +496,59 @@ if [ "$PQ_GOT" = '.github/workflows/c.yml:1 4 a/_s.sh:1 a/hooks/lib/l.sh:1 a/on.
   printf '  PASS  對照:該抓的 5 處剛好指名;20 萬字時舊寫法找不到、新寫法找得到\n'; PASS=$((PASS + 1))
 else printf '  FAIL  對照:掃到「%s」,舊寫法找不到=%s\n' "$PQ_GOT" "$OLD_WAY"; FAIL=$((FAIL + 1)); fi
 
+# ── 訊息與註解指到的規則段落要找得到 ─────────────────────────────────────────────
+# 被擋的人照訊息去找規則;檔或段名不在了,他就不知道怎麼修(2026-12-23 一次查出 16 處:段落改名、檔案搬走,hook 裡的字沒跟著改)。
+#   範圍 = 現役 hook、lib/ 與換給產品的那幾支裡,檔名後面緊接「段名」的寫法。
+#   段名 = 那個檔裡有這幾個字(不計反引號、星號、空白);同名的檔有好幾個時,有一個找得到就算。
+#   看不到的:只寫檔名、用行號指、檔名與「」之間隔了別的字。
+pointer_gaps() { # <根目錄> <要看的資料夾…>
+  python3 -I - "$@" <<'PY'
+import os, re, sys
+root, homes = sys.argv[1], sys.argv[2:]
+SKIP = {"node_modules", ".git", ".claude", ".agents", ".codex", "tmp", "retired", "archive", "fork", "tests", "storybook-static", "dist"}
+KIND = r"(?:md|css|tsx?|json|mjs|sh)"
+index, cache, seen = {}, {}, 0
+for base, dirs, names in os.walk(root):
+    dirs[:] = [d for d in dirs if d not in SKIP]
+    for name in names:
+        if re.search(r"\." + KIND + "$", name): index.setdefault(name, []).append(os.path.join(base, name))
+flat = lambda text: re.sub(r"[`*\\\s]", "", text)
+def body(path):
+    if path not in cache: cache[path] = flat(open(path, encoding="utf-8", errors="replace").read())
+    return cache[path]
+FILE = re.compile(r"([A-Za-z0-9_@.-]+\." + KIND + r")(?![A-Za-z0-9_])")
+SECTION = re.compile("[`'\"\\s]*(?:的|段|與|和|及|、|\\+|/|\\s|§|#|:|第 ?[一二三四五六七八九十0-9]+ ?[節條])*[`'\"\\s]*「((?:[^「」]|「[^「」]*」)+)」")
+for home in homes:
+    for base, dirs, names in os.walk(os.path.join(root, home)):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP)
+        for name in sorted(names):
+            if not name.endswith((".sh", ".py", ".mjs")): continue
+            path = os.path.join(base, name)
+            for number, line in enumerate(open(path, encoding="utf-8").read().split("\n"), 1):
+                for found in FILE.finditer(line):
+                    targets = [p for p in index.get(found.group(1), []) if p != path]
+                    at, section = found.end(), SECTION.match(line, found.end())
+                    while section and targets:
+                        seen += 1
+                        if not any(flat(section.group(1)) in body(p) for p in targets):
+                            print(f"{os.path.relpath(path, root)}:{number}:{found.group(1)}「{section.group(1)}」")
+                        section = SECTION.match(line, section.end())
+print(seen)
+PY
+}
+GAPS=$(pointer_gaps "$REPO_ROOT" packages/design-system/ds-canonical/hooks scripts/fork-hook-overrides); GAPS_BAD=$(sed '$d' <<<"$GAPS"); GAPS_N=$(tail -n 1 <<<"$GAPS" | tr -dc '0-9')
+if [ -z "$GAPS_BAD" ] && [ "${GAPS_N:-0}" -ge 200 ]; then printf '  PASS  hook 指到的 %s 個規則段落都找得到\n' "$GAPS_N"; PASS=$((PASS + 1))
+else printf '  FAIL  hook 指到的規則段落找不到了,改成現在的段名(看了 %s 個):\n%s\n' "${GAPS_N:-讀不到}" "$GAPS_BAD"; FAIL=$((FAIL + 1)); fi
+# 對照:假目錄放一份規格、一支 hook —— 訊息與註解各指一個還在的段、一個不在的段 → 剛好指名那兩個
+GAP_DIR="$TMP_ROOT/pointer-gaps"; mkdir -p "$GAP_DIR/hooks/lib" "$GAP_DIR/spec"
+printf '%s\n' '# 規格' '## `間距` 規則' '內文' > "$GAP_DIR/spec/box.spec.md"
+printf '%s\n' '# 規則住 box.spec.md「間距 規則」' "echo '詳 spec/box.spec.md「間距規則」「改名前的段」'" > "$GAP_DIR/hooks/a.sh"
+printf '%s\n' '// 見 box.spec.md 的「搬走的段」' '// nowhere.md「不認得的檔不判」' > "$GAP_DIR/hooks/lib/b.mjs"
+GAP_GOT=$(pointer_gaps "$GAP_DIR" hooks | tr '\n' ' ')
+if [ "$GAP_GOT" = 'hooks/a.sh:2:box.spec.md「改名前的段」 hooks/lib/b.mjs:1:box.spec.md「搬走的段」 4 ' ]; then
+  printf '  PASS  對照:四個指標裡剛好指名不在的兩個\n'; PASS=$((PASS + 1))
+else printf '  FAIL  對照:印出「%s」\n' "$GAP_GOT"; FAIL=$((FAIL + 1)); fi
+
 echo
 printf 'Results: %s PASS, %s FAIL\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
