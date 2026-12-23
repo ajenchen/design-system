@@ -374,18 +374,16 @@ if (SELFTEST) {
     if (j.ok === expectOk) console.log(`✓ 對照組 (a):${name} → ${expectOk ? '綠' : '紅'}(${j.why})`)
     else problems.push(`對照組 (a):${name} 應${expectOk ? '綠' : '紅'},實得 ${j.ok ? '綠' : '紅'}(${j.why})`)
   }
-} else {
-  for (const f of tree.found) problems.push(`${f.file}:${f.line}:${f.why}`)
-  console.log(`${tree.found.length ? '✗' : '✓'} 靜態:掃 ${tree.blocks} 個標題列,自刻 ${tree.found.length} 處`)
 }
+// 現況的判定(靜態、幾何)兩種跑法都做:--selftest 的前提就是現況全綠,所以 CI 只跑 --selftest,不另開一輪現況
+for (const f of tree.found) problems.push(`${f.file}:${f.line}:${f.why}`)
+console.log(`${tree.found.length ? '✗' : '✓'} 靜態:掃 ${tree.blocks} 個標題列,自刻 ${tree.found.length} 處`)
 if (tree.blocks < STATIC_MIN_BLOCKS) {
   console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:靜態只掃到 ${tree.blocks} 個標題列(下限 ${STATIC_MIN_BLOCKS})`)
   process.exit(1)
 }
-if (problems.length) {
-  console.log(`\n✗ ${SELFTEST ? 'selftest' : '浮層標題列右側按鈕位'}(靜態):\n  ${problems.join('\n  ')}`)
-  if (SELFTEST) process.exit(1) // 一般模式繼續量幾何,最後一起 exit 1(修前紅要兩層都看得到)
-}
+// 靜態紅了也繼續量幾何,最後一起 exit 1(修前紅要兩層都看得到)
+if (problems.length) console.log(`\n✗ ${SELFTEST ? 'selftest' : '浮層標題列右側按鈕位'}(靜態):\n  ${problems.join('\n  ')}`)
 
 requireFreshStorybookBuild(S, [
   'packages/design-system/src/patterns/overlay-surface/overlay-surface.tsx',
@@ -407,19 +405,16 @@ const finish = async (code) => { await br.close(); await sv.stop(); process.exit
 
 const base = await runPages(page, sv, null)
 if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify(base.rows, null, 1))
-if (!SELFTEST) {
-  for (const r of base.rows) console.log(`${r.ok ? '✓' : '✗'} ${r.label}:${r.why}`)
-  const bad = base.rows.filter((r) => !r.ok)
-  if (bad.length) problems.push(`${bad.length} 處右側按鈕位不符:\n    ${bad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
-}
+for (const r of base.rows) console.log(`${r.ok ? '✓' : '✗'} ${r.label}:${r.why}`)
+const baseBad = base.rows.filter((r) => !r.ok)
+if (baseBad.length) problems.push(`${SELFTEST ? '前提不成立(未破壞的頁面就紅):' : ''}${baseBad.length} 處右側按鈕位不符:\n    ${baseBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 if (base.instrument.length) {
   console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${base.instrument.join('\n  ')}`)
   if (problems.length) console.log(`\n✗ 浮層標題列右側按鈕位:\n  ${problems.join('\n  ')}`)
   await finish(1)
 }
-if (SELFTEST) {
-  const baseBad = base.rows.filter((r) => !r.ok)
-  if (baseBad.length) problems.push(`前提不成立:未破壞的頁面就有 ${baseBad.length} 處不符(${baseBad[0].label}:${baseBad[0].why})`)
+// 前面已經紅就不跑破壞的那幾輪(跟原本「現況 && 對照組」兩支接著跑一樣:現況紅就停,先修現況)
+if (SELFTEST && !problems.length) {
   for (const [name, sabotage, isRed] of PAGE_SABOTAGE) {
     const run = await runPages(page, sv, sabotage)
     if (run.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組「${name}」):\n  ${run.instrument.join('\n  ')}`); await finish(1) }
