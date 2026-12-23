@@ -13,13 +13,11 @@ import {
   startOfMonth, endOfMonth,
   addDays, addWeeks, addMonths, subDays,
 } from 'date-fns'
-import type { ColumnDef } from '@tanstack/react-table'
 import { OPERATOR_REGISTRY, type OperatorSpec } from './filter-operators'
 import { resolveWeekStartsOn, type WeekStartsOn } from '@/design-system/lib/date-locale'
 import type { ColumnType } from './column-types'
-import { getColumnId, getColumnMeta } from './lib/column-meta'
+import { getColumnId, type ColumnIdSource } from './lib/column-meta'
 import { dateSortKey } from './lib/column-sorting'
-import type { DataTableFeatures } from './lib/table-features'
 
 /**
  * 把 relative key 轉成 [start, end] 時間區間(local time,inclusive)。
@@ -244,9 +242,10 @@ function prepareCondition(c: FilterCondition): PreparedCondition {
   return prepared
 }
 
-/** 交給 DataTable / 篩選面板的同一份欄定義 */
-// any-allow: row-generic — 只讀 id 與 meta,跟 row 型別無關
-export type FilterTreeColumns = ReadonlyArray<ColumnDef<DataTableFeatures, any, any>>
+/** 交給 DataTable / 篩選面板的同一份欄定義。只寫這裡讀的欄位,所以每一種列型別的欄陣列都收 */
+export type FilterTreeColumns = ReadonlyArray<ColumnIdSource & {
+  meta?: { type?: ColumnType; includeTime?: boolean; locale?: string; weekStartsOn?: WeekStartsOn }
+}>
 
 /** 日期欄寫進條件的比對精度;其他欄型 = undefined。'time' 欄暫不寫(值非完整日期,truncate 語意不成立;見 filter-operators.spec v3 time 註)。 */
 export const datePrecisionOf = (col: { type?: ColumnType; includeTime?: boolean } | undefined): 'day' | 'ms' | undefined =>
@@ -257,8 +256,7 @@ const columnFilledCache = new WeakMap<FilterCondition, { columns: FilterTreeColu
 function withColumnDateFields(c: FilterCondition, columns: FilterTreeColumns): FilterCondition {
   const hit = columnFilledCache.get(c)
   if (hit?.columns === columns) return hit.filled
-  const column = columns.find((col) => getColumnId(col) === c.field)
-  const meta = column && getColumnMeta(column)
+  const meta = columns.find((col) => getColumnId(col) === c.field)?.meta
   const filled = meta?.type === 'date'
     ? { ...c, datePrecision: c.datePrecision ?? datePrecisionOf(meta), weekStartsOn: c.weekStartsOn ?? resolveWeekStartsOn(meta.locale, meta.weekStartsOn) }
     : c

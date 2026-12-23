@@ -120,7 +120,7 @@ export const canPickColumn = (col: FilterColumn, usedField?: string): boolean =>
 
 export function FilterRow({
   index, condition, conjunction, filterableColumns,
-  onChangeConjunction, onChangeField, onChangeOp, onChangeValue, onRemove, groupRemovalTarget, labels,
+  onChangeConjunction, onChangeField, onChangeOp, onChangeValue, onRemove, groupRemovalTarget, minWidth, labels,
 }: {
   index: number
   condition: FilterCondition
@@ -134,6 +134,8 @@ export function FilterRow({
   onRemove: (trigger: HTMLElement) => void
   /** 群組裡的第一條:移除別的群組之後,焦點落在它的垃圾桶(每個群組一個落點) */
   groupRemovalTarget?: boolean
+  /** 這一列的最窄寬(lib/panel-width.ts panelRowMinWidth);群組裡的列不傳,由群組撐開 */
+  minWidth?: string
   labels: ResolvedDataTableFilterPanelLabels
 }) {
   const colInfo = filterableColumns.find((c) => c.id === condition.field)
@@ -158,7 +160,7 @@ export function FilterRow({
   //   - **#9 fix**:cell 用 `min-w-[]`(field 160 / op 120),value flex-1 min-w-0,讓 long label 可撐寬
   //   - **#2 fix**:FilterValuePicker 直接是 FieldControlGroup direct child(無 wrapper div),CSS variants 命中正確
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2" style={{ minWidth }}>
       <ConjunctionLabel index={index} conjunction={conjunction} onChange={onChangeConjunction} labels={labels} />
       {/* **#9 fix(2026-05-04 v4)**:Field controls trigger `w-full` override 外 className,改用 Tailwind `!`
           important 強制 override(`!w-[10rem]` / `!w-[7.5rem]`),value 用 `!flex-1 !min-w-0`。
@@ -213,7 +215,7 @@ export function GroupBlock({
   index, group, rootConjunction, filterableColumns,
   onChangeRootConjunction, onChangeGroupConjunction,
   onChangeCondition, onRemoveCondition, onAddCondition, onRemoveGroup,
-  canAddCondition, labels,
+  canAddCondition, minWidth, labels,
 }: {
   index: number
   group: FilterGroup
@@ -227,13 +229,15 @@ export function GroupBlock({
   /** 收按下的「移除空群組」,用途同 FilterRow 的 onRemove */
   onRemoveGroup: (trigger: HTMLElement) => void
   canAddCondition: boolean
+  /** 群組連同左邊連接詞的最窄寬(lib/panel-width.ts panelRowMinWidth) */
+  minWidth?: string
   labels: ResolvedDataTableFilterPanelLabels
 }) {
   // 群組刪光條件時焦點的退路 =「加入巢狀篩選」
   const groupRef = React.useRef<HTMLDivElement>(null)
   const addRef = React.useRef<HTMLButtonElement>(null)
   return (
-    <div className="flex items-start gap-2">
+    <div className="flex items-start gap-2" style={{ minWidth }}>
       <div className="pt-2">
         <ConjunctionLabel index={index} conjunction={rootConjunction} onChange={onChangeRootConjunction} labels={labels} />
       </div>

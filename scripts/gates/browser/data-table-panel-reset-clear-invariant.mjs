@@ -43,7 +43,8 @@
  *            getBoundingClientRect 寬 ± 0.5 —— 不傳 = 預設寬不變(排序 30rem / 篩選 640、巢狀 760 / 欄位顯示撐滿外層 18rem);width 照給;
  *            比下限窄 → 照下限(排序 25rem / 篩選 35rem / 欄位顯示 15.5rem),而且在下限寬裡沒有元素凸出面板右緣;maxWidth 壓得下、minWidth 撐得開;
  *            篩選巢狀 = width + 120。375px 寬時外層浮層、面板、× 全在視窗內、寬 ≤ 視窗 − 2rem(+ 邊框)。PopoverContent `width`:數字照給、
- *            375px 夾在視窗內;`"hug"` = 跟裡面的面板一樣寬(本閘的外層浮層 2026-11-15 起就用它,取代 className="w-auto")。
+ *            375px 夾在視窗內;篩選面板另量 390px:每一種欄型 × 每一個運算子的條件列(平鋪、巢狀)值欄 ≥ 7.5rem、捲到底時值欄與刪除鈕點得到;
+ *            視窗放得下下限時,列不設最窄寬。`"hug"` = 跟裡面的面板一樣寬(本閘的外層浮層 2026-11-15 起就用它,取代 className="w-auto")。
  *            PopoverContent `minWidth`(2026-12-02,BL-198;popover.spec.md「邊界案例」最小寬):`width="hug"` + `minWidth={240}` 裝窄內容 → 外層 240;
  *            對照格:同一份窄內容不傳 minWidth → 外層 < 240(證明內容本身比下限窄,上一格不是剛好量到內容寬)。
  *        (7) 打開時焦點落點(2026-12-10,BL-386;popover.spec.md「A11y 預設」開啟焦點 = body 第一個表單控件,不落標題列):
@@ -116,6 +117,7 @@ const FILTER = 'components/DataTable/data-table-filter-panel.tsx'
 const HOOK = 'components/DataTable/lib/panel-bulk-action.tsx'
 const VIS = 'components/DataTable/data-table-column-visibility-panel.tsx'
 const WIDTH_LIB = 'components/DataTable/lib/panel-width.ts'
+const FILTER_ROW_MIN = /return `min\(\$\{panelFloor\} - 2 \* var\(--layout-space-loose\), max\(0px, .*?\* 9999\)\)`/
 const POPOVER = 'components/Popover/popover.tsx'
 // 2026-12-04(BL-078)起欄位顯示面板的每一列 = 公開的 SortableListItem:拖曳把手與鎖定欄分支住在這支(排序面板同一份)
 const SORTABLE = 'components/SortableList/sortable-list.tsx'
@@ -506,6 +508,20 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /const vp = OVERLAY_VIEWPORT_MAX_WIDTH/, "const vp = '100000px'"),
   },
   {
+    id: 'filter-row-no-min',
+    what: '修前:視窗比下限窄時條件列跟著面板縮(值欄壓到 0、刪除鈕蓋在下拉上面,捲到底也按不到)',
+    file: WIDTH_LIB,
+    expectRed: ['filter-w-390-rows', 'filter-w-390-nested-rows'],
+    apply: (src) => replaceOnce(src, FILTER_ROW_MIN, "return '0px'"),
+  },
+  {
+    id: 'filter-row-min-always',
+    what: '條件列恆設最窄寬(桌機的面板畫在下限、又有佔寬度的直捲軸時多一條橫捲軸)',
+    file: WIDTH_LIB,
+    expectRed: ['filter-w-row-free'],
+    apply: (src) => replaceOnce(src, FILTER_ROW_MIN, 'return `calc(${panelFloor} - 2 * var(--layout-space-loose))`'),
+  },
+  {
     id: 'width-max-ignored',
     what: '不理產品給的 maxWidth',
     file: WIDTH_LIB,
@@ -716,6 +732,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { DataTableSortManager, DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS } from '@/design-system/components/DataTable/data-table-sort-manager'
 import { DataTableFilterPanel } from '@/design-system/components/DataTable/data-table-filter-panel'
 import { evaluateTree, isFilterTreeActive } from '@/design-system/components/DataTable/filter-tree'
+import { OPERATOR_REGISTRY } from '@/design-system/components/DataTable/filter-operators'
 import { DataTableColumnVisibilityPanel, DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS } from '@/design-system/components/DataTable/data-table-column-visibility-panel'
 
 const SORT_COLS = [
@@ -737,8 +754,13 @@ const NESTED_FILTER = { mode: 'nested', conjunction: 'and', children: [{ kind: '
 const NAME_COND = (id) => ({ kind: 'cond', id, field: 'name', op: 'contains', value: id })
 const FLAT = (...ids) => ({ mode: 'flat', conjunction: 'and', children: ids.map(NAME_COND) })
 const NESTED = (...groups) => ({ mode: 'nested', conjunction: 'and', children: groups.map((ids, i) => ({ kind: 'group', id: 'g' + i, conjunction: 'or', children: ids.map(NAME_COND) })) })
+// (6) 手機寬:每一種欄型 × 每一個運算子各一條(日期另有含時間的一欄);值留空 = 剛選好欄位、還沒填
+const EVERY_OP_COLS = [...Object.keys(OPERATOR_REGISTRY).map((type) => ({ accessorKey: type, header: type, meta: { type, filterable: true } })),
+  { accessorKey: 'datetime', header: 'datetime', meta: { type: 'date', includeTime: true, filterable: true } }]
+const EVERY_OP = EVERY_OP_COLS.flatMap(({ accessorKey, meta }) => OPERATOR_REGISTRY[meta.type].map(({ op }) => ({ kind: 'cond', id: accessorKey + ':' + op, field: accessorKey, op, value: '' })))
 // (9) 篩選求值:回傳命中的列名
 window.__matched = (tree, rows, meta) => { const columns = meta && [{ id: 'v', meta }]; return rows.filter((row) => evaluateTree(tree, row, columns)).map((row) => row.row) }
+window.__everyOp = EVERY_OP.map((c) => c.id)
 window.__treeActive = (tree) => isFilterTreeActive(tree)
 const VIS_COLS = [
   { id: 'key', label: '鍵值' },
@@ -822,6 +844,8 @@ const SCENES = {
   'filter-w-floor':          { panel: 'filter', value: MODIFIED_FILTER, w: { width: 300 } },
   'filter-w-max':            { panel: 'filter', value: MODIFIED_FILTER, w: { width: 800, maxWidth: 700 } },
   'filter-w-min':            { panel: 'filter', value: MODIFIED_FILTER, w: { minWidth: 700 } },
+  'filter-w-every-op':        { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: EVERY_OP } },
+  'filter-w-every-op-nested': { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'or', children: EVERY_OP }] } },
   'vis-w-default': { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS },
   'vis-w-param':   { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS, w: { width: 360 } },
   'vis-w-floor':   { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS, w: { width: 120 } },
@@ -862,7 +886,7 @@ function Panel({ scene }) {
       columnOrder={order} onColumnOrderChange={setOrder} defaultVisibility={s.def} defaultColumnOrder={s.defOrder} lockedIds={s.locked} labels={s.labels} {...(s.w || {})} />
   }
   if (s.panel === 'sort') return <DataTableSortManager columns={SORT_COLS} sorting={value} onSortingChange={setValue} defaultSorting={s.def} labels={s.labels} {...extra} />
-  return <DataTableFilterPanel columns={FILTER_COLS} value={value} onChange={setValue} defaultValue={s.def} maxConditions={s.maxConditions} {...extra} />
+  return <DataTableFilterPanel columns={s.cols || FILTER_COLS} value={value} onChange={setValue} defaultValue={s.def} maxConditions={s.maxConditions} {...extra} />
 }
 
 function App() {
@@ -919,6 +943,31 @@ window.__probeWidth = () => {
     stickOut: r2(stickOut),
     flexCell: flexCell == null ? null : r2(flexCell),
   }
+}
+/** 篩選面板的每一條條件:捲到最右、把那一列捲進畫面,量值欄多寬、值欄與刪除鈕的正中間點到的是不是自己、刪除鈕有沒有跑出群組的灰底 */
+window.__probeFilterRows = () => {
+  const host = document.getElementById('scene-host')
+  const body = host?.querySelector('[data-popover-body]')
+  if (!body) return null
+  const hitsSelf = (el) => {
+    const b = el.getBoundingClientRect()
+    const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+    return !!hit && el.contains(hit)
+  }
+  return [...body.querySelectorAll('[data-panel-row-remove]')].map((remove) => {
+    const row = remove.parentElement
+    const cells = [...remove.previousElementSibling.children]
+    body.scrollTo(body.scrollWidth, body.scrollTop + row.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientHeight / 2)
+    const group = remove.closest('[data-panel-filter-group]')
+    return {
+      cells: cells.length,
+      value: cells.length > 2 ? Math.round(cells[2].getBoundingClientRect().width * 100) / 100 : null,
+      valueHit: cells.length > 2 ? hitsSelf(cells[2]) : null,
+      removeHit: hitsSelf(remove),
+      outsideGroup: group ? remove.getBoundingClientRect().right > group.getBoundingClientRect().right : false,
+      rowMin: getComputedStyle(group ? group.parentElement : row).minWidth,
+    }
+  })
 }
 window.__probe = () => {
   const host = document.getElementById('scene-host')
@@ -1470,6 +1519,30 @@ async function runChecks(page) {
   check('popover-w-min', 'contract', 'PopoverContent width="hug" minWidth={240} 裝窄內容 → 外層 240', near(minScene.host.width, 240), { host: minScene.host.width })
   const noMinScene = await widthScene('pop-minw-none')
   check('popover-w-min-control', 'contract', '對照:同一份窄內容不傳 minWidth → 外層 < 240(內容本身比下限窄)', noMinScene.host.width < 240 - TOL, { host: noMinScene.host.width })
+  const filterRows = async (name) => {
+    await scene(name)
+    const rows = await page.evaluate(() => window.__probeFilterRows())
+    if (!rows?.length) throw new InstrumentError(`寬度場景 ${name}:量不到條件列`)
+    return rows
+  }
+  const roomy = [...await filterRows('filter-w-floor'), ...await filterRows('filter-w-nested-default')]
+  check('filter-w-row-free', 'contract', '視窗放得下篩選面板的下限時,條件列與群組不設最窄寬', roomy.every((r) => r.rowMin === '0px'), roomy.map((r) => r.rowMin))
+  // 390px 寬(手機):面板跟著視窗縮、條件列不縮,在面板裡左右捲
+  await page.setViewportSize({ width: 390, height: 800 })
+  try {
+    const { rootPx, everyOp } = await page.evaluate(() => ({ rootPx: parseFloat(getComputedStyle(document.documentElement).fontSize), everyOp: window.__everyOp }))
+    for (const [sc, id, title] of [
+      ['filter-w-every-op', 'filter-w-390-rows', '平鋪'],
+      ['filter-w-every-op-nested', 'filter-w-390-nested-rows', '巢狀'],
+    ]) {
+      const rows = await filterRows(sc)
+      if (rows.length !== everyOp.length || !rows.some((r) => r.value != null)) throw new InstrumentError(`寬度場景 ${sc}:要 ${everyOp.length} 條條件,量到 ${rows.length}`)
+      const bad = rows.map((r, i) => ({ op: everyOp[i], ...r })).filter((r) => !r.removeHit || r.outsideGroup || (r.value != null && (r.value < 7.5 * rootPx - 1 || !r.valueHit)))
+      check(id, 'contract', `390px 寬,${title},每一種欄型 × 每一個運算子:值欄 ≥ 7.5rem(同下限的算式),捲到底時值欄與刪除鈕都點得到`, bad.length === 0, { rows: rows.length, bad: bad.length, sample: bad.slice(0, 4) })
+    }
+  } finally {
+    await page.setViewportSize(VIEWPORT)
+  }
   // 375px 寬(手機):外層浮層、面板、標題列 × 全在視窗內,寬不超過「視窗 − 2rem」(+ 外層左右邊框)
   await page.setViewportSize({ width: 375, height: 800 })
   try {
