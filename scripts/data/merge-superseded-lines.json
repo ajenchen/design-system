@@ -112,6 +112,16 @@
         "file": "packages/storybook-config/ui-flow-tools/local-storybook.mjs",
         "includes": "const closing = (error) =>"
       }
+    },
+    {
+      "merge": "bb4371e9684fbd27f45f2cd3f22a0ac3594ec1e8",
+      "path": "packages/design-system/ds-story-manifest.json",
+      "missingDigest": "d5c859a26a924e77",
+      "reason": "缺的是一則範例的編號;那一則已併進同一頁的「使用指引」,清單由建置重生、不再列它",
+      "replacedBy": {
+        "file": "packages/design-system/ds-story-moves.json",
+        "includes": "\"components/Avatar/avatar.principles.stories.tsx#HoverCardIntegrationRule\": \"components/Avatar/avatar.principles.stories.tsx#UsageGuidance\""
+      }
     }
   ]
 }

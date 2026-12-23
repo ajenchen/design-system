@@ -11,7 +11,7 @@ import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/ex
 const meta: Meta<typeof SelectionItem> = {
   title: 'Design System/Internal/SelectionControl/展示',
   component: SelectionItem,
-  tags: ['!dev'],
+  tags: ['!dev'], // 內部元件不進側欄:產品拿不到它,讀者看設計原則和用到它的元件頁
   parameters: {
     layout: 'padded',
   },

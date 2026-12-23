@@ -21,7 +21,7 @@ const personHover = (name: DemoPersonName, subtitle?: string) => samplePersonCar
 const meta: Meta<typeof MenuItem> = {
   title: 'Design System/Internal/Menu/展示',
   component: MenuItem,
-  tags: ['!dev'],
+  tags: ['!dev'], // 內部元件不進側欄:產品拿不到它,讀者看設計原則和用到它的元件頁
   parameters: { layout: 'padded' },
 }
 export default meta

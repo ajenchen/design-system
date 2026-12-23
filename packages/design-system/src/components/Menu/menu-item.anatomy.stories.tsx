@@ -18,7 +18,7 @@ import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-syste
 
 const meta: Meta = {
   title: 'Design System/Internal/Menu/設計規格',
-  tags: ['!dev'],
+  tags: ['!dev'], // 內部元件不進側欄:產品拿不到它,讀者看設計原則和用到它的元件頁
   parameters: { layout: 'padded' },
 }
 export default meta

@@ -71,8 +71,8 @@ export const UsageGuidance: Story = {
       </UsageSection>
       <UsageSection kind="whenNot">
         <TutorialList>
-          <li>整塊資料按「編輯」就原地變成表單，平時用 <code>Field mode="view"</code>，切換時能保留同一組欄位。</li>
-          <li>點一下值就能改，用 InlineEdit。同一塊裡有幾個值不能改，也留在原位，設成 <code>{'editable={false}'}</code>，不要另外拆成一份 DescriptionList。</li>
+          <li>整塊資料按「編輯」就原地變成表單，平時用 <code>Field mode="view"</code>，切換時能保留同一組欄位（<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">四種模式怎麼選</StoryLink>）。</li>
+          <li>點一下值就能改，用 <StoryLink kind="Design System/Components/InlineEdit/設計原則" name="使用指引">InlineEdit</StoryLink>。同一塊裡有幾個值不能改，也留在原位，設成 <code>{'editable={false}'}</code>，不要另外拆成一份 DescriptionList。</li>
         </TutorialList>
         <TutorialRule
           title="❌ 把編輯按鈕放進資料值"

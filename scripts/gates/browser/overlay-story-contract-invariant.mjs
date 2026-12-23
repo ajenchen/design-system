@@ -612,7 +612,7 @@ const ROWS = {
   R13: 'ProfileCard 欄位值在自己那一欄內斷行,不畫進旁邊那一欄(description-list.spec.md「長值換行」;2026-10-20 視覺稽查同族)',
   R14: 'ProfileCard 多字欄位值只在空白處斷(description-list.spec.md「長值換行」直式自然流文字依字詞換行;只有比整欄還寬的字才准在字中斷;覆核 2026-10-21)',
   R16: 'Coachmark 頁腳(單步 / 多步)按鈕群靠右、primary 在最右(overlay-surface.spec.md SurfaceFooter + action-bar.spec.md「全局排序」;覆核 2026-10-21 題 3)',
-  R15: '深色溢出清單每人一列(同 hover-card.stories.tsx「溢出清單」/ overflow-indicator.stories.tsx 正規用法 flex-col;覆核 2026-10-21)',
+  R15: '深色溢出清單每人一列(同 hover-card.anatomy.stories.tsx「使用方的兩種常見視覺」/ overflow-indicator.stories.tsx 正規用法 flex-col;覆核 2026-10-21)',
   R17: 'Coachmark 媒體區上緣貼齊:有標題列貼標題列的分隔線、沒有貼外殼頂(coachmark.spec.md「Media 區規則」位置;layoutSpace.spec.md 規則 2 結構分區不套表【AI 推導 2026-11-13】)',
   R18: 'Coachmark 媒體區左右貼齊外殼內緣(滿版;coachmark.spec.md「Media 區規則」位置)',
   R19: 'Coachmark 放得下時高度貼內容:1280×800「多步提示」第 1 步(3 行說明)說明底不低於頁腳頂、內容區不是 Tab 停點(coachmark.spec.md「高度與捲動」;user 2026-11-22「丙」)',

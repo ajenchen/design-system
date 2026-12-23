@@ -17,7 +17,7 @@ import { demoNavigate } from '@/design-system/stories-helpers/scene/demo-actions
 
 const meta: Meta = {
   title: 'Design System/Internal/HoverCard/展示',
-  tags: ['!dev'],
+  tags: ['!dev'], // 內部元件不進側欄:產品拿不到它,讀者看設計原則和用到它的元件頁
   parameters: {
     layout: 'padded',
   },

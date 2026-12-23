@@ -893,7 +893,7 @@ Block 模式時 checkbox 不在 label 第一行——它跟 avatar 在同一高�
 | **名字 ↔ 說明** | 2px,`--item-gap-label-desc-<mode>[-lg]`(SSOT 見下) | 同左 |
 | **名字粗細** | 見下方「名字粗細」 | 同左 |
 
-- **現有用法回跑**(2026-12-10):MenuItem / DropdownMenuItem(說明一行短資料)= 快速找 ✓;FileItem(檔名 + 大小 / 狀態)= 快速找 ✓;DataTable 格子裡的人(名字 + 信箱)= 快速找 ✓(`DataTableCellContent` 用 `ItemContent mode="scanning"` 畫;名字行高跟表格那一列、寬鬆尺寸的表說明維持 12px,兩處都寫在 `../../components/DataTable/data-table.spec.md`「十一之一」,BL-409);Checkbox / Radio / Switch(選項的解釋)= 閱讀 ✓;勾選列挑人、說明是「職稱 · 團隊」(`SelectionControl`「前綴頭像」)= 快速找 → 指定 `readingMode="scanning"` ✓;分享名單的角色選單只列角色名(檢視者 / 編輯者),權限的解釋句不放進選單 ✓;Notice / Alert / Toast(通知句)= 閱讀 ✓。卡片與面板的標頭(ProfileCard 名片標頭、詳情面板的標題 + 編號)不是清單裡的列,字級照各自的規格(例 `../../components/ProfileCard/profile-card.spec.md`),不套這一條。
+- **現有用法回跑**(2026-12-10):MenuItem / DropdownMenuItem(說明一行短資料)= 快速找 ✓;FileItem(檔名 + 大小 / 狀態)= 快速找 ✓;DataTable 格子裡的人(名字 + 信箱)= 快速找 ✓(`DataTableCellContent` 用 `ItemContent mode="scanning"` 畫;名字行高跟表格那一列、寬鬆尺寸的表說明維持 12px,兩處都寫在 `../../components/DataTable/data-table.spec.md`「十一之一」,BL-409);Checkbox / Radio / Switch(選項的解釋)= 閱讀 ✓;勾選列挑人、說明是「職稱 · 團隊」(`SelectionControl`「說明要讀完，還是只用來認人」)= 快速找 → 指定 `readingMode="scanning"` ✓;分享名單的角色選單只列角色名(檢視者 / 編輯者),權限的解釋句不放進選單 ✓;Notice / Alert / Toast(通知句)= 閱讀 ✓。卡片與面板的標頭(ProfileCard 名片標頭、詳情面板的標題 + 編號)不是清單裡的列,字級照各自的規格(例 `../../components/ProfileCard/profile-card.spec.md`),不套這一條。
 - **出處**:user 對成員名單(逐字)2026-12-09「然後這邊好像也不需要閱讀很久？可能就是快速找人？」、2026-12-10「再來是，成員清單，我目前沒有想到整頁式要用閱讀的情境，感覺都還是以快速查找為主？」;對「閱讀 / 快速找改單一判準」這一題 2026-12-09 回「要我決定的照你建議」。判準的句子(看說明那一行)是 AI 擬的【AI 推導 2026-12-09,user 照建議】;2026-12-10 前的版本另有一把「場景」的尺(選單 = 掃描、頁面 / 對話框 = 閱讀),跟這一條會打架(對話框裡的成員名單),已拿掉。
 
 ### 名字粗細

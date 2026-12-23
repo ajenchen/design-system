@@ -355,7 +355,7 @@ function FieldsInMode({ mode }: { mode: (typeof FIELD_MODES)[number]['mode'] }) 
 
 export const ValueInsteadOfControl: Story = {
   name: '四種模式怎麼選',
-  parameters: { docs: { description: { story: '四段是同一組欄位，往下對照同一格的變化。唯讀和檢視時，勾選與開關改用圖示表示，單選、滑桿和分段控制只顯示選到的值。評分顯示一顆星和分數，唯讀時也沒有灰底。除了編輯，沒有值的欄位都顯示短橫線。' } } },
+  parameters: { docs: { description: { story: '四段是同一組欄位，往下對照同一格的變化。唯讀和檢視時，勾選與開關改用圖示表示，單選、[滑桿](?path=/story/design-system-components-slider-設計原則--usage-guidance)和分段控制只顯示選到的值。評分顯示一顆星和分數，唯讀時也沒有灰底。除了編輯，沒有值的欄位都顯示短橫線。' } } },
   render: () => (
     <ExampleStack>
       {FIELD_MODES.map(({ mode, title, use }) => (

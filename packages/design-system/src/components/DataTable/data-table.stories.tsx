@@ -4142,18 +4142,21 @@ export const RoadmapPerfBudget: Story = {
   },
 }
 
-export const WithPagination: Story = {
+export const WithPagination: StoryObj<{ pageNumbersOnly: boolean }> = {
   name: '分頁',
+  args: { pageNumbersOnly: false },
+  argTypes: { pageNumbersOnly: { name: '只有頁碼', control: 'boolean' } },
   parameters: {
+    controls: { include: ['只有頁碼'] },
     // 參數說明放 docs、用人話寫(之前兩段 prop 名稱與實作術語印在畫布上)
-    docs: { description: { story: '128 筆訂單每頁顯示 20 筆，共 7 頁。調整每頁筆數後會回到第一頁。總筆數和每頁筆數選單要另外開啟，沒開時只有頁碼。' } },
+    docs: { description: { story: '128 筆訂單每頁顯示 20 筆，共 7 頁。調整每頁筆數後會回到第一頁。總筆數和每頁筆數選單要另外開啟，切換「只有頁碼」看沒開的樣子。' } },
   },
-  render: () => (
+  render: ({ pageNumbersOnly }) => (
     <div className="mx-[var(--layout-space-loose)] my-[var(--layout-space-loose)]">
       <DataTable
         columns={orderColumns}
         data={ORDER_ROWS}
-        pagination={{ pageSize: 20, pageSizeOptions: [10, 20, 50], showTotal: true }}
+        pagination={pageNumbersOnly ? { pageSize: 20 } : { pageSize: 20, pageSizeOptions: [10, 20, 50], showTotal: true }}
         getRowId={(row) => row.id}
       />
     </div>

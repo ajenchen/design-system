@@ -2,11 +2,11 @@
   "note": "豁免標記到期複查的棘輪。這裡記的是「目前已知的無主(無日期無指標)/ 過期(日期超過 N 天)」標記。數字只准往下 —— 新增的無主、新過期的會讓 exemption-expiry-invariant.mjs 變紅。修好(補日期 / 指標、或拿掉豁免)之後跑 --update-baseline 重記。key 不含行號;改了標記的字仍沒補日期會以新 key 變紅,那是刻意的。",
   "generatedBy": "scripts/gates/static/exemption-expiry-invariant.mjs --update-baseline",
   "reviewAfterDays": 180,
-  "recordedAt": "2026-12-22",
-  "count": 335,
+  "recordedAt": "2026-12-23",
+  "count": 296,
   "byKind": {
-    "unanchored": 324,
-    "expired": 11
+    "unanchored": 288,
+    "expired": 8
   },
   "entries": [
     {
@@ -19,14 +19,6 @@
     },
     {
       "key": "escape|packages/design-system/src/components/AgentPanel/agent-panel.stories.tsx|@layout-space-magic-ok|806d76df8a90",
-      "family": "escape",
-      "file": "packages/design-system/src/components/AgentPanel/agent-panel.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "// @layout-space-magic-ok: 全螢幕版面(meta layout fullscreen)沒有 Storybook 外距,單獨展示標誌的這一則自己留 48px 畫布邊,也容下招喚"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/AgentPanel/agent-panel.stories.tsx|@layout-space-magic-ok|806d76df8a90#2",
       "family": "escape",
       "file": "packages/design-system/src/components/AgentPanel/agent-panel.stories.tsx",
       "marker": "@layout-space-magic-ok",
@@ -122,14 +114,6 @@
       "hint": "// code-quality-allow: long-function — AppShell root = 兩種 layout mode 的 JSX + 引擎接線;拆開會把同一份 slot 結構寫兩"
     },
     {
-      "key": "escape|packages/design-system/src/components/AspectRatio/aspect-ratio.anatomy.stories.tsx|@anatomy-rationale|6423055b0ac5",
-      "family": "escape",
-      "file": "packages/design-system/src/components/AspectRatio/aspect-ratio.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // ColorMatrix N/A — AspectRatio 是 pure layout primitive,bg / radius 由 // con"
-    },
-    {
       "key": "escape|packages/design-system/src/components/Avatar/avatar.anatomy.stories.tsx|@anatomy-exempt|36517af9b649",
       "family": "escape",
       "file": "packages/design-system/src/components/Avatar/avatar.anatomy.stories.tsx",
@@ -184,14 +168,6 @@
       "marker": "@anatomy-exempt",
       "kind": "unanchored",
       "hint": "// @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Badge/badge.anatomy.stories.tsx|@anatomy-rationale|1da56c7b627e",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Badge/badge.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // StateBehavior N/A — Badge 是純展示元件(無互動),無 hover / focus / active / // disabl"
     },
     {
       "key": "escape|packages/design-system/src/components/Breadcrumb/breadcrumb.anatomy.stories.tsx|@anatomy-exempt|36517af9b649",
@@ -250,14 +226,6 @@
       "hint": "// code-quality-allow: dead-export — public API per spec.md(consumer spread + override)"
     },
     {
-      "key": "escape|packages/design-system/src/components/Button/button.principles.stories.tsx|@layout-space-magic-ok|6148ef320c65",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Button/button.principles.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "// @layout-space-magic-ok: 卡片列內 名稱 ↔ 行內按鈕 12px(名稱 flex-1 撐滿、按鈕貼右,只在名稱很長時才當最小間隔)—— 規格沒寫這個值、不由 AI 補進規格"
-    },
-    {
       "key": "cq|packages/design-system/src/components/Button/button.tsx|code-quality-allow|d0c3061646b2",
       "family": "cq",
       "file": "packages/design-system/src/components/Button/button.tsx",
@@ -296,14 +264,6 @@
       "marker": "@layout-space-magic-ok",
       "kind": "unanchored",
       "hint": "// @layout-space-magic-ok: 照片樣本卡文字離邊 20px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Carousel/carousel.principles.stories.tsx|@layout-space-magic-ok|7109c00ab78b",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Carousel/carousel.principles.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 相簿縮圖格之間 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}"
     },
     {
       "key": "escape|packages/design-system/src/components/Carousel/carousel.stories.tsx|@layout-space-magic-ok|d5a1176d84fb",
@@ -384,14 +344,6 @@
       "marker": "code-quality-allow",
       "kind": "unanchored",
       "hint": "// code-quality-allow: long-function — multi / single / none selection mode each has 事務性 branch,拆 fn"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/CircularProgress/circular-progress.anatomy.stories.tsx|@anatomy-rationale|53eca2feb1ac",
-      "family": "escape",
-      "file": "packages/design-system/src/components/CircularProgress/circular-progress.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // Inspector N/A — size 為自由 number prop,互動決策點少(僅 value / size / // affix),由 O"
     },
     {
       "key": "cq|packages/design-system/src/components/CircularProgress/circular-progress.tsx|code-quality-allow|32ef3df4e312",
@@ -954,14 +906,6 @@
       "hint": "// @anatomy-exempt: inspector 規格表格(token / prop 對照)用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。"
     },
     {
-      "key": "escape|packages/design-system/src/components/DescriptionList/description-list.anatomy.stories.tsx|@anatomy-rationale|32f288b249cb",
-      "family": "escape",
-      "file": "packages/design-system/src/components/DescriptionList/description-list.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // ColorMatrix N/A — 純 typography 元件,色彩固定為 fg-secondary(label)+ // foreground"
-    },
-    {
       "key": "escape|packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx|@overlay-open-skip|d2e2591a4d43",
       "family": "escape",
       "file": "packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx",
@@ -1058,14 +1002,6 @@
       "hint": "// @anatomy-exempt: 設計規格 anatomy 文件用 token-matrix / props doc 表格(教學對照,非 list-item raw-table 反 patter"
     },
     {
-      "key": "cq|packages/design-system/src/components/FileUpload/file-upload.tsx|code-quality-allow|32ef3df4e312",
-      "family": "cq",
-      "file": "packages/design-system/src/components/FileUpload/file-upload.tsx",
-      "marker": "code-quality-allow",
-      "kind": "unanchored",
-      "hint": "// code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state "
-    },
-    {
       "key": "cq|packages/design-system/src/components/FileViewer/file-viewer-types.ts|code-quality-allow|bc7951a83b5c",
       "family": "cq",
       "file": "packages/design-system/src/components/FileViewer/file-viewer-types.ts",
@@ -1138,22 +1074,6 @@
       "hint": "// @layout-space-magic-ok: 句子裡的行內人名連結左右 4px = 已發布版展示頁「連結預覽卡」同一種行內連結的值(F-S8),規格沒寫(放行章 (d))"
     },
     {
-      "key": "escape|packages/design-system/src/components/HoverCard/hover-card.anatomy.stories.tsx|@layout-space-magic-ok|18549fb4109a",
-      "family": "escape",
-      "file": "packages/design-system/src/components/HoverCard/hover-card.anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: +N 浮層內人員列之間 4px = 已發布版展示頁「溢出清單」同一份清單的值(F-S8),規格沒寫(放行章 (d)) */}"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/HoverCard/hover-card.principles.stories.tsx|@principles-rationale|44414cc355e6",
-      "family": "escape",
-      "file": "packages/design-system/src/components/HoverCard/hover-card.principles.stories.tsx",
-      "marker": "@principles-rationale",
-      "kind": "expired",
-      "hint": "// @principles-rationale: Merged WhenToUse + VsTooltipRule + NotForCriticalInfoRule // into a single"
-    },
-    {
       "key": "escape|packages/design-system/src/components/HoverCard/hover-card.stories.tsx|@story-trait-allow|cd36123f56e4",
       "family": "escape",
       "file": "packages/design-system/src/components/HoverCard/hover-card.stories.tsx",
@@ -1192,22 +1112,6 @@
       "marker": "@layout-space-magic-ok",
       "kind": "unanchored",
       "hint": "{/* @layout-space-magic-ok: meta 行內兩段(更新時間 · 閱讀時間)12px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/HoverCard/hover-card.stories.tsx|@layout-space-magic-ok|a666488e25d8",
-      "family": "escape",
-      "file": "packages/design-system/src/components/HoverCard/hover-card.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: +N 浮層內人員列之間 4px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/HoverCard/hover-card.stories.tsx|@layout-space-magic-ok|45b975c4250d",
-      "family": "escape",
-      "file": "packages/design-system/src/components/HoverCard/hover-card.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "// @layout-space-magic-ok: 人員列內 頭像 ↔ 姓名 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d))"
     },
     {
       "key": "cast|packages/design-system/src/components/InlineEdit/inline-edit.tsx|as unknown as|da39a3ee5e6b",
@@ -1306,36 +1210,12 @@
       "hint": "// @layout-space-magic-ok: 人員列內 頭像 ↔ 姓名 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d))"
     },
     {
-      "key": "escape|packages/design-system/src/components/OverflowIndicator/overflow-indicator.stories.tsx|@layout-space-magic-ok|a666488e25d8#2",
-      "family": "escape",
-      "file": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: +N 浮層內人員列之間 4px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/OverflowIndicator/overflow-indicator.stories.tsx|@layout-space-magic-ok|45b975c4250d#2",
-      "family": "escape",
-      "file": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "// @layout-space-magic-ok: 人員列內 頭像 ↔ 姓名 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d))"
-    },
-    {
       "key": "escape|packages/design-system/src/components/Pagination/pagination.anatomy.stories.tsx|@anatomy-exempt|36517af9b649",
       "family": "escape",
       "file": "packages/design-system/src/components/Pagination/pagination.anatomy.stories.tsx",
       "marker": "@anatomy-exempt",
       "kind": "unanchored",
       "hint": "// @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Pagination/pagination.stories.tsx|@layout-space-magic-ok|91c48194d96f",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Pagination/pagination.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 量測框內距 8px(外寬 = 標示的容器寬,內距固定每一格的可用寬才可預期)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值"
     },
     {
       "key": "cq|packages/design-system/src/components/PeoplePicker/people-picker-helpers.ts|code-quality-allow|e9baabc38088",
@@ -1386,22 +1266,6 @@
       "hint": "// @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。"
     },
     {
-      "key": "escape|packages/design-system/src/components/ProfileCard/profile-card.anatomy.stories.tsx|@overlay-open-skip|fd216aa7a712",
-      "family": "escape",
-      "file": "packages/design-system/src/components/ProfileCard/profile-card.anatomy.stories.tsx",
-      "marker": "@overlay-open-skip",
-      "kind": "unanchored",
-      "hint": "// @overlay-open-skip: 本檔絕大多數 story 直接 render ProfileCard(內容不藏在浮層,snapshot 可見); // 唯一 HoverCard demo"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/ProfileCard/profile-card.anatomy.stories.tsx|@anatomy-rationale|81d43f271607",
-      "family": "escape",
-      "file": "packages/design-system/src/components/ProfileCard/profile-card.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // SizeMatrix N/A — ProfileCard 是固定寬度(320px)hover content template, // 不提供 si"
-    },
-    {
       "key": "escape|packages/design-system/src/components/ProfileCard/profile-card.stories.tsx|@layout-space-magic-ok|2e2112ea0db6",
       "family": "escape",
       "file": "packages/design-system/src/components/ProfileCard/profile-card.stories.tsx",
@@ -1426,28 +1290,12 @@
       "hint": "// code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state "
     },
     {
-      "key": "escape|packages/design-system/src/components/ScrollArea/scroll-area.anatomy.stories.tsx|@anatomy-rationale|73ff8db43e82",
-      "family": "escape",
-      "file": "packages/design-system/src/components/ScrollArea/scroll-area.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // StateBehavior represented as OrientationBehavior — ScrollArea 是 OS chrome "
-    },
-    {
       "key": "escape|packages/design-system/src/components/SegmentedControl/segmented-control.anatomy.stories.tsx|@anatomy-rationale|6229d1e60eb7",
       "family": "escape",
       "file": "packages/design-system/src/components/SegmentedControl/segmented-control.anatomy.stories.tsx",
       "marker": "@anatomy-rationale",
       "kind": "unanchored",
       "hint": "// @anatomy-rationale: // ColorMatrix represented as StateBehavior「視覺狀態對照」段 — SegmentedControl // 不分"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Select/select.anatomy.stories.tsx|@anatomy-rationale|67312dc47651",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Select/select.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // StateBehavior covered by ColorMatrix「Mode x State 色彩對照」段(3 mode × // 4 sta"
     },
     {
       "key": "cq|packages/design-system/src/components/Select/select.tsx|code-quality-allow|32ef3df4e312",
@@ -1464,14 +1312,6 @@
       "marker": "as unknown as",
       "kind": "unanchored",
       "hint": "// passthrough(dim-9):consumer onKeyDown 先跑 —— 對齊 native path(<select> 上 // consumer handler 同樣最先收到)"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/SelectionControl/selection-item.anatomy.stories.tsx|@anatomy-rationale|16993dde7048",
-      "family": "escape",
-      "file": "packages/design-system/src/components/SelectionControl/selection-item.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // ColorMatrix represented as PrefixAlignment — SelectionItem 是 layout // pri"
     },
     {
       "key": "cq|packages/design-system/src/components/SelectionControl/selection-item.tsx|code-quality-allow|bc7951a83b5c",
@@ -1618,14 +1458,6 @@
       "hint": "// code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state "
     },
     {
-      "key": "escape|packages/design-system/src/components/Tag/tag.principles.stories.tsx|@principles-rationale|3a6ac714e876",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Tag/tag.principles.stories.tsx",
-      "marker": "@principles-rationale",
-      "kind": "expired",
-      "hint": "// @principles-rationale: UsageGuidance merges WhenToUse + Vs*Rule into single 使用指引 story per refact"
-    },
-    {
       "key": "cq|packages/design-system/src/components/Textarea/textarea.tsx|code-quality-allow|84cfbe45245d",
       "family": "cq",
       "file": "packages/design-system/src/components/Textarea/textarea.tsx",
@@ -1658,14 +1490,6 @@
       "hint": "// @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。"
     },
     {
-      "key": "escape|packages/design-system/src/components/TimePicker/time-picker.anatomy.stories.tsx|@anatomy-rationale|e6df121a8634",
-      "family": "escape",
-      "file": "packages/design-system/src/components/TimePicker/time-picker.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // StateBehavior covered by ColorMatrix「Trigger Field family + Panel item // "
-    },
-    {
       "key": "cq|packages/design-system/src/components/TimePicker/time-picker.tsx|code-quality-allow|bc7951a83b5c",
       "family": "cq",
       "file": "packages/design-system/src/components/TimePicker/time-picker.tsx",
@@ -1688,14 +1512,6 @@
       "marker": "code-quality-allow",
       "kind": "unanchored",
       "hint": "// code-quality-allow: dead-export — public API surface — consumer-exposed for future use"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Tooltip/tooltip.principles.stories.tsx|@principles-rationale|2039ed47628b",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Tooltip/tooltip.principles.stories.tsx",
-      "marker": "@principles-rationale",
-      "kind": "expired",
-      "hint": "// @principles-rationale: Merged WhenToUse + VsHoverCardRule + NotForEssentialInfoRule // into a sin"
     },
     {
       "key": "escape|packages/design-system/src/components/Tooltip/tooltip.stories.tsx|@layout-space-magic-ok|2b3a9fd66554",
@@ -1906,46 +1722,6 @@
       "hint": "本 DS 採 density-prop 派(A 派),跟 Material / Carbon / Ant 對齊。`mode` 比 `dense` 更 self-documenting。 <!-- @b"
     },
     {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e51d106f2046",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "// @layout-space-magic-ok: 規格表 / 屬性列量測工具(Th / Td / TkVal / PropRow)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e51d106f2046#2",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "// @layout-space-magic-ok: 規格表 / 屬性列量測工具(Th / Td / TkVal / PropRow)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e51d106f2046#3",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "// @layout-space-magic-ok: 規格表 / 屬性列量測工具(Th / Td / TkVal / PropRow)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e51d106f2046#4",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "// @layout-space-magic-ok: 規格表 / 屬性列量測工具(Th / Td / TkVal / PropRow)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|57422f15eeed",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 規格表 / 屬性列量測工具(Th / Td / TkVal / PropRow)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發"
-    },
-    {
       "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|d83726671581",
       "family": "escape",
       "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
@@ -2114,6 +1890,14 @@
       "hint": "{/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main"
     },
     {
+      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|d83726671581#8",
+      "family": "escape",
+      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
+      "marker": "@layout-space-magic-ok",
+      "kind": "unanchored",
+      "hint": "// @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main "
+    },
+    {
       "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e503310fe200#15",
       "family": "escape",
       "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
@@ -2130,20 +1914,20 @@
       "hint": "{/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main"
     },
     {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|d83726671581#8",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "// @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main "
-    },
-    {
       "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e503310fe200#17",
       "family": "escape",
       "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
       "marker": "@layout-space-magic-ok",
       "kind": "unanchored",
       "hint": "{/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main"
+    },
+    {
+      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|d83726671581#9",
+      "family": "escape",
+      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
+      "marker": "@layout-space-magic-ok",
+      "kind": "unanchored",
+      "hint": "// @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main "
     },
     {
       "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e503310fe200#18",
@@ -2170,14 +1954,6 @@
       "hint": "{/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main"
     },
     {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|d83726671581#9",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "// @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main "
-    },
-    {
       "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e503310fe200#21",
       "family": "escape",
       "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
@@ -2187,54 +1963,6 @@
     },
     {
       "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e503310fe200#22",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e503310fe200#23",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e503310fe200#24",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e503310fe200#25",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e503310fe200#26",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e503310fe200#27",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e503310fe200#28",
       "family": "escape",
       "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
       "marker": "@layout-space-magic-ok",
@@ -2275,22 +2003,6 @@
     },
     {
       "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e09d2c9f4c88#5",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e09d2c9f4c88#6",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|e09d2c9f4c88#7",
       "family": "escape",
       "file": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
       "marker": "@layout-space-magic-ok",
@@ -2434,14 +2146,6 @@
       "hint": "{/* @layout-space-magic-ok: 膠片列上下 4px(給縮圖焦點框空間)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}"
     },
     {
-      "key": "escape|packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.stories.tsx|@layout-space-magic-ok|44f32b736bf3",
-      "family": "escape",
-      "file": "packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.stories.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "// @layout-space-magic-ok: 投影片縮圖內距 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)"
-    },
-    {
       "key": "cq|packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.tsx|code-quality-allow|5ca6b29567ae",
       "family": "cq",
       "file": "packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.tsx",
@@ -2520,22 +2224,6 @@
       "marker": "@benchmark-unverified",
       "kind": "unanchored",
       "hint": "| **Material X-DataGrid** | column-separator(resize 命中區)~8px | 1px hairline(`MuiDataGrid-iconSeparat"
-    },
-    {
-      "key": "escape|packages/design-system/src/stories-helpers/examples/tutorial-page.tsx|@layout-space-magic-ok|b515b764eb6c",
-      "family": "escape",
-      "file": "packages/design-system/src/stories-helpers/examples/tutorial-page.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "{/* @layout-space-magic-ok: 段落標題字 ↔ 自己的底線 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7);沿用已發布值(main 各頁 23 個段落標題是 p"
-    },
-    {
-      "key": "escape|packages/design-system/src/stories-helpers/examples/tutorial-page.tsx|@layout-space-magic-ok|534c36fb051e",
-      "family": "escape",
-      "file": "packages/design-system/src/stories-helpers/examples/tutorial-page.tsx",
-      "marker": "@layout-space-magic-ok",
-      "kind": "unanchored",
-      "hint": "// @layout-space-magic-ok: 清單左縮排 20px、列距 4px —— 規格沒寫這個值、不由 AI 補進規格(F-S7);沿用已發布值(main 各頁清單 `list-disc"
     },
     {
       "key": "escape|packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md|@benchmark-unverified|af172c9ae1c8",

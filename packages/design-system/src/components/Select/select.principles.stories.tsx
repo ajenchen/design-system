@@ -61,6 +61,7 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li>這一欄可以留空，才給<StoryLink kind="Design System/Components/Select/展示" name="可清除">清除鈕</StoryLink>。每一筆都要有值的欄位不給，例如任務狀態。</li>
           <li>選項由使用者慢慢累積時，例如標籤或專案名稱，讓人<StoryLink kind="Design System/Components/Select/展示" name="建立新選項">直接建立新選項</StoryLink>。狀態、角色、國家這種固定清單不開放。</li>
+          <li>選項還在載入、查不到，或要先打字才開始找時，清單裡會顯示什麼，看<StoryLink kind="Design System/Components/SelectMenu/展示" name="選項狀態">選項狀態</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">

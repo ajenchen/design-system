@@ -88,7 +88,7 @@ export const ThreePartStructure: Story = {
 // 鍵盤焦點的驗證搬到下面 test-only 的「內文捲動(鍵盤)」,展示這則不再留著程式造出的焦點。
 function BodyScrollDemo() {
   return (
-    <ExampleSection description="標題與操作列留在原位，各自帶一條分隔線，內容區不必再加線。用 Tab 移到條款後，按方向鍵捲動。按鈕僅供示意。">
+    <ExampleSection description="標題與操作列留在原位，各自帶一條分隔線，內容區不必再加線。用 Tab 移到條款後，按方向鍵捲動。按鈕僅供示意，實際組裝請用各元件提供的標題與內容區。">
       <Shell className="flex h-[280px] w-[420px] max-w-full flex-col">
         <SurfaceHeader {...INERT_SPREAD}>
           <h2 className="flex-1 min-w-0 text-body-lg font-medium text-foreground"><TruncatedText display="block">服務條款更新</TruncatedText></h2>

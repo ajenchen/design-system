@@ -23,7 +23,7 @@ const personHoverCard = (p: { name: string; role?: string; empId?: string; avata
 const meta: Meta<typeof OverflowIndicator> = {
   title: 'Design System/Internal/OverflowIndicator/展示',
   component: OverflowIndicator,
-  tags: ['!dev'],
+  tags: ['!dev'], // 內部元件不進側欄:產品拿不到它,讀者看設計原則和用到它的元件頁
   parameters: {
     layout: 'padded',
   },

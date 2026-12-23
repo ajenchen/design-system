@@ -8,7 +8,7 @@ import { Toaster, toast } from '@/design-system/components/Toast/toast'
 const meta: Meta<typeof Notice> = {
   title: 'Design System/Internal/Notice/展示',
   component: Notice,
-  tags: ['!dev'],
+  tags: ['!dev'], // 內部元件不進側欄:產品拿不到它,讀者看設計原則和用到它的元件頁
   parameters: {
     layout: 'padded',
   },
