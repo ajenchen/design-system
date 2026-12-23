@@ -1,5 +1,5 @@
 {
-  "$schema": "./schemas/governance-build-graph.schema.json",
+  "$schema": "../schemas/governance-build-graph.schema.json",
   "schemaVersion": 5,
   "stages": [
     {
@@ -662,7 +662,6 @@
         "root-provider-views"
       ],
       "sourceExcludes": [
-        "packages/design-system/ds-canonical/fork/preamble.md",
         "scripts/.gate-bundles/"
       ],
       "outputs": [
