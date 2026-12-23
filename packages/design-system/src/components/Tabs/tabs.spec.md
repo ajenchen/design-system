@@ -418,7 +418,6 @@ Tabs anatomy 採 DS 標準結構 + 元件特有矩陣:
 - `button.spec.md`
 - `carousel.spec.md`
 - `context-menu.spec.md`
-- `data-table.spec.md`
 - `empty.spec.md`
 - `header-canonical.spec.md`
 - `horizontal-overflow.spec.md`

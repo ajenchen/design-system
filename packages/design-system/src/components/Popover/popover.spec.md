@@ -201,7 +201,6 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 - `calendar-parts.spec.md`
 - `calendar.spec.md`
 - `coachmark.spec.md`
-- `data-table.spec.md`
 - `date-picker.spec.md`
 - `dialog.spec.md`
 - `dropdown-menu.spec.md`
