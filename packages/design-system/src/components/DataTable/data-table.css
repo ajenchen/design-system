@@ -185,8 +185,8 @@
      (Firefox 本來就沒有 hover,所以那是 webkit 專屬加值,不是既有承諾)。
 
    **跟 ScrollArea 的關係**:機制上不可能共用 —— ScrollArea 是 Radix 自繪的 DOM 拇指(不吃版面寬),
-   這裡是瀏覽器原生捲軸(吃版面寬),沒有共同的樣式表面。**能共用的顏色早就已經是 SSOT**:
-   兩邊都吃 `--scrollbar-thumb` / `--scrollbar-track`(semantic.css#--scrollbar-thumb、semantic.css#--scrollbar-track,2026-05-09 抽出)。
+   這裡是瀏覽器原生捲軸(吃版面寬),沒有共同的樣式表面。顏色也不共用:ScrollArea 吃 `--scrollbar-thumb` / `--scrollbar-track`,
+   這裡一律交給瀏覽器(`scrollbar-color: auto`,2026-12-23)。
 
    實際寬度**不寫死在任何地方**:`measureScrollbarGutters` 每次量,所以 15 → 11 的變化
    由量測自動流過去,補償邏輯不需要改。

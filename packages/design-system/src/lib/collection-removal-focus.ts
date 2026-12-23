@@ -65,6 +65,18 @@ export function removalRelayTarget(all: readonly (HTMLElement | null)[], index: 
 }
 
 /**
+ * @internal 清單清空、焦點落在清單容器本身時用(DataTable 的表格根、TreeView 的樹):容器平常不可聚焦,只在這一下補 `tabindex="-1"`、焦點離開時拿掉;
+ * 本來就有 tabindex 的不動。
+ */
+export function focusableContainer(container: HTMLElement): HTMLElement {
+  if (!container.hasAttribute('tabindex')) {
+    container.tabIndex = -1
+    container.addEventListener('blur', () => container.removeAttribute('tabindex'), { once: true })
+  }
+  return container
+}
+
+/**
  * 被移除那一項裡的元素 → 那一項的落點:自己(或祖先)就是落點 → 它;否則由它往上找,第一個包住落點的祖先若剛好只包住一個 → 那一個
  * (例:側欄的列與列上的動作鈕是兄弟,傳動作鈕也找得到同一列的列鈕)。包住兩個以上 = 已走出這一項 → 找不到。
  */

@@ -530,7 +530,7 @@ export interface DataTableProps<TData extends RowData>
    * **v2(2026-05-05)修正**:
    * - Virtualizer × transform:被拖 row 略過 `measureElement`(透過 SortableRowCtx 廣播 active id),避免 transform 干擾測量;
    *   其他列拖曳中照常量(2026-12-02 BL-175:v2 的「drag 期整個略過」防的是 useSortable 套在列上的 transform,v10 / v15 起已沒有)
-   * - 3-panel mirror sync:primary region 呼叫 `useDraggable` + `useDroppable`;mirror region 只 `useDroppable`(v15.4 split),isDragging 由 `useDndContext` active.id 同步 → 三 region 視覺一致
+   * - 3-panel mirror sync:primary region 呼叫 `useDraggable` + `useDroppable`;mirror region 不掛 dnd-kit hook(v15.4 split;2026-12-04 起連 `useDroppable` 也拿掉),isDragging 由父層傳 → 三 region 視覺一致
    * - Cross-parent drop:nested 全 row 各自 `useDroppable`,只傳 `onRowReorder` 時落點過濾出「同 parent siblings」;要跨上層傳 `onRowMove`
    *
    * 每一列的 ⋯ 選單有「上移 / 下移」(樹狀模式另有「移到…」)= 拖曳的單指標替代路徑:沒傳 `rowActions` 時 DS 自動補一顆 ⋯;
@@ -832,8 +832,11 @@ function readTopAnchor(v: Virtualizer<HTMLDivElement, Element> | null, sc: HTMLE
  */
 export function dataTableStandardRowHeight(size: TableSize = 'md', standardRowHeight?: number): string {
   if (standardRowHeight == null || !Number.isFinite(standardRowHeight)) return `var(--table-row-${size})`
-  return `max(var(--table-row-sm), calc(${standardRowHeight}px + var(--table-row-sm) - 2rem))`
+  return `max(var(--table-row-sm), calc(${standardRowHeight}px + var(--table-row-sm) - ${STANDARD_ROW_FLOOR_REM}rem))`
 }
+/** 標準密度下最矮的一檔(`--table-row-sm`,rem)。`standardRowHeight` 寫的是標準密度的 px,所以會不會被夾到下限只跟它比、跟密度無關:
+ *  寬鬆密度的下限與生效值都 +8(36 → 44,下限 40,沒被夾)。 */
+const STANDARD_ROW_FLOOR_REM = 2
 
 /**
  * 自訂儲存格的公開「第一行」寫法(data-table.spec.md「十一之一、Cell 垂直對齊」):內容自帶跟 Field 檢視載體一樣的
@@ -935,7 +938,7 @@ const KEYBOARD_HSCROLL_PX = 40
 //   - `enableColumnResize=true`  → 所有 data columns 全 fixed width(尊重 user 拖拉)
 //   - `enableColumnResize=false` → 所有 data columns 全 flex-grow:1 均分剩餘寬度(預設,minWidth 保護)
 //   - **System columns**(`__select__` / drag handle / row actions)永遠 fixed,跟 enableColumnResize 無關
-//   - maxSize 一律 forward 為 maxWidth(防 flex 無限擴張)
+//   - maxSize 有寫就 forward 為 maxWidth(防 flex 無限擴張)
 //
 // 預設 min width = `MIN_COLUMN_WIDTH`(80px),consumer
 // 可透過欄定義的 `meta.minWidth` override(下方 columnSizeStyle 讀的就是它)。
@@ -979,7 +982,8 @@ function columnSizeStyle(
   // 是 40、`aria-valuenow` 會報 40,但 CSS 把實際寬度夾在 80 → 拖到底時畫面停住而數值繼續變,
   // 可視寬度與無障礙數值不一致。直接讀 meta 才同時避開 20 又尊重宣告值(與 `meta.maxWidth` 對稱)。
   const minSize = col.columnDef.meta?.minWidth ?? (opts.resize ? MIN_COLUMN_WIDTH : baseSize)
-  const maxSize = col.columnDef.maxSize
+  // 沒寫上限時是 TanStack 的預設最大整數 = 沒有上限,不寫 max-width(寫出來是 9.0072e+15px)
+  const maxSize = col.columnDef.maxSize === Number.MAX_SAFE_INTEGER ? undefined : col.columnDef.maxSize
   // System columns 永遠 fixed(checkbox / drag handle 等內建欄位,不在 resize 集合)
   if (opts.isSystemCol) {
     return { width: baseSize, minWidth: baseSize, maxWidth: maxSize }
@@ -1968,8 +1972,6 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
         position: 'fixed',
         top: styleAt.top,
         left: styleAt.left,
-        // 閂鎖期間隱藏是瞬時的(捲動中留一顆停在舊座標淡出的把手就是殘影);鬆開後回到 150ms 淡入
-        transitionDuration: latched ? '0s' : undefined,
         transform: 'translate(-50%, -50%)',
         // 自己一個圖層(2026-12-23;使用者:「我感覺我只要滑鼠停在會觸發反應的地方就幾乎捲不動」)。
         // 沒有的話,瀏覽器會把這顆接指標的把手跟前面那一整片蓋住表格、不接指標的外框層(data-table.css `[data-data-table-outer]::after`)
@@ -3228,14 +3230,15 @@ function DataTableInner<TData extends RowData>(
     }
     read()
   }, [estimateRowHeight, size, standardRowHeight, densityEpoch, setTokenEstimate])
-  // 標準列高小於這張表那一區最矮的一檔 → 開發期警告。下限讀這張表那裡 `--table-row-sm` 的生效值(寬鬆密度 40、標準 32),
-  // 2026-12-10 BL-379 L-02 前讀模組常數(恆 32),寬鬆密度下 32–39 不會警告;切密度(densityEpoch)重判。
+  // 標準列高會被夾到最矮的一檔 → 開發期警告。跟標準密度的下限比(STANDARD_ROW_FLOOR_REM),不跟這一區生效的 `--table-row-sm` 比:
+  // 寬鬆密度那個值是 40、傳進來的卻是還沒 +8 的原值,32–39 沒被夾也會警告。字句裡的實際高度讀這張表那裡的生效值,切密度(densityEpoch)重讀。
   React.useEffect(() => {
     if (process.env.NODE_ENV === 'production' || standardRowHeight == null) return
     const el = centerBodyRef.current
     const min = el ? readTableRowPx(el, 'sm') : null
-    if (min == null || standardRowHeight >= min) return
-    dsDevWarn('datatable/standard-row-height-below-min', `[DataTable] standardRowHeight ${standardRowHeight} 小於該密度下最矮的一檔(--table-row-sm,這裡生效 ${min}px),照 --table-row-sm 畫(data-table.spec.md「四、行高模式」)。`, { subject: dsDevSubjectOf(tableRef.current) })
+    const floor = STANDARD_ROW_FLOOR_REM * parseFloat(getComputedStyle(document.documentElement).fontSize)
+    if (min == null || standardRowHeight >= floor) return
+    dsDevWarn('datatable/standard-row-height-below-min', `[DataTable] standardRowHeight ${standardRowHeight} 小於標準密度最矮的一檔 ${floor}px,照 --table-row-sm 畫(這裡是 ${min}px;data-table.spec.md「四、行高模式」)。`, { subject: dsDevSubjectOf(tableRef.current) })
   }, [standardRowHeight, densityEpoch])
   const resolvedEstimate = estimateRowHeight ?? tokenEstimate ?? estimateFallback
   // 2026-05-06 v10 DragOverlay canonical:retire windowed sticky range extractor (v4-v9 workaround)。
@@ -4334,7 +4337,7 @@ function DataTableInner<TData extends RowData>(
    * `HeaderCellCtrl.setupWidth` / `CellPositionFeature.onWidthChanged` **不分區**,left/center/right
    * 一律寫同一個 `getActualWidth()`;釘選欄只是不參與 flex 分配,不是不走「算一次」。
    * 我先前只做 center,釘選區仍落回 `flex: 1 1 baseSize` 由瀏覽器在 header / body 兩個容器各跑一次
-   * ——那正是使用者最初回報「欄位對不齊、愈右邊差愈多」的同一個機制,只是換個區出現(spec 缺陷 B)。
+   * ——內容把其中一邊撐寬時兩邊就對不上(spec 缺陷 B;不是使用者回報的「愈右邊差愈多」那個機制,釘選區兩個容器同寬、沒有差額可分)。
    * 我當時把修法定價成「要改成單一捲動容器才拿得到結構性免疫」是錯的:免疫來自「寬度單一來源」,
    * v33 在 header 獨立 viewport 的架構下就已經做到,和捲動容器結構無關。
    *
@@ -5300,6 +5303,15 @@ function DataTableInner<TData extends RowData>(
         setRangeFocus(null)
       }
       : undefined
+    // Shift+點 = 延伸格範圍,瀏覽器預設卻把兩次點擊之間的文字一起反白(沒選到的欄也藍一片)→ 擋掉這一下的預設。
+    // 預設聚焦也一起擋掉了,所以自己把焦點交給根節點(點格原本就落在它身上)。沒按 Shift、還沒有起點、不是試算表模式:拖選字照舊。
+    const onSpreadsheetCellMouseDown = onSpreadsheetCellClick
+      ? (e: React.MouseEvent<HTMLElement>) => {
+        if (e.button !== 0 || !e.shiftKey || rangeAnchorRef.current == null || !pressLandedInDom(e) || pressLandedOnInner(e, CELL_OWN_CLICK)) return
+        e.preventDefault()
+        if (document.activeElement !== tableRef.current) tableRef.current?.focus({ preventScroll: true })
+      }
+      : undefined
 
     // L4 nested rows:該 cell 是否是 row 第 1 個非 select content cell(注入 chevron + indent)
     // 對齊 TreeView design language(token `--tree-indent-{sm,md,lg}` 為 SSOT,跨元件視覺一致)
@@ -5462,6 +5474,7 @@ function DataTableInner<TData extends RowData>(
           // 名字 2026-11-15 前叫 --cell-hover-outline-color(開頭對不到主人;data-table.spec.md「儲存格滑過外框色」,稽核 P16)
           ...(experimentalSpreadsheetOverlay && { '--table-cell-hover-outline-color': 'transparent' } as React.CSSProperties),
         }}
+        onMouseDown={onSpreadsheetCellMouseDown}
         onClick={spreadsheetMode ? onSpreadsheetCellClick : onEditableCellClick}
         // a11y(2026-07-14 dim-10 修):非 spreadsheet 的 inlineEdit cell 原本只有 onClick —
         // 鍵盤 user 無法聚焦 cell、無法進入編輯(WCAG 2.1.1)。

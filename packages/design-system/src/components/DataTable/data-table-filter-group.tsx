@@ -28,7 +28,7 @@ import {
   getValueShape,
   type ValueShape,
 } from './filter-operators'
-import type { Conjunction, FilterCondition, FilterGroup } from './filter-tree'
+import { datePrecisionOf, type Conjunction, type FilterCondition, type FilterGroup } from './filter-tree'
 import { FilterValuePicker } from './data-table-filter-value-picker'
 import type { ResolvedDataTableFilterPanelLabels } from './data-table-filter-labels'
 
@@ -59,10 +59,7 @@ export function getDefaultOperator(type?: ColumnType): string {
   return (type && DEFAULT_OPERATOR[type]) || DEFAULT_OPERATOR.string
 }
 
-// Q6(2026-07-04):date 欄位把比對精度寫進 condition(includeTime=true → ms,否則 day)。
-// 'time' 欄暫不寫(值非完整日期,truncate 語意不成立;見 filter-operators.spec v3 time 註)。
-export const datePrecisionOf = (col: FilterColumn | undefined): 'day' | 'ms' | undefined =>
-  col?.type === 'date' ? (col.includeTime ? 'ms' : 'day') : undefined
+// Q6(2026-07-04):date 欄位把比對精度寫進 condition(`./filter-tree.ts` datePrecisionOf:includeTime=true → ms,否則 day)。
 // 2026-11-24(user 決策「跟語系的 CLDR (Recommended)」):date 欄把「一週從哪天開始」也寫進 condition,
 // 「本週 / 上週 / 下週」照這一欄的語系算(filter-tree.ts relativeKeyToRange)。寫入點與 datePrecision 同一組(四處)。
 export const weekStartsOnOf = (col: FilterColumn | undefined): WeekStartsOn | undefined =>
