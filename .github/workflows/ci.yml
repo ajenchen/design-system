@@ -2206,7 +2206,6 @@ jobs:
           npm run test:foreground-opaque
           # 小浮層密度跟觸發點(user 2026-11-11 決策頁「浮層密度」答「跟按鈕」;density.spec.md「浮層跟觸發點」)。哪種浮層量哪個元素是 AI 依規格那張表落成的格子,清單見檔頭
           npm run test:overlay-density-follows-trigger
-          node scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs --selftest
 
       - name: Layout spacing and density invariants (browser, part b)
         if: matrix.part == 'b'

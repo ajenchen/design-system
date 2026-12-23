@@ -170,7 +170,11 @@ const seen = new Map()
 const records = []
 let instrument = 0
 const t0 = Date.now()
+/** --selftest 只要證明「守衛拿掉就抓得到框」:分頁、把手各抓到一次就夠,抓到的那一種其餘 story 不再開(兩種都沒抓到 = 全部開完、結尾判紅) */
+const SELFTEST_KINDS = { tab: 'components-tabs-', slider: 'components-slider-' }
+const kindsLeft = () => Object.keys(SELFTEST_KINDS).filter((role) => !records.some((r) => r.sabotaged && r.ring && r.where.includes(`[role=${role}]`)))
 for (const [n, s] of stories.entries()) {
+  if (SELFTEST && !kindsLeft().some((role) => s.id.includes(SELFTEST_KINDS[role]))) continue
   const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(s.id)}&viewMode=story`
   const component = s.title
   let cands
@@ -182,6 +186,7 @@ for (const [n, s] of stories.entries()) {
   }
   let clicked = 0
   for (const c of cands) {
+    if (SELFTEST && !kindsLeft().includes(c.sig.split('|')[1])) continue
     const key = `${component}|${c.sig}`
     const count = seen.get(key) ?? 0
     if (count >= PER_SIG || clicked >= MAX_PER_STORY) continue
