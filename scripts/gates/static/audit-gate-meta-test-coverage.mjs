@@ -16,7 +16,7 @@
 // Gate meta-test coverage(2026-07-11 user「把能機械化的都收掉」— governance 弱軸 #1)。
 //
 // 為何存在:governance-audit-coverage.md 弱軸 #1 =「多數 .mjs gate 無 meta-test(注入違規→確認 exit 1)」。
-//   audit-hook-test-coverage 對 .sh hook 做了;.mjs gate 一直沒對應閘 → 本 script 補上。
+//   harness-source-inventory.mjs(validateCanonicalActiveHookCoverage)對 hook 做了;.mjs gate 一直沒對應閘 → 本 script 補上。
 //   鏡射 hook-test-coverage 模式:第一層只驗「meta-test 檔存在」= 可靠機械 fact。
 //
 // 規則:fail-closed checker gate(audit-*/check-*/*-invariant/*-coherence.mjs,有 --check 或 exit≠0 語意)

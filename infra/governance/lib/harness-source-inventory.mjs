@@ -408,7 +408,7 @@ function validateCanonicalActiveHookCoverage(repoRoot, canonicalHookTree) {
   for (const entry of readdirSync(absoluteRoot, { withFileTypes: true }).sort((left, right) => compareUtf8Bytes(left.name, right.name))) {
     const repoPath = `${CANONICAL_HOOK_ROOT}/${entry.name}`
     invariant(!entry.isSymbolicLink(), `Harness canonical hook root contains a symbolic link:${repoPath}`)
-    if (!entry.isFile() || !/\.(?:sh|py)$/.test(entry.name) || /^(?:_log-fire|log_.+)\.sh$/.test(entry.name)) continue
+    if (!entry.isFile() || !/\.(?:sh|py)$/.test(entry.name) || entry.name === '_log-fire.sh') continue
     if (transitionInactive.has(entry.name)) continue
     resolveRegularRepoFile(root, repoPath, 'Harness canonical active hook')
     active.push(entry.name.replace(/\.(?:sh|py)$/, ''))
@@ -417,7 +417,7 @@ function validateCanonicalActiveHookCoverage(repoRoot, canonicalHookTree) {
     .filter(record => record.path.startsWith('test_') && record.path.endsWith('.sh'))
     .map(record => record.path.replace(/^test_/, '').replace(/\.sh$/, '')))
   const untested = active.filter(name => !tested.has(name))
-  invariant(untested.length === 0, `Harness canonical active hooks lack behavioral tests:${untested.join(',')}`)
+  invariant(untested.length === 0, `Harness canonical active hooks lack behavioral tests:${untested.join(',')}(補 ${CANONICAL_HOOK_ROOT}/tests/test_<name>.sh,該擋與不該擋各一例)`)
 }
 
 function commandKey(command) {

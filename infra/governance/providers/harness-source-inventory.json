@@ -896,7 +896,6 @@
           "scripts/tests/gates/static/test-audit-data-table-row-mode-ssot.mjs",
           "scripts/tests/gates/static/test-audit-failure-class-coverage.mjs",
           "scripts/tests/gates/static/test-audit-gate-meta-test-coverage.mjs",
-          "scripts/tests/gates/static/test-audit-hook-test-coverage.mjs",
           "scripts/tests/gates/static/test-audit-layout-family-frontmatter.mjs",
           "scripts/tests/gates/static/test-audit-linkto-integrity.mjs",
           "scripts/tests/gates/static/test-audit-motion-delay-invariants.mjs",

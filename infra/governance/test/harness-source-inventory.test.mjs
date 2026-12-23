@@ -426,12 +426,23 @@ test('disabled .broken hook tests are discovered, digest-bound, owner-assigned a
 
 test('every canonical active hook requires a behavioral test', () => {
   const { root, inventory, registry } = fixture()
+  const hooks = 'packages/design-system/ds-canonical/hooks'
+  const check = () => validateHarnessSourceInventory(inventory, { repoRoot: root, registry })
   try {
-    write(root, 'packages/design-system/ds-canonical/hooks/untested_active.sh', '#!/usr/bin/env bash\ntrue\n')
-    assert.throws(
-      () => validateHarnessSourceInventory(inventory, { repoRoot: root, registry }),
-      /canonical active hooks lack behavioral tests:untested_active/,
-    )
+    // 只有 _log-fire.sh(別支 source 進去用的共用檔)不必有測試;名字是 log_ 開頭不算理由,它一樣可能 exit 2 擋人
+    write(root, `${hooks}/_log-fire.sh`, '#!/usr/bin/env bash\ntrue\n')
+    assert.equal(check(), true)
+    for (const [file, source] of [
+      ['untested_active.sh', '#!/usr/bin/env bash\ntrue\n'],
+      ['untested_blocker.sh', '#!/usr/bin/env bash\nexit 2\n'],
+      ['log_untested_blocker.sh', '#!/usr/bin/env bash\nexit 2\n'],
+      ['untested_python.py', 'raise SystemExit(2)\n'],
+    ]) {
+      write(root, `${hooks}/${file}`, source)
+      assert.throws(check, new RegExp(`canonical active hooks lack behavioral tests:${file.replace(/\.(?:sh|py)$/, '')}[(]`))
+      rmSync(resolve(root, hooks, file))
+    }
+    assert.equal(check(), true)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

@@ -573,9 +573,6 @@ jobs:
           # 全部既有檢查的盤點表(BL-279 source[3] 第一段;表 = scripts/data/defense-inventory.json):每支檢查都登記到一族(根不變式)與守的目標組成,
           # 三個讀數(花費 / 真擋 / 誤擋)有值或寫量不到。--selftest 第 0 格就是一趟完整判定,所以只跑這一行。
           node scripts/gates/static/defense-inventory-invariant.mjs --selftest
-          # 含擋下邏輯的 hook 都有 hooks/tests/test_<name>.sh(只驗檔在;測試內容由 hooks-linux job 實跑)。
-          node scripts/gates/static/audit-hook-test-coverage.mjs --check
-          node scripts/tests/gates/static/test-audit-hook-test-coverage.mjs
           # 每個元件 / pattern 的主 spec 都宣告 Layout Family(AGENTS.md「# 4-Family Layout Model」)。
           node scripts/tests/gates/static/test-audit-layout-family-frontmatter.mjs
           # story 裡的 <LinkTo> / <StoryLink> 都指得到存在的 title 與 story 名(story 改名 / 退場後漏改的斷鏈)。
