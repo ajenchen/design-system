@@ -49,7 +49,7 @@ benchmark:
 選哪一種先看上一段。確定用轉圈時,放的地方決定誰來畫:
 
 - **Button**:傳 `loading`,它自己畫。Inline Action 沒有 loading,由那一列表示(`../../patterns/element-anatomy/inline-action.spec.md`「互動狀態」)
-- **欄位**(Input / NumberInput / Combobox / Select):傳 `loading={true}`。欄位**保持可編輯**,讀取時仍能繼續改;轉圈在尾端、帶 `aria-busy="true"`,與 `endAction` 互斥(`field-controls.spec.md`「Loading state」,[Ant 的做法](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/index.en-US.md#L126))
+- **欄位**(Input / Select / Combobox / PeoplePicker):傳 `loading={true}`。欄位**保持可編輯**,讀取時仍能繼續改;轉圈在尾端、帶 `aria-busy="true"`,與 `endAction` 互斥(`field-controls.spec.md`「Loading state」,[Ant 的做法](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/index.en-US.md#L126))
 - **表格格內 / 列上的局部進度**(這一格正在儲存或抓資料):自己放,16–20
 - **行內的小進度**(倒數計時、只剩圖示寬度的儲存格裡的完成 %;檔案上傳走 `FileItem`):自己放,傳 `value`
 
@@ -96,7 +96,8 @@ export interface CircularProgressProps extends React.HTMLAttributes<HTMLSpanElem
 | Select・Combobox・PeoplePicker 觸發點 loading | `iconSize`(16 / 20) | 觸發點自己傳(`select.tsx#Select`、`combobox.tsx#chevronEl`)。欄位右側的轉圈只表示欄位自己的值在讀取或驗證;選單的讀取只在選單裡顯示,搜尋列不轉圈【AI 推導,BL-269;user 2026-09-09 只有問句提案】(理由見 `command.tsx#CommandInput` 的註解) |
 | 取代 Avatar | 與 Avatar size 相同 | 使用端傳 |
 | Empty overlay 全頁 loading(有 description) | **48** | 使用端傳。下拉選單不用 48,走上方 16 / 20 |
-| 大型 card 中央 | 32–48 | 使用端判。小卡片(例:儀表板上只放一個數字的卡)照「獨立使用」用 24;第一次載入先用骨架(「定位」表第 3 列),這裡指之後重新抓【AI 推導】 |
+| 大型 card 中央 | 32–48 | 使用端判 |
+| 小卡片(例:儀表板上只放一個數字的卡)重新抓 | **24** | 照「獨立使用」;第一次載入先用骨架(「定位」表第 3 列)【AI 推導】 |
 
 包在別的元件裡(Button / Input 的 `loading`)由那個元件決定大小,使用端不傳;獨立放(Empty、自組卡片)才由使用端傳。
 

@@ -98,9 +98,9 @@ FileViewer 的完整行為 contract 是 fullscreen modal、zoom/download/close t
 
 ---
 
-## Toolbar 三分區(對齊 action-bar pattern)
+## Toolbar 三分區
 
-FileViewer Toolbar 消費 `patterns/action-bar/action-bar.spec.md` 的**左中右三分區**(非 primitive,是 layout 原則):
+工具列分**左、中、右三區**,這是檢視器自己的分法(一般操作列由左到右的順序見 `patterns/action-bar/action-bar.spec.md`「二、標準結構」):
 
 | 區 | 職責 | FileViewer 對應 |
 |---|---|---|

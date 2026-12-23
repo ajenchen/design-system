@@ -70,7 +70,7 @@ Checkbox 和 Radio 是**選擇控件**:長相共用一套,差別只有形狀和�
 
 ## 何時不用（Checkbox / Radio 皆不適合）
 
-照「該用哪一個」:立刻生效的開關 → `Switch`;選項 6 個以上或空間不夠 → `Select` / `Combobox`(全部攤開會佔滿頁面);階層 → `TreeView`;只切換畫面樣子 → `Button pressed`。
+照「該用哪一個」:立刻生效的開關 → `Switch`;選項 6 個以上或空間不夠 → `Select` / `Combobox`(全部攤開會佔滿頁面;要讀完才勾的法律、權限類不看個數,照用勾選框);階層 → `TreeView`;只切換畫面樣子 → `Button pressed`。
 
 ---
 

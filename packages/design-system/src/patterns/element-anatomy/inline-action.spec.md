@@ -28,7 +28,7 @@
 | 宿主 disabled | 不渲染 inline action | — |
 | 自身停用(宿主可用、這一顆不能按:原生 `disabled` 或 `aria-disabled`,例:欄位顯示面板鎖住的欄)| 圖示 `text-fg-disabled`、游標 `not-allowed`;滑過 / 按住**不變色、不出底色**(釘在靜止,consumer 傳的 `hoverBgClassName` 也不掛)。同 `components/Button/button.spec.md`「停用不給互動回饋」、`components/Menu/menu-item.spec.md`「disabled item 不可有 hover 效果」;實作 `item-anatomy.tsx` `ItemInlineActionButton` 停用時不掛 hover / active class | — |
 
-**沒有 loading 樣子**(不轉圈、不設 `aria-busy`):圖示這麼小的位置放不下轉圈,換掉還會位移。操作要等幾秒時,由宿主表示進行中:結果猜得到的(改名、加星號)先更新畫面,失敗再還原;猜不到的(重新同步)讓那一列變成處理中的樣子;畫面上看不出做完了的,完成時出 Toast。側欄、樹的列尾一律由宿主表示(那裡不能放 `Button`,見下方「Escape hatch」),這兩處還沒有現成的「處理中」列樣子(已知缺口),目前用另外兩種;`<Button loading>`(`components/Button/button.spec.md`「loading」段)只用在列尾本來就是 `Button` 的地方:頁面清單、檔案列、表格動作欄(下方「決策樹(2 步)」)【AI 推導 2026-12-23】。防連點由使用端的處理函式負責(`form-validation.spec.md`「Double-submit 防護」)。
+**沒有 loading 樣子**(不轉圈、不設 `aria-busy`):操作要等幾秒時,由宿主表示進行中。宿主是欄位 → 那個欄位自己的 `loading`(`components/Field/field-controls.spec.md`「Loading state(這個值在讀取 / 驗證 / 儲存)」)。宿主是一列 → 結果猜得到的(改名、加星號)先更新畫面,失敗再還原;猜不到的(重新同步)讓那一列變成處理中的樣子;畫面上看不出做完了的,完成時出 Toast。側欄、樹的列尾一律由宿主表示(那裡不能放 `Button`,見下方「Escape hatch」);這兩處還沒有現成的「處理中」列樣子(已知缺口):猜不到結果的操作目前進行中沒有畫面可用,只在完成時出 Toast;`<Button loading>`(`components/Button/button.spec.md`「loading」段)只用在列尾本來就是 `Button` 的地方:頁面清單、檔案列、表格動作欄(下方「決策樹(2 步)」)【AI 推導 2026-12-23】。防連點由使用端的處理函式負責(`form-validation.spec.md`「Double-submit 防護」)。
 
 **Overlay trigger canonical**:用這顆鈕打開浮層時,**浮層開著就維持滑過的樣子**,關了才恢復(不為「開著」另開一個顏色)。**滑過才出現的 trigger(`ItemSuffix hoverReveal`)在浮層開著時也維持看得見**:指標離開那一列,⋯ 不消失(閘 `scripts/gates/browser/hover-reveal-open-menu-invariant.mjs`)。
 

@@ -396,7 +396,7 @@ TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]`
 **Uniform 規則**:同一棵樹每一列滑過出現的操作都一樣(停用列例外、狀態型按鈕常駐;判準與出處只住 `../../patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」第一段)。樹這邊的落地:
 - **⋯ (more menu)**:所有 node 統一有,menu 內容由 consumer 依 node type 動態(rename / delete / duplicate)。開了拖曳時 ⋯ 裡另有搬移項,沒有自己動作的列由 DS 補 ⋯(見「點得到的替代路徑」)
 - **1 個 shortcut**(如 ＋ 新增子頁):每一列都有才放在列上,只有某些 type 能用 → 收進 ⋯(資料夾有 ＋、檔案沒有 = 同一棵樹滑過有的列多一顆)
-- **最多 2 個 hover action**(⋯ 必有 + 最多 1 shortcut),超過 → 列上仍是 ⋯ 加最多一個捷徑,其餘收進 ⋯ 選單
+- **最多 2 個 hover action**(⋯ 必有 + 最多 1 shortcut),超過 → 列上仍是 ⋯ 加最多一個捷徑,其餘收進 ⋯ 選單。兩顆都有時 ⋯ 在左、捷徑在右【AI 推導,照現有範例】
 - **狀態 toggle**(visibility eye / lock):永遠可見:這一列設 `actionsReveal={false}`,同列的 ⋯ 一起常駐(理由同上述 row-suffix 那一段「狀態型按鈕一律常駐」)
 
 ### Inline action 視覺 + API

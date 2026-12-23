@@ -28,7 +28,7 @@ benchmark:
 ## 何時用
 
 - **批次任務進度**(整批一條;逐檔列出的用 `FileItem`)：CSV 匯入、批量同步、報表生成(範例:展示「批次任務進度」—— 按鈕打開對話框,只顯示百分比,跑完關閉並跳 Toast)
-- **單檔下載 / 匯出**（不是檔案上傳列表）
+- **單檔下載 / 匯出**（不是檔案上傳列表；瀏覽器自己會顯示的下載不另做，要在畫面上顯示才用）
 - **多步驟流程的整體進度**：「步驟 3/5 = 60%」（**步驟結構本身**用 `Steps`）
 - **一格裡的比例**：DataTable 的「配額使用率 45%」、「完成度 78%」
 
@@ -83,7 +83,7 @@ export interface ProgressBarProps {
 
 ### 與 FileItem 的分界(consumer 選哪個)
 
-**檔案上傳一律用 `FileItem`**(檔名、圖示、進度、狀態、操作都在裡面),不自己拼 ProgressBar、檔名與按鈕。不是檔案上傳的進度(單檔下載 / 匯出、CSV 匯入、批次處理、多步驟、配額)直接用 ProgressBar;FileItem 不做下載進度(`../FileItem/file-item.spec.md`「何時不用」)。
+**檔案上傳一律用 `FileItem`**(檔名、圖示、進度、狀態、操作都在裡面),不自己拼 ProgressBar、檔名與按鈕。不是檔案上傳的進度(單檔下載 / 匯出、整批一條的 CSV 匯入、批次處理、多步驟、配額)直接用 ProgressBar,一次匯入好幾個檔、要逐檔列出的用 `FileItem`;FileItem 不做下載進度(`../FileItem/file-item.spec.md`「何時不用」)。
 
 ### Affix 選擇
 
