@@ -362,6 +362,7 @@ export interface I18nLabelCatalog {
     rangePanelLabel: string
     rangeStartDateTimePlaceholder: string
     rangeStartPlaceholder: string
+    today: string
   }
   dialog: {
     back: string

@@ -306,10 +306,10 @@ const Tooltip = ({
   return insideProvider ? tooltip : <TooltipProvider>{tooltip}</TooltipProvider>
 }
 
-/** 元素此刻是不是「看得見的焦點」;環境不認 :focus-visible(舊版 jsdom)時當成是,維持 Radix 原行為 */
+/** 元素此刻是不是「看得見的焦點」(指標給的不算,同畫框的選擇器,lib/pointer-focus-guard.ts);環境不認 :focus-visible(舊版 jsdom)時當成是,維持 Radix 原行為 */
 function matchesFocusVisible(el: Element): boolean {
   try {
-    return el.matches(':focus-visible')
+    return el.matches(':focus-visible:not([data-pointer-focus])')
   } catch {
     return true
   }

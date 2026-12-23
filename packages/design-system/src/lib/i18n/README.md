@@ -86,7 +86,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 
 <!-- i18n-label-catalog:start(scripts/gates/static/i18n-label-catalog.mjs --write 產生,不要手改)-->
 
-共 46 個 componentKey、472 個鍵(其中 77 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
+共 46 個 componentKey、473 個鍵(其中 77 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
 
 | componentKey | 鍵 |
 |---|---|
@@ -108,7 +108,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 | `data-table-filter-panel` | `addFilter` · `addGroup` · `addNestedFilter` · `and` · `clearAll` · `clearAllDone` · `close` · `conjunctionAriaLabel` · `deleteCondition` · `fieldAriaLabel` · `fieldPlaceholder` · `filterValueAriaLabel()` · `multiSelectEmptyText` · `multiSelectPlaceholder` · `numberPlaceholder` · `operatorAriaLabel` · `operatorContains` · `operatorDateIs` · `operatorDoesNotContain` · `operatorEndsWith` · `operatorEquals` · `operatorGt` · `operatorGte` · `operatorHasAllOf` · `operatorHasAnyOf` · `operatorHasNoneOf` · `operatorIs` · `operatorIsAfter` · `operatorIsAssigned` · `operatorIsBefore` · `operatorIsBetween` · `operatorIsFalse` · `operatorIsNot` · `operatorIsNotAssigned` · `operatorIsNotSet` · `operatorIsOnOrAfter` · `operatorIsOnOrBefore` · `operatorIsRelative` · `operatorIsSet` · `operatorIsTrue` · `operatorLt` · `operatorLte` · `operatorNotEquals` · `operatorPlaceholder` · `operatorStartsWith` · `operatorTextIs` · `operatorTextIsNot` · `or` · `peopleEmptyText` · `peoplePlaceholder` · `peopleSearchAriaLabel` · `peopleSearchPlaceholder` · `relativeDateGroupCurrent` · `relativeDateGroupFuture` · `relativeDateGroupPast` · `relativeDateLastMonth` · `relativeDateLastWeek` · `relativeDateNext30Days` · `relativeDateNext7Days` · `relativeDateNextMonth` · `relativeDateNextWeek` · `relativeDatePast30Days` · `relativeDatePast7Days` · `relativeDatePlaceholder` · `relativeDateThisMonth` · `relativeDateThisWeek` · `relativeDateToday` · `relativeDateTomorrow` · `relativeDateYesterday` · `removeEmptyGroup` · `resetToDefault` · `resetToDefaultDone` · `singleSelectPlaceholder` · `title` · `valuePlaceholder` · `where` |
 | `data-table-sort-manager` | `addSort` · `ascending` · `clearAll` · `clearAllDone` · `close` · `deleteCondition` · `descending` · `directionAriaLabel` · `dragToReorder` · `fieldAriaLabel` · `resetToDefault` · `resetToDefaultDone` · `title` |
 | `date-grid` | `monthDropdown` · `next` · `previous` · `selectedSuffix` · `todayPrefix` · `weekNumber()` · `weekNumberHeader` · `yearDropdown` |
-| `date-picker` | `clear` · `clearRange` · `close` · `confirm` · `now` · `nowDisabledReason` · `panelLabel` · `rangeEndDateTimePlaceholder` · `rangeEndPlaceholder` · `rangeEndpointValue()` · `rangePanelLabel` · `rangeStartDateTimePlaceholder` · `rangeStartPlaceholder` |
+| `date-picker` | `clear` · `clearRange` · `close` · `confirm` · `now` · `nowDisabledReason` · `panelLabel` · `rangeEndDateTimePlaceholder` · `rangeEndPlaceholder` · `rangeEndpointValue()` · `rangePanelLabel` · `rangeStartDateTimePlaceholder` · `rangeStartPlaceholder` · `today` |
 | `dialog` | `back` · `close` · `closePane` |
 | `drag-announcements` | `canceled()` · `instructions` · `kindColumn` · `kindItem` · `kindRow` · `kindSort` · `kindTab` · `moved()` · `movedOver()` · `movedToParent()` · `notOverTarget` · `pickedUp()` · `pickedUpPointer()` · `pointerInstructions` · `tabListInstructions` · `unchanged` |
 | `field` | `characterCount()` · `characterCountOverLimit()` · `characterCountWithMax()` · `overLimitError()` |
