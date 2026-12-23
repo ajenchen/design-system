@@ -280,6 +280,23 @@
   --dt-underlay-tint: linear-gradient(var(--surface), var(--surface));
   --dt-underlay-tint-color: var(--surface);
 }
+/* 黏住的不必讓(2026-12-23):捲動盒的 `scroll-padding` 告訴瀏覽器「上緣被表頭、兩側被釘選欄蓋住」,Tab 到中間的格時會讓開。
+   但瀏覽器對**每一個**目標都套,包括自己就黏在那條邊上的 —— 表頭裡的按鈕永遠在「被蓋住」的那一段裡,於是一路往回捲到最上面;
+   Tab 到釘選欄的控件則把橫向捲走。黏住的東西捲到哪都在原位,所以用同寬的負 `scroll-margin` 抵掉它那一條邊的 `scroll-padding`
+   (兩者都只影響「捲進畫面」要對齊的框,不影響版面:https://www.w3.org/TR/css-scroll-snap-1/#scroll-margin )。
+   scroll-margin 不繼承,要寫在會拿到焦點的元素上。 */
+[data-covered-edges] {
+  scroll-padding: var(--dt-cover-top) var(--dt-cover-right) 0 var(--dt-cover-left);
+}
+[data-covered-edges] [data-datatable-header-panel] :is(a, button, input, select, textarea, [tabindex]) {
+  scroll-margin-top: calc(-1 * var(--dt-cover-top));
+}
+[data-covered-edges] :is([data-datatable-panel="left"], [data-datatable-header-panel="left"]) :is(a, button, input, select, textarea, [tabindex]) {
+  scroll-margin-left: calc(-1 * var(--dt-cover-left));
+}
+[data-covered-edges] :is([data-datatable-panel="right"], [data-datatable-header-panel="right"]) :is(a, button, input, select, textarea, [tabindex]) {
+  scroll-margin-right: calc(-1 * var(--dt-cover-right));
+}
 /* 佔版面的直捲軸疊在捲動盒最右那一條上,中間區橫捲時從它底下過去,所以它自己要墊實底:軌道不透不透明由瀏覽器決定(Chromium 畫實心;
    Safari 的傳統捲軸軌道是透明的),沒有實底就透出底下的內容(2026-12-23 使用者回報)。
    自動隱藏的捲軸(data-overlay)不墊:它本來就疊在內容上,而且捲動元素自己有底色時 Chromium 改用底色的亮度決定滑塊黑白。 */

@@ -2851,11 +2851,15 @@ function DataTableInner<TData extends RowData>(
    * 起點版的中間捲動區本身是 Tab 停點、又是格的祖先,點下去瀏覽器就把焦點給它,之後按鍵時捲動區畫焦點框;
    * 單盒結構的停點是盒子裡的兄弟節點,點格時焦點落到 body,鍵盤照樣捲、卻看不出作用在哪。
    * 只管中間 lane 的列(起點版的釘選面板不是停點);落在可聚焦元素(勾選框、連結、拖曳把手、編輯器)上的交給瀏覽器;
-   * 等瀏覽器的預設聚焦跑完(setTimeout 0)才接手,那時焦點落在停點的祖先(body、有勾選的表的根節點、Dialog 內容)才給停點(preventScroll),
-   * 不搶格裡的控件或別處已拿到焦點的元素。
+   * **放開滑鼠才接手**(2026-12-23):按下時瀏覽器正在開始選字,那時把焦點移到別的元素,這一次拖曳就選不到字
+   * (修前按下後 setTimeout 0 就交,捲得動的唯讀表整個不能拖選複製;起點版的停點是格的祖先,瀏覽器自己給焦點,沒有這件事)。
+   * 放開時焦點落在停點的祖先(body、有勾選的表的根節點、Dialog 內容)才給停點(preventScroll),不搶格裡的控件或別處已拿到焦點的元素。
    * 試算表模式沒有停點(centerTabStop),不受影響;按下後被別的處理器 preventDefault 的(拖曳類)不接手。
    */
+  const pointerReleaseRef = React.useRef<(() => void) | null>(null)
+  React.useEffect(() => () => pointerReleaseRef.current?.(), [])
   const focusScrollStopOnCellPointer = React.useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    pointerReleaseRef.current?.() // 上一次按下沒等到放開(變成原生拖曳)的,作廢
     const stop = scrollStopRef.current
     if (e.button !== 0 || e.defaultPrevented || !stop) return
     const target = e.target as Element
@@ -2866,7 +2870,8 @@ function DataTableInner<TData extends RowData>(
     // 比根節點近,焦點一律先落在捲動區;所以只有格裡面(lane 之內)的可聚焦元素該讓給瀏覽器。
     const focusable = target.closest('a[href], button, input, select, textarea, [tabindex], [contenteditable="true"], [contenteditable=""]')
     if (focusable && lane.contains(focusable)) return
-    window.setTimeout(() => {
+    const onRelease = () => {
+      pointerReleaseRef.current?.()
       // 焦點落在停點的祖先(body、有勾選的表的根節點、Dialog 內容…)= 瀏覽器把點擊焦點給了最近的可聚焦祖先,
       // 起點版那一位就是捲動區 → 交給停點;落在別處(格裡的控件、別的元件)不搶。
       const active = document.activeElement
@@ -2878,7 +2883,12 @@ function DataTableInner<TData extends RowData>(
         stop.setAttribute(POINTER_FOCUS_ATTR, '')
         scrollStopRingRef.current?.removeAttribute('data-visible')
       }
-    }, 0)
+    }
+    window.addEventListener('mouseup', onRelease, true)
+    pointerReleaseRef.current = () => {
+      window.removeEventListener('mouseup', onRelease, true)
+      pointerReleaseRef.current = null
+    }
   }, [])
   /**
    * 按捲軸 → 焦點照原生捲軸的規則:捲動區是停點就交給它(↓ / PageDown / → 接著捲整張表),沒有停點(試算表模式)就留在原處。
@@ -6841,9 +6851,10 @@ function DataTableInner<TData extends RowData>(
   }, [spreadsheetMode, selectedCellId, cursorRowIndex, scrollCellIntoView])
   // Tab 到中間面板裡被釘選區蓋住的格內控件(BL-011 第 2 步):瀏覽器的焦點捲動只保證它在捲動盒的內容盒裡,
   // 而三區同在一個捲動盒,被左 / 右釘選區蓋住的那段在瀏覽器眼中「看得到」→ 不會捲。這裡補上中間可視窗的那一段。
+  // 中間表頭裡的控件(排序鈕、欄位選單)同理,捲的是那個控件本身(2026-12-23)。
   const revealFocusedCenterCell = (e: React.FocusEvent<HTMLDivElement>) => {
     const t = e.target
-    if (!(t instanceof HTMLElement) || !t.closest('[data-datatable-panel="center"]') || maxScrollXRef.current <= 0) return
+    if (!(t instanceof HTMLElement) || !t.closest('[data-datatable-panel="center"], [data-datatable-header-panel="center"]') || maxScrollXRef.current <= 0) return
     // 指標按下時，聚焦不能把正在點的格子移出指標下方。觸控的相容滑鼠事件也由同一份追蹤處理。
     if (pointerPressActive(t.ownerDocument)) return
     const body = e.currentTarget
@@ -7198,6 +7209,8 @@ function DataTableInner<TData extends RowData>(
           onMouseDown={focusScrollStopOnCellPointer}
           // overscroll-behavior-x: contain(橫向捲得動時)—— 橫滑捲到邊界不傳給頁面(macOS 兩指橫滑 = 上一頁)。
           // scroll-padding:瀏覽器的焦點捲動(Tab 到被表頭 / 釘選 lane 蓋住的格內控件)要讓過黏頂表頭與兩側 sticky lane。
+          // data-covered-edges:同一組數字也告訴浮層「格子躲到那底下 = 看不到」,開著的選單跟著收(lib/overlay-anchor-visibility.ts)。
+          data-covered-edges=""
           // 對齊不靠補償:欄寬由 `distributeColumnWidths` 算一次、header 與 body 寫同一個整數。
           className={cn('min-w-0 overflow-auto', hasHOverflow && 'overscroll-x-contain')} // @native-overflow-ok: DataTable 表身捲動盒(scroll-area.spec.md「何時用」DataTable 例外)
           // 高度:表頭在盒裡,所以盒高 = 表身上限 + 表頭高。isFillHeight 用 JS 算的 px(bodyMaxHeight,這時已不扣表頭);
@@ -7208,9 +7221,12 @@ function DataTableInner<TData extends RowData>(
               : hasHeightConstraint
                 ? { maxHeight: `calc(${height} + ${agHeaderH - proxyInFlowH}px)` }
                 : {}),
-            scrollPaddingTop: agHeaderH,
-            scrollPaddingLeft: hasLeft ? leftWidth : 0,
-            scrollPaddingRight: (hasRight ? rightWidth : 0) + vScrollbarSpacer,
+            // 三個寬高寫成自訂屬性:捲動盒的 scroll-padding 與黏在邊上那幾塊的 scroll-margin 讀同一組(data-table.css「黏住的不必讓」)
+            ...({
+              '--dt-cover-top': `${agHeaderH}px`,
+              '--dt-cover-left': `${hasLeft ? leftWidth : 0}px`,
+              '--dt-cover-right': `${(hasRight ? rightWidth : 0) + vScrollbarSpacer}px`,
+            } as React.CSSProperties),
           }}
           onScroll={onCenterBodyScroll}
           onKeyDown={onBodyTabKey}
