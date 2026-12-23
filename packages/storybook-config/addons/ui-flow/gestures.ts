@@ -113,7 +113,17 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   // Everything the wheel, trackpad or pinch asked for that is not painted yet.
   let glide:
-    | { at: Point; held?: Grip; gap?: Gap; zoom: Way; x: Way; y: Way; settle: number; time?: number }
+    | {
+        at: Point
+        held?: Grip
+        gap?: Gap
+        zoom: Way
+        x: Way
+        y: Way
+        settle: number
+        time?: number
+        fingers?: boolean
+      }
     | undefined
   // The way to a screen the reader asked for by name.
   let trip: { screen: HTMLElement; from: View; time?: number } | undefined
@@ -549,15 +559,17 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
       const at = zoom ? wheelPoint(e) : null
       glide ??= { at: at ?? { x: 0, y: 0 }, zoom: way(), x: way(), y: way(), settle: 0 }
       glide.settle = drag || reduced.matches ? 0 : direct ? 8 : notched ? 35 : Math.min(35, since)
+      if (direct) glide.fingers = true
       // Fingers can slide and pinch in turn within one paint. Keep their order.
       if (glide.settle < 20 && (at ? glide.x.left || glide.y.left : glide.zoom.left)) step(0, 0)
       const from = camera.view()
       // Turning a wheel back starts from what is on screen. Fingers must find
-      // everything where they left it, so their way back counts in full.
+      // everything where they left it, so their way back counts in full, even when
+      // a busy machine hears of the turn so late that it looks like a wheel's.
       const add = (one: Way, amount: number) => {
         if (one.left * amount < 0) {
           one.speed = 0
-          if (glide!.settle >= 20) one.left = 0
+          if (glide!.settle >= 20 && !glide!.fingers) one.left = 0
         }
         one.left += amount
       }
