@@ -5,8 +5,7 @@
  *
  * 2026-05-18 D6 codify(per autonomous batch sub-agent 3 finding + codex P0-3):
  * Hardcoded counters across CLAUDE.md / SKILL.md / hook caps / audit prompts drift.
- * This script counts actual artifacts + outputs a JSON source-of-truth for both
- * audits & docs to reference instead of hardcoded N values.
+ * This script counts the actual artifacts and compares every number a governance doc hardcodes with that count.
  *
  * Counts:
  *   - hooks:     canonical `ds-canonical/hooks/{*.sh,*.py}` excluding retired/tests/_internal
@@ -14,14 +13,14 @@
  *   - auditDims: canonical `ds-canonical/skills/design-system-audit/SKILL.md` numbered table rows
  *   - traits:    `*.spec.md` frontmatter `traits:` enumeration
  *
- * Output: `generated/governance/governance-counters.json`
+ * Output: 只印在畫面上,不寫檔。要看現在的數字就跑一次,不另存一份會過期的。
  *
  * Hardcoded-count drift(--check 紅):治理文件寫死的 audit dims / hooks / skills / M-rules 總數必須等於上面的實數。
  *   掃哪些檔、怎麼比 → scripts/lib/governance-count-drift.mjs;兩面對照 → scripts/tests/tools/test-sync-governance-counters.mjs。
  *   CI:ci.yml → governance-build-graph.mjs --check → generate-governance-metadata.mjs --check → 本檔 --check。
  *
  * Usage:
- *   node scripts/tools/sync-governance-counters.mjs            # write log + console
+ *   node scripts/tools/sync-governance-counters.mjs            # 印出現在的數字(永遠 exit 0)
  *   node scripts/tools/sync-governance-counters.mjs --check    # exit 1 if hardcoded drift detected
  *   node scripts/tools/sync-governance-counters.mjs --quiet    # silent unless drift
  */
@@ -270,48 +269,10 @@ if (fs.existsSync(mirrorSrcPath) && fs.existsSync(mirrorWfPath)) {
 
 // ── Output ───────────────────────────────────────────────────────────
 
-const report = {
-  schemaVersion: 1,
-  counts: {
-    hooks: hookCount,
-    mRules: mRuleCount,
-    auditDims: dimCount,
-    auditDimMin: dimMin,
-    auditDimMax: dimMax,
-    skills: skillCount,
-    specTraits: traitCount,
-  },
-  mRulesList: mRules.map(n => `M${n}`),
-  hookFiles: hookFiles.sort(),
-  drifts,
-}
-
-const outputDir = path.join(ROOT, 'generated/governance')
-const outPath = path.join(outputDir, 'governance-counters.json')
-const serialize = (r) => `${JSON.stringify(r, null, 2)}\n`
-// 最終位元組必須與產生器相同，合法 JSON 的 null / false 也不能當成未讀取。
-if (CHECK && !fs.existsSync(outPath)) {
-  drifts.push('governance-counters.json 缺失；請明示執行 npm run sync-counters 後提交')
-} else if (CHECK) {
-  const existing = fs.readFileSync(outPath, 'utf8')
-  if (existing !== serialize(report)) {
-    try {
-      JSON.parse(existing)
-      drifts.push('governance-counters.json 與即時計數不一致；--check 僅比較、不修改，請明示執行 npm run sync-counters')
-    } catch {
-      drifts.push('governance-counters.json 非法 JSON；--check 不會自動重寫')
-    }
-  }
-}
-if (!CHECK) {
-  if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir, { recursive: true })
-  fs.writeFileSync(outPath, serialize(report))
-}
-
 if (!QUIET || drifts.length) {
   console.log('=== Governance Counters ===')
   console.log(`Hooks:       ${hookCount}`)
-  console.log(`M-rules:     ${mRuleCount}(${report.mRulesList.join(', ')})`)
+  console.log(`M-rules:     ${mRuleCount}(${mRules.map(n => `M${n}`).join(', ')})`)
   console.log(`Audit dims:  ${dimCount}(range ${dimMin}-${dimMax})`)
   console.log(`Spec traits: ${traitCount}`)
   console.log('')
@@ -321,8 +282,6 @@ if (!QUIET || drifts.length) {
   } else {
     console.log('OK no hardcoded drift detected.')
   }
-  console.log('')
-  console.log(`Log: ${outPath}`)
 }
 
 if (CHECK && drifts.length) process.exit(1)
