@@ -9,11 +9,15 @@ import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/ana
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SAMPLE_PEOPLE, demoPersonActions, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
+import { OVERLAY_AVAILABLE_HEIGHT } from '@/design-system/tokens/elevation/overlay-geometry'
 import { cn } from '@/lib/utils'
 
 // 範例人員一律讀共用名錄(stories-helpers/scene/person-card.tsx):同一個人在全 DS 範例同一組部門 / ID / 員工編號
 // (2026-10-28 前本頁的 Ada Chen 是 EMP-2101,HoverCard 頁是 ADACHEN / 1048217)
 const ada = SAMPLE_PEOPLE.ada
+
+/** 可用高的變數名只有 overlay-geometry.ts 那一份(elevation.spec.md「浮層高度上限」),這裡從常數取出,不另寫一次 */
+const AVAILABLE_HEIGHT_VAR = OVERLAY_AVAILABLE_HEIGHT.slice('var('.length, OVERLAY_AVAILABLE_HEIGHT.indexOf(','))
 
 /**
  * 本頁每張卡都放在真的浮層外殼裡看 = 滑過頭像看到的那一張:外殼 = hover-card.tsx `HOVER_CARD_SURFACE_CLASS`(Avatar hoverCard 內建同一份;
@@ -25,7 +29,7 @@ const ada = SAMPLE_PEOPLE.ada
  * `availableHeight` = 模擬視窗較矮:真的浮層由 Radix 量好可用高度、寫進同一個 CSS 變數,ProfileCard 的最大高度讀它。
  */
 function InHoverCardShell({ children, availableHeight }: { children: ReactNode; availableHeight?: number }) {
-  const style = availableHeight ? ({ '--radix-popper-available-height': `${availableHeight}px` } as CSSProperties) : undefined
+  const style = availableHeight ? ({ [AVAILABLE_HEIGHT_VAR]: `${availableHeight}px` } as CSSProperties) : undefined
   return <div className={cn(HOVER_CARD_SURFACE_CLASS, 'w-fit overflow-hidden')} style={style}>{children}</div>
 }
 
