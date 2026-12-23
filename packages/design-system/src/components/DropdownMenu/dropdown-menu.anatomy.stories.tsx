@@ -535,12 +535,12 @@ export const ColorMatrix = {
           </DocTable>
       </ExampleSection>
 
-      <ExampleSection title="圖示、說明、列尾與群組標題" description={<>停用時，這些圖示和文字都改用 <code>fg-disabled</code>。</>}>
+      <ExampleSection title="圖示、說明、列尾與群組標題" description={<>項目停用時，列上的圖示和文字都改用 <code>fg-disabled</code>。</>}>
         <DocTable>
             <thead><tr><Th>元素</Th><Th>顏色</Th><Th>範例</Th></tr></thead>
             <tbody>
               {[
-                ['前置圖示', '--foreground', '跟著名稱的顏色，危險項目一起變紅'],
+                ['前置圖示', '--foreground', '「複製」前面的圖示。危險項目跟名稱一起變紅'],
                 ['說明', '--fg-secondary', '名稱下方那一行'],
                 ['箭頭與外開圖示', '--fg-muted', '子選單的箭頭、另開視窗'],
                 ['目前的值', '--fg-muted', '「列密度」右側的值'],
@@ -602,7 +602,7 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="列與控件" description={<><code>size</code> 寫在 Content，每一列一起套用。列高隨密度調整，依 md、lg 排列。勾選框在列首，開關在列尾。單選沒有控件，用底色標示選中的那一項。</>}>
+      <ExampleSection title="列、勾選框與開關" description={<><code>size</code> 寫在 Content，每一列一起套用。列高隨密度調整，依 md、lg 排列。勾選框在列首，開關在列尾。單選沒有勾選框，用底色標示選中的那一項。</>}>
         <DocTable>
             <thead><tr>
               <Th>屬性</Th>

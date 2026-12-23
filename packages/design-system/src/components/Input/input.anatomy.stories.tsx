@@ -130,6 +130,7 @@ const InspectorInner = () => {
   const [error, setError] = useState(false)
   const [hasStartIcon, setHasStartIcon] = useState(true)
   const [hasEndAction, setHasEndAction] = useState(true)
+  const [loading, setLoading] = useState(false)
   // 檢閱器的「清除」真的會清空(F-S2):值由這裡持有,各 mode 共用同一份
   const [inspectValue, setInspectValue] = useState('無線降噪耳機')
 
@@ -185,6 +186,15 @@ const InspectorInner = () => {
             </SegmentedControl>
             {!isEdit && <SpecLabel>僅 edit 模式</SpecLabel>}
           </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">loading</SpecLabel>
+            {/* 載入指示佔 endAction 的位置(input.spec.md「Loading」):開著時預覽裡的清除鈕換成轉圈,文字照樣可改 */}
+            <SegmentedControl size="sm" aria-label="loading" value={loading && isEdit ? 'on' : 'off'} onValueChange={(v) => setLoading(v === 'on')}>
+              <SegmentedControlItem value="off">off</SegmentedControlItem>
+              <SegmentedControlItem value="on" disabled={!isEdit}>on</SegmentedControlItem>
+            </SegmentedControl>
+            {!isEdit && <SpecLabel>僅 edit 模式</SpecLabel>}
+          </div>
         </div>
       </WideFigure>
 
@@ -197,6 +207,7 @@ const InspectorInner = () => {
               mode={mode}
               size={size}
               error={error}
+              loading={loading && isEdit}
               aria-label="商品名稱（互動檢閱器）"
               startIcon={hasStartIcon ? Search : undefined}
               endAction={hasEndAction && isEdit ? { icon: X, label: '清除', disabled: !inspectValue, onClick: () => setInspectValue('') } : undefined}

@@ -46,10 +46,10 @@ export const Overview: Story = {
               ['onPageSizeChange', '(pageSize: number) => void', '無', '改每頁筆數時呼叫'],
               ['showTotal', 'boolean', 'false', '在左邊顯示筆數範圍'],
               ['pageSizeOptions', 'number[]', '不顯示', '每頁筆數選單的選項'],
-              ['labels', '{ range, pageSizeOption }', '中文', '換語言時改這兩段字。兩個都是函式，因為各語言的數字位置不同'],
+              ['labels', '{ range, pageSizeOption }', '中文', <>換語言時改這兩段字。兩個都是函式，因為各語言的數字位置不同。整個產品一起換，看<StoryLink kind="Design System/Components/Pagination/展示" name="換成其他語言">換成其他語言</StoryLink></>],
               ['prevAriaLabel / nextAriaLabel', 'string', '上一頁 / 下一頁', '螢幕閱讀器讀出的箭頭名稱'],
-            ].map(([prop, type, initial, note]) => (
-              <tr key={prop}><Td mono>{prop}</Td><Td mono>{type}</Td><Td mono>{initial}</Td><Td>{note}</Td></tr>
+            ].map(([prop, type, initial, note], i) => (
+              <tr key={i}><Td mono>{prop}</Td><Td mono>{type}</Td><Td mono>{initial}</Td><Td>{note}</Td></tr>
             ))}
           </tbody>
         </DocTable>

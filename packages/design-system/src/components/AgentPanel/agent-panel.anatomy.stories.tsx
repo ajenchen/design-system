@@ -155,7 +155,7 @@ const InspectorView = () => {
             <tr><Td>AgentToolbar</Td><Td mono>actionStates</Td><Td>個別停用複製、讚或倒讚，並說明原因。到<StoryLink kind="Design System/Components/AgentPanel/展示" name="附件:氣泡內與輸入盒溢出">附件範例</StoryLink>切換「評分已關閉」</Td></tr>
             <tr><Td>AgentToolbar</Td><Td mono>pinned</Td><Td>工具列是否常駐。對話區會自動讓最後一則回覆常駐，不必自己傳</Td></tr>
             <tr><Td>AgentLogo</Td><Td mono>state</Td><Td>still 靜止、attract 有新訊息、think 思考中，畫面見<StoryLink kind="Design System/Components/AgentPanel/設計規格" name="入口鈕:位置與狀態">入口鈕的狀態</StoryLink></Td></tr>
-            <tr><Td>I18nProvider</Td><Td mono>agent-panel</Td><Td>介面換語言時，換掉三顆工具鈕等文字，沒給的維持中文</Td></tr>
+            <tr><Td>I18nProvider</Td><Td mono>agent-panel</Td><Td>介面<StoryLink kind="Design System/Components/Pagination/展示" name="換成其他語言">換語言</StoryLink>時，換掉三顆工具鈕等文字，沒給的維持中文</Td></tr>
           </tbody>
         </DocTable>
       </ExampleSection>

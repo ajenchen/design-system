@@ -47,10 +47,11 @@ const LOCALIZED_QUEUES: { locale: string; queue: string; labels: I18nLabels }[] 
   },
 ]
 
-// 量測依據 pagination-narrow-ladder-invariant.mjs;讀者看設計規格「元件總覽」的 labels
+// 全庫「介面換成別的語言」只在這一則示範(lib/i18n/README.md「Usage」「帶參數的句子 = 函式」);其他元件只在屬性表寫自己有哪幾個字可以換。
+// pagination-narrow-ladder-invariant.mjs P6 也量這一則:三份選單的字都不截斷。
 export const LocalizedPageSize: Story = {
-  name: '不同語系的筆數格式',
-  tags: ['test-only'],
+  name: '換成其他語言',
+  parameters: { docs: { description: { story: '元件內建的字是中文。在產品最外層包一次 `I18nProvider`，把各元件的字放進 `labels`，畫面上的字和螢幕閱讀器念的名稱會一起換。英文可直接用 `EN_US_LABELS`。筆數範圍要傳函式，因為各語言的數字順序不同。日期的寫法另外用元件的 `locale` 設定。' } } },
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {LOCALIZED_QUEUES.map((q) => (
