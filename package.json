@@ -91,7 +91,6 @@
     "test:description-item-first-line": "node scripts/gates/browser/description-item-first-line-invariant.mjs && node scripts/gates/browser/description-item-first-line-invariant.mjs --selftest",
     "test:overlay-header-title-area": "node scripts/gates/browser/overlay-header-title-area-invariant.mjs --selftest",
     "test:overlay-header-actions": "node scripts/gates/browser/overlay-header-actions-invariant.mjs --selftest",
-    "test:field-view-typography": "node scripts/gates/browser/field-view-typography-invariant.mjs && node scripts/gates/browser/field-view-typography-invariant.mjs --selftest && npm run test:field-view-font-size",
     "test:field-view-font-size": "node scripts/gates/browser/field-view-font-size-invariant.mjs --selftest",
     "test:radio-group-tab-stop": "node scripts/gates/browser/radio-group-tab-stop-invariant.mjs && node scripts/gates/browser/radio-group-tab-stop-invariant.mjs --selftest",
     "test:action-bar-toolbar": "npm run test:action-bar-toolbar-scan && npm run test:action-bar-toolbar-selftest-1 && npm run test:action-bar-toolbar-selftest-2",

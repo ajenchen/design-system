@@ -610,7 +610,6 @@
           "scripts/tests/gates/browser/test-board-scroll-edge-invariant.mjs",
           "scripts/tests/gates/browser/test-combobox-single-path-invariant.mjs",
           "scripts/tests/gates/browser/test-data-table-header-scroll-sync.mjs",
-          "scripts/tests/gates/browser/test-field-view-typography-invariant.mjs",
           "scripts/tests/gates/browser/test-link-input-clear-invariant.mjs",
           "scripts/tests/gates/browser/test-link-input-error-text-invariant.mjs",
           "scripts/tests/gates/browser/test-modifier-click-focus-invariant.mjs",

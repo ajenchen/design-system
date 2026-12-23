@@ -2105,8 +2105,8 @@ jobs:
           npm run test:open-story
           # 本機開不了連接埠(EPERM)時改由瀏覽器請求攔截供檔(lib/static-route-registry.mjs);CI 自己不走那條路,這裡驗的是攔截版本身
           npm run test:static-route-fallback
-          # Field 家族 view 字級 = edit 字級(2026-09-15,user 抓 RadioGroup view 裸 span 吃到 16px;field-controls.spec.md (e))
-          npm run test:field-view-typography
+          # Field 家族 view 字級 = edit 字級 = 規格值(2026-09-15,user 抓 RadioGroup view 裸 span 吃到 16px;field-controls.spec.md (e))
+          npm run test:field-view-font-size
           # RadioGroup 整組一個 Tab 停留點,真按 Tab / Shift+Tab 數(radio-group.spec.md「Focus」、WAI-ARIA APG Radio Group);同一支量排列方向(checkbox.spec.md「Orientation」,Radio 共用)
           npm run test:radio-group-tab-stop
           # Dialog 並存:預設路徑照舊隔離、並存路徑指定區域仍可用,兩條都驗 —— 只驗後者的話「把預設路徑一起弄壞」不會被發現
