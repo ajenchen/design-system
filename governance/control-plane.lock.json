@@ -10,7 +10,7 @@
   "contractDigest": "sha256:5fdaa766eefacc54090e4ddbc93f3f7ba573d05507f06981df50e12ed8b71ae5",
   "files": [
     {
-      "hash": "sha256:c6eedfa7d477608d6baf917cdaaca002396e37c24dd63b0677b85c0550ad0cdc",
+      "hash": "sha256:b3c163033b211348cc68c03980424290788c591bca8945c0797de07fc32204d5",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55563,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e5c565594f97c320bd83dbb4b0eb65ed22d3f2a46438ba548caecbd440cf30d9",
+      "hash": "sha256:da6df1fbb9244c10a0cf40b463ff2cd5655fe069a7871f0ebb96c09b169276e8",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 134565,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:497c361f2acdb44a9110d3a74eb91d90d329c8030c3d2e4093cb19b43c323e7c",
+  "inputDigest": "sha256:b206c3cbb2b51b48cb980787ddd00e235790ed7fd28f692f4362a83575f221df",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:99818b0238d61906c13c29514c7efe6c05d7ba2a42a7eee8290054adf7ff1668",
+  "snapshotDigest": "sha256:2566fc1b5ad21dadd3ba5f1d94e256575970f4eaea1460d892dd3b5cb4549faf",
   "sources": [
     {
       "hash": "sha256:d450abc7dd2dce9bb24849ab8e2862560ae9dab3e205cf7b4ef75609e64a3893",
@@ -699,7 +699,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 30,
-      "hash": "sha256:be11c57416eebb436025029b16c7b885ea2c1f2fed2cfc7a14178f8c2f97dffc",
+      "hash": "sha256:ec15bd4a1b36993f4bffe60937e4fe7acab7b21c7b540387bd6d6eaa96157c4d",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2078,12 +2078,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:6928dc4529a55e5caa90cf0c923125b103d51de6068a6c652fe1effe112da533",
+      "hash": "sha256:0b9a763d59481f59b85c9793dd977f3063f15b63be248f16a123419d599882f1",
       "id": "governance-build-graph-definition",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/data/governance-build-graph.json",
-      "size": 28867,
+      "size": 29014,
       "type": "file"
     },
     {
@@ -3419,7 +3419,7 @@
         "scripts/generated/"
       ],
       "files": 999,
-      "hash": "sha256:8834c331a9247f32481aecce42e92eabdc312f1b0543fe9297f06362c859456b",
+      "hash": "sha256:bfb6f4ae03aa2844404501d53c6bcde4471f984b0f1bf3229b5b193b4d651a7b",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
