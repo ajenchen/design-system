@@ -55,7 +55,7 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li>分頁名稱維持一行全文，不縮成「…」也不折行。放不下時<StoryLink kind="Design System/Components/Tabs/展示" name="放不下時用選單或捲動">用選單或捲動</StoryLink>：要直接跳到某一頁用選單，按順序瀏覽相鄰幾頁用捲動。</li>
           <li>圖示用來說明分頁的內容，整組都加或全部省略。別用下載、刪除這類容易被當成操作的圖示。</li>
-          <li>沒選到的分頁也會顯示計數，方便先看數量再決定要不要切換。</li>
+          <li>沒選到的分頁也會顯示計數，方便先看數量再決定要不要切換。計數要多醒目，見<StoryLink kind="Design System/Components/Badge/設計原則" name="預設低強度,有理由才升級">Badge 的強度怎麼選</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
 

@@ -61,9 +61,10 @@ export const RowContent: Story = {
         </Choice>
         {/* 類型徽章 = 彩底 + glyph,LucideIcon 表達不了 → startContent;stories-helpers/scene/work-item-type.tsx 的 TypeBadge(Select / Combobox / DropdownMenu 共用) */}
         <Choice caption="類型有固定顏色，放徽章" label="工作項類型">
-          <MenuItem role="presentation" startContent={<TypeBadge hue="indigo" glyph={FileText} />}>Task</MenuItem>
+          <MenuItem role="presentation" startContent={<TypeBadge hue="indigo" glyph={FileText} />} selected>Task</MenuItem>
           <MenuItem role="presentation" startContent={<TypeBadge hue="red" glyph={Bug} />}>Bug</MenuItem>
           <MenuItem role="presentation" startContent={<TypeBadge hue="turquoise" glyph={Rocket} />}>Release</MenuItem>
+          <MenuItem role="presentation" startContent={<TypeBadge hue="purple" glyph={FileText} />} disabled>Epic（已停用）</MenuItem>
         </Choice>
         <Choice caption="選人，放頭像" label="負責人">
           <MenuItem role="presentation" avatar={{ src: avatarSrc('Alice Chen', 48), alt: 'Alice Chen', color: 'indigo', hoverCard: personHover('Alice Chen') }}>Alice Chen</MenuItem>
@@ -95,7 +96,7 @@ export const Default: Story = {
 
 // ── 訊息列(沒有選項 / 載入中):與 header 同族的非互動列,列幾何同選項、次要色、內容置中 ──
 
-// 測試專用:讀者看 SelectMenu 展示「選項狀態」;這一則留給 menu-message-row 閘量 MenuItem 自己的訊息列。
+// 測試專用:讀者看設計規格「色彩對照表」的訊息列;這一則留給 menu-message-row 閘量 MenuItem 自己的訊息列。
 export const Messages: Story = {
   name: '訊息列(沒有選項 / 載入中)',
   tags: ['test-only'],

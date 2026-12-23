@@ -6,12 +6,14 @@
 //   消費路徑)+ Accessibility(6-canonical 中適用的 2 個;2026-05-17 per Dim 13 加)。
 //   2026-11-21 複查仍成立:command.spec.md「分類」段仍是 Internal primitive、由 SelectMenu 消費;本檔仍只有這兩個 story。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Settings, User, LogOut, FileText } from 'lucide-react'
+import { useState } from 'react'
+import { Settings, User, LogOut, FileText, Folder } from 'lucide-react'
 import {
   Command,
   CommandInput,
   CommandList,
   CommandEmpty,
+  CommandLoading,
   CommandGroup,
   CommandItem,
 } from './command'
@@ -27,6 +29,24 @@ export default meta
 type Story = StoryObj
 
 const runCommand = fn().mockName('執行指令')
+
+const PROJECTS = ['設計系統', '行動 App', '資料平台', '客服中心', '計費系統']
+
+// 關鍵字由產品自己管:一打開就帶著上一頁的關鍵字
+function PrefilledSearch() {
+  const [keyword, setKeyword] = useState('行銷活動')
+  return (
+    <Command label="搜尋專案">
+      <CommandInput placeholder="搜尋專案..." value={keyword} onValueChange={setKeyword} />
+      <CommandEmpty>找不到專案</CommandEmpty>
+      <CommandList>
+        <CommandGroup heading="專案">
+          {PROJECTS.map((name) => <CommandItem key={name} startIcon={Folder} onSelect={runCommand}>{name}</CommandItem>)}
+        </CommandGroup>
+      </CommandList>
+    </Command>
+  )
+}
 
 export const Overview: Story = {
   name: '元件總覽',
@@ -53,16 +73,30 @@ export const Overview: Story = {
         </div>
       </ExampleSection>
 
+      <ExampleSection title="清單還沒有選項時" description="搜尋框照常可以打字。左邊的專案還在載入；右邊一打開就帶著關鍵字「行銷活動」，把它改成「設計」就找得到。">
+        <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
+          <div className="w-[280px] rounded-md border border-border overflow-hidden">
+            <Command label="搜尋專案（載入中）">
+              <CommandInput placeholder="搜尋專案..." />
+              <CommandEmpty><CommandLoading label="載入專案中" /></CommandEmpty>
+              <CommandList />
+            </Command>
+          </div>
+          <div className="w-[280px] rounded-md border border-border overflow-hidden"><PrefilledSearch /></div>
+        </div>
+      </ExampleSection>
+
       <ExampleSection title="結構元件">
         <DocTable>
             <thead><tr><Th>元件</Th><Th>作用</Th></tr></thead>
             <tbody>
               <tr><Td mono>Command</Td><Td>管理搜尋文字與鍵盤反白位置。</Td></tr>
-              <tr><Td mono>CommandInput</Td><Td>輸入關鍵字，即時篩選項目。</Td></tr>
+              <tr><Td mono>CommandInput</Td><Td>輸入關鍵字，即時篩選項目。要先帶入關鍵字，或拿關鍵字去後端查詢時，用 value 和 onValueChange 自己管。</Td></tr>
               <tr><Td mono>CommandList</Td><Td>提供可捲動的結果清單。</Td></tr>
               <tr><Td mono>CommandGroup</Td><Td>分組並自動顯示分隔線，可加標題。</Td></tr>
               <tr><Td mono>CommandItem</Td><Td>可執行的項目，透過 onSelect 回報選擇。</Td></tr>
-              <tr><Td mono>CommandEmpty</Td><Td>與 CommandList 同層，沒有結果時顯示訊息。載入時可在此放 CommandLoading。</Td></tr>
+              <tr><Td mono>CommandEmpty</Td><Td>與 CommandList 同層，沒有結果時顯示訊息。</Td></tr>
+              <tr><Td mono>CommandLoading</Td><Td>放在 CommandEmpty 裡，選項還在載入時顯示轉圈和 label 的文字。</Td></tr>
             </tbody>
           </DocTable>
       </ExampleSection>

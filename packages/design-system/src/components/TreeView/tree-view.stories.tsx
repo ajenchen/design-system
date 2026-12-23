@@ -909,7 +909,7 @@ const DeleteHandoffTree = () => {
             <TreeItem key={n.id} id={n.id} icon={FileText} label={n.label} inlineActionsSlot={
               <DropdownMenu>
                 <DropdownMenuTrigger asChild><ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" /></DropdownMenuTrigger>
-                <DropdownMenuContent align="end"><DropdownMenuItem danger onSelect={() => setGuides((prev) => dropNode(prev, n.id))}>刪除</DropdownMenuItem></DropdownMenuContent>
+                <DropdownMenuContent align="end"><DropdownMenuItem className="text-error" onSelect={() => setGuides((prev) => dropNode(prev, n.id))}>刪除</DropdownMenuItem></DropdownMenuContent>
               </DropdownMenu>
             } />
           ))}

@@ -60,7 +60,7 @@ function ColumnSizeDemo() {
       </SegmentedControl>
       <DocText>
         {mode === 'disabled'
-          ? '分隔線還在，滑過不變色、游標也不變。無法拖曳，按 Tab 也會略過。'
+          ? '滑過不變色，游標也不變。按 Tab 會略過這條線。'
           : '拖曳右側邊線，或聚焦後按左右鍵，每次移動 16px。按 Home 回到 120px。'}
         {mode === 'limited' && '按 End 跳到 320px。'}
         {mode === 'free' && '沒有上限時，按 End 不會改變欄寬。'}
@@ -84,7 +84,7 @@ export const Default: Story = {
   name: '調整欄寬或面板高度',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="調整欄寬" description="把手貼在欄位右緣，左右拖曳。不開放調整時切到「停用」：線看起來一樣，但滑過沒有反應，也拖不動。">
+      <ExampleSection title="調整欄寬" description="把手貼在欄位右緣。不開放調整時切到「停用」：線看起來一樣，但滑過沒有反應，也拖不動。">
         <ColumnSizeDemo />
       </ExampleSection>
       <ExampleSection title="調整面板高度" description="把手貼在面板下緣，上下拖曳，或聚焦後按上下鍵。">
