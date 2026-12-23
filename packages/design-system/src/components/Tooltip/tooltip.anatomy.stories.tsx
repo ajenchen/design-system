@@ -275,6 +275,7 @@ export const Accessibility = {
     <ExampleSection title="鍵盤與讀屏" paragraph>
       <TutorialList>
         <li>按 Tab 聚焦時立刻顯示提示，不用等待，焦點和焦點框都留在觸發點。按 Esc 關閉，或按 Tab 移往下一項。</li>
+        <li>在觸控螢幕上按住觸發點，等同滑鼠停在上面。點一下則直接執行，不出現提示。</li>
         <li>觸發點以 <code>aria-describedby</code> 連到 <code>role="tooltip"</code>。若提示與讀屏名稱相同，省略這份描述，保留原有描述。</li>
       </TutorialList>
       <DocText><a href="https://www.radix-ui.com/primitives/docs/components/tooltip#accessibility" target="_blank" rel="noreferrer">Radix 鍵盤操作說明</a></DocText>

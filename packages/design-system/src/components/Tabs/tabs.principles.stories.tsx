@@ -111,7 +111,7 @@ export const UsageGuidance: Story = {
 
         <TutorialRule
           title="只改變同一份資料的顯示方式，用 SegmentedControl"
-          note="清單和看板共用任務搜尋與篩選條件。付款方式等會隨表單送出的選項也用 SegmentedControl。"
+          note="清單和看板共用任務搜尋與篩選條件。只有名稱、會隨表單送出的選項也用 SegmentedControl，例如付款方式。"
         >
           <TaskListToolbar />
         </TutorialRule>
