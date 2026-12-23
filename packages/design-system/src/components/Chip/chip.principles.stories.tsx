@@ -21,7 +21,7 @@ export const UsageGuidance: Story = {
       <TutorialPage>
         <UsageSection kind="when">
           <TutorialList>
-            <li>文章可同時符合多個分類，用<StoryLink kind="Design System/Components/Chip/展示" name="預設">多選篩選</StoryLink>。再按一次即可取消。將選項放在 ChipGroup 內，讓鍵盤能在選項間移動。</li>
+            <li>文章可同時符合多個分類，用<StoryLink kind="Design System/Components/Chip/展示" name="多選">多選篩選</StoryLink>。再按一次即可取消。將選項放在 ChipGroup 內，讓鍵盤能在選項間移動。</li>
             <li>任務一次只看一種狀態，用<StoryLink kind="Design System/Components/Chip/展示" name="單選">單選</StoryLink>。選中時改變文字與邊框顏色，保留底色與筆數。</li>
             <li>訊息裡的附件可用 <StoryLink kind="Design System/Components/Chip/展示" name="按鈕語意附件">assist</StoryLink>，直接開啟檔案。</li>
           </TutorialList>
@@ -88,7 +88,7 @@ export const LayoutRule: Story = {
 
         <TutorialRule
         title="要直接跳到遠處的選項時用選單（menu）"
-        note="單行放不下時，右側選單會列出所有框架。試著選取最後一項。"
+        note="單行放不下時，右側選單會列出所有框架。試著選取最後一項，它會捲到看得見的位置。單選時選完就收起選單，多選時保持開啟。"
         >
           {/* 捲動區撐到框線:框只留上下與右邊(⌄ 外側)內距,左邊那一份放進捲動內容(className 加在被捲的內容上;scroll-area.spec.md「捲動區撐到邊界」) */}
           <div className="max-w-md border border-border rounded-md py-[var(--layout-space-loose)] pr-[var(--layout-space-loose)]">

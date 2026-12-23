@@ -22,7 +22,8 @@ type Story = StoryObj<typeof ChipGroup>
 // ── Default ──────────────────────────────────────────────────────────────────
 
 export const Default: Story = {
-  name: '預設',
+  name: '多選',
+  parameters: { docs: { description: { story: '文章可以同時符合多個分類。再按一次就取消，也能一個都不選。' } } },
   render: () => {
     const [value, setValue] = useState<string[]>(['TypeScript'])
     return (
@@ -60,8 +61,10 @@ const KB_CATEGORIES = [
   ['case', '客戶案例'], ['security', '資安通報'], ['hr', '人資公告'], ['finance', '財務報表'],
 ] as const
 
+// 只供量測(dropdown-menu-keyboard-invariant.mjs 量單選選單的鍵盤):讀者看設計原則「超出處理:換行 vs 捲動 vs 選單」
 export const SingleSelectionMenu: Story = {
   name: '單選:放不下時的選單',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '試著從右側選單選取最末一個分類。選單會收起，選取的分類會捲到可見位置。' } } },
   render: () => {
     const [value, setValue] = useState('design')

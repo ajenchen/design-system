@@ -23,7 +23,7 @@ export const UsageGuidance: Story = {
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>
-          <li>選完就執行，用 <StoryLink kind="Design System/Components/DropdownMenu/展示" name="基本">DropdownMenu</StoryLink>。要填入欄位，單選用 <StoryLink kind="Design System/Components/Select/展示" name="建立新選項">Select</StoryLink>，多選用 <StoryLink kind="Design System/Components/Combobox/展示" name="四模式">Combobox</StoryLink>。</li>
+          <li>選完就執行，用 <StoryLink kind="Design System/Components/DropdownMenu/展示" name="基本">DropdownMenu</StoryLink>。要填入欄位，單選用 <StoryLink kind="Design System/Components/Select/展示" name="建立新選項">Select</StoryLink>，多選用 <StoryLink kind="Design System/Components/Combobox/展示" name="搜尋">Combobox</StoryLink>。</li>
           <li>表單選項的說明需要完整閱讀時，用 Checkbox 或 RadioGroup。頁面上的檔案清單用 FileItem。</li>
         </TutorialList>
       </UsageSection>

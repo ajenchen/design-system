@@ -1,14 +1,16 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
 // @anatomy-rationale:
 //   StateBehavior N/A — Badge 是純展示元件(無互動),無 hover / focus / active /
-//     disabled。唯一行為層 logic 是 max overflow(99+),已由 SizeMatrix 與 Inspector
+//     disabled。唯一行為層 logic 是 max overflow(99+),已由 ColorMatrix 的預覽與 Inspector
 //     涵蓋。
+//   SizeMatrix N/A — 沒有 size,只有計數與圓點兩種固定尺寸;高、最小寬、內距、字級、圓角
+//     全在 Inspector 的 Inspect 面板,切換模式即可比較。
 import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { Badge } from './badge'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Badge/設計規格',
@@ -300,7 +302,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="切換計數與圓點，比較大小、底色與字色。">
+    <ExampleSection title="元件檢閱器" description="切換計數與圓點，比較大小、底色與字色。兩種模式的尺寸固定，不隨密度改變。">
       <InspectorInner />
     </ExampleSection>
   ),
@@ -402,88 +404,6 @@ export const ColorMatrix = {
   ),
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   4. 尺寸對照表
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-export const SizeMatrix = {
-  name: '尺寸對照表',
-  render: () => (
-    // 標題區 → 兩塊對照 = loose(A4);兩塊之間維持原本的 32
-    <ExampleStack>
-      <ExampleSection title="尺寸 Token 對照" description="Badge 只有兩種固定尺寸模式，不隨 density 變化。Count 模式高 16px，Dot 模式 6×6px。">
-        {/* Token comparison */}
-        <DocTable>
-            <thead><tr>
-              <Th>屬性</Th>
-              <Th>Count 模式</Th>
-              <Th>Dot 模式</Th>
-            </tr></thead>
-            <tbody>
-              {[
-                { label: '高度', count: { token: 'h-4', value: '16px' }, dot: { token: 'h-1.5', value: '6px' } },
-                { label: '寬度', count: { token: 'min-w-4', value: '16px（個位數正圓）' }, dot: { token: 'w-1.5', value: '6px' } },
-                { label: '左右內距', count: { token: 'px-1', value: '4px' }, dot: { token: '—', value: '' } },
-                { label: '字體', count: { token: 'text-[10px]', value: '10px' }, dot: { token: '—', value: '無文字' } },
-                { label: 'Font Weight', count: { token: 'font-medium', value: '500' }, dot: { token: '—', value: '' } },
-                { label: 'Line Height', count: { token: 'leading-none', value: '1' }, dot: { token: '—', value: '' } },
-                { label: 'Radius', count: { token: 'rounded-full', value: '9999px' }, dot: { token: 'rounded-full', value: '9999px（base rounded-full）' } },
-              ].map((row) => (
-                <tr key={row.label}>
-                  <Td>{row.label}</Td>
-                  <Td mono>
-                    {row.count.token !== '—' ? (
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-fg-secondary">{row.count.token}</span>
-                        {row.count.value && <SpecLabel>{row.count.value}</SpecLabel>}
-                      </div>
-                    ) : (
-                      <span className="text-fg-muted">—</span>
-                    )}
-                  </Td>
-                  <Td mono>
-                    {row.dot.token !== '—' ? (
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-fg-secondary">{row.dot.token}</span>
-                        {row.dot.value && <SpecLabel>{row.dot.value}</SpecLabel>}
-                      </div>
-                    ) : (
-                      <span className="text-fg-muted">{row.dot.value || '—'}</span>
-                    )}
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </DocTable>
-
-        {/* Visual preview */}
-      </ExampleSection>
-    <ExampleSection title="預覽">
-      <DocTable align="middle">
-          <thead><tr>
-            <Th>Variant</Th>
-            <Th>個位數</Th>
-            <Th>多位數</Th>
-            <Th>溢出（99+）</Th>
-            <Th>Dot</Th>
-          </tr></thead>
-          <tbody>
-            {VARIANTS.map((v) => (
-              <tr key={v}>
-                <Td mono>{v}</Td>
-                <Td><Badge count={3} variant={v} /></Td>
-                <Td><Badge count={42} variant={v} /></Td>
-                <Td><Badge count={150} variant={v} max={99} /></Td>
-                <Td>{(v === 'critical' || v === 'high') ? <Badge dot variant={v} /> : <SpecLabel>—</SpecLabel>}</Td>
-              </tr>
-            ))}
-          </tbody>
-        </DocTable>
-    </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
 // ── Accessibility ─────────────────────────────────────────────────────────
 // 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
 export const Accessibility = {
@@ -496,7 +416,6 @@ export const Accessibility = {
         <li>純圖示按鈕的 <code>aria-label</code> 需包含數量及用途，例如「通知，3 則未讀」。</li>
         <li>圓點必須提供 <code>aria-label</code>，並搭配可見文字說明狀態。</li>
       </TutorialList>
-      <DocText><StoryLink kind="Design System/Components/Badge/設計原則" name="無障礙必備">查看讀屏名稱範例</StoryLink></DocText>
     </ExampleSection>
   ),
 }

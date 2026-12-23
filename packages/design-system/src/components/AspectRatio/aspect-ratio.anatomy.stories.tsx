@@ -2,22 +2,21 @@
 //   ColorMatrix N/A — AspectRatio 是 pure layout primitive,bg / radius 由
 //     consumer 透過 className 決定,本身無色彩 token。
 //   SizeMatrix N/A — 寬度由父層決定、高度由 ratio 算出;非離散 size tier。
-//     5 個 DS 標準 ratio 由 StandardRatios 涵蓋。
+//     5 個 DS 標準 ratio 由 Inspector 的比例切換涵蓋。
 //   StateBehavior N/A — 容器 primitive 無 hover / focus / active 狀態。
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AspectRatio } from './aspect-ratio'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { DocTable, DocText, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 /**
  * AspectRatio 設計規格——固定長寬比容器 primitive。
  *
  * 本元件極薄(Radix AspectRatio passthrough),無 variant / size / color token。
  * 結構僅:container 鎖 ratio + children 填滿。因此 anatomy 保留 Overview + Inspector
- * + 元件特有 StandardRatios(DS 慣用 5 ratio)+ Accessibility(2026-05-17 Dim 13)
+ *(切換 DS 慣用 5 ratio)+ Accessibility(2026-05-17 Dim 13)
  * ——無 ColorMatrix / SizeMatrix / StateBehavior,rationale 詳見
  * `aspect-ratio.spec.md`「為何無 ColorMatrix / SizeMatrix / StateBehavior」段。
  */
@@ -92,26 +91,8 @@ const InspectorDemo = () => {
 export const Inspector: Story = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="切換長寬比" description="外框用相對於寬度的底部內距預留高度。切換比例，比較內距百分比和照片顯示的範圍。">
+    <ExampleSection title="切換長寬比" description="外框用相對於寬度的底部內距預留高度。原圖為 4:3，切換比例看照片被裁掉哪裡：框越寬扁，裁掉的上下邊緣越多；框越窄長，裁掉的左右邊緣越多。">
       <InspectorDemo />
-    </ExampleSection>
-  ),
-}
-
-export const StandardRatios: Story = {
-  name: '標準比例視覺對照',
-  render: () => (
-    <ExampleSection title="同寬照片的裁切範圍" description="原圖為 4:3。框越寬扁，裁掉的上下邊緣越多。框越窄長，裁掉的左右邊緣越多。">
-      <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
-        {RATIO_PRESETS.map(r => (
-          <ExampleGroup key={r.label} className="w-[160px] max-w-full">
-            <SpecLabel as="p" mono>{r.label}</SpecLabel>
-            <AspectRatio ratio={r.value} className="bg-muted rounded-md overflow-hidden">
-              <img src={PHOTO} alt="黑膠唱盤" className="w-full h-full object-cover" />
-            </AspectRatio>
-          </ExampleGroup>
-        ))}
-      </div>
     </ExampleSection>
   ),
 }

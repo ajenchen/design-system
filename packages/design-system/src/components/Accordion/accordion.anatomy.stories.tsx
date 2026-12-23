@@ -1,3 +1,5 @@
+// @anatomy-rationale:
+//   SizeMatrix N/A — Accordion 沒有 size:字級、上下內距、箭頭都是固定值,不隨密度變,五個值都在「元件檢閱器」的 Inspect 面板。
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ChevronDown } from 'lucide-react'
@@ -162,7 +164,7 @@ const InspectorView = () => {
       <ExampleSection title="Inspect 面板">
         <SpecLabel as="div" tone="foreground" className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] flex flex-col gap-4">
           <ExampleGroup>
-            <SpecLabel as="p" mono>LAYOUT</SpecLabel>
+            <SpecLabel as="p" mono>LAYOUT(固定值,不隨密度改變)</SpecLabel>
             <ul className="flex flex-col gap-1">
               <li><SpecLabel tone="foreground" mono>trigger padding-y</SpecLabel> · <SpecLabel tone="foreground" mono>py-4</SpecLabel> (16px)</li>
               <li><SpecLabel tone="foreground" mono>trigger padding-x</SpecLabel> · 4px(焦點框位置,負外距借回)</li>
@@ -186,8 +188,8 @@ const InspectorView = () => {
           <ExampleGroup>
             <SpecLabel as="p" mono>TYPOGRAPHY</SpecLabel>
             <ul className="flex flex-col gap-1">
-              <li><SpecLabel tone="foreground" mono>trigger</SpecLabel> · <SpecLabel tone="foreground" mono>text-body</SpecLabel> + <SpecLabel tone="foreground" mono>font-medium</SpecLabel></li>
-              <li><SpecLabel tone="foreground" mono>content</SpecLabel> · <SpecLabel tone="foreground" mono>text-body</SpecLabel> (regular)</li>
+              <li><SpecLabel tone="foreground" mono>trigger</SpecLabel> · <SpecLabel tone="foreground" mono>text-body</SpecLabel> + <SpecLabel tone="foreground" mono>font-medium</SpecLabel> (14px)</li>
+              <li><SpecLabel tone="foreground" mono>content</SpecLabel> · <SpecLabel tone="foreground" mono>text-body</SpecLabel> (14px / regular)</li>
             </ul>
           </ExampleGroup>
           <ExampleGroup>
@@ -296,57 +298,7 @@ export const ColorMatrix: Story = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   4. Size — 本元件無 size 切換
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-export const SizeMatrix: Story = {
-  name: '尺寸對照表',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="固定尺寸" description={<>標題和內容都使用 <code>text-body</code>，間距不隨密度改變。</>}>
-        <DocTable>
-            <thead>
-              <tr>
-                <Th>屬性</Th>
-                <Th>固定值</Th>
-                <Th>Token</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <Td>Trigger 字級</Td>
-                <Td>14px / medium</Td>
-                <Td mono>text-body + font-medium</Td>
-              </tr>
-              <tr>
-                <Td>Content 字級</Td>
-                <Td>14px / regular</Td>
-                <Td mono>text-body</Td>
-              </tr>
-              <tr>
-                <Td>垂直 padding</Td>
-                <Td>16px · 16px</Td>
-                <Td mono>py-4 / pb-4</Td>
-              </tr>
-              <tr>
-                <Td>標題水平 padding(焦點框位置)</Td>
-                <Td>4px · 負外距借回</Td>
-                <Td mono>calc(var(--stack-gap) + 2px)</Td>
-              </tr>
-              <tr>
-                <Td>Chevron 尺寸</Td>
-                <Td>16px</Td>
-                <Td mono>size={16}</Td>
-              </tr>
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   5. State 行為
+   4. State 行為
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const StateBehavior: Story = {

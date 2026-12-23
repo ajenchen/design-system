@@ -165,7 +165,7 @@ Chart 是 **composite data-visualization** 元件,不是單一互動 primitive:
 - **無 SizeMatrix**:chart 無 sm/md/lg size prop,高度由 `aspect-video`(預設)或 `className` 換掉決定(見本 spec「定位」段)。尺寸屬 container 職責,不是 chart 的變體維度。
 - **無 StateBehavior**:chart 是 passive 視覺化層,本身無 hover / active / selected / disabled 互動狀態(鍵盤聚焦時有全域焦點框)——滑過時會出現的只有 Recharts 的提示與滑過指示(見「滑過指示」),都是「給你看資訊」,不是元件狀態(提示的色彩規則已在 `ColorMatrix` 覆蓋)。
 
-對應 anatomy story:`Overview`(多種 chart 類型實例)+ `Inspector`(chart-type playground)+ `CategoryTokens`(元件特有 5 色 categorical token)+ `ColorMatrix`(tooltip/legend/grid 視覺 token)+ `Accessibility`(無障礙)。
+對應 anatomy story:`Overview`(多種 chart 類型實例)+ `Inspector`(chart-type playground)+ `ColorMatrix`(元件特有 5 色 categorical token,以及 tooltip/legend/grid 視覺 token)+ `Accessibility`(無障礙)。
 
 ---
 

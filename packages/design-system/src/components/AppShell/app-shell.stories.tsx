@@ -55,7 +55,9 @@ const meta: Meta<typeof AppShell> = {
   },
 }
 export default meta
-type Story = StoryObj<typeof AppShell>
+// 示範用的控制項:同一頁換一個條件就看得到差別的,做成控制項、不另開一則(story-rules.md「範例最高準則」)
+type DemoArgs = { composer?: boolean; reason?: UnreachableReason; viewport?: 'full' | 'narrow' }
+type Story = StoryObj<React.ComponentProps<typeof AppShell> & DemoArgs>
 
 // Helpers(AcmeSidebar / PageHeader / WorkspaceBrand / UserFooter / MAIN_NAV / navLabel)從 ./_demo-helpers
 // import,跟 anatomy stories 共用 single baseline source(避免 anatomy 跟 showcase 自分歧)。
@@ -256,25 +258,46 @@ function PrimarySidebarIssueTracker({ initialSelected }: { initialSelected: Issu
 export const PrimarySidebar: Story = {
   name: '主側欄佈局 — Linear 式議題追蹤',
   parameters: {
-    docs: { description: { story: '按任一列的「詳情」，在右側查看議題。左側導覽維持原位。' } },
+    docs: { description: { story: '按任一列的「詳情」，在右側查看議題。左側導覽維持原位。進頁面時還沒有選議題，面板開著也只放一句提示，靠面板上緣。' } },
   },
   render: () => <PrimarySidebarIssueTracker initialSelected={ISSUES[0]} />,
 }
 
 // 右側面板開著、還沒選議題(BL-392):面板主體只放一個 Empty、不傳 placement → DS 擺成靠上、上下各 2 × bottom
 // (empty.spec.md「垂直定位」:面板下緣是視窗底、不算邊 → 無框;layoutSpace.css「其他 DS 容器」)。閘:scripts/gates/browser/header-first-gap-invariant.mjs 的 appshell-aside-empty-top
+// 只供量測(header-first-gap-invariant.mjs 量空狀態靠上):讀者看「主側欄佈局」的說明
 export const AsideNothingSelected: Story = {
   name: '右側面板還沒選議題',
+  tags: ['test-only'],
   parameters: {
     docs: { description: { story: '尚未選取議題時，提示靠面板上緣顯示。按「詳情」可換成議題內容。' } },
   },
   render: () => <PrimarySidebarIssueTracker initialSelected={null} />,
 }
 
+/** 右側面板底部的留言輸入盒(「標頭分頁」那一則的控制項與量測夾具 AsideFooterComposer 共用) */
+function IssueCommentComposer() {
+  const [comment, setComment] = React.useState('')
+  // 底部區的長相 = SurfaceFooter(overlay-surface.spec.md「底部區域:按鈕列 vs 列式」:輸入框 + 按鈕不鋪滿兩側 → SurfaceFooter,
+  // 上緣 border-t、內距 loose / tight);同 Dialog 兩欄留言框(dialog.stories.tsx 的 DialogFooter = SurfaceFooter chrome)
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (comment.trim()) { toast({ title: '已送出留言' }); setComment('') } }}>
+      <SurfaceFooter>
+        <div className="min-w-0 flex-1">
+          <Input aria-label="留言" placeholder="留言給負責人…" value={comment} onChange={(e) => setComment(e.target.value)} />
+        </div>
+        <Button type="submit" variant="primary">送出</Button>
+      </SurfaceFooter>
+    </form>
+  )
+}
+
 // 右側面板的底部區(AppShellAside `footer`,BL-147):議題詳情捲動,留言輸入盒固定在面板底部、不跟著捲。
 // 內容與內距由產品自帶(app-shell.spec.md「Aside 底部區」;同 body 的 Pattern B)。scripts/gates/browser/app-shell-aside-footer-invariant.mjs 量這一則。
+// 只供量測(app-shell-aside-footer-invariant.mjs 量底部區不跟著捲):讀者在「右側面板標頭分頁」打開「底部放留言輸入盒」
 export const AsideFooterComposer: Story = {
   name: '右側面板底部的留言輸入盒',
+  tags: ['test-only'],
   parameters: {
     docs: { description: { story: '捲動議題詳情時，留言輸入框固定在面板底部。' } },
   },
@@ -282,7 +305,6 @@ export const AsideFooterComposer: Story = {
     const [activeId, setActiveId] = React.useState<string>('inbox')
     const [asideOpen, setAsideOpen] = React.useState(true)
     const [selected, setSelected] = React.useState<Issue | null>(ISSUES[0])
-    const [comment, setComment] = React.useState('')
     return (
       <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
         <AppShell
@@ -295,18 +317,7 @@ export const AsideFooterComposer: Story = {
               title={selected ? selected.id : '詳情'}
               contentType="issue-detail"
               widthRange={ISSUE_DETAIL_WIDTH}
-              // 底部區的長相 = SurfaceFooter(overlay-surface.spec.md「底部區域:按鈕列 vs 列式」:輸入框 + 按鈕不鋪滿兩側 → SurfaceFooter,
-              // 上緣 border-t、內距 loose / tight);同 Dialog 兩欄留言框(dialog.stories.tsx 的 DialogFooter = SurfaceFooter chrome)
-              footer={
-                <form onSubmit={(e) => { e.preventDefault(); if (comment.trim()) { toast({ title: '已送出留言' }); setComment('') } }}>
-                  <SurfaceFooter>
-                    <div className="min-w-0 flex-1">
-                      <Input aria-label="留言" placeholder="留言給負責人…" value={comment} onChange={(e) => setComment(e.target.value)} />
-                    </div>
-                    <Button type="submit" variant="primary">送出</Button>
-                  </SurfaceFooter>
-                </form>
-              }
+              footer={<IssueCommentComposer />}
             >
               <IssueDetail issue={selected} />
             </AppShellAside>
@@ -383,10 +394,13 @@ const ASIDE_TABS = [
 
 export const AsideHeaderTabs: Story = {
   name: '右側面板標頭分頁:議題詳情 / 活動 / 附件',
+  args: { composer: false },
+  argTypes: { composer: { name: '底部放留言輸入盒', control: 'boolean' } },
   parameters: {
-    docs: { description: { story: '切換「詳情」「活動」「附件」，觀察標題列的操作和分頁如何一起保留。' } },
+    controls: { include: ['底部放留言輸入盒'] },
+    docs: { description: { story: '切換「詳情」「活動」「附件」，觀察標題列的操作和分頁如何一起保留。議題可以隨時留言時，把「底部放留言輸入盒」打開，捲動內容時輸入盒固定在面板底部。' } },
   },
-  render: function AsideHeaderTabsStory() {
+  render: function AsideHeaderTabsStory({ composer }) {
     const [activeId, setActiveId] = React.useState<string>('inbox')
     const [asideOpen, setAsideOpen] = React.useState(true)
     const [selected, setSelected] = React.useState<Issue>(ISSUES[0])
@@ -415,6 +429,7 @@ export const AsideHeaderTabs: Story = {
                     <Button variant="text" size="sm" iconOnly startIcon={ExternalLink} aria-label="在新分頁開啟" onClick={() => toast({ title: `在新分頁開啟 ${selected.id}` })} />
                   </>
                 }
+                footer={composer ? <IssueCommentComposer /> : undefined}
               >
                 <TabsContent value="detail" className="mt-0 focus-visible:focus-ring-inset"><IssueDetail issue={selected} /></TabsContent>
                 <TabsContent value="activity" className="mt-0 focus-visible:focus-ring-inset"><IssueActivityList issue={selected} /></TabsContent>
@@ -595,15 +610,17 @@ export const BoardViewByStatus: Story = {
   parameters: {
     docs: {
       description: {
-        story: '將卡片拖到另一欄可變更狀態，在同一欄內拖曳可調整順序。此頁示範如何組合看板。',
+        story: '將卡片拖到另一欄可變更狀態，在同一欄內拖曳可調整順序。從工具列的「⋮」打開「Group by task group」分成泳道，再把卡片拖到另一列，就能變更任務群組。DS 沒有看板元件，此頁示範如何用現有零件組合。',
       },
     },
   },
   render: () => <BoardViewPage />,
 }
 
+// 只供量測(頭像框清單與無障礙掃描要一打開就是泳道):讀者在「看板檢視頁」的「⋮」選單切換
 export const BoardViewSwimlanes: Story = {
   name: '看板檢視頁:依任務群組分泳道',
+  tags: ['test-only'],
   parameters: {
     docs: { description: { story: '把卡片拖到另一列可變更任務群組。子任務留在原群組，欄名固定在上方。' } },
   },
@@ -740,39 +757,40 @@ function UnreachablePageShell({ state }: { state: (goTo: (id: string) => void) =
   )
 }
 
-export const FullPageNotFound: Story = {
-  name: '整頁 404 — 打開已刪除的專案連結',
-  parameters: {
-    docs: { description: { story: '專案已刪除時，保留全站導覽，提供「回到 Dashboard」的入口。' } },
-  },
-  render: () => (
-    <UnreachablePageShell
-      state={(goTo) => ({
-        title: '找不到這個專案',
-        description: '「舊版計費系統」可能已被刪除,或連結打錯了。請向分享連結的人確認,或回到 Dashboard 看你參與的專案。',
-        action: <Button variant="primary" onClick={() => goTo('dashboard')}>回到 Dashboard</Button>,
-      })}
-    />
-  ),
+type UnreachableReason = 'deleted' | 'noAccess'
+/** 打不開的原因決定說明與下一步:不存在 → 帶人離開;存在但看不到 → 申請存取(empty.spec.md「整頁狀態」) */
+const UNREACHABLE_STATES: Record<UnreachableReason, (goTo: (id: string) => void) => { title: string; description: string; action: React.ReactNode }> = {
+  deleted: (goTo) => ({
+    title: '找不到這個專案',
+    description: '「舊版計費系統」可能已被刪除,或連結打錯了。請向分享連結的人確認,或回到 Dashboard 看你參與的專案。',
+    action: <Button variant="primary" onClick={() => goTo('dashboard')}>回到 Dashboard</Button>,
+  }),
+  noAccess: () => ({
+    title: '你沒有這個專案的存取權限',
+    description: '「2027 年度預算」是私人專案,只有成員看得到。送出申請後,專案擁有者 Alan Chen 核准就會寄信通知你。',
+    action: <Button variant="primary" onClick={() => toast({ variant: 'success', title: '已送出申請,Alan Chen 核准後會寄信通知你' })}>申請存取</Button>,
+  }),
 }
 
+export const FullPageNotFound: Story = {
+  name: '整頁打不開 — 已刪除或沒有權限',
+  args: { reason: 'deleted' },
+  argTypes: {
+    reason: { name: '打不開的原因', control: { type: 'radio', labels: { deleted: '專案已刪除', noAccess: '沒有權限' } }, options: ['deleted', 'noAccess'] },
+  },
+  parameters: {
+    controls: { include: ['打不開的原因'] },
+    docs: { description: { story: '打開連結卻到不了那一頁時，保留全站導覽，主內容區說明原因和下一步。專案已刪除，提供「回到 Dashboard」。專案還在、只是沒有權限，提供「申請存取」。' } },
+  },
+  render: ({ reason = 'deleted' }) => <UnreachablePageShell key={reason} state={UNREACHABLE_STATES[reason]} />,
+}
+
+// 只供量測(header-first-gap-invariant.mjs 量 403 那一種的上緣與唯一的 h1):讀者在「整頁打不開」切換「打不開的原因」
 export const FullPageNoAccess: Story = {
   name: '整頁 403 — 沒有權限的私人專案',
-  parameters: {
-    docs: { description: { story: '專案仍存在但需要權限時，說明限制並提供「申請存取」。' } },
-  },
-  render: () => (
-    <UnreachablePageShell
-      state={() => ({
-        title: '你沒有這個專案的存取權限',
-        description: '「2027 年度預算」是私人專案,只有成員看得到。送出申請後,專案擁有者 Alan Chen 核准就會寄信通知你。',
-        action: <Button variant="primary" onClick={() => toast({ variant: 'success', title: '已送出申請,Alan Chen 核准後會寄信通知你' })}>申請存取</Button>,
-      })}
-    />
-  ),
+  tags: ['test-only'],
+  render: () => <UnreachablePageShell state={UNREACHABLE_STATES.noAccess} />,
 }
-
-
 
 // ── AI agent(第四區)──────────────────────────────────────────────────────────
 
@@ -918,7 +936,7 @@ export const FourRegions: Story = {
   parameters: {
     docs: {
       story: openOverlayDocsStory('720px'),
-      description: { story: '逐漸縮窄視窗。詳情留在主內容旁，任務助理改為浮層，側欄則收成細列。切換時機取決於各區的最小寬度。' },
+      description: { story: '逐漸縮窄視窗。詳情留在主內容旁，任務助理改為浮層，側欄則收成細列。切換時機取決於各區的最小寬度，要逐一調寬度比較，看設計規格「狀態行為」。' },
     },
   },
   render: () => <FourRegionShell agent={(navigate, keep) => <IssueAssistant onOpenActiveSprint={() => navigate(ACTIVE_SPRINT)} persistentElements={keep} />} />,
@@ -932,8 +950,10 @@ export const FourRegions: Story = {
 // 2026-10-14 前這個狀態由「容器 < 960」決定(agent-panel 展示的「窄畫布:蓋板與遮罩」),現在每次用各區最小寬現算。
 // 載入就是浮層(遮罩 + 底下不可操作、焦點進面板)→ 文件頁各自進 iframe(story-rules.md「預設開啟的模態浮層 story」)。
 // (開發備忘用一般註解,不進 docs —— 稽核 L136;讀者看的說明在 docs.description)
+// 只供量測(app-shell-layout-invariant.mjs 量放不下時的浮層):讀者在設計規格「狀態行為」調寬度
 export const AgentOverlay: Story = {
   name: '任務助理放不下時 — 右側浮層',
+  tags: ['test-only'],
   parameters: {
     docs: {
       story: openOverlayDocsStory('720px'),
@@ -949,8 +969,10 @@ export const AgentOverlay: Story = {
 // Menu(最小 240)放不下,收成細列(開關紀錄仍是「開」,這叫「暫藏」)。這時按開關(或 ⌘B)叫出左側浮層:從版面左緣蓋住細列、
 // 寬度照紀錄、可拖寬、右側至少留 48px;再按開關、按 Esc 或點浮層外 → 收回細列,之後視窗放寬放得下時 Menu 自己回來並排。
 // (開發備忘用一般註解,不進 docs —— 稽核 L136;讀者看的說明在 docs.description)
+// 只供量測(app-shell-layout-invariant.mjs 量 Menu 浮層):讀者在設計規格「狀態行為」調寬度
 export const MenuOverlay: Story = {
   name: 'Menu 放不下時 — 按開關出左側浮層',
+  tags: ['test-only'],
   parameters: {
     docs: { description: { story: '在 1,000px 寬的視窗中打開詳情，側欄會收成細列。按側欄開關叫出浮層，可拖曳調整寬度。' } },
   },
@@ -1132,28 +1154,19 @@ const coexistAgent = (navigate: (id: string) => void, keep: () => Element[]) => 
 
 // 並排:任務助理放得下(Main 最小 600 + 細列 48 + 任務助理最小 360 = 1008 以內)。載入就開著 AI agent,文件頁窄到變浮層 → 各自進 iframe。
 // (開發備忘用一般註解,不進 docs —— 稽核 L136;讀者看的說明在 docs.description)
+// 「窄視窗」= 畫布 900,放不下任務助理(1008):任務助理是右側浮層,開著時對話框暫停操作(遮罩 + 底下不可操作)。
 export const CoexistingDialog: Story = {
-  name: '並存對話框 — 議題詳情 + 任務助理並排',
+  name: '並存對話框 — 議題詳情 + 任務助理',
+  args: { viewport: 'full' },
+  argTypes: { viewport: { name: '視窗', control: { type: 'radio', labels: { full: '整個視窗，助理並排', narrow: '900px，助理變浮層' } }, options: ['full', 'narrow'] } },
   parameters: {
+    controls: { include: ['視窗'] },
     docs: {
       story: openOverlayDocsStory('720px'),
-      description: { story: '按「詳情」開啟對話框。右側助理仍可輸入與切換對話，在助理裡按 Esc 不會關閉議題。收起助理後也能從右下角再開啟。' },
+      description: { story: '按「詳情」開啟對話框。右側助理仍可輸入與切換對話，在助理裡按 Esc 不會關閉議題。收起助理後也能從右下角再開啟。視窗換成 900px，助理改成浮層，開著時對話框會暫停操作，點遮罩只會關閉助理。' },
     },
   },
-  render: () => <CoexistShell agent={coexistAgent} />,
-}
-
-// 浮層:畫布 900 放不下任務助理(1008),任務助理是右側浮層、載入就開著(遮罩 + 底下不可操作)→ 文件頁各自進 iframe。
-// (開發備忘用一般註解,不進 docs —— 稽核 L136;讀者看的說明在 docs.description)
-export const CoexistingDialogAgentOverlay: Story = {
-  name: '並存對話框 — 任務助理放不下時(浮層)',
-  parameters: {
-    docs: {
-      story: openOverlayDocsStory('720px'),
-      description: { story: '先點空白處收起助理，再開啟議題詳情。從右下角叫出助理時，對話框會暫停操作。點遮罩只會關閉助理，仍可繼續查看議題。' },
-    },
-  },
-  render: () => <CoexistShell frameWidth={900} agent={coexistAgent} />,
+  render: ({ viewport }) => <CoexistShell key={viewport} frameWidth={viewport === 'narrow' ? 900 : undefined} agent={coexistAgent} />,
 }
 
 // 開啟狀態(M15;截圖 / a11y / scripts/gates/browser/dialog-coexistence-invariant.mjs AS 段量的就是這兩則):一開場就開著 ENG-1042 的詳情對話框,

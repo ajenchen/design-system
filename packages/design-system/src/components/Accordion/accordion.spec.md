@@ -80,7 +80,7 @@ Accordion 是**垂直堆疊、可收合的多區塊容器**——每個 item 由
 - 改用文字色 tint 弱化,維持 DS 統一質感
 - 仍保留可點擊提示——完全不變色會讓使用者不確定能否點擊;「失去可點擊提示」的風險大於「被誤以為是 link」
 
-完整 class / token 對照見 anatomy story(`ColorMatrix` + `SizeMatrix`)。
+完整 class / token 對照見 anatomy story(`ColorMatrix` + `Inspector`)。
 
 ---
 

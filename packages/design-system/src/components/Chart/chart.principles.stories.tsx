@@ -70,7 +70,7 @@ export const UsageGuidance: Story = {
     <TutorialPage>
       <UsageSection kind="when">
         <TutorialList>
-          <li><StoryLink kind="Design System/Components/Chart/展示" name="長條圖看月營收">比較每月營收</StoryLink>用長條圖，同一指標維持<StoryLink kind="Design System/Components/Chart/設計規格" name="類別配色設計變數">同一個顏色</StoryLink>。</li>
+          <li><StoryLink kind="Design System/Components/Chart/展示" name="長條圖看月營收">比較每月營收</StoryLink>用長條圖，同一指標維持<StoryLink kind="Design System/Components/Chart/設計規格" name="色彩對照表">同一個顏色</StoryLink>。</li>
           <li><StoryLink kind="Design System/Components/Chart/展示" name="折線圖看回應時間">追蹤回應時間</StoryLink>用折線圖，以實線、虛線和文字標明系列，黑白列印也能區分。</li>
           <li><StoryLink kind="Design System/Components/Chart/展示" name="環圈圖看流量來源">比較流量占比</StoryLink>用環圈圖，各類不能重疊，旁邊列出數值讓讀者免用滑鼠核對。</li>
           <li><StoryLink kind="Design System/Components/Chart/展示" name="堆疊面積 — 部門支出">同時看總支出與部門組成</StoryLink>用堆疊面積圖。</li>

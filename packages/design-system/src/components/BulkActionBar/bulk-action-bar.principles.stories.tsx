@@ -21,7 +21,8 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <DocText>清除選取後就不再適用的動作，才放進批次操作列。</DocText>
         <TutorialList>
-          <li>在<StoryLink kind="Design System/Components/BulkActionBar/展示" name="選取與清除郵件">收件匣</StoryLink>勾選郵件，一次封存多封信。成功後用 Toast 回報並清除選取，失敗時保留選取供重試。</li>
+          <li>在<StoryLink kind="Design System/Components/BulkActionBar/展示" name="表格的批次操作">議題表格</StoryLink>勾選資料，一次封存多筆。成功後用 Toast 回報並清除選取，失敗時保留選取供重試。</li>
+          <li>先選取本頁，再讓使用者決定是否跨頁。本頁全選且還有其他資料時，才用 Alert 提示總數，試著<StoryLink kind="Design System/Components/BulkActionBar/展示" name="提示擴選整個資料集">選取所有頁面</StoryLink>，核對操作列的數量。</li>
           <li>各項動作用同等強調的按鈕。刪除先開啟確認視窗，最後確認刪除的按鈕才用紅色。</li>
         </TutorialList>
       </UsageSection>
@@ -38,8 +39,10 @@ export const UsageGuidance: Story = {
   ),
 }
 
+// 不放側邊欄:讀者看「使用指引」與展示「提示擴選整個資料集」。匯出留著,因為待辦 BL-452 的落地處指到這一則
 export const HintBannerRule: Story = {
   name: '如何提示跨頁選取',
+  tags: ['test-only'],
   render: () => (
     <TutorialPage>
       <TutorialRule

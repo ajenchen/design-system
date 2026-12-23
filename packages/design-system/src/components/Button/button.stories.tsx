@@ -1,10 +1,9 @@
 import { useEffect, useId, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { fn, within } from 'storybook/test'
-import { Plus, Trash2, Search, ChevronDown, Settings, Download, Bell, Maximize2, Save, X } from 'lucide-react'
+import { Plus, Trash2, Search, Settings, Download, Maximize2, Save, X } from 'lucide-react'
 import { Button } from './button'
 import { ButtonGroup } from './button-group'
-import { Badge } from '@/design-system/components/Badge/badge'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Toaster } from '@/design-system/components/Toast/toast'
@@ -113,45 +112,14 @@ function ReviewComment() {
   )
 }
 
+// 只供量測(button-variant-invariant.mjs 量字與內文同一條左緣):讀者看設計原則「三種連結怎麼選」
 export const StandaloneLink: Story = {
   name: '獨立文字連結',
+  tags: ['test-only'],
   render: () => <ReviewComment />,
 }
 
-// 帶計數 / 下拉的按鈕打開的那一串(DemoMenu)
-const NOTIFICATIONS = [
-  { label: '張雅婷在「Q3 行銷預算」提到你', description: '10 分鐘前' },
-  { label: '「官網改版」的截止日改為 11/15', description: '1 小時前' },
-  { label: '李建宏把「首頁輪播圖更新」指派給你', description: '昨天' },
-]
-const TODOS = [
-  { label: '審核「官網改版」設計稿', description: '今天到期' },
-  { label: '回覆客戶報價單', description: '明天到期' },
-]
 const SETTINGS_MENU = ['通知設定', '帳號設定']
-
-export const WithBadge: Story = {
-  name: '顯示通知與待辦數量',
-  args: { size: 'sm' },
-  parameters: { controls: { include: ['size'] } },
-  render: (args) => (
-    <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
-      <DemoMenu align="start" title="通知 · 3 則" items={NOTIFICATIONS}>
-        <Button
-          size={args.size}
-          variant="tertiary"
-          iconOnly
-          startIcon={Bell}
-          aria-label="通知，3 則"
-          overlayBadge={<Badge count={3} variant="critical" />}
-        />
-      </DemoMenu>
-      <DemoMenu align="start" title="待辦 · 2 件" items={TODOS}>
-        <Button size={args.size} variant="tertiary" badge={<Badge count={2} />} endIcon={ChevronDown}>待辦</Button>
-      </DemoMenu>
-    </div>
-  ),
-}
 
 // ── Icon-only ──────────────────────────────────────────────────
 

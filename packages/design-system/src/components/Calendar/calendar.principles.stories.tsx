@@ -1,7 +1,6 @@
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { type CalendarEvent } from './calendar'
 import { CalendarDemo } from './_calendar-demo'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
@@ -48,8 +47,10 @@ export const UsageGuidance: Story = {
         <UsageSection kind="when">
           <TutorialList>
             <li>核對<StoryLink kind="Design System/Components/Calendar/展示" name="產品上線週">發版與輪值</StoryLink>有沒有重疊，用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆">月檢視</StoryLink>。只有全天事件時保留月檢視即可。</li>
-            <li>跨天找空檔用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:週檢視">週檢視</StoryLink>，同時段會議太多時切到<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:日檢視">日檢視</StoryLink>並排核對。</li>
-            <li>只需依序讀接下來的行程，用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:議程">議程</StoryLink>跳過沒有活動的日子。</li>
+            <li>跨天找空檔用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:切換日、週、月、議程">週檢視</StoryLink>，同時段會議太多時切到日檢視並排核對。</li>
+            <li>只需依序讀接下來的行程，用議程跳過沒有活動的日子。</li>
+            <li>排班只看上班日時隱藏週末，工廠以「第 29 週」溝通時顯示週次，兩者都能在<StoryLink kind="Design System/Components/Calendar/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>切換比較。</li>
+            <li>週檢視還沒做好時，仍把它放在切換鈕上停用，寫明「即將推出」。</li>
           </TutorialList>
         </UsageSection>
         <UsageSection kind="whenNot">
@@ -117,91 +118,6 @@ export const ColorSemantic: Story = {
 }
 
 // ── 原則 — 事件詳情(2026-11-26,calendar.spec.md「事件詳情浮層」「點清單裡的事件」「本元件的層次」)────────────────
-// 三則都用示範殼的內建詳情(eventDetail);play 打開要看的那一層(M15:點一下才看得到的狀態)。
-const detailCategories = [
-  { id: 'meeting', name: '內部會議', color: 'blue' },
-  { id: 'customer', name: '客戶會議', color: 'orange' },
-] as const satisfies readonly { id: string; name: string; color: CalendarEvent['color'] }[]
-
-export const DetailReadingFirstRule: Story = {
-  name: '詳情以閱讀為主、就地改一欄',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="只改一欄時，直接在詳情裡改"
-        note="會議換地點時，點「設計審查」的地點欄，改好按 Enter 或點到別處即可。時間和說明仍可對照。"
-        paragraph={false}
-      >
-        <ExampleFrame>
-          <div className="h-[560px]">
-            <CalendarDemo
-              defaultReferenceDate={now}
-              locale={LOCALE}
-              today={now}
-              categories={detailCategories}
-              events={[
-                { id: 'r1', title: '設計審查', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue', categoryId: 'meeting', location: '台北辦公室 3F 大會議室', description: '結帳頁改版第二輪:確認信用卡分期的金額顯示與錯誤訊息。' },
-                { id: 'r2', title: '宏達工業季度回顧', start: `${thisMonth}-16T14:00`, end: `${thisMonth}-16T15:30`, color: 'orange', categoryId: 'customer', location: '宏達工業 桃園廠' },
-              ] as CalendarEvent[]}
-            />
-          </div>
-        </ExampleFrame>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-  play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: /^設計審查,/ }))
-    await within(document.body).findByRole('dialog', { name: '設計審查' })
-  },
-}
-
-export const DetailBesideListRule: Story = {
-  name: '清單留著、旁邊開詳情',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="連續查閱多筆事件時，保留當天清單"
-        note="從「+N」打開一筆詳情，原本那列會保持醒目。按一次 Esc 回到那列繼續查閱，再按一次才回到月曆。"
-        paragraph={false}
-      >
-        <ExampleFrame>
-          <div className="h-[560px]">
-            <CalendarDemo
-              defaultReferenceDate={now}
-              locale={LOCALE}
-              today={now}
-              events={[
-                { id: 'b1', title: '上線前檢查', start: `${thisMonth}-15T09:00`, end: `${thisMonth}-15T09:30`, color: 'blue' },
-                { id: 'b2', title: '發布 v2.0', start: `${thisMonth}-15T10:00`, end: `${thisMonth}-15T11:00`, color: 'blue' },
-                { id: 'b3', title: '上線公告', start: `${thisMonth}-15T11:00`, end: `${thisMonth}-15T11:30`, color: 'green' },
-                { id: 'b4', title: '合作夥伴通知', start: `${thisMonth}-15T13:00`, end: `${thisMonth}-15T13:30`, color: 'turquoise' },
-                { id: 'b5', title: '監控輪值', start: `${thisMonth}-15T14:00`, end: `${thisMonth}-15T22:00`, color: 'purple' },
-                { id: 'b6', title: '客服待命', start: `${thisMonth}-15T15:00`, end: `${thisMonth}-15T18:00`, color: 'yellow' },
-                { id: 'b7', title: '慶功', start: `${thisMonth}-15T18:30`, end: `${thisMonth}-15T20:30`, color: 'orange' },
-              ] as CalendarEvent[]}
-            />
-          </div>
-        </ExampleFrame>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-  play: async ({ canvasElement }) => {
-    const day = `${thisMonth}-15`
-    const opened = `[data-calendar-more-list="${day}"]`
-    // 「+N」剛掛上時會被 Radix 換成新節點一次(設計規格「狀態行為:「+N」清單開著」的註解):每一輪重抓當下那一顆點,點到清單開出來為止
-    await waitFor(async () => {
-      if (document.querySelector(opened)) return
-      const button = canvasElement.querySelector<HTMLElement>(`[data-calendar-more="${day}"]`)
-      await expect(button?.isConnected).toBe(true)
-      await userEvent.click(button as HTMLElement)
-      await expect(document.querySelector(opened)).not.toBeNull()
-    })
-    const list = document.querySelector<HTMLElement>(opened) as HTMLElement
-    await userEvent.click(within(list).getByRole('button', { name: /^客服待命,/ }))
-    await within(document.body).findByRole('dialog', { name: '客服待命' })
-  },
-}
-
 // 完整編輯的與會者:DS 的 PeoplePicker + 名冊裡的人(stories-helpers/data/people.ts;scripts/gates/static/demo-people-roster-invariant.mjs)
 const ATTENDEE_POOL = [demoPersonData('張美真', 64), demoPersonData('林伯彥', 64), demoPersonData('Alice Chen', 64), demoPersonData('Bob Lin', 64)]
 
@@ -256,12 +172,12 @@ function FullEditExample() {
 }
 
 export const FullEditInDialogRule: Story = {
-  name: '要一次填很多欄位時開完整編輯',
+  name: '在詳情裡改，還是開對話框',
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="多個欄位要一起儲存時，開啟對話框"
-        note="點「季度業務檢討」，再選「開完整編輯」，一起設定與會者和重複週期。只改地點時，留在詳情裡就能完成。"
+        title="只改一欄留在詳情，多個欄位一起儲存才開對話框"
+        note="會議換地點時，點「季度業務檢討」的地點欄，改好按 Enter 或點到別處就存好了，時間仍可對照。要同時設定與會者和重複週期，再選「開完整編輯」。"
         paragraph={false}
       >
         <ExampleFrame>

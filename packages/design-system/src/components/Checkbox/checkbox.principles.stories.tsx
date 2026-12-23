@@ -28,7 +28,8 @@ export const UsageGuidance: Story = {
         <UsageSection kind="when">
           <TutorialList>
             <li>同意條款或訂閱電子報可各自勾選，送出前都能改。</li>
-            <li>複選項目附說明時用<StoryLink kind="Design System/Components/Checkbox/展示" name="直式群組">直式群組</StoryLink>，幾個短選項可以<StoryLink kind="Design System/Components/Checkbox/展示" name="水平排列">並排</StoryLink>。</li>
+            <li>複選項目附說明時<StoryLink kind="Design System/Components/Checkbox/展示" name="一組可複選的項目">直排</StoryLink>，幾個短選項可以橫排。</li>
+            <li>標籤和說明放不下時完整換行，不縮成一行。同意條款被省略號遮住，讀者就看不到資料會交給誰。</li>
             <li>部分項目已勾選時，讓<StoryLink kind="Design System/Components/Checkbox/展示" name="全選與部分勾選">全選框顯示橫槓</StoryLink>，保留一按全選的操作。</li>
           </TutorialList>
         </UsageSection>
@@ -77,27 +78,6 @@ export const UsageGuidance: Story = {
             </div>
           </TutorialRule>
         </UsageSection>
-      </TutorialPage>
-    )
-  },
-}
-
-export const ClampPolicyRule: Story = {
-  name: '標籤與說明不截斷',
-  render: () => {
-    const consent = '我同意將姓名和電子郵件地址提供給活動主辦單位，用於寄發入場券及活動異動通知'
-    return (
-      <TutorialPage>
-        <TutorialRule title="✅ 讓同意範圍完整換行" note="讀者需要看見資料會交給誰、用在哪裡，才能決定是否勾選。">
-          <div className="max-w-xs">
-            <Checkbox label={consent} />
-          </div>
-        </TutorialRule>
-        <TutorialRule title="❌ 限制為一行會藏起用途" note="同樣的寬度下，省略號遮住了寄發入場券和異動通知的說明。">
-          <div className="max-w-xs">
-            <Checkbox label={<span className="line-clamp-1">{consent}</span>} />
-          </div>
-        </TutorialRule>
       </TutorialPage>
     )
   },

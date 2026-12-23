@@ -39,8 +39,10 @@ const PRODUCT_NAME = LAPTOP_NAME
 // ── Stories ─────────────────────────────────────────────────────────────────
 
 // 兩則的情境說明放 docs(之前印在畫布上方);圖上的字用 on-emphasis(壓在照片 + 深色漸層上的白字),不用 text-white / opacity-*
+// 只供量測(視覺標準圖、test-devmode-visual.mjs):讀者看設計原則「箭頭與指示點如何顯示」,同一組城市照片、同樣循環播放
 export const HomepageHeroBanner = {
   name: '首頁主視覺橫幅',
+  tags: ['test-only'],
   parameters: {
     docs: { description: { story: '移入指標或用 Tab 聚焦箭頭。瀏覽完四個推薦城市後，按下一張會回到第一個城市。' } },
   },

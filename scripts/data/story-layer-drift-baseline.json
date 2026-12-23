@@ -19,16 +19,14 @@
     "unknown-typography": 0,
     "document-text": 0,
     "story-counter-example": 0,
-    "layout-space-magic-ok": 165,
+    "layout-space-magic-ok": 158,
     "story-product-text": 1
   },
   "files": {
     "packages/design-system/src/components/AgentPanel/agent-panel.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 3,
+        "count": 1,
         "hits": [
-          "53e1508b5d93",
-          "c839fbfeaba9",
           "dd598861dfd3"
         ]
       }
@@ -46,22 +44,13 @@
     },
     "packages/design-system/src/components/Badge/badge.principles.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 6,
+        "count": 5,
         "hits": [
-          "ed0d4093a9b6",
           "ed0d4093a9b6",
           "ed0d4093a9b6",
           "ed0d4093a9b6",
           "ed0d4093a9b6",
           "ed0d4093a9b6"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Button/button.principles.stories.tsx": {
-      "layout-space-magic-ok": {
-        "count": 1,
-        "hits": [
-          "fdc11a475418"
         ]
       }
     },
@@ -76,20 +65,17 @@
     },
     "packages/design-system/src/components/Carousel/carousel.principles.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 2,
+        "count": 1,
         "hits": [
-          "477845bc4648",
-          "e7035f58379d"
+          "477845bc4648"
         ]
       }
     },
     "packages/design-system/src/components/Carousel/carousel.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 3,
+        "count": 1,
         "hits": [
-          "2a3d2a7e2791",
-          "473afdb386ed",
-          "8683ee03168a"
+          "473afdb386ed"
         ]
       }
     },

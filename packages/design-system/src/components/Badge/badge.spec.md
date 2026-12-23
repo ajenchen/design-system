@@ -386,7 +386,7 @@ Badge 是**計數 / 狀態視覺指示器**,本身**非互動元件**:
 - Badge 通常依附在互動元件上(Button / Nav Item),那些元件有自己的 state——Badge 隨父層視覺連動,不擁有獨立 state。
 - 計數變化(`count` 更新)屬資料更新不是 UI state 切換。
 
-對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix` + `SizeMatrix` + `Accessibility`。
+對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix` + `Accessibility`。
 
 ---
 

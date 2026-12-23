@@ -5,7 +5,6 @@ import { Combobox } from './combobox'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import '@/design-system/components/DataTable/column-types' // ColumnMeta declaration merging
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/Combobox/設計原則',
@@ -79,6 +78,7 @@ export const UsageGuidance: Story = {
             aria-label="配送城市"
           />
           <StoryLink kind="Design System/Components/Combobox/展示" name="搜尋">比較兩種搜尋位置</StoryLink>
+          <StoryLink kind="Design System/Components/Select/展示" name="從伺服器搜尋">選項在伺服器上時怎麼搜尋</StoryLink>
         </TutorialRule>
       </UsageSection>
       <UsageSection kind="whenNot">
@@ -138,34 +138,3 @@ export const WrapRule: Story = {
   },
 }
 
-export const TagOperationRule: Story = {
-  name: '移除一項或清空全部',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule title="改一項時，移除對應的標籤" note="按 Food 旁的 ×，或展開清單取消勾選。兩者都會保留其他分類。標籤無法直接改名或拖曳排序。">
-        <LiveCombobox options={categoryOptions} value={['electronics', 'food']} aria-label="商品分類（逐項移除）" />
-      </TutorialRule>
-      <TutorialRule title="允許清空時，提供獨立的清除按鈕" note="按欄位最右側箭頭旁的 ×，一次移除所有分類。唯讀或停用時不提供移除或清除按鈕。">
-        <LiveCombobox options={categoryOptions} value={['electronics', 'food']} clearable aria-label="商品分類（清除全部）" />
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const OverflowRule: Story = {
-  name: '查看收起的分類',
-  render: () => {
-    const [value, setValue] = React.useState(['electronics', 'food', 'lifestyle', 'clothing', 'books', 'sports'])
-    return (
-      <TutorialPage>
-        <TutorialRule
-          title="用 +N 告知還有幾個分類沒顯示"
-          note="將游標移到 +N 上查看收起的分類。試著移除一項，比對剩餘總數與畫面上看得到的標籤數。"
-        >
-          <Combobox options={categoryOptions} value={value} onChange={setValue} aria-label="商品分類（單行）" width={256} />
-          <ExampleCaption>共選取 {value.length} 個分類</ExampleCaption>
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
-}

@@ -21,8 +21,10 @@ const meta: Meta = {
 }
 export default meta
 
+// 只供量測(visual-assertions 的標準圖、row-suffix-first-line-invariant.mjs 量圖示對齊第一行):讀者在「元件檢閱器」清空說明,在「使用指引」看扣款失敗
 export const WithDescription = {
   name: '含說明文字',
+  tags: ['test-only'],
   args: { description: '銀行拒絕扣款。請在 7 天內更新付款方式，以免工作區暫停使用。' },
   argTypes: { description: { name: '說明', control: 'text' } },
   parameters: { docs: { description: { story: '標題先交代結果。清空「說明」可查看只需一行的通知。' } } },

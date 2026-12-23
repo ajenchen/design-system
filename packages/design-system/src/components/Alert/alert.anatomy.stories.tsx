@@ -46,7 +46,7 @@ export const Overview: Story = {
               {[
                 ['variant', "'neutral' | 'info' | 'success' | 'warning' | 'error'", "'neutral'", '決定圖示、色彩與朗讀優先順序'],
                 ['appearance', "'subtle' | 'solid'", "'subtle'", '淺底或實心底色'],
-                ['placement', "'inline' | 'fixed'", "'inline'", '內嵌或頁首橫幅'],
+                ['placement', "'inline' | 'fixed'", "'inline'", '內嵌有圓角和 1px 邊框，左右內距固定 16px。頁首橫幅沒有圓角和邊框，左右內距跟著密度變'],
                 ['icon', 'LucideIcon', '照 variant', '替換預設圖示，保留原色'],
                 ['title', 'ReactNode', '必填', '主要訊息。句中動作用 Button variant="link" inline'],
                 ['description', 'ReactNode', '—', '補充說明'],
@@ -142,8 +142,10 @@ export const ColorMatrix: Story = {
   ),
 }
 
+// 只供量測(row-suffix-first-line-invariant.mjs 量兩種位置的圖示對齊第一行):讀者在「元件檢閱器」切換 placement,數字在「元件總覽」的 Props 速查
 export const PlacementMatrix: Story = {
   name: '出現位置（內嵌 vs 固定）',
+  tags: ['test-only'],
   render: () => (
     <ExampleStack>
       <ExampleSection

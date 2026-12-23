@@ -198,30 +198,6 @@ export const ColorMatrix: Story = {
   ),
 }
 
-export const SelectionMatrix: Story = {
-  name: '多選與單選',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="Multiple" description="再按一次可取消，選取值以陣列保存。">
-        <ChipGroup type="multiple" defaultValue={['zh', 'en']}>
-          <Chip value="zh">中文</Chip>
-          <Chip value="en">英文</Chip>
-          <Chip value="ja">日文</Chip>
-          <Chip value="ko">韓文</Chip>
-        </ChipGroup>
-      </ExampleSection>
-
-      <ExampleSection title="Single(單選)" description="選取值為單一字串。切換項目會取消前一項。">
-        <ChipGroup type="single" defaultValue="all">
-          <Chip value="all">全部</Chip>
-          <Chip value="active">進行中</Chip>
-          <Chip value="done">已完成</Chip>
-        </ChipGroup>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
@@ -281,8 +257,10 @@ function MenuLayoutExample({ className }: { className?: string }) {
   )
 }
 
+// 只供量測(board-scroll-edge-invariant.mjs 量捲動區貼邊):讀者看設計原則「超出處理:換行 vs 捲動 vs 選單」
 export const LayoutMatrix: Story = {
   name: '排版（換行 vs 捲動 vs 選單）',
+  tags: ['test-only'],
   render: () => (
     <ExampleStack>
       <ExampleSection title="wrap(預設)" description="寬度不足時依序換行，容器隨列數增高。">

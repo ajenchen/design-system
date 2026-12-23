@@ -1,4 +1,6 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
+// @anatomy-rationale:
+//   StateBehavior N/A — 只有連結與省略按鈕會變色,五種狀態的顏色在 ColorMatrix,Tab 停在哪裡在 Accessibility,收合在 Inspector。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { House } from 'lucide-react'
 import {
@@ -17,7 +19,7 @@ import {
   DropdownMenuItem,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 type InspectorArgs = {
@@ -82,7 +84,7 @@ export const Inspector: InspectorStory = {
   parameters: {
     docs: {
       description: {
-        story: '調整路徑層數和收合門檻，檢查選單收進了哪些項目。',
+        story: '調整路徑層數和收合門檻，檢查選單收進了哪些項目。超過 maxItems（預設四層）就收起中段，預設頭尾各留一層。',
       },
     },
   },
@@ -270,61 +272,6 @@ export const SizeMatrix: Story = {
             </ExampleGroup>
           ))}
         </div>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-export const StateBehavior: Story = {
-  name: '狀態行為',
-  render: () => (
-    <ExampleSection title="上層連結與目前頁面" description="滑過「團隊空間」或「設計系統」可看到連結變色。按 Tab 只會停在這兩個連結，略過目前的「元件規格」。">
-      <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink href="#">團隊空間</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbLink href="#">設計系統</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>元件規格</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-      </div>
-    </ExampleSection>
-  ),
-}
-
-export const CollapseMatrix: Story = {
-  name: '長路徑收合（Ellipsis）',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection
-        title="自動收合條件"
-        description={<>當層數超過 <code>maxItems</code>（預設 4），只保留首尾各一層。用 <code>itemsBeforeCollapse</code> 和 <code>itemsAfterCollapse</code> 調整兩端保留的層數。</>}
-      >
-        {/* 用 items 傳路徑,收合與 ⋯ 的選單由元件自己接(稽核 L029:原本手寫 ⋯ 沒接選單、點了沒反應;說明寫「最後兩層」與預設不符) */}
-        <ExampleGroup>
-          <Breadcrumb>
-            <BreadcrumbList
-              items={[
-                { label: '首頁', href: '#' },
-                { label: '專案', href: '#' },
-                { label: 'Q1 行銷活動', href: '#' },
-                { label: '電子報', href: '#' },
-                { label: '設定' },
-              ]}
-            />
-          </Breadcrumb>
-          <DocText>
-            可在<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>調整層數。在<StoryLink kind="Design System/Components/Breadcrumb/展示" name="用路徑確認目前頁面">專案頁面</StoryLink>試著從選單跳回上層。
-          </DocText>
-        </ExampleGroup>
       </ExampleSection>
     </ExampleStack>
   ),
