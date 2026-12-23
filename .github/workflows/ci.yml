@@ -1424,8 +1424,8 @@ jobs:
   verify-browser-searchable-fields:
     # 可搜尋欄位的按鍵 + 單行 Tag 列逐格。自己一個 job:按鍵閘疊在 verify-browser-interaction 上時,0464ba54 跑到 25.4 分被取消。
     # 可搜尋選單焦點閘另在 verify-browser-searchable-menu-focus:跟按鍵閘合在一起時 p90 24.1 分 / 上限 25(待辦總帳 G10)。
-    # 四格;上限 25(SLOW_BROWSER_JOBS)不調高、不夠就再拆(BL-046)。a = 按鍵閘 544 秒 + PeoplePicker 單人 36 秒(run 46661381967),約 11–12 分;
-    # b / c / d = Tag 列逐格閘的三片(--shard,切法見腳本檔頭),--selftest 在 d。這支閘跟著 story 數長:分兩片時 run 51036597044 那一步還要 15.1 / 12.3 分,所以分三片。
+    # 兩格;上限 25(SLOW_BROWSER_JOBS)不調高、不夠就再拆(BL-046)。a = 按鍵閘 544 秒 + PeoplePicker 單人 36 秒(run 46661381967),約 11–12 分;
+    # b = Tag 列逐格閘的整趟 + --selftest。這支閘跟著 story 數長,2026-12-22 分過三片(四格加起來 57.08 機器分鐘);找範例時每個檔改成只讀一次後,四格加起來 22.5,所以合回一格。
     name: Verify browser(searchable field keys + tag overflow room)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -1434,7 +1434,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b', 'c', 'd']
+        part: ['a', 'b']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1481,25 +1481,13 @@ jobs:
           # BL-098,user 2026-11-30 截圖「明明只有顯示一個人，但是 hover 上去頭像會出現x」)。量法與兩面對照見 people-picker-sole-person-parity-invariant.mjs 檔頭。
           npm run test:people-picker-sole-person-parity
 
-      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 0/3)
+      - name: Tag rows show no +N while there is room, in every painted frame (browser)
         if: matrix.part == 'b'
         run: |
           # 單行 Tag 列每一格畫出來的畫面,都不能「還有空位卻顯示 +N」或數字對不上(2026-10-13 待辦 Q1:「專案排程全功能整合」標籤格一點就變「+2」,
           # 只在某些機器;K6 依內容寬縮成只剩 +N)。兩種時序都要量:一般,與強制「點擊 / 掛載與 React 補畫之間沒有畫格」——
           # 本機 headless 每次點擊都有畫格插進來,不強制就量不到那條路。看哪些 story、改寬掃描與對照組見腳本檔頭。
-          # 判定分三片(b 0/3、c 1/3、d 2/3,聯集 = 不分片那一趟),--selftest 在 d 跑一次。
-          node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=0/3
-
-      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 1/3)
-        if: matrix.part == 'c'
-        run: |
-          node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=1/3
-
-      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 2/3)
-        if: matrix.part == 'd'
-        run: |
-          node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=2/3
-          node scripts/gates/browser/tag-overflow-room-invariant.mjs --selftest
+          npm run test:tag-overflow-room
 
   verify-browser-searchable-menu-focus:
     # 可搜尋選單開著時焦點留在搜尋框。自己一個 job:跟 verify-browser-searchable-fields 的按鍵閘合在一起時 p90 24.1 分 / 上限 25(待辦總帳 G10);上限沿用那個 job。
