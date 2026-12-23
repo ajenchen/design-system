@@ -238,7 +238,7 @@ grep -nE '<(div|span)[^>]*onClick=' {target}
 | `datatable-density-structure` | DataTable 密度(size)、tree 佔位、inline-create idle 沒消費 | `data-table.spec.md`「一、Table Size」「Inline create row」 |
 | `always-edit-cell` | 表格格子在顯示態就渲染編輯控件 | `data-table.spec.md`「九之二、Cell action primitive 分類」 |
 | `color-semantic-misuse` | 先說明動作後果或狀態，再核對選取色、`bg-muted`、危險動作及元件狀態色。 | `color.spec.md` 及本次元件的狀態和 variant 規格 |
-| `toast-usage-misuse` | Toast 用錯場合(使用者自己能處理的錯誤用 Toast 擋、找不到時跳通知) | `toast.spec.md`「何時用」「何時不用」 |
+| `toast-usage-misuse` | Toast 用錯場合(使用者自己能處理的錯誤用 Toast 擋、找不到時跳通知) | `alert.spec.md`「與 Toast / Notice 的分界」(判準表)+ `toast.spec.md`「何時用」「何時不用」 |
 | (字級層級) | 合法字級 token 用錯層級(頁面標題用 text-body、內文用 text-h3) | `typography.spec.md`「同尺寸但不同角色的選法」與 Token 表 |
 | (主要動作) | 手刻標題列、包裝元件、條件或動態 variant 讓同一個操作區同時出現兩個主要動作(DS 頁尾、批次動作列、標題列直接並列的由 lint:imports 擋) | `button.spec.md`「Variant — 視覺強調等級」 |
 | (浮層密度) | 包裝元件、props 轉傳或執行期算出的 `data-density` 把整個浮層鎖成一種密度(直接寫固定值的由 lint:imports 擋) | `density.spec.md`「Canonical 情境 1」 |

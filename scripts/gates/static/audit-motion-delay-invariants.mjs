@@ -100,7 +100,7 @@ for (const rel of R4_FILES) {
 if (fails.length) {
   console.error(`\n❌ Motion hover-delay invariants:${fails.length} violation(s)`)
   for (const f of fails) console.error('  ' + f)
-  console.error('\nSSOT:tokens/motion/motion.spec.md「適用對照表」;修法見各行指引。')
+  console.error('\nSSOT:tokens/motion/motion.spec.md「三層 tier 系統」;修法見各行指引。')
   process.exit(1)
 }
 console.log('✅ Motion hover-delay invariants:R1 無 literal / R2 tier freeze 4 consumer PASS / R3 單一住處(motion.ts,CSS 無鏡像)/ R4 README・Storybook decorator・產品範本不寫死 TooltipProvider 延遲')

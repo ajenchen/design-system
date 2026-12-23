@@ -80,7 +80,7 @@ if (process.argv.includes('--selftest')) {
 if (bad.length) {
   console.error(`❌ naming-structure-invariant FAIL(${bad.length}):`)
   for (const b of bad) console.error(`   - ${b}`)
-  console.error('   SSOT:CLAUDE.md「# 命名與語言一致性」+ audit dim 14(本 script = 其結構核心謂詞)')
+  console.error('   SSOT:AGENTS.md「命名與語言一致性」+ audit dim 14(本 script = 其結構核心謂詞)')
   process.exit(1)
 }
 console.log(`✅ naming-structure-invariant PASS(${readdirSync(ROOT).length} 目錄;R1 PascalCase / R2 kebab / R3 主檔對應,例外 ${Object.keys(MAIN_FILE_EXCEPTIONS).length} 筆列冊)`)

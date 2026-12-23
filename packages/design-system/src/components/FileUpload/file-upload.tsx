@@ -150,7 +150,7 @@ function focusAfterFileRemoval(current: HTMLButtonElement) {
 // 實作取捨(AI 推導):
 //   - 列(role=row)的 0 / -1 由 React 管(列是本元件自己渲染的);列裡的按鈕一律 -1,但用 DOM 收 ——
 //     列裡除了本元件的移除鈕,還可能有 consumer 經 `description`(ReactNode)放進來的連結,React 管不到。
-//   - 只在有 `onRemove`(= 列上有本元件自己的按鈕)時才變成一站 + 方向鍵;沒有 onRemove 的唯讀清單沒有可操作的東西,
+//   - 只在列上有按鈕(`onRemove`,或 `fileActions` 至少一列有東西)時才變成一站 + 方向鍵;兩者都沒有的唯讀清單沒有可操作的東西,
 //     列不該是焦點站(focus-canonical「問題一」:不可操作 → 不可聚焦),維持原本的純清單。
 
 function getFileRows(list: HTMLElement): HTMLElement[] {

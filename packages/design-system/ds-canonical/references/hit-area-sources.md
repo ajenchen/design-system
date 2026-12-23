@@ -22,7 +22,7 @@
 也就是:inline action 的**懸停回饋就是那塊底色**,所以命中區 = 懸停底色 = sm/md 18、lg 22;
 裡面那顆 16(lg 20)的圖示是**內容**,比命中區小是正常的,不需要對齊。
 
-核准不是上面那句問句(M36(a):問句 ≠ 拍板),是待辦總帳 B1 的 user 原話:「「側欄按鈕從 20 改成 18」這按照我們的ds設計規則改的，可以通過」(`governance/planning/2026-09-25-interaction-and-hover-remediation.md` B 區 B1)。**「升成全 DS 預設(不只 AgentPanel)」與「線與點是唯一例外形狀」是 AI 從這兩次裁示推導的**,全 repo 查無「第 3 項裁示」這種原話 —— 本檔 2026-09-27 以前把它們標成 user 拍板,已更正(來源總帳)。
+核准不是上面那句問句(M36(a):問句 ≠ 拍板),是待辦總帳 B1 的 user 原話:「「側欄按鈕從 20 改成 18」這按照我們的ds設計規則改的，可以通過」(`governance/planning/2026-09-25-interaction-and-hover-remediation.md` B 區 B1)。**「升成全 DS 預設(不只 AgentPanel)」與「線與點是唯一例外形狀」是 AI 從這兩次裁示推導的**,全 repo 查無「第 3 項裁示」這種原話 —— 本檔在 2026-09-27 以前把它們標成 user 拍板,已更正(來源總帳)。
 
 **2026-09-25(滑過底色要不要加、巢狀、表格列)** —— 原文逐字記在待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` B 區 B12 / B2 / B7 列:
 

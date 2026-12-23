@@ -158,7 +158,7 @@ Avatar 堆疊的「+N」hover 也出 **HoverCard**（不是 Tooltip）——列�
 
 Icon 和 Text 模式使用 primitive step-1 subtle 背景 + 對應 step-7 前景色。`solid` boolean prop 可切換為 step-6 全色背景 + on-emphasis 配對前景(yellow / amber / lime 深字,詳「Solid」段)。
 
-與 Tag 元件完全對齊——**消費同一組 categorical 色相 SSOT**（`tokens/categorical-color.ts`），所有有色 variant 直接使用 primitive token（`--color-{hue}-*`），不使用 semantic token（`--primary`、`--error`）。色名即色相 1:1 對 color token（零 offset）。Avatar 的「blue」代表藍色本身，不代表「主要操作」語義。neutral 用 `foreground`，有色用 primitive step-7（`--color-{hue}-7`）優先辨識度。
+12 個色相與 Tag 元件完全對齊(灰色的淡底不同:Avatar `--muted`、Tag `--secondary`)——**消費同一組 categorical 色相 SSOT**（`tokens/categorical-color.ts`），所有有色 variant 直接使用 primitive token（`--color-{hue}-*`），不使用 semantic token（`--primary`、`--error`）。色名即色相 1:1 對 color token（零 offset）。Avatar 的「blue」代表藍色本身，不代表「主要操作」語義。neutral 用 `foreground`，有色用 primitive step-7（`--color-{hue}-7`）優先辨識度。
 
 **注意**：`red` variant = `--color-red-*`（品牌紅家族 hue 25），**與語意 `--error`（= `--color-deep-orange-6`，hue 38）無關**。12 色相與 Tag / Calendar event 完全一致。
 
@@ -170,7 +170,7 @@ Icon 和 Text 模式使用 primitive step-1 subtle 背景 + 對應 step-7 前景
 
 **通則**:12 色相一律 `--color-{hue}-6` 全色背景;**neutral 例外**:`--color-neutral-9` 背景 + `--inverse-fg` 前景。前景依底色明暗分桶（見下）。
 
-**Solid 文字色規則**(實心底字色原則;全文、逐色實測與沿革住 `../../tokens/categorical-color.ts` 檔頭,與 Tag 共用):白字對比**不低於綠色** → `--on-emphasis`（白）；低於綠色 → `--on-emphasis-dark`（深,= `black-a85`）。綠色是 user 接受的最低白字對比,是原則的基準、不是例外;淺色、深色兩個模式各自和綠色比（淺 2.47 / 深 2.21）。目前 **yellow / amber / lime** 三色用深字,其餘用白。user 原話（2026-11-26,節錄）:「我認為上面是要白色，請確保整個 ds 此類邏輯配色的地方都按這個 ssot」「橘色要一起改啊，2.47以上的都應該過吧？」。閘 `categorical-color-invariants.mjs` I4。
+**Solid 文字色規則**:照 `../../tokens/color/color.spec.md`「實心底字色原則」;user 原話、逐色實測與分桶住 `../../tokens/categorical-color.ts` 檔頭,與 Tag 共用。目前 **yellow / amber / lime** 三色用深字,其餘用白。閘 `categorical-color-invariants.mjs` I4。
 
 Image 模式不顯示背景色（圖片填滿），`solid` prop 無效果。
 

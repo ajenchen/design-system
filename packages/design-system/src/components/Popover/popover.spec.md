@@ -31,7 +31,7 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 
 **觸發距離**:值、出處(user 原話)與例外只住 `../../tokens/elevation/elevation.spec.md`「浮層間距（sideOffset）」,本檔不重述;PopoverContent 預設接 `overlay-geometry.ts` 的 `OVERLAY_SIDE_OFFSET`。Popover 自己的例外:蓋在錨點上的浮層(`coverAnchor`)沒有「與觸發點的間距」,見下方「蓋在錨點上(展開型)」。
 
-**Viewport 邊距 canonical**:`collisionPadding = 8`(px)—— 浮層與 viewport 邊緣的最小間距,貼近視窗邊時自動推開;consumer 不需傳。(`sideOffset` 管浮層與觸發點,它管浮層與視窗。)
+**Viewport 邊距 canonical**:值與例外只住 `../../tokens/elevation/elevation.spec.md`「浮層間距（sideOffset）」的「視窗邊緣碰撞」;貼近視窗邊時自動推開,consumer 不需傳。(`sideOffset` 管浮層與觸發點,它管浮層與視窗。)
 
 **擺放(哪一側、align、左右兩側都放不下)**:規則只住 `../../tokens/elevation/elevation.spec.md`「擺放」(每個錨定浮層共用)—— 第 2 條 Align 對齊、第 3 條左右兩側都放不下。`popover.tsx` 經 `../../lib/overlay-placement.ts` `useOverlayPlacement` 掛上,改擺時內容帶 `data-side-fallback`;包在欄位類選單裡(SelectMenu / DatePicker / TimePicker)時 align 由 DS 判。例外:蓋在錨點上的浮層不套,見下一節。
 
@@ -184,7 +184,7 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 - **Tab 留在面板裡(Radix 內建,modal / non-modal 皆同)**:焦點在面板裡的可 Tab 元素上時,在最後一格按 Tab 回到第一格、在第一格按 Shift+Tab 回到最後一格,鍵盤走不出面板(面板裡沒有可 Tab 的元素、焦點落在 content 容器本身時,Tab 原地不動);要離開面板 = 按 Esc(焦點回 trigger)。這就是 W3C 對話框的規則 ——「Like non-modal dialogs, modal dialogs contain their tab sequence. That is, Tab and Shift + Tab do not move focus outside the dialog.」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/dialog-modal/dialog-modal-pattern.html#L29-L30>),而 Popover content 本身就是 `role="dialog"`(2026-09-25 更正經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」)。
 - **Focus trap(Radix 內建,僅 modal)**:`modal={true}` 時連滑鼠點外面 / 程式移焦都出不去(`trapped: true`),焦點鎖在 content 內
 - **點外 / 焦點被移走即關(Radix 內建,non-modal)**:**滑鼠點到別處、程式把焦點移走**時焦點可以離開,一離開就自動關閉;**不是**「Tab 可以走出去」。JSX 寫在這一層裡面的另一個浮層不算外面,不管錨在哪裡。**DS 覆寫(2026-11-24)**:從這一層開出來的另一層(錨點在這一層裡、比這一層晚開,含它再往下開的層)也不算外面 —— 判準 `../../lib/overlay-nesting.ts`,規則住 `../../patterns/overlay-surface/overlay-surface.spec.md`「Esc / 點外面關閉」
-- **例外:選單類浮層按 Tab = 收起並往下走**(DropdownMenu、單選下拉);多選下拉的面板裡有按鈕 / 搜尋框,照上面「Tab 留在面板裡」。兩類怎麼分住 `../../../ds-canonical/references/keyboard-model-canonical.md`「彈出框開著時按 `Tab`」。
+- **例外:選單類浮層按 Tab = 收起並往下走**(DropdownMenu、單選下拉);多選下拉的搜尋框在浮層裡時照上面「Tab 留在面板裡」,在欄位裡時照頁面順序走、浮層收起。兩類怎麼分住 `../../../ds-canonical/references/keyboard-model-canonical.md`「彈出框開著時按 `Tab`」。
 - **ARIA(Radix 內建)**：trigger 自動 `aria-expanded` / `aria-controls`，content `role="dialog"`
 - **Accessible name(DS 覆寫)**:`<PopoverTitle>` 掛載時自動把 id 接上 content 的 `aria-labelledby`(`popover.tsx` `PopoverTitleContext`;Radix Popover 沒有這條接線);consumer 自傳 `aria-label` / `aria-labelledby` 一律優先。**沒有 `<PopoverTitle>` 的浮層要自傳 `aria-label`**,否則 `role="dialog"` 沒有名字。
 - **× 的讀屏名稱(DS 覆寫)**:取值順序 = `closeAriaLabel` 參數 > `I18nProvider` 的 `popover.close` > DS 預設「關閉」(`../../lib/i18n/README.md`「Fallback chain」)。參數用在逐個換(例:`../Calendar/calendar.spec.md`「字串可覆寫」裡清單 / 詳情的關閉),全站換語言用 `I18nProvider`。名字用 close、不用 dismiss:Popover 的 × 是關閉浮層,屬 `onClose` 那一類(`../../../ds-canonical/references/props-naming.md`「關閉 / 移除類 callback canonical」)。閘:`popover.anatomy.stories.tsx` `EditableTitleHeaderProbe` 的 play。

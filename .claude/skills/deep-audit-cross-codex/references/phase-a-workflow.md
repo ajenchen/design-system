@@ -44,13 +44,7 @@ Sampling, representative subsets, skipped heavy checks, or exit-zero without mod
 
 ## 5. Triage and verify
 
-Classify each raw finding only after adversarial source verification:
-
-- **material**: contract, user impact, accessibility, security, release, or real regression;
-- **marginal**: non-material wording or style preference;
-- **false positive**: contradicted by source or an applicable exception.
-
-Who decides what: `triage-rubric.md`「Who decides」. Run the complete deterministic gate set appropriate to the changed scope and retain artifacts.
+Classify each raw finding only after adversarial source verification, using the table in `triage-rubric.md`. Who decides what: the same file,「Who decides」. Run the complete deterministic gate set appropriate to the changed scope and retain artifacts.
 
 ## Phase A output
 

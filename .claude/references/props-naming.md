@@ -19,8 +19,8 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「元件
 
 | 這個 prop 在做什麼 | 名字的形狀 | 哪個條件一變,就換別的形狀 |
 |---|---|---|
-| 放一顆圖示(`LucideIcon`) | 在一段字或值的前 / 後 → `startIcon` / `endIcon`(只開放一邊也叫這個) | 零件本身就是那顆圖示、同一行沒有字(頭像、空狀態的大圖、純圖示的動作鈕)→ `icon`;兩個不同的部位各有一顆 → 部位名放最前面:`<部位>StartIcon` / `<部位>EndIcon`(組法同 `labelEndContent`;圖示還沒有現成的例子) |
-| 放內容(`ReactNode`) | 內容的身分固定 → 用身分:`avatar`、`actions`、`footer`、`emptyState` | 放什麼由產品決定、只知道放在哪 → `startContent` / `endContent`;要指明哪一行 → 「列後面的位置」 |
+| 放一顆圖示(`LucideIcon`) | 在一段字或值的前 / 後 → `startIcon` / `endIcon`(只開放一邊也叫這個) | 零件本身就是那顆圖示、同一行沒有字(頭像、空狀態的大圖、純圖示的動作鈕)→ `icon`;圖示是值的一部分、跟 `label` 成對 → 也叫 `icon`(`SelectOption`、`LinkInput`;`components/LinkInput/link-input.spec.md`「值的前綴圖示(`icon`)」);兩個不同的部位各有一顆 → 部位名放最前面:`<部位>StartIcon` / `<部位>EndIcon`(組法同 `labelEndContent`;圖示還沒有現成的例子) |
+| 放內容(`ReactNode`) | 內容的身分固定 → 用身分:`actions`、`footer`、`emptyState`。頭像叫 `avatar`,但收的是資料 `AvatarData`、由元件自己畫(只有 Tag 收 `ReactNode`) | 放什麼由產品決定、只知道放在哪 → `startContent` / `endContent`;要指明哪一行 → 「列後面的位置」 |
 | 讓產品整塊自己畫 | `render` + 東西(`renderEventTile`) | 只在 DS 畫好的版面裡補一塊 → 上一列 |
 | 受控狀態 | 名詞 + `default` + 名詞 + `on` + 名詞 + `Change`(`page` / `defaultPage` / `onPageChange`) | 一塊東西開或關、展開或收合 → `open` / `defaultOpen` / `onOpenChange`,不另取 `collapsed` / `expanded`;元件自己關不了、只能請外層關 → 關閉的回呼改用 `onClose`(分法見「關閉 / 移除類 callback canonical」);一次記很多個 → `expandedIds`;能不能收合是另一件事 → `collapsible` |
 | 控件的值 | 表單欄位:`value` / `defaultValue` / `onChange(值)` | 不是欄位的選擇與導覽(分段、步驟、選單)→ 回呼叫 `onValueChange(值)` |
@@ -66,7 +66,7 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「元件
 | `onClearSelection` | **清空多選集合** — 取消所有勾選項(非清欄位內容)| BulkActionBar |
 
 **元件自己管開關時沒有 `onClose`**。「自己管」= 元件自己就會關(觸發鈕、`Esc`、點外面、指標離開),不傳 `open` 也能用;產品傳了 `open` 來控制,也還是這一種。Dialog / Sheet / Popover / HoverCard / FileViewer / Coachmark 都是,關閉一律走 `onOpenChange(false)`(Coachmark 的「略過」另走 `onSkip`)。
-自己關不了、只能請外層關的才用 `onClose`:AgentPanel(收 `open`,但只照著畫)、DialogPaneHeader 的 ×、DataTable 工具面板。
+自己關不了、只能請外層關的才用 `onClose`,而且必填:AgentPanel(收 `open`,但只照著畫)、DialogPaneHeader 的 ×。DataTable 的排序 / 篩選面板也有 `onClose`,但只是通知、可以不傳:按 × 就會關掉外面那層 Popover(欄位顯示面板沒有 `onClose`)。
 
 **禁止**:用同一名 cover 多語意(`onClose` 同時表達 Tag 的 `onRemove`;`onClear` 同時表達「清欄位」與「清勾選」)。spec 寫 callback 時必明示哪一類。
 
@@ -81,7 +81,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 | `badge` | **Pill 或列裡的 inline badge** — label 右側 flex | Button(有 label)/ Tab / Chip / SegmentedControl / DropdownMenuItem | inline count |
 | `overlayBadge` | **疊視覺重心** — absolute 於圖示角 | iconOnly Button | top-right count overlay |
 | `badgeCount`(Avatar 專用) | count overlay,內部用 `<Badge variant="critical">`,貼 avatar 右上 | Avatar | overlay but Avatar 語意 |
-| `status`(presence dot) | **非 Badge** — SVG presence dot,貼右下 | Avatar / ProfileCard / PeoplePicker | presence indicator |
+| `status`(presence dot) | **非 Badge** — SVG presence dot,貼右下 | Avatar / ProfileCard / PeoplePicker / AccountMenu | presence indicator |
 
 **禁止**:同 prop 名兼 inline + overlay;有 label 的 Button / Chip 疊 `overlayBadge`(badge 飄到 chrome 邊緣遠離 icon 語義)→ 計數改用 `badge` inline。詳 `badge.spec.md`「Overlay 適用元件 canonical」。
 
@@ -117,7 +117,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 | 大小檔位(跟密度一起變的高度 / 字級 / 內距) | `size` | `'sm' \| 'md' \| 'lg'`(Button / SegmentedControl 多一檔 `xs`) | `<Select size="sm">` |
 | 子部位的寬 | `<部位>Width`;同一個寬度寫在哪個元件上都用同一個名字 | 數字(px);只有 `labelWidth` 另收 CSS 長度字串(比例寬) | Field / FieldGroup 的 `labelWidth` |
 | 子部位的下限 | `<部位>MinWidth` | 數字(px)。**第 8 條的例外**:傳入值就是有效下限、可以比預設小;不傳 = 元件給的預設值。理由:這種部位再窄也畫得出來、只是截斷(例:標題),這個下限只是「縮到多窄就開始收別的零件」的界線,越小越好、各處可以不同(`../../src/patterns/action-bar/action-bar.spec.md` 第七節「下限」列)。依據:user 2026-12-04 D13 原話(問句)「…標題這種東西的最小寬度感覺就是因地制宜，但預設可以 160,要改都可以改？應該是這樣？」 | `<Calendar titleMinWidth={120}>`(預設 128) |
-| 使用者可拖寬的面板 | `widthRange`(能拖的範圍)/ `defaultWidth`(起始寬)/ `width`(受控) | `widthRange` = `{ min, initial, max }`(px),上下限就寫在這裡,這三個元件沒有 `minWidth` / `maxWidth`;另外兩個是數字(px) | Sidebar / AppShellAside / AgentPanel |
+| 使用者可拖寬的面板 | `widthRange`(能拖的範圍)/ `defaultWidth`(起始寬)/ `width`(受控;只有 AgentPanel 有) | `widthRange` = `{ min, initial, max }`(px),上下限就寫在這裡,這三個元件沒有 `minWidth` / `maxWidth`;另外兩個是數字(px) | Sidebar / AppShellAside / AgentPanel |
 
 **規則**:
 1. **撐滿 / 跟內容只准用 `width="fill"` / `width="hug"`**。禁止 `fullWidth` / `block` / `autoWidth` / `autoHeight` / `fluid` / `stretch` / `shouldFitContainer` 這類同義名(外部各家的名字,M23:DS 已有 canonical 就不採外部名)。

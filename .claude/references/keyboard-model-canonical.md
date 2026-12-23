@@ -67,7 +67,7 @@ WAI-ARIA 只管後件:宣告了 `tree` / `listbox` / `menu`…,就要是單一�
 | 4 | **內容由使用者產生,且可以就地被改動**(改名 / 拖曳重排 / 新增 / 刪除)| Apple HIG Outline views "**let people reorder, add, and remove rows**";VS Code Explorer 開了 `dnd` 與 `isEditable`;Notion 拖曳巢狀 + hover `+` 建子頁 + `•••` 刪除 |
 | 5 | **啟動節點不保證換 URL** | Primer 逐字:NavList "Activating a nav list item **should change the URL**" vs TreeView "**may or may not** change the URL" |
 
-**反過來,某一段該是導覽清單**:項目是產品自己定義的**固定目的地**、啟動一定換 URL、深度有界(2–4 層,用 disclosure 收合)、使用者只能前往不能改動項目本身。
+**反過來,某一段該是導覽清單**:啟動一定換 URL、深度有界,每一筆只是指到別處的目的地或捷徑(收藏、釘選這類使用者能增減的也算)。別家的導覽清單容許 2–4 層、用 disclosure 收合;本 DS 的側欄只收永遠 1 層的,有子層就用 `TreeView`(`sidebar.spec.md`「判斷規則」)。
 
 對照:Notion 的 Search / Home / Inbox 是導覽清單,Teamspaces / Private 的頁面階層是樹;GitHub 的 Code / Issues / PRs 是導覽清單,code view 的檔案階層是樹。分界是**誰產生這些項目、使用者能不能改動它們**。
 
@@ -82,16 +82,16 @@ WAI-ARIA 只管後件:宣告了 `tree` / `listbox` / `menu`…,就要是單一�
 
 | 元件 | 為什麼 | 模型 |
 |---|---|---|
-| `SidebarMenu` / `SidebarMenuButton` | 五條一條都不中(產品定義的固定目的地、一定換頁、層數有界)→ **語意是導覽清單,不是樹**;收成一站的理由是**列上有小按鈕** | 一個 `SidebarMenu` 一站;按鍵見「列上有小按鈕的一串」 |
+| `SidebarMenu` / `SidebarMenuButton` | 五條沒有同時成立:永遠只有一層、按了一定換頁(收藏、釘選這類捷徑使用者能增減,也一樣)→ **語意是導覽清單,不是樹**;收成一站的理由是**列上有小按鈕** | 一個 `SidebarMenu` 一站;按鍵見「列上有小按鈕的一串」 |
 | `TreeView` | 五條全中;列上也有小按鈕 | 樹狀表格(`role="treegrid"`),整棵一站(列上的 roving tabindex,容器不可聚焦);按鍵同上 |
 | `FileUpload` 內的 FileItem 清單 | 不是階層,也不是 composite 小工具;列上有小按鈕 | 一串一站;按鍵同上 |
 | `SelectMenu` / `DropdownMenu` / `TimePicker` 的欄 | 不是樹(五條只中 1、2、5);收成一站是因為它是選單 / 選項清單,每一項是它的值 | **容器單一停靠點 + 方向鍵 / `aria-activedescendant`** |
-| `DataTable` 試算表模式(`spreadsheetMode`,`role="grid"`) | 不是樹(五條只中 1、2);收成一站是因為它是格陣,每一格是它的值 | **容器單一停靠點 + 方向鍵**。一般表格是 `role="table"`,不套本列;`inlineEdit` 的可編輯格每格一站(`data-table.spec.md`「A11y 預設」) |
+| `DataTable` 試算表模式(`spreadsheetMode`,`role="grid"`) | 不是樹(五條只中 1、2);收成一站是因為它是格陣,每一格是它的值 | **容器單一停靠點 + 方向鍵**。一般表格是 `role="table"`,不套本列;可以編輯的格(看 `meta.editable`,不看 `inlineEdit`)每格一站,連結格與開關格由格裡的控件停(`data-table.spec.md`「A11y 預設」) |
 | `Calendar` 的格、`RadioGroup`、`SegmentedControl`、`Tabs` | 使用者認得的 pattern(格陣、單選組、分頁籤) | 一站 + 方向鍵,按鍵表住各自的規格 |
 | `Toolbar`、`BulkActionBar`、`Calendar` 的工具列 | 工具列 | 整條一站 + `←` `→`(「工具列」) |
 | `Pagination`、頁面導覽連結、對話框底部的按鈕 | 兩種理由都沒有 | 每顆一站 |
 
-側欄同時有兩種內容時,照 `sidebar.spec.md` 決策樹分區:固定導覽 → `SidebarMenu`,使用者自己的階層資料 → `TreeView`。
+側欄放哪一種照 `sidebar.spec.md`「判斷規則」:確定永遠只有 1 層 → `SidebarMenu`;有子層、說不準會不會長出子層、或是使用者建立的資料 → `TreeView`。兩種都有 → 分成兩區(同檔「混用」)。
 
 ## 列上有小按鈕的一串:一串一站 + 方向鍵(2026-09-25 user 拍板「路線乙」)
 
@@ -108,6 +108,7 @@ WAI-ARIA 只管後件:宣告了 `tree` / `listbox` / `menu`…,就要是單一�
 | `←` | 樹:照樹的規則(展開的先收合、否則回父節點);平面清單:不動 | 上一顆;已在第一顆 → 回項目 |
 | `Tab` / `Shift+Tab` | **一下就離開這一串**(往下 / 往上一站) | 同左(焦點先回項目、再由瀏覽器往外走一站) |
 | `Enter` / 空白鍵 | 這一項自己的動作 | 那顆按鈕自己的動作 |
+| 修飾鍵組合(`Cmd` / `Ctrl` / `Alt` 加別的鍵) | 不處理,留給瀏覽器與輔助科技;只有樹的鍵盤重排 `Cmd/Ctrl+Shift+方向鍵` 例外,焦點在列上才有(`components/TreeView/tree-view.spec.md`「鍵盤重排」) | 不處理,留給瀏覽器、輔助科技與按鈕自己(例:`Alt+↓`) |
 | `Esc` | 不是離開這一串的鍵(查到的每一家都不是) | **本檔不規定**(未拍板) |
 
 小按鈕那一欄的 `↑` `↓` / `Home` / `End` 與「不繞回」是 AI 推導(依 Adobe 方向鍵模式與 Fluent List),user 2026-09-26 整批同意。
@@ -122,7 +123,7 @@ WAI-ARIA 只管後件:宣告了 `tree` / `listbox` / `menu`…,就要是單一�
 
 - `SidebarMenu`(每個 `SidebarMenu` 是一串);側欄的捲動區不另外佔一站(`components/ScrollArea/scroll-area.spec.md`「鍵盤捲動」段的 `viewportTabIndex={-1}`)。
 - `TreeView`。
-- `FileUpload` 內可移除的 FileItem 清單(唯讀清單不收)。
+- `FileUpload` 的檔案清單,任何一列有按鈕時(移除鈕,或產品用 `fileActions` 放的下載、預覽);列上沒有東西可按的唯讀清單不收。
 - `Command` 清單裡列上的操作(AgentPanel 對話紀錄的改名 / 刪除、多選清單裡人員的頭像):停靠點是搜尋框(沒有搜尋框時清單自己一站),列上的東西不在 Tab 路上、用 `→` 進。搜尋框要留住自己的 `←` `→`,所以進出的時機另有一張表,住 `components/Command/command.spec.md`「A11y 預設」。
 - **其他元件都不在本條**。把「一串一站 + `→` 進按鈕」套到別類東西(資料表格的列、分頁、Chip 列、月曆事件…)
   是一個新的設計主張(meta-patterns M8「跨類別外推本身就是新主張」),要重新查證、由 user 拍板,不得以「同一條規則」直接搬過去。工具列另有一節。
@@ -203,7 +204,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 | 清單 | `Enter` | 空白鍵 |
 |---|---|---|
 | 單選、不能打字(`Select` 不可搜尋、`SelectMenu` 單選) | 選定反白的那一項、收起、焦點回觸發欄位 | 同 `Enter` |
-| 多選、不能打字(`Combobox` / `PeoplePicker` 關掉搜尋) | 勾選或取消反白的那一項,清單**留著不收** | 同 `Enter` |
+| 多選、不能打字(`Combobox` 不開搜尋) | 勾選或取消反白的那一項,清單**留著不收** | 同 `Enter` |
 | 可打字搜尋(`Select` 可搜尋、`PeoplePicker`、`Combobox`) | 選反白的那一項(多選 = 勾選或取消) | 打進搜尋框的一個字 |
 
 - 來源:單選那一列 user 2026-09-26「確保符合我們一致的設計語言且不違背世界級的設計且都有確保整個ds 是SSOT,避免漂移就照你建議做」;多選那一列 user 2026-12-22「06-011看怎樣符合我們一致的ds設計語言且不違背世界級的設計就照你建議」。各元件的按鍵表住 `SelectMenu` / `Select` 規格「A11y 預設」。
@@ -215,7 +216,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 浮層疊浮層(檢視器裡的選單、篩選面板裡的下拉、對話框上的確認框)→ 一層一層關。**每按一次少一層。**
 `Esc` 不是用來離開常駐區塊(側欄、樹、清單)的鍵。
 
-- **浮層形態的 AI agent 面板算一層**(裡面沒有更內層時 `Esc` 關閉它),並排形態不算、永不被 `Esc` 關(`components/AppShell/app-shell.spec.md`「版面規則」§10);面板裡的決策卡也算一層,先於關面板(`components/AgentPanel/agent-decision-card.spec.md`「關閉」)。
+- **浮層形態的 AI agent 面板算一層**(裡面沒有更內層時 `Esc` 關閉它),並排形態不算、永不被 `Esc` 關(`components/AgentPanel/agent-panel.spec.md`「Esc 與關閉語意」);面板裡的決策卡也算一層,先於關面板(`components/AgentPanel/agent-decision-card.spec.md`「關閉」)。
 - 機制:Radix DismissableLayer 只有最上層收 `Esc`;新的一層剛掛上、下面還沒重繪的空檔,以及不用 DismissableLayer 的 AgentPanel(`useEscapeRegion`),都由 `lib/overlay-escape.ts` 判定。
 - 依據:W3C "Escape: Close the menu that contains focus and return focus to the element or context, e.g., menu button or parent `menuitem`, from which the menu was opened."(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/menubar/menu-and-menubar-pattern.html#L153>)。
   同派:Adobe(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/menu/useSubmenuTrigger.ts#L161-L171>)、Fluent(<https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-menu/library/src/components/Menu/Menu.cy.tsx#L952-L964>)、Primer(<https://github.com/primer/react/blob/f2c075a5d4d0b51a279c39effa18226ad909929d/packages/react/src/ActionMenu/ActionMenu.test.tsx#L626-L649>)、VS Code(<https://github.com/microsoft/vscode/blob/2ec783d855253a817b5787fb48bc6c3d8d31c0c5/src/vs/base/browser/ui/menu/menu.ts#L953-L957>)、Windows(<https://github.com/microsoft/microsoft-ui-xaml/blob/258a2e9b0852b69c98162e6daf9906ec8fe5161a/dxaml/xcp/dxaml/lib/MenuFlyoutPresenter_Partial.cpp#L232-L235>)、Chrome(<https://github.com/chromium/chromium/blob/c53fe9e04b2856967d1f2f716b99b0911251e521/ui/views/controls/menu/menu_controller.cc#L2155-L2167>)、Firefox(<https://github.com/mozilla-firefox/firefox/blob/0a5c5bffebd796cedba281419efd2f8f3cc7c85d/layout/xul/nsXULPopupManager.cpp#L2642-L2648>)。例外:Radix 的子選單 `Esc` 關整棵(<https://github.com/radix-ui/primitives/blob/f7ecd5ab16f5e1e820eb5786a1419a98a2d594ae/packages/react/menu/src/menu.tsx#L1262-L1266>),`DropdownMenu` 已改寫。
@@ -226,7 +227,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 |---|---|
 | `Esc` | 回打開它的那一個(按鈕;子選單 → 上一層那一項) |
 | 選了一項(一般動作) | 回打開它的那一個 |
-| 點外面 | 非 modal(選單、下拉、`Popover`)→ **留在點的地方**,不搶回來;modal(對話框、側板)按遮罩收起 → 回打開它的那一個 |
+| 點外面 | 非 modal(選單、下拉、`Popover`)→ **留在點的地方**,不搶回來;modal(對話框、側板)按遮罩收起 → 回打開它的那一個;浮層形態的 AI agent 面板例外,用指標關(點 ×、點遮罩)不搬焦點(`components/AgentPanel/agent-panel.spec.md`「Esc 與關閉語意」) |
 | `Tab` / `Shift+Tab` | 打開它的那一個的下一站 / 上一站 |
 
 **什麼時候還:關閉的那一刻,不等收起動畫**。淡出中的內容 `inert`;使用者在淡出期間已經把焦點帶走就不搶回(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/overlays/Overlay.tsx#L38-L41>、<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/focus/FocusScope.tsx#L950-L952>)。
@@ -235,7 +236,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 
 | 情形 | 還給誰 |
 |---|---|
-| 沒有觸發點(快捷鍵、普通按鈕、錨點、受控 `open`) | 開啟那一刻握著焦點的元素。`DialogContent` / `SheetContent` / `PopoverContent` 預設就做 |
+| 沒有觸發點(快捷鍵、普通按鈕、錨點、受控 `open`) | 開啟那一刻握著焦點的元素。`DialogContent` / `SheetContent` / `PopoverContent` / `FileViewer` 預設就做 |
 | 開啟者住在一個會跟著關掉的選單 / 浮層裡(列上 ⋯ 選單項開了對話框) | 那個選單的觸發鈕 |
 | 開啟者跟著被移除的那一項走了(⋯ 選單的「刪除」、確認框的「刪除」) | 「鍵盤移除接力」第 6 條算好的落點 |
 | 從疊在上面的確認框、或浮層裡的選單,把外層一起關掉 | **外層的開啟者**,同直接按外層 × 關(確認框自己的還焦點要先 `preventDefault()`;細節 `components/Dialog/dialog.spec.md`「Focus return」) |
@@ -308,7 +309,7 @@ Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關�
 ### 規則
 
 1. **只在焦點會跟著被移除的東西一起消失時才動**:焦點在被移除的那一項裡(那顆 ×、那一列),或在清單容器裡。焦點在別處(上方輸入框握著焦點、Safari 點按鈕不給焦點、已被別處接走)→ 不搶。
-2. **順序:下一項 → 上一項 → 退路**(清單清空時的落點,公開做法的 `fallback`;各元件規格裡叫 owner / 擁有者,同一個東西)**→ 沒有退路時清單容器本身**(容器要接得住焦點,見下方參數表;`TreeView` 除外,見下表)。「下一項」以**被移除的那一項**為基準,不是以焦點所在為基準(焦點在列上、點的是那一列的 × 時,照樣接到下一列)。
+2. **順序:下一項 → 上一項 → 退路**(清單清空時的落點,公開做法的 `fallback`;各元件規格裡叫 owner / 擁有者,同一個東西)**→ 沒有退路時清單容器本身**(容器要接得住焦點,見下方參數表;`DataTable`、`TreeView` 由元件自己讓它接得住)。「下一項」以**被移除的那一項**為基準,不是以焦點所在為基準(焦點在列上、點的是那一列的 × 時,照樣接到下一列)。
 3. **落點只算接得住焦點的**:看得見(有盒子、`visibility` 是 visible)、沒有停用。
 4. **焦點不可因 DOM unmount 掉到 `body`**:React 更新後下一個 frame 再看一次 —— 焦點掉到 body 或停在已卸載的節點上(剛聚焦的那一顆被重掛)→ 照同一條順序補上;焦點已被別處接走 → 不管。
 5. **落點的種類跟著這一串的 Tab 停靠點走**【AI 推導】:× 各自在 Tab 路上的清單(列尾 ×、Tag ×)→ 下一項的 ×;一串只佔一站、焦點停在列上的清單(側欄、TreeView)→ 下一列。**例外:`FileUpload` 的檔案清單**也是一串一站,落點是下一列的 ×(不在 Tab 路上,但程式放得進去),這一串的停靠點跟著移到那一列(`FileUpload/file-upload.spec.md`「移除焦點」)。
@@ -318,7 +319,7 @@ Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關�
 |---|---|---|---|
 | Combobox / PeoplePicker 的 Tag ×、FileUpload 檔案列 ×(第 5 條的例外)、AgentPanel 輸入盒附件 × | 下一顆 × | 欄位內搜尋框或欄位本身 / 上傳鈕或拖放區 / textarea | DS 內建 |
 | AgentPanel 對話紀錄的一筆 | 面板標題那顆打開對話紀錄的鈕(開刪除確認框時,紀錄的浮層已收起) | 同左 | DS 內建 |
-| `TreeView` 的列 | 下一個可見列(上一列可能是父節點) | **規格缺口**:整棵樹清空後焦點去哪,還沒有人定(`tree-view.spec.md` 只寫下一列 → 上一列;樹的容器不可聚焦,第 2 條的最後一步接不住)。遇到時先問,不要自己補 | DS 內建 |
+| `TreeView` 的列(列上的 ⋯ 選單、確認框刪除也算) | 下一個可見列(上一列可能是父節點) | **樹本身**;產品在清空後另外畫空狀態的,自己把焦點放到空狀態的主要動作 | DS 內建。列只是搬到別層不算移除;產品也呼叫時內建讓路 |
 | 產品自組清單的列尾 ×(成員清單、收件人清單;`../../src/patterns/element-anatomy/item-anatomy.spec.md`「頁面列表（以 slot 零件組）」表的「列尾移除」列) | 下一列的 ×(從 ⋯ 選單 / 確認框移除:下一列的 ⋯) | 清單上方的新增 / 搜尋欄位 | 產品呼叫公開做法 |
 | `DataTable` 裡焦點所在的那一列被移除(`rowActions` 的 ×、⋯ 選單、確認框) | **下一列同一個控件 → 上一列同一個控件**(同一欄或操作格、格裡同一個位置的那一顆;同一列的「編輯」不算) | **表格本身**;要回搜尋 / 新增欄位 → 產品自己呼叫公開做法、帶 `fallback` | DS 內建(`../../src/components/DataTable/data-table-removal-focus.ts`)。資料真的不在了才接力,捲出虛擬範圍 / 換頁 / 篩掉不算;產品也呼叫時內建讓路 |
 | 側欄 `SidebarMenu` 的列(由產品刪除) | 下一列 | 見 `../../src/components/Sidebar/sidebar.spec.md`「鍵盤:一串 `SidebarMenu` = 一個 Tab 停靠點」 | 產品呼叫公開做法,`selector` 指到列 |
@@ -398,7 +399,7 @@ import { focusAfterCollectionRemoval } from '@qijenchen/design-system'
 
 ## 鐵律:宣告了 composite 角色,就必須真的實作那套鍵盤
 
-`role="grid"` / `"treegrid"` / `"listbox"` / `"tree"` / `"tablist"` / `"toolbar"` 一旦寫上去,規範就要求「單一停靠點 + 另一套內部導覽機制」。**只寫角色、不接方向鍵 = 對輔助科技的空頭承諾**,
+`role="grid"` / `"treegrid"` / `"listbox"` / `"tree"` / `"tablist"` / `"menu"` / `"menubar"` / `"radiogroup"` / `"toolbar"` 一旦寫上去,規範就要求「單一停靠點 + 另一套內部導覽機制」。**只寫角色、不接方向鍵 = 對輔助科技的空頭承諾**,
 比不寫角色更糟:螢幕閱讀器會宣告「表格,可用方向鍵瀏覽」,而使用者按下去沒有任何反應。story 容器也一樣,不把這些角色當裝飾寫 —— 消費者會照抄。
 
 判準一句話:**寫 composite 角色之前,先問「方向鍵的處理程式在哪一行」**;答不出行號就不要寫那個角色。
@@ -407,4 +408,4 @@ import { focusAfterCollectionRemoval } from '@qijenchen/design-system'
 
 ## 來源總帳(M36:區分 user 拍板與 AI 推導)
 
-已搬到 `keyboard-model-sources.md`。只有要查「這條規則是誰定的」、或要改掉一條規則之前才讀;照規則做事不用讀。
+已搬到 `packages/design-system/ds-canonical/references/keyboard-model-sources.md`。只有要查「這條規則是誰定的」、或要改掉一條規則之前才讀;照規則做事不用讀。

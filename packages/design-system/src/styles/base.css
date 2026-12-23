@@ -80,8 +80,9 @@
      元件端**不需要也不應該**再寫一次(抄一遍 = H1c 那類贅碼);
      要改成往內畫的才加 `focus-ring-inset`(見下方 @utility)。
      `:not([data-pointer-focus])`(2026-11-05,3f G-16):按著修飾鍵點下去也是滑鼠點,不畫框 —— Chromium 把單獨的 Shift
-     算成鍵盤操作,點過的按鈕再按 Shift 就出框;`lib/pointer-focus-guard.ts` 只在兩種地方掛這個屬性:DS 自己定義了「修飾鍵+點擊」的控件,
-     以及唯讀欄位裡滑鼠給的焦點(2026-11-11,唯讀滑鼠點不畫;那裡的指示是欄位邊框,這條外描邊本來就被壓掉)。
+     算成鍵盤操作,點過的按鈕再按 Shift 就出框;`lib/pointer-focus-guard.ts` 只在三種地方掛這個屬性:DS 自己定義了「修飾鍵+點擊」的控件;
+     唯讀欄位裡滑鼠給的焦點(2026-11-11,唯讀滑鼠點不畫;那裡的指示是欄位邊框,這條外描邊本來就被壓掉);
+     滑鼠這一下點擊還沒結束時由程式給焦點的控件(Tabs 分頁、Slider 把手、DatePicker.Range 起訖兩顆、DropdownMenu 觸發鈕、DataTable 捲動停點)。
      其餘元素永遠不帶它,行為與瀏覽器完全相同。用 focus-ring-inset 的元素寫 `focus-visible:not-data-pointer-focus:focus-ring-inset`。 */
   :focus-visible:not([data-pointer-focus]) {
     outline: 2px solid var(--ring);
@@ -168,7 +169,7 @@
  *
  * 用法兩種,因為 DS 有兩種「目前在哪裡」:
  *   - **真 DOM 焦點** → `focus-visible:focus-ring-inset`
- *   - **虛擬游標**(焦點停在容器、指示畫在某一列,如 TreeView)→ 直接用 `focus-ring-inset`,
+ *   - **虛擬游標**(焦點停在容器、指示畫在某一列,如選單項目)→ 直接用 `focus-ring-inset`,
  *     由元件自己的 state 決定何時掛上;那種列拿不到 `:focus-visible`,加變體反而永不生效
  *     (TimePicker 的死用法就是這樣來的)。
  */
@@ -177,7 +178,7 @@
   outline-offset: -2px;
 }
 
-/* 焦點框(填色元素上的內描邊)—— 第三種幾何,只給**底色就是主色**的元素(DateGrid 的選中日 / 區間端點)。
+/* 焦點框(填色元素上的內描邊)—— 第三種幾何,只給**底色就是主色**的元素(DateGrid 的選中日 / 區間端點、SplitButton 主色樣式的兩半)。
  *
  * SSOT:`ds-canonical/references/focus-canonical.md`「問題二」→「填色元素上的內描邊」(2026-09-23 user 拍板)。
  *   往內 2px 的藍線畫在藍底上同色、看不見;白線又不能貼在最外圈 —— 那只是把藍圓削小一圈,選中狀態
@@ -293,7 +294,7 @@
 
 /* 格內滑過才出現的鈕**前面那一格內容**(鈕出現時被蓋住的那一塊)—— 掛在 ItemSuffix 前一個元素上(LinkInput 檢視外殼已掛)。
  * 鈕出現時:第一行從鈕的左緣往左淡出 16px(= Tabs 溢出的淡出寬,`patterns/horizontal-overflow` FADE_WIDTH),鈕底下整段透明;
- * 第二行以後不淡出(鈕對第一行)。用遮罩、不疊漸層底色(tabs.spec.md「Mask 不用 gradient overlay」:底色會跟列的滑過 / 選中底色打架)。
+ * 第二行以後不淡出(鈕對第一行)。用遮罩、不疊漸層底色(horizontal-overflow.spec.md「`scroll` 與 `menu` 共用的做法」:底色會跟列的滑過 / 選中底色打架)。
  * 遮罩會裁掉盒子外面的東西:出現時往外多長 `--stack-gap + 2px`(焦點框在元素外 2px 起、寬 2px,styles/base.css 全域 `:focus-visible`)再用負外距抵回 ——
  * 內容框位置不變、焦點框不被裁(鈕底下那一段除外:那裡本來就被鈕蓋住)。
  * `mask-clip: no-clip`:Chromium 把滑鼠命中也裁在遮罩的盒子裡(預設 border-box),連結的延伸區(`data-link-stretch` 的 ::before,蓋滿整格)

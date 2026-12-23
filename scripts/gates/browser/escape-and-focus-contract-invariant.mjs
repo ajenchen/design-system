@@ -3683,7 +3683,7 @@ async function runChecks(page, only) {
   })
 
   await part(async () => {
-  // ── F-remove-table-own(產品自己決定焦點去哪 → 內建讓路;keyboard-model-canonical.md「鍵盤移除接力」「已經呼叫的照樣能用、不重複搬」;BL-089)──
+  // ── F-remove-table-own(產品自己決定焦點去哪 → 內建讓路;keyboard-model-canonical.md「鍵盤移除接力」參數表 `TreeView` 那一列「產品也呼叫時內建讓路」;BL-089)──
   await scene('tableRemoveOwn')
   await d.focus(TABLE_X('陳大文')); await d.press('Enter')
   const ownSteps = [await snap('tableRemoveOwn')]

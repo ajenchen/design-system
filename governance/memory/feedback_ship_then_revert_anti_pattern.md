@@ -17,7 +17,7 @@ originSessionId: a689a78e-f264-4c1f-b881-0859a7a12135
 
 `push`／`ship`／`全部做完`／Standing Engineering Delegation 等 generic workflow 語句都不是產品決策。產品／UI／UX 真取捨缺 exact decision → 中文具體列選項與 tradeoff,題目備妥就先送、其餘照做不等(`propose-options` SKILL「給 user 的決策頁」)；unknown fail closed。
 
-單獨一句「可以 / OK」:上一則訊息裡只有一個講明對象與做法的提案 → 算核准它;同時開著好幾個、沒指名哪一個 → 不算。「做完 / 繼續」只算把已經同意的做完。規則正本 = `AGENTS.md#canonical-decision-authority`(exact target + choice)與 `packages/design-system/ds-canonical/rules/meta-patterns.md` M36(a)。
+單獨一句「可以 / OK」、「做完 / 繼續」怎麼算 → `AGENTS.md#canonical-decision-authority`(exact target + choice)與 `packages/design-system/ds-canonical/rules/meta-patterns.md` M36(a)。
 
 ## User 原話 SSOT(2026-05-15)
 

@@ -203,7 +203,7 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 
 | 元件引用 | Icon | 控件（Checkbox/Radio） | 字體 |
 |---|---|---|---|
-| `field-height-xs / sm / md` | 16px | 16px（內部 icon 12px） | text-body(14px) |
+| `field-height-xs / sm / md` | 16px | 16px（內部 icon 12px） | text-body(14px);Button xs 例外 = text-caption(12px),見 `components/Button/button.spec.md`「Pill Layout（Family 3 SSOT）」 |
 | `field-height-lg` | 20px | 20px（內部 icon 16px） | text-body-lg(16px) |
 
 這是離散的兩組配對，不存在中間值，不需要公式推導。判斷依據是元件自身的 size prop 對應到哪個 field-height token，與全域 density 設定無關（density 只負責等比放大 field-height 的 px 值）。
@@ -225,6 +225,7 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 | 有字按鈕的下拉箭頭 | `components/Button/button.spec.md`「下拉箭頭的尺寸」 | xs / sm / md 10、lg 12 | user 2026-11-28 核准(原話住該段) |
 | Slider thumb/track | `components/Slider/slider.spec.md`「視覺規格(單一組,不隨 size 變)」 | thumb 16 / track 4px 固定不隨 size 變(視覺 single tier)| Material 3 / iOS / Ant / Radix 固定 thumb | <!-- @benchmark-unverified -->
 | Checkbox/Switch check | `components/Checkbox/checkbox-box.tsx#checkIconSize` + `components/Switch/switch.tsx#switchMeta`(`sizes.*.iconSize`) | `{sm:12, md:12, lg:16}` form-control internal + stroke 下限 12 | iOS HIG / Material 3 / Polaris | <!-- @benchmark-unverified -->
+| PeoplePicker 頭像上的移除 × | `components/PeoplePicker/person-display.tsx`(`DismissButton` 上方註解) | 10,線寬 3 | 比 12 的底小一圈,四周各留 1px |
 
 **程式化 SSOT**:`tokens/uiSize/icon-size.ts#ICON_SIZE` `ICON_SIZE = {sm:16, md:16, lg:20}` 是本 tier 的 type-safe const;`patterns/element-anatomy/item-anatomy.tsx` re-export 同一個 binding 給 row primitive。**Form control 從 `tokens/uiSize/icon-size.ts` import**(避 components→patterns 反向 dependency);token 層執行期不 import patterns / components(0.1.0-beta.161 前宣告住 item-anatomy,icon-size.ts 頂層一讀它,只用 Button 的下游打包就連帶打進整個 item-anatomy)。
 

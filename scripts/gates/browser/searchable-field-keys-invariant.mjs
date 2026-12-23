@@ -20,7 +20,7 @@
  *        輸入法的第一鍵(keyCode 229 / 'Process')同樣把焦點交給搜尋框,接著的組字落在搜尋框裡(CDP Input.imeSetComposition 真的組字)。
  *        空白鍵維持「打開」、不打進關鍵字。D(2026-10-21)四頁設計規格的鍵盤段都寫到 K1 的 Backspace。
  *     F1 清單開著按過觸發欄位上的東西(Tag × / 搜尋框本身;× 2026-12-09 起自己收起,量在 X-select-close)再用 Esc 收起 → 焦點回觸發欄位,不掉到頁面上(select.spec.md「Clearable」清除後焦點、
- *        select-menu.spec.md「A11y 預設」Focus 段 :386);**範圍守住 :384**:欄位內搜尋框握著焦點時點欄位收起,焦點留在搜尋框(對照列,修前修後都綠)。
+ *        select-menu.spec.md「A11y 預設」「收起後焦點回觸發點的長相」);**範圍守住(同段)**:欄位內搜尋框握著焦點時點欄位收起,焦點留在搜尋框(對照列,修前修後都綠)。
  *     K4 只選「不限」× 欄位內搜尋:關著是一般已填值的黑字(與不可搜尋的「不限」逐格同位置、同色)、打開還沒打字變灰色提示且讀屏略過、
  *        插入點在 --field-px 那條線、一打字就讓位、字刪光回來、換行模式打長字欄高不變;PeoplePicker 多人只選 1 位 × 欄位內搜尋:
  *        打開時名字讓位給插入點(頭像留著,people-picker.spec.md §C open + inline-search 列),關著時名字回來。
@@ -44,10 +44,10 @@
  *        不是抽籤 —— 量的是 DOM 狀態與幾何(activeElement、aria-expanded、data-selected、getBoundingClientRect、computed color),每一步之後都等版面靜止與焦點穩定再讀。
  *
  * F3 各列(2026-10-28,r-F3 研究查到的三個缺陷 + 一個老缺陷,FL-f3):
- *       F3P 依內容寬 + 空值 × 欄位內搜尋:欄寬 = 不可搜尋的同一欄(提示字整句放得下;combobox.spec.md:182 / field-controls.spec.md:216;修前量尺只有插入點寬,53.8 vs 89.13 / 120px);
- *       F3E 換行 × 每人一顆標籤撐滿一列 × 欄位內搜尋:關著的欄高 = 不可搜尋的同一欄(combobox.spec.md:134「空的時候不會自己佔一整列」;修前多一列,116 vs 88);
- *       F3K 頭像堆疊 × 依內容寬 × 編輯欄位:有幾個人就畫幾個頭像、沒有 +N(field-controls.spec.md:216;修前 2 人只剩「+2」、6 人只畫 4 顆);
- *       F3V 換行 × 空值:提示字中線與單行欄位同高(field.spec.md:173;修前偏上 1.5px)。
+ *       F3P 依內容寬 + 空值 × 欄位內搜尋:欄寬 = 不可搜尋的同一欄(提示字整句放得下;combobox.spec.md「邊界案例」 / field-controls.spec.md「寬度軸」;修前量尺只有插入點寬,53.8 vs 89.13 / 120px);
+ *       F3E 換行 × 每人一顆標籤撐滿一列 × 欄位內搜尋:關著的欄高 = 不可搜尋的同一欄(combobox.spec.md「空的時候不會自己佔一整列」;修前多一列,116 vs 88);
+ *       F3K 頭像堆疊 × 依內容寬 × 編輯欄位:有幾個人就畫幾個頭像、沒有 +N(field-controls.spec.md「寬度軸」;修前 2 人只剩「+2」、6 人只畫 4 顆);
+ *       F3V 換行 × 空值:提示字中線與單行欄位同高(field.spec.md「Control area:Inline vs Block」;修前偏上 1.5px)。
  *
  * owner:
  *   `packages/design-system/src/components/SelectMenu/select-menu.spec.md`「A11y 預設」(Keyboard Backspace / 打字列、Focus 段)與「搜尋關鍵字何時保留、何時清空」;

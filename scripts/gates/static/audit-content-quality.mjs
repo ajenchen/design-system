@@ -61,7 +61,7 @@
 //      第二個參數不是 neutral 等其他變體就算)/ DemoMenu 選單項 { done: title }(沒給 doneVariant 或給 success)。
 //      「複製類」= 標題提到剪貼簿,或「複製 / 拷貝」連同「連結 / 網址」—— 只認讀者在 Toast 上看得到的那句話;
 //      「已複製一份」「已複製專案範本」(另做一份新的東西)不是剪貼簿,不收。
-//   8. 退役的密度用字「一般密度 / 大密度」寫回來(2026-12-11 BL-165):BL-126 已統一成「標準 / 寬鬆」(density.spec.md:34 的歷史說明)。
+//   8. 退役的密度用字「一般密度 / 大密度」寫回來(2026-12-11 BL-165):BL-126 已統一成「標準 / 寬鬆」(density.spec.md「預設同步(density convenience)」)。
 //      範圍 = packages/design-system/src 底下的規格(.md)、story 與元件原始碼(.tsx / .ts / .css,含註解 —— 註解也是下一個人讀到的說法)。
 //      白名單 = RETIRED_DENSITY_ALLOW:user 逐字原話引文與 density.spec.md 的歷史說明,各以「檔案 + 那一行必有的一段原文」認,
 //      不認行號(上面加一行就漂);同一行另寫一個沒被白名單包住的舊用字照樣紅。

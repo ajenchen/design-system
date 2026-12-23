@@ -26,7 +26,7 @@ import { FieldSurfaceSizeProvider, type FieldSize } from "@/design-system/compon
  * - ProfileCard / 內容預覽:`HOVER_CARD_SURFACE_CLASS`(亮色卡片殼,跟隨頁面主題)
  * - OverflowIndicator 溢出清單:`HOVER_CARD_TOOLTIP_SURFACE_CLASS` + `data-theme="dark"`(深色 tooltip 殼)
  *
- * 只提供：z-index、動畫、sideOffset。
+ * 只提供行為與定位：z-index、動畫與開合延遲、定位（間距 / 視窗邊距 / 高度上限）、沒寫 size 時的預設尺寸；清單住 hover-card.spec.md「純行為 primitive」。
  */
 
 /**

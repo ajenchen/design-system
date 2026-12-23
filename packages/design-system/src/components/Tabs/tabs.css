@@ -7,7 +7,7 @@
    名字、每一檔密度的值都沒變;產品經對外彙總檔 styles/tokens.css 拿到,不用改任何一行。
 
    獨立於 --field-height-* 與 --table-row-*:分頁是導覽容器,需要比表單控制項多一點呼吸感。
-   sm / md 的數值目前與表格列高對齊,但概念獨立,不用 var() 互指 —— 任何一方調整都不牽動另一方(tabs.spec.md「尺寸」)。
+   sm / md 的數值目前與表格列高對齊,但概念獨立,不用 var() 互指 —— 任何一方調整都不牽動另一方(tabs.spec.md「為什麼獨立於 `--table-row-*`」)。
 
    ── lg = 共用刻度 --chrome-header-height(2026-11-15 起寫成 var(),不再是第二份字面值)──
    lg 分頁是「取代外框標頭」的那一種,高度依定義等於外框標頭高(header-canonical.spec.md W3)。

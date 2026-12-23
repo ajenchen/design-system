@@ -16,7 +16,7 @@ import type { CalendarEvent, CalendarLabels } from './calendar-props'
 
 /**
  * ── 消費的 SSOT ──(與 calendar.tsx 檔頭同一份,這裡只列本檔用到的)
- * - components: [ScrollArea(週列捲動區), Skeleton(載入中每格一條,skeleton.spec.md:64、:86-87), Popover(「+N」清單,經 ./calendar-more-list.tsx)]
+ * - components: [ScrollArea(週列捲動區), Skeleton(載入中每格一條,skeleton.spec.md「禁止事項」「A11y 預設」), Popover(「+N」清單,經 ./calendar-more-list.tsx)]
  * - tokens: --tag-height-md(h-[var(--tag-height-md)] / min-w-[var(--tag-height-md)]:日期框、事件列高), --divider(格線), --info + --on-emphasis(今天), --fg-secondary(星期列、週數),
  *   --fg-muted(非當月的日期), --calendar-gap / --calendar-text-inset / --calendar-cell-min-h / --calendar-week-number-w(calendar-geometry.ts 元件內變數)
  * - 版面: ./calendar-layout.ts(layoutMonth 的結果由本體算好交進來;「+N」清單的一天 layoutDay)
@@ -102,7 +102,7 @@ export function CalendarMonthGrid({
         data-layout-region={framed ? 'bounded' : 'unbounded'}
         role="grid"
         aria-label={labels.grid(monthTitle)}
-        // 載入中(calendar.spec.md「狀態與邊界案例」;skeleton.spec.md:86 aria-busy 由容器 own)
+        // 載入中(calendar.spec.md「狀態與邊界案例」;skeleton.spec.md「A11y 預設」aria-busy 由容器 own)
         aria-busy={loading || undefined}
         // grid navigation 掛在格陣上(事件委派):日期鈕與事件方塊都在這棵子樹裡,
         // 焦點在哪一層由 handler 自己判,不必每顆鈕各掛一份 handler。
@@ -369,7 +369,7 @@ export function CalendarMonthGrid({
                         }}
                       >
                         {/* 載入中:事件區換成一條與事件列同高的骨架(calendar.spec.md「狀態與邊界案例」載入中【Q11(定);一條是 AI 推導】),
-                            不畫事件與「+N」。形狀對齊事件列(高 h-[var(--tag-height-md)]、rounded-md,skeleton.spec.md:64);aria-hidden(同檔 :86-87),
+                            不畫事件與「+N」。形狀對齊事件列(高 h-[var(--tag-height-md)]、rounded-md,skeleton.spec.md「禁止事項」);aria-hidden(同檔「A11y 預設」),
                             格陣另帶 aria-busy。點空白新增、鍵盤走格不受影響(格子與日期鈕照畫)。 */}
                         {loading ? <Skeleton aria-hidden className="h-[var(--tag-height-md)] w-full" /> : <>
                         {ownPieces.map((piece) => {

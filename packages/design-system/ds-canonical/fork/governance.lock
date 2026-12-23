@@ -7,7 +7,7 @@
     {
       "schemaVersion": 1,
       "file": "AGENTS.md",
-      "sha256": "3787d4754022f2fbc47d32215f44d11135680a33129b77e16e30ee9f6f0ec7a6",
+      "sha256": "3461f9095941c8e00e260b5717eb164f7c7f1a4d8630c211f349ef80ff8d09ca",
       "source": "common instruction compatibility alias",
       "classification": null,
       "destination": null
@@ -31,7 +31,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/bug-fix-rhythm/references/multi-agent-orchestration.md",
-      "sha256": "fcf5c9dae83fa8286115f47f0186974c7552cb77fc3ab8185418742e727a5407",
+      "sha256": "4390880adc6b46cd8b27d0619f74a4e1be7170ce21b08b231e6d86fbd2d57981",
       "source": "providers/codex/skills/bug-fix-rhythm",
       "classification": null,
       "destination": null
@@ -343,7 +343,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-story-film/references/environment.md",
-      "sha256": "b8ec4c96dab6e153793157095e38c6565f605d36e6b4fe1b04b67e552e6106f9",
+      "sha256": "e5ef54c7abda58181a8b189307703879f2454389e3bc19e8982c7dc35a79c702",
       "source": "providers/codex/skills/product-story-film",
       "classification": null,
       "destination": null
@@ -839,7 +839,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "46a816acb9d4db00ffa2eb6df4042fdb0c4862b14d811ae22e1ef3a4f3f442bf",
+      "sha256": "ffb587be15f3f0324e9574488859be0074162386279286e16655138555a555dd",
       "source": "providers/codex/skills/product-ui-audit",
       "classification": null,
       "destination": null
@@ -863,7 +863,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/propose-options/SKILL.md",
-      "sha256": "951b34bdf15ada038e579e577fed98d34746b64cf42572781c1a3b5d161dc404",
+      "sha256": "b9f6b677266d715769f21b23447e9324dd320a222828c6050ad2bc5d88130d41",
       "source": "providers/codex/skills/propose-options",
       "classification": null,
       "destination": null
@@ -919,7 +919,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "49a73f048f4090d43f61872f0379871ef35608bd39d3fbe47c6c93a0eede81b5",
+      "sha256": "b7201a672d3391ebf4eb9db64f84e571d6e04d20b64198c70b8a3955e456492e",
       "source": "providers/codex/skills/scan-similar-bugs",
       "classification": null,
       "destination": null
@@ -951,7 +951,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/ux-audit/SKILL.md",
-      "sha256": "8d0a2038e4ad14055952d949bb5d0a3c09d696b88581371aecb8bf679f3cf590",
+      "sha256": "447bf380888cfc896feedb6cb0b30e523e47c3c6435bdf7d4b56df32c0da2a04",
       "source": "providers/codex/skills/ux-audit",
       "classification": null,
       "destination": null
@@ -1007,7 +1007,7 @@
     {
       "schemaVersion": 1,
       "file": "common/instruction.md",
-      "sha256": "3787d4754022f2fbc47d32215f44d11135680a33129b77e16e30ee9f6f0ec7a6",
+      "sha256": "3461f9095941c8e00e260b5717eb164f7c7f1a4d8630c211f349ef80ff8d09ca",
       "source": "scripts/fork-role-sources/AGENTS.product.md + AGENTS.md#canonical-decision-authority",
       "classification": null,
       "destination": null
@@ -1279,7 +1279,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7937321877e5c34c27dae36c0d507d21cd42fa3f46a8f11a284b8b4a52b6faa4.blob",
-      "sha256": "96225b6c203764e6b71d32fdbbb71c86a4fe831ba41cd14215c0c4902df05658",
+      "sha256": "923ca3c8f3244bf8f8634ace821adf450c07208c9241d6994d248c4d9475b8a7",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": "scripts/lint-ds-internal-imports.mjs"
@@ -1551,7 +1551,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/ea94e914d5c8acb84ad7660e5bda0f01b6ccc8cf96b0f6b1ce048f8938d0f5b5.blob",
-      "sha256": "4c8b6c9fd6d2e3e62e2306f0579931ab965651cc2e42ef5e6bfb0e5282d35573",
+      "sha256": "f2d7427f1e455aa6977cf7c08b7c356accb3c98c25e9156c9883136d3c0cfea6",
       "source": "scripts/check-plugin-installed.mjs",
       "classification": null,
       "destination": "scripts/check-plugin-installed.mjs"
@@ -1623,7 +1623,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "b316a280117ac27dc06c773e15e342621dba6dec128e782f4024484343fcdc5c",
+      "sha256": "7aec5187ab7f670fa41882f117f4f1318377822798960c1f6ef8619eebeb0b77",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1687,7 +1687,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_layout_space_magic_numbers.sh",
-      "sha256": "82ae90cf999c20e4c97343e03d2162a6914a9810d484096c796d46483bc8eca1",
+      "sha256": "018d86fa013d8e005b4e5cce84d156872344c395f4e55695bae91db42ea78550",
       "source": "check_layout_space_magic_numbers.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1711,7 +1711,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_sidebar_avatar_canonical.sh",
-      "sha256": "6a00cd602198831530b5e56602f2afa9043218b2e06ed140fdc9800a1860519d",
+      "sha256": "2dd9f5c8fba2529e93a75f054b365f0c286149e61deecbc25ca721afd6f295ba",
       "source": "check_sidebar_avatar_canonical.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1823,7 +1823,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/approval-evidence.mjs",
-      "sha256": "a2aaf0d3b89904267f96fd0cc1e3ddf76468050b3ba6f1c0a76c9a8d4c2e6cc2",
+      "sha256": "9bcacca7a587618b975720f4a16bc4cf6d6376286214e3577eaf55d4c2b2313e",
       "source": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
       "classification": null,
       "destination": null
@@ -1951,7 +1951,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/bug-fix-rhythm/references/multi-agent-orchestration.md",
-      "sha256": "fcf5c9dae83fa8286115f47f0186974c7552cb77fc3ab8185418742e727a5407",
+      "sha256": "4390880adc6b46cd8b27d0619f74a4e1be7170ce21b08b231e6d86fbd2d57981",
       "source": "skills/bug-fix-rhythm/references/multi-agent-orchestration.md",
       "classification": null,
       "destination": null
@@ -2263,7 +2263,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-story-film/references/environment.md",
-      "sha256": "b8ec4c96dab6e153793157095e38c6565f605d36e6b4fe1b04b67e552e6106f9",
+      "sha256": "e5ef54c7abda58181a8b189307703879f2454389e3bc19e8982c7dc35a79c702",
       "source": "skills/product-story-film/references/environment.md",
       "classification": null,
       "destination": null
@@ -2759,7 +2759,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "46a816acb9d4db00ffa2eb6df4042fdb0c4862b14d811ae22e1ef3a4f3f442bf",
+      "sha256": "ffb587be15f3f0324e9574488859be0074162386279286e16655138555a555dd",
       "source": "skills/product-ui-audit/references/audit-checks.md",
       "classification": null,
       "destination": null
@@ -2783,7 +2783,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/propose-options/SKILL.md",
-      "sha256": "99538e0177bc6e9665cc0bd8cee4c1d6c1a5a908edb71714661c1e3ae677fdfe",
+      "sha256": "88209397c6155085c6b4eff83d91d2b000ed6a03a61b4c2502665d8584aada74",
       "source": "skills/propose-options/SKILL.md",
       "classification": null,
       "destination": null
@@ -2839,7 +2839,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "4c2b39c0c69f784dfe99f743a06af5a99f12f2877d33ce6e5c504b0e30b65a7c",
+      "sha256": "c4c2329873750fbef64cd4927d1e05139ad23e682f70b1c6380b51c7677fafa0",
       "source": "skills/scan-similar-bugs/SKILL.md",
       "classification": null,
       "destination": null
@@ -2871,7 +2871,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/ux-audit/SKILL.md",
-      "sha256": "ddc431038cc85cf816177f9600cb9b03b8637b3455963df8dcfa3d508a7dd694",
+      "sha256": "b9ffdedf1bf2a1feddfeb0f29774ee576ebe7c1aed3e00f466551590a43635f2",
       "source": "skills/ux-audit/SKILL.md",
       "classification": null,
       "destination": null
@@ -2927,7 +2927,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/bug-fix-rhythm/references/multi-agent-orchestration.md",
-      "sha256": "fcf5c9dae83fa8286115f47f0186974c7552cb77fc3ab8185418742e727a5407",
+      "sha256": "4390880adc6b46cd8b27d0619f74a4e1be7170ce21b08b231e6d86fbd2d57981",
       "source": "skills/bug-fix-rhythm/references/multi-agent-orchestration.md",
       "classification": null,
       "destination": null
@@ -3239,7 +3239,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-story-film/references/environment.md",
-      "sha256": "b8ec4c96dab6e153793157095e38c6565f605d36e6b4fe1b04b67e552e6106f9",
+      "sha256": "e5ef54c7abda58181a8b189307703879f2454389e3bc19e8982c7dc35a79c702",
       "source": "skills/product-story-film/references/environment.md",
       "classification": null,
       "destination": null
@@ -3735,7 +3735,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "46a816acb9d4db00ffa2eb6df4042fdb0c4862b14d811ae22e1ef3a4f3f442bf",
+      "sha256": "ffb587be15f3f0324e9574488859be0074162386279286e16655138555a555dd",
       "source": "skills/product-ui-audit/references/audit-checks.md",
       "classification": null,
       "destination": null
@@ -3759,7 +3759,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/propose-options/SKILL.md",
-      "sha256": "951b34bdf15ada038e579e577fed98d34746b64cf42572781c1a3b5d161dc404",
+      "sha256": "b9f6b677266d715769f21b23447e9324dd320a222828c6050ad2bc5d88130d41",
       "source": "skills/propose-options/SKILL.md",
       "classification": null,
       "destination": null
@@ -3815,7 +3815,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "49a73f048f4090d43f61872f0379871ef35608bd39d3fbe47c6c93a0eede81b5",
+      "sha256": "b7201a672d3391ebf4eb9db64f84e571d6e04d20b64198c70b8a3955e456492e",
       "source": "skills/scan-similar-bugs/SKILL.md",
       "classification": null,
       "destination": null
@@ -3847,7 +3847,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/ux-audit/SKILL.md",
-      "sha256": "8d0a2038e4ad14055952d949bb5d0a3c09d696b88581371aecb8bf679f3cf590",
+      "sha256": "447bf380888cfc896feedb6cb0b30e523e47c3c6435bdf7d4b56df32c0da2a04",
       "source": "skills/ux-audit/SKILL.md",
       "classification": null,
       "destination": null
@@ -3895,7 +3895,7 @@
     {
       "schemaVersion": 1,
       "file": "references/story-baseline-registry.json",
-      "sha256": "8d197aae354c62da44b67a1adcf737c5bb9aed17484bb0ea1366ed0b021d1535",
+      "sha256": "44ae5688b4d27ff28a877e90b5047b36d91bb9e55253f8f4daedcbcbaed812c3",
       "source": "packages/design-system/ds-canonical/references/story-baseline-registry.json",
       "classification": null,
       "destination": null
@@ -3959,7 +3959,7 @@
     {
       "schemaVersion": 1,
       "file": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "96225b6c203764e6b71d32fdbbb71c86a4fe831ba41cd14215c0c4902df05658",
+      "sha256": "923ca3c8f3244bf8f8634ace821adf450c07208c9241d6994d248c4d9475b8a7",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": null
@@ -3975,7 +3975,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/bug-fix-rhythm/references/multi-agent-orchestration.md",
-      "sha256": "fcf5c9dae83fa8286115f47f0186974c7552cb77fc3ab8185418742e727a5407",
+      "sha256": "4390880adc6b46cd8b27d0619f74a4e1be7170ce21b08b231e6d86fbd2d57981",
       "source": null,
       "classification": null,
       "destination": null
@@ -4287,7 +4287,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-story-film/references/environment.md",
-      "sha256": "b8ec4c96dab6e153793157095e38c6565f605d36e6b4fe1b04b67e552e6106f9",
+      "sha256": "e5ef54c7abda58181a8b189307703879f2454389e3bc19e8982c7dc35a79c702",
       "source": null,
       "classification": null,
       "destination": null
@@ -4783,7 +4783,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "46a816acb9d4db00ffa2eb6df4042fdb0c4862b14d811ae22e1ef3a4f3f442bf",
+      "sha256": "ffb587be15f3f0324e9574488859be0074162386279286e16655138555a555dd",
       "source": null,
       "classification": null,
       "destination": null
@@ -4807,7 +4807,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/propose-options/SKILL.md",
-      "sha256": "6f1b4bbaab43861d9165f46b9b07a68944e655d7cce7114fc74bfce8b19e058d",
+      "sha256": "34ddbcaf7e384677279f744681b67c37e7eeac2c1e8aeca2ecc3cd9af0655e81",
       "source": null,
       "classification": null,
       "destination": null
@@ -4863,7 +4863,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/scan-similar-bugs/SKILL.md",
-      "sha256": "742ea8c9317e98c3e69c3a686540d2c3e27295e4fa7fd40d7b23d733a66c4e89",
+      "sha256": "6c18cf609ee0ee52f1f96d8f220144c0fdee56052a59645086e2b6abfc971d2a",
       "source": null,
       "classification": null,
       "destination": null
@@ -4895,7 +4895,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/ux-audit/SKILL.md",
-      "sha256": "219a1c326e279138fcc9c28610953c7cabb1f82830f6f0edf80221b788d47ca0",
+      "sha256": "ddeb96200b1c0ef07a58c453c38fcf3c0a5ce8f36cd51dc33ee60c13ccfbeb1b",
       "source": null,
       "classification": null,
       "destination": null

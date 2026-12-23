@@ -25,7 +25,7 @@
     "entries": [
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-        "sha256": "a2aaf0d3b89904267f96fd0cc1e3ddf76468050b3ba6f1c0a76c9a8d4c2e6cc2",
+        "sha256": "9bcacca7a587618b975720f4a16bc4cf6d6376286214e3577eaf55d4c2b2313e",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/lib/_turn_boundary.sh",

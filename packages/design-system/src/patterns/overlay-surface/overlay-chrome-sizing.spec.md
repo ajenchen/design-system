@@ -42,13 +42,7 @@ Overlay family 的 header title typography 依「modal vs non-modal」分級,**�
 
 **Fixed-height 宣告**:「本 chrome **永遠單行固定結構** — 不會長高」。適用 chrome 類如 Sidebar / FileViewer toolbar / app top bar,這些 chrome 的內容是 logo / icons / 短固定 label,不會 grow。
 
-**單行 content 時 Dialog / Sheet 與 fixed-height chrome 都是 48/56(Popover / Coachmark 標題小一級,45),但宣告不同**:
-- 若 Dialog 用 fixed-h,附小標 / 說明時會被剪掉 → 違反 modal 作為「完整決策 context」的職責
-- 若 Sidebar 用 padding-based,chrome 可能在長 label 時變動 → 違反 sidebar chrome「剛性佈局」的職責
-
-**怎麼選**:這個 chrome 會附小標 / 說明 → padding-based(SurfaceHeader 或自刻 py-tight);不會 → fixed-h(`h-[var(--chrome-header-height)]`)。
-
-**完整 canonical**:`../header-canonical/header-canonical.spec.md`「Chrome header 選型 canonical」節(含「2 種 pattern 對照」)
+**怎麼選、選錯會怎樣**:`../header-canonical/header-canonical.spec.md`「Chrome header 選型 canonical」節(含「2 種 pattern 對照」)
 
 ---
 
@@ -137,7 +131,7 @@ Popover 版面間距鎖 md,所以標準 / 寬鬆密度都是 45(上表的高都�
 // Header 若塞 bounded button(primary sm)→ 不標 `data-unbounded`、不套負 my → 自然長高
 <Button variant="primary" size="sm">套用</Button>
 
-// Notification banner(Notice / Alert / Toast):px-4 py-3 fixed,dismiss 用 xs 簡化(無 margin trick)
+// Notification banner(Notice / Alert / Toast):px-4 py-3(Alert placement="fixed" 的左右例外,見 notice.spec.md「Padding」),dismiss 用 xs 簡化(無 margin trick)
 <Button iconOnly dismiss size="xs" startIcon={X} aria-label="關閉通知" />
 ```
 

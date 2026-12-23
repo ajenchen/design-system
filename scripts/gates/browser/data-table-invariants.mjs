@@ -1157,11 +1157,7 @@ for (const g of geom) {
 }
 await page.setViewportSize(prevViewI13)
 
-// ── I12:水平捲軸只吃掉 center 的高度,pinned 區必須補等高(2026-09-03,同一根因的縱軸孿生)──
-// center body 自己有 overflow-x:auto,捲軸佔掉它 15px 高;pinned 區沒有捲軸 →
-// 不補的話 pinned 會比 center 多露出一條列(實測 300 vs 285)。AG Grid 是把水平捲軸放到
-// 三個 row container 之外(ag-fake-horizontal-scroll 是 .ag-root 的 flex 子項),達成同一個結果;
-// 我們留在 center 內、改用等高 padding-bottom 補平(對照 MUI X 的 scrollbar filler 思路)。
+// ── I12:pinned 與 center 的可視列高必須一致(spec 六之二不變條件 (7))── 三區在同一個捲動盒裡、橫捲軸是盒外的代理,不用補高;這裡驗的是三區同一個捲動盒、可視列高與面板高一致。
 // 與 I11b 同樣用透明邊框造出「捲軸佔位」:啟動已拿掉 Playwright 的 `--hide-scrollbars`,CI 現在有真 gutter,
 // 這條注入在真 gutter 之上再加 15px,期望值寫成「注入前 + 注入量」(真 gutter 10 → 25),兩種環境都成立。
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--pinned-columns&viewMode=story`, '[data-datatable-panel="left"]')
@@ -3061,7 +3057,7 @@ for (const [label, extra] of [['無右區', {}], ['有列操作', { actions: 2 }
 }
 
 // ── I58(2026-12-08,BL-362):表身不限高時外框縮窄 —— 欄寬重分配那一下水平捲軸出現又消失,捲軸凹槽要跟著重量 ──
-// 要保證的性質(逐字,data-table-known-defects.spec.md 缺陷 W「已修」欄):表身不限高、內容放得下的表,外框縮窄 40px 後 300ms 內
+// 要保證的性質(data-table-known-defects.spec.md 缺陷 W):表身不限高、內容放得下的表,外框縮窄 40px 後 300ms 內
 //   `.dtScrollbarTrough` 0 個、左右釘選面板下邊框 0,之後一直是 0;真有溢出的表凹槽高 = 真捲軸高、面板下邊框 = 真捲軸高,一直在。
 // 量法(量版面,不看 state):第一行夾具(欄寬可分配、不鎖 colWidth)左凍結一欄;__tblPatch 把外框縮 40px(不重新掛載),
 //   之後每 30ms 取樣 2.5 秒:凹槽個數與高、兩側面板 border-bottom-width、表身 offsetHeight − clientHeight(真捲軸高)。
@@ -4391,10 +4387,10 @@ await assertPinnedHeaderStable('pinned-columns', 'left', '欄位釘選')
 await assertPinnedHeaderStable('row-drag-interactive', 'right', '列拖曳重排')
 
 /* ── I21:rowActions 佔位格 —— header 佔位與 body 操作格必須同寬同左緣(缺陷 A)──
- * 根 invariant:header 與 body 是兩個各跑一次 CSS flex 的容器(spec 六之二不變條件 (6)),右區的參與者
+ * 根 invariant:操作格不走「欄寬只算一次」(spec 六之二不變條件 (9) 的唯一例外),header 與 body 的右區各自用 CSS flex 排,右區的參與者
  * 集合與 flex 因子必須兩邊一致(header 佔位 `flex-1` = body 操作格 `flex-1`,data-table.tsx `renderHeaderRow`
  * / `renderBodyRows`),剩餘空間才會分到同一格。AG Grid v33 沒有佔位格(操作欄是有寬度的 column),
- * 這是 DS 自己的殘留(spec 缺陷表 A / :206)。I11c 遇到「右區 0 個 columnheader」會直接 continue,
+ * 這是 DS 自己的殘留(data-table-known-defects.spec.md 缺陷 A)。I11c 遇到「右區 0 個 columnheader」會直接 continue,
  * 所以佔位格從來沒被比過 —— 把 header 的 `flex-1` 拿掉,CI 照樣全綠。
  * 目前全 repo 沒有「pinnedRightColumns + rowActions」同時成立的 story;先對 `pinned-columns`(右區只有
  * rowActions)量佔位格本身;有欄位的右區組合待該 story 補上後再把它加進下面的 story 清單即可。

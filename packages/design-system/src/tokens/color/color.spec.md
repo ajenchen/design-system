@@ -186,7 +186,7 @@ user 原話(逐字):
 
 | 策略 | 何時用 | 消費者 | 做法 |
 |---|---|---|---|
-| **灰階 token swap** | 狀態由形狀、位置、圖示、文字承載:勾號的形狀、滑桿把手的位置與填滿的長度、單選的內圓點 | Button(原生 `disabled`)、Checkbox、Radio、Input、Slider、Tag | 每個元素換到停用對應的灰階(`bg-disabled` / `text-fg-disabled` / `bg-border` 等) |
+| **灰階 token swap** | 狀態由形狀、位置、圖示、文字承載:勾號的形狀、滑桿把手的位置與填滿的長度、單選的內圓點 | Button(原生 `disabled`)、Checkbox、Radio、Input、Slider、停用欄位裡的 Tag(由欄位換,Tag 自己沒有停用狀態) | 每個元素換到停用對應的灰階(`bg-disabled` / `text-fg-disabled` / `bg-border` 等) |
 | **`opacity-disabled`** | 狀態主要靠顏色區分,剩下的線索在灰階低對比下太弱(Switch 開與關的軌道形狀相同);或內容自己帶顏色,沒有 token 可換 | **Switch**、Rating(實心與空心星同形狀)、Avatar(照片)、Steps、Button 的 `aria-disabled`(說得出原因的停用)、MenuItem 裡自帶顏色的內容 | 最外層套 `opacity-disabled`,保留原有顏色、整塊均勻變淡 |
 
 **灰階有好幾層時**(滑桿、進度條、複合輸入框),由底往上每層至少差 1 階:底 `bg-disabled`(n-2)→ 填充與輪廓 `bg-border` / `border-border`(n-5)→ 文字 `text-fg-disabled`(n-6)。底不用 `bg-muted`(「Static Subtle Background」的邊界)。
@@ -466,29 +466,29 @@ Semantic token 按**畫的是什麼**分家,**不同家的 token 不能互借**,
 
 ### 新增語意色相的標準流程
 
-新增一個語意色(例:`--accent` 指向 turquoise)四步都要做,少一步就會有一種狀態沒有顏色:
+新增一個語意色(例:`--promo` 指向 turquoise)四步都要做,少一步就會有一種狀態沒有顏色:
 
 ```css
 /* 1. primitives.css:只寫第 6 階(淺色、深色各一顆),其餘由公式推;色相已存在就跳過 */
 --color-turquoise-6: oklch(0.64 0.09 196);
 
 /* 2. semantic.css `:root, [data-theme]`:五件套,缺一不可 */
---accent:        var(--color-turquoise-6);
---accent-hover:  var(--color-turquoise-5);
---accent-active: var(--color-turquoise-7);
---accent-subtle: var(--color-turquoise-1);
---accent-text:   var(--color-turquoise-7);
+--promo:        var(--color-turquoise-6);
+--promo-hover:  var(--color-turquoise-5);
+--promo-active: var(--color-turquoise-7);
+--promo-subtle: var(--color-turquoise-1);
+--promo-text:   var(--color-turquoise-7);
 
 /* 3. semantic.css `[data-theme="dark"]`:只對調 hover / active,subtle 與 text 不寫 */
---accent-hover:  var(--color-turquoise-7);
---accent-active: var(--color-turquoise-5);
+--promo-hover:  var(--color-turquoise-7);
+--promo-active: var(--color-turquoise-5);
 
-/* 4. semantic.css `@theme inline`:五顆都接,才有 bg-accent、text-accent-text、hover:bg-accent-hover */
---color-accent:        var(--accent);
---color-accent-hover:  var(--accent-hover);
---color-accent-active: var(--accent-active);
---color-accent-subtle: var(--accent-subtle);
---color-accent-text:   var(--accent-text);
+/* 4. semantic.css `@theme inline`:五顆都接,才有 bg-promo、text-promo-text、hover:bg-promo-hover */
+--color-promo:        var(--promo);
+--color-promo-hover:  var(--promo-hover);
+--color-promo-active: var(--promo-active);
+--color-promo-subtle: var(--promo-subtle);
+--color-promo-text:   var(--promo-text);
 ```
 
 ---
@@ -667,7 +667,7 @@ muted / secondary 的唯一住所。兩顆都是**平常就在**的淡灰底,差
 
 ## shadcn Compat Aliases(已清除,2026-04-18)([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/app/globals.css#L101-L118))
 
-從 [shadcn](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/app/globals.css#L101-L118) 範例搬程式時換掉它的名字:`bg-background` → `bg-canvas`、`bg-card` → `bg-surface`、`bg-popover` → `bg-surface-raised`、`bg-destructive` → `bg-error`、`bg-accent` → `bg-neutral-hover`、`border-input` → `border-border`;`*-foreground` 沒有對應,照「怎麼選 token」挑文字色。`bg-secondary`、`bg-muted` 是本 DS 的正式名字,意思見「Static Subtle Background」。
+從 [shadcn](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/app/globals.css#L101-L118) 範例搬程式時換掉它的名字:`bg-background` → `bg-canvas`、`bg-card` → `bg-surface`、`bg-popover` → `bg-surface-raised`、`bg-destructive` → `bg-error`、`bg-accent` → `bg-neutral-hover`、`border-input` → `border-border`;`text-popover-foreground` / `text-card-foreground` / `text-accent-foreground` → `text-foreground`、`text-muted-foreground` → `text-fg-muted`、`text-primary-foreground` → `text-on-emphasis`;其餘 `*-foreground` 照「怎麼選 token」挑文字色。`bg-secondary`、`bg-muted` 是本 DS 的正式名字,意思見「Static Subtle Background」。
 
 ## 主題
 

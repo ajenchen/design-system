@@ -158,7 +158,7 @@ interface DialogContentProps extends Omit<React.ComponentPropsWithoutRef<typeof 
    * 用途來自 agent 原則 v14 條 A/B(有 URL 的內容與 agent 並列可操作),
    * 但契約本身對任何「常駐區域」都成立。
    *
-   * ⚠️ 傳了它就必須同時把 `Dialog`(Root)設 `modal={false}` ——
+   * 一般寫法是傳在 `Dialog`(Root),Root 會自動走 `modal={false}`;只有直接傳在 DialogContent 時才要自己把 Root 設 `modal={false}` ——
    * Radix 的 modal 分支寫死 `hideOthers(content)` 只保留 content、且無法傳白名單,
    * 兩者並用會互相打架。
    */
@@ -215,7 +215,7 @@ const DialogContent = React.forwardRef<
   // 沒傳 persistentElements 時 shards 恆為同一個空陣列、不掛 RemoveScroll,預設路徑一個位元不變(Radix 自己已鎖)。
   // `removeScrollBar` 保留預設 true,與一般 modal 同款:body 有捲軸時拿掉並以 padding 補寬防跳版;並排佈局 body 沒捲軸 → gap 0,
   // 開關對話框常駐區 0px 位移(閘量)。
-  // **限制**:常駐區自己 portal 到 body 的非模態浮層不在 shards 裡,滾輪會被擋 —— 與已裝版本 Radix 在一般 modal 裡開 Popover 同款限制。
+  // **限制**:常駐區自己 portal 到 body 的非模態浮層不在 shards 裡,滾輪會被擋。
   // 閘:scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs(舞台空白處合成滾輪 scrollTop 不變 / 常駐區清單會動 / 一般 modal 照舊鎖;--selftest 在頁面上拆掉鎖必紅)。
   const [scrollShards, setScrollShards] = React.useState<Array<{ current: Element }>>(NO_SCROLL_SHARDS)
   React.useEffect(() => {

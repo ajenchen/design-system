@@ -5,7 +5,7 @@
  *
  * 2026-06-17 C-prime 改寫(adversarial pre-ship verify FINDING M4):
  *   舊版印「plugin NOT INSTALLED → /plugin install」巨型紅 banner,但 C-prime 治理
- *   改 committed-config + npm,**不需 plugin**(對齊同套件 CLAUDE.md「不需裝 plugin」)。
+ *   改 committed-config + npm,**不需 plugin**(對齊 CLAUDE.md「Plugin 邊界」)。
  *   舊 banner 在每次 npm install(含 Dependabot/sync workflow)誤嚇 fork user 說治理壞了。
  *   檔名保留(package.json postinstall + mirror ALLOWLIST + mirror workflow paths 三處同步,
  *   sync-governance-counters --check 驗 allowlist↔paths 對齊 → 改名會連鎖,故只改行為)。

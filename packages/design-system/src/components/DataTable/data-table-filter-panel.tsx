@@ -379,7 +379,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
   }
 
   return (
-    // 寬度策略:desktop 680px;mobile 縮到 viewport 內留 32px 邊(避溢出 popover 切右半)。
+    // 寬度策略:desktop 平鋪 640px、巢狀 760px;mobile 縮到 viewport 內留 32px 邊(避溢出 popover 切右半)。
     // 對齊 Notion / Airtable 的 advanced filter 在 mobile 走 full-width 邊處理。
     // **#8 fix(2026-05-04)**:popover width by mode(由 cell min-w 與 group nested chrome 反推)
     //   flat:cell ConjunctionLabel(80) + gap-2(8) + FCG(field-min 160 + op-min 120 + value 200) +

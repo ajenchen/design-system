@@ -1069,7 +1069,7 @@ export function renderUserView(doc) {
     '|---|---|---|---|---|---|---|',
     ...rows,
     '',
-    `AI 自己處理中 ${engineeringOpen.length} 項(不列明細,AI 判斷輕重後分批自動做)。其中 ${askUser} 項 AI 判定要你拍板、還沒正式問過你(下一份決策頁一次問,問了才進上表);${humanOnly} 項卡在只有你能做的動作(需要時只問一個確切動作)。已完成 ${done} 項、不做 ${dropped} 項。`,
+    `AI 自己處理中 ${engineeringOpen.length} 項(不列明細,AI 判斷輕重後分批自動做)。其中 ${askUser} 項 AI 判定要你拍板、還沒正式問過你(題目備妥就送,問了才進上表);${humanOnly} 項卡在只有你能做的動作(需要時只問一個確切動作)。已完成 ${done} 項、不做 ${dropped} 項。`,
     ...(held.length ? ['', `你說先不用管的 ${held.length} 項(不列、不問,你提起時才拿出來):${held.map(item => item.id).join('、')}。`] : []),
     '',
     USER_VIEW_SOURCE_START,

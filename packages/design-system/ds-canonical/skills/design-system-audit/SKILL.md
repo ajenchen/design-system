@@ -330,7 +330,7 @@ Consolidate into priority matrix:
 
 | User phrasing | 語意 | 處理 |
 |---|---|---|
-| 「先不管」/「這個先跳過」/「不要追蹤」/「算了」 | **完全忽略** | 不寫 memory、不進待辦、下次稽核不再提 |
+| 「先不管」/「這個先跳過」/「不要追蹤」/「算了」 | **完全忽略** | 不寫 memory、不列成要做的待辦、下次稽核不再提;只在 `governance/backlog/` 記成 `dropped` + `userHold`(原話逐字,照 `governance/backlog/README.md` 第 8 條),免得換個編號又冒出來 |
 | 「之後再處理」/「先記下來」/「下次做」 | **記成待辦** | 寫進 `governance/backlog/`(待辦唯一住處) |
 | 「做完」/「繼續」/「執行」/「馬不停蹄」 | **立刻處理** | 進 TaskList,做完標 completed |
 
@@ -359,10 +359,10 @@ Phase 1-3 覆蓋 D1+D2;D3-D6 chain 專門 skill。**模式**:高效(default)scop
 
 **Default mode**:chain `/knowledge-prune` Phase 0(baseline)+ Phase 1 D1(duplicate)+ D4(contradiction)輕量 **report-only**(不修)。矛盾比重複更會破 SSOT,所以 default 不只跑 D1。
 
-**Deep mode**(`--deep`):在**同一 run、final report 前**直接執行 `/knowledge-prune` full Phase 0–5(P0/P1/P2E auto-fix,分權照檔頭)。不得只排到 next turn、只寫 trigger、或以 report-only 冒充已跑。接著逐 row 讀 `packages/design-system/ds-canonical/references/governance-audit-coverage.md`，把每個 registered governance home／artifact 類型對到本次 deterministic 或 judgment evidence；未掛載外部 repo／缺 telemetry 必標 `UNOBSERVED`，不可寫 PASS。Trigger 條件:registry-declared instruction budget 超標 / MEMORY 索引超過 `governance/memory/contract.json` 的 `maxIndexEntries` / 動 Meta-Pattern / hook-fires 6 月 0 fire / corrections > 10 / **audit-prompts.md coverage < 100%** / **new audit dim added 本次** / **hooks count >= canonical soft threshold**。
+**Deep mode**(`--deep`):在**同一 run、final report 前**直接執行 `/knowledge-prune` full Phase 0–5(P0/P1/P2E auto-fix,分權照檔頭)。不得只排到 next turn、只寫 trigger、或以 report-only 冒充已跑。接著逐 row 讀 `packages/design-system/ds-canonical/references/governance-audit-coverage.md`，把每個 registered governance home／artifact 類型對到本次 deterministic 或 judgment evidence；未掛載外部 repo／缺 telemetry 必標 `UNOBSERVED`，不可寫 PASS。
 
 Deep final report 的收斂回執使用固定、可機械驗證的字串:`knowledge-prune: same-run complete`、`governance-coverage: same-run reconciled`（並列出各 `UNOBSERVED`），以及 `second opinion: waived by user`／`second opinion: not required by task`／`second opinion: REVIEW-BLOCKED` 其一。回執缺席時 final report 必須 fail closed，缺回執就當場擋下。
-若 user 明確只豁免本次 second opinion，formal run 準備必顯式帶 `--second-opinion-waiver user`，把 exact one-run authority 固定進 immutable manifest；報告文字不能反向替未授權 run 補造 waiver，也不得和任何 peer selection 參數並用。
+若 user 明確只豁免本次 second opinion(`scripts/tools/prepare-deep-audit-run.mjs`),formal run 準備必顯式帶 `--second-opinion-waiver user`，把 exact one-run authority 固定進 immutable manifest；報告文字不能反向替未授權 run 補造 waiver，也不得和任何 peer selection 參數並用。
 
 Formal deterministic coverage **先讀同一個 commit 的 PR CI 結果,不重跑**(BL-279;規則 = `references/rule-placement.md`「觸發層級」三條補充第 1 條):`node scripts/tools/run-deterministic-deep-audit.mjs`(不帶 `--dims` = 印出全部確定性維度的計畫,不執行)先看哪幾維標 `(PR CI runs it: --from-ci)`,那幾維跑 `node scripts/tools/run-deterministic-deep-audit.mjs --from-ci --dims=<那幾維>`(工作樹必須乾淨、該 commit 的 `ci.yml` 執行必須 success、跑那條指令的每個 job / step 都 success;接受規則住 `scripts/lib/deep-audit-ci-attestation.mjs` 檔頭),其餘維才 `--execute`。`--from-ci` 被擋(沒有同 commit 的 CI、或某一步 skipped)就改 `--execute`,不得當成已驗。
 Formal deterministic coverage 的 credential-gated dim 83 若兩個 accepted credential references（`NETLIFY_LIVE_BASIC_AUTH`、`NETLIFY_PREVIEW_PASSWORD`）都缺席，必執行 canonical recorder `node scripts/tools/run-deterministic-deep-audit.mjs --record-unobserved=NETLIFY_LIVE_CREDENTIAL_REFERENCE_ABSENT --dims=83`，產出 typed `UNOBSERVED` receipt。該 receipt 只能封閉「是否逐 dim 枚舉」的 coverage gap；不得含 command execution / sandbox receipt、不得標 PASS，且必產生 trust downgrade、維持 `promotionEligible=false`。任一 reference 存在但失效時應 fail closed，不可冒充「缺席」。
@@ -377,7 +377,7 @@ Deep mode 的 full D10 同時依 [runtime evidence retention canonical](../../re
 
 ### Phase 4 — Final report + memory + Self-improvement(強制)
 
-產出 short report(date / coverage / findings / deferred P2 / commits / next trigger);需跨 session 持久化的 audit 計畫 / backlog 寫 `governance/planning/` audit doc(memory 只留短 index pointer,per rule-placement Level 9)。
+產出 short report(date / coverage / findings / deferred P2 / commits / next trigger);需跨 session 持久化的 audit 計畫寫 `governance/planning/` audit doc、待辦寫 `governance/backlog/`(memory 只留短 index pointer,per rule-placement Level 9)。
 
 **Self-improvement capture(強制)**:每 audit 寫 3 行(無發現也寫「無」,不省略):
 - 新 FP pattern + 回填位置(一般維度 → `audit-prompts.md`「常見 false positive(記憶)」;D6 → `principle-audit-protocol.md`「常見 false positive 記憶」)OR「無」

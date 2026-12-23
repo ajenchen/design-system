@@ -73,7 +73,7 @@ export interface ButtonDividerProps extends React.HTMLAttributes<HTMLDivElement>
   orientation?: 'horizontal' | 'vertical'
   /**
    * 是否對輔助科技宣告語意。預設 `true`（純視覺）→ `role="none"`，與 Separator primitive
-   * 預設一致（separator.spec.md:103「純視覺分隔，SR 不朗讀」）。動作群組的分組語意已由排列
+   * 預設一致（separator.spec.md「A11y 預設」:旁邊的內容自己就分得開,讀屏不念）。動作群組的分組語意已由排列
    * 順序與間距表達，線本身不切分內容，故不朗讀。
    */
   decorative?: boolean

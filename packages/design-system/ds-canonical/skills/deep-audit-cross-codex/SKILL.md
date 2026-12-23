@@ -30,6 +30,8 @@ This canonical workflow contains no provider, model, version, API, context-lengt
 
 ## Phase B — independent peer audit
 
+The final report may only say `second opinion: REVIEW-BLOCKED`, `not required by task`, or `waived by user`: no verifiable review route exists yet, so a report that claims a completed independent review is blocked at write time (dimension 78 of `/design-system-audit`).
+
 1. Send the identical frozen inventory, rubric, wording, and evidence through the selected adapter/transport.
 2. Require the same no-sample coverage record plus exact provider/profile/model-release/selection/transport identity.
 3. Keep the peer workspace immutable or deny mutation tools; fingerprint before and after. The peer only discusses and reviews; implementation stays in the primary context.

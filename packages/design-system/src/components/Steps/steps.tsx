@@ -654,7 +654,7 @@ function VerticalConnectorLine() {
 //   Last step:     [indicator][gap][label]  (無 connector)
 //
 // Root: flex-row gap-3 → gap 只在 step items 之間
-// Step items: flex-1 等寬(最後一步 flex-none 自然寬度)
+// Step items: flex-1 等寬(最後一步最多長到自然寬 `last:max-w-max`,放不下時跟前面一起縮)
 //
 // 等距保證:
 //   label→connector gap = item 內 flex gap-3 = 12px

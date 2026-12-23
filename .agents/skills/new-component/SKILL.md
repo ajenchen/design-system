@@ -55,7 +55,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 - Family 1、2:列的結構照 `packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md`,用 `<MenuItem>` 與插槽元件,不重寫。
 - Family 3:照 `packages/design-system/src/components/Button/button.spec.md` 的 Pill Layout。
 - Family 4:照 `packages/design-system/src/components/Field/field-controls.spec.md`。
-- 都不是:在規格的「定位」段寫 3-5 行理由,說明為什麼不是前四種。規格檔頭的 `family`:自己一種結構的填 `self-contained`(例:Switch、Slider);由好幾個區塊組成的填 `composite`(例:Dialog、DataTable)。
+- 都不是:照 `packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md`「新元件判斷流程」判,在規格的「定位」段寫 3-5 行理由。規格檔頭的 `family`:自己一種結構的填 `self-contained`(例:Switch、Slider);由好幾個區塊組成的填 `composite`(例:Dialog、DataTable)。
 
 ### Phase 3 — 寫 spec.md(先 spec 後 code,spec 是 judgment home)
 
@@ -97,13 +97,12 @@ traits: [hasVariants, hasSizes]  # 可用的值見 `packages/design-system/ds-ca
 
 照 `packages/design-system/ds-canonical/rules/ui-development.md`「shadcn 元件規範」「元件 Props 命名」「Tailwind 5 條核心」。下面是最常漏的:
 
-1. **結構**:`forwardRef + cva + VariantProps + cn() + { Component, componentVariants } export`
-2. **變體寫法**:變體換 class 用 cva;換 style 用對照表;換結構用條件渲染(`packages/design-system/ds-canonical/references/cva-patterns.md`「變體 × 實作模式對照」)。
-3. **關閉類的命名**:`onDismiss`、`onClose`、`onClear`、`onRemove` 意思不同(`packages/design-system/ds-canonical/references/props-naming.md`)。
-4. **內距與圖示尺寸**:照 `packages/design-system/ds-canonical/references/ui-dev-rules.md`「Padding source 分層規則(三層各自 canonical)」「Icon size 來源分層規則」。
-5. **Field 家族**:預設 `size="md"`(`packages/design-system/src/tokens/uiSize/uiSize.spec.md`「Field Height」)。
-6. **改了 `defaultVariants`**:規格、檔頭註解、設計規格頁一起改。
-7. **元件中繼資料**:tsx 結尾 `export const <name>Meta = { … } as const`(近例 `Tag/tag.tsx` 的 `tagMeta`),欄位 `component` / `family` / `variants` / `sizes` / `defaultVariant` / `defaultSize` / `states` / `tokens`(`bg` / `fg` / `ring`)。從 cva 與實際用到的 token 抄,不憑空填。
+1. **變體寫法**:照 `packages/design-system/ds-canonical/references/cva-patterns.md`「變體 × 實作模式對照」。
+2. **關閉類的命名**:`onDismiss`、`onClose`、`onClear`、`onRemove` 意思不同(`packages/design-system/ds-canonical/references/props-naming.md`)。
+3. **內距與圖示尺寸**:照 `packages/design-system/ds-canonical/references/ui-dev-rules.md`「Padding source 分層規則(三層各自 canonical)」「Icon size 來源分層規則」。
+4. **Field 家族**:預設 `size="md"`(`packages/design-system/src/tokens/uiSize/uiSize.spec.md`「Field Height」)。
+5. **改了 `defaultVariants`**:規格、檔頭註解、設計規格頁一起改。
+6. **元件中繼資料**:tsx 結尾 `export const <name>Meta = { … } as const`(近例 `Tag/tag.tsx` 的 `tagMeta`),欄位 `component` / `family` / `variants` / `sizes` / `defaultVariant` / `defaultSize` / `states` / `tokens`(`bg` / `fg` / `ring`)。從 cva 與實際用到的 token 抄,不憑空填。
    - `variants` 與 `sizes` 的名稱必須與 spec 檔頭一一對上。
    - 值只能是純字面值,或同檔單行的大寫字面常數(例:`TAG_HEIGHT_PX.sm`);引用別的檔會讀不懂。
    - 資料夾名與檔名不同(例:`Menu/menu-item`)時,寫在與 spec 同名的那支 tsx。

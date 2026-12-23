@@ -455,7 +455,7 @@ const TARGET_DISCUSSION_PATTERNS = [
 
 /**
  * 委託研究:user 先問「是否可以 X?」再說「仔細研究看怎樣最完美 / 照你建議」= 把該題交給 agent 依證據
- * 收斂,不是等 user 拍板的未決題(2026-09-02;AGENTS.md「canonical-decision-authority」「其餘工程/external writes 皆 Standing Authorization AUTO」)。
+ * 收斂,不是等 user 拍板的未決題(2026-09-02;AGENTS.md「Decision／Engineering Authority」:「其餘工程/external writes 皆 Standing Authorization AUTO」)。
  * 只有同一則訊息含委託語句時,問句 clause 才不算 discussion;單獨問句仍 fail closed(問句 ≠ 同意)。
  */
 const UI_DELEGATED_RESEARCH_PATTERNS = [

@@ -56,7 +56,7 @@
 
 ### Level 6 — Memory (`governance/memory/*.md`)
 
-- **跨 session 狀態**(audit progress、tech debt 清單、決策紀錄)
+- **跨 session 狀態**(audit progress、決策紀錄;待辦與 tech debt 只住 `governance/backlog/`)
 - user 偏好 / 角色 / 專案 goal
 - `governance/memory/MEMORY.md` 是 index authority；各 provider 可載入由 `npm run sync-memory` 產生的可刪除 discovery cache
 - **每次 session 開啟時載入** index 與工作所需條目，不把 provider cache 當 SSOT
@@ -80,7 +80,7 @@
 
 ### Level 9 — Planning (`governance/planning/`)
 
-- 完整 execution plan、RFC、proposal、跨 session handoff ledger 與 point-in-time audit evidence
+- 完整 execution plan、RFC、proposal 與 point-in-time audit evidence(當批的交接放不進版控的 `tmp/`)
 - `governance/planning/registry.json` 是 inventory／status／executable contract；只有 `active + executable` 可驅動續作
 - Memory 只保留短 pointer 與 current-state 摘要；completed／reference／superseded／rejected 文件保留 provenance，不得重新當待辦
 - **判斷法**:資訊若超出 memory 的短索引、需要完整步驟／驗收／rollback／歷史證據 → Planning；可由 code／live readback 即時取得的狀態不得複寫成另一份 current truth
@@ -107,9 +107,9 @@ Q2. 只在「特定 invoke 情境」才需要嗎?(audit / code review / setup �
     → YES 且是**一次性單步 action**(scaffold / 單一 check): 也是 Skill(單步 skill;Level 8 commands 是相容層,不收新居民)
     → NO: 繼續 Q3
 
-Q3. 是「隨時間變化的狀態」或完整計畫嗎?(已完成 / 待辦 / 決策紀錄 / user 偏好 / RFC / handoff)
+Q3. 是「隨時間變化的狀態」或完整計畫嗎?(已完成 / 決策紀錄 / user 偏好 / RFC;待辦 → `governance/backlog/`)
     → 短 current-state / user preference: Memory(index + pointer)
-    → 完整 plan / RFC / handoff / evidence ledger: Planning(registry 決定是否 executable)
+    → 完整 plan / RFC / evidence ledger: Planning(registry 決定是否 executable)
     → NO: 繼續 Q4
 
 Q4. 能寫成程式自動判嗎?
@@ -202,7 +202,7 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 | cva 適用範圍 | provider bootstrap(舊) | `packages/design-system/ds-canonical/references/cva-patterns.md` | 寫元件 code 的 pattern 決策,Level 1 |
 | 「先不管」語意區分 | provider bootstrap(❌ 錯放) | **`design-system-audit` SKILL「「先不管」語意表」** | AI↔user 對話 protocol,不是設計規則;只在 audit triage 情境需要 |
 | full-dim per design-system-audit SSOT | provider bootstrap(❌ 若放這會污染) | **`design-system-audit` skill** | 只在 `/design-system-audit` invoke 時需要 |
-| Tech debt 清單 | provider bootstrap(❌ 會過期變誤導) | **Memory** | 隨時間變化的 session 狀態 |
+| Tech debt 清單 | provider bootstrap(❌ 會過期變誤導) | **`governance/backlog/`** | 待辦唯一住處 |
 | Spec 寫作要交叉比對 | bootstrap 或 spec 或 Hook(舊) | **shared governance mindset #3「改一處必看三處」**(`pre_edit_spec_check.sh` retired,現居 `packages/design-system/ds-canonical/hooks/retired/`;`check_sync_update.sh` retired/未實作)| Edit 前讀 spec + mindset 連動 |
 | Element anatomy 放哪(4-Family 總覽與 item anatomy) | 3 次 iteration:nested(X)→ 頂層飛地(F)→ 合併 merge(Y)→ flat topical(Z,final) | **`patterns/element-anatomy/` flat 多檔** | Z 比 X 少一層、比 Y 保 scope 純淨(taxonomy 和 deep SSOT 分檔);對齊 Material / Polaris 的 flat topical foundations 組織法 |
 | Story 寫作完整指南 | provider bootstrap(過度膨脹) / patterns/(類別錯) | **`story-writing` skill** | 文件撰寫 workflow,invoke-only 多步驟;不是 runtime primitive 所以不屬 patterns |

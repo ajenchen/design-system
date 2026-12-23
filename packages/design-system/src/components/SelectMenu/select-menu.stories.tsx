@@ -157,7 +157,7 @@ export const ButtonTrigger: StoryObj = {
 //   不 own input state,見檔頭 rationale)。本層改示範浮層自己 own 的選項狀態。
 // ── 選項狀態(浮層內)──
 
-// 2026-11-29 前是「指派負責人」人名清單(停用 = 休假中的成員);選人一律走 PeoplePicker(select-menu.spec.md:50),
+// 2026-11-29 前是「指派負責人」人名清單(停用 = 休假中的成員);選人一律走 PeoplePicker(select-menu.spec.md「何時用 / 何時不用」),
 // user 在審核頁問「為何這個範例沒有用人員選單？」→ 範例改成非人員內容;人員選單停用某人另記待辦 BL-059
 const deployTargetOptions = [
   { value: 'dev', label: '開發環境', description: '每次合併自動部署，供工程師自測' },

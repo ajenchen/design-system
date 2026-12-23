@@ -45,7 +45,7 @@
  *「全選狀態沒變標籤卻變了」—— 實測過(不限 story 未修版當場紅)。
  *
  * **停用的選項也不算選項**(2026-12-04):停用選項點不到、全選也不勾它(select-menu.spec.md「邊界案例」Disabled option
- * 「Enter / click 不觸發 onChange」;select-menu.tsx `selectableOptions` = 選項去掉 `disabled`,全選與標籤都只看它)。
+ * 「點了或按 `Enter` 不觸發 `onValueChange`」;select-menu.tsx `selectableOptions` = 選項去掉 `disabled`,全選與標籤都只看它)。
  * 判準用 cmdk 掛在選項上的 `aria-disabled="true"`(帶 `disabledReason` 的停用選項方向鍵停得到,一樣掛),
  * 同 Command 自己的「可選選項」判準(command.tsx `SELECTABLE_OPTION_SELECTOR`)。不排除的話:PeoplePicker「停用某位成員」
  *(BL-059,多人那格 6 位裡 1 位停用)按全選後勾選數 2→5、選項數 6,同樣誤判成「全選狀態沒變標籤卻變了」——

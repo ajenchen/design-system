@@ -22,7 +22,7 @@ paths:
 
 **Public** 有兩種:(a) 成品元件,例 `<Button>` / `<Dialog>` / `<DataTable>`;(b) 組合零件:`<FieldControlGroup>`(塞欄位控件)、`<ResizeHandle>`(接拖曳計算)、`<ChromeHeader>`(自組標題列)、`<ItemIcon>` / `<ItemAvatar>`(只放在列元件裡;`item-anatomy.spec.md`「asChild pattern 的責任」要求使用端用它)、`<ItemInlineAction>` / `<ItemInlineActionButton>`(只放在宿主的 `endSlot` / `inlineActionsSlot` 裡;`inline-action.spec.md`「Escape hatch」;2026-12-18 改 public,AI 推導)。只能放在特定宿主裡,不影響它是 public。
 
-**Internal primitive**:不從套件根入口匯出,但**不等於禁用** —— 使用端可以從 subpath 取用,自己包裝過、確認過再用(例:導覽列用 `<MenuItem>`)。例:`<SurfaceHeader/Body/Footer>`(浮層元件內部共用)、`useOverflowItems`、`<RowSizeProvider>`(列的宿主才包:用現成的列不用碰;產品自己做一種新的列時才取用,做法見 `packages/design-system/ds-canonical/references/item-anatomy-recipe.md` Step 1)。
+**Internal primitive**:不從套件根入口匯出,但**不等於禁用** —— 使用端可以從 subpath 取用,自己包裝過、確認過再用(例:導覽列用 `<MenuItem>`)。例:`<SurfaceHeader/Body/Footer>`(浮層元件內部共用)、`useOverflowIndices`、`<RowSizeProvider>`(列的宿主才包:用現成的列不用碰;產品自己做一種新的列時才取用,做法見 `packages/design-system/ds-canonical/references/item-anatomy-recipe.md` Step 1)。
 
 **subpath 也算套件公開匯出**:`packages/design-system/package.json` 的 `exports` 有列的都算 —— 根入口 `@qijenchen/design-system`,以及 `components/*`、`patterns/*`、`tokens/*`、`hooks/*` 這幾種 subpath(internal 的只有 subpath 拿得到)。直接指到 `src/**` 或 `dist/**` 不算,`scripts/lint-ds-internal-imports.mjs` 會擋。
 
@@ -89,17 +89,17 @@ paths:
 
 **按「是什麼」命名,不按「在哪裡」命名**(Material Chip / Ant Tag idiom):
 - slot 只接 icon → `startIcon` / `endIcon`(型別 `LucideIcon`,元件控尺寸)
-- slot 接任意視覺 → 描述內容類型(`avatar`,型別 `ReactNode`)
+- slot 接任意視覺 → 描述內容類型(`startContent` / `endContent`,型別 `ReactNode`);頭像用 `avatar`,收 `AvatarData` 資料物件、由元件畫(只有 Tag 的 `avatar` 收 `ReactNode`)
 - slot 是行為 → callback(`onDismiss`,元件渲染互動 + 樣式)
 - ReactNode 插槽判「有沒有東西要畫」(要不要包容器 / 分隔線 / 預留空間 / 換版面模式)一律 `hasSlotContent`(`packages/design-system/src/lib/slot-content.ts`):`null` / `undefined` / `false` 都算沒有,`badge={n > 0 && <Badge/>}` 傳 false 的 DOM = 沒傳;不另寫只跟 `null` 或 `undefined` 比的判斷(閘 `scripts/tests/test-slot-content-false.mjs`(DS repo 專用;消費端寫自己的元件時同樣用 `hasSlotContent` 判);BL-766)
-- ❌ 禁 `prefix` / `suffix` / `left` / `right` 當**內容插槽** prop(位置名不傳達本質)→ 圖示用 `startIcon` / `endIcon`,其他內容用 `startContent` / `endContent`。**例外**:值格式 affix 字串(`NumberInput.prefix='$'`)+ 結構 anatomy 詞彙合法,判準見 `packages/design-system/ds-canonical/references/props-naming.md`「prefix/suffix canonical」
+- ❌ 禁 `prefix` / `suffix` / `left` / `right` 當**內容插槽** prop(位置名不傳達本質)→ 圖示用 `startIcon` / `endIcon`,其他內容用 `startContent` / `endContent`。例外(值格式的字串、結構用語)怎麼判 → `packages/design-system/ds-canonical/references/props-naming.md`「`prefix` / `suffix` canonical」
 
 **關閉 / 移除類 callback**(完整名單與語意 → `packages/design-system/ds-canonical/references/props-naming.md`「關閉 / 移除類 callback canonical」,以該表為準):
-`onClose` / `onDismiss` / `onCancel` / `onRemove` / `onClear` 等各有語意不合併。
+`onClose` / `onDismiss` / `onCancel` / `onRemove` / `onClearSelection` 各有語意,不合併;浮層的開關用 `open` + `onOpenChange`、清空欄位的值用 `clearable`,兩件都沒有自己的 callback。
 
 **尺寸參數**(2026-11-15 user「尺寸:甲」):寬怎麼長一律 `width`(`'fill'` 撐滿 / `'hug'` 跟內容 / 數字 px),高同理;上下限 `minWidth` / `maxWidth` / `minHeight` / `maxHeight`;`size` 只當檔位。禁 `fullWidth` / `block` / `autoWidth` 這類同義名。詳 `packages/design-system/ds-canonical/references/props-naming.md`「尺寸參數」(唯一住處),閘 `scripts/gates/static/sizing-props-invariant.mjs`(DS repo 專用,只量 DS 公開元件;使用端用到已移除的舊名由 `npm run typecheck` 報錯)。
 
-**改名 / 移除(相容政策,2026-11-15 user)**:0.x / 預發布版**不留舊名** —— 不標 `@deprecated`、不在內部把舊名轉成新名、不寫「向後相容」當理由;同一版把 DS 自己的程式、範例、規格改完,同一個 commit 在 `packages/design-system/ds-changes.json` 寫一條(新增與畫面 / 行為變化也要寫)。做法與各支閘 → `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」(唯一住處)。這些閘與帳本寫法是 DS repo 專用;使用端升級時照套件的 `ds-changes.json` 跑 `npm run ds:migrate`(做法見範本 `docs/04-ds-upgrade.md`)。
+**改名 / 移除(相容政策,2026-11-15 user)**:0.x / 預發布版**不留舊名**,同一個 commit 寫變更帳本 `packages/design-system/ds-changes.json`(新增與畫面 / 行為變化也要寫)。做法與各支閘 → `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」(唯一住處)。這些閘與帳本寫法是 DS repo 專用;使用端升級時照套件的 `ds-changes.json` 跑 `npm run ds:migrate`(做法見範本 `docs/04-ds-upgrade.md`)。
 
 **Badge 命名按放置**:`badge`(同一行)/ `overlayBadge`(疊在 icon 上)/ `badgeCount`(Avatar 數字)/ `status`(在線狀態點;FileItem 等的 `status` 是另一組值)→ `props-naming.md`「Badge 類 prop 名 canonical」。
 
@@ -107,7 +107,7 @@ paths:
 
 ## shadcn 元件規範
 
-**結構**:每元件 `{name}.{tsx,spec.md,stories.tsx,anatomy.stories.tsx,principles.stories.tsx}`。tsx 用 forwardRef + cva + VariantProps + cn() + `{Component, componentVariants}` export。Import:DS 內部直接指到檔 `@/design-system/components/{Name}/{name}`;使用端只用套件公開匯出(根入口或 subpath,見「Public component vs Internal primitive」)。`npx shadcn add` 後**立刻 grep 移除 shadcn compat alias**。
+**結構**:公開元件 `{name}.{tsx,spec.md,stories.tsx,anatomy.stories.tsx,principles.stories.tsx}`;內部元件的範例只要一份參考(`packages/design-system/src/story-governance/category-matrix.json` 的 `internal`)。tsx 用 forwardRef + cva + VariantProps + cn() + `{Component, componentVariants}` export。Import:DS 內部直接指到檔 `@/design-system/components/{Name}/{name}`;使用端只用套件公開匯出(根入口或 subpath,見「Public component vs Internal primitive」)。`npx shadcn add` 後**立刻 grep 移除 shadcn compat alias**。
 
 **cva 適用**:className-only 差異 → cva;style 物件 → object map + `style={{}}`;不同 JSX 樹 → conditional rendering。例子 → `packages/design-system/ds-canonical/references/cva-patterns.md`。
 

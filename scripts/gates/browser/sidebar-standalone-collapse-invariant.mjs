@@ -272,7 +272,7 @@ const DENSITY_RAILS = [
   { id: 'design-system-components-appshell-展示--primary-sidebar', kind: 'shell', density: 'lg', tooltip: true },
 ]
 // 細列裡放會讓列鈕比細列寬的東西(R1–R4;標準 / 寬鬆密度;DS 沒有範例把它們放進細列,由閘注入,見 injectStressor):
-//   skeleton = `SidebarMenuSkeleton showIcon`(sidebar.spec.md「狀態」段建議載入中用骨架)/ input = `SidebarInput` —— 撐開捲動區內容層(SidebarContent 的 `fillX` 管);
+//   skeleton = `SidebarMenuSkeleton showIcon`(sidebar.spec.md「邊界案例」的 Loading 條建議載入中用骨架)/ input = `SidebarInput` —— 撐開捲動區內容層(SidebarContent 的 `fillX` 管);
 //   action = 有列尾動作的列鈕預留的右內距 —— 撐開列鈕自己(列鈕細列時 `!pr-0` 管)
 const STRESSORS = { skeleton: '細列放骨架列', input: '細列放搜尋框', action: '第一顆列鈕預留列尾動作的右內距' }
 const STRESS_RAILS = Object.keys(STRESSORS).flatMap((stressor) => ['md', 'lg'].map((density) => ({ id: 'design-system-components-sidebar-展示--icon-collapse', density, stressor })))

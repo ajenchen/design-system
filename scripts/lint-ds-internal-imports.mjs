@@ -9,10 +9,11 @@
 // Rule: consumer apps should only import from public DS surface:
 //   ✓ '@qijenchen/design-system'(top barrel)
 //   ✓ '@qijenchen/design-system/styles/tokens'(CSS aggregator)
+//   ✓ '@qijenchen/design-system/components/<Name>'、'@qijenchen/design-system/patterns/<name>'
 //   ✓ '@qijenchen/design-system/hooks/<name>'
 //   ✓ '@qijenchen/design-system/tokens/...'
 //   ✗ '@qijenchen/design-system/src/...'(internal source path)
-//   ✗ '@qijenchen/design-system/dist/components/<X>/<x>'(deep dist path,not exported subpath)
+//   ✗ '@qijenchen/design-system/dist/...'(internal build output)
 //
 // Pre-commit guard / CI check. Exits 1 on violation.
 

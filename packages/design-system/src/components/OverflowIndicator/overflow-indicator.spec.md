@@ -25,7 +25,7 @@ OverflowIndicator 是 **`+N` 溢出指示器 + HoverCard 顯示隱藏內容**:�
 
 ## 何時用 / 何時不用
 
-**OverflowIndicator 是 internal primitive**——不進 root barrel front-door、不裸用；由需要「+N」的元件消費；產品需要時可經 per-component subpath 包裝並自行確認後使用（`ds-canonical/rules/ui-development.md`「Root barrel front-door 排除」SSOT，internal ≠ 禁用）。
+**OverflowIndicator 是 internal primitive**——不進 root barrel front-door、不裸用；由需要「+N」的元件消費（`ds-canonical/rules/ui-development.md`「Root barrel front-door 排除」，internal ≠ 禁用）。
 
 | 場景 | 正確做法 |
 |------|---------|

@@ -20,7 +20,6 @@ description: 一批 bug 修完後跑一次:從每個修正 commit 抽出根因�
 跑完在 commit 訊息加獨立一行 `Similar-Bugs-Scan: <範圍與結果>`,只提到技能名不算掃過。
 
 **不跑**:
-- 純視覺小修(沒動規格、API、跨元件),幾個都一樣 → 批次修完最後驗一次就好
 - 純重構、只改文件、錯字、import 整理
 
 **不是本 skill 的事**:全面稽核用 `/design-system-audit`(DS repo 專用;使用端用 `/product-ui-audit`);一張畫面的像素對齊用 `/visual-audit`。
@@ -95,7 +94,7 @@ grep -rnE "$ANTI_PATTERN" node_modules/@qijenchen/design-system/src/ --include="
 
 報告寫進 commit 訊息。新防線先選能自動擋的:
 - 使用端:加到產品自己的 lint 或測試;錯在設計系統的,附最小重現回報上游。
-- DS repo 專用:好搜的寫法加 the installed immutable governance checker(各供應方的檢視檔由產生器產生,不直接加),會再出現的根因記進 `governance/memory/`。
+- DS repo 專用:好搜的寫法加 the installed immutable governance checker(各供應方的檢視檔由產生器產生,不直接加),會再出現的根因照共同 bootstrap「失敗記憶索引」歸位,經過寫進 `node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/references/historical-bugs.md`。
 
 ## Self-improvement capture
 

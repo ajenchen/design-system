@@ -146,7 +146,7 @@ Tag 是 inline label，用於分類標籤、狀態標記、多選已選值。不
 | purple | `--color-purple-1` | `--color-purple-7` | `--color-purple-6` | `--on-emphasis`（白） |
 | magenta | `--color-magenta-1` | `--color-magenta-7` | `--color-magenta-6` | `--on-emphasis`（白） |
 
-**Solid 文字色規則**：照 `../../tokens/color/color.spec.md`「實心底字色原則」（原則、原話、逐色實測與換桶規則都住那裡）；目前用深字的只有 **yellow / amber / lime**。程式住所 = `tokens/categorical-color.ts`（`CAT_SOLID` / `CAT_SOLID_TOKENS`）；上表 solid 文字欄由 `categorical-color-invariants.mjs` I4 逐列核對。
+**Solid 文字色規則**：照 `../../tokens/color/color.spec.md`「實心底字色原則」（原則與原話住那裡；逐色實測與分桶住 `../../tokens/categorical-color.ts` 檔頭「實心底字色原則」）；目前用深字的只有 **yellow / amber / lime**。程式住所 = `tokens/categorical-color.ts`（`CAT_SOLID` / `CAT_SOLID_TOKENS`）；上表 solid 文字欄由 `categorical-color-invariants.mjs` I4 逐列核對。
 
 ### Dismiss 行為（Inline Action 客製）
 

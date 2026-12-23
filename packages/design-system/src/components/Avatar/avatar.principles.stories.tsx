@@ -47,7 +47,7 @@ export const UsageGuidance: Story = {
           <div className="border border-divider rounded-md bg-surface">
             <MenuGroup aria-label="Avatar 誤用範例">
               {/* 真實誤用:把功能名「設定」直接當 avatar 的 alt,fallback 渲染首字「設」的色塊,看起來像某個成員或群組 */}
-              {/* @story-counter-example: 反例本身 —— 功能名當成頭像(avatar.spec.md:39「Avatar 代表實體身份，icon 代表動作 / 概念」) */}
+              {/* @story-counter-example: 反例本身 —— 功能名當成頭像(avatar.spec.md「何時不用」:「Avatar 代表實體身份，icon 代表動作 / 概念」) */}
               <MenuItem role="presentation" avatar={{ alt: '設定' }}>設定</MenuItem>
             </MenuGroup>
           </div>
@@ -73,7 +73,7 @@ export const UsageGuidance: Story = {
                 {/* 人員 → 真實人像;團隊 / 組織 → 方形 + 首字 + 色彩(非人臉;首字標記讓團隊 / 組織一眼可辨,又不會被誤認成某個人)。
                     `avatar` 參數只畫圓形(人員),方形用 `ItemAvatar` 放 `startContent`;尺寸跟著這一列(24),兩列文字對齊 */}
                 <MenuItem role="presentation" avatar={{ src: demoPersonPhoto('Ada Chen', 48), alt: ada.name, hoverCard: samplePersonCard(ada) }}>Ada Chen 的留言</MenuItem>
-                {/* @example-basis: 團隊是實體,不接人員名片(avatar.spec.md:79「不代表人員」) */}
+                {/* @example-basis: 團隊是實體,不接人員名片(avatar.spec.md「Avatar HoverCard 原則」的例外第一條:「不代表人員」) */}
                 <MenuItem role="presentation" startContent={<ItemAvatar alt="Engineering Team" shape="square" color="blue" />}>Engineering Team 專案</MenuItem>
               </MenuGroup>
             </div>

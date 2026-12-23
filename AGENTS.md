@@ -27,7 +27,7 @@
 | `packages/design-system/ds-canonical/rules/story-rules.md` | 編任何 `*.stories.tsx`(三層定位 / Title / 範例準則)|
 | `packages/design-system/ds-canonical/rules/self-verify.md` | 編任何檔案(Pre/Mid/Post/Pre-commit 4 階段自驗)|
 | `packages/design-system/ds-canonical/references/ssot-consultation.md` | 視覺 / 結構 propose 前、寫視覺 code 前(哪件事的正本在哪 + tsx 檔頭宣告)|
-| `packages/design-system/ds-canonical/references/naming-conventions.md` | 命名新檔/變數/prop |
+| `packages/design-system/ds-canonical/references/naming-conventions.md` | 命名新檔 / 變數;prop 的名字看同夾 `props-naming.md` |
 | `packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md` | 判斷類稽核項的判準(全部項目 → 同技能 `SKILL.md`)|
 
 (`.claude/rules/` 是 build graph 生成的 adapter view,Claude 依 paths 自動載入;其他 agent 依本表讀 canonical,不得把它當第二份 SSOT。)
@@ -101,7 +101,7 @@
 
 # 4-Family Layout Model
 
-**每元件 spec 第一段必聲明 Layout Family**(1/2/3/4 或「self-contained」):1 Menu item 與 2 List item(scanning / reading)→ `patterns/element-anatomy/item-anatomy.spec.md`;3 Pill(單行互動)→ `components/Button/button.spec.md`「Pill Layout」;4 Field control(可編輯資料輸入)→ `components/Field/field-controls.spec.md`。
+**每元件 spec 第一段必聲明 Layout Family**(1/2/3/4、`self-contained` 或 `composite`):1 Menu item 與 2 List item(scanning / reading)→ `patterns/element-anatomy/item-anatomy.spec.md`;3 Pill(單行互動)→ `components/Button/button.spec.md`「Pill Layout」;4 Field control(可編輯資料輸入)→ `components/Field/field-controls.spec.md`。
 
 # 自主執行 canonical(Autonomy Default)
 
@@ -122,7 +122,7 @@
 <!-- canonical-decision-authority:start -->
 **Decision／Engineering Authority**:user 只拍板產品／UI／UX SSOT 真取捨及可感知／產品語意變更(behavior/interaction/IA/visual/token/layout/content/a11y/canonical rules);核准 = user 在對話中對 **exact target + choice** 說可(**「我說可以就是可以,就是授權」— user 2026-08-04 verbatim**;最新一則 user 訊息的明確 blanket 授權即核准當下 pending 的 exact 提案)。引用/條件/舊 scope/跨 target 無效。其餘工程/external writes 皆 Standing Authorization AUTO,含已核准 UI／UX 實作/機械 generation/sync,與 DS repo `infra/governance/release-workflow.json` 的五步;依 frozen scope、SSOT、required checks、security、least privilege、rollback/readback 收斂,不逐 milestone 重問。**Deep Audit 必須在單一 branch／PR 完成 remediation 與 local/CI candidate validation**,禁把 immutable publish 當 iteration/test loop,**每次 audit 最多一次 final release**;額外 release 需 incident evidence ref。Certification/rollout/preview-canary/independent review 都是**明確要求時**的附加 assurance,不得進入標準五步的 blocking graph。
 
-**Visual baseline**:user 對 exact image set／UI／UX 語意說「可以改」即拍板;Agent 自動 apply/generate/test/commit/PR/CI/merge,禁再核准或簽章。只有 user 明確要求 independent cryptographic review 才啟用該 policy。
+**Visual baseline**:user 對 exact image set／UI／UX 語意說「可以改」即拍板;Agent 自動 apply/generate/test/commit/PR/CI/merge,禁再核准或簽章。DS repo 的 merge 仍等 user 說「發版」。只有 user 明確要求 independent cryptographic review 才啟用該 policy。
 
 **Human-only boundaries**:僅 login/MFA/OAuth/owner/billing、缺 credential reference(只問 vault/Secret Manager 的 reference,禁 secret)、plan 外付費、法律／帳號／組織權限／商業承諾,以及上述產品決策。Agent 先完成唯一方案與 preflight,只問**一個 exact action**,readback 後續跑;technical failure 一律 fail-closed,不是 human decision。
 <!-- canonical-decision-authority:end -->

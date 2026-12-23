@@ -11,11 +11,11 @@ originSessionId: a689a78e-f264-4c1f-b881-0859a7a12135
 
 ## How to apply(統一)
 
-派工單照 SKILL.md「NO-SAMPLE」那一節的範本整段貼,不可弱化;要做 Dim 40/41/42 的,另寫「先跑 `audit-content-quality.mjs --check`、完整輸出貼進 report」;每張都寫「Phase 0.5 的 preflight 紀錄必存在,否則 BLOCKER」(代理自己查,沒有就停下回報)。
+派工單照 SKILL.md「NO-SAMPLE」那一節的範本整段貼,不可弱化;要做 Dim 40/41/42 的,另寫「先讀同一個 commit 的 PR CI 裡 `audit-content-quality.mjs --check` 的結果(讀不到才本機跑)、完整輸出貼進 report」;每張都寫「Phase 0.5 的 preflight 紀錄必存在,否則 BLOCKER」(代理自己查,沒有就停下回報)。
 
 ## Sub-rule 1 — NO-SAMPLE 全盤掃(原 full_sweep_not_sample)
 
-`/design-system-audit --deep` 的子代理必掃全部元件(公開 + Internal)。派工單禁寫「sample top N」「subset」「pick top」「too many to scan all」;context 放不下就拆成幾段(每 10-15 元件),不抽樣。
+`/design-system-audit --deep` 的子代理必掃全部元件(公開 + Internal)。派工單禁寫的縮範圍字眼 → 同一份 SKILL.md「NO-SAMPLE」(「too many to scan all」同一類);context 放不下就拆成幾段(每 10-15 元件),不抽樣。
 
 **User 原話 SSOT 2026-05-15**:「稽核**並非既往不咎**,稽核要**全盤稽核,不能只抽樣,要全盤**」
 
@@ -23,7 +23,7 @@ originSessionId: a689a78e-f264-4c1f-b881-0859a7a12135
 
 ## Sub-rule 2 — Deterministic script not sub-agent judgment(原 deterministic_script)
 
-Dim 40/41/42(title canonical / name jargon / placeholder)**必跑** `node scripts/gates/static/audit-content-quality.mjs --check`,**禁**用子代理的判斷或自寫 grep 代替;報告貼完整輸出,0 violations 才算 CLEAN,總數以腳本當次數到的為準、不硬寫。
+Dim 40/41/42(title canonical / name jargon / placeholder)由 `node scripts/gates/static/audit-content-quality.mjs --check` 判(先讀同一個 commit 的 PR CI,讀不到才本機跑),**禁**用子代理的判斷或自寫 grep 代替;報告貼完整輸出,0 violations 才算 CLEAN,總數以腳本當次數到的為準、不硬寫。
 
 **User 原話 2026-05-23**:「我他媽你確定 deep audit cross codex 跑完了?我不信現在所有的範例都有講具體言簡意賅的中文 ... 如果又被發現你他媽又再偷懶又再抽樣他媽該怎麼幹死你避免你下次再犯?」
 

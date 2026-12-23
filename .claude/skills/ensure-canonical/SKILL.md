@@ -124,7 +124,7 @@ Substantive 動議: <工程 → evidence/review/rollback；產品 UI/UX 真取�
 ### Phase 7 — Verify
 
 - `npm run build:lib` → exit 0(型別證明;`tsc -b` 在設計系統本庫不檢查 DS 原始碼,不算)
-- `npm run build-storybook 2>&1 | tail -3` → ✓ built
+- 有檢查要讀 storybook 才建:`npm run build-storybook` → exit 0(不接 `| tail`,會蓋掉結束碼)
 - `npm run hooks:test -- <改到的 test_*.sh>` → 全過(全套由 CI 跑)
 - 動到 rules / spec 文字:`node scripts/gates/static/audit-content-quality.mjs --check` → exit 0
 - `git status --short` → clean

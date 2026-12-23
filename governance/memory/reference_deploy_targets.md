@@ -73,10 +73,10 @@ current runtime 是地端還是雲端,不得從 provider 專屬環境變數、�
 macOS 會刪掉 `/private/tmp` 底下約 4 天沒修改的檔(2026-12-13 實測;一直在讀的 `.git/HEAD` 也被刪,只讀不改救不了),目錄殼留著,所以 `ls` 看起來還在。只要東西放在那裡就會發生,不限停工:2026-10-01 → 10-06、10-07 → 10-13 兩次停擺各丟一批已驗證的工作(第二次丟的是已 commit、沒 push 的);2026-12-13 沒停工,工作簽出連 `.git/HEAD` 與 2103 個受版控檔都被刪。
 
 **規則**:
-1. 每段工作完成**當下**推上 PR 分支;驗證通過的批次**當天**整合進唯一工作分支。scratch clone 裡的 commit 不算保存。
+1. 每段工作完成**當下**推上 PR 分支;多包一起跑時照 `packages/design-system/ds-canonical/rules/work-process.md`「合回點」的時機推,等的時候先照第 2 點另存。驗證通過的批次**當天**整合進唯一工作分支。scratch clone 裡的 commit 不算保存。
 2. 還推不上去的,補丁另存 /tmp 以外的持久位置(repo 工作目錄下不進版控的 `tmp/work-*`);預期停工超過 1 天(額度、等 user)前,每份副本的 diff 都要這樣存好或推到分支。
 3. 研究結論落在 repo 的正本;/tmp 的來源快取與截圖視為可拋,交付用的對照圖立刻 SendUserFile 或放進 repo 可寫區。
-4. 平行工作線最多 2–3 條,不把額度燒到所有線同時停在 /tmp。
+4. 同時派幾條照 `feedback_orchestration_verify_before_scale.md` 的上限與負載門檻,不把額度燒到所有線同時停在 /tmp。
 
 **已經被清掉時的救法**:(a) `.git/HEAD` 不見就寫回一行 `ref: refs/heads/<分支>`;(b) `git ls-files -d -z | git checkout-index -z --stdin`(只補缺、不覆蓋);(c) `npm ci --cache "$TMPDIR/npm-cache"`;(d) 預防再被清 = 對修改時間超過 1 天的檔 `touch -c`。`.git/config` 被刪時推送改帶完整遠端網址;沙箱鎖住的 `.git/config`、`.git/worktrees/*` 與 generated adapter(`.claude/{skills,agents,settings.json}`)補不回,只影響之後直接在這個資料夾開的新 session。
 

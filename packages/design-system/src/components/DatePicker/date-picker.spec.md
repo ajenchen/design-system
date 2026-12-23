@@ -229,7 +229,7 @@ IME 組字中不誤觸發(鍵盤 `Enter` / `Esc` / `↓` 走全 DS 一支 `../..
   - 滑鼠離開**日期格區**時,框退回仍帶著鍵盤焦點的那一天;沒有鍵盤焦點就消失。
   - 格與格之間的縫、可點日子圓外的四個角不算離開(框不會先消失再出現);月份標題、星期列、footer、兩張月曆之間的空白算離開,移得多慢都算。機制 owner `../DateGrid/date-grid.spec.md`「現行機制」。
   - 清除只由同一種來源做:滑鼠離開只清滑鼠設的、失焦只清鍵盤設的,所以點日期時前一格的 blur 不會清掉滑鼠剛設的停留日。
-- **縫與角裡點下去 = 點停留日**:框亮著時在縫或角裡點,結果與點框停著的那一天相同,游標同為手形;沒有框、或鍵盤已把框移到別天時,點了沒反應。只算滑鼠,觸控與鍵盤不變。owner `../DateGrid/date-grid.spec.md`「縫與角裡的點擊」;閘 `scripts/gates/browser/datepicker-range-preview.mjs` `corner` / `gapclick` 兩家族。
+- **縫與角裡點下去 = 點停留日**:什麼時候有反應、游標、觸控與鍵盤怎麼算 → `../DateGrid/date-grid.spec.md`「縫與角裡的點擊」;閘 `scripts/gates/browser/datepicker-range-preview.mjs` `corner` / `gapclick` 兩家族。
 - **框不是游標,鍵盤焦點框留在原地**:預覽框只回答「現在點下去會變成什麼」,滑鼠滑過不搬、不抹鍵盤焦點。所以焦點在 5/5、滑鼠停在 5/20 時,5/5 的焦點框與 5/4→5/20 的預覽框同時存在 —— 這是預期,不是不一致。理由與各家出處見 `ds-canonical/references/focus-canonical.md`「兩類元件:會搶反白的浮層選單 vs 不搶的常駐清單」,user 的提問原文見同檔「來源總帳」;閘 `scripts/gates/browser/datepicker-range-preview.mjs` 互搶段。
 - **停留日的單格圈是靜態壓掉的**:對面那端已有值時,每一個停留會有框的格,在停留**之前**就不畫單格 hover 圈 —— 單格圈是 CSS 即時的、框慢一幀,壓制若掛在框上,每次停留都先閃一圈整圓再變成半圓。順序不合的日子與兩端都空時不壓,單格圈照畫。
 - **鍵盤焦點框往內畫**:格與格只隔 4px,灰底與預覽框就在縫裡。一般格往內 2px,藍底格 1px 白線退 3px;幾何 owner `ds-canonical/references/focus-canonical.md`「填色元素上的內描邊」。

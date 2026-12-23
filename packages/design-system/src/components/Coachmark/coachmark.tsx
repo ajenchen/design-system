@@ -56,7 +56,7 @@ import { formatCount } from '@/design-system/lib/format-count'
  * ── 高度隨內容,超過可用高度時內容區捲動(2026-11-22 user 拍板「丙」;spec「高度與捲動」)──
  *   外殼沿用 PopoverContent 的可用高度上限(popover.tsx#PopoverContent;公式住 tokens/elevation/overlay-geometry.ts capHeight);
  *   Header / Footer 不縮、永遠看得到,中間「內容區」= Media + Body 一起包 ScrollArea(overlay-surface.spec.md
- *   「Popover 例外」:長內容 Popover 走 ScrollArea)。放得下時內容區高度 = 內容,畫面跟以前一樣;
+ *   「Body overflow canonical」的 Coachmark 那一條:兩塊要一起捲,所以包 ScrollArea)。放得下時內容區高度 = 內容,畫面跟以前一樣;
  *   放不下才捲。內容區真的捲得動時才進 Tab 順序(tabIndex 0,ScrollArea 自帶 inset 焦點框,可用方向鍵 / PageDown 捲);
  *   放得下時不加這一站(overlay-surface.spec.md「Focus ownership」:短內容不是捲動區,不製造多餘 tab stop)——
  *   2026-12-01 起這是 ScrollArea 自己的預設(BL-042,判定住 scroll-area.tsx useViewportOverflows),這裡不另量。

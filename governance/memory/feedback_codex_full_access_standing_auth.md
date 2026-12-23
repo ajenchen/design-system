@@ -21,7 +21,7 @@ originSessionId: b1e3fe19-f71f-4828-b483-cf3fe2323f47
 2. **沙箱內 codex 跑得起來(provider 專屬 adapter,非 SSOT),入口 = `node scripts/tools/codex-exec.mjs --brief <path> --out <path>`**(2026-09-05 實測 `TRANSPORT_OK`)。它已處理兩道自家的鎖:MCP server 啟動被沙箱擋(`failed to initialize in-process app-server client` → 臨時 CODEX_HOME 只刪 `[mcp_servers.*]`)、代理的 CA 不被 rustls 認得(`invalid peer certificate: UnknownIssuer` → `SSL_CERT_FILE`)。**永遠不要再請 user 開終端機跑 worker**:codex-exec 跑不通就照第 4 點停;`scripts/tools/codex-worker.sh` 要 user 先在終端機開著才收得到,不是自己換過去的路。錨 2026-09-05 user:「到底為何沒次都要我開終端機?你他媽你明明就可以自動送自動收」。
 3. **最強模型與算力,禁降檔**(provider 專屬 adapter 設定,非 provider-neutral SSOT)(user 2026-07-10 verbatim「應強制使用 codex 最新最強的模型與算力」):**只適用 ad-hoc 研究/審查那條路**:`~/.codex/config.toml` 為 SSOT(無 model pin + probe 出的最高 effort;`scripts/tools/check-codex-freshness.mjs --probe` 機械維護),exec **不帶** `-m`/`-c model_reasoning_effort`。受治理的 review lane 不讀個人 config,一律照 `infra/governance/providers/model-invocation-profiles.json` 的 codex profile(`--ignore-user-config`、`--model {model}`、`--sandbox read-only`;bypass 旗標列在 `forbiddenArguments`)。
    **user 指定算力時照字面,優先於本條**(不自行升降檔;對照表與 2026-12-01 原話 → `feedback_orchestration_verify_before_scale.md`「品質是前提」第 2 條)。
-4. **沒成功就停**:codex 沒有正常回話(額度、認證、空輸出、錯誤、傳輸不通)→ STOP + PushNotification 通知 user,**禁把空輸出當 0-findings**。錨 2026-07-10 user:「codex 額度不足你會知道嗎?應通知你,你要通知我讓我處理」。
+4. **沒成功就停**:codex 沒有正常回話(額度、認證、空輸出、錯誤、傳輸不通)→ 停掉那一次諮詢 + PushNotification 通知 user,其他事照做;**禁把空輸出當 0-findings**。錨 2026-07-10 user:「codex 額度不足你會知道嗎?應通知你,你要通知我讓我處理」。
 5. **大 brief 死局**:6+ 軸 DISCUSS-ONLY 大 brief 會燒光 budget 零產出(2026-05-29 r1-r4 錨)→ 只允許「拆 N 個 single-axis focused brief 並行 + 禁寫 plan、直接輸出 verdict」,**不允許降 effort 省成本**。
 6. Visual audit MCP 需要 bypass 旗標,而它現在被擋(見 A)→ 這條路停用,要用先回報。
 

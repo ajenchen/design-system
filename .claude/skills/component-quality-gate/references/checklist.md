@@ -18,22 +18,21 @@
 - [ ] 邊界案例覆蓋(disabled / loading / empty / dark mode / density / icon-only 適用時)
 - [ ] 「相關」section 指向近親元件 + SSOT pointer(reciprocal 成立)
 - [ ] 對標世界級 DS 的維度(清單 SSOT = `packages/design-system/ds-canonical/rules/spec-rules.md`「編輯 spec 或建新元件時必對照」那一條,本檔不重列)
-- [ ] Layout Family 宣告(第一段必含——1/2/3/4 或「非 family,自己的結構」)
+- [ ] Layout Family 宣告(第一段必含——1/2/3/4、`self-contained` 或 `composite`)
 
 ---
 
 ## Phase 2 — Code(`{name}.tsx`)
 > 規則定義:`packages/design-system/ds-canonical/rules/ui-development.md`(含「shadcn 元件規範」/「Tailwind 5 條核心」/「Token 命名 4 條硬規則」/「元件 Props 命名」)
 
-- [ ] 以 shadcn 為基底,forwardRef / displayName / asChild / ...props spread 齊全
-- [ ] variants 用 cva(),不條件拼字串(或 documented 例外:style-prop variant → object map / 結構性 variant → if-branches)
-- [ ] 同時 export 元件本體 + cva(供外部組合)
+- [ ] 以 shadcn 為基底,forwardRef / displayName / asChild / ...props spread 齊全;檔案結構照 `ui-development.md`「shadcn 元件規範」
+- [ ] 變體寫法照 `packages/design-system/ds-canonical/references/cva-patterns.md`「變體 × 實作模式對照」,不條件拼字串
 - [ ] 保留 Radix `data-state` / `data-disabled` / `data-orientation` 等 attribute
 - [ ] 樣式優先用 `data-*` selector,而非自訂 class 模擬狀態
 - [ ] 無硬寫顏色 / 字體 / padding / radius / 高度——全用 design token
 - [ ] `cn()` 合併 class;Tailwind v4 CSS var 必用 `var(...)` 包覆
 - [ ] 未包 Provider(Tooltip / Theme / Toast 等由應用層設定)
-- [ ] Props 命名按「是什麼」而非「在哪裡」(icon / avatar / onDismiss,不 prefix / suffix)
+- [ ] Props 命名按「是什麼」而非「在哪裡」(照 `packages/design-system/ds-canonical/references/props-naming.md`「怎麼替一個 prop 取名」)
 - [ ] 互動元素有 ARIA 屬性;icon-only 有 `aria-label`
 - [ ] 若屬 field-height family,`defaultVariants.size = 'md'`
 - [ ] `cva` 的 `defaultVariants` 與主規格、元件註解、設計規格頁一致。

@@ -245,7 +245,7 @@ r1_chrome_header_avatar() {
 Canonical citation:
   - header-canonical.spec.md「4.5 Chrome header avatar SSOT」:Chrome header 不是 row context → 必用 raw <Avatar size={24}>,禁用 <ItemAvatar>(會誤啟動 row anatomy lookup)
   - sidebar.spec.md「不隨 item size variant 變」「Chrome 內容的約束」:consumer 用 raw <Avatar size={24}>(chrome header 不是 row context → 不該用 <ItemAvatar>)
-  - item-anatomy.spec.md「Avatar 尺寸選擇」的「標頭列(chrome header)不是清單的列」那一句:ItemAvatar scope = row context only;Chrome header 有自己的 canonical = raw <Avatar size={24}>
+  - item-anatomy.spec.md「Avatar 尺寸選擇」的「標頭列不是清單的列」那一句:頭像固定 24,規則住 header-canonical.spec.md 4.5「Chrome header avatar SSOT」
 
 修法(per DS canonical):
   ❌ <SidebarHeader>

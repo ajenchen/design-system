@@ -25,7 +25,7 @@
 - `font-size` → `typography.css` + item-anatomy reading/scanning 規則
 - `line-height` → scanning = leading-compact 1.3,reading = default 1.5
 - `icon size` → `ICON_SIZE` 常數(sm/md=16, lg=20)
-- `inline action` → `packages/design-system/src/patterns/element-anatomy/inline-action.spec.md`(icon 16 / hover-bg=icon+2 / gap-2 / `fg-muted` → hover / active `fg-secondary`,往前一階不跳階)
+- `inline action` → `packages/design-system/src/patterns/element-anatomy/inline-action.spec.md`(icon 16、大尺寸的列 20 / hover-bg=icon+2 / gap-2 / `fg-muted` → hover / active `fg-secondary`,往前一階不跳階)
 
 **舉一反三**:Select inline action gap-2 → 所有元件 inline action gap-2。MenuItem description reading 14px → 所有 reading mode desc 14px。
 

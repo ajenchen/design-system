@@ -15,18 +15,18 @@
 | Pattern 資料夾 | kebab-case | `element-anatomy/`、`action-bar/`、`horizontal-overflow/` |
 | Pattern spec 檔 | kebab-case(與資料夾同名) | `element-anatomy.spec.md`、`action-bar.spec.md` |
 | Pattern 內多檔 flat 並列 | folder 為 topic 領域,含 overview + 具體 topic 各自檔案 | `element-anatomy/` folder 內 flat 放 `element-anatomy.spec.md`(taxonomy overview)+ `item-anatomy.spec.md / .tsx / .stories.tsx`(F1/F2 具體) |
-| Demo / non-export helper 檔 | `_` prefix + kebab-case;不進 index.ts barrel / 不 export 給 consumer,只供同資料夾 stories / anatomy 消費(2026-06-12 codify)| `AppShell/_demo-helpers.tsx` |
+| Demo / non-export helper 檔 | `_` prefix + kebab-case;不進 index.ts barrel / 不 export 給 consumer,只供同資料夾的範例頁共用(2026-06-12 codify);別的元件資料夾也要用 → 放 `src/stories-helpers/` | `FileItem/_demo-files.tsx` |
 | Hooks 資料夾 | lowercase | `hooks/` |
 | Hooks 檔案 | kebab-case(對齊 shadcn) | `use-is-touch-device.ts`、`use-overflow-items.ts` |
 | Token 資料夾 | 單字 lowercase / 多字 camelCase | `color/`、`radius/`;`uiSize/`、`layoutSpace/` |
-| Token 檔案 | 與資料夾同名(顏色的 CSS 例外,依層拆成 `primitives.css` 與 `semantic.css`) | `uiSize.css`、`layoutSpace.spec.md`、`color.spec.md` |
+| Token 檔案 | 與資料夾同名。兩個例外:顏色的 CSS 依層拆成 `primitives.css` 與 `semantic.css`;`.ts` 依內容命名、kebab-case | `uiSize.css`、`layoutSpace.spec.md`、`color.spec.md`、`icon-size.ts` |
 
 ## 程式 identifier
 
 | 類別 | 慣例 | 範例 |
 |------|------|------|
 | React 元件 / TypeScript type | PascalCase | `MenuItem`、`ItemIcon`、`ItemIconProps` |
-| 函式 / hook / 本地變數 | camelCase | `useOverflow`、`itemCount` |
+| 函式 / hook / 本地變數 | camelCase | `useOverflowIndices`、`itemCount` |
 | CSS custom property | kebab-case | `--field-height-md`、`--layout-space-tight` |
 | Tailwind class | 既有 utility 優先;自訂 kebab-case | `text-body-lg` |
 
@@ -34,10 +34,10 @@
 
 | 類別 | 慣例 | 範例 |
 |------|------|------|
-| Spec 章節標題 | 繁體中文(約定俗成英文術語例外) | 「何時用」、「禁止事項」;例外:Props / API / Token / CSS |
+| Spec 章節標題 | 繁體中文(約定俗成英文術語例外) | 「何時用」、「禁止事項」;例外:Props / API / Token / CSS、`Controlled-only rationale`(稽核第 26 維照這個標題找) |
 | Spec H1 標題 | `# {元件名} 設計原則` | `# Button 設計原則` |
 | Story 標題 path | 每一種來源怎麼寫 → `packages/design-system/ds-canonical/rules/story-rules.md`「Title 命名與顯示」 | `Design System/Components/Button/設計原則` |
-| Story 變數名 | principles 預設一份完整 `UsageGuidance`(`rules/story-rules.md`「三層定位」),拆分式才用 `{Concept}Rule` / 簡短名詞(showcase) | `UsageGuidance`、`VariantRule`、`Modes` |
+| Story 變數名 | principles 預設一份完整 `UsageGuidance`(`rules/story-rules.md`「三層定位」),保留既有分篇時的名字照 `packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md`「Canonical naming(既有分篇的命名)」;展示頁用簡短名詞 | `UsageGuidance`、`Modes` |
 
 ## 語言一致性
 

@@ -46,7 +46,7 @@ benchmark:
 
 | Family | 實作 | Consumer | Spec home |
 |---|---|---|---|
-| **A. Padding-based**(overlay)| `py-[var(--layout-space-tight)]` + `data-unbounded` slot trick;高度由內容決定但對齊 `--chrome-header-height` | DialogHeader / SheetHeader / PopoverHeader / DialogPaneHeader / Coachmark 標題列 | `patterns/overlay-surface/overlay-surface.spec.md`(L1 SSOT)+ 本 spec(cross-family canonical) |
+| **A. Padding-based**(overlay)| `py-[var(--layout-space-tight)]` + `data-unbounded` slot trick;高度由內容決定,單行時 Dialog / Sheet = `--chrome-header-height`、Popover / Coachmark = 45 | DialogHeader / SheetHeader / PopoverHeader / DialogPaneHeader / Coachmark 標題列 | `patterns/overlay-surface/overlay-surface.spec.md`(L1 SSOT)+ 本 spec(cross-family canonical) |
 | **B. Fixed-height**(chrome)| `h-[var(--chrome-header-height)]` + `items-center`,剛性高度 | SidebarHeader / AgentPanel 標頭 / FileViewer Toolbar / FileViewer InfoPanel / AppShell 右側面板標頭 / 頁首與全域頁首(Calendar 工具列在格子區的框外、同表格上方的工具列,不屬這一家;`../../components/Calendar/calendar.spec.md`「外殼」「工具列」) | 本檔「Chrome header 選型 canonical」的「2 種 pattern 對照」Fixed-height 列(cross-family canonical) |
 
 **為什麼兩家族?** 因 overlay 標題區可能附小標 / 說明(Dialog / Sheet 標題 + 說明、決策卡小標 + 題目)— 剛性高度會切掉。Chrome 家族 永遠 single-row(toolbar / nav),高度要跟側欄、工具列對齊 — 剛性高度給 layout 預測性。
@@ -71,7 +71,7 @@ benchmark:
 
 - **兩個 pattern 在單行 content 下視覺等效(Dialog / Sheet 是 48/56;Popover / Coachmark 版面間距鎖 md,是 45,`../../tokens/density/density.spec.md`「Tier alignment」),但語義不同 — 選錯違反元件設計意圖**。單行時高度對得上,靠的是 `data-unbounded` slot trick(沒有框的按鈕上下往外溢出,不撐高標題列),細節住 `../overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」。
 - **一致性原則**:同元件不切換 pattern(FileViewer toolbar 永遠 fixed / Dialog 永遠 padding-based)。
-- **不屬這兩種**:Notice / Alert / Toast 是獨立的 banner family(`px-4 py-3` fixed);Sidebar footer 隨內容。
+- **不屬這兩種**:Notice / Alert / Toast 是獨立的 banner family(內距固定 `px-4 py-3`;只有 Alert `placement="fixed"` 的左右跟密度變,`../../components/Notice/notice.spec.md`「Padding」);Sidebar footer 隨內容。
 
 ### 選錯的後果(驗證 decision tree 的重要性)
 
@@ -128,7 +128,7 @@ benchmark:
 
 ### 3. Vertical rhythm
 
-- **A 家族**:`py-[var(--layout-space-tight)]`(md=12px / lg=16px)+ `data-unbounded` slot trick → 實際高度對齊 `--chrome-header-height`
+- **A 家族**:`py-[var(--layout-space-tight)]`(md=12px / lg=16px)+ `data-unbounded` slot trick → 單行時 Dialog / Sheet = `--chrome-header-height`;Popover / Coachmark 版面間距鎖 md,是 45
 - **B 家族**:`h-[var(--chrome-header-height)]`(md=48px / lg=56px)+ `items-center`;**總高含 1px 底線**(相鄰頁首 / Sidebar 頂列的底線因此在同一條線上),底線佔掉的 1px 由上方 `pt-px` 抵回 —— 置中的那一格 = 總高 − 2(md 46 / lg 54,偶數),控制項中線離頁首頂 = 總高 ÷ 2,跟 `tabsSlot` 模式第一列同一條線,偶數高的控制項落在整數像素(md 28px 的鈕上緣 = 10;BL-634)。不抵回時置中格是奇數(47 / 55),28px 的鈕落在 9.5,瀏覽器把字與圖示往不同方向吸附,帶字的鈕跟圖示鈕差約 1px。
 - **固定高、底線含在高度裡的容器有兩種置中基準,看裡面裝什麼**(0.1.0-beta.168 BL-657):頁首裝控制項、帶字的鈕跟圖示鈕並排 → 含線的整框置中(上一條);表格的列裝一行字加純圖示鈕 → 看得到的區域置中(`../../components/DataTable/data-table.spec.md`「四、行高模式」,實量數字也在那裡)。
 

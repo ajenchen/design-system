@@ -194,7 +194,7 @@ End: `N specs checked, V violations, top offenders: [list]` Under 500 words. Don
 **Rationale home**: element .spec.md —「本元件無 X 狀態」/「由 {family} spec 繼承」 one-liner acceptable
 
 ```
-Your job: audit all .spec.md against Rule B in `packages/design-system/ds-canonical/rules/spec-rules.md` → 邊界案例覆蓋 (apply Scope 預設).
+Your job: audit all .spec.md against `packages/design-system/ds-canonical/references/spec-rules.md` → 邊界案例覆蓋 (apply Scope 預設).
 
 For each spec check:
 - disabled / loading / empty
@@ -329,8 +329,8 @@ Checks:
 2. Hook file = kebab-case (e.g., `use-is-touch-device.ts`)
 3. Token folder: single word lowercase / multi camelCase (`color/` / `uiSize/`)
 4. Spec H1 = `# {元件名} 設計原則` pattern
-5. Storybook title = `Design System/{Components|Internal|Patterns|Tokens}/{Name}/{子頁中文}`
-6. Suffix 統一: `.spec.md` / `.stories.tsx` / `.anatomy.stories.tsx` / `.principles.stories.tsx` — no custom suffixes
+5. Storybook title 照 `packages/design-system/ds-canonical/rules/story-rules.md`「Title 命名與顯示」
+6. 檔尾照 `packages/design-system/ds-canonical/references/naming-conventions.md`「禁止事項」最後一條(含例外)
 7. Single-file comment language consistency (中 file → 中 comments, 英 file → 英 comments)
 
 Repository hygiene(程式判完後的人工層):
@@ -615,8 +615,8 @@ End: `N containers scanned, M violations, top 3: [list]`. Under 300 words. Don't
 
 | 元件類 | controlled prop | uncontrolled prop | onChange prop |
 |---|---|---|---|
-| text input | `value` | `defaultValue` | `onChange` / `onValueChange` |
-| select / combobox | `value` | `defaultValue` | `onValueChange` |
+| text input | `value` | `defaultValue` | `onChange` |
+| select / combobox | `value` | `defaultValue` | `onChange` |
 | checkbox / switch | `checked` | `defaultChecked` | `onCheckedChange` |
 | radio group | `value` | `defaultValue` | `onValueChange` |
 | overlay open | `open` | `defaultOpen` | `onOpenChange` |
@@ -852,9 +852,8 @@ Your job(NO-SAMPLE 全 component):per-component review 公開 API surface 是否
 export interface。Report over-broad / mis-named API with file:line + 建議 tighten 方向(propose only,不自動改 = SSOT-UI/UX)。
 End:`N components, M API-surface concerns`。Don't fix。
 
-【internal-vs-public(2026-06-05 dim-72 SSOT,已落地,勿再 flag 為 over-broad）】internal 元件/pattern
-(frontmatter `- isInternal` / `internal: true`,storybook `Design System/Internal[/| ]`)**刻意排除 root barrel
-front-door**,僅留 subpath(per ui-development.md「Root barrel front-door 排除」+ user Q2 原則「internal 包裝後才可用」)。
+【internal-vs-public(2026-06-05 dim-72 SSOT,已落地,勿再 flag 為 over-broad）】internal 怎麼標、為什麼不進根入口
+→ `packages/design-system/ds-canonical/rules/ui-development.md`「Root barrel front-door 排除」。
 判定 PASS 條件:該 internal 不在 `packages/design-system/src/index.ts`(機械 `gen-design-system-barrel.mjs --check`
 由 current deterministic audit / required CI chain 消費)。**只在**「internal 卻仍出現在 root barrel」或「marking 不一致(frontmatter internal 但
 storybook 非 Internal,反之亦然)」時才 flag。已 subpath-only = 合規,non-finding。

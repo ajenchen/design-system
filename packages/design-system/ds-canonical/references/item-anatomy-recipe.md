@@ -1,6 +1,6 @@
 # Item Anatomy Recipe — 建立新 row primitive 的完整 workflow
 
-兩種時候才讀:建立新的列元件(照下面 7 步);改 SidebarMenuButton / MenuItem / TreeView 這幾個既有列的內距或滑過樣式(看 Step 2 與檔尾最後一段)。結構、內距、24px 門檻等規則住 `packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md`,本檔只給步驟。
+兩種時候才讀:建立新的列元件(照下面 7 步);改 SidebarMenuButton / MenuItem / TreeView 這幾個既有列的內距或滑過樣式(看 Step 2 與檔尾最後一段)。結構、內距、24px 門檻等規則住 `packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md`:先照它的「列怎麼組、怎麼算(先看這兩張表)」由上往下答一遍,再照本檔的步驟寫程式。
 
 ---
 
@@ -57,7 +57,7 @@ const myItemVariants = cva(
 )
 ```
 
-**公式**:`py = (field-height - 1lh) / 2`,行高與 field-height 自動同步,density 切換無需手動調。式子只住 `components/Field/field-wrapper.tsx` 的 `fieldRowPaddingY`,`ROW_PADDING_BY_SIZE` 由它組成 —— 消費它,不要再寫一份。
+字級與上下留白由 `ROW_PADDING_BY_SIZE` 一起給,不要再寫一份公式;公式與三種情況(沒有分隔線、有分隔線、當標頭)住 item-anatomy.spec.md「列的上下留白」。
 
 不是 row primitive、以 slot 零件自組的列(成員名單、對話列表、設定列)用同一條公式:`ROW_TEXT_PADDING[scanning | reading][sm | md | lg]`(字級 + 上下留白一起給;有分隔線、當標頭的例外見 item-anatomy.spec.md「列的上下留白」)。
 

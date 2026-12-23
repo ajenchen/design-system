@@ -712,7 +712,7 @@ export function calendarEventOpensDetail<E>(event: E, hasDetail: boolean, should
   return shouldOpenDetail ? shouldOpenDetail(event) : true
 }
 
-// ── 事件的來源(2026-12-01,BL-112 / BL-127;calendar.spec.md「來源」)──────────────────────────────────
+// ── 事件的來源(2026-12-01,BL-112 / BL-127;calendar-parts.spec.md「來源」)──────────────────────────────────
 // 來源 = 事件從哪裡來(某本行事曆、任務、公司活動);事件以 `eventSourceId` 指向 `eventSources` 裡的一筆。DS 只管機制(這三支),
 // 有哪些來源、資料從哪來、誰能動由產品定。三支都是純函式,calendar.tsx 只經它們判斷(判定表 scripts/tests/test-calendar-layout.mjs S1–S4)。
 

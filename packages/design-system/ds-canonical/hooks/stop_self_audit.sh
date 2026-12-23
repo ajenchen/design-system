@@ -279,7 +279,7 @@ done <<< "$SPEC_OVERRUNS"
 # 同族還在擋的:Mechanism 8b(拿 user 舊話當不動 / 撤回的理由卻沒寫原題,stopChecks M8b);寫進規格與變更帳本的那一句由
 # check_benchmark_citation.sh 的 provenance 判式擋(交付物)。
 
-# ── Mechanism 8b: 引原話當限制理由卻沒寫原題(M36(a) + feedback_propose_discipline.md Sub-rule 8,2026-11-15)──
+# ── Mechanism 8b: 引原話當限制理由卻沒寫原題(M36(a) + propose-options 技能「引原話或規格行當依據前,先比原題與所在段落」,2026-11-15)──
 # 錨例:「我查到你 10-21 的原話：「…不要給我改壞喔」…這次對那頁的改動要撤回」—— 那句原話回答的是 B1 留言框
 # 送出鈕那題,BulkActionBar 只是對照圖;拿摘要當範圍、沒核原題就撤回。判式刻意窄,三條件全中才擋:
 #   (1) 引了 user 的**舊**原話:「 前 30 bytes 內同時有日期(MM-DD)與 原話 / 你 / user —— 規則只管「把舊話拿來當這次依據」,
@@ -326,7 +326,7 @@ if [ -n "$LAST_ASSISTANT" ] \
       exit 1
     }'; then
   CRITICAL_QUOTE_SCOPE=1
-  WARNINGS="${WARNINGS}\n  • 引原話當限制理由(M36a / Sub-rule 8):你拿 user 原話去擋 / 撤回 / 擱置,卻沒寫它回答的那一題。"
+  WARNINGS="${WARNINGS}\n  • 引原話當限制理由(M36a):你拿 user 原話去擋 / 撤回 / 擱置,卻沒寫它回答的那一題。"
 fi
 
 # ── Mechanism 11b:額度當砍範圍的理由(2026-12-20,BL-664;擴 Mechanism 11 那一族,不另寫閘)──
@@ -917,7 +917,7 @@ fi
 # ── Mechanism 12: 發版前機器可讀項目自我稽核(2026-11-21,工作包 E7;M20 的機械化)────────────────
 # user 2026-11-17 20:01(台灣時間)原話:「你他媽確定沒有遺漏或亂做其他東西了齁？不要每次我還要再三詢問你你他媽才會知道自己錯在哪」
 # 起因:同日 AI 回報只剩 A101、A41 兩件就請 user 說「發版」,user 追問後自查才查出 24 項。發版同意綁產品指紋,
-# 但「開口要同意之前先把機器看得到的那一半查乾淨」沒有機械面。SSOT = governance/memory/feedback_solo_dev_workflow.md 發版同意段。
+# 但「開口要同意之前先把機器看得到的那一半查乾淨」沒有機械面。SSOT = skills/standard-release/SKILL.md 1.5。
 # 名稱照實:紀錄只涵蓋機器讀得到的項目(工作樹、預覽綁定、PR 必過檢查),零未解 ≠ 沒有遺漏(交接 process-audit 根因 9)。
 # 判定全部在 scripts/tools/release-self-audit.mjs(這裡只搬資料):
 #   ① 回覆 / 推播 / AskUserQuestion 題目裡,有沒有「請 user 現在說一句會被判成同意的話」—— 什麼字算同意只用
@@ -1730,7 +1730,7 @@ fi
 # ── BLOCKER for Mechanism 8b 引原話當限制理由卻沒寫原題(2026-11-15)── 升級邏輯同 M10。
 if [ "${CRITICAL_QUOTE_SCOPE:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
   if stop_block_allowed M8b "$LAST_ASSISTANT" 1; then
-    governance_stop_block M8b "🚨 QUOTE-SCOPE BLOCKER(M36a / feedback_propose_discipline.md Sub-rule 8):你拿 user 原話當不動 / 撤回 / 擱置的理由,補一行「原題:<那句原話回答的是哪一題>」,範圍只取字面最窄讀法(「不要改壞 X」≠「不要改 X」),原題撐不住這個限制就照規格做。"
+    governance_stop_block M8b "🚨 QUOTE-SCOPE BLOCKER(M36a / propose-options 技能「引原話或規格行當依據前」):你拿 user 原話當不動 / 撤回 / 擱置的理由,補一行「原題:<那句原話回答的是哪一題>」,範圍只取字面最窄讀法(「不要改壞 X」≠「不要改 X」),原題撐不住這個限制就照規格做。"
   fi
 fi
 

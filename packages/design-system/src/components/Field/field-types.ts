@@ -6,7 +6,7 @@
 //              view = edit 幾何減 chrome 與左內距(透明 bg/border,保留高度、上下內距與右側,**左側歸 0 → 值齊標籤**,
 //              C1 甲 2026-10-21);InlineEdit read↔edit 零跳由 fieldViewGeometry 外包補位。對齊 Bootstrap
 //              `.form-control-plaintext`(上下保留、左右 0)。詳 field-controls.spec.md「軸一 view mode」。
-//   readonly — input chrome + non-editable(bg-readonly + a11y ring「這是 input 但鎖了」);表單語境、值仍算數可選取
+//   readonly — input chrome + non-editable(bg-readonly,鍵盤聚焦時邊框轉主色 1px;「這是 input 但鎖了」);表單語境、值仍算數可選取
 //   disabled — input chrome + disabled state(灰底,不可互動,不送出,語意「目前不適用」);表單專屬
 //
 // `view` vs `readonly` 判別:

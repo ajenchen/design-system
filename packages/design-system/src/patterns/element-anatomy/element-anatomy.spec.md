@@ -182,7 +182,7 @@ CheckboxGroup / RadioGroup / FieldGroup(若建)
 1. **垂直列表裡的一列?** → 選單容器裡是 Family 1、頁面與對話框裡是 Family 2(分界看容器;字是快速找還是閱讀另看說明那一行,`item-anatomy.spec.md`「兩種閱讀模式」)
 2. **單行、可以按或拿來讀的 pill?** → Family 3(action trigger 或 data indicator)
 3. **單行、可以編輯的資料?** → Family 4(必須視覺對齊 Family 1)
-4. **都不是?** → 不進 family:照上方「判斷新 composite 時的流程」歸類;三題全否又裝不進 Family 1–4,才停下來討論要不要新 family
+4. **都不是?** → 不進 family:照上方「判斷新 composite 時的流程」歸類;三題全否又裝不進 Family 1–4 → Self-contained primitive,在「定位」段寫為什麼不是前四種;要新增一種 family 才停下來討論
 
 ---
 
@@ -200,7 +200,7 @@ CheckboxGroup / RadioGroup / FieldGroup(若建)
 |------------|------------------|
 | Dialog / Sheet / Popover / 卡片的內文 | `--layout-space-loose`(16/24)、`--layout-space-tight`(12/16);`SurfaceBody` 已經給好 |
 | 側邊(Sidebar / Drawer 的區塊) | `--layout-space-tight` 到 `--layout-space-loose`,看深度 |
-| Pill(Badge / Chip / Tag) | `px-1` / `px-2`,跟著元件尺寸 |
+| Pill | Badge / Tag `px-1`;Chip 照上方「Family 3 兩個 sub-profile」的 Action trigger(`px-3`) |
 | 欄位外框 | `--field-px`(12)|
 
 自己做有邊界的 div → 照上表,或就近取 `--layout-space-*`。

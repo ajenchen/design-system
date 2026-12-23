@@ -42,17 +42,17 @@
 適用狀態必須有明確說明 — disabled / loading / empty、dark mode / density、icon-only。不適用則明文「本元件無 X 狀態」,不沉默省略。
 
 **Scope 預設**:
-- **Field 家族**(完整名單 SSOT = `field-controls.spec.md`「哪些元件吃 `<Field disabled>` cascade（一致判斷標準）」的「承載欄位值的互動控件」列)→ 直接寫「Mode / disabled / readonly 詳 `field-controls.spec.md`」
-- **Dark mode**:元件靠 semantic token 切換(無自訂 palette)→ 「Dark mode 由 semantic token 自動處理(見 `color.spec.md`)」
+- **Field 家族**(完整名單 SSOT = `field-controls.spec.md`「哪些元件吃 `<Field disabled>` cascade（一致判斷標準）」的「承載欄位值的互動控件」列)→ 直接寫「Mode / disabled / readonly 詳 `field-controls.spec.md`「Mode — 表單三態」」
+- **Dark mode**:元件靠 semantic token 切換(無自訂 palette)→ 「Dark mode 由 semantic token 自動處理(見 `color.spec.md`「主題」)」
 - **Density**:元件用 `--field-height-*` / `--layout-space-*` → 「Density 由 token 自動切換」
-- **純 wrapper**(無互動狀態,如 Separator / Skeleton / CircularProgress / ProgressBar)→ 「本元件無互動」一行帶過
+- **沒有互動狀態的元件**(如 Separator / Skeleton / CircularProgress / ProgressBar)→ 「本元件無互動」一行帶過
 
 元件特有(non-inherit)狀態必展開寫;繼承自 family / token 的行為 pointer 即可。
 
 ## spec.md 與 .tsx 職責分離
 
 - spec 只記錄設計原則(「為什麼」「何時用」)— 讓 AI 能舉一反三推導邊緣情況
-- 可程式化規則(具體 token class / pixel 值 / 條件邏輯)寫進 `.tsx`
+- 可程式化規則(具體 token class / pixel 值 / 條件邏輯)寫進 `.tsx`;例外:token 規格、pattern 的理由段、歷史 bug 的紀錄可以留數字,要有一行說明為何在此
 - 判斷標準:「這條規則能直接變成 code 嗎?」能 → .tsx;不能、需要人類判斷 → spec
 - 可推導的值用 `calc()` / 公式表達,不硬寫結果(例:divider 內縮 = `(行高 - 文字行高) / 2`)
 

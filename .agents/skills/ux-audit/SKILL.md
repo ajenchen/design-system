@@ -37,12 +37,12 @@ description: Behavior audit by operating the screen — keyboard, focus, ARIA st
 ### Phase 1 — Keyboard navigation
 
 1. **Tab order**:順序跟畫面閱讀順序一樣,沒有大於 0 的 `tabIndex`。
-2. **Focus visible ring**:每個停得到的地方都看得到焦點框,沒有被裁掉或蓋住。用滑鼠點時不出現。
+2. **Focus visible ring**:每個停得到的地方都看得到焦點在哪,沒有被裁掉或蓋住。按鈕、選項畫的是框,用滑鼠點時不出現;打字的欄位與下拉欄位不畫框,看欄位邊框變色,用滑鼠點也會亮。逐類照 `packages/design-system/ds-canonical/references/focus-canonical.md`「規則二」的表。
 3. **啟動鍵**:按鈕按 Enter 與空白鍵都有反應;連結只要 Enter([W3C APG 連結](https://www.w3.org/WAI/ARIA/apg/patterns/link/))。選單項目、勾選框、單選照元件規格。
-4. **方向鍵**:清單、選單、分頁、分段按鈕是一組,Tab 只停一次,裡面用方向鍵走。
-5. **Esc**:對話框、浮層、側邊面板、下拉選單都關得掉,一次只關最上面那一層。
+4. **方向鍵**:選單、選項清單、分頁籤(`Tabs`)、分段按鈕、單選組、工具列、側欄選單、樹各是一組,Tab 只停一次,裡面用方向鍵走;頁碼列(`Pagination`)、導覽連結、對話框底部的按鈕、一般清單是每個各停一次。逐個元件照 `packages/design-system/ds-canonical/references/keyboard-model-canonical.md`「套到本 DS」。
+5. **Esc**:對話框、浮層、側滑面板、下拉選單都關得掉,一次只收一層;焦點所在的欄位改過、就地編輯中、拖曳中,第一下先還原那一個,第二下才關。並排的 AI agent 面板不會被 `Esc` 關。照同一份「`Esc` 一次只關最內層(全 DS 規則)」。
 6. **焦點不跑出去**:對話框開著時,Tab 走不到底下的頁面。
-7. **焦點回來**:浮層關閉後,焦點回到打開它的那顆按鈕。
+7. **焦點去對地方**:用 `Esc` 關掉、或選了一項,焦點回到打開它的那顆按鈕;按 `Tab`、點外面關掉的去處不同,照同一份「關了之後焦點去哪」。
 
 ### Phase 2 — Focus management
 

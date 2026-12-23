@@ -14,14 +14,14 @@ description: Prune governance sprawl across provider-neutral instructions / spec
 
 **對齊 `AGENTS.md` `# 治理 canonical`**:本 skill 是 L3(Periodic deep);L1 是寫入前 hook,L2 是觸發紀錄(預設關,見 D2「遙測前提」)。
 
-**分權(本檔只寫這一次,以下各 Phase / Gate 都照這句)**:照 `AGENTS.md`「# 自主執行 canonical」—— canonical substantive 本身不是 human gate;只有 resolution 會改變產品／UI／UX SSOT、且 evidence 收斂後仍有真實取捨才 **STOP**(= P2H),其餘(L3 的 retire／consolidate、治理 ownership、hook/skill lifecycle、架構與表達／duplicate／pointer)依 evidence 與最高可用工程能力 **AUTO**、不得用 user sign-off 代替工程判斷;independent review 只在 task／deliverable 明確要求時才加,明確 waiver 必記錄且不得冒充已做。
+**分權(本檔只寫這一次,以下各 Phase / Gate 都照這句)**:照 `AGENTS.md`「# 自主執行 canonical」—— canonical substantive 本身不是 human gate;只有 resolution 會改變產品／UI／UX SSOT、且 evidence 收斂後仍有真實取捨才 **STOP**(= P2H),其餘(L3 的 retire／consolidate、治理 ownership、hook/skill lifecycle、架構與表達／duplicate／pointer)依 evidence 與最高可用工程能力 **AUTO**、不得用 user sign-off 代替工程判斷(源自 user 原話的規則要退場除外:先問 user);independent review 只在 task／deliverable 明確要求時才加,明確 waiver 必記錄且不得冒充已做。
 
 ## When to run
 
 範圍照觸發的原因決定,不是每次十維全跑。局部輪怎麼收尾、沒有原生 hook 或讀不到 GitHub 時怎麼做:references/scope-and-proof.md。
 
 - **全盤(D1–D10,寫 Phase 5 報告)**:使用者要求全盤、`/design-system-audit --deep` Phase 4.5 收尾、上次 prune 超過 180 天(`session_start_governance_check.sh` Check 2 出 BLOCKER)。
-- **超標的那一類檔(D1–D4;memory 再加 D8)**:Bootstrap instructions(`AGENTS.md` + provider import shell)超過 800 行、hook 數或 memory 條數比上次多(`session_start_governance_check.sh` Check 1 / 7 / 8)、memory 索引條數超過 `governance/memory/contract.json` 的 `maxIndexEntries`(`scripts/tools/validate-memory-contract.mjs`,CI 會紅)、單檔超過 `check_file_size_budget.sh` 的上限表(寫入當下判:超過預算只警告;寫完超過過渡上限而且這次變長才擋)。
+- **超標的那一類檔(D1–D4;memory 再加 D8)**:Bootstrap instructions(`AGENTS.md` + provider import shell)超過 `session_start_governance_check.sh` Check 1 的上限、hook 數比上次多(Check 7)、memory 條數到上限減 2 而且比上次多(Check 8)、memory 索引條數超過 `governance/memory/contract.json` 的 `maxIndexEntries`(`scripts/tools/validate-memory-contract.mjs`,CI 會紅)、單檔超過 `check_file_size_budget.sh` 的上限表(寫入當下判:超過預算只警告;寫完超過過渡上限而且這次變長才擋)。
 - **只判列出來的那幾支(D1「檢查版」與 D6)**:`npm run release:status`「防線健康」(DS repo 專用,使用端不裝這支技能)有下面任一種時:
   - 列出零捕獲退場候選時:CI 步驟在最近 3 個 PR 的 CI 裡一次都沒擋過、而且在失敗或被取代的 run 裡至少跑完 3 次。跑完不到 3 次的是「量不到」、不列候選(沒觀察到 ≠ 沒擋過)。3 個 PR 與 3 次是 AI 推導的初值(BL-482);`scripts/lib/defense-health.mjs` 這兩個常數的 `@value-source` 是本句,數字只住這裡。
   - 列出檢查重疊候選時(鍵 `defense-health/overlap/<步驟>`):兩道檢查在驗同一件事。
@@ -137,7 +137,7 @@ Priority:
 - 保留:有獨有風險,含很少發生但損害大的;沒有數據 ≠ 沒有價值
 - 合併:兩處在守同一件事 → 先重播真錯與誤擋(Phase 3 四個案例),再留一處
 - 移動:有用但放錯時機或放錯家(例:每次都載入、只有某類任務要用)→ 移到用得到時才讀或才跑
-- 降成提醒:只有建議價值 → 不再擋
+- 降成提醒:只有建議價值 → 不再擋(已上線的檢查與 hook 只走 `rule-placement.md`「檢查的帳」被點名後的三選一,要有誤擋讀數)
 - 退場:證明拿掉後保障沒變低才做
 
 Execution receipt:P0/P1/P2E 的分組、evidence、review binding、rollback；P2H 若有,題目備妥就先送、其餘照做不等(`propose-options`「給 user 的決策頁」)。
@@ -200,7 +200,7 @@ Update `${GOVERNANCE_STATE_DIR}/metric-snapshots.jsonl`(provider-neutral Git tel
 ## Authority gates(禁止把 milestone 變成人類工程核准)
 
 - **動 Meta-Pattern(P2)**:撤／合併／改寫依全 repo evidence、tests 與 rollback 決定;分 P2E / P2H 照檔頭「分權」那句。
-- **抽新 canonical**:D3 發現 5+ 條下游條目可被新 meta 吸收 → 建立新 Meta-Pattern 前走命名三 test + world-class benchmark(對齊 meta-patterns M8 / M12),工程 governance 直接落地。
+- **抽新 canonical**:D3 發現 ≥ 3 條下游條目可被新 meta 吸收 → 建立新 Meta-Pattern 前走命名三 test + world-class benchmark(對齊 meta-patterns M8 / M12),工程 governance 直接落地。
 
 ## Retire rules(執行規則)
 

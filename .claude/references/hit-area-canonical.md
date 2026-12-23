@@ -77,7 +77,7 @@
 
 - 每一層各自照自己那一條判。〔AI〕
 - 能操作的宿主裡有自己的按鈕:指到按鈕時,宿主保留自己的滑過、按鈕往上一階;按下去打到最上面那個亮著、能操作的東西。顏色 → `color.spec.md`「巢狀滑過」;命中的讀法 → 下方「巢狀時要逐個控件讀」。〔user #4;資料表格列裡的按鈕同理是 AI 推導〕
-  - 例:**網址框**(LinkInput 各模式、表格網址格)= 鉛筆以外都是連結:指到框裡任何地方都出底線與手形,按下去開連結;可編輯時滑過才出現的鉛筆畫在連結上面,按下去進編輯。能編輯的表格網址格,滑過時跟其他能編輯的格一樣出淺框,不能編輯的不出。〔user 2026-11-06、11-10;規則住 `components/LinkInput/link-input.spec.md`「Link 狀態」與 `components/DataTable/data-table.spec.md`「Navigate-valued cell 通用類別」第 1 條〕
+  - 例:**網址框**(LinkInput 各模式、表格網址格)= 鉛筆以外都是連結:指到框裡任何地方都出底線與手形,按下去開連結;可編輯時滑過才出現的鉛筆畫在連結上面,按下去進編輯。〔user 2026-11-06、11-10;規則住 `components/LinkInput/link-input.spec.md`「Link 狀態」與 `components/DataTable/data-table.spec.md`「Navigate-valued cell 通用類別」第 1 條〕
 - 提示卡開著時,指標移到卡上,卡所在的範圍不算原元件的位置。〔user N50 補充②;[WCAG 2.2 SC 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)〕
 - 半透明的淡底蓋在別的內容上會透出來,所以會互相疊住的(頭像堆疊)用挖空讓它們不重疊;元件自己的淡底(`-subtle`)只用在底下沒有別人內容的地方(`color.spec.md`「Drop target」段)。〔AI 建議,user 同意寫入清單〕
 

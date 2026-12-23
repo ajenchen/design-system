@@ -371,11 +371,9 @@ user 原話:(1)(3) 住 ④「細則與出處」,(2) 住 ③「出處」。**例�
 
 ### 範例 2:Cmd+K menu 中 search input ↔ result list
 
-- **走規則**:規則 3
-- **判親疏**:
-  - bundled?Input + list 不在同 spec bundle → 跨範疇
-  - functional 交互?search value 驅動 list filter → **相關**
-- **答**:`tight`(12/16)
+- **走規則**:總原則第 1 題(②「自帶上下內距的清單」)
+- **判**:Command 清單自己帶上下內距 → 這一段已經有人給了
+- **答**:**0**(同一段距離不給第二次;搜尋列過濾的是沒有自帶內距的清單或表格時,才是 `tight`)
 
 ### 範例 3:Header chrome → InfoPanel 內第一個 Field(說明)
 
