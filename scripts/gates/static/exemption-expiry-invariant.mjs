@@ -585,7 +585,9 @@ export function selftest(now = todayUtc(), log = console.log) {
   check(r.fresh.length === expectedFresh, `違規總數 = ${expectedFresh}(實得 ${r.fresh.length})`)
   check(verdictOf(r).status === 'VIOLATION', `判定 = VIOLATION(實得 ${verdictOf(r).status})`)
   // 棘輪:把這批全部登記後同一份輸入必須 PASS;再塞一筆新的必須 VIOLATION
-  const b = { reviewAfterDays: REVIEW_AFTER_DAYS, entries: r.violations.map((v) => ({ key: v.key })) }
+  const b = baselineDocument(r)
+  check(b.count === r.violations.length && b.byKind.unanchored + b.byKind.expired === b.count && b.entries.every((e) => Object.keys(e).join() === 'key,hint' && e.hint),
+    `寫出去的基準:一筆只有 key 與 hint,筆數與分類計數對得上(實得 ${b.count} 筆、${JSON.stringify(b.byKind)}、欄位 ${Object.keys(b.entries[0] ?? {}).join()})`)
   check(verdictOf(evaluate({ now, files, registries, baseline: b })).status === 'PASS', '同一批登記進 baseline 後 → PASS')
   const more = [...files]; more[0] = { ...files[0], text: `${tsx}\n// @chi-allow: 新塞進來的無主` }
   check(verdictOf(evaluate({ now, files: more, registries, baseline: b })).status === 'VIOLATION', '再新增一筆無主 → VIOLATION(棘輪)')
@@ -613,19 +615,27 @@ function parseNow(argv) {
   return d
 }
 
-function writeBaseline(r) {
-  const entries = r.violations.map((v) => ({ key: v.key, family: v.family, file: v.file, marker: v.marker, kind: v.kind, hint: v.window.replace(/\s+/g, ' ').trim().slice(0, 100) }))
-  const json = {
+/**
+ * 基準檔的內容(--update-baseline 寫的就是它)。一筆 = 比對用的 key,加上給人看的現場那一行;
+ * 家族、檔、標記名都已經在 key 裡(`家族|檔|標記|窗格指紋`,見 keyOf),不另抄一份。
+ */
+export function baselineDocument(r) {
+  const count = (kind) => r.violations.filter((v) => v.kind === kind).length
+  return {
     note: '豁免標記到期複查的棘輪。這裡記的是「目前已知的無主(無日期無指標)/ 過期(日期超過 N 天)」標記。數字只准往下 —— 新增的無主、新過期的會讓 exemption-expiry-invariant.mjs 變紅。修好(補日期 / 指標、或拿掉豁免)之後跑 --update-baseline 重記。key 不含行號;改了標記的字仍沒補日期會以新 key 變紅,那是刻意的。',
     generatedBy: 'scripts/gates/static/exemption-expiry-invariant.mjs --update-baseline',
     reviewAfterDays: REVIEW_AFTER_DAYS,
     recordedAt: iso(r.now),
-    count: entries.length,
-    byKind: { unanchored: entries.filter((e) => e.kind === 'unanchored').length, expired: entries.filter((e) => e.kind === 'expired').length },
-    entries,
+    count: r.violations.length,
+    byKind: { unanchored: count('unanchored'), expired: count('expired') },
+    entries: r.violations.map((v) => ({ key: v.key, hint: v.window.replace(/\s+/g, ' ').trim().slice(0, 100) })),
   }
+}
+
+function writeBaseline(r) {
+  const json = baselineDocument(r)
   writeFileSync(BASELINE, `${JSON.stringify(json, null, 2)}\n`)
-  console.log(`baseline 已更新:${entries.length} 筆(無主 ${json.byKind.unanchored} / 過期 ${json.byKind.expired};recordedAt ${json.recordedAt})→ ${relative(REPO, BASELINE)}`)
+  console.log(`baseline 已更新:${json.count} 筆(無主 ${json.byKind.unanchored} / 過期 ${json.byKind.expired};recordedAt ${json.recordedAt})→ ${relative(REPO, BASELINE)}`)
 }
 
 if (isDirectRun(import.meta.url)) {
