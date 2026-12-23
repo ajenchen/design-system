@@ -112,11 +112,6 @@
       "reason": "【B 單盒結構,看起來一樣】差 > 2 只在頭像 / 圖示 / 字形邊緣:66 點 9 塊、每塊 ≤ 20 點、邊長 ≤ 16px(列與釘選 lane 成合成圖層後的光柵化取樣),位置大小不變;差 1–2 共 1697 點(實底抖色)。實量(對 ff73b1e2):元素 1022 → 1378、幾何 920、class 833、style 399、像素 1763、最大差 62;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
     },
     {
-      "key": "stories|design-system-internal-overflowindicator-展示--table-row-assignees",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 748 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 192 → 199、幾何 94、class 77、style 61、像素 754、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
-    },
-    {
       "key": "stories|design-system-components-progressbar-展示--inline-table-cell",
       "change": "0.1.0-beta.168 BL-011 B 單盒結構",
       "reason": "【B 單盒結構,看起來一樣】差 1–2 共 622 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 230 → 241、幾何 129、class 111、style 58、像素 628、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
@@ -1562,11 +1557,6 @@
       "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
     },
     {
-      "key": "stories|design-system-patterns-resize-handle--vertical",
-      "change": "0.1.0-beta.168 範例說明改寫",
-      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
-    },
-    {
       "key": "stories|design-system-tokens-uisize--overview",
       "change": "0.1.0-beta.168 範例說明改寫",
       "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
@@ -1578,11 +1568,6 @@
     },
     {
       "key": "stories|design-system-tokens-density--overview",
-      "change": "0.1.0-beta.168 範例說明改寫",
-      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
-    },
-    {
-      "key": "stories|design-system-tokens-density--ui-size",
       "change": "0.1.0-beta.168 範例說明改寫",
       "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
     },

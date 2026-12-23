@@ -1,13 +1,11 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState } from 'react'
 import { expect, within } from 'storybook/test'
-import { Mail, Bell, Settings, FileText, Bug, Rocket, ChevronDown, ClipboardPaste, Copy, ExternalLink, Eye, Pencil } from 'lucide-react'
+import { Mail, Bell, FileText, Bug, Rocket, ClipboardPaste, Copy, ExternalLink, Eye, Pencil } from 'lucide-react'
 import { MenuItem, MenuGroup } from './menu-item'
-import { SelectMenu, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
-import { Avatar, AVATAR_STACK_CLASS, AVATAR_STACK_ITEM_CLASS, avatarStackItemStyle, type AvatarData } from '@/design-system/components/Avatar/avatar'
-import { Button } from '@/design-system/components/Button/button'
 import { Tag } from '@/design-system/components/Tag/tag'
+import { CaptionedExamples, ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { TypeBadge } from '@/design-system/stories-helpers/scene/work-item-type'
 import { samplePersonCard, demoPersonPhoto, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
@@ -37,10 +35,55 @@ const MenuContainer = ({ children, width = 320, role = 'group', label = '選項�
   </div>
 )
 
-// ── 基本 ──
+// ── 名稱旁要放什麼(一頁比完五種做法)──
+// 頭像兩格由 scripts/gates/browser/row-suffix-first-line-invariant.mjs 量:沒有說明 → 小頭像對第一行;有說明 → 大頭像對兩行的中間。
 
+const Choice = ({ caption, label, children }: { caption: string; label: string; children: React.ReactNode }) => (
+  <ExampleGroup className="w-[260px]">
+    <ExampleCaption>{caption}</ExampleCaption>
+    <MenuContainer width={260} label={label}><MenuGroup>{children}</MenuGroup></MenuContainer>
+  </ExampleGroup>
+)
+
+export const RowContent: Story = {
+  name: '名稱旁要放什麼',
+  render: () => (
+    <ExampleSection description="先問讀者只看名稱認不認得出來。認不出來，才多放一樣能分辨的東西。同一份選單用同一種做法，文字才會從同一條線開始。">
+      <CaptionedExamples layout="wrap">
+        <Choice caption="看名稱就懂，只放名稱" label="信箱">
+          <MenuItem role="presentation">收件匣</MenuItem>
+          <MenuItem role="presentation">草稿</MenuItem>
+          <MenuItem role="presentation">已傳送</MenuItem>
+        </Choice>
+        <Choice caption="要知道差在哪裡，加圖示和一行說明" label="通知方式">
+          <MenuItem role="presentation" startIcon={Mail} description="每天寄送一封摘要">電子郵件</MenuItem>
+          <MenuItem role="presentation" startIcon={Bell} description="即時傳送到手機">推播通知</MenuItem>
+        </Choice>
+        {/* 類型徽章 = 彩底 + glyph,LucideIcon 表達不了 → startContent;stories-helpers/scene/work-item-type.tsx 的 TypeBadge(Select / Combobox / DropdownMenu 共用) */}
+        <Choice caption="類型有固定顏色，放徽章" label="工作項類型">
+          <MenuItem role="presentation" startContent={<TypeBadge hue="indigo" glyph={FileText} />}>Task</MenuItem>
+          <MenuItem role="presentation" startContent={<TypeBadge hue="red" glyph={Bug} />}>Bug</MenuItem>
+          <MenuItem role="presentation" startContent={<TypeBadge hue="turquoise" glyph={Rocket} />}>Release</MenuItem>
+        </Choice>
+        <Choice caption="選人，放頭像" label="負責人">
+          <MenuItem role="presentation" avatar={{ src: avatarSrc('Alice Chen', 48), alt: 'Alice Chen', color: 'indigo', hoverCard: personHover('Alice Chen') }}>Alice Chen</MenuItem>
+          <MenuItem role="presentation" avatar={{ src: avatarSrc('Bob Wang', 48), alt: 'Bob Wang', color: 'magenta', hoverCard: personHover('Bob Wang') }}>Bob Wang</MenuItem>
+          <MenuItem role="presentation" avatar={{ src: avatarSrc('Carol Lin', 48), alt: 'Carol Lin', color: 'green', hoverCard: personHover('Carol Lin') }}>Carol Lin</MenuItem>
+        </Choice>
+        <Choice caption="跨部門選人，再補上部門" label="跨部門負責人">
+          <MenuItem role="presentation" avatar={{ src: avatarSrc('Alice Chen', 64), alt: 'Alice Chen', color: 'indigo', hoverCard: personHover('Alice Chen', '設計部門') }} description="設計部門">Alice Chen</MenuItem>
+          <MenuItem role="presentation" avatar={{ src: avatarSrc('Bob Wang', 64), alt: 'Bob Wang', color: 'magenta', hoverCard: personHover('Bob Wang', '工程部門') }} description="工程部門">Bob Wang</MenuItem>
+          <MenuItem role="presentation" avatar={{ src: avatarSrc('Carol Lin', 64), alt: 'Carol Lin', color: 'green', hoverCard: personHover('Carol Lin', '行銷部門') }} description="行銷部門">Carol Lin</MenuItem>
+        </Choice>
+      </CaptionedExamples>
+    </ExampleSection>
+  ),
+}
+
+// visual-assertions.json 固定量測這個案例;只放名稱的樣子讀者看上面「名稱旁要放什麼」第一格。
 export const Default: Story = {
   name: '基本',
+  tags: ['test-only'],
   render: () => (
     <MenuContainer><MenuGroup>
       <MenuItem role="presentation">收件匣</MenuItem>
@@ -50,74 +93,12 @@ export const Default: Story = {
   ),
 }
 
-export const WithDescription: Story = {
-  name: '前置圖示 + 說明文字',
-  render: () => (
-    <MenuContainer>
-      <MenuGroup>
-        <MenuItem role="presentation" header>通知方式</MenuItem>
-        <MenuItem role="presentation" startIcon={Mail} description="每天寄送一封摘要">電子郵件</MenuItem>
-        <MenuItem role="presentation" startIcon={Bell} description="即時傳送到手機">推播通知</MenuItem>
-      </MenuGroup>
-      <MenuGroup>
-        <MenuItem role="presentation" header>通知時間</MenuItem>
-        <MenuItem role="presentation" startIcon={Settings} description="設定暫停收信和推播的時段">勿擾時段</MenuItem>
-      </MenuGroup>
-    </MenuContainer>
-  ),
-}
-
-// ── Avatar（無 description → inline 20/24px）──
-
-export const AvatarInline: Story = {
-  name: '頭像',
-  render: () => (
-    <MenuContainer><MenuGroup>
-      <MenuItem role="presentation" avatar={{ src: avatarSrc('Alice Chen', 48), alt: "Alice Chen", color: "indigo", hoverCard: personHover('Alice Chen') }}>Alice Chen</MenuItem>
-      <MenuItem role="presentation" avatar={{ src: avatarSrc('Bob Wang', 48), alt: "Bob Wang", color: "magenta", hoverCard: personHover('Bob Wang') }}>Bob Wang</MenuItem>
-      <MenuItem role="presentation" avatar={{ src: avatarSrc('Carol Lin', 48), alt: "Carol Lin", color: "green", hoverCard: personHover('Carol Lin') }}>Carol Lin</MenuItem>
-    </MenuGroup></MenuContainer>
-  ),
-}
-
-// ── Avatar + description（block 32/40px) ──
-
-export const AvatarBlock: Story = {
-  name: '頭像 + 說明文字',
-  render: () => (
-    <MenuContainer><MenuGroup>
-      <MenuItem role="presentation" avatar={{ src: avatarSrc('Alice Chen', 64), alt: "Alice Chen", color: "indigo", hoverCard: personHover('Alice Chen', '設計部門') }} description="設計部門">Alice Chen</MenuItem>
-      <MenuItem role="presentation" avatar={{ src: avatarSrc('Bob Wang', 64), alt: "Bob Wang", color: "magenta", hoverCard: personHover('Bob Wang', '工程部門') }} description="工程部門">Bob Wang</MenuItem>
-      <MenuItem role="presentation" avatar={{ src: avatarSrc('Carol Lin', 64), alt: "Carol Lin", color: "green", hoverCard: personHover('Carol Lin', '行銷部門') }} description="行銷部門">Carol Lin</MenuItem>
-    </MenuGroup></MenuContainer>
-  ),
-}
-
-// ── startContent(自訂 leading 徽章;佔位排列 = startIcon 同容器,見 menu-item.spec.md「結構」)──
-
-// 類型徽章 demo helper(CAT_SOLID token pair;size-4 = ICON_SIZE sm/md)—— 2026-11-26 搬到 stories-helpers/scene/work-item-type.tsx,
-// Select / Combobox / DropdownMenu 的「選項前綴:工作項類型」範例共用同一個(Rule-of-3)。
-
-export const WithStartContent: Story = {
-  name: '自訂前綴內容',
-  render: () => (
-    // 工作項類型設定的左側導覽(專案管理工具的類型設定頁):類型徽章 = 彩底 + glyph,
-    // LucideIcon 表達不了 → startContent;selected = 目前編輯中的類型
-    <MenuContainer width={224}>
-      <MenuGroup>
-        <MenuItem role="presentation" size="sm" startContent={<TypeBadge hue="indigo" glyph={FileText} />} selected>Task</MenuItem>
-        <MenuItem role="presentation" size="sm" startContent={<TypeBadge hue="red" glyph={Bug} />}>Bug</MenuItem>
-        <MenuItem role="presentation" size="sm" startContent={<TypeBadge hue="turquoise" glyph={Rocket} />}>Release</MenuItem>
-        <MenuItem role="presentation" size="sm" startContent={<TypeBadge hue="purple" glyph={FileText} />} disabled>Epic（已停用）</MenuItem>
-      </MenuGroup>
-    </MenuContainer>
-  ),
-}
-
 // ── 訊息列(沒有選項 / 載入中):與 header 同族的非互動列,列幾何同選項、次要色、內容置中 ──
 
+// 測試專用:讀者看 SelectMenu 展示「選項狀態」;這一則留給 menu-message-row 閘量 MenuItem 自己的訊息列。
 export const Messages: Story = {
   name: '訊息列(沒有選項 / 載入中)',
+  tags: ['test-only'],
   render: () => (
     // 工單「指派人員」選單的兩種非選項狀態:名錄回來但沒有人 / 名錄還在載入。
     // 前綴槽放列圖示尺寸(md = ICON_SIZE.md)的轉圈,文字仍可見。
@@ -130,58 +111,6 @@ export const Messages: Story = {
       </MenuGroup></MenuContainer>
     </div>
   ),
-}
-
-function projectMember(value: string, name: DemoPersonName, department: string, color: AvatarData['color']) {
-  return {
-    value,
-    label: name,
-    description: department,
-    avatar: { src: avatarSrc(name, 64), alt: name, color, hoverCard: personHover(name, department) },
-  }
-}
-
-const members = [
-  projectMember('alice', 'Alice Chen', '設計部門', 'indigo'),
-  projectMember('bob', 'Bob Wang', '工程部門', 'magenta'),
-  {
-    ...projectMember('carol', 'Carol Lin', '行銷部門', 'green'),
-    disabled: true, disabledReason: '已離職，無法加入專案',
-  },
-  projectMember('david', 'David Wu', '工程部門', 'blue'),
-  projectMember('emma', 'Emma Yang', '行銷部門', 'yellow'),
-] satisfies SelectMenuOption[]
-
-function MemberSelection() {
-  const [selected, setSelected] = useState(['alice', 'david', 'emma'])
-  const current = members.filter(({ value }) => selected.includes(value))
-  return (
-    <div className="flex flex-wrap items-center gap-[var(--layout-space-tight)]">
-      <SelectMenu
-        multiple
-        aria-label="專案成員"
-        options={members}
-        value={selected}
-        onValueChange={(value) => setSelected(value as string[])}
-      >
-        <Button variant="tertiary" endIcon={ChevronDown}>專案成員（{selected.length}）</Button>
-      </SelectMenu>
-      {current.length > 0 && (
-        <div role="group" aria-label="已選成員" className={`flex items-center ${AVATAR_STACK_CLASS}`}>
-          {current.map(({ value, avatar }, i) => (
-            <span key={value} className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(i, current.length)}>
-              <Avatar {...avatar} stacked size={24} />
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-export const FullExample: Story = {
-  name: '多選成員',
-  render: () => <MemberSelection />,
 }
 
 // 停用的列:文字與圖示換停用字色(跟名字同一個灰)、自帶顏色的標籤整塊變淡,都只變淡一次(menu-item.spec.md「狀態」disabled)。

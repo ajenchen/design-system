@@ -1,8 +1,7 @@
 // @anatomy-rationale:
-//   (複查 2026-11-30:範例仍是 ShapeMatrix、沒有 ColorMatrix / StateBehavior,觸發鈕仍是 tagVariants neutral,兩條理由成立)
-//   ColorMatrix represented as ShapeMatrix — Trigger pill 色彩由 shape 決定
+//   ColorMatrix represented as SizeMatrix — Trigger pill 色彩由 shape 決定
 //     (circle = bg-secondary、tag = tagVariants neutral —— 兩者同一顆 --secondary),非獨立色彩變體。
-//     ShapeMatrix(3.)已對照 shape × 色彩 token + consumer 場景。HoverCard
+//     SizeMatrix 第一段已對照 shape × size × 底色 token。HoverCard
 //     content 走深色 tooltip,色彩繼承 tooltip token。
 //   StateBehavior N/A — Trigger pill 本身無 hover 視覺(hover 觸發 HoverCard
 //     展開即是 state 表達);無 active / disabled;focus-visible ring 屬 a11y
@@ -91,11 +90,11 @@ function WithVisibleItems({ shape, size, count }: { shape: ShapeKey; size: SizeK
 // circleText / tagText 兩欄分別對應,避免把 circle-only 字級當成兩 shape 通用。
 const SIZE_SPECS: Record<
   SizeKey,
-  { heightPx: number; circleText: string; circleTextPx: number; tagText: string; tagTextPx: number }
+  { heightPx: number; circleText: string; circleTextPx: number; tagText: string; tagTextPx: number; follows: string }
 > = {
-  sm: { heightPx: 20, circleText: 'text-[10px]', circleTextPx: 10, tagText: 'text-caption', tagTextPx: 12 },
-  md: { heightPx: 24, circleText: 'text-caption', circleTextPx: 12, tagText: 'text-body', tagTextPx: 14 },
-  lg: { heightPx: 24, circleText: 'text-caption', circleTextPx: 12, tagText: 'text-body', tagTextPx: 14 },
+  sm: { heightPx: 20, circleText: 'text-[10px]', circleTextPx: 10, tagText: 'text-caption', tagTextPx: 12, follows: '表格列裡的 20px 頭像、單行多選欄位的 sm 標籤' },
+  md: { heightPx: 24, circleText: 'text-caption', circleTextPx: 12, tagText: 'text-body', tagTextPx: 14, follows: '欄位裡的 24px 頭像、md 標籤' },
+  lg: { heightPx: 24, circleText: 'text-caption', circleTextPx: 12, tagText: 'text-body', tagTextPx: 14, follows: '高度同 md，一樣接 24px 頭像' },
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -305,14 +304,15 @@ function OverflowInspector() {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   3. ShapeMatrix — 元件特有(取代 ColorMatrix,見 spec「為何無 ColorMatrix」)
+   3. SizeMatrix — 形狀 × 尺寸(形狀取代 ColorMatrix,見 spec「為何無 ColorMatrix」)
    ═══════════════════════════════════════════════════════════════════════════ */
 
-export const ShapeMatrix: Story = {
-  name: '形狀對照表',
+export const SizeMatrix: Story = {
+  name: '尺寸對照表',
   render: () => (
-    <ExampleSection title="形狀與尺寸" description={<>圓形（circle）與頭像堆疊對齊，標籤形（tag）與多選欄位的標籤對齊。圓形收起 10 個以上時一律寫 9+，標籤形照實寫。兩者都使用 <code>--secondary</code> 底色。</>}>
-      <DocTable align="middle">
+    <ExampleStack>
+      <ExampleSection title="形狀跟著前面的內容" description={<>下表都收起 12 項。圓形（circle）接在頭像後面，10 項以上一律寫 9+。標籤形（tag）接在標籤後面，照實寫出數量。兩種都用 <code>--secondary</code> 底色。</>}>
+        <DocTable align="middle" aria-label="形狀與尺寸對照表">
           <thead>
             <tr>
               <Th>Shape \ Size</Th>
@@ -327,26 +327,16 @@ export const ShapeMatrix: Story = {
                 <Td mono>{shape}</Td>
                 {SIZES.map((size) => (
                   <Td key={size}>
-                    <WithVisibleItems shape={shape} size={size} count={7} />
+                    <WithVisibleItems shape={shape} size={size} count={12} />
                   </Td>
                 ))}
               </tr>
             ))}
           </tbody>
         </DocTable>
-    </ExampleSection>
-  ),
-}
+      </ExampleSection>
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   4. SizeMatrix
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-export const SizeMatrix: Story = {
-  name: '尺寸對照表',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="高度與字級" description="中、大尺寸高度相同。相同高度下，標籤形的字比圓形大 2px。">
+      <ExampleSection title="高度與字級" description="尺寸選到與相鄰項目等高。中、大尺寸高度相同。相同高度下，標籤形的字比圓形大 2px。">
         <DocTable aria-label="OverflowIndicator 尺寸表">
             <thead>
               <tr>
@@ -355,7 +345,7 @@ export const SizeMatrix: Story = {
                 <Th>寬(circle)</Th>
                 <Th>Font-size（circle）</Th>
                 <Th>Font-size（tag）</Th>
-                <Th>對齊</Th>
+                <Th>接在什麼後面</Th>
               </tr>
             </thead>
             <tbody>
@@ -366,79 +356,14 @@ export const SizeMatrix: Story = {
                   <Td mono>{SIZE_SPECS[s].heightPx}px</Td>
                   <Td mono>{SIZE_SPECS[s].circleText} · {SIZE_SPECS[s].circleTextPx}px</Td>
                   <Td mono>{SIZE_SPECS[s].tagText} · {SIZE_SPECS[s].tagTextPx}px</Td>
-                  <Td>{s === 'lg' ? '同 md(24px)' : `Tag ${s}`}</Td>
+                  <Td>{SIZE_SPECS[s].follows}</Td>
                 </tr>
               ))}
             </tbody>
           </DocTable>
         <DocText>
-          font-size 依 shape 分流——<code>circle</code> 走元件內建 triggerText map、
-          <code>tag</code> 走 <code>tagVariants</code>(對齊 Tag 字級)。circle shape 的 <code>sm</code> 用
-          <code>text-[10px]</code>
-          的理由見 spec「尺寸」段——與 Badge 共享 micro-indicator typography tier 的特殊例外(10px)。
+          圓形用元件內建的字級，標籤形沿用 Tag 的字級。圓形 <code>sm</code> 只有 20px 高，數字改用 <code>text-[10px]</code>，和 Badge 的數字同級。
         </DocText>
-      </ExampleSection>
-
-      <ExampleSection title="計數與相鄰項目等高">
-        <DocTable aria-label="各情境的建議尺寸表" align="middle">
-            <thead>
-              <tr>
-                <Th>情境</Th>
-                <Th>推薦 size</Th>
-                <Th>範例</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <Td>表格內的 20px 頭像</Td>
-                <Td mono>sm</Td>
-                <Td>
-                  <div className={`flex items-center ${AVATAR_STACK_CLASS}`}>
-                    <span className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(0, 3)}>
-                      <Avatar src={P_SRC.A} alt={P.A} color="indigo" size={20} stacked hoverCard={personHover(P.A, P_SRC.A)} />
-                    </span>
-                    <span className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(1, 3)}>
-                      <Avatar src={P_SRC.B} alt={P.B} color="magenta" size={20} stacked hoverCard={personHover(P.B, P_SRC.B)} />
-                    </span>
-                    <span className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(2, 3)}>
-                      <OverflowIndicator count={3} shape="circle" size="sm">
-                        <HiddenItems shape="circle" count={3} />
-                      </OverflowIndicator>
-                    </span>
-                  </div>
-                </Td>
-              </tr>
-              <tr>
-                <Td>單行多選標籤</Td>
-                <Td mono>sm</Td>
-                <Td>
-                  <div className="flex items-center gap-1">
-                    <Tag size="sm">bug</Tag>
-                    <Tag size="sm">P0</Tag>
-                    <OverflowIndicator count={3} shape="tag" size="sm">
-                      <HiddenItems shape="tag" count={3} />
-                    </OverflowIndicator>
-                  </div>
-                </Td>
-              </tr>
-              <tr>
-                <Td>欄位內的 24px 頭像</Td>
-                <Td mono>md</Td>
-                <Td>
-                  <div className={`flex items-center ${AVATAR_STACK_CLASS}`}>
-                    <span className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(0, 2)}>
-                      <Avatar src={P_SRC.A} alt={P.A} color="indigo" size={24} stacked hoverCard={personHover(P.A, P_SRC.A)} />
-                    </span>
-                    <span className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(1, 2)}>
-                      <OverflowIndicator count={4} shape="circle" size="md">
-                        <HiddenItems shape="circle" count={4} />
-                      </OverflowIndicator>
-                    </span>
-                  </div>
-                </Td>
-              </tr>
-            </tbody>
-          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),

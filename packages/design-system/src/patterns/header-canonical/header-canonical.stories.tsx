@@ -145,7 +145,10 @@ function SingleRowDemo() {
   )
 }
 
+// 測試專用:「標題靠左、操作靠右、關閉前加一條線」由 Action Bar 展示「分隔線」教;這一則留給 header-first-gap 與
+// header-tabs-slot 兩支閘量單列標頭,也是 spec 指名的組裝範本。
 export const SingleRow = () => <SingleRowDemo />
+SingleRow.tags = ['test-only']
 SingleRow.parameters = {
   docs: { description: { story: '標題靠左，操作靠右。關閉按鈕前留一條分隔線，降低誤觸機會。' } },
 }
@@ -211,7 +214,7 @@ WithTabs.storyName = '含分頁列'
    Panel 限寬 420px + 9 個分頁強制觸發溢出;W2 契約(triggers 內縮 px-loose 對齊 header
    content row)三種 overflow 模式同享;分頁列底線橫跨整個 header,溢出時畫在淡出遮罩外,右箭頭 / ⌄ 底下也連著
    (header-canonical.spec.md Rule W1 / W2;tabs.spec.md「TabsList 容器寬度」)。
-   兩則共用同組分頁資料(同 tabs.stories.tsx OverflowScroll/OverflowMenu 精神),各教一種溢出機制。 */
+   測試專用:怎麼選、怎麼操作看 Tabs 展示;這兩則留給 header-tabs-slot 與 board-scroll-edge 兩支閘量「放在標頭裡」的樣子。 */
 const projectSettingsTabs = [
   { value: 'overview', label: '概覽', content: '張惟安負責客戶關係專案。' },
   { value: 'backlog', label: '待辦清單', content: '共 42 項工作，依優先順序排列。' },
@@ -262,6 +265,7 @@ function ProjectSettingsHeader({ overflow }: { overflow: 'scroll' | 'menu' }) {
 
 // tabsSlot + overflow="scroll":窄 header 的分頁列單行橫向捲動(fade mask + 左右 arrow)
 export const WithTabsOverflowScroll = () => <ProjectSettingsHeader overflow="scroll" />
+WithTabsOverflowScroll.tags = ['test-only']
 WithTabsOverflowScroll.storyName = '含分頁列 — 溢出水平捲動'
 WithTabsOverflowScroll.parameters = {
   docs: { description: { story: '需要依序瀏覽相鄰分頁時，用左右箭頭移動。' } },
@@ -269,6 +273,7 @@ WithTabsOverflowScroll.parameters = {
 
 // tabsSlot + overflow="menu":窄 header 的分頁列 + 右側 ⌄ 導覽選單(show-all navigator)
 export const WithTabsOverflowMenu = () => <ProjectSettingsHeader overflow="menu" />
+WithTabsOverflowMenu.tags = ['test-only']
 WithTabsOverflowMenu.parameters = {
   docs: { description: { story: '知道要找哪一頁時，從右側選單直接切換。' } },
 }

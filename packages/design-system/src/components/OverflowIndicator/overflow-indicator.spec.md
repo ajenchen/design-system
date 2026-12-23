@@ -112,7 +112,7 @@ OverflowIndicator 是**承載 count + HoverCard 的 trigger primitive**,無獨�
 - **無 ColorMatrix**:trigger 只有 neutral 一種色彩(`circle` 與 `tag` 同一顆 `--secondary`:`circle` 畫在內層的圓上、`tag` 走 `tagVariants` 的 neutral,見上方「底色」段),無 variant 色彩選項——OverflowIndicator 是結構 primitive,色彩屬於 consumer 決策(若需要色相,trigger 的外框 / 內容由 consumer 包)。
 - **無 StateBehavior**:trigger 為 HoverCard 觸發點(keyboard-focusable,有 focus-visible ring),hover / focus 只觸發 HoverCard 開啟,本身無 hover / active / disabled / selected 變化——互動狀態屬於 HoverCard trigger 行為(見 `hover-card.spec.md`),不屬 OverflowIndicator 層級。
 
-對應 anatomy story:保留 `Overview` / `Inspector` / `SizeMatrix`,額外追加元件特有的 `ShapeMatrix`(取代 ColorMatrix 展示 circle vs tag 兩種形狀變體)。
+對應 anatomy story:保留 `Overview` / `Inspector` / `SizeMatrix`,額外追加元件特有的 `SizeMatrix`(取代 ColorMatrix 展示 circle vs tag 兩種形狀變體)。
 
 ---
 
