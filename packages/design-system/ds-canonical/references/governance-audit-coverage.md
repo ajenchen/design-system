@@ -6,7 +6,7 @@
 
 | 治理 home | 稽核者(機械) | 跑的時機 | 覆蓋度 |
 |---|---|---|---|
-| `AGENTS.md` + canonical `packages/design-system/ds-canonical/rules/*.md` + 計數 snapshot | `sync-governance-counters --check`(數字 drift,fail-closed)+ session-start Check 1(開場檔總行數)與 Check 10(寫死數字漂移)+ `_governance_coverage_check` PostToolUse(原則→dim 對映)+ knowledge-prune D1/D4(重複/矛盾) | 每 session + 每發版 + 季度 | ✅ 強 |
+| `AGENTS.md` + canonical `packages/design-system/ds-canonical/rules/*.md` | `sync-governance-counters --check`(數字 drift,fail-closed)+ session-start Check 1(開場檔總行數)與 Check 10(寫死數字漂移)+ `_governance_coverage_check` PostToolUse(原則→dim 對映)+ knowledge-prune D1/D4(重複/矛盾) | 每 session + 每發版 + 季度 | ✅ 強 |
 | `packages/design-system/ds-canonical/rules/*.md`(M-rules 等) | counters(M-rule 數)+ 規則出處反方向(`scripts/gates/static/gate-reachability-invariant.mjs`:`rules/*.md` 每一段要有宣告實作它的程式或列在 `textOnlyRules`,段落改一字實作它的全部紅;PR CI 必過)+ canonical-reviewer agent(edit 時)+ knowledge-prune D1/D3/D4 | 每 PR + 每 edit + 每發版 + 季度 | ✅ 強 |
 | `*.spec.md` | deep-audit dims 6/7/8(NO-SAMPLE judgment)+ claim-vs-code 逐句(`skills/deep-audit-cross-codex/references/phase-a-workflow.md`「5. Triage and verify」)+ `audit-spec-deadlinks --check` + `add-reciprocal-pointers --check` + `check_spec_class_drift` hook + `audit-content-quality --check`(**scope 註:此 script 只掃 components/ 的 spec/story,非治理 md**) | 每 deep-audit + 每發版 | ✅ 強 |
 | registered hooks | `audit:hook-quality`(有可信 telemetry 時才判 fire 活性/假死；缺資料 = unobserved)+ `infra/governance/test/harness-registry.test.mjs`(每個 PR 都跑;每一支 hook 必有 test,只有共用檔 `_log-fire.sh` 例外)+ `tests/run-all` + fork classification gate(`build-fork-governance --check`,新 hook 未分類 = 擋發版)+ dynamic counters(數量 cap) | 每 deep-audit + 每發版 + 季度 | ✅ 結構強 / ⚠️ live telemetry 視環境可為 UNOBSERVED |

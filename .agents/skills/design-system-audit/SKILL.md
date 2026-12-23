@@ -167,7 +167,7 @@ User 2026-05-15 verbatim 抓「DS 深度稽核漏 storybook content quality」+�
 | 42 | **範例佔位符 / 抽象代號** | 依 `story-writing/references/example-selection.md` 檢查示範資料和文案，確認能辨認任務。 |
 | 43 | **Reader-facing guidance + technical-probe classification** | 逐頁核對 Autodocs 導讀與使用指引，再逐例確認 `test-only` 只保留測試用途。 |
 | 44 | **Public vs Internal classification**(2026-05-23 user 拍板;**2026-06-06 refine intent-based**,SSOT in `packages/design-system/ds-canonical/rules/ui-development.md`「Public component vs Internal primitive canonical」段)| 元件或 pattern 的公開 / 內部歸類不合該段的判準,或標示(資料夾、frontmatter、storybook 標題、`@internal`)與歸類不一致。步驟與例外 → `audit-prompts.md`「44.」 |
-| 45 | **Mechanical output structural validation** | 依第 23 項的編譯結果核對變體列、尺寸列、無障礙與三層互連段落。實際頁面由第 13 項檢閱。 |
+| 45 | **Mechanical output structural validation** | 第 23 項的指令比對變體與尺寸的名稱。無障礙與三層互連由第 13 項看實際頁面。 |
 | 46 | **Manual vs Mechanical boundary** | 查手寫範例有沒有重抄規格矩陣，逐項核實 `@story-trait-rationale:` 指向的操作。 |
 
 ### Group P — World-class tier(2026-05-17 加,codex 共識)

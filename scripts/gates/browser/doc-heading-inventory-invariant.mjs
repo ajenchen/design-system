@@ -24,7 +24,7 @@
  *   --selftest: 判定表(不開瀏覽器);真頁面(CONTROL_STORY 與它的自動文件頁)現況全綠(前提),再各注入一次破壞,紅的集合必須正好是那一條:
  *       上方多 4px → 只紅 H3;下方那一塊多 4px → 只紅 H4;字級改小 → 只紅 H2;放寬 → 只紅 H5;自動文件頁的範例名稱縮成跟標題 3 一樣大 → 只紅 H7;
  *       不存在的 story、假建置 → 儀器失效 + 結束碼 2;經符號連結叫自己、給不存在的建置 → 缺建置標記 + 結束碼 2。
- *   2026-12-22 前本閘量的是「標題底下有幾塊」的判定(layoutSpace.spec.md「幾塊怎麼數」);user 逐字「一律全部換成文件樣式，確保樣式SSOT」後那套判法移除。
+ *   2026-12-22 前本閘量的是「標題底下有幾塊」的判定(原文收在 design-system-audit/references/historical-bugs.md「LayoutSpace 規則 3 與教學頁共用元件:說明頁的標題與間距」);user 逐字「一律全部換成文件樣式，確保樣式SSOT」後那套判法移除。
  *
  * Run: node scripts/gates/browser/doc-heading-inventory-invariant.mjs [--shard=k/n] [--limit=N] [--concurrency=4] [--dump=<檔>] [--static=<dir>] [--selftest]
  *   --concurrency  同時開幾個**瀏覽器**(每個瀏覽器一個分頁;沙箱下 Chromium 是 --single-process,見 story-demo-focus-invariant.mjs runScan 的註解)

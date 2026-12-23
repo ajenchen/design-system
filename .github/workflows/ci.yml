@@ -876,7 +876,7 @@ jobs:
           # --assert-max-shell-frames=0:列殼已停用,任何機器、任何速度都不出殼(data-table-scroll-performance.spec.md「快速捲動的列殼」),出現一幀就紅。
           # --runs=3 不要改:2 趟時中位數 = 平均數,一趟離群就拉著判定走(2026-09-12 fd90398a 幀距 531 / 347 判紅,同一天的 b491d119 271 / 296 是綠的,
           # 兩版之間沒有任何 DataTable 程式碼改動);5 趟試過撤回:後兩趟自己會劣化(連跑 5 個 Chromium 的累積壓力),取樣變多沒有換到穩定。
-          # 不在 CI 疊 CPU 節流:CDP 節流在 2 vCPU 的共享 runner 上不是線性的,數字不能跨機器搬(data-table-scroll-performance.spec.md「兩個閘同時守」)。
+          # 不在 CI 疊 CPU 節流:CDP 節流在 2 vCPU 的共享 runner 上不是線性的,數字不能跨機器搬(data-table-scroll-performance.spec.md「CPU 節流只當本機重現與壓力工具,不當 CI 閘」)。
           # 對照組(--selftest)在 verify-browser-datatable-dpr2 跑:它不需要參考建置,這個 job 的時間讓給 A/A 多量的那一份。
           # --settle-ms=1300:停手後的觀測窗維持原本長度(停捲那一次重畫的長工、最後一帶白到什麼時候,都要落在窗內)。
           node scripts/gates/browser/data-table-fast-scroll.mjs --mode=gesture --runs=3 --gesture-speed=6000 --settle-ms=1300 \

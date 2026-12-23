@@ -1,6 +1,6 @@
 // 一個 class 字切成變體與本體 —— 檢查共用的唯一一份(0.1.0-beta.168 以前 8 支檢查各有一份,其中 3 份不認圓括號)。
 // 只有括號外的 `:` 才是分隔:`[&:hover]:bg-x`、`group-data-[state=open]/menu:bg-x`、`hover:bg-(color:--x)` 裡的冒號不切。
-// 隨 npm 出貨的 scripts/lint-ds-internal-imports.mjs 自己帶一份:產品端沒有 scripts/lib,讀不到這裡。
+// 隨 npm 出貨的 lint-ds-internal-imports.mjs 自己帶一份:產品端沒有 scripts/lib,讀不到這裡。
 
 /** `md:hover:!bg-x` → { variants: ['md', 'hover'], utility: '!bg-x' }(`!` 留著;要去掉用 utilityBase) */
 export function splitVariants(token) {
