@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**送出的任何一幀,中央捲動區都不得有任何一帶是空的** —— 而且**不得為了達成它而讓幀距或長工變差**。」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**連續手勢與平滑捲動的滑鼠滾輪,送出的任何一幀,中央捲動區都不得有任何一帶是空的** —— 而且**不得為了達成它而讓幀距或長工變差**。」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「主執行緒每一次送出畫面,表身可視範圍內的列都已經掛上」
  * @gate-contract
  *   保證: 快速捲動時使用者看得到的畫面不會塌(中央區不出現空白帶、列殼會補齊),
@@ -57,6 +57,7 @@
  *        表格主執行緒忙的時候,瀏覽器把這些滾輪扣著,忙完才一次放行好幾格 —— 等於幫畫面踩了煞車:同一份建置、同一個瀏覽器,約 2.7 秒裡換 23–31 次畫面,
  *        視窗系統送的真滾輪是 125–138 次。所以這裡印的「只剩骨架底多久」不能當使用者看到的長短,量到的閃白也多半是一次跳太遠造成的。
  *        本閘判的是兩份建置在同一種送法下誰比較差,以及主執行緒送出的每一幀有沒有列,這兩件不受影響。
+ *        容許張數:連續手勢 0 張;滑鼠滾輪、釘選欄上滾輪跟參考比,多出 2 張以上才算(原因見規格「零空白不變條件」的機械閘)。
  *        沒有改成真滾輪:要有視窗的瀏覽器加一個虛擬螢幕與送滾輪的系統工具,CI 的瀏覽器 job 現在都沒有,穩不穩也還沒量過。
  *        (e) 長工歸因每次都印(R1d,lib/long-frame-attribution.mjs):Long Animation Frames API 記下超過 50ms 的影格裡,時間花在
  *            哪個檔的哪個進入點(JS / JS 逼出的樣式版面 / 瀏覽器渲染 / 沒列為進入點的工作),各 build 並排。比值紅了先看這張表再決定
@@ -229,7 +230,7 @@ const GESTURE_SPEED = Number(arg('gesture-speed', 12000))
 // ——「不比 main 差」是地板,不是目的地。整份閘只有地板 = 把 main 寫成了天花板。
 //
 // 這一條是**絕對**的,而且刻意與機器速度無關:
-//   「送出的任何一幀,中央捲動區都不得有任何一帶是空的。」
+//   「連續手勢與平滑捲動的滑鼠滾輪,送出的任何一幀,中央捲動區都不得有任何一帶是空的。」(本閘只有連續手勢用絕對的 0 張判,原因見檔頭「量不到」)
 // 它做得到與機器無關,是因為滿足它的機制(未掛載區預先鋪好骨架底)成本固定、由合成器搬運,
 // 機器再慢也畫得出來 —— 慢機器該退化的是「多久看到真資料」,不是「看到白的」。
 // 對偶條件(「不應該為了達成此目的而讓體驗和互動卡頓」,同一則 user 訊息)仍由上面的相對閘擋:
