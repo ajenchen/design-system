@@ -307,4 +307,5 @@ benchmark:
 - `data-table.spec.md`
 - `dialog.spec.md`
 - `hover-card.spec.md`
+- `token-system.spec.md`
 - `tree-view.spec.md`

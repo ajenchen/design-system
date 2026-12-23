@@ -398,6 +398,7 @@ ChromeHeader 內部用 `<header>` element(非 `<div>`)。HTML5 spec 允許 secti
 - `elevation.spec.md`
 - `file-viewer.spec.md`
 - `item-anatomy.spec.md`
+- `overlay-chrome-sizing.spec.md`
 - `overlay-surface.spec.md`
 - `popover.spec.md`
 - `radius.spec.md`

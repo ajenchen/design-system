@@ -139,4 +139,5 @@ DS 給各自的標準零件和一組預設排法;預設排法不合用,產品就
 
 - `calendar-decision-ledger.spec.md`
 - `calendar.spec.md`
+- `date-picker.spec.md`
 - `sidebar.spec.md`
