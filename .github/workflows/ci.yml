@@ -2269,7 +2269,7 @@ jobs:
   verify-browser-datepicker-range-underline:
     # 擋:DatePicker.Range「現在在選哪一端」的作用端盒子畫得對不對(date-picker.spec.md「Active-end 機制」)。一支閘一個 job:2026-11-27 自 verify-browser-horizontal-overflow 拆出,
     # 放一起撞 25 分上限被取消(見該 job 檔頭)。照待辦總帳 G10「照主題拆平行 job、不調高上限」,上限沿用原 job 的 25,準備步驟與原 job 逐字相同(簽出深度除外;ci-workflow-scope 斷言)。
-    # 只跑 --selftest:基準 + 十個突變同一趟(四個只跑相關的幾欄,閘檔 MUTANTS 的 scope)。本機 667 秒;CI 照舊版每趟 100–121 秒同比例估 13–16 分 + 準備。
+    # 只跑 --selftest:基準 + 閘檔 MUTANTS 的每個突變同一趟(標了 scope 的只跑相關的幾欄)。十個突變時本機 667 秒;CI 照舊版每趟 100–121 秒同比例估 13–16 分 + 準備。
     name: Verify browser(DatePicker range active-end underline gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
