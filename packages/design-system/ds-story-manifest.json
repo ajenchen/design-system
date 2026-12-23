@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-23T18:48:46.212Z"
+    "generatedAt": "2026-12-23T19:18:12.154Z"
   },
   "components": {
     "accordion": {
@@ -1330,15 +1330,11 @@
           "design-system-components-profilecard-設計規格--inspector",
           "design-system-components-profilecard-設計規格--section-matrix",
           "design-system-components-profilecard-設計規格--color-matrix",
-          "design-system-components-profilecard-設計規格--hover-card-integration",
           "design-system-components-profilecard-設計規格--state-behavior",
           "design-system-components-profilecard-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-profilecard-設計原則--usage-guidance",
-          "design-system-components-profilecard-設計原則--trigger-context-rule",
-          "design-system-components-profilecard-設計原則--fixed-width-rule",
-          "design-system-components-profilecard-設計原則--section-rule"
+          "design-system-components-profilecard-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1878,12 +1874,10 @@
         "設計規格": [
           "design-system-components-tooltip-設計規格--overview",
           "design-system-components-tooltip-設計規格--inspector",
-          "design-system-components-tooltip-設計規格--placement-reference",
           "design-system-components-tooltip-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-tooltip-設計原則--usage-guidance",
-          "design-system-components-tooltip-設計原則--needs-tooltip-rule"
+          "design-system-components-tooltip-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1964,5 +1958,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1012
+  "totalStories": 1006
 }

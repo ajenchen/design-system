@@ -10,7 +10,7 @@ import { DemoMenu, type DemoMenuEntry } from '@/design-system/stories-helpers/ex
 const meta: Meta = {
   title: 'Design System/Components/Badge/設計原則',
   parameters: { layout: 'padded' },
-  // Toaster 是 app 層 Provider(toast.spec.md:consumer 在 app root 放一次)—— 放在 story 外層(同 toast.principles.stories.tsx)
+  // Toaster 是 app 層 Provider(toast.spec.md:consumer 在 app root 放一次)—— 放在 story 外層(同 tooltip.principles.stories.tsx)
   decorators: [(Story) => (<><Story /><Toaster /></>)],
 }
 export default meta

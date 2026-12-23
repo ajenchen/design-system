@@ -123,32 +123,34 @@ export const SizeMatrix: Story = {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <ExampleSection title="視覺狀態對照" description={<>滑鼠移過時，關閉與開啟分別用 <code>bg-border-hover</code> 和 <code>bg-primary-hover</code>。唯讀與停用時不變色。<StoryLink kind="Design System/Components/Switch/展示" name="搭配標籤">試著關閉通知，查看保留的偏好</StoryLink></>}>
+    <ExampleStack>
+      <ExampleSection title="視覺狀態對照" description={<>滑鼠移過時，關閉與開啟分別用 <code>bg-border-hover</code> 和 <code>bg-primary-hover</code>。唯讀與停用時不變色。<StoryLink kind="Design System/Components/Switch/展示" name="搭配標籤">試著關閉通知，查看保留的偏好</StoryLink></>}>
         <DocTable>
-            <thead><tr><Th>State</Th><Th>Track</Th><Th>Thumb</Th><Th>Check icon</Th></tr></thead>
-            <tbody>
-              <tr><Td>OFF</Td><Td><TokenCell token="--border" display="bg-border(neutral-5)" /></Td><Td>白色，外圈 2px 透出軌道色</Td><Td>—</Td></tr>
-              <tr><Td>ON</Td><Td><TokenCell token="--primary" display="bg-primary" /></Td><Td>白色，外圈 2px 透出軌道色</Td><Td><TokenCell token="--primary" display="primary check" /></Td></tr>
-              <tr><Td>Disabled OFF</Td><Td>opacity-disabled 套於整體</Td><Td>同 OFF(顏色保留)</Td><Td>—</Td></tr>
-              <tr><Td>Disabled ON</Td><Td>opacity-disabled 套於整體</Td><Td>同 ON(顏色保留)</Td><Td>同 ON</Td></tr>
-              <tr><Td>Readonly(standalone)</Td><Td>正常顏色</Td><Td>正常視覺</Td><Td>視 on/off</Td></tr>
-            </tbody>
-          </DocTable>
-        <ExampleStack className="max-w-sm">
-          <ExampleSection title="可以切換">
-            <Switch defaultChecked label="訂單狀態通知" />
-            <Switch label="到貨提醒" />
-          </ExampleSection>
-          <ExampleSection title="唯讀">
-            <Switch readOnly defaultChecked label="登入提醒" />
-            <Switch readOnly label="行銷通知" />
-          </ExampleSection>
-          <ExampleSection title="停用">
-            <Switch disabled defaultChecked label="安全性通知" />
-            <Switch disabled label="簡訊通知" />
-          </ExampleSection>
-        </ExampleStack>
-    </ExampleSection>
+          <thead><tr><Th>State</Th><Th>Track</Th><Th>Thumb</Th><Th>Check icon</Th></tr></thead>
+          <tbody>
+            <tr><Td>OFF</Td><Td><TokenCell token="--border" display="bg-border(neutral-5)" /></Td><Td>白色，外圈 2px 透出軌道色</Td><Td>—</Td></tr>
+            <tr><Td>ON</Td><Td><TokenCell token="--primary" display="bg-primary" /></Td><Td>白色，外圈 2px 透出軌道色</Td><Td><TokenCell token="--primary" display="primary check" /></Td></tr>
+            <tr><Td>Disabled OFF</Td><Td>opacity-disabled 套於整體</Td><Td>同 OFF(顏色保留)</Td><Td>—</Td></tr>
+            <tr><Td>Disabled ON</Td><Td>opacity-disabled 套於整體</Td><Td>同 ON(顏色保留)</Td><Td>同 ON</Td></tr>
+            <tr><Td>Readonly(standalone)</Td><Td>正常顏色</Td><Td>正常視覺</Td><Td>視 on/off</Td></tr>
+          </tbody>
+        </DocTable>
+      </ExampleSection>
+      <ExampleStack className="max-w-sm">
+        <ExampleSection title="可以切換">
+          <Switch defaultChecked label="訂單狀態通知" />
+          <Switch label="到貨提醒" />
+        </ExampleSection>
+        <ExampleSection title="唯讀">
+          <Switch readOnly defaultChecked label="登入提醒" />
+          <Switch readOnly label="行銷通知" />
+        </ExampleSection>
+        <ExampleSection title="停用">
+          <Switch disabled defaultChecked label="安全性通知" />
+          <Switch disabled label="簡訊通知" />
+        </ExampleSection>
+      </ExampleStack>
+    </ExampleStack>
   ),
 }
 
