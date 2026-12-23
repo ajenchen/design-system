@@ -81,8 +81,9 @@ import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 
 import { expectedCiJobNames } from './ci-full-suite.mjs'
+import { hasParallelMarker } from './ci-parallel-lines.mjs'
 import { registeredHookNames } from './hook-fire-observability.mjs'
-import { candidateMutantSources, ciJobKeys, ciStepRoles, commandLines, formatOverlapLines, jobFamily, measureOverlap, scheduledRunsToRead, STEP_SEPARATOR, zeroCatchSteps } from './defense-overlap.mjs'
+import { candidateMutantSources, ciJobKeys, ciStepRoles, formatOverlapLines, jobFamily, measureOverlap, scheduledRunsToRead, STEP_SEPARATOR, zeroCatchSteps } from './defense-overlap.mjs'
 import { failureClassFindings, formatFailureClassCoverageLines, readFailureClassCoverage as readFailureClassCoverageAt } from './failure-class-coverage.mjs'
 import { formatConsumerLedgerLines, readConsumerLedger as readConsumerLedgerAt } from './consumer-exemptions.mjs'
 import { FROZEN_LIST_DUE_KEY, judgeDue, locateList, splitListId, listAmount } from './frozen-list-due.mjs'
@@ -3120,13 +3121,16 @@ const shortHash = (value) => createHash('sha256').update(canonicalJson(value)).d
  * 一步的定義裡會影響執行的部分(純函式):run 的空行與整行註解不算 —— 只改說明不是「定義變了」,不必重判。
  * run 裡有 here-document(`<<`)→ 照原文:裡面以 # 開頭的一行可能是資料,認不準就當成變了(多判一次,不會少判)。
  */
-const stepDefinition = (step) => (typeof step?.run !== 'string' || step.run.includes('<<') ? step : { ...step, run: commandLines(step.run).join('\n') })
+const stepDefinition = (step, isNote = (line) => line.startsWith('#')) => (typeof step?.run !== 'string' || step.run.includes('<<') ? step
+  : { ...step, run: step.run.split('\n').map((line) => line.trim()).filter((line) => line && !isNote(line)).join('\n') })
+/** CI 成本判的是時間:`# ci-parallel: <N>`(同時跑幾支,程式讀的標記)也算定義。擋什麼不因它改變,所以步驟的定義不算它。 */
+const costStepDefinition = (step) => stepDefinition(step, (line) => line.startsWith('#') && !hasParallelMarker(line))
 
 /** 一個 CI job 在 ci.yml(已 parse)的整段定義 → 雜湊前 16 碼(純函式;鍵順序、run 裡的註解不影響)。job 不在 → null。 */
 export function ciJobFingerprint(doc, key) {
   const job = doc?.jobs?.[key]
   if (!job || typeof job !== 'object') return null
-  return shortHash(Array.isArray(job.steps) ? { ...job, steps: job.steps.map(stepDefinition) } : job)
+  return shortHash(Array.isArray(job.steps) ? { ...job, steps: job.steps.map(costStepDefinition) } : job)
 }
 
 /** 步驟鍵(job 鍵或 job 顯示名去後綴 › 步驟名)→ 現在 ci.yml 裡那一步(純函式)。對不到 → null。 */

@@ -2233,6 +2233,12 @@ test('S4 判定紀錄:判過 keep 且被判的定義沒變 → 不再列、發�
     '指令換旗標': { run: 'node a.mjs --all\nnode b.mjs' }, '少一行指令': { run: 'node a.mjs' }, '指令被註解掉': { run: 'node a.mjs\n# node b.mjs' }, '換順序': { run: 'node b.mjs\nnode a.mjs' },
     '加 if': { run: 'node a.mjs\nnode b.mjs', if: "matrix.part == 'a'" }, '加 env': { run: 'node a.mjs\nnode b.mjs', env: { X: '1' } },
   })) prints(step).forEach((value, index) => assert.notEqual(value, plain[index], `${label} → 指紋要變`))
+  // `# ci-parallel: <N>` 是程式讀的標記(同時跑幾支):改了時間、沒改擋什麼 → 成本那種要重判,步驟那種不用
+  const parallel = (limit) => prints({ run: `# ci-parallel: ${limit}\n# 說明\nnode a.mjs\nnode b.mjs` })
+  const [stepParallel, jobParallel] = parallel(2)
+  assert.equal(stepParallel, plain[0], '加並行標記 → 步驟擋的東西沒變')
+  for (const [label, other] of [['拿掉標記', plain], ['改同時跑幾支', parallel(3)]]) assert.notEqual(jobParallel, other[1], `${label} → 成本的指紋要變`)
+  assert.deepEqual(prints({ run: '# ci-parallel: 2\nnode a.mjs\n# 換一句說明\nnode b.mjs' }), parallel(2), '標記沒動、只改說明 → 指紋不變')
   const heredoc = (line) => prints({ run: `cat > x.conf <<'EOF'\n${line}\nEOF\nnode a.mjs` })
   heredoc('# a=1').forEach((value, index) => assert.notEqual(value, heredoc('# a=2')[index], 'here-document 裡的 # 可能是資料,不當註解'))
   const row = (overrides = {}) => ({ kind: 'ci-cost', key: 'slow', verdict: 'keep', reason: '唯一擋 Windows 捲軸幾何的閘', window: { prs: 3, runs: 48 }, commit: 'c'.repeat(40), fingerprint: fp, at: '2026-12-15T05:00:00Z', ...overrides })
