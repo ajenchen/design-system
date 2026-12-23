@@ -95,6 +95,8 @@ const MENU_CLOSE_PROBES = [
   { id: 'design-system-components-dropdownmenu-展示--default', trigger: '[aria-haspopup="menu"]', close: 'item', nativeFocusVisible: true },
   // SplitButton 的箭頭鈕不是 Button 原本的樣子:它自己寫焦點框的 class,漏了守衛那一段就會畫(2026-12-22 品質關卡)
   { id: 'design-system-components-splitbutton-展示--create-task', trigger: '[data-split-button] [aria-haspopup="menu"]', close: 'trigger', nativeFocusVisible: false },
+  // 側欄底部的帳號列:SidebarMenuButton 也自己寫焦點框的 class,同一個漏法(2026-12-23)
+  { id: 'design-system-components-sidebar-展示--mixed-content', trigger: 'button[aria-label="帳號與設定"]', close: 'trigger', nativeFocusVisible: false },
 ]
 const PER_SIG = Number(arg('per-sig', 2))
 const MAX_PER_STORY = Number(arg('max-per-story', 8))

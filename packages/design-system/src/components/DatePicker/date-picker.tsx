@@ -767,8 +767,10 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       }
       return (
         <div
+          ref={ref}
+          {...(props as React.HTMLAttributes<HTMLDivElement>)}
           className={cn(fieldWrapperStyles({ mode: 'view', variant, width: fieldWidthVariant(width), size }), className)}
-          style={fieldWidthStyle(width)}
+          style={fieldWidthStyle(width, props.style)}
           data-field-mode="view"
         >
           {/* 截斷必附 tooltip(tooltip.spec.md:30;data-table.spec.md「十一、Cell 單行截斷原則」view 態元件自管 truncation) */}
@@ -786,6 +788,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     if (!isEditable) {
       return (
         <div
+          ref={ref}
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, width: fieldWidthVariant(width), size }), className)}
           data-field-mode={resolvedMode}
           aria-disabled={resolvedMode === 'disabled' ? true : undefined}

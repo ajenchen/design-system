@@ -294,7 +294,7 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
   - AI agent 浮層開著時,它自己的遮罩蓋住面板以外的一切,**含並存 modal**:modal 變暗、被抑制(`inert`),點在上面 = 點到代理遮罩 → 只關 AI agent,modal 留著、完整露出可操作。浮層左側留白處因此疊了兩張遮罩、暗兩次(刻意:那一帶既在 modal 外、也在面板外)。
   - 反過來,一般 modal(`z-50`)開著時視窗變窄、AI agent 變成浮層:modal 畫在浮層上面、不是被蓋住的宿主,照樣可操作(AI 推導;規則住 `../AgentPanel/agent-panel.spec.md`「疊在浮層上面的不是宿主」)。
 - **框外事件的守衛**(`lib/overlay-coexistence.ts` `createPersistentGuard`,Dialog 與 FileViewer 共用):非模態會把「指標按在框外 / 焦點跑到框外」當關閉訊號,並存時三種目標**不算框外**:
-  1. 常駐節點子樹(含 AI agent 浮層的遮罩,連它蓋在 App Bar 上的那一段),否則把焦點移進代理面板就會把對話框關掉。焦點在常駐區域內時的 Esc 也不關對話框。
+  1. 常駐節點子樹(含 AI agent 浮層的遮罩,連它蓋在 App Bar 上的那一段),否則把焦點移進代理面板就會把對話框關掉。焦點在常駐區域內時的 Esc 也不關對話框,留給那一區的控件;焦點回到這一層再按才關(`lib/overlay-escape.ts` `withOverlayEscape` 的第三個參數,FileViewer 同一條)。AI agent 的入口鈕除外:面板收起後焦點在它上面,按了照舊關這一層。
   2. 常駐區**自己開出來的浮層**(入口鈕右鍵選單、面板裡的 Select / Popover;portal 到 body,用觸發器的 `aria-controls` / `aria-owns` 認回來),**含它關閉中的階段**(關閉中仍會收到一次焦點,認過的浮層 id 要記住)。
   3. 疊在上面的另一個 dialog;**裝著它的外層 dialog 不算**(外層是宿主,點宿主空白照關)。
 

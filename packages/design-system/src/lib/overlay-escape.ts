@@ -66,6 +66,12 @@ export function escapeLayerProps(owns: boolean, scope: EscapeLayerScope = 'subtr
   return owns ? { [ESCAPE_LAYER_ATTR]: scope } : {}
 }
 
+/**
+ * 常駐區裡「只負責把那一區叫回來」的鈕(AI agent 的入口鈕)掛這個:它自己沒有東西可以讓 `Esc` 收,
+ * 焦點在它上面時這一下照舊交給旁邊開著的並存浮層(agent-panel.spec.md「Esc 與關閉語意」:面板收起後交給露出來的 modal)。
+ */
+export const ESCAPE_PASS_PROPS = { 'data-escape-pass': '' } as const
+
 type KeyEventLike = KeyboardEvent | { nativeEvent: KeyboardEvent }
 const nativeOf = (event: KeyEventLike): KeyboardEvent => ('nativeEvent' in event ? event.nativeEvent : event)
 
@@ -178,12 +184,19 @@ function handUpToChildLayer(event: KeyboardEvent, content: Element): void {
  *   3. 從這一層開出來的另一層還開著 → 這一下交給它(`handUpToChildLayer`);
  *   4. 其餘(含重新派的那一下)照舊轉呼叫 consumer 的 `onEscapeKeyDown`。
  * `getContent` 回 null(內容還沒掛上)→ 當成沒有控件在裡面。
+ * `isOutsideLayer`(並存浮層傳;判準 = `lib/overlay-coexistence.ts` `createPersistentGuard`)回 true = 焦點在旁邊的常駐區,這一下不屬於這一層:
+ * 不關、不轉呼叫 consumer,記「已交給控件」讓常駐區裡的控件照常處理(dialog.spec.md「並存(`persistentElements`)」Esc 那條);掛了 `ESCAPE_PASS_PROPS` 的除外。
  */
 export function withOverlayEscape<E extends KeyboardEvent>(
   handler: ((event: E) => void) | undefined,
   getContent: () => Element | null | undefined,
+  isOutsideLayer?: (event: E) => boolean,
 ): (event: E) => void {
   return (event) => {
+    if (isOutsideLayer?.(event) && !(event.target instanceof Element && event.target.closest('[data-escape-pass]'))) {
+      markEscapeHandled(event)
+      return
+    }
     if (unclaimedRedispatch.has(event)) {
       handler?.(event)
       return

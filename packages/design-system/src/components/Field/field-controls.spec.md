@@ -402,7 +402,7 @@ col.accessor('status', {
 
 ## 共享 contract(2026-05-12 Stream C — Selected renderer / Placeholder vocabulary / Cell surface)
 
-**(a) Selected value renderer**:rich display(avatar+name/icon+label)元件**必**提供 consumer renderer slot,**view/readonly/disabled/edit** 4 mode 共享同一 renderer(禁 edit-only)——同一 value identity 不可因 mode 改變而丟失 renderer 資訊。renderer 輸出屬「值內容」,view 態照常渲染(與 affordance 的分層見 `field.spec.md` L6)。現況:`Select.selectedItemRenderer` 4 mode 全接;PeoplePicker 走 `PersonDisplay`+`MultiPersonDisplay`+`Combobox.tagRenderer`;`Combobox.tagRenderer` 只接 edit,其餘三態畫預設 Tag —— 這是缺口、不是規則(`combobox.tsx` 檔頭 `@renderer-symmetry-allow`);現行唯一用它的 PeoplePicker 那三態走自己的 `MultiPersonDisplay`,沒有實際丟失。
+**(a) Selected value renderer**:rich display(avatar+name/icon+label)元件**必**提供 consumer renderer slot,**view/readonly/disabled/edit** 4 mode 共享同一 renderer(禁 edit-only)——同一 value identity 不可因 mode 改變而丟失 renderer 資訊。renderer 輸出屬「值內容」,view 態照常渲染(與 affordance 的分層見 `field.spec.md` L6)。現況:`Select.selectedItemRenderer` 4 mode 全接;PeoplePicker 走 `PersonDisplay`+`MultiPersonDisplay`+`Combobox.tagRenderer`;`Combobox.tagRenderer` / `renderHiddenTag` 4 mode 全接,只有 edit 收得到 `onRemove`(其餘是 `undefined`,`<Tag>` 就不畫 ×;停用時要變灰由 renderer 讀 `state.mode`)。
 
 **(b) Placeholder vocabulary**(3 props 對 3 UI state,**不可混用**):
 - `placeholder` — trigger empty(沒選值,例「請選擇人員」)— 空值時告訴使用者「這格要選什麼」,選了就消失

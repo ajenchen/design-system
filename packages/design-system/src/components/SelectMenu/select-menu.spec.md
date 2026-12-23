@@ -183,7 +183,7 @@ Popover（浮動容器，handle 展開 / 定位）
 
 ## 分組（group）
 
-透過 `groups` prop 定義分組標籤，每個 option 的 `group` 欄位指向 group key。Select 與 Combobox 都收 `groups` 並原樣轉到這裡;PeoplePicker 不收(人員資料 `PersonData` 沒有 group 欄位)。
+透過 `groups` prop 定義分組標籤，每個 option 的 `group` 欄位指向 group key。Select 與 Combobox 都收 `groups` 並原樣轉到這裡;PeoplePicker 不收(人員資料 `PersonData` 沒有 group 欄位)。`group` 對不到任何一個 key 的選項跟沒填一樣:列在最前面、沒有標題那一組 —— 「全選」選得到的一定看得到。
 
 **何時使用**:選項明顯分兩個以上邏輯群組(「Recent」/「All」、「Your team」/「Others」),或超過 10 個選項、需要視覺分區降低認知負擔。**何時不用**:選項少於 6 個(分組反而增加視覺雜訊)、選項本質平行(沒有自然分組)。
 

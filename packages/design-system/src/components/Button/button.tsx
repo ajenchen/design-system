@@ -230,7 +230,7 @@ const buttonVariants = cva(
           'aria-disabled:hover:bg-error aria-disabled:active:bg-error',
         ],
       },
-      // secondary + danger → 紅框紅字（有確認步驟的危險操作）
+      // secondary + danger → 紅框紅字（還會再跳確認、想在按下去之前就提醒）
       {
         variant: 'secondary',
         danger: true,
@@ -645,7 +645,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     if (process.env.NODE_ENV !== 'production' && resolvedDanger && (resolvedVariant === 'tertiary' || resolvedVariant === 'link')) {
       dsDevWarn(
         'button/danger-unsupported-variant',
-        `[DS Button] \`danger\` 不支援 variant="${resolvedVariant}"(無對應 compoundVariant,會靜默渲染成一般 ${resolvedVariant},無紅色 danger 視覺)。危險操作請改用 primary(立即不可逆)/ secondary(可反悔)/ text(低度)。SSOT:button.spec.md「禁止事項」danger 條。`
+        `[DS Button] \`danger\` 不支援 variant="${resolvedVariant}"(無對應 compoundVariant,會靜默渲染成一般 ${resolvedVariant},無紅色 danger 視覺)。看按下去之後還會不會再跳確認:不會、點了就執行 → primary + danger;還會再跳確認 → 拿掉 danger(預設),要在按之前就提醒才用 secondary / text + danger。SSOT:button.spec.md「danger prop — 語意意圖」。`
       )
     }
 

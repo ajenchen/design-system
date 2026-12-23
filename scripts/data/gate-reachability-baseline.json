@@ -61,7 +61,7 @@
     "packages/design-system/src/components/DataTable/data-table.spec.md": 9,
     "packages/design-system/src/components/DataTable/filter-operators.spec.md": 1,
     "packages/design-system/src/components/DateGrid/date-grid.spec.md": 3,
-    "packages/design-system/src/components/DatePicker/date-picker.spec.md": 2,
+    "packages/design-system/src/components/DatePicker/date-picker.spec.md": 1,
     "packages/design-system/src/components/DescriptionList/description-list.spec.md": 11,
     "packages/design-system/src/components/Dialog/dialog.spec.md": 3,
     "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md": 2,

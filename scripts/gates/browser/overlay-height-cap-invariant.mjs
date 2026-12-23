@@ -5,6 +5,7 @@
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「**上限讓最後一列切在半列**」
  * @implements packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md#A11y 預設 「**Focus**:trigger 是 tab stop(keyboard 可達 + focus-visible ring,讓鍵盤使用者也能 focus 開啟 HoverCard 看溢出內容);HoverCard 內展開的內容**不接受鍵盤 focus**——Radix 強制 content 內 tabbable node 為 `tabindex="-1"`(見上方「互動行為」鍵盤限制 + `hover-card.spec.md`「A11y 預設」);名單要捲時焦點仍留在 trigger,由 trigger 接 `↑` `↓` / `PageUp` `PageDown` / `Home` `End` 捲名單(`../ScrollArea/scroll-area.spec.md`「鍵盤捲動」列的鍵),捲動區不當 Tab 停點,鍵盤等效操作由主列可見項承擔;需鍵盤可操作的互動浮層改用 Popover(click 觸發)。」
  * @implements packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md#邊界案例 「- **名單比可用高還長**:卡片停在可用高(`hover-card.spec.md`「邊界案例 / 空值」),名單在卡片裡捲;放得下時不捲、外觀不變。鍵盤見「A11y 預設」Focus。」
+ * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「移出循序 Tab order（鍵盤只能聚焦觸發點開卡、Esc 關卡，進不了卡片）」
  * @gate-contract
  *   保證: 開著的錨定浮層,computed `max-height` = 規格那條公式的結果(`packages/design-system/src/tokens/elevation/elevation.spec.md`
  *         「浮層高度上限」:上限 = 有 maxHeight ? min(可用高, maxHeight) : 可用高;可用高 = Radix popper 在定位外殼上寫的

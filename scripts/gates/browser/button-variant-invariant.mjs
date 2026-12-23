@@ -14,7 +14,8 @@
  *         R7 三種樣子真的渲染出來:按鈕型有盒子、句中有底線、獨立文字沒有底線,兩種沒有盒子的裡面只有字;asChild 包 <a href> 時根元素就是那個 <a>;
  *         按鈕型的字包在 label 層(data-button-label,兩側隱性 px-1),加 asChild 包 <a href> 時 <a> 裡面跟原生逐字相同(button.spec.md「選元素」「外觀與三種一致」;
  *         少了這層字左緣少 4px、整顆窄 8px —— 像素兩面量在 0.1.0-beta.168 btnaschild 包的交件紀錄);
- *         兩個都傳 / 傳了不收的參數有開發期警告(esbuild + react-dom/server,NODE_ENV=development)。
+ *         兩個都傳 / 傳了不收的參數有開發期警告(esbuild + react-dom/server,NODE_ENV=development);
+ *         danger 搭 tertiary / link 的警告教的是規格那一套分法(按下去之後還會不會再跳確認)。
  *         R8(`--browser`,CI 跑在 verify-browser-focus-inputs):獨立文字連結在 flex flex-col / grid / 一般區塊裡都是字的盒、字左緣跟內文差 ≤ 1px
  *         (量字形 Range 與盒寬,不是看 class 有沒有出現)。
  *         R9(`--browser`,同一頁):擺錯位置的開發提醒真的接上 —— esbuild 把同一份夾具打包成開發 / 正式兩份注入頁面,開發那份逐格對
@@ -24,8 +25,8 @@
  *       與工具列外單獨一顆帶字的 text + pressed 篩選鈕)跑同一套解析,每條規則都必須指名該行並紅;正式跑任一顆違規 → 印檔:行、exit 1。
  *       R6:--selftest 把 link-placement.ts 逐一改壞(容差、拿「有縮排」當代理、不看同行按鈕、置中也報、只看前面的字、句中判定反了、拿掉 d…),
  *       每一種都必須讓判定表至少一格不對;正式跑判定表任一格不對 → 指名那一格、exit 1。
- *       R7:--selftest 餵 8 種錯的渲染形狀(standalone 帶底線、inline 沒底線、asChild 外多包 button、留著高度內距、多包 label、兩種警告缺席、
- *       asChild 按鈕型連結的 <a> 裡少了 label 層)
+ *       R7:--selftest 餵 10 種錯的渲染形狀(standalone 帶底線、inline 沒底線、asChild 外多包 button、留著高度內距、多包 label、兩種警告缺席、
+ *       asChild 按鈕型連結的 <a> 裡少了 label 層、danger 的警告缺席 / 教舊分法)
  *       與空結果必紅,並確認真的渲染裡 inline / standalone 的底線分得開(儀器看得到);正式跑任一格不符 → exit 1。
  *       R8:--selftest 跑判定表(撐滿、字置中、差 1.5px、量不到必紅);--browser 每次同時量一份拿掉 w-fit text-start 的複本,
  *       flex / grid 必須被指名並印出差值,看不到 = INSTRUMENT-FAIL(exit 2);建置裡的連結沒有這兩個 class 也紅。
@@ -303,6 +304,7 @@ const cases: Record<string, JSX.Element> = {
   buttonLinkAnchor: <Button variant="link" asChild><a href="/approvals/history">匯入既有專案</a></Button>,
   both: <Button variant="link" inline standalone>查看全部</Button>,
   standaloneSized: <Button variant="link" standalone size="sm">查看全部</Button>,
+  dangerUnsupported: <Button variant="tertiary" danger>刪除</Button>,
 }
 const out: Record<string, unknown> = {}
 for (const [k, el] of Object.entries(cases)) {
@@ -357,6 +359,10 @@ function judgeTextLinkRender(out) {
     if (w.warn && !warned) bad.push(`R7 ${k}:應有開發期警告(${w.warn.source})`)
     if (!w.warn && (r.warns ?? []).length) bad.push(`R7 ${k}:不應有開發期警告,實得 ${r.warns[0].slice(0, 80)}`)
   }
+  // danger 搭不支援的 variant:警告教的分法要是規格「danger prop — 語意意圖」那張表的(看之後還會不會再跳確認),不是舊的「可反悔 / 低度」(2026-12-23)
+  const dangerWarn = (out?.dangerUnsupported?.warns ?? []).find((x) => /danger/.test(x))
+  if (!dangerWarn) bad.push('R7 dangerUnsupported:應有開發期警告')
+  else if (!/還會不會再跳確認/.test(dangerWarn) || /可反悔|低度/.test(dangerWarn)) bad.push(`R7 dangerUnsupported:警告教的分法跟規格不同:${dangerWarn}`)
   return bad
 }
 async function renderTextLinks() {
@@ -403,9 +409,11 @@ function textLinkRenderSelftest(real) {
     ['asChild 按鈕型連結的 <a> 裡少了 label 層(0.1.0-beta.168 修前)', swap('buttonLinkAnchor', real.buttonLinkAnchor.html.replace(/<span class="px-1" data-button-label="">([^<]*)<\/span>/, '$1'))],
     ['兩個都傳卻沒有警告', swap('both', real.both.html, [])],
     ['傳了 size 卻沒有警告', swap('standaloneSized', real.standaloneSized.html, [])],
+    ['danger 搭 tertiary 卻沒有警告', swap('dangerUnsupported', real.dangerUnsupported.html, [])],
+    ['danger 的警告教舊分法(2026-12-23 前)', swap('dangerUnsupported', real.dangerUnsupported.html, ['[DS Button] `danger` 不支援 variant="tertiary"。危險操作請改用 primary(立即不可逆)/ secondary(可反悔)/ text(低度)。'])],
   ]
   for (const [name, shape] of shapes) if (judgeTextLinkRender(shape).length === 0) problems.push(`R7 錯的形狀「${name}」沒被抓到`)
-  if (judgeTextLinkRender({}).length < 8) problems.push('R7 空結果應每格都紅')
+  if (judgeTextLinkRender({}).length < 9) problems.push('R7 空結果應每格都紅')
   return problems
 }
 
@@ -756,7 +764,7 @@ if (SELFTEST) {
   if (r9Problems.length) { console.log('✗ selftest R9\n' + r9Problems.join('\n')); process.exit(1) }
   console.log(`✓ selftest R9:${R9_TABLE.length} 格判定表照判定全對(漏報 / 改成 standalone 仍報 / 報兩次 / 誤報 / 正式也報 / 正式打包留著字句 / 開發 0 則 / 正式沒畫出都紅)`)
   console.log(`✓ selftest R8:${BOX_TABLE.length} 格判定表照判定全對(撐滿 / 字置中 / 差 1.5px / 量不到都紅,差 1px 不報);對照組判讀兩面都對`)
-  console.log('✓ selftest R7:真的渲染照判定全對、inline / standalone 底線分得開、asChild 的根是 <a>;8 種錯的形狀與空結果都被抓到')
+  console.log('✓ selftest R7:真的渲染照判定全對、inline / standalone 底線分得開、asChild 的根是 <a>;10 種錯的形狀與空結果都被抓到')
   console.log(ok ? '✓ selftest:danger 無 variant、動作鈕吃預設、confirm 型 footer 再放 danger、箭頭鈕直接執行(ProfileCard 修前那一行)、工具列外帶字的 text + pressed(單獨的篩選鈕、「釘選」修前)都被抓到;0 primary 的正負配對 / 只有關閉 / 確認框 primary danger / 觸發點包著的箭頭鈕 / icon-only text + pressed / tertiary + pressed 帶字 / 工具列裡帶字的 text + pressed / Button 目錄檔都不誤報' : '✗ selftest 不符\n' + [...f, ...fd, ...ft, ...[...g, ...gd, ...gt].map((x) => '(誤報)' + x)].join('\n'))
   process.exit(ok ? 0 : 1)
 }
