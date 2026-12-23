@@ -6,7 +6,7 @@
     "probe-skeleton-band-raster.mjs"
   ],
   "manualOnly": {
-    "probe-skeleton-band-raster.mjs": "刻意只手動跑(2026-11-18 記):它是決策紀錄的可重跑依據,不是閘 —— 檔頭 :7「這是決策紀錄的可重跑依據,不是 CI 閘;數字會隨 Chromium 版本浮動,看的是倍數關係」。它用 CDP LayerTree.profileSnapshot 量四種骨架底畫法的光柵毫秒數,只印數字、沒有任何紅綠斷言;數字與結論收在 packages/design-system/src/components/DataTable/data-table.tsx:1004–1012(骨架底 docblock 的四種畫法實測,:1006 指名這支探針),而那份光柵成本在同檔 :1034–1037 寫明「已知且接受」(行號 2026-12-07 trig2b 重核;原寫 :645–655 / :677–680 已漂移),所以沒有、也不該有守這個數的 CI 閘。同一層使用者看得到的行為(快速捲動零空白幀、畫得動的機器不出骨架)由 scripts/gates/browser/data-table-fast-scroll.mjs 在 ci.yml verify-browser-datatable 的「DataTable pixel invariants (browser)」那一步守(同一步的 --assert-max-blank-frames=0 與 --assert-max-shell-frames=0;原寫的行號 :512 / :523 在合回第一波後已不對,2026-11-20 WP-21 改指步驟名)。"
+    "probe-skeleton-band-raster.mjs": "刻意只手動跑(2026-11-18 記):它是決策紀錄的可重跑依據,不是閘 —— 檔頭 :7「這是決策紀錄的可重跑依據,不是 CI 閘;數字會隨 Chromium 版本浮動,看的是倍數關係」。它用 CDP LayerTree.profileSnapshot 量四種骨架底畫法的光柵毫秒數,只印數字、沒有任何紅綠斷言;數字與結論收在 packages/design-system/src/components/DataTable/data-table.tsx:1004–1012(骨架底 docblock 的四種畫法實測,:1006 指名這支探針),而那份光柵成本在同檔 :1034–1037 寫明「已知且接受」(行號 2026-12-07 trig2b 重核;原寫 :645–655 / :677–680 已漂移),所以沒有、也不該有守這個數的 CI 閘。同一層使用者看得到的行為(快速捲動零空白幀、不出列殼)由 scripts/gates/browser/data-table-fast-scroll.mjs 在 ci.yml verify-browser-datatable 的「DataTable fast-scroll ratio gates (browser)」那一步守(同一條指令的 --assert-max-blank-frames=0 與 --assert-max-shell-frames=0;原寫的行號 :512 / :523 在合回第一波後已不對,2026-11-20 WP-21 改指步驟名)。"
   },
   "nightlyOnlyCount": 2,
   "nightlyOnly": [

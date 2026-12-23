@@ -863,30 +863,27 @@ jobs:
       - name: DataTable fast-scroll ratio gates (browser)
         if: matrix.part == 'b'
         run: |
-          # 擋的事:快速捲動時中央區整片白、停手後列殼補不齊、主執行緒被塞住。量合成器真正送出的每一幀(CDP screencast + 合成手勢),不是 DOM、不是預估。
+          # 擋的事:快速捲動時中央區整片白、出現列殼(灰骨架列)、主執行緒被塞住。量合成器真正送出的每一幀(CDP screencast + 合成手勢),不是 DOM、不是預估。
           # 空白、長工合計、幀距跟同一跑交錯量的 main 比(理由見上面參考建置那一步;式子在 scripts/lib/fast-scroll-gate-policy.mjs,
           # scripts/tests/lib/test-fast-scroll-gate-policy.mjs 拿真實 CI 數字當判定表驗)。參考是 0 或沒資料、當不了分母時,
-          # 長工與幀距才退回下面的 ms 門檻(中位數,另有單趟天花板)。補齊 1000ms 一律是絕對門檻(本機校準的回歸線,不是業界標準)。
+          # 長工與幀距才退回下面的 ms 門檻(中位數,另有單趟天花板)。
           # 長工與幀距**必須斷言**:只印不判時,一版把主執行緒最長任務從 66ms 推到 661ms 的改動全綠放行,而那 661ms 會把 hover / 點擊一起卡住
           #(user 回報「hover 反應延遲很久」)。300ms:這台 runner 上 main 是 64–66ms,超過 300ms 已經是人明顯感覺得到的停頓(對齊 web.dev 對輸入延遲的量級)。
           # **目的地閘** --assert-max-blank-frames=0(2026-09-12,user 原話「你知道 main 只是低標嗎」
           #「任何情境理想上都不應該看到空白,但也不應該為了達成此目的而讓體驗和互動卡頓」):比值只保證不比 main 差,這一條要求**送出的任何一幀都不得有空白帶**。
           # 它與機器速度無關:未掛載區預先鋪的骨架底(data-table.tsx unmountedSkeletonStyle)成本固定、由合成器搬運 —— 慢機器該退化的是「多久看到真資料」,
           # 不是「看到白的」。判每趟最大值不判中位數:空白幀是缺陷不是雜訊。
+          # --assert-max-shell-frames=0:列殼已停用,任何機器、任何速度都不出殼(data-table-scroll-performance.spec.md「快速捲動的列殼」),出現一幀就紅。
           # --runs=3 不要改:2 趟時中位數 = 平均數,一趟離群就拉著判定走(2026-09-12 fd90398a 幀距 531 / 347 判紅,同一天的 b491d119 271 / 296 是綠的,
           # 兩版之間沒有任何 DataTable 程式碼改動);5 趟試過撤回:後兩趟自己會劣化(連跑 5 個 Chromium 的累積壓力),取樣變多沒有換到穩定。
           # 不在 CI 疊 CPU 節流:CDP 節流在 2 vCPU 的共享 runner 上不是線性的,數字不能跨機器搬(data-table-scroll-performance.spec.md「兩個閘同時守」)。
           # 對照組(--selftest)在 verify-browser-datatable-dpr2 跑:它不需要參考建置,這個 job 的時間讓給 A/A 多量的那一份。
-          node scripts/gates/browser/data-table-fast-scroll.mjs --mode=gesture --runs=3 --gesture-speed=6000 \
+          # --settle-ms=1300:停手後的觀測窗維持原本長度(停捲那一次重畫的長工、最後一帶白到什麼時候,都要落在窗內)。
+          node scripts/gates/browser/data-table-fast-scroll.mjs --mode=gesture --runs=3 --gesture-speed=6000 --settle-ms=1300 \
             --ref=main --builds=main=tmp/ref-storybook,branch=storybook-static \
-            --assert-max-blank-frames=0 \
-            --assert-max-fill-ms=1000 --assert-max-long-task-ms=300 --assert-max-frame-gap-ms=600 \
+            --assert-max-blank-frames=0 --assert-max-shell-frames=0 \
+            --assert-max-long-task-ms=300 --assert-max-frame-gap-ms=600 \
             --json=tmp/datatable-fast-scroll/gesture.json
-          # 「**畫得動的機器**不准出骨架」(列殼):骨架是真的畫不完時的過渡,不是正常捲動該看到的。沒有這條時,只看位移就出殼的一版可以全綠出貨,
-          # 而在 user 的真實 Chrome 上,一次普通滾輪(1000px)就把整個視窗 14 列全變骨架,同一台機器的 main 是 0。
-          # **一定要 400px 小視窗**:這台 runner 在 800px 視窗下連不節流都「畫不動」(一個視窗 174ms),斷言會自動跳過 = 形同虛設。
-          # 限制:列殼現在停用、程式留著供回退,這條與上面的補齊都恆為 0(data-table-scroll-performance.spec.md「快速捲動的列殼」)。
-          node scripts/gates/browser/data-table-fast-scroll.mjs --mode=gesture --runs=2 --gesture-speed=6000 --viewport=1400x400 --assert-max-shell-frames=0
           # **真實輸入路徑**:CDP 滾輪事件走原生輸入管線,最接近 user 用滾輪捲(各模式的差別見腳本檔頭「捲動情境」)。同一份程式碼在合成手勢與滾輪
           # 兩條路徑上差很多,只跑 gesture 會漏。不用 --mode=wheel:它是 JS 寫 scrollTop,結構上不會有合成器超前,量的東西這裡都量;
           # 兩條都留會把 job 撐爆(eef59012 滿 25 分被砍)。
