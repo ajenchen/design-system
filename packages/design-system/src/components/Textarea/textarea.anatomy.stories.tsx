@@ -85,7 +85,7 @@ export const SizeMatrix: Story = {
     <ExampleStack className="max-w-md">
       <ExampleSection
         title="一行時跟同尺寸的 Input 等高"
-        description="Textarea 的高度由行數決定，尺寸只改字級和上下內距。上下內距剛好讓只有一行的 Textarea 跟旁邊的 Input 一樣高。"
+        description="Textarea 的高度由行數決定，尺寸只改字級和上下內距。上下內距剛好讓只有一行的 Textarea 跟旁邊的 Input 一樣高。這裡縮成一行只是為了對照，只填一行字時用 Input。"
       />
       {(['sm', 'md', 'lg'] as const).map((size) => (
         <ExampleSection key={size} title={size} description={<>上下內距 <code>--field-control-py-{size}</code></>}>

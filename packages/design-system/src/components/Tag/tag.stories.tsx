@@ -23,7 +23,7 @@ export default meta
 type Story = StoryObj<typeof Tag>
 
 /* ── Dismiss ── */
-const PRODUCT_CATEGORIES = ['電子產品', '家具', '食品']
+const PRODUCT_CATEGORIES = ['電子產品', '廚房與餐廚用品的收納與整理配件', '食品']
 
 function ProductCategories() {
   const [categories, setCategories] = React.useState(PRODUCT_CATEGORIES)
@@ -49,7 +49,7 @@ function ProductCategories() {
 
 export const Dismissable: Story = {
   name: '可移除',
-  parameters: { docs: { description: { story: '按 × 移除商品的分類。用鍵盤移除時，焦點接到下一個標籤的 ×，可以連續移除，全部移除後停在「還原」。' } } },
+  parameters: { docs: { description: { story: '按 × 移除商品的分類。名稱太長被截斷時，× 仍留在尾端。用鍵盤移除時，焦點接到下一個標籤的 ×，可以連續移除，全部移除後停在「還原」。' } } },
   render: () => <ProductCategories />,
 }
 
