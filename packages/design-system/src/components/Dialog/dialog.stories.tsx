@@ -1388,7 +1388,8 @@ function NewEventOrTaskDialog() {
           <div className="flex flex-col gap-[var(--layout-space-loose)]">
             <Field>
               <FieldLabel>類型</FieldLabel>
-              <SegmentedControl value={kind} onValueChange={(v) => v && setKind(v as NewItemKind)}>
+              {/* 對話框裡撐滿(segmented-control.spec.md「撐滿的判準」) */}
+              <SegmentedControl width="fill" value={kind} onValueChange={(v) => v && setKind(v as NewItemKind)}>
                 <SegmentedControlItem value="event">事件</SegmentedControlItem>
                 <SegmentedControlItem value="task">任務</SegmentedControlItem>
               </SegmentedControl>

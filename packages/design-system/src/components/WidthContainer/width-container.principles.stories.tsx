@@ -20,9 +20,9 @@ type Story = StoryObj
 
 const TutorialRule = createTutorialRule({ examples: true })
 
-/** 一個內容區(虛線框 = 區塊邊,模擬主區或右側面板的寬)。 */
+/** 一個內容區(虛線框 = 區塊邊,模擬主區或右側面板的寬)。`width` 是上限:畫面比它窄時跟著縮,不讓整頁左右捲。 */
 const Region = ({ width, children }: { width: number; children: React.ReactNode }) => (
-  <div style={{ width }} className="rounded-md border border-dashed border-border py-[var(--layout-space-loose)]">{children}</div>
+  <div style={{ maxWidth: width }} className="w-full rounded-md border border-dashed border-border py-[var(--layout-space-loose)]">{children}</div>
 )
 
 const ProfileFields = () => (

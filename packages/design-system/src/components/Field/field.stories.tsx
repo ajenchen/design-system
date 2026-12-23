@@ -331,7 +331,7 @@ function FieldsInMode({ mode }: { mode: (typeof FIELD_MODES)[number]['mode'] }) 
         <Field {...state} className="w-44"><FieldLabel>滿意度</FieldLabel><Rating defaultValue={4} /></Field>
         <Field {...state} className="w-44"><FieldLabel>完成度（%）</FieldLabel><Slider defaultValue={[40]} /></Field>
         <Field {...state} className="w-44"><FieldLabel>年齡範圍</FieldLabel><Slider defaultValue={[20, 60]} /></Field>
-        <Field {...state} className="w-44"><FieldLabel>計費週期</FieldLabel><SegmentedControl defaultValue="year"><SegmentedControlItem value="month">月繳</SegmentedControlItem><SegmentedControlItem value="year">年繳</SegmentedControlItem></SegmentedControl></Field>
+        <Field {...state} className="w-44"><FieldLabel>計費週期</FieldLabel><SegmentedControl width="fill" defaultValue="year"><SegmentedControlItem value="month">月繳</SegmentedControlItem><SegmentedControlItem value="year">年繳</SegmentedControlItem></SegmentedControl></Field>
       </div>
     </div>
   )

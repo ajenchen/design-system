@@ -30,7 +30,7 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li>欄位標籤已支援 <StoryLink kind="Design System/Components/Field/展示" name="標籤旁的說明圖示">說明圖示</StoryLink>，不用另加圖示。</li>
           <li>旁邊是按鈕或連結時，直接幫它加 <StoryLink kind="Design System/Components/Tooltip/設計原則" name="使用指引">Tooltip</StoryLink>。旁邊只有文字時，才加 ⓘ。按下圖示要做事時，用 Button 的 <code>iconOnly</code>。</li>
-          <li>滑過要預覽內容並提供連結時，用 HoverCard。</li>
+          <li>滑過要先看名片或摘要，用 HoverCard，裡面的連結只有滑鼠按得到。連結一定要能操作時，用按一下才打開的 Popover。</li>
         </TutorialList>
       </UsageSection>
     </TutorialPage>

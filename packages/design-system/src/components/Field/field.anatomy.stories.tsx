@@ -201,7 +201,7 @@ export const OrientationMatrix: Story = {
 
       <ExampleSection
         title="水平排列"
-        description={<>標籤在輸入區左側，兩者相隔 12 px。說明和錯誤訊息對齊輸入框，不放到標籤下方。用 <code>FieldGroup</code> 的 <code>labelWidth</code> 對齊整組欄位。</>}
+        description={<>標籤在輸入區左側，兩者相隔 12 px。說明和錯誤訊息對齊輸入框，不放到標籤下方。用 <code>FieldGroup</code> 的 <code>labelWidth</code> 對齊整組欄位。切換後立刻生效的設定用開關，跟表單一起送出的用勾選框。</>}
       >
         <div className="border border-dashed border-divider rounded-md p-[var(--layout-space-loose)] max-w-2xl">
           <FieldGroup labelWidth={120}>
@@ -225,7 +225,7 @@ export const OrientationMatrix: Story = {
               />
             </Field>
             <Field orientation="horizontal">
-              <FieldLabel>訂閱電子報</FieldLabel>
+              <FieldLabel>自動儲存</FieldLabel>
               {/* 混合表單(Input/Select 同列)= Form-edit 情境 → Switch 跟其他控件同起點
                   (switch.spec.md「設定列 vs 水平 Field」;2026-10-21 起是預設,不再需要 ml-0 覆寫) */}
               <Switch defaultChecked />

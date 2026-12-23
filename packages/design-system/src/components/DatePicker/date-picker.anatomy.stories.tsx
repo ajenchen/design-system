@@ -739,7 +739,7 @@ export const Accessibility = {
           <li>按 Enter 或空白鍵展開。可打字時按向下鍵進入月曆，Enter 用來確認輸入。</li>
           <li>方向鍵移動日期，Page Up 和 Page Down 換月，Home 和 End 移至週首或週末。選區間時焦點會帶出預覽。</li>
           <li>有時間欄時用 Tab 切換欄位，上下鍵選值。</li>
-          <li>按 Esc 關閉，焦點回到原欄位、輸入框或正在修改的區間端點。</li>
+          <li>按 Esc 關閉，焦點回到原欄位、輸入框或正在修改的區間端點。要按「確定」才生效的面板，Esc 會放棄這次的選擇，欄位維持原值。</li>
         </TutorialList>
       </ExampleSection>
     </ExampleStack>

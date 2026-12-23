@@ -30,7 +30,8 @@ export const DetailPanel: Story = {
     docs: { description: { story: '同一筆訂單分兩組，各有標題。查出貨看配送進度，對帳看付款紀錄。標題到清單的距離和列距相同，兩組之間再拉開。' } },
   },
   render: () => (
-    <div className="flex max-w-xl flex-col gap-[var(--layout-space-loose)]">
+    // 兩塊各有標題 → 區塊 ↔ 區塊 = loose × 2(layoutSpace.spec.md 規則 3「組 ↔ 組」)
+    <div className="flex max-w-xl flex-col gap-[calc(var(--layout-space-loose)*2)]">
       <section>
         <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">配送進度</h3>
         <DescriptionList cols={2}>
