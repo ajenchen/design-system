@@ -357,6 +357,36 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   position: absolute;
   inset: -3px 0 0;
 }
+/* From farther away the title shrinks, but a finger does not. The button reaches
+   up until it is 24 pixels tall on screen, or two short of the frame above. All
+   of it counts in the pixels of a full-size title. The first row has a caption or
+   the edge above. */
+.uf-world[data-far='1'] {
+  --uf-reach: 34px;
+}
+.uf-world[data-far='2'] {
+  --uf-reach: 48px;
+}
+.uf-world[data-far='3'] {
+  --uf-reach: 64px;
+}
+.uf-world[data-far='4'] {
+  --uf-reach: 96px;
+}
+.uf-world[data-far='5'] {
+  --uf-reach: 168px;
+}
+.uf-world:not([data-far='']) .uf-frame[data-roomy] h3 {
+  --uf-tall: min(var(--uf-reach), var(--uf-room));
+  height: var(--uf-tall);
+  pointer-events: none;
+}
+.uf-world:not([data-far='']) .uf-frame[data-roomy] h3 > * {
+  pointer-events: auto;
+}
+.uf-world:not([data-far='']) .uf-frame[data-roomy] a.uf-play::after {
+  top: calc(21px - var(--uf-tall));
+}
 .uf-world[data-overview='true'] .uf-frame h3 span {
   max-width: 0;
   /* Take back the gap too. */

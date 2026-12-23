@@ -526,9 +526,13 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
       // on a Windows screen at 250%. Nor does the page hear of a held key while the
       // address bar has the focus. But a wheel begins with a whole notch and goes
       // on in multiples of it. Fingers begin small, or soon break that rule.
+      const odd = count > 0 && perPixel.every((per) => Math.abs(count - per * moved) > 1.5)
+      // A browser on another machine that only sends pictures here has a window as
+      // wide as the page, however far the reader enlarged it. The first notch tells.
+      if (odd && since === Infinity && large < 1.05 && count >= 80 && count < 120) large = 120 / count
       const steps = (count * large) / 120
       const [some, many] = wholeNotch.map((pixels) => moved * large >= pixels)
-      if (count && (!e.ctrlKey || ctrl) && perPixel.every((per) => Math.abs(count - per * moved) > 1.5)) sure = true
+      if (odd && (!e.ctrlKey || ctrl)) sure = true
       else if (count && since === Infinity && (many || (some && Math.abs(steps - Math.round(steps)) < 0.02)))
         whole = moved
       else if (whole) {
@@ -559,13 +563,13 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
       const at = zoom ? wheelPoint(e) : null
       glide ??= { at: at ?? { x: 0, y: 0 }, zoom: way(), x: way(), y: way(), settle: 0 }
       glide.settle = drag || reduced.matches ? 0 : direct ? 8 : notched ? 35 : Math.min(35, since)
-      if (direct) glide.fingers = true
+      if (direct || (count && !notched)) glide.fingers = true
       // Fingers can slide and pinch in turn within one paint. Keep their order.
       if (glide.settle < 20 && (at ? glide.x.left || glide.y.left : glide.zoom.left)) step(0, 0)
       const from = camera.view()
       // Turning a wheel back starts from what is on screen. Fingers must find
-      // everything where they left it, so their way back counts in full, even when
-      // a busy machine hears of the turn so late that it looks like a wheel's.
+      // everything where they left it, so their way back counts in full, also after
+      // a rest, and when a busy machine hears of the turn late.
       const add = (one: Way, amount: number) => {
         if (one.left * amount < 0) {
           one.speed = 0
