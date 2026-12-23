@@ -7,7 +7,7 @@
 ### 8. AgentDecisionCard(決策卡)
 
 - 僅代理被阻擋、需人決策時出現;完全覆蓋輸入區、貼面板底。
-- **外觀**:借 Popover surface 的配方(rounded-lg、border、elevation-200、compact header)與 SurfaceFooter,改三處:無下圓角;header 下、footer 上無分隔線;body 上下無內距、左右 `--layout-space-loose`。它沒有用 Popover 的外殼,間距跟頁面密度走(沒有小標時標題列高:標準密度 45 / 寬鬆密度 53)。
+- **外觀**:借 Popover surface 的配方(rounded-lg、border、elevation-200、compact header)與 SurfaceFooter,改三處:無下圓角;header 下、footer 上無分隔線;body 上下無內距、左右 `--layout-space-loose`。它沒有用 Popover 的外殼(把間距鎖在標準密度的是那個外殼),間距跟頁面密度走【AI 推導 2026-11-13】(沒有小標時標題列高:標準密度 45 / 寬鬆密度 53)。
 - **上下間距**:題目 → 第一張選項卡、最後一張選項卡(有錯誤時是錯誤訊息)→ 按鈕,兩段都 = `--layout-space-tight`(標準密度 12 / 寬鬆密度 16),只由標題列與 footer 自己的內距給,body 不再加。選項卡雖然有框,整組算一組輸入控件,所以照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 2 的「標頭 → element」、不走 `loose`;理由全文與量法住該檔規則 2「適用範圍與量法三點」(2)。【AI 推導 2026-11-13】閘:`scripts/gates/browser/header-first-gap-invariant.mjs`、`scripts/gates/browser/agent-decision-card-validation-invariant.mjs` 的 G 系列。
 - **Header**:`[小標「n / N」(僅 N>1)][題目 text-body font-medium][×=取消]`;× 的名字(aria-label;icon-only Button 自動帶出同字 tooltip)=「取消」(`labels.cancel`);小標字樣、距題目與 × 的位置照 `../../patterns/overlay-surface/overlay-surface.spec.md`「SurfaceHeader」標題區(`SurfaceEyebrow`)。
 - **選填題題目後加「(選填)」,必答題不變**(user 2026-11-10 選「標示:甲」):字由元件加(`labels.optionalSuffix`,DS 預設「(選填)」,consumer 可換英文),接在題目文字後、同一行同字級同色。只標少數那一邊,決策卡預設必答([GOV.UK](https://design-system.service.gov.uk/patterns/question-pages/)、[Carbon](https://carbondesignsystem.com/patterns/forms-pattern/) 同)。
@@ -23,7 +23,7 @@
   為什麼不換底色:DS 的單選 / 複選項目滑過時只有控件回應(`../SelectionControl/selection-item.spec.md`「為何無 ColorMatrix / StateBehavior」);命中區是整卡,所以整卡任何一點都讓控件回應。指在「其他」的輸入格上時圓照樣變,輸入格外框自己的滑過疊在上面(`../../tokens/color/color.spec.md`「Hover 換色配對總則」巢狀滑過段;套到控件變色是 AI 推導)。
   做法:控件把自己的 `hover:` 配對接到卡片群組 `group/agent-option`(`agent-panel.tsx` `OPTION_RADIO_HOVER` / `OPTION_CHECKBOX_HOVER`),逐條鏡射 `../RadioGroup/radio-group.tsx` 與 `../Checkbox/checkbox-box.tsx` 的 hover 行,那兩處改色時同步改。
 - 關閉:header × 恆渲染,= **取消**(`onCancel()`,**不帶任何答案** —— 預選的建議也不算使用者選的;預選只有按「下一題 / 送出」才成為答案)。
-  卡片收起,代理停下、等使用者下一則訊息(接 AI 的產品端怎麼做見本檔末「接 AI 的產品端」)。footer 沒有跳過 / 取消鈕。方向來自 user 2026-11-11(問句,AI 同意並照做):「我覺得不要取決於我們的文字來定義我們的功能吧？ 我覺得我們的x其實才是取消和esc之類的吧？跟claude code比較像吧」;[MCP 徵詢規格](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-06-18/client/elicitation.mdx)也把 `cancel` 跟回答分開。
+  卡片收起,代理停下、等使用者下一則訊息(接 AI 的產品端怎麼做見本檔末「接 AI 的產品端」)。footer 沒有跳過 / 取消鈕。方向來自 user 2026-11-11(問句,AI 同意並照做):「我覺得不要取決於我們的文字來定義我們的功能吧？ 我覺得我們的x其實才是取消和esc之類的吧？跟claude code比較像吧」;名字用「取消」二字、Esc 的層次、回執那一行、給 AI 的訊號、參數名,是 AI 依這句落地的細節【AI 推導 2026-11-15】;[MCP 徵詢規格](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-06-18/client/elicitation.mdx)也把 `cancel` 跟回答分開。
   **Esc = 同一個動作**:焦點在卡片裡按 Esc → 取消。照 `../../../ds-canonical/references/keyboard-model-canonical.md`「`Esc` 一次只關最內層」算一層:焦點不在卡片裡不算(Esc 照面板原本的規則);卡片裡開著更內層(滑過 × 浮出的提示)先關那一層;輸入法組字中只取消選字;取消卡片之後再按 Esc,並排時什麼都不關,浮層時才關面板(`./agent-panel.spec.md`「Esc 與關閉語意」)。機制:卡片根宣告 `data-escape-layer`(`../../lib/overlay-escape.ts`;`agent-panel.tsx` `onCardKeyDown`)。
   **點外面不關**【AI 推導 2026-11-15】:卡片不是浮層,只蓋住輸入區;使用者回頭捲對話、點訊息工具列是在讀,不是要取消。
   `onCancel` / `onSubmit` 為必填 prop:卡片沒有內建行為,沒傳 = 按了沒反應、使用者離不開這張卡(閘 `scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs`,同一支也守 `onCancel` 不帶參數)。
@@ -34,13 +34,13 @@
   做法:`agent-panel.tsx` `AgentComposerContext`(`handOffFocusToComposer` / `claimPendingComposerFocus`),交接走 `../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`;閘 `scripts/gates/browser/agent-decision-card-clear-invariant.mjs` O14f / O28f / O29f / O30。
 - **步進**:**一題一步**,footer 右側:第一題只有「下一題」(只有一題的卡 =「送出」);第二題起「上一題」+「下一題」、末步「送出」;主鈕靠右、每一題同一個位置。
   **上一題**保留答案([GOV.UK Back link](https://design-system.service.gov.uk/components/back-link/) 同)。從第二題回第一題時那顆鈕跟著卸載,焦點在它身上就交給第一題的選項入口(單選 = 已選的圓、沒選 = 第一個圓;複選 = 第一個方框),不掉到 body【落點 AI 推導:按上一題 = 要改上一題的答案】。
-  「下一題」/「送出」恆可按,只有一題時也是(不走 `../Field/form-validation.spec.md`「Submit Button 狀態」的「只有一個」那一列),只在按下時驗這一題(「其他」要不要填看「其他」選了沒 = 跨欄位,規則 9):沒選或「其他」空白 → 不前進、出錯誤;選填題沒選不算錯,照常前進,值為空字串。
+  「下一題」/「送出」恆可按,只有一題時也是(不走 `../Field/form-validation.spec.md`「Submit Button 狀態」的「只有一個」那一列),只在按下時驗這一題(「其他」要不要填看「其他」選了沒 = 跨欄位,照 `../Field/form-validation.spec.md` 規則 9):沒選或「其他」空白 → 不前進、出錯誤;選填題沒選不算錯,照常前進,值為空字串。
 - **錯誤**:`FieldError` 放在最後一張選項卡之後,**距離 = 卡間距 8**(user 2026-10-29 原話「此外決策卡是否next/submit按鈕都不應該disable?然後點擊這些按鈕若有出錯 應該用跟 field 的 error msg 一樣的字放在最後一個選項的後面跟最後一個選項距離=選項跟選項之間的距離？你覺得如何？」—— 問句,照提案落地)。文案「請選擇一個選項」「請至少選擇一個選項」「請輸入其他選項」由 AI 依 DS 既有句型定,consumer 可經 `labels.errorSingle` / `errorMulti` / `errorOther` 換字。
-  焦點移到第一個出錯的控件(沒選 → 第一個圓 / 方框,「其他」→ 輸入格並帶錯誤框;只聚焦不置中捲動)。清除與 aria 接線照同檔規則 5 與 `../Field/field.spec.md`「驗證與 aria 屬性」;本卡沒有 Field context:`aria-errormessage` 掛在 radiogroup / 每個方框 / 輸入格(WAI-ARIA 1.2 不適用於 radio 與 group),複選群組另帶 `aria-invalid`(同 `../Checkbox/checkbox-group.tsx`)。
-- **清除選取**:選填單選題有選取時,footer 左側出現「清除選取」(user 2026-10-30 提案:「在使用者選了選項之後出現」;預選的建議解也算有選取、一打開就有;tertiary sm,左 = 操作選取、右 = 提交,`../../patterns/overlay-surface/overlay-surface.spec.md`「選取類浮層的 footer 內容順序」):
+  焦點移到第一個出錯的控件(沒選 → 第一個圓 / 方框,「其他」→ 輸入格並帶錯誤框;只聚焦不置中捲動)。什麼時候清掉錯誤照 `../Field/form-validation.spec.md` 規則 5,aria 接線照 `../Field/field.spec.md`「驗證與 aria 屬性」;本卡沒有 Field context:`aria-errormessage` 掛在 radiogroup / 每個方框 / 輸入格(WAI-ARIA 1.2 不適用於 radio 與 group),複選群組另帶 `aria-invalid`(同 `../Checkbox/checkbox-group.tsx`)。
+- **清除選取**:選填單選題有選取時,footer 左側出現「清除選取」(user 2026-10-30 提案:「在使用者選了選項之後出現」;預選的建議解也算有選取、一打開就有【AI 推導:依 `../Select/select.spec.md`「Clearable」有值就顯示】;tertiary sm,左 = 操作選取、右 = 提交,`../../patterns/overlay-surface/overlay-surface.spec.md`「選取類浮層的 footer 內容順序」):
   按了清掉答案與「其他」的字、鈕消失、焦點交給第一個圓(同 `../Select/select.spec.md`「Clearable」清除後焦點),右側的鈕不動;
   必答題沒有(「何時開 clearable」:必須有選擇不開),複選題沒有(方框本來就能取消)。
-- 進出=淡入+下滑 8、`--motion-duration-overlay`。
+- 進場=淡入+從下方 8px 往上滑到定位、`--motion-duration-overlay`;減動作時不播。收起時直接消失,沒有退場動畫。
 - 字:卡上自帶的字全部經 `labels?: Partial<AgentDecisionCardLabels>` 換(× 的名字、上一題 / 下一題 / 送出、清除選取、「其他」與它的輸入格、(建議)、(選填)、三句錯誤訊息)。
   取值順序(每個鍵)= `labels` → I18nProvider 的 `agent-panel` 那一組(鍵 = `decision` + `AgentDecisionCardLabels` 的鍵首字大寫,例:`decisionCancel`、`decisionErrorOther`;加前綴是避開面板其他零件的同字鍵)→ DS 預設中文(`../../lib/i18n/README.md`「Fallback chain」)。閘 `scripts/tools/i18n-labels-override-invariant.mjs`。
 - A11y:`role="group"` + `aria-labelledby`;radiogroup / checkbox 原生鍵盤;必答單選題的 radiogroup 帶 `aria-required`(`../Field/field.spec.md`「SR 識別路徑」),複選群組是 `role="group"`、WAI-ARIA 1.2 的 `aria-required` 不適用,不帶。
@@ -68,6 +68,9 @@
    [GOV.UK none 選項放最後](https://design-system.service.gov.uk/components/checkboxes/))
 8. ⚙ **單選題必預選推薦解、推薦解排第一、「(建議)」由元件標**(代理不寫該字樣);推薦必是代理有證據的最佳解。
    例外:不可逆/安全/法律/身分稱謂類題 `noDefault` 不預選,把後果寫進描述。
+   **一送出就會執行、而且不可逆的題目,「送出」之後還要再跳一次確認**(例:「要永久刪除哪一個客戶?」):產品開 `Dialog`
+   (`../Dialog/dialog.spec.md`「何時用」破壞性動作確認;最後一顆鈕寫出那個動作、`primary` + `danger`),按了那一顆才執行,取消就不執行 ——
+   「送出」兩個字看不出按下去就會刪。可以復原的,或送出後代理還不會動手的,不用多這一次。這一步由產品做,元件不警告【AI 推導】。
    ([NN/g:pre-select the recommended when confident;例外 legal/presumptuous](https://www.nngroup.com/articles/radio-buttons-default-selection/))
    [GOV.UK 主張不預選](https://design-system.service.gov.uk/components/radios/),怕的是漏答;本卡不會:建議項寫著「(建議)」,**只有使用者按「下一題 / 送出」才成為答案**,一題一步、按的時候眼前就是這一題,不想選可以按 × 取消、什麼都不送【AI 推導 2026-11-15,待 user 看過】。
 9. **排序**:推薦第一;其餘常見→少見或邏輯序(小→大、保守→激進),禁字母序;「其他」最後。

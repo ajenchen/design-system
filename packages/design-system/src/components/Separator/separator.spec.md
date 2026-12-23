@@ -51,7 +51,7 @@ Consumer 在 JSX 裡明確放置分隔線的場景：
 - Sidebar Header/Footer
 - ProfileCard 各 section
 - SelectMenu 搜尋框下方
-- 產品自己的元件裡**永遠都在**的線(例:「帳單摘要」卡片標題列下方那條):寫在元件裡、用的人不決定要不要 → 同樣算固定結構
+- 產品自己的元件裡**永遠都在**的線(例:「帳單摘要」卡片標題列下方那條):寫在元件裡、用的人不決定要不要 → 同樣算固定結構【AI 推導】
 
 為什麼：這些線是元件自己的結構(像視窗標題列的底線),不由使用端控制,讀屏不需要知道。
 
@@ -87,7 +87,7 @@ Consumer 在 JSX 裡明確放置分隔線的場景：
 
 它就是一條固定 1px、固定 `--divider`、不能互動的線,長度由容器決定(`w-full` / `h-full`)。唯一會變的是 `orientation`(horizontal / vertical),由 `Overview` 示範。不加顏色變體:分隔是中性的,上了色會被當成「狀態訊號」。
 
-對應 anatomy story:保留 `Overview`(horizontal × vertical + `--divider` vs `--border` 用法對照)+ `Accessibility`。
+對應 anatomy story:`Overview`(horizontal × vertical,`--divider` 與 `--border` 的對照)+ `Accessibility`。
 
 ---
 

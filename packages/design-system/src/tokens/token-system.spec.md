@@ -39,7 +39,7 @@
 
 - (a) 兩個以上的**元件**必須用同一個值、而且要一起變。要寫得出「第二個讀者是誰」,或「它屬於哪一組既有刻度」;寫不出來就還不是共用(分類表該列的 `secondReader` / `scale`,閘 C2 強制)。
 - (b) 它會跟著密度或明暗主題切換。
-- (c) 主人元件自己的程式以外,有人要讀它(設計系統裡的其他元件,或產品),或設計系統裡別的元件要寫它(例:`--item-prefix-slot`、`--tag-max-inline-size`)。產品不寫任何 token(「誰可以讀」)。
+- (c) 主人元件自己的程式以外,有人要讀它(設計系統裡的其他元件,或產品),或設計系統裡別的元件要寫它(例:`--item-prefix-slot`、`--tag-max-inline-size`)。產品不寫任何 token(「誰可以讀」)。【AI 推導 2026-11-16】
 
 三個都不是 → **不開 token**,寫成元件自己檔案裡的值,不是常識值就加一行註解寫為什麼;同一個元件裡多處要同步,用元件自己的常數。
 
@@ -66,13 +66,13 @@
 ## 三條規則
 
 1. **主人決定三件事:住處、名字開頭、說明它的規格。**
-   預設值和每一段切換(寬鬆密度的覆寫、鎖回標準密度的回復、深色主題)都在同一個檔(閘 C3、C5)。原料、共用刻度住 `tokens/<類別>/`,元件的值住主人資料夾。不在主人那裡的只有三種,其他一律是待修的缺口:
+   預設值和每一段切換(寬鬆密度的覆寫、鎖回標準密度的回復、深色主題)都在同一個檔(閘 C3、C5)。原料、共用刻度住 `tokens/<類別>/`,元件的值住主人資料夾。不在主人那裡的只有三種,其他一律是待修的缺口【AI 推導 2026-11-16】:
    - 陰影:主人是 elevation,住 `color/primitives.css`(理由見「擺放」)。
    - 執行期才由別的元件寫值、沒有預設宣告的元件的值:住處 = 寫它的檔(例:`--tag-max-inline-size`)。
    - 搬家中的元件的值:暫時寄住在別的檔,分類表 `target` 已指向主人資料夾,搬完改 `home`。
 2. **同一個值只有一個住處。**
    程式需要數字版本時可以多一份對照常數;同一個檔裡結構上拆不掉的兩份 CSS 宣告也算一種(例:`--color-white` 在 `:root` 與 `@theme inline` 各一份)。兩種都由 `scripts/tools/token-twin-invariant.mjs` 鎖住相等,登記清單只住該閘;對照常數只能用在不隨密度、明暗主題切換的值。
-   讀的地方各自寫後備值(`var(--x, 預設)`)也是一份副本:同一顆在兩個以上的檔寫後備值,閘 C3 紅(既有的副本列在分類表 `known.fallbackCopies`,只能變短)。
+   讀的地方各自寫後備值(`var(--x, 預設)`)也是一份副本:同一顆在兩個以上的檔寫後備值,閘 C3 紅(既有的副本列在分類表 `known.fallbackCopies`,只能變短)。【AI 推導 2026-11-16:這兩小段把閘在擋的條件寫成文字】
 3. **分類表只有一份,給機器讀;其他文件只指過去。**
    「誰可以讀」是分類表的一欄,不是另一套規則。新名字先登記才放行(閘 C1、C2)。
 
@@ -85,14 +85,14 @@
 | 類別 | 設計系統自己的元件 | 產品 |
 |---|---|---|
 | 原料 | 只有語意色引用;個別元件要直接讀,必須在該列 `dsReaders` 點名(現有:標籤、頭像、月曆的分類色,`color/color.spec.md`「Primitive 色票與 Tag / Avatar 的消費」) | 不讀 |
-| 共用刻度 | 都可以讀 | 可以讀來對齊;分類表可以逐列收緊成不讀(現有:動畫) |
+| 共用刻度 | 都可以讀 | 可以讀來對齊;分類表可以逐列收緊成不讀(現有:欄位框寬 `--field-border-width`、框內字線 `--field-bleed`、相連兩格的接縫 `--seam-yield`)。動畫的時長與曲線可以讀,而且產品自己做的動效要用它們(`motion/motion.spec.md`「產品怎麼寫動效」) |
 | 元件的值 | 可以讀來跟主人對齊 | 不讀;**主人的規格點名**才可以讀 |
 
 - **產品不寫任何 token**(主題甲;分類表 `product` 因此只有 `no` / `read` 兩個值)。user 2026-11-11 對決策頁 r9 的回覆(逐字):「循環:兩態　唯讀:A　說明頁:甲　尺寸:甲　對話框寬:訂檔位　浮層密度:跟按鈕　主題:甲」。「主題:甲」選的選項原文(AI 擬、user 選,逐字):「甲 刻意不開，寫清楚 —— 原則改成「產品不能覆寫；要新品牌色，由 DS 新增一份主題」。現在只有一個品牌，真的有第二個時再開。誰:Polaris(明文不准覆寫)、React Spectrum」([Polaris 原文](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris.shopify.com/content/tools/stylelint-polaris/rules/conventions-selector-disallowed-list.mdx#L17)、[React Spectrum 原文](https://github.com/adobe/react-spectrum/blob/360e35170568dfc99a2baaa78e6b7bdd36458d91/packages/dev/docs/pages/react-spectrum/styling.mdx#L234-L242))。【AI 推導 2026-11-16】怎麼讀這一句:
   - 甲原文沒有限定範圍,讀成「任何 token」(元件的值、共用刻度、語意色都算)。
   - 原文的「一份主題」指另一個品牌的一組配色,不是現在說的主題(亮 / 暗,`color/color.spec.md`「用詞」)。要換品牌色(`--brand`)、互動色(`--primary`),由設計系統新增一組值;涵蓋哪些名字、怎麼掛上去,等真的有第二個品牌時再定。
   - 只管產品。設計系統裡的元件之間照樣可以寫(第 0 題 (c),例:`Command` 的 `gutter` 寫 `--item-px`)。
-- **產品要「設定」元件的值,走元件參數,不覆寫 token**(user 2026-11-10 拍板 token 第 4 題「4甲」)。理由:參數有型別、寫錯會報錯,覆寫變數寫錯沒有任何提示;參數名是對外合約,元件內部改版不會讓它靜默失效([React Spectrum](https://github.com/adobe/react-spectrum/blob/360e35170568dfc99a2baaa78e6b7bdd36458d91/packages/dev/docs/pages/react-spectrum/styling.mdx#L239-L241) 也用這個理由)。參數收的數字一律是 px(`../../ds-canonical/references/props-naming.md`「尺寸參數」規則 2)。
+- **產品要「設定」元件的值,走元件參數,不覆寫 token**(user 2026-11-10 拍板 token 第 4 題「4甲」)。理由(AI 寫的,不是 user 原話):參數有型別、寫錯會報錯,覆寫變數寫錯沒有任何提示;參數名是對外合約,元件內部改版不會讓它靜默失效([React Spectrum](https://github.com/adobe/react-spectrum/blob/360e35170568dfc99a2baaa78e6b7bdd36458d91/packages/dev/docs/pages/react-spectrum/styling.mdx#L239-L241) 也用這個理由)。參數收的數字一律是 px(`../../ds-canonical/references/props-naming.md`「尺寸參數」規則 2)。
   - 例,側欄寬:放在 AppShell 裡用 Sidebar 的 `widthRange`(`initial` = 產品要的預設寬);`defaultWidth` 是產品存下來的使用者寬度紀錄,不是預設寬;`--sidebar-width` 只是產品沒設時的預設。單獨使用的 Sidebar 沒有寬度參數,寬度就是 `--sidebar-width`。
 - **產品要「對齊」**(自己排的東西要跟 DS 一樣高、一樣內距):讀共用刻度(user 2026-11-10 拍板 token 第 5 題「5甲」:共用尺寸 12 顆 —— 輸入框高度 4、上下內距 3、左右內距 1、堆疊間距 1、樹狀縮排 3 —— 開放讀、不開放覆寫;標頭高照 `uiSize/uiSize.spec.md`「Chrome Header Height」可讀),或讀主人規格點名可讀的元件的值(目前只有表格列高 3 顆與儲存格左右內距,`components/DataTable/data-table.spec.md`「Inline create row」)。要輸入框還是用元件,不拿 token 自己刻。展示頁:Storybook `Design System/Tokens/UiSize`「產品對齊用的共用尺寸」。
 - **主人規格怎麼點名**:寫一句以「主人規格點名・產品可讀」開頭、到句號為止,句中寫完整名字。點名與分類表的 `product` 要兩邊一致,閘 C7 兩個方向都比。
@@ -142,7 +142,7 @@
 ## 擺放
 
 - **原料、共用刻度**:`tokens/<類別>/`。陰影(`--elevation-*`)住 `color/primitives.css`:它跟顏色共用同一段 `[data-theme="dark"]` 切換,拆出去就有兩處主題觸發點,容易改了一處壞另一處。只有「陰影需要獨立的明暗切換」時才拆(例:高對比模式不變色但加重陰影),目前不成立。Atlassian 也把陰影與顏色放同一份主題檔([來源](https://unpkg.com/@atlaskit/tokens@20.9.0/dist/es2019/artifacts/themes/atlassian-light.js)),Polaris 兩者同住 `themes/base/`([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-tokens/src/themes/base/shadow.ts#L41))。
-- **元件的值**:主人元件資料夾的樣式檔,預設、覆寫、回復三段一起放。執行期才由別的元件寫值的(例:`--tag-max-inline-size`,由裝 Tag 的那一列量出可用寬後寫入),分類表 `home` 列出每一個寫它的檔(閘 C3 兩個方向都驗),說明仍住主人規格(`../components/Tag/tag.spec.md`「尺寸」)。
+- **元件的值**:主人元件資料夾的樣式檔,預設、覆寫、回復三段一起放。執行期才由別的元件寫值的(例:`--tag-max-inline-size`,由裝 Tag 的那一列量出可用寬後寫入),分類表 `home` 列出每一個寫它的檔(閘 C3 兩個方向都驗),說明仍住主人規格(`../components/Tag/tag.spec.md`「尺寸」)。【AI 推導 2026-11-16】
 - **用 `var()` 由別的 token 組出來、輸入會隨密度變的值**:公式只寫一份,宣告在 `:root` 與每個換密度的元素上(`uiSize/uiSize.css`「衍生值」段),不只寫在 `:root` —— 否則區塊換密度時它沿用整頁的值。主人在自己根元素上重算的也算數(`--table-cell-py` 在 DataTable 根元素的 `data-table-size` 上重算)。涵蓋哪些值住 `density/density.spec.md`「局部覆蓋」;閘 `scripts/tests/test-density-subtree-token-parity.mjs`。
 - **給 Tailwind class 用的轉接名**(例:`h-table-row-md` 背後的 `--spacing-table-row-md: var(--table-row-md)`)跟著本尊走,本身不登記,只檢查它指向的本尊有登記(閘 C1)。哪些值開轉接名【AI 推導 2026-11-15:照「誰可以讀」推出,user 沒有逐字決定過】:
   - 只為**產品可讀**的值開,而且**整組開**,不挑單顆(例:`h-field-*`、`h-tree-indent-*`、`h-table-row-*`)。
@@ -198,7 +198,7 @@
 擋不住、靠審查的人看分類表那一句 `why`:
 
 - **這顆值的主人是誰、該歸哪一類** —— 機器只確認有登記、登記不互相打架。
-- **該不該開這顆 token**(兩個值現在相等是巧合還是必須同步) —— 閘 C9 只抓得到幾種明顯的:只有主人自己在讀又不切換、唯一的讀者只在程式裡量它的值、只被同檔公式當輸入卻沒寫明、沒有任何執行期讀者(寫了保留類別 `retain` 的不算)。兩個元件各讀一次、其實不必同步的值,看不出來。
+- **該不該開這顆 token**(兩個值現在相等是巧合還是必須同步) —— 閘 C9 只抓得到幾種明顯的:只有主人自己在讀、主人以外也沒有程式寫它、又不切換;唯一的讀者只在程式裡量它的值;只被同檔公式當輸入卻沒寫明;沒有任何執行期讀者(寫了保留類別 `retain` 的不算)。兩個元件各讀一次、其實不必同步的值,看不出來。
 - **跟別的主人同開頭**。
 - **元件程式裡寫死一個本來該用共用刻度的數字**、字串拼出來的名字(`var(--color-${hue}-1)`)。
 - **設計系統以外的產品 repo** —— 同一條檢查要由產品 repo 自己跑。

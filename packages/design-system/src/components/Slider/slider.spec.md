@@ -47,6 +47,7 @@ benchmark:
 - **範圍選取**:價格區間、日期區間、分數區間
 - **使用者在意「相對位置」勝過「精確數字」**:粗略調整 > 精確輸入
 - **搭配顯示值**:旁邊放同步的 NumberInput 或數值文字讓使用者掌握精確數字
+- **按鈕打開的面板裡放滑桿**(例:調欄寬):「重設」跟著面板走 —— 面板有「套用」時只改草稿、按下套用才生效,沒有「套用」時當場生效【AI 推導】。要不要放「套用」、「重設」放哪 → `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」
 
 ## 何時不用
 
@@ -106,7 +107,7 @@ Range 填滿色和 Thumb border 色在**靜止與停用**時是同一個 token:
 | Rest | `bg-primary` | `border-primary` | `--primary` |
 | Disabled | `bg-border` | `border-border` | `--border` |
 
-**為什麼綁在一起**:thumb 是 range 的端點標記、border 是 range 的視覺延續(呈現見 anatomy `StateBehavior`)。**強制規則**:改其中一個的靜止或停用色,必同步另一個。hover 與按壓拖曳只換 Thumb border,Range 不動(見下一段)。
+**為什麼綁在一起**:thumb 是 range 的端點標記、border 是 range 的視覺延續(呈現見設計規格 `StateBehavior`)。**強制規則**:改其中一個的靜止或停用色,必同步另一個。hover 與按壓拖曳只換 Thumb border,Range 不動(見下一段)。
 
 ### 為什麼 hover / active 用陰影不用色變
 

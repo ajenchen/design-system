@@ -215,6 +215,7 @@ DL 沒有 heading prop:需要分組時由 consumer 自包,並遵守上方 gap �
 - **DT / DD 配對**:每個 `<dt>` 必須有對應的 `<dd>`(不可孤立),否則 SR 敘事會中斷;元件內建一組 `DescriptionItem` 強制配對,不分開暴露 `<dt>` / `<dd>` primitive
 - **空值呈現**:value 空(`children` 沒傳、`null` / `undefined` / `false`、空字串或只有空白)時**元件自動顯示**半形 hyphen `-`,consumer 不用自己傳;`0` 與其他 ReactNode 照原樣畫。色同 value `text-foreground`(「-」是不可編輯供檢視的值,非 placeholder 提示)。
   - 符號與顏色照 DS-wide 空值規則(user 2026-07-08 / 07-09 拍板,原話見 `../Field/field-controls.spec.md`「null / undefined 值」〔UD-J35〕〔UD-J02〕),符號取 `../Field/field-wrapper.tsx` 的 `EMPTY_DISPLAY`。**不經** `useFieldEmptyDisplay()`:那支在可編輯表格格子裡回空白,DescriptionList 放進格子開出來的浮層(人員格 → 名片)時 context 會穿過 Portal,就會畫成空白。
+  - **「是 / 否」由產品寫成字**(例:「已開啟」/「未開啟」):直接給 `false` 會顯示成「-」,跟沒填一樣;直接給 `true`,那一格是空的(React 不畫 `true`)【AI 推導】。
   - 由元件顯示、不由消費端傳:各自傳會漏傳或改用別的字(AI 推導,2026-11-26 user 點選「甲」時一併採用)。
   - **a11y known follow-up**:裸 `-` SR 敘事弱(半形連字號多被 SR 略過),宜補 `<span className="sr-only">無資料</span>` 或 `aria-label`。
 - **多欄 `cols > 1`**:視覺為 grid 欄位,但 DOM 順序為 item 順序——SR 仍依 DOM 敘事(term1 → desc1 → term2 → desc2),不依視覺欄位;設計時確保 DOM 順序符合語意分組

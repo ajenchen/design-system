@@ -58,6 +58,8 @@ Hover 觸發的**可互動浮層**，基於 Radix HoverCard —— 純行為 pri
 
 **怎麼選**：一句話純文字 → Tooltip；要放按鈕 / 連結、而且那些動作在別處也做得到（滑鼠增強）→ HoverCard；鍵盤一定要操作得到 → Popover。
 
+**改成點開(Popover)時從哪裡點**:看觸發點的名字(人名、專案名)有沒有連結。沒有 → 點名字打開;有 → 名字留給連結,旁邊放一顆「更多」鈕打開【AI 推導】。
+
 **本節是 HoverCard vs Tooltip 的 SSOT**，Tooltip spec 指回本節。
 
 ## 純行為 primitive
@@ -105,7 +107,8 @@ HoverCard 是**純行為 primitive**,刻意不擁有變體:
 
 ## 禁止事項
 
-- ❌ 把關鍵資訊放在 HoverCard — 理由見「何時不用」〔UD-U1021-27〕,而且卡內按鈕鍵盤進不去;直接顯示在畫面上或用 Popover(click 觸發)
+- ❌ 把關鍵資訊放在 HoverCard — 直接顯示在畫面上(理由見「何時不用」〔UD-U1021-27〕)
+- ❌ 動作只放在 HoverCard 裡 — 卡內按鈕鍵盤進不去;別處做不到的動作改用 Popover(點開),從哪裡點開見「與 Tooltip 的分界」
 - ❌ HoverCard 內塞表單 / 多步流程 — hover 離開可能誤關閉,複雜互動用 Dialog / Sheet
 - ❌ 自己手寫外殼(bg / border / shadow)— 只用「純行為 primitive」段的兩份常數,內距另加
 - ❌ HoverCard delay 設 0(立即彈出)— 滑鼠掃過所有 trigger 都彈,視覺雜訊;delay tier SSOT 見 `tokens/motion/motion.spec.md`(rich 700ms open / close 200ms,Root 內建預設;consumer 可 per-instance override — 如 OverflowIndicator 傳 plain)
@@ -119,7 +122,7 @@ HoverCard 是**純行為 primitive**,刻意不擁有變體:
 ## 邊界案例 / 空值
 
 - **重複快速 hover**:open / close delay 自然 debounce——滑過不停留不開卡(open delay),短暫滑出再滑回不閃爍(close delay 緩衝)
-- **觸控**:規則與出處住 `../Tooltip/tooltip.spec.md`「出現時機」的「觸控」(跟滑鼠同一條路、同一組延遲)。HoverCard 自己的部分:按住超過 open delay 才開,手指抬起 = 指標離開,照 close delay 收;點一下時觸發點拿到焦點的瀏覽器照「A11y 預設」的聚焦開卡;觸發點在欄位裡時(人員欄位的頭像),點一下就是點欄位:清單打開、焦點離開頭像,卡不出來(`../PeoplePicker/people-picker.spec.md`「D. 多人 length≥2 trigger SSOT(avatar stack 視覺)」的「互動」列)
+- **觸控**:規則與出處住 `../Tooltip/tooltip.spec.md`「出現時機」的「觸控」(跟滑鼠同一條路、同一組延遲)。HoverCard 自己的部分:按住超過 open delay 才開,手指抬起 = 指標離開,照 close delay 收;點一下時觸發點拿到焦點的瀏覽器照「A11y 預設」的聚焦開卡;觸發點在欄位裡時(人員欄位的頭像),點一下就是點欄位:清單打開、焦點離開頭像,卡不出來(照程式讀的,沒在觸控上量過;`../PeoplePicker/people-picker.spec.md`「D. 多人 length≥2 trigger SSOT(avatar stack 視覺)」的「互動」列)
 - **Content 為空**:純行為 primitive 不驗證 content,傳空仍渲染空浮層;consumer(如 Avatar `hoverCard`)應在無資料時不掛 hoverCard prop
 - **浮層超出 viewport**:Radix collision 自動 flip / shift,離視窗邊 `collisionPadding` = 8(與其他浮層同一個常數,唯一住處 `../../tokens/elevation/elevation.spec.md`「視窗邊緣碰撞」);高度上限 = 觸發點那一側的可用高,`maxHeight`(數字 px 或字串)只能再往更矮調(公式與常數的唯一住處 `../../tokens/elevation/elevation.spec.md`「浮層高度上限」)+ flex chain 壓縮 scroll(M25)
 - **Disabled / loading**:純行為 primitive 無此 state;fetch 中的內容(如 ProfileCard loading)由 consumer 自行渲 skeleton

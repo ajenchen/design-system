@@ -27,7 +27,7 @@ Tooltip 的判斷標準是：**畫面上的資訊是否已經足夠讓使用者�
 
 - **畫面不夠清楚 → 用 tooltip 補充。** 例如：icon-only 按鈕沒有文字 label，使用者需要 tooltip 才能確認這個 icon 代表什麼操作
 - **畫面已經清楚 → 不需要 tooltip。** 例如：按鈕已有完整的文字 label（「儲存」「刪除」），tooltip 重複同樣的文字沒有價值
-- **截斷文字 → 用 tooltip 顯示完整內容。** 但只有當文字實際被截斷時才顯示——tooltip 是補救機制，不是裝飾(怎麼量截斷、用哪個零件 → `../../patterns/element-anatomy/truncated-text.spec.md`)
+- **截斷文字 → 用 tooltip 顯示完整內容。** 但只有當文字實際被截斷時才顯示——tooltip 是補救機制，不是裝飾(怎麼量截斷、用哪個零件 → `../../patterns/element-anatomy/truncated-text.spec.md`)。只管一行的截斷;兩行以上被截斷的(說明、卡片標題)不出提示,點進詳情看全文【AI 推導】
 
 ## 出現時機
 

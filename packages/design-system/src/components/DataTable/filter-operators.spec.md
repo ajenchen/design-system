@@ -256,7 +256,7 @@ v3 改的三件事,現行規則各住一處:
   - `this_week` / `last_week` / `next_week` 從哪一天開始,照這一欄:有寫 `meta.weekStartsOn` 用它 → 沒寫由 `meta.locale` 推(語系 → CLDR,規則住 `../DateGrid/date-grid.spec.md`「週起始日」,實作 `../../lib/date-locale.ts`)→ 都沒寫 = 日期元件的預設語系 zh-TW = **週日起**
   - 面板建立條件時把那個值寫進 `condition.weekStartsOn`(與 `datePrecision` 同一處寫入);沒帶的條件:傳了 `columns` 照那一欄,沒傳用週日(見「條件沒帶日期欄位時」)
   - 同一欄的日期格編輯器與篩選值的日期選擇器用同一個值,畫面上的週與篩出來的週一致
-  - 依據:user 2026-11-24 先問「應該是不同的設定？但都可以有預設？世界級的設計如何設計？」,看過研究與 CLDR 實測後選「跟語系的 CLDR (Recommended)」(選項為 AI 擬)。不照 Jira:它的「本週」篩選跟站台設定走(https://support.atlassian.com/jira-software-cloud/docs/jql-functions/)、日期欄位跟個人語系走(https://jira.atlassian.com/browse/JRACLOUD-71611),兩者可能不同週
+  - 依據:user 2026-11-24 先問「應該是不同的設定？但都可以有預設？世界級的設計如何設計？」,看過研究與 CLDR 實測後選「跟語系的 CLDR (Recommended)」(選項為 AI 擬)。不照 Jira:它的 `startOfWeek` 跟站台設定走(官方沒寫 `endOfWeek`;https://support.atlassian.com/jira-software-cloud/docs/jql-functions/)、日期欄位跟個人語系走(https://jira.atlassian.com/browse/JRACLOUD-71611),兩者可能不同週
 - **空值只有一種判法**(格的值與條件的值同一個,`filter-tree.ts` `isEmptyValue`):`null` / `undefined` / 空字串 / 空陣列。多選、多人清空後的值是 `[]`,跟從沒填過一樣 —— `is_not_set` 找得到、`is_set` 不列出(排序同一條,`data-table.spec.md`);條件的值選了又全部取消(`[]`)= 沒填,照本段第一條 pass-through
 - **空白的數字格不是 0**:`equals` / `gt` / `gte` / `lt` / `lte` 都不列出它(要找空白格用 `is_not_set`);同空白的日期格
 

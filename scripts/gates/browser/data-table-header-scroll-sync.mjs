@@ -568,7 +568,7 @@ async function runNoFocusableHeaderLane(context, page) {
     await settle(page)
     const v = await page.evaluate(() => ({ seen: window.__a4.length, prevented: window.__a4.some(Boolean), b: document.querySelector('[data-datatable-hscroll]').scrollLeft }))
     // 「表身不橫捲」只在表頭有自己的轉發時成立(main / F2:轉發只接橫向為主的那一筆);單盒結構 的表頭在原生捲動盒裡,
-    // 斜向滾輪兩軸照原生捲動走 —— 跟指標停在表身上一樣、跟 AG 37 一樣 —— 這時要保證的只剩「沒被吞」(BL-107 的性質本身)。
+    // 斜向滾輪兩軸照原生捲動走 —— 跟指標停在表身上一樣(AG 37 指標停在表頭上時斜向不帶橫捲,已登記成刻意的差異:data-table.spec.md「與標竿的差異」)—— 這時要保證的只剩「沒被吞」(BL-107 的性質本身)。
     if (v.seen === 0) instrument(`A4 ${story}`, '文件收不到這一筆滾輪事件(儀器沒有看到它,不能判吞不吞)')
     else check(`A4 ${story}:直向為主的斜向滾輪(4, 60)不被吞${a4.inBox ? '' : '、表身不橫捲'}`, !v.prevented && (a4.inBox || v.b === 0), `preventDefault ${v.prevented}、表身 ${v.b}`)
     if (!SELFTEST) {

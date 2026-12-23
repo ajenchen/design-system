@@ -86,7 +86,7 @@ consumer 可選 controlled 或 uncontrolled,同 React `<input>`。**互斥規則
 
 ## 何時不用
 
-**Select / Combobox / PeoplePicker / DropdownMenu / ContextMenu 怎麼選** —— 依序答:
+**Select / Combobox / PeoplePicker / DropdownMenu / ContextMenu 怎麼選**【AI 推導】—— 依序答:
 
 1. **觸發點是一個欄位、選到的值留在欄位裡?** 是 → 看第 2 題。不是(執行一個動作,或切一個馬上生效的設定)→ 看第 3 題。值什麼時候生效不影響這一題(見「即時 vs on-submit」)。
 2. **放的是什麼、放幾個?**
@@ -106,7 +106,7 @@ consumer 可選 controlled 或 uncontrolled,同 React `<input>`。**互斥規則
 |------|------|------|
 | 2-5 個選項且選擇是「決策節點」 | `RadioGroup` | 使用者需要看到全部選項比較——見下「與 RadioGroup 的分界」 |
 | 2-5 個緊湊切換（filter / view mode） | `SegmentedControl` | 更 compact，跟 Button / Input 並排不違和。詳見 `segmented-control.spec.md` |
-| 要逐項讀完描述、互相比較才能選 | `RadioGroup` | Select 的選項可以帶描述、頭像、圖示,但收在清單裡要點開才看得到;攤開比較好讀 |
+| 2-5 個選項,要逐項讀完描述、互相比較才能選 | `RadioGroup` | Select 的選項可以帶描述、頭像、圖示,但收在清單裡要點開才看得到;攤開比較好讀。超過 5 個仍用 Select,見下「與 RadioGroup 的分界」 |
 | 多選 | `Combobox`(選人用 `PeoplePicker`) | Select 永遠單選 |
 | 布林切換（on / off） | `Switch` | 布林不需要「選一個」的心智模型 |
 
@@ -114,7 +114,7 @@ consumer 可選 controlled 或 uncontrolled,同 React `<input>`。**互斥規則
 
 ## 與 RadioGroup 的分界
 
-兩者都能「從 N 個選項中挑一個」，在 2-5 個選項的範圍內常被誤用互換。本節只管 2-5 個:超過 5 個、或欄位的空間放不下全部選項 → Select(`../RadioGroup/radio-group.spec.md`「禁止事項」)【AI 推導】。範圍內判斷**不是數量**，而是以下三個角度——**任何一個明確傾向哪邊就選哪邊**；都不明確時，問：**「使用者看一眼 label 就能下決定嗎？」** 能 → Select；不能、需要閱讀 → RadioGroup。
+兩者都能「從 N 個選項中挑一個」，在 2-5 個選項的範圍內常被誤用互換。本節只管 2-5 個:超過 5 個、或欄位的空間放不下全部選項 → Select,要逐項比較也一樣(例:7 種付款方式,手續費與入帳時間放進選項的第二行;`../RadioGroup/radio-group.spec.md`「禁止事項」)【AI 推導】。範圍內判斷**不是數量**，而是以下三個角度——**任何一個明確傾向哪邊就選哪邊**；都不明確時，問：**「使用者看一眼 label 就能下決定嗎？」** 能 → Select；不能、需要閱讀 → RadioGroup。
 
 | 角度 | Select | RadioGroup |
 |---|---|---|
@@ -225,7 +225,7 @@ Select 的值什麼時候套用,由 `onChange` 做什麼決定,不是 Select 本
 - readonly：Tag 顯示，**ChevronDown 不顯示**（純值、不可開選單）；disabled：Tag 顯示 + **ChevronDown 保留**（類型身份 indicator，fg-disabled），不可開選單
 - **選項顏色 `tagVariant`** = Tag 的 `color`,只收 `CategoricalColor` —— `'neutral'` 或 12 個類別色相(唯一住所 `../../tokens/categorical-color.ts`)。欄位上(編輯 / 唯讀 / 停用 / 檢視)與選單列都從同一個取值處拿顏色(`select.tsx` `optionTagColor`);沒給或認不得的值(JS、`as` 繞過型別):欄位上是 neutral Tag、選單列是純文字。
 - `tagVariant` 只有 Select 有,**不上擴到 SelectMenu primitive**(Combobox / PeoplePicker 的 Tag 不畫類別色)【AI 推導 2026-11-25】。
-- 對照表:Tag 設計規格「色彩對照表」;選項顏色有沒有轉到標籤由 `select.anatomy.stories.tsx` `TagColorContract` 的 play 量(每列 Tag 的底色 / 字色 = 該色 token);型別放寬回 string,同檔的 `@ts-expect-error` 就編不過(`npm run typecheck:stories`)。
+- 對照表看 Tag 設計規格「色彩對照表」;選項顏色有沒有轉到標籤,由量測用的 `select.anatomy.stories.tsx` `TagColorContract` 的 play 量(每列 Tag 的底色 / 字色 = 該色 token);型別放寬回 string,同檔的 `@ts-expect-error` 就編不過(`npm run typecheck:stories`)。
 
 ---
 
@@ -284,7 +284,7 @@ Select 的值什麼時候套用,由 `onChange` 做什麼決定,不是 Select 本
 
 Select 是 **Field Controls family 成員**——互動狀態(focus / invalid / disabled / readonly)完全繼承 `../Field/field-controls.spec.md` SSOT「Mode 狀態」。dropdown 開啟時的 MenuItem hover / selected 狀態由 MenuItem primitive own(`patterns/element-anatomy/item-anatomy.spec.md`)。Select 層級無自有 state 行為。重寫 StateBehavior = 複製 Field Controls + MenuItem SSOT 內容,雙邊漂移風險。
 
-對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix` + `SizeMatrix`。Field-level state 見 Input `StateBehavior` + field-controls.spec.md;item-level state 見 MenuItem `ColorMatrix`。
+對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix` + `SizeMatrix` + `Accessibility`。Field-level state 見 Input `StateBehavior` + field-controls.spec.md;item-level state 見 MenuItem `ColorMatrix`。
 
 ---
 

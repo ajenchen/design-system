@@ -2,7 +2,7 @@
 
 # UiSize 設計原則
 
-> **Foundational SSOT rationale**(2026-04-25 approved;行數上限與當年「cap 800」的來歷 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
+> **Foundational SSOT rationale**(2026-04-25 approved;行數上限 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
 > 尺寸 token SSOT。定義 field-height family `md` default / `--chrome-header-height`(選型見 `../../patterns/header-canonical/header-canonical.spec.md`)/ icon-only padding-free canonical。Button / Input / Select / Checkbox / Slider / Tabs 等皆消費,scope 本質 > 單一 token 檔。
 
 元件高度的語義 token，rem 單位。透過 `data-density`（或 `data-ui-size`）切換。
@@ -160,7 +160,7 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 
 ## 產品對齊用(讀來對齊、不可覆寫)
 
-本檔的共用刻度 —— 控制項高度 `--field-height-*`(4 顆)、上下內距 `--field-control-py-*`(3 顆)、左右內距 `--field-px`、堆疊間距 `--stack-gap`、樹狀縮排 `--tree-indent-*`(3 顆),共 12 顆,加上外框標頭高 `--chrome-header-height`(見下方「Chrome Header Height」)—— 產品可以**讀**來讓自己排的東西跟 DS 元件對齊:同高、文字起點在同一條線、跟著同一份密度切換。產品**不覆寫**(要換尺寸用元件的 `size` 參數),也**不拿來自己刻輸入框**(要輸入框就用 `Input` / `Select`)。依據:user 2026-11-10 token 第 5 題「5甲」。誰可以讀,唯一一份資料是 `../token-registry.json` 各列 `product`(元件自己的值不在這 12 顆裡,例:標籤高、頭像重疊量產品不讀;表格列高看 `components/DataTable/data-table.spec.md`)。
+本檔的共用刻度 —— 控制項高度 `--field-height-*`(4 顆)、上下內距 `--field-control-py-*`(3 顆)、左右內距 `--field-px`、堆疊間距 `--stack-gap`、樹狀縮排 `--tree-indent-*`(3 顆),共 12 顆,加上外框標頭高 `--chrome-header-height`(見下方「Chrome Header Height」)—— 產品可以**讀**來讓自己排的東西跟 DS 元件對齊:同高、文字起點在同一條線、跟著同一份密度切換。產品**不覆寫**(要換尺寸用元件的 `size` 參數),也**不拿來自己刻輸入框**(要輸入框就用 `Input` / `Select`)。依據:那 12 顆 = user 2026-11-10 token 第 5 題「5甲」;標頭高 user 沒有回答到,是【AI 推導】(出處見「Chrome Header Height」)。誰可以讀,唯一一份資料是 `../token-registry.json` 各列 `product`(元件自己的值不在這 12 顆裡,例:標籤高、頭像重疊量產品不讀;表格列高看 `components/DataTable/data-table.spec.md`)。
 
 範例(產品的權限條件面板:自己排的條件文字「這個角色是」接在 DS `Select` 旁邊;讀 `--field-height-sm` 當最小高度、內容垂直置中,才會跟 `size="sm"` 的選單同高,換密度兩邊一起變):
 

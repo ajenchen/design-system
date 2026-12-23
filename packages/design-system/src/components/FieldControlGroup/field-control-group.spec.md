@@ -57,7 +57,8 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 撐滿只叫 `width="fill"`(2026-11-15 前叫 `block`,已移除、不留舊名);命名規則住 `ds-canonical/references/props-naming.md`「尺寸參數」。
 
 **子元件支援 list**(對齊 Ant Space.Compact 限定 list 策略,verified)([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/space/index.en-US.md#L64-L74)):
-- ✅ Input / NumberInput / Select / Combobox / DatePicker / DatePicker.Range / Button
+- ✅ Input / NumberInput / Select / Combobox / PeoplePicker / DatePicker / DatePicker.Range / TimePicker / Button
+- LinkInput 只在整組包在 `Field` 裡時可以放:單獨用時它在編輯中多包一層(放錯誤說明),接合認不到框【AI 推導】
 - ❌ Field(包 Field 進 group 語意亂)/ FieldGroup(垂直 vs 橫向衝突)/ 純 Layout primitive
 
 ## 行為機制(verified Ant compact-item.ts L21-92)([來源](https://github.com/ant-design/ant-design/blob/5632e40fceabdbcdfef7e536158aaf404898c867/components/style/compact-item.ts#L30-L58))
@@ -122,7 +123,7 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 
 - ❌ 包 Field 進 FieldControlGroup(雙層 wrapper 無意義 + label/error 處理混亂)
 - ❌ 不同 size 的 children 混用(視覺高度不一致)
-- ❌ 一個 child 設 disabled / 一個設 readonly 等不同 mode(語意一體應一致)
+- ❌ 一個 child 設 disabled / 一個設 readonly 等不同 mode(語意一體應一致)。唯一例外:只有一格的值由系統帶入、使用者不能改時,那一格可以唯讀,其他格照常編輯(範例 `field-control-group.anatomy.stories.tsx`「狀態行為」的「可編輯接唯讀」);兩格以上是系統帶入的不接成一框,改一般橫排【AI 推導】
 - ❌ 開 Cell wrapper(多一層會讓 wrapper 變成接合選擇器的直接子元素而破圓角;子 control 自己的 `width` 控寬即可)
 - ❌ Vertical 堆疊用 FieldControlGroup(用 FieldGroup;本元件僅 horizontal)
 - ❌ **在成員外面包 `<div>` / `<span>`**:接合用的 `[&>*]` 只認直接子元素,命中的會是外包那一層(沒有邊框與圓角),裡面的控件留著自己的左右圓角 → **圓角破圖**。控件必須是直接子元素;要給它 `className` 就由元件轉給控件(例:FilterValuePicker 的 `className` 直接轉給裡面的 Input / Select)
@@ -167,7 +168,7 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 |---|---|---|
 | Input(外框裡有 `<input disabled>`) | ✓ | ✓ |
 | Button(原生 `<button disabled>`,不是 Field 控件) | ✓ | ✗ |
-| Select / Combobox / DatePicker / DatePicker.Range / NumberInput(停用時改畫展示殼,裡面沒有原生 `[disabled]`) | ✗ | ✓ |
+| Select / Combobox / PeoplePicker / DatePicker / DatePicker.Range / TimePicker / NumberInput / LinkInput(停用時改畫展示殼,裡面沒有原生 `[disabled]`) | ✗ | ✓ |
 
 - 要讓兩道處理對所有停用成員一致,得統一兩個選擇器:畫面會變,先由 user 決定,不在本檔直接改。
 - **`<option disabled>` 不算停用**:產品自己放進來的原生 `<select>` 帶它時,說的是「這個選項不能選」,成員本身是啟用的(選擇器寫 `:has(:not(option)[disabled])`;閘 `scripts/gates/browser/field-open-border-invariant.mjs` T 段)。經過逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」。

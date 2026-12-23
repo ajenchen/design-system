@@ -1007,7 +1007,7 @@ Material 因此移到「由快到慢」最慢端」
 - 同段 Pencil 那一條,接在「是能編輯的地方唯一的滑鼠編輯入口(畫在延伸區上面)」之後:「。演進:2026-09-26 – 11-06 是「點外框裡其他地方 = 按 Pencil」(user 2026-09-26 要 AI 先研究世界級網址欄的做法、確認沒有分歧再照建議做 —— 原話逐字見 `governance/planning/2026-09-25-interaction-and-hover-remediation.md`「其餘建議」條;之後 AI 照研究做;那份研究的「一手來源沒有一家從空白處開連結」說得太滿,11-03 n8 研究更正),11-06 改成上一條」
 - 「驗證」第 3 點 Enter,接在「清空 → 清值、留在輸入框。」之後(規格改成「走 `editSettleKeyProps`(…IME guard + preventDefault —— 不擋預設,同一下 Enter 的 keypress 會落到剛聚焦的鉛筆上把編輯重開)…」):「2026-10-01 前 Enter 走 `blur()`,網址無效 / 清空時焦點掉到 `<body>`(實測);同日第一版在 keydown 當下同步聚焦鉛筆又沒 preventDefault,同一下 Enter 的 keypress 落到鉛筆上把編輯重開 —— 現改走 `packages/design-system/src/components/Field/field-edit-keys.ts` `editSettleKeyProps`(全 DS 就地編輯鍵盤結算 SSOT:IME guard + preventDefault),焦點在 commit 之後、只在真的掉了才搬」
 - 「錯誤說明」開頭段,接在「「A11y 預設」要紅框之外必有文字(WCAG 1.4.1 / 3.3.1)」之後:「;修前 LinkInput 自己驗出不合法時只有紅框,使用端也拿不到不合法的草稿(只在合法時呼叫 `onChange`),想寫字也寫不了。」
-- 「可清除」按下條,接在「不另開 prop(範例:展示頁「儲存時查出的錯」)」之後:「。2026-11-22 前按 × 只清元件自己的草稿與紅框、不送事件,使用端給的錯一直留到結算」
+- 「可清除」按下條,接在「不另開 prop」之後:「。2026-11-22 前按 × 只清元件自己的草稿與紅框、不送事件,使用端給的錯一直留到結算」
 - 「readonly / disabled」readonly 焦點條的括號,原文「(一個 tab stop 一個指示器;修前 `focus-within` 讓連結外描邊 + 欄位邊框兩個同時出現)」(規格改成「`focus-within` 會讓…兩個同時出現」)
 - 同段 disabled 條的括號,原文「(2026-10-21,r1b fields F2:修前停用另寫一份,`mailto:` / `tel:` / `javascript:` / `data:` 在停用時畫成「-」、`ftp:` 只剩主機名;閘 `scripts/tools/link-input-url-display-invariant.mjs` 判定表「停用時字與唯讀不同」必紅)」
 - 「A11y 預設 › Focus」段尾,接在「截斷 wrapper 不是正當障礙,修 wrapper、不改內描邊)」之後:「。2026-10-21 前三處外殼寫 `truncate`,框只剩右邊一條 2px(r1b DT-01;閘 `scripts/gates/browser/data-table-link-cell-invariant.mjs` L8)。」(規格把閘併進前一個括號)

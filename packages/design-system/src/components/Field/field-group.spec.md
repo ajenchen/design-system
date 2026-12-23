@@ -38,7 +38,7 @@
 
 - `FieldGroup labelWidth` 經 React Context 傳給所有子 Field;`vertical` 的 Field 沒有 label 欄,不受影響。
 - 單一 Field 自己寫 `labelWidth` 會蓋過群組的(罕見,通常照群組的就對)。
-- 群組與單一 Field 用同一個名字,因為管的是同一個值;舊名 `horizontalLabelWidth` 已移除(`ds-canonical/references/props-naming.md`「相容政策」)。
+- 群組與單一 Field 用同一個名字,因為管的是同一個值【AI 推導 2026-11-15】;舊名 `horizontalLabelWidth` 已移除(`ds-canonical/references/props-naming.md`「相容政策」)。
 
 ## 表單寬度不歸 FieldGroup(2026-12-16,BL-586)
 

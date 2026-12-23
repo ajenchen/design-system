@@ -25,20 +25,20 @@
 | # | 什麼情況會遇到 | 現在的行為 | 產品怎麼做 | 為什麼這樣 | 什麼時候重談 |
 |---|---|---|---|---|---|
 | **D** | 用了 TanStack 的欄位群組(`columns: [...]` 巢狀) | 不支援:表頭整列空白,跟表身對不上。型別會擋;用 `as never` / `any` 繞過的,開發期印一則 `datatable/grouped-columns`(正式建置沒有) | 攤平成一層。欄陣列標 `DataTableColumnDef<Row>[]`;標成 `ColumnDef<Row>[]` 也會被擋,那一型包含群組 | 多層表頭要處理跨欄合併,以及它跟釘選、拖欄寬、虛擬捲動的交互,是一個功能、不是一個修補 | 要做多層表頭時,當新功能做 |
-| **I** | `dir="rtl"` | DS 從未支援由右到左(`packages/design-system/README.md` 相容矩陣「Document direction:LTR only」),會變怎樣沒有驗證過 | 不要把 `dir="rtl"` 當成已支援 | 是整個 DS 的範圍,不是這張表的缺陷 | DS 決定支援時。寫死左右的地方:表頭凍結線 `.dtPanelBoundaryLeft` / `.dtPanelBoundaryRight`、列區凍結線 `.dtLeftBoundary` / `.dtRightBoundary`;`dir="rtl"` 的檢查現在一條都沒有 |
+| **I** | `dir="rtl"` | DS 從未支援由右到左(`packages/design-system/README.md` 相容矩陣「Document direction:LTR only」),會變怎樣沒有驗證過 | 不要把 `dir="rtl"` 當成已支援 | 是整個 DS 的範圍,不是這張表的缺陷 | DS 決定支援時。寫死左右的地方:表頭凍結線 `.dtPanelBoundaryLeft` / `.dtPanelBoundaryRight`、列區凍結線 `.dtLeftBoundary` / `.dtRightBoundary`、左右釘選面板 `position: sticky` 的 `left` / `right`;`dir="rtl"` 的檢查現在一條都沒有 |
 | **J** | 瀏覽器縮放 110%、螢幕倍率 1.25 / 1.5 | 寬度用整數量(`offsetWidth` / `clientWidth`),殘差實測 ≤ 0.33px,看不到 | 不需要 | 改用 `getBoundingClientRect()` 更糟:縮放時它與 `clientWidth` 不同座標系,會算錯(`./data-table.spec.md` 六之二) | 目前不修 |
 | **U** | 正在編輯一格時去拖欄寬把手,不論拖哪一欄 | 不結算、不退出編輯:打到一半的內容留著,編輯框隨欄寬變形,放開後仍在編輯 | 不需要;這是刻意的 | 拖欄寬時保住編輯內容比中途結算合理,也與 DS 其他拖曳把手一致。把手按下時擋掉預設動作,焦點沒有離開編輯框(`../../patterns/resize-handle/resize-handle.tsx`) | 目前不修 |
 | 操作欄的寬 | 有 `rowActions` 的表 | 右釘選面板的寬是量表頭得到的;其他釘選面板的寬 = 欄寬總和,算出來的 | 不需要 | `rowActions` 是產品給的任意內容,沒有宣告寬 | `rowActions` 有宣告寬的那一天 |
 
 **還沒有檢查守著的地方**(改到這些要自己在真的瀏覽器量;綠燈不代表它們沒壞)
 
-- **A**:有資料的表同時開 `pinnedRightColumns` 與 `rowActions`、操作內容又會換行時,表頭佔位格與操作格是否同寬。I21 量的範例右區只有操作欄;兩個同時開的範例只有空表。
-- **H**:捲軸寬 Chromium 用瀏覽器預設、Firefox 用 `thin` 這個分流(CI 不跑 Firefox)。
+- **A**:有資料的表同時開 `pinnedRightColumns` 與 `rowActions`、操作內容又會換行時,表頭佔位格與操作格是否同寬。I21 量的範例右區只有操作欄;右區同時有釘選欄與操作欄、又有資料的範例已經有(DataTable 展示「任務與子任務 × 搬移:虛擬捲動 + 釘選欄(量測頁)」,操作欄是搬移選單補的 ⋯),I21 還沒量它。
+- **H**:捲軸寬的分流裡 Firefox 用 `thin` 那一半(CI 不跑 Firefox);Chromium 用瀏覽器預設那一半由 I17e 守。
 - **K**:拖欄寬拖到下限會停。
 - **L**:「自動調整寬度」用在換行欄、樹狀欄、標題比內容長的欄。
 - **M**:逐區比對表頭線與列線的位置;拖著一列懸停時,最後一格不畫線。
 - **O**:直向捲軸在右釘選區外側。
-- **T**:巢狀列的格、換行欄(`meta.wrap`)在檢視與編輯之間寬高不變。
+- **T**:巢狀列的格在檢視與編輯之間寬高不變;換行欄(`meta.wrap`)只缺格寬,第一行位置與列高由 I1–I4 的 `t_wrap` 守。
 
 ### 六之二之零、2026-09-05 捲軸專項稽核:四條「看起來有做、其實沒作用」
 
@@ -70,7 +70,7 @@
 |---|---|---|
 | 指標停在捲軸上滾另一個方向,表格照捲 | 代理捲軸接手另一軸的滾輪,轉給捲動盒 | B1 |
 | 橫捲軸拉到最右,就是內容的最右 | 橫代理的內層寬 = 三區欄寬總和,不另加直捲軸寬 | B12 |
-| 指標停在列首把手、兩條捲軸的交會方塊上,或正拖著一列 / 一欄時,滾輪照捲這張表,外層頁面不跟著捲 | 滾輪轉給捲動盒;把手一捲就藏起來,指標真的移動之前都繼續轉。拖著時一律轉,不看事件落在哪個元素(拖曳影子與指標差半個像素就會判錯) | B13 |
+| 指標停在列首把手、兩條捲軸的交會方塊上,或正拖著一列 / 一欄時,滾輪照捲這張表,外層頁面不跟著捲 | 滾輪轉給捲動盒,用原生監聽加 `passive: false`(React 的 `onWheel` 是 passive,擋不掉頁面一起捲);把手一捲就藏起來,指標真的移動之前都繼續轉。拖著時一律轉,不看事件落在哪個元素(拖曳影子與指標差半個像素就會判錯) | B13 |
 | 表身的底色 = 底下實際看到的顏色(灰底、卡片包卡片、產品自訂底色,換主題的漸變期間也是) | 捲動盒墊的實底照底下疊出來的顏色算,漸變期間每一格重算(`lib/use-table-underlay.ts`) | `data-table-scrollbar-color.mjs` S6 |
 | 自動隱藏的捲軸,指標停在上面就不收 | 收起時也看指標在不在上面 | B5 |
 | 按過捲軸之後 ↓ / PageDown / → 有反應 | 焦點交給捲動區的停點,不留在代理上(它 `aria-hidden`、只捲一軸) | B2 |
@@ -115,9 +115,9 @@
 | Q | 橫向捲軸帶在釘選區底下連續(同 β) | I17a |
 | V | 表頭與表身是同一個橫向位置,捲到最右每一欄也對齊;最後一欄的欄寬把手凸出 3px,由表頭內層 `overflow-x: clip` 切掉,不算進可捲範圍 | `data-table-header-scroll-sync.mjs` H1–H3 |
 | U | 編輯中拖欄寬不結算,見上 | 刻意的行為 |
-| T | 檢視與編輯之間寬高不變:11 種欄型有檢查;開關欄沒有編輯框,不適用 | I1–I4;有缺口,見上 |
+| T | 檢視與編輯之間寬高不變:11 種欄型有檢查;布林欄(勾選框 / 開關)沒有編輯框,不適用 | I1–I4;有缺口,見上 |
 | S | 直捲軸出現或消失一定會重量寬度,不是 React 造成的也會(圖片載入撐高列、字體載入、動畫結束):表身裡一個 0 高、全寬、讀屏看不到的元素給 `ResizeObserver` 看 | I16 |
-| R | 釘選區自己墊不透明的底,列有自訂底色時也不會露出背後的顏色 | 沒有專屬的 |
+| R | 釘選區自己墊不透明的底,列有自訂底色時也不會露出背後的顏色 | I28(列有自訂底色的情況沒有專屬的) |
 | X | 編輯中的列永遠留在虛擬捲動範圍裡:捲出畫面再捲回來,編輯框、焦點、打到一半的草稿都還在 | I39 |
 | W | 外框變窄、欄寬重算後又放得下時,捲軸帶 300ms 內消失、之後一直沒有;真的放不下的表,捲軸帶一直在。表身不限高時,捲軸出現改的是外框高、不是內容盒,所以另掛一支看外框(`border-box`)的 `ResizeObserver` | I58 |
 
@@ -127,7 +127,7 @@
 - **欄,用鍵盤排:可用。`KeyboardSensor` 不得移除。** 它的把手就是表頭格,落在別的表頭格矩形裡,找得到落點。
 - **(a) 不拖曳也做得到**([WCAG 2.5.7](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)):列 ⋯ 選單的「上移 / 下移」「移到…」。做法住 `./data-table.spec.md` Row drag「點得到的替代路徑」;TreeView 的住 `../TreeView/tree-view.spec.md`「點得到的替代路徑」。
 - **(b) 列重排的鍵盤加速鍵:還沒做,研究中。** 卡在兩件事:表格沒有「目前在哪一列」的游標,勾選不能充當;TreeView 用的 `Cmd/Ctrl+Shift+方向鍵` 在表格類是「擴選」,不能直接沿用(`../../../ds-canonical/references/drag-canonical.md` invariant 6 / 7)。在那之前鍵盤走 (a)。
-- **拖曳播報(已有,不是待補)**:列與欄都走 `../../lib/drag-announcements.ts` `useDragAccessibility`,念名稱 + 位置、永不念內部 id(規則住 drag-canonical.md invariant 9)。這張表的位置怎麼數:欄 = 看得見的資料欄裡第幾欄;列 = 同一層第幾列。欄沒有 `headerName` 也不是字串標題、或表格沒有 `type: 'title'` 欄時,只念位置。
+- **拖曳播報(已有,不是待補)**:列與欄都走 `../../lib/drag-announcements.ts` `useDragAccessibility`,念名稱 + 位置、永不念內部 id(規則住 drag-canonical.md invariant 9)。這張表的位置怎麼數:欄 = 看得見的資料欄裡第幾欄;列 = 同一層第幾列。名稱:欄 = `headerName` 或字串標題;列 = 產品給的 `getRowName(row)`,沒給就用 `type: 'title'` 欄的值【AI 推導 2026-12-01】;都沒有時只念位置。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

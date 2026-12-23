@@ -54,6 +54,8 @@ Typography 由三個獨立維度組成，分開疊加：
 
 視覺標題 ≠ 語義標題（一律用 `h1–h6` 標籤，WCAG 1.3.1），字級照用途另選。同樣是 16px 或 14px 時選標題還是內文，見「同尺寸但不同角色的選法」。
 
+**還沒有定**【AI 推導】:畫面上單獨一個大數字(例:今日營收)用哪一級字。先看過圖再定,定了寫在這裡。
+
 ## 文件樣式(2026-12-22)
 
 說明文字(標題、段落、清單、連結、行內程式碼、表格、圖說)的樣子。DS 的自動「文件」頁與展示、設計原則、設計規格三種單頁共用同一份;範例裡的元件與產品畫面照各自的規格,不套這一份。
@@ -104,7 +106,7 @@ Typography 由三個獨立維度組成，分開疊加：
 
 只有兩種情況覆蓋：
 
-1. **單行固定高度容器**（Button / Tabs trigger / Chip / MenuItem row / SelectMenu / TreeView / DropdownMenu / Combobox input），避免 1lh > chrome height 造成垂直偏移。工具列、表頭這類固定高、不換行的列裡的純文字也算。
+1. **單行固定高度容器**（Button / Tabs trigger / Chip / MenuItem row / SelectMenu / TreeView / DropdownMenu / Combobox input），避免 1lh > chrome height 造成垂直偏移。
 2. **快速找的清單列**（可換行）：行高照 `patterns/element-anatomy/item-anatomy.spec.md`「兩種閱讀模式」。
 
 ```tsx
@@ -112,7 +114,7 @@ Typography 由三個獨立維度組成，分開疊加：
 <button className="h-field-sm text-body leading-compact">確認</button>
 ```
 
-單行由容器自己保證（Button / SegmentedControl item 等套 `whitespace-nowrap`）。除了快速找的清單列，`leading-compact` 不用在兩行以上的字；多行截斷用 `line-clamp-*` 加預設行高(被截掉的字怎麼看到全文還沒定案 → `../../patterns/element-anatomy/item-anatomy.spec.md`「單行截斷 → tooltip」)。
+單行由容器自己保證（Button / SegmentedControl item 等套 `whitespace-nowrap`）。除了快速找的清單列，`leading-compact` 不用在兩行以上的字；多行截斷用 `line-clamp-*` 加預設行高(被截掉的字不出提示,點進詳情看全文 → `../../components/Tooltip/tooltip.spec.md`「何時用」)。
 
 可用的 override utility(只有這兩個;Tailwind 預設的 `leading-tight` / `snug` / `relaxed` / `loose` 與數字行高一律擋):
 <!-- typography-allow-leading:start -->

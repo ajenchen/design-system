@@ -299,7 +299,7 @@ indicator 容器(垂直 / 水平)一律用 `patterns/element-anatomy` 的 `<Item
 
 ## Inspector 與矩陣分工
 
-Steps 要一整條鏈才看得出設計,所以主路徑是並排矩陣:`Overview`(結構與垂直內容)/ `ColorMatrix`(各狀態色)/ `SizeMatrix`(含指示點與標題對齊)/ `StateBehavior`(進度流轉 / linear / error interrupt);`Inspector`(元件檢閱器)另給單一互動 playground。
+Steps 要一整條鏈才看得出設計,所以主路徑是並排對照:`Overview`(結構與垂直內容)/ `ColorMatrix`(各狀態色)/ `SizeMatrix`(含指示點與標題對齊)/ `StateBehavior`(進度流轉 / linear / error interrupt);`Inspector`(元件檢閱器)另給單一互動 playground。
 
 ## StateBehavior 說明(Steps 層級特有)
 

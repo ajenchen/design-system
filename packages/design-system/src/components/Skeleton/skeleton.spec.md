@@ -30,6 +30,8 @@ Skeleton 是**載入中的內容佔位符**——在資料載入完成前，用�
 - **非同步載入的 dashboard widget / chart**：資料抵達前保留既定版面區域，降低 cumulative layout shift
 - **內容切換後的短暫載入**：router 切換、tab 切換後的過渡狀態
 
+**同一筆資料到齊,再一起換掉骨架**(例:成員列的姓名和信箱都拿到才換掉整列;確定沒有信箱就顯示「-」):只剩一格還是骨架時,看不出這筆是還在載入還是本來就沒有【AI 推導】。同類:Ant 的 `Skeleton` 用一個 `loading` 把頭像、標題、段落一次換成內容(<https://ant.design/components/skeleton>);Primer 以一筆為單位,載好一筆就顯示、不等整份清單(<https://primer.style/product/ui-patterns/loading/>);Carbon 把整頁分批載入(<https://carbondesignsystem.com/patterns/loading-pattern/>)。
+
 ## 何時不用
 
 | 場景 | 改用 | 原因 |
@@ -44,7 +46,7 @@ Skeleton 是**載入中的內容佔位符**——在資料載入完成前，用�
 
 **知道版面長怎樣、內容第一次載入 → Skeleton**(先把位置留好);其他等待用 `CircularProgress`。整張選擇表(含整頁載入、有百分比、時間長短)住 `../CircularProgress/circular-progress.spec.md`「定位 + 姊妹元件分界(SSOT)」。
 
-**超過 3 秒就換手**:改成有說明的載入畫面 `<Empty icon={<CircularProgress size={48}/>} description="正在載入訂單…" />`,說明點名在載入什麼。超過 10 秒還用骨架是違規:使用者會懷疑是不是卡住。
+**超過 3 秒建議換手**:改成有說明的載入畫面 `<Empty icon={<CircularProgress size={48}/>} description="正在載入訂單…" />`,說明點名在載入什麼。超過 10 秒還用骨架是違規:使用者會懷疑是不是卡住。
 
 ---
 
@@ -52,7 +54,7 @@ Skeleton 是**載入中的內容佔位符**——在資料載入完成前，用�
 
 - ❌ 用 Skeleton 代替空狀態（用 `Empty`）或錯誤（要明確提示加解決方法）
 - ❌ 形狀跟真實內容差很多——預期被打破，體感更慢
-- ❌ 超過 10 秒還用 Skeleton（超過 3 秒就該換手，見上一段）
+- ❌ 超過 10 秒還用 Skeleton（超過 3 秒起就建議換手，見上一段）
 
 ---
 
@@ -65,7 +67,7 @@ Skeleton 只是一塊會脈動的占位,刻意沒有變體:
 - **無 SizeMatrix**:沒有 size prop,尺寸要跟內容一樣,由 className(`w-32 h-4`)或外層決定。
 - **無 StateBehavior**:只有顯示與不顯示,不能互動。
 
-對應 anatomy story:保留 `Overview`(含頭像、段落、封面的標準形狀,避免漂移)+ `Accessibility`(含什麼時候關掉脈動)。與 CircularProgress 的分界在設計原則 `UsageGuidance`。
+對應 anatomy story:`Overview`(底色與常見形狀)+ `Accessibility`。
 
 ---
 
@@ -77,7 +79,7 @@ Skeleton 是**純視覺 loading placeholder**,預設 ARIA 行為:
 - **`aria-busy="true"` 由使用端的容器設**(如 DataTable / Card / Sidebar group),告訴讀屏這一區還在載入;資料到了就拿掉,同時卸載 Skeleton
 - **不取得 focus**
 - **動畫**:要求減少動態時停止脈動(`skeleton.tsx` 的 `motion-reduce:animate-none`):占位塊靜止後仍看得懂。脈動是自動循環的動畫,WCAG 2.2.2 Pause, Stop, Hide(Level A)靠這一條滿足。**例外(2026-09-09)**:一次數百格、只活幾十到幾百毫秒的佔位(DataTable 快速捲動的列殼,`../DataTable/data-table-scroll-performance.spec.md`「快速捲動的列殼」)傳 `className="animate-none"` 關掉脈動 —— 幾百個透明度動畫會讓畫面跟不上捲動(實測空白幀 42 → 20);形狀、底色、元件都仍是本 Skeleton
-- **替代文字**:超過 3 秒的載入要讓讀屏知道在載入什麼,換成有說明的載入畫面(見「Skeleton vs CircularProgress」)
+- **替代文字**:超過 3 秒的載入,建議換成有說明的載入畫面,讀屏才知道在載入什麼(見「Skeleton vs CircularProgress」)
 - **包進有語意的容器時**,名稱由那個容器給;Skeleton 沒有文字、沒有互動,不需要 label
 
 ## 相關

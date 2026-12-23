@@ -76,7 +76,7 @@ SplitButton 是**一顆做主動作的鈕 + 一顆開選單的箭頭鈕,併成�
 ## 選單
 
 - **只有箭頭那一半開選單**;主鈕永遠做主動作,不開選單、也不因為「上次選了哪一項」改成開選單。開關狀態(`aria-haspopup` / `aria-expanded` / `data-state`)只在箭頭鈕上。
-- **以整組為基準**:DS 動作選單的預設方向(下方、起始邊對齊,`OVERLAY_PREFERRED_PLACEMENT.dropdownMenu`),**起始邊對齊整組的起始邊**(不是箭頭鈕的起始邊);與整組的間距 = `OVERLAY_SIDE_OFFSET` 8;空間不夠照 DropdownMenu 既有的翻轉與推回視窗內。沒有 `align` 參數:放在標題列右側時一樣對齊起始邊,不照 `../../tokens/elevation/elevation.spec.md`「擺放」第 2 條的對齊表【現況,AI 推導】。
+- **以整組為基準**:DS 動作選單的預設方向(下方、起始邊對齊,`OVERLAY_PREFERRED_PLACEMENT.dropdownMenu`),**起始邊對齊整組的起始邊**(不是箭頭鈕的起始邊);與整組的間距 = `OVERLAY_SIDE_OFFSET` 8;空間不夠照 DropdownMenu 既有的翻轉與推回視窗內。沒有 `align` 參數:放在標題列右側時一樣對齊起始邊,不照 `../../tokens/elevation/elevation.spec.md`「擺放」第 2 條的對齊表【現況,AI 推導】;要不要改對右緣,等產品真的這樣放、看過畫面再定。
 - **寬度照 DS 動作選單的規則、基準換成整組**:最窄 = max(180, 整組寬),內容長再變寬(180 = `DROPDOWN_MENU_MIN_WIDTH_PX`,規則住 `../DropdownMenu/dropdown-menu.spec.md`「浮層規格」最小寬度那一列)。【AI 推導:「寬度就是按照ds規則」+「與整組為定為基準」合起來的讀法;Carbon 同一型的做法是選單寬 = 整組寬、整組最窄 160([來源](https://github.com/carbon-design-system/carbon/blob/main/packages/react/src/components/ComboButton/index.tsx#L120-L131)、[來源](https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/combo-button/_combo-button.scss#L30-L35))】
 - **實作**:Radix 選單只能拿觸發鈕(箭頭)定位,本元件量整組與箭頭鈕的位置,用 DS 動作選單的預設對齊(`start`),再傳 `alignOffset` = −(箭頭鈕離整組起始邊的距離;`../../tokens/elevation/overlay-geometry.ts` `groupAlignOffset`)、`minWidth` = 整組寬給 `DropdownMenuContent`;整組大小一變(字變長、版面縮)就重量。
 - 選單裡放 `DropdownMenuItem` / `DropdownMenuRadioGroup` 等,規則照 DropdownMenu。工具列「換樣式」那一型用 `DropdownMenuRadioGroup`,勾選目前的樣式。
@@ -92,6 +92,7 @@ SplitButton 是**一顆做主動作的鈕 + 一顆開選單的箭頭鈕,併成�
 |---|---|---|
 | 選單裡的項目彼此無關(編輯 / 複製 / 刪除) | 會開選單的 Button(有字 + `endIcon`)或 `⋯`(iconOnly) | 沒有「最常用的那一個」可以放主鈕;整顆都開選單才不會讓人以為左半會做什麼 |
 | 兩個動作都常用、份量差不多 | 兩顆 Button 並排(ButtonGroup) | 藏進選單的那一個要多點一次 |
+| 其他做法只有一種(選單裡只會有一項) | 兩顆 Button 並排(ButtonGroup) | 只藏一項省不到位置,還要多點一次。數的是權限齊全的人看到的選單,不因某個人少看到幾項就換形狀【AI 推導】 |
 | 只有一個動作 | Button | 沒有其他做法就沒有箭頭 |
 | 危險動作(刪除、停用、移到垃圾桶) | 不放進這一組。放哪裡照 `../../patterns/action-bar/action-bar.spec.md`「三、Variant 與排序」的 danger 可見性(預設收進「⋯」);攤開成一顆時是 Button,紅不紅照 `../Button/button.spec.md`「danger prop — 語意意圖」 | 本元件不收 `danger`;危險動作不和一般做法放同一組 |
 | 選一個值(排序方式、檢視) | Select / SegmentedControl | 選值的控件要看得到目前的值;SplitButton 的主鈕是動作,不是值 |
@@ -165,7 +166,7 @@ ref 指向整組的外層 `div`。外層 `className` 給整組(例:放進標題�
 | 深色 | 兩半的顏色由 Button 的 token 自動切換;交接處那一條仍與外框同色 |
 | 密度 | 高度跟 Button 的 `--field-height-*`(md 標準 32、寬鬆 36),箭頭鈕跟著是正方形;primary 的 1px 間隔、共用的那一條框、箭頭盒不隨密度變 |
 
-- **不提供只停一半**:Atlassian([來源](https://cdn.jsdelivr.net/npm/@atlaskit/button@25.8.6/dist/es2019/new-button/containers/split-button/split-button.js))、Carbon([來源](https://github.com/carbon-design-system/carbon/blob/main/packages/react/src/components/ComboButton/index.tsx#L62-L64))的同一型都只有整組停用;只停一半時使用者分不出哪一半能按。要停一半的情境(例:沒有改動時「儲存」不能按、「另存新版本」可以)改用兩顆 Button。【AI 推導】
+- **不提供只停一半**:Atlassian([來源](https://cdn.jsdelivr.net/npm/@atlaskit/button@25.8.6/dist/es2019/new-button/containers/split-button/split-button.js))、Carbon([來源](https://github.com/carbon-design-system/carbon/blob/main/packages/react/src/components/ComboButton/index.tsx#L62-L64))的同一型都只有整組停用;只停一半時使用者分不出哪一半能按。要停一半的情境(例:沒有改動時「儲存」不能按、「另存新版本」可以)改用兩顆 Button;其他做法有兩種以上時,第二顆是會開選單的 Button(例:「分享」一顆、旁邊一顆選單鈕)。只要有人會遇到主動作不能按,所有人都看到這個形狀,同一個位置不因權限換形狀。【AI 推導】
 - **不提供載入中**:主鈕執行中要擋重複點時,目前用 `disabled` 整組停用,等有產品情境再加。【AI 推導,待辦 BL-008 記為已知缺口】
 
 ## 世界級對照(2026-12-21 讀過原始碼)

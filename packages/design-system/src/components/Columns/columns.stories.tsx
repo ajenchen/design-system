@@ -33,7 +33,7 @@ const MAIN_MIN_WIDTH = 600
 
 /**
  * 通知規則卡片:Email 通知 / 站內通知兩組勾選,用 Columns 並排(放不下時上下排)。
- * 勾選框要按「儲存變更」才生效(checkbox.spec.md「與 Switch 的分界」:通知類型勾選 = form 設定,按儲存才套用),所以卡片就是一張表單、按鈕列在最後。
+ * 勾選框要按「儲存變更」才生效(checkbox.spec.md「何時用 Checkbox」:通知類型按儲存才套用),所以卡片就是一張表單、按鈕列在最後。
  * 卡片四邊有框 = 一整塊,根部宣告邊緣 bounded,外面的 WidthContainer(data-layout-body)自己給頂 / 底 loose
  * (layoutSpace.spec.md 規則 4「容器自己判」;實作只住 layoutSpace.css,這裡不寫上下內距的值)。
  */

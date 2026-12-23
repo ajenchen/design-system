@@ -23,7 +23,7 @@ import { attachOverlayScrollHandoff } from "@/design-system/lib/overlay-scroll-h
 // 外層有沒有,掛上時就定了(多包一層祖先 = 整棵重掛),所以補不補不會中途改變、觸發點不會因此重掛。
 const InsideTooltipProviderContext = React.createContext(false)
 
-// 2026-05-18 ship per user 拍板 #3A:Tooltip Provider 預設 delayDuration 對齊 motion token SSOT。
+// 2026-05-18 起 Tooltip Provider 預設 delayDuration 對齊 motion token SSOT(當時記為 user 拍板、查無原話【AI 推導】)。
 // Radix 預設 700ms 偏保守(MUI 預設 100ms、Atlassian 300ms、Material Components Web 500ms),DS 統一用(來源:https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/Tooltip/Tooltip.js#L247 https://cdn.jsdelivr.net/npm/@atlaskit/tooltip@24.4.3/dist/es2019/tooltip.js https://github.com/material-components/material-components-web/blob/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-tooltip/constants.ts#L42-L43)
 // plain 檔 500ms = `MOTION_DELAY_PLAIN_MS`(tokens/motion/motion.ts,值的唯一住處;2026-11-15 前另有 CSS 名
 // `--motion-delay-plain`,從沒有 CSS 讀者、已退場)。Consumer 仍可 per-instance override。

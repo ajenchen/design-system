@@ -27,7 +27,7 @@
 - 型別 `CalendarView = 'month' | 'week' | 'day' | 'agenda'` 從根出口匯出。`views` 的一項也可以寫成 `{ view, disabled, disabledReason }`(型別 `CalendarViewOption`,0.1.0-beta.158,BL-096):照畫在切換裡、不能切,規則住 `./calendar-parts.spec.md`「檢視先開一種」。`view` 不在 `views` 裡或那一項停用了 → 開發期警告、畫預設檢視(下一條)。
 - **預設檢視**【DEFAULT-MONTH(定)】:沒寫 `defaultView` 也沒受控 `view` 時,`views` 裡有月而且月沒停用 → 開月;否則開第一個沒停用的(全部停用 = 違反契約,仍畫第一項)。產品要別的起始檢視 → 寫 `defaultView`,或自己控制 `view`。判斷只住 `./calendar-layout.ts` `calendarDefaultView`(閘 `scripts/tests/test-calendar-layout.mjs` V2、V3、V4)。
 - **`views` 的順序**【VIEWS-ORDER(定)】:產品照舊用陣列決定順序,排錯時 DS 發開發提醒、算不能認領的寫錯;DS 照陣列畫、不自動排序。順序必須照時間跨度由小到大 —— 日 → 週 → 月,議程放最後;停用的項目一樣算順序。提醒代號 `calendar/views-order`(只在非正式建置檢查,出口 `../../lib/dev-warnings.ts`);判斷只住 `./calendar-layout.ts` `calendarViewsOrderProblem`(同一支閘 V1、V3、V4)。世界級同一個先後:Google 日曆「In the top right, choose a view: Day, Week, Month, Year, Schedule, or 4 days.」(<https://support.google.com/calendar/answer/37189?hl=en&co=GENIE.Platform%3DDesktop>);Syncfusion Scheduler「By default, the Scheduler is configured with Day, Week, Work Week, Month, and Agenda views.」(<https://help.syncfusion.com/scheduler-sdk/react/schedule/views>);MUI X Scheduler 的 `DEFAULT_VIEWS`(原文與出處見下一條)。
-- **`views` 預設 `['month']`**【AI 推導】:週 / 日 / 議程由產品明寫才開。理由:① 不傳 `views` 的產品升級後畫面不變;② 月檢視是 `calendar.spec.md`「何時用」放在哪裡已定的「月檢視是主區的主角」;③ 只有全天事件的行事曆(公司假日、休假表)開週 / 日只會是一片空的時間格,DS 不知道產品的資料(只管週 / 日,議程列全天事件照樣有內容)。MUI X 不傳時四種全開、起始是週(`DEFAULT_VIEWS = ['day', 'week', 'month', 'agenda']`、`DEFAULT_VIEW = 'week'`,<https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler-internals/src/use-event-calendar/EventCalendarStore.ts#L22-L23>),DS 依上面的理由不照它。設計原則範例「使用指引」。
+- **`views` 預設 `['month']`**【AI 推導】:週 / 日 / 議程由產品明寫才開。理由:① 不傳 `views` 的產品升級後畫面不變;② 月檢視是 `calendar.spec.md`「何時用」放在哪裡已定的「月檢視是主區的主角」;③ 只有全天事件的行事曆(公司假日、休假表)開週 / 日只會是一片空的時間格,DS 不知道產品的資料(只管週 / 日,議程列全天事件照樣有內容)。MUI X 不傳時四種全開、起始是週(`DEFAULT_VIEWS = ['day', 'week', 'month', 'agenda']`、`DEFAULT_VIEW = 'week'`,<https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler-internals/src/use-event-calendar/EventCalendarStore.ts#L22-L23>),DS 依上面的理由不照它。四種都開的樣子:範例「團隊行事曆:切換日、週、月、議程」。
 - `referenceDate` 在各檢視的意思:月 = 那個月;週 = 含它的那一週(週起始日照【WS(定)】);日 = 那一天;議程 = 從那一天起 `agendaDayCount` 天。
 - **`onDateClick` 第二個參數 `{ allDay }`**【AI 推導】:時間格點空白 = 在那個時刻新增(D10),與月格的「在這天新增」是同一個動作,不另開回呼;多一個參數不破壞只收一個參數的寫法。同義先例 FullCalendar `dateClick`「Triggered when the user clicks on a date or a time.」、資訊帶 `allDay`(<https://fullcalendar.io/docs/dateClick>)。`readOnlyDates` 時時段與全天列也不能點(研究 D13)。
 - 命名三重測試(三題都過才採用):
@@ -97,7 +97,7 @@
 - **時間欄**:
   - **左右與欄寬**【TIMECOL-INSET(定)】:字左右各 8 = 格子內距 4 + 字的內距 4(同月格事件文字的兩層內距,`calendar.spec.md`「間距」);欄寬 = 8 + 最寬的刻度字 + 8 + 格線 1(標準密度 zh-TW 最寬「上午10時」→ 74;最寬字只算看得見的刻度字與「全天」)。星期列左上角那格、全天列、時間格三個格陣容器各放一份同一個不可見的最寬字、欄寬用 `max-content`,三處一起改、欄線對齊【AI 推導】。
   - **上下**:**字的中心壓在整點線上**【HOUR-LABEL-ON-LINE(定)】—— 24 高的框置中對準那條整點線的中心(整點線 = 上一格的底線,畫在那一格底部裡面;框往上移半個框、再往上半條線),各種密度都一樣。**0 時不寫字**(那條線就是捲動區頂,字會被切掉一半),24:00 也沒有字,所以刻度字是 1–23 時。
-  - **字的寫法**【AI 推導】:刻度只寫整點,`Intl` `{ hour: 'numeric' }`(zh-TW「上午9時」),`eventTimeFormat` 若指定 `hour12` / `hourCycle` 一起套用(D8);字樣同週數(`text-body` 一般字重 `text-fg-secondary`)、靠右、不截斷。
+  - **字的寫法**【AI 推導】:刻度只寫整點,`Intl` `{ hour: 'numeric' }`(zh-TW「上午9時」),`eventTimeFormat` 若指定 `hour12` / `hourCycle` 一起套用(D8);字樣同週數(`text-body` 一般字重 `text-fg-secondary`)、靠右、不截斷;全天列那一格的「全天」同一套。
   - **為什麼左右不照週數欄那一套**(user 追問「佔位邏輯是否應該跟週數類似」→ 研究 8.2):週數字在 24 框裡置中,離格線約 7.3;時間字靠右,照同一套只離 4,視覺上不成立。
   - 世界級(字的上下位置,2026-12-09 實測週檢視):
     - 壓線、0 時不寫(我們同這兩家):Toast UI `transform: translateY(-50%);`、0 時那個字 `.toastui-calendar-timegrid-time-first {` … `visibility: hidden;`(<https://cdn.jsdelivr.net/npm/@toast-ui/calendar@2.1.3/dist/toastui-calendar.css>);MUI X(實測字的中心在線下 1)`{index === 0 ? null : formatTime(locale, hour * 60, ampm)}`(<https://github.com/mui/mui-x/blob/0a1818ddb6c8615bc9bc2acf0f9f065a5b01ddb6/packages/x-scheduler/src/internals/components/day-time-grid/DayTimeGrid.tsx#L585>)。
@@ -145,7 +145,7 @@
 2. 排序 = 開始早的在前 → 長的在前 → 標題(依 `locale`)—— FullCalendar `eventOrder: 'start,-duration,allDay,title'`,與月格「格內排序」同一套原則(時間格只有有時段的事件,「全天在前」用不到)。
 3. 依序放進**最左邊空著的一道**;**只相接不算重疊**(10:00 結束與 10:00 開始不碰,`end` 不含)。
 4. 一組(互相連鎖重疊的事件)要的道數 ≤ 欄寬放得下的道數 → 全部並排、平分欄寬;否則**讓出一道貼格子最右**放「+N」,左邊剩下的寬能放幾道就排幾道,其餘**整筆收起**(不切)。
-5. 收起的依重疊連鎖併組(只相接不併),**一組一個「+N」**,高 = 那一組的時間聯集(不到 30 分的算到撐滿 30 分,同事件方塊);數字 = 那一組的筆數,不設上限(同 `../OverflowIndicator/overflow-indicator.spec.md`「邊界案例」「大數值」)。
+5. 收起的依重疊連鎖併組(只相接不併),**一組一個「+N」**,高 = 那一組的時間聯集(不到 30 分的算到撐滿 30 分,同事件方塊);數字 = 那一組的筆數,不設上限(同 `../OverflowIndicator/overflow-indicator.spec.md`「邊界案例」「大數值」的標籤形;「9+」只給圓的)。
 6. 點「+N」開同一種清單浮層(`calendar.spec.md`「「+N」清單浮層」外殼 / 標題 / 高度 / 鍵盤),**只列那一組被收起的事件**;位置 = 展開型、中心對齊那顆「+N」【AI 推導:月格的錨是格子,時間格的「格子」是半小時一格,改錨「+N」本身】。
 
 - **上限依欄寬算**:一道最窄 60(= `calendar-geometry.ts` `CALENDAR_NARROW_COLUMN_MAX_PX`,月格「窄」門檻;user「…那事件最窄多寬可以照你建議」);放得下的道數分兩步算,都至少 1:① 先用整欄 ⌊欄寬 ÷ 60⌋,夠這一組用 → 全部並排,不讓位;② 不夠才讓出「+N」那一道,左邊放 ⌊(欄寬 − 讓出的那一道) ÷ 60⌋ 道。例:欄寬 130,這一組要 2 道 → 兩道並排、沒有「+N」;要 3 道 → 讓位後左邊剩 1 道,其餘收進「+N」。

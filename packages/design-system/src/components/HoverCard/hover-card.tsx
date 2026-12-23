@@ -47,7 +47,7 @@ export const HOVER_CARD_SURFACE_CLASS = 'bg-surface-raised text-foreground borde
 export const HOVER_CARD_TOOLTIP_SURFACE_CLASS = 'bg-tooltip text-foreground rounded-lg'
 
 // 2026-06-11 user 拍板 A 案(要確保所有 hover 延遲都照設計原則):Root 預設接 motion token SSOT
-// (rich 700ms open / close 200ms)— 對齊 tooltip.tsx 同 pattern(2026-05-18 拍板 #3A)。
+// (rich 700ms open / close 200ms)— 對齊 tooltip.tsx 同 pattern(2026-05-18 起;當時記為 user 拍板、查無原話【AI 推導】)。
 // 原裸用 Radix 預設 open 700 / close 300:open 巧合同值、close 300 ≠ canonical 200(drift)。
 // Consumer 仍可 per-instance override(Avatar 同值傳入、OverflowIndicator 傳 plain)。
 // 觸發點登記處:Content 從觸發點那一區讀密度(lib/overlay-density.tsx;density.spec.md「浮層跟觸發點」)

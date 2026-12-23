@@ -95,6 +95,12 @@ WAI-ARIA 只管後件:宣告了 `tree` / `listbox` / `menu`…,就要是單一�
 
 側欄放哪一種照 `sidebar.spec.md`「判斷規則」:確定永遠只有 1 層 → `SidebarMenu`;有子層、說不準會不會長出子層、或是使用者建立的資料 → `TreeView`。兩種都有 → 分成兩區(同檔「混用」)。
 
+**方向鍵走到頭:小組繞回,長清單停住**【AI 推導,照現在的程式寫】:
+
+- **繞回**(在最後一個再按就回到第一個):`Tabs`、`RadioGroup`、`SegmentedControl`、`ChipGroup`、`Accordion` 的標題。通常只有幾個,繞回省按鍵。
+- **停住**:`SidebarMenu`、`TreeView`、`FileUpload` 的檔案清單、`Command` 與用它做的下拉選單、`DropdownMenu` / `ContextMenu`、`TimePicker` 的時間欄、工具列。項目可能很多,繞回會迷路;要到另一頭按 `Home` / `End`。
+- 例外:工具列裡的單選分段,`↑` `↓` 在那一組裡換選項時會繞回(「工具列:整條一站 + ← →」)。
+
 ## 列上有小按鈕的一串:一串一站 + 方向鍵(2026-09-25 user 拍板「路線乙」)
 
 **user 原話(逐字,附條件同意)**:「確定建議符合我們一致的設計語言且不違背世界級的設計就照建議」

@@ -2,7 +2,7 @@
 
 # Opacity 設計原則
 
-Opacity 定義元件停用狀態的透明度，確保全系統 disabled 視覺一致。
+停用時用「整塊變淡」表示的元件,都用這一個透明度。不是每個元件停用都變淡:多數是逐個元素換成灰階 token(下方「何時用 opacity vs token swap」)。
 
 ## Token
 
@@ -11,7 +11,7 @@ Opacity 定義元件停用狀態的透明度，確保全系統 disabled 視覺�
 <!-- opacity-scale:start -->
 | Token | 值 | Tailwind utility | 用途 |
 |-------|-----|-----------------|------|
-| `--opacity-disabled` | 0.45 | `opacity-disabled` | 所有元件的 disabled 狀態 |
+| `--opacity-disabled` | 0.45 | `opacity-disabled` | 停用時整塊變淡的元件 |
 | —(不是 token)| 0 / 1 | `opacity-0` / `opacity-100` | 顯示 / 隱藏切換(淡入淡出的兩端、hover 才出現的動作鈕),**不是透明度角色**:只有全透明與不透明兩端,沒有「半透明」的中間值 |
 <!-- opacity-scale:end -->
 

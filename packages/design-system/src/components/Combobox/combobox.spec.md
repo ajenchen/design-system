@@ -51,8 +51,8 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 
 ## 何時用
 
-- **多選場景**（使用者可選 0 個或多個）：Tag、分類、通知訂閱;選人(協作成員、審核人)用 `PeoplePicker`。單選、多選、選人、按鈕選單之間怎麼選,住 `../Select/select.spec.md`「何時不用」
-- **選項數 6+**，或空間受限放不下全部選項（Table cell、toolbar filter、窄欄位 Form）
+- **多選場景**（使用者可選 0 個或多個）：Tag、分類、配送城市;選人(協作成員、審核人)用 `PeoplePicker`。單選、多選、選人、按鈕選單之間怎麼選,住 `../Select/select.spec.md`「何時不用」
+- **選項超過 5 個、空間放不下全部（Table cell、toolbar filter、窄欄位 Form），或選項之後會一直增加（標籤、分類）** —— 先後順序與例外見「與 Checkbox stack 的分界」
 - **需要搜尋或大量選項**：searchable 後可處理 50+ 選項
 
 ## 何時不用
@@ -60,21 +60,24 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 | 場景 | 改用 | 原因 |
 |------|------|------|
 | 單選 | `Select` | Combobox 永遠多選；單選場景強迫使用者每次手動清除再選新的 |
-| 2-5 個選項且全部可見 | `<CheckboxGroup>`| 全可見 + 掃視快 + 支援描述文字 |
+| 2-5 個固定的選項且放得下全部;表單裡的法律、權限類不看個數 | `<CheckboxGroup>`| 全可見 + 掃視快 + 支援描述文字;判準見「與 Checkbox stack 的分界」 |
 | 階層結構（父/子節點）| `TreeView` | Combobox 是平面選項，沒有層級概念 |
 | 布林群組（多個獨立 on/off） | 多個 `Switch` | 每個開關是獨立功能，不是「從清單選」 |
 
 ### 與 Checkbox stack 的分界
 
-兩者都能「2-5 個選項裡多選」，判斷與 Select vs RadioGroup 同構（`../Select/select.spec.md`「與 RadioGroup 的分界」），三個角度:
+可以選好幾個時用哪一個(唯一住所)。從上往下問,第一個「是」就是答案:
+
+1. 表單裡的法律、權限類,要讀完才勾?→ Checkbox stack(`<CheckboxGroup>`),不看個數(完整閱讀優先,見 `../Checkbox/checkbox.spec.md`「Clamp 政策」)。
+2. 超過 5 個,或空間放不下全部?→ Combobox;選項有說明要讀也一樣,說明放進選項的第二行【AI 推導】。
+3. 選項之後會一直增加(標籤、分類)?→ Combobox,現在只有兩三個也是【AI 推導】。
+4. 都不是,就是 2-5 個固定的、放得下全部(例:通知類型,按儲存才套用)→ Checkbox stack。
+
+2-5 個時兩者差在三個角度(與 Select vs RadioGroup 同構，`../Select/select.spec.md`「與 RadioGroup 的分界」):
 
 - **Progressive disclosure 成本**：Combobox 藏（多一次點擊），Checkbox stack 全露
 - **視覺重量**：Combobox 永遠一格欄位高，Checkbox stack 每個選項各一行
 - **評估深度**：要仔細讀選項 / 連帶 description（權限授予、條款勾選）→ Checkbox stack；label 自帶語意、快速添加（tag、分類）→ Combobox
-
-**預設**：2-5 個而且放得下全部 → Checkbox stack(掃視快、放得下描述文字);6 個以上,或空間放不下 → Combobox。
-
-**Fallback**：表單中法律 / 權限類多選一律 Checkbox stack,不看個數（完整閱讀優先，見 `../Checkbox/checkbox.spec.md`「Clamp 政策」）；其餘還分不出來時,Tag / 分類(label 自帶語意、要快速添加)用 Combobox。
 
 ---
 
@@ -102,11 +105,13 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 - **一次掛載只量一次**:掛載時量一趟即定案。ResizeObserver 送來的每一發先跟這次決定用過的輸入比 —— 容器內容寬、每顆看得見的 Tag 寬、搜尋框量尺寬、欄位外框父層的寬都一樣,「+N」的寬等於這次決定量到的那一個,就不重算。所以填滿寬的儲存格掛載只跑一趟(虛擬捲動時每個新進視窗的儲存格都掛一次 Combobox);依內容寬而且有東西收進「+N」時多一趟(收起之後欄位本來就會變窄)。**不可改成「捲動中延後量測」**:初始狀態是全部標籤都顯示,延後會讓標籤在捲動中溢出儲存格。
 - **表格格子裡的列一起量(2026-12-23)**:表格排序、篩選、換頁、拖欄寬會一次換掉或改寬幾十個標籤格。格子的寬 = 欄寬、不隨內容變,所以先把每一格都攤開、一次讀完、最後才一起收,強制版面的次數不隨格數變多;看得見幾顆與一格一格量時相同。表格以外的欄位可以依內容寬並排、互相影響,照舊一個一個照順序決定。
 - 世界級:rc-overflow(Ant Design 單行多選 responsive 用的就是它)—— 「+N」一律渲染以量真寬(<https://github.com/react-component/overflow/blob/f1c801c98d76af8763448d3c55f88a7fc40ab5bc/src/Overflow.tsx#L133-L138>),不顯示時 `opacity: 0` + 絕對定位、仍量得到(<https://github.com/react-component/overflow/blob/f1c801c98d76af8763448d3c55f88a7fc40ab5bc/src/Item.tsx#L74-L83>);最後兩顆放得下就不留「+N」的位、在 layout effect 裡定案(<https://github.com/react-component/overflow/blob/f1c801c98d76af8763448d3c55f88a7fc40ab5bc/src/Overflow.tsx#L247-L316>)。「+N」寬取前後兩次的較大值以免閃動(<https://github.com/react-component/overflow/blob/f1c801c98d76af8763448d3c55f88a7fc40ab5bc/src/Overflow.tsx#L125-L126>)這一條本元件**不跟**(AI 推導):那是為了跨畫格的兩次量測,本元件每次決定都在畫面更新前一次做完。
-- 機械閘:`scripts/gates/browser/overflow-indicator-containment.mjs`(「+N」不出容器,只數畫出來的「+N」,看不見的量尺不算)、`scripts/gates/browser/tag-overflow-room-invariant.mjs`(**每一格畫面**都不能「還有空位卻顯示 +N」或數字對不上;含 DataTable 標籤格點進編輯、填滿寬欄位的寬度掃描、依內容寬欄位父層來回變寬;有 Tag 列的 story 沒列進清單就紅)。
+- 機械閘:`scripts/gates/browser/overflow-indicator-containment.mjs`(「+N」不出容器,只數畫出來的「+N」,看不見的量尺不算)、`scripts/gates/browser/tag-overflow-room-invariant.mjs`(**每一格畫面**都不能「還有空位卻顯示 +N」或數字對不上;標籤在窄欄位裡自己縮、不被切也不壓到箭頭,一顆 / 多顆 / 換行 / 單選都量;含 DataTable 標籤格點進編輯、填滿寬欄位的寬度掃描、依內容寬欄位父層來回變寬;有 Tag 列的 story 沒列進清單就紅)。
 
 ---
 
 ## Tag 操作
+
+已選的 Tag 只寫選項名稱,不帶選項的圖示、頭像或顏色(選單裡的列照樣有)。選人而且要在欄位裡看到頭像 → `PeoplePicker`(它用 `tagRenderer` 換掉標籤)。產品不要自己用 `tagRenderer` 加圖示:唯讀、停用、純檢視時不會套用,同一個值會長得不一樣(`../Field/field-controls.spec.md`「共享 contract」)【AI 推導】。
 
 ### 個別移除
 
@@ -155,7 +160,7 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 - MUI Autocomplete 不同:輸入框 `width: 0`、`minWidth: 30`(<https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/Autocomplete/Autocomplete.js#L112-L115>)、`flexGrow: 1`(同檔 <https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/Autocomplete/Autocomplete.js#L192-L196>)—— 固定下限,這一列剩不到 30px 時同樣會自己換到一列空白。本 DS 取前兩家。
 - 換到下一列時字從哪裡開始(AI 推導,照世界級的做法寫):Ant 的輸入框換列後從那一列的起點開始,只有它是整個欄位第一格時才另加內距(<https://github.com/ant-design/ant-design/blob/bde03c864b2e9feb7f86f86d8a4b4451f8aefa6a/components/select/style/select-input-multiple.ts#L88-L91>);react-select 的輸入框是值容器(`display: flex`、`flexWrap: 'wrap'`,<https://github.com/JedWatson/react-select/blob/052e864b4990a67c4ee416851c34d1eb7b58267b/packages/react-select/src/components/containers.tsx#L90-L93>)裡的一般項目,只帶自己的外距 `baseUnit / 2`(<https://github.com/JedWatson/react-select/blob/052e864b4990a67c4ee416851c34d1eb7b58267b/packages/react-select/src/components/Input.tsx#L53-L60>),換列後同樣從列首排起。空值時(沒有 Tag)欄位內距退回 `--field-px`,提示字的左緣與不可搜尋的欄位相同(見「邊界案例」Empty)。
 
-範例:`combobox.anatomy.stories.tsx`「元件檢閱器」同時切 Wrap 與 SearchIn=trigger;`scripts/data/visual-assertions.json` 量 Tag 與搜尋框等高、列距 4px、搜尋框不單獨佔一列。2026-09-30 前的固定下限(`min-w-[60px]`)為什麼不行,逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」。
+範例:`combobox.stories.tsx`「搜尋」的第二個欄位、`../PeoplePicker/people-picker.stories.tsx`「多人」最下面兩個欄位;`scripts/data/visual-assertions.json` 量 Tag 與搜尋框等高、列距 4px、搜尋框不單獨佔一列。2026-09-30 前的固定下限(`min-w-[60px]`)為什麼不行,逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」。
 
 ---
 
@@ -184,7 +189,7 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 
 - **清單的高度上限(`maxHeight`,2026-11-24)**:預設半列原則(最後一列切在半列),傳 `maxHeight`(數字 px 或字串)取代預設、不超出可用高;轉給 SelectMenu(`../SelectMenu/select-menu.spec.md`「清單的高度上限」)。
 - **選項上千個、開得慢(`virtualScroll`)**:預設關;開了只把看得到的選項放進 DOM,取捨住 `../SelectMenu/select-menu.spec.md`「長清單只畫看得到的列」。
-- **分組(`groups`)與浮層最小寬度(`minWidth`)**:兩個都原樣轉給 SelectMenu。`groups` 與選項的 `group` 欄位配對,何時分組、標題與分隔線照 `../SelectMenu/select-menu.spec.md`「分組（group）」;`minWidth` 只能把下限往上拉(有效下限 = max(觸發欄位寬, 15rem, minWidth)),照同檔「視覺 vs 語意」。範例:`../Select/select.stories.tsx`「搜尋分組選項」。
+- **分組(`groups`)與浮層最小寬度(`minWidth`)**:兩個都原樣轉給 SelectMenu。`groups` 與選項的 `group` 欄位配對,何時分組、標題與分隔線照 `../SelectMenu/select-menu.spec.md`「分組（group）」;`minWidth` 只能把下限往上拉(有效下限 = max(觸發欄位寬, 15rem, minWidth)),照同檔「視覺 vs 語意」。分組的樣子看 `../Select/select.stories.tsx`「搜尋分組選項」(同一份 SelectMenu)。
 - **Disabled**:Field SSOT own(`Field/field-controls.spec.md`)。trigger / tag dismiss / 搜尋 input 全部 disabled,token 走 M24 state precedence(`text-fg-disabled`);已選 Tag 的 dismiss X 自動隱藏(見「readonly / disabled 的 Tag」段)。
 - **Loading**:見「Loading」段。
 - **Empty(no search results)**:清單只剩一列 `emptyText`(未傳時「沒有選項」)——只在真的沒有任何可選時;遠端搜尋還沒打字是建議群組或「輸入關鍵字搜尋」提示列(`../SelectMenu/select-menu.spec.md`「Empty state」「Suggestions」)。
@@ -230,7 +235,7 @@ Combobox 是 **4-mode field**(edit / view / readonly / disabled),各 mode 渲染
 - ❌ 溢出指示器 `+N` 不可省略——使用者需要知道有多少被隱藏的項目
 - ❌ 不破壞「單一鍵盤聚焦點 + 多滑鼠點擊區」無障礙——浮層選單（`role="combobox"` 容器 + 選單鍵盤導覽）提供完整鍵盤可達性，欄位內的滑鼠點擊區不可加 `tabIndex` 搶 focus（見「A11y 預設」段）
 - ❌ 欄位內搜尋框跟著「有沒有 Tag」掛載 / 卸載 —— 空值時沒有地方打字、取消最後一項會讓關鍵字看不見卻仍在過濾(見「邊界案例」Empty)
-- ❌ 單選、法律 / 權限類、2-5 個全部放得下的多選用 Combobox —— 見「何時不用」與「與 Checkbox stack 的分界」
+- ❌ 單選、法律 / 權限類、2-5 個固定而且放得下全部的多選用 Combobox —— 見「何時不用」與「與 Checkbox stack 的分界」
 
 ---
 

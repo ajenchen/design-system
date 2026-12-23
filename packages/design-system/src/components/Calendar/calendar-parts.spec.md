@@ -23,7 +23,7 @@ DS 給各自的標準零件和一組預設排法;預設排法不合用,產品就
 
 - **預設排法 = 拆零件前的長相,不另訂排法**:不傳 `toolbar` 時 Calendar 畫 左〔今天〕〔‹〕〔›〕(`./calendar.spec.md`「工具列」排法)+ 標題,右〔檢視切換〕〔+ 新事件〕(`../../patterns/action-bar/action-bar.spec.md`「二、標準結構」「對齊方向的決定」標題在左、按鈕靠右;同檔「業務操作」「全局排序」primary 在業務層最右)。
 - **產品自己組 = 傳 `toolbar`**:整列換成產品組的內容,容器照舊由 Calendar 給(一列 sm、子項 `gap-2`、對齊格子區兩緣、貼邊時左右 loose,見「工具列」「外殼」)—— 產品只決定放哪些零件、加哪些自己的按鈕(篩選、⋮、來源…)、拿掉哪些。範例 `calendar.stories.tsx`「工具列由產品自己組:任務篩選與更多」。
-  - 加進來的按鈕照 `../../patterns/action-bar/action-bar.spec.md` 選 variant 與排序(「可配置資料操作」表、「脈絡暗示可點」表、「Variant 選擇 narrow scope」表)。例:只有圖示的篩選 = `text` + `pressed`;帶字的「來源 ▾」(開下拉選單的鈕)= `tertiary`、不帶 `pressed` —— 同一排已有帶框的「今天」,帶字鈕跟著帶框、純圖示鈕維持 `text`(該檔「三之一」推論「同一排的帶字鈕不混框」);全域溢出放最右。
+  - 加進來的按鈕照 `../../patterns/action-bar/action-bar.spec.md` 選 variant 與排序(「可配置資料操作」表、「脈絡暗示可點」表、「Variant 選擇 narrow scope」表)。例:只有圖示的篩選 = `text` + `pressed`;帶字的「來源 ▾」(開下拉選單的鈕)= `tertiary`、不帶 `pressed`【AI 建議,user 2026-12-02 採納:「按鈕問題照你建議」,BL-191】 —— 同一排已有帶框的「今天」,帶字鈕跟著帶框、純圖示鈕維持 `text`(該檔「三之一」推論「同一排的帶字鈕不混框」);全域溢出放最右。
 - **鍵盤 = 工具列的**(2026-12-19 BL-633):工具列容器是 `role="toolbar"`(名稱 `labels.toolbar`,預設「行事曆工具列」),按鍵見 `./calendar.spec.md`「A11y 預設」—— 產品放進來的按鈕、`CalendarToolbarItem` 包的按鈕一樣自動接上,不必另寫。別放自己用 `←` `→` 的控件(搜尋框放工具列外面)。規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「工具列:整條一站 + ← →」;閘 `scripts/gates/browser/calendar-toolbar-parts-invariant.mjs` TB 段。
 - **「新事件」照舊二擇一**:`onCreateEvent` 或 `hideCreate`(「日期格與事件方塊:可點或唯讀」【維持 U1】)。DS 給的是最通用的單一入口;產品要「新增 ▾」選單(先選活動 / 任務)時明示 `hideCreate`、在自己組的工具列放開選單的按鈕【CREATE-ENTRY(定),原話見總帳】。範例「多個來源:會議、任務與公司活動」。
 - **末端「…」一列只有一顆**【AI 建議,user 2026-12-05 採納】:產品在 `toolbar` 最後放了 `CalendarOverflowMenu` 就是那一顆,Calendar 不再接自己的;沒放 = Calendar 在內容之後接上(預設排法同一顆),只有收了東西才出現。產品的固定項目(匯出、設定…)放進 `CalendarOverflowMenu` 的 children,不另畫自己的「更多」—— 否則窄寬時會有兩顆(`../../patterns/action-bar/action-bar.spec.md` 第六節「末端溢出」:一個溢出按鈕,在操作列絕對末端)。實作 `./calendar-toolbar-overflow.tsx`(產品的與 Calendar 接上的同一份)。
@@ -79,7 +79,7 @@ DS 給各自的標準零件和一組預設排法;預設排法不合用,產品就
   - 判斷只住 `./calendar-layout.ts`(`eventsWithVisibleSources` / `calendarEventColor` / `calendarEventIsReadOnly` / `calendarEventBar`),判定表 `scripts/tests/test-calendar-layout.mjs` S1–S4、S6。
 - **給產品的提醒:建立事件時不要把來源色抄進 `event.color`**。`event.color` 是「這一筆自己指定的顏色」、優先於來源;抄進去之後,使用者把來源改色時這一筆不會跟著變。事件只記 `eventSourceId`,顏色交給來源。
 - **來源色只有 12 色相、沒有 `neutral`**【AI 推導】:`neutral` 的意思是「不屬於任何類別」(「事件的兩種長相」neutral 那條),來源本身就是一種分類;來源沒傳色 = blue(與事件的最後一道相同)。
-- **顯示 / 隱藏開關 = 勾選框染成來源色**(勾選框同時是顏色圖例)【SOURCE-TOGGLE(定)】:消費既有 `Checkbox` 的類別色 `color`,不另做一顆(規則、user 原話與世界級對照住 `../Checkbox/checkbox.spec.md`「類別色」);色值全取自 `../../tokens/categorical-color.ts`。來源改色,它的事件跟著變:Apple 行事曆「Changing a calendar’s color changes the color of all of its events.」(<https://support.apple.com/guide/calendar/icl1030/mac>)。
+- **顯示 / 隱藏開關 = 勾選框染成來源色**(勾選框同時是顏色圖例)【SOURCE-TOGGLE(定)】:消費既有 `Checkbox` 的類別色 `color`,不另做一顆(user 原話見 `./calendar-decision-ledger.spec.md` SOURCE-TOGGLE(定) 列;規則與世界級對照見 `../Checkbox/checkbox.spec.md`「類別色」);色值全取自 `../../tokens/categorical-color.ts`。來源改色,它的事件跟著變:Apple 行事曆「Changing a calendar’s color changes the color of all of its events.」(<https://support.apple.com/guide/calendar/icl1030/mac>)。
 - **產品定**:有哪幾種來源、資料從哪來、誰能動;清單放工具列浮層或常駐側欄(研究 T1,user 交給產品);⋯ 裡有哪些操作(改色、改名、從清單移除 / 取消訂閱、刪除)與權限;「新增來源」對話框在名稱、顏色之外還要不要別的欄位(例:要接外部行事曆網址、專案任務的產品自己加);顏色與顯示與否的存法。
 - **依來源分流「點了開什麼」不另開 API**:`shouldOpenDetail={(e) => e.eventSourceId !== 'tasks'}` + `onEventClick`(「日期格與事件方塊:可點或唯讀」依事件分流)。**依來源建立**留在產品的建立流程(先選種類、再選存到哪一本;唯讀來源不列進「存到哪一本」)。
 - **不做**:詳情浮層內建「來源 / 行事曆」欄、讓產品選「依什麼上色」的參數 —— 2026-12-01 user 核准的方案一起撤回(`./calendar-decision-ledger.spec.md`「user 決定(2026-12-01,BL-161 來源色)」);來源改靠色條看出來(色條永遠代表來源,`./calendar.spec.md`「色條永遠代表來源」【CLICKUP-BAR(定)】)。
@@ -139,4 +139,5 @@ DS 給各自的標準零件和一組預設排法;預設排法不合用,產品就
 
 - `calendar-decision-ledger.spec.md`
 - `calendar.spec.md`
+- `date-picker.spec.md`
 - `sidebar.spec.md`

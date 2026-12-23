@@ -12,7 +12,7 @@ benchmark:
 
 # Orphan Token 分類設計原則(retire vs structural-keep SSOT)
 
-> **沒有人讀的 token 能不能刪,只看這裡。** 先看它屬不屬於下面任何一類保留 → 屬於就留著,同一題不再回頭問 user;不屬於 → 走「退場流程」,產品可讀的由 user 決定,產品不讀的照步驟確認後直接刪。
+> **沒有人讀的 token 能不能刪,只看這裡。** 先看它屬不屬於下面任何一類保留 → 屬於就留著,同一題不再回頭問 user【AI 推導,BL-269】;不屬於 → 走「退場流程」,產品可讀的由 user 決定,產品不讀的照步驟確認後直接刪。
 > **規則與理由分開住**:按名字歸類的規則、單顆名字屬哪一類,只住分類表 `token-registry.json`(`retention` 與各列的 `retain`),稽核腳本直接讀它;每一類為什麼要留,只住本檔。本檔每類標題裡的反引號字 = 分類表 `retention` 的鍵,兩邊由閘 `scripts/gates/static/token-creation-invariant.mjs` C1 比對。
 
 ## Scope(何時用 / 何時不用)

@@ -27,7 +27,7 @@ benchmark:
 
 ## 定位
 
-Checkbox 和 Radio 是**選擇控件**:長相共用一套,差別只有形狀和語意。一件事的是 / 否用 Checkbox 時,值隨送出才生效(與 Switch 的根本差異,見「與 Switch 的分界」);從一組裡挑一個或挑幾個不看什麼時候生效,點了立刻套用也用它們(「該用哪一個」第 2、3 題)。
+Checkbox 和 Radio 是**選擇控件**:長相共用一套,差別只有形狀和語意。一件事的是 / 否用 Checkbox 時,值隨送出才生效(與 Switch 的根本差異,見「與 Switch 的分界」);從一組裡挑一個或挑幾個、合起來是一個值時,點了立刻套用也用它們【AI 推導】(「該用哪一個」第 2、3 題)。
 
 勾選框 / 單選 / 開關共用的尺寸、標籤、停用、唯讀、錯誤 → `../SelectionControl/selection-item.spec.md`「三個元件共用」。本檔寫三件事:**該用哪一個**、Checkbox 與 Radio 的色彩、群組排版。
 
@@ -50,16 +50,16 @@ Checkbox 和 Radio 是**選擇控件**:長相共用一套,差別只有形狀和�
 | 問 | 是 → 用 |
 |---|---|
 | 1. 按下去是做一件事(送出、新增、打開),不是存一個值? | `Button`;一次給好幾個可點的建議 → assist `Chip`(`../Chip/chip.spec.md`「一排 assist chip(訊息附件以外)」)。只是切換畫面的樣子(例:收合側欄)→ `Button pressed` |
-| 2. 好幾個裡只能挑一個?(開 / 關 / 自動這種三態也算) | 先看放不放得下:超過 5 個或空間不夠 → `Select`,就算要讀說明也是(說明放進選項的第二行)。2–5 個:要讀說明、價格或互相比較才選得下去 → `RadioGroup`;只有短名稱、選了換下方欄位或檢視 → `SegmentedControl`。一排標籤裡挑一個、再點一次可以取消 → `Chip`(`type="single"`) |
-| 3. 好幾個裡挑幾個?(**點了立刻生效也算這一題,不做成一排開關**) | 表單裡、全部看得到 → `CheckboxGroup`;按鈕彈出的面板、按「套用」才生效 → 清單列(「選單裡」(c));6 個以上或空間不夠 → `Combobox`(法律、權限類不論幾個都用 `CheckboxGroup`,`../Combobox/combobox.spec.md`「與 Checkbox stack 的分界」);篩選列、工具列上的一排標籤 → `Chip`;部門、資料夾這種階層 → `TreeView` |
+| 2. 好幾個裡只能挑一個?(開 / 關 / 自動這種三態也算) | 先看放不放得下:超過 5 個或空間不夠 → `Select`,就算要讀說明也是(說明放進選項的第二行)【AI 推導】。2–5 個:要讀說明、價格或互相比較才選得下去 → `RadioGroup`;只有短名稱、選了換下方欄位或檢視 → `SegmentedControl`。一排標籤裡挑一個、再點一次可以取消 → `Chip`(`type="single"`) |
+| 3. 從一組裡挑幾個,挑出來合起來是一個值(權限、標籤、顯示哪幾欄;點了立刻生效的也算)?一列各管一件事的偏好不算,見表後「例外」【AI 推導】 | 表單裡(設定頁上直接攤開、點了就生效的一組也照這裡):2–5 個固定的、放得下全部 → `CheckboxGroup`;超過 5 個、放不下,或選項之後會一直增加 → `Combobox`;法律、權限類(要讀完才勾的)不論幾個都用 `CheckboxGroup`(先後順序與理由住 `../Combobox/combobox.spec.md`「與 Checkbox stack 的分界」)。按鈕彈出的面板、按「套用」才生效 → 清單列(「選單裡」(c));篩選列、工具列上的一排標籤 → `Chip`;有上下層的(例:資料夾、底下還有子部門的部門)→ `TreeView` |
 | 4. 一件事的是 / 否,隨送出才生效,或是「我同意…」? | `Checkbox` |
 | 5. 一件事的是 / 否,切了立刻生效? | `Switch` |
 
-**例外**:選單裡、表格格子裡點了一律立刻生效,第 4、5 題分不出來 → 照「選單裡」「表格格子裡」。
+**例外**:選單裡、表格格子裡點了一律立刻生效,第 4、5 題分不出來 → 照「選單裡」「表格格子裡」。設定頁上一列管一件事、切了立刻生效的偏好(電子郵件通知、推播通知),排在一起看起來像一組,仍跳過第 3 題、照第 5 題一列一個開關(`../Switch/switch.spec.md`「設定列 vs 水平 Field」)【AI 推導】。
 
 ## 何時用 Checkbox
 
-- **挑幾個**:通知類型、權限授予
+- **挑幾個**:通知類型(按儲存才套用)、權限授予
 - **單一同意**:服務條款、隱私政策、訂閱行銷訊息
 - **隨表單送出的是 / 否欄位**:編輯表單裡的 is_public
 - **半選**:階層式表格的「全選」反映部分子項已選
@@ -70,13 +70,13 @@ Checkbox 和 Radio 是**選擇控件**:長相共用一套,差別只有形狀和�
 
 ## 何時不用（Checkbox / Radio 皆不適合）
 
-照「該用哪一個」:立刻生效的開關 → `Switch`;選項 6 個以上或空間不夠 → `Select` / `Combobox`(全部攤開會佔滿頁面);階層 → `TreeView`;只切換畫面樣子 → `Button pressed`。
+照「該用哪一個」:立刻生效的開關 → `Switch`;選項 6 個以上或空間不夠 → `Select` / `Combobox`(全部攤開會佔滿頁面;要讀完才勾的法律、權限類不看個數,照用勾選框);階層 → `TreeView`;只切換畫面樣子 → `Button pressed`。
 
 ---
 
 ## 與 Switch 的分界
 
-兩者都是布林 on/off(本節是這一題的唯一住所,Switch 規格指回這裡)。判斷不看形狀,看三個角度,**任何一個明確傾向哪邊就選哪邊**:
+兩者都是布林 on/off(本節是這一題的唯一住所,Switch 規格指回這裡)。只比一件事的是 / 否(「該用哪一個」第 4、5 題);從一組裡挑的先照第 2、3 題。判斷不看形狀,看三個角度,**任何一個明確傾向哪邊就選哪邊**:
 
 | 角度 | Checkbox | Switch |
 |---|---|---|
@@ -92,19 +92,19 @@ Checkbox 和 Radio 是**選擇控件**:長相共用一套,差別只有形狀和�
 
 **一句話:選單裡的布林項目,這一項本身是一個功能 / 設定的開關 → 開關外觀;這一項是一組同類東西裡的一員、使用者在挑「要哪幾個」→ 勾選外觀。** 兩種都用 `DropdownMenuCheckboxItem`(整列點了就切換、立刻生效、選單不關、整列 `role="menuitemcheckbox"` + `aria-checked`),只差指示器的外觀(參數 `indicator`)。
 
-選單沒有送出鈕,第 1 角度「套用時機」在這裡分不出來,所以只看第 2 角度「心智模型」。拿不準時的檢驗:把這一項單獨搬到設定頁,它會是「一列開關」(→ 開關),還是「一組勾選清單裡的一個勾」(→ 勾選)?
+選單沒有送出鈕,第 1 角度「套用時機」在這裡分不出來,所以只看第 2 角度「心智模型」【AI 推導】。拿不準時的檢驗:把這一項單獨搬到設定頁,它會是「一列開關」(→ 開關),還是「一組勾選清單裡的一個勾」(→ 勾選)?
 
 | 情境 | 用 | 理由 |
 |------|-------|------|
-| (a) 單獨一個即時生效的設定,跟一般動作並列:聊天室選單「全寬顯示」、任務列表 ⋮「隱藏已完成和已取消」 | 開關外觀(user 定):`indicator="switch"`,開關畫在列尾 | 字是功能名,心裡想的是「開 / 關它」 |
+| (a) 單獨一個即時生效的設定,跟一般動作並列:聊天室選單「全寬顯示」、任務列表 ⋮「隱藏已完成和已取消」 | 開關外觀(user 定);寫法 `indicator="switch"`、開關畫在列尾【AI 推導】 | 字是功能名,心裡想的是「開 / 關它」 |
 | (b) 從一組裡挑幾個:顯示哪幾欄、篩選哪幾個狀態、多選的 Chip 溢出選單 | 預設 `indicator="checkbox"`(前綴勾選框) | 字是成員名,心裡想的是「選這幾個」 |
 | (c) 勾了還要按「套用」才生效 | 不放選單 → 面板(`Popover`):一份可勾的清單走清單列(`Command`)、底部「取消 / 套用」(判準 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」);只有表單裡的欄位(跟別的欄位一起隨送出生效)才用 `Checkbox` | 選單項點了就生效,裝不下這個流程 |
-| (d) 互斥選一個 | 選了要留在選單裡看結果、可能再改(列密度、排序方式、變更類型)→ `DropdownMenuRadioItem`;選了就完成、回到頁面(切分頁、單選的 Chip 溢出選單、設定狀態)→ `DropdownMenuItem` + `selected` | 不是布林,不用勾選框(`../../patterns/element-anatomy/item-anatomy.spec.md` 規則 B「選擇語意必須對應指示器視覺」)。留不留的差別 = `../DropdownMenu/dropdown-menu.spec.md`「Item 類型」兩者選中後關不關。例:Tabs 展示「放不下時用選單或捲動」 |
+| (d) 互斥選一個 | 選了要留在選單裡看結果、可能再改(列密度、排序方式、變更類型)→ `DropdownMenuRadioItem`;選了就完成、回到頁面(切分頁、單選的 Chip 溢出選單、設定狀態)→ `DropdownMenuItem` + `selected` | 不是布林,不用勾選框(`../../patterns/element-anatomy/item-anatomy.spec.md` 規則 B「選擇語意必須對應指示器視覺」)。留不留的差別 = `../DropdownMenu/dropdown-menu.spec.md`「Item 類型」兩者選中後關不關。例:DropdownMenu 展示「子選單」的「列密度」 |
 
 - 不要把 `<Switch>` / `<Checkbox>` 放進 `DropdownMenuItem`(`../DropdownMenu/dropdown-menu.spec.md`「禁止事項」;產品 repo 由寫入檢查擋)。
 - DataTable 欄位顯示面板不是選單:它是浮層裡可拖曳排序的清單,顯示 / 隱藏是列上的眼睛圖示鈕(`../DataTable/data-table.spec.md`「欄位顯示面板的固定零件」)。
 
-**來源**:(a) 是 user 2026-11-27 定的(逐字):「基本上可以照你建議，確保整個ds在相關的地方沒有衝突且任何情境都能合理解釋且不違背世界級的設計，就照你建議做」;參數名、開關畫在列尾、(b)(c)(d) 與上面的檢驗是【AI 推導】。
+**來源**:(a) 是 user 2026-11-27 定的(逐字):「基本上可以照你建議，確保整個ds在相關的地方沒有衝突且任何情境都能合理解釋且不違背世界級的設計，就照你建議做」;參數名、開關畫在列尾、只看第 2 角度、(b)(c)(d) 與上面的檢驗是【AI 推導】。
 
 **世界級兩派都有**:(a) 用開關 = Fluent `MenuItemSwitch`(https://github.com/microsoft/fluentui/blob/b9b6302a1b00e739e18c799cd1e74a62cd2a7ea7/packages/react-components/react-menu/stories/src/Menu/MenuSwitchItem.stories.tsx#L30-L32 )與 Jira(選項見 https://jira.atlassian.com/browse/JRACLOUD-97958 ;畫成開關是 user 2026-11-27 看到的,逐字:「Jira 的選單就有在選項放 switch 也是在 hide done work items 那個選項裡」);用勾號或改字 = Apple HIG(https://developer.apple.com/design/human-interface-guidelines/menus#Toggled-items )。(b) 用勾選框 = MUI X 現行欄位面板(https://github.com/mui/mui-x/blob/acf1c383cc9547ba210598cbc7db1672c01ac667/packages/x-data-grid/src/components/columnsManagement/GridColumnsManagement.tsx#L304 ;v6 用的是開關)、AG Grid 欄位工具面板(https://github.com/ag-grid/ag-grid/blob/9a24add90b3f6327bc67ffb49a99479d007ea71a/packages/ag-grid-enterprise/src/columnToolPanel/toolPanelColumnComp.ts#L92 )。逐句引文 → `governance/archive/2026-12-23-spec-moved/checkbox.md`。
 
@@ -227,7 +227,7 @@ Checkbox 和 Radio 是**選擇控件**:長相共用一套,差別只有形狀和�
 `mode?: 'edit' | 'view' | 'readonly' | 'disabled'`(沒寫時跟著 Field,都沒有就是 `'edit'`)。四種的共同規則 → `../Field/field-controls.spec.md`「Mode — 表單三態」;Checkbox 的樣子:
 - `edit`:可勾選。
 - `view`:只畫值 —— 勾 / 叉 / 橫槓圖示,`text-foreground`,不可互動、沒有外框;DataTable 布林格不編輯時共用。圖示唯一住所 = `../SelectionControl/boolean-value.tsx`。叉用中性色、不用紅:「否」是值,不是錯誤(MUI X DataGrid [GridRootStyles.ts#L702-L707](https://github.com/mui/mui-x/blob/7d387072c89002693bd423eef0b3ab6db87837f9/packages/x-data-grid/src/components/containers/GridRootStyles.ts#L702-L707)、React-admin [BooleanField.tsx#L34-L35](https://github.com/marmelab/react-admin/blob/v5.10.0/packages/ra-ui-materialui/src/field/BooleanField.tsx#L34-L35))。
-- `readonly`:放在 Field 裡而且沒有自己的標籤 → 灰框 + 勾 / 叉 / 橫槓;單獨用或自帶標籤 → 正常色、鎖互動(`../SelectionControl/selection-item.spec.md`「唯讀」)。
+- `readonly`:放在 Field 裡而且沒有自己的標籤 → 灰框 + 勾 / 叉 / 橫槓【AI 推導,BL-269】;單獨用或自帶標籤 → 正常色、鎖互動(`../SelectionControl/selection-item.spec.md`「唯讀」)。
 - **部分勾選(`checked="indeterminate"`)在 `view` 與 Field 內的 `readonly` 畫橫槓**,跟可以改時同一個符號,讀屏念「部分勾選」(`boolean-value.mixed`);畫成叉會被讀成「全部沒勾」。依據:三家唯讀時的部分勾選都照畫橫槓 —— [Carbon](https://carbondesignsystem.com/components/checkbox/usage/)「Unselected, selected and indeterminate checkboxes across focus, disabled, read-only, error, and warning states.」;[Spectrum 2](https://github.com/adobe/react-spectrum/blob/881262e6fd6c425207965b4f2d5d30388049db94/packages/@react-spectrum/s2/src/Checkbox.tsx#L247-L249)「renderProps.isIndeterminate && ( <DashIcon」,不看唯讀;[Vuetify](https://github.com/vuetifyjs/vuetify/blob/eeb745cbfe9430a6456e522764e2cb412d89e7ae/packages/vuetify/src/components/VSelectionControl/VSelectionControl.tsx#L108-L112)「props.indeterminate ? props.indeterminateIcon」,同樣不看唯讀。`view` 沿用唯讀那一種符號
 - `disabled`:與 `disabled` 參數等效(變灰、不可聚焦)。DataTable 格子沒有停用態。
 

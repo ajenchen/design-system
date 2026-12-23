@@ -25,7 +25,7 @@
  * - 決策卡:SurfaceHeader(compact)+SurfaceFooter(overlay-surface);選項=灰底卡(--secondary、
  *   rounded-md、內距 8/12、整卡可點)包 RadioGroup md(Popover all-sm 律之拍板豁免;footer 鈕 sm 守律);
  *   一題一問步進(上一題 / 下一題 / 送出);標題列 × 與焦點在卡裡按 Esc = 取消(不送答案;卡片算一層,overlay-escape);
- *   N>1 才顯示「n / N」小標;淡入+下滑 --motion-duration-overlay;
+ *   N>1 才顯示「n / N」小標;進場淡入+從下方往上滑 --motion-duration-overlay;
  *   選填單選題有選取時 footer 左側「清除選取」(選取類浮層 footer 順序,overlay-surface.spec.md;Select clearable 的有值才出現 / 焦點交回)。
  * - 改名/刪除:Dialog(header md+X;body Field+Input;footer md 鈕;刪除=primary+danger;
  *   form-validation:儲存 dirty 規則、空名 blur 顯錯;Esc=Dialog 取消)。

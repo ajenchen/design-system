@@ -141,7 +141,7 @@ export const Accessibility: Story = {
 
       <ExampleSection title="鍵盤操作" paragraph>
         <TutorialList>
-          <li>頁面可監聽 Esc 並呼叫 <code>onClearSelection</code>。清空後，若焦點仍在操作列，元件會將焦點還給進入前的控制項。</li>
+          <li>在操作列與清單的共同外層監聽 Esc，呼叫 <code>onClearSelection</code>，不要監聽整個頁面。清空後，若焦點仍在操作列，元件會將焦點還給進入前的控制項。</li>
           <li>工具列只停一次 Tab。左右鍵移動焦點，Home 和 End 前往首尾，不循環。</li>
           <li>提示列的句中連結是 <code>{'<Button variant="link" inline>'}</code>(原生 button),Tab 停得到、Enter / 空白觸發</li>
         </TutorialList>
