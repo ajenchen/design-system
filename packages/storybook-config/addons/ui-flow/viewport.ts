@@ -239,7 +239,7 @@ function camera(
     if (world.dataset.overview !== overview) world.dataset.overview = overview
     // How far the titles shrank, in steps. Their buttons need more room to press.
     const shown = labelSize(scale)
-    const far = shown >= 1 ? '' : shown >= 0.7 ? '1' : shown >= 0.5 ? '2' : '3'
+    const far = shown >= 1 ? '' : shown >= 0.7 ? '1' : shown >= 0.5 ? '2' : shown >= 0.375 ? '3' : shown >= 0.25 ? '4' : '5'
     if (world.dataset.far !== far) world.dataset.far = far
     const notes = scale >= noteScale() - 0.001 ? 'text' : 'number'
     if (world.dataset.notes !== notes) world.dataset.notes = notes

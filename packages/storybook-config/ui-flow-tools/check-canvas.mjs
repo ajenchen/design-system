@@ -41,8 +41,8 @@ try {
   }
   const tasks = graph.journeys.filter((j) => !j.branchOf)
   const wide = [1440, 1180, 980, 860, 768].map((width) => [width, 935])
-  // The short one shows the whole flow at its smallest.
-  for (const [width, height] of [...wide, [402, 844], [402, 460], [320, 844]]) {
+  // The short ones show the whole flow at its smallest. One is a phone on its side.
+  for (const [width, height] of [...wide, [402, 844], [402, 460], [844, 390], [320, 844]]) {
     await p.setViewportSize({ width, height })
     await get('全圖').click()
     const overview = await p.locator('.uf-scroll').evaluate((el) => {
@@ -86,7 +86,9 @@ try {
     })
     for (const { step, high, room, own, first } of targets) {
       const where = `${width}×${height} 全圖 ${step} 的外開按鈕`
-      assert(high > Math.min(24, room, first ? own : 24) - 1, where + '太矮：' + high + '，上方有 ' + room.toFixed(1))
+      // It stops two pixels of a full-size title short of what is above it.
+      const most = Math.min(24, first ? own : 24, room - own / 12 + 0.5)
+      assert(high > most - 1, where + '太矮：' + high + '，上方有 ' + room.toFixed(1))
       assert(high < Math.max(own, room) + 0.6, where + '蓋到上面的東西：' + high + '，上方有 ' + room.toFixed(1))
     }
     const short = targets.filter(({ high }) => high < 23)
