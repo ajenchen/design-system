@@ -375,13 +375,13 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 
 ## Anatomy story 結構
 
-Tabs anatomy 採 DS 標準結構 + 元件特有矩陣:
+Tabs anatomy 採 DS 標準結構:
 
 - `Overview` —— 預設視覺概覽
 - `Inspector`(`元件檢閱器`)—— 互動式 prop 試玩(`size` × `overflow` × `value` 即時切換),對齊全部同類元件「單組合即時試玩 prop」的 DS 慣例
 - 標準 `SizeMatrix` / `ColorMatrix` / `StateBehavior`(selected / hover / disabled)—— 結構性對照,呈現 underline / selected border 與 TabsList border 的視覺關係(見「Underline 與 TabsList border 的視覺關係」段),單組合 Inspector 無法並列呈現
-- 元件特有 `OverflowMatrix`(scroll / menu 兩種放不下的做法)—— 「tabs 放不下時怎麼處理」是設計決策題,需並排比較,Inspector 單組合無法呈現
-- `SpacingTokens` —— 間距 token 對照
+- 「tabs 放不下時怎麼處理」(選單 / 捲動)在展示 `OverflowMenu` 並排操作,規格頁不另開對照
+- 間距 token 對照在 `SizeMatrix` 第二節「三種尺寸共用的間距」
 - `Accessibility`(`無障礙`)—— Radix tabs a11y 預設摘要 + Keyboard 行為對照(詳「A11y 預設」段)
 
 ---

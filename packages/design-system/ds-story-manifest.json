@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-23T00:50:21.587Z"
+    "generatedAt": "2026-12-23T17:55:07.906Z"
   },
   "components": {
     "accordion": {
@@ -744,13 +744,10 @@
       "tiers": {
         "展示": [
           "design-system-internal-dategrid-展示--single",
-          "design-system-internal-dategrid-展示--multiple",
-          "design-system-internal-dategrid-展示--range",
-          "design-system-internal-dategrid-展示--inline"
+          "design-system-internal-dategrid-展示--range"
         ],
         "設計規格": [
           "design-system-internal-dategrid-設計規格--overview",
-          "design-system-internal-dategrid-設計規格--inspector",
           "design-system-internal-dategrid-設計規格--color-matrix",
           "design-system-internal-dategrid-設計規格--size-matrix",
           "design-system-internal-dategrid-設計規格--state-behavior",
@@ -1110,9 +1107,7 @@
       "tiers": {
         "展示": [
           "design-system-internal-hovercard-展示--person-profile-card",
-          "design-system-internal-hovercard-展示--link-preview",
-          "design-system-internal-hovercard-展示--overflow-list",
-          "design-system-internal-hovercard-展示--trigger-showcase"
+          "design-system-internal-hovercard-展示--link-preview"
         ],
         "設計規格": [
           "design-system-internal-hovercard-設計規格--overview",
@@ -1120,8 +1115,7 @@
           "design-system-internal-hovercard-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-internal-hovercard-設計原則--usage-guidance",
-          "design-system-internal-hovercard-設計原則--pure-behavior-primitive-rule"
+          "design-system-internal-hovercard-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1225,13 +1219,9 @@
     "menu": {
       "tiers": {
         "展示": [
+          "design-system-internal-menu-展示--row-content",
           "design-system-internal-menu-展示--default",
-          "design-system-internal-menu-展示--with-description",
-          "design-system-internal-menu-展示--avatar-inline",
-          "design-system-internal-menu-展示--avatar-block",
-          "design-system-internal-menu-展示--with-start-content",
           "design-system-internal-menu-展示--messages",
-          "design-system-internal-menu-展示--full-example",
           "design-system-internal-menu-展示--disabled-row-dims-once"
         ],
         "設計規格": [
@@ -1299,13 +1289,11 @@
         "展示": [
           "design-system-internal-overflowindicator-展示--combobox-tag-overflow",
           "design-system-internal-overflowindicator-展示--avatar-stack-overflow",
-          "design-system-internal-overflowindicator-展示--table-row-assignees",
           "design-system-internal-overflowindicator-展示--ten-or-more-probe"
         ],
         "設計規格": [
           "design-system-internal-overflowindicator-設計規格--overview",
           "design-system-internal-overflowindicator-設計規格--inspector",
-          "design-system-internal-overflowindicator-設計規格--shape-matrix",
           "design-system-internal-overflowindicator-設計規格--size-matrix",
           "design-system-internal-overflowindicator-設計規格--accessibility"
         ],
@@ -1616,16 +1604,13 @@
     "selectioncontrol": {
       "tiers": {
         "展示": [
-          "design-system-internal-selectioncontrol-展示--plan-picker",
-          "design-system-internal-selectioncontrol-展示--with-prefix-icon",
-          "design-system-internal-selectioncontrol-展示--with-prefix-avatar-block",
+          "design-system-internal-selectioncontrol-展示--option-content",
           "design-system-internal-selectioncontrol-展示--mixed-description-groups-probe",
           "design-system-internal-selectioncontrol-展示--notification-preferences"
         ],
         "設計規格": [
           "design-system-internal-selectioncontrol-設計規格--overview",
           "design-system-internal-selectioncontrol-設計規格--inspector",
-          "design-system-internal-selectioncontrol-設計規格--prefix-alignment",
           "design-system-internal-selectioncontrol-設計規格--size-matrix",
           "design-system-internal-selectioncontrol-設計規格--accessibility"
         ],
@@ -1882,13 +1867,10 @@
           "design-system-components-tabs-設計規格--size-matrix",
           "design-system-components-tabs-設計規格--color-matrix",
           "design-system-components-tabs-設計規格--state-behavior",
-          "design-system-components-tabs-設計規格--overflow-matrix",
-          "design-system-components-tabs-設計規格--spacing-tokens",
           "design-system-components-tabs-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-tabs-設計原則--usage-guidance",
-          "design-system-components-tabs-設計原則--trigger-slots"
+          "design-system-components-tabs-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [
@@ -2098,5 +2080,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1146
+  "totalStories": 1128
 }

@@ -14,9 +14,8 @@ export const UsageGuidance: Story = {
     <TutorialPage>
       <UsageSection kind="when">
         <TutorialList>
-          <li><StoryLink kind="Design System/Internal/SelectionControl/展示" name="前綴圖示">檔案權限</StoryLink>可以複選，用 Checkbox。圖示可區分類別，權限範圍或費用等說明要能換行讀完。</li>
-          <li><StoryLink kind="Design System/Internal/SelectionControl/展示" name="方案選擇">付款週期</StoryLink>只能選一項，用 RadioGroup 搭配 RadioGroupItem。</li>
-          <li><StoryLink kind="Design System/Internal/SelectionControl/展示" name="前綴頭像">審核人名單</StoryLink>用頭像辨認人物，不再搭配圖示。職稱、信箱等短資料可用 <code>readingMode="scanning"</code>。</li>
+          <li>可以複選，用 Checkbox。只能選一項，用 RadioGroup 搭配 RadioGroupItem。兩者的選項排版相同。</li>
+          <li>檔案權限的說明要讀完，審核人名單的職稱只用來認人，排法不同，見<StoryLink kind="Design System/Internal/SelectionControl/展示" name="說明要讀完，還是只用來認人">兩種說明的對照</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">

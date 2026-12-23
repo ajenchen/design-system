@@ -664,25 +664,42 @@ export const SizeMatrix = {
           {SIZES.map((sz) => (
             <div key={sz} className="flex flex-col gap-1">
               <SpecLabel mono>{sz}{sz === 'md' ? '（預設）' : ''}</SpecLabel>
-              <MenuContainer width={380}>
-                <MenuGroup>
-                  <MenuItem role="presentation" size={sz} startIcon={Mail} description="每日摘要信件">
-                    電子郵件通知
-                  </MenuItem>
-                  <MenuItem role="presentation" size={sz} avatar={{ src: demoPersonPhoto('Alice Chen', 48), alt: "Alice", color: "indigo" as const, hoverCard: aliceCard(demoPersonPhoto('Alice Chen', 128)) }}>
-                    Alice Chen
-                  </MenuItem>
-                  <MenuItem role="presentation" size={sz} avatar={{ src: demoPersonPhoto('Bob Wang', 48), alt: "Bob", color: "magenta" as const, hoverCard: bobWangCard(demoPersonPhoto('Bob Wang', 128)) }} description="工程部門">
-                    Bob Wang
-                  </MenuItem>
-                  <MenuItem role="presentation" size={sz} checkbox checked={true} startIcon={Bell}>
-                    推播通知
-                  </MenuItem>
-                  <MenuItem role="presentation" size={sz} tag={<Tag size={sz} color="neutral">Admin</Tag>}>
-                    權限標記
-                  </MenuItem>
-                </MenuGroup>
-              </MenuContainer>
+              {/* 三份各自獨立的選單:同一份選單只用一種頭像(menu-item.spec.md「avatar 尺寸推導」),大小頭像不放在同一份裡 */}
+              <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
+                <MenuContainer width={260}>
+                  <MenuGroup>
+                    <MenuItem role="presentation" size={sz} startIcon={Mail} description="每日摘要信件">
+                      電子郵件通知
+                    </MenuItem>
+                    <MenuItem role="presentation" size={sz} checkbox checked={true} startIcon={Bell}>
+                      推播通知
+                    </MenuItem>
+                    <MenuItem role="presentation" size={sz} tag={<Tag size={sz} color="neutral">Admin</Tag>}>
+                      權限標記
+                    </MenuItem>
+                  </MenuGroup>
+                </MenuContainer>
+                <MenuContainer width={260}>
+                  <MenuGroup>
+                    <MenuItem role="presentation" size={sz} avatar={{ src: demoPersonPhoto('Alice Chen', 48), alt: "Alice", color: "indigo" as const, hoverCard: aliceCard(demoPersonPhoto('Alice Chen', 128)) }}>
+                      Alice Chen
+                    </MenuItem>
+                    <MenuItem role="presentation" size={sz} avatar={{ src: demoPersonPhoto('Bob Wang', 48), alt: "Bob", color: "magenta" as const, hoverCard: bobWangCard(demoPersonPhoto('Bob Wang', 128)) }}>
+                      Bob Wang
+                    </MenuItem>
+                  </MenuGroup>
+                </MenuContainer>
+                <MenuContainer width={260}>
+                  <MenuGroup>
+                    <MenuItem role="presentation" size={sz} avatar={{ src: demoPersonPhoto('Alice Chen', 64), alt: "Alice", color: "indigo" as const, hoverCard: aliceCard(demoPersonPhoto('Alice Chen', 128)) }} description="設計部門">
+                      Alice Chen
+                    </MenuItem>
+                    <MenuItem role="presentation" size={sz} avatar={{ src: demoPersonPhoto('Bob Wang', 64), alt: "Bob", color: "magenta" as const, hoverCard: bobWangCard(demoPersonPhoto('Bob Wang', 128)) }} description="工程部門">
+                      Bob Wang
+                    </MenuItem>
+                  </MenuGroup>
+                </MenuContainer>
+              </div>
             </div>
           ))}
         </div>

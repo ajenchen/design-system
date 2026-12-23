@@ -783,13 +783,12 @@ const P_TARGETS = [
   { id: 'design-system-patterns-item-anatomy--row-removal-focus-open', min: { block: 4 }, scope: '[role="dialog"]', waitFor: ['[role="dialog"] [data-avatar-size]'] },
   // 聊天列表(名字後面 / 行尾把名字那一行與說明那一行各包成橫排,頭像仍對兩行的中間)
   { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { block: 4 }, waitFor: ['[data-avatar-size]'] },
-  // MenuItem(掃描式):頭像 + 說明 / 只有名字;尺寸對照表 sm / md / lg
-  { id: 'design-system-internal-menu-展示--avatar-block', min: { block: 3 }, waitFor: ['[data-avatar-size]'] },
-  { id: 'design-system-internal-menu-展示--avatar-inline', min: { inline: 3 }, waitFor: ['[data-avatar-size]'] },
+  // MenuItem(掃描式):頭像 + 說明 / 只有名字(同一則的兩份名單);尺寸對照表 sm / md / lg
+  { id: 'design-system-internal-menu-展示--row-content', min: { block: 3, inline: 3 }, waitFor: ['[data-avatar-size]'] },
   { id: 'design-system-internal-menu-設計規格--size-matrix', min: { block: 3, inline: 3 }, waitFor: ['[data-avatar-size]'] },
-  // SelectionItem(閱讀式):前綴頭像 + 說明;24px 閾值對照
-  { id: 'design-system-internal-selectioncontrol-展示--with-prefix-avatar-block', min: { block: 3 }, waitFor: ['[data-avatar-size]'] },
-  { id: 'design-system-internal-selectioncontrol-設計規格--prefix-alignment', min: { block: 1, inline: 1 }, waitFor: ['[data-avatar-size]'] },
+  // SelectionItem:前綴頭像 + 說明(快速找);尺寸對照表的對齊四格(24px 閾值:小頭像對第一行、快速找與閱讀的大頭像對兩行中心)
+  { id: 'design-system-internal-selectioncontrol-展示--option-content', min: { block: 3 }, waitFor: ['[data-avatar-size]'] },
+  { id: 'design-system-internal-selectioncontrol-設計規格--size-matrix', min: { block: 2, inline: 1 }, waitFor: ['[data-avatar-size]'] },
   // 自組名單有的列沒有說明(BL-390,test-only):每一列都寫 ItemAvatar mode="block",沒有說明的列 → 對第一行(inline)且頭像不超出列;快速找 / 閱讀各一份
   // uniform(BL-441,前綴段註解「同一份名單只用一種頭像」):同一份名單(ul)頭像一樣大、文字起點同一個 x
   { id: 'design-system-patterns-item-anatomy--mixed-description-rows-probe', min: { block: 4, inline: 4 }, uniform: { selector: 'ul[aria-label^="值班聯絡人"]', groups: 2 }, waitFor: ['ul[aria-label^="值班聯絡人"] [data-avatar-size]'] },

@@ -13,10 +13,9 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <DocText>MenuItem 排列選項裡的內容。<StoryLink kind="Design System/Internal/Menu/展示" name="基本">名稱</StoryLink>足夠辨識時就只放名稱。</DocText>
+        <DocText>MenuItem 排列選項裡的內容。名稱足夠辨識時就只放名稱，不夠時再加圖示、徽章或頭像。五種做法見<StoryLink kind="Design System/Internal/Menu/展示" name="名稱旁要放什麼">名稱旁要放什麼</StoryLink>。</DocText>
         <TutorialList>
-          <li>需要分辨通知方式，可加<StoryLink kind="Design System/Internal/Menu/展示" name="前置圖示 + 說明文字">圖示和說明</StoryLink>。工作類型用<StoryLink kind="Design System/Internal/Menu/展示" name="自訂前綴內容">徽章</StoryLink>。</li>
-          <li>選人用<StoryLink kind="Design System/Internal/Menu/展示" name="頭像">頭像</StoryLink>，跨部門時再<StoryLink kind="Design System/Internal/Menu/展示" name="頭像 + 說明文字">補上部門</StoryLink>。<StoryLink kind="Design System/Internal/Menu/展示" name="多選成員">多選時</StoryLink>勾選框放在頭像前，按「全選」也會略過已離職的成員。</li>
+          <li><StoryLink kind="Design System/Components/SelectMenu/展示" name="多選">多選</StoryLink>時，勾選框一律放在最前面，圖示或頭像接在後面。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">

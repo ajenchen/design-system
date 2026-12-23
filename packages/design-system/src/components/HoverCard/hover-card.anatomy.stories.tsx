@@ -75,7 +75,7 @@ export const VisualVariants: Story = {
     <ExampleStack>
       <ExampleSection
         title="跟隨主題的名片"
-        description={<><code>HOVER_CARD_SURFACE_CLASS</code> 提供 bg-surface-raised、text-foreground、border、rounded-lg 與 elevation-200。ProfileCard 自帶內距。</>}
+        description={<><code>HOVER_CARD_SURFACE_CLASS</code> 提供 bg-surface-raised、text-foreground、border、rounded-lg 與 elevation-200。ProfileCard 自帶寬度和內距。觸發點是頭像時，把 ProfileCard 傳給 Avatar 的 <code>hoverCard</code>，不必自己組外框。</>}
       >
         <div className="flex items-center gap-6">
           <p className="text-body">
@@ -113,8 +113,8 @@ export const VisualVariants: Story = {
         <div className="flex items-center gap-1">
           <Tag>王怡君</Tag>
           <OverflowIndicator count={3} shape="tag" size="md">
-            {/* 清單內容照正規用法直排、每人一列(hover-card.stories.tsx「溢出清單」、overflow-indicator.stories.tsx 頭像堆疊同一個寫法) */}
-            {/* @layout-space-magic-ok: +N 浮層內人員列之間 4px = 已發布版展示頁「溢出清單」同一份清單的值(F-S8),規格沒寫(放行章 (d)) */}
+            {/* 清單內容照正規用法直排、每人一列(overflow-indicator.stories.tsx「人員頭像疊合與 +N」同一個寫法) */}
+            {/* @layout-space-magic-ok: +N 浮層內人員列之間 4px = 已發布版「溢出清單」同一份清單的值(F-S8),規格沒寫(放行章 (d);複查 2026-12-23) */}
             <div className="flex flex-col gap-1 min-w-[160px] text-caption">
               {['林思妤', '陳柏宇', 'Aisha Khan'].map((name) => (
                 <span key={name}>{name}</span>

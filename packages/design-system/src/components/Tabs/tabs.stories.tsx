@@ -1,5 +1,5 @@
 // @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#WithForm(「新增檢視」對話框照「建立專案」表單)+ packages/design-system/src/components/DataTable/data-table.stories.tsx#WithBulkActions(⌄ 面板 = 標題列 + 可拖曳的清單 + 固定在底部的一列,照那則的「欄位顯示」面板 data-table-column-visibility-panel.tsx)
-// @story-history: hasSizes 由 anatomy.stories.tsx SizeMatrix owns size showcase;hasInteractiveStates 由 anatomy.stories.tsx StateBehavior owns(展示層 Disabled + AllWithStartIcon story 2026-07-17 Dim 24 retire — 分別與 anatomy StateBehavior disabled 列 / Overview startIcon slot + principles TriggerSlots 全 icon 示範重複)。
+// @story-history: hasSizes 由 anatomy.stories.tsx SizeMatrix owns size showcase;hasInteractiveStates 由 anatomy.stories.tsx StateBehavior owns(展示層 Disabled + AllWithStartIcon story 2026-07-17 Dim 24 retire — 分別與 anatomy StateBehavior disabled 列 / Overview startIcon slot 全 icon 示範重複)。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
@@ -24,6 +24,7 @@ import {
 import { Button } from '@/design-system/components/Button/button'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
 
 const meta: Meta<typeof Tabs> = {
@@ -60,7 +61,10 @@ export const Default: Story = {
 }
 
 export const WithSuffix: Story = {
-  name: '帶後綴',
+  name: '分頁旁的按鈕不切換分頁',
+  parameters: {
+    docs: { description: { story: '點分頁名稱或旁邊的計數都會切換分頁。點「更多」旁的箭頭只開選單，目前的分頁不變。' } },
+  },
   // 2026-05-21 v3 升 inlineAction split-click pattern(per user「該後綴應該是 inline action +
   // 點擊 inline action 跟其他地方應該不同反應」directive):
   //   - 「全部」「通知」純文字 / badge 後綴(切 tab)
@@ -103,8 +107,8 @@ export const WithSuffix: Story = {
 }
 
 // AllWithStartIcon story 2026-07-17 Dim 24 retire — 「全 trigger 帶 startIcon」的 uniform visual
-// 已由 anatomy Overview「Trigger 內部結構」slot(全帶 icon)+ principles TriggerSlots(startIcon 全有全無 rule)
-// 完整覆蓋,單獨一則展示屬重複。#4 startIcon 全有全無 rule 語意保留在 TriggerSlots note。
+// 已由 anatomy Overview「Trigger 內部結構」slot(全帶 icon)+ principles UsageGuidance(startIcon 全有全無 rule)
+// 完整覆蓋,單獨一則展示屬重複。
 
 // 工作區設定頁的 8 個分頁 — OverflowScroll / OverflowMenu 共用(narrow 320px 容器強制觸發溢出);
 // 每個 trigger 都有對應 TabsContent,是完整可切換的真實設定頁(非只有 TabsList 的空殼)。
@@ -119,14 +123,11 @@ const workspaceSettingsTabs = [
   { value: 'security', label: '安全性', content: '雙重驗證與登入裝置管理' },
 ] as const
 
-export const OverflowScroll: Story = {
-  name: '溢出處理 — 水平捲動',
-  // 2026-05-18 加(user 抓 overflow story 沒秀真實溢出):narrow 320px container + 8 tabs
-  // 強制觸發 overflow → fade mask + scroll arrow 視覺實際可見。
-  render: () => (
+function WorkspaceSettingsTabs({ overflow }: { overflow: 'scroll' | 'menu' }) {
+  return (
     <div className="w-[320px] border border-divider rounded-md p-[var(--layout-space-loose)]">
       <Tabs defaultValue="overview">
-        <TabsList overflow="scroll">
+        <TabsList overflow={overflow}>
           {workspaceSettingsTabs.map((t) => (
             <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>
           ))}
@@ -136,25 +137,32 @@ export const OverflowScroll: Story = {
         ))}
       </Tabs>
     </div>
-  ),
+  )
+}
+
+// 量測用:board-scroll-edge、focus-indicator-invariants、overflow-reveal-selected 都開這一則量捲動版。讀者看下一則「放不下時用選單或捲動」。
+export const OverflowScroll: Story = {
+  name: '溢出處理 — 水平捲動',
+  tags: ['test-only'],
+  // 2026-05-18 加(user 抓 overflow story 沒秀真實溢出):narrow 320px container + 8 tabs
+  // 強制觸發 overflow → fade mask + scroll arrow 視覺實際可見。
+  render: () => <WorkspaceSettingsTabs overflow="scroll" />,
 }
 
 export const OverflowMenu: Story = {
-  name: '溢出處理 — ⌄ 導覽選單',
+  name: '放不下時用選單或捲動',
+  parameters: { docs: { description: { story: '分頁一列放不下時，不換行，也不縮小字。兩種做法都會把選到的分頁捲到看得見的地方，依使用者怎麼找分頁挑一種。' } } },
   // 2026-05-18 加:narrow 320px container + 8 tabs 強制觸發 → 右側出現 ⌄ navigator(OverflowMenuTriggerButton),DropdownMenu 列全部 tab 快速跳轉;全 trigger 仍在捲動容器內可見。
+  // 選單版排第一:board-scroll-edge、overflow-reveal-selected 量頁面上第一個捲動區。
   render: () => (
-    <div className="w-[320px] border border-divider rounded-md p-[var(--layout-space-loose)]">
-      <Tabs defaultValue="overview">
-        <TabsList overflow="menu">
-          {workspaceSettingsTabs.map((t) => (
-            <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>
-          ))}
-        </TabsList>
-        {workspaceSettingsTabs.map((t) => (
-          <TabsContent key={t.value} value={t.value} className="text-body text-fg-secondary">{t.content}</TabsContent>
-        ))}
-      </Tabs>
-    </div>
+    <ExampleStack>
+      <ExampleSection title="選單" description="知道要去哪一頁時用這種。右側的 ⌄ 列出全部分頁，選「安全性」就直接捲過去。">
+        <WorkspaceSettingsTabs overflow="menu" />
+      </ExampleSection>
+      <ExampleSection title="捲動" description="照順序一頁一頁看時用這種。哪一側還有分頁，那一側就會淡出並出現箭頭，按一下往前捲一段。">
+        <WorkspaceSettingsTabs overflow="scroll" />
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -261,9 +269,8 @@ export const StateContract: Story = {
   },
 }
 
-// @story-history: overflow 機制對照(none / scroll / menu side-by-side)由 anatomy
-//   OverflowMatrix own;上方兩則「溢出處理」是 320px 窄容器的真實情境示範
-//   (2026-05-18 加,user 要求展示層要真的看得到溢出),兩層分工不重複。
+// @story-history: 放不下的兩種做法(選單 / 捲動)只在上方「放不下時用選單或捲動」並排示範一次,
+//   規格頁不另開對照(2026-12-23 合併;320px 窄容器 2026-05-18 起,展示層要真的看得到溢出)。
 
 // Disabled story 2026-07-17 Dim 24 retire — 「可用 / 停用 / 可用」的 disabled 態
 // 已由 anatomy StateBehavior 的 disabled 列(selected / hover / disabled 三態並列)完整覆蓋,
