@@ -10,7 +10,7 @@
   "contractDigest": "sha256:5fdaa766eefacc54090e4ddbc93f3f7ba573d05507f06981df50e12ed8b71ae5",
   "files": [
     {
-      "hash": "sha256:549d497c8ce8fee6f75a36be907a9d9d5f043a8c2ad9007a2b0b16964fc86a66",
+      "hash": "sha256:82de70f3a54e2be168b8957f53e1bb21ef99b8e81a9a7d92f772df91b9e6b347",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55563,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a5a9923ef54cf135ac0c94c44b33f26b880f4a605a1e7faebd067283a88ede20",
+      "hash": "sha256:ec326efa997bac4ae48402f503c09112c93aaa273a9fa719f86ca9d1121ff18c",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 134565,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:8b5d0dd07ba6c20921c6b03a9f0cd45711ff709820e91d4dce7251ddddb28840",
+  "inputDigest": "sha256:fcce4bfcafe44e24cb8150dbbc039452c770e424c88dfac7e2c9da5a7b607d03",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:bd4da0c2fc0cd982656d282ea4cf8e40b973e52daa1cd672b1ce79329a70562c",
+  "snapshotDigest": "sha256:9a1c82e2e5c9dba8bea294712daacd40e59a19089d13ccb0555967971356e178",
   "sources": [
     {
       "hash": "sha256:d450abc7dd2dce9bb24849ab8e2862560ae9dab3e205cf7b4ef75609e64a3893",
@@ -1426,12 +1426,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:43a51a90b76852f73dc314da4e045be3c86dfbe7b57f80643890564752912fd3",
+      "hash": "sha256:8d40ea638f77a8c85efa6eac73ea7d419f399403276c3c437a5cda83a8c06dd7",
       "id": "exact-fleet-reconcile-mirror-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/lib/fleet-reconcile-mirror.mjs",
-      "size": 17306,
+      "size": 18397,
       "type": "file"
     },
     {
@@ -2128,7 +2128,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 26,
-      "hash": "sha256:bb6eb6127cb6de3f2a6d98f2f616313590d4da70083d2555dec675b936e7cdd4",
+      "hash": "sha256:f932bc0a8bc1c3a948be9f313532b8acb707bd35bbd3ff4467908dff26c19449",
       "id": "governance-control-plane-libraries",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2150,7 +2150,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:986ff04cc14ae9e4e454f36f8e4514d948c2485016d7837f5aebce922a2b7275",
+      "hash": "sha256:410e2a9dc7add3b243704ee4126f0f2882f6155240cb34d592f28141ec808f9b",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3482,21 +3482,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:9461c46d43e8da3e711cac61cb779af7477822ee24c86a62ac6acef9da607740",
+      "hash": "sha256:77683201c8ed1570a61720580a9e1ee440e131c29816882d2723bc46dba06733",
       "id": "signed-release-tag-adversarial-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/signed-release-tag.test.mjs",
-      "size": 5124,
+      "size": 5490,
       "type": "file"
     },
     {
-      "hash": "sha256:d081048b17171cc3f469f2e460fb254023d3c866d35033cb689b366d2ddb8230",
+      "hash": "sha256:5c273ef444446af3b86ba8e1bd508c68e00d8eae7bae15cbe953cf4e51087e38",
       "id": "signed-release-tag-verifier",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/lib/signed-release-tag.mjs",
-      "size": 6560,
+      "size": 7705,
       "type": "file"
     },
     {

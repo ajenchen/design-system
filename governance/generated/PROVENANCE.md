@@ -107,7 +107,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | exact-external-surface-evidence-schema | `infra/governance/schemas/external-surface-evidence.schema.json` | `sha256:30b82cfd6048aebac0a6a6cbaaeb697fac2d4b1fde8373b8b3380e734f0c811c` |
 | exact-fleet-reconcile-cli | `infra/governance/bin/reconcile-github.mjs` | `sha256:2da72ef5b222e18a21a6f3253f7f01f2446ba190d184202239c210ee086f9b83` |
 | exact-fleet-reconcile-journal-schema | `infra/governance/schemas/fleet-reconcile-journal.schema.json` | `sha256:af2d61e41048b6639ca7cb3bef5880908264b41ca4d69746a060c9608cc152b0` |
-| exact-fleet-reconcile-mirror-library | `infra/governance/lib/fleet-reconcile-mirror.mjs` | `sha256:43a51a90b76852f73dc314da4e045be3c86dfbe7b57f80643890564752912fd3` |
+| exact-fleet-reconcile-mirror-library | `infra/governance/lib/fleet-reconcile-mirror.mjs` | `sha256:8d40ea638f77a8c85efa6eac73ea7d419f399403276c3c437a5cda83a8c06dd7` |
 | exact-fork-governance-builder | `scripts/generators/build-fork-governance.mjs` | `sha256:6c80dc8edf8b1a38d88570e025984fa859b8027532c60cb9acfa561d883446c1` |
 | exact-fork-governance-classification | `scripts/data/fork-governance-classification.json` | `sha256:5ee42e564dce2932eed291515eabbdc27d67c7f2c4e23912bd4219492a7eb411` |
 | exact-fork-launcher-refresher | `scripts/refresh-fork-launchers.mjs` | `sha256:1a85f2d14ded036df6f9b1f719234feb91fa5866a883c477154b0d547ddb8128` |
@@ -184,9 +184,9 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-build-graph-schema | `scripts/schemas/governance-build-graph.schema.json` | `sha256:76a37adaa8d2076bab67447c36b412c5480d652269732b37659f473b3c05a239` |
 | governance-build-graph-tests | `scripts/tests/gates/static/test-governance-build-graph.mjs` | `sha256:93aad702d6742f83f5542e5081024c8e3707c06a03f6b137d0f0e73197c2b84e` |
 | governance-control-plane-clis | `infra/governance/bin/` | `sha256:1dc2b80577c26c0da7f781e10c6f2f8773dd065c9b9779256f7426edaf35e15c` |
-| governance-control-plane-libraries | `infra/governance/lib/` | `sha256:bb6eb6127cb6de3f2a6d98f2f616313590d4da70083d2555dec675b936e7cdd4` |
+| governance-control-plane-libraries | `infra/governance/lib/` | `sha256:f932bc0a8bc1c3a948be9f313532b8acb707bd35bbd3ff4467908dff26c19449` |
 | governance-control-plane-schemas | `infra/governance/schemas/` | `sha256:6cb0a456451ee2e9aec7471d04bf854b8465d8a352fd6dfdd0520972d2300f03` |
-| governance-control-plane-tests | `infra/governance/test/` | `sha256:986ff04cc14ae9e4e454f36f8e4514d948c2485016d7837f5aebce922a2b7275` |
+| governance-control-plane-tests | `infra/governance/test/` | `sha256:410e2a9dc7add3b243704ee4126f0f2882f6155240cb34d592f28141ec808f9b` |
 | governance-counter-metadata | `generated/governance/governance-counters.json` | `sha256:6519b870bba001afd8bc975662e61ac9d66ed73bf57e40a13594a67fd26513a4` |
 | governance-fleet-inventory | `infra/governance/inventory/` | `sha256:e010996f4d03655f6110103b3eadb53237416dce99c2b33f24a6f67704628839` |
 | governance-github-desired-state | `infra/governance/desired/` | `sha256:fe610176e424c370977ac625c878ce95e8bce0c80eff66e4f8847123ee01d030` |
@@ -330,8 +330,8 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | review-capability-registry | `infra/governance/providers/review-capability-registry.json` | `sha256:f5a9ac8f0a5dff377efa2e807b65861bddc4cfe67cf9d855f61fe173a3ca2a30` |
 | review-capability-registry-schema | `infra/governance/schemas/review-capability-registry.schema.json` | `sha256:826432952648976ae690882595d9b4252a3926460a3252b0fe79ebc59e0dcec2` |
 | review-capability-selection-tests | `scripts/tests/test-review-capability-selection.mjs` | `sha256:5846c85269ec71bfb33ead7cecb35aa2940f6e89299688c6cffb0fdf41df7161` |
-| signed-release-tag-adversarial-tests | `infra/governance/test/signed-release-tag.test.mjs` | `sha256:9461c46d43e8da3e711cac61cb779af7477822ee24c86a62ac6acef9da607740` |
-| signed-release-tag-verifier | `infra/governance/lib/signed-release-tag.mjs` | `sha256:d081048b17171cc3f469f2e460fb254023d3c866d35033cb689b366d2ddb8230` |
+| signed-release-tag-adversarial-tests | `infra/governance/test/signed-release-tag.test.mjs` | `sha256:77683201c8ed1570a61720580a9e1ee440e131c29816882d2723bc46dba06733` |
+| signed-release-tag-verifier | `infra/governance/lib/signed-release-tag.mjs` | `sha256:5c273ef444446af3b86ba8e1bd508c68e00d8eae7bae15cbe953cf4e51087e38` |
 | standard-release-orchestrator | `scripts/tools/release-orchestrator.mjs` | `sha256:e66a2ce6e0e2642191abad66487de9d5cb57c9bb31536c098c93930243b6d396` |
 | standard-release-workflow | `infra/governance/release-workflow.json` | `sha256:07ed09bd38d1fff89f5e86455462a9013c54586510104c7c9055425461a2bdbe` |
 | standard-release-workflow-schema | `infra/governance/schemas/release-workflow.schema.json` | `sha256:2880fb5aa8a8ee87b001bf078911b5f2374502caf969a081720718296fd2a711` |

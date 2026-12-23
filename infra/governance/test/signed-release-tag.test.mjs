@@ -1,3 +1,7 @@
+// signed-release-tag.mjs 的測試。被測的那支由人手動用(什麼情況下用、平常的路是哪一支:見 ../lib/signed-release-tag.mjs 檔頭),
+// 沒有別的程式會跑到它,壞了只有這裡看得到。全部用假的 GitHub 回應,不連網。
+// 平常的路由別支核對標籤(同一段檔頭有列),它們判得對不對不在這裡測。
+
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
