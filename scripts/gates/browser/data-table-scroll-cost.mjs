@@ -18,6 +18,9 @@
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「捲動途中才打開的名片(開啟延遲在捲動中才到)打開的那一刻同樣只換那一列 —— 捲動期間沒有名片開著」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「在有外框(預設)的表格上開始捲動時,合成執行緒自己判得出要捲哪一個盒,不把命中測試丟回主執行緒 —— 追蹤裡 Chromium 的 PostingHitTestToMainThread 事件是 0 筆。」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**列首拖曳把手自己一個合成層**(`will-change: transform`;2026-12-23)」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒(2026-12-17,BL-011)【AI 推導 2026-12-17,依同機實測】 「**直捲軸頂端那一塊:接指標的是疊在外框之上、自己一個合成層的透明一片**」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒(2026-12-17,BL-011)【AI 推導 2026-12-17,依同機實測】 「螢幕倍率 0.9 / 1 / 1.1 / 1.33 / 1.5 各開一個佔寬捲軸的瀏覽器,滑鼠停在列上滾 3 次,每個倍率都必須 0 筆」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一列一列捲 24 步,骨架底重畫的磚 ≤ 40 塊,而且每個面板掛著的列底下都有一塊不透明的底剛好蓋住骨架底」 value:BED_TILE_BUDGET
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**直的那條浮動捲軸自己一個合成層**」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**捲動盒自己有不透明的純色底**(`data-table.css` `[data-datatable-hscroll]` 的 `background-color`;2026-12-23)」
 /**
@@ -25,7 +28,7 @@
  *   保證: DataTable 捲動時只建拆換進換出的列;舊列與表頭零重繪;1px 步進不做強制版面讀取
  *         (捲動引發的 getBoundingClientRect 每步 ≤ 12,已扣掉與捲動無關的背景速率);
  *         在表格上開始捲動時合成執行緒自己判得出捲哪個盒(S0:追蹤裡 PostingHitTestToMainThread 0 筆)。
- *         滑鼠停在列上、列首把手亮著時開始捲也一樣(S0b,在內嵌框裡量),而且捲動盒自己有不透明的純色底。
+ *         滑鼠停在列上、列首把手亮著時開始捲也一樣(S0b,在內嵌框裡量;S0c,螢幕倍率 0.9–1.5),而且捲動盒自己有不透明的純色底。
  *         試算表模式用方向鍵把格游標移出可視範圍(每按一下捲一列)時只動換進來的那一列(S1:原本掛著的列節點增刪 0 筆、單次樣式重算 ≤ 300 個元素)。
  *   紅: 任一結構斷言 R0–R6 超預算(R6 = 勾一列 / 點一格進編輯 / 送出一格編輯只重算那一列的元素;試算表範例的方向鍵移格游標、Shift+方向鍵拉範圍、Shift+點格
  *        只重算答案變了的那幾列,同一趟的對照組(拿掉「格層級狀態」那一項每列依賴)必須紅)、1px 段超 12、或 1px 段開始前等不到穩態(儀器失效,不指控產品)
@@ -38,6 +41,11 @@
  *        S0 連續滾(捲軸浮著、接指標)、S0b 每次等捲軸收起才滾:浮動捲軸造成的回主執行緒只有 S0 量得到,把手造成的只有 S0b 量得到,兩條都要留。
  *        S0b:滑鼠停在列上(列首把手亮著)、在內嵌框裡開始捲,有任何一筆回主執行緒的命中測試 → 紅;捲動盒自己的底不是不透明純色 → 紅;
  *        把手沒亮、捲動盒沒動、追蹤裡不到 4 次捲動開始 = 儀器失效(紅);兩個對照組(把手併回外框那一層、拿掉捲動盒的底)任一抓不到 = 紅,--selftest 車道也紅。
+ *        S0c:螢幕倍率 0.9 / 1 / 1.1 / 1.33 / 1.5 各開一個瀏覽器(佔寬的捲軸),滑鼠停在列上開始捲,任何一個倍率有一筆回主執行緒 → 紅;
+ *        倍率沒生效、把手沒亮、捲動盒沒動、追蹤裡的捲動開始不夠 = 儀器失效(紅);對照組(拿掉直捲軸頂端那一塊自己的層)在 0.9 / 1.1 / 1.33 / 1.5
+ *        任一量不到 = 紅,--selftest 車道也紅。
+ *        S7:一列一列捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
+ *        對照組(每一步改骨架底的高度)量不到超標 = 紅,--selftest 車道也紅。
  *        S1:原本掛著的列裡有節點被增刪、或單次樣式重算超過 300 個元素、或新換進來的列掛上之後裡面又有節點被增刪(= 先畫輕量版、停下再換成完整版;
  *        2026-12-19 加)→ 紅;捲動盒沒動 / 沒看到新節點 / 追蹤裡沒有樣式重算 = 儀器失效(紅);
  *        S1 三個對照組(根節點加回 :has() 規則必須量到超標;捲動時在舊列裡加減一個節點必須數得到;把「慢速捲動新列直接畫完整版」關掉必須數得到新列被換)
@@ -233,6 +241,83 @@ const hoverScrollStartProbe = async (page, frame, browser, { css = null } = {}) 
     if (style) await style.evaluate((n) => n.remove()).catch(() => {})
   }
 }
+
+// ── S0c 各種螢幕倍率下,停在列上開始捲也不回主執行緒(2026-12-23;同一節)──
+// 會不會把小東西併進外框那一圈,跟著螢幕倍率變:只量 1 倍時,0.9 / 1.1 / 1.33 / 1.5 倍全壞也看不到(直捲軸頂端那一塊 15px 寬的底被併進去)。
+// 倍率要用啟動參數給(`--force-device-scale-factor`,不設視窗模擬):Playwright 的 deviceScaleFactor 是模擬,同一份壞掉的建置量到 0 次。
+// 停在日期格:字不會截斷、不跳提示。提示開著時開始捲也會回主執行緒(spec 同一節「已知限制」),那不是這條要守的事。
+// 捲軸要佔寬(拿掉 `--hide-scrollbars`):那一塊只有佔寬的捲軸才接指標。樣式用頁內 evaluate 塞,不用 addStyleTag。
+const SCALE_FACTORS = [0.9, 1, 1.1, 1.33, 1.5]
+const SCALE_CONTROL = [0.9, 1.1, 1.33, 1.5]
+const SCALE_ROUNDS = 3
+const START_MERGED_CSS = '[data-datatable-vscroll-start-hit]{will-change:auto !important}'
+const scaledScrollStart = async (page, browser) => {
+  const cdp = await page.context().newCDPSession(page)
+  let shown = 0, moved = 0, begins = 0, mainHitTests = 0
+  try {
+    for (let i = 0; i < SCALE_ROUNDS; i++) {
+      const at = await page.evaluate(() => {
+        const b = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect()
+        for (const cell of document.querySelectorAll('[data-datatable-panel="center"] [data-row-drag-source] [data-column-id="dueDate"]')) { const r = cell.getBoundingClientRect(); if (r.top > b.top + b.height / 3 && r.bottom < b.bottom - 40 && r.right < b.right) return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }
+        return null
+      })
+      if (!at) return { error: '捲動盒中段找不到可以拖曳的列的日期格' }
+      await page.mouse.move(at.x - 12 - i, at.y); await page.mouse.move(at.x + i, at.y)
+      if (await page.waitForFunction(() => [...document.querySelectorAll('[data-hover-row-index]')].some((e) => getComputedStyle(e).opacity === '1'), null, { timeout: 5000, polling: 'raf' }).then(() => true).catch(() => false)) shown++
+      await untilSettled(page)
+      if (await page.evaluate(() => !!document.querySelector('[data-radix-popper-content-wrapper]'))) return { error: '滑鼠停的那一格跳出了提示(提示開著時開始捲本來就會回主執行緒,量到的不是這條要守的事)' }
+      const before = await page.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollTop)
+      const tracer = await startTrace(browser, { categories: ['input', 'cc', 'latencyInfo'] })
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.x + i, y: at.y, deltaX: 0, deltaY: 120 })
+      if (await page.waitForFunction((prev) => document.querySelector('[data-datatable-hscroll]').scrollTop !== prev, before, { timeout: 5000, polling: 'raf' }).then(() => true).catch(() => false)) moved++
+      await untilSettled(page)
+      const events = await tracer.stop()
+      begins += events.filter((e) => e.name === 'InputHandler::ScrollBegin').length
+      mainHitTests += events.filter((e) => e.name === 'PostingHitTestToMainThread').length
+    }
+    return { shown, moved, begins, mainHitTests }
+  } finally { await cdp.detach().catch(() => {}) }
+}
+
+// ── S7 換列時骨架底不重畫(2026-12-23;data-table-scroll-performance.spec.md「做法」)──
+// 快捲時畫面幾乎都是骨架底。每次換列都把它整片重畫的話,新畫面啟用那一刻最前緣那一排還沒畫好,使用者就看到一格白(CI 約每 5–20 趟 1 次,
+// 快捲閘的截圖抓得到但要看運氣)。這裡量原因本身:把列藏起來讓骨架底露滿畫面,一列一列捲,數瀏覽器重畫了幾塊磚 —— 與機器快慢無關。
+// 對照組:每捲一步順手把那一條的高度改一列(= 修前上帶 / 下帶每次換列的變動),必須超過預算。
+const BED_STEPS = 24
+const BED_TILE_BUDGET = 40
+const BED_ONLY_CSS = '[data-datatable-rows] [role=presentation],[data-row-shell-cover]{visibility:hidden !important}'
+const bedRasterProbe = async (page, browser, { wiggle = false } = {}) => {
+  const style = await page.addStyleTag({ content: BED_ONLY_CSS })
+  try {
+    const step = (y, h) => page.evaluate(({ y, h }) => {
+      document.querySelector('[data-datatable-hscroll]').scrollTop = y
+      if (h != null) for (const b of document.querySelectorAll('[data-row-shell-band]')) b.style.height = `${b.parentElement.offsetHeight - h}px`
+    }, { y, h })
+    const pitch = await page.evaluate(() => document.querySelector('[data-datatable-panel="center"] [data-row-index]').getBoundingClientRect().height)
+    await step(100 * pitch, null); await untilSettled(page)
+    const start = await page.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollTop)
+    const tracer = await startTrace(browser, { categories: ['cc', 'devtools.timeline', 'disabled-by-default-devtools.timeline'] })
+    for (let i = 1; i <= BED_STEPS; i++) { await step((100 + i) * pitch, wiggle ? (i % 2) * pitch : null); await untilSettled(page) }
+    const events = await tracer.stop()
+    const moved = (await page.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollTop)) - start
+    return { tiles: events.filter((e) => e.name === 'RasterTask').length, moved, want: BED_STEPS * pitch }
+  } finally { await style.evaluate((n) => n.remove()).catch(() => {}) }
+}
+/** 已掛載的列底下那一塊不透明的底:每個面板各一塊,上下緣 = 掛著的第一列 / 最後一列,疊在骨架底上面、列下面 */
+const mountedGround = (page) => page.evaluate(() => {
+  const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  return [...document.querySelectorAll('[data-datatable-rows] > [data-datatable-panel]')].map((lane) => {
+    const side = lane.getAttribute('data-datatable-panel'), kids = [...lane.children]
+    const cover = lane.querySelector(':scope > [data-row-shell-cover]'), rows = kids.filter((k) => k.getAttribute('role') === 'presentation')
+    if (!cover || !rows.length) return { side, why: `蓋片 ${cover ? 1 : 0} 塊、掛著的列 ${rows.length}` }
+    const box = cover.getBoundingClientRect(), edges = rows.map((k) => k.getBoundingClientRect())
+    c.clearRect(0, 0, 1, 1); c.fillStyle = getComputedStyle(cover).backgroundColor; c.fillRect(0, 0, 1, 1)
+    const off = Math.max(Math.abs(box.top - Math.min(...edges.map((e) => e.top))), Math.abs(box.bottom - Math.max(...edges.map((e) => e.bottom))), Math.abs(box.width - lane.clientWidth))
+    const order = kids.findIndex((k) => k.hasAttribute('data-row-shell-band')) < kids.indexOf(cover) && kids.indexOf(cover) < kids.indexOf(rows[0])
+    const alpha = c.getImageData(0, 0, 1, 1).data[3]
+    return { side, why: off > 0.5 ? `上下緣或寬差 ${off.toFixed(1)}px` : !order ? '順序不是 骨架底 → 蓋片 → 列' : alpha !== 255 ? '底不是不透明' : '' }
+  })
+})
 
 // ── S1 鍵盤捲一列只動換進來的那一列(2026-12-17,BL-011;data-table-scroll-performance.spec.md 六之三「鍵盤捲一列只動換進來的那一列」)──
 // 試算表模式按方向鍵把格游標移出可視範圍,每按一下 = 一次「開始捲 + 停下」。量兩件事,都是那個性質本身:
@@ -796,6 +881,58 @@ try {
         if (!bareOk) { failed++; controlBad++ }
       }
     }
+  }
+  // S7:換列時骨架底不重畫、蓋片剛好蓋住掛著的列
+  {
+    let opened = true
+    try {
+      await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(STORIES[0])}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrumentFailures.push('S7'); console.log(`✗ ${error.message}`); opened = false
+    }
+    if (opened) {
+      const real = await bedRasterProbe(page, browser)
+      const lanes = await mountedGround(page)
+      const ctrl = await bedRasterProbe(page, browser, { wiggle: true })
+      if (Math.abs(real.moved - real.want) > 1 || real.tiles === 0) instrument('S7', `:要捲 ${real.want}px、實際 ${real.moved}px,追蹤裡重畫 ${real.tiles} 塊 —— 沒量到換列`)
+      else {
+        const ok = real.tiles <= BED_TILE_BUDGET
+        if (!ok) failed++
+        console.log(`${ok ? '✓' : '✗'} S7 換列時骨架底不重畫:一列一列捲 ${BED_STEPS} 步,重畫 ${real.tiles} 塊磚(≤ ${BED_TILE_BUDGET};骨架底每次換列都改位置或高度時是一百多塊)`)
+        const ctrlOk = ctrl.tiles > BED_TILE_BUDGET
+        console.log(`${ctrlOk ? '✓' : '✗'} S7 對照組(每一步把骨架底的高度改一列):重畫 ${ctrl.tiles} 塊(要 > ${BED_TILE_BUDGET};量不到 = 這條的綠燈不構成證據)`)
+        if (!ctrlOk) { failed++; controlBad++ }
+      }
+      const bad = lanes.filter((l) => l.why)
+      if (bad.length || !lanes.length) failed++
+      console.log(`${bad.length || !lanes.length ? '✗' : '✓'} S7 掛著的列底下有一塊不透明的底,剛好蓋住骨架底(${lanes.length} 個面板)${bad.map((l) => `;${l.side}:${l.why}`).join('')}`)
+    }
+  }
+  // S0c:各種螢幕倍率(每個倍率一個瀏覽器:倍率是啟動參數)
+  for (const scale of SCALE_FACTORS) {
+    const scaled = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'], args: [`--force-device-scale-factor=${scale}`, '--window-size=1400,900'] })
+    try {
+      const page = await (await scaled.newContext({ viewport: null })).newPage()
+      await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(STORIES[0])}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-row-drag-source]', settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
+      const dpr = await page.evaluate(() => devicePixelRatio)
+      const measured = (r) => !r.error && r.shown === SCALE_ROUNDS && r.moved === SCALE_ROUNDS && r.begins >= SCALE_ROUNDS
+      const real = await scaledScrollStart(page, scaled)
+      if (Math.abs(dpr - scale) > 0.01 || !measured(real)) { instrument('S0c', `:螢幕倍率 ${scale}(頁面讀到 ${dpr}):${real.error ?? `滾了 ${SCALE_ROUNDS} 次,把手亮了 ${real.shown} 次、捲動盒動了 ${real.moved} 次、追蹤裡的捲動開始 ${real.begins} 次`}`); continue }
+      const ok = real.mainHitTests === 0
+      if (!ok) failed++
+      console.log(`${ok ? '✓' : '✗'} S0c 螢幕倍率 ${scale},停在列上開始捲:${SCALE_ROUNDS} 次捲動開始,回主執行緒問捲動目標 ${real.mainHitTests} 次(要 0)${ok ? '' : ';先看直捲軸頂端那一塊有沒有自己的合成層(data-table.tsx `data-datatable-vscroll-start-hit` 的 will-change)'}`)
+      if (!SCALE_CONTROL.includes(scale)) continue
+      await page.evaluate((css) => { const el = document.createElement('style'); el.textContent = css; document.head.append(el) }, START_MERGED_CSS)
+      await untilSettled(page)
+      const ctrl = await scaledScrollStart(page, scaled)
+      const ctrlOk = measured(ctrl) && ctrl.mainHitTests > 0
+      console.log(`${ctrlOk ? '✓' : '✗'} S0c 螢幕倍率 ${scale} 對照組(拿掉直捲軸頂端那一塊自己的層):回主執行緒 ${ctrl.error ?? ctrl.mainHitTests} 次(要 > 0;量不到 = 這條的綠燈不構成證據)`)
+      if (!ctrlOk) { failed++; controlBad++ }
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrumentFailures.push('S0c'); console.log(`✗ ${error.message}`)
+    } finally { await scaled.close() }
   }
   if (!dndMeasured) instrument(STORIES.join('、'), ':R7 每一則都沒量到拖曳容器 —— 找不到可拖曳的列或把手沒出現,不是「不適用」')
   // R6 三項的下限(每一趟都驗)+ 對照組:選擇器全部對不到 → 三項都要被指名;有一則量到就不報

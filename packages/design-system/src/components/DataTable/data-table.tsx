@@ -1140,8 +1140,11 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 // **現行寫法(2026-12-19 起,BL-731):未掛載區兩帶(上帶 / 下帶),每帶裡一個 `<svg>`:一條跟帶同寬的直虛線(實段 1px = 列底線)
 // + 每欄一條直的虛線(實段 = 色條)。** 2026-12-19 以前是每欄一層漸層色條 + 一層列底線漸層,畫的是同一份圖案
 //(逐像素對照的結果:governance/planning/2026-12-17-bl011-scroll-performance-evidence.md「4-14」)。
-// 覆蓋 = 上帶 ∪ 已掛載段 ∪ 下帶 = 整個捲動區,**恆真,與時序無關**。逐幀路徑上只有兩帶各自的
-// `top` / `height`;節點數 = 欄數 + 4(有置右 / 置中欄時各多一個群組),不隨高度增加(與上面被拆掉的 DOM 骨架不同)。
+// 覆蓋 = 上帶 ∪ 已掛載段 ∪ 下帶 = 整個捲動區,**恆真,與時序無關**。
+// **2026-12-23 起每一列都是預估高的表只有一帶(`all`),從頭鋪到底、捲動時不動**;已掛載的那一段由一塊不透明的底(`.dtMountedGround`)蓋住,
+// 逐幀路徑上只有那一塊的 `top` / `height`。原因:帶一改位置或大小,瀏覽器就把畫面上看得到的骨架底磚全部作廢重畫(只移一列:中央區 28 塊,
+// 理想 7 塊);新畫面啟用時合成器已經往前捲,前緣那一排還沒畫好就露白一格。有列長高的表仍是兩帶(圖案要接在最後一列下緣,整帶本來就會變)。
+// 節點數 = 欄數 + 4(有置右 / 置中欄時各多一個群組),不隨高度增加(與上面被拆掉的 DOM 骨架不同)。
 // 視覺消費既有 SSOT,不自創:bar 用 `--muted`(= `Skeleton` 的 `bg-muted`)、幾何抄 `renderShellRow`
 // 的 `h-3 w-3/5`(系統欄 `h-4 w-4`)、列底線用 `--divider`(同真列的下分隔線:data-table.css `[role="row"][data-row-divider]`)、
 // 色條照欄的對齊(`resolveColumnAlign`,與表身格子同一份):靠左欄從「欄左緣 + 格內距」起、置右欄收在「欄右緣 − 格內距」、置中欄置中,
@@ -6803,16 +6806,24 @@ function DataTableInner<TData extends RowData>(
     if (hasRight) renderBodyRows(rightCols, false, true, R)
     const list = useVirtual ? rowVirtualItems : rows.map((_, i) => ({ index: i, start: 0, size: 0 }))
     const vT = vScrollbarSpacer
-    // 骨架帶:已掛載的列是連續一段,上帶 + 已掛載段 + 下帶 = 整個列區(見 unmountedSkeletonStyle 檔頭)
+    // 骨架帶(見 unmountedSkeletonStyle 檔頭):每一列都是預估高時整個列區一條、位置與大小都不隨捲動變,已掛載的那一段用一塊不透明的底(mounted)蓋住;
+    // 有列長高時圖案對不上整條的節距,退回上帶 + 下帶(已掛載的列是連續一段,三段合起來 = 整個列區)
+    const pitch = Math.max(1, Math.round(resolvedEstimate))
     const bands: { key: string; top: number; height: number | string }[] = []
+    let mounted: { top: number; height: number } | null = null
     if (useVirtual && rowVirtualItems.length > 0) {
       const total = virtualizer.getTotalSize()
       const first = rowVirtualItems[0]
       const last = rowVirtualItems[rowVirtualItems.length - 1]
-      if (first.start > 0) bands.push({ key: 'before', top: 0, height: first.start })
-      if (total > last.start + last.size) bands.push({ key: 'after', top: last.start + last.size, height: total - last.start - last.size })
+      const end = last.start + last.size
+      if (first.start % pitch === 0 && end % pitch === 0 && total % pitch === 0) {
+        bands.push({ key: 'all', top: 0, height: total })
+        mounted = { top: first.start, height: end - first.start }
+      } else {
+        if (first.start > 0) bands.push({ key: 'before', top: 0, height: first.start })
+        if (total > end) bands.push({ key: 'after', top: end, height: total - end })
+      }
     }
-    const pitch = Math.max(1, Math.round(resolvedEstimate))
     // 載入中(loadingBody,BL-723):整個列區一條骨架帶,高度照 data-table.spec.md「十三、狀態處理職責邊界」的列數規則 ——
     // 有分頁 = 每頁筆數(有高度上限時不超過上限);有高度上限 = 剛好填滿上限(捲動盒的上限扣掉表頭與佔版面的橫向捲軸,同下方捲動盒 maxHeight 的算式);
     // 都沒有 = LOADING_SKELETON_ROWS 列。填滿父層(isFillHeight)在量到格子之前先畫 LOADING_SKELETON_ROWS 列,量到後(bodyMaxHeight)填滿。
@@ -6851,6 +6862,7 @@ function DataTableInner<TData extends RowData>(
     const panelRows = (side: 'left' | 'center' | 'right', cols: typeof leftCols, out: Map<number, React.ReactNode>) => (
       <>
         {skeletonBands(cols)}
+        {mounted && <div aria-hidden="true" data-row-shell-cover="" className="dtMountedGround absolute left-0 w-full" style={{ ...mounted, pointerEvents: 'none' }} />}
         {list.map((vr) => (
           <div
             key={rows[vr.index].id}
@@ -7124,7 +7136,7 @@ function DataTableInner<TData extends RowData>(
       // 那還卡在:虛擬捲動下 activedescendant 目標必須真實存在、同一列在三面板各渲染一次
       // 故 IDREF 歸屬未定(`role=grid` 那個前提已於本日解除)。
       className={cn(
-        // `relative`:最上層那一圈(外框線 + 根節點焦點框的疊畫,data-table.css `[data-data-table-outer]::after`)以根節點為定位基準;根節點的直接子代只有 body-viewport(relative)與互動層(fixed),定位基準不受影響
+        // `relative`:最上層那一圈(外框線 + 根節點焦點框的疊畫,data-table.css `[data-data-table-outer]::after`)以根節點為定位基準;根節點的直接子代只有 body-viewport(relative)、直捲軸頂端接指標的那一片(同樣以根節點定位)與互動層(fixed),定位基準不受影響
         dataTableVariants({ bordered }), 'relative', isFillHeight && 'flex flex-col',
         // 在 Field 裡 = 整塊控件、寬 = 控件列寬(上方 fillsFieldControl;有分頁列時外層那一層也撐滿,見 composedContent)
         fillsFieldControl && 'w-full',
@@ -7442,8 +7454,8 @@ function DataTableInner<TData extends RowData>(
         {hasVOverflow && (
           <div aria-hidden className="pointer-events-none absolute right-0 top-0 z-[2] flex flex-col" style={{ width: hScrollThickness || OVERLAY_HSCROLL_PX, bottom: proxyInFlowH }}>
             {/* 表頭那一段(AG start-spacer):傳統捲軸時是一塊不透明的表頭底色(data-table.css `[data-datatable-vscroll-start]`,
-                底下是表頭本身,半透明的 HEADER_PANEL 會疊成兩層、比表頭深),接指標 = 擋住底下被它蓋住的表頭那一條 */}
-            <div ref={vStartBind} data-datatable-vscroll-start={hScrollThickness > 0 ? '' : undefined} className="shrink-0" style={{ height: agHeaderH, pointerEvents: hScrollThickness > 0 ? 'auto' : 'none' }} />
+                底下是表頭本身,半透明的 HEADER_PANEL 會疊成兩層、比表頭深)。只管畫;擋住底下那一條表頭、接指標的是下方 `data-datatable-vscroll-start-hit` */}
+            <div data-datatable-vscroll-start={hScrollThickness > 0 ? '' : undefined} className="shrink-0" style={{ height: agHeaderH }} />
             <div
               ref={vProxyBind}
               tabIndex={-1}
@@ -7468,6 +7480,14 @@ function DataTableInner<TData extends RowData>(
         {/* 捲軸厚度探針:隱形、不佔版面、不接指標;吃跟代理同一組捲軸樣式(data-table.css),量這台機器的傳統捲軸厚度 */}
         <div ref={hScrollProbeRef} aria-hidden className="dtScrollbarProbe" />
       </div>
+      {/* 直捲軸頂端那一塊接指標的一片(透明,位置大小同那一塊):擋住底下被蓋住的表頭,滾輪轉給捲動盒。
+          疊在外框那一圈(z 4)之上、自己一個合成層(2026-12-23):由那一塊自己接時,螢幕倍率 0.9 / 1.1 / 1.33 / 1.5 會被瀏覽器併進蓋滿整張表、
+          不接指標的外框那一圈,判不出要捲哪一個盒,每次開始捲都要等主執行緒(同列首把手,`RowDragHandle`)。
+          有畫東西的那幾塊不能自成一層,也不能被它從中間隔開:分數倍率時會落到不同的裝置像素,畫面就變了,所以放在最上面。
+          → data-table-scroll-performance.spec.md「捲動開始不回主執行緒」 */}
+      {hasVOverflow && hScrollThickness > 0 && (
+        <div ref={vStartBind} aria-hidden data-datatable-vscroll-start-hit="" className="absolute right-0 top-0 z-[5]" style={{ width: hScrollThickness, height: agHeaderH, willChange: 'transform' }} />
+      )}
       {/* Slice D Step 1B(2026-05-10):Interaction Layer singleton(`governance/planning/datatable-spreadsheet-rfc.md`)。
           預設關(實驗中的功能,experimentalSpreadsheetOverlay【AI 推導 2026-11-16:讀行為推出來的理由,原文只寫了相容】)。Enable 後 hover/editor/selected/range 由 layer 統一畫,
           per Contract 8 「one geometry owner, two paint owners」。

@@ -345,7 +345,13 @@
    試過改用兩個偽元素的 background-color:成本一樣低,但分數解析度下面板邊緣那一欄像素會變(差 3–7 色階),不採。
    這不是「線」:凍結邊界線照舊是 1px 偽元素(下方 `.dtPanelBoundary*`),不用陰影畫。
    表頭那一列不改(高一列、黏頂,不隨直向捲動重畫)。主閘 I28 比的是兩邊「實底相同、上面疊的層數與顏色相同」,不比寫法。 */
-[data-datatable-rows] > .dtStickyLane {
+/* `.dtMountedGround` = 已掛載的列底下那一塊(data-table.tsx `mounted`;2026-12-23):蓋住整條不動的骨架底,顏色要跟沒有骨架底時一模一樣,
+   所以疊的是同樣那幾層、同一種畫法。它跟著換列改位置,重畫的範圍只有它自己。 */
+.dtMountedGround {
+  background-color: var(--dt-underlay, var(--canvas));
+}
+[data-datatable-rows] > .dtStickyLane,
+.dtMountedGround {
   background-image: none;
   box-shadow:
     inset 0 0 0 100vmax var(--surface),
