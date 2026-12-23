@@ -100,9 +100,11 @@ jobs:
           # 2026-12-22:四支單獨重跑全綠但超過或貼著單支預算,照「實測與逾時當時的預算取大 × 1.5」重訂:焦點契約 32m12s → 49 分、浮層擺放 8m29s → 13、
           # 浮層標題區 7m21s → 12、列尾第一行 8m32s(先前逾時 9 分)→ 14;browser-1、browser-3 的 lane 與這裡跟著改。
           # 2026-12-23:照成員預算的和補齊:browser-1 lane 246 分(257 → 262)、browser-6 多一支浮層捲動的對照組(BL-895)lane 166 分(177 → 182)。
-          - { part: browser-1, timeout: 262 }
+          # 2026-12-23:夜間 run 51288848499 讀回,用到單支預算八成以上的四支照實測 × 1.5 重訂:在浮層上捲動 385 秒(先前 5 分逾時)→ 10 分、
+          # 表格多畫列 275 秒 → 7、浮層標題區 593 秒 → 15、表格點外面 157 秒 → 4;browser-1、browser-3 的 lane 與這裡跟著改。
+          - { part: browser-1, timeout: 269 }
           - { part: browser-2, timeout: 173 }
-          - { part: browser-3, timeout: 195 }
+          - { part: browser-3, timeout: 198 }
           - { part: browser-4, timeout: 198 }
           - { part: browser-5, timeout: 181 }
           - { part: browser-6, timeout: 182 }

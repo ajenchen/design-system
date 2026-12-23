@@ -472,6 +472,10 @@
             "timeoutMs": 1140000
           },
           {
+            "path": "scripts/tests/gates/browser/test-data-table-overscan-adaptive-invariant.mjs",
+            "timeoutMs": 420000
+          },
+          {
             "path": "scripts/tests/gates/browser/test-escape-and-focus-contract-invariant.mjs",
             "timeoutMs": 2940000
           },
@@ -484,6 +488,10 @@
             "timeoutMs": 780000
           },
           {
+            "path": "scripts/tests/gates/browser/test-overlay-scroll-handoff-invariant.mjs",
+            "timeoutMs": 600000
+          },
+          {
             "path": "scripts/tests/gates/browser/test-storybook-third-party-notices-invariant.mjs",
             "timeoutMs": 60000
           },
@@ -492,7 +500,7 @@
             "timeoutMs": 3600000
           }
         ],
-        "totalTimeoutMs": 14760000,
+        "totalTimeoutMs": 15180000,
         "members": [
           "scripts/tests/gates/browser/test-a11y-corpus-invariant.mjs",
           "scripts/tests/gates/browser/test-agent-decision-card-clear-invariant.mjs",
@@ -588,7 +596,7 @@
           },
           {
             "path": "scripts/tests/gates/browser/test-overlay-header-title-area-invariant.mjs",
-            "timeoutMs": 720000
+            "timeoutMs": 900000
           },
           {
             "path": "scripts/tests/gates/browser/test-row-suffix-first-line-invariant.mjs",
@@ -603,7 +611,7 @@
             "timeoutMs": 1620000
           }
         ],
-        "totalTimeoutMs": 10740000,
+        "totalTimeoutMs": 10920000,
         "members": [
           "scripts/tests/gates/browser/test-agent-fab-hit-area-invariant.mjs",
           "scripts/tests/gates/browser/test-agent-message-overflow-invariant.mjs",
@@ -819,6 +827,10 @@
         "membership": "remainder",
         "memberTimeoutMs": 180000,
         "memberTimeoutOverrides": [
+          {
+            "path": "scripts/tests/gates/browser/test-data-table-click-outside-invariant.mjs",
+            "timeoutMs": 240000
+          },
           {
             "path": "scripts/tests/gates/browser/test-data-table-panel-reset-clear-invariant.mjs",
             "timeoutMs": 600000
