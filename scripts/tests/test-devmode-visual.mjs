@@ -170,6 +170,15 @@ const tests = [
     tokens: { 'box-shadow': '--elevation-200' },
   },
   {
+    // 開合中陰影由本體自己畫(變數 --overlay-shadow-own):面板要標真正的 token,不是這個內部變數。收起的樣式是靜態的,停得住、量得準
+    name: 'shadow-while-closing',
+    storyId: 'design-system-components-agentpanel-展示--decision-card-single',
+    targetSelector: '.elevation-200-apart',
+    dataState: 'closed',
+    desc: 'AI 決策卡收起中 — 面板的陰影那一列照樣標 --elevation-200',
+    tokens: { 'box-shadow': '--elevation-200' },
+  },
+  {
     name: 'far-sibling',
     storyId: 'design-system-components-button-設計原則--variant-rule',
     targetSelector: 'button:has-text("新增")',
@@ -279,6 +288,8 @@ async function runCase(t) {
       }
     })
     console.log(`  Element:`, JSON.stringify(measure))
+
+    if (t.dataState) await target.evaluate((el, state) => { el.dataset.state = state }, t.dataState)
 
     // 4. 釘選:等 iframe 裡真的畫出紅線 overlay
     await target.evaluate((el) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })))
