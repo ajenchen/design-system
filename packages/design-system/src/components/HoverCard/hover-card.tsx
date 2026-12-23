@@ -36,7 +36,7 @@ import { FieldSurfaceSizeProvider, type FieldSize } from "@/design-system/compon
  * 2026-10-20 前這個殼在 DS 裡手抄 14 處、寫法各異(陰影寫在 class / style、有無字色),其中 6 處沒有陰影、1 處連底色邊框都沒有
  * (獨立驗證 OV-V03 / OV-06;M17)。閘:scripts/gates/browser/overlay-story-contract-invariant.mjs S2(HoverCardContent 一律消費這兩份常數)。
  */
-export const HOVER_CARD_SURFACE_CLASS = 'bg-surface-raised text-foreground border border-border rounded-lg shadow-[var(--elevation-200)]'
+export const HOVER_CARD_SURFACE_CLASS = 'bg-surface-raised text-foreground border border-border rounded-lg elevation-200-apart'
 
 /**
  * 深色 tooltip 殼(+N 溢出清單):**一定要跟 `data-theme="dark"` 寫在同一個元素上**,而且字色在這一層重新解析(`text-foreground`)——
