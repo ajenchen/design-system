@@ -18,21 +18,33 @@ const slideBy = (amount: number) => Math.min(amount * 0.003, 0.1 + amount * 0.00
 // from 1 to 9 units for it, and falls back to 1 after every pause. Zoomed in
 // proportion, one steady turn runs three times as fast one moment and as slow
 // the next. Only a wheel finer than a notch counts by its share.
-const stepBy = (steps: number) => Math.min(steps * 0.36, 0.22 + steps * 0.03, 0.32)
+const stepBy = (steps: number) => Math.min(steps * 0.25, 0.22 + steps * 0.03, 0.32)
 // A browser that paints 30 times a second reports at once what one with 60
-// reports in two. Notches this close together, in milliseconds, count as one.
+// reports in two. Notches that come together count as one, those this many
+// milliseconds apart in full, and in between the faster turn stays the faster.
 const oneNotch = 30
+// A note's dot reaches the pointer in the time a notch takes.
+const gapSettle = 35
 // What the browser counts for each pixel that fingers scroll. Chromium counts 1
 // on Linux and for the touchpads of Windows, 120 for every 53 on ChromeOS, and
 // 3 on a Mac, like Safari. Zooming the page divides both sides alike.
 const perPixel = [1, 120 / 53, 3]
-// The smallest whole notch, in pixels: a Windows screen at 250% with the page at 150%.
-const wholeNotch = 26
+// Notches that count like fingers have 120 pixels on Linux, 53 on an old one
+// and 40 on a Windows screen at 250%. Only fingers in a hurry begin with that much.
+const wholeNotch = [39, 90]
+// How far the reader enlarged the page. The window is as many times wider, and
+// a panel beside the page or below it adds to one side only. Within the page of
+// another site nobody can tell, so take a middle that suits 100% as well as 200%.
+function enlarged(page: Window) {
+  if (page !== page.top) return 1.5
+  return Math.min(page.outerWidth / page.innerWidth, page.outerHeight / page.innerHeight) || 1
+}
 
 // How far the view still has to go. Each sample adds to it and every paint
 // covers a share, critically damped, so motion neither stops between two
 // notches nor overshoots. Speed is kept across samples of any size.
 type Way = { left: number; speed: number }
+type Gap = { x: Way; y: Way }
 function advance(way: Way, dt: number, settle: number) {
   const { left, speed } = way
   const k = dt / settle
@@ -100,7 +112,7 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   // Everything the wheel, trackpad or pinch asked for that is not painted yet.
   let glide:
-    | { at: Point; held?: Grip; zoom: Way; x: Way; y: Way; settle: number; time?: number }
+    | { at: Point; held?: Grip; gap?: Gap; zoom: Way; x: Way; y: Way; settle: number; time?: number }
     | undefined
   // The way to a screen the reader asked for by name.
   let trip: { screen: HTMLElement; from: View; time?: number } | undefined
@@ -116,7 +128,8 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
     direct = false,
     sure = false,
     whole = 0,
-    notch = { since: -Infinity, way: 0, steps: 0, by: 0 },
+    large = 1,
+    notch = { at: -Infinity, way: 0, steps: 0, by: 0 },
     ctrl = false,
     zooming = false
   // Storybook's clipped manager can scroll when focus enters the preview.
@@ -166,32 +179,40 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
     batch = {}
     glide = trip = undefined
   }
+  const near = (gap?: Gap) => !gap || Math.hypot(gap.x.left, gap.y.left) < 0.1
   function step(dt: number, settle: number) {
     if (!glide) return
-    const { at, held, zoom, x, y } = glide
+    const { at, held, gap, zoom, x, y } = glide
     const from = camera.view()
+    const panned = !!x.left || !!y.left
     const next = camera.project(from, at, at, Math.exp(advance(zoom, dt, settle)), held)
+    // Fingers are followed at once, but what they did not ask for takes its time.
+    const ease = settle && gapSettle
     camera.apply({
       scale: next.scale,
-      x: next.x + advance(x, dt, settle),
-      y: next.y + advance(y, dt, settle),
+      x: next.x + advance(x, dt, settle) + (gap ? advance(gap.x, dt, ease) : 0),
+      y: next.y + advance(y, dt, settle) + (gap ? advance(gap.y, dt, ease) : 0),
     })
+    const left = held && camera.trade(held, at, !panned)
+    if (left) glide.gap = { x: { left: left.x, speed: 0 }, y: { left: left.y, speed: 0 } }
   }
   function paint(time: number) {
     frame = 0
     batch = {}
     if (!glide) return
-    const { zoom, x, y } = glide
+    const { zoom, x, y, gap } = glide
     const dt = Math.min(64, time - (glide.time ?? time - 16))
     // One late paint does not turn a wheel into fingers either.
     beat = Math.min(took, time - painted)
     took = time - painted
     painted = glide.time = time
     step(dt, glide.settle)
-    if (Math.abs(zoom.left) < 0.0004 && Math.hypot(x.left, y.left) < 0.1) {
+    if (Math.abs(zoom.left) < 0.0004 && near({ x, y }) && near(gap)) {
       step(0, 0)
-      glide = undefined
-    } else frame = requestAnimationFrame(paint)
+      // The very last bit can still bring a note's text out.
+      if (near(glide.gap)) return void (glide = undefined)
+    }
+    frame = requestAnimationFrame(paint)
   }
   // Show the way instead of cutting to the screen, so the reader still knows
   // where it lies in the flow. Any input takes over from what is on display.
@@ -488,17 +509,21 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
       if (since === Infinity) {
         sure = false
         whole = 0
+        large = enlarged(owner ?? window)
       }
       // Some wheels do count like fingers: 120 for 120 pixels on Linux, 120 for 40
       // on a Windows screen at 250%. Nor does the page hear of a held key while the
       // address bar has the focus. But a wheel begins with a whole notch and goes
       // on in multiples of it. Fingers begin small, or soon break that rule.
+      const steps = (count * large) / 120
+      const [some, many] = wholeNotch.map((pixels) => moved * large >= pixels)
       if (count && (!e.ctrlKey || ctrl) && perPixel.every((per) => Math.abs(count - per * moved) > 1.5)) sure = true
-      else if (count && since === Infinity && moved >= wholeNotch) whole = moved
+      else if (count && since === Infinity && (many || (some && Math.abs(steps - Math.round(steps)) < 0.02)))
+        whole = moved
       else if (whole) {
         // The first event may hold two notches at once.
         const times = Math.max(moved / whole, whole / moved)
-        const fits = moved >= wholeNotch && Math.abs(times - Math.round(times)) < 0.01
+        const fits = some && Math.abs(times - Math.round(times)) < 0.01
         whole = fits ? Math.min(whole, moved) : 0
       }
       const notched = sure || whole > 0
@@ -538,14 +563,18 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
       if (at) {
         const rests = glide.zoom.left && distance(glide.at, at) < 0.01
         glide.at = at
-        if (!rests) glide.held = camera.grip(at)
+        if (!rests) {
+          const { held } = glide
+          glide.held = camera.grip(at)
+          if (glide.held !== held) glide.gap = undefined
+        }
         const amount = Math.abs(dy)
         const sign = -Math.sign(dy)
-        let by = e.ctrlKey || !direct ? pinchBy(amount) : slideBy(amount)
+        // What counts like fingers is fingers from the first sample on.
+        let by = e.ctrlKey || (!direct && !count) ? pinchBy(amount) : slideBy(amount)
         if (notched && count) {
-          if (e.timeStamp - notch.since >= oneNotch || notch.way !== sign)
-            notch = { since: e.timeStamp, way: sign, steps: 0, by: 0 }
-          notch.steps += count / 120
+          const shared = notch.way === sign ? Math.max(0, 1 - (e.timeStamp - notch.at) / oneNotch) : 0
+          notch = { at: e.timeStamp, way: sign, steps: notch.steps * shared + steps, by: notch.by * shared }
           by = stepBy(notch.steps) - notch.by
           notch.by += by
         }

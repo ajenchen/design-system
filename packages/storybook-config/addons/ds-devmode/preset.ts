@@ -14,6 +14,7 @@
 // esbuild-register),兩種寫法 2026-11-25 都實測建得起來,但只有 ESM 是官方支援的格式 —— 兩面實測與出處見
 // governance/memory/feedback_storybook_addon_preset_esm.md。
 import { fileURLToPath } from 'node:url'
+import { holdPageScript } from './loading.js'
 
 export const managerEntries = (entry: string[] = []) => [
   ...entry,
@@ -24,3 +25,7 @@ export const previewAnnotations = (entry: string[] = []) => [
   ...entry,
   fileURLToPath(import.meta.resolve('./preview.js')),
 ]
+
+// 畫布還沒載入時，按住 Ctrl 轉滾輪也不放大整個網頁。兩個頁面都要最先執行。
+export const previewHead = (head = '') => head + holdPageScript
+export const managerHead = (head = '') => head + holdPageScript

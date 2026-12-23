@@ -707,11 +707,55 @@ try {
   await embedded.first().waitFor({ state: 'detached' })
   await checkNotes()
   await checkPageZoom()
+  await checkLoadingZoom()
   assert.equal(opened, 3, '檢閱模式不應另開分頁')
   assert.equal(p.context().pages().length, 1)
   assert.deepEqual(errors, [])
   console.log('PASS', checked.size, 'states · same Storybook story')
 
+  // 畫布還在載入時，在畫布的位置按住 Ctrl 轉滾輪也不放大網頁。有一格沒攔到，瀏覽器這一輪就不再問網頁，
+  // 畫布出來之後還會一路放大。側欄照樣放大網頁。
+  async function checkLoadingZoom() {
+    for (const [name, at, own] of [
+      ['畫布', { x: 1200, y: 420 }, true],
+      ['側欄', { x: 100, y: 420 }, false],
+    ]) {
+      const page = await localPage(b, url, { viewport: { width: 1820, height: 1030 }, locale: 'zh-TW' }, errors)
+      // 每個檔慢一點到，載入的每個階段都滾得到。
+      await page.route('**/*', async (route) => {
+        await new Promise((done) => setTimeout(done, 200))
+        await route.fallback()
+      })
+      await page.addInitScript(() => {
+        const part = window === top ? '外框' : '預覽'
+        const hear = (e) => (top.turns ??= []).push([part, !!top.frames[0]?.document.querySelector('.uf-scroll'), e.defaultPrevented])
+        addEventListener('wheel', hear, { passive: true })
+      })
+      await page.goto(manager.href, { waitUntil: 'commit' })
+      // 外框還沒畫出來時沒有側欄，整頁都先當成畫布。
+      if (own) await page.waitForFunction(() => document.head?.childElementCount > 3)
+      else await page.locator('#storybook-explorer-menu').waitFor()
+      await page.mouse.move(at.x, at.y)
+      await page.keyboard.down('Control')
+      const turns = () => page.evaluate(() => window.turns ?? [])
+      for (const until = Date.now() + 15000; Date.now() < until; ) {
+        await page.mouse.wheel(0, -100)
+        await page.waitForTimeout(50) // 固定等待：滾輪每格之間的間隔
+        if ((await turns()).filter(([, shown]) => shown).length > 3) break
+        // 滾到側欄的事件看不出畫布好了沒，另外看。
+        if (!own && (await page.frameLocator('#storybook-preview-iframe').locator('.uf-scroll').count())) break
+      }
+      await page.keyboard.up('Control')
+      const all = await turns()
+      if (own) for (const part of ['外框', '預覽']) assert(all.some((turn) => turn[0] === part), '載入時沒有滾到' + part)
+      assert(all.filter(([, shown]) => !shown).length > 2, '畫布出來之前滾得太少')
+      const wrong = all.findIndex((turn) => turn[2] !== own)
+      assert.equal(wrong, -1, `載入時在${name}按住 Ctrl 轉第 ${wrong + 1} 格（${all[wrong]?.[0]}）${own ? '放大了網頁' : '沒有照瀏覽器放大網頁'}`)
+      await page.waitForLoadState('networkidle')
+      await page.close()
+      console.log('PASS 載入時在' + name + '按住 Ctrl 轉滾輪', all.length, '格', own ? '都不放大網頁' : '照瀏覽器放大網頁')
+    }
+  }
   // 按住 Ctrl 轉滾輪，畫布上縮放畫布，其他地方照瀏覽器放大網頁。觸控板捏合也帶 Ctrl，但沒有人按著，
   // 在哪裡都不該放大網頁。瀏覽器放不放大，看頁面有沒有攔下這一下。
   async function checkPageZoom() {

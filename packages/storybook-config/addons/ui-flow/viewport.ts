@@ -3,9 +3,9 @@ import { bindGestures, distance, type Point } from './gestures'
 import { maxLabelScale } from './scene'
 
 export type View = Point & { scale: number }
-/** Where a label hangs on the plane. A note's number moves over to its element
- * once the text unfolds. */
-export type Grip = Point & { unfolded?: Point }
+/** The label the reader points at, and the point of the plane it hangs from.
+ * A note shows its number there, or only a dot once the text unfolds. */
+export type Grip = Point & { el: HTMLElement; notes?: string }
 type Bounds = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>
 /** For what keeps its size while the plane grows. `left` and `top` snap to whole
  * plane pixels first, which is far off the wire once the plane is enlarged. */
@@ -166,6 +166,12 @@ function camera(
   // carry it a thousand pixels away. Find the point of the plane it hangs from.
   function grip(at: Point): Grip | undefined {
     if (!items) return
+    // A number trades places with a dot further off. The hand rests, or shakes
+    // a little, and still means the same note after a pause.
+    if (pointed && pointed.held.el.isConnected && distance(at, pointed.at) < 3) {
+      const { view } = pointed
+      if (view.scale === stable.scale && distance(view, stable) < 0.5) return pointed.held
+    }
     const box = seen
     const x = (at.x + stable.x) / scale
     const y = (at.y + stable.y) / scale
@@ -185,24 +191,36 @@ function camera(
       // From afar its description is there but hidden, and nobody points at that.
       if (!(el.matches('.uf-summary, h3') ? Array.from(el.children) : [el]).some((part) => under(part) && visible(part)))
         continue
-      const r = el.getBoundingClientRect()
-      const css = getComputedStyle(el)
-      const [left, top] = css.transformOrigin.split(' ').map(parseFloat)
-      // A number that steps aside for a line keeps that distance at any scale.
-      const { e, f } = new DOMMatrix(css.transform)
-      const root = {
-        x: (r.left - box.left + ((left - e) * r.width) / el.offsetWidth + stable.x) / scale,
-        y: (r.top - box.top + ((top - f) * r.height) / el.offsetHeight + stable.y) / scale,
-      }
-      if (!el.matches('.uf-pin')) return root
-      const [toX, toY, sideX, sideY] = ['--x', '--y', '--badge-x', '--badge-y'].map((name) =>
-        parseFloat(css.getPropertyValue(name)),
-      )
-      const other = (way: number) => ({ x: root.x + way * (toX - sideX), y: root.y + way * (toY - sideY) })
-      return world.dataset.notes === 'text'
-        ? { ...other(-1), unfolded: root }
-        : { ...root, unfolded: other(1) }
+      return hang(el)
     }
+  }
+  // Where a label hangs, read off the picture on display.
+  function hang(el: HTMLElement): Grip {
+    const r = el.getBoundingClientRect()
+    const css = getComputedStyle(el)
+    const [left, top] = css.transformOrigin.split(' ').map(parseFloat)
+    // A number that steps aside for a line keeps that distance at any scale.
+    const { e, f } = new DOMMatrix(css.transform)
+    return {
+      el,
+      notes: el.matches('.uf-pin') ? world.dataset.notes : undefined,
+      x: (r.left - seen.left + ((left - e) * r.width) / el.offsetWidth + stable.x) / scale,
+      y: (r.top - seen.top + ((top - f) * r.height) / el.offsetHeight + stable.y) / scale,
+    }
+  }
+  // The last label zoomed on, for as long as nothing else moves the view.
+  let pointed: { at: Point; held: Grip; view: View } | undefined
+  /** Once the number and the dot of a note have traded places, how far the view
+   * must pan to bring the one on display to the pointer. */
+  function trade(held: Grip, at: Point, rests = true): Point | undefined {
+    pointed = rests ? { at, held, view: stable } : undefined
+    if (!held.notes || held.notes === world.dataset.notes || !held.el.isConnected) return
+    Object.assign(held, hang(held.el))
+    const r = held.el.getBoundingClientRect()
+    const x = r.left - seen.left
+    const y = r.top - seen.top
+    if (at.x >= x && at.x <= x + r.width && at.y >= y && at.y <= y + r.height) return
+    return { x: x + r.width / 2 - at.x, y: y + r.height / 2 - at.y }
   }
   function refreshLabels() {
     // Changing modes can insert controls without resizing the scene.
@@ -346,8 +364,7 @@ function camera(
     const k = value / start.scale
     if (held) {
       // Keep the same letter of the label under the pointer at any scale.
-      const { x, y } = (start.scale >= noteScale() - 0.001 && held.unfolded) || held
-      const root = { x: x * start.scale - start.x, y: y * start.scale - start.y }
+      const root = { x: held.x * start.scale - start.x, y: held.y * start.scale - start.y }
       const grown = labelSize(value) / labelSize(start.scale)
       to = { x: to.x - (at.x - root.x) * grown, y: to.y - (at.y - root.y) * grown }
       at = root
@@ -368,7 +385,11 @@ function camera(
   }
   function zoom(multiple: number, pointer?: Point) {
     const at = pointer ?? center()
-    move(view(), at, at, multiple, pointer && grip(pointer))
+    const held = pointer && grip(pointer)
+    move(view(), at, at, multiple, held)
+    const gap = held && trade(held, at)
+    if (gap) pan(stable.x + gap.x, stable.y + gap.y, true)
+    if (held) trade(held, at)
   }
   // One screen with its title, as large as the canvas allows but never blown up
   // beyond its own size, where it would only turn blurry.
@@ -519,6 +540,7 @@ function camera(
     cancel,
     project,
     grip,
+    trade,
     closeUp,
     fill,
     apply,
