@@ -357,7 +357,7 @@ const pageScrollStart = async (page, browser, at, frame = page) => {
 // ── S0g 旁邊開著提示泡泡時開始捲(2026-12-23;同一節「旁邊的浮層,陰影自己一層」)──
 // 滑鼠停在放不下的格子上,提示泡泡就開在旁邊 8px,格子落在它往外暈 32–48px 的陰影底下。陰影跟接指標的本體同一層就要等主執行緒;
 // 自己一層(styles/base.css `elevation-200-apart`)就不用。名片與 AI 決策卡用的是同一個 utility。
-const TIP_STORY = 'design-system-components-datatable-展示--container-height'
+const TIP_STORY = 'design-system-components-datatable-展示--focus-cell'
 const SHADOW_ON_BODY_CSS = '.elevation-200-apart{box-shadow:var(--elevation-200) !important}.elevation-200-apart::before{display:none !important}'
 const tipScrollStart = async (page, browser) => {
   const cdp = await page.context().newCDPSession(page)
@@ -368,7 +368,7 @@ const tipScrollStart = async (page, browser) => {
       for (const e of box.querySelectorAll('[role="cell"] *, [role="gridcell"] *')) {
         if (e.children.length || e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).textOverflow !== 'ellipsis') continue
         const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2
-        if (y > b.top + 48 && y < b.bottom - 24 && e.contains(document.elementFromPoint(x, y))) return { x, y }
+        if (y > b.top + 48 && y < Math.min(innerHeight, b.bottom) - 24 && e.contains(document.elementFromPoint(x, y))) return { x, y }
       }
       return null
     })
