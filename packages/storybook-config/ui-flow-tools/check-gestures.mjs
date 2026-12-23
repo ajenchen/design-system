@@ -18,9 +18,10 @@ const start = '[data-step="' + graph.start + '"] img'
 const viewport = { width: 1440, height: 840 }
 
 // Chromium makes the window as many times wider than the page as the page is enlarged.
+// The frame of the window adds a few pixels.
 const enlarge = (page, times) =>
   page.evaluate((times) => {
-    Object.defineProperty(window, 'outerWidth', { configurable: true, value: innerWidth * times })
+    Object.defineProperty(window, 'outerWidth', { configurable: true, value: innerWidth * times + 12 })
     Object.defineProperty(window, 'outerHeight', { configurable: true, value: innerHeight * times + 120 })
   }, times)
 
@@ -794,55 +795,82 @@ try {
     ['Linux 滑鼠', { delta: 120, count: 120 }],
     ['舊版 Linux 滑鼠', { delta: 53, count: 120 }],
     ['Mac 滑鼠慢轉', { delta: 4, count: 120 }],
+    // A finer wheel reports a notch in parts, which can count like fingers.
+    ['Windows 滑鼠，一格分 2 筆', { delta: 100, count: 120, parts: 2 }],
+    ['Windows 滑鼠，一格分 8 筆', { delta: 100, count: 120, parts: 8 }],
+    ['Windows 滑鼠，螢幕 250%，一格分 4 筆', { delta: 40, count: 120, parts: 4 }],
+    ['Linux 滑鼠，一格分 2 筆', { delta: 120, count: 120, parts: 2 }],
+    ['Linux 滑鼠，一格分 8 筆', { delta: 120, count: 120, parts: 8 }],
+    ['Linux 滑鼠，一格分 15 筆', { delta: 120, count: 120, parts: 15 }],
+    // A busy machine hears of several parts at once, which once passed for a notch
+    // on a page enlarged to 133% or 114%.
+    ['Windows 滑鼠，一格分 8 筆，第一筆併成 90', { delta: 100, count: 120, parts: 8, merged: [6] }],
+    ['Windows 滑鼠，一格分 8 筆，每筆併成 90', { delta: 100, count: 120, parts: 8, merged: [6, 6, 6, 6, 6] }],
+    ['Windows 滑鼠，一格分 8 筆，第一筆併成 105', { delta: 100, count: 120, parts: 8, merged: [7] }],
+    ['Windows 觸控板兩指滑', { delta: 9, count: 9, fingers: true }],
     ['Linux 觸控板兩指滑', { delta: 9, count: 9, fingers: true }],
+    // Fingers may begin with just what a part of a notch moves.
+    ['Linux 觸控板兩指滑，第一筆剛好像一格的十二分之一', { delta: 9, count: 9, fingers: true, merged: [10 / 9] }],
     ['ChromeOS 觸控板兩指滑', { delta: 9, count: (9 * 120) / 53, fingers: true }],
     ['Mac 觸控板兩指滑', { delta: 9, count: 27, fingers: true }],
     ['觸控板捏合', { delta: 2.5, count: 120, fingers: true, pinch: true }],
   ]
   // Turns the wheel or slides the fingers, and tells how far each notch or sample zooms.
-  const zoomedBy = (canvas, at, { delta, count, fingers }, enlarged) =>
+  const zoomedBy = (canvas, at, name, { delta, count, fingers, parts = 1, merged = [] }, enlarged) =>
     canvas.evaluate(
-      async ({ at, delta, count, wait, samples }) => {
+      async ({ at, delta, count, wait, samples, parts, merged, system }) => {
+        // Chromium counts the fingers alike on Windows, whatever they count elsewhere.
+        const userAgent = `Mozilla/5.0 (${system}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36`
+        Object.defineProperty(navigator, 'userAgent', { configurable: true, value: userAgent })
         const pane = document.querySelector('.uf-scroll')
         const scale = () => new DOMMatrix(pane.querySelector('.uf-world').style.transform).a
         const first = scale()
         let due = performance.now()
-        for (let i = 0; i < samples; i++) {
+        let sent = 0
+        for (let i = 0; sent < samples; i++) {
+          const together = merged[i] ?? 1
+          sent += together
           const event = new WheelEvent('wheel', {
             clientX: at.x,
             clientY: at.y,
-            deltaY: -delta,
-            wheelDeltaY: count,
+            // Chromium keeps the fraction of a delta and drops that of a count.
+            deltaY: -delta * together,
+            wheelDeltaY: Math.trunc(count * together),
             ctrlKey: true,
             bubbles: true,
             cancelable: true,
           })
-          Object.defineProperty(event, 'timeStamp', { value: (due += wait) })
+          Object.defineProperty(event, 'timeStamp', { value: (due += wait * together) })
           pane.dispatchEvent(event)
           while (performance.now() < due) await new Promise(requestAnimationFrame)
         }
         while (pane.dataset.animating) await new Promise(requestAnimationFrame)
-        return Math.log(scale() / first) / samples
+        return (Math.log(scale() / first) / sent) * parts
       },
       {
         at,
-        // Chromium keeps the fraction of a delta and drops that of a count.
-        delta: delta / enlarged,
-        count: Math.trunc(count / enlarged),
-        ...(fingers ? { wait: frame, samples: 12 } : { wait: 100, samples: 4 }),
+        system: name.startsWith('Windows') ? 'Windows NT 10.0; Win64; x64' : 'X11; Linux x86_64',
+        delta: delta / parts / enlarged,
+        count: count / parts / enlarged,
+        parts,
+        merged,
+        ...(fingers ? { wait: frame, samples: 12 } : { wait: 100 / parts, samples: 4 * parts }),
       },
     )
   await test('每種滾輪在任何網頁縮放下，一格都放大約四分之一，手指不受影響', async ({ page, button, box }) => {
     const table = {}
-    for (const [name, { delta, count, fingers, pinch, unheard = pinch }] of readings)
-      for (const enlarged of [0.67, 1, 1.1, 1.25, 1.5, 2, 3, 5]) {
+    for (const [name, reading] of readings) {
+      const { delta, fingers, parts, merged, pinch, unheard = pinch } = reading
+      for (const enlarged of merged ? [1] : [0.67, 0.75, 1, 1.1, 1.25, 1.5, 2, 3, 5]) {
+        // Little is left then of a count without its fraction.
+        if (parts === 15 && enlarged > 2) continue
         await enlarge(page, enlarged)
         await button('全圖').click()
         const a = await box()
         const at = { x: Math.round(a.x + a.width / 2), y: Math.round(a.y + a.height / 2) }
         await page.mouse.move(at.x, at.y)
         if (!unheard) await page.keyboard.down('Control')
-        const zoomed = await zoomedBy(page, at, { delta, count, fingers }, enlarged)
+        const zoomed = await zoomedBy(page, at, name, reading, enlarged)
         if (!unheard) await page.keyboard.up('Control')
         const percent = 100 * (Math.exp(zoomed) - 1)
         ;(table[name] ??= []).push(percent.toFixed(1) + '%')
@@ -853,7 +881,8 @@ try {
           assert(Math.abs(percent - wanted) < 0.1, where + '，每次放大 ' + percent.toFixed(2) + '%，應為 ' + wanted.toFixed(2) + '%')
         }
       }
-    console.log('每格或每次放大，網頁 67% / 100% / 110% / 125% / 150% / 200% / 300% / 500%')
+    }
+    console.log('每格或每次放大，網頁 67% / 75% / 100% / 110% / 125% / 150% / 200% / 300% / 500%（第一筆併起來的只有 100%）')
     for (const [name, row] of Object.entries(table)) console.log(' ', name, row.join(' / '))
   })
   // Some companies run the browser on another machine and send only its pictures. The page
@@ -862,8 +891,8 @@ try {
     await enlarge(page, 1)
     const table = {}
     for (const [name, reading] of readings) {
-      // Elsewhere a notch counts just like fingers do, and nothing tells them apart.
-      if (['Windows 滑鼠，螢幕 250%', 'Linux 滑鼠', '舊版 Linux 滑鼠'].includes(name)) continue
+      // On Linux a notch counts just like fingers do, and nothing tells them apart.
+      if (reading.parts || ['Linux 滑鼠', '舊版 Linux 滑鼠'].includes(name)) continue
       for (const enlarged of [1, 1.1, 1.25, 1.5]) {
         await button('全圖').click()
         const a = await box()
@@ -871,7 +900,7 @@ try {
         await page.mouse.move(at.x, at.y)
         const heard = !reading.unheard && !reading.pinch
         if (heard) await page.keyboard.down('Control')
-        const percent = 100 * (Math.exp(await zoomedBy(page, at, reading, enlarged)) - 1)
+        const percent = 100 * (Math.exp(await zoomedBy(page, at, name, reading, enlarged)) - 1)
         if (heard) await page.keyboard.up('Control')
         ;(table[name] ??= []).push(percent.toFixed(1) + '%')
         const where = name + '，本機 ' + Math.round(100 * enlarged) + '%'
@@ -896,7 +925,8 @@ try {
     const inner = page.frameLocator('iframe[name=inner]')
     await inner.locator(start).first().waitFor()
     const canvas = await (await box.elementHandle()).contentFrame()
-    for (const [name, reading] of readings)
+    // Nor how large a part of a notch is.
+    for (const [name, reading] of readings.filter(([, { parts }]) => !parts))
       for (const enlarged of reading.fingers ? [1] : [1, 1.1, 1.5]) {
         await inner.getByRole('button', { name: '全圖', exact: true }).click()
         await inner.locator('.uf-scroll[data-animating]').waitFor({ state: 'detached' })
@@ -905,7 +935,7 @@ try {
         await page.mouse.move(x + at.x, y + at.y)
         const heard = !reading.unheard && !reading.pinch
         if (heard) await page.keyboard.down('Control')
-        const percent = 100 * (Math.exp(await zoomedBy(canvas, at, reading, enlarged)) - 1)
+        const percent = 100 * (Math.exp(await zoomedBy(canvas, at, name, reading, enlarged)) - 1)
         if (heard) await page.keyboard.up('Control')
         const where = name + '，嵌在網頁 ' + Math.round(100 * enlarged) + '%'
         const wanted = 100 * (Math.exp((reading.delta / enlarged) * 0.01) - 1)

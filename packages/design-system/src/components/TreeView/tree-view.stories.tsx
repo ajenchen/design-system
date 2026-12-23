@@ -870,11 +870,13 @@ export const RowActions: Story = {
 
 // ── 刪除節點後焦點接力(2026-09-29 待辦總帳 N46「刪除 / 消失後焦點去下一項」)──────────
 // 真實情境:知識庫的頁面樹,列上的「刪除」把節點從資料裡拿掉。焦點在被刪的那一列(或它的按鈕)上時,
-// 接力到畫面順序的**下一個可見列**(可能是下一個頂層節點);沒有下一列 → **上一個可見列**(可能就是父節點);禁止掉到 body。
+// 接力到畫面順序的**下一個可見列**(可能是下一個頂層節點);沒有下一列 → **上一個可見列**(可能就是父節點);刪到一個不剩 → **樹本身**;禁止掉到 body。
 // 落點順序同 FileUpload 的移除鈕(下一個 → 上一個 → 擁有者)。
 type WikiNode = { id: string; label: string; children?: WikiNode[] }
 const dropNode = (nodes: WikiNode[], id: string): WikiNode[] =>
   nodes.filter((n) => n.id !== id).map((n) => (n.children ? { ...n, children: dropNode(n.children, id) } : n))
+// @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句)
+const TreeFrame = ({ children }: { children: React.ReactNode }) => <div className="w-[320px] border border-divider rounded-md bg-surface overflow-hidden py-2">{children}</div>
 const DeleteHandoffTree = () => {
   const [nodes, setNodes] = React.useState<WikiNode[]>([
     { id: 'handbook', label: '員工手冊', children: [
@@ -884,6 +886,7 @@ const DeleteHandoffTree = () => {
     ] },
     { id: 'archive', label: '封存' },
   ])
+  const [guides, setGuides] = React.useState<WikiNode[]>([{ id: 'refund', label: '退款規則' }, { id: 'shipping', label: '出貨時程' }])
   const remove = (id: string) => ({ icon: Trash2, label: '刪除', onClick: () => setNodes((prev) => dropNode(prev, id)) })
   const renderNodes = (list: WikiNode[]) => list.map((n) => (
     <TreeItem key={n.id} id={n.id} icon={n.children ? Folder : FileText} label={n.label} inlineActions={[remove(n.id)]}>
@@ -894,11 +897,20 @@ const DeleteHandoffTree = () => {
     // 前後兩顆 sr-only 鈕絕對定位、不佔版位 → 版面上只有樹框一個子節點,不設 gap(原本的 8px 不作用)
     <div className="flex flex-col">
       <button type="button" className="sr-only">樹狀清單之前</button>
-      {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
-      <div className="w-[320px] border border-divider rounded-md bg-surface overflow-hidden py-2">
-        <TreeView aria-label="知識庫" defaultExpandedIds={['handbook']}>{renderNodes(nodes)}</TreeView>
-      </div>
+      <TreeFrame><TreeView aria-label="知識庫" defaultExpandedIds={['handbook']}>{renderNodes(nodes)}</TreeView></TreeFrame>
       <button type="button" className="sr-only">樹狀清單之後</button>
+      <TreeFrame>
+        <TreeView aria-label="客服指引">
+          {guides.map((n) => (
+            <TreeItem key={n.id} id={n.id} icon={FileText} label={n.label} inlineActionsSlot={
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" /></DropdownMenuTrigger>
+                <DropdownMenuContent align="end"><DropdownMenuItem startIcon={Trash2} className="text-error" onSelect={() => setGuides((prev) => dropNode(prev, n.id))}>刪除</DropdownMenuItem></DropdownMenuContent>
+              </DropdownMenu>
+            } />
+          ))}
+        </TreeView>
+      </TreeFrame>
     </div>
   )
 }
@@ -914,7 +926,7 @@ export const DeleteHandoff: Story = {
       description: {
         story:
           '列上的「刪除」把節點從資料裡拿掉時,鍵盤焦點不會掉到頁面外:接力到畫面順序的下一個可見列(可能是下一個頂層節點);' +
-          '已是最後一列 → 上一個可見列(可能就是父節點)。這則的 play 用鍵盤實際刪四次驗證(同層下一列 / 下一個頂層節點 / 上一列 / 父節點)。',
+          '已是最後一列 → 上一個可見列(可能就是父節點);刪到一個不剩 → 樹本身。這則的 play 用鍵盤實際刪五次驗證(同層下一列 / 下一個頂層節點 / 上一列 / 父節點 / 樹本身),再從列上的 ⋯ 選單刪兩次。',
       },
     },
   },
@@ -951,8 +963,28 @@ export const DeleteHandoff: Story = {
     await waitFor(() => expect(canvasElement.querySelector('[data-tree-row="onboarding"]')).toBeNull())
     await waitFor(() => expect(row('handbook')).toHaveFocus())
     await expect(row('handbook')).toHaveAttribute('tabindex', '0')
-    // 收尾:焦點放回樹外
-    canvas.getByRole('button', { name: '樹狀清單之後' }).focus()
+    // 刪掉最後一個節點「員工手冊」:沒有列可以接 → 樹本身(沒接住就是 body,下一次 Tab 要從整頁開頭重來)
+    const tree = canvas.getByRole('treegrid', { name: '知識庫' })
+    await userEvent.keyboard('{ArrowRight}{Enter}')
+    await waitFor(() => expect(canvasElement.querySelector('[data-tree-row]')).toBeNull())
+    await waitFor(() => expect(tree).toHaveFocus())
+    // 樹只在這一刻接得住焦點:往前 Tab 到樹後面,樹不留在 Tab 路上
+    await userEvent.tab()
+    await expect(canvas.getByRole('button', { name: '樹狀清單之後' })).toHaveFocus()
+    await expect(tree).not.toHaveAttribute('tabindex')
+    // 從列上的 ⋯ 選單刪除:同一條順序(下一列 → 樹本身)
+    const deleteFromMenu = async () => {
+      await userEvent.keyboard('{ArrowRight}{Enter}')
+      const item = await within(canvasElement.ownerDocument.body).findByRole('menuitem', { name: '刪除' })
+      await waitFor(() => expect(item).toHaveFocus())
+      await userEvent.keyboard('{Enter}')
+    }
+    await userEvent.tab()
+    await expect(row('refund')).toHaveFocus()
+    await deleteFromMenu()
+    await waitFor(() => expect(row('shipping')).toHaveFocus())
+    await deleteFromMenu()
+    await waitFor(() => expect(canvas.getByRole('treegrid', { name: '客服指引' })).toHaveFocus())
   },
 }
 

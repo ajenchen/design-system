@@ -21,7 +21,7 @@
  * (https://unpkg.com/@mui/x-data-grid@9.18.0/hooks/features/focus/useGridFocus.mjs)、react-stately 3.51.0 `useGridState`
  * (https://unpkg.com/react-stately@3.51.0/dist/private/grid/useGridState.mjs)。
  */
-import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
+import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { hasProductRemovedOpenerReplacement, isFocusLost, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 
 /** 格裡可聚焦的東西(與 data-table.tsx 的格內控件同一類;停用的照樣數,位置才不會因停用而錯開 —— 停用的落點由 removalRelayTarget 跳過) */
@@ -49,15 +49,6 @@ function sameRegionRows(row: HTMLElement): HTMLElement[] {
     .filter((el) => el.closest('[data-datatable-rows]') === container)
 }
 
-/** 表格本身:根沒有 tabindex 時這一下補 -1、離開時拿掉(見檔頭) */
-function focusTable(root: HTMLElement) {
-  if (!root.hasAttribute('tabindex')) {
-    root.tabIndex = -1
-    root.addEventListener('blur', () => root.removeAttribute('tabindex'), { once: true })
-  }
-  root.focus()
-}
-
 /**
  * 列的 DOM 被拆掉之前呼叫(`row` = 這一區的那一列;左 / 中 / 右三區各一份,只有握著焦點的那一份會動)。
  * `isRowGone` = 這一列的資料已不在表格裡(commit 之後才問)。
@@ -80,7 +71,7 @@ export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement |
   if (index < 0) return
   const all = rows.map((r) => (r === row ? anchor : controlIn(r, slotSelector, slotIndex)))
   const target = () => removalRelayTarget(all, index, root)
-  const settle = (to: HTMLElement | null) => { if (to === root) focusTable(root); else to?.focus() }
+  const settle = (to: HTMLElement | null) => { if (to === root) focusableContainer(root).focus(); else to?.focus() }
 
   queueMicrotask(() => {
     if (row.isConnected || !isRowGone()) return // 只是重畫 / 捲出虛擬範圍 / 換頁 / 篩掉:不是移除
@@ -92,11 +83,7 @@ export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement |
     if (resting.layers.length > 0 && resting.layers.some((layer) => layer.contains(now))) {
       replaceRemovedOpener([anchor, ...resting.layers], () => {
         const to = target()
-        if (to === root && !root.hasAttribute('tabindex')) {
-          root.tabIndex = -1
-          root.addEventListener('blur', () => root.removeAttribute('tabindex'), { once: true })
-        }
-        return to
+        return to === root ? focusableContainer(root) : to
       }, 'builtin')
     }
   })

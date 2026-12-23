@@ -48,7 +48,7 @@
  *        任一量不到 = 紅,--selftest 車道也紅。
  *        S0d:表格上面疊一塊接指標的東西再捲,有任何一筆回主執行緒 → 紅;對照組(拿掉外框那一圈自己的層)量不到 = 紅,--selftest 車道也紅。
  *        S0e:「外殼 + 長表格 + 收起的入口鈕 + 右側面板」那一則,1 倍(只判表格)與 1.5 倍(每個直向捲得動的區塊)各滾 2 次、收起右側面板後表格再滾 2 次,有任何一筆回主執行緒 → 紅;
- *        少了表格 / 側欄 / 右側面板任一個捲動區、入口鈕沒出現、滾了沒動 = 儀器失效(紅);三個對照組各還原一個看不見的滿版框,任一個量不到 = 紅,--selftest 車道也紅。
+ *        少了表格 / 側欄 / 右側面板任一個捲動區、入口鈕沒出現、滾了沒動 = 儀器失效(紅);把入口鈕換成沒有自己一層的普通按鈕再滾,一樣要 0 筆;三個對照組各還原一個看不見的滿版框,任一個量不到 = 紅,--selftest 車道也紅。
  *        S0f:同一則從 Storybook 外殼裡看(1 倍),滑鼠停在表格上滾 2 次,有任何一筆回主執行緒 → 紅;外殼沒有地標、滾了沒動 = 儀器失效(紅);
  *        對照組(外殼的地標焦點框平常看得見)量不到 = 紅,--selftest 車道也紅。
  *        S7:一列一列捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
@@ -308,10 +308,13 @@ const scaledScrollStart = async (page, browser) => {
 const PAGE_STORY = 'design-system-components-appshell-展示--long-table-with-agent-entry'
 const PAGE_SCALES = [1, 1.5]
 const judgedAt = (scale, name) => scale > 1 || name.startsWith('表格')
+// 入口鈕自己有一層,不會併進另外兩個框;產品自己疊的小按鈕多半沒有。後兩個對照組先把鈕換成那種(裁切框藏起來、鈕看得見、都沒有自己的層),
+// 這個樣子本身也必須 0 次,再各還原一處。
+const PLAIN_BUTTON_CSS = ':has(> [data-agent-fab-zone]){will-change:auto !important;visibility:hidden}:has(> [data-agent-fab-zone]) > *{will-change:auto !important;visibility:visible}'
 const PAGE_CONTROLS = [
+  ['入口鈕外面的裁切框沒有自己的層(agent-panel-fab.tsx)', ':has(> [data-agent-fab-zone]),[data-agent-fab-zone] ~ *{will-change:auto !important}'],
   ['表格外框那一圈沒有自己的層(data-table.css `[data-data-table-outer]::after`)', RING_MERGED_CSS],
   ['主欄的焦點框圖層平常看得見(app-shell.tsx `data-app-shell-main-column` 的 ::after)', '[data-app-shell-main-column]::after{visibility:visible !important}'],
-  ['入口鈕外面的裁切框看得見(agent-panel-fab.tsx)', ':has(> [data-agent-fab-zone]){visibility:visible !important}'],
 ]
 /** 頁面上每一個直向捲得動、滑鼠點得到的區塊 → [{ n, name, x, y }];順手在元素上記 data-scroll-probe */
 const pageScrollers = (page) => page.evaluate(() => {
@@ -1039,7 +1042,12 @@ try {
       const alone = (await pageScrollers(page)).filter((a) => a.name === '表格')
       if (!alone.length) { instrument('S0e', ':收起右側面板後找不到捲得動的表格'); continue }
       await judge('入口鈕疊在表格上', alone)
-      for (const [label, css] of PAGE_CONTROLS) {
+      for (const [n, [label, css]] of PAGE_CONTROLS.entries()) {
+        if (n === 1) { await page.addStyleTag({ content: PLAIN_BUTTON_CSS }); await untilSettled(page); await judge('換成沒有自己一層的按鈕疊在表格上', alone)
+          // 側邊面板(Sheet)也是 role="dialog",但不是置中的對話框:外框那一圈照樣要有自己的層(data-table.css 的例外只認 `data-dialog-height`)
+          await page.evaluate(() => document.querySelector('#storybook-root').setAttribute('role', 'dialog')); await untilSettled(page)
+          await judge('同上、外層是側邊面板那種 role="dialog"', alone)
+          await page.evaluate(() => document.querySelector('#storybook-root').removeAttribute('role')); await untilSettled(page) }
         const style = await page.evaluateHandle((text) => { const el = document.createElement('style'); el.textContent = text; document.head.append(el); return el }, css)
         await untilSettled(page)
         const ctrl = await pageScrollStart(page, scaled, alone[0])

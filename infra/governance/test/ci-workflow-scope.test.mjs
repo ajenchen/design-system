@@ -767,7 +767,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.equal(workflow.jobs[child].timeoutMinutes, workflow.jobs[parent].timeoutMinutes, `${child} 的上限沿用 ${parent}(拆 job 不是調高上限的路)`)
   }
   // 2026-12-03(BL-214 (C)):範圍內最新依賴的 job 也是原始碼 harness(不建任何東西),準備步驟到安裝為止與 verify-browser-overlay 逐字相同;
-  // 它是新 job(不是拆出來的),上限照一般瀏覽器 job 的 15(上方 upstream 迴圈驗)。閘清單只住 scripts/gates/static/ds-range-latest-root.mjs,這裡只驗呼叫形狀:
+  // 它是新 job(不是拆出來的),上限在慢的那一檔 25(上方 SLOW_BROWSER_JOBS)。閘清單只住 scripts/gates/static/ds-range-latest-root.mjs,這裡只驗呼叫形狀:
   // 一定帶 --run(只造樹不跑閘 = 綠燈零證據)。
   {
     const commands = jobBlock('verify-browser-range-latest').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
@@ -807,7 +807,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   {
     const run = loadYaml(source).jobs['verify-browser-nested-dismiss'].steps.map((s) => s.run ?? '').join('\n')
     for (const alias of ['test:overlay-cover-anchor', 'test:data-table-click-outside']) {
-      assert.match(run, new RegExp(`npm run ${alias} -- --shard="\\$SHARD"`), `${alias} 在五格 matrix 裡必須帶 --shard(閘自己只在第 0 格跑;不帶 = 每格都跑同一趟)`)
+      assert.match(run, new RegExp(`npm run ${alias} -- --shard="\\$SHARD"`), `${alias} 在分片 matrix 裡必須帶 --shard(閘自己只在第 0 格跑;不帶 = 每格都跑同一趟)`)
     }
   }
   // 2026-11-26(閘普查 A#5–#7 / B-C4、C8、C9):印「現行原始碼(selftest 基準」的閘,--selftest 開頭就是一趟完整判定

@@ -437,7 +437,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
     <>
       {value
         // 表格自動行高的格裡:Tag 只佔編輯框框內一行字的高(nakedCellTagAreaInsetEdit;進編輯不位移、列不長高)
-        ? <Tag size={size} color={optionTagColor(selectedOpt)} className={cn('shrink-0 pointer-events-none', nakedCellTagAreaInsetEdit[size])}>{selectedLabel}</Tag>
+        ? <Tag size={size} color={optionTagColor(selectedOpt)} className={cn('pointer-events-none', nakedCellTagAreaInsetEdit[size])}>{selectedLabel}</Tag>
         : <span className="text-fg-muted">{placeholder ?? defaultPlaceholder}</span>
       }
       <span className="flex-1" />

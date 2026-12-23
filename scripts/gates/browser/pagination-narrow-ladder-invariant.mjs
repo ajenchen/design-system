@@ -25,7 +25,10 @@
  *   P7 一開始 0 筆、資料到了才出現的分頁列,容器後來變窄照樣降階(「量的是容器不是視窗」)。0 筆時不畫 nav,量測器要在 nav 出現時才掛。
  *      Storybook 沒有這個先後,改用 DS 原始碼現場打包(scripts/lib/ds-source-harness.mjs);同一頁另放一份一開始就有資料的當對照,兩份在每個寬度要一樣。
  *
- * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅。
+ *   P8 內容變短要放回來、翻頁不換階(「門檻不寫死」):總筆數變少、每頁筆數變大、換成較短的字之後,同一個寬度的那一列要跟一開始就短的那份一樣;
+ *      反過來,只翻頁(每一頁的寬本來就差一點)不換階,下一頁鈕才不會在指標底下移走。同 P7 用原始碼現場打包;容器寬由兩份的自然寬現算,不寫死。
+ *
+ * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半。
  * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
  *
  * 沙箱起不了 Chromium → SKIPPED-ENV(exit 0),請在可開瀏覽器的環境(CI)補驗。
@@ -115,7 +118,7 @@ async function measureLateData(page, mutate) {
 }
 /** 修前的寫法:量測器拿 ref 物件,只在第一次掛載時掛得上(ref 換了元素不會重跑 effect) */
 const refObjectMutant = (src) => [
-  [/function useNarrowTier\(nav: HTMLElement \| null\)/, 'function useNarrowTier(navRef: React.RefObject<HTMLElement | null>)'],
+  [/function useNarrowTier\(nav: HTMLElement \| null, /, 'function useNarrowTier(navRef: React.RefObject<HTMLElement | null>, '],
   [/if \(!nav\) return\n(\s*)const kids/, 'const nav = navRef.current\n$1if (!nav) return\n$1const kids'],
   [/if \(!nav\) return\n(\s*)const ro/, 'const nav = navRef.current\n$1if (!nav) return\n$1const ro'],
   [/\}, \[nav\]\)/, '}, [navRef])'],
@@ -127,6 +130,87 @@ const p7Problems = (rows) => {
   if (new Set(rows.map((r) => JSON.stringify(r.always))).size < rows.length) throw new InstrumentError('對照的分頁列在這幾個寬度沒有換階 —— 量不到')
   return rows.filter((r) => JSON.stringify(r.late) !== JSON.stringify(r.always))
 }
+// P8:long 先用長內容、再換成跟 short 一樣的短內容;turn 只翻頁
+const CONTENT_CHANGE_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Pagination } from '@/design-system/components/Pagination/pagination'
+// 換字每次重繪都是新函式(產品常見寫法):不能因此每次翻頁都當成換了內容
+const words = (sizer) => ({ range: (a, b, n) => a + '-' + b + ' / ' + n, pageSizeOption: (n) => n + sizer })
+const SHORT = { total: 90, pageSize: 20, page: 1, sizer: ' 筆' }
+const LONG = {
+  '總筆數變少': { ...SHORT, total: 100000 },
+  '每頁筆數變大': { ...SHORT, total: 2000, pageSize: 20, short: { ...SHORT, total: 2000, pageSize: 500 } },
+  '換成較短的字': { ...SHORT, sizer: ' Einträge pro Seite' },
+}
+const LAST = 100000 / 20
+function Bar({ id, c }) {
+  return <div id={id} style={{ width: 2000 }}><Pagination showTotal total={c.total} pageSize={c.pageSize} page={c.page} pageSizeOptions={[20, 500]} labels={words(c.sizer)} onPageChange={() => {}} onPageSizeChange={() => {}} /></div>
+}
+function App() {
+  const [scene, setScene] = React.useState(null)
+  window.__set = setScene
+  if (!scene) return <main id="ready" style={{ minHeight: 1 }} />
+  const { name, changed } = scene
+  if (name === 'turn') return <main><Bar id="long" c={{ ...LONG['總筆數變少'], page: changed ? 1 : LAST / 2 }} /><Bar id="short" c={LONG['總筆數變少']} /></main>
+  const { short = SHORT, ...long } = LONG[name]
+  return <main key={name}><Bar id="long" c={changed ? short : long} /><Bar id="short" c={short} /></main>
+}
+window.__scenes = Object.keys(LONG)
+createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)
+`
+/** 回傳 { shrink: [{ name, width, after, want }], turn: { width, before, after, fits } };每一份 = 子元素的寬 */
+async function measureContentChange(page, mutate) {
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: CONTENT_CHANGE_HARNESS, harnessName: 'pagination-content-change-harness.tsx', mutate })
+  mutate?.assertApplied()
+  const { dispose } = await mountHarness(page, code, '#ready')
+  // 換一階 = 一次重繪(ResizeObserver 或 layout effect);最多五階,等 12 個影格
+  const settle = () => page.evaluate(() => new Promise((done) => { let n = 12; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() }))
+  const set = async (scene) => { await page.evaluate((s) => window.__set(s), scene); await page.waitForSelector('#short nav'); await settle() }
+  const read = (id) => page.evaluate((i) => [...document.querySelector('#' + i + ' nav').children].map((k) => Math.round(k.getBoundingClientRect().width)), id)
+  const natural = (id) => page.evaluate((i) => {
+    const nav = document.querySelector('#' + i + ' nav')
+    return [...nav.children].reduce((sum, k) => sum + k.getBoundingClientRect().width, 0) + parseFloat(getComputedStyle(nav).columnGap || '0') * (nav.children.length - 1)
+  }, id)
+  const setWidth = async (width) => { await page.evaluate((w) => { for (const id of ['long', 'short']) document.getElementById(id).style.width = `${w}px` }, width); await settle() }
+  /** 長的放不下完整形態、短的放得下的那個寬 */
+  const between = async (what) => {
+    const [long, short] = [await natural('long'), await natural('short')]
+    if (!(long > short + 8)) throw new InstrumentError(`P8「${what}」:長內容(${long.toFixed(1)}px)沒有比短內容(${short.toFixed(1)}px)寬 —— 量不到`)
+    return Math.round((long + short) / 2)
+  }
+  try {
+    await page.addStyleTag({ content: await compileDsCss({ root: REPO_ROOT, extraSources: [CONTENT_CHANGE_HARNESS] }) })
+    const shrink = []
+    for (const name of await page.evaluate(() => window.__scenes)) {
+      await set({ name })
+      const width = await between(name)
+      const full = await read('long')
+      await setWidth(width)
+      if (JSON.stringify(await read('long')) === JSON.stringify(full)) throw new InstrumentError(`P8「${name}」:容器 ${width}px 時長內容沒有收 —— 量不到放回來`)
+      await set({ name, changed: true })
+      shrink.push({ name, width, after: await read('long'), want: await read('short') })
+    }
+    await set({ name: 'turn' })
+    const width = await between('翻頁')
+    await setWidth(width)
+    const before = (await read('long')).length + ' 塊、' + (await page.evaluate(() => document.querySelectorAll('#long nav [data-field-mode]').length)) + ' 個選單'
+    await set({ name: 'turn', changed: true })
+    const after = (await read('long')).length + ' 塊、' + (await page.evaluate(() => document.querySelectorAll('#long nav [data-field-mode]').length)) + ' 個選單'
+    const fits = await page.evaluate(() => document.querySelectorAll('#short nav [data-field-mode]').length) === 1
+    if (!fits || !before.includes('0 個選單')) throw new InstrumentError(`P8「翻頁」:容器 ${width}px 時第一頁放得下完整形態 = ${fits}、中間頁 = ${before} —— 量不到翻頁會不會換階`)
+    return { shrink, turn: { width, before, after } }
+  } finally { dispose() }
+}
+const p8Problems = ({ shrink, turn }) => ({
+  shrink: shrink.filter((r) => JSON.stringify(r.after) !== JSON.stringify(r.want)).map((r) => `${r.name}(容器 ${r.width}):子元素寬 ${JSON.stringify(r.after)},應為 ${JSON.stringify(r.want)}`),
+  turn: turn.before === turn.after ? [] : [`翻頁(容器 ${turn.width}):${turn.before} → ${turn.after}`],
+})
+const P8_MUTANTS = [
+  ['內容換了不清舊的寬(修前)', (src) => replaceOnce(src, /React\.useLayoutEffect\(\(\) => \{ needRef\.current = \[\] \}, \[contentKey\]\)/, ''), (bad) => bad.shrink.length === 3 && bad.turn.length === 0],
+  ['翻頁也算換內容', (src) => replaceOnce(src, /const contentKey = \[\n/, 'const contentKey = [\n      page,\n'), (bad) => bad.shrink.length === 0 && bad.turn.length === 1],
+]
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記與退出碼,2026-09-25 統一寫法,待辦總帳 C5)
 requireStorybookBuild(join(STATIC, 'index.json'))
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
@@ -140,6 +224,7 @@ const browser = await launchBrowserOrSkip({}, {
   hint: '請於可開瀏覽器環境執行 npm run test:pagination-invariants 補驗。',
 })
 
+const p8Selftest = []
 const findings = []
 const record = (id, desc, pass, detail) => { findings.push({ id, pass }); console.log(`${pass ? '✅' : '❌'} ${id} ${desc}${detail ? ` — ${detail}` : ''}`) }
 
@@ -243,9 +328,20 @@ try {
   const p7Bad = p7Problems(lateRows)
   record('P7', '0 筆之後才有資料:容器變窄照樣降階(與一開始就有資料的那份相同)', p7Bad.length === 0,
     p7Bad.length ? p7Bad.map((r) => `容器 ${r.width}:子元素寬 ${JSON.stringify(r.late.kids)}${r.late.overflow ? '(超出)' : ''},應為 ${JSON.stringify(r.always.kids)}`).join(' / ') : `容器 ${P7_WIDTHS.join(' / ')} 都相同`)
+
+  const content = await measureContentChange(page)
+  const p8Bad = p8Problems(content)
+  record('P8', '內容變短會放回完整形態;只翻頁不換階', p8Bad.shrink.length + p8Bad.turn.length === 0,
+    [...p8Bad.shrink, ...p8Bad.turn].join(' / ') || [...content.shrink.map((r) => `${r.name} @${r.width}`), `翻頁 @${content.turn.width}`].join('、'))
+  if (SELFTEST) {
+    for (const [name, apply, expect] of P8_MUTANTS) {
+      const bad = p8Problems(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', apply)))
+      p8Selftest.push({ name, caught: expect(bad), detail: [...bad.shrink, ...bad.turn].join(' / ') || '沒有紅' })
+    }
+  }
 } catch (error) {
   if (error instanceof InstrumentError) {
-    console.error(`✗ pagination-narrow-ladder:儀器失效(P7)—— ${error.message}`)
+    console.error(`✗ pagination-narrow-ladder:儀器失效(P7 / P8)—— ${error.message}`)
     await browser.close()
     await server.stop()
     process.exit(2)
@@ -269,10 +365,13 @@ const failed = findings.filter((f) => !f.pass)
 
 if (SELFTEST) {
   // 三個違規:P1 = 強制換行的資訊文字、P6 = 選單寬蓋回修前的 7rem、P7 = 量測器只在掛載時掛一次(修前);三格都要紅,否則注入的形狀不對或量具是假綠。
-  const caught = failed.some((f) => f.id === 'P1') && failed.some((f) => f.id === 'P6') && failed.some((f) => f.id === 'P7')
+  // P8 在現行原始碼上要綠,兩個對照各紅自己那一半。
+  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
+  const p8Ok = p8Selftest.length === P8_MUTANTS.length && p8Selftest.every((m) => m.caught) && !failed.some((f) => f.id === 'P8')
+  const caught = failed.some((f) => f.id === 'P1') && failed.some((f) => f.id === 'P6') && failed.some((f) => f.id === 'P7') && p8Ok
   console.log(caught
-    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到,量具會紅'
-    : `\n✗ selftest:P1 / P6 / P7 沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
+    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到,量具會紅'
+    : `\n✗ selftest:P1 / P6 / P7 / P8 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
   if (!caught) report404()
   process.exit(caught ? 0 : 1)
 }

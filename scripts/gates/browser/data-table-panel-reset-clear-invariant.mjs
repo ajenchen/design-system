@@ -43,7 +43,8 @@
  *            getBoundingClientRect 寬 ± 0.5 —— 不傳 = 預設寬不變(排序 30rem / 篩選 640、巢狀 760 / 欄位顯示撐滿外層 18rem);width 照給;
  *            比下限窄 → 照下限(排序 25rem / 篩選 35rem / 欄位顯示 15.5rem),而且在下限寬裡沒有元素凸出面板右緣;maxWidth 壓得下、minWidth 撐得開;
  *            篩選巢狀 = width + 120。375px 寬時外層浮層、面板、× 全在視窗內、寬 ≤ 視窗 − 2rem(+ 邊框)。PopoverContent `width`:數字照給、
- *            375px 夾在視窗內;`"hug"` = 跟裡面的面板一樣寬(本閘的外層浮層 2026-11-15 起就用它,取代 className="w-auto")。
+ *            375px 夾在視窗內;篩選面板另量 390px:每一種欄型 × 每一個運算子的條件列(平鋪、巢狀)值欄 ≥ 7.5rem、捲到底時值欄與刪除鈕點得到;
+ *            視窗放得下下限時,列不設最窄寬。`"hug"` = 跟裡面的面板一樣寬(本閘的外層浮層 2026-11-15 起就用它,取代 className="w-auto")。
  *            PopoverContent `minWidth`(2026-12-02,BL-198;popover.spec.md「邊界案例」最小寬):`width="hug"` + `minWidth={240}` 裝窄內容 → 外層 240;
  *            對照格:同一份窄內容不傳 minWidth → 外層 < 240(證明內容本身比下限窄,上一格不是剛好量到內容寬)。
  *        (7) 打開時焦點落點(2026-12-10,BL-386;popover.spec.md「A11y 預設」開啟焦點 = body 第一個表單控件,不落標題列):
@@ -56,6 +57,8 @@
  *            那個群組的「加入巢狀篩選」;移除空群組 → 下一個群組的刪除鈕(空群組 = 「移除空群組」)→ 上一個 → 「加入群組」。都不是 body。
  *        (9) 篩選求值的空值(2026-12-22;filter-operators.spec.md 第 8 節):同一份 `evaluateTree` 原始碼 —— 空陣列 = 沒有設定;空白的數字格不是 0,
  *            「等於 / 大於 / 大於等於 / 小於 / 小於等於」都不命中(「不等於」未定案、不判);選了又全部取消的值([])= 沒填,不參與求值。
+ *            條件沒帶 `datePrecision`(產品自己組的、以前存的)時,有給欄定義的日期欄「等於 / 不等於」照當天比,跟「當天或之前」同一個答案;
+ *            文字欄一律比字串,同一天不同時刻的兩個 ISO 字串不相等。只有日期的值照當地那一天讀(在美洲時區量)。
  *        (10) 只有時間的欄不進篩選的欄位清單(filter-operators.spec.md「2026-05-02 v3 datetime 拍板」第 13 項;套日期的條件必定 0 筆)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS,含修前寫法:排序面板以 onReset 有無當「重置」渲染閘、
  *        兩個面板都沒有「清除全部」、欄位顯示面板以 resettable 開關 + 有隱藏欄當渲染閘、按下 = 全部顯示、只比也只還原顯示不管順序、
@@ -114,6 +117,7 @@ const FILTER = 'components/DataTable/data-table-filter-panel.tsx'
 const HOOK = 'components/DataTable/lib/panel-bulk-action.tsx'
 const VIS = 'components/DataTable/data-table-column-visibility-panel.tsx'
 const WIDTH_LIB = 'components/DataTable/lib/panel-width.ts'
+const FILTER_ROW_MIN = /return `min\(\$\{panelFloor\} - 2 \* var\(--layout-space-loose\), max\(0px, .*?\* 9999\)\)`/
 const POPOVER = 'components/Popover/popover.tsx'
 // 2026-12-04(BL-078)起欄位顯示面板的每一列 = 公開的 SortableListItem:拖曳把手與鎖定欄分支住在這支(排序面板同一份)
 const SORTABLE = 'components/SortableList/sortable-list.tsx'
@@ -504,6 +508,20 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /const vp = OVERLAY_VIEWPORT_MAX_WIDTH/, "const vp = '100000px'"),
   },
   {
+    id: 'filter-row-no-min',
+    what: '修前:視窗比下限窄時條件列跟著面板縮(值欄壓到 0、刪除鈕蓋在下拉上面,捲到底也按不到)',
+    file: WIDTH_LIB,
+    expectRed: ['filter-w-390-rows', 'filter-w-390-nested-rows'],
+    apply: (src) => replaceOnce(src, FILTER_ROW_MIN, "return '0px'"),
+  },
+  {
+    id: 'filter-row-min-always',
+    what: '條件列恆設最窄寬(桌機的面板畫在下限、又有佔寬度的直捲軸時多一條橫捲軸)',
+    file: WIDTH_LIB,
+    expectRed: ['filter-w-row-free'],
+    apply: (src) => replaceOnce(src, FILTER_ROW_MIN, 'return `calc(${panelFloor} - 2 * var(--layout-space-loose))`'),
+  },
+  {
     id: 'width-max-ignored',
     what: '不理產品給的 maxWidth',
     file: WIDTH_LIB,
@@ -662,6 +680,27 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, CELL_NUMBER, 'return Number(value)'),
   },
   {
+    id: 'eval-date-needs-precision',
+    what: '修前:條件沒帶 datePrecision 就比字串,不看欄定義',
+    file: TREE,
+    expectRed: ['eval-date-no-precision'],
+    apply: (src) => replaceOnce(src, /const c = columns \? withColumnDateFields\(child, columns\) : child/, 'const c = child'),
+  },
+  {
+    id: 'eval-date-by-looks',
+    what: '長得像日期就照日期比(不看欄型)',
+    file: TREE,
+    expectRed: ['eval-text-stays-text'],
+    apply: (src) => replaceOnce(src, /cellValue instanceof Date \|\| filterValue instanceof Date/, '(/^\\d{4}-\\d{2}-\\d{2}/.test(String(cellValue)) && /^\\d{4}-\\d{2}-\\d{2}/.test(String(filterValue)))'),
+  },
+  {
+    id: 'eval-date-only-as-utc',
+    what: '修前:只有日期的字串當成 UTC 午夜讀',
+    file: 'components/DataTable/lib/column-sorting.ts',
+    expectRed: ['eval-date-local-day'],
+    apply: (src) => replaceOnce(src, /new Date\(\/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\/\.test\(value\) \? `\$\{value\}T00:00:00` : value\)/, 'new Date(value)'),
+  },
+  {
     id: 'filter-time-column-listed',
     what: '修前:只有時間的欄也列出來(條件是日期的,永遠 0 筆)',
     file: FILTER_GROUP,
@@ -693,6 +732,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { DataTableSortManager, DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS } from '@/design-system/components/DataTable/data-table-sort-manager'
 import { DataTableFilterPanel } from '@/design-system/components/DataTable/data-table-filter-panel'
 import { evaluateTree, isFilterTreeActive } from '@/design-system/components/DataTable/filter-tree'
+import { OPERATOR_REGISTRY } from '@/design-system/components/DataTable/filter-operators'
 import { DataTableColumnVisibilityPanel, DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS } from '@/design-system/components/DataTable/data-table-column-visibility-panel'
 
 const SORT_COLS = [
@@ -714,8 +754,13 @@ const NESTED_FILTER = { mode: 'nested', conjunction: 'and', children: [{ kind: '
 const NAME_COND = (id) => ({ kind: 'cond', id, field: 'name', op: 'contains', value: id })
 const FLAT = (...ids) => ({ mode: 'flat', conjunction: 'and', children: ids.map(NAME_COND) })
 const NESTED = (...groups) => ({ mode: 'nested', conjunction: 'and', children: groups.map((ids, i) => ({ kind: 'group', id: 'g' + i, conjunction: 'or', children: ids.map(NAME_COND) })) })
+// (6) 手機寬:每一種欄型 × 每一個運算子各一條(日期另有含時間的一欄);值留空 = 剛選好欄位、還沒填
+const EVERY_OP_COLS = [...Object.keys(OPERATOR_REGISTRY).map((type) => ({ accessorKey: type, header: type, meta: { type, filterable: true } })),
+  { accessorKey: 'datetime', header: 'datetime', meta: { type: 'date', includeTime: true, filterable: true } }]
+const EVERY_OP = EVERY_OP_COLS.flatMap(({ accessorKey, meta }) => OPERATOR_REGISTRY[meta.type].map(({ op }) => ({ kind: 'cond', id: accessorKey + ':' + op, field: accessorKey, op, value: '' })))
 // (9) 篩選求值:回傳命中的列名
-window.__matched = (tree, rows) => rows.filter((row) => evaluateTree(tree, row)).map((row) => row.row)
+window.__matched = (tree, rows, meta) => { const columns = meta && [{ id: 'v', meta }]; return rows.filter((row) => evaluateTree(tree, row, columns)).map((row) => row.row) }
+window.__everyOp = EVERY_OP.map((c) => c.id)
 window.__treeActive = (tree) => isFilterTreeActive(tree)
 const VIS_COLS = [
   { id: 'key', label: '鍵值' },
@@ -799,6 +844,8 @@ const SCENES = {
   'filter-w-floor':          { panel: 'filter', value: MODIFIED_FILTER, w: { width: 300 } },
   'filter-w-max':            { panel: 'filter', value: MODIFIED_FILTER, w: { width: 800, maxWidth: 700 } },
   'filter-w-min':            { panel: 'filter', value: MODIFIED_FILTER, w: { minWidth: 700 } },
+  'filter-w-every-op':        { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: EVERY_OP } },
+  'filter-w-every-op-nested': { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'or', children: EVERY_OP }] } },
   'vis-w-default': { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS },
   'vis-w-param':   { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS, w: { width: 360 } },
   'vis-w-floor':   { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS, w: { width: 120 } },
@@ -839,7 +886,7 @@ function Panel({ scene }) {
       columnOrder={order} onColumnOrderChange={setOrder} defaultVisibility={s.def} defaultColumnOrder={s.defOrder} lockedIds={s.locked} labels={s.labels} {...(s.w || {})} />
   }
   if (s.panel === 'sort') return <DataTableSortManager columns={SORT_COLS} sorting={value} onSortingChange={setValue} defaultSorting={s.def} labels={s.labels} {...extra} />
-  return <DataTableFilterPanel columns={FILTER_COLS} value={value} onChange={setValue} defaultValue={s.def} maxConditions={s.maxConditions} {...extra} />
+  return <DataTableFilterPanel columns={s.cols || FILTER_COLS} value={value} onChange={setValue} defaultValue={s.def} maxConditions={s.maxConditions} {...extra} />
 }
 
 function App() {
@@ -896,6 +943,31 @@ window.__probeWidth = () => {
     stickOut: r2(stickOut),
     flexCell: flexCell == null ? null : r2(flexCell),
   }
+}
+/** 篩選面板的每一條條件:捲到最右、把那一列捲進畫面,量值欄多寬、值欄與刪除鈕的正中間點到的是不是自己、刪除鈕有沒有跑出群組的灰底 */
+window.__probeFilterRows = () => {
+  const host = document.getElementById('scene-host')
+  const body = host?.querySelector('[data-popover-body]')
+  if (!body) return null
+  const hitsSelf = (el) => {
+    const b = el.getBoundingClientRect()
+    const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+    return !!hit && el.contains(hit)
+  }
+  return [...body.querySelectorAll('[data-panel-row-remove]')].map((remove) => {
+    const row = remove.parentElement
+    const cells = [...remove.previousElementSibling.children]
+    body.scrollTo(body.scrollWidth, body.scrollTop + row.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientHeight / 2)
+    const group = remove.closest('[data-panel-filter-group]')
+    return {
+      cells: cells.length,
+      value: cells.length > 2 ? Math.round(cells[2].getBoundingClientRect().width * 100) / 100 : null,
+      valueHit: cells.length > 2 ? hitsSelf(cells[2]) : null,
+      removeHit: hitsSelf(remove),
+      outsideGroup: group ? remove.getBoundingClientRect().right > group.getBoundingClientRect().right : false,
+      rowMin: getComputedStyle(group ? group.parentElement : row).minWidth,
+    }
+  })
 }
 window.__probe = () => {
   const host = document.getElementById('scene-host')
@@ -1447,6 +1519,30 @@ async function runChecks(page) {
   check('popover-w-min', 'contract', 'PopoverContent width="hug" minWidth={240} 裝窄內容 → 外層 240', near(minScene.host.width, 240), { host: minScene.host.width })
   const noMinScene = await widthScene('pop-minw-none')
   check('popover-w-min-control', 'contract', '對照:同一份窄內容不傳 minWidth → 外層 < 240(內容本身比下限窄)', noMinScene.host.width < 240 - TOL, { host: noMinScene.host.width })
+  const filterRows = async (name) => {
+    await scene(name)
+    const rows = await page.evaluate(() => window.__probeFilterRows())
+    if (!rows?.length) throw new InstrumentError(`寬度場景 ${name}:量不到條件列`)
+    return rows
+  }
+  const roomy = [...await filterRows('filter-w-floor'), ...await filterRows('filter-w-nested-default')]
+  check('filter-w-row-free', 'contract', '視窗放得下篩選面板的下限時,條件列與群組不設最窄寬', roomy.every((r) => r.rowMin === '0px'), roomy.map((r) => r.rowMin))
+  // 390px 寬(手機):面板跟著視窗縮、條件列不縮,在面板裡左右捲
+  await page.setViewportSize({ width: 390, height: 800 })
+  try {
+    const { rootPx, everyOp } = await page.evaluate(() => ({ rootPx: parseFloat(getComputedStyle(document.documentElement).fontSize), everyOp: window.__everyOp }))
+    for (const [sc, id, title] of [
+      ['filter-w-every-op', 'filter-w-390-rows', '平鋪'],
+      ['filter-w-every-op-nested', 'filter-w-390-nested-rows', '巢狀'],
+    ]) {
+      const rows = await filterRows(sc)
+      if (rows.length !== everyOp.length || !rows.some((r) => r.value != null)) throw new InstrumentError(`寬度場景 ${sc}:要 ${everyOp.length} 條條件,量到 ${rows.length}`)
+      const bad = rows.map((r, i) => ({ op: everyOp[i], ...r })).filter((r) => !r.removeHit || r.outsideGroup || (r.value != null && (r.value < 7.5 * rootPx - 1 || !r.valueHit)))
+      check(id, 'contract', `390px 寬,${title},每一種欄型 × 每一個運算子:值欄 ≥ 7.5rem(同下限的算式),捲到底時值欄與刪除鈕都點得到`, bad.length === 0, { rows: rows.length, bad: bad.length, sample: bad.slice(0, 4) })
+    }
+  } finally {
+    await page.setViewportSize(VIEWPORT)
+  }
   // 375px 寬(手機):外層浮層、面板、標題列 × 全在視窗內,寬不超過「視窗 − 2rem」(+ 外層左右邊框)
   await page.setViewportSize({ width: 375, height: 800 })
   try {
@@ -1518,7 +1614,7 @@ async function runChecks(page) {
   }
 
   // ── (9) 篩選求值的空值(filter-operators.spec.md 第 8 節)──
-  const matched = (op, rows, value = '') => page.evaluate(([o, r, v]) => window.__matched({ mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: 'c', field: 'v', op: o, value: v }] }, r), [op, rows, value])
+  const matched = (op, rows, value = '', meta) => page.evaluate(([o, r, v, m]) => window.__matched({ mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: 'c', field: 'v', op: o, value: v }] }, r, m ?? undefined), [op, rows, value, meta])
   const LISTS = [{ row: '兩位審核人', v: ['林怡君', '陳志明'] }, { row: '清空過', v: [] }, { row: '從沒填', v: null }, { row: '空字串', v: '' }]
   const notSet = await matched('is_not_set', LISTS)
   check('eval-not-set', 'contract', '「沒有設定」找得到清空過的多選 / 多人格(值 = [])', JSON.stringify(notSet) === JSON.stringify(['清空過', '從沒填', '空字串']), { notSet })
@@ -1538,6 +1634,33 @@ async function runChecks(page) {
       or: window.__matched({ mode: 'flat', conjunction: 'or', children: [cond('has_any_of', ['林怡君']), cond('has_any_of', [])] }, rows),
     }
   }, LISTS)
+  const DAYS = [{ row: '只有日期', v: '2026-06-01' }, { row: '帶時間', v: '2026-06-01T14:30:00' }, { row: '隔天', v: '2026-06-02T00:00:00' }, { row: '空白', v: null }]
+  const dates = {}
+  for (const op of ['is', 'is_not', 'is_on_or_before']) dates[op] = await matched(op, DAYS, '2026-06-01', { type: 'date' })
+  check('eval-date-no-precision', 'contract', '條件沒帶 datePrecision、有給欄定義:日期欄「等於」= 同一天都列出、「不等於」= 其餘,跟「當天或之前」不矛盾',
+    JSON.stringify(dates) === JSON.stringify({ is: ['只有日期', '帶時間'], is_not: ['隔天', '空白'], is_on_or_before: ['只有日期', '帶時間'] }), dates)
+  // 美洲時區:只有日期的字串當成 UTC 午夜讀就變前一天(台灣與 CI 的 UTC 都看不出來)
+  const zone = await page.context().newCDPSession(page)
+  const local = {}
+  try {
+    await zone.send('Emulation.setTimezoneOverride', { timezoneId: 'America/Los_Angeles' })
+    const now = await page.evaluate(() => { const d = new Date(); return { offset: d.getTimezoneOffset(), iso: [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-') } })
+    if (now.offset <= 0) throw new InstrumentError(`(9) 換不到美洲時區(時差 ${now.offset} 分)—— 量不到只有日期的值照哪一天讀`)
+    for (const op of ['is', 'is_not', 'is_on_or_before']) local[op] = await matched(op, DAYS, '2026-06-01', { type: 'date' })
+    local.today = await matched('is_relative', [{ row: '今天', v: now.iso }], 'today')
+  } finally {
+    await zone.send('Emulation.setTimezoneOverride', { timezoneId: '' })
+    await zone.detach()
+  }
+  check('eval-date-local-day', 'contract', '只有日期的值照當地那一天讀:在美洲時區,同一天的等於 / 不等於 / 當天或之前答案不變,「今天」找得到今天',
+    JSON.stringify(local) === JSON.stringify({ ...dates, today: ['今天'] }), local)
+  // 文字欄放 ISO 字串(版本時間、檔名):同一天不同時刻是兩個不同的字,有沒有給欄定義都一樣
+  const STAMPS = [{ row: '早上那版', v: '2026-06-01T09:00:00' }, { row: '下午那版', v: '2026-06-01T14:30:00' }]
+  const texts = {}
+  for (const [name, meta] of [['給欄定義', { type: 'string' }], ['沒給', undefined]]) texts[name] = [await matched('is', STAMPS, '2026-06-01T09:00:00', meta), await matched('is_not', STAMPS, '2026-06-01T09:00:00', meta), await matched('is', STAMPS, '2026-06-01', meta)]
+  const wantText = [['早上那版'], ['下午那版'], []]
+  check('eval-text-stays-text', 'contract', '文字欄的 ISO 字串照字比:同一天不同時刻不相等(有沒有給欄定義都一樣)',
+    JSON.stringify(texts) === JSON.stringify({ '給欄定義': wantText, '沒給': wantText }), texts)
   check('eval-empty-list-value', 'contract', '條件的值選了又全部取消(= [])→ 當成沒填:不算有篩選;「或」只看填了的那一條', emptied.active === false && JSON.stringify(emptied.or) === JSON.stringify(['兩位審核人']), emptied)
   return checks
 }
