@@ -105,7 +105,7 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 - **一次掛載只量一次**:掛載時量一趟即定案。ResizeObserver 送來的每一發先跟這次決定用過的輸入比 —— 容器內容寬、每顆看得見的 Tag 寬、搜尋框量尺寬、欄位外框父層的寬都一樣,「+N」的寬等於這次決定量到的那一個,就不重算。所以填滿寬的儲存格掛載只跑一趟(虛擬捲動時每個新進視窗的儲存格都掛一次 Combobox);依內容寬而且有東西收進「+N」時多一趟(收起之後欄位本來就會變窄)。**不可改成「捲動中延後量測」**:初始狀態是全部標籤都顯示,延後會讓標籤在捲動中溢出儲存格。
 - **表格格子裡的列一起量(2026-12-23)**:表格排序、篩選、換頁、拖欄寬會一次換掉或改寬幾十個標籤格。格子的寬 = 欄寬、不隨內容變,所以先把每一格都攤開、一次讀完、最後才一起收,強制版面的次數不隨格數變多;看得見幾顆與一格一格量時相同。表格以外的欄位可以依內容寬並排、互相影響,照舊一個一個照順序決定。
 - 世界級:rc-overflow(Ant Design 單行多選 responsive 用的就是它)—— 「+N」一律渲染以量真寬(<https://github.com/react-component/overflow/blob/f1c801c98d76af8763448d3c55f88a7fc40ab5bc/src/Overflow.tsx#L133-L138>),不顯示時 `opacity: 0` + 絕對定位、仍量得到(<https://github.com/react-component/overflow/blob/f1c801c98d76af8763448d3c55f88a7fc40ab5bc/src/Item.tsx#L74-L83>);最後兩顆放得下就不留「+N」的位、在 layout effect 裡定案(<https://github.com/react-component/overflow/blob/f1c801c98d76af8763448d3c55f88a7fc40ab5bc/src/Overflow.tsx#L247-L316>)。「+N」寬取前後兩次的較大值以免閃動(<https://github.com/react-component/overflow/blob/f1c801c98d76af8763448d3c55f88a7fc40ab5bc/src/Overflow.tsx#L125-L126>)這一條本元件**不跟**(AI 推導):那是為了跨畫格的兩次量測,本元件每次決定都在畫面更新前一次做完。
-- 機械閘:`scripts/gates/browser/overflow-indicator-containment.mjs`(「+N」不出容器,只數畫出來的「+N」,看不見的量尺不算)、`scripts/gates/browser/tag-overflow-room-invariant.mjs`(**每一格畫面**都不能「還有空位卻顯示 +N」或數字對不上;標籤在窄欄位裡自己縮、不被切也不壓到箭頭,一顆 / 多顆 / 換行 / 單選都量;含 DataTable 標籤格點進編輯、填滿寬欄位的寬度掃描、依內容寬欄位父層來回變寬;有 Tag 列的 story 沒列進清單就紅)。
+- 機械閘:`scripts/gates/browser/overflow-indicator-containment.mjs`(「+N」不出容器,只數畫出來的「+N」,看不見的量尺不算)、`scripts/gates/browser/tag-overflow-room-invariant.mjs`(**每一格畫面**都不能「還有空位卻顯示 +N」或數字對不上;標籤在窄欄位裡自己縮、不被切也不壓到箭頭,一顆 / 多顆 / 換行 / 單選都量;欄位內搜尋只選一顆時,窄欄位也看得到打的字;含 DataTable 標籤格點進編輯、填滿寬欄位的寬度掃描、依內容寬欄位父層來回變寬;有 Tag 列的 story 沒列進清單就紅)。
 
 ---
 
@@ -143,6 +143,7 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 
 - `wrap`:打的字放不下這一列剩下的寬時,搜尋框整個換到下一列;空的時候不會自己佔一整列 —— **關著的欄位不會多出一列空白**。換到下一列時字從那一列的起點開始,與 Tag 盒的左緣同一條線(Tag 內距公式 `../Field/field-wrapper.tsx` `fieldTagInsetX` 那條邊)。
 - 單行(+N):搜尋框要的寬算進「看得見幾個 Tag」—— 放不下時把最後幾個 Tag 收進 +N,讓出打字的位置;關著也算進去,點開時欄位才不跳(AI 提的;user 2026-10-27 對確認題 Q3 回覆照 AI 建議 = 維持)。Combobox 的 DOM 量測(`../OverflowIndicator/overflow-tag-list.tsx` `useOverflowCount`)與 PeoplePicker 頭像堆疊的公式(`../PeoplePicker/people-picker.tsx`)讀同一支量尺(`combobox.tsx` `findInlineSearchMirror`),打字變寬就重算。
+  - **只有一顆也一樣讓位**:還沒打字時標籤留著,放不下就自己縮、讓出插入點(關著也一樣);打的字和標籤一起放不下 → 標籤收成「+1」,字刪光標籤就回來。
 
 **作法**(不用 JS 量字寬、不訂任何 px 常數):
 

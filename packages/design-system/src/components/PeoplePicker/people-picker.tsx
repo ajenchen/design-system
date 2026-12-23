@@ -621,7 +621,8 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       overflowShape="circle"
       // 2026-05-15 Bug 3 fix:formula-based visible count override(避免 Combobox DOM measurement +
       // 60px fallback 不 deterministic)。SSOT in `./avatar-stack-overflow.ts`,view + edit 共用。
-      visibleCountOverride={stackVisibleCount}
+      // 只有 1 位 = 頭像 + 名字(spec.md §C),讓位的是名字、頭像留著,不照標籤的規則收成「+1」(收了也一樣是一個圓,沒讓出寬)
+      visibleCountOverride={selectedKeys.length === 1 ? 1 : stackVisibleCount}
       // 2026-05-14 I4 fix(per codex+Layer A 共識):hidden items 在 `+N` overflow popover 顯
       // Tag with avatar(對齊 view path MultiPersonDisplay popover SSOT,user 抓 display vs edit
       // overflow 視覺不一致)。
