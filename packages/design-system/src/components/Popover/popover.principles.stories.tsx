@@ -138,7 +138,7 @@ export const UsageGuidance: Story = {
 
       <UsageSection kind="whenNot">
         <TutorialList>
-          <li>滑過就能讀到的一句補充說明用 Tooltip。預覽人員名片用 <StoryLink kind="Design System/Components/ProfileCard/展示" name="懸停展開 ProfileCard">ProfileCard</StoryLink>，預覽連結用 <StoryLink kind="Design System/Components/HoverCard/展示" name="連結預覽卡">HoverCard</StoryLink>。</li>
+          <li>滑過就能讀到的一句補充說明用 Tooltip，人員名片用 <StoryLink kind="Design System/Components/ProfileCard/展示" name="懸停展開 ProfileCard">ProfileCard</StoryLink>，連結或文件的預覽用 HoverCard。</li>
           <li>表單欄位只需要選值時，用 Select 或 Combobox。</li>
           <li>面板裡還要再開一層才放得下時，改用 Dialog 或 Sheet。</li>
         </TutorialList>
