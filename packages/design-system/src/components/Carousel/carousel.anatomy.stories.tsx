@@ -49,7 +49,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="輪播結構" description="圖片在可視區內滑動，箭頭與指示點固定在可視區上方。這組照片會循環播放，最後一張仍可往後切換。">
+      <ExampleSection title="輪播結構" description="圖片在可視區內滑動，箭頭與指示點疊在圖片上，不跟著滑動。這組照片會循環播放，最後一張仍可往後切換。">
         <div className="max-w-[640px]">
           <Carousel opts={{ loop: true }}>
             <CarouselContent>
@@ -86,7 +86,7 @@ export const Overview: Story = {
             <tbody>
               {[
                 ['arrowPlacement', "'inside'|'outside'", "'inside'", '箭頭疊在照片上，或放在文字卡外側並一直顯示。配色跟著它走'],
-                ['orientation', "'horizontal'|'vertical'", "'horizontal'", '水平使用左右方向鍵，垂直使用上下方向鍵'],
+                ['orientation', "'horizontal'|'vertical'", "'horizontal'", '水平使用左右方向鍵。垂直使用上下方向鍵，箭頭移到上下兩端，指示點在右側中央直排'],
                 ['opts', 'EmblaOptionsType', '—', <>Embla options(<code>loop</code>、<code>align</code>、<code>dragFree</code> 等)</>],
                 ['plugins', 'EmblaPluginType[]', '—', '如加入自動播放外掛，必須提供暫停操作'],
                 ['setApi', '(api: CarouselApi) => void', '—', '取得輪播實例，以便從外部切換圖片'],
@@ -137,8 +137,8 @@ const InspectorInner = () => {
       <DocTable>
         <thead><tr><Th>部位</Th><Th>位置與顯示條件</Th></tr></thead>
         <tbody>
-          <tr><Td>切換箭頭</Td><Td>左右各內縮 12px，垂直置中。{simulateHover ? '目前固定顯示。' : '指標移入或鍵盤聚焦時顯示。'}</Td></tr>
-          <tr><Td>指示點</Td><Td>底部內縮 12px，水平置中，選中時寬度增加至 24px。</Td></tr>
+          <tr><Td>切換箭頭</Td><Td>左右各內縮 12px，垂直置中。垂直輪播改在上下兩端。{simulateHover ? '目前固定顯示。' : '指標移入或鍵盤聚焦時顯示。'}</Td></tr>
+          <tr><Td>指示點</Td><Td>底部內縮 12px，水平置中，選中時寬度增加至 24px。垂直輪播改在右側中央直排，選中時加高。</Td></tr>
         </tbody>
       </DocTable>
     </div>
@@ -342,7 +342,7 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="切換到第一張與最後一張" description="點指示點直接換圖。非循環模式下，到達端點時會隱藏不能再前進的箭頭。若用鍵盤按到端點，該箭頭會保留至焦點離開。">
+      <ExampleSection title="切換到第一張與最後一張" description="點指示點直接換圖。非循環模式下，到達端點時會隱藏不能再前進的箭頭，箭頭放在卡片外側時則改成停用。若用鍵盤按到端點，該箭頭會保留至焦點離開。">
         <div className="max-w-[560px]">
           <Carousel>
             <CarouselContent>
@@ -384,7 +384,7 @@ export const Accessibility = {
   render: () => (
     <ExampleSection title="無障礙設計" paragraph>
       <DocText>輪播是具名的 <code>region</code>，每張投影片是 <code>group</code>。自訂 <code>aria-label</code> 時請保留可辨識的名稱與位置。指示點是一組按鈕，<code>aria-current="true"</code> 表示目前位置。</DocText>
-      <DocText>按 Tab 依序移到可用的箭頭和各個指示點，按 Enter 或空白鍵啟動。焦點在輪播裡時，用左右方向鍵換圖，垂直輪播則用上下方向鍵。鍵盤聚焦時箭頭會顯示，即使到了端點也會保留到焦點離開。</DocText>
+      <DocText>按 Tab 依序移到可用的箭頭和各個指示點，按 Enter 或空白鍵啟動。焦點在輪播裡時，用左右方向鍵換圖，垂直輪播則用上下方向鍵。焦點在輸入框或下拉選單上時，方向鍵留給它，不換圖。鍵盤聚焦時箭頭會顯示，即使到了端點也會保留到焦點離開。</DocText>
     </ExampleSection>
   ),
 }

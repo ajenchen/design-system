@@ -100,7 +100,7 @@ export const Overview: Story = {
     <ExampleStack>
       <ExampleSection
         title="結構"
-        description={<>並排時每欄至少 {MIN}px，中間留 <code>--layout-space-loose</code>。空間不足時，每組各占一行，垂直間距與原本的欄距相同。</>}
+        description={<>並排時每欄至少 {MIN}px，中間留 <code>--layout-space-loose</code>。並排時兩組等高，矮的會被撐高，不想撐高的那一組加 <code>self-start</code>。空間不足時，每組各占一行，垂直間距與原本的欄距相同。</>}
       >
         <Region width="720px">通知設定</Region>
       </ExampleSection>

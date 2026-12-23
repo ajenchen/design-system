@@ -227,10 +227,16 @@ function LayoutReadout() {
   return (
     <div data-layout-body="fill" className="px-[var(--layout-space-loose)] space-y-[var(--layout-space-loose)]">
       <DescriptionList orientation="horizontal" divided>
-        <DescriptionItem label="Menu"><span data-readout="menu">{DISPLAY_LABEL[display.menu]}</span></DescriptionItem>
-        <DescriptionItem label="Right panel"><span data-readout="right">{DISPLAY_LABEL[display.right]}</span></DescriptionItem>
-        <DescriptionItem label="AI agent"><span data-readout="agent">{DISPLAY_LABEL[display.agent]}</span></DescriptionItem>
+        <DescriptionItem label="側欄"><span data-readout="menu">{DISPLAY_LABEL[display.menu]}</span></DescriptionItem>
+        <DescriptionItem label="右側面板"><span data-readout="right">{DISPLAY_LABEL[display.right]}</span></DescriptionItem>
+        <DescriptionItem label="任務助理"><span data-readout="agent">{DISPLAY_LABEL[display.agent]}</span></DescriptionItem>
       </DescriptionList>
+      <DocText>縮窄視窗，或用控制面板改各區的最小寬，看誰先讓位。這組數字用於試排，預設值見尺寸對照表。</DocText>
+      <TutorialList>
+        <li>視窗變寬或變窄時，依右側面板、任務助理、側欄的順序，放得下最小寬就並排。放不下時，右側面板仍然並排，任務助理改成右側浮層，側欄暫時收起。空間夠了會自己恢復。</li>
+        <li>使用者打開右側面板，而主內容、右側面板和任務助理的最小寬放不下時，任務助理直接關閉，不改成浮層。之後不會自動打開，要從入口鈕再打開。</li>
+        <li>只剩主內容和右側面板還是放不下時，兩邊各守最小寬，整個畫面水平捲動，並捲到剛打開的面板完整露出。</li>
+      </TutorialList>
       <CompleteSprintAction />
     </div>
   )
@@ -338,13 +344,6 @@ function LayoutRuleDemo(raw: LayoutRuleArgs) {
 // (開發備忘用一般註解,不進 docs —— 稽核 L136;讀者看的說明在 docs.description)
 export const StateBehavior: StoryObj<LayoutRuleArgs> = {
   name: '狀態行為',
-  parameters: {
-    docs: {
-      description: {
-        story: '縮窄視窗或用控制面板改變各區最小寬，觀察哪些面板仍能並排。這組數字用於試排，預設值見尺寸對照表。',
-      },
-    },
-  },
   args: {
     mainMinWidth: 600,
     menuMin: 200,
@@ -365,9 +364,23 @@ export const StateBehavior: StoryObj<LayoutRuleArgs> = {
   },
   // menuSize 只有兩檔:控制面板給單選;URL 用 `&args=menuSize:lg`(LayoutRuleDemo 裡另有一層「只認 lg,其餘當 md」)
   argTypes: {
-    menuSize: { control: 'inline-radio', options: ['md', 'lg'] },
-    menuBackgroundColor: { control: 'color' },
-    rightActions: { control: 'inline-radio', options: [0, 1, 2, 3] },
+    mainMinWidth: { name: '主內容最小寬' },
+    menuMin: { name: '側欄最小寬' },
+    menuInitial: { name: '側欄初始寬' },
+    menuMax: { name: '側欄最大寬' },
+    rightMin: { name: '右側面板最小寬' },
+    rightInitial: { name: '右側面板初始寬' },
+    rightMax: { name: '右側面板最大寬' },
+    agentMin: { name: '任務助理最小寬' },
+    agentInitial: { name: '任務助理初始寬' },
+    agentMax: { name: '任務助理最大寬' },
+    rail: { name: '側欄收合後留圖示列' },
+    menuSize: { name: '側欄密度', control: 'inline-radio', options: ['md', 'lg'] },
+    menuBackgroundColor: { name: '側欄底色', control: 'color' },
+    menuOpen: { name: '側欄開啟' },
+    rightOpen: { name: '右側面板開啟' },
+    rightActions: { name: '右側面板標題列按鈕數', control: 'inline-radio', options: [0, 1, 2, 3] },
+    agentOpen: { name: '任務助理開啟' },
   },
   render: (args) => <LayoutRuleDemo {...args} />,
 }

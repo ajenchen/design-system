@@ -61,7 +61,7 @@ export const UsageGuidance: Story = {
           <li><StoryLink kind="Design System/Components/Button/展示" name="預設">送出申請或儲存草稿</StoryLink>時，先決定哪個動作最重要。</li>
           <li>動作圖示放文字前，展開箭頭放最後。<StoryLink kind="Design System/Components/Button/展示" name="純圖示">純圖示按鈕</StoryLink>省略箭頭，另給讀屏名稱。<StoryLink kind="Design System/Components/Badge/設計原則" name="三種放置模式">計數</StoryLink>放文字旁，沒有文字才疊在圖示右上角。</li>
           <li>按下去就直接刪除、救不回來時，用紅底的 <code>primary</code> 加 <code>danger</code>，例如<StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">確認框的最後一顆</StoryLink>。還會再確認的刪除按鈕預設用一般顏色，想先提醒使用者時再加 <code>danger</code>。</li>
-          <li>尚未符合條件時<StoryLink kind="Design System/Components/Button/展示" name="停用">說明原因</StoryLink>。送出後仍在處理時，顯示<StoryLink kind="Design System/Components/Button/展示" name="載入中">載入進度</StoryLink>。</li>
+          <li>尚未符合條件時<StoryLink kind="Design System/Components/Button/展示" name="停用">說明原因</StoryLink>。送出後仍在處理時，顯示<StoryLink kind="Design System/Components/Button/展示" name="載入中">載入進度</StoryLink>。帶計數的按鈕進入這兩種狀態前，由產品先拿掉數字，元件不會自己藏。</li>
         </TutorialList>
       </UsageSection>
 
@@ -74,6 +74,7 @@ export const UsageGuidance: Story = {
 
       <UsageSection kind="siblings">
         <TutorialList>
+          <li>同一件事還有兩三種做法時，用 <StoryLink kind="Design System/Components/SplitButton/展示" name="建立任務">SplitButton</StoryLink>。主按鈕一按就建立任務，旁邊的箭頭才開選單，列出從範本建立等其他做法。</li>
           <li>同一層內容分頁用 Tabs。清單與看板擇一，用 SegmentedControl。</li>
           <li>「已解決」等狀態用 Tag，未讀數量用 Badge。</li>
         </TutorialList>
@@ -224,7 +225,7 @@ export const OrderRule: Story = {
 
       <TutorialRule
         title="工具列的分組與排序"
-        note={<>「更多操作」放在群組末端，前面不加分隔線。哪些動作該收進去，見<StoryLink kind="Design System/Patterns/Action Bar" name="溢出機制">操作列的溢出機制</StoryLink>。</>}
+        note={<>一列放不下時先縮搜尋框或標題，縮到下限後按鈕只剩圖示，再放不下才收進「更多操作」。按鈕不會縮到比自己的內容窄。「更多操作」放在群組末端，前面不加分隔線。哪些動作該收進去，見<StoryLink kind="Design System/Patterns/Action Bar" name="溢出機制">操作列的溢出機制</StoryLink>。</>}
       />
     </TutorialPage>
   ),
