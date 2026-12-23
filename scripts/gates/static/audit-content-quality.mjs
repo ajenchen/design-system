@@ -22,6 +22,9 @@
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「每個 `title` 只屬於一個檔案。」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「除設計規格頁外，啟用 `autodocs` 的頁面須在 `parameters.docs.description.component` 用一至三句說明用途與選用條件。」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「公開範例不可用 `!dev` 或 `test-only` 隱藏。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story 「截圖、無障礙和互動測試需要的開啟快照集中在 `test-only` 的 `OpenSnapshot`，避免同頁的遮罩和焦點互相干擾。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「側欄與文件頁不顯示，清單、直接網址、無障礙與互動測試仍保留。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「不得以 `!autodocs` 取代，也不得搭配 `!dev` 或 `!test`。」
 // @implements packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md#為什麼強制 `name:` 覆寫 「側欄用中文 `name:` 顯示章名，不加序號。」
 // Periodic content-quality audit for Storybook stories.
 /**
@@ -44,7 +47,8 @@
 //   2. Principles cross-references in plain text without LinkTo(對照X頁 / 見X / 跳X)
 //   3. Auto-generated stub patterns(`<X> 場景` CamelCase split without real content)
 //   4. Missing `name:` zh-TW on stories(showcase / principles)
-//   5. Storybook technical-probe visibility drift(`test-only` semantics)
+//   5. Storybook technical-probe visibility drift(`test-only` semantics);清單 scripts/data/storybook-probe-inventory.json
+//      裡的每一則都要在、標籤恰好是 test-only。範本的頁不開文件頁,匯入檢查頁的元件數要取自實際匯出。
 //      同頁範例同名或僅改名複製、展示頁重放規格矩陣、以隱藏測試充當公開範例。
 //   6. Literal Markdown in JSX canvas: **emphasis** everywhere; `code` backticks on every story page
 //      (teaching pages = principles + Tokens / Patterns doc pages: always 0, 2026-10-20 teaching audit T12;
@@ -546,7 +550,8 @@ const violations = {
 };
 let autoFixed = 0;
 
-function checkStoryVisibility(file, meta, exportedStories) {
+const probeInventory = new Map(Object.entries(JSON.parse(readFileSync('scripts/data/storybook-probe-inventory.json', 'utf8')).stories));
+function checkStoryVisibility(file, content, meta, exportedStories) {
   const { title, tags } = meta;
   const internal = /^Design System\/Internal(?: Patterns)?\//.test(title);
   const fail = issue => violations.storyVisibility.push({ file, issue });
@@ -560,6 +565,16 @@ function checkStoryVisibility(file, meta, exportedStories) {
       fail(name + ' 不可用 !dev 隱藏公開範例');
     }
   }
+  // 寫在共用物件裡再展開的標籤,上面逐則看不到,所以另看原文(註解不算)
+  if (/tags:\s*\[[^\]]*['"]!autodocs['"]/.test(maskComments(content, { path: file })) && ![meta, ...exportedStories.values()].some(story => story.tags.includes('!autodocs'))) {
+    fail('共用設定不可用 !autodocs 取代 test-only');
+  }
+  for (const name of probeInventory.get(file) ?? []) {
+    const own = exportedStories.get(name)?.tags;
+    if (!own) fail(name + ' 在測試範例清單裡,檔案卻沒有這一則');
+    else if (own.length !== 1 || own[0] !== 'test-only') fail(name + " 是測試範例,標籤須恰好是 ['test-only'],現在是 " + JSON.stringify(own));
+  }
+  probeInventory.delete(file);
 }
 
 // 一個 title 只能有一個 CSF 檔(2026-10-13):Storybook 把同 title 的檔併成同一頁,而那一頁的文件頁(Autodocs)與側欄節點
@@ -745,7 +760,7 @@ for (const file of walk(STORIES_DIR)) {
     for (const name of exportedStories.keys()) if (!included.has(name)) exportedStories.delete(name);
   }
   checkStoryContract(file, sourceFile, meta, names, hasDefault);
-  checkStoryVisibility(file, meta, exportedStories);
+  checkStoryVisibility(file, content, meta, exportedStories);
   const readerStories = new Map([...exportedStories].filter(([name, story]) =>
     /^[A-Z]/.test(name) && !story.tags.includes('test-only')
   ));
@@ -1061,8 +1076,12 @@ if (densityScanned === 0) violations.retiredDensityWording.push({ file: STORIES_
 for (const file of walk('apps/template/src')) {
   const content = readFileSync(file, 'utf-8');
   const sourceFile = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  checkStoryVisibility(file, csfMeta(sourceFile), exportedStoryDefinitions(sourceFile));
+  checkStoryVisibility(file, content, csfMeta(sourceFile), exportedStoryDefinitions(sourceFile));
+  const code = maskComments(content, { path: file });
+  if (/tags:\s*\[[^\]]*['"]autodocs['"]/.test(code)) violations.storyVisibility.push({ file, issue: '範本的頁不開文件頁(autodocs)' });
+  if (basename(file) === 'DsImportSmoke.stories.tsx' && /\b(\d{2,})\/\1\b/.test(code)) violations.storyContract.push({ file, issue: '元件數寫死了,要取自實際匯出' });
 }
+for (const file of probeInventory.keys()) violations.storyVisibility.push({ file, issue: '測試範例清單列了這個檔,實際沒有掃到' });
 
 const sharedPreview = readFileSync('packages/storybook-config/preview.tsx', 'utf-8');
 checkStorybookConfig(sharedPreview);

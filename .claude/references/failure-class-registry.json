@@ -1935,7 +1935,6 @@
      "test-story-determinism-invariant.mjs",
      "test-story-helper-duplication-invariant.mjs",
      "test-storybook-docs-race-invariant.mjs",
-     "test-storybook-test-only-semantics.mjs",
      "test-storybook-third-party-notices-invariant.mjs",
      "test-switch-thumb-ring-invariant.mjs",
      "test-sync-all-transaction.mjs",

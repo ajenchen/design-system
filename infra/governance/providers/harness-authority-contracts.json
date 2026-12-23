@@ -1643,7 +1643,7 @@
           "executionOwners": [
             {
               "kind": "test-path",
-              "path": "scripts/tests/test-release-bom.mjs"
+              "path": "scripts/tests/test-workflow-security.mjs"
             }
           ]
         }
