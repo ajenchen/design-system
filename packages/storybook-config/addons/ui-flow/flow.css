@@ -359,7 +359,8 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
 }
 /* From farther away the title shrinks, but a finger does not. Above it lies the
    gap between two rows, 66 pixels at the least as a title counts them, so the
-   button may reach up there. The first row has a caption or the edge above. */
+   button may reach up there, two short of the frame above. The first row has a
+   caption or the edge above. */
 .uf-world[data-far='1'] .uf-frame[data-roomy] h3 {
   height: 34px;
 }
@@ -367,7 +368,7 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   height: 48px;
 }
 .uf-world[data-far='3'] .uf-frame[data-roomy] h3 {
-  height: 66px;
+  height: 64px;
 }
 .uf-world:not([data-far='']) .uf-frame[data-roomy] h3 {
   pointer-events: none;
@@ -382,7 +383,7 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   top: -27px;
 }
 .uf-world[data-far='3'] .uf-frame[data-roomy] a.uf-play::after {
-  top: -45px;
+  top: -43px;
 }
 .uf-world[data-overview='true'] .uf-frame h3 span {
   max-width: 0;

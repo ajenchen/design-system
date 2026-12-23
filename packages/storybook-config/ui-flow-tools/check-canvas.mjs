@@ -79,13 +79,13 @@ try {
         const frame = link.closest('[data-step]')
         const row = [...frame.parentElement.querySelectorAll('[data-step]')].map((one) => one.getBoundingClientRect().top)
         const first = frame.getBoundingClientRect().top < Math.min(...row) + 1
-        return { step: frame.dataset.step, high: bottom - top, room: r.bottom - edge, own: first ? (r.height * 24) / 21 : 24 }
+        return { step: frame.dataset.step, high: bottom - top, room: r.bottom - edge, own: (r.height * 24) / 21, first }
       })
     })
-    for (const { step, high, room, own } of targets) {
+    for (const { step, high, room, own, first } of targets) {
       const where = width + ' 全圖 ' + step + ' 的外開按鈕'
-      assert(high > Math.min(24, room, own) - 1, where + '太矮：' + high + '，上方有 ' + room.toFixed(1))
-      assert(high < Math.max(24, room) + 1, where + '蓋到上面的東西：' + high + '，上方有 ' + room.toFixed(1))
+      assert(high > Math.min(24, room, first ? own : 24) - 1, where + '太矮：' + high + '，上方有 ' + room.toFixed(1))
+      assert(high < Math.max(own, room) + 0.6, where + '蓋到上面的東西：' + high + '，上方有 ' + room.toFixed(1))
     }
     const short = targets.filter(({ high }) => high < 23)
     const least = Math.min(...targets.map(({ high }) => high))
