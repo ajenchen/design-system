@@ -23,7 +23,7 @@
  *       (n) both 不擋 Radix 的捲軸滾輪 → B-hop 紅   (o) leak 關掉不放監聽、block 整份文件掛會擋的 → R-free 紅;keep 接手完不放 → R-free、B-ring、B-nested 紅
  *       (p) leave 接手後的下一下不接著捲 → F-leave、B-hop 紅   (q) first 沒得捲的第一下放過去 → H-first 紅   (r) page 不看整頁捲不捲得動 → H-page 紅
  *       (c) blocked 不看背景是否被擋 → N-modal 紅   (d) off 不理會 data-scroll-handoff → N-context-menu 紅   (e) touch 不看 touch-action → N-touch-none 紅
- *   綠: 全部格相符。每一格都先確認前提:指標底下真的是那個浮層、捲動區真的捲得動;不成立 = INSTRUMENT-FAIL,不是通過。
+ *   綠: 全部格相符。每一格都先確認前提:指標底下真的是那個浮層、捲動區真的捲得動、量「同一次手勢」的格子兩下滾輪沒有隔成兩次(隔開就整格重量);不成立 = INSTRUMENT-FAIL,不是通過。
  *       沒有 storybook 建置(樣式取它的 preview CSS)= MISSING-BUILD(exit 2)。
  *   量法: 夾具 scripts/test-fixtures/overlay-scroll-handoff/fixture.tsx 每次從原始碼重新打包;真滑鼠滾輪與 CDP 觸控事件(造不出真的才用合成事件:F-start、B-hop),讀 scrollTop。
  *
@@ -48,6 +48,10 @@ const STEPS = 6
 // @value-role: fixture — 指標停在邊緣上連續滾:每下的量要小,滾完浮層還在指標旁
 const EDGE_RUN_PX = 4
 const EDGE_RUN = 5
+// @value-source: packages/design-system/src/lib/overlay-scroll-handoff.ts 「const WHEEL_GESTURE_GAP_MS = 200」
+const GESTURE_GAP_MS = 200
+// @value-role: fixture — 機器太擠、兩下滾輪隔成兩次手勢時重滾幾次;次數不參與判定,用完就是儀器失效
+const GESTURE_TRIES = 5
 /** 自檢同時跑幾種破法 */
 const SELFTEST_LANES = 3
 
@@ -159,10 +163,22 @@ async function wheelListeners(cdp) {
   return { blocking: wheel.filter((l) => !l.passive).length, all: wheel.length }
 }
 
-async function runCase({ page, cdp }, fx, c) {
+/** 頁面收到的滾輪之間最長隔多久。隔到一次手勢的界線以上,後面那幾下就是新的一次手勢,量到的不是「同一次」 */
+const recordWheels = (page) => page.evaluate(() => {
+  if (!window.wheelTimes) addEventListener('wheel', (event) => window.wheelTimes.push(event.timeStamp), { capture: true, passive: true })
+  window.wheelTimes = []
+})
+const longestGap = (page) => page.evaluate(() => Math.max(0, ...window.wheelTimes.slice(1).map((at, i) => at - window.wheelTimes[i])))
+
+async function runCase({ page, cdp }, fx, c, attempt = 1) {
   const centre = (selector) => centreOf(page, selector)
   const settled = () => settle(page)
   const fail = (reason) => new StoryRenderInstrumentError({ storyId: `夾具 ${c.id}`, url: c.q, kind: 'precondition', reason, failedRequests: [] })
+  // 機器太擠,兩下滾輪隔成了兩次手勢:整格從頭再量;一直量不到同一次手勢 = 儀器失效,不判元件
+  const again = (gap) => {
+    if (attempt === GESTURE_TRIES) throw fail(`連續 ${GESTURE_TRIES} 趟都有兩下滾輪隔 ${Math.round(gap)}ms 以上(一次手勢的界線 ${GESTURE_GAP_MS}ms)`)
+    return runCase({ page, cdp }, fx, c, attempt + 1)
+  }
   await page.mouse.move(2, 2)
   await openStory(page, `${fx.url}?case=${encodeURIComponent(c.q)}`, { waitFor: c.open ? '#anchor' : '#layer', settleFrames: 5, notFound: fx.notFound, label: `夾具 ${c.id}` })
   if (c.open) { await page.locator('#anchor').click({ button: 'right' }); await page.locator('#layer').waitFor() }
@@ -213,7 +229,10 @@ async function runCase({ page, cdp }, fx, c) {
       await page.mouse.move(...(c.id === 'B-nested' ? points[0] : [points[0][0], t + 4]))
       await run(1)
       await page.evaluate(() => new Promise((done) => setTimeout(done, 450))) // 固定等待:同上,讓第一下的手勢結束
+      await recordWheels(page)
       const moved = await run(EDGE_RUN)
+      const gap = await longestGap(page)
+      if (gap >= GESTURE_GAP_MS) return again(gap)
       if (moved !== EDGE_RUN_PX * EDGE_RUN) stuck.push(`連續滾 ${EDGE_RUN} 下捲了 ${moved}(該是 ${EDGE_RUN_PX * EDGE_RUN})`)
       // 浮層跟著內容捲走了:先捲回原位,那一點才又在邊緣上
       await reset(); await settled()
@@ -299,12 +318,15 @@ async function runCase({ page, cdp }, fx, c) {
     const at = [box.x + box.width / 2, box.y - STEP_PX / 2]
     await page.mouse.move(...at)
     if (await page.evaluate(HIT, at)) throw fail('起點不該在浮層上')
+    await recordWheels(page)
     let covered = 0
     for (let i = 0; i < STEPS; i++) {
       if (await page.evaluate(HIT, at)) covered++
       await page.mouse.wheel(0, STEP_PX)
       await settled()
     }
+    const gap = await longestGap(page)
+    if (gap >= GESTURE_GAP_MS) return again(gap)
     if (!covered) throw fail('捲的過程中浮層沒有移到指標底下')
     const after = await page.evaluate(STATE)
     const want = STEP_PX * STEPS
