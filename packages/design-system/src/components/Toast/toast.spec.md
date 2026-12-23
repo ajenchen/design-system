@@ -221,7 +221,7 @@ Toast 使用單一元件級寬度，以維持穩定的訊息行長與頁面遮�
 - **Inspector(函式觸發形態)**:Toast 透過 `toast()` **函式觸發**,不是 JSX 元件——anatomy `Inspector` story 以 Controls 編 ToastOptions + 觸發按鈕即時跳出對應通知,取代典型 JSX prop 面板;ToastOptions schema 另完整列於 `Overview` 表格。
 - **無 SizeMatrix**:Toast 固定寬度 **360px**(視窗 600px 以下改整列滿寬,見本 spec「寬度(元件級常數)」段),單一 canonical width 跨 variant 不變——參考 Sonner default(Material Snackbar 是 344–672px 的彈性寬,https://github.com/material-components/material-components-web/blob/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-snackbar/_snackbar-theme.scss#L60-L61,本 DS 不跟)。無 sm/md/lg size prop,也不隨 density 變(浮層是獨立視覺語境)。
 
-對應 anatomy story:`Overview` + `Inspector` + 元件特有 `ContainerArchitecture`(三層結構解 shadow 陰影 bug) + `ColorMatrix`(Variant × Theme 策略) + `StateBehavior`(dismiss / stacking / pause / swipe) + `Accessibility`。
+對應 anatomy story:`Overview`(含三層容器,解 shadow 陰影 bug) + `Inspector` + `ColorMatrix`(Variant × Theme 策略) + `StateBehavior`(dismiss / stacking / pause / swipe) + `Accessibility`。
 
 ---
 

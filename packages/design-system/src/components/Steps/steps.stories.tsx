@@ -186,7 +186,7 @@ export const Default: Story = {
   },
 }
 
-// @story-history: FocusRingCombinations 的完成、錯誤與目前位置互動見設計原則 ParentControlled。
+// @story-history: FocusRingCombinations 的完成、錯誤與目前位置互動見設計規格 StateBehavior。
 
 // ── Non-linear ──────────────────────────────────────────────────────────
 
@@ -354,6 +354,7 @@ export const NonLinear: Story = {
 
 export const Horizontal: Story = {
   name: '水平',
+  parameters: { docs: { description: { story: '五步以內、寬度足夠，而且每步的內容放在步驟條外時，用水平排列。手機上改用垂直。點已完成的「寄送地址」可以回頭核對，完成紀錄留著。' } } },
   render: () => {
     const [value, setValue] = React.useState('shipping')
     return (
@@ -399,4 +400,4 @@ export const Horizontal: Story = {
 //   (steps.spec.md「A11y 預設」如實寫明),規則文字保留為指引。
 
 // @story-history: MixedDescription(欄節奏驗證 grid)retired 2026-06-11 per audit
-//   指示點對齊標題第一行的範例由設計規格 IndentAlignment 集中呈現。
+//   指示點對齊標題第一行的範例由設計規格 SizeMatrix 呈現。

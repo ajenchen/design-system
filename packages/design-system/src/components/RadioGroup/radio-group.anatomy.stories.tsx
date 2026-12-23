@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { RadioGroup, RadioGroupItem } from './radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -111,7 +111,24 @@ export const Overview = {
         </div>
       </ExampleSection>
 
-      {/* Props table */}
+      {/* Props tables */}
+      <ExampleSection title="RadioGroup 屬性">
+        <DocTable>
+            <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
+            <tbody>
+              {[
+                ['value / defaultValue', 'string', '—', '目前選中的值或初始值，都不給時整組都沒選'],
+                ['onValueChange', '(value: string) => void', '—', '改選時回傳新的值'],
+                ['orientation', "'vertical' | 'horizontal'", '—', '排列方向，方向鍵也只認這一軸。不設時直式排列，四個方向鍵都能用'],
+                ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", '預設沿用 Field 模式'],
+                ['disabled', 'boolean', 'false', '停用整組'],
+                ['required', 'boolean', 'false', '標示必選，不會自動選一項'],
+              ].map(([p, t, d, desc]) => (
+                <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
+              ))}
+            </tbody>
+          </DocTable>
+      </ExampleSection>
       <ExampleSection title="RadioGroupItem 屬性">
         <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
@@ -315,7 +332,10 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="切換付款方式，檢閱「信用卡」選項的圓框與圓點。">
+    <ExampleSection
+      title="元件檢閱器"
+      description={<>切換付款方式，檢閱「信用卡」選項的圓框與圓點。State 選 hover 時，將滑鼠移到選項上核對顏色。四種模式是欄位共用的，對照見<StoryLink kind="Design System/Components/Field/展示" name="唯讀與純顯示用同一個值">Field 展示</StoryLink>。沒有放進 Field 的唯讀群組會保留所有選項和原色。</>}
+    >
       <InspectorInner />
     </ExampleSection>
   ),
@@ -329,7 +349,7 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="圓框與圓點" description="選取後底色維持不變，圓框與圓點改用主色。">
+      <ExampleSection title="圓框與圓點" description="選取後底色維持不變，圓框與圓點改用主色。將滑鼠移到 hover 欄的圓框上，可看到邊框變色。">
         <DocTable>
             <thead><tr><Th>狀態</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
             <tbody>
@@ -352,28 +372,6 @@ export const ColorMatrix = {
                       </Td>
                     )
                   })}
-                </tr>
-              ))}
-            </tbody>
-          </DocTable>
-
-        {/* Token summary */}
-      </ExampleSection>
-      <ExampleSection title="Token 摘要">
-        <DocTable>
-            <thead><tr><Th>屬性</Th><Th>Unchecked</Th><Th>Checked</Th><Th>Disabled（共用）</Th></tr></thead>
-            <tbody>
-              {[
-                ['邊框', '--border', '--primary', 'transparent'],
-                ['底色', '--surface', '--surface', '--bg-disabled'],
-                ['Dot', '(hidden)', '--primary', '--fg-disabled / (hidden)'],
-                ['Hover 邊框', '--border-hover', '--primary-hover', '—'],
-              ].map(([label, unchk, chk, dis]) => (
-                <tr key={label}>
-                  <Td>{label}</Td>
-                  <Td mono>{unchk}</Td>
-                  <Td mono>{chk}</Td>
-                  <Td mono>{dis}</Td>
                 </tr>
               ))}
             </tbody>
@@ -498,7 +496,6 @@ export const Accessibility = {
       <li>用 Field 標籤或 <code>aria-label</code> 為整個 <code>radiogroup</code> 命名，每個 <code>radio</code> 另有自己的選項名稱。</li>
       <li>整組只佔一個 Tab 停留點。焦點進入已選項，尚未選取時進入第一個可用項。再按 Tab 離開。</li>
       <li>方向鍵移動並選取，指定排列方向時只用該軸的方向鍵。按空白鍵選取焦點所在項目。</li>
-      <li>鍵盤焦點外框寬 2px，外距 2px。Field 內的唯讀群組只顯示選中的名稱。</li>
     </TutorialList>
   ),
 }

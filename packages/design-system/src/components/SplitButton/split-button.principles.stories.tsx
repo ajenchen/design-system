@@ -2,7 +2,7 @@
 // SplitButton 只有一個決策維度(這個動作有沒有「最常用的那一個」加上幾種同類做法),四型與接縫住設計規格頁。
 // @overlay-open-skip: 這一頁教的是該用哪一種鈕(收起時的樣子);選單打開的樣子看展示頁「開啟狀態」,預設打開會蓋住旁邊的對照(2026-12-22)。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { ChevronDown, Copy, LayoutTemplate, MoreVertical, Pencil, Plus, Trash2, Upload } from 'lucide-react'
+import { ChevronDown, Copy, FileSpreadsheet, FileText, LayoutTemplate, MoreVertical, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { SplitButton } from './split-button'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
@@ -30,6 +30,14 @@ const CreateMenu = () => (
   </>
 )
 
+/** 匯出報表的其他格式(同一件事) */
+const ExportMenu = () => (
+  <>
+    <DropdownMenuItem startIcon={FileText}>匯出 PDF</DropdownMenuItem>
+    <DropdownMenuItem startIcon={FileText}>匯出 CSV</DropdownMenuItem>
+  </>
+)
+
 /** 一筆任務的操作(彼此無關) */
 const RowActions = () => (
   <>
@@ -53,6 +61,16 @@ export const UsageGuidance: Story = {
         >
           <SplitButton variant="primary" startIcon={Plus} menuLabel="更多建立方式" menu={<CreateMenu />}>建立任務</SplitButton>
           <ExampleCaption>選單裡都是「建立任務」的其他做法，左半永遠是最常用的那一個。</ExampleCaption>
+        </TutorialRule>
+        <TutorialRule
+          title="次要的動作沿用預設外觀"
+          note="匯出和旁邊的「篩選」同一等級，不指定 variant 就是 tertiary。整頁最主要的動作才用 primary。"
+        >
+          <ButtonGroup>
+            <Button variant="tertiary">篩選</Button>
+            <SplitButton startIcon={FileSpreadsheet} menuLabel="其他匯出格式" menu={<ExportMenu />}>匯出 Excel</SplitButton>
+          </ButtonGroup>
+          <ExampleCaption>最常用的 Excel 放左半，PDF 和 CSV 收進箭頭。</ExampleCaption>
         </TutorialRule>
       </UsageSection>
 
@@ -85,12 +103,26 @@ export const UsageGuidance: Story = {
           </ButtonGroup>
           <ExampleCaption>兩顆按鈕並排，各一鍵。</ExampleCaption>
         </TutorialRule>
+        <TutorialRule
+          title="❌ 只有一半不能用"
+          note="沒有改動時「儲存」不能按，「另存新版本」還是可以。SplitButton 只能整組停用，只灰一半會分不出哪一半能按。"
+        >
+          <SplitButton variant="primary" disabled disabledReason="目前沒有可以儲存的變更" menuLabel="其他儲存方式" menu={<DropdownMenuItem>另存新版本</DropdownMenuItem>}>
+            儲存
+          </SplitButton>
+          <ExampleCaption warn>整組停用後，「另存新版本」也打不開。</ExampleCaption>
+          <ButtonGroup>
+            <Button variant="primary" disabled disabledReason="目前沒有可以儲存的變更">儲存</Button>
+            <Button variant="tertiary">另存新版本</Button>
+          </ButtonGroup>
+          <ExampleCaption>拆成兩顆按鈕，只停用「儲存」。</ExampleCaption>
+        </TutorialRule>
       </UsageSection>
 
       <UsageSection kind="siblings">
         <TutorialList>
           <li>整顆都開選單、箭頭只是指示：有字用 Button 加 <code>endIcon</code>，只有圖示用 <code>iconOnly</code> 的 ⋯（不畫箭頭）。</li>
-          <li>SplitButton 的箭頭是第二顆鈕，所以只有圖示的那一型也畫箭頭；兩者的差別寫在規格「箭頭」。</li>
+          <li>SplitButton 的箭頭是第二顆鈕，所以只有圖示的那一型也畫箭頭。</li>
           <li>危險動作不放進 SplitButton，用 Button 的 <code>danger</code>。</li>
           <li>選一個值（排序、檢視方式）用 Select 或 SegmentedControl，不用 SplitButton。</li>
         </TutorialList>

@@ -268,7 +268,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 
 - **無 ColorMatrix**:SegmentedControl 沒有 Button 那種強調層級 variant(primary / secondary / tertiary / text)——只有「選中 / 未選」兩種 **state**,色彩變化純由 state 驅動(底色恆為 `bg-surface` 不變;選中 = `text-primary` + `border-primary`;未選 hover = `text-foreground`,詳「狀態」段)。這是 pill 風格元件(Chip / SegmentedControl)共用的選中規則,非 Button variant。因此 ColorMatrix(逐 variant 列色)不適用,狀態色已在 `StateBehavior` 完整覆蓋。
 
-對應 anatomy story:`Overview` + `Inspector` + `SizeMatrix` + `StateBehavior` + 元件特有 `FullWidthMatrix` + `IconOnlyMatrix` + `Accessibility`。Inspector 用 Storybook Controls 即時切 `size` × `width` × `iconOnly`(在 Storybook 裡直接看各組合);三張矩陣 story(`SizeMatrix` / `FullWidthMatrix` / `IconOnlyMatrix`)則提供結構性並排對照,兩者互補。
+對應 anatomy story:`Overview` + `Inspector` + `SizeMatrix`(四種尺寸與兩種寬度)+ `StateBehavior` + `Accessibility`;`IconOnlyMatrix` 是只給瀏覽器檢查用的底稿(test-only)。Inspector 用 Storybook Controls 即時切 `size` × `width` × `iconOnly`(在 Storybook 裡直接看各組合);`SizeMatrix` 提供結構性並排對照,兩者互補。
 
 ---
 

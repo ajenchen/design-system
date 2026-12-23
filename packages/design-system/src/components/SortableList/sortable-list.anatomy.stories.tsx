@@ -52,7 +52,7 @@ export const StateBehavior: Story = {
         <DocTable aria-label="SortableList 列狀態表">
             <thead><tr><Th>狀態</Th><Th>畫面反應</Th><Th>範例</Th></tr></thead>
             <tbody>
-              <tr><Td>不能點的列</Td><Td>沒有滑過底色、游標不變;把手與後綴各自有自己的滑過</Td><Td><StoryLink kind="Design System/Components/SortableList/展示" name="帶後綴的列">帶後綴的列</StoryLink></Td></tr>
+              <tr><Td>不能點的列</Td><Td>沒有滑過底色，游標不變。把手與後綴各自有自己的滑過</Td><Td><StoryLink kind="Design System/Components/SortableList/展示" name="看板欄位順序">看板欄位順序</StoryLink></Td></tr>
               <tr><Td>可點的列 · 滑過</Td><Td>整列改變底色，顯示手形游標</Td><Td><StoryLink kind="Design System/Components/SortableList/展示" name="專案檢視清單">專案檢視清單</StoryLink></Td></tr>
               <tr><Td>選中</Td><Td>滑過時維持選中底色</Td><Td><StoryLink kind="Design System/Components/SortableList/展示" name="專案檢視清單">專案檢視清單</StoryLink></Td></tr>
               <tr><Td>鎖定</Td><Td>把手換成 16px 鎖頭（fg-muted），不能拖曳，其他列也不能排到它的位置。不能點的列名稱用停用色，可點的列維持正文色</Td><Td><StoryLink kind="Design System/Components/SortableList/展示" name="看板欄位順序">看板欄位順序</StoryLink></Td></tr>

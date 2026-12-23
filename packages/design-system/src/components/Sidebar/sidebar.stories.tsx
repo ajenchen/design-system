@@ -184,7 +184,7 @@ const PENDING_ISSUES: IssueRow[] = [
   { key: 'ENG-1037', title: '對帳報表匯出 CSV 金額少了千分位', assignee: TEAM.張詠晴, due: '2026/11/11' },
   { key: 'ENG-1029', title: '支付失敗通知信的重試連結過期', assignee: TEAM.王俊傑, due: '2026/11/12' },
 ]
-// 專案 → 這個專案的議題(「群組動作」新建的專案還沒有議題 → DataTable 自己的空狀態)
+// 專案 → 這個專案的議題(「新增專案與未讀數」新建的專案還沒有議題 → DataTable 自己的空狀態)
 const PROJECT_ISSUES: Record<string, IssueRow[]> = {
   結帳流程改版: [
     { key: 'ENG-1042', title: '結帳頁 Apple Pay 按鈕在 Safari 17 不出現', assignee: TEAM.林雅婷, due: '2026/11/10' },
@@ -438,8 +438,8 @@ const PROJECTS_SEED: { id: string; label: string; children?: { id: string; label
 ]
 const PROJECTS_BACKLOG = ['會員等級重算', '發票寄送']
 export const GroupAction: Story = {
-  name: '群組動作',
-  parameters: { docs: { description: { story: '按「所有專案」旁的加號，清單會新增一筆專案。專案底下可以再放子專案，所以用樹狀清單。收合側欄時，整組一起隱藏。' } } },
+  name: '新增專案與未讀數',
+  parameters: { docs: { description: { story: '按「所有專案」旁的加號，清單會新增一筆專案。專案底下可以再放子專案，所以用樹狀清單。未讀數只標在 Inbox，其他列不放。收合側欄時，未讀數和整組專案一起隱藏。' } } },
   render: function GroupActionStory() {
     const [activeId, setActiveId] = React.useState<string>('checkout')
     const [projects, setProjects] = React.useState(PROJECTS_SEED)
@@ -459,11 +459,14 @@ export const GroupAction: Story = {
             <SidebarGroup>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {MAIN_NAV.slice(0, 2).map((item) => (
+                  {/* 側欄只有「要你處理的未讀」標數量,其他列不放(sidebar.spec.md「側欄的數量徽章」)。徽章是列鈕的同層兄弟、不在按鈕裡,
+                      所以數字併進列鈕的讀屏名、徽章本身 aria-hidden(badge.spec.md「aria-label 模式」) */}
+                  {MAIN_NAV.map((item) => (
                     <SidebarMenuItem key={item.id}>
-                      <SidebarMenuButton id={item.id} startIcon={item.icon} tooltip={item.label}>
+                      <SidebarMenuButton id={item.id} startIcon={item.icon} tooltip={item.label} aria-label={item.id === 'inbox' ? 'Inbox, 12 unread' : undefined}>
                         {item.label}
                       </SidebarMenuButton>
+                      {item.id === 'inbox' && <SidebarMenuBadge count={12} max={99} variant="high" aria-hidden />}
                     </SidebarMenuItem>
                   ))}
                 </SidebarMenu>
@@ -539,9 +542,10 @@ export const LongGroupTitles: Story = {
 // ── 1c. 收件匣未讀數(SidebarMenuBadge)──────────────────────────────────
 // 側欄只有「要你處理的未讀」標數量,其他列不放(sidebar.spec.md「側欄的數量徽章」)。level 照 badge.spec.md「選 level 的流程」:未讀 = 有感影響的待辦 → high。
 // 徽章是列鈕的同層兄弟、不在按鈕裡,所以數字併進列鈕的讀屏名、徽章本身 aria-hidden(badge.spec.md「aria-label 模式」:由父層整合主內容 + 計數,不念兩次)。
+// 只給量測閘用(test-only):scripts/gates/browser/sidebar-main-follows-selection-invariant.mjs 量「點專案、點導覽,主區跟著換」。給人看的未讀數在「新增專案與未讀數」。
 export const NavCountBadge: Story = {
   name: '收件匣未讀數',
-  parameters: { docs: { description: { story: '只有收件匣標未讀數，其他列不放。收合側欄後，讀屏仍能讀出數量。' } } },
+  tags: ['test-only'],
   render: function NavCountBadgeStory() {
     const [activeId, setActiveId] = React.useState<string>('checkout')
     const project = PROJECTS_SEED.flatMap((p) => [p, ...(p.children ?? [])]).find((p) => p.id === activeId)
@@ -676,7 +680,7 @@ const PROJECTS_TREE = [
   { id: 'analytics', label: 'Analytics', icon: Folder },
 ]
 
-// 收藏(Favorites 群組):真實專案名,沿用同檔「群組動作」的專案(稽核 M095:原本 alpha / beta / gamma 是佔位符)
+// 收藏(Favorites 群組):真實專案名,沿用同檔「新增專案與未讀數」的專案(稽核 M095:原本 alpha / beta / gamma 是佔位符)
 const FAVORITES_SEED = [
   { id: 'fav-checkout', label: '結帳流程改版' },
   { id: 'fav-reconcile', label: '對帳批次' },
@@ -872,9 +876,10 @@ export const MixedContent: Story = {
 
 // ── 3. Offcanvas 模式 ─────────────────────────────────────────────────────
 
+// 只給量測閘用(test-only):scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs 量「收起後寬 0、選單項不可聚焦、不畫分隔線」。給人看的在設計規格「狀態行為」。
 export const Offcanvas: Story = {
   name: '抽屜收合（離畫面外）',
-  parameters: { docs: { description: { story: '收合後，主內容可用整個畫面。點左上角的開關或按 Cmd/Ctrl+B 重新展開。' } } },
+  tags: ['test-only'],
   render: () => {
     const [activeId, setActiveId] = React.useState<string>(MAIN_NAV[0].id)
 
@@ -916,7 +921,7 @@ export const Offcanvas: Story = {
 
 export const IntegrationSidebar: Story = {
   name: '導覽圖示和服務標誌並列',
-  parameters: { docs: { description: { story: '比較上方的導覽圖示和下方的服務標誌。即使圖示寬度不同，名稱仍從同一位置開始。' } } },
+  parameters: { docs: { description: { story: '比較上方的導覽圖示和下方的服務標誌。圖示寬度不同，名稱仍從同一位置開始。同一份選單裡圖示和標誌並列時才需要這樣對齊，整排都是圖示時不用。' } } },
   render: () => {
     // 用 uniformPrefix 對齊主導覽圖示與服務標誌後面的名稱。
     // 主導覽取 MAIN_NAV 前三項(同一份字;2026-11-15 前這裡另寫一份 Home / Inbox / Team,

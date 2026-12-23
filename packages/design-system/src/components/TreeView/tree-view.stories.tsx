@@ -505,7 +505,8 @@ const PERMISSION_GROUPS: Record<string, readonly string[]> = {
   write: ['write-docs', 'write-media'],
 }
 
-const CheckboxTree = () => {
+/** `sentinels`:樹的前後各放一顆看不見的按鈕,只給 test-only「多選 — 鍵盤路線」量「Tab 一下離開整棵樹」;讀者看的「多選」不放 */
+const CheckboxTree = ({ sentinels = false }: { sentinels?: boolean }) => {
   const [selectedIds, setSelectedIds] = React.useState(
     () => new Set(['read', 'read-docs', 'read-media', 'write-docs'])
   )
@@ -541,7 +542,7 @@ const CheckboxTree = () => {
 
   return (
     <div>
-      <button type="button" className="sr-only">樹狀清單之前</button>
+      {sentinels && <button type="button" className="sr-only">樹狀清單之前</button>}
       {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
       <div className="w-[300px] border border-divider rounded-md bg-surface overflow-hidden py-2">
         <TreeView
@@ -583,13 +584,14 @@ const CheckboxTree = () => {
           </TreeItem>
         </TreeView>
       </div>
-      <button type="button" className="sr-only">樹狀清單之後</button>
+      {sentinels && <button type="button" className="sr-only">樹狀清單之後</button>}
     </div>
   )
 }
 
 export const WithCheckbox: Story = {
   name: '多選',
+  parameters: { docs: { description: { story: '取消「讀取權限」，底下兩項會一起取消。「寫入權限」只勾了其中一項，所以顯示半選。這個連動由產品算好，元件預設每一列各自勾選。' } } },
   render: () => <CheckboxTree />,
 }
 
@@ -600,7 +602,7 @@ export const WithCheckboxKeyboardContract: Story = {
   // play 造出的鍵盤焦點就是本則要驗的東西(story-rules.md「示範時的焦點」:留著焦點的 story 必須標 keep)
   // @example-basis: packages/design-system/ds-canonical/rules/story-rules.md「示範時的焦點」段:「滑鼠移過 / 鍵盤聚焦、焦點鎖、焦點接力、play 裡明寫 `.focus()` 或 `userEvent.keyboard`」
   parameters: { demoFocus: 'keep' },
-  render: () => <CheckboxTree />,
+  render: () => <CheckboxTree sentinels />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const before = canvas.getByRole('button', { name: '樹狀清單之前' })
@@ -861,7 +863,7 @@ export const RowActions: Story = {
     docs: {
       description: {
         story:
-          '滑過文件或用鍵盤移到該列，選「新增頁面」建立子頁。按右方向鍵能移到動作按鈕，遇到收合的資料夾會先展開。按 Tab 離開整棵樹。',
+          '滑過任一頁並按「新增頁面」，子頁會長在它底下，原本沒有子頁的頁面也會多出展開箭頭。用鍵盤時，按右方向鍵先展開收合的資料夾，再按一次走進這一列的按鈕。按 Tab 直接離開整棵樹。',
       },
     },
   },
@@ -1146,7 +1148,7 @@ export const DragAndDrop: Story = {
     return (
       // 操作說明放在樹的上方,用內文(ExampleSection 的 description)。
       // 2026-10-27 前旁邊還有「重設」鈕與「移動紀錄」欄(稽核 H20):拖曳的結果就是樹的順序變了,不需要讀數;鍵盤重排的播報由元件的 live region 負責
-      <ExampleSection description="拖到另一列的上方或下方可換順序，拖到資料夾中間可移入。也可以從列尾選單搬移，或按住 Cmd/Ctrl + Shift，用上下鍵排序、左右鍵改層級。">
+      <ExampleSection description="拖到另一列的上方或下方可換順序，拖到資料夾中間可移入。不想拖曳時，從列尾的「更多操作」搬移，或按住 Cmd/Ctrl + Shift，用上下鍵排序、左右鍵改層級。灰色的搬移項，滑過或用方向鍵移到就能看原因。列本來就有「更多操作」時，把搬移項放進同一個選單。">
         {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
         <div className="w-[280px] border border-divider rounded-md bg-surface overflow-hidden py-2">
           <TreeView
@@ -1269,16 +1271,11 @@ const WikiMoveTree = ({ openMenuOf }: { openMenuOf?: string }) => {
   )
 }
 
+// 只給量測閘用(test-only):scripts/gates/browser/tree-view-move-menu-invariant.mjs(搬移項在同一個選單的第二組)與 hover-reveal-uniform-actions-invariant.mjs(每列滑過出現的動作一樣)。
+// 給讀者看的在「拖曳重排」:同樣的搬移項、停用原因,說明裡寫了「列本來就有更多操作」時怎麼放。
 export const MoveFromRowMenu: Story = {
   name: '列選單裡的搬移',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '在「複製連結」下方找到搬移選項，試著把第一頁往上移。滑過停用的「上移」或用方向鍵移到該項，可查看原因。',
-      },
-    },
-  },
+  tags: ['test-only'],
   render: () => <WikiMoveTree />,
 }
 
@@ -1291,4 +1288,4 @@ export const MoveFromRowMenuOpen: Story = {
 }
 
 // @story-history: AllSizes retired per F migration(2026-05-15)— anatomy.stories.tsx SizeMatrix auto-compile owns size showcase。
-// @story-history: IndentAlignment retired per Dim 24 dedup(2026-07-17)— indentStep=chevronSize+gap-2 幾何三重重複(showcase / anatomy IndentMatrix / principles IndentRule)。geometry 歸 anatomy.stories.tsx IndentMatrix、縮排原則 + icon 混用反例(唯一在此的內容)已遷入 principles.stories.tsx IndentRule;showcase 層不重複教 geometry(同 AllSizes / States 退役先例)。
+// @story-history: IndentAlignment retired per Dim 24 dedup(2026-07-17)— indentStep=chevronSize+gap-2 幾何三重重複(showcase / anatomy IndentMatrix / principles IndentRule)。geometry 歸 anatomy.stories.tsx IndentMatrix、縮排原則 + icon 混用反例(唯一在此的內容)已遷入 principles.stories.tsx IndentRule;showcase 層不重複教 geometry(同 AllSizes / States 退役先例)。2026-12-23 再收一次:縮排幾何併進 anatomy SizeMatrix、圖示「全放或全不放」併進 principles UsageGuidance。

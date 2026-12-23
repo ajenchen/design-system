@@ -20,9 +20,9 @@ export const UsageGuidance: Story = {
     <TutorialPage>
       <UsageSection kind="when">
         <TutorialList>
-          <li>固定時段的<StoryLink kind="Design System/Components/TimePicker/展示" name="會議時段">會議預約</StoryLink>可每 15 分鐘一格。航班等<StoryLink kind="Design System/Components/TimePicker/展示" name="四模式">精確時刻</StoryLink>要保留每一分鐘。</li>
-          <li><StoryLink kind="Design System/Components/TimePicker/展示" name="店家營業時間">營業時間</StoryLink>要分別選開店與打烊時刻。<StoryLink kind="Design System/Components/TimePicker/展示" name="調整或取消班次">排班</StoryLink>則限制最早能上班的時間。</li>
-          <li>可留空才提供<StoryLink kind="Design System/Components/TimePicker/展示" name="事件發生時間">清除按鈕</StoryLink>，只關閉面板會保留時間。</li>
+          <li>固定時段的<StoryLink kind="Design System/Components/TimePicker/展示" name="會議時段">會議預約</StoryLink>可每 15 分鐘一格。航班要保留每一分鐘，比對伺服器紀錄才<StoryLink kind="Design System/Components/TimePicker/設計規格" name="精度對照">選到秒</StoryLink>。</li>
+          <li><StoryLink kind="Design System/Components/TimePicker/展示" name="店家營業時間">營業時間</StoryLink>要分別選開店與打烊時刻。<StoryLink kind="Design System/Components/TimePicker/展示" name="調整或取消班次">排班</StoryLink>則限制最早能上班的時間，並在儲存時檢查下班是否晚於上班。</li>
+          <li>可留空才提供<StoryLink kind="Design System/Components/TimePicker/設計規格" name="精度對照">清除按鈕</StoryLink>。只關閉面板會保留已選的時間。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">

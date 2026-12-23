@@ -259,19 +259,19 @@ user 若需 from-to 時間範圍,用**兩個 `<TimePicker>` 並列 + 中間 `<Ar
 
 ---
 
-## ColorMatrix 說明(兩層 SSOT 整合展示)
+## ColorMatrix 說明(兩層 SSOT)
 
 TimePicker 視覺分兩層,各自繼承不同 SSOT:
 - **Trigger 層**:走 Field Controls family 色彩(由 `../Field/field-controls.spec.md` 擁有,共用 Input / Select)
 - **Panel column item 層**:走 SelectMenu / MenuItem canonical `bg-neutral-selected`(由 `patterns/element-anatomy/item-anatomy.spec.md` 擁有,非 `bg-primary`——見本 spec「欄內 item 狀態」表)
 
-`ColorMatrix` story 整合展示兩層 token 對照,但不重複定義(各 token 來源明示指向上游 SSOT)。
+`ColorMatrix` story 只列面板選項這一層(選中用灰底是時間面板自己的答案);欄位外框色跟所有輸入欄位相同,看 Field 規格 `ColorMatrix`,不重複列。
 
 ## 為何無 StateBehavior
 
 trigger 的互動狀態(focus / invalid / disabled / readonly)完全繼承 `../Field/field-controls.spec.md` SSOT「Mode 狀態」;panel 內 column item 的 hover / selected / disabled 走 `patterns/element-anatomy/item-anatomy.spec.md`「選擇 / 狀態視覺規則」。TimePicker 層級無自有 state 行為,panel 開 / 關由 Popover primitive 處理。重寫 StateBehavior = 與兩個 SSOT 同時漂移。
 
-對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix`(兩層整合展示) + `SizeMatrix` + `Accessibility` + 元件特有 `ModeMatrix` / `PrecisionMatrix`。Field-level state 見 Input `StateBehavior` + field-controls.spec.md;panel item-level state 見 SelectMenu / MenuItem 的對應 story。
+對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix`(只列面板選項) + `Accessibility` + 元件特有 `PrecisionMatrix`;`ModeMatrix` 是只給檢查用的底稿(test-only),尺寸看 Field 規格 `SizeMatrix`。Field-level state 見 Field 展示 `ValueInsteadOfControl` + field-controls.spec.md;panel item-level state 見 SelectMenu / MenuItem 的對應 story。
 
 ---
 
