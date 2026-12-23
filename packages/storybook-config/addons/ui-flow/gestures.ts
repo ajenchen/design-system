@@ -8,20 +8,33 @@ const midpoint = (a: Point, b: Point) => ({
 })
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
-// Trackpad samples stay proportional. A coarse wheel notch should not make
-// the scale jump by 35–146% at once, even with OS scroll acceleration.
-function zoomFactor(delta: number) {
+// Chromium reports a pinch as 100 * ln(scale), so 0.01 keeps the picture
+// exactly under the fingers. Wheel samples arrive one at a time and use the
+// same gain, or a slow notch on macOS (4 px) would barely zoom. A two-finger
+// scroll streams many whole pixels and needs a gentler one. A coarse notch
+// must not change the scale by 35-146% at once, even with OS acceleration.
+function zoomBy(delta: number, gain: number) {
   const amount = Math.abs(delta)
-  return Math.exp(-Math.sign(delta) * Math.min(amount * 0.003, 0.1 + amount * 0.001, 0.4))
+  return -Math.sign(delta) * Math.min(amount * gain, 0.1 + amount * 0.001, 0.4)
 }
 
-// One notch of a wheel is a large step. Browsers divide it by the display
-// scale, so a notch reported as 100 at 100% is only 50 at 200% and 33 at 300%.
-// A trackpad pinch sends far smaller samples and has to stay under the fingers.
-const notch = 32
-// Lets a notch start at once, cover most of its step within about 150 ms (at rest
-// after about 300 ms), and run into the next one without stopping when the wheel keeps turning.
-const settling = 35
+// How far the view still has to go. Each sample adds to it and every paint
+// covers a share, critically damped, so motion neither stops between two
+// notches nor overshoots. Speed is kept across samples of any size.
+type Way = { left: number; speed: number }
+function advance(way: Way, dt: number, settle: number) {
+  const { left, speed } = way
+  const k = dt / settle
+  const pull = speed + left / settle
+  const rest = (left + pull * dt) * Math.exp(-k)
+  if (!settle || !Number.isFinite(rest) || rest * left <= 0) {
+    way.left = way.speed = 0
+    return left
+  }
+  way.left = rest
+  way.speed = (speed - pull * k) * Math.exp(-k)
+  return left - rest
+}
 
 const zoomKeys = ['+', '=', '-', '0', '1']
 const mapKey = 'uf-map-key'
@@ -55,16 +68,23 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
     moving = false,
     skipClick = false
   let cursor: Point | undefined
-  let wheel: View | undefined
-  // Coalesced wheel samples still have distinct anchors and deltas, but
-  // share one input coordinate system until paint or interruption.
+  // Samples inside one frame share one input coordinate system.
   let batch: { local?: ReturnType<Camera['localizer']>; pixel?: Point } = {}
   let frame = 0
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  // Only a coarse wheel zoom glides. It keeps its speed when more notches
-  // follow, or when turning the wheel nudges the pointer. A change of
-  // direction or a direct gesture takes control on the very next paint.
-  let glide: { at: Point; scale: number; speed: number; time?: number } | undefined
+  // Everything the wheel, trackpad or pinch asked for that is not painted yet.
+  let glide: { at: Point; zoom: Way; x: Way; y: Way; settle: number; time?: number } | undefined
+  // The pace of the samples tells the devices apart. Fingers send one for every
+  // paint, however slow the machine paints, and are followed almost directly.
+  // A wheel sends a few steps a second and needs the time in between filled.
+  let last = -Infinity,
+    gap = Infinity,
+    painted = -Infinity,
+    took = 0,
+    beat = 0,
+    force = 0,
+    direct = false,
+    zooming = false
   // Storybook's clipped manager can scroll when focus enters the preview.
   // A one-pixel shift before the first wheel tick becomes ten pixels after
   // a 10x zoom. Keep the same screen-space anchor without scrolling the host.
@@ -96,7 +116,6 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
     y *= host.clientHeight / r.height
     const translate = (v: View) => ({ x: v.x - x, y: v.y - y, scale: v.scale })
     const shift = (pt: Point) => ({ x: pt.x + x, y: pt.y + y })
-    if (wheel) wheel = translate(wheel)
     if (glide) glide.at = shift(glide.at)
     if (cursor) cursor = shift(cursor)
     if (drag) drag.start = shift(drag.start)
@@ -111,38 +130,39 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
     cancelAnimationFrame(frame)
     frame = 0
     batch = {}
-    wheel = glide = undefined
+    glide = undefined
   }
-  const arrive = (from: View, to: NonNullable<typeof glide>) =>
-    camera.project(from, to.at, to.at, to.scale / from.scale)
+  function step(dt: number, settle: number) {
+    if (!glide) return
+    const { at, zoom, x, y } = glide
+    const from = camera.view()
+    const next = camera.project(from, at, at, Math.exp(advance(zoom, dt, settle)))
+    camera.apply({
+      scale: next.scale,
+      x: next.x + advance(x, dt, settle),
+      y: next.y + advance(y, dt, settle),
+    })
+  }
   function paint(time: number) {
     frame = 0
     batch = {}
-    let next = wheel ?? camera.view()
-    wheel = undefined
-    if (glide) {
-      // A critically damped approach in log space, exact for any frame rate.
-      const t = Math.min(64, time - (glide.time ?? time - 16)) / settling
-      const gap = Math.log(next.scale / glide.scale)
-      const pull = gap + glide.speed
-      const left = (gap + pull * t) * Math.exp(-t)
-      glide.speed = (glide.speed - pull * t) * Math.exp(-t)
-      glide.time = time
-      if (reduced.matches || Math.abs(left) < 0.0005) {
-        next = arrive(next, glide)
-        glide = undefined
-      } else {
-        next = camera.project(next, glide.at, glide.at, Math.exp(left - gap))
-        frame = requestAnimationFrame(paint)
-      }
-    }
-    camera.apply(next)
+    if (!glide) return
+    const { zoom, x, y } = glide
+    const dt = Math.min(64, time - (glide.time ?? time - 16))
+    // One late paint does not turn a wheel into fingers either.
+    beat = Math.min(took, time - painted)
+    took = time - painted
+    painted = glide.time = time
+    step(dt, glide.settle)
+    if (Math.abs(zoom.left) < 0.0004 && Math.hypot(x.left, y.left) < 0.1) {
+      step(0, 0)
+      glide = undefined
+    } else frame = requestAnimationFrame(paint)
   }
   function interrupt() {
-    // Commit samples that arrived earlier in this frame, never the remaining
-    // animation from an old pointer position.
-    if (glide && glide.time === undefined) wheel = arrive(wheel ?? camera.view(), glide)
-    if (wheel) camera.apply(wheel)
+    // Commit samples that arrived earlier in this frame and the last bit of
+    // a finger's movement, never the remaining animation of a wheel.
+    if (glide && (glide.time === undefined || glide.settle < 20)) step(0, 0)
     stop()
   }
   const inside = (e: Event) => e.target instanceof Node && pane.contains(e.target)
@@ -168,7 +188,7 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
   }
   function lock() {
     moving = skipClick = true
-    pane.dataset.moving = 'true'
+    pane.dataset.moving = pane.dataset.quiet = 'true'
     for (const id of points.keys()) {
       if (!pane.hasPointerCapture(id)) pane.setPointerCapture(id)
     }
@@ -191,6 +211,7 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
   }
   function move(e: PointerEvent) {
     cursor = e.pointerType !== 'touch' && inside(e) ? client(e) : undefined
+    if (!pane.dataset.animating) delete pane.dataset.quiet
     if (!drag || !points.has(e.pointerId)) return
     interrupt()
     points.set(e.pointerId, point(e))
@@ -345,29 +366,57 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? pane.clientHeight : 1
       const dx = e.deltaX * unit,
         dy = e.deltaY * unit
-      const zoom = e.ctrlKey || e.metaKey
-      if (zoom ? !dy : !dx && !dy) return
+      // One late sample does not turn a trackpad into a wheel.
+      const since = e.timeStamp - last > 200 ? Infinity : e.timeStamp - last
+      // A busy machine delivers unevenly, so what began as fingers stays fingers.
+      // Not so for the notches of a wheel, however fast it spins. They count in
+      // 120s, whereas a finger counts 3 a pixel. A pinch counts in 120s too.
+      const { wheelDelta = 0 } = e as WheelEvent & { wheelDelta?: number }
+      const notch =
+        !e.ctrlKey && wheelDelta !== 0 && wheelDelta % 120 === 0 && wheelDelta !== -3 * (e.deltaY || e.deltaX)
+      const limit = Math.max(direct ? 45 : 25, beat * 1.5)
+      direct = !notch && since < Infinity && Math.min(gap, since) <= limit
+      // Once the fingers lift, a trackpad keeps sending shrinking samples.
+      // Letting go of the key meanwhile must not turn that zoom into a pan.
+      // Pressing it always zooms, also in the middle of a pan.
+      const size = Math.hypot(dx, dy)
+      const coasting = direct && size <= force * 1.2
+      const zoom = e.ctrlKey || e.metaKey || (coasting && zooming)
+      if (zoom ? !dy : !size) return
+      gap = since
+      last = e.timeStamp
+      force = size
+      zooming = zoom && !e.ctrlKey
       if (points.size) skipClick = true
       // A wheel may arrive before the scroll notification.
       syncOrigin()
       const at = zoom ? wheelPoint(e) : null
-      // Panning and turning back both start from what is on screen.
-      if (glide && (!at || dy * Math.log(glide.scale / camera.view().scale) > 0)) {
-        if (glide.time === undefined) wheel = arrive(wheel ?? camera.view(), glide)
-        glide = undefined
+      const way = (): Way => ({ left: 0, speed: 0 })
+      glide ??= { at: at ?? { x: 0, y: 0 }, zoom: way(), x: way(), y: way(), settle: 0 }
+      glide.settle = drag || reduced.matches ? 0 : direct ? 8 : Math.min(35, since)
+      // Fingers can slide and pinch in turn within one paint. Keep their order.
+      if (glide.settle < 20 && (at ? glide.x.left || glide.y.left : glide.zoom.left)) step(0, 0)
+      const from = camera.view()
+      // Turning a wheel back starts from what is on screen. Fingers must find
+      // everything where they left it, so their way back counts in full.
+      const add = (one: Way, amount: number) => {
+        if (one.left * amount < 0) {
+          one.speed = 0
+          if (glide!.settle >= 20) one.left = 0
+        }
+        one.left += amount
       }
-      const from = wheel ?? camera.view()
-      let still: boolean
-      if (at && (glide || (!drag && Math.abs(dy) >= notch && !reduced.matches))) {
-        // Measured from the destination, so quick notches add up in full.
-        const start = { ...from, scale: glide?.scale ?? from.scale }
-        const { scale } = camera.project(start, at, at, zoomFactor(dy))
-        still = !wheel && scale === from.scale
-        glide = { speed: 0, ...glide, at, scale }
-      } else if (at) {
-        wheel = camera.project(from, at, at, zoomFactor(dy))
-        still = wheel.scale === from.scale
+      if (at) {
+        glide.at = at
+        add(glide.zoom, zoomBy(dy, e.ctrlKey || !direct ? 0.01 : 0.003))
+        // Never store a way past the limits, or turning back would feel stuck.
+        const { scale } = camera.project(from, at, at, Math.exp(glide.zoom.left))
+        // At a limit the scale can still differ in its last bit. That is no way.
+        const left = Math.log(scale / from.scale)
+        glide.zoom.left = Math.abs(left) < 1e-9 ? 0 : left
       } else {
+        // Screens sliding by under a resting pointer must not light up.
+        pane.dataset.quiet = 'true'
         // The manager scales its preview iframe. Pixel wheel deltas arrive
         // in screen units, whereas pointer positions are already frame local.
         let sx = 1,
@@ -384,13 +433,10 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
           sy = batch.pixel.y
         }
         const sideways = e.shiftKey && !dx
-        wheel = {
-          scale: from.scale,
-          x: from.x + (sideways ? dy : dx) * sx,
-          y: from.y + (sideways ? 0 : dy) * sy,
-        }
-        still = wheel.x === from.x && wheel.y === from.y
+        add(glide.x, (sideways ? dy : dx) * sx)
+        add(glide.y, (sideways ? 0 : dy) * sy)
       }
+      const still = !glide.zoom.left && !glide.x.left && !glide.y.left
       if (!frame) {
         // A tick against a zoom limit must not hide a subsequent pan
         // in the same frame or discard a prototype that is still loading.
@@ -403,7 +449,7 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
   )
   return {
     interrupt,
-    busy: () => !!wheel || !!glide || moving || !!pinch,
+    busy: () => !!glide || moving || !!pinch,
     dispose() {
       cancel()
       scope.abort()

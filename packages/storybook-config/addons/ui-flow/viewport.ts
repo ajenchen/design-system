@@ -79,7 +79,7 @@ function camera(
   // for keyboard focus, but its finite integer range never clips a gesture.
   let translation = { x: 0, y: 0 }
   let lastCenter = { x: 0, y: 0 }
-  let frames = new Map<HTMLElement, Point>()
+  let frames = new Map<HTMLElement, Point & { w: number; h: number }>()
   let items: ReturnType<typeof controls> | undefined
   const noteScale = () => Number(world.dataset.noteScale) || Infinity
   let endFrame = 0
@@ -95,14 +95,15 @@ function camera(
   // A script or keyboard focus can scroll before the corresponding event.
   const view = () => (endFrame ? stable : nativeView())
   let framing: 'initial' | 'fit' | 'manual' = 'initial'
-  // Decode a full-size image only when a settled view needs that resolution.
-  // During a gesture the entire plane keeps its existing texture.
+  // Load a full-size image as soon as the view needs that resolution. Swapped
+  // while the plane is still growing it goes unnoticed. After a pause, every
+  // screen would visibly change at once.
   function sharpen() {
-    if (endFrame || scale * base * window.devicePixelRatio <= 1 / 3) return
+    if (scale * base * window.devicePixelRatio <= 1 / 3) return
     for (const [el, point] of frames) {
       if (
-        Math.abs(point.x * scale - stable.x - lastCenter.x) > lastCenter.x + (el.offsetWidth * scale) / 2 ||
-        Math.abs(point.y * scale - stable.y - lastCenter.y) > lastCenter.y + (el.offsetHeight * scale) / 2
+        Math.abs(point.x * scale - stable.x - lastCenter.x) > lastCenter.x + (point.w * scale) / 2 ||
+        Math.abs(point.y * scale - stable.y - lastCenter.y) > lastCenter.y + (point.h * scale) / 2
       )
         continue
       const img = el.querySelector<HTMLImageElement>('img[data-full]')
@@ -121,8 +122,7 @@ function camera(
     next.src = src
     const swap = () => {
       decoding.delete(img)
-      // A new gesture asks again once it settles.
-      if (endFrame || !img.isConnected || img.dataset.full !== next.getAttribute('src')) return
+      if (!img.isConnected || img.dataset.full !== next.getAttribute('src')) return
       img.decoding = 'sync'
       img.src = src
     }
@@ -179,10 +179,9 @@ function camera(
     }
     const pen = Math.min(1, 1 / scale)
     for (const one of items.lines) {
-      // Every change lays the line out again. While moving, wait for a visible
-      // difference and skip what nobody can see. Settle makes the width exact.
-      if (one.pen === pen) continue
-      if (endFrame && (Math.max(one.pen / pen, pen / one.pen) < 1.35 || !near(one.area, 8))) continue
+      // Every change lays the line out again. Skip what nobody can see, but
+      // never let a visible line swell in steps. Settle updates the rest.
+      if (one.pen === pen || (endFrame && !near(one.area, 8))) continue
       one.el.style.setProperty('--uf-pen', String(pen))
       one.pen = pen
     }
@@ -271,7 +270,7 @@ function camera(
       if (scale === stable.scale && x === stable.x && y === stable.y) return
       const left = endFrame ? stable.x + translation.x : pane.scrollLeft
       const top = endFrame ? stable.y + translation.y : pane.scrollTop
-      if (!endFrame) pane.dataset.animating = 'true'
+      if (!endFrame) pane.dataset.animating = world.dataset.moved = 'true'
       scheduleEnd()
       // Hold native scroll and the extent still. All of a frame's motion
       // lives in a single transform, including subpixel and negative deltas.
@@ -297,6 +296,7 @@ function camera(
     scale = next.scale
     pan(next.x, next.y, moving)
     if (changed) change(scale * base, minimum() * base)
+    sharpen()
   }
   function move(start: View, at: Point, to: Point, multiple: number) {
     apply(project(start, at, to, multiple))
@@ -359,6 +359,8 @@ function camera(
       frames.set(el, {
         x: (r.left - worldBox.left + r.width / 2) / unit,
         y: (r.top - worldBox.top + r.height / 2) / unit,
+        w: r.width / unit,
+        h: r.height / unit,
       })
     }
     // Transformed captions add overflow to scrollWidth. That overflow is

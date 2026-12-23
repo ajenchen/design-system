@@ -285,10 +285,13 @@ export function inlineActionButtons(ts, sf, nameOf = (tag) => tag.getText()) {
 
   const isIconElement = (child, icons) => isElement(child) && (icons.has(tagOf(child)) || tagOf(child) === 'svg' || isPascalIconName(tagOf(child)))
 
+  /** 有效子節點,外面包的 <span> 拆開看(底色圓包著圖示也是只放圖示;2026-12-23 頭像的 × 改成這個形狀後就看不到了)。 */
+  const unwrapped = (node) => meaningfulChildren(node).flatMap((c) => (isElement(c) && tagOf(c) === 'span' ? unwrapped(c) : [c]))
+
   /** (A) 形狀:原生 <button>,有效子節點 ≥ 1 且全部是圖示。回圖示名(第一顆)或 null。 */
   function nativeIconOnly(node, icons) {
     if (tagOf(node) !== 'button') return null
-    const kids = meaningfulChildren(node)
+    const kids = unwrapped(node)
     if (kids.length === 0 || !kids.every((k) => isIconElement(k, icons))) return null
     return tagOf(kids[0])
   }

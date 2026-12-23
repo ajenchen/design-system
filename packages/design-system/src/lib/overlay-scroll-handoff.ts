@@ -146,8 +146,8 @@ function hold(doc: Document, gesture: WheelGesture, scroller: Element, axis: Axi
 function onHeld(event: WheelEvent): void {
   const gesture = event.currentTarget instanceof Document ? watches.get(event.currentTarget)?.gesture : undefined
   const taken = gesture?.taken
-  // 不能取消 = 瀏覽器可能正在捲它鎖定的那個,再捲就是兩倍
-  if (!gesture || !taken?.scroller.isConnected || event.ctrlKey || !event.cancelable) return
+  // 不能取消 = 瀏覽器可能正在捲它鎖定的那個;已經被擋下 = 這一下有人捲過了(指標停在浮層邊緣時是 `watchEdge`)。再捲就是兩倍
+  if (!gesture || !taken?.scroller.isConnected || event.defaultPrevented || event.ctrlKey || !event.cancelable) return
   const { axis, raw } = mainDelta(event)
   if (raw && axis === taken.axis) take(event, gesture, taken.scroller, axis, raw)
 }

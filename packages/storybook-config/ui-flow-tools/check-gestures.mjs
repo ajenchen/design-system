@@ -182,7 +182,7 @@ try {
               Math.hypot(next.left - x - (r.left - x) * k, next.top - y - (r.top - y) * k),
             )
           }
-          await frame()
+          for (let i = 0; i < 90 && pane.dataset.animating; i++) await frame()
           const last = img.getBoundingClientRect()
           return { width: initial.width, end: last.width, worst }
         })
@@ -231,7 +231,7 @@ try {
           const paused = { ...metrics }
           window.requestAnimationFrame = raf
           release()
-          for (let i = 0; i < 90 && (!metrics.ends || metrics.changes < 2); i++) await new Promise(raf)
+          for (let i = 0; i < 90 && !metrics.ends; i++) await new Promise(raf)
           await new Promise(raf)
           return { paused, done: { ...metrics } }
         } finally {
@@ -244,8 +244,9 @@ try {
       { x, y },
     )
     console.log('延遲繪製', JSON.stringify(result))
-    assert.deepEqual(result.paused, { changes: 1, ends: 0, writes: 0 })
-    assert.equal(result.done.changes, 2)
+    assert(result.paused.changes > 0, '沒有開始縮放')
+    assert.deepEqual({ ...result.paused, changes: 0 }, { changes: 0, ends: 0, writes: 0 })
+    assert(result.done.changes > result.paused.changes, '延遲後沒有繼續')
     assert.equal(result.done.ends, 1)
     assert.equal(result.done.writes, 0, '回到原範圍不應重寫捲動邊界')
     const after = await box()
@@ -507,14 +508,45 @@ try {
     console.log('畫面銳利度', shown.toFixed(2), '原圖', source.toFixed(2))
     assert(shown > source * 0.7, '停下後的畫面仍是放大的舊貼圖')
   }, { cached: true })
-  // A display scale of 100%, 200% and 300% reports one notch as 100, 50 and 33.
-  for (const notch of [100, 50, 33])
-    await test('滾輪一格一格轉（每格 ' + notch + '）時連續放大，不停頓、不跳格、不事後校正', async ({ page, box }) => {
+  // What the browser reports: milliseconds after the previous sample, then deltaX and deltaY.
+  // macOS turns one slow notch into 4 pixels and accelerates from there. Windows reports
+  // 100, 50 or 33 at a display scale of 100%, 200% or 300%. Fingers report every paint.
+  const frame = 1000 / 60
+  const push = (n, peak) =>
+    Array.from({ length: n }, (_, i) => peak * Math.sin((Math.PI * (i + 0.7)) / (n + 0.4)) ** 1.5)
+  const coast = (n, from) => Array.from({ length: n }, (_, i) => Math.max(1, Math.round(from * 0.9 ** i)))
+  const spin = [1, 2, 4, 6, 8, 8, 6, 4, 2]
+  const notches = [100, 50, 33].map((notch) => [
+    '一般滑鼠（每格 ' + notch + '）',
+    Array(7).fill([80, 0, notch]),
+    'ctrlKey',
+  ])
+  const devices = [
+    ...notches,
+    ['Mac 滑鼠慢轉', Array(6).fill([110, 0, 4]), 'metaKey'],
+    ['Mac 滑鼠一般轉', spin.map((n) => [60, 0, 4 * n]), 'metaKey'],
+    // A fast spin arrives closer together than fingers do, yet stays a wheel.
+    ['Mac 滑鼠轉快', spin.map((n) => [18, 0, 4 * n]), 'metaKey'],
+    ['電腦很忙時 Mac 滑鼠一般轉', spin.map((n) => [60, 0, 4 * n]), 'metaKey', { busy: 45 }],
+    ['觸控板捏合', push(30, 4).map((v) => [frame, 0, v]), 'ctrlKey', { fingers: true }],
+    // The key is let go while the page still coasts. That tail must not turn into a pan.
+    [
+      '觸控板兩指滑',
+      [...push(16, 20), ...coast(24, 12)].map((v) => [frame, 0, v]),
+      'metaKey',
+      { fingers: true, hold: 24 },
+    ],
+    ['一般滑鼠捲動', Array(6).fill([90, 0, 100])],
+    ['Mac 滑鼠捲動', spin.map((n) => [60, 0, 4 * n])],
+    ['觸控板兩指捲動', [...push(16, 30), ...coast(24, 20)].map((v) => [frame, v / 3, v]), '', { fingers: true }],
+  ]
+  for (const [name, samples, key, { fingers, hold = Infinity, busy = 0 } = {}] of devices)
+    await test(name + (key ? '縮放' : '') + '：連續、跟手、不倒退，游標下的位置不動', async ({ page, box }) => {
       const a = await box()
       const at = { x: Math.round(a.x + a.width * 0.4), y: Math.round(a.y + a.height * 0.45) }
       await page.mouse.move(at.x, at.y)
       const run = await page.evaluate(
-        async ({ at, notch }) => {
+        async ({ at, samples, key, fingers, hold, busy }) => {
           const pane = document.querySelector('.uf-scroll')
           const world = pane.querySelector('.uf-world')
           const read = () => {
@@ -522,69 +554,175 @@ try {
             return { left, top, scale: new DOMMatrix(world.style.transform).a }
           }
           const inside = (view, x) => [(x - view.left) / view.scale, (at.y - view.top) / view.scale]
-          const next = () => new Promise(requestAnimationFrame)
+          const next = async () => {
+            const time = await new Promise(requestAnimationFrame)
+            const free = performance.now() + busy
+            while (performance.now() < free);
+            return time
+          }
+          // Chromium counts a notch or a pinch as 120, and a finger's pixel as 3.
+          const ticks = (v) => (fingers && key !== 'ctrlKey' ? Math.round(-3 * v) : -120 * Math.sign(v))
           const steps = []
           const first = read()
           let before = first
-          let last = 0
           let sent = 0
           let layered = false
           let drift = 0
           let time = await next()
-          // Turning a wheel nudges the mouse. It must not lose zoom or drift.
-          const spot = () => at.x + (sent % 2)
-          for (let quiet = 0; quiet < 12; ) {
-            if (sent < 7 && time - last >= 80) {
-              last = time
-              sent++
-              pane.dispatchEvent(
-                new WheelEvent('wheel', {
-                  clientX: spot(),
-                  clientY: at.y,
-                  deltaY: -notch,
-                  ctrlKey: true,
-                  bubbles: true,
-                  cancelable: true,
-                }),
-              )
+          let due = time + samples[0][0]
+          let spot = at.x
+          for (let quiet = 0; quiet < 12;) {
+            // A busy machine paints late. The hand does not wait for it.
+            while (sent < samples.length && time >= due - 4) {
+              const [, deltaX, amount] = samples[sent]
+              const deltaY = key ? -amount : amount
+              // Turning a wheel nudges the mouse. It must not lose zoom or drift.
+              spot = at.x + (sent % 2)
+              const event = new WheelEvent('wheel', {
+                clientX: spot,
+                clientY: at.y,
+                deltaX,
+                deltaY,
+                wheelDeltaX: ticks(deltaX),
+                wheelDeltaY: ticks(deltaY),
+                [key]: sent < hold,
+                bubbles: true,
+                cancelable: true,
+              })
+              // Devices stamp the moment the hand moved, not when a busy page hears of it.
+              Object.defineProperty(event, 'timeStamp', { value: due })
+              pane.dispatchEvent(event)
+              if (++sent < samples.length) due += samples[sent][0]
             }
             const prior = time
             time = await next()
             const now = read()
             layered ||= getComputedStyle(world).willChange !== 'auto'
-            const p = inside(before, spot()),
-              q = inside(now, spot())
-            drift = Math.max(drift, Math.hypot(p[0] - q[0], p[1] - q[1]) * now.scale)
+            if (key) {
+              const p = inside(before, spot),
+                q = inside(now, spot)
+              drift = Math.max(drift, Math.hypot(p[0] - q[0], p[1] - q[1]) * now.scale)
+            }
             steps.push({
-              step: Math.log(now.scale / before.scale),
-              turning: sent > 1 && sent < 7,
+              step: key ? Math.log(now.scale / before.scale) : before.top - now.top,
+              turning: sent > 1 && sent < samples.length,
+              done: sent === samples.length,
               smooth: time - prior < 34,
             })
-            quiet = sent === 7 && now.scale === before.scale ? quiet + 1 : 0
+            const moved = now.scale !== before.scale || now.top !== before.top
+            quiet = sent === samples.length && !moved ? quiet + 1 : 0
             before = now
           }
-          return { steps, layered, drift, total: Math.log(before.scale / first.scale) }
+          return {
+            steps,
+            layered,
+            drift,
+            total: key ? Math.log(before.scale / first.scale) : first.top - before.top,
+            side: first.left - before.left,
+          }
         },
-        { at, notch },
+        { at, samples, key, fingers, hold, busy },
       )
-      const one = Math.min(notch * 0.003, 0.1 + notch * 0.001)
+      // One paint of a wheel covers part of a notch. Fingers already move in small steps.
+      const amount = (v) => (!key ? v : Math.min(v * (fingers && key === 'metaKey' ? 0.003 : 0.01), 0.1 + v * 0.001))
+      const wanted = samples.map(([, , v]) => amount(v))
+      const total = wanted.reduce((sum, v) => sum + v)
       const turning = run.steps.filter((s) => s.turning).map((s) => s.step)
+      const smooth = run.steps.filter((s) => s.smooth).map((s) => s.step)
+      const tail = run.steps.filter((s) => s.done && s.step > total * 0.001).length
+      const unit = (v) => (key ? (100 * v).toFixed(1) + '%' : v.toFixed(1) + 'px')
       console.log(
-        '每格畫面放大',
-        (100 * Math.min(...turning)).toFixed(1) + '~' + (100 * Math.max(...turning)).toFixed(1) + '%',
+        name,
+        '每格畫面',
+        unit(Math.min(...turning)) + '~' + unit(Math.max(...turning)),
         '共',
-        run.total.toFixed(3),
-        '游標處偏移',
+        unit(run.total) + '/' + unit(total),
+        '停手後',
+        tail,
+        '格 游標處偏移',
         run.drift.toFixed(3),
       )
-      assert(Math.min(...turning) > one * 0.02, '滾輪還在轉，畫面卻停住')
-      // A machine too busy to paint in time has to cover more in one frame.
-      assert(Math.max(0, ...run.steps.filter((s) => s.smooth).map((s) => s.step)) < one * 0.7, '一格滾輪在單一畫面內跳完')
-      assert(Math.min(...run.steps.map((s) => s.step)) >= 0, '縮放倒退')
-      assert(Math.abs(run.total - 7 * one) < 0.002, '游標微動就少放大了')
+      assert(Math.min(...run.steps.map((s) => s.step)) >= -0.001, '畫面倒退')
+      if (!fingers) {
+        assert(Math.min(...turning) > 0, '滾輪還在轉，畫面卻停住')
+        // A machine too busy to paint in time has to cover more in one frame.
+        // So does a spin that brings a notch with every paint.
+        if (samples[0][0] > 2 * frame) assert(Math.max(0, ...smooth) < Math.max(...wanted) * 0.7, '一格滾輪在單一畫面內跳完')
+      }
+      // Until a second sample follows closely, fingers look like a wheel and zoom by its larger share.
+      const opening = fingers && key === 'metaKey' ? samples[0][2] * 0.007 : 0
+      assert(run.total > total * 0.98 && run.total < total * 1.02 + opening, '沒有走到該到的位置')
+      if (fingers) assert(tail <= 4, '手指停了畫面還在滑')
+      if (!key) near(run.side - samples.reduce((sum, [, v]) => sum + v, 0), 0, '左右捲動')
       assert(run.drift < 0.1, '游標下的位置跑掉 ' + run.drift.toFixed(2) + ' px')
       assert(!run.layered, '移動中畫的是縮放前的貼圖，停下時文字會再挪一次')
     })
+  await test('兩指捲到一半才按 ⌘，從那一下起就縮放', async ({ page, box }) => {
+    const a = await box()
+    const at = { x: Math.round(a.x + a.width * 0.4), y: Math.round(a.y + a.height * 0.45) }
+    await page.mouse.move(at.x, at.y)
+    const zoomed = await page.evaluate(
+      async ({ at, frame }) => {
+        const pane = document.querySelector('.uf-scroll')
+        const scale = () => new DOMMatrix(pane.querySelector('.uf-world').style.transform).a
+        const first = scale()
+        let due = performance.now()
+        for (let i = 0; i < 60; i++) {
+          const event = new WheelEvent('wheel', {
+            clientX: at.x,
+            clientY: at.y,
+            deltaY: -4,
+            wheelDeltaY: 12,
+            metaKey: i >= 20,
+            bubbles: true,
+            cancelable: true,
+          })
+          Object.defineProperty(event, 'timeStamp', { value: (due += frame) })
+          pane.dispatchEvent(event)
+          await new Promise(requestAnimationFrame)
+        }
+        for (let i = 0; i < 12; i++) await new Promise(requestAnimationFrame)
+        return Math.log(scale() / first)
+      },
+      { at, frame },
+    )
+    const wanted = 40 * 4 * 0.003
+    console.log('按住 ⌘ 之後縮放', zoomed.toFixed(3) + '/' + wanted.toFixed(3))
+    assert(Math.abs(zoomed - wanted) < wanted * 0.02, '按住 ⌘ 還在捲動，沒有縮放')
+  })
+  await test('滾輪轉轉停停，游標所在畫面的外框不閃', async ({ page, image, box }) => {
+    await box()
+    const { x, y } = await onImage(image)
+    await page.mouse.move(x - 1, y)
+    await page.mouse.move(x, y)
+    const seen = await page.evaluate(
+      async ({ x, y }) => {
+        const pane = document.querySelector('.uf-scroll')
+        const frame = pane.querySelector('.uf-frame:hover')
+        const seen = new Set()
+        for (let i = 0; i < 60; i++) {
+          // Longer than the pause that ends a gesture.
+          if (i % 20 === 0)
+            pane.dispatchEvent(
+              new WheelEvent('wheel', {
+                clientX: x,
+                clientY: y,
+                deltaY: -4,
+                metaKey: true,
+                bubbles: true,
+                cancelable: true,
+              }),
+            )
+          await new Promise(requestAnimationFrame)
+          const { outlineWidth, outlineColor } = getComputedStyle(frame)
+          seen.add(outlineWidth + outlineColor)
+        }
+        return [...seen]
+      },
+      { x, y },
+    )
+    assert.equal(seen.length, 1, '外框忽有忽無 ' + seen)
+  })
   await test('縮放途中收起備註提示，停下後游標還在編號上才再顯示', async ({ page, box }) => {
     const hint = page.locator('.uf-note-tip:not([data-state=closed])')
     const pins = page.locator('.uf-pin')
@@ -770,7 +908,22 @@ try {
             cancelable: true,
           }),
         )
-        return new Promise(requestAnimationFrame)
+        return arrive()
+      }
+      // Follow the glide to its end without waiting for the gesture to settle.
+      // Whatever slides into view has to be right in every one of its paints.
+      let worst = 0
+      const arrive = async () => {
+        for (let last = '', same = 0, i = 0; same < 2 && i < 120; i++) {
+          await new Promise(requestAnimationFrame)
+          const { transform } = world.style
+          same = transform === last ? same + 1 : 0
+          last = transform
+          const box = heading.getBoundingClientRect()
+          const scale = new DOMMatrix(transform).a
+          if (box.right > view.left && box.left < view.right && box.bottom > view.top && box.top < view.bottom)
+            worst = Math.max(worst, Math.abs(Number(heading.style.scale) * scale - 1))
+        }
       }
       // Pan horizontally out of the diagram, retaining the same journey rows.
       await wheel(-8 * world.scrollWidth, 0)
@@ -795,12 +948,12 @@ try {
         const marker = document.getElementById(id)
         arrow.push(marker.markerWidth.baseVal.value * scale, marker.markerHeight.baseVal.value * scale)
       }
-      return { writes, scale, label, arrow, moving: !!el.dataset.animating }
+      return { writes, scale, label, worst, arrow, moving: !!el.dataset.animating }
     })
     console.log('畫面外縮放', JSON.stringify(result))
     assert.ok(result.moving && result.scale > 1, '未量到手勢中的縮放')
     assert.equal(result.writes, 0, '不應重寫不可見的文字與箭頭')
-    assert.ok(Math.abs(result.label - 1) < 0.001, '標題倍率錯誤')
+    assert.ok(Math.abs(result.label - 1) < 0.001 && result.worst < 0.001, '標題倍率錯誤')
     for (const side of result.arrow) assert.ok(Math.abs(side - 12) < 0.001, '箭頭倍率錯誤')
   })
   await test('連續縮放、跨角縮小與適合視窗', async ({ page, box, pane, button }) => {

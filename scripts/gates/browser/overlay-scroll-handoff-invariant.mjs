@@ -19,7 +19,7 @@
  *       `--selftest` 把原始碼弄壞再打包,各自必須讓指定的格紅、其他格照綠:
  *       (a) handoff 不接手(修前)  → F / W / E / T / B / R / H-first 紅   (b) own 不看浮層自己有沒有得捲 → B-nested、N-own、N-own-scrollbar、N-contain 紅
  *       (f) edge 清單到底也不往外接(第一版)→ E 紅   (g) steal 浮層中途搶走捲動(第一版)→ F-own、F-start 紅   (h) contain 不理會 overscroll-behavior → N-contain 紅
- *       (i) corner 只聽內容根 → B-corner 紅   (j) strip 邊緣外側不接手 → B-ring、B-nested 紅   (s) stay 指標移開不放掉 → B-ring、B-nested 紅   (k) scrollbar 不認 ScrollArea 的捲軸 → N-own-scrollbar 紅   (l) shift 不看 Shift → N-shift 紅
+ *       (i) corner 只聽內容根 → B-corner 紅   (j) strip 邊緣外側不接手 → B-ring、B-nested 紅   (s) stay 指標移開不放掉 → B-ring、B-nested 紅   (t) twice 同一下捲兩次 → B-ring 紅   (k) scrollbar 不認 ScrollArea 的捲軸 → N-own-scrollbar 紅   (l) shift 不看 Shift → N-shift 紅
  *       (n) both 不擋 Radix 的捲軸滾輪 → B-hop 紅   (o) leak 關掉不放監聽、block 整份文件掛會擋的 → R-free 紅;keep 接手完不放 → R-free、B-ring、B-nested 紅
  *       (p) leave 接手後的下一下不接著捲 → F-leave、B-hop 紅   (q) first 沒得捲的第一下放過去 → H-first 紅   (r) page 不看整頁捲不捲得動 → H-page 紅
  *       (c) blocked 不看背景是否被擋 → N-modal 紅   (d) off 不理會 data-scroll-handoff → N-context-menu 紅   (e) touch 不看 touch-action → N-touch-none 紅
@@ -45,6 +45,9 @@ const LIB = 'lib/overlay-scroll-handoff.ts'
 // @value-role: fixture — 每次捲多少、捲幾次,是造情境的輸入,不是判準
 const STEP_PX = 30
 const STEPS = 6
+// @value-role: fixture — 指標停在邊緣上連續滾:每下的量要小,滾完浮層還在指標旁
+const EDGE_RUN_PX = 4
+const EDGE_RUN = 5
 /** 自檢同時跑幾種破法 */
 const SELFTEST_LANES = 3
 
@@ -56,7 +59,7 @@ const CASES = [
   { id: 'E-wheel', q: 'dialog:own-scroll', own: 'end', moves: true, what: '浮層自己的清單捲到底 → 接著捲錨點所在的捲動區' },
   { id: 'E-touch', q: 'dialog:own-scroll', own: 'end', input: 'touch', moves: true, what: '清單已到底、手指再滑 → 捲錨點所在的捲動區' },
   { id: 'B-corner', q: 'dialog:popover', input: 'points', moves: true, what: '指標停在小浮層的圓角上' },
-  { id: 'B-ring', q: 'dialog:popover', input: 'points', moves: true, edge: true, what: '指標停在小浮層邊緣外側 1px 內 → 最多少第一下,不捲兩倍' },
+  { id: 'B-ring', q: 'dialog:popover', input: 'points', moves: true, edge: true, what: '指標停在小浮層邊緣外側 1px 內 → 最多少第一下,不捲兩倍(連續滾也是)' },
   { id: 'B-nested', q: 'page:nested-list', input: 'points', watch: 'own', edge: true, moves: true, what: '外層浮層的清單裡再開一個浮層、指標停在內層上緣外側 1px 內 → 捲外層的清單' },
   { id: 'B-hop', q: 'page:own-parts', input: 'hop', moves: true, what: '停在底列開始捲、途中移到清單的捲軸上 → 仍捲原本的捲動區,清單不跟著動' },
   { id: 'R-free', q: 'page:popover', input: 'free', moves: true, what: '浮層開著、沒有在接手 → 整份文件沒有會擋的滾輪監聽(不拖慢別處的捲動);接手完放掉;浮層關掉連看著的也拿掉' },
@@ -101,6 +104,7 @@ const MUTATIONS = [
   { name: 'strip', what: '邊緣外側不接手', from: 'if (!created.leaveEdge && !gesture.taken && onEdge(event, created.boxes)) watchEdge(doc, created)', to: '', mustFail: ['B-ring', 'B-nested'] },
   { name: 'stay', what: '指標移開不放掉邊緣那支監聽', from: "doc.addEventListener('pointermove', leave, { capture: true, passive: true })", to: '', mustFail: ['B-ring', 'B-nested'] },
   { name: 'block', what: '整份文件掛會擋的滾輪監聽(第二、三版)', from: "doc.addEventListener('wheel', onWheel, { capture: true, passive: true })", to: "doc.addEventListener('wheel', onWheel, { capture: true, passive: false })", mustFail: ['R-free'] },
+  { name: 'twice', what: '邊緣外側那支捲過了,接手那支再捲一次', from: '!taken?.scroller.isConnected || event.defaultPrevented ||', to: '!taken?.scroller.isConnected ||', mustFail: ['B-ring'] },
   { name: 'keep', what: '接手完不放掉監聽', from: "doc.removeEventListener('wheel', onHeld, { capture: true })", to: '', mustFail: ['B-ring', 'B-nested', 'R-free'] },
   { name: 'both', what: '接手時不擋 Radix 的捲軸滾輪', from: 'if (event.target instanceof Element && onScrollbar(event.target)) event.stopPropagation()', to: '', mustFail: ['B-hop'] },
   { name: 'leak', what: '關掉的浮層不放掉監聽', from: 'if (boxes.length) return\n', to: 'if (boxes) return\n', mustFail: ['R-free'] },
@@ -196,8 +200,23 @@ async function runCase({ page, cdp }, fx, c) {
     }
     let left = 0
     if (c.edge) {
+      // 停一下再連續滾(每下間隔短於一次手勢):兩支接手的監聽同時掛著,同一下只准捲一次
+      const reset = () => page.evaluate(([id, top]) => { document.getElementById(id).scrollTop = top }, [watch, before[watch]])
+      const run = async (ticks) => {
+        const from = (await page.evaluate(STATE))[watch]
+        for (let i = 0; i < ticks; i++) { await page.mouse.wheel(0, EDGE_RUN_PX); await page.evaluate(() => new Promise((done) => setTimeout(done, 100))) } // 固定等待:手轉滾輪的間隔(短於手勢間隔 200ms)
+        await settled()
+        return (await page.evaluate(STATE))[watch] - from
+      }
+      await reset(); await settled()
+      // 浮層跟著內容往上走:從最上面那一段開始,連續滾完還在邊緣上
+      await page.mouse.move(...(c.id === 'B-nested' ? points[0] : [points[0][0], t + 4]))
+      await run(1)
+      await page.evaluate(() => new Promise((done) => setTimeout(done, 450))) // 固定等待:同上,讓第一下的手勢結束
+      const moved = await run(EDGE_RUN)
+      if (moved !== EDGE_RUN_PX * EDGE_RUN) stuck.push(`連續滾 ${EDGE_RUN} 下捲了 ${moved}(該是 ${EDGE_RUN_PX * EDGE_RUN})`)
       // 浮層跟著內容捲走了:先捲回原位,那一點才又在邊緣上
-      await page.evaluate(([id, top]) => { document.getElementById(id).scrollTop = top }, [watch, before[watch]]); await settled()
+      await reset(); await settled()
       await page.mouse.move(points[0][0], points[0][1]); await page.mouse.wheel(0, STEP_PX); await settled()
       await page.mouse.move(2, 2)
       // 接手的那一次手勢自己也有計時:等它放掉

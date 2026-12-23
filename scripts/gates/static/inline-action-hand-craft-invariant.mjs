@@ -14,7 +14,7 @@
  *         (F) 看字面就能確定的手刻錯(只有色點沒有字、長名字擠掉同列動作、圖示奇數尺寸、範例佔位字;與產品端同一支 `findPlainMistakes`)。
  *         合法例外只准寫在 ALLOWLIST,每筆帶理由與 spec 出處;清單裡對不到任何命中的條目 = 過期豁免 → 紅。
  *   紅: --selftest 把合成的「TreeItem 裡的 <button><Trash2/></button>」「MenuItem 裡的 <Button iconOnly>」
- *       「Tag 裡 DropdownMenuTrigger asChild 包的 <Button iconOnly>」「TreeItem inlineActionsSlot / Input endSlot 裡的 <Button iconOnly>」「抄 primitive 形狀(span 底色層 + 圖示)的原生鈕」
+ *       「Tag 裡 DropdownMenuTrigger asChild 包的 <Button iconOnly>」「TreeItem inlineActionsSlot / Input endSlot 裡的 <Button iconOnly>」「抄 primitive 形狀(span 底色層在圖示旁邊,或包在圖示外面)的原生鈕」
  *       餵進同一支分析器,每筆都必須被指名;把允許清單清空後,真實原始碼必須恰好抓到清單裡那幾筆(證明豁免的是真的存在的東西);
  *       過期的允許清單條目必須紅;primitive 自己那顆 <button>(item-anatomy.tsx)在解除排除後必須被抓到(證明偵測看得到它守護的形狀)。
  *   綠: 現行 DS 原始碼 0 筆違規;selftest 的合法寫法(`ItemInlineActionButton`、工具列裡的 `<Button iconOnly>`、
@@ -41,7 +41,7 @@
 // 這支閘讓下一顆手刻在寫下去的當天就紅,而不是等 user 在畫面上看到 2px 的差。
 //
 // 判準(機械,零誤判的原因寫在每條後面):
-//   (A) 原生 `<button>` 的有效子節點(去掉空白、註解、純裝飾的空 <span>)**全部**是圖示元素 —— 圖示元素 =
+//   (A) 原生 `<button>` 的有效子節點(去掉空白、註解、純裝飾的空 <span>;外面包的 <span> 拆開看)**全部**是圖示元素 —— 圖示元素 =
 //       該檔從 'lucide-react' 具名匯入的識別字、`<svg>`、名字以 Icon 結尾的 PascalCase 元件、或裸的 `Icon`(prop 解構的別名)。
 //       為何零誤判:DS 裡合法的原生 <button> 不是帶文字(儲存 / 取消 / 句中連結)、就是包頭像 + 文字(SidebarMenuButton asChild)、
 //       日期格數字、縮圖 <img>、或整顆隱形(沒有子節點);「只有圖示」這一個形狀在 spec 裡只有 primitive 一種正當實作。
@@ -199,7 +199,7 @@ function selftest() {
   write('src/bad/tree-native.tsx', `${head}export const A = () => (<TreeView><TreeItem id="a" label="a">\n  <button type="button" aria-label="刪除"><Trash2 size={16} /></button>\n</TreeItem></TreeView>)\n`)
   write('src/bad/menu-button.tsx', `${head}export const B = () => (<Menu><MenuItem>\n  <span>標題</span><Button iconOnly variant="text" size="xs" startIcon={X} aria-label="關閉" />\n</MenuItem></Menu>)\n`)
   write('src/bad/tag-trigger.tsx', `${head}export const C = () => (<Tag>\n  藍色\n  <DropdownMenuTrigger asChild><Button iconOnly startIcon={MoreVertical} aria-label="更多" /></DropdownMenuTrigger>\n</Tag>)\n`)
-  write('src/bad/primitive-copy.stories.tsx', `${head}export const D = () => (<div>\n  <button type="button" aria-label="清除" className="relative"><span aria-hidden className="absolute" /><X size={16} aria-hidden /></button>\n</div>)\n`)
+  write('src/bad/primitive-copy.stories.tsx', `${head}export const D = () => (<div>\n  <button type="button" aria-label="清除" className="relative"><span aria-hidden className="absolute" /><X size={16} aria-hidden /></button>\n  <button type="button" aria-label="移除"><span className="rounded-full"><X size={10} aria-hidden /></span></button>\n</div>)\n`)
   write('src/bad/map-in-host.tsx', `${head}export const E = ({ items }) => (<SidebarMenuButton>\n  {items.map((i) => <Button key={i} iconOnly startIcon={Pencil} aria-label="編輯" />)}\n</SidebarMenuButton>)\n`)
   write('src/good/primitive.tsx', `${head}export const F = () => (<TreeItem id="f" label="f"><ItemInlineActionButton icon={X} aria-label="清除" /></TreeItem>)\n`)
   write('src/good/toolbar.tsx', `${head}export const G = () => (<div className="flex gap-1"><Button iconOnly variant="text" startIcon={X} aria-label="關閉" /></div>)\n`)
@@ -218,14 +218,14 @@ function selftest() {
     expect(kinds('bad/tree-native.tsx') === 'native-icon-only+row-host-button', `bad/tree-native 應 native-icon-only+row-host-button,實得「${kinds('bad/tree-native.tsx')}」`)
     expect(kinds('bad/menu-button.tsx') === 'row-host-button' && byFile('bad/menu-button.tsx')[0]?.host === 'MenuItem', `bad/menu-button 應 row-host-button(宿主 MenuItem),實得「${kinds('bad/menu-button.tsx')}」`)
     expect(kinds('bad/tag-trigger.tsx') === 'row-host-button' && byFile('bad/tag-trigger.tsx')[0]?.host === 'Tag', `bad/tag-trigger 應 row-host-button(宿主 Tag),實得「${kinds('bad/tag-trigger.tsx')}」`)
-    expect(kinds('bad/primitive-copy.stories.tsx') === 'native-icon-only', `bad/primitive-copy 應 native-icon-only,實得「${kinds('bad/primitive-copy.stories.tsx')}」`)
+    expect(kinds('bad/primitive-copy.stories.tsx') === 'native-icon-only|native-icon-only', `bad/primitive-copy 兩顆(底色層在旁邊 / 包在外面)都應 native-icon-only,實得「${kinds('bad/primitive-copy.stories.tsx')}」`)
     expect(kinds('bad/map-in-host.tsx') === 'row-host-button' && byFile('bad/map-in-host.tsx')[0]?.host === 'SidebarMenuButton', `bad/map-in-host 應 row-host-button(宿主 SidebarMenuButton),實得「${kinds('bad/map-in-host.tsx')}」`)
     expect(kinds('bad/slot.tsx') === 'slot-button:TreeItem.inlineActionsSlot', `bad/slot 應 slot-button:TreeItem.inlineActionsSlot,實得「${kinds('bad/slot.tsx')}」`)
     expect(kinds('bad/field-slot.tsx') === 'slot-button:Input.endSlot', `bad/field-slot 應 slot-button:Input.endSlot,實得「${kinds('bad/field-slot.tsx')}」`)
     for (const good of ['good/primitive.tsx', 'good/toolbar.tsx', 'good/aschild-row.tsx', 'good/text.tsx', 'good/row-actions.tsx', 'good/slot.tsx', 'good/other-slot.tsx', 'good/empty.tsx']) {
       expect(byFile(good).length === 0, `${good} 應 0 筆,實得 ${JSON.stringify(byFile(good).map(describe))}`)
     }
-    expect(r.findings.length === 7, `合成夾具應恰好 7 筆違規,實得 ${r.findings.length}`)
+    expect(r.findings.length === 8, `合成夾具應恰好 8 筆違規,實得 ${r.findings.length}`)
     // 3b. (F):四種各一筆錯的、一筆對的
     const plainOf = (name) => r.plain.filter((i) => i.file === `src/${name}`).map((i) => i.rule).join('|')
     for (const [name, want] of [['bad/dot.tsx', 'color-dot-only'], ['bad/name.tsx', 'name-pushes-row'], ['bad/icon.tsx', 'icon-odd-size'], ['bad/names.stories.tsx', 'placeholder-example'], ['good/dot.tsx', ''], ['good/name.tsx', ''], ['good/icon.tsx', ''], ['good/names.stories.tsx', '']]) {
@@ -233,7 +233,7 @@ function selftest() {
     }
     // 4. 允許清單的兩面:對得到 → 不算違規;對不到 → 過期紅;缺理由 → 拒收
     const ev = evaluate(r.findings, [{ key: 'src/bad/tree-native.tsx#Trash2', reason: 'r', spec: 's' }, { key: 'src/nowhere.tsx#X', reason: 'r', spec: 's' }])
-    expect(ev.violations.length === 6 && ev.allowedHits === 1 && JSON.stringify(ev.stale) === JSON.stringify(['src/nowhere.tsx#X']), `evaluate 應 6 違規 / 1 豁免 / 1 過期,實得 ${JSON.stringify({ v: ev.violations.length, a: ev.allowedHits, s: ev.stale })}`)
+    expect(ev.violations.length === 7 && ev.allowedHits === 1 && JSON.stringify(ev.stale) === JSON.stringify(['src/nowhere.tsx#X']), `evaluate 應 7 違規 / 1 豁免 / 1 過期,實得 ${JSON.stringify({ v: ev.violations.length, a: ev.allowedHits, s: ev.stale })}`)
     let threw = false
     try { evaluate(r.findings, [{ key: 'src/bad/tree-native.tsx#Trash2', reason: '', spec: 's' }]) } catch { threw = true }
     expect(threw, '空 reason 的允許清單條目應拒收(丟例外)')
@@ -249,7 +249,7 @@ function selftest() {
     for (const p of problems) console.error(`  · ${p}`)
     process.exit(1)
   }
-  console.log(`✓ inline-action-hand-craft-invariant --selftest:7 筆合成違規全部指名、8 種合法寫法 0 筆、允許清單兩面(對得到 / 過期 / 缺理由)、primitive 形狀可見、真實原始碼清空清單後恰好命中 ${allowKeys.length} 筆`)
+  console.log(`✓ inline-action-hand-craft-invariant --selftest:8 筆合成違規全部指名、8 種合法寫法 0 筆、允許清單兩面(對得到 / 過期 / 缺理由)、primitive 形狀可見、真實原始碼清空清單後恰好命中 ${allowKeys.length} 筆`)
 }
 
 // ── CLI ───────────────────────────────────────────────────────────────────────

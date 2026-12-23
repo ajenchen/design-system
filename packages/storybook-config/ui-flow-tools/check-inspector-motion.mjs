@@ -54,7 +54,7 @@ export async function testInspectorMotion(img, point) {
     const moved = () => count(observer.takeRecords())
     const settled = () => count(observer.takeRecords(), true)
     const gaps = []
-    const check = () => {
+    const check = (panning = false) => {
       const r = rect(image)
       const b = rect(host)
       const outline = doc?.querySelector('[data-ds-selection]')
@@ -114,7 +114,9 @@ export async function testInspectorMotion(img, point) {
         r.x + r.width * fx - clientX + 2 * pan * sx,
         r.y + r.height * fy - clientY + pan * sy,
       )
-      require(drift < 1, '游標錨點偏移 ' + drift)
+      // A pan evens out samples that arrive unevenly. It may trail the fingers
+      // by the latest sample, no more. A zoom is exact in every paint.
+      require(drift < 1 + (panning ? Math.hypot(2 * sx, sy) : 0), (panning ? '平移落後 ' : '游標錨點偏移 ') + drift + '，最近幾格 ' + gaps.slice(-4).map(Math.round))
       peak = Math.max(peak, drift)
       if (r.width > start.width * 1.05) zoomed = true
     }
@@ -143,7 +145,7 @@ export async function testInspectorMotion(img, point) {
         const t = await next()
         gaps.push(t - last)
         last = t
-        check()
+        check(!ctrlKey)
       }
     } finally {
       observer.disconnect()

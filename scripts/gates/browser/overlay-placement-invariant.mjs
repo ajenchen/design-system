@@ -178,14 +178,14 @@ const MUTANTS = [
     what: 'DropdownMenuContent 不經共用擺放(BL-352 前:左右都放不下只翻對側)—— 右鍵選單同一支',
     file: 'components/DropdownMenu/dropdown-menu.tsx',
     expectRed: ['V-dropdown', 'P-dropdown', 'V-context', 'P-context'],
-    apply: (src) => replaceOnce(src, /enabled: true, side, align, sideOffset, avoidCollisions, collisionPadding,\n(\s*)reference: \(\) => placementReferenceOf\(anchorRegistry, "dropdown-menu"\)/, (m, sp) => `enabled: false, side, align, sideOffset, avoidCollisions, collisionPadding,\n${sp}reference: () => placementReferenceOf(anchorRegistry, "dropdown-menu")`),
+    apply: (src) => replaceOnce(src, /enabled: true, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,\n(\s*)reference: \(\) => placementReferenceOf\(anchorRegistry, "dropdown-menu"\)/, (m, sp) => `enabled: false, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,\n${sp}reference: () => placementReferenceOf(anchorRegistry, "dropdown-menu")`),
   },
   {
     id: 'context-anchor-off-pointer',
     what: '右鍵選單的透明錨點沒放在指標上(高了 40;選單跟著錨點走,拿 DS 自己的錨點比就看不到)',
     file: 'components/ContextMenu/context-menu.tsx',
     expectRed: ['P-context'],
-    apply: (src) => replaceOnce(src, /top: place\.top, width: 0,/, 'top: place.top - 40, width: 0,'),
+    apply: (src) => replaceOnce(src, /top: place\.top, width: place\.width \?\? 0,/, 'top: place.top - 40, width: place.width ?? 0,'),
   },
   {
     id: 'submenu-no-placement',
