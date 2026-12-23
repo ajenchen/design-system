@@ -647,7 +647,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
       // `overflow-clip` 只裁不捲:它不會變成捲動容器、也不會成為 fixed 的包含塊,所以裝飾在邊緣被切掉
       // (那正是視覺上該有的樣子 —— 光圈被視窗邊緣切一半),而且**任何狀態都不可能再長出捲軸**。
       // 圖層自己 `pointer-events-none`,按鈕仍是 `pointer-events-auto`,命中不受影響。
-      <div className="pointer-events-none absolute inset-0 overflow-clip">
+      <div className="pointer-events-none invisible absolute inset-0 overflow-clip *:visible">
         {/* 磁吸區底色:矩形直接來自區域表(邏輯與視覺同一份);淡入淡出 150ms、減動作直接落定;不攔指標。 */}
         {SNAP_ZONES.map((zone, i) => {
           const r = zone.rect(stage)
