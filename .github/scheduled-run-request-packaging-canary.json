@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "branch": "pkg/b168-next",
+  "branch": "pkg/b168",
   "reason": "0.1.0-beta.168 新加的每週豁免到期檢查,合併前先在 GitHub 上跑過一次(packaging-canary.yml)",
   "requestedAt": "2026-12-23T12:33:14.814Z"
 }
