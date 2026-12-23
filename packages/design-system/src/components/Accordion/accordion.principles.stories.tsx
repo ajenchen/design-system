@@ -36,8 +36,10 @@ export const UsageGuidance: Story = {
       <UsageSection kind="whenNot">
         <TutorialList>
           <li>只有一段補充說明，用原生 <code>&lt;details&gt;</code>，本身就支援鍵盤操作。清單要逐批顯示，提供「顯示更多」按鈕。</li>
-          <li>刪除確認按鈕和多步驟表單不要收進段落。收起後鍵盤焦點回不到裡面，操作就中斷了。說明文字和單獨填一次的欄位才適合收起。</li>
+          <li>刪除確認按鈕和多步驟表單不要收進段落，收起後鍵盤焦點回不到裡面。一次只開一段時，也不要放要填的欄位，點開別段就會收掉正在填的那一段。</li>
           <li>段落裡不再放一層 Accordion。同一層的設定直接並列，要保留資料夾與文件的上下層時用 TreeView。</li>
+          <li>每一段都要讀完的內容直接攤開，用 DescriptionList 或 TreeView，不靠「全部展開」按鈕補救。</li>
+          <li>一段內容都沒有時整塊不畫。元件沒有空狀態，由頁面說明原因。</li>
           <li>需要標示流程進度時用 Steps，主選單用 Sidebar。</li>
         </TutorialList>
       </UsageSection>

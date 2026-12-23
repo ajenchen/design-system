@@ -54,7 +54,7 @@ export const Overview: Story = {
 
       <ExampleSection
         title="擴選提示列"
-        description={<>操作列上方放 <code>Alert</code>，設定 <code>variant="neutral"</code> 和 <code>placement="fixed"</code>。在標題內用 <code>Button</code> 的 <code>inline</code> 連結提供跨頁選取。</>}
+        description={<>操作列上方放 <code>Alert</code>，設定 <code>variant="neutral"</code> 和 <code>placement="fixed"</code>，讓它橫跨整寬並留在頁面裡。在標題內用 <code>Button</code> 的 <code>inline</code> 連結提供跨頁選取。</>}
       >
         <div className="border border-divider rounded-md overflow-hidden">
           <Alert

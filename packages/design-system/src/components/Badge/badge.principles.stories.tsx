@@ -159,7 +159,7 @@ export const PlacementRule: Story = {
           />
         </CountMenu>
         <CountMenu title="待辦 · 2 件" entries={TODOS}>
-          <Button variant="tertiary" size="sm" badge={<Badge count={2} />} endIcon={ChevronDown}>待辦</Button>
+          <Button variant="tertiary" size="sm" badge={<Badge count={2} variant="high" />} endIcon={ChevronDown}>待辦</Button>
         </CountMenu>
       </TutorialRule>
 

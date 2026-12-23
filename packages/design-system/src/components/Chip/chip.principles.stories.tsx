@@ -22,8 +22,8 @@ export const UsageGuidance: Story = {
         <UsageSection kind="when">
           <TutorialList>
             <li>文章可同時符合多個分類，用<StoryLink kind="Design System/Components/Chip/展示" name="多選">多選篩選</StoryLink>。再按一次即可取消。將選項放在 ChipGroup 內，讓鍵盤能在選項間移動。</li>
-            <li>任務一次只看一種狀態，用<StoryLink kind="Design System/Components/Chip/展示" name="單選">單選</StoryLink>。選中時改變文字與邊框顏色，保留底色與筆數。</li>
-            <li>訊息裡的附件可用 <StoryLink kind="Design System/Components/Chip/展示" name="按鈕語意附件">assist</StoryLink>，直接開啟檔案。</li>
+            <li>任務一次只看一種狀態，用<StoryLink kind="Design System/Components/Chip/展示" name="單選">單選</StoryLink>。選中時改變文字與邊框顏色，保留底色與筆數。再按一次會取消，一定要留一個選中時改用 SegmentedControl。</li>
+            <li>訊息裡的附件可用 <StoryLink kind="Design System/Components/Chip/展示" name="按鈕語意附件">assist</StoryLink>，直接開啟檔案。一排建議動作也用 assist，放不下就換行，不放進 ChipGroup。</li>
           </TutorialList>
         </UsageSection>
 

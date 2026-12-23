@@ -105,7 +105,7 @@ const VARIANT_DESC: Record<VariantKey, string> = {
   secondary: '正面與負面選項並存時，代表正面那個',
   tertiary: '最常用——取消、關閉、一般輔助操作',
   text: '低視覺權重，不需強調的輔助動作',
-  link: '外觀像連結的按鈕，不用於操作列',
+  link: '外觀像連結，放在內容區的按鈕旁、句子裡或獨立一行，工具列不用',
 }
 
 // variant 名稱只放在左側 mono 標籤欄；按鈕本體用真實動作文案（禁 variant 名當 label）

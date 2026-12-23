@@ -331,7 +331,7 @@ export const ColorMatrix: Story = {
                 <tr>
                   <Td>全天與跨日長條</Td>
                   <Td mono><TokenLines lines={BAR_EVENT_CLASS_GUIDE} /></Td>
-                  <Td>類別淡底（第 1 階）配同色深字（第 7 階），不帶色條，排在有時段的事件之前。文字左右內距各 8，外層與文字各 4。多日事件畫成一條橫跨多格的長條。換週時切段，第二段起重複標題，切開的那一端是直角。沒寫 <code>allDay</code>、只有日期的事件也算全天。有時段但滿 24 小時的事件也畫成長條，第一段標題前加開始時間。色名對應同名的 <code>--color-{'{hue}'}-*</code>，例如 red 對 <code>--color-red-*</code>，orange 對 <code>--color-orange-*</code>。</Td>
+                  <Td>類別淡底（第 1 階）配同色深字（第 7 階），排在有時段的事件之前。事件屬於某個來源時，文字前多一條來源色的色條，其他事件沒有色條。文字左右內距各 8，外層與文字各 4。多日事件畫成一條橫跨多格的長條。換週時切段，第二段起重複標題，切開的那一端是直角。沒寫 <code>allDay</code>、只有日期的事件也算全天。有時段但滿 24 小時的事件也畫成長條，第一段標題前加開始時間。色名對應同名的 <code>--color-{'{hue}'}-*</code>，例如 red 對 <code>--color-red-*</code>，orange 對 <code>--color-orange-*</code>。</Td>
                 </tr>
                 <tr>
                   <Td>有時段事件（未滿 24 小時）</Td>

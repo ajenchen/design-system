@@ -30,7 +30,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <TutorialRule title="清單一起載入時，只顯示一次進度" note="如果整份清單都在等同一個回應，用一個指示器就夠了。">
+        <TutorialRule title="清單一起載入時，只顯示一次進度" note="整份清單在等同一個回應，第一次載入用 Skeleton。已經有資料時，讓資料變淡留在原處，中央放一個指示器。">
           {/* 一串同質的載入列(語意清單 ul / li;列距 8px 由 micro 分類器認得的清單結構擁有) */}
           <ul aria-label="載入中的項目" className="flex flex-col gap-2 w-72">
             {['本月訂單', '上月訂單'].map((label, i) => (
@@ -46,7 +46,7 @@ export const UsageGuidance: Story = {
           </ul>
           <ExampleCaption warn>每列都在轉，讓人以為各列在分開載入。</ExampleCaption>
         </TutorialRule>
-        <TutorialRule title="完成後換成結果" note="滿圈和接近完成的圓弧很難區分。工作結束後，直接顯示內容或完成標記。">
+        <TutorialRule title="完成後換成結果" note="滿圈和接近完成的圓弧很難區分。工作結束後，直接顯示內容或完成標記。失敗時也換成錯誤圖示和訊息，圓環不會變紅。">
           {/* 兩組「範例在上、說明在下」並排:靠下對齊,兩則說明才在同一條線(範例高度不同:圓環 24px、Check + 文字一行;
               2026-10-20 前 items-center → 兩則說明差 1.5px,同 HoverCard 原則「判斷法」那一列,獨立驗證 OV-13 同族) */}
           <div data-example-completion className="flex items-end gap-[var(--layout-space-loose)]">

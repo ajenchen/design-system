@@ -31,7 +31,7 @@ export const Overview: Story = {
     <ExampleStack>
       <ExampleSection
         title="Anatomy"
-        description={<>篩選選項放入 ChipGroup，指定 <code>type</code> 為 single 或 multiple。選項彼此以 <code>gap-2</code> 分開。獨立動作用 <code>variant="assist"</code>。</>}
+        description={<>篩選選項放入 ChipGroup，指定 <code>type</code> 為 single 或 multiple。選項彼此以 <code>gap-2</code> 分開。獨立動作用 <code>variant="assist"</code>。文字維持一行，最寬到容器的寬度，放不下以「…」結尾。只有被截斷的，滑過或用鍵盤聚焦時才會顯示全文。</>}
       >
         <ChipGroup type="multiple" defaultValue={['electronics', 'food']}>
           <Chip value="electronics">電子產品</Chip>

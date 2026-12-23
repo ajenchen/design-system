@@ -30,7 +30,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="通知結構" description="標題單行顯示，補充說明可以換行。圖示、操作與關閉按鈕都對齊標題。">
+      <ExampleSection title="通知結構" description="標題只有一行，放不下就截斷，句尾的連結也會一起被截掉，所以整句要短。補充說明可以換行。圖示、操作與關閉按鈕都對齊標題。">
         {/* 展示含右上角 × 的完整結構(× 只在傳 onDismiss 時渲染) */}
         <DismissibleAlert
           variant="warning"
@@ -170,7 +170,7 @@ export const StateBehavior: Story = {
     <ExampleStack>
       <ExampleSection
         title="關閉通知"
-        description={<>傳入 <code>onDismiss</code> 才有關閉按鈕。按下後由頁面移除通知。需要保留時，省略回呼或將 <code>dismissible</code> 設為 false。</>}
+        description={<>傳入 <code>onDismiss</code> 才有關閉按鈕。按下後由頁面移除通知。需要保留時，省略回呼或將 <code>dismissible</code> 設為 false。按鈕出現後一直可按，沒有停用狀態，要避免重複觸發，由頁面在回呼裡擋掉。</>}
       >
         <DismissibleAlert variant="info" title="新版本已上線，重新整理後即可使用" />
       </ExampleSection>

@@ -252,7 +252,7 @@ export const SizeMatrix: Story = {
             <thead><tr><Th>Size</Th><Th>字體 Token</Th><Th>Separator icon</Th><Th>配對 title</Th><Th>使用場景</Th></tr></thead>
             <tbody>
               <tr><Td mono>sm</Td><Td mono>text-body(14px)</Td><Td mono>16px</Td><Td>照容器自己的(Dialog / Sheet 16px)</Td><Td>Dialog / panel / drawer header</Td></tr>
-              <tr><Td mono>md ★default</Td><Td mono>text-body(14px)</Td><Td mono>16px</Td><Td>頁首裡 16px;內容區大標題 24px(text-h3)</Td><Td>頁首裡,或內容區大標題上方</Td></tr>
+              <tr><Td mono>md ★default</Td><Td mono>text-body(14px)</Td><Td mono>16px</Td><Td>放在頁首裡，標題 16px。放在內容區大標題上方，標題 24px（text-h3）</Td><Td>頁首裡,或內容區大標題上方</Td></tr>
               <tr><Td mono>lg</Td><Td mono>text-body-lg(16px)</Td><Td mono>20px</Td><Td mono>text-h2(32px)</Td><Td>Detail page hero / landing</Td></tr>
             </tbody>
           </DocTable>
