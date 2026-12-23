@@ -28,7 +28,9 @@ type ColorSpec = { bg: string; text: string; border: string }
 
 const STATES: StateKey[] = ['default', 'hover', 'active/selected', 'disabled']
 
-// 只給「元件檢閱器」畫預覽用;一般列的顏色對照在 Menu 設計規格「色彩對照表」
+/** 已勾選的那一格多標一行勾選框的顏色 */
+const CHECKED_ROWS = [['bg', 'bg'], ['text', 'text'], ['border', 'bdr'], ['checkbox', 'checkbox']] as const
+
 const ITEM_TOKEN_MAP: Record<'item' | 'checkbox', Record<StateKey, ColorSpec>> = {
   item: {
     default:          { bg: '--surface-raised', text: '--foreground', border: 'transparent' },
@@ -163,11 +165,11 @@ export const Overview = {
                 ['Content', 'align', "'start'|'center'|'end'", "'start'", '對齊觸發元件的哪一側。觸發元件在容器左側用 start，置中用 center，右側用 end'],
                 ['Content', 'minWidth', 'number', 'max(180px, trigger-width)', '只能提高下限，至少與觸發按鈕等寬'],
                 ['Content', 'maxHeight', 'number | string', '—', '上限取指定高度和可用高度的較小值。超出時捲動'],
-                ['Content / SubContent', 'virtualScroll', 'boolean', 'false', '上千項、開得慢時才開。只畫看得到的列，瀏覽器的頁內搜尋找不到還沒畫的列'],
+                ['Content / SubContent', 'virtualScroll', 'boolean', 'false', <>上千項、開得慢時才開。只畫看得到的列，瀏覽器的頁內搜尋找不到還沒畫的列。畫面見 Select 的<StoryLink kind="Design System/Components/Select/展示" name="上千個選項">上千個選項</StoryLink></>],
                 ['Item / SubTrigger / CheckboxItem / RadioItem', 'startIcon', 'LucideIcon', '—', '前置圖示，預設與名稱同色'],
-                ['Item / SubTrigger / CheckboxItem / RadioItem', 'startIconClassName', 'string', '—', '調整圖示樣式，例如狀態色'],
+                ['Item / SubTrigger / CheckboxItem / RadioItem', 'startIconClassName', 'string', '—', '調整圖示樣式，例如狀態燈號的顏色'],
                 ['Item', 'avatar', 'AvatarData', '—', '人員頭像，與 startIcon、startContent 三選一'],
-                ['Item / SubTrigger / CheckboxItem / RadioItem', 'startContent', 'ReactNode', '—', '自訂前綴，例如工作類型徽章，與 startIcon 二選一'],
+                ['Item / SubTrigger / CheckboxItem / RadioItem', 'startContent', 'ReactNode', '—', <>自訂前綴，例如工作類型徽章，與 startIcon 二選一。畫面見 Select 的<StoryLink kind="Design System/Components/Select/展示" name="選項前綴:工作項類型">選項前綴</StoryLink></>],
                 ['Item / CheckboxItem / RadioItem', 'description', 'ReactNode', '—', '名稱下方的說明'],
                 ['Item', 'labelEndContent', 'ReactNode', '—', '緊接名稱'],
                 ['Item', 'tag', 'ReactNode', '—', '第一行行尾的標記'],
@@ -182,7 +184,7 @@ export const Overview = {
                 ['SubTrigger', 'badge', 'ReactNode', '—', '子選單狀態 badge'],
                 ['CheckboxItem', 'indicator', "'checkbox' | 'switch'", "'checkbox'", '前置勾選框或列尾開關'],
                 ['CheckboxItem', 'checked', "boolean | 'indeterminate'", '—', '開關只接受 true 或 false'],
-                ['CheckboxItem', 'checkboxColor', 'MenuItemProps["checkboxColor"]', '—', '只用於勾選框，例如行事曆顏色圖例'],
+                ['CheckboxItem', 'checkboxColor', 'MenuItemProps["checkboxColor"]', '—', <>只用於勾選框，例如行事曆的顏色圖例。畫面見 SelectMenu 的<StoryLink kind="Design System/Components/SelectMenu/展示" name="按鈕觸發">按鈕觸發</StoryLink></>],
                 ['RadioGroup', 'value', 'string', '—', '目前選中的選項值'],
                 ['RadioGroup', 'onValueChange', '(value: string) => void', '—', '改選另一項時通知'],
                 ['RadioItem', 'value', 'string', '—', '這一項的值，必填'],
@@ -475,7 +477,7 @@ const CheckboxPreview = ({ size, label, checked, state }: {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description={<>切換尺寸與項目類型，查看對應的 token。Item 高度依密度 md、lg 排列。選單列的高度、字級和狀態色是所有選單共用的，對照見 Menu 的<StoryLink kind="Design System/Internal/Menu/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>和<StoryLink kind="Design System/Internal/Menu/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>}>
+    <ExampleSection title="元件檢閱器" description="切換尺寸與項目類型，查看對應的 token。Item 高度依密度 md、lg 排列。">
       <InspectorInner />
     </ExampleSection>
   ),
@@ -485,41 +487,61 @@ export const Inspector = {
    3. 色彩對照表
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/** 其他選單(ContextMenu、SelectMenu、PeoplePicker…)的列用同一組顏色,連到這裡查 */
+const COLOR_ROWS: { type: string; tokens: Record<StateKey, ColorSpec>; icon?: LucideIcon; label: string }[] = [
+  { type: 'item', tokens: ITEM_TOKEN_MAP.item, icon: Copy, label: '複製' },
+  { type: 'checkbox', tokens: ITEM_TOKEN_MAP.checkbox, label: '優先順序' },
+  { type: 'item + danger', tokens: DANGER_ITEM_MAP, icon: Trash2, label: '刪除' },
+]
+
 export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="危險項目" description={<>圖示和文字都用 <code>text-error</code>，停用時改用 <code>fg-disabled</code>。</>}>
+      <ExampleSection title="選項" description={<>一般項目選中後換底色，勾選項只變勾選框。已選的列滑過時，底色不變。危險項目的圖示和文字都用 <code>text-error</code>，停用時改用 <code>fg-disabled</code>。</>}>
         <DocTable>
             <thead><tr><Th>Item 類型</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
             <tbody>
-              <tr>
-                <Td mono>item + danger</Td>
-                {STATES.map((st) => (
-                  <Td key={st} className="min-w-[160px]">
-                    {/* @layout-space-magic-ok: 畫的是選單裡的一列(各狀態的底色與字色樣本),不是框住示範的外框(layoutSpace.spec.md 規則 1);左右 12px、上下 6px 是列自己的內距 */}
-                    <div className="rounded px-3 py-1.5 text-body leading-compact border border-border flex items-center gap-2"
-                      aria-disabled={st === 'disabled' || undefined}
-                      style={{
-                        backgroundColor: `var(${DANGER_ITEM_MAP[st].bg})`,
-                        color: `var(${DANGER_ITEM_MAP[st].text})`,
-                      }}>
-                      <Trash2 size={16} />
-                      刪除
-                    </div>
-                    <TokenAnnotation colors={DANGER_ITEM_MAP[st]} />
-                  </Td>
-                ))}
-              </tr>
+              {COLOR_ROWS.map(({ type, tokens, icon: Icon, label }) => (
+                <tr key={type}>
+                  <Td mono>{type}</Td>
+                  {STATES.map((st) => {
+                    const checked = type === 'checkbox' && st === 'active/selected'
+                    return (
+                      <Td key={st} className="min-w-[160px]">
+                        {/* aria-disabled:disabled 那一格畫的是停用中的項目,明告 inactive 才不會被 axe 當一般文字誤報 color-contrast(2026-09-29,待辦總帳 OE21) */}
+                        {/* @layout-space-magic-ok: 畫的是選單裡的一列(各狀態的底色與字色樣本),不是框住示範的外框(layoutSpace.spec.md 規則 1);左右 12px、上下 6px 是列自己的內距 */}
+                        <div className="rounded px-3 py-1.5 text-body leading-compact border border-border flex items-center gap-2"
+                          aria-disabled={st === 'disabled' || undefined}
+                          style={{ backgroundColor: `var(${tokens[st].bg})`, color: `var(${tokens[st].text})` }}>
+                          {Icon
+                            ? <Icon size={16} />
+                            : (
+                              <div className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${checked ? 'bg-primary border-primary' : 'border-border'}`}>
+                                {checked && <Check size={10} className="text-white" strokeWidth={3} />}
+                              </div>
+                            )}
+                          {label}
+                        </div>
+                        {checked
+                          ? <TokenAnnotation colors={{ ...tokens[st], checkbox: '--primary' }} rows={CHECKED_ROWS} />
+                          : <TokenAnnotation colors={tokens[st]} />}
+                      </Td>
+                    )
+                  })}
+                </tr>
+              ))}
             </tbody>
           </DocTable>
       </ExampleSection>
 
-      <ExampleSection title="列尾與群組標題" description={<>停用時，列尾的圖示和文字改用 <code>fg-disabled</code>。</>}>
+      <ExampleSection title="圖示、說明、列尾與群組標題" description={<>停用時，這些圖示和文字都改用 <code>fg-disabled</code>。</>}>
         <DocTable>
             <thead><tr><Th>元素</Th><Th>顏色</Th><Th>範例</Th></tr></thead>
             <tbody>
               {[
+                ['前置圖示', '--foreground', '跟著名稱的顏色，危險項目一起變紅'],
+                ['說明', '--fg-secondary', '名稱下方那一行'],
                 ['箭頭與外開圖示', '--fg-muted', '子選單的箭頭、另開視窗'],
                 ['目前的值', '--fg-muted', '「列密度」右側的值'],
                 ['快捷鍵', '--fg-muted', '⌘C、⌘E'],
@@ -568,7 +590,7 @@ const ControlSizePreview = ({ size }: { size: SizeKey }) => {
           <DropdownMenuCheckboxItem checked={showDueDate} onCheckedChange={setShowDueDate}>截止日</DropdownMenuCheckboxItem>
         </DropdownMenuGroup>
         <DropdownMenuGroup>
-          <DropdownMenuCheckboxItem indicator="switch" checked={fullWidth} onCheckedChange={setFullWidth}>全寬顯示</DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem indicator="switch" startIcon={Monitor} checked={fullWidth} onCheckedChange={setFullWidth}>全寬顯示</DropdownMenuCheckboxItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -580,15 +602,32 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="勾選框與開關" description={<>勾選框在列首，開關在列尾，尺寸跟著 Content 的 <code>size</code>。單選沒有控件，用底色標示選中的那一項。</>}>
+      <ExampleSection title="列與控件" description={<><code>size</code> 寫在 Content，每一列一起套用。列高隨密度調整，依 md、lg 排列。勾選框在列首，開關在列尾。單選沒有控件，用底色標示選中的那一項。</>}>
         <DocTable>
             <thead><tr>
-              <Th>控件</Th>
+              <Th>屬性</Th>
               {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
             </tr></thead>
             <tbody>
-              <tr><Td>勾選框（邊長）</Td>{SIZES.map((sz) => <Td key={sz} mono>{SIZE_SPECS[sz].checkboxSize}</Td>)}</tr>
-              <tr><Td>開關（高 × 寬）</Td>{SIZES.map((sz) => <Td key={sz} mono>{SIZE_SPECS[sz].switchSize}</Td>)}</tr>
+              {([
+                ['列高（一行）', (s) => s.heightToken, (s) => s.height],
+                ['上下內距', () => '(列高 − 一行文字高度) / 2'],
+                ['名稱字級', (s) => s.fontToken, (s) => s.font],
+                ['行高', () => 'leading-compact', () => '1.3'],
+                ['圖示', (s) => `${s.icon}px`],
+                ['勾選框（邊長）', (s) => s.checkboxSize],
+                ['開關（高 × 寬）', (s) => s.switchSize],
+              ] as [string, (s: SizeSpec) => string, ((s: SizeSpec) => string)?][]).map(([label, main, sub]) => (
+                <tr key={label}>
+                  <Td>{label}</Td>
+                  {SIZES.map((sz) => (
+                    <Td key={sz} mono>
+                      <div>{main(SIZE_SPECS[sz])}</div>
+                      {sub && <SpecLabel as="div">{sub(SIZE_SPECS[sz])}</SpecLabel>}
+                    </Td>
+                  ))}
+                </tr>
+              ))}
             </tbody>
           </DocTable>
       </ExampleSection>
@@ -612,7 +651,7 @@ export const SizeMatrix = {
           </DocTable>
       </ExampleSection>
 
-      <ExampleSection title="預覽" description="打開選單，對照勾選框和開關的大小。">
+      <ExampleSection title="預覽" description="打開選單，對照列高、圖示、勾選框和開關的大小。">
         <div className="flex gap-6 items-start max-md:flex-wrap">
           {SIZES.map((sz) => (
             <div key={sz} className="flex flex-col gap-2 items-start">

@@ -160,7 +160,7 @@ export const Inspector: Story = {
       <ExampleSection
         title="元件檢閱器"
         description={<>
-          選取人員後，Controls 的 <code>value</code> 會同步更新。切換 <code>mode</code> 和 <code>size</code> 比較外觀，或分別開啟 <code>loading</code> 與 <code>optionsLoading</code> 觀察載入提示出現的位置。高度、外框色與四種模式是輸入欄位共用的，對照見 Field 的<StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>、<StoryLink kind="Design System/Components/Field/設計規格" name="色彩對照表">色彩對照表</StoryLink>和「<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">四種模式怎麼選</StoryLink>」。選單列見 Menu 的<StoryLink kind="Design System/Internal/Menu/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>和<StoryLink kind="Design System/Internal/Menu/設計規格" name="色彩對照表">色彩對照表</StoryLink>。
+          選取人員後，Controls 的 <code>value</code> 會同步更新。切換 <code>mode</code> 和 <code>size</code> 比較外觀，或分別開啟 <code>loading</code> 與 <code>optionsLoading</code> 觀察載入提示出現的位置。高度、外框色與四種模式是輸入欄位共用的，對照見 Field 的<StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>、<StoryLink kind="Design System/Components/Field/設計規格" name="色彩對照表">色彩對照表</StoryLink>和「<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">四種模式怎麼選</StoryLink>」。選單列見 DropdownMenu 的<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>和<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">色彩對照表</StoryLink>。
         </>}
       >
         <div className="max-w-md">

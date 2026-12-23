@@ -49,7 +49,7 @@
     {
       "key": "stories|design-system-components-datatable-設計規格--column-types",
       "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 1548 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 359 → 370、幾何 256、class 221、style 106、像素 1554、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
+      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 1548 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 359 → 370、幾何 256、class 221、style 106、像素 1554、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變;2026-12-23 範例多一欄數字(後綴 %),標題改成六種格式"
     },
     {
       "key": "stories|design-system-components-datatable-展示--row-auto-height-modes",
@@ -1219,7 +1219,7 @@
     {
       "key": "stories-lg|design-system-components-datatable-設計規格--column-types",
       "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 1892 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 359 → 370、幾何 256、class 221、style 106、像素 1898、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
+      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 1892 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 359 → 370、幾何 256、class 221、style 106、像素 1898、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變;2026-12-23 範例多一欄數字(後綴 %),標題改成六種格式"
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--row-auto-height-modes",

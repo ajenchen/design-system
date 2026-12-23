@@ -19,7 +19,7 @@ export const Overview: Story = {
     <ExampleStack>
       <ExampleSection
         title="觸發區與選單"
-        description={<><code>ContextMenu</code> 管理開關與位置。用 <code>ContextMenuTrigger</code> 指定觸發區，將選項放入 <code>ContextMenuContent</code>。選單列的<StoryLink kind="Design System/Internal/Menu/設計規格" name="尺寸對照表">尺寸</StoryLink>和<StoryLink kind="Design System/Internal/Menu/設計規格" name="色彩對照表">狀態色</StoryLink>是所有選單共用的，危險項目和浮層沿用 DropdownMenu。兩層觸發區疊在一起時，只會打開最裡面那一個。</>}
+        description={<><code>ContextMenu</code> 管理開關與位置。用 <code>ContextMenuTrigger</code> 指定觸發區，將選項放入 <code>ContextMenuContent</code>。選單列和浮層的樣子與 DropdownMenu 相同，見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>和<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">色彩對照表</StoryLink>。兩層觸發區疊在一起時，只會打開最裡面那一個。</>}
       >
         <DocPre>{`ContextMenu
   ContextMenuTrigger asChild → <列 / 分頁鈕 / 卡片>

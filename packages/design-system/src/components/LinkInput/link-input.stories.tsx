@@ -4,7 +4,7 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { FileCheck, FileText } from 'lucide-react'
 import { LinkInput } from './link-input'
-import { Field, FieldLabel, FieldError } from '@/design-system/components/Field/field'
+import { Field, FieldGroup, FieldLabel, FieldError } from '@/design-system/components/Field/field'
 import { DocText, ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -40,20 +40,27 @@ export const Default: Story = {
 
 /* ── 錯誤說明:不是網址時框下那一行 ── */
 // link-input.spec.md「錯誤說明」:網址不合法時框下自帶一行說明,`errorText` 換字;照 blur 驗證(form-validation.spec.md「驗證時機」),
-// 外面存進來的值一掛上不驗、離開欄位後才出現。不放 FieldDescription(user 確認頁留言:這則主要展示錯誤狀態怎麼顯示,化繁為簡)。
+// 外面存進來的值一掛上不驗、離開欄位後才出現。兩欄只差說明的字;不放 FieldDescription(user 確認頁留言:這則主要展示錯誤狀態怎麼顯示,化繁為簡)。
 export const ErrorText: Story = {
   name: '錯誤說明',
-  parameters: { docs: { description: { story: '點進欄位再按 Tab 查看錯誤。開始輸入就會清除提示，離開時再檢查。需要更具體的說法時，用 `errorText` 換掉這句，例如「請貼上會議邀請裡的連結」。' } } },
+  parameters: { docs: { description: { story: '點進欄位再按 Tab 查看錯誤。開始輸入就會清除提示，離開時再檢查。公司網站用內建的說法。會議連結用 `errorText` 換成自己的說法，告訴填寫的人去哪裡找。' } } },
   render: () => <ErrorTextDemo />,
 }
 
 function ErrorTextDemo() {
   const [website, setWebsite] = React.useState('官網還在架設中')
+  const [meetingLink, setMeetingLink] = React.useState('週三下午三點 3F 會議室')
   return (
-    <Field className="max-w-sm">
-      <FieldLabel>公司網站</FieldLabel>
-      <LinkInput value={website} onChange={setWebsite} />
-    </Field>
+    <FieldGroup className="max-w-sm">
+      <Field>
+        <FieldLabel>公司網站</FieldLabel>
+        <LinkInput value={website} onChange={setWebsite} />
+      </Field>
+      <Field>
+        <FieldLabel>線上會議連結</FieldLabel>
+        <LinkInput value={meetingLink} onChange={setMeetingLink} errorText="請貼上會議邀請裡的連結" />
+      </Field>
+    </FieldGroup>
   )
 }
 

@@ -38,6 +38,11 @@ const STATUS_OPTIONS: SelectOption[] = [
   { value: 'out_of_stock', label: 'Out of stock', tagVariant: 'red' },
 ]
 
+/** 毛利率(%),欄位類型那張表的數字欄用 */
+const GROSS_MARGIN: Record<string, number> = {
+  'Wireless Headphones': 38, 'Office Chair': 27.5, 'Green Tea 100 Bags': 52, 'USB-C Hub': 41, 'Linen Shirt': 46.5,
+}
+
 const CATEGORY_OPTIONS = [
   { value: 'electronics', label: 'Electronics' },
   { value: 'furniture', label: 'Furniture' },
@@ -156,6 +161,7 @@ export const ColumnTypes: Story = {
     const columns = [
       col.accessor('name', { header: 'string', meta: { type: 'string', width: 200 } }),
       col.accessor('price', { header: 'currency', meta: { type: 'currency', prefix: '$', width: 120 } }),
+      col.accessor((row) => GROSS_MARGIN[row.name], { id: 'grossMargin', header: 'number', meta: { type: 'number', suffix: '%', width: 100 } }),
       // display:'tag' opt-in 讓 demo 與 header「select(Tag)」名實相符(SelectCell 預設 plain 純文字)
       col.accessor('stock', { header: 'select(Tag)', meta: { type: 'select', options: STATUS_OPTIONS, width: 140, display: 'tag' } }),
       col.accessor('available', { header: 'boolean', meta: { type: 'boolean', width: 100 } }),
@@ -165,8 +171,8 @@ export const ColumnTypes: Story = {
     return (
       <ExampleStack>
         <ExampleSection
-          title="同一列的五種格式"
-          description={<>用 <code>meta.type</code> 指定欄位類型。這裡的庫存欄另設 <code>meta.display="tag"</code>，以顏色區分缺貨與有貨。</>}
+          title="同一列的六種格式"
+          description={<>用 <code>meta.type</code> 指定欄位類型。幣別寫在 <code>meta.prefix</code>，單位寫在 <code>meta.suffix</code>，例如毛利率的 %。庫存欄另設 <code>meta.display="tag"</code>，以顏色區分缺貨與有貨。</>}
         >
           <DataTable columns={columns} data={SAMPLE_DATA} maxHeight="none" />
         </ExampleSection>
@@ -180,7 +186,7 @@ export const ColumnTypes: Story = {
               <tbody>
                 <tr><Td mono>string</Td><Td>Input，換行時用 Textarea</Td><Td>靠左</Td><Td>品名、備註</Td></tr>
                 <tr><Td mono>title</Td><Td>可開啟詳情時用 LinkInput，否則同 string</Td><Td>靠左</Td><Td>任務標題</Td></tr>
-                <tr><Td mono>number</Td><Td>NumberInput</Td><Td>靠右</Td><Td>數量</Td></tr>
+                <tr><Td mono>number</Td><Td>NumberInput</Td><Td>靠右</Td><Td>數量、百分比</Td></tr>
                 <tr><Td mono>currency</Td><Td>NumberInput，預設加上 $</Td><Td>靠右</Td><Td>單價、金額</Td></tr>
                 <tr><Td mono>date</Td><Td>DatePicker</Td><Td>靠左</Td><Td>上架日期</Td></tr>
                 <tr><Td mono>time</Td><Td>TimePicker</Td><Td>靠左</Td><Td>提醒時間</Td></tr>
