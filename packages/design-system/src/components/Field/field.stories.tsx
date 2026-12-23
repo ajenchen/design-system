@@ -38,6 +38,26 @@ type Story = StoryObj
 
 // ── Vertical（預設） ────────────────────────────────────────────────────
 
+// 一進頁停在剛離開必填欄位的樣子;開始輸入就收起錯誤,離開時再檢查(form-validation.spec.md「已出錯的欄位」)
+function PasswordField() {
+  const [password, setPassword] = React.useState('')
+  const [checked, setChecked] = React.useState(true)
+  const error = !checked || password.length >= 8 ? undefined : password ? '密碼至少要 8 碼' : '請輸入密碼'
+  return (
+    <Field required invalid={!!error}>
+      <FieldLabel>密碼</FieldLabel>
+      <Input
+        type="password"
+        placeholder="至少 8 碼"
+        value={password}
+        onChange={(e) => { setPassword(e.target.value); setChecked(false) }}
+        onBlur={() => setChecked(true)}
+      />
+      <FieldError>{error}</FieldError>
+    </Field>
+  )
+}
+
 export const Vertical: Story = {
   name: '垂直',
   parameters: { layout: 'fullscreen' },
@@ -57,11 +77,7 @@ export const Vertical: Story = {
           <Input placeholder="name@example.com" />
         </Field>
 
-        <Field required invalid>
-          <FieldLabel>密碼</FieldLabel>
-          <Input type="password" placeholder="至少 8 碼" />
-          <FieldError>請輸入密碼</FieldError>
-        </Field>
+        <PasswordField />
 
         <Field>
           <FieldLabel>備註</FieldLabel>
