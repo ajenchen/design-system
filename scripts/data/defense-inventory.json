@@ -535,7 +535,6 @@
     "gate:scripts/gates/static/install-candidate-dependencies.mjs": "ci-infra",
     "gate:scripts/gates/static/interaction-ladder-invariant.mjs": "ui-source",
     "gate:scripts/gates/static/item-content-leading-coherence.mjs": "ui-source",
-    "gate:scripts/gates/static/layout-space-utility-invariant.mjs": "ui-source",
     "gate:scripts/gates/static/merge-point.mjs": "backlog-flow",
     "gate:scripts/gates/static/named-constant-drift-invariant.mjs": "ui-source",
     "gate:scripts/gates/static/naming-structure-invariant.mjs": "ui-source",

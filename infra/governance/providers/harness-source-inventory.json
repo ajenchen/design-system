@@ -945,7 +945,6 @@
           "scripts/tests/gates/static/test-install-candidate-dependencies.mjs",
           "scripts/tests/gates/static/test-interaction-ladder-invariant.mjs",
           "scripts/tests/gates/static/test-item-content-leading-coherence.mjs",
-          "scripts/tests/gates/static/test-layout-space-utility-invariant.mjs",
           "scripts/tests/gates/static/test-named-constant-drift-invariant.mjs",
           "scripts/tests/gates/static/test-naming-structure-invariant.mjs",
           "scripts/tests/gates/static/test-nested-header-background-invariant.mjs",

@@ -274,6 +274,7 @@ jobs:
           npm run test:storybook-third-party-notices
           # 開了哪些 ESLint 規則、各擋什麼,見 eslint.config.mjs 檔頭。React hooks 漏相依在畫面上是「有時候不更新」,沒有像素閘量得到;
           # 要逐處判斷著修,不准整批 disable。
+          # @implements packages/design-system/ds-canonical/references/tailwind-gotchas.md#token 存在 ≠ 有同名的 utility 「沒在 `@theme` 註冊的 token,class 一律寫任意值形式」
           npm run check:react-hooks
 
       # 焦點／拖曳的靜態閘不需要瀏覽器,放在這裡快速失敗;要 Chromium 的在 verify-browser-focus-inputs。
@@ -635,8 +636,6 @@ jobs:
           node scripts/gates/static/inline-action-hand-craft-invariant.mjs --selftest
           # InlineEdit 多行 view 與 Textarea edit 逐尺寸同一個 py token、uiSize.css 公式扣掉一個 --field-border-width(read↔edit 零跳)。
           node scripts/tests/gates/static/test-inline-edit-view-geometry-invariant.mjs
-          # className 不寫裸 px-loose / py-tight 等(Tailwind 沒註冊、產不出 CSS),一律 [var(--layout-space-*)]。
-          node scripts/tests/gates/static/test-layout-space-utility-invariant.mjs
           # 元件內建的 ChromeHeader / SurfaceHeader 不自畫底色(header-canonical.spec.md「6. Background ownership」nested = transparent;BL-200:dark 下疊兩層半透明 → 比內容亮)。
           env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-nested-header-background-invariant.mjs
           # 擴選提示列只有一種寫法、只住一處(bulk-action-bar.spec.md「擴選提示列(唯一住處)」,BL-411):同時渲染 <Alert 與 <BulkActionBar 的檔裡,提到「選取」的 Alert 照那一節寫。

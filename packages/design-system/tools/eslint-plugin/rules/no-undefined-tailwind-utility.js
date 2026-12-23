@@ -57,11 +57,25 @@
  * 選項:`{ cssEntry: 'apps/web/src/globals.css' }`(相對 ESLint cwd)—— 消費者自己在入口加了 @theme / @utility、
  * 或寫了名字長得像 utility 的一般 class(`.my-card`)時指給它,那些 class 才會被認得
  * (同 better-tailwindcss 的 entryPoint;它的 detectComponentClasses 預設關,自訂 class 也是紅)。
+ * `{ alwaysClass: '^gap-(?:loose|tight)$' }`(正規式,預設不開;比的是去掉 `md:` / `!` / 負號的名字)—— 對得上的字一定是 class,
+ * 寫在哪個字串都判:class 情境以外的單字常數(`const pad = 'gap-loose'`)、緊貼 `${…}` 的那一截,不給這個選項時看不到。
  * 無 escape marker:產生不出樣式的 class 沒有合法用途(同 no-undefined-layout-token)。
  */
 
 const { createStringVisitors } = require('../lib/class-string');
 const { getOracle, findUndefinedUtilities } = require('../lib/ds-tailwind-utility');
+
+/** 名字對得上 alwaysClass 的字:不看字串放在哪,那個名字產生不出樣式就回報(class 情境已經報過的不重報)。 */
+function findAlwaysClass(rawText, alwaysClass, found, judge) {
+  const named = [...rawText.matchAll(/[^\s'"`]+/g)]
+    .map(({ 0: cls, index }) => ({ cls, index, name: cls.slice(cls.lastIndexOf(':') + 1).replace(/^[!-]+|!$/g, '') }))
+    .filter(({ name, index }) => alwaysClass.test(name) && !found.some((f) => index >= f.index && index < f.index + f.length));
+  const verdicts = judge(named.map(({ name }) => name));
+  if (!verdicts) return [];
+  return named
+    .filter(({ name }) => !verdicts.get(name).generates)
+    .map(({ cls, index }) => ({ index, length: cls.length, data: { cls } }));
+}
 
 function cwdOf(context) {
   return context.cwd || (typeof context.getCwd === 'function' ? context.getCwd() : process.cwd());
@@ -80,6 +94,7 @@ module.exports = {
         type: 'object',
         properties: {
           cssEntry: { type: 'string' },
+          alwaysClass: { type: 'string' },
         },
         additionalProperties: false,
       },
@@ -101,11 +116,13 @@ module.exports = {
   create(context) {
     const options = context.options[0] || {};
     const oracle = getOracle(cwdOf(context), options.cssEntry);
+    const alwaysClass = options.alwaysClass ? new RegExp(options.alwaysClass) : null;
     let unavailable = false;
 
     const stringVisitors = createStringVisitors(context, null, 'undefinedUtility', (rawText, node) => {
       if (unavailable) return [];
-      return findUndefinedUtilities(rawText, node, oracle.judge);
+      const found = findUndefinedUtilities(rawText, node, oracle.judge);
+      return alwaysClass ? [...found, ...findAlwaysClass(rawText, alwaysClass, found, oracle.judge)] : found;
     });
 
     return {
