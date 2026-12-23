@@ -8,7 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
-import { Play, Workflow, Minus, Plus, Scan, ScanSearch, Undo2, ArrowDown, ArrowUp, MessageSquareText } from 'lucide-react'
+import { ExternalLink, Workflow, Minus, Plus, Scan, ScanSearch, Undo2, ArrowDown, ArrowUp, MessageSquareText } from 'lucide-react'
 import { ButtonDivider, TruncatedText } from '@qijenchen/design-system'
 import { Magnifier } from './Magnifier'
 import { Waiting } from './Waiting'
@@ -52,9 +52,9 @@ type Wire = ReturnType<typeof scene>['lines'][number]
 // Slugs can contain hyphens. Keep the old labels, but never parse them as a pair of IDs.
 const edgeId = ({ from, to, action }: Anchor) => JSON.stringify([from, to, action])
 
-function external(story: string, node: string, image?: string) {
+function external(story: string, node: string) {
   return {
-    href: playUrl(location.href, story, node, image),
+    href: playUrl(location.href, story, node),
     target: '_blank',
     rel: 'noopener noreferrer',
   }
@@ -260,7 +260,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
         setProblem('')
       } else {
         showFallback(true)
-        setProblem('連線資料無法使用，仍可點標題開啟原型。')
+        setProblem('連線資料無法使用，仍可按標題後方的按鈕開啟原型。')
       }
     })
     return () => {
@@ -292,6 +292,15 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
     const section = pane.querySelector<HTMLElement>('[data-task="' + id + '"]')!
     const frame = step ? section.querySelector<HTMLElement>('[data-step="' + step + '"]') : null
     view.jump(section, frame)
+  }
+  // Show one screen as large as the canvas allows, with its title above it.
+  function focus(id: string, step: string) {
+    if (visit && step !== visit.id) close()
+    setPicked('')
+    setWhole(false)
+    setActive(id)
+    const screen = scroll.current!.querySelector<HTMLElement>(`[data-task="${id}"] [data-step="${step}"]`)
+    if (screen) view.focus(screen)
   }
   function onScroll() {
     const el = scroll.current!
@@ -338,9 +347,9 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
   })
   // The camera is ready as soon as the screens exist, not a paint later.
   useLayoutEffect(() => view.measure(), [width])
-  const latest = useRef({ go, readNote })
+  const latest = useRef({ go, focus, readNote })
   useLayoutEffect(() => {
-    latest.current = { go, readNote }
+    latest.current = { go, focus, readNote }
   })
   // Everything drawn from the graph. Inspecting an element changes none of it,
   // so a pick never walks every screen and wire again.
@@ -383,16 +392,23 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
                     style={style(f.x, f.y, w, h)}
                   >
                     <h3>
-                      <a
-                        className="uf-play"
-                        {...external(storyId, f.id, data?.images?.[f.id])}
-                        draggable={false}
-                        aria-label={state.title + '，在新分頁開啟原型'}
-                        title={state.title + ' · 在新分頁開啟原型'}
+                      <Control
+                        className="uf-title"
+                        aria-label={state.title + '，放到最適合畫布的大小'}
+                        title={state.title + ' · 放到最適合畫布的大小'}
+                        onClick={() => latest.current.focus(t.id, f.id)}
                       >
                         <span>{f.number}</span>
-                        <Play size={13} fill="currentColor" aria-hidden />
                         <b>{state.title}</b>
+                      </Control>
+                      <a
+                        className="uf-play"
+                        {...external(storyId, f.id)}
+                        draggable={false}
+                        aria-label={state.title + '，在新分頁開啟原型'}
+                        title="在新分頁開啟原型"
+                      >
+                        <ExternalLink size={14} aria-hidden />
                       </a>
                       {annotated && <ScreenInfo title={state.title} detail={state.detail} />}
                     </h3>
@@ -436,7 +452,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
                               el.dataset.failedFull = 'true'
                               el.src = el.dataset.thumb
                             }
-                            setProblem('部分預覽無法載入，可點標題開啟原型。')
+                            setProblem('部分預覽無法載入，可按標題後方的按鈕開啟原型。')
                           }}
                         />
                       )}

@@ -37602,8 +37602,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/storybook-config/addons/ui-flow/storyUrl.ts:19",
-              "anchor": "url.searchParams.set('nav', 'false')"
+              "at": "packages/storybook-config/addons/ui-flow/storyUrl.ts:16",
+              "anchor": "url.searchParams.set('singleStory', 'true')"
             }
           ],
           "reason": "「下一層是有辦法不顯示storybook的sidebar的其他範例」:從畫布標題開出的分頁先收起側欄,左上角的按鈕叫回",
@@ -37670,8 +37670,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/storybook-config/addons/ui-flow/storyUrl.ts:19",
-              "anchor": "url.searchParams.set('nav', 'false')"
+              "at": "packages/storybook-config/addons/ui-flow/storyUrl.ts:16",
+              "anchor": "url.searchParams.set('singleStory', 'true')"
             }
           ],
           "reason": "「我在下一層還是可以看到storybook的sidebar的其他範例啊，這個無解」:有解;重新整理、捷徑失敗自動重開時側欄也收著",

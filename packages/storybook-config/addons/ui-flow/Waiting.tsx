@@ -49,7 +49,7 @@ export function Waiting({
   const what = mapped ? '畫面' : '流程連線'
   return (
     <div className="uf-progress" data-uf-notice role="status">
-      {stage === 'slow' ? `${what}載入較久，仍可點標題開啟原型。` : `正在載入${what}…`}
+      {stage === 'slow' ? `${what}載入較久，仍可按標題後方的按鈕開啟原型。` : `正在載入${what}…`}
       {stage === 'slow' && <Control onClick={retry}>重新載入</Control>}
     </div>
   )

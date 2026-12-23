@@ -17,8 +17,37 @@ const errors = []
 const start = '[data-step="' + graph.start + '"] img'
 const viewport = { width: 1440, height: 840 }
 
-async function test(name, run, { hasTouch = false, initial = false, tabs = 0, cached = false } = {}) {
+async function test(name, run, { hasTouch = false, initial = false, tabs = 0, cached = false, deaf = false } = {}) {
   const page = await localPage(browser, url, { viewport, locale: 'zh-TW', hasTouch, cached }, errors)
+  await page.addInitScript((deaf) => {
+    // Labels keep their size, so they follow a rule of their own. Checks of the
+    // plane need the nearest spot that shows the plane itself.
+    window.besideLabels = (x, y) => {
+      // A check may pan by a few pixels first, which must not bring a label along.
+      // From afar an action still shows but lets the pointer through, so a hit alone misses it.
+      const names = '.uf-summary > *, h3, .uf-pin, .uf-card, .uf-action'
+      const shown = [...document.querySelectorAll(names)]
+        .filter((el) => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))
+        .map((el) => el.getBoundingClientRect())
+      const clear = (x, y) =>
+        !shown.some((r) => x > r.left - 8 && x < r.right + 8 && y > r.top - 8 && y < r.bottom + 8) &&
+        [[0, 0], [-8, -8], [8, -8], [-8, 8], [8, 8]].every(([u, v]) => {
+          const el = document.elementFromPoint(x + u, y + v)
+          return el?.closest('.uf-scroll') && !el.closest(names)
+        })
+      for (let r = 0; r < 400; r += 4)
+        for (const [u, v] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]])
+          if (clear(x + u * r, y + v * r)) return { x: x + u * r, y: y + v * r }
+      throw Error('找不到標籤以外的位置')
+    }
+    if (!deaf) return
+    // A browser may handle the wheel before the page can cancel it.
+    const add = EventTarget.prototype.addEventListener
+    EventTarget.prototype.addEventListener = function (type, run, options) {
+      const own = typeof options === 'object' ? options : { capture: !!options }
+      return add.call(this, type, run, type === 'wheel' ? { ...own, passive: true } : options)
+    }
+  }, deaf)
   try {
     page.setDefaultTimeout(24000)
     let opened = 0
@@ -157,11 +186,11 @@ try {
             [0.18, 0.34],
             [0.73, 0.61],
           ]
+          const point = ([a, b]) =>
+            window.besideLabels(Math.round(v.left + a * v.width), Math.round(v.top + b * v.height))
           for (let i = 0; i < 24; i++) {
             const grow = i < 12
-            const [a, b] = anchors[(grow ? i : 23 - i) % 2]
-            const x = Math.round(v.left + a * v.width),
-              y = Math.round(v.top + b * v.height)
+            const { x, y } = point(anchors[(grow ? i : 23 - i) % 2])
             const r = img.getBoundingClientRect()
             pane.dispatchEvent(
               new WheelEvent('wheel', {
@@ -455,8 +484,31 @@ try {
           swaps.push({ ready: el.complete && el.naturalWidth > 0, decoding: el.decoding })
       }).observe(document.querySelector('.uf-world'), { subtree: true, attributeFilter: ['src'] })
     })
-    const x = Math.round(a.x + a.width * 0.4),
-      y = Math.round(a.y + a.height * 0.45)
+    // Zoom in on the busiest part of the picture. An empty part looks the same
+    // sharp or blurred.
+    const { x, y } = await image.evaluate((img) => {
+      const r = img.getBoundingClientRect()
+      const v = img.closest('.uf-scroll').getBoundingClientRect()
+      const w = Math.round(r.width),
+        h = Math.round(r.height),
+        cell = 40
+      const surface = new OffscreenCanvas(w, h).getContext('2d')
+      surface.drawImage(img, 0, 0, w, h)
+      const { data } = surface.getImageData(0, 0, w, h)
+      let best = { sum: -1 }
+      for (let top = 0; top + cell <= h; top += cell)
+        for (let left = 0; left + cell <= w; left += cell) {
+          const x = Math.round(r.left + left + cell / 2),
+            y = Math.round(r.top + top + cell / 2)
+          if (document.elementFromPoint(x, y)?.closest('.uf-open')?.contains(img) !== true) continue
+          if (x < v.left + 100 || x > v.right - 100 || y < v.top + 100 || y > v.bottom - 100) continue
+          let sum = 0
+          for (let row = top; row < top + cell; row++)
+            for (let i = (row * w + left + 1) * 4, end = i + (cell - 1) * 4; i < end; i++) sum += Math.abs(data[i] - data[i - 4])
+          if (sum > best.sum) best = { sum, x, y }
+        }
+      return best
+    })
     await page.mouse.move(x, y)
     await page.keyboard.down('Control')
     // Reach a comfortable reading size from any opening view.
@@ -506,6 +558,7 @@ try {
       ]
     }, picture)
     console.log('畫面銳利度', shown.toFixed(2), '原圖', source.toFixed(2))
+    assert(source > 0.2, '量到的是空白，比不出清楚或模糊')
     assert(shown > source * 0.7, '停下後的畫面仍是放大的舊貼圖')
   }, { cached: true })
   // What the browser reports: milliseconds after the previous sample, then deltaX and deltaY.
@@ -516,6 +569,13 @@ try {
     Array.from({ length: n }, (_, i) => peak * Math.sin((Math.PI * (i + 0.7)) / (n + 0.4)) ** 1.5)
   const coast = (n, from) => Array.from({ length: n }, (_, i) => Math.max(1, Math.round(from * 0.9 ** i)))
   const spin = [1, 2, 4, 6, 8, 8, 6, 4, 2]
+  // Recorded on a Mac at 30 paints a second: one steady turn, let go of twice.
+  const turned = [[0, 3, 80], [99, 136, 400], [133, 164, 480], [232, 3, 80], [100, 171, 480], [33, 179, 480], [33, 187, 560]]
+  const recorded = turned.map(([wait, deltaY, count]) => [wait || 60, 0, deltaY, count])
+  // The same turn on a screen twice as fast, which hears of each half by itself.
+  const halved = recorded.flatMap(([wait, , deltaY, count]) =>
+    count < 160 ? [[wait, 0, deltaY, count]] : [[wait - 12, 0, deltaY / 2, count / 2], [12, 0, deltaY / 2, count / 2]],
+  )
   const notches = [100, 50, 33].map((notch) => [
     '一般滑鼠（每格 ' + notch + '）',
     Array(7).fill([80, 0, notch]),
@@ -528,6 +588,8 @@ try {
     // A fast spin arrives closer together than fingers do, yet stays a wheel.
     ['Mac 滑鼠轉快', spin.map((n) => [18, 0, 4 * n]), 'metaKey'],
     ['電腦很忙時 Mac 滑鼠一般轉', spin.map((n) => [60, 0, 4 * n]), 'metaKey', { busy: 45 }],
+    ['Mac 滑鼠實錄', recorded, 'metaKey'],
+    ['Mac 滑鼠實錄，螢幕快一倍', halved, 'metaKey'],
     ['觸控板捏合', push(30, 4).map((v) => [frame, 0, v]), 'ctrlKey', { fingers: true }],
     // The key is let go while the page still coasts. That tail must not turn into a pan.
     [
@@ -545,6 +607,9 @@ try {
       const a = await box()
       const at = { x: Math.round(a.x + a.width * 0.4), y: Math.round(a.y + a.height * 0.45) }
       await page.mouse.move(at.x, at.y)
+      // A pinch claims Ctrl without the key. A wheel zooms with the key held.
+      const held = key === 'ctrlKey' && !fingers
+      if (held) await page.keyboard.down('Control')
       const run = await page.evaluate(
         async ({ at, samples, key, fingers, hold, busy }) => {
           const pane = document.querySelector('.uf-scroll')
@@ -561,7 +626,7 @@ try {
             return time
           }
           // Chromium counts a notch or a pinch as 120, and a finger's pixel as 3.
-          const ticks = (v) => (fingers && key !== 'ctrlKey' ? Math.round(-3 * v) : -120 * Math.sign(v))
+          const ticks = (v, count = 120) => (fingers && key !== 'ctrlKey' ? Math.round(-3 * v) : -count * Math.sign(v))
           const steps = []
           const first = read()
           let before = first
@@ -574,7 +639,7 @@ try {
           for (let quiet = 0; quiet < 12;) {
             // A busy machine paints late. The hand does not wait for it.
             while (sent < samples.length && time >= due - 4) {
-              const [, deltaX, amount] = samples[sent]
+              const [, deltaX, amount, count] = samples[sent]
               const deltaY = key ? -amount : amount
               // Turning a wheel nudges the mouse. It must not lose zoom or drift.
               spot = at.x + (sent % 2)
@@ -583,8 +648,8 @@ try {
                 clientY: at.y,
                 deltaX,
                 deltaY,
-                wheelDeltaX: ticks(deltaX),
-                wheelDeltaY: ticks(deltaY),
+                wheelDeltaX: ticks(deltaX, count),
+                wheelDeltaY: ticks(deltaY, count),
                 [key]: sent < hold,
                 bubbles: true,
                 cancelable: true,
@@ -623,9 +688,24 @@ try {
         },
         { at, samples, key, fingers, hold, busy },
       )
+      if (held) await page.keyboard.up('Control')
       // One paint of a wheel covers part of a notch. Fingers already move in small steps.
-      const amount = (v) => (!key ? v : Math.min(v * (fingers && key === 'metaKey' ? 0.003 : 0.01), 0.1 + v * 0.001))
-      const wanted = samples.map(([, , v]) => amount(v))
+      const pinched = (v) => Math.min(v * 0.01, 0.14 + v * 0.003, 0.5)
+      const slid = (v) => Math.min(v * 0.003, 0.1 + v * 0.001, 0.4)
+      // Whatever the system makes of a notch, each zooms by about the same.
+      const stepped = (steps) => Math.min(steps * 0.36, 0.22 + steps * 0.03, 0.32)
+      const steps = samples.reduce((all, [wait, , , count = 120]) => {
+        const one = all.at(-1)
+        if (one && one.time + wait < 30)
+          Object.assign(one, { time: one.time + wait, steps: one.steps + count / 120 })
+        else all.push({ time: 0, steps: count / 120 })
+        return all
+      }, [])
+      const wanted = !key
+        ? samples.map(([, , v]) => v)
+        : fingers
+          ? samples.map(([, , v]) => (key === 'metaKey' ? slid : pinched)(v))
+          : steps.map((one) => stepped(one.steps))
       const total = wanted.reduce((sum, v) => sum + v)
       const turning = run.steps.filter((s) => s.turning).map((s) => s.step)
       const smooth = run.steps.filter((s) => s.smooth).map((s) => s.step)
@@ -859,8 +939,7 @@ try {
     const a = await box()
     const { x, y, reads } = await pane.evaluate((el) => {
       const r = el.getBoundingClientRect()
-      const x = Math.round(r.x + r.width * 0.63)
-      const y = Math.round(r.y + r.height * 0.41)
+      const { x, y } = window.besideLabels(Math.round(r.x + r.width * 0.63), Math.round(r.y + r.height * 0.41))
       const wheel = (deltaX, deltaY, ctrlKey = false) => {
         const init = { clientX: x, clientY: y, deltaX, deltaY, ctrlKey, bubbles: true, cancelable: true }
         el.dispatchEvent(new WheelEvent('wheel', init))
@@ -960,15 +1039,18 @@ try {
     await button('適合視窗').click()
     const v = await pane.boundingBox()
     const a = await box()
-    const x = Math.round(v.x + v.width * 0.04)
-    const y = Math.round(v.y + v.height * 0.06)
+    const beside = (u, w) =>
+      page.evaluate(
+        ([x, y]) => window.besideLabels(x, y),
+        [Math.round(v.x + v.width * u), Math.round(v.y + v.height * w)],
+      )
+    const { x, y } = await beside(0.04, 0.06)
     await page.mouse.move(x, y)
     await page.keyboard.down('Control')
     for (let i = 0; i < 18; i++) await page.mouse.wheel(0, -55)
     const b = await box()
     anchor(a, b, x, y)
-    const right = Math.round(v.x + v.width * 0.96)
-    const bottom = Math.round(v.y + v.height * 0.93)
+    const { x: right, y: bottom } = await beside(0.96, 0.93)
     await page.mouse.move(right, bottom)
     for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 300)
     await page.keyboard.up('Control')
@@ -987,6 +1069,174 @@ try {
       )
     })
     near(deviation, 0, '找回流程')
+  })
+  for (const touch of [false, true])
+    await test(
+      (touch ? '觸控' : '點擊') + '標題，那張畫面就放到最適合畫布的大小',
+      async ({ page, pane, button }) => {
+        const fitted = (step) =>
+          pane.evaluate(async (el, step) => {
+            for (let i = 0, still = 0; i < 200 && still < 6; i++) {
+              await new Promise(requestAnimationFrame)
+              still = el.dataset.animating ? 0 : still + 1
+            }
+            const v = el.getBoundingClientRect()
+            const frame = el.querySelector('[data-step="' + step + '"]')
+            const f = frame.getBoundingClientRect()
+            const top = frame.querySelector('h3').getBoundingClientRect().top
+            const inside = f.left >= v.left && f.right <= v.right && top >= v.top && f.bottom <= v.bottom
+            const own = f.width / frame.querySelector('img').width
+            return {
+              inside,
+              share: Math.max(f.width / v.width, (f.bottom - top) / v.height, own),
+              aside: Math.abs(f.left + f.width / 2 - v.left - v.width / 2),
+            }
+          }, step)
+        const check = (at, name) => {
+          assert(at.inside, name + '，畫面或標題超出畫布')
+          assert(at.share > 0.85, name + '，畫面只佔 ' + at.share.toFixed(2))
+          assert(at.aside < 1.5, name + '，畫面偏離中央 ' + at.aside.toFixed(1) + ' px')
+        }
+        for (const step of [graph.start, Object.keys(graph.nodes).at(-1)]) {
+          await button('全圖').click()
+          const title = page.locator('[data-step="' + step + '"] .uf-title').first()
+          await (touch ? title.tap() : title.click())
+          check(await fitted(step), '點標題後')
+        }
+        const last = Object.keys(graph.nodes).at(-1)
+        await page.setViewportSize({ width: 900, height: 700 })
+        check(await fitted(last), '改變視窗大小後')
+        await page.setViewportSize(viewport)
+        check(await fitted(last), '改回視窗大小後')
+      },
+      { hasTouch: touch },
+    )
+  // Titles, numbers and headings keep their size while the plane grows. Zooming
+  // on one must keep it under the pointer, not the plane that lies behind it.
+  await test('指著標題、編號或動作縮放，指著的東西留在游標下', async ({ page, pane, button }) => {
+    const labels = { 流程標題: '.uf-summary h2', 畫面標題: '.uf-frame h3 .uf-title', 編號: '.uf-pin .uf-number', 動作: '.uf-action' }
+    for (const [name, selector] of Object.entries(labels))
+      for (const view of ['全圖', '原尺寸']) {
+        await button(view).click()
+        await pane.evaluate(async (el) => {
+          while (el.dataset.animating) await new Promise(requestAnimationFrame)
+          // Titles make room for their numbers in a short transition of its own.
+          await Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished))
+        })
+        const at = await pane.evaluate((el, selector) => {
+          const v = el.getBoundingClientRect()
+          for (const label of el.querySelectorAll(selector)) {
+            const r = label.getBoundingClientRect()
+            const x = Math.round(r.left + r.width * 0.8)
+            const y = Math.round(r.top + r.height / 2)
+            if (x < v.left + 8 || x > v.right - 8 || y < v.top + 8 || y > v.bottom - 8) continue
+            if (!label.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue
+            // Another label may lie on top. The pointer then means that one.
+            const top = document.elementFromPoint(x, y)
+            if (!top || !(label.contains(top) || top.contains(label))) continue
+            window.pointed = label
+            return { x, y }
+          }
+        }, selector)
+        if (!at) continue
+        await page.mouse.move(at.x, at.y)
+        const away = () =>
+          pane.evaluate(
+            async (el, { x, y }) => {
+              let worst = 0
+              for (let i = 0, still = 0; i < 200 && still < 6; i++) {
+                await new Promise(requestAnimationFrame)
+                still = el.dataset.animating ? 0 : still + 1
+                // A number moves over to its text once that unfolds.
+                if (window.pointed.matches('.uf-number') && el.querySelector('[data-notes=text]')) continue
+                // The overview cuts titles short, so the letter may be gone. Its heading stays.
+                const heading = el.querySelector('[data-overview=true]') && window.pointed.closest('h3')
+                const r = (heading || window.pointed).getBoundingClientRect()
+                worst = Math.max(worst, r.left - x, x - r.right, r.top - y, y - r.bottom)
+              }
+              return worst
+            },
+            at,
+          )
+        await page.keyboard.down('Control')
+        for (const step of [-100, 100]) {
+          // Its text now lies beside the number, which is no longer pointed at.
+          if (name === '編號' && step > 0 && (await pane.locator('[data-notes=text]').count())) break
+          const moved = away()
+          for (let i = 0; i < 9; i++) await page.mouse.wheel(0, step)
+          const px = await moved
+          console.log(view, name, step < 0 ? '放大' : '縮小', '離游標', px.toFixed(1), 'px')
+          assert.ok(px < 1.5, `${view}指著${name}${step < 0 ? '放大' : '縮小'}，跑離游標 ${px.toFixed(0)} px`)
+        }
+        await page.keyboard.up('Control')
+      }
+  })
+  await test('全圖收起的說明文字不當成標籤', async ({ page, pane, box, button }) => {
+    await button('全圖').click()
+    await box()
+    const at = await pane.evaluate((el) => {
+      const v = el.getBoundingClientRect()
+      for (const text of el.querySelectorAll('.uf-world[data-overview=true] .uf-summary p')) {
+        const r = text.getBoundingClientRect()
+        for (let x = Math.ceil(r.left) + 2; x < r.right - 2; x += 8) {
+          const y = Math.round(r.top + r.height / 2)
+          if (x < v.left + 8 || x > v.right - 8 || y < v.top + 8 || y > v.bottom - 8) continue
+          const spot = window.besideLabels(x, y)
+          if (spot.x === x && spot.y === y) return spot
+        }
+      }
+    })
+    if (!at) return console.log('全圖沒有收起的說明文字，或都被別的標籤蓋住')
+    const a = await box()
+    await page.mouse.move(at.x, at.y)
+    await page.keyboard.down('Control')
+    for (let i = 0; i < 5; i++) await page.mouse.wheel(0, -100)
+    await page.keyboard.up('Control')
+    anchor(a, await box(), at.x, at.y)
+  })
+  // Recorded on a Mac: Chrome scrolled the canvas by the full turn of the wheel
+  // on top of every zoom, up to 4697 px.
+  await test(
+    '瀏覽器不理會攔截時，縮放與捲動也只由畫布決定',
+    async ({ page, box, button }) => {
+      const cancelable = page.evaluate(
+        () => new Promise((done) => addEventListener('wheel', (e) => done(e.cancelable), { once: true })),
+      )
+      for (const view of ['全圖', '原尺寸']) {
+        await button(view).click()
+        const a = await box()
+        const { x, y } = await page.evaluate(
+          ([x, y]) => window.besideLabels(x, y),
+          [Math.round(viewport.width * 0.4), Math.round(viewport.height * 0.6)],
+        )
+        await page.mouse.move(x, y)
+        await page.keyboard.down('Meta')
+        for (const step of [-3, -27, -101, -121]) await page.mouse.wheel(0, step)
+        const b = await box()
+        anchor(a, b, x, y)
+        for (const step of [3, 22, 85, 112]) await page.mouse.wheel(0, step)
+        await page.keyboard.up('Meta')
+        const c = await box()
+        anchor(c, b, x, y)
+        await page.mouse.wheel(0, 100)
+        const d = await box()
+        near(d.x - c.x, d.y - c.y + 100, '捲動')
+      }
+      assert.equal(await cancelable, false, '這項檢查要在攔不住滾輪時進行')
+    },
+    { deaf: true },
+  )
+  await test('方向鍵移動畫布', async ({ page, pane, box }) => {
+    await pane.focus()
+    const a = await box()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowRight')
+    const b = await box()
+    near(b.x - a.x + 40, b.y - a.y + 40, '方向鍵')
+    await page.keyboard.press('PageUp')
+    const c = await box()
+    const { height } = await pane.evaluate((el) => ({ height: el.clientHeight }))
+    near(c.x - b.x, c.y - b.y - height * 0.875, 'Page Up')
   })
   await test('原尺寸跨欄重排保留同一畫面', async ({ page, image, box, pane, button }) => {
     await button('原尺寸').click()

@@ -283,7 +283,7 @@ export function connectFrame(
     )
       current.origin.focus({ preventScroll: true })
   }
-  const unavailable = '無法載入這張畫面的規格。請重試，或點標題開啟原型。'
+  const unavailable = '無法載入這張畫面的規格。請重試，或按標題後方的按鈕開啟原型。'
   // Tell the panel which notes this screen has and which one is selected.
   function noted(info: InspectPayload): InspectPayload {
     if (!current?.notes?.length) return info

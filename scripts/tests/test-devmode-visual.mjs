@@ -650,11 +650,16 @@ async function checkWaiting(origin) {
         const page = await browser.newPage()
         await page.clock.install()
         await page.route(/order-flow.*\.js/, never)
-        await page.goto(`${origin}/iframe.html?id=${encodeURIComponent(FLOW_STORY)}&viewMode=story&args=node:form&uf=play`, { waitUntil: 'commit' })
-        await page.waitForFunction(() => document.getElementById('uf-launch') && document.body?.className)
-        await page.clock.fastForward(21000)
-        await addonStep('原型卡住時沒有說明，也沒有重新開啟的方法',
-          page.getByRole('dialog', { name: '無法開啟原型' }).getByRole('link', { name: '重新開啟' }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await page.goto(`${origin}/?path=/story/${encodeURIComponent(FLOW_STORY)}&args=node:form&singleStory=true&uf=play`)
+        const stage = (name, text) => addonStep(`沒有顯示「${text}」`,
+          page.locator(`[data-ds-opening=${name}]`).filter({ hasText: text }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await stage('opening', '正在開啟這個畫面…')
+        await page.clock.fastForward(7000)
+        await stage('slow', '載入較久，仍在開啟…')
+        await page.clock.fastForward(14000)
+        await stage('failed', '沒有開到這個畫面')
+        await addonStep('原型卡住時沒有重新開啟的方法',
+          page.getByRole('button', { name: '重新開啟' }).waitFor({ timeout: STEP_TIMEOUT_MS }))
       } finally {
         await browser.close()
       }
