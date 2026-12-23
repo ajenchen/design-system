@@ -127,7 +127,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | exact-governance-snapshot-entrypoint | `scripts/tools/governance-snapshot.mjs` | `sha256:8ac13d98ef8f919c397f9797265a72bc25ba4175565ca5f2c8587cb8385e50cf` |
 | exact-harness-authority-binding-generator | `scripts/generators/sync-harness-authority-bindings.mjs` | `sha256:e228fc83a04db1be2270b80db6751e84ab9d961583b32ed654bac009ee0eb005` |
 | exact-independent-review-skill | `packages/design-system/ds-canonical/skills/independent-review/SKILL.md` | `sha256:e5c7fdaeaf70c0efcbefbbfc6a438160772ff2d074b08d465a9feba049a722ce` |
-| exact-memory-contract-validator | `scripts/tools/validate-memory-contract.mjs` | `sha256:fd24dbfb3eeaf6900ef33493ba0f3f92a37d98c943980e7026820ed9cab623e2` |
+| exact-memory-contract-validator | `scripts/tools/validate-memory-contract.mjs` | `sha256:4ca60f25b6b9ab88ccc8a4a458a0b6b4bce95e8156baf0a128fc5a13c27609c7` |
 | exact-mirror-evidence-verifier | `scripts/tools/verify-mirror-evidence.mjs` | `sha256:b2b7bc99b4c96fd0cdbfd6eeaf27493898153608efe8873952e5888f63403553` |
 | exact-mirror-workflow | `.github/workflows/mirror-to-published-template.yml` | `sha256:6e58d3352f5cec90ac55dac7b03979bffd469f02b42887f348fd0c7ee5120ecf` |
 | exact-model-validation-library | `infra/governance/lib/model-validation.mjs` | `sha256:7edc55765f59599399969fdec252bcfe680edbd637131865b42ec1e7b04e0b92` |
@@ -293,7 +293,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-neutral-memory | `governance/memory` | `sha256:6ba6519ecfe570dfd6b806b7a2f7fd0f751bd0ab215d744154d98f4025d55bc1` |
 | provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:112524fb944e44e845a2ff5e542e64ad2bf50c209ddad965e9a777895355f3ac` |
 | provider-neutral-planning-ledger | `governance/planning` | `sha256:9688a0ca678df8213378df5a95ea1c2030c2287814905d2e446bda1d575aa0e1` |
-| provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:73887cd244fb4a6cfb82ad7e9b127bbd566606507f53c56be538c55e6bca1c7d` |
+| provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:63ca63dd96ad417c5147dcb4b9f96e1d43d065cbf91a9be5b17f9c08579b74db` |
 | provider-neutral-residue-guard-tests | `scripts/tests/gates/static/test-check-provider-neutral-ssot-residue.mjs` | `sha256:360f4155127637a3455d13f924a7bf19b7e1f237ba59f252d1d6f62f9946d882` |
 | provider-review-binding-library | `packages/governance/src/provider-review-binding.mjs` | `sha256:c9bcc9d4d525eafd4cdd1bc91be43fafb339fe96df22d960e04825e8be5f1f25` |
 | provider-review-binding-tests | `scripts/tests/test-provider-review-binding.mjs` | `sha256:82a5f43ab0c700d52fd881329231e9f463d57fbca78d986a5b0647595b3bc1ca` |
@@ -323,7 +323,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:08e4d2a094a7f3e1bac92fbad96ecd1f4cf54501bbed95a27ae768eb44304827` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:337380cbc629cab9246d7106e6618674cbae4a198481f1220203d2201be1fb46` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:8e8155bbb126a17870d7773721b5ece98c34d16061b15fc5c1dd9507b231c068` |
-| repository-automation-corpus | `scripts` | `sha256:032f6a3c2283270834da7b35701663e9ddbc1fd22b936bd976f8d4f066da3879` |
+| repository-automation-corpus | `scripts` | `sha256:aef4f81c4846c3a6f77899e376c0f4754ad00fa86cac8a25178e893a68703a0d` |
 | repository-ignore-boundary | `.gitignore` | `sha256:bce0640208138660a8bd367b881b5fa0051edd0f1b6227832522e55ed6c53151` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

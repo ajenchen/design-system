@@ -67,7 +67,10 @@ export function validateMemoryContract({ root = ROOT } = {}) {
   regular(readmePath, 'memory README')
   const index = readFileSync(indexPath, 'utf8')
   const linkMatches = memoryIndexLinks(index)
-  invariant(new Set(linkMatches).size === linkMatches.length, 'memory index contains duplicate Markdown links')
+  // 帶 #段名 的連結也算同一個檔(原 check-provider-neutral-ssot-residue 的比法,2026-12-23 併進來)
+  const linkedFiles = [...index.matchAll(/\[[^\]]+\]\(([^)#]+\.md)(?:#[^)]+)?\)/g)].map(match => match[1])
+  const repeated = [...new Set(linkedFiles.filter((file, i) => linkedFiles.indexOf(file) !== i))]
+  invariant(repeated.length === 0, `memory index contains duplicate Markdown links:${repeated.join(',')}`)
   invariant(linkMatches.length <= contract.maxIndexEntries, `memory index exceeds ${contract.maxIndexEntries} entries:${linkMatches.length}`)
   const contentFiles = names.filter(name => name.endsWith('.md') && ![contract.index, contract.readme].includes(name))
   invariant(JSON.stringify([...linkMatches].sort()) === JSON.stringify(contentFiles), `memory index inventory drift: links=${linkMatches.length} files=${contentFiles.length}`)

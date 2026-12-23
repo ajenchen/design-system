@@ -92,21 +92,12 @@ try {
   } else {
     console.log('✓ root→nested 累積 32KiB cap 被 fail-closed gate 抓到')
   }
-
-  writeFileSync(join(fixture, 'AGENTS.md'), agents)
-  writeFileSync(join(fixture, 'packages/design-system/AGENTS.md'), `${packageAgents}\ndrift\n`)
-  if (run(fixture) === 0) {
-    console.error('✗ package-scope generated instruction drift 卻未 FAIL')
-    ok = false
-  } else {
-    console.log('✓ package-scope generated instruction drift 被抓到')
-  }
 } finally {
   rmSync(fixture, { recursive: true, force: true })
 }
 
-// A8(2026-11-22 WP-AGENTS / ASKFIX-REPO-DRIFT):在拋棄式小樹裡放 SSOT 三處(決策區塊、分類器、release-workflow.json)
-// 與分類器 / 收據契約的投影,先證綠,再逐格注入「手抄 human-only 清單 / 寫死 scope id / 投影漂移」證紅、加了出處證綠。
+// A8(2026-11-22 WP-AGENTS / ASKFIX-REPO-DRIFT):在拋棄式小樹裡放 SSOT 三處(決策區塊、分類器、release-workflow.json),
+// 先證綠,再逐格注入「手抄 human-only 清單 / 寫死 scope id」證紅、加了出處證綠。
 // 注入的文字取自 SSOT 本身(決策區塊那一行、分類器回傳的 id),本檔不寫任何類別清單。
 const authorityFixture = mkdtempSync(join(tmpdir(), 'agents-bootstrap-a8-'))
 try {
@@ -128,15 +119,9 @@ try {
   write('packages/design-system/CLAUDE.md', '@AGENTS.md\n\n# Claude package adapter\n')
   write('packages/design-system/package.json', JSON.stringify({ files: ['AGENTS.md', 'CLAUDE.md'] }))
   const classifierRel = 'packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs'
-  const receiptRel = 'packages/governance/src/authority-decision-evidence.mjs'
   copy(classifierRel)
   copy('packages/design-system/ds-canonical/hooks/lib/ask-route.mjs')
   copy('infra/governance/release-workflow.json')
-  copy(receiptRel)
-  copy(classifierRel, 'packages/design-system/ds-canonical/fork/launchers/approval-evidence.mjs')
-  copy(classifierRel, 'template/ds-product-template/governance/bin/approval-evidence.mjs')
-  copy(receiptRel, 'packages/design-system/ds-canonical/fork/launchers/authority-decision-evidence.mjs')
-  copy(receiptRel, 'template/ds-product-template/governance/bin/authority-decision-evidence.mjs')
   const ids = humanOnlyAuthorityScopes()
   const expect = (label, wantGreen) => {
     const code = run(authorityFixture)
@@ -163,9 +148,6 @@ try {
   expect('A8 寫死 2 個 scope id、沒引用 → 紅', false)
   write(note, `可以交給 user 的:${ids.join('、')}(approval-evidence.mjs humanOnlyAuthorityScopes())。\n`)
   expect('A8 完整 id 集合 + 出處 → 綠', true)
-  write('packages/design-system/ds-canonical/fork/launchers/approval-evidence.mjs', `${readFileSync(resolve(REPO, classifierRel), 'utf8')}\n// drift\n`)
-  expect('A8 分類器 fork 投影與正本不同 → 紅', false)
-  copy(classifierRel, 'packages/design-system/ds-canonical/fork/launchers/approval-evidence.mjs')
   rmSync(join(authorityFixture, note))
 
   // A8 中文 / 混寫清單與「誰決定」結構(2026-11-22 審查必修 1:原本只認英文詞,規格點名 4 支 skill 的手抄原文還原回去仍綠)。

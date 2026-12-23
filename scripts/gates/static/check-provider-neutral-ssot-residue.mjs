@@ -155,7 +155,6 @@ const activeMemoryLinks = [...activeMemoryIndex.matchAll(/\[[^\]]+\]\(([^)#]+\.m
 const activeMemoryPaths = []
 const memoryRoot = resolve(ROOT, 'governance/memory')
 record(activeMemoryLinks.length > 0, `${memoryIndexPath} must index at least one active memory`)
-record(new Set(activeMemoryLinks).size === activeMemoryLinks.length, `${memoryIndexPath} contains duplicate active-memory links`)
 for (const link of activeMemoryLinks) {
   const absolute = resolve(memoryRoot, link)
   if (!contained(absolute) || relative(memoryRoot, absolute).startsWith(`..${sep}`) || isAbsolute(relative(memoryRoot, absolute))) {
