@@ -708,7 +708,7 @@ const CB = {
   // (非字面的一律判成 unreviewable,會擋掉整個 runner —— 2026-09-21 我自己剛踩過一次)。
   const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url))
   const usableFrames = Array.from({ length: 12 }, () => ({ missing: 0, empty: 0 }))
-  const usableG = { presented: 20, bandsPerFrame: 24, blankFrames: 0, blankMs: 0, fillMs: 10, longTaskMs: 40, frameGapMs: 20, shellFrames: 0 }
+  const usableG = { presented: 20, bandsPerFrame: 24, blankFrames: 0, blankMs: 0, longTaskMs: 40, frameGapMs: 20, shellFrames: 0 }
   // 幀數不足 = 儀器失效(classifyRun 會判作廢)
   const starvedG = { ...usableG, presented: 3 }
 
@@ -740,6 +740,24 @@ const CB = {
   ]
   for (const [name, runs, want, why] of cases) {
     const r = runGate(runs, LIMITS)
+    if (want(r)) console.log(`✓ 行為:${name}`)
+    else { console.log(`✗ 行為:${name} —— ${why}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-6).map((l) => '   ' + l).join('\n')}`); fail++ }
+  }
+  // ── 列殼(已停用,任何機器都不出殼;data-table-scroll-performance.spec.md「快速捲動的列殼」)──
+  // `cost: 692` = 一個視窗要畫 692ms 的慢機器:從前這種機器會自動跳過這條斷言,現在照判。
+  const shellRun = (build, shellFrames, cost = 20) => ({ build, mode: 'gesture', g: { ...usableG, shellFrames, shellMax: shellFrames ? 14 : 0 }, shellCost: { cost }, frames: usableFrames, scrolled: GESTURE_PX, errors: [] })
+  const shellCases = [
+    ['三趟都沒有列殼 → 綠', [0, 0, 0].map((n) => shellRun('branch', n)),
+      (r) => r.status === 0 && /✓ branch\/gesture:出現列殼的幀數 0 \/ 0 \/ 0/.test(r.out), '沒有列殼時不得紅'],
+    ['三趟裡一趟出現 1 幀 → 紅(判最差一趟,不判中位數)', [0, 1, 0].map((n) => shellRun('branch', n)),
+      (r) => r.status === 1 && /✗ branch\/gesture:出現列殼的幀數最差一趟 1 幀/.test(r.out), '一幀都不准'],
+    ['慢機器出殼 → 照樣紅,不跳過', [9, 10, 10].map((n) => shellRun('branch', n, 692)),
+      (r) => r.status === 1 && /✗ branch\/gesture:出現列殼的幀數最差一趟 10 幀/.test(r.out), '任何機器都不出殼,機器慢不是理由'],
+    ['只有參考建置出殼 → 不判(參考是基準,不是受測對象)', [...[0, 0, 0].map((n) => shellRun('branch', n)), ...[9, 9, 9].map((n) => shellRun('main', n))],
+      (r) => r.status === 0 && !/main\/gesture:出現列殼的幀數/.test(r.out), '參考自己的行為不得把受測的閘弄紅', ['--ref=main']],
+  ]
+  for (const [name, runs, want, why, extra = []] of shellCases) {
+    const r = runGate(runs, ['--assert-max-shell-frames=0', ...extra])
     if (want(r)) console.log(`✓ 行為:${name}`)
     else { console.log(`✗ 行為:${name} —— ${why}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-6).map((l) => '   ' + l).join('\n')}`); fail++ }
   }
