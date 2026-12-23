@@ -725,7 +725,7 @@ function PrototypeTools({ p, emit }: { p: InspectPayload; emit: Emit }) {
   const message = {
     idle: '查看原始樣式、模擬滑鼠操作',
     loading: '正在開啟原型…',
-    changed: '原型裡找不到相符的元件。上方仍顯示畫布規格，點畫面標題可另開原型。',
+    changed: '原型裡找不到相符的元件。上方仍顯示畫布規格，按標題後方的外開按鈕可另開原型。',
     unavailable: '暫時無法開啟原型。上方仍顯示畫布規格，稍後可再試。',
   }[p.liveState]
   return (
