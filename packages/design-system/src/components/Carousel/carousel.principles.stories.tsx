@@ -85,7 +85,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="siblings">
-        <DocText>要直接找到成員名單，用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink> 按名稱切換，省去逐頁翻找。</DocText>
+        <DocText>要直接找到成員名單，用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink> 按名稱切換，省去逐頁翻找。同一張圖表換看本週、本月或本季，用 SegmentedControl。</DocText>
         <DocText>分類篩選列要讓使用者掃視並勾選多個分類，用 Chip 的<StoryLink kind="Design System/Components/Chip/設計原則" name="超出處理:換行 vs 捲動 vs 選單">水平捲動</StoryLink>，可以在任意位置停下。</DocText>
       </UsageSection>
     </TutorialPage>

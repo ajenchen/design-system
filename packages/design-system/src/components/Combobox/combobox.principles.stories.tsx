@@ -84,14 +84,14 @@ export const UsageGuidance: Story = {
       <UsageSection kind="whenNot">
         <TutorialList>
           <li>資料夾要展開子層時，用 TreeView 表達階層。</li>
-          <li>每項通知都能獨立開關時，各用一個 Switch。</li>
+          <li>每項通知切換就生效時，各用一個 Switch。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="siblings">
-        <TutorialRule title="只能指定一個主分類時，用 Select" note="試著改選 Furniture。這裡會保留 Electronics，無法保證只有一個主分類。">
+        <TutorialRule title="❌ 只能指定一個主分類" note="試著改選 Furniture。這裡會保留 Electronics，無法保證只有一個主分類。改用 Select。">
           <LiveCombobox options={categoryOptions} value={['electronics']} aria-label="商品主分類（多選反例）" />
         </TutorialRule>
-        <TutorialRule title="每項權限都要逐一確認時，攤開 Checkbox 清單" note="收起清單會藏起未授予的權限。條款和權限需要完整閱讀，應列出每個選項和說明。">
+        <TutorialRule title="❌ 每項權限都要逐一確認" note="收起清單會藏起未授予的權限。條款和權限需要完整閱讀，改用攤開的 Checkbox 清單，列出每個選項和說明。">
           <LiveCombobox
             options={[
               { value: 'read', label: '查看訂單' },

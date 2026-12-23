@@ -31,7 +31,7 @@ export const Overview: Story = {
     <ExampleStack>
       <ExampleSection
         title="Anatomy"
-        description={<>篩選選項放入 ChipGroup，指定 <code>type</code> 為 single 或 multiple。選項彼此以 <code>gap-2</code> 分開。獨立動作用 <code>variant="assist"</code>。</>}
+        description={<>篩選選項放入 ChipGroup，指定 <code>type</code> 為 single 或 multiple。選項彼此以 <code>gap-2</code> 分開。獨立動作用 <code>variant="assist"</code>。文字維持一行，最寬到容器的寬度，放不下以「…」結尾。只有被截斷的，滑過或用鍵盤聚焦時才會顯示全文。</>}
       >
         <ChipGroup type="multiple" defaultValue={['electronics', 'food']}>
           <Chip value="electronics">電子產品</Chip>
@@ -47,19 +47,7 @@ export const Overview: Story = {
             <thead><tr><Th>元件</Th><Th>主要 Props</Th></tr></thead>
             <tbody>
               <tr><Td mono>ChipGroup</Td><Td mono>type: 'single' | 'multiple'(必填,Radix ToggleGroup 要求),value / onValueChange,layout</Td></tr>
-              <tr><Td mono>Chip</Td><Td mono>value(必填),startIcon,badge(計數指示器,ReactNode),endIcon(如 ChevronDown),disabled</Td></tr>
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-
-      <ExampleSection title="與 SegmentedControl 的差異">
-        <DocTable>
-            <thead><tr><Th></Th><Th>Chip</Th><Th>SegmentedControl</Th></tr></thead>
-            <tbody>
-              <tr><Td>選擇語意</Td><Td>多選為主,可選單選</Td><Td>固定單選(radio)</Td></tr>
-              <tr><Td>視覺連接</Td><Td mono>各自獨立 pill,gap-2</Td><Td mono>Items 連體,-ml-px border 重疊</Td></tr>
-              <tr><Td>圓角</Td><Td mono>rounded-full</Td><Td mono>rounded-md</Td></tr>
-              <tr><Td>溢出處理</Td><Td>layout="scroll" / "menu"(共用 horizontal-overflow pattern)</Td><Td>不支援 overflow</Td></tr>
+              <tr><Td mono>Chip</Td><Td mono>variant: 'filter'(預設)| 'assist',value(filter 必填),startIcon,badge(計數指示器,ReactNode),endIcon(如 ChevronDown),disabled</Td></tr>
             </tbody>
           </DocTable>
       </ExampleSection>

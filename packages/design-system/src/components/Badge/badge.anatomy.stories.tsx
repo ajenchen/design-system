@@ -128,7 +128,7 @@ export const Overview = {
               {[
                 ['variant', "'low'|'medium'|'high'|'critical'", "'low'", '計數預設 low，圓點只支援 high 或 critical'],
                 ['dot', 'boolean', 'false', '6×6px 圓點，預設 critical，須提供 aria-label'],
-                ['count', 'number', '—', '計數模式必填。圓點不接受 count 或 max。'],
+                ['count', 'number', '—', '計數模式用。傳 0 就顯示 0，不傳時整顆不出現，歸零後要不要顯示由產品決定。圓點不接受 count 或 max。'],
                 ['max', 'number', '—', '數量上限，超過時顯示 "max+"'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
@@ -411,7 +411,7 @@ export const Accessibility = {
   render: () => (
     // 標題 → 一段文字 = tight、文字之間 = tight(純文字的內容之間是 tight,A4;原本 mb-1 + gap-3 = 16 / 12 寫死、不跟密度)
     <ExampleSection title="無障礙設計" paragraph>
-      <DocText>徽章預設使用 <code>role="status"</code>，數量更新時讀屏可播報變化。焦點及鍵盤操作由外層按鈕或連結負責。</DocText>
+      <DocText>徽章預設使用 <code>role="status"</code>，數量更新時讀屏可播報變化。外層已經唸出數量，或同一頁有很多顆會一起更新時，傳 <code>role="img"</code> 關掉播報。焦點及鍵盤操作由外層按鈕或連結負責。</DocText>
       <TutorialList>
         <li>純圖示按鈕的 <code>aria-label</code> 需包含數量及用途，例如「通知，3 則未讀」。</li>
         <li>圓點必須提供 <code>aria-label</code>，並搭配可見文字說明狀態。</li>

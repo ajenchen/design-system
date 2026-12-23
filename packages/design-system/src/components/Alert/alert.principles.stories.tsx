@@ -23,6 +23,7 @@ export const UsageGuidance: Story = {
 
       <UsageSection kind="whenNot">
         <DocText>只有一個欄位填錯時，用 FieldError 標在欄位下方。多項問題有同一個解法時，合併成一則通知，讓人一眼找到下一步。</DocText>
+        <DocText>說明超過兩三行時，通知只留摘要和動作，完整內容放進 Dialog 或獨立頁面。</DocText>
       </UsageSection>
 
       <UsageSection kind="siblings">

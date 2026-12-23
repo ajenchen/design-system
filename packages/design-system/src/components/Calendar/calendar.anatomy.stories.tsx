@@ -331,12 +331,12 @@ export const ColorMatrix: Story = {
                 <tr>
                   <Td>全天與跨日長條</Td>
                   <Td mono><TokenLines lines={BAR_EVENT_CLASS_GUIDE} /></Td>
-                  <Td>類別淡底（第 1 階）配同色深字（第 7 階），不帶色條，排在有時段的事件之前。文字左右內距各 8，外層與文字各 4。多日事件畫成一條橫跨多格的長條。換週時切段，第二段起重複標題，切開的那一端是直角。沒寫 <code>allDay</code>、只有日期的事件也算全天。有時段但滿 24 小時的事件也畫成長條，第一段標題前加開始時間。色名對應同名的 <code>--color-{'{hue}'}-*</code>，例如 red 對 <code>--color-red-*</code>，orange 對 <code>--color-orange-*</code>。</Td>
+                  <Td>類別淡底（第 1 階）配同色深字（第 7 階），排在有時段的事件之前。事件屬於某個來源時，文字前多一條來源色的色條，其他事件沒有色條。文字左右內距各 8，外層與文字各 4。多日事件畫成一條橫跨多格的長條。換週時切段，第二段起重複標題，切開的那一端是直角。沒寫 <code>allDay</code>、只有日期的事件也算全天。有時段但滿 24 小時的事件也畫成長條，第一段標題前加開始時間。色名對應同名的 <code>--color-{'{hue}'}-*</code>，例如 red 對 <code>--color-red-*</code>，orange 對 <code>--color-orange-*</code>。</Td>
                 </tr>
                 <tr>
                   <Td>有時段事件（未滿 24 小時）</Td>
                   <Td mono><TokenLines lines={TIMED_EVENT_CLASS_GUIDE} /></Td>
-                  <Td>沒有底色。左側色條寬 2，離左、上、下各 2，與標題間隔 4。開始時間用 <code>text-fg-secondary</code>，標題用 <code>text-foreground</code>。時間格式照語系（zh-TW「上午10:00」），可用 <code>eventTimeFormat</code> 更換。欄寬 60 以下時不寫時間。圓角在滑過與聚焦時才看得見。</Td>
+                  <Td>在月檢視沒有底色。左側色條寬 2，離左、上、下各 2，與標題間隔 4。開始時間用 <code>text-fg-secondary</code>，標題用 <code>text-foreground</code>。時間格式照語系（zh-TW「上午10:00」），可用 <code>eventTimeFormat</code> 更換。欄寬 60 以下時不寫時間。圓角在滑過與聚焦時才看得見。</Td>
                 </tr>
                 <tr>
                   <Td>neutral（不屬於任何類別）</Td>
