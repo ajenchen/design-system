@@ -12,7 +12,8 @@
  *
  * 量法:把「執行面」當根(`.github/workflows/**`、`ds-canonical/hooks/**`、
  * `ds-canonical/skills/**`、`infra/governance/{test,lib}/**`、harness inventory),遞移展開它們提到的
- * `scripts/*.mjs`,算不出來的就是孤兒。名字像閘/測試的孤兒(`invariant|probe|audit|check|test-|verify-|gate`)才進判定 ——
+ * `scripts/*.mjs`,算不出來的就是孤兒。名字像閘/測試(`invariant|probe|audit|check|test-|verify-|gate`)、或住 `scripts/gates/` 的才進判定 ——
+ * (住 scripts/gates/ 的 2026-12-23 補進來:measure-action-dividers 名字不像閘、只在每週排程跑,合併前沒有任何東西會紅,舊篩選看不到它)
  * (`verify-` 開頭 2026-12-11 補進來,BL-377:verify-consumer-css-entry 沒有任何 workflow 呼叫、在 HEAD 上紅也沒人知道,舊篩選看不到它)
  * 一次性工具腳本不在此列。
  *
@@ -68,8 +69,8 @@
  * 配對 meta-test 的紅面在 PR 還是夜間跑,歸 audit-gate-meta-test-coverage 那一層管(D10-03),這裡只印數字、不重複鎖。
  *
  * @gate-contract
- *   保證: 名字像閘/測試的腳本,真的有執行面(CI workflow 直接或經 npm run / hook / skill / harness)會呼叫它;
- *        而且名字像閘、不是 test- 開頭的,要嘛在 PR 執行面以**執行形狀**跑得到(直接,或經 PR 會跑的腳本 spawn / exec / import 它;
+ *   保證: 名字像閘/測試、或住 scripts/gates/ 的腳本,真的有執行面(CI workflow 直接或經 npm run / hook / skill / harness)會呼叫它;
+ *        而且名字像閘(不是 test- 開頭)、或住 scripts/gates/ 的,要嘛在 PR 執行面以**執行形狀**跑得到(直接,或經 PR 會跑的腳本 spawn / exec / import 它;
  *        近似的方向與邊界見上方「已知近似」),要嘛記在 baseline 的「只在夜間」或「只在其他」清單裡(數字只准往下);
  *        註冊成 test: / check: 的 npm script,每一支都有 workflow 跑到(lib/workflow-invocation-surface.mjs#unreachedNpmChecks)
  *   紅: 新增一支沒有任何人呼叫的閘(或把某支從 CI 拿掉、只剩 package.json 那條 script)→ 指名它並紅;
@@ -169,7 +170,8 @@ const SYNTHETIC_RUNNER_EXEC = 'synthetic-meta-runner-b.mjs'                 // �
 const SYNTHETIC_EXEC_PAIR_GATE = 'synthetic-exec-pair-invariant.mjs'        // B 探索出來的配對;配對測試只用 helper 呼叫它 → 靠 test-<stem> 規則 → PR
 const SYNTHETIC_EXEC_PAIR_TEST = `test-${SYNTHETIC_EXEC_PAIR_GATE}`
 const SYNTHETIC_HOOK_VAR = 'synthetic-hook-var-invariant.mjs'               // hook 先 GATE="…/scripts/…" 再 node "$GATE" → PR
-const SYNTHETICS = [SYNTHETIC, SYNTHETIC_PKG_ONLY, SYNTHETIC_COMMENT_ONLY, SYNTHETIC_VIA_NPM, SYNTHETIC_PR_AND_HARNESS,
+const SYNTHETIC_PLACED = 'synthetic-measure-lines.mjs'                      // 名字不像閘、但住 scripts/gates/browser/,只在 harness → 夜間(照樣要紅)
+const SYNTHETICS = [SYNTHETIC_PLACED, SYNTHETIC, SYNTHETIC_PKG_ONLY, SYNTHETIC_COMMENT_ONLY, SYNTHETIC_VIA_NPM, SYNTHETIC_PR_AND_HARNESS,
   SYNTHETIC_HARNESS_ONLY, SYNTHETIC_SCHEDULED_ONLY, SYNTHETIC_DISPATCH_ONLY, SYNTHETIC_HOOK_COMMENT,
   SYNTHETIC_PR_CALLER, SYNTHETIC_RUNNER_TEXT, SYNTHETIC_PAIR_GATE, SYNTHETIC_PAIR_TEST, SYNTHETIC_ASSERT_ONLY,
   SYNTHETIC_RUNNER_EXEC, SYNTHETIC_EXEC_PAIR_GATE, SYNTHETIC_EXEC_PAIR_TEST, SYNTHETIC_HOOK_VAR]
@@ -245,7 +247,7 @@ if (SELFTEST) {
     `      - run: node scripts/${SYNTHETIC_DISPATCH_ONLY}`, '',
   ].join('\n')
   // harness inventory 片段:一支只在這裡、一支同時也在 PR workflow、一支 PR caller 只在 assert / 資料裡提到
-  harnessSurfaces.push({ path: 'synthetic-harness-inventory.json', text: JSON.stringify({ suites: [{ members: [`scripts/${SYNTHETIC_HARNESS_ONLY}`, `scripts/${SYNTHETIC_PR_AND_HARNESS}`, `scripts/${SYNTHETIC_ASSERT_ONLY}`] }] }) })
+  harnessSurfaces.push({ path: 'synthetic-harness-inventory.json', text: JSON.stringify({ suites: [{ members: [`scripts/gates/browser/${SYNTHETIC_PLACED}`, `scripts/${SYNTHETIC_HARNESS_ONLY}`, `scripts/${SYNTHETIC_PR_AND_HARNESS}`, `scripts/${SYNTHETIC_ASSERT_ONLY}`] }] }) })
   // hook:HOOK_COMMENT 只在註解 / echo 字串 / 夾具寫檔提到(寬口徑原文搆得到,窄口徑的執行形狀搆不到);
   // HOOK_VAR 先放進變數、再 `node "$GATE"`(真的跑它)
   hookSurfaces.push({
@@ -301,6 +303,7 @@ const discoveredBy = new Map([[GATE_META_RUNNER, [...new Set(pairs.map(({ file }
 const pairGatesOf = new Map()
 for (const { file, stem } of pairs) pairGatesOf.set(file, [...(pairGatesOf.get(file) ?? []), `${stem}.mjs`])
 if (SELFTEST) {
+  scriptPathOf.set(SYNTHETIC_PLACED, `scripts/gates/browser/${SYNTHETIC_PLACED}`)
   for (const f of SYNTHETICS) { scripts.push(f); source[f] = `// 合成腳本 ${f}:只給對照組用\n${f === SYNTHETIC_PKG_ONLY ? '// throw 只寫在註解裡、只正常結束:是工具\nconsole.log(1)\nprocess.exit(0)\n' : 'process.exit(1)\n'}` }
   // 探索者 A 的配對測試真的在跑它的閘(執行形狀);B 的配對測試只用 helper 呼叫(只有 test-<stem> 規則搆得到)
   source[SYNTHETIC_PAIR_TEST] = `spawnSync(process.execPath, ['scripts/${SYNTHETIC_PAIR_GATE}'])\n`
@@ -384,12 +387,14 @@ for (const [inner, outer, label] of [[pr, nightly, 'PR ⊆ PR+夜間'], [nightly
 }
 
 const classOf = (f) => (pr.reachable.has(f) ? 'pr' : nightly.reachable.has(f) ? 'nightly' : wide.reachable.has(f) ? 'elsewhere' : 'orphan')
-const gateLike = scripts.filter((f) => GATE_LIKE.test(f)).sort()
+// 檢查 = 住 scripts/gates/ 的(放哪一夾由執行面算、放錯就紅,script-placement-invariant.mjs)+ 名字像閘的(不含 test-)
+const looksLikeCheck = (f) => pathOf(f).startsWith('scripts/gates/') || GATE_SCRIPT_LIKE(f)
+const gateLike = scripts.filter((f) => GATE_LIKE.test(f) || looksLikeCheck(f)).sort()
 const byClass = { pr: [], nightly: [], elsewhere: [], orphan: [] }
 for (const f of gateLike) byClass[classOf(f)].push(f)
 const orphans = byClass.orphan
-const nightlyOnly = byClass.nightly.filter(GATE_SCRIPT_LIKE)
-const elsewhereOnly = byClass.elsewhere.filter(GATE_SCRIPT_LIKE)
+const nightlyOnly = byClass.nightly.filter(looksLikeCheck)
+const elsewhereOnly = byClass.elsewhere.filter(looksLikeCheck)
 
 // ── 防線的觸發模型(BL-279):清單宣告的觸發 vs 機器算出的接線 ──
 // 規則住 rule-placement.md「觸發層級」;判定表住 lib/defense-trigger-model.mjs;這裡只負責「列出實際有什麼、算出誰會跑它」。
@@ -1168,10 +1173,8 @@ for (const hook of registeredHookNames) {
   addProgram(path, parsed, text ?? '')
   if (!parsed.decls.length) implementsMissing.push(`hook:${hook}`)
 }
-// 必須宣告的 = 閘:住 scripts/gates/ 的(放哪一夾由執行面算、放錯就紅,script-placement-invariant.mjs)+ 名字像閘的。
-// 其中說不出「不對」的是工具,不必宣告(lib saysWrong 看程式碼認,不是逐支寫豁免);產生器與測試也不必(寫了照樣驗)。
+// 必須宣告的 = looksLikeCheck。其中說不出「不對」的是工具,不必宣告(lib saysWrong 看程式碼認,不是逐支寫豁免);產生器與測試也不必(寫了照樣驗)。
 // 抄了規則的值的程式不另列名單:0.1.0-beta.168 拿掉手寫的 `copiedValues: previousBaseline.copiedValues ?? [],` —— 那 67 支都已宣告規則段,值由 @value-source / value: 綁住那一句。
-const looksLikeCheck = (f) => pathOf(f).startsWith('scripts/gates/') || GATE_SCRIPT_LIKE(f)
 const mustDeclareScript = (f) => looksLikeCheck(f) && saysWrong(sourceOf(f))
 const toolsNotChecks = scripts.filter((f) => looksLikeCheck(f) && !mustDeclareScript(f)).sort()
 for (const f of [...scripts.filter(mustDeclareScript), ...(mustDeclareScript(SELF) ? [SELF] : [])].sort()) {
@@ -1349,7 +1352,7 @@ if (UPDATE) {
   const previous = existsSync(BASELINE) ? readManualOnly(previousBaseline) : {}
   const manualOnly = Object.fromEntries(Object.entries(previous).filter(([f]) => orphans.includes(f)))
   writeFileSync(BASELINE, JSON.stringify({
-    note: '寫了閘就要有人跑它。orphans 記的是「目前沒有任何執行面會呼叫」的閘/測試腳本;nightlyOnly 記的是名字像閘(不含 test- 開頭)、只在夜間 harness / 只有 schedule 的 workflow 跑得到、PR 上沒有任何東西會因為它變紅的腳本(PR 會跑的腳本只在 assert / 資料 / 訊息裡提到它不算 PR 跑它,只認 spawn / exec / import 等執行形狀);elsewhereOnly 記的是只在技能文件 / 註解 / 腳本裡提到但不跑 / 發布或手動 workflow 被提到的。三份清單的數字都只准往下 —— 新增任一類都會讓 gate-reachability-invariant.mjs 變紅。清掉之後(接進 PR 執行面或退役)跑 --update-baseline 重記。manualOnly:刻意只手動跑的那幾支孤兒,每支都要寫得出原因(同一件事的 CI 閘是哪一支、為什麼只能人看);沒寫的算待接線或退役。',
+    note: '寫了閘就要有人跑它。orphans 記的是「目前沒有任何執行面會呼叫」的閘/測試腳本;nightlyOnly 記的是名字像閘(不含 test- 開頭)或住 scripts/gates/、只在夜間 harness / 只有 schedule 的 workflow 跑得到、PR 上沒有任何東西會因為它變紅的腳本(PR 會跑的腳本只在 assert / 資料 / 訊息裡提到它不算 PR 跑它,只認 spawn / exec / import 等執行形狀);elsewhereOnly 記的是只在技能文件 / 註解 / 腳本裡提到但不跑 / 發布或手動 workflow 被提到的。三份清單的數字都只准往下 —— 新增任一類都會讓 gate-reachability-invariant.mjs 變紅。清掉之後(接進 PR 執行面或退役)跑 --update-baseline 重記。manualOnly:刻意只手動跑的那幾支孤兒,每支都要寫得出原因(同一件事的 CI 閘是哪一支、為什麼只能人看);沒寫的算待接線或退役。',
     generatedBy: 'scripts/gates/static/gate-reachability-invariant.mjs --update-baseline',
     count: orphans.length,
     orphans,
@@ -1407,7 +1410,7 @@ const tests = (list) => list.filter((f) => f.startsWith('test-')).length
 
 console.log(`掃描 ${scripts.length} 支 scripts/*.mjs;寬口徑(CI workflow 直接或經 npm run / hooks / skills / infra / harness)可達 ${wide.reachable.size} 支;被執行面觸發到的 npm script ${wide.invocation.npmScripts.size} 條`)
 console.log(`workflow 分 lane:PR ${Object.keys(workflowsIn('pr')).sort().join(' ')} | 只有排程 ${Object.keys(workflowsIn('scheduled')).sort().join(' ')} | 其他 ${Object.keys(workflowsIn('other')).length} 支`)
-console.log(`名字像閘/測試的 ${gateLike.length} 支,分四類:`)
+console.log(`名字像閘/測試、或住 scripts/gates/ 的 ${gateLike.length} 支,分四類:`)
 console.log(`  PR 可達:${byClass.pr.length} 支`)
 console.log(`  只在夜間可達:${byClass.nightly.length} 支 —— 名字像閘的 ${nightlyOnly.length} 支棘輪(baseline ${baseline.nightlyOnlyCount});test- 開頭 ${tests(byClass.nightly)} 支逐支列在 failure-class-registry.json nightlyTests(對不上就紅)`)
 for (const f of nightlyOnly) console.log(`    · scripts/${f}`)
@@ -1521,7 +1524,7 @@ if (SELFTEST) {
     [SYNTHETIC]: 'orphan', [SYNTHETIC_PKG_ONLY]: 'orphan', [SYNTHETIC_COMMENT_ONLY]: 'orphan',
     [SYNTHETIC_VIA_NPM]: 'pr', [SYNTHETIC_PR_AND_HARNESS]: 'pr', [SYNTHETIC_PR_CALLER]: 'pr',
     [SYNTHETIC_RUNNER_EXEC]: 'pr', [SYNTHETIC_EXEC_PAIR_TEST]: 'pr', [SYNTHETIC_EXEC_PAIR_GATE]: 'pr', [SYNTHETIC_HOOK_VAR]: 'pr',
-    [SYNTHETIC_HARNESS_ONLY]: 'nightly', [SYNTHETIC_SCHEDULED_ONLY]: 'nightly', [SYNTHETIC_ASSERT_ONLY]: 'nightly',
+    [SYNTHETIC_PLACED]: 'nightly', [SYNTHETIC_HARNESS_ONLY]: 'nightly', [SYNTHETIC_SCHEDULED_ONLY]: 'nightly', [SYNTHETIC_ASSERT_ONLY]: 'nightly',
     [SYNTHETIC_RUNNER_TEXT]: 'nightly', [SYNTHETIC_PAIR_TEST]: 'nightly', [SYNTHETIC_PAIR_GATE]: 'nightly',
     [SYNTHETIC_DISPATCH_ONLY]: 'elsewhere', [SYNTHETIC_HOOK_COMMENT]: 'elsewhere',
   }
@@ -1530,11 +1533,11 @@ if (SELFTEST) {
   let ok = true
   for (const [f, want] of Object.entries(expected)) {
     const got = classOf(f)
-    const mustBeAdded = want !== 'pr' && (want === 'orphan' || GATE_SCRIPT_LIKE(f))
-    const flagged = !mustBeAdded || addedBy[want].includes(f)
+    const mustBeAdded = want !== 'pr' && (want === 'orphan' || looksLikeCheck(f))
+    const flagged = addedBy[want].includes(f) === mustBeAdded // 不是檢查的(工具、測試)不得進清單
     const pass = got === want && flagged
     if (!pass) ok = false
-    console.log(`  ${pass ? '✓' : '✗'} selftest ${f}:應為 ${want}、實得 ${got}${mustBeAdded ? `,${flagged ? '有' : '沒有'}讓判定變紅` : ''}`)
+    console.log(`  ${pass ? '✓' : '✗'} selftest ${f}:應為 ${want}、實得 ${got}${want === 'pr' ? '' : `,${addedBy[want].includes(f) ? '有' : '沒有'}讓判定變紅(應${mustBeAdded ? '有' : '沒有'})`}`)
   }
   // 觸發模型的對照組(期望值寫死;兩面:該紅的要指名該處,該綠的不得出現在錯誤裡)
   const defenseExpected = [
