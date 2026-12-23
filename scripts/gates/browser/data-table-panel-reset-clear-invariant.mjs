@@ -56,8 +56,8 @@
  *            那個群組的「加入巢狀篩選」;移除空群組 → 下一個群組的刪除鈕(空群組 = 「移除空群組」)→ 上一個 → 「加入群組」。都不是 body。
  *        (9) 篩選求值的空值(2026-12-22;filter-operators.spec.md 第 8 節):同一份 `evaluateTree` 原始碼 —— 空陣列 = 沒有設定;空白的數字格不是 0,
  *            「等於 / 大於 / 大於等於 / 小於 / 小於等於」都不命中(「不等於」未定案、不判);選了又全部取消的值([])= 沒填,不參與求值。
- *            條件沒帶 `datePrecision`(產品自己組的、以前存的)時,日期的「等於 / 不等於」照當天比,跟「當天或之前」同一個答案;
- *            文字欄照舊比字串(對照列)。只有日期的值照當地那一天讀(在美洲時區量)。
+ *            條件沒帶 `datePrecision`(產品自己組的、以前存的)時,有給欄定義的日期欄「等於 / 不等於」照當天比,跟「當天或之前」同一個答案;
+ *            文字欄一律比字串,同一天不同時刻的兩個 ISO 字串不相等。只有日期的值照當地那一天讀(在美洲時區量)。
  *        (10) 只有時間的欄不進篩選的欄位清單(filter-operators.spec.md「2026-05-02 v3 datetime 拍板」第 13 項;套日期的條件必定 0 筆)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS,含修前寫法:排序面板以 onReset 有無當「重置」渲染閘、
  *        兩個面板都沒有「清除全部」、欄位顯示面板以 resettable 開關 + 有隱藏欄當渲染閘、按下 = 全部顯示、只比也只還原顯示不管順序、
@@ -665,10 +665,24 @@ const MUTANTS = [
   },
   {
     id: 'eval-date-needs-precision',
-    what: '修前:「等於 / 不等於」只有條件帶 datePrecision 才照日期比',
+    what: '修前:條件沒帶 datePrecision 就比字串,不看欄定義',
     file: TREE,
     expectRed: ['eval-date-no-precision'],
-    apply: (src) => replaceOnce(src, /return datePrecision !== undefined \|\| \(isDateValue\(filterValue\) && isDateValue\(cellValue\)\)/, 'return datePrecision !== undefined'),
+    apply: (src) => replaceOnce(src, /const c = columns \? withColumnDateFields\(child, columns\) : child/, 'const c = child'),
+  },
+  {
+    id: 'eval-date-by-looks',
+    what: '長得像日期就照日期比(不看欄型)',
+    file: TREE,
+    expectRed: ['eval-text-stays-text'],
+    apply: (src) => replaceOnce(src, /cellValue instanceof Date \|\| filterValue instanceof Date/, '(/^\\d{4}-\\d{2}-\\d{2}/.test(String(cellValue)) && /^\\d{4}-\\d{2}-\\d{2}/.test(String(filterValue)))'),
+  },
+  {
+    id: 'eval-date-only-as-utc',
+    what: '修前:只有日期的字串當成 UTC 午夜讀',
+    file: 'components/DataTable/lib/column-sorting.ts',
+    expectRed: ['eval-date-local-day'],
+    apply: (src) => replaceOnce(src, /new Date\(\/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\/\.test\(value\) \? `\$\{value\}T00:00:00` : value\)/, 'new Date(value)'),
   },
   {
     id: 'filter-time-column-listed',
@@ -724,7 +738,7 @@ const NAME_COND = (id) => ({ kind: 'cond', id, field: 'name', op: 'contains', va
 const FLAT = (...ids) => ({ mode: 'flat', conjunction: 'and', children: ids.map(NAME_COND) })
 const NESTED = (...groups) => ({ mode: 'nested', conjunction: 'and', children: groups.map((ids, i) => ({ kind: 'group', id: 'g' + i, conjunction: 'or', children: ids.map(NAME_COND) })) })
 // (9) 篩選求值:回傳命中的列名
-window.__matched = (tree, rows) => rows.filter((row) => evaluateTree(tree, row)).map((row) => row.row)
+window.__matched = (tree, rows, meta) => { const columns = meta && [{ id: 'v', meta }]; return rows.filter((row) => evaluateTree(tree, row, columns)).map((row) => row.row) }
 window.__treeActive = (tree) => isFilterTreeActive(tree)
 const VIS_COLS = [
   { id: 'key', label: '鍵值' },
@@ -1527,7 +1541,7 @@ async function runChecks(page) {
   }
 
   // ── (9) 篩選求值的空值(filter-operators.spec.md 第 8 節)──
-  const matched = (op, rows, value = '') => page.evaluate(([o, r, v]) => window.__matched({ mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: 'c', field: 'v', op: o, value: v }] }, r), [op, rows, value])
+  const matched = (op, rows, value = '', meta) => page.evaluate(([o, r, v, m]) => window.__matched({ mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: 'c', field: 'v', op: o, value: v }] }, r, m ?? undefined), [op, rows, value, meta])
   const LISTS = [{ row: '兩位審核人', v: ['林怡君', '陳志明'] }, { row: '清空過', v: [] }, { row: '從沒填', v: null }, { row: '空字串', v: '' }]
   const notSet = await matched('is_not_set', LISTS)
   check('eval-not-set', 'contract', '「沒有設定」找得到清空過的多選 / 多人格(值 = [])', JSON.stringify(notSet) === JSON.stringify(['清空過', '從沒填', '空字串']), { notSet })
@@ -1549,13 +1563,31 @@ async function runChecks(page) {
   }, LISTS)
   const DAYS = [{ row: '只有日期', v: '2026-06-01' }, { row: '帶時間', v: '2026-06-01T14:30:00' }, { row: '隔天', v: '2026-06-02T00:00:00' }, { row: '空白', v: null }]
   const dates = {}
-  for (const op of ['is', 'is_not', 'is_on_or_before']) dates[op] = await matched(op, DAYS, '2026-06-01')
-  check('eval-date-no-precision', 'contract', '條件沒帶 datePrecision:「等於」= 同一天都列出、「不等於」= 其餘,跟「當天或之前」不矛盾',
+  for (const op of ['is', 'is_not', 'is_on_or_before']) dates[op] = await matched(op, DAYS, '2026-06-01', { type: 'date' })
+  check('eval-date-no-precision', 'contract', '條件沒帶 datePrecision、有給欄定義:日期欄「等於」= 同一天都列出、「不等於」= 其餘,跟「當天或之前」不矛盾',
     JSON.stringify(dates) === JSON.stringify({ is: ['只有日期', '帶時間'], is_not: ['隔天', '空白'], is_on_or_before: ['只有日期', '帶時間'] }), dates)
-  const TEXTS = [{ row: '同字', v: 'Todo' }, { row: '編號', v: '2026-12-99' }, { row: '含日期的字', v: '2026-06-01 改版' }]
-  const texts = { word: await matched('is', TEXTS, 'todo'), code: await matched('is', TEXTS, '2026-12-99'), day: await matched('is', TEXTS, '2026-06-01') }
-  check('eval-text-still-text', 'control', '文字照舊比字串:不分大小寫、像日期的編號只等於自己、含日期的字不等於那一天',
-    JSON.stringify(texts) === JSON.stringify({ word: ['同字'], code: ['編號'], day: [] }), texts)
+  // 美洲時區:只有日期的字串當成 UTC 午夜讀就變前一天(台灣與 CI 的 UTC 都看不出來)
+  const zone = await page.context().newCDPSession(page)
+  const local = {}
+  try {
+    await zone.send('Emulation.setTimezoneOverride', { timezoneId: 'America/Los_Angeles' })
+    const now = await page.evaluate(() => { const d = new Date(); return { offset: d.getTimezoneOffset(), iso: [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-') } })
+    if (now.offset <= 0) throw new InstrumentError(`(9) 換不到美洲時區(時差 ${now.offset} 分)—— 量不到只有日期的值照哪一天讀`)
+    for (const op of ['is', 'is_not', 'is_on_or_before']) local[op] = await matched(op, DAYS, '2026-06-01', { type: 'date' })
+    local.today = await matched('is_relative', [{ row: '今天', v: now.iso }], 'today')
+  } finally {
+    await zone.send('Emulation.setTimezoneOverride', { timezoneId: '' })
+    await zone.detach()
+  }
+  check('eval-date-local-day', 'contract', '只有日期的值照當地那一天讀:在美洲時區,同一天的等於 / 不等於 / 當天或之前答案不變,「今天」找得到今天',
+    JSON.stringify(local) === JSON.stringify({ ...dates, today: ['今天'] }), local)
+  // 文字欄放 ISO 字串(版本時間、檔名):同一天不同時刻是兩個不同的字,有沒有給欄定義都一樣
+  const STAMPS = [{ row: '早上那版', v: '2026-06-01T09:00:00' }, { row: '下午那版', v: '2026-06-01T14:30:00' }]
+  const texts = {}
+  for (const [name, meta] of [['給欄定義', { type: 'string' }], ['沒給', undefined]]) texts[name] = [await matched('is', STAMPS, '2026-06-01T09:00:00', meta), await matched('is_not', STAMPS, '2026-06-01T09:00:00', meta), await matched('is', STAMPS, '2026-06-01', meta)]
+  const wantText = [['早上那版'], ['下午那版'], []]
+  check('eval-text-stays-text', 'contract', '文字欄的 ISO 字串照字比:同一天不同時刻不相等(有沒有給欄定義都一樣)',
+    JSON.stringify(texts) === JSON.stringify({ '給欄定義': wantText, '沒給': wantText }), texts)
   check('eval-empty-list-value', 'contract', '條件的值選了又全部取消(= [])→ 當成沒填:不算有篩選;「或」只看填了的那一條', emptied.active === false && JSON.stringify(emptied.or) === JSON.stringify(['兩位審核人']), emptied)
   return checks
 }
