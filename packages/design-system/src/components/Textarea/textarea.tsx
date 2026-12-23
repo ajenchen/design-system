@@ -423,7 +423,7 @@ export const textareaMeta = {
     md: { typography: 'body' },
     lg: { typography: 'body-lg' },
   },
-  // states 對齊 cva compoundVariants + anatomy ColorMatrix 真實 state 集合;
+  // states 對齊 cva compoundVariants + Field 規格 ColorMatrix 真實 state 集合;
   //   text input 無 'active'(按下)視覺態。
   //   'focus-visible' 泛指 focus 態:default chrome 實為 focus-within(滑鼠+鍵盤皆亮),naked chrome
   //   naked chrome 寫 focus-visible: 只因宿主是控件自己(textarea 滑鼠點擊也 match :focus-visible,與 default 等價);

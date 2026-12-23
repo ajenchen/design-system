@@ -31,10 +31,27 @@ export const UsageGuidance: Story = {
     <TutorialPage>
       <UsageSection kind="when">
         <TutorialList>
-          <li>讓顧客<StoryLink kind="Design System/Components/Rating/展示" name="包在 Field 內">為一次服務給分</StoryLink>，送出前能改分。<StoryLink kind="Design System/Components/Rating/展示" name="商品列表平均分">商品平均分</StoryLink>代表多人意見，固定為唯讀。</li>
+          <li>讓顧客<StoryLink kind="Design System/Components/Rating/展示" name="包在 Field 內">為一次服務給分</StoryLink>，送出前能改分。</li>
           <li>一排星星只評一件事。若要分別評價餐點與服務，各用一個有明確標籤的評分欄。</li>
           <li><StoryLink kind="Design System/Components/Rating/設計規格" name="色彩對照表">黃色星星</StoryLink>表示評分，灰色表示尚未點亮。滑過時只改變亮起的顆數。</li>
+          <li><StoryLink kind="Design System/Components/Rating/展示" name="商品列表平均分">商品平均分</StoryLink>代表多人意見，固定為唯讀。</li>
         </TutorialList>
+        <TutorialRule title="平均分要保留小數" note="同樣是 4.7 星，整排星星會四捨五入到 5 星。唯讀版顯示一位小數，有評論數時交給 count 加上千分位。">
+          <Example>
+            <Field mode="readonly">
+              <FieldLabel>商品平均分</FieldLabel>
+              <Rating value={4.7} count={12843} />
+            </Field>
+            <ExampleCaption>✅ 可以分辨 4.7 星和滿分</ExampleCaption>
+          </Example>
+          <Example>
+            <Field>
+              <FieldLabel>商品平均分</FieldLabel>
+              <Rating defaultValue={4.7} />
+            </Field>
+            <ExampleCaption warn>❌ 看似滿分，還能點選改分</ExampleCaption>
+          </Example>
+        </TutorialRule>
       </UsageSection>
       <UsageSection kind="whenNot">
         <TutorialList>
@@ -47,30 +64,6 @@ export const UsageGuidance: Story = {
           <LikeButton />
         </TutorialRule>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const WholeStarsAndCompact: Story = {
-  name: '整顆星與精簡版',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule title="平均分要保留小數" note="同樣是 4.7 星，整排星星會四捨五入到 5 星。唯讀版顯示一位小數，有評論數時交給 count 加上千分位。">
-        <Example>
-          <Field mode="readonly">
-            <FieldLabel>商品平均分</FieldLabel>
-            <Rating value={4.7} count={12843} />
-          </Field>
-          <ExampleCaption>✅ 可以分辨 4.7 星和滿分</ExampleCaption>
-        </Example>
-        <Example>
-          <Field>
-            <FieldLabel>商品平均分</FieldLabel>
-            <Rating defaultValue={4.7} />
-          </Field>
-          <ExampleCaption warn>❌ 看似滿分，還能點選改分</ExampleCaption>
-        </Example>
-      </TutorialRule>
     </TutorialPage>
   ),
 }

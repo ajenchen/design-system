@@ -1,16 +1,16 @@
-// @anatomy-rationale:
-//   ColorMatrix 以 ModeMatrix 的功能組合對照取代，見 select-menu.spec.md「為何無 ColorMatrix」。
-//   選項反白和選取底色由 CommandItem 處理，內層 MenuItem 只負責排版。
+// @anatomy-rationale: (2026-12-23 複查)
+//   ColorMatrix N/A — 選項反白和選取底色是選單共用的(CommandItem 處理,內層 MenuItem 只負責排版),看 DropdownMenu 設計規格「元件檢閱器」;理由見 select-menu.spec.md「為何無 ColorMatrix」。
+//   StateBehavior N/A — 載入中、沒有選項、還沒打字和不能選的原因,在展示「選項狀態」逐一操作;勾選、全選與搜尋時底部按鈕的變化,在展示「按鈕觸發」操作。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState, type ComponentProps } from 'react'
-import { Mail, MessageSquare, Smartphone } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { SelectMenu, type SelectMenuOption, type SelectMenuGroupConfig } from './select-menu'
 import { Button } from '@/design-system/components/Button/button'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { DocTable, DocText, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/SelectMenu/設計規格',
@@ -18,13 +18,6 @@ const meta: Meta = {
 }
 export default meta
 type Story = StoryObj
-
-// 規格頁 / 原則頁 / 展示頁的樣本也要能操作(F-S2「畫面上看得到的按鈕都要能動」):受控元件自帶一份 state,改值會真的改
-function LiveSelectMenu({ value: initial, ...rest }: ComponentProps<typeof SelectMenu>) {
-  const [value, setValue] = useState(initial)
-  return <SelectMenu {...rest} value={value} onValueChange={setValue} />
-}
-
 
 type SizeKey = 'sm' | 'md' | 'lg'
 const SIZES: SizeKey[] = ['sm', 'md', 'lg']
@@ -63,27 +56,27 @@ const labelGroups: SelectMenuGroupConfig[] = [
   { key: 'priority', label: '優先度' },
 ]
 
+// 由按鈕打開、能搜尋的單選清單(元件總覽與尺寸對照表共用;只有選單項、不用搜尋時是 DropdownMenu,popover.spec.md「按鈕彈出的清單」)
+function ProjectMenu({ size }: { size?: SizeKey }) {
+  const [value, setValue] = useState('checkout')
+  return (
+    <SelectMenu options={projectOptions} value={value} onValueChange={(v) => setValue(v as string)} size={size} searchable aria-label="專案">
+      <Button variant="tertiary" size={size} endIcon={ChevronDown}>{projectOptions.find((o) => o.value === value)?.label}</Button>
+    </SelectMenu>
+  )
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    1. Overview
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const Overview: Story = {
   name: '元件總覽',
-  render: () => {
-    const [value, setValue] = useState<string>('in_progress')
-    return (
+  render: () => (
       <ExampleStack>
         <ExampleSection title="選項清單" description="按鈕可直接觸發 SelectMenu。由外部傳入 value，並以 onValueChange 更新它。欄位觸發時，交由 Select、Combobox 或 PeoplePicker 管理選取值。">
           <div className="flex items-start gap-4">
-            <SelectMenu
-              options={statusOptions}
-              value={value}
-              onValueChange={(v) => setValue(v as string)}
-            >
-              <Button variant="tertiary">
-                {statusOptions.find((o) => o.value === value)?.label ?? '選擇狀態'}
-              </Button>
-            </SelectMenu>
+            <ProjectMenu />
           </div>
         </ExampleSection>
 
@@ -111,10 +104,34 @@ export const Overview: Story = {
                   <Td>當前值（單選 string / 多選 string[]）；單 / 多選由 <code>multiple</code> prop 決定，非 value 型別</Td>
                 </tr>
                 <tr>
+                  <Td mono>onValueChange</Td>
+                  <Td mono>(value: string | string[]) =&gt; void</Td>
+                  <Td>—</Td>
+                  <Td>選取改變時呼叫。多選回傳整個陣列。</Td>
+                </tr>
+                <tr>
                   <Td mono>multiple</Td>
                   <Td mono>boolean</Td>
                   <Td mono>false</Td>
                   <Td>多選時，選取後保留清單。</Td>
+                </tr>
+                <tr>
+                  <Td mono>showSelectAll</Td>
+                  <Td mono>boolean</Td>
+                  <Td mono>true</Td>
+                  <Td>多選時底部的「全選」。全選沒有意義時關掉。</Td>
+                </tr>
+                <tr>
+                  <Td mono>unrestricted</Td>
+                  <Td mono>boolean</Td>
+                  <Td mono>false</Td>
+                  <Td>多選清單最上面加一列「不限」，之後新增的選項也算在內。</Td>
+                </tr>
+                <tr>
+                  <Td mono>footer</Td>
+                  <Td mono>ReactNode</Td>
+                  <Td mono>undefined</Td>
+                  <Td>底部的附加按鈕，例如「管理標籤」。不放套用或儲存。</Td>
                 </tr>
                 <tr>
                   <Td mono>searchable</Td>
@@ -127,6 +144,12 @@ export const Overview: Story = {
                   <Td mono>boolean</Td>
                   <Td mono>false</Td>
                   <Td>允許使用新名稱。可用 createLabel 調整建立提示。</Td>
+                </tr>
+                <tr>
+                  <Td mono>onCreate</Td>
+                  <Td mono>(value: string) =&gt; void</Td>
+                  <Td mono>undefined</Td>
+                  <Td>建立新選項時呼叫，帶入打的字。</Td>
                 </tr>
                 <tr>
                   <Td mono>groups</Td>
@@ -182,12 +205,35 @@ export const Overview: Story = {
                   <Td>自動判斷</Td>
                   <Td>選單相對觸發按鈕的對齊方向</Td>
                 </tr>
+                <tr>
+                  <Td mono>maxHeight</Td>
+                  <Td mono>number | string</Td>
+                  <Td>最後一列露出一半</Td>
+                  <Td>清單的高度上限，不含搜尋框和底部按鈕。</Td>
+                </tr>
+                <tr>
+                  <Td mono>virtualScroll</Td>
+                  <Td mono>boolean</Td>
+                  <Td mono>false</Td>
+                  <Td>只畫看得到的選項。上千個、打開會慢時才開。</Td>
+                </tr>
+                <tr>
+                  <Td mono>open</Td>
+                  <Td mono>boolean</Td>
+                  <Td mono>undefined</Td>
+                  <Td>由外部控制開關，搭配 onOpenChange。只要一開始就打開，用 defaultOpen。</Td>
+                </tr>
+                <tr>
+                  <Td mono>aria-label</Td>
+                  <Td mono>string</Td>
+                  <Td>「選項清單」</Td>
+                  <Td>讀屏聽到的清單名稱。按鈕的字說得更清楚時，傳同一個名稱。</Td>
+                </tr>
               </tbody>
             </DocTable>
         </ExampleSection>
       </ExampleStack>
-    )
-  },
+  ),
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -204,6 +250,7 @@ function SelectMenuInspector() {
   const [multiple, setMultiple] = useState(false)
   const [searchable, setSearchable] = useState(true)
   const [creatable, setCreatable] = useState(false)
+  const [grouped, setGrouped] = useState(false)
   const [value, setValue] = useState<string | string[]>('in_progress')
   // creatable 建立的新選項真的加進清單並選取(同 Select 展示「建立新選項」);不再用瀏覽器 alert(原生對話框不是 DS 元件)
   const [inspectOptions, setInspectOptions] = useState<SelectMenuOption[]>(statusOptions)
@@ -211,16 +258,23 @@ function SelectMenuInspector() {
   // 切換 multiple 時重置 value
   const handleMultipleChange = (m: boolean) => {
     setMultiple(m)
-    setValue(m ? [] : 'in_progress')
+    setValue(m ? [] : grouped ? 'bug' : 'in_progress')
+  }
+  // 開分組時換成標籤清單(類型、優先度兩組),值跟著重設
+  const handleGroupedChange = (g: boolean) => {
+    setGrouped(g)
+    setInspectOptions(g ? labelOptions : statusOptions)
+    setValue(multiple ? [] : g ? 'bug' : 'in_progress')
   }
 
   return (
     <div className="grid grid-cols-[1fr_320px] max-md:grid-cols-1 gap-[calc(var(--layout-space-loose)*2)] max-w-5xl">
       <ExampleStack>
-        <ExampleSection title="即時預覽">
+        <ExampleSection title="即時預覽" description={<>切換尺寸與功能，再打開清單對照。選項列的高度、字級，以及滑過和選取的底色是選單共用的，到 DropdownMenu 的<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>切換對照。</>}>
           <div className="flex items-start gap-4">
             <SelectMenu
               options={inspectOptions}
+              groups={grouped ? labelGroups : undefined}
               value={value}
               onValueChange={setValue}
               multiple={multiple}
@@ -232,11 +286,11 @@ function SelectMenuInspector() {
                 setValue((prev) => (multiple ? [...(Array.isArray(prev) ? prev : []), v] : v))
               }}
             >
-              <Button variant="tertiary" size={size}>
+              <Button variant="tertiary" size={size} endIcon={ChevronDown}>
                 {multiple
                   ? Array.isArray(value) && value.length > 0
                     ? `已選 ${value.length} 項`
-                    : '選擇狀態(多選)'
+                    : grouped ? '選擇標籤(多選)' : '選擇狀態(多選)'
                   : (inspectOptions.find((o) => o.value === value)?.label ?? '選擇狀態')}
               </Button>
             </SelectMenu>
@@ -245,7 +299,7 @@ function SelectMenuInspector() {
 
         <ExampleSection
           title="目前選項"
-          description={<>項目使用 {size} 尺寸。{multiple ? '勾選後可繼續選取。' : '選定後收起清單。'}{searchable && '可輸入關鍵字。'}{creatable && searchable && '輸入新名稱可建立選項。'}</>}
+          description={<>項目使用 {size} 尺寸。{multiple ? '勾選後可繼續選取。' : '選定後收起清單。'}{searchable && '可輸入關鍵字。'}{creatable && searchable && '輸入新名稱可建立選項。'}{grouped && '選項分成類型與優先度兩組。'}</>}
         />
       </ExampleStack>
 
@@ -258,11 +312,12 @@ function SelectMenuInspector() {
         </ExampleSection>
 
         <ExampleSection title="功能">
-          {/* 三個功能開關是同一組選項 → <CheckboxGroup>,列距由 SelectionItem py 給、外層不加 gap(checkbox.spec.md「Canonical 鐵律:零外部 gap」) */}
+          {/* 四個功能開關是同一組選項 → <CheckboxGroup>,列距由 SelectionItem py 給、外層不加 gap(checkbox.spec.md「Canonical 鐵律:零外部 gap」) */}
           <CheckboxGroup aria-label="Mode">
             <Checkbox size="sm" checked={multiple} onCheckedChange={(v) => handleMultipleChange(v === true)} label={<span className="font-mono">multiple</span>} />
             <Checkbox size="sm" checked={searchable} onCheckedChange={(v) => setSearchable(v === true)} label={<span className="font-mono">searchable</span>} />
             <Checkbox size="sm" checked={creatable} onCheckedChange={(v) => setCreatable(v === true)} label={<span className="font-mono">creatable</span>} />
+            <Checkbox size="sm" checked={grouped} onCheckedChange={(v) => handleGroupedChange(v === true)} label={<span className="font-mono">groups</span>} />
           </CheckboxGroup>
         </ExampleSection>
 
@@ -306,300 +361,35 @@ function SelectMenuInspector() {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   3. ModeMatrix — 元件特有(取代 ColorMatrix,見 spec「為何無 ColorMatrix」)
+   3. SizeMatrix — 只列搜尋框;選項列的高度與字級是選單共用的,看 DropdownMenu 設計規格「元件檢閱器」
    ═══════════════════════════════════════════════════════════════════════════ */
 
-export const ModeMatrix: Story = {
-  name: '功能模式對照表',
-  render: () => {
-    const [single, setSingle] = useState<string>('todo')
-    const [multi, setMulti] = useState<string[]>(['bug'])
-    const [search, setSearch] = useState<string>('')
-    const [multiSearch, setMultiSearch] = useState<string[]>([])
-    const [grouped, setGrouped] = useState<string[]>(['bug', 'p0'])
-    const [creatable, setCreatable] = useState<string[]>([])
-    const [createdOptions, setCreatedOptions] = useState<string[]>([])
-
-    return (
-      <ExampleSection title="單選與多選的功能組合" description="單選回傳一個字串，多選回傳陣列。各例列出啟用的參數，其餘沿用預設值。">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-4 max-w-4xl">
-          <div className="flex flex-col gap-2">
-            <SpecLabel mono>單選（預設）</SpecLabel>
-            <SelectMenu options={statusOptions} value={single} onValueChange={(v) => setSingle(v as string)}>
-              <Button className="self-start" variant="tertiary" size="md">
-                {statusOptions.find((o) => o.value === single)?.label}
-              </Button>
-            </SelectMenu>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <SpecLabel mono>單選搜尋 · searchable</SpecLabel>
-            <SelectMenu
-              options={projectOptions}
-              value={search}
-              onValueChange={(v) => setSearch(v as string)}
-              searchable
-            >
-              <Button className="self-start" variant="tertiary" size="md">
-                {search ? projectOptions.find((o) => o.value === search)?.label : '選擇專案'}
-              </Button>
-            </SelectMenu>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <SpecLabel mono>多選 · multiple</SpecLabel>
-            <SelectMenu
-              options={labelOptions.filter((o) => o.group === 'type')}
-              value={multi}
-              onValueChange={(v) => setMulti(v as string[])}
-              multiple
-            >
-              <Button className="self-start" variant="tertiary" size="md">
-                已選 {multi.length} 項
-              </Button>
-            </SelectMenu>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <SpecLabel mono>多選搜尋 · multiple, searchable</SpecLabel>
-            <SelectMenu
-              options={projectOptions}
-              value={multiSearch}
-              onValueChange={(v) => setMultiSearch(v as string[])}
-              multiple
-              searchable
-            >
-              <Button className="self-start" variant="tertiary" size="md">
-                專案 {multiSearch.length > 0 ? `(${multiSearch.length})` : ''}
-              </Button>
-            </SelectMenu>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <SpecLabel mono>建立標籤 · multiple, searchable, creatable</SpecLabel>
-            <SelectMenu
-              options={[
-                { value: 'bug', label: 'bug' },
-                { value: 'feature', label: 'feature' },
-                ...createdOptions.map((v) => ({ value: v, label: v })),
-              ]}
-              value={creatable}
-              onValueChange={(v) => setCreatable(v as string[])}
-              multiple
-              searchable
-              creatable
-              onCreate={(v) => {
-                setCreatedOptions((prev) => [...prev, v])
-                setCreatable((prev) => [...prev, v])
-              }}
-            >
-              <Button className="self-start" variant="tertiary" size="md">
-                新增標籤 {creatable.length > 0 ? `(${creatable.length})` : ''}
-              </Button>
-            </SelectMenu>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <SpecLabel mono>分組 · multiple, searchable, groups</SpecLabel>
-            <SelectMenu
-              options={labelOptions}
-              groups={labelGroups}
-              value={grouped}
-              onValueChange={(v) => setGrouped(v as string[])}
-              multiple
-              searchable
-            >
-              <Button className="self-start" variant="tertiary" size="md">
-                標籤 ({grouped.length})
-              </Button>
-            </SelectMenu>
-          </div>
-        </div>
-      </ExampleSection>
-    )
-  },
+const SEARCH_BOX: Record<SizeKey, { height: string; font: string; icon: string }> = {
+  sm: { height: 'calc(--field-height-sm + 8px) · 36px', font: 'text-body · 14px', icon: '16px' },
+  md: { height: 'calc(--field-height-md + 8px) · 40px', font: 'text-body · 14px', icon: '16px' },
+  lg: { height: 'calc(--field-height-lg + 8px) · 44px', font: 'text-body-lg · 16px', icon: '20px' },
 }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   4. SizeMatrix
-   ═══════════════════════════════════════════════════════════════════════════ */
 
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
-  render: () => {
-    const [sm, setSm] = useState<string>('todo')
-    const [md, setMd] = useState<string>('todo')
-    const [lg, setLg] = useState<string>('todo')
-    const byKey: Record<SizeKey, [string, (v: string) => void]> = {
-      sm: [sm, setSm],
-      md: [md, setMd],
-      lg: [lg, setLg],
-    }
-
-    return (
-      <ExampleStack>
-        <ExampleSection title="搜尋框與選項尺寸" description="搜尋框與選項共用 size，實際高度隨觸發區的密度變化。表列數值採用標準密度。">
-          <DocTable aria-label="SelectMenu 尺寸表">
-              <thead>
-                <tr>
-                  <Th>Size</Th>
-                  <Th>Search input min-h</Th>
-                  <Th>Search font</Th>
-                  <Th>Search icon</Th>
-                  <Th>MenuItem field</Th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <Td mono>sm</Td>
-                  <Td mono>calc(--field-height-sm + 8px) · 36px</Td>
-                  <Td mono>text-body · 14px</Td>
-                  <Td mono>16px</Td>
-                  <Td mono>--field-height-sm · 28px</Td>
-                </tr>
-                <tr>
-                  <Td mono>md</Td>
-                  <Td mono>calc(--field-height-md + 8px) · 40px</Td>
-                  <Td mono>text-body · 14px</Td>
-                  <Td mono>16px</Td>
-                  <Td mono>--field-height-md · 32px</Td>
-                </tr>
-                <tr>
-                  <Td mono>lg</Td>
-                  <Td mono>calc(--field-height-lg + 8px) · 44px</Td>
-                  <Td mono>text-body-lg · 16px</Td>
-                  <Td mono>20px</Td>
-                  <Td mono>--field-height-lg · 36px</Td>
-                </tr>
-              </tbody>
-            </DocTable>
-        </ExampleSection>
-
-        <ExampleSection title="三種尺寸">
-          <div className="flex flex-col gap-4">
-            {SIZES.map((s) => {
-              const [v, setV] = byKey[s]
-              return (
-                <div key={s} className="flex items-center gap-3">
-                  <SpecLabel mono className="w-8">{s}</SpecLabel>
-                  <SelectMenu
-                    options={statusOptions}
-                    value={v}
-                    onValueChange={(nv) => setV(nv as string)}
-                    size={s}
-                    searchable
-                  >
-                    <Button variant="tertiary" size={s}>
-                      {statusOptions.find((o) => o.value === v)?.label}
-                    </Button>
-                  </SelectMenu>
-                </div>
-              )
-            })}
-          </div>
-        </ExampleSection>
-      </ExampleStack>
-    )
-  },
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   5. StateBehavior
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-export const StateBehavior: Story = {
-  name: '狀態行為',
-  render: () => {
-    const [empty, setEmpty] = useState<string[]>([])
-    const [grouped, setGrouped] = useState<string[]>([])
-    const [status, setStatus] = useState('todo')
-    const statusLabels: Record<string, string> = { todo: '待處理', doing: '進行中', review: '待審核', done: '已完成' }
-    const [channel, setChannel] = useState('email')
-    const channelOptions = [
-      { value: 'email', label: 'Email', icon: Mail, description: '寄到帳號信箱' },
-      { value: 'slack', label: 'Slack', icon: MessageSquare, description: '傳到 #ops-alerts 頻道' },
-      { value: 'sms', label: '簡訊', icon: Smartphone, description: '傳到綁定的手機號碼' },
-    ]
-
-    return (
-      <ExampleStack>
-        <ExampleSection title="搜尋無結果" description="輸入「人事」試看空結果。一般選單會顯示「沒有選項」，高度等同一列。">
-          <div className="flex items-center gap-4">
-            <LiveSelectMenu options={projectOptions} value="" searchable>
-              <Button variant="tertiary" size="md">
-                搜尋專案
-              </Button>
-            </LiveSelectMenu>
-          </div>
-        </ExampleSection>
-
-        <ExampleSection title="全選與取消全選" description="本機多選且有可選項目時，按「全選」勾選目前選項，再按「取消全選」清空。搜尋時隱藏全選按鈕，其他底部動作保留。">
-          <div className="flex items-center gap-4">
-            <SelectMenu
-              options={labelOptions.filter((o) => o.group === 'priority')}
-              value={empty}
-              onValueChange={(v) => setEmpty(v as string[])}
-              multiple
-            >
-              <Button variant="tertiary" size="md">
-                優先度 ({empty.length})
-              </Button>
-            </SelectMenu>
-          </div>
-        </ExampleSection>
-
-        <ExampleSection title="分組與勾選狀態" description="groups 依類型與優先度分組。相鄰的可見群組自動分隔，多選由勾選框標示。">
-          <div className="flex items-center gap-4">
-            <SelectMenu
-              options={labelOptions}
-              groups={labelGroups}
-              value={grouped}
-              onValueChange={(v) => setGrouped(v as string[])}
-              multiple
-              searchable
-            >
-              <Button variant="tertiary" size="md">
-                標籤 ({grouped.length})
-              </Button>
-            </SelectMenu>
-          </div>
-        </ExampleSection>
-
-        <ExampleSection title="停用原因" description="方向鍵略過一般停用項目。設有 disabledReason 時，方向鍵可停在該項查看原因，但不能選取。">
-          <div className="flex items-center gap-4">
-            <SelectMenu
-              options={[
-                { value: 'todo', label: statusLabels.todo },
-                { value: 'doing', label: statusLabels.doing },
-                { value: 'review', label: statusLabels.review, disabled: true, disabledReason: '請先指定審核人' },
-                { value: 'done', label: statusLabels.done, disabled: true, disabledReason: '還有 2 項子任務未完成' },
-              ]}
-              value={status}
-              onValueChange={(v) => setStatus(v as string)}
-            >
-              <Button variant="tertiary" size="md">
-                {statusLabels[status]}
-              </Button>
-            </SelectMenu>
-          </div>
-        </ExampleSection>
-
-        <ExampleSection title="通知管道圖示" description="切換通知管道時，觸發按鈕同步更新選項的圖示和名稱。">
-          <div className="flex items-center gap-4">
-            <SelectMenu
-              options={channelOptions}
-              value={channel}
-              onValueChange={(v) => setChannel(v as string)}
-            >
-              <Button variant="tertiary" size="md" startIcon={channelOptions.find((o) => o.value === channel)?.icon}>
-                {channelOptions.find((o) => o.value === channel)?.label}
-              </Button>
-            </SelectMenu>
-          </div>
-        </ExampleSection>
-      </ExampleStack>
-    )
-  },
+  render: () => (
+    <ExampleSection title="搜尋框尺寸" description="搜尋框比同尺寸的選項高 8px，按最右邊的按鈕打開清單對照。實際高度隨觸發區的密度變化，表列數值採用標準密度。">
+      <DocTable aria-label="SelectMenu 尺寸表" align="middle">
+        <thead><tr><Th>Size</Th><Th>搜尋框最小高度</Th><Th>字級</Th><Th>搜尋圖示</Th><Th>預覽</Th></tr></thead>
+        <tbody>
+          {SIZES.map((s) => (
+            <tr key={s}>
+              <Td mono>{s}</Td>
+              <Td mono>{SEARCH_BOX[s].height}</Td>
+              <Td mono>{SEARCH_BOX[s].font}</Td>
+              <Td mono>{SEARCH_BOX[s].icon}</Td>
+              <Td><ProjectMenu size={s} /></Td>
+            </tr>
+          ))}
+        </tbody>
+      </DocTable>
+    </ExampleSection>
+  ),
 }
 
 // ── Accessibility ─────────────────────────────────────────────────────────
@@ -612,6 +402,7 @@ export const Accessibility = {
       <TutorialList>
         <li>Tab 到觸發點，按 Enter 或空白鍵開啟。可搜尋的欄位也能直接打字。輸入法組字時，按鍵留給輸入法。</li>
         <li>上下鍵移動反白，Enter 選取。清單不能打字時，空白鍵與 Enter 相同。單選選取後收起，多選勾選或取消勾選，清單不收起。</li>
+        <li>停用的選項若寫了原因，上下鍵停得到，也會讀出原因。沒寫原因的直接略過。兩種都不能選。</li>
         <li>單選時，Tab 或 Shift+Tab 選定反白項目並移到下一個或上一個可聚焦元素。沒有目標時回到觸發欄位。</li>
         <li>多選面板內的 Tab 會循環移動。焦點在全選按鈕時，按 Enter 或空白鍵切換全選。</li>
         <li>觸發欄位沒有搜尋文字時，Backspace 移除最後一個多選值，單選須允許清除。焦點在浮層搜尋框時不刪除已選值。</li>

@@ -324,7 +324,7 @@ SelectMenu 是**多區塊 composite primitive**,色彩全數消費 DS semantic t
 
 **無 ColorMatrix 的理由不變**:上述全是既有 token family(`neutral-hover / neutral-selected`,與 DropdownMenu / MenuItem 同組;鍵盤游標(選中與否)一律走框不走底色),SelectMenu 不擁有獨立色彩決策;加 ColorMatrix 只會重複 MenuItem / DropdownMenu / Popover 的矩陣。
 
-對應 anatomy story:保留 `Overview` / `Inspector` / `SizeMatrix` / `StateBehavior`,額外追加元件特有的 `ModeMatrix`(single / multi / searchable / creatable / grouped 等功能組合矩陣,這是 SelectMenu 真正的決策面向——取代 ColorMatrix)。
+對應 anatomy story:保留 `Overview` / `Inspector` / `SizeMatrix` / `Accessibility`。功能組合(single / multi / searchable / creatable / grouped)在 `Inspector` 切換——這是 SelectMenu 真正的決策面向,取代 ColorMatrix;清單訊息與停用原因看展示 `OptionStates`,全選與底部按鈕看展示 `ButtonTrigger`。
 
 ---
 

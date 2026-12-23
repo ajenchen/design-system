@@ -13,7 +13,7 @@ import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
  * SplitButton 設計規格 —— 四型的接縫、箭頭鈕的寬、選單以整組為基準。
@@ -172,7 +172,7 @@ function InspectorDemo() {
 export const Inspector: Story = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="切換型別與尺寸" description="切到 text 看箭頭鈕寬度縮成箭頭本身；切 secondary / tertiary 看交接處共用一條框。按箭頭鈕打開選單，選單從整組的起點對齊。">
+    <ExampleSection title="切換型別與尺寸" description={<>切到 text 看箭頭鈕寬度縮成箭頭本身；切 secondary / tertiary 看交接處共用一條框。按箭頭鈕打開選單，選單從整組的起點對齊。兩半的高度、字級和顏色都是 Button 的，到 Button 的<StoryLink kind="Design System/Components/Button/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>對照。</>}>
       <InspectorDemo />
     </ExampleSection>
   ),
@@ -230,8 +230,10 @@ function MenuAnchorDemo({ label, icon: Icon }: { label: string; icon: typeof Plu
   )
 }
 
+// 量測用:split-button-invariant 用短字與長字各量一次選單的位置和寬。讀者看展示「建立任務」的說明。
 export const MenuAnchor: Story = {
   name: '選單基準',
+  tags: ['test-only'],
   render: () => (
     <ExampleSection
       title="選單以整組為基準"
@@ -294,6 +296,7 @@ export const Accessibility: Story = {
         <li>箭頭鈕有 <code>aria-haspopup="menu"</code> 與 <code>aria-expanded</code>；主鈕沒有。</li>
         <li>只有圖示的主鈕念 <code>aria-label</code>，箭頭鈕念 <code>menuLabel</code>；滑過時顯示同一句提示。</li>
         <li>在箭頭鈕按 Enter、空白鍵或 ↓ 開選單，焦點到第一項；Esc 關選單，焦點回箭頭鈕。</li>
+        <li>整組停用並寫了原因時，兩半都停得到，滑過或聚焦會顯示原因。按了不執行，也不開選單。</li>
       </TutorialList>
     </ExampleSection>
   ),

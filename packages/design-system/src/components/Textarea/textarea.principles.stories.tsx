@@ -22,10 +22,30 @@ const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'ma
 
 // ── 定位與分界 ───────────────────────────────────────────────────────────────
 
+// 需要填的只有這一欄 → 空白時「送出」停用(form-validation.spec.md「Submit Button 狀態」第三列;hook 的 soleRequiredField 算)。
+// 送出 = 跳通知、清空(稽核 L074 接上行為);清空讓送出鈕停用的那一刻,焦點留在送出鈕上(Button 可聚焦的停用)
+function ReportIssueExample() {
+  const form = useFormValidation({
+    initialValues: { report: '' },
+    soleRequiredField: 'report',
+    onSubmit: (): void => {
+      toast({ variant: 'success', title: '問題已送出' })
+      form.reset()
+    },
+  })
+  return (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      <Textarea rows={4} placeholder="描述這個問題的發生步驟、預期行為、實際行為…" aria-label="問題描述" {...form.getInputProps('report')} />
+      <ButtonGroup>
+        <Button variant="primary" disabled={form.submitDisabled} onClick={() => void form.handleSubmit()}>送出</Button>
+      </ButtonGroup>
+    </div>
+  )
+}
+
 export const UsageGuidance: Story = {
   name: '使用指引',
   render: () => {
-    const [comment, setComment] = React.useState('')
     const [title, setTitle] = React.useState('')
     return (
       <TutorialPage>
@@ -34,14 +54,8 @@ export const UsageGuidance: Story = {
             <li>留言或問題回報需要<StoryLink kind="Design System/Components/Textarea/展示" name="多行輸入與字數限制">分行輸入</StoryLink>，按 Enter 換行。拖曳右下角只會改變高度，寬度跟著表單。</li>
             <li>表單裡的備註用 Field 加上標籤和說明。長文編輯可讓輸入區<StoryLink kind="Design System/Components/Textarea/展示" name="撐滿對話框的高度">用滿對話框空間</StoryLink>。</li>
           </TutorialList>
-          <TutorialRule title="回報問題" note="把重現步驟、預期結果和實際結果分成三段。">
-            <Textarea
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="描述這個問題的發生步驟、預期行為、實際行為..."
-              aria-label="Issue 留言"
-              rows={4}
-            />
+          <TutorialRule title="回報問題" note="把重現步驟、預期結果和實際結果分成三段。送出鈕放在框的下方，說明圖示放在標籤旁，框內只留給文字。">
+            <ReportIssueExample />
           </TutorialRule>
         </UsageSection>
 
@@ -74,7 +88,7 @@ export const UsageGuidance: Story = {
   },
 }
 
-// ── Readonly 保留邊框 ───────────────────────────────────────────────────
+// ── 多行唯讀保留底色與內距(textarea.spec.md「Readonly 特例」)──────────────
 
 export const ReadonlyRule: Story = {
   name: '單行和多行的唯讀樣式',
@@ -83,7 +97,7 @@ export const ReadonlyRule: Story = {
       <TutorialRule title="多行留言保留閱讀區" note="底色和內距標出整段留言的範圍，讓它和表單說明分開。">
         <Textarea
           mode="readonly"
-          defaultValue={'感謝客服協助,退款三天內就入帳了。\n\n建議把退款入口放在訂單頁最上方,第一次找了很久。'}
+          defaultValue={'感謝客服協助，退款三天內就入帳了。\n\n建議把退款入口放在訂單頁最上方，第一次找了很久。'}
           rows={4}
           aria-label="已送出的留言（唯讀）"
         />
@@ -98,36 +112,4 @@ export const ReadonlyRule: Story = {
       </TutorialRule>
     </TutorialPage>
   ),
-}
-
-// ── Icon / endAction 禁止 ────────────────────────────────────────────
-
-export const NoIconRule: Story = {
-  name: '送出按鈕放在留言下方',
-  render: () => <NoIconRuleDemo />,
-}
-
-function NoIconRuleDemo() {
-  // 評論框:需要填的只有評論 → 空白時「送出」停用(form-validation.spec.md「Submit Button 狀態」第三列;hook 的 soleRequiredField 算)。
-  // 送出 = 跳 Toast、清空輸入框(稽核 L074 接上行為);清空讓送出鈕停用的那一刻,焦點留在送出鈕上(Button 可聚焦的停用)
-  const form = useFormValidation({
-    initialValues: { comment: '' },
-    soleRequiredField: 'comment',
-    onSubmit: (): void => {
-      toast({ variant: 'success', title: '評論已送出' })
-      form.reset()
-    },
-  })
-  return (
-    <TutorialPage>
-      <TutorialRule title="送出按鈕放在留言下方" note="把框內空間留給多行文字。需要補充提示時，將說明圖示放在欄位標籤旁。">
-        <div className="flex flex-col gap-[var(--layout-space-loose)]">
-          <Textarea placeholder="留下你的評論..." rows={3} aria-label="評論" {...form.getInputProps('comment')} />
-          <ButtonGroup>
-            <Button variant="primary" disabled={form.submitDisabled} onClick={() => void form.handleSubmit()}>送出</Button>
-          </ButtonGroup>
-        </div>
-      </TutorialRule>
-    </TutorialPage>
-  )
 }

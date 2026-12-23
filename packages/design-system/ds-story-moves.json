@@ -180,7 +180,14 @@
       "components/Slider/slider.stories.tsx#SizeAlignment": "components/Slider/slider.stories.tsx#WithNumberInput",
       "components/Slider/slider.anatomy.stories.tsx#ColorBindingRule": "components/Slider/slider.anatomy.stories.tsx#StateBehavior",
       "components/Slider/slider.anatomy.stories.tsx#KeyboardMatrix": "components/Slider/slider.anatomy.stories.tsx#Accessibility",
-      "components/Slider/slider.principles.stories.tsx#ThumbBindingRule": "components/Slider/slider.anatomy.stories.tsx#StateBehavior"
+      "components/Slider/slider.principles.stories.tsx#ThumbBindingRule": "components/Slider/slider.principles.stories.tsx#UsageGuidance",
+      "components/Textarea/textarea.anatomy.stories.tsx#ColorMatrix": "components/Field/field.anatomy.stories.tsx#ColorMatrix",
+      "components/Textarea/textarea.principles.stories.tsx#NoIconRule": "components/Textarea/textarea.principles.stories.tsx#UsageGuidance",
+      "components/Tag/tag.stories.tsx#WithAvatar": "components/Tag/tag.principles.stories.tsx#IconRule",
+      "components/Tag/tag.principles.stories.tsx#VariantNotSemanticRule": "components/Tag/tag.principles.stories.tsx#UsageGuidance",
+      "components/SelectMenu/select-menu.anatomy.stories.tsx#ModeMatrix": "components/SelectMenu/select-menu.anatomy.stories.tsx#Inspector",
+      "components/SelectMenu/select-menu.anatomy.stories.tsx#StateBehavior": "components/SelectMenu/select-menu.stories.tsx#OptionStates",
+      "components/Rating/rating.principles.stories.tsx#WholeStarsAndCompact": "components/Rating/rating.principles.stories.tsx#UsageGuidance"
     }
   }
 }

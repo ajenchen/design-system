@@ -133,7 +133,7 @@ export const Inspector: Story = {
     return (
       <ExampleSection
         title="元件檢閱器"
-        description={<>調整 size 比較列高與縮排，切換 context 查看兩側留白，再用 selectionMode 試試單選與多選。列高、字級、圖示大小，以及滑過和選取的底色是清單共用的，對照見<StoryLink kind="Design System/Internal/Menu/設計規格" name="尺寸對照表">選單列的尺寸對照表</StoryLink>。列尾動作怎麼放，見<StoryLink kind="Design System/Patterns/Item Anatomy" name="列後面的三個位置">列後面的三個位置</StoryLink>。</>}
+        description={<>調整 size 比較列高與縮排，切換 context 查看兩側留白，再用 selectionMode 試試單選與多選。列高、字級與圖示大小是清單共用的，數字見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="尺寸對照表">選單的尺寸對照表</StoryLink>。列尾動作怎麼放，見<StoryLink kind="Design System/Patterns/Item Anatomy" name="列後面的三個位置">列後面的三個位置</StoryLink>。</>}
       >
         <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
           <TreeView

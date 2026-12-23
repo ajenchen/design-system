@@ -300,7 +300,7 @@ export const Inspector: Story = {
     return (
       <ExampleSection
         title="元件檢閱器"
-        description={<>點選頁面，核對控制面板中的目前位置。再調整列高與側欄寬度，比較文字排列。列高、字級、圖示大小，以及滑過和選取的底色是清單共用的，對照見<StoryLink kind="Design System/Internal/Menu/設計規格" name="尺寸對照表">選單列的尺寸對照表</StoryLink>。計數徽章怎麼放，見<StoryLink kind="Design System/Components/Badge/設計原則" name="三種放置模式">徽章的三種放置模式</StoryLink>。</>}
+        description={<>點選頁面，核對控制面板中的目前位置。再調整列高與側欄寬度，比較文字排列。列高、字級與圖示大小是清單共用的，數字見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="尺寸對照表">選單的尺寸對照表</StoryLink>。計數徽章怎麼放，見<StoryLink kind="Design System/Components/Badge/設計原則" name="三種放置模式">徽章的三種放置模式</StoryLink>。</>}
       >
         <SidebarPreview size={size} activeId={activeId} width={width} onActiveChange={(id) => updateArgs({ activeId: id })} />
       </ExampleSection>
