@@ -2576,9 +2576,9 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
         if (saveReceiptTiming(repo, raw.localChecks)) table.packages.find((entry) => entry.pkg === pkg).timingHead = raw.localChecks.head
       } catch { out(`⚠ ${pkg} 無法暫存計時，記帳時請帶 --receipts=<收據>`) }
     }
-    const { homeAgnosticText } = await import('../../tools/agent-token-readback.mjs')
+    const { homeAgnosticText, ledgerText } = await import('../../tools/agent-token-readback.mjs')
     mergeLedger.alignments = withAlignmentEntry(mergeLedger.alignments, ledgerAlignmentEntry({ version: manifest.version, goals: goalIds, table }, homeAgnosticText))
-    writeFileSync(join(repo, MERGE_POINT_LEDGER_PATH), `${JSON.stringify(mergeLedger, null, 2)}\n`)
+    writeFileSync(join(repo, MERGE_POINT_LEDGER_PATH), ledgerText(mergeLedger))
   }
   if (res.coverageText !== inputs.coverageText) writeFileSync(join(repo, GOAL_COVERAGE_PATH), res.coverageText)
   if (generate) {
@@ -4242,7 +4242,8 @@ async function selftest() {
       expect(priorAlignmentOf({ alignments: [{ version: 'v', n: 1 }, { version: 'v', n: 2 }] }, 'v')?.n === 2 && priorAlignmentOf({}, 'v') === null, 'priorAlignmentOf:同一版取最後一筆(與讀者 alignmentReadings 同一個取法);沒有 = null')
       // 兩條分支各套一次再合併(evidence[1]:168-mp45 與 mp44 修正輪;舊寫法整筆換、搬到最後、at 換新 → 必衝突):
       // 累加寫法兩邊各在自己包名的位置加一列,git merge-file 自動合、兩包都在;對照組用舊寫法 → 有衝突
-      const ledgerText = (alignments) => `${JSON.stringify({ schemaVersion: 1, merges: [], alignments }, null, 2)}\n`
+      const { ledgerText: realText } = await import('../../tools/agent-token-readback.mjs')
+      const ledgerText = (alignments) => realText({ schemaVersion: 1, merges: [], alignments })
       const baseEntry = { version: '0.0.0-selftest', at: T1, goals: ['G2'], ...accumulateAlignment(null, alignmentTable([{ pkg: 'a', raw: { goalAlignment: [{ goal: 'G2', verdict: '滿足', ref: '本包照做' }] } }, { pkg: 'm', raw: { goalAlignment: [{ goal: 'G2', verdict: '滿足', ref: '本包照做' }] } }]), T1) }
       const sideNew = (pkg, at) => { const t = accumulateAlignment(baseEntry, one(pkg), at); return withAlignmentEntry([{ version: '0.0.0-older', packages: [] }, baseEntry], { version: baseEntry.version, at: t.at, goals: ['G2'], packages: t.packages, conflicts: t.conflicts }) }
       const sideOld = (pkg, at) => [{ version: '0.0.0-older', packages: [] }, { version: baseEntry.version, at, goals: ['G2'], ...one(pkg) }]
