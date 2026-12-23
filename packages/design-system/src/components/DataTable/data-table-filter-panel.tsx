@@ -17,7 +17,6 @@ import {
   FilterRow,
   GroupBlock,
   getDefaultOperator,
-  datePrecisionOf,
   weekStartsOnOf,
   type FilterColumn,
 } from './data-table-filter-group'
@@ -26,6 +25,7 @@ import {
   isFilterTreeActive,
   isFilterTreeEqual,
   evaluateTree,
+  datePrecisionOf,
   type Conjunction,
   type FilterCondition,
   type FilterGroup,
@@ -40,7 +40,7 @@ import {
 } from './data-table-filter-labels'
 import { focusAfterPanelRowRemoval, focusAfterPanelGroupRemoval } from './lib/panel-row-removal'
 import { usePanelBulkAction } from './lib/panel-bulk-action'
-import { panelWidthStyle, useWarnBelowPanelFloor, type DataTablePanelWidthProps, type PanelWidthFloor } from './lib/panel-width'
+import { panelRowMinWidth, panelWidthStyle, useWarnBelowPanelFloor, type DataTablePanelWidthProps, type PanelWidthFloor } from './lib/panel-width'
 
 // Re-export public API from filter-tree(篩選樹的公開函式從篩選面板這支出口)
 export {
@@ -220,6 +220,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
   ...props
 }: DataTableFilterPanelProps<TData>, ref: React.ForwardedRef<HTMLDivElement>): React.ReactElement {
   const widthFloor = value.mode === 'nested' ? FILTER_PANEL_FLOOR_NESTED : FILTER_PANEL_FLOOR_FLAT
+  const rowMinWidth = panelRowMinWidth(widthFloor)
   useWarnBelowPanelFloor('DataTableFilterPanel', width == null ? undefined : width + (value.mode === 'nested' ? FILTER_NESTED_EXTRA_PX : 0), widthFloor)
   // 整批動作(恢復預設 / 清除全部)按下後:焦點交給「加篩選」(停用時給 ×)、polite 播報結果(lib/panel-bulk-action.tsx)
   const addRef = React.useRef<HTMLButtonElement>(null)
@@ -439,6 +440,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
             onChangeOp={(v) => updateFlatCondition(cond.id, { op: v, value: '' })}
             onChangeValue={(v) => updateFlatCondition(cond.id, { value: v })}
             onRemove={(trigger) => { focusAfterPanelRowRemoval(bodyRef.current, trigger, addRef.current); removeFlatCondition(cond.id) }}
+            minWidth={rowMinWidth}
             labels={labels}
           />
         ))}
@@ -457,6 +459,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
             onAddCondition={() => addConditionToGroup(group.id)}
             onRemoveGroup={(trigger) => { focusAfterPanelGroupRemoval(bodyRef.current, trigger, addRef.current); removeGroup(group.id) }}
             canAddCondition={canAddCondition}
+            minWidth={rowMinWidth}
             labels={labels}
           />
         ))}

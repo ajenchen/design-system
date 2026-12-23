@@ -1367,7 +1367,7 @@ const measureFirstLines = async () => { await page.evaluate(installLineBoxProbe)
     while ((n = walker.nextNode())) {
       if (!n.textContent?.trim()) continue
       const p = n.parentElement
-      if (!p || !visible(p) || p.closest('[role="alert"], .sr-only')) continue
+      if (!p || !visible(p) || p.closest('[role="alert"], [data-dt-cell-error], .sr-only')) continue
       const range = document.createRange(); range.selectNodeContents(n)
       const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0)
       if (rects.length) return { node: n, rect: rects.reduce((a, b) => (b.top < a.top - 0.5 ? b : a), rects[0]) }
@@ -1376,7 +1376,7 @@ const measureFirstLines = async () => { await page.evaluate(installLineBoxProbe)
   }
   const firstCtl = (cell) => {
     for (const el of cell.querySelectorAll(CTL)) {
-      if (!visible(el) || el.closest('[role="alert"]')) continue
+      if (!visible(el) || el.closest('[role="alert"], [data-dt-cell-error]')) continue
       const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue
       const outer = el.parentElement?.closest(CTL); if (outer && cell.contains(outer)) continue
       return { el, rect: r }
@@ -1504,7 +1504,7 @@ const measureStandardRows = async () => { await page.evaluate(installLineBoxProb
   const firstTextMid = (cell, top) => {
     const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT); let n
     while ((n = walker.nextNode())) {
-      if (!n.textContent?.trim() || !n.parentElement || !visible(n.parentElement) || n.parentElement.closest('[role="alert"], .sr-only')) continue
+      if (!n.textContent?.trim() || !n.parentElement || !visible(n.parentElement) || n.parentElement.closest('[role="alert"], [data-dt-cell-error], .sr-only')) continue
       const range = document.createRange(); range.selectNodeContents(n)
       const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0)
       if (rects.length) {
@@ -2400,6 +2400,14 @@ const perRowErrorVerdict = (m0, m1, m2) => {
   const e = await collect({ size: 'md', hug: true, cols: ['t_string', 'c_span', 'f_assignee'], rows: 'single', rowCount: 3, editable: true, inlineEdit: true, verticalAlign: 'middle', label: 'Approvals' })
   const eOk = !!e.records && e.records.length === 1 && e.records[0].code === 'datatable/middle-on-editable' && e.records[0].subject === 'Approvals' && registry.get(e.records[0].code)?.kind === 'misuse'
   record('I52', `提醒收集|可編輯的表明寫 middle → 一則 datatable/middle-on-editable(寫錯類),記下 Approvals(得 ${e.records ? codesOf(e) : '沒有收集器'})`, eOk, !e.records ? noCollector : JSON.stringify(e.records))
+  // 標準列高夾到下限的提醒:只在真的被夾時印(寬鬆密度的下限與生效值都 +8,所以 32–39 沒被夾;修前拿原值比寬鬆的 40,合法的值也印,而且這一類不能認領)
+  for (const [density, x, want, warns] of [['lg', 36, 44, false], ['lg', 32, 40, false], ['lg', 30, 40, true], [null, 32, 32, false], [null, 30, 32, true]]) {
+    const s = await collect({ size: 'md', hug: false, cols: ['t_string'], rows: 'single', rowCount: 2, standardRowHeight: x, label: 'Approvals', ...(density ? { density } : {}) })
+    const hs = heightsOf(s.m)
+    const wantCodes = warns ? [['datatable/standard-row-height-below-min', 'Approvals']] : []
+    record('I50', `提醒|standardRowHeight ${x}${density ? '、寬鬆密度' : ''}:列高 ${want},${warns ? '被夾到下限 → 印一則 datatable/standard-row-height-below-min' : '沒被夾 → 0 則'}(得 ${s.records ? codesOf(s) : '沒有收集器'};列高 ${hs.join('/')})`,
+      !!s.records && hs.length === 2 && hs.every((h) => Math.abs(h - want) <= 0.5) && codesOf(s) === JSON.stringify(wantCodes), !s.records ? noCollector : JSON.stringify(s.records))
+  }
   // 消費端判定兩面(scripts/audit-consumer-a11y.mjs 同一支 parseDsDevWarningClaims + evaluateDsDevWarnings;認領檔一行 = 代號 | 哪一個 | 理由)
   const CLAIM = 'datatable/middle-row-height-varies | Approvals | 擁有者決定置中:事由換行的那幾列往下漂是已知代價'
   const judgeApp = (records, claimText) => {
@@ -6435,6 +6443,65 @@ function i61Measure(scope) {
       count !== null && Math.abs(free.bandH[0] - expectedHeight) <= 1 && Math.abs(free.rowsH - expectedHeight) <= 1 &&
       free.busy === 'true' && free.rowsBusy === 'true' && free.bandsHidden && free.dataRows === 0 && free.empty === 0 && free.pagerBars === 0, JSON.stringify({ free, rowH }))
   }
+}
+
+// ── I62:格子錯誤怎麼唸 —— 一次只有一格 → 那一格 `role="alert"`;一次好幾格 → 只由 polite 區唸一句「N 格有錯」────────
+// 規格 data-table.spec.md「Cell errors」;實作 lib/cell-error-announcement.tsx。畫面不變,所以只量讀屏讀得到的東西:
+//   哪幾則訊息掛 `alert`(掛載當下與換錯誤之後新掛上的都算)、播報區的字、每一格的 aria-describedby 是否仍指向自己的訊息。
+// 修前:一次出現幾格就掛幾個 alert。對照組:test-data-table-invariants.mjs 在建置複本把 alert 全掛回去 → 「一次好幾格」必紅。
+{
+  const ERRS = { 'PRD-001:t_number': '數量必填', 'PRD-002:t_number': '數量不可小於 0', 'PRD-003:t_number': '格式不正確' }
+  const ONE = { 'PRD-001:t_number': '數量必填' }
+  const cfg = (errorMap) => firstLineUrl({ size: 'md', hug: true, cols: ['c_span', 't_number'], rows: 'single', rowCount: 5, editable: true, inlineEdit: true, errorMap })
+  const load = async (errorMap) => {
+    await loadStory(cfg(errorMap), '[data-first-line-fixture] [role="row"][data-row-index]')
+    await page.evaluate(() => {
+      window.__alertsAdded = []
+      const add = (el) => { if (el.nodeType === 1) for (const a of [el, ...el.querySelectorAll('[role="alert"]')]) if (a.getAttribute('role') === 'alert') window.__alertsAdded.push(a.textContent) }
+      new MutationObserver((list) => list.forEach((m) => (m.type === 'attributes' ? add(m.target) : m.addedNodes.forEach(add))))
+        .observe(document.querySelector('[data-first-line-fixture]'), { childList: true, subtree: true, attributes: true, attributeFilter: ['role'] })
+    })
+  }
+  const read = () => page.evaluate(() => {
+    const errors = [...document.querySelectorAll('[data-first-line-fixture] [data-cell-id] [id^="cell-err-"]')]
+    const region = document.querySelector('[data-first-line-fixture] [data-cell-error-live-region]')
+    return {
+      errors: errors.length, alerts: errors.filter((e) => e.getAttribute('role') === 'alert').map((e) => e.textContent), added: window.__alertsAdded.splice(0),
+      region: region ? region.textContent : null, live: region?.getAttribute('aria-live') ?? null,
+      described: errors.every((e) => e.closest('[data-cell-id]').getAttribute('aria-describedby') === e.id),
+    }
+  })
+  /** 播報晚一點才放進去:等到字出現(等不到照實讀回,由斷言判紅) */
+  const said = async (text) => { await page.waitForFunction((t) => document.querySelector('[data-first-line-fixture] [data-cell-error-live-region]')?.textContent === t, text, { timeout: 3000 }).catch(() => {}); return read() }
+  const patch = async (errorMap) => { await page.evaluate((errorMap) => window.__tblPatch({ errorMap }), errorMap); await settleAfterInteraction(page) }
+  const check = (name, ok, m) => record('I62', name, ok, JSON.stringify(m))
+
+  await load(ERRS)
+  let m = await said('3 格有錯')
+  check('一次出現好幾格(載入就有 3 格):沒有一格掛 alert,polite 區唸「3 格有錯」,每一格仍指向自己的訊息',
+    m.errors === 3 && m.alerts.length === 0 && m.region === '3 格有錯' && m.live === 'polite' && m.described, m)
+  await patch({ ...ERRS, 'PRD-002:t_number': '數量不可大於 999' })
+  m = await read()
+  check('好幾格之後只換一格的訊息:只唸那一格', m.errors === 3 && m.added.join() === '數量不可大於 999' && m.alerts.join() === '數量不可大於 999', m)
+  await page.click('[data-first-line-fixture] [data-cell-id="PRD-003:t_number"]')
+  await page.waitForSelector('[data-first-line-fixture] [data-cell-id="PRD-003:t_number"] input', { timeout: 3000 }).catch(() => {})
+  const editing = await read()
+  await page.keyboard.press('Escape'); await settleAfterInteraction(page)
+  m = await read()
+  check('好幾格裡的一格改過、錯誤還在:回到那一格時照單格唸', editing.errors === 2 && m.errors === 3 && m.added.includes('格式不正確'), { editing, after: m })
+  await patch({})
+  m = await said('')
+  check('錯誤都改好:播報區清空', m.errors === 0 && m.region === '', m)
+
+  await load(ONE)
+  m = await read()
+  check('只有一格出錯:那一格掛 alert,播報區沒有字', m.errors === 1 && m.alerts.join() === '數量必填' && m.region === '' && m.described, m)
+  await patch({ ...ONE, 'PRD-004:t_number': '格式不正確' })
+  m = await read()
+  check('再多一格:只唸新的那一格', m.errors === 2 && m.added.join() === '格式不正確' && m.region === '', m)
+  await patch({ ...ONE, 'PRD-004:t_number': '格式不正確', 'PRD-002:t_number': '數量不可小於 0', 'PRD-003:t_number': '數量必填' })
+  m = await said('4 格有錯')
+  check('之後一次又多兩格:不再各自打斷,唸「4 格有錯」', m.errors === 4 && m.added.length === 0 && m.region === '4 格有錯', m)
 }
 
 // ── I42:名片(portal)上的點擊不算點儲存格(2026-11-26,workspace F 組 F1)──────────────────────────────

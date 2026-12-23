@@ -29,16 +29,25 @@ const gapSettle = 35
 // on Linux and for the touchpads of Windows, 120 for every 53 on ChromeOS, and
 // 3 on a Mac, like Safari. Zooming the page divides both sides alike.
 const perPixel = [1, 120 / 53, 3]
+// In Chromium on Windows that is always 1. Whatever counts otherwise there is a wheel.
+const onWindows = () => /Windows.*Chrome\//.test(navigator.userAgent)
 // Notches that count like fingers have 120 pixels on Linux, 53 on an old one
 // and 40 on a Windows screen at 250%. Only fingers in a hurry begin with that much.
 const wholeNotch = [39, 90]
+// A finer wheel reports a notch in 8, 12 or 15 parts, or in several of them at once.
+const partsOfNotch = [15, 10, 8]
+// The steps by which Chromium enlarges a page.
+const zoomSteps = [1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5]
+const nearWhole = (value: number) => Math.abs(value - Math.round(value)) < 0.02
 // How far the reader enlarged the page. The window is as many times wider, and
 // a panel beside the page or below it adds to one side only. Within the page of
 // another site nobody can tell. A turn that begins with 80 to 120 there begins with
 // one notch at 150% to 100%. Otherwise take a middle that suits 100% as well as 200%.
 function enlarged(page: Window, count: number) {
   if (page !== page.top) return Math.min(Math.max(1, 120 / count), 1.5)
-  return Math.min(page.outerWidth / page.innerWidth, page.outerHeight / page.innerHeight) || 1
+  const times = Math.min(page.outerWidth / page.innerWidth, page.outerHeight / page.innerHeight) || 1
+  // The frame of the window adds a few pixels.
+  return zoomSteps.find((step) => Math.abs(times / step - 1) < 0.03) ?? times
 }
 
 // How far the view still has to go. Each sample adds to it and every paint
@@ -140,6 +149,8 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
     sure = false,
     whole = 0,
     large = 1,
+    guess = 0,
+    owed = 0,
     notch = { at: -Infinity, way: 0, steps: 0, by: 0 },
     ctrl = false,
     zooming = false
@@ -520,25 +531,47 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
       if (since === Infinity) {
         sure = false
         whole = 0
+        guess = 0
+        owed = 0
         large = enlarged(owner ?? window, count)
       }
       // Some wheels do count like fingers: 120 for 120 pixels on Linux, 120 for 40
       // on a Windows screen at 250%. Nor does the page hear of a held key while the
       // address bar has the focus. But a wheel begins with a whole notch and goes
       // on in multiples of it. Fingers begin small, or soon break that rule.
-      const odd = count > 0 && perPixel.every((per) => Math.abs(count - per * moved) > 1.5)
+      const windows = onWindows()
+      // Chromium drops the fraction of a count, so fingers never count for more than
+      // 1 there. Other browsers may round.
+      const like = (windows ? [1] : perPixel).find(
+        (per) => count - per * moved < (per === 1 ? 0.01 : 0.51) && per * moved - count < 1.01,
+      )
+      const odd = count > 0 && !like
       // A browser on another machine that only sends pictures here has a window as
-      // wide as the page, however far the reader enlarged it. The first notch tells.
-      if (odd && since === Infinity && large < 1.05 && count >= 80 && count < 120) large = 120 / count
+      // wide as the page, however far the reader enlarged it. The first notch tells,
+      // and what follows are such notches too. Otherwise this was a finer wheel, of
+      // which a busy machine heard late, and nothing here is enlarged.
+      if (since === Infinity && odd && large === 1 && count >= 80) {
+        const step = zoomSteps.find((times) => Math.trunc(120 / times) === count)
+        if (step) {
+          large = step
+          guess = count
+        }
+      } else if (guess && !nearWhole(count / guess)) {
+        large = 1
+        guess = 0
+      }
       const steps = (count * large) / 120
       const [some, many] = wholeNotch.map((pixels) => moved * large >= pixels)
+      // On Linux parts of a notch count like fingers as well, but fingers hardly
+      // ever begin with just one of them.
+      const part =
+        ctrl && !windows && !!like && like < 3 && partsOfNotch.some((one) => nearWhole((like * moved * large) / one))
       if (odd && (!e.ctrlKey || ctrl)) sure = true
-      else if (count && since === Infinity && (many || (some && Math.abs(steps - Math.round(steps)) < 0.02)))
-        whole = moved
+      else if (count && since === Infinity && (part || many || (some && nearWhole(steps)))) whole = moved
       else if (whole) {
         // The first event may hold two notches at once.
         const times = Math.max(moved / whole, whole / moved)
-        const fits = some && Math.abs(times - Math.round(times)) < 0.01
+        const fits = part || ((some || moved > whole) && Math.abs(times - Math.round(times)) < 0.01)
         whole = fits ? Math.min(whole, moved) : 0
       }
       const notched = sure || whole > 0
@@ -589,11 +622,16 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
         const sign = -Math.sign(dy)
         // What counts like fingers is fingers from the first sample on.
         let by = e.ctrlKey || (!direct && !count) ? pinchBy(amount) : slideBy(amount)
+        const slid = by
+        // Fingers that began with just one part of a notch get the rest of it now.
+        if (!notched) by += sign * owed
+        owed = 0
         if (notched && count) {
           const shared = notch.way === sign ? Math.max(0, 1 - (e.timeStamp - notch.at) / oneNotch) : 0
           notch = { at: e.timeStamp, way: sign, steps: notch.steps * shared + steps, by: notch.by * shared }
           by = stepBy(notch.steps) - notch.by
           notch.by += by
+          if (part && since === Infinity) owed = sign * (slid - by)
         }
         add(glide.zoom, sign * by)
         // Never store a way past the limits, or turning back would feel stuck.

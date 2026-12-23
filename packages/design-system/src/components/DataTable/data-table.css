@@ -185,8 +185,8 @@
      (Firefox 本來就沒有 hover,所以那是 webkit 專屬加值,不是既有承諾)。
 
    **跟 ScrollArea 的關係**:機制上不可能共用 —— ScrollArea 是 Radix 自繪的 DOM 拇指(不吃版面寬),
-   這裡是瀏覽器原生捲軸(吃版面寬),沒有共同的樣式表面。**能共用的顏色早就已經是 SSOT**:
-   兩邊都吃 `--scrollbar-thumb` / `--scrollbar-track`(semantic.css#--scrollbar-thumb、semantic.css#--scrollbar-track,2026-05-09 抽出)。
+   這裡是瀏覽器原生捲軸(吃版面寬),沒有共同的樣式表面。顏色也不共用:ScrollArea 吃 `--scrollbar-thumb` / `--scrollbar-track`,
+   這裡一律交給瀏覽器(`scrollbar-color: auto`,2026-12-23)。
 
    實際寬度**不寫死在任何地方**:`measureScrollbarGutters` 每次量,所以 15 → 11 的變化
    由量測自動流過去,補償邏輯不需要改。
@@ -389,6 +389,11 @@
   /* 自己一個合成層:這一圈蓋滿整張表、不接指標,瀏覽器會把相鄰的小東西併進來;併進來的只要接指標,合成執行緒就判不出要捲哪一個盒,
      每次開始捲都要等主執行緒。用 opacity 不用 transform:transform 會讓分數倍率的線落到不同的裝置像素。 */
   will-change: opacity;
+}
+/* 對話框裡不給這一層:對話框置中時常停在半個像素,這一圈自己一層會各自對齊,上緣那條線就不見了。對話框本身有圓角裁切,
+   開始捲本來就要等主執行緒,給了也沒有好處。認 DialogContent 的標記,不認 role:Sheet 也是 role="dialog",但它貼邊、沒有圓角,不給這一層會多等。 */
+[data-dialog-height] [data-data-table-outer]::after {
+  will-change: auto;
 }
 /* 捲動區的焦點框(data-table.tsx `.dtScrollStopRing`):捲動區的 Tab 停點在捲動盒裡、0 大小,框畫在盒外同 main 中間捲動區的位置,
    只在停點 :focus-visible 時出現(停點的 focus / blur / keydown 標 data-visible;不用 :has(),見 data-table.tsx scrollStopRingRef)。 */

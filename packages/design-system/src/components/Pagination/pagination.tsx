@@ -64,11 +64,13 @@ type PaginationSlot = number | 'ellipsis-start' | 'ellipsis-end'
  * **門檻不寫死**:總筆數變六位數、頁數變四位數時任何固定 px 都會錯。改成量各階的自然寬
  * (子元素寬總和 + gap —— 子元素都 `shrink-0`、文字 `nowrap`,所以那個值與容器寬無關),
  * 記進 `needRef` 再挑最高的可容納階。`Math.max` 只增不減 → 收斂,不會在兩階之間來回跳。
+ * 內容換了(`contentKey` 變:總筆數、每頁筆數、換字、開關資訊文字或選單)就清掉 —— 舊的寬是照長內容量的,留著的話內容變短也放不回來。
+ * **翻頁不算換內容**:每一頁的寬本來就差一點,翻頁就重量會讓分頁列在兩階之間跳、下一頁鈕在指標底下移走。
  */
 const NARROW_TIERS = 5 // 0 full / 1 no-sizer / 2 compact-pages / 3 pages-only / 4 no-boundary(砍頭尾)
 
 /** `nav` 是元素本身(state),不是 ref 物件:0 筆時沒有 nav,資料到了才出現 —— 換了元素,量測器才會重掛 */
-function useNarrowTier(nav: HTMLElement | null) {
+function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
   const [tier, setTier] = React.useState(0)
   const needRef = React.useRef<number[]>([])
   const tierRef = React.useRef(tier)
@@ -85,9 +87,12 @@ function useNarrowTier(nav: HTMLElement | null) {
     const t = tierRef.current
     needRef.current[t] = Math.max(needRef.current[t] ?? 0, need)
     if (need > avail + 0.5 && t < NARROW_TIERS - 1) setTier(t + 1)
-    else if (t > 0 && (needRef.current[t - 1] ?? Infinity) <= avail) setTier(t - 1)
+    // 上一階沒有記錄(剛清掉)→ 放回去量一次;放不下會再收下來,這時就有記錄了,不會重試
+    else if (t > 0 && (needRef.current[t - 1] ?? 0) <= avail) setTier(t - 1)
   }, [nav])
 
+  // 要在下面那支量測之前清(同一次 commit 裡照宣告順序跑)
+  React.useLayoutEffect(() => { needRef.current = [] }, [contentKey])
   React.useLayoutEffect(() => { measure() })
   React.useEffect(() => {
     if (!nav) return
@@ -234,7 +239,14 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
     // 階梯量測掛在 nav 自己身上(容器,不是視窗);與 consumer 傳進來的 ref 合流。
     const [nav, setNav] = React.useState<HTMLElement | null>(null)
     const setNavRef = useComposedRefs<HTMLElement>(setNav, ref)
-    const tier = useNarrowTier(nav)
+    // 決定各階寬度、又跟「現在第幾頁」無關的內容(字用第一頁的,labels 每次都是新函式也不會誤判成換了內容)
+    const contentKey = [
+      total,
+      pageSize,
+      showTotal && total > 0 ? labels.range(1, pageSize, total) : '',
+      ...(pageSizeOptions ?? []).map((size) => labels.pageSizeOption(size)),
+    ].join('|')
+    const tier = useNarrowTier(nav, contentKey)
 
     // 無資料 → 不渲染(空狀態由 Empty / 列表層表達,詳 spec 邊界案例)
     if (total <= 0) return null
