@@ -177,11 +177,11 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | github-mutation-boundary-contract | `infra/governance/providers/github-mutation-boundary-contract.json` | `sha256:fab980731bdc2e9d7a36654411d91bf9c60641bd5d752f451dcc60aea045b39c` |
 | github-mutation-boundary-contract-schema | `infra/governance/schemas/github-mutation-boundary-contract.schema.json` | `sha256:4dcb67ba79814a0afa7ee4f520de231d4fa1bba82faab932d6b90045698827b9` |
 | github-mutation-boundary-library | `scripts/lib/github-mutation-boundary.mjs` | `sha256:9e372641bf0a78c62dc6e35bb2a4f6206286fdaa694bf5b4fe6e8255a98fc1ac` |
-| github-repository-governance | `.github/` | `sha256:b5da6d7f40637a04eabb05b0695f3046de390f2fa5c56e236d15b94e2e4efa2c` |
+| github-repository-governance | `.github/` | `sha256:17ea9e0f7087828626b24be98318651a87b9bc4951dbac31383d600d6517ce6a` |
 | governance-audit-coverage-metadata | `generated/governance/audit-coverage-matrix.json` | `sha256:5e8526e13fe02b951845f4a9b299291ea527299f746c05fa19aa66b1cdf2cda6` |
 | governance-authority-setup-cli | `scripts/gates/static/setup-authority-governance.mjs` | `sha256:2929f096651c060eb84b7cbb06c3e873c7bddb94d2e7b7277c794eae0907f1bf` |
 | governance-authority-setup-tests | `infra/governance/test/authority-setup.test.mjs` | `sha256:e9a7a2abe1a33cf910f74861897d85358a81c3a88af0eb9bbea97e33c60e1be8` |
-| governance-baseline-authority | `infra/governance/baseline/` | `sha256:98c9e264a53b7418f9cd1dea72dbe5997b563fd6f85e8f3be597e3244afac9fd` |
+| governance-baseline-authority | `infra/governance/baseline/` | `sha256:a76f0da0d71a41c7c5352e6bf27bada0102001e5984151c2e832501c6917852c` |
 | governance-build-graph-definition | `scripts/data/governance-build-graph.json` | `sha256:98f2d3567a9d3d9d9fb5bf9594ecce3a47588f2cba0e4f89b45869c210398cdd` |
 | governance-build-graph-runner | `scripts/gates/static/governance-build-graph.mjs` | `sha256:2b1aae07bb7dc54ca808729066fbd36cc394ac33bf237393ec1d01fe16741c2b` |
 | governance-build-graph-schema | `scripts/schemas/governance-build-graph.schema.json` | `sha256:3c48bf6cdeaa28dbdebc1d1c9e85093f5263e863b9a83deb07d16f1d75136598` |
