@@ -543,10 +543,6 @@
             "timeoutMs": 600000
           },
           {
-            "path": "scripts/tests/gates/browser/test-overlay-list-as-region-invariant.mjs",
-            "timeoutMs": 1980000
-          },
-          {
             "path": "scripts/tests/gates/browser/test-overlay-story-contract-invariant.mjs",
             "timeoutMs": 720000
           }
@@ -565,7 +561,6 @@
           "scripts/tests/gates/browser/test-hover-reveal-open-menu-invariant.mjs",
           "scripts/tests/gates/browser/test-inline-edit-empty-delegated-invariant.mjs",
           "scripts/tests/gates/browser/test-overlay-detached-anchor-invariant.mjs",
-          "scripts/tests/gates/browser/test-overlay-list-as-region-invariant.mjs",
           "scripts/tests/gates/browser/test-overlay-story-contract-invariant.mjs",
           "scripts/tests/gates/browser/test-pointer-focus-ring-inventory.mjs",
           "scripts/tests/gates/browser/test-scroll-area-tab-stop-invariant.mjs",

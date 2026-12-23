@@ -2,6 +2,7 @@
 // @font-independent: Range 只取起訖兩端字的左緣,定出盒子左側取像素的位置與字離欄左的距離;字靠左排,左緣不隨字寬變。長日期截斷那一格的字是日期時間(數字與標點),不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「盒子 = 欄位裡 Tag 的四邊等距矩形:內縮 =(欄位高 − 2 × 框寬 − Tag 高)/ 2」
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「面板關著、鍵盤 Tab 到一端:那一顆畫自己的焦點框 `focus-visible:not-data-pointer-focus:focus-ring-inset`」
  * @gate-contract
  *   保證: `DatePicker.Range` 起訖兩顆按鈕「現在在選哪一端」的作用端盒子(RANGE-END(定)2026-11-27;date-picker.spec.md「Active-end 機制」視覺指示;
  *        取代 2026-11-26 RANGE-FOCUS-BAR 那條線)**畫出來**是:
@@ -19,7 +20,7 @@
  *        (T 長日期)文字段截斷(scrollWidth > clientWidth、text-overflow: ellipsis),盒子右緣到下一個元素之間那條縫零墨點。
  *        標準 / 寬鬆密度 × sm / md / lg × 帶 / 不帶時間、錯誤態(兩種密度)、長日期,起訖兩端;裝置像素比 1 與 2。(2026-12-08 BL-353 前另量 Calendar 詳情的時間欄;起訖拆成「開始」「結束」兩個 DatePicker 後 Calendar 不再用 DatePicker.Range,那一段拿掉)
  *   紅: 任一列不符 → 逐列點名(案例 / 端點 / 出現方式 / 像素比,量到的值)exit 1。`--selftest` 在 DS 原始碼上造單一根因突變(MUTANTS),
- *        每個突變必須**剛好**紅它負責的那幾列,契約列每一條都要被某個突變弄紅過:拿掉焦點框 → K / FK 列;開著不鋪底 → 非高對比的 O 列與 H 列;
+ *        每個突變必須**剛好**紅它負責的那幾列,契約列每一條都要被某個突變弄紅過:拿掉焦點框、兩顆都畫焦點框 → K / FK 列;開著不鋪底 → 非高對比的 O 列與 H 列;
  *        錯誤時仍鋪淺藍 → 錯誤態 O 列;高對比不換系統色 → F 列;盒子撐滿欄位高 → G 列;放回那條線 → N 列;外框改成 (ii) 不亮 → KF 列;拿掉外框的「浮層開著」記號 → OF 與 H 列;
  *        起訖兩半加滑過底色 → H 列;文字段水平不裁 → T 列。
  *   綠: 現行原始碼每列都量到且符合;對照列(C-)在現行原始碼與每個突變上都綠:沒聚焦、面板沒開時兩顆都不鋪底、不畫框、外框是一般框色
@@ -129,6 +130,13 @@ const MUTANTS = [
     what: '拿掉那一顆自己的焦點框(focus-visible:focus-ring-inset)—— 面板關著時起訖兩顆又分不出來',
     redWhen: kindIs('ring'),
     apply: (src) => replaceOnce(src, BOX_ANCHOR, "const RANGE_END_BOX = 'rounded-md "),
+  },
+  {
+    id: 'both-focus-rings', file: MUTANT_FILE,
+    what: '停在其中一顆時兩顆都畫焦點框 —— 有框,但一樣分不出在起日還是迄日',
+    redWhen: kindIs('ring'),
+    apply: (src) => replaceOnce(src, BOX_ANCHOR, "const RANGE_END_BOX = '[:has(>button:focus-visible)>&]:focus-ring-inset rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset "),
+    scope: { cases: ['md-md'], forced: true },
   },
   {
     id: 'no-open-fill', file: MUTANT_FILE,
