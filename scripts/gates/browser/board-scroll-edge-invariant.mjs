@@ -57,7 +57,7 @@
 //       E 段對照組 = 本段修前建置(d676e6ea0,遮罩預留寫死 32):md 的 ChipGroup scroll / Tabs scroll / 縮圖列兩端各 4px、Tabs 選單模式的 ⌄ 前 4px 與
 //       頁首邊 4px 紅並指名「先空一段全透明」;lg(箭頭 32 = 寫死的值)綠;
 //       --selftest 判定表(修前實量形狀 / 欄最大高沒扣 loose / 泳道底少了 loose / 空狀態多出捲動區 必紅),
-//       meta-test scripts/tests/gates/browser/test-board-scroll-edge-invariant.mjs 兩面都跑。
+//       現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 修後建置必綠;看板沒有橫向放不下、捲軸沒浮出、沒有一欄撐到上限、泳道捲不動、空狀態沒出現 = 儀器失效(exit 2,不讀成綠);
 //       D 段找不到捲動元素、它沿那一軸不捲、探不到任何邊界 = 儀器失效;
 //       E 段找不到捲動元素 / 邊界(箭頭、⌄、那一列)、沒有溢出、捲到中間後兩端沒有都出現淡出、整條看不到任何紅 = 儀器失效;

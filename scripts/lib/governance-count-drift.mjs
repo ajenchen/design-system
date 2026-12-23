@@ -76,8 +76,7 @@ export function resolveLiveCountFiles(root) {
 //               (舊註解以為 `\b` 能擋 beta.37,其實「.」與「3」之間就是 word boundary,擋不住。)
 //   (?<!\d-)    數字不得接在「數字-」後面 —— 日期 2026-07-04 dim 73、範圍 52-56 的尾巴都不是總數宣稱。
 // 數字本身至少兩位:hooks / skills / M-rules / audit dims 的總數都是兩位數;一位數多半是子集(「改了 3 hooks」)
-// 或另一套維度系統的計數(AGENTS.md「3 層級 × 6 維度」、new-component SKILL.md「7-dim spec」、
-// visual-audit SKILL.md「/product-ui-audit(6 dim)」),一律不當總數。
+// 或另一套維度系統的計數(AGENTS.md「3 層級 × 6 維度」),一律不當總數。
 const LEAD = String.raw`(?<![\w.])(?<!\d-)([1-9]\d+)`
 // 數字與名詞之間只認同一行的空白:`\s` 會跨行,把 knowledge-prune SKILL.md 表格裡「≤250」行尾與下一行開頭的
 // 「hooks」接成「250 hooks」(加寬掃描時實際撞到的誤報)。

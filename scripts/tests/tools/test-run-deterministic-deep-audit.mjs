@@ -22,7 +22,7 @@ import { captureDeepAuditSnapshot } from '../../lib/deep-audit-evidence-contract
 import {
   assertDeterministicMatrixParity,
   expandDeterministicCoverage,
-  loadDeterministicDeepAuditPlan,
+  loadDeterministicDeepAuditPlan, matchesDeterministicCoveragePattern,
   validateDeterministicDeepAuditPlan,
 } from '../../lib/deep-audit-deterministic-plan.mjs'
 import {
@@ -187,6 +187,20 @@ test('every dimension coverage selector expands to a non-empty exact frozen-inve
     assert.deepEqual(coverage.inventoryPaths, [...coverage.inventoryPaths].sort())
     assert.match(coverage.inventoryDigest, /^[a-f0-9]{64}$/)
   }
+})
+
+// 同一份轉法也判 repository-hygiene 的「慣例」「用途」樣式與消費端檔案歸屬
+test('coverage patterns: **/ may be zero folders, * and ? stay inside one folder, everything else is literal', () => {
+  for (const [pattern, path, expected] of [
+    ['scripts/**/*.mjs', 'scripts/a.mjs', true],
+    ['scripts/**/*.mjs', 'scripts/lib/x/a.mjs', true],
+    ['scripts/*.mjs', 'scripts/lib/a.mjs', false],
+    ['scripts/?.mjs', 'scripts/ab.mjs', false],
+    ['scripts/**', 'scripts/lib/a.mjs', true],
+    ['scripts/**', 'scripts-old/a.mjs', false],
+    ['scripts/a.mjs', 'scripts/aXmjs', false],
+    ['{scripts,infra}/*.mjs', 'infra/a.mjs', true],
+  ]) assert.equal(matchesDeterministicCoveragePattern(path, pattern), expected, `${pattern} × ${path}`)
 })
 
 test('plan validator and CLI reject unsafe or unknown argv', () => {

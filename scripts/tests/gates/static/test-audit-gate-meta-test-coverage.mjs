@@ -19,6 +19,7 @@
 //   保證: audit-gate-meta-test-coverage.mjs 分得出每組配對的紅面在哪個執行面跑 —— 純函式表(--selftest 以單一指令歸屬、只認 step 的 run、
 //         觸發事件三種寫法、pr 優先於 nightly);mkdtemp 合成 repo 裡:配對只在 harness lane → nightly、加進必過 workflow → pr、
 //         閘自己的 --selftest 與經 npm run 遞移 → pr、非必過的 PR workflow / 註解 / `a && b --selftest` 不算;
+//         沒有測試檔的閘(分道直接列它):PR 只跑過現況 → 仍是 nightly,帶 --selftest 或經共用跑法點名 → pr;新閘有 --selftest 自動配對、沒有 → 紅;
 //         baseline 名單過期、新增 nightly、無人跑(none)、名單長度不符或未排序都紅,--write-baseline 拒收新 nightly 且不動 baseline;
 //         必過 check 指向不存在的 workflow → exit 2;沒裝 Chromium 的 job 跑到包了瀏覽器閘的 meta-test → 紅並指名;最後在真實 repo:三類加總 = 配對數、none = 0、baseline 上限 = nightly 數、--check 綠
 //   紅: 任一斷言不成立 → node:assert 丟例外,exit 非 0
@@ -72,15 +73,21 @@ for (const file of readdirSync(join(ROOT, '.github/workflows')).filter((name) =>
 }
 ok('workflow 只認 step 的 run(name / env 不算、折行還原、註解剔除);觸發事件三種寫法都讀得到,沒寫 = 例外')
 
-const surface = (scripts = [], selftests = []) => ({ scripts: new Set(scripts), selftests: new Set(selftests) })
+const surface = (scripts = [], selftests = [], metaRuns = []) => ({ scripts: new Set(scripts), selftests: new Set(selftests), metaRuns: new Set(metaRuns) })
 const table = classifyRedSurfaces([
   { file: 'test-a.mjs', stem: 'a' }, { file: 'test-b.mjs', stem: 'b' }, { file: 'test-c.mjs', stem: 'c' }, { file: 'test-d.mjs', stem: 'd' },
-], { pr: surface(['test-a.mjs'], ['b.mjs']), nightly: surface(['test-a.mjs', 'test-b.mjs', 'test-c.mjs']) })
+  // 沒有測試檔的閘:配對的檔名就是閘的檔名。e 在 PR 只跑過現況;f 經共用跑法點名;g 帶 --selftest 跑
+  { file: 'e.mjs', stem: 'e' }, { file: 'f.mjs', stem: 'f' }, { file: 'g.mjs', stem: 'g' },
+], {
+  pr: surface(['test-a.mjs', 'e.mjs', 'f.mjs', 'g.mjs'], ['b.mjs', 'g.mjs'], ['f.mjs']),
+  nightly: surface(['test-a.mjs', 'test-b.mjs', 'test-c.mjs'], [], ['e.mjs', 'f.mjs', 'g.mjs']),
+})
 assert.deepEqual(table.map((r) => [r.stem, r.redSurface, r.via]), [
   ['a', 'pr', 'meta-test'], ['b', 'pr', 'selftest'], ['c', 'nightly', 'meta-test'], ['d', 'none', null],
+  ['e', 'nightly', 'meta-test'], ['f', 'pr', 'meta-test'], ['g', 'pr', 'selftest'],
 ])
 assert.deepEqual(RED_SURFACES, ['pr', 'nightly', 'none'])
-ok('分類:pr 優先於 nightly;meta-test 與 --selftest 都算紅面;兩面都沒有 = none')
+ok('分類:pr 優先於 nightly;meta-test 與 --selftest 都算紅面;兩面都沒有 = none;PR 只跑過閘的現況不算對照組在 PR 跑過')
 
 // 沒裝 Chromium 的 job:直接跑、經 npm script(遞移)跑都要指名;裝了瀏覽器、或那支閘不開瀏覽器(只匯入標記字串)→ 放行
 {
@@ -97,6 +104,11 @@ ok('分類:pr 優先於 nightly;meta-test 與 --selftest 都算紅面;兩面都�
   assert.deepEqual(gaps('npm run test:outer'), named, '經 npm script 遞移跑要指名')
   assert.deepEqual(gaps('npx playwright install chromium\nnode scripts/tests/gates/static/test-ghost.mjs'), [], '這個 job 裝了瀏覽器')
   assert.deepEqual(gaps('node scripts/tests/gates/static/test-plain.mjs'), [], '那支閘不開瀏覽器')
+  // 沒有測試檔的閘由共用跑法點名:同一套判法
+  const command = 'node scripts/lib/gate-selftest-meta.mjs'
+  assert.deepEqual(gaps(`${command} scripts/gates/browser/ghost.mjs`), [{ job: 'job', meta: 'scripts/lib/gate-selftest-meta.mjs', gate: 'scripts/gates/browser/ghost.mjs' }], '共用跑法點名瀏覽器閘要指名')
+  assert.deepEqual(gaps(`npx playwright install chromium\n${command} scripts/gates/browser/ghost.mjs`), [], '這個 job 裝了瀏覽器')
+  assert.deepEqual(gaps(`${command} scripts/gates/static/ghost.mjs`), [], '共用跑法點名的閘不開瀏覽器')
   ok('沒裝 Chromium 的 job:直接或經 npm script 跑到包了瀏覽器閘的 meta-test → 指名;裝了瀏覽器、純靜態閘 → 放行')
 }
 
@@ -257,8 +269,8 @@ try {
     const root = makeRepo({ files: { 'scripts/lonely-invariant.mjs': '// 沒有 meta-test 的閘\n' }, baseline: { ...baselineOf(['alpha-invariant', 'beta-invariant']), knownDebt: ['lonely-invariant.mjs'], debtReasons: { 'lonely-invariant.mjs': '先放著' } } })
     const red = audit(root, '--check')
     assert.equal(red.status, 1, red.out)
-    assert.match(red.out, /checker gate 無 meta-test[\s\S]*- lonely-invariant\.mjs/)
-    ok('沒有配對 meta-test 的閘 → 指名紅;baseline 裡寫什麼都放行不了')
+    assert.match(red.out, /checker gate 沒有對照組[\s\S]*- lonely-invariant\.mjs/)
+    ok('沒有對照組的閘 → 指名紅;baseline 裡寫什麼都放行不了')
   }
 
   // 2g-3. 沒裝 Chromium 的 job 跑到包了瀏覽器閘的 meta-test → 指名紅;同一個 job 先裝瀏覽器 → 綠
@@ -292,6 +304,18 @@ try {
     const green = audit(makeRepo({ ci, files, laneMembers, baseline: baselineOf(['alpha-invariant', 'beta-invariant']) }), '--check')
     assert.equal(green.status, 0, green.out)
     ok('瀏覽器閘的對照組只在夜間跑 → 列進名單也指名紅(靜態閘照名單放行);接進必過 workflow → 綠')
+
+    // 同一條規則,換成沒有測試檔的瀏覽器閘(分道直接列它):PR 只跑它的現況也照樣紅
+    const gate = 'scripts/gates/browser/ghost-invariant.mjs'
+    const own = (text) => makeRepo({ stems: [], files: { [gate]: `${files[gate]}if (process.argv.includes('--selftest')) process.exit(0)\n` }, laneMembers: [gate], ci: `npx playwright install chromium\n${text}`, baseline: baselineOf(/selftest/.test(text) ? [] : ['ghost-invariant']) })
+    const ownRed = audit(own(`node ${gate}`), '--check')
+    assert.equal(ownRed.status, 1, ownRed.out)
+    assert.match(ownRed.out, /瀏覽器閘的對照組只在排程跑[\s\S]*- ghost-invariant →/)
+    for (const text of [`node ${gate} --selftest`, `node scripts/lib/gate-selftest-meta.mjs ${gate}`]) {
+      const ownGreen = audit(own(text), '--check')
+      assert.equal(ownGreen.status, 0, ownGreen.out)
+    }
+    ok('沒有測試檔的瀏覽器閘:對照組只在夜間跑 → 列進名單、PR 跑過現況都照樣紅;帶 --selftest 或經共用跑法接進必過 workflow → 綠')
   }
 
   // 2h. 量不出執行面 = 儀器失效,不是綠
@@ -303,6 +327,35 @@ try {
       assert.match(result.out, /INSTRUMENT-FAIL[\s\S]*missing\.yml/)
     }
     ok('必過 check 指向不存在的 workflow → INSTRUMENT-FAIL exit 2(有無 --check 都一樣)')
+  }
+
+  // 2i. 沒有測試檔的閘(分道直接列它):PR 只跑過現況,不得被讀成「對照組在 PR 跑過」
+  const selftestGate = { 'delta-invariant': "if (process.argv.includes('--selftest')) process.exit(0)\n" }
+  const onlyGates = (gates, options) => makeRepo({ stems: [], files: Object.fromEntries(Object.entries(gates).map(([stem, source]) => [`scripts/${stem}.mjs`, source])), ...options })
+  {
+    const command = 'node scripts/lib/gate-selftest-meta.mjs'
+    for (const [ci, want] of [
+      ['echo skip', 'nightly/meta-test'],
+      ['node scripts/delta-invariant.mjs', 'nightly/meta-test'],
+      [`node scripts/delta-invariant.mjs\n${command} scripts/other-invariant.mjs`, 'nightly/meta-test'],
+      ['node scripts/delta-invariant.mjs --selftest', 'pr/selftest'],
+      [`${command} scripts/delta-invariant.mjs`, 'pr/meta-test'],
+    ]) assert.equal(surfaces(onlyGates(selftestGate, { ci, laneMembers: ['scripts/delta-invariant.mjs'] }))['delta-invariant'], want, ci)
+    assert.equal(surfaces(onlyGates(selftestGate, { ci: 'node scripts/delta-invariant.mjs' }))['delta-invariant'], 'none/null', '不在任何分道、PR 只跑現況 = 沒有人跑它的對照組')
+    ok('沒有測試檔的閘:PR 只跑現況、或共用跑法點名的是別支 → 仍是 nightly;帶 --selftest / 被共用跑法點名 → pr;兩邊都沒有 → none')
+  }
+
+  // 2j. 新開一支閘、不寫測試檔:自己處理 --selftest → 自動配對;沒有、或只寫在註解裡 → 紅並指名
+  {
+    const paired = audit(onlyGates(selftestGate, { laneMembers: ['scripts/delta-invariant.mjs'], baseline: baselineOf(['delta-invariant']) }), '--check')
+    assert.equal(paired.status, 0, paired.out)
+    assert.match(paired.out, /checker gate:\s*1\s*\/\s*有 meta-test:\s*1\s*\/\s*缺:\s*0/)
+    for (const source of ['console.log(1)\n', "// process.argv.includes('--selftest')\nconsole.log(1)\n"]) {
+      const bare = audit(onlyGates({ 'delta-invariant': source }, { baseline: baselineOf([]) }), '--check')
+      assert.equal(bare.status, 1, bare.out)
+      assert.match(bare.out, /checker gate 沒有對照組[\s\S]*- delta-invariant\.mjs/)
+    }
+    ok('新閘自己處理 --selftest → 自動配對、綠;沒有對照組(或只在註解裡提到)→ 指名紅')
   }
 } finally {
   rmSync(scratch, { recursive: true, force: true })

@@ -17,7 +17,7 @@ function run(script, extra = []) {
 
 try {
   run('scripts/tools/audit-coverage-matrix.mjs', check ? ['--check'] : [])
-  run('scripts/tools/sync-governance-counters.mjs', check ? ['--check'] : [])
+  if (check) run('scripts/tools/sync-governance-counters.mjs', ['--check']) // 只比對文件寫死的數字,沒有東西要產生
   console.log(`✓ deterministic governance metadata ${check ? 'matches canonical inputs' : 'generated'}`)
 } catch (error) {
   console.error(`❌ ${error.message}`)

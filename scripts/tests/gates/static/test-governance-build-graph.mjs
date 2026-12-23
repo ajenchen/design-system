@@ -755,14 +755,8 @@ for (const recurringAuthoritySource of [
 ]) assert.deepEqual(ids(recurringAuthoritySource), ['control-plane'], `recurring DS-author transaction source must invalidate only the control-plane:${recurringAuthoritySource}`)
 assert.deepEqual(ids('package.json'), ['control-plane'])
 assert.deepEqual(allIds('generated/governance/audit-coverage-matrix.json'), ['control-plane', 'governance-metadata'])
-assert.deepEqual(allIds('generated/governance/governance-counters.json'), ['control-plane', 'governance-metadata'])
 assert.equal(
   graphSeedTargets(graph).includes('generated/governance/audit-coverage-matrix.json'),
-  true,
-  'atomic generation must seed generated manifest sources before staged graph validation',
-)
-assert.equal(
-  graphSeedTargets(graph).includes('generated/governance/governance-counters.json'),
   true,
   'atomic generation must seed generated manifest sources before staged graph validation',
 )
@@ -832,11 +826,11 @@ for (const unsafe of ['scripts/../generated.mjs', 'scripts/../generated.mjs']) {
   const inPlace = (paths, unstaged = []) => canCheckMetadataInPlace(affectedStages(graph, paths), paths, unstaged)
   assert.equal(inPlace([productTsx]), true)
   assert.equal(inPlace([productTsx, 'packages/design-system/src/components/DataTable/column-types.ts']), true)
-  assert.equal(inPlace([productTsx], ['generated/governance/governance-counters.json']), false)
+  assert.equal(inPlace([productTsx], ['generated/governance/audit-coverage-matrix.json']), false)
   assert.equal(inPlace([productTsx], [productTsx]), false)
   for (const path of ['docs/README.md', 'packages/design-system/src/components/Badge/badge.spec.md',
     'packages/design-system/src/.hidden/a.ts', 'packages/design-system/src/dist/fixture.ts',
-    'generated/governance/governance-counters.json', 'scripts/data/governance-build-graph.json']) {
+    'generated/governance/audit-coverage-matrix.json', 'scripts/data/governance-build-graph.json']) {
     assert.equal(inPlace([productTsx, path]), false, path)
   }
   assert.deepEqual(scoped([productTsx], everyOutputChanged), ['governance-metadata', 'control-plane'])

@@ -2,8 +2,17 @@
 // 閘的 meta-test 共用跑法:「現況必綠 + 對照組必紅」
 // ═══════════════════════════════════════════════════════════════════════════
 //
+// 兩種叫法,跑的是同一件事:
+//   node scripts/lib/gate-selftest-meta.mjs <閘的路徑>   一次一支閘。夜間分道的閘成員、CI、package.json 都這樣叫;閘不必另開測試檔
+//   import { runGateSelftestMeta }                      測試檔除了這兩面還要多驗別的時候用
+//
+// @gate-contract
+//   保證: 點名的那支閘現況是綠的,而且它的對照組(--selftest:把它保證的東西弄壞)真的讓它紅 —— 那支閘的綠燈不是恆綠。
+//   紅: 現況判定紅、對照組沒被抓到、閘說它沒量到(儀器失效),或沒有恰好點名一支閘 → 結束碼不是 0。
+//   綠: 兩面都照預期才綠;略過只認閘自己印的缺前置 / 起不了瀏覽器標記,必需瀏覽器的 lane 裡連略過也紅。
+//
 // **為什麼需要這一支**(2026-09-21):`audit-gate-meta-test-coverage` 要求每一支 checker gate
-// 都要有一支 `scripts/test-<閘名>.mjs`,證明它**在該紅的時候會紅**。當天機械盤點:87 支閘裡
+// 都有人證明它**在該紅的時候會紅**。當天機械盤點:87 支閘裡
 // 41 支沒有 —— 而那支稽核**自己也沒有任何執行面呼叫它**,所以這 47% 的缺口從來沒有人看見。
 // 它們大多早就自帶 `--selftest`(注入合成違規、必須被抓到),缺的只是「有人去跑」。
 //
@@ -30,6 +39,7 @@
 //   · 五支手寫的 meta-test(action-bar-toolbar 等)各自抄了一份「exit 2 = 略過」→ 改呼叫本檔(M17)。
 
 import { spawnSync } from 'node:child_process'
+import { isDirectRun } from './direct-run.mjs'
 import {
   BROWSER_REQUIRED_ENV,
   BROWSER_REQUIRED_MARKER,
@@ -200,4 +210,13 @@ export function runGateSelftestMeta(gate, { baseArgs = [], selftestArgs = ['--se
   }
 
   return settle()
+}
+
+if (isDirectRun(import.meta.url)) {
+  const [gate, ...rest] = process.argv.slice(2)
+  if (!gate || gate.startsWith('-') || rest.length) {
+    console.error('用法:node scripts/lib/gate-selftest-meta.mjs <閘的路徑(相對 repo 根)>;一次一支,不收別的參數')
+    process.exit(2)
+  }
+  runGateSelftestMeta(gate)
 }

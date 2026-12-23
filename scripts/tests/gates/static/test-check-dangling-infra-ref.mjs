@@ -9,6 +9,7 @@
 //       fork manifest 登記了但檔案不在、或檔案在 fork/ 卻沒登記的出貨 hook 名 → 閘必須 exit 非 0;
 //       已併進別支的舊 hook 名沒在同一行寫明(只在程式註解或上面的標題提到)、治理資料夾以外的 .md 寫死名 → 閘必須 exit 非 0;
 //       .json 的相對 `$schema` 從檔案所在的資料夾指不到檔 → 閘必須 exit 非 0;
+//       hook 印的提示、註解、相對匯入、經變數資料夾的路徑指到不存在的檔 → 閘必須 exit 非 0;
 //       hook 樹出現名單沒列的檔名開頭、fork manifest 檔在卻讀不出來、宣告要掃的目錄有檔卻 0 份收進來、整個根目錄 0 份文件、job 層 defaults.run.working-directory → 閘必須以 INSTRUMENT-FAIL 紅;任何一面沒照預期,本測試就紅並指名是哪一面
 //   綠: 呼叫端 repo 與只有一份乾淨文件的夾具必須 exit 0;「fork manifest 登記了、檔案在 fork/ 的出貨 hook 名」「完整路徑、檔案在」「workflow 帶簽出前綴、檔案在」「working-directory 底下退對層數、檔案在」必須 exit 0
 //       (證明閘沒有變成一律紅,也沒有把前綴寫法當成不存在);全程只寫隔離暫存目錄、repo 零寫入,重複跑結果相同
@@ -189,6 +190,42 @@ try {
   writeFileSync(join(planning, 'old.md'), '# 舊計畫\n`stop_meta_gone.sh`\n')
   expectFace('(h11) planning 講的是過去的事,不查', fixture, 'green')
   rmSync(join(fixture, 'governance'), { recursive: true, force: true })
+  // hook 程式檔也查(2026-12-23):提示叫人去看不存在的檔,以前沒人看得到。.mjs 照程式怎麼找檔來判。
+  for (const dir of ['scripts/lib', 'scripts/tools', 'packages/design-system/tools', 'packages/design-system/ds-canonical/hooks/tests']) mkdirSync(join(fixture, dir), { recursive: true })
+  for (const file of ['scripts/lib/meta-shared.mjs', 'scripts/tools/meta-tool.mjs', 'packages/design-system/tools/meta-package-tool.mjs']) writeFileSync(join(fixture, file), 'export {}\n')
+  writeFileSync(join(hookTree, 'lib/meta-near.mjs'), 'export {}\n')
+  const shell = join(hookTree, 'check_meta_prompt.sh')
+  const near = join(hookTree, 'lib/meta-importer.mjs')
+  const hookTest = join(hookTree, 'tests/test_meta_prompt.sh')
+  for (const [label, file, body, expect] of [
+    ['(p1) 提示叫人跑不存在的腳本', shell, 'cat >&2 <<EOF\n修法:跑 node scripts/tools/meta-tool-gone.mjs\nEOF', 'red'],
+    ['(p2) 提示叫人跑現在有的腳本', shell, 'cat >&2 <<EOF\n修法:跑 node scripts/tools/meta-tool.mjs\nEOF', 'green'],
+    ['(p3) 提示提到不存在的 hook', shell, 'echo "先過 check_meta_prompt_gone.sh" >&2', 'red'],
+    ['(p4) 變數與指令替換當資料夾,檔案在', shell, 'node "$here/lib/meta-near.mjs"\nnode "$(dirname "$0")/lib/meta-near.mjs"\nnode "${ROOT}/scripts/tools/meta-tool.mjs"', 'green'],
+    ['(p5) 變數當資料夾,檔案不在', shell, 'node "$here/lib/meta-near-gone.mjs"', 'red'],
+    ['(p6) 指令替換當資料夾,檔案不在', shell, 'node "$(dirname "$0")/lib/meta-near-gone.mjs"', 'red'],
+    ['(p7) 只有檔名:hook 樹、scripts/ 任何一層;套件裡的工具', shell, '# 判法在 meta-near.mjs 與 meta-shared.mjs;帳本由 tools/meta-package-tool.mjs 讀', 'green'],
+    ['(p8) 只有檔名,哪裡都沒有', shell, '# 判法在 meta-nowhere.mjs', 'red'],
+    ['(p9) 相對匯入從那個檔的資料夾算,檔案在', near, "import './meta-near.mjs'\nimport '../../../../../scripts/lib/meta-shared.mjs'", 'green'],
+    ['(p10) 相對匯入退錯層數', near, "import '../../scripts/lib/meta-shared.mjs'", 'red'],
+    ['(p11) 註解講以前的名字', shell, '#   R1(原 lib/stop_meta_former.sh)併進本檔', 'green'],
+    ['(p12) 印出去的提示寫以前的名字', shell, 'echo "原 stop_meta_former.sh 會擋" >&2', 'red'],
+    ['(p12b) 同一句放在 cat 印出去的那一段、行首帶 #', shell, 'cat >&2 <<EOF\n# 原 stop_meta_former.sh 會擋\nEOF', 'red'],
+    ['(p12c) 印完那一段之後的註解照樣是註解', shell, 'cat >&2 <<EOF\n已擋下\nEOF\n# 原 stop_meta_former.sh 併進本檔', 'green'],
+    ['(p12d) case 分支印出去的話', shell, 'case "$x" in\n  *) echo "原 stop_meta_former.sh 會擋" >&2 ;;\nesac', 'red'],
+    ['(p12e) 註解叫人還原一支不存在的檔', shell, '# 測完還原 stop_meta_former.sh', 'red'],
+    ['(p13) 同一行先講舊名、又叫人去看它', shell, '# 原 stop_meta_former.sh;細節見 stop_meta_former.sh', 'red'],
+    ['(p14) 註解提到不存在的 hook,同一行沒寫明', shell, '# 對齊 check_meta_prompt_gone.sh 的寫法', 'red'],
+    ['(p15) 同一句寫明檔案已不存在', shell, '# 對齊 check_meta_prompt_gone.sh(檔案已不存在)的寫法', 'green'],
+    ['(p16) hook 的測試夾具不查', hookTest, 'echo "check_meta_prompt_gone.sh"', 'green'],
+    ['(p17) 文件的判法不變:只有檔名、住 scripts/lib', target, '判法在 `meta-shared.mjs`', 'red'],
+    ['(p18) 文件的判法不變:# 開頭是標題不是註解,「原 X」照樣要寫明', target, '# 原 stop_meta_former.sh 併進本檔', 'red'],
+  ]) {
+    writeFileSync(file, `${body}\n`)
+    expectFace(label, fixture, expect)
+    writeFileSync(file, file.endsWith('.mjs') ? '// Fixture\n' : '# Fixture\n')
+  }
+  for (const dir of ['scripts', 'packages/design-system/tools']) rmSync(join(fixture, dir), { recursive: true, force: true })
   writeFileSync(join(hookTree, 'guard_meta_probe.sh'), '#!/bin/sh\n')
   expectFace('(h12) hook 樹出現名單沒列的開頭', fixture, 'instrument-fail')
   rmSync(hookTree, { recursive: true, force: true })

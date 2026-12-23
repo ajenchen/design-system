@@ -1250,7 +1250,7 @@
         "path": "generated/governance",
         "kind": "directory",
         "category": "governance",
-        "accepts": "build graph 步驟(scripts/data/governance-build-graph.json)產生的治理計數、覆蓋矩陣與 runtime validator;整個資料夾也是 Claude plugin 執行期的根目錄之一(infra/governance/lib/managed-host-assurance.mjs)",
+        "accepts": "build graph 步驟(scripts/data/governance-build-graph.json)產生的覆蓋矩陣與 runtime validator;整個資料夾也是 Claude plugin 執行期的根目錄之一(infra/governance/lib/managed-host-assurance.mjs)",
         "rejects": "手寫的檔案;治理編譯器(@qijenchen/governance)的輸出 —— 那住 governance/generated。改內容改上游正本再 governance:generate"
       },
       {
@@ -1285,7 +1285,7 @@
         "kind": "directory",
         "category": "governance",
         "accepts": "治理編譯器(@qijenchen/governance;packages/governance/canonical/manifest.json 的 outputDirectory)產生的控制面投影與 provider adapter,由 governance/control-plane.lock.json 整包封存",
-        "rejects": "手寫的檔案;build graph 步驟產生的計數 / 矩陣 —— 那住 generated/governance(這裡多放一個檔,編譯器的封存比對 GOV-SNAPSHOT-001 就紅)。改內容改上游正本再 governance:generate"
+        "rejects": "手寫的檔案;build graph 步驟產生的矩陣 —— 那住 generated/governance(這裡多放一個檔,編譯器的封存比對 GOV-SNAPSHOT-001 就紅)。改內容改上游正本再 governance:generate"
       },
       {
         "path": "governance/consumer-receipts",

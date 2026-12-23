@@ -112,7 +112,7 @@
         {
           "id": "worth-cap",
           "plain": "治理花費有上限",
-          "quote": "沒有上限",
+          "quote": "其餘都在檢查與流程,沒有上限",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:25",
           "means": [{"what": "每版開工寫這一版的治理花費上限(0.1.0-beta.168 補寫了;沒寫的版用帳本的預設上限)", "ref": "governance/merge-points/ledger.json:5 「\"caps\": {」"}],
           "gaps": ["G-04"]

@@ -82,19 +82,34 @@
  *   - 對照組 `--selftest --break=squeeze`:給每一顆 hug Button 注入 `flex-shrink: 1 !important`,必須只紅這一格並指名那顆(還原 = 主跑綠)。
  *   - 地板:全掃卻一顆 hug 按鈕 / 一顆在橫排裡的 hug 按鈕都沒量到 = 這一格什麼都沒驗,不是通過(只掃一則 / 前幾則時不套)。
  *
+ * **順帶擋第三件事:浮層裡的選項清單,每一列的最前緣對齊該面板 header 標題的左緣**(owner 同檔「List-as-region in overlay body」第 2 條 invariant)。
+ * 列的水平內距是那裡唯一要客製的東西:列讀 `--item-px`(預設 = `--field-px` 12px),浮層 body 裡的清單在 Command 根傳 `gutter="surface"`(= loose 16px)
+ * 整份一起換(item-anatomy.spec.md「Token: `--item-px`」),讓列的前緣、header 標題、footer 按鈕左緣落在同一條線上。
+ *   - **對齊的是列的前緣,不是文字**:列有前綴(勾選框 / icon / 頭像)時文字本來就會被推開(item-anatomy.spec.md「結構:四個獨立 slot」)。
+ *   - 2026-09-17 錨:`CommandItem` 是兩層 —— 外層 cmdk Item 恆為 `p-0`(反白底色要鋪滿整列),內層 `MenuItem` 才帶內距。把 `px-loose` 寫進 `className`
+ *     會落在外層變成 16+12=28px,標題在 17px、勾選框在 29px,整份清單比標題多縮排 12px。
+ *   - footer 那一格替不了它:列和 footer 一起偏時,footer 仍對齊列(左緣那格的參照就是列)、兩者一起離開標題。
+ *   - 只量載入即見的面板,而且只量列貼滿面板左側的(面板自己留了左右內距 = 不是這種排版,跳過);左右容差同上 1px。
+ *   - 對照組 `--selftest --break=rows`:每個選項的左內距多推 12px,這一格必須紅。那一趟只量這一格 —— 列是 footer 左緣的參照,推列會連帶讓它紅。
+ *   - 地板:全掃卻一則畫著選項(role=option)的 story 都沒遇到 = 這一格什麼都沒驗,不是通過(只掃一則 / 前幾則時不套)。看選項、不看面板數:
+ *     「有標題、列貼滿」的面板只有幾則、可能全落在同一片;面板真的量得到由對照組證(那一則沒量到面板就一筆都抓不到,紅)。
+ *
  * Run: `node scripts/gates/browser/overlay-footer-gutter-invariant.mjs [--survey] [--build=dir] [--lanes=4]`
  *      `--survey` 只印清單不判定(盤點用)。
  *      `--selftest` 對照組:footer 左內距推 7px,必須紅。
  *      `--selftest --break=stretch|align|selection` 對照組:按鈕撐滿 / footer 靠左排 / 操作選取搬到右邊,必須只紅對應那一格。
  *      `--selftest --break=squeeze` 對照組:hug 按鈕改回可收縮,必須只紅「hug 按鈕不被擠」。
+ *      `--selftest --break=rows` 對照組:浮層裡的列多推 12px,「列前緣對齊標題」必須紅。
  *      `--selftest-crash [--limit=3]` 對照組:上面 A / B 兩面(沒給 --limit 時取前 3 則)。
  *      `--shard=<k>/<n>`(2026-12-07,BL-046):判定那一趟只掃第 k 片 —— story 依建置清單順序編號,編號 % n === k 的歸這一片
  *      (CI matrix 平行,n 片的聯集 = 全掃;本機不分片照舊全掃)。只給判定那一趟用:對照組(--selftest / --selftest-crash)、
- *      --story、--limit、--survey 不分片。三個「全掃卻沒量到 = 不是通過」的地板每一片各自套(分到的那一片沒量到就紅)。
+ *      --story、--limit、--survey 不分片。四個「全掃卻沒量到 = 不是通過」的地板每一片各自套(分到的那一片沒量到就紅)。
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#底部區域 「**`SurfaceFooter` 的左右內距要對齊誰:對齊「這個浮層的內容左邊界」**」
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceFooter 「**按鈕照內容寬、不撐滿**」
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceFooter 「主要按鈕(提交)是最右一顆、貼 footer 內容右緣」
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#行為 「footer 對齊的是**這個浮層的內容左邊界**」
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**列的最前緣對齊 header title**:item 的 padding-box 左緣 = chrome `px-loose` 起點 = header title 左緣 X 軸對齊。」
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**對齊的是列的前緣,不是文字** —— 列有前綴(勾選框 / icon / 頭像)時,文字自然被前綴推開,那是對的。」
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -395,6 +410,31 @@ const HUG_PROBE = () => {
   return rows.map(({ b, p, ...r }) => ({ ...r, inFlexRow: !!p }))
 }
 
+/** 列前緣對齊標題(檔頭「順帶擋第三件事」):每一個「有標題、列貼滿面板左側」的面板,逐列回列前緣離標題左緣多少;hasOption = 這一頁有沒有選項(地板用)。 */
+const ROWS_PROBE = () => {
+  const r1 = (n) => Math.round(n * 10) / 10
+  const out = []
+  for (const panel of document.querySelectorAll('[data-radix-popper-content-wrapper] > *, [role="dialog"]')) {
+    const pr = panel.getBoundingClientRect()
+    if (pr.width < 120 || pr.height < 60) continue
+    const title = panel.querySelector('[data-slot="surface-header"] h2, h2')
+    if (!title) continue
+    const options = [...panel.querySelectorAll('[role="option"]')]
+      .filter((o) => { const r = o.getBoundingClientRect(); return r.width > 40 && r.height > 8 })
+    // 列貼滿面板左側才是 List-as-region;面板留了左右內距給它就不是這個排版
+    if (!options.length || Math.abs(options[0].getBoundingClientRect().left - pr.left) > 2) continue
+    const titleLeft = title.getBoundingClientRect().left
+    out.push(options.map((o) => {
+      const cs = getComputedStyle(o)
+      // 列的最前緣 = 外層的內距之後,再加內層自帶的內距(CommandItem 是兩層)
+      const leading = o.getBoundingClientRect().left + parseFloat(cs.borderLeftWidth || '0') + parseFloat(cs.paddingLeft || '0')
+        + (o.firstElementChild ? parseFloat(getComputedStyle(o.firstElementChild).paddingLeft || '0') : 0)
+      return { delta: r1(leading - titleLeft), 列前緣: r1(leading), 標題左緣: r1(titleLeft), 文字: (o.textContent || '').trim().slice(0, 10) }
+    }))
+  }
+  return { panels: out, hasOption: !!document.querySelector('[role="option"]') }
+}
+
 /** 對照組:把每個 footer 的左內距多推 7px。 */
 const SHIFT = () => {
   const list = [...document.querySelectorAll('[data-slot="surface-footer"]')]
@@ -418,6 +458,12 @@ const BREAKS = {
   squeeze: { cell: 'hug 按鈕不被擠', inject: () => {
     const list = [...document.querySelectorAll('[class~="[&_svg]:shrink-0"]')].filter((b) => !b.classList.contains('w-full'))
     for (const b of list) b.style.setProperty('flex-shrink', '1', 'important')
+    return list.length
+  } },
+  // 浮層裡的列多推 12px(= 2026-09-17 錨的那個錯:外層又吃到一份內距),必須紅「列前緣對齊標題」;這一趟只量這一格(檔頭)
+  rows: { cell: '列前緣對齊標題', inject: () => {
+    const list = [...document.querySelectorAll('[role="option"]')]
+    for (const o of list) o.style.paddingLeft = `${parseFloat(getComputedStyle(o).paddingLeft) + 12}px`
     return list.length
   } },
   // 把重設這類操作選取按鈕搬到右邊、排在提交鈕左邊(= 2026-11-28 前「欄位顯示」兩則的樣子):footer 改靠右排,footer 的直接子層裡
@@ -446,12 +492,17 @@ let scanned = 0, footersChecked = 0, noRef = 0, buttonsChecked = 0, primaryFoote
 // hug 按鈕不被擠(檔頭「順帶擋第二件事」):量到幾顆看得見的 hug Button、其中幾顆在橫排 flex 列裡(壓扁那一步量到的)
 let hugButtonsChecked = 0, hugButtonsSqueezed = 0
 const HUG_MEASURED = !SELFTEST_CRASH && (!SELFTEST || BREAK === 'squeeze')
+// 列前緣對齊標題(檔頭「順帶擋第三件事」):幾則畫著選項、量到幾個「有標題、列貼滿」的面板、共幾列
+let optionStories = 0, rowPanelsChecked = 0, rowsChecked = 0
+const ROWS_MEASURED = !SELFTEST_CRASH && (!SELFTEST || BREAK === 'rows')
 // 點開下拉的覆蓋率(2026-09-25):點開並等到靜止的次數、因停用 / 唯讀而不點的次數 —— 印出來,不再靜默縮水
 let triggersOpened = 0, triggersInert = 0, triggersGone = 0, triggersCovered = 0
 const coveredWhere = [] // 被蓋住的是哪幾格(2026-10-01:逐一點名,數字變了才看得出是哪一格)
 const crashed = []
 /** 儀器失效:沒量到的 story(不是產品判定)。 */
 const instrumentFailures = []
+/** 開好 story、還沒點任何東西的那一次量測 */
+const AT_LOAD = '載入即見'
 /** 中文字型前提(BL-276):「hug 按鈕不被擠」量按鈕字放不放得下,靠中文字寬;第一則開好的 story 確認一次,不成立 = 儀器失效 */
 let cjkFont = null
 let cursor = 0
@@ -502,6 +553,17 @@ try {
         }
         const collect = async (how) => {
           if (SELFTEST) { await page.evaluate(BREAK ? BREAKS[BREAK].inject : SHIFT); await untilSettled(page) }
+          const atLoad = ROWS_MEASURED && how === AT_LOAD ? await page.evaluate(ROWS_PROBE) : null
+          if (atLoad?.hasOption) optionStories += 1
+          for (const rows of atLoad?.panels ?? []) {
+            rowPanelsChecked += 1
+            rowsChecked += rows.length
+            const off = rows.filter((r) => Math.abs(r.delta) > TOLERANCE_PX)
+            if (off.length) {
+              bad.push({ story: s.id, name: s.name, how, 格: '列前緣對齊標題', 問題: `浮層清單 ${off.length} / ${rows.length} 列的前緣沒對齊標題左緣(「${off[0].文字}」列前緣 ${off[0].列前緣} vs 標題 ${off[0].標題左緣},差 ${off[0].delta}px)。修法:內距在清單容器設一次(\`<Command gutter="surface">\`),不寫在單列的 className(overlay-surface.spec.md「List-as-region in overlay body」)`, 細節: off.slice(0, 5) })
+            }
+          }
+          if (BREAK === 'rows') return
           const found = await page.evaluate(PROBE)
           // hug 按鈕不被擠(檔頭「順帶擋第二件事」):靜止時內容不超出;在橫排 flex 列裡的,列壓扁後寬仍 ≥ 不受列影響時的寬、內容不超出。
           // 只在主跑與自己的對照組(--break=squeeze)量:其他對照組要證明的是「只紅自己那一格」(--break=stretch 把 footer 按鈕寫成
@@ -546,7 +608,7 @@ try {
             }
           }
         }
-        await collect('載入即見')
+        await collect(AT_LOAD)
         // 需要點開才看得到的:下拉選單 / 日期時間選擇器。
         // 2026-09-25(待辦總帳 C5,M37「沒觀察到 ≠ 沒發生」):原本「點一下(失敗 .catch 吞掉)→ 固定睡 260ms → 量」——
         // 慢的機器上 260ms 內還沒開,collect 就量到 0 個 footer,那個下拉等於沒驗,而且**沒有任何訊號**(覆蓋率靜默縮水)。
@@ -618,6 +680,7 @@ try {
 console.log(`\n掃描 ${scanned} 支 story(不抽樣${SHARD ? `;分片 ${SHARD.k}/${SHARD.n}:全部 ${ALL_STORIES} 支中分到這一片的 ${stories.length} 支,其餘在 CI 同一個 matrix 的另一格` : ''}),儀器失效(沒量到)${instrumentFailures.length} 支`)
 console.log(`量到可見的 footer:${footersChecked} 個(其中 ${noRef} 個上方沒有可對齊的東西,左緣那格略過);footer 按鈕 ${buttonsChecked} 顆`)
 console.log(`hug 按鈕:量到 ${hugButtonsChecked} 次(每次開啟 / 點開下拉各算一次),其中 ${hugButtonsSqueezed} 次在橫排 flex 列裡壓扁量過`)
+console.log(`浮層清單:${optionStories} 則載入就畫著選項,其中量到 ${rowPanelsChecked} 個有標題、列貼滿的面板、共 ${rowsChecked} 列`)
 console.log(`點開下拉並等到靜止:${triggersOpened} 次(停用 / 唯讀而不點:${triggersInert} 個;被前一個互動收掉:${triggersGone} 個;被遮罩蓋住而略過:${triggersCovered} 個)`)
 for (const c of coveredWhere) console.log(`  · 被蓋住:${c}`)
 console.log(`整則渲不出來的 story:${crashed.length} 支`)
@@ -713,17 +776,22 @@ if ((hugButtonsChecked === 0 || hugButtonsSqueezed === 0) && !ONLY_STORY && !LIM
   console.error(`✗ 看得見的 hug 按鈕 ${hugButtonsChecked} 顆、在橫排 flex 列裡壓扁量到的 ${hugButtonsSqueezed} 顆 —— 「hug 按鈕不被擠」那一格沒有驗到任何東西,不是通過`)
   process.exit(1)
 }
+// 列前緣那一格同一個地板(只掃一則 / 前幾則時不套)
+if (optionStories === 0 && !ONLY_STORY && !LIMIT) {
+  console.error('✗ 一則畫著選項的 story 都沒遇到 —— 「列前緣對齊標題」那一格沒有驗到任何東西,不是通過')
+  process.exit(1)
+}
 if (crashed.length) {
   console.error(`\n✗ ${crashed.length} 支 story 整則渲不出來(掉進 Storybook 錯誤畫面):`)
   for (const c of crashed) console.error(`  - ${c.story}(${c.name}):${c.訊息}`)
   process.exit(1)
 }
 if (bad.length) {
-  console.error(`\n✗ ${bad.length} 筆違規(footer 左緣沒對齊上方內容 / footer 按鈕被撐滿 / 主要按鈕沒靠右 / 操作選取不在左 / hug 按鈕被擠):`)
+  console.error(`\n✗ ${bad.length} 筆違規(footer 左緣沒對齊上方內容 / footer 按鈕被撐滿 / 主要按鈕沒靠右 / 操作選取不在左 / hug 按鈕被擠 / 列前緣沒對齊標題):`)
   for (const b of bad.slice(0, 30)) console.error(`  - [${b.格}] ${b.story}(${b.how}):${b.問題} ${JSON.stringify(b.細節)}`)
   if (bad.length > 30) console.error(`  …另外 ${bad.length - 30} 筆`)
   process.exit(1)
 }
-console.log(`✓ ${SHARD ? `第 ${SHARD.k + 1} / ${SHARD.n} 片:` : ''}全部 footer 的左緣都對齊它上方那疊東西;${buttonsChecked} 顆 footer 按鈕都不撐滿、${primaryFooters} 個有主要按鈕的 footer 主要按鈕都在最右且貼右緣、${selectionFooters} 個有操作選取按鈕的 footer 操作選取都在左;${hugButtonsChecked} 次看得見的 hug 按鈕內容都不超出按鈕、其中 ${hugButtonsSqueezed} 次在橫排 flex 列裡壓扁後寬不變`)
+console.log(`✓ ${SHARD ? `第 ${SHARD.k + 1} / ${SHARD.n} 片:` : ''}全部 footer 的左緣都對齊它上方那疊東西;${buttonsChecked} 顆 footer 按鈕都不撐滿、${primaryFooters} 個有主要按鈕的 footer 主要按鈕都在最右且貼右緣、${selectionFooters} 個有操作選取按鈕的 footer 操作選取都在左;${hugButtonsChecked} 次看得見的 hug 按鈕內容都不超出按鈕、其中 ${hugButtonsSqueezed} 次在橫排 flex 列裡壓扁後寬不變;${rowPanelsChecked} 個浮層清單共 ${rowsChecked} 列的前緣都對齊標題`)
 // 明確結束:不靠事件迴圈自己排空(同 select-all-footer-invariant.mjs 結尾)。
 process.exit(0)

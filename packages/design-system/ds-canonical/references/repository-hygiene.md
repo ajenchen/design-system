@@ -92,7 +92,7 @@ README:第二層有一半是生成視圖 / provider 目錄,放不了手寫 READM
   `enforce_home_charter.sh` 用同一支擋第一層放檔與放錯子資料夾)。
 - 沒有機械面、只靠 charter 文字與人讀的:`scripts/` 以外的住戶是否真的符合 charter 的收 / 不收(`rejects` 只驗有寫)、
   檔名看不看得懂、同一種用途是否分住兩處(內容不同所以 R4 抓不到)。看起來像重複、其實要留兩處的一對:
-  `generated/governance`(DS repo 專用;build graph 步驟的計數 / 矩陣,也是 Claude plugin 執行期根目錄)與 `governance/generated`(DS repo 專用;治理編譯器的輸出,
+  `generated/governance`(DS repo 專用;build graph 步驟的矩陣,也是 Claude plugin 執行期根目錄)與 `governance/generated`(DS repo 專用;治理編譯器的輸出,
   由 lock 整包封存、多一個檔就紅)用途不同、各有外部契約,留兩處,兩邊 charter 的收 / 不收互相指名對方。
 - 評估過但不做:另加必填「找什麼來這裡」欄 —— 與 `accepts` 同一句話,加了是第二份;
   「住戶符合 charter」要逐檔判語意,沒有便宜的判法。

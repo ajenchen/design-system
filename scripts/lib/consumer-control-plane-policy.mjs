@@ -24,7 +24,8 @@ export const REVIEWED_CONTROL_PLANE_UPDATE_COMMAND =
 export const REVIEWED_CONTROL_PLANE_UPDATE_ROUTE =
   `use the recurring reviewed control-plane update protocol in the DS authority checkout; start with \`${REVIEWED_CONTROL_PLANE_UPDATE_COMMAND}\``
   + '. If the consumer is still on a legacy bootstrap profile (not in reviewedControlPlaneUpdate.entryProfiles),'
-  + ' use its own one-time reviewed full-snapshot route instead: `node scripts/tools/consumer-fullsnapshot-upgrade.mjs`'
+  + ' use its own one-time reviewed full-snapshot route instead, also in the DS authority checkout'
+  + ' (the design-system repo; a product repo does not have this script): `node scripts/tools/consumer-fullsnapshot-upgrade.mjs`'
 
 export function requiresReviewedControlPlaneUpdate(path) {
   invariant(typeof path === 'string' && path.length > 0, 'protected control-plane path must be a non-empty string')

@@ -74,15 +74,13 @@ const antiSampleContract = `
 
 每 dim 必走 anti-sample 機制(tier per scripts/tools/audit-coverage-matrix.mjs):
 
-1. DETERMINISTIC tier:**MUST chain** 對應 script,output 含「N files scanned / 0 violations」cite。**禁** sub-agent 自寫 grep 替代 script。
-2. HOOK-ENFORCED tier:write-time hook 已 enforce。Audit-time report 必 grep DS-wide 確認 0 hook fire residue。
+1. DETERMINISTIC tier:讀同一個 commit 的 PR CI 結果(node scripts/tools/run-deterministic-deep-audit.mjs --from-ci --dims=<編號>;讀不到才 --execute),output 含「N files scanned / 0 violations」cite。**禁**另寫搜尋替代那支程式。
+2. HOOK-ENFORCED tier:判檔案內容的 hook,PR CI 已用同一支對每個已追蹤的檔重播(scripts/gates/static/hook-ci-replay-invariant.mjs;既有違規列在 scripts/data/hook-ci-replay-baseline.json),只讀那份結果,不另寫搜尋重做一次。hook 認不出的寫法逐份判,哪些認不出看那一維的 mechanism 與技能那一列。只看當下對話的 hook 重播不到,改驗它還登記著、配對測試是綠的。
 3. PURE-JUDGMENT tier:LLM 必 DS-wide ALL files enumerate(eg. 全 82 spec.md / 全 196 stories / 全 62 components),report header 必含「Total file scanned: N」+ per-finding file:line cite。
 
 **絕對禁**(任一觸發 = audit incomplete,需 reject + restart):
-- ❌「sampled Button only」/「spot-checked」/「representative sample」/「I sampled」 sub-agent admission
-- ❌ Audit report claim「Dim N CLEAN」無 N-files-scanned cite + 無 deterministic script chain output
-- ❌「too many for exhaustive」/「heavy too many」/「context budget」 deferral excuse
-- ❌「sample top N」 dispatch prompt clause
+- ❌ 不准抽樣,不准只看前幾個;也不准用延後的說法:禁止 heavy agent needed、禁止 full sweep deferred。context 不夠就拆批,每一批都跑完才寫結論
+- ❌ 報告寫「Dim N CLEAN」,卻沒附掃了幾個檔,也沒附那支程式或 CI 重播的結果
 
 **通過 contract test**:report 必含 per-dim 2 行 — 「Tier: DETERMINISTIC/HOOK/JUDGMENT」+「Coverage: N files / scope」。
 `

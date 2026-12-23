@@ -95,12 +95,6 @@
       "required": true
     },
     {
-      "id": "governance-counter-metadata",
-      "ownerRepo": "design-system",
-      "path": "generated/governance/governance-counters.json",
-      "required": true
-    },
-    {
       "id": "audit-coverage-matrix-source",
       "ownerRepo": "design-system",
       "path": "scripts/tools/audit-coverage-matrix.mjs",
