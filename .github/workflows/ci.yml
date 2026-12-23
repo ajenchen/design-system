@@ -502,7 +502,7 @@ jobs:
           npm run test:launch-browser
           # 瀏覽器 job 共用的建置 artifact(scripts/lib/browser-build-artifact.mjs,BL-499):只有這個 HEAD 建的、逐檔完整的才放回工作樹,其餘紅且不放回。
           npm run test:browser-build-artifact
-          # test:audit-coverage-tier-sync / test:ci-evidence / test:hook-evidence / test:deterministic-deep-audit 不在這裡跑:governance-control-plane 的
+          # test:ci-evidence / test:hook-evidence / test:deterministic-deep-audit 不在這裡跑:governance-control-plane 的
           # test:governance-evidence-control-plane 組合指令已經跑,同一次 CI 不跑兩次(infra/governance/README.md 記的也是它)。
           npm run test:privileged-change-authorization
           npm run test:setup-netlify
@@ -3719,7 +3719,6 @@ jobs:
           # 推上公開 repo 之前的禁用字檢查(.husky/pre-push、release:auto 合併前):沒過 / 掃不了 / 逾時都不放行。
           node scripts/tests/tools/test-public-push-check.mjs
           node scripts/tests/tools/test-check-codex-freshness.mjs
-          node scripts/tests/test-check-codex-freshness-authorization.mjs
           node scripts/tests/test-check-plugin-installed.mjs
           node scripts/tests/tools/test-check-src-republish.mjs
           node scripts/tests/test-neutral-audit-evidence.mjs
