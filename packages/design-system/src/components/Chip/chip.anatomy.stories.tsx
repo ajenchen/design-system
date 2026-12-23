@@ -51,18 +51,6 @@ export const Overview: Story = {
             </tbody>
           </DocTable>
       </ExampleSection>
-
-      <ExampleSection title="與 SegmentedControl 的差異">
-        <DocTable>
-            <thead><tr><Th></Th><Th>Chip</Th><Th>SegmentedControl</Th></tr></thead>
-            <tbody>
-              <tr><Td>選擇語意</Td><Td>多選為主,可選單選</Td><Td>固定單選(radio)</Td></tr>
-              <tr><Td>視覺連接</Td><Td mono>各自獨立 pill,gap-2</Td><Td mono>Items 連體,-ml-px border 重疊</Td></tr>
-              <tr><Td>圓角</Td><Td mono>rounded-full</Td><Td mono>rounded-md</Td></tr>
-              <tr><Td>溢出處理</Td><Td>layout="scroll" / "menu"(共用 horizontal-overflow pattern)</Td><Td>不支援 overflow</Td></tr>
-            </tbody>
-          </DocTable>
-      </ExampleSection>
     </ExampleStack>
   ),
 }
