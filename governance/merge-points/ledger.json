@@ -37792,11 +37792,16 @@
           "models": [],
           "stops": {},
           "preToolStops": {},
-          "budget": null,
+          "budget": {
+            "agents": 3,
+            "tokens": 1500000,
+            "metric": "fresh",
+            "wallMinutes": 90,
+            "governanceSharePercent": 30,
+            "from": "draft"
+          },
           "over": [],
-          "unmeasured": [
-            "budget"
-          ],
+          "unmeasured": [],
           "requiredFixes": 3,
           "returns": null,
           "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
@@ -37850,11 +37855,18 @@
           "models": [],
           "stops": {},
           "preToolStops": {},
-          "budget": null,
-          "over": [],
-          "unmeasured": [
-            "budget"
+          "budget": {
+            "agents": 4,
+            "tokens": 3000000,
+            "metric": "fresh",
+            "wallMinutes": 240,
+            "governanceSharePercent": 30,
+            "from": "draft"
+          },
+          "over": [
+            "tokens"
           ],
+          "unmeasured": [],
           "requiredFixes": 10,
           "returns": null,
           "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
@@ -38084,6 +38096,137 @@
               "step": "Every verify job must have succeeded"
             }
           ]
+        }
+      }
+    },
+    {
+      "id": "168-mp-next21",
+      "at": "2026-12-23T12:00:59.639Z",
+      "version": "0.1.0-beta.168",
+      "head": "e6fd9a9e53994b879a1d93c46fb59498ed789f23",
+      "covers": [
+        "d7903fc69b01fb9cff5f0d4679a584727a64c59f"
+      ],
+      "packages": [
+        {
+          "name": "table-speed",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 1,
+          "returns": 1
+        }
+      ],
+      "unmeasured": {
+        "transcript": "這個合回點的對話紀錄在另一台電腦,不隨 git 走"
+      },
+      "coordinator": null,
+      "coordinatorAgents": [],
+      "skills": [],
+      "contextCost": null,
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": [
+            "51298279148"
+          ],
+          "wallMinutes": 29.13,
+          "machineMinutes": 807.13,
+          "jobs": {
+            "build-browser-artifact": 2.07,
+            "build-reference-artifact": 1.98,
+            "container-closed-git": 1.68,
+            "governance-control-plane": 5.48,
+            "hooks-ci-replay": 20.97,
+            "hooks-linux": 14.78,
+            "pack-release-candidate": 3.63,
+            "verify-authority-candidate": 1.12,
+            "verify-browser-a11y": 23.95,
+            "verify-browser-agent": 21.45,
+            "verify-browser-calendar-month": 34.87,
+            "verify-browser-control-groups": 21.37,
+            "verify-browser-cursor": 7.32,
+            "verify-browser-datatable": 24.08,
+            "verify-browser-datatable-baseline": 34.18,
+            "verify-browser-datatable-dpr2": 11.08,
+            "verify-browser-datatable-handles": 25.12,
+            "verify-browser-datatable-perception": 11.65,
+            "verify-browser-datatable-pinned": 15.02,
+            "verify-browser-datepicker-range-underline": 6.53,
+            "verify-browser-doc-headings": 20.5,
+            "verify-browser-escape-focus-control": 30.98,
+            "verify-browser-field-dialog-steps": 15.63,
+            "verify-browser-field-edges": 11.55,
+            "verify-browser-film": 13.9,
+            "verify-browser-focus-inputs": 24.57,
+            "verify-browser-footer-gutter": 9.07,
+            "verify-browser-horizontal-overflow": 5.25,
+            "verify-browser-interaction": 13.82,
+            "verify-browser-layout": 17.57,
+            "verify-browser-layout-edges": 41.92,
+            "verify-browser-nested-dismiss": 66.55,
+            "verify-browser-overlay": 14.35,
+            "verify-browser-overlay-rows": 5.27,
+            "verify-browser-overlay-rows-control": 9.65,
+            "verify-browser-range-latest": 20.78,
+            "verify-browser-searchable-fields": 55.8,
+            "verify-browser-searchable-menu-focus": 18.22,
+            "verify-browser-select-all": 13.25,
+            "verify-browser-sidebar-keyboard": 8.27,
+            "verify-browser-sweeps": 14.42,
+            "verify-browser-tree-navigation": 12.63,
+            "verify-fresh-consumer": 14.32,
+            "verify-nightly-harness-for-changes": 40.97,
+            "verify-static": 18.05
+          },
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next20"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "51298279148",
+        "firstReadback": "success",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": true,
+          "runs": [
+            {
+              "id": "51298279148",
+              "sha": "e6fd9a9e53994b879a1d93c46fb59498ed789f23",
+              "attempts": 1,
+              "conclusion": "success"
+            }
+          ],
+          "shas": [
+            "e6fd9a9e53994b879a1d93c46fb59498ed789f23"
+          ],
+          "closed": true,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": []
         }
       }
     }
