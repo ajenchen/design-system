@@ -392,9 +392,21 @@ const idx = JSON.parse(readFileSync(INDEX,'utf8'))
 // 寫死的清單還有個更糟的性質:**新元件不會自動進來**,漏了也不會有人發現。
 const compOf = (entry) => entry?.title?.replace(/\s/g, '').match(/Components\/([^/]+)/)?.[1]
 const COMPS = [...new Set(Object.values(idx.entries).map(compOf).filter(Boolean))]
+// 代表 story:四種模式都在的那則(--modes)優先,沒有才用第一則展示。範例的順序是給讀者看的(不公開的往後排,不然整頁文件會從
+// 側欄消失),只看排第幾,換順序就換掉量的東西:2026-12-23 範例收斂後 Input 改量到錯誤狀態 —— 紅框聚焦時不變是規格定的
+// (field-controls.spec.md「錯誤」列)—— 被讀成「承擔者沒在畫」。
+// 第一則代表不了元件的,在 PICK_INSTEAD 指名(id 不在索引裡 = 儀器失效,同 EXTRA_STORIES)。
+const PICK_INSTEAD = {
+  // 第一則是放進窄容器、要左右捲的表格:表頭捲到一半被裁不算貼邊(data-table.tsx 表頭焦點框那段註解)
+  BulkActionBar: 'design-system-components-bulkactionbar-展示--default',
+  // 第一則的內容自己可聚焦,捲動區就不是停留點;這則才量得到捲動區自己的框
+  ScrollArea: 'design-system-components-scrollarea-展示--vertical-issue-list',
+}
 const pickStory = (comp) => {
+  if (PICK_INSTEAD[comp]) return idx.entries[PICK_INSTEAD[comp]] ?? { id: PICK_INSTEAD[comp] }
   const cands = Object.values(idx.entries).filter(e=>e.title.replace(/\s/g,'').includes(`/${comp}/`) && !/--docs$/.test(e.id) && !/usage-guidance|inspector|-rule$/.test(e.id))
-  return cands.find(e=>/展示/.test(e.title)) || cands.find(e=>/state-behavior|overview|accessibility/.test(e.id)) || cands[0]
+  const shown = cands.filter(e=>/展示/.test(e.title))
+  return shown.find(e=>/--modes$/.test(e.id)) || shown[0] || cands.find(e=>/state-behavior|overview|accessibility/.test(e.id)) || cands[0]
 }
 // 代表 story 量不到、但規格允許的「貼著正當障礙」位置,另加量的那幾則(2026-12-11,BL-179):
 // FileItem 的代表 story 是豐富樣式、FileUpload 的是單檔上傳 —— 緊湊列帶進度條 + 列尾按鈕(鈕底離進度條 3.09px)都不在裡面,
@@ -418,7 +430,7 @@ const SWEEP = SELFTEST ? SCOPED.slice(0, 4) : SCOPED
 const TARGETS = ONLY_STORIES.length
   ? ONLY_STORIES.map((id) => ({ label: compOf(idx.entries[id]) ?? id, storyId: id, inIndex: Boolean(idx.entries[id]) }))
   : SWEEP.flatMap((comp) => [
-      { label: comp, storyId: pickStory(comp)?.id ?? null, inIndex: true },
+      { label: comp, storyId: pickStory(comp)?.id ?? null, inIndex: !PICK_INSTEAD[comp] || Boolean(idx.entries[PICK_INSTEAD[comp]]) },
       ...(EXTRA_STORIES[comp] ?? []).map((id) => ({ label: comp, storyId: id, inIndex: Boolean(idx.entries[id]) })),
     ])
 { const seenLabels = new Set(); for (const t of TARGETS) { t.key = seenLabels.has(t.label) ? `${t.label}#${t.storyId}` : t.label; seenLabels.add(t.label) } }
