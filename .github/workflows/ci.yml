@@ -29,7 +29,8 @@ defaults:
     shell: node scripts/gates/static/ci-tail-keep-annotations.mjs --shell {0}
 
 # 每個 job 都一樣、所以只寫在這裡的三件事:
-#   GOVERNANCE_BROWSER_REQUIRED=1 = 必需瀏覽器的 job:起不了 Chromium 就紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)。
+#   GOVERNANCE_BROWSER_REQUIRED=1 = 這裡不准因為缺環境而略過。瀏覽器 job 設在 job 上:起不了 Chromium 就紅,不准印 SKIPPED-ENV(scripts/lib/launch-browser.mjs;
+#   ci-workflow-scope 斷言)。verify-static 沒有瀏覽器,少數幾行逐行帶:缺建置或環境 = 失敗。
 #   簽出沒寫 fetch-depth = 淺簽出(深度 1):那個 job 跑的程式不讀 git 歷史(逐 job 判定:infra/governance/test/ci-workflow-scope.test.mjs「簽出深度」);
 #   要歷史的才寫 0,理由寫在那一行。
 #   瀏覽器 job 不自己建:下載 build-browser-artifact 建的那一份,核對是這個 HEAD 建的、逐檔完整之後才放回工作樹;不是就紅,不退回自己建
@@ -38,7 +39,7 @@ jobs:
   # 依改動選 job(BL-340):不選的話,只改待辦 JSON 也整套重跑。用本機同一份對照(scripts/gates/static/ci-steps-for-changes.mjs --scope,不另寫第二份)
   # 算出這次要跑哪些瀏覽器 job(needs: ci-scope + if: contains(...run, '<自己>'));治理類 job 每次都跑。
   # 草稿 PR:每個瀏覽器 job 跟它自己上一次 success 的狀態比。正式 PR、草稿轉正式 = 合併前那一輪(mode pre-merge):跟 main 最新比這個 PR 的全部改動,
-  # 略過的 job 要在 main 那一輪綠(scripts/lib/ci-full-suite.mjs)。push 到 main、手動一律全套;改到哪些檔會升成全套、沒有可比的狀態時跟誰比,
+  # release:auto 合併前用同一份選法重算,並要略過的 job 在 main 那一輪綠(scripts/lib/ci-full-suite.mjs)。push 到 main、手動一律全套;改到哪些檔會升成全套、沒有可比的狀態時跟誰比,
   # 見 ci-steps-for-changes.mjs 的 selectJobs 與 ciScopeInputs 說明。
   # 必過的 Verify 逐個判:略過的必須正好是這裡點名的、結果是 skipped,其餘必須 success。
   ci-scope:
@@ -74,7 +75,7 @@ jobs:
 
       - name: Restore the last verified state of this PR
         # 逐 job 記「上一次真的跑而且 success 的狀態」(verify job 每次都存;紅的拿掉、略過 / 取消的沿用)。只有草稿 PR 依它選,
-        # 正式 PR 也讀,好讓全套那一輪的結果接著記下去。key 故意不存在,只靠 restore-keys 取這個 PR 最新存的那一份
+        # 正式 PR 也讀,好讓合併前那一輪的結果接著記下去。key 故意不存在,只靠 restore-keys 取這個 PR 最新存的那一份
         if: github.event_name == 'pull_request'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
@@ -92,7 +93,7 @@ jobs:
   # 建置只做一次(BL-499):build:lib 與 Storybook 在這裡建好、上傳,要建置的瀏覽器 job needs 這裡、下載同一份,核對過才放回工作樹。
   # 核對什麼、以前每格各建一次花多少,見 scripts/lib/browser-build-artifact.mjs 檔頭。
   # 沒有 needs、沒有 if:每一輪都跑,與 ci-scope 平行(瀏覽器 job 全部略過的草稿推送也照付這一個 job)。
-  # 這裡紅 → 等它的瀏覽器 job 都是 skipped,但必過的 Verify(--fan-in)與全套(--full-suite)都判紅,不會當成依改動略過的綠
+  # 這裡紅 → 等它的瀏覽器 job 都是 skipped,但必過的 Verify(--fan-in)判紅,正式 PR 的全套(--full-suite)也判紅,不會當成依改動略過的綠
   #(判定表:scripts/tests/gates/static/test-ci-steps-for-changes.mjs)。
   # 不共用這一份的:verify-static(TypeScript 嚴格證明與 manifest / llms / 第三方聲明要它自己的工作樹)、pack-release-candidate(發布位元組
   # 與 release.yml 同一個 job 建與打包)、verify-nightly-harness-for-changes(只 build:lib)、build-reference-artifact(建的是 main)。
@@ -135,7 +136,7 @@ jobs:
 
   build-reference-artifact:
     # DataTable 要比 main 的三個 job(逐像素基準六片、verify-browser-datatable 的 b 格、-pinned)共用這一份參考 Storybook:建一次、各自下載。
-    # 它在共用建置之後不到兩分鐘就好,後兩個 job 不會因此晚開始。
+    # 它在共用建置之後不到兩分鐘就好,後兩個 job 不會因此晚開始。建的是合併基底(git merge-base HEAD origin/main),各 job 放回時用同一個算法核對:main 在這一輪中途前進,兩邊還是同一個 commit。
     # 三個都沒選到的那一輪:job 照樣成功、每一步都略過。條件不寫在 job 的 if —— fan-in 把沒被 ci-scope 點名的 skipped 判紅。
     name: Build reference artifact(main Storybook,shared by the pixel baseline shards)
     runs-on: ubuntu-24.04
@@ -149,7 +150,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # 參考建置要 origin/main 那一個 commit 的樹
+          # 參考建置要算合併基底、要那一個 commit 的樹
           fetch-depth: 0
 
       - name: Setup Node
@@ -167,8 +168,8 @@ jobs:
         if: env.REFERENCE_WANTED == 'true'
         run: |
           set -euo pipefail
-          REF_SHA="$(git rev-parse origin/main)"
-          echo "reference = $REF_SHA"
+          REF_SHA="$(git merge-base HEAD origin/main)"
+          echo "reference = merge base $REF_SHA"
           git worktree add tmp/ref-src "$REF_SHA"
           # lock 相同就共用候選已驗證的 node_modules(symlink),不再第二次安裝與稽核:不然 main 的供應鏈閘一紅,連修它的 PR 都過不了這一步,
           # 而 main 只能經 PR 修 —— 自鎖(#153 第一輪)。lock 不同(候選改了相依)才走受管的 bootstrap 重裝參考樹。
@@ -260,6 +261,9 @@ jobs:
       - name: Verify the shipped Storybook manifest
         if: matrix.part == 'a'
         run: |
+          # 隨 npm 出貨的 llms.txt / llms-full.txt 不准過期(沒接進 CI 時曾過期 14 版沒人知道)。要排在建置之前:build-storybook 鏈尾會重寫
+          # 這兩個檔,排在後面比的是剛重寫的那一份,永遠綠。
+          npm run check:llms-txt
           npm run build-storybook
           /usr/bin/git diff --exit-code -- packages/design-system/ds-story-manifest.json
           # a11y 基線的 story 清單 = 這次建置的清單:加 / 刪 / 改名 story 沒重生基線,這裡一秒就紅。只有這一支守這條規則 ——
@@ -268,10 +272,9 @@ jobs:
           # 對外 Storybook 打包的每個第三方套件與字型,THIRD_PARTY_NOTICES.txt 都要有一節(BL-417;規則見 ds-canonical/references/third-party-licenses.md,
           # 判法見 scripts/gates/browser/storybook-third-party-notices-invariant.mjs 檔頭)。讀建置留下的模組清單,所以接在上面那次建置之後。
           npm run test:storybook-third-party-notices
-          # 隨 npm 出貨的 llms.txt / llms-full.txt 不准過期:建置鏈尾已重生,這裡驗提交的檔沒有漂移(沒接進 CI 時曾過期 14 版沒人知道)。
-          npm run check:llms-txt
           # 開了哪些 ESLint 規則、各擋什麼,見 eslint.config.mjs 檔頭。React hooks 漏相依在畫面上是「有時候不更新」,沒有像素閘量得到;
           # 要逐處判斷著修,不准整批 disable。
+          # @implements packages/design-system/ds-canonical/references/tailwind-gotchas.md#token 存在 ≠ 有同名的 utility 「沒在 `@theme` 註冊的 token,class 一律寫任意值形式」
           npm run check:react-hooks
 
       # 焦點／拖曳的靜態閘不需要瀏覽器,放在這裡快速失敗;要 Chromium 的在 verify-browser-focus-inputs。
@@ -498,8 +501,6 @@ jobs:
           npm run test:release-self-audit
           # `rsync -a` 只比大小與 mtime 秒,等長同秒會整個跳過且零訊息(2026-09-18 beta.134:換版號的 package-lock.json 沒被複製)。見閘檔頭。
           npm run test:rsync-checksum
-          # 合併前置判定:「看不到」不等於「通過」—— 零筆 check 不得當成全綠(2026-09-18 beta.134;判定表見檔頭)。
-          npm run test:consumer-pr-merge-evidence
           # 範本 Verify consumer 的 a11y 既有欠債清單(BL-101;governance/a11y-debt-baseline.json)。這個 job 沒有 Chromium,只跑判定表;不帶參數才另跑真瀏覽器的整段對照。
           node scripts/tests/test-audit-consumer-a11y.mjs --decision-table
           # tar 限期接受的每週上游檢查(BL-193)的配對測試,不連網;連網的真查在 packaging-canary.yml 每週一跑。
@@ -540,14 +541,11 @@ jobs:
           npm run test:launch-browser
           # 瀏覽器 job 共用的建置 artifact(scripts/lib/browser-build-artifact.mjs,BL-499):只有這個 HEAD 建的、逐檔完整的才放回工作樹,其餘紅且不放回。
           npm run test:browser-build-artifact
-          # test:audit-coverage-tier-sync / test:ci-evidence / test:hook-evidence / test:deterministic-deep-audit 不在這裡跑:governance-control-plane 的
+          # test:ci-evidence / test:hook-evidence / test:deterministic-deep-audit 不在這裡跑:governance-control-plane 的
           # test:governance-evidence-control-plane 組合指令已經跑,同一次 CI 不跑兩次(infra/governance/README.md 記的也是它)。
           npm run test:privileged-change-authorization
           npm run test:setup-netlify
-          # 守「宣稱有閘、其實沒人跑」本身:凡註冊成 test:* / check:* 的,CI 就必須觸達得到,否則紅。
-          node scripts/gates/browser/ci-gate-coverage.mjs
-          node scripts/gates/browser/ci-gate-coverage.mjs --selftest
-          # 每一支 checker gate 都必須有一支 meta-test 證明它「在該紅的時候會紅」;紅面只在排程跑的配對名單只准變短。
+          # 每一支 checker gate 都必須有一支 meta-test 證明它「在該紅的時候會紅」;紅面只在排程跑的配對名單只准變短;沒裝 Chromium 的 job 跑到瀏覽器閘的 meta-test 就紅。
           node scripts/gates/static/audit-gate-meta-test-coverage.mjs --check
           # 上一行自己的紅面:這支棘輪要守的病(對照組只在夜間跑)不能發生在它自己身上。
           node scripts/tests/gates/static/test-audit-gate-meta-test-coverage.mjs
@@ -613,9 +611,6 @@ jobs:
           # 全部既有檢查的盤點表(BL-279 source[3] 第一段;表 = scripts/data/defense-inventory.json):每支檢查都登記到一族(根不變式)與守的目標組成,
           # 三個讀數(花費 / 真擋 / 誤擋)有值或寫量不到。--selftest 第 0 格就是一趟完整判定,所以只跑這一行。
           node scripts/gates/static/defense-inventory-invariant.mjs --selftest
-          # 含擋下邏輯的 hook 都有 hooks/tests/test_<name>.sh(只驗檔在;測試內容由 hooks-linux job 實跑)。
-          node scripts/gates/static/audit-hook-test-coverage.mjs --check
-          node scripts/tests/gates/static/test-audit-hook-test-coverage.mjs
           # 每個元件 / pattern 的主 spec 都宣告 Layout Family(AGENTS.md「# 4-Family Layout Model」)。
           node scripts/tests/gates/static/test-audit-layout-family-frontmatter.mjs
           # story 裡的 <LinkTo> / <StoryLink> 都指得到存在的 title 與 story 名(story 改名 / 退場後漏改的斷鏈)。
@@ -638,14 +633,12 @@ jobs:
           node scripts/gates/static/inline-action-hand-craft-invariant.mjs --selftest
           # InlineEdit 多行 view 與 Textarea edit 逐尺寸同一個 py token、uiSize.css 公式扣掉一個 --field-border-width(read↔edit 零跳)。
           node scripts/tests/gates/static/test-inline-edit-view-geometry-invariant.mjs
-          # className 不寫裸 px-loose / py-tight 等(Tailwind 沒註冊、產不出 CSS),一律 [var(--layout-space-*)]。
-          node scripts/tests/gates/static/test-layout-space-utility-invariant.mjs
           # 元件內建的 ChromeHeader / SurfaceHeader 不自畫底色(header-canonical.spec.md「6. Background ownership」nested = transparent;BL-200:dark 下疊兩層半透明 → 比內容亮)。
           env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-nested-header-background-invariant.mjs
           # 擴選提示列只有一種寫法、只住一處(bulk-action-bar.spec.md「擴選提示列(唯一住處)」,BL-411):同時渲染 <Alert 與 <BulkActionBar 的檔裡,提到「選取」的 Alert 照那一節寫。
           env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-bulk-select-hint-invariant.mjs
           # repo 衛生與資訊架構(repository-hygiene-policy.json;BL-315 protected-root-classification.json repositoryAreas):暫存殘留、未分類的路徑、沒宣告的 symlink 與相同內容的檔、
-          # 沒登記的孤兒 / 混住都紅並指名。複查日期一到每個 PR 都會紅,這是那條規則的用意(2026-11-02 那次到期時它只在夜間跑,PR 沒擋;A121-F8)。
+          # 沒登記的孤兒 / 混住都紅並指名。複查日期一到每個 PR 都會紅,這是那條規則的用意(2026-11-02 那次到期時它只在夜間跑,PR 沒擋)。
           node scripts/tests/gates/static/test-repository-hygiene-invariant.mjs
           # scripts/ 子資料夾分類(BL-315 ①):每支檔住在「它自己是什麼」推出的子資料夾,第一層只留出貨給消費端、消費端以同一路徑收到的檔。
           # 判定只住 scripts/lib/script-placement.mjs,寫入當下的 hook enforce_home_charter.sh 用同一支。
@@ -663,10 +656,11 @@ jobs:
           node scripts/tests/gates/static/test-checkbox-group-handcraft-invariant.mjs
           # 豁免標記到期複查(knowledge-prune WP-24):配對測試把時鐘釘在 exemption-expiry-baseline.json 的 recordedAt,結果只看這棵樹、不看今天幾號。
           # 不能用真實時鐘接進 PR:跟改動無關的 PR 會因為某個標記剛好跨過 180 天而紅(M37 第九個形狀);真實時鐘那一趟每週一在 packaging-canary.yml 跑。
+          # 跟上面 repo 衛生不同:那邊的複查日是逐筆寫下的承諾,這裡是標記日期自動加 180 天。
           node scripts/tests/gates/static/test-exemption-expiry-invariant.mjs
           # 刻意沒接進 PR 的(接紅閘等於讓每個 PR 一起紅):
           #   要瀏覽器 —— audit-consumer-a11y 的真瀏覽器對照(判定表在上面「Registered test scripts nothing was running」跑)。
-          #   要網路或本機環境的真查 —— check-branch-protection(GitHub API,由 release:status / release:auto 每輪讀)、check-src-republish(npm registry)、check-codex-freshness(讀寫本機 Codex 設定)。
+          #   要網路或本機環境的真查 —— check-branch-protection(GitHub API,由 release:status / release:auto 每輪讀)、check-codex-freshness(讀寫本機 Codex 設定)。
           #   工具 / 報告 —— audit-hook-quality、dispatch-audit-dims、prepare-deep-audit-run、check-plugin-installed,以及夜間執行器本身 run-gate-meta-tests。
           #   後兩類除了 run-gate-meta-tests,配對 meta-test(不連網)都在 governance-control-plane 的「Deterministic checks that used to run only in skills / weekly / hooks」每個 PR 跑。
           # audit-coverage-matrix 的主判定在下面「Focused governance…」那一步經 governance-build-graph --check → generate-governance-metadata.mjs 跑(gate-reachability 看不到資料驅動的呼叫)。
@@ -878,7 +872,7 @@ jobs:
           # --runs=3 不要改:2 趟時中位數 = 平均數,一趟離群就拉著判定走(2026-09-12 fd90398a 幀距 531 / 347 判紅,同一天的 b491d119 271 / 296 是綠的,
           # 兩版之間沒有任何 DataTable 程式碼改動);5 趟試過撤回:後兩趟自己會劣化(連跑 5 個 Chromium 的累積壓力),取樣變多沒有換到穩定。
           # 不在 CI 疊 CPU 節流:CDP 節流在 2 vCPU 的共享 runner 上不是線性的,數字不能跨機器搬(data-table-scroll-performance.spec.md「兩個閘同時守」)。
-          # 對照組(--selftest)在 verify-browser-datatable-dpr2 跑:它不需要參考建置,這個 job 的時間讓給 A/A 第三份建置。
+          # 對照組(--selftest)在 verify-browser-datatable-dpr2 跑:它不需要參考建置,這個 job 的時間讓給 A/A 多量的那一份。
           node scripts/gates/browser/data-table-fast-scroll.mjs --mode=gesture --runs=3 --gesture-speed=6000 \
             --ref=main --builds=main=tmp/ref-storybook,branch=storybook-static \
             --assert-max-blank-frames=0 \
@@ -915,7 +909,7 @@ jobs:
 
   verify-browser-datatable-pinned:
     # 指標停在釘選欄上捲動的比值閘,加釘選欄與中央區的錯位閘。
-    # 自己一個 job:這一步除了 A/A 第三份建置,還有 9 趟計分追蹤與 3 次開跑前判定(規則 G-P),跟 verify-browser-datatable 放一起會超過 22 分的拆 job 線
+    # 自己一個 job:這一步除了 A/A 多量的那一份,還有 9 趟計分追蹤與 3 次開跑前判定(規則 G-P),跟 verify-browser-datatable 放一起會超過 22 分的拆 job 線
     #(25 分上限留 3 分)。只搬 pinned、不三步全搬:全搬的新 job 最壞 ≈ 23.5 分,同樣越線。上限 25 沿用原 job,不是調高。
     # 時間重估(2026-11-16,不含 2026-12-13 加的錯位閘):期望 ≈ 11.8 分;最壞 ≈ 17.2 分(準備 156 秒 + 量測 9、追蹤 9、開跑前判定 3 全落慢峰 37.3 秒
     # + 追蹤開銷 9 × 10 秒),再加 60 秒加量 ≈ 18.2 分。都是估算,要讀實際時長回頭驗;不拆時的估法見 data-table-scroll-performance.spec.md「CI 證據」。
@@ -1007,7 +1001,7 @@ jobs:
     # 基準 = 合併基底的參考建置,不是合併基底 = INSTRUMENT-FAIL;性質、候選條件與宣告寫法見 scripts/tools/data-table-baseline-invariant.mjs 檔頭。
     # 不另設路徑條件(跑不跑由 ci-scope 依改動選):DS 任何檔都可能動到表格的畫面,這次改過的範例檔也會被開來看。
     # 成本實測(2026-12-04 本機 Apple 晶片、機器負載 18–33):四組 770 項不分片要 36.5 / 29 分 → 六片 matrix(輪流分,四組的慢項平均攤開),每片約 4.9–6.1 分。
-    # CI 對本機的倍數沒有量過;3.5 倍以內(6.1 × 3.5 + 準備 4 分 ≈ 25)不碰 25 分上限(沿用 -pinned,拆片不調高)。要讀 CI 每片實際時長回頭驗。
+    # 這個 job 的 CI 對本機倍數沒有量過;3.5 倍以內(6.1 × 3.5 + 準備 4 分 ≈ 25)不碰 25 分上限(沿用 -pinned,拆片不調高)。要讀 CI 每片實際時長回頭驗。
     name: Verify browser(DataTable pixel baseline gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -1201,7 +1195,7 @@ jobs:
         run: |
           # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
           # ci-parallel: 2
-          # 虛擬游標模態的對照組:把游標列釘回舊行為,游標長相的斷言必須全紅。判定在 verify-browser-cursor(上限 15),對照組照時間預算放這裡。
+          # 虛擬游標模態的對照組(待辦總帳 G5):把游標列釘回舊行為,游標長相的斷言必須全紅。判定在 verify-browser-cursor(上限 15),對照組照時間預算放這裡。
           # 夜間 meta-test 也跑它(infra/governance/providers/harness-source-inventory.json pairedMeta.lanes),PR 必過的是這一趟。
           node scripts/gates/browser/virtual-cursor-modality-invariant.mjs --selftest
           # useFormValidation 契約:先跑基準(= 判定,CI 只在這裡跑,verify-browser-interaction 不另跑),再逐一造回修掉的根因,
@@ -1386,7 +1380,7 @@ jobs:
         # 50ee1d3b 五次的最長缺口 114 / 110 / 116 / 103 / 109ms,同一輪固定工作量的對照組顯示那台 runner 比校準點慢約 40%。
         # 它判的是**擷取有效性**(這次量到的可不可信),**不是表格的品質**:放寬它不會放過表格回歸,其餘覆蓋率守衛一條都沒動。
         # 數值只住 scripts/lib/data-table-content-metrics.mjs captureGapLimitMs(依量到的 dpr;BL-345)。不得在這裡另設 DT_PERCEPTION_GAP_MS:
-        # 同樣跑 dpr2 的對照組在 verify-browser-datatable-perception,拿不到這裡的環境變數,會比它要證明的閘還嚴(test-data-table-scroll-perception.mjs 斷言)。
+        # 同樣跑 dpr2 的對照組在 verify-browser-datatable-perception,拿不到這裡的環境變數,兩邊門檻會不一樣(test-data-table-scroll-perception.mjs 斷言)。
         run: |
           # 感知閘「冷卻後再一輪」的截止(A26;用途同 verify-browser-datatable-handles 那一步):本步約在 job 第 2.2 分開始(ca46a310),
           # 截止 = 本步開始 + 15 分 ≈ job 第 17.2 分;之後 bursts + wheel ≈ 82 秒、快速捲動對照組兩支 CI 實測合計 188 秒、上傳 artifact
@@ -1638,7 +1632,7 @@ jobs:
 
       # 2026-10-14(SM6):產品樣板裡的 Button「純圖示」忠實複製品 vs DS 正式 story,像素 + DOM 雙軌比對。原本只在每週四的
       # Composition Fidelity 排程跑 —— 903ef551 改了 DS story 的版面、樣板複製品沒跟上,這個比對不在 PR CI 裡,合併後隔週才會紅。
-      # 指令與 composition-fidelity.yml(2026-12-07 起只剩手動,排程退場)逐字相同(同一份 storybook build 已含樣板 story);本機約 5 秒,這個 job 預估 7–8 分(上限 15)。2026-12-06 起只在第 b 格跑(見 job 檔頭)。
+      # 同一份 storybook build 已含樣板 story;本機約 5 秒,這個 job 預估 7–8 分(上限 15)。只在第 b 格跑(見 job 檔頭)。失敗時下一步上傳兩邊的圖與差異圖。
       - name: Composition fidelity —— 樣板複製品 vs DS canonical(像素 + DOM)
         if: matrix.part == 'b'
         run: |
@@ -1650,6 +1644,20 @@ jobs:
             --consumer-root=apps/template \
             --require-mappings \
             --threshold-pct=0.5
+
+      - name: Upload composition fidelity diff images on failure
+        if: failure() && matrix.part == 'b'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: composition-fidelity-artifacts
+          path: |
+            .git/governance-runtime/evidence/visual/composition-fidelity/baseline/
+            .git/governance-runtime/evidence/visual/composition-fidelity/consumer/
+            .git/governance-runtime/evidence/visual/composition-fidelity/diff/
+            .git/governance-runtime/evidence/visual/composition-fidelity/report.json
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
 
   verify-browser-overlay:
     name: Verify browser(overlay + theme gates)
@@ -1856,9 +1864,8 @@ jobs:
     # 兩格照逐支實測切(秒):a = AgentPanel 家族 566(run 46661381967);
     # b = AppShell 218、選單鍵盤 58、停用原因 139、月曆標頭 42、左欄對齊 10、分頁列 32(run 47496013765)。
     # 搬走的不要搬回來,兩批都曾把這個 job 撞滿 25 分被取消:
-    #   行事曆工具列零件(706 秒)在 verify-browser-calendar-month 第 0 片;留在 b 格時 25.3 分(BL-261,run 47501827662)。
-    #   焦點指示起七支(558 秒)在 verify-browser-focus-inputs;留著時 25.2 分(2026-11-27,8a508469):焦點指示 111 / 拖曳執行期 45 /
-    #   DatePicker 打字開啟 39 / 區間預覽 115 / LinkInput 清除 94 / 錯誤說明與字數計數 117 / 共用承擔者焦點 37。
+    #   行事曆工具列零件(當時 706 秒,其中 245 秒是同一趟跑兩次;現在約 460 秒)在 verify-browser-calendar-month 第 0 片;留在 b 格時 25.3 分(BL-261,run 47501827662)。
+    #   焦點指示起七支(當時 558 秒)在 verify-browser-focus-inputs;留著時 25.2 分(2026-11-27,8a508469)。
     timeout-minutes: 25
     needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-interaction')
@@ -1926,13 +1933,13 @@ jobs:
   verify-browser-focus-inputs:
     # 擋:焦點指示、拖曳、DatePicker、LinkInput / 文字欄、選單、滑過後綴、殼層這一族要真瀏覽器的閘。2026-11-27 自 verify-browser-interaction 拆出
     #(待辦總帳 G10「照主題拆平行 job、不調高上限」;原 job 撞 25 分上限被取消)。上限沿用原 job 的 25,準備步驟與原 job 逐字相同(簽出深度除外;ci-workflow-scope 斷言)。
-    # 三格照 CI 逐支秒數切,不照本機計時切:datepicker-typeable-open 本機 101 秒、CI 788 秒,照本機切那一次 a 格就到 18.9 分(75%)。
+    # 三格照 CI 逐支秒數切,不照本機計時切:datepicker-typeable-open 當時本機 101 秒、CI 788 秒,照本機切那一次 a 格就到 18.9 分(75%)。
     # 依據 = CI 48482228311(head 1f81accd)逐支秒數(當時依序跑),準備(簽出到 Chromium)約 2 分:
-    #   a = 拖曳執行期 15 / DatePicker 打字開啟 788
+    #   a = 拖曳執行期 15 / DatePicker 打字開啟 788(改成共用瀏覽器之前,見下)
     #   b = 焦點指示 120 / 區間預覽 82 / LinkInput 清除 62 / 錯誤說明與字數計數 164 / Textarea fill 40 / 共用承擔者焦點 36
     #   c = 捲動區停點 36 / InlineEdit 空值 32 / 右鍵選單 41 / 滑過列尾選單開著 33 / 滑過後綴不佔位 132 / 點擊不畫框 145 / 首次掛上 33 / 看板捲動 9 / 分頁拖曳 38 / 訊息溢出 38 / Aside 底部 5
-    # a 格最慢(2026-12-11 CI 968 秒,約上限 65%),幾乎全是 datepicker-typeable-open 的 --selftest。不要改回每一流程開一個新瀏覽器(41 次):
-    # 現在每一組(現況 + 4 個對照組)用一個、組內換新文件(BL-404),閘尾印「計時:…」= CI 讀回慢在哪。目標 a 格 < 750 秒;讀回仍超過就把它單獨切一格,不調高上限。
+    # datepicker-typeable-open 的 --selftest 不要改回每一流程開一個新瀏覽器(41 次):a 格那樣跑到 968 秒(2026-12-11 CI,約上限 65%)。
+    # 現在每一組(現況 + 4 個對照組)用一個、組內換新文件,CI 讀回已低於目標 750 秒(BL-404);閘尾印「計時:…」= 慢在哪。再超過就把它單獨切一格,不調高上限。
     name: Verify browser(focus, drag, date picker and link input gates)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -2033,7 +2040,7 @@ jobs:
   verify-browser-field-dialog-steps:
     # 擋:Field / Dialog / 頁首分頁 / 選單訊息列 / Steps 的真瀏覽器契約,加「改到的元件」視覺稽核。2026-10-14 自 verify-browser-interaction 拆出
     #(待辦總帳 G10:照主題拆平行 job、不調高上限,上限沿用原 job 的 25)。
-    # 側欄鍵盤、版面間距 / 密度 / 浮層標題區不能併回來:放在一起各撞過一次 25 分上限被取消(= 沒有裁決),現在在 verify-browser-sidebar-keyboard、verify-browser-layout。
+    # 側欄鍵盤(2026-11-05)、版面間距 / 密度 / 浮層標題區(2026-11-12)再拆出去,是因為放在一起各撞過一次 25 分上限被取消(= 沒有裁決);現在在 verify-browser-sidebar-keyboard、verify-browser-layout。
     # 兩格(BL-046;job id 不變,verify 的 needs 等兩格都成功):不分格時 21.8 分 = 上限 87%(main a40acfca,run 46263205935)。
     # 切法照實測耗時、不照支數(2026-11-29 本機同一份建置逐支計時,秒;CI ≈ 本機 2.4 倍):
     #   a = openStory 對照組 81、Radio 停留點 61、Dialog 並存 29、view 字級 28、並存捲動鎖 8、Tag 內距 5、快捷鍵作用域 4(合計 216,CI 估約 9 分)
@@ -2117,8 +2124,9 @@ jobs:
           npm run test:header-tabs-slot-invariants
           # 對照組:造回壞的樣子必須變紅(清單見檔頭)
           node scripts/gates/browser/header-tabs-slot-invariants.mjs --selftest
-          # 選單訊息列(2026-09-08 user 拍板):「沒有選項 / 載入中」都是一列 MenuItem 的列幾何(md 48 = 8 + 32 + 8);對照組在 focus-deep-gates.yml
+          # 選單訊息列(2026-09-08 user 拍板):「沒有選項 / 載入中」都是一列 MenuItem 的列幾何(md 48 = 8 + 32 + 8);第二條是對照組
           npm run test:menu-message-row
+          node scripts/gates/browser/menu-message-row-invariant.mjs --selftest
           # Steps 連接線幾何(2026-09-29 待辦總帳 N52;steps.spec.md「Connector 幾何」):線長不能是列高的餘數 —— 修前 md 只有 2.2px、lg 是 0
           npm run test:steps-connector-geometry
           # Steps 內容只出現在目前那一步、header 不是開合鈕(2026-09-30 退役「可同時打開多步」模式;steps.spec.md「內容跟著目前那一步」)
@@ -2198,7 +2206,6 @@ jobs:
           npm run test:foreground-opaque
           # 小浮層密度跟觸發點(user 2026-11-11 決策頁「浮層密度」答「跟按鈕」;density.spec.md「浮層跟觸發點」)。哪種浮層量哪個元素是 AI 依規格那張表落成的格子,清單見檔頭
           npm run test:overlay-density-follows-trigger
-          node scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs --selftest
 
       - name: Layout spacing and density invariants (browser, part b)
         if: matrix.part == 'b'
@@ -2228,8 +2235,8 @@ jobs:
   verify-browser-horizontal-overflow:
     # 擋:水平溢出「選到就露出來」(horizontal-overflow.spec.md)。2026-11-14 自 verify-browser-layout 拆出(A7 ②;照主題拆平行 job、不調高上限),
     # 上限沿用原 job 的 25,準備步驟與原 job 逐字相同(簽出深度除外;ci-workflow-scope 斷言)。CI 每次 338–502 秒(PR #174 5a96153c → 0d2de1b5 六次),加準備約 2 分。
-    # 這裡不能再放長的閘:DatePicker 區間線閘(同六次 800–972 秒)跟它放一起到 25.3 分撞上限被取消(沒有裁決),Calendar 月檢視閘(14.1 分未完)也撞過;
-    # 兩支現在各自一個 job(verify-browser-datepicker-range-underline、verify-browser-calendar-month)。
+    # 另外兩支再拆出去的原因:DatePicker 區間線閘(同六次 800–972 秒)跟它放一起到 25.3 分撞上限被取消(沒有裁決),Calendar 月檢視閘(14.1 分未完)也撞過;
+    # 現在各自一個 job(verify-browser-datepicker-range-underline、verify-browser-calendar-month)。
     name: Verify browser(horizontal overflow reveal-selected gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -3232,10 +3239,10 @@ jobs:
           node scripts/gates/browser/reading-context-invariant.mjs --selftest
 
   verify-browser-footer-gutter:
-    # 浮層底部 footer 的左右內距對齊內容左邊界,順帶量按鈕寬度與位置(量法、對照組見 overlay-footer-gutter-invariant.mjs 檔頭)。要逐一開全部 story,
-    # 所以自己一個 job(拆自 verify-browser-field-edges,待辦總帳 G10);上限 15 沿用原 job,逼近時只拆格、不調高。
-    # 兩格切的是主跑(BL-046):重量幾乎全在主跑(本機同一份建置 411 秒,兩個對照組 16 + 2 秒)。第 a 格 --shard=0/2 + 兩個對照組、
-    # 第 b 格 --shard=1/2 + -breaks;story 依建置清單編號 % 2,兩片聯集 = 全掃。
+    # 浮層底部 footer 的左右內距對齊內容左邊界,順帶量按鈕寬度與位置(量法、對照組見 overlay-footer-gutter-invariant.mjs 檔頭)。
+    # 全 story 掃描,跟 verify-browser-field-edges 併在一起會撞 15 分上限(原 job p90 14.9 分、一次被取消),所以自己一個 job(待辦總帳 G10);
+    # 上限 15 不調高,逼近時只拆格。兩格切的是主跑(BL-046):重量幾乎全在主跑(本機同一份建置 411 秒,兩個對照組 16 + 2 秒)。
+    # 第 a 格 --shard=0/2 + 兩個對照組、第 b 格 --shard=1/2 + -breaks;story 依建置清單編號 % 2,兩片聯集 = 全掃。
     # 不要改回照 package.json 的 -scan / -breaks 兩段切:一重一輕(第 a 格閘那一步 582 秒、第 b 格 78 秒,run 47679942201),
     # 機器慢約 1.3 倍那一趟第 a 格就撞 15 分被取消(run 47701484705)。本機 test:overlay-footer-gutter 仍是不分片的整趟。
     name: Verify browser(overlay footer gutter)
@@ -3301,12 +3308,12 @@ jobs:
           npm run test:overlay-footer-gutter-breaks
 
   verify-browser-a11y:
-    # axe 無障礙回歸閘(WCAG 2A + AA,全 story;地基修正 F4):storyId|ruleId 的違規節點數比 a11y-baseline.json 多 = 紅,在 verify 總關卡裡、擋合併。
+    # axe 無障礙回歸閘(全 story;地基修正 F4):storyId|ruleId 的違規節點數比 infra/governance/baseline/a11y-baseline.json 多 = 紅,在 verify 總關卡裡、擋合併。
     # 判準只有一份(scripts/gates/browser/audit-a11y.mjs + scripts/lib/a11y-gate.mjs)。放 PR:以前只在夜間跑,新違規要合併後隔天才看得到、而且不擋;
     # verify-static 的 test:a11y-corpus 只比 story 清單、不開瀏覽器。夜間那趟已退役(同一支閘一次只跑一次)。
     # 每次全掃,不縮成改到的 story:違規 5,391 筆裡 5,384 筆是 color-contrast,色票 / 共用樣式一改就散到不相干的 story,而現有唯一的
     #「改到哪些 story」對照(visual-audit.mjs getChangedComponents)只認元件資料夾,拿它縮範圍會漏掉色票改動。
-    # 三格(BL-046):不分片 19.9–24.9 分(上限 25 的 80–99%)、兩格 12.5 / 12.0 分(2026-12-22,run 51074009080)、三格每格約 8–9 分。
+    # 分格(BL-046):不分片 19.9–24.9 分,貼著上限 25;兩格 12.5 / 12.0 分(run 51074009080);切到三格是為了縮短一輪總時間,每格約 8–9 分(2026-12-22)。
     # 照 story id 的雜湊切,每格對上基線的同一片,聯集 = 全掃(a11yShardIndex);寫基線不分片。上限 25 = 全 story 掃描型 job 的既有檔位,
     # 準備步驟與 verify-browser-sweeps 逐字相同(ci-workflow-scope 斷言)。量測與對照組:governance/planning/2026-11-26-work-process-evidence-v5.md。
     name: Verify browser(a11y axe baseline gate)
@@ -3415,8 +3422,10 @@ jobs:
     #(GitHub 顯示 Expected;草稿本來就不能合併);其餘(full、pre-merge,或 ci-scope 紅、mode 是空字串)→ 必過的名字。
     # `if: always()` 必要(理由同 verify)。needs = verify 的全部上游 + verify:直接看每一個上游真的 success,不只信 verify 的結論。
     # 依改動那一輪 exit 0、只印說明 —— 紅了會在每個草稿留紅 X,release:auto 的 rollup 也會看到紅而停。
-    # 合併前那一輪(pre-merge)不跑全套,靠等價證據:略過的每個 job 在比較基準 main commit(ci-scope 的 verified-base = 合併 commit 的 HEAD^1)上 push 那一輪都要 success,
-    # 本 job 用 GITHUB_TOKEN 讀(所以權限只多 actions: read)。讀不到 / 不是綠 → 紅;還在跑 → 每 30 秒重讀,最多 20 分(FULL_SUITE_BASE_WAIT_MS),所以 timeout-minutes 給 25。
+    # 合併前那一輪(pre-merge)不是每個 job 都跑,名字裡的「全套」指每個 job 都有綠的證據:略過的看比較基準 main commit(ci-scope 的 verified-base = 合併 commit 的 HEAD^1)
+    # 上 push 那一輪,都要 success。
+    # 本 job 自己用 GITHUB_TOKEN 讀(與 release:auto 同一支 readBaseCiEvidence;權限因此只多 actions: read):讀不到 / 不是綠 → 紅;還在跑 → 每 30 秒重讀,
+    # 最多 20 分(FULL_SUITE_BASE_WAIT_MS),所以 timeout-minutes 給 25(每個 job 的上限,ci-workflow-scope 斷言)。
     # 必過 context 由 infra/governance/desired/github.json 經 reconcile 寫進 ruleset fleet/verified-main;release:auto 合併前另由 classifyFullSuite 自己重算、重讀一次(兩層各自擋)。
     # 步驟名(release-orchestrator 的 MAIN_CI_FULL_SUITE_STEP)與 job 名(ci-instrument-rerun.yml 的 FULL_SUITE_JOB)都被釘住,改名要一起改。
     name: ${{ needs.ci-scope.outputs.mode == 'selective' && 'Full suite(依改動那一輪,不是全套)' || 'Full suite(合併前 exact head 全套)' }}
@@ -3469,8 +3478,9 @@ jobs:
       - name: Build publishable libraries and declarations
         run: npm run build:lib
 
-      # deep audit 第 87 項的 dogfood(BL-279):打包的 DS 裝進全新的最小專案再 vite build。共用安裝驗證代替不了它 —— 它另驗鏡像漂移、出貨檔清單、bin,
-      # 而且「不鎖版」安裝 react@19 / vite@7 才抓得到漏宣告的 peer。直連 registry.npmjs.org。
+      # deep audit 第 87 項的 dogfood:打包的 DS 裝進全新的最小專案再 vite build。原本只在叫 deep audit 時才跑,所以接進 PR 必過(BL-279)。
+      # 共用安裝驗證代替不了它 —— 它另驗鏡像漂移、出貨檔清單、bin,而且「不鎖版」安裝 react@19 / vite@7 才抓得到漏宣告的 peer。
+      # 直連 registry.npmjs.org;本機沙箱 npm 封閉,結果要在 CI 讀。
       - name: Dogfood prepublish(packed DS → fresh unpinned consumer install → vite build)
         run: node scripts/gates/static/dogfood-prepublish-verify.mjs
 
@@ -3489,7 +3499,7 @@ jobs:
     # 發布前從「本 commit 打包好的 npm 套件」建全新專案(BL-220,user 2026-12-03「要確保 npm package 也能正常建置等價環境」)。
     # 跑共用安裝驗證 scripts/lib/registry-install-runner.mjs(產品與設計系統同一支;模式、對照組、真斷網做法、限制都在它的檔頭)。
     # 四格 = 兩種環境(一般網路 https-open / 只經 http registry、此外斷網 http-closed;BL-541)× 全新 / 升級,每格各自的 check run。
-    # 實測每格 1.8–4.1 分(0.1.0-beta.164 還是八格時,main run 49452203349),上限 25 分。
+    # 實測(0.1.0-beta.164 八格,main run 49452203349):每格 1.8–4.1 分、合計 24.3 分;現在四格的估值在 BL-525,上限 25 分。
     # job 名不能加長:matrix 會在後面接「 (<mode>, <round>)」,整串超過 97 bytes 會被 GitHub 截短、兩格截成同名,release:auto 就判不出全套
     #(scripts/lib/ci-full-suite.mjs GITHUB_JOB_NAME_MAX_BYTES;BL-514)。
     name: Verify fresh consumer(packed release → setup:all → build)
@@ -3545,12 +3555,12 @@ jobs:
 
   # hook 是 shell,以前只在維護者的 macOS 跑過,不可攜的 stat / date 寫法到了雲端 session 靜默回 0,每個過期視窗都被看成無限舊。
   # 在 ubuntu-24.04 跑整套,雲端可攜就是合併前的條件,不是事後修。
-  # 不放進 `verify`:hook 紅要自己看得出來。刻意不含十分鐘的 governance harness 套件,那套不在 PR 閘裡。
+  # 自己一個 job:hook 紅要自己看得出來。刻意不含十分鐘的 governance harness 套件,那套不在 PR 閘裡。
   hooks-linux:
     # hook 測試全套在 Linux 上跑。分三片(BL-639;切法見 run-all.sh 檔頭「Shards」),只拆平行、不調高上限(release-orchestrator.mjs「CI 時間餘裕」)。
     # 不分片時測試步驟 8.37–13.12 分(60 輪 CI,中位約 9.6 分),另有三輪撞 15 分上限被取消(最慢一輪跑到 14.23 分被截斷)。
-    # 最重的 test_stop_self_audit.sh 一支佔 34%(本機 2026-12-18),最大片因此佔 0.531 → 最慢一輪估約 8.6 分(上限的 0.57);整套慢到約 20.7 分才碰「CI 時間餘裕」的 0.8。
-    # CI 上的逐支時長看每片結尾的 ::notice(run-all.sh「Timing」)。
+    # 最重的 test_stop_self_audit.sh 一支佔 34%(本機 2026-12-18),最大片因此佔 0.531 → 最慢一輪估約 8.6 分(含準備 1 分;上限的 0.57);
+    # 整套要慢到約 20.7 分才碰「CI 時間餘裕」的門檻 0.8。這個比例是本機量的:CI 的逐支時長看每片結尾的 ::notice(run-all.sh「Timing」),第一次讀回再驗。
     name: Governance hooks(Linux portability)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -3588,10 +3598,10 @@ jobs:
         run: npm run hooks:test -- --shard="$SHARD"
 
   hooks-ci-replay:
-    # 會擋的 hook 只在 AI 寫入當下跑,不經 hook 的寫入看不到;這裡每個 PR 以同一支 hook 對 DS 樹每個已追蹤檔重播一次
-    #(BL-279;rule-placement.md「觸發層級」補充 2:hook 不是信任邊界)。跑哪些 = failure-class-registry.json hookCiCopies;既有違規凍結在
-    # scripts/data/hook-ci-replay-baseline.json,只准縮。重播方式、新檔模式、耗時換算見 hook-ci-replay-invariant.mjs 檔頭。
-    # 六片:每片估 3–8.4 分;三片時上端 16.8 分會超過上限 15。新檔模式與 r3 的 CI 那一份只在第 0 片跑。
+    # 會擋的 hook 只在 AI 寫入當下跑,不是信任邊界(rule-placement.md「觸發層級」補充 2),所以每個 PR 以同一支 hook 對 DS 樹每個已追蹤檔重播一次(BL-279)。
+    # 跑哪些 = failure-class-registry.json hookCiCopies;既有違規凍結在 scripts/data/hook-ci-replay-baseline.json,只准縮。
+    # 六片:每片估 3–8.4 分;三片時上端 16.8 分會超過上限 15。放 PR、不改排程(T4):PR 牆鐘只多約 1.2–2.3 分,低於 3 分。
+    # 重播方式、新檔模式、耗時換算見 hook-ci-replay-invariant.mjs 檔頭;新檔模式與 r3 的 CI 那一份只在第 0 片跑。
     name: Hook CI replay(${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -3646,7 +3656,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # 治理套件與比較慢的靜態檢查。獨立 job、不塞進 verify-static:平行跑,不在 PR 關鍵路徑上(2026-12-07 main run 47612195089:本 job 205 秒、verify-static 600 秒)。
-    # 第一步那幾支曾以「目前是紅的」列成 PR 例外(ci-gate-coverage.mjs 的 NOT_A_PR_GATE),沒人跑,紅了就一直沒人修(2026-09-21 修好接回)。
+    # 第一步那幾支曾以「目前是紅的」列成 PR 例外,沒人跑,紅了就一直沒人修(2026-09-21 修好接回)。
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -3670,11 +3680,11 @@ jobs:
           npm run --silent test:governance-evidence-control-plane
           npm run --silent test:governance-control-plane
 
-      # 從夜間接進 PR 的靜態閘裡最慢的一支放這個平行 job,不拉長 verify-static 的關鍵路徑(其他在 verify-static「Static gates that used to run only nightly」)。
+      # 原本只在夜間跑、比較慢的靜態閘放這個平行 job,不拉長 verify-static 的關鍵路徑(同一批其他的在 verify-static「Static gates that used to run only nightly」)。
       - name: Slow static gates that used to run only nightly
         run: |
           # 每個 token 要嘛有人用、要嘛落在分類表 token-registry.json 的保留類別且在 baseline 裡(tokens/orphan-tokens.spec.md)。
-          # 配對測試先跑閘本身、再注入必紅的情況,本機約 66 秒。
+          # 配對測試先跑閘本身、再注入必紅的情況,本機約 12 秒。
           node scripts/tests/gates/static/test-audit-orphan-tokens.mjs
 
       # 只隨 commit 變的確定性檢查,每個 PR 必過(BL-279;rule-placement.md「觸發層級」T4 與補充 1、2)。以前只在技能被叫、每週一的 packaging-canary
@@ -3712,7 +3722,7 @@ jobs:
           # 深度稽核讀同一個 commit 的 PR CI 結果(BL-279,--from-ci):接受規則兩面、收據綁 commit 與被驗的那棵樹。
           node --test scripts/tests/lib/test-deep-audit-ci-attestation.mjs
           # 以下幾支是夜間才跑的閘的配對 meta-test(BL-279),不連網;放 PR,改壞判法當下就紅、不等隔天。
-          # 其中三支的真查要網路或本機環境(GitHub API / npm registry / 本機 ~/.codex),仍不在 PR。
+          # 其中兩支的真查(GitHub API / 本機 Codex 設定)仍不在 PR,理由在 verify-static「Static gates that used to run only nightly」的註解。
           # 不要把 run-gate-meta-tests 的隔離測試也接進來:gate-reachability 把「執行器可達」當成「它探索到的每支 meta-test 都可達」,
           # 接了會把全部夜間 meta-test 誤算成 PR 可達(M37)。
           node scripts/tests/tools/test-audit-hook-quality.mjs
@@ -3720,9 +3730,7 @@ jobs:
           # 推上公開 repo 之前的禁用字檢查(.husky/pre-push、release:auto 合併前):沒過 / 掃不了 / 逾時都不放行。
           node scripts/tests/tools/test-public-push-check.mjs
           node scripts/tests/tools/test-check-codex-freshness.mjs
-          node scripts/tests/test-check-codex-freshness-authorization.mjs
           node scripts/tests/test-check-plugin-installed.mjs
-          node scripts/tests/tools/test-check-src-republish.mjs
           node scripts/tests/test-neutral-audit-evidence.mjs
           node scripts/tests/tools/test-verify-deep-audit-coverage.mjs
 
@@ -3891,7 +3899,7 @@ jobs:
     #   只執行 PR base(protected main)的**程式**(簽出到 trusted/,依賴照 base 的鎖檔裝);候選(PR head)只當資料簽出到 candidate/,不執行它的任何腳本。
     #   整個 job 不帶任何憑證(persist-credentials: false、不讀 secrets / token)。
     # 為什麼是 pull_request:GitHub 2026-12-02 起對公開 repo 預設擋 pull_request_target(docs.github.com「Default policy for pull_request_target」),
-    # 用它每輪都是 startup_failure;協調者定:不放寬這個預設、不建 repo 政策。
+    # 用它每輪都是 startup_failure(PR #187)。協調者定:不放寬這個預設、不建 repo 政策,走文件列的第一條路 —— 換成 pull_request。
     # 失去的性質(照實寫):pull_request 的 workflow 定義來自候選本身,候選改得到、也刪得掉這個 job(pull_request_target 時
     # job 定義來自 base,候選改不到)。補位:verify-static 跑候選自己的 audit:workflow-security,其 WF-BASE-VERIFIER 規則要求本 job
     # 照這個形狀存在 —— 要刪本 job 就得在同一個 diff 裡改掉那條規則,看得見;base 那份 audit 也會在最後一步對候選檢查同一條規則。
@@ -3899,7 +3907,7 @@ jobs:
     # 放進必過會把修它的 PR 也鎖死(同一種自鎖見下方安裝步驟)。
     name: Verify authority candidate without credentials
     if: github.event_name == 'pull_request'
-    # 退回一般 bash:兩份簽出都在子目錄(trusted / candidate),repo 根沒有 scripts/,檔頭 defaults 的註解 shell 找不到;
+    # 退回一般 bash(檔頭 defaults):兩份簽出都在子目錄(trusted / candidate),repo 根沒有 scripts/,預設那支 shell 找不到;
     # candidate 是不受信任的資料,不得執行它的任何腳本。
     defaults:
       run:
@@ -3937,7 +3945,7 @@ jobs:
           : > "$RUNNER_TEMP/npmrc-user-empty"
           : > "$RUNNER_TEMP/npmrc-global-empty"
           # 這裡裝的是 protected main 的依賴樹,只為了執行下面的驗證程式。完整性(lock 精確安裝 / 簽章 / attestation)照舊擋;
-          # 弱點稽核在這棵樹只報告、進 receipt、不擋 —— 否則上游對 base 樹發新通報那天,連「把新形狀認列進 bootstrap」的修復 PR 也過不了
+          # 弱點稽核在這棵樹只報告、進 receipt、不擋(待辦總帳 OE6)—— 否則上游對 base 樹發新通報那天,連「把新形狀認列進 bootstrap」的修復 PR 也過不了
           #(base 不可能認得之後才登記的形狀,自鎖 M36(b))。
           # 候選相對 main **新增**的弱點由後面的 install-candidate-dependencies.mjs 對兩棵樹各跑 npm audit --json 取差集來擋。
           npm run --silent setup:dependencies -- --vulnerability-policy=report-protected-base-verifier

@@ -59,8 +59,7 @@ import {
   resolveGitHubRuntimeValidationContext,
   runtimeCertificationPaths,
 } from '../lib/runtime-certification.mjs'
-import { withoutServerDefaults } from '../../../scripts/lib/branch-protection-policy.mjs'
-import { GITHUB_API_VERSION } from '../../../scripts/lib/github-mutation-boundary.mjs'
+import { GITHUB_API_VERSION, withoutServerDefaults } from '../../../scripts/lib/branch-protection-policy.mjs'
 
 const DEFAULT_INVENTORY = resolve(GOVERNANCE_ROOT, 'inventory/managed-repos.json')
 const DEFAULT_DESIRED = resolve(GOVERNANCE_ROOT, 'desired/github.json')

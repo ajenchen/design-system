@@ -331,6 +331,9 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['layer-order', 'coachmark-corner']) treeNavigation.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     treeNavigation.onlyIn(/^node scripts\/gates\/browser\/composition-fidelity-visual-diff\.mjs --selftest$/, 'b')
     treeNavigation.onlyIn(/^node scripts\/gates\/browser\/composition-fidelity-visual-diff\.mjs \\$/, 'b')
+    // 圖放在 .git/ 底下(隱藏路徑):少了 include-hidden-files 會靜靜傳出空的
+    assert.deepEqual(treeNavigation.raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => [s.if, s.with?.name, s.with?.['include-hidden-files']]),
+      [["failure() && matrix.part == 'b'", 'composition-fidelity-artifacts', true]], 'verify-browser-tree-navigation:樣板複製品比對失敗時,第 b 格要上傳兩邊的圖與差異圖')
     // 2026-12-10(BL-046,0.1.0-beta.162 合回點 2):verify-browser-focus-inputs(CI 48469919164 瀏覽器閘那一步跑到第 17 支撞 25 分上限被取消)拆三格,
     // 切法照第一次讀回 CI 48482228311 的逐支秒數(記在 ci.yml 該 job 檔頭):a 拖曳 + DatePicker 打字開啟(CI 788 秒那一支)、b 焦點指示 + 區間預覽 + LinkInput 兩支 + Textarea + 共用承擔者焦點、c 選單 / 滑過後綴 / 殼層等十一支。
     const focusInputs = splitJob('verify-browser-focus-inputs', ['a', 'b', 'c'])
@@ -502,6 +505,8 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.deepEqual(ref.env, { REFERENCE_WANTED: `\${{ ${REFERENCE_CONSUMERS.map((id) => `contains(fromJSON(needs.ci-scope.outputs.run), '${id}')`).join(' || ')} }}` })
     assert.ok(ref.steps.every((step) => step.if === "env.REFERENCE_WANTED == 'true'"), '每一步都只在選到要參考建置的 job 時跑')
     assert.equal(ref.steps.filter((step) => String(step.run ?? '').includes('git worktree add tmp/ref-src')).length, 1)
+    // 建的 commit 與下面放回時核對的 commit 用同一個算法。建的那一步改問 origin/main 的話,main 在這一輪中途前進,下載的三個 job 就對不上而紅
+    assert.deepEqual(ref.steps.flatMap((step) => String(step.run ?? '').match(/(?<=^REF_SHA=").+(?="$)/gm) ?? []), ['$(git merge-base HEAD origin/main)'], '參考版要建合併基底那一個 commit')
     assert.equal(ref.steps.at(-2).run.trim(), 'node scripts/lib/browser-build-artifact.mjs --pack-reference="$RUNNER_TEMP/reference-storybook"')
     const upload = ref.steps.at(-1).with
     assert.deepEqual([upload.name, upload.path, upload['if-no-files-found']], ['reference-storybook', '${{ runner.temp }}/reference-storybook', 'error'])
@@ -550,7 +555,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.equal(suite?.env?.SHARD, '${{ matrix.shard }}')
   }
   // 2026-09-21:governance-control-plane 進 fan-in。這四支治理套件從 2026-09-08 起就被
-  // ci-gate-coverage 的 NOT_A_PR_GATE 明列為「目前是紅的」—— 而正因為沒人跑,紅了就沒人修。
+  // PR 例外名單明列為「目前是紅的」—— 而正因為沒人跑,紅了就沒人修。
   assert.equal(workflow.jobs['governance-control-plane'].name, 'Governance control plane(套件測試 + provider-neutral 殘留)')
   assert.equal(workflow.jobs['governance-control-plane'].timeoutMinutes, 15)
   assert.match(source, /npm run hooks:test/)
@@ -877,10 +882,46 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   assert.doesNotMatch(withoutAllowedVisualAudit, /setup:playwright|setup:provider-cli|test:governance-harnesses|test-governance-build-graph|@qijenchen\/governance test|storybook-smoke-test|visual-audit/)
 })
 
+/**
+ * `--check` 比的是「提交的檔」。同一個 job 裡先跑過會重寫它的產生器再 `--check`,就是拿剛寫好的跟自己比,永遠綠。
+ * 回傳先重寫才比的產生器(npm 別名展開後照執行順序看;重寫 = 同一支腳本不帶任何旗標跑)。重生之後要驗的,用 git diff 比。
+ */
+function checkedAfterRewrite(job, npmScripts) {
+  const expand = (line, depth = 0) => line.split(/&&|\|\||;/).flatMap((part) => {
+    const alias = /^\s*npm run (?:--silent )?([\w:.-]+)/.exec(part)?.[1]
+    return typeof npmScripts[alias] === 'string' && depth < 6 ? expand(npmScripts[alias], depth + 1) : [part]
+  })
+  const rewritten = new Set()
+  const problems = []
+  for (const command of job.steps.flatMap((step) => commandLines(step.run)).flatMap((line) => expand(line))) {
+    const file = /\bnode (scripts\/\S+\.mjs)/.exec(command)?.[1]
+    if (!file) continue
+    if (/\s--check\b/.test(command)) { if (rewritten.has(file)) problems.push(file) }
+    else if (!/\s--\S/.test(command)) rewritten.add(file)
+  }
+  return problems
+}
+
+test('產生檔先比提交的那一份、才准重寫:llms.txt 的 --check 排在 build-storybook 之前(兩面:排回後面要被抓到)', () => {
+  const npmScripts = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts
+  let jobs = 0
+  for (const file of readdirSync(resolve(ROOT, '.github/workflows')).filter((name) => name.endsWith('.yml'))) {
+    for (const [key, job] of Object.entries(loadYaml(readWorkflow(file)).jobs ?? {})) {
+      if (!job.steps) continue
+      jobs += 1
+      assert.deepEqual(checkedAfterRewrite(job, npmScripts), [], `${file} ${key}:先重寫了產生檔才 --check,提交的檔過期也不會紅 —— 把 --check 移到重寫之前,或改用 git diff 比`)
+    }
+  }
+  assert.ok(jobs > 40, `只讀到 ${jobs} 個 job(讀法壞了)`)
+  const lines = commandLines(loadYaml(readWorkflow('ci.yml')).jobs['verify-static'].steps.find((step) => step.name === 'Verify the shipped Storybook manifest').run)
+  assert.ok(lines.includes('npm run check:llms-txt') && lines.includes('npm run build-storybook'), 'verify-static 要同時有 check:llms-txt 與 build-storybook(沒有就沒在守)')
+  const moved = [...lines.filter((line) => line !== 'npm run check:llms-txt'), 'npm run check:llms-txt'].join('\n')
+  assert.deepEqual(checkedAfterRewrite({ steps: [{ run: moved }] }, npmScripts), ['scripts/gates/static/gen-llms-txt.mjs'], '對照組:排回建置之後 → 指名那一支')
+})
+
 for (const name of [
   'a11y-and-size.yml',
   'visual-regression.yml',
-  'composition-fidelity.yml',
   'packaging-canary.yml',
 ]) {
   test(`${name} is scheduled/manual, outside the PR gate, and reports failures truthfully`, () => {
@@ -890,10 +931,9 @@ for (const name of [
     // 但能發 repository_dispatch(204);只監聽按鈕 = 把重拍綁在「user 親手登入按下去」這個代理上。事件型別封閉為一個。
     // 2026-10-14(R3):visual-regression 再多一個 push —— 只在非 main 分支、只在重拍請求檔變動時(下方專門那條測試逐項斷言);
     // 它仍然不是 PR 閘:沒有 pull_request、job 名不像必過檢查、不進 ci.yml 的 fan-in。
-    // 2026-12-07(BL-279 規格核對):composition-fidelity 的排程退場(PR CI 每個 PR 跑逐字相同的比對),只剩手動看差異圖
     // 2026-12-19(0.1.0-beta.168 sched 包):SCHEDULED_RUN_WORKFLOWS 裡的(a11y-and-size / packaging-canary)也多 push(只看自己的請求檔)與
     // repository_dispatch —— 形狀、閘與名單雙向在下面「排程監看在分支上合併前就跑」那條測試逐項斷言;同樣不是 PR 閘
-    const expectedTriggers = name === 'visual-regression.yml' || SCHEDULED_RUN_WORKFLOWS.includes(name) ? ['push', 'repository_dispatch', 'schedule', 'workflow_dispatch'] : name === 'composition-fidelity.yml' ? ['workflow_dispatch'] : ['schedule', 'workflow_dispatch']
+    const expectedTriggers = name === 'visual-regression.yml' || SCHEDULED_RUN_WORKFLOWS.includes(name) ? ['push', 'repository_dispatch', 'schedule', 'workflow_dispatch'] : ['schedule', 'workflow_dispatch']
     assert.deepEqual(Object.keys(workflow.on).sort(), expectedTriggers)
     if (name === 'visual-regression.yml') {
       assert.match(source, /repository_dispatch:\n\s+types: \[visual-regression-run\]/)
@@ -1227,7 +1267,7 @@ test('BL-587 CI 的 apt 只讀 Ubuntu 套件庫金鑰簽章的來源,只經一�
   const workflowFiles = readdirSync(resolve(ROOT, '.github/workflows')).filter((name) => /\.ya?ml$/.test(name))
   const scan = aptScan(workflowFiles.map((file) => [file, loadYaml(readWorkflow(file))]))
   assert.deepEqual(scan.problems, [], scan.problems.join('\n'))
-  assert.ok(scan.guards.length >= 6 && scan.installs.length >= 3 && scan.sites >= 7, `對照組失效:掃到 ${scan.guards.length} 個設定步驟、${scan.installs.length} 個 install、${scan.sites} 處 Playwright 叫 apt(預期至少 6 / 3 / 7)`)
+  assert.ok(scan.guards.length >= 5 && scan.installs.length >= 3 && scan.sites >= 6, `對照組失效:掃到 ${scan.guards.length} 個設定步驟、${scan.installs.length} 個 install、${scan.sites} 處 Playwright 叫 apt(預期至少 5 / 3 / 6)`)
 
   // scripts/ 裡出現 --with-deps / withDeps / install-deps / apt-get / apt-config / apt install 的檔,逐檔分類(兩向);測試、夾具、閘的突變副本(.gate-bundles)與資料不算
   const codeFiles = []
@@ -2718,9 +2758,9 @@ test('BL-276 量字幾何的瀏覽器閘:呼叫 probeCjkFont 或宣告 @font-ind
 const ANNOTATE_SCRIPT = 'scripts/gates/static/ci-tail-keep-annotations.mjs'
 const ANNOTATE_SHELL = `node ${ANNOTATE_SCRIPT} --shell {0}`
 const PLAIN_SHELL = 'bash -eo pipefail {0}'
-// 前 6 支原本就是 bash -eo pipefail {0}(換成註解 shell 語意不變);第 7、8 支原本沒寫 shell(bash -e),每一步都是單一指令、沒有管線
+// 前 5 支原本就是 bash -eo pipefail {0}(換成註解 shell 語意不變);第 6、7 支原本沒寫 shell(bash -e),每一步都是單一指令、沒有管線
 // 發布後的兩個驗證 job 都簽出根目錄。只有不簽出程式碼的回報 job 使用 bash。
-const ANNOTATED_WORKFLOWS = ['ci.yml', 'focus-deep-gates.yml', 'story-screenshots.yml', 'composition-fidelity.yml', 'a11y-and-size.yml', 'visual-regression.yml', 'governance-harnesses.yml', 'packaging-canary.yml', 'verify-published-consumer.yml']
+const ANNOTATED_WORKFLOWS = ['ci.yml', 'focus-deep-gates.yml', 'story-screenshots.yml', 'a11y-and-size.yml', 'visual-regression.yml', 'governance-harnesses.yml', 'packaging-canary.yml', 'verify-published-consumer.yml']
 // 退回 bash 的 job(理由寫在各 job 的註解;下面的判定也驗「理由仍成立」—— 簽到完整 repo 根了就得拿掉)
 // BL-340(2026-12-09):verify 改成簽出 repo 跑 --fan-in,不再退回 bash(走預設的註解 shell)
 // 2026-12-19(0.1.0-beta.168 sched 包):四支排程 workflow 的 request-gate 同 rebake-gate,只稀疏簽出請求檔與判定腳本

@@ -1290,10 +1290,21 @@ export function fillMergeEntry(merge, { read = null, fixes = {}, returns = {} })
   return { entry: { ...rest, packages: entry.packages, coordinator: entry.coordinator, coordinatorAgents: entry.coordinatorAgents, skills: entry.skills, contextCost: entry.contextCost }, problems }
 }
 
+/** 展開到「每包每欄一行」,更深的寫成一行。少展開一層,兩條分支各加一包會改到同一行、合不起來(merge-point --selftest 用 git merge-file 驗)。 */
+const LEDGER_DEPTH = 5
+function layOut(value, depth = 0) {
+  const rows = value !== null && typeof value === 'object' && depth < LEDGER_DEPTH ? Object.entries(value) : []
+  if (!rows.length) return JSON.stringify(value)
+  const list = Array.isArray(value)
+  const pad = '  '.repeat(depth)
+  const lines = rows.map(([key, item]) => `${pad}  ${list ? '' : `${JSON.stringify(key)}: `}${layOut(item, depth + 1)}`)
+  return `${list ? '[' : '{'}\n${lines.join(',\n')}\n${pad}${list ? ']' : '}'}`
+}
+
 /** 合回點帳本的落檔文字(每一個寫入處都走這裡):能從別筆算回來的 CI 讀數不存第二份(defense-health compactCiCost;舊紀錄也在下一次寫入時收掉)。 */
 export function ledgerText(ledger) {
   const merges = ledger.merges.map((merge) => (merge?.ciCost ? { ...merge, ciCost: compactCiCost(merge.ciCost, ledger.merges) } : merge))
-  return `${JSON.stringify({ ...ledger, merges }, null, 2)}\n`
+  return `${layOut(JSON.parse(JSON.stringify({ ...ledger, merges })))}\n`
 }
 
 /** 合回點紀錄的形狀(純函式):錯誤字串陣列,空 = 對。release:status 讀之前也用它驗。 */
@@ -2227,7 +2238,7 @@ function fillBudgetsCli(args) {
   const { next, filled } = fillDraftBudgets(ledger, args.version)
   const errors = validateLedger(next)
   if (errors.length) { console.error(`✗ 不寫:\n  ${errors.join('\n  ')}`); return 1 }
-  if (!args['dry-run'] && filled.length) writeFileSync(ledgerFile, `${JSON.stringify(next, null, 2)}\n`)
+  if (!args['dry-run'] && filled.length) writeFileSync(ledgerFile, ledgerText(next))
   const left = next.merges.filter((merge) => merge.version === args.version && String(merge.at ?? '') >= DRAFT_BUDGET_FILL_FROM).flatMap((merge) => merge.packages.filter((pkg) => !pkg.budget).map((pkg) => `${merge.id}/${pkg.name}`))
   console.log(`${args['dry-run'] ? '(--dry-run,不寫)' : '✓'} 派工預算(${DRAFT_BUDGET_FILL_FROM} 起記的合回點):補 ${filled.length} 包次;仍沒有 ${left.length} 包次(那一包的草稿沒進包 × 目標表,或草稿沒寫預算)`)
   for (const item of filled) console.log(`  補 ${item}`)
@@ -2256,7 +2267,7 @@ function noteUsageCli(args) {
   const { next, noted, problems } = noteUsageUnmeasured(ledger, args.usageUnmeasured)
   const errors = [...problems, ...validateLedger(next)]
   if (errors.length) { console.error(`✗ 不寫:\n  ${errors.join('\n  ')}`); return 1 }
-  if (!args['dry-run'] && noted.length) writeFileSync(ledgerFile, `${JSON.stringify(next, null, 2)}\n`)
+  if (!args['dry-run'] && noted.length) writeFileSync(ledgerFile, ledgerText(next))
   console.log(`${args['dry-run'] ? '(--dry-run,不寫)' : '✓'} 花費補不回的理由:寫 ${noted.length} 包次`)
   return 0
 }

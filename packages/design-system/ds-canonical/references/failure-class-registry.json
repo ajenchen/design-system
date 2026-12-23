@@ -235,19 +235,6 @@
    "retire": "已達成(size-limit 在 PR CI),刪除本 workflow"
   },
   {
-   "id": "workflow:composition-fidelity.yml",
-   "trigger": "on-demand",
-   "reason": "service",
-   "humanDue": {
-    "when": "requested",
-    "source": {
-     "file": ".github/workflows/composition-fidelity.yml",
-     "quote": "PR 那一步失敗時不上傳差異圖,要看圖在這裡按一次"
-    }
-   },
-   "retire": "PR CI 那一步(ci.yml「Composition fidelity」)失敗時也上傳差異圖後退場;排程那份 2026-12-07 已退場(與 PR CI 逐字重複 = T6)"
-  },
-  {
    "id": "workflow:governance-harnesses.yml",
    "trigger": "scheduled",
    "reason": "T4",
@@ -1865,7 +1852,7 @@
      "test-interaction-ladder-invariant.mjs",
      "test-layer-order-invariant.mjs",
      "test-layout-body-edges-invariant.mjs",
-      "test-link-input-clear-invariant.mjs",
+     "test-link-input-clear-invariant.mjs",
      "test-link-input-error-text-invariant.mjs",
      "test-menu-message-row-invariant.mjs",
      "test-modifier-click-focus-invariant.mjs",
@@ -1935,7 +1922,6 @@
      "test-story-determinism-invariant.mjs",
      "test-story-helper-duplication-invariant.mjs",
      "test-storybook-docs-race-invariant.mjs",
-     "test-storybook-test-only-semantics.mjs",
      "test-storybook-third-party-notices-invariant.mjs",
      "test-switch-thumb-ring-invariant.mjs",
      "test-sync-all-transaction.mjs",
@@ -2238,7 +2224,7 @@
   {"ref":"packages/design-system/src/components/Steps/steps.spec.md#邊界案例","sha":"c08ace2bff45","rest":true,"reason":"文字收斂:改後「長相見 `./steps-state-visuals.spec.md`」;test-slot-content-false 守條件渲染那一條,不變 / 2026-12-22:加一句「一個步驟裡的名稱、說明、內容用 Fragment 包起來,跟直接寫一樣」,由 test-slot-content-false.mjs 的 Fragment Steps 直排、橫排兩格守(改前紅、改後綠)"},
   {"ref":"packages/design-system/src/components/TimePicker/time-picker.spec.md#鍵盤","sha":"f6b5cd7e0201","rest":true,"reason":"這段沿用「選取當下就送出了,不是放棄」那一版;datepicker-typeable-open 守的按鍵行為不變(這次拿掉「| Esc | 關 Panel(不確認) |」、換成「| Esc | 關 Panel(已選的值留著 —— 選取當下就送出了」)(這次拿掉「| Esc | 關 Panel(不確認) |」、換成「| Esc | 關 Panel(已選的值留著 —— 選取當下就送出了」)"},
   {"ref":"packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例","sha":"bc5d855cead0","rest":true,"reason":"改寫的「edit 路徑回查 `people` 與 `suggestions`(兩邊都有 `id` 比 `id`,否則比姓名)」與新增的同名、頭像堆疊兩條由 people-picker-sole-person-parity-invariant 的原始碼段量(同名點到誰就收到誰、+N 不超出欄位);查不到時退回純名字、沒給 id 的同名取第一位沒有格子量,其餘邊界案例沒改;併入發版前稽核的改字後重看:只補出處標示,做法與檢查的格子沒變;改了的字:「他人照舊是姓名。(AI 推導:`PersonData` 只有 `id」;同名那一條補三家出處(BL-830),拿掉「(AI 推導:`PersonData` 只有 `id` 分得出兩位同名的人」、加上「依據(顯示的字會重複時,由使用端給唯一的識別值)」;做法沒改,原始碼段照舊量,引文改收到「其他人照舊是姓名。」為止"},
-  {"ref":"infra/governance/providers/harness-authority-contracts.json#entries.entryId=release-supply-chain","sha":"6aba70c41a83","rest":true,"reason":"整批拿掉的「exact-release-finalizer-mirror-handoff」「exact-github-actions-artifact-identity-library」「release-stage-run-identity」與它們的測試,是已經退場的交接檔流程,宣稱的字也跟著拿掉收尾收據;test-workflow-security.mjs 引的物料清單與流程身分那一句仍在,它守的條件沒變"},
+  {"ref":"infra/governance/providers/harness-authority-contracts.json#entries.entryId=release-supply-chain","sha":"9ee0ab3a4c4b","rest":true,"reason":"執行者清單拿掉已退場的「executedTestOwners[].path = scripts/tests/tools/test-check-src-republish.mjs」(檔案已不存在,工具本身沒有人跑;版號沒升由發版流程合併前的判定擋,infra/governance/test/release-workflow.test.mjs 的 R100 與 test-release-consent.mjs 的 BL-224 表在守)。兩句宣稱的字沒變;test-workflow-security.mjs 判的是物料清單與流程身分,不讀這支,不用改"},
   {"ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#預設:浮層的 body 是一份可選清單 → 走選單列(user 拍板;原話(逐字)「我是覺得若 modal 內的內容本質跟 select menu 一樣都是在做類似的事情的話（選擇某個東西的值），那應該預設是選單吧？至於欄位顯示的部分，我覺得也是選單」,2026-09-16 22:37 對話紀錄 b1e3fe19 第 150794 行,回的是「篩選面板要不要換成選單列」;規格原記 2026-09-17)","sha":"128f7d5c9896","rest":true,"reason":"標題的「2026-09-17 user 拍板」換成逐字原話與它回答的題目,規則一字未改;overlay-list-as-region-invariant 量的是這種清單的列前緣對齊標題,不受影響 / 新增「沒有搜尋框時清單自己在 `Tab` 路上、浮層打開焦點就落在它」由 escape-and-focus-contract-invariant 的 F-open-landing-list 量(Popover / Dialog / Sheet 各一);清單貼齊左右邊仍由 overlay-list-as-region-invariant 量(0.1.0-beta.168,2026-12-22)"},
   {"ref":"packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#常數","sha":"e3c6768c36e5","rest":true,"reason":"整列拿掉的「| `ARROW_BUTTON_WIDTH` | 32px |」換成跟按鈕尺寸同一個來源的兩個常數;board-scroll-edge-invariant 同一個 PR 改量箭頭實際寬,其他常數沒動"},
   {"ref":"packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W5:md tabs size 為 future tier,目前無 use case","sha":"10a514786c8e","rest":true,"reason":"只把原話移到同一句:「主內容區用 `sm`」取代原來的語序,md 仍沒有定案用途,實作不用動"},
@@ -2318,7 +2304,7 @@
   {"ref":"packages/design-system/ds-canonical/skills/deep-audit-cross-codex/references/phase-a-workflow.md#M31 五步(明確要求獨立審查時才走;2026-12-22 從 meta-patterns M31 逐字搬來)","sha":"91ba3fe1e580","rest":true,"reason":"從 meta-patterns M31 逐字搬來;只有啟動前先完成 Phase A 那一句由兩支技能宣告;五步目前沒有機器擋,由審查的人照做"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M37","sha":"de1c5d53e693","rest":true,"reason":"三問、沒觀察到不等於沒發生、交付物先於回覆文字都沒動;這次只把例子欄的「一日七犯」清單縮成指標"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M36","sha":"a2e4f57dae26","rest":true,"reason":"只縮短錯例的寫法,原句「錯例:Combobox tagPadding 的理由被我自己編成」的經過住 historical-bugs.md;引得出原話、禁自鎖四問、指令不交給使用者跑三塊規則沒動,三支實作(stop_self_audit 的 8b 與 10 等)照舊守"},
-  {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M32","sha":"ba53cdee923a","rest":true,"reason":"量像素不量屬性、文字宣稱要讀原始碼、先證明會紅、五題、等元素本身、空結果先驗查詢,這幾句都沒動;「錨(一案一行)」那串個案搬到 historical-bugs.md「M32 儀器錨例」,寫量具前去讀;「誰呼叫它(grep CI)」由 ci-gate-coverage 實作;整句拿掉的「其餘舊子規則的去處」是指路,「先歸因再消融」與「第四題錨」是個案;要讀原始碼、先弄壞、等元素本身這些判準仍在,各實作的引文都逐字對得到"},
+  {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M32","sha":"ba53cdee923a","rest":true,"reason":"量像素不量屬性、文字宣稱要讀原始碼、先證明會紅、五題、等元素本身、空結果先驗查詢,這幾句都沒動;「錨(一案一行)」那串個案搬到 historical-bugs.md「M32 儀器錨例」,寫量具前去讀;「誰呼叫它(grep CI)」由 gate-reachability-invariant 實作;整句拿掉的「其餘舊子規則的去處」是指路,「先歸因再消融」與「第四題錨」是個案;要讀原始碼、先弄壞、等元素本身這些判準仍在,各實作的引文都逐字對得到"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M31","sha":"cb90e8dab94d","reason":"什麼時候才啟動獨立審查由 AI 照 user 有沒有明確要求判。啟動條件、豁免要入收據、執行 authority、不從技能名推斷審查者,原本跟 AGENTS.md「# Independent second opinion」各寫一份,拿掉「只有 task／deliverable 明確要求 independent review 時才啟動；exact run waiver 必記 receipt」這份重複,改成指過去;五步仍住 phase-a-workflow.md「M31 五步」,沒有機器擋"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M29","sha":"49c2e9834938","rest":true,"reason":"動手前先找主人規格、列三欄表那幾句沒動;例子欄縮成「連 5 輪跳過規格先查」,原文搬到 historical-bugs.md;例子欄拿掉的「連 5 round 跳過 spec anchor pre-grep」是當時的經過;hook 判的是動手前有沒有查主人規格"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M28","sha":"ddfe7cc588b7","rest":true,"reason":"只縮重複:「standard release 只走 `infra/governance/release-workflow.json` 的五步」與「同一份 SKILL 1.5」改成「發版只走上面兩處寫的五步與合併前的發版同意閘」(正本是同一列開頭要求必讀的 AGENTS.md 那一段與 standard-release SKILL);一個 session 一條分支一個 PR、禁直推沒變,check_solo_workflow.sh 讀的那一句一字未改,不用跟著改"},
@@ -3738,18 +3724,6 @@
     "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
-  "scripts/data/audit-gate-meta-test-coverage.baseline.json#debtReasons": {
-   "kind": "record",
-   "why": "knownDebt 每筆的理由(跟著 knownDebt 一起增減),本身不是另一份名單"
-  },
-  "scripts/data/audit-gate-meta-test-coverage.baseline.json#knownDebt": {
-   "kind": "shrink-only",
-   "why": "配對 meta-test 缺漏的既有欠債(檔頭寫明 zero-debt,目前 0 筆)",
-   "reader": {
-    "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
-   }
-  },
   "scripts/data/audit-gate-meta-test-coverage.baseline.json#redSurface": {
    "kind": "shrink-only",
    "why": "紅面只在排程跑的配對(nightlyOnlyPairs,只准變短):要接進 PR 或說清楚為什麼只能排程",
@@ -3808,7 +3782,7 @@
   },
   "scripts/data/exemption-expiry-baseline.json#byKind": {
    "kind": "record",
-   "why": "entries 的分類計數(由 entries 算出),不是另一份名單"
+   "why": "這次掃到的分類計數(由檢查算出),不是另一份名單"
   },
   "scripts/data/exemption-expiry-baseline.json#entries": {
    "kind": "shrink-only",
@@ -3912,7 +3886,7 @@
   },
   "scripts/data/hook-ci-replay-baseline.json#texts": {
    "kind": "record",
-   "why": "cells 每格的原文(檔頭寫明只給人讀),跟著 cells 增減"
+   "why": "cells 的指紋對到的原文(每種一行,只給人讀),跟著 cells 增減"
   },
   "scripts/data/hook-latency-baseline.json#groups": {
    "kind": "record",
@@ -4091,7 +4065,6 @@
   },
   "scripts/gates/static/audit-gate-meta-test-coverage.mjs": {
    "lists": [
-    "scripts/data/audit-gate-meta-test-coverage.baseline.json#knownDebt",
     "scripts/data/audit-gate-meta-test-coverage.baseline.json#redSurface"
    ]
   },

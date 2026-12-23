@@ -725,7 +725,7 @@ export function printResult(result, { out = line => console.log(line), err = lin
   const skipped = result.skipped ?? []
   console.log(`gate meta-tests(snapshot, lane=${result.lane.id}): discoverable=${result.discoverable} lane-members=${result.total} ran=${result.ran} pass=${result.pass} skipped=${skipped.length} failed=${result.failed.length} not-run=${result.notRun.length} duration=${formatDuration(result.durationMs)}/${formatDuration(result.lane.totalTimeoutMs)} excluded-by-class={${excluded}}`)
   if (skipped.length) {
-    console.log('· 略過(計在 pass 但沒驗到任何東西;它們的對照組由 ci.yml 瀏覽器 job 跑,scripts/gates/browser/ci-gate-coverage.mjs 守):')
+    console.log('· 略過(計在 pass 但沒驗到任何東西;它們的對照組由 ci.yml 瀏覽器 job 跑,scripts/gates/static/audit-gate-meta-test-coverage.mjs 守):')
     console.log(`  ${skipped.map((stem) => `test-${stem}.mjs`).join(', ')}`)
   }
   if (result.callerDrift.length) {

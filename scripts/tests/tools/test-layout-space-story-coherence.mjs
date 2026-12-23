@@ -47,7 +47,7 @@ try {
       continue
     }
     for (const each of [CSS, STORY]) writeFileSync(join(dir, DIR, each), each === file ? source[each].replace(from, () => to) : source[each])
-    const run = spawnSync(process.execPath, [join(ROOT, 'scripts/tools/layout-space-story-coherence.mjs'), `--root=${dir}`], { encoding: 'utf8' })
+    const run = spawnSync(process.execPath, ['--', join(ROOT, 'scripts/tools/layout-space-story-coherence.mjs'), `--root=${dir}`], { encoding: 'utf8' })
     const named = [...run.stderr.matchAll(/^ {2}- (--layout-space-[\w-]+(?: md| lg)?):/gm)].map((m) => m[1])
     const ok = run.status === exit && JSON.stringify([...named].sort()) === JSON.stringify([...want].sort())
     if (!ok) failed += 1
