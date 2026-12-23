@@ -15,7 +15,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <DocText>MenuItem 排列選項裡的內容。名稱足夠辨識時就只放名稱，不夠時再加圖示、徽章或頭像。五種做法見<StoryLink kind="Design System/Internal/Menu/展示" name="名稱旁要放什麼">名稱旁要放什麼</StoryLink>。</DocText>
         <TutorialList>
-          <li><StoryLink kind="Design System/Components/SelectMenu/展示" name="多選">多選</StoryLink>時，勾選框一律放在最前面，圖示或頭像接在後面。</li>
+          <li><StoryLink kind="Design System/Components/PeoplePicker/展示" name="多人">多選</StoryLink>時，勾選框一律放在最前面，圖示或頭像接在後面。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
