@@ -164,7 +164,7 @@ export const Structure: Story = {
     <TutorialPage>
       <TutorialRule
         title="有標題時，主要操作靠右"
-        note="任務操作按重要性由右往左排列。同一樣式中，危險操作排在一般操作之後。同層級的按鈕要一起加上或省略圖示。"
+        note="任務操作按重要性由右往左排列。同層級的按鈕要一起加上或省略圖示。危險操作常用又能復原才放在列上，並排在同樣式的一般操作之後，其餘收進「更多」。"
       >
           <ToolbarFrame title="文件">
             <ButtonGroup>
@@ -259,7 +259,7 @@ export const Dividers: Story = {
 
       <TutorialRule
         title="無框操作後面接工具或關閉按鈕"
-        note="兩側都無框時，在第一個工具前加線，工具之間留白。關閉按鈕永遠放最後，前面一定要加線。試著切換篩選、排序和分組，確認哪些條件已啟用。"
+        note="兩側都無框時，在第一個工具前加線，工具之間留白。關閉按鈕永遠放最後，前面有操作就加線，只剩關閉按鈕時不加。試著切換篩選、排序和分組，確認哪些條件已啟用。"
       >
           <ToolbarFrame title="資料表">
             <ButtonGroup>

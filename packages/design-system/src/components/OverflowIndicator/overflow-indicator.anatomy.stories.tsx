@@ -39,20 +39,17 @@ type ShapeKey = 'circle' | 'tag'
 const SIZES: SizeKey[] = ['sm', 'md', 'lg']
 const SHAPES: ShapeKey[] = ['circle', 'tag']
 
-// 真實隱藏項目池(reviewer / assignee 溢出情境;count 可調,超出池長度時循環)— 取代編號 placeholder
-const HIDDEN_REVIEWERS = ['林思妤', '陳柏宇', 'Aisha Khan', '黃冠霖', 'Diego Santos', '王品澄', 'Nadia Petrova', '張哲瑋']
+// 真實隱藏項目池(reviewer / assignee 溢出情境)。數量滑桿的上限 = 這兩份的長度:收起幾個,名單就列幾個(overflow-indicator.spec.md「大數值」「名單比可用高還長」)
+const HIDDEN_REVIEWERS = ['林思妤', '陳柏宇', 'Aisha Khan', '黃冠霖', 'Diego Santos', '王品澄', 'Nadia Petrova', '張哲瑋', '黃怡君', '王文彬', '李思妤', '吳冠霆', '蔡佳芸', '陳俊宇', '周思涵', '林雅婷']
 
 // 規格頁的 +N 浮層裡放真的內容(稽核 L085「換成真實內容(隱藏的人名 / 標籤…)」),不寫「預覽」「N 人隱藏」這種佔位字。
 // 圓形 = 隱藏的人:每人一列的名字,與已發布版(main ec7466f5)元件檢閱器同一份寫法 —— 人員清單長相(每人一列 / 人員 Tag 橫排)
 // 待 user 決定(稽核 M083),決定前不在規格頁先改成其中一種。標籤形 = 隱藏的標籤:同產品 OverflowTagList 的預設(`<Tag size="sm">`)。
-const HIDDEN_LABELS = ['付款流程', '前端', 'QA', '無障礙', '效能', '設計審查', '文件', '後端']
+const HIDDEN_LABELS = ['付款流程', '前端', 'QA', '無障礙', '效能', '設計審查', '文件', '後端', '資安', '在地化', '行動版', '報表', '通知', '權限', '匯入', '搜尋']
 function HiddenPeople({ count }: { count: number }) {
   return (
     <div className="flex flex-col gap-1 text-caption min-w-[140px]">
-      {Array.from({ length: Math.min(count, 8) }).map((_, i) => (
-        <span key={i}>{HIDDEN_REVIEWERS[i % HIDDEN_REVIEWERS.length]}</span>
-      ))}
-      {count > 8 && <span className="text-fg-muted">…及其他 {count - 8} 位</span>}
+      {HIDDEN_REVIEWERS.slice(0, count).map((name) => <span key={name}>{name}</span>)}
     </div>
   )
 }
@@ -60,10 +57,9 @@ function HiddenItems({ shape, count }: { shape: ShapeKey; count: number }) {
   if (shape === 'circle') return <HiddenPeople count={count} />
   return (
     <>
-      {HIDDEN_LABELS.slice(0, Math.min(count, HIDDEN_LABELS.length)).map((label) => (
+      {HIDDEN_LABELS.slice(0, count).map((label) => (
         <Tag key={label} size="sm">{label}</Tag>
       ))}
-      {count > HIDDEN_LABELS.length && <span>另有 {count - HIDDEN_LABELS.length} 項</span>}
     </>
   )
 }
@@ -240,7 +236,7 @@ function OverflowInspector() {
               <tr><Th scope="row">觸發器</Th><Td>{shape === 'circle' ? <>正圓，寬高都是 {spec.heightPx}px；10 個以上寫 <code>9+</code></> : <>高 {spec.heightPx}px，寬度隨數字變；照實寫 <code>+{count}</code></>}</Td></tr>
               <tr><Th scope="row">字級</Th><Td><code>{textClass}</code>（{textPx}px，{shape} shape）</Td></tr>
               <tr><Th scope="row">展開內容</Th><Td><code>HoverCardContent</code> 使用 dark tooltip surface；清單以 <code>flex-wrap gap-1 p-2 max-w-[280px]</code> 收斂</Td></tr>
-              <tr><Th scope="row">互動</Th><Td>滑鼠移入或鍵盤聚焦觸發器後顯示完整隱藏項目清單</Td></tr>
+              <tr><Th scope="row">互動</Th><Td>滑鼠移入或鍵盤聚焦觸發器後，列出每一個收起的項目；比畫面高時在卡片裡捲動</Td></tr>
             </tbody>
           </DocTable>
         </ExampleSection>
@@ -263,7 +259,7 @@ function OverflowInspector() {
         <ExampleSection title="隱藏數量">
           <ExampleGroup>
             {/* DS Slider 取代原生 range(稽核 L054「有元件就用元件」) */}
-            <Slider min={1} max={30} value={[count]} onValueChange={(v) => setCount(v[0] ?? 1)} aria-label="調整隱藏項目數量" />
+            <Slider min={1} max={HIDDEN_LABELS.length} value={[count]} onValueChange={(v) => setCount(v[0] ?? 1)} aria-label="調整隱藏項目數量" />
             <SpecLabel as="p">隱藏 {count} 項</SpecLabel>
           </ExampleGroup>
         </ExampleSection>

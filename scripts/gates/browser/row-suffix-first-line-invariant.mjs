@@ -51,7 +51,7 @@
  *   「24px 閾值對齊規則」段改寫了核心原則一句、公式表補「掃描式 lg 為 body × 1.3」,前綴段量的仍是「label + gap + description 文字塊的垂直中心」;
  *   「列的右端後綴與內容的最小距離」段補一句「沒有列尾時行尾算最右端」,水平段量的那批列尾不變
  *   判定跟著改:位置段加 FileItem 三則(豐富樣式 / 上傳管理器 / 已上傳)× 兩種密度;縮圖在內容外一層 → 這幾則往上找前綴(outerPrefix);判定表加修前 / 修後兩列。
- *   垂直段「圖示動作通用零件決策」的第一列就是 FileItem 大縮圖版 + 說明:不再拿它對第一行(下限 8 → 5),整則加進位置段。其餘各段量的東西與判定不變
+ *   垂直段「圖示能不能點、用哪種按鈕」的第一列就是 FileItem 大縮圖版 + 說明:不再拿它對第一行(下限 8 → 5),整則加進位置段。其餘各段量的東西與判定不變
  *   「建議放」欄、限制表、各種列的表都改成由題號推出;「擇一」兩個字拿掉,限制本身(不以不同的基準同時出現)一字未改;
  *   一句話的「屬於某一行 / 屬於整列的東西」改成「放在某一行 / 放在列尾的東西」(對齊看的是位置:排在第一行行尾的操作對那一行)。判定跟著改:
  *   MenuItem 大頭像 + 說明的列同時有 tag 與箭頭 → 箭頭由「tag 併進列尾、對頭像那條線」改成「排在第一行行尾」(探針第三列改量第一行);
@@ -95,7 +95,7 @@
  *   同一份清單右緣同一個 x);列尾的中線 = 前綴那條線(大頭像 + 說明 → 名字行上緣到說明第一行下緣的中點,說明兩行也一樣;其餘 → 第一行);
  *   大前綴 + 說明的列同時看得見行尾與列尾 → 紅。量法、判定、對照組 (i)–(n) 見下方「位置段」註解。
  *   FileItem 大縮圖版也在位置段(2026-12-09 user 定):縮圖在內容外一層、自己靠上(2026-04-23 校準),列尾照同一條 —— 有說明 → 檔名一行 + 間距 + 說明一行的中間;
- *   三則範例(豐富樣式 / 上傳管理器 / 已上傳)× 兩種密度,加上「圖示動作通用零件決策」裡的那一列(垂直段原本拿它對第一行,改由位置段量)。
+ *   三則範例(豐富樣式 / 上傳管理器 / 已上傳)× 兩種密度,加上「圖示能不能點、用哪種按鈕」裡的那一列(垂直段原本拿它對第一行,改由位置段量)。
  *   修前(列尾一行高、對第一行)每一處高 8.8px(標準)= 對照組 (j) 的寫法。
  *
  * 出處:2026-10-27 user 原話「sidebar的展示“群組動作”為何群組標題'所有專案'右邊的那個‘+'偏上？？？看起來完全沒有遵循 item anatomy 的layout原則啊？
@@ -501,7 +501,7 @@ const H_TARGETS = [
   { id: 'design-system-components-alert-展示--corner-action-group', min: { 'notice-suffix-h': 1 }, waitFor: ['[data-dismiss]'] },
   { id: 'design-system-components-select-展示--modes', min: { 'field-chevron': 1 }, waitFor: ['svg.lucide-chevron-down'] },
   // 頁面列表列(以 slot 零件組;列距 gap-3 = 12,不是 8 —— BL-371):「列後面的三個位置」第二段成員名單(列給 0、面板給 loose)、
-  // 分享名單(列給 0、對話框主體給 loose;test-only 的開啟狀態,對話框渲染在 #storybook-root 外)、「圖示色彩 + 消費元件預設」的 ListItem 模擬(列自己 px-4)
+  // 分享名單(列給 0、對話框主體給 loose;test-only 的開啟狀態,對話框渲染在 #storybook-root 外)、「圖示什麼時候要淡」的 ListItem 模擬(列自己 px-4)
   { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'list-row-end': 4 }, scope: 'ul[aria-label="專案成員"]', waitFor: ['ul[aria-label="專案成員"] [data-collection-remove]'] },
   { id: 'design-system-patterns-item-anatomy--row-removal-focus-open', min: { 'list-row-end': 4 }, scope: '[role="dialog"]', waitFor: ['[role="dialog"] [data-member-role]'] },
   { id: 'design-system-patterns-item-anatomy--icon-colors-and-presets', min: { 'list-row-end': 2 }, waitFor: ['span[data-item-slot="row-end"]'] },

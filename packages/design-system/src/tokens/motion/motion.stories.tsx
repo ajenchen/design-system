@@ -106,7 +106,7 @@ export const DelayFeel: Story = {
       <TutorialRule
         paragraph={false}
         title="文字提示"
-        note={`快速滑過下載按鈕，再停留 ${MOTION_DELAY_PLAIN_MS}ms，看看提示何時出現。`}
+        note={`快速滑過下載按鈕，再停留 ${MOTION_DELAY_PLAIN_MS}ms，看看提示何時出現。用鍵盤移到按鈕時不用等。`}
       >
         <div>
           <Button

@@ -84,6 +84,7 @@ export const Accessibility = {
         <li>項目裡有操作鈕（改名、封存）時，清單改用 <code>grid</code>，每個項目是一列，讀屏才讀得到按鈕。</li>
         <li>搜尋框與清單的 <code>aria-activedescendant</code> 指向同一個反白項目。用滑鼠點選結果時，焦點留在搜尋框。</li>
         <li>上下鍵移動反白，Home 和 End 跳到首尾，Enter 執行。輸入法組字時不觸發指令。</li>
+        <li>列尾的按鈕不在 Tab 順序裡。按右方向鍵進到反白那一列的按鈕，在第一顆按左方向鍵回到搜尋框。</li>
         <li>在 <code>CommandDialog</code> 按 Esc 關閉並回到原來的入口。內嵌清單不會關閉。</li>
         <li>空狀態使用 <code>role="presentation"</code>，載入訊息使用 <code>role="status"</code>，都不會當成選項。</li>
       </TutorialList>

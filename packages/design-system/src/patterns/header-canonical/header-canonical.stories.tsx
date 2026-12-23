@@ -40,7 +40,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '依內容選單列或雙列標頭。分頁多到一列放不下時，要用選單還是捲動看 Tabs 的展示。' } },
+    docs: { description: { component: '依內容選單列或雙列標頭。第二列只放分頁，這一頁在做什麼寫在內容最上方。分頁多到一列放不下時，要用選單還是捲動看 Tabs 的展示。' } },
   },
 }
 export default meta
@@ -145,15 +145,7 @@ function SingleRowDemo() {
   )
 }
 
-// 測試專用:「標題靠左、操作靠右、關閉前加一條線」由 Action Bar 展示「分隔線」教;這一則留給 header-first-gap 與
-// header-tabs-slot 兩支閘量單列標頭,也是 spec 指名的組裝範本。
-export const SingleRow = () => <SingleRowDemo />
-SingleRow.tags = ['test-only']
-SingleRow.parameters = {
-  docs: { description: { story: '標題靠左，操作靠右。關閉按鈕前留一條分隔線，降低誤觸機會。' } },
-}
-SingleRow.storyName = '單列(標題 + 動作列)'
-
+// 檔案的第一則不能是測試專用:文件頁沿用第一則的標籤,會整頁從側欄消失
 // header 含分頁列(對標 FileViewer InfoPanel / 設定頁 header):傳 tabsSlot 自動進兩列結構 —— 第一列標題、第二列分頁列全寬畫線
 export const WithTabs = () => (
   <Closable>
@@ -205,7 +197,7 @@ export const WithTabs = () => (
   </Closable>
 )
 WithTabs.parameters = {
-  docs: { description: { story: '第一列保留專案名稱，第二列放分頁。切換分頁時仍能辨認專案。' } },
+  docs: { description: { story: '第一列保留專案名稱，第二列放分頁。切換分頁時仍能辨認專案。兩列之間不畫線，只有分頁底下一條。' } },
 }
 WithTabs.storyName = '含分頁列'
 
@@ -262,6 +254,15 @@ function ProjectSettingsHeader({ overflow }: { overflow: 'scroll' | 'menu' }) {
     </div>
   )
 }
+
+// 測試專用:「標題靠左、操作靠右、關閉前加一條線」由 Action Bar 展示「分隔線」教;這一則留給 header-first-gap 與
+// header-tabs-slot 兩支閘量單列標頭,也是 spec 指名的組裝範本。
+export const SingleRow = () => <SingleRowDemo />
+SingleRow.tags = ['test-only']
+SingleRow.parameters = {
+  docs: { description: { story: '標題靠左，操作靠右。關閉按鈕前留一條分隔線，降低誤觸機會。' } },
+}
+SingleRow.storyName = '單列(標題 + 動作列)'
 
 // tabsSlot + overflow="scroll":窄 header 的分頁列單行橫向捲動(fade mask + 左右 arrow)
 export const WithTabsOverflowScroll = () => <ProjectSettingsHeader overflow="scroll" />

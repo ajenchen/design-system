@@ -13,7 +13,7 @@ const meta: Meta<typeof ResizeHandle> = {
   component: ResizeHandle,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '拖曳欄位或面板邊緣調整大小。用 Tab 聚焦把手後，也可以按方向鍵微調。' } },
+    docs: { description: { component: '拖曳欄位或面板邊緣調整大小。用 Tab 聚焦把手後，按哪個方向鍵，邊線就往哪移，所以右側面板的左緣按左鍵會變寬。對話框和側邊面板不能拖邊調整，改選固定寬度。' } },
   },
 }
 export default meta
@@ -60,7 +60,7 @@ function ColumnSizeDemo() {
       </SegmentedControl>
       <DocText>
         {mode === 'disabled'
-          ? '只保留分隔線。無法拖曳，按 Tab 也會略過。'
+          ? '分隔線還在，滑過不變色、游標也不變。無法拖曳，按 Tab 也會略過。'
           : '拖曳右側邊線，或聚焦後按左右鍵，每次移動 16px。按 Home 回到 120px。'}
         {mode === 'limited' && '按 End 跳到 320px。'}
         {mode === 'free' && '沒有上限時，按 End 不會改變欄寬。'}
@@ -84,7 +84,7 @@ export const Default: Story = {
   name: '調整欄寬或面板高度',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="調整欄寬" description="把手貼在欄位右緣，左右拖曳。">
+      <ExampleSection title="調整欄寬" description="把手貼在欄位右緣，左右拖曳。不開放調整時切到「停用」，看看分隔線有什麼不同。">
         <ColumnSizeDemo />
       </ExampleSection>
       <ExampleSection title="調整面板高度" description="把手貼在面板下緣，上下拖曳，或聚焦後按上下鍵。">

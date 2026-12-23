@@ -73,7 +73,7 @@ export const TypeScale: Story = {
           <TypeRow utility="text-body-lg"  meta="16px · 行高 1.5" sample="以 16px 為主的版面內文" />
           <TypeRow utility="text-body"     meta="14px · 行高 1.5" sample="一般內文、列表與表單說明" />
           <TypeRow utility="text-caption"  meta="12px · 行高 1.3" sample="圖表附註與標籤" />
-          <TypeRow utility="text-footnote" meta="10px · 行高 1.3" sample="法律文字與來源" />
+          <TypeRow utility="text-footnote" meta="10px · 行高 1.3" sample="來源標注這類附註，看不到也不影響操作" />
         </div>
       </TutorialSection>
 

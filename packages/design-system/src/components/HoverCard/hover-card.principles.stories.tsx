@@ -77,6 +77,10 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="whenNot">
+        <TutorialList>
+          <li>必須知道的事直接寫在畫面上，例如今天會自動作廢。卡片裡最多再說一次。</li>
+          <li>還沒有資料的對象不掛卡片，免得打開是空的。</li>
+        </TutorialList>
         {/* 理由換成桌機事實(F8 甲:不拿觸控當理由,登記簿 C27 / C28)。反例照稽核 M019 改寫、不拿掉:按下去就直接刪除 → primary + danger
             (button.spec.md「danger prop — 語意意圖」,BL-890),卡片內容用 DS 的 ItemContent、不再手刻紅框;
             按下去照反例的情境直接刪掉、跳 Toast(登記簿 A16:看得到的按鈕都要能動)—— 警告只在滑過的卡裡,沒停下來看的人就這樣刪了 */}
