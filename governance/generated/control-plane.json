@@ -455,12 +455,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1cd706fb0b29ac7e50bcf6754f6c2ae27ef001b29162a2d9a777a872bea7755e",
+      "hash": "sha256:1eeeaf27fbb78887aee22abfd04a454da2ef49d6e8c8ce5dfdc5a3e3092a8716",
       "id": "deep-audit-coverage-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/tools/test-verify-deep-audit-coverage.mjs",
-      "size": 51115,
+      "size": 51244,
       "type": "file"
     },
     {
@@ -518,12 +518,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a964ffe66a8c386ffd4e62501f593405019bbd24df1f4a8623d2de0be994defb",
+      "hash": "sha256:8a575145793dd3ad1334cf5efa9f6205bd14a6bb7275b97278ee8dcd1b416e33",
       "id": "deep-audit-evidence-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/deep-audit-evidence-contract.mjs",
-      "size": 126040,
+      "size": 124916,
       "type": "file"
     },
     {
@@ -2875,7 +2875,7 @@
         "scripts/generated/"
       ],
       "files": 1002,
-      "hash": "sha256:91899108b68cb7fef562978acd36ff746c6324618982411cc41ad3c6f0487a8a",
+      "hash": "sha256:a347e5dab47ad2d9f40c3a746bc5844f33a5d18099d0803a32b21716da1b575f",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
