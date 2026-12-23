@@ -726,8 +726,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
                   **貼邊鈕壓在別人的捲軸上時,鈕贏**(同日 user 拍板:「按鈕是蓋在表格上,
                   fab 通常也都是 z index 最上面的東西」)。實測貼邊鈕與 DataTable 垂直捲軸重疊約 11px,
                   在重疊區以真實滑鼠點擊 → 面板開啟、`scrollTop` 不變。
-                  注意 `document.elementFromPoint` **看不到原生捲軸**,這一條只能用真實指標事件驗。 */}
-              {/* 對齊這顆鈕,不開在指標旁(user 2026-12-23;context-menu.spec.md「開在哪裡」) */}
+                  注意 `document.elementFromPoint` **看不到原生捲軸**,這一條只能用真實指標事件驗。選單對齊這顆鈕、不開在指標旁(user 2026-12-23;context-menu.spec.md「開在哪裡」)。 */}
               <ContextMenuTrigger asChild anchor="trigger">
               <button
                 type="button"
