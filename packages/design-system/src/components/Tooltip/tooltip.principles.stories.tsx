@@ -40,14 +40,14 @@ export const UsageGuidance: Story = {
           title="操作後果要在確認前看得到"
           note="直接按「刪除帳號」試試。即使略過提示，仍能在確認框讀到無法復原的警告。"
         >
-          {/* 觸發鈕照 button.spec.md「danger prop」:後面還有一層確認 → secondary + danger;按了開確認框,警告寫在框裡(本則要教的正確位置) */}
+          {/* 觸發鈕照 button.spec.md「danger prop」:後面還有一層確認 → 預設黑字、單獨一顆用 tertiary;按了開確認框,警告寫在框裡(本則要教的正確位置) */}
           <Dialog>
             {/* TooltipTrigger 放最內側:放外側時它的 data-state(closed / delayed-open)蓋掉 DialogTrigger 的 open / closed
                 (lib/toggle-under-tooltip.tsx 檔頭「把 TooltipTrigger 放最內側」;scripts/gates/browser/context-menu-invariant.mjs Z2) */}
             <Tooltip>
               <DialogTrigger asChild>
                 <TooltipTrigger asChild>
-                  <Button variant="secondary">刪除帳號</Button>
+                  <Button variant="tertiary">刪除帳號</Button>
                 </TooltipTrigger>
               </DialogTrigger>
               <TooltipContent>此動作會永久刪除所有資料且無法復原</TooltipContent>

@@ -361,6 +361,8 @@ async function runTitleChecks(page, checks) {
   const want = (id, got, cut) => { if (got.cut !== cut) throw new InstrumentError(`${id}:標題「${got.text}」${cut ? '沒有' : ''}被截斷 —— 前提不成立(TITLE_WIDTH ${TITLE_WIDTH})`) }
   await scene(25)
   want('T-grow', await read(), false)
+  // TruncatedText 要等指標在那段字上動過才開始量(truncated-text.tsx,2026-12-23):先動一次再移開,後面「字沒換不重量」「換字要重量」才測得到
+  await page.hover(title); await page.mouse.move(1, 790)
   await page.evaluate(() => {
     window.__reads = 0
     const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollWidth')
