@@ -165,6 +165,7 @@ try {
           url.searchParams.get('path') !== '/story/' + story.searchParams.get('id') ||
           url.searchParams.get('uf') !== 'play' ||
           url.searchParams.get('panel') !== 'false' ||
+          url.searchParams.get('singleStory') !== 'true' ||
           url.searchParams.get('args') !== 'node:' + node ||
           a.target !== '_blank' ||
           !a.relList.contains('noopener') ||
@@ -180,6 +181,7 @@ try {
         for (const n of task.querySelectorAll('[data-step]')) {
           frames.add(n.dataset.step)
           checkLink(n.querySelector('a.uf-play'), n.dataset.step)
+          if (!n.querySelector('h3 > button.uf-title')?.textContent.trim()) issues.push('標題不能點 ' + n.dataset.step)
           const inspect = n.querySelector('button.uf-open')
           if (!inspect?.querySelector('img') || inspect.disabled || !inspect.getAttribute('aria-label'))
             issues.push('缺少可檢閱的畫面 ' + n.dataset.step)

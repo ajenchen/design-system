@@ -1,4 +1,3 @@
-import { setDocumentTheme } from '@qijenchen/design-system'
 import type { ComponentType } from 'react'
 import type { StoryObj } from '@storybook/react-vite'
 import { useFlowFocus } from './focus'
@@ -33,43 +32,10 @@ function Prototype({ App }: { App: ComponentType }) {
   return <App />
 }
 
-// Cover transient intermediate states, including portals. Only block real input:
-// Storybook still needs to run the product's declared steps to reach the target.
-function opening(title: string, signal: AbortSignal) {
-  const status = document.createElement('div')
-  status.className = 'uf-opening'
-  status.setAttribute('role', 'status')
-  // Steps prove that a screen was reached by reading the page. Keep this title
-  // out of their sight, or the cover itself passes for the product's own words.
-  status.attachShadow({ mode: 'open' }).textContent = '正在開啟「' + title + '」…'
-  document.body.append(status)
-  const stop = new AbortController()
-  const close = () => {
-    document.getElementById('uf-launch')?.remove()
-    stop.abort()
-    status.remove()
-  }
-  signal.addEventListener('abort', close, { once: true, signal: stop.signal })
-  for (const name of ['pointerdown', 'pointerup', 'click', 'keydown', 'keyup', 'beforeinput']) {
-    window.addEventListener(
-      name,
-      (event) => {
-        if (
-          !event.isTrusted ||
-          (event instanceof KeyboardEvent && (event.ctrlKey || event.metaKey || event.altKey))
-        )
-          return
-        event.preventDefault()
-        event.stopImmediatePropagation()
-      },
-      { capture: true, signal: stop.signal },
-    )
-  }
-  return close
-}
-
 // Storybook can leave a failed play function on its last intermediate screen.
 // Bound both the loader and the play phase. Never let a late result mark it ready.
+// Waiting and failing are shown around the example (ds-devmode/Opening.tsx), so
+// what opens here is exactly the story that the list opens.
 async function timedEntry<T>(signal: AbortSignal, run: (active: AbortSignal) => Promise<T>) {
   const timeout = new AbortController()
   const active = AbortSignal.any([signal, timeout.signal])
@@ -85,23 +51,6 @@ async function timedEntry<T>(signal: AbortSignal, run: (active: AbortSignal) => 
     window.clearTimeout(timer)
     timeout.abort()
   }
-}
-
-function entryFailed(signal: AbortSignal) {
-  document.getElementById('uf-launch')?.remove()
-  const dialog = document.createElement('dialog')
-  const label = '無法開啟指定畫面'
-  dialog.style.pointerEvents = 'auto'
-  dialog.setAttribute('aria-label', label)
-  dialog.textContent = label + '。'
-  const link = document.createElement('a')
-  link.textContent = '重新開啟'
-  link.href = location.href
-  dialog.append(link)
-  dialog.addEventListener('cancel', (event) => event.preventDefault())
-  signal.addEventListener('abort', () => dialog.remove(), { once: true })
-  document.body.append(dialog)
-  dialog.showModal()
 }
 
 /** One CSF story per feature. The app owns the states and the operations that reach them. */
@@ -139,27 +88,13 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
     // runs them from the Accessibility panel, outside interaction timing.
     globals: interactive ? { a11y: { manual: true } } : {},
     loaders: [
-      async ({ args, id, abortSignal, globals, parameters }) => {
+      async ({ args, id, abortSignal }) => {
         // Read the story's actual graph before it has any generated assets.
         // The build probe never mounts the canvas or starts speculative replays.
-        if (args.node === 'overview' && standalone) document.getElementById('uf-launch')?.remove()
         if (args.node === 'overview' && (window as Window & { __ufReadGraph?: boolean }).__ufReadGraph)
           return { definition: JSON.stringify({ id, graph }) }
         if (args.node !== 'overview') {
-          if (!Object.hasOwn(graph.nodes, args.node)) {
-            if (standalone) document.getElementById('uf-launch')?.remove()
-            throw Error('流程節點不存在')
-          }
-          const title = graph.nodes[args.node].title
-          if (standalone) {
-            // From here on timedEntry bounds each step and reports a failure.
-            const launch = document.getElementById('uf-launch')
-            if (launch) launch.dataset.owned = ''
-            document.getElementById('uf-stalled')?.remove()
-            if (!parameters.themes?.disable) setDocumentTheme(globals.theme ?? 'light')
-            document.documentElement.setAttribute('data-density', globals.density ?? 'md')
-          }
-          if (standalone) document.title = title + ' · ' + graph.title
+          if (!Object.hasOwn(graph.nodes, args.node)) throw Error('流程節點不存在')
           const direct = destination === 'play' ? checkpoint : undefined
           const start =
             direct &&
@@ -178,7 +113,6 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
           } catch (error) {
             apps.delete(abortSignal)
             if (direct && !abortSignal.aborted) retry()
-            else if (standalone && !abortSignal.aborted) entryFailed(abortSignal)
             if (!abortSignal.aborted) frame?.dispatchEvent(new Event(replayFailed))
             throw error
           }
@@ -211,9 +145,7 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
         __ufDefinition?: { id: string; graph: Flow; actions: string[] }
       }
       if (recorder.__ufRecording) recorder.__ufCapture = (await import('./capture')).capture
-      const close = standalone ? opening(graph.nodes[node].title, abortSignal) : undefined
       const enter = async (active: AbortSignal) => {
-        if (standalone) document.title = graph.nodes[node].title + ' · ' + graph.title
         if (loaded.start && checkpoint) {
           const doc = canvasElement.ownerDocument
           const start = loaded.start
@@ -248,11 +180,8 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
           return
         }
         if (abortSignal.aborted || !canvasElement.isConnected) return
-        if (standalone) entryFailed(abortSignal)
         frame?.dispatchEvent(new Event(replayFailed))
         throw error
-      } finally {
-        close?.()
       }
     },
   }

@@ -1,4 +1,4 @@
-import type { Camera } from './viewport'
+import type { Camera, Grip } from './viewport'
 
 export type Point = { x: number; y: number }
 type View = ReturnType<Camera['view']>
@@ -9,14 +9,19 @@ const midpoint = (a: Point, b: Point) => ({
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
 // Chromium reports a pinch as 100 * ln(scale), so 0.01 keeps the picture
-// exactly under the fingers. Wheel samples arrive one at a time and use the
-// same gain, or a slow notch on macOS (4 px) would barely zoom. A two-finger
-// scroll streams many whole pixels and needs a gentler one. A coarse notch
-// must not change the scale by 35-146% at once, even with OS acceleration.
-function zoomBy(delta: number, gain: number) {
-  const amount = Math.abs(delta)
-  return -Math.sign(delta) * Math.min(amount * gain, 0.1 + amount * 0.001, 0.4)
-}
+// exactly under the fingers. A slow machine merges many samples into one, which
+// must not turn into a leap. A two-finger scroll streams many whole pixels and
+// needs a gentler gain.
+const pinchBy = (amount: number) => Math.min(amount * 0.01, 0.14 + amount * 0.003, 0.5)
+const slideBy = (amount: number) => Math.min(amount * 0.003, 0.1 + amount * 0.001, 0.4)
+// A notch is a notch, whatever the system makes of it. A Mac reports anything
+// from 1 to 9 units for it, and falls back to 1 after every pause. Zoomed in
+// proportion, one steady turn runs three times as fast one moment and as slow
+// the next. Only a wheel finer than a notch counts by its share.
+const stepBy = (steps: number) => Math.min(steps * 0.36, 0.22 + steps * 0.03, 0.32)
+// A browser that paints 30 times a second reports at once what one with 60
+// reports in two. Notches this close together, in milliseconds, count as one.
+const oneNotch = 30
 
 // How far the view still has to go. Each sample adds to it and every paint
 // covers a share, critically damped, so motion neither stops between two
@@ -37,21 +42,36 @@ function advance(way: Way, dt: number, settle: number) {
 }
 
 const zoomKeys = ['+', '=', '-', '0', '1']
+/** How far a key pans, in a fixed step and in shares of the canvas height. */
+const panKeys: Record<string, [x: number, y: number, page: number]> = {
+  ArrowLeft: [-40, 0, 0],
+  ArrowRight: [40, 0, 0],
+  ArrowUp: [0, -40, 0],
+  ArrowDown: [0, 40, 0],
+  PageUp: [0, 0, -0.875],
+  PageDown: [0, 0, 0.875],
+}
 const mapKey = 'uf-map-key'
+// With these the browser enlarges the whole page. So does the software of many
+// mice when the wheel turns with a key held. Over the canvas they mean the
+// canvas. Resetting the page stays with the browser, as the way back.
+const pageKeys = (e: KeyboardEvent) =>
+  e.type === 'keydown' && (e.metaKey || e.ctrlKey) && !e.altKey && ['+', '=', '-'].includes(e.key)
 
 // An inline replay can own DOM focus (e.g. a dialog's input) even though
 // its iframe is outside the tab order. Keep navigation on the visible map
 // while zooming, and let Tab leave the embedded dialog's focus trap.
 export function forwardMapKey(e: KeyboardEvent) {
   if (!e.isTrusted || e.isComposing) return false
-  if (e.type === 'keyup' ? e.code !== 'Space' : e.ctrlKey || e.metaKey || e.altKey) return false
+  const page = pageKeys(e)
+  if (e.type === 'keyup' ? e.code !== 'Space' : !page && (e.ctrlKey || e.metaKey || e.altKey)) return false
   if (e.key !== 'Tab' && e.code !== 'Space' && !zoomKeys.includes(e.key)) return false
   const host = window.frameElement
   if (!host?.hasAttribute('data-uf-node')) return false
   const stage = host.ownerDocument.defaultView?.frameElement?.closest('.uf-stage[data-expanded=false]')
   const app = stage?.closest('.uf-app[data-inspect=true]')
   const pane = app?.querySelector<HTMLElement>('.uf-scroll')
-  if (!pane) return false
+  if (!pane || (page && !pane.matches(':hover'))) return false
   if (e.key === 'Tab') {
     const next = e.shiftKey ? pane : (app?.querySelector<HTMLElement>('[data-inspected] .uf-open') ?? pane)
     next.focus({ preventScroll: true })
@@ -73,7 +93,11 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
   let frame = 0
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   // Everything the wheel, trackpad or pinch asked for that is not painted yet.
-  let glide: { at: Point; zoom: Way; x: Way; y: Way; settle: number; time?: number } | undefined
+  let glide:
+    | { at: Point; held?: Grip; zoom: Way; x: Way; y: Way; settle: number; time?: number }
+    | undefined
+  // The way to a screen the reader asked for by name.
+  let trip: { screen: HTMLElement; from: View; time?: number } | undefined
   // The pace of the samples tells the devices apart. Fingers send one for every
   // paint, however slow the machine paints, and are followed almost directly.
   // A wheel sends a few steps a second and needs the time in between filled.
@@ -84,6 +108,9 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
     beat = 0,
     force = 0,
     direct = false,
+    notched = false,
+    notch = { since: -Infinity, way: 0, steps: 0, by: 0 },
+    ctrl = false,
     zooming = false
   // Storybook's clipped manager can scroll when focus enters the preview.
   // A one-pixel shift before the first wheel tick becomes ten pixels after
@@ -130,13 +157,13 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
     cancelAnimationFrame(frame)
     frame = 0
     batch = {}
-    glide = undefined
+    glide = trip = undefined
   }
   function step(dt: number, settle: number) {
     if (!glide) return
-    const { at, zoom, x, y } = glide
+    const { at, held, zoom, x, y } = glide
     const from = camera.view()
-    const next = camera.project(from, at, at, Math.exp(advance(zoom, dt, settle)))
+    const next = camera.project(from, at, at, Math.exp(advance(zoom, dt, settle)), held)
     camera.apply({
       scale: next.scale,
       x: next.x + advance(x, dt, settle),
@@ -159,11 +186,48 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
       glide = undefined
     } else frame = requestAnimationFrame(paint)
   }
+  // Show the way instead of cutting to the screen, so the reader still knows
+  // where it lies in the flow. Any input takes over from what is on display.
+  function travel(screen: HTMLElement) {
+    interrupt()
+    pane.dataset.quiet = 'true'
+    if (reduced.matches) return camera.fill(screen)
+    if (!pane.dataset.animating) pane.dispatchEvent(new Event('uf-viewstart'))
+    trip = { screen, from: camera.view() }
+    frame = requestAnimationFrame(fly)
+  }
+  function fly(time: number) {
+    frame = 0
+    if (!trip) return
+    const { screen, from } = trip
+    const to = camera.closeUp(screen)
+    if (!to) return stop()
+    trip.time ??= time - 16
+    const t = Math.min(1, (time - trip.time) / 320)
+    const eased = 1 - (1 - t) ** 3
+    // Scale in equal ratios, and move along with it. The two then arrive
+    // together, and the destination never leaves on the way.
+    const scale = from.scale * (to.scale / from.scale) ** eased
+    const span = to.scale - from.scale
+    const share = Math.abs(span) < from.scale * 0.001 ? eased : (scale - from.scale) / span
+    camera.fill(
+      screen,
+      t < 1 ? { scale, x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share } : to,
+    )
+    if (t < 1) frame = requestAnimationFrame(fly)
+    else trip = undefined
+  }
   function interrupt() {
     // Commit samples that arrived earlier in this frame and the last bit of
     // a finger's movement, never the remaining animation of a wheel.
     if (glide && (glide.time === undefined || glide.settle < 20)) step(0, 0)
     stop()
+  }
+  const way = (): Way => ({ left: 0, speed: 0 })
+  function begin() {
+    if (frame) return
+    if (!pane.dataset.animating) pane.dispatchEvent(new Event('uf-viewstart'))
+    frame = requestAnimationFrame(paint)
   }
   const inside = (e: Event) => e.target instanceof Node && pane.contains(e.target)
   const threshold = (e: PointerEvent) => (e.pointerType === 'touch' ? 8 : 5)
@@ -266,7 +330,9 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
     e.stopImmediatePropagation()
   }
   function key(e: KeyboardEvent, forwarded = false) {
-    if (pane.closest('[inert]') || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return
+    const page = pageKeys(e)
+    if (pane.closest('[inert]') || e.isComposing || e.altKey) return
+    if (page ? !pane.matches(':hover') : e.ctrlKey || e.metaKey) return
     // Tab may focus a previously offscreen node before the idle callback.
     // Restore the native scroll range before the browser reveals it.
     if (e.key === 'Tab') {
@@ -288,8 +354,22 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
       pane.dataset.hand = 'true'
       return
     }
+    const pan = panKeys[e.key]
+    if (pan && inside(e) && !e.shiftKey && !e.defaultPrevented) {
+      if ((e.target as Element).closest('input,textarea,select,[contenteditable=true]')) return
+      e.preventDefault()
+      if (trip) stop()
+      pane.dataset.quiet = 'true'
+      glide ??= { at: { x: 0, y: 0 }, zoom: way(), x: way(), y: way(), settle: 0 }
+      glide.settle = reduced.matches ? 0 : 35
+      glide.x.left += pan[0]
+      glide.y.left += pan[1] + pan[2] * pane.clientHeight
+      begin()
+      return
+    }
     if (!zoomKeys.includes(e.key)) return
-    if (!forwarded && !(e.target instanceof Node && pane.closest('.uf-app')?.contains(e.target))) return
+    if (!forwarded && !page && !(e.target instanceof Node && pane.closest('.uf-app')?.contains(e.target)))
+      return
     interrupt()
     if (e.key === '0') camera.original()
     else if (e.key === '1') fit()
@@ -325,6 +405,24 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
       delete pane.dataset.hand
     }
   }
+  // The canvas shares the page with a toolbar, a panel and the manager around
+  // it. A pinch that starts on one of them would enlarge the page itself, and
+  // canvas and tools no longer fit the window. Leave the way back open.
+  const owner = host?.id === 'storybook-preview-iframe' ? window.parent : undefined
+  const keepPage = (e: Event) => {
+    if (e.type === 'wheel' && !(e as WheelEvent).ctrlKey) return
+    if (((owner ?? window).visualViewport?.scale ?? 1) < 1.01) e.preventDefault()
+  }
+  for (const part of owner ? [window, owner] : [window])
+    for (const name of ['wheel', 'gesturestart', 'gesturechange']) part.addEventListener(name, keepPage, opt)
+  owner?.addEventListener('keydown', (e) => pageKeys(e) && key(e), opt)
+  const watch = (e: Event) => {
+    ctrl = (e as KeyboardEvent | PointerEvent).ctrlKey
+  }
+  for (const part of owner ? [window, owner] : [window])
+    for (const name of ['keydown', 'keyup', 'pointermove']) part.addEventListener(name, watch, opt)
+  // A reload of the preview drops the canvas without unmounting it.
+  window.addEventListener('pagehide', (e) => !e.persisted && scope.abort(), { signal: scope.signal })
   window.addEventListener('keydown', key, opt)
   window.addEventListener('keyup', release, opt)
   pane.addEventListener(
@@ -368,14 +466,17 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
         dy = e.deltaY * unit
       // One late sample does not turn a trackpad into a wheel.
       const since = e.timeStamp - last > 200 ? Infinity : e.timeStamp - last
-      // A busy machine delivers unevenly, so what began as fingers stays fingers.
-      // Not so for the notches of a wheel, however fast it spins. They count in
-      // 120s, whereas a finger counts 3 a pixel. A pinch counts in 120s too.
+      // Fingers count one or three for every pixel. The steps of a wheel count in units
+      // of their own, which differ by mouse, system and browser. One such step
+      // tells for the whole turn, however fast it spins. A pinch counts like a
+      // wheel too and claims Ctrl, though nobody holds that key.
       const { wheelDelta = 0 } = e as WheelEvent & { wheelDelta?: number }
-      const notch =
-        !e.ctrlKey && wheelDelta !== 0 && wheelDelta % 120 === 0 && wheelDelta !== -3 * (e.deltaY || e.deltaX)
+      const count = Math.abs(wheelDelta)
+      const own = [1, 3].every((per) => Math.abs(count - per * Math.abs(e.deltaY || e.deltaX)) > 3)
+      notched = (since < Infinity && notched) || (wheelDelta !== 0 && own && (!e.ctrlKey || ctrl))
+      // A busy machine delivers unevenly, so what began as fingers stays fingers.
       const limit = Math.max(direct ? 45 : 25, beat * 1.5)
-      direct = !notch && since < Infinity && Math.min(gap, since) <= limit
+      direct = !notched && since < Infinity && Math.min(gap, since) <= limit
       // Once the fingers lift, a trackpad keeps sending shrinking samples.
       // Letting go of the key meanwhile must not turn that zoom into a pan.
       // Pressing it always zooms, also in the middle of a pan.
@@ -383,6 +484,7 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
       const coasting = direct && size <= force * 1.2
       const zoom = e.ctrlKey || e.metaKey || (coasting && zooming)
       if (zoom ? !dy : !size) return
+      if (trip) stop()
       gap = since
       last = e.timeStamp
       force = size
@@ -391,9 +493,8 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
       // A wheel may arrive before the scroll notification.
       syncOrigin()
       const at = zoom ? wheelPoint(e) : null
-      const way = (): Way => ({ left: 0, speed: 0 })
       glide ??= { at: at ?? { x: 0, y: 0 }, zoom: way(), x: way(), y: way(), settle: 0 }
-      glide.settle = drag || reduced.matches ? 0 : direct ? 8 : Math.min(35, since)
+      glide.settle = drag || reduced.matches ? 0 : direct ? 8 : notched ? 35 : Math.min(35, since)
       // Fingers can slide and pinch in turn within one paint. Keep their order.
       if (glide.settle < 20 && (at ? glide.x.left || glide.y.left : glide.zoom.left)) step(0, 0)
       const from = camera.view()
@@ -407,8 +508,20 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
         one.left += amount
       }
       if (at) {
+        const rests = glide.zoom.left && distance(glide.at, at) < 0.01
         glide.at = at
-        add(glide.zoom, zoomBy(dy, e.ctrlKey || !direct ? 0.01 : 0.003))
+        if (!rests) glide.held = camera.grip(at)
+        const amount = Math.abs(dy)
+        const sign = -Math.sign(dy)
+        let by = e.ctrlKey || !direct ? pinchBy(amount) : slideBy(amount)
+        if (notched && count) {
+          if (e.timeStamp - notch.since >= oneNotch || notch.way !== sign)
+            notch = { since: e.timeStamp, way: sign, steps: 0, by: 0 }
+          notch.steps += count / 120
+          by = stepBy(notch.steps) - notch.by
+          notch.by += by
+        }
+        add(glide.zoom, sign * by)
         // Never store a way past the limits, or turning back would feel stuck.
         const { scale } = camera.project(from, at, at, Math.exp(glide.zoom.left))
         // At a limit the scale can still differ in its last bit. That is no way.
@@ -441,15 +554,15 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
         // A tick against a zoom limit must not hide a subsequent pan
         // in the same frame or discard a prototype that is still loading.
         if (still) return stop()
-        if (!pane.dataset.animating) pane.dispatchEvent(new Event('uf-viewstart'))
-        frame = requestAnimationFrame(paint)
+        begin()
       }
     },
     opt,
   )
   return {
     interrupt,
-    busy: () => !!glide || moving || !!pinch,
+    travel,
+    busy: () => !!glide || !!trip || moving || !!pinch,
     dispose() {
       cancel()
       scope.abort()

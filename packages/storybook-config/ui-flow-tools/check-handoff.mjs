@@ -190,49 +190,48 @@ try {
       assert.equal(link.searchParams.get('path'), '/story/' + id)
       assert.equal(link.searchParams.get('args'), 'node:' + graph.start)
       assert.equal(link.searchParams.get('uf'), 'play')
+      assert.equal(link.searchParams.get('singleStory'), 'true')
       assert(await child.evaluate(() => window.opener === null && window.top === window))
       assert.equal(await frame.locator('.uf-app, .uf-stage').count(), 0)
       assert.equal(await embedded.count(), 0, '進入原型不應在畫布內另開檢視器')
       const childToggle = child.getByRole('switch', { name: 'DS Devmode' })
       assert.equal(await childToggle.getAttribute('aria-checked'), 'false', '分頁預設可操作原型')
-      const sidebar = child.getByRole('button', { name: 'Show sidebar' })
-      await sidebar.waitFor()
+      const alone = async () => {
+        await child.locator('[data-ds-opening]').waitFor({ state: 'detached' })
+        assert.equal(await p.locator('#storybook-explorer-menu').count(), 1, '一般的分頁應有目錄，否則下一項量不到東西')
+        assert.equal(await child.locator('#storybook-explorer-menu').count(), 0, '不應列出其他範例')
+        assert.equal(await child.getByRole('button', { name: 'Show sidebar' }).count(), 0, '不應有叫回目錄的按鈕')
+      }
+      await alone()
       if (tryInspect) {
-        // A shortcut that fails starts over in a clean document. By then
-        // Storybook has already taken its own settings out of the address.
+        // Watch every notice from the first node on. It belongs around the
+        // example. Inside, the steps would read its words as the product's own.
+        await child.addInitScript(() => {
+          const seen = (window.__opening = [])
+          const stage = () => {
+            const now = document.querySelector('[data-ds-opening]')?.dataset.dsOpening ?? ''
+            if (now !== (seen.at(-1) ?? '')) seen.push(now)
+          }
+          new MutationObserver(stage).observe(document, { childList: true, subtree: true, attributes: true })
+        })
+        // Links from before only folded the list away.
         const again = new URL(child.url())
-        assert.equal(again.searchParams.has('nav'), false)
+        again.searchParams.delete('singleStory')
+        again.searchParams.set('nav', 'false')
         again.searchParams.set('uf', 'replay')
         await child.goto(again.href)
         const reopened = await (await child.waitForSelector('#storybook-preview-iframe')).contentFrame()
         await waitForStory(reopened, '[data-flow-ready="' + graph.start + '"]', 21000)
-        await sidebar.waitFor()
-        await sidebar.click()
-        await sidebar.waitFor({ state: 'detached' })
+        await alone()
+        assert.deepEqual(await child.evaluate(() => window.__opening), ['opening', ''], '開啟時要有提示，到了就收掉')
+        assert.deepEqual(await reopened.evaluate(() => window.__opening), [], '提示不可混進產品頁面')
+        await child.keyboard.press('Alt+s')
+        await alone()
         await childToggle.click()
         await child.locator('.ds-devmode-root').waitFor()
         assert.equal(await childToggle.getAttribute('aria-checked'), 'true')
         assert.equal(await toggle.getAttribute('aria-checked'), 'false', '原型分頁不得切換畫布的檢閱模式')
         await childToggle.click()
-        // The steps read the page to prove they arrived. Words of our own
-        // cover would let them pass before, or without, the product's screen.
-        // On its own the preview is one document, watched from its first node.
-        await child.addInitScript(() => {
-          const covers = (window.__ufCovers = [])
-          new MutationObserver((records) => {
-            for (const { addedNodes } of records)
-              for (const node of addedNodes)
-                if (node.className === 'uf-opening')
-                  covers.push({ page: node.textContent, shown: node.shadowRoot?.textContent })
-          }).observe(document, { childList: true, subtree: true })
-        })
-        await child.goto(reopened.url())
-        await waitForStory(child, '[data-flow-ready="' + graph.start + '"]', 21000)
-        assert.deepEqual(
-          await child.evaluate(() => window.__ufCovers),
-          [{ page: '', shown: '正在開啟「' + graph.nodes[graph.start].title + '」…' }],
-          '開啟提示的文字不可混進產品頁面',
-        )
       }
     } finally {
       await child.close()
@@ -246,7 +245,10 @@ try {
   const card = preview.locator('[data-step="' + graph.start + '"]').first()
   const origin = card.locator('a.uf-play')
   const pick = card.locator('button.uf-open')
+  const title = card.locator('button.uf-title')
   await blank()
+  await p.keyboard.press('Tab')
+  assert(await title.evaluate((el) => el.ownerDocument.activeElement === el), 'Tab 先到第一張畫面的標題')
   await p.keyboard.press('Tab')
   assert(await origin.evaluate((a) => a.ownerDocument.activeElement === a), 'tab to first frame')
   const cue = (el) =>

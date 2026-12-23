@@ -187,17 +187,19 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
   z-index: 1;
   flex: 1;
   position: relative;
-  overflow: auto;
+  /* Only the camera moves the plane. A browser can handle the wheel on its own
+     before the page may cancel it. Left scrollable, the canvas would then slide
+     by the full turn of the wheel while it zooms on the pointer. Focus and
+     scripts can still reveal what lies outside. */
+  overflow: hidden;
   overscroll-behavior: none;
   overflow-anchor: none;
   touch-action: none;
-  scrollbar-width: none;
   -webkit-touch-callout: none;
   background: var(--uf-bg);
   cursor: grab;
   outline-offset: -3px;
   user-select: none;
-  scrollbar-color: var(--scrollbar-thumb-hover) transparent;
 }
 .uf-scroll[data-hand='true'] *,
 .uf-scroll[data-hand='true'] {
@@ -291,22 +293,33 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   padding: 0;
   cursor: crosshair;
 }
-.uf-app a.uf-play {
+.uf-app .uf-title {
   gap: var(--uf-compact);
   color: var(--uf-dim);
-  text-decoration: none;
-  max-width: 100%;
+  min-width: 0;
   height: 100%;
-  -webkit-user-drag: none;
+  padding: 0;
+  font-size: inherit;
+  font-weight: inherit;
 }
-.uf-play b {
+.uf-title b {
   text-overflow: ellipsis;
   overflow: hidden;
   font-weight: inherit;
 }
-.uf-play:hover b {
+.uf-title:hover b {
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+.uf-app a.uf-play {
+  flex: none;
+  height: 100%;
+  padding: 0 5px;
+  color: var(--uf-dim);
+  -webkit-user-drag: none;
+}
+.uf-app .uf-frame a.uf-play:hover {
+  color: var(--uf-blue);
 }
 .uf-frame h3 {
   max-width: 62%;
@@ -358,9 +371,9 @@ html:not([data-uf-pointer]) .uf-frame:has(:focus),
 .uf-frame[data-picked='true'] {
   outline: 2px solid var(--uf-blue);
 }
-html:not([data-uf-pointer]) .uf-play:focus,
-.uf-scroll:not([data-quiet]) .uf-frame:hover .uf-play,
-.uf-frame[data-picked='true'] .uf-play {
+html:not([data-uf-pointer]) .uf-title:focus,
+.uf-scroll:not([data-quiet]) .uf-frame:hover .uf-title,
+.uf-frame[data-picked='true'] .uf-title {
   color: var(--uf-blue);
 }
 .uf-wires {
@@ -964,23 +977,4 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
   box-shadow:
     0 0 0 1px white,
     inset 0 0 0 1px white;
-}
-
-/* Standalone Storybook preview while replay reaches the requested state. */
-.uf-opening {
-  position: fixed;
-  inset: 0;
-  z-index: 2147483647;
-  display: grid;
-  place-items: center;
-  color: var(--foreground);
-  background: var(--surface);
-  font-size: var(--font-body-size);
-  cursor: progress;
-}
-
-/* The preview head may have painted the capture before React was ready.
-   Keep the live status for screen readers without a second visual layer. */
-html:has(#uf-launch) .uf-opening {
-  clip-path: inset(50%);
 }

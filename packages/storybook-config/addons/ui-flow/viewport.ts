@@ -3,11 +3,16 @@ import { bindGestures, distance, type Point } from './gestures'
 import { maxLabelScale } from './scene'
 
 export type View = Point & { scale: number }
+/** Where a label hangs on the plane. A note's number moves over to its element
+ * once the text unfolds. */
+export type Grip = Point & { unfolded?: Point }
 type Bounds = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>
 /** For what keeps its size while the plane grows. `left` and `top` snap to whole
  * plane pixels first, which is far off the wire once the plane is enlarged. */
 export const pinned = (x: number, y: number) => ({ '--x': x + 'px', '--y': y + 'px' }) as CSSProperties
 const arrowSize = 12
+/** The size of a label on screen. It keeps still up close and shrinks with the plane from afar. */
+const labelSize = (scale: number) => Math.min(1, scale * maxLabelScale)
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
 // Sample the fixed scene in the layout read phase. A journey can extend
@@ -94,7 +99,9 @@ function camera(
   let stable = nativeView()
   // A script or keyboard focus can scroll before the corresponding event.
   const view = () => (endFrame ? stable : nativeView())
-  let framing: 'initial' | 'fit' | 'manual' = 'initial'
+  let framing: 'initial' | 'fit' | 'screen' | 'manual' = 'initial'
+  // The screen that fills the canvas, for as long as nothing moves it.
+  let filling: HTMLElement | undefined
   // Load a full-size image as soon as the view needs that resolution. Swapped
   // while the plane is still growing it goes unnoticed. After a pause, every
   // screen would visibly change at once.
@@ -138,14 +145,62 @@ function camera(
     stable = now
     decorate()
   }
+  // Where the canvas lies in the window, as of the latest input.
+  let seen = { left: 0, top: 0 }
   function localizer() {
     const box = pane.getBoundingClientRect()
-    const sx = pane.clientWidth / box.width
-    const sy = pane.clientHeight / box.height
+    seen = box
+    // Only an ancestor that scales the canvas changes the unit. In a browser at
+    // 110% the box has a fraction that client sizes round away. Taken for a
+    // scale, it is a pixel off at the pointer and a dozen after a deep zoom.
+    const unit = (own: number, shown: number) => (Math.abs(own - shown) < 1 ? 1 : own / shown)
+    const sx = unit(pane.clientWidth, box.width)
+    const sy = unit(pane.clientHeight, box.height)
     return (pt: Point) => ({
       x: (pt.x - box.left) * sx,
       y: (pt.y - box.top) * sy,
     })
+  }
+  // A title, a number or a note keeps its size while the screens grow, so what
+  // the reader points at is no point of the plane. Zooming on a title would
+  // carry it a thousand pixels away. Find the point of the plane it hangs from.
+  function grip(at: Point): Grip | undefined {
+    if (!items) return
+    const box = seen
+    const x = (at.x + stable.x) / scale
+    const y = (at.y + stable.y) / scale
+    const under = (el: Element) => {
+      const r = el.getBoundingClientRect()
+      const left = r.left - box.left
+      const top = r.top - box.top
+      return at.x >= left && at.x <= left + r.width && at.y >= top && at.y <= top + r.height
+    }
+    // What is painted last lies on top.
+    for (const { el, area } of [...items.labels].reverse()) {
+      if (x < area.left || x > area.right || y < area.top || y > area.bottom) continue
+      // The marker of a trigger lets the pointer through to the screen below.
+      if (el.matches('.uf-dot')) continue
+      // A heading's box is much wider than its words.
+      if (!(el.matches('.uf-summary, h3') ? Array.from(el.children) : [el]).some(under)) continue
+      if (el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) === false) continue
+      const r = el.getBoundingClientRect()
+      const css = getComputedStyle(el)
+      const [left, top] = css.transformOrigin.split(' ').map(parseFloat)
+      // A number that steps aside for a line keeps that distance at any scale.
+      const { e, f } = new DOMMatrix(css.transform)
+      const root = {
+        x: (r.left - box.left + ((left - e) * r.width) / el.offsetWidth + stable.x) / scale,
+        y: (r.top - box.top + ((top - f) * r.height) / el.offsetHeight + stable.y) / scale,
+      }
+      if (!el.matches('.uf-pin')) return root
+      const [toX, toY, sideX, sideY] = ['--x', '--y', '--badge-x', '--badge-y'].map((name) =>
+        parseFloat(css.getPropertyValue(name)),
+      )
+      const other = (way: number) => ({ x: root.x + way * (toX - sideX), y: root.y + way * (toY - sideY) })
+      return world.dataset.notes === 'text'
+        ? { ...other(-1), unfolded: root }
+        : { ...root, unfolded: other(1) }
+    }
   }
   function refreshLabels() {
     // Changing modes can insert controls without resizing the scene.
@@ -283,10 +338,18 @@ function camera(
     pane.dispatchEvent(new CustomEvent('uf-viewchange', { detail: moving ? stable : null }))
     if (!moving) pane.dispatchEvent(new Event('uf-viewend'))
   }
-  function project(start: View, at: Point, to: Point, multiple: number): View {
+  function project(start: View, at: Point, to: Point, multiple: number, held?: Grip): View {
     const value = clamp(start.scale * multiple, Math.min(start.scale, minimum()), Math.max(1, 4 / base))
     if (value === start.scale && at.x === to.x && at.y === to.y) return start
     const k = value / start.scale
+    if (held) {
+      // Keep the same letter of the label under the pointer at any scale.
+      const { x, y } = (start.scale >= noteScale() - 0.001 && held.unfolded) || held
+      const root = { x: x * start.scale - start.x, y: y * start.scale - start.y }
+      const grown = labelSize(value) / labelSize(start.scale)
+      to = { x: to.x - (at.x - root.x) * grown, y: to.y - (at.y - root.y) * grown }
+      at = root
+    }
     return { scale: value, x: (start.x + at.x) * k - to.x, y: (start.y + at.y) * k - to.y }
   }
   function apply(next: View, moving = true) {
@@ -298,11 +361,39 @@ function camera(
     if (changed) change(scale * base, minimum() * base)
     sharpen()
   }
-  function move(start: View, at: Point, to: Point, multiple: number) {
-    apply(project(start, at, to, multiple))
+  function move(start: View, at: Point, to: Point, multiple: number, held?: Grip) {
+    apply(project(start, at, to, multiple, held))
   }
-  function zoom(multiple: number, at = center()) {
-    move(view(), at, at, multiple)
+  function zoom(multiple: number, pointer?: Point) {
+    const at = pointer ?? center()
+    move(view(), at, at, multiple, pointer && grip(pointer))
+  }
+  // One screen with its title, as large as the canvas allows but never blown up
+  // beyond its own size, where it would only turn blurry.
+  function closeUp(el: HTMLElement): View | undefined {
+    const screen = frames.get(el)
+    if (!screen) return
+    const edge = 24
+    const title = 32
+    const mid = center()
+    const value = clamp(
+      Math.min((2 * (mid.x - edge)) / screen.w, (2 * (mid.y - edge) - title) / screen.h, 1 / base),
+      minimum(),
+      4 / base,
+    )
+    return {
+      scale: value,
+      x: screen.x * value - mid.x,
+      y: screen.y * value - mid.y - title / 2,
+    }
+  }
+  function fill(el: HTMLElement, next = closeUp(el), moving = true) {
+    if (!next) return
+    draw(next.scale)
+    pan(next.x, next.y, moving)
+    sharpen()
+    framing = 'screen'
+    filling = el
   }
   function jump(section: HTMLElement, frame?: HTMLElement | null, moving = false) {
     const el = frame || section
@@ -372,6 +463,7 @@ function camera(
     base = ratio
     lastCenter = mid
     if (mode === 'fit') return fit(active)
+    if (mode === 'screen' && filling && frames.has(filling)) return fill(filling, undefined, false)
     if (first || mode === 'initial') {
       all()
     } else {
@@ -424,6 +516,9 @@ function camera(
     settle,
     cancel,
     project,
+    grip,
+    closeUp,
+    fill,
     apply,
     view,
     localizer,
@@ -442,6 +537,7 @@ export function useViewport(active: string) {
   const world = useRef<HTMLDivElement>(null)
   const cameraRef = useRef<Camera | undefined>(undefined)
   const measureRef = useRef<() => void>(undefined)
+  const travelRef = useRef<(el: HTMLElement) => void>(undefined)
   const latest = useRef({ active })
   latest.current = { active }
   const [width, setWidth] = useState(0)
@@ -477,6 +573,7 @@ export function useViewport(active: string) {
     const lens: Camera = camera(pane, canvas, setRatio, () => gestures.busy())
     cameraRef.current = lens
     const gestures = bindGestures(pane, lens, fit)
+    travelRef.current = gestures.travel
     let measured = ''
     function update() {
       // An observer always reports once after mounting, with the first paint.
@@ -504,6 +601,7 @@ export function useViewport(active: string) {
     update()
     return () => {
       measureRef.current = undefined
+      travelRef.current = undefined
       gestures.dispose()
       lens.cancel()
       pane.removeEventListener('scroll', lens.remember)
@@ -526,6 +624,7 @@ export function useViewport(active: string) {
     fit,
     zoom: (factor: number) => cameraRef.current?.zoom(factor),
     original: () => cameraRef.current?.original(),
+    focus: (screen: HTMLElement) => travelRef.current?.(screen),
     jump: (section: HTMLElement, frame?: HTMLElement | null) => {
       const lens = cameraRef.current
       if (!lens) return

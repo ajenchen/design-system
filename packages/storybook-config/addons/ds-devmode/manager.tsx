@@ -13,6 +13,7 @@ import { ADDON_ID, PANEL_ID, TOOL_ID, EVENTS, type DevmodeMode } from './constan
 import { inspectionState, type InspectionState } from './panel-state'
 import { DsDevmodePanel } from './Panel'
 import { ThemeTool, THEME_ADDON_ID, THEME_TOOL_ID } from './ThemeTool'
+import { Opening } from './Opening'
 
 // `test-only` is a visibility role, not a Storybook removal tag: keep probes in
 // index.json/direct URLs for automation while omitting them from reader navigation.
@@ -26,13 +27,16 @@ addons.setConfig({
   },
 })
 
-// A state opened from the canvas is read on its own, without the other stories
-// beside it. Storybook removes these two settings from the address once it has
-// read them, so restate them before it starts, on a reload as well.
+// A state opened from the canvas is read on its own. Storybook has a mode for a
+// single story, without a list and without a button that brings it back. Links
+// from before used `nav`, which only folds the list away. Storybook drops
+// `panel` from the address once it has read it, so restate it for a reload.
 const address = new URL(window.location.href)
-if (address.searchParams.has('uf')) {
-  for (const part of ['nav', 'panel'])
-    if (!address.searchParams.has(part)) address.searchParams.set(part, 'false')
+const alone = address.searchParams.has('uf')
+if (alone) {
+  address.searchParams.delete('nav')
+  address.searchParams.set('singleStory', 'true')
+  if (!address.searchParams.has('panel')) address.searchParams.set('panel', 'false')
   window.history.replaceState(window.history.state, '', address)
 }
 
@@ -83,6 +87,11 @@ const ToolbarButton: React.FC<{ session: InspectionState }> = ({ session }) => {
 
 addons.register(ADDON_ID, api => {
   const session = inspectionState(api)
+  if (alone)
+    addons.add(ADDON_ID + '/opening', {
+      type: types.PREVIEW,
+      render: ({ children }) => <Opening>{children}</Opening>,
+    })
   addons.add(TOOL_ID, {
     type: types.TOOL,
     title: 'DS Devmode',
