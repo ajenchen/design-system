@@ -231,8 +231,8 @@
    "id": "workflow:a11y-and-size.yml",
    "trigger": "scheduled",
    "reason": "T4",
-   "deviation": "bundle size 只隨 commit 變,照決策表是 T4 PR CI,而且裝得下(2026-11-30 綠的那趟 run 46404587184:build:lib 14 秒、build 3 秒、size-limit 2 秒;PR verify-static 已跑 build:lib 與 build,接上只多 size-limit)。不進 PR 只因為紅:2026-12-07 本機在 80023e65 跑 npx --no-install size-limit 結束碼 1 —— Button 超 6.88 kB、AppShell 超 4.16 kB、Dialog 超 2.83 kB(上限來源 bundle-budget.json sizeLimit 段;實測 governance/planning/2026-12-07-trig2b-trigger-measurements.md);排程最近 6 趟 5 紅(12-06 紅在 Run size-limit;12-01 / 12-02 / 12-04 / 12-05 紅在安裝依賴,步驟結論讀 API,日誌未讀)。超標是 161 的工程回歸、不是產品取捨:BL-270(058858a2)讓 tokens/uiSize/icon-size.ts 在模組層從 item-anatomy 取 ICON_SIZE,Button / Dialog / AppShell 因此把 item-anatomy → Avatar → HoverCard → Radix hover-card 一起打包(2026-12-07 trig2b 規格核對 esbuild 歸因;把那個取值換成常數三項都回到預算內);修法在 packages/design-system/src(畫面不變),交協調者排。不得帶紅進 CI、也不放寬上限 —— 修綠後把 size-limit 接進 ci.yml verify-static 的 build 之後、本列改 pr-ci、凍結名單跟著縮",
-   "retire": "size-limit 移進 PR CI 後本 workflow 刪除"
+   "deviation": "唯一一個監看 job(size-limit)2026-12-08 起已逐字接進 ci.yml verify-static 的 check:bundle-size 之後(BL-290),每個 PR 都量;本支每天在 main 上再量一次同一件事,bundle size 只隨 commit 變,照決策表是 T6(不該存在)。歸位 = 刪掉本 workflow 與它在 scheduled-run-request.mjs SCHEDULED_RUN_WORKFLOWS、ci-workflow-scope.test.mjs、defense-inventory.json、凍結名單的列(2026-12-23 BL-279 核對)",
+   "retire": "已達成(size-limit 在 PR CI),刪除本 workflow"
   },
   {
    "id": "workflow:composition-fidelity.yml",
@@ -265,7 +265,7 @@
    "id": "workflow:packaging-canary.yml",
    "trigger": "scheduled",
    "reason": "T3",
-   "retire": "tar 限期接受結束(上游修好或改走別的 runtime)且鎖檔落後檢查併入依賴自動更新後退場"
+   "retire": "tar 限期接受結束(上游修好或改走別的 runtime)、鎖檔落後檢查併入依賴自動更新、豁免標記到期複查改由別的排程跑,三件都成立才退場"
   },
   {
    "id": "workflow:verify-published-consumer.yml",
@@ -859,10 +859,9 @@
   },
   {
    "id": "check:deep-audit/bundle-size",
-   "trigger": "scheduled",
+   "trigger": "pr-ci",
    "reason": "T4",
-   "deviation": "跟 workflow:a11y-and-size.yml 同一件事(原因、實測、歸位條件寫在那一列):成本裝得下 PR,只因 size-limit 目前紅(Button / AppShell / Dialog 超預算)不得帶紅進 CI;修綠後把計畫指令 npx --no-install size-limit 逐字接進 ci.yml、本列改 pr-ci",
-   "retire": "移進 PR CI 後改 pr-ci",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
    "implements": [
     "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Per component gzip size 上限(eg. Button ≤ 5KB / DataTable ≤ 50KB);CI fail if regress > 10%」",
     "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`(原始 byte `totalKB`/`entriesKB` + 含相依 gzip 的 `sizeLimit` 段」"

@@ -9,10 +9,13 @@
  *         Step 6(2026-12-11 BL-429 s0 / s6,協調者採乙案):DS 開發提醒走消費端整條路 —— 裝好的 DS(dist/lib/dev-warnings.js)、
  *         消費端自己的 Vite 建置、消費端認領檔:正式建置不帶提醒的收集器名與登記表字句、開發模式建置帶;只存在暫存資料夾的夾具 app
  *         (明寫置中、換行欄、列高會變的一張表)經 scripts/audit-consumer-a11y.mjs 四面判定。
- *   紅: 任一步失敗即 exit 1 並印該步:Step 0 鏡像漂移 / Step 3 安裝 / 4.5 出貨清單指名缺哪個檔 / 4.6 bin 沒裝、執行失敗或釘錯版號 /
+ *   紅: 任一步失敗即 exit 1 並印該步:Step 0 鏡像漂移 / Step 3 安裝 / 4.5 出貨清單指名缺哪個檔 / 4.55 出貨程式引用了自己沒宣告的套件 / 4.6 bin 沒裝、執行失敗或釘錯版號 /
  *       Step 5 vite build(附完整輸出)/ Step 6 正式建置帶了提醒字句、開發模式建置沒帶,或四面任一面不符(印該面與稽核輸出);
  *       夾具的中文不是由真的中文字型畫(scripts/lib/cjk-font-probe.mjs probeCjkFont;夾具靠中文換行撐高一列)= 儀器失效,四面不跑。
- *       Step 0–5 弄壞一次看它紅的兩面對照組**還沒做**(本機 npm 封閉跑不了;接進 PR CI 時記為 BL-279 待補);Step 6 本身就是兩面對照
+ *       Step 0–5 逐步弄壞一次(2026-12-23,拋棄式副本、真的連 registry,每種弄壞還原後 git 乾淨):產生檔尾加一個空白 → Step 0 指名該檔;
+ *       相依版號改成不存在的 → Step 3 npm ETARGET;出貨清單排除 ds-canonical/commands → 4.5 指名;拿掉 lucide-react 或 @dnd-kit/sortable
+ *       的宣告 → 4.55 指名;拿掉 bin → 4.6「not installed」;bin 一啟動就 exit 3 → 4.6「執行失敗」;拿掉 styles/tokens 出口 → Step 5。
+ *       4.55 每次跑都自帶對照(拿掉一個宣告要點名它,點不到 = INSTRUMENT-FAIL)。Step 6 本身就是兩面對照
  *       (沒認領 → 紅且指名 datatable/middle-row-height-varies;改 top → 綠;認領 → 綠且照印;拿掉認領 → 紅)。
  *   綠: 六步都過才 exit 0。安裝刻意不鎖版、跟 registry 最新相容版走,結果會隨上游變 —— 上游 peer 變了就該紅,這正是它要抓的;
  *       網路失敗也是 exit 1(不分「上游壞」與「連不上」,紅了先看 Step 3 輸出)。
@@ -184,6 +187,45 @@ for (const [path, label] of canonicalChecks) {
     process.exit(1)
   }
   console.log(`✓ ${label} shipped`)
+}
+
+// Step 4.55: 出貨的程式引用到的套件,每個都由那個套件自己宣告。
+// Step 5 的 vite build 看不出「DS 沒宣告、剛好由一起裝的另一包帶進來」:storybook-config 2026-12-21 起自己也依賴 lucide-react,
+// 從那天起拿掉 DS 的 lucide-react 宣告,Step 5 照樣綠(2026-12-23 BL-279 (5) 逐步弄壞時量到)。只看 npm 裝得到不夠,要看宣告。
+console.log('=== Step 4.55: every package imported by the shipped code is declared by that package ===')
+function undeclaredImports(packageRoot, manifest) {
+  const declared = new Set([manifest.name, ...Object.keys(manifest.dependencies ?? {}), ...Object.keys(manifest.peerDependencies ?? {})])
+  const missing = new Set()
+  let files = 0
+  for (const entry of readdirSync(join(packageRoot, 'dist'), { withFileTypes: true, recursive: true })) {
+    if (!entry.isFile() || !/\.m?js$/.test(entry.name)) continue
+    files += 1
+    const text = readFileSync(join(entry.parentPath, entry.name), 'utf8')
+    for (const match of text.matchAll(/(?:^|[;\n}])\s*(?:import|export)\b[^'"`;()]*?\bfrom\s*["']([^"']+)["']|(?:^|[;\n}])\s*import\s*["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)/g)) {
+      const specifier = match[1] ?? match[2] ?? match[3]
+      if (/^(?:[./#]|node:|virtual:|https?:)/.test(specifier)) continue
+      const name = specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/')
+      if (!declared.has(name)) missing.add(name)
+    }
+  }
+  return { files, missing: [...missing].sort() }
+}
+for (const name of ['design-system', 'storybook-config']) {
+  const root = join(consumerDir, 'node_modules/@qijenchen', name)
+  const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  const { files, missing } = undeclaredImports(root, manifest)
+  if (missing.length > 0) {
+    console.error(`❌ @qijenchen/${name} 的出貨程式引用了自己沒宣告的套件:${missing.join('、')}(加進它的 dependencies 或 peerDependencies)`)
+    process.exit(1)
+  }
+  // 對照組:每次都拿掉一個真的宣告再量一次,一定要點名它;點不到 = 量具失效,不是通過
+  const control = 'lucide-react'
+  const { [control]: _removed, ...rest } = manifest.dependencies ?? {}
+  if (!undeclaredImports(root, { ...manifest, dependencies: rest }).missing.includes(control)) {
+    console.error(`❌ INSTRUMENT-FAIL:拿掉 @qijenchen/${name} 的 ${control} 宣告卻沒有點名它(掃了 ${files} 支)`)
+    process.exit(1)
+  }
+  console.log(`✓ @qijenchen/${name}:${files} 支出貨程式引用的套件都有宣告(拿掉 ${control} 宣告會點名)`)
 }
 
 // Step 4.6: verify CLI bin
