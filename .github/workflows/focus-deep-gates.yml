@@ -14,8 +14,7 @@ name: Focus and drag deep gates
 # **pull_request = Tier 2 changed-scope**(2026-09-29,待辦總帳 OE4):只跑這次改到的元件目錄對應的閘,
 # 沒改到就 skip 並印出原因。不是 required check(ci-workflow-scope 的 required 清單不含本檔),紅了不擋五步;
 # 也不用 GitHub 的 `paths:` 過濾 —— 那會讓「沒改到」變成沒有任何 run、零訊號,改到與否要在 job 內用 git diff 判並印出來。
-# PR 閘裡留的是輕量的那幾支(shared-carrier / datepicker / drag-runtime /
-# focus-indicator / virtual-scroll-stress,合計約 63 秒)。
+# PR 閘裡留的是輕量的那幾支(datepicker / drag-runtime / focus-indicator / virtual-scroll-stress)。
 
 on:
   workflow_dispatch:

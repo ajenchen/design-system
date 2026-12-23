@@ -515,7 +515,7 @@ test('GitHub Actions evidence selects hard gates by repository role and rejects 
       oidcSubject: `repo:${tuple.repository.github}:pull_request`,
     },
   )
-  // 835b519e 拆掉 App verdict 層之後,product-consumer 的硬閘跟 authority 一樣走 repository-workflow
+  // 拆掉 App verdict 層之後,product-consumer 的硬閘跟 authority 一樣走 repository-workflow
   // 的原生 pull_request check(runtime-conformance.json hardGateByRepositoryRole),只有 checkContext
   // 不同 —— governanceCheckApp 已降為 future-reserved,active profile 不得引用(infra/governance/README.md:333)。
   // 角色選擇仍然被驗到:兩個角色解析出不同的 checkName。

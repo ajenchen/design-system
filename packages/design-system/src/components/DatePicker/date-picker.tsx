@@ -1121,7 +1121,7 @@ DatePicker.displayName = 'DatePicker'
 // **date-only Range**:
 //   - **2 calendars 並列**(showTime=false 時)
 //   - Full range track 視覺(start / middle / end)
-//   - 走原 RDP mode='range' 配對 click 邏輯 + auto-swap
+//   - 同樣用 mode='single' + 手動 modifiers(不走 RDP mode='range' 的配對點擊與 auto-swap)
 //
 // **Trigger**:2 input button,每一顆是一個「作用端盒子」(見下方 RANGE_END_BOX)
 
@@ -1396,7 +1396,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
      *   showTime Range:
      *     - activeEnd='start' → commit start to draft + switch activeEnd='end' + popup 維持 open
      *     - activeEnd='end'   → commit final draft to value + close popup
-     *   date-only Range(沒有 footer,不會走這 path):— N/A
+     *   date-only Range + needConfirm(有 footer):「確定」→ commit final draft to value + close popup
      */
     const handleConfirm = () => {
       if (showTime && activeEnd === 'start' && draft[0]) {

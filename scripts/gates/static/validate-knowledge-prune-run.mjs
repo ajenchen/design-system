@@ -3,18 +3,22 @@
  * @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/phase5-report-template.md#prune commit 訊息 「`Prune-Items` 只能是 ID 清單」
  * @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 5 — Final report 「它同時驗原話還在、刪掉的檔沒有讀者」
  * @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Retire rules 「執行與指引的讀者都改完才動」
+ * @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 0 — Baseline scan 「改一個元件要讀多少、常讀與最大的塊、同一句寫在兩處以上、斷掉的段名指標、沒有別的檔提到的檔」
+ * @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 3 — Apply P0 + P1 fixes 「問原題、再換一個關鍵條件問一次」
  * @gate-contract
  *   保證: 一輪 /knowledge-prune 真的照 SKILL.md 走完 —— Phase 5 報告有範本規定的每一段、Metric delta 五列有數字、
  *         Retire rate 的 N / M 與百分比算得對、D1–D10 每維恰好一個判定、Retired 每項附 grep、
  *         metric snapshot 那一筆是這一輪寫的(base 與 --base 同一個 commit;不比日期)且數字與報告一致、
  *         Phase 1 每個 ID 都有結局(區間內、Prune-Items 列了這個 ID 的 commit,或「沒做 + 理由」),
  *         區間裡刪掉的 user 引文在 HEAD 還找得到、刪掉或搬走的檔沒有還在指它的讀者(不成立的逐筆寫在「沒掉東西的證明」)、
- *         處置總表有內容、合併的那一列寫了四個案例、機器時間與 token 有寫,
+ *         改名或拿掉的段名沒有還在指它的指標、處置總表有內容、合併的那一列寫了四個案例而且近似情境是盲讀全對、
+ *         最常讀與最大的知識檔每一塊都有處置、機器時間與 token 有寫,
  *         而且每個 prune commit 都記了 Prune-Items 與 Phase0-After(範本寫了第四格之後的 commit 要四格:最後一格 = memory 索引條數)
- *   紅: (a)–(l) 任一項拿掉一段 —— 少一段、少一列數字、百分比算錯、某維兩個判定、Retired 某項沒附 grep、snapshot 對不上、
+ *   紅: (a)–(m) 任一項拿掉一段 —— 少一段、少一列數字、百分比算錯、某維兩個判定、Retired 某項沒附 grep、snapshot 對不上、
  *       某個 ID 沒有結局或理由寫「下次再做 / 時間不夠」、sha 不在區間、引用的 commit 的 Prune-Items 沒有這個 ID(或根本不是
  *       prune commit)、prune commit 缺 trailer、Prune-Items 不是 ID 清單,
- *       user 引文從整個 repo 消失、刪掉的檔還有讀者、找讀者的指令截斷輸出(head / -m)或用會略過檔案的 rg、合併沒寫四個案例,
+ *       user 引文從整個 repo 消失、刪掉的檔或段名還有讀者、找讀者的指令截斷輸出(head / -m)或用會略過檔案的 rg、合併沒寫四個案例、
+ *       盲讀沒寫或有答錯、常讀的大塊漏一塊,
  *       或把兩個 P2 項塞進同一個 commit(不論 ID 之間用逗號、空白還是斜線)
  *       → 印出「❌ (字母)」並點名那一段 / 那個 ID / 那個 commit,exit 1;範本讀不到、缺代號、git 失敗、區間是空的 → exit 2(不是綠)
  *       --commits-only(ci.yml verify-static 每支 PR 跑 `--commits-only auto`):區間裡、標記 commit 之後的 prune commit 缺 trailer 或
@@ -22,6 +26,7 @@
  *   綠: 齊全的 fixture exit 0。scripts/tests/gates/static/test-validate-knowledge-prune-run.mjs 每次先用同一份齊全 fixture 證綠,再逐項拿掉一段證紅、
  *       並把範本段名改掉證明段名真的是從範本讀的;純讀檔與讀 git,不看時鐘,同一份輸入重複跑結果相同。
  *       --commits-only 的標記:標記是 HEAD 的祖先時,標記與它之前的 commit 不檢查(印出略過幾個);標記不在祖先鏈 → 照原區間檢查、不報錯
+ *       --inventory 只列候選、不判,有候選也是 exit 0(同一個 commit 誰來跑都是同一份)
  *
  * ── 為什麼有這支 ──
  *
@@ -45,11 +50,13 @@
  *     auto = base 用 story-layer-drift-invariant.mjs 的 resolveBase(同一條規則,不另寫一份):PR 是 origin/<GITHUB_BASE_REF> 的 merge-base、
  *     CI 上的 push / 手動觸發是 HEAD^、本機依序 origin/main → main;區間 = <base>..HEAD。ci.yml 用這個寫法(指令裡不出現 $GITHUB_*)。
  *     --marker 只給對照組用(合成 repo 換標記);CI 一律不帶,用下面的 COMMITS_ONLY_MARKER。
+ *   node scripts/gates/static/validate-knowledge-prune-run.mjs --inventory <commit> [--limit <n>]
+ *     列候選(SKILL.md Phase 1):固定載入、改一個元件要讀多少、常讀與最大的塊、重複的句子、斷掉的段名指標、沒人指的檔。每類先印 10 筆,--limit 0 全印。
  * 結束碼:0 綠 / 1 紅 / 2 量具讀不到東西(範本、git、參數、空區間、auto 找不到 base)
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, matchesGlob, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
 
@@ -57,7 +64,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SELF_PATH = 'scripts/gates/static/validate-knowledge-prune-run.mjs'
 const TEMPLATE_PATH = 'packages/design-system/ds-canonical/skills/knowledge-prune/references/phase5-report-template.md'
 const EXIT = Object.freeze({ green: 0, red: 1, instrument: 2 })
-const FLAGS = Object.freeze(['report', 'findings', 'snapshot', 'base', 'commits-only', 'template', 'marker'])
+const FLAGS = Object.freeze(['report', 'findings', 'snapshot', 'base', 'commits-only', 'template', 'marker', 'inventory', 'limit'])
 
 // --commits-only 的標記 commit(2026-11-20 knowledge-prune WP-21,反駁 A3 的工程決定;AI 推導,不是 user 拍板):
 // 區間裡標記與它之前的 commit 不檢查。標記 = b0296c96「chore(integrate wave-a)」—— 第一波 21 包合回、本檔的紅面接進 PR 必過的那個 commit。
@@ -82,11 +89,15 @@ const SECTION = Object.freeze({
   dispositions: 'dispositions',
   cost: 'cost',
   losses: 'losses',
+  bigBlocks: 'big-blocks',
 })
 
 // 處置只有這五種(SKILL.md Phase 2);合併之後要重播的四個案例(SKILL.md Phase 3)。
 const DISPOSITIONS = Object.freeze(['保留', '合併', '移動', '降成提醒', '退場'])
 const REPLAY_CASES = Object.freeze(['舊錯例', '合法例外', '無關案例', '近似情境'])
+// 近似情境由沒讀過舊版的人作答(SKILL.md Phase 3):寫「盲讀 答對/題數」,至少兩題(原題 + 換一個關鍵條件)。
+const BLIND_READ = /盲讀\s*(\d+)\s*\/\s*(\d+)/
+const MIN_BLIND_QUESTIONS = 2
 // (j)(k) 看哪些檔被刪改:治理正本與檢查腳本。產生的檢視跟著正本重生,不另外比。
 const HOMES = Object.freeze(['AGENTS.md', 'packages/design-system/ds-canonical', 'governance', 'infra/governance', 'scripts', '.github', ':(glob)**/*.spec.md'])
 const NOT_HOMES = Object.freeze([':(exclude)packages/design-system/ds-canonical/fork', ':(exclude)governance/generated', ':(exclude)governance/control-plane.lock.json', ':(exclude)governance/merge-points'])
@@ -94,6 +105,20 @@ const NOT_HOMES = Object.freeze([':(exclude)packages/design-system/ds-canonical/
 const RECORDS = Object.freeze(['governance/planning/', 'governance/archive/', 'governance/backlog/', 'governance/merge-points/', 'governance/defense-verdicts/', '.claude/logs/',
   'packages/design-system/ds-canonical/skills/knowledge-prune/references/meta-pattern-history.md',
   'packages/design-system/ds-canonical/skills/design-system-audit/references/historical-bugs.md'])
+// 產生的檢視:內容跟著正本走,不當候選、不當段名指標的讀者。
+const GENERATED = Object.freeze(['.claude/', '.agents/', '.codex/', 'generated/', 'governance/generated/', 'template/', 'packages/design-system/product-template/', 'packages/design-system/ds-canonical/fork/'])
+// 退役的 hook、測試與合成資料裡的指標是舊事或假資料,不算讀者。
+const NOT_READERS = /(?:^|\/)(?:retired|tests?|test-fixtures)\//
+// 人與 AI 會讀的知識檔(--inventory 與 (m) 看這些):每次都讀的、碰到某類檔才讀的、叫到才讀的。
+const RULES_DIR = 'packages/design-system/ds-canonical/rules/'
+const ON_DEMAND = Object.freeze(['packages/design-system/ds-canonical/skills/', 'packages/design-system/ds-canonical/references/', 'governance/memory/'])
+const COMPONENT_DIR = /^packages\/design-system\/src\/components\/[^/]+\//
+const PRODUCT_ROOT = 'template/ds-product-template/'
+const RECENT_COMMITS = 300
+const BLOCKS = 10
+const MIN_SENTENCE = 24
+// 「檔名「段名」」這種指標。段名常寫成「上層 › 下層」,逐節比。
+const SECTION_POINTER = /([A-Za-z0-9_./-]+\.(?:md|mjs|sh))`?\)?\s*(?:的|之)?\s*「([^「」]{2,60})」/g
 const USER_LINE = /user|使用者|原話|拍板|verbatim/i
 const MIN_QUOTE = 6
 // 截斷或會略過檔案的搜尋不能證明「沒有讀者」(meta-patterns M10「掃描不得截斷」)。
@@ -386,6 +411,17 @@ function leadLine(lines, index) {
   return first
 }
 
+/**
+ * HEAD 每一個檔的內容接成一塊,一次讀進來找:幾千句各跑一次 git grep 要十幾分鐘,這樣幾秒。
+ * 檔與檔之間夾著 git 的「編號 blob 大小」那一行,一句話不會跨兩個檔接起來。
+ */
+function headBytes() {
+  const ids = git(['ls-tree', '-r', 'HEAD']).split('\n').filter((line) => line.startsWith('100')).map((line) => line.split(/\s+/)[2])
+  const result = spawnSync('git', ['cat-file', '--batch'], { cwd: process.cwd(), input: `${ids.join('\n')}\n`, maxBuffer: 1024 * 1024 * 1024 })
+  if (result.error || result.status !== 0) throw new InstrumentError(`讀不到 HEAD 的檔:${result.error?.message || result.stderr}`)
+  return result.stdout
+}
+
 /** 區間裡從治理檔刪掉、而且那一行或帶出它的那一行提到 user 的引文;還在 HEAD 任何一個追蹤檔裡的不算消失。 */
 function vanishedQuotes(base) {
   const quotes = new Map()
@@ -406,7 +442,8 @@ function vanishedQuotes(base) {
     }
     for (const [, quote] of line.matchAll(/「([^「」]+)」/g)) if (squash(quote).length >= MIN_QUOTE && !quotes.has(quote)) quotes.set(quote, file)
   }
-  const missing = [...quotes].filter(([quote]) => !gitResult(['grep', '-qF', '-e', quote, 'HEAD', '--']).ok)
+  const tree = quotes.size ? headBytes() : null
+  const missing = [...quotes].filter(([quote]) => !tree.includes(Buffer.from(quote)))
   if (!missing.length) return { total: quotes.size, missing }
   // 搬家時只換了行或空白的,不算消失:對這個區間改過的檔去空白再比一次
   const changed = git(['diff', '--name-only', '--no-renames', '--diff-filter=AM', '-z', `${base}..HEAD`]).split('\0').filter(Boolean)
@@ -432,6 +469,179 @@ function danglingReaders(base) {
     }
   }
   return { total: gone.length, found }
+}
+
+// ─────────────────────────────── 候選清單 ───────────────────────────────
+
+const startsWithAny = (path, prefixes) => prefixes.some((prefix) => path.startsWith(prefix))
+const basename = (path) => path.split('/').at(-1)
+/** 比段名用:全形半形、空白、粗體、反引號不算差別。 */
+const plain = (text) => text.normalize('NFKC').replace(/[\s`*「」\\]/g, '')
+
+const treeCache = new Map()
+/** 某個 commit 的檔名與內容(快取;內容讀不到回空字串)。 */
+function treeAt(rev) {
+  if (!treeCache.has(rev)) {
+    const paths = git(['ls-tree', '-r', '--name-only', '-z', rev]).split('\0').filter(Boolean)
+    const byName = new Map()
+    for (const path of paths) byName.set(basename(path), [...(byName.get(basename(path)) ?? []), path])
+    const texts = new Map()
+    const read = (path) => {
+      if (!texts.has(path)) texts.set(path, gitResult(['show', `${rev}:${path}`]).stdout)
+      return texts.get(path)
+    }
+    const plains = new Map()
+    const readPlain = (path) => {
+      if (!plains.has(path)) plains.set(path, plain(read(path)))
+      return plains.get(path)
+    }
+    treeCache.set(rev, { paths, byName, read, readPlain })
+  }
+  return treeCache.get(rev)
+}
+
+/** 規則檔開頭 `paths:` 底下的樣式;沒寫 = 每次都載入,回 null。 */
+function rulePaths(text) {
+  const front = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? ''
+  if (!/^paths\s*:/m.test(front)) return null
+  return [...front.matchAll(/^\s*-\s*["']?([^"'\n]+?)["']?\s*$/gm)].map((match) => match[1])
+}
+
+const charsOf = (text) => [...text].length
+
+/**
+ * 知識檔清單。reads = 最近 RECENT_COMMITS 個 commit 裡,有幾個改到的檔會讓人讀到它;叫到才讀的沒有觸發條件可數 = null。
+ * 不用遙測、不用 GitHub:同一個 commit 誰來跑都一樣。
+ */
+function knowledgeFiles(rev, prefix = '') {
+  const tree = treeAt(rev)
+  const commits = prefix ? [] : git(['log', '-n', String(RECENT_COMMITS), '--no-merges', '--format=%x1e', '--name-only', '-z', rev])
+    .split('\x1e').map((chunk) => chunk.split(/[\0\n]+/).filter(Boolean)).filter((files) => files.length)
+  const files = []
+  for (const path of tree.paths) {
+    if (!path.endsWith('.md') || (!prefix && startsWithAny(path, [...RECORDS, ...GENERATED])) || !path.startsWith(prefix)) continue
+    const local = path.slice(prefix.length)
+    const always = local === 'AGENTS.md' || local === 'CLAUDE.md'
+    const rule = local.startsWith(RULES_DIR) && !local.slice(RULES_DIR.length).includes('/')
+    const spec = local.endsWith('.spec.md')
+    const demand = startsWithAny(local, ON_DEMAND)
+    if (!always && !rule && !spec && !demand) continue
+    const globs = rule ? rulePaths(tree.read(path)) : null
+    const folder = path.slice(0, path.length - basename(path).length)
+    const triggers = spec ? (file) => file.startsWith(folder) : globs ? (file) => globs.some((glob) => matchesGlob(file, glob)) : null
+    const kind = always || (rule && !globs) ? 'fixed' : triggers ? 'path' : 'demand'
+    const reads = kind === 'fixed' ? commits.length : kind === 'path' ? commits.filter((list) => list.some(triggers)).length : null
+    files.push({ path, kind, spec, triggers, chars: charsOf(tree.read(path)), reads })
+  }
+  return files
+}
+
+const heavier = (key) => (a, b) => b[key] - a[key] || (a.path < b.path ? -1 : 1)
+
+/** 要逐塊處置的檔:最常讀 × 最長的 10 份,加上叫到才讀的裡面最長的 10 份。 */
+function bigBlocks(files) {
+  const often = files.filter((file) => file.reads !== null).map((file) => ({ ...file, load: file.chars * file.reads })).sort(heavier('load')).slice(0, BLOCKS)
+  return { often, rare: files.filter((file) => file.reads === null).sort(heavier('chars')).slice(0, BLOCKS) }
+}
+
+/** 改一個元件要讀的字數 = 每次都讀的 + 改它的 .tsx 會載入的規則 + 它資料夾裡的規格。 */
+function taskLoads(rev, files) {
+  const folders = [...new Set(treeAt(rev).paths.filter((path) => path.endsWith('.spec.md')).map((path) => path.match(COMPONENT_DIR)?.[0]).filter(Boolean))]
+  const sum = (list) => list.reduce((total, file) => total + file.chars, 0)
+  const fixed = sum(files.filter((file) => file.kind === 'fixed'))
+  return folders.map((folder) => ({
+    path: folder,
+    chars: fixed + sum(files.filter((file) => file.kind === 'path' && (file.spec ? file.path.startsWith(folder) : file.triggers(`${folder}component.tsx`)))),
+  })).sort(heavier('chars'))
+}
+
+/** 同一句話(去掉空白與標記後至少 MIN_SENTENCE 個字)寫在兩處以上;程式碼區塊與規則出處註解是照抄的,不算。 */
+function repeatedSentences(rev, files) {
+  const seen = new Map()
+  for (const { path } of files) {
+    for (const line of toLines(treeAt(rev).read(path))) {
+      if (line.fence || line.text.trimStart().startsWith('<!--')) continue
+      for (const part of line.text.split(/[。;；]|\s\|\s/)) {
+        const key = plain(part).replace(/^[-|>#\d.)、]+/, '')
+        if (key.length >= MIN_SENTENCE) seen.set(key, [...(seen.get(key) ?? []), `${path}:${line.number}`])
+      }
+    }
+  }
+  return [...seen].filter(([, places]) => places.length > 1)
+    .map(([path, places]) => ({ path, places, chars: (places.length - 1) * path.length })).sort(heavier('chars'))
+}
+
+/** HEAD(或任一 commit)裡每一個「檔名「段名」」指標;紀錄與產生的檢視不算讀者。 */
+function sectionPointers(rev) {
+  const pointers = []
+  const lines = gitResult(['grep', '-nIzE', '-e', '\\.(md|mjs|sh)`?\\)? *(的|之)? *「', rev, '--'])
+  if (!lines.ok && lines.stderr) throw new InstrumentError(`找段名指標失敗:${lines.stderr}`)
+  for (const line of lines.stdout.split('\n')) {
+    const [name, number, ...rest] = line.split('\0')
+    const reader = name.slice(rev.length + 1)
+    if (number === undefined || NOT_READERS.test(reader) || startsWithAny(reader, [...RECORDS, ...GENERATED])) continue
+    for (const [, file, section] of rest.join('\0').matchAll(SECTION_POINTER)) pointers.push({ reader, number, file, section })
+  }
+  return pointers
+}
+
+/** 指標指的那一段在不在:true / false;那份檔不在這棵樹 = null(由 (k) 的「刪掉的檔」管)。 */
+function sectionExists(rev, { reader, file, section }) {
+  const tree = treeAt(rev)
+  const parts = file.split('/')
+  let targets = tree.byName.get(parts.at(-1)) ?? []
+  // 每支技能都有 SKILL.md:寫了上一層就認那一支,沒寫就是自己這支
+  if (parts.at(-1) === 'SKILL.md') targets = targets.filter((path) => (parts.length > 1 ? path.endsWith(`/${parts.at(-2)}/SKILL.md`) : path.slice(0, -'SKILL.md'.length) === `${reader.split('/skills/')[0]}/skills/${reader.split('/skills/')[1]?.split('/')[0]}/`))
+  targets = targets.filter((path) => !startsWithAny(path, GENERATED))
+  if (!targets.length) return null
+  const wanted = [plain(section), ...(/[›/→]/.test(section) ? [section.split(/[›/→]/).map(plain).filter(Boolean)] : [])]
+  return targets.some((path) => wanted.some((want) => [want].flat().every((word) => tree.readPlain(path).includes(word))))
+}
+
+/** 這一輪弄斷的:起點那棵樹找得到那一段、HEAD 找不到。起點就已經斷的不算這一輪的,由 --inventory 列。 */
+function brokenPointers(base) {
+  const all = sectionPointers('HEAD')
+  return { total: all.length, found: all.filter((pointer) => sectionExists('HEAD', pointer) === false && sectionExists(base, pointer) === true) }
+}
+
+/** 叫到才讀、卻除了自己與索引(README.md / MEMORY.md)沒有任何非紀錄檔提到檔名的。零個讀者只是候選:還要查用目錄讀檔的程式與使用端。 */
+function unmentioned(rev, files) {
+  const isIndex = (path) => /^(?:README|MEMORY)\.md$/.test(basename(path))
+  const mentioned = new Set()
+  for (const hit of git(['grep', '-IzoE', '-e', '[A-Za-z0-9_.-]+\\.md', rev, '--']).split('\n')) {
+    const [name, word] = hit.split('\0')
+    const reader = name.slice(rev.length + 1)
+    if (word && basename(reader) !== word && !isIndex(reader) && !startsWithAny(reader, [...RECORDS, ...GENERATED])) mentioned.add(word)
+  }
+  return files.filter((file) => file.kind === 'demand' && !isIndex(file.path) && !mentioned.has(basename(file.path))).sort(heavier('chars'))
+}
+
+function runInventory(rev, limitText = String(BLOCKS)) {
+  if (!/^\d+$/.test(limitText)) throw new InstrumentError(`--limit 要給數字(0 = 全部),收到「${limitText}」`)
+  const sha = resolveCommit(rev)
+  if (!sha) throw new InstrumentError(`--inventory ${rev} 解不到 commit`)
+  const files = knowledgeFiles(sha)
+  if (!files.length) throw new InstrumentError(`${rev} 裡沒有任何知識檔 —— 量不到,不是「沒有候選」`)
+  const limit = Number(limitText) || Infinity
+  const list = (title, rows, show) => {
+    console.log(`\n${title}:${rows.length}${rows.length > limit ? `(印前 ${limit};全部加 --limit 0)` : ''}`)
+    for (const row of rows.slice(0, limit)) console.log(`- ${show(row)}`)
+  }
+  const fixedOf = (group) => group.filter((file) => file.kind === 'fixed').reduce((total, file) => total + file.chars, 0)
+  const product = knowledgeFiles(sha, PRODUCT_ROOT)
+  const tasks = taskLoads(sha, files)
+  const { often, rare } = bigBlocks(files)
+  console.log(`=== knowledge-prune 候選清單(${sha.slice(0, 8)};只列、不判)===`)
+  console.log(`固定載入(DS 端):${fixedOf(files)} 字元`)
+  console.log(`固定載入(產品端):${product.length ? `${fixedOf(product)} 字元` : `量不到(沒有 ${PRODUCT_ROOT})`}`)
+  console.log(`改一個元件要讀(中位數):${tasks.length ? `${tasks[Math.floor(tasks.length / 2)].chars} 字元` : '量不到(沒有元件規格)'}`)
+  list('改一個元件要讀最多的', tasks, (row) => `${row.path} ${row.chars} 字元`)
+  list(`常讀的大塊(字元 × 最近 ${RECENT_COMMITS} 個 commit 裡會讀到它的次數)`, often, (row) => `${row.path} ${row.chars} × ${row.reads}`)
+  list('叫到才讀的大塊', rare, (row) => `${row.path} ${row.chars}`)
+  list('同一句寫在兩處以上', repeatedSentences(sha, files), (row) => `「${short(row.path, 60)}」 ${row.places.join('、')}`)
+  list('段名指標斷掉', sectionPointers(sha).filter((pointer) => sectionExists(sha, pointer) === false), (row) => `${row.reader}:${row.number} → ${row.file}「${row.section}」`)
+  list('沒有別的檔提到', unmentioned(sha, files), (row) => `${row.path} ${row.chars}`)
+  return EXIT.green
 }
 
 // ─────────────────────────────── 各項檢查 ───────────────────────────────
@@ -729,8 +939,13 @@ function validateReport({ template, report, findings, findingsError, snapshot, s
   add('j', 'user 引文都還在', quotes.missing.filter(([quote]) => !explained('引文', quote))
     .map(([quote, file]) => `${file} 刪掉的引文「${quote}」在 HEAD 任何檔都找不到;是 user 原話就搬回來,不是就在「${template.byId[SECTION.losses].key}」寫一列「引文「…」:理由」`), `刪改到 ${quotes.total} 句,消失 ${quotes.missing.length} 句`)
   const readers = danglingReaders(base)
-  add('k', '刪掉的檔沒有讀者', readers.found.filter(({ key, reader }) => !explained('讀者', reader, key))
-    .map(({ path, key, reader }) => `${reader} 還提到已刪掉的 ${path};改掉它,或在「${template.byId[SECTION.losses].key}」寫一列「讀者 ${reader} → ${key}:理由」`), `刪掉或搬走 ${readers.total} 個檔`)
+  const pointers = brokenPointers(baseSha)
+  add('k', '刪掉的檔與段名沒有讀者', [
+    ...readers.found.filter(({ key, reader }) => !explained('讀者', reader, key))
+      .map(({ path, key, reader }) => `${reader} 還提到已刪掉的 ${path};改掉它,或在「${template.byId[SECTION.losses].key}」寫一列「讀者 ${reader} → ${key}:理由」`),
+    ...pointers.found.filter(({ reader, section }) => !explained('讀者', reader, section))
+      .map(({ reader, number, file, section }) => `${reader}:${number} 指向 ${file}「${section}」,這一輪改掉了那一段;改指標,或在「${template.byId[SECTION.losses].key}」寫一列「讀者 ${reader} → ${section}:理由」`),
+  ], `刪掉或搬走 ${readers.total} 個檔;段名指標 ${pointers.total} 個`)
 
   // (l) 處置總表與成本不是空的;合併的列寫了四個案例
   const lProblems = []
@@ -743,10 +958,23 @@ function validateReport({ template, report, findings, findingsError, snapshot, s
     if (cells[0] !== '合併' || Number(cells[1]) === 0) continue
     const absent = REPLAY_CASES.filter((name) => !cells.slice(2).join(' ').includes(name))
     if (absent.length) lProblems.push(`「${dispositionKey}」合併 ${cells[1]} 項,沒寫 ${absent.join('、')} 的結果(第 ${number} 行)`)
+    const [, right, asked] = cells.slice(2).join(' ').match(BLIND_READ) ?? []
+    if (asked === undefined) lProblems.push(`「${dispositionKey}」合併的近似情境沒寫「盲讀 答對/題數」(第 ${number} 行)—— 剛讀過舊版的人自己作答不算`)
+    else if (Number(asked) < MIN_BLIND_QUESTIONS) lProblems.push(`「${dispositionKey}」盲讀只問了 ${asked} 題,至少 ${MIN_BLIND_QUESTIONS} 題(原題,再換一個關鍵條件;第 ${number} 行)`)
+    else if (right !== asked) lProblems.push(`「${dispositionKey}」盲讀 ${asked} 題只對 ${right} 題(第 ${number} 行):規則少了條件,補上再找沒讀過的人重問`)
   }
   const costSection = sectionOf(SECTION.cost)
   if (costSection && !substantive(costSection.body).length) lProblems.push(`「${template.byId[SECTION.cost].key}」段是空的(量不到就寫量不到與原因)`)
   add('l', '處置總表與成本', lProblems)
+
+  // (m) 起點那棵樹最常讀與最長的知識檔,每一塊都有處置(程式列的,不由報告自己挑)
+  const { often, rare } = bigBlocks(knowledgeFiles(baseSha))
+  const blocks = [...often, ...rare]
+  if (!blocks.length) throw new InstrumentError(`--base ${base} 裡沒有任何知識檔 —— 量不到,不是「沒有大塊」`)
+  const blocksKey = template.byId[SECTION.bigBlocks].key
+  const blockRows = (sectionOf(SECTION.bigBlocks)?.body ?? []).filter((line) => !line.fence).map((line) => line.text)
+  add('m', '常讀的大塊每塊都有處置', blocks.filter(({ path }) => !blockRows.some((row) => row.includes(path) && DISPOSITIONS.some((name) => row.includes(name))))
+    .map(({ path, chars }) => `「${blocksKey}」漏了 ${path}(${chars} 字元);寫一列處置與理由`), `${blocks.length} 塊`)
 
   // (i) 區間內每個 prune commit 都帶 Prune-Items 與 Phase0-After
   if (!commitCheck.fullScope) commitCheck.problems.push('全盤輪沒有任何一個 prune commit 帶 `Prune-Scope: full`(收尾那個要帶;「超過 180 天」的時鐘只認它)')
@@ -866,11 +1094,13 @@ async function main(argv) {
   try {
     const args = parseArgs(argv)
     if (args.marker && !args['commits-only']) throw new InstrumentError('--marker 只配 --commits-only')
+    if (args.limit && !args.inventory) throw new InstrumentError('--limit 只配 --inventory')
+    if (args.inventory) return runInventory(args.inventory, args.limit)
     return args['commits-only'] ? await runCommitsOnly(args['commits-only'], args.marker ?? COMMITS_ONLY_MARKER) : runFull(args)
   } catch (error) {
     if (!(error instanceof InstrumentError)) throw error
     console.error(`INSTRUMENT-FAIL ${error.message}`)
-    console.error('用法:--report <md> --findings <md> --snapshot <jsonl> --base <commit> [--template <md>] | --commits-only <base>..<head>|auto [--marker <commit>]')
+    console.error('用法:--report <md> --findings <md> --snapshot <jsonl> --base <commit> [--template <md>] | --commits-only <base>..<head>|auto [--marker <commit>] | --inventory <commit> [--limit <n>]')
     return EXIT.instrument
   }
 }

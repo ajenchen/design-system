@@ -66,7 +66,7 @@ export interface FieldContextValue {
   /** Control 把字數交給 Field,畫在說明那一行的右端(`null` = 收回;2026-11-26 C7,`./field-count.tsx`)。
    *  沒有 control 宣告時 Field 畫面不變(說明照舊是欄裡的直接子元素)。 */
   registerControlCount?: (count: FieldCountValue | null) => void
-  /** Control 宣告撐滿(`'fill'`;`null` = 收回;2026-12-01 BL-154,目前只有 Textarea `height="fill"`):Field 的根在所在的 flex 直欄裡長高、
+  /** Control 宣告撐滿(`'fill'`;`null` = 收回;一律經公開的 `useFieldFillHeight` 登記,Textarea `height="fill"` 與產品自己的控件同一份):Field 的根在所在的 flex 直欄裡長高、
    *  控件那一層跟著長高讓控件撐滿(`./field.spec.md`「FieldContext」表、`../Textarea/textarea.spec.md`「Rows / 高度控制」)。沒有 control 宣告時 Field 畫面不變。 */
   registerControlHeight?: (height: 'fill' | null) => void
   /** 控件掛載時來領 Field 的 id:同一格第一個領到、其餘用自己的(`useFieldControlIdentity`;field.spec.md「一個 Field 放一組控件」)。

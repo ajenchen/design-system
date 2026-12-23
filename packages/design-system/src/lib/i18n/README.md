@@ -4,7 +4,7 @@
 
 ## 什麼
 
-可選的 context-based i18n layer — consumer 在 app root 包 `<I18nProvider labels={...}>` 一次,DS 元件內部 opt-in 用 `useI18n()` hook 讀 labels。沒包 provider 完全不影響既有 prop-based 行為。
+可選的 context-based i18n layer — consumer 在 app root 包 `<I18nProvider labels={...}>` 一次,DS 元件內部一律用 `useI18n()` hook 讀 labels(兩種寫法見「全部可換的鍵」)。沒包 provider 完全不影響既有 prop-based 行為。
 
 ## 為什麼(vs Route A prop-only)
 
@@ -31,7 +31,7 @@ const enLabels = {
 </I18nProvider>
 ```
 
-DS 元件內部(逐步 migration):
+DS 元件內部:
 
 ```tsx
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'

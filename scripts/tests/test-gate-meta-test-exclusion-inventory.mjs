@@ -11,7 +11,10 @@ import {
   GATE_META_LANE_CLEANUP_RESERVE_MS,
   gateMetaLaneCommand,
   gateMetaLaneMemberBudgets,
+  gateMetaMemberArgs,
+  gateMetaMemberReported,
   gateMetaTestRequiresStorybookBuild,
+  isGateMember,
   isGateMetaLaneCommand,
   synchronizeGateMetaLaneMembers,
   validateGateMetaLanes,
@@ -21,11 +24,9 @@ const ROOT = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), '../.
 const inventory = createGateMetaTestInventory({ root: ROOT })
 
 assert.deepEqual(inventory.excluded.map((entry) => entry.stem), [
-  'check-src-republish',
   'codex-run-guarded',
 ])
 assert.deepEqual(inventory.excludedByClass['deterministic-isolated'].map((entry) => entry.stem), [
-  'check-src-republish',
   'codex-run-guarded',
 ])
 assert.deepEqual(inventory.excludedByClass['environmental-observation'].map((entry) => entry.stem), [
@@ -97,6 +98,39 @@ try {
       'host-invariant ← test-host-invariant.mjs scripts/gates/static/host-invariant.mjs',
       'own-invariant ← test-own-invariant.mjs scripts/gates/static/own-invariant.mjs',
     ],
+  )
+
+  // 沒有測試檔的閘:自己處理 --selftest → 自己配自己、執行單位就是閘的檔,自動進名單。看的是程式,不是字樣:
+  // 認錯一支不理會旗標的閘,帶著 --selftest 跑只是把現況再跑一次、照樣結束碼 0,會被讀成「對照組被抓到」。
+  // 前面兩種配對照舊優先:guest 與 own 也加上 --selftest,配對仍是原本那兩支測試檔。
+  const readsFlag = "if (process.argv.includes('--selftest')) process.exit(0)\n"
+  const selftestForms = {
+    'argv-direct': [true, readsFlag],
+    'argv-held': [true, 'const args = new Set(process.argv.slice(2))\nconst SELFTEST = args.has("--selftest")\n'],
+    'argv-sliced': [true, "const argv = process.argv.slice(2)\nif (argv.indexOf('--selftest') >= 0) process.exit(0)\n"],
+    'in-comment': [false, "// process.argv.includes('--selftest')\n"],
+    'in-string': [false, 'const usage = "process.argv.includes(\'--selftest\')"\n'],
+    'for-another-gate': [false, "spawnSync(process.execPath, ['scripts/gates/static/other-invariant.mjs', '--selftest'])\n"],
+    'longer-flag': [false, "if (process.argv.includes('--selftest-only')) process.exit(0)\n"],
+    'not-argv': [false, "const FLAGS = ['--selftest']\nif (FLAGS.includes('--selftest')) process.exit(0)\n"],
+    'held-in-comment': [false, "// const args = process.argv\nif (args.includes('--selftest')) process.exit(0)\n"],
+  }
+  for (const [stem, [, source]] of Object.entries(selftestForms)) write(fixtureRoot, `scripts/gates/static/${stem}-invariant.mjs`, source)
+  for (const stem of ['guest', 'own']) write(fixtureRoot, `scripts/gates/static/${stem}-invariant.mjs`, readsFlag)
+  const withSelftests = createGateMetaTestInventory({ root: fixtureRoot, exclusionDocument: document }).runnable
+  assert.deepEqual(
+    withSelftests.filter(({ rel, gateRel }) => rel === gateRel).map(({ rel }) => rel).sort(),
+    Object.entries(selftestForms).filter(([, [runs]]) => runs).map(([stem]) => `scripts/gates/static/${stem}-invariant.mjs`).sort(),
+    'a gate without a test file is its own meta-test exactly when its code reads --selftest from argv',
+  )
+  assert.deepEqual(withSelftests.filter(({ stem }) => /^(?:guest|own)-/.test(stem)).map(({ file }) => file).sort(), ['test-host-invariant.mjs', 'test-own-invariant.mjs'])
+  const gateMember = 'scripts/gates/static/argv-direct-invariant.mjs'
+  const excludedGate = { ...fixtureEntry('argv-direct-invariant'), harness: gateMember }
+  excludedGate.executionOwner = { ...excludedGate.executionOwner, command: ['node', gateMember] }
+  assert.throws(
+    () => createGateMetaTestInventory({ root: fixtureRoot, exclusionDocument: { schemaVersion: 2, entries: [excludedGate] } }),
+    /cannot be excluded/,
+    'an excluded gate would only run its baseline: the control group would be gone',
   )
 
   assert.throws(
@@ -172,6 +206,19 @@ try {
     ...overrides,
   })
   const document2 = (lanes) => ({ runner: 'scripts/tools/run-gate-meta-tests.mjs', lanes })
+
+  // 成員怎麼跑:測試檔直接跑;閘經共用跑法跑(現況 + 對照組)。閘的成員結束碼 0 還要印出結果才算數,測試檔照舊只看結束碼
+  const [gateMember, testMember] = ['scripts/gates/static/a-invariant.mjs', 'scripts/tests/gates/static/test-a-invariant.mjs']
+  assert.deepEqual(gateMetaMemberArgs(gateMember), ['scripts/lib/gate-selftest-meta.mjs', gateMember])
+  assert.deepEqual(gateMetaMemberArgs(testMember), [testMember])
+  assert.equal(isGateMember('infra/governance/test/check-run-trust.test.mjs'), false, 'a suite member that merely starts with check- is not a gate')
+  for (const [member, output, reported] of [
+    [gateMember, `✓ baseline PASS(現況乾淨):${gateMember}\n✓ 對照組被抓到(閘在該紅的時候會紅):${gateMember}\n`, true],
+    [gateMember, `· 略過:${gateMember} 缺 storybook-static(exit 2)\n`, true],
+    [gateMember, `✓ baseline PASS(現況乾淨):${gateMember}\n`, false],
+    [gateMember, '', false],
+    [testMember, '', true],
+  ]) assert.equal(gateMetaMemberReported(member, output), reported, `${member}:${JSON.stringify(output)}`)
   const good = synchronizeGateMetaLaneMembers(document2([browser(), lane()]), { runnablePaths: paths })
   assert.deepEqual(good.lanes.find(({ id }) => id === 'core').members, ['scripts/test-a.mjs', 'scripts/test-c.mjs'], 'remainder = runnable − declared')
   assert.deepEqual(gateMetaLaneMemberBudgets(good.lanes[0]), [
@@ -191,6 +238,11 @@ try {
   rejects([browser(), lane({ storybook: 'lane-build', storybookBuildTimeoutMs: 1_000, members: core.members })], /must be storybook "absent"/, 'the default lane may not silently provide a build')
   rejects([browser({ membership: 'remainder' }), core], /exactly one lane must have membership "remainder"/, 'two remainder lanes are ambiguous')
   rejects([core, browser()], /sorted/, 'lanes must be sorted by id')
+  assert.doesNotThrow(() => validateGateMetaLanes(
+    document2([browser(), lane({ members: ['scripts/gates/static/a-invariant.mjs', 'scripts/test-a.mjs', 'scripts/test-c.mjs'] })]),
+    { runnablePaths: [...paths, 'scripts/gates/static/a-invariant.mjs'] },
+  ), 'a gate that carries its own --selftest is a lane member under its own path')
+  rejects([browser(), lane({ members: ['scripts/lib/helper.mjs', ...core.members] })], /neither a test-\*\.mjs nor a checker gate/, 'a helper is not something a lane can run', [...paths, 'scripts/lib/helper.mjs'])
   const unbudgetedBuild = browser()
   delete unbudgetedBuild.storybookBuildTimeoutMs
   rejects([unbudgetedBuild, core], /keys must be exactly/, 'a lane-build lane must declare its build budget')
@@ -231,11 +283,11 @@ try {
     /scripts\/test-a\.mjs@core, scripts\/test-c\.mjs@core/,
     'the generator names every undeclared storybook meta-test instead of parking it in the remainder lane',
   )
-  // 判定式本身也要兩面:真 repo 裡經 runGateSelftestMeta 跑會讀 storybook-static 的閘 → 需要;純原始碼的 meta-test → 不需要;
+  // 判定式本身也要兩面:真 repo 裡會讀 storybook-static 的閘(分道直接列它)→ 需要;純原始碼的 meta-test → 不需要;
   // 原始碼打包進空白頁、不讀建置的瀏覽器閘(core 裡的 datepicker 那支)→ 不需要(它留在 core 是對的)。
-  assert.equal(gateMetaTestRequiresStorybookBuild(ROOT, 'scripts/tests/gates/browser/test-coachmark-corner-invariant.mjs'), true)
+  assert.equal(gateMetaTestRequiresStorybookBuild(ROOT, 'scripts/gates/browser/coachmark-corner-invariant.mjs'), true)
   assert.equal(gateMetaTestRequiresStorybookBuild(ROOT, 'scripts/tests/gates/static/test-governance-build-graph.mjs'), false)
-  assert.equal(gateMetaTestRequiresStorybookBuild(ROOT, 'scripts/tests/gates/browser/test-datepicker-range-active-underline-invariant.mjs'), false)
+  assert.equal(gateMetaTestRequiresStorybookBuild(ROOT, 'scripts/gates/browser/datepicker-range-active-underline-invariant.mjs'), false)
   // `const GATE = 'scripts/x.mjs'` 再 `runGateSelftestMeta(GATE)` 的寫法(17 支用它;2026-12-06 規格核對 M1:原本認不出,
   // 放回 core 時產生器與 --check 都照綠)。兩面:同一支閘,const 寫法與字面寫法都判需要;閘不讀建置 → 兩種寫法都不需要;
   // 真 repo 的 global-body-font(const 寫法、閘讀 storybook-static)→ 需要(放進 core 由 --check 指名,報告記兩面實跑);

@@ -94,6 +94,6 @@ cat <<EOF
 $HITS
 → 改法:釘固定值(new Date(2026, 6, 15) / 常數 seed)。
 → 真的需要即時值(例:只在使用者操作後才產生、初次渲染與截圖都不會出現)→ 在同一行加 \`@nondeterministic-ok: <理由>\` 再寫一次。
-  Anchor:2026-07-07 calendar VR 三修;runner 偏移時鐘為兜底非藉口。roadmap 方向 1(planning/2026-07-07-governance-evolution-roadmap.md)。
+  規則:composition-fidelity.md「不該做的事」(baseline story 不用非確定性產值)。錨例:2026-07-07 calendar 三則用了即時時間,換日就假紅;截圖程式的偏移時鐘只是兜底。
 EOF
 exit 2

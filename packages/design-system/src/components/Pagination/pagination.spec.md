@@ -132,7 +132,7 @@ Pagination 是「大量資料切成多頁後的位置導覽」——顯示當前
   - 沒有人這樣做:掃過 16 家,沒有一家讓數字頁碼列橫向捲,主流解是收合頁碼;Carbon 還明文寫 `overflow: initial`([#L39](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/pagination/_pagination.scss#L39))。
   - `<ScrollArea orientation="horizontal">` 也不用:它的左右箭頭跟上下頁箭頭長得一樣,分不清是捲動還是翻頁。
 - **門檻不寫死**:各階需要多寬是當場量的(各段實際寬 + 間距),所以總筆數變六位數、頁數變四位數、換成較長的語言都照樣對。
-- **已知缺陷**(2026-09-05 登記,還在):量到的寬只記最大值、不會變小(這樣才不會在兩階之間來回跳)。所以 `total` 或 `pageSize` 改了、頁碼變短之後(例:篩選後頁數從四位數變兩位數),可能停在比實際需要更窄的一階,要等容器寬到放得下原本那一份較長的、或重新掛載才恢復;內容不會錯。要修就在這些值變動時清掉記下的寬。
+- **記下的寬什麼時候重量**:各階量到的寬只記最大值、不會變小。翻頁一律不重量 —— 每一頁的寬本來就差一點,重量會讓分頁列在兩階之間跳、下一頁鈕在指標底下移走。內容換了才清掉重量:`total`、`pageSize`、換字、開關資訊文字或每頁筆數選單。所以頁碼變短(例:篩選後頁數從四位數變兩位數)會放回放得下的那一階。
 - **為什麼用 `ResizeObserver`、不用 CSS container query**:第 2 階要改格位數,本來就得在程式裡做;兩套機制守同一條階梯會不同步。[Carbon 用 container query](https://github.com/carbon-design-system/carbon/blob/f577d3573ab87b97fb774a3482402ffed375aa1b/packages/styles/scss/components/pagination/_pagination.scss#L44-L45),量的對象一樣是容器;Ant 的 `responsive` 量的是視窗([Pagination.tsx#L99-L120](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/pagination/Pagination.tsx#L99-L120)),不照。
 - **「隨容器寬自動減格位」是我們自己的組合**,沒有現成一家在做:[MUI `usePagination`](https://github.com/mui/material-ui/blob/e9e46749dc031d9938411bb12adbfc1054f20672/packages/mui-material/src/usePagination/usePagination.js#L7-L18)(`boundaryCount` / `siblingCount`)與 [Primer](https://github.com/primer/react/blob/31c717c3901f0940af23c40e0c54de9f54f9036c/packages/react/src/Pagination/Pagination.tsx#L128-L130)(`marginPageCount` / `surroundingPageCount`)有同樣兩個旋鈕,但交給開發者手填。
 - **閘** `scripts/gates/browser/pagination-narrow-ladder-invariant.mjs`(`npm run test:pagination-invariants`),逐條判準住檔頭。改階梯前的做法與掃描紀錄 → `governance/archive/2026-12-23-spec-moved/pagination.md`。
@@ -183,7 +183,7 @@ Pagination 是「大量資料切成多頁後的位置導覽」——顯示當前
 
 - **不做「整條一站 + 方向鍵」**:頁碼是導覽地標裡的一群獨立按鈕,不是一個複合控件。shadcn([pagination.tsx](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/pagination.tsx))、MUI([Pagination.js](https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/Pagination/Pagination.js) / [PaginationItem.js](https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/PaginationItem/PaginationItem.js) / [usePagination.js](https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/usePagination/usePagination.js))、Ant([rc-pagination #L260-L276](https://github.com/react-component/pagination/blob/f71d381edfabb6047ff5f1f3d8a82651f1377fcd/src/Pagination.tsx#L260-L276),各格自己處理 Enter / 空白鍵)都沒有。
 
-**驗證**:Storybook a11y 面板 0 critical violation;純鍵盤可完成翻頁與跳頁。
+**驗證**:純鍵盤可完成翻頁與跳頁。
 
 **SizeMatrix N/A rationale**:本元件無 size 軸(單一尺寸,按鈕固定 `size="sm"`)——頁碼列是 chrome 級導覽,不隨 Field 密度縮放。本 DS 表格密度由 DataTable size 控制，分頁列保持穩定高度與命中區，不連動。
 

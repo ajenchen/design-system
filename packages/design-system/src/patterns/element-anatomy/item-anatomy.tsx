@@ -159,8 +159,7 @@ export const INLINE_ACTION_HOVER_BG_SIZE: Record<RowSize, number> = {
  * Formula(canonical):`py = (field-height - 1lh) / 2`,對齊 1em text 到 field-height center。
  *
  * **消費者**:menuItemVariants / sidebarMenuButtonVariants / treeItemVariants / 未來 row primitive
- * **Rationale**:前先 3 cva 各自寫同一公式 → drift risk(item-anatomy.spec 有明文「SidebarMenuButton
- * 獨立實作風險」)。抽本 export 後改**一處全同步**,risk 消失(對齊 Meta-Pattern M17「SSOT 必可傳播」)。
+ * **為什麼有這一份**:之前 3 個 cva 各自寫同一條公式,改一個會漏另外兩個;抽成一份後改一處全同步。
  *
  * 2026-04-24 D Phase 1+2 consolidation 建立。2026-11-26:py 不再自己寫式子,改由 `fieldRowPaddingY`
  *(`components/Field/field-wrapper.tsx`,式子唯一住所;SelectionItem / Switch 設定列也用它)組成 —— 本表只加

@@ -136,7 +136,7 @@ jobs:
 
   build-reference-artifact:
     # DataTable 要比 main 的三個 job(逐像素基準六片、verify-browser-datatable 的 b 格、-pinned)共用這一份參考 Storybook:建一次、各自下載。
-    # 它在共用建置之後不到兩分鐘就好,後兩個 job 不會因此晚開始。建的是當下的 origin/main,各 job 放回時核對它就是合併基底:main 中途前進就對不上,那一步紅,重跑即可。
+    # 它在共用建置之後不到兩分鐘就好,後兩個 job 不會因此晚開始。建的是合併基底(git merge-base HEAD origin/main),各 job 放回時用同一個算法核對:main 在這一輪中途前進,兩邊還是同一個 commit。
     # 三個都沒選到的那一輪:job 照樣成功、每一步都略過。條件不寫在 job 的 if —— fan-in 把沒被 ci-scope 點名的 skipped 判紅。
     name: Build reference artifact(main Storybook,shared by the pixel baseline shards)
     runs-on: ubuntu-24.04
@@ -150,7 +150,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # 參考建置要 origin/main 那一個 commit 的樹
+          # 參考建置要算合併基底、要那一個 commit 的樹
           fetch-depth: 0
 
       - name: Setup Node
@@ -168,8 +168,8 @@ jobs:
         if: env.REFERENCE_WANTED == 'true'
         run: |
           set -euo pipefail
-          REF_SHA="$(git rev-parse origin/main)"
-          echo "reference = $REF_SHA"
+          REF_SHA="$(git merge-base HEAD origin/main)"
+          echo "reference = merge base $REF_SHA"
           git worktree add tmp/ref-src "$REF_SHA"
           # lock 相同就共用候選已驗證的 node_modules(symlink),不再第二次安裝與稽核:不然 main 的供應鏈閘一紅,連修它的 PR 都過不了這一步,
           # 而 main 只能經 PR 修 —— 自鎖(#153 第一輪)。lock 不同(候選改了相依)才走受管的 bootstrap 重裝參考樹。
@@ -213,7 +213,7 @@ jobs:
     # 上限 15 分、分 a / b 兩格:一格跑全部時跑滿 15 分被取消(PR #190,run 49024810131)。再逼近上限就再拆平行,不調高 timeout-minutes
     #(release-orchestrator.mjs「CI 時間餘裕」)。
     # 第 b 格只跑「焦點與拖曳(靜態)」:最重的一步,慢機器 7.5 分;全是靜態閘,不讀 storybook-static、不用 tsc 產物,所以能單獨一格。
-    # 第 a 格跑其餘每一步。估慢機器第 a 格約 10 分、第 b 格約 9 分(含準備)。
+    # 第 a 格跑其餘每一步。估慢機器第 a 格約 10 分、第 b 格約 9.5 分(含準備)。
     strategy:
       fail-fast: false
       matrix:
@@ -261,6 +261,9 @@ jobs:
       - name: Verify the shipped Storybook manifest
         if: matrix.part == 'a'
         run: |
+          # 隨 npm 出貨的 llms.txt / llms-full.txt 不准過期(沒接進 CI 時曾過期 14 版沒人知道)。要排在建置之前:build-storybook 鏈尾會重寫
+          # 這兩個檔,排在後面比的是剛重寫的那一份,永遠綠。
+          npm run check:llms-txt
           npm run build-storybook
           /usr/bin/git diff --exit-code -- packages/design-system/ds-story-manifest.json
           # a11y 基線的 story 清單 = 這次建置的清單:加 / 刪 / 改名 story 沒重生基線,這裡一秒就紅。只有這一支守這條規則 ——
@@ -269,10 +272,9 @@ jobs:
           # 對外 Storybook 打包的每個第三方套件與字型,THIRD_PARTY_NOTICES.txt 都要有一節(BL-417;規則見 ds-canonical/references/third-party-licenses.md,
           # 判法見 scripts/gates/browser/storybook-third-party-notices-invariant.mjs 檔頭)。讀建置留下的模組清單,所以接在上面那次建置之後。
           npm run test:storybook-third-party-notices
-          # 隨 npm 出貨的 llms.txt / llms-full.txt 不准過期:建置鏈尾已重生,這裡驗提交的檔沒有漂移(沒接進 CI 時曾過期 14 版沒人知道)。
-          npm run check:llms-txt
           # 開了哪些 ESLint 規則、各擋什麼,見 eslint.config.mjs 檔頭。React hooks 漏相依在畫面上是「有時候不更新」,沒有像素閘量得到;
           # 要逐處判斷著修,不准整批 disable。
+          # @implements packages/design-system/ds-canonical/references/tailwind-gotchas.md#token 存在 ≠ 有同名的 utility 「沒在 `@theme` 註冊的 token,class 一律寫任意值形式」
           npm run check:react-hooks
 
       # 焦點／拖曳的靜態閘不需要瀏覽器,放在這裡快速失敗;要 Chromium 的在 verify-browser-focus-inputs。
@@ -399,11 +401,11 @@ jobs:
           # DS 內建文字一律可換(BL-087,workspace 回報「為何思考過程是中文?」;lib/i18n/README.md「全部可換的鍵」):出貨原始碼不得寫死中文;
           # 鍵清單與型別要跟原始碼一致(紅了跑 scripts/gates/static/i18n-label-catalog.mjs --write 重產)。
           # 這兩行與下面 en-US 那一行帶 GOVERNANCE_BROWSER_REQUIRED=1:缺建置或環境而略過 = 失敗。
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-i18n-hardcoded-cjk-invariant.mjs
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-i18n-label-catalog.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/static/i18n-hardcoded-cjk-invariant.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/static/i18n-label-catalog.mjs
           # DS 提供的英文字表 EN_US_LABELS(BL-128;lib/i18n/en-us.ts):每個鍵都有英文、畫面與讀屏沒有中文;
           # 篩選運算子逐字照 AG Grid(user 定整套照一家),AG Grid 沒有、DS 自補的只准兩個鍵。
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/browser/test-i18n-en-us-labels-invariant.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/browser/i18n-en-us-labels-invariant.mjs
           # 以下彼此獨立,同時跑 3 支(4 核的機器;規則:scripts/lib/ci-parallel-lines.mjs)
           # ci-parallel: 3
           # 教學頁共用元件(user 2026-10-07 拍板段落層級 ②;待辦總帳 P7):設計原則頁與 Patterns 教學框一律由 stories-helpers/examples/tutorial-page.tsx 組成。
@@ -448,7 +450,53 @@ jobs:
           # DatePicker.Range 檢視模式 formatRange 只有一份判定(components/DatePicker/range-format.ts;date-picker.spec.md「區間檢視合併(formatRange)」)。
           npm run test:date-range-format
           # 日期段寫法函式(BL-095;date-picker.spec.md「格式化」、calendar.spec.md「事件詳情浮層」):英文介面用「2026/07/15」寫法時,畫面與讀屏不得夾中文。
-          node scripts/tests/tools/test-date-segment-format-invariant.mjs
+          node scripts/lib/gate-selftest-meta.mjs scripts/tools/date-segment-format-invariant.mjs
+          # 以下都不進瀏覽器(純函式判定表與讀原始碼的閘),所以在這裡跑:紅得早,也不佔瀏覽器 job 的時間。改壞版 / 對照組見各檔檔頭。
+          # 快速捲動閘的判定政策:拿真實 CI 數字當判定表。
+          node scripts/tests/lib/test-fast-scroll-gate-policy.mjs
+          # AppShell 四區版面模型(待辦總帳 Q5):user 2026-10-14 規格寫的每一個數字例子,並檢查呼叫端真的用這個模型、不是平行實作。
+          # 頁面真的照模型排由 scripts/gates/browser/app-shell-layout-invariant.mjs 驗(verify-browser-interaction)。
+          npm run test:app-shell-layout-model
+          # 列 / 表頭元素快取的依賴完整性(TypeScript 語法樹):epochDeps 漏一個就是「舊列拿到過期資料」(2026-09-08 I2 抓到漏 resolvedWidths;腳本檔頭)。
+          node scripts/gates/static/data-table-row-cache-deps-invariant.mjs
+          # 欄寬分配的「撞上限凍結 → 重分配」在任何 story 都走不到(腳本檔頭),只靠瀏覽器斷言等於零證據。
+          # 瀏覽器 job 直接呼叫 .mjs、不走 `npm run test:datatable-invariants`,所以要自己列一行(2026-09-04 抓到它因此從沒在 CI 跑過)。
+          node scripts/tests/test-distribute-column-widths.mjs
+          # 「哪幾列正在編輯」的判定表:I39 的 story 分不出反函式與前綴代理,只有這支分得出(腳本檔頭)。
+          node scripts/tests/test-data-table-editing-rows.mjs --selftest
+          # 「捲得比重畫快」的判定表:瀏覽器閘(預掛緩衝閘 A7)只走得到「進入 / 不進入 / 停下」三格,門檻附近來回那類序列只有這支分得出。
+          node scripts/tests/test-data-table-scroll-outrun.mjs --selftest
+          # 捲動效能「標竿目標」的判定表:對照表工具 scripts/tools/data-table-benchmark-table.mjs 的「達標 / 未達標 / 沒量到」只有這一份判定。
+          node scripts/tests/lib/test-scroll-benchmark-target.mjs --selftest
+          # CDP Tracing 摘要 lib 的判定表:快速捲動閘 --trace 與感知閘送幀缺口診斷都靠它歸因,算錯 = 紅的當下指錯執行緒。
+          node scripts/tests/lib/test-cdp-trace-summary.mjs --selftest
+          # 列 hover 延遲的判定政策:表裡是真實 CI 數字,含 2026-09-20 誤紅的那一格與「拿掉全盲資訊就會重現誤紅」的對照組。
+          npm run test:hover-latency-policy
+          # DataTable I31 區間格 × 列滑過(待辦總帳 C12⑦ / K16):產品沒釘住 / 儀器看不到 / 真的釘住三種分得開;I31 本身在 data-table-invariants.mjs(同一支 lib)。
+          npm run test:data-table-range-hover
+          # 表頭多重排序的狀態轉移判定表(data-table.spec.md「Multi-sort header」列);真瀏覽器那支 test:data-table-multi-sort 在 verify-browser-datatable-handles。
+          npm run test:data-table-sort-cycle
+          # DatePicker.Range 區間預覽。
+          npm run test:range-preview
+          # TreeView 鍵盤路線(待辦總帳 B9 路線乙):→ 收著先展開、展開後進列上按鈕、Tab 一下離開;並檢查 tree-view.tsx 真的呼叫這支判定。
+          npm run test:tree-keyboard-route
+          # TreeView 步驟導覽樹(待辦總帳 T1–T5):點大步驟的文字會換位置 → 去那裡並只展開,什麼都不會變 → 開合。
+          npm run test:tree-step-navigation
+          # 「列上有小按鈕的一串」共用鍵盤判定(側欄 / 檔案清單 / 樹 / Command 同一份;待辦總帳〇節「按鍵規則合併」)。
+          npm run test:roving-list-keyboard
+          # 入口鈕拖曳磁吸的純函式單測:指標拖出視窗右緣那種座標,沒有 story 或瀏覽器閘造得出來(2026-09-05 稽核抓到;見腳本檔頭)。
+          node --test scripts/tests/test-agent-fab-drag-zones.mjs
+          # 面板殼永不進 Radix 的 DismissableLayer 疊(agent-panel.spec.md「負向鐵律」):一進去,Esc 與點外面的行為會靜靜地變掉。
+          node scripts/gates/static/agent-panel-dismissable-layer-invariant.mjs
+          node scripts/gates/static/agent-panel-dismissable-layer-invariant.mjs --selftest
+          # 固定區塊的回呼必填、不得以「有沒有傳」決定渲染;標誌色逐階等於自家 light 色階。這兩支每次都先自測、再判現況,各一行就夠。
+          node scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs --selftest
+          node scripts/gates/static/agent-logo-brand-scale-invariant.mjs --selftest
+          # 欄位元件不分裝置:原始碼不得再長出觸控專用的第二條路(錨:2026-08-05 PeoplePicker 在手機上掉回純文字);
+          # 觸控下真的長什麼樣由 test:combobox-single-path 量(verify-browser-field-edges)。
+          node scripts/tests/test-native-custom-renderer-parity.mjs
+          # 間距說明頁手寫的 md / lg 數字要等於 layoutSpace.css(錨:2026-06-15 說明頁 tight 寫 8/12、bottom 寫 24/32,實際是 12/16、48/48)。
+          node scripts/tests/tools/test-layout-space-story-coherence.mjs
 
       - name: Registered test scripts nothing was running
         if: matrix.part == 'a'
@@ -459,8 +507,6 @@ jobs:
           npm run test:release-self-audit
           # `rsync -a` 只比大小與 mtime 秒,等長同秒會整個跳過且零訊息(2026-09-18 beta.134:換版號的 package-lock.json 沒被複製)。見閘檔頭。
           npm run test:rsync-checksum
-          # 合併前置判定:「看不到」不等於「通過」—— 零筆 check 不得當成全綠(2026-09-18 beta.134;判定表見檔頭)。
-          npm run test:consumer-pr-merge-evidence
           # 範本 Verify consumer 的 a11y 既有欠債清單(BL-101;governance/a11y-debt-baseline.json)。這個 job 沒有 Chromium,只跑判定表;不帶參數才另跑真瀏覽器的整段對照。
           node scripts/tests/test-audit-consumer-a11y.mjs --decision-table
           # tar 限期接受的每週上游檢查(BL-193)的配對測試,不連網;連網的真查在 packaging-canary.yml 每週一跑。
@@ -501,14 +547,11 @@ jobs:
           npm run test:launch-browser
           # 瀏覽器 job 共用的建置 artifact(scripts/lib/browser-build-artifact.mjs,BL-499):只有這個 HEAD 建的、逐檔完整的才放回工作樹,其餘紅且不放回。
           npm run test:browser-build-artifact
-          # test:audit-coverage-tier-sync / test:ci-evidence / test:hook-evidence / test:deterministic-deep-audit 不在這裡跑:governance-control-plane 的
+          # test:ci-evidence / test:hook-evidence / test:deterministic-deep-audit 不在這裡跑:governance-control-plane 的
           # test:governance-evidence-control-plane 組合指令已經跑,同一次 CI 不跑兩次(infra/governance/README.md 記的也是它)。
           npm run test:privileged-change-authorization
           npm run test:setup-netlify
-          # 守「宣稱有閘、其實沒人跑」本身:凡註冊成 test:* / check:* 的,CI 就必須觸達得到,否則紅。
-          node scripts/gates/browser/ci-gate-coverage.mjs
-          node scripts/gates/browser/ci-gate-coverage.mjs --selftest
-          # 每一支 checker gate 都必須有一支 meta-test 證明它「在該紅的時候會紅」;紅面只在排程跑的配對名單只准變短。
+          # 每一支 checker gate 都必須有一支 meta-test 證明它「在該紅的時候會紅」;紅面只在排程跑的配對名單只准變短;沒裝 Chromium 的 job 跑到瀏覽器閘的 meta-test 就紅。
           node scripts/gates/static/audit-gate-meta-test-coverage.mjs --check
           # 上一行自己的紅面:這支棘輪要守的病(對照組只在夜間跑)不能發生在它自己身上。
           node scripts/tests/gates/static/test-audit-gate-meta-test-coverage.mjs
@@ -524,9 +567,7 @@ jobs:
           # 「閘要有對照組」共用跑法自己的判定表:略過只認閘明確印出的標記,不看退出碼 —— 沒有 storybook-static 時各閘退出碼不一致(1 與 2 都有),
           # 把 exit 2 一律讀成略過又會把儀器失效(INSTRUMENT-FAIL,也是 exit 2)印成「略過」。
           node scripts/tests/lib/test-gate-selftest-meta.mjs
-          # story 命名紀律(標題 canonical / 禁 jargon / 禁中英夾雜 / 禁驗證備註當名字)。
-          npm run --silent story-quality:check
-          # Storybook 內容品質:非 anatomy 的序號名、literal Markdown / 反引號(棘輪 content-quality-backtick-baseline.json 只准往下)、Autodocs 缺說明、anatomy 顯示名漂移、兩個 CSF 共用 title 等(清單與對照組見閘檔頭)。
+          # Storybook 內容品質:story 標題與名稱(內部代號、佔位文字、夾英文、驗證備註、CSS 術語、序號)、literal Markdown / 反引號、Autodocs 缺說明、anatomy 顯示名漂移、兩個 CSF 共用 title 等(清單與對照組見閘檔頭)。
           npm run test:content-quality
           # 尺寸參數只有一套名字(user 2026-11-11「尺寸:甲」;規則 ds-canonical/references/props-naming.md「尺寸參數」):撐滿 / 跟內容只叫 width="fill" / "hug"、size 只當檔位、
           # 欄位家族不漏原生 width / height、DS 自己不用已停用的舊名。
@@ -574,9 +615,6 @@ jobs:
           # 全部既有檢查的盤點表(BL-279 source[3] 第一段;表 = scripts/data/defense-inventory.json):每支檢查都登記到一族(根不變式)與守的目標組成,
           # 三個讀數(花費 / 真擋 / 誤擋)有值或寫量不到。--selftest 第 0 格就是一趟完整判定,所以只跑這一行。
           node scripts/gates/static/defense-inventory-invariant.mjs --selftest
-          # 含擋下邏輯的 hook 都有 hooks/tests/test_<name>.sh(只驗檔在;測試內容由 hooks-linux job 實跑)。
-          node scripts/gates/static/audit-hook-test-coverage.mjs --check
-          node scripts/tests/gates/static/test-audit-hook-test-coverage.mjs
           # 每個元件 / pattern 的主 spec 都宣告 Layout Family(AGENTS.md「# 4-Family Layout Model」)。
           node scripts/tests/gates/static/test-audit-layout-family-frontmatter.mjs
           # story 裡的 <LinkTo> / <StoryLink> 都指得到存在的 title 與 story 名(story 改名 / 退場後漏改的斷鏈)。
@@ -599,10 +637,8 @@ jobs:
           node scripts/gates/static/inline-action-hand-craft-invariant.mjs --selftest
           # InlineEdit 多行 view 與 Textarea edit 逐尺寸同一個 py token、uiSize.css 公式扣掉一個 --field-border-width(read↔edit 零跳)。
           node scripts/tests/gates/static/test-inline-edit-view-geometry-invariant.mjs
-          # className 不寫裸 px-loose / py-tight 等(Tailwind 沒註冊、產不出 CSS),一律 [var(--layout-space-*)]。
-          node scripts/tests/gates/static/test-layout-space-utility-invariant.mjs
           # 元件內建的 ChromeHeader / SurfaceHeader 不自畫底色(header-canonical.spec.md「6. Background ownership」nested = transparent;BL-200:dark 下疊兩層半透明 → 比內容亮)。
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-nested-header-background-invariant.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/static/nested-header-background-invariant.mjs
           # 擴選提示列只有一種寫法、只住一處(bulk-action-bar.spec.md「擴選提示列(唯一住處)」,BL-411):同時渲染 <Alert 與 <BulkActionBar 的檔裡,提到「選取」的 Alert 照那一節寫。
           env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-bulk-select-hint-invariant.mjs
           # repo 衛生與資訊架構(repository-hygiene-policy.json;BL-315 protected-root-classification.json repositoryAreas):暫存殘留、未分類的路徑、沒宣告的 symlink 與相同內容的檔、
@@ -628,7 +664,7 @@ jobs:
           node scripts/tests/gates/static/test-exemption-expiry-invariant.mjs
           # 刻意沒接進 PR 的(接紅閘等於讓每個 PR 一起紅):
           #   要瀏覽器 —— audit-consumer-a11y 的真瀏覽器對照(判定表在上面「Registered test scripts nothing was running」跑)。
-          #   要網路或本機環境的真查 —— check-branch-protection(GitHub API,由 release:status / release:auto 每輪讀)、check-src-republish(npm registry)、check-codex-freshness(讀寫本機 Codex 設定)。
+          #   要網路或本機環境的真查 —— check-branch-protection(GitHub API,由 release:status / release:auto 每輪讀)、check-codex-freshness(讀寫本機 Codex 設定)。
           #   工具 / 報告 —— audit-hook-quality、dispatch-audit-dims、prepare-deep-audit-run、check-plugin-installed,以及夜間執行器本身 run-gate-meta-tests。
           #   後兩類除了 run-gate-meta-tests,配對 meta-test(不連網)都在 governance-control-plane 的「Deterministic checks that used to run only in skills / weekly / hooks」每個 PR 跑。
           # audit-coverage-matrix 的主判定在下面「Focused governance…」那一步經 governance-build-graph --check → generate-governance-metadata.mjs 跑(gate-reachability 看不到資料驅動的呼叫)。
@@ -751,7 +787,7 @@ jobs:
     # DataTable 的表格閘(a 格)與快速捲動比值閘(b 格)。
     # 拆兩格:合在一格遇到慢機器會撞 25 分上限 —— PR #187 ab585208(2026-12-05,run 47528992749)跑滿被取消,每一步都比前兩輪慢約三成
     #(準備 5 分 38 秒、表格閘那段 10 分 04 秒),沒有加量重跑;正常時 18.7 / 21.4 分。切法照那一輪的時間戳:
-    # a = 單測 + data-table-invariants + 欄間線 + 捲軸可見 + 捲動成本(10–12 分,不需要參考建置);b = 快速捲動比值閘三步 + 列快取相依(9 分以上)。
+    # a = data-table-invariants + 欄間線 + 捲軸可見 + 捲動成本(10–12 分,不需要參考建置);b = 快速捲動比值閘三步(9 分以上)。
     # 估每格(含準備)慢機器 16–19 分;a 格改成同時跑之前是 13.1 分(2026-12-22)。
     # 超時就拆格,不調高上限(infra/governance/test/ci-workflow-scope.test.mjs);被上限砍掉的那一輪不是品質訊號。
     timeout-minutes: 25
@@ -816,18 +852,6 @@ jobs:
       - name: DataTable pixel invariants (browser)
         if: matrix.part == 'a'
         run: |
-          # 欄寬分配的「撞上限凍結 → 重分配」在任何 story 都走不到(腳本檔頭),只靠下面的瀏覽器斷言等於零證據。
-          # 這裡直接呼叫 .mjs、不走 `npm run test:datatable-invariants`,所以要自己列一行(2026-09-04 抓到它因此從沒在 CI 跑過)。
-          node scripts/tests/test-distribute-column-widths.mjs
-          # 「哪幾列正在編輯」的判定表:I39 的 story 分不出反函式與前綴代理,只有這支分得出(腳本檔頭)。
-          node scripts/tests/test-data-table-editing-rows.mjs --selftest
-          # 「捲得比重畫快」的判定表:瀏覽器閘(預掛緩衝閘 A7)只走得到「進入 / 不進入 / 停下」三格,門檻附近來回那類序列只有這支分得出。
-          node scripts/tests/test-data-table-scroll-outrun.mjs --selftest
-          # 捲動效能「標竿目標」的判定表:對照表工具 scripts/tools/data-table-benchmark-table.mjs 的「達標 / 未達標 / 沒量到」只有這一份判定。
-          node scripts/tests/lib/test-scroll-benchmark-target.mjs --selftest
-          node scripts/tests/lib/test-fast-scroll-gate-policy.mjs
-          # CDP Tracing 摘要 lib 的判定表:快速捲動閘 --trace 與感知閘送幀缺口診斷都靠它歸因,算錯 = 紅的當下指錯執行緒。
-          node scripts/tests/lib/test-cdp-trace-summary.mjs --selftest
           # 量時間的那支先單獨跑完(不能跟別的瀏覽器搶處理器),標記之後三支才同時跑(規則:scripts/lib/ci-parallel-lines.mjs)。
           node scripts/gates/browser/data-table-scroll-cost.mjs
           # ci-parallel: 3
@@ -839,30 +863,27 @@ jobs:
       - name: DataTable fast-scroll ratio gates (browser)
         if: matrix.part == 'b'
         run: |
-          # 擋的事:快速捲動時中央區整片白、停手後列殼補不齊、主執行緒被塞住。量合成器真正送出的每一幀(CDP screencast + 合成手勢),不是 DOM、不是預估。
+          # 擋的事:快速捲動時中央區整片白、出現列殼(灰骨架列)、主執行緒被塞住。量合成器真正送出的每一幀(CDP screencast + 合成手勢),不是 DOM、不是預估。
           # 空白、長工合計、幀距跟同一跑交錯量的 main 比(理由見上面參考建置那一步;式子在 scripts/lib/fast-scroll-gate-policy.mjs,
           # scripts/tests/lib/test-fast-scroll-gate-policy.mjs 拿真實 CI 數字當判定表驗)。參考是 0 或沒資料、當不了分母時,
-          # 長工與幀距才退回下面的 ms 門檻(中位數,另有單趟天花板)。補齊 1000ms 一律是絕對門檻(本機校準的回歸線,不是業界標準)。
+          # 長工與幀距才退回下面的 ms 門檻(中位數,另有單趟天花板)。
           # 長工與幀距**必須斷言**:只印不判時,一版把主執行緒最長任務從 66ms 推到 661ms 的改動全綠放行,而那 661ms 會把 hover / 點擊一起卡住
           #(user 回報「hover 反應延遲很久」)。300ms:這台 runner 上 main 是 64–66ms,超過 300ms 已經是人明顯感覺得到的停頓(對齊 web.dev 對輸入延遲的量級)。
           # **目的地閘** --assert-max-blank-frames=0(2026-09-12,user 原話「你知道 main 只是低標嗎」
           #「任何情境理想上都不應該看到空白,但也不應該為了達成此目的而讓體驗和互動卡頓」):比值只保證不比 main 差,這一條要求**送出的任何一幀都不得有空白帶**。
           # 它與機器速度無關:未掛載區預先鋪的骨架底(data-table.tsx unmountedSkeletonStyle)成本固定、由合成器搬運 —— 慢機器該退化的是「多久看到真資料」,
           # 不是「看到白的」。判每趟最大值不判中位數:空白幀是缺陷不是雜訊。
+          # --assert-max-shell-frames=0:列殼已停用,任何機器、任何速度都不出殼(data-table-scroll-performance.spec.md「快速捲動的列殼」),出現一幀就紅。
           # --runs=3 不要改:2 趟時中位數 = 平均數,一趟離群就拉著判定走(2026-09-12 fd90398a 幀距 531 / 347 判紅,同一天的 b491d119 271 / 296 是綠的,
           # 兩版之間沒有任何 DataTable 程式碼改動);5 趟試過撤回:後兩趟自己會劣化(連跑 5 個 Chromium 的累積壓力),取樣變多沒有換到穩定。
-          # 不在 CI 疊 CPU 節流:CDP 節流在 2 vCPU 的共享 runner 上不是線性的,數字不能跨機器搬(data-table-scroll-performance.spec.md「兩個閘同時守」)。
+          # 不在 CI 疊 CPU 節流:CDP 節流在 2 vCPU 的共享 runner 上不是線性的,數字不能跨機器搬(data-table-scroll-performance.spec.md「CPU 節流只當本機重現與壓力工具,不當 CI 閘」)。
           # 對照組(--selftest)在 verify-browser-datatable-dpr2 跑:它不需要參考建置,這個 job 的時間讓給 A/A 多量的那一份。
-          node scripts/gates/browser/data-table-fast-scroll.mjs --mode=gesture --runs=3 --gesture-speed=6000 \
+          # --settle-ms=1300:停手後的觀測窗維持原本長度(停捲那一次重畫的長工、最後一帶白到什麼時候,都要落在窗內)。
+          node scripts/gates/browser/data-table-fast-scroll.mjs --mode=gesture --runs=3 --gesture-speed=6000 --settle-ms=1300 \
             --ref=main --builds=main=tmp/ref-storybook,branch=storybook-static \
-            --assert-max-blank-frames=0 \
-            --assert-max-fill-ms=1000 --assert-max-long-task-ms=300 --assert-max-frame-gap-ms=600 \
+            --assert-max-blank-frames=0 --assert-max-shell-frames=0 \
+            --assert-max-long-task-ms=300 --assert-max-frame-gap-ms=600 \
             --json=tmp/datatable-fast-scroll/gesture.json
-          # 「**畫得動的機器**不准出骨架」(列殼):骨架是真的畫不完時的過渡,不是正常捲動該看到的。沒有這條時,只看位移就出殼的一版可以全綠出貨,
-          # 而在 user 的真實 Chrome 上,一次普通滾輪(1000px)就把整個視窗 14 列全變骨架,同一台機器的 main 是 0。
-          # **一定要 400px 小視窗**:這台 runner 在 800px 視窗下連不節流都「畫不動」(一個視窗 174ms),斷言會自動跳過 = 形同虛設。
-          # 限制:列殼現在停用、程式留著供回退,這條與上面的補齊都恆為 0(data-table-scroll-performance.spec.md「快速捲動的列殼」)。
-          node scripts/gates/browser/data-table-fast-scroll.mjs --mode=gesture --runs=2 --gesture-speed=6000 --viewport=1400x400 --assert-max-shell-frames=0
           # **真實輸入路徑**:CDP 滾輪事件走原生輸入管線,最接近 user 用滾輪捲(各模式的差別見腳本檔頭「捲動情境」)。同一份程式碼在合成手勢與滾輪
           # 兩條路徑上差很多,只跑 gesture 會漏。不用 --mode=wheel:它是 JS 寫 scrollTop,結構上不會有合成器超前,量的東西這裡都量;
           # 兩條都留會把 job 撐爆(eef59012 滿 25 分被砍)。
@@ -876,8 +897,6 @@ jobs:
           # runner 指紋(可經 --inject-runs 原樣重算判定),由本 job 末的 datatable-fast-scroll artifact 保存。
           # 釘選區的滾輪路徑在 verify-browser-datatable-pinned,CDP 追蹤(--trace)也只在那一步開(那裡計分):gesture / mouse 的追蹤只是診斷,
           # 每一步多 2 趟(CI 一趟 6 或 36 秒),時間讓給 A/A。
-          # 列 / 表頭元素快取的依賴完整性(靜態,TypeScript 語法樹):epochDeps 漏一個就是「舊列拿到過期資料」(2026-09-08 I2 抓到漏 resolvedWidths;腳本檔頭)。
-          node scripts/gates/static/data-table-row-cache-deps-invariant.mjs
 
       - name: Preserve DataTable fast-scroll evidence
         # 比值紅的當下要看得到每趟數字與 A/A 欄;沒有 artifact 就只剩 log(2026-11-06 擋下 Q2b 的那一跑就是)。
@@ -1054,7 +1073,7 @@ jobs:
           retention-days: 14
 
   verify-browser-datatable-perception:
-    # DataTable 的 hover / 預掛緩衝 / 感知閘,加上幾支不進瀏覽器的判定表。自己一個 job:跟 verify-browser-datatable 放一起會撞 25 分上限(8b1137c7 被砍過)。
+    # DataTable 的 hover / 預掛緩衝 / 感知閘。自己一個 job:跟 verify-browser-datatable 放一起會撞 25 分上限(8b1137c7 被砍過)。
     # 不需要參考建置(main):所有斷言都是絕對門檻或自帶對照組,不做「同 job 交錯比 main」。
     # 主步驟 14.9 分(run 51074009080,2026-12-22 改成同時跑之前)。兩支「按預算放」的對照組(虛擬游標模態、useFormValidation 契約)
     # 在 verify-browser-control-groups:放在這裡時 p90 23.0 分,佔上限 92%(2026-10-14,待辦總帳 G10)。
@@ -1114,23 +1133,6 @@ jobs:
           # 同一時間最多一列 hover(2026-09-16 user:「捲動之後很容易會出現一個畫面同時有兩筆 row 呈現 hover」);
           # 手勢要用 CDP 合成捲動:滾輪製造不出那段落差 = 假綠(腳本檔頭)。
           npm run test:data-table-hover-exclusivity
-          # 以下都是不進瀏覽器的純函式判定表(改壞版 / 對照組見各檔檔頭)。
-          # 列 hover 延遲的判定政策:表裡是真實 CI 數字,含 2026-09-20 誤紅的那一格與「拿掉全盲資訊就會重現誤紅」的對照組。
-          npm run test:hover-latency-policy
-          # DatePicker.Range 區間預覽。
-          npm run test:range-preview
-          # TreeView 鍵盤路線(待辦總帳 B9 路線乙):→ 收著先展開、展開後進列上按鈕、Tab 一下離開;並檢查 tree-view.tsx 真的呼叫這支判定。
-          npm run test:tree-keyboard-route
-          # TreeView 步驟導覽樹(待辦總帳 T1–T5):點大步驟的文字會換位置 → 去那裡並只展開,什麼都不會變 → 開合。
-          npm run test:tree-step-navigation
-          # 「列上有小按鈕的一串」共用鍵盤判定(側欄 / 檔案清單 / 樹 / Command 同一份;待辦總帳〇節「按鍵規則合併」)。
-          npm run test:roving-list-keyboard
-          # AppShell 四區版面模型(待辦總帳 Q5):user 2026-10-14 規格寫的每一個數字例子,並檢查呼叫端真的用這個模型、不是平行實作。
-          # 頁面真的照模型排由 scripts/gates/browser/app-shell-layout-invariant.mjs 驗(verify-browser-interaction)。
-          npm run test:app-shell-layout-model
-          # DataTable I31 區間格 × 列滑過(待辦總帳 C12⑦ / K16):產品沒釘住 / 儀器看不到 / 真的釘住三種分得開;
-          # I31 本身在 data-table-invariants.mjs(同一支 lib,量之前先跑這張表)。
-          npm run test:data-table-range-hover
 
       - name: Preserve DataTable scroll perception evidence
         if: always()
@@ -1220,7 +1222,7 @@ jobs:
     # DataTable 的把手、表頭排序、修飾鍵點擊與 dpr1 感知迴圈。跟 verify-browser-datatable-perception 分開跑:那裡的對照組逾時照子行程最多重試次數推導
     # (scripts/lib/scroll-perception-budget.mjs),最壞情況再加這一批會撞 25 分上限。
     # 兩格照實測耗時切、不照支數,不調高上限(BL-046;不拆時 main a40acfca run 46263205935 跑 23.4 分 = 上限 94%)。2026-11-29 本機逐支秒數(CI ≈ 本機 2.6 倍):
-    #   a = 多重排序 188 + 排序判定表 1 + dpr1 感知迴圈 52(CI 上另有重試)= 241 秒,CI 估約 10–11 分;
+    #   a = 多重排序 188 + dpr1 感知迴圈 52(CI 上另有重試)= 240 秒,CI 估約 10–11 分;
     #   b = 表頭捲動同步 66 + Shift+點擊 55 + 欄型排序 43 + 把手 dpr2 三趟 31 + 可視帶 23 + 列高估計 20 + 釘選 resize 10 = 248 秒,CI 估約 11 分。
     name: Verify browser(DataTable handles + dpr1 perception)
     runs-on: ubuntu-24.04
@@ -1301,10 +1303,9 @@ jobs:
           # 感知迴圈必須排在這一步最後:截止之後只留得下 bursts + wheel 兩支與上傳,不能再接別的閘。
           export DT_PERCEPTION_DEADLINE_EPOCH=$(( $(date +%s) + 19 * 60 ))
           # 多重排序表頭「箭頭 + 順位數字」+ Shift+點擊(user 2026-10-30 規格 + 2026-11-11 R16 兩態 / 選單定案,data-table.spec.md「Multi-sort header」列):
-          # sort-cycle = 判定表(純函式),multi-sort = 真瀏覽器(狀態轉移、長相、⌄ 選單、鍵盤、讀屏、與排序面板同步);破法清單見兩支檔頭。
-          npm run test:data-table-sort-cycle
+          # 真瀏覽器量狀態轉移、長相、⌄ 選單、鍵盤、讀屏、與排序面板同步;破法清單見檔頭。判定表 test:data-table-sort-cycle 在 verify-static。
           npm run test:data-table-multi-sort
-          # 這裡只跑 dpr1;dpr2 那一組在 verify-browser-datatable-dpr2。內容延遲只在 dpr1 斷言(runner 上穩定 0),理由寫在那個 job 檔頭。
+          # 這裡只跑 dpr1;感知閘的 dpr2 在 verify-browser-datatable-dpr2。把手靜止捲動(data-table-handle-position 不帶 --hover)全 CI 只有這裡判。內容延遲只在 dpr1 斷言(runner 上穩定 0),理由寫在那個 job 檔頭。
           for dpr in 1; do
             LAT=on
             node scripts/gates/browser/data-table-handle-position.mjs --dpr=$dpr --out=tmp/datatable-handle-$dpr
@@ -1338,7 +1339,8 @@ jobs:
           retention-days: 14
 
   verify-browser-datatable-dpr2:
-    # 同一批感知閘在 dpr2 再跑一輪(dpr1 在 verify-browser-datatable-handles)。自己一個 job:這一輪約 6 分鐘,原本併在 verify-browser-datatable 時,重跑一次停頓就會逾時。
+    # 感知閘在 dpr2 再跑一輪(dpr1 在 verify-browser-datatable-handles)。「指標不動時捲動,把手立刻藏起來」不在這裡重跑:
+    # 那支只讀把手的 DOM 透明度,跟像素密度無關,由 verify-browser-datatable-handles 第 a 格判。自己一個 job:這一輪約 6 分鐘,原本併在 verify-browser-datatable 時,重跑一次停頓就會逾時。
     # 內容延遲只在 dpr1 斷言,這裡只斷言零殼 / 擷取 / 空白(AD62):共享 runner 在 dpr2 的延遲由 raster 成本決定 —— 幀距正常 16ms 卻 p95 72 / 最長 100(8277f858),
     # 同一條分支在本機 2× 節流是 0 / 17(main 83 / 117),數字說的是機器不是表格。dpr2 的延遲回歸用本機節流跑 main 對分支。
     name: Verify browser(DataTable dpr2 gates)
@@ -1398,7 +1400,6 @@ jobs:
           trap 'rc=$?; if [ "$rc" -ne 0 ]; then ( set +e +o pipefail; dpr2_notes ) || true; fi; exit "$rc"' EXIT
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
-          dpr2_run handle tmp/datatable-handle-2 node scripts/gates/browser/data-table-handle-position.mjs --dpr=2 --out=tmp/datatable-handle-2
           for peak in 1500 3000 4500; do
             dpr2_run "perception-$peak" "tmp/datatable-content-2-$peak" node scripts/gates/browser/data-table-scroll-perception.mjs --dpr=2 --peak=$peak --assert=on --latency-assert=off --out=tmp/datatable-content-2-$peak
           done
@@ -1419,15 +1420,14 @@ jobs:
           name: datatable-scroll-perception-dpr2
           path: |
             tmp/datatable-content-*/
-            tmp/datatable-handle-*/
           if-no-files-found: ignore
           retention-days: 14
 
   verify-browser-searchable-fields:
     # 可搜尋欄位的按鍵 + 單行 Tag 列逐格。自己一個 job:按鍵閘疊在 verify-browser-interaction 上時,0464ba54 跑到 25.4 分被取消。
     # 可搜尋選單焦點閘另在 verify-browser-searchable-menu-focus:跟按鍵閘合在一起時 p90 24.1 分 / 上限 25(待辦總帳 G10)。
-    # 四格;上限 25(SLOW_BROWSER_JOBS)不調高、不夠就再拆(BL-046)。a = 按鍵閘 544 秒 + PeoplePicker 單人 36 秒(run 46661381967),約 11–12 分;
-    # b / c / d = Tag 列逐格閘的三片(--shard,切法見腳本檔頭),--selftest 在 d。這支閘跟著 story 數長:分兩片時 run 51036597044 那一步還要 15.1 / 12.3 分,所以分三片。
+    # 兩格;上限 25(SLOW_BROWSER_JOBS)不調高、不夠就再拆(BL-046)。a = 按鍵閘 544 秒 + PeoplePicker 單人 36 秒(run 46661381967),約 11–12 分;
+    # b = Tag 列逐格閘的整趟 + --selftest。這支閘跟著 story 數長,2026-12-22 分過三片(四格加起來 57.08 機器分鐘);找範例時每個檔改成只讀一次後,四格加起來 22.5,所以合回一格。
     name: Verify browser(searchable field keys + tag overflow room)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -1436,7 +1436,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b', 'c', 'd']
+        part: ['a', 'b']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1483,25 +1483,13 @@ jobs:
           # BL-098,user 2026-11-30 截圖「明明只有顯示一個人，但是 hover 上去頭像會出現x」)。量法與兩面對照見 people-picker-sole-person-parity-invariant.mjs 檔頭。
           npm run test:people-picker-sole-person-parity
 
-      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 0/3)
+      - name: Tag rows show no +N while there is room, in every painted frame (browser)
         if: matrix.part == 'b'
         run: |
           # 單行 Tag 列每一格畫出來的畫面,都不能「還有空位卻顯示 +N」或數字對不上(2026-10-13 待辦 Q1:「專案排程全功能整合」標籤格一點就變「+2」,
           # 只在某些機器;K6 依內容寬縮成只剩 +N)。兩種時序都要量:一般,與強制「點擊 / 掛載與 React 補畫之間沒有畫格」——
           # 本機 headless 每次點擊都有畫格插進來,不強制就量不到那條路。看哪些 story、改寬掃描與對照組見腳本檔頭。
-          # 判定分三片(b 0/3、c 1/3、d 2/3,聯集 = 不分片那一趟),--selftest 在 d 跑一次。
-          node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=0/3
-
-      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 1/3)
-        if: matrix.part == 'c'
-        run: |
-          node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=1/3
-
-      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 2/3)
-        if: matrix.part == 'd'
-        run: |
-          node scripts/gates/browser/tag-overflow-room-invariant.mjs --shard=2/3
-          node scripts/gates/browser/tag-overflow-room-invariant.mjs --selftest
+          npm run test:tag-overflow-room
 
   verify-browser-searchable-menu-focus:
     # 可搜尋選單開著時焦點留在搜尋框。自己一個 job:跟 verify-browser-searchable-fields 的按鍵閘合在一起時 p90 24.1 分 / 上限 25(待辦總帳 G10);上限沿用那個 job。
@@ -1632,7 +1620,7 @@ jobs:
 
       # 2026-10-14(SM6):產品樣板裡的 Button「純圖示」忠實複製品 vs DS 正式 story,像素 + DOM 雙軌比對。原本只在每週四的
       # Composition Fidelity 排程跑 —— 903ef551 改了 DS story 的版面、樣板複製品沒跟上,這個比對不在 PR CI 裡,合併後隔週才會紅。
-      # 指令與 composition-fidelity.yml(2026-12-07 起只剩手動,排程退場)逐字相同(同一份 storybook build 已含樣板 story);本機約 5 秒,這個 job 預估 7–8 分(上限 15)。2026-12-06 起只在第 b 格跑(見 job 檔頭)。
+      # 同一份 storybook build 已含樣板 story;本機約 5 秒,這個 job 預估 7–8 分(上限 15)。只在第 b 格跑(見 job 檔頭)。失敗時下一步上傳兩邊的圖與差異圖。
       - name: Composition fidelity —— 樣板複製品 vs DS canonical(像素 + DOM)
         if: matrix.part == 'b'
         run: |
@@ -1644,6 +1632,20 @@ jobs:
             --consumer-root=apps/template \
             --require-mappings \
             --threshold-pct=0.5
+
+      - name: Upload composition fidelity diff images on failure
+        if: failure() && matrix.part == 'b'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: composition-fidelity-artifacts
+          path: |
+            .git/governance-runtime/evidence/visual/composition-fidelity/baseline/
+            .git/governance-runtime/evidence/visual/composition-fidelity/consumer/
+            .git/governance-runtime/evidence/visual/composition-fidelity/diff/
+            .git/governance-runtime/evidence/visual/composition-fidelity/report.json
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
 
   verify-browser-overlay:
     name: Verify browser(overlay + theme gates)
@@ -1847,7 +1849,7 @@ jobs:
     # 擋 AgentPanel 家族、AppShell 四區版面、選單鍵盤、停用原因、月曆標頭與左欄、分頁列的回歸。
     # 上限 25:15 分時 10.8–13.0 分都成功,接著一次 15.2 分被取消(2026-09-21)。逾時在 GitHub 上是 cancelled = 那一輪沒有裁決,發布閘只能 fail closed。
     # timeout 是執行時間預算、不是正確性門檻(真的卡死照樣抓得到);再長就拆格或搬閘,不調高。
-    # 兩格照逐支實測切(秒):a = AgentPanel 家族 566、拖曳單測 8(run 46661381967);
+    # 兩格照逐支實測切(秒):a = AgentPanel 家族 566(run 46661381967);
     # b = AppShell 218、選單鍵盤 58、停用原因 139、月曆標頭 42、左欄對齊 10、分頁列 32(run 47496013765)。
     # 搬走的不要搬回來,兩批都曾把這個 job 撞滿 25 分被取消:
     #   行事曆工具列零件(當時 706 秒,其中 245 秒是同一趟跑兩次;現在約 460 秒)在 verify-browser-calendar-month 第 0 片;留在 b 格時 25.3 分(BL-261,run 47501827662)。
@@ -1891,13 +1893,11 @@ jobs:
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
 
-      - name: AgentPanel family invariants + entry-button drag unit test (browser)
+      - name: AgentPanel family invariants (browser)
         if: matrix.part == 'a'
         run: |
           # AgentPanel 家族的閘一起跑(清單見 package.json 的別名):這一族有過兩支沒有任何地方跑(2026-09-03 稽核抓到)。
           npm run test:agent-panel-invariants
-          # 入口鈕拖曳磁吸的純函式單測:指標拖出視窗右緣那種座標,沒有 story 或瀏覽器閘造得出來(2026-09-05 稽核抓到;見腳本檔頭)。
-          node --test scripts/tests/test-agent-fab-drag-zones.mjs
 
       - name: AppShell, menu keyboard, disabled reason, calendar header and pagination invariants (browser)
         if: matrix.part == 'b'
@@ -1992,7 +1992,7 @@ jobs:
           # Textarea height="fill" 在對話框主體裡撐滿(2026-12-01 BL-154 甲;textarea.spec.md「Rows / 高度控制」)
           npm run test:textarea-fill-height
           # useFormValidation 契約不在這裡跑:verify-browser-control-groups 的 --selftest 基準就是同一趟判定(同一個 runVariant、同一個 CONTEXT),基準紅會印判定那一行並 exit 1。
-          npm run test:shared-carrier-focus
+          # 步驟名裡的 shared-carrier 沿用(接續歷史紀錄):它量的事由 data-table-invariants I29 / I30、virtual-cursor (E)、datepicker-range-active-underline 各自量。
 
       - name: Menu, hover reveal, pointer focus and shell invariants (browser)
         if: matrix.part == 'c'
@@ -2089,8 +2089,8 @@ jobs:
           npm run test:open-story
           # 本機開不了連接埠(EPERM)時改由瀏覽器請求攔截供檔(lib/static-route-registry.mjs);CI 自己不走那條路,這裡驗的是攔截版本身
           npm run test:static-route-fallback
-          # Field 家族 view 字級 = edit 字級(2026-09-15,user 抓 RadioGroup view 裸 span 吃到 16px;field-controls.spec.md (e))
-          npm run test:field-view-typography
+          # Field 家族 view 字級 = edit 字級 = 規格值(2026-09-15,user 抓 RadioGroup view 裸 span 吃到 16px;field-controls.spec.md (e))
+          npm run test:field-view-font-size
           # RadioGroup 整組一個 Tab 停留點,真按 Tab / Shift+Tab 數(radio-group.spec.md「Focus」、WAI-ARIA APG Radio Group);同一支量排列方向(checkbox.spec.md「Orientation」,Radio 共用)
           npm run test:radio-group-tab-stop
           # Dialog 並存:預設路徑照舊隔離、並存路徑指定區域仍可用,兩條都驗 —— 只驗後者的話「把預設路徑一起弄壞」不會被發現
@@ -2112,8 +2112,9 @@ jobs:
           npm run test:header-tabs-slot-invariants
           # 對照組:造回壞的樣子必須變紅(清單見檔頭)
           node scripts/gates/browser/header-tabs-slot-invariants.mjs --selftest
-          # 選單訊息列(2026-09-08 user 拍板):「沒有選項 / 載入中」都是一列 MenuItem 的列幾何(md 48 = 8 + 32 + 8);對照組在 focus-deep-gates.yml
+          # 選單訊息列(2026-09-08 user 拍板):「沒有選項 / 載入中」都是一列 MenuItem 的列幾何(md 48 = 8 + 32 + 8);第二條是對照組
           npm run test:menu-message-row
+          node scripts/gates/browser/menu-message-row-invariant.mjs --selftest
           # Steps 連接線幾何(2026-09-29 待辦總帳 N52;steps.spec.md「Connector 幾何」):線長不能是列高的餘數 —— 修前 md 只有 2.2px、lg 是 0
           npm run test:steps-connector-geometry
           # Steps 內容只出現在目前那一步、header 不是開合鈕(2026-09-30 退役「可同時打開多步」模式;steps.spec.md「內容跟著目前那一步」)
@@ -2193,7 +2194,6 @@ jobs:
           npm run test:foreground-opaque
           # 小浮層密度跟觸發點(user 2026-11-11 決策頁「浮層密度」答「跟按鈕」;density.spec.md「浮層跟觸發點」)。哪種浮層量哪個元素是 AI 依規格那張表落成的格子,清單見檔頭
           npm run test:overlay-density-follows-trigger
-          node scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs --selftest
 
       - name: Layout spacing and density invariants (browser, part b)
         if: matrix.part == 'b'
@@ -2384,7 +2384,7 @@ jobs:
         if: always() && matrix.shard == '2/4'
         run: |
           # 上一支閘的對照組:在 DS 原始碼上各造一個根因突變,每個必須剛好紅它負責的列(清單 = 腳本 MUTANTS;
-          # audit-gate-meta-test-coverage 的配對 = scripts/tests/gates/browser/test-calendar-detail-viewport-invariant.mjs)。
+          # 夜間分道也直接列這支閘)。
           # 不需要 storybook,放第 2/4 片(本機約 35 秒;判定在第 3/4 片)。
           node scripts/gates/browser/calendar-detail-viewport-invariant.mjs --selftest
 
@@ -2402,7 +2402,7 @@ jobs:
         run: |
           # 量測頁(scripts/lib/ds-source-harness.mjs compileDsCss)要產出原始碼用 var(--x) 讀的每個主題變數,沒照片的頭像圓角與 Storybook 相等(BL-394)。
           # 一次跑現況(必綠)與 --selftest(修前候選法必紅);兩趟都讀同一份 storybook-static。
-          node scripts/tests/tools/test-ds-harness-theme-vars-invariant.mjs
+          node scripts/lib/gate-selftest-meta.mjs scripts/tools/ds-harness-theme-vars-invariant.mjs
 
   verify-browser-sidebar-keyboard:
     # 側欄鍵盤閘,加欄位開啟外框閘的對照組(判定在 verify-browser-field-edges,疊在那裡會超過它的 15 分上限)。
@@ -2928,9 +2928,8 @@ jobs:
           SHARD: ${{ matrix.shard }}
 
   verify-browser-overlay-rows:
-    # 浮層選項列前緣閘的主掃(全 story 逐則開)與整頁預設字級閘。自己一個 job:跟另一支互不相關的全 story 掃描排在同一個 job 時實測 1183 秒,是當時 CI 最長的一條。
-    # 對照組(--selftest)在 verify-browser-overlay-rows-control:「主掃 + --selftest」同一步在 CI 40244e50 跑 1398 秒、撞 25 分上限被取消
-    #(job 139904390301,不是斷言失敗)。主掃本機 561 秒(2026-11-27,1110 支)。
+    # 整頁預設字級閘、同一區塊每列滑過出現的操作一致(全 story 掃描)。
+    # 浮層選項列前緣對齊標題在 verify-browser-footer-gutter:兩支閘開的是同一批畫面,收成一支、一趟量完。
     name: Verify browser(overlay list rows)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -2963,65 +2962,19 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      - name: Overlay option rows leading edge (browser)
+      - name: Install Chromium + pinned CJK font
         run: |
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
-          # 浮層選項清單每一列的最前緣必須對齊 header 標題(overlay-surface.spec.md「List-as-region in overlay body」第 2 條);來由與量法在閘檔頭。
-          # 這裡只跑主掃;對照組在 verify-browser-overlay-rows-control 平行跑。
-          node scripts/gates/browser/overlay-list-as-region-invariant.mjs
 
       - name: Global body font size (static + browser)
         run: |
           # 整頁預設字級 = text-body,唯一住處 base.css 的 body(typography.spec.md「整頁預設字級」)。靜態與瀏覽器兩層、對照組都在閘檔頭;本機約 10 秒。
           npm run test:global-body-font
 
-  verify-browser-overlay-rows-control:
-    # 選項列前緣閘的對照組:跟主掃同一步會撞 25 分上限(數字與出處記在 verify-browser-overlay-rows 檔頭),2026-11-27 拆出來平行跑。
-    # 準備步驟與它逐字相同、上限沿用它的 25(ci-workflow-scope 斷言)。
-    name: Verify browser(overlay list rows control group)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    needs: [ci-scope, build-browser-artifact]
-    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-overlay-rows-control')
-    env:
-      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
-      GOVERNANCE_BROWSER_REQUIRED: '1'
-    steps:
-      - name: Checkout reviewed source
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-        with:
-          persist-credentials: false
-
-      - name: Setup Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: .node-version
-          cache: npm
-
-      - name: Install locked dependencies once
-        run: npm run --silent setup:dependencies
-
-      - name: Download the shared browser build artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: browser-build
-          path: ${{ runner.temp }}/browser-build
-
-      - name: Restore the shared browser build
-        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      - name: Overlay option rows leading edge control group (browser)
-        run: |
-          npx --no-install playwright install chromium
-          node scripts/gates/static/ci-install-cjk-font.mjs
-          # 對照組:把第一個帶選項清單的面板的列多推 12px(重放 2026-09-17 的真實 bug),偵測器必須判紅,抓到第一筆就收工。沒抓到、或任何一則 story 沒量到都是 exit 1。
-          node scripts/gates/browser/overlay-list-as-region-invariant.mjs --selftest
-
       - name: Hover-reveal actions uniform per region (browser)
         run: |
           # 同一區塊每列滑過出現的操作要一樣,停用列例外(BL-272;row-suffix.spec.md「滑過才出現的列尾後綴」)。判定表 → 全 story 掃描(本機 377 秒)→ 真建置對照組。
-          # 放這個 job:PR #187 上它 4.4–6.0 分(上限 25),加這一步仍在一半左右;瀏覽器由上一步裝好。
           npm run test:hover-reveal-uniform-actions
 
   verify-browser-select-all:
@@ -3227,7 +3180,7 @@ jobs:
           node scripts/gates/browser/reading-context-invariant.mjs --selftest
 
   verify-browser-footer-gutter:
-    # 浮層底部 footer 的左右內距對齊內容左邊界,順帶量按鈕寬度與位置(量法、對照組見 overlay-footer-gutter-invariant.mjs 檔頭)。
+    # 浮層底部 footer 的左右內距對齊內容左邊界,順帶量按鈕寬度與位置、選項列前緣對齊標題(量法、對照組見 overlay-footer-gutter-invariant.mjs 檔頭)。
     # 全 story 掃描,跟 verify-browser-field-edges 併在一起會撞 15 分上限(原 job p90 14.9 分、一次被取消),所以自己一個 job(待辦總帳 G10);
     # 上限 15 不調高,逼近時只拆格。兩格切的是主跑(BL-046):重量幾乎全在主跑(本機同一份建置 411 秒,兩個對照組 16 + 2 秒)。
     # 第 a 格 --shard=0/2 + 兩個對照組、第 b 格 --shard=1/2 + -breaks;story 依建置清單編號 % 2,兩片聯集 = 全掃。
@@ -3292,7 +3245,7 @@ jobs:
       - name: Overlay footer gutter break control groups (browser)
         if: matrix.part == 'b'
         run: |
-          # 四種破法各自只紅自己那一格(按鈕不撐滿 / 主要按鈕靠右 / 操作選取在左 / hug 按鈕不被擠,BL-243)+ 開不了的 story 判成沒量到(閘檔頭)。
+          # 五種破法各自只紅自己那一格(按鈕不撐滿 / 主要按鈕靠右 / 操作選取在左 / hug 按鈕不被擠,BL-243 / 列前緣對齊標題)+ 開不了的 story 判成沒量到(閘檔頭)。
           npm run test:overlay-footer-gutter-breaks
 
   verify-browser-a11y:
@@ -3375,7 +3328,7 @@ jobs:
     name: Verify(tsc + tests + compile + build)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: [ci-scope, build-browser-artifact, build-reference-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
+    needs: [ci-scope, build-browser-artifact, build-reference-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
       - name: Checkout reviewed source
@@ -3422,7 +3375,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    needs: [verify, ci-scope, build-browser-artifact, build-reference-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
+    needs: [verify, ci-scope, build-browser-artifact, build-reference-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
       - name: Checkout reviewed source
@@ -3644,7 +3597,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # 治理套件與比較慢的靜態檢查。獨立 job、不塞進 verify-static:平行跑,不在 PR 關鍵路徑上(2026-12-07 main run 47612195089:本 job 205 秒、verify-static 600 秒)。
-    # 第一步那幾支曾以「目前是紅的」列成 PR 例外(ci-gate-coverage.mjs 的 NOT_A_PR_GATE),沒人跑,紅了就一直沒人修(2026-09-21 修好接回)。
+    # 第一步那幾支曾以「目前是紅的」列成 PR 例外,沒人跑,紅了就一直沒人修(2026-09-21 修好接回)。
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -3672,7 +3625,7 @@ jobs:
       - name: Slow static gates that used to run only nightly
         run: |
           # 每個 token 要嘛有人用、要嘛落在分類表 token-registry.json 的保留類別且在 baseline 裡(tokens/orphan-tokens.spec.md)。
-          # 配對測試先跑閘本身、再注入必紅的情況,本機約 66 秒。
+          # 配對測試先跑閘本身、再注入必紅的情況,本機約 12 秒。
           node scripts/tests/gates/static/test-audit-orphan-tokens.mjs
 
       # 只隨 commit 變的確定性檢查,每個 PR 必過(BL-279;rule-placement.md「觸發層級」T4 與補充 1、2)。以前只在技能被叫、每週一的 packaging-canary
@@ -3710,7 +3663,7 @@ jobs:
           # 深度稽核讀同一個 commit 的 PR CI 結果(BL-279,--from-ci):接受規則兩面、收據綁 commit 與被驗的那棵樹。
           node --test scripts/tests/lib/test-deep-audit-ci-attestation.mjs
           # 以下幾支是夜間才跑的閘的配對 meta-test(BL-279),不連網;放 PR,改壞判法當下就紅、不等隔天。
-          # 其中三支的真查(GitHub API / npm registry / 本機 Codex 設定)仍不在 PR,理由在 verify-static「Static gates that used to run only nightly」的註解。
+          # 其中兩支的真查(GitHub API / 本機 Codex 設定)仍不在 PR,理由在 verify-static「Static gates that used to run only nightly」的註解。
           # 不要把 run-gate-meta-tests 的隔離測試也接進來:gate-reachability 把「執行器可達」當成「它探索到的每支 meta-test 都可達」,
           # 接了會把全部夜間 meta-test 誤算成 PR 可達(M37)。
           node scripts/tests/tools/test-audit-hook-quality.mjs
@@ -3718,9 +3671,7 @@ jobs:
           # 推上公開 repo 之前的禁用字檢查(.husky/pre-push、release:auto 合併前):沒過 / 掃不了 / 逾時都不放行。
           node scripts/tests/tools/test-public-push-check.mjs
           node scripts/tests/tools/test-check-codex-freshness.mjs
-          node scripts/tests/test-check-codex-freshness-authorization.mjs
           node scripts/tests/test-check-plugin-installed.mjs
-          node scripts/tests/tools/test-check-src-republish.mjs
           node scripts/tests/test-neutral-audit-evidence.mjs
           node scripts/tests/tools/test-verify-deep-audit-coverage.mjs
 

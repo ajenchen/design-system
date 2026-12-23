@@ -2,6 +2,19 @@
 
 > 2026-11-17 knowledge-prune(A40 第 7 筆)從 `rules/meta-patterns.md` 開頭搬來,原文不改。那份檔每個 session 都要讀,這幾段是 2026-05 的歷史分析、不是規則本身;現行 `@watch` 規則仍留在 meta-patterns.md 分群表下方。數字(25 skills、本季 net add 12 等)是當時的量測,現值以 `scripts/tools/sync-governance-counters.mjs` 與 skills 目錄實數為準。
 
+## 規則分群表(2026-05-10 分、2026-05-22 更新;2026-12-23 從 rules/meta-patterns.md 搬來)
+
+併規則時先看同一群裡有沒有同一件事;新增或退場一條 M 規則時,這張表一起改。
+
+| Cluster | M-rules |
+|---|---|
+| **A. SSOT-first / DS-anchor preflight** | M1 / M23(含 M27+M35 子規則)/ M29 / M30 |
+| **B. Benchmark discipline stages** | M8 / M22 / M26 |
+| **C. Auto-integrate pipeline** | M14 / M19 / M31 |
+| **D. Verify / similar-bug / visual coverage** | M10 / M13 / M15 |
+| **E. Propose-time discipline** | M18(含 M21 子規則) |
+| **F. Sharp invariants(各自獨立)** | M2 / M3 / M4 / M5 / M6 / M7(含 M34 子規則)/ M9 / M11 / M12 / M17 / M20(含 M33 子規則)/ M24 / M25 / M28 / M32 / M36 / M37 |
+
 ## 2026-05-22 fold prune(原 meta-patterns.md 當時第 18 行後半)
 
 **2026-05-22 fold prune**:M33/M34/M35 各 absorb 1 bug → folded into parent cluster home(M33→M20 / M34→M7 / M35→M23(d)),減 3 條 M-rule 同時保留全部 invariants。Velocity 修正:本季 net add 12 rules(15 new − 3 fold)= 18 → 12 趨近 charter ≤3/quarter target,持續觀察。

@@ -19,7 +19,7 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { load as loadYaml } from 'js-yaml'
 import { stripCommentLines } from './script-placement.mjs'
-export { stripCommentLines, stripCodeCommentLines } from './script-placement.mjs'
+export { stripCodeCommentLines } from './script-placement.mjs'
 
 // 腳本住 scripts/ 第一層或分類子資料夾(gates/browser、tools、tests/gates/static…;scripts/lib/script-placement.mjs);身分 = 檔名(同名不准重複),只取檔名
 export const SCRIPT_PATH_SOURCE = String.raw`scripts\/(?:(?:gates|tools|generators|data|tests)(?:\/[a-z]+)*\/)?([A-Za-z0-9._-]+\.mjs)\b`
@@ -366,17 +366,16 @@ export function workflowTriggers(source) {
  * 沒有 run 文字可讀,不算 —— 寧可少認,不可多認(多認 = 把沒人跑的對照組算成有人跑)。
  */
 export function workflowRunText(source) {
-  const document = loadYaml(String(source ?? ''))
-  const jobs = document?.jobs
+  return Object.values(workflowJobRunTexts(source)).join('\n')
+}
+
+/** 同上,逐 job 分開:job 名稱 → 它會執行的指令文字(沒有 run 的 job = 空字串)。 */
+export function workflowJobRunTexts(source) {
+  const jobs = loadYaml(String(source ?? ''))?.jobs
   if (!jobs || typeof jobs !== 'object') throw new Error('workflow 沒有 jobs')
-  const runs = []
-  for (const job of Object.values(jobs)) {
-    for (const step of Array.isArray(job?.steps) ? job.steps : []) {
-      if (typeof step?.run !== 'string') continue
-      runs.push(stripCommentLines(step.run).split('\n').map((line) => line.replace(/(^|\s)#.*$/, '$1')).join('\n'))
-    }
-  }
-  return runs.join('\n')
+  return Object.fromEntries(Object.entries(jobs).map(([name, job]) => [name, (Array.isArray(job?.steps) ? job.steps : [])
+    .filter((step) => typeof step?.run === 'string')
+    .map((step) => stripCommentLines(step.run).split('\n').map((line) => line.replace(/(^|\s)#.*$/, '$1')).join('\n')).join('\n')]))
 }
 
 /**
@@ -399,6 +398,37 @@ export function selftestScriptInvocations(text) {
     if (first) found.add(first[1])
   }
   return found
+}
+
+// 把同一條指令切片跑仍是全套,這幾個旗標不算差別(CI 帶 `--shard="$SHARD"`、package.json 那條沒帶)
+const SPLIT_FLAGS = /^--(?:shard|lanes|concurrency)(?:=|$)/
+const commandsIn = (text) => String(text ?? '').replace(/\\\r?\n/g, ' ').split(/\r?\n|&&|\|\||;/).map((command) => command.replace(/\s+/g, ' ').trim()).filter(Boolean)
+/** 一條指令的身分:從 scripts/x.mjs 起算的檔與旗標(旗標排序、不含分片);沒有 scripts/x.mjs 的指令就是它的全文 */
+const commandKey = (command) => {
+  const tokens = command.split(' ')
+  const at = tokens.findIndex((token) => /scripts\/.+\.mjs$/.test(token))
+  return at < 0 ? command : [tokens[at], ...tokens.slice(at + 1).filter((token) => !SPLIT_FLAGS.test(token)).sort()].join(' ')
+}
+
+/**
+ * 註冊成 `test:*` / `check:*` 卻沒有任何 workflow 會跑到的 npm script(名字)。註冊成 test / check 就是宣告「這要被跑」。
+ * 算有人跑只有兩種:有人 `npm run` 這個完整的名字(遞移);或它拆開的每一條指令都有人跑(同一支檔、同一組旗標)。
+ * 名字是別支的前綴、名字只在註解裡、同一支檔只帶別的旗標跑過,都不算。
+ * @param {{ packageScripts: Record<string,string>, workspaceScripts?: object, runText: string }} input runText = 全部 workflow 的 workflowRunText
+ */
+export function unreachedNpmChecks({ packageScripts, workspaceScripts = {}, runText }) {
+  const { npmScripts, corpus } = resolveWorkflowInvocationSurface({ packageScripts, workspaceScripts, extraSurfaces: [runText] })
+  const ran = new Set(commandsIn(corpus).map(commandKey))
+  const reached = (name, path = []) => {
+    if (npmScripts.has(name)) return true
+    if (path.includes(name)) return false
+    const commands = commandsIn(packageScripts[name])
+    return commands.length > 0 && commands.every((command) => {
+      const alias = /^npm run (?:--silent )?([\w:.-]+)$/.exec(command)?.[1]
+      return alias ? reached(alias, [...path, name]) : ran.has(commandKey(command))
+    })
+  }
+  return Object.keys(packageScripts).filter((name) => /^(?:test|check):/.test(name) && !reached(name))
 }
 
 /** 讀 repo 內的 workspace package.json(名稱 → scripts),給 `npm -w <name> run x` 用。 */

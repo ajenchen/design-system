@@ -1,13 +1,13 @@
 {
   "_meta": {
     "purpose": "DS canonical story id SSOT for consumer visual diff and baseline validation",
-    "canonicalSource": "M31 codex synthesis 2026-05-27 dual-track",
+    "canonicalSource": "storybook-static/index.json(npm run build-storybook 的產出)",
     "consumedBy": [
-      "packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh#r2_story_baseline",
-      "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
-      "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
+      "packages/design-system/ds-canonical/hooks/check_full_story_visual_interaction_sweep.sh(totalStories)",
+      "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md(元件與範例的母集)",
+      "產品端:@qijenchen/design-system/ds-story-manifest.json(範本 README「Before composing a DS component」)"
     ],
-    "generatedAt": "2026-12-23T20:57:28.542Z"
+    "generatedAt": "2026-12-23T19:46:39.038Z"
   },
   "components": {
     "accordion": {

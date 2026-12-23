@@ -6,9 +6,10 @@
  *         --commits-only 的標記與 auto(2026-11-20 WP-21,ci.yml 每支 PR 跑 `--commits-only auto`)也照宣告運作 ——
  *         標記是 HEAD 的祖先時只檢查標記之後的 commit,不是祖先時照原區間檢查、不報錯;auto 的 base 依 CI / GITHUB_BASE_REF 取;
  *         Phase0-After 第四格(memory 索引條數,2026-12-07 BL-017 D8-01)在 tree 裡的範本寫了佔位字之後必填、四格後面不得接字
- *   紅: (a)–(l) 每一項各拿掉一段 → 驗證器 exit 1 並點名缺的那一段 / ID / commit;範本段名改掉 → 原本齊全的報告紅在新段名;
+ *   紅: (a)–(m) 每一項各拿掉一段 → 驗證器 exit 1 並點名缺的那一段 / ID / commit;範本段名改掉 → 原本齊全的報告紅在新段名;
  *       同一個區間拿掉標記 → 紅在標記之前那一則壞訊息;標記之後的壞訊息、旁支標記(不在祖先鏈)下的壞訊息 → 照樣紅;
  *       auto 在 PR 形狀與 CI push 形狀下遇到不合格的 prune commit → 紅,找不到 base → exit 2;
+ *       段名改掉而指標沒跟著改 → 紅(起點就斷的不算這一輪);盲讀沒寫、只問一題、有答錯 → 紅;--inventory 該列的列得出、不該列的不列;
  *       每一次「拿掉」先確認被換掉的字串真的存在,換不到就讓本測試自己紅(防沒改到東西而假綠)
  *   綠: 同一份齊全 fixture(含實際報告常見寫法)必須 exit 0,而且印得出讀到的資料量(findings 的 ID 數、區間 commit 數),
  *       證明不是讀到空的而放行;fixture 全建在拋棄式 tmp repo、時區固定,重複跑結果相同
@@ -19,7 +20,7 @@
  *   綠面:同一份齊全的 fixture(報告 + findings + snapshot + 一個拋棄式 git repo)必須 exit 0,而且印得出它真的讀到了資料
  *         (findings 幾個 ID、區間幾個 commit、幾個早於本規則);實際報告常見的寫法(表格版 Metric delta、標題前加編號、
  *         D2 的「儀器全盲、無候選」)也要綠 —— 太嚴會誤紅。
- *   紅面:(a)–(l) 每一項各拿掉一段 → exit 1,而且「❌ (字母)」那一行點名缺的那一段 / 那個 ID / 那個 commit;
+ *   紅面:(a)–(m) 每一項各拿掉一段 → exit 1,而且「❌ (字母)」那一行點名缺的那一段 / 那個 ID / 那個 commit;
  *         把範本的段名改掉 → 原本齊全的報告改紅在新段名,證明段名真的是從範本讀的;
  *         範本讀不到 / 缺代號、參數不齊、--commits-only 區間是空的 → exit 2(量具讀不到東西,不是綠也不是報告的錯)。
  *   每一次「拿掉一段」都先確認被換掉的字串真的存在,換不到就讓本測試自己紅 —— 否則對照組會因為沒改到東西而假綠。
@@ -130,8 +131,12 @@ function mutateAll(text, from, to) {
 const PRUNE_MESSAGE = (subject, items, extra = '') =>
   `${subject}\n\n改了什麼、為什麼。\n\nPrune-Items: ${items}\nPhase0-After: 203/58/31983\n${extra}\nCo-Authored-By: Prune Meta Test <prune-meta-test@example.invalid>\n`
 
+const SPEC = 'packages/design-system/src/components/Alert/alert.spec.md'
+// 起點那棵樹要有知識檔:(m) 從它算「常讀的大塊」,一份都沒有是量具讀不到
+const KNOWLEDGE = { 'AGENTS.md': '# 指引\n', [SPEC]: '# 提示條\n' }
+
 const BASE_COMMITS = [
-  { files: { 'README.md': '起點\n' }, message: 'chore: 起點\n' },
+  { files: { 'README.md': '起點\n', ...KNOWLEDGE }, message: 'chore: 起點\n' },
   // 早於本規則(tree 裡還沒有 validator):沒有 trailer 也只會被列出、不檢查
   { files: { 'docs/a.md': 'a\n' }, message: 'prune(knowledge-prune D1-01): 早於本規則的 commit\n' },
   { files: { [RULE_FILE]: '// fixture:規則從這個 commit 起生效\n', 'docs/b.md': 'b\n' }, message: PRUNE_MESSAGE('prune(knowledge-prune D1-02): 重複段落改成指標', 'D1-02') },
@@ -154,14 +159,23 @@ const REPORT = `# Prune report(2026-11-18,fixture)
 - Skills: 25 → 25(0 個 skill retired)
 - 固定載入(DS 端): 88,000 → 80,000 字元
 - 固定載入(產品端): 21,000 → 21,000 字元
+- 改一個元件要讀(中位數): 90,000 → 80,000 字元
 - 檢查總量: 210 → 209(job + .mjs + hook)
 - **Retire rate: 2.5% = retired 1 / total 40**(target ≥ 5%)
 
 ## 處置總表
 | 處置 | 項數 | 依據 |
 |---|---|---|
-| 合併 | 1 | 舊錯例仍紅、合法例外仍放行、無關案例不變、近似情境推得出同一答案 |
+| 合併 | 1 | 舊錯例仍紅、合法例外仍放行、無關案例不變、近似情境推得出同一答案(盲讀 2/2) |
 | 退場 | 0 | |
+
+## 常讀的大塊
+| 檔 | 前 → 後 | 處置 |
+|---|---|---|
+| AGENTS.md | 4 → 4 | 保留:每次都要用 |
+| packages/design-system/src/components/Alert/alert.spec.md | 5 → 5 | 保留:沒有重複 |
+| packages/design-system/ds-canonical/rules/sample.md | 40 → 20 | 合併 |
+| governance/memory/feedback_sample.md | 60 → 5 | 退場 |
 
 ## 機器時間與 token
 - 一輪 PR CI 294 → 280 機器分;小任務 token 量不到(沒有對照紀錄)
@@ -269,7 +283,7 @@ try {
     '✅ (i)', 'prune commit 3 個(檢查 2、早於本規則 1)', `· ${short(OLD_SHA)}「prune(knowledge-prune D1-01)`,
   ])
 
-  // ─────────── 紅面:(a)–(l) 每一項各拿掉一段 ───────────
+  // ─────────── 紅面:(a)–(m) 每一項各拿掉一段 ───────────
   expectRed('拿掉「Self-improvement capture」整段', full('a-section', {
     report: REPORT.slice(0, REPORT.indexOf('## Self-improvement capture')),
   }), 'a', ['Self-improvement capture'])
@@ -408,7 +422,7 @@ try {
     const WORDS = 'user 2026-08-04 原話「我說可以就是可以,就是授權」'
     const before = { [RULES]: `# 規則\n${WORDS}\n一般說明「沒有人的原話而已」\n`, [GATE]: '// 舊檢查\n', '.github/workflows/ci.yml': 'run: node scripts/gates/static/old-gate.mjs\n', 'governance/planning/log.md': '當時加了 old-gate.mjs\n' }
     const lossy = (name, after) => {
-      const repo = makeRepo(name, [{ files: before, message: 'chore: 起點\n' }, ...BASE_COMMITS.slice(1)])
+      const repo = makeRepo(name, [{ files: { ...KNOWLEDGE, ...before }, message: 'chore: 起點\n' }, ...BASE_COMMITS.slice(1)])
       for (const [path, text] of Object.entries(after)) {
         if (text === null) rmSync(join(repo.root, path))
         else write(join(repo.root, path), text)
@@ -432,7 +446,7 @@ try {
     const MEMO = 'governance/memory/feedback_sample.md'
     const memo = (lead) => `# 規則\n\n${lead}\n> 「那你要怎麼評斷哪些要強制哪些不強制?」\n\n- 沒有出處的條目\n  - 「這一句只是舉例說明」\n`
     const memoRepo = (name, lead) => {
-      const repo = makeRepo(name, [{ files: { [MEMO]: memo(lead) }, message: 'chore: 起點\n' }, ...BASE_COMMITS.slice(1)])
+      const repo = makeRepo(name, [{ files: { ...KNOWLEDGE, [MEMO]: memo(lead) }, message: 'chore: 起點\n' }, ...BASE_COMMITS.slice(1)])
       write(join(repo.root, MEMO), '# 規則\n')
       git(repo.root, ['add', '-A'])
       git(repo.root, ['commit', '-q', '-m', 'docs: 整理'])
@@ -449,6 +463,25 @@ try {
     record('紅 (k) 上一格不把紀錄類的檔當讀者', !danglingResult.out.includes('governance/planning/log.md'), danglingResult.out)
     const cleaned = lossy('k-cleaned', { [GATE]: null, '.github/workflows/ci.yml': 'run: node scripts/new.mjs\n' })
     expectGreen('讀者一起改掉', full('k-cleaned', { report: cleaned.report }, { repo: cleaned.repo }), ['✅ (k)', '刪掉或搬走 1 個檔'])
+    // 段名:起點有「關閉鈕」這一段、有人指它;改名後指標沒跟著改 = 這一輪弄斷的
+    const POINTER = '關閉鈕照 `alert.spec.md`「關閉鈕」。\n'
+    const sectioned = (name, after, start = {}) => {
+      const repo = makeRepo(name, [{ files: { ...KNOWLEDGE, [SPEC]: '# 提示條\n\n## 關閉鈕\n\n放右上。\n', 'AGENTS.md': POINTER, 'governance/planning/log.md': POINTER, ...start }, message: 'chore: 起點\n' }, ...BASE_COMMITS.slice(1)])
+      for (const [path, text] of Object.entries(after)) write(join(repo.root, path), text)
+      git(repo.root, ['add', '-A'])
+      git(repo.root, ['commit', '-q', '-m', 'docs: 改段名'])
+      return { repo, report: mutateAll(mutateAll(REPORT, short(C_SHA), short(repo.shas[2])), short(D_SHA), short(repo.shas[3])) }
+    }
+    const RENAMED = '# 提示條\n\n## 右上角的叉\n\n放右上。\n'
+    const cut = sectioned('k-section', { [SPEC]: RENAMED })
+    const cutResult = full('k-section', { report: cut.report }, { repo: cut.repo })
+    expectRed('段名改掉、指標還指舊的', cutResult, 'k', ['AGENTS.md:1', 'alert.spec.md「關閉鈕」'])
+    record('紅 (k) 上一格不把紀錄類的指標當讀者', !cutResult.out.includes('governance/planning/log.md'), cutResult.out)
+    const followed = sectioned('k-section-fixed', { [SPEC]: RENAMED, 'AGENTS.md': POINTER.replace('「關閉鈕」', '「右上角的叉」') })
+    expectGreen('段名改掉、指標一起改', full('k-section-fixed', { report: followed.report }, { repo: followed.repo }), ['✅ (k)', '段名指標 1 個'])
+    expectGreen('留著的指標寫了理由', full('k-section-explained', { report: row(cut.report, '- 讀者 `AGENTS.md` → `關閉鈕`:那一句在講改名前的舊事') }, { repo: cut.repo }), ['✅ (k)'])
+    const older = sectioned('k-section-old', { [SPEC]: '# 提示條\n\n## 關閉鈕\n\n放右上角。\n' }, { 'AGENTS.md': POINTER.replace('「關閉鈕」', '「早就沒有的段」') })
+    expectGreen('起點就已經斷的指標不算這一輪弄斷的(由 --inventory 列)', full('k-section-old', { report: older.report }, { repo: older.repo }), ['✅ (k)', '段名指標 1 個'])
     expectGreen('留著的讀者寫了理由', full('k-explained', { report: row(dangling.report, '- 讀者 `.github/workflows/ci.yml` → `old-gate.mjs`:那一步只在註解裡說明沿革') }, { repo: dangling.repo }), ['✅ (k)'])
   }
   expectRed('處置總表一列都沒有', full('l-empty', {
@@ -456,7 +489,19 @@ try {
   }), 'l', ['處置總表'])
   expectRed('合併的那一列少了「近似情境」', full('l-cases', {
     report: mutate(REPORT, '、近似情境推得出同一答案', ''),
-  }), 'l', ['合併', '近似情境'])
+  }), 'l', ['合併', '沒寫 近似情境'])
+  // 近似情境要由沒讀過舊版的人作答:沒寫、只問一題、有答錯都不算做完
+  for (const [name, label, text, mention] of [
+    ['l-blind-none', '沒寫盲讀(剛讀過舊版的人自己作答)', '', '沒寫「盲讀 答對/題數」'],
+    ['l-blind-one', '只問一題', '(盲讀 1/1)', '只問了 1 題'],
+    ['l-blind-wrong', '兩題只對一題', '(盲讀 1/2)', '2 題只對 1 題'],
+  ]) expectRed(`近似情境${label}`, full(name, { report: mutate(REPORT, '(盲讀 2/2)', text) }), 'l', [mention])
+  expectRed('常讀的大塊漏了一塊', full('m-missing', {
+    report: mutate(REPORT, /\| packages[^\n]*alert\.spec\.md[^\n]*\n/.exec(REPORT)[0], ''),
+  }), 'm', [SPEC])
+  expectRed('常讀的大塊有列檔名、沒寫處置', full('m-no-disposition', {
+    report: mutate(REPORT, '| 保留:沒有重複 |', '| 看過了 |'),
+  }), 'm', [SPEC])
   expectRed('機器時間與 token 是空段', full('l-cost', {
     report: mutate(REPORT, /- 一輪 PR CI[^\n]*\n/.exec(REPORT)[0], ''),
   }), 'l', ['機器時間與 token'])
@@ -518,7 +563,7 @@ try {
     const report = mutateAll(mutateAll(REPORT, short(C_SHA), short(p2Findings.shas[2])), short(D_SHA), short(p2Findings.shas[3]))
     const p2Result = full('i-p2-findings', { report }, { repo: p2Findings })
     expectRed('完整模式:findings 把 D9-01 標成 [P2E],它卻和別的 ID 同一個 commit', p2Result, 'i', ['D9-01', 'P2'])
-    record('紅 (i) 上一格只紅在 (i)(其他仍綠)', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'j', 'k', 'l'].every((letter) => p2Result.out.includes(`✅ (${letter})`)), p2Result.out)
+    record('紅 (i) 上一格只紅在 (i)(其他仍綠)', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'j', 'k', 'l', 'm'].every((letter) => p2Result.out.includes(`✅ (${letter})`)), p2Result.out)
   }
   {
     // --commits-only 的標記(2026-11-20 WP-21,反駁 A3 的工程決定):區間裡標記與它之前的 commit 不檢查。
@@ -574,6 +619,42 @@ try {
     expectRed('auto(CI push:沒有 GITHUB_BASE_REF)→ 區間 = HEAD^..HEAD,只看最新那一筆', run(autoBad.root, ['--commits-only', 'auto'], envWith({ CI: 'true', GITHUB_BASE_REF: '' })), 'i', [short(autoBad.shas.at(-1))])
     git(autoBad.root, ['update-ref', '-d', 'refs/remotes/origin/main'])
     expectInstrument('auto(PR)找不到 origin/main 也沒有 main → exit 2,不是綠', run(autoBad.root, ['--commits-only', 'auto'], envWith({ CI: 'true', GITHUB_BASE_REF: 'main' })), '--commits-only auto 找不到 base')
+  }
+  {
+    // --inventory:同一個 commit 誰來跑都是同一份;每一類各放一個該列的、一個不該列的
+    const RULES = 'packages/design-system/ds-canonical/rules'
+    const LONG = '同一條規則在兩份檔裡完整重述一次,讀的人不知道該信哪一份才對'
+    const listed = makeRepo('inventory', [{
+      files: {
+        'AGENTS.md': '甲'.repeat(100), 'CLAUDE.md': '乙'.repeat(10),
+        [`${RULES}/always.md`]: '丙'.repeat(30),
+        [`${RULES}/only-tsx.md`]: `---\npaths:\n  - "**/*.tsx"\n---\n${LONG}。\n`,
+        [`${RULES}/only-css.md`]: '---\npaths:\n  - "**/*.css"\n---\n只有樣式檔才讀。\n',
+        [SPEC]: `# 提示條\n\n${LONG}。照 only-tsx.md「沒有這一段」與 only-css.md「只有樣式檔才讀」。\n`,
+        'packages/design-system/src/components/Alert/alert.tsx': 'export {}\n',
+        'packages/design-system/ds-canonical/references/nobody.md': '沒有人提到這一份。\n',
+        'packages/design-system/ds-canonical/references/README.md': '索引:nobody.md\n',
+        'packages/design-system/ds-canonical/references/somebody.md': '有人提到。\n',
+        'scripts/reader.mjs': '// 照 somebody.md 與 only-css.md\n',
+        '.claude/rules/copy.md': `${LONG}。照 only-tsx.md「產生的檢視不算」。\n`,
+      }, message: 'chore: 起點\n',
+    }])
+    const inventory = run(listed.root, ['--inventory', 'HEAD'])
+    const chars = (path) => [...readFileSync(join(listed.root, path), 'utf8')].length
+    expectGreen('--inventory 列出量與候選,有候選也是 exit 0', inventory, [
+      '固定載入(DS 端):140 字元', '固定載入(產品端):量不到',
+      `改一個元件要讀(中位數):${140 + chars(`${RULES}/only-tsx.md`) + chars(SPEC)} 字元`,
+      `- AGENTS.md 100 × 1`, '同一句寫在兩處以上:1', `${RULES}/only-tsx.md:5、${SPEC}:3`,
+      `段名指標斷掉:1\n- ${SPEC}:3 → only-tsx.md「沒有這一段」`, '沒有別的檔提到:1\n- packages/design-system/ds-canonical/references/nobody.md',
+    ])
+    record('綠 --inventory 不列有人提到的檔、不把產生的檢視當讀者或重複', !/沒有別的檔提到:[\s\S]*(?:somebody|only-css)\.md/.test(inventory.out) && !inventory.out.includes('.claude/'), inventory.out)
+    record('綠 --inventory 同一個 commit 跑兩次一字不差', run(listed.root, ['--inventory', listed.shas[0]]).out === inventory.out, inventory.out)
+    const trimmed = run(listed.root, ['--inventory', 'HEAD', '--limit', '1'])
+    record('綠 --limit 截短時印出總數與怎麼全印', trimmed.status === 0 && trimmed.out.includes('(印前 1;全部加 --limit 0)'), trimmed.out)
+    const bare = makeRepo('inventory-bare', [{ files: { 'README.md': '沒有知識檔\n' }, message: 'chore: 起點\n' }])
+    expectInstrument('--inventory 一份知識檔都讀不到 → 不是「沒有候選」', run(bare.root, ['--inventory', 'HEAD']), '沒有任何知識檔')
+    expectInstrument('--inventory 的 commit 不存在', run(bare.root, ['--inventory', 'no-such-ref']), '解不到 commit')
+    expectInstrument('--limit 不配 --inventory', run(bare.root, ['--commits-only', 'HEAD..HEAD', '--limit', '1']), '--limit 只配 --inventory')
   }
 
   // ─────────── exit 2:量具讀不到東西 ───────────

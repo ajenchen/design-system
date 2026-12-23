@@ -230,7 +230,7 @@ expect_pass_silent "7. exact Button UI choice + matching operation digest → pa
 
 # 2026-08-04 user verbatim「我在這裡說可以就是可以,就是授權給你」: a target-bound directive
 # approves WITHOUT quoting an operation digest — the digest requirement was the removed per-PR
-# signature family (835b519e). A quoted-but-WRONG digest still fails closed (next case).
+# signature family. A quoted-but-WRONG digest still fails closed (next case).
 TX_APPROVAL_MISSING_OPERATION="$TMP_DIR/tx_approval_missing_operation.jsonl"
 build_transcript "$TX_APPROVAL_MISSING_OPERATION" \
   "Button hover 顏色採用藍色並請修改 Button"
@@ -769,7 +769,7 @@ build_ask_selection_transcript "$TX_ASK_NOTIFY" \
 run_hook "Edit" "packages/design-system/src/components/DataTable/data-table.tsx" "$TX_ASK_NOTIFY"
 expect_pass_silent "8e. selection 之後只有背景通知 → 不蓋過,仍 approved"
 
-# 9. Blanket approved-spec implementation(AGENTS.md「已核准 UI/UX 實作=Standing Authorization AUTO」
+# 9. Blanket approved-spec implementation(AGENTS.md「Decision／Engineering Authority」:已核准的 UI／UX 實作 = AUTO
 #    +「最新 blanket 授權即核准當下 pending 的 exact 提案」;2026-09-02 分類器詞彙補全)
 TX_SPEC_IMPL="$TMP_DIR/tx_spec_impl.jsonl"
 build_transcript "$TX_SPEC_IMPL" \

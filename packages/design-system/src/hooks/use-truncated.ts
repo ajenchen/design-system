@@ -60,7 +60,7 @@ export interface UseTruncatedOptions {
    * 未完成 / 字型 async load 的假陰性(Breadcrumb 已採此 robust 版)。預設 `true`。
    */
   recheckAfterPaint?: boolean
-  /** `'layoutEffect'` = `useLayoutEffect`(量測在 paint 前,避免 flash;Tag 用)/ `'effect'` = `useEffect`。預設 `'effect'`。 */
+  /** `'layoutEffect'` = `useLayoutEffect`(量測在 paint 前,避免 flash;Tag 與 TruncatedText 用)/ `'effect'` = `useEffect`。預設 `'effect'`。 */
   timing?: 'effect' | 'layoutEffect'
   /**
    * `false` = 先不量、不訂閱,`isTruncated` 維持 `false`;轉成 `true` 的那一次提交才開始(`TruncatedText` 等指標在那段字上動了才開)。預設 `true`。
@@ -106,7 +106,7 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
     // 整頁失效(捲動鎖寫 body、外層 pointer-events)中間讀 scrollWidth = 把一次整頁樣式重算拆成兩次
     // (2000 列背景頁開 Dialog,點擊處理中位數 117ms → 63ms;governance/planning/2026-12-13-bl481-dialog-open-close-performance.md H1)。
     // 首次量測交給共用 ResizeObserver 的首次回呼(observe 之後、下一幀版面算完才送)與下方 paint 後的 rAF;
-    // isTruncated 只決定 Tooltip 給不給,晚一幀看不出來(Tooltip 本來就要停留才開)。'layoutEffect'(Tag)要在 paint 前定案,照舊同步量。
+    // isTruncated 只決定 Tooltip 給不給,晚一幀看不出來(Tooltip 本來就要停留才開)。'layoutEffect'(Tag、TruncatedText)要在 paint 前定案,照舊同步量。
     if (timing === 'layoutEffect') check()
     textRef.current = null
     let textRaf = 0

@@ -17,7 +17,8 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, posix, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { REFERENCE_STORYBOOK, bringReferenceBuild, collectMemberDiagnostics, describeEscaped, escapedDescendants, fitAnnotationMessage, gateMetaFailureAnnotations, laneResultFailed, memberDiagnosticsTrigger, printResult, runGateMetaTests } from '../tools/run-gate-meta-tests.mjs'
 import { ANNOTATION_MESSAGE_LIMIT } from '../gates/static/ci-tail-keep-annotations.mjs'
 import {
@@ -417,6 +418,56 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
 }
 
 {
+  // 成員是閘自己(沒有另寫測試檔):經真的共用跑法跑,現況與對照組兩面都算數,印出來的名字是閘的檔名。
+  // 全部閘走同一條指令,所以再驗一面:共用跑法默默不跑(結束碼 0、什麼都沒印)時,閘的成員全部要紅,不能一起綠。
+  const SHARED = 'scripts/lib/gate-selftest-meta.mjs'
+  const repository = fileURLToPath(new URL('../..', import.meta.url))
+  const gate = (baseline, control) => `if (process.argv.includes('--selftest')) { ${control} } else { ${baseline} }\n`
+  const [green, caught] = ["console.log('✅ PASS')", "console.log('✓ 合成違規被抓到')"]
+  const GATES = {
+    'a-both-sides-hold': [gate(green, caught), 'passed'],
+    'b-control-never-red': [gate(green, "console.log('✗ 合成違規沒被抓到'); process.exitCode = 1"), 'failed'],
+    'c-red-now': [gate("console.log('✗ 1 條不符'); process.exitCode = 1", caught), 'failed'],
+    'd-needs-build': [gate("console.log('✗ MISSING-BUILD'); process.exitCode = 2", caught), 'misassigned'],
+  }
+  const file = (stem) => `gates/static/${stem}-invariant.mjs`
+  const runGates = async (sharedRuns) => {
+    const root = laneFixture({})
+    try {
+      const bring = (path) => {
+        if (existsSync(join(root, path))) return
+        const text = readFileSync(join(repository, path), 'utf8')
+        write(root, path, text)
+        for (const [, spec] of text.matchAll(/^(?:import|export|\}) .*?from '(\.[^']+)'/gmu)) bring(posix.join(posix.dirname(path), spec))
+      }
+      if (sharedRuns) bring(SHARED)
+      else write(root, SHARED, 'export {}\n')
+      write(root, 'node_modules/playwright/package.json', '{"name":"playwright","version":"0.0.0","type":"module","exports":"./index.mjs"}\n')
+      write(root, 'node_modules/playwright/index.mjs', 'export const chromium = {}\n')
+      for (const [stem, [source]] of Object.entries(GATES)) write(root, `scripts/${file(stem)}`, source)
+      const document = singleLane([])
+      document.lanes[0].members = Object.keys(GATES).map((stem) => `scripts/${file(stem)}`)
+      const lines = []
+      const result = await withBrowserlessNestedFixtureEnvironment(() => runGateMetaTests({
+        root, dependencyRoot: root, exclusionDocument: NO_EXCLUSIONS, pairedMetaDocument: document, log: line => lines.push(line),
+      }))
+      assert.equal(laneResultFailed(result), true)
+      return { result, lines, statuses: result.timings.map((timing) => [timing.file, timing.status]) }
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  }
+  const real = await runGates(true)
+  assert.deepEqual(real.statuses, Object.entries(GATES).map(([stem, [, status]]) => [file(stem), status]), real.lines.join('\n'))
+  assert.match(real.result.failed.find(({ stem }) => stem.startsWith('b-')).detail, /零證據/u, '對照組永遠抓不到的閘要紅,而且說得出是哪一面')
+  assert.deepEqual(gateMetaFailureAnnotations(real.result).map(line => line.slice(0, line.indexOf('::', 2))), ['b-control-never-red', 'c-red-now', 'd-needs-build']
+    .map((stem) => `::error title=gate-meta core ${stem}-invariant.mjs`))
+  const silent = await runGates(false)
+  assert.deepEqual(silent.statuses, Object.keys(GATES).map((stem) => [file(stem), 'failed']), silent.lines.join('\n'))
+  assert.equal(silent.lines.filter((line) => line.includes('沒印出對照組的結果')).length, Object.keys(GATES).length)
+}
+
+{
   // (BL-055 evidence[22] / 原 BL-292;0.1.0-beta.168 sched 包修正輪)被 ⏱ 終止那支「自成一個行程群組」的子孫也要收掉 ——
   // Playwright 讓 Chromium 自成一組,只終止成員的群組收不到它(CI:⏱ 之後殘留 chrome-headless pgid = 自己、ppid 1,緊接的下一支紅)。
   // 純函式:行程表 → 該收哪些群組 / 行程
@@ -760,7 +811,7 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
   assert.deepEqual(printed({ GITHUB_ACTIONS: 'true' }, green), [], '綠的不印')
   assert.deepEqual(gateMetaFailureAnnotations({ ...green, notRun: ['x.mjs'] }).length, 1, '沒跑到也是讓結束碼變 1 的一項')
   // 則數上限:GitHub 每步每種最多存 10 則 → 12 項 = 9 則逐支 + 1 則彙總(彙總點名剩下 3 支);每則 ≤ ANNOTATION_MESSAGE_LIMIT 位元組
-  const many = { ...green, failed: Array.from({ length: 12 }, (_, index) => ({ stem: `m${index}`, status: 'failed', code: 1, durationMs: 1000, budgetMs: 60_000, detail: Array.from({ length: 400 }, (__, line) => `第 ${line} 行 輸出 ${'字'.repeat(30)}`).join('\n') })) }
+  const many = { ...green, failed: Array.from({ length: 12 }, (_, index) => ({ stem: `m${index}`, file: `test-m${index}.mjs`, status: 'failed', code: 1, durationMs: 1000, budgetMs: 60_000, detail: Array.from({ length: 400 }, (__, line) => `第 ${line} 行 輸出 ${'字'.repeat(30)}`).join('\n') })) }
   const capped = gateMetaFailureAnnotations(many)
   assert.equal(capped.length, 10)
   assert.match(capped[9], /^::error title=gate-meta core 另有 3 項::/u)
@@ -770,7 +821,7 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
   assert.match(messageOf(capped[0]), /第 399 行/u, '最後一行一定在')
   assert.equal(fitAnnotationMessage('head', ['a', 'b']), 'head\na\nb', '放得下就全放')
   // 不符的那一項在最後 8 行之前:指名行另帶輸出裡標了 ✗ 的行(放不下時先丟較早的輸出,✗ 行留著)
-  const early = { ...green, failed: [{ stem: 'early', status: 'failed', code: 1, durationMs: 1000, budgetMs: 60_000, detail: Array.from({ length: 8 }, (_, line) => `✓ 對照 ${line}`).join('\n'), failureLines: ['✗ B1 每一支都停在被拒的那個 mktemp -d', '✗ test-early:1 項不符'] }] }
+  const early = { ...green, failed: [{ stem: 'early', file: 'test-early.mjs', status: 'failed', code: 1, durationMs: 1000, budgetMs: 60_000, detail: Array.from({ length: 8 }, (_, line) => `✓ 對照 ${line}`).join('\n'), failureLines: ['✗ B1 每一支都停在被拒的那個 mktemp -d', '✗ test-early:1 項不符'] }] }
   const earlyMessage = messageOf(gateMetaFailureAnnotations(early)[0])
   assert.match(earlyMessage, /— 輸出裡標了 ✗ 的行 —\n✗ B1 每一支都停在被拒的那個 mktemp -d\n✗ test-early:1 項不符$/u, earlyMessage)
   const crowded = { ...early, failed: [{ ...early.failed[0], detail: Array.from({ length: 8 }, (_, line) => `✓ ${'很長的輸出'.repeat(120)} ${line}`).join('\n') }] }

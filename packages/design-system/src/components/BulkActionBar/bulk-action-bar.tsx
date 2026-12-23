@@ -45,7 +45,7 @@ export const BULK_ACTION_BAR_DEFAULT_LABELS: BulkActionBarLabels = {
 export interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement> {
   /** 已選 ID,length === 0 時自動隱藏(回傳 null) */
   selection: readonly string[]
-  /** Clear 觸發,user 點 X icon 或 Esc(consumer 在 page-level 監聽) */
+  /** 清除選取:按 ×;Esc 由誰接見 bulk-action-bar.spec.md「a11y 預設」(產品接時接在本列與清單的共同外層,不接整頁) */
   onClearSelection?: () => void
   /**
    * 批次 actions(consumer 提供 md Button,一律 variant=tertiary；不用 primary/danger)。

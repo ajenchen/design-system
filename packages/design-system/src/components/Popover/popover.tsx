@@ -601,7 +601,7 @@ PopoverSurface.displayName = "PopoverSurface"
 interface PopoverHeaderProps extends React.HTMLAttributes<HTMLDivElement>, Pick<SurfaceHeaderProps, 'actions'> {
   /**
    * 隱藏右上 close X(預設 false,顯示)。
-   * Coachmark / Tour 類 composition 用 Skip / Done 自管 close,不需 X。
+   * 只給自己另有關閉鈕的組合元件用;Coachmark 有標題列時照樣保留 ×(coachmark.tsx「不 hideClose」)。
    */
   hideClose?: boolean
   /**
@@ -686,7 +686,7 @@ PopoverFooter.displayName = "PopoverFooter"
 //   - **title `text-body`(14px)跟 Dialog / Sheet modal 的 body-lg(16px)形成重量級 vs 輕量級視覺區分**
 // 浮層的 header title 比 modal dialog title 小一級(16→14),視覺宣告「此浮層可忽略」
 //
-// Coachmark 同樣消費 PopoverTitle 作 header 小標籤(如 "新功能介紹" / "Tip 1 of 3"),
+// Coachmark 同樣消費 PopoverTitle 作 header 小標籤(如「使用技巧」「新功能介紹」;步數在 footer、不在標題列),
 // CoachmarkBody 的主 title 另走 text-body-lg(見 coachmark.tsx CoachmarkBody 主 title <h3>)。
 const PopoverTitle = React.forwardRef<
   HTMLHeadingElement,
@@ -729,7 +729,7 @@ export const popoverMeta = {
   sizes: {
 
   },
-  states: ['default'], // 浮層容器 primitive,無自己的 variant/size/disabled 互動 state(spec「為何無 Inspector」段;對齊 separator.tsx meta canonical)
+  states: ['default'], // 浮層容器 primitive,無自己的 variant/size/disabled 互動 state(對齊 separator.tsx meta canonical)
   tokens: {
     bg: ['bg-surface-raised'],
     fg: ['text-foreground'],

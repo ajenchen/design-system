@@ -377,6 +377,40 @@ expect_exit "O.1 adversarial quotes/newlines → stderr-only block(既有檔這�
 run_raw '{'
 expect_exit "O.2 malformed input → stderr-only integrity failure" 70 "GOVERNANCE_INTEGRITY:"
 
+echo "=== 寫完的樣子(2026-12-23:只有一份算法,入口算好的優先)==="
+A1_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+[ -n "${A1_DIR:-}" ] && [ -d "$A1_DIR" ] || { echo "❌ mktemp -d failed;after-image fixture unavailable" >&2; exit 1; }
+A1_FILE="$A1_DIR/packages/design-system/src/components/Foo/foo.principles.stories.tsx"; mkdir -p "${A1_FILE%/*}"
+A1_TEXT='// 下面兩則:WhenToUse、WhenNotToUse
+export const WhenToUse = () => <div />
+export const WhenNotToUse = () => <div />
+export const VsBarRule = () => <div />'
+printf '%s\n' "$A1_TEXT" > "$A1_FILE"
+a1_edit() { jq -cn --arg fp "$A1_FILE" --arg n "$1" --argjson all "$2" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"WhenNotToUse",new_string:$n,replace_all:$all}}'; }
+run_raw "$(a1_edit ForbiddenPatterns true)"
+expect_exit "A.1 replace_all:第一處在註解、第二處才是 export → 擋(只換第一處會漏)" 2 "Deprecated naming 'Forbidden*'"
+run_raw "$(a1_edit ForbiddenPatterns false)"
+expect_exit "A.2 沒有 replace_all:只換到註解那一處 → silent" 0 ""
+run_raw "$(a1_edit WhenNotToUse true)"
+expect_exit "A.3 replace_all 但沒有違規 → silent" 0 ""
+# 正式入口交來的形狀(proposed-text-v1):只有 file_path 與寫完的整份檔,沒有 content / old_string
+proposed() { # <檔> <寫完的整份檔> [path 欄]
+  jq -cn --arg fp "$1" --arg c "$2" --arg p "${3:-$1}" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,path:$fp,governance_write_state:{schemaVersion:1,path:$p,kind:"text",content:$c}}}'
+}
+export GOVERNANCE_WRITE_STATE_TRUST=runner-v1
+run_raw "$(proposed "$A1_FILE" "${A1_TEXT//WhenNotToUse/ForbiddenPatterns}")"
+expect_exit "A.4 入口交來的整份檔有違規 → 擋" 2 "Deprecated naming 'Forbidden*'"
+run_raw "$(proposed "$A1_FILE" "$A1_TEXT")"
+expect_exit "A.5 入口交來的整份檔乾淨 → silent" 0 ""
+run_raw "$(proposed "$A1_FILE" "$A1_TEXT" "packages/other/file.tsx")"
+expect_exit "A.6 入口交來的是別的檔 → 量具失效,不放行" 70 "GOVERNANCE_INTEGRITY:"
+run_raw "$(jq -cn --arg fp "$A1_FILE" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,content:"x"}}')"
+expect_exit "A.7 登記成入口交整份檔、卻沒交來 → 量具失效,不放行" 70 "GOVERNANCE_INTEGRITY:"
+run_raw "$(jq -cn --arg fp "$A1_FILE" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,governance_write_state:{schemaVersion:1,path:$fp,kind:"deleted"}}}')"
+expect_exit "A.8 這次是刪檔 → silent" 0 ""
+unset GOVERNANCE_WRITE_STATE_TRUST
+rm -rf -- "$A1_DIR"
+
 echo ""
 echo "═══ Results: $PASS PASS, $FAIL FAIL ═══"
 [ "$FAIL" -gt 0 ] && { printf "Failed:%b\n" "$FAILED_TESTS"; exit 1; }

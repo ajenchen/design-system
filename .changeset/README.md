@@ -3,7 +3,7 @@
 2026-05-22 Phase 4 team-distribution-roadmap ship。Semver release for
 `@qijenchen/design-system` + `@qijenchen/storybook-config`(linked versions per `config.json`)。
 
-**2026-05-29 起 release 走手動 bump + GitHub Releases auto-notes**(commit 0146e02f):changesets 一直沒被 consume、`changeset-release/main` bot 支線是純 noise 已刪。目前 `.changeset/config.json` 保留備用(未來若改回 changesets-driven 可直接 re-adopt),但實際 release 不再依賴 `npx changeset` / `changeset-bot` / `changeset publish`。
+**2026-05-29 起 release 走手動 bump**(commit 0146e02f;發版說明由變更帳本產生,見下):changesets 一直沒被 consume、`changeset-release/main` bot 支線是純 noise 已刪。目前 `.changeset/config.json` 保留備用(未來若改回 changesets-driven 可直接 re-adopt),但實際 release 不再依賴 `npx changeset` / `changeset-bot` / `changeset publish`。
 
 ## Current workflow（standard path）
 

@@ -5,6 +5,7 @@
  *         缺前置(快照裡沒有 storybook-static)/ 起不了瀏覽器 / 儀器失效 / 閘真的紅 / 閘是假綠。
  *         前兩種不得被報成「產品壞掉」;**儀器失效(INSTRUMENT-FAIL)與沒有標記的 exit 2 不得被讀成略過或通過**;
  *         宣告 GOVERNANCE_BROWSER_REQUIRED=1 的 lane 起不了瀏覽器也不得略過。
+ *         當指令用(`node scripts/lib/gate-selftest-meta.mjs <閘>`)跟測試檔呼叫它是同一個結果,沒有恰好點名一支閘就不跑、結束碼 2。
  *   紅: (1) 把「認訊息」那一段拆掉退回只認退出碼 2 的第一版 → 缺前置兩格立刻紅(2026-09-21 實測);
  *       (2) 拿 2026-09-25 修正前的 lib 跑(`--lib=<舊版路徑>`)→ 「INSTRUMENT-FAIL + exit 2」那幾格印出
  *           「略過 … 起不了環境」而紅(2026-09-25 實測:舊版 20 格裡 10 格不符,「story 開不起來 exit 2」那格正是印了「略過 … 起不了環境」);
@@ -34,7 +35,8 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { runViaSymlink } from '../../lib/direct-run.mjs'
 import {
   BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, SKIPPED_ENV_MARKER, STALE_BUILD_MARKER,
 } from '../../lib/launch-browser.mjs'
@@ -84,11 +86,22 @@ ${branch(baseCode, baseOut)}
 }
 
 function runMeta(gatePath, { env = {}, options = null } = {}) {
-  const runner = join(work, 'scripts', 'run-meta.mjs')
-  writeFileSync(runner, `
+  return runSource(`
 import { runGateSelftestMeta } from ${JSON.stringify(LIB)}
 ${[gatePath].flat().map((gate) => `runGateSelftestMeta(${JSON.stringify(gate)}${options ? `, ${JSON.stringify(options)}` : ''})`).join('\n')}
-`)
+`, env)
+}
+
+/** 把 lib 當指令叫。lib 的路徑由 `--lib=` 決定,harness 的來源審讀看不懂變數路徑,所以由暫存 runner 去叫 */
+function runCommand(args, env = {}) {
+  return runSource(`
+import { spawnSync } from 'node:child_process'
+process.exit(spawnSync(process.execPath, ${JSON.stringify(['--', LIB, ...args])}, { stdio: 'inherit' }).status ?? 1)
+`, env)
+}
+
+function runSource(source, env) {
+  writeFileSync(join(work, 'scripts', 'run-meta.mjs'), source)
   // 子行程環境由測試決定:就算這支測試本身跑在宣告 GOVERNANCE_BROWSER_REQUIRED=1 的 job 裡,判定表也不變
   const childEnv = { ...process.env, ...env }
   if (!('GOVERNANCE_BROWSER_REQUIRED' in env)) delete childEnv.GOVERNANCE_BROWSER_REQUIRED
@@ -225,6 +238,32 @@ CASES.forEach(([name, spec, want, why, run = {}], index) => {
     if (r.status === status && r.out.includes(gates[1])) console.log(`✓ ${name}`)
     else { console.log(`✗ ${name}\n   exit=${r.status}\n${r.out}`); fail += 1 }
   })
+}
+
+// ── 當指令用:夜間分道的閘成員、CI、package.json 都是 `node scripts/lib/gate-selftest-meta.mjs <閘>`,結果要跟測試檔呼叫它逐字相同 ──
+{
+  const green = { baseCode: 0, baseOut: '✅ PASS', selfCode: 0, selfOut: '✓ selftest' }
+  const SAME_AS_TEST_FILE = [
+    ['兩面都照預期', green, 0, /對照組被抓到/u],
+    ['對照組永遠抓不到(閘的 --selftest 壞了)', { ...green, selfCode: 1 }, 1, /零證據/u],
+    ['缺建置、一般環境', { ...green, baseCode: 'missing-build' }, 0, /^· 略過/mu],
+    ['缺建置、必需瀏覽器的 lane', { ...green, baseCode: 'missing-build' }, 1, /GOVERNANCE_BROWSER_REQUIRED=1/u, { GOVERNANCE_BROWSER_REQUIRED: '1' }],
+  ]
+  SAME_AS_TEST_FILE.forEach(([name, spec, status, said, env], index) => {
+    const gate = fakeGate(`command-${index}`, spec)
+    const [command, testFile] = [runCommand([gate], env), runMeta(gate, { env })]
+    if (command.status === status && said.test(command.out) && command.out === testFile.out && command.status === testFile.status) console.log(`✓ 指令:${name} → 結束碼 ${status},與測試檔呼叫相同`)
+    else { console.log(`✗ 指令:${name}\n   指令 exit=${command.status}\n${command.out}\n   測試檔 exit=${testFile.status}\n${testFile.out}`); fail += 1 }
+  })
+  const gate = fakeGate('command-usage', green)
+  for (const args of [[], ['--selftest'], [gate, gate], [gate, '--selftest']]) {
+    const r = runCommand(args)
+    if (r.status === 2 && /用法/u.test(r.out) && !/baseline|對照組/u.test(r.out)) console.log(`✓ 指令:參數是 [${args.join(' ')}] → 不跑、結束碼 2`)
+    else { console.log(`✗ 指令:參數是 [${args.join(' ')}] 應該不跑、結束碼 2\n   exit=${r.status}\n${r.out}`); fail += 1 }
+  }
+  const linked = runViaSymlink(pathToFileURL(LIB).href, [gate], { cwd: work })
+  if (linked.made && linked.naiveSkips && linked.status === 0 && /對照組被抓到/u.test(linked.text)) console.log('✓ 指令:經符號連結的路徑叫它,一樣真的跑')
+  else { console.log(`✗ 指令:經符號連結叫它沒有真的跑 ${JSON.stringify(linked)}`); fail += 1 }
 }
 
 // ── printSelftestLine(2026-11-14,A7 ⑤):selftest 成功行含任何會被 classifyGateRun 讀成標記的字樣 → 丟例外、不印;乾淨的照印 ──

@@ -120,14 +120,7 @@ endAction(host 內嵌 inline action)vs 獨立 `<Button iconOnly>` 的分界詳 `
 - **用 `endSlot`**:筆數不是按鈕,`endAction` 表達不出;兩顆鈕用公開的 `ItemInlineAction`,不傳 `size`(`../../patterns/element-anatomy/inline-action.spec.md`「Escape hatch」)。整段寫法與操作看展示「尾端操作」(`input.stories.tsx`)。
 - 內容裡相符的字的底色 → `../../tokens/color/color.spec.md`「Highlight — 文字反白與搜尋配對」。
 
-**出處**:筆數放框裡、寫 `1/3`、沒有相符寫 `0/0`、先不放清除 = user 2026-12-22 看圖後同意,verbatim「0/0和箭頭inline action也是距離8px就照你建議」;實量 `1/3`、`0/0` 兩種狀態到上一筆箭頭都是 8px。做法是 Google 文件的位置(筆數在框裡;2026-12-22 在瀏覽器實測,[官方說明](https://support.google.com/docs/answer/62754?hl=en)沒寫筆數長相)加 Chrome 的寫法(`1/3`、`0/0`)。其餘【AI 推導 2026-12-22】:還沒輸入時不寫筆數,因為 Chrome、Google 文件、Firefox 三家空白時都不寫;上一筆 / 下一筆照舊留在框內。
-
-| | 筆數在哪 | 有相符 | 沒有相符 | 還沒輸入 | 清除 × |
-|---|---|---|---|---|---|
-| Chrome | 看起來在輸入框裡的右端、上下鈕左邊([#L511-L515](https://github.com/chromium/chromium/blob/23285c64979c234d20b4cb3461f6ee0d5c8844e0/chrome/browser/ui/views/find_bar_view.cc#L511-L515)) | `1/3`([#L8-L10](https://github.com/chromium/chromium/blob/23285c64979c234d20b4cb3461f6ee0d5c8844e0/components/find_in_page_strings.grdp#L8-L10)) | `0/0`、上下鈕停用([#L702-L704](https://github.com/chromium/chromium/blob/23285c64979c234d20b4cb3461f6ee0d5c8844e0/chrome/browser/ui/views/find_bar_view.cc#L702-L704));讀屏另念「No results」([#L18-L20](https://github.com/chromium/chromium/blob/23285c64979c234d20b4cb3461f6ee0d5c8844e0/components/find_in_page_strings.grdp#L18-L20)) | 不寫([#L473-L477](https://github.com/chromium/chromium/blob/23285c64979c234d20b4cb3461f6ee0d5c8844e0/chrome/browser/ui/views/find_bar_view.cc#L473-L477)) | 沒有 |
-| Google 文件(2026-12-22 在瀏覽器實測;[官方說明](https://support.google.com/docs/answer/62754?hl=en)沒寫筆數長相) | 框裡右端;上下鈕在框外 | 「1 of 1」 | 「0 of 0」、上下鈕停用 | 不寫 | 沒有 |
-| VS Code | 框外、上下鈕左邊([#L1087-L1091](https://github.com/microsoft/vscode/blob/1c91914aed890a383db08033967cda600038c34a/src/vs/editor/contrib/find/browser/findWidget.ts#L1087-L1091)) | 「1 of 3」([#L77](https://github.com/microsoft/vscode/blob/1c91914aed890a383db08033967cda600038c34a/src/vs/editor/contrib/find/browser/findWidget.ts#L77)) | 「No results」([#L78](https://github.com/microsoft/vscode/blob/1c91914aed890a383db08033967cda600038c34a/src/vs/editor/contrib/find/browser/findWidget.ts#L78))、上下鈕停用([#L537-L539](https://github.com/microsoft/vscode/blob/1c91914aed890a383db08033967cda600038c34a/src/vs/editor/contrib/find/browser/findWidget.ts#L537-L539)) | 也寫「No results」([#L481](https://github.com/microsoft/vscode/blob/1c91914aed890a383db08033967cda600038c34a/src/vs/editor/contrib/find/browser/findWidget.ts#L481)) | 沒有 |
-| Firefox | 框外([#L57](https://github.com/mozilla-firefox/firefox/blob/a05ab036b550f8363ea85944026437dd178abae0/toolkit/content/widgets/findbar.js#L57)) | 「1 of 3 matches」([#L60-L65](https://github.com/mozilla-firefox/firefox/blob/a05ab036b550f8363ea85944026437dd178abae0/toolkit/locales/en-US/toolkit/main-window/findbar.ftl#L60-L65)) | 「Phrase not found」([#L38](https://github.com/mozilla-firefox/firefox/blob/a05ab036b550f8363ea85944026437dd178abae0/toolkit/locales/en-US/toolkit/main-window/findbar.ftl#L38)) | 不寫([#L1325-L1328](https://github.com/mozilla-firefox/firefox/blob/a05ab036b550f8363ea85944026437dd178abae0/toolkit/content/widgets/findbar.js#L1325-L1328))、上下鈕停用([#L1370](https://github.com/mozilla-firefox/firefox/blob/a05ab036b550f8363ea85944026437dd178abae0/toolkit/content/widgets/findbar.js#L1370)) | 沒有 |
+**出處**:筆數放框裡、寫 `1/3`、沒有相符寫 `0/0`、先不放清除 = user 2026-12-22 看圖後同意,verbatim「0/0和箭頭inline action也是距離8px就照你建議」;實量 `1/3`、`0/0` 兩種狀態到上一筆箭頭都是 8px。做法是 Google 文件的位置(筆數在框裡;2026-12-22 在瀏覽器實測,[官方說明](https://support.google.com/docs/answer/62754?hl=en)沒寫筆數長相)加 Chrome 的寫法([`1/3`](https://github.com/chromium/chromium/blob/23285c64979c234d20b4cb3461f6ee0d5c8844e0/components/find_in_page_strings.grdp#L8-L10)、[`0/0`](https://github.com/chromium/chromium/blob/23285c64979c234d20b4cb3461f6ee0d5c8844e0/chrome/browser/ui/views/find_bar_view.cc#L702-L704))。其餘【AI 推導 2026-12-22】:還沒輸入時不寫筆數,因為 Chrome([#L473-L477](https://github.com/chromium/chromium/blob/23285c64979c234d20b4cb3461f6ee0d5c8844e0/chrome/browser/ui/views/find_bar_view.cc#L473-L477))、Google 文件、Firefox([#L1325-L1328](https://github.com/mozilla-firefox/firefox/blob/a05ab036b550f8363ea85944026437dd178abae0/toolkit/content/widgets/findbar.js#L1325-L1328))三家空白時都不寫;上一筆 / 下一筆照舊留在框內。四家逐項對照逐字住 `governance/archive/2026-12-23-spec-moved/input.md`。
 
 ---
 
@@ -135,7 +128,7 @@ endAction(host 內嵌 inline action)vs 獨立 `<Button iconOnly>` 的分界詳 `
 
 `<Input mode="view">` 是 identity 顯示：
 - 有值：原樣輸出
-- null / undefined / 空字串：半形 `-`（hyphen），`text-foreground`（view/readonly 供檢視值同色;disabled → fg-disabled）
+- null / undefined / 空字串：半形 `-`(規則與顏色住 `../Field/field-controls.spec.md`「null / undefined 值」)
 
 純顯示、唯讀、停用的值放不下時單行截斷，滑過看全文（`../Tooltip/tooltip.spec.md`「何時用」；怎麼量住 `../../patterns/element-anatomy/truncated-text.spec.md`「消費者變異點」）。可編輯時不出提示：點進去就能捲著看。密碼例外，見「密碼不外露」。
 
@@ -143,14 +136,12 @@ endAction(host 內嵌 inline action)vs 獨立 `<Button iconOnly>` 的分界詳 `
 
 ## Loading
 
-`loading?: boolean`(Field SSOT,詳 `Field/field-controls.spec.md`「Loading state」段):語意 = **這個值**在讀取 / 驗證 / 儲存(2026-09-09 user 拍板收窄;不是「建議清單在抓」—— 那是 Select / Combobox 的 `optionsLoading`,Input 沒有選項清單所以沒有)。右側 endAction 自動顯 `<CircularProgress/>` + `aria-busy="true"`;input 維持可編輯(Ant Input.Search 同款:loading 只交給搜尋鈕,輸入框的 disabled 不受 loading 影響,https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/Search.tsx#L208-L212)。
+`loading?: boolean` = **這個值**在讀取 / 驗證 / 儲存(不是「建議清單在抓」—— 那是 Select / Combobox 的 `optionsLoading`,Input 沒有選項清單所以沒有):右側自動顯 `<CircularProgress/>` + `aria-busy="true"`,input 維持可編輯。為什麼不凍結,住 `Field/field-controls.spec.md`「Loading state」段。
 
 ## 字數上限與計數(`maxLength` / `showCount`;2026-11-26)
 
-- `maxLength`(原生 HTML 屬性)= 上限:預設交給 `<input>`,打到上限擋住不能再打。
-- `allowOverLimit?: boolean`(預設 `false`;2026-12-01 BL-139 乙)= 可以超打:`maxLength` 不交給 `<input>`,貼上的字整段進來,字數超過時計數當下變錯誤色,離開欄位(或送出)時紅框 + 「超過上限 N 字」,使用者自己刪到上限以內。
-- `showCount?: boolean`(預設 `false`)= 顯示字數:有上限「12 / 100」、沒有上限「12」。在 Field 裡畫在說明那一行的右端、沒有說明時那一行只有計數;不在 Field 裡時畫在框下一行的右端;純顯示(`mode="view"`)不畫。
-- 位置、長相、超過上限(含可以超打與外部給的值本來就超過)、數法、讀屏的規則只住 `../Field/field-controls.spec.md`「字數計數」(本段不重述)。出處:user 2026-11-26 第五輪決策卡 C7 點選「A:放在說明那一行的右端(「12 / 100」);沒有說明時那一行只有計數」(選項是 AI 擬的);`showCount` 這個名字與預設關、上限用原生 `maxLength`【AI 推導 2026-11-26,依據見 field-controls.spec.md 同段;名字同 DS 既有的 `show*` 開關 `showTime` / `showSeconds`】。
+- `maxLength`(原生 HTML 屬性)= 上限,預設打到上限就擋住;`allowOverLimit?: boolean`(預設 `false`)= 可以超打,超過才報錯;`showCount?: boolean`(預設 `false`)= 顯示字數。
+- 三個參數怎麼搭、位置、長相、什麼時候報「超過上限 N 字」、數法、讀屏,規則只住 `../Field/field-controls.spec.md`「字數計數」。
 
 ## 禁止事項
 
@@ -161,8 +152,8 @@ endAction(host 內嵌 inline action)vs 獨立 `<Button iconOnly>` 的分界詳 `
 
 ## 邊界案例
 
-- **Disabled**:`disabled` prop 由 Field SSOT own(`Field/field-controls.spec.md`「Mode — 表單三態」)。視覺 token:wrapper bg → `bg-disabled`(neutral-2)、text → `text-fg-disabled`(neutral-6,M24 state>emphasis canonical)、startIcon → `text-fg-disabled`、endAction 不渲染(僅 edit mode 渲染)、cursor → `cursor-not-allowed`、無邊框、無 hover/focus ring。`readOnly` 與 `disabled` 視覺分離:readOnly 維持 default text color(可選取複製)、disabled 全面弱化(不可選)。
-- **Loading**:已 codify(見「Loading」段)。`loading=true`(這個值在處理)時 endAction slot 自動切 `<CircularProgress/>`,input 仍可編輯(Ant Search 派 idiom)([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/Search.tsx#L208-L212)、[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/Search.tsx#L286-L292))。
+- **Disabled**:長相照 `Field/field-controls.spec.md`「Mode — 表單三態」;startIcon 跟字一起變 `text-fg-disabled`,endAction 不渲染。跟唯讀的分別:唯讀維持一般字色、可以選取複製,停用整個弱化、不可選。
+- **Loading**:見上方「Loading」段。
 - **Empty(no value)**:placeholder 走 `text-fg-muted`(neutral-7);停用又沒有值時畫半形 `-` + `text-fg-disabled`,欄位寫了提示字也不畫(`../Field/field-controls.spec.md`「null / undefined 值」)。
 - **Dark mode**:走 semantic token 自動 adapt,無 per-component override。
 - **Density**:`size` 由 Field SSOT(sm/md/lg)決定 height + padding;Input 不獨立 own density。
@@ -185,9 +176,9 @@ Input 有**一個公開** visual chrome variant `default`(+ 一個 `@internal` �
 
 **透傳**:在 `<Field variant="default">` 內自動繼承 context variant,per-prop override(code:`useResolvedFieldVariant`)。
 
-> **內部 variant `naked`(@internal,非公開)**：`FieldVariant` 型別含第二值 `'naked'`,但**不是公開 Input variant**——單獨使用無視覺邊界,**不可 standalone**。naked = 剝除 chrome(無 padding / bg / rounded),但 **edit 態仍由自身 border-based state machine 渲染 border + focus 藍框**（field-wrapper.tsx edit×naked compound = cell-as-input state machine;非「完全無 border」、亦非「host cell 自管」）；正被 `FieldSurfaceContext='table-cell'` 取代。consumer 只用 `default`。對齊 public-vs-internal canonical（`ui-development.md`：能直接被使用且用在合理地方才公開）。
+> **內部 variant `naked`(@internal,非公開)**:剝除內距、底色與圓角,**edit 態仍自己畫邊框與 focus 藍框**;給表格格用,正被 `FieldSurfaceContext='table-cell'` 取代。單獨使用沒有視覺邊界,**不可 standalone**,consumer 只用 `default`。規則住 `../Field/field.spec.md`「Naked variant」。
 
-> **`bare` variant 退役(2026-07-09,user 拍板)**:原「透明外殼、hover/focus 才顯 border」variant,宣稱用途 = toolbar inline editing,但全 repo(DS + apps + stories)**零真實 JSX 消費者**——FileViewer zoom 實為 `<Input size="sm" autoWidth>`(default variant),非 bare(2026-11-15 起寫 `width="hug"`);唯一出現處是一個 ❌ 反例 story + 過時註解。toolbar 小輸入用 `default`(對齊「邊框給互動元素、輸入框就該有邊框」原則),cell-as-input 用 `naked` → `bare` 純冗餘,移除。Benchmark:[Ant Input](https://github.com/ant-design/ant-design/blob/master/components/input/index.en-US.md) 有 `variant="borderless"`(概念合法),但 [Material M3](https://github.com/material-components/material-web/blob/main/docs/components/text-field.md) 只有 filled/outlined、無無邊框變體;我們無真實消費場景 → 不留純預留 variant。詳 `field-types.ts` FieldVariant note。
+> **沒有「透明外殼、滑過才顯邊框」的 variant**(原 `bare`,2026-07-09 user 拍板退役):全庫沒有真實使用處;工具列的小輸入用 `default`,格子用 `naked`。[Ant Input](https://github.com/ant-design/ant-design/blob/master/components/input/index.en-US.md) 有 `variant="borderless"`,我們沒有這種場景,不留純預留的 variant。
 
 ---
 
@@ -195,7 +186,7 @@ Input 有**一個公開** visual chrome variant `default`(+ 一個 `@internal` �
 
 `default` 外框「明確邀請輸入」(上表),所以**外框裡任何不是按鈕 / 連結的地方,點下去都聚焦輸入處**:外框內距(N53 實測左 13px、上 5.5px,含 1px 邊框)、1px 邊框本身、前置 `startIcon`。`endAction` / `endSlot` 的按鈕照它自己的行為走,不搶焦點。外框用文字游標(`cursor-text`);停用時不掛(停用自有 `cursor-not-allowed`)。
 
-- **為什麼是 bug 不是新規則**:規則早就寫在 `../Field/field-controls.spec.md`「點擊與游標原則」——「讓點擊穿透到底層的 input/select,確保使用者點擊 Field 內任何位置都能 focus/activate」、游標「input → `cursor-text`」。缺的是外框自己的內距與邊框:底下沒有 input 可以穿透,指到時外框變色(`hover:border-border-hover`),點下去卻不聚焦 —— 正是 `../../../ds-canonical/references/hit-area-canonical.md` 要防的「看到亮起來卻點不到」。同家族 Select / Combobox / TimePicker / PeoplePicker / Textarea 的外框本身就是點擊目標,本來就沒有這個缺口。
+- **為什麼要另外接**:`../Field/field-controls.spec.md`「點擊與游標原則」要求點 Field 內任何位置都能聚焦,但外框自己的內距與邊框底下沒有 input 可以穿透 —— 指到時外框變色,點下去卻不聚焦(`../../../ds-canonical/references/hit-area-canonical.md` 要防的「看到亮起來卻點不到」)。Select / Combobox / TimePicker / PeoplePicker / Textarea 的外框本身就是點擊目標,沒有這個缺口。
 - **實作只有一份**:`../Field/field-wrapper.tsx` 的 `focusFieldInputFromChrome`(外框 `onMouseDown`)+ `FIELD_TEXT_ENTRY_CURSOR`。所有「外框包著一個 `<input>`」的可打字控件(Input、NumberInput、LinkInput 編輯態)消費同一支,不各寫一份。用 mousedown 而不是 click:click 之前焦點會先離開輸入處(blur → focus 閃一下、`onBlur` 驗證誤觸)。插入點落在點的那一側:點在輸入處右邊放最後、左邊放最前。
 - **畫面**:外框顏色、焦點框都不變(聚焦後的藍框與直接點輸入處相同);只有游標與點擊結果改變。
 - **世界級對照**:[MUI InputBase `InputBase.js#L478-L481`](https://github.com/mui/material-ui/blob/v9.4.0/packages/mui-material/src/InputBase/InputBase.js#L478-L481)(點根元素 → `inputRef.current.focus()`)、根元素 [`cursor: 'text'`(#L105)](https://github.com/mui/material-ui/blob/v9.4.0/packages/mui-material/src/InputBase/InputBase.js#L105);[Primer `TextInput.tsx#L150-L154`](https://github.com/primer/react/blob/%40primer/react%4038.40.0/packages/react/src/TextInput/TextInput.tsx#L150-L154)(外框 `onClick={focusInput}`,[#L217](https://github.com/primer/react/blob/%40primer/react%4038.40.0/packages/react/src/TextInput/TextInput.tsx#L217));[rc-input(Ant Design)`BaseInput.tsx#L48-L51`](https://github.com/react-component/input/blob/v1.8.0/src/BaseInput.tsx#L48-L51)(容器內任何點擊 → `triggerFocus`)。
@@ -216,9 +207,7 @@ Input 有**一個公開** visual chrome variant `default`(+ 一個 `@internal` �
 - 資料工具列(左搜尋 / 右操作,例:表格上方)的搜尋框 → **不用** `width={數字}`:照 `../../patterns/action-bar/action-bar.spec.md` 七「搜尋框」—— 外層撐開(`flex-1`)+ 下限 + 上限,空間不夠時搜尋框先縮。視窗(Dialog / Sheet)裡「搜尋 + 表格」上方若同樣是左搜尋 / 右操作那一列,套同一條,不另立規則。
 - 浮層或面板頂端單獨一顆、整列只有它的搜尋框 → 預設 `fill`(例:DataTable 欄位顯示面板 `../DataTable/data-table-column-visibility-panel.tsx` 的「搜尋欄位…」)。
 
-**改名紀錄**(2026-11-15;user 2026-11-11 回覆「尺寸:甲」,甲 = 決策頁選項原文,AI 擬、user 選:「寬度一律叫 width,可以填 "fill"(撐滿)、"hug"(跟內容)或數字;……輸入框、下拉需要固定寬時也用 width 填數字。舊名字保留一個版本,畫面不變。」):
-原本的 `autoWidth` 就是 `width="hug"`(同一組 class)。「舊名字保留一個版本」那一句已被 user 2026-11-15 原話「我認為還是 beta 的狀況下都不要再顧及所有向後相容的部分」取代(0.x 相容政策 = `../../../ds-canonical/references/props-naming.md`「相容政策」):`autoWidth` 已移除、不留舊名。
-同時拿掉型別上的 HTML 原生 `width` / `height`:`<input type="text">` 的這兩個屬性沒有作用,留著會讓型別過、畫面毫無反應(經過見 `../../../ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
+`width="hug"` 在 2026-11-15 前叫 `autoWidth`,已移除、不留舊名(`../../../ds-canonical/references/props-naming.md`「尺寸參數」)。型別上也沒有 HTML 原生的 `width` / `height`:`<input type="text">` 的這兩個屬性沒有作用,留著會讓型別過、畫面毫無反應。
 
 **使用情境**:
 - **Inline edit**:FileViewer `ZoomInput`(輸入「100%」縮到三位數寬)、工具列上的數值輸入、設定清單裡每列右側的小輸入框
@@ -256,8 +245,6 @@ Auto-size 只服務 inline editing：view 與 edit 共用內容寬度，避免�
 
 **Focus**:原生 input outline 已關閉（`outline-none`）；focus 視覺提示由 Field wrapper 的 `focus-within:!border-primary` 提供。
 
-**驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
-
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
@@ -265,10 +252,8 @@ Auto-size 只服務 inline editing：view 與 edit 共用內容寬度，避免�
 - `date-picker.spec.md`
 - `field-controls.spec.md`
 - `form-validation.spec.md`
-- `inline-action.spec.md`
 - `inline-edit.spec.md`
 - `link-input.spec.md`
 - `number-input.spec.md`
-- `select-menu.spec.md`
 - `textarea.spec.md`
 - `time-picker.spec.md`

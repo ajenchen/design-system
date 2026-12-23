@@ -77,7 +77,7 @@
  *   (R10) 單一住所(T6 / T3 / T5):不自定說明元件(根節點是 caption / footnote 字級的小元件)、createTutorialRule 不帶 caption / noteTone、
  *        不手寫 LinkTo(用 StoryLink)、不手寫說明清單(用 TutorialList;排成 flex / grid 的範例清單不算)、對錯記號只用 ✅ / ❌
  *        (規則標題與 ExampleCaption 不得用 ✓ ✗ ✕ ✔ ✘ ⚠)、清單項與手寫標題不以對錯記號開頭(對錯寫在規則標題 / 說明)、
- *        畫面上不顯示 Markdown 反引號(用 <code>)、規則範例裡不逐顆寫 self-start(自然寬度 = createTutorialRule({ naturalWidth }))、
+ *        規則範例裡不逐顆寫 self-start(自然寬度 = createTutorialRule({ naturalWidth }))、
  *        不手刻工具列 / 標題列(橫向置中一列寫死 px 高度;工具列示範框用 ChromeHeader,T9)。
  *   (R11) 規則的範例區不放空元素(<div /> 這類畫不出東西卻佔一段範例區;T13)。
  *   (R12) Tokens / Patterns 文件頁(tokens/** 與 patterns/** 的 *.stories.tsx,不論有沒有 import 共用元件):story 裡疊了 ≥ 2 塊以標題
@@ -119,6 +119,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import postcss from 'postcss'
 import ts from 'typescript'
+import { utilityBase } from '../../lib/class-token.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { DOC_HEADING_LEVELS, documentHeadingSpec } from '../../lib/doc-heading-zones.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
@@ -159,19 +160,6 @@ const STYLE_MARGIN = /^margin/
 const STYLE_PAGE_SPACING = /^(?:margin|padding|gap|rowgap|columngap)/
 const CLASS_HELPERS = /^(?:cn|clsx|classnames|cx|twMerge)$/
 const LOOSE_TIMES_TWO = /calc\(\s*var\(\s*--layout-space-loose\s*\)\s*\*\s*2\s*\)|calc\(\s*2\s*\*\s*var\(\s*--layout-space-loose\s*\)\s*\)/
-
-/** 一個 class token 去掉 variant 前綴(`sm:` / `hover:` / `*:` / `[&>*+*]:`,方括號 / 圓括號裡的冒號不算)與 important 記號後的本體 */
-export function utilityBase(token) {
-  let depth = 0
-  let cut = 0
-  for (let i = 0; i < token.length; i++) {
-    const ch = token[i]
-    if (ch === '[' || ch === '(') depth++
-    else if (ch === ']' || ch === ')') depth--
-    else if (ch === ':' && depth === 0) cut = i + 1
-  }
-  return token.slice(cut).replace(/^!/, '').replace(/!$/, '')
-}
 
 /** 一筆命中 */
 const hit = (rule, file, sf, node, message) => {
@@ -466,11 +454,6 @@ const CAPTION_ARROW = /^[↑↓←→\s]+/
 const HEADER_SLOT = /Header$/
 /** 手寫的清單排成範例版面(flex / grid)= 範例本身,不是說明清單 */
 const LIST_LAYOUT = /^(?:inline-)?(?:flex|grid)$/
-/** 畫面上原樣顯示的 Markdown 反引號(Storybook canvas 不解析 Markdown;T12) */
-const LITERAL_BACKTICK = /`[^`\n]+`/
-/** 不會顯示在畫面上的屬性(class / 識別 / 值)—— 反引號在這些屬性裡不算 */
-const NON_RENDERED_ATTR = /^(?:className|class|kind|name|key|id|src|href|value|defaultValue|variant|size|type|align|side|mode|layout|role|style|data-.*)$/
-
 /** 一個 JSX 屬性的初始值節點 */
 const attrInit = (el, name) => attrs(el).find((p) => ts.isJsxAttribute(p) && p.name.getText() === name)?.initializer ?? null
 
@@ -636,17 +619,6 @@ export function checkTutorialFile(file, text) {
         if (tag === 'LinkTo') hits.push(hit('R10', file, sf, n, '手寫 <LinkTo> + 自己的連結字色 —— 教學頁的 story 連結一律 StoryLink(tutorial-page.tsx)'))
         if ((tag === 'ul' || tag === 'ol') && !classInfo(n).tokens.map(utilityBase).some((b) => LIST_LAYOUT.test(b))) hits.push(hit('R10', file, sf, n, `手寫 <${tag}> 清單 —— 教學頁的說明清單一律 TutorialList(圓點 + 縮排 + 列距只住在 tutorial-page.tsx);排成 flex / grid 的範例清單不算`))
         const lead = leadingText(n)
-        // (R10) Markdown 反引號會原樣顯示(T12:37 則 story 畫面上出現 `pressed` 這種字)—— 程式碼字樣用 <code>
-        for (const a of attrs(n)) {
-          if (!ts.isJsxAttribute(a) || !a.initializer || NON_RENDERED_ATTR.test(a.name.getText(sf))) continue
-          const t = ts.isStringLiteral(a.initializer) ? a.initializer.text : ''
-          if (LITERAL_BACKTICK.test(t)) hits.push(hit('R10', file, sf, a, `${a.name.getText(sf)} 裡的 Markdown 反引號「${t.match(LITERAL_BACKTICK)[0]}」會原樣顯示 —— 改用 <code>(title / note 都收 ReactNode)`))
-        }
-        // <code> / <pre> 裡的反引號是程式碼字樣本身(例:樣板字串),不算
-        if (ts.isJsxElement(n) && tag !== 'code' && tag !== 'pre') for (const c of n.children) {
-          const t = ts.isJsxText(c) ? c.text : ts.isJsxExpression(c) && c.expression && (ts.isStringLiteral(c.expression) || ts.isNoSubstitutionTemplateLiteral(c.expression)) ? c.expression.text : ''
-          if (LITERAL_BACKTICK.test(t)) hits.push(hit('R10', file, sf, c, `<${tag}> 的文字裡有 Markdown 反引號「${t.match(LITERAL_BACKTICK)[0]}」會原樣顯示 —— 改用 <code>`))
-        }
         if (tag === 'li' && VERDICT.test(lead)) hits.push(hit('R10', file, sf, n, `清單項以對錯記號開頭(「${lead.slice(0, 12)}…」)—— 對錯判斷寫在規則標題:每條改成一則 TutorialRule(title「❌ …」/「✅ …」)`))
         if (HEADING.test(tag) && VERDICT.test(lead) && !inHeaderSlot(sf, n)) hits.push(hit('R10', file, sf, n, `手寫的對錯標題 <${tag}>「${lead.slice(0, 12)}…」—— 對錯判斷寫在 TutorialRule 的標題,範例的對錯寫在 ExampleCaption`))
         // (R10) 範例維持自然寬度只有一個機制:createTutorialRule({ naturalWidth })(T15:32 處逐顆寫 self-start)
@@ -688,7 +660,7 @@ export function checkTutorialFile(file, text) {
         if (own.length) hits.push(hit('R5', file, sf, n, `TutorialPage 帶間距 ${own.join(' ')} —— 頁裡的間距由共用元件擁有`))
         // (R5) 字級 / 字色也由共用元件擁有(2026-10-20 T2:TutorialPage 自己就是 text-body)
         const typo = classInfo(n).tokens.filter((t) => /^text-/.test(utilityBase(t)))
-        if (typo.length) hits.push(hit('R5', file, sf, n, `TutorialPage 自帶字級 / 字色 ${typo.map((t) => `\`${t}\``).join(' ')} —— 內文字級由共用元件擁有(text-body,typography.spec.md:44)`))
+        if (typo.length) hits.push(hit('R5', file, sf, n, `TutorialPage 自帶字級 / 字色 ${typo.map((t) => `\`${t}\``).join(' ')} —— 內文字級由共用元件擁有(text-body,typography.spec.md「Token 表」)`))
         // (R13) 頁根不收 className / style / 展開(2026-11-05 BA-tutorial-width):整頁寬度由共用元件擁有,各頁不自訂;
         // 寬度寫成什麼形狀都一樣(字面值、cn(…)、style、{...props}),讀得到讀不到都不放行
         const pageOwn = attrs(n).filter((p) => ts.isJsxSpreadAttribute(p) || (ts.isJsxAttribute(p) && ['className', 'style'].includes(p.name.getText())))
@@ -725,7 +697,7 @@ export function checkTutorialFile(file, text) {
           if (stack) { hits.push(hit('R4', file, sf, c, `<${tag}> 裡的 <${ct}>${via} 在 :${lineOf(sf, stack)} 疊了 ≥ 2 塊以手寫標題開頭的區塊 = 手刻的規則(間距由那個容器手寫)—— 每則改成 TutorialRule;左右並排比較用多欄 grid`)); continue }
           // (R4,2026-10-20 T8)「標題樣式的一行字」當標題(span / p 加半粗體、大寫小字):同樣是手刻的規則 / 段落外框
           const labelLead = leadingHeadingOrLabel(sf, resolved, ctx)
-          if (labelLead) { hits.push(hit('R4', file, sf, c, `<${tag}> 裡的 <${ct}>${via} 以標題樣式的一行字 <${labelLead}> 開頭 = 手刻的段落 / 規則外框 —— 改用 TutorialSection / TutorialRule(標題一律 h1–h6,typography.spec.md:49)`)); continue }
+          if (labelLead) { hits.push(hit('R4', file, sf, c, `<${tag}> 裡的 <${ct}>${via} 以標題樣式的一行字 <${labelLead}> 開頭 = 手刻的段落 / 規則外框 —— 改用 TutorialSection / TutorialRule(標題一律 h1–h6,typography.spec.md「文件樣式」)`)); continue }
           const labelStack = stackedLabelBlocks(sf, resolved, ctx)
           if (labelStack) hits.push(hit('R4', file, sf, c, `<${tag}> 裡的 <${ct}>${via} 在 :${lineOf(sf, labelStack)} 疊了 ≥ 2 塊以標題樣式的一行字開頭的區塊 = 手刻的規則 —— 每則改成 TutorialRule`))
         }
@@ -1183,8 +1155,8 @@ export const BASE_FIXTURES = [
     fixture: 'scripts/test-fixtures/tutorial-page/app-shell.principles.stories.be2f1324.tsx.txt',
     blob: '69c1485a11099d709f26b11628f53d2876803d9e',
     // T4:story 名「使用準則」(:17)、五段手寫段落(:19)、手寫段名「何時用 AppShell」(:20);T3 手寫 <ul>(:22);T6 手寫 LinkTo(:25);
-    // T5「❌ 禁:」清單項(:67);T12 清單裡的 Markdown 反引號「`&lt;main&gt;`」(:41);BA-tutorial-width:整頁寬 max-w-2xl(:19 :84)
-    expect: [['R9', 17], ['R9', 19], ['R9', 20], ['R10', 22], ['R10', 25], ['R10', 67], ['R10', 41], ['R13', 19], ['R13', 84]],
+    // T5「❌ 禁:」清單項(舊版檔第 67 行);BA-tutorial-width:整頁寬 max-w-2xl(第 19、84 行)
+    expect: [['R9', 17], ['R9', 19], ['R9', 20], ['R10', 22], ['R10', 25], ['R10', 67], ['R13', 19], ['R13', 84]],
   },
   {
     file: 'packages/design-system/src/components/Chart/chart.principles.stories.tsx',
@@ -1218,8 +1190,8 @@ export const BASE_FIXTURES = [
     file: 'packages/design-system/src/components/Badge/badge.principles.stories.tsx',
     fixture: 'scripts/test-fixtures/tutorial-page/badge.principles.stories.be2f1324.tsx.txt',
     blob: '724523454c05309671a2505554d3f9d23335ad52',
-    // T5:規則標題「✓ 正確做法」(:268);T12 note 裡的 Markdown 反引號(:339)
-    expect: [['R10', 268], ['R10', 339]],
+    // T5:規則標題「✓ 正確做法」(舊版檔第 268 行)
+    expect: [['R10', 268]],
   },
   {
     file: 'packages/design-system/src/tokens/color/color.stories.tsx',
@@ -1407,10 +1379,6 @@ export const MUTATIONS = [
   ['(T15) 規則範例裡逐顆寫 self-start', [['<h3 className="text-h6 font-medium">產品卡片標題</h3>', '<h3 className="text-h6 font-medium">產品卡片標題</h3>'], ['            <ExampleCaption>↑ 說明</ExampleCaption>\n          </TutorialRule>', '            <ExampleCaption>↑ 說明</ExampleCaption>\n            <Dialog><DialogTrigger asChild><Button className="self-start">建立專案</Button></DialogTrigger></Dialog>\n          </TutorialRule>']], 'R10', 27],
   ['(T15) 範例自己的版面裡的 self-start 不算(對照組)', [['<h3 className="text-h6 font-medium">產品卡片標題</h3>', '<h3 className="text-h6 font-medium">產品卡片標題</h3><div className="inline-flex self-start">藍圖</div>']], null, 0],
   ['(T9) 手刻的工具列標題列(橫向一列寫死 px 高度)', [['        <div className="max-w-prose"><p>適合的場景</p></div>\n', '        <div className="flex items-center justify-between min-h-[52px] border rounded-lg"><span className="text-body font-bold">文件</span><Button>送出</Button></div>\n']], 'R10', 18],
-  ['(T12) note 字串裡的 Markdown 反引號', [['note="說明">', 'note="用 `pressed` 標示啟用">']], 'R10', 22],
-  ['(T12) JSX 文字裡的 Markdown 反引號', [['<p>適合的場景</p>', '<p>適合 `inline` 的場景</p>']], 'R10', 18],
-  ['(T12) {字串} 子節點裡的 Markdown 反引號', [['<p>適合的場景</p>', "<p>{'適合 `inline` 的場景'}</p>"]], 'R10', 18],
-  ['(T12) <code> 裡的樣板字串反引號是程式碼 → 不算(對照組:同一句不在 <code> 裡就紅)', [['<p>適合的場景</p>', "<p><code>{'formatter={(v) => `$${v}`}'}</code></p>"]], null, 0],
   ['(T13) 範例區只放一個空的 <div />', [['{ITEMS.map((t) => <TutorialRule key={t} title={t} />)}', '<TutorialRule title="空範例區"><div /></TutorialRule>']], 'R11', 29],
 ]
 

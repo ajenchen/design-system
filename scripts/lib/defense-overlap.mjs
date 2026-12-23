@@ -38,6 +38,7 @@ import { fileURLToPath } from 'node:url'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB } from './ci-job-names.mjs'
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME } from './ci-full-suite.mjs'
 import { isDirectRun } from './direct-run.mjs'
+import { GATE_META_ENTRYPOINT, gateMetaCommandTargets } from './script-placement.mjs'
 
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
 
@@ -415,11 +416,12 @@ export function crossRunMutants({ mutants, runB, readText, writeText }) {
   return { baseline, results }
 }
 
-/** run 原文裡 `node scripts/….mjs` 與 `npm run <名>`(遞移展開 package.json scripts)跑到的腳本。純函式。 */
+/** run 原文裡 `node scripts/….mjs` 與 `npm run <名>`(遞移展開 package.json scripts)跑到的腳本;經共用跑法點名的閘算那支閘,不算共用跑法自己。純函式。 */
 export function scriptsOfRun(run, packageScripts = {}, depth = 0) {
   const found = new Set()
   for (const line of commandLines(run)) {
-    for (const match of line.matchAll(/\bnode\s+(?:--\S+\s+)*(scripts\/[\w./-]+\.mjs)\b/g)) found.add(match[1])
+    for (const match of line.matchAll(/\bnode\s+(?:--\S+\s+)*(scripts\/[\w./-]+\.mjs)\b/g)) if (match[1] !== GATE_META_ENTRYPOINT) found.add(match[1])
+    for (const gate of gateMetaCommandTargets(line)) found.add(gate)
     for (const match of line.matchAll(/\bnpm run\s+(?:--silent\s+)?([\w:.-]+)/g)) {
       const body = packageScripts[match[1]]
       if (typeof body === 'string' && depth < 5) for (const script of scriptsOfRun(body.replace(/&&/g, '\n'), packageScripts, depth + 1)) found.add(script)

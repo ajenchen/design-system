@@ -698,7 +698,7 @@ const TooltipContentImpl = React.forwardRef<
         // `z-[70]`:蓋在 Toast(`z-[60]`)與所有 modal / 浮層(`z-50`)之上(其上只有拖曳影像,經 portal 掛到 body);
         // 層級表與理由的唯一住所 → tokens/elevation/elevation.spec.md「疊放順序」(user 2026-10-13 採納:所有提示都蓋在 Toast 上面)。
         // @layout-space-magic-ok: 內距 px-3 py-2(12 / 8)是已發布版同值(ec7466f5 同一串 class,F-S8),規格沒寫這兩個值(放行章 (d));本行在 PR 只多了 z-[70]
-        "z-[70] overflow-hidden rounded-md px-3 py-2 text-body font-normal text-on-emphasis bg-tooltip max-w-[280px] break-words",
+        "z-[70] overflow-hidden rounded-md px-3 py-2 text-body font-normal text-on-emphasis bg-tooltip max-w-[280px] break-words elevation-200-apart",
         overlayMotion,
         // 何時播 / 收尾 / 減少動態由 overlayMotion 負責(tokens/motion/overlay-motion.ts);這裡只寫幾何。
         // 進場幾何用「不是 closed」當打開判準:Radix Tooltip 打開時是 delayed-open / instant-open,從來不是 open
@@ -710,7 +710,7 @@ const TooltipContentImpl = React.forwardRef<
         ANCHOR_VISIBILITY_CLASS,
         className
       )}
-      style={{ boxShadow: 'var(--elevation-200)', ...style }}
+      style={style}
       {...props}
     >
       {/* @theme-boundary-ok: 外層 Content 已宣告 text-on-emphasis,這層只讓子元件的 token 解析成深色,字色照外層 */}

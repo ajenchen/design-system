@@ -151,6 +151,8 @@ async function selftest() {
   direct.items[0].source[0].quote = Q
   const coverage = { goals: [{ text: Q, from: fx('BL~902 source[0]') }] }
   expect(!gateProblems({ before: base(), after: direct, coverage }).probs.length, '綠:抄寫別項長期目標不算本項原話')
+  direct.items[0].source[0].quote = Q.slice(0, 7)
+  expect(gateProblems({ before: base(), after: direct, coverage }).probs.some((p) => p.includes('不能判分診不符')), '紅:不到 8 個字的原話不拿去比長期目標句,照樣算本項原話')
   // 預定版本讀法:「原排」不算、「改排」才算(讀法錨點)
   expect(scheduledVersion({ orderReason: '原排 0.1.0-beta.166,改排 0.1.0-beta.168' }) === 168, '讀法:「原排 166,改排 168」讀 168')
   expect(scheduledVersion({ orderReason: '排 0.1.0-beta.166(表格版改為 167)' }) === 166, '讀法:「排 166(表格版改為 167)」讀 166')

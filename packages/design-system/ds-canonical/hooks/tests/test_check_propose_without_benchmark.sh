@@ -161,7 +161,7 @@ else
   echo "  FAIL: 問句注入仍是舊措辭或缺新三點:$STDOUT"; FAIL=$((FAIL+1))
 fi
 
-# ── 2026-11-25:提到額度 → 注入一行指向 feedback_orchestration_verify_before_scale.md「交接常備與額度」──
+# ── 2026-11-25:提到額度 → 注入一行指向 multi-agent-orchestration.md 第 5 條(交接常備與額度)──
 quota_hit() { jq -e '.governanceContext.hookEventName == "UserPromptSubmit" and (.governanceContext.message | contains("交接常備與額度"))' <<<"$STDOUT" >/dev/null 2>&1; }
 quota_case() { # $1 = 期望 hit / silent,$2 = prompt,$3 = hook(預設本檔的 HOOK)
   STDOUT=$(jq -n --arg p "$2" '{hook_event_name:"UserPromptSubmit",prompt:$p,transcript_path:"/tmp/missing-transcript"}' | bash "${3:-$HOOK}")

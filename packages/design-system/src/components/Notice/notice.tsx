@@ -15,7 +15,7 @@ import { hasSlotContent } from '@/design-system/lib/slot-content'
 /**
  * Notice — Toast / Alert 共用的視覺佈局層
  *
- * ── Typography: Family 2 reading-md(2026-06-15 user 拍板,off-grid 偏移收斂)──
+ * ── Typography: Family 2 reading-md(2026-06-15,AI 推導,off-grid 偏移收斂)──
  * title: text-body (14px) default leading 1.5 — 有 description 時加 font-medium
  * description: text-body (14px) default leading 1.5 + text-fg-secondary (neutral-8)
  * 14px 配 14px — 視覺層級靠 font-weight + color 區分,不靠 font-size。
@@ -65,7 +65,7 @@ export const SUBTLE_ICON_COLOR: Record<NoticeVariant, string> = {
 
 const NOTICE_LAYOUT = [
   'flex items-start gap-2 w-full',
-  // 2026-06-15 user 拍板:Notice = 乾淨 Family 2 reading-md consumer。
+  // 2026-06-15(AI 推導):Notice = 乾淨 Family 2 reading-md consumer。
   // 原 `leading-compact`(1.3)是 off-grid 偏移(reading gap token + scanning 行高混搭、未文件化),
   // 已移除 → label/desc 走 text-body reading 預設 1.5,與 ItemContent 預設 mode='reading' + gap
   // token `--item-gap-label-desc-reading` 名實相符。詳 notice.spec.md「Typography」段。
@@ -165,7 +165,7 @@ const Notice = React.forwardRef<HTMLDivElement, NoticeProps>(
         />
 
         {(endContent || showDismiss) && (
-          // 2026-06-15 user 拍板:消費 ItemSuffix primitive(原手刻 div + @row-slot-handcraft-allow
+          // 2026-06-15(AI 推導):消費 ItemSuffix primitive(原手刻 div + @row-slot-handcraft-allow
           // 已移除)。item-anatomy.spec.md 把 Notice 的 action/dismiss 對應到 suffix slot;ItemSuffix
           // base geometry(一行高格子 line-slot + shrink-0 ml-auto gap-2)正是此處所需,hoverReveal
           // 預設 false 故無 row inline-action 機制干擾。內裝 dismiss = Button iconOnly dismiss xs(banner

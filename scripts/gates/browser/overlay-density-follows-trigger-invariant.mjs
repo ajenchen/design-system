@@ -9,7 +9,7 @@
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「**明寫的 `size`(寫在 Field 或控件上)永遠優先**」
  * @gate-contract
  *   保證: 從「密度和整頁不同的區塊」打開的小浮層,用觸發點那一區的密度。
- *        (user 2026-11-11 決策頁「浮層密度」答「跟按鈕」—— 記在 tokens/density/density.spec.md:55;「哪幾種浮層、各自鎖不鎖」是同檔 :66-71 那張表。
+ *        (user 2026-11-11 決策頁「浮層密度」答「跟按鈕」—— 記在 tokens/density/density.spec.md「浮層跟觸發點」;「哪幾種浮層、各自鎖不鎖」是同一段那張表。
  *         user 定的只有「跟按鈕」;下面每一種浮層量哪個元素、對哪一顆 token,是 AI 依那張表逐列落成格子【AI 推導】,不是 user 的決定。)
  *        十四種量測對象 × 整頁標準 / 寬鬆 × 標準 / 寬鬆密度區塊 = 56 格,每一格的每一條檢查分開記(共 88 條);期望值當場在「那一區」的元素上量 token,不寫死 28 / 32 / 36:
  *          [H] 控制項大小 = 那一區的 token —— Select(Popover 版的 sm 下拉)選項列高 = --field-height-sm;下拉選單、子選單的列高 = --field-height-md;
@@ -20,8 +20,8 @@
               同一個 Popover 標題列動作位裡**沒寫 size** 的按鈕 = --field-height-sm(2026-12-20 BL-689;header-canonical.spec.md「4. Dismiss icon button」)。
               自組人員卡(2026-12-20 BL-688):HoverCard 內容裡**沒寫 size** 的按鈕 = --field-height-sm(表上 HoverCard 列),明寫 md 的 = --field-height-md。
  *          [A] 同一個元素的高 = 觸發點自己的高(Select、下拉選單)。
- *          [P] 子選單列高 = 主選單列高(子選單不經 Portal、跟主選單同檔;density.spec.md:69)。
- *          [T] Tooltip 內容裡 --field-height-sm 的計算值 = 那一區的值。Tooltip 現在沒有任何會跟密度變的像素(density.spec.md:71),
+ *          [P] 子選單列高 = 主選單列高(子選單不經 Portal、跟主選單同檔;density.spec.md「浮層跟觸發點」那張表的 DropdownMenu 列)。
+ *          [T] Tooltip 內容裡 --field-height-sm 的計算值 = 那一區的值。Tooltip 現在沒有任何會跟密度變的像素(density.spec.md「浮層跟觸發點」那張表的 Tooltip 列),
  *              所以這一條量的是 token 計算值,不是像素。
  *          [L] 版面間距 —— 鎖 md 的(Popover 家族:Select、日期區間)內容的 --layout-space-loose = 16;不鎖的(下拉選單、HoverCard、Tooltip)= 那一區的值
  *              (下拉選單、Tooltip 的元件本身不消費這顆 token;HoverCard 的內容由使用端放,DS 範例在 HoverCardContent 上用 p-[var(--layout-space-loose)],這一條保的是使用端照範例寫時看得到的內距;夾具裡的人員卡不消費 —— 三種量的都是 token 計算值)。

@@ -1,5 +1,5 @@
 /**
- * Calendar 的「來源」零件(BL-112 / BL-127,0.1.0-beta.158;規則 calendar.spec.md「來源」)
+ * Calendar 的「來源」零件(BL-112 / BL-127,0.1.0-beta.158;規則 calendar-parts.spec.md「來源」)
  *
  * 來源 = 事件從哪裡來(某一本行事曆、任務、公司活動…)。DS 只做零件 —— 資料模型(`CalendarEventSource` + 事件的 `eventSourceId`)、
  * 來源清單的一列(`CalendarEventSourceItem`)、新增來源的入口(`CalendarAddEventSourceButton`)、顯示 / 隱藏參數(Calendar 的

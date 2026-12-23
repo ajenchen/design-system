@@ -113,8 +113,7 @@ const skipped = []
 for (const [targetBase, sources] of reverse.entries()) {
   const targetPath = pathByBase.get(targetBase)
   if (!targetPath) {
-    // 2026-06-11(codex b1):SSOT context 指向不存在的 spec = broken pointer,--check 必 fail(原本只進 skipped = 假綠)
-    if (CHECK) drifted.push(`${targetBase} (SSOT 語境引用但檔案不存在 — broken pointer)`)
+    // 指到不存在的 spec 由 audit-spec-deadlinks.mjs 判(範圍更大,而且認 @deadlink-allow);這裡重生也補不出那個檔
     skipped.push(`${targetBase}: file not found`)
     continue
   }

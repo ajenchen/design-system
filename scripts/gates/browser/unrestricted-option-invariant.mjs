@@ -90,7 +90,7 @@ const FIELDS = () => {
   const headings = [...document.querySelectorAll('h2, h3, h4')]
   // 2026-11-04(fields FL-a4 把這則的區段改成共用 ExampleSection 之後假紅):h3 包在 ExampleSection 的標題區(`[data-example-section]` 第一格,
   // h3 + 說明)裡,h3 的下一個兄弟是說明或沒有 → 這裡改認 DS 共用元件自己掛的記號:在 ExampleSection 裡就取那一格裡標題區以外的第一塊(小工具替每一塊內容各包一層 <div>,2026-12-22,所以再往裡取一層),
-  // 不在就照舊取 h3 的下一個兄弟(同 field-view-typography 閘 2026-10-28 的做法)。
+  // 不在就照舊取 h3 的下一個兄弟。
   const panel = (prefix) => {
     const h = headings.find((x) => (x.textContent || '').startsWith(prefix))
     if (!h) return null

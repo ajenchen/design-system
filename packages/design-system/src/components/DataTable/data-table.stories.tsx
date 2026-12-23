@@ -3203,7 +3203,7 @@ const FilterPanelLabelsAndLimitHarness = () => {
 
 // 自動化夾具(test-only,2026-10-21 r1b DT-05):畫布是給 play 斷言用的六組狀態(英文子選單標籤、上限邊界、預填),不是讀者看的情境 ——
 // story-rules.md「Technical probe visibility」:只服務 automation 的 story 標 test-only(不進側欄與 Autodocs,index / 直接網址 / a11y / 互動 runner 照跑)。
-// 修前沒有 tags,側欄與 docs 頁都看得到 'English child-picker labels'、'Prefill consumed: yes' 這類夾具標題。回歸清單:scripts/tests/test-storybook-test-only-semantics.mjs。
+// 修前沒有 tags,側欄與 docs 頁都看得到 'English child-picker labels'、'Prefill consumed: yes' 這類夾具標題。回歸清單:scripts/data/storybook-probe-inventory.json。
 export const FilterPanelLabelsAndLimit: Story = {
   name: '進階篩選 — 標籤與條件上限',
   tags: ['test-only'],

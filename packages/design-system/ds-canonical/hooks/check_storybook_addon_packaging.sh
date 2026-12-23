@@ -1,12 +1,9 @@
 #!/bin/bash
 # check_storybook_addon_packaging.sh — P0 BLOCKER ×2 — storybook-config addon 打包事故家族(beta.27-.31 5 連敗錨)
 #
-# 2026-06-11 prune merge(user 拍板「照你建議做」;59→51 headroom):
-# #   r1_addon_subdir_ship = 原 check_addon_subdir_ship.sh(規則逐字搬入,BLOCKER 級別與 escape 標記不變)
-#   r2_preset_cjs = 原 check_storybook_addon_preset_cjs.sh(規則逐字搬入,BLOCKER 級別與 escape 標記不變)
-#   2026-11-25 Storybook 10.6.9 升級:r2 判準翻轉 —— 8.x 擋 ESM 動態解析、要求 .cjs;10.x 官方只支援 ESM preset,
-#   改擋 .cjs preset 與 ESM 裡未定義的 CJS 全域(函式名 / 訊息標題 / escape 標記沿用,證據見 feedback_storybook_addon_preset_esm.md)
-# 原檔 → packages/design-system/ds-canonical/hooks/retired/2026-06-11-prune-merge/
+# 2026-06-11 兩支併成一支(user 拍板「照你建議做」):r1_addon_subdir_ship、r2_preset_cjs。
+#   r2 擋 .cjs preset 與 ESM 裡未定義的 CJS 全域:Storybook 10.x 官方只支援 ESM preset(證據見 feedback_storybook_addon_preset_esm.md)。
+#   函式名、訊息標題、escape 標記沿用 8.x 時期的名字。
 # 各規則跑在 pipeline 子 shell:規則內 exit 不中斷其他規則;任一 exit 2 → 整體 exit 2。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):

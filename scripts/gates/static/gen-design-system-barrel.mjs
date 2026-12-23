@@ -63,7 +63,7 @@ function pascalToKebab(name) {
 // Export-surface extraction(2026-07-14 API 策展 B,commit 9b7234bd 訊息記為 user 拍板「API 策展全收窄」;user 原話已不可考):
 // root barrel 從 `export * from './components/X/index'` 收窄為「named re-exports 排除
 // /Meta$/」— 62 個 `<camel>Meta`(componentMeta,建置/稽核 metadata:compile-stories /
-// audit-story-quality 用)不屬 consumer front-door API。per-component index.ts 仍
+// audit-content-quality 用)不屬 consumer front-door API。per-component index.ts 仍
 // `export *`(subpath `@qijenchen/design-system/components/<Dir>` 消費不變,內部工具不壞)。
 //
 // 做法:TypeScript parser 語法層列舉每個 index.ts 的完整 export 名單(遞迴 `export * from`

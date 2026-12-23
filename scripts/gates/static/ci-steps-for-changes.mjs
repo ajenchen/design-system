@@ -102,7 +102,7 @@
  * 印出來的「本機指令」照 CI 原文(--run 的 hook 測試例外,見上一段);帶 matrix 變數($SHARD 等)的行另外給一行不分片的跑法(本機一次跑完同一份判定)。
  */
 import { gateMetaSelftestTargets } from '../../lib/gate-meta-test-inventory.mjs'
-import { stripCodeCommentLines } from '../../lib/script-placement.mjs'
+import { gateMetaCommandTargets, stripCodeCommentLines } from '../../lib/script-placement.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -859,6 +859,10 @@ export function readsOfLine(line, functions = new Set()) {
       if (/^scripts\/gates\/[\w/-]+\.mjs$/.test(gate) && !files.includes(gate)) files.push(gate)
     }
   }
+  // 共用跑法的指令直接點名閘(沒有測試檔):同一條規則 —— 宣告必需瀏覽器的那幾行照閘的讀取範圍選跑;其餘的行只看那支閘的檔本身(這一行寫出的路徑)
+  if (line.startsWith('env GOVERNANCE_BROWSER_REQUIRED=1 ')) {
+    for (const gate of gateMetaCommandTargets(line)) if (gate.startsWith('scripts/gates/') && !files.includes(gate)) files.push(gate)
+  }
   const aliases = [...new Set([...facts.aliases, ...legacy.aliases])]
   const base = footprint(new Set(files))
   const foreign = FOREIGN_TREE_PROGRAM.test(String(line).trim())
@@ -899,7 +903,7 @@ export function ciSteps(doc, { keepPrep = false } = {}) {
       // 前置 = 它等的 job 的準備步驟 + 自己的;artifact 打包 / 還原那兩行不列(本機沒有 artifact,前一段的建置就是它的本機等價)
       const prep = [...new Set([...upstreamSteps, ...jobSteps].flatMap((s) => commandLines(s.run).filter((l) => PREP.some((re) => re.test(l)) && !ARTIFACT_TRANSPORT.test(l))))]
       // 照步驟算(0.1.0-beta.167,判法在 stepPrep):整步都是準備的步驟(它等的 job 的、自己 job 的)= 每一步都要;
-      // 夾在檢查步驟裡的準備行(verify-static「Verify the shipped Storybook manifest」第一行 build-storybook)只給讀得到它產出的那幾行
+      // 夾在檢查步驟裡的準備行(verify-static「Verify the shipped Storybook manifest」的 build-storybook)只給讀得到它產出的那幾行
       const prepLines = (x) => commandLines(x.run).filter((l) => PREP.some((re) => re.test(l)) && !ARTIFACT_TRANSPORT.test(l))
       const wholePrep = (x) => { const all = commandLines(x.run); return all.length > 0 && all.every((l) => PREP.some((re) => re.test(l))) }
       const prepFixed = [...new Set([...upstreamSteps, ...jobSteps.filter(wholePrep)].flatMap(prepLines))]

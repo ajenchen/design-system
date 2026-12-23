@@ -1,5 +1,5 @@
 // 深度稽核讀「同一個 commit 的 PR CI 結果」(BL-279 第 4 點:確定性的檢查進 PR CI,技能讀同 commit 的 CI 結果、不重跑)。
-// 規則唯一住處 = packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md「觸發層級」兩條補充第 1 條;
+// 規則唯一住處 = packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md「觸發層級」三條補充的第 1 條;
 // 本檔只做三件事:(1) 從 ci.yml 算出深度稽核計畫裡每條指令在 CI 哪一個 job / step 跑(純函式);(2) 判一次 CI 執行能不能替那一維作證
 //(純函式,判定表在 scripts/tests/lib/test-deep-audit-ci-attestation.mjs);(3) 以注入的唯讀 GET 讀 GitHub。
 // 誰呼叫:scripts/tools/run-deterministic-deep-audit.mjs --from-ci(寫收據)、scripts/tools/verify-deep-audit-coverage.mjs(驗收據)。

@@ -50,7 +50,7 @@
 //     (scripts/lib/cjk-font-probe.mjs)確認前提;前提不成立 = 儀器失效。字伸不到鈕底下仍由判定「拿掉遮罩後鈕底下也只有 0% 是字(儀器)」擋。
 // 判定是純函式 judge;`--selftest` 跑判定表(只切透明度 / 只藏不讓 / 壓字 / 鍵盤走不到 / 格內擠字 / 重新換行 / 沒遮罩 / 不在第一行 /
 // 超過兩顆 / 鈕中心最上層是字 / 游標不是手指 / 點了沒落在鈕上 / 點了紀錄沒寫入 / 少一個表面,各必紅)+ 淡出寬與列 gap 的兩處寫法一致(base.css ↔ horizontal-overflow.tsx FADE_WIDTH / item-anatomy.tsx ROW_GAP)。
-// 對照組(同一份建置,在頁面上注入 CSS):
+// 對照組(同一份建置,在頁面上注入 CSS / JS;只開該紅的那幾個表面,一個都沒挑到也是紅):
 //   `--control`:收起態改回「只切透明度」(寬照樣佔著)→ 每個表面的 C 都必紅。
 //   `--control-squeeze`:格內出現時改回「截斷讓位」(寬回到內容寬)→ 每個格內表面的 H 都必紅(內容變窄;換行格另有列長高)。
 //   `--control-mask`:格內拿掉遮罩 → 每個 mustCover 的格內表面 H 都必紅(鈕底下看得到字)。
@@ -66,7 +66,7 @@
 //     按下落在泡泡上、選單打不開(2026-12-20 實測:原版 `--control` 跑 8 次失敗 4 次;在指標移到鈕上與按下之間多一次頁面往返的加印版 6 次 0 次失敗);所以先等頁面沒有 [role=tooltip] / [role=menu],
 //     指標移到鈕上後再等「那一點就是鈕」才按,都是等元素,不固定睡。選單沒打開 = 儀器失效(紅),印按下那一刻的狀態與事件。
 //   `--control-menu-dead`:擋掉列尾鈕的按下(鈕的 onPointerDown 收不到)→ 每個有 menu 的表面 O 必紅(選單打不開時閘不能綠)。
-// Run: `node scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs [--selftest | --control | --control-squeeze | --control-mask | --control-swap | --control-swap-opacity | --control-vcursor | --control-menu-dead]`(要 storybook-static)
+// Run: `node scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs [--selftest | --control | --control-squeeze | --control-mask | --control-swap | --control-swap-opacity | --control-vcursor | --control-menu-dead]`(要 storybook-static;--control 各組由 npm run test:hover-reveal-no-reserve 在 CI 跑)
 //
 // @gate-contract
 //   保證: 側欄列尾 ⋯ / +(含 SidebarMenuAction showOnHover)、樹狀列尾動作、選單項列尾(AI 對話列改名 / 刪除)、DataTable 表頭 ⌄
@@ -76,7 +76,7 @@
 //         成組切換:大前綴 + 說明的列,列尾出現(滑過 / 鍵盤)時同一列的行尾藏起(寬 0 + 透明、讀屏念得到)、列高不變、列尾跟前綴那條線,
 //         收起時行尾回來;小圖示的列兩者並存。
 //   紅: --selftest 判定表各形狀必紅、兩處寫法不一致必紅;--control / --control-squeeze / --control-mask 在真建置上注入 CSS,
-//       對應的每個表面必紅(證明量得到佔位、擠字、沒遮罩);--control-swap 拔掉切換記號,每個 swap 表面必紅(量得到行尾沒藏起);meta-test scripts/tests/gates/browser/test-hover-reveal-no-reserve-invariant.mjs 跑 --selftest 與現況兩面。
+//       對應的每個表面必紅(證明量得到佔位、擠字、沒遮罩);--control-swap 拔掉切換記號,每個 swap 表面必紅(量得到行尾沒藏起);現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 修後建置必綠;先等 story 裡的後綴本身(openStory waitFor),量 computed 寬 / opacity 與 getBoundingClientRect、截圖比像素
 //       (hover 回饋不做過渡,兩幀後即穩態),重跑結果相同;找不到後綴 / 內容格 = 儀器失效(exit 1),不是產品裁決。
 //       量之前先確認中文由真的中文字型畫(probeCjkFont),不成立 = 儀器失效;mustCover 的表面字伸不到鈕底下 = 判定裡的儀器項紅。
@@ -253,7 +253,6 @@ const SURFACES = [
   // 選單項小圖示 + `tag` + 滑過才出現的列尾(BL-370 B-7):`tag` 進內容欄行尾、那顆鈕直接當列尾 —— 收起不佔位(C)、出現時行尾不藏(swap false)
   { name: '成組切換不套用(選單項小圖示 + tag 的頻道列)', swap: false, id: 'design-system-internal-command-展示--channel-row-actions-probe', suffix: '[cmdk-item] [data-hover-reveal]', keyStart: 'doc:[cmdk-input]', keys: ['ArrowRight'], vkeys: ['ArrowDown', 'ArrowUp'] },
 ]
-const SWAP_NAMES = SURFACES.filter((s) => s.swap === true).map((s) => s.name)
 const NAMES = SURFACES.map((s) => s.name)
 
 // ── 判定表 ──────────────────────────────────────────────────────────────────
@@ -347,8 +346,24 @@ const TABLE = [
   ['成組切換不套用:選單開著時小前綴的列行尾被藏起', swap(O_IDX.find((i) => GOOD[i].swap === false), { swO: { le: LE(0, '0') } }), false],
   ['成組切換不套用(選單項小圖示 + tag):`tag` 沒進內容欄(= 修前:跟那顆鈕一起包在後綴容器裡)', swap(GOOD.findIndex((r) => r.name === '成組切換不套用(選單項小圖示 + tag 的頻道列)'), { swC: { le: [] } }), false],
 ]
+/** 對照組的判定:挑到的每一個表面都要有指定開頭的那一條;一個表面都沒挑到 = 什麼都沒驗到,一樣是紅 */
+export function controlGaps(names, lines, prefixes) {
+  if (!names.length) return ['(一個表面都沒挑到)']
+  return names.filter((n) => !lines.some((line) => prefixes.some((p) => line.startsWith(`${n} ${p}`))))
+}
+const CONTROL_TABLE = [
+  ['每個挑到的表面都有指定的那一條', ['甲', '乙'], ['甲 H 滑過:行尾還在', '乙 K 鍵盤:行尾還在'], true],
+  ['少一個表面沒紅', ['甲', '乙'], ['甲 H 滑過:行尾還在'], false],
+  ['紅的是別的條目', ['甲'], ['甲 C 收起:後綴寬 40'], false],
+  ['一個表面都沒挑到', [], ['甲 H 滑過:行尾還在'], false],
+]
 function selftest() {
   let f = 0
+  for (const [name, names, lines, want] of CONTROL_TABLE) {
+    const pass = controlGaps(names, lines, ['H 滑過:行尾', 'K 鍵盤:行尾']).length === 0
+    if (pass !== want) f++
+    console.log(`${pass === want ? '✓' : '✗'} selftest「對照組判定:${name}」→ ${pass ? '成立' : '不成立'}(應${want ? '成立' : '不成立'})`)
+  }
   for (const [name, rows, want] of TABLE) {
     const pass = judge(rows, NAMES).length === 0
     if (pass !== want) f++
@@ -374,13 +389,6 @@ function selftest() {
 if (process.argv.includes('--selftest')) { const f = selftest(); process.exit(f ? 1 : 0) }
 
 // ── 量測 ────────────────────────────────────────────────────────────────────
-const CONTROL = process.argv.includes('--control')
-const CONTROL_SQUEEZE = process.argv.includes('--control-squeeze')
-const CONTROL_MASK = process.argv.includes('--control-mask')
-const CONTROL_SWAP = process.argv.includes('--control-swap')
-const CONTROL_SWAP_OPACITY = process.argv.includes('--control-swap-opacity')
-const CONTROL_VCURSOR = process.argv.includes('--control-vcursor')
-const CONTROL_MENU_DEAD = process.argv.includes('--control-menu-dead')
 // 對照組(成組切換):行尾藏起改成只切透明度 —— 寬照樣佔著,名字 / 說明拿不回那一段
 const CONTROL_SWAP_OPACITY_CSS = '.line-end-swap{width:auto!important;overflow:visible!important;margin-inline-start:0!important}'
 // 對照組(虛擬游標):拿掉宿主掛的「鍵盤反白也出現」條件(AgentPanel / Command 範例的 group-data-[selected=true]/menu-item:hover-reveal-expanded)
@@ -404,6 +412,22 @@ const CONTROL_CSS = [
 const CONTROL_SQUEEZE_CSS = '[role="row"] :hover .hover-reveal-overlay, [role="row"] :hover.hover-reveal-overlay{width:auto!important;margin-inline-start:0!important}'
 // 對照組(格內):拿掉遮罩 → 鈕底下的字露出來
 const CONTROL_MASK_CSS = ':has(+ .hover-reveal-overlay){mask-image:none!important;-webkit-mask-image:none!important}'
+/**
+ * 對照組一列一種弄壞:css / js = 注入什麼,scope = 哪些表面該紅 —— 只開這幾個(正式判定仍開全部),prefixes = 每個都必須有的那一條。
+ * instrument:該紅的是儀器失效那一欄(選單沒打開),不是 judge 的條目。
+ */
+const CONTROLS = {
+  '--control': { label: '改回只切透明度', css: CONTROL_CSS, scope: () => true, prefixes: ['C 收起'], what: '佔位' },
+  '--control-squeeze': { label: '格內改回截斷讓位', css: CONTROL_SQUEEZE_CSS, scope: (s) => s.layout === 'overlay', prefixes: ['H 滑過:內容寬', 'H 滑過:列高'], what: '擠字' },
+  '--control-mask': { label: '格內拿掉遮罩', css: CONTROL_MASK_CSS, scope: (s) => s.layout === 'overlay' && s.mustCover, prefixes: ['H 滑過:鈕底下還有'], what: '沒淡出的字' },
+  '--control-swap': { label: '拿掉成組切換', js: CONTROL_SWAP_JS, scope: (s) => s.swap === true, prefixes: ['H 滑過:行尾', 'K 鍵盤:行尾'], what: '行尾沒藏起' },
+  '--control-swap-opacity': { label: '行尾藏起改成只切透明度', css: CONTROL_SWAP_OPACITY_CSS, scope: (s) => s.swap === true, prefixes: ['H 滑過:行尾', 'K 鍵盤:行尾'], what: '行尾的寬還佔著' },
+  '--control-vcursor': { label: '拿掉鍵盤反白條件', js: CONTROL_VCURSOR_JS, scope: (s) => Boolean(s.vkeys), prefixes: ['V 鍵盤反白:後綴'], what: '方向鍵反白時列尾沒出現' },
+  '--control-menu-dead': { label: '選單打不開', js: CONTROL_MENU_DEAD_JS, scope: (s) => Boolean(s.menu), prefixes: ['O:點了列尾的鈕,選單沒打開'], what: '選單沒打開', instrument: true },
+}
+const control = CONTROLS[process.argv.find((a) => Object.hasOwn(CONTROLS, a))] ?? null
+const OPENED = control ? SURFACES.filter(control.scope) : SURFACES
+const OPENED_NAMES = OPENED.map((s) => s.name)
 
 const { startA11yStaticServer } = await import('../../lib/a11y-static-server.mjs')
 const { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } = await import('../../lib/launch-browser.mjs')
@@ -559,15 +583,10 @@ const rows = []
 const instrument = []
 let font = null
 try {
-  for (const sf of SURFACES) {
+  for (const sf of OPENED) {
     await openStory(pg, `${sv.origin}/iframe.html?id=${encodeURIComponent(sf.id)}&viewMode=story`, { waitFor: sf.suffix, settleFrames: 6, notFound: sv.notFound })
-    if (CONTROL) await pg.addStyleTag({ content: CONTROL_CSS })
-    if (CONTROL_SQUEEZE) await pg.addStyleTag({ content: CONTROL_SQUEEZE_CSS })
-    if (CONTROL_MASK) await pg.addStyleTag({ content: CONTROL_MASK_CSS })
-    if (CONTROL_SWAP) await pg.addScriptTag({ content: CONTROL_SWAP_JS })
-    if (CONTROL_SWAP_OPACITY) await pg.addStyleTag({ content: CONTROL_SWAP_OPACITY_CSS })
-    if (CONTROL_VCURSOR) await pg.addScriptTag({ content: CONTROL_VCURSOR_JS })
-    if (CONTROL_MENU_DEAD && sf.menu) await pg.addScriptTag({ content: CONTROL_MENU_DEAD_JS })
+    if (control?.css) await pg.addStyleTag({ content: control.css })
+    if (control?.js) await pg.addScriptTag({ content: control.js })
     await pg.addScriptTag({ content: IN_PAGE })
     if (!font) {
       // 中文字型前提(BL-276;檔頭「中文字型」):前提不成立 = 儀器失效,不在這支閘裡補字
@@ -667,39 +686,20 @@ try {
   instrument.push(e.message)
 }
 await br.close(); await sv.stop()
-if (CONTROL_MENU_DEAD) {
-  // 對照組:每個有 menu 的表面都要因「選單沒打開」紅;其他種類的儀器失效不算對照組成立
-  const menuNames = SURFACES.filter((x) => x.menu).map((x) => x.name)
-  const missed = menuNames.filter((n) => !instrument.some((m) => m.startsWith(`${n} O:點了列尾的鈕,選單沒打開`)))
-  const other = instrument.filter((m) => !menuNames.some((n) => m.startsWith(`${n} O:點了列尾的鈕,選單沒打開`)))
-  for (const m of instrument) console.error(`✗ INSTRUMENT-FAIL ${m}`)
-  console.log(missed.length || other.length
-    ? `\n✗ 對照組(選單打不開)${missed.length ? `這幾個表面沒紅:${missed.join('、')}` : ''}${other.length ? `;另有別的儀器失效 ${other.length} 筆` : ''}`
-    : `\n✓ 對照組(選單打不開)${menuNames.length} 個表面全部判紅(選單打不開時閘不會綠)`)
-  process.exit(missed.length || other.length ? 1 : 0)
-}
-if (instrument.length) {
-  for (const m of instrument) console.error(`✗ INSTRUMENT-FAIL ${m}`)
-  process.exit(1)
-}
-const bad = judge(rows, NAMES)
-console.log(describeCjkFont(font))
+for (const m of instrument) console.error(`✗ INSTRUMENT-FAIL ${m}`)
+// 「選單打不開」該紅的就是儀器失效那一欄;其他任何一筆儀器失效 = 這次沒量到,對照組也不算成立
+const wanted = (m) => Boolean(control?.instrument) && OPENED_NAMES.some((n) => !controlGaps([n], [m], control.prefixes).length)
+if (!instrument.every(wanted)) process.exit(1)
+const bad = control?.instrument ? instrument : judge(rows, OPENED_NAMES)
+if (font) console.log(describeCjkFont(font))
 console.log(JSON.stringify(rows))
 for (const b of bad) console.log(`✗ ${b}`)
-/** 對照組:每個該紅的表面都要有指定開頭的那一條 */
-function controlVerdict(label, names, prefixes, what) {
-  const missed = names.filter((n) => !bad.some((b) => prefixes.some((p) => b.startsWith(`${n} ${p}`))))
+if (control) {
+  const missed = controlGaps(OPENED_NAMES, bad, control.prefixes)
   console.log(missed.length
-    ? `\n✗ 對照組(${label})這幾個表面仍判綠 —— 量具看不到${what}:${missed.join('、')}`
-    : `\n✓ 對照組(${label})${names.length} 個表面全部判紅(量得到${what})`)
+    ? `\n✗ 對照組(${control.label})這幾個表面仍判綠 —— 量具看不到${control.what}:${missed.join('、')}`
+    : `\n✓ 對照組(${control.label})${OPENED_NAMES.length} 個表面全部判紅(量得到${control.what})`)
   process.exit(missed.length ? 1 : 0)
 }
-const OVERLAY_NAMES = SURFACES.filter((s) => s.layout === 'overlay').map((s) => s.name)
-if (CONTROL) controlVerdict('改回只切透明度', NAMES, ['C 收起'], '佔位')
-if (CONTROL_SQUEEZE) controlVerdict('格內改回截斷讓位', OVERLAY_NAMES, ['H 滑過:內容寬', 'H 滑過:列高'], '擠字')
-if (CONTROL_SWAP) controlVerdict('拿掉成組切換', SWAP_NAMES, ['H 滑過:行尾', 'K 鍵盤:行尾'], '行尾沒藏起')
-if (CONTROL_SWAP_OPACITY) controlVerdict('行尾藏起改成只切透明度', SWAP_NAMES, ['H 滑過:行尾', 'K 鍵盤:行尾'], '行尾的寬還佔著')
-if (CONTROL_VCURSOR) controlVerdict('拿掉鍵盤反白條件', SURFACES.filter((s) => s.vkeys).map((s) => s.name), ['V 鍵盤反白:後綴'], '方向鍵反白時列尾沒出現')
-if (CONTROL_MASK) controlVerdict('格內拿掉遮罩', SURFACES.filter((s) => s.layout === 'overlay' && s.mustCover).map((s) => s.name), ['H 滑過:鈕底下還有'], '沒淡出的字')
 console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${NAMES.length} 個表面:沒出現不佔位;列尾 / 表頭出現時讓位、格內出現時浮在字上且被蓋的字淡出、鈕在字的上層點得到;鍵盤走得到而且出現)`)
 process.exit(bad.length ? 1 : 0)

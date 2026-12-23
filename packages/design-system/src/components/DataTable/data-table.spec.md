@@ -501,7 +501,7 @@ interface DataTableFilterPanelProps<TData> {
 
 ### 二、求值策略
 
-採 TanStack `globalFilter` + 自訂 `globalFilterFn(row, _, tree) => evaluateTree(tree, row.original)`,**棄 `columnFilters`**(N 條同 column 不能 OR)。`evaluateTree` SSOT 在 `filter-tree.ts`。沒有生效條件時 `state.globalFilter` 交 `undefined`(`isFilterTreeActive(tree) ? tree : undefined`)、不交空的樹 —— 引擎看到有值,每次資料變動都把每一列過一遍篩選。日期條件的**比對精度**(`condition.datePrecision`,由 `meta.includeTime` 決定)與**週起始日**(`condition.weekStartsOn`)在 panel 建 condition 時就寫進條件裡,`evaluateTree` 只照條件算、不回頭讀欄定義;規則與預設住 `filter-operators.spec.md`「`date` / `datetime`」與「8. 邊界案例」。
+採 TanStack `globalFilter` + 自訂 `globalFilterFn(row, _, tree) => evaluateTree(tree, row.original, columns)`(`columns` = 交給表格的同一份欄定義;為什麼要傳見 `./filter-operators.spec.md`「條件沒帶日期欄位時」),**棄 `columnFilters`**(N 條同 column 不能 OR)。`evaluateTree` SSOT 在 `filter-tree.ts`。沒有生效條件時 `state.globalFilter` 交 `undefined`(`isFilterTreeActive(tree) ? tree : undefined`)、不交空的樹 —— 引擎看到有值,每次資料變動都把每一列過一遍篩選。日期條件的**比對精度**(`condition.datePrecision`,由 `meta.includeTime` 決定)與**週起始日**(`condition.weekStartsOn`)在 panel 建 condition 時就寫進條件裡,`evaluateTree` 只照條件算、不回頭讀欄定義;規則與預設住 `filter-operators.spec.md`「`date` / `datetime`」與「8. 邊界案例」。
 
 ### 三、Operator × ValueShape SSOT
 
@@ -537,7 +537,7 @@ interface DataTableFilterPanelProps<TData> {
 - **工具面板的寬度**(三個面板 `DataTableSortManager` / `DataTableFilterPanel` / `DataTableColumnVisibilityPanel`;2026-11-15):產品改寬走 **`width` / `minWidth` / `maxWidth`**(數字 = px,共用 `lib/panel-width.ts`),不走 className(className 仍可蓋預設寬,但不是正式管道,也不帶下限)。user 2026-11-11 原話、參數名與「`minWidth` 只能把元件自己的下限往上拉」(DropdownMenu / SelectMenu 同一套)住 `../../../ds-canonical/references/props-naming.md`「尺寸參數」。規則:
   - **預設寬**:排序 30rem、篩選 640 / 巢狀 760、欄位顯示撐滿外層 `PopoverContent`(DS 範例給 `w-72` = 18rem)。
   - **視窗夾限恆在**:寬、上限、下限都夾在 `min(…, 100vw − 2rem)`(`../../tokens/elevation/overlay-geometry.ts` `OVERLAY_VIEWPORT_MAX_WIDTH`)—— 375px 寬時三個面板與 × 都在畫面內。
-  - **下限**(【AI 推導 2026-11-15】從列的組成推出來,各元件常數旁有算式):排序 25rem、篩選 35rem(巢狀 + 120px)、欄位顯示 15.5rem。`width` 比下限窄 → 照下限畫(開發模式 `console.warn`);`maxWidth` 壓不過下限(CSS `min-width` 勝 `max-width`);視窗比下限窄時視窗夾限優先(這時篩選列裡固定寬的欄位 / 條件下拉在面板內捲動)。
+  - **下限**(【AI 推導 2026-11-15】從列的組成推出來,各元件常數旁有算式):排序 25rem、篩選 35rem(巢狀 + 120px)、欄位顯示 15.5rem。`width` 比下限窄 → 照下限畫(開發模式 `console.warn`);`maxWidth` 壓不過下限(CSS `min-width` 勝 `max-width`);視窗比下限窄時視窗夾限優先(這時篩選面板的每一列停在下限時的列寬,超出的在面板主體裡左右捲;不壓縮填值的那一格)。
   - **篩選面板巢狀**:`width` 是平面寬,巢狀自動 + 120px(= 預設 760 − 640);`minWidth` / `maxWidth` 是整個面板的邊界,不加差額。
   - **欄位顯示面板**:傳了 `width`,外層 `PopoverContent` 要用 `width="hug"`(同排序 / 篩選面板;否則被外層的 18rem 裁掉)。
   給有型別的數字參數,同 AG Grid 工具面板的 `width` / `minWidth` / `maxWidth`([`iSideBar.ts#L24-L42`](https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/interfaces/iSideBar.ts#L24-L42))。閘 `scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs` (6)(量面板根元素寬、375px 在視窗內、下限寬裡沒有元素凸出)。
@@ -609,7 +609,7 @@ interface DataTableFilterPanelProps<TData> {
 
 **定義**:凡「值裡有導航 / 開啟目標」的型別(url、title(可開啟的文字欄,見本段末);未來 parent / email / file / relation 同類;LinkInput 只收網址,信箱不會變成它的連結,所以 email 型要自己畫連結,並在下面那三支登記「這一格有沒有可開的目標」),一律繼承下面四條 —— 新型別只在上表登記一行,禁逐型別重刻。表格裡的判斷只問 `./lib/navigate-valued.ts` 三支,`./data-table.tsx` 不寫 `colType === 'url'` / `'title'`【AI 推導】:`isNavigateValuedType`(是不是這一類)、`cellHasOpenTarget`(這一格此刻有沒有可開的目標)、`cellDrawsNavigateShell`(畫不畫「值 + 鉛筆」外殼)。後兩題答案不同:網址格沒有連結也畫外殼,title 沒有目標就不畫。
 1. **點的規則**(上方「格的主要動作:整格是點擊範圍」的第一個實例;依據 user 2026-11-06 原話「照①乙②b」,回覆決策頁 n8;能不能編輯都一樣):**格裡鉛筆以外點了開連結**,滑過整格出網址底線 + 手形(滑過有變化的範圍 = 點擊範圍,`../../../ds-canonical/references/hit-area-canonical.md`「控件的懸停回饋形狀 ≡ 命中區」)。所以**有連結的網址格不是「點格即編輯」的格**:點格不進編輯,能編輯的格鉛筆 = 滑鼠唯一的編輯入口(第 3 條)。
-   - **滑過的淺框跟著「能不能編輯」走,不跟「點了做什麼」走**:淺框 = 「這格可以編輯」(`../Field/field.spec.md` L4;user 2026-11-10 原話見 `../../../ds-canonical/references/hit-area-canonical.md` 五「網址框」例)—— 能編輯的格出淺框,同時有網址底線 + 手形、鉛筆以外點了照樣開連結;不能編輯的格不出(同唯讀 LinkInput)。
+   - **滑過的淺框跟著「能不能編輯」走,不跟「點了做什麼」走**:淺框 = 「這格可以編輯」(`../Field/field.spec.md` L4;user 2026-11-10 原話見 `../LinkInput/link-input.spec.md`「Link 狀態」)—— 能編輯的格出淺框,同時有網址底線 + 手形、鉛筆以外點了照樣開連結;不能編輯的格不出(同唯讀 LinkInput)。
    - **試算表模式第一下仍只選格**(不然沒辦法只選這一格去複製 / 框選):沒選中時只有網址文字是連結,選中後再點才整格開(能編輯的格也是開連結、不進編輯)。**沒有連結可開時**(空值 / 不是網址):可編輯的格照其他可編輯格(滑過淺框、點格進編輯,試算表再點一次進編輯;按著拖過字再放開是選字,不算點一下),不能編輯的格沒有反應【AI 推導,同一條 user 原則:框裡沒有連結時,最常用的就是填網址】。
    - 實作:`cell-registry.tsx` UrlCell 傳 `linkHitAreaFromHost`(延伸連結,`../LinkInput/link-input.spec.md`「Link 狀態」),`data-table.tsx` 用 LinkInput 的 `isLinkInputValueLinkable`(與畫不畫連結同一支判斷)把有連結的格排出點格即編輯。範例:「就地編輯」「就地編輯 + 試算表浮層」的網址欄,PRD-004(供應商網址由採購部維護)不能編輯。
 2. **鍵盤**:一般模式下格本身**不是** Tab 停靠點(其他可編輯格是),鍵盤走格裡的連結(Enter 開)與 Pencil(進編輯)—— 同 LinkInput「外框本身不是 tab stop,鍵盤走 Pencil」(`../LinkInput/link-input.spec.md` A11y 段)。試算表模式格游標停在這格時 Enter / F2 = 焦點進到格裡的連結(不是進編輯),Tab 到 Pencil,F2 / Esc 回格導覽(下方鍵盤段)
@@ -633,7 +633,7 @@ interface DataTableFilterPanelProps<TData> {
 
 | 情境 | 規則 | 依據 |
 |---|---|---|
-| **點任何格** | 格游標(藍框)移到被點的那一格 —— **唯讀格、開關格與連結格的空白處都一樣**(「點格」只認落在格子 DOM 裡的點擊,同上方「Inline Edit」段)。Shift+點 = 從起點延伸區間(藍框留在起點)。選取欄(列勾選)不在本列:點了一下就切換、不先選格 | W3C APG grid 原文「In a grid, every cell contains a focusable element or is itself focusable, regardless of whether the cell content is editable or interactive.」([grid-pattern.html#L74](https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/grid/grid-pattern.html#L74));方向鍵本來就走得到唯讀格,滑鼠也要點得到 |
+| **點任何格** | 格游標(藍框)移到被點的那一格 —— **唯讀格、開關格與連結格的空白處都一樣**(「點格」只認落在格子 DOM 裡的點擊,同上方「Inline Edit」段)。Shift+點 = 從起點延伸區間(藍框留在起點)。兩次點擊之間的文字不反白。選取欄(列勾選)不在本列:點了一下就切換、不先選格 | W3C APG grid 原文「In a grid, every cell contains a focusable element or is itself focusable, regardless of whether the cell content is editable or interactive.」([grid-pattern.html#L74](https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/grid/grid-pattern.html#L74));方向鍵本來就走得到唯讀格,滑鼠也要點得到 |
 | **再點一次已選的格** | 點格即編輯的格 = 進編輯;有連結的 url 格 / 有可開目標的 title 格 = 開、不進編輯;可編輯的布林格 = 切換值並送出(之後每點一下都切換);唯讀格沒有可進的編輯,游標留在原格。**控件本身不必先選格**:勾選框 / 開關一下就切換、連結一下就開、鉛筆一下就進編輯 | 上方「格的主要動作:整格是點擊範圍」與「Navigate-valued cell 通用類別」第 1 條 |
 | **滑過樣式** | 淺框給可以編輯的格(含有連結的格;布林格除外,由控件自己表達,`../Field/field.spec.md` L4),手形給點格即編輯的格。有連結的 url 格、可編輯的布林格要**選中後**滑過整格才出自己的滑過樣式(網址底線 / 控件滑過色)+ 手形;沒選中時只有控件本身會 | 同上兩段(沒選中時延伸區收起) |
 | **根節點與格游標只畫一個框** | 有格游標時,焦點框 = 那一格的 DS 焦點框(`focus-ring-inset`,2px `--ring` 往內),表格根節點**不畫**;此刻沒有格游標(例:按 Esc 清掉之後、勾選列模式)才由根節點畫同一種內描邊。滑鼠點格與鍵盤移動看到的是同一個框 | `ds-canonical/references/focus-canonical.md` A 類「DataTable 根」(框畫在被指到的那一項上、容器不畫)。AG Grid 同樣只在格上畫「cells use a border only to indicate focus」([_general.css#L409-L420](https://github.com/ag-grid/ag-grid/blob/0fee5b7b1e839ae23fe860e404042448f3c1375d/packages/ag-grid-community/src/theming/core/css/_general.css#L409-L420))。框的粗細各家不同(AG Grid 1px、APG 3px 點線),2px 取自 DS 自己的焦點框幾何 |
@@ -641,7 +641,7 @@ interface DataTableFilterPanelProps<TData> {
 
 - **焦點離開格線區時格游標框收起**,游標位置保留(2026-09-26【AI 推導】,方向來自 user 原話「一個藍色focus ring 就已經夠顯眼了」):格游標框只在焦點在格線區裡時畫 —— 表格根節點、某一格裡、或浮層編輯器。用鍵盤離開(Tab 到表頭控件或 Tab 出表格)時框收起,Tab / Shift+Tab 回來時原格重現;區間底色不受影響(選取不是焦點)。**滑鼠按在本表以外**(頁面空白、同一頁的另一張表、裝著本表的外層表格)時,游標與區間一起清掉(user 2026-12-23,看過「取消 / 留著」兩種的圖:「照你建議甲」,甲 = 取消)。AG Grid 同樣只在格(或格內)有焦點時畫框([_grid-layout.css#L281-L291](https://github.com/ag-grid/ag-grid/blob/0fee5b7b1e839ae23fe860e404042448f3c1375d/packages/ag-grid-community/src/theming/core/css/_grid-layout.css#L281-L291));試算表產品作用格常駐的做法未查證,不採。
 - **格裡的控件自己畫焦點框時,格游標框不畫;格游標跟著鍵盤焦點走**(2026-10-21):Enter / F2 把焦點放進格裡的連結、鉛筆、勾選框之後,那個控件自己有 DS 焦點框,格游標框收起(`../../../ds-canonical/references/focus-canonical.md`「一個項目只有一個指示器」)。判準是瀏覽器**真的替那個控件畫框**(`:focus-visible`):滑鼠點勾選框時控件不畫框,格游標框照留,仍只有一個。按 Tab 走到別一格的控件時,**格游標跟著移到那一格**(只認鍵盤來的焦點;編輯中、勾選欄不動),之後 F2 / Esc 回格導覽就停在那一格 —— W3C APG grid 原文 "Tab: Moves focus to the next widget in the grid"(https://www.w3.org/WAI/ARIA/apg/patterns/grid/ )。實作:圖層根節點上的標記(`data-table-interaction-layer.tsx` `useCellControlFocusMark`)+ `data-table.css`;不寫成掛在表格根節點的 `:has()`(整張表重算樣式,`data-table-scroll-performance.spec.md` 六之三)。整張表只留一個 Tab 停靠點(APG 的 roving tabindex)仍是 future tier(下方「Focus」)。
-- **Esc**:未編輯時清掉格游標與區間;焦點留在表格上,焦點框改由根節點畫。表格放在 Dialog / Sheet 裡時,格游標、列選取、格內模式、格編輯、拖曳各算一層:一下只收一層、浮層不關,規則與各層的宣告處住 `ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」〔UD-U1021-28〕。**格游標這一層的宣告條件 = 游標格此刻畫得出來**:游標所在的列被篩掉 / 換頁 / 刪掉、或游標所在的**欄被隱藏**,游標就清掉、這一層跟著消失。
+- **Esc**:未編輯時清掉格游標與區間;焦點留在表格上,焦點框改由根節點畫。表格放在 Dialog / Sheet 裡時,格游標、列選取、格內模式、格編輯、拖曳各算一層:一下只收一層、浮層不關(格游標與列選取只認焦點在表格根節點上;焦點在勾選框或捲動區時,`Esc` 先關對話框,見「A11y 預設」),規則與各層的宣告處住 `ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」〔UD-U1021-28〕。**格游標這一層的宣告條件 = 游標格此刻畫得出來**:游標所在的列被篩掉 / 換頁 / 刪掉、或游標所在的**欄被隱藏**,游標就清掉、這一層跟著消失。
 - **機械閘**:`scripts/gates/browser/data-table-invariants.mjs` I31(區間格)、I32(只畫一個框、焦點離開與回來)、I33(點任何格、再點一次)、I42(portal 上的點擊);`scripts/gates/browser/data-table-link-cell-invariant.mjs`(連結格的點擊區、鍵盤進出、L8 焦點框四邊、L9 格內控件與格游標框);`scripts/gates/browser/data-table-click-outside-invariant.mjs`(按在本表以外)。
 - **來源**:user 2026-09-26 同意三條改法(原話「確保符合我們一致的設計語言且不違背世界級的設計且都有確保整個ds 是SSOT,避免漂移就照你建議做」,待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` X35 / L7)。三條都只作用在 `spreadsheetMode`;預設模式與勾選列模式不變。
 
@@ -712,7 +712,7 @@ Row drag + column reorder + TreeView 共用 `lib/drag-visual.ts`:source `opacity
 
 **Overlay**:hover 框、格游標與編輯器畫在一層 viewport `position:fixed inset:0` 的 layer 上,不佔格子的版面;位置 = `getBoundingClientRect()` 的 float coords,no rounding。由下往上:hover ring 1px `--border-hover`(`outline outline-offset:-1px`)→ selected ring(格游標)= DS 焦點框 `focus-ring-inset`(2px `--ring` 往內,只掛 class 不寫值;見「試算表模式」段)→ active editor host(opaque `<div>` z 3,cell 保持 view 態)。區間只用 cell-bg `--primary-subtle`(`[data-range-cell]`)標示、不畫外框:底色已足以標示範圍。**Viewport clip**:hover / selected ring 按所在的 body panel(`data-datatable-panel="left|center|right"`)裁切,不畫出 pin boundary(`getCellGeometry()` + `<ClipMask>`);active editor host **不 clip**，因為 editor 必能越過 cell paint layer 接收互動。
 
-**Cell errors**:`cellErrors?: Record<string, string|string[]>` prop key `${rowId}:${colId}`。Cell view 態渲 error 14px `text-error` 下方 gap-1,格帶 `aria-describedby` + `aria-invalid`、訊息帶 `role="alert"`;single→`<span>`,array→`<ul><li>`(DS 清單既有值:圓點在外、左縮排 20、項目之間 4,一則換行時第二行接在文字底下 —— `../AgentPanel/agent-panel.spec.md`「代理回覆的內文」清單列【AI 推導】)。**錯誤訊息一律靠左**(單則、多則都一樣,不跟欄位的對齊走):理由同第四節「對齊只作用在儲存格內容,表頭一律靠左」—— 靠右只為了讓位數在資料之間縱向比較,錯誤訊息不是資料(user 2026-12-05 問「錯誤訊息是否應該一律置左不分欄位置右與否？如同header標題一樣？」,對建議案回「A可以」)。DS 只提供紅字錯誤訊息(user 2026-12-04 逐字「我覺得ds不用提供這麼多種範例，當前的紅字訊息就足夠了，其他通常都是消費者自定」)。**Edit-clears-own-cell** 自動清視覺,consumer onCellCommit validate 後回填。**a11y caveat**:≥ 5 同時 `role="alert"` 第一次 paint AT 噪音 → consumer 可考 `role="status"` fallback，避免初次 paint 同時打斷多次。
+**Cell errors**:`cellErrors?: Record<string, string|string[]>` prop key `${rowId}:${colId}`。Cell view 態渲 error 14px `text-error` 下方 gap-1,格帶 `aria-describedby` + `aria-invalid`(走到那一格就聽得到內容);single→`<span>`,array→`<ul><li>`(DS 清單既有值:圓點在外、左縮排 20、項目之間 4,一則換行時第二行接在文字底下 —— `../AgentPanel/agent-panel.spec.md`「代理回覆的內文」清單列【AI 推導】)。**錯誤訊息一律靠左**(單則、多則都一樣,不跟欄位的對齊走):理由同第四節「對齊只作用在儲存格內容,表頭一律靠左」—— 靠右只為了讓位數在資料之間縱向比較,錯誤訊息不是資料(user 2026-12-05 問「錯誤訊息是否應該一律置左不分欄位置右與否？如同header標題一樣？」,對建議案回「A可以」)。DS 只提供紅字錯誤訊息(user 2026-12-04 逐字「我覺得ds不用提供這麼多種範例，當前的紅字訊息就足夠了，其他通常都是消費者自定」)。**Edit-clears-own-cell** 自動清視覺,consumer onCellCommit validate 後回填。**出錯那一刻怎麼唸**(DS 內建,產品不用換 `role`):一次只有一格出錯(含改過的那一格再出錯)→ 訊息帶 `role="alert"`,馬上唸;一次出現兩格以上(匯入預覽、整張表一起驗證)→ 那幾格不掛 `alert`,只唸一句「N 格有錯」(`labels.cellErrorCount`,N = 此刻有錯的格數),不一格一格打斷。依據:AG Grid 把新出現的錯誤合併後送進一個不打斷的播報區([`validationAnnouncements.ts#L206`](https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/edit/utils/validationAnnouncements.ts#L206))。閘 `scripts/gates/browser/data-table-invariants.mjs` I62。
 - **有 error 的列怎麼長**:照列高算法往下長、把訊息完整包進去(列高只有一套,錯誤列不另設逐列行高)。對齊逐列(第四節「垂直對齊」):單行列出錯時同列其他格不動、只有那列往下長;置中的表裡多行列出錯時,同列其他單行格移到第一行一次,之後錯誤訊息再長它們也不再動。
 
 ## 禁止事項
@@ -759,7 +759,7 @@ DataTable 是 composite multi-section 元件,**不套 SizeMatrix / StateBehavior
 - ↑↓←→:cell-to-cell navigation **僅 `spreadsheetMode` opt-in 時生效**;selection 尚未建立時按方向鍵自動選取第一個 visible cell(不然鍵盤使用者進了表格卻沒有任何一格可以出發);預設模式方向鍵無作用(根節點上;焦點在捲動區停點時捲動表身,見下方「Focus」段)
 - Shift+↑↓←→(WCAG 2.1.1「Shift+點擊做得到的,鍵盤也要做得到」):從格游標(起點)往那個方向**擴大 / 縮小區間**——起點與藍框不動(同 Shift+點擊:起點永遠是 `selectedCellId`),動的是終點;第二下起從上一次的終點繼續;放開 Shift 再按方向鍵 = 一般移動、區間重設為單格。同 [AG Grid](https://www.ag-grid.com/javascript-data-grid/cell-selection/);[MUI X](https://mui.com/x/react-data-grid/cell-selection/) 放開 Shift 再按是從「上一次的終點」重新開始,本 DS 重設回**起點**,跟 Shift+點擊一致。
 - Enter / F2(`spreadsheetMode`):進 cell editing(cell 可編輯、且不是連結格 / 開關格時);**連結格與開關格 = 焦點進到格裡的控件**(W3C APG「If the cell contains one or more widgets, places focus on the first widget.」,[grid pattern「Editing and Navigating Inside a Cell」](https://www.w3.org/WAI/ARIA/apg/patterns/grid/)):連結格落在連結(Enter 開連結)、Tab 到 Pencil(Enter 進編輯);開關格落在勾選框(Space 切換是勾選框自己的行為 —— 焦點在**格**上時 Space 沒有規定,不加);再按 F2 或 Esc 回到格導覽、格游標停在那一格。Esc 在 Dialog / Sheet 裡先回格導覽、不關浮層(`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」表;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` E-datatable-cell-widget)。兩個鍵都給,照跨元件規則:**`F2` 恆為進格;`Enter` 在該格的主要動作沒有佔走它時,也是進格**(owner → 同檔「進格用什麼鍵」),本元件的檢視態儲存格沒有主要動作。
-- 編輯中的 Enter / F2:**Enter 確認後維持原格不下移**【AI 推導】(AG Grid 預設同;試算表系多半下移,未來連續輸入需求可重議 opt-in)。**再按 `F2` = 結算、回到格導覽**:值留著,因為 APG 只把「還原」寫在 Escape 那一條;只有文字型編輯器(string / number / url)吃這個鍵,浮層型(date / select / person)的出口仍是選值或點外面(`../Field/field-edit-keys.ts` `commitOnF2`)。
+- 編輯中的 Enter / F2:**Enter 確認後維持原格不下移**【AI 推導】(AG Grid 預設同;試算表系多半下移,未來連續輸入需求可重議 opt-in)。**再按 `F2` = 結算、回到格導覽**:值留著,因為 APG 只把「還原」寫在 Escape 那一條;目前只有單行文字與網址的編輯器有做(`../Field/field-edit-keys.ts` `commitOnF2`);數字、多行文字與浮層型(date / select / person)按了沒反應,待修(`../../../ds-canonical/references/keyboard-model-canonical.md`「本 DS 的兩個消費者」)。
 - **編輯結束後焦點**:`spreadsheetMode` = 格游標回到那一格、焦點還給 table root;一般模式 = 回到打開編輯的那個東西 —— 連結格回 Pencil(同 `../LinkInput/link-input.spec.md`「驗證」3、4 焦點給鉛筆)、其他格回那一格。只在結算當下焦點還在編輯器裡(鍵盤 Enter / Esc / F2、在浮層清單裡選值)才接手,失焦結算(點了別處、Tab 走了)不搶;「焦點掉了」含 Dialog / Sheet 外框接住的那種,判準一律 `../../lib/overlay-focus-return.ts` `isFocusLost`(null、body、已卸載、或落在包著表格的外殼上)。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-datatable-edit-in-dialog
 - Enter / F2(一般模式的可編輯格;可不可以編輯看 `meta.editable`,不看 `inlineEdit`):**格本身是 Tab 停靠點**(`data-table.tsx` 的 `cellIsTabStop`;連結格與開關格除外 —— 連結格的鍵盤入口是格裡的連結與鉛筆,見上方「Navigate-valued cell 通用類別」第 2 條;開關格是格裡的勾選框自己停靠),焦點在格上按 Enter / F2 進編輯,結束後焦點見上一條。閘 `scripts/gates/browser/data-table-link-cell-invariant.mjs` L4(Tab 停靠、Enter / F2 進編輯、Esc 後焦點回格;唯讀格不停靠為對照列)
 - Cmd/Ctrl+A:`mode="multi"` selection 時選全可見列(扣 disabled);產品收掉全選(`showSelectAll={false}`,L2 三、全選邏輯末段)時不攔,交還瀏覽器
@@ -791,17 +791,15 @@ DataTable 是 composite multi-section 元件,**不套 SizeMatrix / StateBehavior
 | `showSelectAll` | 照抄 SelectMenu `showSelectAll`(`../SelectMenu/select-menu.spec.md`「API 命名紀錄」)—— 同一個概念同一個字;PrimeReact DataTable(https://github.com/primefaces/primereact/blob/2e8d7ab65e0a4ada086584350986bac849f08f9e/components/lib/datatable/datatable.d.ts#L1501-L1504 )、Primer SelectPanel(https://github.com/primer/react/blob/657b86cfa4bce61eff6298df759de5f4a627f5b6/packages/react/src/SelectPanel/SelectPanel.tsx#L176-L181 )同名 | `hideSelectAll`(Ant Design Table,https://github.com/ant-design/ant-design/blob/73c2238e55f35ca33ab4f585edc75624acf70253/components/table/index.en-US.md#L289 ):DS 已有同義的 `showSelectAll`;`enableSelectAll`(`material-react-table`,https://github.com/KevinVandy/material-react-table/blob/60080592eaefd57f53abec383f449fa7d59168a0/apps/material-react-table-docs/pages/docs/guides/row-selection.mdx#L188 ):`enable*`(`enableColumnMenu` / `enableMultiSort`)開關的是整個功能,這裡多選照舊、只收全選 |
 | `meta.getRowHref`、`meta.ariaLabel`、`apiRef` / `DataTableApi`、I18nProvider `boolean-value` | 依列取值一律 `getRow…`(`getRowOptions(row)`、`getRowId`)、連結網址叫 `href`;`ariaLabel` 是 DOM 自己的屬性名(https://developer.mozilla.org/en-US/docs/Web/API/Element/ariaLabel );`apiRef` 同 MUI X(https://mui.com/x/react-data-grid/api-object/ );componentKey = 模組名 kebab-case | 沒有另外的候選 |
 
-**驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
-
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `bulk-action-bar.spec.md`
 - `calendar-views.spec.md`
-- `calendar.spec.md`
 - `carousel.spec.md`
 - `checkbox.spec.md`
+- `circular-progress.spec.md`
 - `context-menu.spec.md`
 - `data-table-known-defects.spec.md`
 - `data-table-scroll-performance.spec.md`
@@ -811,10 +809,7 @@ DataTable 是 composite multi-section 元件,**不套 SizeMatrix / StateBehavior
 - `field.spec.md`
 - `filter-operators.spec.md`
 - `header-canonical.spec.md`
-- `item-anatomy.spec.md`
-- `layoutSpace.spec.md`
 - `link-input.spec.md`
-- `opacity.spec.md`
 - `pagination.spec.md`
 - `popover.spec.md`
 - `scroll-area.spec.md`

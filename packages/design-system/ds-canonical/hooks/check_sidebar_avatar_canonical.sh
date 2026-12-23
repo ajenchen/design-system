@@ -12,9 +12,8 @@
 #   兩條都中 → 兩則訊息都印、exit 2;任一條的 parser 失敗 → GOVERNANCE_INTEGRITY exit 70(與原兩支相同)。
 #
 # ── r1:SidebarHeader 內禁 ItemAvatar(2026-05-27)──
-# Per user 2026-05-27 抓 UserFooter vertical stack drift + codex collab Step 4 cite battle:
-#   header-canonical.spec.md「4.5 Chrome header avatar SSOT」+ sidebar.spec.md「不隨 item size variant 變」「Chrome 內容的約束」+ item-anatomy.spec.md「Avatar 尺寸選擇」的「Scope 例外:Chrome header 不是 row context」明文:
-#   「Chrome header 不是 row context → 必 raw <Avatar size={24}>,禁 <ItemAvatar>(會誤啟動 row anatomy lookup)」
+# 規則住 header-canonical.spec.md「4.5 Chrome header avatar SSOT」:標頭列不是清單的列,頭像用 raw <Avatar size={24}>、不用 <ItemAvatar>
+#   (會誤啟動 row anatomy lookup);sidebar.spec.md「Chrome 內容的約束」與 item-anatomy.spec.md「Avatar 尺寸選擇」是同一個意思。
 # Detection:`<SidebarHeader>` block 內含 `<ItemAvatar`(允許 SidebarFooter 內 ItemAvatar — footer 是 SidebarMenu row context)
 # 2026-06-11 R2 held-item #9:strip 註解再 match — `9935caf9:apps/template/src/App.tsx:57`(當時位置)canonical citation
 # 註解({/* ... 禁用 <ItemAvatar> ... */})在 SidebarHeader block 內被當真 JSX 誤發 P0(code 實際正確
@@ -23,7 +22,7 @@
 #
 # ── r2:SidebarMenuButton 沒 asChild 卻包著 Avatar(2026-05-27)──
 # Per user 2026-05-27 抓 UserFooter Avatar 垂直 stack drift:
-#   SidebarMenuButton(sidebar.tsx L1036-1043)在沒 asChild 時把所有 children 塞進 <ItemLabel> 單一 span,
+#   SidebarMenuButton(sidebar.tsx 的 `SidebarMenuButton`)在沒 asChild 時把所有 children 塞進 <ItemLabel> 單一 span,
 #   Avatar + text-span 都在同 span 內 → 強迫垂直堆疊。
 # Canonical:含 Avatar/ItemAvatar/icon prefix 的 SidebarMenuButton 必用 asChild + 單一 wrapper
 #   (互動觸發行 <button type="button">,如 UserFooter 帳號選單;純展示 row <div role="group">),
@@ -244,9 +243,9 @@ r1_chrome_header_avatar() {
 🔍 偵測:<SidebarHeader> block 內含 <ItemAvatar>(禁用)
 
 Canonical citation:
-  - header-canonical.spec.md「4.5 Chrome header avatar SSOT」:「Chrome header 不是 row context → 必用 raw <Avatar size={24}>,禁用 <ItemAvatar>(會誤啟動 row anatomy lookup)」
-  - sidebar.spec.md「不隨 item size variant 變」「Chrome 內容的約束」:「consumer 用 raw <Avatar size={24}>(chrome header 不是 row context → 不該用 <ItemAvatar>)」
-  - item-anatomy.spec.md「Avatar 尺寸選擇」的「Scope 例外:Chrome header 不是 row context」:「ItemAvatar scope = row context only;Chrome header 有自己的 canonical = raw <Avatar size={24}>」
+  - header-canonical.spec.md「4.5 Chrome header avatar SSOT」:Chrome header 不是 row context → 必用 raw <Avatar size={24}>,禁用 <ItemAvatar>(會誤啟動 row anatomy lookup)
+  - sidebar.spec.md「不隨 item size variant 變」「Chrome 內容的約束」:consumer 用 raw <Avatar size={24}>(chrome header 不是 row context → 不該用 <ItemAvatar>)
+  - item-anatomy.spec.md「Avatar 尺寸選擇」的「標頭列不是清單的列」那一句:頭像固定 24,規則住 header-canonical.spec.md 4.5「Chrome header avatar SSOT」
 
 修法(per DS canonical):
   ❌ <SidebarHeader>

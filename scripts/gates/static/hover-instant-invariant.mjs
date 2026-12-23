@@ -71,6 +71,7 @@ import ts from 'typescript'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { splitVariants, utilityBase } from '../../lib/class-token.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { realMarkers } from '../../lib/real-marker.mjs'
 
@@ -96,20 +97,8 @@ const OPEN_AS_HOVER_VARIANT = /^group-data-\[state=open\]\//
 /** 目標是偽元素的變體:過渡掛在 `after:` 上,只過渡那條偽元素,跟元素本身的 hover 無關(分頁底線) */
 const PSEUDO_ELEMENT_VARIANT = /^(?:before|after|placeholder|file|marker|selection|backdrop|first-letter|first-line|details-content)$/
 
-/** 把一個 class 拆成變體鏈與 utility:`:` 只在方括號 / 圓括號外才算分隔 */
-function splitClass(token) {
-  const parts = []
-  let depth = 0, cur = ''
-  for (const ch of token) {
-    if (ch === '[' || ch === '(') depth++
-    else if (ch === ']' || ch === ')') depth = Math.max(0, depth - 1)
-    if (ch === ':' && depth === 0) { parts.push(cur); cur = ''; continue }
-    cur += ch
-  }
-  parts.push(cur)
-  const utility = parts.pop().replace(/^!/, '').replace(/!$/, '')
-  return { variants: parts, utility }
-}
+/** 變體鏈與去掉 `!` 的 utility */
+const splitClass = (token) => ({ variants: splitVariants(token).variants, utility: utilityBase(token) })
 
 /** `[&>svg]` / `[&_x]` / `*` 這類「換到子元素」的變體:選擇器在括號外有組合子(`>` `~` `+` 或代表空白的 `_`) */
 function isChildTargetVariant(v) {
@@ -455,6 +444,7 @@ if (isMain && process.argv.includes('--selftest')) {
   const cases = [
     ['hover 底色 + transition-colors', positive, 1],
     ['data-[hovered] 底色 + transition-all', positiveAttr, 1],
+    ['圓括號簡寫的底色(括號裡的冒號不是變體分隔)', `const a = cn('transition-colors', 'hover:bg-(color:--row-bg)')`, 1],
     ['寫了 escape 註解', escaped, 0],
     ['有 hover 底色但沒有過渡', negativeNoTransition, 0],
     ['過渡與 hover 底色相距 20 行以上(兩個 cn())', negativeFar, 0],

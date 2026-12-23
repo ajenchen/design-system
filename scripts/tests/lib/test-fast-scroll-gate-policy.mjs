@@ -290,7 +290,7 @@ for (const [name, mine, ref, canAddMore, want, opt] of DECISION_CASES) {
   //     (中位數 15.3、p90 18.6)。那是 A/A 之前、pinned 與兩支 selftest 都還在這個 job 的時候 —— 拆出 pinned 之後只會更短,保守沿用。
   //   · verify-browser-datatable-pinned(2026-11-16 拆出,覆核二 SF-R3):還沒有 CI 實測,用 2026-11-15 兩份像素 job log 的時間戳估的最壞值
   //     (2026-11-16 A25 覆核二修補,追蹤改計分 2 → 9 趟:準備 156 秒 + 量測 9 + 追蹤 9 + 開跑前判定 3 全落慢峰 37.3 秒 + 追蹤開銷 9 × 10 秒
-  //     ≈ 17.2 分;改前 11.5 分;ci.yml 該 job 檔頭)。推送後換成實測。
+  //     ≈ 17.2 分;改前 11.5 分)。推送後換成實測。
   const SLOWEST_MS = { 'verify-browser-datatable': 23.6 * 60_000, 'verify-browser-datatable-pinned': 17.2 * 60_000 }
   const ciYml = readFileSync(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8')
   const jobBlockOf = (id) => ciYml.split(/\n {2}(?=[a-z0-9-]+:\n)/).find((b) => b.startsWith(`${id}:\n`)) ?? ''
@@ -708,7 +708,7 @@ const CB = {
   // (非字面的一律判成 unreviewable,會擋掉整個 runner —— 2026-09-21 我自己剛踩過一次)。
   const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url))
   const usableFrames = Array.from({ length: 12 }, () => ({ missing: 0, empty: 0 }))
-  const usableG = { presented: 20, bandsPerFrame: 24, blankFrames: 0, blankMs: 0, fillMs: 10, longTaskMs: 40, frameGapMs: 20, shellFrames: 0 }
+  const usableG = { presented: 20, bandsPerFrame: 24, blankFrames: 0, blankMs: 0, longTaskMs: 40, frameGapMs: 20, shellFrames: 0 }
   // 幀數不足 = 儀器失效(classifyRun 會判作廢)
   const starvedG = { ...usableG, presented: 3 }
 
@@ -740,6 +740,24 @@ const CB = {
   ]
   for (const [name, runs, want, why] of cases) {
     const r = runGate(runs, LIMITS)
+    if (want(r)) console.log(`✓ 行為:${name}`)
+    else { console.log(`✗ 行為:${name} —— ${why}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-6).map((l) => '   ' + l).join('\n')}`); fail++ }
+  }
+  // ── 列殼(已停用,任何機器都不出殼;data-table-scroll-performance.spec.md「快速捲動的列殼」)──
+  // `cost: 692` = 一個視窗要畫 692ms 的慢機器:從前這種機器會自動跳過這條斷言,現在照判。
+  const shellRun = (build, shellFrames, cost = 20) => ({ build, mode: 'gesture', g: { ...usableG, shellFrames, shellMax: shellFrames ? 14 : 0 }, shellCost: { cost }, frames: usableFrames, scrolled: GESTURE_PX, errors: [] })
+  const shellCases = [
+    ['三趟都沒有列殼 → 綠', [0, 0, 0].map((n) => shellRun('branch', n)),
+      (r) => r.status === 0 && /✓ branch\/gesture:出現列殼的幀數 0 \/ 0 \/ 0/.test(r.out), '沒有列殼時不得紅'],
+    ['三趟裡一趟出現 1 幀 → 紅(判最差一趟,不判中位數)', [0, 1, 0].map((n) => shellRun('branch', n)),
+      (r) => r.status === 1 && /✗ branch\/gesture:出現列殼的幀數最差一趟 1 幀/.test(r.out), '一幀都不准'],
+    ['慢機器出殼 → 照樣紅,不跳過', [9, 10, 10].map((n) => shellRun('branch', n, 692)),
+      (r) => r.status === 1 && /✗ branch\/gesture:出現列殼的幀數最差一趟 10 幀/.test(r.out), '任何機器都不出殼,機器慢不是理由'],
+    ['只有參考建置出殼 → 不判(參考是基準,不是受測對象)', [...[0, 0, 0].map((n) => shellRun('branch', n)), ...[9, 9, 9].map((n) => shellRun('main', n))],
+      (r) => r.status === 0 && !/main\/gesture:出現列殼的幀數/.test(r.out), '參考自己的行為不得把受測的閘弄紅', ['--ref=main']],
+  ]
+  for (const [name, runs, want, why, extra = []] of shellCases) {
+    const r = runGate(runs, ['--assert-max-shell-frames=0', ...extra])
     if (want(r)) console.log(`✓ 行為:${name}`)
     else { console.log(`✗ 行為:${name} —— ${why}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-6).map((l) => '   ' + l).join('\n')}`); fail++ }
   }

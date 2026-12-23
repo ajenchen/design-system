@@ -74,8 +74,9 @@
  *  AS1「並排時對話框上沒有任何遮罩」、層級 30 < 40 < 42 < 45;AS9 並存對話框 + AI agent 浮層開著,滑鼠點 / 觸控 tap 被代理遮罩蓋住的 App Bar
  *  → 只收 AI agent、對話框留著。對照組:代理遮罩改回 z-30 → 蓋住對話框紅;宿主那段 inert / 換成未登記複本 → AS9 紅。
  *
- * 用法:node scripts/gates/browser/dialog-coexistence-invariant.mjs [--static <storybook-static dir>] [--selftest]
+ * 用法:node scripts/gates/browser/dialog-coexistence-invariant.mjs [--static <storybook-static dir>] [--selftest | --with-selftest]
  *   --selftest 只跑對照組(靜態 fixture 必紅 + 瀏覽器注入 slide 必紅),不跑正式斷言。
+ *   --with-selftest 一次跑完兩者(CI 用這個):瀏覽器的對照組兩種跑法本來就都會做,分兩次跑只是把同樣的畫面再開一遍。
  *
  * ── 開 story(2026-09-25 起)──
  * 每一次開 story 都走 lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作):Storybook 回報渲染完成(含 play)
@@ -101,7 +102,9 @@ import { maskComments } from '../../lib/source-comments.mjs'
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const argValue = (flag) => { const i = process.argv.indexOf(flag); return i >= 0 ? process.argv[i + 1] : undefined }
 const STATIC = argValue('--static') ?? join(process.cwd(), 'storybook-static')
-const SELFTEST = process.argv.includes('--selftest')
+const BOTH = process.argv.includes('--with-selftest')
+const SELFTEST = BOTH || process.argv.includes('--selftest')
+const CHECK = BOTH || !SELFTEST
 
 const out = []; let fail = 0
 const ck = (t, p, d = '') => { out.push(`${p ? '✓' : '✗'} ${t}${d ? ' | ' + d : ''}`); if (!p) fail++ }
@@ -309,7 +312,7 @@ function staticSelftest() {
 }
 
 if (SELFTEST) staticSelftest()
-else { staticMotionScan(); staticDocsScan() }
+if (CHECK) { staticMotionScan(); staticDocsScan() }
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 瀏覽器段
@@ -327,7 +330,7 @@ const story = (id, mode = 'story') => `${sv.origin}/iframe.html?id=` + encodeURI
 // 並存夾具(B 並存路徑 / G 幾何):2026-11 起不是 story(user 2026-09-11「Dialog的並存範例給我刪掉」,登記簿 A33),
 // 由 lib/dialog-coexistence-fixture.mjs 從原始碼打包、配同一份建置的 CSS 開(夾具 = scripts/test-fixtures/dialog-coexistence/fixture.tsx)
 let fx = null
-if (!SELFTEST) try {
+if (CHECK) try {
   fx = await startDialogCoexistenceFixture(sv.servedRoot)
 } catch (error) {
   if (!(error instanceof FixtureInstrumentError)) throw error
@@ -372,7 +375,7 @@ const probe = (sel) => page.evaluate((s) => {
   return { focused, typed, inert: !!el.closest('[inert]'), ariaHidden: !!el.closest('[aria-hidden="true"]') }
 }, sel)
 
-if (!SELFTEST) {
+if (CHECK) {
   // ── (B) 並存路徑 ────────────────────────────────────────────────────────
   // 等 story 真的渲染(共享 runner 上固定 900ms 不夠:a646b6c2 讀回「找不到 #coexist-aside-input」;本機與前幾次 CI 都過)——
   // 等被量的元素本身;對話框開啟後 inertOutside 套上 inert 的那次重畫由靜止判定涵蓋(原本另睡 600ms)
@@ -758,7 +761,7 @@ async function agentOverDialog(m) {
   return { overlap: true, region, changed, agentOnTop: changed === 0 }
 }
 await page.setViewportSize({ width: 1440, height: 900 })
-if (!SELFTEST) {
+if (CHECK) {
   await asOpen(AS_SIDE)
   const s = await asMeasure()
   const c = sideBySideCells(s)
@@ -1060,7 +1063,7 @@ async function firstFrame(inject) {
   return page.evaluate(FIRST_FRAME)
 }
 const centered = (m) => Math.abs(m.dx) <= 1 && Math.abs(m.dy) <= 1
-if (!SELFTEST) {
+if (CHECK) {
   const m = await firstFrame(false)
   ck('M 進場動畫有抓到(paused 的 CSS animation 出現在 getAnimations)', !m.missing && m.anims >= 1 && m.dur > 0, `anims=${m.anims} dur=${m.dur}`)
   ck('M t=0 真的是動畫第一幀(scale<1 或 opacity<1),不是量到定格', !m.missing && (m.first.opacity < 1 || /matrix/.test(m.first.transform)), JSON.stringify(m.first))
@@ -1076,5 +1079,5 @@ if (!SELFTEST) {
 
 await browser.close(); await sv.stop(); await fx?.stop()
 console.log(out.join('\n'))
-console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${SELFTEST ? '對照組全紅(儀器有效)' : '並存 / 進場第一幀 / docs 隔離 全通過'}`)
+console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${[CHECK && '並存 / 進場第一幀 / docs 隔離 全通過', SELFTEST && '對照組全紅(儀器有效)'].filter(Boolean).join(';')}`)
 process.exit(fail ? 1 : 0)

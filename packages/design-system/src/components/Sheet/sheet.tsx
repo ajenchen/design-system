@@ -38,8 +38,8 @@ import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field
  * 消費者 code **禁止** 傳 `side="top" | "bottom" | "left"` — 這些用途需 user 授權。
  *
  * ── 跟 Dialog 的差異 ──
- * - Dialog = 中央 modal,用於「明確決策 / 表單 / 確認」
- * - Sheet(side="right")= 側滑 modal,用於「補充資訊 / 多欄位表單 / 編輯 flow」
+ * - Dialog = 中央 modal:確認、刪除、填的時候不用對照背後清單的表單
+ * - Sheet(side="right")= 側滑 modal:要邊看背後清單邊編輯其中一項(怎麼選住 dialog.spec.md「對話框、側板、浮層、引導:用哪一個」)
  * - 兩者 API 結構 1:1 對應,差異只在 side / 動畫 / 初始寬度
  *
  * ── Header / Footer 消費 SurfaceXxx SSOT;Body 走 ScrollArea canonical ──

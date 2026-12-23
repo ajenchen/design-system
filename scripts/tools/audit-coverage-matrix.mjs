@@ -9,16 +9,17 @@
  *
  * 每 audit dim 分 4 tier:
  *   - DETERMINISTIC:有 deterministic script,sub-agent 必 chain,output 含「N files scanned, 0 violations」cite
- *   - HOOK-ENFORCED:有 write-time PostToolUse hook 偵測該違規。**2026-05-31 誠實化(infra-audit)**:hook 分
- *     BLOCK(exit 2 真擋)vs WARN(exit 0 印 stderr 不擋)兩種;WARN-only hook **不 prevent 違規 landing**,
- *     audit-time 必 DS-wide grep 確認 residue(不可純信賴 hook state)。
+ *   - HOOK-ENFORCED:有寫入當下的 hook(PreToolUse 或 PostToolUse)偵測該違規。**2026-05-31 誠實化(infra-audit)**:hook 分
+ *     BLOCK(exit 2 真擋)vs WARN(exit 0 印 stderr 不擋)兩種;WARN-only hook **不 prevent 違規 landing**。
+ *     已經在樹裡的違規:判檔案內容的 hook 由 PR CI 用同一支對每個已追蹤的檔重播(scripts/gates/static/hook-ci-replay-invariant.mjs),
+ *     稽核讀那份結果,不另寫搜尋重做一次;hook 認不出的寫法由 AI 逐份判,各維寫在自己那一列。
  *     **擋 / 只提醒不靠散文自述**(2026-10-07 收掉原「TODO queued #9」):每個 HOOK-ENFORCED 維度的
  *     `enforcement`(block / warn / block-and-warn)、`hook_events`、`prevents_landing` 由本檔機械產出 ——
  *     能從 hooks/registrations.json 的 outputMode 推出來的(adapter 契約:blocking 只能擋或靜默、
  *     governance-context / diagnostic 只能提醒)直接推導;同一支 hook 依規則可擋可不擋
  *     (governance-context-or-block / governance-decision)的,才在 HOOK_RULE_ENFORCEMENT 逐條寫明規則出處,
  *     並驗證它落在 outputMode 允許的範圍內。只有「PreToolUse 且整條規則都擋」才算 prevents_landing ——
- *     PostToolUse 的擋發生在寫入之後,違規已落地,同樣要 audit-time 全掃 residue。
+ *     PostToolUse 的擋發生在寫入之後,違規已落地,同樣讀 PR CI 重播的結果。
  *   - PURE-JUDGMENT:genuinely 需 LLM reasoning(content quality 主觀),dispatch contract 強制「DS-wide all files 不 sample」
  *   - CI-ENFORCED:只能由受保護遠端狀態與綁定精確 commit/release 的可信 CI readback 證明；
  *     本機檔案存在、模型判斷或手寫 receipt 都不能替代。
@@ -34,7 +35,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { validateAuditCoverageEntry } from '../lib/audit-coverage-classification.mjs'
+import { auditCoverageTextProblems, validateAuditCoverageEntry } from '../lib/audit-coverage-classification.mjs'
 import { loadDeterministicDeepAuditPlan } from '../lib/deep-audit-deterministic-plan.mjs'
 
 const ROOT = process.cwd()
@@ -44,6 +45,8 @@ if (CLI_ARGS.some((argument) => argument !== '--check') || CLI_ARGS.filter((argu
   console.error('用法: node scripts/tools/audit-coverage-matrix.mjs [--check]')
   process.exit(2)
 }
+// 判檔案內容的 hook 共用這一句:已經在樹裡的違規誰列出來。
+const CI_REPLAY = '既有違規由 PR CI 的 scripts/gates/static/hook-ci-replay-invariant.mjs 用同一支 hook 重播列出'
 const deterministicMechanism = (dim) => `scripts/data/deep-audit-deterministic-plan.json dimension ${dim}(argv/capability/coverage SSOT)`
 
 // Per-dim coverage classification(SSOT — sync 進 design-system-audit/SKILL.md per-dim row)
@@ -52,7 +55,7 @@ const COVERAGE = {
   1: { tier: 'HOOK-ENFORCED', mechanism: 'post_edit_dispatcher.sh → lib/_story_compile_drift.sh(scripts/gates/static/compile-stories.mjs --all --check:tsx componentMeta ↔ spec frontmatter 的 key;cva defaultVariants 預設值三方比對沒有機械量具,audit-time 判;2026-11-18 D4-02 修 scope —— 原 `*/design-system/components/*` 自搬家後從未觸發)' },
   2: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(2) },
   3: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(3) },
-  4: { tier: 'HOOK-ENFORCED', mechanism: 'check_opacity_token_usage.sh(write-time P0 BLOCKER exit 2,2026-07-07 治理進化方向 2 升級;per-line escape @token-registry-ok)+ utility-registry.json SSOT + audit-time DS-wide grep 確認 residue' },
+  4: { tier: 'HOOK-ENFORCED', mechanism: '任意值缺 var() 由 check_opacity_token_usage.sh 判(write-time P0 BLOCKER exit 2,2026-07-07 治理進化方向 2 升級;per-line escape @token-registry-ok;規則住 utility-registry.json;*.stories.tsx 它不看);' + CI_REPLAY + ';自訂 utility 沒登記到 tailwind-merge、沒用到的 Swatch / TokenCell helper 沒有 hook 認得,由 AI 逐份判(audit-prompts.md「4.」)' },
   5: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(5) },
   // Group B — Spec hygiene
   6: { tier: 'PURE-JUDGMENT', mechanism: 'Spec 文字品質 AI judgment;dispatch 必 DS-wide 全 spec.md(82 files),禁 sample;含 file:line per finding' },
@@ -71,12 +74,12 @@ const COVERAGE = {
   // Group F — Architecture
   16: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(16) },
   17: { tier: 'PURE-JUDGMENT', mechanism: 'Prop value cross-component semantic conflict — dispatch 必 grep prop literal DS-wide' },
-  18: { tier: 'HOOK-ENFORCED', mechanism: 'post_edit_dispatcher.sh → lib/_token_hygiene.sh(shadcn compat alias ban write-time;dispatcher 已 registered settings.json)+ DS-wide grep audit-time;2026-05-31 字串精確化(原寫 check_token_hygiene.sh standalone 不存在,實際 active 路徑是 dispatcher source lib)' },
+  18: { tier: 'HOOK-ENFORCED', mechanism: 'shadcn 別名(名單住 utility-registry.json)兩支 hook 都判:check_opacity_token_usage.sh 寫入前擋(.tsx 與 .css)、post_edit_dispatcher.sh → lib/_token_hygiene.sh 寫入後擋這次新增的行(components / patterns 的 .tsx);*.stories.tsx 兩支都不看;' + CI_REPLAY + ';2026-05-31 字串精確化(原寫 check_token_hygiene.sh standalone 不存在,實際 active 路徑是 dispatcher source lib)' },
   // Group G — Home governance
   19: { tier: 'PURE-JUDGMENT', mechanism: 'Home-name-vs-scope AI judgment;dispatch 必 DS-wide enumerate folder vs actual scope' },
   20: { tier: 'PURE-JUDGMENT', mechanism: 'Spec 硬寫機械化值 — dispatch 必 grep DS-wide spec.md 找 px / hex / Tailwind class lists' },
   // Group H — Consumer
-  21: { tier: 'HOOK-ENFORCED', mechanism: 'check_item_list_gap.sh write-time BLOCKER(PreToolUse proposed-text-v1:TypeScript AST 判每個 FileItem 清單外層的 gap / 外框,這次寫入新增的違規 → exit 2;2026-11-22 WP-USER 由 WARN 升級)+ audit-time grep backstop(FileItem 以外的卡片列、AST 認不出外層的寫法)' },
+  21: { tier: 'HOOK-ENFORCED', mechanism: 'check_item_list_gap.sh write-time BLOCKER(PreToolUse proposed-text-v1:TypeScript AST 判每個 FileItem 清單外層的 gap / 外框,這次寫入新增的違規 → exit 2;2026-11-22 WP-USER 由 WARN 升級);PR CI 重播時磁碟上就是同一份、相減恆為 0,所以既有的 FileItem 清單、FileItem 以外的卡片列、AST 認不出外層的寫法都由 AI 逐份判(audit-prompts.md「21.」)' },
   22: { tier: 'PURE-JUDGMENT', mechanism: '視覺容器 inner breathing — dispatch agent DS-wide 全掃有邊界容器是否缺 inner padding;原 check_container_breathing.sh 已 retired 無 active 替代(2026-05-31 infra-audit 修假分類,原誤標 HOOK-ENFORCED)' },
   // Group I — Story auto-compile
   23: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(23) },
@@ -91,15 +94,15 @@ const COVERAGE = {
   29: { tier: 'HOOK-ENFORCED', mechanism: 'check_story_invariants.sh R3 category trait-based DS-wide enforce(原 check_story_category.sh)' },
   30: { tier: 'HOOK-ENFORCED', mechanism: 'check_canonical_propagation.sh E.1 principles canonical DS-wide enforce(原 check_principles_canonical.sh)' },
   // Group M — Overlay body
-  31: { tier: 'HOOK-ENFORCED', mechanism: 'post_edit_dispatcher.sh → lib/_overlay_handcraft.sh(2026-11-18 D4-02 起這次新增的行 exit 2;既有的只列 governanceContext)+ grep ban stripped-padding boolean variant audit-time' },
+  31: { tier: 'HOOK-ENFORCED', mechanism: 'Dialog / Sheet / Popover 由 post_edit_dispatcher.sh → lib/_overlay_handcraft.sh Check 6 判(2026-11-18 D4-02 起這次新增的行 exit 2);' + CI_REPLAY + ';其他浮層元件(例 FileViewer body)hook 不看,由 AI 逐檔判' },
   32: { tier: 'PURE-JUDGMENT', mechanism: 'Filter operator registry SSOT consumption — dispatch 必 grep consumer hardcode op string DS-wide' },
   33: { tier: 'PURE-JUDGMENT', mechanism: 'Component classification + abstraction discipline DS-wide AI judgment;子維照 design-system-audit SKILL.md Dim 33,per-component 全掃' },
   // Group N — State + chain
-  34: { tier: 'HOOK-ENFORCED', mechanism: 'check_field_family_invariants.sh A.4 disabled placeholder color(原 check_disabled_placeholder_color.sh;2026-11-21 WP-15b 由 P1 提醒升 P0 擋,只看這次寫入的內容)+ audit-time DS-wide grep 確認 residue' },
-  35: { tier: 'HOOK-ENFORCED', mechanism: 'check_pattern_invariants.sh C.1 overlay panel scroll chain(原 check_overlay_panel_scroll_chain.sh;2026-11-21 WP-15b 由 P1 WARN 升 P0 擋,只看這次寫入的內容)+ audit-time DS-wide grep 確認 residue' },
+  34: { tier: 'HOOK-ENFORCED', mechanism: 'check_field_family_invariants.sh A.4 disabled placeholder color(原 check_disabled_placeholder_color.sh;2026-11-21 WP-15b 由 P1 提醒升 P0 擋,觸發只看這次寫入的內容);' + CI_REPLAY + ';它只看 placeholder,同檔有一處寫了停用換色就整檔放行,所以 value、icon 與同檔多個 placeholder 由 AI 逐元件判' },
+  35: { tier: 'HOOK-ENFORCED', mechanism: 'check_pattern_invariants.sh C.1 overlay panel scroll chain(原 check_overlay_panel_scroll_chain.sh;2026-11-21 WP-15b 由 P1 WARN 升 P0 擋,只看這次寫入的內容);' + CI_REPLAY + ';它只判寫了 w-[…] 固定寬的那一層 <div>,其他包層由 AI 逐元件判' },
   36: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(36) },
   37: { tier: 'HOOK-ENFORCED', mechanism: 'check_field_family_invariants.sh(focus-dominates border-primary state machine;2026-05-30 從誤分 PURE-JUDGMENT 修正)' },
-  38: { tier: 'PURE-JUDGMENT', mechanism: 'Inline-action gap canonical — dispatch 必 grep ItemInlineAction sibling gap DS-wide' },
+  38: { tier: 'PURE-JUDGMENT', mechanism: 'Inline-action gap canonical,DS-wide 逐處判:直接包住的排版容器由 check_pattern_invariants.sh C.2 判(*.stories.tsx 它不看),' + CI_REPLAY + ';隔著別的元件或函式才並排的、範例檔裡的由 AI 逐處判(audit-prompts.md「38.」)' },
   39: { tier: 'HOOK-ENFORCED', mechanism: 'check_pattern_invariants.sh C.4(row-slot handcraft,2026-05-30 fixed order-independent regex + 從誤分 PURE-JUDGMENT 修正)' },
   // Group O — Storybook content quality
   40: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(40) },
@@ -110,13 +113,13 @@ const COVERAGE = {
   45: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(45) },
   46: { tier: 'PURE-JUDGMENT', mechanism: 'Manual vs Mechanical boundary — dispatch 必 grep DS-wide stories trait-derived hand-written exports' },
   // Group P — World-class tier
-  47: { tier: 'HOOK-ENFORCED', mechanism: 'post_edit_dispatcher.sh → lib/_token_hygiene.sh(utility-registry.json SSOT compliance write-time)+ DS-wide grep audit-time;2026-05-31 字串精確化(原寫 check_token_hygiene.sh standalone 不存在)' },
+  47: { tier: 'HOOK-ENFORCED', mechanism: 'utility-registry.json 的 block 清單由 check_opacity_token_usage.sh 判(寫入前擋,.tsx 與 .css);其中 shadcn 別名、Tailwind 預設陰影、原料色名另由 post_edit_dispatcher.sh → lib/_token_hygiene.sh 在寫入後擋這次新增的行;*.stories.tsx 兩支都不看;' + CI_REPLAY + ';gap-px / gap-0.5 / gap-1.5 與 w-1/3 這類分數寬 hook 不出聲,由 AI 逐處判(audit-prompts.md「47.」末段);2026-05-31 字串精確化(原寫 check_token_hygiene.sh standalone 不存在)' },
   48: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(48) },
   49: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(49) },
   50: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(50) },
   51: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(51) },
   52: { tier: 'HOOK-ENFORCED', mechanism: 'chrome_header_dispatcher.sh → lib/_tab_lg_chrome_header_equal.sh + lib/_header_with_tabs_border.sh + lib/_chrome_header_handcraft.sh BLOCKER(exit 2 傳播,2026-05-31 folded-hook-audit)' },
-  53: { tier: 'HOOK-ENFORCED', mechanism: 'check_spec_class_drift.sh write-time P0 BLOCKER(exit 2;2026-11-21 WP-15b 由 WARN 升級,spec 檔頭 @spec-class-drift-allow 整檔豁免)+ audit-time grep backstop' },
+  53: { tier: 'HOOK-ENFORCED', mechanism: 'check_spec_class_drift.sh write-time P0 BLOCKER(exit 2;2026-11-21 WP-15b 由 WARN 升級,spec 檔頭 @spec-class-drift-allow 整檔豁免)只認「固定 / 寫死 / 硬寫 / hardcode」寫在 h-NN 前面的;' + CI_REPLAY + ';其他說法(例:h-14 寫死、不消費 token)由 AI 逐份判(audit-prompts.md「53.」)' },
   54: { tier: 'HOOK-ENFORCED', mechanism: 'check_story_invariants.sh R8 story_archetype_registry + packages/design-system/ds-canonical/references/story-baseline-registry.json' },
   55: { tier: 'PURE-JUDGMENT', mechanism: 'Token cross-namespace mapping integrity — dispatch agent DS-wide 全掃 semantic.css 12-hue mapping(L246-273)逐 hue 驗 →primitive step 正確;無 deterministic hook(2026-05-31 infra-audit 修假分類,原誤標 HOOK-ENFORCED 卻無 cite hook)' },
   56: { tier: 'HOOK-ENFORCED', mechanism: 'chrome_header_dispatcher.sh → lib/_app_shell_primary_header_consistency.sh BLOCKER(exit 2 傳播,2026-05-31 修 stdin parsing + dispatcher propagate;escape @app-shell-primary-header-allow)' },
@@ -125,7 +128,7 @@ const COVERAGE = {
   58: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(58) + ';scripts/tests/test-fork-governance.mjs 驗兩道 consumer 端執行面的兩面:template 出貨的 SessionStart launcher governance/bin/inject_fork_governance_preamble.sh(已安裝套件或 fork manifest 缺 → GOVERNANCE-COMMON-INSTRUCTION-UNAVAILABLE + npm run setup:all;不改工作樹)與 consumer 已安裝的 hard gate fork/consumer/governance-check.mjs(committed launcher 缺 → GOV-ADAPTER-005;manifest 缺 → GOV-CORPUS-001;npm run governance:check 與 setup:all 經 scripts/setup-governance.mjs 呼叫)。這兩面只在夜間 governance-harnesses.yml 與每週 packaging-canary.yml 跑,PR 必過跑不到;template 的 consumer CI(audit.yml)也不跑這道 hard gate。2026-11-21 前掛 SessionStart hook check_plugin_fork_health.sh,已 retired:DS repo 內早退、fork 分類 DROP、plugin 在非 ds-author target 不跑 = 沒有任何部署情境會出聲' },
   59: { tier: 'HOOK-ENFORCED', mechanism: 'check_substantive_edit_approval_preflight.sh scope apps/** + node_modules/@qijenchen' },
   60: { tier: 'HOOK-ENFORCED', mechanism: 'check_propose_without_benchmark.sh UserPromptSubmit(M26)' },
-  61: { tier: 'HOOK-ENFORCED', mechanism: 'check_item_list_gap.sh(原 M16,BLOCKER)+ check_datatable_invariants.sh r2(原 check_data_table_size_num_to_meta_width.sh;M23c,WARN exit 0)+ audit-time grep backstop' },
+  61: { tier: 'HOOK-ENFORCED', mechanism: 'check_item_list_gap.sh(原 M16,BLOCKER;只擋這次寫入新增的,PR CI 重播時磁碟上就是同一份、相減恆為 0,所以既有的 FileItem 清單由 AI 逐份判)+ check_datatable_invariants.sh r2(原 check_data_table_size_num_to_meta_width.sh;M23c,WARN exit 0;' + CI_REPLAY + ')' },
   62: { tier: 'PURE-JUDGMENT', mechanism: 'Fork Netlify onboarding canonical — dispatch 必 DS-wide enumerate netlify.toml / manager-head / setup-netlify / CLAUDE.md Access-control 段' },
   63: { tier: 'HOOK-ENFORCED', mechanism: 'inject_deploy_url_after_push.sh PostToolUse + scripts/deploy-url.mjs' },
   64: { tier: 'CI-ENFORCED', mechanism: 'standard five-step live observation:PR tree=squash-merge tree=tag tree + immutable release/BOM/npm provenance;no candidate freeze,external activation,offline attestor,or import ceremony' },
@@ -167,7 +170,7 @@ const COVERAGE = {
 const HOOK_RULE_ENFORCEMENT = {
   1: { enforcement: 'block-and-warn', rule: 'post_edit_dispatcher.sh → lib/_story_compile_drift.sh:這次編輯的元件 compile-stories --all --check 有 drift → exit 2(別的元件的 drift 只列 context)' },
   4: { enforcement: 'block', rule: 'check_opacity_token_usage.sh 硬違規 → exit 2;micro-gap / fraction soft note 不屬本維度' },
-  18: { enforcement: 'block-and-warn', rule: 'post_edit_dispatcher.sh → lib/_token_hygiene.sh Check 1:這次新增的行有 shadcn alias → exit 2;既有行只列 governanceContext' },
+  18: { enforcement: 'block-and-warn', rule: 'check_opacity_token_usage.sh 命中 shadcn 別名 → exit 2;post_edit_dispatcher.sh → lib/_token_hygiene.sh Check 1:這次新增的行有 shadcn alias → exit 2;既有行只列 governanceContext' },
   29: { enforcement: 'block-and-warn', rule: 'check_story_invariants.sh R3 category:[P0] trait 缺口 record_worst 2;其餘只印 R3 trait warn' },
   30: { enforcement: 'block-and-warn', rule: 'check_canonical_propagation.sh E.1:[P0] 新檔擋;[P1] 既有檔只提醒' },
   31: { enforcement: 'block-and-warn', rule: 'post_edit_dispatcher.sh → lib/_overlay_handcraft.sh Check 1 / 2.5 / 6:這次新增的行 → exit 2;既有行只列 governanceContext' },
@@ -175,7 +178,7 @@ const HOOK_RULE_ENFORCEMENT = {
   35: { enforcement: 'block', rule: 'check_pattern_invariants.sh C.1 overlay scroll chain(P0,record_worst 2;2026-11-21 WP-15b 由 P1 WARN 升級)' },
   37: { enforcement: 'block', rule: 'check_field_family_invariants.sh A.3 Field state ring SSOT(P0,record_worst 2)' },
   39: { enforcement: 'block', rule: 'check_pattern_invariants.sh C.4 row slot handcraft(P0,record_worst 2)' },
-  47: { enforcement: 'block-and-warn', rule: 'post_edit_dispatcher.sh → lib/_token_hygiene.sh Check 1 / 3 / 4(registry 管的 shadcn alias、Tailwind 預設陰影、原料色名):這次新增的行 → exit 2;既有行只列 governanceContext' },
+  47: { enforcement: 'block-and-warn', rule: 'check_opacity_token_usage.sh 命中 registry block 清單 → exit 2;post_edit_dispatcher.sh → lib/_token_hygiene.sh Check 1 / 3 / 4(registry 管的 shadcn alias、Tailwind 預設陰影、原料色名):這次新增的行 → exit 2;既有行只列 governanceContext' },
   54: { enforcement: 'block', rule: 'check_story_invariants.sh R8:registry antiPattern 命中 → record_worst 2(2026-12-20 BL-760 起 registry 只收 severity block,沒有只出聲的路徑)' },
   53: { enforcement: 'block', rule: 'check_spec_class_drift.sh:命中且 spec 檔頭沒有 @spec-class-drift-allow → exit 2;沒有只提醒的路徑(2026-11-21 WP-15b 升級,outputMode governance-context-or-block)' },
   57: { enforcement: 'block', rule: 'check_ds_anchor_preflight.sh M29 anchor:同 turn 未讀 DS canonical baseline → exit 2' },
@@ -213,6 +216,12 @@ try {
     throw new Error(`coverage classification IDs must exactly match canonical dimensions 1..${expected}`)
   }
   for (const dim of exactDimensions) validateAuditCoverageEntry(COVERAGE[dim], { dim })
+  const textProblems = auditCoverageTextProblems({
+    matrixSource: fs.readFileSync(import.meta.filename, 'utf8'),
+    rubric: fs.readFileSync(path.join(ROOT, 'packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md'), 'utf8'),
+    coverage: COVERAGE,
+  })
+  if (textProblems.length) throw new Error(textProblems.join('; '))
 } catch (error) {
   console.error(`❌ canonical audit dimension inventory invalid:${error.message}`)
   process.exit(1)

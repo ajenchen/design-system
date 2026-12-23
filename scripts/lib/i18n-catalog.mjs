@@ -10,7 +10,7 @@
 // 讀法 = TypeScript 型別檢查器(不是正規表示式):鍵與值的型別取自原始碼本身 —— 預設字是函式時,型別就是它的參數簽名;
 // 預設字物件由別檔展開進來(`...DATA_TABLE_SORT_DEFAULT_LABELS`)時跟著宣告走過去。
 //
-// 認得的寫法(lib/i18n/README.md「元件內部怎麼接」;其他寫法 = 讀不到鍵 → 閘紅,不默默略過):
+// 認得的寫法(lib/i18n/README.md「全部可換的鍵」的「元件內部只有兩種寫法」;其他寫法 = 讀不到鍵 → 閘紅,不默默略過):
 //   1. t('<componentKey>', '<鍵>', <DS 預設>)             —— 鍵是字面字串;預設是字串或函式
 //   2. resolveI18nLabels(t, '<componentKey>', <預設字物件>, <labels prop>[, { keyPrefix: '<前綴>' }])
 //   3. useI18nLabels('<componentKey>', <預設字物件>, <labels prop>[, { keyPrefix: '<前綴>' }])

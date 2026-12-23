@@ -7,6 +7,8 @@ hooks=packages/design-system/ds-canonical/hooks
 name=check_user_question.sh
 hit='可以從 GitHub 下載這 6 份 CI 檔案嗎？'
 owner='請登入後由我繼續處理 (account-holder-platform-action 出處 AGENTS.md#canonical-decision-authority)。'
+# @cite-fixture:下一行的檔名加行號是測試資料,不是引用
+# @cite-fixture:下一行的檔名加行號是測試資料,不是引用
 spec=packages/design-system/src/components/Dialog/dialog.spec.md:299
 question='要保留哪種互動？ (product-ui-ux-decision 出處 AGENTS.md#canonical-decision-authority)'
 product="$question DS 查過:$spec。它改的規格:$spec。"

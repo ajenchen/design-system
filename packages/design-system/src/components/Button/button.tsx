@@ -40,7 +40,7 @@ const LINK_TONE = [
  * 留下的只有:透明底與框、連結色與互動狀態(LINK_TONE)、可點游標、停用的游標與不透明度(同 Button 基底)、圓角與往內畫的焦點框。
  * 這一組本身沒有底線 = 獨立文字連結:滑過只換字色,底線不出現也不消失(tokens/color/color.spec.md「連結 hover = 換色」)。
  * 焦點框往內(focus-ring-inset):句中的字上下貼著同一行的邊(單行標題的 truncate 會把往外的框上下裁掉,多行段落貼著上下行),
- * 四周淨空 < 4px = focus-canonical.md「框怎麼畫」的「被裁切／貼鄰居」那一列。2026-12-11 實測:往外的全域框在擴選提示列只剩左右兩條。
+ * 四周淨空 < 4px = focus-canonical.md「框怎麼畫」的「位置:往內(四周最小淨空 < 4px)」那一列。2026-12-11 實測:往外的全域框在擴選提示列只剩左右兩條。
  * 獨立文字連結共用同一個焦點框,不另寫一套(兩者只差底線)。
  * `w-fit text-start`:任何容器裡盒都是字的寬、字從盒的左緣起排。放進會撐開子項的容器(`flex flex-col` 沒寫 `items-start`、`grid`)時,
  * 原生 `<button>` 會被撐滿整列、瀏覽器預設 `text-align: center` 讓字置中(2026-12-11 核對實量:480px 容器裡字左緣差 212px);
@@ -880,8 +880,7 @@ Button.displayName = 'Button'
  * componentMeta — Story Auto-Compile 系統消費的結構化 canonical
  * (見 governance/planning/story-auto-compile.md Phase 1)
  *
- * compile-stories.mjs 讀本 export + spec.md frontmatter 產出
- * anatomy.stories.tsx 的 variant/size/state/token 矩陣 canonical section。
+ * compile-stories.mjs 讀本 export,核對規格與範例有沒有對齊;它不再產生範例內容。
  *
  * Keys 必跟 buttonVariants cva + spec frontmatter 對齊(compile-time 驗證)。
  */
