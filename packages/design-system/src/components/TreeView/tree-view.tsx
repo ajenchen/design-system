@@ -5,7 +5,7 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { dsDevWarn, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
-import { focusableContainer } from '@/design-system/lib/collection-removal-focus'
+import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { hasProductRemovedOpenerReplacement, isFocusLost, radixTriggerOf, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import {
@@ -1782,7 +1782,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
 
     // ── 列被刪掉時焦點去下一列(2026-09-29 待辦總帳 N46「刪除 / 消失後焦點去下一項」)──
     // consumer 從資料裡拿掉這個節點時,焦點若在這一列或它的按鈕上,搬到**下一列**;沒有下一列 → **上一列**(上一列可能就是父節點);刪到一個不剩 → **樹本身**(2026-12-23;修前掉到 body)。
-    // 落點順序同 FileUpload focusAfterFileRemoval(下一個 → 上一個 → 擁有者)。用 layout effect 的 cleanup:它在 React 把這棵子樹從 DOM
+    // 落點順序 = 全 DS 共用的 `removalRelayTarget`(下一個 → 上一個 → 退路)。用 layout effect 的 cleanup:它在 React 把這棵子樹從 DOM
     // 拆掉之前跑,鄰列都還在、焦點還在列上;passive effect 的 cleanup 跑的時候節點已不在 DOM、焦點早掉到 body。真正搬焦點放到 microtask
     //(commit 同步結束之後):那時列真的不在 DOM 了才搬 —— StrictMode 開發模式會多跑一次 cleanup 再 re-mount,那一次列還在,不搬。
     // 收合中的分支(Collapsible 關閉動畫結束後才卸載、期間 data-state="closed")不算候選:整段子樹都在拆,落點是上一列(= 收合的父節點)。
@@ -1794,18 +1794,15 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       const resting = row && restingFocusOf(document.activeElement, row)
       if (!row || !resting) return
       const tree = row.closest<HTMLElement>('[role="treegrid"]')
-      const wrapper = row.closest<HTMLElement>('[data-tree-id]')
-      if (!tree || !wrapper) return
+      if (!tree) return
+      // 此刻只記下整串列與這一列的位置;落點等真正搬焦點時才挑,一起被移除的鄰列(一次刪好幾列、刪掉整個父節點)那時已不在,自動跳過
       const rows = Array.from(tree.querySelectorAll<HTMLElement>(ROW_SELECTOR))
-        .filter((r) => !wrapper.contains(r) && isInOpenBranch(r) && isRowEnabled(r))
-      const after = rows.find((r) => (wrapper.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)
-      const before = [...rows].reverse().find((r) => (wrapper.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_PRECEDING) !== 0)
-      const target = after ?? before
+      const index = rows.indexOf(row)
       queueMicrotask(() => {
         if (row.isConnected || !tree.isConnected) return
         const { element, layers } = resting
         if (layers.length > 0 && (tree.querySelector(rowSelector(row.dataset.treeRow ?? '')) || hasProductRemovedOpenerReplacement(element))) return
-        const landing = () => (target?.isConnected ? target : focusableContainer(tree))
+        const landing = () => removalRelayTarget(rows.map((r) => (isInOpenBranch(r) && isRowEnabled(r) ? r : null)), index, null) ?? focusableContainer(tree)
         const now = document.activeElement
         if (isFocusLost(now, tree)) landing().focus({ preventScroll: true })
         else if (layers.some((layer) => layer.contains(now))) replaceRemovedOpener([element, ...layers], landing, 'builtin')
