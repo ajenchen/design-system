@@ -2926,9 +2926,8 @@ jobs:
           SHARD: ${{ matrix.shard }}
 
   verify-browser-overlay-rows:
-    # 浮層選項列前緣閘的主掃(全 story 逐則開)與整頁預設字級閘。自己一個 job:跟另一支互不相關的全 story 掃描排在同一個 job 時實測 1183 秒,是當時 CI 最長的一條。
-    # 對照組(--selftest)在 verify-browser-overlay-rows-control:「主掃 + --selftest」同一步在 CI 40244e50 跑 1398 秒、撞 25 分上限被取消
-    #(job 139904390301,不是斷言失敗)。主掃本機 561 秒(2026-11-27,1110 支)。
+    # 整頁預設字級閘、同一區塊每列滑過出現的操作一致(全 story 掃描)。
+    # 浮層選項列前緣對齊標題在 verify-browser-footer-gutter:兩支閘開的是同一批畫面,收成一支、一趟量完。
     name: Verify browser(overlay list rows)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -2961,65 +2960,19 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      - name: Overlay option rows leading edge (browser)
+      - name: Install Chromium + pinned CJK font
         run: |
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
-          # 浮層選項清單每一列的最前緣必須對齊 header 標題(overlay-surface.spec.md「List-as-region in overlay body」第 2 條);來由與量法在閘檔頭。
-          # 這裡只跑主掃;對照組在 verify-browser-overlay-rows-control 平行跑。
-          node scripts/gates/browser/overlay-list-as-region-invariant.mjs
 
       - name: Global body font size (static + browser)
         run: |
           # 整頁預設字級 = text-body,唯一住處 base.css 的 body(typography.spec.md「整頁預設字級」)。靜態與瀏覽器兩層、對照組都在閘檔頭;本機約 10 秒。
           npm run test:global-body-font
 
-  verify-browser-overlay-rows-control:
-    # 選項列前緣閘的對照組:跟主掃同一步會撞 25 分上限(數字與出處記在 verify-browser-overlay-rows 檔頭),2026-11-27 拆出來平行跑。
-    # 準備步驟與它逐字相同、上限沿用它的 25(ci-workflow-scope 斷言)。
-    name: Verify browser(overlay list rows control group)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    needs: [ci-scope, build-browser-artifact]
-    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-overlay-rows-control')
-    env:
-      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
-      GOVERNANCE_BROWSER_REQUIRED: '1'
-    steps:
-      - name: Checkout reviewed source
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-        with:
-          persist-credentials: false
-
-      - name: Setup Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: .node-version
-          cache: npm
-
-      - name: Install locked dependencies once
-        run: npm run --silent setup:dependencies
-
-      - name: Download the shared browser build artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: browser-build
-          path: ${{ runner.temp }}/browser-build
-
-      - name: Restore the shared browser build
-        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      - name: Overlay option rows leading edge control group (browser)
-        run: |
-          npx --no-install playwright install chromium
-          node scripts/gates/static/ci-install-cjk-font.mjs
-          # 對照組:把第一個帶選項清單的面板的列多推 12px(重放 2026-09-17 的真實 bug),偵測器必須判紅,抓到第一筆就收工。沒抓到、或任何一則 story 沒量到都是 exit 1。
-          node scripts/gates/browser/overlay-list-as-region-invariant.mjs --selftest
-
       - name: Hover-reveal actions uniform per region (browser)
         run: |
           # 同一區塊每列滑過出現的操作要一樣,停用列例外(BL-272;row-suffix.spec.md「滑過才出現的列尾後綴」)。判定表 → 全 story 掃描(本機 377 秒)→ 真建置對照組。
-          # 放這個 job:PR #187 上它 4.4–6.0 分(上限 25),加這一步仍在一半左右;瀏覽器由上一步裝好。
           npm run test:hover-reveal-uniform-actions
 
   verify-browser-select-all:
@@ -3225,7 +3178,7 @@ jobs:
           node scripts/gates/browser/reading-context-invariant.mjs --selftest
 
   verify-browser-footer-gutter:
-    # 浮層底部 footer 的左右內距對齊內容左邊界,順帶量按鈕寬度與位置(量法、對照組見 overlay-footer-gutter-invariant.mjs 檔頭)。要逐一開全部 story,
+    # 浮層底部 footer 的左右內距對齊內容左邊界,順帶量按鈕寬度與位置、選項列前緣對齊標題(量法、對照組見 overlay-footer-gutter-invariant.mjs 檔頭)。要逐一開全部 story,
     # 所以自己一個 job(拆自 verify-browser-field-edges,待辦總帳 G10);上限 15 沿用原 job,逼近時只拆格、不調高。
     # 兩格切的是主跑(BL-046):重量幾乎全在主跑(本機同一份建置 411 秒,兩個對照組 16 + 2 秒)。第 a 格 --shard=0/2 + 兩個對照組、
     # 第 b 格 --shard=1/2 + -breaks;story 依建置清單編號 % 2,兩片聯集 = 全掃。
@@ -3290,7 +3243,7 @@ jobs:
       - name: Overlay footer gutter break control groups (browser)
         if: matrix.part == 'b'
         run: |
-          # 四種破法各自只紅自己那一格(按鈕不撐滿 / 主要按鈕靠右 / 操作選取在左 / hug 按鈕不被擠,BL-243)+ 開不了的 story 判成沒量到(閘檔頭)。
+          # 五種破法各自只紅自己那一格(按鈕不撐滿 / 主要按鈕靠右 / 操作選取在左 / hug 按鈕不被擠,BL-243 / 列前緣對齊標題)+ 開不了的 story 判成沒量到(閘檔頭)。
           npm run test:overlay-footer-gutter-breaks
 
   verify-browser-a11y:
@@ -3373,7 +3326,7 @@ jobs:
     name: Verify(tsc + tests + compile + build)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: [ci-scope, build-browser-artifact, build-reference-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
+    needs: [ci-scope, build-browser-artifact, build-reference-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
       - name: Checkout reviewed source
@@ -3418,7 +3371,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    needs: [verify, ci-scope, build-browser-artifact, build-reference-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
+    needs: [verify, ci-scope, build-browser-artifact, build-reference-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
       - name: Checkout reviewed source

@@ -10,7 +10,7 @@
   "contractDigest": "sha256:45bcac6c260b223692c27492acd95df08d7c280a713670b313110c8678b88b43",
   "files": [
     {
-      "hash": "sha256:ef6afea4527d93b606838c74be21e36cc2d36b07b2fc473375b2d3a61ce0136f",
+      "hash": "sha256:035292271385bf100c9934843d02b40e2f97a041bd0d5bf200496750dc35e203",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 56101,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c08437b566b411b697ef6f509e7aee66a377078162b13b938353335f2a332781",
+      "hash": "sha256:c94c1f8e678d4175656df365e983dde2249590b8275e7926c60859f8cb43d2ed",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 135554,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:2499893aad95e5915de37fb11d9d47fd70f75d8c20ef93eeacea2f6ff39142a8",
+  "inputDigest": "sha256:00bbda191080b7e97275a4d94dc76adf4cb0fafd5f20c1e6e6aa9274a6eddd5a",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:501391f1fd6d2f825d5a8985f91a718a0418facf64fbdc39077d39d8bf2bc04a",
+  "snapshotDigest": "sha256:899b9e0991ee4ba8ffe81da2507d9f08b21b53e974b7f9794c2077fd80da5192",
   "sources": [
     {
       "hash": "sha256:d450abc7dd2dce9bb24849ab8e2862560ae9dab3e205cf7b4ef75609e64a3893",
@@ -699,7 +699,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 30,
-      "hash": "sha256:6a3044823b622bb4a6337d8fa1cc16f68cb56c1f4590a3d9cc624c5d5daa61f0",
+      "hash": "sha256:a7fbe660118a7803aeef4348aec9a9e173f6effff21a527cf3034c5e491629fe",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2059,7 +2059,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 20,
-      "hash": "sha256:3f83879f52ea9b398dcd0461970311f9b1ba36bba31c26e7158e361b482fb661",
+      "hash": "sha256:127e942feb29498300c84dbe92543200efcd99b62dec09095b790eed06200463",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2177,7 +2177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:d92e870aa19a6b367966d49dafa6321f0f5faef74e92dd90986f7346010e12bd",
+      "hash": "sha256:99163c73323a6ec49558af70fb69ebc55bd45b1451c5d35977c56aba962c3eb3",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2252,7 +2252,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:22a84f7ff978169b73aa20f0f2217dc41900dd00ca669b2ba9138df79dfe5868",
+      "hash": "sha256:260a96ff6a35bb31117cdc9dd3063f6b16f4171b45b88719798e7bf011518b90",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2315,12 +2315,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2fa0b150d568fe72dc65d25bb8aedd9e576ad07af619e56c1d47ab966f113e56",
+      "hash": "sha256:b9409be0435567b0e3de92331b45d7e20968f4d2bbf4f3fc7ca55d26030da010",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/harness-source-inventory.json",
-      "size": 56077,
+      "size": 55843,
       "type": "file"
     },
     {
@@ -2474,12 +2474,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2eec05f2f16d1407b4585e1cab332162c53dbee79e6b52d9d05e320f76620a31",
+      "hash": "sha256:560a81fac33c3c946233b7f3234f628ddd6e19130d993f282c73f3fb24b4f4fa",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 41407,
+      "size": 41380,
       "type": "file"
     },
     {
@@ -2995,7 +2995,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:af6367e7f82473f923b25e9747bbbf5414a4ba4be4dd89a737f58ecd986e47e4",
+      "hash": "sha256:35c02aef8359e67221e4c27dae4b3844817d1a609e405ea72109991d50d4823a",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3445,8 +3445,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 1013,
-      "hash": "sha256:33383feee5998f44c0b95400b9a5caee211022f775f747ceb82dda5bfe2d2776",
+      "files": 1011,
+      "hash": "sha256:49f90c7cf6282335b2540ff405f8174159c296de25f85c84f199e72d6ff9737d",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

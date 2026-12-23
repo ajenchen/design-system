@@ -41,7 +41,6 @@
     "scripts/gates/static/named-constant-drift-invariant.mjs",
     "scripts/gates/browser/overlay-detached-anchor-invariant.mjs",
     "scripts/gates/browser/overlay-footer-gutter-invariant.mjs",
-    "scripts/gates/browser/overlay-list-as-region-invariant.mjs",
     "scripts/gates/browser/overlay-shortcut-scope-invariant.mjs",
     "scripts/gates/browser/pagination-narrow-ladder-invariant.mjs",
     "scripts/gates/static/rsync-checksum-invariant.mjs",
