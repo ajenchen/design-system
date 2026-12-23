@@ -215,7 +215,7 @@ $(awk 'NR <= 10' "$WORK/added" | sed 's/^/    /')
 
 SSOT:全部選取之後的順序 = 既有選取保留原順序、其餘依來源順序接在後面、去重
   → onValueChange?.(applySelectAll(selectedValues, allOptionValues))
-  取消全選 → clearSelection()
+  取消全選 → clearSelection();選項可以停用時改成只拿掉沒停用的,停用而已選的留著(select-menu.spec.md「架構」)
 
 刻意自寫(例:值不是陣列、沒有順序問題)→ 在那一行或上一行加 \`// @select-all-canonical-allow: <理由>\`。"
 fi

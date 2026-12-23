@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「並存時**舞台鎖捲動**(它對宿主其餘部分仍然是 modal),**常駐區自己的捲動照常**。」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「常駐區**自己開出來的浮層**(下拉清單、它的面板裡再開的下拉)也照常可捲」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#效能 「捲軸不佔寬(macOS / 手機預設)時鎖上寫的也是 0px,會繼承的值沒變」
  * @gate-contract
  *   保證: Dialog 與常駐區並存(`persistentElements`)時,**舞台鎖捲動、常駐區自己的捲動照常**;沒傳 persistentElements 的一般 modal

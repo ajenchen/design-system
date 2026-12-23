@@ -46,6 +46,7 @@
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「AI agent 的入口鈕除外:面板收起後焦點在它上面,按了照舊關這一層」
  * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「focus 只認看得見的焦點(`:focus-visible`):滑鼠關掉對話框後由程式還回來的焦點、滑鼠點下去的焦點都不開卡;卡片已經開著時點觸發點,卡片留著;手指點一下拿到的焦點照開」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#分組（group） 「`group` 對不到任何一個 key 的選項跟沒填一樣:列在最前面、沒有標題那一組」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#架構 「「全選」「取消全選」都不碰停用的選項:沒選的不會選到,已選的留著」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract(2026-05-12 Stream C — Selected renderer / Placeholder vocabulary / Cell surface) 「`Combobox.tagRenderer` / `renderHiddenTag` 4 mode 全接,只有 edit 收得到 `onRemove`」
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#元件封裝慣例例外說明(稽核第 9 維) 「`ref` 與剩餘 DOM attrs `...props` 都落在**當前 mode 的 root wrapper**」
  * @gate-contract

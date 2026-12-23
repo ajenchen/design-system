@@ -417,12 +417,10 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
 
   // 2026-05-16 SSOT canonical fix(Claude+Codex M31 Round 4 共識 + user verbatim「就照你們
   // 的共識做到完美確保有 SSOT」):
-  //
   // 原 fully-replace `selectableOptions.map(v)` = source order reset,會打亂
   // 使用者已經選好的順序。
   // 改 `applySelectAll(selectedValues, all)` SSOT primitive:
   //   `Array.from(new Set([...prevKeys, ...keys]))` — preserve existing + append unselected。
-  //
   // SSOT in `@/design-system/lib/multi-select-ordering` — 未來新 multi-select with Select All
   // footer 必 consume 此 primitive(hook `check_select_all_canonical.sh` 機械強制),
   // 不再各自 reimplement → 防 ordering policy drift。
