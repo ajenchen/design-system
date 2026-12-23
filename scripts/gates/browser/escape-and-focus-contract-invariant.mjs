@@ -42,6 +42,11 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「不可打字時清單 `[cmdk-list]`(`handleNonSearchableAutoFocus`),讓 cmdk 內建方向鍵 / Enter / Home / End 導覽生效,而且反白的 `aria-activedescendant` 就寫在握著焦點的這個元素上,讀屏一打開就念得出反白的是哪一項」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#A11y 預設 「點 / Tab 到下一欄 — 提交,焦點在那一欄;輸入框等焦點落定才換回連結(`../../lib/focus-landing.ts`,InlineEdit 同一支)」
  * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#互動模型（view ↔ edit 二態 canonical;hover 是 view 子態） 「點的是別的欄位時,輸入框等焦點落到那一欄才換回 view(`../../lib/focus-landing.ts`;失焦當下就換,放在 Dialog 裡焦點會落到對話框外框)」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「在常駐區按不關這一層、留給那一區的控件;焦點回到這一層再按才關」
+ * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「focus 只認看得見的焦點(`:focus-visible`):滑鼠關掉對話框後由程式還回來的焦點、滑鼠點下去的焦點都不開卡」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#分組（group） 「`group` 對不到任何一個 key 的選項跟沒填一樣:列在最前面、沒有標題那一組」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract(2026-05-12 Stream C — Selected renderer / Placeholder vocabulary / Cell surface) 「`Combobox.tagRenderer` / `renderHiddenTag`(4 mode 全接;只有 edit 收得到 `onRemove`」
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#元件封裝慣例例外說明(稽核第 9 維) 「`ref` 與剩餘 DOM attrs `...props` 都落在**當前 mode 的 root wrapper**」
  * @gate-contract
  *   保證: 「這一下 Esc 由誰處理」與「焦點不掉到 body」兩條跨元件規則(ds-canonical/references/keyboard-model-canonical.md
  *        「焦點所在的控件自己那一層也算一層」「按了之後自己變停用:焦點留在原處」「關了之後焦點去哪」)在**每一個宣告了自己有一層的 DS 控件**上
@@ -199,6 +204,11 @@
  *   S-fragment-*           RadioGroup / ChipGroup / Field / AgentConversation / StepItem 的子項用 Fragment 包、夾著沒成立的條件渲染 → 跟直接寫長得一樣
  *   F-toast-coexist-esc    不擋背景的對話框開著、焦點在通知裡按 Esc → 先離開通知,再按一下才關
  *   S-breadcrumb-fragment  用 Fragment 包的 BreadcrumbItem 每一層都在、超過上限照樣收進 ⋯(修前整段消失)
+ *   E-coexist-aside-esc    不擋背景的 Dialog / FileViewer 開著、焦點在旁邊常駐區的輸入框按 Esc → 不關、焦點留在原處;焦點回到浮層裡再按才關(修前直接關掉)
+ *   F-hovercard-return     觸發點同時是對話框的開啟鈕:滑鼠開、滑鼠點 × 關 → 開著時與關掉後卡片都不自己跳出來;鍵盤 Esc 關掉、焦點還回來 → 照開
+ *   S-group-unmatched      選項的 group 對不到任何分組 → 照樣列出來(歸到沒有標題的那一組);看得到的 = 「全選」選得到的
+ *   S-tag-renderer-modes   Combobox 的 tagRenderer 在可編輯 / 唯讀 / 停用 / 純顯示都畫得出來;只有可編輯收得到 onRemove
+ *   S-date-ref-modes       DatePicker 收得到 ref / data-* / style 的模式:可編輯、唯讀、停用、帶圖示的純顯示(純文字顯示例外,date-picker.spec.md)
  *   F-create-single / F-create-multi 可搜尋可新建:單選(Select、直接用 SelectMenu)選建立列(滑鼠 / Enter)→ 收起、關鍵字清空、焦點回欄位(同選既有選項;修前清單不收);
  *                      多選(Combobox 兩種搜尋框位置)→ 不收、關鍵字清空(select-menu.spec.md「搜尋關鍵字何時保留、何時清空」;2026-12-22 產品端回報)
  *   F-breadcrumb-no-href Dialog 標題列的麵包屑第一層沒有 href → 焦點在最後一格按 Tab 繞回第一個連結、Shift+Tab 回最後一格(breadcrumb.spec.md「邊界案例」;
@@ -1256,6 +1266,48 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /const childArr = flattenChildren\(children\)/, 'const childArr = React.Children.toArray(children)'),
   },
   {
+    id: 'coexist-aside-escape-closes',
+    what: '並存浮層不看焦點在不在常駐區(2026-12-23 前:在旁邊那一區按 Esc 把對話框 / 檢視器關掉)',
+    file: 'lib/overlay-escape.ts',
+    expectRed: ['E-coexist-aside-esc'],
+    apply: (src) => replaceOnce(src, /if \(isOutsideLayer\?\.\(event\)\) \{/, 'if (false) {'),
+  },
+  {
+    id: 'hovercard-opens-on-any-focus',
+    what: 'HoverCard 的觸發點拿到任何焦點都開卡(2026-12-23 前:滑鼠關掉對話框、焦點還回來就跳卡)',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['F-hovercard-return'],
+    apply: (src) => replaceOnce(src, /if \(!matchesFocusVisible\(event\.currentTarget\)\) hideFromRadixOpen\(event\)/, ''),
+  },
+  {
+    id: 'group-unmatched-dropped',
+    what: 'group 對不到的選項不畫(2026-12-23 前:清單寫「沒有選項」,按全選卻選到它)',
+    file: 'components/SelectMenu/select-menu.tsx',
+    expectRed: ['S-group-unmatched'],
+    apply: (src) => replaceOnce(src, /!o\.group \|\| !groups\.some\(\(g\) => g\.key === o\.group\)/, '!o.group'),
+  },
+  {
+    id: 'tag-renderer-edit-only',
+    what: 'tagRenderer 只有可編輯時呼叫(2026-12-23 前:唯讀 / 停用 / 純顯示一律畫預設標籤)',
+    file: 'components/Combobox/combobox.tsx',
+    expectRed: ['S-tag-renderer-modes'],
+    apply: (src) => replaceOnce(src, /renderTag=\{\(item\) => tagRenderer\n/, 'renderTag={(item) => undefined\n'),
+  },
+  {
+    id: 'date-display-icon-drops-ref',
+    what: 'DatePicker 帶圖示的純顯示不接 ref / data-*(2026-12-23 前)',
+    file: 'components/DatePicker/date-picker.tsx',
+    expectRed: ['S-date-ref-modes'],
+    apply: (src) => replaceOnce(src, /          ref=\{ref\}\n          \{\.\.\.\(props as React\.HTMLAttributes<HTMLDivElement>\)\}\n          className=\{cn\(fieldWrapperStyles\(\{ mode: 'view'/, "          className={cn(fieldWrapperStyles({ mode: 'view'"),
+  },
+  {
+    id: 'date-readonly-drops-ref',
+    what: 'DatePicker 唯讀 / 停用不接 ref(2026-12-23 前)',
+    file: 'components/DatePicker/date-picker.tsx',
+    expectRed: ['S-date-ref-modes'],
+    apply: (src) => replaceOnce(src, /          ref=\{ref\}\n(          className=\{cn\(fieldWrapperStyles\(\{ mode: resolvedMode[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*ariaLabel: accessibleName)/, '$1'),
+  },
+  {
     id: 'covered-copy-not-told',
     what: '版面上那一份不知道自己被 Menu 浮層蓋住(2026-12-22 前:兩份側欄內容各開一份,互相標成 aria-hidden;Popover 一打開就關)',
     file: 'lib/overlay-portal.tsx',
@@ -1325,6 +1377,8 @@ import { Input } from '@/design-system/components/Input/input'
 import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator } from '@/design-system/components/Breadcrumb/breadcrumb'
 import { Steps, StepItem, StepLabel, StepContent } from '@/design-system/components/Steps/steps'
 import { ChipGroup, Chip } from '@/design-system/components/Chip/chip'
+import { Tag } from '@/design-system/components/Tag/tag'
+import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
@@ -2577,7 +2631,64 @@ function BreadcrumbFragmentScene() {
   )
   return <div><div data-trail="short">{trail(['專案', '官網改版'])}</div><div data-trail="long">{trail(['行銷', '專案', '官網改版'])}</div></div>
 }
+// E-coexist-aside-esc:不擋背景的 Dialog / FileViewer 旁邊留一區(評論)照常可用
+function CoexistAsideScene({ kind }) {
+  const [open, setOpen] = React.useState(false)
+  const aside = React.useRef(null)
+  const keep = React.useCallback(() => [aside.current].filter(Boolean), [])
+  window.__closeScene = () => setOpen(false)
+  return (
+    <div>
+      <button type="button" data-open onClick={() => setOpen(true)}>開啟詳情</button>
+      {kind === 'dialog'
+        ? <Dialog open={open} onOpenChange={setOpen} persistentElements={keep}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>任務 #4821</DialogTitle></DialogHeader><DialogBody><label>標題<input name="title" /></label></DialogBody></DialogContent></Dialog>
+        : <FileViewer id="scene-dialog" open={open} onOpenChange={setOpen} persistentElements={keep} files={[{ id: 'f1', url: 'about:blank', name: '合約.zip', mimeType: 'application/zip', size: 2048 }]} />}
+      <aside ref={aside}><label>新增評論<input name="comment" /></label></aside>
+    </div>
+  )
+}
+// F-hovercard-return:人員卡的觸發點同時是對話框的開啟鈕
+function HoverCardReturnScene() {
+  const [open, setOpen] = React.useState(false)
+  window.__closeScene = () => setOpen(false)
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <HoverCard>
+        <HoverCardTrigger asChild><DialogTrigger asChild><button type="button" data-open>王小明</button></DialogTrigger></HoverCardTrigger>
+        <HoverCardContent className={HOVER_CARD_SURFACE_CLASS}><div data-card>設計部</div></HoverCardContent>
+      </HoverCard>
+      <DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>編輯成員</DialogTitle></DialogHeader><DialogBody>王小明</DialogBody></DialogContent>
+    </Dialog>
+  )
+}
+// S-group-unmatched:「台北辦公室」的 group 寫了一個不存在的分組
+function GroupUnmatchedScene() {
+  const [value, setValue] = React.useState([])
+  return <div>
+    <SelectMenu multiple searchable value={value} onValueChange={setValue} groups={[{ key: 'overseas', label: '海外' }]}
+      options={[{ value: 'taipei', label: '台北辦公室', group: 'domestic' }, { value: 'tokyo', label: '東京辦公室', group: 'overseas' }]}>
+      <button type="button" data-group-open>選擇辦公室</button>
+    </SelectMenu>
+    <output data-group-value>{value.join(',')}</output>
+  </div>
+}
+// S-tag-renderer-modes / S-date-ref-modes:同一份內容,四種模式並排
+const FOUR_MODES = [['edit', { mode: 'edit' }], ['readonly', { mode: 'readonly' }], ['disabled', { mode: 'disabled' }], ['view', { mode: 'view' }], ['viewIcon', { mode: 'view', showDisplayEndIcon: true }]]
+function ModesScene() {
+  const refs = React.useRef({})
+  React.useEffect(() => { window.__dateRefs = () => Object.fromEntries(FOUR_MODES.map(([key]) => [key, refs.current[key]?.getAttribute('data-testid') ?? null])) }, [])
+  const renderTag = (item, onRemove, state) => <Tag onRemove={onRemove}><span data-custom-tag data-tag-mode={state.mode} data-removable={String(!!onRemove)}>{item.label}</span></Tag>
+  return <div>
+    {FOUR_MODES.map(([key, mode]) => <div key={key} data-tags={key} style={{ width: 360 }}><Combobox aria-label={'標籤 ' + key} options={[{ value: 'urgent', label: '重要' }, { value: 'external', label: '外部' }]} value={['urgent', 'external']} onChange={() => {}} tagRenderer={renderTag} {...mode} /></div>)}
+    {FOUR_MODES.map(([key, mode]) => <DatePicker key={key} ref={(el) => { refs.current[key] = el }} data-testid={'due-' + key} style={{ marginTop: 7 }} aria-label={'截止日 ' + key} value="2026-12-23" onChange={() => {}} {...mode} />)}
+  </div>
+}
 const SCENES = {
+  coexistAsideDialog: () => <CoexistAsideScene kind="dialog" />,
+  coexistAsideViewer: () => <CoexistAsideScene kind="viewer" />,
+  hoverCardReturn: () => <HoverCardReturnScene />,
+  groupUnmatched: () => <GroupUnmatchedScene />,
+  modes: () => <ModesScene />,
   comboFieldList: () => <ComboFieldListScene />,
   tree: () => <TreeScene />,
   breadcrumbFragment: () => <BreadcrumbFragmentScene />,
@@ -4542,6 +4653,75 @@ async function runChecks(page, only) {
   const chipMenu = await page.evaluate(() => [...document.querySelectorAll('[role="menu"] [role^="menuitem"]')].map((el) => el.textContent.trim()))
   await d.press('Escape')
   check('S-fragment-chip', 'contract', 'ChipGroup layout="menu" 的 Chip 用 Fragment 包 → ⌄ 選單照樣列出每一顆', same('chip') && chipMenu.join() === '待處理,進行中,已完成,已封存', { chipMenu, ...pairs.chip })
+  })
+
+  await part(async () => {
+  // ── E-coexist-aside-esc(並存:焦點在旁邊常駐區按的 Esc 不屬於這一層;dialog.spec.md「並存」、file-viewer.spec.md 同一條)──
+  const asideEsc = {}
+  for (const kind of ['Dialog', 'Viewer']) {
+    await scene(`coexistAside${kind}`); await openDialog()
+    await d.click('input[name="comment"]')
+    const at = () => page.evaluate(() => ({ open: !!document.querySelector('#scene-dialog[data-state="open"]'), inAside: document.activeElement?.name === 'comment', inside: !!document.querySelector('#scene-dialog')?.contains(document.activeElement) }))
+    const typing = await at()
+    needs(typing.open && typing.inAside, `${kind}:點不進旁邊那一區的輸入框`, typing)
+    await d.press('Escape')
+    const first = await at()
+    let second = null
+    if (first.open) {
+      await page.evaluate(() => document.querySelector('#scene-dialog button, #scene-dialog input')?.focus()); await d.settle()
+      const back = await at()
+      needs(back.inside, `${kind}:焦點放不回浮層裡`, back)
+      await d.press('Escape')
+      second = await at()
+    }
+    asideEsc[kind] = { first, second }
+  }
+  check('E-coexist-aside-esc', 'contract', '不擋背景的 Dialog / FileViewer 開著、焦點在旁邊常駐區的輸入框按 Esc → 不關、焦點留在原處;焦點回到浮層裡再按一下 → 關',
+    Object.values(asideEsc).every((r) => r.first.open && r.first.inAside && r.second && !r.second.open), asideEsc)
+  })
+
+  await part(async () => {
+  // ── F-hovercard-return(不是鍵盤給的焦點不開卡;hover-card.spec.md「A11y 預設」)──
+  // 「沒有跳出來」要等過開啟延遲才算數:等 1.5 秒(卡片延遲的兩倍以上);同一場的鍵盤那一輪證明這個等法等得到卡
+  const CARD = '[data-card]'
+  const cardWithin = () => page.waitForSelector(CARD, { timeout: 1500 }).then(() => true, () => false)
+  await scene('hoverCardReturn')
+  await d.click('[data-open]'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開')
+  const whileOpen = await cardWithin()
+  await d.click(`${DIALOG} button[aria-label="關閉"]`)
+  await page.mouse.move(2, 700)
+  const mouse = { whileOpen, ...await page.evaluate(() => ({ closed: !document.querySelector('#scene-dialog[data-state="open"]'), onTrigger: !!document.activeElement?.matches('[data-open]'), focusVisible: !!document.activeElement?.matches(':focus-visible') })), after: await cardWithin() }
+  needs(mouse.closed && mouse.onTrigger && !mouse.focusVisible, '滑鼠關掉後焦點沒回觸發點,或那是看得見的焦點(量不到這一條)', mouse)
+  await scene('hoverCardReturn')
+  await d.press('Tab'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, '鍵盤打不開對話框')
+  await d.press('Escape')
+  const keyboard = { ...await page.evaluate(() => ({ onTrigger: !!document.activeElement?.matches('[data-open]'), focusVisible: !!document.activeElement?.matches(':focus-visible') })), after: await cardWithin() }
+  check('F-hovercard-return', 'contract', '人員卡的觸發點同時是對話框的開啟鈕:滑鼠開、滑鼠點 × 關 → 對話框開著時與關掉後都不跳卡;鍵盤 Esc 關、焦點還回來 → 卡照開',
+    !mouse.whileOpen && !mouse.after && keyboard.onTrigger && keyboard.focusVisible && keyboard.after, { mouse, keyboard })
+  })
+
+  await part(async () => {
+  // ── S-group-unmatched(選項的 group 對不到分組;select-menu.spec.md「分組(group)」)──
+  await scene('groupUnmatched')
+  await d.click('[data-group-open]'); await waitSel('[cmdk-list]', '選單沒開')
+  const listed = await page.evaluate(() => ({ rows: [...document.querySelectorAll('[cmdk-item]')].map((el) => el.textContent.trim()), headings: [...document.querySelectorAll('[cmdk-group-heading]')].map((el) => el.textContent.trim()).filter(Boolean) }))
+  await page.getByRole('button', { name: '全選', exact: true }).click(); await d.settle()
+  const picked = await page.textContent('[data-group-value]')
+  await d.press('Escape')
+  check('S-group-unmatched', 'contract', '選項的 group 對不到任何分組 → 照樣列出來、排在最前、沒有標題;按「全選」選到的就是看得到的那幾個',
+    listed.rows.join() === '台北辦公室,東京辦公室' && listed.headings.join() === '海外' && picked === 'taipei,tokyo', { listed, picked })
+  })
+
+  await part(STYLED, async () => {
+  // ── S-tag-renderer-modes / S-date-ref-modes(四種模式同一份內容;field-controls.spec.md「共享 contract」(a)、date-picker.spec.md「元件封裝慣例例外說明」)──
+  await scene('modes')
+  const tagModes = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-tags]')].map((box) => [box.dataset.tags, [...box.querySelectorAll('[data-custom-tag]')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden').map((el) => [el.textContent.trim(), el.dataset.tagMode, el.dataset.removable].join(':'))])))
+  const tagsOf = (mode, removable) => ['重要', '外部'].map((label) => `${label}:${mode}:${removable}`).join()
+  check('S-tag-renderer-modes', 'contract', 'Combobox 傳了 tagRenderer → 可編輯 / 唯讀 / 停用 / 純顯示(含帶圖示的)都是自訂的標籤,拿得到當下的 mode;只有可編輯收得到 onRemove',
+    tagModes.edit?.join() === tagsOf('edit', true) && ['readonly', 'disabled', 'view'].every((m) => tagModes[m]?.join() === tagsOf(m, false)) && tagModes.viewIcon?.join() === tagsOf('view', false), tagModes)
+  const dates = await page.evaluate(() => { const refs = window.__dateRefs(); return Object.fromEntries(Object.keys(refs).map((key) => { const el = document.querySelector(`[data-testid="due-${key}"]`); return [key, { ref: refs[key], found: !!el, marginTop: el ? getComputedStyle(el).marginTop : null }] })) })
+  check('S-date-ref-modes', 'contract', 'DatePicker 的 ref / data-testid / style 在可編輯、唯讀、停用、帶圖示的純顯示都落在欄位最外層同一個元素(純文字顯示沒有外框,不接 —— 規格寫明的例外)',
+    ['edit', 'readonly', 'disabled', 'viewIcon'].every((key) => dates[key]?.ref === `due-${key}` && dates[key].found && dates[key].marginTop === '7px'), dates)
   })
 
   await part(async () => {

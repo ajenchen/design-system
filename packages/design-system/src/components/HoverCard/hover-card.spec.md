@@ -144,7 +144,7 @@ HoverCard 是**純行為 primitive**(只提供 hover 觸發邏輯 + 定位 + 動
 **Keyboard 行為**:
 
 - Tab — 進入 trigger
-- Hover / focus — 開啟 card
+- Hover / focus — 開啟 card。focus 只認看得見的焦點(`:focus-visible`):滑鼠關掉對話框後由程式還回來的焦點、滑鼠點下去的焦點都不開卡(同 `../Tooltip/tooltip.spec.md`「A11y 預設」「程式搬來的焦點不顯示」)
 - Esc — 關閉
 
 **Focus**:non-modal hover/focus surface — focus 開啟 surface,**不 trap**,focus 仍在 trigger,Esc 關閉。Visible ring(`outline: 2px solid var(--ring)`,幾何 `ds-canonical/references/focus-canonical.md`「框怎麼畫」)。

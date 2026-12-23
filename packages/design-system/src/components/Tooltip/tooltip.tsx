@@ -306,8 +306,8 @@ const Tooltip = ({
   return insideProvider ? tooltip : <TooltipProvider>{tooltip}</TooltipProvider>
 }
 
-/** 元素此刻是不是「看得見的焦點」;環境不認 :focus-visible(舊版 jsdom)時當成是,維持 Radix 原行為 */
-function matchesFocusVisible(el: Element): boolean {
+/** @internal — 元素此刻是不是「看得見的焦點」;環境不認 :focus-visible(舊版 jsdom)時當成是,維持 Radix 原行為(HoverCard 的觸發點同一支) */
+export function matchesFocusVisible(el: Element): boolean {
   try {
     return el.matches(':focus-visible')
   } catch {
@@ -316,6 +316,7 @@ function matchesFocusVisible(el: Element): boolean {
 }
 
 /**
+ * @internal — HoverCard 的觸發點同一支(兩家 Radix Trigger 的 onFocus 同一個組法)。
  * 讓 Radix Trigger 的 onFocus / onPointerMove 這一次不開提示,而且對 Radix 來說整件事像沒發生(程式搬來的焦點不開提示,見下方 TooltipTrigger onFocus;
  * 壓住不開的提示,見上方 TooltipSuppressedContext)。
  * Radix 的 onFocus = composeEventHandlers(本元件的 onFocus, 開提示):本元件的 handler 一返回,它就讀**一次** event.defaultPrevented,
@@ -328,7 +329,7 @@ function matchesFocusVisible(el: Element): boolean {
  * defaultPrevented,擋了會連它們一起擋。所以只讓「緊接著的那一次讀取」看到 true,讀完當場恢復原值;萬一沒人讀(日後 Radix 改寫),
  * 這一次派送結束時恢復。
  */
-function hideFromRadixOpen(event: React.SyntheticEvent<HTMLElement>) {
+export function hideFromRadixOpen(event: React.SyntheticEvent<HTMLElement>) {
   const original = event.defaultPrevented
   let restored = false
   const restore = () => {

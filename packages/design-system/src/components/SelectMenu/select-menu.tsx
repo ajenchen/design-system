@@ -465,7 +465,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   const listMaxHeight = maxHeight ?? (describedRows ? OVERLAY_LIST_MAX_HEIGHT.described[size] : undefined)
 
   // ── Grouping ──
-  // 沒填 group 的項目歸預設群組;預設群組在「建議」情境下必有標題(suggestionsLabel),其他情境無標題。
+  // 沒填 group、或 group 對不到 `groups` 任何一個 key 的項目歸預設群組(對不到就不畫的話,清單看不到、「全選」卻選得到);預設群組在「建議」情境下必有標題(suggestionsLabel),其他情境無標題。
   const groupedOptions = React.useMemo(() => {
     const defaultLabel = showSuggestionHeading ? suggestionsLabel : ''
     if (!groups?.length) return [{ key: '__default', label: defaultLabel, options: visibleOptions }]
@@ -473,7 +473,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
       ...g,
       options: visibleOptions.filter((o) => o.group === g.key),
     }))
-    const ungrouped = visibleOptions.filter((o) => !o.group)
+    const ungrouped = visibleOptions.filter((o) => !o.group || !groups.some((g) => g.key === o.group))
     if (ungrouped.length) {
       grouped.unshift({ key: '__default', label: defaultLabel, options: ungrouped })
     }

@@ -1606,7 +1606,8 @@ const sidebarMenuButtonVariants = cva(
     "[&:where(:has(~:is([data-sidebar=menu-inline-actions],[data-sidebar=menu-action]):hover))]:text-foreground",
     // 鍵盤游標一律畫框、不上底色(focus-canonical 規則二,user 2026-09-09 拍板);選單鈕撐滿側欄寬度 → 內描邊。
     // 2026-09-09 之前非當前項的焦點用 hover 同色底(AI 推導,user 撤回);hover 的底色與文字色只屬於滑鼠。
-    "focus-visible:focus-ring-inset",
+    // `not-data-pointer-focus`:滑鼠給的焦點不畫框(focus-canonical.md「什麼時候畫(真焦點)」;帳號鈕是選單觸發鈕,滑鼠收起選單時焦點由程式還回來)。
+    "focus-visible:not-data-pointer-focus:focus-ring-inset",
     // 2026-05-31 M24:SidebarMenuButton 主要為 icon+label(currentColor 可改寫)→ 用 semantic
     // text-fg-disabled 對齊 MenuItem primitive(menu-item.tsx 停用時的 `text-fg-disabled`:列、前綴圖示、名字三處 + item-anatomy.tsx#ItemContent),
     // 非 opacity-disabled(opacity 保留給圖片/avatar/Switch 等無法改寫內部色者,per color.spec.md「Disabled 狀態」/「Utility Tokens」)。

@@ -1,4 +1,3 @@
-// @renderer-symmetry-allow: ComboboxTagStack(view path)接 consumer tagRenderer 是 Stream C 下 cycle 工作 — 2026-05-12 先 ship Issues 2/3/4 surgical fixes(placeholder vocabulary + cell surface metrics + placeholder truncate),tagRenderer view-path unify deferred per field-controls.spec.md 共享 contract a。當前 multi=1 顯示已透過 PeoplePicker tagRenderer(people-picker.tsx#PeoplePicker)PersonDisplay SSOT 對齊;其他 Combobox consumer 走預設 `<Tag>` 純文字(一般選項只有文字標籤)。(2026-11-21 複查仍成立:view path 的 ComboboxTagStack 仍不接 tagRenderer;唯一的 tagRenderer consumer PeoplePicker 在 view 走 MultiPersonDisplay、不經此 path,與 field-controls.spec.md 共享 contract (a) 的現況句一致)
 // code-quality-allow: file-size — Combobox 含 CustomCombobox / ReadonlyMultiSelect / ComboboxTagStack + 共用 helpers(單行 Tag 列的量測 2026-10-13 已抽到 ../OverflowIndicator/overflow-tag-list.tsx);CustomCombobox 的觸發欄位、鍵盤與搜尋框共用同一組 state / ref,拆檔要把十幾個 ref 與 handler 跨檔傳遞。
 import * as React from 'react'
 import { flushSync } from 'react-dom'
@@ -97,12 +96,13 @@ type ComboboxOverflowShape = 'circle' | 'tag'
 // Phase B2(2026-05-05):原 ComboboxDisplay sub-component 已 retire,改 inline `<Combobox mode="view">`。
 // 本 helper 只負責 tag-stack 內容渲染(OverflowTagList 消費),不包 Field wrapper。
 function ComboboxTagStack({
-  value, options, tagSize = 'md', wrap = false, bare = false, disabled = false,
+  value, options, tagSize = 'md', wrap = false, bare = false, mode, tagRenderer, renderHiddenTag,
 }: {
   value?: string[] | null; options?: ComboboxOption[]; tagSize?: 'sm' | 'md' | 'lg'
   /** true = 不自己包一層:呼叫端的欄位外框就是 Tag 列的容器(唯讀 / 停用欄位) */
-  wrap?: boolean; bare?: boolean; disabled?: boolean
-}) {
+  wrap?: boolean; bare?: boolean; mode: FieldMode
+} & Pick<ComboboxProps, 'tagRenderer' | 'renderHiddenTag'>) {
+  const disabled = mode === 'disabled'
   const emptyDisplay = useFieldEmptyDisplay()
   if (!value || value.length === 0) return <span className={fieldEmptyColorClass(disabled ? 'disabled' : 'view')}>{emptyDisplay}</span>
   const items = value.map(v => ({ value: v, label: options?.find(o => o.value === v)?.label ?? v }))
@@ -117,7 +117,11 @@ function ComboboxTagStack({
       // multiSelect 動態 +N」+ `data-table.spec.md`「禁止事項」「Tag 不可被外層 overflow-hidden 裁掉邊框」)。
       // Trade-off:長 tag 觸發 +N 提前(160 + gap + overflowW > available 較 quick)— acceptable per user。
       // Round 2 dynamic slot maxWidth 提案經 user + codex 共識撤回(3 chicken-and-egg fatal,KISS 勝)。
-      renderTag={(item) => <Tag size={tagSize} className={disabledClass}>{item.label}</Tag>} />
+      // consumer 的 tagRenderer 四態同一支(field-controls.spec.md「共享 contract」(a));這三態不能移除 → onRemove 是 undefined,× 自然不畫
+      renderTag={(item) => tagRenderer
+        ? tagRenderer(item, undefined, { searchActive: false, mode })
+        : <Tag size={tagSize} className={disabledClass}>{item.label}</Tag>}
+      renderHiddenTag={renderHiddenTag && ((item) => renderHiddenTag(item, undefined))} />
   )
 
   if (bare) return content
@@ -145,9 +149,11 @@ function ComboboxTagStack({
  * `searchActive`:欄位內搜尋框開著(`searchIn='trigger'` + 清單打開)。此刻值裡**用文字畫的部分**讓位給搜尋框,有框的東西(Tag、頭像)留著
  * (people-picker.spec.md §C「open + inline-search」列:多人只選 1 位時名字的位置換成插入點;「不限」同一條由本元件自己做,
  * select-menu-unrestricted.spec.md「欄位顯示」)。PeoplePicker 多人頭像堆疊用它把「頭像 + 名字」換成「頭像 + 空出名字的位置」(插入點就在原本名字那條線)。
+ * `mode`:欄位此刻的模式(2026-12-23)。四種模式都呼叫同一支 `tagRenderer`,要在停用時把自己的標籤變灰就看它。
  */
 export interface ComboboxTagRenderState {
   searchActive: boolean
+  mode: FieldMode
 }
 
 export interface ComboboxProps {
@@ -272,11 +278,12 @@ export interface ComboboxProps {
    *
    * 設了 → 每個 selected tag pill 走 consumer 提供的 ReactNode(收 item={value, label}
    * + onRemove,consumer 自己組 onRemove);沒設 → 走預設 `<Tag>` text-only pill。
+   * 可編輯、唯讀、停用、純顯示四種模式都用它;只有可編輯時收得到 `onRemove`,其餘是 undefined(原樣傳給 `<Tag onRemove>` 就不畫 ×)。
    *
    * 用例:PeoplePicker(multi)用此 slot 把 selected tag 換成 avatar + name pill,而非
    * 純文字 Tag。對齊 PeoplePicker = Combobox wrapper SSOT。
    */
-  tagRenderer?: (item: { value: string; label: string }, onRemove: () => void, state: ComboboxTagRenderState) => React.ReactNode
+  tagRenderer?: (item: { value: string; label: string }, onRemove: (() => void) | undefined, state: ComboboxTagRenderState) => React.ReactNode
   /**
    * 2026-05-14 I4 fix:Optional renderer for hidden items in `+N` overflow popover
    * (對齊 view path MultiPersonDisplay overflow popover 含 avatar SSOT)。PeoplePicker stack
@@ -285,7 +292,7 @@ export interface ComboboxProps {
    * **移除一律用第二個參數 `onRemove`**(2026-09-30):它走與欄位上 Tag 相同的移除路徑(焦點接力 → onChange),
    * 自己呼叫 onChange 會跳過焦點接力 —— 焦點在被移除的 × 上時掉到 body(PeoplePicker 修前實測)。
    */
-  renderHiddenTag?: (item: { value: string; label: string }, onRemove: () => void) => React.ReactNode
+  renderHiddenTag?: (item: { value: string; label: string }, onRemove: (() => void) | undefined) => React.ReactNode
   /**
    * @internal PeoplePicker stack wrapper 內部協議 — end-user 勿用(measurement-layer hook)。
    *
@@ -367,8 +374,8 @@ const getIconSize = (size: string) => ICON_SIZE[size as 'sm' | 'md' | 'lg']
 function ReadonlyMultiSelect({
   mode, variant: variantProp, width, size, options, value, wrap, className, showDisplayEndIcon = false,
   unrestricted = false, unrestrictedLabel, unrestrictedValue = '__unrestricted__',
-  ariaLabel, labelledBy, id,
-}: Pick<ComboboxProps, 'mode' | 'width' | 'size' | 'options' | 'value' | 'wrap' | 'className' | 'showDisplayEndIcon' | 'unrestricted' | 'unrestrictedValue'> & {
+  ariaLabel, labelledBy, id, tagRenderer, renderHiddenTag,
+}: Pick<ComboboxProps, 'mode' | 'width' | 'size' | 'options' | 'value' | 'wrap' | 'className' | 'showDisplayEndIcon' | 'unrestricted' | 'unrestrictedValue' | 'tagRenderer' | 'renderHiddenTag'> & {
   /** 「不限」的字:唯一呼叫端 CustomCombobox 已解析好(prop → I18nProvider `combobox.unrestrictedLabel` → 預設)才傳進來 */
   unrestrictedLabel: string
   /** @internal 2026-07-14 API 策展 E:內部 render helper 吃 FieldVariantInternal(naked 由 cell-registry 通道傳入)*/
@@ -407,7 +414,7 @@ function ReadonlyMultiSelect({
       if (isUnrestrictedOnly) return <TruncatedText className={cn(fieldDisplayTextClass(sz), className)}>{unrestrictedLabel}</TruncatedText>
       if (!hasTags) return <span className={cn(fieldDisplayTextClass(sz), fieldEmptyColorClass(resolvedMode), className)}>{emptyDisplay}</span>
       return (
-        <ComboboxTagStack value={value} options={options} tagSize={sz} wrap={wrap} />
+        <ComboboxTagStack value={value} options={options} tagSize={sz} wrap={wrap} mode={resolvedMode} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
       )
     }
     return (
@@ -420,7 +427,7 @@ function ReadonlyMultiSelect({
         data-field-mode="view"
       >
         {hasTags ? (
-          <ComboboxTagStack value={value} options={options} tagSize={sz} wrap={wrap} />
+          <ComboboxTagStack value={value} options={options} tagSize={sz} wrap={wrap} mode={resolvedMode} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
         ) : (
           isUnrestrictedOnly
             ? <TruncatedText className={cn('flex-1', fieldDisplayTextClass(sz))}>{unrestrictedLabel}</TruncatedText>
@@ -455,7 +462,7 @@ function ReadonlyMultiSelect({
       aria-disabled={resolvedMode === 'disabled' ? true : undefined} {...readonlyStop}>
       {hasTags ? (
         <ComboboxTagStack value={value} options={options} tagSize={sz} wrap={wrap}
-          bare disabled={resolvedMode === 'disabled'} />
+          bare mode={resolvedMode} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
       ) : (
         isUnrestrictedOnly
           ? <TruncatedText className={fieldDisplayTextClass(sz)}>{unrestrictedLabel}</TruncatedText>
@@ -660,11 +667,11 @@ function CustomCombobox({
   )
 
   if (resolvedMode !== 'edit') {
-    return <ReadonlyMultiSelect mode={resolvedMode} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} wrap={wrap} className={className} showDisplayEndIcon={showDisplayEndIcon} unrestricted={unrestricted} unrestrictedLabel={unrestrictedLabel} unrestrictedValue={unrestrictedValue} ariaLabel={ariaLabel} labelledBy={labelledBy} id={controlId} />
+    return <ReadonlyMultiSelect mode={resolvedMode} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} wrap={wrap} className={className} showDisplayEndIcon={showDisplayEndIcon} unrestricted={unrestricted} unrestrictedLabel={unrestrictedLabel} unrestrictedValue={unrestrictedValue} ariaLabel={ariaLabel} labelledBy={labelledBy} id={controlId} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
   }
 
   // 欄位上值的顯示狀態(2026-10-07 待辦總帳 K4,ComboboxTagRenderState):欄位內搜尋框開著時,值裡用文字畫的部分讓位給搜尋框
-  const tagState: ComboboxTagRenderState = { searchActive: inlineSearch && open }
+  const tagState: ComboboxTagRenderState = { searchActive: inlineSearch && open, mode: resolvedMode }
   // 欄位內搜尋框閒著(換行 × 已有 Tag × 還沒打字;讓位留寬那兩種不算):不參與換列 —— 見下方搜尋框那一格的註解
   const searchCellIdle = wrap && hasTags && !search && !(tagState.searchActive && yieldedTagText)
   // 搜尋框:欄位內(恆在)/ 浮層內(打開之後才在)—— 欄位本身收到打字時把焦點交給它(K3)
