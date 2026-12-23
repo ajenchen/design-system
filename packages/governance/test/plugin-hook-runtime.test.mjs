@@ -1241,7 +1241,6 @@ async function writeRootStubs(root, marker) {
   await mkdir(resolve(root, 'scripts/tools'), { recursive: true })
   // 內容品質替身印一行 [P1](hook 只在有 [P0]/[P1]/⚠️ 時出聲),帶上自己是哪一份
   await writeFile(resolve(root, 'scripts/gates/static/audit-content-quality.mjs'), `console.log('[P1] ${marker}-CONTENT-QUALITY-RAN')\n`)
-  await writeFile(resolve(root, 'scripts/tools/extract-canonical-rules.mjs'), '\n')
   // 發版同意的落地替身:記下 hook 傳來的參數與自己的 cwd;main 照真的 orchestrator 回待綁定,其餘回已記錄
   await writeFile(resolve(root, 'scripts/tools/release-orchestrator.mjs'), `import { appendFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'

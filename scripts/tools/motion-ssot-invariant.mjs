@@ -57,6 +57,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, dirname, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { splitVariants } from '../lib/class-token.mjs'
 import { maskComments } from '../lib/source-comments.mjs'
 
 const SELF_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -183,19 +184,8 @@ if (SELFTEST) {
   }
 }
 
-// ── 小工具:把一行 class 字串切成 class token(含變體鏈)────────────────────────────────
-// 抓所有含 `animate-` 的 class token;變體鏈 = 最後一個 `:` 之前(arbitrary 變體 [&…] 裡的 `:` 不切)
-const splitVariants = (token) => {
-  const parts = []
-  let depth = 0, cur = ''
-  for (const ch of token) {
-    if (ch === '[') depth++
-    if (ch === ']') depth--
-    if (ch === ':' && depth === 0) { parts.push(cur); cur = '' } else cur += ch
-  }
-  parts.push(cur)
-  return { variants: parts.slice(0, -1), utility: parts.at(-1) }
-}
+// ── 小工具:把一行 class 字串切成 class token(含變體鏈;切法住 lib/class-token.mjs)────────
+// 抓所有含 `animate-` 的 class token;變體鏈 = 最後一個括號外的 `:` 之前
 // 一段變體(含 arbitrary 變體裡再一層中括號,例 `[[data-state=open]_&]:`、`group-data-[state=open]/agent-thinking:`)
 const VARIANT = String.raw`(?:[\w-]*(?:\[(?:[^\[\]\s]|\[[^\]\s]*\])*\])?(?:\/[\w-]+)?:)`
 const ANIMATE_TOKEN = /(?<![\w-])((?:[\w-]+:|[\w-]*\[[^\]\s]*\]:)*!?animate-[\w-]+!?)/g

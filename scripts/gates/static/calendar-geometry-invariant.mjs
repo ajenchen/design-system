@@ -36,6 +36,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { utilityBase } from '../../lib/class-token.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -65,17 +66,8 @@ const COLOR_ONLY_CLASS = /^bg-\[var\(--color-[a-z0-9-]+\)\]$/
 export const SPEC_GRID_LINE_PX = 1
 
 // ── class token 判定 ───────────────────────────────────────────────────────────
-/** 取掉變體前綴(`hover:` / `data-[x]:` / `[&>div]:`;方括號裡的冒號不算)與 `!`、負號,回傳 utility 本體 */
-export function utilityOf(token) {
-  let depth = 0, last = 0
-  for (let i = 0; i < token.length; i++) {
-    const c = token[i]
-    if (c === '[' || c === '(') depth++
-    else if (c === ']' || c === ')') depth--
-    else if (c === ':' && depth === 0) last = i + 1
-  }
-  return token.slice(last).replace(/^!/, '').replace(/!$/, '').replace(/^-/, '')
-}
+/** 去掉變體、`!` 與負號的 utility 本體 */
+export const utilityOf = (token) => utilityBase(token).replace(/^-/, '')
 const NUMERIC_SIZE = /^(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|start|end|h|w|size|min-h|min-w|max-h|max-w|translate-[xy]|scroll-[mp][xytrblse]?)-(\d+(?:\.\d+)?|px)$/
 const BORDER_WIDTH = /^(?:border|divide|outline|ring)(?:-[xytrblse])?-(\d+(?:\.\d+)?)$/
 const ARBITRARY_LENGTH = /\[[^\]]*?\d(?:\.\d+)?(?:px|rem|em)\b[^\]]*\]/

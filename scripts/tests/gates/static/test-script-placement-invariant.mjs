@@ -80,6 +80,13 @@ function pairedCase(name, source, connected = true, ok = true) {
   return { name, files, status: ok ? 0 : 1, expect: ok ? [/✓ scripts\//] : [/paired\.mjs → 搬到 scripts\/tools\/paired\.mjs/] }
 }
 
+// 沒有測試檔的閘:接線的指令直接叫共用跑法點名它
+const META = 'node scripts/lib/gate-selftest-meta.mjs'
+const wiredBy = (path, command) => ({ [path]: 'console.log(1)\n', 'package.json': JSON.stringify({ scripts: {
+  'check:lint-thing': 'node scripts/gates/static/lint-thing.mjs', 'test:own': command,
+} }) })
+const [ownGate, ownTool] = ['scripts/gates/static/own-gate.mjs', 'scripts/tools/own-tool.mjs']
+
 const cases = [
   pairedCase('接線的共用入口 → 綠', "runGateSelftestMeta('" + subject + "')"),
   pairedCase('接線的完整現況檢查 → 綠', baseline),
@@ -89,6 +96,10 @@ const cases = [
   pairedCase('未實際跑的路徑常數 → 紅', fixture.split('\n')[0], true, false),
   pairedCase('實際跑的是另一支 → 紅', fixture.replace(', gate,', ', other,'), true, false),
   pairedCase('同名但路徑不符 → 紅', fixture.replace('/static/', '/browser/'), true, false),
+  { name: '共用跑法的指令點名的閘 → 綠', files: wiredBy(ownGate, `${META} ${ownGate}`), status: 0, expect: [/✓ scripts\//] },
+  { name: '共用跑法點名的是別支 → 紅', files: wiredBy(ownGate, `${META} scripts/gates/static/lint-thing.mjs`), status: 1, expect: [/own-gate\.mjs → 搬到 scripts\/tools\/own-gate\.mjs/] },
+  { name: '共用跑法點名的 tools/ 檔留在 tools → 綠', files: wiredBy(ownTool, `${META} ${ownTool}`), status: 0, expect: [/✓ scripts\//] },
+  { name: '同一行另外直接跑那支 tools/ 檔 → 紅', files: wiredBy(ownTool, `${META} ${ownTool} && node ${ownTool}`), status: 1, expect: [/own-tool\.mjs → 搬到 scripts\/gates\/static\/own-tool\.mjs/] },
   { name: '全放對 → 綠', files: {}, status: 0, expect: [/✓ scripts\/ 子資料夾分類:16 支都住對/] },
   { name: '第一層放檔 → 紅,指名該搬去 tools', files: { 'scripts/new-tool.mjs': 'console.log(1)\n' }, status: 1, expect: [/scripts\/new-tool\.mjs → 搬到 scripts\/tools\/new-tool\.mjs/] },
   { name: '測試沒跟受測檔 → 紅', files: { 'scripts/tests/gates/static/test-wired-gate.mjs': null, 'scripts/tests/tools/test-wired-gate.mjs': 'console.log(1)\n' }, status: 1, expect: [/scripts\/tests\/tools\/test-wired-gate\.mjs → 搬到 scripts\/tests\/gates\/static\/test-wired-gate\.mjs/] },

@@ -2530,6 +2530,8 @@ const changedFiles = hookInput.records.map((record) => {
       ? { content: record.content }
       : {}),
     ...(typeof source.old_string === 'string' ? { old_string: source.old_string } : {}),
+    // 一次全部取代也要轉:少了它,自己算「寫完的樣子」的 hook 只會換掉第一處
+    ...(source.replace_all === true ? { replace_all: true } : {}),
   }
 })
 

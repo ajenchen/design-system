@@ -458,7 +458,7 @@ export const HEADER_TABLE = [
   ['R 文章裡直排、沒底線的 <header> → 不量', '<article><header><h2>12 月版本說明</h2><p>2026-12-19</p></header></article>', null, 0],
   ['S 橫排但沒底線的 <header>(卡片標題列)→ 不量', '<header style="display:flex;align-items:center;height:32px"><h3>本週到期</h3><button>全部</button></header>', null, 0],
   ['T AppShell 頁首欄裡的手刻頁首只算一次(頁首欄那一條量)', `<div data-app-shell-header=""><header style="${BAR};height:40px"><h1>收件匣</h1></header></div>`, 40],
-  // BL-710 第二輪:頁面裡有框區塊的標頭不是頁首(header-canonical.spec.md「何時不用」;radius.spec.md「不浮起來的容器(頁面上的卡片…)」)→ 不量;
+  // BL-710 第二輪:頁面裡有框區塊的標頭不是頁首(header-canonical.spec.md「何時不用」;radius.spec.md「不浮起來的容器」)→ 不量;
   //   同樣的 <header> 換成有框但沒圓角的貼邊面板、或不是區塊的第一個子項 → 照頁首量 → 紅
   ['X1 卡片(四邊框 + 4px 圓角)第一個子項 <header> 高 40 → 不量', `<section style="border:1px solid #ccc;border-radius:4px;width:400px"><header style="${BAR};height:40px"><h3>通知設定</h3><button>全部</button></header><p>內容</p></section>`, null, 0],
   ['X2 卡片(頁面內容層陰影 --elevation-100 + 4px 圓角)第一個子項 <header> 高 40 → 不量', `<section style="box-shadow:var(--elevation-100);border-radius:4px;width:400px"><header style="${BAR};height:40px"><h3>本週到期</h3></header><p>內容</p></section>`, null, 0],

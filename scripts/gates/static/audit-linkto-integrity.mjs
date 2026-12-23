@@ -4,6 +4,7 @@
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「公開範例只能連到讀者可見的頁面或範例，改名、刪除或改為測試專用時一併更新所有連結。」
 // @gate-contract
 //   保證: 用 Storybook 的索引核對 DS 和 apps 的 LinkTo、StoryLink。公開來源不可指向 test-only 或 !dev。標頭量測及本輪畫面比對可使用測試範例，但 ID 必須存在。
+//         公開元件的自動文件頁在側欄找得到:第一則範例不可以是 test-only。
 //   紅: --check 遇到連結不完整、不能解析、目標消失或被隱藏，列出來源行號並 exit 1。
 //   綠: 每個目標都能解析時 exit 0。內部頁面之間可互連，仍須指向實際範例。
 import { existsSync, globSync, readFileSync } from 'node:fs'
@@ -99,8 +100,16 @@ for (const fileName of files) {
     page.set(name, page.has(name) ? null : visible)
   }
 
-  if (!/StoryLink|LinkTo|@storybook\/addon-links/.test(code)) continue
   const internal = /^Design System\/Internal(?: Patterns)?\//.test(csf.meta.title)
+  // 任何一則帶 autodocs 就有文件頁，那一頁的標籤只看第一則(storybook/dist/core-server/index.js:16902-16903 `indexInputs[0].tags`)。
+  // 第一則是 test-only，共用的側欄過濾(ds-devmode/manager.tsx)就把整頁文件藏掉。!dev 不會：內建過濾放行自動文件頁(manager-api/index.js:1897-1898)。
+  const [lead] = csf.indexInputs
+  const has = (story, tag) => combineTags(...story.tags).includes(tag)
+  if (!internal && lead && has(lead, 'test-only') && csf.indexInputs.some(story => has(story, 'autodocs'))) {
+    broken.push(`${fileName}  第一則 ${lead.exportName} 是 test-only，「${lead.title}」的文件頁會跟著從側欄消失(文件頁的標籤只看第一則)。把 ${lead.exportName} 移到給讀者看的範例後面`)
+  }
+
+  if (!/StoryLink|LinkTo|@storybook\/addon-links/.test(code)) continue
   const aliases = new Map([['StoryLink', 'StoryLink'], ['LinkTo', 'LinkTo']])
   for (const node of csf._file.path.node.body) {
     if (node.type !== 'ImportDeclaration') continue

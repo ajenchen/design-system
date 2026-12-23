@@ -914,8 +914,8 @@ function executionTopology(inventory) {
 }
 
 function validateRequiredConsumers(runner, repoRoot, packageJson) {
-  // scripts/release-preflight.mjs was removed 2026-08-04: canonical had retired it
-  // (release-workflow.test.mjs keeps `release:preflight` from coming back) and its only
+  // scripts/release-preflight.mjs was removed 2026-08-04: the release flow has exactly one graph
+  // (infra/governance/release-workflow.json) and no preflight step in it, and its only
   // consumer was this contract requiring its own wrapper to exist — a zombie kept alive by
   // its keeper. The harness suite itself stays owned by test:governance-harnesses directly.
   const expected = [

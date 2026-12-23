@@ -788,6 +788,47 @@ test('runner normalizes contained paths, fans out per-file content, and translat
   assert.equal(JSON.parse(codex.stdout).suppressOutput, undefined)
 })
 
+test('runner forwards replace_all so hooks that rebuild the after-image replace every occurrence', async (t) => {
+  // 少轉 replace_all 時,hook 只換掉第一處:兩處停用色覆寫一次全拿掉,第二處還在 → 判成合規放行。
+  const fixture = await mkdtemp(resolve(repoRoot, '.tmp-provider-replace-all-'))
+  const snapshotTemp = resolve(fixture, 'private-tmp')
+  await mkdir(snapshotTemp, { mode: 0o700 })
+  t.after(() => rm(fixture, { recursive: true, force: true }))
+  const run = (hook, toolInput, extra = {}) => spawnSync(process.execPath, [
+    '--', resolve(repoRoot, 'scripts/run-provider-hook.mjs'), '--provider', 'claude', '--hook', hook,
+  ], {
+    cwd: repoRoot,
+    env: { ...process.env, GOVERNANCE_READ_ONLY: '1', TMPDIR: snapshotTemp },
+    input: `${JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: toolInput, ...extra })}\n`,
+    encoding: 'utf8',
+  })
+
+  const target = resolve(fixture, 'src/components/Demo/demo-input.tsx')
+  const muted = "'placeholder:text-fg-muted',"
+  const overridden = `${muted}\n  'disabled:placeholder:text-fg-disabled',`
+  await mkdir(resolve(target, '..'), { recursive: true })
+  await writeFile(target, `export const one = [\n  ${overridden}\n].join(' ')\nexport const two = [\n  ${overridden}\n].join(' ')\n`)
+  const disabledColor = (toolInput) => run('check_field_family_invariants.sh', { file_path: target, ...toolInput })
+  const removed = disabledColor({ old_string: overridden, new_string: muted, replace_all: true })
+  assert.equal(removed.status, 2, `every disabled override is gone from the after-image:\n${removed.stderr}`)
+  assert.match(removed.stderr, /disabled placeholder color BLOCKER/)
+  const kept = disabledColor({ old_string: muted, new_string: `// 說明\n  ${muted}`, replace_all: true })
+  assert.equal(kept.status, 0, kept.stderr)
+
+  // 核准閘也自己算寫完的樣子:同一種寫法,全部是註解 → 不必核准;有一處是程式 → 照擋。
+  const transcript = resolve(fixture, 'question.jsonl')
+  await writeFile(transcript, `${JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: '要不要改成藍色?' }] } })}\n`, { mode: 0o600 })
+  const governed = 'packages/design-system/src/components/TreeView/tree-view.tsx'
+  const governedLines = (await readFile(resolve(repoRoot, governed), 'utf8')).split('\n').map((line) => line.trim())
+  const repeatedComment = governedLines.find((line, index) => /^\/\/ .{12,}/.test(line) && governedLines.indexOf(line) !== index)
+  assert.ok(repeatedComment, `${governed} needs one comment line that appears twice`)
+  const approval = (toolInput) => run('check_substantive_edit_approval_preflight.sh', { file_path: governed, replace_all: true, ...toolInput }, { transcript_path: transcript })
+  const commentsOnly = approval({ old_string: repeatedComment, new_string: `${repeatedComment}(說明)` })
+  assert.equal(commentsOnly.status, 0, commentsOnly.stderr)
+  const reachesCode = approval({ old_string: 'TreeView', new_string: 'TreeViewNext' })
+  assert.equal(reachesCode.status, 2, reachesCode.stderr)
+})
+
 test('event-group runner parses and materializes once, preserves order, and separates policy from integrity', async (t) => {
   const fixture = await mkdtemp(resolve(repoRoot, '.tmp-provider-batch-'))
   t.after(() => rm(fixture, { recursive: true, force: true }))

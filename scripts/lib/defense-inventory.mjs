@@ -89,7 +89,6 @@ export function gateFilesOf(root) {
 export function forkHooksOf(manifest) {
   return [...shippedHooks(manifest).keys()].sort()
 }
-export { verifyStepsOf }
 
 /** 純函式:六個來源 → 母體列 [{ id, kind, path }](path = 這道檢查自己的檔,沒有就 null)。 */
 export function collectChecks({ gateFiles = [], ciDoc = null, registry = null, forkHooks = [], verifySteps = [] }) {

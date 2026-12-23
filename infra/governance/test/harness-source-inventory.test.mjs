@@ -28,6 +28,7 @@ import {
 import { readHarnessRegistry } from '../lib/harness-registry.mjs'
 import { compareUtf8Bytes } from '../lib/common.mjs'
 import { runHarnessSuite } from '../bin/run-harness-suite.mjs'
+import { isGateMember } from '../../../scripts/lib/gate-meta-test-inventory.mjs'
 import { runNodeWherePermissionBitsBind } from '../../../scripts/lib/permission-bits.mjs'
 
 const ROOT = resolve(import.meta.dirname, '../../..')
@@ -313,7 +314,8 @@ test('actual inventory schemas compile and the canonical registry is dynamically
   assert.equal(validateHarnessSourceInventory(inventory, { repoRoot: ROOT, registry }), true)
   const classified = [...new Set([
     ...inventory.suites.flatMap(suite => suite.members),
-    ...inventory.pairedMeta.lanes.flatMap(lane => lane.members),
+    // 沒有測試檔的閘自己當成員,不是測試來源;它們有沒有漏列由 validateGateMetaLanes 對全部配對比
+    ...inventory.pairedMeta.lanes.flatMap(lane => lane.members).filter(member => !isGateMember(member)),
     ...inventory.direct,
     ...inventory.externalExclusions,
     ...inventory.reviewedDisabled.map(entry => entry.path),
@@ -610,6 +612,22 @@ test('paired meta members receive the same reviewed-entrypoint AST safety as sui
       /Node dynamic-code flags/,
       'paired meta ownership must not bypass reviewed-entrypoint safety',
     )
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('a checker gate without a test file is its own lane member: no harness source role, but it may not be left out', () => {
+  const { root, inventory, registry } = fixture()
+  const gate = 'scripts/gates/static/own-selftest-invariant.mjs'
+  try {
+    write(root, gate, "if (process.argv.includes('--selftest')) console.log('✓ 合成違規被抓到')\n")
+    assert.throws(() => validateHarnessSourceInventory(inventory, { repoRoot: root, registry }), /own-selftest-invariant/, '新開的閘沒列進任何分道要紅,而且指名')
+    inventory.pairedMeta.lanes[0].members = [gate, ...inventory.pairedMeta.lanes[0].members].sort(compareUtf8Bytes)
+    assert.equal(validateHarnessSourceInventory(inventory, { repoRoot: root, registry }), true)
+    assert.equal(discoverHarnessSources(root).includes(gate), false)
+    write(root, gate, 'export const noControlGroup = true\n')
+    assert.throws(() => validateHarnessSourceInventory(inventory, { repoRoot: root, registry }), /own-selftest-invariant/, '拿掉 --selftest 之後還列在分道裡要紅')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

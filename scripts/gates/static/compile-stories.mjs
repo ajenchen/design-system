@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補) 「變體列、尺寸列」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補) 「第 23 項的指令比對變體與尺寸的名稱。」
 // @implements packages/design-system/ds-canonical/skills/new-component/SKILL.md#Phase 4 「`variants` 與 `sizes` 的名稱必須與 spec 檔頭一一對上。」
 /**
  * Story Auto-Compile — Phase 4(2026-04-24)

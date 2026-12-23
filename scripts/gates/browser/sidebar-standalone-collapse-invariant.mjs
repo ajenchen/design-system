@@ -92,6 +92,7 @@ import ts from 'typescript'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { splitVariants } from '../../lib/class-token.mjs'
 import { FixtureInstrumentError, startStorybookCssFixture } from '../../lib/storybook-css-fixture.mjs'
 import {
   openStory,
@@ -139,18 +140,6 @@ const SPEC_RAIL = (() => {
 // 2026-10-20 r1b 複核 D5:第一版只看 `className=` 屬性、只認 `group-` 開頭的單一變體 —— cva / cn 變數、`peer` + `peer-*`、
 // 疊加變體(`md:group-hover:`)都漏(M7 / M34:閘的廣度要對齊規則的廣度,tailwind-gotchas 寫的是「全 DS」)。
 const CLASS_CALLS = new Set(['cn', 'clsx', 'twMerge', 'cva'])
-/** class 字串切成變體段 + 本體(冒號在 `[…]` / `(…)` 裡不算分隔) */
-function splitVariants(token) {
-  const parts = []
-  let depth = 0, cur = ''
-  for (const ch of token) {
-    if (ch === '[' || ch === '(') depth += 1
-    else if (ch === ']' || ch === ')') depth -= 1
-    if (ch === ':' && depth === 0) { parts.push(cur); cur = '' } else cur += ch
-  }
-  parts.push(cur)
-  return parts
-}
 /** 變體段是不是 group-* / peer-*;回 { kind, name }(name = 具名 group 的名字,沒有 = '') */
 function relationalVariant(v) {
   const m = /^(group|peer)-(.+)$/.exec(v)
@@ -192,7 +181,7 @@ export function selfGroupVariantSites(src, fileName = 'snippet.tsx') {
     // 這個元素自己是哪些 group / peer(`group`、`group/menu-item`、`peer`、`peer/name`)
     const markers = new Set(tokens.map((t) => /^(group|peer)(?:\/([\w-]+))?$/.exec(t)).filter(Boolean).map((x) => `${x[1]}/${x[2] ?? ''}`))
     if (!markers.size) continue
-    const bad = tokens.filter((t) => splitVariants(t.replace(/^!/, '')).slice(0, -1).some((v) => { const r = relationalVariant(v); return !!r && markers.has(`${r.kind}/${r.name}`) }))
+    const bad = tokens.filter((t) => splitVariants(t.replace(/^!/, '')).variants.some((v) => { const r = relationalVariant(v); return !!r && markers.has(`${r.kind}/${r.name}`) }))
     if (bad.length) hits.push({ line: sf.getLineAndCharacterOfPosition(region.getStart(sf)).line + 1, tokens: [...[...markers].map((k) => k.replace(/\/$/, '')), ...bad] })
   }
   return hits

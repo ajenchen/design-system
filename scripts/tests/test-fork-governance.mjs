@@ -1317,6 +1317,12 @@ const consumerDocResults = []
   const layout = runSeg('放在 `apps/**` 或 `scripts/`', { dsRepoMatches: () => true, consumerMatches: () => false })
   record('萬用字元整串比對:DS 有符合、使用端沒有 → 紅(改前只看萬用字元前一段 scripts、不判);使用端有符合 → 綠;只寫資料夾(apps/**、scripts/)= 版面描述不判',
     globRed.length === 1 && globRed[0].includes('scripts/**/demo-*.mjs') && globGreen.length === 0 && layout.length === 0, [...globRed, ...globGreen, ...layout].join(' | '))
+  const twoFiles = (glob) => ['scripts/gates/demo.mjs', 'scripts/gates/static/demo.mjs'].some((path) => pathGlobRegExp(glob).test(path))
+  const folderRed = runSeg('看 `scripts/gates/**`', { dsRepoMatches: twoFiles, consumerMatches: () => false })
+  const folderGreen = runSeg('看 `scripts/gates/**`', { dsRepoMatches: () => true, consumerMatches: twoFiles })
+  const folderNear = runSeg('看 `scripts/gate/**`', { dsRepoMatches: twoFiles, consumerMatches: () => false })
+  record('點名整個資料夾(** 收尾)= 底下每一支檔:DS 有、使用端沒有 → 紅(改前一支都對不到、一律放過);使用端有 → 綠;名字只像一半的資料夾 → 綠',
+    folderRed.length === 1 && folderRed[0].includes('scripts/gates/**') && folderGreen.length === 0 && folderNear.length === 0, [...folderRed, ...folderGreen, ...folderNear].join(' | '))
   record('pathGlobRegExp:** 跨資料夾、* 不跨、{a,b} 擇一',
     pathGlobRegExp('scripts/**/test-*.mjs').test('scripts/tests/gates/test-x.mjs') && !pathGlobRegExp('scripts/*.mjs').test('scripts/lib/x.mjs')
       && pathGlobRegExp('infra/{a,b}/*.png').test('infra/b/x.png') && !pathGlobRegExp('infra/{a,b}/*.png').test('infra/c/x.png'))
