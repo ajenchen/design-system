@@ -370,7 +370,6 @@
     "gate:scripts/gates/browser/field-open-border-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/field-text-left-edge-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/field-view-font-size-invariant.mjs": "ui-render",
-    "gate:scripts/gates/browser/field-view-typography-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/focus-geometry-browser-audit.mjs": "ui-render",
     "gate:scripts/gates/browser/focus-indicator-invariants.mjs": "ui-render",
     "gate:scripts/gates/browser/form-example-card-invariant.mjs": "ui-render",
