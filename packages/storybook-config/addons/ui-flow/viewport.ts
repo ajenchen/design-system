@@ -237,6 +237,10 @@ function camera(
     const size = Math.min(28, arrowSize / scale)
     const overview = String(scale < 0.62)
     if (world.dataset.overview !== overview) world.dataset.overview = overview
+    // How far the titles shrank, in steps. Their buttons need more room to press.
+    const shown = labelSize(scale)
+    const far = shown >= 1 ? '' : shown >= 0.7 ? '1' : shown >= 0.5 ? '2' : '3'
+    if (world.dataset.far !== far) world.dataset.far = far
     const notes = scale >= noteScale() - 0.001 ? 'text' : 'number'
     if (world.dataset.notes !== notes) world.dataset.notes = notes
     // Refresh approaching controls before panning them into view, even

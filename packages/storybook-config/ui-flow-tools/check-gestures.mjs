@@ -1290,11 +1290,13 @@ try {
               for (let i = 0, still = 0; i < 200 && still < 6; i++) {
                 await new Promise(requestAnimationFrame)
                 still = el.dataset.animating ? 0 : still + 1
-                // A number moves over to its text once that unfolds.
-                if (window.pointed.matches('.uf-number') && el.querySelector('[data-notes=text]')) continue
+                // A number moves over to its text once that unfolds. Its dot slides under the
+                // pointer instead, and must be there when all is still.
+                const dot = el.querySelector('[data-notes=text]') && window.pointed.closest('.uf-pin')
+                if (dot && still < 6) continue
                 // The overview cuts titles short, so the letter may be gone. Its heading stays.
                 const heading = el.querySelector('[data-overview=true]') && window.pointed.closest('h3')
-                const r = (heading || window.pointed).getBoundingClientRect()
+                const r = (dot || heading || window.pointed).getBoundingClientRect()
                 worst = Math.max(worst, r.left - x, x - r.right, r.top - y, y - r.bottom)
               }
               return worst
@@ -1303,11 +1305,6 @@ try {
           )
         await page.keyboard.down('Control')
         for (const step of [-100, 100]) {
-          // Its text now lies beside the number, which is no longer pointed at.
-          if (name === '編號' && step > 0 && (await pane.locator('[data-notes=text]').count())) {
-            console.log('略過', view + '的編號縮小，文字已在編號旁展開')
-            break
-          }
           const moved = away()
           for (let i = 0; i < 9; i++) await page.mouse.wheel(0, step)
           const px = await moved

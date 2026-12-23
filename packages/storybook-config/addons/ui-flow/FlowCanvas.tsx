@@ -388,6 +388,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
                     key={f.id}
                     className="uf-frame"
                     data-step={f.id}
+                    data-roomy={f.y > g.frames[0].y || undefined}
                     data-picked={picked === t.id + '/' + f.id}
                     style={style(f.x, f.y, w, h)}
                   >

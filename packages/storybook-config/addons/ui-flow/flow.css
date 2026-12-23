@@ -357,6 +357,33 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   position: absolute;
   inset: -3px 0 0;
 }
+/* From farther away the title shrinks, but a finger does not. Above it lies the
+   gap between two rows, 66 pixels at the least as a title counts them, so the
+   button may reach up there. The first row has a caption or the edge above. */
+.uf-world[data-far='1'] .uf-frame[data-roomy] h3 {
+  height: 34px;
+}
+.uf-world[data-far='2'] .uf-frame[data-roomy] h3 {
+  height: 48px;
+}
+.uf-world[data-far='3'] .uf-frame[data-roomy] h3 {
+  height: 66px;
+}
+.uf-world:not([data-far='']) .uf-frame[data-roomy] h3 {
+  pointer-events: none;
+}
+.uf-world:not([data-far='']) .uf-frame[data-roomy] h3 > * {
+  pointer-events: auto;
+}
+.uf-world[data-far='1'] .uf-frame[data-roomy] a.uf-play::after {
+  top: -13px;
+}
+.uf-world[data-far='2'] .uf-frame[data-roomy] a.uf-play::after {
+  top: -27px;
+}
+.uf-world[data-far='3'] .uf-frame[data-roomy] a.uf-play::after {
+  top: -45px;
+}
 .uf-world[data-overview='true'] .uf-frame h3 span {
   max-width: 0;
   /* Take back the gap too. */
