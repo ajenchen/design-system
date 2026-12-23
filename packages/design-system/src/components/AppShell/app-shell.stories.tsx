@@ -1378,7 +1378,7 @@ export const LongTableWithAgentEntry: Story = {
           }
         >
           <div className="h-full min-h-0 bg-canvas p-[var(--layout-space-loose)]">
-            <DataTable columns={ISSUE_COLUMNS as any} data={LONG_ISSUES} maxHeight="100%" bordered getRowId={(row: Issue) => row.id} />
+            <DataTable columns={ISSUE_COLUMNS} data={LONG_ISSUES} maxHeight="100%" bordered getRowId={(row: Issue) => row.id} />
           </div>
         </AppShell>
       </SidebarProvider>
