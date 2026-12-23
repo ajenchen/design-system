@@ -4490,7 +4490,7 @@ for (const [storyName, label] of [['virtual-scroll', '大量資料'], ['pinned-c
  * 這條路徑在一天內修了三次(fa2541ed → 7a8a2c3a → b38bb5d3),每次都是手動抓到,沒有任何閘。
  * 這裡真的打開欄位選單、點「自動調整寬度」,然後:
  *   (a) 該欄每個 cell 與 header 內任何 `text-overflow: ellipsis` 載體都 `scrollWidth <= clientWidth`
- *       (與 hooks/use-truncated.ts:67 的截斷判準同一條式子)—— 前提守衛:調整前至少一格是真的被截斷;
+ *       (與 hooks/use-truncated.ts:72 的截斷判準同一條式子)—— 前提守衛:調整前至少一格是真的被截斷;
  *   (b) 新欄寬與內容右緣之間的餘裕落在 [0, AUTO_FIT_BUFFER + 6](+6 = view×naked 載體 1px 透明框 + 取整):上限擋「把 hover ⌄ / 開著的選單也算進去」
  *       (7a8a2c3a 那類 +24px),下限擋「還是被裁」;
  *   (c) 新欄寬 ≤ center body 可視寬 + buffer(b38bb5d3 的 pre-wrap 上限);
@@ -4506,7 +4506,7 @@ const measureAutoFitColumn = (colId) => {
   const cells = [...root.querySelectorAll(`:is([role="cell"], [role="gridcell"])[data-column-id="${colId}"]`)]
   if (!head || cells.length === 0) return null
   const centerBody = root.querySelector('[data-datatable-panel="center"]')
-  // 截斷判準 = hooks/use-truncated.ts:67 `el.scrollWidth > el.clientWidth`,套在每個 ellipsis 載體上
+  // 截斷判準 = hooks/use-truncated.ts:72 `el.scrollWidth > el.clientWidth`,套在每個 ellipsis 載體上
   const truncatedIn = (el) => [...el.querySelectorAll('*')].some((e) => {
     const cs = getComputedStyle(e)
     return cs.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth
