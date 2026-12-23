@@ -20,9 +20,9 @@ type Story = StoryObj
 
 const TutorialRule = createTutorialRule({ examples: true })
 
-/** 一個內容區(虛線框 = 區塊邊,模擬主區或右側面板的寬)。 */
+/** 一個內容區(虛線框 = 區塊邊,模擬主區或右側面板的寬)。`width` 是上限:畫面比它窄時跟著縮,不讓整頁左右捲。 */
 const Region = ({ width, children }: { width: number; children: React.ReactNode }) => (
-  <div style={{ width }} className="rounded-md border border-dashed border-border py-[var(--layout-space-loose)]">{children}</div>
+  <div style={{ maxWidth: width }} className="w-full rounded-md border border-dashed border-border py-[var(--layout-space-loose)]">{children}</div>
 )
 
 const ProfileFields = () => (
@@ -73,7 +73,7 @@ export const UsageGuidance: Story = {
               </FieldGroup>
             </div>
           </Region>
-          <ExampleCaption warn>同樣是 400px，表單右側留下大片空白。</ExampleCaption>
+          <ExampleCaption warn>同樣是 400px，畫面較寬時右側會留下大片空白。</ExampleCaption>
         </TutorialRule>
         <DocText>主區或面板已用 WidthContainer 時，拿掉外層另加的左右內距，避免窄處重複留白。</DocText>
         <DocText>整頁的表格與看板要用滿寬度，不要包 WidthContainer。同一個對話框裡可以<StoryLink kind="Design System/Components/WidthContainer/展示" name="同一個對話框裡的窄表單與寬表格">表格填滿、表單限寬</StoryLink>。</DocText>

@@ -24,7 +24,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="群組與選項" description={<>一組放 2 至 5 個選項。每項依序放圖示、文字與計數，間距為 <code>gap-1</code>，文字兩側各留 <code>px-1</code>。</>}>
+      <ExampleSection title="群組與選項" description={<>一組放 2 至 5 個選項。每項依序放圖示、文字與計數，間距為 <code>gap-1</code>（<code>xs</code> 沒有間距），文字兩側各留 <code>px-1</code>。</>}>
         <div className="flex flex-col gap-3 border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
           <SegmentedControl defaultValue="all">
             <SegmentedControlItem value="all" badge={<Badge count={12} variant="low" />}>全部</SegmentedControlItem>

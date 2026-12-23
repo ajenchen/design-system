@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { CircleFadingCheck } from 'lucide-react'
 import { DescriptionList, DescriptionItem } from './description-list'
+import { Separator } from '@/design-system/components/Separator/separator'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { MultiPersonDisplay, PersonDisplay } from '@/design-system/components/PeoplePicker/person-display'
 import { SAMPLE_PEOPLE, samplePersonData } from '@/design-system/stories-helpers/scene/person-card'
@@ -27,9 +28,10 @@ type Story = StoryObj<typeof DescriptionList>
 export const DetailPanel: Story = {
   name: '按用途分組的訂單詳情',
   parameters: {
-    docs: { description: { story: '同一筆訂單分兩組，各有標題。查出貨看配送進度，對帳看付款紀錄。標題到清單的距離和列距相同，兩組之間再拉開。' } },
+    docs: { description: { story: '同一筆訂單分兩組，各有標題。查出貨看配送進度，對帳看付款紀錄。標題到清單的距離和列距相同，兩組之間隔一條線，線的上下比組內寬。' } },
   },
   render: () => (
+    // 兩塊各有標題 → 區塊 ↔ 區塊 = 一條分隔線的位置、上下各 loose(layoutSpace.spec.md 規則 3「組 ↔ 組」;同 Separator 展示「在 DescriptionList 區塊之間」)
     <div className="flex max-w-xl flex-col gap-[var(--layout-space-loose)]">
       <section>
         <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">配送進度</h3>
@@ -40,6 +42,7 @@ export const DetailPanel: Story = {
           <DescriptionItem label="追蹤編號">FX-1234567890</DescriptionItem>
         </DescriptionList>
       </section>
+      <Separator />
       <section>
         <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">付款紀錄</h3>
         <DescriptionList cols={2}>

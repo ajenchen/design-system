@@ -240,7 +240,7 @@ const Checkbox = React.forwardRef<
       )
     }
 
-    // ── mode='readonly' in Field(2026-06-12 拍板「灰框 + 勾/叉」;2026-07-09 ✓/— glyph → Check/X icon)─
+    // ── mode='readonly' in Field(2026-06-12 起「灰框 + 勾/叉」,AI 推導;2026-07-09 ✓/— glyph → Check/X icon)─
     // Field 內 readonly boolean = readonly 灰框 chrome + view 同款值語言(勾/叉 icon)。
     // 灰框消費 fieldWrapperStyles 同一 cva = 與 Input readonly 字面同源(SSOT,改一處全動)。
     // 理由:同一張 readonly 表單裡文字控件有 bg-readonly 灰框鎖定訊號,boolean 保留全彩

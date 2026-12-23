@@ -3,7 +3,7 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { ChevronDown, Archive, Pin, EyeOff, Plus, List, CalendarDays, SquareKanban, type LucideIcon } from 'lucide-react'
+import { ChevronDown, CheckCheck, Link2, Plus, List, CalendarDays, SquareKanban, type LucideIcon } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs'
 import type { TabsOverflowMenuRenderProps } from './tabs-trailing'
 import { cn } from '@/lib/utils'
@@ -24,6 +24,7 @@ import {
 import { Button } from '@/design-system/components/Button/button'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
 
@@ -49,7 +50,7 @@ export const Default: Story = {
       <TabsList>
         <TabsTrigger value="overview">總覽</TabsTrigger>
         <TabsTrigger value="members">成員</TabsTrigger>
-        <TabsTrigger value="notifications" badge={<Badge count={3} />}>通知</TabsTrigger>
+        <TabsTrigger value="notifications" badge={<Badge count={3} variant="high" />}>通知</TabsTrigger>
         <TabsTrigger value="settings">設定</TabsTrigger>
       </TabsList>
       <TabsContent value="overview" className="text-body text-fg-secondary">結帳改版已完成 18 個任務，還有 6 個待處理。</TabsContent>
@@ -63,7 +64,7 @@ export const Default: Story = {
 export const WithSuffix: Story = {
   name: '分頁旁的按鈕不切換分頁',
   parameters: {
-    docs: { description: { story: '點分頁名稱或旁邊的計數都會切換分頁。點「更多」旁的箭頭只開選單，目前的分頁不變。' } },
+    docs: { description: { story: '點分頁名稱或旁邊的計數都會切換分頁。點「更多」旁的箭頭只開選單，選了「全部標為已讀」，未讀數歸零，目前的分頁不變。' } },
   },
   // 2026-05-21 v3 升 inlineAction split-click pattern(per user「該後綴應該是 inline action +
   // 點擊 inline action 跟其他地方應該不同反應」directive):
@@ -72,38 +73,43 @@ export const WithSuffix: Story = {
   //     點 ChevronDown(inline action)開 dropdown 不切 tab。
   // 「更多」是 split-tab:tab 本體切 tab、chevron 開選單,兩個動作分開。endIcon 不再示範
   // 「點下去展開更多」(misleading affordance),已撤回 spec L99。
-  render: () => (
-    <Tabs defaultValue="notifications" className="w-[700px]">
-      <TabsList>
-        <TabsTrigger value="all">全部</TabsTrigger>
-        <TabsTrigger value="notifications" badge={<Badge count={12} />}>通知</TabsTrigger>
-        <TabsTrigger
-          value="more"
-          inlineAction={
-            // ItemInlineActionButton(無 Tooltip 內層)— DropdownMenuTrigger asChild slot 直接 compose
-            // props 到 button(aria-haspopup, aria-expanded, data-state, onPointerDown toggle)。
-            // 若用外層 ItemInlineAction(有 Tooltip wrap)會斷 asChild chain,trigger 失效。
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <ItemInlineActionButton icon={ChevronDown} aria-label="更多選項" />
-              </DropdownMenuTrigger>
-              {/* 「更多」在分頁列左側 → align="start"(elevation.spec.md「擺放」第 2 條;end 時選單往左伸出畫面被推回) */}
-              <DropdownMenuContent align="start">
-                <DropdownMenuItem startIcon={Archive}>封存</DropdownMenuItem>
-                <DropdownMenuItem startIcon={Pin}>釘選</DropdownMenuItem>
-                <DropdownMenuItem startIcon={EyeOff}>隱藏</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          }
-        >
-          更多
-        </TabsTrigger>
-      </TabsList>
-      <TabsContent value="all" className="text-body text-fg-secondary">全部訊息（通知、提及、系統公告）</TabsContent>
-      <TabsContent value="notifications" className="text-body text-fg-secondary">12 則未讀通知（含 3 則需要你回覆）</TabsContent>
-      <TabsContent value="more" className="text-body text-fg-secondary">已封存與已釘選的通知</TabsContent>
-    </Tabs>
-  ),
+  render: function WithSuffixStory() {
+    const [unread, setUnread] = React.useState(12)
+    return (
+      <>
+        <Tabs defaultValue="notifications" className="w-[700px]">
+          <TabsList>
+            <TabsTrigger value="all">全部</TabsTrigger>
+            <TabsTrigger value="notifications" badge={unread > 0 ? <Badge count={unread} variant="high" /> : undefined}>通知</TabsTrigger>
+            <TabsTrigger
+              value="more"
+              inlineAction={
+                // ItemInlineActionButton(無 Tooltip 內層)— DropdownMenuTrigger asChild slot 直接 compose
+                // props 到 button(aria-haspopup, aria-expanded, data-state, onPointerDown toggle)。
+                // 若用外層 ItemInlineAction(有 Tooltip wrap)會斷 asChild chain,trigger 失效。
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <ItemInlineActionButton icon={ChevronDown} aria-label="更多選項" />
+                  </DropdownMenuTrigger>
+                  {/* 「更多」在分頁列左側 → align="start"(elevation.spec.md「擺放」第 2 條;end 時選單往左伸出畫面被推回) */}
+                  <DropdownMenuContent align="start">
+                    <DropdownMenuItem startIcon={CheckCheck} disabled={unread === 0} onSelect={() => setUnread(0)}>全部標為已讀</DropdownMenuItem>
+                    <DropdownMenuItem startIcon={Link2} onSelect={() => toast({ title: '已複製這一頁的連結' })}>複製連結</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              }
+            >
+              更多
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="all" className="text-body text-fg-secondary">全部訊息（通知、提及、系統公告）</TabsContent>
+          <TabsContent value="notifications" className="text-body text-fg-secondary">{unread > 0 ? `${unread} 則未讀通知（含 3 則需要你回覆）` : '通知都讀過了'}</TabsContent>
+          <TabsContent value="more" className="text-body text-fg-secondary">已封存與已釘選的通知</TabsContent>
+        </Tabs>
+        <Toaster />
+      </>
+    )
+  },
 }
 
 // AllWithStartIcon story 2026-07-17 Dim 24 retire — 「全 trigger 帶 startIcon」的 uniform visual
@@ -151,7 +157,7 @@ export const OverflowScroll: Story = {
 
 export const OverflowMenu: Story = {
   name: '放不下時用選單或捲動',
-  parameters: { docs: { description: { story: '分頁一列放不下時，不換行，也不縮小字。兩種做法都會把選到的分頁捲到看得見的地方，依使用者怎麼找分頁挑一種。' } } },
+  parameters: { docs: { description: { story: '分頁一列放不下時，不換行，也不縮小字。兩種做法都會把選到的分頁捲到中間，最前和最後幾頁則靠邊停。依使用者怎麼找分頁挑一種。' } } },
   // 2026-05-18 加:narrow 320px container + 8 tabs 強制觸發 → 右側出現 ⌄ navigator(OverflowMenuTriggerButton),DropdownMenu 列全部 tab 快速跳轉;全 trigger 仍在捲動容器內可見。
   // 選單版排第一:board-scroll-edge、overflow-reveal-selected 量頁面上第一個捲動區。
   render: () => (
@@ -393,7 +399,8 @@ function AddViewDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpen
             </Field>
             <Field>
               <FieldLabel>類型</FieldLabel>
-              <SegmentedControl value={type} onValueChange={(v) => v && setType(v as ProjectViewType)}>
+              {/* 對話框裡撐滿(segmented-control.spec.md「撐滿的判準」) */}
+              <SegmentedControl width="fill" value={type} onValueChange={(v) => v && setType(v as ProjectViewType)}>
                 {(Object.keys(PROJECT_VIEW_TYPES) as ProjectViewType[]).map((t) => (
                   <SegmentedControlItem key={t} value={t} startIcon={PROJECT_VIEW_TYPES[t].icon}>{PROJECT_VIEW_TYPES[t].label}</SegmentedControlItem>
                 ))}
