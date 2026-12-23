@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 30,
-      "hash": "sha256:6a3044823b622bb4a6337d8fa1cc16f68cb56c1f4590a3d9cc624c5d5daa61f0",
+      "hash": "sha256:c2fcb906b772775d74a83445a398a5c31c1818b6862890befcd9b5e502eb563e",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -473,12 +473,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:37dbc709319c5c9f209fd2c2dba987fc08ffb3dbc04fe5a26a62d2dd7e47c246",
+      "hash": "sha256:ed9d981c937970ff6675e2d7893650f9150949f261f840808c25f398a5daeb66",
       "id": "deep-audit-deterministic-plan",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/data/deep-audit-deterministic-plan.json",
-      "size": 24804,
+      "size": 24428,
       "type": "file"
     },
     {
@@ -927,12 +927,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e32f6184fcb83b77017d3fe7a05cba3012c034e47117817673a6242acffd1ec7",
+      "hash": "sha256:644a8faec87447814e211dc5cb43be45cda4d6e4293e9bd0bf56a2a6a53f440d",
       "id": "exact-gate-meta-test-baseline",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/data/audit-gate-meta-test-coverage.baseline.json",
-      "size": 1536,
+      "size": 1507,
       "type": "file"
     },
     {
@@ -1515,7 +1515,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 20,
-      "hash": "sha256:b1a17db7e7dc9706935f846142205aeef9f50595b546f84c7cabe1b585ee9175",
+      "hash": "sha256:581c2fd28ae5174ef417335c0fbff943fac3e3306a908de3b120e65c18d2f7b0",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1708,7 +1708,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:7284b89edb436f70f4d8710d9867116bf8cf78d610a1287da0baa159749f9879",
+      "hash": "sha256:98108ea62cf31dedd55af58ab7066769ea2c629f40146453dd7ade1ee2d57e50",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1771,12 +1771,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:56fe4f4f595a7850cff2e504af93f97f4c6a44cb5bc3756cb3e28be6c185e42e",
+      "hash": "sha256:a1548aa257ac5e34b0b6cb98a6c6fc6f79647c2b27882988429bc61318180c3d",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/harness-source-inventory.json",
-      "size": 56003,
+      "size": 55934,
       "type": "file"
     },
     {
@@ -1930,12 +1930,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0f8f2282888589a0d4ab2e749ba32aa3f65478beef559c387703318d7f81c962",
+      "hash": "sha256:dd3e540fc59faa1ba2db77b101fe3fd69fe12bbfec74e8bc7ff5ebaa273e3f17",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 41754,
+      "size": 41756,
       "type": "file"
     },
     {
@@ -2451,7 +2451,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:701ec2abe62bb1fb2368ee6c0631cdebbf44429428a19c6eb64c209a6d0e899b",
+      "hash": "sha256:5f3cbb35dfc7b1bc6f624b1e55c8a9c094ab22b7fc78784d572a5629a4f5e392",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2901,8 +2901,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 1012,
-      "hash": "sha256:21707962d1e2f8d1cefa58df62e40f382d2a3c1e07208a3bd0bfee7f4efce2cd",
+      "files": 1009,
+      "hash": "sha256:36dc3ad26ecb0c573c9059eaafb6a72f11eff947ea227faf311673b78c625a37",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

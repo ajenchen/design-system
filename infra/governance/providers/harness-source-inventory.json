@@ -901,7 +901,6 @@
           "scripts/tests/gates/static/test-audit-motion-delay-invariants.mjs",
           "scripts/tests/gates/static/test-audit-orphan-tokens.mjs",
           "scripts/tests/gates/static/test-audit-spec-deadlinks.mjs",
-          "scripts/tests/gates/static/test-audit-story-quality.mjs",
           "scripts/tests/gates/static/test-audit-workflow-security.mjs",
           "scripts/tests/gates/static/test-benchmark-citation-invariant.mjs",
           "scripts/tests/gates/static/test-bulk-select-hint-invariant.mjs",

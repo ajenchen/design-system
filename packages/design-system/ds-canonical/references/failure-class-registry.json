@@ -749,12 +749,6 @@
    "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
   },
   {
-   "id": "check:deep-audit/story-quality",
-   "trigger": "pr-ci",
-   "reason": "T4",
-   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
-  },
-  {
    "id": "check:deep-audit/build-library",
    "trigger": "pr-ci",
    "reason": "T4",
@@ -1761,7 +1755,6 @@
      "test-audit-a11y.mjs",
      "test-audit-content-quality.mjs",
      "test-audit-preflight.mjs",
-     "test-audit-story-quality.mjs",
      "test-audit-workflow-security.mjs",
      "test-authority-decision-evidence.mjs",
      "test-avatar-anchor-box-invariant.mjs",
@@ -2409,7 +2402,7 @@
   {"ref":"packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產)","sha":"e3183cc2adc9","rest":true,"reason":"文字收斂:改後「= 收合鈕固定 28(不隨密度)貼右緣半圓(只留內側圓角、環」;數值與行為沒改,列出的實作照舊守得住(這次拿掉「- **放置與互斥**(2026-09-02 拍板;2026-09-」、換成「我認為 ai agent logo的待機狀態的動畫一律改成靜止」)(這次拿掉「- **放置與互斥**(2026-09-02 拍板;2026-09-」、換成「我認為 ai agent logo的待機狀態的動畫一律改成靜止」)。2026-12-23 右鍵選單改成「都對齊這顆鈕」:位置由 context-menu-invariant.mjs 的 A 格(浮動鈕,上方、右緣)量,本段三支檢查管拖曳與命中區,不受影響"},
   {"ref":"packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard(決策卡)","sha":"7b6f4489223c","rest":true,"reason":"文字收斂:改後「按,只有一題時也是(不走 `../Field/form」;數值與行為沒改,列出的實作照舊守得住(這次拿掉「量到第一張卡頂 ——」、換成「量到第一張卡頂;量法全文住那裡,逐項判法住 `scripts/gat」)(這次拿掉「量到第一張卡頂 ——」、換成「量到第一張卡頂;量法全文住那裡,逐項判法住 `scripts/gat」)"},
   {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier(2026-05-17 加,codex 共識)","sha":"99a786f49bdc","rest":true,"reason":"第 78 維改成「目前沒有可驗證的審查路線,報告宣稱做過獨立審查一律擋」,由 check_audit_post_report_validator.sh Validator R 守;其他維沒動(這次拿掉「配套 codify in `tightening-roadmap.md`(若存在」、換成「gap `gap-px|0.5|1.5` 與」);併入發版前稽核的改字後重看:只更正事實或指路(範例現名、正本所在的檔與段、舊數字),規則的意思沒變,守這一段的檢查不用跟著改;改了的字:「002`）—— 由 `npm run 」、「e:check`、`setup:all」、「up:all` 與 template 的」"},
-  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補)","sha":"1f0a2cde1edf","rest":true,"reason":"audit-story-quality.mjs:2026-12-20: 「區分類別」由各類 title 格式判定。名稱和佔位範例僅核對可辨認的模式，能否辨認真實任務仍需盲評。 / audit-story-quality.mjs:2026-12-20: 「依 `story-rules.md`」收回命名分工，檢查仍涵蓋分類、術語和佔位文字。(另 4 則逐支紀錄在 git 歷史);五列縮短:拿掉的「禁止 file-wide escape」「Future:加 `compile-stories.mjs --validate` mode」改指 story-rules.md 與範本檔;audit-story-quality.mjs 照樣全量跑、compile-stories.mjs 的變體列與尺寸列那句還在"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補)","sha":"1f0a2cde1edf","rest":true,"reason":"audit-content-quality.mjs:2026-12-20: 「區分類別」由各類 title 格式判定。名稱和佔位範例僅核對可辨認的模式，能否辨認真實任務仍需盲評。 / audit-content-quality.mjs:2026-12-20: 「依 `story-rules.md`」收回命名分工，檢查仍涵蓋分類、術語和佔位文字。(另 4 則逐支紀錄在 git 歷史);五列縮短:拿掉的「禁止 file-wide escape」「Future:加 `compile-stories.mjs --validate` mode」改指 story-rules.md 與範本檔;audit-content-quality.mjs 照樣全量跑、compile-stories.mjs 的變體列與尺寸列那句還在"},
   {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group N — State precedence + chain invariants(2026-05-04 新增,M24/M25 codify)","sha":"0e14111ab0b6","rest":true,"reason":"哪些算違規由 check_pattern_invariants.sh 判;這次補寫「line-slot-[…]」這種寫法不算,那支 hook 同一批已跟著改"},
   {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group L — Story splitting principle(2026-04-26 新增)","sha":"e62cbab6e0b5","rest":true,"reason":"dispatch-audit-dims.mjs:2026-12-20: 第 54 項「BL-760 起 registry 只收 severity block」由範例寫入檢查攔截，稽核編號與分派方式不變。第 24 項「逐一比較同元件三層的讀者任務」也只調整檢閱內容。 / dispatch-audit-dims.mjs:2026-12-20: 「逐一比較同元件三層的讀者任務」調整判讀方法，稽核編號與分派規則不變。(另 1 則逐支紀錄在 git 歷史);0.1.0-beta.168 改到的是檢閱內容改寫成「檢查同一操作是否拆散」這類:dispatch-audit-dims.mjs 只讀稽核編號與分派,不讀那幾格的字;三列縮短:拿掉的「違反列 P0 修」「本 dim 對既有元件 batch verify」改指 story-rules.md 與 category-templates.md;派工腳本只讀項目編號與標題,編號沒變"},
   {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group I — Story auto-compile drift(2026-04-24 新增 C Phase 4)","sha":"38400bf509ea","rest":true,"reason":"缺寫法時改成「照 `/new-component` Phase 3、4 的寫法補齊」;key 對不對得上仍由 compile-stories 判(這次拿掉「| 24 | **Story 範例重複性**(manual stories 不該」、換成「| 24 | **Story 範例重複性** | 逐一比較同元件三層的讀者任務，」)"},
@@ -3792,14 +3785,6 @@
     "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
-  "scripts/data/content-quality-backtick-baseline.json#files": {
-   "kind": "shrink-only",
-   "why": "非教學頁 story 畫面上的 Markdown 反引號既有字樣數(audit-content-quality Check 4f 棘輪)",
-   "reader": {
-    "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
-   }
-  },
   "scripts/data/data-table-baseline-declared.json#entries": {
    "kind": "record",
    "why": "DataTable 像素基準的宣告(data-table-baseline-invariant 的輸入),不是欠債名單"
@@ -4085,11 +4070,6 @@
   },
   "packages/design-system/ds-changes.json": {
    "why": "變更帳本的說明文字提到消費端基準只准縮,不是名單"
-  },
-  "scripts/gates/static/audit-content-quality.mjs": {
-   "lists": [
-    "scripts/data/content-quality-backtick-baseline.json#files"
-   ]
   },
   "scripts/gates/static/audit-gate-meta-test-coverage.mjs": {
    "lists": [
