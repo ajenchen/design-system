@@ -23,7 +23,7 @@ import { MOTION_DELAY_PLAIN_MS, MOTION_DELAY_CLOSE_MS } from '@/design-system/to
 
 /**
  * @internal
- * circle 形狀每個尺寸的直徑(px)。高與最小寬直接讀這裡(inline style),不再另寫一份 `h-5 / h-6` class
+ * circle 形狀每個尺寸的直徑(px)。寬與高都直接讀這裡(inline style,恆為正圓),不再另寫一份 `h-5 / h-6` class
  * (2026-09-27 前是 class 與數字各一份,M17)。circle 接在頭像堆疊尾端時,挖空的幾何 = 左邊那顆頭像的直徑;
  * 堆疊契約是「同尺寸」(avatar.spec.md「頭像堆疊」),所以取自己的直徑。PeoplePicker 量寬的公式(`avatar-stack-overflow.ts`)
  * 把 +N 圓當成跟頭像同尺寸的一格,不另讀寬度。
@@ -69,7 +69,8 @@ function triggerClassName(shape: 'circle' | 'tag', size: 'sm' | 'md' | 'lg') {
     ? cn(tagVariants({ color: 'neutral', size }), 'cursor-default')
     : cn('relative shrink-0 rounded-full inline-grid place-content-center', 'text-foreground font-medium cursor-default', triggerText[size])
 }
-const circleSizeStyle = (size: 'sm' | 'md' | 'lg'): React.CSSProperties => ({ height: OVERFLOW_INDICATOR_CIRCLE_PX[size], minWidth: OVERFLOW_INDICATOR_CIRCLE_PX[size] })
+/** 圓形恆為正圓(寬 = 高 = 頭像直徑),不隨字變寬(overflow-indicator.spec.md「邊界案例」大數值) */
+const circleSizeStyle = (size: 'sm' | 'md' | 'lg'): React.CSSProperties => ({ height: OVERFLOW_INDICATOR_CIRCLE_PX[size], width: OVERFLOW_INDICATOR_CIRCLE_PX[size] })
 
 /**
  * 「+N」的字(指示器與量尺共用)。整串是**一個**文字節點、外層帶 `data-overflow-count`:
@@ -78,6 +79,20 @@ const circleSizeStyle = (size: 'sm' | 'md' | 'lg'): React.CSSProperties => ({ he
  */
 function OverflowCount({ count, className }: { count: number; className: string }) {
   return <span className={className} data-overflow-count="">{`+${count}`}</span>
+}
+
+/**
+ * 圓形的字:收起 1–9 個寫「+N」,10 個以上一律「9+」(user 2026-12-23)—— 圓才不用變寬。
+ * 讀屏沒有寬度限制,照實念「+12」(同表頭排序順位,`../DataTable/lib/sort-cycle.ts` `sortPriorityLabel`)。
+ */
+function CircleCount({ count }: { count: number }) {
+  if (count <= 9) return <OverflowCount className="relative" count={count} />
+  return (
+    <>
+      <span aria-hidden className="relative" data-overflow-count="">9+</span>
+      <span className="sr-only">{`+${count}`}</span>
+    </>
+  )
 }
 
 /**
@@ -96,7 +111,7 @@ export function OverflowIndicatorMeasure({ count, shape = 'circle', size = 'md' 
   return shape === 'tag' ? (
     <span aria-hidden className={triggerClassName('tag', size)}><OverflowCount className={TAG_COUNT_INSET_X} count={count} /></span>
   ) : (
-    <span aria-hidden className={triggerClassName('circle', size)} style={circleSizeStyle(size)}><OverflowCount className="relative" count={count} /></span>
+    <span aria-hidden className={triggerClassName('circle', size)} style={circleSizeStyle(size)}><CircleCount count={count} /></span>
   )
 }
 
@@ -218,7 +233,7 @@ const OverflowIndicator = React.forwardRef<HTMLSpanElement, OverflowIndicatorPro
           className={cn('absolute inset-0 rounded-full bg-secondary', AVATAR_STACK_CUTOUT_CLASS)}
           style={avatarStackCutoutStyle(OVERFLOW_INDICATOR_CIRCLE_PX[size])}
         />
-        <OverflowCount className="relative" count={count} />
+        <CircleCount count={count} />
       </span>
     )
 

@@ -9,6 +9,7 @@ import { Toolbar, ToolbarGroup, ToolbarItem, type ToolbarGroupProps, type Toolba
 import { composeRefs } from '@/design-system/lib/compose-refs'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
+import { formatCount } from '@/design-system/lib/format-count'
 
 // ── 消費的 SSOT ───────────────────────────────────────────────────────────────
 // - bulk-action-bar.spec.md(本元件 SSOT)
@@ -34,7 +35,7 @@ export interface BulkActionBarLabels {
 
 // code-quality-allow: dead-export — public API per spec.md(consumer spread + override)
 export const BULK_ACTION_BAR_DEFAULT_LABELS: BulkActionBarLabels = {
-  count: (n) => `已選 ${n} 項`,
+  count: (n) => `已選 ${formatCount(n)} 項`,
   clear: '清除選取',
   ariaLabel: '批次操作',
 }

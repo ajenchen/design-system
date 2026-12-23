@@ -9,7 +9,6 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/compon
 import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import { Folder, FileText } from 'lucide-react'
 
@@ -165,8 +164,10 @@ export const ContentRule: Story = {
         title="判斷法 — 收起這段會中斷操作嗎？"
         note="內容一旦收起，鍵盤焦點就無法回到裡面的按鈕或欄位。"
       >
-        <ExampleCaption>✅ 查閱說明、填寫單一設定值，完成後就能收起。</ExampleCaption>
-        <ExampleCaption warn>❌ 將刪除確認按鈕或多步驟表單藏在段落內。這類操作需要持續顯示的獨立區域。</ExampleCaption>
+        <TutorialList>
+          <li>查閱說明、填寫單一設定值，完成後就能收起。</li>
+          <li>刪除確認按鈕和多步驟表單不要藏在段落內，這類操作需要持續顯示的獨立區域。</li>
+        </TutorialList>
       </TutorialRule>
     </TutorialPage>
   ),

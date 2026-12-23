@@ -2,7 +2,7 @@
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
     "generatedAt": "2026-12-22T16:23:44.210Z",
-    "stories": 1215,
+    "stories": 1218,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
       "apps-template-appshell-dashboard--default",
@@ -123,6 +123,7 @@
       "design-system-components-avatar-設計規格--size-matrix",
       "design-system-components-avatar-設計規格--state-behavior",
       "design-system-components-badge-展示--max-count",
+      "design-system-components-badge-展示--update-dot",
       "design-system-components-badge-設計原則--accessibility-rule",
       "design-system-components-badge-設計原則--contrast-floor-rule",
       "design-system-components-badge-設計原則--default-low-rule",
@@ -872,6 +873,7 @@
       "design-system-components-sidebar-展示--integration-sidebar",
       "design-system-components-sidebar-展示--long-group-titles",
       "design-system-components-sidebar-展示--mixed-content",
+      "design-system-components-sidebar-展示--nav-badge-truncation-probe",
       "design-system-components-sidebar-展示--nav-count-badge",
       "design-system-components-sidebar-展示--offcanvas",
       "design-system-components-sidebar-設計原則--content-type-choice",
@@ -1132,6 +1134,7 @@
       "design-system-internal-overflowindicator-展示--avatar-stack-overflow",
       "design-system-internal-overflowindicator-展示--combobox-tag-overflow",
       "design-system-internal-overflowindicator-展示--table-row-assignees",
+      "design-system-internal-overflowindicator-展示--ten-or-more-probe",
       "design-system-internal-overflowindicator-設計原則--usage-guidance",
       "design-system-internal-overflowindicator-設計規格--accessibility",
       "design-system-internal-overflowindicator-設計規格--inspector",
@@ -1220,7 +1223,7 @@
       "design-system-tokens-uisize--overview",
       "design-system-tokens-uisize--product-alignment"
     ],
-    "storyIdsSha256": "752458aa7004a348fe8fcba5549686902a8f5595d769453ef80e1c08e92e0203",
+    "storyIdsSha256": "c2aae3ead371b1795c4b86c64696a49eab4c36d1a67657c100433a87ef6fa830",
     "fingerprints": 677,
     "linuxOnly": {
       "design-system-components-calendar-展示--team-week-view|color-contrast": "週檢視「宏達工業電話」事件方塊(data-calendar-event-id=w10)裡的時間字 <span data-calendar-time class=\"ms-[var(--calendar-gap)]\">上午9:30</span>:前景 #c36100(orange-7)/ 背景 #fff3e7(orange-1)/ 對比 3.82、14px normal —— 與同一則已登記的 6 個節點同一類(CAL154 登記的 U10:淺色淡底 + 第 7 階字;同一個方塊的外層字「宏達工業電話上午9:30」已是其中一個)。macOS 本機 axe 只計外層、不另計這個內層 span,Linux(CI)另計 —— 只有 Linux 量得到(原因推測是字寬,未在本機重現)。值 7 = dd6a92e4 的 CI 實測(run 46197925071,a11y 閘逐節點印出 7 個:黃 1、橙 4、綠 2,全是這一類)",

@@ -2,6 +2,7 @@ import * as React from 'react'
 import { useArgs } from 'storybook/preview-api'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { LayoutDashboard, Inbox, Folder, Plus } from 'lucide-react'
+import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import {
   SidebarProvider,
   SidebarHeader,
@@ -103,13 +104,9 @@ const SidebarPreview = ({
                     onClick={() => setProjects((list) => (list.length < 3 ? [...list, '支付失敗通知'] : list))}
                   />
                   <SidebarGroupContent>
-                    <SidebarMenu>
-                      {projects.map((label) => (
-                        <SidebarMenuItem key={label}>
-                          <SidebarMenuButton id={`project-${label}`} startIcon={Folder}>{label}</SidebarMenuButton>
-                        </SidebarMenuItem>
-                      ))}
-                    </SidebarMenu>
+                    <TreeView aria-label="所有專案">
+                      {projects.map((label) => <TreeItem key={label} id={`project-${label}`} icon={Folder} label={label} />)}
+                    </TreeView>
                   </SidebarGroupContent>
                 </SidebarGroup>
                 <SidebarGroup collapsible value="favorites">
@@ -598,13 +595,11 @@ export const VariantMatrix: Story = {
         <div className="border border-border rounded-md p-3 bg-surface">
           <SidebarProvider style={{ minHeight: 'auto' }}>
             <div className="flex flex-col w-full">
+              <TreeView aria-label="專案">
+                <TreeItem id="checkout" icon={Folder} label="Checkout Revamp" />
+                <TreeItem id="billing" icon={Folder} label="Billing Migration" />
+              </TreeView>
               <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton id="checkout" startIcon={Folder}>Checkout Revamp</SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton id="billing" startIcon={Folder}>Billing Migration</SidebarMenuButton>
-                </SidebarMenuItem>
                 <SidebarMenuItem>
                   <SidebarMenuButton variant="meta" startIcon={Plus}>新增專案</SidebarMenuButton>
                 </SidebarMenuItem>

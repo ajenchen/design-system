@@ -523,6 +523,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Evidence for work-process.md v31: six of 91 rule sentences taken over by a program were declared as machine-enforced but the program did not block a violation. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-23-work-process-evidence-v32.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v32: 92 dispatches in one day set no effort level, and seven public examples with unrealistic content had passed a source-only conformance check. Reference only; the rule lives in work-process.md."
     }
   ]
 }

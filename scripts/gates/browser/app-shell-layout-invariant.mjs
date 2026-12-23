@@ -475,7 +475,8 @@ function retainedGroupShared() {
   const flow = document.querySelector('[data-app-shell-panel="menu"]:not([data-menu-overlay])')
   // 收合箭頭 = 標題列裡帶 aria-expanded 的那顆;2026-10-27 起群組動作也住標題列的列尾槽(排在箭頭前),「標題列裡第一顆 button」不再是箭頭
   const toggle = flow?.querySelector('[data-sidebar="group-label"] button[aria-expanded]')
-  const project = flow ? [...flow.querySelectorAll('[data-sidebar="menu-button"]')].find((b) => b.textContent.includes('Q4 結帳改版')) : null
+  // 專案清單 = TreeView 的列(2026-12-23 前是 SidebarMenuButton;sidebar.spec.md「判斷規則」)
+  const project = flow ? [...flow.querySelectorAll('[data-sidebar="group-content"] [role="row"]')].find((b) => b.textContent.includes('Q4 結帳改版')) : null
   const box = project?.getBoundingClientRect()
   return { flowState: flow?.getAttribute('data-state') ?? null, expanded: toggle?.getAttribute('aria-expanded') ?? null, projectVisible: !!box && box.width > 0 && box.height > 0 }
 }

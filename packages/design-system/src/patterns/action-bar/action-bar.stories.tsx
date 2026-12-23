@@ -164,7 +164,7 @@ export const Structure: Story = {
     <TutorialPage>
       <TutorialRule
         title="有標題時，主要操作靠右"
-        note="任務操作按重要性由右往左排列。同一樣式中，危險操作排在一般操作之後。"
+        note="任務操作按重要性由右往左排列。同一樣式中，危險操作排在一般操作之後。同層級的按鈕要一起加上或省略圖示。"
       >
           <ToolbarFrame title="文件">
             <ButtonGroup>
@@ -176,12 +176,12 @@ export const Structure: Story = {
               <DemoMenu items={['移動到資料夾', { label: '刪除', confirmDelete: { noun: '文件', target: '選取的 3 份文件' } }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>新增靠近設定。同層級的按鈕要一起加上或省略圖示。</ExampleCaption>
+          <ExampleCaption>新增靠近設定。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
         title="沒有標題時，主要操作靠左"
-        note="跨頁面都能用的工具固定靠右。工具用無框圖示，才不會搶走主要操作的注意力。"
+        note="跨頁面都能用的工具固定靠右。工具用無框圖示，才不會搶走主要操作的注意力。試著切換全螢幕按鈕，或開啟設定與說明。"
       >
         <ToolbarFrame>
           <ButtonGroup>
@@ -195,7 +195,6 @@ export const Structure: Story = {
             <HelpPopoverTrigger><Button variant="text" size="sm" iconOnly startIcon={HelpCircle} aria-label="說明" /></HelpPopoverTrigger>
           </ButtonGroup>
         </ToolbarFrame>
-        <ExampleCaption>試著切換全螢幕按鈕，或開啟設定與說明。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
@@ -261,7 +260,7 @@ export const Dividers: Story = {
 
       <TutorialRule
         title="無框操作後面接工具或關閉按鈕"
-        note="兩側都無框時，在第一個工具前加線，工具之間留白。關閉按鈕永遠放最後，前面一定要加線。"
+        note="兩側都無框時，在第一個工具前加線，工具之間留白。關閉按鈕永遠放最後，前面一定要加線。試著切換篩選、排序和分組，確認哪些條件已啟用。"
       >
           <ToolbarFrame title="資料表">
             <ButtonGroup>
@@ -273,7 +272,7 @@ export const Dividers: Story = {
               <DemoMenu items={[{ label: '匯出 CSV', done: '已匯出 CSV' }, '列印']}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="全部操作" /></DemoMenu>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>切換篩選、排序和分組，確認哪些條件已啟用。右邊的重新載入是工具。</ExampleCaption>
+          <ExampleCaption>右邊的重新載入是工具。</ExampleCaption>
           <ToolbarFrame title="篩選列">
             <ButtonGroup>
               <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={on} onClick={flip} />}</Toggle>
@@ -288,7 +287,7 @@ export const Dividers: Story = {
 
       <TutorialRule
         title="例外：無框、字寬固定的下拉按鈕，兩側的線都留"
-        note="段落樣式預留最長選項的寬度。兩側加線，才看得出箭頭屬於哪個按鈕。"
+        note="段落樣式預留最長選項的寬度。兩側加線，才看得出箭頭屬於哪個按鈕。切換段落樣式，按鈕寬度維持不變。"
       >
           <ToolbarFrame>
             <ButtonGroup>
@@ -302,7 +301,6 @@ export const Dividers: Story = {
               <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Underline} aria-label="底線" pressed={on} onClick={flip} />}</Toggle>
             </ButtonGroup>
           </ToolbarFrame>
-          <ExampleCaption>切換段落樣式，按鈕寬度維持不變。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),
@@ -611,12 +609,11 @@ export const DismissVsDanger: Story = {
 
       <TutorialRule
         title="移到垃圾桶"
-        note="常用且可以復原的操作，才直接顯示垃圾桶按鈕。永久刪除放在「更多」裡。"
+        note="常用且可以復原的操作，才直接顯示垃圾桶按鈕。永久刪除放在「更多」裡。按下後先確認要移除的草稿。"
       >
         <ToolbarFrame title="草稿整理">
           <ConfirmTrash noun="草稿" target="「季度報告」">{(open) => <Button iconOnly variant="text" danger size="sm" startIcon={Trash2} aria-label="移到垃圾桶" onClick={open} />}</ConfirmTrash>
         </ToolbarFrame>
-        <ExampleCaption>按下後先確認要移除的草稿。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),

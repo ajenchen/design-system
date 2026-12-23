@@ -7,6 +7,7 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { FieldValueDisplay } from '@/design-system/components/Field/field-value-display'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
+import { formatCount } from '@/design-system/lib/format-count'
 
 /**
  * Slider — 數值範圍選取器
@@ -105,7 +106,7 @@ const Slider = React.forwardRef<
     if (thumbCount === 1) return fieldLabelId ? { 'aria-labelledby': fieldLabelId } : {}
     const ownName =
       thumbCount > 2
-        ? t('slider', 'thumb', (position: number, total: number) => `第 ${position} 個值,共 ${total} 個`)
+        ? t('slider', 'thumb', (position: number, total: number) => `第 ${formatCount(position)} 個值,共 ${formatCount(total)} 個`)
           (index + 1, thumbCount)
         : index === 0
           ? t('slider', 'minimum', '最小')

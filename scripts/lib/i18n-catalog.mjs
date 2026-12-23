@@ -357,6 +357,27 @@ export function collectCatalog(program, { dsRoot = DS_ROOT } = {}) {
   return { entries, errors, defaultRanges, checker }
 }
 
+/**
+ * 預設字範圍裡,模板字串直接插進句子的數字(型別是 number 的 `${n}`,沒經 `formatCount`)→ 四位數起不會有千分位逗號(BL-875)。
+ * 回傳 [{ file, line, text }]。
+ */
+export function bareNumbersInDefaults(program, defaultRanges, { dsRoot = DS_ROOT, files, checker = program.getTypeChecker() } = {}) {
+  const out = []
+  const isNumber = (node) => { const t = checker.getNonNullableType(checker.getTypeAtLocation(node)); return (t.isUnion() ? t.types : [t]).every((x) => (x.flags & ts.TypeFlags.NumberLike) !== 0) }
+  for (const sf of files ?? shippedFiles(program, dsRoot)) {
+    const ranges = defaultRanges.get(resolve(sf.fileName))
+    if (!ranges) continue
+    const visit = (node) => {
+      if (ts.isTemplateSpan(node) && ranges.some(([a, b]) => node.getStart(sf) >= a && node.getEnd() <= b) && isNumber(node.expression)) {
+        out.push({ file: rel(dsRoot, sf.fileName), line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1, text: `\${${node.expression.getText(sf)}}` })
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(sf)
+  }
+  return out
+}
+
 /** 依 componentKey → 鍵 排好的字表(每個鍵一筆:型別 + 讀它的位置) */
 export function catalogTable(entries) {
   const table = new Map()

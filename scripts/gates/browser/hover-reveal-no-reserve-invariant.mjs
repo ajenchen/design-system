@@ -238,8 +238,8 @@ const SURFACES = [
   { name: '格內鉛筆(標題格,單行截斷)', layout: 'overlay', mustCover: true, id: 'design-system-components-datatable-展示--title-start-content-probe', suffix: '[data-cell-id="SHOP-311:title"] [data-hover-reveal]', keyStart: '[data-link-stretch]', keys: ['Tab'] },
   { name: '格內鉛筆(標題格,換行)', layout: 'overlay', mustCover: true, wrapped: true, id: 'design-system-components-datatable-展示--title-start-content-probe', suffix: '[data-cell-id="SHOP-311:titleWrap"] [data-hover-reveal]', keyStart: '[data-link-stretch]', keys: ['Tab'] },
   // 自訂格:格裡只有這兩顆鈕可聚焦,鍵盤從下一列同一格的第一顆往回 Shift+Tab 進來(落在這一格的第二顆)
-  // clickLog:範例把按過的鈕寫進 <output>;P 真按第一顆(「在側邊預覽」)後紀錄要出現 expect
-  { name: '格內兩顆鈕(自訂格,換行)', layout: 'overlay', mustCover: true, wrapped: true, id: 'design-system-components-datatable-展示--cell-hover-actions', suffix: '[data-cell-id="DOC-1:title"] [data-hover-reveal]', keyStart: 'doc:[data-cell-id="DOC-2:title"] button', keys: ['Shift+Tab'], clickLog: { sel: 'output', expect: '預覽 DOC-1' } },
+  // clickLog:範例按了鈕會跳通知;P 真按第一顆(「在側邊預覽」)後通知要出現 expect(等通知真的掛上才讀,不靠固定時間)
+  { name: '格內兩顆鈕(自訂格,換行)', layout: 'overlay', mustCover: true, wrapped: true, id: 'design-system-components-datatable-展示--cell-hover-actions', suffix: '[data-cell-id="DOC-1:title"] [data-hover-reveal]', keyStart: 'doc:[data-cell-id="DOC-2:title"] button', keys: ['Shift+Tab'], clickLog: { sel: '[data-toast-visual-content]', expect: '2027 第一季產品路線圖' } },
   { name: '表頭 ⌄ 欄位選單', id: 'design-system-components-datatable-展示--inline-edit', suffix: '[role="columnheader"] [data-col-menu]', keyStart: '[role="button"]', keys: ['Tab'] },
   // 成組切換(BL-370):swap true = 大前綴 + 說明的列,列尾出現時行尾藏起;false = 小前綴的列,兩者並存(規則的另一面)。
   // 以零件組的列:鍵盤從第二列的「⋯」Shift+Tab 回到第一列的「⋯」;選單項(MenuItem 經 Command)走 → 進反白列(同 AI 對話列),
@@ -536,6 +536,7 @@ async function pointerProbe(sf) {
   await pg.mouse.click(centers[0].x, centers[0].y)
   await frames()
   const click = await pg.evaluate(() => window.__hrClick)
+  if (sf.clickLog) await pg.waitForSelector(sf.clickLog.sel, { timeout: 3000 }).catch(() => null) // 沒出現 → logged false,照樣紅
   const log = await readLog()
   return { buttons, clicked: click?.inBtn === true, clickLabel: buttons[0].label, clickTarget: click?.target ?? '沒有 click 事件',
     log, logged: sf.clickLog ? log !== logBefore && log?.includes(sf.clickLog.expect) === true : null }

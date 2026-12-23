@@ -530,8 +530,8 @@ function pageRead({ spec, valueText }) {
     height: Math.round(box.height * 100) / 100,
     width: Math.round(box.width * 100) / 100,
     avatars: avatars.length,
-    // 欄位握著幾個人(頭像堆疊:看得見的頭像 + 「+N」的 N;K1b 量刪掉一位)
-    people: avatars.length + (() => { const o = [...el.querySelectorAll('[data-overflow-indicator]')].find((x) => x.getClientRects().length); const n = o ? parseInt((o.textContent || '').replace(/[^0-9]/g, ''), 10) : 0; return Number.isFinite(n) ? n : 0 })(),
+    // 欄位握著幾個人(頭像堆疊:看得見的頭像 + 「+N」的 N;10 個以上畫面寫「9+」、後面的讀屏字才是真數量,所以取最後一個數字;K1b 量刪掉一位)
+    people: avatars.length + (() => { const o = [...el.querySelectorAll('[data-overflow-indicator]')].find((x) => x.getClientRects().length); const n = o ? parseInt((o.textContent || '').match(/(\d+)\s*$/)?.[1] ?? '', 10) : 0; return Number.isFinite(n) ? n : 0 })(),
     avatarLeft,
     mutedColor: searchInput ? getComputedStyle(searchInput, '::placeholder').color : null,
     // 一鍵清空 × 有沒有畫出來(X 族)、後綴類型身份 indicator 是哪一個(I 族;看得見的才算,浮層裡的不算 —— el 是觸發欄位)

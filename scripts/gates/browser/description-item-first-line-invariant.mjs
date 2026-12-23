@@ -108,7 +108,8 @@ const H_CELLS = {
   'tag-icon': { label: '帶圖示 Tag', text: true, oneRow: true },
   'tag-plain': { label: '不帶圖示 Tag', text: true, oneRow: true },
   'tag-row': { label: '同一排兩個 Tag', text: true, oneRow: true },
-  'tag-wrap': { label: '多排的一組 Tag', text: true, rows: true },
+  // 範例頁沒有這一格(真實工單只有幾個標籤,2026-12-23 BL-891):量具把「同一排兩個 Tag」那一格的 Tag 重複到換成多排
+  'tag-wrap': { label: '多排的一組 Tag', text: true, rows: true, injected: true },
 }
 // 直式:lead = 值第一行畫出來的是什麼(字 = 行框頂、頭像 / Tag = 它自己的盒頂),量標籤行框底到它的頂;頭像開頭的另量值那一行(dd 的第一個子項)的高 = 一行字(不撐高)
 const V_CELLS = {
@@ -285,6 +286,17 @@ const INJECT_DIRECT_CELLS = async ({ labelText, foreign }) => {
     after.after(row)
     after = row
     return row
+  }
+  // 多排的一組 Tag(只有水平頁有「同一排兩個 Tag」那一格):同一個外層、同一批 Tag 重複到放不下一排
+  const tagRow = document.querySelector('[data-alignment-cell="tag-row"] dd > *')
+  if (tagRow) {
+    const wrapped = insert('tag-wrap', '標籤', (dd) => {
+      const group = tagRow.cloneNode(true)
+      for (let i = 0; i < 6; i++) for (const tag of tagRow.children) group.append(tag.cloneNode(true))
+      dd.replaceChildren(group)
+    })
+    const tops = new Set([...wrapped.querySelectorAll('dd > * > *')].map((tag) => Math.round(tag.getBoundingClientRect().top)))
+    if (tops.size < 2) return '重複後的一組 Tag 沒有換成多排,量不到多排那一格'
   }
   insert('avatar-direct', labelText, (dd) => dd.replaceChildren(avatarRoot.cloneNode(true)))
   for (const { key, label, html } of foreign) insert(key, label, (dd) => { dd.innerHTML = html })

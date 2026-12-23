@@ -16467,7 +16467,7 @@
             },
             {
               "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:2144",
-              "anchor": "按 × 不會直接移除:這裡沒有草稿可以反悔"
+              "anchor": "按 × 不會直接移除，這裡沒有草稿可以反悔"
             }
           ],
           "review": {
@@ -29271,7 +29271,8 @@
         "2026-12-17 改動都放在原有行內或段尾(規格 +8 −6 行,第 164 行以前行數不變):待辦正本覆蓋表指到這份規格的六個錨字各仍出現一次;行號提示 18 / 22 / 32 / 33 不位移,101 / 128 在基底就已偏到 115 / 144,不是這包造成。failure-class-registry 六筆文字登記(定位、何時用、何時不用、近親元件分界、邊界案例、常見誤解)重判仍只有文字、理由補上新句、更新雜湊;header-canonical.spec.md「被引用」由 add-reciprocal-pointers 重產。",
         "2026-12-17 同族字句逐處判(ec8c32996):改 width-container.tsx 檔頭定位句、width-container.stories.tsx 元件說明、width-container.principles.stories.tsx「和其他寬度設定怎麼選」、ssot-index.md「內容最大寬」列,只改文字;不改 layoutSpace.spec.md 規則 1 與 app-shell.spec.md「相關 spec」那兩句 —— 是 BL-586 user 問「body 的內容是表單內容」那幾句在 layoutSpace 與 AppShell 的落地處(BL-586 覆蓋表的兩個錨字),回答的是表單情境,兩句都指向 width-container.spec.md(ec8c32996 的 commit 訊息把理由寫成「記的是 user 採納的範圍」,不實,以這裡為準);帳本 0.1.0-beta.168/WidthContainer 的 added 條目 note 仍以表單為主,是共用檔既有條目、草稿改不到,交合回時改。",
         "2026-12-17 本機檢查 exit 0:gate-reachability、governance:check、owner-claims --base=604eed5e7、code-pointer-liveness、audit-spec-deadlinks、implements-trace --check-files(規格)、check:llms-txt、test:reciprocal-pointers(重產前紅 1 筆 header-canonical 缺回指,重產後綠);同族改動後再跑 backlog --check、gate-reachability、governance:check、owner-claims、implements-trace(四個改到的檔)、check:llms-txt、release-notes-coverage、code-pointer-liveness 全 exit 0,build:lib 帶鎖。",
-        "2026-12-17 規格核對兩輪:r1 必修 3 條(帳本條目段落、同族字句沒列全、consumerImpact 一句查無根據)修於 ec8c32996 與草稿;r2 必修 2 條(不改那兩句的理由不實、stories 兩列寫不隨套件出貨不實)只改草稿文字。報告 tmp/merge168/reports/bl629-review-r1.md、bl629-review-r2.md。"
+        "2026-12-17 規格核對兩輪:r1 必修 3 條(帳本條目段落、同族字句沒列全、consumerImpact 一句查無根據)修於 ec8c32996 與草稿;r2 必修 2 條(不改那兩句的理由不實、stories 兩列寫不隨套件出貨不實)只改草稿文字。報告 tmp/merge168/reports/bl629-review-r1.md、bl629-review-r2.md。",
+        "2026-12-23 更正:「旁邊的目錄跟內容一起包、整組置中」是 2026-12-17 AI 推導,跟 user 2026-12-19 在 workspace 定的「目錄靠右、文章自己置中」相反。user 2026-12-23T00:06:35Z 在看圖頁上指出(逐字)「這東西不是屬於 docs rich text 的定義的部分嗎？為何這一版要拿進來？而且那邊也不是這樣定義的啊？你這樣不就是會飄移？？？？？root cause」。規格改成只包主內容、旁邊那一欄由產品定;workspace 升級時 maxWidth 只放文章的寬"
       ],
       "verifiedAt": "2f991b841",
       "doneRef": "0.1.0-beta.168"
@@ -38423,7 +38424,8 @@
         "2026-12-22 核對必修的檢查:story-layer-drift-invariant.mjs (f) 補判共用小工具的 className / style 、標籤與表格格子裡那幾個字(粗細、字體、字級、行高、字距、字色、上下距),tutorial-page-invariant.mjs (R14) 補判小工具自己寫粗細與字色。沒有新開閘。對照組兩面 23 種寫法 × 三種頁,真檔突變 2 種;拿 4d4b015a0 那棵樹量 = 302 處,改完 0",
         "2026-12-22 核對必修一起收:設計規格頁都改用 ExampleSection 後,anatomy-utils 的 H3、Desc 沒有任何頁面匯入,連同只給它們用的 document-gap-next 移除,寫標題的方法只剩一種",
         "2026-12-22 readout 包:合回點帳本 0.1.0-beta.168 的 anatomy-type 包原本沒寫待辦編號,補上這一項,它的花費從此算得到這裡;這一項本身的狀態與剩下的工作沒有變",
-        "2026-12-22 核對現況:18 句圖說都已改成內文(6f33fd159 改 17 句,5b55dd64a 改輪播那一句並移到範例上面),輪播三則也已合回(1ec844310、12e264e77)"
+        "2026-12-22 核對現況:18 句圖說都已改成內文(6f33fd159 改 17 句,5b55dd64a 改輪播那一句並移到範例上面),輪播三則也已合回(1ec844310、12e264e77)",
+        "2026-12-23 user 看步驟頁問(逐字)「這張圖看起來文件樣式沒有套好？此外為何有些標題粗有些標題沒粗？」:操作說明被當成圖說(只有元件名 A–L 逐句看過),14 個範例檔改成內文放在範例上面;998 頁裡 498 頁的第一個標題從標題 3 開始所以不粗,改成每頁最外層一律標題 2;story-layer-drift-invariant.mjs 加「操作說明不得寫成圖說」"
       ],
       "quoteCoverage": [
         {
@@ -42959,51 +42961,125 @@
     {
       "id": "BL-875",
       "oldIds": [],
-      "kind": "engineering",
-      "status": "open",
-      "askUser": true,
-      "valueGate": "①",
-      "title": "元件內建的中文字裡,四位數以上的數字沒有加逗號,跟英文版、評分與圖表不一致 —— 要不要一律加,要 user 定",
+      "kind": "user-directed",
+      "status": "in-progress",
+      "title": "元件內建的中文字裡,四位數以上的數字一律加逗號",
       "rootCause": "zh-default-labels-numbers-not-grouped",
       "goalLink": {
         "block": "quality",
         "component": "quality-design"
       },
-      "orderReason": "排 0.1.0-beta.168(照排程規則,該做的項排這一版;①:使用者看得到的不一致 —— 表格選取全部後,提示列寫「5,370 個項目」,正下方批次操作列寫「已選 5370 項」。改了是使用者看得到的改變,也沒有 user 原話,所以先問再做;要不要提前由協調者判)",
-      "suggestion": "等 user 選。選「都加」:在 packages/design-system/src/lib/ 做一支共用的數字格式函式(中文預設字固定用 zh-TW,跟 en-us.ts:32 的 n() 對應),換掉 bulk-action-bar.tsx:37、pagination.tsx:182-183、field-count.tsx:73 與 90-93、avatar.tsx:65、data-table.tsx:284 與 288、sort-cycle.ts:133 與 137、drag-announcements.ts:173 / 180 / 183、tree-view.tsx:218、calendar-props.tsx:279 / 284 / 288 / 321 / 322 / 329 / 331、date-grid.tsx:205、carousel.tsx:256 與 424、coachmark.tsx:112、steps.tsx:512、slider.tsx:108、tabs-trailing.tsx:110、chip.tsx:240、rating.tsx:110;頁碼按鈕不加。同時在 bulk-action-bar.spec.md、pagination.spec.md、field-controls.spec.md 各寫一句並附 user 原話,拿掉 bulk-action-bar.stories.tsx:107 自己補的 labels,ds-changes.json 記一筆(產品測試比對字串要跟著改)。選「只加三處」:只改 bulk-action-bar、pagination、field-count 三個檔,其他同上。驗法:照 scripts/gates/browser/i18n-en-us-labels-invariant.mjs 取函式樣本的做法,每個帶數字參數的中文預設字用 5370 呼叫,輸出要有「5,370」、不可有「5370」;修前紅。選「維持現狀」:本項改 dropped 並記 user 原話",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-23 在看圖頁上的留言:「加，現在做一做」)",
+      "suggestion": "元件內建的中文預設字與字數計數,四位數以上一律加逗號;頁碼按鈕不加。數字格式只住 lib/format-count.ts",
       "evidence": [
         "2026-12-22 從原始碼畫出來看:DataTable 批次操作範例按「點此選取全部」後,同一畫面是「已選取全部 5,370 個項目」與「已選 5370 項」;Pagination 是「第 1181–1200 筆,共 5370 筆」;Textarea 字數是「1234 / 2000」",
         "已經有逗號的:packages/design-system/src/lib/i18n/en-us.ts:32 的 n()、components/Rating/rating.tsx:171、components/Chart/chart.tsx:336、components/NumberInput/number-input.tsx:48-49",
         "一手來源:Atlassian https://atlassian.design/foundations/content/language-and-grammar「Use a comma to indicate the thousand in a number.」;Ant Design https://ant.design/docs/spec/data-format-cn「默认使用千分位帮助用户阅读。」;Microsoft https://learn.microsoft.com/en-us/style-guide/numbers「Use commas in numbers that have four or more digits.」「Don't use commas in page numbers」;MUI X 繁體中文字表 https://github.com/mui/mui-x/blob/v9.18.1/packages/x-data-grid/src/locales/zhTW.ts#L229",
         "反例:Carbon 的 Pagination 與 TextArea、Polaris 的 TextField 直接印數字,沒有加逗號",
         "查過 governance/backlog/items.json 全部原話、governance/ 其他檔、全部元件規格與規則檔,沒有 user 談中文數字格式的原話",
-        "DS 既有立場:packages/design-system/src/components/Rating/rating.spec.md:55「唯讀時接在數值後、括號內的評論數，加千分位」,英文字表也一律加(packages/design-system/src/lib/i18n/en-us.ts:32),但都只管自己那一格,沒有一句管中文預設字。為什麼收斂不了:加 → 每個中文產品的批次操作列從「已選 5370 項」變「已選 5,370 項」、分頁從「共 5370 筆」變「共 5,370 筆」,產品比對字串的測試要跟著改;不加 → 同一個畫面會有兩種寫法(評分、圖表、數字欄位有逗號,批次操作列、分頁、字數沒有),Carbon 與 Polaris 的分頁和字數就是不加"
+        "DS 既有立場:packages/design-system/src/components/Rating/rating.spec.md:55「唯讀時接在數值後、括號內的評論數，加千分位」,英文字表也一律加(packages/design-system/src/lib/i18n/en-us.ts:32),但都只管自己那一格,沒有一句管中文預設字。為什麼收斂不了:加 → 每個中文產品的批次操作列從「已選 5370 項」變「已選 5,370 項」、分頁從「共 5370 筆」變「共 5,370 筆」,產品比對字串的測試要跟著改;不加 → 同一個畫面會有兩種寫法(評分、圖表、數字欄位有逗號,批次操作列、分頁、字數沒有),Carbon 與 Polaris 的分頁和字數就是不加",
+        "2026-12-23 user 選加。改 18 個檔;i18n-hardcoded-cjk-invariant.mjs 加「數字直接插進預設字 → 紅」,對照組兩格(t() 預設、預設字物件)都紅;第一次跑就抓到漏改的排序順位兩處"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "0e51560b9",
+      "order": 150,
+      "source": [
+        {
+          "date": "2026-12-23",
+          "quote": "加，現在做一做",
+          "ref": "轉述自看圖頁 https://claude.ai/artifact/BAPAbEy5TVGQhvPAHZ71Fd 的留言 2026-12-23T00:09:31Z(A「中文介面的大數字要不要加逗號」都加逗號那張;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "加，現在做一做",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/lib/i18n/README.md:57",
+              "anchor": "句子裡的數字加千分位"
+            },
+            {
+              "at": "packages/design-system/src/lib/format-count.ts:6",
+              "anchor": "export const formatCount"
+            },
+            {
+              "at": "scripts/lib/i18n-catalog.mjs:364",
+              "anchor": "export function bareNumbersInDefaults("
+            }
+          ],
+          "reason": "「加，現在做一做」:元件內建中文字的數字都經 formatCount,字數計數也是;頁碼按鈕不加;檢查擋直接插數字"
+        }
+      ]
     },
     {
       "id": "BL-876",
       "oldIds": [],
-      "kind": "engineering",
-      "status": "open",
-      "askUser": true,
+      "kind": "user-directed",
+      "status": "in-progress",
       "rootCause": "sidebar-one-level-list-carrier",
-      "valueGate": "①",
       "goalLink": {
         "block": "quality",
         "component": "quality-design"
       },
-      "title": "側欄裡只有一層的專案清單,用一般選單還是樹,規格與範例說法相反",
-      "orderReason": "排 0.1.0-beta.168(照排程規則,該做的項排這一版;①:兩種做法讓產品側欄長得不一樣,DS 規格與自己的範例相反。規則的意思要由使用者決定,這一版維持原文、不擋發版)",
-      "suggestion": "建議甲:只有一層就用 SidebarMenu,可以有子層才用 TreeView,誰建立的、能不能新增都不影響。乙:維持現在的規格,使用者建立的一律用 TreeView,並把「群組動作」範例改成樹。選甲要改 sidebar.spec.md、tree-view.spec.md、keyboard-model-canonical.md 與側欄原則頁;第七份(乙)那個 commit 41c38ad31 有現成寫法可以取回",
+      "title": "側欄:確定永遠只有一層才用一般選單,使用者建立的清單用樹",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-23 在看圖頁上的留言:「你要確定真的永遠只有一層才可以用一般選單吧？」)",
+      "suggestion": "規格原文(使用者建立的一律 TreeView)不變,補上判準「永遠只有一層嗎」;範例裡的專案清單都改成 TreeView,收藏這類捷徑清單維持 SidebarMenu",
       "evidence": [
         "DS 既有立場:packages/design-system/src/components/Sidebar/sidebar.spec.md:158「User-generated data **一律 TreeView**，不論數量」。為什麼收斂不了:同一套 DS 兩邊都有根據 —— tree-view.spec.md「何時不用」第一列寫「TreeView 為階層而設計，沒 children 的平面用 list」,側欄「群組動作」範例(sidebar.stories.tsx:436)可以新增專案、用的卻是 SidebarMenu;選甲,之後要放子專案時得換成樹;選乙,只有一層的清單也有樹的鍵盤操作與縮排位",
         "Primer(https://primer.style/product/components/tree-view/guidelines/):「TreeViews are only for hierarchical lists」,並說它不是給網站導覽用的",
         "Carbon(https://carbondesignsystem.com/components/tree-view/usage/):不要用的情況列「When you only need one level of nested information.」與「As the primary navigation in a product's UI.」",
         "Apple HIG(https://developer.apple.com/design/human-interface-guidelines/outline-views):「Use a table instead of an outline view to present data that’s not hierarchical.」",
-        "2026-12-22 核對機指出第七份(乙)自行把規格改成甲、沒有先問;已在 a43a06bed 退回原文"
+        "2026-12-22 核對機指出第七份(乙)自行把規格改成甲、沒有先問;已在 a43a06bed 退回原文",
+        "found-by/user-followup",
+        "根因:規格早有答案,範例沒照做;核對時把「範例跟規格不一樣」當成還沒決定,變成一題多餘的決策題",
+        "2026-12-23 改「群組動作」「群組標題過長」兩則範例、設計規格頁兩處、版面範例共用的側欄(專案群組);「導覽計數徽章」改成「收件匣未讀數」(BL-891)"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "0e51560b9",
+      "order": 151,
+      "source": [
+        {
+          "date": "2026-12-23",
+          "quote": "你要確定真的永遠只有一層才可以用一般選單吧？通常資料夾你確定永遠只會有一層不會變成樹嗎？",
+          "ref": "轉述自看圖頁 https://claude.ai/artifact/BAPAbEy5TVGQhvPAHZ71Fd 的留言 2026-12-23T00:11:13Z(B「側欄裡只有一層的清單,用哪一種」一般選單那張;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "你要確定真的永遠只有一層才可以用一般選單吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Sidebar/sidebar.spec.md:158",
+              "anchor": "判準是「永遠只有一層嗎」"
+            }
+          ],
+          "reason": "「你要確定真的永遠只有一層才可以用一般選單吧？」:判準寫進側欄規格"
+        },
+        {
+          "source": 0,
+          "sentence": "通常資料夾你確定永遠只會有一層不會變成樹嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Sidebar/sidebar.spec.md:158",
+              "anchor": "判準是「永遠只有一層嗎」"
+            },
+            {
+              "at": "packages/design-system/src/components/Sidebar/sidebar.stories.tsx:425",
+              "anchor": "專案由使用者建立、底下可以再放子專案 → TreeView"
+            }
+          ],
+          "reason": "「通常資料夾你確定永遠只會有一層不會變成樹嗎？」:說不準就用樹;專案清單的範例改成樹,有一個專案底下放了子專案"
+        }
+      ]
     },
     {
       "id": "BL-877",
@@ -43212,7 +43288,7 @@
           }
         }
       ],
-      "suggestion": "① 行尾的純文字:有第二行的列照說明那一級,沒有第二行的列跟名字一樣大、只弱化顏色;② DropdownMenu 的 badge:右邊只有它 → 列尾,同列還有 tag 或第二行行尾 → 第一行行尾、tag 右邊;③ 規格寫「先定好每一列的骨架,再整份照同一種做」",
+      "suggestion": "① 行尾的純文字:有第二行的列照說明那一級,沒有第二行的列跟名字一樣大、只弱化顏色;② DropdownMenu 的 badge:右邊只有它 → 列尾,同列還有 tag 時的位置改由 BL-893 定(第二行行尾);③ 規格寫「先定好每一列的骨架,再整份照同一種做」",
       "evidence": [
         "字級:DS 與產品裡右邊放時間、人數的真實列左邊都有第二行;一行 + 小字的只有快捷鍵。選項 1 / 2 與代價寫在該串,user 選 1",
         "badge:MUI、Material Web、Ant、Polaris 對整列置中,Primer 放第一行,Telegram 第一行有時間時未讀數在第二行;選項 1 / 2 與代價寫在該串,user「照你建議」= 1",
@@ -43389,7 +43465,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx:458",
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx:456",
               "anchor": "const badgeAtRowEnd = !hasSlotContent(tag) && !hasSlotContent(descriptionLineEndContent)"
             },
             {
@@ -43397,7 +43473,7 @@
               "anchor": "→ **列尾**(這時沒有第二個基準"
             }
           ],
-          "reason": "「照你建議」:建議 = 右邊只有 badge 放列尾、同列還有別的行尾才一起放第一行",
+          "reason": "「照你建議」:建議 = 右邊只有 badge 放列尾(照舊);同列還有別的行尾時的位置 2026-12-23 改由 BL-893 定",
           "review": {
             "verdict": "做到",
             "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 15 列"
@@ -43499,25 +43575,99 @@
     },
     {
       "id": "BL-882",
-      "kind": "engineering",
-      "status": "open",
+      "kind": "user-directed",
+      "status": "in-progress",
       "oldIds": [],
-      "askUser": true,
-      "title": "三處規格與畫面不一致,要使用者選:檔案卡外框的深淺、站內文字連結滑過的顏色、設定面板的刪除圖示要不要紅",
+      "title": "檔案卡外框改回卡片那一階、站內連結滑過一律 hover 藍",
       "rootCause": "three-spec-vs-render-choices-from-knowledge-prune",
-      "valueGate": "②",
       "goalLink": {
         "block": "ssot",
         "component": "ssot-copied"
       },
-      "orderReason": "排 0.1.0-beta.168(②:兩份規格各說各的,產品照哪一份做都有人說錯);整理時不改畫面,列出來選",
-      "suggestion": "每一處兩個選法。(1) 檔案卡外框:甲 改成跟其他卡片同一階(深一階);乙 畫面不動,規格寫成例外。(2) 平常是黑字、滑過變藍的站內連結:甲 都用麵包屑那一階;乙 都用表格與看板標題那一階。(3) 設定面板標題列的刪除圖示:甲 維持不紅,跟批次列、表格列尾一致;乙 改紅,跟工具列一致。選定後規格與畫面一起改",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-23 在看圖頁上的留言:「原本規格不是border color token?」)",
+      "suggestion": "(1) 檔案卡外框用 --border。(2) 平常黑字、滑過變藍的站內連結一律 --primary-hover。(3) 刪除鈕的紅與黑拆到 BL-890",
       "evidence": [
         "(1) DS 既有立場:packages/design-system/src/components/FileItem/file-item.spec.md:140(檔案卡用淺的 --divider)、packages/design-system/src/components/Separator/separator.spec.md:61(卡片用 --border);為什麼收斂不了:兩份規格各自成立,甲 檔案卡外框深一階、跟對話裡的回執卡一樣深;乙 維持現在較淺的外框",
         "(2) DS 既有立場:packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md:237(滑過用 primary-hover)、packages/design-system/src/components/DataTable/data-table.spec.md:616(滑過用 primary);為什麼收斂不了:甲 表格與看板標題滑過的藍換一階(淺色主題變淺);乙 麵包屑滑過的藍換回主色",
-        "(3) DS 既有立場:packages/design-system/src/components/Button/button.spec.md:231(工具列刪除圖示要紅)、packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md:87(批次刪除不紅,紅留給確認框);為什麼收斂不了:甲 標題列的刪除圖示維持灰色;乙 變成紅色,一打開面板就看到紅"
+        "(3) DS 既有立場:packages/design-system/src/components/Button/button.spec.md:231(工具列刪除圖示要紅)、packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md:87(批次刪除不紅,紅留給確認框);為什麼收斂不了:甲 標題列的刪除圖示維持灰色;乙 變成紅色,一打開面板就看到紅",
+        "found-by/user-followup",
+        "根因:三處都是單一元件的寫法跟通則不同(卡片外框在 color.spec.md、連結滑過在 color.spec.md),核對時當成兩份規格互相矛盾,沒有先當成沒照規格的錯",
+        "(3) 查到的現況:button.spec.md 規定不再確認的用 primary + danger;還會確認的照位置分,批次操作列與列尾不紅是 AI 推導;設定面板標題列沒寫到,範例裡設定面板用黑、任務面板用紅"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "0e51560b9",
+      "order": 152,
+      "source": [
+        {
+          "date": "2026-12-23",
+          "quote": "原本規格不是border color token?",
+          "ref": "轉述自看圖頁 https://claude.ai/artifact/BAPAbEy5TVGQhvPAHZ71Fd 的留言 2026-12-23T00:12:05Z(C「檔案卡的外框要多深」深一階那張;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "這種連結類型滑上去不是應該全部都是 hover藍嗎？為何會漂移？？？root cause??",
+          "ref": "轉述自看圖頁 https://claude.ai/artifact/BAPAbEy5TVGQhvPAHZ71Fd 的留言 2026-12-23T00:13:11Z(D「站內連結滑過去的藍」任務標題那張;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "原本規格不是border color token?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/FileItem/file-item.spec.md:140",
+              "anchor": "卡片外框一律 `--border`"
+            }
+          ],
+          "reason": "「原本規格不是border color token?」:是;檔案卡外框改回 --border"
+        },
+        {
+          "source": 1,
+          "sentence": "這種連結類型滑上去不是應該全部都是 hover藍嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/color/color.spec.md:258",
+              "anchor": "平常是黑字或灰字、滑過才變藍的站內連結也是這個藍"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:616",
+              "anchor": "滑過才換 hover 藍**("
+            }
+          ],
+          "reason": "「這種連結類型滑上去不是應該全部都是 hover藍嗎？」:是;表格標題與看板欄標題改成 --primary-hover,通則寫進顏色規格"
+        },
+        {
+          "source": 1,
+          "sentence": "為何會漂移？？？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/browser/data-table-link-cell-invariant.mjs:1204",
+              "anchor": "字換 hover 藍(--primary-hover)"
+            }
+          ],
+          "reason": "「為何會漂移？？？」:做任務標題時照字面拿了平常的藍,檢查只驗有沒有變藍、沒驗是哪一個藍"
+        },
+        {
+          "source": 1,
+          "sentence": "root cause??",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/browser/data-table-link-cell-invariant.mjs:1204",
+              "anchor": "字換 hover 藍(--primary-hover)"
+            }
+          ],
+          "reason": "「root cause??」:同上;檢查改成比對 --primary-hover"
+        }
+      ]
     },
     {
       "id": "BL-883",
@@ -43649,6 +43799,764 @@
         "found-by/not-user-followup: user 在接手指示裡交代的工作,不是追問"
       ],
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-889",
+      "oldIds": [],
+      "verifiedAt": "0e51560b9",
+      "title": "給 user 看的圖只從正式範例拍,另外做的測試畫面不給看",
+      "kind": "user-directed",
+      "status": "in-progress",
+      "order": 149,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-22 在看圖頁上的留言:「一直不合規的root cause?」)",
+      "rootCause": "review-page-shots-from-handmade-cases",
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-handoff"
+      },
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "這個東西長得有夠醜 到底誰會這樣排版？靈感哪裡來的？我們ds按照規範要放的是我們建議的用法 你隨便給一個亂排的 而且展示的意義還不明所以到底為何？root cause?",
+          "ref": "轉述自看圖頁 https://claude.ai/artifact/BAPAbEy5TVGQhvPAHZ71Fd 的留言 2026-12-22T23:51:01Z(「頭像、星星放進文字」這一版;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "實務上這個情境沒有人會這樣設計選單好嗎？這邊是動作選單欸，到底誰還會把選單變得複雜還有 key value?工作規範不是有說過範例要實際嗎？一直不合規的root cause?",
+          "ref": "轉述自看圖頁 https://claude.ai/artifact/BAPAbEy5TVGQhvPAHZ71Fd 的留言 2026-12-22T23:53:01Z(「停用的兩列,看右邊的字」這一版;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        }
+      ],
+      "suggestion": "① 規則寫進 propose-options「給 user 的決策頁」第 3 點;② 產生器要每一組圖寫是哪一則範例,查這一版的 Storybook:不在建置裡、或只給自動檢查用的都擋;③ 圖旁印出範例名;④ 這一版的看圖頁整頁重做",
+      "evidence": [
+        "found-by/user-followup",
+        "根因:看圖頁 58 張圖有 47 張是為了示範某個狀態另外做的畫面。範例規範只管正式範例,沒有人照規範看過這些畫面,產生器也不問圖從哪裡來",
+        "同一批留言另有四張也是同一個原因:批次操作的按鈕沒用 tertiary、滑過名稱的小卡沒有內距、匯出報表的卡片上方沒用 tight、檔案檢視器的底頁沒設計過",
+        "對照組:沒寫範例、範例不在建置裡、拿自動檢查用的畫面、沒帶建置,四種都紅;好的一張綠,圖旁印「範例：Tag「預設」」(user-review-page.mjs --selftest)",
+        "2026-12-23 在對話裡直接附的前後對照圖又犯一次(已讀 / 尚未讀後面接「+N」,是手寫的測試畫面;user 指出已讀未讀該用 Badge):附在對話裡的圖也只從正式範例拍"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "這個東西長得有夠醜 到底誰會這樣排版？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:204",
+              "anchor": "圖只從讀者看得到的正式範例拍,圖旁寫是哪一則範例"
+            }
+          ],
+          "reason": "「這個東西長得有夠醜 到底誰會這樣排版？」:那張撤掉,之後只放正式範例"
+        },
+        {
+          "source": 0,
+          "sentence": "靈感哪裡來的？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:204",
+              "anchor": "圖只從讀者看得到的正式範例拍,圖旁寫是哪一則範例"
+            }
+          ],
+          "reason": "「靈感哪裡來的？」:為了示範一條規則另外做的;以後不另做畫面"
+        },
+        {
+          "source": 0,
+          "sentence": "我們ds按照規範要放的是我們建議的用法 你隨便給一個亂排的 而且展示的意義還不明所以到底為何？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:204",
+              "anchor": "圖只從讀者看得到的正式範例拍,圖旁寫是哪一則範例"
+            },
+            {
+              "at": "scripts/gates/static/user-review-page.mjs:1267",
+              "anchor": "export function exampleOf(entries, id) {"
+            }
+          ],
+          "reason": "「我們ds按照規範要放的是我們建議的用法 你隨便給一個亂排的 而且展示的意義還不明所以到底為何？」:寫進規則並由產生器擋"
+        },
+        {
+          "source": 0,
+          "sentence": "root cause?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/static/user-review-page.mjs:1267",
+              "anchor": "export function exampleOf(entries, id) {"
+            }
+          ],
+          "reason": "「root cause?」:產生器不問圖從哪裡來;寫在 evidence"
+        },
+        {
+          "source": 1,
+          "sentence": "實務上這個情境沒有人會這樣設計選單好嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:204",
+              "anchor": "圖只從讀者看得到的正式範例拍,圖旁寫是哪一則範例"
+            }
+          ],
+          "reason": "「實務上這個情境沒有人會這樣設計選單好嗎？」:那張撤掉,之後只放正式範例"
+        },
+        {
+          "source": 1,
+          "sentence": "這邊是動作選單欸，到底誰還會把選單變得複雜還有 key value?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:204",
+              "anchor": "圖只從讀者看得到的正式範例拍,圖旁寫是哪一則範例"
+            }
+          ],
+          "reason": "「這邊是動作選單欸，到底誰還會把選單變得複雜還有 key value?」:同上"
+        },
+        {
+          "source": 1,
+          "sentence": "工作規範不是有說過範例要實際嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:204",
+              "anchor": "圖只從讀者看得到的正式範例拍,圖旁寫是哪一則範例"
+            }
+          ],
+          "reason": "「工作規範不是有說過範例要實際嗎？」:有;那條只管正式範例,補上給 user 看的圖"
+        },
+        {
+          "source": 1,
+          "sentence": "一直不合規的root cause?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/static/user-review-page.mjs:1267",
+              "anchor": "export function exampleOf(entries, id) {"
+            }
+          ],
+          "reason": "「一直不合規的root cause?」:產生器不問圖從哪裡來;寫在 evidence"
+        }
+      ]
+    },
+    {
+      "id": "BL-890",
+      "oldIds": [],
+      "kind": "user-decision",
+      "scope": "product-ui-ux-decision",
+      "status": "in-progress",
+      "verifiedAt": "0e51560b9",
+      "order": 153,
+      "rootCause": "danger-red-by-position-not-by-confirm",
+      "title": "刪除鈕:點下去還會跳確認的,預設黑字,產品可以改成紅字",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-23 在看圖頁上的留言:「ds應該有規定該如何使用吧？」)",
+      "goalLink": {
+        "none": "元件畫面的取捨,由 user 選;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "suggestion": "user 定案(00:38Z,回應 1 / 2 兩個選項):不再確認的一律紅底;還會再跳確認的預設黑字,不限制產品改成紅字",
+      "source": [
+        {
+          "date": "2026-12-23",
+          "quote": "你確定ds規範是這樣規定的嗎？ds應該有規定該如何使用吧？是否點下去不在跳確認的是紅色底，其他點下去還會跳確認的可以黑也可以紅取決於消費者？查證",
+          "ref": "轉述自看圖頁 https://claude.ai/artifact/BAPAbEy5TVGQhvPAHZ71Fd 的留言 2026-12-23T00:16:10Z(E「設定面板標題列的刪除圖示要不要紅」維持灰黑那張;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "會再跳確認的預設黑字類型按鈕，不限制消費者自行改為紅字類型按鈕？",
+          "ref": "轉述自看圖頁 https://claude.ai/artifact/BAPAbEy5TVGQhvPAHZ71Fd 的留言 2026-12-23T00:38:11Z(E「設定面板標題列的刪除圖示要不要紅」維持灰黑那張;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        }
+      ],
+      "evidence": [
+        "found-by/user-followup",
+        "DS 既有立場:packages/design-system/src/components/Button/button.spec.md:229(不再確認 = primary + danger)、:231(工具列刪除圖示紅字、有後續確認)、:233(批次操作列與列尾不紅,標 AI 推導);為什麼收斂不了:設定面板標題列沒寫到,範例裡設定面板用黑、任務面板用紅,兩種都說得通",
+        "2026-12-23T00:24Z 回覆查證結果並請 user 選;00:38Z user 給出最後的寫法;01:00Z 回覆照這樣定",
+        "跟著改的畫面只有任務面板標題列的刪除圖示(紅 → 黑,跟設定面板同一種位置);其他還會確認、用紅字的範例照新規則也可以,不動"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "你確定ds規範是這樣規定的嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Button/button.spec.md:229",
+              "anchor": "| `primary` + `danger` | **立即且不可逆**"
+            },
+            {
+              "at": "packages/design-system/src/components/Button/button.spec.md:234",
+              "anchor": "**還會再跳確認的,黑字或紅字由產品決定**"
+            }
+          ],
+          "reason": "「你確定ds規範是這樣規定的嗎？」:查證:前半句有規定,後半句當時沒寫,現在補上"
+        },
+        {
+          "source": 0,
+          "sentence": "ds應該有規定該如何使用吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Button/button.spec.md:234",
+              "anchor": "**還會再跳確認的,黑字或紅字由產品決定**"
+            }
+          ],
+          "reason": "「ds應該有規定該如何使用吧？」:補上規則"
+        },
+        {
+          "source": 0,
+          "sentence": "是否點下去不在跳確認的是紅色底，其他點下去還會跳確認的可以黑也可以紅取決於消費者？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Button/button.spec.md:229",
+              "anchor": "| `primary` + `danger` | **立即且不可逆**"
+            },
+            {
+              "at": "packages/design-system/src/components/Button/button.spec.md:234",
+              "anchor": "**還會再跳確認的,黑字或紅字由產品決定**"
+            }
+          ],
+          "reason": "「是否點下去不在跳確認的是紅色底，其他點下去還會跳確認的可以黑也可以紅取決於消費者？」:照這句寫"
+        },
+        {
+          "source": 0,
+          "sentence": "查證",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Button/button.spec.md:234",
+              "anchor": "**還會再跳確認的,黑字或紅字由產品決定**"
+            }
+          ],
+          "reason": "「查證」:查證結果已回覆"
+        },
+        {
+          "source": 1,
+          "sentence": "會再跳確認的預設黑字類型按鈕，不限制消費者自行改為紅字類型按鈕？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Button/button.spec.md:234",
+              "anchor": "**還會再跳確認的,黑字或紅字由產品決定**"
+            },
+            {
+              "at": "packages/design-system/src/components/AgentPanel/agent-panel.stories.tsx:995",
+              "anchor": "id=\"demo-task-delete\" variant=\"text\" iconOnly"
+            }
+          ],
+          "reason": "「會再跳確認的預設黑字類型按鈕，不限制消費者自行改為紅字類型按鈕？」:預設黑字、不限制改紅字;任務面板的刪除圖示照預設"
+        }
+      ]
+    },
+    {
+      "id": "BL-888",
+      "oldIds": [],
+      "verifiedAt": "0e51560b9",
+      "title": "頭像後面的「+N」恆為正圓、最多寫「9+」,而且只接在頭像或標籤後面",
+      "kind": "user-directed",
+      "status": "in-progress",
+      "order": 148,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-23 在對話:「那就應該維持正圓啊」)",
+      "rootCause": "overflow-count-cap-not-shared",
+      "goalLink": {
+        "none": "元件畫面的取捨,由 user 指出;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "這不是應該用badge元件？有最小寬度但左右內距也會有一個最小值吧？+12已經左右完全貼邊了欸？root cause?查證",
+          "ref": "轉述自看圖頁 https://claude.ai/artifact/BAPAbEy5TVGQhvPAHZ71Fd 的留言 2026-12-22T23:48:31Z(「單獨的「+N」是完整的圓」這一版;那張圖把它單獨擺,user 當成 Badge,由下一則取代;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "你原本給我看的圖根本讓人以為他是badge不是這種溢出客製化的tag\n所以我才會認為他要改得跟badge一樣\n但現在我才知道原來他是客製化的溢出 tag 那就應該維持正圓啊\n且頂多就是到9+，不會再多了，這個我們不是有定義嗎？為何會漂移？？？root cuase???",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:28:55Z(看過前後對照圖之後;user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "因為你在沒有溢出的時候就用他，你確定這樣做是合理嗎？？？root cause????",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:28:55Z(同一則訊息後半;user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        }
+      ],
+      "suggestion": "圓形恆為正圓(寬 = 高 = 頭像直徑);1–9 寫 +N,10 以上寫「9+」,讀屏仍讀實際人數;標籤形照標籤自己的寬度、照實寫。範例與給 user 看的圖都要接在頭像或標籤後面",
+      "evidence": [
+        "found-by/user-followup",
+        "根因一:「數字最多 9+」只寫在表格排序順位(data-table.spec.md 與 sort-cycle.ts;user 2026-10-30「數字最多 9+,」);頭像「+N」的規格 2026-06-11 由 AI 寫成「原樣顯示、隨位數加寬」,沒有對齊也沒有問",
+        "根因二:給 user 看的圖把「+N」單獨拍,前面沒有頭像,看不出是放不下才出現的那一顆",
+        "中途曾照第一則留言改成膠囊,第二則說明後撤掉",
+        "標籤形不套 9+ 是 AI 推導:它跟標籤同一個形狀,寬度本來就隨字",
+        "檢查 scripts/gates/browser/overflow-indicator-containment.mjs 加「恆為正圓、字只准 +1 到 +9 與 9+」,對照組:拉寬、寫成 +12 都紅"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "這不是應該用badge元件？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md:92",
+              "anchor": "**前面一定有東西**"
+            }
+          ],
+          "reason": "「這不是應該用badge元件？」:不用 Badge;它是放不下才出現的那一顆,只接在頭像或標籤後面"
+        },
+        {
+          "source": 0,
+          "sentence": "有最小寬度但左右內距也會有一個最小值吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md:90",
+              "anchor": "**大數值**:`circle` 恆為正"
+            },
+            {
+              "at": "scripts/gates/browser/overflow-indicator-containment.mjs:99",
+              "anchor": "const notRound = (d) =>"
+            }
+          ],
+          "reason": "「有最小寬度但左右內距也會有一個最小值吧？」:改成最多兩個字(9+),正圓裡左右就有空"
+        },
+        {
+          "source": 0,
+          "sentence": "+12已經左右完全貼邊了欸？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md:90",
+              "anchor": "**大數值**:`circle` 恆為正"
+            },
+            {
+              "at": "scripts/gates/browser/overflow-indicator-containment.mjs:100",
+              "anchor": "const wrongLabel = (d) =>"
+            }
+          ],
+          "reason": "「+12已經左右完全貼邊了欸？」:10 以上不再寫 +12,寫 9+"
+        },
+        {
+          "source": 0,
+          "sentence": "root cause?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/browser/overflow-indicator-containment.mjs:100",
+              "anchor": "const wrongLabel = (d) =>"
+            }
+          ],
+          "reason": "「root cause?」:兩個根因寫在 evidence"
+        },
+        {
+          "source": 0,
+          "sentence": "查證",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/browser/overflow-indicator-containment.mjs:100",
+              "anchor": "const wrongLabel = (d) =>"
+            }
+          ],
+          "reason": "「查證」:查證結果寫在 evidence"
+        },
+        {
+          "source": 1,
+          "sentence": "你原本給我看的圖根本讓人以為他是badge不是這種溢出客製化的tag",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md:92",
+              "anchor": "**前面一定有東西**"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:204",
+              "anchor": "圖只從讀者看得到的正式範例拍,圖旁寫是哪一則範例"
+            }
+          ],
+          "reason": "「你原本給我看的圖根本讓人以為他是badge不是這種溢出客製化的tag」:圖要接在頭像後面,只從正式範例拍"
+        },
+        {
+          "source": 1,
+          "sentence": "所以我才會認為他要改得跟badge一樣",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md:90",
+              "anchor": "**大數值**:`circle` 恆為正"
+            }
+          ],
+          "reason": "「所以我才會認為他要改得跟badge一樣」:前一則留言的膠囊改法撤掉"
+        },
+        {
+          "source": 1,
+          "sentence": "但現在我才知道原來他是客製化的溢出 tag 那就應該維持正圓啊",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md:90",
+              "anchor": "**大數值**:`circle` 恆為正"
+            },
+            {
+              "at": "scripts/gates/browser/overflow-indicator-containment.mjs:99",
+              "anchor": "const notRound = (d) =>"
+            }
+          ],
+          "reason": "「但現在我才知道原來他是客製化的溢出 tag 那就應該維持正圓啊」:恆為正圓,寬 = 高,由檢查擋"
+        },
+        {
+          "source": 1,
+          "sentence": "且頂多就是到9+，不會再多了，這個我們不是有定義嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md:90",
+              "anchor": "**大數值**:`circle` 恆為正"
+            },
+            {
+              "at": "scripts/gates/browser/overflow-indicator-containment.mjs:100",
+              "anchor": "const wrongLabel = (d) =>"
+            }
+          ],
+          "reason": "「且頂多就是到9+，不會再多了，這個我們不是有定義嗎？」:10 以上寫 9+;原本只定義在表格排序"
+        },
+        {
+          "source": 1,
+          "sentence": "為何會漂移？？？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md:90",
+              "anchor": "**大數值**:`circle` 恆為正"
+            }
+          ],
+          "reason": "「為何會漂移？？？」:9+ 只寫在表格排序,沒有套到這裡;寫在 evidence"
+        },
+        {
+          "source": 1,
+          "sentence": "root cuase???",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md:90",
+              "anchor": "**大數值**:`circle` 恆為正"
+            }
+          ],
+          "reason": "「root cuase???」:同上"
+        },
+        {
+          "source": 2,
+          "sentence": "因為你在沒有溢出的時候就用他，你確定這樣做是合理嗎？？？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md:92",
+              "anchor": "**前面一定有東西**"
+            },
+            {
+              "at": "scripts/gates/static/story-layer-drift-invariant.mjs:957",
+              "anchor": "export function exampleRealityIssues(sf, ranges) {"
+            }
+          ],
+          "reason": "「因為你在沒有溢出的時候就用他，你確定這樣做是合理嗎？？？」:不合理;規格寫明前面一定有東西,範例單獨擺會紅"
+        },
+        {
+          "source": 2,
+          "sentence": "root cause????",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md:92",
+              "anchor": "**前面一定有東西**"
+            }
+          ],
+          "reason": "「root cause????」:圖只拍零件、沒拍它出現的情境;寫在 evidence"
+        }
+      ]
+    },
+    {
+      "id": "BL-891",
+      "oldIds": [],
+      "verifiedAt": "0e51560b9",
+      "title": "給讀者看的範例只放真實情境:極端狀況改測試專用,一個側欄只用一種數量徽章",
+      "kind": "user-directed",
+      "status": "in-progress",
+      "order": 154,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-23 在對話:「按照工作規範我們的範例不就是要務實貼近現實且是我們建議的用法嗎？？？」)",
+      "rootCause": "probe-content-shipped-as-public-example",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "source": [
+        {
+          "date": "2026-12-23",
+          "quote": "真實設計不會有人在sidebar放那麼多種類的badge好嗎？？？？？\n到底要我講幾次？？？？\n按照工作規範我們的範例不就是要務實貼近現實且是我們建議的用法嗎？？？",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:30:59Z(看側欄三張圖;同一則另有一句說長的區塊小標不切實際;user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "確保這些相關問題都要修好並確保不要改壞既有好的東西",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:40:45Z(要求同類問題一起修;user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        }
+      ],
+      "suggestion": "427 則讀者看得到的展示範例全部截圖逐張看,不真實的一次改完;規則寫明極端狀況 = 測試專用;檢查擋三種讀得出來的形狀(名字說極端狀況、側欄兩種徽章、「+N」單獨擺)",
+      "evidence": [
+        "found-by/user-followup",
+        "根因:「字太長會不會截斷」「數字變寬會不會擠到字」是量測題目,直接寫成公開範例;規則有寫「只供量測的標測試專用」,但沒有檢查看內容",
+        "2026-12-23 改的範例:側欄「群組標題過長」改測試專用、「導覽計數徽章」改成「收件匣未讀數」;Badge「數量上限與更新提醒」拆成群組未讀與更新圓點兩則;DescriptionList 工單的標籤 10 個改 3 個;FileItem 三列同一個檔名改成三個不同的檔;FileUpload 被擋的檔名改真實;DataTable 兩則拿掉「還沒有按過鈕」與量測讀數;OverflowIndicator、HoverCard 規格頁單獨的「+N」接在標籤後面",
+        "設計規格頁(415 則)與設計原則頁(156 則)沒有逐張看圖,由同一支檢查掃原始碼(232 個檔)",
+        "對照組:修前的長標題、兩種徽章、單獨或只跟著字的「+N」都紅;測試專用、同一種徽章、前面有頭像或標籤都綠"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "真實設計不會有人在sidebar放那麼多種類的badge好嗎？？？？？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Sidebar/sidebar.spec.md:489",
+              "anchor": "## 側欄的數量徽章"
+            },
+            {
+              "at": "packages/design-system/src/components/Sidebar/sidebar.stories.tsx:543",
+              "anchor": "name: '收件匣未讀數'"
+            },
+            {
+              "at": "scripts/gates/static/story-layer-drift-invariant.mjs:957",
+              "anchor": "export function exampleRealityIssues(sf, ranges) {"
+            }
+          ],
+          "reason": "「真實設計不會有人在sidebar放那麼多種類的badge好嗎？？？？？」:寫進側欄規格,範例只留收件匣一顆,混用會紅"
+        },
+        {
+          "source": 0,
+          "sentence": "到底要我講幾次？？？？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/static/story-layer-drift-invariant.mjs:957",
+              "anchor": "export function exampleRealityIssues(sf, ranges) {"
+            }
+          ],
+          "reason": "「到底要我講幾次？？？？」:補上會擋的檢查,不再只靠人看"
+        },
+        {
+          "source": 0,
+          "sentence": "按照工作規範我們的範例不就是要務實貼近現實且是我們建議的用法嗎？？？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/rules/story-rules.md:21",
+              "anchor": "為了測極限才有的情境"
+            },
+            {
+              "at": "scripts/gates/static/story-layer-drift-invariant.mjs:957",
+              "anchor": "export function exampleRealityIssues(sf, ranges) {"
+            }
+          ],
+          "reason": "「按照工作規範我們的範例不就是要務實貼近現實且是我們建議的用法嗎？？？」:規則補明極端狀況一律測試專用,並由檢查擋"
+        },
+        {
+          "source": 1,
+          "sentence": "確保這些相關問題都要修好並確保不要改壞既有好的東西",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/rules/story-rules.md:21",
+              "anchor": "為了測極限才有的情境"
+            },
+            {
+              "at": "scripts/gates/static/story-layer-drift-invariant.mjs:957",
+              "anchor": "export function exampleRealityIssues(sf, ranges) {"
+            }
+          ],
+          "reason": "「確保這些相關問題都要修好並確保不要改壞既有好的東西」:全部展示範例看過、同類一起改;修改前後逐則比對"
+        }
+      ]
+    },
+    {
+      "id": "BL-892",
+      "oldIds": [],
+      "verifiedAt": "0e51560b9",
+      "title": "派工的投入程度照工作內容定、模型不高於協調者;核對者打開範例看",
+      "kind": "user-directed",
+      "status": "in-progress",
+      "order": 155,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-23 在對話:「你自動分派的那些不能自動設為比你聰明但也要根據工作內容看到底要安排多少投入程度最有效率吧？」)",
+      "rootCause": "dispatch-effort-never-set",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-budget"
+      },
+      "source": [
+        {
+          "date": "2026-12-23",
+          "quote": "會有那麼多問題發生是否是因為你自動分派出去的重要任務給太笨的做？\n你自動分派的那些不能自動設為比你聰明但也要根據工作內容看到底要安排多少投入程度最有效率吧？root cause?",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:46:37Z(看過這批錯之後問根因;user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        }
+      ],
+      "suggestion": "work-process「派工單」寫明三檔投入程度與模型上限;「每一包」第 8 點加核對者打開範例看",
+      "evidence": [
+        "found-by/user-followup",
+        "查證:92 次派工沒有一次寫投入程度或模型,全部跟協調者同一個模型、開到最高;這批錯不是模型較弱造成的,給 user 看的圖是協調者自己做的",
+        "根因:① 給 user 看的圖沒有人用讀者的眼光看;② 核對只比規格與原始碼,沒打開範例;③ 規則沒有檢查會擋(BL-891 已補)。投入程度沒分是另一件:全開最高,機械工作白花額度",
+        "三檔怎麼分是 AI 推導",
+        "沒有機器檢查:派工沒寫投入程度目前不會被擋,只靠協調者照做"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "會有那麼多問題發生是否是因為你自動分派出去的重要任務給太笨的做？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/rules/work-process.md:35",
+              "anchor": "核對者把改到的範例打開來看,不只讀原始碼"
+            }
+          ],
+          "reason": "「會有那麼多問題發生是否是因為你自動分派出去的重要任務給太笨的做？」:查證不是;真正原因之一是核對只讀原始碼,補上打開範例看"
+        },
+        {
+          "source": 0,
+          "sentence": "你自動分派的那些不能自動設為比你聰明但也要根據工作內容看到底要安排多少投入程度最有效率吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/rules/work-process.md:19",
+              "anchor": "模型不高於協調者,投入程度照工作內容寫明"
+            }
+          ],
+          "reason": "「你自動分派的那些不能自動設為比你聰明但也要根據工作內容看到底要安排多少投入程度最有效率吧？」:寫進派工單共用規則"
+        },
+        {
+          "source": 0,
+          "sentence": "root cause?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/rules/work-process.md:19",
+              "anchor": "模型不高於協調者,投入程度照工作內容寫明"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/rules/work-process.md:35",
+              "anchor": "核對者把改到的範例打開來看,不只讀原始碼"
+            }
+          ],
+          "reason": "「root cause?」:三個根因寫在 evidence"
+        }
+      ]
+    },
+    {
+      "id": "BL-893",
+      "oldIds": [],
+      "verifiedAt": "0e51560b9",
+      "title": "下拉選單的徽章跟時間、人數同一列時,預設放第二行行尾;產品可以自己換位置",
+      "kind": "user-directed",
+      "status": "in-progress",
+      "order": 156,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-23 在看圖頁的留言:「預期的結果會是照妳建議的樣子，但這些消費者都是有能力再進行客製化調整的」)",
+      "rootCause": "line-end-small-text-and-badge-default",
+      "goalLink": {
+        "none": "元件畫面的取捨,由 user 選;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "source": [
+        {
+          "date": "2026-12-22",
+          "quote": "為何這個badge不是放在第二行行尾？你其他地方不是很多都放在第二行行尾？",
+          "ref": "轉述自看圖頁 https://claude.ai/artifact/BAPAbEy5TVGQhvPAHZ71Fd 的留言 2026-12-22T23:58:14Z(「第一列是滑過的樣子」這一版;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "預期的結果會是照妳建議的樣子，但這些消費者都是有能力再進行客製化調整的",
+          "ref": "轉述自看圖頁 https://claude.ai/artifact/BAPAbEy5TVGQhvPAHZ71Fd 的留言 2026-12-23T01:10:59Z(同一串;回應「1. 放第二行右邊,跟聊天列表一樣(建議)/ 2. 維持跟時間一起放第一行」;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        }
+      ],
+      "suggestion": "有第二行、第一行右邊已有時間或人數時,`badge` 自動放第二行行尾;只有 `badge` 時照舊放列尾;產品不傳 `badge`、自己把 Badge 放進名字後面 / 第一行 / 第二行行尾,元件不代排",
+      "evidence": [
+        "found-by/user-followup",
+        "BL-880 選的是「同列還有別的行尾就一起放第一行」(那時的建議),跟聊天列表的排法不一致;看圖頁上重新問,user 選第二行",
+        "正式範例與產品目前沒有同時帶時間(人數)與徽章的下拉選單列,現有畫面不變;量測畫面 = 測試專用「大頭像選項的 Badge」"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "為何這個badge不是放在第二行行尾？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:63",
+              "anchor": "第一行行尾已經有時間、人數,或塞不下 → **第二行行尾**"
+            },
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx:457",
+              "anchor": "const badgeAtSecondLine = "
+            }
+          ],
+          "reason": "「為何這個badge不是放在第二行行尾？」:改成預設放第二行行尾"
+        },
+        {
+          "source": 0,
+          "sentence": "你其他地方不是很多都放在第二行行尾？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:63",
+              "anchor": "第一行行尾已經有時間、人數,或塞不下 → **第二行行尾**"
+            },
+            {
+              "at": "scripts/gates/browser/row-suffix-first-line-invariant.mjs:1040",
+              "anchor": "'label-line-end': 2, 'description-line-end': 1, 'row-end': 3"
+            }
+          ],
+          "reason": "「你其他地方不是很多都放在第二行行尾？」:對,聊天列表是時間在上、未讀數在下;下拉選單改成同一種,由檢查量"
+        },
+        {
+          "source": 1,
+          "sentence": "預期的結果會是照妳建議的樣子，但這些消費者都是有能力再進行客製化調整的",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:63",
+              "anchor": "第一行行尾已經有時間、人數,或塞不下 → **第二行行尾**"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:105",
+              "anchor": "自己把 Badge 放進上表的位置"
+            }
+          ],
+          "reason": "「預期的結果會是照妳建議的樣子，但這些消費者都是有能力再進行客製化調整的」:建議 = 第二行行尾當預設;產品自己放的三個位置寫進規格"
+        }
+      ]
     }
   ],
   "nonTaskPrompts": [

@@ -452,11 +452,12 @@ const DropdownMenuItem = React.forwardRef<
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const rowAttributes = useWindowedRowAttributes()
   const size = useRowSize()
-  // badge 的位置(row-suffix.spec.md「一翻兩瞪眼」第 3 題的例外):右邊只有它 → 列尾,對整列置中;同一列還有 `tag` 或第二行行尾 → 跟它們一起放行尾
+  // badge 的位置(row-suffix.spec.md「一翻兩瞪眼」第 3 題):右邊只有它 → 列尾,對整列置中;同一列還有 `tag` → 有說明就放第二行行尾(跟聊天列表同一種:時間在上、未讀數在下),沒有說明就排在 `tag` 右邊;第二行行尾已經有別的東西 → 第一行行尾
   const badgeAtRowEnd = !hasSlotContent(tag) && !hasSlotContent(descriptionLineEndContent)
+  const badgeAtSecondLine = hasSlotContent(badge) && hasSlotContent(tag) && Boolean(description) && !hasSlotContent(descriptionLineEndContent)
   const endContent = buildEndContent(size, badgeAtRowEnd ? badge : undefined, endIcon, shortcut)
-  // 不在列尾時,badge 跟 tag 同在第一行行尾、排在它右邊(BL-370)。「有沒有東西」跟 MenuItem 同一個判準(lib/slot-content.ts hasSlotContent:false 也算沒有)—— 只有一邊有東西就原樣傳那一邊,兩邊都沒有就不組:`badge={n > 0 && <Badge/>}` 傳進 false 時 DOM 與沒傳相同(規格核對必修 2)
-  const lineEnd = !badgeAtRowEnd && hasSlotContent(badge) ? (hasSlotContent(tag) ? <>{tag}{badge}</> : badge) : tag
+  // 不在列尾也不在第二行時,badge 跟 tag 同在第一行行尾、排在它右邊(BL-370)。「有沒有東西」跟 MenuItem 同一個判準(lib/slot-content.ts hasSlotContent:false 也算沒有)—— 只有一邊有東西就原樣傳那一邊,兩邊都沒有就不組:`badge={n > 0 && <Badge/>}` 傳進 false 時 DOM 與沒傳相同(規格核對必修 2)
+  const lineEnd = !badgeAtRowEnd && !badgeAtSecondLine && hasSlotContent(badge) ? (hasSlotContent(tag) ? <>{tag}{badge}</> : badge) : tag
   const reasonId = React.useId()
   const explained = Boolean(disabled && disabledReason)
   // asChild(2026-12-18 修):選單項本身 = 消費者的元素(<a href> / router Link),Radix 的 role / 反白 / 鍵盤合併到它上面、列的視覺放進它裡面(同 BreadcrumbLink asChild);原本 Slot 合併到 MenuItem
@@ -465,7 +466,7 @@ const DropdownMenuItem = React.forwardRef<
   const row = <MenuItem
       size={size} startIcon={startIcon} startIconClassName={startIconClassName}
       startContent={startContent} avatar={avatar} description={description} readingMode={readingMode}
-      labelEndContent={labelEndContent} tag={lineEnd} descriptionLineEndContent={descriptionLineEndContent} endContent={endContent} disabled={disabled}
+      labelEndContent={labelEndContent} tag={lineEnd} descriptionLineEndContent={badgeAtSecondLine ? badge : descriptionLineEndContent} endContent={endContent} disabled={disabled}
       // Pure visual — Radix parent handles role/aria/interaction
       role="presentation"
       className="!bg-transparent hover:!bg-transparent pointer-events-none"

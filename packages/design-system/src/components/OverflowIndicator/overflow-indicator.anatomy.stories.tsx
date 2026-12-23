@@ -69,16 +69,33 @@ function HiddenItems({ shape, count }: { shape: ShapeKey; count: number }) {
   )
 }
 
+// 「+N」是「這一排放不下的還有幾個」,規格頁也要看得出來:前面一定有頭像或標籤,不單獨擺一顆(user 2026-12-23,BL-888)。
+const VISIBLE_PEOPLE = [{ name: P.A, src: P_SRC.A, color: 'indigo' as const }, { name: P.B, src: P_SRC.B, color: 'magenta' as const }]
+function WithVisibleItems({ shape, size, count }: { shape: ShapeKey; size: SizeKey; count: number }) {
+  const indicator = <OverflowIndicator count={count} shape={shape} size={size}><HiddenItems shape={shape} count={count} /></OverflowIndicator>
+  if (shape === 'tag') return <div className="flex items-center gap-1"><Tag size={size}>bug</Tag><Tag size={size}>P0</Tag>{indicator}</div>
+  return (
+    <div className={`flex items-center ${AVATAR_STACK_CLASS}`}>
+      {VISIBLE_PEOPLE.map((p, i) => (
+        <span key={p.name} className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(i, 3)}>
+          <Avatar src={p.src} alt={p.name} color={p.color} size={SIZE_SPECS[size].heightPx as 20 | 24} stacked hoverCard={personHover(p.name, p.src)} />
+        </span>
+      ))}
+      <span className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(2, 3)}>{indicator}</span>
+    </div>
+  )
+}
+
 // font-size 依 shape 分流(re-verified 2026-07-04):circle shape 走元件內建 triggerText
 // map(overflow-indicator.tsx `triggerText`),tag shape 走 tagVariants({ size })(tag.tsx)。
 // circleText / tagText 兩欄分別對應,避免把 circle-only 字級當成兩 shape 通用。
 const SIZE_SPECS: Record<
   SizeKey,
-  { height: string; heightPx: number; circleText: string; circleTextPx: number; tagText: string; tagTextPx: number }
+  { heightPx: number; circleText: string; circleTextPx: number; tagText: string; tagTextPx: number }
 > = {
-  sm: { height: 'h-5 min-w-5', heightPx: 20, circleText: 'text-[10px]', circleTextPx: 10, tagText: 'text-caption', tagTextPx: 12 },
-  md: { height: 'h-6 min-w-6', heightPx: 24, circleText: 'text-caption', circleTextPx: 12, tagText: 'text-body', tagTextPx: 14 },
-  lg: { height: 'h-6 min-w-6', heightPx: 24, circleText: 'text-caption', circleTextPx: 12, tagText: 'text-body', tagTextPx: 14 },
+  sm: { heightPx: 20, circleText: 'text-[10px]', circleTextPx: 10, tagText: 'text-caption', tagTextPx: 12 },
+  md: { heightPx: 24, circleText: 'text-caption', circleTextPx: 12, tagText: 'text-body', tagTextPx: 14 },
+  lg: { heightPx: 24, circleText: 'text-caption', circleTextPx: 12, tagText: 'text-body', tagTextPx: 14 },
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -90,9 +107,7 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="計數與預覽" description={<><code>count</code> 是未顯示的項目數。滑過或聚焦計數時，<code>HoverCard</code> 會顯示傳入的 <code>children</code>。</>}>
-        <OverflowIndicator count={3} shape="tag" size="md">
-          <HiddenItems shape="tag" count={3} />
-        </OverflowIndicator>
+        <WithVisibleItems shape="tag" size="md" count={3} />
       </ExampleSection>
 
       <ExampleSection title="結構">
@@ -215,9 +230,7 @@ function OverflowInspector() {
         <ExampleSection title="即時預覽">
           <div className="p-6 rounded-md border border-divider bg-muted flex items-center gap-4">
             <DocText>滑過或聚焦查看預覽</DocText>
-            <OverflowIndicator count={count} shape={shape} size={size}>
-              <HiddenItems shape={shape} count={count} />
-            </OverflowIndicator>
+            <WithVisibleItems shape={shape} size={size} count={count} />
           </div>
         </ExampleSection>
 
@@ -225,7 +238,7 @@ function OverflowInspector() {
           <DocTable>
             <tbody>
               <tr><Th scope="row">設定</Th><Td><code>shape={shape}</code>、<code>size={size}</code></Td></tr>
-              <tr><Th scope="row">觸發器</Th><Td><code>+{count}</code> pill；高度與最小寬度皆為 <code>{spec.height}</code>（{spec.heightPx}px）</Td></tr>
+              <tr><Th scope="row">觸發器</Th><Td>{shape === 'circle' ? <>正圓，寬高都是 {spec.heightPx}px；10 個以上寫 <code>9+</code></> : <>高 {spec.heightPx}px，寬度隨數字變；照實寫 <code>+{count}</code></>}</Td></tr>
               <tr><Th scope="row">字級</Th><Td><code>{textClass}</code>（{textPx}px，{shape} shape）</Td></tr>
               <tr><Th scope="row">展開內容</Th><Td><code>HoverCardContent</code> 使用 dark tooltip surface；清單以 <code>flex-wrap gap-1 p-2 max-w-[280px]</code> 收斂</Td></tr>
               <tr><Th scope="row">互動</Th><Td>滑鼠移入或鍵盤聚焦觸發器後顯示完整隱藏項目清單</Td></tr>
@@ -261,7 +274,7 @@ function OverflowInspector() {
             <tbody>
               <tr>
                 <Td mono>height</Td>
-                <Td mono>{spec.height} · {spec.heightPx}px</Td>
+                <Td mono>{spec.heightPx}px</Td>
               </tr>
               <tr>
                 <Td mono>font-size</Td>
@@ -298,7 +311,7 @@ function OverflowInspector() {
 export const ShapeMatrix: Story = {
   name: '形狀對照表',
   render: () => (
-    <ExampleSection title="形狀與尺寸" description={<>圓形（circle）與頭像堆疊對齊，標籤形（tag）與多選欄位的標籤對齊。兩者都使用 <code>--secondary</code> 底色。</>}>
+    <ExampleSection title="形狀與尺寸" description={<>圓形（circle）與頭像堆疊對齊，標籤形（tag）與多選欄位的標籤對齊。圓形收起 10 個以上時一律寫 9+，標籤形照實寫。兩者都使用 <code>--secondary</code> 底色。</>}>
       <DocTable align="middle">
           <thead>
             <tr>
@@ -314,9 +327,7 @@ export const ShapeMatrix: Story = {
                 <Td mono>{shape}</Td>
                 {SIZES.map((size) => (
                   <Td key={size}>
-                    <OverflowIndicator count={7} shape={shape} size={size}>
-                      <HiddenItems shape={shape} count={7} />
-                    </OverflowIndicator>
+                    <WithVisibleItems shape={shape} size={size} count={7} />
                   </Td>
                 ))}
               </tr>
@@ -341,7 +352,7 @@ export const SizeMatrix: Story = {
               <tr>
                 <Th>Size</Th>
                 <Th>Height</Th>
-                <Th>Min-width</Th>
+                <Th>寬(circle)</Th>
                 <Th>Font-size（circle）</Th>
                 <Th>Font-size（tag）</Th>
                 <Th>對齊</Th>
@@ -351,8 +362,8 @@ export const SizeMatrix: Story = {
               {SIZES.map((s) => (
                 <tr key={s}>
                   <Td mono>{s}</Td>
-                  <Td mono>{SIZE_SPECS[s].height.split(' ')[0]} · {SIZE_SPECS[s].heightPx}px</Td>
-                  <Td mono>{SIZE_SPECS[s].height.split(' ')[1]} · {SIZE_SPECS[s].heightPx}px</Td>
+                  <Td mono>{SIZE_SPECS[s].heightPx}px</Td>
+                  <Td mono>{SIZE_SPECS[s].heightPx}px</Td>
                   <Td mono>{SIZE_SPECS[s].circleText} · {SIZE_SPECS[s].circleTextPx}px</Td>
                   <Td mono>{SIZE_SPECS[s].tagText} · {SIZE_SPECS[s].tagTextPx}px</Td>
                   <Td>{s === 'lg' ? '同 md(24px)' : `Tag ${s}`}</Td>

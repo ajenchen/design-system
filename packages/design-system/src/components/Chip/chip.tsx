@@ -31,6 +31,7 @@ import {
   type HorizontalOverflowLabels,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
+import { formatCount } from '@/design-system/lib/format-count'
 
 // 「選到就露出來」(horizontal-overflow.spec.md):Chip 的項目與選中屬性。scroll / menu 兩模式共用,只差兩側箭頭預留寬。
 const CHIP_REVEAL = { itemSelector: '[data-slot="chip"]', selectedAttribute: { name: 'data-state', value: 'on' } } as const
@@ -237,7 +238,7 @@ export type ChipGroupLayout = 'wrap' | 'scroll' | 'menu'
 export type ChipGroupLabels = HorizontalOverflowLabels
 
 const CHIP_GROUP_DEFAULT_LABELS: ChipGroupLabels = {
-  overflowMenu: (count) => `選項選單(共 ${count} 個)`, // i18n-allow: DS 預設(帶參數;labels prop / I18nProvider 可換)
+  overflowMenu: (count) => `選項選單(共 ${formatCount(count)} 個)`, // i18n-allow: DS 預設(帶參數;labels prop / I18nProvider 可換)
   ...OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
 }
 

@@ -7,6 +7,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { HIDE_AT_END_UNLESS_KEYBOARD } from '@/design-system/lib/focusable-disabled'
 import { isTextEntryElement, nestedCompositeOf } from '@/design-system/lib/roving-list-keyboard'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { formatCount } from '@/design-system/lib/format-count'
 
 /**
  * Carousel — 圖片 / 內容水平(或垂直)輪播
@@ -253,7 +254,7 @@ const CarouselItem = React.forwardRef<HTMLDivElement, CarouselItemInternalProps>
     // 無 consumer aria-label 時自動位置名(第 N 張,共 M 張;I18nProvider `carousel.slideLabel` 可換);consumer 傳 aria-label 優先(可自訂內容名)。
     const autoLabel =
       ariaLabel ?? (_slideIndex != null && _slideTotal != null
-        ? t('carousel', 'slideLabel', (position: number, total: number) => `第 ${position} 張,共 ${total} 張`)(_slideIndex + 1, _slideTotal)
+        ? t('carousel', 'slideLabel', (position: number, total: number) => `第 ${formatCount(position)} 張,共 ${formatCount(total)} 張`)(_slideIndex + 1, _slideTotal)
         : undefined)
     return (
       <div
@@ -421,7 +422,7 @@ const CarouselDots = React.forwardRef<
   const { orientation, arrowPlacement, scrollSnaps, selectedIndex, scrollTo } = useCarousel()
   const { t } = useI18n()
   if (scrollSnaps.length <= 1) return null
-  const goToSlide = t('carousel', 'goToSlide', (position: number) => `跳至第 ${position} 張`)
+  const goToSlide = t('carousel', 'goToSlide', (position: number) => `跳至第 ${formatCount(position)} 張`)
   return (
     <div
       ref={ref}

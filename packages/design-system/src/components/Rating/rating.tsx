@@ -6,6 +6,7 @@ import { fieldDisplayTextClass } from '@/design-system/components/Field/field-wr
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { formatCount } from '@/design-system/lib/format-count'
 
 /**
  * Rating — 星星評分元件
@@ -107,7 +108,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     }
     const fieldCtx = useFieldContext()  // 保留:aria-labelledby 用 fieldCtx.labelId
     const { t } = useI18n()
-    const valueText = t('rating', 'valueText', (value: number, max: number) => `${value} 星,共 ${max} 星`)
+    const valueText = t('rating', 'valueText', (value: number, max: number) => `${formatCount(value)} 星,共 ${formatCount(max)} 星`)
     // 2026-06-08 SSOT:<Field disabled> cascade(原 isInteractive 只看 local disabled prop)
     const disabled = useResolvedFieldDisabled(disabledProp)
     // <Field mode="readonly" / "view"> cascade(view 2026-12-22 補):Rating 兩種的呈現 = 唯讀精簡版「★ 數值」

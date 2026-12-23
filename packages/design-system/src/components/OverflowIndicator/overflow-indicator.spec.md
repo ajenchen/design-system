@@ -55,7 +55,7 @@ Tag 內建 truncation Tooltip 會跟 OverflowIndicator 的 HoverCard 衝突。�
 
 ## 尺寸
 
-| Size | Trigger 高度(circle 的高與最小寬讀 `overflow-indicator.tsx` `OVERFLOW_INDICATOR_CIRCLE_PX`;tag 照同尺寸 Tag)| 文字（circle shape）| 文字（tag shape）|
+| Size | Trigger 高度(circle 恆為正圓,寬與高都讀 `overflow-indicator.tsx` `OVERFLOW_INDICATOR_CIRCLE_PX`;tag 照同尺寸 Tag)| 文字（circle shape）| 文字（tag shape）|
 |------|------------|------|------|
 | sm | 20px | `text-[10px]`（10px）| `text-caption`（12px）|
 | md | 24px | `text-caption`（12px）| `text-body`（14px）|
@@ -87,7 +87,9 @@ sm / md 跟 Tag 同階（20/24px），lg 對齊 md（尺寸需求一致，不需
 - **量尺 `OverflowIndicatorMeasure`**(2026-10-13,@internal):與觸發點同一套外觀(同一支 class,寬度逐像素相同)、不能互動(不可聚焦、沒有浮出清單、讀屏略過、不帶 `data-overflow-indicator`)。給「先量『+N』多寬再決定收幾個」的呼叫端在沒有溢出時留在 DOM 裡量:單行 Tag 列 `./overflow-tag-list.tsx`(Combobox 多選、AgentPanel 附件列)沒有東西要收時渲染它、數字是全部收起時的 N,由呼叫端藏起來(絕對定位、看不見)。數字放在**一個**帶 `data-overflow-count` 的文字節點裡(指示器與量尺同一支 `OverflowCount`):呼叫端要知道別的數字多寬時,暫時改這個節點的字、量、改回來 —— 數字的字寬不一樣,不能拿一個數字的寬代表另一個。修前沒溢出時「+N」不渲染,第一次決定只能猜它多寬(猜 60px、實際 33–35px;`../Combobox/combobox.spec.md`「單行溢出」)
 - **Loading**:OverflowIndicator 是同步 count + children primitive，API 無 loading prop；隱藏項目的資料生命週期由擁有資料的 host row / picker own。
 - **名單比可用高還長**:卡片停在可用高(`hover-card.spec.md`「邊界案例 / 空值」),名單在卡片裡捲;放得下時不捲、外觀不變。鍵盤見「A11y 預設」Focus。
-- **大數值**:`+N` 原樣顯示(無 `99+` 縮寫),trigger `min-w` 起步、隨位數自然加寬
+- **大數值**:`circle` 恆為正圓(寬 = 高 = 頭像直徑),收起 1–9 個寫「+N」,10 個以上一律「9+」;讀屏照實念「+12」,名單照樣列出每一個。`tag` 不是圓的,`+N` 照實寫、隨位數加寬
+  - **來源**:user 2026-12-23(逐字)「但現在我才知道原來他是客製化的溢出 tag 那就應該維持正圓啊\n且頂多就是到9+，不會再多了，這個我們不是有定義嗎？」。2026-06-11 起寫的「原樣顯示」是 AI 自己補的,沒有 user 原話;user 2026-10-30 定的「數字最多 9+」當時只寫進表頭的排序順位(`../DataTable/data-table.spec.md`「Multi-sort header」)。只套 `circle`:user 說的是頭像後面這顆,標籤列不受圓的寬度限制【AI 推導】
+- **前面一定有東西**:`+N` 是「這一排放不下的還有幾個」,前面至少有一個頭像或標籤;範例與給 user 看的圖不單獨擺一顆(user 2026-12-23「因為你在沒有溢出的時候就用他，你確定這樣做是合理嗎？？？」)。例外只有欄位窄到連一顆頭像都放不下時,由元件自己只畫 `+N`
 - **極窄容器 / 貼 viewport 邊**:浮層定位與翻邊由 HoverCard(Radix collision)處理,見 `hover-card.spec.md`
 - **已展開時項目變動**:children 變動觸發浮層寬度重新量測(shrink-wrap re-measure)
 - **卡裡的項目帶自己的 Tooltip**(2026-11-24):可以,預設內容就是這樣 —— `./overflow-tag-list.tsx` 沒給 `renderHiddenTag` 時卡裡放 `<Tag>`,Tag 永遠包著自己的 Tooltip、名字被截斷才打開(`../Tag/tag.tsx`);2026-11-24 本機實測:卡裡的 Tag 名字截斷後滑過,Tooltip 疊在卡上、卡不關,沒截斷時不出現。跟卡裡其他互動一樣是滑鼠增強(上方「為什麼用 HoverCard 而非 Tooltip」的「注意」段)。浮層裡再開浮層的通則(少用、不寫死層數、內容多改用 `Dialog` / `Sheet`)住 `../Popover/popover.spec.md`「禁止事項」,本檔不重述。世界級對照:Carbon「Tooltips can be used on interactive elements within a popover, but consider their placement carefully.」(<https://carbondesignsystem.com/components/popover/usage/>);Floating UI 把「dialog 裡的 tooltip」當成預設情境,按 Esc 關 tooltip 時「you likely don’t want the dialog to dismiss as well until a second key press, which is the default behavior」(<https://floating-ui.com/docs/useDismiss>)。

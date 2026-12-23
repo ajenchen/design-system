@@ -60,7 +60,7 @@ FileItem 大縮圖版的縮圖靠上不是例外,前綴的對齊見 `../../compo
 |---|---|---|
 | 1. 它是對整列做事的操作或控制,而且這一列的列尾會和行尾不同高嗎?(= 大前綴 + 有說明的列,右邊又同時看得到第 3 題的東西;操作本身比 24 高 → 上表「大列尾 + 有說明」那一列) | **第一行行尾**,排在最右邊;這一列不放列尾。鈕 ≤ 24px,不撐高那一行 | 通知列時間右邊的「⋯」;大頭像 + 說明的選單項,標籤右邊的箭頭 |
 | 2. 它是對整列做事的操作或控制嗎?(緊貼操作、或滑過會換成操作的狀態,算同一組 —— 「換成操作的狀態」= 狀態本身就是這個操作的前一態,滑過換成它自己的下一步,如 FileItem 的 ✓ → 下載、✗ → 重試;時間、未讀數滑過被整列的操作取代不算,它們是第 3 題、照「一條限制」倒數第二列成組切換【AI 推導,2026-12-20 BL-370,出處四條:本表第 3 題那一列的例子欄點名「時間、狀態、未讀數」,答案第一行行尾 / 第二行行尾;本檔「一條限制」表倒數第二列專講操作出現時行尾藏起、操作放列尾;`governance/backlog/items.json` BL-370 suggestion「「滑過 / 聚焦時行尾藏起、列尾出現」做成一組開關」、title「滑過時用列尾取代行尾」;FileItem 的互換是「狀態 icon 自動換成「相應的操作」」(`../../components/FileItem/file-item.spec.md`「Status ↔ Action hover-swap」)】) | **列尾** | ×、⋯、開關、勾選、下拉、前往箭頭、快捷鍵;FileItem 的百分比與 ✓ / ✗ |
-| 3. 使用者會上下比較它、每一列都到同一個位置找它嗎? | **第一行行尾**;第一行行尾塞不下 → **第二行行尾**。只有一個計數(未讀數),右邊沒有別的行尾 → **列尾**(這時沒有第二個基準,不會高低不同);同一份清單有的列還有時間、人數時,整份都放行尾【後半句 AI 推導 2026-12-22,由「同一份選單整份照同一種做」推出】 | 時間、狀態、未讀數、金額、目前的值;每一列都有的標籤、釘選圖示 |
+| 3. 使用者會上下比較它、每一列都到同一個位置找它嗎? | **第一行行尾**;第一行行尾已經有時間、人數,或塞不下 → **第二行行尾**(要有說明)。只有一個計數(未讀數),右邊沒有別的行尾 → **列尾**(這時沒有第二個基準,不會高低不同);同一份清單有的列還有時間、人數時,整份都放行尾【後半句 AI 推導 2026-12-22,由「同一份選單整份照同一種做」推出】 | 時間、狀態、未讀數、金額、目前的值;每一列都有的標籤、釘選圖示 |
 | 4. 它是補充這個名字、只有部分列才有嗎? | **名字後面**;名字設成可換行的列 → **第一行行尾** | 「外部」「你」「新」、已驗證、靜音;只有部分列才有的標籤、釘選圖示、狀態文字 |
 
 ### 各種列怎麼放
@@ -85,8 +85,8 @@ FileItem 大縮圖版的縮圖靠上不是例外,前綴的對齊見 `../../compo
 | 位置 | 以零件組的列 | `MenuItem`(DropdownMenu / Command / SelectMenu 的選項都經它) |
 |---|---|---|
 | 名字後面 | `<ItemContent labelEndContent>` | `labelEndContent`(同名轉給 ItemContent;0.1.0-beta.168) |
-| 第一行行尾 | `<ItemContent labelLineEndContent>` | `tag`(DropdownMenu 的 `badge` 跟 `tag` 同時有時也在這裡、`tag` 右邊) |
-| 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | `descriptionLineEndContent`(同名轉給 ItemContent,要有 `description`;0.1.0-beta.168) |
+| 第一行行尾 | `<ItemContent labelLineEndContent>` | `tag`(DropdownMenu 的 `badge` 跟 `tag` 同時有、又沒有說明時也在這裡、`tag` 右邊) |
+| 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | `descriptionLineEndContent`(同名轉給 ItemContent,要有 `description`;0.1.0-beta.168);DropdownMenu 的 `badge` 跟 `tag`、`description` 同時有時自動放這裡 |
 | 列尾 | `<ItemSuffix>` | `endContent`、`switchIndicator`(DropdownMenu 的 `endIcon` / `shortcut`、單獨的 `badge` 組進 `endContent`) |
 | 成組切換(列尾滑過才出現、出現時行尾藏起) | 列尾放一顆 `<ItemSuffix hoverReveal>`,行尾照上面寫;不另傳參數 | `endContent` 只放一顆 `<ItemSuffix hoverReveal>`(0.1.0-beta.168) |
 
@@ -102,7 +102,7 @@ FileItem 大縮圖版的縮圖靠上不是例外,前綴的對齊見 `../../compo
   - **選單裡的「聚焦」**:選單的聚焦是虛擬游標(cmdk `data-selected`、Radix `data-highlighted`),不是 `:focus-visible` → 宿主照下一節「實作」掛 `group-data-[selected=true]/menu-item:hover-reveal-expanded`,只在鍵盤移動游標時掛(先例 `../../components/AgentPanel/agent-panel.tsx` 對話紀錄列的 `cursorByKeyboard`;範例 `Command`「對話列的封存鈕」)。
   - **裡面的選單開著**:列尾照下一節的出現條件(選單開著)出現,行尾跟著藏;藏起看的是列尾真的出現了沒,不另寫條件。【一手:Atlassian「If there is a nested open popup, and both `actionsOnHover` and `elemAfter` exist, we want to hide the `elemAfter`.」(同上來源)】
   - **適用哪些列**:「一條限制」倒數第二列那種(大前綴或大列尾 + 有說明);小前綴或沒有說明的列照同表第一列並存、不藏(上面)。
-- 0.1.0-beta.168(BL-370)起提供:MenuItem 的名字後面(`labelEndContent`)與第二行行尾(`descriptionLineEndContent`),DropdownMenu / Command 的選項同名轉給它;DropdownMenu 的 `badge` 跟 `tag` 或第二行行尾同時有時,改放第一行行尾、`tag` 的右邊(只有 `badge` 時照舊在列尾);「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換(上一條)。讀屏念選項的順序照畫面由左而右、由上而下:名字、名字後面、第一行行尾、說明、第二行行尾(有第二行行尾的列;沒有的列第一行行尾住後綴容器,念在說明後面)。
+- 0.1.0-beta.168(BL-370)起提供:MenuItem 的名字後面(`labelEndContent`)與第二行行尾(`descriptionLineEndContent`),DropdownMenu / Command 的選項同名轉給它;DropdownMenu 的 `badge` 跟 `tag` 同時有時不再放列尾:有說明放第二行行尾、沒有說明排在 `tag` 右邊(只有 `badge` 時照舊在列尾;user 2026-12-22 看列對照圖,逐字「為何這個badge不是放在第二行行尾？你其他地方不是很多都放在第二行行尾？」;2026-12-23 定案,逐字「預期的結果會是照妳建議的樣子，但這些消費者都是有能力再進行客製化調整的」)。這是預設,產品要別的位置就不傳 `badge`,自己把 Badge 放進上表的位置:名字後面 `labelEndContent`、第一行行尾 `tag`、第二行行尾 `descriptionLineEndContent`,元件不再代排;「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換(上一條)。讀屏念選項的順序照畫面由左而右、由上而下:名字、名字後面、第一行行尾、說明、第二行行尾(有第二行行尾的列;沒有的列第一行行尾住後綴容器,念在說明後面)。
 
 ### 世界級對照
 

@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 //
 // ── 消費的 SSOT ──
 // - 樣子(字級 / 粗細 / 顏色 / 最寬 / 上下距):stories-helpers/document.css(文件樣式的唯一正本),這裡只套樣式名
-// - 階層:標題 1 = 頁名、標題 2 = 段落、標題 3 = 規則與小標;範例嵌進自動文件頁時各往下一級(範例名稱本身是標題 2)
+// - 階層:標題 1 = 頁名;頁裡第一層(段落,或沒有段落時的規則與小標)= 標題 2、再往裡 = 標題 3;範例嵌進自動文件頁時各往下一級(範例名稱本身是標題 2)
 
 /** 文件標題的級數,跟 h1–h4 同一個數字。 */
 export type DocumentLevel = 1 | 2 | 3 | 4
@@ -26,11 +26,11 @@ export const useParentLevel = (): DocumentLevel => React.useContext(ParentLevel)
 
 const clampLevel = (n: number) => Math.min(4, n) as DocumentLevel
 
-/** 段落標題的級數:上一級的下一級(單頁 2、文件頁 3)。 */
+/**
+ * 段落、規則與小標的級數:上面那個標題的下一級(單頁最外層 2、文件頁 3)。
+ * 規則與小標不另外算:2026-12-22 前固定從 3 起,沒有段落的頁第一個標題就少一級(498 頁細字開頭、84 頁粗字開頭)。
+ */
 export const useSectionLevel = (): DocumentLevel => clampLevel(React.useContext(ParentLevel) + 1)
-
-/** 規則標題與小標的級數:不比標題 3 大(單頁沒有段落時也是 3),在段落底下就再往下一級。 */
-export const useRuleLevel = (): DocumentLevel => clampLevel(Math.max(3, React.useContext(ParentLevel) + 1))
 
 const HEADING_CLASS: Record<DocumentLevel, string> = {
   1: 'document-h1',
@@ -51,7 +51,7 @@ export const DocumentHeading = React.forwardRef<HTMLHeadingElement, DocumentHead
 
 /** 規則標題、展示頁與設計規格頁的範例小標都是這一個。 */
 export const SectionTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTMLHeadingElement>>(function SectionTitle(props, ref) {
-  return <DocumentHeading ref={ref} level={useRuleLevel()} {...props} />
+  return <DocumentHeading ref={ref} level={useSectionLevel()} {...props} />
 })
 
 /** 標題底下的說明 = 文件內文。 */

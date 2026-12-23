@@ -76,6 +76,7 @@ import {
   ROW_PADDING_BY_SIZE,
   type InlineActionConfig,
 } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { formatCount } from '@/design-system/lib/format-count'
 
 /**
  * TreeView — 階層結構的遞迴元件
@@ -215,7 +216,7 @@ const INDENT_STEP: Record<SizeKey, number> = { sm: 24, md: 24, lg: 28 }
 // i18n-allow-block: DS default SR-only 播報文案,prop / I18nProvider 可覆寫(同 select-menu.tsx SelectMenuLiveStatus 先例)
 const DEFAULT_REORDER_ANNOUNCEMENTS: Required<TreeReorderAnnouncements> = {
   moved: ({ label, targetLabel, position, index, count }) =>
-    `已將${label ? `『${label}』` : '項目'}移到${targetLabel ? `『${targetLabel}』` : '項目'}${position === 'before' ? '之前' : '之後'},第 ${index} 項,共 ${count} 項`,
+    `已將${label ? `『${label}』` : '項目'}移到${targetLabel ? `『${targetLabel}』` : '項目'}${position === 'before' ? '之前' : '之後'},第 ${formatCount(index)} 項,共 ${formatCount(count)} 項`,
   // 換了上層(移入 / 移出)念的句子 = 指標拖曳與 DataTable 樹狀搬移的同一句(lib/drag-announcements.ts movedToParent:
   // 「已移動項目『X』到『Y』底下 / 到最上層,第 n 項,共 m 項」),不另寫一份(2026-12-06 BL-250 乙,user「可以，TreeView 和
   // drag-announcements 的 BL-250 照乙進 160」;修前念「已將『X』移入『Y』」/「已將『X』移出到『Y』之後,第 n 層」)

@@ -155,7 +155,7 @@ Sidebar 有兩種正交的內容形態，consumer 嚴格擇一或混用：
 
 ### 「Projects > A / B」這類
 
-User-generated data **一律 TreeView**，不論數量——即使現在只有 3 個 project，未來會長。唯一例外是 designer 在設計時就固定死的 5 個 module 後台，這種情境極少。
+User-generated data **一律 TreeView**，不論數量——即使現在只有 3 個 project，未來會長。判準是「永遠只有一層嗎」:說不準就用 TreeView(user 2026-12-23「你要確定真的永遠只有一層才可以用一般選單吧？通常資料夾你確定永遠只會有一層不會變成樹嗎？」,BL-876)。收藏、釘選這類捷徑清單永遠只有一層,用 SidebarMenu。唯一例外是 designer 在設計時就固定死的 5 個 module 後台，這種情境極少。
 
 ### Settings 這類有子頁的頁面
 
@@ -483,6 +483,12 @@ variant=meta 把這三件事做成結構性保證:樣式自動退、selection �
 - ❌ meta variant 傳 `id`——語意矛盾,meta 不該參與 selection
 - ❌ default variant 手動 `className="text-fg-muted"` 模擬 meta 效果——改用 `variant="meta"`,結構對齊
 - ❌ meta variant 放在 section 中間——meta 只屬於 section **底部**,位置本身是「這是尾巴」的訊號
+
+---
+
+## 側欄的數量徽章
+
+一個側欄只用**一種**數量徽章:同一個意思(例:都是未讀數)、同一個 level(`../Badge/badge.spec.md`「選 level 的流程」),而且只放在有這個數量要告訴使用者的列,不是每列都放。未讀數、議題數、通知數各放一種,讀者分不出哪個要先處理。來源:user 2026-12-23(逐字)「真實設計不會有人在sidebar放那麼多種類的badge好嗎？？？？？」;「同一個意思、同一個 level」是把「種類」講清楚【AI 推導】。範例:展示「收件匣未讀數」。
 
 ---
 

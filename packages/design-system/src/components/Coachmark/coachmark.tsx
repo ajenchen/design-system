@@ -23,6 +23,7 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useEscapeRegion } from '@/design-system/lib/overlay-escape'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { useI18n, resolveI18nLabels } from '@/design-system/lib/i18n/i18n-context'
+import { formatCount } from '@/design-system/lib/format-count'
 
 /**
  * Coachmark — 功能介紹 / onboarding tour 的浮層卡片
@@ -109,7 +110,7 @@ const DEFAULT_LABELS: CoachmarkLabels = {
   skip: '略過',
   next: '下一步',
   finish: '完成',
-  step: (current, total) => `第 ${current} 步,共 ${total} 步`,
+  step: (current, total) => `第 ${formatCount(current)} 步,共 ${formatCount(total)} 步`,
   kindTips: '使用技巧',
   kindNewFeatures: '新功能介紹',
   ariaLabel: '提示',

@@ -86,7 +86,7 @@ const FileListDemo = ({ withActions = false }: { withActions?: boolean }) => {
     const [items, setItems] = useState<UploadItem[]>([
       { id: '1', name: '2026-Q1-report.pdf', size: 2_500_000, status: 'completed' },
       { id: '2', name: 'cover-image.png', size: 1_200_000, status: 'uploading', progress: 68 },
-      { id: '3', name: 'malware.exe', status: 'error', description: '檔案類型不允許' },
+      { id: '3', name: '投影工具安裝檔.exe', status: 'error', description: '檔案類型不允許' },
     ])
     return (
       <div className="max-w-lg">

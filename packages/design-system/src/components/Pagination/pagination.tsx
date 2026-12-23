@@ -19,6 +19,7 @@ import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
+import { formatCount } from '@/design-system/lib/format-count'
 
 // MUI usePagination 預設同款(boundaryCount/siblingCount = 1/1;https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/usePagination/usePagination.js#L7-L18 )。內部常數不開 props(M21
 // 最小 API);未來若開放,命名必沿用 MUI siblingCount / boundaryCount。
@@ -179,8 +180,8 @@ export interface PaginationLabels {
 // range 格式的依據與出處見 pagination.spec.md「完整形態」;「N 筆/頁」= Ant「20 / page」內嵌同款
 //(rc-pagination 英文語系 `items_per_page: '/ page'`,https://github.com/react-component/pagination/blob/f71d381edfabb6047ff5f1f3d8a82651f1377fcd/src/locale/en_US.ts )
 const DEFAULT_PAGINATION_LABELS: PaginationLabels = {
-  range: (start, end, total) => `第 ${start}–${end} 筆,共 ${total} 筆`,
-  pageSizeOption: (size) => `${size} 筆/頁`,
+  range: (start, end, total) => `第 ${formatCount(start)}–${formatCount(end)} 筆,共 ${formatCount(total)} 筆`,
+  pageSizeOption: (size) => `${formatCount(size)} 筆/頁`,
 }
 
 /**

@@ -946,8 +946,8 @@ function TaskListView({ tab, tasks, onOpen, onCreate }: {
 
 /**
  * 有 URL 的任務對話框:header **一行**(任務 id + 標題,或「新增任務」),header actions slot 放 icon-only 垃圾桶
- * (dialog.spec.md「Header actions slot」:`<Button variant="text" iconOnly>`;button.spec.md「text + danger」=
- * 工具列刪除 icon、有後續確認);body 照 DS 表單版面放四個 Field;footer 只有取消(tertiary)與儲存(primary)。
+ * (dialog.spec.md「Header actions slot」:`<Button variant="text" iconOnly>`;button.spec.md「danger prop」=
+ * 按下去還會再跳確認 → 預設黑字);body 照 DS 表單版面放四個 Field;footer 只有取消(tertiary)與儲存(primary)。
  */
 function TaskDialog({ task, portalContainer, persistentElements, onSave, onCancel, onDelete, onCloseAutoFocus, onDirtyChange, initialDraft }: {
   task: Task | null
@@ -992,7 +992,7 @@ function TaskDialog({ task, portalContainer, persistentElements, onSave, onCance
       <DialogContent height="hug" portalContainer={portalContainer} aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader
           actions={task && onDelete
-            ? <Button id="demo-task-delete" variant="text" danger iconOnly size="sm" startIcon={Trash2} aria-label="刪除任務" onClick={onDelete} />
+            ? <Button id="demo-task-delete" variant="text" iconOnly size="sm" startIcon={Trash2} aria-label="刪除任務" onClick={onDelete} />
             : undefined}
         >
           <DialogTitle>{task ? taskLabel(task) : '新增任務'}</DialogTitle>

@@ -142,7 +142,7 @@ CheckboxItem 和 RadioItem 雖然涉及「選擇」，但它們控制的是**即
 
 - prefix：由 `DropdownMenuItem` 的 `startIcon` / `avatar` / `startContent` 三選一傳入(`startIcon` 可帶 `startIconClassName` 染色;SubTrigger / CheckboxItem / RadioItem 收 `startIcon` / `startIconClassName` / `startContent`,型別直接取自 MenuItem —— `dropdown-menu.tsx` `DropdownMenuPrefixProps`,2026-11-26 workspace F 組 F4-2 前四種 item 只收 `startIcon`)，經 MenuItem 內部的 prefix 對齊容器（消費 item-anatomy 的 `itemPrefixAlignVariants`，`h-[1lh]` 對齊第一行 label）渲染。icon 跟 label 同色（foreground）
 - label：文字內容，`flex-1`
-- suffix：走 item prop（`shortcut` / `endIcon` → MenuItem `endContent` 正規 slot，真正靠右對齊列尾;見「快捷鍵提示 API」段）;`badge` 右邊只有它時在列尾,同一列還有 `tag` 或第二行行尾時排在 `tag` 右邊、一起在第一行行尾(`../../patterns/element-anatomy/row-suffix.spec.md`「一翻兩瞪眼:這樣東西放哪」第 3 題)。小前綴的列兩個位置都在第一行,畫面相同。指示型 icon 用 `fg-muted`
+- suffix：走 item prop（`shortcut` / `endIcon` → MenuItem `endContent` 正規 slot，真正靠右對齊列尾;見「快捷鍵提示 API」段）;`badge` 右邊只有它時在列尾;同一列還有 `tag` 時,有說明就放第二行行尾、沒有說明就排在 `tag` 右邊;第二行行尾已經放了別的東西時在第一行行尾(`../../patterns/element-anatomy/row-suffix.spec.md`「一翻兩瞪眼:這樣東西放哪」第 3 題)。小前綴的列兩個位置都在第一行,畫面相同。指示型 icon 用 `fg-muted`
 
 padding 公式：`py = (field-height - 1lh) / 2`，單行時總高度等於同 size 的 Button / Input。
 
@@ -152,7 +152,7 @@ padding 公式：`py = (field-height - 1lh) / 2`，單行時總高度等於同 s
 
 | Pattern | 內部 gap | 內容 | 用途 |
 |---|---|---|---|
-| **獨立後綴** | `gap-2` (8px) | `[badge?] [endIcon?]` | 狀態指示（未讀數）、導覽提示（ExternalLink）。兩者都在列尾:小前綴的列在第一行,大頭像 + 說明的列對兩行字中間。同一列還有 `tag` 時 `badge` 改排在 `tag` 右邊(第一行行尾) |
+| **獨立後綴** | `gap-2` (8px) | `[badge?] [endIcon?]` | 狀態指示（未讀數）、導覽提示（ExternalLink）。兩者都在列尾:小前綴的列在第一行,大頭像 + 說明的列對兩行字中間。同一列還有 `tag` 時,`badge` 有說明放第二行行尾、沒有說明排在 `tag` 右邊 |
 | **子選單指示** | `gap-1` (4px) | `[value?] [badge?] [ChevronRight]` | 展開下一層，value 顯示目前狀態（如 "深色"） |
 
 兩種後綴整組與 label 的最小距離 = 列的右內距(裸選單 12),不是上表的內部 gap —— owner `../../patterns/element-anatomy/row-suffix.spec.md`「列的右端後綴與內容的最小距離」(2026-11-29;開關外觀的列尾開關、快捷鍵同一條)。

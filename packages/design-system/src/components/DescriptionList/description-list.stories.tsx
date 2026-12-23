@@ -69,7 +69,7 @@ export const DetailPanel: Story = {
 }
 
 /* ── 工單詳情(horizontal:值以頭像 / 圖示 / Tag 開頭,仍與標籤第一行對齊)──────── */
-// 值是人員(頭像 + 名字)、帶圖示與不帶圖示的 Tag、同一排兩個 Tag、換成多排的一組 Tag(Tag 之間 gap-1,tag.spec.md「圓角與間距」)、多人頭像、兩行的描述
+// 值是人員(頭像 + 名字)、帶圖示與不帶圖示的 Tag、同一排的一組 Tag(Tag 之間 gap-1,tag.spec.md「圓角與間距」;換成多排的由量具自己插一列,不放進給讀者看的範例)、多人頭像、兩行的描述
 // —— 標籤都對值的第一行(description-list.spec.md「標籤與值的對齊」)。
 // `data-alignment-cell` 只給瀏覽器閘 scripts/gates/browser/description-item-first-line-invariant.mjs 找格子用,畫面上看不到;
 // divided 走 args,閘用 `&args=divided:!false` 量不分隔的那一面(M5 疊加)。
@@ -95,10 +95,10 @@ export const TicketDetail: Story = {
             <Tag>業務部</Tag>
           </div>
         </DescriptionItem>
-        <DescriptionItem label="標籤" data-alignment-cell="tag-wrap">
+        <DescriptionItem label="標籤">
           {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md:234)(layoutSpace.spec.md:166 同範疇 spec-own) */}
           <div className="flex flex-wrap justify-end gap-1">
-            {['匯出', '報表', '500 錯誤', '效能', '客戶回報', '月底結帳', '大量資料', '後端', '金流對帳', '排程任務'].map((label) => (
+            {['匯出', '報表', '客戶回報'].map((label) => (
               <Tag key={label}>{label}</Tag>
             ))}
           </div>

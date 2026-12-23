@@ -54,6 +54,7 @@ const { t } = useI18n()
 <I18nProvider labels={{ pagination: { range: (s, e, t) => `${s}–${e} of ${t}`, pageSizeOption: (n) => `${n} / page` } }}>
 ```
 
+- **句子裡的數字加千分位**:預設字裡每個數字都經 `lib/format-count.ts` 的 `formatCount`(5370 → 5,370;英文字表同一條),看得見的字數計數也是;頁碼按鈕不加。user 2026-12-23「加，現在做一做」(BL-875)。閘:`scripts/gates/static/i18n-hardcoded-cjk-invariant.mjs`(預設字的數字參數直接插進句子 → 紅)。
 - **型別錯 = 不採用**:該給函式卻給了字串(或反過來)→ 用 DS 預設,開發模式警告一次,不丟例外。
 - 世界級同做法:MUI X `localeText` 的函式項(`columnMenuAriaLabel: (columnName) => …`,<https://github.com/mui/mui-x/blob/v9.18.1/packages/x-data-grid/src/constants/localeTextConstants.ts#L206>);MUI Material 語言包同(`labelDisplayedRows: ({ from, to, count }) => …`,<https://github.com/mui/material-ui/blob/v9.6.0/packages/mui-material/src/locale/zhTW.ts#L28-L29>)。
 - 元件內部:一整份 `labels` 預設字物件用 `resolveI18nLabels(t, '<componentKey>', 預設, labels)` / `useI18nLabels(…)`(逐鍵 prop → I18nProvider → 預設,字串與函式同一條路);單一個字用 `t('<componentKey>', '<鍵>', 預設)`。閘:`scripts/tools/i18n-labels-override-invariant.mjs` 的 F 段(provider 給函式、prop 勝過它、型別錯回預設、巢狀時外層的函式鍵照樣生效)與 `TB-i18n-menu`。

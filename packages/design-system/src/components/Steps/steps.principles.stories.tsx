@@ -1,7 +1,6 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Steps, StepItem, StepLabel, StepDescription } from './steps'
-import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<typeof Steps> = {
@@ -59,9 +58,9 @@ export const ParentControlled: Story = {
       <TutorialPage>
         <TutorialRule
           title="回頭核對時保留先前的進度"
-          note="付款失敗時保留已完成的資料。只有修改後需要重新驗證，才移除該步驟的完成紀錄。"
+          note="付款失敗時保留已完成的資料。只有修改後需要重新驗證，才移除該步驟的完成紀錄。點「基本資料」再回到「付款」，外環跟著目前位置移動，勾號和錯誤標記留在原本的步驟。"
         >
-          <ExampleGroup className="w-full max-w-[360px]">
+          <div className="w-full max-w-[360px]">
             <Steps
               aria-label="申請流程進度"
               value={value}
@@ -83,8 +82,7 @@ export const ParentControlled: Story = {
                 <StepLabel>完成</StepLabel>
               </StepItem>
             </Steps>
-            <ExampleCaption>點「基本資料」再回到「付款」。外環跟著目前位置移動，勾號和錯誤標記留在原本的步驟。</ExampleCaption>
-          </ExampleGroup>
+          </div>
         </TutorialRule>
       </TutorialPage>
     )
