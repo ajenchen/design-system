@@ -1,6 +1,10 @@
-# Audit Checks — 7 維度 grep pattern + rule
+# Audit Checks — 7 維的查法、嚴重度、修法
 
-每個維度的具體 check。AI Phase 1 parallel 執行時依此 grep + rule 判斷。
+- **機器**:寫著哪支檢查已經判了。產品 repo 讀 `npm run verify:consumer` 的結果,只查「剩下」那一句。沒寫機器的,自己查。
+- DS repo 的探索稿沒有 `verify:consumer`,每一條都用下面的 grep 自己查。
+- 命中不等於違規:先看最後一節「合法例外(documented)」。
+- 只寫檔名的規格(例:`popover.spec.md`)都在 `packages/design-system/src/` 底下,檔名不重複,用檔名找。
+- 每一條寫的 P0、P1、P2 是多急;意思與處理方式住 [report-template.md](report-template.md)「Severity 分類」。
 
 ---
 
@@ -13,7 +17,7 @@ grep -nE '\b(bg-popover|text-popover-foreground|text-muted-foreground|bg-accent|
 # 清單 SSOT = packages/design-system/src/tokens/utility-registry.json 的 shadcn_alias.block.color_alias;兩邊不一致以 registry 為準
 ```
 
-**Severity**: P0。**Fix**: 對映見 token 防線 `lib/_token_hygiene.sh` + `check_opacity_token_usage.sh`。
+**Severity**: P0。**機器**:寫入時的檢查與 `npm run governance:check`。**Fix**: 依用途查 `color.spec.md` 的用途表選語意色。
 
 ### Check 1.2: Tailwind default shadow
 
@@ -21,7 +25,7 @@ grep -nE '\b(bg-popover|text-popover-foreground|text-muted-foreground|bg-accent|
 grep -nE '\bshadow-(2xs|xs|sm|md|lg|xl|2xl|inner)\b' {target}
 ```
 
-**Severity**: P0。**Fix**: 不照 Tailwind 尺寸換名字,依用途選(`tokens/elevation/elevation.spec.md`「層級」):頁面內容層 → `shadow-[var(--elevation-100)]`;浮層 → `shadow-[var(--elevation-200)]`(配 `bg-surface-raised`)。只有這兩層。
+**Severity**: P0。**機器**:同 1.1。**Fix**: 不照 Tailwind 尺寸換名字,依用途選(`packages/design-system/src/tokens/elevation/elevation.spec.md`「層級」):頁面內容層 → `shadow-[var(--elevation-100)]`;浮層 → `shadow-[var(--elevation-200)]`(配 `bg-surface-raised`)。只有這兩層。
 
 ### Check 1.3: Tailwind v4 `[--foo]` shorthand
 
@@ -29,7 +33,7 @@ grep -nE '\bshadow-(2xs|xs|sm|md|lg|xl|2xl|inner)\b' {target}
 grep -nE '\[--[a-z][a-z0-9-]*\]' {target} | grep -v '\[&'
 ```
 
-**Severity**: P0(silent fail)。**Fix**: `[--foo]` → `[var(--foo)]`。
+**Severity**: P0(寫了不會生效,也不報錯)。**Fix**: `[--foo]` → `[var(--foo)]`。
 
 ### Check 1.4: 硬寫 hex / rgb / hsl
 
@@ -37,32 +41,31 @@ grep -nE '\[--[a-z][a-z0-9-]*\]' {target} | grep -v '\[&'
 grep -nE '#[0-9a-fA-F]{3,8}\b|rgb\(|rgba\(|hsl\(|hsla\(' {target}
 ```
 
-**Severity**: P0。**Exception**:anatomy inspector chrome 顏色 highlight(`bg: 'rgba(...)'` in `.anatomy.stories.tsx`)。**Fix**: 改 semantic token(`var(--primary)` / `bg-primary` 等)。
+**Severity**: P0。**機器**:寫在 class 裡的(`bg-[#hex]`)同 1.1;剩下:寫在 `style`、變數或漸層裡的。**Fix**: 改語意色(`var(--primary)`、`bg-primary` 等)。
 
 ### Check 1.5: 硬寫 px 當應用 token
 
 ```
-grep -nE 'w-\[[0-9]+px\]|h-\[[0-9]+px\]|text-\[[0-9]+px\]|gap-\[[0-9]+px\]|p-\[[0-9]+px\]' {target}
+grep -nE '(w|h|gap|p|m|text)-\[[0-9]+px\]' {target}
 ```
 
-**Severity**: P1(需 case-by-case 判斷)。**Rule**: 若有對應 field-height / layout-space / icon-size token,應改 token;若是 genuinely unique 尺寸則保留 + spec 解釋。
+**Severity**: P1。**機器**:字級與內外距、間距同 1.1;剩下:寬與高。**Rule**: 有對應的欄位高、版面間距、圖示尺寸 token 就改用;字級改 `text-caption`、`text-body`、`text-body-lg`、`text-h3` 這類。真的只有這裡用的寬高可以留,旁邊寫一句為什麼。
 
 ---
 
 ## Dim 2 — Layout primitive 消費
 
+grep 只找得到長得像的,是不是真的該換,看那一段是什麼內容。
+
 ### Check 2.1: icon+title+desc 垂直居中 → 應消費 Empty
 
 ```
-# grep for potential misuse patterns
 grep -nE 'flex.*flex-col.*items-center.*text-center' {target}
 ```
 
-對每 hit,檢查是否有:
-- LucideIcon 置頂 + title + desc(3-layer vertical stack)
-- 且 parent 是**空狀態 / 空目錄 / 無資料 / 拖放區 / 首次引導**等語境
+圖示、標題、說明三層疊在中間,而且是在講「沒有資料、第一次使用、拖檔案進來」這類狀態 → 該用 `Empty`。
 
-**Severity**: P1。**Fix**: `<Empty placement="page" icon={Icon} title="..." description="..." />`(這是沒有外框的頁面區段的寫法);其他情況要不要傳 `placement`、傳哪個,照 `components/Empty/empty.spec.md`「垂直定位(DS 擺,消費端不寫上下 class)」那張表選,這裡不重述。原本包層的上下內距 / 置中 class 拿掉(C.8 會擋)。
+**Severity**: P1。**Fix**: `<Empty placement="page" icon={Icon} title="..." description="..." />`(這是沒有外框的頁面區段的寫法);其他情況要不要傳 `placement`、傳哪個,照 `packages/design-system/src/components/Empty/empty.spec.md`「垂直定位(DS 擺,消費端不寫上下 class)」那張表選,這裡不重述。原本包層的上下內距 / 置中 class 拿掉(寫入時的檢查會擋)。
 
 ### Check 2.2: row prefix+content+suffix → 應消費 item-anatomy
 
@@ -70,22 +73,17 @@ grep -nE 'flex.*flex-col.*items-center.*text-center' {target}
 grep -nE 'flex.*items-center.*gap-2' {target}
 ```
 
-對每 hit,檢查是否是:
-- 單列 row with icon/avatar 左 + content 中 + action 右
-- 且是 menu / list / tree / file 類項目
+左邊圖示或頭像、中間文字、右邊操作,而且是選單、清單、樹、檔案這類項目 → 該用現成的列。
 
-**Severity**: P1。**Fix**: 消費 `MenuItem` / `TreeItem` / `SidebarMenuButton` 等既有 row primitive(或組合 item-anatomy 的 slot components `<ItemIcon>` / `<ItemLabel>` / `<ItemSuffix>` 等)。
+**Severity**: P1。**機器**:頭像在最前面、滑過會變色的列由 `lint:imports` 判;剩下看「判斷類逐類判」的「(自組列)」。**Fix**: 用 `MenuItem`、`TreeItem`、`SidebarMenuButton`,或用 `<ItemIcon>`、`<ItemLabel>`、`<ItemSuffix>` 組。
 
 ### Check 2.3: overlay Header/Body/Footer → 應消費 overlay-surface
 
 ```
-grep -nE 'border-b border-divider.*px-\[var\(--layout-space-loose\)\]' {target}
-grep -nE 'border-t border-divider.*px-\[var\(--layout-space-loose\)\]' {target}
+grep -nE 'border-[bt] border-divider.*px-\[var\(--layout-space-loose\)\]' {target}
 ```
 
-若在 Dialog / Popover / Sheet / Drawer consumer 重複寫這個 pattern → flag。
-
-**Severity**: P1。**Fix**: 用 `<SurfaceHeader>` / `<SurfaceBody>` / `<SurfaceFooter>` 或 Dialog 的 sub-components。
+**Severity**: P1。**機器**:同 1.1。**Fix**: 用 `<SurfaceHeader>`、`<SurfaceBody>`、`<SurfaceFooter>`,或 Dialog 自己的子元件。
 
 ### Check 2.4: native overflow-(auto|scroll) → 應用 ScrollArea
 
@@ -93,7 +91,7 @@ grep -nE 'border-t border-divider.*px-\[var\(--layout-space-loose\)\]' {target}
 grep -nE '\boverflow-(auto|scroll|x-auto|x-scroll|y-auto|y-scroll)\b' {target} | grep -vE 'scrollbar-none|useOverflow|horizontal-overflow'
 ```
 
-**Severity**: P1(跨 OS drift)。**Fix**: 改用 `<ScrollArea>`;若是刻意隱藏 + fade-mask 改用 `horizontal-overflow` pattern。
+**Severity**: P1(不同作業系統的捲軸寬不一樣)。**Fix**: 改用 `<ScrollArea>`;刻意藏捲軸、邊緣淡出的改用 `horizontal-overflow` pattern。明文例外住 `packages/design-system/ds-canonical/references/build-ui-canonicals.md`「overflow 使用三規則(避免跨 OS 跑版)」。
 
 ### Check 2.5: 硬寫 aspect-* → 應用 AspectRatio
 
@@ -101,19 +99,23 @@ grep -nE '\boverflow-(auto|scroll|x-auto|x-scroll|y-auto|y-scroll)\b' {target} |
 grep -nE '\baspect-(video|square|\[[0-9/]+\])' {target}
 ```
 
-**Exception**: icon-only Button 以 `aspect-square w-X` 形成正方形 hit area(如 Sidebar trigger)屬幾何 layout 不是 media container,保留。
-
-**Severity**: P2(主要影響:未來 ratio 變化時漂移)。**Fix**: media/image container 改用 `<AspectRatio ratio={n}>`。
+**Severity**: P2。**Fix**: 圖片與影片的容器改用 `<AspectRatio ratio={n}>`。正方形按鈕用 `aspect-square` 不算。
 
 ### Check 2.6: Field wrapper 缺失
 
 ```
-grep -nE '<input([[:space:]]|>|/)' {target} | grep -v 'ref='   # ERE 不支援 lookahead,改兩段
+grep -nE '<input([[:space:]]|>|/)' {target}
 ```
 
-裸 `<input>` 未包 Field / fieldWrapperStyles → flag。
+**Severity**: P1。**機器**:`lint:imports`。**Fix**: 用 `<Input>`、`<NumberInput>`、`<DatePicker>`;有標籤時外面包 `<Field>`。
 
-**Severity**: P1。**Fix**: 包 Field 或消費 Input 元件。
+### Check 2.7: 標題列與按鈕列
+
+```
+grep -nE 'h-(12|14|\[)[^"]*items-center[^"]*border-b|flex[^"]*gap-2[^"]*justify-end' {target}
+```
+
+**Severity**: P1。**Fix**: 固定高度的標題列用 `<ChromeHeader>`;一排操作按鈕用 `action-bar` pattern。
 
 ---
 
@@ -122,12 +124,10 @@ grep -nE '<input([[:space:]]|>|/)' {target} | grep -v 'ref='   # ERE 不支援 l
 ### Check 3.1: icon-only 無 aria-label
 
 ```
-grep -nE '(iconOnly|startIcon|ItemInlineAction)' {target}
+grep -nE '(iconOnly|ItemInlineAction)' {target}
 ```
 
-每 hit 檢查同行或附近有 `aria-label=` / `label=`。
-
-**Severity**: P0(a11y 必要)。**Fix**: 加 `aria-label="..."`。
+**Severity**: P0。**機器**:`npm run audit:a11y` 判得到入口頁與 `audit-states.json` 列出的狀態;剩下:沒列進去的頁與狀態。**Fix**: 加 `aria-label`,寫「做什麼」(「刪除付款方式」),不寫圖示的名字。
 
 ### Check 3.2: Primary Button 堆疊
 
@@ -135,19 +135,17 @@ grep -nE '(iconOnly|startIcon|ItemInlineAction)' {target}
 grep -nE 'variant="primary"' {target}
 ```
 
-若同一 parent 出現多個 primary Button → flag(每 row 應只一個 primary action)。
+同一個操作區兩個以上主要按鈕就是違規。
 
-**Severity**: P1。**Fix**: 次要 action 改 tertiary / secondary。
+**Severity**: P1。**機器**:直接並列的由 `lint:imports` 判;剩下看「(主要動作)」。**Fix**: 留一個主要的,其他改 `tertiary`。
 
 ### Check 3.3: Dialog / Popover / Sheet 缺 title / description
 
 ```
-grep -nE '<DialogContent>|<PopoverContent>|<SheetContent>' {target}
+grep -nE '<(Dialog|Popover|Sheet)Content' {target}
 ```
 
-每 hit 追蹤 children 是否含 DialogTitle / DialogDescription。
-
-**Severity**: P0(Dialog a11y 必要)/ P1(Popover, 可選但建議)。**Fix**: 加 Title / Description(Radix 已提供)。
+**Severity**: Dialog、Sheet 沒有標題 = P0;Popover 沒有名稱 = P1。**機器**:對話框標題由 `lint:imports` 判。**Fix**: 加 `<DialogTitle>`;畫面不想顯示標題時用 `VisuallyHidden` 包住。
 
 ### Check 3.4: 巢狀 Accordion / Tabs / Carousel
 
@@ -155,36 +153,39 @@ grep -nE '<DialogContent>|<PopoverContent>|<SheetContent>' {target}
 grep -nE '<(Accordion|Tabs|Carousel)' {target}
 ```
 
-檢查是否有同名元件巢狀(兩層以上)。
+**Severity**: P1。**Fix**: 攤平;真的有階層就用 TreeView。
 
-**Severity**: P1(UX 使用者迷失)。**Fix**: flatten 結構或改用 TreeView。
+### Check 3.5: 浮層裡再開一層
+
+讀每個浮層的內容。內容多的表單卻疊成浮層裡的浮層 = 違規;用一層層的 Dialog 裝多步驟流程也是(`dialog.spec.md`「禁止事項」)。浮層裡的表單控件自己開的下拉、確認框疊在對話框上都合法。
+
+**Severity**: P1。**Fix**: 改用 Dialog 或 Sheet(`popover.spec.md`「禁止事項」)。
 
 ---
 
 ## Dim 4 — Mindset adherence
 
-### Check 4.1: placeholder 文案(mindset #4 違反)
+### Check 4.1: placeholder 文案
 
 ```
 grep -nE '(Option [A-E]|按鈕[一二三四五]|Rule [A-E]|Variant [A-E]|Placeholder|Lorem ipsum|Foo|Bar|Test value)' {target}
 ```
 
-**Severity**: P1(違反 Mindset #4 「真實業務場景」)。**Fix**: 改真實 SaaS 場景(Jira / Stripe / Notion / Linear / Figma)。
+**Severity**: P1。**機器**:`lint:imports`;剩下看「(範例內容)」。**Fix**: 換成這個產品真的會出現的內容。
 
-### Check 4.2: TODO-未確認留白(mindset #5 違反)
+### Check 4.2: TODO-未確認留白
 
 ```
 grep -nE '(TODO:\s*待確認|TODO:\s*decide|FIXME|XXX)' {target}
 ```
 
-**Severity**:先依 authority classifier 分流。工程 debt、測試缺口、既有 SSOT 落地或可由
-repo evidence 唯一推導的留白 = P2E，自主修復／移除並驗證；只有 TODO 真正代表未決的
-產品／UI／UX SSOT 選擇，且 evidence 收斂後仍有取捨，才是 P2H 並 surface exact target。
-不得把所有 TODO/FIXME/XXX 一律當 user decision。
+**Severity**: P2。誰決定照 [report-template.md](report-template.md)「Severity 分類」;P2E 的當場做掉。
 
-### Check 4.3: cva defaultVariants 三方漂移(mindset #3)
+### Check 4.3: 新數值與新 pattern 沒有依據
 
-**適用情境**: 若 consumer 在 app 層 override cva 的 defaultVariants(罕見但發生過),檢查是否同步 spec / docblock / anatomy。
+看這次新增的間距、尺寸、字級與新的互動樣式:有沒有先查既有的(`packages/design-system/ds-canonical/references/ui-dev-rules.md`「新增數值前必先查既有 pattern(舉一反三)」)、寫不寫得出依據。
+
+**Severity**: P1。**Fix**: 有既有的就換過去;沒有就在旁邊寫依據。
 
 ---
 
@@ -192,27 +193,15 @@ repo evidence 唯一推導的留白 = P2E，自主修復／移除並驗證；只
 
 ### Check 5.1: 同 flex 行互動 slot box 尺寸不一
 
-**手動 review pattern**: 找 `flex items-center gap-*` 包含多個 interactive element(Button / ItemInlineActionButton / Link),確認他們的 box 尺寸一致。
+找同一個 `flex items-center gap-*` 裡放了兩個以上可互動元素的地方,比外框高。例:狀態格 16px 配刪除鈕 28px → 不一致,滑過底色會吃掉間距。
 
-例: FileItem `status slot(16px)` + `delete Button sm(28px)` = 不一致 → hover-bg 吃 gap。
-
-**Severity**: P0(世界級 DS 鐵律違反,違反 `packages/design-system/ds-canonical/references/ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」)。
-
-### Check 5.2: 自造 typography tier
-
-```
-grep -nE 'text-\[[0-9]+px\]' {target}
-```
-
-用 `text-[13px]` 等自造尺寸 → flag。
-
-**Severity**: P1。**Fix**: 改用 DS typography utility(text-caption / text-body / text-body-lg / h1 / h2 等)。
+**Severity**: P0(`packages/design-system/ds-canonical/references/ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」)。**Fix**: 換成同一個尺寸。
 
 ---
 
 ## Dim 6 — A11y
 
-### Check 6.1: icon-only 無 aria-label(已含 Check 3.1)
+圖示按鈕的名稱看 Check 3.1。
 
 ### Check 6.2: 非 button 用 onClick
 
@@ -220,21 +209,15 @@ grep -nE 'text-\[[0-9]+px\]' {target}
 grep -nE '<(div|span)[^>]*onClick=' {target}
 ```
 
-非 `<button>` 元素綁 onClick → flag(缺 keyboard / screen reader)。
-
-**Severity**: P0。**Fix**: 改 `<button>` 或加 `role="button" tabIndex={0} onKeyDown={...}`。
+**Severity**: P0(鍵盤按不到、讀屏不知道能按)。**機器**:`lint:imports`。**Fix**: 改用 `<Button variant="text">`;整列可點用 `MenuItem` 家族。
 
 ### Check 6.3: color 作唯一 state signal
 
-**手動 review**: 只用紅色 / 綠色 傳 error / success 無 icon 或 label → 色盲不可辨。
+**Severity**: P1(WCAG 1.4.1)。**機器**:固定寫法的色點由 `lint:imports` 判;剩下看「(只有顏色)」。**Fix**: 顏色旁邊加字或圖示。
 
-**Severity**: P1(WCAG 1.4.1 違反)。**Fix**: 色 + icon 雙通道(CheckCircle / XCircle 等)。
+### Check 6.4: 自己做的對話框
 
-### Check 6.4: keyboard 陷阱
-
-**手動 review**: Modal 內 focus 能 loop(tab 出去要能回來);esc 能關;Arrow keys 導航 list。
-
-**Severity**: P0 若為 Modal / Dialog。**Fix**: 用 Radix primitives(已內建 focus trap)。
+**Severity**: P0。**機器**:`lint:imports`。**Fix**: 用 `<Dialog>`,焦點與 Esc 由元件處理。按下去實際對不對,由 `/ux-audit` 走一遍。
 
 ---
 
@@ -243,7 +226,7 @@ grep -nE '<(div|span)[^>]*onClick=' {target}
 產品端改到畫面檔(`apps/**` 與 `governance/shared-workspaces.json` 已登記共用層中的 tsx / css)時,出貨的 `check_fork_product_quality.sh` 在結束前(Stop)要一份綁這次改動的收據
 (`governance/product-ui-audit/receipt.json`:`fingerprint` = hook 訊息給的那一串、`report` = 本次報告的路徑;報告逐一寫出完整的專案相對路徑，不能只提到同名前綴的其他檔案)。
 下面這幾類看文字判不出(合法 token / 合法元件用在錯的情境),只有這份稽核判得出 —— 每次都逐類看過,報告每類寫「無」或 finding;
-類別名與 `failure-class-registry.json` 的 `classes[].id` 相同,判準只住右欄的規格,這裡不重寫:
+報告裡的類別名照第一欄原樣寫。英文代號是失敗登記冊(`failure-class-registry.json` 的 `classes[].id`)裡的類別;括號裡的中文名在登記冊沒有代號,只在這張表用。判準只住右欄的規格,這裡不重寫:
 
 | 類別 | 看什麼 | 規格(判準正本) |
 |---|---|---|
@@ -269,15 +252,18 @@ grep -nE '<(div|span)[^>]*onClick=' {target}
 | (範例內容) | 範例有沒有用真的業務內容;範例檔裡兩個以上的 `Option A` 一類佔位字,寫在標籤裡、`label` / `title` 這類欄位或字串清單裡的由 lint:imports 擋;用樣板字串一次產生好幾個、從別檔匯入、換了名字的佔位(測試一、範例資料)由這裡看 | 七條工作原則第 4 條:用真的業務情境 |
 | (抄進來的程式) | 從別處抄來、檔頭沒寫授權的程式碼,要問出處(檔頭寫 GPL 的由 lint:imports 擋) | 只收不要求公開原始碼的授權(MIT、Apache、BSD 等) |
 
-同一種操作只判一次。對有歧義的選擇，沿用本次報告，寫出實際情境、規格定位，以及改變哪個條件就該換做法。遇到覆蓋或動效提示，重播開啟、關閉、再次操作與減少動態效果偏好，確認焦點和點擊都能到達目標。缺實測或規格衝突時列待確認，不以引用存在推定畫面正確。
+- 同一種操作出現在好幾頁,只判一次。
+- 兩種做法都說得通時,不另外開一份文件,就在這次的報告裡寫:實際情境、規格怎麼說、哪個條件變了就該換做法。
+- 畫面裡有東西蓋住別的東西、或有動畫時,實際打開、關閉、再操作一次,並在系統開了「減少動態效果」時再走一遍,確認焦點與點擊都到得了目標。
+- 沒有實測、或規格互相衝突,寫「待確認」。規格或範例查得到,不代表這個畫面就是對的。
 
 ## 合法例外(documented)
 
-以下 hit 不是 bug,由既有 spec / shared governance 記錄為合理例外:
+以下命中不是違規:
 
-- **Avatar color variants 用 object map**(非 cva): cva 適用範圍例外(inline style prop 驅動),per `packages/design-system/ds-canonical/references/cva-patterns.md`「當前系統 documented 例外」。值本身已是 token(`var(--inverse-fg)` 等),不再有 `#fff` 例外。
-- **Anatomy inspector chrome**(`bg: 'rgba(...)'` in `.anatomy.stories.tsx`): dev-tool highlight 非 consumer UI token。
-- **Rating yellow stars**(`bg-warning` 黃星): 世界級 convention(Amazon / Google / Yelp 皆黃),`rating.spec.md`「為什麼用 `--warning`（黃色）而不用 `--primary`」明文 documented exception。
-- **uiSize icon-only button**(`aspect-square w-X`): 幾何性 square,非 media container,per `uiSize.spec.md`「Icon-only 元件的 padding canonical(2026-04-25 重訂)」idiom `aspect-square + p-0`(padding-formula / calc 派是禁用反例)。
+- **Avatar 的顏色用對照表、不用 cva**:`packages/design-system/ds-canonical/references/cva-patterns.md`「當前系統 documented 例外」。值本身是 token,沒有 `#fff` 的例外。
+- **設計規格頁的標註外框**(`.anatomy.stories.tsx` 裡的 `bg: 'rgba(...)'`):給讀規格的人看的標註,不是產品畫面。
+- **評分的黃星**(`bg-warning`):`rating.spec.md`「為什麼用 `--warning`（黃色）而不用 `--primary`」。
+- **正方形圖示按鈕**(`aspect-square w-X`):`uiSize.spec.md`「Icon-only 元件的 padding canonical(2026-04-25 重訂)」。
 
-遇到 hit 時檢查是否屬上述 documented exception,若是則不 flag,否則 flag。
+不在這四條、規格也沒寫的,就是違規。

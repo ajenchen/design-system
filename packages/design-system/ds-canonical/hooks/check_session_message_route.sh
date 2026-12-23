@@ -13,6 +13,7 @@
 #   - GOVERNANCE_SESSION_ENTRYPOINT = "claude-desktop"(registry 對到 CLAUDE_CODE_ENTRYPOINT)→ 本機桌面 → 擋(exit 2),指向 ListAgents → SendMessage
 #   - 兩個都不是(本機 CLI、別的 provider、變數沒傳進來)→ 放行:那些 session 用這支工具會怎樣沒有實測,不指控;
 #     真的被拒時由 stop_self_audit.sh BL-515 那一段接手(被拒後沒換管道就請 user 轉傳 → 擋)。
+# 前提待重測:平台另有 confirm_repository_trust,要用被拒訊息裡的 content_digest 請本人放行;本 hook 在送出前就擋,拿不到那個代碼。桌面 app 沒實測過。
 # 豁免:沒有。ListAgents → SendMessage 也不通時,照第六節把全文交給 user 轉傳並寫明兩條各自的錯誤。
 # 規則正本:governance/memory/reference_auto_mode_sandbox_boundaries.md 第六節 elevated_session_untrusted_device 那一列(本檔不重述)。
 

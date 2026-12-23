@@ -64,7 +64,7 @@ esac
 # user 原話在 governance/memory/feedback_orchestration_verify_before_scale.md):預算是省重工的上限,不是砍規格與驗證的理由。
 BUDGET_QUALITY_CLAUSE='預算用滿是交棒、不是停工,規格項與驗證不得因省而略(品質是前提,其下才求快求省)。'
 
-# ── 派工單只准引 --brief 全文(2026-12-14,BL-502;governance/backlog/README.md 第 11 條「派工單只寫 BL 編號並附 … --brief 的輸出全文」)──
+# ── 派工單只准引 --brief 全文(2026-12-14,BL-502;governance/backlog/README.md「派工單只寫 BL 編號並附」--brief 的輸出全文)──
 # 錨:派工單 tbl2-f2-brief.md:14「規格基準：在 ds163 跑 `node scripts/generators/backlog.mjs --brief BL-011`,範圍是第 20–21 列加上 evidence 最後一條」
 # → 實作者看不到 source[6]「標竿訂好之後就是直接照著跑」,協調者的結構判定也沒對到它。與上面 NO-SAMPLE 同族:縮的是規格,不是稽核範圍。
 # 判法(只看 PreToolUse 派工):派工 prompt,加上 prompt 指到的 tmp/ 交接檔(.md,最多 8 份、每份前 256KB;錨例的那一句就寫在交接檔、prompt 只叫人去讀),
@@ -436,7 +436,7 @@ if [ -n "$ESCAPE_HITS" ]; then
   echo "$ESCAPE_HITS" | while IFS= read -r hit; do
     printf '   • "%s"\n' "$hit" >&2
   done
-  printf '\n  Per AGENTS.md `# 稽核 canonical` + canonical design-system-audit/SKILL.md Phase 1 NO-SAMPLE invariant:\n' >&2
+  printf '\n  Per AGENTS.md「稽核 canonical」+ design-system-audit/SKILL.md「NO-SAMPLE」:\n' >&2
   printf '  禁含「sample / top N / heavy agent needed / full sweep deferred」escape clause。\n' >&2
   printf '  每 dim 必 DS-wide ALL components 全掃,context 不夠拆 stage 分批,**不 sample**。\n' >&2
   printf '\n  修方向:從 prompt 移除 escape clause,改寫「拆 N-stage(每 stage 10-15 元件)所有 stages 必跑完」。\n' >&2

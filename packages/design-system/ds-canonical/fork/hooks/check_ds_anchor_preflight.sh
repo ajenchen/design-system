@@ -24,8 +24,7 @@
 #   (b) 無 → P0 BLOCKER(exit 2),並在 stderr 印出「grep canonical → 3-column owner table」的修法。
 #
 # 對齊 meta-patterns.md M29 「視覺/結構 propose 前必 grep DS spec.md 找 owner SSOT(M29)— 出 3-column 表」+
-# `packages/design-system/ds-canonical/rules/self-verify.md` Pre-edit phase
-# 「M29 3-column owner table」。
+# `packages/design-system/ds-canonical/rules/self-verify.md`「4 階段強制」Pre-edit 列的「M29 3-column owner table」。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M29 「**DS Anchor Preflight invariant — 視覺 / 結構 propose 前必 grep `*.spec.md` 找 owner SSOT**」
@@ -263,7 +262,7 @@ cat >&2 <<EOF
 🔧 Tool: $TOOL
 🧩 偵測到 DS primitive 在 new content:wrap pattern
 
-⚠️ 過去 ~30 turns 無 Grep/Read 對 \`node_modules/@qijenchen/design-system/src/**/spec.md\` 或
+⚠️ 過去 ~30 turns 無 Grep/Read 對 \`node_modules/@qijenchen/design-system/src/**/*.spec.md\` 或
    \`*.stories.tsx\` baseline 的 trace,且未見 \`@story-baseline:\` marker 或 3-column owner table。
 
 → 這違反 M29 anchor preflight invariant + story-rules.md「整頁情境」。
@@ -273,8 +272,8 @@ cat >&2 <<EOF
   (0) 有合理理由(DS 沒有可對照的範例、或刻意偏離範例):檔內寫 \`// @story-baseline-allow: <理由>\`
       (理由必填;CI 重播也認;不必等 DS 同意,DS 會定期看豁免清單補情境)
   (a) 先 Grep / Read DS canonical:
-        - \`node_modules/@qijenchen/design-system/src/<Component>/*.spec.md\`(找 owner SSOT)
-        - \`node_modules/@qijenchen/design-system/src/<Component>/*.stories.tsx\`(找完整佈局 baseline)
+        - \`node_modules/@qijenchen/design-system/src/components/<Component>/*.spec.md\`(找 owner SSOT;跨元件的組合在 \`src/patterns/\`)
+        - \`node_modules/@qijenchen/design-system/src/components/<Component>/*.stories.tsx\`(找完整佈局 baseline)
       然後 inline 寫 3-column owner table(\`owner spec\` / \`canonical sentence\` / \`conflicting code\`)
       或加 \`// @story-baseline: <path>#<StoryName>\` marker 在檔頭。
   (b) Bypass:\`GOVERNANCE_BYPASS_DS_ANCHOR=1\` env var(audit-logged in governance-bypass.jsonl)
@@ -282,8 +281,8 @@ cat >&2 <<EOF
 
 對應 canonical:
   - \`node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md\` M29
-  - \`node_modules/@qijenchen/design-system/ds-canonical/rules/self-verify.md\` Pre-edit phase
-  - \`node_modules/@qijenchen/design-system/ds-canonical/references/ssot-index.md\` Step 0.1 high-risk interface owner mapping
+  - \`node_modules/@qijenchen/design-system/ds-canonical/rules/self-verify.md\`「4 階段強制」的 Pre-edit 列
+  - \`node_modules/@qijenchen/design-system/ds-canonical/references/ssot-consultation.md\`「視覺決策 → 必查清單(完整)」(哪件事的正本在哪)
 EOF
 
 # P0 BLOCKER(2026-07-07 治理進化方向 2:對齊 user 2026-05-27「SSOT canonical 必 P0 禁 soft」

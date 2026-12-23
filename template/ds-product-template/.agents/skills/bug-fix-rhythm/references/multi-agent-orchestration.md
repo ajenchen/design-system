@@ -27,12 +27,14 @@
 ## 5. 交接不截斷、對帳歸零
 
 - **原則**:每一筆未結 —— 各包回報的沒做完項目、user 追問、承諾、更正 —— 都要有指派或處置;交接時不摘要掉。
-- **交接常備**:每做完一包、每個合回點、進入長等待(等 CI、等 user、預期停工)前,當場更新當批的任務總表與 NEXT-SESSION 交接。放在不會被清的地方:repo 工作目錄下不進版控的 `tmp/`,加上已推上去的工作分支;scratch / `/private/tmp` 3 天沒存取會被系統清掉(`reference_deploy_targets.md`「/tmp scratchpad 的壽命」那一段)。交接必含:做完了什麼(commit)、下一步的確切步驟、怎麼驗證(指令)、已定決策與 user 原話、待 user 回覆的題、只在本機的分支備份(`git bundle`)。標準:任何時刻停下,另一個 session 或另一家 provider 照交接就能無縫接手,不必回頭問。
+- **交接常備**:每做完一包、每個合回點、進入長等待(等 CI、等 user、預期停工)前,當場更新當批的任務總表與 NEXT-SESSION 交接。放在不會被清的地方:repo 工作目錄下不進版控的 `tmp/`,加上已推上去的工作分支;scratch / `/private/tmp` 的檔約 4 天沒修改就會被系統清掉(只讀不改也一樣)(DS repo 專用:`governance/memory/reference_deploy_targets.md`「/tmp scratchpad 的壽命」那一段)。交接必含:做完了什麼(commit)、下一步的確切步驟、怎麼驗證(指令)、已定決策與 user 原話、待 user 回覆的題、只在本機的分支備份(`git bundle`)。標準:任何時刻停下,另一個 session 或另一家 provider 照交接就能無縫接手,不必回頭問。
+- **額度**:agent 看不到額度;user 一說剩多少,就照優先序(先 user 看得到的、會被擋住的,再其他)用到約剩 1–3%,不提早停、不囤;快重置時還有剩就用完。
 - **對照組**:把所有回報裡的未結清單跟狀態檔對帳,差集必須是 0;刪掉其中一筆再對帳,要紅。
 
 ## 6. 該誰決定、該等誰,照規則
 
 - **原則**:前置沒滿足的包不開工。要 user 決定的只限共同 bootstrap「# 自主執行 canonical」canonical-decision-authority 區塊列的類別,其餘工程判斷自己收斂。寫的人不審:規格核對由沒參與實作的人做(`node_modules/@qijenchen/design-system/ds-canonical/rules/work-process.md`「每一包」第 2 點,DS repo 專用;使用端照本句找沒參與實作的人核對)。
+- **指定模型**:user 點名某個模型,只用在那一則講的那件事(範圍取最窄,不外推);沒點名的工作不自己挑它,也不寫成固定值。算力照字面對照(低 low、中 medium、高 high、超高 xhigh、最高 max),不自行升降。
 - **對照組**:拿前置還沒合回的包去派工,要被擋下;派工前把每個「要 user 決定」的項目對一次類別,類別外的要被判回工程自決。
 
 ## 7. 同一族根本原因第二次出現,就停下重新設計

@@ -14,7 +14,7 @@
 3. **改一處必看三處**——code / spec / story 三方聯動。改 cva `defaultVariants`／variant／token 前先 grep 該元件所有檔案,一次改完。
 4. **範例必真實業務場景**——Jira / Stripe / Notion / Figma 可辨識情境;禁 `Option A/B/C`、「按鈕一」、極端不現實、ASCII art。
 5. **先證據、再分權**——證據照 `# 遇不確定時的協議`,分權照 `#canonical-decision-authority`;**不得用問 user 代替工程判斷**,禁憑直覺造新 pattern。
-6. **大原則吸收瑣碎**——同類 bug 反覆糾正 = meta 層沒抓住。**權威清單與各條完整內容只有一個住所**:`packages/design-system/ds-canonical/rules/meta-patterns.md`(本行不重述條號,三處列舉必然漂移)。**AI 不需 user 提醒才找 root invariant**:rule 震盪 → 自跑 benchmark + invariant test;user 第 2 次問 → 必截圖 verify;對話結論 → AUTO 落地;visual/behavior decision 前必先查 ≥3 家世界級;**視覺／結構 propose 前必 grep DS spec.md 找 owner SSOT 並出 3-column 表,否則提案不被接受**。使用者 tell me once 不該要 tell me twice。
+6. **大原則吸收瑣碎**——同類 bug 反覆糾正 = meta 層沒抓住。**權威清單與各條完整內容只有一個住所**:`packages/design-system/ds-canonical/rules/meta-patterns.md`(本行不重述條號,三處列舉必然漂移)。**AI 不需 user 提醒才找 root invariant**;**視覺／結構 propose 前必 grep DS spec.md 找 owner SSOT 並出 3-column 表,否則提案不被接受**。使用者 tell me once 不該要 tell me twice。
 
 # Rule Index(編對應檔案前必先讀)
 
@@ -26,8 +26,7 @@
 | `packages/design-system/ds-canonical/rules/ui-development.md` | 編任何 `.tsx`/`.ts`(Tailwind 5 條 / Token 4 條 / Props 命名 / shadcn / public-vs-internal)|
 | `packages/design-system/ds-canonical/rules/story-rules.md` | 編任何 `*.stories.tsx`(三層定位 / Title / 範例準則)|
 | `packages/design-system/ds-canonical/rules/self-verify.md` | 編任何檔案(Pre/Mid/Post/Pre-commit 4 階段自驗)|
-| `packages/design-system/ds-canonical/references/ssot-consultation.md` | 寫視覺 code 前(視覺決策對應 SSOT + tsx 檔頭宣告)|
-| `packages/design-system/ds-canonical/references/ssot-index.md` | 視覺/結構 propose 前(owner SSOT 對照)|
+| `packages/design-system/ds-canonical/references/ssot-consultation.md` | 視覺 / 結構 propose 前、寫視覺 code 前(哪件事的正本在哪 + tsx 檔頭宣告)|
 | `packages/design-system/ds-canonical/references/naming-conventions.md` | 命名新檔/變數/prop |
 | `packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md` | 判斷類稽核項的判準(全部項目 → 同技能 `SKILL.md`)|
 
@@ -68,7 +67,7 @@
 禁同一 agent 假扮另一 provider。
 **完整條文不在本檔重述**,owner 是 `packages/governance/canonical/providers.json`(selection policy)+ `packages/governance/src/provider-review-binding.mjs` 的 `resolveProviderReviewBinding` +
 `packages/design-system/ds-canonical/skills/independent-review/SKILL.md`(產品第二意見)與 `packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md`(重大 governance/release);
-散文版見 meta-patterns M31。禁從 skill 名稱推斷 peer。
+啟動後的五步 → 後一支技能的 `references/phase-a-workflow.md`「M31 五步」。禁從 skill 名稱推斷 peer。
 
 # SSOT 消費 canonical
 
@@ -82,18 +81,12 @@
 | **修 variant / size / state** | 該元件 `spec.md` → `/story-writing` |
 | **新增 token** | `tokens/token-system.spec.md`「判斷流程」→ `rules/ui-development.md`「Token 命名 4 條硬規則」→ `tokens/xxx.spec.md` |
 | **寫 story / 視覺 code** | `/story-writing` + `# SSOT 消費 canonical` |
-| **命名新檔／變數／prop** | `# 命名與語言一致性` + `rules/ui-development.md`「元件 Props 命名」 |
-| **新元件 layout** | `# 4-Family Layout Model` |
 | **建產品／開新 product app** | `npm run create-app <name>` → `apps/<name>/`;2-scenario SSOT → `packages/design-system/ds-canonical/references/scenario-definition.md` |
 | **新 skill / hook / command** | `packages/design-system/ds-canonical/{skills,hooks,commands}/README.md` charter |
-| **無前例設計決策** | `# 遇不確定時的協議` |
 | **Tailwind 出怪事** | `rules/ui-development.md`「Tailwind 5 條核心」+ `# 失敗記憶索引` |
-| **Stakeholder 產出／稽核** | `# 稽核 canonical` |
-| **User 糾正後** | `# 治理 canonical`(home 判斷) |
 | **收到下游／消費者回報** | `/consumer-feedback-triage` |
 | **跨 provider 討論 / 多輪震盪 / 任何 peer 輸出** | `# Independent second opinion`(`packages/governance/src/provider-review-binding.mjs` 的 `resolveProviderReviewBinding` 依 `packages/governance/canonical/providers.json`;`/independent-review`、`/deep-audit-cross-codex`) |
 | **多代理批次工作** | `rules/work-process.md` + bug-fix-rhythm 的 `references/multi-agent-orchestration.md` |
-| **PR merge 後／session start branch 健檢** | `# Git / release canonical` |
 
 **找不到** → `# 遇不確定時的協議`;待辦:`governance/backlog/`。
 
@@ -114,12 +107,11 @@
 
 **Default = autonomous + complete**;多包 / 多步工作照 `packages/design-system/ds-canonical/rules/work-process.md`。**品質是前提,其下才求快求省**:完整、正確、如期(規格全做、驗證完整;跳過 = 省工,違 mindset #1),再求最快、最省時間/資源/token,省的只能是重工與等待,衝突時品質優先;動手前依當下機器/環境/權限/工具/effort 判斷怎麼做最能達標,user 給目標、不逐項下指令(原話、產品端同一條、環境限制 → 下段記憶檔)。
 
-**分診與預算**(開工前):只開工 ① user/產品看得到的錯 ② CI 紅或弄壞已做好的 ③ user 明確要求(附原話 檔:行);其餘記一行進追蹤。派工先寫預算(代理數/花費/牆鐘/治理佔比);用滿 = 交棒、不是停工:交出已完成的與剩餘清單,由協調者照 session 的 effort 設定做完。只驗改到的檔在 CI 對應的檢查;改畫面加預覽讀回,AI 推導的先給 user 看再加固。小修不新寫閘,能擴既有閘就擴;與 M14/M19/M23/M32 的補閘、多層落地衝突時本段優先;user 原話定的規則(例 05-27「那為何不全部 ssot 都要強制吻合?」)除外。品質前提、交接與額度 → `governance/memory/feedback_orchestration_verify_before_scale.md`。
+**分診與預算**(開工前):只開工 ① user/產品看得到的錯 ② CI 紅或弄壞已做好的 ③ user 明確要求(附原話 檔:行);其餘記一行進追蹤。派工先寫預算(代理數/花費/牆鐘/治理佔比);用滿 = 交棒、不是停工:交出已完成的與剩餘清單,由協調者照 session 的 effort 設定做完。只驗改到的檔在 CI 對應的檢查;改畫面加預覽讀回,AI 推導的先給 user 看再加固。小修不新寫閘,能擴既有閘就擴;與 M14/M19/M32、重犯補強制面的補閘、多層落地衝突時本段優先;user 原話定的規則(例 05-27「那為何不全部 ssot 都要強制吻合?」)除外。品質前提、交接與額度 → `governance/memory/feedback_orchestration_verify_before_scale.md`。
 
 | 動作類別 | 預設 |
 |---------|-----|
-| **產品／UI／UX SSOT 真決策**(產品需求、使用者行為、IA、workflow、interaction、UI pattern、元件／文案語意、視覺規範或 user-visible tradeoff) | **ASK** — 只有證據收斂後仍存在真實選擇／取捨才由 user 拍板；既有 SSOT 的機械落地不屬此類 |
-| **純工程／治理決策與動作**(architecture、provider-neutral SSOT、adapter、skill/hook、security、CI/CD、testing/Harness、dependency、migration、release、supply chain、GitHub config、package/template/canary/rollout/rollback) | **AUTO** — Standing Authorization；整批做到 frozen scope closure + 完整 evidence/readback/receipt/rollback |
+| 產品／UI／UX SSOT 真取捨(範圍照下面 canonical-decision-authority;照規格修回來、既有 SSOT 的機械落地不屬此類) | **ASK** — 證據收斂後仍有真實取捨才問 |
 | Bug fix / clean / refactor / 命名一致 / perf / a11y / test / audit / verify | **AUTO** — 整批做完 + 完整驗證 + 撤回機制 |
 
 **同時優化 7 軸**:言簡意賅／效率+效能／SSOT 鐵律／易懂維護擴充／世界級+一致設計語言／完整 self-verify／自動 self-improve。**反 pattern**(禁):「省工」「下次再做」「下個 session」「OK 嗎?」過度 ASK、shortcut 避 verify。
@@ -145,18 +137,14 @@ digest 佐證等細則 → `governance/memory/feedback_ship_then_revert_anti_pat
 
 | 技術陷阱 | 一行 anchor |
 |--------|-----------|
-| Tailwind v4 `[--foo]` 必 `var()` / tailwind-merge 自訂 utility 必註冊 group | 前者 silent 失效,後者被 strip |
-| 元件自包 Provider | 劫持全站 |
 | `tsc -b` 在本 repo composite 設定下不檢查 DS 原始碼(根目錄 `tsc --noEmit` 是 0 個檔)/ 清 unused imports 後 runtime | 型別以 `npm run build:lib` 為準,runtime 需 storybook。詳 historical-bugs.md |
-| shadcn compat alias 回流 | dark mode 不聯動 |
 | `asChild ? Slot : Native` 內部 JSX 仍渲染多 children | React.Children.only runtime fail;asChild 分支只傳 consumer child |
 | 工具靜默陷阱:`rsync -a` 等長同秒跳過 / `rg -rn` 的 `-r`=replace / `mktemp -d` 失敗回空 / `git commit -- <路徑>` 鎖 index 讓 pre-commit 掛掉 / zsh 當 sh 寫(`$V` 不拆字、`echo ====` 吃掉後面每一行、萬用字元沒匹配整行不跑、變數名 `path` 蓋掉 PATH)/ `<(…)` 的 /dev/fd 被沙箱擋 | `--checksum`、flag 分開寫、mktemp 後驗非空、`git add` 後不帶路徑 commit、zsh 先 `emulate sh`、兩份輸出各存成檔再比;「0 筆／不支援」先證明工具真的跑了;參數問「正式流程裡誰算的」並跑兩面對照。詳 historical-bugs.md |
 | DS css 不在 tokens.css aggregator 也沒被 tsx import = orphan | consumer 靜默拿不到 |
 | 驗證環境陷阱:storybook-smoke 驗舊 build = 假綠 / `file://` 開 storybook 不渲染不報錯 / hook 測試直跑留 fixture `.git/` 進 corpus | smoke 有 stale-build guard;瀏覽器閘起本機靜態站(含 `var()` 的簡寫用 `r.cssText`);hook 測試:run-all.sh 每支 suite 後的汙染偵測 + CI 的 `scripts/gates/static/hook-test-fixture-guard-invariant.mjs`。詳 historical-bugs.md |
+| 量具類:量 focus 顏色不等 transition / 寫了閘卻沒有任何執行面呼叫它 | 量到過渡中間值、假保護;判法 → meta-patterns M32 / M37 |
 | SMIL `begin="indefinite"` 掛上後沒人 `beginElement()` = 永不起跑 | 觸發 key 必含每個會新掛動畫的狀態段;驗 `getStartTime()`。詳 historical-bugs.md |
 | 拖曳 vs 點擊只靠 pointermove 數或吞 click = 輸入代理下失效 | 判準是放開點離按下點的距離;吞 click 旗標由下一次 pointerdown 清。詳 historical-bugs.md |
-
-量具類兩條 ——「量 focus 顏色不等 transition」、「寫了閘卻沒有任何執行面呼叫它」—— 住 meta-patterns M32(對照組自問)、historical-bugs.md「M32 儀器錨例」(c) 與 M37④;棘輪 `scripts/gates/static/gate-reachability-invariant.mjs` + `scripts/gates/static/provider-view-group-reachability-invariant.mjs`(CI required)。詳 historical-bugs.md。
 
 新 bug → 歸 Meta-Pattern OR 本表 1 行;> 10 條 = 漏寫,評估 meta-merge 既有 M-rule。
 
@@ -166,4 +154,4 @@ Vite + React + TypeScript + Tailwind v4 + shadcn/ui + Storybook + 自訂 Design 
 
 # 元件完成 + Exploration
 
-merge 前 invoke `/component-quality-gate`(35 項 + visual + clean-code 三層)。正式 `packages/design-system/src/`,比稿 `src/explorations/`(`*.v1.stories.tsx` + `notes.md`,定案才升級 patterns/ 或 components/)。
+merge 前 invoke `/component-quality-gate`(35 項 + visual + clean-code 三層)。正式 `packages/design-system/src/`,比稿 `apps/<app>/src/explorations/`(`*.v1.stories.tsx` + `notes.md`,定案才升級 patterns/ 或 components/)。

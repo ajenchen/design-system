@@ -1,22 +1,6 @@
 #!/bin/bash
-# check_story_invariants.sh — Cluster A merge dispatcher(2026-05-10)
-#
-# Per codex review red-light + Q-9 (a) inline merge with rule functions:
-#   Merges 5 stories.tsx hooks into 1 mega dispatcher with 5 internal rule fn:
-#     R1 anatomy(原 lib/check_story_anatomy.sh,PreToolUse Edit|Write|MultiEdit)
-#     R2 slot_split(原 lib/check_story_slot_split.sh,Pre)
-#     R3 category(原 lib/check_story_category.sh,Pre)
-#     R4 title_canonical(原 check_story_title_canonical.sh,Pre)
-#     R5 name_jargon(原 lib/check_story_name_jargon.sh,Post — reads disk)
-#
-# Layer A own 撞 codex Q-9:codex 默認「6 → 1」忽略 event type 異質 —
-# compile_drift 是 component tsx + spec.md scope,不適合 merge,留 standalone。
-# 實際:5 stories.tsx hooks → 1 dispatcher(file count -4,34 → 30)。
-#
-# Event branching:
-#   - PreToolUse:R1 + R2 + R3 + R4(check incoming new content)
-#   - PostToolUse:R5(reads from disk after write)
-# settings.json registers same script to both events on Edit|Write|MultiEdit matcher。
+# check_story_invariants.sh — stories.tsx 規則都收在這一支,兩個事件(Edit|Write|MultiEdit)各登記一次:
+#   - PreToolUse:看這次要寫的內容;PostToolUse:讀寫完、磁碟上的檔(R5 name_jargon)。哪一條在哪個事件跑,寫在各規則函式的第一行。
 #
 # Scoped exception markers preserved 1-to-1:
 #   R1: @anatomy-exempt: / @anatomy-exempt-next
@@ -862,7 +846,7 @@ rule_name_jargon() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# R6 — description_jargon:2026-12-20 BL-760 hook3b 拿掉(hooks/README.md 第 5 條「改不準就不寫 hook,寫進審查指引」)。
+# R6 — description_jargon:2026-12-20 BL-760 hook3b 拿掉(hooks/README.md 第 5 條「改不準就不寫 hook」,寫成審查指引)。
 #   舊判式從 `description:` 那行一路算到下一個以 `}` 開頭的行,把 render() 裡的程式碼也當描述 —— 全樹 4 筆命中有 3 筆是
 #   render 裡的 `Record<string, …>`(combobox / date-picker / select.stories.tsx);另 1 筆是 breadcrumb 描述用反引號寫 prop 名
 #   說明怎麼設定,story-rules.md 沒有一句禁它。描述寫的是不是人話、是不是業務情境,改由 /design-system-audit Dim 12 判讀

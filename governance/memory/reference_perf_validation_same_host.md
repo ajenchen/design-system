@@ -18,10 +18,7 @@ originSessionId: b1e3fe19-f71f-4828-b483-cf3fe2323f47
 
 **結論:三個組合的唯一變數是網域,DataTable 程式碼沒有 hover 退步。**
 
-## Why
-兩天內所有 DS 內部消融(骨架底、過渡、hover 底色、按鈕、把手、捲軸、pointer-events:none)在那台機器上全部 33 —— 因為頁面內容不是變數。
-本機 headless / CPU 降速 / SwiftShader 全部重現不出 —— 因為那支腳本不在本機。
-09-14 就寫好的 LoAF 歸因量具被我放下去做消融,晚了兩天。
+兩天內所有 DS 內部消融在那台機器上都沒有差別,本機也重現不出 —— 因為頁面內容不是變數、那支腳本不在本機。早就寫好的歸因量具晚了兩天才用。
 
 ## How to apply
 1. **效能 A/B 必同網域、同主機**:main 與分支都用 Netlify(`main--<site>` vs `<branch>--<site>`),或都用 github.io。跨網域的差異先當網路/注入,不當程式碼。
@@ -33,4 +30,4 @@ originSessionId: b1e3fe19-f71f-4828-b483-cf3fe2323f47
    唯一能重現的是「pointermove 被丟掉 / 合併」與「click 比 pointerup 晚一個 task 送達」兩種形狀 —— 正是輸入經代理轉送會發生的事。
    互動判準不得依賴事件計數或同 task 假設(判距離、旗標到下一次 pointerdown 才清);AGENTS.md 失敗記憶索引已收一行。
 
-**規則正本**(2026-12-20 BL-488 E-03:Claude Code 2.1.348 起 `MEMORY.md` 不再被當成必須照做的指示,Codex 本來就不讀;固定規則住下列正本,本檔只留狀態、偏好、決策紀錄與經過):效能比較必同網域、先歸因再消融 = meta-patterns.md M32;互動判準不依賴事件計數 = `AGENTS.md`「失敗記憶索引」拖曳 vs 點擊那一行。本檔留那台機器的實測事實。
+**規則正本**:效能比較必同網域、先歸因再消融 = meta-patterns.md M32;互動判準不依賴事件計數 = `AGENTS.md`「失敗記憶索引」拖曳 vs 點擊那一行。本檔留那台機器的實測事實。

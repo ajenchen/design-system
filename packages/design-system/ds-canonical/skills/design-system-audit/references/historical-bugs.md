@@ -1,6 +1,6 @@
 # Bug Classes This Skill Prevents
 
-Curated from canonical governance history plus audit runs. Each entry names the bug class, how it originally slipped in, and which audit catches it.
+**這是紀錄,不是規則,也不整份讀。** 規則或規格指到哪一段,就讀那一段;沒有指標時,先搜元件名、M 編號或日期,再讀搜到的那一段。段裡寫的做法與現行規則不同時,照現行規則。
 
 ---
 
@@ -272,6 +272,9 @@ DatePicker `today + selected`:藍 bar 疊在藍底隱形;`hover + disabled`:ring
 - 2026-05-20 AppShell-vs-Sidebar drift:simplified mock + jargon + wrong variant + 不消費 primitive props(M23(d) 起源)。
 - 2026-06-04 upload-manager 面板手刻 header + 殼(`py-2`≠`py-tight` / `rounded-md`≠`lg` / `border-divider`≠`border` / `bg-surface`≠`raised`),既有 3 道網全漏(R1-C 要 absolute+dismiss / `_chrome_header_handcraft` skip stories / R7-R8 只比已註冊 primitive 名)→ adversarial workflow 抓 + 加 R9 補洞。Hook `check_datatable_invariants.sh`(r2 folded,2026-06-11)+ `check_story_invariants.sh` R8/R9。
 - forcing-function 教訓原文(2026-11-21 knowledge-prune WP-META,D3-06,從 meta-patterns.md M23 第 2 欄逐字搬來;規則句收成 meta-patterns「判斷 meta-principle 是否漏寫的 test」重犯那一條,M23 原處留指標):**forcing-function 教訓**:M1/M23(d) 是 mindset,但 mindset 沒有完整 hook 兜底 = 紙老虎(會憑印象手刻);新場景若既有 hook 無 antiPattern 覆蓋 → 補 hook rule 才算落地。
+- **2026-06-06 發明新分類框架**(原住 `feedback_consume_existing_classification_ssot.md`,2026-12-23 逐字搬來):2026-06-06 user 問 Storybook 分類是否完美無疑義,我連發明「intent-based 判準」→「4 組 Foundations + R1-R4」兩套新框架,疊在既有 `packages/design-system/src/story-governance/category-matrix.json` 上。對抗式 workflow 打爆我的版本:命名漂(我造的「Foundations」≠ codebase 實際 `Tokens`)、漏掉第 5 類 template、R1-R4 全落在 `category-classification-invariant.mjs` 明文排除的 judgment 區。既有 5-category SSOT(token/component/pattern/internal/template + folder/internal-flag/title 三訊號)本來就更簡單、77/77 PASS、零疑義。**「朝三暮四」的根因 = 沒先消費既有就發明。** user 多輪糾正「為何一個問題就讓你變來變去」。
+- **2026-06-06 沒讀規格就用元件**(同上):寫 Header Anatomy story 沒讀 `button.spec.md` 就擺按鈕 → 吃到 Button 預設(當時=primary 藍),截圖視覺稽核才抓到。
+- **2026-10-06 一致性問題跑去比別家**(同上):2026-10-06 anchor:user 問「不限」打字時的值顯示「難道不應該要一致?」,我派研究去比 Ant / MUI / react-select,user 原話:「你他媽給我去研究其他ds要幹嘛？應該是要確保我們DS自身有一致性才對」。改成只盤點 DS 內部後才看出真相:欄位上用文字顯示的值一碰到打字就讓位(Select 單選、PeoplePicker 單人),只有「不限」與多人只選 1 位兩處偏離。**How**:一致性類問題 → (a) 盤點 DS 內所有同型情境並實測;(b) 從規格歸納 DS 自己的規則;(c) 標出偏離者與其由來(git blame + 當時有無 user 原話);外部 benchmark 只在 DS 沉默、且 user 要的是「世界級怎麼做」時才查(M23 先於 M8)。
 
 ### M30 — Wrapper-vs-primitive schema unify
 2026-05-10 PeoplePicker multi-mode 漏 avatar:`Combobox.SelectOption = { value, label }` weak schema(跟 `Select.SelectOption` 同名不同 fields)+ `Combobox.menuOptions` mapping 只 forward 2 fields → dropdown rows 永遠純文字。user 抓「為什麼之前會把 people picker 改壞 + 還有沒有其他東西也改壞」。Round 1 commit `561945b` 修(Combobox extends + forward 全 field)+ Round 2 codify。

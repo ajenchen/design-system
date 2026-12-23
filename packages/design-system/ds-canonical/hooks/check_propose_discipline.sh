@@ -1,13 +1,8 @@
 #!/bin/bash
 # check_propose_discipline.sh — Stop ×3 — propose 紀律(中文人話 + file:line cite;SSOT memory/feedback_propose_discipline.md)
 #
-# 2026-06-11 prune merge(user 拍板「照你建議做」;59→51 headroom):
-# #   r1_plain_chinese = 原 check_propose_plain_chinese.sh(規則逐字搬入,BLOCKER 級別與 escape 標記不變)
-#   r2_cite_required = 原 check_propose_cite_required.sh(規則逐字搬入,BLOCKER 級別與 escape 標記不變)
-# 原檔 → packages/design-system/ds-canonical/hooks/retired/2026-06-11-prune-merge/
-# 2026-11-18 knowledge-prune H-M4:
-#   r3_planning_doc_cite = 原 check_propose_pre_grep_verify.sh(PreToolUse 只寫 stderr、exit 0,模型看不到)併入,
-#   改成 Stop 端會擋;改了什麼、為什麼,寫在 r3 函式上方。
+# 2026-06-11 起併成一支(user 拍板「照你建議做」):r1_plain_chinese、r2_cite_required;2026-11-18 加 r3_planning_doc_cite
+#(原本在 PreToolUse 只寫 stderr、模型看不到,改成 Stop 端會擋;為什麼寫在 r3 函式上方)。
 # 各規則跑在 pipeline 子 shell:規則內 exit 不中斷其他規則;任一 exit 2 → 整體 exit 2。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
@@ -294,7 +289,7 @@ fi
 # 2026-12-20 BL-760 rule2 依 hooks/README.md 第 5 條退場(偵測到卻只出聲 = 假裝有擋;偵測不準就不寫成提醒):
 # 本機 26 份主對話紀錄重播,要拍板的回覆 333 則,這段會提醒 108 則(32%),抽讀 8 則都是中文白話夾檔名 / 指令 / 代號說明,
 # 不是 user 讀不懂的回覆;讀不懂的那種由上面 N15 兩道擋。中文語法夾術語、英文不到 30 字的拍板回覆沒有機器擋,
-# 只靠送出前自查:governance/memory/feedback_propose_discipline.md「How to apply」的 4-test「(1) 0 jargon?」(禁用詞與翻譯在同檔 Sub-rule 1)。
+# 只靠送出前自查:packages/design-system/ds-canonical/skills/propose-options/SKILL.md「中文人話」。
 exit 0
 }
 

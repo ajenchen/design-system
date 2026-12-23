@@ -87,7 +87,7 @@ const TOKENS_ONLY_ENTRIES = [
       '.claude/skills/product-story-film/assets/engine/src/styles.css',
       '.agents/skills/product-story-film/assets/engine/src/styles.css',
     ],
-    why: '產品宣傳影片技能的影片引擎只用 tokens 的 CSS(該技能 references/edit.md「引擎依賴 `@qijenchen/design-system` 只是為了 tokens 的 CSS」),程式不 import DS 元件,不需要掃 DS 原始碼',
+    why: '產品宣傳影片技能的影片引擎只用 tokens 的 CSS(該技能 references/edit.md「引擎用 `@qijenchen/design-system` 只是為了 tokens 的 CSS」),程式不 import DS 元件,不需要掃 DS 原始碼',
   },
 ]
 const tokensOnly = new Map()

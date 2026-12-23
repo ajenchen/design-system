@@ -10,36 +10,25 @@
 # Why(2026-09-02 user verbatim):「按照我們規定的工作流程應該是你要先把我們討論的東西部署到 netlify,
 # 等我確認後認為都沒問題,主動說要發版,你才會 push 到 GitHub main 同時更新 GitHub 上的 storybook 並發版到 NPM」
 #
-# ── 綁定對象的兩次修正(別再改錯方向)──────────────────────────────────────
-# v1 綁 commit:發版必然產生新 commit(版號 bump、CI 修正),user 為同一份工作被迫一再重講。
-# v2 綁分支:改完之後立刻開了新分支,又要一次同意 —— **問題只是換地方發作**。
-# v3 綁 **user 看過並認可的預覽內容**(2026-09-20):commit 與分支都是 agent 切工作的單位,
-#    不是 user 授權的單位。內容沒變 → 跨 commit、跨分支都算數。
-# 第三次修正(2026-12-12,BL-458;user:「有圖給我看就先給我，最後成品頁只放我沒確認過的，都沒有圖要確認就直接發版」):
-#    內容變了,從同意那一版起算成品頁(扣掉帳本既有的排除理由),要你看、要你決定(含答過但還沒看過成品)都是 0 項
-#    才不用重新確認(細則 = release-workflow.json bindingRationale;判定 = release-orchestrator.mjs consentReviewCoverage,
-#    算法 = 成品頁同一支 user-review-page.mjs)。本檔只改提示說法;條件句(例「沒有圖要確認就直接發版」)照 BL-455 仍不記錄,
-#    事先直接說「發版」就是事先同意(在 main 上說、那時還沒有預覽 → 同意那一版 = 說話當下 main 的內容)。
+# ── 同意綁什麼(別再改回去)────────────────────────────────────────────────
+# 綁 **user 看過並認可的預覽內容**,不綁 commit、不綁分支(兩種都試過:那是 agent 切工作的單位,結果是同一份工作一再要 user 重講)。
+# 內容變了要不要重新確認(2026-12-12,BL-458;user:「有圖給我看就先給我，最後成品頁只放我沒確認過的，都沒有圖要確認就直接發版」):
+#    細則 = release-workflow.json bindingRationale;判定 = release-orchestrator.mjs consentReviewCoverage。本檔只管提示說法。
+#    條件句(例「沒有圖要確認就直接發版」)照 BL-455 不記錄;事先直接說「發版」就是事先同意(在 main 上說、那時還沒有預覽 →
+#    同意那一版 = 說話當下 main 的內容)。
 #
 # ── 判準只有一份 ───────────────────────────────────────────────────────────
 # 同意詞／問句／否定／「早就說過了」的判定全部住在 infra/governance/release-workflow.json,
-# 由 scripts/lib/release-consent-language.mjs 唯一實作,**hook 與 agent 手動落地共用同一支**。
-# 本檔不再自己寫 regex —— 2026-09-20 稽核實證:三方各寫一套的結果是
-# 「問句／否定不算同意」只在 hook 這條路存在,agent 走手動路徑完全繞過(14 筆收據 10 筆如此)。
+# 由 scripts/lib/release-consent-language.mjs 唯一實作,**hook 與 agent 手動落地共用同一支**;本檔不自己寫 regex
+#(各寫一套時,「問句／否定不算同意」只有 hook 這條路守,agent 手動落地整個繞過)。
 #
 # ── 不得靜默 ───────────────────────────────────────────────────────────────
-# 偵測到發版意圖卻不受理時**必須印出來**。靜默丟棄比擋下來更糟:user 以為講過了,
-# agent 以為沒講,於是 user 再講一次、再一次 —— 那正是他連續兩天暴怒的原因。
+# 偵測到發版意圖卻不受理時**必須印出來**。靜默丟棄比擋下來更糟:user 以為講過了、agent 以為沒講,user 只好一再重講。
+# 提示一律包成 governanceContext(registrations.json 的 outputMode):直接 echo 文字會被入口判成 PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE,
+# 收據照樣落地、提示送不到。
 #
-# ── 輸出走 governanceContext 外殼(BL-014 / BL-130,2026-12-03)──────────────────────
-# 本 hook 在 registrations.json 是 outputMode governance-context:入口只收一個
-# {"governanceContext":{"hookEventName":"UserPromptSubmit","message":…}} 物件。原本直接 echo 中文提示,入口判
-# PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE:exit-0(提示沒送到、這次檢查記成沒做)—— 只在 prompt 有發版字眼時才會
-# 印東西,所以看起來是「間歇」發生(BL-130:跨 session 訊息提到發版時)。收據本身照常落地,壞的只有提示。
-#
-# ── main 上記「待綁定」(BL-228,2026-12-06)────────────────────────────────────
-# session 專案停在 main、工作在暫存副本時,user 就是在 main 上說「發版」。原本在 main 上一律拒收,1.5 的自動落地在
-# 這個流程下永遠走不到(BL-130 的結案讀回也因此不可能成立)。現在:main 上判成同意 → orchestrator 記 pending.json
+# ── main 上記「待綁定」(BL-228)────────────────────────────────────────────────
+# session 停在 main、工作在暫存副本時,user 就是在 main 上說「發版」。main 上判成同意 → orchestrator 記 pending.json
 #(不寫 current.json,待綁定本身不覆蓋任何內容);release:auto 讀到這份工作唯一的 PR 時,綁到 user 說「發版」當下
 # 那條預覽顯示的那一版(綁的仍是產品內容指紋)。判準、撤回、問句 / 條件不落地與工作分支上完全相同。
 #
@@ -47,16 +36,13 @@
 # 判準 CLI 先剝掉 release-workflow.json nonUserFrames / nonUserPreambles 列的框(task-notification、跨 session 訊息、
 # 代理訊息…),整則都是框 → `not-user`:不落地、不撤回;全文判成同意或撤回時說一聲,其餘安靜。
 #
-# ── UserPromptSubmit 自成一組、同步(BL-521,2026-12-15)─────────────────────────
-# 原本跟 inject_pending_self_audit、check_propose_without_benchmark 同一組依序跑,每則訊息等三支合計。三支互不讀對方
-# 寫的檔(本支只經 release-orchestrator.mjs 寫 release-consent/ 下的 current.json / pending.json,另兩支都不讀),
-# 所以各自一組並行。harness 等所有組跑完才把訊息交給模型,收據照樣在回合開始前落地;**不得改 async**(訊息先送出、
-# 收據晚到)。守門:tests/test_record_release_consent.sh 第 17 格;量測與依賴證明:
+# ── UserPromptSubmit 自成一組、同步(BL-521)──────────────────────────────────────
+# 三支 UserPromptSubmit hook 互不讀對方寫的檔,所以各自一組並行;harness 等所有組跑完才把訊息交給模型,收據在回合開始前落地。
+# **不得改 async**(訊息先送出、收據晚到)。守門:tests/test_record_release_consent.sh 第 17 格;量測與依賴證明:
 # governance/planning/2026-12-15-bl520-bl521-hook-latency.md。
 #
 # ── 不是 user 打的 prompt 也會觸發本 hook(2026-12-18 事故;M37:「UserPromptSubmit 的 prompt」≠「user 打的字」)──────────
-# 協調者用排程(CronCreate)設巡檢,提示文字的清單裡有「發版」兩字;排程觸發時本 hook 照跑,記下一份待綁定同意。
-# UserPromptSubmit 也在排程 / /loop、背景代理回報、別的 session 傳訊時觸發(code.claude.com/docs/en/hooks.md),stdin 沒有來源欄位
+# 排程 / /loop、背景代理回報、別的 session 傳訊時也觸發(code.claude.com/docs/en/hooks.md),提示文字裡可能就有「發版」兩字;stdin 沒有來源欄位
 #(2.1.347 實測只有 session_id / transcript_path / cwd / prompt_id / permission_mode / hook_event_name / prompt);來源只寫在對話紀錄
 # prompt_id 那一筆(turnOrigin / promptSource / origin / isMeta),而那一筆在本 hook 跑的當下**還沒寫進檔**(同一份實測)。
 # 所以本檔只轉交 prompt_id / session_id / 快照路徑給 release-orchestrator.mjs consent;判定只有一份:

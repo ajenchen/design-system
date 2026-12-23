@@ -87,7 +87,7 @@ if ! head_allows placeholder-vocabulary-allow; then
     VIOLATIONS="${VIOLATIONS}
 [contract (b) placeholder vocabulary]:
 ${B_HITS}
-  → 違反 field-controls.spec.md「共享 contract (b)」:\`emptyPlaceholder\` 已移除(2026-11-15),trigger empty 只叫 \`placeholder\`;不可把 emptyText(search-empty)接到 trigger-empty。
+  → 違反 field-controls.spec.md「共享 contract」(b):\`emptyPlaceholder\` 已移除(2026-11-15),trigger empty 只叫 \`placeholder\`;不可把 emptyText(search-empty)接到 trigger-empty。
   Fix:用 \`placeholder\` prop(trigger empty SSOT)+ \`emptyText\` 僅傳 SelectMenu noResultsText。
   Allow:命中那一行或上一行加 \`// @placeholder-vocabulary-allow: <reason>\`(整支檔:檔首前 3 行同一個標記)。"
   fi
@@ -167,7 +167,7 @@ ${C_COND}"
         VIOLATIONS="${VIOLATIONS}
 [contract (c) cell metric escape hatch]:
 ${FILE_PATH}${C_WARN}
-  → 違反 field-controls.spec.md「共享 contract (c)」:cell 內禁 hardcode padding magic,改 \`useFieldSurface()\` + \`--table-cell-px\` 推導。
+  → 違反 field-controls.spec.md「共享 contract」(c):cell 內禁 hardcode padding magic,改 \`useFieldSurface()\` + \`--table-cell-px\` 推導。
   Fix pattern: tagAreaPaddingLeftPx={(!isEmpty && surface === 'form') ? 8 : undefined}
   Allow:命中那一行或上一行加 \`// @cell-metric-escape-allow: <reason>\`(整支檔:檔首前 3 行同一個標記)。"
       fi
