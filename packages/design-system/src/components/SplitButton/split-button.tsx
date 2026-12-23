@@ -27,6 +27,7 @@ import { useResolvedFieldSize } from '@/design-system/components/Field/field-con
 import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
 import { groupAlignOffset } from '@/design-system/tokens/elevation/overlay-geometry'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 export type SplitButtonSize = 'xs' | 'sm' | 'md' | 'lg'
@@ -130,10 +131,10 @@ function useGroupGeometry(group: React.RefObject<HTMLDivElement | null>, trigger
     const read = () => {
       const arrow = trigger.current
       if (!arrow) return
-      const g = root.getBoundingClientRect()
-      const a = arrow.getBoundingClientRect()
-      // 選單(DS 預設 align = start)先貼箭頭鈕的左緣,再往回移到整組的左緣
-      const next = { triggerInset: Math.round(a.left - g.left), width: Math.round(g.width) }
+      // 量版面盒、不量畫面盒:在 Dialog / Popover 的進場縮放中掛上時,畫面盒是縮小後的值,縮放結束也不會重量(lib/layout-box.ts)
+      const { width } = layoutBorderBox(root)
+      // 選單(DS 預設 align = start)先貼箭頭鈕的左緣,再往回移到整組的左緣;箭頭鈕在整組最右,距離 = 整組寬 − 箭頭鈕寬
+      const next = { triggerInset: Math.round(width - layoutBorderBox(arrow).width), width: Math.round(width) }
       setGeometry((prev) => (prev && prev.triggerInset === next.triggerInset && prev.width === next.width ? prev : next))
     }
     read()

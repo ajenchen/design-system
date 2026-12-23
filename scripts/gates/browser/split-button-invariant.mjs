@@ -415,6 +415,16 @@ async function check(page, origin, expected, { inject = null } = {}) {
     await page.locator('#storybook-root [data-split-button] > button[aria-haspopup="menu"]').nth(index).click(); await settle(page)
     failures.push(...judgeMenu(await readMenu(page), expected).map((s) => `第 ${index + 1} 組:${s}`))
   }
+  // 掛上時祖先正在縮放(Dialog / Popover 的 zoom-in-95 進場),縮放結束後才開選單:基準仍是整組。取長字那一組(短字會被 180 的下限蓋過去,寬度看不出錯)
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('mount-scaled')) return
+    const sheet = new CSSStyleSheet(); sheet.replaceSync('#storybook-root { transform: scale(.95) }'); document.adoptedStyleSheets = [sheet]
+  })
+  await page.evaluate(() => sessionStorage.setItem('mount-scaled', '1'))
+  await open(page, origin, '設計規格--menu-anchor')
+  await page.evaluate(() => { sessionStorage.removeItem('mount-scaled'); document.adoptedStyleSheets = [] }); await settle(page)
+  await page.locator('#storybook-root [data-split-button] > button[aria-haspopup="menu"]').nth(1).click(); await settle(page)
+  failures.push(...judgeMenu(await readMenu(page), expected).map((s) => `在縮放進場的容器裡掛上:${s}`))
 
   // 焦點框:按過一次 Tab(鍵盤模式)之後逐一聚焦每一半
   await open(page, origin, STATIC_STORIES[0])
@@ -540,7 +550,7 @@ async function main() {
     }
     const { failures, seen, joined } = await check(page, server.origin, expected)
     if (failures.length) { console.error(`❌ split-button FAIL(split-button.spec.md):\n  ${failures.join('\n  ')}`); return 1 }
-    console.log(`✅ split-button PASS(${seen} 種型 × 尺寸的接縫 / 箭頭 / 停用、選單基準 2 組、鍵盤一輪、接縫顏色兩個主題、SegmentedControl 與 FieldControlGroup 的接縫與底色 ${joined} 處、聚焦 + 滑過、直向容器、Toolbar)`)
+    console.log(`✅ split-button PASS(${seen} 種型 × 尺寸的接縫 / 箭頭 / 停用、選單基準 2 組 + 縮放進場 1 組、鍵盤一輪、接縫顏色兩個主題、SegmentedControl 與 FieldControlGroup 的接縫與底色 ${joined} 處、聚焦 + 滑過、直向容器、Toolbar)`)
     return 0
   } finally { await browser.close(); await server.stop() }
 }
