@@ -5,6 +5,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「**代理捲軸用起來要跟長在捲動盒上的原生捲軸一樣**」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「中間區裡再高的層級(編輯格)都留在 lane 裡,直捲軸不靠瀏覽器的軌道顏色遮住底下」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「整張表照樣捲,距離與停在表身上相同;表已經捲到底就輪到頁面」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「用指標拖著時,指標在表格外面也一樣」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「焦點交給捲動區停點,之後 ↓ / → / PageDown 捲整張表;不畫焦點框」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「指標停在上面就不收,移開才收」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「捲軸只是指示、不接手指,從邊緣滑照樣捲內容」
@@ -76,7 +77,7 @@
  *     B12 橫、直兩條代理的可捲量都等於捲動盒(差 1px 以內),兩條都捲到底時滑塊才到得了底(2026-12-23:橫的多了一個直捲軸寬,拉到最右還空一截)
  *     B13 停在捲動盒外面、會接指標的零件上滾,直橫都要捲動整張表:列首把手(中心、左右兩半)、兩條捲軸的交會方塊、拖著一列 / 一欄時的影子;
  *         把手一捲就藏起來,停手後指標不動再滾一次也要捲。表還沒到底時外層頁面一點都不動;拖著的兩種另外停在半個像素上再滾一次
- *         (影子左上角貼著指標,差半個像素瀏覽器就判成停在影子旁邊,2026-12-23)。零件清單用掃的核對:表格外框裡每隔 5px 打一點,打不到捲動盒、也不是上面這幾種零件的,指名紅(新零件不會漏)
+ *         (影子左上角貼著指標,差半個像素瀏覽器就判成停在影子旁邊,2026-12-23),再各拖到表格外面滾一次。零件清單用掃的核對:表格外框裡每隔 5px 打一點,打不到捲動盒、也不是上面這幾種零件的,指名紅(新零件不會漏)
  *   `--only=proxy` 只跑這一段。
  *
  * `--selftest`:不改產品,在頁面注入兩種破法,各自必須讓對應斷言變紅(儀器先證明它會紅,M32):
@@ -972,8 +973,8 @@ async function runProxyLane(page, name, { touch = false } = {}) {
   const corner = await page.evaluate(() => { const r = document.querySelector('[data-datatable-scroll-corner]')?.getBoundingClientRect(); return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
   if (!g.overlay && !corner) instrument(`B13 ${lane}`, '找不到兩條捲軸的交會方塊')
   if (corner) for (const [axis, dx, dy] of [['直', 0, 120], ['橫', 120, 0]]) { await boxTo(page, 0, 0); await page.mouse.move(corner.x, corner.y); outside.push(['交會方塊', axis, await push('交會方塊', dx, dy)]) }
-  // 拖著不放時滾:指標停在整數座標與半個像素各一次
-  for (const [what, half] of [['列', 0], ['列', 0.5], ['欄', 0], ['欄', 0.5]]) {
+  // 拖著不放時滾:指標停在整數座標與半個像素各一次;再各拖到表格外面一次
+  for (const [what, half, away] of [['列', 0], ['列', 0.5], ['欄', 0], ['欄', 0.5], ['列', 0.5, true], ['欄', 0.5, true]]) {
     await boxTo(page, 0, 300)
     await page.mouse.move(mid.x, mid.y); await settle(page)
     const from = await page.evaluate((row) => {
@@ -987,7 +988,18 @@ async function runProxyLane(page, name, { touch = false } = {}) {
     const on = { x: from.x + 40, y: from.y + (what === '列' ? 30 : 4) }
     const ghost = await page.evaluate(({ x, y }) => ({ up: !!document.querySelector('[data-drag-overlay-portal] > *'), hit: !!document.elementFromPoint(x, y)?.closest('[data-drag-overlay-portal]') }), on)
     if (!ghost.up) instrument(`B13 ${lane}`, `拖${what}沒有拖起來`)
-    else for (const [axis, dx, dy] of [['直', 0, 120], ['橫', 120, 0]]) { const label = `拖著一${what}${half ? '、半個像素' : ''}${ghost.hit ? '(停在影子上)' : ''}`; outside.push([label, axis, await push(label, dx, dy)]) }
+    else for (const [axis, dx, dy] of [['直', 0, 120], ['橫', 120, 0]]) {
+      // 表格外面:直的停在左邊、橫的停在上方。停在別處,拖曳元件會自己把表格或頁面往那一邊捲,分不出是不是滾輪;頁面與表格在左緣、頁面在最上面就沒有得捲
+      if (away) {
+        const rim = await page.evaluate(() => { const r = document.querySelector('[data-data-table-outer]').getBoundingClientRect(); return { left: r.left, top: r.top } })
+        const at = axis === '直' ? { x: Math.floor(rim.left) - 7.5, y: mid.y + 0.5 } : { x: mid.x + 0.5, y: Math.floor(rim.top) - 7.5 }
+        if (at.x < 1 || at.y < 1) { instrument(`B13 ${lane}`, `表格${axis === '直' ? '左邊' : '上方'}沒有地方可以停`); continue }
+        if (axis === '橫') await boxTo(page, 0, 0)
+        await page.mouse.move(at.x, at.y, { steps: 4 }); await settle(page)
+      }
+      const label = `拖著一${what}${away ? '到表格外面' : ''}${half ? '、半個像素' : ''}${ghost.hit ? '(停在影子上)' : ''}`
+      outside.push([label, axis, await push(label, dx, dy)])
+    }
     await page.keyboard.press('Escape'); await page.mouse.up(); await settle(page)
   }
   await page.evaluate(() => { document.getElementById('b13-pad').remove(); document.getElementById('b13-style').remove() })

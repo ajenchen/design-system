@@ -511,6 +511,7 @@
     "gate:scripts/gates/static/ds-dev-warning-invariant.mjs": "ui-source",
     "gate:scripts/gates/static/ds-range-latest-root.mjs": "release-install",
     "gate:scripts/gates/static/ensure-playwright-browsers.mjs": "ci-infra",
+    "gate:scripts/gates/static/exemption-expiry-invariant.mjs": "prune",
     "gate:scripts/gates/static/field-label-binding-invariant.mjs": "ui-source",
     "gate:scripts/gates/static/focus-geometry-invariant.mjs": "ui-source",
     "gate:scripts/gates/static/focus-suppression-registry.mjs": "ui-source",

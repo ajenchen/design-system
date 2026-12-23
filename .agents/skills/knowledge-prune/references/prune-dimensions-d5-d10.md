@@ -72,7 +72,7 @@ Scan repository authority `governance/memory/*.md`(禁止以 `~/.claude/**` 或 
 Scan 全 repo:
 - spec.md / tsx 含 world-class DS keyword(Material / Polaris / Carbon / Ant / Atlassian / Apple)但無 inline URL / GitHub path / screenshot ref
 - 過期 benchmark(cite URL 是 v3 但 framework 已 v5)
-- 固定量具(2026-11-17 加):`node scripts/gates/static/benchmark-citation-invariant.mjs --list`(CI 看得到的段)/ `node scripts/tools/exemption-expiry-invariant.mjs --report`(豁免到期)。tsx 的債只列清單,補來源走 `/design-system-audit`(本 skill 不動 code)
+- 固定量具(2026-11-17 加):`node scripts/gates/static/benchmark-citation-invariant.mjs --list`(CI 看得到的段)/ `node scripts/gates/static/exemption-expiry-invariant.mjs --report`(豁免到期)。tsx 的債只列清單,補來源走 `/design-system-audit`(本 skill 不動 code)
 
 **Output**:per (file, claim) cite debt entry + 建議 WebFetch 補 source
 

@@ -72,6 +72,16 @@
         "file": "scripts/gates/static/ds-range-latest-root.mjs",
         "includes": "{ gate: 'drag-runtime-contract.mjs', args: ['--sortable-only'], strict: true }"
       }
+    },
+    {
+      "merge": "0cea80af541e752162a9ebe6edbaa7376a2d87d6",
+      "path": "packages/storybook-config/addons/ds-devmode/manager.tsx",
+      "missingDigest": "a6b0125bb21a20d7",
+      "reason": "同一個判斷改成先存進變數,下方掛上整張縮小時再用一次;缺的那一行就是變數那兩行",
+      "replacedBy": {
+        "file": "packages/storybook-config/addons/ds-devmode/manager.tsx",
+        "includes": "const alone = address.searchParams.has('uf')"
+      }
     }
   ]
 }

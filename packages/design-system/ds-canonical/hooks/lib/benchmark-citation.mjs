@@ -14,7 +14,7 @@
 //      網域路徑 / `#L` 行號)符合該名稱的 sources 才算。一家有、另一家沒有 = partial(2026-11-05 有 72 段兩版 hook 都放行)。
 //   5. 元件規格(packages/design-system/src/components/**/*.spec.md)是零證據債範圍:`@benchmark-unverified`、
 //      `@benchmark-citation-allow:` 一律不准,也不當撤回;其他範圍檔頭 5 行的檔級豁免只剩
-//      `@benchmark-citation-allow:`,整檔撤回 `@benchmark-unverified-blanket:` 任何範圍都不放行(數量與期限由 scripts/tools/exemption-expiry-invariant.mjs 管)。
+//      `@benchmark-citation-allow:`,整檔撤回 `@benchmark-unverified-blanket:` 任何範圍都不放行(數量與期限由 scripts/gates/static/exemption-expiry-invariant.mjs 管)。
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'

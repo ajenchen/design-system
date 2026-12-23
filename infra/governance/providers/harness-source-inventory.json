@@ -54,7 +54,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs",
-        "sha256": "e5523873972561c0e65344c4b74ec07c9d28a3db01b1311625dd6c91410980ae",
+        "sha256": "00ed404e62b1d78d7a577bc131d38a4132578800e38dd6c661e69d7a5639c9da",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_benchmark_citation.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_benchmark_citation.sh"
@@ -930,6 +930,7 @@
           "scripts/tests/gates/static/test-data-table-tree-view-doc-invariant.mjs",
           "scripts/tests/gates/static/test-demo-people-roster-invariant.mjs",
           "scripts/tests/gates/static/test-ds-dev-warning-invariant.mjs",
+          "scripts/tests/gates/static/test-exemption-expiry-invariant.mjs",
           "scripts/tests/gates/static/test-field-label-binding-invariant.mjs",
           "scripts/tests/gates/static/test-focus-geometry-invariant.mjs",
           "scripts/tests/gates/static/test-gate-control-group-invariant.mjs",
@@ -990,7 +991,6 @@
           "scripts/tests/tools/test-check-branch-protection.mjs",
           "scripts/tests/tools/test-check-codex-freshness.mjs",
           "scripts/tests/tools/test-date-segment-format-invariant.mjs",
-          "scripts/tests/tools/test-exemption-expiry-invariant.mjs",
           "scripts/tests/tools/test-foreground-opaque-invariant.mjs",
           "scripts/tests/tools/test-import-waived-self-review.mjs",
           "scripts/tests/tools/test-layout-space-story-coherence.mjs",

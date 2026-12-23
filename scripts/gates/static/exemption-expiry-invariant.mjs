@@ -79,16 +79,16 @@
  *
  * ## 用法
  *
- *   node scripts/tools/exemption-expiry-invariant.mjs                     現況(套 baseline):新增無主 / 新過期 → exit 1
- *   node scripts/tools/exemption-expiry-invariant.mjs --report            全貌數字(家族 × 種類、快到期、最多的檔),恆 exit 0
- *   node scripts/tools/exemption-expiry-invariant.mjs --list              逐筆列出違規(含 baseline 裡的)
- *   node scripts/tools/exemption-expiry-invariant.mjs --selftest          對照組:合成的無主 / 過期必抓、合法 / 有主的必放、長得像的必不算
- *   node scripts/tools/exemption-expiry-invariant.mjs --update-baseline   清掉既有債之後重記
- *   node scripts/tools/exemption-expiry-invariant.mjs --now=2026-09-27    釘住今天(以上任一模式都可加)
+ *   node scripts/gates/static/exemption-expiry-invariant.mjs                     現況(套 baseline):新增無主 / 新過期 → exit 1
+ *   node scripts/gates/static/exemption-expiry-invariant.mjs --report            全貌數字(家族 × 種類、快到期、最多的檔),恆 exit 0
+ *   node scripts/gates/static/exemption-expiry-invariant.mjs --list              逐筆列出違規(含 baseline 裡的)
+ *   node scripts/gates/static/exemption-expiry-invariant.mjs --selftest          對照組:合成的無主 / 過期必抓、合法 / 有主的必放、長得像的必不算
+ *   node scripts/gates/static/exemption-expiry-invariant.mjs --update-baseline   清掉既有債之後重記
+ *   node scripts/gates/static/exemption-expiry-invariant.mjs --now=2026-09-27    釘住今天(以上任一模式都可加)
  *
  * ## M32 四問(寫完閘立刻答)
  *   1. 弄壞它會紅嗎 —— --selftest 注入 15 筆該紅(無主 13 / 過期 2)+ 17 筆該放 + 5 筆長得像的;test-exemption-expiry-invariant.mjs 再把合成違規檔塞進真實掃描證明 fresh 會紅。
- *   2. 誰呼叫它 —— scripts/tests/tools/test-exemption-expiry-invariant.mjs:ci.yml verify-static「Static gates that used to run only nightly」
+ *   2. 誰呼叫它 —— scripts/tests/gates/static/test-exemption-expiry-invariant.mjs:ci.yml verify-static「Static gates that used to run only nightly」
  *      每支 PR 跑(2026-11-21 WP-24 接上;時鐘釘在 baseline.recordedAt),夜間 gate-meta lane 也跑;真實時鐘那次見上一段。
  *   3. 受不受時序影響 —— 「今天」是唯一的時間輸入,用 --now 釘住;沒有瀏覽器、沒有計時器。
  *   4. 機器慢還綠嗎 —— 純讀檔 + 正規表示式,沒有任何等待或門檻與速度有關。
@@ -100,10 +100,10 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, posix, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { isDirectRun } from '../lib/direct-run.mjs'
-import { maskComments } from '../lib/source-comments.mjs'
+import { isDirectRun } from '../../lib/direct-run.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
-export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 // @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:24 「上次 prune 超過 180 天」
 export const REVIEW_AFTER_DAYS = 180
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「提前 30 天才保證到期前至少看到一次」
@@ -111,7 +111,7 @@ export const DUE_SOON_DAYS = 30
 export const BASELINE = join(REPO, 'scripts/data/exemption-expiry-baseline.json')
 // 量具自己與它的 meta-test 是合成違規的家(--selftest 的 fixture 裡就有 `as any`、eslint-disable 的字樣),
 // 不當被掃對象 —— 同 gate-reachability-invariant「量具自己不當呼叫者」的處理。
-const SELF_FILES = new Set(['scripts/tools/exemption-expiry-invariant.mjs', 'scripts/tests/tools/test-exemption-expiry-invariant.mjs'])
+const SELF_FILES = new Set(['scripts/gates/static/exemption-expiry-invariant.mjs', 'scripts/tests/gates/static/test-exemption-expiry-invariant.mjs'])
 
 // ── 掃描範圍 ────────────────────────────────────────────────────────────────
 const CONTENT_ROOTS = ['packages/design-system/src', 'apps']          // escape + eslint + ts + cast
@@ -617,7 +617,7 @@ function writeBaseline(r) {
   const entries = r.violations.map((v) => ({ key: v.key, family: v.family, file: v.file, marker: v.marker, kind: v.kind, hint: v.window.replace(/\s+/g, ' ').trim().slice(0, 100) }))
   const json = {
     note: '豁免標記到期複查的棘輪。這裡記的是「目前已知的無主(無日期無指標)/ 過期(日期超過 N 天)」標記。數字只准往下 —— 新增的無主、新過期的會讓 exemption-expiry-invariant.mjs 變紅。修好(補日期 / 指標、或拿掉豁免)之後跑 --update-baseline 重記。key 不含行號;改了標記的字仍沒補日期會以新 key 變紅,那是刻意的。',
-    generatedBy: 'scripts/tools/exemption-expiry-invariant.mjs --update-baseline',
+    generatedBy: 'scripts/gates/static/exemption-expiry-invariant.mjs --update-baseline',
     reviewAfterDays: REVIEW_AFTER_DAYS,
     recordedAt: iso(r.now),
     count: entries.length,

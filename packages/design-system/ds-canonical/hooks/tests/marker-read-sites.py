@@ -65,7 +65,7 @@ JS_OWN = {
     "scripts/lib/product-workspaces.mjs",  # 比對式自己帶註解開頭
     "scripts/lint-ds-internal-imports.mjs",  # 讀語法樹裡的註解,標記要在註解或它某一行的開頭
     "scripts/gates/static/story-layer-drift-invariant.mjs",  # 自己拆註解(commentMarkers)
-    "scripts/tools/exemption-expiry-invariant.mjs",  # 只收註解開頭的標記,自帶對照組
+    "scripts/gates/static/exemption-expiry-invariant.mjs",  # 只收註解開頭的標記,自帶對照組
 }
 
 
