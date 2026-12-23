@@ -4147,7 +4147,7 @@ function DataTableInner<TData extends RowData>(
   const [hProxyBind, vProxyBind, vStartBind, cornerBind, handleBind, forwardWheel] = React.useMemo(() => {
     const forward = (e: WheelEvent, own: 'x' | 'y' | null) => {
       const cb = centerBodyRef.current
-      if (!cb || e.ctrlKey) return false
+      if (!cb || e.ctrlKey || e.defaultPrevented) return false // 已經有人轉過(拖著時視窗先轉一次)就不再捲第二次
       const shifted = e.shiftKey && e.deltaX === 0
       const dx = shifted ? e.deltaY : e.deltaX
       const dy = shifted ? 0 : e.deltaY
@@ -7800,11 +7800,14 @@ function DataTableInner<TData extends RowData>(
   // you will absolutely want to use a drag overlay, since the original drag source can unmount
   // while dragging as the virtualized container is scrolled.」(issue 1674 / docs/api-documentation/draggable/drag-overlay)
   const [dragOverlayHtml, setDragOverlayHtml] = React.useState<string | null>(null)
-  // 拖著時滾輪落在影子上(接指標的是 dnd-kit 包在影子外面的定位層,掛在 body)→ 轉給捲動盒;沒在拖就不聽
+  // 拖著時在視窗上聽滾輪、轉給捲動盒;沒在拖就不聽。用指標拖時影子的左上角一直貼著指標,滾就是滾這張表,不看事件落在哪個元素:
+  // 指標或影子落在半個像素時,瀏覽器會判成停在影子旁邊,滾輪就捲到底下的東西(2026-12-23)。用鍵盤拖時影子不跟著指標,只有停在影子上才轉。
   const dragging = dragOverlayHtml != null
+  const pointerDragRef = React.useRef(false)
   React.useEffect(() => {
     if (!dragging) return
-    const onWheel = (e: WheelEvent) => { if (dragGhostRef.current?.parentElement?.contains(e.target as Node)) forwardWheel(e, null) }
+    // 接指標的是 dnd-kit 包在影子外面的定位層(掛在 body)
+    const onWheel = (e: WheelEvent) => { if (pointerDragRef.current || dragGhostRef.current?.parentElement?.contains(e.target as Node)) forwardWheel(e, null) }
     window.addEventListener('wheel', onWheel, { passive: false, capture: true })
     return () => window.removeEventListener('wheel', onWheel, true)
   }, [dragging, forwardWheel])
@@ -7813,9 +7816,10 @@ function DataTableInner<TData extends RowData>(
   // **v15.9 移除 dragType state**:之前用來條件套 row drag modifier,現在三 scenario
   // 都無 modifier(SSOT 一致),drag type 只在 handler 內部用 active.data.current.type 取即可。
   const [, setActiveDragColId] = React.useState<string | null>(null)
-  const handleDragStart = React.useCallback((e: { active: { id: string | number; data: { current?: { type?: 'row' | 'column'; columnId?: string } } } }) => {
+  const handleDragStart = React.useCallback((e: { activatorEvent: Event; active: { id: string | number; data: { current?: { type?: 'row' | 'column'; columnId?: string } } } }) => {
     const id = String(e.active.id)
     const type = e.active.data?.current?.type ?? 'row'
+    pointerDragRef.current = 'clientX' in e.activatorEvent // 鍵盤事件沒有座標(同 lib/drag-visual.ts snapToCursorModifier 的判法)
     rejectedDropRef.current = null // 上一趟取消(Esc)時沒經 handleDragEnd 清掉的那一筆
     // 新的一趟(列或欄都算:播報區是同一個):上一趟還沒出來的寫回結果不念(BL-296)
     rowWriteTrips.begin()
