@@ -42,7 +42,7 @@ import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
-import { scriptPathsByName } from '../../lib/script-placement.mjs'
+import { gateMetaCommandTargets, scriptPathsByName } from '../../lib/script-placement.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 import { readWorkspaceScripts, resolveWorkflowInvocationSurface, workflowRunText } from '../../lib/workflow-invocation-surface.mjs'
 
@@ -119,6 +119,8 @@ function gatesInRequiredCi() {
   for (const m of ci.matchAll(/node (scripts\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9._-]+\.mjs)/g)) {
     if (existsSync(join(ROOT, m[1]))) out.set(m[1], 'ci.yml 直接呼叫')
   }
+  // (c) 經共用跑法點名的(`node scripts/lib/gate-selftest-meta.mjs <閘>`):上一條只看得到共用跑法那一支,被點名的閘也要有自己的宣告
+  for (const gate of gateMetaCommandTargets(ci)) if (existsSync(join(ROOT, gate))) out.set(gate, 'ci.yml 經共用跑法呼叫')
   return out
 }
 

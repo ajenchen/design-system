@@ -23,8 +23,8 @@
  *   5. 浮層不溢出視窗(390×844)
  *   6. Select(2026-12-22 起同一條):欄位裡沒有原生 `<select>`、點下去開 cmdk 浮層、搜尋框在
  *
- * 對照組 `--selftest`:把 cmdk 浮層整個移除並塞一顆原生 `<select>` 進欄位(等同舊的原生路徑),
- * 上面 2/3/4 必須紅。抓到 = exit 0,沒抓到 = exit 1。
+ * 對照組 `--selftest`:把 cmdk 浮層整個移除、欄位裡的文字輸入框拿掉並塞一顆原生 `<select>`(等同舊的原生路徑)。
+ * 除了 1(防空綠的地板,必須仍然綠),每一條都必須紅;沒紅的逐條點名。全紅 = exit 0,有一條沒紅 = exit 1。
  *
  * 載入(2026-09-25):每則 story 由共用的 openStory(lib/launch-browser.mjs)開 —— 等 Storybook 回報渲染完成
  * (含 play)、畫面健康、欄位本身出現才量;取代舊的 domcontentloaded + 「根節點有子元素」(逾時還被吞掉)+ 固定睡 500ms。
@@ -49,9 +49,10 @@ const STORY_MODES = 'design-system-components-combobox-展示--modes'
 
 requireStorybookBuild(join(BUILD, 'index.json'))
 
-// 對照組:還原成舊的原生路徑長相 —— 拔掉浮層、在欄位裡塞一顆原生 <select>
+// 對照組:還原成舊的原生路徑長相 —— 拔掉浮層、欄位裡沒有文字輸入框、只有一顆原生 <select>
 const BREAK_BACK_TO_NATIVE = () => {
   for (const w of document.querySelectorAll('[data-radix-popper-content-wrapper]')) w.remove()
+  for (const input of document.querySelectorAll('[data-field-mode="edit"] input')) input.remove()
   const field = document.querySelector('[data-field-mode="edit"]:not([data-field-orientation])')
   if (!field) return false
   if (!field.querySelector('select')) {
@@ -123,6 +124,7 @@ const 浮層狀態 = () => page.evaluate(() => {
 try {
   // 1. 觸控模擬真的生效(防空綠)
   await goto(STORY_MODES)
+  if (SELFTEST) { await page.evaluate(BREAK_BACK_TO_NATIVE); await untilSettled(page) }
   const m = await 欄位狀態()
   ck('觸控模擬真的生效(pointer: coarse)', m.coarse === true, `coarse=${m.coarse}`)
   ck('欄位裡沒有原生 <select>(舊路徑的身分證)', m.欄位數 > 0 && !m.有原生select, `欄位 ${m.欄位數} 個 / 有原生select=${m.有原生select}`)
@@ -189,11 +191,12 @@ if (instrumentFailure) {
 const 失敗 = results.filter((r) => !r.通過)
 
 if (SELFTEST) {
-  // 對照組只該讓「浮層/內容」那幾條紅;`pointer: coarse` 那條是防空綠的地板,必須仍然綠
+  // `pointer: coarse` 那條是防空綠的地板,必須仍然綠;其餘每一條都必須被對照組弄紅
   const 地板 = results.find((r) => r.名.startsWith('觸控模擬真的生效'))
   if (!地板?.通過) { console.log('\n✗ selftest:觸控模擬本身失效 —— 這支等於沒跑'); process.exit(1) }
-  if (失敗.length >= 3) { console.log(`\n✓ selftest:對照組(還原成原生路徑)讓 ${失敗.length} 條紅了,量具會紅`); process.exit(0) }
-  console.log(`\n✗ selftest:對照組只讓 ${失敗.length} 條紅(期望 ≥ 3)—— 假綠,不能當證據`)
+  const 沒紅 = results.filter((r) => r !== 地板 && r.通過)
+  if (沒紅.length === 0 && 失敗.length > 0) { console.log(`\n✓ selftest:對照組(還原成原生路徑)讓 ${失敗.length} 條全部紅了,量具會紅`); process.exit(0) }
+  console.log(`\n✗ selftest:對照組沒讓這 ${沒紅.length} 條紅(${沒紅.map((r) => r.名).join(' / ')})—— 它們的綠燈沒有證據`)
   process.exit(1)
 }
 if (失敗.length > 0) { console.log(`\n✗ ${失敗.length} 條不符`); process.exit(1) }

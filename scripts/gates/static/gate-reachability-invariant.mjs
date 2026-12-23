@@ -48,9 +48,9 @@
  * test-run-deterministic-deep-audit.mjs:80 一行 `assert.deepEqual(… ['node', 'scripts/gates/static/repository-hygiene-invariant.mjs', …])`
  * 就讓那支只在夜間跑的閘被算成 PR 可達、不在棘輪裡;同形的漏網 2026-11-18 量到 10 支(逐支見 commit)。
  * workflow 與 npm script 是指令面,原文提到即算(PR workflow 每一行提到腳本的都帶 `node`,2026-11-18 實查)。
- * 另外,`test-<stem>.mjs` 可達且原文提到 `<stem>.mjs` 時,`<stem>.mjs` 算被它跑到(gate-meta 配對的定義;
- * 2026-11-18 實查 121 支 meta-test 經 `runGateSelftestMeta(…)` 這個 helper 跑閘(lib/gate-selftest-meta.mjs#runGateSelftestMeta spawnSync 它的引數),
- * helper 呼叫本身不是執行形狀;121 支全是 test-<stem> 配對、原文都提到 <stem>.mjs,這條規則全數接得住)。
+ * 另外,`test-<stem>.mjs` 可達且原文提到 `<stem>.mjs` 時,`<stem>.mjs` 算被它跑到(gate-meta 配對的定義):測試檔經
+ * `runGateSelftestMeta(…)` 這個 helper 跑閘(lib/gate-selftest-meta.mjs#runGateSelftestMeta spawnSync 它的引數),helper 呼叫本身不是執行形狀。
+ * 沒有另寫測試檔的閘,探索清單列的就是閘自己(執行器經共用跑法的指令跑它),用不到這一條。
  * 已知近似 —— **雙向,不是上限**:
  *   少算 PR 可達(閘多報夜間 / 其他,看得見的方向):包一層的 helper(`run('scripts/x.mjs')`)、動態組字串
  *     (`node scripts/${name}`)、迴圈變數(`for (const g of GATES) spawnSync(…, [g])`)、腳本裡的 `npm run`(不解析)、
@@ -287,8 +287,8 @@ const scripts = [...scriptPathOf.keys()].filter((f) => f.endsWith('.mjs')).sort(
 const source = Object.fromEntries(scripts.filter((f) => f !== SELF).map((f) => [f, read(join(ROOT, pathOf(f)))]))
 // 門檻出處另掃 scripts/lib 每一支(閘的判準常住在 lib 的 policy 模組裡;BL-279 剩餘 (2),0.1.0-beta.161 trig2c)—— 只給門檻那一段讀,不當呼叫者
 const libSource = Object.fromEntries(readdirSync(join(ROOT, 'scripts/lib')).filter((f) => f.endsWith('.mjs')).map((f) => [f, read(join(ROOT, 'scripts/lib', f))]))
-// gate-meta pair 是**動態探索**出來的:run-gate-meta-tests.mjs 掃 `scripts/test-<stem>.mjs`
-// 且 `scripts/<stem>.mjs` 存在者全跑,沒有任何地方會字面提到它們的檔名。
+// gate-meta pair 是**動態探索**出來的:run-gate-meta-tests.mjs 跑 discoverGateMetaTestPairs 配得到的每一支
+//(同名測試、同族測試帶跑、閘自己處理 --selftest),沒有任何地方會字面提到它們的檔名。
 // 只看「有沒有被字面提到」會把這些全判成孤兒 —— 那是拿「被提到」當「會被跑」的替身,
 // 跟這支閘自己要守的病同一種(2026-09-21:41 支新 meta-test 全被誤判成孤兒)。
 // 用同一支探索實作,不另寫一份規則(M17:同公式不得有第二個住所)。
@@ -1306,7 +1306,7 @@ if (!SELFTEST && !UPDATE) {
     const atBase = (path) => {
       try { return basePaths.readAt(mergeBase, path)?.text ?? null } catch (error) { return instrumentFail(`讀不到合併基底 ${mergeBase.slice(0, 9)} 的 ${path}:${String(error?.message ?? error).slice(0, 160)}`) }
     }
-    // 每一支宣告過規則的程式:這個 PR 有沒有實質改到它的判定或配對測試(只動註解 / 空白 / 宣告不算,lib logicOf);
+    // 每一支宣告過規則的程式:這個 PR 有沒有實質改到它的判定或配對測試(只動註解 / 空白 / 宣告不算,lib logicOf;把測試檔拿掉也不算重判過);
     // 合併基底有、這個 PR 拿掉的宣告也算進來(用刪宣告躲規則變更)
     const programs = tracePrograms.map(({ program, decls }) => {
       const row = program.startsWith('failure-class-registry.json ')
@@ -1319,7 +1319,7 @@ if (!SELFTEST && !UPDATE) {
       const test = SCRIPT_REL.exec(path)?.[1]
       const hook = /hooks\/([^/]+)\.(?:sh|py)$/.exec(path)?.[1]
       const testPath = test ? (scriptPathOf.get(`test-${test}`) ?? `scripts/tests/${path.slice('scripts/'.length, -test.length)}test-${test}`) : hook ? `${HOOKS_ROOT.replace(ROOT + '/', '')}/tests/test_${hook}.sh` : null
-      const touched = differs(path, base, pick(readRepoText(path))) || Boolean(testPath && changedFiles.has(testPath) && differs(testPath, atBase(testPath), readRepoText(testPath)))
+      const touched = differs(path, base, pick(readRepoText(path))) || Boolean(testPath && changedFiles.has(testPath) && readRepoText(testPath) !== null && differs(testPath, atBase(testPath), readRepoText(testPath)))
       return { program, decls: [...decls, ...(base === null ? [] : parseImplements(base, kindOf(path)).decls)], touched }
     })
     // 規則 = rule-placement.md「規則出處的存量」;判定 = lib changedRuleUnits / judgeChangedRules
@@ -1864,7 +1864,7 @@ if (SELFTEST) {
     uncoveredAll.some((ref) => ref.startsWith(SYNTHETIC_PENDING_RULE_FILE)) &&
     discoveredRuleFiles.some((entry) => /\/skills\/[^/]+\/SKILL\.md$/.test(entry.file)) && discoveredRuleFiles.some((entry) => entry.file.endsWith('.spec.md')) &&
     (!scripts.includes('data-table-fast-scroll.mjs') || (mustDeclareScript('data-table-fast-scroll.mjs') && !GATE_SCRIPT_LIKE('data-table-fast-scroll.mjs'))) &&
-    (!scripts.includes('test-gate-reachability-invariant.mjs') || !mustDeclareScript('test-gate-reachability-invariant.mjs')) &&
+    (!scripts.includes('test-script-placement-invariant.mjs') || !mustDeclareScript('test-script-placement-invariant.mjs')) &&
     (!scripts.includes('build-fork-governance.mjs') || !mustDeclareScript('build-fork-governance.mjs')) &&
     mustDeclareScript(SYNTHETIC) && registeredHookNames.length > blockingHookCount
   if (!setsPass) ok = false

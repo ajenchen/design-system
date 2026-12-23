@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
+import { globToRegExp } from '../../infra/governance/lib/managed-repository-ownership.mjs'
 import {
   digestInventorySelection,
   sha256,
@@ -48,26 +49,8 @@ function expandBraces(pattern) {
   return choices.flatMap((choice) => expandBraces(`${pattern.slice(0, match.index)}${choice}${pattern.slice(match.index + match[0].length)}`))
 }
 
-function globRegExp(pattern) {
-  let source = '^'
-  for (let index = 0; index < pattern.length; index += 1) {
-    const char = pattern[index]
-    if (char === '*') {
-      if (pattern[index + 1] === '*') {
-        index += 1
-        if (pattern[index + 1] === '/') {
-          index += 1
-          source += '(?:.*/)?'
-        } else source += '.*'
-      } else source += '[^/]*'
-    } else if (char === '?') source += '[^/]'
-    else source += char.replace(/[|\\{}()[\]^$+?.]/g, '\\$&')
-  }
-  return new RegExp(`${source}$`)
-}
-
 export function matchesDeterministicCoveragePattern(path, pattern) {
-  return expandBraces(pattern).some((expanded) => globRegExp(expanded).test(path))
+  return expandBraces(pattern).some((expanded) => globToRegExp(expanded).test(path))
 }
 
 function validateCommandArgv(command, repoRoot, packageScripts) {

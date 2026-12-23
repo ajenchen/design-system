@@ -211,6 +211,7 @@
         "scripts/lib/gate-meta-test-inventory.mjs",
         "scripts/lib/provider-lifecycle.mjs",
         "scripts/lib/script-placement.mjs",
+        "scripts/lib/source-comments.mjs",
         "scripts/test-fixtures/transitive-execution/"
       ],
       "sourceResolvers": [],

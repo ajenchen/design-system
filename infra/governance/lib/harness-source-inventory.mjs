@@ -19,6 +19,7 @@ import {
   GATE_META_LANE_OUTER_RESERVE_MS,
   gateMetaLaneCommand,
   gateMetaStorybookRequiredPaths,
+  isGateMember,
   isGateMetaLaneCommand,
   validateGateMetaLanes,
 } from '../../../scripts/lib/gate-meta-test-inventory.mjs'
@@ -2331,6 +2332,8 @@ export function validateHarnessSourceInventory(inventory, {
   for (const lane of inventory.pairedMeta.lanes) {
     for (const member of lane.members) {
       const absolute = resolveRegularRepoFile(repoRoot, member, 'Harness paired-meta member')
+      // 成員是閘自己(經共用跑法 scripts/lib/gate-selftest-meta.mjs 跑)= 沒有測試檔:不進下面「每支測試檔恰好一個歸屬」的封閉比對,也沒有測試原始碼可審讀
+      if (isGateMember(member)) continue
       addRole(member, 'paired-meta')
       assertReviewedEntrypointSafety(repoRoot, member, absolute)
     }

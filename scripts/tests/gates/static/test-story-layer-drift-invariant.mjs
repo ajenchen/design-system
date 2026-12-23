@@ -308,6 +308,8 @@ const FIXTURE_FILES = [
   'scripts/lib/git-nul-paths.mjs',
   // (f) 頁面自己寫說明文字的樣式:判斷式(2026-12-22)
   'scripts/lib/document-text-hits.mjs',
+  // 它切 class 變體用的那一份(document-text-hits.mjs import)
+  'scripts/lib/class-token.mjs',
   // 自組列的留白判定住在 lint-ds-internal-imports.mjs(rowPartIssues),它的相依也要帶
   'scripts/lint-ds-internal-imports.mjs',
   'scripts/lib/consumer-output-roots.mjs',
@@ -462,7 +464,8 @@ try {
     // 2026-12-22:小標的粗細只由 strong 給 —— 換回頁面自己加粗、自己寫上方距離,各只多那一行。
     const documentHits = (src) => analyzeSource(story, src, instruments).hits.filter((h) => h.rule === 'document-text').map((h) => h.line)
     assert.deepEqual(documentHits(text), [])
-    for (const own of ['className="font-medium"', 'strong className="mt-1"']) assert.deepEqual(documentHits(text.replace(from, `<SpecLabel ${own}>標準</SpecLabel>`)), [line], own)
+    // 第三個:斷點底下、圓括號簡寫裡有冒號的上方距離(圓括號裡的冒號不是變體分隔)
+    for (const own of ['className="font-medium"', 'strong className="mt-1"', 'strong className="md:mt-(length:--layout-space-tight)"']) assert.deepEqual(documentHits(text.replace(from, `<SpecLabel ${own}>標準</SpecLabel>`)), [line], own)
     const helper = 'packages/design-system/src/stories-helpers/anatomy/anatomy-utils.tsx'
     const helperText = readFileSync(join(REPO, helper), 'utf8')
     const helperHits = (src) => helperTypography(helper, src, instruments.typography).map((h) => h.token)

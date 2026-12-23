@@ -29,6 +29,7 @@
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
+import { splitVariants } from '../../lib/class-token.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
@@ -76,19 +77,7 @@ function openingTags(src, tag) {
 const BG = /(?:^|[\s'"`])((?:[^\s'"`:]+:)*!?bg-(?!transparent\b)[\w[\]()\-/.%]+)/g
 const INTERACTIVE = /^(?:group-|peer-)?(?:hover|focus|focus-visible|focus-within|active)$/
 const DESCENDANT = /^(?:\*{1,2}|\[&[_>~+].*\])$/
-/** 依最外層冒號切變體(方括號裡的冒號不算,例 [&:hover]),最後一段是 utility 本身。 */
-function variantsOf(cls) {
-  const parts = []
-  let depth = 0
-  let cur = ''
-  for (const ch of cls) {
-    if (ch === '[') depth++
-    else if (ch === ']') depth--
-    if (ch === ':' && depth === 0) { parts.push(cur); cur = '' } else cur += ch
-  }
-  return parts
-}
-const isSurfaceBg = (cls) => !variantsOf(cls).some((variant) => INTERACTIVE.test(variant) || DESCENDANT.test(variant))
+const isSurfaceBg = (cls) => !splitVariants(cls).variants.some((variant) => INTERACTIVE.test(variant) || DESCENDANT.test(variant))
 
 export function checkSource(src, file = '<source>') {
   const issues = []
