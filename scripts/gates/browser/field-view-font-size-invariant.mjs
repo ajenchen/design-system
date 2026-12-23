@@ -147,7 +147,8 @@ const modesExit = booleanExit || await runSourceRows({
       apply: (s) => replaceOnce(s, /\{contentBlocks\(children\)\}<\/DocumentLevelProvider>/, "{title === 'view' || title === '清單顯示' ? <div data-big=\"\"><style>{'[data-big] * { font-size: 23px }'}</style>{contentBlocks(children)}</div> : contentBlocks(children)}</DocumentLevelProvider>") },
     { id: 'page-style-on-example-text', group: 'modes', what: '範例頁的樣式把範例裡的 span 放大(輸入框與選項的字不是 span,兩段就不一樣大)', css: '\n[data-example-section] span { font-size: var(--font-body-lg-size); }\n', red: ['modes-input', 'modes-numberinput', 'modes-radiogroup'] },
     { id: 'view-title-renamed', group: 'modes', what: '範例的檢視段標題改了名,找不到那一段(沒量到不算相等)', file: 'components/Combobox/combobox.stories.tsx', red: ['modes-combobox'],
-      apply: (s) => replaceOnce(s, /<ExampleSection title="清單顯示">/, '<ExampleSection title="分類">') },
+      // 錨在「四模式」那一則裡:同一檔別則就算有同名的一段,那一段也不量
+      apply: (s) => replaceOnce(s, /(export const Modes: Story = \{(?:(?!\nexport const )[\s\S])*?)<ExampleSection title="清單顯示">/, '$1<ExampleSection title="分類">') },
   ],
 })
 if (modesExit || process.argv.includes('--source')) process.exit(modesExit)
