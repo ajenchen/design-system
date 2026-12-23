@@ -348,16 +348,19 @@ try {
             clientX: x,
             clientY: y,
             ctrlKey,
-            deltaY: ctrlKey ? -500 : 8,
+            deltaY: ctrlKey ? -20 : 8,
             cancelable: true,
             bubbles: true,
           }),
         )
-      for (let i = 0; i < 24; i++) send(true)
+      // Small samples, as from fingers. Whole notches at one instant count as one.
+      for (let i = 0; i < 60; i++) send(true)
       await new Promise(requestAnimationFrame)
       for (let i = 0; i < 90 && el.dataset.animating; i++) await new Promise(requestAnimationFrame)
       const rect = () => el.querySelector('.uf-world').getBoundingClientRect()
       const before = rect()
+      const scale = () => new DOMMatrix(el.querySelector('.uf-world').style.transform).a
+      const top = scale()
       let starts = 0
       el.addEventListener('uf-viewstart', () => starts++)
       send(true)
@@ -365,8 +368,9 @@ try {
       send(false)
       await new Promise(requestAnimationFrame)
       const after = rect()
-      return { limit, starts, dy: after.top - before.top, dw: after.width - before.width }
+      return { top, limit, starts, dy: after.top - before.top, dw: after.width - before.width }
     }, pos)
+    assert(result.top > 3.999, '沒有放到最大，後面量的不算數')
     assert.equal(result.limit, 0, '倍率不變時不該中斷背景準備')
     assert.equal(result.starts, 1, '同一幀內的平移仍要中止背景載入')
     assert.ok(Math.abs(result.dy + 8) < 0.1 && Math.abs(result.dw) < 0.1)
@@ -586,7 +590,7 @@ try {
   const devices = [
     ...notches,
     ['Linux 滑鼠', Array(7).fill([80, 0, 120]), 'ctrlKey'],
-    ['Linux 滑鼠轉快', [1, 1, 2, 2, 3, 2, 1].map((n) => [18, 0, 120 * n, 120 * n]), 'ctrlKey'],
+    ['Linux 滑鼠轉快', [2, 1, 1, 2, 3, 2, 1].map((n) => [18, 0, 120 * n, 120 * n]), 'ctrlKey'],
     ['舊版 Linux 滑鼠', Array(7).fill([80, 0, 53]), 'ctrlKey'],
     ['Mac 滑鼠慢轉', Array(6).fill([110, 0, 4]), 'metaKey'],
     ['Mac 滑鼠一般轉', spin.map((n) => [60, 0, 4 * n]), 'metaKey'],
@@ -596,6 +600,8 @@ try {
     ['Mac 滑鼠實錄', recorded, 'metaKey'],
     ['Mac 滑鼠實錄，螢幕快一倍', halved, 'metaKey'],
     ['觸控板捏合', push(30, 4).map((v) => [frame, 0, v]), 'ctrlKey', { fingers: true }],
+    // A busy page hears the first samples as one, large like a notch. Small ones follow.
+    ['電腦剛忙完的觸控板捏合', [36, ...push(20, 4)].map((v) => [frame, 0, v]), 'ctrlKey', { fingers: true }],
     // The key is let go while the page still coasts. That tail must not turn into a pan.
     [
       '觸控板兩指滑',
@@ -757,6 +763,9 @@ try {
   // what it reads. It must zoom by a quarter all the same, and fingers never like it.
   const readings = [
     ['Windows 滑鼠', { delta: 100, count: 120 }],
+    // The page hears of no key while the address bar has the focus.
+    ['Windows 滑鼠，焦點在網址列', { delta: 100, count: 120, unheard: true }],
+    ['Windows 滑鼠，螢幕 250%', { delta: 40, count: 120 }],
     ['Linux 滑鼠', { delta: 120, count: 120 }],
     ['舊版 Linux 滑鼠', { delta: 53, count: 120 }],
     ['Mac 滑鼠慢轉', { delta: 4, count: 120 }],
@@ -767,13 +776,13 @@ try {
   ]
   await test('每種滾輪在任何網頁縮放下，一格都放大約四分之一，手指不受影響', async ({ page, button, box }) => {
     const table = {}
-    for (const [name, { delta, count, fingers, pinch }] of readings)
+    for (const [name, { delta, count, fingers, pinch, unheard = pinch }] of readings)
       for (const enlarged of [1, 1.1, 1.25, 1.5]) {
         await button('全圖').click()
         const a = await box()
         const at = { x: Math.round(a.x + a.width / 2), y: Math.round(a.y + a.height / 2) }
         await page.mouse.move(at.x, at.y)
-        if (!pinch) await page.keyboard.down('Control')
+        if (!unheard) await page.keyboard.down('Control')
         const zoomed = await page.evaluate(
           async ({ at, delta, count, wait, samples }) => {
             const pane = document.querySelector('.uf-scroll')
@@ -805,7 +814,7 @@ try {
             ...(fingers ? { wait: frame, samples: 12 } : { wait: 100, samples: 4 }),
           },
         )
-        if (!pinch) await page.keyboard.up('Control')
+        if (!unheard) await page.keyboard.up('Control')
         const percent = 100 * (Math.exp(zoomed) - 1)
         ;(table[name] ??= []).push(percent.toFixed(1) + '%')
         const where = name + '，網頁 ' + Math.round(100 * enlarged) + '%'

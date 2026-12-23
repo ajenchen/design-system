@@ -246,25 +246,14 @@ try {
         await childToggle.click()
         assert.equal(await child.evaluate(() => window.left), 0, '快速鍵不應換到別的範例')
         assert.equal(new URL(child.url()).searchParams.get('path'), '/story/' + id)
-        // A phone gets the desktop screen of the canvas as a whole, laid out like there.
-        const shown = () =>
-          child.evaluate(() => {
-            const el = document.getElementById('storybook-preview-iframe')
-            const { x, y, width, height } = el.getBoundingClientRect()
-            const pane = document.getElementById('storybook-preview-wrapper').getBoundingClientRect()
-            const inside = x >= pane.x - 0.5 && y >= pane.y - 0.5 && x + width <= pane.right + 0.5 && y + height <= pane.bottom + 0.5
-            return { layout: [el.offsetWidth, el.offsetHeight], width, height, pane: [pane.width, pane.height], inside }
-          })
-        const wide = await shown()
-        assert.deepEqual([wide.width, wide.height], wide.pane, '桌機視窗應照 Storybook 原本的大小')
-        await child.setViewportSize({ width: 402, height: 677 })
-        await child.goto(again.href)
-        const small = await (await child.waitForSelector('#storybook-preview-iframe')).contentFrame()
-        await waitForStory(small, '[data-flow-ready="' + graph.start + '"]', 21000)
-        const phone = await shown()
-        console.log('手機外開', phone)
-        assert.deepEqual(phone.layout, [data.width, data.height], '手機應照流程取景的尺寸排版')
-        assert(phone.inside && (phone.width > phone.pane[0] - 1 || phone.height > phone.pane[1] - 1), '手機應看得到整張畫面')
+        const wide = await child.evaluate(() => {
+          const size = (id) => {
+            const { width, height } = document.getElementById(id).getBoundingClientRect()
+            return [width, height]
+          }
+          return [size('storybook-preview-iframe'), size('storybook-preview-wrapper')]
+        })
+        assert.deepEqual(wide[0], wide[1], '桌機視窗應照 Storybook 原本的大小')
       }
     } finally {
       await child.close()
@@ -297,6 +286,47 @@ try {
   assert.equal(opened, 2)
   console.log('PASS 鍵盤與滑鼠各開一個原型分頁，返回保留視野與焦點')
   assert.deepEqual(specs, [], '一般瀏覽不應下載檢閱資料')
+  // The steps need the room they were captured in, and so does the product.
+  // A phone gets that same screen, made small enough to be seen as a whole.
+  const states = Object.keys(graph.nodes)
+  const small = []
+  await Promise.all(
+    [0, 1, 2].map(async (lane) => {
+      const phone = await localPage(
+        b,
+        url,
+        { viewport: { width: 402, height: 677 }, hasTouch: true, isMobile: true, locale: 'zh-TW' },
+        errors,
+      )
+      for (let i = lane; i < states.length; i += 3) {
+        const link = new URL(manager)
+        const args = { path: '/story/' + id, args: 'node:' + states[i], singleStory: 'true', uf: 'play' }
+        for (const [name, value] of Object.entries(args)) link.searchParams.set(name, value)
+        await phone.goto(link.href)
+        try {
+          const host = await phone.waitForSelector('#storybook-preview-iframe')
+          const frame = await host.contentFrame()
+          await waitForStory(frame, '[data-flow-ready="' + states[i] + '"]', 21000)
+          const size = await host.evaluate((el) => [el.clientWidth, el.clientHeight])
+          assert.deepEqual(size, [data.width, data.height], '沒有照取景尺寸開')
+          // All of it is in view and as large as it can be, and its far corner answers to a finger.
+          const seen = await host.evaluate((el) => {
+            const r = el.getBoundingClientRect()
+            const pane = document.getElementById('storybook-preview-wrapper').getBoundingClientRect()
+            const inside = r.x > pane.x - 1 && r.y > pane.y - 1 && r.right < pane.right + 1 && r.bottom < pane.bottom + 1
+            const filled = Math.max(r.width / pane.width, r.height / pane.height) > 0.99
+            return { inside, filled, corner: document.elementFromPoint(r.right - 4, r.bottom - 4) === el }
+          })
+          assert.deepEqual(seen, { inside: true, filled: true, corner: true }, '看不到整張畫面')
+        } catch (error) {
+          small.push(states[i] + '：' + error.message.split('\n')[0])
+        }
+      }
+      await phone.close()
+    }),
+  )
+  assert.deepEqual(small, [], '手機開不到指定畫面')
+  console.log('PASS 手機尺寸開啟', states.length, '個狀態，都到得了，也看得到整張')
   // Hit the visible centre of a trigger without enabling Dev Mode first.
   // The dot and wire must pass the click through to the source image.
   const marker = pane.locator('.uf-dot:not(.uf-key)').first()

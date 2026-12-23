@@ -26,8 +26,8 @@ const oneNotch = 30
 // on Linux and for the touchpads of Windows, 120 for every 53 on ChromeOS, and
 // 3 on a Mac, like Safari. Zooming the page divides both sides alike.
 const perPixel = [1, 120 / 53, 3]
-// The smallest whole notch, in pixels: that of Linux with the page at 500%.
-const wholeNotch = 24
+// The smallest whole notch, in pixels: a Windows screen at 250% with the page at 150%.
+const wholeNotch = 26
 
 // How far the view still has to go. Each sample adds to it and every paint
 // covers a share, critically damped, so motion neither stops between two
