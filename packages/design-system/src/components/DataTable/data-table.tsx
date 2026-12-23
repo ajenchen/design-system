@@ -5303,6 +5303,15 @@ function DataTableInner<TData extends RowData>(
         setRangeFocus(null)
       }
       : undefined
+    // Shift+點 = 延伸格範圍,瀏覽器預設卻把兩次點擊之間的文字一起反白(沒選到的欄也藍一片)→ 擋掉這一下的預設。
+    // 預設聚焦也一起擋掉了,所以自己把焦點交給根節點(點格原本就落在它身上)。沒按 Shift、還沒有起點、不是試算表模式:拖選字照舊。
+    const onSpreadsheetCellMouseDown = onSpreadsheetCellClick
+      ? (e: React.MouseEvent<HTMLElement>) => {
+        if (e.button !== 0 || !e.shiftKey || rangeAnchorRef.current == null || !pressLandedInDom(e) || pressLandedOnInner(e, CELL_OWN_CLICK)) return
+        e.preventDefault()
+        if (document.activeElement !== tableRef.current) tableRef.current?.focus({ preventScroll: true })
+      }
+      : undefined
 
     // L4 nested rows:該 cell 是否是 row 第 1 個非 select content cell(注入 chevron + indent)
     // 對齊 TreeView design language(token `--tree-indent-{sm,md,lg}` 為 SSOT,跨元件視覺一致)
@@ -5465,6 +5474,7 @@ function DataTableInner<TData extends RowData>(
           // 名字 2026-11-15 前叫 --cell-hover-outline-color(開頭對不到主人;data-table.spec.md「儲存格滑過外框色」,稽核 P16)
           ...(experimentalSpreadsheetOverlay && { '--table-cell-hover-outline-color': 'transparent' } as React.CSSProperties),
         }}
+        onMouseDown={onSpreadsheetCellMouseDown}
         onClick={spreadsheetMode ? onSpreadsheetCellClick : onEditableCellClick}
         // a11y(2026-07-14 dim-10 修):非 spreadsheet 的 inlineEdit cell 原本只有 onClick —
         // 鍵盤 user 無法聚焦 cell、無法進入編輯(WCAG 2.1.1)。
