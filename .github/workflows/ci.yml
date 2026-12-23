@@ -853,7 +853,7 @@ jobs:
           # 改了已知標記的字卻沒補,都在 PR 上紅;合成的無主 / 過期 / @story-history 兩面必須紅。用真實時鐘跑照舊不接 PR
           # (每週一在 packaging-canary.yml「Monitor exemption review dates」跑;knowledge-prune 的 `--report` 看全貌):時間型閘接進 PR,跟改動無關的 PR 會因為某個標記的日期
           # 剛好跨過 180 天而紅(M37 第九個形狀)。純 Node,本機約 5 秒。
-          node scripts/tests/tools/test-exemption-expiry-invariant.mjs
+          node scripts/tests/gates/static/test-exemption-expiry-invariant.mjs
           # 同一份「只在夜間可達」清單裡刻意沒接的(2026-11-20 逐支在 HEAD 上跑過;接紅閘等於讓每個 PR 一起紅,所以紅的先留在夜間、原因記在這裡):
           #   要瀏覽器 —— audit-consumer-a11y 的真瀏覽器對照(audit-a11y 2026-11-26 已接進 verify-browser-a11y;它的欠債清單判定表 2026-11-30 起在上面
           #     「Registered test scripts nothing was running」跑 --decision-table)。要網路或本機環境的真查 —— check-branch-protection(GitHub API,真查由 release:status / release:auto 每輪讀)、

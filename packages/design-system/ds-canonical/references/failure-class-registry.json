@@ -4118,7 +4118,7 @@
     "scripts/gates/static/compile-stories.mjs#MIGRATION_DEBT"
    ]
   },
-  "scripts/tools/exemption-expiry-invariant.mjs": {
+  "scripts/gates/static/exemption-expiry-invariant.mjs": {
    "lists": [
     "scripts/data/exemption-expiry-baseline.json#entries"
    ]
@@ -4225,7 +4225,7 @@
   "scripts/tests/lib/test-defense-health.mjs": {
    "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
   },
-  "scripts/tests/tools/test-exemption-expiry-invariant.mjs": {
+  "scripts/tests/gates/static/test-exemption-expiry-invariant.mjs": {
    "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
   },
   "scripts/tests/test-gate-meta-test-exclusion-inventory.mjs": {

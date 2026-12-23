@@ -111,7 +111,7 @@ jobs:
 
   # 豁免標記到期複查,用今天的日期判(BL-279 (7)):同一支閘在 PR 上把時鐘釘在 baseline 的 recordedAt(ci.yml verify-static),
   # 日期跨過 180 天不會讓跟改動無關的 PR 變紅 —— 代價是到期沒有人喊;這裡每週用真的時鐘跑一次。紅 = 有標記過期或無主:
-  # 複查後把日期改成複查日,或拿掉那個豁免(寫法在 scripts/tools/exemption-expiry-invariant.mjs 檔頭「判準」)。純 Node、不裝套件、不連網,約 1 秒。
+  # 複查後把日期改成複查日,或拿掉那個豁免(寫法在 scripts/gates/static/exemption-expiry-invariant.mjs 檔頭「判準」)。純 Node、不裝套件、不連網,約 1 秒。
   exemption-expiry:
     name: Monitor exemption review dates(BL-279)
     needs: [request-gate]
@@ -126,4 +126,4 @@ jobs:
         with:
           node-version-file: .node-version
       - name: Exemption markers against today's date
-        run: node scripts/tools/exemption-expiry-invariant.mjs
+        run: node scripts/gates/static/exemption-expiry-invariant.mjs

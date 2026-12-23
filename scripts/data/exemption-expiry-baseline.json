@@ -1,6 +1,6 @@
 {
   "note": "豁免標記到期複查的棘輪。這裡記的是「目前已知的無主(無日期無指標)/ 過期(日期超過 N 天)」標記。數字只准往下 —— 新增的無主、新過期的會讓 exemption-expiry-invariant.mjs 變紅。修好(補日期 / 指標、或拿掉豁免)之後跑 --update-baseline 重記。key 不含行號;改了標記的字仍沒補日期會以新 key 變紅,那是刻意的。",
-  "generatedBy": "scripts/tools/exemption-expiry-invariant.mjs --update-baseline",
+  "generatedBy": "scripts/gates/static/exemption-expiry-invariant.mjs --update-baseline",
   "reviewAfterDays": 180,
   "recordedAt": "2026-12-22",
   "count": 335,

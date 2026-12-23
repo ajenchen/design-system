@@ -20,10 +20,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { runGateSelftestMeta } from '../../lib/gate-selftest-meta.mjs'
-import { BASELINE, REVIEW_AFTER_DAYS, evaluate, loadBaseline, scanText, selftest, verdictOf } from '../../tools/exemption-expiry-invariant.mjs'
+import { runGateSelftestMeta } from '../../../lib/gate-selftest-meta.mjs'
+import { BASELINE, REVIEW_AFTER_DAYS, evaluate, loadBaseline, scanText, selftest, verdictOf } from '../../../gates/static/exemption-expiry-invariant.mjs'
 
-const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 const DAY = 86_400_000
 const iso = (d) => d.toISOString().slice(0, 10)
 const baseline = loadBaseline(BASELINE)
@@ -144,4 +144,4 @@ check('0 檔 → 判為儀器失效(沒量到 ≠ 沒有豁免)', () => {
 
 console.log(`\n✓ exemption-expiry-invariant meta-test ${passed} 題全過;接著跑共用的「現況必綠 + --selftest 必紅」`)
 // baseline 那一半把 now 釘在 recordedAt:這支證明的是儀器會紅,不是今天有沒有東西到期(那是閘自己的執行要講的)。
-runGateSelftestMeta('scripts/tools/exemption-expiry-invariant.mjs', { baseArgs: [`--now=${baseline.recordedAt}`], selftestArgs: ['--selftest', `--now=${baseline.recordedAt}`] })
+runGateSelftestMeta('scripts/gates/static/exemption-expiry-invariant.mjs', { baseArgs: [`--now=${baseline.recordedAt}`], selftestArgs: ['--selftest', `--now=${baseline.recordedAt}`] })
