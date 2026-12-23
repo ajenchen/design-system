@@ -807,6 +807,9 @@ try {
     ['Windows 滑鼠，一格分 8 筆，第一筆併成 90', { delta: 100, count: 120, parts: 8, merged: [6] }],
     ['Windows 滑鼠，一格分 8 筆，每筆併成 90', { delta: 100, count: 120, parts: 8, merged: [6, 6, 6, 6, 6] }],
     ['Windows 滑鼠，一格分 8 筆，第一筆併成 105', { delta: 100, count: 120, parts: 8, merged: [7] }],
+    // This passes for a notch at 150% until the next sample, so the first one counts in
+    // full. Four notches then make 31.1% each, and 45.5% if what follows changed nothing.
+    ['Windows 滑鼠，一格分 12 筆，第一筆併成 80', { delta: 100, count: 120, parts: 12, merged: [8], most: 32 }],
     ['Windows 觸控板兩指滑', { delta: 9, count: 9, fingers: true }],
     ['Linux 觸控板兩指滑', { delta: 9, count: 9, fingers: true }],
     // Fingers may begin with just what a part of a notch moves.
@@ -860,7 +863,7 @@ try {
   await test('每種滾輪在任何網頁縮放下，一格都放大約四分之一，手指不受影響', async ({ page, button, box }) => {
     const table = {}
     for (const [name, reading] of readings) {
-      const { delta, fingers, parts, merged, pinch, unheard = pinch } = reading
+      const { delta, fingers, parts, merged, most = 30, pinch, unheard = pinch } = reading
       for (const enlarged of merged ? [1] : [0.67, 0.75, 1, 1.1, 1.25, 1.5, 2, 3, 5]) {
         // Little is left then of a count without its fraction.
         if (parts === 15 && enlarged > 2) continue
@@ -875,7 +878,7 @@ try {
         const percent = 100 * (Math.exp(zoomed) - 1)
         ;(table[name] ??= []).push(percent.toFixed(1) + '%')
         const where = name + '，網頁 ' + Math.round(100 * enlarged) + '%'
-        if (!fingers) assert(percent > 25 && percent < 30, where + '，一格放大 ' + percent.toFixed(1) + '%')
+        if (!fingers) assert(percent > 25 && percent < most, where + '，一格放大 ' + percent.toFixed(1) + '%')
         else {
           const wanted = 100 * (Math.exp((delta / enlarged) * 0.01) - 1)
           assert(Math.abs(percent - wanted) < 0.1, where + '，每次放大 ' + percent.toFixed(2) + '%，應為 ' + wanted.toFixed(2) + '%')
