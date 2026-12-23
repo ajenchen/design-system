@@ -2370,12 +2370,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:065b6687067b84f401e73c431285836e0cc16fb4d30598d8e22671756bcdf5ea",
+      "hash": "sha256:8964886ca5e9cc13c41347ec99bc983ff08eb2131730fca9a87bbb1c66d0c6e0",
       "id": "protected-root-classification-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/protected-root-classification.json",
-      "size": 56745,
+      "size": 57263,
       "type": "file"
     },
     {
