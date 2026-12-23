@@ -504,7 +504,7 @@ const MUTANTS = [
     id: 'width-no-viewport-clamp',
     what: '沒有視窗夾限(修前排序面板的病:375px 寬時面板 480、× 出畫面;篩選面板的下限也不再讓位給視窗)',
     file: WIDTH_LIB,
-    expectRed: ['sort-w-375', 'filter-w-375', 'vis-w-375'],
+    expectRed: ['sort-w-375', 'filter-w-375', 'vis-w-375', 'filter-w-390-rows', 'filter-w-390-nested-rows'],
     apply: (src) => replaceOnce(src, /const vp = OVERLAY_VIEWPORT_MAX_WIDTH/, "const vp = '100000px'"),
   },
   {
@@ -597,8 +597,8 @@ const MUTANTS = [
     id: 'popover-hug-ignored',
     what: 'PopoverContent width="hug" 不作用(停在預設 18rem,面板被外層裁掉)',
     file: POPOVER,
-    // minWidth 兩格也站在 hug 上:不跟內容 → 停在 18rem,240 那格與「內容比 240 窄」的對照格一起紅
-    expectRed: ['popover-w-hug', 'popover-w-min', 'popover-w-min-control'],
+    // minWidth 兩格也站在 hug 上:不跟內容 → 停在 18rem,240 那格與「內容比 240 窄」的對照格一起紅;390 寬的篩選面板也停在 18rem,條件列捲不到
+    expectRed: ['popover-w-hug', 'popover-w-min', 'popover-w-min-control', 'filter-w-390-rows', 'filter-w-390-nested-rows'],
     apply: (src) => replaceOnce(src, /width === "hug" && "w-auto",/, 'false,'),
   },
   // ── 打開時焦點落點(7,2026-12-10 BL-386):各把一處改回修前 ──
@@ -947,7 +947,8 @@ window.__probeWidth = () => {
 /** 篩選面板的每一條條件:捲到最右、把那一列捲進畫面,量值欄多寬、值欄與刪除鈕的正中間點到的是不是自己、刪除鈕有沒有跑出群組的灰底 */
 window.__probeFilterRows = () => {
   const host = document.getElementById('scene-host')
-  const body = host?.querySelector('[data-popover-body]')
+  // 不靠 data-popover-body 找:有一個突變就是拿掉那個標記(filter-body-unmarked),靠它會變成量不到、不是紅
+  const body = host?.querySelector('[data-slot="surface-body"]')
   if (!body) return null
   const hitsSelf = (el) => {
     const b = el.getBoundingClientRect()

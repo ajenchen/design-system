@@ -4,6 +4,10 @@
 // 規格:`../data-table.spec.md`「Cell errors」;閘:`scripts/gates/browser/data-table-invariants.mjs` I62。
 // 依據:AG Grid 把新出現的錯誤合併後送進一個 polite 區、不用 alert
 // (https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/edit/utils/validationAnnouncements.ts#L206)。
+// ────────────────────────────── 消費的 SSOT ──────────────────────────────
+// - 這支不畫畫面:只有一個 `role="status"` 的播報區(藏起來的外框在 data-table.tsx `liveRegions`)與「哪幾格掛 alert」的判斷,沒有自己的顏色、尺寸、間距。
+// - 播報字串:`DataTableLabels.cellErrorCount`(../../../lib/i18n),由呼叫端傳入
+// - 格錯誤的畫面與 `aria-describedby`:../data-table.spec.md「Cell errors」(表格的格自己畫)
 import * as React from 'react'
 
 type CellErrors = Record<string, string | string[]> | undefined
@@ -45,7 +49,7 @@ function nextSpoken(previous: Spoken | null, key: string, errors: CellErrors): S
 /**
  * @param errorsKey `cellErrors` 的內容壓成的字串(產品常寫行內物件,每次 render 都是新身分)
  * @param editingCellId 編輯中的格(`${rowId}__${columnId}`):改過的格之後再出錯就是單格出錯,訊息一樣也要唸
- * @returns `quietCells` 不掛 `alert` 的格;`liveRegion` 放在表格根節點之前、恆掛著
+ * @returns `quietCells` 不掛 `alert` 的格;`liveRegion` 恆掛著、自己不藏:跟排序播報區收在表格前面同一個 sr-only 外框裡(data-table.tsx `liveRegions`)
  */
 export function useCellErrorAnnouncement(errors: CellErrors, errorsKey: string, editingCellId: string | null, sentence: (count: number) => string) {
   const [stored, setStored] = React.useState<Spoken>(() => nextSpoken(null, errorsKey, errors))
@@ -70,7 +74,7 @@ export function useCellErrorAnnouncement(errors: CellErrors, errorsKey: string, 
   return {
     quietCells: quiet,
     liveRegion: (
-      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only" data-cell-error-live-region="">
+      <div role="status" aria-live="polite" aria-atomic="true" data-cell-error-live-region="">
         {batch && said === batch ? sentence(batch.count) : ''}
       </div>
     ),

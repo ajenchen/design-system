@@ -500,20 +500,32 @@ if (process.argv.includes("--unit-only")) {
   const CONTROL_TIMEOUT_MS = controlTimeoutMs();
 
   // 對照組:手勢正快的時候 400ms 不回報「收到了」→ 瀏覽器停送幀、畫面照樣更新 → 擷取紀錄必須看得出漏了,而且判無效
-  //(同一支閘平常那一面 = 沒有漏;這裡只跑一次量測,不經父程序重試)。
+  //(同一支閘平常那一面 = 沒有漏;每次只跑一次量測,不經父程序重試)。
+  // 這一趟連瀏覽器端的擷取紀錄都沒收到(依據 wall)= 儀器沒看到,不是閘看不出漏了:換一趟重量,三趟都收不到就以儀器失效紅
+  //(2026-12-23 PR CI 51420363557:紀錄整份沒收到,被讀成「閘看不出漏了」)。收到紀錄卻沒判無效 → 照紅,不重試。
   {
-    const caseOut = join(out, "dropped-frames");
-    rmSync(join(caseOut, "attempt-1"), { recursive: true, force: true });
-    const run = spawnSync(process.execPath, ["scripts/gates/browser/data-table-scroll-perception.mjs", `--static=${arg("static", process.env.DT_STATIC ?? "storybook-static")}`, `--out=${caseOut}`,
-      `--peak=${CONTROL_PEAK_PX_S}`, "--dpr=1", "--capture-sabotage=hold-ack"], { encoding: "utf8", timeout: CONTROL_TIMEOUT_MS, env: { ...process.env, DT_PERCEPTION_ATTEMPT: "1", DT_PERCEPTION_DEADLINE_EPOCH: "" } });
-    writeFileSync(join(out, "runtime-dropped-frames.log"), `${run.stdout}${run.stderr}`);
-    let summary = null;
-    try { summary = JSON.parse(readFileSync(join(caseOut, "attempt-1", "summary.json"), "utf8")); } catch {}
-    assert.ok(summary, `INSTRUMENT-FAIL:漏送幀的對照組沒有寫出 summary.json(exit ${run.status ?? run.signal}),日誌在 ${join(out, "runtime-dropped-frames.log")}`);
-    const cov = summary.captureCoverage;
-    assert.ok(cov.gapBasis === "trace" && summary.captureLoss.dropped > 0 && cov.judgedGapMs > captureGapLimitMs(1, {}) && cov.valid === false,
-      `故意漏送 400ms,閘必須看得出漏了並判這次擷取無效(得 依據 ${cov.gapBasis}、漏 ${summary.captureLoss?.dropped} 次、最長漏看 ${cov.judgedGapMs}ms、valid ${cov.valid})`);
-    console.log(`✓ 對照組(漏送幀):漏 ${summary.captureLoss.dropped} 次、最長漏看 ${Math.round(cov.judgedGapMs)}ms → 擷取無效`);
+    const TRACE_TRIES = 3;
+    for (let attempt = 1; ; attempt++) {
+      const caseOut = join(out, attempt === 1 ? "dropped-frames" : `dropped-frames-${attempt}`);
+      rmSync(join(caseOut, "attempt-1"), { recursive: true, force: true });
+      const run = spawnSync(process.execPath, ["scripts/gates/browser/data-table-scroll-perception.mjs", `--static=${arg("static", process.env.DT_STATIC ?? "storybook-static")}`, `--out=${caseOut}`,
+        `--peak=${CONTROL_PEAK_PX_S}`, "--dpr=1", "--capture-sabotage=hold-ack"], { encoding: "utf8", timeout: CONTROL_TIMEOUT_MS, env: { ...process.env, DT_PERCEPTION_ATTEMPT: "1", DT_PERCEPTION_DEADLINE_EPOCH: "" } });
+      const log = join(out, attempt === 1 ? "runtime-dropped-frames.log" : `runtime-dropped-frames-${attempt}.log`);
+      writeFileSync(log, `${run.stdout}${run.stderr}`);
+      let summary = null;
+      try { summary = JSON.parse(readFileSync(join(caseOut, "attempt-1", "summary.json"), "utf8")); } catch {}
+      assert.ok(summary, `INSTRUMENT-FAIL:漏送幀的對照組沒有寫出 summary.json(exit ${run.status ?? run.signal}),日誌在 ${log}`);
+      const cov = summary.captureCoverage;
+      if (cov.gapBasis !== "trace") {
+        assert.ok(attempt < TRACE_TRIES, `INSTRUMENT-FAIL:漏送幀的對照組 ${TRACE_TRIES} 趟都沒收到瀏覽器端的擷取紀錄(依據 ${cov.gapBasis}),沒量到;日誌在 ${log}`);
+        console.log(`· 對照組(漏送幀)第 ${attempt} 趟沒收到瀏覽器端的擷取紀錄(依據 ${cov.gapBasis}),重量`);
+        continue;
+      }
+      assert.ok(summary.captureLoss.dropped > 0 && cov.judgedGapMs > captureGapLimitMs(1, {}) && cov.valid === false,
+        `故意漏送 400ms,閘必須看得出漏了並判這次擷取無效(得 依據 ${cov.gapBasis}、漏 ${summary.captureLoss?.dropped} 次、最長漏看 ${cov.judgedGapMs}ms、valid ${cov.valid})`);
+      console.log(`✓ 對照組(漏送幀):漏 ${summary.captureLoss.dropped} 次、最長漏看 ${Math.round(cov.judgedGapMs)}ms → 擷取無效`);
+      break;
+    }
   }
 
   for (const mode of ["on", "ink"]) {

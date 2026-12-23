@@ -534,7 +534,13 @@ const CLIP_KINDS = Object.freeze({ one: '單行只有一顆', many: '單行多�
 const CLIP_PROBE = async ({ widths, longText, tolerance }) => {
   const num = (v) => parseFloat(v) || 0
   const rowOf = (tag) => { const list = tag.closest('span.contents'); return list ? list.parentElement : tag.parentElement }
-  const hostOf = (tag) => { let host = tag.closest('[data-field-mode]') ?? (tag.closest('span.contents') ? rowOf(tag) : null); for (let up = host; up; up = up.parentElement?.closest('[data-field-mode]')) host = up; return host }
+  const hostOf = (tag) => {
+    let host = tag.closest('[data-field-mode]') ?? (tag.closest('span.contents') ? rowOf(tag) : null)
+    for (let up = host; up; up = up.parentElement?.closest('[data-field-mode]')) host = up
+    // 標題在左邊的欄位:標題有自己的固定寬,縮整列會把值那一格壓成 0 → 只縮值那一格
+    if (host?.dataset.fieldOrientation === 'horizontal') host = [...host.children].find((c) => c.contains(tag)) ?? host
+    return host
+  }
   const tags = [...document.querySelectorAll('[data-tag-root]')].filter((t) => hostOf(t))
   const hosts = [...new Set(tags.map(hostOf))]
   const texts = tags.map((t) => t.querySelector('[data-tag-text]')?.firstChild).filter((n) => n?.nodeType === Node.TEXT_NODE)
