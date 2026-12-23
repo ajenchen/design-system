@@ -240,7 +240,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 
 ## anatomy story 結構
 
-互動 `Inspector`(切 `size` / `showHomeIcon` / `pathLength` / `maxItems` / collapse 設定,即時看路徑深度 × 折疊行為)搭配 `CollapseMatrix` / `SizeMatrix` / `ColorMatrix` / `StateBehavior` 結構矩陣,完整覆蓋 collapse 策略 × size × 當前頁狀態的決策維度。
+互動 `Inspector`(切 `size` / `showHomeIcon` / `pathLength` / `maxItems` / collapse 設定,即時看路徑深度 × 折疊行為)搭配 `SizeMatrix` / `ColorMatrix` 結構矩陣,完整覆蓋 collapse 策略 × size × 當前頁狀態的決策維度。
 
 ColorMatrix 已建:展示 BreadcrumbLink / Page / Separator / Ellipsis 四種節點的 default / hover / focus 色彩矩陣,採 fg-muted → fg-secondary → foreground 的 DS 內部資訊階層。
 

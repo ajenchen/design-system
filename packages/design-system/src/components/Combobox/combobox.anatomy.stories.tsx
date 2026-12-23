@@ -3,9 +3,9 @@ import { useState, useEffect, type ComponentProps } from 'react'
 import { Combobox } from './combobox'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Tag } from '@/design-system/components/Tag/tag'
-import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { CATEGORY_OPTIONS_WITH_CLOTHING as categoryOptions } from '@/design-system/stories-helpers/data/product-catalog'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -363,7 +363,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="切換模式、尺寸和換行設定，對照實際欄位與標籤間距。">
+    <ExampleSection title="元件檢閱器" description={<>切換模式、尺寸和換行設定，對照實際欄位與標籤間距。高度、外框顏色與四種模式是所有輸入欄位共用的，對照見 <StoryLink kind="Design System/Components/Field/設計規格" name="色彩對照表">Field 設計規格</StoryLink>。</>}>
       <InspectorInner />
     </ExampleSection>
   ),
@@ -375,93 +375,22 @@ export const Inspector = {
 
 export const ColorMatrix = {
   name: '色彩對照表',
-  render: () => {
-    const editStates: StateKey[] = ['default', 'hover', 'focus', 'disabled']
-    return (
-      <ExampleStack>
-        <ExampleSection title="各模式的欄位色彩" description="橫向比較預設、滑入與聚焦時的顏色。切換主題時色票同步更新。">
-          {/* edit mode */}
-        </ExampleSection>
-        <ExampleSection title="edit 模式">
-          <DocTable>
-              <thead><tr><Th>State</Th>{editStates.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
-              <tbody>
-                <tr>
-                  <Td mono>normal</Td>
-                  {editStates.map((st) => (
-                    <Td key={st} className="min-w-[180px]">
-                      <LiveCombobox
-                        options={categoryOptions}
-                        value={['electronics', 'food']}
-                        size="sm"
-                        disabled={st === 'disabled'}
-                        aria-label={`產品分類(${st})`}
-                      />
-                      <TokenAnnotation colors={st === 'disabled' ? TOKEN_MAP.disabled.default : TOKEN_MAP.edit[st]} />
-                    </Td>
-                  ))}
-                </tr>
-                <tr>
-                  <Td mono>error</Td>
-                  {editStates.map((st) => (
-                    <Td key={st} className="min-w-[180px]">
-                      <LiveCombobox
-                        options={categoryOptions}
-                        value={['electronics', 'food']}
-                        size="sm"
-                        error={st !== 'disabled'}
-                        disabled={st === 'disabled'}
-                        aria-label={`產品分類(錯誤態、${st})`}
-                      />
-                      <TokenAnnotation colors={st === 'disabled' ? TOKEN_MAP.disabled.default : ERROR_COLORS[st]} />
-                    </Td>
-                  ))}
-                </tr>
-              </tbody>
-            </DocTable>
-        </ExampleSection>
-
-        {/* readonly & disabled */}
-        <ExampleSection title="readonly / disabled">
-          <DocTable>
-              <thead><tr><Th>Mode</Th><Th>有值</Th><Th>空值</Th><Th>Token</Th></tr></thead>
-              <tbody>
-                {(['readonly', 'disabled'] as const).map((m) => (
-                  <tr key={m}>
-                    <Td mono>{m}</Td>
-                    <Td className="min-w-[180px]">
-                      <Combobox mode={m} options={categoryOptions} value={['electronics', 'food']} size="sm" aria-label={`產品分類(${m})`} />
-                    </Td>
-                    <Td className="min-w-[160px]">
-                      <Combobox mode={m} options={categoryOptions} value={[]} size="sm" aria-label={`產品分類(${m}、空值)`} />
-                    </Td>
-                    <Td className="min-w-[160px]">
-                      <TokenAnnotation colors={TOKEN_MAP[m].default} />
-                    </Td>
-                  </tr>
-                ))}
-              </tbody>
-            </DocTable>
-        </ExampleSection>
-
-        {/* Tag colors in disabled mode */}
-        <ExampleSection title="disabled 模式的 Tag 色彩" description={<>disabled 時 Tag 使用 bg-disabled (neutral-2) + text-fg-disabled (neutral-6)，原本的顏色完全移除。</>}>
-          <div className="flex items-center gap-4">
-            <div className="flex flex-col gap-1 items-start">
-              <SpecLabel>正常 Tag</SpecLabel>
-              <Tag size="sm">Electronics</Tag>
-            </div>
-            <SpecLabel>vs</SpecLabel>
-            <div className="flex flex-col gap-1 items-start">
-              <SpecLabel>disabled Tag</SpecLabel>
-              {/* aria-disabled:這顆畫的是「停用中的 Tag」,明告 inactive 才不會被 axe 當一般文字誤報 color-contrast(2026-09-29,待辦總帳 OE21) */}
-              <Tag size="sm" className="bg-disabled text-fg-disabled" aria-disabled="true">Electronics</Tag>
-            </div>
-          </div>
-        </ExampleSection>
-      </ExampleStack>
-    )
-  },
+  render: () => (
+    <ExampleSection title="disabled 模式的 Tag 色彩" description={<>disabled 時 Tag 使用 bg-disabled (neutral-2) + text-fg-disabled (neutral-6)，原本的顏色完全移除。外框、文字與圖示的顏色和其他輸入欄位相同，切換「元件檢閱器」即可查看。</>}>
+      <div className="flex items-center gap-4">
+        <div className="flex flex-col gap-1 items-start">
+          <SpecLabel>正常 Tag</SpecLabel>
+          <Tag size="sm">Electronics</Tag>
+        </div>
+        <SpecLabel>vs</SpecLabel>
+        <div className="flex flex-col gap-1 items-start">
+          <SpecLabel>disabled Tag</SpecLabel>
+          {/* aria-disabled:這顆畫的是「停用中的 Tag」,明告 inactive 才不會被 axe 當一般文字誤報 color-contrast(2026-09-29,待辦總帳 OE21) */}
+          <Tag size="sm" className="bg-disabled text-fg-disabled" aria-disabled="true">Electronics</Tag>
+        </div>
+      </div>
+    </ExampleSection>
+  ),
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -472,7 +401,7 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Size Token 對照" description="每個 size 對應的 token 一覽。tagPadding 用 calc() 計算確保 Tag 四邊等距——公式為 (field-height − 2px 邊框 − tag-height) / 2，sm/md 3px、lg 5px。Tag 間距固定 4px。">
+      <ExampleSection title="標籤的尺寸與內距" description="標籤在欄位裡四邊等距。tagPadding 用 calc() 計算，公式為 (field-height − 2px 邊框 − tag-height) / 2，sm/md 3px、lg 5px。Tag 間距固定 4px。">
         {/* Token comparison table */}
         <DocTable>
             <thead><tr>
@@ -480,15 +409,6 @@ export const SizeMatrix = {
               {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
             </tr></thead>
             <tbody>
-              <tr>
-                <Td>高度</Td>
-                {SIZES.map((sz) => (
-                  <Td key={sz} mono>
-                    <div className="text-fg-secondary">{SIZE_SPECS[sz].heightToken}</div>
-                    <SpecLabel as="div">{SIZE_SPECS[sz].height}</SpecLabel>
-                  </Td>
-                ))}
-              </tr>
               <tr>
                 <Td>Tag 尺寸</Td>
                 {SIZES.map((sz) => (
@@ -508,37 +428,11 @@ export const SizeMatrix = {
                 ))}
               </tr>
               <tr>
-                <Td>右側內距</Td>
-                {SIZES.map((sz) => (
-                  <Td key={sz} mono>
-                    <div className="text-fg-secondary">paddingRight</div>
-                    <SpecLabel as="div">var(--field-px) (12px)</SpecLabel>
-                  </Td>
-                ))}
-              </tr>
-              <tr>
                 <Td>Tag 間距</Td>
                 {SIZES.map((sz) => (
                   <Td key={sz} mono>
                     <div className="text-fg-secondary">GAP</div>
                     <SpecLabel as="div">{SIZE_SPECS[sz].tagGap}</SpecLabel>
-                  </Td>
-                ))}
-              </tr>
-              <tr>
-                <Td>字體</Td>
-                {SIZES.map((sz) => (
-                  <Td key={sz} mono>
-                    <div className="text-fg-secondary">{SIZE_SPECS[sz].fontToken}</div>
-                    <SpecLabel as="div">{SIZE_SPECS[sz].font}</SpecLabel>
-                  </Td>
-                ))}
-              </tr>
-              <tr>
-                <Td>Icon 尺寸</Td>
-                {SIZES.map((sz) => (
-                  <Td key={sz} mono>
-                    <SpecLabel as="div">{SIZE_SPECS[sz].icon}px</SpecLabel>
                   </Td>
                 ))}
               </tr>
@@ -568,17 +462,6 @@ export const SizeMatrix = {
         </div>
       </ExampleSection>
 
-      {/* Visual preview — readonly */}
-      <ExampleSection title="預覽 — 各尺寸 readonly">
-        <div className="flex flex-col gap-3">
-          {SIZES.map((sz) => (
-            <div key={sz} className="flex items-center gap-3">
-              <Combobox mode="readonly" size={sz} options={categoryOptions} value={['electronics', 'food']} width={256} aria-label={`商品分類(readonly ${sz} 範例)`} />
-              <SpecLabel mono>size=&quot;{sz}&quot;</SpecLabel>
-            </div>
-          ))}
-        </div>
-      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -593,7 +476,6 @@ export const StateBehavior = {
     const allValues = ['electronics', 'furniture', 'food', 'lifestyle', 'clothing']
     const [overflowV, setOverflowV] = useState(allValues)
     const [wrapV, setWrapV] = useState(allValues)
-    const [clearV, setClearV] = useState(['electronics', 'food', 'lifestyle'])
     const [dismissV, setDismissV] = useState(['electronics', 'food', 'lifestyle'])
 
     return (
@@ -651,20 +533,7 @@ export const StateBehavior = {
           </div>
         </ExampleSection>
 
-        <ExampleSection title="清除全部（clearable）" description="按欄位右側的 × 清空選項和搜尋字。若清單已展開，清除後會保持開啟並反白第一列。">
-          <div className="flex items-center gap-4">
-            <Combobox
-              options={categoryOptions}
-              value={clearV}
-              onChange={setClearV}
-              clearable
-              width={256}
-              aria-label="產品分類(清除全部範例)"
-            />
-          </div>
-        </ExampleSection>
-
-        <ExampleSection title="逐項移除" description="按標籤上的 ×，或在清單中取消勾選。移除按鈕原本有焦點時，焦點先移到下一個可見的移除按鈕，沒有下一個才移到前一個。最後一個移除後回到欄位。標籤不能改名或拖曳排序。">
+        <ExampleSection title="逐項移除" description="按標籤上的 ×，或在清單中取消勾選。設定 clearable 可一次清空。移除按鈕原本有焦點時，焦點先移到下一個可見的移除按鈕，沒有下一個才移到前一個。最後一個移除後回到欄位。標籤不能改名或拖曳排序。">
           <div className="flex items-center gap-4">
             <Combobox
               options={categoryOptions}

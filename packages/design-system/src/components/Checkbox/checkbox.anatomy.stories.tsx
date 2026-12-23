@@ -5,7 +5,7 @@ import { CheckboxGroup } from './checkbox-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { WideFigure } from '@/design-system/stories-helpers/examples/document'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -110,20 +110,6 @@ export const Overview = {
             </div>
             <SpecLabel mono>內部 SelectionItem 處理 label 對齊與 padding</SpecLabel>
           </div>
-        </div>
-      </ExampleSection>
-
-      {/* Size catalog */}
-      <ExampleSection title="尺寸一覽" description="sm 和 md 的方框同為 16px，搭配標籤時列高跟著欄位尺寸變化。">
-        <div className="flex flex-col gap-3">
-          {SIZES.map((sz) => (
-            <div key={sz} className="flex items-center gap-4">
-              <div className="w-12 shrink-0 flex justify-center">
-                <Checkbox size={sz} defaultChecked aria-label={`${sz} 尺寸已勾選 Checkbox`} />
-              </div>
-              <SpecLabel>{SIZE_SPECS[sz].label}</SpecLabel>
-            </div>
-          ))}
         </div>
       </ExampleSection>
 
@@ -312,7 +298,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="切換勾選狀態，查看方框、邊框與圖示的顏色。">
+    <ExampleSection title="元件檢閱器" description={<>切換勾選狀態，查看方框、邊框與圖示的顏色。唯讀、純顯示與停用怎麼選，見 <StoryLink kind="Design System/Components/Field/設計規格" name="色彩對照表">Field 設計規格</StoryLink>。</>}>
       <InspectorInner />
     </ExampleSection>
   ),

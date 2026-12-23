@@ -78,6 +78,7 @@ export const UsageGuidance: Story = {
             aria-label="配送城市"
           />
           <StoryLink kind="Design System/Components/Combobox/展示" name="搜尋">比較兩種搜尋位置</StoryLink>
+          <StoryLink kind="Design System/Components/Select/展示" name="從伺服器搜尋">選項在伺服器上時怎麼搜尋</StoryLink>
         </TutorialRule>
       </UsageSection>
       <UsageSection kind="whenNot">

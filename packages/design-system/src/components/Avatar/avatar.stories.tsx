@@ -13,12 +13,6 @@ import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-syste
 // 沒有任何身分資料的頭像(無 alt、無 src)本身就是在示範「沒有資料時長怎樣」,沒有人可以接名片,維持原樣。
 const { alice, bob, bobWang, carol, dave } = SAMPLE_PEOPLE
 
-// Fallback story 的失敗路徑用同源 404:每個環境都一樣載不到,不靠網路。成功路徑 2026-11-15 起是名冊照片(之前是內嵌 SVG 人形;
-// 換成照片是【AI 推導 2026-11-15】—— user 選的是「Avatar 自己的頁面也改用名冊照片」,這一顆原本是示意圖、不是寫死的照片)——
-// 當初怕外部照片讓 a11y / visual runner 的 networkidle 不穩;現在瀏覽器閘一律經 scripts/lib/launch-browser.mjs 的 openStory 等圖片就緒,
-// i.pravatar.cc 由本機同尺寸替身供圖(demoImages 'local';跟基準圖比的才向真站要),已不等 networkidle。
-const missingAvatarImage = '/__avatar-fallback-missing__.jpg'
-
 const meta: Meta = {
   title: 'Design System/Components/Avatar/展示',
   tags: ['autodocs'],
@@ -59,37 +53,11 @@ export const Modes = {
 
 /* @story-history: Shapes / Colors / AllSizes retired 2026-05-17 per audit Dim 24 —
  *   anatomy.stories.tsx SizeMatrix(含 circle/square shape axis)+ ColorMatrix(12 hue + neutral × subtle/solid)
- *   已 cover trait grids。展示層保留 typical real-product 情境(Modes / Fallback / Status / Count badge 等),
+ *   已 cover trait grids,照片失效的替代順序由 StateBehavior 的表涵蓋。展示層保留 typical real-product 情境(Modes / InContext),
  *   避免跟 anatomy trait grid 重複。 */
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   5. Fallback 行為
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-export const Fallback = {
-  name: '備援顯示',
-  render: () => (
-    <ExampleSection title="照片載入失敗" description="若沒有另設圖示，頭像會改用姓名首字。缺少姓名時，只能顯示通用人像。">
-      <div className="flex items-center gap-[var(--layout-space-loose)]">
-        <ExampleGroup align="center">
-          <Avatar size={40} src={demoPersonPhoto('Alice Chen', 80)} alt={alice.name} hoverCard={samplePersonCard(alice)} />
-          <ExampleCaption>Alice 的照片</ExampleCaption>
-        </ExampleGroup>
-        <ExampleGroup align="center">
-          <Avatar size={40} src={missingAvatarImage} alt={bob.name} color="green" hoverCard={samplePersonCard({ ...bob, avatarSrc: missingAvatarImage })} />
-          <ExampleCaption>Bob 的姓名首字</ExampleCaption>
-        </ExampleGroup>
-        <ExampleGroup align="center">
-          <Avatar size={40} src={missingAvatarImage} color="yellow" />
-          <ExampleCaption>缺少姓名</ExampleCaption>
-        </ExampleGroup>
-      </div>
-    </ExampleSection>
-  ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   6. In Context — MenuItem
+   2. In Context — MenuItem
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const InContext = {

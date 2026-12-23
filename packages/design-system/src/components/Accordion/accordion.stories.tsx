@@ -28,8 +28,10 @@ const meta: Meta<typeof Accordion> = {
 export default meta
 type Story = StoryObj<typeof Accordion>
 
+// 只供量測(focus-indicator-invariants.mjs 量標題的焦點框、open-close-motion 量開合):讀者在「FAQ 常見問題」關掉「可以全部收起」看同一件事
 export const Default: Story = {
   name: '退款方式始終展開一段',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '退款只能走一種管道。切換付款方式後，畫面只保留該方式的入帳時間。' } } },
   render: () => (
     <div className="max-w-[480px]">
@@ -49,11 +51,18 @@ export const Default: Story = {
 
 // ── FAQ(single + collapsible)—— SaaS 說明頁 / 定價頁類 ─────────
 
-export const FAQ: Story = {
+export const FAQ: StoryObj<{ collapsible: boolean }> = {
   name: 'FAQ 常見問題',
-  render: () => (
+  args: { collapsible: true },
+  argTypes: { collapsible: { name: '可以全部收起', control: 'boolean' } },
+  parameters: {
+    controls: { include: ['可以全部收起'] },
+    docs: { description: { story: '一次看一則，開下一則時上一則會收起，再按同一個標題就全部收起。關掉「可以全部收起」後，畫面始終留一段展開，適合退款管道這類一定要看其中一種的內容。' } },
+  },
+  render: ({ collapsible }) => (
     <div className="max-w-[640px]">
-      <Accordion type="single" collapsible>
+      {/* 換條件就重新掛載:不能全部收起時,一開始就要有一段是展開的 */}
+      <Accordion key={String(collapsible)} type="single" collapsible={collapsible} defaultValue={collapsible ? undefined : 'item-1'}>
         <AccordionItem value="item-1">
           <AccordionTrigger>如何更改我的訂閱方案？</AccordionTrigger>
           <AccordionContent>

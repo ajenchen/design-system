@@ -6,11 +6,7 @@ import {
   AccordionContent,
 } from './accordion'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
-import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
-import { Input } from '@/design-system/components/Input/input'
 import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
-import { Folder, FileText } from 'lucide-react'
 
 const meta: Meta = {
   title: 'Design System/Components/Accordion/設計原則',
@@ -33,14 +29,15 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <DocText>讀者能從標題挑出想看的內容時，依照需要同時閱讀的段數選擇。</DocText>
         <TutorialList>
-          <li><StoryLink kind="Design System/Components/Accordion/展示" name="FAQ 常見問題">常見問題</StoryLink>一次看一則，讀完再按標題就能全部收起。</li>
-          <li><StoryLink kind="Design System/Components/Accordion/展示" name="退款方式始終展開一段">核對退款時間</StoryLink>要保留一段，切換方式才收起上一段。</li>
+          <li><StoryLink kind="Design System/Components/Accordion/展示" name="FAQ 常見問題">常見問題</StoryLink>一次看一則，讀完再按標題就能全部收起。一定要看其中一種時，改成始終留一段展開。</li>
           <li><StoryLink kind="Design System/Components/Accordion/展示" name="進階選項可隱藏">建立專案</StoryLink>先顯示主要欄位，進階選項和通知設定可同時展開對照。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
         <TutorialList>
-          <li>只有一段補充說明，改用<StoryLink kind="Design System/Components/Accordion/設計原則" name="單一項目不用 Accordion">原生收合區塊</StoryLink>。清單要逐批顯示，提供「顯示更多」按鈕。</li>
+          <li>只有一段補充說明，用原生 <code>&lt;details&gt;</code>，本身就支援鍵盤操作。清單要逐批顯示，提供「顯示更多」按鈕。</li>
+          <li>刪除確認按鈕和多步驟表單不要收進段落。收起後鍵盤焦點回不到裡面，操作就中斷了。說明文字和單獨填一次的欄位才適合收起。</li>
+          <li>段落裡不再放一層 Accordion。同一層的設定直接並列，要保留資料夾與文件的上下層時用 TreeView。</li>
           <li>需要標示流程進度時用 Steps，主選單用 Sidebar。</li>
         </TutorialList>
       </UsageSection>
@@ -84,110 +81,6 @@ export const UsageGuidance: Story = {
           </Accordion>
         </TutorialRule>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const NoNestingRule: Story = {
-  name: '不可巢狀',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="同一層的設定直接並列"
-        note="把顯示偏好和鍵盤快捷鍵藏進「一般設定」，讀者得先猜對分類才能找到選項。"
-      >
-        <Accordion type='multiple'>
-          <AccordionItem value='display'>
-            <AccordionTrigger>顯示偏好</AccordionTrigger>
-            <AccordionContent>跟隨系統切換淺色與深色模式。</AccordionContent>
-          </AccordionItem>
-          <AccordionItem value='keyboard'>
-            <AccordionTrigger>鍵盤快捷鍵</AccordionTrigger>
-            <AccordionContent>按 Ctrl + K 開啟搜尋。</AccordionContent>
-          </AccordionItem>
-        </Accordion>
-      </TutorialRule>
-
-      <TutorialRule
-        title="保留資料夾與文件的層級時，用 TreeView"
-        note="縮排能看出文件屬於哪個資料夾，收合時也知道會隱藏哪些文件。"
-      >
-        <TreeView aria-label='產品文件' defaultExpandedIds={['settings']}>
-          <TreeItem id='settings' icon={Folder} label='一般設定'>
-            <TreeItem id='display' icon={FileText} label='顯示偏好' />
-            <TreeItem id='keyboard' icon={FileText} label='鍵盤快捷鍵' />
-          </TreeItem>
-          <TreeItem id='security' icon={Folder} label='安全與登入' />
-        </TreeView>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const ContentRule: Story = {
-  name: '內容限制',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="把可以單獨填完的欄位放在一起"
-        note="自訂網域和頁面標題可以分開填寫。將兩段都展開，仍能核對網站設定。"
-      >
-        <Accordion type="multiple" defaultValue={['deploy']}>
-          <AccordionItem value='deploy'>
-            <AccordionTrigger>進階部署設定</AccordionTrigger>
-            <AccordionContent>
-              <FieldGroup>
-                <Field>
-                  <FieldLabel>專案識別碼</FieldLabel>
-                  <Input placeholder='例:Q2-RELEASE' />
-                </Field>
-                <Field>
-                  <FieldLabel>自訂網域</FieldLabel>
-                  <Input placeholder='your-team.example.com' />
-                </Field>
-              </FieldGroup>
-            </AccordionContent>
-          </AccordionItem>
-          <AccordionItem value='seo'>
-            <AccordionTrigger>SEO 與中繼資料</AccordionTrigger>
-            <AccordionContent>
-              <Field>
-                <FieldLabel>頁面標題</FieldLabel>
-                <Input placeholder='顯示於瀏覽器分頁與搜尋結果' />
-              </Field>
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
-      </TutorialRule>
-
-      <TutorialRule
-        title="判斷法 — 收起這段會中斷操作嗎？"
-        note="內容一旦收起，鍵盤焦點就無法回到裡面的按鈕或欄位。"
-      >
-        <TutorialList>
-          <li>查閱說明、填寫單一設定值，完成後就能收起。</li>
-          <li>刪除確認按鈕和多步驟表單不要藏在段落內，這類操作需要持續顯示的獨立區域。</li>
-        </TutorialList>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const SingleItemRule: Story = {
-  name: '單一項目不用 Accordion',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title={<>只有一段補充說明，用 <code>&lt;details&gt;</code></>}
-        note="摘要本身就是開關。原生元素已支援鍵盤操作，不必管理多段的展開狀態。"
-      >
-        <details>
-          <summary className='text-body font-medium text-foreground cursor-pointer'>
-            查看退款明細
-          </summary>
-          <p className='mt-[var(--layout-space-tight)] text-body text-fg-secondary'>已將 NT$1,280 退回尾號 4242 的信用卡。</p>
-        </details>
-      </TutorialRule>
     </TutorialPage>
   ),
 }

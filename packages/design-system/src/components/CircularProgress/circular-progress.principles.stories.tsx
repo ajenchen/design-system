@@ -24,7 +24,7 @@ export const UsageGuidance: Story = {
     <TutorialPage>
       <UsageSection kind="when">
         <TutorialList>
-          <li>在原位置顯示等待狀態。<StoryLink kind="Design System/Components/CircularProgress/設計規格" name="按鈕載入狀態">送出按鈕</StoryLink>要防止重複下單，<StoryLink kind="Design System/Components/CircularProgress/展示" name="欄位內載入">搜尋欄</StoryLink>仍要能改字。兩者都沿用內建圖示尺寸。</li>
+          <li>在原位置顯示等待狀態。<StoryLink kind="Design System/Components/Button/展示" name="載入中">送出按鈕</StoryLink>要防止重複下單，<StoryLink kind="Design System/Components/Select/展示" name="儲存選取結果">欄位</StoryLink>要讓人知道正在儲存或讀取。</li>
           <li>知道總量，才能顯示<StoryLink kind="Design System/Components/CircularProgress/展示" name="儲存格局部載入">每個檔案的完成比例</StoryLink>。等待連線時讓圓環轉動即可。</li>
           <li>單獨顯示預設為 24px，取代頭像時沿用原直徑。<StoryLink kind="Design System/Components/CircularProgress/展示" name="全頁浮層">整頁等待</StoryLink>時搭配 Empty，用 48px 並說明正在做什麼。</li>
         </TutorialList>

@@ -1,5 +1,4 @@
 // @principles-rationale: UsageGuidance merges WhenToUse + WhenNotToUse + Vs*Rule into single 使用指引 story per refactor task (2026-04-26)
-import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
   Carousel,
@@ -10,7 +9,6 @@ import {
   CarouselDots,
 } from './carousel'
 import { CITY_PHOTOS, LAPTOP_PHOTOS, SEASIDE_PHOTOS, demoPhoto, photoUnderText } from './_carousel-demo'
-import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -70,17 +68,6 @@ const PhotoSample = ({ label, photos }: { label: string; photos: readonly { labe
   </Carousel>
 )
 
-const CATEGORY_OPTIONS = ['全部', '3C 家電', '居家生活', '服飾配件', '美妝保養', '食品飲料', '運動戶外', '圖書文具', '母嬰玩具']
-/** 商品分類篩選列:DS ChipGroup 橫向捲動(可以真的勾選) */
-function CategoryChipScroll() {
-  const [selected, setSelected] = React.useState<string[]>(['全部'])
-  return (
-    <ChipGroup type="multiple" layout="scroll" aria-label="商品分類" value={selected} onValueChange={(v) => setSelected(v as string[])}>
-      {CATEGORY_OPTIONS.map((label) => <Chip key={label} value={label}>{label}</Chip>)}
-    </ChipGroup>
-  )
-}
-
 // ── Stories ──────────────────────────────────────────────────────────────────
 
 export const UsageGuidance: Story = {
@@ -93,16 +80,13 @@ export const UsageGuidance: Story = {
       <UsageSection kind="whenNot">
         <TutorialList>
           <li>資料表需要同時核對多筆數值，請用 DataTable。</li>
+          <li>要比較不同角度時，並排顯示縮圖。首頁主視覺建議最多五張，一般輪播最多七張，再多就直接從縮圖挑。</li>
           <li>不要讓重要資訊只出現在自動切換的圖片中。預設讓讀者決定閱讀速度，若要自動播放，必須提供暫停操作。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="siblings">
         <DocText>要直接找到成員名單，用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink> 按名稱切換，省去逐頁翻找。</DocText>
-        <TutorialRule title="分類篩選列用水平捲動" note="使用者需要掃視並勾選多個分類，可讓標籤列在任意位置停下。">
-          <div className="w-[480px] max-w-full">
-            <CategoryChipScroll />
-          </div>
-        </TutorialRule>
+        <DocText>分類篩選列要讓使用者掃視並勾選多個分類，用 Chip 的<StoryLink kind="Design System/Components/Chip/設計原則" name="超出處理:換行 vs 捲動 vs 選單">水平捲動</StoryLink>，可以在任意位置停下。</DocText>
       </UsageSection>
     </TutorialPage>
   ),
@@ -117,7 +101,7 @@ export const ArrowHoverOnly: Story = {
         note="箭頭只疊在照片或背景上。把標題放在下緣，切換圖片時就能讀完城市名稱。"
       >
         <ExampleGroup className="w-[480px] max-w-full">
-          <DocText>先移入指標，再移開並按 Tab。箭頭取得鍵盤焦點時仍然可見。</DocText>
+          <DocText>先移入指標，再移開並按 Tab。箭頭取得鍵盤焦點時仍然可見。看完最後一張再按下一張，會回到第一張。</DocText>
           <Carousel aria-label="推薦目的地" opts={{ loop: true }}>
             <CarouselContent>
               {cityPhotos.map((c) => (
@@ -153,29 +137,6 @@ export const ArrowHoverOnly: Story = {
         <ExampleGroup>
           <PhotoSample label="海景民宿" photos={SEASIDE_PHOTOS} />
           <ExampleCaption warn>下緣是白色浪花，指示點融進照片。</ExampleCaption>
-        </ExampleGroup>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const ItemCountLimit: Story = {
-  name: '輪播適合放幾張照片',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="需要比較不同角度時，並排顯示縮圖"
-        note={<>首頁主視覺建議最多五張，一般輪播最多七張。對照<StoryLink kind="Design System/Components/Carousel/展示" name="商品圖片輪播">四張商品照的輪播</StoryLink>，照片多時直接從縮圖找角度更快。</>}
-      >
-        <ExampleGroup className="w-[600px] max-w-full">
-          {/* 8 張商品總覽 = 展示頁「商品圖片輪播」那台筆電的八張照片(同一份資料,./_carousel-demo.ts;輪播只用前四張) */}
-          {/* @layout-space-magic-ok: 相簿縮圖格之間 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-          <div className="grid grid-cols-4 gap-2">
-            {LAPTOP_PHOTOS.map((p) => (
-              <div key={p.seed} role="img" aria-label={p.label} className="aspect-square rounded-md bg-cover bg-center" style={{ backgroundImage: `url(${demoPhoto(p.seed, 240, 240)})` }} />
-            ))}
-          </div>
-          <ExampleCaption>八張筆電照片同時呈現，讀者可以直接比較俯視與側面。</ExampleCaption>
         </ExampleGroup>
       </TutorialRule>
     </TutorialPage>

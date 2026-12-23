@@ -161,8 +161,10 @@ const tipSteps = [
   },
 ]
 
+// 只供量測(視覺標準圖、overlay-story-contract-invariant.mjs R19 量 3 行說明):讀者看「多步新手導覽」,差別只有 kind 換了標題列的字
 export const TipsMultiStep: Story = {
   name: '多步提示',
+  tags: ['test-only'],
   parameters: { ...stepTourParameters, docs: { description: { story: '這組「使用技巧」介紹熟悉功能的快捷操作，讀者可以直接挑想學的一項。' } } },
   render: () => <StepTour steps={tipSteps} kind="tips" />,
 }

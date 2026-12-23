@@ -59,7 +59,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <TutorialList>
           <li><StoryLink kind="Design System/Components/Button/展示" name="預設">送出申請或儲存草稿</StoryLink>時，先決定哪個動作最重要。</li>
-          <li>動作圖示放文字前，展開箭頭放最後。<StoryLink kind="Design System/Components/Button/展示" name="純圖示">純圖示按鈕</StoryLink>省略箭頭，另給讀屏名稱。<StoryLink kind="Design System/Components/Button/展示" name="顯示通知與待辦數量">計數</StoryLink>放文字旁，沒有文字才疊在圖示右上角。</li>
+          <li>動作圖示放文字前，展開箭頭放最後。<StoryLink kind="Design System/Components/Button/展示" name="純圖示">純圖示按鈕</StoryLink>省略箭頭，另給讀屏名稱。<StoryLink kind="Design System/Components/Badge/設計原則" name="三種放置模式">計數</StoryLink>放文字旁，沒有文字才疊在圖示右上角。</li>
           <li>按下去就直接刪除、救不回來時，用紅底的 <code>primary</code> 加 <code>danger</code>，例如<StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">確認框的最後一顆</StoryLink>。還會再確認的刪除按鈕預設用一般顏色，想先提醒使用者時再加 <code>danger</code>。</li>
           <li>尚未符合條件時<StoryLink kind="Design System/Components/Button/展示" name="停用">說明原因</StoryLink>。送出後仍在處理時，顯示<StoryLink kind="Design System/Components/Button/展示" name="載入中">載入進度</StoryLink>。</li>
         </TutorialList>
@@ -88,7 +88,7 @@ export const VariantRule: Story = {
     <TutorialPage>
       <TutorialRule
         title="主要動作用 primary"
-        note="每個操作區最多一個，讓使用者一眼找到下一步。"
+        note="每個操作區最多一個。儲存和另存新檔都用 primary，就看不出預設的儲存方式。"
       >
         <Button variant="primary" startIcon={Plus} onClick={done('已新增「未命名專案」')}>新增</Button>
       </TutorialRule>
@@ -105,7 +105,7 @@ export const VariantRule: Story = {
 
       <TutorialRule
         title="一般動作預設用 tertiary"
-        note="取消、匯出或卡片上的重複操作都不需要和主要動作爭取注意。"
+        note="取消、匯出都不需要和主要動作爭取注意。每張卡片都有「開啟」時也用 tertiary，把主要按鈕留給整頁的動作。"
       >
         <Button variant="tertiary" startIcon={Download} onClick={done('已匯出「Q3 訂單.csv」')}>匯出</Button>
       </TutorialRule>
@@ -172,42 +172,6 @@ export const LinkShapeRule: Story = {
         title="展開內容用按鈕，前往別頁用連結"
         note={<>預設按鈕可執行展開、選取等動作。要前往別頁，用 <code>asChild</code> 包住 <code>&lt;a href&gt;</code>，讀屏會報讀為連結，也能開新分頁。</>}
       />
-    </TutorialPage>
-  ),
-}
-
-export const PrimaryRule: Story = {
-  name: '主要按鈕限制',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule title="✅ 正確 — 唯一的 primary" note="儲存是主要動作，另存新檔是另一條路徑。">
-        <ButtonGroup>
-          <Button variant="primary" onClick={done('已儲存')}>儲存</Button>
-          <Button variant="tertiary" onClick={done('已另存新檔')}>另存新檔</Button>
-        </ButtonGroup>
-      </TutorialRule>
-
-      <TutorialRule title="❌ 兩個按鈕同樣突出" note="兩者都用 primary，就看不出預設的儲存方式。">
-        <ButtonGroup>
-          <Button variant="primary" onClick={done('已儲存')}>儲存</Button>
-          <Button variant="primary" onClick={done('已另存新檔')}>另存新檔</Button>
-        </ButtonGroup>
-      </TutorialRule>
-
-      <TutorialRule
-        title="重複出現的操作用 tertiary"
-        note="每張卡片都能開啟，把主要按鈕留給整頁的動作。"
-      >
-        {['官網改版', '設計系統'].map(name => (
-          // 有框卡片列:左右 loose、上下 tight(同 chrome band 的內距組合,layoutSpace.spec.md 規則 1 / 規則 6)
-          // 稽核 L055:有字的按鈕不用 xs(button.spec.md「xs 的用途」:有 label 的 compact button 直接用 sm)
-          // @layout-space-magic-ok: 卡片列內 名稱 ↔ 行內按鈕 12px(名稱 flex-1 撐滿、按鈕貼右,只在名稱很長時才當最小間隔)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-          <div key={name} className="border border-border rounded-md px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] flex items-center gap-3 min-w-40">
-            <span className="text-body flex-1">{name}</span>
-            <Button variant="tertiary" size="sm">開啟</Button>
-          </div>
-        ))}
-      </TutorialRule>
     </TutorialPage>
   ),
 }

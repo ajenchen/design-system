@@ -1,4 +1,5 @@
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#WithBulkActions
+// @story-trait-rationale: isInputLike -> UnrestrictedOption — 清空指定分類就看得到錯誤外框與修正提示,補選類別或「不限」後消失。
 // Combobox 為主元件;當 stories 內 wrap DataTable 演示 cell-context,baseline = DataTable WithBulkActions(per .claude/references/story-baseline-registry.json#DataTable)
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -112,7 +113,7 @@ function ComboboxErrorExample() {
   )
 }
 
-// 只供量測(field-open-border、視覺標準圖):讀者在設計規格「元件檢閱器」切 Error;錯誤怎麼寫看 Field
+// 只供量測(field-open-border、視覺標準圖):讀者在「不限」清空指定分類就看得到;錯誤怎麼寫看 Field
 export const WithError: Story = {
   name: '驗證錯誤',
   tags: ['test-only'],
@@ -319,7 +320,7 @@ const databaseOptions = [
   { value: 'hiring', label: '招募流程' },
 ]
 
-// 只供量測(menu-message-row-invariant.mjs 量載入列):讀者在「遠端搜尋(建議 → 載入 → 結果)」打字就看得到
+// 只供量測(menu-message-row-invariant.mjs 量載入列):讀者看 SelectMenu 展示「選項狀態」
 export const LoadingFirstOpen: Story = {
   name: '選項載入中(首次開啟)',
   tags: ['test-only'],
@@ -331,7 +332,7 @@ export const LoadingFirstOpen: Story = {
   ),
 }
 
-// 只供量測(menu-message-row、tag-overflow-room 量儲存中的欄位):讀者看 Field 的載入說明
+// 只供量測(menu-message-row、tag-overflow-room 量儲存中的欄位):讀者看 Select 展示「儲存選取結果」
 export const ValueLoading: Story = {
   name: '值處理中(儲存)',
   tags: ['test-only'],
@@ -387,7 +388,7 @@ function RemoteSearchDemo() {
   )
 }
 
-// 只供量測(menu-message-row-invariant.mjs 量提示列):讀者看「遠端搜尋(建議 → 載入 → 結果)」的說明
+// 只供量測(menu-message-row-invariant.mjs 量提示列):讀者看 SelectMenu 展示「選項狀態」
 export const RemoteSearchHint: Story = {
   name: '遠端搜尋(還沒打字、沒有建議)',
   tags: ['test-only'],
@@ -399,8 +400,10 @@ export const RemoteSearchHint: Story = {
   ),
 }
 
+// 只供量測(menu-message-row 量查詢中的載入列、tag-overflow-room 量標籤):讀者看 Select 展示「從伺服器搜尋」,多選的查詢流程相同
 export const RemoteSearch: Story = {
   name: '遠端搜尋(建議 → 載入 → 結果)',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '輸入 customer，透過模擬的遠端查詢找到「CRM 客戶名單」。查詢期間只顯示「載入選項中」，搜尋框仍可輸入。清空搜尋後會重新列出最近用過的兩個資料庫。沒有近期項目可推薦時，先提示輸入關鍵字，查過找不到才顯示「沒有選項」。' } } },
   render: () => <RemoteSearchDemo />,
 }
@@ -416,7 +419,7 @@ export const RemoteSearch: Story = {
  */
 export const UnrestrictedOption: Story = {
   name: '不限',
-  parameters: { docs: { description: { story: '「全選」只包含目前的類別。「不限」也適用於未來新增的類別，選取後會取代個別類別。' } } },
+  parameters: { docs: { description: { story: '「全選」只包含目前的類別。「不限」也適用於未來新增的類別，選取後會取代個別類別。清空所有類別則是還沒選，欄位會提示補選。' } } },
   render: function UnrestrictedStory() {
     // 欄位名與選項對得上(稽核 M100:選項是商品類別,欄位就叫商品類別)
     const [category, setCategory] = React.useState<string[]>(['electronics'])
@@ -424,7 +427,10 @@ export const UnrestrictedOption: Story = {
     return (
       <ExampleStack className="max-w-sm">
         <ExampleSection title="只納入指定分類">
-          <Combobox unrestricted options={categoryOptions} value={category} onChange={setCategory} aria-label="商品類別" />
+          <Field required invalid={category.length === 0}>
+            <Combobox unrestricted options={categoryOptions} value={category} onChange={setCategory} aria-label="商品類別" />
+            {category.length === 0 && <FieldError>請選擇商品類別。不想限制範圍時，選「不限」。</FieldError>}
+          </Field>
         </ExampleSection>
         <ExampleSection title="不限分類，日後新增的類別也適用">
           <Combobox unrestricted options={categoryOptions} value={any} onChange={setAny} aria-label="商品類別(不限)" />

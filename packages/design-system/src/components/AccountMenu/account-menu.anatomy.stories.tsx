@@ -1,7 +1,7 @@
-// @anatomy-rationale: ColorMatrix + SizeMatrix N/A — AccountMenu 是固定的
+// @anatomy-rationale: ColorMatrix + SizeMatrix + StateBehavior N/A — AccountMenu 是固定的
 // chrome identity composite，沒有 color / size variant；trigger avatar 依
 // header-canonical.spec.md 固定 24px，選單色彩、尺寸與互動狀態由 DropdownMenu
-// canonical 擁有。本檔保留 Overview / Inspector / StateBehavior / Accessibility。
+// canonical 擁有;開合與三個回呼寫在「元件總覽」的結構表。本檔保留 Overview / Inspector / Accessibility。
 // @story-baseline: packages/design-system/src/components/AccountMenu/account-menu.stories.tsx#GlobalHeaderEntry
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AccountMenu } from './account-menu'
@@ -43,8 +43,9 @@ export const Overview: Story = {
             <tbody>
               <tr><Td>頭像</Td><Td mono>user.avatar.status</Td><Td>有值時顯示狀態點，讀屏名稱附上狀態。</Td></tr>
               <tr><Td>姓名</Td><Td mono>DropdownMenuLabel</Td><Td>標示登入者，無法聚焦。</Td></tr>
-              <tr><Td>預設動作</Td><Td mono>DropdownMenuGroup</Td><Td>個人資料與設定同組，登出獨立一組。</Td></tr>
+              <tr><Td>預設動作</Td><Td mono>DropdownMenuGroup</Td><Td>個人資料與設定同組，登出獨立一組。選取後執行 onViewProfile、onOpenSettings 或 onSignOut，並關閉選單。</Td></tr>
               <tr><Td>自訂動作</Td><Td mono>children</Td><Td>取代預設動作，保留姓名。</Td></tr>
+              <tr><Td>開合</Td><Td mono>open / onOpenChange</Td><Td>由外部控制時一起傳。只設定初始狀態用 defaultOpen。</Td></tr>
             </tbody>
           </DocTable>
       </ExampleSection>
@@ -75,19 +76,6 @@ export const Inspector: Story = {
     <div className="flex min-h-32 items-start justify-center rounded-md border border-dashed border-divider p-[var(--layout-space-loose)]">
       <AccountMenu {...args} />
     </div>
-  ),
-}
-
-export const StateBehavior: Story = {
-  name: '狀態行為',
-  render: () => (
-    // 標題 → 清單 = tight(純文字 / 清單的內容之間是 tight,A4;原本寫死 space-y-4 = 16、不跟密度)
-    <ExampleSection title="開合與動作" paragraph>
-      <TutorialList>
-        <li><code>defaultOpen</code> 只設定初始狀態。由外部控制時搭配 <code>open</code> 和 <code>onOpenChange</code>。</li>
-        <li>選取個人資料、設定或登出，分別執行 <code>onViewProfile</code>、<code>onOpenSettings</code> 或 <code>onSignOut</code>，隨後關閉選單。</li>
-      </TutorialList>
-    </ExampleSection>
   ),
 }
 

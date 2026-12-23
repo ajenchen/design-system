@@ -1,4 +1,4 @@
-// @story-history: hasInteractiveStates 由 Default 與設計規格 StateBehavior 涵蓋，尺寸對照見 SizeMatrix。
+// @story-history: hasInteractiveStates 由 Default 與設計規格 ColorMatrix 涵蓋，尺寸對照見 SizeMatrix。
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'

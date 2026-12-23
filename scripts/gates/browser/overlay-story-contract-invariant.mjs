@@ -838,7 +838,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     const CLOSE = ['知道了', '完成', '略過', 'Done', 'Skip']
     const STEP = ['下一步', '上一步', 'Next', 'Previous']
     let coachTried = 0
-    for (const id of ['design-system-components-coachmark-設計原則--usage-guidance', 'design-system-components-coachmark-設計原則--multi-step-best-practices-rule', 'design-system-components-coachmark-設計原則--media-content-rule']) {
+    for (const id of ['design-system-components-coachmark-設計原則--usage-guidance', 'design-system-components-coachmark-設計原則--multi-step-best-practices-rule']) {
       await open(id)
       const triggerCount = await page.evaluate(() => document.querySelectorAll('#storybook-root button[aria-haspopup="dialog"]').length)
       for (let ti = 0; ti < triggerCount; ti++) {

@@ -104,7 +104,6 @@ export const STORIES = Object.freeze([
   'design-system-components-combobox-展示--groups-and-min-width',
   'design-system-components-combobox-設計規格--overview',
   'design-system-components-combobox-設計規格--inspector',
-  'design-system-components-combobox-設計規格--color-matrix',
   'design-system-components-combobox-設計規格--size-matrix',
   'design-system-components-combobox-設計規格--state-behavior',
   'design-system-components-combobox-設計原則--usage-guidance',

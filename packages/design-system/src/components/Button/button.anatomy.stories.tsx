@@ -790,7 +790,6 @@ export const Accessibility = {
         <li>純圖示按鈕用 <code>aria-label</code> 說明動作。切換鈕以 <code>aria-pressed</code> 表達開關狀態。</li>
         <li>原生 <code>disabled</code> 會跳過 Tab 順序。加上 <code>disabledReason</code> 後改用 <code>aria-disabled</code>，保留焦點以便讀取原因。</li>
         <li>載入時同時設定 <code>aria-disabled</code>、<code>data-disabled-focusable</code> 和 <code>aria-busy</code>，保留焦點且不重複執行。</li>
-        <li>文字對比至少 4.5:1，介面元素至少 3:1（WCAG AA）。</li>
       </TutorialList>
     </ExampleSection>
   ),

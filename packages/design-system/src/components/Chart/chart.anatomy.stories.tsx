@@ -205,8 +205,8 @@ export const Inspector: Story = {
   },
 }
 
-export const CategoryTokens: Story = {
-  name: '類別配色設計變數',
+export const ColorMatrix: Story = {
+  name: '色彩對照表',
   render: () => (
     <ExampleStack>
       <ExampleSection title="五種系列色" description="使用圖表專屬色，避免按鈕等互動元件換色時改變資料系列的意義。">
@@ -221,14 +221,6 @@ export const CategoryTokens: Story = {
             </tbody>
           </DocTable>
       </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-export const ColorMatrix: Story = {
-  name: '色彩對照表',
-  render: () => (
-    <ExampleStack>
       <ExampleSection title="座標、提示與圖例" description="長條圖以色帶標示指向的區域，折線圖則顯示一條比網格更深的線。">
         <DocTable>
             <thead><tr><Th>區塊</Th><Th>Token / utility</Th><Th>說明</Th></tr></thead>
