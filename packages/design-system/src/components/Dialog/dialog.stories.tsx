@@ -1601,7 +1601,8 @@ export const ListBodyOpen = {
 
    讀法:Dialog 開著、Popover 也開著時,連按 Tab 應該**永遠停在 Dialog 內**。
    若焦點跑到 Dialog 外(例如背景那顆按鈕),就證實焦點鎖被廢掉了。
-   量測由 `scripts/tools/dialog-focus-trap-poc.mjs` 執行。 */
+   現在由兩支 PR 檢查守著:背景被隔離 = `scripts/gates/browser/dialog-coexistence-invariant.mjs`,
+   焦點放到外面會被拉回 = `scripts/gates/browser/agent-url-registry-demo-invariant.mjs` 的 S5。 */
 export const FocusTrapWithConcurrentOverlay: Story = {
   name: '焦點鎖 × 並存浮層',
   // @example-basis: packages/design-system/src/components/Dialog/dialog.spec.md「A11y 預設」Focus trap:焦點鎖在 Dialog 內，Tab 循環不逃出

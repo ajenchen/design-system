@@ -140,7 +140,7 @@ const RadioGroup = React.forwardRef<
     const selectedValue = resolvedValue || undefined
     // 字級走家族 SSOT field-controls.spec.md「(e) View typography canonical」:同 size 的 text-body / text-body-lg,
     // 與 edit 選項 label 同字級。2026-09-15 前是裸 span → 吃到瀏覽器預設 16px(user 抓 view 字比選項大);
-    // 閘 scripts/gates/browser/field-view-typography-invariant.mjs 量 view 與 edit 字級相等。
+    // 閘 scripts/gates/browser/field-view-font-size-invariant.mjs 量 view 與 edit 字級相等。
     const viewTextClass = fieldDisplayTextClass(resolvedBoxSize)
     // 放進 Field 時,Field 依 RadioGroup 宣告的 fieldLayout='block' 走區塊佈局(不給 min-h,靠第一個選項列自帶的
     // py = (field-height − 1lh) / 2 把第一行中線推到 field-height / 2,見 field.tsx「Control area」)。純顯示只剩一行字,

@@ -116,7 +116,7 @@ function SaveErrorDemo() {
 }
 
 /* ── 四模式 ── */
-// mode 四個值並排對照;段標題 = mode 的值,Field 家族各展示頁「四模式」同一套(field-view-typography-invariant 以 edit / view 段標題找段落、
+// mode 四個值並排對照;段標題 = mode 的值,Field 家族各展示頁「四模式」同一套(field-view-font-size-invariant 以 edit / view 段標題找段落、
 // 拿 edit 段當 view 段字級的對照組)。2026-11-23 範例稽核:這則不動;它的 view 段讓原本的「檢視樣式」只剩 label 這件新事(改成「自訂顯示文字」)。
 export const Modes: Story = {
   name: '四模式',

@@ -2,10 +2,10 @@
   "note": "豁免標記到期複查的棘輪。這裡記的是「目前已知的無主(無日期無指標)/ 過期(日期超過 N 天)」標記。數字只准往下 —— 新增的無主、新過期的會讓 exemption-expiry-invariant.mjs 變紅。修好(補日期 / 指標、或拿掉豁免)之後跑 --update-baseline 重記。key 不含行號;改了標記的字仍沒補日期會以新 key 變紅,那是刻意的。",
   "generatedBy": "scripts/gates/static/exemption-expiry-invariant.mjs --update-baseline",
   "reviewAfterDays": 180,
-  "recordedAt": "2026-12-22",
-  "count": 317,
+  "recordedAt": "2026-12-23",
+  "count": 289,
   "byKind": {
-    "unanchored": 306,
+    "unanchored": 278,
     "expired": 11
   },
   "entries": [
@@ -922,38 +922,6 @@
       "hint": "// code-quality-allow: dead-export — public API surface — consumer-exposed for future use"
     },
     {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md|@benchmark-unverified|881e4af639d9",
-      "hint": "| **單一固定 size** | Chip (`h-field-sm`) / Notice / Alert / Toast | 世界級共識(Material 3 filter chips / Mat"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md|@benchmark-unverified|df14a5af15ba",
-      "hint": "**世界級對照**(DS-wide 共識): <!-- @benchmark-unverified -->"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md|@benchmark-unverified|def0b85c320c",
-      "hint": "Menu item / dropdown item 的 suffix 是**可以**塞 Switch / Checkbox / Select 的——世界級 dropdown menu(macOS / "
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md|@benchmark-unverified|0c385152b5ba",
-      "hint": "**世界級對照**:macOS View menu「Show toolbar」+ ✓ / Figma View menu「Show layout grids」+ toggle / VS Code Vi"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md|@benchmark-unverified|5695abae7726",
-      "hint": "**業界 convention**:Apple HIG list section、Material 3 list、Atlassian DSP 全部採用「section-scoped consisten"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md|@benchmark-unverified|3b50da13a09d",
-      "hint": "| B | Notion / Linear / Atlassian Confluence | 全域對齊 | 🟡 Opt-in via `uniformPrefix` | <!-- @benchmar"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md|@benchmark-unverified|399762559538",
-      "hint": "要對齊 Notion 模式,在 row primitive 的頂層 wrapper(例如 `<TreeView>` 的 root)加: <!-- @benchmark-unverified -->"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md|@benchmark-unverified|f32adff12723",
-      "hint": "本 DS 採 density-prop 派(A 派),跟 Material / Carbon / Ant 對齊。`mode` 比 `dense` 更 self-documenting。 <!-- @b"
-    },
-    {
       "key": "escape|packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx|@layout-space-magic-ok|d83726671581",
       "hint": "// @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main "
     },
@@ -1134,10 +1102,6 @@
       "hint": "// code-quality-allow: long-function — forwardRef body 含 size×color×hoverCard 三正交 prop 渲染分流,拆出 sub-f"
     },
     {
-      "key": "escape|packages/design-system/src/patterns/header-canonical/header-canonical.spec.md|@benchmark-unverified|6ca41e933fb2",
-      "hint": "**Counter-pattern(reject)**:Material UI 採 parent-owned separator、Tabs 只負責 active indicator；本 DS 不採此方"
-    },
-    {
       "key": "escape|packages/design-system/src/patterns/header-canonical/header-canonical.spec.md|@benchmark-unverified|23cdd15934e7",
       "hint": "| **A. Overlay header(Padding-based)** | `sm`(32/40)| 對齊 Ant verbatim「small size could be used in Mo"
     },
@@ -1146,20 +1110,12 @@
       "hint": "| **C. Standalone(tabs 取代 chrome header)** | `lg`(48/56)| Tabs 直接取代 header 用,**tab 高 = chrome-header"
     },
     {
-      "key": "escape|packages/design-system/src/patterns/header-canonical/header-canonical.spec.md|@benchmark-unverified|fc66a039952f",
-      "hint": "- 中間階梯(md=40)無清楚場景 — 多家世界級 DS(Material / MUI / Primer / Polaris)只有 1 個 default size(無 sm/md/lg 階梯)= "
-    },
-    {
       "key": "escape|packages/design-system/src/patterns/header-canonical/header-canonical.stories.tsx|@layout-space-magic-ok|5944ad2ec6c8",
       "hint": "{/* @layout-space-magic-ok: meta 行 ↔ 內文 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}"
     },
     {
       "key": "escape|packages/design-system/src/patterns/header-canonical/header-canonical.stories.tsx|@layout-space-magic-ok|a9b766b0ee60",
       "hint": "{/* @layout-space-magic-ok: 概覽兩行(專案 meta ↔ 說明)4px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md|@benchmark-unverified|0d067cb72fa2",
-      "hint": "回傳 `linear-gradient` 字串。`reserveArrowWidth` > 0 時 fade 會延伸到 arrow button 底下(Material 3 scrim 原理);= 0"
     },
     {
       "key": "escape|packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.stories.tsx|@layout-space-magic-ok|7484baef3a5b",
@@ -1174,26 +1130,6 @@
       "hint": "// code-quality-allow: dead-export — public constant — DS API surface,consumer 可引(即使當前 internal-only"
     },
     {
-      "key": "escape|packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md|@benchmark-unverified|1f22603e7396",
-      "hint": "**世界級對照**(7 家 DS 同 split): <!-- @benchmark-unverified -->"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md|@benchmark-unverified|14a8dd9bc460",
-      "hint": "> **依據**:Linear / Notion / Airtable / Carbon / Material Menu / Atlassian Popup popover bodies 共識用 sm"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md|@benchmark-unverified|301cdb6dfbe6",
-      "hint": "2. **世界級主流不做 universal flush**:Material M3 / Atlassian Dialog / Mantine Modal / shadcn Dialog 都讓 con"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md|@benchmark-unverified|fa501cdd9537",
-      "hint": "### 世界級對照(Linear-family canonical;≥5 家) <!-- @benchmark-unverified: see frontmatter benchmark list f"
-    },
-    {
-      "key": "escape|packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md|@benchmark-unverified|689df831360f",
-      "hint": "| Material M3 / Polaris Modal+List | px only | item inset | ✗(另一合法家族,鬆散版)| <!-- @benchmark-unverifie"
-    },
-    {
       "key": "escape|packages/design-system/src/patterns/overlay-surface/overlay-surface.stories.tsx|@layout-space-magic-ok|bd14aa406dd1",
       "hint": "{/* @layout-space-magic-ok: SurfaceBody 內第二段落的段距 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}"
     },
@@ -1202,56 +1138,8 @@
       "hint": "{/* @layout-space-magic-ok: 條款逐條之間 12px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}"
     },
     {
-      "key": "escape|packages/design-system/src/patterns/resize-handle/resize-handle.spec.md|@benchmark-unverified|865ced6330d9",
-      "hint": "| **Material X-DataGrid** | column-separator(resize 命中區)~8px | 1px hairline(`MuiDataGrid-iconSeparat"
-    },
-    {
-      "key": "escape|packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md|@benchmark-unverified|af172c9ae1c8",
-      "hint": "世界級對齊:Material 3 / Polaris / Apple HIG / Atlassian 都按「relationship not type」決定 spacing。 <!-- @benchm"
-    },
-    {
-      "key": "escape|packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md|@benchmark-unverified|b409e3133f65",
-      "hint": "- **答**:`loose`(16/24)— 對齊 Material / Polaris / Apple HIG / Atlassian 共識 <!-- @benchmark-unverified "
-    },
-    {
-      "key": "escape|packages/design-system/src/tokens/motion/motion.spec.md|@benchmark-unverified|b2c30a4f2387",
-      "hint": "- **MUI/Ant 100ms 是 fast-tier 例外**:適合 form input help text 等「我就是要快」的 dense 場景,不適合通用 chrome tooltip。 "
-    },
-    {
-      "key": "escape|packages/design-system/src/tokens/motion/motion.spec.md|@benchmark-unverified|a2103b74efb9",
-      "hint": "2. **世界級 idiom**:Material 3 documentation 公開使用「plain tooltip」+「rich tooltip」術語(verified URL above) <"
-    },
-    {
-      "key": "escape|packages/design-system/src/tokens/opacity/opacity.spec.md|@benchmark-unverified|3cd1d0e70439",
-      "hint": "**(1) 雙策略並存(token swap 為主 + opacity blanket 為輔)— 對齊 Carbon / Atlassian 折衷哲學** <!-- @benchmark-unveri"
-    },
-    {
-      "key": "escape|packages/design-system/src/tokens/opacity/opacity.spec.md|@benchmark-unverified|22561b3dffe4",
-      "hint": "**(2) Single tier 0.45 而非 Tailwind multi-tier opacity scale — 對齊 Polaris / Apple 單值哲學** <!-- @benchm"
-    },
-    {
-      "key": "escape|packages/design-system/src/tokens/typography/typography.spec.md|@benchmark-unverified|6fdd6cffe066",
-      "hint": "**(2) 二元 line-height(1.5 / 1.3)— 對齊 Carbon「productive vs supplementary」哲學** <!-- @benchmark-unverifi"
-    },
-    {
-      "key": "escape|packages/design-system/src/tokens/typography/typography.spec.md|@benchmark-unverified|846f843fd17a",
-      "hint": "**(4) Font weight 3 階(400/500/700)— 對齊 Carbon / Polaris 共識** <!-- @benchmark-unverified -->"
-    },
-    {
       "key": "escape|packages/design-system/src/tokens/uiSize/uiSize.spec.md|@benchmark-unverified|5c6c6262e538",
       "hint": "| `Chip` | 固定 `h-field-sm`（28/32px） | Material 3 / Atlassian / Polaris 共識：filter chips 使用單一高度。不暴露 si"
-    },
-    {
-      "key": "escape|packages/design-system/src/tokens/uiSize/uiSize.spec.md|@benchmark-unverified|1a0772139b20",
-      "hint": "- Material App Bar 56dp(mobile)/ 64dp(desktop);Airbnb 主站 header 80px;Shopify 64px <!-- @benchmark-un"
-    },
-    {
-      "key": "escape|packages/design-system/src/tokens/uiSize/uiSize.spec.md|@benchmark-unverified|b30da85d2c86",
-      "hint": "- Density lg 模式下 56px 對齊 Material 桌面 app bar 的舒適呼吸 <!-- @benchmark-unverified: see frontmatter bench"
-    },
-    {
-      "key": "escape|packages/design-system/src/tokens/uiSize/uiSize.spec.md|@benchmark-unverified|d1a408f3d604",
-      "hint": "- 對齊 **Polaris / Atlassian** 的 iconOnly idiom(2/4 家世界級派,另 2 家 Material/Ant 用 padding-based 屬不同設計取捨) "
     },
     {
       "key": "escape|apps/template/src/App.tsx|@layout-space-magic-ok|b2d9c91dfcf6",
