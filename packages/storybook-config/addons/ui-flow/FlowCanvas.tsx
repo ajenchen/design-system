@@ -20,7 +20,16 @@ import { pinned, useViewport } from './viewport'
 import { NoteMark, ScreenInfo } from './NoteMarks'
 import { openInspector, useCanvasMode, type Visit } from './inspect'
 import type { Flow } from './replay'
-import { hasNotes, hasReturnPaths, noteNumbers, scene, validMap, type Anchor, type MapData } from './scene'
+import {
+  hasNotes,
+  hasReturnPaths,
+  maxLabelScale,
+  noteNumbers,
+  scene,
+  validMap,
+  type Anchor,
+  type MapData,
+} from './scene'
 import '@qijenchen/storybook-config/ui-flow.css'
 
 type Props = {
@@ -382,14 +391,24 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
                 const full = img(f.id)
                 const thumb = hash ? prefix + f.id + '.thumb.webp?v=' + hash : undefined
                 const state = graph.nodes[f.id]
+                // From the title's own bottom up to the frame above it.
+                const top = g.frames[0].y
+                const above = g.frames.filter((o) => o.y < f.y && o.x < f.x + w && o.x + w > f.x)
+                const room = f.y - Math.max(top, ...above.map((o) => o.y + h))
                 return (
                   <article
                     aria-label={state.title}
                     key={f.id}
                     className="uf-frame"
                     data-step={f.id}
+                    data-roomy={f.y > top || undefined}
                     data-picked={picked === t.id + '/' + f.id}
-                    style={style(f.x, f.y, w, h)}
+                    style={
+                      {
+                        ...style(f.x, f.y, w, h),
+                        '--uf-room': room / maxLabelScale - 2 + 'px',
+                      } as CSSProperties
+                    }
                   >
                     <h3>
                       <Control
