@@ -442,8 +442,7 @@
         "template/ds-product-template/tmp/"
       ],
       "outputs": [
-        "generated/governance/audit-coverage-matrix.json",
-        "generated/governance/governance-counters.json"
+        "generated/governance/audit-coverage-matrix.json"
       ],
       "outputResolvers": [],
       "sourceOutputOverlaps": []
