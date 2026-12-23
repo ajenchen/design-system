@@ -20,7 +20,7 @@
  *   CI:ci.yml → governance-build-graph.mjs --check → generate-governance-metadata.mjs --check → 本檔 --check。
  *
  * Usage:
- *   node scripts/tools/sync-governance-counters.mjs            # 印出現在的數字(永遠 exit 0)
+ *   node scripts/tools/sync-governance-counters.mjs            # 印出現在的數字;有不符也只列出來,exit 0
  *   node scripts/tools/sync-governance-counters.mjs --check    # exit 1 if hardcoded drift detected
  *   node scripts/tools/sync-governance-counters.mjs --quiet    # silent unless drift
  */
