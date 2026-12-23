@@ -10,7 +10,7 @@
   "contractDigest": "sha256:45bcac6c260b223692c27492acd95df08d7c280a713670b313110c8678b88b43",
   "files": [
     {
-      "hash": "sha256:2e135e732f44f65971b5d11fbcae9806d19655235f141aee05e96e47987195b9",
+      "hash": "sha256:df2d240cebb89717c1424c213e5fd23ccec37b1f1cabc4374bc15c5e792f095f",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 56101,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3fb4678e821d3ecaf11dbc22990c69c45a659299dfbc1b9650f9e90e7018cfbf",
+      "hash": "sha256:d92931ddd765855a6980207dfda8ef4890851d26592329ac55acfdfd8b80efc6",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 135554,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:e3e8e23efd8ac7d5d8621c1f163747f6537667505b78593b2f5481f08df11240",
+  "inputDigest": "sha256:00c702f8fe6e5d5b85fa48049c61e93d700513c7280b5b4f759f738f0e9e499c",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:861002673dc6b8cf4958a24aab92d106554ef8c76b99ef7b266f27c999ae519b",
+  "snapshotDigest": "sha256:c6a923cbfa352131745b7b546f264371477b11e49d95dbd2a9e0da2464cdd4ef",
   "sources": [
     {
       "hash": "sha256:d450abc7dd2dce9bb24849ab8e2862560ae9dab3e205cf7b4ef75609e64a3893",
@@ -2155,7 +2155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 26,
-      "hash": "sha256:1708a97712dd9f6d8b19a469a575eb4f3fa4061f91a0f9304e19d8715b4571f0",
+      "hash": "sha256:772e78be24e72aa6c6d197328c84298b273ed2f25527a8bf65a07c4567e242b4",
       "id": "governance-control-plane-libraries",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2324,12 +2324,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0334ff2370b4fb843f177f1cdc9ea27d5448e273cf43ac80161c2fa22220f2e5",
+      "hash": "sha256:3f7a2a57414f327df241ab3c94729647752344330919d5d60cf7dabf23b4422b",
       "id": "governance-harness-source-inventory-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/lib/harness-source-inventory.mjs",
-      "size": 119619,
+      "size": 119899,
       "type": "file"
     },
     {

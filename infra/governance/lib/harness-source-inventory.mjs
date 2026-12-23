@@ -398,6 +398,8 @@ function isActiveHookTestPath(path) {
   return basename(path).startsWith('test_') && path.endsWith('.sh')
 }
 
+// 每一支 hook 都要有自己的行為測試(2026-05-30 audit-hook-test-coverage.mjs 開始守,2026-12-23 併到這裡,那支退場)。原文:
+// 無 test 就沒人攔得到 → 靜默 regression。正是 user「全盤給我抓出來改正避免」要堵的偷懶逃生門。
 function validateCanonicalActiveHookCoverage(repoRoot, canonicalHookTree) {
   const root = canonicalRepoRoot(repoRoot)
   const absoluteRoot = resolveRegularRepoDirectory(root, CANONICAL_HOOK_ROOT, 'Harness canonical hook root')

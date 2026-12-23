@@ -1611,7 +1611,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 26,
-      "hash": "sha256:1708a97712dd9f6d8b19a469a575eb4f3fa4061f91a0f9304e19d8715b4571f0",
+      "hash": "sha256:772e78be24e72aa6c6d197328c84298b273ed2f25527a8bf65a07c4567e242b4",
       "id": "governance-control-plane-libraries",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1780,12 +1780,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0334ff2370b4fb843f177f1cdc9ea27d5448e273cf43ac80161c2fa22220f2e5",
+      "hash": "sha256:3f7a2a57414f327df241ab3c94729647752344330919d5d60cf7dabf23b4422b",
       "id": "governance-harness-source-inventory-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/lib/harness-source-inventory.mjs",
-      "size": 119619,
+      "size": 119899,
       "type": "file"
     },
     {
