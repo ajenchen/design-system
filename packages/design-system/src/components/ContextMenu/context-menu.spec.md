@@ -116,7 +116,7 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 ## 邊界案例
 
 - **停用**:`<ContextMenuTrigger disabled>` 右鍵 / 長按 / 選單鍵都不開,瀏覽器自己的右鍵選單照常出現;觸發區帶 `data-context-menu-disabled`。
-- **暫時不能用的項目(條件還沒到)= 停用並說明原因**(`disabled` + `disabledReason`),不藏起來:照 `../DropdownMenu/dropdown-menu.spec.md`「邊界案例」停用項的原因。Apple 對右鍵選單的建議相反(「Hide unavailable menu items, don't dim them.」,<https://developer.apple.com/design/human-interface-guidelines/context-menus.md>),與 DS 既有規則衝突時 DS 優先(meta-patterns M23)。
+- **暫時不能用的項目(條件還沒到)= 停用並說明原因**(`disabled` + `disabledReason`),不藏起來:照 `../DropdownMenu/dropdown-menu.spec.md`「邊界案例」停用項的原因。這個人沒有權限的動作,本檔沒有另外規定;同一組動作也放在批次操作列時,那邊是停用並說明(`../BulkActionBar/bulk-action-bar.spec.md`「a11y 預設」)。Apple 對右鍵選單的建議相反(「Hide unavailable menu items, don't dim them.」,<https://developer.apple.com/design/human-interface-guidelines/context-menus.md>),與 DS 既有規則衝突時 DS 優先(meta-patterns M23)。
 - **觸發區的狀態**:開著時觸發區帶 `data-context-menu-state="open"`(關著 `closed`);被右鍵的那一列在選單開著時要不要顯示成「目前這一列」,由產品自己決定。**觸發區不寫 `data-state` / `data-disabled`**:合到分頁鈕、切換鈕這類自帶狀態的元件上時,會蓋掉那個元件的選中 / 停用記號;同一個思路見 `../../lib/toggle-under-tooltip.tsx`(Tooltip 的狀態改掛 `data-tooltip-state`)。
 - **長按之後放開手指**:那一下 click 不算點擊(不開檔、不切分頁);下一次按下才恢復。
 - **打開選單的那一下放開,不選項目**:macOS / Linux 的右鍵在按下時就打開選單、觸控長按打開時手指還在,放開時可能剛好落在選單的項目上。看放開的點離按下的點有沒有到「開始拖曳」的距離(`lib/drag-visual.ts` `DRAG_ACTIVATION_DISTANCE_PX`)【AI 推導 2026-12-07,同 DS「拖曳 vs 點擊以放開點離按下點的距離判」】:

@@ -92,7 +92,7 @@ benchmark:
 
 **Aside body padding(內容自帶,刻意 Pattern B)**:面板 body **不給任何內距**,由放進去的內容自己帶(`layoutSpace.spec.md` 規則 1B)。理由:內容種類不一 —— 清單要滑過貼邊滿版、表格要貼齊,只有表單與文字要留白,框架統一加會弄壞前兩種(Dialog / Sheet body 內容較單一,才自帶內距,是刻意不同)。
 - **要留白的內容**(表單、文字)→ 包一層 `<div data-layout-body="fill" className="px-[var(--layout-space-loose)]">`:上 `tight`,底由容器依最後一個東西自己給 —— 一般元素 `bottom` 48、有框的表格 `loose`、自帶內距的清單 0(`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4「容器自己判」)。這一層放在捲動內容**裡面**(`../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界」,BL-632)。例:`_demo-helpers.tsx` IssueDetail。
-- **主體只放一個 Empty**(例:還沒選資料)→ 不包這一層、不傳 `placement`,左右 `className` 寫 `loose`:沒有底部區時靠上、上下各 2 × `bottom`(面板下緣是視窗底、不算邊);有底部區(`footer`)時在標頭與底部區之間置中(底部區上緣是框線)(BL-392;`../Empty/empty.spec.md`「垂直定位」;範例「主側欄佈局 — Linear 式議題追蹤」(說明寫了還沒選議題時的樣子);量測用「右側面板還沒選議題」、test-only「右側面板主體只有空狀態(有底部區)」)。
+- **主體只放一個 Empty**(例:還沒選資料)→ 不包這一層、不傳 `placement`,左右 `className` 寫 `loose`:沒有底部區時靠上、上下各 2 × `bottom`(面板下緣是視窗底、不算邊);有底部區(`footer`)時在標頭與底部區之間置中(底部區上緣是框線)(BL-392;`../Empty/empty.spec.md`「垂直定位」;範例 `app-shell.stories.tsx` 的 `PrimarySidebar`(說明寫了還沒選議題時的樣子);量測用「右側面板還沒選議題」、test-only「右側面板主體只有空狀態(有底部區)」)。
 
 **Aside 開關控制(刻意單向;AI 推導,BL-269)**:`asideOpen` / `onAsideOpenChange` = 受控;不傳時一開始**固定關閉**,**不提供 `defaultAsideOpen`** —— 詳情面板幾乎都由網址或選取狀態決定開不開。真有「不受控但一開始就開」的需求再加(純新增,不破壞)。
 

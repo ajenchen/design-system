@@ -58,7 +58,7 @@ AspectRatio 是純結構 layout 元件:只建立比例 box,不擁有 media styli
 | `3/4`(直式) | 人物 portrait 照、手機截圖 |
 | `21/9`(ultrawide) | hero section banner、儀表板頂部公告橫幅 |
 
-**主視覺橫幅(hero banner)用 `21/9`,不用 `16/9`**:橫幅撐滿整頁寬,16:9 會高到占滿第一屏【AI 推導】。同類也用扁的:Sky UI 標準主視覺在桌機是 21:9(<https://sky-ui.cf.sky.com/sections/hero/image-sizes>)、馬里蘭大學 2000 × 720(<https://designsystem.umd.edu/components/image-hero>)、加拿大亞伯達省最寬 1920、最高 600(<https://www.alberta.ca/hero-banner>)。
+**主視覺橫幅(hero banner)的圖片用 `21/9`,不用 `16/9`**:橫幅撐滿整頁寬,16:9 會高到占滿第一屏【AI 推導】。同類也用扁的:Sky UI 標準主視覺在桌機是 21:9(<https://sky-ui.cf.sky.com/sections/hero/image-sizes>)、馬里蘭大學 2000 × 720(<https://designsystem.umd.edu/components/image-hero>)、加拿大亞伯達省最寬 1920、最高 600(<https://www.alberta.ca/hero-banner>)。
 
 **數值計算**:consumer 傳 `ratio={16/9}`(= 1.7777...),高 = 寬 ÷ ratio(16:9 = 寬的 56.25%)。
 
