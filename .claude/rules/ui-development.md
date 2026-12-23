@@ -42,10 +42,18 @@ paths:
 
 **既有 primitive 優先消費**:命中既有 → 必消費不 hand-craft。最常漏的:icon + 文字直排 → `<Empty>`;橫向的列 → `<MenuItem>` + slot;工具列、頁面頂列、panel 標題列 → `<ChromeHeader>`(頁面內不可關閉的有框區塊,標題自己組,`header-canonical.spec.md`「何時不用」);浮層 → `overlay-surface`;捲軸 → `<ScrollArea>`;鎖長寬比 → `<AspectRatio>`。完整對照 → `packages/design-system/ds-canonical/references/build-ui-canonicals.md`。
 
+## 以桌機為準,不為手機另做
+
+user 2026-12-23 原話(逐字):「不是說過不要管手機了嗎？我們的設計系統不是為手機特別做的，我們頂多支援桌機的rwd到較小尺寸的螢幕而已，有講過吧？」(2026-09-18 那次的原話在 `packages/design-system/src/components/Combobox/combobox.spec.md`「單一路徑（不分裝置）」)
+
+- **窄寬只處理一種情況**:桌機的版面縮到比較小的螢幕。怎麼收照各元件規格,只看自己有多寬,不看是什麼裝置。
+- **不為手機另做元件、變體、參數、樣式或行為**。手機上看到的就是桌機那一套。
+- **手機寬的樣子不列成要 user 選的題**,維持現在的做法。產品真的要在手機上用,由產品從既有的元件與參數挑合適的(例:步驟多就用直式的 `Steps`)。
+
 ## UI 開發 4 條核心
 
 1. 必重用既有 `components/`
-2. 必用 design tokens(屬於既有刻度的色 / 字 / 間距 / 圓角禁硬寫;該不該開新 token 照 `packages/design-system/src/tokens/token-system.spec.md` 判斷流程第 0 題 —— 不開的值寫在元件自己的檔裡,不是常識值就加一行註解寫為什麼;2026-11-16 AI 推導,不是 user 決定)。要替既有刻度加新的一檔 → 先問 user(`ui-dev-rules.md`「新增數值前必先查既有 pattern(舉一反三)」)
+2. 必用 design tokens(屬於既有刻度的色 / 字 / 間距 / 圓角禁硬寫;該不該開新 token 照 `packages/design-system/src/tokens/token-system.spec.md` 判斷流程第 0 題 —— 不開的值寫在元件自己的檔裡,不是常識值就加一行註解寫為什麼;2026-11-16 AI 推導,不是 user 決定)。確實需要新值 → 先問 user(`ui-dev-rules.md`「新增數值前必先查既有 pattern(舉一反三)」)
 3. 建新 UI 前查 pattern
 4. 用 `cn()`(`@/lib/utils`)合併 Tailwind class
 

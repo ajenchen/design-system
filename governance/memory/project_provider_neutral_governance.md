@@ -14,7 +14,7 @@ metadata:
 - **誰是正本、誰是產生的**:`infra/governance/protected-root-classification.json`(owner / output / non-authority)、`packages/governance/canonical/manifest.json`(發布輸入)、`scripts/data/governance-build-graph.json`(只從正本產生 Claude / Codex / template / fork / control-plane views)。
 - **發版**:五步與每一步的完成條件、擋下的停點只看 `infra/governance/release-workflow.json`(`pr-checks→merge→publish→readback→consumer`);合併前的發版同意閘 = `packages/design-system/ds-canonical/skills/standard-release/SKILL.md` 1.5。其餘 AUTO,只有未決的產品 / UI / UX SSOT 真取捨 ASK。
 - **現在到哪**:只由 exact-head deep-audit evidence 與 `npm run release:status` 的 GitHub / npm / consumer 讀回判定。規劃文字、`governance/planning/` 的舊交接、candidate-freeze、offline signatures、72h soak、fleet promotion、activation、certification 都是歷史或額外保證,不能冒充完成,也不能擋標準發版。
-- **換模型或加新 provider**:規則、技能、hook 的正本不動,只換產生給它的那一份;要登記什麼、怎麼認證 → `packages/governance/README.md`「Onboard another model or agent runtime」,沒認證就擋。
+- **換模型或加新 provider**:規則、技能、hook 的正本不動,只換產生給它的那一份。模型只判切好、有雜湊的片段,不直接讀 repo;它的對話紀錄不能當「都看過了」的證據。要登記什麼、怎麼認證 → `packages/governance/README.md`「Onboard another model or agent runtime」,沒認證就擋。
 
 **產品 canary(每 session 必知)= `ajenchen/workspace`**(2026-11-25 換上;user 原話:「此外，設計系統 repo 要把 canary 換成 ajenchen/workspace，換過來之後，設計系統出新版時，這個 repo 也會自動收到升級 PR。」)
 - **它是誰**:由 `ds-product-template` 生出的真實產品 repo,user 在另一個 session 做產品;用來回饋 DS / template / governance / package 的根因,不是第二個治理 owner。登記在 `infra/governance/inventory/managed-repos.json`。

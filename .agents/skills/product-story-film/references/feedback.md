@@ -48,7 +48,7 @@
 
 ## 4. 鎖定其他地方
 
-1. 修改前，把負責人最後看過的那一版 `film.mp4` 存成 `approved/film.mp4`，蓋掉更早的。比對的基準就是它。
+1. 修改前，確認負責人說好的那一版已經存成 `approved/film.mp4`（qc.md 第 4 節），比對的基準就是它。還沒有說好的版本時，把現在的 `film.mp4` 另存一份當下面指令的第一個檔，不放進 `approved/`。
 2. 重新算圖之後跑，`--allow` 只列這次要改的時間範圍：
    ```
    python3 scripts/filmcheck.py regress approved/film.mp4 out/film.mp4 --allow 28.5-32

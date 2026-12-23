@@ -29,9 +29,7 @@
 
 **舉一反三**:Select inline action gap-2 → 所有元件 inline action gap-2。MenuItem description reading 14px → 所有 reading mode desc 14px。
 
-**找不到現值時**:
-- 要替既有刻度(間距、字級、行高、圖示、圓角)加新的一檔 → 先提理由讓 user 確認,不自決。
-- 不在任何刻度上、只有這個元件用得到的幾何(例:Tooltip 箭頭 24px),照 `packages/design-system/src/tokens/token-system.spec.md` 判斷流程第 0 題判成不開 token → 寫在元件自己的檔裡,不是常識值就加一行註解寫為什麼,不用問(2026-12-23 AI 推導)。
+**確實需要新值** → 先提理由讓 user 確認,不自決。user 同意之後放哪裡,照 `packages/design-system/src/tokens/token-system.spec.md` 判斷流程第 0 題;不開 token 的寫在元件自己的檔裡,不是常識值就加一行註解寫為什麼。
 
 ---
 

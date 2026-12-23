@@ -89,7 +89,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 - **presence** `'online' | 'busy' | 'do-not-disturb' | 'away' | 'offline'` — Avatar / ProfileCard / PeoplePicker / AccountMenu。型別只住 Avatar 的 `status`,其他三處取 `AvatarProps['status']`。
 - **lifecycle** `'uploading' | 'completed' | 'error'`(FileItem / FileUpload;TreeItem 只用其中的 `'completed' | 'error'` = 步驟導覽樹每一頁的結果)、`'inProgress' | 'success' | 'error'`(ProgressBar)。
 
-新元件的狀態先套這兩族的值(照原樣寫,`'inProgress'` 也是);兩族都不合才另取名字,不替 `status` 加第三族。
+新元件的狀態先套這兩族的值(照原樣寫,`'inProgress'` 也是);兩族都不合才另取名字,不替 `status` 加第三族【AI 推導 2026-12-23】。
 
 ## `prefix` / `suffix` canonical(按「prop 型別」判,非按位置一刀切)
 
@@ -211,6 +211,19 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 | 勾選、是 / 否(勾選框、開關、布林值、步驟的節點) | `Check`(否或失敗的那一格用 `X`) | — |
 | 警告 / 提醒 | `TriangleAlert` | — |
 | 資訊 / 說明 | `Info` | — |
+
+## 看不到誰在用不能當多餘的理由
+
+**依據**(user 2026-12-23 原話,逐字):「元件、樣式等沒有人用不代表沒有存在的意義吧？我們本來就是上游」
+
+**適用**:產品拿得到的所有東西 —— 元件、變體、狀態、參數、樣式、token、公開函式,以及隨套件出貨的工具、檢查、技能。讀者在別的 repo,在這裡查到零筆不代表沒有人用。
+
+**能提名「多餘」的只有三種**,提名也只是列給 user 選,不先刪【AI 推導 2026-12-23】:
+1. 跟另一個做同一件事,而且讀者分不出何時用哪一個。
+2. 違反已定的規格。
+3. user 說要退場。
+
+只在 DS repo 裡跑、不出貨的檢查與工具,可以拿「沒有任何地方呼叫」當候選,但要先寫出它守的事由誰接手。user 同意退場之後怎麼改,照下一段。
 
 ## 相容政策(改名 / 移除;2026-11-15,唯一住處)
 

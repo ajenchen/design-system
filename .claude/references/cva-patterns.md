@@ -17,7 +17,7 @@
 
 ## 新增例外判斷法
 
-先試 cva。第 1 題或第 2 題有一題答「是」就加例外,並寫進上面的清單(沒寫 = 漏登);第 3 題是前兩題拿不準時的旁證。清單裡 Avatar 過的是第 1 題,FileItem 與 Chip 過的是第 2 題:
+先試 cva。三題的答案都指向「不用 cva」才加例外,並寫進上面的清單(沒寫 = 漏登):
 1. 真的需要 inline style 嗎?(有些用 CSS 變數 + data attribute 就能解)
 2. 結構差得夠多嗎?(只差一個 slot 可以 cva + `data-mode`;最外層的版面不同才算)
 3. Material / Ant / Polaris 怎麼處理同類變體?

@@ -14,7 +14,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 |---|---|---|
 | agent-bootstrap | `AGENTS.md` | `sha256:8ed78f2a4ca692a65f7a638d08b27c4c2617cfd914d0db49366ed4f9631d9adb` |
 | audit-coverage-matrix-source | `scripts/tools/audit-coverage-matrix.mjs` | `sha256:d17116e5b98a2e43a3f6f56c68a108b403649dc2cc96dd65c1bf74418c5b498d` |
-| audit-rubric | `packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md` | `sha256:85954688ad201f323bfc60d78453493851c5919121f61c303b4ef4b1375a5fd9` |
+| audit-rubric | `packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md` | `sha256:e5fab27ce5a54f3bad6d89208d9e47957898ca3ea3ae9488c8345f62bcb80586` |
 | authority-decision-evidence-library | `packages/governance/src/authority-decision-evidence.mjs` | `sha256:00c046c927cc7e3f32e50c9f7acec88a6bff2d741cf2db270336a24e42c33ae1` |
 | bundle-size-gate | `scripts/gates/static/check-bundle-size.mjs` | `sha256:8be648d0d8d361273a4b9f57e45455cf5c8d5efc232fd825548cb559557dc7dc` |
 | bundle-size-gate-tests | `scripts/tests/gates/static/test-check-bundle-size.mjs` | `sha256:7ca97193d4df3d9119a666ceb3ca198755a3f1a3bcc02bf7d4fb8466bd4685f2` |
@@ -27,9 +27,9 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:f8723606ff61ca533e956b07d26ca69ce36f71be15bd0f16882e6060e4c7a320` |
 | canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:6a25cb8086d6b244885ada7bac135d0ace9e4d2da4be148ecd34630d868bb7e5` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:0454226c6951eafb0ced5825daadf6d8f7b81d4db0415273abeb259f7f6421e5` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:8267ac064d7e8b316eb16bd2c95d231a896ce7b8696f13046f81799dc0eaf40b` |
-| canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:caf09b6a70af245c2556bb8ea06b43499ad62689a2687166ccf84b920cf5cf3c` |
-| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:5f78da32c4bb8a0cfc670725d1a9669bf97ee4c188196b4d3643074a8d1b7b5c` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:8e19c725419c7e29fa7726a5288dd0e75cec41cc416ae7f04791ce8853ea29cf` |
+| canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:3a1f01517e4ba466c00d0faea678d283bc151d712d1e8ccc765dc1feb737e928` |
+| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:a875944b7329e5a79f867526d637cf64b448f5ab4f847d0d38dee729586d68b4` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
 | claude-instruction-adapter | `packages/design-system/ds-canonical/adapters/claude-root-instructions.md` | `sha256:8906aba8d521ad93dbb96a555e6aa4b1f5422bec91cdf52ab320209582b1e126` |
 | claude-managed-plugin-manifest | `.claude-plugin/plugin.json` | `sha256:eb676342b6c049ae51d3647581fb41145aaed7437568a7b0d2763f4a690ba067` |
@@ -289,7 +289,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-neutral-benchmark-policy | `governance/benchmarks` | `sha256:60687ee4256209ffc58339137c24f6adb2c80f1924de81984c38cb1bb2a760ad` |
 | provider-neutral-consumer-receipts | `governance/consumer-receipts` | `sha256:c0fdd108422caa7d7d89970c2b9e69f567ec51b1cffb9899f6278b8431bdcc67` |
 | provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:64a4966ffeab66badf315aaa990c948fe4875089e30cc152c5c37184fc21c91c` |
-| provider-neutral-memory | `governance/memory` | `sha256:c6f524f5d5700f49af9acdecbefe8cf86a78aee2e4f7374230316519335cef36` |
+| provider-neutral-memory | `governance/memory` | `sha256:e53c2ddad379db5ca0a6b2bf8d702e5365beaa506da62ff4df638b573ea9218b` |
 | provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:f93392a974990e6aac80b904f3a168c13e58630746cb24a5487126c2e578df15` |
 | provider-neutral-planning-ledger | `governance/planning` | `sha256:664f21f0428ba192f0499e705d87a4378203ecb71a25206a4d5a010e1d15f73d` |
 | provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:63ca63dd96ad417c5147dcb4b9f96e1d43d065cbf91a9be5b17f9c08579b74db` |

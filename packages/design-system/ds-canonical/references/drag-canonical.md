@@ -27,7 +27,7 @@ TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,�
 | Drag source(按住移動滿 8px 才算開始拖:`drag-visual.ts` `DRAG_ACTIVATION_DISTANCE_PX`) | 整列 | row handle：最上層的列;`enableSubRowDrag` 開了子列也有 | header handle |
 | Position | before / after / inside | before / after;樹狀模式(傳 `onRowMove`)另有 inside(上 25% / 中 50% / 下 25%,不能放進去時上下各半;展開且有子列的目標沒有 after) | before / after |
 | Target scope | 合法 tree node；排除 self/descendant/disabled | 只傳 `onRowReorder`:same-parent sibling;樹狀模式:排除 self / descendant / 原位,其餘問產品的 `canDropRow` | visible、non-system、non-locked column |
-| Collision | 指標底下、看得見的那一列;指標不在任何一列上(樹的空白處、外緣)→ 改看拖影蓋到哪一列,那一列也要看得見 | 指標底下、看得見的那一列;指標不在任何一列上 → 沒有落點 | 指標底下的那一欄;指標離開表頭後,拖影還碰得到的欄仍會中(比「Collision canonical」的規則寬,還沒改) |
+| Collision | 指標底下、看得見的那一列;指標不在任何一列上(樹的空白處、外緣)→ 改看拖影蓋到哪一列,那一列也要看得見 | 指標底下、看得見的那一列;指標不在任何一列上 → 沒有落點 | 先看指標底下的那一欄;都沒中再看拖影碰到哪一欄(「Collision canonical」的範例) |
 | No-op / cancel | 無合法 target 不 commit | 仍在 source 列、相鄰 noop、cross-parent(只傳 `onRowReorder`)、判斷回呼不允許、自己的子孫、表頭上、表格外(含被裁掉的預掛列)、gap 都不 commit | noop + 未跨 target midpoint 不 commit |
 | Keyboard | 列上真焦點的 Cmd/Ctrl+Shift+方向鍵;另有列 ⋯ 選單 | 無鍵盤拖曳(原因見 invariant 6);替代 = 列 ⋯ 選單「上移 / 下移 / 移到…」 | dnd-kit KeyboardSensor,一按跳到隔壁合法的欄(`createStepToNeighborCoordinateGetter`) |
 | Indicator | row line + inside highlight | row line;樹狀模式 inside = 整列 `dropIndicatorInside` | column pseudo line |
@@ -115,18 +115,16 @@ TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,�
 | 目標 | 用什麼 |
 |---|---|
 | 緊密的小清單,永遠要選最近的一項(每一項都畫在頁面上;放在會捲動的面板裡也是這一列) | `closestCenter` |
-| 指標離開合法 target 就要取消(有 gap、跨範圍;表格的欄頭也是這一種) | 有指標座標 → 只用 `pointerWithin`;沒有指標座標(鍵盤)才用 `rectIntersection`(下面的範例) |
+| 指標離開合法 target 就要取消(有 gap、跨範圍;表格的欄頭也是這一種) | 先用 `pointerWithin`;鍵盤、沒有指標座標時再以 `rectIntersection` fallback(下面的範例) |
 | 虛擬捲動的列、樹(看不見的列不能被選中) | 看畫面找落點(invariant 5);指標不在任何一列上 → 沒有落點;沒有指標座標才用 `rectIntersection`。例:`data-table.tsx` `rowDropCollisionDetection`。TreeView 多一步:指標在樹的空白處或外緣時改看拖影(上面矩陣),放哪裡照指標算(在那一列上方 = 之前,下方 = 之後;比資料夾更靠右 = 放進去,比一般項目更靠左 = 放到上一層)。只有 TreeView 這樣做,新元件要不要照做還沒有人定,遇到先問 |
 
 ```ts
 const collisionDetection = (args) => {
   const eligible = filterSemanticTargets(args)
-  // 有指標:只認指標底下的目標,離開就沒有落點,放開 = 取消。沒有指標(鍵盤):比拖影的矩形
-  return args.pointerCoordinates ? pointerWithin(eligible) : rectIntersection(eligible)
+  const pointer = pointerWithin(eligible)
+  return pointer.length > 0 ? pointer : rectIntersection(eligible)
 }
 ```
-
-不要寫成「`pointerWithin` 沒中就退到 `rectIntersection`」:指標已經離開,拖影還碰得到的目標仍會被選中,放開照樣換位置。
 
 `closestCenter` 不可用於需要 gap/cross-scope cancel 的 DataTable canvas drag。閘:`scripts/gates/browser/data-table-invariants.mjs` G1–G7。
 
