@@ -160,7 +160,8 @@
       "components/TimePicker/time-picker.anatomy.stories.tsx#SizeMatrix": "components/Field/field.anatomy.stories.tsx#SizeMatrix",
       "components/Sheet/sheet.anatomy.stories.tsx#SideMatrix": "components/Sheet/sheet.anatomy.stories.tsx#Overview",
       "components/Toast/toast.anatomy.stories.tsx#ContainerArchitecture": "components/Toast/toast.anatomy.stories.tsx#Overview",
-      "components/Toast/toast.principles.stories.tsx#ActionRule": "components/Toast/toast.principles.stories.tsx#UsageGuidance"
+      "components/Toast/toast.principles.stories.tsx#ActionRule": "components/Toast/toast.principles.stories.tsx#UsageGuidance",
+      "components/RadioGroup/radio-group.principles.stories.tsx#MustBeInGroupRule": "components/RadioGroup/radio-group.principles.stories.tsx#UsageGuidance"
     }
   }
 }

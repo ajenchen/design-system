@@ -1,4 +1,4 @@
-// @story-history: hasSizes 由 anatomy.stories.tsx SizeMatrix auto-compile owns size showcase(2026-05-15 F-migration);Default scenario 由 WithLabel / HorizontalLayout 等真實 form 情境 story 覆蓋。
+// @story-history: hasSizes 由 anatomy.stories.tsx SizeMatrix auto-compile owns size showcase(2026-05-15 F-migration);Default scenario 由 VerticalGroup / Horizontal 等真實情境 story 覆蓋。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
@@ -18,25 +18,6 @@ const meta: Meta<typeof RadioGroupItem> = {
 export default meta
 type Story = StoryObj<typeof RadioGroupItem>
 
-export const Modes: Story = {
-  name: '四模式',
-  parameters: {
-    docs: { description: { story: '切換發票寄送方式。檢視時只顯示選中的名稱，獨立的唯讀群組則保留所有選項。' } },
-  },
-  render: () => (
-    <ExampleStack className="max-w-md">
-      {(['edit', 'view', 'readonly', 'disabled'] as const).map((mode) => (
-        <ExampleSection key={mode} title={mode}>
-          <RadioGroup mode={mode} defaultValue="email" aria-label="發票寄送方式">
-            <RadioGroupItem value="email" label="電子郵件" />
-            <RadioGroupItem value="post" label="郵寄" />
-          </RadioGroup>
-        </ExampleSection>
-      ))}
-    </ExampleStack>
-  ),
-}
-
 export const VerticalGroup: Story = {
   name: '直式群組',
   render: () => (
@@ -55,6 +36,24 @@ export const Horizontal: Story = {
       <RadioGroupItem value="dark" label="深色" />
       <RadioGroupItem value="system" label="跟隨系統" />
     </RadioGroup>
+  ),
+}
+
+// 量測用:field-view-typography-invariant.mjs 比對純顯示與編輯的字級。讀者看 Field 展示 ValueInsteadOfControl。
+export const Modes: Story = {
+  name: '四模式',
+  tags: ['test-only'],
+  render: () => (
+    <ExampleStack className="max-w-md">
+      {(['edit', 'view', 'readonly', 'disabled'] as const).map((mode) => (
+        <ExampleSection key={mode} title={mode}>
+          <RadioGroup mode={mode} defaultValue="email" aria-label="發票寄送方式">
+            <RadioGroupItem value="email" label="電子郵件" />
+            <RadioGroupItem value="post" label="郵寄" />
+          </RadioGroup>
+        </ExampleSection>
+      ))}
+    </ExampleStack>
   ),
 }
 

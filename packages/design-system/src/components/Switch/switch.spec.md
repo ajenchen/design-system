@@ -220,7 +220,7 @@ Switch 在 horizontal layout 有**兩種**對齊慣例,由 **context 決定**:
 
 - **無 ColorMatrix**:Switch 只有一套色彩——ON 用 `bg-primary`(track) + `bg-on-emphasis`(thumb),OFF 用 `bg-border`(neutral-5)(track) + `bg-on-emphasis`(thumb),無 variant / hue 變體。狀態色完全內嵌在 `StateBehavior` story(ON / OFF / disabled 的 track bg + thumb 綁定)。重寫 ColorMatrix = 複製 StateBehavior 內容。
 
-對應 anatomy story:`Overview` + `Inspector` + `SizeMatrix` + `StateBehavior` + 元件特有 `LabelIntegration`(Field 包裝後的 label/description 管理)+ `Accessibility`。
+對應 anatomy story:`Overview` + `Inspector` + `SizeMatrix` + `StateBehavior` + `Accessibility`。
 
 ---
 
