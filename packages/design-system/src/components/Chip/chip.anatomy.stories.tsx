@@ -119,8 +119,8 @@ export const Inspector: InspectorStory = {
       : { type: 'single' as const, value: args.singleValue, onValueChange: (singleValue: string) => updateArgs({ singleValue }) }
     // 捲動區撐到框線(scroll / menu;組法同下方排版對照表,scroll-area.spec.md「捲動區撐到邊界」):框只留上下(menu 加右邊 ⌄ 外側)內距,
     // 左右那一份由 ChipGroup 的 className 帶(加在被捲的內容上);wrap 沒有捲動區,框照舊四邊內距
-    const frameInset = args.layout === 'wrap' ? 'p-3' : args.layout === 'menu' ? 'py-3 pr-3' : 'py-3'
-    const groupInset = args.layout === 'scroll' ? 'px-3' : args.layout === 'menu' ? 'pl-3' : undefined
+    const frameInset = args.layout === 'wrap' ? 'p-[var(--layout-space-loose)]' : args.layout === 'menu' ? 'py-[var(--layout-space-loose)] pr-[var(--layout-space-loose)]' : 'py-[var(--layout-space-loose)]'
+    const groupInset = args.layout === 'scroll' ? 'px-[var(--layout-space-loose)]' : args.layout === 'menu' ? 'pl-[var(--layout-space-loose)]' : undefined
     return (
       <div className={`max-w-md border border-border rounded-md ${frameInset}`}>
         <ChipGroup aria-label="商品篩選" layout={args.layout} className={groupInset} {...groupProps}>
@@ -286,7 +286,7 @@ export const LayoutMatrix: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="wrap(預設)" description="寬度不足時依序換行，容器隨列數增高。">
-        <div className="max-w-md border border-border rounded-md p-3">
+        <div className="max-w-md border border-border rounded-md p-[var(--layout-space-loose)]">
           {/* defaultValue 必對應真實 chip value(chip value=中文 label);原 'a' 無對應 → 初始 0 選取的死示範 */}
           <ChipGroup type="multiple" defaultValue={['電子產品']}>
             {['電子產品', '家具', '食品', '服飾', '書籍', '運動', '玩具', '美妝', '家電'].map(label => (
@@ -298,9 +298,9 @@ export const LayoutMatrix: Story = {
 
       <ExampleSection title="scroll" description="單行捲動，邊緣淡出提示還有其他選項。水平內距設在捲動內容上。">
         {/* 捲動區撐到框線:框只留上下內距,左右那一份放進捲動內容(className 加在被捲的內容上;scroll-area.spec.md「捲動區撐到邊界」) */}
-        <div className="max-w-md border border-border rounded-md py-3">
+        <div className="max-w-md border border-border rounded-md py-[var(--layout-space-loose)]">
           {/* defaultValue 必對應真實 chip value(chip value=中文 label);原 'a' 無對應 → 初始 0 選取的死示範 */}
-          <ChipGroup type="multiple" layout="scroll" defaultValue={['電子產品']} className="px-3">
+          <ChipGroup type="multiple" layout="scroll" defaultValue={['電子產品']} className="px-[var(--layout-space-loose)]">
             {['電子產品', '家具', '食品', '服飾', '書籍', '運動', '玩具', '美妝', '家電'].map(label => (
               <Chip key={label} value={label}>{label}</Chip>
             ))}
@@ -313,8 +313,8 @@ export const LayoutMatrix: Story = {
         description={<>單行保留所有選項，溢出時才顯示選單。以 <code>value</code> 與 <code>onValueChange</code> 同步選單與列上的狀態。</>}
       >
         {/* 捲動區撐到框線:框只留上下與右邊(⌄ 外側)內距,左邊那一份放進捲動內容(className 加在被捲的內容上;scroll-area.spec.md「捲動區撐到邊界」) */}
-        <div className="max-w-md border border-border rounded-md py-3 pr-3">
-          <MenuLayoutExample className="pl-3" />
+        <div className="max-w-md border border-border rounded-md py-[var(--layout-space-loose)] pr-[var(--layout-space-loose)]">
+          <MenuLayoutExample className="pl-[var(--layout-space-loose)]" />
         </div>
       </ExampleSection>
     </ExampleStack>

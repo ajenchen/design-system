@@ -23,7 +23,7 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="樹狀結構" description={<>每個 <code>TreeItem</code> 代表一列。有子項的資料夾可展開，沒有子項的檔案會保留箭頭的位置。</>}>
-        <div className="border border-border rounded-md p-4 max-w-md">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
           <TreeView aria-label="文件樹範例" defaultExpandedIds={['docs', 'photos']}>
             <TreeItem id="docs" label="Documents" icon={Folder}>
               <TreeItem id="resume" label="Resume.pdf" icon={FileText} />
@@ -151,7 +151,7 @@ export const Inspector: Story = {
   render: (args) => {
     const { size, context, selectionMode, expandOnSelect, stepNavigation } = args as InspectorArgs
     return (
-      <div className="border border-border rounded-md p-4 max-w-md">
+      <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
         <TreeView
           size={size}
           context={context}
@@ -320,7 +320,7 @@ export const ColorMatrix: Story = {
         </ExampleSection>
 
         <ExampleSection title="滑過其他列時保留選取" description="滑過其他檔案，對照它與已選取的 beach.jpg 的底色。">
-          <div className="border border-border rounded-md p-4 max-w-md">
+          <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
             <TreeView aria-label="色彩狀態範例檔案樹" selectedIds={selected} onSelectedChange={setSelected} defaultExpandedIds={['docs', 'photos']}>
               <TreeItem id="docs" label="Documents" icon={Folder}>
                 <TreeItem id="resume" label="Resume.pdf" icon={FileText} />
@@ -342,7 +342,7 @@ export const IndentMatrix: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="每層縮排" description="每往下一層，向右縮排一個箭頭的寬度加 8px 間距。sm、md 每層 24px，lg 每層 28px。">
-        <div className="border border-border rounded-md p-4 max-w-md">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
           <TreeView aria-label="品牌資產資料夾樹" defaultExpandedIds={['brand', 'website', 'images']}>
             <TreeItem id="brand" label="品牌資產" icon={Folder}>
               <TreeItem id="website" label="網站" icon={Folder}>
@@ -356,7 +356,7 @@ export const IndentMatrix: Story = {
       </ExampleSection>
 
       <ExampleSection title="同層對齊" description="「元件規格.pdf」和「交付清單.md」都保留箭頭的空間，檔名和「切版素材」齊左。">
-        <div className="border border-border rounded-md p-4 max-w-md">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
           <TreeView aria-label="設計交付資料夾樹" defaultExpandedIds={['delivery']}>
             <TreeItem id="delivery" label="設計交付" icon={Folder}>
               <TreeItem id="spec" label="元件規格.pdf" icon={FileText} />
@@ -465,7 +465,7 @@ function StateBehaviorDemo() {
     <ExampleStack>
       <ExampleSection title="Selected vs Expanded 語意分離" description={<>Chevron 負責展開/收合,label 負責選取——兩者獨立(除非 consumer 顯式 opt-in <code>expandOnSelect</code>)。分開才能「只選不展開」——選一個資料夾看它的資訊,不必連帶把整串子項攤開。現在選取中的是「Resume.pdf」;Documents、Photos 點箭頭可以展開 / 收合。</>}>
         {/* 來源:https://github.com/microsoft/vscode/blob/37a810122e886264b40e69a0c505b5a92e6f3a18/src/vs/platform/list/browser/listService.ts#L1478-L1482 */}
-        <div className="border border-border rounded-md p-4 max-w-md">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
           <TreeView aria-label="選取與展開範例" selectedIds={selected} onSelectedChange={setSelected} defaultExpandedIds={['docs', 'photos']}>
             <TreeItem id="docs" label="Documents" icon={Folder}>
               <TreeItem id="resume" label="Resume.pdf" icon={FileText} />
@@ -483,7 +483,7 @@ function StateBehaviorDemo() {
           滑過列，或鍵盤焦點在這一列（列本身或列上的按鈕）時，列尾會顯示這一列的動作；其他時候隱藏。每一列（團隊或人）都有「重新命名」和「刪除」：「重新命名」打開改名對話框，「刪除」把那一列從樹上拿掉，團隊會連同底下的成員一起拿掉。用上下鍵換列，按右鍵進入這一列的按鈕，按左鍵回到列。按一下 Tab 就離開整棵樹，不會停在別列的按鈕上。
         </>}
       >
-        <div className="border border-border rounded-md p-4 max-w-md">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
           <TreeView aria-label="工程團隊樹" defaultExpandedIds={['eng', 'frontend']}>
             {renderTeam(team)}
           </TreeView>

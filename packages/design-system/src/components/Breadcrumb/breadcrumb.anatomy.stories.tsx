@@ -197,7 +197,7 @@ export const ColorMatrix: Story = {
       </ExampleSection>
 
       <ExampleSection title="視覺對照">
-        <div className="border border-dashed border-divider rounded-md p-5">
+        <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
           <Breadcrumb>
             <BreadcrumbList size="md">
               <BreadcrumbItem>
@@ -279,7 +279,7 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleSection title="上層連結與目前頁面" description="滑過「團隊空間」或「設計系統」可看到連結變色。按 Tab 只會停在這兩個連結，略過目前的「元件規格」。">
-      <div className="border border-dashed border-divider rounded-md p-4">
+      <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>

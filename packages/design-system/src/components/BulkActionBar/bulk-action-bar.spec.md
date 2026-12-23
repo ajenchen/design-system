@@ -270,3 +270,9 @@ BulkActionBar 高度由內容自然撐高(`py-[var(--layout-space-tight)]` + md 
 - `../Notice/notice.spec.md` — 擴選提示列視覺繼承(role / aria-live 同源;前綴圖示 `icon`)
 - `../Button/button.spec.md`「連結的三種樣子」— 擴選提示列的句中連結(`inline`)
 - `../../tokens/color/color.spec.md` — divider semantic token
+
+## 被引用(auto-maintained,Dim 3 reciprocal audit)
+
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+
+- `button.spec.md`

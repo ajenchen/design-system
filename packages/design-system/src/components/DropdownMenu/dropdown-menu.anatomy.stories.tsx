@@ -287,7 +287,7 @@ const InspectorInner = () => {
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[380px]">
           {/* Live preview (static rendering — no Radix context needed) */}
-          <div className="px-10 py-6 rounded-md bg-canvas border border-divider">
+          <div className="p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider">
             <div className="rounded-lg border border-border bg-surface-raised py-2" style={{ boxShadow: 'var(--elevation-200)', minWidth: 220 }}>
               {itemMode === 'item' && (
                 <>
@@ -512,6 +512,7 @@ export const ColorMatrix = {
                 return (
                   <Td key={st} className="min-w-[160px]">
                     {/* aria-disabled:disabled 那一格畫的是停用中的項目,明告 inactive 才不會被 axe 當一般文字誤報 color-contrast(2026-09-29,待辦總帳 OE21) */}
+                    {/* @layout-space-magic-ok: 畫的是選單裡的一列(各狀態的底色與字色樣本),不是框住示範的外框(layoutSpace.spec.md 規則 1);左右 12px、上下 6px 是列自己的內距 */}
                     <div className="rounded px-3 py-1.5 text-body leading-compact border border-border flex items-center gap-2"
                       aria-disabled={st === 'disabled' || undefined}
                       style={{
@@ -548,6 +549,7 @@ export const ColorMatrix = {
               <Td mono>item + danger</Td>
               {STATES.map((st) => (
                 <Td key={st} className="min-w-[160px]">
+                  {/* @layout-space-magic-ok: 畫的是選單裡的一列(各狀態的底色與字色樣本),不是框住示範的外框(layoutSpace.spec.md 規則 1);左右 12px、上下 6px 是列自己的內距 */}
                   <div className="rounded px-3 py-1.5 text-body leading-compact border border-border flex items-center gap-2"
                     aria-disabled={st === 'disabled' || undefined}
                     style={{
@@ -763,7 +765,7 @@ const StateBehaviorInner = () => {
     {/* Submenu expansion */}
     <ExampleSection title="展開子選單" description="滑過子選單入口約 100 ms 後展開。上一層保持開啟，右箭頭標示還有下一層。">
       <div className="flex gap-6 items-start max-md:flex-wrap">
-        <div className="flex items-center justify-center px-6 py-8 rounded-md bg-canvas border border-divider min-w-[280px]">
+        <div className="flex items-center justify-center p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider min-w-[280px]">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="tertiary" size="sm" endIcon={ChevronDown}>檔案操作</Button>
@@ -793,7 +795,7 @@ const StateBehaviorInner = () => {
     {/* CheckboxItem toggle */}
     <ExampleSection title="連續勾選" description="每次勾選都會觸發 onCheckedChange，選單保持開啟。">
       <div className="flex gap-6 items-start max-md:flex-wrap">
-        <div className="flex items-center justify-center px-6 py-8 rounded-md bg-canvas border border-divider min-w-[280px]">
+        <div className="flex items-center justify-center p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider min-w-[280px]">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="tertiary" size="sm" endIcon={ChevronDown}>

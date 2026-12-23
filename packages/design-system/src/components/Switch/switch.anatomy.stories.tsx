@@ -24,7 +24,7 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="開關結構" description="開啟後，軌道轉為主色，白色圓鈕向右移並顯示勾號。圓鈕外圈透出 2px 的軌道色。">
-        <div className="flex items-center gap-6 border border-border rounded-md p-6">
+        <div className="flex items-center gap-6 border border-border rounded-md p-[var(--layout-space-loose)]">
           <Switch aria-label="關閉狀態 Switch" />
           <Switch defaultChecked aria-label="開啟狀態 Switch" />
         </div>
@@ -102,7 +102,7 @@ export const SizeMatrix: Story = {
               <tr><Td mono>lg</Td><Td mono>24 × 48</Td><Td mono>24</Td><Td mono>20</Td><Td mono>16</Td><Td>field-lg</Td></tr>
             </tbody>
           </DocTable>
-        <div className="flex items-center gap-8 border border-border rounded-md p-4">
+        <div className="flex items-center gap-8 border border-border rounded-md p-[var(--layout-space-loose)]">
           <ExampleGroup align="center">
             <Switch size="sm" defaultChecked aria-label="sm 尺寸開啟狀態 Switch" />
             <SpecLabel mono>sm</SpecLabel>

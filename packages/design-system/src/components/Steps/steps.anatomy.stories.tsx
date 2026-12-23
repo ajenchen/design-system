@@ -28,7 +28,7 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="步驟結構" description={<>每個 <code>StepItem</code> 都要有 <code>StepLabel</code>。需要補充細節時加上 <code>StepDescription</code>。垂直排列可在目前步驟下方顯示 <code>StepContent</code>。</>}>
-        <div className="border border-border rounded-md p-4 max-w-2xl">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-2xl">
           <Steps aria-label="結帳進度" readOnly value="shipping" completedValues={['cart', 'payment']}>
             <StepItem value="cart"><StepLabel>購物車</StepLabel></StepItem>
             <StepItem value="payment"><StepLabel>付款資訊</StepLabel></StepItem>
@@ -116,7 +116,7 @@ export const Inspector: Story = {
 
 function InspectorSteps(args: ComponentProps<typeof Steps>) {
   return (
-    <div className="border border-border rounded-md p-4 max-w-2xl">
+    <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-2xl">
       <Steps aria-label="結帳進度" {...args}>
         <StepItem value="cart"><StepLabel>購物車</StepLabel><StepDescription>3 件商品,合計 NT$ 2,490</StepDescription></StepItem>
         <StepItem value="payment"><StepLabel>付款資訊</StepLabel><StepDescription>信用卡 / ATM / LINE Pay</StepDescription></StepItem>
@@ -133,7 +133,7 @@ export const OrientationMatrix: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="水平排列" description="結帳時將進度放在上方，表單內容另行排列。">
-        <div className="border border-border rounded-md p-4 max-w-2xl">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-2xl">
           <Steps aria-label="結帳進度" readOnly orientation="horizontal" value="payment" completedValues={['cart']}>
             <StepItem value="cart"><StepLabel>購物車</StepLabel></StepItem>
             <StepItem value="payment"><StepLabel>付款</StepLabel></StepItem>
@@ -144,7 +144,7 @@ export const OrientationMatrix: Story = {
       </ExampleSection>
 
       <ExampleSection title="垂直排列（預設）" description="在目前步驟下方顯示要複製到 DNS 的兩個值。本例為唯讀，使用者可以複製設定，無法切換步驟。">
-        <div className="border border-border rounded-md p-4 max-w-md">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
           <Steps orientation="vertical" readOnly value="dns" completedValues={['keys']} aria-label="DKIM 設定進度">
             <StepItem value="keys"><StepLabel>產生 DKIM 金鑰</StepLabel><StepDescription>為 mail.acme.example 產生 2048-bit 金鑰對</StepDescription></StepItem>
             <StepItem value="dns">
@@ -221,7 +221,7 @@ export const ColorMatrix: Story = {
       </ExampleSection>
 
       <ExampleSection title="付款失敗" description="錯誤的步驟以紅色標示。只有已完成的購物車步驟會接出藍線。">
-        <div className="border border-border rounded-md p-4 max-w-2xl">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-2xl">
           <Steps aria-label="結帳進度" readOnly value="shipping" completedValues={['cart']} errorValues={['payment']}>
             <StepItem value="cart"><StepLabel>購物車</StepLabel></StepItem>
             <StepItem value="payment"><StepLabel>付款失敗</StepLabel><StepDescription>信用卡驗證未通過</StepDescription></StepItem>
@@ -272,7 +272,7 @@ const ProgressFlow = () => {
   const completed = CHECKOUT_STEPS.slice(0, idx).map((s) => s.value)
   return (
     <div className="flex flex-col gap-3 min-w-[340px]">
-      <div className="border border-border rounded-md p-4">
+      <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
         <Steps aria-label="結帳進度" readOnly value={current} completedValues={completed} orientation="horizontal">
           {CHECKOUT_STEPS.map((s) => (
             <StepItem key={s.value} value={s.value}>
@@ -300,7 +300,7 @@ const LinearVsNonlinear = () => {
     <div className="flex flex-wrap gap-6">
       <ExampleGroup className="min-w-[240px]">
         <ExampleCaption><code>linear</code>(預設)</ExampleCaption>
-        <div className="border border-border rounded-md p-4">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
           <Steps aria-label="結帳進度" defaultValue="shipping" completedValues={['cart']} orientation="vertical">
             {CHECKOUT_STEPS.slice(0, 4).map((s) => (
               <StepItem key={s.value} value={s.value}>
@@ -313,7 +313,7 @@ const LinearVsNonlinear = () => {
       </ExampleGroup>
       <ExampleGroup className="min-w-[240px]">
         <ExampleCaption><code>linear={'{false}'}</code>(可以跳著填)</ExampleCaption>
-        <div className="border border-border rounded-md p-4">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
           <Steps aria-label="結帳進度" defaultValue="shipping" completedValues={['cart']} linear={false} orientation="vertical">
             {CHECKOUT_STEPS.slice(0, 4).map((s) => (
               <StepItem key={s.value} value={s.value}>
@@ -330,7 +330,7 @@ const LinearVsNonlinear = () => {
 
 const ErrorInterrupt = () => {
   return (
-    <div className="border border-border rounded-md p-4 min-w-[300px]">
+    <div className="border border-border rounded-md p-[var(--layout-space-loose)] min-w-[300px]">
       <Steps aria-label="結帳進度" readOnly value="payment" completedValues={['cart', 'shipping']} errorValues={['payment']} orientation="horizontal">
         {CHECKOUT_STEPS.slice(0, 4).map((s) => (
           <StepItem key={s.value} value={s.value}>
@@ -365,7 +365,7 @@ export const IndentAlignment: Story = {
   name: '指示點與標題對齊',
   render: () => (
     <ExampleSection title="標題與指示點對齊" description="各尺寸都以第一行標題的中線對齊指示點，說明的行數不影響位置。">
-        <div className="border border-border rounded-md p-4 max-w-md">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
           <Steps aria-label="商家開通進度" readOnly orientation="vertical" value="b" completedValues={['a']}>
             <StepItem value="a"><StepLabel>驗證電子信箱</StepLabel></StepItem>
             <StepItem value="b">

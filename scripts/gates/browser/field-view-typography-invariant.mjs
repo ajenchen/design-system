@@ -79,8 +79,8 @@ const DECLARED = new Map([
 // 瀏覽器端唯一實作:「等什麼」與「量什麼」共用這一支,不准等 A、量 B。
 // wait=true 時只回「被量的元素是否已出現」(給 waitForFunction);否則回完整結果。
 const PROBE = ({ kind, headings, wait = false, sabotage = false }) => {
-  const heads = [...document.querySelectorAll('#storybook-root h3')]
-  // 段落 = <h3>edit|view</h3> 之後、下一個 <h3> 之前的兄弟節點;直接一層的 <p> 是 story 的說明文字,不是控件,不量。
+  const heads = [...document.querySelectorAll('#storybook-root :is(h2, h3, h4)')]
+  // 段落 = 標題 edit|view 之後、下一個標題之前的兄弟節點(級數不寫死:單頁最外層 2026-12-23 起是標題 2);直接一層的 <p> 是 story 的說明文字,不是控件,不量。
   // 2026-10-28:四模式 story 改用共用 ExampleSection(`[data-example-section]` = 標題區〔h3 + 說明〕+ 內容,FL-a4)後,
   // h3 的兄弟只剩說明 → 舊寫法找到 0 個節點、整支「量不到」。段落改認結構:h3 在 ExampleSection 裡 → 那一格除了標題區以外的子節點;
   // 不在 → 照舊的兄弟節點。認的是 DS 共用元件自己掛的記號,不是 class 字串。
@@ -88,7 +88,7 @@ const PROBE = ({ kind, headings, wait = false, sabotage = false }) => {
     const h = heads.find((x) => headings[label].includes(x.textContent.trim().toLowerCase())); if (!h) return null
     const box = h.closest('[data-example-section]')
     if (box) return [...box.children].filter((n) => !n.contains(h) && n.tagName !== 'P')
-    const nodes = []; for (let n = h.nextElementSibling; n && n.tagName !== 'H3'; n = n.nextElementSibling) if (n.tagName !== 'P') nodes.push(n)
+    const nodes = []; for (let n = h.nextElementSibling; n && !/^H[2-4]$/.test(n.tagName); n = n.nextElementSibling) if (n.tagName !== 'P') nodes.push(n)
     return nodes
   }
   // 值文字 = 控件裡(文件順序)第一個自己直接含字的元素,或可見、有值的 <input> / <textarea>(edit 的值住在 input 裡,不是文字節點)。
@@ -129,7 +129,7 @@ const browser = await launchBrowser(); const ctx = await browser.newContext({ vi
 // 對照組 D 用:只在網址帶 BREAK_PARAM 時,把 view 段標題一出現就改字(PROBE 以段標題找 view 段 → 找不到)
 await page.addInitScript(({ param, view }) => {
   if (!location.search.includes(param)) return
-  const rename = () => { for (const h of document.querySelectorAll('#storybook-root h3')) if (view.includes(h.textContent.trim().toLowerCase())) h.textContent = 'view(對照組)' }
+  const rename = () => { for (const h of document.querySelectorAll('#storybook-root :is(h2, h3, h4)')) if (view.includes(h.textContent.trim().toLowerCase())) h.textContent = 'view(對照組)' }
   new MutationObserver(rename).observe(document, { subtree: true, childList: true, characterData: true })
 }, { param: BREAK_PARAM, view: MODE_HEADINGS.view })
 

@@ -25,7 +25,7 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="群組與選項" description={<>一組放 2 至 5 個選項。每項依序放圖示、文字與計數，間距為 <code>gap-1</code>，文字兩側各留 <code>px-1</code>。</>}>
-        <div className="flex flex-col gap-3 border border-border rounded-md p-4 max-w-md">
+        <div className="flex flex-col gap-3 border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
           <SegmentedControl defaultValue="all">
             <SegmentedControlItem value="all" badge={<Badge count={12} variant="low" />}>全部</SegmentedControlItem>
             <SegmentedControlItem value="active" badge={<Badge count={3} variant="high" />}>進行中</SegmentedControlItem>
@@ -192,7 +192,7 @@ export const FullWidthMatrix: Story = {
     <ExampleSection title="內容寬度與等分寬度" description={<>上方為預設的 <code>hug</code>，各項依文字決定寬度。下方的 <code>fill</code> 將同一行平均分配給各項。</>}>
       <div className="flex flex-col gap-3 max-w-md">
         {(['hug', 'fill'] as const).map(width => (
-          <div key={width} className="border border-dashed border-divider rounded-md p-4">
+          <div key={width} className="border border-dashed border-divider rounded-md p-[var(--layout-space-loose)]">
             <SegmentedControl aria-label="工作狀態" defaultValue="all" width={width}>
               <SegmentedControlItem value="all">全部</SegmentedControlItem>
               <SegmentedControlItem value="active">進行中</SegmentedControlItem>

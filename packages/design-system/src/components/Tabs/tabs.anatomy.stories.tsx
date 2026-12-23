@@ -19,7 +19,7 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="分頁與內容配對" description={<><code>TabsList</code> 內的每個 <code>TabsTrigger</code> 都要對應一個 <code>TabsContent</code>，兩者使用相同的 <code>value</code>。</>}>
-        <div className="border border-border rounded-md p-4 max-w-2xl">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-2xl">
           <Tabs defaultValue="files">
             <TabsList>
               <TabsTrigger value="files" startIcon={FileText}>文件</TabsTrigger>
@@ -118,7 +118,7 @@ export const Inspector: Story = {
     // 各模式共用同一批分頁。只改可用寬度，切回一般模式仍能看見原選項。
     const containerClass = overflow === 'none' ? 'max-w-2xl' : 'max-w-52'
     return (
-      <div className={`border border-border rounded-md p-4 ${containerClass}`}>
+      <div className={`border border-border rounded-md p-[var(--layout-space-loose)] ${containerClass}`}>
         <Tabs value={value} onValueChange={(next) => updateArgs({ value: next })}>
           <TabsList size={size} overflow={overflow}>
             <TabsTrigger value="overview" startIcon={withIcons ? FileText : undefined}>
@@ -170,7 +170,7 @@ export const SizeMatrix: Story = {
           {(['sm', 'md', 'lg'] as const).map(size => (
             <ExampleGroup key={size}>
               <SpecLabel as="div" mono>size="{size}"</SpecLabel>
-              <div className="border border-border rounded-md p-4">
+              <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
                 <Tabs defaultValue="a">
                   <TabsList size={size}>
                     <TabsTrigger value="a">總覽</TabsTrigger>
@@ -236,7 +236,7 @@ export const ColorMatrix: Story = {
       </ExampleSection>
 
       <ExampleSection title="計數徽章的顏色" description="切換分頁只改變標題和底線。徽章維持自身的強調程度。">
-        <div className="border border-border rounded-md p-4">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
           <Tabs defaultValue="members">
             <TabsList>
               <TabsTrigger value="files" startIcon={FileText}>文件</TabsTrigger>
@@ -264,7 +264,7 @@ export const StateBehavior: Story = {
   render: () => (
     <ExampleSection title="互動狀態對照" description="選取「成員」或「通知」可移動底線。「設定」已停用，無法選取。">
         <ExampleGroup>
-        <div className="border border-border rounded-md p-4">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
           <Tabs defaultValue="overview">
             <TabsList>
               <TabsTrigger value="overview">總覽</TabsTrigger>
@@ -314,7 +314,7 @@ export const OverflowMatrix: Story = {
       <ExampleSection title="水平捲動（scroll）" description="還有分頁可捲入時，該側顯示箭頭與漸層。">
         {/* 2026-05-18 fix(user 抓 overflow demo 沒秀真實溢出):max-w-md (448px) 太寬
             8 個短 Chinese tab 加總 < 448 不觸發 overflow。改 280px 強制觸發 + 視覺可見。*/}
-        <div className="border border-border rounded-md p-4 max-w-[280px]">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-[280px]">
           <Tabs defaultValue="a">
             <TabsList overflow="scroll">
               <TabsTrigger value="a">總覽</TabsTrigger>
@@ -334,7 +334,7 @@ export const OverflowMatrix: Story = {
       <ExampleSection title="選單跳轉（menu）" description="寬度不足時，右側按鈕會列出全部分頁。選取後，分頁列會捲到選中項目。">
         {/* 2026-05-18 fix(user 抓 overflow demo 沒秀真實溢出):max-w-md (448px) 太寬
             8 個短 Chinese tab 加總 < 448 不觸發 overflow。改 280px 強制觸發 + 視覺可見。*/}
-        <div className="border border-border rounded-md p-4 max-w-[280px]">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-[280px]">
           <Tabs defaultValue="a">
             <TabsList overflow="menu">
               <TabsTrigger value="a">總覽</TabsTrigger>

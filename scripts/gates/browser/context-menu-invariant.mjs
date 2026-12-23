@@ -915,7 +915,7 @@ try {
   // FP:檔案列左右留白 —— 每一列「檔名文字左緣 − 列左緣」(列 = 整列隱形「開啟」鈕的父元素,即 FileItem 根;文字用 Range 量字形本身)。
   // 右鍵範例的 3 列 vs FileItem 自己的「已上傳」範例文件區(compact、surface=form,與右鍵範例同一種列)。
   const textInsets = (scopeSel) => pg.evaluate((sel) => {
-    const scope = sel ? document.querySelector(sel) : ([...document.querySelectorAll('h3')].find((h) => (h.textContent ?? '').trim() === '文件')?.parentElement ?? null)
+    const scope = sel ? document.querySelector(sel) : ([...document.querySelectorAll('h2, h3, h4')].find((h) => (h.textContent ?? '').trim() === '文件')?.parentElement ?? null)
     if (!scope) return []
     return [...scope.querySelectorAll('button[data-row-focus-target][aria-label^="開啟 "]')].map((b) => {
       const row = b.parentElement

@@ -895,7 +895,9 @@ try {
       const firstRow = () => page.evaluate(() => document.querySelector('[data-datatable-rows] [data-column-id="title"]')?.textContent ?? '')
       const before = await firstRow()
       await page.getByPlaceholder(FILTER_BOX).fill('物流')
-      await page.waitForTimeout(600)
+      // 等第一列真的換掉(沒換到由下面的 before === after 報儀器失效);不能用 untilSettled —— 它自己會讀 scrollWidth,會算進這裡的次數
+      await page.waitForFunction((prev) => (document.querySelector('[data-datatable-rows] [data-column-id="title"]')?.textContent ?? '') !== prev, before, { timeout: 10_000 }).catch(() => {})
+      await page.waitForTimeout(600) // 固定等待:換列之後的觀測窗本身(看有沒有人在這段時間讀寬度)
       const after = await firstRow()
       const reads = (await textCellReads(page)) - start
       // 內建文字格:同一段字外面只准一層提示的觸發點(兩層 = 每格兩套提示,外層永遠量不到溢出)
@@ -913,7 +915,7 @@ try {
       const cell = page.locator('[data-datatable-rows] [data-column-id="title"] span.truncate').first()
       const base = await textCellReads(page)
       await cell.hover()
-      await page.waitForTimeout(200)
+      await page.waitForTimeout(200) // 固定等待:滑進去之後的觀測窗本身(同上,不能用會讀寬度的 untilSettled)
       const hovered = (await textCellReads(page)) - base
       console.log(`${hovered > 0 ? '✓' : '✗'} ${short} S6 對照組(滑進一格文字):讀寬度 ${hovered} 次(必須 > 0)`)
       if (!(hovered > 0)) { failed++; controlBad++ }

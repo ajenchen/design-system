@@ -72,7 +72,7 @@ export const Inspector: Story = {
     // items-start:容器只示範放置,不得成為 anchor 幾何的一部分(flex 預設 stretch 曾把
     // trigger 撐成 96px 高,選單因此離 avatar 44px;根因層已在 account-menu.tsx 把寬高鎖成頭像尺寸 CHROME_HEADER_AVATAR_PX)
     // 檢閱時要在兩側留出空間。靠右時，浮層避開視窗邊界會把 start 和 center 推到同一處。
-    <div className="flex min-h-32 items-start justify-center rounded-md border border-dashed border-divider p-4">
+    <div className="flex min-h-32 items-start justify-center rounded-md border border-dashed border-divider p-[var(--layout-space-loose)]">
       <AccountMenu {...args} />
     </div>
   ),

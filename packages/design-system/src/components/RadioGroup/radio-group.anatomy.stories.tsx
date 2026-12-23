@@ -210,7 +210,7 @@ const InspectorInner = () => {
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[300px]">
           {/* Live preview */}
-          <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center gap-6">
+          <div className="p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider flex items-center justify-center gap-6">
             <RadioGroup
               aria-label="付款方式"
               value={checked === 'checked' ? 'preview' : 'other'}

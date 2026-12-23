@@ -251,7 +251,7 @@ export const HoverCardIntegration: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="從頭像開啟名片" description={<>把名片傳給 Avatar 的 <code>hoverCard</code>。滑過或按 Tab 聚焦，確認名片和頭像的狀態一致。</>}>
-        <div className="border border-border rounded-md p-6 flex items-center gap-8">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] flex items-center gap-8">
           {/* 2026-10-28 前這裡手組 HoverCard + 可聚焦 span + ProfileCard(稽核 M078):Avatar hoverCard 已內建同一組
               (可聚焦、外殼、延遲),手組一份就多一個會漂的地方;名片內容走全 DS 同一支建構器 */}
           {/* alt 帶狀態字:狀態點本身 aria-hidden,狀態由 alt 念出(avatar.spec.md「A11y 預設」Status dot SR 處理) */}

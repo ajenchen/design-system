@@ -102,7 +102,7 @@ function selftest() {
   const ft = judge(titleBack)
   expect(['icon-collapse', 'group-action', 'offcanvas', 'integration-sidebar', 'mixed-content'].every((s) => ft.some((m) => m.startsWith(s) && m.includes('區段標題'))), `主區放回區段標題應每則都紅,實得 ${JSON.stringify(ft)}`)
   const injected = titleBack.filter((r) => r.got.sectionTitle).length
-  expect(injected === 5 && ft.length === injected, `只有放回標題的 5 步該紅(資料夾 / 檔案那幾步本來就沒標題,不得被誤判),實得 ${ft.length} / ${injected}`)
+  expect(injected > 0 && ft.length === injected, `只有放回標題的那幾步該紅(資料夾 / 檔案那幾步本來就沒標題,不得被誤判),實得 ${ft.length} / ${injected}`)
   expect(judge([{ ...good[0], got: null }]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER)), '沒量到應判儀器失效')
   console.log(ok ? '✅ sidebar-main-follows-selection selftest PASS' : '❌ sidebar-main-follows-selection selftest FAIL')
   return ok

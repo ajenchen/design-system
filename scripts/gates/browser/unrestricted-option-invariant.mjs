@@ -84,10 +84,10 @@ const PANEL = () => {
   }
 }
 
-// 欄位:用 h3 標題定位每一格,量「最裡層那個有字的 span」相對欄位框左緣的位移、顏色、是否在 Tag 裡。
+// 欄位:用標題(級數不寫死,2026-12-23 起單頁最外層是標題 2)定位每一格,量「最裡層那個有字的 span」相對欄位框左緣的位移、顏色、是否在 Tag 裡。
 // Tag 的身分證是 `data-tag-text`(tag.tsx:241),不是 class 字串。
 const FIELDS = () => {
-  const headings = [...document.querySelectorAll('h3')]
+  const headings = [...document.querySelectorAll('h2, h3, h4')]
   // 2026-11-04(fields FL-a4 把這則的區段改成共用 ExampleSection 之後假紅):h3 包在 ExampleSection 的標題區(`[data-example-section]` 第一格,
   // h3 + 說明)裡,h3 的下一個兄弟是說明或沒有 → 這裡改認 DS 共用元件自己掛的記號:在 ExampleSection 裡就取那一格裡標題區以外的第一塊(小工具替每一塊內容各包一層 <div>,2026-12-22,所以再往裡取一層),
   // 不在就照舊取 h3 的下一個兄弟(同 field-view-typography 閘 2026-10-28 的做法)。
@@ -161,7 +161,7 @@ const BREAK = {
   },
   // C:讓只選「不限」的欄位長出一顆 Tag(退化成「不限是一個被選中的項目」)
   欄位: () => {
-    const h = [...document.querySelectorAll('h3')].find((x) => (x.textContent || '').startsWith('只選「不限」—— 欄'))
+    const h = [...document.querySelectorAll('h2, h3, h4')].find((x) => (x.textContent || '').startsWith('只選「不限」—— 欄'))
     // 與上面 FIELDS 的 panel() 同一種找法(ExampleSection 裡取標題區以外那一格)—— 破壞找不到欄位 = 對照組不成立
     const sec = h?.closest('[data-example-section]')
     const wrap = sec ? [...sec.children].find((n) => !n.contains(h))?.firstElementChild : h?.nextElementSibling
@@ -270,7 +270,7 @@ try {
   // ── C. 欄位顯示 ───────────────────────────────────────────
   // 量的是 `UnrestrictedContract`(test-only 契約 probe):給人看的範例只留兩格,
   // 唯讀 / 檢視 / 對照組那幾格是機械驗證用的,不該擠在側邊欄裡(2026-09-18 user 抓「雜七雜八」)。
-  await goto(STORY_CONTRACT, 'h3')
+  await goto(STORY_CONTRACT, ':is(h2, h3, h4)')
   if (SELFTEST) { await page.evaluate(BREAK.欄位); await untilSettled(page) }
   const f = await page.evaluate(FIELDS)
   ck('C', '一般選項用 Tag 呈現(對照:關著那格)', (f.關著?.Tag數 ?? 0) > 0, `Tag=${f.關著?.Tag數}`)

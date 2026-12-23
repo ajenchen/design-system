@@ -2035,6 +2035,7 @@
         {"id":"0.1.0-beta.168/Sidebar.examples-real-use","target":"Sidebar 的範例","note":"使用者建立的專案清單改用 TreeView 示範,底下可以再放一層;數量徽章的範例只在收件匣放一顆未讀數,規格補上「一個側欄只用一種數量徽章」。Sidebar 元件不變,產品程式不用改。","spec":"src/components/Sidebar/sidebar.spec.md「判斷規則」","paths":["packages/design-system/src/components/Sidebar/sidebar.stories.tsx","packages/design-system/src/components/Sidebar/sidebar.anatomy.stories.tsx","packages/design-system/src/components/Sidebar/sidebar.spec.md","packages/design-system/src/components/AppShell/_demo-helpers.tsx"]}
       ],
       "noVisibleChange": [
+        {"backlog":["BL-873"],"reason":"元件不變;只有設計系統自己的範例頁把示範框的內距改讀 --layout-space-loose / --layout-space-tight。"},
         {"paths":["apps/template/src/CompositionFidelityReplica.stories.tsx"],"reason":"設計系統自己的對照頁改用同一組標籤小工具,量到的畫面差 0;產品裝到的元件不變。"},
         {"paths":["packages/design-system/src/story-governance/category-matrix.ts","packages/storybook-config/preview.tsx"],"reason":"category-matrix.ts 拿掉沒有任何地方呼叫的 ruleFor;preview.tsx 只有註解裡引用的規則段名改成現在的名字,示範焦點的行為不變。"},
         {"paths":["packages/design-system/src/tokens/motion/motion.ts","packages/design-system/src/components/AppShell/_board-card.tsx"],"reason":"只改註解:關閉延遲寫清楚用在滑過才開的浮層與名片;看板卡範例的陰影說明跟上 elevation 規格的現行寫法。值與畫面不變。"},

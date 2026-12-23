@@ -212,7 +212,7 @@ const InspectorInner = () => {
       <div className="spec-inspector flex flex-wrap gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[340px]">
-          <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
+          <div className="p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider flex items-center justify-center">
             <NumberInput
               mode={mode}
               size={size}

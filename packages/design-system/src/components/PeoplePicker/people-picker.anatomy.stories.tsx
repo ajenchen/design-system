@@ -31,7 +31,7 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="人員欄位" description="單選在欄位內搜尋，多選預設在選單內搜尋。已選一人時顯示頭像和姓名，多人時預設堆疊頭像。">
-        <div className="max-w-md border border-border rounded-md p-4">
+        <div className="max-w-md border border-border rounded-md p-[var(--layout-space-loose)]">
           <LivePeoplePicker
             people={SAMPLE_PEOPLE}
             value={SAMPLE_PEOPLE[0]}

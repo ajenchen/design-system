@@ -257,7 +257,7 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
           // 快的一面:每一步從停住出發;continuous(A8)= 上一步的重畫提交後隔 pauseMs 就給下一步
           const fast = []; const rests = []
           for (let i = 0, n = stepsFor(fastStep); i < n; i += 1) {
-            if (continuous && i > 0) await new Promise((r) => setTimeout(r, pauseMs))
+            if (continuous && i > 0) await new Promise((r) => setTimeout(r, pauseMs)) // 固定等待:兩步之間的停頓就是要造的刺激(A8),不是在等畫面
             fast.push(await stepAndRead(fastStep))
             if (!continuous) rests.push(await rest())
           }

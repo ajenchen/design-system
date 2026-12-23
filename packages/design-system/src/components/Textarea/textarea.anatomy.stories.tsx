@@ -19,7 +19,7 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="多行文字輸入區" description={<>原生 <code>&lt;textarea&gt;</code> 預留三行。按 Enter 換行，框內不放圖示或操作按鈕。</>}>
-        <div className="border border-border rounded-md p-4 max-w-md">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
           <Textarea rows={3} placeholder="請輸入留言..." aria-label="留言" />
         </div>
       </ExampleSection>

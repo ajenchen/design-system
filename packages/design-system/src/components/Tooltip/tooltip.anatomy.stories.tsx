@@ -164,7 +164,8 @@ const InspectorInner = () => {
       <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: live preview */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[340px]">
-          <div className="px-16 py-16 rounded-md bg-canvas border border-divider flex items-center justify-center">
+          {/* @layout-space-magic-ok: 上下 64px 是留給展開的提示框的位置(提示框浮在按鈕外面),左右照 layoutSpace.spec.md 規則 1 */}
+          <div className="px-[var(--layout-space-loose)] py-16 rounded-md bg-canvas border border-divider flex items-center justify-center">
             <Tooltip defaultOpen>
               <TooltipTrigger asChild>
                 <Button variant="tertiary" startIcon={Settings} size="sm" onClick={fn().mockName('開啟欄位設定')}>欄位設定</Button>
@@ -284,7 +285,8 @@ export const PlacementReference = {
         {(['top', 'right', 'bottom', 'left'] as const).map((s) => (
           <div key={s} className="flex flex-col gap-2 items-start">
             <SpecLabel strong mono>side="{s}"</SpecLabel>
-            <div className="px-8 py-16 rounded-md bg-canvas border border-divider flex items-center justify-center w-full">
+            {/* @layout-space-magic-ok: 上下 64px 是留給展開的提示框的位置(提示框浮在按鈕外面),左右照 layoutSpace.spec.md 規則 1 */}
+            <div className="px-[var(--layout-space-loose)] py-16 rounded-md bg-canvas border border-divider flex items-center justify-center w-full">
               <Tooltip defaultOpen>
                 <TooltipTrigger asChild>
                   {/* 工具列的真實動作:按了記到 Storybook「Actions」面板 */}

@@ -162,6 +162,7 @@ export const Inspector: Story = {
 const DotSwatches = ({ dot }: { dot: string }) => (
   <div className="flex gap-2">
     {(['dark', 'light'] as const).map((theme) => (
+      // @layout-space-magic-ok: 指示點的底色樣本(左 = 照片、右 = 淺色頁面),不是框住示範的外框(layoutSpace.spec.md 規則 1);內距是色樣自己的留白
       <div key={theme} data-theme={theme} className="bg-surface-raised text-foreground border border-border p-4 rounded-md">
         <span className={`block h-1.5 rounded-full bg-current ${dot}`} />
       </div>

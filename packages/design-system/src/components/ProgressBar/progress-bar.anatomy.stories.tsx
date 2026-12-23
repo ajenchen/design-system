@@ -141,7 +141,7 @@ const InspectorInner = () => {
       <div className="spec-inspector flex flex-wrap gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] w-[360px] max-w-full">
-          <div className="px-6 py-10 rounded-md bg-canvas border border-divider">
+          <div className="p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider">
             <ProgressBar value={value} status={status} affix={affixNode} aria-label="即時預覽進度" />
           </div>
 

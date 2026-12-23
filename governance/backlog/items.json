@@ -43100,19 +43100,22 @@
     {
       "id": "BL-873",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
       "oldIds": [],
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "rootCause": "demo-frame-padding-hardcoded",
       "goalLink": {
         "block": "quality",
         "component": "quality-classes"
       },
       "title": "設計規格頁框住示範的外框還有約 45 處寫死內距,沒有用文件樣式的距離",
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly)。協調者 2026-12-22 決定這一版不做,額度留給發版;還沒動手",
+      "orderReason": "排 0.1.0-beta.168。user 2026-12-22 要的是全部範例都用文件樣式(BL-828 的 source 有原話「一律全部換成文件樣式，確保樣式SSOT」),原本排 169,收尾時一併做完",
       "suggestion": "範圍:16 個檔 44 筆,清單 workspace claude/b168-rules 的 b168-rules/demo-frame-paddings.json(行號以 DS c9358e24d 為準)。照 layoutSpace.spec.md:47:示範框四邊 loose,最上面是文字時上方 tight。先找 stories-helpers 有沒有現成的示範框;沒有而重複三處以上才收一個,不進公開匯出。不動:carousel.anatomy:165、產品畫面固定值、正在示範間距或尺寸的樣本;dropdown-menu.anatomy:502、542 與 item-anatomy.stories:743、1417 先看畫面。寫成變數或拆成多行的 class 清單沒掃到,要再找一次。擴 story-layer-drift-invariant 擋回來,附弄壞會紅的對照;元件本身 0 差異",
       "evidence": [
-        "2026-12-22 規則機掃描:44 筆、16 個檔(demo-frame-paddings.json);這一包沒有另外重掃"
+        "2026-12-22 規則機掃描:44 筆、16 個檔(demo-frame-paddings.json);這一包沒有另外重掃",
+        "2026-12-23 做完:示範外框 46 處與檢閱器的預覽台 21 處改讀 --layout-space-loose,最上面是文字的兩處上方讀 tight。留著的 6 處各寫理由(色樣、選單的一列、頁面列表的一列、提示框要的位置)",
+        "檢查:story-layer-drift-invariant 多一項「框住示範的外框寫死內距」,全樹 0 筆起算、不進基準;--selftest 有修前會紅、修後 0 筆的兩面對照"
       ],
       "verifiedAt": "2f991b841"
     },

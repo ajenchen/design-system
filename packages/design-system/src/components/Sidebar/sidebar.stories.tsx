@@ -631,7 +631,6 @@ export const NavBadgeTruncationProbe: Story = {
               </SidebarGroupContent>
             </SidebarGroup>
             <SidebarGroup>
-              <SidebarGroupLabel>收藏</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {PROJECT_OPEN_ISSUES.map((p) => (

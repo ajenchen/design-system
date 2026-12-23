@@ -30,7 +30,7 @@ export const Overview: Story = {
         title="結構"
         description={<>每個 <code>AccordionItem</code> 包含標題按鈕 <code>AccordionTrigger</code> 與展開內容 <code>AccordionContent</code>。每段底部都有分隔線，包括最後一段。</>}
       >
-        <div className="border border-border rounded-md p-4 max-w-[640px]">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-[640px]">
           <Accordion type="single" collapsible defaultValue="anatomy">
             <AccordionItem value="anatomy">
               <AccordionTrigger>退款要多久才會入帳？</AccordionTrigger>
@@ -107,7 +107,7 @@ const InspectorView = () => {
       <ExampleStack>
         <ExampleSection title="即時預覽">
           <ExampleGroup>
-            <div className="border border-border rounded-md p-4">
+            <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
               <Accordion
                 type="single"
                 collapsible
@@ -131,7 +131,7 @@ const InspectorView = () => {
         </ExampleSection>
 
         <ExampleSection title="藍圖(Blueprint)" description="標題左右各留 4px，再用負外距維持文字和箭頭對齊底線兩端。鍵盤焦點框與文字相隔 2px。">
-          <ExampleGroup className="border border-border rounded-md p-4 max-w-[520px] bg-muted/40">
+          <ExampleGroup className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-[520px] bg-muted/40">
             <div className="border border-dashed border-primary-hover py-1 px-2 rounded">
               <ExampleGroup>
                 <div className="flex items-center justify-between gap-2">
@@ -357,7 +357,7 @@ export const StateBehavior: Story = {
         title="展開、收合與停用"
         description={<>按標題切換 <code>data-state</code>（open 或 closed）。箭頭旋轉 180°，與內容同步在 200ms 內完成切換。開啟「減少動態」時直接切換。</>}
       >
-        <div className="border border-border rounded-md p-4 max-w-[640px]">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-[640px]">
           <Accordion type="single" collapsible defaultValue="a">
             <AccordionItem value="a">
               <AccordionTrigger>個人資料</AccordionTrigger>

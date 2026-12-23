@@ -385,8 +385,9 @@ export const discoverContainers = () => {
 /** 每一個看得見的邊緣標記:DOM 特徵、裡面第一 / 最後一列離它上 / 下緣多遠(Node 端判標記實不實)。exSel = 例外登記的選擇器(hits:這一區對到哪幾筆,同 probeContainer)。 */
 export const auditRegions = (exSel = []) => {
   const K = window.__layoutKit
+  // [data-tree-row]:TreeView 的列是 treegrid 的 row,不是 treeitem —— 不認它,只放樹的側欄群組會被說成「沒有清單項目」(2026-12-23)
   // [cmdk-item]:Command 的列上有操作鈕時清單是 grid / row(command-row-roles.ts,BL-790)—— 只認 option 會改量到列裡的鈕,清單的上下內距沒了照樣綠
-  const ITEMS = '[role=option], [cmdk-item], [role^=menuitem], [role=treeitem], [role=listitem], li, a[href], button, [data-sidebar="menu-button"]'
+  const ITEMS = '[role=option], [cmdk-item], [role^=menuitem], [role=treeitem], [data-tree-row], [role=listitem], li, a[href], button, [data-sidebar="menu-button"]'
   const out = []
   // 清單在捲(CommandList / SelectMenu 有上限)時,第一列量「捲到頂」、最後一列量「捲到底」—— 看的是清單自己的上下留白,不是此刻看得到的範圍
   const scrollers = (el) => [el, ...el.querySelectorAll('*')].filter((n) => n.scrollHeight - n.clientHeight > 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY))

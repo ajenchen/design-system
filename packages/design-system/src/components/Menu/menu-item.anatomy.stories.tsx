@@ -328,7 +328,7 @@ const InspectorInner = () => {
       <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[360px]">
-          <div className="px-4 py-6 rounded-md bg-canvas border border-divider flex items-center justify-center">
+          <div className="p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider flex items-center justify-center">
             <MenuContainer width={340}>
               <MenuGroup>
                 <MenuItem role="presentation"

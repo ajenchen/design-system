@@ -575,7 +575,7 @@ export const VariantMatrix: Story = {
   render: () => (
     <ExampleStack className="max-w-md">
       <ExampleSection title="導覽項目（default）" description="選擇 Dashboard 或 Inbox，底色會移到目前頁面。文字維持相同字重，避免切換時版面跳動。">
-        <div className="border border-border rounded-md p-3 bg-surface">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] bg-surface">
           <SidebarProvider defaultActiveId="dashboard" style={{ minHeight: 'auto' }}>
             <div className="flex flex-col w-full">
               <SidebarMenu>
@@ -592,7 +592,7 @@ export const VariantMatrix: Story = {
       </ExampleSection>
 
       <ExampleSection title="群組命令（meta）" description="「新增頻道」和「查看更多」放在群組末端，文字顏色較淡、字重較輕。執行命令時保留原本的頁面選取。">
-        <div className="border border-border rounded-md p-3 bg-surface">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] bg-surface">
           <SidebarProvider style={{ minHeight: 'auto' }}>
             <div className="flex flex-col w-full">
               {/* 頻道只有一層,不會再放子頻道 → 一般選單(sidebar.spec.md「判斷規則」);會長成樹的清單,新增放群組標題右邊(展示「群組動作」) */}

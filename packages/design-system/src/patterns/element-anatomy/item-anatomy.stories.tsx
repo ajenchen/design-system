@@ -493,7 +493,7 @@ const InspectorInner = () => {
         <div className="flex flex-col gap-6 min-w-[440px]">
           {/* Live preview */}
           {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-          <div className="px-8 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
+          <div className="p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider flex items-center justify-center">
             {consumer === 'MenuItem' && (
               <MenuFrame width={360}>
                 <MenuItem role="presentation"
@@ -1634,7 +1634,8 @@ export const IconActionPrimitiveDecision = {
           </TreeView>
         </div>
         <ExampleCaption>✅ 選單、樹和側欄的列尾都用行內操作，圖示 16px，滑過時底色範圍 18px。</ExampleCaption>
-        {/* 混用的反例:列本身是以零件自組的頁面列表列(item-anatomy.spec.md「頁面列表」):左右 16(px-4,本身有框、外面沒有左右留白)、列距 12(gap-3);
+        {/* @layout-space-magic-ok: 這是頁面列表的一列,不是框住示範的外框,左右 16 是列自己的內距。
+            混用的反例:列本身是以零件自組的頁面列表列(item-anatomy.spec.md「頁面列表」):左右 16(px-4,本身有框、外面沒有左右留白)、列距 12(gap-3);
             上下 = ROW_TEXT_PADDING(同檔「列的上下留白」);內容 ↔ 動作群 = 右內距 16,由 ItemSuffix 的 rowPaddingEnd + rowColumnGap 補(row-suffix.spec.md「列的右端後綴與內容的最小距離」);2026-12-12 前左右借欄位的 --field-px(12),BL-456 */}
         <div data-example-actions="mixed" className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-4', ROW_TEXT_PADDING.scanning.md)}>
           <ItemContent className="flex-1" label="季度預算.xlsx" description="陳志明 · 昨天更新" mode="scanning" />
