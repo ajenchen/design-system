@@ -111,7 +111,7 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 
 ## Tag 操作
 
-已選的 Tag 預設只寫選項名稱,不帶選項的圖示、頭像或顏色(選單裡的列照樣有)。選人而且要在欄位裡看到頭像 → `PeoplePicker`(它用 `tagRenderer` 換掉標籤)。別的資料要在標籤上帶圖示 → 用 `tagRenderer`:四種模式套用同一支,非編輯時收不到 `onRemove`、不畫 ×;停用時不會自動變灰,自己讀第三個參數的 `mode`(`../Field/field-controls.spec.md`「共享 contract」;範例 `combobox.stories.tsx`「自訂標籤：帶狀態圖示」)【AI 推導】。
+已選的 Tag 預設只寫選項名稱,不帶選項的圖示、頭像或顏色(選單裡的列照樣有)。選人而且要在欄位裡看到頭像 → `PeoplePicker`(它用 `tagRenderer` 換掉標籤)。別的資料要在標籤上帶圖示 → 用 `tagRenderer(item, onRemove, { mode })` 自己畫 `<Tag>`,把 `onRemove` 交給它:四種模式套用同一支,非編輯時收不到 `onRemove`、不畫 ×;停用時不會自動變灰,自己讀 `mode`;收進「+N」的要另外寫 `renderHiddenTag`,不寫就只有名稱(`../Field/field-controls.spec.md`「共享 contract」;範例 `combobox.stories.tsx`「自訂標籤：帶狀態圖示」)【AI 推導】。
 
 ### 個別移除
 
