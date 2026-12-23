@@ -75,7 +75,8 @@
  *     B11 觸控板往下捲頁面、手指微偏,指標在橫向已到底的表格上:頁面照捲;對話框裡指標在表頭、釘選欄、一般格上按 Shift+滾輪都會橫捲
  *     B12 橫、直兩條代理的可捲量都等於捲動盒(差 1px 以內),兩條都捲到底時滑塊才到得了底(2026-12-23:橫的多了一個直捲軸寬,拉到最右還空一截)
  *     B13 停在捲動盒外面、會接指標的零件上滾,直橫都要捲動整張表:列首把手(中心、左右兩半)、兩條捲軸的交會方塊、拖著一列 / 一欄時的影子;
- *         把手一捲就藏起來,停手後指標不動再滾一次也要捲。零件清單用掃的核對:表格外框裡每隔 5px 打一點,打不到捲動盒、也不是上面這幾種零件的,指名紅(新零件不會漏)
+ *         把手一捲就藏起來,停手後指標不動再滾一次也要捲。表還沒到底時外層頁面一點都不動;拖著的兩種另外停在半個像素上再滾一次
+ *         (影子左上角貼著指標,差半個像素瀏覽器就判成停在影子旁邊,2026-12-23)。零件清單用掃的核對:表格外框裡每隔 5px 打一點,打不到捲動盒、也不是上面這幾種零件的,指名紅(新零件不會漏)
  *   `--only=proxy` 只跑這一段。
  *
  * `--selftest`:不改產品,在頁面注入兩種破法,各自必須讓對應斷言變紅(儀器先證明它會紅,M32):
@@ -918,7 +919,24 @@ async function runProxyLane(page, name, { touch = false } = {}) {
   for (const [axis, [proxy, box]] of Object.entries(span)) check(`B12 ${lane}:${axis}捲軸的可捲量 = 捲動盒的可捲量`, Math.abs(proxy - box) <= 1, `${proxy} / ${box}px`)
   // B13
   await sabotage('outside')
-  const push = async (pt, dx, dy) => { const a = await boxAt(page); await page.mouse.wheel(dx, dy); const z = await boxSettled(page); return dx ? z.x - a.x : z.y - a.y }
+  // 外層頁面直橫都要捲得動,才看得出滾輪有沒有漏給它;頁面捲軸藏起來,免得佔掉寬度、表格換位置
+  await page.evaluate(() => {
+    const pad = Object.assign(document.createElement('div'), { id: 'b13-pad' }), style = Object.assign(document.createElement('style'), { id: 'b13-style', textContent: 'html{scrollbar-width:none}' })
+    pad.style.cssText = 'width:300vw;height:200vh'
+    document.head.append(style); document.body.append(pad)
+  })
+  const pageAt = () => page.evaluate(() => ({ x: Math.round(scrollX), y: Math.round(scrollY) }))
+  const pageRoom = await page.evaluate(() => { scrollTo(200, 200); const at = [scrollX, scrollY]; scrollTo(0, 0); return at })
+  if (pageRoom.some((v) => v < 200)) instrument(`B13 ${lane}`, `外層頁面捲不動(${pageRoom.join('/')}),看不出滾輪有沒有漏給它`)
+  const leaked = []
+  /** 滾一下:回傳表格走了多少;外層頁面走了多少記進 leaked,量完捲回原位 */
+  const push = async (label, dx, dy) => {
+    const a = await boxAt(page)
+    await page.mouse.wheel(dx, dy)
+    const z = await boxSettled(page), p = await pageAt()
+    if (p.x || p.y) { leaked.push(`${label}往${dx ? '橫' : '直'}頁面走了 ${dx ? p.x : p.y}px`); await page.evaluate(() => scrollTo(0, 0)) }
+    return dx ? z.x - a.x : z.y - a.y
+  }
   const outside = []
   // 把手:指標先停在那一列,把手浮出來再移上去。左半邊在表格外面
   for (const [part, off] of [['左半邊', -8], ['中心', 0], ['右半邊', 8]]) {
@@ -931,11 +949,11 @@ async function runProxyLane(page, name, { touch = false } = {}) {
     if (!(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('[data-row-drag-handle]'), pt))) { instrument(`B13 ${lane}`, `把手${part}打不到把手`); continue }
     // 停久一點,把手的提示會打開:開著時滾也要捲
     if (part === '中心' && !(await page.waitForSelector('[role="tooltip"]', { state: 'attached', timeout: 3000 }).catch(() => null))) instrument(`B13 ${lane}`, '停在把手上,提示沒有打開')
-    const first = await push(pt, 0, 120)
+    const first = await push(`把手${part}`, 0, 120)
     await page.waitForTimeout(700) // 固定等待:超過瀏覽器把連續滾輪算成同一次手勢的 500ms,第二下才是新的一次
-    outside.push([`把手${part}`, '直', first], [`把手${part},停手再滾`, '直', await push(pt, 0, 120)])
+    outside.push([`把手${part}`, '直', first], [`把手${part},停手再滾`, '直', await push(`把手${part},停手再滾`, 0, 120)])
     await page.waitForTimeout(700) // 固定等待:同上
-    outside.push([`把手${part}`, '橫', await push(pt, 120, 0)])
+    outside.push([`把手${part}`, '橫', await push(`把手${part}`, 120, 0)])
   }
   // 核對清單:外框內縮 2px(外框線本身 1px 不算)逐點打,把手浮著時掃
   const strangers = await page.evaluate(() => {
@@ -953,9 +971,9 @@ async function runProxyLane(page, name, { touch = false } = {}) {
   if (!SELFTEST) check(`B13 ${lane}:外框裡沒有別的東西擋住滾輪`, strangers.length === 0, strangers.join(';') || '每一點都打得到捲動盒或已知的零件')
   const corner = await page.evaluate(() => { const r = document.querySelector('[data-datatable-scroll-corner]')?.getBoundingClientRect(); return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
   if (!g.overlay && !corner) instrument(`B13 ${lane}`, '找不到兩條捲軸的交會方塊')
-  if (corner) for (const [axis, dx, dy] of [['直', 0, 120], ['橫', 120, 0]]) { await boxTo(page, 0, 0); await page.mouse.move(corner.x, corner.y); outside.push(['交會方塊', axis, await push(corner, dx, dy)]) }
-  // 拖著不放時滾
-  for (const what of ['列', '欄']) {
+  if (corner) for (const [axis, dx, dy] of [['直', 0, 120], ['橫', 120, 0]]) { await boxTo(page, 0, 0); await page.mouse.move(corner.x, corner.y); outside.push(['交會方塊', axis, await push('交會方塊', dx, dy)]) }
+  // 拖著不放時滾:指標停在整數座標與半個像素各一次
+  for (const [what, half] of [['列', 0], ['列', 0.5], ['欄', 0], ['欄', 0.5]]) {
     await boxTo(page, 0, 300)
     await page.mouse.move(mid.x, mid.y); await settle(page)
     const from = await page.evaluate((row) => {
@@ -964,15 +982,18 @@ async function runProxyLane(page, name, { touch = false } = {}) {
       const r = e?.getBoundingClientRect(); return r && { x: r.left + (row ? r.width / 2 : 24), y: r.top + r.height / 2 }
     }, what === '列')
     if (!from) { instrument(`B13 ${lane}`, `找不到可以拖的${what}`); continue }
+    from.x = Math.floor(from.x) + half; from.y = Math.floor(from.y) + half
     await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(from.x + 40, from.y + (what === '列' ? 30 : 4), { steps: 8 }); await settle(page)
     const on = { x: from.x + 40, y: from.y + (what === '列' ? 30 : 4) }
     const ghost = await page.evaluate(({ x, y }) => ({ up: !!document.querySelector('[data-drag-overlay-portal] > *'), hit: !!document.elementFromPoint(x, y)?.closest('[data-drag-overlay-portal]') }), on)
     if (!ghost.up) instrument(`B13 ${lane}`, `拖${what}沒有拖起來`)
-    else for (const [axis, dx, dy] of [['直', 0, 120], ['橫', 120, 0]]) outside.push([`拖著一${what}${ghost.hit ? '(停在影子上)' : ''}`, axis, await push(on, dx, dy)])
+    else for (const [axis, dx, dy] of [['直', 0, 120], ['橫', 120, 0]]) { const label = `拖著一${what}${half ? '、半個像素' : ''}${ghost.hit ? '(停在影子上)' : ''}`; outside.push([label, axis, await push(label, dx, dy)]) }
     await page.keyboard.press('Escape'); await page.mouse.up(); await settle(page)
   }
+  await page.evaluate(() => { document.getElementById('b13-pad').remove(); document.getElementById('b13-style').remove() })
   const dead = outside.filter(([, , moved]) => !(moved > 60))
   check(`B13 ${lane}:停在捲動盒外面的零件上滾,直橫都捲得動(${outside.length} 種)`, dead.length === 0, dead.map(([k, axis, moved]) => `${k}往${axis}捲了 ${moved}px`).join('、') || '每一種都捲了')
+  check(`B13 ${lane}:表還沒到底時,停在這些零件上滾頁面不動`, leaked.length === 0, leaked.join('、') || '頁面都沒動')
   // B7 / B5
   if (g.overlay) {
     await sabotage('tint')
