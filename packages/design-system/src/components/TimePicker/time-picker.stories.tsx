@@ -137,7 +137,7 @@ export const EmployeeShiftSchedule: Story = {
 }
 
 // 量測依據 field-open-border-invariant.mjs, readonly-focus-pointer-invariant.mjs, virtual-cursor-modality-invariant.mjs,
-// field-view-typography-invariant.mjs;讀者看 Field 展示 ValueInsteadOfControl(四種模式是輸入欄位共用的)
+// field-view-font-size-invariant.mjs;讀者看 Field 展示 ValueInsteadOfControl(四種模式是輸入欄位共用的)
 export const Modes: Story = {
   name: '四模式',
   tags: ['test-only'],

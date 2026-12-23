@@ -39,7 +39,7 @@ export const Horizontal: Story = {
   ),
 }
 
-// 量測用:field-view-typography-invariant.mjs 比對純顯示與編輯的字級。讀者看 Field 展示 ValueInsteadOfControl。
+// 量測用:field-view-font-size-invariant.mjs 比對純顯示與編輯的字級。讀者看 Field 展示 ValueInsteadOfControl。
 export const Modes: Story = {
   name: '四模式',
   tags: ['test-only'],

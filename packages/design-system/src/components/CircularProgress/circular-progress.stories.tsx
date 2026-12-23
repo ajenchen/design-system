@@ -45,7 +45,7 @@ const syncData: SyncRow[] = [
 
 export const InlineCellLoading: Story = {
   name: '儲存格局部載入',
-  parameters: { docs: { description: { story: '連線時顯示旋轉圓環，知道檔案大小後顯示下載比例。完成時改成「已同步」。' } } },
+  parameters: { docs: { description: { story: '連線時還算不出進度，先顯示旋轉圓環。知道檔案大小後，在同一個圓環上顯示下載比例，中途不換成長條。完成時改成「已同步」。' } } },
   render: () => (
     <div className="max-w-2xl">
       <DataTable columns={syncColumns} data={syncData} />

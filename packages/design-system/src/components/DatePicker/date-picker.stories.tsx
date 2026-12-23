@@ -95,7 +95,7 @@ export const TypedInput: Story = {
   },
 }
 
-// 量測依據:readonly-focus-pointer-invariant、field-view-typography-invariant、field-text-left-edge;讀者看的在「設定專案截止日」的 mode 與設計規格「元件總覽」。
+// 量測依據:readonly-focus-pointer-invariant、field-view-font-size-invariant、field-text-left-edge;讀者看的在「設定專案截止日」的 mode 與設計規格「元件總覽」。
 export const Modes: Story = {
   name: '四模式',
   tags: ['test-only'],

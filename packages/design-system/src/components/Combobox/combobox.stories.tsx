@@ -7,7 +7,6 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import { Combobox } from './combobox'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
-import { Tag } from '@/design-system/components/Tag/tag'
 import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
 import '@/design-system/components/DataTable/column-types'
 import { CATEGORY_OPTIONS_WITH_CLOTHING as categoryOptions } from '@/design-system/stories-helpers/data/product-catalog'
@@ -103,36 +102,6 @@ export const Modes: Story = {
       </ExampleStack>
     )
   },
-}
-
-const workItemStatusOptions = WORK_ITEM_STATUSES.map((s) => ({ value: s.value, label: s.label, icon: s.icon, iconClassName: s.iconClassName }))
-// 自訂標籤(tagRenderer):四種模式用同一支;唯讀 / 停用 / 純顯示收不到 onRemove → 不畫 ×,停用時由 state.mode 自己變灰。
-// 獨立一則:另外兩則公開範例(搜尋、不限)放不下;停用在這裡的結果跟其他欄位不同(不會自動變灰),所以不連到 Field 那一頁。
-// 斷言在 scripts/gates/browser/escape-and-focus-contract-invariant.mjs S-tag-renderer-modes。
-const statusTag: NonNullable<React.ComponentProps<typeof Combobox>['tagRenderer']> = (item, onRemove, { mode }) => (
-  <Tag icon={WORK_ITEM_STATUSES.find((s) => s.value === item.value)?.icon} onRemove={onRemove}
-    className={mode === 'disabled' ? 'bg-disabled text-fg-disabled' : undefined}>{item.label}</Tag>
-)
-const STATUS_TAG_VALUE = WORK_ITEM_STATUSES.slice(0, 2).map((s) => s.value)
-export const CustomTag: Story = {
-  name: '自訂標籤：帶狀態圖示',
-  parameters: { docs: { description: { story: '標籤前面加上狀態圖示。欄位唯讀、停用或只顯示時用同一種標籤，只是不能移除。停用時自訂的標籤不會自動變灰，要自己處理。' } } },
-  render: () => (
-    <ExampleStack className="max-w-sm">
-      <ExampleSection title="編輯要看的狀態">
-        <LiveCombobox options={workItemStatusOptions} value={STATUS_TAG_VALUE} tagRenderer={statusTag} aria-label="狀態" />
-      </ExampleSection>
-      <ExampleSection title="清單顯示">
-        <Combobox mode="view" options={workItemStatusOptions} value={STATUS_TAG_VALUE} tagRenderer={statusTag} aria-label="狀態（只顯示）" />
-      </ExampleSection>
-      <ExampleSection title="唯讀欄位">
-        <Combobox mode="readonly" options={workItemStatusOptions} value={STATUS_TAG_VALUE} tagRenderer={statusTag} aria-label="狀態（唯讀）" />
-      </ExampleSection>
-      <ExampleSection title="停用欄位">
-        <Combobox mode="disabled" options={workItemStatusOptions} value={STATUS_TAG_VALUE} tagRenderer={statusTag} aria-label="狀態（停用）" />
-      </ExampleSection>
-    </ExampleStack>
-  ),
 }
 
 // Roving-focus 契約 probe:逐一移除 tag 時焦點依序落到下一個移除鈕,移除最後一個後回到 combobox。
@@ -637,9 +606,9 @@ export const UnrestrictedOffInert: Story = {
 
 
 /* ── 分組與浮層寬度(2026-11-26,產品 canary 回報 C1 / C24)── */
-// 通知訂閱(combobox.spec.md「何時用」列的多選場景):可訂閱的通知分三類。`groups` 與選項的 `group` 配對(轉給 SelectMenu「分組」);
+// 通知訂閱:選項超過 5 個,用 Combobox(combobox.spec.md「與 Checkbox stack 的分界」第 2 條)。可訂閱的通知分三類。`groups` 與選項的 `group` 配對(轉給 SelectMenu「分組」);
 // 通知名稱比欄位寬,`minWidth` 把浮層下限拉到 320px(只能往上拉,select-menu.spec.md「視覺 vs 語意」)。
-// 情境不用權限設定:權限類多選一律 Checkbox 清單(combobox.spec.md「與 Checkbox stack 的分界」Fallback、「禁止事項」)。
+// 情境不用權限設定:權限類多選一律 Checkbox 清單(combobox.spec.md「與 Checkbox stack 的分界」第 1 條、「禁止事項」)。
 const NOTIFICATION_GROUPS = [
   { key: 'issue', label: '議題' },
   { key: 'project', label: '專案' },
@@ -700,6 +669,7 @@ export const GroupsAndMinWidth: Story = {
 // 看板篩選:勾要看的工作項類型與狀態。類型選項前面是類型方塊(`startContent`),狀態選項是圖示 + 語意色(`icon` + `iconClassName`)。
 // play 斷言:類型清單每一列都有自訂前綴節點、「已完成」那一列的圖示是 success 色 —— 2026-11-26 前 Combobox 的轉換漏轉 iconClassName。
 const workItemTypeOptions = WORK_ITEM_TYPES.map((t) => ({ value: t.value, label: t.label, startContent: workItemTypeBadge(t.value) }))
+const workItemStatusOptions = WORK_ITEM_STATUSES.map((s) => ({ value: s.value, label: s.label, icon: s.icon, iconClassName: s.iconClassName }))
 
 // 只供互動測試(startContent / iconClassName 有沒有轉給 SelectMenu):讀者看 Select 展示「選項前綴:工作項類型」
 export const OptionPrefix: Story = {

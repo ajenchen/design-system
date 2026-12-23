@@ -358,7 +358,7 @@ export const StateBehavior: Story = {
           </Carousel>
         </div>
       </ExampleSection>
-      <ExampleSection title="只有一張照片" description="只有一個停靠位置時，指示點會自動省略，兩側箭頭也無法操作。">
+      <ExampleSection title="只有一張照片" description="只有一個停靠位置時，指示點會自動省略，疊在照片上的箭頭也會收起。放在卡片外側的箭頭不會收，只會變成停用，所以只有一張時不要把箭頭放外側。">
         <div className="max-w-[560px]">
           <Carousel>
             <CarouselContent>

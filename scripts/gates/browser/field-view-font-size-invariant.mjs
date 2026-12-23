@@ -277,7 +277,7 @@ const OPTION_ROW_LG = /lg: `text-body-lg \$\{fieldRowPaddingY\.lg\}`/
 const TAG_SM = /sm: "h-\[var\(--tag-height-sm\)\] px-1 text-caption font-medium"/
 const TAG_MD = /md: "h-\[var\(--tag-height-md\)\] px-1 text-body font-normal"/
 const TAG_LG = /lg: "h-\[var\(--tag-height-lg\)\] px-1 text-body font-normal"/
-const COMBOBOX_VIEW_TAGS = /return \(\n(\s*)<ComboboxTagStack value=\{value\} options=\{options\} tagSize=\{sz\} wrap=\{wrap\} \/>/
+const COMBOBOX_VIEW_TAGS = /return \(\n(\s*)<ComboboxTagStack value=\{value\} options=\{options\} tagSize=\{sz\} /
 const COMBOBOX_SHELL_UNRESTRICTED = /<TruncatedText className=\{cn\('flex-1', fieldDisplayTextClass\(sz\)\)\}>\{unrestrictedLabel\}<\/TruncatedText>/
 
 // redWhen(row, env):env.pageDefaultPx = 這一趟量到的頁面預設字級(見 inheritsVisibly)
@@ -385,7 +385,7 @@ const MUTANTS = [
     file: 'components/Combobox/combobox.tsx',
     // md 與 lg 的 Tag 同字級,只有 sm 看得見
     redWhen: (row) => innermost(row) === 'tag' && row.mode === 'view' && !row.icon && row.size === 'sm',
-    apply: (src) => replaceOnce(src, COMBOBOX_VIEW_TAGS, 'return (\n$1<ComboboxTagStack value={value} options={options} tagSize="md" wrap={wrap} />'),
+    apply: (src) => replaceOnce(src, COMBOBOX_VIEW_TAGS, 'return (\n$1<ComboboxTagStack value={value} options={options} tagSize="md" '),
   },
   {
     id: 'helper-tight-line',

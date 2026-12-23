@@ -172,6 +172,8 @@ export const Overview = {
                 ['creatable', 'boolean', 'false', '可以新增選項。輸入文字且沒有完全同名的選項時，清單多一列「直接使用…」'],
                 ['onCreate', '(value: string) => void', '—', '按下新增那一列時，傳出輸入的文字'],
                 ['createLabel', '(query: string) => string', '—', '改寫新增那一列的文字'],
+                ['tagRenderer', '(item, onRemove, state) => ReactNode', '—', '換掉已選的標籤，四種模式用同一支。不能移除時 onRemove 是 undefined。停用不會自動變灰，要看 state.mode 自己處理'],
+                ['renderHiddenTag', '(item, onRemove) => ReactNode', '—', '換掉 +N 清單裡的標籤，四種模式用同一支'],
                 ['placeholder', 'string', '—', '未選取時的提示文字，預設為「選擇…」'],
                 ['disabled', 'boolean', 'false', '未指定 mode 時套用停用樣式'],
               ].map(([p, t, d, desc]) => (
@@ -180,6 +182,7 @@ export const Overview = {
             </tbody>
           </DocTable>
         <DocText>選項在伺服器上時，<code>onSearchChange</code>、<code>filterOption</code>、<code>suggestions</code> 和 <code>optionsLoading</code> 一起用，單選與多選相同，畫面見 Select 的<StoryLink kind="Design System/Components/Select/展示" name="從伺服器搜尋">從伺服器搜尋</StoryLink>。</DocText>
+        <DocText>標籤預設只寫名稱。要在欄位裡看到頭像就用 PeoplePicker，它用 <code>tagRenderer</code> 換掉標籤，畫面見<StoryLink kind="Design System/Components/PeoplePicker/展示" name="多人">多人</StoryLink>。</DocText>
       </ExampleSection>
     </ExampleStack>
   ),
