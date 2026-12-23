@@ -3665,7 +3665,7 @@ jobs:
       - name: Slow static gates that used to run only nightly
         run: |
           # 每個 token 要嘛有人用、要嘛落在分類表 token-registry.json 的保留類別且在 baseline 裡(tokens/orphan-tokens.spec.md)。
-          # 配對測試先跑閘本身、再注入必紅的情況,本機約 66 秒。
+          # 配對測試先跑閘本身、再注入必紅的情況,本機約 12 秒。
           node scripts/tests/gates/static/test-audit-orphan-tokens.mjs
 
       # 只隨 commit 變的確定性檢查,每個 PR 必過(BL-279;rule-placement.md「觸發層級」T4 與補充 1、2)。以前只在技能被叫、每週一的 packaging-canary

@@ -7,7 +7,7 @@
 // class-name;唯一亂名不撞 JS literal mirror / @theme / @utility)→ 逼 cat.real 從 0 變 1 → gate FAIL。
 //
 // 2026-11-20 起由 ci.yml governance-control-plane job 直呼(knowledge-prune WP-21),原本只在夜間 harness 跑;
-// 本機約 66 秒(閘本身每次約 13 秒、跑五次),放在與 verify-static 平行的 job,不拉長關鍵路徑。
+// 本機約 12 秒(閘本身每次約 2 秒、跑五次),放在與 verify-static 平行的 job,不拉長關鍵路徑。
 //
 // @gate-contract
 //   保證: audit-orphan-tokens.mjs(--check) 該紅時紅、該綠時綠 —— 在 tokens/motion/motion.css 末尾注入一顆沒人用的 --zzz- token → 必須非 0;
