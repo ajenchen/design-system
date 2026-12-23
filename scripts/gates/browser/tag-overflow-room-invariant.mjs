@@ -779,7 +779,8 @@ async function selftest({ build }) {
     }
     // (5) 標籤被切的對照組:標籤改回不能縮(修前的 shrink-0)→ 三種不走「量完再收」的列各自必紅;同一頁沒改時必綠
     {
-      const cpage = await newPage(browser)
+      const cbrowser = await launchBrowser() // 理由同 (4):同一個瀏覽器開第二個分頁會被關掉
+      const cpage = await newPage(cbrowser)
       const red = {}, clean = []
       for (const id of CLIP_SELFTEST_STORIES) {
         await openAndSettle(cpage, storyUrl(server.origin, id, 'normal'), id, server.notFound)
@@ -787,7 +788,7 @@ async function selftest({ build }) {
         await cpage.addStyleTag({ content: '[data-tag-root] { flex-shrink: 0 !important }' })
         for (const b of (await tagClip(cpage, id)).bad) red[b.kind] = (red[b.kind] ?? 0) + 1
       }
-      await cpage.close()
+      await cbrowser.close()
       if (clean.length) bad.push(`(5) 沒改時就紅:${clean.slice(0, 3).join(' / ')}`)
       const missed = ['one', 'wrap', 'single'].filter((kind) => !red[kind])
       if (missed.length) bad.push(`(5) 標籤改回不能縮之後,${missed.map((kind) => CLIP_KINDS[kind]).join('、')}沒紅`)
