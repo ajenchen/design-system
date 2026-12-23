@@ -7,14 +7,14 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-23T19:18:12.154Z"
+    "generatedAt": "2026-12-23T19:53:14.133Z"
   },
   "components": {
     "accordion": {
       "tiers": {
         "展示": [
-          "design-system-components-accordion-展示--default",
           "design-system-components-accordion-展示--faq",
+          "design-system-components-accordion-展示--default",
           "design-system-components-accordion-展示--advanced-options"
         ],
         "設計規格": [
@@ -99,8 +99,8 @@
     "alert": {
       "tiers": {
         "展示": [
-          "design-system-components-alert-展示--with-description",
           "design-system-components-alert-展示--corner-action-group",
+          "design-system-components-alert-展示--with-description",
           "design-system-components-alert-展示--fixed"
         ],
         "設計規格": [
@@ -250,8 +250,8 @@
     "bulkactionbar": {
       "tiers": {
         "展示": [
-          "design-system-components-bulkactionbar-展示--default",
           "design-system-components-bulkactionbar-展示--collapses-when-narrow",
+          "design-system-components-bulkactionbar-展示--default",
           "design-system-components-bulkactionbar-展示--with-extend-dataset-hint",
           "design-system-components-bulkactionbar-展示--focus-returns-after-clear"
         ],
@@ -364,8 +364,8 @@
     "carousel": {
       "tiers": {
         "展示": [
-          "design-system-components-carousel-展示--homepage-hero-banner",
           "design-system-components-carousel-展示--product-image-gallery",
+          "design-system-components-carousel-展示--homepage-hero-banner",
           "design-system-components-carousel-展示--customer-reviews",
           "design-system-components-carousel-展示--vertical-dots-clear-arrows",
           "design-system-components-carousel-展示--photo-colors-stay-fixed"
@@ -412,8 +412,8 @@
     "checkbox": {
       "tiers": {
         "展示": [
-          "design-system-components-checkbox-展示--modes",
           "design-system-components-checkbox-展示--states",
+          "design-system-components-checkbox-展示--modes",
           "design-system-components-checkbox-展示--vertical-group",
           "design-system-components-checkbox-展示--horizontal",
           "design-system-components-checkbox-展示--categorical-solid-parity"
@@ -522,11 +522,11 @@
     "combobox": {
       "tiers": {
         "展示": [
+          "design-system-components-combobox-展示--searchable",
           "design-system-components-combobox-展示--modes",
           "design-system-components-combobox-展示--modes-remove-focus-contract",
           "design-system-components-combobox-展示--with-error",
           "design-system-components-combobox-展示--size-alignment",
-          "design-system-components-combobox-展示--searchable",
           "design-system-components-combobox-展示--searchable-inline-wrap",
           "design-system-components-combobox-展示--inline-search-focus-contract",
           "design-system-components-combobox-展示--field-keys-contract",
