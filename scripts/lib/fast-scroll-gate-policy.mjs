@@ -698,6 +698,7 @@ export const SKELETON_ONLY_INK_SHARE = 0.3 // @value-role: fixture — 分辨「
  * - `stillMaxMs`:相鄰兩張新畫面之間最長的時間。新畫面 = 捲動欄像素有變,或前後兩張都只剩骨架底(這時會送出新的一張,就是捲動位置變了)。
  *   一張新畫面都沒有 → 整個觀測窗。
  *   限制:只剩骨架底時若因別的原因多送一張(捲動位置沒變),也會被算成新畫面;那段時間由 `skeletonOnlyMaxMs` 照實記著,不會消失。
+ *   時刻用合成器畫出那一張的時刻(`drawnTs`,lib/cdp-trace-summary.mjs `castDrawTimes`),拿不到才用截圖時間戳 `ts`(整趟一起,不混用):截圖停一陣子之後會晚約 250ms 才補拍。
  * - `skeletonOnlyFrames` / `skeletonOnlyMaxMs`:只剩骨架底的張數、最長連續多久(每一張停到下一張送出為止)。
  *
  * @returns {{ stillMaxMs: number, skeletonOnlyFrames: number, skeletonOnlyMaxMs: number }}(沒有 scrollSig / centerInk 時全 NaN)
@@ -706,15 +707,29 @@ export function stillPictureStats(shots, windowEndTs = null) {
   const full = shots?.[0]?.centerInk
   if (!shots?.length || !(full > 0) || shots.some((s) => s.scrollSig == null || !Number.isFinite(s.centerInk))) return { stillMaxMs: NaN, skeletonOnlyFrames: NaN, skeletonOnlyMaxMs: NaN }
   const bare = shots.map((s) => s.centerInk < SKELETON_ONLY_INK_SHARE * full)
-  const endTs = windowEndTs ?? shots.at(-1).ts
-  let last = shots[0].ts, moved = 0, still = 0, from = null, longest = 0
+  const at = shots.map((s) => s.drawnTs ?? s.ts)
+  const endTs = windowEndTs ?? at.at(-1)
+  let last = at[0], moved = 0, still = 0, from = null, longest = 0
   for (let i = 0; i < shots.length; i++) {
-    if (i > 0 && (shots[i].scrollSig !== shots[i - 1].scrollSig || (bare[i] && bare[i - 1]))) { still = Math.max(still, (shots[i].ts - last) * 1000); last = shots[i].ts; moved++ }
+    if (i > 0 && (shots[i].scrollSig !== shots[i - 1].scrollSig || (bare[i] && bare[i - 1]))) { still = Math.max(still, (at[i] - last) * 1000); last = at[i]; moved++ }
     if (!bare[i]) { from = null; continue }
-    from ??= shots[i].ts
-    longest = Math.max(longest, ((shots[i + 1]?.ts ?? Math.max(endTs, shots[i].ts)) - from) * 1000)
+    from ??= at[i]
+    longest = Math.max(longest, ((at[i + 1] ?? Math.max(endTs, at[i])) - from) * 1000)
   }
-  return { stillMaxMs: moved ? still : windowEndTs != null ? Math.max(0, (windowEndTs - shots[0].ts) * 1000) : NaN, skeletonOnlyFrames: bare.filter(Boolean).length, skeletonOnlyMaxMs: longest }
+  return { stillMaxMs: moved ? still : windowEndTs != null ? Math.max(0, (windowEndTs - at[0]) * 1000) : NaN, skeletonOnlyFrames: bare.filter(Boolean).length, skeletonOnlyMaxMs: longest }
+}
+
+/**
+ * 兩邊要用同一種時刻比:有任何一趟拿不到合成器畫出的時刻(`stillBasis === 'cast'`),全部改用截圖時間算出來的那一份(`stillMaxCastMs`)。
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「有任何一趟拿不到這個時刻,同一種跑法就全部改用截圖時間比。」
+ * 直接改各趟的 `stillMaxMs`,回改了幾趟(0 = 不必改)。舊紀錄沒有 `stillBasis`,不動。
+ */
+export function unifyStillBasis(gestures) {
+  const withBasis = gestures.filter((g) => g?.stillBasis)
+  if (!withBasis.some((g) => g.stillBasis === 'cast')) return 0
+  let n = 0
+  for (const g of withBasis) if (g.stillBasis === 'drawn') { g.stillMaxMs = g.stillMaxCastMs; g.stillBasis = 'cast-for-all'; n++ }
+  return n
 }
 
 /** 連續至少幾個像素列號不同才算對不上(1–2px 是兩層各自取整的誤差) */
@@ -797,4 +812,46 @@ export function classifyRun({ g, frames = [], scrolled = 0, gesturePx = 0 } = {}
     return { usable: false, why: `只捲了 ${scrolled}px(手勢 ${gesturePx}px),覆蓋不足` }
   }
   return { usable: true, why: '' }
+}
+
+// ── 主執行緒送出的每一幀,可視範圍都有列(2026-12-22,BL-672 / BL-709)──
+/** 可視列帶上下缺多少 px 以內不算(次像素取整) */
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「合計差 1px 以內是次像素取整、不算缺」
+export const COVER_SLACK_PX = 1
+/**
+ * 捲動中(捲動位置與前一筆不同)的每一筆 rAF 取樣,掛著的列有沒有蓋滿可視列帶。取樣在 rAF 裡:捲動事件已經派發完、這一次畫面還沒送出,
+ * 所以這裡缺的列就是這一次送出的畫面缺的列;合成器自己先捲過去的那一段不在這裡(那要看截圖)。
+ * 讀 `rTop` / `rBot`(第一列上緣、最後一列下緣,相對列帶上緣)與 `H`(列帶高);缺任何一個的那一筆不算量到。
+ * @returns {{ measured:number, uncovered:number, minCover:number }} measured = 0 → 沒量到(呼叫端當儀器失效,不當 0)
+ */
+export function uncoveredMainFrames(frames) {
+  let measured = 0, uncovered = 0, minCover = 1
+  for (let i = 1; i < (frames ?? []).length; i++) {
+    const f = frames[i]
+    if (![f.rTop, f.rBot, f.H, f.st, frames[i - 1].st].every(Number.isFinite) || !(f.H > 0) || f.st === frames[i - 1].st) continue
+    measured++
+    const covered = Math.max(0, Math.min(f.rBot, f.H) - Math.max(f.rTop, 0))
+    minCover = Math.min(minCover, covered / f.H)
+    if (f.H - covered > COVER_SLACK_PX) uncovered++
+  }
+  return { measured, uncovered, minCover }
+}
+
+// ── 捲動時重算樣式的元素數(2026-12-22)──
+/**
+ * 同一段捲動,受測重算的元素數 ÷ 參考 > 這個倍數就紅。元素數由「換了哪幾列、樣式規則牽連多廣」決定,與機器快慢幾乎無關,
+ * 所以不像時間那樣要看分布。1.5 = 本閘其他比值的硬上限同一個數。
+ * 抓的是「一條規則讓每次換列都把整個容器重算一次」:相鄰兄弟規則的主體寫成 `*`(例:`.某類 + *`)時,容器裡每個元素都是候選,
+ * 插一列就全部重算,頁面上一個用到那個類的元素都沒有也一樣(同機:一段捲動 9,312 → 38,815 個)。
+ */
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「一次捲一列,不超過參考的 1.5 倍」
+export const RESTYLE_RATIO_LIMIT = 1.5
+const medianOf = (xs) => { const a = [...xs].sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2 }
+/** @returns {{ verdict:'pass'|'fail'|'instrument-fail', mine:number, ref:number, ratio:number }} */
+export function restyleDecision({ mine, ref }) {
+  const ok = (xs) => (xs ?? []).filter((v) => Number.isFinite(v) && v > 0)
+  const m = ok(mine), r = ok(ref)
+  if (!m.length || !r.length) return { verdict: 'instrument-fail', mine: m.length ? medianOf(m) : NaN, ref: r.length ? medianOf(r) : NaN, ratio: NaN }
+  const ratio = medianOf(m) / medianOf(r)
+  return { verdict: ratio > RESTYLE_RATIO_LIMIT ? 'fail' : 'pass', mine: medianOf(m), ref: medianOf(r), ratio }
 }

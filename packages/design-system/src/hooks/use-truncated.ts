@@ -62,6 +62,11 @@ export interface UseTruncatedOptions {
   recheckAfterPaint?: boolean
   /** `'layoutEffect'` = `useLayoutEffect`(量測在 paint 前,避免 flash;Tag 用)/ `'effect'` = `useEffect`。預設 `'effect'`。 */
   timing?: 'effect' | 'layoutEffect'
+  /**
+   * `false` = 先不量、不訂閱,`isTruncated` 維持 `false`;轉成 `true` 的那一次提交才開始(`TruncatedText` 等指標在那段字上動了才開)。預設 `true`。
+   * 一次掛上一整批文字格(表格篩選、排序、捲動)時,沒有人滑過的字不必各量三次、也不必為了提示再重畫一輪。
+   */
+  enabled?: boolean
 }
 
 const defaultMeasure = (el: HTMLElement): boolean => el.scrollWidth > el.clientWidth
@@ -73,7 +78,7 @@ const defaultMeasure = (el: HTMLElement): boolean => el.scrollWidth > el.clientW
 export function useTruncated<E extends HTMLElement = HTMLElement>(
   options: UseTruncatedOptions = {},
 ): { ref: React.MutableRefObject<E | null>; isTruncated: boolean } {
-  const { measure = defaultMeasure, deps = [], recheckAfterPaint = true, timing = 'effect' } = options
+  const { measure = defaultMeasure, deps = [], recheckAfterPaint = true, timing = 'effect', enabled = true } = options
   // MutableRefObject(consumer 可經 callback ref 寫入 .current 以與 forwardedRef 合併,如 Tag)。
   const ref = React.useRef<E | null>(null)
   const [isTruncated, setIsTruncated] = React.useState(false)
@@ -92,7 +97,7 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
 
   useIsoEffect(() => {
     const el = ref.current
-    if (!el) return
+    if (!el || !enabled) return
     const check = () => {
       const r = measureRef.current(el)
       if (r !== undefined) setIsTruncated(r)
@@ -126,14 +131,14 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
     // deps 由 consumer 決定(預設 [] = 只訂閱一次;Tag / Calendar / Select 等傳文字來源);measure 走 ref 不需進 deps;
     // recheckAfterPaint / timing 是 call-site 固定字面值,只在訂閱當下讀一次。exhaustive-deps 只認 useEffect /
     // useLayoutEffect 等已知名字(config 未設 additionalHooks),不檢查 `useIsoEffect` 別名 → 這裡不掛 eslint-disable。
-  }, deps)
+  }, [enabled, ...deps])
 
   // 換字要重量:ResizeObserver 只看外框,字換了、外框沒變時不會通知。刻意不給依賴(children 是 ReactNode 時身分每次都變,
   // 放進 deps 會每次重畫都重訂閱),改成每次提交比一次 textContent —— 讀字不觸發版面計算;字真的換了才量,而且排到下一幀,
   // 同一批換字的儲存格先讀完再一起更新,只算一次版面。DOM 節點不換。
   useIsoEffect(() => {
     const el = ref.current
-    if (!el) return
+    if (!el || !enabled) return
     const text = el.textContent
     if (textRef.current !== null && textRef.current !== text) remeasureRef.current?.()
     textRef.current = text

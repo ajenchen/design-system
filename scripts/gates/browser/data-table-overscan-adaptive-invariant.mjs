@@ -3,8 +3,9 @@
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「緩衝改成固定 AG `rowBuffer` 10」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「不低於 consumer 的 overscan」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「**捲動中,捲動方向那一側也是 10 列**」
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「這一次重畫捲動方向那一側只掛基本緩衝、反向那一側不掛」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「這一次重畫捲動方向那一側只掛 2 列、反向那一側不掛」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「停下的那一次重畫把兩側補回基本緩衝」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「上一筆捲動處理完(含那一次重畫)之後安靜滿 150ms 才算停住」
  * 預掛緩衝必須隨機器能力自適應(2026-09-12)
  *
  * ## 背景
@@ -43,34 +44,22 @@
  *      回報的 lead = 緩衝也算對;實際掛的列數一樣要與回報的對得上。
  *   A7 **捲得比重畫快時不多掛**(2026-12-17;spec「捲得比重畫快時不多掛」)。兩面都驗,位移由本閘一步一步給,
  *      每一步等那一次重畫提交(列容器的子節點變動)當下讀:
- *      快的一面:每步移動超過「可視高度 + 捲動方向多掛的高度」→ 每一步都必須進入(outrun=1、lead=緩衝、trail=0),每一步之後停下時兩側補回緩衝;
+ *      快的一面:每步移動超過「可視高度 + 捲動方向多掛的高度」→ 每一步都必須進入(outrun=1、lead=2、trail=0;2026-12-22 之前 lead 是緩衝那 10 列),每一步之後停下時兩側補回緩衝;
  *      慢的一面:每步移動不到一個可視高度 → 每一步都不得進入(outrun=0、lead=max(緩衝, SCROLL_LEAD_ROW_BUFFER)、trail=緩衝)。
  *      兩面都另驗「掛著的列數 − 可視列數」與回報的 lead + trail 相差不超過 2 列(只驗回報值會放過「回報了、實際沒照做」)。
  *      機制被拿掉 → 快的一面紅;永遠進入 → 慢的一面紅。重畫等不到、等不到停住、起點那一跳沒進入、可捲的距離不夠走 2 步 = 儀器失效,同樣紅。
- *      **快的一面每一步都從「停住」出發(2026-12-19 改;整合鏈 74cf5e6d9 雲端 check run 155717249643 紅的根因)**。
- *      原本上一步的重畫一提交就給下一步,理由是「判定只看位移,與機器快慢無關」。2026-12-19 產品加了「重畫落地時整批在畫面外就先不畫」
- *      (spec 同名段;data-table.tsx `observeRowOffset`)之後這個理由不成立:連續兩步之間隔多久 = 上一次重畫花多久,產品由此算出的
- *      捲動速率 × 預估重畫時間夠大時,下一步的位置先留著、判定停住才交出去,那一次照設計只畫可視範圍加捲動方向 2 列、反向不掛
- *      (回報 settle=1、lead=2、trail=0;可視範圍的列都掛著,不是露白;虛擬化器的停捲回報那一次再補回緩衝)。重畫越慢越容易成立,
- *      所以雲端 runner 上快的一面讀到 lead 10 → 2 → 10 → 2 而紅(本機重現的三種條件見下方「A7 時序的對照組」)。
- *      現在每一步之前先等到停住 —— 等的是產品回報的狀態本身(outrun 回到 0),不是固定睡多久:停捲時產品把算速率的位置樣本清掉,
- *      下一步沒有速率可算,「先不畫」不會成立。起點也一樣:先跳回頂端(那一跳一定進入),再等它停住。
- *      慢的一面照舊連續給:每步不到一個可視高度,「先不畫」的前提(這一跳 ≥ 可視高度 + 已掛的緩衝)不可能成立;中間插進停捲那一次重畫
- *      也不換列(列範圍只在可視範圍或進入狀態變了才重算),不會被當成下一步的重畫讀到。
+ *      **快的一面每一步都從「停住」出發**(2026-12-19 起):每一步之前先等產品回報停住(outrun 回到 0),不是固定睡多久;起點也一樣,先跳回頂端再等停住。
+ *      慢的一面連續給:每步不到一個可視高度,中間插進停捲那一次重畫也不換列,不會被當成下一步的重畫讀到。
  *      **機器慢的時候還會綠嗎 —— 每次都實跑一趟「慢重畫」**:產品每次 render 讀一次可觀測出口的旗標,本閘把它做成 getter、讀的時候忙等
  *      `A7_SLOW_REDRAW_MS`,等於每一次表格重畫固定多花這麼久(超過停捲判定的 150ms),與跑閘的那台機器快慢無關;同一組判定在這一趟也必須全綠。
+ *   A8 **連續快捲、每次重畫都比停捲判定的 150ms 久時,中途不判成停住**(2026-12-22;spec「收到位置的那個畫面更新就畫完」)。同一種慢重畫,快的一面改成
+ *      上一步的重畫提交後隔 `A8_STEP_GAP_MS`(40ms,遠短於 150ms)就給下一步:從頭到尾只准進入一次「捲得比重畫快」(outran 只加 1)、每一步都還在裡面。停捲計時器如果從「收到那一筆」起算,
+ *      重畫結束時早就到期,每一步之間都會被判成停住、在同一個位置把兩側緩衝補滿再重來(outran 每一步都加 1)。
  *
  * 對照組(`--selftest`):**在頁面裡竄改 `data-shell-state` 的 overscan 欄位**(快的那次改成 0、慢的那次改成 99),
  * 讓閘走**完整的讀取路徑**拿到壞值 → A1(低於下限)/ A2(高於 AG Grid 值)/ A3(能力越強反而更小)三條都必須紅。
- *
- * A7 時序的對照組(2026-12-19):「慢重畫」那一趟改回舊走法(上一步的重畫一提交就給下一步、不等停住)→ 快的一面必須紅。
- * 這一趟同時把虛擬化器的停捲計時器延後(2026-12-22):它從最後一筆捲動事件起算 150ms,重畫多等 400ms 時早就到期,重畫一結束就跟下一步的捲動事件搶先後;
- * 它先跑,產品就清掉算速率的位置樣本,「先不畫」這一步不成立 —— 對照組紅不紅變成看運氣(表格原始碼沒變,run 51017998333 綠、51028164095 紅;
- * 同機同一份建置:不延後 4 趟 12 步只成立 1 步,延後 2 趟 6 步全成立;步距 21 列與 84 列結果一樣,所以不是步距的問題)。
- * 延後 = 使用者還在捲,這正是舊走法要造的情境;判定那幾趟不延後。
- * 沒紅 = 慢重畫沒有造出「先不畫」成立的條件,那麼判定那邊「慢重畫那一趟也綠」就什麼都沒證明,`--selftest` 以 exit 1 結束。
- * 2026-12-19 本機實測(定稿建置;探針與原始輸出在待辦 BL-709 evidence 指到的交接夾):舊走法 不節流 10 → 2 → 2 → 2、
- * 每次重畫多等 150ms 10 → 2 → 10 → 2、CPU 4 倍節流 10 → 2 → 10 → 2(都紅);每一步從停住出發,三種條件都是 10 → 10 → 10 → 10。
+ * A7:寫 `data-shell-state` 的那一刻把 `trail=0` 改成緩衝列數(等於「捲得比重畫快時反向照掛」)→ 快的一面必須紅。
+ * A8:同一趟連續給、但每一步之間真的停 `A8_CONTROL_PAUSE_MS` → outran 每一步都加,必須紅。兩個都沒紅,`--selftest` 以 exit 1 結束。
  *
  * **2026-09-12 修**:第一版的對照組是把 `observed` 直接換成寫死的 `[0, 99]` 去打 A1/A2 ——
  * 那只證明了大於小於號會算,**完全沒走量測路徑**;A3/A4 又在 `if (!SELFTEST)` 裡,對照組模式下根本不執行。
@@ -100,30 +89,33 @@ const MIN_OVERSCAN = 5
 const LONG_TASK_MS = 50
 // 捲動方向那一側的緩衝(data-table.tsx `SCROLL_LEAD_ROW_BUFFER`;spec「預掛緩衝」現況;2026-12-17 起 20、2026-12-20 起 10)
 const SCROLL_LEAD_ROW_BUFFER = 10
+// 捲得比重畫快時捲動方向那一側只掛幾列
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「這一次重畫捲動方向那一側只掛 2 列、反向那一側不掛」
+const SCROLL_OUTRUN_ROW_BUFFER = 2
 // 畫面外列數與回報值容許差幾列:表頭黏在捲動盒頂端佔一列高、可視範圍的頭尾各可能壓到半列
 const ROW_COUNT_SLACK = 2
-// 虛擬化器的停捲判定(ms):最後一筆捲動事件之後多久當成停住
+// 停捲判定(ms):最後一筆捲動處理完之後多久當成停住
 // @value-source: packages/design-system/src/components/DataTable/data-table.tsx 「const SCROLL_END_MS = 150」
 const SCROLL_END_MS = 150
-// A7 時序的對照組把停捲計時器延到多久(ms):只要比四步走完還久
-// @value-role: fixture — 造「還在捲」情境的輸入;判定不讀它
-const A7_CONTROL_STOP_DELAY_MS = 60_000
-// A7「慢重畫」那一趟每次表格 render 固定多等多久(ms)。要大於虛擬化器的停捲判定(SCROLL_END_MS),
-// 也要大到舊走法一定踩得到「先不畫」。照產品的條件推算(推算,不是量測):連續兩步隔 R + δ(R = 重畫時間、δ = 排到下一個畫面更新的空檔),
-// 速率 × 預估重畫時間 ≈ 每步位移 × R ÷ (R + δ),要 ≥ 可視高度 + 10 列 → δ ≤ 約 0.39R。實證不靠這個推算:`--selftest` 每次實跑舊走法,沒紅就以 exit 1 結束。
-// 從停捲判定往上加,產品改了停捲判定時這裡跟著大於它。造情境的輸入:A7 的判定(每步的 outrun / lead / trail)不讀它,改它不會放寬判定。
+// A8 每一步之間隔多久(ms):遠短於停捲判定(150ms)= 還在捲;又比一個畫面更新長 —— 緊接著給的話,捲動事件會比早就到期的停捲計時器先到,
+// 計時器被重設,修前的建置也造不出誤判(2026-12-22 實測:隔 0ms 修前綠、隔 40ms 修前紅)。
+// @value-role: fixture — 造「主執行緒剛忙完、下一筆捲動還沒到」情境的輸入;判定不讀它
+const A8_STEP_GAP_MS = 40
+// A8 的對照組每一步之間真的停多久(ms):比停捲判定長就好,從它往上加。造情境的輸入,判定不讀它。
+const A8_CONTROL_PAUSE_MS = SCROLL_END_MS + 250
+// A7 / A8「慢重畫」那一趟每次表格 render 固定多等多久(ms):要大於停捲判定,停捲計時器才會在重畫結束前到期。
+// 從停捲判定往上加,產品改了停捲判定時這裡跟著大於它。造情境的輸入:判定(每步的 outrun / lead / trail / outran)不讀它,改它不會放寬判定。
 const A7_SLOW_REDRAW_MS = SCROLL_END_MS + 250
-// A7 快的一面每步位移 = 可視高度 + max(捲動方向緩衝, 這個列數) 列 + 1 列。判定只要求「≥ 可視高度 + 捲動方向緩衝」(進入門檻);
-// 上面 δ ≤ 0.39R 的推算是以每步 = 可視高度 + 21 列算的,捲動方向緩衝 2026-12-20 由 20 改回 10 之後若跟著縮成 + 11 列,要 δ ≤ 約 0.03R,
-// --selftest 的舊走法就造不出「先不畫」(實測:2026-12-20 對照組沒紅,經過見 BL-709、commit f74859517)。所以步距固定回原本的大小。
-// @value-role: fixture — 造「快的一面」的輸入;比進入門檻大只會更確定進入,不放寬判定(每一步仍必須 outrun=1、lead=緩衝、trail=0)
+// A7 / A8 快的一面每步位移 = 可視高度 + max(捲動方向緩衝, 這個列數) 列 + 1 列。判定只要求「≥ 可視高度 + 捲動方向緩衝」(進入門檻)。
+// @value-role: fixture — 造「快的一面」的輸入;比進入門檻大只會更確定進入,不放寬判定(每一步仍必須 outrun=1、lead=2、trail=0)
 const A7_FAST_STEP_LEAD_ROWS = 20
 const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'
 
 const server = await startA11yStaticServer({ rootDirectory: BUILD, defaultFile: 'iframe.html' })
 let fail = 0
-// --selftest:A7 時序的對照組(慢重畫 + 舊走法)有沒有如預期紅(檔頭「對照組」)
+// --selftest:A7、A8 的對照組有沒有如預期紅(檔頭「對照組」)
 let a7ControlRed = false
+let a8ControlRed = false
 const ck = (name, ok, detail = '') => { console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ' | ' + detail : ''}`); if (!ok) fail++ }
 
 // 每次取樣各自啟動瀏覽器:沙箱參數帶 `--single-process`,關掉一個 page 會把整個瀏覽器帶走
@@ -136,12 +128,14 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
     const page = await browser.newPage({ viewport: { width: 1400, height: 800 } })
     // 打開可觀測出口(`data-shell-state`)。產品每次 render 讀一次這個旗標(data-table.tsx「殼列決策的可觀測出口」),
     // 所以做成 getter 就能讓「每一次表格重畫固定多花 N ms」—— A7 慢重畫那一趟用(只在逐步量測時設成 > 0,開 story 不受影響)。
-    await page.addInitScript(({ stopDelayMs, CONTROL_STOP_DELAY_MS }) => {
-      const slowRedraw = { ms: 0, keepScrolling: false }
+    await page.addInitScript(({ forceTrail }) => {
+      const slowRedraw = { ms: 0 }
       window.__A7_SLOW_REDRAW = slowRedraw
-      // 對照組「還在捲」:虛擬化器的停捲計時器(stopDelayMs)延到跑完才會到期(理由見檔頭「A7 時序的對照組」);只在 keepScrolling 開著時動它,判定那幾趟不受影響
-      const nativeSetTimeout = window.setTimeout.bind(window)
-      window.setTimeout = (fn, ms, ...rest) => nativeSetTimeout(fn, slowRedraw.keepScrolling && ms === stopDelayMs ? CONTROL_STOP_DELAY_MS : ms, ...rest)
+      // A7 對照組:寫 data-shell-state 的那一刻把 trail=0 改成緩衝列數
+      if (forceTrail != null) {
+        const native = Element.prototype.setAttribute
+        Element.prototype.setAttribute = function (name, value) { return native.call(this, name, name === 'data-shell-state' ? String(value).replace(/ trail=0 /, ` trail=${forceTrail} `) : value) }
+      }
       Object.defineProperty(window, '__DT_DEBUG_SHELL', {
         configurable: true,
         get() {
@@ -149,7 +143,7 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
           return true
         },
       })
-    }, { stopDelayMs: SCROLL_END_MS, CONTROL_STOP_DELAY_MS: A7_CONTROL_STOP_DELAY_MS })
+    }, { forceTrail: a7?.forceTrail ?? null })
     // 對照組:持續把元件寫出來的 overscan 欄位竄改成壞值。閘照常走 `data-shell-state` 的讀取路徑,
     // 所以這驗的是「儀器真的讀得到、而且讀到壞值會紅」,不是「比較運算子會算」。
     if (forcedOverscan != null) {
@@ -199,7 +193,7 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
     out = opened.probe
     // A7:一步一步給位移(走法、為什麼快的一面每一步都從停住出發、慢重畫怎麼造,見檔頭 A7)
     if (a7) {
-      out.steps = await page.evaluate(async ({ leadRows, fastStepLeadRows, slowRedrawMs, backToBack }) => {
+      out.steps = await page.evaluate(async ({ leadRows, fastStepLeadRows, slowRedrawMs, continuous, pauseMs }) => {
         const box = document.querySelector('[data-datatable-hscroll]')
         const firstRow = document.querySelector('[data-index]')
         const host = document.querySelector('[data-shell-state]')
@@ -214,7 +208,7 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
           for (const r of document.querySelectorAll('[data-index]')) { const k = r.getAttribute('data-index'); if (!byIndex.has(k)) byIndex.set(k, r.getBoundingClientRect()) }
           const rects = [...byIndex.values()]
           const visible = rects.filter((r) => r.bottom > b.top && r.top < b.bottom).length
-          return { outrun: kv.outrun, lead: Number(kv.lead), trail: Number(kv.trail), outran: Number(kv.outran), settle: kv.settle, mounted: rects.length, visible }
+          return { outrun: kv.outrun, lead: Number(kv.lead), trail: Number(kv.trail), outran: Number(kv.outran), mounted: rects.length, visible }
         }
         // 等「下一次列有換過的重畫」提交,在提交的那個 task 結束時讀(MutationObserver 的回呼排在那次提交之後、任何計時器之前)
         const stepAndRead = (px) => new Promise((resolve) => {
@@ -260,29 +254,23 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
           const start = setup.timeout ? { timeout: true } : await rest()
           const room = box.scrollHeight - box.clientHeight
           const stepsFor = (px) => Math.min(4, Math.floor((room - box.scrollTop) / px))
-          // 快的一面:每一步從停住出發(backToBack = --selftest 對照組的舊走法:上一步的重畫一提交就給下一步)
+          // 快的一面:每一步從停住出發;continuous(A8)= 上一步的重畫提交後隔 pauseMs 就給下一步
           const fast = []; const rests = []
-          window.__A7_SLOW_REDRAW.keepScrolling = backToBack
           for (let i = 0, n = stepsFor(fastStep); i < n; i += 1) {
+            if (continuous && i > 0) await new Promise((r) => setTimeout(r, pauseMs))
             fast.push(await stepAndRead(fastStep))
-            if (!backToBack) rests.push(await rest())
+            if (!continuous) rests.push(await rest())
           }
-          if (backToBack) {
-            // 停捲計時器改回產品的值,再送一次捲動事件讓它重新起算 —— 接著等得到「停住」
-            window.__A7_SLOW_REDRAW.keepScrolling = false
-            box.dispatchEvent(new Event('scroll'))
-            rests.push(await rest())
-          }
+          if (continuous) return { rowHeight, viewportPx, fastStep, slowRedrawMs, pauseMs, setup, start, fast }
           // 慢的一面:連續給(為什麼這一面不用等停住,見檔頭 A7)
           const slow = []
           for (let i = 0, n = stepsFor(slowStep); i < n; i += 1) slow.push(await stepAndRead(slowStep))
           const afterSlow = await idle()
-          return { rowHeight, viewportPx, slowStep, fastStep, room, slowRedrawMs, backToBack, setup, start, fast, rests, slow, afterSlow }
+          return { rowHeight, viewportPx, slowStep, fastStep, room, slowRedrawMs, setup, start, fast, rests, slow, afterSlow }
         } finally {
           window.__A7_SLOW_REDRAW.ms = 0
-          window.__A7_SLOW_REDRAW.keepScrolling = false
         }
-      }, { leadRows: SCROLL_LEAD_ROW_BUFFER, fastStepLeadRows: A7_FAST_STEP_LEAD_ROWS, slowRedrawMs: a7.slowRedrawMs, backToBack: a7.backToBack })
+      }, { leadRows: SCROLL_LEAD_ROW_BUFFER, fastStepLeadRows: A7_FAST_STEP_LEAD_ROWS, slowRedrawMs: a7.slowRedrawMs, continuous: !!a7.continuous, pauseMs: a7.pauseMs ?? 0 })
     }
   } finally {
     await browser.close()
@@ -305,10 +293,11 @@ const predictedHeadroom = (s) => LONG_TASK_MS - s.fixed - s.visibleRowCount * s.
 
 try {
   // 對照組:快的那次強制 0(低於下限)、慢的那次強制 99(高於上限,且讓 A3 的單調性反過來)
-  const fast = await sample(1, SELFTEST ? 0 : null, { a7: { slowRedrawMs: 0, backToBack: false } })
+  const fast = await sample(1, SELFTEST ? 0 : null, { a7: { slowRedrawMs: 0 } })
   const slow = await sample(SELFTEST ? 1 : 4, SELFTEST ? 99 : null)
-  // A7 慢重畫那一趟:判定用新走法(每一步從停住出發);--selftest 用舊走法當對照組(必紅)
-  const a7Slow = await sample(1, null, { a7: { slowRedrawMs: A7_SLOW_REDRAW_MS, backToBack: SELFTEST } })
+  // 慢重畫:A7 每一步從停住出發、A8 連續給;--selftest 各換成對照組(必紅)
+  const a7Slow = await sample(1, null, { a7: { slowRedrawMs: A7_SLOW_REDRAW_MS, forceTrail: SELFTEST ? AG_GRID_ROW_BUFFER : null } })
+  const a8 = await sample(1, null, { a7: { slowRedrawMs: A7_SLOW_REDRAW_MS, continuous: true, pauseMs: SELFTEST ? A8_CONTROL_PAUSE_MS : A8_STEP_GAP_MS } })
   const report = (label, s) => console.log(`  ${label}:overscan=${s.overscan} costPerRow=${s.costPerRow} fixed=${s.fixed} 視窗列=${s.visibleRowCount} 預測餘裕=${predictedHeadroom(s).toFixed(1)}ms`)
   report('不節流', fast)
   report(SELFTEST ? '對照組(同檔位)' : '4× 節流', slow)
@@ -337,8 +326,8 @@ try {
     ck(`A6 ${label}:反向(畫面上緣以外)仍是緩衝那幾列,相差 ≤ ${ROW_COUNT_SLACK} 列`, Number.isFinite(smp.above) && Math.abs(smp.above - expected) <= ROW_COUNT_SLACK, `上緣以外 ${smp.above} 列 / 緩衝 ${expected}`)
   }
   // A7(2026-12-17;走法 2026-12-19 改,見檔頭 A7):捲得比重畫快時不多掛。自然速度一趟、慢重畫一趟,同一組判定。
-  const a7Fmt = (x) => (x.timeout ? '等不到' : `outrun=${x.outrun} lead=${x.lead} trail=${x.trail}${x.settle === '1' ? ' settle=1' : ''} 掛${x.mounted}/可視${x.visible}`)
-  const a7FastOk = (st) => st.fast.length >= 2 && st.fast.every((x) => !x.timeout && x.outrun === '1' && x.lead === expected && x.trail === 0)
+  const a7Fmt = (x) => (x.timeout ? '等不到' : `outrun=${x.outrun} lead=${x.lead} trail=${x.trail} 掛${x.mounted}/可視${x.visible}`)
+  const a7FastOk = (st) => st.fast.length >= 2 && st.fast.every((x) => !x.timeout && x.outrun === '1' && x.lead === SCROLL_OUTRUN_ROW_BUFFER && x.trail === 0)
   const a7Checks = (tag, st) => {
     if (!st || st.error) { ck(`A7${tag} 讀得到逐步量測`, false, st?.error ?? '沒有逐步量測(儀器失效)'); return }
     const steps = [...st.fast, ...st.slow]
@@ -348,7 +337,7 @@ try {
        st.setup.outrun === '1' && st.slow.length >= 2 && st.fast.length >= 2 && lost === 0,
        `起點 ${a7Fmt(st.setup)};快 ${st.fast.length} 步 / 慢 ${st.slow.length} 步(可捲 ${st.room}px;快每步 ${st.fastStep}px、慢每步 ${st.slowStep}px);等不到 ${lost} 次`)
     const rowsMatch = (x) => Number.isFinite(x.mounted) && Math.abs((x.mounted - x.visible) - (x.lead + x.trail)) <= ROW_COUNT_SLACK
-    ck(`A7${tag} 快的一面(每步 ${st.fastStep}px ≥ 可視高度 + 多掛的 ${SCROLL_LEAD_ROW_BUFFER} 列;每一步從停住出發):每一步都進入,捲動方向那一側退回 ${expected} 列、反向不掛`,
+    ck(`A7${tag} 快的一面(每步 ${st.fastStep}px ≥ 可視高度 + 多掛的 ${SCROLL_LEAD_ROW_BUFFER} 列;每一步從停住出發):每一步都進入,捲動方向那一側只掛 ${SCROLL_OUTRUN_ROW_BUFFER} 列、反向不掛`,
        a7FastOk(st), st.fast.map(a7Fmt).join(' → '))
     ck(`A7${tag} 快的一面每一步之後停下:兩側補回緩衝(outrun=0、lead=${expected}、trail=${expected},掛著的列數對得上)`,
        st.rests.length === st.fast.length && st.rests.every((x) => !x.timeout && x.outrun === '0' && x.lead === expected && x.trail === expected && rowsMatch(x)), st.rests.map(a7Fmt).join(' → '))
@@ -360,12 +349,22 @@ try {
     ck(`A7${tag} 掛著的列數 − 可視列數 與回報的 lead + trail 相差 ≤ ${ROW_COUNT_SLACK} 列(快、慢每一步)`, steps.length >= 4 && steps.every((x) => !x.timeout && rowsMatch(x)), steps.map((x) => (x.timeout ? '等不到' : `${x.mounted - x.visible}/${x.lead + x.trail}`)).join(' '))
   }
   a7Checks('', fast.steps)
-  if (!SELFTEST) a7Checks(` 慢重畫(每次重畫多等 ${A7_SLOW_REDRAW_MS}ms)`, a7Slow.steps)
-  else {
-    // 對照組(A7 時序):同一趟慢重畫改回舊走法 → 快的一面必須紅(步數都讀得到,而且不是每一步都 outrun=1 / lead=緩衝 / trail=0)
+  // A8:連續快捲、每次重畫都比停捲判定久 → 從頭到尾只進入一次
+  const a8Ok = (st) => st.fast.every((x) => !x.timeout && x.outrun === '1') && st.fast.at(-1).outran - st.start.outran === 1
+  const a8Text = (st) => `停住時 outran ${st.start.outran} → 各步 ${st.fast.map((x) => (x.timeout ? '等不到' : `${x.outran}(outrun=${x.outrun})`)).join(' → ')}`
+  const a8Readable = (st) => !!st && !st.error && !st.start.timeout && st.fast.length >= 2
+  if (!SELFTEST) {
+    a7Checks(` 慢重畫(每次重畫多等 ${A7_SLOW_REDRAW_MS}ms)`, a7Slow.steps)
+    const st = a8.steps
+    ck('A8 儀器:連續快捲走得到 ≥ 2 步', a8Readable(st), st?.error ?? `${st?.fast?.length ?? 0} 步`)
+    if (a8Readable(st)) ck(`A8 連續快捲(每次重畫多等 ${A7_SLOW_REDRAW_MS}ms,比停捲判定久):中途不判成停住,從頭到尾只進入一次`, a8Ok(st), a8Text(st))
+  } else {
     const st = a7Slow.steps
     a7ControlRed = !!st && !st.error && st.fast.length >= 2 && st.fast.every((x) => !x.timeout) && !a7FastOk(st)
-    console.log(`${a7ControlRed ? '✓' : '✗'} 對照組(A7 時序):慢重畫(每次重畫多等 ${A7_SLOW_REDRAW_MS}ms)+ 舊走法(上一步的重畫一提交就給下一步、不等停住)→ 快的一面必須紅 | ${st?.error ?? (st ? st.fast.map(a7Fmt).join(' → ') : '沒有逐步量測')}`)
+    console.log(`${a7ControlRed ? '✓' : '✗'} 對照組(A7):回報的 trail 改成 ${AG_GRID_ROW_BUFFER} → 快的一面必須紅 | ${st?.error ?? (st ? st.fast.map(a7Fmt).join(' → ') : '沒有逐步量測')}`)
+    const c = a8.steps
+    a8ControlRed = a8Readable(c) && c.fast.every((x) => !x.timeout) && !a8Ok(c)
+    console.log(`${a8ControlRed ? '✓' : '✗'} 對照組(A8):每一步之間真的停 ${A8_CONTROL_PAUSE_MS}ms → 必須紅 | ${c?.error ?? (a8Readable(c) ? a8Text(c) : '沒有逐步量測')}`)
   }
 } catch (error) {
   if (!(error instanceof StoryRenderInstrumentError)) throw error
@@ -381,8 +380,8 @@ try {
 
 if (SELFTEST) {
   if (fail === 0) { console.error('\n✗ 對照組:回報 0 與 99 都沒被 A1/A2 抓到 —— 邊界檢查失效'); process.exit(1) }
-  if (!a7ControlRed) { console.error('\n✗ 對照組(A7 時序):慢重畫 + 舊走法沒有紅 —— 「慢重畫」沒有造出「先不畫」成立的條件,判定那邊「慢重畫那一趟也綠」就沒有證明力'); process.exit(1) }
-  console.log(`\n✓ 對照組:如預期紅(${fail} 條;A7 時序的舊走法也紅)`)
+  if (!a7ControlRed || !a8ControlRed) { console.error('\n✗ A7 / A8 的對照組沒有紅 —— 這兩條判定分辨不出壞法'); process.exit(1) }
+  console.log(`\n✓ 對照組:如預期紅(${fail} 條;A7、A8 的對照組也紅)`)
   process.exit(0)
 }
 console.log(fail ? `\n✗ ${fail} 項未通過` : '\n✓ 預掛緩衝的邊界與單調性成立')

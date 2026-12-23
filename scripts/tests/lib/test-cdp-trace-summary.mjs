@@ -23,7 +23,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, mkdtempSync } from 'nod
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { summarizeTrace, checkerboardFrames, CHECKERBOARD_CLUSTER_GAP_US, unionLength, threadGroup, findMark, captureGapDiagnosis, traceTable, TraceInstrumentError, THREAD_GROUPS } from '../../lib/cdp-trace-summary.mjs'
+import { summarizeTrace, checkerboardFrames, CHECKERBOARD_CLUSTER_GAP_US, unionLength, threadGroup, findMark, captureGapDiagnosis, traceTable, TraceInstrumentError, THREAD_GROUPS, restyledElements } from '../../lib/cdp-trace-summary.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 let fail = 0
@@ -126,6 +126,16 @@ check('並排表:raster 比值 2.00×、THREAD_GROUPS 全列', /忙碌 raster\(m
 
 // ── 對照組(--selftest):八個單一根因突變,每一個都必須讓上面的判定表至少一列不符 ──
 // 突變版寫到固定路徑(node_modules/.cache;被啟動的檔路徑必須能被 harness 來源清單靜態審查,與 test-gen-design-system-barrel 同一個做法)
+// 重算樣式的元素數(2026-12-22):窗內加總、兩種事件名都收、沒量到是 NaN 不是 0
+{
+  const U = (ts, n, name = 'UpdateLayoutTree') => ({ name, ph: 'X', ts, dur: 1, args: n == null ? {} : { elementCount: n } })
+  const same = (a, b) => Object.is(a, b)
+  check('重算樣式的元素數|窗內加總、窗外不算、舊事件名一併收', same(restyledElements([U(5, 900), U(20, 100), U(30, 40, 'RecalculateStyles'), U(200, 900)], 10, 100), 140))
+  check('重算樣式的元素數|窗內一筆都沒有 → NaN(沒量到)', same(restyledElements([U(5, 900)], 10, 100), NaN))
+  check('重算樣式的元素數|事件沒帶 elementCount → NaN', same(restyledElements([U(20, null)], 10, 100), NaN))
+  check('重算樣式的元素數|找不到時間戳 → NaN', same(restyledElements([U(20, 100)], null, 100), NaN))
+}
+
 if (SELFTEST) {
   const lib = readFileSync(new URL('../../lib/cdp-trace-summary.mjs', import.meta.url), 'utf8')
   const self = readFileSync(new URL(import.meta.url), 'utf8')
@@ -141,6 +151,9 @@ if (SELFTEST) {
     ['有缺圖的合成幀退回數事件(每層每幀一筆)', (x) => x.replace("  return { events: cb.length, frames, layersMax, basis: orphans.length ? 'time-cluster' : 'render-pass', orphans: orphans.length }", "  return { events: cb.length, frames: cb.length, layersMax, basis: orphans.length ? 'time-cluster' : 'render-pass', orphans: orphans.length }")],
     ['事件歸幀不看執行緒(別條執行緒的區間也算包住)', (x) => x.replace("    const list = passes.get(`${e.pid}:${e.tid}`) ?? []", "    const list = [...passes.values()].flat().sort((p, q) => p.ts - q.ts)")],
     ['時間分群不分(沒被包住的全部算同一張)', (x) => x.replace('    if (e.ts - last > CHECKERBOARD_CLUSTER_GAP_US) { frames++; run = 0 }', '    if (last === -Infinity) { frames++; run = 0 }')],
+    // 重算樣式的元素數(2026-12-22):時間窗不看、沒量到當 0
+    ['重算樣式的元素數不看時間窗', (x) => x.replace("(e.name === 'UpdateLayoutTree' || e.name === 'RecalculateStyles') && e.ts > t0us && e.ts < t1us", "(e.name === 'UpdateLayoutTree' || e.name === 'RecalculateStyles')")],
+    ['重算樣式的元素數沒量到當成 0', (x) => x.replace('return xs.length ? xs.reduce((a, b) => a + b, 0) : NaN', 'return xs.reduce((a, b) => a + b, 0)')],
     ['EventLatency 的 X 形時間窗檢查拿掉', (x) => x.replace("if (e.ph === 'X' && e.dur != null && e.ts > t0us && e.ts < t1us) eventLatencyMs.push(e.dur / 1000)", "if (e.ph === 'X' && e.dur != null) eventLatencyMs.push(e.dur / 1000)")],
   ]
   mkdirSync(join(MUT_DIR, 'lib'), { recursive: true })
@@ -156,5 +169,5 @@ if (SELFTEST) {
   rmSync(MUT_DIR, { recursive: true, force: true })
 }
 
-console.log(fail ? `\n✗ ${fail} 項不符` : `\n✓ CDP Tracing 摘要判定表全過${SELFTEST ? '(含八個突變對照組)' : ''}`)
+console.log(fail ? `\n✗ ${fail} 項不符` : `\n✓ CDP Tracing 摘要判定表全過${SELFTEST ? '(含突變對照組)' : ''}`)
 process.exit(fail ? 1 : 0)

@@ -401,8 +401,19 @@ assert.equal(
     ...(begin == null ? [] : [{ name: "Capture", cat: "gpu.capture", ph: "b", ts: begin * 1000, pid: 1, tid: 2, id2: { local: `0x${i}` } }]),
     ...(end == null ? [] : [{ name: "Capture", cat: "gpu.capture", ph: "e", ts: end * 1000, pid: 1, tid: 2, id2: { local: `0x${i}` } }]),
   ]);
-  const lossOf = (rows, endMs = Math.max(...rows.map((r) => r[0]))) =>
-    captureLoss(eventsOf(rows), { castTsUs: rows.filter((r) => r[3] != null).map((r) => r[3] * 1000), startUs: rows[0][0] * 1000, endUs: endMs * 1000 });
+  // 截圖時間戳有兩種意義(lib pairCasts,2026-12-23):第四格是「送到的那一刻」;另一種瀏覽器給的是「預計顯示的時刻」(擷取開始附近,跟擷取自己記的 timestamp_micros 差一個固定位移)。
+  // 每一格兩種都算,答案必須一樣 —— 漏了什麼跟瀏覽器怎麼記時間無關。
+  const lossOf = (rows, endMs = Math.max(...rows.map((r) => r[0]))) => {
+    const window = { startUs: rows[0][0] * 1000, endUs: endMs * 1000 }, sent = rows.filter((r) => r[3] != null);
+    const loss = captureLoss(eventsOf(rows), { castTsUs: sent.map((r) => r[3] * 1000), ...window });
+    if (sent.length && sent.every((r) => r[1] != null)) {
+      let i = 0; const begins = rows.filter((r) => r[1] != null && r[2] != null).map((r) => r[1] * 1000);
+      const keyed = eventsOf(rows).map((e) => (e.name === "Capture" && e.ph === "e" ? { ...e, args: { timestamp_micros: begins[i++] - 700_000 } } : e));
+      const display = captureLoss(keyed, { castTsUs: sent.map((r) => r[1] * 1000 - 1500), ...window });
+      assert.deepEqual({ ...display, maxUnseenMs: Math.round(display.maxUnseenMs) }, { ...loss, maxUnseenMs: Math.round(loss.maxUnseenMs) }, "兩種時間戳判出來的漏看要一樣");
+    }
+    return loss;
+  };
   const coverageOf = (rows, loss) => {
     const samples = rows.filter((r) => r[3] != null).map((r, i) => ({ timestampMs: r[3], scrollY: i * 75 })), last = samples.at(-1);
     return assessContentCoverage(samples, { inputStart: samples[0].timestampMs, inputEnd: last.timestampMs, inputDistance: last.scrollY, finalY: last.scrollY, dpr: 1, captureLoss: loss });

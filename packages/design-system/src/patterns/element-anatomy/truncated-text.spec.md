@@ -41,6 +41,8 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 
 「**永遠** wrap Tooltip、`open={isTruncated ? undefined : false}`」而非「未截斷回裸 span、截斷才 wrap」:後者切換 JSX 樹 → span unmount/remount → ref 換到新 DOM、`useEffect([])` 不重跑 → 觀察的 DOM 與實際 DOM 對不上(Breadcrumb 2026-05-11 抓的 bug)。`open={false}` 時 `TooltipTrigger asChild` 只把 handler/`data-state` 合併到同一 span(無多餘 DOM、tooltip 靜默),與裸 span 視覺行為等價。對齊 `components/Tooltip/tooltip.principles.stories.tsx`「只有名稱顯示不全時才補全文」。「靜默」包含不碰別的提示【AI 推導:由本句「tooltip 靜默」與 `../../components/Tooltip/tooltip.spec.md`「出現時機」的時間參數推出,user 沒有逐字講過】:滑過、聚焦都不進 Radix 的打開流程 —— 不關掉別處開著的提示(包著它的 Tooltip 也一樣)、不改全站的開啟延遲(2026-11-29 BL-076 起由 `tooltip.tsx` 的 `TooltipSuppressedContext` 保證:`open === false` 且沒傳 `onOpenChange` 才算;機械閘 `scripts/tools/open-close-motion-invariant.mjs` N0「delayed-open・計時器晚到」)。
 
+**指標進到那段字之前不量截斷、不掛提示的觸發層**(2026-12-22;`TruncatedText` 經 `useTruncated` 的 `enabled`):表格首次渲染、篩選、排序、捲動會一次掛上幾百段字,每段都在掛上時量三次、量到截斷再掛觸發層,等於整批多重畫一輪,而大多數字從來沒有人滑過。指標在那段字上動的那一下同步量完、掛好,之後照舊(字換了重量、寬度變了重量),所以提示的長相、出現時機(停 0.5 秒)、讀屏內容都不變,只動一下就停住也照樣出;指標不動、字從底下捲過去不算(捲動中不重畫)。裡面有元素(例:連結)的,第一次畫完就量 —— 鍵盤聚焦進來沒有指標可等。觸控走同一條路(提示本來就是手指在字上動了才開始計時)。閘 `scripts/gates/browser/data-table-scroll-cost.mjs` S6(數讀寬度的次數,與機器快慢無關)。【AI 推導 2026-12-22,依同機實測】
+
 ## 何時用 / 何時不用
 
 - **用**:宿主 row/cell/pill 內「寬度受限的單行文字」,溢出時要保留可讀性(滑過見全文)。
@@ -54,6 +56,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 | `deps` | `[]`(只訂閱一次)| 重新訂閱並重量的時機,Tag 傳 `[children]`。**換字不必靠它**:hook 每次重畫比一次元素裡的文字(不觸發版面計算),字換了才在下一幀重量,DOM 節點不換 |
 | `recheckAfterPaint` | `true`(rAF + `setTimeout(100)` 二次量,抓字型 async 假陰性)| Tag 傳 `false`(原無二次量)|
 | `timing` | `'effect'`(首次量測 = 共用 ResizeObserver 的首次回呼與 paint 後的 rAF,**不在掛載當下同步讀版面**:浮層開啟時同步讀會把一次整頁樣式重算拆成兩次,2000 列背景頁開 Dialog 點擊處理 114.8 → 70.5ms;`../../components/Dialog/dialog.spec.md`「效能」,2026-12-13 BL-481)| Tag 傳 `'layoutEffect'`(掛載當下同步量,paint 前定案、避免 paint flash)|
+| `enabled` | `true` | `false` = 先不量、不訂閱,`isTruncated` 維持 `false`;轉成 `true` 的那一次提交才開始。`TruncatedText` 等指標進到那段字才開 |
 
 `<TruncatedText>` props:`children` / `className`(align passthrough)/ `tooltip`(預設 = children;Breadcrumb 傳 `fullText`)/ `display`(`'inline'` 預設 / `'block'` 自己佔一整行寬,Breadcrumb 與浮層標題用)。
 

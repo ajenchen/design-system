@@ -167,7 +167,7 @@
     "calendar-detail-viewport-invariant.mjs:PREMISE_MARGIN=fixture",
     "calendar-month-invariant.mjs:SQUEEZE_PX=fixture",
     "data-table-in-field-width-invariant.mjs:CONSUMER_WIDTH_PX=fixture",
-    "data-table-overscan-adaptive-invariant.mjs:A7_CONTROL_STOP_DELAY_MS=fixture",
+    "data-table-overscan-adaptive-invariant.mjs:A8_STEP_GAP_MS=fixture",
     "data-table-row-estimate-density-invariant.mjs:HUG_SCROLL_TOP_PX=fixture",
     "data-table-row-estimate-density-invariant.mjs:HUG_PROG_SCROLL_PX=fixture",
     "dialog-coexist-scroll-lock-invariant.mjs:TALL_PX=fixture",
