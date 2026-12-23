@@ -6449,7 +6449,8 @@ function i61Measure(scope) {
 
 // ── I62:格子錯誤怎麼唸 —— 一次只有一格 → 那一格 `role="alert"`;一次好幾格 → 只由 polite 區唸一句「N 格有錯」────────
 // 規格 data-table.spec.md「Cell errors」;實作 lib/cell-error-announcement.tsx。畫面不變,所以只量讀屏讀得到的東西:
-//   哪幾則訊息掛 `alert`(掛載當下與換錯誤之後新掛上的都算)、播報區的字、每一格的 aria-describedby 是否仍指向自己的訊息。
+//   哪幾則訊息掛 `alert`(掛載當下與換錯誤之後新掛上的都算)、播報區的字、每一格的 aria-describedby 是否仍指向自己的訊息;
+//   以及表格前面只多一個不佔位的節點(多一個,使用端用相鄰選取器調間距的地方就整張表位移)。
 // 修前:一次出現幾格就掛幾個 alert。對照組:test-data-table-invariants.mjs 在建置複本把 alert 全掛回去 → 「一次好幾格」必紅。
 {
   const ERRS = { 'PRD-001:t_number': '數量必填', 'PRD-002:t_number': '數量不可小於 0', 'PRD-003:t_number': '格式不正確' }
@@ -6482,6 +6483,16 @@ function i61Measure(scope) {
   let m = await said('3 格有錯')
   check('一次出現好幾格(載入就有 3 格):沒有一格掛 alert,polite 區唸「3 格有錯」,每一格仍指向自己的訊息',
     m.errors === 3 && m.alerts.length === 0 && m.region === '3 格有錯' && m.live === 'polite' && m.described, m)
+  const before = await page.evaluate(() => {
+    const regions = [...document.querySelectorAll('[data-first-line-fixture] :is([data-sort-live-region], [data-cell-error-live-region])')]
+    const row = document.querySelector('[data-first-line-fixture] [role="row"]')
+    let root = row
+    while (root && !regions.some((r) => root.parentElement.contains(r))) root = root.parentElement
+    const hidden = []
+    for (let e = root?.previousElementSibling; e && getComputedStyle(e).position === 'absolute'; e = e.previousElementSibling) hidden.push(e.className)
+    return { regions: regions.length, hidden, inTable: regions.some((r) => r.closest('[role="table"], [role="grid"]')) }
+  })
+  check('排序與格子錯誤兩個播報區都在,表格前面只多一個不佔位的節點', before.regions === 2 && before.hidden.length === 1 && !before.inTable, before)
   await patch({ ...ERRS, 'PRD-002:t_number': '數量不可大於 999' })
   m = await read()
   check('好幾格之後只換一格的訊息:只唸那一格', m.errors === 3 && m.added.join() === '數量不可大於 999' && m.alerts.join() === '數量不可大於 999', m)

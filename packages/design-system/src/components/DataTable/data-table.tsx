@@ -1289,7 +1289,7 @@ const SortableRowCtx = React.createContext<SortableRowCtxValue | null>(null)
  * (HiddenText + LiveRegion,dnd-kit 預設就地接在 DndContext 子節點之後)與列拖曳把手 / 定位基準探針的 portal。
  * 修前這些節點接在表格外框**後面**,容器自判底距(tokens/layoutSpace/layoutSpace.css `:nth-last-child(1 of …)`)看到的最後一個子元素
  * 變成它們、不是有框的表格 → 底距從 loose 變 48(DialogBody 裡 enableRowDrag 的表格實測 48,應 16 / 24);
- * 規格「容器看最後一個佔版面的子孫」(layoutSpace.spec.md),這些節點都不佔版面。放在前面同 sortLiveRegion 的理由(下方 return 註解)。
+ * 規格「容器看最後一個佔版面的子孫」(layoutSpace.spec.md),這些節點都不佔版面。放在前面同 liveRegions 的理由(下方 return 註解)。
  */
 const DataTableOverlayHostCtx = React.createContext<HTMLElement | null>(null)
 
@@ -8287,14 +8287,18 @@ function DataTableInner<TData extends RowData>(
   // (2026-11-03 實測:role=status 與無 role 的 aria-live div 都被判「children which are not allowed」)。放在**前面**而不是後面(拖曳播報區在後面):
   // Tailwind v4 的 `space-y-*` / `divide-y-*` 選的是 `:not(:last-child)`,放後面會讓表格不再是最後一個子元素、多出下方間距;
   // sr-only 是 absolute,不佔 flex / grid 的位置也不吃 gap。
-  const sortLiveRegion = (
-    <div role="status" aria-live="polite" aria-atomic="true" className="sr-only" data-sort-live-region="">{sortAnnouncement}</div>
+  // 兩個播報區(排序、格子錯誤)收在**同一個**隱藏外框:表格前面恆只多一個節點。使用端用相鄰選取器(`圖說 + .sr-only + *`)調間距時,
+  // 多一個同層節點就對不上、整張表位移(2026-12-23 逐狀態對照量到:展示頁圖說離表格 4 → 12)。閘:data-table-invariants.mjs I62。
+  const liveRegions = (
+    <div className="sr-only">
+      <div role="status" aria-live="polite" aria-atomic="true" data-sort-live-region="">{sortAnnouncement}</div>
+      {cellErrorLiveRegion}
+    </div>
   )
   if (enabled && mode === 'single') {
     return (
       <>
-        {sortLiveRegion}
-        {cellErrorLiveRegion}
+        {liveRegions}
         <RadioGroupPrimitive.Root
           value={selection.mode === 'include' ? (selection.ids[0] ?? '') : ''}
           onValueChange={(v) => v && setSelection({ mode: 'include', ids: [v] })}
@@ -8309,8 +8313,7 @@ function DataTableInner<TData extends RowData>(
   }
   return (
     <>
-      {sortLiveRegion}
-      {cellErrorLiveRegion}
+      {liveRegions}
       {wrapWithDnd(composedContent)}
     </>
   )
