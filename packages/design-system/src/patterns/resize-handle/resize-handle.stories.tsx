@@ -5,13 +5,14 @@ import { ResizeHandle } from './resize-handle'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocText } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<typeof ResizeHandle> = {
   title: 'Design System/Patterns/Resize Handle',
   tags: ['autodocs'],
   component: ResizeHandle,
   parameters: {
-    layout: 'centered',
+    layout: 'padded',
     docs: { description: { component: '拖曳欄位或面板邊緣調整大小。用 Tab 聚焦把手後，也可以按方向鍵微調。' } },
   },
 }
@@ -69,21 +70,26 @@ function ColumnSizeDemo() {
   )
 }
 
-export const Default: Story = {
-  name: '調整欄寬',
-  render: () => <ColumnSizeDemo />,
+function PanelHeightDemo() {
+  const [height, setHeight] = React.useState(120)
+  return (
+    <div className="relative bg-surface border border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] w-[300px]" style={{ height }}>
+      <span className="text-body">查詢結果面板 · 高 {height}px</span>
+      <ResizeHandle direction="vertical" position="end" value={height} min={80} max={240} ariaLabel="調整結果面板高度" onValueChange={setHeight} />
+    </div>
+  )
 }
 
-export const Vertical: Story = {
-  name: '調整面板高度',
-  render: function VerticalStory() {
-    const [height, setHeight] = React.useState(120)
-    return (
-      <div className="relative bg-surface border border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] w-[300px]" style={{ height }}>
-        <span className="text-body">查詢結果面板 · 高 {height}px</span>
-        <DocText>拖曳下緣或按上下鍵調整高度。</DocText>
-        <ResizeHandle direction="vertical" position="end" value={height} min={80} max={240} ariaLabel="調整結果面板高度" onValueChange={setHeight} />
-      </div>
-    )
-  },
+export const Default: Story = {
+  name: '調整欄寬或面板高度',
+  render: () => (
+    <ExampleStack>
+      <ExampleSection title="調整欄寬" description="把手貼在欄位右緣，左右拖曳。">
+        <ColumnSizeDemo />
+      </ExampleSection>
+      <ExampleSection title="調整面板高度" description="把手貼在面板下緣，上下拖曳，或聚焦後按上下鍵。">
+        <PanelHeightDemo />
+      </ExampleSection>
+    </ExampleStack>
+  ),
 }

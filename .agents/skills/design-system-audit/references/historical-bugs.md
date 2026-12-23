@@ -2085,6 +2085,7 @@ v23:0.1.0-beta.168 合回點第一次 CI 讀回 34 / 44 輪紅;靜態紅出現�
 | v29 | 2026-12-22 | 推送前那條指令補 `--run`;派工檢查寫明只在 DS repo | `governance/planning/2026-12-22-work-process-evidence-v29.md` |
 | v30 | 2026-12-22 | 上一輪 CI 沒讀完不推新版 | `governance/planning/2026-12-22-work-process-evidence-v30.md` |
 | v31 | 2026-12-22 | A 題加弄壞一次 | `governance/planning/2026-12-22-work-process-evidence-v31.md` |
+| v32 | 2026-12-23 | 派工的投入程度照工作內容;核對者打開範例看 | `governance/planning/2026-12-23-work-process-evidence-v32.md` |
 
 ## DataTable 自適應緩衝(2026-09-12 到 2026-12-14)
 

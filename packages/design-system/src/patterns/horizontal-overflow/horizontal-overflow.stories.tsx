@@ -1,4 +1,4 @@
-// @story-baseline: components/Tabs/tabs.stories.tsx#OverflowScroll + #OverflowMenu — scroll / menu 兩模式的正式 consumer 視覺基準;本頁組裝結構抄 horizontal-overflow.spec.md「典型 scroll 模式組裝」與「典型 menu 模式組裝」
+// @story-baseline: components/Tabs/tabs.stories.tsx#OverflowMenu — scroll / menu 兩模式的正式 consumer 視覺基準;本頁只組 scroll 模式(horizontal-overflow.spec.md「典型 scroll 模式組裝」);menu 模式的畫面看 Tabs
 //
 // Internal Pattern 參照 story。本 module 是「樂高」utility primitives(非組裝好的 UI 元件):
 // Tabs / ChipGroup / FileViewer filmstrip 等 consumer 自組 outer wrapper,
@@ -12,14 +12,7 @@ import {
   buildFadeMask,
   ARROW_BUTTON_WIDTH_CSS,
   OverflowScrollArrow,
-  OverflowMenuTriggerButton,
 } from './horizontal-overflow'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ExampleSection, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -28,7 +21,7 @@ const meta: Meta = {
     layout: 'padded',
     docs: {
       description: {
-        component: '一列放不下時，縮圖可左右捲動，分頁可用選單直接跳轉。這裡示範元件內部的組合方式，產品頁可直接使用 Tabs 或 Chip。',
+        component: '一列縮圖放不下時，讓讀者左右捲動。這裡示範元件內部的組合方式，產品頁可直接使用 Tabs 或 Chip。',
       },
     },
   },
@@ -98,35 +91,6 @@ export const ScrollMode: Story = {
     </ExampleSection>
   ),
 }
-
-/** 典型 menu 模式組裝(抄 spec「典型 menu 模式組裝」):
- *  trigger 只提供按鈕,DropdownMenu 內容由 consumer 依資料結構自組
- *  (Tabs 用 DropdownMenuItem 單選 / Chip 用 DropdownMenuCheckboxItem 多選)。 */
-const PROJECT_TABS = ['概覽', '活動', '檔案', '權限', '整合', '帳單']
-
-export const MenuMode: Story = {
-  name: '選單模式',
-  render: () => (
-    // 選單預設展開、往下長:說明放在觸發鈕上方才不被蓋住
-    <ExampleSection
-      description={<>用選單一次查看所有分頁。要試著切換，請看<StoryLink kind="Design System/Components/Tabs/展示" name="放不下時用選單或捲動">分頁導覽選單</StoryLink>。</>}
-    >
-      <div>
-        <DropdownMenu defaultOpen>
-          <DropdownMenuTrigger asChild>
-            <OverflowMenuTriggerButton aria-label={`頁籤選單(共 ${PROJECT_TABS.length} 個)`} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            {PROJECT_TABS.map((tab) => (
-              <DropdownMenuItem key={tab}>{tab}</DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    </ExampleSection>
-  ),
-}
-
 
 /**
  * 到底時焦點交給另一側箭頭(2026-09-29 待辦總帳 OE26):箭頭是條件渲染,鍵盤使用者按到底的那一下焦點正停在它上面,

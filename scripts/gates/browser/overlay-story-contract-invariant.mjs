@@ -718,7 +718,6 @@ async function runRuntime({ mutateRow = null } = {}) {
   try {
     // R1 深色溢出清單對比
     const DARK_LISTS = [
-      ['design-system-internal-hovercard-展示--overflow-list', 'HoverCard 展示「溢出清單」'],
       ['design-system-internal-overflowindicator-展示--avatar-stack-overflow', 'OverflowIndicator 展示「頭像堆疊」'],
       ['design-system-internal-hovercard-設計規格--visual-variants', 'HoverCard 設計規格「深色 Tooltip 樣式」'],
     ]
@@ -760,11 +759,11 @@ async function runRuntime({ mutateRow = null } = {}) {
       }
     }
 
-    // R2 亮色卡陰影(TriggerShowcase「觸發延遲」)
+    // R2 亮色卡陰影(HoverCard 展示「人員頭像 ProfileCard」,test-only;2026-12-23 前量的「觸發延遲」是同一顆頭像、同一張名片,那則已併掉)
     // 2026-10-28 稽核 M017(overlay 0ea107d1):這則只留 DS 實際用到的那一種觸發點(人員頭像),「Button / 文字連結」兩個
     // 觸發點與三則 trigger: 說明一起拿掉 → R3「並排說明同一條線」在這則已無對象(R3 仍由下方 HoverCard 原則頁與 CircularProgress 原則頁量);
     // R2 照量剩下的頭像觸發點
-    await open('design-system-internal-hovercard-展示--trigger-showcase')
+    await open('design-system-internal-hovercard-展示--person-profile-card')
     for (const [sel, what] of [
       ['#storybook-root [role="img"][aria-label="Ada Chen"], #storybook-root button[aria-label="Ada Chen 個人資訊"]', 'trigger: Avatar'],
     ]) {
@@ -772,7 +771,7 @@ async function runRuntime({ mutateRow = null } = {}) {
       await mutate('R2')
       const shadow = await page.evaluate(() => { const c = [...document.querySelectorAll('[data-radix-popper-content-wrapper] > [data-state]')].pop(); return c ? getComputedStyle(c).boxShadow : null })
       if (shadow == null) fail(`${what} 卡片不見了`)
-      rec('R2', hasShadow(shadow), `TriggerShowcase ${what}:box-shadow ${shadow}`)
+      rec('R2', hasShadow(shadow), `HoverCard 展示 ${what}:box-shadow ${shadow}`)
       await closeHoverCards()
     }
 

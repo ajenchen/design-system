@@ -1,4 +1,4 @@
-// @story-history: SelectionControl 是 isInternal primitive,被 Checkbox / RadioGroup 消費;本檔範例一律走公開 <Checkbox icon> / <Checkbox avatar> / <RadioGroupItem>(selection-item.spec.md「何時用 / 何時不用」),標籤自動接到控件;hasSizes 由 anatomy.stories.tsx SizeMatrix auto-compile owns size showcase(2026-05-15 F-migration);Default 由 WithPrefixIcon / PlanPicker 等真實 consumer 情境覆蓋。
+// @story-history: SelectionControl 是 isInternal primitive,被 Checkbox / RadioGroup 消費;本檔範例一律走公開 <Checkbox icon> / <Checkbox avatar> / <RadioGroupItem>(selection-item.spec.md「何時用 / 何時不用」),標籤自動接到控件;hasSizes 由 anatomy.stories.tsx SizeMatrix auto-compile owns size showcase(2026-05-15 F-migration);Default 由 OptionContent 的真實情境覆蓋。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Mail, Folder, Shield } from 'lucide-react'
 import { SelectionItem } from './selection-item'
@@ -6,7 +6,7 @@ import { samplePersonCard, demoPersonPhoto, type DemoPersonName } from '@/design
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
-import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<typeof SelectionItem> = {
   title: 'Design System/Internal/SelectionControl/展示',
@@ -25,54 +25,43 @@ const meta: Meta<typeof SelectionItem> = {
 export default meta
 type Story = StoryObj<typeof SelectionItem>
 
-export const PlanPicker: Story = {
-  name: '方案選擇',
+// 審核人那一組由 scripts/gates/browser/row-suffix-first-line-invariant.mjs 量:頭像、勾選框對兩行文字的中間。
+export const OptionContent: Story = {
+  name: '說明要讀完，還是只用來認人',
   render: () => (
-    <RadioGroup defaultValue="annual" aria-label="付款週期" className="max-w-md">
-      <RadioGroupItem value="monthly" label="月繳" />
-      <RadioGroupItem value="annual" label="年繳" description="一次付清 12 個月。若提前取消，已支付的費用不會按剩餘月份退還。" />
-    </RadioGroup>
-  ),
-}
-
-export const WithPrefixIcon: Story = {
-  name: '前綴圖示',
-  render: () => (
-    <CheckboxGroup aria-label="連結應用程式的權限" className="max-w-md">
-      <Checkbox defaultChecked icon={Mail} label="讀取電子郵件地址" />
-      <Checkbox icon={Folder} label="存取雲端檔案" description="僅能讀取你指定的資料夾" />
-      <Checkbox icon={Shield} label="管理成員權限" description="限工作區擁有者授權" disabled />
-    </CheckboxGroup>
-  ),
-}
-
-export const WithPrefixAvatarBlock: Story = {
-  name: '前綴頭像',
-  render: () => (
-    <ExampleSection description="選擇審核人。職稱與團隊有助於辨認同名成員，頭像和勾選框對齊兩行文字的中心。">
-      <CheckboxGroup aria-label="選擇審核人" className="max-w-md">
-        <Checkbox
-          defaultChecked
-          avatar={{ src: demoPersonPhoto('Ada Chen', 64), alt: 'Ada Chen', color: 'indigo', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) }}
-          label="Ada Chen"
-          description="Design Engineer · Frontend team"
-          readingMode="scanning"
-        />
-        <Checkbox
-          avatar={{ src: demoPersonPhoto('張美真', 64), alt: '張美真', color: 'magenta', hoverCard: samplePersonCard({ name: '張美真', avatarSrc: demoPersonPhoto('張美真', 128) }) }}
-          label="張美真"
-          description="Product Designer · Platform team"
-          readingMode="scanning"
-        />
-        <Checkbox
-          defaultChecked
-          avatar={{ src: demoPersonPhoto('林伯彥', 64), alt: '林伯彥', color: 'green', hoverCard: samplePersonCard({ name: '林伯彥', avatarSrc: demoPersonPhoto('林伯彥', 128) }) }}
-          label="林伯彥"
-          description="Staff Engineer · Infra team"
-          readingMode="scanning"
-        />
-      </CheckboxGroup>
-    </ExampleSection>
+    <ExampleStack>
+      <ExampleSection title="說明會影響決定，讓它換行讀完" description="權限範圍、費用這類說明用一般閱讀的字級，不截斷。圖示只幫忙分類，對齊第一行。">
+        <CheckboxGroup aria-label="連結應用程式的權限" className="max-w-md">
+          <Checkbox defaultChecked icon={Mail} label="讀取電子郵件地址" />
+          <Checkbox icon={Folder} label="存取雲端檔案" description="只能讀取你指定的資料夾。之後新增的資料夾要另外授權，移除授權後，已匯出的副本仍會保留。" />
+          <Checkbox icon={Shield} label="管理成員權限" description="限工作區擁有者授權" disabled />
+        </CheckboxGroup>
+      </ExampleSection>
+      <ExampleSection title="說明只用來認人，收緊成一眼看完" description={<>職稱、團隊這類短資料傳 <code>readingMode="scanning"</code>，字小一級，頭像和勾選框對齊兩行文字的中心。人物用頭像，不再加圖示。</>}>
+        <CheckboxGroup aria-label="選擇審核人" className="max-w-md">
+          <Checkbox
+            defaultChecked
+            avatar={{ src: demoPersonPhoto('Ada Chen', 64), alt: 'Ada Chen', color: 'indigo', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) }}
+            label="Ada Chen"
+            description="Design Engineer · Frontend team"
+            readingMode="scanning"
+          />
+          <Checkbox
+            avatar={{ src: demoPersonPhoto('張美真', 64), alt: '張美真', color: 'magenta', hoverCard: samplePersonCard({ name: '張美真', avatarSrc: demoPersonPhoto('張美真', 128) }) }}
+            label="張美真"
+            description="Product Designer · Platform team"
+            readingMode="scanning"
+          />
+          <Checkbox
+            defaultChecked
+            avatar={{ src: demoPersonPhoto('林伯彥', 64), alt: '林伯彥', color: 'green', hoverCard: samplePersonCard({ name: '林伯彥', avatarSrc: demoPersonPhoto('林伯彥', 128) }) }}
+            label="林伯彥"
+            description="Staff Engineer · Infra team"
+            readingMode="scanning"
+          />
+        </CheckboxGroup>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 

@@ -370,7 +370,7 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="顯示或隱藏關閉按鈕" description="提供 onDismiss 且 dismissible 不為 false 時才顯示按鈕。按下後由外層移除通知。">
+      <ExampleSection title="顯示或隱藏關閉按鈕" description={<>提供 onDismiss 且 dismissible 不為 false 時才顯示按鈕。按下後由外層移除通知。按鈕各狀態的顏色見 Alert 的<StoryLink kind="Design System/Components/Alert/設計規格" name="狀態行為">狀態行為</StoryLink>。</>}>
         <div className="grid grid-cols-2 gap-3 max-w-3xl">
           <ExampleGroup>
             <SpecLabel as="p">dismissible + onDismiss</SpecLabel>
@@ -384,35 +384,6 @@ export const StateBehavior: Story = {
             <Alert variant="warning" title="今晚 11 點起暫停儲存一小時" dismissible={false} />
           </ExampleGroup>
         </div>
-      </ExampleSection>
-
-      <ExampleSection title="關閉按鈕的顏色" description="按鈕使用 Button 的 dismiss 樣式，圖示為 16px。">
-        <DocTable>
-            <thead>
-              <tr>
-                <Th>State</Th>
-                <Th>Icon color</Th>
-                <Th>Hover bg (24×24)</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <Td mono>default</Td>
-                <Td><TokenCell token="--fg-muted" /></Td>
-                <Td mono>transparent</Td>
-              </tr>
-              <tr>
-                <Td mono>hover</Td>
-                <Td><TokenCell token="--fg-secondary" /></Td>
-                <Td><TokenCell token="--neutral-hover" /></Td>
-              </tr>
-              <tr>
-                <Td mono>active</Td>
-                <Td><TokenCell token="--fg-secondary" /></Td>
-                <Td><TokenCell token="--neutral-active" /></Td>
-              </tr>
-            </tbody>
-          </DocTable>
       </ExampleSection>
 
       <ExampleSection title="長標題與說明換行" description="標題超出一行時省略尾端，說明保留全文。">
