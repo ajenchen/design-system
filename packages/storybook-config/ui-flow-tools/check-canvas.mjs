@@ -40,8 +40,10 @@ try {
     await returns.click()
   }
   const tasks = graph.journeys.filter((j) => !j.branchOf)
-  for (const width of [1440, 1180, 980, 860, 768, 402, 320]) {
-    await p.setViewportSize({ width, height: width < 600 ? 844 : 935 })
+  const wide = [1440, 1180, 980, 860, 768].map((width) => [width, 935])
+  // The short one shows the whole flow at its smallest.
+  for (const [width, height] of [...wide, [402, 844], [402, 460], [320, 844]]) {
+    await p.setViewportSize({ width, height })
     await get('全圖').click()
     const overview = await p.locator('.uf-scroll').evaluate((el) => {
       const v = el.getBoundingClientRect()
@@ -83,13 +85,13 @@ try {
       })
     })
     for (const { step, high, room, own, first } of targets) {
-      const where = width + ' 全圖 ' + step + ' 的外開按鈕'
+      const where = `${width}×${height} 全圖 ${step} 的外開按鈕`
       assert(high > Math.min(24, room, first ? own : 24) - 1, where + '太矮：' + high + '，上方有 ' + room.toFixed(1))
       assert(high < Math.max(own, room) + 0.6, where + '蓋到上面的東西：' + high + '，上方有 ' + room.toFixed(1))
     }
     const short = targets.filter(({ high }) => high < 23)
     const least = Math.min(...targets.map(({ high }) => high))
-    console.log(width, `全圖的外開按鈕 ${targets.length} 個，${short.length} 個上方放不下 24 高，最矮 ${least}`)
+    console.log(`${width}×${height} 全圖的外開按鈕 ${targets.length} 個，${short.length} 個上方放不下 24 高，最矮 ${least}`)
     for (const t of tasks) {
       await p.getByRole('navigation').getByRole('button', { name: t.title, exact: true }).click()
       await settle(p)
