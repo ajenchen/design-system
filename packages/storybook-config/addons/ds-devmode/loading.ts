@@ -43,12 +43,18 @@ function holdPage() {
 
 export const holdPageScript = `<script>(${holdPage})()</script>`
 
-/** The canvas or the story is up, or there will be none. */
-export function followLoading(phase?: string) {
-  const loading = ['preparing', 'loading', 'beforeEach', 'rendering'].includes(phase ?? '')
+let latest: number | undefined
+
+/** Holds both pages while a story loads. Without a phase it is up, or there will be none. */
+export function followLoading(render?: { newPhase: string; renderId: number }) {
+  if (!render || render.newPhase === 'preparing') latest = render?.renderId
+  // A story that another one replaced still reports its own end.
+  if (latest !== undefined && render?.renderId !== latest) return
+  const loading = ['preparing', 'loading', 'beforeEach', 'rendering'].includes(render?.newPhase ?? '')
   window.__dsHoldPage?.(loading)
   try {
-    if (window.parent !== window) window.parent.__dsHoldPage?.(false)
+    // The manager covers the preview until the story is there, and gets the wheel.
+    if (window.parent !== window) window.parent.__dsHoldPage?.(loading)
   } catch {
     // The preview is embedded in a page of another site.
   }
