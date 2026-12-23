@@ -1391,6 +1391,7 @@ export const LongTableWithAgentEntry: Story = {
           }
         >
           <div className="h-full min-h-0 bg-canvas p-[var(--layout-space-loose)]">
+            {/* 欄位型別轉換跟上面三處同一個原因,複查 2026-12-23 */}
             <DataTable columns={ISSUE_COLUMNS as any} data={LONG_ISSUES} maxHeight="100%" bordered getRowId={(row: Issue) => row.id} />
           </div>
         </AppShell>

@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-23T17:55:07.906Z"
+    "generatedAt": "2026-12-23T18:27:14.546Z"
   },
   "components": {
     "accordion": {
@@ -21,15 +21,11 @@
           "design-system-components-accordion-設計規格--overview",
           "design-system-components-accordion-設計規格--inspector",
           "design-system-components-accordion-設計規格--color-matrix",
-          "design-system-components-accordion-設計規格--size-matrix",
           "design-system-components-accordion-設計規格--state-behavior",
           "design-system-components-accordion-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-accordion-設計原則--usage-guidance",
-          "design-system-components-accordion-設計原則--no-nesting-rule",
-          "design-system-components-accordion-設計原則--content-rule",
-          "design-system-components-accordion-設計原則--single-item-rule"
+          "design-system-components-accordion-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -44,12 +40,10 @@
         "設計規格": [
           "design-system-components-accountmenu-設計規格--overview",
           "design-system-components-accountmenu-設計規格--inspector",
-          "design-system-components-accountmenu-設計規格--state-behavior",
           "design-system-components-accountmenu-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-accountmenu-設計原則--usage-guidance",
-          "design-system-components-accountmenu-設計原則--composition-rule"
+          "design-system-components-accountmenu-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [
@@ -74,7 +68,6 @@
           "design-system-components-agentpanel-展示--decision-card-no-default",
           "design-system-components-agentpanel-展示--resizable-width",
           "design-system-components-agentpanel-展示--fab",
-          "design-system-components-agentpanel-展示--logo-states",
           "design-system-components-agentpanel-展示--logo-think-stop",
           "design-system-components-agentpanel-展示--url-registry-demo",
           "design-system-components-agentpanel-展示--url-registry-demo-fab-probe",
@@ -143,14 +136,14 @@
           "design-system-components-appshell-展示--agent-overlay",
           "design-system-components-appshell-展示--menu-overlay",
           "design-system-components-appshell-展示--coexisting-dialog",
-          "design-system-components-appshell-展示--coexisting-dialog-agent-overlay",
           "design-system-components-appshell-展示--coexisting-dialog-open",
           "design-system-components-appshell-展示--coexisting-dialog-open-overlay",
           "design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar",
           "design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar-overlay",
           "design-system-components-appshell-展示--aside-empty-with-footer",
           "design-system-components-appshell-展示--layers-inside-menu",
-          "design-system-components-appshell-展示--layers-outside-menu"
+          "design-system-components-appshell-展示--layers-outside-menu",
+          "design-system-components-appshell-展示--long-table-with-agent-entry"
         ],
         "設計規格": [
           "design-system-components-appshell-設計規格--overview",
@@ -179,13 +172,11 @@
         "設計規格": [
           "design-system-components-aspectratio-設計規格--overview",
           "design-system-components-aspectratio-設計規格--inspector",
-          "design-system-components-aspectratio-設計規格--standard-ratios",
           "design-system-components-aspectratio-設計規格--accessibility"
         ],
         "設計原則": [
           "design-system-components-aspectratio-設計原則--usage-guidance",
-          "design-system-components-aspectratio-設計原則--children-fill-rule",
-          "design-system-components-aspectratio-設計原則--placeholder-and-skeleton"
+          "design-system-components-aspectratio-設計原則--children-fill-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -195,7 +186,6 @@
       "tiers": {
         "展示": [
           "design-system-components-avatar-展示--modes",
-          "design-system-components-avatar-展示--fallback",
           "design-system-components-avatar-展示--in-context",
           "design-system-components-avatar-展示--fill-parent"
         ],
@@ -209,9 +199,7 @@
         ],
         "設計原則": [
           "design-system-components-avatar-設計原則--usage-guidance",
-          "design-system-components-avatar-設計原則--fallback-rule",
           "design-system-components-avatar-設計原則--with-badge-overlay-rule",
-          "design-system-components-avatar-設計原則--hover-card-integration-rule",
           "design-system-components-avatar-設計原則--presence-dot-placement-rule"
         ]
       },
@@ -228,14 +216,11 @@
           "design-system-components-badge-設計規格--overview",
           "design-system-components-badge-設計規格--inspector",
           "design-system-components-badge-設計規格--color-matrix",
-          "design-system-components-badge-設計規格--size-matrix",
           "design-system-components-badge-設計規格--accessibility"
         ],
         "設計原則": [
           "design-system-components-badge-設計原則--usage-guidance",
           "design-system-components-badge-設計原則--default-low-rule",
-          "design-system-components-badge-設計原則--contrast-floor-rule",
-          "design-system-components-badge-設計原則--accessibility-rule",
           "design-system-components-badge-設計原則--placement-rule"
         ]
       },
@@ -253,8 +238,6 @@
           "design-system-components-breadcrumb-設計規格--inspector",
           "design-system-components-breadcrumb-設計規格--color-matrix",
           "design-system-components-breadcrumb-設計規格--size-matrix",
-          "design-system-components-breadcrumb-設計規格--state-behavior",
-          "design-system-components-breadcrumb-設計規格--collapse-matrix",
           "design-system-components-breadcrumb-設計規格--accessibility"
         ],
         "設計原則": [
@@ -290,7 +273,6 @@
         "展示": [
           "design-system-components-button-展示--default",
           "design-system-components-button-展示--standalone-link",
-          "design-system-components-button-展示--with-badge",
           "design-system-components-button-展示--icon-only",
           "design-system-components-button-展示--disabled",
           "design-system-components-button-展示--loading",
@@ -310,7 +292,6 @@
           "design-system-components-button-設計原則--usage-guidance",
           "design-system-components-button-設計原則--variant-rule",
           "design-system-components-button-設計原則--link-shape-rule",
-          "design-system-components-button-設計原則--primary-rule",
           "design-system-components-button-設計原則--order-rule"
         ]
       },
@@ -334,8 +315,6 @@
           "design-system-components-calendar-展示--loading-while-switching-month",
           "design-system-components-calendar-展示--narrow-window",
           "design-system-components-calendar-展示--fill-main-area-borderless",
-          "design-system-components-calendar-展示--create-from-page-header",
-          "design-system-components-calendar-展示--tasks-and-meetings-mixed-detail",
           "design-system-components-calendar-展示--product-composed-toolbar",
           "design-system-components-calendar-展示--product-composed-toolbar-priority-probe",
           "design-system-components-calendar-展示--workspace-event-sources",
@@ -371,8 +350,6 @@
         "設計原則": [
           "design-system-components-calendar-設計原則--usage-guidance",
           "design-system-components-calendar-設計原則--color-semantic",
-          "design-system-components-calendar-設計原則--detail-reading-first-rule",
-          "design-system-components-calendar-設計原則--detail-beside-list-rule",
           "design-system-components-calendar-設計原則--full-edit-in-dialog-rule",
           "design-system-components-calendar-設計原則--read-only-rule"
         ]
@@ -403,8 +380,7 @@
         ],
         "設計原則": [
           "design-system-components-carousel-設計原則--usage-guidance",
-          "design-system-components-carousel-設計原則--arrow-hover-only",
-          "design-system-components-carousel-設計原則--item-count-limit"
+          "design-system-components-carousel-設計原則--arrow-hover-only"
         ]
       },
       "openSnapshotIds": [],
@@ -422,7 +398,6 @@
         "設計規格": [
           "design-system-components-chart-設計規格--overview",
           "design-system-components-chart-設計規格--inspector",
-          "design-system-components-chart-設計規格--category-tokens",
           "design-system-components-chart-設計規格--color-matrix",
           "design-system-components-chart-設計規格--accessibility"
         ],
@@ -439,7 +414,6 @@
         "展示": [
           "design-system-components-checkbox-展示--modes",
           "design-system-components-checkbox-展示--states",
-          "design-system-components-checkbox-展示--partial-read-only",
           "design-system-components-checkbox-展示--vertical-group",
           "design-system-components-checkbox-展示--horizontal",
           "design-system-components-checkbox-展示--categorical-solid-parity"
@@ -453,8 +427,7 @@
           "design-system-components-checkbox-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-checkbox-設計原則--usage-guidance",
-          "design-system-components-checkbox-設計原則--clamp-policy-rule"
+          "design-system-components-checkbox-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -472,7 +445,6 @@
           "design-system-components-chip-設計規格--overview",
           "design-system-components-chip-設計規格--inspector",
           "design-system-components-chip-設計規格--color-matrix",
-          "design-system-components-chip-設計規格--selection-matrix",
           "design-system-components-chip-設計規格--size-matrix",
           "design-system-components-chip-設計規格--state-behavior",
           "design-system-components-chip-設計規格--layout-matrix",
@@ -489,15 +461,12 @@
     "circularprogress": {
       "tiers": {
         "展示": [
-          "design-system-components-circularprogress-展示--inline-action",
           "design-system-components-circularprogress-展示--inline-cell-loading",
           "design-system-components-circularprogress-展示--full-screen-overlay",
           "design-system-components-circularprogress-展示--default"
         ],
         "設計規格": [
           "design-system-components-circularprogress-設計規格--overview",
-          "design-system-components-circularprogress-設計規格--usage-in-button",
-          "design-system-components-circularprogress-設計規格--usage-inline",
           "design-system-components-circularprogress-設計規格--accessibility"
         ],
         "設計原則": [
@@ -526,8 +495,7 @@
         ],
         "設計原則": [
           "design-system-components-coachmark-設計原則--usage-guidance",
-          "design-system-components-coachmark-設計原則--multi-step-best-practices-rule",
-          "design-system-components-coachmark-設計原則--media-content-rule"
+          "design-system-components-coachmark-設計原則--multi-step-best-practices-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -586,9 +554,7 @@
         ],
         "設計原則": [
           "design-system-components-combobox-設計原則--usage-guidance",
-          "design-system-components-combobox-設計原則--wrap-rule",
-          "design-system-components-combobox-設計原則--tag-operation-rule",
-          "design-system-components-combobox-設計原則--overflow-rule"
+          "design-system-components-combobox-設計原則--wrap-rule"
         ]
       },
       "openSnapshotIds": [
@@ -1429,7 +1395,6 @@
           "design-system-components-progressbar-設計規格--overview",
           "design-system-components-progressbar-設計規格--inspector",
           "design-system-components-progressbar-設計規格--color-matrix",
-          "design-system-components-progressbar-設計規格--affix-behavior",
           "design-system-components-progressbar-設計規格--accessibility"
         ],
         "設計原則": [
@@ -1442,9 +1407,9 @@
     "radiogroup": {
       "tiers": {
         "展示": [
-          "design-system-components-radiogroup-展示--modes",
           "design-system-components-radiogroup-展示--vertical-group",
           "design-system-components-radiogroup-展示--horizontal",
+          "design-system-components-radiogroup-展示--modes",
           "design-system-components-radiogroup-展示--state-contract"
         ],
         "設計規格": [
@@ -1456,8 +1421,7 @@
           "design-system-components-radiogroup-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-radiogroup-設計原則--usage-guidance",
-          "design-system-components-radiogroup-設計原則--must-be-in-group-rule"
+          "design-system-components-radiogroup-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1479,8 +1443,7 @@
           "design-system-components-rating-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-rating-設計原則--usage-guidance",
-          "design-system-components-rating-設計原則--whole-stars-and-compact"
+          "design-system-components-rating-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1489,24 +1452,19 @@
     "scrollarea": {
       "tiers": {
         "展示": [
-          "design-system-components-scrollarea-展示--vertical-issue-list",
           "design-system-components-scrollarea-展示--sidebar-nav",
-          "design-system-components-scrollarea-展示--horizontal-product-table",
-          "design-system-components-scrollarea-展示--both-directions"
+          "design-system-components-scrollarea-展示--vertical-issue-list",
+          "design-system-components-scrollarea-展示--horizontal-product-table"
         ],
         "設計規格": [
           "design-system-components-scrollarea-設計規格--overview",
           "design-system-components-scrollarea-設計規格--inspector",
           "design-system-components-scrollarea-設計規格--color-matrix",
-          "design-system-components-scrollarea-設計規格--size-matrix",
           "design-system-components-scrollarea-設計規格--orientation-behavior",
           "design-system-components-scrollarea-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-scrollarea-設計原則--usage-guidance",
-          "design-system-components-scrollarea-設計原則--orientation-choice",
-          "design-system-components-scrollarea-設計原則--solves-data-table-bug",
-          "design-system-components-scrollarea-設計原則--out-of-scope-rule"
+          "design-system-components-scrollarea-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1523,14 +1481,11 @@
           "design-system-components-segmentedcontrol-設計規格--inspector",
           "design-system-components-segmentedcontrol-設計規格--size-matrix",
           "design-system-components-segmentedcontrol-設計規格--state-behavior",
-          "design-system-components-segmentedcontrol-設計規格--full-width-matrix",
           "design-system-components-segmentedcontrol-設計規格--icon-only-matrix",
           "design-system-components-segmentedcontrol-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-segmentedcontrol-設計原則--usage-guidance",
-          "design-system-components-segmentedcontrol-設計原則--icon-only-rule",
-          "design-system-components-segmentedcontrol-設計原則--full-width-rule"
+          "design-system-components-segmentedcontrol-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1539,10 +1494,10 @@
     "select": {
       "tiers": {
         "展示": [
+          "design-system-components-select-展示--clearable",
           "design-system-components-select-展示--modes",
           "design-system-components-select-展示--with-error",
           "design-system-components-select-展示--hug-width",
-          "design-system-components-select-展示--clearable",
           "design-system-components-select-展示--searchable",
           "design-system-components-select-展示--thousands-of-options",
           "design-system-components-select-展示--creatable",
@@ -1553,19 +1508,18 @@
           "design-system-components-select-展示--remote-search",
           "design-system-components-select-展示--option-prefix",
           "design-system-components-select-展示--option-prefix-across-modes",
-          "design-system-components-select-展示--in-data-table",
           "design-system-components-select-展示--size-alignment"
         ],
         "設計規格": [
           "design-system-components-select-設計規格--overview",
           "design-system-components-select-設計規格--inspector",
           "design-system-components-select-設計規格--color-matrix",
+          "design-system-components-select-設計規格--tag-color-contract",
           "design-system-components-select-設計規格--size-matrix",
           "design-system-components-select-設計規格--accessibility"
         ],
         "設計原則": [
           "design-system-components-select-設計原則--usage-guidance",
-          "design-system-components-select-設計原則--display-mode-rule",
           "design-system-components-select-設計原則--immediate-vs-submit-rule",
           "design-system-components-select-設計原則--searchable-rule"
         ]
@@ -1578,20 +1532,18 @@
     "selectmenu": {
       "tiers": {
         "展示": [
+          "design-system-components-selectmenu-展示--button-trigger",
+          "design-system-components-selectmenu-展示--option-states",
           "design-system-components-selectmenu-展示--single-select",
           "design-system-components-selectmenu-展示--searchable",
           "design-system-components-selectmenu-展示--multi-select",
-          "design-system-components-selectmenu-展示--button-trigger",
-          "design-system-components-selectmenu-展示--option-states",
           "design-system-components-selectmenu-展示--multi-searchable",
           "design-system-components-selectmenu-展示--space-toggles-multiple"
         ],
         "設計規格": [
           "design-system-components-selectmenu-設計規格--overview",
           "design-system-components-selectmenu-設計規格--inspector",
-          "design-system-components-selectmenu-設計規格--mode-matrix",
           "design-system-components-selectmenu-設計規格--size-matrix",
-          "design-system-components-selectmenu-設計規格--state-behavior",
           "design-system-components-selectmenu-設計規格--accessibility"
         ],
         "設計原則": [
@@ -1630,7 +1582,6 @@
         ],
         "設計規格": [
           "design-system-components-separator-設計規格--overview",
-          "design-system-components-separator-設計規格--token-matrix",
           "design-system-components-separator-設計規格--accessibility"
         ],
         "設計原則": [
@@ -1643,8 +1594,8 @@
     "sheet": {
       "tiers": {
         "展示": [
-          "design-system-components-sheet-展示--create-project-right",
           "design-system-components-sheet-展示--edit-user-right",
+          "design-system-components-sheet-展示--create-project-right",
           "design-system-components-sheet-展示--open-snapshot",
           "design-system-components-sheet-展示--empty-body-no-footer",
           "design-system-components-sheet-展示--empty-body-with-footer"
@@ -1652,7 +1603,6 @@
         "設計規格": [
           "design-system-components-sheet-設計規格--overview",
           "design-system-components-sheet-設計規格--inspector",
-          "design-system-components-sheet-設計規格--side-matrix",
           "design-system-components-sheet-設計規格--color-matrix",
           "design-system-components-sheet-設計規格--size-matrix",
           "design-system-components-sheet-設計規格--state-behavior",
@@ -1688,15 +1638,11 @@
           "design-system-components-sidebar-設計規格--inspector",
           "design-system-components-sidebar-設計規格--size-matrix",
           "design-system-components-sidebar-設計規格--color-matrix",
-          "design-system-components-sidebar-設計規格--variant-matrix",
           "design-system-components-sidebar-設計規格--state-behavior",
-          "design-system-components-sidebar-設計規格--chrome-tokens",
           "design-system-components-sidebar-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-sidebar-設計原則--usage-guidance",
-          "design-system-components-sidebar-設計原則--content-type-choice",
-          "design-system-components-sidebar-設計原則--settings-scenario"
+          "design-system-components-sidebar-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [
@@ -1708,15 +1654,11 @@
     "skeleton": {
       "tiers": {
         "展示": [
-          "design-system-components-skeleton-展示--task-list-loading",
           "design-system-components-skeleton-展示--document-loading",
-          "design-system-components-skeleton-展示--card-grid-loading",
           "design-system-components-skeleton-展示--table-row-loading"
         ],
         "設計規格": [
           "design-system-components-skeleton-設計規格--overview",
-          "design-system-components-skeleton-設計規格--common-shapes",
-          "design-system-components-skeleton-設計規格--design-principle",
           "design-system-components-skeleton-設計規格--accessibility"
         ],
         "設計原則": [
@@ -1730,7 +1672,7 @@
     "slider": {
       "tiers": {
         "展示": [
-          "design-system-components-slider-展示--size-alignment",
+          "design-system-components-slider-展示--with-number-input",
           "design-system-components-slider-展示--on-commit"
         ],
         "設計規格": [
@@ -1739,14 +1681,11 @@
           "design-system-components-slider-設計規格--color-matrix",
           "design-system-components-slider-設計規格--size-matrix",
           "design-system-components-slider-設計規格--state-behavior",
-          "design-system-components-slider-設計規格--color-binding-rule",
-          "design-system-components-slider-設計規格--keyboard-matrix",
           "design-system-components-slider-設計規格--accessibility"
         ],
         "設計原則": [
           "design-system-components-slider-設計原則--usage-guidance",
-          "design-system-components-slider-設計原則--position-as-state-rule",
-          "design-system-components-slider-設計原則--thumb-binding-rule"
+          "design-system-components-slider-設計原則--position-as-state-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -1778,7 +1717,6 @@
         "展示": [
           "design-system-components-splitbutton-展示--create-task",
           "design-system-components-splitbutton-展示--open-snapshot",
-          "design-system-components-splitbutton-展示--export-report",
           "design-system-components-splitbutton-展示--editor-toolbar"
         ],
         "設計規格": [
@@ -1808,16 +1746,13 @@
         "設計規格": [
           "design-system-components-steps-設計規格--overview",
           "design-system-components-steps-設計規格--inspector",
-          "design-system-components-steps-設計規格--orientation-matrix",
           "design-system-components-steps-設計規格--color-matrix",
           "design-system-components-steps-設計規格--size-matrix",
           "design-system-components-steps-設計規格--state-behavior",
-          "design-system-components-steps-設計規格--indent-alignment",
           "design-system-components-steps-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-steps-設計原則--usage-guidance",
-          "design-system-components-steps-設計原則--parent-controlled"
+          "design-system-components-steps-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1826,8 +1761,8 @@
     "switch": {
       "tiers": {
         "展示": [
-          "design-system-components-switch-展示--modes",
           "design-system-components-switch-展示--with-label",
+          "design-system-components-switch-展示--modes",
           "design-system-components-switch-展示--states",
           "design-system-components-switch-展示--size-follows-field"
         ],
@@ -1881,7 +1816,6 @@
     "tag": {
       "tiers": {
         "展示": [
-          "design-system-components-tag-展示--with-avatar",
           "design-system-components-tag-展示--dismissable",
           "design-system-components-tag-展示--dismiss-hover-state",
           "design-system-components-tag-展示--truncation"
@@ -1895,7 +1829,6 @@
         ],
         "設計原則": [
           "design-system-components-tag-設計原則--usage-guidance",
-          "design-system-components-tag-設計原則--variant-not-semantic-rule",
           "design-system-components-tag-設計原則--subtle-vs-solid-rule",
           "design-system-components-tag-設計原則--icon-rule"
         ]
@@ -1915,14 +1848,12 @@
           "design-system-components-textarea-設計規格--inspector",
           "design-system-components-textarea-設計規格--size-matrix",
           "design-system-components-textarea-設計規格--mode-matrix",
-          "design-system-components-textarea-設計規格--color-matrix",
           "design-system-components-textarea-設計規格--rows-resize-matrix",
           "design-system-components-textarea-設計規格--accessibility"
         ],
         "設計原則": [
           "design-system-components-textarea-設計原則--usage-guidance",
-          "design-system-components-textarea-設計原則--readonly-rule",
-          "design-system-components-textarea-設計原則--no-icon-rule"
+          "design-system-components-textarea-設計原則--readonly-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -1931,11 +1862,10 @@
     "timepicker": {
       "tiers": {
         "展示": [
-          "design-system-components-timepicker-展示--modes",
           "design-system-components-timepicker-展示--meeting-slot",
           "design-system-components-timepicker-展示--shop-business-hours",
-          "design-system-components-timepicker-展示--event-timestamp",
           "design-system-components-timepicker-展示--employee-shift-schedule",
+          "design-system-components-timepicker-展示--modes",
           "design-system-components-timepicker-展示--with-error",
           "design-system-components-timepicker-展示--flight-departure-time",
           "design-system-components-timepicker-展示--disabled",
@@ -1944,7 +1874,6 @@
         "設計規格": [
           "design-system-components-timepicker-設計規格--overview",
           "design-system-components-timepicker-設計規格--color-matrix",
-          "design-system-components-timepicker-設計規格--size-matrix",
           "design-system-components-timepicker-設計規格--mode-matrix",
           "design-system-components-timepicker-設計規格--precision-matrix",
           "design-system-components-timepicker-設計規格--inspector",
@@ -1962,21 +1891,19 @@
     "toast": {
       "tiers": {
         "展示": [
-          "design-system-components-toast-展示--with-description",
           "design-system-components-toast-展示--interactive",
+          "design-system-components-toast-展示--with-description",
           "design-system-components-toast-展示--live-region-contract"
         ],
         "設計規格": [
           "design-system-components-toast-設計規格--overview",
           "design-system-components-toast-設計規格--inspector",
-          "design-system-components-toast-設計規格--container-architecture",
           "design-system-components-toast-設計規格--color-matrix",
           "design-system-components-toast-設計規格--state-behavior",
           "design-system-components-toast-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-toast-設計原則--usage-guidance",
-          "design-system-components-toast-設計原則--action-rule"
+          "design-system-components-toast-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -2025,14 +1952,11 @@
           "design-system-components-treeview-設計規格--inspector",
           "design-system-components-treeview-設計規格--size-matrix",
           "design-system-components-treeview-設計規格--color-matrix",
-          "design-system-components-treeview-設計規格--indent-matrix",
           "design-system-components-treeview-設計規格--state-behavior",
-          "design-system-components-treeview-設計規格--keyboard-matrix",
           "design-system-components-treeview-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-treeview-設計原則--usage-guidance",
-          "design-system-components-treeview-設計原則--indent-rule"
+          "design-system-components-treeview-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [
@@ -2080,5 +2004,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1128
+  "totalStories": 1052
 }
