@@ -143,11 +143,11 @@ export const EndAction: Story = {
 
     return (
       <ExampleStack className="max-w-sm">
-        <ExampleSection title="確認密碼" description="按眼睛圖示顯示密碼，核對後再按一次隱藏。">
+        <ExampleSection title="分享連結的密碼" description="按眼睛圖示顯示密碼，核對後再按一次隱藏。">
           <Input
             type={showPwd ? 'text' : 'password'}
             defaultValue="Summer-Sale-2026"
-            aria-label="密碼"
+            aria-label="分享連結的密碼"
             endAction={{
               icon: showPwd ? EyeOff : Eye,
               label: showPwd ? '隱藏密碼' : '顯示密碼',

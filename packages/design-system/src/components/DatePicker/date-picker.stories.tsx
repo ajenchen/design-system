@@ -193,11 +193,9 @@ export const WithError: Story = {
 }
 
 /* ── OpenSnapshot stories(M15 visual-audit):共用 play helper 點開 trigger 讓 popover 留在畫面上 ── */
-const openPopoverPlay = (selector: string, { keepFocus = false }: { keepFocus?: boolean } = {}) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+const openPopoverPlay = (selector: string) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
   canvasElement.querySelector<HTMLElement>(selector)?.click()
   await new Promise((r) => setTimeout(r, 200))
-  // 合成點擊後移進月曆的焦點會被畫成鍵盤焦點框,真人用滑鼠點開不會這樣(同下方 rangePreviewPlay 的做法)。
-  if (!keepFocus) (document.activeElement as HTMLElement | null)?.blur?.()
 }
 
 // 供 layout-body-edges-invariant 和 pointer-focus-ring-inventory 量測未懸停的起訖欄位。
@@ -205,7 +203,7 @@ export const RangePopoverOpen: Story = {
   name: '範圍:浮層展開狀態',
   tags: ['test-only'],
   render: () => <RangePreviewCanvas />,
-  play: openPopoverPlay('button[aria-haspopup="dialog"]', { keepFocus: true }),
+  play: openPopoverPlay('button[aria-haspopup="dialog"]'),
 }
 
 /* ── OpenSnapshot:showTime popover 內 TimePicker side panel(M15)── */

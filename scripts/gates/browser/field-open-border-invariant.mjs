@@ -131,7 +131,7 @@ const FIELDS = [
   { kind: 'Combobox(多選,浮層內搜尋)', error: false, story: story('combobox-展示--searchable'), nth: 0, key: 'ArrowDown' },
   { kind: 'Combobox(多選,欄位內搜尋)', error: false, story: story('combobox-展示--searchable'), nth: 1, key: 'ArrowDown' },
   { kind: 'PeoplePicker(單人)', error: false, story: story('peoplepicker-展示--single'), nth: 0, key: 'ArrowDown' },
-  { kind: 'PeoplePicker(單人)', error: true, story: story('peoplepicker-展示--with-error'), nth: 0, key: 'ArrowDown' },
+  { kind: 'PeoplePicker(單人)', error: true, story: story('peoplepicker-展示--single'), nth: 1, key: 'ArrowDown' },
   { kind: 'PeoplePicker(多人)', error: false, story: story('peoplepicker-展示--multi'), nth: 0, key: 'ArrowDown' },
   { kind: 'DatePicker(不可打字)', error: false, story: story('datepicker-展示--default'), nth: 0, key: 'Enter' },
   { kind: 'DatePicker(不可打字)', error: true, story: story('datepicker-展示--with-error'), nth: 0, key: 'Enter' },
