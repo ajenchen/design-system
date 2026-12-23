@@ -441,7 +441,6 @@
         "scripts/tests/test-skipped-release-upgrade.mjs",
         "scripts/tests/test-slot-content-false.mjs",
         "scripts/tests/test-standard-five-step-ci-evidence.mjs",
-        "scripts/tests/test-storybook-test-only-semantics.mjs",
         "scripts/tests/test-sync-all-transaction.mjs",
         "scripts/tests/test-sync-atomicity.mjs",
         "scripts/tests/test-sync-ds-canonical-recovery.mjs",
