@@ -82,6 +82,36 @@
         "file": "packages/storybook-config/addons/ds-devmode/manager.tsx",
         "includes": "const alone = address.searchParams.has('uf')"
       }
+    },
+    {
+      "merge": "499ce5e154157e911f607660c4f1c9adeaeea338",
+      "path": "packages/storybook-config/ui-flow-tools/local-storybook.mjs",
+      "missingDigest": "9edf663e0f5f5186",
+      "reason": "兩邊各修了同一個誤記,取畫布那一份;缺的兩行就是另一份的判斷,由 closing 取代",
+      "replacedBy": {
+        "file": "packages/storybook-config/ui-flow-tools/local-storybook.mjs",
+        "includes": "const closing = (error) =>"
+      }
+    },
+    {
+      "merge": "80d94d990f2ccaa80f87952f07febeac4ce7c830",
+      "path": "packages/storybook-config/ui-flow-tools/sync.test.mjs",
+      "missingDigest": "664dcb9264f4fc98",
+      "reason": "造錯誤的小工具少收一個名稱參數:Playwright 不替這種錯誤取名,判斷只看訊息;每一種訊息的對照都還在",
+      "replacedBy": {
+        "file": "packages/storybook-config/ui-flow-tools/sync.test.mjs",
+        "includes": "const fail = (message) => async () => {"
+      }
+    },
+    {
+      "merge": "6e616b94e3e2c917f2b5df99825f437bba08cdb2",
+      "path": "packages/storybook-config/ui-flow-tools/local-storybook.mjs",
+      "missingDigest": "7abb7985554d36c9",
+      "reason": "同一個判斷後來多認一種訊息(分頁關到一半先丟掉已讀到的內容),一行改成三行",
+      "replacedBy": {
+        "file": "packages/storybook-config/ui-flow-tools/local-storybook.mjs",
+        "includes": "const closing = (error) =>"
+      }
     }
   ]
 }

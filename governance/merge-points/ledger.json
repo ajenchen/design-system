@@ -38453,6 +38453,589 @@
           ]
         }
       }
+    },
+    {
+      "id": "168-mp-next23",
+      "at": "2026-12-23T13:37:32.290Z",
+      "version": "0.1.0-beta.168",
+      "head": "ba42bd8c0ea22a354a659da1819b75eb8b979322",
+      "covers": [
+        "996858100db6c5fd81972a762f7eb11c66739cb6",
+        "25f4c5b2eeeec7288ea6f00a621244282934d3d0",
+        "e61b28f86b4203323bbbafc82ce8f9a1b13a9a2e",
+        "0cea80af541e752162a9ebe6edbaa7376a2d87d6",
+        "794705ef9f8979fdb579134e0095c64967b2b38c",
+        "ff2ad4e8b4d65b4b9c05c785b8892a21775b466f",
+        "1718ad3082c243d5e512dda191021d2ade89fb23",
+        "220a639affc553187494863ee0df833a43b54bdd"
+      ],
+      "packages": [
+        {
+          "name": "table-last",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "returns": 4
+        },
+        {
+          "name": "ui-flow-canvas-focus",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 1,
+          "returns": 1
+        },
+        {
+          "name": "b168-close",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 2,
+          "returns": 1
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 613,
+          "output": 205167,
+          "cacheRead": 79758966,
+          "cacheWrite": 1773463,
+          "total": 81738209,
+          "fresh": 1979243
+        },
+        "since": null,
+        "until": null,
+        "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+        "models": [
+          "claude-opus-5-6"
+        ],
+        "stops": {},
+        "preToolStops": {}
+      },
+      "coordinatorAgents": [],
+      "skills": [],
+      "contextCost": {
+        "calls": 292,
+        "toolCalls": 501,
+        "contextTokens": 81533042,
+        "over300kTokens": 3602548,
+        "subagentContextTokens": 0,
+        "fixedLoad": {
+          "at": "2026-12-23T13:22:16.525Z",
+          "files": [
+            "~/workspace/CLAUDE.md",
+            "~/workspace/AGENTS.md",
+            "~/design-system/CLAUDE.md",
+            "~/design-system/AGENTS.md",
+            "~/design-system/.claude/rules/meta-patterns.md",
+            "~/design-system/.claude/rules/work-process.md"
+          ],
+          "instructionsChars": 61777,
+          "instructionsCjk": 13181,
+          "skillListingChars": 29152,
+          "skillListingCjk": 1019,
+          "estTokens": 56118
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": null,
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": [
+            "51338820691"
+          ],
+          "wallMinutes": 30.78,
+          "machineMinutes": 799.02,
+          "jobs": {
+            "build-browser-artifact": 1.88,
+            "build-reference-artifact": 2.9,
+            "container-closed-git": 1.72,
+            "governance-control-plane": 5.1,
+            "hooks-ci-replay": 18,
+            "hooks-linux": 16.83,
+            "pack-release-candidate": 3.28,
+            "verify-authority-candidate": 1.27,
+            "verify-browser-a11y": 20.45,
+            "verify-browser-agent": 22.63,
+            "verify-browser-calendar-month": 37.73,
+            "verify-browser-control-groups": 22.05,
+            "verify-browser-cursor": 7.58,
+            "verify-browser-datatable": 19.65,
+            "verify-browser-datatable-baseline": 34.65,
+            "verify-browser-datatable-dpr2": 9.67,
+            "verify-browser-datatable-handles": 24.57,
+            "verify-browser-datatable-perception": 13.53,
+            "verify-browser-datatable-pinned": 12.98,
+            "verify-browser-datepicker-range-underline": 6.58,
+            "verify-browser-doc-headings": 21.12,
+            "verify-browser-escape-focus-control": 30.38,
+            "verify-browser-field-dialog-steps": 13.65,
+            "verify-browser-field-edges": 13.83,
+            "verify-browser-film": 13.02,
+            "verify-browser-focus-inputs": 25.48,
+            "verify-browser-footer-gutter": 8.88,
+            "verify-browser-horizontal-overflow": 5.13,
+            "verify-browser-interaction": 15.07,
+            "verify-browser-layout": 18.72,
+            "verify-browser-layout-edges": 39.53,
+            "verify-browser-nested-dismiss": 65.37,
+            "verify-browser-overlay": 18.45,
+            "verify-browser-overlay-rows": 6.33,
+            "verify-browser-overlay-rows-control": 7.07,
+            "verify-browser-range-latest": 21.5,
+            "verify-browser-searchable-fields": 57.08,
+            "verify-browser-searchable-menu-focus": 18.23,
+            "verify-browser-select-all": 12.7,
+            "verify-browser-sidebar-keyboard": 8.02,
+            "verify-browser-sweeps": 14.25,
+            "verify-browser-tree-navigation": 16,
+            "verify-fresh-consumer": 12.77,
+            "verify-nightly-harness-for-changes": 39.38,
+            "verify-static": 12.57
+          },
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next22"
+        },
+        "local": {
+          "receipts": 1,
+          "heads": [
+            "fd39497a4757a651b942f1b49c20c828e9a6acc4"
+          ],
+          "seconds": {
+            "verify-static › Verify the shipped Storybook manifest(全庫行 npm run check:llms-txt)": [
+              0.3
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/validate-knowledge-prune-run.mjs --commits-only auto)": [
+              0.6
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/backlog-reconcile.mjs --selftest)": [
+              9.7
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/backlog-reconcile.mjs auto)": [
+              1.5
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/merge-point.mjs --selftest)": [
+              194.8
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 node scripts/lib/session-asks.mjs --selftest)": [
+              0.2
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/merge-point.mjs --resolutions auto)": [
+              28
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/schedule-deferral-gate.mjs --selftest)": [
+              0.8
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/schedule-deferral-gate.mjs --base=origin/main)": [
+              0.2
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 node scripts/generators/backlog.mjs --selftest)": [
+              11
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 npm run check:agents-bootstrap)": [
+              2.5
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 npm run test:story-layer-drift)": [
+              61.2
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-i18n-hardcoded-cjk-invariant.mjs)": [
+              9.2
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-i18n-label-catalog.mjs)": [
+              7.8
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/browser/test-i18n-en-us-labels-invariant.mjs)": [
+              20.2
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 npm run test:action-row-order)": [
+              1.8
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 npm run test:owner-claims)": [
+              8.7
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 npm run test:public-surface)": [
+              68.6
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 npm run test:release-notes-coverage)": [
+              7.6
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 npm run test:review-page)": [
+              18.4
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 npm run test:compat-policy)": [
+              2
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 npm run test:release-consent)": [
+              47.8
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 npm run test:release-self-audit)": [
+              5.7
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 node scripts/tests/test-audit-consumer-a11y.mjs --decision-table)": [
+              1.5
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 node scripts/tests/gates/static/test-check-lockfile-lag.mjs)": [
+              0.3
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 node --test scripts/tests/lib/test-npm-registry-mirror.mjs)": [
+              1
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 node --test scripts/tests/lib/test-registry-install-verification.mjs)": [
+              2.4
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 npm run test:gate-reachability)": [
+              78
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 npm run test:code-pointer-liveness)": [
+              5.4
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 npm run test:privileged-change-authorization)": [
+              3.6
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 npm run test:sizing-props)": [
+              6
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 npm run test:benchmark-citation)": [
+              5.2
+            ],
+            "verify-static › Consumer CSS entry fragments(全庫行 node scripts/verify-consumer-css-entry.mjs)": [
+              0
+            ],
+            "verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/consumer-uiux-coverage-invariant.mjs --selftest)": [
+              4.3
+            ],
+            "verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/defense-inventory-invariant.mjs --selftest)": [
+              0.3
+            ],
+            "verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/audit-linkto-integrity.mjs --check)": [
+              4.5
+            ],
+            "verify-static › Static gates that used to run only nightly(全庫行 node scripts/tests/gates/static/test-audit-spec-deadlinks.mjs)": [
+              30.4
+            ],
+            "verify-static › Static gates that used to run only nightly(全庫行 node scripts/tests/gates/static/test-check-clean-install-safety.mjs)": [
+              0.4
+            ],
+            "verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/inline-action-hand-craft-invariant.mjs)": [
+              1.8
+            ],
+            "verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/inline-action-hand-craft-invariant.mjs --selftest)": [
+              1.8
+            ],
+            "verify-static › Static gates that used to run only nightly(全庫行 node scripts/tests/gates/static/test-repository-hygiene-invariant.mjs)": [
+              17
+            ],
+            "verify-static › Static gates that used to run only nightly(全庫行 node scripts/tests/gates/static/test-calendar-geometry-invariant.mjs)": [
+              7.5
+            ],
+            "verify-static › Static gates that used to run only nightly(全庫行 node scripts/tests/tools/test-exemption-expiry-invariant.mjs)": [
+              2.1
+            ],
+            "verify-static › Focused governance and release SSOT checks(全庫行 node --test infra/governance/test/ci-workflow-scope.test.mjs)": [
+              9
+            ],
+            "verify-static › Focused governance and release SSOT checks(全庫行 node --test infra/governance/test/harness-registry.test.mjs)": [
+              21
+            ],
+            "verify-static › Focused governance and release SSOT checks(全庫行 npm run --silent test:workflow-security)": [
+              8.4
+            ],
+            "verify-static › Focused governance and release SSOT checks(全庫行 node --test --test-name-pattern='canonical GitHub profile minima' infra/governance/test/model-validation.test.mjs)": [
+              1.3
+            ],
+            "verify-static › Focused governance and release SSOT checks(全庫行 node --test infra/governance/test/release-workflow.test.mjs)": [
+              5.7
+            ],
+            "verify-static › Focused governance and release SSOT checks(全庫行 node --test scripts/tests/test-verify-upgrade-evidence.mjs)": [
+              2.5
+            ],
+            "verify-static › Focused governance and release SSOT checks(全庫行 node scripts/tests/test-authority-generation-reaper.mjs)": [
+              0.3
+            ],
+            "verify-static › Focused governance and release SSOT checks(全庫行 node scripts/gates/static/governance-build-graph.mjs --check)": [
+              12.2
+            ],
+            "verify-static › Focused governance and release SSOT checks(全庫行 node scripts/tests/test-product-template-init.mjs)": [
+              7.1
+            ],
+            "verify-static › Focused governance and release SSOT checks(全庫行 node scripts/tests/tools/test-sync-governance-counters.mjs)": [
+              0.9
+            ],
+            "verify-static › Focused governance and release SSOT checks(全庫行 node scripts/tests/gates/static/test-check-dangling-infra-ref.mjs)": [
+              0.7
+            ],
+            "verify-static › Focused governance and release SSOT checks(全庫行 node scripts/tests/lib/test-replay-path-scope.mjs)": [
+              0.7
+            ],
+            "verify-static › Focused governance and release SSOT checks(全庫行 node scripts/tests/gates/static/test-ci-steps-for-changes.mjs)": [
+              61.6
+            ],
+            "verify-static › Focused governance and release SSOT checks(全庫行 node scripts/tests/tools/test-release-github-release.mjs)": [
+              0.5
+            ],
+            "verify-static › Focused governance and release SSOT checks(全庫行 node scripts/gates/static/previous-release-upgrade-compat.mjs --selftest)": [
+              3.7
+            ],
+            "verify-static › Focused governance and release SSOT checks(全庫行 node --test scripts/tests/test-consumer-materializer-projection.mjs)": [
+              0.1
+            ],
+            "hooks-ci-replay › Replay blocking hooks over the DS tree(BL-279)(全庫行 node scripts/gates/static/hook-ci-replay-invariant.mjs --selftest)": [
+              1.9
+            ],
+            "hooks-ci-replay › Replay propose-discipline r3 over PR planning docs(BL-279)(全庫行 node scripts/gates/static/propose-discipline-ci-invariant.mjs --selftest)": [
+              1.1
+            ],
+            "governance-control-plane › Governance control-plane suites(全庫行 npm run --silent test:governance-evidence-control-plane)": [
+              14.3
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree < /dev/null)": [
+              7.8
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node scripts/gates/static/code-quality-audit.mjs --scope=all --check)": [
+              4
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node scripts/gates/static/code-quality-audit.mjs --selftest)": [
+              0.2
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node scripts/tests/test-2-scenario-architecture.mjs)": [
+              1.5
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node scripts/tests/test-fork-governance.mjs)": [
+              21.4
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 npm run --silent test:setup-governance)": [
+              21
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node scripts/generators/sync-ds-canonical.mjs --check)": [
+              1
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node --test scripts/tests/lib/test-defense-health.mjs)": [
+              5.5
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node --test scripts/tests/lib/test-consumer-exemptions.mjs)": [
+              0.3
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node --test scripts/tests/lib/test-defense-overlap.mjs)": [
+              16.9
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node --test scripts/tests/lib/test-source-comments.mjs)": [
+              8.2
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node --test scripts/tests/lib/test-git-path-at-rev.mjs)": [
+              1
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node --test scripts/tests/lib/test-repo-scratch.mjs)": [
+              0.4
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node --test scripts/tests/tools/test-agent-token-readback.mjs)": [
+              8.4
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node --test scripts/tests/lib/test-deep-audit-ci-attestation.mjs)": [
+              5.6
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node scripts/tests/tools/test-check-src-republish.mjs)": [
+              0.5
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node scripts/tests/tools/test-verify-deep-audit-coverage.mjs)": [
+              39
+            ],
+            "container-closed-git › Rebake request + review package + apply-approved selftests(全庫行 node scripts/tests/tools/test-apply-approved-baselines.mjs)": [
+              5.8
+            ],
+            "container-closed-git › Rebake request + review package + apply-approved selftests(全庫行 node scripts/gates/static/visual-approved-baselines.mjs --selftest)": [
+              1.8
+            ],
+            "container-closed-git › Approved baselines are on this branch(核准清單 ↔ 已提交基準 sha256)(全庫行 node scripts/gates/static/visual-approved-baselines.mjs --check-branch)": [
+              0.3
+            ]
+          },
+          "vsCi": {
+            "runHead": "ba42bd8c0ea22a354a659da1819b75eb8b979322",
+            "matched": 11,
+            "localSeconds": 850,
+            "ciSeconds": 1600,
+            "ratio": 0.53,
+            "onlyLocal": 1,
+            "onlyCi": 547,
+            "localTotalSeconds": 985.7,
+            "steps": [
+              {
+                "job": "hooks-ci-replay",
+                "step": "Replay blocking hooks over the DS tree(BL-279)",
+                "local": 1.9,
+                "ci": 764,
+                "cells": 6
+              },
+              {
+                "job": "verify-static",
+                "step": "Focus and drag invariants (static)",
+                "local": 454.8,
+                "ci": 316,
+                "cells": 1
+              },
+              {
+                "job": "verify-static",
+                "step": "Registered test scripts nothing was running",
+                "local": 156.9,
+                "ci": 158,
+                "cells": 1
+              },
+              {
+                "job": "governance-control-plane",
+                "step": "Governance control-plane suites",
+                "local": 14.3,
+                "ci": 123,
+                "cells": 1
+              },
+              {
+                "job": "governance-control-plane",
+                "step": "Deterministic checks that used to run only in skills / weekly / hooks(BL-279)",
+                "local": 142.7,
+                "ci": 94,
+                "cells": 1
+              },
+              {
+                "job": "verify-static",
+                "step": "Static gates that used to run only nightly",
+                "local": 70.1,
+                "ci": 76,
+                "cells": 1
+              },
+              {
+                "job": "verify-static",
+                "step": "Verify the shipped Storybook manifest",
+                "local": 0.3,
+                "ci": 53,
+                "cells": 1
+              },
+              {
+                "job": "container-closed-git",
+                "step": "Rebake request + review package + apply-approved selftests",
+                "local": 7.6,
+                "ci": 9,
+                "cells": 1
+              },
+              {
+                "job": "hooks-ci-replay",
+                "step": "Replay propose-discipline r3 over PR planning docs(BL-279)",
+                "local": 1.1,
+                "ci": 7,
+                "cells": 1
+              },
+              {
+                "job": "container-closed-git",
+                "step": "Approved baselines are on this branch(核准清單 ↔ 已提交基準 sha256)",
+                "local": 0.3,
+                "ci": 0,
+                "cells": 1
+              }
+            ]
+          }
+        },
+        "unmeasured": []
+      },
+      "ci": {
+        "runId": "51338820691",
+        "firstReadback": "failure",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "51338820691",
+              "sha": "ba42bd8c0ea22a354a659da1819b75eb8b979322",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "ba42bd8c0ea22a354a659da1819b75eb8b979322",
+            "828562c8bb962390a8b32bf1083cac9bb99b10f4",
+            "69ea655930708534ff550b1cb6c683f2f4f4ccc4",
+            "31ecab3782dab9fa1c408c3dafc2c24eed065446"
+          ],
+          "closed": true,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-browser-datatable",
+              "jobName": "Verify browser(DataTable pixel gates) (b)",
+              "step": "DataTable fast-scroll ratio gates (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (a)",
+              "step": "Static gates that used to run only nightly"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
+      }
     }
   ],
   "alignments": [

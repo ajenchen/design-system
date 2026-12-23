@@ -791,7 +791,7 @@ try {
       const page = await localPage(b, url, { viewport: { width: 1820, height: 1030 }, locale: 'zh-TW' }, errors)
       // 每個檔慢一點到，載入的每個階段都滾得到。
       await page.route('**/*', async (route) => {
-        await new Promise((done) => setTimeout(done, 200))
+        await new Promise((done) => setTimeout(done, 200)) // 固定等待：被驗的情境，每個檔晚 200 毫秒到
         await route.fallback()
       })
       await page.addInitScript(() => {
