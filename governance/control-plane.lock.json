@@ -10,7 +10,7 @@
   "contractDigest": "sha256:45bcac6c260b223692c27492acd95df08d7c280a713670b313110c8678b88b43",
   "files": [
     {
-      "hash": "sha256:c3c97b7de42bffe611d1d9b4e4447b69b2cfe6ee983e8a1c2bb2b49fdba1e6a3",
+      "hash": "sha256:85072867ec2fb3d98d9b54b11725748b1d31e5149f696834bc01e1d3f5e894d3",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 56101,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c6f373d48173544c7394810a6b81c73371cbf23a1163dc59d0f38ae4d595b5e3",
+      "hash": "sha256:d2df888235e5ec9e4fd4893b4fba5af75c9b2214c40e3b32c37cd935c47f21da",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 135554,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:c325f3c5c97999f01578f934259b717d6b4650ce43726317e6f567ca6d4982ae",
+  "inputDigest": "sha256:03448e903a49c44468e4e0a090b7a8c4e1059c87c7bf2b47ea7f9d5a7b7ccd90",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:2bcfe8e6ce5d4fcbaf10815d0797557c5a08ec5aa2ce659dff1287f0d9997df4",
+  "snapshotDigest": "sha256:aedc7b86a4343c19d4d54a7780709ba2a8898bfecaec54453521705811e65be9",
   "sources": [
     {
       "hash": "sha256:d450abc7dd2dce9bb24849ab8e2862560ae9dab3e205cf7b4ef75609e64a3893",
@@ -2252,7 +2252,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2285f9a4d2f3b3b2133467f75914a506563bd29511f395f515d070557c2ee3a1",
+      "hash": "sha256:d86f312078c562e47abbb9e4554a87f46e0dbce22acd02c4308f00656fc2c14e",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2995,7 +2995,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:804c03c360814229a64b345ee204addfc2504c58f58cf384741c7064e6a1aa84",
+      "hash": "sha256:cbe3cfc69ec489c5e09589fa9023606df4db361d074c7c4d0812dc45389adf8c",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
