@@ -1062,12 +1062,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:fd24dbfb3eeaf6900ef33493ba0f3f92a37d98c943980e7026820ed9cab623e2",
+      "hash": "sha256:4ca60f25b6b9ab88ccc8a4a458a0b6b4bce95e8156baf0a128fc5a13c27609c7",
       "id": "exact-memory-contract-validator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/validate-memory-contract.mjs",
-      "size": 7263,
+      "size": 7580,
       "type": "file"
     },
     {
@@ -2598,12 +2598,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:73887cd244fb4a6cfb82ad7e9b127bbd566606507f53c56be538c55e6bca1c7d",
+      "hash": "sha256:63ca63dd96ad417c5147dcb4b9f96e1d43d065cbf91a9be5b17f9c08579b74db",
       "id": "provider-neutral-residue-guard",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/check-provider-neutral-ssot-residue.mjs",
-      "size": 25587,
+      "size": 25457,
       "type": "file"
     },
     {
@@ -2875,7 +2875,7 @@
         "scripts/generated/"
       ],
       "files": 999,
-      "hash": "sha256:972aa19a47f014888aa94f671b15fa2e8663214d5b942d499a020b6d93c69a6a",
+      "hash": "sha256:601964bad5e2c891dc22985fbb96a5c3f16eaae56e29c9fb1f7b55b3c9b5d9ba",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
