@@ -19,7 +19,6 @@
 | 快速捲動時前緣先白一張,下一張才是骨架底 | 畫面一次跳太遠:關掉平滑捲動的電腦,或滾輪在主執行緒忙時被扣著一次放行。有列長高的表,骨架底仍分上下兩塊,也還會遇到。手勢剛開始、還沒換過列時偶爾缺一塊磚 | 閃一格,內容不會錯,停手就正常。關掉平滑捲動時 8 趟有 4 趟閃 1–2 張;平滑捲動開著(系統預設)用真滾輪,三種速度 120 趟都是 0 張 | 開著系統的平滑捲動;產品沒有參數可調 | 瀏覽器先把畫面捲過去,那一塊還沒畫好;做法與數字住 `./data-table-scroll-performance.spec.md`「已知殘留」 | 沒有登記;不變差由 `data-table-scroll-cost.mjs` S7 守 |
 | 捲動時,自動隱藏的捲軸滑塊沒有跟著浮出來 | macOS 以外把捲軸設成自動隱藏(少數 Windows / Android 設定、Linux 測試旗標) | 看不到捲到哪裡;捲動本身正常 | 指標移到捲軸上就出現;Windows 預設的常駐捲軸沒有這個問題 | Chromium 只有 macOS 的捲軸動畫會為「程式寫入的捲動」顯示滑塊(`mac_scrollbar_animator_impl.mm`),DS 改不到 | 沒有登記 |
 | 兩條捲軸各有一半看不到(**未結**:2026-09-08 使用者在 Windows Chrome 回報;之後捲軸結構換過,現在還會不會,沒有記載) | Windows;Chrome 版本、系統縮放、瀏覽器縮放、哪張表都還不知道 | 捲軸看不全、不好拖 | 沒有 | Mac 模擬重現不了,原因沒有定論。當時改了兩處:Chromium 的捲軸回到瀏覽器預設的寬與顏色;補上填滿高度時漏扣的外框邊框 2px | 要 Windows 的截圖與左邊缺的環境資料;模擬 Windows 幾何的裁切由 `scripts/gates/browser/data-table-scrollbar-visibility.mjs` 守 |
-| **K** 剩下的一半:格子的 inline `max-width` 是 `9.0072e+15px` | 開了拖欄寬的表,或系統欄,而且那一欄沒寫 `meta.maxWidth` | 看不到:瀏覽器當成沒有上限 | 不需要 | 沒有可見的影響 | 沒有登記 |
 
 **接受的取捨(不修)**
 
@@ -107,7 +106,7 @@
 | H | 捲軸是瀏覽器原生的:Chromium 用預設寬(macOS 常駐捲軸 15px)、Firefox 用 `thin`,顏色都由 `color-scheme` 決定。寬度不寫死,由 `measureScrollbarGutters` 量。**不用 `::-webkit-scrollbar` 客製**:它會把「自動隱藏」的機器強制變成佔版面的捲軸 | `data-table-scrollbar-visibility.mjs`、`data-table-scrollbar-color.mjs`;有缺口,見上 |
 | I | 由右到左不支援,見上 | 沒有 |
 | J | 整數量測的殘差,見上 | 不需要 |
-| K | 拖欄寬與「自動調整寬度」的下限都是 `meta.minWidth`,沒寫 = 80px(`MIN_COLUMN_WIDTH`);剩下的一半見上 | 沒有,見上 |
+| K | 拖欄寬與「自動調整寬度」的下限都是 `meta.minWidth`,沒寫 = 80px(`MIN_COLUMN_WIDTH`);沒寫 `meta.maxWidth` 就沒有上限,格子不寫 `max-width` | 沒有,見上 |
 | L | 「自動調整寬度」量的是離畫面的複製品,格的內容與表頭標題取最寬,不受目前的欄寬裁切 | I23;有缺口,見上 |
 | M | 每一區的最後一格不畫欄間線,表頭與列用同一個判準 `isLastInRegion`(列寫成 `data-dt-last-col`);右釘選區後面還有操作欄時,最後一欄不算最後一格、照畫 | `data-table-column-divider-invariant.mjs`;有缺口,見上 |
 | N | 中間區的總寬 `centerColsWidth` 只算一次,表頭與表身讀同一個值 | I22 |

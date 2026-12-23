@@ -40409,6 +40409,259 @@
           ]
         }
       }
+    },
+    {
+      "id": "168-mp-next28",
+      "at": "2026-12-23T21:02:39.710Z",
+      "version": "0.1.0-beta.168",
+      "head": "983aa49dbc6f597b4ed1ae936180c8b88076c9ef",
+      "covers": [
+        "f6f350cd81a574dadc444cec7697403252ee584b",
+        "c9b1105342465e2175d170d3dccf7b6b4dcf2683"
+      ],
+      "packages": [
+        {
+          "name": "table-announce-box",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "returns": 0
+        },
+        {
+          "name": "tree-focus-relay",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "returns": 1
+        },
+        {
+          "name": "ci-fixes",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "returns": 0
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 2583,
+          "output": 884494,
+          "cacheRead": 328983181,
+          "cacheWrite": 6535242,
+          "total": 336405500,
+          "fresh": 7422319
+        },
+        "since": null,
+        "until": null,
+        "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+        "models": [],
+        "stops": {
+          "untagged": {
+            "blocks": 2,
+            "amended": 0,
+            "acted": 2,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 672345
+          }
+        },
+        "preToolStops": {}
+      },
+      "coordinatorAgents": [],
+      "skills": [],
+      "contextCost": {
+        "calls": 1186,
+        "toolCalls": 2033,
+        "contextTokens": 335521006,
+        "over300kTokens": 16268718,
+        "subagentContextTokens": 0,
+        "fixedLoad": {
+          "at": "2026-12-23T20:50:11.144Z",
+          "files": [
+            "~/workspace/CLAUDE.md",
+            "~/workspace/AGENTS.md",
+            "~/design-system/CLAUDE.md",
+            "~/design-system/AGENTS.md",
+            "~/design-system/.claude/rules/meta-patterns.md",
+            "~/design-system/.claude/rules/work-process.md"
+          ],
+          "instructionsChars": 61734,
+          "instructionsCjk": 13166,
+          "skillListingChars": 29111,
+          "skillListingCjk": 909,
+          "estTokens": 55955
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": null,
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": [
+            "51429852812"
+          ],
+          "wallMinutes": 35.73,
+          "machineMinutes": 770.42,
+          "jobs": {
+            "build-browser-artifact": 1.7,
+            "build-reference-artifact": 2.77,
+            "container-closed-git": 1.4,
+            "governance-control-plane": 5.35,
+            "hooks-ci-replay": 18.02,
+            "hooks-linux": 14.57,
+            "pack-release-candidate": 2.23,
+            "verify-authority-candidate": 1.17,
+            "verify-browser-a11y": 22.07,
+            "verify-browser-agent": 22.33,
+            "verify-browser-calendar-month": 37.87,
+            "verify-browser-control-groups": 21.03,
+            "verify-browser-cursor": 10.13,
+            "verify-browser-datatable": 25.57,
+            "verify-browser-datatable-baseline": 37.23,
+            "verify-browser-datatable-dpr2": 8.37,
+            "verify-browser-datatable-handles": 23.17,
+            "verify-browser-datatable-perception": 13.4,
+            "verify-browser-datatable-pinned": 11.05,
+            "verify-browser-datepicker-range-underline": 6.95,
+            "verify-browser-doc-headings": 18.18,
+            "verify-browser-escape-focus-control": 31.08,
+            "verify-browser-field-dialog-steps": 14.18,
+            "verify-browser-field-edges": 12.62,
+            "verify-browser-film": 11.33,
+            "verify-browser-focus-inputs": 22.6,
+            "verify-browser-footer-gutter": 9.35,
+            "verify-browser-horizontal-overflow": 4.47,
+            "verify-browser-interaction": 15.28,
+            "verify-browser-layout": 16.48,
+            "verify-browser-layout-edges": 46.27,
+            "verify-browser-nested-dismiss": 66.65,
+            "verify-browser-overlay": 16.35,
+            "verify-browser-overlay-rows": 5.53,
+            "verify-browser-overlay-rows-control": 7.33,
+            "verify-browser-range-latest": 20.48,
+            "verify-browser-searchable-fields": 24.52,
+            "verify-browser-searchable-menu-focus": 17.15,
+            "verify-browser-select-all": 14.17,
+            "verify-browser-sidebar-keyboard": 8.73,
+            "verify-browser-sweeps": 11.77,
+            "verify-browser-tree-navigation": 11.62,
+            "verify-fresh-consumer": 13.28,
+            "verify-nightly-harness-for-changes": 42.15,
+            "verify-static": 20.8
+          },
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next27"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "51429852812",
+        "firstReadback": "failure",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "51429852812",
+              "sha": "983aa49dbc6f597b4ed1ae936180c8b88076c9ef",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "983aa49dbc6f597b4ed1ae936180c8b88076c9ef"
+          ],
+          "closed": true,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(0/5)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(4/5)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
+            },
+            {
+              "job": "verify-browser-datatable-handles",
+              "jobName": "Verify browser(DataTable handles + dpr1 perception) (a)",
+              "step": "DataTable multi-sort + dpr1 perception gates (browser)"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
+      }
     }
   ],
   "alignments": [

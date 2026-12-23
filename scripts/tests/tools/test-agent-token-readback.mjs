@@ -1198,7 +1198,7 @@ test('BL-501 擋下帳累加(兩面):擋下 → 重試 / 換工具 / 只回文�
 })
 
 test('BL-595 出處檔:<檔>:<行>、#錨點、approval-evidence.mjs / release-workflow.json 算出處;擋下後的工具呼叫要提到每一個', () => {
-  assert.deepEqual(citedFilesOf('DS 查過:item-anatomy.spec.md:610;依 AGENTS.md#canonical-decision-authority,出處 `infra/governance/release-workflow.json`'), ['AGENTS.md', 'item-anatomy.spec.md', 'release-workflow.json']) // @cite-fixture
+  assert.deepEqual(citedFilesOf('DS 查過:item-anatomy.spec.md:610;依 AGENTS.md#canonical-decision-authority,出處 `infra/governance/release-workflow.json`'), ['AGENTS.md', 'item-anatomy.spec.md', 'release-workflow.json']) // @cite-fixture // @cite-fixture
   assert.deepEqual(citedFilesOf('沒有出處,只是提到 button.tsx'), [], '沒帶行號 / 錨點的檔名不算出處')
   // M34:ask-route 的 SPEC_REF_RE 也收「<spec> L<行>」(空一格加 L);少認這一種,那則回覆就被當成沒有出處、記成撤回(修前回 [])。下面兩行是合成夾具 @cite-fixture
   assert.deepEqual(citedFilesOf('DS 查過:button.spec.md L42'), ['button.spec.md'], '「<spec> L<行>」也是出處')
@@ -1210,8 +1210,8 @@ test('BL-595 出處檔:<檔>:<行>、#錨點、approval-evidence.mjs / release-w
   assert.deepEqual(citedFilesOf('button.spec.md : 說明'), [], '對照組:冒號後沒有行號的不算')
   assert.equal(checkedCitedFiles('DS 查過:button.spec.md L42', []), false, '「<spec> L<行>」寫了卻沒讀 → 沒查(修前記成撤回 = 補了東西)')
   assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:609', [{ name: 'Bash', target: "sed -n 595,610p packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md" }]), true)
-  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:610;AGENTS.md#canonical-decision-authority', [{ name: 'Read', target: '/r/item-anatomy.spec.md' }]), false, '列了兩個、只讀了一個 → 沒查齊') // @cite-fixture
-  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:610', []), false, '對照組:只補字') // @cite-fixture
+  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:610;AGENTS.md#canonical-decision-authority', [{ name: 'Read', target: '/r/item-anatomy.spec.md' }]), false, '列了兩個、只讀了一個 → 沒查齊') // @cite-fixture // @cite-fixture
+  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:610', []), false, '對照組:只補字') // @cite-fixture // @cite-fixture
 })
 
 test('BL-773 量不到也要記:必修數要數字或有理由的量不到;沒有對話紀錄 → coordinator null、理由入帳;讀者印量不到、不當 0;--fill 只補量不到的格(真 git、真 CLI)', () => {

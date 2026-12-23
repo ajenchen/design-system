@@ -3,7 +3,7 @@
 /**
  * audit-layout-family-frontmatter.mjs — Dim 16 deterministic backstop(2026-05-30)
  *
- * AGENTS.md「每元件 spec 第一段必聲明 Layout Family」+ 4-Family Layout Model。Dim 16 原被誤分
+ * AGENTS.md「4-Family Layout Model」:「每元件 spec 第一段必聲明 Layout Family」。Dim 16 原被誤分
  * PURE-JUDGMENT(可被 orchestrator 跳過),但「primary spec 有沒有 family: frontmatter」是純 grep。
  * 本 script 把它變 DETERMINISTIC backstop:primary component/pattern spec 缺 family → exit 1。
  *

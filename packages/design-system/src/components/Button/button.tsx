@@ -880,8 +880,7 @@ Button.displayName = 'Button'
  * componentMeta — Story Auto-Compile 系統消費的結構化 canonical
  * (見 governance/planning/story-auto-compile.md Phase 1)
  *
- * compile-stories.mjs 讀本 export + spec.md frontmatter 產出
- * anatomy.stories.tsx 的 variant/size/state/token 矩陣 canonical section。
+ * compile-stories.mjs 讀本 export,核對規格與範例有沒有對齊;它不再產生範例內容。
  *
  * Keys 必跟 buttonVariants cva + spec frontmatter 對齊(compile-time 驗證)。
  */
