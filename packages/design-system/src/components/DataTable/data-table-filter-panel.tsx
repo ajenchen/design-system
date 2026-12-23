@@ -270,8 +270,12 @@ function DataTableFilterPanelInner<TData extends RowData>({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterableColumns.length])
 
+  // 同一次帶入只處理一次:開發模式(StrictMode)會把 effect 重跑一遍,沒有這道閘就多送一次 onChange / onPrefillConsumed
+  const handledPrefillRef = React.useRef<string | undefined>(undefined)
   // Prefill from cell ⌄ menu「Filter by this」
   React.useLayoutEffect(() => {
+    if (handledPrefillRef.current === prefilledColumnId) return
+    handledPrefillRef.current = prefilledColumnId
     if (!prefilledColumnId) return
     const colInfo = filterableColumns.find((c) => c.id === prefilledColumnId)
     if (colInfo && canPickColumn(colInfo) && canAddCondition) {

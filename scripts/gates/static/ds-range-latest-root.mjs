@@ -385,6 +385,8 @@ if (isMain) {
   cpSync(join(REPO_ROOT, 'packages/design-system/src'), join(OUT, 'packages/design-system/src'), { recursive: true, filter: (p) => !p.split(/[\\/]/).includes('node_modules') })
   cpSync(join(REPO_ROOT, 'packages/design-system/tsconfig.json'), join(OUT, 'packages/design-system/tsconfig.json'))
   cpSync(join(REPO_ROOT, 'tsconfig.app.json'), join(OUT, 'tsconfig.app.json'))
+  // 畫 story 裡的範例要連範例頁自己的樣式一起編(field-view-font-size-invariant.mjs 的「四模式」段):進入點與它 import 的這兩支在 DS 原始碼之外
+  for (const file of ['.storybook/storybook.css', 'src/globals.css']) cpSync(join(REPO_ROOT, file), join(OUT, file))
   writeFileSync(join(OUT, 'package.json'), `${JSON.stringify({ name: 'ds-range-latest-root', private: true, dependencies }, null, 2)}\n`)
 
   const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
