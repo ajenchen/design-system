@@ -62,7 +62,7 @@
  *      (不透明度 / transform / 高度)不同 —— 只看「有沒有跑」會被「跑了但起點變數沒設」騙過
  *   C1 / C2 (有箭頭的成員)收起 / 打開動畫開始的那一刻,箭頭旋轉過渡的時長與曲線 = 目標動畫的時長與曲線
  *
- *   P1 進場時,本體與它的 ::before 上除了進場那一支,其餘動畫都要比進場晚 ≥ SHADOW_GAP_MS 結束(沒有別的動畫 = 沒有換手,也算過)
+ *   P1 進場時,本體與它的 ::before 上除了進場那一支,其餘動畫都要比進場多跑至少一個進場的長度(沒有別的動畫 = 沒有換手,也算過)
  *   P2 每一張合成好的畫面(CDP screencast,不是 rAF 取樣:位移在合成執行緒上跑,主執行緒看到的樣式跟螢幕上差一兩格)量本體邊外的陰影:
  *      開 / 關只能一路變深 / 變淺,剛開就關、關到一半再開只能轉向一次,而且不得比停穩時深。陰影在這一頁放大成四面都黑(只改顏色),
  *      不然決策卡上緣只差 0.1 階、量不出來
@@ -696,8 +696,9 @@ async function runResize(mode) {
 }
 
 // ── P:陰影自己一層的浮層,開合時每一張畫面都有陰影、而且只有一份(elevation.spec.md「浮層共用樣式」、styles/base.css)──────────
-const SHADOW_GAP_MS = 50 // 三格
-const SHADOW_TOLERANCE = 0.22 // 停穩時陰影量的 22%:位移 8px 會讓量的那一塊差一點;整個不見 = 100%、疊兩份 = 60% 以上
+// 停穩時的陰影量 = 1
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「容差 0.1 在兩者之間(位置是 AI 推導)」
+const SHADOW_TOLERANCE = 0.1
 const SHADOWS = [
   { key: 'Tooltip 的陰影', story: 'design-system-components-tooltip-展示--default', trigger: '#storybook-root [data-state]', body: '[data-radix-popper-content-wrapper] > *', openDelay: 0, view: { width: 460, height: 560 } },
   { key: 'HoverCard 的陰影', story: 'design-system-internal-hovercard-展示--person-profile-card', trigger: '#storybook-root [data-state]', body: '[data-radix-popper-content-wrapper] > *', openDelay: 700, view: { width: 460, height: 560 } },
@@ -754,10 +755,10 @@ async function runShadow(m, { broken = '', rounds = 3 } = {}) {
     const ground = light(await page.screenshot())
     if (!m.trigger) await page.evaluate((s) => { document.querySelector(s).parentNode.style.visibility = '' }, m.body)
     if (ground - rest < 15) return instrument.push(`${tag} P0 停穩時陰影只比底暗 ${(ground - rest).toFixed(1)} 階 —— 量錯地方`)
-    // 進場時,本體與 ::before 上每一支動畫什麼時候結束
+    // 進場時,本體與 ::before 上每一支動畫跑多久。讀時長、不讀起點:位移在合成執行緒上跑,起點會差一兩格
     await page.evaluate((s) => {
-      const ends = (window.__shadowEnds = new Map())
-      const look = () => { for (const a of document.querySelector(s)?.getAnimations({ subtree: true }) ?? []) { const e = document.querySelector(s); if (a.effect?.target === e && a.startTime !== null && a.animationName && !/exit/.test(a.animationName)) ends.set(`${a.animationName}${a.effect.pseudoElement ?? ''}`, a.startTime + a.effect.getComputedTiming().endTime) } requestAnimationFrame(look) }
+      const spans = (window.__shadowSpans = new Map())
+      const look = () => { for (const a of document.querySelector(s)?.getAnimations({ subtree: true }) ?? []) { const e = document.querySelector(s); if (a.effect?.target === e && a.animationName && !/exit/.test(a.animationName)) spans.set(`${a.animationName}${a.effect.pseudoElement ?? ''}`, a.effect.getComputedTiming().endTime) } requestAnimationFrame(look) }
       look()
     }, m.body)
     cdp = await page.context().newCDPSession(page)
@@ -777,15 +778,16 @@ async function runShadow(m, { broken = '', rounds = 3 } = {}) {
       const turns = turnsOf(v), deepest = Math.max(...v)
       if (turns > allowed || deepest > 1 + SHADOW_TOLERANCE) one.bad.push(`${deepest > 1 + SHADOW_TOLERANCE ? '疊成兩份' : '忽然不見又回來'} ${v.filter((x, i) => !i || Math.abs(x - v[i - 1]) > 0.01).map((x) => x.toFixed(2)).join(' ')}`)
     }
-    const gaps = []
+    const handoffs = []
     for (let i = 0; i < rounds; i++) {
-      await page.evaluate(() => window.__shadowEnds.clear())
+      await page.evaluate(() => window.__shadowSpans.clear())
       const open = await record(async () => { if (m.trigger) await enter(); else await remount(); await opened(); await sleep(560); const t = await now(); if (m.trigger) { await leave(); await gone() } return t })
-      const ends = Object.fromEntries(await page.evaluate(() => [...window.__shadowEnds]))
+      const spans = Object.fromEntries(await page.evaluate(() => [...window.__shadowSpans]))
       const from = m.trigger ? 0 : Math.max(0, open.list.findIndex((q) => q[1] < 0.1))
       judge('打開', open.list.slice(from).filter((q) => q[0] <= open.mark), 0)
-      if (!ends['overlay-enter']) return instrument.push(`${tag} P1 沒看到進場動畫 overlay-enter`)
-      gaps.push(...Object.entries(ends).filter(([k]) => k !== 'overlay-enter').map(([k, t]) => [k, Math.round(t - ends['overlay-enter'])]))
+      const enterMs = spans['overlay-enter']
+      if (!enterMs) return instrument.push(`${tag} P1 沒看到進場動畫 overlay-enter`)
+      handoffs.push(...Object.entries(spans).filter(([k]) => k !== 'overlay-enter').map(([name, ms]) => ({ name, ms, enterMs })))
       if (!m.trigger || broken) { if (m.trigger) await sleep(320); continue }
       judge('關閉', open.list.filter((q) => q[0] >= open.mark - 40), 0)
       await sleep(320)
@@ -803,8 +805,8 @@ async function runShadow(m, { broken = '', rounds = 3 } = {}) {
       if (seg.some((q) => q[1] < 0.75)) judge('關到一半再開', seg, 1)
       await leave(); await gone().catch(() => null); await sleep(320)
     }
-    const early = gaps.filter(([, g]) => g < SHADOW_GAP_MS)
-    ck(`P1${tag} 陰影換手排在進場結束 ≥ ${SHADOW_GAP_MS}ms 之後`, early.length === 0, gaps.length ? [...new Set(gaps.map(([k, g]) => `${k} 晚 ${g}ms`))].join('、') : '進場時沒有別的動畫(不換手)')
+    const early = handoffs.filter((h) => h.ms < 2 * h.enterMs)
+    ck(`P1${tag} 陰影比進場晚至少一個動畫的長度才換手`, early.length === 0, handoffs.length ? [...new Set(handoffs.map((h) => `${h.name} ${h.ms}ms、進場 ${h.enterMs}ms`))].join('、') : '進場時沒有別的動畫(不換手)')
     if (!broken && (tally.打開?.frames ?? 0) < rounds * 5) return instrument.push(`${tag} P2 打開 ${rounds} 次只收到 ${tally.打開?.frames ?? 0} 張畫面,判不出來`)
     const bad = Object.entries(tally).flatMap(([k, o]) => o.bad.map((b) => `${k} ${b}`))
     ck(`P2${tag} 每一張畫面都有陰影、而且只有一份`, bad.length === 0, bad.length ? bad.slice(0, 2).join(' / ') : Object.entries(tally).map(([k, o]) => `${k} ${o.rounds} 次 ${o.frames} 張`).join('、'))
