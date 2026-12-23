@@ -249,11 +249,12 @@ export async function realBuildControls(server, contract, entries) {
     { what: '同一個元素拿掉記號、改 4px(沒記號照外殼判)', id: 'design-system-components-button-展示--default', inject: { cls: '', radius: '4px' }, rule: 'R2', tag: 'div' },
     { what: '帶記號 lifted-item、4px(照「其餘」判 → 綠)', id: 'design-system-components-button-展示--default', inject: { cls: 'lifted-item', radius: '4px' }, rule: null, tag: 'div' },
     // 外殼的陰影畫在 ::before 上(elevation-200-apart,2026-12-23):認得出是外殼 → 8px 不紅(注入前那一關)、4px 紅 R2;
-    // ::before 沒有陰影、或跟本體不同框 → 不是外殼 → 8px 紅 R3。陰影在本體上的寫法由上面 Popover 那一格量
+    // ::before 沒有陰影、跟本體不同框、或透明 → 不是外殼 → 8px 紅 R3。陰影在本體上的寫法由上面 Popover 那一格量
     ...[
       ['把外殼改 4px', '.elevation-200-apart { border-radius: 4px !important; }', 'R2'],
       ['::before 拿掉陰影', '.elevation-200-apart::before { box-shadow: none !important; }', 'R3'],
       ['::before 往內縮 4px(不同框)', '.elevation-200-apart::before { inset: 4px !important; }', 'R3'],
+      ['::before 平常透明(滑過才淡入)', '.elevation-200-apart::before { opacity: 0 !important; }', 'R3'],
     ].map(([what, css, rule]) => ({ what: `AI 決策卡(陰影自己一層)${what}`, id: 'design-system-components-agentpanel-展示--decision-card-single', css, rule })),
     // 表單裡單選鈕的隱形同步欄位(原生 input):看不見 → 不判(注入前 0 個);變成看得見 → R0。
     // 原生單選鈕的圓角每版瀏覽器不同(Chromium 147 一律算成 0、159 是 50%),所以先拿掉原生外觀、明寫 50% 再量兩面,不靠瀏覽器給的值
