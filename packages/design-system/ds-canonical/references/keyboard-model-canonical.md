@@ -21,7 +21,7 @@
 
 - 各元件的按鍵表與它自己的例外:各元件 `spec.md` 的「A11y 預設」。
 - 焦點框長什麼樣、畫在哪:`focus-canonical.md`。命中區多大:`hit-area-canonical.md`。拖曳:`drag-canonical.md`。
-- 列裡誰當那顆控件:`patterns/element-anatomy/item-anatomy.spec.md`「整列可點時,誰當那顆控件」。做新的列元件先走那一節的三層判斷;第二層(使用者會不會把一整串當成一個東西操作)的完整判準就是本檔的五條。
+- 列裡誰當那顆控件:`patterns/element-anatomy/item-anatomy.spec.md`「整列可點時,誰當那顆控件」。做新的列元件先走那一節的三層判斷;第二層問的是「先講結論」的第 1 種理由;「五條判準」只判其中「是不是樹」。
 - 欄位類浮層**打開時**焦點落在哪、開著點欄位關不關:`../../src/components/Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」。
 
 ## 先講結論:兩種模型並存是世界級的常態,不是不一致
@@ -33,10 +33,10 @@
 
 兩種都不是的一排東西(頁面導覽連結、頁碼列 `Pagination`、對話框底部的按鈕)每個各自一站。
 
-同一個畫面兩種並存不算不一致:按鍵不同,是因為一段是 N 個元件、另一段是 1 個元件。但收成一站要同時成立兩件事,少一個就不收:
+兩種並存時按鍵不同,是因為一段是 N 個元件、另一段是 1 個元件。但收成一站要同時成立兩件事,少一個就不收:
 
 - **使用者已經認得這個 pattern**。自己發明的群組不收。WinUI:「Assign single tab stop to familiar UI patterns」(<https://learn.microsoft.com/en-us/windows/apps/design/input/keyboard-interactions>)。
-- **那套鍵盤完整實作**(「鐵律」)。APG:「All this is only possible if the tree implements the GUI keyboard conventions as described in the Tree View Pattern.」(<https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/>)。
+- **那套鍵盤完整實作**(「鐵律」)。`DataTable` 試算表模式的按鍵還沒做完(`data-table.spec.md`「A11y 預設」),不是先例。APG:「All this is only possible if the tree implements the GUI keyboard conventions as described in the Tree View Pattern.」(<https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/>)。
 
 依據:
 
@@ -86,7 +86,7 @@ WAI-ARIA 只管後件:宣告了 `tree` / `listbox` / `menu`…,就要是單一�
 | `TreeView` | 五條全中;列上也有小按鈕 | 樹狀表格(`role="treegrid"`),整棵一站(列上的 roving tabindex,容器不可聚焦);按鍵同上 |
 | `FileUpload` 內的 FileItem 清單 | 不是階層,也不是 composite 小工具;列上有小按鈕 | 一串一站;按鍵同上 |
 | `SelectMenu` / `DropdownMenu` / `TimePicker` 的欄 | 不是樹(五條只中 1、2、5);收成一站是因為它是選單 / 選項清單,每一項是它的值 | **容器單一停靠點 + 方向鍵 / `aria-activedescendant`** |
-| `DataTable` 試算表模式(`spreadsheetMode`,`role="grid"`) | 不是樹(五條只中 1、2);收成一站是因為它是格陣,每一格是它的值 | **容器單一停靠點 + 方向鍵**。一般表格是 `role="table"`,不套本列;`inlineEdit` 的可編輯格每格一站(`data-table.spec.md` 鍵盤段) |
+| `DataTable` 試算表模式(`spreadsheetMode`,`role="grid"`) | 不是樹(五條只中 1、2);收成一站是因為它是格陣,每一格是它的值 | **容器單一停靠點 + 方向鍵**。一般表格是 `role="table"`,不套本列;`inlineEdit` 的可編輯格每格一站(`data-table.spec.md`「A11y 預設」) |
 | `Calendar` 的格、`RadioGroup`、`SegmentedControl`、`Tabs` | 使用者認得的 pattern(格陣、單選組、分頁籤) | 一站 + 方向鍵,按鍵表住各自的規格 |
 | `Toolbar`、`BulkActionBar`、`Calendar` 的工具列 | 工具列 | 整條一站 + `←` `→`(「工具列」) |
 | `Pagination`、頁面導覽連結、對話框底部的按鈕 | 兩種理由都沒有 | 每顆一站 |
@@ -160,10 +160,10 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 - **控件 = 工具列裡此刻走得到的元素**(沒有原生停用、不在 inert / aria-hidden 裡、畫得出來;被收合藏起的不算)。給了原因的停用停得到(「一串裡停用、但說明原因的項目」)。
 - **至少 3 顆才是工具列**:少於 3 顆(例:批次操作列只有「清除」與一個動作)= `role="group"`、每顆一站、不接方向鍵。
 - **工具列裡不放自己用 `←` `→` 的控件**(文字輸入、`Tabs` 列、清單…):搜尋框放工具列外面(`action-bar.spec.md` 第七節「搜尋框 / 標題」)。真的避不開:**只放一個、放在最後**。
-  它整個算工具列的**一顆**控件:`→` / `End` 到得了它;進去以後方向鍵與 `Home` / `End` 歸它;`Tab` / `Shift+Tab` 從它裡面一下離開整條【AI 推導】。
+  它整個算工具列的**一顆**控件:`→` / `End` 到得了它;進去以後方向鍵與 `Home` / `End` 歸它;`Tab` / `Shift+Tab` 從它裡面一下離開整條【AI 推導】。再進來仍停在它,**鍵盤回不到前面的按鈕**;怎麼回去還沒有人定,遇到先問。
   這種控件除了文字輸入,程式看根元素的角色認:`radiogroup` / `toolbar`(Radix ToggleGroup 多選的根元素就是 `role="toolbar"`)/ `tablist` / `listbox` / `menubar` / `grid` / `tree` / `treegrid` / `slider` / `spinbutton`;交給工具列管的單選分段除外(下一條)。
 - **單選分段(`SegmentedControl`)放在工具列裡**(例:行事曆的檢視切換):分段的每一項是工具列的控件 —— `←` `→` / `Home` / `End` 照工具列走(分段最後一項按 `→` 到組外下一顆)、
-  `↑` `↓` 在同一組裡移、到頭繞回,只移焦點、選取照舊是 `Enter` / 空白鍵;整條仍只有一個 Tab 停點。照 APG 工具列範例裡的 radio group,不是把分段收成下拉鈕 —— 窄寬時換成下拉鈕(`menuFallback`)照舊只看寬度【AI 推導】。
+  `↑` `↓` 在同一組裡移、到頭繞回,只移焦點、選取照舊是 `Enter` / 空白鍵;整條仍只有一個 Tab 停點。照 APG 工具列範例裡的 radio group,這跟要不要換成下拉鈕(`menuFallback`)無關,那件事照舊只看寬度【AI 推導】。
   控件不夠、變成 `role="group"` 時,分段照它自己的鍵盤(`../../src/components/SegmentedControl/segmented-control.spec.md`「Keyboard 行為」)。
 - **實作只有一份**:判定 `resolveToolbarKey` 與落點 / 執行器在 `../../src/lib/roving-list-keyboard.ts`(同上一節);宿主 `useToolbarKeyboard` 與告訴分段「此刻是工具列」的 `ToolbarRadiosContext` 在 `../../src/lib/toolbar-keyboard.ts`。只處理 DOM 上真的在工具列裡的目標(React 事件會穿過 portal 冒上來,選單裡按的鍵不算)。判定表 `scripts/tests/test-roving-list-keyboard.mjs`「工具列」段。
 - **宣告了就要有**:`role="toolbar"` 也受「鐵律」管;產品端由 `scripts/audit-consumer-a11y.mjs` 量。
@@ -216,7 +216,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 `Esc` 不是用來離開常駐區塊(側欄、樹、清單)的鍵。
 
 - **浮層形態的 AI agent 面板算一層**(裡面沒有更內層時 `Esc` 關閉它),並排形態不算、永不被 `Esc` 關(`components/AppShell/app-shell.spec.md`「版面規則」§10);面板裡的決策卡也算一層,先於關面板(`components/AgentPanel/agent-decision-card.spec.md`「關閉」)。
-- 機制:Radix DismissableLayer 只有最上層收 `Esc`;新的一層剛掛上、下面還沒重繪的空檔,以及不進那個疊的 AgentPanel(`useEscapeRegion`),都由 `lib/overlay-escape.ts` 判定。
+- 機制:Radix DismissableLayer 只有最上層收 `Esc`;新的一層剛掛上、下面還沒重繪的空檔,以及不用 DismissableLayer 的 AgentPanel(`useEscapeRegion`),都由 `lib/overlay-escape.ts` 判定。
 - 依據:W3C "Escape: Close the menu that contains focus and return focus to the element or context, e.g., menu button or parent `menuitem`, from which the menu was opened."(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/menubar/menu-and-menubar-pattern.html#L153>)。
   同派:Adobe(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/menu/useSubmenuTrigger.ts#L161-L171>)、Fluent(<https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-menu/library/src/components/Menu/Menu.cy.tsx#L952-L964>)、Primer(<https://github.com/primer/react/blob/f2c075a5d4d0b51a279c39effa18226ad909929d/packages/react/src/ActionMenu/ActionMenu.test.tsx#L626-L649>)、VS Code(<https://github.com/microsoft/vscode/blob/2ec783d855253a817b5787fb48bc6c3d8d31c0c5/src/vs/base/browser/ui/menu/menu.ts#L953-L957>)、Windows(<https://github.com/microsoft/microsoft-ui-xaml/blob/258a2e9b0852b69c98162e6daf9906ec8fe5161a/dxaml/xcp/dxaml/lib/MenuFlyoutPresenter_Partial.cpp#L232-L235>)、Chrome(<https://github.com/chromium/chromium/blob/c53fe9e04b2856967d1f2f716b99b0911251e521/ui/views/controls/menu/menu_controller.cc#L2155-L2167>)、Firefox(<https://github.com/mozilla-firefox/firefox/blob/0a5c5bffebd796cedba281419efd2f8f3cc7c85d/layout/xul/nsXULPopupManager.cpp#L2642-L2648>)。例外:Radix 的子選單 `Esc` 關整棵(<https://github.com/radix-ui/primitives/blob/f7ecd5ab16f5e1e820eb5786a1419a98a2d594ae/packages/react/menu/src/menu.tsx#L1262-L1266>),`DropdownMenu` 已改寫。
 
@@ -249,7 +249,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 
 ### 焦點所在的控件自己那一層也算一層(2026-10-01;AI 推導,待辦總帳 N68)
 
-「`Esc` 一次只關最內層」說的最內層,**包含焦點所在控件自己的暫時狀態**。控件還有東西可撤銷時,這一下 `Esc` 由控件撤銷,浮層不關;控件乾淨後,下一下才輪到浮層。反過來,控件自己的彈出層(清單 / 日曆)開著時,彈出層才是最內層:這一下只關彈出層,控件**不得**同時回復。清單與指令面板裡的搜尋框不算一層(APG combobox:`Escape` 關 popup)。每按一次只少一層。
+「`Esc` 一次只關最內層」說的最內層,**包含焦點所在控件自己的暫時狀態**。控件還有東西可撤銷時,這一下 `Esc` 由控件撤銷,浮層不關;控件乾淨後,下一下才輪到浮層。反過來,控件自己的彈出層(清單 / 日曆)開著時,彈出層才是最內層:這一下只關彈出層,控件**不得**同時回復。每按一次只少一層。
 
 | 控件還有什麼可撤銷 | 第一下 `Esc` | 宣告處(`data-escape-layer`;沒寫值 = `subtree`:焦點在那個元素或它裡面都算) |
 |---|---|---|
@@ -260,14 +260,14 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 | DatePicker 可打字欄位的草稿 ≠ 顯示值(或格式錯) | 還原草稿 | `DatePicker/date-picker.tsx` 可打字輸入框 |
 | DataTable 有格游標 / 列選取 | 清游標 / 清選取(焦點留在表格上) | `DataTable/data-table.tsx` 表格根,`self`(焦點就在根上才算) |
 | DataTable 試算表模式,焦點在連結格 / 開關格裡的控件 | 回格導覽、格游標停在原格 | `DataTable/data-table.tsx` 每個 url / boolean 格 |
-| Calendar 月檢視,焦點在事件方塊或「+N」 | 出格,回**進格那一天**的日期停靠點(`Calendar/calendar.spec.md`「A11y 預設」) | `Calendar/calendar-event-piece.tsx`、`Calendar/calendar-more-list.tsx` |
+| Calendar,焦點在格裡的事件方塊或「+N」 | 出格,回**進格那一天**的日期停靠點(週 / 日檢視 = 進格那一格;`Calendar/calendar.spec.md`「A11y 預設」) | `Calendar/calendar-event-piece.tsx`、`Calendar/calendar-more-list.tsx` |
 | **拖曳中**(dnd-kit 鍵盤 Space 提起、或指標拖曳中) | 只取消拖曳(dnd-kit 自己做),浮層與容器自己的 `Esc` 都不動 | `lib/drag-announcements.ts` useDragAccessibility.escapeLayer(`drag-canonical.md` invariant 8) |
 
 Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關最內層」。由內往外四層:欄位的日曆 / 時間浮層 → 欄位的編輯中 → 事件詳情 → 「+N」清單;每一層關掉後焦點回哪,住 `Calendar/calendar.spec.md`「事件詳情浮層」Esc。
 
-- **不算一層**(浮層關著時按 `Esc` 直接關外層):NumberInput(只是把顯示收回已提交的數值)、清單與指令面板的搜尋框、Select / Combobox / DatePicker / TimePicker 的觸發欄位本身(可打字的 `DatePicker` 打到一半、還有草稿時除外,見上表)。它們當 InlineEdit 的自訂編輯控件時,那一層是 InlineEdit 的編輯中。
+- **不算一層**(自己的彈出層關著時按 `Esc` 直接關外層):清單與指令面板的搜尋框;NumberInput(只是把顯示收回已提交的數值)、Select / Combobox / DatePicker / TimePicker 的觸發欄位,**中了上表任一列的除外**(例:接了 `useFormValidation` 而且改過)。
 - **沒有表單引擎的 `<Input>` 沒有「原值」可回復,`Esc` 直接關浮層**(AI 推導)。DS 自己的對話框 / 側板表單範例都接 `useFormValidation`;只示範版面的範例與 `test-only` 夾具刻意維持純輸入框。
-- **怎麼接**(全 DS 只有一個判定點,`packages/design-system/src/lib/overlay-escape.ts`):浮層的 `onEscapeKeyDown` 經 `withOverlayEscape`;控件在有東西可撤銷時宣告 `data-escape-layer`,`Esc` handler 在**要動作的那條路上**問 `isEscapeForControl`(只想看、自己不動作的用 `isEscapeTakenElsewhere`);拖曳用 `claimEscape` 獨占;輸入法組字中的 `Esc` 不關浮層。
+- **怎麼接**(全 DS 只有一個判定點,`packages/design-system/src/lib/overlay-escape.ts`):浮層的 `onEscapeKeyDown` 經 `withOverlayEscape`;控件在有東西可撤銷時宣告 `data-escape-layer`,`Esc` handler 在真的要撤銷東西之前問 `isEscapeForControl`(只想知道有沒有別人要處理、自己不動作的,用 `isEscapeTakenElsewhere`);拖曳用 `claimEscape` 獨占;輸入法組字中的 `Esc` 不關浮層。
   **宣告 ≠ 處理**:宣告了卻沒有控件認領時,守門把同一個 `Esc` 重新派一次、照常關這一層,不得變成鍵盤陷阱(WCAG 2.1.2;AI 推導)。判定放在浮層那一側,是因為 Radix 在 document **捕獲**階段收 `Esc`(<https://github.com/radix-ui/primitives/blob/d8b1ffadc6fe0bd2486816751953dfadf14b3357/packages/react/use-escape-keydown/src/use-escape-keydown.tsx#L19>),永遠早於控件的 React handler。
 - 依據:W3C dialog(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/dialog-modal/dialog-modal-pattern.html#L73>)、grid(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/grid/grid-pattern.html#L341-L344>)、combobox(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/combobox/combobox-pattern.html#L133-L136>);React Aria SearchField(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/searchfield/useSearchField.ts#L80-L89>)與 ComboBox(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/combobox/useComboBox.ts#L236-L243>)、MUI Autocomplete(<https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/useAutocomplete/useAutocomplete.js#L1072-L1089>)、Primer(<https://github.com/primer/react/blob/f2c075a5d4d0b51a279c39effa18226ad909929d/packages/react/src/hooks/useOnEscapePress.ts#L7-L15>)—— 同一條規則,各家機制不同。
 - 閘:`scripts/gates/browser/form-validation-contract-invariant.mjs`、`scripts/gates/browser/escape-and-focus-contract-invariant.mjs`(每個宣告的控件放進 Dialog,必須在剛好「層數 + 1」下關閉、焦點不落 body)。
@@ -279,11 +279,12 @@ Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關�
 | 情況 | 做法 |
 |---|---|
 | 忙碌(`loading`) | 一律不轉原生 `disabled`,Tab 走得到 |
-| `disabled` 在握有焦點的那一刻變 true | 不轉原生 `disabled`;焦點離開後才換回原生,之後 Tab 跳過 |
-| 沒有焦點時被停用 | 照舊原生 `disabled`,Tab 跳過;給了 `disabledReason` 的除外 —— Tab 停得到,見「一串裡停用、但說明原因的項目」 |
+| 沒給 `disabledReason`,`disabled` 在握有焦點的那一刻變 true | 不轉原生 `disabled`;焦點離開後才換回原生,之後 Tab 跳過 |
+| 沒給 `disabledReason`,沒有焦點時被停用 | 照舊原生 `disabled`,Tab 跳過 |
+| 給了 `disabledReason` | 不管有沒有焦點都不轉原生,Tab 一直停得到(「一串裡停用、但說明原因的項目」) |
 
 - 前兩種改 `aria-disabled="true"` + `data-disabled-focusable` 並擋掉觸發(click 先 `preventDefault` + `stopPropagation`;`Enter` / 空白鍵合成的、表單隱含送出派來的 click 同一條)。全 DS 一處 = `lib/focusable-disabled.ts`,Button 與 Field 標籤行的 `FieldLabelAction` 都用它。
-- **長相與原生停用完全相同**,滑過 / 按住也一樣;不是 Tooltip 用的那套 `aria-disabled:` 長相(`button.spec.md`「狀態疊加」表)。做法住 `styles/base.css` 的 `disabled:` 變體與 `button.tsx` `withoutAriaDisabledLook`。
+- **前兩種的長相與原生停用完全相同**,滑過 / 按住也一樣;給了 `disabledReason` 的長相見下一節。做法住 `styles/base.css` 的 `disabled:` 變體與 `button.tsx` `withoutAriaDisabledLook`。
 - 浮層開啟時的自動聚焦不落在忙碌鈕上。更新表單存檔後的比對基準住 `form-validation.spec.md`「Submit Button 狀態」。
 - **根因**:WHATWG「focus fixup rule」—— 握有焦點的元素被原生停用,焦點被重設到 `<body>`(<https://github.com/whatwg/html/blob/92f248013013096b5a780afffd8377fb9a6eba87/source#L123634-L123645>);隱含送出是派一個 click 給預設按鈕(<https://github.com/whatwg/html/blob/92f248013013096b5a780afffd8377fb9a6eba87/source#L64546-L64552>),所以在 click 上擋得住。
 - 依據:忙碌中保留焦點 —— React Aria(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria-components/src/Button.tsx#L89-L93>)、Primer(<https://github.com/primer/react/blob/f2c075a5d4d0b51a279c39effa18226ad909929d/packages/react/src/Button/ButtonBase.tsx#L93-L127>)、Ant(<https://github.com/ant-design/ant-design/blob/bde03c864b2e9feb7f86f86d8a4b4451f8aefa6a/components/button/Button.tsx#L293-L299>);可聚焦的停用 —— APG(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/practices/keyboard-interface/keyboard-interface-practice.html#L394-L396>)、Material Web(<https://github.com/material-components/material-web/blob/a6b2d2640b336e5d9fc73133a317e9173827ba95/button/internal/button.ts#L39-L48>)、Fluent(<https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-button/library/src/components/Button/Button.types.ts#L34-L41>)、Ariakit(<https://github.com/ariakit/ariakit/blob/c87988effdff42edf4934ded906aa32ee3c04b66/packages/ariakit-react-components/src/focusable/focusable.tsx#L607-L627>)。**反例**:MUI 忙碌時用原生停用(<https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/Button/Button.js#L595>)。「只在握著焦點時才改」是 AI 的綜合,不是哪一家的原文。
@@ -291,11 +292,11 @@ Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關�
 
 ## 一串裡停用、但說明原因的項目:停得到(2026-12-01;BL-096 / BL-003 收尾)
 
-單獨一顆按鈕也照這一節(下面第一點),不只一串裡的項目。
+單獨一顆按鈕也照這一節(下面第一點)。
 
 **規則**:選單項、分段控制 / 工具列這類一串用方向鍵走的項目,**停用時給了原因(`disabledReason`)就停得到、按了不做事;沒給原因照舊跳過**。停到時立刻出 Tooltip 說原因,滑過照 Tooltip 的延遲;`Esc` 第一下只收提示;讀屏固定念原因(`aria-disabled` + 常駐 `aria-describedby`)。各自的做法住元件規格:選單 `../../src/components/DropdownMenu/dropdown-menu.spec.md`「停用項的原因」、分段控制 `../../src/components/SegmentedControl/segmented-control.spec.md`「狀態 › disabled」。
 
-- **單獨的按鈕與 assist chip(2026-12-04,BL-185)**:同一條規則 —— Button 與 Chip(assist)的 `disabled` 配 `disabledReason`:Tab 停得到、按了不做事(擋法同上一節)、滑過或聚焦出 Tooltip 說原因、讀屏念原因;沒給原因照舊原生停用、Tab 跳過。長相各照元件規格(Button 走「狀態疊加」表 `aria-disabled` 列,Chip 走原生停用的長相)。固定零件裡的鈕由宿主開出 `actionStates` / 資料欄位轉進來(AgentToolbar、AgentMessage 的附件、ProfileCard)。
+- **單獨的按鈕與 assist chip(2026-12-04,BL-185)**:Button 與 Chip(assist)的 `disabled` 配 `disabledReason` 照同一條規則(擋法同上一節)。長相各照元件規格(Button 走「狀態疊加」表 `aria-disabled` 列,Chip 走原生停用的長相)。包在現成零件裡、使用端碰不到的鈕(AgentToolbar、AgentMessage 的附件、ProfileCard),由那個零件開 `actionStates` 或資料欄位,讓使用端把停用與原因傳進去。
 - **不在範圍**:Tabs 的停用分頁照舊跳過;Chip filter 目前沒有產品要帶原因(哪天要帶,兩者都照本節);Button `asChild` 不適用(子元素由 consumer 給)。
 - 依據:APG「in circumstances where discoverability of a function is crucial, it may be helpful if disabled controls are focusable」(<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/>);單顆按鈕的同類見上一節「可聚焦的停用」。「給了原因 = 這個功能要讓人發現」是 AI 推導。
 - 閘:`scripts/gates/browser/disabled-reason-invariant.mjs`。
@@ -307,7 +308,7 @@ Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關�
 ### 規則
 
 1. **只在焦點會跟著被移除的東西一起消失時才動**:焦點在被移除的那一項裡(那顆 ×、那一列),或在清單容器裡。焦點在別處(上方輸入框握著焦點、Safari 點按鈕不給焦點、已被別處接走)→ 不搶。
-2. **順序:下一項 → 上一項 → 退路**(清單清空時的落點,公開做法的 `fallback`;各元件規格裡叫 owner / 擁有者,同一個東西)**→ 沒有退路時清單容器本身**(容器要接得住焦點,見下方參數表;`TreeView` 的容器接不住、也沒有退路 = 規格缺口,見下表)。「下一項」以**被移除的那一項**為基準,不是以焦點所在為基準(焦點在列上、點的是那一列的 × 時,照樣接到下一列)。
+2. **順序:下一項 → 上一項 → 退路**(清單清空時的落點,公開做法的 `fallback`;各元件規格裡叫 owner / 擁有者,同一個東西)**→ 沒有退路時清單容器本身**(容器要接得住焦點,見下方參數表;`TreeView` 除外,見下表)。「下一項」以**被移除的那一項**為基準,不是以焦點所在為基準(焦點在列上、點的是那一列的 × 時,照樣接到下一列)。
 3. **落點只算接得住焦點的**:看得見(有盒子、`visibility` 是 visible)、沒有停用。
 4. **焦點不可因 DOM unmount 掉到 `body`**:React 更新後下一個 frame 再看一次 —— 焦點掉到 body 或停在已卸載的節點上(剛聚焦的那一顆被重掛)→ 照同一條順序補上;焦點已被別處接走 → 不管。
 5. **落點的種類跟著這一串的 Tab 停靠點走**【AI 推導】:× 各自在 Tab 路上的清單(列尾 ×、Tag ×)→ 下一項的 ×;一串只佔一站、焦點停在列上的清單(側欄、TreeView)→ 下一列。**例外:`FileUpload` 的檔案清單**也是一串一站,落點是下一列的 ×(不在 Tab 路上,但程式放得進去),這一串的停靠點跟著移到那一列(`FileUpload/file-upload.spec.md`「移除焦點」)。
@@ -316,6 +317,7 @@ Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關�
 | 宿主 | 落點 | 退路(清單清空時) | 誰做 |
 |---|---|---|---|
 | Combobox / PeoplePicker 的 Tag ×、FileUpload 檔案列 ×(第 5 條的例外)、AgentPanel 輸入盒附件 × | 下一顆 × | 欄位內搜尋框或欄位本身 / 上傳鈕或拖放區 / textarea | DS 內建 |
+| AgentPanel 對話紀錄的一筆 | 面板標題那顆打開對話紀錄的鈕(開刪除確認框時,紀錄的浮層已收起) | 同左 | DS 內建 |
 | `TreeView` 的列 | 下一個可見列(上一列可能是父節點) | **規格缺口**:整棵樹清空後焦點去哪,還沒有人定(`tree-view.spec.md` 只寫下一列 → 上一列;樹的容器不可聚焦,第 2 條的最後一步接不住)。遇到時先問,不要自己補 | DS 內建 |
 | 產品自組清單的列尾 ×(成員清單、收件人清單;`../../src/patterns/element-anatomy/item-anatomy.spec.md`「頁面列表（以 slot 零件組）」表的「列尾移除」列) | 下一列的 ×(從 ⋯ 選單 / 確認框移除:下一列的 ⋯) | 清單上方的新增 / 搜尋欄位 | 產品呼叫公開做法 |
 | `DataTable` 裡焦點所在的那一列被移除(`rowActions` 的 ×、⋯ 選單、確認框) | **下一列同一個控件 → 上一列同一個控件**(同一欄或操作格、格裡同一個位置的那一顆;同一列的「編輯」不算) | **表格本身**;要回搜尋 / 新增欄位 → 產品自己呼叫公開做法、帶 `fallback` | DS 內建(`../../src/components/DataTable/data-table-removal-focus.ts`)。資料真的不在了才接力,捲出虛擬範圍 / 換頁 / 篩掉不算;產品也呼叫時內建讓路 |
@@ -358,36 +360,37 @@ import { focusAfterCollectionRemoval } from '@qijenchen/design-system'
 
 **先問兩句話**:
 **(1) 這一格裡裝的是文字還是一個控件?** 決定焦點放哪。
-**(2) 焦點上那個東西被 `Enter` 啟動時做什麼?** 那就是 `Enter` 的意思。`F2` 永遠是進去。
+**(2) 焦點上那個東西被 `Enter` 啟動時做什麼?** 那就是 `Enter` 的意思。
 
 > **焦點放哪**:格裡是文字/圖形 → 焦點放格;格裡是一個不需要方向鍵的控件 → 焦點放那個控件(APG 兩種最優設計)。兩個以上的控件、或那個控件自己要用方向鍵 → 焦點放格(現行例:`DataTable` 試算表模式的連結格)。
 >
-> **`F2` 恆為「進到格裡的控件」,再按一次回到格導覽。** 格裡沒有別的東西可進時,`F2` 不做事(例:月檢視沒有事件的那一天,焦點已經在格裡唯一的日期鈕上)。
-> **`Enter` 恆為「啟動焦點上的東西」** —— 焦點在格上時那就等於進格,焦點在控件上時那就是控件自己的動作。格自己有主要動作時(週 / 日檢視的時段格 = 在這個時刻新增,user 拍板),啟動這一格就是做那個動作,進格只剩 `F2`。
+> **`F2` 恆為「進到格裡的控件」,再按一次回到格導覽。** 進去落在第一個控件;格裡沒有別的東西可進時不做事(例:月檢視沒有事件的那一天,焦點已經在格裡唯一的日期鈕上)。
+> 格裡幾個控件之間怎麼走:`Calendar` 用方向鍵,`DataTable` 用 `Tab`;新元件用哪一種還沒有人定,遇到先問。
+> **`Enter` 恆為「啟動焦點上的東西」** —— 焦點在格上時那就等於進格,焦點在控件上時那就是控件自己的動作。格自己有主要動作、格裡又沒有控件在做它時(週 / 日檢視的時段格 = 在這個時刻新增,user 拍板),啟動這一格就是做那個動作,進格只剩 `F2`;由格裡控件做的(連結、「開啟」鈕)不算,`Enter` 照樣是進格。
 >
 > 出格一律 `Escape`(APG 逐字:"Escape: restores grid navigation."),`F2` 亦可。
 >
 > **「焦點放哪」的例外,只有兩處**:
-> - **試算表模式的開關格**:只有一個勾選框,焦點仍放格 —— 試算表模式整張表只有一個格游標,唯讀格、開關格、連結格都一樣停得到(`DataTable/data-table.spec.md`「試算表模式」),不看格裡裝什麼。
-> - **月檢視的日期格**:裡面除了日期鈕還有事件方塊,焦點仍放日期鈕 —— 按日期鈕就是這一格的主要動作(在這一天新增),跟 APG 日期選擇器把 `Enter` 給日期是同一種;事件方塊用 `F2` 進去。
+> - **試算表模式的開關格**:只有一個勾選框,焦點仍放格 —— 試算表模式整張表只有一個格游標,唯讀格、開關格、連結格都一樣停得到(`DataTable/data-table.spec.md`「試算表模式」)。
+> - **月檢視的日期格**:裡面除了日期鈕還有事件方塊,焦點仍放日期鈕 —— 點這一格就等於按它(在這一天新增),跟 APG 日期選擇器把 `Enter` 給日期是同一種;事件方塊用 `F2` 進去。
 
 依據:APG Grid Pattern(<https://www.w3.org/WAI/ARIA/apg/patterns/grid/>)「Whether to Focus on a Cell Or an Element Inside It」的兩種最優設計 —— "A cell contains one widget whose operation does not require arrow keys and grid navigation keys set focus on that widget."、"A cell contains text or a single graphic and grid navigation keys set focus on the cell."
 
 ### 先講:`Enter` 其實是一致的
 
-`Enter` 永遠是「**啟動目前焦點上的那個東西**」,沒有例外;不同的只是焦點放在**格**上還是**格裡那個控件**上。`DataTable` 檢視態的格裝文字 → 焦點在格 → 啟動格就是進編輯;`Calendar` 月檢視的格裝一顆日期鈕 → 焦點在鈕 → 啟動的是「在這一天新增」(`onDateClick`);週 / 日檢視的時段格自己就有動作 → 焦點在格 → 啟動的是「在這個時刻新增」。
+`Enter` 永遠是「**啟動目前焦點上的那個東西**」,沒有例外;不同的只是焦點放在**格**上還是**格裡那個控件**上(例子看「本 DS 的兩個消費者」)。
 
 ### `F2` 為什麼一定要有
 
-焦點在控件上時,`Enter` 已經被那個控件的動作佔走,要抵達格裡**其他**的東西(事件方塊)只剩 `F2`。APG 對兩個鍵的進格敘述是同一句,`F2` 多一句 "A subsequent press of F2 restores grid navigation functions."(同上頁「Editing and Navigating Inside a Cell」)。
+焦點在控件上時,`Enter` 被它佔走,要到格裡**其他**的東西(事件方塊)只剩 `F2`。APG 對兩個鍵的進格敘述是同一句,`F2` 多一句 "A subsequent press of F2 restores grid navigation functions."(同上頁「Editing and Navigating Inside a Cell」)。
 
 ### 本 DS 的兩個消費者
 
 | 元件 | 焦點在 | `Enter` | `F2` | 出格 |
 |---|---|---|---|---|
-| `DataTable`(inline edit / spreadsheet)| **格** | 進編輯 | 進編輯 | `Escape`(取消)/ `F2`(結算,文字型編輯器) |
+| `DataTable`(inline edit / spreadsheet)| **格** | 進編輯 | 進編輯 | `Escape`(取消)/ `F2`(存下打的字、回格導覽;只有單行文字與網址的編輯器有做,其他按了沒反應 = 待修) |
 | `DataTable` 試算表模式,連結格 / 開關格 | **格**(連結格裝連結 + 鉛筆;開關格只有一個勾選框,是例外)| 進格,焦點落到第一個控件;進去之後 `Enter` 是那個控件自己的動作 | 進格(同左)| `Escape` / `F2`(回格導覽、格游標停在原格) |
-| `Calendar` 月檢視 | **日期鈕**(這一格的主要動作,是例外)| 在這一天新增(`onDateClick`)| 進格,焦點落到這一天的第一個事件方塊(由上而下,含從前幾天橫跨過來的長條;「+N」排在最後)| `Escape` / `F2`,回進格那一天 |
+| `Calendar` 月檢視 | **日期鈕**(例外,見「規則」)| 在這一天新增(`onDateClick`)| 進格,焦點落到這一天的第一個事件方塊(由上而下,含從前幾天橫跨過來的長條;「+N」排在最後)| `Escape` / `F2`,回進格那一天 |
 | `Calendar` 月檢視,日期格唯讀(`readOnlyDates`)| **格**(日期數字不是按鈕)| 進格(格沒有主要動作)| 進格 | 同上 |
 | `Calendar` 週 / 日檢視(2026-11-28【VIEW-KB(定)】選項甲 = 一個停靠點、方向鍵走得到每個時段,user「照你建議」)| **時段格 / 全天格本身** | 在這個時刻 / 這一天新增 —— 格的主要動作佔走 `Enter`;`readOnlyDates` 時 = 進格 | 進格,焦點落到蓋住這個時段的第一筆(沒有就之後的第一筆;AI 推導)| `Escape` / `F2`,回進格那一格 |
 

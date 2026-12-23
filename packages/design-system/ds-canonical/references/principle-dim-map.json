@@ -176,7 +176,7 @@
     "M31": {
       "name": "Codex collab 5-step canonical",
       "dims": [],
-      "note": "codex-collab skill + hook;runtime"
+      "note": "deep-audit-cross-codex 技能「M31 五步」 + hook;runtime"
     },
     "M32": {
       "name": "Audit script pixel-quantified",

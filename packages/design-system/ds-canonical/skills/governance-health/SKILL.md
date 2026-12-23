@@ -29,11 +29,11 @@ description: 月度(monthly)治理健康掃描(觸發 = `npm run release:status`
 2. `npm run --silent governance:check`(含各供應方檢視與出貨複本的比對)
 3. `node --test infra/governance/test/provider-surface.test.mjs`
 
-回一張表,每條寫 `PASS` / `FAIL` / `BLOCKED`,沒過的附第一句可以照著修的訊息;最後給一個總結:`HEALTHY`(全過)、`DRIFTED`(產生的檔跟正本不同)、`INVALID`(契約、供應方檢視或清點不合)、`BLOCKED`(缺工具或檔)。hook 有在跑不等於健康,以這三條與 CI 為準。
+回一張表,每條寫 `PASS` / `FAIL` / `BLOCKED`,沒過的附第一句可以照著修的訊息;最後給一個總結:`HEALTHY`(全過)、`DRIFTED`(產生的檔跟正本不同,含過期的供應方檢視;重產就好)、`INVALID`(正本自己不合:契約、供應方的登記或清點)、`BLOCKED`(缺工具或檔)。同時有兩種以上,總結寫 `INVALID` > `BLOCKED` > `DRIFTED` 裡排前面的那一個,其他的照樣列在表裡。hook 有在跑不等於健康,以這三條與 CI 為準。
 
 ---
 
-## 5-Phase Workflow
+## Workflow
 
 ### Phase 0 — Log freshness check
 

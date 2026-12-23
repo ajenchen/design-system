@@ -42,7 +42,7 @@ DataTable / TimePicker 欄 / DateGrid 日期格)不搶反白:hover 底色與鍵�
 
 ## 規則一:誰能移動鍵盤游標
 
-**只有鍵盤,以及使用者主動的點擊/敲擊。滑鼠移過去(hover)一律不移動游標。**(點哪裡,焦點就到哪裡;滑過去不會。)
+**只有鍵盤,以及使用者主動的點擊/敲擊。滑鼠移過去(hover)一律不移動游標。**
 
 滑鼠經過時只做一件事:用 CSS `:hover` 上色。不呼叫 `.focus()`、不改 `aria-activedescendant`、不寫游標 state。
 
@@ -76,7 +76,7 @@ Material 3 的滑過底色與焦點框是兩個元素;有格游標的六家日�
 
 ## 規則二:游標長什麼樣 —— 一律畫框,不上底色
 
-**判準只有一題:它是不是插入點控件?不是 → 畫框。**
+**判準只有一題:它是不是插入點控件?不是 → 畫框。**(先過「問題一」:不可操作的不畫)
 (user 2026-09-09 逐字:「就是基本上都是畫框,唯一不畫框的例外就是你所謂“單一狀態控制項(文字輸入框、Textarea、Field 內的輸入)”」)
 
 | 情況 | 指示器 | 依據 |
@@ -84,7 +84,7 @@ Material 3 的滑過底色與焦點框是兩個元素;有格游標的六家日�
 | **鍵盤游標**停在任何可操作的東西上 —— 按鈕、選單／清單項(選中與否都一樣)、樹節點、表格格、tab、分頁鈕…;真 DOM 焦點或虛擬游標皆同 | **畫框**(DS 焦點框,往外或往內由「問題二」決定);**不上底色** | **user 2026-09-09 拍板**:「我基本上都說以畫框為主」「甚至我現在覺得都要畫框,但都不需要上底色,這樣反而更乾淨簡單吧？？？」 |
 | **插入點控件**(`<input>` 文字類 / `<textarea>` / `[contenteditable]`) | **不畫框**;指示 = 閃動的 caret,Field 家族再加欄位邊框轉 primary(`field-wrapper.tsx#fieldDefaultChromeCompounds`) | user 同上;怎麼判別見「問題一之二」B 類 |
 | **Field 家族控件本身**(Select / PeoplePicker / DatePicker / TimePicker / Combobox 關著時的觸發器 —— 欄位外框自己拿到焦點) | **不畫外框**;指示 = 邊框轉 primary(這圈就是它的框,「問題一之二」C 類),與同一個欄位可打字時相同,滑鼠與鍵盤都亮。**欄位自己的浮層開著時**維持同一個指示 —— 規則、記號與邊界只寫在 `components/Field/field.spec.md`「Field state machine SSOT」 | AI 依一致性推導:同一個 Field 家族只能有一種長相;浮層開著那一句 user 2026-11-12 採納。閘 `virtual-cursor-modality-invariant.mjs` G / H 段 |
-| **唯讀的 Field 控件**(`<input readonly>` / `<textarea readonly>` / 唯讀三兄弟 Checkbox・Switch・RadioGroup / 唯讀觸發器 / NumberInput 唯讀值框 —— 可 Tab、不可編輯) | **不畫外框**;指示 = **邊框轉主色 1px**(長相與可編輯的同一個欄位一樣),**只在鍵盤聚焦時畫 —— 滑鼠點不變**(點標籤、點過再按 Shift、Tab 進來後再點一下,都算滑鼠;點過之後真的按了鍵,照「什麼時候畫(真焦點)」那列回來)。焦點落在欄位裡**自己會畫框的東西**(LinkInput 的連結、PeoplePicker 的頭像)時由它自己的外描邊承擔,欄位邊框不亮(**只有唯讀這樣**;可編輯的欄位,裡面那顆畫自己的框時,欄位邊框照樣轉主色) | **長相**:user 2026-09-10「為何不是模擬 field control focus 的樣式？field control focus應該是 1px的 border？對吧？」。**什麼時候畫**:user 2026-11-11「確認 polaris真的就是這樣的話那就照你建議」(Shopify Polaris 唯讀滑鼠點不變、Tab 才亮)。落地住 `components/Field/field-controls.spec.md`;閘 `readonly-focus-pointer-invariant.mjs` |
+| **唯讀的 Field 控件**(`<input readonly>` / `<textarea readonly>` / 唯讀三兄弟 Checkbox・Switch・RadioGroup / 唯讀觸發器 / NumberInput 唯讀值框 —— 可 Tab、不可編輯) | **不畫外框**;指示 = **邊框轉主色 1px**(長相與可編輯的同一個欄位一樣),**只在鍵盤聚焦時畫 —— 滑鼠點不變**(點標籤、點過再按 Shift、Tab 進來後再點一下,都算滑鼠;點過之後真的按了鍵,框照「什麼時候畫(真焦點)」那列再出現)。焦點落在欄位裡**自己會畫框的東西**(LinkInput 的連結、PeoplePicker 的頭像)時由它自己的外描邊承擔,欄位邊框不亮(**只有唯讀這樣**;可編輯的欄位,裡面那顆畫自己的框時,欄位邊框照樣轉主色) | **長相**:user 2026-09-10「為何不是模擬 field control focus 的樣式？field control focus應該是 1px的 border？對吧？」。**什麼時候畫**:user 2026-11-11「確認 polaris真的就是這樣的話那就照你建議」(Shopify Polaris 唯讀滑鼠點不變、Tab 才亮)。落地住 `components/Field/field-controls.spec.md`;閘 `readonly-focus-pointer-invariant.mjs` |
 
 不在唯讀那一列:DataTable 試算表模式的格游標(滑鼠點唯讀格照樣移游標,`components/DataTable/data-table.spec.md`「試算表模式」);view 純顯示與 InlineEdit `editable=false` 本來就不可聚焦。
 
@@ -113,8 +113,8 @@ Material 3 的滑過底色與焦點框是兩個元素;有格游標的六家日�
 
 閘:`scripts/gates/browser/virtual-cursor-modality-invariant.mjs`。
 
-**按鈕不屬於例外列。** 按鈕用滑鼠點下去不顯示焦點框(`:focus-visible` 啟發式:指標點按鈕不視覺化焦點,
-文字輸入框取得焦點要視覺化)。真正「滑鼠鍵盤共用」的只有插入點控件。**按著修飾鍵點(Shift / ⌘ / Ctrl+點擊)也是滑鼠點**,
+**按鈕不屬於例外列。**(例外列 = 本節第一張表裡滑鼠點了也亮的兩列:插入點控件、Field 家族控件本身)按鈕用滑鼠點下去不顯示焦點框(`:focus-visible` 啟發式:指標點按鈕不視覺化焦點,
+文字輸入框取得焦點要視覺化)。**按著修飾鍵點(Shift / ⌘ / Ctrl+點擊)也是滑鼠點**,
 單獨按下的修飾鍵不算鍵盤操作(瀏覽器不是這樣判,怎麼補寫在「框怎麼畫」的「什麼時候畫(真焦點)」列)。
 
 ### 一個項目只有一個指示器
@@ -122,8 +122,8 @@ Material 3 的滑過底色與焦點框是兩個元素;有格游標的六家日�
 **「指示器」不限於框。** 底色深一階、邊框變色、選取框、外描邊 —— 都算。
 所以「外描邊 + 邊框變色」也是兩個,不是只有「框 + 底色」才算。同一個元素上不得同時出現兩種焦點指示。
 
-刻意不畫的唯一合法理由是**指示器畫在別的元素上**,而且必須指得出承擔者(怎麼寫見「問題一之二」)。
-插入點控件不是「刻意不畫」:插入點就是它自己的指示;浮層的殼不可操作,本來就不該有指示。全部合在「問題一之二」那一張清單。
+刻意不畫的唯一合法理由是**指示器畫在別的元素上**(自己的邊框或框圖層也算,「問題一之二」C 類),而且必須指得出承擔者。
+插入點控件(插入點就是指示)與浮層的殼(不可操作)不算刻意不畫,也列在「問題一之二」。
 指不出來就是 WCAG 2.4.7 違規。
 
 ## 框怎麼畫(幾何與顏色的一張表)
@@ -136,7 +136,7 @@ Material 3 的滑過底色與焦點框是兩個元素;有格游標的六家日�
 | 線 | `outline: 2px solid var(--ring)`;填色元素上 `outline: 1px solid var(--on-emphasis)` | `styles/base.css` `:focus-visible` 全域規則(外描邊)、`@utility focus-ring-inset`(內描邊)與 `@utility focus-ring-inset-emphasis`(填色元素內描邊),值只寫這三處 |
 | 顏色 | `--ring`(= primary);填色元素上 `--on-emphasis`(主色底上的前景,兩個主題都是白) | token owner `tokens/color/color.spec.md`;本檔不定值 |
 | 位置:往外(預設) | `outline-offset: var(--stack-gap)`(2px);元件**什麼都不用寫** | `:focus-visible` 全域規則;user 2026-09-07 拍板用全域 `outline` |
-| 位置:往內(四周最小淨空 < 4px) | `outline-offset: -2px`,寫 `focus-visible:focus-ring-inset`(真焦點)或 `focus-ring-inset`(虛擬游標,由元件 state 掛上) | 「問題二」;撐滿容器寬度的列(選單項 / 側欄鈕 / tab)都屬此類 |
+| 位置:往內(四周最小淨空 < 4px) | `outline-offset: -2px`,寫 `focus-visible:focus-ring-inset`(真焦點)或 `focus-ring-inset`(虛擬游標,由元件 state 掛上) | 「問題二」;撐滿容器寬度的列(選單項 / 側欄選單鈕 `SidebarMenuButton` / tab)都屬此類 |
 | 位置:往內,而且**元素自己的底色就是主色** | **1px `--on-emphasis` 白線,退 3px**,寫 `focus-visible:focus-ring-inset-emphasis`(日期格掛在填色格的 modifier 上:`[&>button]:focus-visible:focus-ring-inset-emphasis`) | 「填色元素上的內描邊」;現在是 DateGrid 的選中日 / 區間端點、SplitButton primary 的兩半 |
 | 圓角 | 跟著元素的 `border-radius` | `outline` 原生行為 |
 | 框圖層:框的一段被元素**自己**貼邊的內容疊住 | 幾何不變 —— 仍是 `focus-ring-inset`,改掛在與元素同形同大的 `::before` 上,被疊住的那一段(兩端各多 2px 縫)用遮罩挖空、露出真正的底。不能畫在元素本身:元素是那段內容的祖先,遮罩會連內容一起挖掉。目前唯一案例:FileItem compact 列底的進度條(FileUpload 清單列共用) | `components/FileItem/file-item.spec.md`「焦點框 × 貼著列底的進度條」;user 2026-09-26 選方向 |
@@ -146,6 +146,14 @@ Material 3 的滑過底色與焦點框是兩個元素;有格游標的六家日�
 | 什麼時候畫(常駐清單) | 真焦點 = 瀏覽器 `:focus-visible`;容器 `aria-activedescendant` 型(TimePicker 欄)= 容器 `:focus-visible` 時畫在被指到的那一格(`time-columns.tsx` `group-focus-visible/listbox:`)。TimePicker 開啟時焦點放在 listbox(`PopoverContent` 的 `onOpenAutoFocus`),不放在第一顆選項 —— 不然框會留在那顆選項上,不跟著游標走 | 規則二;`virtual-cursor-modality-invariant.mjs` |
 | 什麼時候畫(會搶反白的浮層選單,cmdk / Radix) | 反白是鍵盤搬的 → `focus-ring-inset`;滑鼠搬的 → `bg-neutral-hover` | 規則二「反白來歷」;同一支閘 D 段 |
 | 游標**不**帶什麼 | 不帶底色、不帶邊框變色、不帶文字變色 | 「一個項目只有一個指示器」;與選中 / hover 怎麼疊看規則二的疊加表 |
+
+### 看不見的框圖層(2026-12-23)【AI 推導 2026-12-23,依同機實測】
+
+**蓋滿一塊、不接指標的框圖層,平常要看不見的就 `invisible`、要畫框時才 `visible`;一直看得見的要自己一個合成層,用 `will-change: opacity`,不用 `transform`(分數倍率時線會落到別的裝置像素)。**
+沒有顏色不等於看不見:瀏覽器照樣記一塊滿版的範圍,旁邊接指標的小東西一併進來,就判不出要捲哪一個盒,那一頁每次開始捲都要等主執行緒。
+同一條也管只用來裁切或定位的滿版容器(自己 `invisible`、直接子代 `visible`)。框的樣子與出現時機不變。
+目前照做的:ScrollArea、AppShell 主欄、SurfaceBody 的 `::after`,入口鈕外面的裁切框(`agent-panel-fab.tsx`),分頁列上方放動作的那一層(`tabs.tsx`),DataTable 外框那一圈;AppShell 並存定位框本來就自己一層。Storybook 外殼自己的地標焦點框,由 `packages/storybook-config` 的 `managerHead` 藏起來。
+原因與數字 → `../../src/components/DataTable/data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」;閘 `scripts/gates/browser/data-table-scroll-cost.mjs` S0d、S0e、S0f(Storybook 外殼)。
 
 ## 現行盤點(2026-09-06 實測)
 
@@ -182,25 +190,25 @@ Material 3 的滑過底色與焦點框是兩個元素;有格游標的六家日�
 **「能不能 Tab 到」是果,不是因。** 兩者不一致時,是**可聚焦性**要改,不是靠畫框補救:
 
 - **可操作但 Tab 不到** → WCAG 2.1.1 違規,讓它可聚焦,然後它自然就要畫框。
-- **Tab 得到但其實不能操作** → **拿掉 tabIndex**,不是給它畫框:給一個沒有作用的東西畫焦點框,等於對鍵盤使用者說謊。
+- **Tab 得到但其實不能操作**(`tabIndex ≥ 0`)→ **拿掉 tabIndex**,不是給它畫框:給一個沒有作用的東西畫焦點框,等於對鍵盤使用者說謊。
 
 兩種看起來不能操作、其實停得到而且要畫的:**捲得動的捲動區**(方向鍵捲得動它,`components/ScrollArea/scroll-area.spec.md`「A11y 預設」);
 **停用但說明原因的控件**(`disabledReason`:停上去是為了讀到原因,`components/Button/button.spec.md`「disabled」段)。
 
-可操作卻沒有瀏覽器那圈框的,只有「問題一之二」清單上的 A、B、C 三種 —— 每一種都指得出指示在哪,指不出來就是要畫。
+可操作卻沒有瀏覽器那圈框的,只有「問題一之二」清單上的 A、B、C 三種。
 
-判「Tab 到得了」看三件事,不是用猜的:原生可聚焦元素 / `tabIndex >= 0` / 該檔有沒有 `.focus()` 把焦點送過去。
-**`tabIndex={-1}` 是「可程式聚焦、可點擊聚焦」,不是「不可聚焦」。**
+判「Tab 到得了」看兩件事,不是用猜的:原生可聚焦元素 / `tabIndex >= 0`。
+**`tabIndex={-1}` 是「可程式聚焦、可點擊聚焦」,不是「不可聚焦」。** 浮層的殼就是這種:程式用 `.focus()` 把焦點送過去,不畫,`-1` 不必拿掉(「問題一之二」E 類)。
 
 ## 問題一之二:**框由誰畫**(2026-09-07 補;2026-09-09 依 user 拍板改寫)
 
-瀏覽器預設那圈不是它的框,有四類;其他節說「不畫那圈框」,都以這一張清單為準:
+瀏覽器預設那圈不是它的框,有四類(A、B、C、E;D 類已退役);其他節說「不畫那圈框」,都以這一張清單為準:
 
 - **A、C:有框,只是不是瀏覽器畫的** —— 畫在被指到的那一項上(A);或由欄位邊框轉主色、祖先、自己的框圖層來畫(C)。
 - **B 插入點控件:可操作的東西裡唯一沒有框的** —— 閃動的插入點就是指示。
 - **E 浮層的殼:不可操作,所以不畫** —— 只是浮層打開時程式暫放焦點的地方。
 
-其他**不可操作**的東西不在這裡(問題一已經答完:不該可聚焦;標記寫 `N`);選單／清單項也沒有「用底色代替」這一格,它們就是要畫。
+其他**不可操作**的東西不在這裡(問題一已經答完:不該可聚焦;標記寫 `N`)。
 
 **共同前提**:四類都要指得出**承擔者是誰**(file:line)。指不出來就是要畫,沒有第五類。(「file:line」= 指得到那個位置,實際寫法照下一行;E 類的承擔者寫「浮層開啟時的程式落點」就算答完,裡面沒有控件時也一樣。)
 **指標怎麼寫**:別檔的承擔者一律寫**宣告名** `檔名.tsx#宣告名`(物件裡的一項寫 `檔名.tsx#宣告名.鍵`),不准寫行號 —— 別檔上方多一行註解,行號就指錯;`檔名.tsx:行號` 只准指同一個檔。
@@ -288,7 +296,7 @@ B 類不需要再加一個框:1px 邊框轉色對頁面底色實測淺色 5.19:1
 位置判準照舊(淨空 < 4px 才往內);這一節只講**往內畫、而且元素自己的底色就是主色**時,線要換成什麼:藍線畫在藍底上看不見;白線貼最外圈只是把藍底削小一圈
 (user「否則整個選中狀態只會看起來是比較小的藍底?」)。所以白線退進去、外圈留藍 = **1px 白線退 3px(D)**。
 
-- user 2026-09-23 在 C(2px 白線退 4px)與 D 之間拍板 D:「我會想要選D,因為 c的白線幾乎要切到文字了」。28px 的日期格裡,D 讓兩位數字離線還有 2px;Carbon 的選中日也是這組數字(<https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/date-picker/_flatpickr.scss#L561-L571>)。
+- user 2026-09-23 在兩個候選畫法 C(2px 白線退 4px)與 D 之間拍板 D(跟上面的 A–E 類無關):「我會想要選D,因為 c的白線幾乎要切到文字了」。28px 的日期格裡,D 讓兩位數字離線還有 2px;Carbon 的選中日也是這組數字(<https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/date-picker/_flatpickr.scss#L561-L571>)。
 - 幾何只住 `styles/base.css` `@utility focus-ring-inset-emphasis`,元件只掛 class;非填色格照舊 2px 藍線。
 - **不外擴**:它只是「往內」在填色底上的變體。往外畫的填色元件(單獨的 primary Button)框在頁面底上,不適用。再有新的「往內 + 填色」,線內要留得下內容才能用。
 - 閘:`focus-geometry-invariant.mjs` R6(禁手寫其他退距)、`scripts/gates/browser/datepicker-range-preview.mjs`(量兩種格的 outline)。
@@ -305,8 +313,7 @@ B 類不需要再加一個框:1px 邊框轉色對頁面底色實測淺色 5.19:1
 | Calendar「+N」清單裡的事件列 | **0**:第一列貼著內文捲動區的頂邊 | **內 −2px** |
 | Calendar 事件列與跨日長條(含 `renderEventTile` 自訂方塊外層) | **4**:列距 4、格子內距 4 | **外 +2px** |
 | Calendar「+N」(按鈕,佔第 k 列) | **4**:上方列距 4、左右與下方格子內距 4(`scripts/gates/browser/calendar-month-invariant.mjs` ML 區塊量) | **外 +2px** |
-| SidebarMenuAction、側邊欄列右邊的 20px 圖示鈕 | **6**:列高 32、鈕 20 | **外 +2px** |
-| 行內動作鈕(ItemInlineActionButton:側欄 / 樹 / 歷史列 / 欄位尾端 / 表頭選單 / Breadcrumb 省略號) | **4**(最小的是 Breadcrumb 兩側的分隔符) | **外 +2px** |
+| 行內動作鈕(ItemInlineActionButton:側欄的 SidebarMenuAction / 樹 / 歷史列 / 欄位尾端 / 表頭選單 / Breadcrumb 省略號)。按鈕盒 16(lg 20),框從盒量;滑過的底色 18(lg 22),每邊比盒大 1 | **4**(最小的是 Breadcrumb 兩側的分隔符) | **外 +2px** |
 | PeoplePicker / Avatar 的移除 × | 12px 鈕;左右是疊在一起的頭像,不算鄰居 | **外 +2px** |
 | 分頁列的按鈕(上一頁 / 頁碼 / 下一頁) | **4**:鈕間 4px,沒有裁切邊 | **外 +2px** |
 | **Tag 的移除 ×** | **3**(sm **1**):16px 鈕住在有邊框、`overflow-hidden` 的 Tag 裡 | **內 −2px**,寫在 `tag.tsx` TagDismiss |

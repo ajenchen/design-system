@@ -23,15 +23,14 @@ metadata:
   `.claude/settings.json`, not permission rules, hooks, `env`, or other keys.」(https://code.claude.com/docs/en/settings.md)
   repo 的 hook 只在「if the session started with one repository and none was added since」時帶進來
   (https://code.claude.com/docs/en/cloud-environments.md)。
-- 實測(CLI 2.1.355,每格一次):單一 repo 起點五種 hook 都跑;上一層起點、上一層加 `--add-dir` 兩個 repo 都是 0;起點 A 再加 B 只跑 A 的。
+- 實測(CLI 2.1.355,每格一次):單一 repo 起點五種 hook 都跑;上一層起點、上一層加 `--add-dir` 兩個 repo 都是 0;起點 A 再加 B 只跑 A 的,跟上面官方那句不同、分不出哪個較新 → 中途加 repo 之後不保證有 hook,照只接一個 repo 開。
 - 看到有 SessionStart 不代表 repo 的 hook 有載入:雲端平台自己的環境安裝也會觸發一則。以 `npm run release:status` 印的
   「這個工作階段有載入 / 沒載入本 repo 的 hook」為準;沒載入的那一段,擋下 0 次不是沒犯。
 
 ## 2026-06 point-in-time 實證(歷史證據)
 
 只綁定 2026-06-16/17 當時的 Claude Code 版本、cloud target、snapshot 與 prerelease,不能證明目前版本,也不能外推到其他 provider 或所有 cloud;引用前依目前版本重驗。
-- 當時 committed `.claude/settings.json` adapter 的 SessionStart / PreToolUse / PostToolUse / UserPromptSubmit 都曾 fire。
-- 當時 `/plugin install` 回報成功但第一個 cloud session 的 hooks 未 fire，且 project `enabledPlugins` 曾被忽略(anthropics/claude-code#63028/#62174)。這就是治理本體隨 npm 出貨、薄啟動檔 committed 在 `governance/bin/`、不靠 plugin 的理由;不是「plugin 永遠不可用」。
+- 當時 `/plugin install` 回報成功但第一個 cloud session 的 hooks 未 fire，且 project `enabledPlugins` 曾被忽略(anthropics/claude-code#63028/#62174)。這就是治理本體隨 npm 出貨、薄啟動檔 committed 在產品 repo 的 `governance/bin/`、不靠 plugin 的理由;不是「plugin 永遠不可用」。
 - 2026-06-17 的單一 claude.ai/code 真機 session 同時看到 proactive 指引、且手刻 `<table>` 時收到 BLOCKER。只證明那個 target/snapshot 的兩條路徑，**不得再描述為「cloud 100% 蓋章」或所有環境無條件生效**。
 
 ## Mid-session reload(2026-06-18 歷史行為筆記)

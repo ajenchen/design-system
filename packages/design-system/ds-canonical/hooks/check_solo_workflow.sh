@@ -33,8 +33,8 @@ set -uo pipefail
 #       @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「PR 標題與內文、留言、發布說明貼出去之前,先存成檔跑 `node scripts/tools/public-push-check.mjs --text=<檔>`;沒查就貼的 `gh api` 由 `check_solo_workflow.sh` R3 擋下」
 #       同一則指令先跑 public-push-check.mjs --text 就放行;沒有那支程式的 repo(產品端)不管。
 #       看不到的(照實列):指令寫在別的檔裡再執行、從網頁貼。那些由私有 repo 的定時掃描找。
-# Tag/release lifecycle belongs to `release:auto` + protected workflows; the retired
-# local release-preflight R4 branch must not insert a sixth standard release gate.
+# 打標籤與發版由 `release:auto` 和受保護的 workflow 管,這支不判。以前的 R4(推標籤前要先在本機跑完發版前檢查)
+# 2026-08-02 拿掉了:發版就是那五步,不要加回來變成第六步。
 #
 # Managed recovery override: GOVERNANCE_BYPASS_SOLO_WORKFLOW=1 in the hook host
 # environment (audit-logged to solo-workflow-bypass.jsonl in the same enforcement state
@@ -322,7 +322,7 @@ EOF
      (若 local 已刪除，從 origin 的同名 branch 恢復；不要改開第二條。)
   2. 例外 recovery override:GOVERNANCE_BYPASS_SOLO_WORKFLOW=1 (audit logged)
 
-違反史:本 session 已開 5 branch + 2 PR,M13 trigger 升 hook 防線。
+為什麼直接擋:2026-05-08 有一個 session 開了 5 條分支 + 2 個 PR,只寫規則沒擋住。
 EOF
         exit 2
       fi

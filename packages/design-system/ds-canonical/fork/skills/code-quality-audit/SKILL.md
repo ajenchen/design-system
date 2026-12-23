@@ -54,4 +54,4 @@ description: Clean code 量化稽核 — `any`、沒人用的 export、檔案太
 |---|---|
 | `/design-system-audit` Dim 27 | `--deep` 讀 CI 在同一個 commit 的結果,不重跑 |
 | `/component-quality-gate` Ship | 看這支元件的結果 |
-| 寫檔後的檢查 the installed immutable governance checker | 只看 `any` 與檔案長度 |
+| 寫檔後的檢查(DS repo 專用:the installed immutable governance checker) | 只看 `any` 與檔案長度 |

@@ -40,9 +40,10 @@ try {
     await returns.click()
   }
   const tasks = graph.journeys.filter((j) => !j.branchOf)
-  let pressed = 0
-  for (const width of [1440, 1180, 980, 860, 768, 390, 320]) {
-    await p.setViewportSize({ width, height: width < 600 ? 844 : 935 })
+  const wide = [1440, 1180, 980, 860, 768].map((width) => [width, 935])
+  // The short ones show the whole flow at its smallest. One is a phone on its side.
+  for (const [width, height] of [...wide, [402, 844], [402, 460], [844, 390], [320, 844]]) {
+    await p.setViewportSize({ width, height })
     await get('全圖').click()
     const overview = await p.locator('.uf-scroll').evaluate((el) => {
       const v = el.getBoundingClientRect()
@@ -57,22 +58,42 @@ try {
         .map((item) => item.dataset.step)
     })
     assert.deepEqual(overview, [], width + ' 全圖必須能看見每一張畫面')
-    // From far away the whole title shrinks, its button too. Until then the
-    // button is as wide as it ever gets, and must be tall enough to press.
-    const targets = await p.locator('.uf-scroll').evaluate((el) =>
-      Array.from(el.querySelectorAll('a.uf-play')).flatMap((link) => {
+    // From far away the whole title shrinks, its button too. It must still be tall
+    // enough to press, unless something else is that close above it. The name of the
+    // task lies right above the first row, which keeps three pixels of its title.
+    const targets = await p.locator('.uf-scroll').evaluate((el) => {
+      const view = el.getBoundingClientRect()
+      const others = [...el.querySelectorAll('.uf-frame, .uf-frame h3 > *, .uf-summary > *')].filter((one) =>
+        one.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }),
+      )
+      return Array.from(el.querySelectorAll('a.uf-play'), (link) => {
         const r = link.getBoundingClientRect()
-        if (r.width < 23.9) return []
         const x = r.left + r.width / 2
         const mine = (y) => link.contains(document.elementFromPoint(x, y))
         let [top, bottom] = [r.top + r.height / 2, r.top + r.height / 2]
         while (mine(top - 0.5)) top -= 0.5
         while (mine(bottom + 0.5)) bottom += 0.5
-        return [bottom - top]
-      }),
-    )
-    pressed += targets.length
-    assert(Math.min(24, ...targets) > 23.4, width + ' 全圖的外開按鈕太矮：' + Math.min(...targets))
+        const above = others
+          .filter((one) => one !== link && !one.contains(link))
+          .map((one) => one.getBoundingClientRect())
+          .filter((o) => o.left < r.right && o.right > r.left && o.top < r.top && o.bottom <= r.top + 1)
+        const edge = Math.max(view.top, ...above.map((o) => o.bottom))
+        const frame = link.closest('[data-step]')
+        const row = [...frame.parentElement.querySelectorAll('[data-step]')].map((one) => one.getBoundingClientRect().top)
+        const first = frame.getBoundingClientRect().top < Math.min(...row) + 1
+        return { step: frame.dataset.step, high: bottom - top, room: r.bottom - edge, own: (r.height * 24) / 21, first }
+      })
+    })
+    for (const { step, high, room, own, first } of targets) {
+      const where = `${width}×${height} 全圖 ${step} 的外開按鈕`
+      // It stops two pixels of a full-size title short of what is above it.
+      const most = Math.min(24, first ? own : 24, room - own / 12 + 0.5)
+      assert(high > most - 1, where + '太矮：' + high + '，上方有 ' + room.toFixed(1))
+      assert(high < Math.max(own, room) + 0.6, where + '蓋到上面的東西：' + high + '，上方有 ' + room.toFixed(1))
+    }
+    const short = targets.filter(({ high }) => high < 23)
+    const least = Math.min(...targets.map(({ high }) => high))
+    console.log(`${width}×${height} 全圖的外開按鈕 ${targets.length} 個，${short.length} 個上方放不下 24 高，最矮 ${least}`)
     for (const t of tasks) {
       await p.getByRole('navigation').getByRole('button', { name: t.title, exact: true }).click()
       await settle(p)
@@ -86,8 +107,6 @@ try {
     }
     await checkGeometry(width)
   }
-
-  console.log(pressed ? '全圖的外開按鈕量了 ' + pressed + ' 個' : '全圖的外開按鈕都隨標題縮小，沒有量')
 
   // Centering a destination can leave the previous task visible above
   // it. Wait for the scroll handler and then exercise Fit on that route.

@@ -154,7 +154,7 @@ try {
     `${CANONICAL}/rules/meta-patterns.md`,
     `${CANONICAL}/skills/design-system-audit/SKILL.md`,
     `${CANONICAL}/skills/design-system-audit/references/audit-prompts.md`,
-    `${CANONICAL}/skills/codex-collab/references/brief-template.md`,
+    `${CANONICAL}/skills/deep-audit-cross-codex/references/phase-b-codex-brief.md`,
   ]) {
     if (repoListed.has(rel)) pass(`repo 清單含 ${rel}`)
     else fail(`repo 清單缺 ${rel}`)

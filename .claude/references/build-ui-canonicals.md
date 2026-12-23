@@ -56,7 +56,7 @@
 | 單列 row:prefix(icon/avatar) + content + suffix(action) | `patterns/element-anatomy/item-anatomy.*` — `<MenuItem>` canonical + slot components | 任何「列表項目」元件(Menu/Tree/Sidebar/TableRow/StepItem/FileItem...) |
 | 浮層容器的 Header + Body + Footer(border-b/t + padding token) | `patterns/overlay-surface/` — `SurfaceHeader/Body/Footer` | Dialog / Popover / Drawer / Sheet / 任何 elevation-200 浮層的結構化 sub-components |
 | **固定高度 chrome header(toolbar / page top bar / panel 標題列,border-b + px-loose + 高度 token)** | `patterns/header-canonical/` — `<ChromeHeader>`(`tabsSlot` / `leadingRail`;沒有密度參數,跟著所在那一塊走;要固定密度就設在那一塊的最外層,標題列和內容一起變,見 `tokens/density/density.spec.md`「Canonical 情境 3 — 局部覆蓋」)+ `header-canonical.spec.md` 設計契約 + `Patterns/Header Anatomy` story | Sidebar header / FileViewer Toolbar+InfoPanel / AppShell `header` slot / 未來 Drawer top bar |
-| **垂直居中 icon + title + description(+ action)** | `components/Empty/` — `<Empty>` 元件 | **「告訴使用者狀態」的 surface**:空資料 / 拖放邀請(FileUpload)/ 首次引導 / 無權限。載入中照上表「全頁 / 區域 loading」那一列(只有轉圈時不用它);容器裡載入失敗也不用它,用 `Alert` + 重試(`empty.spec.md`「何時不用」)|
+| **垂直居中 icon + title + description(+ action)** | `components/Empty/` — `<Empty>` 元件 | **「告訴使用者狀態」的 surface**:空資料 / 拖放邀請(FileUpload)/ 首次引導 / 無權限。載入中照上表「全頁 / 區域 loading」那一列(只有轉圈時不用它);容器裡載入失敗也不用它,用 `Alert` + 重試(`empty.spec.md`「何時不用」);整頁載入失敗的版面還沒有定,遇到先問|
 | 橫向操作按鈕列（gap-2 分組）| `patterns/action-bar/` | Toolbar、page header actions、form footer buttons |
 | 水平溢出處理(捲動/收合,**隱藏捲軸+ fade-mask** UX)| `patterns/horizontal-overflow/` | Tabs / ChipGroup / 未來 Steps 的溢出(刻意隱藏 scrollbar) |
 | **跨 OS 一致 overlay 捲軸(顯示捲軸但不吃寬度)** | `components/ScrollArea/` | 寬內容水平捲動(DataTable 例外,見下方「overflow 使用三規則」第 1 條)/ Sheet / Dialog body / Sidebar 長 nav 等需要使用者知道有捲軸又要跨 OS 視覺一致 |

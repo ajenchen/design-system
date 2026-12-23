@@ -28,7 +28,7 @@ paths:
 
 **放哪裡、怎麼標**:
 - public:`components/<Name>/` 或 `patterns/<name>/`,storybook title `Design System/Components/<Name>/...` 或 `Design System/Patterns/<Name>`
-- internal:放同樣的地方,在 spec frontmatter 標記:元件在 `traits` 加 `- isInternal`,pattern 寫 `internal: true`(也支援 `components/Internal/<Name>/`,目前沒有元件用),storybook title `Design System/Internal/<Name>/...` OR `Design System/Internal Patterns/<Name>`(設計師預設看不到)
+- internal:放同樣的地方,在 spec frontmatter 標記:元件在 `traits` 加 `- isInternal`,pattern 寫 `internal: true`(寫成別的樣子不算,會照樣進根入口;也支援 `components/Internal/<Name>/`,目前沒有元件用),storybook title `Design System/Internal/<Name>/...` OR `Design System/Internal Patterns/<Name>`(設計師預設看不到)
 - 只有給 DS 自己用的 export 才在 JSDoc 加 `@internal`(使用端的編輯器會顯示提醒)
 - **Root barrel front-door 排除(2026-06-05,user Q2 拍板)**:internal 元件/pattern **不進** `packages/design-system/src/index.ts`(套件根入口),**只**經 per-component subpath `@qijenchen/design-system/{components,patterns}/<Dir>` 取用 —— 對應 user 原則「internal 要**另外包裝過 + 自行確認**才可用,不得直接 front-door 使用;public 才可直接用」。分類以 spec frontmatter 為準,產生器照它排除;改分類 → 改 frontmatter 再重產。**重產時機**(DS repo 專用,消費端沒有 barrel 要重產):增刪元件 / pattern 目錄、改元件主檔或目錄的 `index.ts`、增刪 `hooks/` 或 `lib/` 的檔、改 `tokens/` 的 `.ts` 之後,先重產元件 index 再重產 root barrel(`gen-component-indexes.mjs` → `gen-design-system-barrel.mjs`),Claude 端由 PostToolUse hook `auto_regen_ds_barrel.sh` 寫入當下自動重跑、其他 agent 手動跑這兩支,CI 重跑兩支、產物有差就紅。兩支的完整路徑:`scripts/gates/static/gen-component-indexes.mjs`、`scripts/gates/static/gen-design-system-barrel.mjs`。
   - **符號級 `@internal` 排除(2026-07-18)**:public 元件裡的私有 context / helper,在它的 JSDoc 行首標 `/** @internal */`,就不進根入口(subpath 仍拿得到)。`//` 註解或說明文字裡提到 `@internal` 不算。
@@ -114,6 +114,6 @@ paths:
 **元件不得自包全域 Provider**(Tooltip / Theme / Toast / Portal)— 由應用層統一設定;元件自己包會蓋掉應用層的設定(劫持全站)。**判斷**:Context 是行為狀態(open / size)→ 可包;全域外觀配置(delay / theme / portal / variant defaults)→ 禁止。唯一例外:`Tooltip` 在外層完全沒有 `TooltipProvider` 時就地補(沒有設定可蓋;`tooltip.spec.md`「邊界狀態」)。
 
 **shadcn 目錄後續新增元件 vs DS 既有**:「遵循 shadcn 框架」指寫法(forwardRef / Slot / data-* / cva),不是它目錄裡的元件都要換過去。shadcn 是把原始碼複製進來,換過去也收不到上游更新。先看 DS 有沒有等價物(「有等價物又帶來新行為」與「沒有、只是組合」兩種的做法是 2026-12-23 AI 推導):
-- 有(Empty、FileItem、Field、CircularProgress、FieldControlGroup…)→ 不論它只是組合、還是帶來新的行為,都**不換架構、不改名**(`meta-patterns.md` M23);值得的狀態、寫法或行為逐項評估成 DS prop(改到規格 → 先問 user),在該元件 spec 補一行對照(同檔 M22)與還缺什麼
+- 有(Empty、FileItem、Field、CircularProgress、FieldControlGroup…)→ 不論它只是組合、還是帶來新的行為,都**不換架構、不改名**(`meta-patterns.md` M23);值得的狀態、寫法或行為逐項評估成 DS prop(規格寫的行為會變 → 先問 user),在該元件 spec 補一行對照(同檔 M22)與還缺什麼(只補這一行不用問)
 - 沒有,而它帶來新的行為(Radix 核心、新的互動模型)→ 走 `/new-component` 近親評估
 - 沒有,而它只是組合 → 照 `packages/design-system/ds-canonical/references/build-ui-canonicals.md` 先查,兩張表都沒命中才自建

@@ -21,10 +21,10 @@ originSessionId: b1e3fe19-f71f-4828-b483-cf3fe2323f47
 兩天內所有 DS 內部消融在那台機器上都沒有差別,本機也重現不出 —— 因為頁面內容不是變數、那支腳本不在本機。早就寫好的歸因量具晚了兩天才用。
 
 ## How to apply
-1. **效能 A/B 必同網域、同主機**:main 與分支都用 Netlify(`main--<site>` vs `<branch>--<site>`),或都用 github.io。跨網域的差異先當網路/注入,不當程式碼。
+1. **效能 A/B 必同網域、同主機**:main 與分支都用 Netlify(`main--<site>` vs `<branch>--<site>`;github.io 只有 main)。跨網域的差異先當網路/注入,不當程式碼。
 2. **先歸因再消融**:任何「慢」先用 `long-animation-frame` 的 `scripts[].sourceURL / invoker` 看長幀裡是誰(`scripts/user-probe/loaf-attribution.js` 貼進 Console),再決定要不要動程式碼。不是我們的 sourceURL → 不是我們的問題。
 3. 遇到 user 的機器回報 SwiftShader / 異常核心數 / 只有某網域慢:先問「這頁有沒有被注入非建置內的 script」(`document.scripts` 或 LoAF 來源),再開工。
-4. 若要在那台機器上驗收 Netlify 預覽:請 user 的 IT 把 `*.netlify.app` 加白名單,或改看 github.io。
+4. 若要在那台機器上驗收 Netlify 預覽:請 user 的 IT 把 `*.netlify.app` 加白名單;已合進 main 的可以改看 github.io。
 5. 相關:M32 儀器錨例 (h)(`packages/design-system/ds-canonical/skills/design-system-audit/references/historical-bugs.md`)。
 6. **同一個環境也會改寫輸入事件**(2026-09-16):user 在該機器上「拖一下 FAB 就開面板」,本機 135 次真滑鼠拖曳零誤開、程式碼自 9/8 起零改動;
    唯一能重現的是「pointermove 被丟掉 / 合併」與「click 比 pointerup 晚一個 task 送達」兩種形狀 —— 正是輸入經代理轉送會發生的事。

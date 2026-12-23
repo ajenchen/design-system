@@ -92,52 +92,6 @@
 
 ---
 
-## Chart of audit → bug class（2026-04 歷史對照:當時 27-audit numbering,Groups A–K;現行 dim 編號與 Groups A–Q 以 `SKILL.md`「The audit dimensions」為準）
-
-### Group A — Correctness (P0)
-| Audit | Primary bug class | Secondary |
-|-------|-------------------|-----------|
-| 1. cva defaultVariants 三方漂移 | Three-way default drift | Family classification |
-| 2. SSOT dead link | Dead link pointers | Heading drift |
-| 3. SSOT reciprocal | Missing reverse pointer | Cross-spec inconsistency |
-| 4. Tailwind v4 / tailwind-merge grep | `[--foo]` silent fail | Unregistered utility strip |
-| 5. Token 消費紀律 | Hardcoded hex / rgba | Raw pixel values |
-
-### Group B — Spec hygiene (P1)
-| Audit | Primary bug class | Secondary |
-|-------|-------------------|-----------|
-| 6. Spec Rule A 文字品質 | Spec text pollution | Visual description leaks |
-| 7. Spec Rule B 邊界案例 | Missing boundary coverage | Scope misapplication |
-| 8. 7-維度 對標覆蓋 | Missing DS dimension | Thin spec |
-
-### Group C — Code conformance (P1)
-| Audit | Primary bug class | Secondary |
-|-------|-------------------|-----------|
-| 9. shadcn passthrough 完整度 | Missing forwardRef / displayName | Missing ...props / cva export |
-| 10. a11y 基本覆蓋 | Missing aria-label | Non-button onClick |
-
-### Group D — Story layer (P1)
-| Audit | Primary bug class | Secondary |
-|-------|-------------------|-----------|
-| 11. Story 三層齊全 | Missing stories layer | Internal vs Components 誤分 |
-| 12. Story 人話範例 | Placeholder / abstract labels | Extreme unrealistic |
-| 13. Anatomy Figma-inspect 完整度 | Missing sections / dev-lang | Density dual / no swatches |
-
-### Group E — System-level (P1)
-| Audit | Primary bug class | Secondary |
-|-------|-------------------|-----------|
-| 14. 命名一致性 | Folder/file case mismatch | H1 heading drift |
-| 15. Canonical governance + generated projection 一致性 | Internal contradictions | Dead internal references |
-
-### Group F — Architecture compliance (P1, session-learned)
-| Audit | Primary bug class | Secondary |
-|-------|-------------------|-----------|
-| 16. Layout Family 宣告 | 元件缺 Family declaration | 系統遊離 |
-| 17. Prop value 跨元件認知衝突 | 同 literal 不同語義 | 違反命名三重 test #3 |
-| 18. shadcn compat alias 回流 | `npx shadcn add` 遺留 alias | 硬寫 Tailwind shadow |
-
----
-
 ## Meta-Pattern layered index (2026-04-21 rebuild)
 
 After the 2026-04-21 governance rebuild, each historical bug maps to one of the Meta-Patterns in `packages/design-system/ds-canonical/rules/meta-patterns.md`. The index below is the canonical mapping; specific bug classes are kept below as historical context, but future bugs should be classified into a Meta-Pattern first.
@@ -148,6 +102,7 @@ After the 2026-04-21 governance rebuild, each historical bug maps to one of the 
 - **Input `variant="bare"`**(2026-04-20):FileViewer ZoomInput 發明新 variant 未先 grep 既有 Input variant 值;事後 codify 進 Input spec 但 discovery pattern 有誤(不該先發明)
 - **Row 硬刻 `<div><Icon/><span/><Button/></div>`**(反覆發生):應用 MenuItem + slot components
 - **Loading overlay 手刻 `<div absolute inset-0 flex center>`**(反覆發生):應用 `<Empty icon={<CircularProgress/>}/>` 或 Input `loading` prop(現行:loading 用 `<Skeleton>` 或 `role="status"` 包 `<CircularProgress>`,Empty 不當 spinner-only loading host —— `empty.spec.md`「禁止事項」)
+- 關閉鈕用 Button 還是 Inline Action 的分界 2026-04-22 定案,走 item-anatomy「Predicate」SSOT
 
 ### M2 — 消費 3rd-party lib 必驗 rendered DOM
 
@@ -159,6 +114,7 @@ After the 2026-04-21 governance rebuild, each historical bug maps to one of the 
 ### M3 — Portal 逃逸 subtree context
 
 - **FileViewer DropdownMenu dark subtree 變亮**(2026-04-20 / AR26):Portal 到 document body,不繼承 FileViewer `data-theme="dark"` subtree,需顯式 forward + 強制 `bg-surface-raised` 等 dark token class
+- **密度規則的演變**:早期部分 overlay(Popover / Tooltip)刻意 lock `md` 非 inherit(當時 density.spec.md 明訂);2026-11-11 起改為浮層預設不鎖、禁用 `data-density` master switch,見 `density.spec.md`「Canonical 情境 1」與 meta-patterns M3
 
 ### M4 — Group 元件必隔離 fieldCtx
 
@@ -169,6 +125,7 @@ After the 2026-04-21 governance rebuild, each historical bug maps to one of the 
 
 - **DateGrid today + selected bar 色隱形**(2026-04-21):today bar 用 `bg-primary` 藍色,selected cell bg 也是藍色 → bar 隱形;正解 `[&[data-selected=true]>button]:after:bg-on-emphasis` 在 selected 時切白
 - **DateGrid today bar 過於貼近 button 邊**(2026-04-21):`bottom-[2px]` 離 button 底太近,視覺「黏邊」;正解 `bottom-[5px]` 貼近數字行底
+- **DatePicker 另外兩種疊加**:`hover + disabled` 時 ring 仍顯示;`range + today` 時兩個指示器重疊
 
 ### M6 — Stakeholder gate 強制進階稽核
 
@@ -184,27 +141,9 @@ After the 2026-04-21 governance rebuild, each historical bug maps to one of the 
 
 ---
 
-## Meta-Pattern M1-M17 origins(2026-04-24 搬自舊 provider bootstrap 3rd column)
+## Meta-Pattern M7-M17 origins(2026-04-24 搬自舊 provider bootstrap 3rd column)
 
-Each Meta-Principle 起源於具體 bug 類型。Canonical `rules/meta-patterns.md` M-row 第 3 欄壓到 ≤80 字,完整歷史在這。
-
-### M1 — 視覺決策前必消費 SSOT
-自發明 `variant="bare"` / Sheet 表單 gap 沒用 layout-space token / Header 高度沒用 `--chrome-header-height` / Row 沒用 item-anatomy / Toolbar 按鈕群 gap 不對齊 action-bar canonical。2026-04-22 dismiss Button/Inline Action 分界後走 item-anatomy「Predicate」SSOT。
-
-### M2 — 消費 3rd-party lib 必驗 rendered DOM
-react-day-picker `data-range-*` attribute 不存在(我們 CSS selector 無效);react-zoom-pan-pinch fit-to-page 算錯(混淆 object-contain 跟 transform scale);wheel step 10% 太粗。任何 lib 升級可能 silent breakage。
-
-### M3 — Portal 逃逸 subtree context
-DropdownMenu 在 dark subtree 變亮(theme 未 forward);density 規則:部分 overlay(Popover / Tooltip)刻意 lock `md` 非 inherit(當時 density.spec.md 明訂;2026-11-11 起改為浮層預設不鎖、禁用 `data-density` master switch,見 `density.spec.md`「Canonical 情境 1」與 meta-patterns M3);未來任何 Portal 元件都要檢視。
-
-### M4 — _Group 元件必隔離單 item 的 fieldCtx
-Checkbox 在 CheckboxGroup 內所有 label 抑制(所有 item 共用 fieldCtx.id + hasFieldWrapper → label 重複被抑制 / 所有 item 共用 id 點擊只 toggle 第一個)。未來任何 `*Group` 類容易犯同樣模式。
-
-### M5 — 視覺 canonical 必 spec 聲明所有 state 疊加
-DatePicker `today + selected`:藍 bar 疊在藍底隱形;`hover + disabled`:ring 仍顯示;`range + today`:指示器重疊。單一 state 有定義不夠,必聲明所有兩兩 / 三疊加。
-
-### M6 — Stakeholder-visible 產出強制進階稽核
-2026-04-20 FileViewer 初版不看 action-bar spec / button 間距錯 / dismiss 用 Button / header 沒 token / 視覺不整齊就上給人看;被 user 發現 AR26-38 共 8+ 項。若 merge 前過 /component-quality-gate Phase 4.5 進階模式 + /visual-audit 兩層,多數應當場攔下。
+每一條起源於哪一種具體的錯。M1–M6 的在上面「Meta-Pattern layered index」。
 
 ### M7 — 新 protocol 必 cross-check 既有 Meta-Principle
 2026-04-21 `principle-audit-protocol.md` v1 寫完沒套 Phase 0 全掃到 D6b/D6c,被 user 抓到「這也是跟一致性有關」才補。AI 寫新東西時套用既有原則有盲點,寫完必反向檢視。
@@ -722,6 +661,8 @@ meta-patterns.md 每個 session 都讀;M23 / M32 / M36 / M37 第 2 欄裡有日�
 ## 規格搬出的經過原文(2026-12-05 knowledge-prune,BL-192)
 
 起因是 `data-table.spec.md` 與 `sidebar.spec.md` 超過 foundational spec 的行數上限(`hooks/lib/_size_budget.sh`);2026-12-05〜06 擴成逐字讀完 `packages/design-system/src` 全部 104 份規格(S1 / S2 兩組各 52 份),各規格裡夾在規則句中的有日期事件經過、修前實測、撤回 / 更正前的原句與量測對照組搬來這裡,多數一份規格一小節,下面是**逐字原文**(規則句、畫法與判準留在原處;原文的相對路徑改寫成從 repo 根起算、指向本檔的路徑改寫成段名,其餘未動)。
+
+**2026-12-23 那一輪搬出的原文不在這裡**:量大,而這個檔隨套件出貨;改成每份規格一檔,住 `governance/archive/2026-12-23-spec-moved/`(檔名 = 規格檔名,只在設計系統自己的庫裡)。
 
 ### DataTable「五、Header vs Body 的視覺區隔」:選取欄漏線的「歷史怎麼走到這一步」
 

@@ -1,6 +1,6 @@
 {
   "_provenance": {
-    "contractDigest": "sha256:5fdaa766eefacc54090e4ddbc93f3f7ba573d05507f06981df50e12ed8b71ae5",
+    "contractDigest": "sha256:958e9fdefe9ec16f2521ce0b4d21ef2f95bd24146aeddb8f72b6a3491a80c48d",
     "generated": true,
     "generator": "@qijenchen/governance",
     "generatorVersion": "0.1.0-beta.168",
@@ -108,15 +108,6 @@
       "skillAliases": [],
       "skillBindings": {
         "canonical-reviewer": {
-          "invocation": {
-            "strategy": "main-context"
-          },
-          "reviewClass": "tier-0-governance",
-          "selectionPolicy": "highest-certified-independent-review-v1",
-          "self": "codex",
-          "transport": "external-or-orchestrator"
-        },
-        "codex-collab": {
           "invocation": {
             "strategy": "main-context"
           },

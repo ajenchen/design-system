@@ -245,10 +245,10 @@ esac
 #   ② 判定只住 lib/spec-default-alignment.mjs:改到的句子用反引號寫出 `prop` 與預設值,而同資料夾 tsx 的 cva defaultVariants /
 #      解構預設 / `?? 字面量` 對同名 prop 是另一個值 → 擋(exit 2,與 E.1 / E.2 同一級)。一致或無從比較 → 不出聲。
 #   ③ 量具失效(TypeScript 不在、tsx 解析失敗)→ GOVERNANCE_INTEGRITY exit 70,不得讀成「一致」。
-# 收窄後會放行的真違規(knowledge-prune SKILL「Hook 判定收窄」(1)):不是以 prop 字面量寫出的預設 —— 錨例那種幾何預設
+# 收窄後會放行的真違規(收窄一支 hook 一定要寫明;knowledge-prune/SKILL.md「Hook 判定收窄」):不是以 prop 字面量寫出的預設 —— 錨例那種幾何預設
 #   (「width 預設 = trigger 寬」)、表格欄位裡的預設、沒有反引號的散文、由具名常數或運算式決定的預設,以及 tsx 不在同一個資料夾。
 #   錨例那一類現在由各元件的瀏覽器閘量(SelectMenu 寬度 = scripts/gates/browser/overlay-height-cap-invariant.mjs W 列),本段不接。
-# 違規對照格(同上 (2)):tests/test_check_canonical_propagation.sh E.3.4(spec 寫 `size` 預設 `md`、tsx 是 'sm' → 擋;收窄前是提醒)
+# 同樣寫法放在違規情境、收窄後仍要擋的測試(同一條規定要附):tests/test_check_canonical_propagation.sh E.3.4(spec 寫 `size` 預設 `md`、tsx 是 'sm' → 擋;收窄前是提醒)
 #   與 E.3.5(與程式一致 → 不出聲;收窄前會提醒)。收窄前後全樹重放(104 份 spec 整檔當成改到的行):0 筆不一致,19 句有對到 tsx 預設而且一致。
 case "$FILE_PATH" in
   *.spec.md)

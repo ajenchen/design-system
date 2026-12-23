@@ -1,8 +1,8 @@
-# Audit Subagent Prompts(全 dim per `SKILL.md SSOT`)
+# Audit Subagent Prompts(只收要 AI 讀內容判的維度)
 
-> 本檔只寫「要 AI 讀內容判」的維度怎麼判。每一維抓什麼、誰判,看 `SKILL.md`「The audit dimensions」同編號那一列。PURE-JUDGMENT 維(分類住 `scripts/tools/audit-coverage-matrix.mjs`)一定有同編號的段落;沒有段落的維度照那一列做:程式或 hook 判的讀結果,那一列寫「逐元件判」「逐檔判」的部分自己讀。
+> 每一維抓什麼、誰判,看 `SKILL.md`「The audit dimensions」同編號那一列。這裡沒有同編號段落的維度照那一列做:程式或 hook 判的讀結果,其餘自己讀(例:第 71 維的 (a) 到 (f))。PURE-JUDGMENT 維(分類住 `scripts/tools/audit-coverage-matrix.mjs`)一定有同編號的段落。
 
-**程式判的部分只讀結果,不要另寫搜尋重做一次**:確定性指令讀同一個 commit 的 PR CI(`node scripts/tools/run-deterministic-deep-audit.mjs --from-ci --dims=<編號>`;讀不到才 `--execute`)。hook 判的維度,PR CI 已用同一支 hook 重播設計系統每個已追蹤的檔(`scripts/gates/static/hook-ci-replay-invariant.mjs`),既有違規列在 `scripts/data/hook-ci-replay-baseline.json`。讀不到同一個 commit 的 CI(例:改動還沒推)→ 本機跑同一支 `node scripts/gates/static/hook-ci-replay-invariant.mjs`(新檔要先 `git add` 才掃得到)。全部 hook 一起跑很久,可以加 `--hooks=<那一維寫的 hook 檔名>` 只跑一支;這樣只列命中、不比基準,既有違規自己對上面那份清單。
+**程式判的部分只讀結果,不要另寫搜尋重做一次**:確定性指令讀同一個 commit 的 PR CI(`node scripts/tools/run-deterministic-deep-audit.mjs --from-ci --dims=<編號>`;讀不到才 `--execute`)。hook 判的維度,PR CI 已用同一支 hook 重播設計系統每個已追蹤的檔(`scripts/gates/static/hook-ci-replay-invariant.mjs`),既有違規列在 `scripts/data/hook-ci-replay-baseline.json`。讀不到同一個 commit 的 CI(例:改動還沒推)→ 本機跑同一支 `node scripts/gates/static/hook-ci-replay-invariant.mjs`(新檔要先 `git add` 才掃得到)。全部 hook 一起跑很久,可以加 `--hooks=<那一維寫的 hook 檔名>` 只跑一支;這樣只列命中、不比基準,既有違規自己對上面那份清單。一支 hook 常管好幾條,命中只算那一列寫的條號(例:第 39 維只算 C.4);完整訊息加 `--json-out=<檔>` 看。
 
 **每份 prompt 都掃全設計系統,不抽樣**;派工時要附的覆蓋與三層覆核文字,用 `SKILL.md`「NO-SAMPLE」那一節的範本。
 
@@ -792,7 +792,7 @@ Your job: for each component in `packages/design-system/src/components/*/`:
 3. 程式已經是 token(`h-[var(--chrome-header-height)]` / `px-loose` 等),規格卻還寫落差 = reverse drift。例:file-viewer 規格寫「h-14 硬寫不消費 token」,程式早已改用 `--chrome-header-height`
 
 Report ONLY violations。Format:
-- `<Component>: spec.md L<N> 寫「<drift keyword>」 vs <X>.tsx L<M> 已 token-ified `<actual className>`(spec 漏改)`
+- `<Component>: spec.md L<N> 寫「<規格那一句的原字>」 vs <X>.tsx L<M> 已 token-ified `<actual className>`(spec 漏改)`
 
 End: `N components checked, M reverse drift gaps.` Under 400 words. Don't fix.
 ```

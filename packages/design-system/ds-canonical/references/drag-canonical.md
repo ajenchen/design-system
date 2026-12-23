@@ -59,7 +59,7 @@ TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,�
    descendant 等限制先過濾，再做幾何 collision。
 4. **視覺只消費共享 primitive**：source opacity、row/column indicator、把手游標、ghost 重建與
    no-op helper 由 `drag-visual.ts` 提供；元件不可另造平行 class。
-5. **會捲動、會被裁切的目標,落點看畫面,不用 dnd-kit 的矩形**【AI 推導,工程修正】:指標底下由上往下的元素(`elementsFromPoint`)略過拖影,
+5. **會捲動、會被裁切的目標,落點看畫面,不用 dnd-kit 的矩形**(用 `closestCenter` 的小清單與表格的欄頭不在內,見「Collision canonical」)【AI 推導,工程修正】:指標底下由上往下的元素(`elementsFromPoint`)略過拖影,
    最上面那個元素在哪一列裡,那一列就是落點(要是這張表、這棵樹自己的列);被裁掉、被蓋住、不在這張表的都不算。
    原因:dnd-kit 量矩形時不看裁切(拖出容器下緣,會落在看不見的那一列),也扣掉元素自己的 transform(靠 transform 定位的列全部疊在最頂那一列,量幾次都一樣)。
    所以不用 `MeasuringStrategy.Always` 補救(每捲一步重量全部,量法沒有變),也不做 document-wide、只看 Y 軸的 target 搜尋。
@@ -81,7 +81,7 @@ TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,�
    |---|---|---|---|---|
    | 文件 / 清單類(項目自己的 Enter / 空白鍵 = 選取) | `Cmd/Ctrl+Shift+方向鍵` | 每按即 commit,反向鍵即 undo | TreeView(`tree-view.spec.md`「鍵盤重排」) | Notion / Todoist(cite 住 tree-view.spec.md 該段) |
    | 分頁列(項目自己的 Enter / 空白鍵 = 啟用分頁) | `Ctrl+Shift+Page Up` / `Page Down` | 每按即 commit 往左 / 往右一格,反向鍵即 undo;兩種 `activationMode` 同一組鍵 | Tabs(TabsList `enableReorder`) | Chrome / Firefox / VS Code(cite 住 tabs.spec.md「鍵盤鍵位的世界級對照」) |
-   | 小型可排序清單的把手(把手只有拖曳這一件事) | 空白鍵 / Enter 提起、方向鍵移、空白鍵 / Enter 放下、Esc 取消 | 抓取模式(dnd-kit `KeyboardSensor`,`useSortableListSensors()` 預設) | DataTable 欄位顯示面板 / 排序面板、產品同類清單 | dnd-kit KeyboardSensor 預設鍵 |
+   | 小型可排序清單的把手(把手只有拖曳這一件事) | 空白鍵 / Enter 提起、方向鍵移、空白鍵 / Enter 放下、Esc 取消 | 抓取模式(dnd-kit `KeyboardSensor`,`useSortableListSensors()` 預設) | DataTable 欄位顯示面板 / 排序面板、產品同類清單;DataTable 欄頭(焦點在欄頭本身,不是裡面的排序鈕) | dnd-kit KeyboardSensor 預設鍵 |
    | 表格 / 試算表類 | (未定;`Cmd/Ctrl+Shift+方向鍵` 在這類是擴選,不得直接沿用) | — | DataTable 列 | Excel / Smartsheet / Airtable |
    | 只有指標拖曳(鍵盤不拖,同一個結果走項目自己的另一條路,例:看板卡片「⋯」選單裡的「移到…」) | 無拖曳鍵(感測器只掛指標) | 鍵盤 / 讀屏使用者經那條路完成同一個結果 | 產品看板(`useDragAccessibility({ keyboard: 'none' })`) | [Atlassian Pragmatic drag and drop](https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines):每個可拖項目要有一顆按鈕,打開列出各種結果的選單 |
 
@@ -115,8 +115,8 @@ TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,�
 | 目標 | 用什麼 |
 |---|---|
 | 緊密的小清單,永遠要選最近的一項(每一項都畫在頁面上;放在會捲動的面板裡也是這一列) | `closestCenter` |
-| 指標離開合法 target 就要取消(有 gap、跨範圍;表頭這種不會被裁切的格) | 有指標座標 → 只用 `pointerWithin`;沒有指標座標(鍵盤)才用 `rectIntersection`(下面的範例) |
-| 虛擬捲動的列、樹(看不見的列不能被選中) | 看畫面找落點(invariant 5);指標不在任何一列上 → 沒有落點;沒有指標座標才用 `rectIntersection`。例:`data-table.tsx` `rowDropCollisionDetection`。TreeView 多一步:指標在樹的空白處或外緣時改看拖影蓋到哪一列(上面矩陣) |
+| 指標離開合法 target 就要取消(有 gap、跨範圍;表格的欄頭也是這一種) | 有指標座標 → 只用 `pointerWithin`;沒有指標座標(鍵盤)才用 `rectIntersection`(下面的範例) |
+| 虛擬捲動的列、樹(看不見的列不能被選中) | 看畫面找落點(invariant 5);指標不在任何一列上 → 沒有落點;沒有指標座標才用 `rectIntersection`。例:`data-table.tsx` `rowDropCollisionDetection`。TreeView 多一步:指標在樹的空白處或外緣時改看拖影(上面矩陣),放哪裡照指標算(在那一列上方 = 之前,下方 = 之後;比資料夾更靠右 = 放進去,比一般項目更靠左 = 放到上一層)。只有 TreeView 這樣做,新元件要不要照做還沒有人定,遇到先問 |
 
 ```ts
 const collisionDetection = (args) => {

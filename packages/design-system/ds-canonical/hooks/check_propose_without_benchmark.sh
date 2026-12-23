@@ -4,7 +4,8 @@
 # check_propose_without_benchmark.sh — M26 mechanical enforcement(2026-05-26 backfill per
 # user verbatim「該程式化的都沒程式化」)。
 #
-# ── 第一件事:要 AI 提視覺 / 行為方案(PROPOSE_TRIGGER_RE)、過去約 20 輪卻沒有 WebFetch / WebSearch → 注入「先取 ≥ 3 個來源才提」──
+# ── 第一件事:要 AI 提視覺 / 行為方案(PROPOSE_TRIGGER_RE)、過去約 20 輪 WebFetch / WebSearch 合計不到 2 次 → 注入「先取 ≥ 3 個來源才提」──
+# 查過 2 次就不提醒;有沒有取滿 3 個來源,這裡不判。
 # 規則正本 = meta-patterns.md M26 與 propose-options/SKILL.md。
 # ⚠️ 本 hook **不可**升 exit 2:UserPromptSubmit 的 exit 2 擋的是 user 輸入本身。會擋的一端在 Stop 的 check_propose_discipline.sh:
 # r3_planning_doc_cite(本輪寫進 planning / report / handoff 開頭目錄的 .md 請 user 拍板卻沒有出處)、r2(回覆裡「規定 / 必配」類斷言沒附出處)。
@@ -39,7 +40,7 @@
 #   B. 沒有任何行首 harness 框(FEEDBACK_HARNESS_FRAME_RE:<agent-message、<task-notification 等)、但有 `[… → DS]` 標頭行 → 算(user 把回報原文貼進來)。
 #   同 session 子代理交回的 <agent-message>:harness 把報告每行縮排,框內不會有行首的跨 session 框 → A 不成立;B 被框擋掉。
 # 已知認不到:(1) 跨 session 訊息不用這個框的 provider —— 只剩 B;(2) 回報裡沒有任何訊號字、也沒有 `→ DS]` 標頭;
-#   (3) user 用自己的話轉述、沒貼原文標頭;(4) 已知誤認:跨 session 的進度 / 詢問剛好帶編號或「回報」二字(上面 3 則)——
+#   (3) user 用自己的話轉述、沒貼原文標頭;(4) 已知誤認:跨 session 的進度 / 詢問剛好帶編號或「回報」二字 ——
 #   注入文字已寫明「只是進度或詢問就照常回應」,誤認只多一段提示。
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire

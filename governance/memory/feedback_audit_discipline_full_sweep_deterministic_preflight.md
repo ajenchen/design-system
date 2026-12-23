@@ -11,7 +11,7 @@ originSessionId: a689a78e-f264-4c1f-b881-0859a7a12135
 
 ## How to apply(統一)
 
-派工單照 SKILL.md「NO-SAMPLE」那一節的範本整段貼,不可弱化;要做 Dim 40/41/42 的,另寫「先跑 `audit-content-quality.mjs --check`、完整輸出貼進 report」;每張都寫「Phase 0.5 的 preflight 紀錄必存在,否則 BLOCKER」。
+派工單照 SKILL.md「NO-SAMPLE」那一節的範本整段貼,不可弱化;要做 Dim 40/41/42 的,另寫「先跑 `audit-content-quality.mjs --check`、完整輸出貼進 report」;每張都寫「Phase 0.5 的 preflight 紀錄必存在,否則 BLOCKER」(代理自己查,沒有就停下回報)。
 
 ## Sub-rule 1 — NO-SAMPLE 全盤掃(原 full_sweep_not_sample)
 
@@ -36,7 +36,7 @@ Dim 40/41/42(title canonical / name jargon / placeholder)**必跑** `node script
 ## Mechanical enforcement
 
 - **會擋**:派工單含抽樣字樣 → `check_audit_sample_escape.sh` 派工前後都攔(exit 2);story 品質 → PR CI 的 `npm run story-quality:check`。
-- **只提醒**:`stop_self_audit.sh` 對抽樣字樣只記 WARN,由下一回合注入。
+- **只提醒**:稽核報告檔含抽樣字樣 → `check_audit_post_report_validator.sh` 當場提醒,這一項不擋(同一支也看別的項目,那些會擋,例:缺回執、宣稱做過獨立審查)。
 - **沒有機器擋**:preflight 有沒有真的跑,沒有任何 hook 檢查,只靠照 SKILL Phase 0.5 做。
 
 原 Sub-rule 4(rerun 收斂)、5(audit-FIX 分權)、5b(magic number ≠ 違規)已被上游吸收,住處與原文(含 user 原話)→ `packages/design-system/ds-canonical/skills/design-system-audit/references/historical-bugs.md`「核心規則與記憶搬出的經過原文」。

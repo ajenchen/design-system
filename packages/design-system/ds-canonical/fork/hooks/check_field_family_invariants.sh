@@ -252,10 +252,10 @@ esac
 #   浮層開著時外框維持「聚焦」的框(一般 border-primary;錯誤欄位維持 border-error);只認欄位自己的浮層;
 #   按鈕類觸發照舊「開著 = 自己的 hover」。
 #   user 採納的是上面這條規則;「用欄位自己寫的記號 data-field-open 來認」是 2026-11-13 的 AI 工程判斷(實作手段),不是 user 的決定。
-# 住所(2026-11-13 工作副本當時位置):
-#   樣式 = components/Field/field-wrapper.tsx 三條 compound(:79 一般、:102 錯誤、:238 無框款),只認 `data-[field-open]`;
-#   記號 = lib/composite-field-focus.ts `FIELD_OPEN_ATTR`(:47-48「唯一寫入者 = 本模組的 fieldOpenProps」)/ `fieldOpenProps`(:50-53;各欄位外框自己展開,寫在 consumer 的 props 之後);
-#   外框為什麼不認 Radix 通用的 data-state="open" = 同檔檔頭最後一段(:36-45);
+# 住所:
+#   樣式 = components/Field/field-wrapper.tsx 帶 `data-[field-open]` 的三條 compound(一般、錯誤、無框款),只認這個記號;
+#   記號 = lib/composite-field-focus.ts `FIELD_OPEN_ATTR`(唯一寫入者 = 同檔的 `fieldOpenProps`;各欄位外框自己展開,寫在 consumer 的 props 之後);
+#   外框為什麼不認 Radix 通用的 data-state="open" = lib/composite-field-focus.ts「外框不認 Radix 通用的」那一句起;
 #   規格 = components/Field/field.spec.md「Field state machine」;按鈕類 = patterns/element-anatomy/inline-action.spec.md「互動狀態」表。
 # 「開著 = hover 框」(`data-[state=open]:border-border-hover`)是 2026-11-13 以前的規定,現在正是要擋的「改回舊寫法」。
 # M7 broad-vs-narrow 3-column:
@@ -339,7 +339,7 @@ case "$FILE_PATH" in
      產品自己做的欄位控件(第三方編輯器等)用根出口的 fieldChromeVariants({ mode, error }) 當外框 class,
      宿主上展開 {...fieldOpenProps(open)} —— 靜止 / 滑過 / 聚焦 / 開著 / 錯誤 / 停用與 DS 欄位同一份(BL-149)。
   2. 欄位外框不認 Radix 通用的 \`data-[state=open]\`:那個屬性任何一層 Trigger 都會寫,外面的浮層把欄位當觸發點時
-     會蓋到欄位外框上(lib/composite-field-focus.ts 檔頭最後一段)。要改開著的框 → 改 field-wrapper.tsx 的 \`data-[field-open]\` 那幾條。
+     會蓋到欄位外框上(理由見 lib/composite-field-focus.ts「外框不認 Radix 通用的」那一句起)。要改開著的框 → 改 field-wrapper.tsx 的 \`data-[field-open]\` 那幾條。
   3. 按鈕類觸發(Button / inline action)不適用本條,照舊「開著 = 自己的 hover」(inline-action.spec.md「互動狀態」表)。
 規則:components/Field/field.spec.md「Field state machine」;記號:lib/composite-field-focus.ts(FIELD_OPEN_ATTR / fieldOpenProps)。
 例外:行尾 \`// @field-state-ring-allow: <reason>\`

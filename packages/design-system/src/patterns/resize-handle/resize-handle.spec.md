@@ -134,5 +134,4 @@ Phase 3-4 原訂「需獨立 RFC + user 拍板」(2026-05-21 AI 提的施工順�
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `app-shell.spec.md`
-- `data-table-known-defects.spec.md`
 - `split-button.spec.md`

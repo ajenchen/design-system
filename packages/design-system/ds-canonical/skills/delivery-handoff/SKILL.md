@@ -36,7 +36,8 @@ description: Generate stakeholder-ready handoff documentation when a product / f
 
 照 [inventory-checklist](references/inventory-checklist.md) 對目標功能的程式跑一次，得到元件、設計代碼與無障礙清單。數字都來自指令，不憑印象。
 
-- Component / story 母集 = `node scripts/gates/static/gen-ds-story-manifest.mjs` 產出的 manifest(禁憑記憶列)。產品端讀套件附的 `ds-story-manifest.json`。它列出設計系統全部的元件和 story：交付頁要連到某個元件的範例時，名稱和 story id 照它寫。
+- Component / story 母集 = `node scripts/gates/static/gen-ds-story-manifest.mjs` 產出的 manifest(禁憑記憶列)
+  - 產品端讀套件附的 `ds-story-manifest.json`。它列出設計系統全部的元件和 story：交付頁要連到某個元件的範例時，名稱和 story id 照它寫。
 
 ### Phase 2 — UI flow 圖生成
 

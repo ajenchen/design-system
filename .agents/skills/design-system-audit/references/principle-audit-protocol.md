@@ -68,7 +68,7 @@ Phase 0 只建表、不判決。只讀一份規格就判,一定漏掉跨規格�
 |--------------|------|----------|
 | spec 聲明的原則世界級對照有疑 | **CLASSIFY** | 照下方核心公式;看 benchmark 證據有沒有唯一答案 |
 | 跨 spec 矛盾 **兩邊都有 rationale** | **CLASSIFY** | 照下方核心公式;看 evidence 能不能收斂成一個 user-visible semantics |
-| 新增／刪除 governance canonical rule | **AUTO(P2E)** | 工程治理 policy 由 agent 依 evidence/hard gates 決策 |
+| 新增／刪除 governance canonical rule | **AUTO(P2E)**;源自 user 原話的規則要退場,先問 user | 照下方核心公式;原話保護到哪裡看 `packages/design-system/ds-canonical/skills/knowledge-prune/references/scope-and-proof.md`「使用者原話與已拍板的規則」 |
 | 命名決策(新 prop value / 新術語)| **CLASSIFY** | 照下方核心公式;public component semantics 屬產品面,機械命名/治理屬工程面 |
 | 工程治理 scope 擴充 / 收緊 | **AUTO(P2E)** | 依 frozen scope、least privilege 與 tests |
 | 擴產品/UI/UX SSOT 新 branch | **STOP(P2H)** | 核心公式的 P2H 類 — 2026-04-21 Inline Action icon 案例屬此 |
@@ -79,7 +79,7 @@ Phase 0 只建表、不判決。只讀一份規格就判,一定漏掉跨規格�
 本檔的分權只寫這一處(上表與下方各 scan 步驟的 CLASSIFY 都照它),依據 `AGENTS.md`「# 自主執行 canonical」(含 independent review 何時才加)。
 
 ```
-動工程／治理 canonical substantive meaning → P2E AUTO
+動工程／治理 canonical substantive meaning → P2E AUTO(源自 user 原話的規則要退場,先問 user)
 動產品／UI／UX canonical 且存在真取捨 → P2H STOP(exact target-bound decision)
 對齊 canonical / 表達統一 / 補 pointer → AUTO(直接修)
 ```
@@ -258,7 +258,7 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 
 ## 常見 false positive 記憶(活文件,每次 audit 回填)
 
-**sub-agent 跑 D6 前必讀此節與 `audit-prompts.md`「常見 false positive(記憶)」,避免重複過去 FP**。一般維度的誤判(深色模式、空狀態、ARIA、對標維度、Inspector)只記在那一份;這裡只收 D6 專屬的(現有的在上方 D6e 的「常見 FP 記憶」)。
+**sub-agent 跑 D6 前必讀此節與 `audit-prompts.md`「常見 false positive(記憶)」,避免重複過去 FP**。一般維度的誤判只記在那一份;這裡只收 D6 專屬的(現有的在上方 D6e 的「常見 FP 記憶」)。
 
 ### Meta-lesson(AI 自我提醒)
 

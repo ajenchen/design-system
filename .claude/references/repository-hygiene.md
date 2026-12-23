@@ -63,7 +63,7 @@ README:第二層有一半是生成視圖 / provider 目錄,放不了手寫 READM
 - R5:每個第一層(資料夾與檔)與第二層資料夾都有一筆 charter(收什麼 / 不收什麼 / 類別);未分類的路徑、
   對不到任何路徑的 charter 都紅並指名。
 - R6:每個檔要嘛被別的正本 / 手寫檔引用(完整路徑、路徑尾段、全 repo 唯一的檔名、import —— 相對路徑與
-  repo 內每份 `tsconfig*.json` 的 `paths` 別名,讀設定不寫死;Vite 別名必須與它一致型別檢查才過),要嘛是
+  repo 內每份 `tsconfig*.json` 的 `paths` 別名,讀設定不寫死;Vite 別名要跟它一致,型別檢查才會過),要嘛是
   build graph 的生成物,要嘛被 `conventions` 或該區 charter 的 `purposeGlobs` 寫明用途;其餘是孤兒,
   必須登記在 `findings`(kind=orphan,附處理方式與 `expiresOn`)。不算引用的:證據紀錄 / 封存(non-authority)、
   分類檔自己、`repositoryAreas.ledgers` 列的登記帳(待辦正本 `governance/backlog/items.json` 與生成的
@@ -76,7 +76,7 @@ README:第二層有一半是生成視圖 / provider 目錄,放不了手寫 READM
   暫時豁免;現在沒有資料夾靠這個豁免)。200 的依據:定這條時已分類的資料夾最大是 145 張視覺基線,留成長空間。
 - R10(BL-412):追蹤 / 未忽略的文字檔不准有本機家目錄絕對路徑(`/Users/<帳號>/`、`/home/<帳號>/`、
   `C:\Users\<帳號>\`;公開 repo,路徑帶帳號名與雲端硬碟資料夾名)—— 換 repo 相對路徑或 `<佔位>`。佔位帳號名
-  登記在政策檔 `developerHomePaths.placeholderUsers`;共用檔要等合回點套草稿才清的,登記 `pendingRemovals`
+  登記在政策檔 `developerHomePaths.placeholderUsers`;共用檔要等各包合併時才由協調者改,還沒清掉的先登記 `pendingRemovals`
   (附到期日;到期、或檔裡已沒有字面都紅)。字面與 `check-provider-neutral-ssot-residue.mjs` 同一個(配對測試逐字比)。
 - 引用索引只讀 4 MiB 以下的文字檔(更大的是資料或產物,不當引用來源)。
 - 到期前 30 天起在 release:status 列為快到期(只印、不紅;同 exemption-expiry 的提醒窗)。

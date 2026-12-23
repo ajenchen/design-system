@@ -61,7 +61,7 @@ const required = [...new Set([
   MEMORY,
   ...indexedMemoryFiles(),
   ...principleGovernedFiles(),
-  'packages/design-system/ds-canonical/skills/codex-collab/SKILL.md',
+  'packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md',
   'scripts/tests/test-2-scenario-architecture.mjs',
   'scripts/gates/static/plugin-structure-validate.mjs',
   'scripts/tools/run-gate-meta-tests.mjs',
@@ -77,10 +77,11 @@ function activateMemory(root, filename, body) {
   const path = join(root, relativePath)
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, body)
-  mutateText(root, MEMORY, value => value.replace(
-    '\n---\n',
-    `\n- [active poison](${filename}) — fixture\n\n---\n`,
-  ))
+  // 分隔線以上(沒有分隔線就是整份)都是生效中的索引:毒的那一列接在那一段的最後
+  mutateText(root, MEMORY, value => {
+    const [active, ...archived] = value.split('\n---\n')
+    return [`${active.trimEnd()}\n- [active poison](${filename}) — fixture\n`, ...archived].join('\n---\n')
+  })
   return path
 }
 
@@ -312,7 +313,7 @@ try {
   activePoisonPath = activateMemory(
     fixture,
     'active-nonexistent-step-poison.md',
-    'Canonical required read: `packages/design-system/ds-canonical/skills/codex-collab/SKILL.md` Step 0.4.\n',
+    'Canonical required read: `packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md` Step 0.4.\n',
   )
   activePoison = run(fixture)
   assert.notEqual(activePoison.status, 0, 'an active memory cited a nonexistent canonical skill step')

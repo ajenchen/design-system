@@ -31,7 +31,7 @@ description: user 要某件事永遠照規矩發生(「確保 X」「一定要�
 - 要一次處理累積的糾正紀錄 → `/codify-corrections`
 - 要列選項給 user 選 → `/propose-options`
 
-## Workflow(8 phases)
+## Workflow
 
 ### Phase 0 — Parse user rule(必跑)
 
@@ -54,7 +54,7 @@ Output:
 
 ≥ 3 家對照(Polaris / Material / Atlassian / Ant / Carbon / Apple HIG / VS Code / Figma / Storybook 官方 / Spotify Backstage;純治理規則沒有對應的設計系統,對照工程組織的做法)。每家寫具體實作名與網址或來源,看不到原始碼的標 closed,不寫沒查到的來源。跟對照做法不同的地方要寫理由。
 
-不到 3 家 → 繼續查一手來源;仍不足就不立這條,把缺口寫明;user 親口定的原則照立,對照不足就在規則旁寫明缺口【AI 推導 2026-12-23】。只有「要不要採用沒有對照的原創產品／UI／UX 原則」才交 user。
+不到 3 家 → 繼續查一手來源;仍不足就不立這條,Phase 5 收據的 `Benchmark:` 寫明缺哪幾家;user 親口定的原則照立,對照不足就在規則旁寫明缺口【AI 推導 2026-12-23】。只有「要不要採用沒有對照的原創產品／UI／UX 原則」才交 user。
 
 ### Phase 2 — M17 SSOT 識別(必跑)
 
@@ -70,7 +70,7 @@ Output:
 
 ### Phase 4 — 5-Layer enforcement plan(必跑)
 
-五層照 M14 那一份,**至少 3 層真落地**;只有 2 層就補一層。下面的「落地後驗證」不算層數,不能湊數:
+五層照 M14 那一份,**至少 3 層真落地**。下面的「落地後驗證」不算層數,不能湊數:
 
 | Layer | 用途 | 範例 |
 |------|------|------|
@@ -86,7 +86,7 @@ Output:
 - 機械可判斷 + 高頻寫 → 必加 Hook
 - 多步驟,或含平台上只有人能做的動作 → 必加 Skill(人只做那個動作,不替工程做決定)
 - 規則本身 → 必加 canonical rule / owning spec.md,寫四樣:規則、為什麼、怎麼套用、世界級依據;像能力宣告的(例:可不可以多選)寫進 spec 檔頭的 `traits`
-- 這一層能擋的那種錯,user 從沒反映過 → 不做這一層;跳過後不到 3 層就補一層
+- 上面三條沒要求的層:它能擋的那種錯 user 從沒反映過 → 不做;跳過後不到 3 層就補一層
 
 ### Phase 5 — Authority classification + plan receipt(必跑但非 blanket stop)
 
@@ -94,7 +94,7 @@ Output:
 ```
 原話(逐字,為準): <Phase 0 原話 + 出處;或 BL 編號 + 逐句覆蓋表>
 Rule(索引,不是基準): <Phase 0 結構化;沒蓋到的句子 → 去處>
-Benchmark: <Phase 1 3 家對照>
+Benchmark: <Phase 1 對照 3 家;不足寫缺哪幾家>
 SSOT: <Phase 2 home + 是否 SSOT 本身>
 下游影響: <Phase 3 retire 候選>
 落地 plan(M14 五層,至少 3 落地):
@@ -108,7 +108,7 @@ Authority: <ENGINEERING-AUTO | PRODUCT-UIUX-DECISION | HUMAN-PLATFORM-ACTION>
 Substantive 動議: <工程 → evidence/review/rollback；產品 UI/UX 真取捨 → 題目備妥就先送(`propose-options`「給 user 的決策頁」)>
 ```
 
-`ENGINEERING-AUTO`(含改規則、刪規則、換正本位置、補指標)直接進 Phase 6，不等 user 確認。`PRODUCT-UIUX-DECISION`,或共同 bootstrap `canonical-decision-authority` 區塊列的只有人能做的事才停;平台動作前先把唯一的工程方案與能做的預檢做完。
+`ENGINEERING-AUTO`(含改規則、刪規則、換正本位置、補指標)直接進 Phase 6，不等 user 確認;源自 user 原話的規則除外:要退場先問 user。`PRODUCT-UIUX-DECISION`,或共同 bootstrap `canonical-decision-authority` 區塊列的只有人能做的事才停;平台動作前先把唯一的工程方案與能做的預檢做完。
 
 ### Phase 6 — Execute(每層 commit / verify)
 
