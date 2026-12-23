@@ -43,6 +43,7 @@ interface CarouselProps {
   /**
    * 箭頭放哪,同時決定配色:`inside`(預設)疊在照片、影片上,滑過或鍵盤聚焦才出現,箭頭與指示點固定白色、箭頭有深色底;
    * `outside` 放在內容外側(左右各讓出一顆箭頭的位置)、一直看得到,到端點顯示停用,配色跟著頁面走。投影片是文字卡時用。
+   * 只有一個停靠位置時沒有東西可換,兩種都收掉箭頭,`outside` 讓出的位置也一起收掉。
    */
   arrowPlacement?: 'inside' | 'outside'
   setApi?: (api: CarouselApi) => void
@@ -192,7 +193,7 @@ const Carousel = React.forwardRef<
         <div
           ref={ref}
           onKeyDownCapture={handleKeyDown}
-          className={cn('group/carousel relative', arrowPlacement === 'outside' && (orientation === 'horizontal' ? 'px-[calc(var(--field-height-md)+var(--layout-space-loose))]' : 'py-[calc(var(--field-height-md)+var(--layout-space-loose))]'), className)}
+          className={cn('group/carousel relative', arrowPlacement === 'outside' && scrollSnaps.length !== 1 && (orientation === 'horizontal' ? 'px-[calc(var(--field-height-md)+var(--layout-space-loose))]' : 'py-[calc(var(--field-height-md)+var(--layout-space-loose))]'), className)}
           role="region"
           aria-roledescription="carousel"
           aria-label={t('carousel', 'regionLabel', '輪播')}
@@ -324,7 +325,7 @@ const CarouselPrevious = React.forwardRef<HTMLButtonElement, ArrowProps>(
     },
     ref,
   ) => {
-    const { orientation, arrowPlacement, scrollPrev, canScrollPrev } = useCarousel()
+    const { orientation, arrowPlacement, scrollPrev, canScrollPrev, scrollSnaps } = useCarousel()
     const outside = arrowPlacement === 'outside'
     const { t } = useI18n()
     // aria-label prop → I18nProvider `carousel.previous` → DS 預設
@@ -335,6 +336,8 @@ const CarouselPrevious = React.forwardRef<HTMLButtonElement, ArrowProps>(
         className={cn(
           'absolute z-10 text-foreground',
           !outside && arrowWrapperClass,
+          // 只有一個停靠位置:放外側的也收起(carousel.spec.md「邊界狀態」)
+          outside && scrollSnaps.length === 1 && HIDE_AT_END_UNLESS_KEYBOARD,
           orientation === 'horizontal'
             ? cn(outside ? 'left-0' : 'left-3', 'top-1/2 -translate-y-1/2')
             : cn(outside ? 'top-0' : 'top-3', 'left-1/2 -translate-x-1/2 rotate-90'),
@@ -377,7 +380,7 @@ const CarouselNext = React.forwardRef<HTMLButtonElement, ArrowProps>(
     },
     ref,
   ) => {
-    const { orientation, arrowPlacement, scrollNext, canScrollNext } = useCarousel()
+    const { orientation, arrowPlacement, scrollNext, canScrollNext, scrollSnaps } = useCarousel()
     const outside = arrowPlacement === 'outside'
     const { t } = useI18n()
     // aria-label prop → I18nProvider `carousel.next` → DS 預設
@@ -388,6 +391,8 @@ const CarouselNext = React.forwardRef<HTMLButtonElement, ArrowProps>(
         className={cn(
           'absolute z-10 text-foreground',
           !outside && arrowWrapperClass,
+          // 只有一個停靠位置:放外側的也收起(carousel.spec.md「邊界狀態」)
+          outside && scrollSnaps.length === 1 && HIDE_AT_END_UNLESS_KEYBOARD,
           orientation === 'horizontal'
             ? cn(outside ? 'right-0' : 'right-3', 'top-1/2 -translate-y-1/2')
             : cn(outside ? 'bottom-0' : 'bottom-3', 'left-1/2 -translate-x-1/2 rotate-90'),
