@@ -155,6 +155,7 @@
       "components/PeoplePicker/people-picker.principles.stories.tsx#EmptyStateRule": "components/PeoplePicker/people-picker.principles.stories.tsx#UsageGuidance",
       "components/PeoplePicker/people-picker.principles.stories.tsx#SingleVsMultiRule": "components/PeoplePicker/people-picker.principles.stories.tsx#UsageGuidance",
       "components/PeoplePicker/people-picker.stories.tsx#Clearable": "components/PeoplePicker/people-picker.stories.tsx#Multi",
+      "components/PeoplePicker/people-picker.stories.tsx#WithError": "components/PeoplePicker/people-picker.stories.tsx#Single",
       "components/ProgressBar/progress-bar.principles.stories.tsx#AffixRule": "components/ProgressBar/progress-bar.principles.stories.tsx#UsageGuidance",
       "components/ProgressBar/progress-bar.principles.stories.tsx#StatusRule": "components/ProgressBar/progress-bar.principles.stories.tsx#UsageGuidance",
       "components/RadioGroup/radio-group.principles.stories.tsx#DecisionNodeRule": "components/RadioGroup/radio-group.principles.stories.tsx#UsageGuidance",

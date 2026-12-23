@@ -178,25 +178,22 @@ export const Inspector: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <ExampleSection title="單行高度與頭像尺寸" description={<>欄位高度依密度 md、lg 排列。頭像與箭頭依尺寸調整。選單頭像的兩個數字，依序是沒有說明、有說明時的大小。只要有一人帶說明，整份選單都用較大的頭像。單選頭像和堆疊的第一個頭像距左側 <code>--field-px</code>（12 px）。</>}>
+    <ExampleSection title="頭像大小" description="頭像跟著欄位尺寸改。選單裡只要有一人帶說明，整份選單都用較大的頭像。">
       <DocTable>
-          <thead>
-            <tr>
-              <Th>尺寸</Th>
-              <Th>高度變數</Th>
-              <Th>欄高（px）</Th>
-              <Th>欄位頭像（px）</Th>
-              <Th>選單頭像（px）</Th>
-              <Th>箭頭（px）</Th>
-              <Th>字級</Th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><Td mono>sm</Td><Td mono>--field-height-sm</Td><Td>28 / 32</Td><Td>20</Td><Td>20 / 32</Td><Td>16</Td><Td mono>text-body</Td></tr>
-            <tr><Td mono>md（預設）</Td><Td mono>--field-height-md</Td><Td>32 / 36</Td><Td>24</Td><Td>24 / 32</Td><Td>16</Td><Td mono>text-body</Td></tr>
-            <tr><Td mono>lg</Td><Td mono>--field-height-lg</Td><Td>36 / 40</Td><Td>24</Td><Td>24 / 40</Td><Td>20</Td><Td mono>text-body-lg</Td></tr>
-          </tbody>
-        </DocTable>
+        <thead>
+          <tr>
+            <Th>尺寸</Th>
+            <Th>欄位（px）</Th>
+            <Th>選單，都沒有說明（px）</Th>
+            <Th>選單，有人帶說明（px）</Th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><Td mono>sm</Td><Td>20</Td><Td>20</Td><Td>32</Td></tr>
+          <tr><Td mono>md（預設）</Td><Td>24</Td><Td>24</Td><Td>32</Td></tr>
+          <tr><Td mono>lg</Td><Td>24</Td><Td>24</Td><Td>40</Td></tr>
+        </tbody>
+      </DocTable>
       <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
         {(['sm', 'md', 'lg'] as const).map(size => (
           <ExampleGroup key={size}>

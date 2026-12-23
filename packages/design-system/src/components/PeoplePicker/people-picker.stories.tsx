@@ -1,3 +1,4 @@
+// @story-trait-rationale: isInputLike -> Single — 最後一段還沒選人就送出:欄位變紅,下方寫出要做什麼,選了人就消失(form-validation.spec.md)。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
@@ -70,6 +71,23 @@ const assignablePeople = samplePeople.map((p) =>
   p.name === 'Eric Tsai' ? { ...p, disabled: true, disabledReason: '休假中，下週二回來前不能指派' } : p,
 )
 
+/* 還沒選人就送出:Field 給紅框與下方的說明,選了人就消失。field-open-border-invariant.mjs 量這一格開著時的外框 */
+const RequiredAssignee = () => {
+  const [value, setValue] = React.useState<PersonValue | null>(null)
+  return (
+    <Field required invalid={value == null}>
+      <FieldLabel>任務負責人</FieldLabel>
+      <PeoplePicker
+        value={value}
+        people={assignablePeople}
+        onChange={next => setValue(next[0] ?? null)}
+        aria-label="任務負責人"
+      />
+      {value == null && <FieldError>請指派一位任務負責人</FieldError>}
+    </Field>
+  )
+}
+
 /* ── 單人（互動） ── */
 const SinglePicker = () => {
   const [val, setVal] = React.useState<PersonValue | null>(samplePeople[0])
@@ -87,35 +105,17 @@ const SinglePicker = () => {
       <ExampleSection title="停用欄位">
         <PeoplePicker mode="disabled" value={val} />
       </ExampleSection>
+      <ExampleSection title="還沒選人就送出">
+        <RequiredAssignee />
+      </ExampleSection>
     </ExampleStack>
   )
 }
 
 export const Single: Story = {
   name: '單人',
-  parameters: { docs: { description: { story: '改選負責人，選單會收起，新的人取代原本那位，下面三段跟著換。Eric Tsai 正在休假，滑過他的名字或用方向鍵移到該列，可查看不能指派的原因。' } } },
+  parameters: { docs: { description: { story: '改選負責人，選單會收起，新的人取代原本那位，任務清單、唯讀和停用三段跟著換。Eric Tsai 正在休假，滑過他的名字或用方向鍵移到該列，可查看不能指派的原因。最後一段是必填欄位，選了人，紅框和提醒就消失。' } } },
   render: () => <SinglePicker />,
-}
-
-function PeoplePickerErrorExample() {
-  const [value, setValue] = React.useState<PersonValue | null>(null)
-  return (
-    <Field required invalid={value == null} className="max-w-xs">
-      <FieldLabel>任務負責人</FieldLabel>
-      <PeoplePicker
-        value={value}
-        people={samplePeople}
-        onChange={next => setValue(next[0] ?? null)}
-        aria-label="任務負責人"
-      />
-      {value == null && <FieldError>請指派一位任務負責人</FieldError>}
-    </Field>
-  )
-}
-
-export const WithError: Story = {
-  name: '驗證錯誤',
-  render: () => <PeoplePickerErrorExample />,
 }
 
 /* ── 停用某位成員(BL-059)── */
