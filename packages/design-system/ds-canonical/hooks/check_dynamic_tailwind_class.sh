@@ -11,8 +11,9 @@
 # 正解(對齊 fieldWrapperStyles 的 `h-field-md` cva-literal 慣例):class 名必須是**完整 literal**;
 #   要隨變數選 class 用 literal map:`{ sm:'h-table-row-sm', md:'h-table-row-md', lg:'h-table-row-lg' }[size]`。
 #
-# Scope:production tsx/ts(packages/design-system/src + apps)。CSS var 插值(`var(--x-${y})` / arbitrary
-#   value `[...${...}]`)不在此列(那是值,不是 class 名;且 CSS var 真存在,fail-loud 不同機制)。
+# Scope:production tsx/ts(packages/design-system/src + apps)。方括號或 CSS 變數名裡的插值
+#   (`[...${...}]`、`var(--x-${y})`)這支不判,但寫在 class 裡一樣不會生效;要隨變數變的值寫在 `style`
+#   (references/tailwind-gotchas.md「class 名裡有插值」)。
 # Escape:`// @dynamic-tailwind-allow: <理由>` per-line.
 # @implements packages/design-system/ds-canonical/references/tailwind-gotchas.md#class 名裡有插值 「class 名一律寫成完整字面值」
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire

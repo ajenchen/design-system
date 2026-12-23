@@ -759,7 +759,7 @@ test('provider skill registry rejects same-provider peers and unknown provider i
   const schemaPath = resolve(REPO_ROOT, 'scripts/schemas/provider-skill-semantics.schema.json')
   const registry = readJson(registryPath)
   const schema = readJson(schemaPath)
-  assert.equal(registry.$schema, './schemas/provider-skill-semantics.schema.json')
+  assert.equal(resolve(REPO_ROOT, 'scripts/data', registry.$schema), schemaPath)
   assert.equal(schema.$id, 'https://qijenchen.dev/schemas/provider-skill-semantics-v3.json')
   assert.deepEqual(registry, PROVIDER_SKILL_SEMANTICS)
 
@@ -776,22 +776,22 @@ test('provider skill registry rejects same-provider peers and unknown provider i
   }
 
   const spoofed = structuredClone(PROVIDER_REGISTRY)
-  spoofed.providers.find((item) => item.id === 'codex').adapter.skillBindings['codex-collab'].peer = 'codex'
+  spoofed.providers.find((item) => item.id === 'codex').adapter.skillBindings['canonical-reviewer'].peer = 'codex'
   assert.throws(
-    () => buildProviderSkillDriver({ skillName: 'codex-collab', targetProvider: 'codex', registry: spoofed }),
+    () => buildProviderSkillDriver({ skillName: 'canonical-reviewer', targetProvider: 'codex', registry: spoofed }),
     /fixed peer|capability-based selection|must NOT have additional properties/,
   )
   const invalidSemantics = structuredClone(registry)
   invalidSemantics.skills[0].unexpected = true
   assert.throws(() => validateProviderSkillSemantics(invalidSemantics), /committed JSON Schema/)
   assert.throws(
-    () => buildProviderSkillDriver({ skillName: 'codex-collab', targetProvider: 'future-provider' }),
+    () => buildProviderSkillDriver({ skillName: 'canonical-reviewer', targetProvider: 'future-provider' }),
     /ADAPTER-BLOCKED/,
   )
 })
 
 test('high-risk provider skills are semantic thin drivers and never invoke the current provider as their independent peer', () => {
-  const expected = ['canonical-reviewer', 'codex-collab', 'deep-audit-cross-codex', 'independent-review']
+  const expected = ['canonical-reviewer', 'deep-audit-cross-codex', 'independent-review']
   assert.deepEqual(PROVIDER_SKILL_SEMANTICS.skills.filter((skill) => skill.projection === 'provider-thin-driver').map((skill) => skill.name).sort(), expected)
   assert.deepEqual(
     PROVIDER_SKILL_SEMANTICS.skills.map((skill) => skill.name).sort(),

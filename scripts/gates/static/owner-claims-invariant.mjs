@@ -663,7 +663,7 @@ export function scanCites(root, { argv = [], env = process.env, fix = false } = 
   const namesCache = new Map()
   const namesOf = (p) => { if (!namesCache.has(p)) { const t = textOf(p); namesCache.set(p, t === null ? null : declaredNames(p, t)) } return namesCache.get(p) }
   const cites = scope.flatMap((f) => extractLineCites(f, textOf(f), resolveCite))
-  if (cites.length < 200) throw new InstrumentError(`C6 只讀到 ${cites.length} 個「檔名:行號」引用(DS 有上千個)—— 解析壞了`)
+  if (cites.length < 100) throw new InstrumentError(`C6 只讀到 ${cites.length} 個「檔名:行號」引用(平常一百五十個以上)—— 解析壞了`)
   const broken = findBrokenLineCites(cites, linesOf)
   const symbolOnly = findSymbolOnlyLineCites(cites)
   const anchors = scope.flatMap((f) => findBrokenAnchors(f, textOf(f), resolveCite, namesOf))

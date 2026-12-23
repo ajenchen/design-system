@@ -19,8 +19,8 @@ import { EMPTY_DISPLAY } from '@/design-system/components/Field/field-wrapper' /
  *                   （檔案資訊、訂單詳情、settings summary）
  *
  * ── divided（horizontal 專用，預設 false）──
- * 每個 item 下方加 `border-b border-divider`，rows 視覺對齊。長列表、key 長度
- * 不一時需要對齊格線才易讀 → 開 divided；短列表（< 4 rows）不需要。
+ * 每個 item 下方加 `border-b border-divider`，rows 視覺對齊。檔案資訊、設定這類
+ * 逐列查的 → 開 divided；其餘 ≥ 4 列或標籤長短差很多 → 開；否則不開(description-list.spec.md「divided(horizontal 專用)」)。
  *
  * ── 標籤與值的對齊(horizontal;2026-12-16)──
  * 錨線 = 文字一行(1lh):標籤與值第一行內容的中線都在第一行的中線上(Field「Control area」核心原則,錨高換成文字行)。
@@ -63,7 +63,7 @@ export interface DescriptionListProps extends React.HTMLAttributes<HTMLDListElem
   orientation?: DescriptionListOrientation
   /**
    * horizontal 模式下每個 item 下方加分隔線以對齊 rows。預設 false。
-   * 短列表（< 4 rows）不需要；檔案 metadata 等長列表、key 長度不一時建議開。
+   * 檔案資訊、設定這類逐列查的 → 開；其餘 ≥ 4 列或標籤長短差很多 → 開；否則不開。
    */
   divided?: boolean
 }

@@ -144,7 +144,7 @@ if [ -n "$PHANTOM" ]; then
 🚨 [P0 BLOCKER] 幻覺 layout-space token(CSS 未定義 = silent 0 = 佈局黏死):
 $PHANTOM
 → 白名單 = layoutSpace.css 宣告的 --layout-space-{${LAYOUT_SPACE_NAMES//|/,}}(SSOT 現讀)。
-  要更大一級間距 → 用 loose;真需新 tier → 走 DS token 新增流程(layoutSpace.spec),禁 consumer 端自創。
+  比 loose 再大一級 = 組與組之間,上下各一個 loose(合計 loose × 2;layoutSpace.spec.md 規則 3「組 ↔ 組」);真需新 tier → 走 DS token 新增流程(layoutSpace.spec),禁 consumer 端自創。
   錨例:2026-07-08 WM --layout-space-distant ×4 處,整個 detail modal 區塊黏死。
 EOF_PH
   exit 2

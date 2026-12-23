@@ -1,12 +1,7 @@
 #!/bin/bash
 # check_consumer_app_invariants.sh — P0 BLOCKER ×4 — consumer app DS 使用紀律(2026-05-27/28 user directive 家族)
 #
-# 2026-06-11 prune merge(user 拍板「照你建議做」;59→51 headroom):
-# #   r1_no_ds_catalog = 原 check_consumer_no_ds_catalog.sh(規則逐字搬入,BLOCKER 級別與 escape 標記不變)
-#   r2_story_baseline = 原 check_consumer_story_baseline.sh(規則逐字搬入,BLOCKER 級別與 escape 標記不變)
-#   r3_ds_primitive_misuse = 原 check_consumer_ds_primitive_misuse.sh(規則逐字搬入,BLOCKER 級別與 escape 標記不變)
-#   r4_app_story_title = 原 check_consumer_app_story_title.sh(規則逐字搬入,BLOCKER 級別與 escape 標記不變)
-# 原檔 → packages/design-system/ds-canonical/hooks/retired/2026-06-11-prune-merge/
+# 2026-06-11 四支獨立 hook 併成一支(user 拍板「照你建議做」):r1_no_ds_catalog、r2_story_baseline、r3_ds_primitive_misuse、r4_app_story_title。
 # 各規則跑在獨立子 shell:規則內 exit 不中斷其他規則;任一 exit 2 → 整體 exit 2。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
@@ -20,8 +15,10 @@
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story 「讀者操作後才開啟模態浮層。截圖、無障礙和互動測試需要的開啟快照集中在 `test-only` 的 `OpenSnapshot`」
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「產品頁的第一層依資料夾區分。」
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「產品的共用層依 `governance/shared-workspaces.json` 登記，名稱取自 `packages/` 下第一層目錄。」
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「| 應用程式 `apps/` | `Apps/{app-kebab-name}/{Page Purpose}` |」
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「| 已登記的共用層 `packages/` | `Packages/{name}/{Page Purpose}` |」
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「| 應用程式 `apps/` | `Apps/{app-kebab-name}/{Page Purpose}` |」
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名與顯示 「| 已登記的共用層 `packages/` | `Packages/{name}/{Page Purpose}` |」
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 `shadow-sm/md/lg`」
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「硬寫色值」
 # @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「header 內**所有 field-height 控件**(Button / Input / Select / SegmentedControl / Combobox 等)一律 `sm`,禁混雜不同 field height」
 # @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「分組標題帶總數時 = **標題靠左、純數字靠右**(space-between,即 suffix slot 位置 `ml-auto`)」
 # @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「(1) chevron = **title 後的 suffix inline action**(非 prefix、非獨立按鈕群)」
@@ -131,11 +128,11 @@ fi
 
 if [ -n "$VIOLATIONS" ]; then
   cat >&2 << EOF
-🚨 CONSUMER-NO-DS-CATALOG BLOCKER(P0,2026-05-27 user 永久 directive「確保跟 ds repo 一模一樣」+ M31 codex synthesis)
+🚨 CONSUMER-NO-DS-CATALOG BLOCKER(P0,2026-05-27 user 永久 directive「確保跟 ds repo 一模一樣」)
 
   Consumer file $FILE 違反:
 $(echo -e "$VIOLATIONS")
-  per M31 codex synthesis SSOT:
+  分工:
     - DS owns per-component canonical pixels(all inventory-discovered components × applicable story tiers in DS Storybook)
     - PW(consumer)owns 真實業務 composition demos(AppShell Dashboard etc.)
     - Catalog → DS canonical Storybook iframe/link proxy,**禁** PW 重寫 <DS.X minimal mock>
@@ -217,7 +214,7 @@ if [ -z "$USED" ]; then exit 0; fi
 if grep -qE '@story-baseline:[[:space:]]*\S' <<<"$CONTENT"; then exit 0; fi
 
 cat >&2 << EOF
-🚨 CONSUMER-STORY-BASELINE BLOCKER(P0,2026-05-27 M31 codex synthesis)
+🚨 CONSUMER-STORY-BASELINE BLOCKER(P0,2026-05-27)
 
   Consumer file $FILE 用高風險 DS primitive 但無 \`// @story-baseline:\` marker:
 $(echo "$USED" | sed 's/^/    • /')
@@ -234,7 +231,7 @@ $(echo "$USED" | sed 's/^/    • /')
         // @story-baseline: @qijenchen/design-system/components/<Name>/<name>.stories.tsx#<ExportName>
         例:// @story-baseline: @qijenchen/design-system/components/Sidebar/sidebar.stories.tsx#IconCollapse
     (b) Escape:\`// @story-baseline-allow: <rationale>\` 顯式 documented exception
-        (eg. pure behavior test / per ds-story-manifest.json exception list)
+        (eg. pure behavior test)
 
   完整 mapping → node_modules/@qijenchen/design-system/ds-story-manifest.json(DS package ship)
 EOF
@@ -295,13 +292,13 @@ if [ -n "$VIOLATIONS" ]; then
 
   File $FILE detected anti-pattern DS API usage:
 $(echo -e "$VIOLATIONS")
-  per M31 codex synthesis SSOT + DS spec.md citations(file:line 在每條 violation).
+  有規格出處的,附在該條的括號裡。
 
   Anchor:user 2026-05-27 抓 7 個 visual bug 全 root cause = consumer minimal-mock 抹平
   DS canonical 設計意圖。本 hook 攔 production 重犯同 pattern。
 
   修法 2 選 1:
-    (a) 改用 DS canonical pattern(per file:line cited spec).
+    (a) 改用 DS canonical pattern(照各條「→」後面的寫法).
     (b) Escape:加 \`// @ds-misuse-allow: <rationale>\` 顯式 documented per file OR per line.
 EOF
   exit 2
@@ -410,7 +407,7 @@ fi
 
 # Pattern 2: <LinkInput placeholder=...> without value prop
 if _r3_has LinkInput && grep -qE '<(DS\.)?LinkInput[^>]+placeholder=' <<<"$CODE_CONTENT" && ! grep -qE '<(DS\.)?LinkInput[^>]+(value|defaultValue)=' <<<"$CODE_CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - <LinkInput placeholder=...> 沒 value prop = placeholder-only mode 抹平 link/edit canonical (per link-input.spec.md:18,48-58)\n"
+  VIOLATIONS="${VIOLATIONS}  - <LinkInput placeholder=...> 沒 value prop = placeholder-only mode 抹平 link/edit canonical (per link-input.spec.md「兩種顯示狀態」)\n"
 fi
 
 # Pattern 8: 硬寫色值 / 字級 / shadow 繞過 DS token(2026-06-02 CF conformance-model 補主防線 —
@@ -460,7 +457,7 @@ fi
 
 # Pattern 10(2026-06-16,user 抓 fork prototype 手刻 table 不用 DataTable):RAW PRIMITIVE 手刻
 # r3 既有 Pattern 1-9 只抓「DS 元件用錯」(<DS.X> 已在用但用法錯),漏掉**根本沒用 DS 元件、亂刻
-# raw HTML** —— 即 mindset #2 +「# SSOT 消費 canonical」+ build-ui-canonicals.md:9「命中既有元件
+# raw HTML** —— 即 mindset #2 +「# SSOT 消費 canonical」+ build-ui-canonicals.md「命中既有元件
 # → 必消費,不 hand-craft raw HTML 繞過」這條**必定遵循大原則**的機械閘缺口。反 pattern 由
 # build-ui-canonicals.md ❌→✅ 對照表(SSOT)驅動。零誤判:只抓高信心 raw-tag 訊號;<DS.X> 元件是
 # PascalCase + DS. prefix 不匹配小寫 raw tag;node_modules 已於上方排除;有理由可 @ds-misuse-allow escape。
@@ -677,7 +674,7 @@ PY
 }
 fi
 if [ "$TABLE_CLASSIFICATION" = "violation" ]; then
-  VIOLATIONS="${VIOLATIONS}  - 手刻 raw <table><thead>/<tbody> 資料表 → 必用 <DataTable columns={...} data={...} />(build-ui-canonicals.md:18 ❌→✅ SSOT;這是「優先消費既有元件」大原則,無理由不得手刻)\n"
+  VIOLATIONS="${VIOLATIONS}  - 手刻 raw <table><thead>/<tbody> 資料表 → 必用 <DataTable columns={...} data={...} />(build-ui-canonicals.md「資料表格」那一列 ❌→✅;這是「優先消費既有元件」大原則,無理由不得手刻)\n"
 elif [ "$TABLE_CLASSIFICATION" != "clean" ]; then
   printf '🚨 GOVERNANCE_INTEGRITY: native-table classifier returned invalid state:%s\n' "$TABLE_CLASSIFICATION" >&2
   exit 70
@@ -690,19 +687,19 @@ if _r3_has 'grid-cols-[' && grep -qE 'grid-cols-\[' <<<"$CODE_CONTENT" && grep -
   VIOLATIONS="${VIOLATIONS}  - 偽表格簽名(div grid-cols + header bg + row 常數):div-grid 手刻資料表 → 必用 <DataTable size=\"sm\" maxHeight=\"none\">(舊寫法 height=\"auto\" 已移除;data-table.spec「嵌入式表格」canonical;WM MembersTab 等 5 檔錨例)。真非表格 grid 佈局 → 行內 @handcraft-table-ok: <rationale>\n"
 fi
 if _r3_has '<img' && grep -qE '<img\b[^>]*rounded-full' <<<"$CODE_CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 手刻 <img ... rounded-full> 頭像 → 必用 <Avatar>(build-ui-canonicals.md:26)\n"
+  VIOLATIONS="${VIOLATIONS}  - 手刻 <img ... rounded-full> 頭像 → 必用 <Avatar>(build-ui-canonicals.md「使用者頭像」那一列)\n"
 fi
 if _r3_has '<select' && grep -qE '<select\b' <<<"$CODE_CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - native <select> 手刻下拉 → 必用 <Select> / <DropdownMenu>(build-ui-canonicals.md:15)\n"
+  VIOLATIONS="${VIOLATIONS}  - native <select> 手刻下拉 → 必用 <Select> / <DropdownMenu>(build-ui-canonicals.md「Select / 下拉選單」那一列)\n"
 fi
 # 2026-07-08 WM 戰役 R4:手刻表單 validation 簽名(WM CreateWorkItemDialog 註解引 canonical
 # 卻手刻 showErrors state = M23(d)「cite 存在 ≠ consume」;useFormValidation hook 零消費偵測缺口)。
 # 簽名 = 檔內有 showErrors/submitAttempt 類 state + FieldError 渲染,但無 useFormValidation import。
 if _r3_has useState && _r3_has FieldError && grep -qE '\b(showErrors|showError|submitAttempt|attemptedSubmit)\b' <<<"$CODE_CONTENT" && grep -q 'FieldError' <<<"$CODE_CONTENT" && ! grep -q 'useFormValidation' <<<"$CODE_CONTENT" && ! grep -q '@form-validation-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 手刻表單 validation state(showErrors/submitAttempt + FieldError)→ 必消費 useFormValidation hook(form-validation.spec 規則 1 blur/7 全驗/8 DOM 序 anchor 隨 hook 自帶;root barrel 有 export)。特殊表單 → 行內 @form-validation-ok: <rationale>\n"
+  VIOLATIONS="${VIOLATIONS}  - 手刻表單 validation state(showErrors/submitAttempt + FieldError)→ 必消費 useFormValidation hook(form-validation.spec.md 的 blur 驗證 / 送出全驗 / DOM 序 anchor 隨 hook 自帶;root barrel 有 export)。特殊表單 → 行內 @form-validation-ok: <rationale>\n"
 fi
 if _r3_has '<hr' && grep -qE '<hr\b' <<<"$CODE_CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 手刻 <hr> 分隔線 → 用 <Separator>(或 separator.spec 允許的 CSS border)(build-ui-canonicals.md:24)\n"
+  VIOLATIONS="${VIOLATIONS}  - 手刻 <hr> 分隔線 → 用 <Separator>(或 separator.spec 允許的 CSS border)(build-ui-canonicals.md「分隔線」那一列)\n"
 fi
 # 2026-07-10 WM 戰役收官:手刻 menu-item 可點列簽名(WM TypeSettingsDialog 左 rail 錨例 —
 # 手刻 <button hover:bg-neutral-hover + bg-neutral-selected> nav row,未消費 MenuItem)。
@@ -1012,11 +1009,8 @@ esac
 #       → 沒傳參數時 className 照常有效,只有同一個標籤也傳了該參數才算衝突(sheet.spec.md「className 仍可用」)。
 #       min-w-0 / min-h-0 不算(讓 flex 子項可縮)。Field 家族的寫死寬 w-N 由 C12 報(帶 hug / fill 修法),這裡不重報。
 #       值本身不擋(數字寬、任意 px 頭像合法:dialog.spec.md「自訂寬(數字)」、avatar.spec.md「尺寸」),擋的是繞過參數。
-#       實測(0.1.0-beta.168,1024 寬,真元件建置):<Avatar className="size-9"> 外框 36 × 36、可見圓 32 × 32
-#      (avatar.spec.md「外框 = 可見圓」硬契約破);<DialogContent className="max-w-[440px]"> 量到 480 寬(className 沒有作用)。
-#       DS 自己的 src / 範本 / 參考 app 當產品檔全掃(0.1.0-beta.168):4 處,逐處判都是真的繞過參數、不是誤擋 —— 範例 _board-view.tsx
-#       <Button className="w-full">(button.spec.md 寬度那段:fill = w-full,hug 會加 shrink-0)、SidebarInput 與 DataTable 篩選列的 Field 寬、
-#       FileViewer <DropdownMenuContent className="min-w-[9rem]">(行內 minWidth 蓋掉、沒有作用)。DS 內部檔不受這條管(DS 的 CI 重播 0 新增)。
+#       繞過參數的後果(量過):<Avatar className="size-9"> 外框 36 × 36、可見圓仍 32 × 32(avatar.spec.md「外框 = 可見圓」硬契約破);
+#       <DialogContent className="max-w-[440px]"> 仍是 480 寬(className 沒有作用)。DS 內部檔不受這條管(DS 的 CI 重播 0 新增)。
 #   C28 空值自己寫 'N/A' / '—' / '–' 蓋掉元件自動給的「-」:範圍取 field-controls.spec.md「null / undefined 值」user 原話三種
 #       (表格不可編輯格、單獨不可編輯 display、readonly)與 DescriptionList 的值 —— <DescriptionItem> 的值、DS 元件的
 #       value / defaultValue / displayValue、DataTable 欄定義的 cell / accessorFn 回傳。一般內文(<span>{owner ?? "N/A"}</span>)不在範圍。

@@ -16,7 +16,6 @@ const WRITERS = [
   'scripts/gates/browser/composition-fidelity-visual-diff.mjs',
   'scripts/gates/browser/audit-a11y.mjs',
   'scripts/tools/audit-hook-quality.mjs',
-  'scripts/gates/static/audit-story-quality.mjs',
   'scripts/gates/static/check-three-layer-stories.mjs',
   'scripts/tools/dispatch-audit-dims.mjs',
   'scripts/gates/browser/visual-audit.mjs',
@@ -48,7 +47,6 @@ try {
     'generated/governance/provider-runtime-validator.mjs',
     'packages/governance/canonical/providers.json',
     'scripts/tools/audit-hook-quality.mjs',
-    'scripts/gates/static/audit-story-quality.mjs',
     'scripts/gates/static/check-three-layer-stories.mjs',
     'packages/design-system/src/story-governance/category-matrix.json',
     // check-three-layer-stories.mjs 2026-10-14(SM2b)起 import 這支;漏抄 → 夾具裡 ERR_MODULE_NOT_FOUND。
@@ -88,14 +86,12 @@ try {
 
   const run = (script, args = []) => {
     if (script === 'scripts/tools/audit-hook-quality.mjs') return spawnSync(process.execPath, ['--', 'scripts/tools/audit-hook-quality.mjs', ...args], { cwd: fixture, env: environment, encoding: 'utf8' })
-    if (script === 'scripts/gates/static/audit-story-quality.mjs') return spawnSync(process.execPath, ['--', 'scripts/gates/static/audit-story-quality.mjs', ...args], { cwd: fixture, env: environment, encoding: 'utf8' })
     if (script === 'scripts/gates/static/check-three-layer-stories.mjs') return spawnSync(process.execPath, ['--', 'scripts/gates/static/check-three-layer-stories.mjs', ...args], { cwd: fixture, env: environment, encoding: 'utf8' })
     if (script === 'scripts/tools/dispatch-audit-dims.mjs') return spawnSync(process.execPath, ['--', 'scripts/tools/dispatch-audit-dims.mjs', ...args], { cwd: fixture, env: environment, encoding: 'utf8' })
     throw new Error(`unsupported neutral audit fixture script:${script}`)
   }
   for (const [script, args] of [
     ['scripts/tools/audit-hook-quality.mjs', []],
-    ['scripts/gates/static/audit-story-quality.mjs', []],
     ['scripts/gates/static/check-three-layer-stories.mjs', []],
     ['scripts/tools/dispatch-audit-dims.mjs', []],
     ['scripts/tools/dispatch-audit-dims.mjs', ['--check']],
@@ -105,7 +101,6 @@ try {
   }
   for (const evidence of [
     'audit/hook-quality-report.json',
-    'audit/story-quality-audit.json',
     'audit/three-layer-stories.json',
     'deep-audit/dispatch.json',
   ]) assert.equal(existsSync(join(evidenceRoot, evidence)), true, `missing neutral evidence:${evidence}`)

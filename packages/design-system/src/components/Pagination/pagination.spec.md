@@ -183,7 +183,7 @@ Pagination 是「大量資料切成多頁後的位置導覽」——顯示當前
 
 - **不做「整條一站 + 方向鍵」**:頁碼是導覽地標裡的一群獨立按鈕,不是一個複合控件。shadcn([pagination.tsx](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/pagination.tsx))、MUI([Pagination.js](https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/Pagination/Pagination.js) / [PaginationItem.js](https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/PaginationItem/PaginationItem.js) / [usePagination.js](https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/usePagination/usePagination.js))、Ant([rc-pagination #L260-L276](https://github.com/react-component/pagination/blob/f71d381edfabb6047ff5f1f3d8a82651f1377fcd/src/Pagination.tsx#L260-L276),各格自己處理 Enter / 空白鍵)都沒有。
 
-**驗證**:Storybook a11y 面板 0 critical violation;純鍵盤可完成翻頁與跳頁。
+**驗證**:純鍵盤可完成翻頁與跳頁。
 
 **SizeMatrix N/A rationale**:本元件無 size 軸(單一尺寸,按鈕固定 `size="sm"`)——頁碼列是 chrome 級導覽,不隨 Field 密度縮放。本 DS 表格密度由 DataTable size 控制，分頁列保持穩定高度與命中區，不連動。
 

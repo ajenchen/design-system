@@ -13,7 +13,7 @@
     "dimensions"
   ],
   "properties": {
-    "$schema": { "const": "./schemas/deep-audit-deterministic-plan.schema.json" },
+    "$schema": { "const": "../schemas/deep-audit-deterministic-plan.schema.json" },
     "schemaVersion": { "const": 1 },
     "evidenceKind": { "const": "deep-audit-deterministic-execution-plan" },
     "capabilityOrder": {

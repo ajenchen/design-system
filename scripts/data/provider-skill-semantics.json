@@ -1,5 +1,5 @@
 {
-  "$schema": "./schemas/provider-skill-semantics.schema.json",
+  "$schema": "../schemas/provider-skill-semantics.schema.json",
   "schemaVersion": 3,
   "policy": {
     "unknownProviderOutcome": "ADAPTER-BLOCKED",
@@ -137,23 +137,6 @@
       "allowedAssumptions": []
     },
     {
-      "name": "codex-collab",
-      "workflowId": "cross-provider-collaboration",
-      "sourceWorkflow": "packages/design-system/ds-canonical/skills/codex-collab/SKILL.md",
-      "classification": "provider-bound",
-      "projection": "provider-thin-driver",
-      "bindingProfile": "cross-provider-review-v1",
-      "mode": "cross-provider-collaboration",
-      "description": "Coordinate an evidence-complete primary analysis with a genuinely independent peer provider, then verify and synthesize both results.",
-      "declaredIdentifiers": [
-        "codex-collab"
-      ],
-      "allowedAssumptions": [],
-      "requiresIndependentPeer": true,
-      "requiresAuthorProvider": false,
-      "reviewOnly": false
-    },
-    {
       "name": "codify-corrections",
       "sourceWorkflow": "packages/design-system/ds-canonical/skills/codify-corrections/SKILL.md",
       "classification": "provider-neutral",
@@ -218,8 +201,8 @@
         "provider-identity",
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 70,
-      "assumptionFingerprint": "sha256:0ceb37a9c201bc3e6cb570ae9100168cb483e0d0a449f38ec7c4a5b3fd1d2a8f"
+      "assumptionFindingCount": 66,
+      "assumptionFingerprint": "sha256:8a0c346baca7fdca3687b049231c2bdf241b7faa045e2877f0a86771ef55f4a7"
     },
     {
       "name": "ensure-canonical",
@@ -244,17 +227,6 @@
       ],
       "assumptionFindingCount": 4,
       "assumptionFingerprint": "sha256:5080240df9ea2d810cef2a5c9acd4d05ade8d91d9684d1dccbb9e96e2563c068"
-    },
-    {
-      "name": "governance-status",
-      "sourceWorkflow": "packages/design-system/ds-canonical/skills/governance-status/SKILL.md",
-      "classification": "provider-neutral",
-      "projection": "provider-copy",
-      "description": "Report governance health, adapter drift, provider parity, and generated-surface freshness.",
-      "declaredIdentifiers": [
-        "scripts/tools/gen-codex-adapter.mjs"
-      ],
-      "allowedAssumptions": []
     },
     {
       "name": "independent-review",
@@ -300,8 +272,8 @@
       "allowedAssumptions": [
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 9,
-      "assumptionFingerprint": "sha256:9123cba04b9262f3c9be94a876689d29eb7547781d5e689bbfb3b8bc3804618d"
+      "assumptionFindingCount": 3,
+      "assumptionFingerprint": "sha256:a127608badc6acdff88d8893b1a4c9588181b871fc685de7d67c1975eceeb8e3"
     },
     {
       "name": "performance-audit",
@@ -410,8 +382,8 @@
       "allowedAssumptions": [
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 4,
-      "assumptionFingerprint": "sha256:0fd67f1adf4fc31b0756f12522a1dfd7f0af40f3e4b08002f1ee18cac446f7fe"
+      "assumptionFindingCount": 2,
+      "assumptionFingerprint": "sha256:c5b5780cf03810b7c2802a0afb5060f924c54a02fa1601c246b885ed35f226ce"
     }
   ]
 }

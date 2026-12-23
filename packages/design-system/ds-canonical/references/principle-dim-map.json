@@ -6,7 +6,6 @@
       "governance/memory/feedback_audit_discipline_full_sweep_deterministic_preflight.md",
       "packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md"
     ],
-    "updated": "2026-07-16",
     "version": "1.0",
     "_principle": "禁 heuristic match;每原則必 explicit dim list。新原則加入必同 commit 加 entry,違 = hook BLOCK"
   },
@@ -177,7 +176,7 @@
     "M31": {
       "name": "Codex collab 5-step canonical",
       "dims": [],
-      "note": "codex-collab skill + hook;runtime"
+      "note": "deep-audit-cross-codex 技能「M31 五步」 + hook;runtime"
     },
     "M32": {
       "name": "Audit script pixel-quantified",

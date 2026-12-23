@@ -17,7 +17,7 @@ export const SUBPIXEL_TOLERANCE_PX = 0.5
 /**
  * 儀器失效累積到這麼多支就停掃:那時建置整體壞了(例如預覽腳本缺檔),每支都要等到逾時,掃完 1000 多支沒有意義。
  * 停掃不是放行:已記下的儀器失效照樣讓該閘紅。
- * 用的閘:avatar-anchor-box / field-text-left-edge / hover-reveal-uniform-actions / overlay-list-as-region / radius-usage /
+ * 用的閘:avatar-anchor-box / field-text-left-edge / hover-reveal-uniform-actions / radius-usage /
  * searchable-menu-focus / select-all-footer(各自 -invariant.mjs)。
  */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「每支最多等 30 秒,25 支約 12.5 分,在 CI job 最短的 15 分上限之內」
@@ -25,7 +25,7 @@ export const MAX_INSTRUMENT_FAILURES = 25
 
 /**
  * 量到的邊 / 寬與應在的值之間容許的像素差(瀏覽器版面取到次像素,1px 以內當成同一條線)。
- * 用的閘:overlay-list-as-region / searchable-field-keys / select-all-footer / unrestricted-option(各自命名 EDGE_TOLERANCE_PX)、
+ * 用的閘:searchable-field-keys / select-all-footer / unrestricted-option(各自命名 EDGE_TOLERANCE_PX)、
  * field-text-left-edge / overlay-footer-gutter(各自命名 TOLERANCE_PX)。
  */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「兩個各自取成整數像素的位置,相減之後最多差不到 1px」

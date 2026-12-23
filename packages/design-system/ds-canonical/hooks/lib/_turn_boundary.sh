@@ -1,11 +1,9 @@
 #!/bin/bash
 # 「本回合從 transcript 哪一行開始」的唯一判斷(2026-11-21,工作包 E7;交接 process-audit 根因 8 修法)。
 #
-# 為什麼抽出來:stop_self_audit.sh 原本有兩份判斷 —— 檔頭的 LAST_USER_LINE(role=user 且不是 tool_result 就算新回合)
-# 與 Mechanism 10 的 self_lock_genuine_prompt_lines(只認 user 本人的話)。前者把 Stop hook 回饋(isMeta、role=user 的字串)
-# 也當成新回合:推播之後被別的 hook 擋一次,補正回覆就看不到前面那次推播,Mechanism 6 誤擋;分類器擋下之後來一則背景通知,
-# Mechanism 10b 就看不到那筆擋下(PROBE-6)。check_propose_discipline.sh 的 r1 / r3 又各自用 python 寫了一份。
-# 同一件事只准在這裡判一次;各 Mechanism 只挑「從哪一種紀錄算起」,挑法寫在下面的表。
+# 為什麼只有一份:Stop hook 回饋、背景通知在紀錄裡也是 role=user。各自判「新回合」時,推播之後被別的 hook 擋一次,補正回覆就看不到前面那次
+# 推播(Mechanism 6 誤擋);分類器擋下之後來一則背景通知,Mechanism 10b 就看不到那筆擋下(PROBE-6)。
+# 各 Mechanism 只挑「從哪一種紀錄算起」,挑法寫在下面的表。
 #
 # governance_turn_marks <transcript>
 #   對 transcript 裡每一筆 role=user、不是 tool_result 的紀錄印一行「行號 種類」(行號 = 實體行號,空白分隔):

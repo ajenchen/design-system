@@ -346,6 +346,47 @@ expect_pass_silent "H3B-BIG1. Write 超過 1 MiB、沒有違規 → 放行(不�
 run_hook_big "$BIG_TSX" "$BIG_BAD"
 expect_block "H3B-BIG1b. 對照:同一份大檔多一行手寫轉換 → 擋(大檔真的有判,不是跳過)" "M30 schema partial-forward"
 
+# ── 寫完的樣子(2026-12-23):一次全部取代時,第二處以後也要算 ──
+RA_FILE="$COMPONENTS_DIR/Combobox/combobox-replace-all.tsx"
+RA_TEXT='// 轉換結果的型別是 : Row
+export const toRow = (person: Person): Row => ({ value: person.id, label: person.name })'
+printf '%s\n' "$RA_TEXT" > "$RA_FILE"
+run_replace() { # <replace_all> <new_string>
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+  set +e
+  jq -cn --arg fp "$RA_FILE" --argjson all "$1" --arg n "$2" '{tool_name:"Edit",tool_input:{file_path:$fp,old_string:": Row",new_string:$n,replace_all:$all}}' \
+    | GOVERNANCE_PROJECT_DIR="$TMPROOT" bash "$SANDBOX_HOOK" >"$STDOUT" 2>"$STDERR"
+  EXIT=$?
+  set -e
+  STDOUT_TEXT=$(cat "$STDOUT"); STDERR_TEXT=$(cat "$STDERR"); rm -f "$STDOUT" "$STDERR"
+}
+run_replace true ': SelectMenuOption'
+expect_block "RA1. replace_all:第一處在註解、第二處才是轉換 → 擋(只換第一處會漏)" "M30 schema partial-forward"
+run_replace false ': SelectMenuOption'
+expect_pass_silent "RA2. 沒有 replace_all:只換到註解那一處 → 放行"
+run_replace true ': PersonRow'
+expect_pass_silent "RA3. replace_all 但不是轉成 SelectMenuOption → 放行"
+# 正式入口交來的形狀(proposed-text-v1):只有 file_path 與寫完的整份檔,沒有 content / old_string
+proposed() { # <檔> <寫完的整份檔> [path 欄]
+  jq -cn --arg fp "$1" --arg c "$2" --arg p "${3:-$1}" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,path:$fp,governance_write_state:{schemaVersion:1,path:$p,kind:"text",content:$c}}}'
+}
+run_proposed() {
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+  set +e
+  printf '%s' "$1" | GOVERNANCE_WRITE_STATE_TRUST=runner-v1 GOVERNANCE_PROJECT_DIR="$TMPROOT" bash "$SANDBOX_HOOK" >"$STDOUT" 2>"$STDERR"
+  EXIT=$?
+  set -e
+  STDOUT_TEXT=$(cat "$STDOUT"); STDERR_TEXT=$(cat "$STDERR"); rm -f "$STDOUT" "$STDERR"
+}
+run_proposed "$(proposed "$RA_FILE" "${RA_TEXT//: Row/: SelectMenuOption}")"
+expect_block "RA4. 入口交來的整份檔有手寫轉換 → 擋" "M30 schema partial-forward"
+run_proposed "$(proposed "$RA_FILE" "$RA_TEXT")"
+expect_pass_silent "RA5. 入口交來的整份檔乾淨 → 放行"
+run_proposed "$(jq -cn --arg fp "$RA_FILE" '{tool_name:"Edit",tool_input:{file_path:$fp}}')"
+if [ "$EXIT" = 70 ] && grep -qF 'GOVERNANCE_INTEGRITY:' <<<"$STDERR_TEXT"; then echo "  PASS  RA6. 入口沒交來整份檔 → 量具失效,不放行"; PASS=$((PASS+1))
+else echo "  FAIL  RA6(exit=$EXIT)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - RA6"; fi
+rm -f -- "$RA_FILE"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

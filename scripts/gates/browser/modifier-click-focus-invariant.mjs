@@ -16,7 +16,7 @@
  *        document.activeElement 的 computed outline。
  *   紅: 修前(4e7a8572 建置,`--build=<那份建置>`):P 六格出框 → 紅;`--selftest` 在頁面掛一支 MutationObserver 隨時拿掉
  *        `data-pointer-focus`(等於修前)→ P 必紅、K / N 對照列必綠。找不到控件 / 焦點不穩 / outline 一直在變 = INSTRUMENT-FAIL(exit 2)。
- *   綠: 修好的建置 P 全部無框、K 全部有框、N 無框。
+ *   綠: 修好的建置 P 全部無框、K 全部有框、N 無框。出處:414ecbaa(Shift+點擊不畫焦點框),這支閘同包新建。
  *   node scripts/gates/browser/modifier-click-focus-invariant.mjs [--build=<storybook 建置目錄>] [--selftest]
  */
 import { dirname, isAbsolute, join } from 'node:path'

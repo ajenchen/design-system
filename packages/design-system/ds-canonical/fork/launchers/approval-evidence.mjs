@@ -455,7 +455,7 @@ const TARGET_DISCUSSION_PATTERNS = [
 
 /**
  * 委託研究:user 先問「是否可以 X?」再說「仔細研究看怎樣最完美 / 照你建議」= 把該題交給 agent 依證據
- * 收斂,不是等 user 拍板的未決題(2026-09-02;AGENTS.md「純工程不確定性由最高 certified model 收斂」)。
+ * 收斂,不是等 user 拍板的未決題(2026-09-02;AGENTS.md「Decision／Engineering Authority」:「其餘工程/external writes 皆 Standing Authorization AUTO」)。
  * 只有同一則訊息含委託語句時,問句 clause 才不算 discussion;單獨問句仍 fail closed(問句 ≠ 同意)。
  */
 const UI_DELEGATED_RESEARCH_PATTERNS = [
@@ -1604,7 +1604,7 @@ function targetDecision(message, target, operationEvidenceSha256 = '') {
       // 2026-08-04 user verbatim「我在這裡說可以就是可以,就是授權給你」: an in-chat clause that
       // names the exact target and says yes IS the approval. Requiring the user to also quote an
       // operation digest was the same removed-ceremony family as the per-PR Ed25519 signature
-      // (torn out in 835b519e) — cryptographic ritual with no consumer, punishing the owner for
+      // (since torn out) — cryptographic ritual with no consumer, punishing the owner for
       // approving in plain language. A digest is now optional corroboration: absent → approved on
       // the target-bound directive alone; present but wrong → still fails closed as an explicit
       // mismatch, because quoting a digest that does not match the pending operation is a real
@@ -1679,7 +1679,7 @@ function targetDecision(message, target, operationEvidenceSha256 = '') {
 }
 
 // bug 回報語彙(2026-09-16):user 說「壞掉 / 改壞 / 一不小心就 / 本來好好的 / root cause」是在報缺陷、要求修回既有行為,
-// 依 AGENTS.md「Bug fix → AUTO」屬工程 remediation,不是 UI/UX 取捨。root cause 容錯常見誤拼(cuase / casue)。
+// 依 AGENTS.md「canonical-decision-authority」的「Bug fix / clean / refactor」列 = AUTO,屬工程 remediation,不是 UI/UX 取捨。root cause 容錯常見誤拼(cuase / casue)。
 const BUG_REPORT_PATTERNS = [
   // 「不要改壞 / 別弄壞」是 user 的常態叮嚀,不是回報 → 否定詞後的「改壞 / 弄壞」不算
   /(?:壞掉|壞了|(?<!不要|不能|不可|不會|不得|別|禁止|避免)改壞|(?<!不要|不能|不可|不會|不得|別|禁止|避免)弄壞|失效|誤觸|誤開|一不小心就|明明(?:就)?只是|本來好好的|原本好好的|退化|報錯|閃退|崩潰|卡死|卡住)/u,

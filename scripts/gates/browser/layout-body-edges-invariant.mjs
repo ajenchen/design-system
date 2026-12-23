@@ -957,9 +957,9 @@ export const GUARDS = [
     source: '一串(縫 tight)頂 = 底 = 預設 tight、不比縫窄:layoutSpace.spec.md 總原則 ③ 第 3 條;user 原話在規則 2「一串同樣的條目」(該段引 user 2026-11-14 原話,是問句、AI 評估同意:「…第一個條件距離頂部距離應該對齊篩選條件與篩選條件之間的gap?…」)' },
   { key: 'datatable-column-visibility-panel', story: 'design-system-components-datatable-展示--column-visibility-panel-states', pick: { container: BODY },
     want: { md: { bottom: 0 }, lg: { bottom: 0 } },
-    source: '自帶內距的清單 → 容器底 0:layoutSpace.spec.md 規則 4 表 unbounded 列;overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列(2026-09-17 user 拍板)」。user 2026-11-27 對這個面板問(問句,逐字):「…他不應該變吧？那種浮層內選項的layout 我們不是有定義過了嗎？」—— AI 查證:上兩條規格就是那個定義;頂由搜尋列決定,不在這一列' },
+    source: '自帶內距的清單 → 容器底 0:layoutSpace.spec.md 規則 4 表 unbounded 列;overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列」(2026-09-17 user 拍板)。user 2026-11-27 對這個面板問(問句,逐字):「…他不應該變吧？那種浮層內選項的layout 我們不是有定義過了嗎？」—— AI 查證:上兩條規格就是那個定義;頂由搜尋列決定,不在這一列' },
   { key: 'calendar-more-list', story: 'design-system-components-calendar-展示--launch-week', pick: { trigger: '還有', container: BODY }, want: POPOVER_MD(12, 12),
-    source: '「+N」清單:列距 4 是元件規格定的縫 → 一串、上下照預設 tight、不比縫窄(layoutSpace.spec.md 總原則 ③ 第 3 條;2026-12-06 前寫「4 不是版面間距 → 不算一串」,上下同值;列距的 user 原話在 calendar.spec.md「列距 4」;calendar-decision-ledger.spec.md:26 user 11-24 Q4 不動)' },
+    source: '「+N」清單:列距 4 是元件規格定的縫 → 一串、上下照預設 tight、不比縫窄(layoutSpace.spec.md 總原則 ③ 第 3 條;2026-12-06 前寫「4 不是版面間距 → 不算一串」,上下同值;列距的 user 原話在 calendar.spec.md「列距 4」;calendar-decision-ledger.spec.md Q4(定) 列 user 11-24 不動)' },
   { key: 'agent-decision-card', story: 'design-system-components-agentpanel-展示--decision-card-single', pick: { header: '公告要用哪種語氣' }, want: { md: { top: 0, bottom: 0 }, lg: { top: 0, bottom: 0 } },
     source: 'AI 面板決策卡:agent-decision-card.spec.md:11;user 2026-11-27「AI 面板的決策卡不要給我動，那就是已經定義好確認版型的東西了」' },
   { key: 'coachmark', story: 'design-system-components-coachmark-設計規格--overview', pick: { container: BODY }, want: POPOVER_MD(12, 12),
@@ -967,12 +967,12 @@ export const GUARDS = [
   { key: 'popover-principles-advanced-filter', story: 'design-system-components-popover-設計原則--usage-guidance', pick: { trigger: '進階篩選', header: '進階篩選', container: BODY }, want: POPOVER_MD(12, 12),
     source: 'Popover 設計原則「使用指引」的進階篩選 = DS 進階篩選面板(一串,頂 = 底 = 預設 tight、不比縫窄:layoutSpace.spec.md 總原則 ③ 第 3 條);user 2026-11-28(節錄,含問句):「進階篩選,欄位顯示早就定好了，且原因老早也都講清楚且也都有放進原則裡吧？…拜託我沒有要求就不要再給我亂動,好嗎？」' },
   { key: 'popover-principles-column-visibility', story: 'design-system-components-popover-設計原則--visual-alignment-rule', pick: { trigger: '欄位顯示', header: '欄位顯示', container: BODY }, want: POPOVER_MD(0, 0),
-    source: 'Popover 設計原則的欄位顯示 = 自帶內距的清單 → 頂 0、底 0(layoutSpace.spec.md 規則 2 開頭 / 規則 4 表 unbounded 列;overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列(2026-09-17 user 拍板)」);user 2026-11-28 原話同上一列' },
+    source: 'Popover 設計原則的欄位顯示 = 自帶內距的清單 → 頂 0、底 0(layoutSpace.spec.md 規則 2 開頭 / 規則 4 表 unbounded 列;overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列」(2026-09-17 user 拍板));user 2026-11-28 原話同上一列' },
   // 2026-11-29 拿掉同一則的 Dialog 版欄位顯示(user 在審核頁:「我覺得這個範例很不切實際看是那拿掉還是怎樣，不會有人把這種快捷篩選做成這種這麼厚重又難以開開關關的 modal 吧？通常這種情境都還是以popover元件比較常見吧？」)→ 守門列跟著拿掉
   // Popover 設計規格「元件總覽」(點「狀態:…」開)與「元件檢閱器」(一開就開著)的「依狀態篩選」:浮層的主體是一份可選清單 → Command 勾選清單 → 頂 0、底 0
   // (2026-11-29 起兩則與展示 / 設計原則共用 stories-helpers/scene/status-filter-popover.tsx;之前是設計規格自己一份「依類型篩選」,觸發鈕「篩選設定」)
   { key: 'popover-spec-overview-type-filter', story: 'design-system-components-popover-設計規格--overview', pick: { trigger: '狀態:', header: '依狀態篩選', container: BODY }, want: POPOVER_MD(0, 0),
-    source: 'overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列(2026-09-17 user 拍板)」+ layoutSpace.spec.md 規則 4 表 unbounded 列;這類浮層不得變 48(協調者 2026-11-28 判機械落地)' },
+    source: 'overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列」(2026-09-17 user 拍板)+ layoutSpace.spec.md 規則 4 表 unbounded 列;這類浮層不得變 48(協調者 2026-11-28 判機械落地)' },
   { key: 'popover-spec-inspector-type-filter', story: 'design-system-components-popover-設計規格--inspector', pick: { header: '依狀態篩選', container: BODY }, want: POPOVER_MD(0, 0),
     source: '同上一列(元件檢閱器與元件總覽共用同一份 StatusFilterPopover)' },
 ]

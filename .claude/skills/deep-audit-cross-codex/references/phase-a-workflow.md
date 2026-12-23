@@ -5,10 +5,10 @@
 Classify the target from evidence, not provider identity:
 
 - **source repository**: owns `packages/design-system/src` and canonical governance sources;
-- **consumer repository**: consumes the design-system package and owns product code;
+- **consumer repository**: consumes the design-system package and owns product code. Product repositories use the independent-review skill; this one stops here;
 - **out of scope**: neither condition is true; return `REVIEW-BLOCKED`.
 
-For a source repository, include canonical governance, package sources, specifications, stories, tests, template sources, and the product canary. For a consumer repository, include the installed immutable governance snapshot, local product code, local governance overlays, and upgrade evidence. Never propose edits inside installed dependencies.
+For a source repository, include canonical governance, package sources, specifications, stories, tests, template sources, and the product canary. Never propose edits inside installed dependencies.
 
 ## 2. Freeze inputs
 
@@ -32,7 +32,7 @@ Follow pointers to their owner. Do not treat a generated provider view as a seco
 
 ## 4. Execute complete coverage
 
-Partition the frozen inventory into non-overlapping work units. Parallel workers are allowed only when the current provider can preserve identical inputs and return a coverage ledger. Every rubric dimension must record:
+Partition the frozen inventory into bounded, content-addressed, non-overlapping work units. Each unit keeps its author, peer, model, version, coverage, and evidence. A missing, timed-out, or incomplete unit, a quota or authorization error, or a mismatched model identity fails the conclusion closed; empty output is not zero findings. Parallel workers are allowed only when the current provider can preserve identical inputs and return a coverage ledger. Every rubric dimension must record:
 
 - files inspected and their inventory membership;
 - findings with path/line evidence;
@@ -44,13 +44,7 @@ Sampling, representative subsets, skipped heavy checks, or exit-zero without mod
 
 ## 5. Triage and verify
 
-Classify each raw finding only after adversarial source verification:
-
-- **material**: contract, user impact, accessibility, security, release, or real regression;
-- **marginal**: non-material wording or style preference;
-- **false positive**: contradicted by source or an applicable exception.
-
-Route only genuine unresolved product／UI／UX SSOT choices for user decision. Apply engineering, governance, security, provider, release, rollout, and remediation corrections under the canonical Standing Authorization, including substantive engineering changes when required by the frozen scope. Run the complete deterministic gate set appropriate to the changed scope and retain artifacts.
+Classify each raw finding only after adversarial source verification, using the table in `triage-rubric.md`. Who decides what: the same file,「Who decides」. Run the complete deterministic gate set appropriate to the changed scope and retain artifacts.
 
 ## Phase A output
 

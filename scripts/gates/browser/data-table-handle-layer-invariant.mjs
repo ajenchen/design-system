@@ -23,7 +23,7 @@
 //   保證: DataTable 列拖曳把手畫在表格內容之上、在並存遮罩(z-30)之下,表格被 inert(並存浮層打開)時把手收起。問的是「誰畫在上面」:
 //         把手中心的 elementFromPoint,不讀 class 或 z-index 字串。
 //   紅: --selftest:把手行內改回 z-index 50(修前值),第 3 步(遮罩應在把手之上)必紅;對照組 = 0.1.0-beta.157 建置第 3、4 步紅
-//       (BL-099 commit 973bc218 訊息);meta-test scripts/tests/gates/browser/test-data-table-handle-layer-invariant.mjs 兩面都跑。
+//       (BL-099 commit 973bc218 訊息);現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 修後建置必綠;先等把手淡入完成(opacity 1)再量,注入的遮罩先讀回 computed z-index 30 / position fixed(讀不回 = 儀器失效);
 //       判的是穩態的命中測試,重跑結果相同。
 

@@ -57,6 +57,14 @@ case "$TOOL" in
   *) exit 0 ;;
 esac
 
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/gates/static/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程):
+# 下一行 = E.1(*.principles.stories.tsx)/ E.2(*.ts / *.tsx)/ E.3(*.spec.md)三段範圍的聯集,不改行為
+# @replay-path-suffixes: .ts .tsx .spec.md
+case "$FILE_PATH" in *.ts|*.tsx|*.spec.md) ;; *) exit 0 ;; esac
+
+governance_hook_use_after_image
+TOOL=$(jq -r '.tool_name // ""' <<<"$INPUT")
+
 NEW_CONTENT=$(jq -r '
   (.tool_input.content // "") + "\n" +
   (.tool_input.new_string // "") + "\n" +
@@ -66,18 +74,13 @@ NEW_CONTENT=$(jq -r '
 grep -q '[^[:space:]]' <<<"$NEW_CONTENT" || exit 0
 NEW_CONTENT=$(governance_real_markers "$NEW_CONTENT")
 
-# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/gates/static/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程):
-# 下一行 = E.1(*.principles.stories.tsx)/ E.2(*.ts / *.tsx)/ E.3(*.spec.md)三段範圍的聯集,不改行為
-# @replay-path-suffixes: .ts .tsx .spec.md
-case "$FILE_PATH" in *.ts|*.tsx|*.spec.md) ;; *) exit 0 ;; esac
-
 WORST=0
 record_worst() { local lvl=$1; [ "$lvl" -gt "$WORST" ] && WORST=$lvl; }
 
 # ── E.1 principles canonical(*.principles.stories.tsx)──────────────────────
 # 2026-12-20 BL-760 hook3b:既有檔也擋(原本既有檔只出 [P1] 提醒、新檔才擋)。2026-12-20 全樹 71 支 principles stories 0 筆違規,
-# 既有檔升擋不會誤擋現況。判的對象改成「寫完的整份檔」(Write = content;Edit / 原生 MultiEdit = 磁碟檔逐筆把 old_string 換成
-# new_string;拼不出來才退回舊做法「磁碟檔 + 新內容」),只擋「這次才出現」的違規:淘汰命名這次才出現、或核心這次才掉到 < 2
+# 既有檔升擋不會誤擋現況。判的對象是「寫完的整份檔」(上面 governance_hook_use_after_image 換好的 Write;拼不出來才退回
+# 「磁碟檔 + 新內容」),只擋「這次才出現」的違規:淘汰命名這次才出現、或核心這次才掉到 < 2
 #(寫入前的磁碟檔已經違規的,寫入當下不擋,CI 靜態重播整份判)。以前把磁碟檔與新內容接起來算,改名修正
 #(Forbidden → WhenNotToUse)時舊名還在磁碟檔裡,修正本身會被算成違規。豁免照舊:`// @principles-rationale: <reason>`。
 case "$FILE_PATH" in
@@ -95,18 +98,6 @@ disk = ""
 if os.path.isfile(path):
     with open(path, encoding="utf-8", errors="surrogateescape") as fh:
         disk = fh.read()
-def after_image():
-    if tool == "Write" and isinstance(ti.get("content"), str):
-        return ti["content"], True
-    edits = ti.get("edits") if isinstance(ti.get("edits"), list) else None
-    pairs = [(e.get("old_string") or "", e.get("new_string") or "") for e in edits] if edits else \
-        [(ti.get("old_string") or "", ti.get("new_string") if isinstance(ti.get("new_string"), str) else (ti.get("content") or ""))]
-    text = disk
-    for old, new in pairs:
-        if not old or old not in text:
-            return None, False
-        text = text.replace(old, new, 1)
-    return text, True
 DEPRECATED = ["Forbidden", "Donts", "Pitfalls", "Prohibitions", "NonGoals", "VisualDonts"]
 def judge(text):
     exports = sorted(set(re.findall(r"^export const ([A-Z][a-zA-Z]+)", text, re.M)))
@@ -120,8 +111,9 @@ def judge(text):
         if e == "UsageGuidance": usage = 1
     core = 2 if usage else when + when_not + vs + content
     return deprecated, core
-after, exact = after_image()
-if after is None:
+if tool == "Write" and isinstance(ti.get("content"), str):
+    after = ti["content"]
+else:
     after = disk + "\n" + (ti.get("content") or ti.get("new_string") or "\n".join((e.get("new_string") or "") for e in (ti.get("edits") or [])))
 dep_after, core_after = judge(after)
 if static or not disk:
@@ -176,7 +168,7 @@ case "$FILE_PATH" in
           L3_IMPORT_PATTERN='["'"'"'][^"'"'"']*patterns/element-anatomy(/item-anatomy)?["'"'"']'
           if grep -qE "$L3_IMPORT_PATTERN" <<<"$NEW_CONTENT"; then
             # 哪些符號是接線零件(不給 app code 直接用)= item-anatomy.tsx 標 @internal 的符號;唯一投影 = 生成的 root barrel
-            # 排除清單(packages/design-system/src/index.ts 的「//   - patterns/element-anatomy:<名>」註解列,gen-design-system-barrel.mjs 寫)。
+            # 排除清單(packages/design-system/src/index.ts 裡 `//   - patterns/element-anatomy:<名>` 那些註解列,gen-design-system-barrel.mjs 寫)。
             # 不在 hook 裡另抄一份名單(M17);讀不到 / 清單空 = 量具失效 → exit 70,不讀成「沒有違規」。
             # 2026-12-18 前:只要從 item-anatomy 匯入就擋(連公開的 ItemIcon / ItemInlineAction 也擋)。
             E2_ROOT="${GOVERNANCE_PROJECT_DIR:-}"
@@ -253,10 +245,10 @@ esac
 #   ② 判定只住 lib/spec-default-alignment.mjs:改到的句子用反引號寫出 `prop` 與預設值,而同資料夾 tsx 的 cva defaultVariants /
 #      解構預設 / `?? 字面量` 對同名 prop 是另一個值 → 擋(exit 2,與 E.1 / E.2 同一級)。一致或無從比較 → 不出聲。
 #   ③ 量具失效(TypeScript 不在、tsx 解析失敗)→ GOVERNANCE_INTEGRITY exit 70,不得讀成「一致」。
-# 收窄後會放行的真違規(knowledge-prune SKILL「Hook 判定收窄」(1)):不是以 prop 字面量寫出的預設 —— 錨例那種幾何預設
+# 收窄後會放行的真違規(收窄一支 hook 一定要寫明;knowledge-prune/SKILL.md「Hook 判定收窄」):不是以 prop 字面量寫出的預設 —— 錨例那種幾何預設
 #   (「width 預設 = trigger 寬」)、表格欄位裡的預設、沒有反引號的散文、由具名常數或運算式決定的預設,以及 tsx 不在同一個資料夾。
 #   錨例那一類現在由各元件的瀏覽器閘量(SelectMenu 寬度 = scripts/gates/browser/overlay-height-cap-invariant.mjs W 列),本段不接。
-# 違規對照格(同上 (2)):tests/test_check_canonical_propagation.sh E.3.4(spec 寫 `size` 預設 `md`、tsx 是 'sm' → 擋;收窄前是提醒)
+# 同樣寫法放在違規情境、收窄後仍要擋的測試(同一條規定要附):tests/test_check_canonical_propagation.sh E.3.4(spec 寫 `size` 預設 `md`、tsx 是 'sm' → 擋;收窄前是提醒)
 #   與 E.3.5(與程式一致 → 不出聲;收窄前會提醒)。收窄前後全樹重放(104 份 spec 整檔當成改到的行):0 筆不一致,19 句有對到 tsx 預設而且一致。
 case "$FILE_PATH" in
   *.spec.md)

@@ -28,7 +28,7 @@ export const WithAvatar: Story = {
   name: '頭像',
   parameters: { docs: { description: { story: '滑過頭像查看名片。保留姓名，照片相似時也能分辨成員。' } } },
   render: () => (
-    // @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md:234)(layoutSpace.spec.md:166 同範疇 spec-own)
+    // @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own)
     <div className="flex flex-wrap gap-1">
       <Tag color="neutral" avatar={
         <Avatar size={16} src={demoPersonPhoto('Alice Chen', 32)} alt="Alice Chen" hoverCard={samplePersonCard(SAMPLE_PEOPLE.alice)} />
@@ -51,7 +51,7 @@ export const Dismissable: Story = {
     const [tags, setTags] = React.useState(['電子產品', '家具', '食品'])
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        {/* @layout-space-magic-ok: Tag ↔ Tag gap 4px(tag.spec.md:234,元件 spec own)(layoutSpace.spec.md:166 同範疇 spec-own) */}
+        {/* @layout-space-magic-ok: Tag ↔ Tag gap 4px(tag.spec.md「圓角與間距」,元件 spec own)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
         <div className="flex flex-wrap gap-1">
           {tags.map(t => (
             <Tag key={t} color="neutral" onRemove={() => setTags(prev => prev.filter(x => x !== t))}>{t}</Tag>

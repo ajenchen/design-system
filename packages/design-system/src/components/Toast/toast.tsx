@@ -135,7 +135,7 @@ export function ToastSurface({
     <Button variant="tertiary" size="xs" onClick={() => { handBackToastFocus(); action.onClick(); onDismiss?.() }}>{action.label}</Button>
   ) : undefined
 
-  // Sonner 2.0.7 owns a fixed aria-live="polite" section around every visual toast and does not
+  // Sonner 2.0.8 owns a fixed aria-live="polite" section around every visual toast and does not
   // expose an override. Mark our custom visual subtree as non-live so it remains readable/focusable
   // through Sonner's tabIndex=0 toast + ⌥T hotkey without becoming a nested live region. The two
   // stable sibling regions rendered by <Toaster> own announcements and severity routing.
@@ -181,7 +181,7 @@ function ToastInner({ id, ...options }: ToastOptions & { id: string | number }) 
 
 export function toast(options: ToastOptions) {
   // 2026-07-05 D4:sonner 計時器不因鍵盤 Tab 焦點暫停(僅 hover / pointer 按住 / ⌥T hotkey)——
-  // 含 action(復原/重試)預設 10s,給鍵盤使用者足夠時間 Tab 到 action(user 拍板;對齊 Polaris toast with action ≥10s:`DEFAULT_TOAST_DURATION_WITH_ACTION = 10000`,https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Frame/components/Toast/Toast.tsx#L17-L19)
+  // 含 action(復原/重試)預設 10s,給鍵盤使用者足夠時間 Tab 到 action(AI 推導;對齊 Polaris toast with action ≥10s:`DEFAULT_TOAST_DURATION_WITH_ACTION = 10000`,https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Frame/components/Toast/Toast.tsx#L17-L19)
   const { duration = options.action ? 10000 : 4000, ...rest } = options
   const id = sonnerToast.custom((toastId) => <ToastInner id={toastId} {...rest} />, { duration })
   publishToastAnnouncement(options)
@@ -219,7 +219,7 @@ const Toaster = React.forwardRef<HTMLDivElement, ToasterProps>(
           // 層級表 tokens/elevation/elevation.spec.md「疊放順序」。sonner 不經 portal,清單就地渲染在 `<Toaster>` 掛的地方 → 依「app root 掛一次」的合約在頁面層。
           // sonner 自己注入的樣式寫死 `[data-sonner-toaster]{z-index:999999999}`,而且**不在任何 cascade layer 裡**;
           // Tailwind 的 utility 住在 `@layer utilities`,一般權重一律輸給沒有 layer 的樣式 → 必須用 important(`!`)才蓋得過。
-          // className 落在清單 `<ol data-sonner-toaster>` 本身(sonner 2.0.7 dist/index.mjs 的 `className: className`)。
+          // className 落在清單 `<ol data-sonner-toaster>` 本身(sonner 2.0.8 dist/index.mjs 的 `className: className`)。
           // 這裡只放層級、不放任何落點:不傳 offset / mobileOffset / style,落點一律 sonner 預設(toast.spec.md「落點」)。
           className="!z-[60]"
           containerAriaLabel={containerAriaLabel}

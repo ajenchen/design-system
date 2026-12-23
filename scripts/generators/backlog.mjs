@@ -750,7 +750,7 @@ const GOAL_LINK_KINDS = new Set(['engineering', 'consumer-report'])
 export const GOAL_LINK_AFTER = 438
 
 /**
- * 引文的出處(from):`檔:行` = quote 逐字在那一行(repo 追蹤的檔);`BL-xxx source[n]` = quote 逐字在那則 user 原話。沒問題回 null。
+ * 引文的出處(from):`檔:行` = quote 逐字在那個檔(repo 追蹤的檔;行號只是提示,移了不紅。同一句在檔裡不只一處時,才要靠行號指名);`BL-xxx source[n]` = quote 逐字在那則 user 原話。沒問題回 null。
  * 組成(components)與目標句(goals 的 from / alsoFrom)共用。
  */
 function quoteFromProblem(from, quote, { files, items }) {
@@ -764,9 +764,11 @@ function quoteFromProblem(from, quote, { files, items }) {
   if (!match) return `的出處「${from}」要是 檔:行 或 BL-xxx source[n]`
   const [, path, line] = match
   if (!files.has(path)) return `的出處 ${path} 不在 repo 追蹤的檔裡`
-  const text = files.get(path)().split('\n')[Number(line) - 1]
-  if (typeof text !== 'string') return `的出處 ${from} 超出檔案行數`
-  return text.includes(quote) ? null : `的「${quote}」不在 ${from} 那一行 —— 要逐字取自出處(規劃的量法句、規則句或 user 原話);行號移了就改行號`
+  const text = files.get(path)()
+  if (text.split('\n')[Number(line) - 1]?.includes(quote)) return null
+  const anchored = verifyAnchoredRef({ path, hint: [Number(line), Number(line)], quote }, () => text)
+  if (!anchored.ok) return `的${anchored.problem}(要逐字取自出處:規劃的量法句、規則句或 user 原話)`
+  return text.includes(quote) ? null : `的「${quote}」跟 ${path} 的原文只差空白或換行,要逐字`
 }
 const componentFromProblem = (component, context) => quoteFromProblem(component.from, component.quote, context)
 
@@ -1069,7 +1071,7 @@ export function renderUserView(doc) {
     '|---|---|---|---|---|---|---|',
     ...rows,
     '',
-    `AI 自己處理中 ${engineeringOpen.length} 項(不列明細,AI 判斷輕重後分批自動做)。其中 ${askUser} 項 AI 判定要你拍板、還沒正式問過你(下一份決策頁一次問,問了才進上表);${humanOnly} 項卡在只有你能做的動作(需要時只問一個確切動作)。已完成 ${done} 項、不做 ${dropped} 項。`,
+    `AI 自己處理中 ${engineeringOpen.length} 項(不列明細,AI 判斷輕重後分批自動做)。其中 ${askUser} 項 AI 判定要你拍板、還沒正式問過你(題目備妥就送,問了才進上表);${humanOnly} 項卡在只有你能做的動作(需要時只問一個確切動作)。已完成 ${done} 項、不做 ${dropped} 項。`,
     ...(held.length ? ['', `你說先不用管的 ${held.length} 項(不列、不問,你提起時才拿出來):${held.map(item => item.id).join('、')}。`] : []),
     '',
     USER_VIEW_SOURCE_START,
@@ -1718,7 +1720,19 @@ function selftest(root = ROOT) {
       expect('還原:「檢查」組成補回手段與缺口', goalDelta(dropped), false)
     }
     const misquote = cloneCoverage(); withMeans(misquote).quote = `${withMeans(misquote).quote}囗`
-    expect('弄壞:組成的 quote 不在它出處那一行', only(goalDelta(misquote), '不在'), true)
+    expect('弄壞:組成的 quote 不在它出處的檔裡', only(goalDelta(misquote), '不在'), true)
+    // 出處的行號只是提示:句子唯一 → 行號偏了也綠;同一句在檔裡好幾處 → 行號要對,偏了就紅
+    const readme = 'governance/backlog/README.md'
+    const readmeLines = repoFiles.get(readme)().split('\n')
+    const fromTable = (quote, line) => { const table = cloneCoverage(); Object.assign(withMeans(table), { quote, from: `${readme}:${line}` }); return goalDelta(table) }
+    const single = '待辦正本(整個 repo 唯一住處)'
+    const singleLine = readmeLines.findIndex(row => row.includes(single)) + 1
+    const twice = readmeLines.findIndex(row => row.includes('待辦')) + 1
+    const without = readmeLines.findIndex(row => !row.includes('待辦')) + 1
+    expect('對照:出處的行號偏了、句子在檔裡只有一處', fromTable(single, singleLine + 1), false)
+    expect('對照:同一句有好幾處、行號指得到', fromTable('待辦', twice), false)
+    expect('弄壞:同一句有好幾處、行號又沒指到', only(fromTable('待辦', without), '定位不到'), true)
+    expect('弄壞:引文跟原文只差一個空白', only(fromTable(single.replace('(', ' ('), singleLine), '只差空白'), true)
     // BL-421 (6) 原話覆蓋(逐句):拿掉 speed 塊某一句的「如期」→ 紅、點名那一句且列出「如期」;補回 → 綠(受測物 = 真實資料裡接「如期」的那一句)
     const speedGoalId = coverage.blocks.flatMap(block => block.quotes || []).find(quote => quote.text === '如期')?.goal
     const isSpeed = (quote) => quote.goal === speedGoalId && quote.text === '如期'

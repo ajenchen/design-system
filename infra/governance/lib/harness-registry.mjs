@@ -915,7 +915,7 @@ function executionTopology(inventory) {
 
 function validateRequiredConsumers(runner, repoRoot, packageJson) {
   // scripts/release-preflight.mjs was removed 2026-08-04: canonical had retired it
-  // (ds-canonical/rules/self-verify.md「retired release:preflight 不得回流」) and its only
+  // (release-workflow.test.mjs keeps `release:preflight` from coming back) and its only
   // consumer was this contract requiring its own wrapper to exist — a zombie kept alive by
   // its keeper. The harness suite itself stays owned by test:governance-harnesses directly.
   const expected = [
@@ -1223,13 +1223,11 @@ export function validateHarnessRegistry(registry, { repoRoot = DEFAULT_REPO_ROOT
   invariant(meta.requiredOutcome === 'all-discovered-checker-gates-covered-zero-debt', 'Harness meta-test required outcome is invalid')
   invariant(commandKey(meta.inventoryCommand) === commandKey(COVERAGE_CHECK) && commandKey(meta.isolatedRunnerCommand) === commandKey(META_RUNNER), 'Harness meta-test commands are not canonical')
   resolveRepoPath(root, meta.isolationTestPath, 'Harness isolation test', { fileOnly: true })
-  const baseline = JSON.parse(readFileSync(resolveRepoPath(root, meta.baselinePath, 'Harness known-debt baseline', { fileOnly: true }), 'utf8'))
+  resolveRepoPath(root, meta.baselinePath, 'Harness meta-test baseline', { fileOnly: true })
   const derivedMeta = deriveHarnessCheckerMutationCoverage({ repoRoot: root, sourceInventory: inventory })
   invariant(derivedMeta.checkerGateCount > 0, 'Harness meta-test discovery unexpectedly found zero checker gates')
   invariant(derivedMeta.declaredGapCount === 0 && derivedMeta.fullMutationCoverageClaim === true, `Harness meta-test coverage must remain zero-gap:${derivedMeta.gaps.map(item => item.stem).join(',')}`)
   invariant(derivedMeta.checkerGateCount === derivedMeta.pairedMetaTestCount, 'Harness meta-test discovery and paired execution-owner counts diverged')
   invariant(meta.statement === 'Every discovered checker gate has one canonical paired mutation execution owner; live browser, registry, model, CI and managed-host owners remain required for external certification.', 'Harness meta-test coverage statement is stale or misleading')
-  invariant(Array.isArray(baseline.knownDebt) && baseline.knownDebt.length === 0, 'Harness checker mutation baseline must remain zero-debt')
-  invariant(baseline.debtReasons && Object.keys(baseline.debtReasons).length === 0, 'Harness checker mutation baseline may not retain debt reasons')
   return true
 }

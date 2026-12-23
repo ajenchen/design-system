@@ -231,7 +231,7 @@ export const fieldWrapperStyles = cva(
       //   (prefix / content / suffix gap 仍是 item anatomy slot canonical `gap-2`)」
       //   Fix:移除 `!gap-0`,讓 Field family base `gap-2`(field-wrapper.tsx#fieldWrapperStyles)透出來。
       //   Cite:item-anatomy.spec.md L46-50 / L113-122 partial consumer canonical;
-      //   field-controls.spec.md L22 Field Controls 視覺對齊 Family 1 Menu item layout。
+      //   field-controls.spec.md「Layout Family」那一段:視覺對齊 Family 1 Menu item layout。
       //   特殊 stack / multi-pill 場景若需 zero-gap,該 component spec 明文例外,不全域 strip。
       {
         mode: 'edit',
@@ -551,7 +551,7 @@ export const nakedCellEditableDisplayHover = 'hover:outline hover:outline-1 hove
 //   <ItemPrefix><StartIcon /></ItemPrefix>     // 對 Input.startIcon / Select.startIcon
 //   <ItemSuffix>{chevron}</ItemSuffix>          // 對 Combobox / DatePicker / PeoplePicker chevron
 //
-// **`h-[1lh]` 普世正確**(依據 item-anatomy.spec.md:281-283「Prefix 垂直對齊」):
+// **`h-[1lh]` 普世正確**(依據 item-anatomy.spec.md「Prefix 垂直對齊」):
 //   - 單行 wrapper items-center → slot 1lh 在 cell 高度中心 = 第一行中線(視覺 = items-center)
 //   - 多行 wrapper items-start  → slot 1lh 鎖頂 = 第一行中線
 //   不需 conditional `group-data-[row-mode=auto]/cell:` — 我前 v4 自加的 conditional 是過度設計。

@@ -108,7 +108,7 @@ const BREADCRUMB_TEXT_CLASS: Record<BreadcrumbSize, string> = {
   lg: 'text-body-lg',
 }
 
-// Separator chevron + BreadcrumbLink/Item start icon 尺寸 — 對齊 uiSize.spec.md「Icon Size Tier」(field-height-sm/md→16,lg→20)。
+// Separator chevron + BreadcrumbLink/Item start icon 尺寸 — 對齊 uiSize.spec.md「Icon 尺寸 Tier」(field-height-sm/md→16,lg→20)。
 // 注意:BreadcrumbEllipsis 不消費此常數,固定 md(16px icon,見 BreadcrumbEllipsis 定義),size='lg' 時不隨 chevron 放大到 20
 // 2026-05-18 改為 16/16/20(當時記為 user 選 A 方案並要求做完,原話已不可查):
 // 撤回 text-flow 例外設計,Breadcrumb chevron 跟其他 chrome icon 同 tier。
@@ -152,7 +152,7 @@ export interface BreadcrumbItemSpec {
   /**
    * 起始 icon(per `ui-development.md`「元件 Props 命名」:slot 只接 icon → `startIcon`)。
    * 首項用 Home icon,讓人一眼認出路徑的起點。
-   * 內部消費 `BREADCRUMB_ICON_SIZE[size]` SSOT(sm/md=16, lg=20,對齊 uiSize.spec.md Icon Size Tier)。
+   * 內部消費 `BREADCRUMB_ICON_SIZE[size]` SSOT(sm/md=16, lg=20,對齊 uiSize.spec.md 「Icon 尺寸 Tier」)。
    * Consumer **不傳** size,DS 統一管。
    */
   startIcon?: LucideIcon
@@ -454,7 +454,7 @@ interface BreadcrumbLinkProps extends React.ComponentPropsWithoutRef<'a'> {
   /**
    * 起始 icon(per `ui-development.md`「元件 Props 命名」:slot 只接 icon → `startIcon`)。
    * 內部消費 `BREADCRUMB_ICON_SIZE[size]` SSOT,DS 統一尺寸不允許 consumer override。
-   * 對齊 uiSize.spec.md Icon Size Tier(2026-05-18 撤回 14 例外,統一 16/16/20)。
+   * 對齊 uiSize.spec.md 「Icon 尺寸 Tier」(2026-05-18 撤回 14 例外,統一 16/16/20)。
    */
   startIcon?: LucideIcon
 }

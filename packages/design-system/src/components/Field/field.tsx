@@ -744,7 +744,7 @@ export interface FieldGroupProps extends React.HTMLAttributes<HTMLDivElement> {
 // 欄位垂直間距 = `--layout-space-loose`,**不開放 per-instance 選檔**(2026-09-12 AI 建議、user 採納;出處住 field-group.spec.md)。
 // 閱讀情境(範圍裡有就地編輯)也是 loose、沒有例外(2026-11-28 撤回 0.1.0-beta.153 的閱讀情境 tight;經過與 user 原話住 field-group.spec.md)。
 //
-// 這是回歸 DS 自己早就寫下的規則:`layoutSpace.spec.md:126` 逐字把
+// 這是回歸 DS 自己早就寫下的規則:`layoutSpace.spec.md`「親疏 3 級」逐字把
 // 「跨範疇 + parallel / independent」的例子列為「**form fields stack(parallel inputs)**」→ 規則 3 = **loose**。
 // 表單間距是**系統級**設定,要調就整個 density 一起調(md 16px / lg 24px),不是每個表單各自挑。
 //

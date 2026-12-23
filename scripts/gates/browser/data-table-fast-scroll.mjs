@@ -3,7 +3,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**連續手勢與平滑捲動的滑鼠滾輪,送出的任何一幀,中央捲動區都不得有任何一帶是空的** —— 而且**不得為了達成它而讓幀距或長工變差**。」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「主執行緒每一次送出畫面,表身可視範圍內的列都已經掛上」
  * @gate-contract
- *   保證: 快速捲動時使用者看得到的畫面不會塌(中央區不出現空白帶、列殼會補齊),
+ *   保證: 快速捲動時使用者看得到的畫面不會塌(中央區不出現空白帶、不出列殼),
  *         以及相對 main 沒有真實的效能回歸
  *   紅: 把列內容強制隱藏(selftest 正對照)→ 呈現幀數塌下來、空白偵測器必須紅並指名該趟
  *   綠: 沒弄壞時必須綠,而且**不是抽籤** —— 這是本閘 2026-09-19/20 連紅三次學到的:
@@ -104,7 +104,7 @@
  *   gesture:**真實呈現幀(2026-09-09,Codex R8 駁回「預估 paint 空白」後改用)**:CDP `Input.synthesizeScrollGesture`(走原生輸入管線與
  *            合成執行緒,--gesture-px / --gesture-speed)+ `Page.startScreencast`(合成器實際送出的每一幀)。每一幀把中央捲動區切成
  *            40px 帶,帶內(避開分隔線)完全沒有墨跡 = 空白帶;同時每幀數 DOM 裡的列殼(`[data-row-shell]`)。量得到:空白幀數、
- *            最大空白帶數、最長連續空白 ms(按幀時間戳)、空白面積×時間、殼出現幀數、停捲後殼補齊時間。這才是使用者看到的東西。
+ *            最大空白帶數、最長連續空白 ms(按幀時間戳)、空白面積×時間、殼出現幀數。這才是使用者看到的東西。
  *   之後靜止 1 秒(--settle-ms)繼續取樣,看空白要多久才補回。
  *
  * 用法:
@@ -120,14 +120,14 @@
  *     [--json=<path>](寫全部 run 的原始資料)
  *     [--gesture-px=6000] [--gesture-speed=12000](gesture 模式的距離與速度,px 與 px/s)
  *     [--css=<css>](消融實驗:載入後注入一段 CSS,同一個 build 比較有無 —— 2026-09-09 用它抓到列殼的脈動動畫讓光柵追不上)
- *     [--assert-max-blank-ms=<ms>] [--assert-max-fill-ms=<ms>](gesture 模式的閘:最長連續空白、停捲後殼補齊時間;給了才當閘)
+ *     [--assert-max-blank-ms=<ms>] [--assert-max-shell-frames=<n>](gesture 模式的閘:最長連續空白、出現列殼的幀數;給了才當閘)
  *     [--assert-max-paint-blank=<0..1>] [--assert-max-dom-blank=<0..1>](wheel / mouse 模式的舊閘;預估值只做診斷,不是白屏證據)
  *     [--selftest](對照組,見下)
  *
  * 對照組(--selftest,M32「儀器要先有對照組」):
  *   (a) 往左面板注入 5 列 React 不認識的假列(中間沒有對應)+ 1 列兩邊都有但中間格子空 → DOM 空白必須量到 ≥ 6 列;
  *   (b) 第 20 個滾輪事件前主執行緒忙等 150ms → long task 必須量到 ≥ 100ms,且忙等後的預估 paint 空白必須 > 0;
- *   (c0) gesture 公式對照(純函式):正常@0 / 空白@100 / 正常@110 必須算成 10ms(不是 100)、觀測窗結束仍有殼必須判「沒補完」;
+ *   (c0) gesture 公式對照(純函式):正常@0 / 空白@100 / 正常@110 必須算成 10ms(不是 100)、三張取樣一張有殼必須算成 1 幀;
  *   (c) gesture 模式兩組對照:負對照 = 500 列**不虛擬化**的靜態頁(同幾何)用同一手勢捲,呈現幀必須 0 空白帶(高速位移本身不會被誤判成白);
  *       正對照 = DataTable 每個 scroll 事件主執行緒忙等 120ms,呈現幀必須量到 ≥ 3 幀空白(該紅會紅)。
  *   任一沒紅 / 該綠沒綠 = 儀器壞了,exit 1。
@@ -157,7 +157,7 @@ function runtimeSourceDiffers(ref) {
   // ref 要先解析得到才有意義。**CI 上沒有本機 `main` 分支**(PR checkout 只拿 head/merge ref),
   // 只有 `origin/main` —— 這一行寫死 `main` 的話,git 會失敗、走保守 fallback,於是「零改動就跳過」
   // 在**唯一需要它的環境裡一次都不會生效**。2026-09-20 實測:本機跳過、CI 照跑照紅。
-  // CI 自己準備參考建置時用的也是 `git rev-parse origin/main`(ci.yml `build-reference-artifact`),對齊它。
+  // 下面的三點 diff 從合併基底算起,跟 CI 的參考建置(ci.yml `build-reference-artifact`,git merge-base HEAD origin/main)是同一個 commit。
   const resolved = [`origin/${ref}`, ref].find((candidate) => (
     spawnSync('git', ['rev-parse', '--verify', '--quiet', `${candidate}^{commit}`], { encoding: 'utf8' }).status === 0
   ))
@@ -237,28 +237,17 @@ const GESTURE_SPEED = Number(arg('gesture-speed', 12000))
 // 幀距與長工不得比 `--ref` 差 —— 兩條合起來才是完整的目的地,單獨任一條都可以被作弊繞過。
 const ASSERT_BLANK_FRAMES = arg('assert-max-blank-frames', '')
 const ASSERT_BLANK_MS = arg('assert-max-blank-ms', '')
-const ASSERT_FILL_MS = arg('assert-max-fill-ms', '')
 /** 主執行緒單一任務上限 / 合成器送出的幀距上限。
  *
  *  **為什麼要補**(2026-09-11,user:「連 hover table row 的反應都是延遲很久」):這支閘一直有量長工與幀距,
  *  但**從來沒有斷言**,只印在表上。於是一版把主執行緒最長任務從 66ms 推到 661ms 的改動照樣全綠放行 ——
- *  那個 661ms 會把所有輸入(hover、點擊)一起卡住,使用者感受到的就是「反應延遲很久」,而空白與補齊兩個
- *  既有斷言完全看不見它。任何超過 ~200ms 的主執行緒任務都是人感覺得到的停頓(web.dev INP 指引同一量級)。 */
+ *  那個 661ms 會把所有輸入(hover、點擊)一起卡住,使用者感受到的就是「反應延遲很久」,而空白
+ *  斷言完全看不見它。任何超過 ~200ms 的主執行緒任務都是人感覺得到的停頓(web.dev INP 指引同一量級)。 */
 const ASSERT_LONG_TASK_MS = arg('assert-max-long-task-ms', '')
 const ASSERT_FRAME_GAP_MS = arg('assert-max-frame-gap-ms', '')
-// 「**畫得動的機器**不准出殼」(2026-09-11)。這支閘原本只會印殼幀數、從不判定 —— 於是一個把
-// `ahead` / `budgeted` 判準訂成「只看位移」的版本可以全綠出貨,而在 user 的真實 Chrome 上
-// **一次普通滾輪就把整個視窗 14 列全變骨架**(main 同樣操作 0 骨架)。
-//
-// **不能無條件斷言 0**:骨架本來就是「機器真的畫不完」時的過渡手段,CI 那台 2 vCPU runner 就是畫不完的那種
-// (實測 3 趟各 9 / 10 / 10 殼幀,那是正確行為)。所以判定前先問元件自己算出來的能力值:
-// 視窗列數 × 每列成本 + commit 固定成本 ≤ 元件自己的出殼門檻才套這條斷言,
-// 畫不動的機器印出數字並註明跳過 —— 它的白區與補齊由另外兩條斷言管。
+// 列殼已停用,**任何機器、任何速度都不出殼**(data-table-scroll-performance.spec.md「快速捲動的列殼」)→ 出現一幀就紅,不看機器快慢。
+// 沒有這條時,一個只看位移就出殼的版本全綠出貨,user 的 Chrome 一次普通滾輪就把整個視窗 14 列全變骨架(2026-09-11)。
 const ASSERT_SHELL_FRAMES = arg('assert-max-shell-frames', '')
-// **門檻從元件讀,不在這裡留第二份**(2026-09-12)。原本這裡硬寫 120,元件改成 60 之後兩邊打架:
-// 閘用 120 判「畫得動 → 不准出殼」,元件用 60 判「畫不動 → 該出殼」,CI 必紅而且紅得沒道理。
-// 元件把 `engageMs` 一起寫進 `data-shell-state`,這裡讀它;舊 build 沒有該欄位時退回 120(原行為)。
-const SHELL_ENGAGE_FALLBACK_MS = 120
 // 正對照的忙等,**120 → 15ms**(2026-09-14)。
 // 120ms 是骨架底還不存在的年代訂的:那時只能靠塞住主執行緒逼出空白。現在正對照會直接把骨架底
 // 與列殼藏掉,空白主要靠那個。而過重的忙等會**把量測通道本身餓死** —— CI 上正對照一度只送出
@@ -274,8 +263,6 @@ const SCROLL_BUSY_MS = Number(arg('busy-ms', 15))
 // 第三階平常跑不到,不驗就是另一個沒被證明會紅的綠燈(M32)。它只多跑一趟 runOnce(約 20-30 秒),
 // 不是再跑一整支 selftest:2026-09-15 曾用第二次呼叫(`--selftest-force-ink`)做這件事,
 // 把 CI 的 DataTable 像素 job 從 20 分推到 25 分逾時被砍,當天拆掉。
-// 觀測窗必須長過補齊期限,否則「到窗尾還沒補完」會被當成補完(Codex R9)
-const SETTLE_EFFECTIVE = ASSERT_FILL_MS !== '' ? Math.max(SETTLE_MS, Number(ASSERT_FILL_MS) + 300) : SETTLE_MS
 // 長工歸因(lib/long-frame-attribution.mjs):預設開。`--attribution=off` 只用在對照組(證明觀測器不改變被量的東西)。
 // `--attribution=cpu`:另外在量測趟裡開 1ms 取樣的 CPU profile,看長影格(與 long task)裡的自身時間落在哪個檔。本機調查用:
 // 取樣每 1ms 打斷一次主執行緒,開了之後的長工 / 幀距數字不能拿去跟沒開的比,只看檔與檔之間怎麼分,所以 CI 不開。
@@ -632,11 +619,6 @@ const analyzeGesture = (shots, frames, gestureEndFallback, windowEndTs = null) =
   for (let i = frames.length - 1; i > 0; i--) if (frames[i].st !== frames[i - 1].st) { gestureEnd = frames[i].t; break }
   const shellFrames = frames.filter((f) => f.shells > 0)
   const shellMax = frames.reduce((m, f) => Math.max(m, f.shells), 0)
-  // 補齊 = 最後一張有殼的幀之後、第一張殼歸零的幀;觀測窗結束時仍有殼 = 沒補完,不是「補了 N ms」
-  // (Codex R9 反例:永久殼會以 990ms 通過 1000ms 的閘)
-  let lastShellIdx = -1
-  for (let i = frames.length - 1; i >= 0; i--) if (frames[i].shells > 0) { lastShellIdx = i; break }
-  const fillMs = lastShellIdx < 0 ? 0 : (lastShellIdx === frames.length - 1 ? Infinity : Math.max(0, frames[lastShellIdx + 1].t - gestureEnd))
   return {
     presented: shots.length, presentedGapMax: dts.length ? Math.max(...dts) : 0, presentedGapMean: dts.length ? dts.reduce((a, b) => a + b, 0) / dts.length : 0,
     blankFrames: shots.filter((s) => s.blank > 0).length, blankMaxBands: shots.reduce((m, s) => Math.max(m, s.blank), 0), bandsPerFrame: shots[0]?.bands ?? 0,
@@ -645,7 +627,7 @@ const analyzeGesture = (shots, frames, gestureEndFallback, windowEndTs = null) =
     bodyBlankFrames: bodyArr.filter((v) => v > 0).length, bodyBlankLongestMs: bodyLongestMs, bodyBlankAreaMs: bodyAreaMs,
     pinnedBlankFrames: pinnedArr.filter((v) => v > 0).length, pinnedBlankAreaMs: pinnedAreaMs,
     bodyUsable: { left: useL, right: useR, widths: W },
-    shellFrames: shellFrames.length, shellMax, fillMs, gestureEnd,
+    shellFrames: shellFrames.length, shellMax, gestureEnd,
     centerInkMin: shots.reduce((m, s) => Math.min(m, s.centerInk), Infinity),
     shots: shots.map((s) => ({ ts: s.ts, blank: s.blank, bands: s.bands, leftBlank: s.leftBlank ?? null, rightBlank: s.rightBlank ?? null, centerInk: s.centerInk, leftInk: s.leftInk, scrollSig: s.scrollSig, ...(s.drawnTs == null ? {} : { drawnTs: s.drawnTs }) })),
     windowEndTs,
@@ -663,14 +645,12 @@ const analyzeGestureSelfCheck = () => {
   const mk = (ts, blank) => ({ ts, blank, bands: 17, centerInk: 0.1, leftInk: 0.1 })
   const a = analyzeGesture([mk(0, 0), mk(0.1, 17), mk(0.11, 0)], [{ t: 0, st: 0, shells: 0 }, { t: 50, st: 100, shells: 0 }, { t: 100, st: 100, shells: 0 }], 0)
   const b = analyzeGesture([mk(0, 0), mk(0.01, 17), mk(0.1, 0)], [{ t: 0, st: 0, shells: 0 }, { t: 50, st: 100, shells: 0 }, { t: 100, st: 100, shells: 0 }], 0)
-  const c = analyzeGesture([mk(0, 0), mk(0.02, 0)], [{ t: 0, st: 0, shells: 0 }, { t: 50, st: 100, shells: 20 }, { t: 990, st: 100, shells: 3 }], 0)
-  const d = analyzeGesture([mk(0, 0), mk(0.02, 0)], [{ t: 0, st: 0, shells: 0 }, { t: 50, st: 100, shells: 20 }, { t: 300, st: 100, shells: 0 }], 0)
+  const c = analyzeGesture([mk(0, 0), mk(0.02, 0)], [{ t: 0, st: 0, shells: 0 }, { t: 50, st: 100, shells: 20 }, { t: 300, st: 100, shells: 0 }], 0)
   const e = analyzeGesture([mk(0, 0), mk(0.02, 17)], [{ t: 0, st: 0, shells: 0 }, { t: 50, st: 100, shells: 0 }], 0, 1.0)
   const checks = [
     ['正常@0 / 空白@100 / 正常@110 → 最長連續 10ms', Math.abs(a.blankLongestMs - 10) < 1e-6, a.blankLongestMs],
     ['正常@0 / 空白@10 / 正常@100 → 最長連續 90ms', Math.abs(b.blankLongestMs - 90) < 1e-6, b.blankLongestMs],
-    ['觀測窗結束仍有殼 → 補齊時間 = 沒補完(Infinity)', c.fillMs === Infinity, c.fillMs],
-    ['停手(t=50)後 t=300 殼歸零 → 補齊 250ms', Math.abs(d.fillMs - 250) < 1e-6, d.fillMs],
+    ['三張取樣一張有殼 → 出現列殼 1 幀、最多 20 列', c.shellFrames === 1 && c.shellMax === 20, `${c.shellFrames} / ${c.shellMax}`],
     ['尾幀白到觀測窗結束(空白@20,窗尾 1000)→ 最長連續 980ms(不是 0)', Math.abs(e.blankLongestMs - 980) < 1e-6, e.blankLongestMs],
   ]
   // 「畫面推進的幀」(2026-10-14,lib advanceGapStats):每個捲動幀後面跟一張只補畫「+N」的幀(捲動欄不變)
@@ -832,7 +812,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
       await cdp.send('Input.synthesizeScrollGesture', { x: setup.cx, y: setup.cy, yDistance: -GESTURE_PX, speed: GESTURE_SPEED, gestureSourceType: 'mouse', preventFling: true })
       const wallMs = Date.now() - t0
       const gestureEnd = await page.evaluate(() => performance.now())
-      await page.waitForTimeout(SETTLE_EFFECTIVE) // 停手後的觀測窗(長過補齊期限):量「多久補齊」本身就要一段固定長度的窗 —— 固定等待:停手後的觀測窗本身
+      await page.waitForTimeout(SETTLE_MS) // 停手後的觀測窗:繼續取樣,看空白要多久才補回、停捲那一次重畫有沒有長工 —— 固定等待:停手後的觀測窗本身
       ticks = { applied: 1, wallMs }
       gesture = { gestureEnd }
     } else if (mode === 'mouse' || mode === 'pinned') {
@@ -903,13 +883,13 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     if (gesture) {
       const shotsG = await page.evaluate(ANALYZE_FRAMES, { list: gesture.cast, band })
       // 非 gesture 模式沒有自量的結束點:用最後一次 wheel 事件當 fallback(`analyzeGesture` 內部仍會以
-      // DOM 取樣裡最後一次 scrollTop 變動覆寫;這裡只是避免 null 傳進去讓補齊時間變 NaN)。
+      // DOM 取樣裡最後一次 scrollTop 變動覆寫;這裡只是避免 null 傳進去)。
       const endFallback = gesture.gestureEnd ?? (raw.wheelTs.length ? raw.wheelTs[raw.wheelTs.length - 1].t : 0)
       g = { ...analyzeGesture(shotsG, raw.frames, endFallback, gesture.windowEndTs), gestureWallMs: ticks.wallMs, castClock: gesture.castClock }
     }
     const tickTs = raw.wheelTs.map((w) => w.t); const gaps = tickTs.slice(1).map((t, i) => t - tickTs[i])
     // 這台機器畫一個視窗要多久 = 視窗列數 × 每列成本 + commit 固定成本(全部取自元件自己量的 `data-shell-state`)。
-    // 「畫得動的機器不准出殼」那條斷言要先知道這個值才知道適不適用。
+    // 長工的絕對門檻照這個值放寬(lib longTaskLimit)。
     //
     // **旗標只在量完之後才開(2026-09-11 踩過)**:`__DT_DEBUG_SHELL` 會讓元件每次 commit 都往捲動容器寫一個長字串屬性,
     // 而 `data-table.css` 有 `[data-datatable-hscroll]` 的屬性選擇器 —— 等於每次 commit 多一輪樣式重算。
@@ -926,14 +906,12 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
       const st = el?.getAttribute('data-shell-state')
       if (!st) return null
       const num = (k) => { const m = st.match(new RegExp(k + '=([0-9.]+)')); return m ? Number(m[1]) : null }
-      // **用峰值不用當下值**(2026-09-12):`costPerRow` 是平滑值,手勢結束後讀到的是最後那個微小 commit。
-      // CI 上就因此發生過「守衛判定畫得動 → 套了不准出殼 → 但那一趟中途真的畫不動、出了 2 幀殼」。
+      // **用峰值不用當下值**(2026-09-12):`costPerRow` 是平滑值,手勢結束後讀到的是最後那個微小 commit,會把畫不動的機器看成畫得動。
       // `costPeak` 是元件在整段手勢記的高水位;舊 build 沒有這個欄位時退回 costPerRow(行為同以前)。
       const cpr = num('costPeak') ?? num('costPerRow'), fixed = num('fixed')
-      const engageMs = num('engageMs')
       if (cpr == null || fixed == null) return null
       const rows = Math.max(1, Math.ceil(el.getBoundingClientRect().height / 40))
-      return { cost: rows * cpr + fixed, engageMs }
+      return { cost: rows * cpr + fixed }
     }).catch(() => null)
     // 追蹤趟另拍靜止時的合成層(LayerTree 不跟 Tracing 同時開:它本身有成本;計分的追蹤趟只在第一輪拍,診斷用)
     if (traceOut && traceLayers) { try { traceOut.layers = await layerTreeSnapshot(page, cdp, { nudge: (p) => p.evaluate(() => { const el = document.querySelector('[data-datatable-hscroll]'); el.scrollTop += 1; return new Promise((r) => requestAnimationFrame(() => { el.scrollTop -= 1; r() })) }) }) } catch (e) { traceOut.layers = { error: e.message } } }
@@ -960,7 +938,7 @@ const line = (r, i) => {
     (Number.isFinite(r.g.stillMaxMs) ? `最長 ${r.g.stillMaxMs.toFixed(0)}ms 沒有新畫面${r.g.stillBasis === 'drawn' ? `(依畫出來的時刻;截圖時間 ${r.g.stillMaxCastMs.toFixed(0)}ms,時間戳是${r.g.castClock === 'display' ? '預計顯示' : '送達'}的時刻)` : r.g.stillBasis ? '(依截圖時間)' : ''}、只剩骨架底 ${r.g.skeletonOnlyFrames} 幀(最長連續 ${r.g.skeletonOnlyMaxMs.toFixed(0)}ms);` : '') +
     `中央空白:${r.g.blankFrames} 幀、最多 ${r.g.blankMaxBands}/${r.g.bandsPerFrame} 帶、最長連續 ${r.g.blankLongestMs.toFixed(0)}ms、面積×時間 ${r.g.blankAreaMs.toFixed(0)}ms;` +
     (r.g.bodyUsable ? `整個表身(${[r.g.bodyUsable.left ? '左釘選' : null, '中央', r.g.bodyUsable.right ? '右釘選' : null].filter(Boolean).join('+')})露白:${r.g.bodyBlankFrames} 幀、最長連續 ${r.g.bodyBlankLongestMs.toFixed(0)}ms、面積×時間 ${r.g.bodyBlankAreaMs.toFixed(0)}ms;釘選區露白 ${r.g.pinnedBlankFrames} 幀;` : '') +
-    `列殼:${r.g.shellFrames} 幀(最多 ${r.g.shellMax} 列)、停捲後 ${Number.isFinite(r.g.fillMs) ? r.g.fillMs.toFixed(0) + 'ms 補齊' : '沒補完(窗尾仍有殼)'};手勢 ${r.g.gestureWallMs}ms 捲 ${r.scrolled}px;` +
+    `列殼:${r.g.shellFrames} 幀(最多 ${r.g.shellMax} 列);手勢 ${r.g.gestureWallMs}ms 捲 ${r.scrolled}px;` +
     `long task ${r.longCount}(最長 ${r.longMax.toFixed(0)}ms 合計 ${r.longSum.toFixed(0)}ms);script ${(r.perf.ScriptDuration * 1000).toFixed(0)}ms layout ${(r.perf.LayoutDuration * 1000).toFixed(0)}ms(${r.perf.LayoutCount} 次);` +
     `靜止後 DOM 列缺 ${r.frames[r.frames.length - 1]?.missing ?? '-'} 格空 ${r.frames[r.frames.length - 1]?.empty ?? '-'}` +
     (r.errors.length ? `;pageerror ${r.errors.length}(${r.errors[0].slice(0, 80)})` : '')
@@ -1012,7 +990,7 @@ if (INJECT_RUNS) {
 // ≤ 1.25× 過;中間灰區看單側 Mann–Whitney;> 1.5× 時,長工合計與幀距要秩檢定分得開、或對數 Welch t p ≤ 0.05、或兩邊都只有 1 趟才紅,
 // 否則走灰區同一條路(能加量就加、不能就不指控),空白則照舊直接紅(`capNeedsNoiseSupport`)。M10:同族一起換,不留「另一條不變」。
 // 幀距那條量「畫面推進的幀」(捲動欄像素有變),不再量合成器送出的全部呈現幀(理由見 lib `advanceGapStats`)。
-const ASSERTING = ASSERT_BLANK_FRAMES !== '' || ASSERT_BLANK_MS !== '' || ASSERT_FILL_MS !== '' || ASSERT_LONG_TASK_MS !== '' || ASSERT_FRAME_GAP_MS !== '' || ASSERT_SHELL_FRAMES !== ''
+const ASSERTING = ASSERT_BLANK_FRAMES !== '' || ASSERT_BLANK_MS !== '' || ASSERT_LONG_TASK_MS !== '' || ASSERT_FRAME_GAP_MS !== '' || ASSERT_SHELL_FRAMES !== ''
 const isUsable = (r) => classifyRun({ g: r.g, frames: r.frames, scrolled: r.scrolled, gesturePx: GESTURE_PX }).usable
 let runtimeDiffMemo = null
 const runtimeDiffers = () => (runtimeDiffMemo ??= runtimeSourceDiffers(REF_LABEL))
@@ -1312,7 +1290,7 @@ try {
       // 單側 Mann–Whitney,分得開當場紅;超過 1.5× 時,長工合計 / 幀距要秩檢定分得開、或對數 Welch t p ≤ 0.05、或兩邊都只有 1 趟才紅,
       // 都不成立就跟灰區分不開走同一條路(空白不放寬,超過 1.5× 直接紅)。分不開的才延續 ABBA 多量。要不要再量一輪**只問 lib `nextExtraRound`**:
       // 每一輪(含第一輪)開跑前都用這種跑法最慢那趟估一輪、對整個 job 共用的帳本檢查;這種跑法已經有一項判紅(比值判紅,
-      // 或量測期已記失敗)就不加 —— 再量也翻不回來,只會把 job 推向逾時。絕對門檻(目的地 / 補齊)在終判才算,不在此列。
+      // 或量測期已記失敗)就不加 —— 再量也翻不回來,只會把 job 推向逾時。絕對門檻(目的地 / 列殼)在終判才算,不在此列。
       // 注入模式(--inject-runs)沒有瀏覽器可加量:照原樣交給終判。
       // 加量只由 R1d 自己的 `needs-more` 觸發(`combineWithAA` 不回 needs-more),加量輪只量 branch 與 ref(lib `extraRoundPlan`;
       // A/A 那份只用首輪)—— 有沒有 A/A,加量輪數與一輪的預估都一樣(覆核 MF4)。
@@ -1463,7 +1441,7 @@ if (!SELFTEST) {
     console.log(`   ${build.label}/${mode} 預估paint ${spark(w.paint)}\n   ${build.label}/${mode} DOM     ${spark(w.dom)}\n   ${build.label}/${mode} 幀間隔ms ${w.frames.slice(1).map((f) => Math.round(f.dt)).join(' ')}`)
   }
   console.log('\n對照表(每格 = 中位數 / 最大值,跨 runs)')
-  const gcols = [['空白幀', (r) => r.g?.blankFrames ?? 0, String], ['最長連續空白ms', (r) => r.g?.blankLongestMs ?? 0, (v) => v.toFixed(0)], ['空白面積×ms', (r) => r.g?.blankAreaMs ?? 0, (v) => v.toFixed(0)], ['表身露白幀', (r) => r.g?.bodyBlankFrames ?? NaN, (v) => (Number.isFinite(v) ? String(v) : '-')], ['表身露白面積×ms', (r) => r.g?.bodyBlankAreaMs ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(0) : '-')], ['釘選區露白幀', (r) => r.g?.pinnedBlankFrames ?? NaN, (v) => (Number.isFinite(v) ? String(v) : '-')], ['殼幀', (r) => r.g?.shellFrames ?? 0, String], ['停捲後補齊ms', (r) => r.g?.fillMs ?? 0, (v) => (Number.isFinite(v) ? v.toFixed(0) : '沒補完')], ['呈現幀距max', (r) => r.g?.presentedGapMax ?? NaN, (v) => v.toFixed(0)], ['呈現幀距平均', (r) => r.g?.presentedGapMean ?? NaN, (v) => v.toFixed(1)], ['推進幀距平均', (r) => r.g?.advanceGapMean ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(1) : '-')], ['最長沒有新畫面ms', (r) => r.g?.stillMaxMs ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(0) : '-')], ['只剩骨架底最長ms', (r) => r.g?.skeletonOnlyMaxMs ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(0) : '-')], ['long task max', (r) => r.longMax, (v) => v.toFixed(0)], ['long task 合計ms', (r) => r.longSum, (v) => v.toFixed(0)], ['script ms', (r) => r.perf.ScriptDuration * 1000, (v) => v.toFixed(0)]]
+  const gcols = [['空白幀', (r) => r.g?.blankFrames ?? 0, String], ['最長連續空白ms', (r) => r.g?.blankLongestMs ?? 0, (v) => v.toFixed(0)], ['空白面積×ms', (r) => r.g?.blankAreaMs ?? 0, (v) => v.toFixed(0)], ['表身露白幀', (r) => r.g?.bodyBlankFrames ?? NaN, (v) => (Number.isFinite(v) ? String(v) : '-')], ['表身露白面積×ms', (r) => r.g?.bodyBlankAreaMs ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(0) : '-')], ['釘選區露白幀', (r) => r.g?.pinnedBlankFrames ?? NaN, (v) => (Number.isFinite(v) ? String(v) : '-')], ['殼幀', (r) => r.g?.shellFrames ?? 0, String], ['呈現幀距max', (r) => r.g?.presentedGapMax ?? NaN, (v) => v.toFixed(0)], ['呈現幀距平均', (r) => r.g?.presentedGapMean ?? NaN, (v) => v.toFixed(1)], ['推進幀距平均', (r) => r.g?.advanceGapMean ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(1) : '-')], ['最長沒有新畫面ms', (r) => r.g?.stillMaxMs ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(0) : '-')], ['只剩骨架底最長ms', (r) => r.g?.skeletonOnlyMaxMs ?? NaN, (v) => (Number.isFinite(v) ? v.toFixed(0) : '-')], ['long task max', (r) => r.longMax, (v) => v.toFixed(0)], ['long task 合計ms', (r) => r.longSum, (v) => v.toFixed(0)], ['script ms', (r) => r.perf.ScriptDuration * 1000, (v) => v.toFixed(0)]]
   const cols = [['預估paint空白 max', (r) => r.paintMax, pct], ['paint 連續幀', (r) => r.paintStreak.frames, String], ['paint 連續 ms', (r) => r.paintStreak.ms, (v) => v.toFixed(0)], ['DOM空白 max', (r) => r.domMax, pct], ['主幀間隔 max ms', (r) => r.dtMax, (v) => v.toFixed(0)], ['long task 數', (r) => r.longCount, String], ['long task 最長 ms', (r) => r.longMax, (v) => v.toFixed(0)], ['long task 合計 ms', (r) => r.longSum, (v) => v.toFixed(0)], ['script ms', (r) => r.perf.ScriptDuration * 1000, (v) => v.toFixed(0)], ['commits', (r) => r.commits, String]]
   for (const build of BUILDS) for (const mode of MODES) {
     const rs = results.filter((r) => r.build === build.label && r.mode === mode); if (!rs.length) continue
@@ -1649,7 +1627,7 @@ if (ASSERTING) {
   const gateGroup = (k, rs, limitRaw, name, CEILING, pick, extra = () => '') => {
     const limit = Number(limitRaw)
     const vals = rs.map((r) => { try { return pick(r) } catch { return NaN } })
-    // 該模式沒有這個指標(例:wheel 沒有截圖幾何 → 空白/補齊類指標)→ 明說跳過,不靜默當通過
+    // 該模式沒有這個指標(例:wheel 沒有截圖幾何 → 空白類指標)→ 明說跳過,不靜默當通過
     if (!vals.length || !vals.every((v) => Number.isFinite(v))) { console.log(`↷ ${k}:${name}——這個模式沒有這項量測,不適用`); return }
     const mid = median(vals)
     const worst = Math.max(...vals)
@@ -1866,7 +1844,6 @@ if (ASSERTING) {
   // 數不到「整片白而且不變」(截圖串流不重送 → 1 張停很久),這一項補它。只在 pinned + --ref + --trace(`traceJudged`)判;
   // 某一份建置一趟可用的追蹤都沒有 → **儀器失效**紅(沒量到不當 0、不放行,M37 第八種形狀);機制不同 / 沒量到同機制路徑 → 與空白同一套 G-P。
   if (REF_LABEL) traceGate()
-  gate(ASSERT_FILL_MS, '停捲後列殼補齊', CEILING_FACTOR.fill, (r) => r.g.fillMs)
   if (REF_LABEL && !runtimeDiffers()) {
     // 2026-09-19:兩邊沒有任何會進 runtime 的原始碼差異 → 這個比較測到的只有機器,不是程式碼。
     //
@@ -1924,13 +1901,17 @@ if (ASSERTING) {
     gate(ASSERT_FRAME_GAP_MS, '畫面推進的幀距最大', CEILING_FACTOR.frameGap, (r) => r.g?.advanceGapMax ?? NaN)
   }
   if (ASSERT_SHELL_FRAMES !== '') {
-    // 元件自己量出來的能力值(`data-shell-state`,需 window.__DT_DEBUG_SHELL);讀不到就保守跳過並說明
-    const costs = results.map((r) => r.shellCost?.cost).filter((v) => Number.isFinite(v))
-    const engage = results.map((r) => r.shellCost?.engageMs).find((v) => Number.isFinite(v)) ?? SHELL_ENGAGE_FALLBACK_MS
-    const worst = costs.length ? Math.max(...costs) : null
-    if (worst == null) console.log(`⚠️  出現列殼的幀數:讀不到 data-shell-state(需 window.__DT_DEBUG_SHELL),這條斷言跳過`)
-    else if (worst > engage) console.log(`↷ 出現列殼的幀數:這台機器畫不動(一個視窗要 ${worst.toFixed(0)}ms > 元件門檻 ${engage}ms),出殼是正確行為,這條斷言不適用(白區與補齊由另外兩條管)`)
-    else gate(ASSERT_SHELL_FRAMES, '出現列殼的幀數', 2, (r) => r.g?.shellFrames ?? 0)
+    // 判每一趟的最大值、不看機器快慢(理由見上方 ASSERT_SHELL_FRAMES);參考建置是基準,不判
+    const limit = Number(ASSERT_SHELL_FRAMES)
+    for (const [k, rs] of groups) {
+      if (REF_LABEL && !isTested(k.split('/')[0])) continue
+      const vals = rs.map((r) => r.g?.shellFrames).filter((v) => Number.isFinite(v))
+      if (!vals.length) { console.log(`↷ ${k}:出現列殼的幀數——這個模式沒有這項量測,不適用`); continue }
+      const worst = Math.max(...vals)
+      const all = vals.join(' / ')
+      if (worst > limit) { console.log(`✗ ${k}:出現列殼的幀數最差一趟 ${worst} 幀(${vals.length} 趟 ${all};最多 ${Math.max(...rs.map((r) => r.g?.shellMax ?? 0))} 列)> ${limit} —— 列殼已停用,任何機器都不該出現`); failed++ }
+      else console.log(`✓ ${k}:出現列殼的幀數 ${all}(${vals.length} 趟,上限 ${limit})`)
+    }
   }
 }
 if (ASSERT_PAINT !== '' || ASSERT_DOM !== '') {
@@ -1939,6 +1920,6 @@ if (ASSERT_PAINT !== '' || ASSERT_DOM !== '') {
     if (ASSERT_DOM !== '' && r.domMax > Number(ASSERT_DOM)) { console.log(`✗ ${r.build}/${r.mode}:DOM 空白 ${pct(r.domMax)} > ${pct(Number(ASSERT_DOM))}`); failed++ }
   }
 }
-// 「全過」只在真的有斷言時才說(修前只認空白 / 補齊 / paint / DOM 四個旗標:CI pinned 步驟給了長工與幀距卻印「未給 --assert-*」)
+// 「全過」只在真的有斷言時才說(修前只認空白 / paint / DOM 這幾個旗標:CI pinned 步驟給了長工與幀距卻印「未給 --assert-*」)
 console.log(failed ? `✗ ${failed} 項失敗` : (ASSERTING || ASSERT_PAINT !== '' || ASSERT_DOM !== '') ? '✓ 快速捲動閘全過' : '✓ 快速捲動儀器跑完(未給 --assert-* 時只報數字)')
 process.exit(failed ? 1 : 0)

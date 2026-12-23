@@ -198,7 +198,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     //   rich + form 卡片 bg-surface(「底」)→ 底不換,疊一層 bg-interaction-hover
     //   compact 小膠囊 bg-secondary → 換成自己的下一階 bg-secondary-hover
     //   透明的列(compact 有進度條、upload-manager 的列)→ 換成 bg-neutral-hover
-    // 不加按住(active:)那一階:FileItem「列按下深一階」是待辦總帳 N4 / F 模型 D3(2),尚未提問(AI 推導:不先替 user 決定)。
+    // 不加按住(active:)那一階:列按下不深一階(user 2026-09-25「不用吧？通常只有按鈕才這樣做吧？」,待辦總帳 N4;規則在 file-item.spec.md「滑過」)。
     // 列內按鈕(刪除、✓→下載)滑過時換上自己的 neutral-hover(半透明),自然疊在列的滑過色上,不寫特例
     // (color.spec.md「巢狀滑過」段)。
     const isUploadManager = surface === 'upload-manager'

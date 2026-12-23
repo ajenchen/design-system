@@ -90,7 +90,7 @@ if [ "$TOOL" = "Write" ]; then
 [P0] 新元件 \`${COMPONENT_DIR}\`(後綴 \`${SUFFIX}\`)
 基底元件 \`${BASE_NAME}\` 已存在 → 強烈 signal 應為 prop variant on \`${BASE_NAME}\`。
 
-歷史(M21):
+錨例(meta-patterns.md M18 的 prop variant test):
   - DateTimePicker → \`<DatePicker showTime>\`
   - DataTableFilterPanel → sub-file pattern
 

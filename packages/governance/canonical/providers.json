@@ -443,15 +443,6 @@
           "GOVERNANCE_BYPASS_SIDEBAR_MENU_BUTTON_WRAP": "CLAUDE_BYPASS_SIDEBAR_MENU_BUTTON_WRAP"
         },
         "skillBindings": {
-          "codex-collab": {
-            "self": "claude",
-            "selectionPolicy": "highest-certified-independent-review-v1",
-            "reviewClass": "tier-0-governance",
-            "transport": "scripts/lib/retired-model-entrypoint.mjs",
-            "invocation": {
-              "strategy": "main-context"
-            }
-          },
           "deep-audit-cross-codex": {
             "self": "claude",
             "selectionPolicy": "highest-certified-independent-review-v1",
@@ -680,15 +671,6 @@
         },
         "environmentMap": {},
         "skillBindings": {
-          "codex-collab": {
-            "self": "codex",
-            "selectionPolicy": "highest-certified-independent-review-v1",
-            "reviewClass": "tier-0-governance",
-            "transport": "external-or-orchestrator",
-            "invocation": {
-              "strategy": "main-context"
-            }
-          },
           "deep-audit-cross-codex": {
             "self": "codex",
             "selectionPolicy": "highest-certified-independent-review-v1",

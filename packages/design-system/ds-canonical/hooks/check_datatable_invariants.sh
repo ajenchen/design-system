@@ -4,9 +4,7 @@
 # @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**必填 `getRowId`**」
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「外部 framework prop name(TanStack `size` / Radix `disabled` / dnd-kit attrs 等)跟 DS 既有 prop 同字不同義 → wrap-and-rename」
 #
-# 2026-06-11 prune merge:r2 = 原 check_data_table_size_num_to_meta_width.sh
-# (TanStack size:number → meta.width wrap,M23(c) anchor;規則逐字搬入)。
-# 原檔 → packages/design-system/ds-canonical/hooks/retired/2026-06-11-prune-merge/
+# r2 = TanStack size:number → meta.width wrap(M23(c) anchor)。
 #
 # 2026-12-20 BL-760 hook3b(hooks/README.md 第 5 條:判到 SSOT 違規就擋;偵測不準先改準):
 #   B.1(enableRowDrag 沒 getRowId)、B.2(欄定義用 TanStack `size: <數字>`)由只出聲升為擋(exit 2),只擋這次新增的命中;
@@ -231,11 +229,8 @@ def new_hits(after, before, finder, marker):
 if tool == "Write" or static_replay == "1":
     after, before = new, ("" if static_replay == "1" else disk)
     row_id_scope = after
-elif tool == "Edit" and old and disk.count(old) >= 1:
-    after, before = disk.replace(old, new, 1), disk
-    row_id_scope = after
 else:
-    # 拼不出寫完的整份檔(Edit 的 old_string 不在磁碟檔裡 / MultiEdit 合併):只比片段,getRowId 看磁碟檔 + 片段(同舊判法 COMBINED)。
+    # 拼不出寫完的整份檔(old_string 不在磁碟檔裡):只比片段,getRowId 看磁碟檔 + 片段。
     after, before = new, old
     row_id_scope = disk + "\n" + new
 msgs = []
@@ -284,11 +279,13 @@ esac
 # @replay-path-suffixes: .tsx
 case "$FILE_PATH" in *.tsx) ;; *) exit 0 ;; esac
 
+governance_hook_use_after_image
+TOOL=$(jq -r '.tool_name // ""' <<<"$INPUT")
 NEW_CONTENT=$(jq -r ".tool_input.content // .tool_input.new_string // $GOVERNANCE_JQ_EDITS_TEXT" <<<"$INPUT")
 
 # ── B.1 row drag getRowId / B.2 column size NUMBER → meta.width(擋;2026-12-20 BL-760 hook3b)──────────
 # 判法只有一份:_DATATABLE_SCAN_PY(遮過註解的文字 + 原文判豁免)。寫入前的樣子 = 磁碟上的檔(PreToolUse 還沒寫);
-# 寫完的樣子 = 磁碟檔把 old_string 換成 new_string(Edit 找不到 old_string / MultiEdit 合併 → 只比片段:old_string → content)。
+# 寫完的樣子 = 上面 governance_hook_use_after_image 換好的整份 Write(拼不出來 → 只比片段:old_string → new_string)。
 # 命中 = 寫完的樣子裡有、寫入前的樣子裡沒有的那幾行(同一行文字多重集合相減);CI 靜態重播(寫完 = 寫入前 = 整份檔)整份判。
 OLD_STRING=$(jq -r '.tool_input.old_string // ([.tool_input.edits[]? | .old_string? | strings] | join("\n"))' <<<"$INPUT")
 DISK_CONTENT=""

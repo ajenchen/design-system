@@ -20,7 +20,7 @@ import {
  *
  * ── 核心規則 ──
  * 所有 horizontal overflow 的 affordance 一律是 `<Button variant="text" size="sm" iconOnly>`。
- * 無論內容是 Tab / Chip / Step / SegmentedControl item,overflow trigger 永遠同一套。
+ * 無論內容是 Tab、Chip 還是縮圖列,overflow trigger 永遠同一套(Steps 與 SegmentedControl 不捲,見 spec「消費者清單」)。
  * 這是工具層,跟業務層(內容)解耦,不該跟內容爭視覺重量。
  *
  * ── 為什麼存在 ──

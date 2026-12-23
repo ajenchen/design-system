@@ -34,9 +34,6 @@ const PRIVILEGED_POLICY_KEYS = [
   'schemaVersion',
   'repository',
   'algorithm',
-  'externalActivationPolicyDigest',
-  'authorizationProfileId',
-  'authorizationProfileDigest',
   'maxAuthorizationTtlMinutes',
   'clockSkewSeconds',
   'authorizationDirectory',
@@ -48,14 +45,6 @@ const PRIVILEGED_POLICY_KEYS = [
   'bootstrap',
 ]
 const BOOTSTRAP_KEYS = ['schemaVersion', 'enabled', 'ownerLogins', 'nonce', 'maxCommentTtlMinutes']
-const PRODUCTION_PROFILE = 'PRODUCTION_GRADE_SINGLE_OWNER_SMALL_TEAM'
-const MAXIMUM_PROFILE = 'MAXIMUM_ASSURANCE_MULTI_CUSTODIAN_WORM'
-// The retired external-activation catalog fixed these signer-quorum bounds per
-// assurance profile; the invariant survives here as plain data.
-const PROFILE_RELEASE_AUTHORIZATION = Object.freeze({
-  [PRODUCTION_PROFILE]: Object.freeze({ minimumSignerQuorum: 1, maximumSignerQuorum: 1 }),
-  [MAXIMUM_PROFILE]: Object.freeze({ minimumSignerQuorum: 2, maximumSignerQuorum: 5 }),
-})
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const exactKeys = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
@@ -82,6 +71,9 @@ export function validateHistoricalControlPlane(bundle) {
   return true
 }
 
+// The policy no longer names an assurance profile (its three keys were retired 2026-08-04). The root
+// quorum alone selects the rules the profiles used to: 1 = one owner whose single governed key carries
+// both roles, 2-5 = several custodians whose apply and root signers must be disjoint.
 function validatePrivilegedPolicy(policy, registry, now) {
   invariant(exactKeys(policy, PRIVILEGED_POLICY_KEYS), 'Current privileged trust-root policy has an invalid or open shape')
   invariant(policy.$schema === 'schemas/privileged-trust-roots.schema.json', 'Current privileged trust-root policy schema reference is invalid')
@@ -90,20 +82,7 @@ function validatePrivilegedPolicy(policy, registry, now) {
   invariant(Number.isInteger(policy.maxAuthorizationTtlMinutes) && policy.maxAuthorizationTtlMinutes >= 1 && policy.maxAuthorizationTtlMinutes <= 1440, 'Current privileged authorization TTL is invalid')
   invariant(Number.isInteger(policy.clockSkewSeconds) && policy.clockSkewSeconds >= 0 && policy.clockSkewSeconds <= 300, 'Current privileged authorization clock skew is invalid')
   invariant(Number.isInteger(policy.trustRootQuorum) && policy.trustRootQuorum >= 1 && policy.trustRootQuorum <= 5, 'Current privileged trust-root quorum is invalid')
-  invariant(/^[a-f0-9]{64}$/.test(policy.externalActivationPolicyDigest ?? ''), 'Current privileged trust-root external activation policy digest is invalid')
-  invariant(policy.authorizationProfileId === PRODUCTION_PROFILE || policy.authorizationProfileId === MAXIMUM_PROFILE,
-    `Current privileged trust-root profile is unknown: ${policy.authorizationProfileId}`)
-  invariant(/^[a-f0-9]{64}$/.test(policy.authorizationProfileDigest ?? ''), 'Current privileged trust-root profile digest is invalid')
-  const profile = { id: policy.authorizationProfileId, releaseAuthorization: PROFILE_RELEASE_AUTHORIZATION[policy.authorizationProfileId] }
-  invariant(
-    policy.trustRootQuorum >= profile.releaseAuthorization.minimumSignerQuorum
-      && policy.trustRootQuorum <= profile.releaseAuthorization.maximumSignerQuorum
-      && (
-        profile.releaseAuthorization.minimumSignerQuorum !== profile.releaseAuthorization.maximumSignerQuorum
-        || policy.trustRootQuorum === profile.releaseAuthorization.minimumSignerQuorum
-      ),
-    `Current privileged trust-root quorum is invalid for profile ${profile.id}`,
-  )
+  const singleOwner = policy.trustRootQuorum === 1
   invariant(exactKeys(policy.bootstrap, BOOTSTRAP_KEYS) && policy.bootstrap.schemaVersion === 1, 'Current privileged bootstrap policy has an invalid or open shape')
   invariant(policy.bootstrap.enabled === false, 'Fleet rollback is unavailable while privileged trust bootstrap remains open')
   for (const field of ['allowedKeyIds', 'protectedPaths', 'protectedPrefixes']) {
@@ -111,7 +90,7 @@ function validatePrivilegedPolicy(policy, registry, now) {
   }
   const privilegedBinding = validateRegistryPolicyBinding(policy, registry, {
     role: 'privileged-change-authorizer',
-    quorum: profile.id === PRODUCTION_PROFILE ? 1 : policy.trustRootQuorum,
+    quorum: policy.trustRootQuorum,
     now,
     allowUnactivated: false,
   })
@@ -121,7 +100,7 @@ function validatePrivilegedPolicy(policy, registry, now) {
     now,
     allowUnactivated: false,
   })
-  if (profile.id === PRODUCTION_PROFILE) {
+  if (singleOwner) {
     invariant(
       policy.allowedKeyIds.length === 1
         && privilegedBinding.eligible.length === 1
@@ -130,7 +109,7 @@ function validatePrivilegedPolicy(policy, registry, now) {
       'Single-owner production profile requires exactly one governed key carrying both privileged-change-authorizer and root-rotator roles',
     )
   }
-  return profile
+  return { singleOwner }
 }
 
 export function fleetRecoveryAuthorizationPayload(authorization) {
@@ -237,7 +216,7 @@ export function verifyFleetRecoveryAuthorization(authorization, {
   invariant(now instanceof Date && Number.isFinite(now.getTime()), 'Fleet recovery authorization verification time is invalid')
   validateIssuerRegistry(issuerRegistry)
   validateAttestationPolicy(attestationPolicy, { issuerRegistry, now, allowUnactivated: false })
-  const privilegedProfile = validatePrivilegedPolicy(privilegedPolicy, issuerRegistry, now)
+  const { singleOwner } = validatePrivilegedPolicy(privilegedPolicy, issuerRegistry, now)
   invariant(attestationPolicy.issuerRegistryDigest === privilegedPolicy.issuerRegistryDigest, 'Current apply and privileged policies do not share one issuer registry')
   const authorities = inventory?.repositories?.filter(repository => repository.role === 'authority') ?? []
   invariant(authorities.length === 1 && privilegedPolicy.repository === authorities[0].github, 'Current privileged trust-root policy is not scoped to the sole inventory authority repository')
@@ -290,7 +269,7 @@ export function verifyFleetRecoveryAuthorization(authorization, {
   })
   const applyKeys = new Set(authorization.applySignatures.map(item => item.signerKeyId))
   const applySubjects = new Set(authorization.applySignatures.map(item => item.subject))
-  if (privilegedProfile.id === MAXIMUM_PROFILE) {
+  if (!singleOwner) {
     invariant(
       authorization.rootSignatures.every(item => !applyKeys.has(item.signerKeyId) && !applySubjects.has(item.subject)),
       'Maximum-assurance fleet recovery apply and root quorums must use disjoint signer keys and subjects',

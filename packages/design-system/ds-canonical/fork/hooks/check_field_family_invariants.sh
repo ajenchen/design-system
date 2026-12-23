@@ -14,14 +14,10 @@
 #   分散在 4 個 hook 是「散裝 SSOT」(M17 違反)。
 #
 # Output precedence:BLOCK(2,stderr)> silent(0)。
-#   2026-11-21 A.2 / A.4 由「只提醒」升為擋(knowledge-prune D4-02 / WP-15b:SSOT invariant 不得只提醒,
-#   governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md),本檔已沒有只提醒的規則;
-#   exit 0 帶輸出的路徑只剩收容非預期輸出(仍包成 governanceContext,不靜默丟掉),所以 outputMode 維持 governance-context-or-block。
+#   每一條都會擋;exit 0 帶輸出的路徑只剩收容非預期輸出(仍包成 governanceContext,不靜默丟掉),所以 outputMode 維持 governance-context-or-block。
 #   A.2 / A.4 的觸發只看這次寫入的內容(NEW_CONTENT),檔內別處既有的寫法不會卡住沒碰到它的編輯
 #   (不用 lib/_added_lines.sh 的「新增行」:那支要讀寫完的檔,只能在 PostToolUse 用;本 hook 是 PreToolUse)。
-#   A.4 的反證(disabled 覆寫 / 豁免標記)另看寫完的整份檔:Edit 片段常帶到檔內既有的 muted 那一行,
-#   覆寫卻寫在片段外 —— 只看片段會擋錯合規的檔(WP-15b 審查必修 2;做法見 A.4 段)。
-#   升擋前全樹重放(a05da20a,499 個 .ts / .tsx 逐檔整檔寫入):A.2 0 筆、A.4 1 筆(AgentPanel 訊息輸入盒,見 A.4 段)。
+#   A.4 的反證(disabled 覆寫 / 豁免標記)另看寫完的整份檔:Edit 片段常帶到檔內既有的 muted 那一行,覆寫卻寫在片段外(做法見 A.4 段)。
 #
 # Per-rule allowlist(各自獨立):
 #   A.1: `// @naked-row-mode-allow: <reason>`
@@ -32,8 +28,7 @@
 #   A.4: `// @disabled-color-allow: <reason>`(寫完的整份檔任一行;Edit / MultiEdit 看原檔套上改動後的樣子)
 #   A.5: `// @group-fieldctx-allow: <reason>`
 #   A.6: `// @empty-display-allow: <reason>`
-#   (2026-11-27 r72:A.1 / A.3 / A.4 / A.5 / A.6 的豁免一律要「冒號 + 理由」才算 —— 以前檔內只要出現標記字串就放行,
-#    空理由、只在說明文字裡提到標記名也過;A.2 本來就要理由。理由必填、空理由照擋)
+#   (豁免一律要「冒號 + 理由」才算,空理由照擋)
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/src/components/Field/field-controls.spec.md#禁止事項 「不可編輯 view / readonly 空值用全形 em dash `—`」
@@ -257,14 +252,12 @@ esac
 #   浮層開著時外框維持「聚焦」的框(一般 border-primary;錯誤欄位維持 border-error);只認欄位自己的浮層;
 #   按鈕類觸發照舊「開著 = 自己的 hover」。
 #   user 採納的是上面這條規則;「用欄位自己寫的記號 data-field-open 來認」是 2026-11-13 的 AI 工程判斷(實作手段),不是 user 的決定。
-# 住所(2026-11-13 工作副本當時位置):
-#   樣式 = components/Field/field-wrapper.tsx 三條 compound(:79 一般、:102 錯誤、:238 無框款),只認 `data-[field-open]`;
-#   記號 = lib/composite-field-focus.ts `FIELD_OPEN_ATTR`(:47-48「唯一寫入者 = 本模組的 fieldOpenProps」)/ `fieldOpenProps`(:50-53;各欄位外框自己展開,寫在 consumer 的 props 之後);
-#   外框為什麼不認 Radix 通用的 data-state="open" = 同檔檔頭最後一段(:36-45);
+# 住所:
+#   樣式 = components/Field/field-wrapper.tsx 帶 `data-[field-open]` 的三條 compound(一般、錯誤、無框款),只認這個記號;
+#   記號 = lib/composite-field-focus.ts `FIELD_OPEN_ATTR`(唯一寫入者 = 同檔的 `fieldOpenProps`;各欄位外框自己展開,寫在 consumer 的 props 之後);
+#   外框為什麼不認 Radix 通用的 data-state="open" = lib/composite-field-focus.ts「外框不認 Radix 通用的」那一句起;
 #   規格 = components/Field/field.spec.md「Field state machine」;按鈕類 = patterns/element-anatomy/inline-action.spec.md「互動狀態」表。
-# 改寫前(2026-06-11 版)本段只擋「開著 = 藍」(`open && 'border-primary'`、結尾是 `data-[state=open]:border-primary`),
-#   而且 field-wrapper.tsx 整檔不檢查 —— 當時的規定是 `data-[state=open]:border-border-hover`(開著 = hover 框)。
-#   照新規則,那個寫法正是要擋的「改回舊寫法」,舊版對它零訊號。
+# 「開著 = hover 框」(`data-[state=open]:border-border-hover`)是 2026-11-13 以前的規定,現在正是要擋的「改回舊寫法」。
 # M7 broad-vs-narrow 3-column:
 #   規則用語                               | 本段 regex                                                        | Gap
 #   開著的框只住 field-wrapper.tsx          | A.3.3a 各元件 `open && 'border-primary'`(含 `!`)                  | 只認 border-primary 一色(原本就有的擋法,不擴)
@@ -279,15 +272,7 @@ esac
 #   (所以不能對全部元件擋 `data-[state=open]:border-`,也不能用 token 名字分 —— 兩邊都會用到 `-hover` 結尾的框色)。
 # A.3.3a 與「結尾是 data-[state=open]:border-primary」維持原範圍(components/ 實作檔、SSOT 宿主除外);
 #   A.3.3b / A.3.3c / A.3.4 不限 components/(patterns/、lib/、產品程式都可能手刻欄位),story / test skip。
-# 沿革 2026-06-11 deep-audit R2(n=38):當時的 regex 是 substring、無 boundary、不分註解行 → 誤命中
-#   (a) `data-[state=open]:border-primary-hover`(button.tsx,按鈕類觸發;-hover / -active 是合法 token 後綴)、
-#   (b) retire 註解裡引用的舊 pattern 文字(`9935caf9:packages/design-system/src/components/Combobox/combobox.tsx:725` /
-#       `9935caf9:packages/design-system/src/components/Select/select.tsx:594`,當時位置)。
-#   修:純註解行剝離 + border-primary 加字尾 boundary `([^-a-zA-Z]|$)`;兩者 2026-11-13 改寫時都保留。
-# 全庫反例掃描 2026-11-13:工作副本 492 個 .ts / .tsx 逐檔以整檔寫入重放 → 全部 exit 0、A.3 命中 0 筆
-#   (改寫前的版本對同一批檔逐檔結果相同)。真實檔兩面對照 10 筆:field-wrapper.tsx 在 git HEAD 的內容、
-#   date-picker.tsx 把 fieldOpenProps 換回手寫、select.tsx 加回 data-[state=open]:border-border-hover → 該擋 3 筆都擋;
-#   五個檔現在的內容 + button.tsx / item-anatomy.tsx → 該放 7 筆都放。同一份對照餵給改寫前的版本 → 該擋的 3 筆全放行。
+# 比對前先拿掉純註解行,border-primary 後面要有字尾邊界 `([^-a-zA-Z]|$)`:`border-primary-hover` / `-active` 是合法 token,註解裡引用的舊寫法也不算。
 case "$FILE_PATH" in
   *.stories.tsx|*.test.*|*.spec.tsx) ;; # story / test skip(同 A.3.1 / A.3.2)
   *)
@@ -354,7 +339,7 @@ case "$FILE_PATH" in
      產品自己做的欄位控件(第三方編輯器等)用根出口的 fieldChromeVariants({ mode, error }) 當外框 class,
      宿主上展開 {...fieldOpenProps(open)} —— 靜止 / 滑過 / 聚焦 / 開著 / 錯誤 / 停用與 DS 欄位同一份(BL-149)。
   2. 欄位外框不認 Radix 通用的 \`data-[state=open]\`:那個屬性任何一層 Trigger 都會寫,外面的浮層把欄位當觸發點時
-     會蓋到欄位外框上(lib/composite-field-focus.ts 檔頭最後一段)。要改開著的框 → 改 field-wrapper.tsx 的 \`data-[field-open]\` 那幾條。
+     會蓋到欄位外框上(理由見 lib/composite-field-focus.ts「外框不認 Radix 通用的」那一句起)。要改開著的框 → 改 field-wrapper.tsx 的 \`data-[field-open]\` 那幾條。
   3. 按鈕類觸發(Button / inline action)不適用本條,照舊「開著 = 自己的 hover」(inline-action.spec.md「互動狀態」表)。
 規則:components/Field/field.spec.md「Field state machine」;記號:lib/composite-field-focus.ts(FIELD_OPEN_ATTR / fieldOpenProps)。
 例外:行尾 \`// @field-state-ring-allow: <reason>\`

@@ -7,13 +7,11 @@
 //
 // 為什麼要一支共用的(2026-12-08,b162 合回點):協調者手動修帳本時用 JSON.stringify(…, null, 2) 整份重寫,
 // 一條一行的排版被展開成約 12k 行的 diff;合回工具(scripts/gates/static/merge-point.mjs)與人工修補都改呼叫這裡:
-//   - 程式改帳本:writeLedgerRelease(repoRoot, version, section)
+//   - 程式改帳本:replaceLastRelease(帳本全文, version, section) 回新的全文,呼叫端(merge-point.mjs)跟其他檔一起寫入
 //   - 手動改壞排版之後:node scripts/gates/static/merge-point.mjs --format-ledger(前面各節取回 HEAD 的原文,只重排最後一節)
 // 排版有沒有照這一套:lastReleaseLayoutProblems(由 scripts/gates/static/public-surface-invariant.mjs 在 CI 驗)。
 // 本檔只用 node 內建模組。
 
-import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 
 export const LEDGER_PATH = 'packages/design-system/ds-changes.json'
@@ -56,14 +54,6 @@ export function replaceLastRelease(text, version, section) {
   const expected = { ...doc, releases: { ...doc.releases, [version]: section } }
   if (!isDeepStrictEqual(parsed, expected)) throw new Error('帳本重排後解析結果跟預期不同(排版程式有錯)')
   if (JSON.stringify(Object.keys(parsed.releases)) !== JSON.stringify(Object.keys(expected.releases))) throw new Error('帳本重排後節的順序變了')
-  return out
-}
-
-/** 寫回 releases[version](只動最後一節)。程式改帳本一律走這支。 */
-export function writeLedgerRelease(repoRoot, version, section) {
-  const path = join(repoRoot, LEDGER_PATH)
-  const out = replaceLastRelease(readFileSync(path, 'utf8'), version, section)
-  writeFileSync(path, out)
   return out
 }
 

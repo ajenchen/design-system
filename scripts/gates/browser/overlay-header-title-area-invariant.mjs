@@ -416,19 +416,17 @@ const tip = await runTooltip(page, sv, null)
 base.rows.push(...tip.rows)
 base.instrument.push(...tip.instrument)
 if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify(base.rows, null, 1))
-if (!SELFTEST) {
-  for (const r of base.rows) console.log(`${r.ok ? '✓' : '✗'} ${r.label}:${r.why}`)
-  const bad = base.rows.filter((r) => !r.ok)
-  if (bad.length) problems.push(`${bad.length} 處標題區幾何或截斷提示不符:\n    ${bad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
-}
+// 兩種跑法都逐格印、逐格判:--selftest 的前提就是這一趟全綠,所以 CI 只跑 --selftest,不另開一輪現況
+for (const r of base.rows) console.log(`${r.ok ? '✓' : '✗'} ${r.label}:${r.why}`)
+const baseBad = base.rows.filter((r) => !r.ok)
+if (baseBad.length) problems.push(`${SELFTEST ? '前提不成立(未破壞的頁面就紅):' : ''}${baseBad.length} 處標題區幾何或截斷提示不符:\n    ${baseBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 if (base.instrument.length) {
   console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${base.instrument.join('\n  ')}`)
   if (problems.length) console.log(`\n✗ 浮層標題區:\n  ${problems.join('\n  ')}`)
   await finish(1)
 }
-if (SELFTEST) {
-  const baseBad = base.rows.filter((r) => !r.ok)
-  if (baseBad.length) problems.push(`前提不成立:未破壞的頁面就有 ${baseBad.length} 處不符(${baseBad[0].label}:${baseBad[0].why})`)
+// 前面已經紅就不跑破壞的那幾輪(跟原本「現況 && 對照組」兩支接著跑一樣:現況紅就停,先修現況)
+if (SELFTEST && !problems.length) {
   for (const [name, sabotage, isRed] of PAGE_SABOTAGE) {
     const run = await runPages(page, sv, sabotage)
     if (run.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組「${name}」):\n  ${run.instrument.join('\n  ')}`); await finish(1) }

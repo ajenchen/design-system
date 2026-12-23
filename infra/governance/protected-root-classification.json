@@ -1208,7 +1208,7 @@
         ],
         "review": {
           "date": "2027-06-05",
-          "note": "追蹤中的證據紀錄、大多沒有任何地方引用(2026-12-22 已移除最大的 8 份逐字輸出,原話抽到 governance/archive);到期前判斷搬 governance/archive、壓成摘要或刪除"
+          "note": "追蹤中的證據紀錄、大多沒有任何地方引用(2026-12-22 已移除最大的 8 份逐字輸出,原話抽到 governance/archive);到期前判斷搬 governance/archive、壓成摘要或刪除。動之前先改 6 份的指向:failure-class-coverage-matrix.json ← failure-class-registry.json;D2-decision.txt ← select.spec.md、failure-class-registry.json;a11y-audit.json ← tabs.spec.md;treeview-keyboard-dnd-design.md ← tree-view.spec.md、tree-view.tsx;deep-audit-2026-07-03/enter-commit-navigation-benchmark.json ← data-table.spec.md;dim74-overlay-backlog.md ← scripts/generators/backlog.mjs。只剩這裡有的使用者原話先抽出來(位置:BL-808 證據「刪檔前要先抽出的原話」)"
         }
       },
       {
@@ -1250,7 +1250,7 @@
         "path": "generated/governance",
         "kind": "directory",
         "category": "governance",
-        "accepts": "build graph 步驟(scripts/data/governance-build-graph.json)產生的治理計數、覆蓋矩陣與 runtime validator;整個資料夾也是 Claude plugin 執行期的根目錄之一(infra/governance/lib/managed-host-assurance.mjs)",
+        "accepts": "build graph 步驟(scripts/data/governance-build-graph.json)產生的覆蓋矩陣與 runtime validator;整個資料夾也是 Claude plugin 執行期的根目錄之一(infra/governance/lib/managed-host-assurance.mjs)",
         "rejects": "手寫的檔案;治理編譯器(@qijenchen/governance)的輸出 —— 那住 governance/generated。改內容改上游正本再 governance:generate"
       },
       {
@@ -1285,7 +1285,7 @@
         "kind": "directory",
         "category": "governance",
         "accepts": "治理編譯器(@qijenchen/governance;packages/governance/canonical/manifest.json 的 outputDirectory)產生的控制面投影與 provider adapter,由 governance/control-plane.lock.json 整包封存",
-        "rejects": "手寫的檔案;build graph 步驟產生的計數 / 矩陣 —— 那住 generated/governance(這裡多放一個檔,編譯器的封存比對 GOV-SNAPSHOT-001 就紅)。改內容改上游正本再 governance:generate"
+        "rejects": "手寫的檔案;build graph 步驟產生的矩陣 —— 那住 generated/governance(這裡多放一個檔,編譯器的封存比對 GOV-SNAPSHOT-001 就紅)。改內容改上游正本再 governance:generate"
       },
       {
         "path": "governance/consumer-receipts",

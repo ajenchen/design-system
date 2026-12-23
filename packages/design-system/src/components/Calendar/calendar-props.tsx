@@ -59,7 +59,7 @@ export interface CalendarEvent {
   /** 類別(`eventDetail.categories` 裡某一個的 id;詳情「類別」欄,沒傳清單時不顯示)【COLORFIELD(定)】;`null` = 沒有類別,同沒傳(清空時交回)【COLOR-CLEAR(定)】 */
   categoryId?: string | null
   /**
-   * 這一筆從哪個來源來(`eventSources` 裡某一個的 id;BL-112,2026-12-01;calendar.spec.md「來源」)。來源給:沒指定 `color` 時的顏色、
+   * 這一筆從哪個來源來(`eventSources` 裡某一個的 id;BL-112,2026-12-01;calendar-parts.spec.md「來源」)。來源給:沒指定 `color` 時的顏色、
    * 整個來源唯讀、顯示 / 隱藏(`eventSourceVisibility`)。沒寫 / 對不到 = 不屬於任何來源,照舊。類別(`categoryId`)與來源並存、不互相取代。
    * 依來源分流「點了開什麼」不另開 API:`shouldOpenDetail={(e) => e.eventSourceId !== 'tasks'}` + `onEventClick`(任務開產品自己的任務框)。
    * 命名:不叫 `sourceId` —— DS 拖曳回呼的 `sourceId` 是「被拖的那一項」(TreeView `onDragEnd`、DataTable 列拖曳),同字別義;
@@ -118,7 +118,7 @@ type CalendarEventTileProps =
       eventDetail: CalendarEventDetail<CalendarEvent>
       /**
        * 依事件分流:回 true 的那一筆點了開內建詳情,回 false 的點了呼叫 `onEventClick`(例:同一個月曆裡會議開內建詳情、任務開產品自己的任務對話框)。
-       * 單筆 `readOnly` / `readOnlyEvents` 仍最優先(什麼都不開)。命名三重測試見 calendar.spec.md「日期格與事件方塊:可點或唯讀」事件方塊 `eventDetail` 那一列。
+       * 單筆 `readOnly` / `readOnlyEvents` 仍最優先(什麼都不開)。命名三重測試見 calendar.spec.md「日期格與事件方塊:可點或唯讀」依事件分流。
        */
       shouldOpenDetail: (event: CalendarEvent) => boolean
       /** `shouldOpenDetail` 回 false 的那幾筆點了呼叫這一支;參數同下方「產品自己開」那一種(`{ anchor }` = 被點的那一列 / 那一段) */
@@ -184,7 +184,7 @@ type CalendarCreateProps =
 // 元件裡不另寫死 aria-label。已有個別參數的字串(prevAriaLabel / nextAriaLabel / navAriaLabel / todayLabel / createLabel / moreLabel)
 // 不收進來、照用那些參數(決策總帳 2026-11-25「labels 不收已有個別參數的字串」);事件、「+N」、清單與詳情的關閉等鍵隨各自的功能加進來
 //(週數欄的兩個鍵 weekNumberHeader / weekNumber 2026-11-25 隨 showWeekNumbers 加進來)。
-// 命名(AGENTS.md「命名 3 重 test」):(1) 本 DS 既有寫法 —— BulkActionBar `labels?: Partial<BulkActionBarLabels>`、AgentDecisionCard / Coachmark /
+// 命名(AGENTS.md「3 重 test」):(1) 本 DS 既有寫法 —— BulkActionBar `labels?: Partial<BulkActionBarLabels>`、AgentDecisionCard / Coachmark /
 // FileViewer / ProfileCard 同一形狀;鍵名的「前 / 後綴」用 `…Prefix` / `…Suffix`(AgentDecisionCard `recommendedSuffix`);
 // (2) 外部同名同義:Mantine Schedule `labels`(<https://github.com/mantinedev/mantine/blob/master/packages/@mantine/schedule/src/labels.ts>)、
 // react-day-picker `labels`(格陣 `labelGrid`、日期鈕 `labelDayButton`,今天在完整日期前加「Today, 」:
@@ -223,7 +223,7 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   more: (fullDate: string, count: number) => string
   /** 「+N」清單浮層右上角 × 的讀屏名稱(calendar.spec.md「A11y 預設」字串可覆寫「清單 / 詳情的關閉」;經 PopoverHeader `closeAriaLabel`) */
   moreListClose: string
-  // 詳情浮層的 10 個鍵(detailClose … detailCategoryPlaceholder)住 calendar-event-detail.tsx CalendarEventDetailLabels,這裡只繼承、不重抄
+  // 詳情浮層的鍵(detailClose … detailCategoryPlaceholder)住 calendar-event-detail.tsx CalendarEventDetailLabels,這裡只繼承、不重抄
   // ── 第二段(週 / 日 / 議程;2026-11-28,calendar-views.spec.md「API」labels 那條)──
   /** 檢視切換鈕上的字(segmented-control.spec.md:47「日 / 週 / 月」) */
   viewMonth: string
@@ -360,7 +360,7 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   events?: CalendarEvent[]
 
   /**
-   * 來源清單(BL-112,2026-12-01;calendar.spec.md「來源」):`{ id, name, color?, readOnly? }[]`,事件以 `eventSourceId` 指向其中一筆。
+   * 來源清單(BL-112,2026-12-01;calendar-parts.spec.md「來源」):`{ id, name, color?, readOnly? }[]`,事件以 `eventSourceId` 指向其中一筆。
    * Calendar 從這裡讀:事件沒指定 `color` 時的顏色(事件自己的 > 來源的 > blue)、整個來源唯讀。有哪些來源、資料從哪來由產品定;
    * 清單的列與新增入口是另外的零件(`CalendarEventSourceItem` / `CalendarAddEventSourceButton`),放哪由產品定。
    * 命名同 FullCalendar `eventSources`(https://fullcalendar.io/docs/eventSources)。
@@ -448,7 +448,7 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   /**
    * 自訂事件方塊的內容。每一段呼叫一次:跨日長條換週切開、被「+N」切開時,同一筆事件會收到好幾次,第二個參數 `segment` 說明這一段的
    * 延續(isStart / isEnd / continuesBefore / continuesAfter / isSegmentRepeat;畫延續或重複標題用)。
-   * 外層(位置、寬、命中、按鈕角色、Enter / Space、阻止冒泡、焦點框)由本元件擁有;回傳的內容要放得進一列的高度(`--tag-height-md`,
+   * 外層(位置、寬、命中、按鈕角色、Enter / Space、焦點框)由本元件擁有;回傳的內容要放得進一列的高度(`--tag-height-md`,
    * 車道等距)、鋪滿外層、不可再巢狀按鈕或連結(calendar.spec.md「renderEventTile 的鍵盤責任歸屬」「滑過責任歸屬」)。
    */
   renderEventTile?: (event: CalendarEvent, segment: CalendarEventSegment) => React.ReactNode

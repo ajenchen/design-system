@@ -612,7 +612,7 @@ export interface DataTableProps<TData extends RowData>
    * - `true`: 所有 data columns 全 fixed width,header 右邊出現 resize handle(hover 顯色 +
    *   cursor:col-resize),user 拖拉調整 column width。System columns(checkbox / drag handle /
    *   row actions)永遠 fixed,不在 resize 集合。
-   * - `false`(default): 所有 data columns 全 flex-grow:1 均分剩餘寬度。
+   * - `false`(default): 所有 data columns 均分剩餘寬度(算一次,表頭與資料格寫同一個整數)。
    *
    * **二選一 canonical** — 不支援 per-column
    * mixed,簡單明確。Min width 預設 80px,consumer 透過欄定義的 `meta.minWidth` override。
@@ -784,7 +784,7 @@ const FIRST_LINE_SLOT = 'line-slot-[var(--table-first-line)]'
 // 不傳 `standardRowHeight` = 該 size 的 `--table-row-{size}`(size × 密度那一檔,畫面與 2026-12-01 前相同);
 // 傳 px 數字 = 標準密度下的值:寬鬆密度跟三檔同一條規則 +8(data-table.css「寬鬆密度:三檔統一 +0.5rem」—— 差值 = 當下的
 // `--table-row-sm` 減掉標準密度的 sm 2rem),下限 = 該密度下最矮的一檔 `--table-row-sm`(傳更小 → 夾到下限、開發時警告)。
-// 生效值住元件內變數 `--table-standard-row`(token-system.spec.md:29 / :115:只在主人自己的元素上設值、只有主人自己讀,不是 token、
+// 生效值住元件內變數 `--table-standard-row`(token-system.spec.md「命名」的元件內變數:只在主人自己的元素上設值、只有主人自己讀,不是 token、
 // 不在 :root 宣告、不登記;先例 Sidebar `--sidebar-rail-icon-slot`,sidebar.css:16-18)。**每張表的根元素都宣告自己的值**:
 // data-table.css `[data-table-size]` 三條給預設 `var(--table-row-{size})`,傳了才由根元素行內樣式蓋 —— 放在另一張表格子裡的表格
 // (data-table.spec.md「焦點離開格線區時格游標框收起」那條寫到的「裝著本表的外層表格」)因此不會繼承外層的 x。
@@ -941,7 +941,7 @@ const KEYBOARD_HSCROLL_PX = 40
 //   - **Table-level prop `enableColumnResize`** 控制全表 mode(per-column mixed 已 retire,
 //     全表二選一,簡單明確)
 //   - `enableColumnResize=true`  → 所有 data columns 全 fixed width(尊重 user 拖拉)
-//   - `enableColumnResize=false` → 所有 data columns 全 flex-grow:1 均分剩餘寬度(預設,minWidth 保護)
+//   - `enableColumnResize=false` → 所有 data columns 均分剩餘寬度(算一次,表頭與資料格寫同一個整數;預設,minWidth 保護)
 //   - **System columns**(`__select__` / drag handle / row actions)永遠 fixed,跟 enableColumnResize 無關
 //   - maxSize 有寫就 forward 為 maxWidth(防 flex 無限擴張)
 //
@@ -1998,7 +1998,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
         //     其實整個設計就可以回歸 ssot」
         // 把手存在的唯一理由是**可發現性**(表格列看不出來能拖);拖曳一旦開始,那個理由就消失,
         // 此時回到 `lib/drag-visual.ts` 的 SSOT:來源半透明 + 落點線,畫面上沒有把手 ——
-        // 跟 TreeView(`tree-view.tsx#TreeViewProps` 的 `draggable`:啟用後整列可拖、沒有把手,靠 distance:5 區分 click vs drag)完全一致。
+        // 跟 TreeView(`tree-view.tsx#TreeViewProps` 的 `draggable`:啟用後整列可拖、沒有把手,靠移動距離(`DRAG_ACTIVATION_DISTANCE_PX`)區分 click vs drag)完全一致。
         // 拖影本來就不含把手(它 clone `[role="row"]`,而把手是 portal 出去的 fixed 浮層),
         // 所以隱藏之後來源與拖影的視覺語彙才對稱;也少一個會隨自動捲動滑移的浮動物件。
         //
@@ -2832,18 +2832,9 @@ function DataTableInner<TData extends RowData>(
   const centerHeaderRef = React.useRef<HTMLDivElement>(null)
   const centerBodyRef = React.useRef<HTMLDivElement>(null)
   /**
-   * 捲軸佔掉的空間補償(兩軸)。**根因不是捲軸,是欄寬被算了兩次**:非拖拉模式的欄用 CSS flex
-   * (`flex: 1 1 baseSize`,見 `columnSizeStyle`)由瀏覽器在 header 與 body 兩個不同容器裡各分配一次;
-   * 捲軸讓兩個容器差 15px,而 `flex-grow: 1` 是平均分配剩餘空間 → 每欄少 15/n px 並逐欄累積
-   * (2026-09-03 實測 7 欄:0 / 2.1 / 4.3 / 6.4 / 8.6 / 10.7 / 12.9,增量恰為 15/7)。
-   * 拖拉模式用絕對 `width`,結構上免疫。
-   *
-   * **橫軸已不需要補償**:欄寬改由 `distributeColumnWidths` 算一次、兩邊寫同一個絕對整數,
-   * 容器寬差只會變成 header 尾端的空白,不會攤到每一欄 —— 原本的
-   * `padding-inline-end` 補償因此在 2026-09-03 移除。`hScrollbarGutter`(縱軸)仍需要:
-   * 水平捲軸吃掉 center 的高度,pinned 區要補等高的透明下邊框才不會多露出一條列。
-   * 不用 `scrollbar-gutter: stable`:那會在沒有捲軸時也永久預留 15px,content-fit 看起來像恆有捲軸
-   * (舊決策的理由成立);動態量測兩者兼顧。
+   * 佔版面的直捲軸寬。欄寬由 distributeColumnWidths 算一次、兩邊寫同一個整數,不需要補償;
+   * 這個值用來從可分的寬裡扣掉直捲軸、讓右釘選區讓過直捲軸(data-table.spec.md 六之二不變條件 (6)(7))。
+   * 不用 `scrollbar-gutter: stable`:那會在沒有捲軸時也永久預留 15px,content-fit 看起來像恆有捲軸。
    *
    * 世界級對照(2026-09-03 讀 AG Grid v33.3.2 第一手原始碼,經跨模型獨立取證;
    * https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/gridBodyComp/gridBodyComp.ts#L28-L60、
@@ -3073,10 +3064,6 @@ function DataTableInner<TData extends RowData>(
     const scrollable = max > 1 || body.scrollHeight - body.clientHeight > 1
     setCenterScrollable(scrollable)
   }, [setAgHeaderH, setCenterBodyWidth, setCenterScrollable, setEmptyVisibleWidth, setHScrollThickness, setHasHOverflow, setHasVOverflow, setVScrollbarSpacer])
-  // 兩個觸發源缺一不可:
-  // (1) 每次 render 後量 — 列數變(分頁 / 篩選 / 展開巢狀 / 載入資料)時捲軸出現或消失,
-  //     這類變化不一定改變被觀察元素的 box size,ResizeObserver 未必送通知。
-  // (2) ResizeObserver — 容器尺寸變(視窗、面板拖曳寬度)不經 re-render 也要跟上。
   // 2026-09-08:只在掛載時量一次;之後由下面兩支 ResizeObserver 接手。原本無依賴 → **每次 render 都讀 clientWidth/offsetHeight**(強制 layout),
   // 捲動時虛擬列一換就 render、就量 —— 是「上一次大修正後變慢」的一半元兇。
   // **更正(2026-12-08,BL-362)**:這裡原本寫「捲軸出現/消失會改 content box,RO 會 fire」—— 只對**表身有高度上限**的表成立
@@ -3701,9 +3688,8 @@ function DataTableInner<TData extends RowData>(
       elementScroll(offset, options, instance)
     },
     // 2026-05-14 P3 perf tune(per codex+Layer A 共識,user 拍板「全部做完」+
-    // CPU-throttle-reproducible verify infra):150ms → 250ms 減少 scroll
-    // start/end flip 次數 → TableScrollContext 重 cascade visible rich cell
-    // tree 機會降低。對齊 TanStack Virtual `isScrollingResetDelay` API。
+    // CPU-throttle-reproducible verify infra):停捲判定 150ms(`SCROLL_END_MS`,
+    // 同 AG Grid 37 的 `gridBodyScrollFeature.ts#L34`)。對齊 TanStack Virtual `isScrollingResetDelay` API。
     isScrollingResetDelay: SCROLL_END_MS,
     // **收到捲動位置的那一個畫面更新裡就畫完**(`useFlushSync: true`,2026-12-22;react-virtual 的預設)。AG 37 是「捲動事件只記位置,同一個畫面更新的 rAF 裡 flushSync 提交」
     // (data-table-scroll-performance.spec.md「照搬 AG Grid 參數的前提」排程列)—— 兩種都趕得上那一次送出的畫面。交給 React 排程(`false`)時,重畫排在那個畫面更新**之後**:
@@ -4270,23 +4256,7 @@ function DataTableInner<TData extends RowData>(
   const centerColsWidth = centerCols.reduce((a, c) => a + c.getSize(), 0)
 
   /**
-   * 缺陷 Q:水平捲軸帶在釘選區底下要連續。
-   *
-   * center 底下那條凹槽是瀏覽器畫的真捲軸;釘選面板底下的同一條帶是我們用透明 border「讓位」
-   * 出來的,沒有凹槽 —— 所以整條帶只有中段有槽,兩側是平的,看起來像半截。
-   *
-   * v33 的做法是把水平捲軸抬成整表下方的一列 `.ag-body-horizontal-scroll`,左右兩端各放一個
-   * spacer,而且**spacer 自己帶 `overflow-x: scroll`**,靠瀏覽器在 spacer 裡也畫出同款凹槽;
-   * 只有當某個 spacer 同時是垂直捲軸的角落時才改成 `overflow-x: hidden`(`.ag-scroller-corner`)。
-   *
-   * 我們的水平捲軸長在 center body 裡(架構取捨,見缺陷 O),沒有那一列可放 spacer,所以取
-   * 同樣的**手段**而非同樣的結構:在釘選面板底部疊一條同高、`overflow-x: scroll` 的裝飾帶,
-   * 讓瀏覽器把凹槽畫在同一條線上。`pointer-events: none` —— 它只負責被畫出來,不接任何互動。
-   * gutter = 0 的平台(macOS overlay 捲軸)不渲染,零成本。
-   *
-   * **裡面必須是空的**:`overflow-x: scroll` 沒有溢出內容時瀏覽器只畫軌道、不畫拇指,那才是
-   * 「讓位帶」該有的樣子(v33 的 spacer 同理,裡面也是空的)。第一版我塞了 `width:200%` 的內容,
-   * 結果釘選區底下長出自己的拇指,看起來像兩條各自獨立的捲軸 —— 反而比原本的斷帶更糟。
+   * 橫捲軸是表身下方一整條代理,跨過左右釘選區(data-table.spec.md「捲軸(pinned header / column + scroll canonical)」)。
    */
   /**
    * 缺陷 Q 的裝飾軌道 —— **必須掛在不裁切也不捲動的那一層**(= 凍結邊界線所在的那一層)。
@@ -5090,7 +5060,7 @@ function DataTableInner<TData extends RowData>(
       const ariaLabel = getRowAriaLabel?.(rowOriginal) ?? tableLabels.selectRow
       const checkboxSize = size === 'lg' ? 'lg' : 'md'
       // Cell 整格可點:click cell padding 也觸發 toggle/select。
-      // 內部 checkbox/radio 用 stopPropagation 避免 double-fire。
+      // 點在內部 checkbox/radio 上由它自己切換,格子略過、不再切一次(SELECT_CELL_OWN_CLICK);兩者都不擋冒泡(BL-214)。
       //
       // ⚠️ 2026-09-24 我把這段拿掉過一次,是錯的,當天就改回來。留下完整經過,不要再犯:
       //
@@ -5838,7 +5808,7 @@ function DataTableInner<TData extends RowData>(
           // 整格可點，同列身選取格（理由與 2026-09-24 那次錯誤拿掉的完整經過見列身那段長註解）。
           // 同族兩處永遠一起改（M10）：只改一邊就是「另一條不變」那種沒掃完的訊號。
           // 欄間線:與列身選取格同步(見那邊的長註解)。表頭的通用分隔線機制在泛用分支裡,
-          // 這個分支 early-return 碰不到,所以跟列身一樣直接套 `dtCellGrid`,線畫在同一個像素位置。
+          // 這個分支 early-return 碰不到,所以直接套表頭短線 `dtHeaderColDivider`(不是列身的 `dtCellGrid`,那一條是整格高)。
           data-dt-last-col={showDivider ? undefined : ''}
           // 不加 self-stretch:其他表頭格是內容高、由列的 align-items:center 置中(實測 38 in 40),
           // 加了會變 39、跟隔壁差 1px。**必須帶 fieldDisplayTextClass(size)**:表頭欄間線的內縮量

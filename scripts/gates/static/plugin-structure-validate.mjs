@@ -22,7 +22,6 @@
 import { readFileSync, existsSync, lstatSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { buildClaudePluginHookView, buildProviderHookView } from '../../tools/gen-codex-adapter.mjs'
-import { checkProviderRuntimeValidator } from '../../tools/gen-provider-runtime-validator.mjs'
 import { validateClaudePluginAliases } from '../../lib/plugin-alias-contract.mjs'
 
 const REPO_ROOT = process.cwd()
@@ -100,8 +99,6 @@ check('hooks/hooks.json + self-contained runner/canonical corpus structure', () 
     const path = join(hookRoot, name)
     if (!existsSync(path) || !lstatSync(path).isFile() || lstatSync(path).isSymbolicLink()) throw new Error(`canonical plugin hook is missing/unsafe:${name}`)
   }
-  const runtimeValidator = checkProviderRuntimeValidator()
-  if (!runtimeValidator.ok) throw new Error(`standalone schema validator drift:${runtimeValidator.kind}`)
 })
 
 // 5. hooks.json paths reference CLAUDE_PLUGIN_ROOT
@@ -113,18 +110,15 @@ check('hooks.json paths use ${CLAUDE_PLUGIN_ROOT}', () => {
   }
 })
 
-check('hooks.json is the exact exec-form projection of canonical registrations', () => {
+// Whether hooks.json and the runtime validator still match their generators is judged by
+// sync-ds-canonical.mjs --check, a few lines below this gate in the same CI step.
+check('hooks.json commands use exec form through the canonical env boundary', () => {
   const actual = JSON.parse(readFileSync(join(REPO_ROOT, 'hooks/hooks.json'), 'utf8'))
-  const expected = buildClaudePluginHookView().config
-  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-    throw new Error('plugin hook view drift: run the provider adapter generator; manual hook inventories are forbidden')
-  }
   for (const groups of Object.values(actual.hooks)) {
     for (const group of groups) for (const hook of group.hooks || []) {
       if (typeof hook.command !== 'string' || !Array.isArray(hook.args)) throw new Error('plugin hook command must use exec form(command + args)')
-      // The byte-exact comparison above binds every argument to the canonical
-      // shared launch builder. Claude plugin hooks must enter through its
-      // absolute env-scrub boundary; direct node/bash launches would bypass it.
+      // Claude plugin hooks must enter through the shared launch builder's absolute
+      // env-scrub boundary; direct node/bash launches would bypass it.
       if (hook.command !== '/usr/bin/env') throw new Error(`plugin hook executable is not the canonical env boundary:${hook.command}`)
       if (hook.args.some((arg) => typeof arg !== 'string')) throw new Error('plugin hook args must be inert strings')
     }

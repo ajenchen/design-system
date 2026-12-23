@@ -1,5 +1,8 @@
 import { compareUtf8Bytes } from '../../infra/governance/lib/common.mjs'
 
+/** 讀寫 GitHub 設定時用的 REST API 版本(審過的那一版;reconcile-github.mjs、check-branch-protection.mjs 用) */
+export const GITHUB_API_VERSION = '2022-11-28'
+
 const MANAGED_PREFIX = 'fleet/'
 
 function fail(message) {

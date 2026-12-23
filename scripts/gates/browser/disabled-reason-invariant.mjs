@@ -380,7 +380,7 @@ try {
     for (const r of base) console.log(`${r.ok ? '✓' : '✗'} ${r.id}${r.detail ? ` | ${r.detail}` : ''}`)
     fail = base.filter((r) => !r.ok).length
     if (SELFTEST) {
-      if (fail) console.log(`\n✗ selftest 前提:現行原始碼本身就有 ${fail} 格紅,對照組沒有意義`)
+      if (fail) console.log(`\n✗ 現行原始碼(selftest 基準 = 一趟完整判定)有 ${fail} 格紅 —— 這是產品裁決;對照組不跑`)
       else {
         for (const mutant of MUTANTS) {
           const res = await runOnce(page, mutant)

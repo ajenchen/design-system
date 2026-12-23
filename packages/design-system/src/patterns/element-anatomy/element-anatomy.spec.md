@@ -2,16 +2,11 @@
 
 # Element Anatomy 設計原則(4-Family Model Taxonomy)
 
-本檔是 design system 中 **element-level 結構分類系統**的頂層 governance doc——跨 pattern / cross-component。每個元件 spec 第一段**必須聲明 Layout Family**(1/2/3/4 或「非 family,self-contained / composite」)。
+本檔把列、pill、欄位這些**元件層級的結構**分成 4 個 family。每個元件規格的第一段**必須寫明 Layout Family**(1 / 2 / 3 / 4,或「不進 family:self-contained / composite」)。
 
-**為什麼住 `patterns/element-anatomy/` 而非 DS 根目錄**:taxonomy 橫跨 patterns + components 兩個家:
-- Family 1+2(row 結構)→ runtime primitive 在同 folder `item-anatomy.{spec.md, tsx, stories.tsx}`
-- Family 3(pill 結構)→ SSOT pointer 到 `components/Button/button.spec.md`
-- Family 4(field control 結構)→ SSOT pointer 到 `components/Field/field-controls.spec.md`
+**為什麼住在這個資料夾**:分類跨 pattern 與元件,照 `packages/design-system/src/README.md`「本層級(`packages/design-system/src/` 根)只收 `README.md`」住在最相關的主題資料夾 —— Family 1、2 的程式(`item-anatomy.tsx`)就在隔壁。
 
-Taxonomy 跟 F1+F2 runtime primitive **co-locate 在同 folder** 是 `packages/design-system/src/README.md`「本層級(`packages/design-system/src/` 根)只收 `README.md`」段的 home governance 決策:**「即使跨 pattern 的 taxonomy(如 4-Family Model)也住在最相關的 pattern topic 資料夾內,folder = topic home,不需要頂層 flat 檔案」**。co-location 讓新 element 查 taxonomy 時,runtime primitive 就在隔壁,查閱效率最高。
-
-**與「layout」命名分家**:「anatomy」= element-level 結構分類;「layout」= page-level 版面(未來頁面設計原則的家)—— 同一個字只指一個層級,element 規則與 page 規則才不會住進同一個家。
+**anatomy 與 layout 分兩個字**:anatomy = 元件層級的結構;layout = 頁面層級的版面。一個字只指一個層級。
 
 ---
 
@@ -28,16 +23,14 @@ Taxonomy 跟 F1+F2 runtime primitive **co-locate 在同 folder** 是 `packages/d
 
 ## 尺寸 baseline 與合法偏離
 
-每個 Family 有明文 baseline sizes。消費元件**必須**實作 baseline,除非有合理理由偏離——偏離必須在元件 spec 明文記錄。
+每個元件**必須**做齊所屬 family 的尺寸。要偏離 → 在元件規格寫明理由;沒有理由就是設計錯誤,改程式或補理由。
 
 | 偏離類型 | 範例 | 合理理由 |
 |---------|------|---------|
-| **單一固定 size** | Chip (`h-field-sm`) / Notice / Alert / Toast | 世界級共識(Material 3 filter chips / Material Banner):此類元件不需密度選擇 | <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL -->
-| **Alias** | Tag lg=md=24px | 子元件補齊(discrete tier):consumer 傳 size 不 break,視覺等同 |
-| **Mode 取代 Size** | FileItem(`compact` / `rich`) | **結構變體**非密度變體——用 size 會誤導 |
-| **額外 xs**(Family 3 only) | Button / SegmentedControl xs | icon-only toolbar utility(24px 固定 不配對 Field) |
-
-違反但無理由 = 設計 bug,必須改 code 或補 spec 理由。
+| **單一固定 size** | Chip (`h-field-sm`) / Notice / Alert / Toast | 我們的做法:這類元件不需要選密度 |
+| **Alias** | Tag lg=md=24px | 補齊尺寸名:使用端傳 lg 不會壞,看起來一樣 |
+| **Mode 取代 Size** | FileItem(`compact` / `rich`) | 變的是**結構**、不是密度,用 size 會誤導 |
+| **額外 xs**(Family 3 only) | Button / SegmentedControl xs | 只有圖示的工具鈕(固定 24,不跟欄位配對) |
 
 ---
 
@@ -54,52 +47,51 @@ Taxonomy 跟 F1+F2 runtime primitive **co-locate 在同 folder** 是 `packages/d
 
 ## Size Pairing 規則(跨 Family)
 
-| Pairing | 意義 |
+**跨 family 放在一起時,用同名的尺寸**:
+
+| 配對 | 為什麼 |
 |---------|------|
-| Tag md ↔ Field md / Tag sm ↔ Field sm | Tag 的 size 對應同名 Field size,視覺對齊 form 內字級 |
-| Button sm/md/lg ↔ Field sm/md/lg | Button 配對 Field 時 size 同名 |
-| Button xs = 獨立 utility | 不配對 Field,用於 toolbar compact button |
-| Family 4 視覺對齊 Family 1 | 讓 Select trigger + dropdown options 視覺連續 |
+| Button、Tag 的 sm / md / lg ↔ 欄位的同名尺寸 | 高度與字級對得上 |
+| Button xs | 例外:不跟欄位配對,只給工具列的小鈕 |
+| Family 4 ↔ Family 1 | 欄位與它打開的選項看起來是連續的(下方「允許的跨 Family 視覺對齊」) |
 
 ---
 
 ## Consumers 快速查
 
+誰屬於哪一個 family 以各規格 frontmatter 的 `family:` 為準;這裡只列代表與例外:
+
 | Family | Canonical | Consumers |
 |--------|-----------|-----------|
-| 1 Menu item | `MenuItem`(`components/Menu`) | `TreeItem`, `SidebarMenuButton`, `DropdownMenuItem`(重用 MenuItem), `SelectMenu` 內部, `SortableListItem` |
-| 2 List item | (無單一 canonical) | `StepItem`(例外:indicator 對齊), `FileItem`(icon 作邊界), `Notice` → `Alert/Toast`(視覺一致非語意), `SelectionItem`(RadioGroup / CheckboxGroup 裡的選項列;group 容器本身不進 Family,見下方 Pure-wrapper) |
-| 3 Pill | `Button` | `SegmentedControlItem`, `Chip`, `Tag`(data indicator sub-profile) |
-| 4 Field control | `Input`(field-controls SSOT) | `NumberInput`, `DatePicker`, `Select`, `Combobox`, `LinkInput`, `PeoplePicker`, `Textarea`(multi-line variant) |
+| 1 Menu item | `MenuItem`(`components/Menu`) | `DropdownMenuItem` 與 `ContextMenu` 的項目(重用 MenuItem)、`SelectMenu` 內部、`TreeItem`、`SidebarMenuButton`、`SortableListItem` |
+| 2 List item | (無單一 canonical) | `FileItem`、`SelectionItem`(RadioGroup / CheckboxGroup 裡的選項列)、`Notice` → `Alert` / `Toast`(語意不是清單、排法照列)、`StepItem`(例外:節點圓圈對第一行) |
+| 3 Pill | `Button` | `SplitButton`、`SegmentedControlItem`、`Chip`、`Tag`(data indicator sub-profile) |
+| 4 Field control | `Input`(field-controls SSOT) | `NumberInput`、`LinkInput`、`Select`、`Combobox`、`PeoplePicker`、`DatePicker`、`TimePicker`、`Textarea`(multi-line variant) |
 
 ---
 
 ## 不進 Family Model 的元件
 
-不能舉一反三的不分類。**Composite 類再細分三子類**,因為三類的設計約束不同。
-
-**屬不屬於 Family 1–4,以元件自己 spec frontmatter 的 `family:` 為準**(`scripts/gates/static/audit-layout-family-frontmatter.mjs` 認的就是它);下面各類只收 frontmatter 不是 1–4 的元件、分子類講共同約束。frontmatter 是 1–4、外殼是浮層或頁面的(括號註明的那幾個),列照所屬 Family,外殼照對應那一類的共同約束。
+**屬不屬於 Family 1–4,以元件自己 spec frontmatter 的 `family:` 為準**(`scripts/gates/static/audit-layout-family-frontmatter.mjs` 認的就是它)。下面各類講「不進 family 的元件」共同要守什麼;名字只舉代表,沒列到的照 frontmatter 與下方「判斷新 composite 時的流程」歸類。frontmatter 是 1–4、外殼是浮層或頁面的(括號註明的那幾個):列照所屬 family,外殼照對應那一類。
 
 ### Self-contained primitive(獨立視覺 atom,無 slot 結構)
 
-Switch / Checkbox / Radio / Avatar / Badge / CircularProgress / ProgressBar / Skeleton / Separator / OverflowIndicator / FileUpload
-
-各自獨立視覺,spec 直接描述自己結構。
+例:Switch / Checkbox / RadioGroup 的圓圈 / Avatar / Badge / CircularProgress / ProgressBar / Skeleton / Separator / OverflowIndicator / FileUpload。各自獨立的樣子,規格直接寫自己的結構。
 
 ### Overlay-composite(浮層 composite,消費 overlay-surface pattern)
 
-Dialog / Sheet / Popover / Tooltip / HoverCard / Coachmark / Command / SelectMenu(DropdownMenu 的浮層外殼也照本段,元件本身是 Family 1)
+例:Dialog / Sheet / Popover / Tooltip / HoverCard / Coachmark / Command / SelectMenu(DropdownMenu 的浮層外殼也照本段,元件本身是 Family 1)
 
 **共同約束**:
-- 結構化 chrome 浮層(Dialog / Sheet / Popover;Coachmark 經 `PopoverHeader`)消費 `patterns/overlay-surface/` 的 `SurfaceHeader` / `SurfaceBody` / `SurfaceFooter`(padding SSOT;實際 consumer 名單見 `overlay-surface.spec.md`「Consumers」)。menu 形浮層(Command / SelectMenu / DropdownMenu)走自有 menu surface canonical(`floatingLayerClass` + `py-2`);Tooltip(純文字 surface)與 HoverCard(behavior primitive,內容由 consumer 排)不消費 Surface*(2026-05-18 M18 anchor)
+- **有標題列 / 內文 / 頁尾的浮層**(Dialog / Sheet / Popover;Coachmark 經 `PopoverHeader`)用 `patterns/overlay-surface/` 的 `SurfaceHeader` / `SurfaceBody` / `SurfaceFooter`(內距的正本;名單見 `overlay-surface.spec.md`「Consumers」)。**選單形的浮層**(Command / SelectMenu / DropdownMenu)用 `floatingLayerClass` + `py-2`。Tooltip 只有純文字、HoverCard 的內容由使用端排,沒有這兩套外殼
 - elevation 走 `--elevation-200`+ 的 overlay layer
-- dismiss 走 `onClose`(語意:關閉 overlay session,見 `packages/design-system/ds-canonical/references/props-naming.md`「關閉 / 移除類 callback canonical」)
+- 開關走 `open` + `onOpenChange`;哪些面板才用 `onClose`,見 `packages/design-system/ds-canonical/references/props-naming.md`「關閉 / 移除類 callback canonical」
 - 部分 overlay 有 modal vs non-modal 分流(Dialog / Sheet modal;Popover / HoverCard non-modal)
 - 在 dark-mode context(如 FileViewer chrome)中需支援 `data-theme="dark"` 子樹
 
 ### Page-composite(頁面內 composite,無 overlay 性質)
 
-Tabs / Accordion / DataTable / Calendar / Carousel / Breadcrumb / ProfileCard / FileViewer(Sidebar 的頁面外殼也照本段,元件本身是 Family 1;FileItem 是 Family 2)
+例:Tabs / Accordion / DataTable / Calendar / Carousel / Breadcrumb / ProfileCard / FileViewer(Sidebar 的頁面外殼也照本段,元件本身是 Family 1;FileItem 是 Family 2)
 
 **共同約束**:
 - 消費多個 row primitive 或 self-contained primitive
@@ -131,7 +123,7 @@ CheckboxGroup / RadioGroup / FieldGroup(若建)
 
 ## 允許的跨 Family 視覺對齊
 
-Family 4 的 Input / Select 視覺對齊 Family 1 的 menu-item(高度、字體、icon size)——但兩個 family **各自 own SSOT**。這是「視覺對齊」非「結構繼承」。
+欄位(Family 4)的高度、字體、圖示大小跟選單的列(Family 1)對齊,但兩邊**各自有自己的正本**:對齊的是畫面,不是繼承結構。
 
 ---
 
@@ -153,7 +145,7 @@ Family 4 的 Input / Select 視覺對齊 Family 1 的 menu-item(高度、字體�
 | Calendar 左欄第一列 ↔ 右邊工具列 | 工具列那一列 | `../../components/Calendar/calendar-parts.spec.md`「頂部對齊」 |
 
 **例外只有兩個**:
-1. **清單列有說明、而且前綴或列尾裝的東西比 24px 高**(大頭像、縮圖、欄位高的下拉、28 的角色鈕):前綴(與同一列的列尾、選項列的控件)對「名字 + 間距 + 說明」整塊的中線 —— `item-anatomy.spec.md`「24px 閾值對齊規則」(公式與「Avatar 尺寸選擇」)。
+1. **清單列有說明、而且前綴或列尾裝的東西比 24px 高**(大頭像、縮圖、欄位高的下拉、28 的角色鈕):前綴(與同一列的列尾、選項列的控件)對「名字 + 間距 + 說明」整塊的中線 —— `item-anatomy.spec.md`「24px 閾值對齊規則」(公式與「Avatar 尺寸選擇」)。前綴比兩行字還高時反過來:字對前綴置中,前綴不包一行字高的框(同檔「前綴比兩行字高:字對前綴置中」)。
 2. **表格內容高度可以預期**(不寫 `verticalAlign`:沒有可編輯欄、也沒有換行欄;寫 `"middle"`:產品宣告列高不因內容而變,可編輯的表除外):整列置中 —— `data-table.spec.md`「垂直對齊 `verticalAlign`」;單行時兩者逐像素相同(閘 I51)。
 
 **不在本條範圍**:夾在一句話裡、不放進格子(`line-slot`)的轉圈 —— 它是行內文字的一部分,對的是小寫字母高的中線(`vertical-align: middle`),`../../components/CircularProgress/circular-progress.spec.md`「視覺與幾何鐵律」的 `align-middle`。放進一列的前綴 / 列尾格子裡時照本條。
@@ -181,18 +173,16 @@ Family 4 的 Input / Select 視覺對齊 Family 1 的 menu-item(高度、字體�
 
 ## Field Composition(不在 family 但相關)
 
-`components/Field/field.spec.md` 描述 **form field composition pattern**——Field 容器如何包 Family 4 control + label + help。不同 scope 的 pattern(composition 非 element anatomy),不列入 4-Family。
+欄位容器怎麼包「控件 + 標籤 + 說明」住 `components/Field/field.spec.md`:那是組合,不是元件層級的結構,不列入 4 個 family。
 
 ---
 
 ## 新元件判斷流程
 
-1. **垂直列表裡?** → Family 1(menu 容器)/ Family 2(頁面)——分界看容器;字是快速找還是閱讀另看說明那一行(`item-anatomy.spec.md`「兩種閱讀模式」)
-2. **單行可點擊 / 可讀的 pill?** → Family 3(action trigger or data indicator)
-3. **單行可編輯資料?** → Family 4(必須視覺對齊 Family 1)
-4. **都不是?** → **停下討論**——新 family 還是 self-contained
-
-`AGENTS.md` `# 4-Family Layout Model` 留每 session 導航；本檔 own 完整 taxonomy + 判斷流程 + Family 3 sub-profile + size pairing + consumers + exclusions。
+1. **垂直列表裡的一列?** → 選單容器裡是 Family 1、頁面與對話框裡是 Family 2(分界看容器;字是快速找還是閱讀另看說明那一行,`item-anatomy.spec.md`「兩種閱讀模式」)
+2. **單行、可以按或拿來讀的 pill?** → Family 3(action trigger 或 data indicator)
+3. **單行、可以編輯的資料?** → Family 4(必須視覺對齊 Family 1)
+4. **都不是?** → 不進 family:照上方「判斷新 composite 時的流程」歸類;三題全否又裝不進 Family 1–4 → Self-contained primitive,在「定位」段寫為什麼不是前四種;要新增一種 family 才停下來討論
 
 ---
 
@@ -200,49 +190,27 @@ Family 4 的 Input / Select 視覺對齊 Family 1 的 menu-item(高度、字體�
 
 **規則**(rule · 必遵守):
 
-> 任何**有明確視覺邊界的容器**(permanent `bg-*` / `border` / `shadow-*` 三者任一),**必有 inner padding**,不讓內容物(含 standalone card、pill、row、text 等任何 children)觸容器邊。例外:列有整列底色時,左右內距由列自己帶、容器給 0(`../overlay-surface/overlay-surface.spec.md`「List-as-region in overlay body」)。
+> 任何**平常就看得到邊界的容器**(`bg-*` / `border` / `shadow-*` 任一),**必有 inner padding**,不讓裡面的東西(卡片、pill、列、文字)碰到邊。例外:列有整列底色時,左右內距由列自己帶、容器左右給 0(`../overlay-surface/overlay-surface.spec.md`「List-as-region in overlay body」)。
 
-**責任層**:**父容器(chrome)** — 子元件 `w-full` responsive 不變。
+**由父容器給,不由子元件給**:邊界是父容器決定的;子元件不知道自己會住在哪裡,一律 `w-full`,自己加 margin 或寬度上限會破壞自適應。
 
-**為什麼責任在父容器**:
-- 子元件不知道自己會住在哪個 chrome → 硬綁 max-w / margin 會破壞 responsive
-- 父容器知道自己的視覺 policy(bg/border/shadow 都是它的決策)→ 天然 SSOT
-- 子元件統一 `w-full` 扣掉父 padding 自動有 breathing
+**給多少**(建議值,可以偏離,但不能沒有):
 
-**建議值**(guide · 非 strict):
+| 容器 | 建議 inner padding |
+|------------|------------------|
+| Dialog / Sheet / Popover / 卡片的內文 | `--layout-space-loose`(16/24)、`--layout-space-tight`(12/16);`SurfaceBody` 已經給好 |
+| 側邊(Sidebar / Drawer 的區塊) | `--layout-space-tight` 到 `--layout-space-loose`,看深度 |
+| Pill | Badge / Tag `px-1`;Chip 照上方「Family 3 兩個 sub-profile」的 Action trigger(`px-3`) |
+| 欄位外框 | `--field-px`(12)|
 
-| Chrome 類型 | 建議 inner padding | 範例 |
-|------------|------------------|------|
-| 一般 chrome(Dialog / Sheet / Popover / Card body) | `--layout-space-loose`(16/24)/`--layout-space-tight`(12/16) | SurfaceBody 已 own canonical |
-| 側邊 chrome(Sidebar / Drawer section) | `--layout-space-tight` 到 `--layout-space-loose` | 視深度 |
-| Inline pill(Badge / Chip / Tag) | `px-1` / `px-2` | 對齊元件 size |
-| Form field control wrapper | `--field-px`(12;Field family 的內距變數)| fieldWrapperStyles `px-[var(--field-px)]` |
+自己做有邊界的 div → 照上表,或就近取 `--layout-space-*`。
 
-Consumer 自建 chrome-like div 帶 bg/border/shadow 時,參考上表或就近取 `--layout-space-*` token。**具體值允許偏離,但 breathing 本身必存在**。
+**反例**:`<div className="bg-surface-raised rounded-lg">{FileItem 卡片}</div>` 沒有 padding,卡片的圓角貼著外框的圓角、看起來卡在一起;`<SheetBody className="p-0">` 再塞卡片也一樣。這是我們的做法,理由就是上面這個畫面。
 
-**世界級對照**(DS-wide 共識): <!-- @benchmark-unverified -->
-- Material Design 3:`<mat-card-content>` 16dp / `<mat-dialog-content>` 24dp / Drawer section padding
-- Polaris(Shopify):`<Page>` 16-20px / `<Card>` 16-20px / `<Modal>` 20px
-- Atlassian:`<Box padding="space.200">` / `<ModalBody>` 24px / Drawer body padding
-- Ant Design:`<Modal.Body>` 24px / `<Card.Meta>` inner padding
-- Apple HIG:Inset Grouped list group 16pt inset / Card 內容 16pt
-- Carbon(IBM):Tile / Modal 內容 16-32px padding
+**檢查**:DS 自己的 `Surface*` 與欄位外框已經給好 padding;使用端自己做的容器沒有寫入時的檢查,靠 design-system-audit dim 22「視覺容器 inner breathing」批次掃。
 
-無反例 — 6 家一致在 chrome 層提供 inner padding 當 SSOT。
-
-**反例(破圖)**:
-- Consumer 自建 `<div className="bg-surface-raised rounded-lg">{rich FileItem list}</div>` **無 padding** → rich card w-full 貼父 div 邊,card rounded 貼父 rounded 視覺「卡在一起」
-- Consumer 自建 `<div className="border rounded-md">{text}</div>` 無 padding → text 貼 border 邊,看似斷字
-- Chrome primitive 被 override 拿掉 padding(`<SheetBody className="p-0">`)後塞 card 元件 → 同上
-
-**Enforcement**:
-- Chrome primitive(SurfaceHeader / SurfaceBody / SurfaceFooter / Input wrapper / Field wrapper)**已 own canonical padding**,繼續守 SSOT
-- Consumer 自建的有視覺邊界 div → 無 write-time hook(`check_container_breathing.sh` 已 retired,檔存 `packages/design-system/ds-canonical/hooks/retired/`)
-- 機械檢查走 audit dim 22「視覺容器 inner breathing」(design-system-audit SKILL)batch sweep:「consumer 自建 chrome 是否有 inner padding」
-
-**與既有規則的關係**:
-- `overlay-surface.spec.md` 「M11 state walk hover 檢查」第 3 條(content 在 hover bg 內 breathing)= 本規則的**應用層 instance**(hover bg 也算「permanent」在該 state 內),非獨立規則
-- `ds-canonical/references/ui-dev-rules.md`「Padding source 分層規則」定 **padding 來源**(token / Tailwind / calc);本規則定 **padding 是否存在**(是 invariant)
+- `overlay-surface.spec.md`「M11 state walk hover 檢查」第 3 條(內容在滑過底色裡也要有呼吸)是本規則用在滑過狀態的例子,不是另一條規則
+- `ds-canonical/references/ui-dev-rules.md`「Padding source 分層規則」管 padding **用什麼寫**(token / Tailwind / calc);本規則管 **有沒有**
 
 ---
 
@@ -252,6 +220,7 @@ Consumer 自建 chrome-like div 帶 bg/border/shadow 時,參考上表或就近�
 - `components/Button/button.spec.md` — Family 3 Pill anatomy SSOT
 - `components/Field/field-controls.spec.md` — Family 4 Field control anatomy SSOT
 - `AGENTS.md` `# 4-Family Layout Model` — 每 session signal 的 owner 導航
+- 搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/element-anatomy.md`
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
@@ -262,6 +231,5 @@ Consumer 自建 chrome-like div 帶 bg/border/shadow 時,參考上表或就近�
 - `data-table.spec.md`
 - `field-controls.spec.md`
 - `field.spec.md`
-- `item-anatomy.spec.md`
 - `overlay-surface.spec.md`
 - `time-picker.spec.md`

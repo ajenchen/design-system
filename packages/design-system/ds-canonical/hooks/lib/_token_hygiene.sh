@@ -1,16 +1,22 @@
 #!/bin/bash
-# 執法等級:擋(只看這次新增的行)+ 逐行豁免 —— 五條都寫在規格裡(utility-registry.json / AGENTS 失敗記憶 / build-ui-canonicals.md「overflow 使用三規則」),regex 判得出來(D4-02 審計 2026-11-18 起)。
+# 執法等級:擋(只看這次新增的行)+ 逐行豁免 —— 五條都寫在規格裡(utility-registry.json / ui-development.md「Tailwind 5 條核心」/ build-ui-canonicals.md「overflow 使用三規則」),regex 判得出來(D4-02 審計 2026-11-18 起)。
 #
 # PostToolUse helper(由 post_edit_dispatcher.sh 依序呼叫):DS component / pattern .tsx 的 token 紀律 / 跨 OS 違規。
 #
 # 五條:
 # 1. shadcn compat alias 回流 — 名單 SSOT = utility-registry.json `shadcn_alias.block.color_alias`
-# 2. Tailwind v4 `[--foo]` 簡寫 — 必須 `var()` 包(AGENTS.md「失敗記憶索引」:silent 失效;
+# 2. Tailwind v4 `[--foo]` 簡寫 — 必須 `var()` 包(rules/ui-development.md「Tailwind 5 條核心」第 1 條:silent 失效;
 #    Sidebar `w-[--sidebar-width]` 曾壞 8 處)
 # 3. Tailwind 預設陰影 `shadow-sm/md/lg/…` — 必須用 elevation token(elevation.spec.md「層級」)
 # 4. 原料色名當 Tailwind utility(bg-neutral-3 / text-blue-6)— silent 失效(color.spec.md「禁止事項」)
 # 5. 原生 overflow-{auto,scroll} — 元件 .tsx 內禁止,改用 ScrollArea
 #    (references/build-ui-canonicals.md「overflow 使用三規則」1;例外見 scroll-area.spec.md「何時用」)
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**CSS variable 必 `var()` 包覆** — `w-[var(--foo)]` 而非 `w-[--foo]`(v4 silent 失效)」
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 `shadow-sm/md/lg`」
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 shadcn compat alias**(`bg-popover` / `text-muted-foreground` / `bg-accent` 等)」
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 primitive 色名作 utility**(`bg-neutral-3` / `text-blue-6`)」
 #
 # 判定(D4-02 審計 2026-11-18 起):
 #   - 只對**這次編輯新增的行**擋(新增行的定義見 lib/_added_lines.sh)→ exit 2。

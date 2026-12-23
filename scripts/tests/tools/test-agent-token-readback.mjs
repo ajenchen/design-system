@@ -1198,7 +1198,7 @@ test('BL-501 擋下帳累加(兩面):擋下 → 重試 / 換工具 / 只回文�
 })
 
 test('BL-595 出處檔:<檔>:<行>、#錨點、approval-evidence.mjs / release-workflow.json 算出處;擋下後的工具呼叫要提到每一個', () => {
-  assert.deepEqual(citedFilesOf('DS 查過:item-anatomy.spec.md:610;依 AGENTS.md#canonical-decision-authority,出處 `infra/governance/release-workflow.json`'), ['AGENTS.md', 'item-anatomy.spec.md', 'release-workflow.json'])
+  assert.deepEqual(citedFilesOf('DS 查過:item-anatomy.spec.md:610;依 AGENTS.md#canonical-decision-authority,出處 `infra/governance/release-workflow.json`'), ['AGENTS.md', 'item-anatomy.spec.md', 'release-workflow.json']) // @cite-fixture
   assert.deepEqual(citedFilesOf('沒有出處,只是提到 button.tsx'), [], '沒帶行號 / 錨點的檔名不算出處')
   // M34:ask-route 的 SPEC_REF_RE 也收「<spec> L<行>」(空一格加 L);少認這一種,那則回覆就被當成沒有出處、記成撤回(修前回 [])。下面兩行是合成夾具 @cite-fixture
   assert.deepEqual(citedFilesOf('DS 查過:button.spec.md L42'), ['button.spec.md'], '「<spec> L<行>」也是出處')
@@ -1210,8 +1210,8 @@ test('BL-595 出處檔:<檔>:<行>、#錨點、approval-evidence.mjs / release-w
   assert.deepEqual(citedFilesOf('button.spec.md : 說明'), [], '對照組:冒號後沒有行號的不算')
   assert.equal(checkedCitedFiles('DS 查過:button.spec.md L42', []), false, '「<spec> L<行>」寫了卻沒讀 → 沒查(修前記成撤回 = 補了東西)')
   assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:609', [{ name: 'Bash', target: "sed -n 595,610p packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md" }]), true)
-  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:610;AGENTS.md#canonical-decision-authority', [{ name: 'Read', target: '/r/item-anatomy.spec.md' }]), false, '列了兩個、只讀了一個 → 沒查齊')
-  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:610', []), false, '對照組:只補字')
+  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:610;AGENTS.md#canonical-decision-authority', [{ name: 'Read', target: '/r/item-anatomy.spec.md' }]), false, '列了兩個、只讀了一個 → 沒查齊') // @cite-fixture
+  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:610', []), false, '對照組:只補字') // @cite-fixture
 })
 
 test('BL-773 量不到也要記:必修數要數字或有理由的量不到;沒有對話紀錄 → coordinator null、理由入帳;讀者印量不到、不當 0;--fill 只補量不到的格(真 git、真 CLI)', () => {
@@ -1446,6 +1446,32 @@ test('G-22 舊筆回填(真 git + 假 GitHub):head 已不在現在這條分支 �
     assert.equal(roundsReadProblems({ ...a, earlier: a.runs }, 2, 'x').length, 1, '同一輪同時寫在 runs 與 earlier → 紅')
     assert.deepEqual(earlierRounds({ runs, merge: merge(2, { covers: [] }), shas: [], has: () => true }), [], '沒有合回可對 → 不算')
   } finally { rmSync(repo, { recursive: true, force: true }) }
+})
+
+test('合回點帳本只有一種排版(兩面):每包每欄一行、更深的收成一行;每個寫入處都走 ledgerText', () => {
+  const sample = { schemaVersion: 1, merges: [{ id: 'm', packages: [{ name: 'a', tokens: { input: 1, output: [2, 3] }, roles: {} }] }], promises: [] }
+  assert.equal(ledgerText(sample), `{
+  "schemaVersion": 1,
+  "merges": [
+    {
+      "id": "m",
+      "packages": [
+        {
+          "name": "a",
+          "tokens": {"input":1,"output":[2,3]},
+          "roles": {}
+        }
+      ]
+    }
+  ],
+  "promises": []
+}
+`)
+  for (const [file, target, writers] of [[READBACK_CLI, 'ledgerFile', 8], [resolve(import.meta.dirname, '../../gates/static/merge-point.mjs'), 'join(repo, MERGE_POINT_LEDGER_PATH)', 1]]) {
+    const calls = readFileSync(file, 'utf8').split(`writeFileSync(${target}, `).slice(1)
+    assert.equal(calls.length, writers, '寫入處的數目變了:新的那一處也要走 ledgerText,再改這個數')
+    assert.deepEqual(calls.filter((call) => !call.startsWith('ledgerText(')).map((call) => call.split('\n')[0]), [], '這幾處自己排版')
+  }
 })
 
 test('G-22 退回重做幾次(兩面):草稿或 --returns 有寫才有數;沒寫、舊草稿、寫 0 卻有必修都記量不到並寫理由', () => {

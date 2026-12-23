@@ -15,7 +15,7 @@
 #   全庫只有這一份實作:_micro_geometry.sh 解析 JSX 結構前也呼叫這支(不另寫第二份正規式)。
 # governance_mask_css_comments < text(2026-12-22,BL-837):樣式檔用這一支 —— CSS 只有 /*…*/ 是註解,// 與反引號都是一般的字;
 #   當成 tsx 遮的話,`color: red; // var(…)` 後半行會看不到。字串(可用反斜線接到下一行)同樣先跳過再認註解。
-# 跟 check_consumer_code_quality.sh「先去註解再判結構、豁免標記對原文判」是同一套做法;這裡改成等長空白是為了行號不變。
+# 註解換成等長空白而不是刪掉,行號才不會變。
 governance_mask_comments() {
   local drop_marker="${1:-}"
   DROP_MARKER="$drop_marker" ALLOW_MARKER="${2:-}" ALLOW_LITERAL="${3:-}" perl -e '

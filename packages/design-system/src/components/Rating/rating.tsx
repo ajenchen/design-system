@@ -323,7 +323,7 @@ interface StarIconProps {
 }
 
 const FILL_FILLED = 'var(--warning)' // yellow-6 — 黃星 convention
-const FILL_EMPTY = 'var(--divider)' // 灰色空星(neutral-4 借 divider semantic alias,user 2026-05-09 拍板)
+const FILL_EMPTY = 'var(--divider)' // 灰色空星(neutral-4,與分隔線同級的淡填色;AI 推導,見 rating.spec.md「視覺 Token」Empty star 列)
 
 /** 唯讀數值:整數照原樣,小數取一位(4 → "4"、4.7 → "4.7"、4.25 → "4.3");不走 locale,避免小數點變逗號 */
 function formatRatingValue(value: number): string {
