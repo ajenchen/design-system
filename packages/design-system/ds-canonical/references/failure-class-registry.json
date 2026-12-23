@@ -2085,6 +2085,7 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出","sha":"2d8a395d7b4b","rest":true,"reason":"「表格格子裡的列一起量」「格子的寬 = 欄寬、不隨內容變,所以先把每一格都攤開、一次讀完、最後才一起收」「表格以外的欄位可以依內容寬並排、互相影響,照舊一個一個照順序決定」只改量的先後,看得見幾顆不變;兩支檢查量的是畫出來的結果(tag-overflow-room 含 DataTable 標籤格 RDM-101 / RDM-105 與依內容寬欄位),判定不用改"},
   {"ref":"packages/design-system/src/components/Tabs/tabs.spec.md#Variant","sha":"cb21576afe39","reason":"2026-12-23 只把「2026-07-06 拍板」更正成「AI 推導：原標「拍板」，查無 user 原話」,規則沒變;「未來若需要「填色型」或「pill 型」tabs」先評估語意,是產品判斷,AI 仍要照做"},
   {"ref":"packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#對齊既有設計語言","sha":"6b69e4ea0c58","reason":"2026-12-23 只把「自 2026-07-06 拍板起用」更正成「原記拍板,查無原話 —— 2026-12-19 改標 AI 推導」,規則沒變;分軌(瞬時用 hover 階、持續選中用 base)要看是哪一種狀態,寫元件時 AI 仍要照做"},
   {"ref":"packages/design-system/src/tokens/elevation/elevation.spec.md#浮層開著時底下照常捲動","sha":"4da834625e76","rest":true,"reason":"新增一節。「**錨定浮層的定位外殼一律自己一層合成圖層(`will-change: transform`),每一種螢幕解析度都一樣**」由 scripts/gates/browser/overlay-height-cap-invariant.mjs 每一格量 computed will-change(固定 1 倍螢幕,拿掉那一條 20 格全紅);「理由:floating-ui 只在 `devicePixelRatio >= 1.5` 時替外殼寫這個值」與「1 倍螢幕上外殼沒有自己的圖層」說明為什麼要在 1 倍量,macOS 的捲不動在 CI 的 Linux 重現不了,所以閘量的是圖層條件,不是捲動本身。「代價:自己一層的內容,瀏覽器改用灰階平滑文字」是 Chromium 行為的說明,不是要求"},
