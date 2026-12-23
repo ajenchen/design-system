@@ -1058,6 +1058,7 @@ try {
     const shell = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--force-device-scale-factor=1', '--window-size=1600,900'] })
     try {
       const page = await (await shell.newContext({ viewport: null })).newPage()
+      await installPendingTimerLedger(page)
       await page.goto(`${BASE}/index.html?path=/story/${encodeURIComponent(PAGE_STORY)}`)
       const host = await page.waitForSelector('#storybook-preview-iframe', { timeout: 30000 }).catch(() => null)
       const frame = await host?.contentFrame()
@@ -1080,6 +1081,9 @@ try {
           if (!ctrlOk) { failed++; controlBad++ }
         }
       }
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrumentFailures.push('S0f'); console.log(`✗ ${error.message}`)
     } finally { await shell.close() }
   }
   if (!dndMeasured) instrument(STORIES.join('、'), ':R7 每一則都沒量到拖曳容器 —— 找不到可拖曳的列或把手沒出現,不是「不適用」')
