@@ -432,7 +432,7 @@ try {
 
   // 5i. 同意詞後面只接空白 / 標點 + 禮貌或附和詞,一路到訊息結尾 → consent(2026-11-22,工作包 N1-PREP;帳本 J-b989803a2d)。
   //     RC-LANG-FP 之後這幾句判 mention:hook 不落地、請 user 再說一次「發版」—— user 明說過不要一再要他說
-  //     (governance/memory/feedback_solo_dev_workflow.md:12)。詞表住 release-workflow.json 的 courtesyTails,比對不分大小寫;
+  //     (governance/memory/feedback_solo_dev_workflow.md「Invariants」)。詞表住 release-workflow.json 的 courtesyTails,比對不分大小寫;
   //     只有同意詞後面整段到訊息結尾拿掉這些詞後只剩句尾(空白 / 標點 / 語助詞 / 收尾符號 / emoji)時才拿掉再比對
   //     (release-consent-language.mjs 第 7 步)。前三句是規格給的主線實測句。
   const COURTESY_CONSENT = [
