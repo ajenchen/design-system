@@ -82,6 +82,16 @@
         "file": "packages/storybook-config/addons/ds-devmode/manager.tsx",
         "includes": "const alone = address.searchParams.has('uf')"
       }
+    },
+    {
+      "merge": "499ce5e154157e911f607660c4f1c9adeaeea338",
+      "path": "packages/storybook-config/ui-flow-tools/local-storybook.mjs",
+      "missingDigest": "9edf663e0f5f5186",
+      "reason": "兩邊各修了同一個誤記,取畫布那一份;缺的兩行就是另一份的判斷,由 closing 取代",
+      "replacedBy": {
+        "file": "packages/storybook-config/ui-flow-tools/local-storybook.mjs",
+        "includes": "const closing = (error) => page.isClosed()"
+      }
     }
   ]
 }
