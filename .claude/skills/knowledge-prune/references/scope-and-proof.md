@@ -29,7 +29,7 @@
    輸出不接 `head`、不用 `-m`;要短就用 `-l`。用 `rg` 必加 `-uu`:預設會略過 `.ignore` 列的產生檢視,也略過 `.github` 這種隱藏資料夾。
 2. **規則出處**:`node scripts/lib/implements-trace.mjs --who=<檔>[#<段>]` 列出實作這條規則的檢查與 hook。
 3. **用目錄或樣式讀檔的程式**:查上一層資料夾名與讀它的登記檔(`registrations.json`、`failure-class-registry.json`、各 `scripts/data/*.json`)。這種程式不會寫出單一檔名。
-4. **使用端**:查 `scripts/data/fork-governance-classification.json`、`scripts/data/fork-hook-classification.json` 與 `template/`。會隨套件或範本出貨的,就算 DS 自己沒人讀也有讀者;移除要照相容政策登記變更。
+4. **使用端**:查 `scripts/data/fork-governance-classification.json`、`scripts/data/fork-hook-classification.json` 與 `template/`。會隨套件或範本出貨的,就算 DS 自己沒人讀也有讀者,不拿「沒人用」提名(`packages/design-system/ds-canonical/references/props-naming.md`「看不到誰在用不能當多餘的理由」);移除要照同檔的相容政策登記變更。
 5. **不是程式的讀者**:授權聲明、給人看的入口頁、對外文件。這類檔不因為沒人引用就退場。
 
 再把讀者分成三種:**執行**(程式、CI、hook、技能步驟會用到)、**指引**(叫人或 AI 去讀)、**紀錄**(計畫、待辦、帳本、舊事經過)。

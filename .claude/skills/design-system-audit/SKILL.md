@@ -114,7 +114,7 @@ Purpose: catch every bug class this project has shipped historically PLUS struct
 | # | Audit | What it catches |
 |---|-------|-----------------|
 | 23 | **Story canonical-drift + Migration coverage**(spec/tsx vs stories) | 由 `node scripts/gates/static/compile-stories.mjs --all --check` 判(讀同一個 commit 的 PR CI,讀不到才本機跑),兩類 finding:(a) 已 migration 元件 key 不齊 = **P0 drift**(立即修);(b) 未 migration 元件(無 `componentMeta` export / 無 spec frontmatter)= **P2E migration pending**(照 `/new-component` Phase 3、4 的寫法補齊,不 silent skip、不等 milestone sign-off)。`--deep` 要做到全 DS 元件都 migrated + 0 drift 才算完成 |
-| 24 | **Story 範例重複性** | 逐一比較同元件三層的讀者任務，找出操作、結果與判斷全部重複的例子。 |
+| 24 | **Story 範例重複性** | 逐一比較同元件三層的讀者任務，再跨元件比同一條通用規則，找出操作、結果與判斷全部重複的例子。 |
 | 25 | **Story 必要性 grounding** | 依 `rules/story-rules.md`「規格與範例雙向檢閱」驗證各例的規格依據、移除影響及新情境。 |
 
 ### Group J — Form & state integrity(2026-04-24 新增,補 24-checklist #3+#12 gap)

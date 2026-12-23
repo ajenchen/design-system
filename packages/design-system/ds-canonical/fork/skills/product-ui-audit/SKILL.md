@@ -104,7 +104,7 @@ description: Audit product UI code (not the design system itself) for correct de
 
 ### Phase 4 — Verify
 
-- 產品 repo 跑 `npm run verify:consumer`;DS repo 的探索稿跑 `npm run build`。
+- 產品 repo 跑 `npm run verify:consumer`;DS repo 的探索稿先跑 `npm run build`,再到 `apps/{app}` 跑 `npm run build`(根目錄那支不看 `apps/`,檢查不到探索稿)(DS repo 專用)。
 - 對原本列出的問題再查一次,確認修好、也沒弄壞別的。
 
 ### Phase 5 — Visual audit(stakeholder-gate,mandatory on stakeholder-visible work)

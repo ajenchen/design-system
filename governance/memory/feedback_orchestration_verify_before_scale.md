@@ -14,7 +14,7 @@ metadata:
 - 子代理回報、相依條件、待辦一律給全文路徑,不嵌截斷字串。
 - 同時跑會跑整串檢查的代理有全機上限,看負載再開;上限與負載門檻的數值見交接 state/schedule.json 的 settings(本檔不抄數字)。「交接」= 派工單指到的當批交接資料夾,在 `tmp/` 底下、不進版控,所以 repo 裡查不到這個檔。沒有這個檔就只看負載:1 分鐘負載到核心數 × 2 就不再派。派工前由 `packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh` 照這個順序量,超過就擋。
 - 要交給 user 決定的項目,先逐項對照 `AGENTS.md#canonical-decision-authority` 的集合(含 Human-only boundaries)與發版同意、「# 自主執行 canonical」分權表(security / dependency / supply chain / CI = AUTO),標出類別;不在 ASK 類 = 自主處理,只寫進 commit / PR 說明 / 交接。「新、高風險、沒先例」不等於要問 user;子代理建議「交 user」也要先過這一關(2026-11-18 SEC1 誤列 user 決策項,user:「我又要決定什麼？確定按照工作流程是我要決定的？」)。
-- 其餘各有正本,本檔不重述:對 user 講的數字怎麼取 → `propose-options` SKILL「送出前四問」;多包工作的步驟與輪數、修補幾輪算不收斂、推送前後的檢查 → `rules/work-process.md`;shell 陷阱 → `AGENTS.md`「失敗記憶索引」工具靜默陷阱列;被權限 / 分類器擋下 → `rules/meta-patterns.md` M36(b'') 與 `reference_auto_mode_sandbox_boundaries.md` 第三節。交接資料夾只放當批的狀態(例如上面 settings 的數值),不是流程規則或工具的來源。
+- 其餘各有正本,本檔不重述:對 user 講的數字怎麼取 → `propose-options` SKILL「送出前四問」;多包工作的步驟與輪數、修補幾輪算不收斂、推送前後的檢查 → `rules/work-process.md`;shell 陷阱 → `AGENTS.md`「失敗記憶索引」工具靜默陷阱列,另外管線的結束碼先存檔再判;被權限 / 分類器擋下 → `rules/meta-patterns.md` M36(b'') 與 `reference_auto_mode_sandbox_boundaries.md` 第三節。交接資料夾只放當批的狀態(例如上面 settings 的數值),不是流程規則或工具的來源。
 
 ## 交接常備與額度(2026-11-25 加)
 
@@ -23,7 +23,7 @@ metadata:
 3. **效率**:派工預算、分診、只驗改到的檔 → `AGENTS.md`「# 自主執行 canonical」的「分診與預算」與 `packages/design-system/ds-canonical/rules/work-process.md`(本檔不重述)。
 4. **避免重讀**(2026-12-20 加):規則住同一份 reference 第 9 條。原因:快取讀取以十分之一折算仍約佔花費八成,每多一位新代理就把同一批規則與檔案再讀一遍(2026-12-19 14:00Z 起 agent-token-readback 實測)。user 原話(逐字)2026-12-20 9ad80e37「而且你他媽要避免重讀的情況發生吧？重讀不就是最浪費token的嗎」。
 
-機械提醒:user 的同一句話提到額度 / quota、又帶百分比或「重置 / 用完 / 剩」這類字 → `packages/design-system/ds-canonical/hooks/check_propose_without_benchmark.sh` 注入一行指向本節(判準與例外寫在那支 hook)。
+機械提醒:user 的同一句話提到額度 / quota、又帶百分比或「重置 / 用完 / 剩」這類字 → `packages/design-system/ds-canonical/hooks/check_propose_without_benchmark.sh` 注入一行指向 `packages/design-system/ds-canonical/skills/bug-fix-rhythm/references/multi-agent-orchestration.md`「5. 交接不截斷、對帳歸零」(判準與例外寫在那支 hook)。
 
 **Why:** user 原話(逐字;日期 + session 前 8 碼,出處 = 該 session 的 Claude 對話紀錄):
 - 2026-09-29 1920833e「確保所有任務都沒有因為額度用光而被中斷、弄壞或是被遺漏，確保所有任務都有被持續追蹤直到完美收尾」

@@ -215,6 +215,8 @@ Update `${GOVERNANCE_STATE_DIR}/metric-snapshots.jsonl`(provider-neutral Git tel
 
 ## Retire rules(執行規則)
 
+**先看會不會出貨**:產品拿得到的東西(含隨套件出貨的工具、檢查、技能),下表的次數只能當線索,不能當退場理由(`packages/design-system/ds-canonical/references/props-naming.md`「看不到誰在用不能當多餘的理由」)。
+
 | 項目 | Retire criteria |
 |------|-----------------|
 | Hook | 6 月 0 fire + 無 future-planned consumer(先過 D2「遙測前提」)。改名 / 合併過的 hook:fire log 以 hook 名當鍵,舊名的紀錄不算到新名,改名後未滿 6 個月的零筆也不是證據 |

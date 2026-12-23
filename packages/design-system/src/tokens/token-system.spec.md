@@ -50,7 +50,7 @@
 
 - (a) 成立、但每個讀者都在 JS 裡用、沒有任何 CSS 讀者時,那個全系統看得到的名字是 `src/lib/` 裡一個 TS 常數,不另開 CSS custom property(開了 = CSS 與 JS 兩個住所;先例 `uiSize/uiSize.css` AgentPanel 面板寬段、`../components/Sidebar/sidebar.spec.md`「最小寬收回 AppShell 常數」;例 `../lib/content-block-width.ts`)【AI 推導 2026-12-19,BL-724】。
 - 只有展示頁用到的值放 `stories-helpers/`,不開 token(例:工具列搜尋框下限 160px 在 `stories-helpers/scene/data-toolbar.tsx`)。
-- **禁止以「省工」「之後再開」「先寫死試試」為由拒絕開 token**;反過來也**禁止『之後可能有人用』就先開**。後面這一句只管開新名字:已經開放給產品讀的名字不拿它當刪除理由(在這裡看不到讀者 ≠ 沒有讀者),退場走 `orphan-tokens.spec.md`「退場流程」【AI 推導 2026-11-15】。
+- **禁止以「省工」「之後再開」「先寫死試試」為由拒絕開 token**;反過來也**禁止『之後可能有人用』就先開**。後面這一句只管開新名字:已經開放給產品讀的名字不拿它當刪除理由(在這裡看不到讀者 ≠ 沒有讀者;所有對外的東西同一條,見 `../../ds-canonical/references/props-naming.md`「看不到誰在用不能當多餘的理由」),退場走 `orphan-tokens.spec.md`「退場流程」【AI 推導 2026-11-15】。
 
 **第 1 題:它上面有沒有一層有用途的名字包著它、元件通常透過那層取值?** → 有:**原料**。
 

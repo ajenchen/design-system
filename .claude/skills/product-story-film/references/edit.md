@@ -169,6 +169,7 @@ error 一定要修好；警告逐條看，標了「當成錯誤」的也要修�
   ```
 - **刻意改畫面**：用 `GOLDEN_ACCEPT=<檔>` 列出允許變的定格（一行一張：`<定格檔名> <理由>`），其他定格仍要完全相同。
 - **不開瀏覽器的部分**（總格數、cue 清單、camlint 報告）：在 repo 根目錄跑 `node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs <空資料夾>`。改了 camlint 規則，另外跑 `node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_camlint_live.mjs`，它逐支驗 `test/known-bad.json` 和 `test/live-takes.json` 該報什麼。
+- **擷取工具**：改 `capture.cjs` 後跑 `bash scripts/tests/self_clocked.sh <暫存資料夾>`（要 Chromium、numpy、Pillow；影片部分要 ffmpeg）。它抓「自己有時鐘的動畫沒鎖住」和版面體檢誤判。
 - **聲音**：改 `scripts/audio.py`、`audio_cut2.py`、`score.py` 時，用同一份 cue 清單和 `sound.json` 前後各算一次，WAV 要逐位元組相同（刻意改聲音時除外）。
 
 **影片專用的字級和圓角要標記。** 產品 repo 的 `governance:check` 會掃收進 `docs/film/<片名>/` 的引擎原始碼，套用產品介面的規則；影片的字級和圓角用在 1080p 畫面上，介面 token 不涵蓋。所以每一行有 `fontSize` 或 `borderRadius` 的樣式（含 `custom` 畫面裡新增的）都要加 `/* @token-registry-ok: <理由> */`，理由至少 10 個字，要具體，不能跟其他行重複（`governance/consumer-governance.md`「Reasoned exemptions」）。間距不用標記。不要把這些值改藏到別的副檔名或資料夾。
