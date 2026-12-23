@@ -38540,9 +38540,7 @@
         "since": null,
         "until": null,
         "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
-        "models": [
-          "claude-opus-5-6"
-        ],
+        "models": [],
         "stops": {},
         "preToolStops": {}
       },
@@ -39022,6 +39020,446 @@
               "job": "verify-static",
               "jobName": "Verify static(tsc + tests + build) (a)",
               "step": "Static gates that used to run only nightly"
+            },
+            {
+              "job": "verify-static",
+              "jobName": "Verify static(tsc + tests + build) (b)",
+              "step": "Focus and drag invariants (static)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "168-mp-next24",
+      "at": "2026-12-23T15:27:01.920Z",
+      "version": "0.1.0-beta.168",
+      "head": "74bab30dbc14bc4219485ac332d84a2457117627",
+      "covers": [
+        "e56a9ec098479c2cbb176d7987a6248d5ff565e8",
+        "b24601c442eaca4bf456bb94afe9088cd7af3b5c",
+        "05df4f415877802c6959a0f425c0855efb29e0cd",
+        "03eb5a2a520b745d4d4616f2db3c3a79fb166c0d",
+        "4e194fc1b690fc6b9f7f1277bfe93d6078834cfd",
+        "499ce5e154157e911f607660c4f1c9adeaeea338",
+        "2bb8bd63e4e4b8edb897c904ad6f6b5d33ee10b3",
+        "8a9bc759b6f6ceb9783eb5bf927a53c9ba97589f",
+        "c66c82d4e568ed44e64a311ef2c8f3b5b5d10ded",
+        "6e616b94e3e2c917f2b5df99825f437bba08cdb2",
+        "488400de7d188579a1a4ec98f719c091b2d30275",
+        "8bab6effe1b1a949a5b7ec8e7f1810ea2c99d901",
+        "2e0714472a7468a8f589b246f493ee4ab8c6cd12",
+        "80d94d990f2ccaa80f87952f07febeac4ce7c830",
+        "74bab30dbc14bc4219485ac332d84a2457117627"
+      ],
+      "packages": [
+        {
+          "name": "table-last",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "returns": 1
+        },
+        {
+          "name": "table-perf",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 1,
+          "returns": 0
+        },
+        {
+          "name": "ui-flow-canvas-focus",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 1,
+          "returns": 1
+        },
+        {
+          "name": "b168-close",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 2,
+          "returns": 1
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 1073,
+          "output": 338496,
+          "cacheRead": 137349476,
+          "cacheWrite": 2644048,
+          "total": 140333093,
+          "fresh": 2983617
+        },
+        "since": null,
+        "until": null,
+        "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+        "models": [],
+        "stops": {
+          "untagged": {
+            "blocks": 1,
+            "amended": 0,
+            "acted": 1,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 18976
+          }
+        },
+        "preToolStops": {}
+      },
+      "coordinatorAgents": [],
+      "skills": [],
+      "contextCost": {
+        "calls": 496,
+        "toolCalls": 813,
+        "contextTokens": 139994597,
+        "over300kTokens": 6272771,
+        "subagentContextTokens": 0,
+        "fixedLoad": {
+          "at": "2026-12-23T14:56:01.912Z",
+          "files": [
+            "~/workspace/CLAUDE.md",
+            "~/workspace/AGENTS.md",
+            "~/design-system/CLAUDE.md",
+            "~/design-system/AGENTS.md",
+            "~/design-system/.claude/rules/meta-patterns.md",
+            "~/design-system/.claude/rules/work-process.md"
+          ],
+          "instructionsChars": 61777,
+          "instructionsCjk": 13181,
+          "skillListingChars": 29152,
+          "skillListingCjk": 1019,
+          "estTokens": 56118
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": null,
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": [
+            "51361263441"
+          ],
+          "wallMinutes": 31.07,
+          "machineMinutes": 773.63,
+          "jobs": {
+            "build-browser-artifact": 1.58,
+            "build-reference-artifact": 2.22,
+            "container-closed-git": 1.7,
+            "governance-control-plane": 5.22,
+            "hooks-ci-replay": 19.5,
+            "hooks-linux": 15.65,
+            "pack-release-candidate": 3.03,
+            "verify-authority-candidate": 1.2,
+            "verify-browser-a11y": 21.72,
+            "verify-browser-agent": 22.4,
+            "verify-browser-calendar-month": 35.65,
+            "verify-browser-control-groups": 21.32,
+            "verify-browser-cursor": 10.2,
+            "verify-browser-datatable": 24.18,
+            "verify-browser-datatable-baseline": 36.9,
+            "verify-browser-datatable-dpr2": 9.85,
+            "verify-browser-datatable-handles": 28.22,
+            "verify-browser-datatable-perception": 15.2,
+            "verify-browser-datatable-pinned": 12.35,
+            "verify-browser-datepicker-range-underline": 5.82,
+            "verify-browser-doc-headings": 20.87,
+            "verify-browser-escape-focus-control": 34.9,
+            "verify-browser-field-dialog-steps": 14.07,
+            "verify-browser-field-edges": 10.58,
+            "verify-browser-film": 15.3,
+            "verify-browser-focus-inputs": 21.63,
+            "verify-browser-footer-gutter": 9.12,
+            "verify-browser-horizontal-overflow": 5.72,
+            "verify-browser-interaction": 15.08,
+            "verify-browser-layout": 18.58,
+            "verify-browser-layout-edges": 38.87,
+            "verify-browser-nested-dismiss": 62.7,
+            "verify-browser-overlay": 18.73,
+            "verify-browser-overlay-rows": 6.27,
+            "verify-browser-overlay-rows-control": 7.65,
+            "verify-browser-range-latest": 21.33,
+            "verify-browser-searchable-fields": 22.5,
+            "verify-browser-searchable-menu-focus": 18.13,
+            "verify-browser-select-all": 13.18,
+            "verify-browser-sidebar-keyboard": 8.38,
+            "verify-browser-sweeps": 14.3,
+            "verify-browser-tree-navigation": 13.82,
+            "verify-fresh-consumer": 14.78,
+            "verify-nightly-harness-for-changes": 37.32,
+            "verify-static": 14.43
+          },
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next23"
+        },
+        "local": {
+          "receipts": 1,
+          "heads": [
+            "74bab30dbc14bc4219485ac332d84a2457117627"
+          ],
+          "seconds": {
+            "verify-static › Verify the shipped Storybook manifest(全庫行 npm run check:llms-txt)": [
+              0.5
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/validate-knowledge-prune-run.mjs --commits-only auto)": [
+              0.9
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/backlog-reconcile.mjs --selftest)": [
+              12.3
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/backlog-reconcile.mjs auto)": [
+              2.3
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 node scripts/lib/session-asks.mjs --selftest)": [
+              0.2
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/schedule-deferral-gate.mjs --selftest)": [
+              0.7
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/schedule-deferral-gate.mjs --base=origin/main)": [
+              0.2
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 node scripts/generators/backlog.mjs --selftest)": [
+              10.9
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 npm run check:agents-bootstrap)": [
+              2.5
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-i18n-hardcoded-cjk-invariant.mjs)": [
+              11.5
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-i18n-label-catalog.mjs)": [
+              9
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/browser/test-i18n-en-us-labels-invariant.mjs)": [
+              23.5
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 npm run test:action-row-order)": [
+              2.1
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 npm run test:owner-claims)": [
+              12.2
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 npm run test:release-notes-coverage)": [
+              17.3
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 npm run test:review-page)": [
+              23.2
+            ],
+            "verify-static › Focus and drag invariants (static)(全庫行 npm run test:compat-policy)": [
+              2.5
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 npm run test:release-self-audit)": [
+              5.3
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 node scripts/tests/test-audit-consumer-a11y.mjs --decision-table)": [
+              2
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 node scripts/tests/gates/static/test-check-lockfile-lag.mjs)": [
+              0.4
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 node --test scripts/tests/lib/test-npm-registry-mirror.mjs)": [
+              1.3
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 node --test scripts/tests/lib/test-registry-install-verification.mjs)": [
+              3.3
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 npm run test:code-pointer-liveness)": [
+              6.7
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 npm run test:privileged-change-authorization)": [
+              4.7
+            ],
+            "verify-static › Registered test scripts nothing was running(全庫行 npm run test:benchmark-citation)": [
+              6.2
+            ],
+            "verify-static › Consumer CSS entry fragments(全庫行 node scripts/verify-consumer-css-entry.mjs)": [
+              0.1
+            ],
+            "hooks-ci-replay › Replay blocking hooks over the DS tree(BL-279)(全庫行 node scripts/gates/static/hook-ci-replay-invariant.mjs --selftest)": [
+              2.1
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node scripts/gates/static/code-quality-audit.mjs --selftest)": [
+              0.2
+            ],
+            "governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node --test scripts/tests/lib/test-consumer-exemptions.mjs)": [
+              0.3
+            ],
+            "前置 › npm run build:lib": [
+              29.9
+            ],
+            "前置 › npm run build-storybook": [
+              86.4
+            ]
+          },
+          "vsCi": {
+            "runHead": "74bab30dbc14bc4219485ac332d84a2457117627",
+            "matched": 6,
+            "localSeconds": 164.4,
+            "ciSeconds": 1312,
+            "ratio": 0.13,
+            "onlyLocal": 0,
+            "onlyCi": 558,
+            "localTotalSeconds": 164.4,
+            "steps": [
+              {
+                "job": "hooks-ci-replay",
+                "step": "Replay blocking hooks over the DS tree(BL-279)",
+                "local": 2.1,
+                "ci": 851,
+                "cells": 6
+              },
+              {
+                "job": "verify-static",
+                "step": "Registered test scripts nothing was running",
+                "local": 29.9,
+                "ci": 188,
+                "cells": 1
+              },
+              {
+                "job": "verify-static",
+                "step": "Focus and drag invariants (static)",
+                "local": 131.3,
+                "ci": 113,
+                "cells": 1
+              },
+              {
+                "job": "governance-control-plane",
+                "step": "Deterministic checks that used to run only in skills / weekly / hooks(BL-279)",
+                "local": 0.5,
+                "ci": 97,
+                "cells": 1
+              },
+              {
+                "job": "verify-static",
+                "step": "Verify the shipped Storybook manifest",
+                "local": 0.5,
+                "ci": 63,
+                "cells": 1
+              },
+              {
+                "job": "verify-static",
+                "step": "Consumer CSS entry fragments",
+                "local": 0.1,
+                "ci": 0,
+                "cells": 1
+              }
+            ]
+          }
+        },
+        "unmeasured": []
+      },
+      "ci": {
+        "runId": "51361263441",
+        "firstReadback": "failure",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "51361263441",
+              "sha": "74bab30dbc14bc4219485ac332d84a2457117627",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "74bab30dbc14bc4219485ac332d84a2457117627"
+          ],
+          "closed": true,
+          "earlier": [
+            {
+              "id": "51346614261",
+              "sha": "84ffa3b79a2ccc347e8a26988685e0f04a0d1542",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "51353878357",
+              "sha": "d4e40066d78ebb7159a4eadeb11f1f7af6638932",
+              "attempts": 1,
+              "conclusion": "success"
+            }
+          ]
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-nightly-harness-for-changes",
+              "jobName": "Nightly harness tests touched by this change(1/5)",
+              "step": "Nightly-only harness tests whose import closure this change touches"
             },
             {
               "job": "verify-static",
