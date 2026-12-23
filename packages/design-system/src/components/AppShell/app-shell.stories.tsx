@@ -1354,7 +1354,7 @@ export const LongTableWithAgentEntry: Story = {
           layout="primary-sidebar"
           mainMinWidth={MAIN_MIN_WIDTH}
           sidebar={<AcmeSidebar projects={LONG_PROJECTS} />}
-          header={<PageHeader title={navLabel(activeId)} />}
+          header={<PageHeader title={LONG_PROJECTS.items.find((p) => p.id === activeId)?.label ?? navLabel(activeId)} />}
           aside={
             <AppShellAside title={LONG_ISSUES[0].id} contentType="issue-detail" widthRange={ISSUE_DETAIL_WIDTH}>
               <IssueDetail issue={LONG_ISSUES[0]} />
