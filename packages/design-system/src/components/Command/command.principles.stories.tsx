@@ -22,7 +22,7 @@ export const UsageGuidance: Story = {
         <DocText>只有複製、編輯等少數固定動作，用 <StoryLink kind="Design System/Components/DropdownMenu/展示" name="基本">DropdownMenu</StoryLink>，省去搜尋步驟。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
-        <DocText>選完立即<StoryLink kind="Design System/Internal/Command/展示" name="純動作指令">執行指令</StoryLink>才用 Command。要填入欄位，單選用 <StoryLink kind="Design System/Components/Select/展示" name="搜尋">Select</StoryLink>，多選用 <StoryLink kind="Design System/Components/Combobox/展示" name="四模式">Combobox</StoryLink>，選人用 PeoplePicker。</DocText>
+        <DocText>選完立即<StoryLink kind="Design System/Internal/Command/展示" name="純動作指令">執行指令</StoryLink>才用 Command。要填入欄位，單選用 <StoryLink kind="Design System/Components/Select/展示" name="搜尋">Select</StoryLink>，多選用 <StoryLink kind="Design System/Components/Combobox/展示" name="搜尋">Combobox</StoryLink>，選人用 PeoplePicker。</DocText>
       </UsageSection>
     </TutorialPage>
   ),

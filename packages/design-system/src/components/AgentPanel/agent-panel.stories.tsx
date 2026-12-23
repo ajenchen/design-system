@@ -28,7 +28,6 @@ import { AgentLogo, type AgentLogoState } from './agent-panel-logo'
 import { AgentPanelDock } from './agent-panel-fab'
 import { FabClickProbe } from './_fab-click-probe'
 import { Button } from '@/design-system/components/Button/button'
-import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
 import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
 import { ExternalLink, Plus, Search, Trash2 } from 'lucide-react'
@@ -164,7 +163,7 @@ function SprintReply() {
   )
 }
 
-/** 按「停止生成」中斷回覆，展開「思考過程」查看已完成的步驟。 */
+/** 按「停止生成」中斷回覆，展開「思考過程」查看已完成的步驟。點標題搜尋、改名或刪除先前的對話。按「+」開新對話，送出第一則訊息前不能再開下一個。 */
 export const TaskAssistant: Story = {
   name: '任務助理完整對話',
   render: function TaskAssistantStory() {
@@ -227,71 +226,79 @@ export const LongContentContract: Story = {
   },
 }
 
-/** 已送出的附件可點選查看，這裡用通知模擬開啟。輸入盒內的附件還能移除，展開剩餘附件即可逐一處理。 */
-export const Attachments: Story = {
-  name: '附件:氣泡內與輸入盒溢出',
-  render: function AttachmentsStory() {
-    const demo = useAgentDemo({
-      ...demoScene('c1', {
-        messages: [
-          {
-            role: 'user',
-            content: '幫我比對待辦清單和排程規則，標出衝突。',
-            attachments: [
-              { id: 'm1', label: 'sprint-42-backlog.csv' },
-              { id: 'm2', label: '排程規則.md' },
-            ],
-          },
-          {
-            role: 'agent',
-            content: '兩項任務都排在週五凌晨。加上值班表後，我可以再確認誰能接手。',
-            copyText: '兩項任務都排在週五凌晨。加上值班表後，我可以再確認誰能接手。',
-          },
-        ],
-      }),
-      attachments: [
-        { id: 'a1', label: 'sprint-42-backlog.csv' },
-        { id: 'a2', label: '排程規則.md' },
-        { id: 'a3', label: 'oncall-規範.pdf' },
-        { id: 'a4', label: '客訴-2026Q3.xlsx' },
-        { id: 'a5', label: '值班表-9月.csv' },
+const FILE_DELETED_REASON = '檔案已被擁有者刪除,無法開啟'
+function AttachmentsScene({ fileDeleted }: { fileDeleted?: boolean }) {
+  const demo = useAgentDemo({
+    ...demoScene('c1', {
+      messages: [
+        {
+          role: 'user',
+          content: '幫我比對待辦清單和排程規則，標出衝突。',
+          attachments: [
+            { id: 'm1', label: 'sprint-42-backlog.csv' },
+            { id: 'm2', label: '排程規則.md', disabled: fileDeleted, disabledReason: fileDeleted ? FILE_DELETED_REASON : undefined },
+          ],
+        },
+        {
+          role: 'agent',
+          content: '兩項任務都排在週五凌晨。加上值班表後，我可以再確認誰能接手。',
+          copyText: '兩項任務都排在週五凌晨。加上值班表後，我可以再確認誰能接手。',
+        },
       ],
-    })
-    return (
-      <PanelFrame>
-        {({ close }) => (
-          <AgentPanel onClose={close}>
-            <AgentPanelHeader {...demo.header} onClose={close} />
-            {demo.messages.some((message) => message.attachments?.length) ? (
-              <AgentConversation>
-                {demo.messages.map((message, index) => (
-                  <AgentMessage
-                    key={index}
-                    role={message.role}
-                    attachments={message.attachments}
-                    onAttachmentClick={(attachment) => toast({ title: `開啟「${attachment.label}」` })}
-                    toolbar={message.copyText !== undefined ? <AgentToolbar {...toolbarActions(message.copyText)} /> : undefined}
-                  >
-                    {message.content}
-                  </AgentMessage>
-                ))}
-              </AgentConversation>
-            ) : <DemoConversation messages={demo.messages} />}
-            <AgentPromptInput {...demo.prompt} />
-          </AgentPanel>
-        )}
-      </PanelFrame>
-    )
-  },
+    }),
+    attachments: [
+      { id: 'a1', label: 'sprint-42-backlog.csv' },
+      { id: 'a2', label: '排程規則.md' },
+      { id: 'a3', label: 'oncall-規範.pdf' },
+      { id: 'a4', label: '客訴-2026Q3.xlsx' },
+      { id: 'a5', label: '值班表-9月.csv' },
+    ],
+  })
+  return (
+    <PanelFrame>
+      {({ close }) => (
+        <AgentPanel onClose={close}>
+          <AgentPanelHeader {...demo.header} onClose={close} />
+          {demo.messages.some((message) => message.attachments?.length) ? (
+            <AgentConversation>
+              {demo.messages.map((message, index) => (
+                <AgentMessage
+                  key={index}
+                  role={message.role}
+                  attachments={message.attachments}
+                  onAttachmentClick={(attachment) => toast({ title: `開啟「${attachment.label}」` })}
+                  toolbar={message.copyText !== undefined ? <AgentToolbar {...toolbarActions(message.copyText)} /> : undefined}
+                >
+                  {message.content}
+                </AgentMessage>
+              ))}
+            </AgentConversation>
+          ) : <DemoConversation messages={demo.messages} />}
+          <AgentPromptInput {...demo.prompt} />
+        </AgentPanel>
+      )}
+    </PanelFrame>
+  )
+}
+
+/** 已送出的附件可點選查看，這裡用通知模擬開啟。輸入盒內的附件還能移除，展開剩餘附件即可逐一處理。檔案被擁有者刪除後，附件留在訊息裡，停用並說明原因。 */
+export const Attachments: StoryObj<{ fileDeleted: boolean }> = {
+  name: '附件:氣泡內與輸入盒溢出',
+  args: { fileDeleted: false },
+  argTypes: { fileDeleted: { name: '排程規則已被刪除', control: 'boolean' } },
+  parameters: { controls: { include: ['排程規則已被刪除'] } },
+  // 換一種狀態就重新掛載:示範對話的初始訊息只讀一次
+  render: ({ fileDeleted }) => <AttachmentsScene key={String(fileDeleted)} fileDeleted={fileDeleted} />,
 }
 
 // 個別停用並說明原因(2026-12-04,BL-185;下游回報「讚 / 倒讚、AI 附件標籤、名片的 Chat / 通話 / View more 不能單獨停用或加提示」;
 // 規則 keyboard-model-canonical.md「單獨的按鈕與 assist chip」)。閘 scripts/gates/browser/disabled-reason-invariant.mjs BTN-* / CHIP-*。
 const RATING_OFF_REASON = '工作區管理員已關閉回覆評分'
-const FILE_DELETED_REASON = '檔案已被擁有者刪除,無法開啟'
 const CHURN_REPLY = '第三季流失 18 家客戶，其中 11 家在續約前一週提出客訴。營收報表已刪除，這份統計只用了客戶名單。'
+// 只供量測(disabled-reason-invariant.mjs 量停用的評分鈕與附件):讀者在「附件:氣泡內與輸入盒溢出」切換「排程規則已被刪除」
 export const DisabledWithReason: Story = {
   name: '停用評分與失效附件(說明原因)',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: {
@@ -423,8 +430,10 @@ export const ReplyProse: Story = {
 }
 
 /** 輸入關鍵字尋找對話。用上下鍵選取結果，游標在字尾時按向右鍵，就能改名或刪除。 */
+// 只供量測(hover-reveal、overlay-story-contract、virtual-cursor 三支檢查與視覺標準圖要一打開就看得到歷史浮層):讀者在「任務助理完整對話」點標題打開
 export const HistoryOpen: Story = {
   name: '歷史浮層開啟',
+  tags: ['test-only'],
   // 預設開啟的浮層快照在 Autodocs 各自進 iframe(story-rules「預設開啟的模態浮層 story」):浮層 portal 到 body,
   // 與同一份 docs 文件裡其他 story 共用 body;2026-09-10 實測 Storybook docs 生命週期競態會把整頁 docs 留成殭屍,
   // 這個浮層就飄到別的 story 的左上角。隔離後它與錨點同屬一份 Document,殭屍也帶不走它(第二道防線;第一道在 storybook-config 的 docs.renderer)。
@@ -450,8 +459,10 @@ export const HistoryOpen: Story = {
 }
 
 /** 送出第一則訊息後，右上方的「新對話」才可使用。 */
+// 只供量測(header-first-gap、scroll-area-tab-stop 量空狀態):讀者在「任務助理完整對話」按「+」
 export const NewConversation: Story = {
   name: '新對話(空狀態)',
+  tags: ['test-only'],
   render: function NewConversationStory() {
     const demo = useAgentDemo({ sessions: BASE_SESSIONS, startEmpty: true })
     return (
@@ -529,7 +540,7 @@ function DecisionCardScene({ questions, intro }: { questions: AgentDecisionQuest
 
 const renderDecisionCard = () => <DecisionCardScene questions={THREE_QUESTIONS} intro="公告有兩版。請選擇語氣、發布時間和管道，我再排程。" />
 
-/** 回上一題修改答案，再送出核對三題的回執。按 × 或在卡內按 Esc 則只會記錄取消。 */
+/** 回上一題修改答案，再送出核對三題的回執。第三題一項都沒勾就送出，卡片留在那一題並提示。按 × 或在卡內按 Esc 則只會記錄取消。只問一題時，選好就能直接送出。 */
 export const DecisionCardOpen: Story = {
   name: '決策卡三題步進',
   parameters: { docs: { previewGroup: '三題決策卡' } },
@@ -537,8 +548,10 @@ export const DecisionCardOpen: Story = {
 }
 
 /** 只有一題時，選好答案就能直接送出。 */
+// 只供量測(agent-decision-card-clear、agent-decision-card-validation、layout-body-edges、overlay-header-title-area 量單題的卡):讀者看「決策卡三題步進」
 export const DecisionCardSingle: Story = {
   name: '決策卡單題',
+  tags: ['test-only'],
   render: () => <DecisionCardScene questions={[THREE_QUESTIONS[0]]} intro="兩版公告內容相同，選好語氣就能定稿。" />,
 }
 
@@ -593,8 +606,10 @@ export const DecisionCardOptional: Story = {
 }
 
 /** 最後一題尚未勾選管道。勾選一項再送出，或者回第一題選「其他」並清空文字，試試另一種錯誤。 */
+// 只供量測(layout-body-edges 量兩種錯誤訊息都出現的卡):讀者在「決策卡三題步進」第三題不勾就送出
 export const DecisionCardErrors: Story = {
   name: '決策卡錯誤狀態',
+  tags: ['test-only'],
   parameters: { docs: { previewGroup: '三題決策卡' } },
   render: renderDecisionCard,
   play: async ({ canvasElement }) => {
@@ -636,8 +651,10 @@ const SIGNATURE_QUESTION: AgentDecisionQuestion = {
 }
 
 /** 署名關係到誰為公告負責，交由使用者指定。未選擇就按「送出」會提示必填。 */
+// 只供量測(agent-decision-card-validation-invariant.mjs 量不預選的必答單選):讀者看「決策卡選填題」第二題,判準在設計原則「決策卡出題守則」
 export const DecisionCardNoDefault: Story = {
   name: '決策卡不預選單選',
+  tags: ['test-only'],
   render: () => (
     <DecisionCardScene
       questions={[SIGNATURE_QUESTION]}
@@ -749,32 +766,11 @@ export const Fab: Story = {
   },
 }
 
-/** 比較待機、有新訊息和回覆中三種狀態。開啟「減少動態效果」時，三者都保持靜止。 */
-export const LogoStates: Story = {
-  name: '標誌三態',
-  render: () => (
-    // 三個標誌並列 = loose(layoutSpace.spec.md 規則 3)
-    // @layout-space-magic-ok: 全螢幕版面(meta layout fullscreen)沒有 Storybook 外距,單獨展示標誌的這一則自己留 48px 畫布邊,也容下招喚態外擴的漣漪 —— 畫布留白,不是元素間距;規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-    <div className="flex items-end gap-[var(--layout-space-loose)] p-12">
-      {(
-        [
-          ['still', '靜止(待機)'],
-          ['attract', '招喚(有新訊)'],
-          ['think', '思考中(代理回覆中)'],
-        ] as const
-      ).map(([state, label]) => (
-        <ExampleGroup key={state} align="center">
-          <AgentLogo state={state} size={72} label={label} />
-          <ExampleCaption>{label}</ExampleCaption>
-        </ExampleGroup>
-      ))}
-    </div>
-  ),
-}
-
 /** 按「思考 3 秒」觀察標誌加速旋轉，然後減速停回原位。 */
+// 只供量測(agent-logo-continuity-invariant.mjs 逐格量起步與減速):讀者在「入口鈕」送出問題看同一段動作
 export const LogoThinkStop: Story = {
   name: '標誌:思考起步與減速停止',
+  tags: ['test-only'],
   render: function LogoThinkStopStory() {
     const [state, setState] = React.useState<'still' | 'think'>('still')
     const timer = React.useRef<number | null>(null)
@@ -1367,7 +1363,7 @@ export const UrlRegistryDemo: Story = {
   parameters: {
     docs: {
       description: {
-        story: '在範例專案中，從代理回覆點「我的任務」，再開啟「任務 #4821」。並排時仍能詢問代理，按垃圾桶進入刪除確認後，必須先處理確認框。縮窄畫面重試，跟著連結前往任務時，浮層會收起並保留草稿。',
+        story: '在範例專案中，從代理回覆點「我的任務」，再開啟「任務 #4821」。並排時仍能詢問代理，按垃圾桶進入刪除確認後，必須先處理確認框。縮窄畫面重試，跟著連結前往任務時，浮層會收起並保留草稿。改了任務標題還沒儲存就點代理的連結，會先問要留下還是放棄修改。',
       },
     },
   },
@@ -1394,8 +1390,10 @@ export const UrlRegistryDemoFabProbe: Story = {
 // 英文介面(2026-11-26,產品 canary 回報 C19):產品在 app 根包一次 I18nProvider,訊息工具列三顆鈕的名稱與提示換成英文;
 // 沒給的 key 照舊中文(lib/i18n/README.md「Fallback chain」)。
 const AGENT_TOOLBAR_EN = { 'agent-panel': { copy: 'Copy', like: 'Helpful', dislike: 'Not helpful' } }
+// 只供互動測試(產品字表換成英文後三顆鈕的名稱):讀者看介面語言的通用說明
 export const ToolbarI18n: Story = {
   name: '英文介面的訊息工具列',
+  tags: ['test-only'],
   render: () => (
     <I18nProvider labels={AGENT_TOOLBAR_EN}>
       <div className="w-fit p-[var(--layout-space-loose)]">
@@ -1415,8 +1413,10 @@ export const ToolbarI18n: Story = {
   },
 }
 
+// 只供量測(layout-body-edges 量確認框疊在代理上):讀者在「網址註冊表」那一則改標題、不存檔就點代理的連結
 export const UnsavedChangesGuard: Story = {
   name: '示意(假資料)— 未存檔的修改:離開前先確認',
+  tags: ['test-only'],
   parameters: {
     docs: {
       story: openOverlayDocsStory('720px'),

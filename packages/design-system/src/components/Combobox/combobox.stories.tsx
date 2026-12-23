@@ -37,8 +37,10 @@ function LiveCombobox({ value: initial, ...rest }: React.ComponentProps<typeof C
 // 破壞性互動(逐一移除到清空)屬測試,住下方 test-only 的 ModesRemoveFocusContract
 //(anchor:2026-08-05 user「不要給錯誤的範例」抓 PeoplePicker 同款「重設協作者」;Combobox 這顆
 // ccf83b24 加、ce0fc613 拆掉但留著 play() 的清空步驟、83c9533c 我為了讓畫面不空又補回,2026-09-15 user 再抓)。
+// 只供量測(多支欄位檢查直接開這一則量四種模式):讀者在設計規格「元件檢閱器」切 Mode;四種模式的通用規則看 Field
 export const Modes: Story = {
   name: '四模式',
+  tags: ['test-only'],
   render: () => {
     const [value, setValue] = React.useState(['electronics', 'food', 'lifestyle'])
     return (
@@ -110,14 +112,18 @@ function ComboboxErrorExample() {
   )
 }
 
+// 只供量測(field-open-border、視覺標準圖):讀者在設計規格「元件檢閱器」切 Error;錯誤怎麼寫看 Field
 export const WithError: Story = {
   name: '驗證錯誤',
+  tags: ['test-only'],
   render: () => <ComboboxErrorExample />,
 }
 
 const SIZE_NAME = { sm: '小', md: '標準', lg: '大' } as const
+// 只供量測(tag-overflow-room、視覺標準圖):讀者看設計規格「尺寸對照表」三種尺寸的預覽
 export const SizeAlignment: Story = {
   name: '相同寬度能放幾個標籤',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '任選一欄增減分類，三欄同步更新。由上到下依序是小、標準、大，觀察哪些標籤會收進 +N。' } } },
   render: () => {
     const [value, setValue] = React.useState(['electronics', 'food', 'lifestyle'])
@@ -203,8 +209,10 @@ function ArticleTagsField() {
     </div>
   )
 }
+// 只供量測(視覺標準圖量搜尋框接在最後一顆標籤後面):讀者看設計規格「狀態行為」的換行那一段
 export const SearchableInlineWrap: Story = {
   name: '欄位內搜尋 × 換行',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '在最後一個標籤後輸入關鍵字。字放不下時搜尋框會換行，選完可接著輸入下一個關鍵字。' } } },
   render: () => <ArticleTagsField />,
 }
@@ -311,8 +319,10 @@ const databaseOptions = [
   { value: 'hiring', label: '招募流程' },
 ]
 
+// 只供量測(menu-message-row-invariant.mjs 量載入列):讀者在「遠端搜尋(建議 → 載入 → 結果)」打字就看得到
 export const LoadingFirstOpen: Story = {
   name: '選項載入中(首次開啟)',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '第一次載入資料庫清單時，選單內顯示「載入選項中」。搜尋框仍可輸入。' } } },
   render: () => (
     <div className="max-w-sm">
@@ -321,8 +331,10 @@ export const LoadingFirstOpen: Story = {
   ),
 }
 
+// 只供量測(menu-message-row、tag-overflow-room 量儲存中的欄位):讀者看 Field 的載入說明
 export const ValueLoading: Story = {
   name: '值處理中(儲存)',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '正在儲存與「CRM 客戶名單」的連結。欄位右側顯示進度，仍可展開清單。' } } },
   render: () => (
     <div className="max-w-sm">
@@ -375,8 +387,10 @@ function RemoteSearchDemo() {
   )
 }
 
+// 只供量測(menu-message-row-invariant.mjs 量提示列):讀者看「遠端搜尋(建議 → 載入 → 結果)」的說明
 export const RemoteSearchHint: Story = {
   name: '遠端搜尋(還沒打字、沒有建議)',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '沒有近期使用的資料庫可推薦，展開時先提示輸入關鍵字。查詢後找不到結果才顯示「沒有選項」。' } } },
   render: () => (
     <div className="max-w-sm">
@@ -387,7 +401,7 @@ export const RemoteSearchHint: Story = {
 
 export const RemoteSearch: Story = {
   name: '遠端搜尋(建議 → 載入 → 結果)',
-  parameters: { docs: { description: { story: '輸入 customer，透過模擬的遠端查詢找到「CRM 客戶名單」。清空搜尋後會重新列出最近用過的兩個資料庫。' } } },
+  parameters: { docs: { description: { story: '輸入 customer，透過模擬的遠端查詢找到「CRM 客戶名單」。查詢期間只顯示「載入選項中」，搜尋框仍可輸入。清空搜尋後會重新列出最近用過的兩個資料庫。沒有近期項目可推薦時，先提示輸入關鍵字，查過找不到才顯示「沒有選項」。' } } },
   render: () => <RemoteSearchDemo />,
 }
 
@@ -603,8 +617,10 @@ const NOTIFICATION_OPTIONS = [
   { value: 'admin.members', label: '成員加入或離開專案', group: 'admin' },
   { value: 'admin.usage', label: '用量接近方案上限', group: 'admin' },
 ]
+// 只供互動測試(groups / minWidth 有沒有轉給 SelectMenu):讀者看 Select 展示「搜尋分組選項」;參數在設計規格「元件總覽」
 export const GroupsAndMinWidth: Story = {
   name: '分組與浮層寬度',
+  tags: ['test-only'],
   render: () => (
     <div className="w-[200px]">
       <Field>
@@ -649,8 +665,10 @@ export const GroupsAndMinWidth: Story = {
 const workItemTypeOptions = WORK_ITEM_TYPES.map((t) => ({ value: t.value, label: t.label, startContent: workItemTypeBadge(t.value) }))
 const workItemStatusOptions = WORK_ITEM_STATUSES.map((s) => ({ value: s.value, label: s.label, icon: s.icon, iconClassName: s.iconClassName }))
 
+// 只供互動測試(startContent / iconClassName 有沒有轉給 SelectMenu):讀者看 Select 展示「選項前綴:工作項類型」
 export const OptionPrefix: Story = {
   name: '選項前綴:工作項類型',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '篩選看板時，用彩色方塊辨識工作項目類型，用不同的圖示辨識進度。' } } },
   render: () => (
     <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
@@ -691,8 +709,10 @@ export const OptionPrefix: Story = {
   },
 }
 
+// 只供量測(layer-order、tag-overflow-room、表格像素基準):讀者看設計原則「何時讓標籤換行」的表格那一條
 export const InDataTable: Story = {
   name: '在表格顯示多個分類',
+  tags: ['test-only'],
   render: () => {
     interface Product {
       name: string

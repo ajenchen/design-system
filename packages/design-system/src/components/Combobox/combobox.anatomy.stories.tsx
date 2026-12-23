@@ -610,7 +610,7 @@ export const StateBehavior = {
         </ExampleSection>
 
         {/* Overflow readonly */}
-        <ExampleSection title="唯讀時的溢出" description="指向 +N 仍能查看收起的標籤，但無法移除。">
+        <ExampleSection title="唯讀時的溢出" description="指向 +N 仍能查看收起的標籤，但無法移除。停用時同樣沒有移除與清除按鈕。">
           <div className="w-64">
             <Combobox
               mode="readonly"
@@ -622,7 +622,7 @@ export const StateBehavior = {
         </ExampleSection>
 
         {/* Wrap mode */}
-        <ExampleSection title="換行（wrap）" description="全部標籤都可見，右側按鈕與第一行標籤對齊。調整左側選項可同步檢查唯讀外觀。">
+        <ExampleSection title="換行（wrap）" description="全部標籤都可見，右側按鈕與第一行標籤對齊。調整左側選項可同步檢查唯讀外觀。在欄位內搜尋時，搜尋框接在最後一個標籤後面，字放不下才換到下一列。">
           <div className="flex flex-wrap gap-6">
             <div className="flex flex-col gap-1">
               <SpecLabel>edit wrap</SpecLabel>
@@ -664,7 +664,7 @@ export const StateBehavior = {
           </div>
         </ExampleSection>
 
-        <ExampleSection title="逐項移除" description="按標籤上的 ×，或在清單中取消勾選。移除按鈕原本有焦點時，焦點先移到下一個可見的移除按鈕，沒有下一個才移到前一個。最後一個移除後回到欄位。">
+        <ExampleSection title="逐項移除" description="按標籤上的 ×，或在清單中取消勾選。移除按鈕原本有焦點時，焦點先移到下一個可見的移除按鈕，沒有下一個才移到前一個。最後一個移除後回到欄位。標籤不能改名或拖曳排序。">
           <div className="flex items-center gap-4">
             <Combobox
               options={categoryOptions}

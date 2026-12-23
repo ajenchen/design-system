@@ -377,6 +377,8 @@ export const StateBehavior: Story = {
           <li>月曆以實心圓標出今天。相鄰月份的淡色日期仍可點選，點空白處觸發 <code>onDateClick</code>。</li>
           <li>移入跨日長條，底色改用同色系第 2 階。移入有時段的事件，底色改用 <code>--neutral-hover</code>。日期格本身不變色。</li>
           <li>日期格與事件可分別設為<StoryLink kind="Design System/Components/Calendar/設計原則" name="唯讀的日期格與事件">唯讀</StoryLink>，工具列仍可新增。</li>
+          <li>「+N」清單以那一格為中心展開，碰到視窗邊緣就推回，留 8px。標題列固定，最多露出九列半，其餘在清單裡捲動。</li>
+          <li>詳情寬 360px，開在事件右側，放不下就翻到左側。從清單打開時，清單留著，那一列維持醒目。Esc 先關詳情，再關清單。</li>
         </TutorialList>
       </div>
       <div className="flex-1 min-h-0">
@@ -418,8 +420,10 @@ const conferenceEvents: CalendarEvent[] = [
   { id: 'c13', title: '媒體專訪', start: `${thisMonth}-23T10:00`, end: `${thisMonth}-23T11:00`, color: 'purple' },
 ]
 
+// 只供量測(calendar-month-invariant.mjs 量「+N」清單的位置、寬高與捲動):讀者在展示「產品上線週」點開,數值寫在「狀態行為」
 export const MoreListOpen: Story = {
   name: '狀態行為:「+N」清單開著',
+  tags: ['test-only'],
   render: () => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
       <div data-story-notes>
@@ -477,8 +481,10 @@ const DETAIL_CATEGORIES = [
   { id: 'customer', name: '客戶會議', color: 'orange' },
 ] as const satisfies readonly { id: string; name: string; color: CalendarEvent['color'] }[]
 
+// 只供量測(calendar-month-invariant.mjs、layout-body-edges-invariant.mjs 量詳情的位置與內距):讀者在展示「團隊行事曆」點事件,數值寫在「狀態行為」
 export const DetailOpen: Story = {
   name: '狀態行為:事件詳情開著',
+  tags: ['test-only'],
   render: () => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
       <div data-story-notes>
@@ -536,8 +542,10 @@ void [
 ]
 
 // ── 5d. 狀態行為:從「+N」清單開詳情(清單留著、詳情開在旁邊)──────────────────────────────────────
+// 只供量測(calendar-month-invariant.mjs 量兩層並存與 Esc 順序):讀者在展示「產品上線週」從清單點一筆
 export const DetailFromMoreList: Story = {
   name: '狀態行為:從清單開詳情',
+  tags: ['test-only'],
   render: () => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
       <div data-story-notes>
@@ -588,8 +596,10 @@ const lateNightEvents: CalendarEvent[] = [
   { id: 'n8', title: '週末巡檢', start: lateDay(18, '21:00'), end: lateDay(18, '22:00'), color: 'blue' },
 ]
 
+// 只供量測(calendar-month-invariant.mjs 量近午夜短事件的位置與高度):極端時刻,不是一般讀者的情境
 export const LateNightShortEvents: Story = {
   name: '狀態行為:近午夜的短事件',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: {
