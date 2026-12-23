@@ -24,11 +24,10 @@
 
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
-// 路徑含中文 → 必須 fileURLToPath,`.pathname` 會留下百分號編碼
-const DIR = fileURLToPath(new URL('../../../packages/design-system/src/components/AgentPanel', import.meta.url))
+// 資料夾從根目錄寫起:本機檢查清單(ci-steps-for-changes.mjs)靠這段字知道改了面板要跑這一支
+const DIR = join(import.meta.dirname, '../../..', 'packages/design-system/src/components/AgentPanel')
 
 /** 自帶 dismiss 行為的 Radix content primitive(套在根節點上就會改變面板語意) */
 const DISMISSING = [
