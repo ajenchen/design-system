@@ -638,6 +638,7 @@ try {
           let spot = at.x
           for (let quiet = 0; quiet < 12;) {
             // A busy machine paints late. The hand does not wait for it.
+            const heard = sent
             while (sent < samples.length && time >= due - 4) {
               const [, deltaX, amount, count] = samples[sent]
               const deltaY = key ? -amount : amount
@@ -672,7 +673,8 @@ try {
               step: key ? Math.log(now.scale / before.scale) : before.top - now.top,
               turning: sent > 1 && sent < samples.length,
               done: sent === samples.length,
-              smooth: time - prior < 34,
+              took: time - prior,
+              arrived: sent - heard,
             })
             const moved = now.scale !== before.scale || now.top !== before.top
             quiet = sent === samples.length && !moved ? quiet + 1 : 0
@@ -708,7 +710,12 @@ try {
           : steps.map((one) => stepped(one.steps))
       const total = wanted.reduce((sum, v) => sum + v)
       const turning = run.steps.filter((s) => s.turning).map((s) => s.step)
-      const smooth = run.steps.filter((s) => s.smooth).map((s) => s.step)
+      // What one paint in time covers of one notch. A paint that skips one covers twice as
+      // much, and notches that arrive at once after a hang are caught up together.
+      const smooth = run.steps.flatMap((s, i) => {
+        const together = Math.max(1, ...run.steps.slice(Math.max(0, i - 9), i + 1).map((one) => one.arrived))
+        return s.took < 34 ? [s.step / together / Math.max(1, Math.round(s.took / frame))] : []
+      })
       const tail = run.steps.filter((s) => s.done && s.step > total * 0.001).length
       const unit = (v) => (key ? (100 * v).toFixed(1) + '%' : v.toFixed(1) + 'px')
       console.log(
