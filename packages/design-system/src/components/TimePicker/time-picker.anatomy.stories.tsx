@@ -245,7 +245,7 @@ export const Accessibility: Story = {
       </ExampleSection>
       <ExampleSection title="鍵盤操作" paragraph>
         <TutorialList>
-          <li>按 Enter、空白鍵或向下鍵開啟面板。按 Esc 關閉並回到欄位。</li>
+          <li>按 Enter、空白鍵或向下鍵開啟面板。按 Esc 關閉並回到欄位，已選的時間會留著。</li>
           <li>Tab 和 Shift+Tab 在時、分、秒與上下午之間移動，略過未顯示的欄位。</li>
           <li>上下鍵選值。Home 和 End 跳到本欄首尾可用值。每次選取都會更新時間，按「確定」只關閉面板。</li>
         </TutorialList>
