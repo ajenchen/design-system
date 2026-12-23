@@ -18,9 +18,8 @@
     "verify-backlog.mjs",
     "verify-preview-head.mjs"
   ],
-  "triggerDeviationsCount": 4,
+  "triggerDeviationsCount": 3,
   "triggerDeviations": [
-    "check:deep-audit/bundle-size",
     "check:deep-audit/published-live-deploy",
     "workflow:a11y-and-size.yml",
     "workflow:visual-regression.yml"

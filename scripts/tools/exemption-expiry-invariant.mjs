@@ -74,7 +74,8 @@
  *   `--now=YYYY-MM-DD` 釘住「今天」。--selftest 的合成日期一律**相對於 now 推導**(now−181 天過期、now−180 天不過期),
  *   任何一天跑結果都一樣;meta-test 用 baseline 的 recordedAt 當 now,證明的是「儀器會紅」,不是「今天有沒有東西到期」。
  *   真正的到期警報在本閘用真實時鐘的執行:不接 PR CI(跟改動無關的 PR 會因日期跨過 N 天而紅,就是上面這個形狀),
- *   由 knowledge-prune 的固定量具 `--report` 與手動跑來講(prune-dimensions-d5-d10.md D9)。
+ *   由每週排程 .github/workflows/packaging-canary.yml「Monitor exemption review dates」跑(不帶 --now,2026-12-23 BL-279 (7));
+ *   全貌數字照舊看 knowledge-prune 的固定量具 `--report`(prune-dimensions-d5-d10.md D9)。
  *
  * ## 用法
  *

@@ -2,7 +2,7 @@
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`」
 name: Packaging canary
 
-# Scheduled/manual monitor for upstream drift between releases(tar 上游修正、DS 鎖檔落後):
+# Scheduled/manual monitor for upstream drift between releases(tar 上游修正、DS 鎖檔落後、豁免標記到期):
 # 沒有任何 commit 也會變壞的檢查才住這裡(rule-placement.md「觸發層級」T3)。It is outside
 # the required PR graph: one red run does not block release; 2 consecutive non-green runs with no open backlog
 # item naming this file stop release:auto before merge (BL-279 rule-placement.md「觸發層級」T3).
@@ -67,7 +67,7 @@ jobs:
   #(governance-build-graph --check、audit / test:workflow-security、check-dangling-infra-ref --check、check-skill-deadref --check)
   # 每一條都逐字在 ci.yml verify-static 必過(2026-12-13 起 verify-static 拆 a / b 兩格 matrix,四條都在第 a 格、那兩步只帶 if: matrix.part == 'a',
   # 第 a 格每個 PR 都跑;fan-in 讀兩格合起來的結果),而且都只隨 commit 變 —— 沒有任何 commit 時不會變壞,
-  # 每週再跑一次 = rule-placement.md「觸發層級」T6(不該存在)。本檔只留下真的會「沒 commit 也變壞」的兩支(T3:上游 / registry)。
+  # 每週再跑一次 = rule-placement.md「觸發層級」T6(不該存在)。本檔只留下真的會「沒 commit 也變壞」的(T3:上游 / registry / 到期日)。
 
   # tar 通報限期接受到 TAR_ADVISORY_DISPOSITIONS 的 expiresOn(BL-193):每週查上游有沒有可能的真修
   # (tar 新 7.x / 通報補列 7.x 修正版 / npm 改宣告別的 tar 範圍)與是否進入到期前 7 天。紅 = 要處理或讀不到上游(儀器失效),
@@ -108,3 +108,22 @@ jobs:
           node-version-file: .node-version
       - name: DS dependencies in the lockfile vs range-latest on the registry
         run: node scripts/gates/static/check-lockfile-lag.mjs
+
+  # 豁免標記到期複查,用今天的日期判(BL-279 (7)):同一支閘在 PR 上把時鐘釘在 baseline 的 recordedAt(ci.yml verify-static),
+  # 日期跨過 180 天不會讓跟改動無關的 PR 變紅 —— 代價是到期沒有人喊;這裡每週用真的時鐘跑一次。紅 = 有標記過期或無主:
+  # 複查後把日期改成複查日,或拿掉那個豁免(寫法在 scripts/tools/exemption-expiry-invariant.mjs 檔頭「判準」)。純 Node、不裝套件、不連網,約 1 秒。
+  exemption-expiry:
+    name: Monitor exemption review dates(BL-279)
+    needs: [request-gate]
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - name: Exemption markers against today's date
+        run: node scripts/tools/exemption-expiry-invariant.mjs
