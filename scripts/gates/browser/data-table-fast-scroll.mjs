@@ -156,7 +156,7 @@ function runtimeSourceDiffers(ref) {
   // ref 要先解析得到才有意義。**CI 上沒有本機 `main` 分支**(PR checkout 只拿 head/merge ref),
   // 只有 `origin/main` —— 這一行寫死 `main` 的話,git 會失敗、走保守 fallback,於是「零改動就跳過」
   // 在**唯一需要它的環境裡一次都不會生效**。2026-09-20 實測:本機跳過、CI 照跑照紅。
-  // CI 自己準備參考建置時用的也是 `git rev-parse origin/main`(ci.yml `build-reference-artifact`),對齊它。
+  // 下面的三點 diff 從合併基底算起,跟 CI 的參考建置(ci.yml `build-reference-artifact`,git merge-base HEAD origin/main)是同一個 commit。
   const resolved = [`origin/${ref}`, ref].find((candidate) => (
     spawnSync('git', ['rev-parse', '--verify', '--quiet', `${candidate}^{commit}`], { encoding: 'utf8' }).status === 0
   ))

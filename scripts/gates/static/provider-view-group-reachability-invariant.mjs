@@ -25,9 +25,8 @@
  * 這正是 M37 第 ④ 與第 ⑦ 種形狀:**「這道閘存在」被當成「這道閘有人呼叫」,
  * 「沒有被擋下」被當成「通過了」**。
  *
- * `gate-reachability-invariant.mjs` 管的是「這支腳本有沒有被執行面呼叫」,
- * `ci-gate-coverage.mjs` 管的是「這個 npm script 有沒有接進 CI」。
- * 兩支都看不到這裡:hook 明明被 registrations.json 呼叫,斷掉的是**產生檢視那一層**。
+ * `gate-reachability-invariant.mjs` 管的是「這支腳本、這個 npm script 有沒有被執行面呼叫」,
+ * 看不到這裡:hook 明明被 registrations.json 呼叫,斷掉的是**產生檢視那一層**。
  *
  * ── 為什麼不做成 runtime 自檢 ──
  *

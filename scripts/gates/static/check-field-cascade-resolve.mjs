@@ -22,9 +22,8 @@
 //   (b) Check 2 只掃 fieldWrapperStyles importer → 漏 group 控件(Checkbox/RadioGroup/SegmentedControl)。改掃**全 components**。
 //   (c) 漏「有 display/readonly branch 但不走 mode helper」的控件(此類根本不讀 fieldCtx,Check 2 抓不到)。新增 Check 1b。
 //
-// Run:required CI —— ci.yml verify-static「Static gates that used to run only nightly」直呼本檔,接著跑配對測試
-//   scripts/tests/gates/static/test-check-field-cascade-resolve.mjs(2026-11-20 knowledge-prune WP-21 接上;2026-11-17 到接上之前只有夜間
-//   governance-harnesses.yml 經配對測試帶跑,8f824bc7 當時照實寫過)。Check 1 / 1b / 2 是原始碼 grep;Check 3 用 esbuild 把 DS 原始碼打包、
+// Run:required CI —— ci.yml verify-static 跑配對測試 scripts/tests/gates/static/test-check-field-cascade-resolve.mjs,
+//   它先對現況完整跑一次本檔(必須綠),再注入違規驗紅。Check 1 / 1b / 2 是原始碼 grep;Check 3 用 esbuild 把 DS 原始碼打包、
 //   react-dom/server 靜態渲染(scripts/lib/ds-source-harness.mjs,同 i18n-labels-override-invariant.mjs 的 node 模式),都不需要 build:lib / storybook。
 //
 // 2026-12-10 Check 3(BL-364):規格表 mode 那一列的優先序本身沒有任何機器在量 —— 舊序「fieldCtx.mode > readOnly」讓 Field 沒寫 mode 時的

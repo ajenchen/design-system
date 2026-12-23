@@ -18,7 +18,7 @@
  * 判定與產生 = scripts/lib/consumer-uiux-coverage.mjs(檔頭有切條文、歸族、觸發與判法怎麼算);表 = scripts/data/consumer-uiux-coverage.json。
  *
  * M32 五問:
- *   弄壞會紅 —— --selftest 對照組(見上「紅」)每格都跑;誰呼叫 —— .github/workflows/ci.yml 靜態閘段(--selftest 與判定各一步);
+ *   弄壞會紅 —— --selftest 對照組(見上「紅」)每格都跑;誰呼叫 —— .github/workflows/ci.yml verify-static(只跑 --selftest:它的第 0 格就是一趟完整判定);
  *   時序 —— 只讀檔、沒有渲染與等待;慢機器 —— 不設時間門檻,結果與機器速度無關;
  *   划算 —— 一次約 1–2 秒(107 份 spec 切句 + 一份 JSON),只在 PR CI 的靜態段跑一次;抓的是「新規格沒人接」「防線被拿掉表沒跟上」「缺口指的項已結」「範本 PR CI 沒在跑那一步」
  *   「判過的條文被正規式改動拉回錯的族」五種沉默漂移。花費欄只讀紀錄(表 costs.hooks、合回點帳本),不現場計時,所以結果仍與機器速度無關。

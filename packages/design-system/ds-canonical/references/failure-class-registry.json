@@ -235,19 +235,6 @@
    "retire": "已達成(size-limit 在 PR CI),刪除本 workflow"
   },
   {
-   "id": "workflow:composition-fidelity.yml",
-   "trigger": "on-demand",
-   "reason": "service",
-   "humanDue": {
-    "when": "requested",
-    "source": {
-     "file": ".github/workflows/composition-fidelity.yml",
-     "quote": "PR 那一步失敗時不上傳差異圖,要看圖在這裡按一次"
-    }
-   },
-   "retire": "PR CI 那一步(ci.yml「Composition fidelity」)失敗時也上傳差異圖後退場;排程那份 2026-12-07 已退場(與 PR CI 逐字重複 = T6)"
-  },
-  {
    "id": "workflow:governance-harnesses.yml",
    "trigger": "scheduled",
    "reason": "T4",
@@ -744,12 +731,6 @@
   },
   {
    "id": "check:deep-audit/data-table-row-mode",
-   "trigger": "pr-ci",
-   "reason": "T4",
-   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
-  },
-  {
-   "id": "check:deep-audit/story-quality",
    "trigger": "pr-ci",
    "reason": "T4",
    "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
@@ -1749,7 +1730,6 @@
      "test-audit-a11y.mjs",
      "test-audit-content-quality.mjs",
      "test-audit-preflight.mjs",
-     "test-audit-story-quality.mjs",
      "test-audit-workflow-security.mjs",
      "test-authority-decision-evidence.mjs",
      "test-avatar-anchor-box-invariant.mjs",
@@ -1795,10 +1775,8 @@
      "test-install-candidate-dependencies.mjs",
      "test-instruction-mirror-safety.mjs",
      "test-layout-body-edges-invariant.mjs",
-     "test-layout-space-story-coherence.mjs",
      "test-naming-structure-invariant.mjs",
-     "test-native-custom-renderer-parity.mjs",
-     "test-node-version-ssot-invariant.mjs",
+      "test-node-version-ssot-invariant.mjs",
      "test-overlay-footer-gutter-invariant.mjs",
      "test-overlay-nested-dismiss-invariant.mjs",
      "test-owner-claims-invariant.mjs",
@@ -1825,7 +1803,6 @@
      "test-skipped-release-upgrade.mjs",
      "test-story-determinism-invariant.mjs",
      "test-story-helper-duplication-invariant.mjs",
-     "test-storybook-test-only-semantics.mjs",
      "test-storybook-third-party-notices-invariant.mjs",
      "test-sync-all-transaction.mjs",
      "test-sync-atomicity.mjs",
@@ -1972,7 +1949,7 @@
   {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#「Projects > A / B」這類","sha":"e00a36bfb1dd","reason":"AI 仍要做:「這份清單會不會長出下一層」是產品內容的判斷,寫側欄時照判準選 TreeView 或 SidebarMenu(這次換成「永遠只有一層嗎」)"},
   {"ref":"packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md#邊界案例","sha":"0cedd0c165f4","rest":true,"reason":"恆為正圓、最多 9+ 由 scripts/gates/browser/overflow-indicator-containment.mjs 量,前面一定有東西由 story-layer-drift-invariant.mjs (g) 擋;名單比可用高還長照舊由 overlay-height-cap-invariant.mjs 量(這次拿掉「- **大數值**:`+N` 原樣顯示(無 `99+` 縮寫),trigger」、換成「- **名單比可用高還長**:卡片停在可用高(`hover-card.spec.」)"},
   {"ref":"packages/design-system/src/components/FileItem/file-item.spec.md#邊框 / 背景(AR15-21 canonical,2026-04-21 · 2026-04-22 擴充)","sha":"8c2615ae764a","reason":"卡片外框改回一般框線色;AI 仍要做:改外框顏色時對照本段,目前沒有檢查量這個顏色(這次拿掉「附件)| `border border-di」、換成「,BL-882。」)"},
-  {"ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#When list 上方有 search / banner(multi-row)","sha":"5648f8b5144d","rest":true,"reason":"BL-869(2026-12-22):範例那一行從省略號換成真的一列「<div data-layout-region=\"unbounded\" className=\"py-2\">{members.map((m) => <MemberRow key={m.id} member={m} />)}</div>」,規則沒變。寫入當下的 check_layout_space_magic_numbers.sh 從這版起看清單格裡面裝什麼,省略號看不出是列、照抄會被擋,換成的寫法放行(測試 S3c 同一種寫法);overlay-list-as-region-invariant 量的是撤掉左右內距與列的前緣,跟範例裡的列叫什麼無關,不用改"},
+  {"ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#When list 上方有 search / banner(multi-row)","sha":"5648f8b5144d","rest":true,"reason":"BL-869(2026-12-22):範例那一行從省略號換成真的一列「<div data-layout-region=\"unbounded\" className=\"py-2\">{members.map((m) => <MemberRow key={m.id} member={m} />)}</div>」,規則沒變。寫入當下的 check_layout_space_magic_numbers.sh 從這版起看清單格裡面裝什麼,省略號看不出是列、照抄會被擋,換成的寫法放行(測試 S3c 同一種寫法);overlay-footer-gutter-invariant 的「列前緣對齊標題」量的是撤掉左右內距與列的前緣,跟範例裡的列叫什麼無關,不用改"},
   {"ref":"packages/design-system/src/components/FileItem/file-item.spec.md#`surface=\"form\"`(預設)— 表單 / 訊息附件","sha":"6915f46da2cb","reason":"多了「誰清:直接用 FileItem 時由 consumer 清」:清單由 FileUpload 自己把 completed 當靜態畫(file-upload.tsx listStatus);FileItem 的行為沒改,沒有可機器判的數值"},
   {"ref":"packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的上下留白","sha":"50efbe4eb1a8","rest":true,"reason":"判定改由「`rowPartIssues`(唯一判定)」一支給兩邊用:DS 範例「由 `scripts/gates/static/story-layer-drift-invariant.mjs` 的 (e) 擋」,產品「由 `npm run lint:imports` 擋」;story-layer-drift-invariant 已改成匯入同一個函式,四種寫法與「單獨一排大頭像」各有正反例。再判:判定改由「`rowPartIssues`(唯一判定)」一支給兩邊用:DS 範例「由 `scripts/gates/static/story-layer-drift-invariant.mjs` 的 (e) 擋」,產品「由 `npm run lint:imports` 擋」;story-layer-drift-invariant 已改成匯入同一個函式,四種寫法與「單獨一排大頭像」各有正反例"},
   {"ref":"infra/governance/providers/harness-authority-contracts.json#entries.entryId=consumer-transactional-upgrade","sha":"bda7f0e1df96","rest":true,"reason":"只在來源清單多一筆「exact-codemod-accounting」(升版逐條交代那支程式),兩句宣稱的字沒變;test-sync-all-transaction.mjs 判的是交易式升級,不用改"},
@@ -2115,8 +2092,8 @@
   {"ref":"packages/design-system/src/components/Steps/steps.spec.md#邊界案例","sha":"c08ace2bff45","rest":true,"reason":"文字收斂:改後「長相見 `./steps-state-visuals.spec.md`」;test-slot-content-false 守條件渲染那一條,不變 / 2026-12-22:加一句「一個步驟裡的名稱、說明、內容用 Fragment 包起來,跟直接寫一樣」,由 test-slot-content-false.mjs 的 Fragment Steps 直排、橫排兩格守(改前紅、改後綠)"},
   {"ref":"packages/design-system/src/components/TimePicker/time-picker.spec.md#鍵盤","sha":"f6b5cd7e0201","rest":true,"reason":"這段沿用「選取當下就送出了,不是放棄」那一版;datepicker-typeable-open 守的按鍵行為不變(這次拿掉「| Esc | 關 Panel(不確認) |」、換成「| Esc | 關 Panel(已選的值留著 —— 選取當下就送出了」)(這次拿掉「| Esc | 關 Panel(不確認) |」、換成「| Esc | 關 Panel(已選的值留著 —— 選取當下就送出了」)"},
   {"ref":"packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例","sha":"bc5d855cead0","rest":true,"reason":"改寫的「edit 路徑回查 `people` 與 `suggestions`(兩邊都有 `id` 比 `id`,否則比姓名)」與新增的同名、頭像堆疊兩條由 people-picker-sole-person-parity-invariant 的原始碼段量(同名點到誰就收到誰、+N 不超出欄位);查不到時退回純名字、沒給 id 的同名取第一位沒有格子量,其餘邊界案例沒改;併入發版前稽核的改字後重看:只補出處標示,做法與檢查的格子沒變;改了的字:「他人照舊是姓名。(AI 推導:`PersonData` 只有 `id」;同名那一條補三家出處(BL-830),拿掉「(AI 推導:`PersonData` 只有 `id` 分得出兩位同名的人」、加上「依據(顯示的字會重複時,由使用端給唯一的識別值)」;做法沒改,原始碼段照舊量,引文改收到「其他人照舊是姓名。」為止"},
-  {"ref":"infra/governance/providers/harness-authority-contracts.json#entries.entryId=release-supply-chain","sha":"6aba70c41a83","rest":true,"reason":"整批拿掉的「exact-release-finalizer-mirror-handoff」「exact-github-actions-artifact-identity-library」「release-stage-run-identity」與它們的測試,是已經退場的交接檔流程,宣稱的字也跟著拿掉收尾收據;test-workflow-security.mjs 引的物料清單與流程身分那一句仍在,它守的條件沒變"},
-  {"ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#預設:浮層的 body 是一份可選清單 → 走選單列(user 拍板;原話(逐字)「我是覺得若 modal 內的內容本質跟 select menu 一樣都是在做類似的事情的話（選擇某個東西的值），那應該預設是選單吧？至於欄位顯示的部分，我覺得也是選單」,2026-09-16 22:37 對話紀錄 b1e3fe19 第 150794 行,回的是「篩選面板要不要換成選單列」;規格原記 2026-09-17)","sha":"128f7d5c9896","rest":true,"reason":"標題的「2026-09-17 user 拍板」換成逐字原話與它回答的題目,規則一字未改;overlay-list-as-region-invariant 量的是這種清單的列前緣對齊標題,不受影響 / 新增「沒有搜尋框時清單自己在 `Tab` 路上、浮層打開焦點就落在它」由 escape-and-focus-contract-invariant 的 F-open-landing-list 量(Popover / Dialog / Sheet 各一);清單貼齊左右邊仍由 overlay-list-as-region-invariant 量(0.1.0-beta.168,2026-12-22)"},
+  {"ref":"infra/governance/providers/harness-authority-contracts.json#entries.entryId=release-supply-chain","sha":"ea228ac98f73","rest":true,"reason":"整批拿掉的「exact-release-finalizer-mirror-handoff」「exact-github-actions-artifact-identity-library」「release-stage-run-identity」與它們的測試,是已經退場的交接檔流程,宣稱的字也跟著拿掉收尾收據;test-workflow-security.mjs 引的物料清單與流程身分那一句仍在,它守的條件沒變。另外,執行者換了兩處,四句宣稱的字都沒變。一,拿掉已退場的「executedTestOwners[].path = scripts/tests/tools/test-check-src-republish.mjs」(檔案已不存在,工具本身沒有人跑;版號沒升由發版流程合併前的判定擋,infra/governance/test/release-workflow.test.mjs 的 R100 與 test-release-consent.mjs 的 BL-224 表在守)。二,「claims[claimId=release-supply-chain.does-not-prove.02].executionOwners[].path」由「scripts/tests/test-release-bom.mjs」換成「scripts/tests/test-workflow-security.mjs」:比對發版流程原文的五題搬過去了,「Empty or pending issuer policies authorize a release.」這一句現在由它的 WF-RELEASE-IDENTITY 判。唯一宣告實作的 test-workflow-security.mjs 看過:它判的是物料清單與流程身分,引文「Release BOM and workflow identity are closed and digest-bound.」還在,不用改。"},
+  {"ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#預設:浮層的 body 是一份可選清單 → 走選單列(user 拍板;原話(逐字)「我是覺得若 modal 內的內容本質跟 select menu 一樣都是在做類似的事情的話（選擇某個東西的值），那應該預設是選單吧？至於欄位顯示的部分，我覺得也是選單」,2026-09-16 22:37 對話紀錄 b1e3fe19 第 150794 行,回的是「篩選面板要不要換成選單列」;規格原記 2026-09-17)","sha":"128f7d5c9896","rest":true,"reason":"標題的「2026-09-17 user 拍板」換成逐字原話與它回答的題目,規則一字未改;overlay-footer-gutter-invariant 的「列前緣對齊標題」量的是這種清單的列前緣對齊標題,不受影響 / 新增「沒有搜尋框時清單自己在 `Tab` 路上、浮層打開焦點就落在它」由 escape-and-focus-contract-invariant 的 F-open-landing-list 量(Popover / Dialog / Sheet 各一);清單貼齊左右邊仍由 overlay-footer-gutter-invariant 的「列前緣對齊標題」量(0.1.0-beta.168,2026-12-22)"},
   {"ref":"packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#常數","sha":"e3c6768c36e5","rest":true,"reason":"整列拿掉的「| `ARROW_BUTTON_WIDTH` | 32px |」換成跟按鈕尺寸同一個來源的兩個常數;board-scroll-edge-invariant 同一個 PR 改量箭頭實際寬,其他常數沒動"},
   {"ref":"packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W5:md tabs size 為 future tier,目前無 use case","sha":"10a514786c8e","rest":true,"reason":"只把原話移到同一句:「主內容區用 `sm`」取代原來的語序,md 仍沒有定案用途,實作不用動"},
   {"ref":"packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4.5 Chrome header avatar SSOT(2026-05-21 AI 建議、user 採納;2026-06-17 擴涵 account entry;2026-12-08 user 定兩種密度都維持 24)","sha":"0e39538654ed","rest":true,"reason":"整句拿掉的「產品端(含 `apps/template`)仍寫字面值」已經做完:常數對外匯出、範本也讀它;check_sidebar_avatar_canonical.sh 擋的是頁首裡用 ItemAvatar,數值仍是 24(這次拿掉「- JS 端:設計系統內部讀程式對照常數 `CHROME_HEADE」、換成「- JS 端:程式對照常數 `CHROME_HEADER_AVATA」)(這次拿掉「- JS 端:設計系統內部讀程式對照常數 `CHROME_HEADE」、換成「- JS 端:程式對照常數 `CHROME_HEADER_AVATA」)"},
@@ -2195,7 +2172,7 @@
   {"ref":"packages/design-system/ds-canonical/skills/deep-audit-cross-codex/references/phase-a-workflow.md#M31 五步(明確要求獨立審查時才走;2026-12-22 從 meta-patterns M31 逐字搬來)","sha":"91ba3fe1e580","rest":true,"reason":"從 meta-patterns M31 逐字搬來;只有啟動前先完成 Phase A 那一句由兩支技能宣告;五步目前沒有機器擋,由審查的人照做"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M37","sha":"de1c5d53e693","rest":true,"reason":"三問、沒觀察到不等於沒發生、交付物先於回覆文字都沒動;這次只把例子欄的「一日七犯」清單縮成指標"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M36","sha":"a2e4f57dae26","rest":true,"reason":"只縮短錯例的寫法,原句「錯例:Combobox tagPadding 的理由被我自己編成」的經過住 historical-bugs.md;引得出原話、禁自鎖四問、指令不交給使用者跑三塊規則沒動,三支實作(stop_self_audit 的 8b 與 10 等)照舊守"},
-  {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M32","sha":"ba53cdee923a","rest":true,"reason":"量像素不量屬性、文字宣稱要讀原始碼、先證明會紅、五題、等元素本身、空結果先驗查詢,這幾句都沒動;「錨(一案一行)」那串個案搬到 historical-bugs.md「M32 儀器錨例」,寫量具前去讀;「誰呼叫它(grep CI)」由 ci-gate-coverage 實作;整句拿掉的「其餘舊子規則的去處」是指路,「先歸因再消融」與「第四題錨」是個案;要讀原始碼、先弄壞、等元素本身這些判準仍在,各實作的引文都逐字對得到"},
+  {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M32","sha":"ba53cdee923a","rest":true,"reason":"量像素不量屬性、文字宣稱要讀原始碼、先證明會紅、五題、等元素本身、空結果先驗查詢,這幾句都沒動;「錨(一案一行)」那串個案搬到 historical-bugs.md「M32 儀器錨例」,寫量具前去讀;「誰呼叫它(grep CI)」由 gate-reachability-invariant 實作;整句拿掉的「其餘舊子規則的去處」是指路,「先歸因再消融」與「第四題錨」是個案;要讀原始碼、先弄壞、等元素本身這些判準仍在,各實作的引文都逐字對得到"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M31","sha":"cb90e8dab94d","reason":"什麼時候才啟動獨立審查由 AI 照 user 有沒有明確要求判。啟動條件、豁免要入收據、執行 authority、不從技能名推斷審查者,原本跟 AGENTS.md「# Independent second opinion」各寫一份,拿掉「只有 task／deliverable 明確要求 independent review 時才啟動；exact run waiver 必記 receipt」這份重複,改成指過去;五步仍住 phase-a-workflow.md「M31 五步」,沒有機器擋"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M29","sha":"49c2e9834938","rest":true,"reason":"動手前先找主人規格、列三欄表那幾句沒動;例子欄縮成「連 5 輪跳過規格先查」,原文搬到 historical-bugs.md;例子欄拿掉的「連 5 round 跳過 spec anchor pre-grep」是當時的經過;hook 判的是動手前有沒有查主人規格"},
   {"ref":"packages/design-system/ds-canonical/rules/meta-patterns.md#M28","sha":"ddfe7cc588b7","rest":true,"reason":"只縮重複:「standard release 只走 `infra/governance/release-workflow.json` 的五步」與「同一份 SKILL 1.5」改成「發版只走上面兩處寫的五步與合併前的發版同意閘」(正本是同一列開頭要求必讀的 AGENTS.md 那一段與 standard-release SKILL);一個 session 一條分支一個 PR、禁直推沒變,check_solo_workflow.sh 讀的那一句一字未改,不用跟著改"},
@@ -2284,7 +2261,7 @@
   {"ref":"packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產)","sha":"e3183cc2adc9","rest":true,"reason":"文字收斂:改後「= 收合鈕固定 28(不隨密度)貼右緣半圓(只留內側圓角、環」;數值與行為沒改,列出的實作照舊守得住(這次拿掉「- **放置與互斥**(2026-09-02 拍板;2026-09-」、換成「我認為 ai agent logo的待機狀態的動畫一律改成靜止」)(這次拿掉「- **放置與互斥**(2026-09-02 拍板;2026-09-」、換成「我認為 ai agent logo的待機狀態的動畫一律改成靜止」)。2026-12-23 右鍵選單改成「都對齊這顆鈕」:位置由 context-menu-invariant.mjs 的 A 格(浮動鈕,上方、右緣)量,本段三支檢查管拖曳與命中區,不受影響"},
   {"ref":"packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard(決策卡)","sha":"7b6f4489223c","rest":true,"reason":"文字收斂:改後「按,只有一題時也是(不走 `../Field/form」;數值與行為沒改,列出的實作照舊守得住(這次拿掉「量到第一張卡頂 ——」、換成「量到第一張卡頂;量法全文住那裡,逐項判法住 `scripts/gat」)(這次拿掉「量到第一張卡頂 ——」、換成「量到第一張卡頂;量法全文住那裡,逐項判法住 `scripts/gat」)"},
   {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier(2026-05-17 加,codex 共識)","sha":"99a786f49bdc","rest":true,"reason":"第 78 維改成「目前沒有可驗證的審查路線,報告宣稱做過獨立審查一律擋」,由 check_audit_post_report_validator.sh Validator R 守;其他維沒動(這次拿掉「配套 codify in `tightening-roadmap.md`(若存在」、換成「gap `gap-px|0.5|1.5` 與」);併入發版前稽核的改字後重看:只更正事實或指路(範例現名、正本所在的檔與段、舊數字),規則的意思沒變,守這一段的檢查不用跟著改;改了的字:「002`）—— 由 `npm run 」、「e:check`、`setup:all」、「up:all` 與 template 的」"},
-  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補)","sha":"1f0a2cde1edf","rest":true,"reason":"audit-story-quality.mjs:2026-12-20: 「區分類別」由各類 title 格式判定。名稱和佔位範例僅核對可辨認的模式，能否辨認真實任務仍需盲評。 / audit-story-quality.mjs:2026-12-20: 「依 `story-rules.md`」收回命名分工，檢查仍涵蓋分類、術語和佔位文字。(另 4 則逐支紀錄在 git 歷史);五列縮短:拿掉的「禁止 file-wide escape」「Future:加 `compile-stories.mjs --validate` mode」改指 story-rules.md 與範本檔;audit-story-quality.mjs 照樣全量跑、compile-stories.mjs 的變體列與尺寸列那句還在"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補)","sha":"1f0a2cde1edf","rest":true,"reason":"audit-content-quality.mjs:2026-12-20: 「區分類別」由各類 title 格式判定。名稱和佔位範例僅核對可辨認的模式，能否辨認真實任務仍需盲評。 / audit-content-quality.mjs:2026-12-20: 「依 `story-rules.md`」收回命名分工，檢查仍涵蓋分類、術語和佔位文字。(另 4 則逐支紀錄在 git 歷史);五列縮短:拿掉的「禁止 file-wide escape」「Future:加 `compile-stories.mjs --validate` mode」改指 story-rules.md 與範本檔;audit-content-quality.mjs 照樣全量跑、compile-stories.mjs 的變體列與尺寸列那句還在"},
   {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group N — State precedence + chain invariants(2026-05-04 新增,M24/M25 codify)","sha":"0e14111ab0b6","rest":true,"reason":"哪些算違規由 check_pattern_invariants.sh 判;這次補寫「line-slot-[…]」這種寫法不算,那支 hook 同一批已跟著改"},
   {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group L — Story splitting principle(2026-04-26 新增)","sha":"e62cbab6e0b5","rest":true,"reason":"dispatch-audit-dims.mjs:2026-12-20: 第 54 項「BL-760 起 registry 只收 severity block」由範例寫入檢查攔截，稽核編號與分派方式不變。第 24 項「逐一比較同元件三層的讀者任務」也只調整檢閱內容。 / dispatch-audit-dims.mjs:2026-12-20: 「逐一比較同元件三層的讀者任務」調整判讀方法，稽核編號與分派規則不變。(另 1 則逐支紀錄在 git 歷史);0.1.0-beta.168 改到的是檢閱內容改寫成「檢查同一操作是否拆散」這類:dispatch-audit-dims.mjs 只讀稽核編號與分派,不讀那幾格的字;三列縮短:拿掉的「違反列 P0 修」「本 dim 對既有元件 batch verify」改指 story-rules.md 與 category-templates.md;派工腳本只讀項目編號與標題,編號沒變"},
   {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group I — Story auto-compile drift(2026-04-24 新增 C Phase 4)","sha":"38400bf509ea","rest":true,"reason":"缺寫法時改成「照 `/new-component` Phase 3、4 的寫法補齊」;key 對不對得上仍由 compile-stories 判(這次拿掉「| 24 | **Story 範例重複性**(manual stories 不該」、換成「| 24 | **Story 範例重複性** | 逐一比較同元件三層的讀者任務，」)"},
@@ -2764,7 +2741,7 @@
   {"ref":"packages/design-system/src/components/Field/field.spec.md#Layer 分配","sha":"35d3ca7c28bc","rest":true,"reason":"「**Pending design decision**」三種畫法等決定那一句整句拿掉,換成已知、刻意不改(維持現狀),畫面與程式沒變;L6 那一列只改出處標示;check_field_family_invariants.sh 判的是 data-row-mode 有沒有往下傳,不受影響"},
   {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#Footer（列式）","sha":"87c67e183909","reason":"只有文字、AI 仍要做:MenuFooter 是列式 footer(左右內距 0、gutter 由列自帶),底部放按鈕改用 SurfaceFooter 的判準指向;AI 在選單底部放東西時照這段挑元件;沒有檢查宣告實作這一段,依檔名與段名找也沒有檢查指名它(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判)"},
   {"ref":"packages/design-system/src/components/Pagination/pagination.spec.md#定位","sha":"72f3a3245cf0","reason":"只有文字、AI 仍要做:Pagination 的定位、DOM 骨架與資料模型(total + pageSize)說明;AI 改 pagination.tsx 結構、或在產品頁接分頁時照這段寫;沒有檢查宣告實作這一段,依檔名與段名找也沒有檢查指名它(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判)"},
-  {"ref":"packages/design-system/src/components/RadioGroup/radio-group.spec.md#Mode / disabled / readonly / 驗證 / a11y","sha":"041cdfb3821f","rest":true,"reason":"引文以外的句子判過、不必另加檢查:引文那句(view 字級與 edit 選項 label 同級)由 field-view-typography-invariant 量;其餘(view 只畫選中項文字、Field 內 readonly、驗證與 a11y 指向家族正本)是 AI 改 radio-group.tsx mode 分支時照著寫的做法與出處(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判);0.1.0-beta.168 改到的只有出處「查無原話」這個標示"},
+  {"ref":"packages/design-system/src/components/RadioGroup/radio-group.spec.md#Mode / disabled / readonly / 驗證 / a11y","sha":"041cdfb3821f","rest":true,"reason":"引文以外的句子判過、不必另加檢查:引文那句(view 字級與 edit 選項 label 同級)由 field-view-font-size-invariant 量;其餘(view 只畫選中項文字、Field 內 readonly、驗證與 a11y 指向家族正本)是 AI 改 radio-group.tsx mode 分支時照著寫的做法與出處(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判);0.1.0-beta.168 改到的只有出處「查無原話」這個標示"},
   {"ref":"packages/design-system/src/components/Rating/rating.spec.md#視覺 Token","sha":"e3769c3b9355","reason":"文字收斂:改後「描邊（往外,幾何見 `ds-canonical/references/focus-canonical.md`」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#選中 / 未選","sha":"4d21c46aae6d","reason":"只有文字、AI 仍要做:選中 / 未選 / 選中之上 hover 的色規則(選中用 base primary、hover 才用 primary-hover、選中項提升 z-index);AI 改 segmented-control.tsx 的 data-[state=on] class 時照這段寫;沒有檢查宣告實作這一段,依檔名與段名找也沒有檢查指名它(0.1.0-beta.168 BL-269 只改出處標示、規範字沒變時判)"},
   {"ref":"packages/design-system/src/components/Select/select.spec.md#原生表單參與(hidden input mirror,2026-07-13 D2;`.claude/logs/D2-decision.txt` 記為 user 拍板、沒有原話 —— 2026-12-19 改標 AI 推導,BL-269)","sha":"c3aee6e4f762","rest":true,"reason":"整句拿掉的「| 觸控(NativeSelect)| 真原生 `<select>`」與兩條路對照的表,隨手機專用的原生下拉一起移除;「只有一條實作」由 combobox-single-path-invariant 與 test-native-custom-renderer-parity 守,隱藏 input 鏡像的行為(name、form、required、空值)沒變、這兩支不看,照規格核對"},
@@ -3615,18 +3592,6 @@
     "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
-  "scripts/data/audit-gate-meta-test-coverage.baseline.json#debtReasons": {
-   "kind": "record",
-   "why": "knownDebt 每筆的理由(跟著 knownDebt 一起增減),本身不是另一份名單"
-  },
-  "scripts/data/audit-gate-meta-test-coverage.baseline.json#knownDebt": {
-   "kind": "shrink-only",
-   "why": "配對 meta-test 缺漏的既有欠債(檔頭寫明 zero-debt,目前 0 筆)",
-   "reader": {
-    "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
-   }
-  },
   "scripts/data/audit-gate-meta-test-coverage.baseline.json#redSurface": {
    "kind": "shrink-only",
    "why": "紅面只在排程跑的配對(nightlyOnlyPairs,只准變短):要接進 PR 或說清楚為什麼只能排程",
@@ -3667,14 +3632,6 @@
     "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
-  "scripts/data/content-quality-backtick-baseline.json#files": {
-   "kind": "shrink-only",
-   "why": "非教學頁 story 畫面上的 Markdown 反引號既有字樣數(audit-content-quality Check 4f 棘輪)",
-   "reader": {
-    "path": "scripts/lib/defense-health.mjs",
-    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
-   }
-  },
   "scripts/data/data-table-baseline-declared.json#entries": {
    "kind": "record",
    "why": "DataTable 像素基準的宣告(data-table-baseline-invariant 的輸入),不是欠債名單"
@@ -3685,7 +3642,7 @@
   },
   "scripts/data/exemption-expiry-baseline.json#byKind": {
    "kind": "record",
-   "why": "entries 的分類計數(由 entries 算出),不是另一份名單"
+   "why": "這次掃到的分類計數(由檢查算出),不是另一份名單"
   },
   "scripts/data/exemption-expiry-baseline.json#entries": {
    "kind": "shrink-only",
@@ -3789,7 +3746,7 @@
   },
   "scripts/data/hook-ci-replay-baseline.json#texts": {
    "kind": "record",
-   "why": "cells 每格的原文(檔頭寫明只給人讀),跟著 cells 增減"
+   "why": "cells 的指紋對到的原文(每種一行,只給人讀),跟著 cells 增減"
   },
   "scripts/data/hook-latency-baseline.json#groups": {
    "kind": "record",
@@ -3961,14 +3918,8 @@
   "packages/design-system/ds-changes.json": {
    "why": "變更帳本的說明文字提到消費端基準只准縮,不是名單"
   },
-  "scripts/gates/static/audit-content-quality.mjs": {
-   "lists": [
-    "scripts/data/content-quality-backtick-baseline.json#files"
-   ]
-  },
   "scripts/gates/static/audit-gate-meta-test-coverage.mjs": {
    "lists": [
-    "scripts/data/audit-gate-meta-test-coverage.baseline.json#knownDebt",
     "scripts/data/audit-gate-meta-test-coverage.baseline.json#redSurface"
    ]
   },
@@ -4081,9 +4032,6 @@
    "why": "覆蓋清單只准變多(少了才紅),方向與只准縮相反,不是欠債名單"
   },
   "scripts/tests/test-audit-consumer-a11y.mjs": {
-   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
-  },
-  "scripts/tests/gates/static/test-audit-content-quality.mjs": {
    "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
   },
   "scripts/tests/gates/static/test-audit-gate-meta-test-coverage.mjs": {

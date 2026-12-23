@@ -59,7 +59,7 @@
 //
 // 病根(2026-07-30 F1):beta.86 inlineAction overlay 包 `<div class="relative">` 把 v3
 // direct-child selector `[&>[role=tablist]]` 斷鏈 → px-loose 靜默消失(computed 0px),
-// source-level gate(layout-space-utility-invariant)抓不到 render 值 → 本 gate 補 render-level 防線。
+// 看原始碼的檢查(ESLint no-undefined-tailwind-utility)抓不到 render 值 → 本 gate 補 render-level 防線。
 // 改 HEADER_TABS_SLOT_WRAPPER_CLASS / TabsList overflow DOM 必跑此 script,fail → exit 1 阻 commit。
 // Run: `npm run test:header-tabs-slot-invariants` 或 `node scripts/gates/browser/header-tabs-slot-invariants.mjs [--selftest] [--build=<storybook 建置目錄>]`
 

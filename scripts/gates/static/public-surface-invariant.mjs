@@ -517,6 +517,9 @@ function selftest() {
     expect(resolveCurrentVersion({ ledger: { releases: { '9.9.10': { changes: [] }, '9.9.11': { changes: [] } } }, baseVersion: '9.9.9', pkgVersion: '9.9.9' }).problems.length === 1, '紅:還沒 bump 時有兩個比上一版新的節')
     expect(resolveCurrentVersion({ ledger: { releases: { '9.9.11': { changes: [] } } }, baseVersion: '9.9.9', pkgVersion: '9.9.10' }).problems.length === 1, '紅:bump 後節的鍵不是 package.json 的版本')
     expect(resolveCurrentVersion({ ledger: { releases: {} }, baseVersion: '0.1.0-beta.148', pkgVersion: '0.1.0-beta.148' }).version === '0.1.0-beta.149', '下一版:沒有節也沒 bump → 預發布號加一')
+    let regressed = null
+    try { resolveCurrentVersion({ ledger: { releases: {} }, baseVersion: '0.1.0-beta.148', pkgVersion: '0.1.0-beta.147' }) } catch (e) { regressed = e }
+    expect(regressed instanceof LedgerError && regressed.message.includes('還舊'), `紅:package.json 的版號比上一個發布舊(版號倒退),實得 ${regressed?.message ?? '沒有擋'}`)
     const gone = { releases: { '9.9.9': { changes: [entry({ surface: 'export', target: 'Extra', change: 'removed' }, { id: '9.9.9/Extra' })] } } }
     const back = reintroducedProblems(gone, before)
     expect(back.length === 1 && back[0].includes('同名換義') && back[0].includes('Extra'), `紅:登記已移除的 Extra 又出現在公開介面、沒有 behavior 條目,實得 ${JSON.stringify(back)}`)

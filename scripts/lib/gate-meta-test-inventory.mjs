@@ -439,6 +439,11 @@ export function gateMetaSelftestTargets(source) {
   return sortedUnique(gateMetaTargetPaths(source))
 }
 
+/** 一個執行單位經共用跑法跑的是哪幾支閘:閘成員就是它自己;測試檔是它的原始碼呼叫 runGateSelftestMeta 點名的。 */
+export function gateMetaMemberTargets(member, source) {
+  return isGateMember(member) ? [member] : gateMetaSelftestTargets(source)
+}
+
 /** 這個分道成員(測試檔或閘)跑起來是否需要 storybook-static(靜態判定,定義見上)。 */
 export function gateMetaTestRequiresStorybookBuild(root, metaPath) {
   const base = resolve(root)

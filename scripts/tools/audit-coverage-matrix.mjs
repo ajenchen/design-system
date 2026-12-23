@@ -34,7 +34,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { validateAuditCoverageEntry } from '../lib/audit-coverage-classification.mjs'
+import { auditCoverageTextProblems, validateAuditCoverageEntry } from '../lib/audit-coverage-classification.mjs'
 import { loadDeterministicDeepAuditPlan } from '../lib/deep-audit-deterministic-plan.mjs'
 
 const ROOT = process.cwd()
@@ -213,6 +213,12 @@ try {
     throw new Error(`coverage classification IDs must exactly match canonical dimensions 1..${expected}`)
   }
   for (const dim of exactDimensions) validateAuditCoverageEntry(COVERAGE[dim], { dim })
+  const textProblems = auditCoverageTextProblems({
+    matrixSource: fs.readFileSync(import.meta.filename, 'utf8'),
+    rubric: fs.readFileSync(path.join(ROOT, 'packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md'), 'utf8'),
+    coverage: COVERAGE,
+  })
+  if (textProblems.length) throw new Error(textProblems.join('; '))
 } catch (error) {
   console.error(`❌ canonical audit dimension inventory invalid:${error.message}`)
   process.exit(1)

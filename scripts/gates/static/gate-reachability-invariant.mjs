@@ -70,10 +70,12 @@
  * @gate-contract
  *   保證: 名字像閘/測試的腳本,真的有執行面(CI workflow 直接或經 npm run / hook / skill / harness)會呼叫它;
  *        而且名字像閘、不是 test- 開頭的,要嘛在 PR 執行面以**執行形狀**跑得到(直接,或經 PR 會跑的腳本 spawn / exec / import 它;
- *        近似的方向與邊界見上方「已知近似」),要嘛記在 baseline 的「只在夜間」或「只在其他」清單裡(數字只准往下)
+ *        近似的方向與邊界見上方「已知近似」),要嘛記在 baseline 的「只在夜間」或「只在其他」清單裡(數字只准往下);
+ *        註冊成 test: / check: 的 npm script,每一支都有 workflow 跑到(lib/workflow-invocation-surface.mjs#unreachedNpmChecks)
  *   紅: 新增一支沒有任何人呼叫的閘(或把某支從 CI 拿掉、只剩 package.json 那條 script)→ 指名它並紅;
  *       把一支閘從 PR 執行面拿掉、只剩夜間 harness / 排程 workflow 跑它 → 指名它「新增只在夜間可達」並紅;
- *       PR 會跑的腳本只在 assert / 資料 / 訊息裡提到它,不會讓它算成 PR 可達
+ *       PR 會跑的腳本只在 assert / 資料 / 訊息裡提到它,不會讓它算成 PR 可達;
+ *       一支 test: / check: 的 npm script 沒有任何 workflow 跑到(名字是別支的前綴、只在註解、只跑了別的旗標都不算)→ 指名它
  *   綠: 沒有新增時必須綠;selftest 每次注入 18 支合成腳本,期望類別全部由合成情境寫死(不從受測程式算出的值推回來):
  *       無人提到 / 只在 package.json / 只在 workflow 註解 → 孤兒;PR workflow 經 npm run / PR workflow 加 harness /
  *       PR 腳本用常數 + 跨行 spawnSync 跑的探索者 B 與它的配對(配對測試只用 helper 呼叫)/ hook 先放變數再 node "$VAR" / PR caller 本身 → PR;
@@ -99,6 +101,7 @@
  * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟」
  * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M7 「該段的每一句(一句有幾個要求就分段)只能是兩種:**機器擋**(有 `@implements` 引到那一段字)或 **AI 仍要做**(列進 `failure-class-registry.json` `textOnlyRules`,理由寫明 AI 在產出的哪一區做);兩種都不是 → 紅」
  * @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M7 「機械面 = `scripts/gates/static/gate-reachability-invariant.mjs`」
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「「誰呼叫它(grep CI)」」
  * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份」
  * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「→ PR CI 紅並列出同一段的所有實作;要變綠:同一個 PR 改判定或配對測試,或整段記一次判定(同上)」
  * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「兩者皆無 → 紅」
@@ -124,6 +127,8 @@ import {
   readWorkspaceScripts,
   resolveWorkflowInvocationSurface,
   stripCodeCommentLines,
+  unreachedNpmChecks,
+  workflowRunText,
 } from '../../lib/workflow-invocation-surface.mjs'
 import { VALUE_ROLE_KINDS } from '../../lib/defense-health.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
@@ -211,11 +216,18 @@ if (SELFTEST) {
   packageScripts['test:synthetic-pkg-only'] = `node scripts/${SYNTHETIC_PKG_ONLY}`
   // PR workflow:註解裡那行不該算數;`npm run` 那條經 package.json script 才是真的可達;直接 `node` 那條也是
   workflows['synthetic-selftest.yml'] = [
-    'name: synthetic', 'on:', '  pull_request:', `# node scripts/${SYNTHETIC_COMMENT_ONLY}`, 'jobs:', '  x:', '    runs-on: ubuntu-24.04', '    steps:',
+    'name: synthetic', 'on:', '  pull_request:', `# node scripts/${SYNTHETIC_COMMENT_ONLY}`, '# npm run test:synthetic-comment-only', 'jobs:', '  x:', '    runs-on: ubuntu-24.04', '    steps:',
     '      - run: npm run test:synthetic-via-npm', `      - run: node scripts/${SYNTHETIC_PR_AND_HARNESS}`,
     `      - run: node scripts/${SYNTHETIC_PR_CALLER}`, '',
   ].join('\n')
   packageScripts['test:synthetic-via-npm'] = `node scripts/${SYNTHETIC_VIA_NPM} && node scripts/${SYNTHETIC_VIA_NPM} --selftest`
+  // 註冊成 test: / check: 就要有人跑(期望值在檔尾):名字是上一支的前綴、只在 workflow 註解、同一支檔多一個沒人帶的旗標 → 紅;
+  // PR workflow 直接跑同一條、每一條子指令都有人跑的別名 → 綠
+  packageScripts['test:synthetic-via'] = `node scripts/${SYNTHETIC_PKG_ONLY} --prefix`
+  packageScripts['test:synthetic-comment-only'] = `node scripts/${SYNTHETIC_COMMENT_ONLY}`
+  packageScripts['check:synthetic-other-flag'] = `node scripts/${SYNTHETIC_PR_AND_HARNESS} --nobody-runs-this`
+  packageScripts['check:synthetic-direct'] = `node scripts/${SYNTHETIC_PR_AND_HARNESS}`
+  packageScripts['check:synthetic-alias'] = 'npm run test:synthetic-via-npm && npm run check:synthetic-direct'
   // 只有 schedule 的 workflow(與 governance-harnesses.yml 同形):夜間;探索者 A 只在這裡被點名
   workflows['synthetic-nightly.yml'] = [
     'name: synthetic nightly', 'on:', '  schedule:', "    - cron: '0 3 * * *'", '  workflow_dispatch:', 'jobs:', '  x:', '    runs-on: ubuntu-24.04', '    steps:',
@@ -810,6 +822,10 @@ for (const [hook, declaration] of Object.entries(hookActionGuards)) {
 }
 // ── 「所有 infra」的其餘兩類(G6):hook 共用檔、只在夜間的 test- 腳本 ──
 const infraErrors = []
+// 註冊成 test: / check: 就是宣告「這要被跑」。錨:check:bundle-size、check:naming-structure 只有 npm script、沒有 workflow 叫,各從 2026-07-14、2026-08-05 起是紅的,到 2026-09-21 才有人看見
+for (const name of unreachedNpmChecks({ packageScripts, workspaceScripts, runText: Object.values(workflows).map(workflowRunText).join('\n') })) {
+  infraErrors.push(`npm script ${name}:沒有任何 workflow 跑到它(要有人 npm run 這個完整的名字,或它的每一條指令都有人跑)—— 接進 .github/workflows,或拿掉這條 script`)
+}
 for (const path of orphanSharedHookFiles) infraErrors.push(`hook 共用檔 ${path}:沒有任何已註冊的 hook 遞移用到它(共用檔算在用它的 hook 底下;沒人用 = 孤兒,接上或退役)`)
 for (const path of unregisteredTopLevel) infraErrors.push(`hook ${path}:在 hooks 頂層、沒有註冊、也不是 _ 開頭的共用檔 —— 註冊它(並在清單加 hook: 列)或移走`)
 // 只在夜間的 test- 腳本逐支列(原本只印數):每支歸一個 via —— harness(夜間 harness inventory 點名)/ gate-meta(run-gate-meta-tests.mjs 探索到的配對,
@@ -1636,6 +1652,7 @@ if (SELFTEST) {
   // G6 名單的兩面(期望值寫死):拿掉的那支真的只在夜間跑 → 紅「清單沒有」;不存在的那支 → 紅「已不是只在夜間跑」;沒人用的共用檔 → 紅
   const firstNightly = [...(registry.nightlyTests?.groups?.harness?.members ?? [])].length ? nightlyTestsActual.find((file) => !registry.nightlyTests.groups.harness.members.includes(file)) : null
   const infraExpected = [
+    ...['test:synthetic-pkg-only', 'test:synthetic-via', 'test:synthetic-comment-only', 'check:synthetic-other-flag'].map((name) => [`npm script ${name}:`, '沒有任何 workflow 跑到它']),
     [`nightlyTests:scripts/${firstNightly}`, '清單沒有'],
     ['nightlyTests.groups.harness:scripts/test-synthetic-ghost-nightly.mjs', '已不是只在夜間跑'],
     [`hook 共用檔 ${HOOKS_REL}lib/_synthetic_orphan_shared.sh`, '沒有任何已註冊的 hook'],
@@ -1655,6 +1672,9 @@ if (SELFTEST) {
     if (!pass) ok = false
     console.log(`  ${pass ? '✓' : '✗'} selftest 所有 infra ${prefix}:應紅(${phrase})`)
   }
+  const npmExtra = infraErrors.filter((error) => error.startsWith('npm script ')).length - 4
+  if (npmExtra !== 0) ok = false
+  console.log(`  ${npmExtra === 0 ? '✓' : '✗'} selftest 所有 infra npm script:真的每一支、PR workflow 直接跑同一條的、子指令都有人跑的別名都綠(應綠)${npmExtra === 0 ? '' : `,實得多 ${npmExtra} 筆`}`)
   const recordRed = infraErrors.filter((error) => error.startsWith('凍結名單 scripts/synthetic-frozen-baseline.json#record') || error.startsWith('凍結名單 scripts/synthetic-frozen-baseline.json#undated'))
   const realFrozenRed = infraErrors.filter((error) => error.startsWith('凍結名單') && !error.includes('synthetic-frozen-baseline.json') && !error.includes('synthetic-shrink-'))
   const declaredConstRed = infraErrors.filter((error) => error.startsWith('凍結名單 scripts/synthetic-shrink-declared.mjs#PENDING') || error.startsWith('凍結名單 scripts/synthetic-shrink-declared.mjs:'))

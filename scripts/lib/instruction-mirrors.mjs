@@ -1,6 +1,7 @@
-import { randomUUID } from 'node:crypto'
-import { chmodSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+// 指示檔鏡像的核對(來源、目的都要是一般檔、一路上沒有符號連結,內容與權限一致)。只讀不寫:
+// 寫入是 canonical-sync-transaction.mjs 的一個交易,寫完用這裡核對一次。
+import { lstatSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import {
   assertNoSymlinkPath,
   canonicalRepositoryRoot,
@@ -45,24 +46,4 @@ export function checkInstructionMirrors(repositoryRoot, mirrors) {
     else if ((lstatSync(row.target).mode & 0o777) !== row.mode) drift.push({ source: row.sourceRel, target: row.targetRel, kind: 'mode' })
   }
   return { rows, drift }
-}
-
-export function writeInstructionMirrors(repositoryRoot, mirrors) {
-  // Inventory every source and destination before the first write, so a later malicious symlink
-  // cannot leave a partially refreshed mirror set.
-  const { root, rows } = inventory(repositoryRoot, mirrors)
-  for (const row of rows) {
-    mkdirSync(dirname(row.target), { recursive: true })
-    assertNoSymlinkPath(root, dirname(row.target), `instruction mirror target parent ${row.targetRel}`, { allowMissing: false })
-    const temporary = `${row.target}.tmp-governance-${process.pid}-${randomUUID()}`
-    assertNoSymlinkPath(root, temporary, `instruction mirror temporary ${row.targetRel}`)
-    try {
-      writeFileSync(temporary, row.content, { flag: 'wx', mode: row.mode })
-      chmodSync(temporary, row.mode)
-      renameSync(temporary, row.target)
-    } finally {
-      rmSync(temporary, { force: true })
-    }
-  }
-  return { rows }
 }
