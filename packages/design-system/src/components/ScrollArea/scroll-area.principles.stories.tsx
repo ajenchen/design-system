@@ -94,10 +94,10 @@ export const OutOfScopeRule: Story = {
         title="❌ 全頁捲動不用 ScrollArea"
         note="讓瀏覽器管理整頁的捲動位置，返回上一頁時才方便接著閱讀。"
       >
-        <ExampleGroup className="w-[320px]">
-          <ExampleCaption>閱讀整篇文章時，頁面直接隨內容增高。</ExampleCaption>
-          <ExampleCaption>只有目錄比固定的側欄高時，才讓目錄單獨捲動。</ExampleCaption>
-        </ExampleGroup>
+        <TutorialList>
+          <li>閱讀整篇文章時，頁面直接隨內容增高。</li>
+          <li>只有目錄比固定的側欄高時，才讓目錄單獨捲動。</li>
+        </TutorialList>
       </TutorialRule>
     </TutorialPage>
   ),

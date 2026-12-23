@@ -12,6 +12,7 @@
 // 例外(BL-719):每版目標覆蓋核對那一段(目標缺口表讀不到、這一版沒核對、合回點紀錄對不到核對那一包、基準不是最終 head、逐句判定沒達標、缺口接手項沒做完)
 // 出的每一項發現點名不能放行(untrackable)—— work-process.md「合回點」寫的是「… → `release:auto` 合併前停,點名不放行」,
 // 而未結待辦是 AI 寫得出來的,點名就放行等於 AI 自己替「目標沒達標」背書;只有重做核對、把接手項做完、或寫上 user 原話同意延後才解。
+// 例外(BL-862):AI 推的、看得到、還沒給使用者看過的畫面決定(derivedShownList)不是 0 → 同樣點名不能放行,鍵 defense-health/derived-shown/<版號>。
 //
 // 合回點紀錄的 M37 三問(classifyMergePoints / mergePointCovers;2026-12-07 再驗 B):
 // (1) 要保證的性質(work-process.md「合回點」逐字):「每個合回點記一次實測」。一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次:
@@ -68,6 +69,7 @@
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由 `scripts/tools/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0」
 // @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`」
 // @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「還沒給使用者看過的不是 0 → `release:auto` 合併前停,點名不放行」
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -317,6 +319,37 @@ export function declaredListGrowth({ registry, readBase, readText }) {
 export const FROZEN_LIST_EXEMPT = { [GOAL_COVERAGE_FILE]: ['goals'] }
 
 /**
+ * 這一版的次數(純函式;G-22;只印不擋):CI 輪數與退回重做各量到幾筆、量不到幾筆 —— 量不到的另外數,不當成 0 或 1 輪。
+ * rounds:read = 自己算出來的(green 到綠 / notGreen 範圍收了仍未綠),earlier = 同一批合回在那之前就讀回過的輪數合計(earlierBlind = 沒讀這一欄的筆數);
+ * hand = 只有手填的數;returns:一包一個合回點算一包次。寫入者與欄位的意思 → scripts/tools/agent-token-readback.mjs 檔頭「CI 到綠的輪數」「退回重做幾次」。
+ */
+export function mergePointCounts(merges, version = null) {
+  const rows = (merges ?? []).filter((merge) => !version || merge?.version === version)
+  const inState = (state) => rows.filter((merge) => merge.ci?.roundsRead?.state === state)
+  const read = inState('measured')
+  const hand = rows.filter((merge) => !['measured', 'pending', 'cancelled'].includes(merge.ci?.roundsRead?.state) && Number.isInteger(merge.ci?.rounds))
+  const total = (list, pick) => list.reduce((sum, item) => sum + pick(item), 0)
+  const withEarlier = rows.filter((merge) => Array.isArray(merge.ci?.roundsRead?.earlier))
+  const packages = rows.flatMap((merge) => merge.packages ?? [])
+  const returned = packages.filter((pkg) => Number.isInteger(pkg?.returns))
+  return {
+    version, merges: rows.length,
+    rounds: { read: read.length, sum: total(read, (merge) => merge.ci.rounds), green: read.filter((merge) => merge.ci.roundsRead.green).length, notGreen: read.filter((merge) => !merge.ci.roundsRead.green).length,
+      earlier: total(withEarlier, (merge) => total(merge.ci.roundsRead.earlier, (run) => run.attempts)), earlierBlind: read.length + inState('cancelled').length - withEarlier.filter((merge) => ['measured', 'cancelled'].includes(merge.ci.roundsRead.state)).length,
+      hand: hand.length, handSum: total(hand, (merge) => merge.ci.rounds), cancelled: inState('cancelled').length, pending: inState('pending').length,
+      unmeasured: rows.length - read.length - hand.length - inState('cancelled').length - inState('pending').length },
+    returns: { packages: returned.length, sum: total(returned, (pkg) => pkg.returns), unmeasured: packages.length - returned.length },
+  }
+}
+/** mergePointCounts 印成一行(release:status 合回點趨勢的下一行)。 */
+export function formatMergePointCounts(counts) {
+  if (!counts) return []
+  const { rounds: r, returns } = counts
+  const rounds = `自己算出來 ${r.read} 筆共 ${r.sum} 輪(到綠 ${r.green} 筆、範圍收了仍未綠 ${r.notGreen} 筆)、同一批合回在那之前另讀回 ${r.earlier} 輪${r.earlierBlind ? `(${r.earlierBlind} 筆沒讀這一欄)` : ''}、只有手填 ${r.hand} 筆共 ${r.handSum} 輪、被下一次推送取消 ${r.cancelled} 筆、還沒收 ${r.pending} 筆、量不到 ${r.unmeasured} 筆`
+  return [`      次數(${counts.version ?? '全部版本'},${counts.merges} 個合回點):CI 輪數 ${rounds};退回重做:${returns.packages ? `${returns.packages} 包次量到、共 ${returns.sum} 次` : '量不到(沒有一包記過)'}、量不到 ${returns.unmeasured} 包次`]
+}
+
+/**
  * 合回點趨勢(純函式;BL-313)。ledger = governance/merge-points/ledger.json 解析後的物件,讀不到 = null。
  * 發現:最新一個合回點有包超預算 → over-budget;有包預算或花費讀不到 → unmeasured;各合回點必修數合計最近 3 點連續上升
  * → required-fixes-rising;CI 第一次讀回連續 DEFENSE_ESCALATE_NON_GREEN_STREAK 次沒綠 → ci-first-red(與排程升級同一個「連續 2 次」,
@@ -396,7 +429,7 @@ export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREE
   const placement = placementFindings(ledger.merges)
   findings.push(...placement.findings)
   // 缺口之間不一定連續，候選趨勢僅供診斷，不當成已連續超標而另外阻擋。
-  return { ...(partial ? { ...partial, partialFindings: findings, findings: [] } : { ok: true, findings }), trend: trend.slice(-5), placement: { latest: placement.latest, changes: placement.changes, firstMeasured: placement.firstMeasured, ciReadable: placement.now.ciReadable, threshold: placement.now.threshold?.seconds ?? null, local: placement.now.local.size, blind: placement.now.blind.map((code) => PLACEMENT_BLIND[code]?.label ?? code) } }
+  return { ...(partial ? { ...partial, partialFindings: findings, findings: [] } : { ok: true, findings }), trend: trend.slice(-5), counts: mergePointCounts(ledger.merges, version), placement: { latest: placement.latest, changes: placement.changes, firstMeasured: placement.firstMeasured, ciReadable: placement.now.ciReadable, threshold: placement.now.threshold?.seconds ?? null, local: placement.now.local.size, blind: placement.now.blind.map((code) => PLACEMENT_BLIND[code]?.label ?? code) } }
 }
 
 /**
@@ -666,6 +699,22 @@ export function goalsHealth({ head, base = null, baseState = 'read' }) {
 }
 
 /**
+ * 推的決定只存了個數的包(basis.c > 0 而沒有 basis.derived),分兩種(純函式;G-33,下面兩個讀者共用):
+ *   unmeasured = 查過、補不回來,理由寫在 basis.derivedUnmeasured;unnamed = 還沒記的(空白理由也算沒記)。兩種都是量不到是哪幾個,不當成 0。
+ */
+const countOnlyPackages = (packages) => {
+  const rows = packages.filter((row) => row.basis?.c > 0 && !row.basis.derived)
+    .map((row) => ({ pkg: row.pkg, count: row.basis.c, reason: String(row.basis.derivedUnmeasured ?? '').trim() }))
+  return { unnamed: rows.filter((row) => !row.reason).map((row) => row.pkg), unmeasured: rows.filter((row) => row.reason) }
+}
+/** 查過補不回來的那幾包 → 一段字(純函式;沒有 = 空字串):幾包幾個、理由各幾包。 */
+const lostText = (unmeasured) => {
+  if (!unmeasured.length) return ''
+  const reasons = Object.entries(Object.groupBy(unmeasured, (row) => row.reason)).map(([reason, rows]) => `${reason}:${rows.map((row) => row.pkg).join('、')}`)
+  return `${unmeasured.length} 包共 ${unmeasured.reduce((sum, row) => sum + row.count, 0)} 個查過、補不回來是哪幾個(${reasons.join(';')})`
+}
+
+/**
  * 包 × 目標表每包一列的讀數(純函式;寫入者 merge-point.mjs --apply;只印、不進 findings —— 交件與合回已經擋,這裡是合回後看得到):
  *   goals(BL-707):判部分 / 違反的列,接手項還沒結的逐目標列出;指到正本沒有的號 = 對不回;undated = 逐包累加之前寫的舊列,時間量不到;
  *   stateCompare(BL-708):改到預覽看得見的檔卻沒交收據的包;要不要交、或差異幾處讀不到的包;
@@ -678,7 +727,7 @@ const alignmentRows = (packages, byId) => {
   return {
     undated: names((row) => !row.at),
     // AI 自己推導的設計決定是哪幾個(G-33;basis.derived;只有個數的舊列 = 量不到是哪幾個)
-    derived: { decisions: packages.flatMap((row) => (row.basis?.derived ?? []).map((one) => ({ pkg: row.pkg, ...one, status: byId?.get(one.item)?.status ?? null }))), unnamed: names((row) => row.basis?.c > 0 && !row.basis.derived) },
+    derived: { decisions: packages.flatMap((row) => (row.basis?.derived ?? []).map((one) => ({ pkg: row.pkg, ...one, status: byId?.get(one.item)?.status ?? null }))), ...countOnlyPackages(packages) },
     goalGaps: { total: gaps.length, open: gaps.filter((gap) => gap.status && gap.status !== 'done' && gap.status !== 'dropped'), unresolved: byId ? gaps.filter((gap) => gap.status === null) : null },
     stateCompare: {
       missing: names(({ stateCompare: x }) => x?.required === true && !x.submitted),
@@ -692,6 +741,45 @@ const alignmentRows = (packages, byId) => {
     },
   }
 }
+
+/**
+ * AI 推的、使用者看得到、還沒給他看過的畫面決定(純函式;BL-862)。寫入者 merge-point.mjs --apply;讀者:release:status 與下面的合併前停點。
+ * 來源只有合回點帳本這一版每包那一列:basis.derived(那一包交件時自己寫的,含 shown)+ derivedShown(之後的包補登或改寫)。不讀回覆文字。
+ * 同一件 = 包名 + 決定逐字相同;改寫一律蓋過原本那一句(原包重套不會把看過的變回還沒),多次改寫取合回時間晚的(同一包重套時留下來的列各帶自己的 at,merge-point carriedShown)。
+ * M37 三問:(1) 要保證「改到畫面的推導,使用者都看過」;(2) 實際判的是 shown 開頭那幾個字;(3) 兩者會分開:把看得到的寫成「看不到」、
+ * 推的決定沒列進 basis —— 兩種都靠獨立核對逐列判 basis 與 derivedShown(work-process.md「每一包」第 2 點),機器看不出;
+ * 看過之後那個畫面又改了,清單不會自己變回還沒 —— 改的那一包要在 derivedShown 再寫一列「還沒」。
+ * 回 { notYet: 還沒, unstated: 沒寫或寫法不認得(不當成看不到), seen, hidden(件數), unnamed / unmeasured: 只存個數、認不出是哪一個的舊包(countOnlyPackages:沒記的 / 查過補不回來的) }。
+ */
+export function derivedShownList(packages) {
+  const rows = new Map()
+  const set = (pkg, one) => { const key = JSON.stringify([pkg, one.decision]); rows.set(key, { ...rows.get(key), pkg, ...one }) }
+  for (const row of packages) for (const { decision, item = null, shown = null } of row.basis?.derived ?? []) set(row.pkg, { decision, item, shown })
+  const updates = packages.flatMap((row) => (row.derivedShown ?? []).map((one) => ({ pkg: row.pkg, at: row.at ?? '', ...one })))
+  // 改寫成「看過」要帶使用者原話;沒帶 = 沒寫,不算清掉
+  for (const { pkg, decision, shown = null, item, quote } of updates.sort((a, b) => a.at.localeCompare(b.at))) set(pkg, { decision, shown: /^看過/.test(shown ?? '') && !quote ? null : shown, ...(item ? { item } : {}) })
+  const all = [...rows.values()].map((row) => { const [, state = null, why = null] = /^(看不到|看過|還沒)[:\uFF1A]\s*(\S.*)$/su.exec(row.shown ?? '') ?? []; return { ...row, state, why } })
+  const of = (state) => all.filter((row) => row.state === state)
+  return { notYet: of('還沒'), unstated: of(null), seen: of('看過').length, hidden: of('看不到').length, ...countOnlyPackages(packages) }
+}
+
+/** derivedShownList → release:status 與合回時印的行(純函式):幾件、哪幾件、停在哪、怎麼清。 */
+export function derivedShownLines({ notYet, unstated, seen, hidden, unnamed, unmeasured = [] }) {
+  const old = unnamed.length ? `;另有 ${unnamed.length} 個舊包只存了個數,認不出是哪幾個` : ''
+  const lost = unmeasured.length ? `;另有 ${lostText(unmeasured)},裡面有沒有還沒看過的畫面量不到` : ''
+  const cleared = `看過 ${seen} 件、畫面看不出來 ${hidden} 件${old}${lost}`
+  if (!notYet.length && !unstated.length) return [`   ⓘ AI 推的畫面,還沒給使用者看過:0 件(${cleared})`]
+  const line = (row, i, text) => `      ${i + 1}. ${row.decision} —— ${text}(包 ${row.pkg}${row.item ? `,${row.item}` : ''})`
+  return [
+    `   🚫 AI 推的畫面,還沒給使用者看過:${notYet.length} 件${unstated.length ? `,另有 ${unstated.length} 件沒寫看不看得到` : ''} —— 現在不能發版(${cleared})`,
+    ...notYet.map((row, i) => line(row, i, row.why)),
+    ...unstated.map((row, i) => line(row, notYet.length + i, '沒寫使用者看不看得到')),
+    '      停在哪:合併前。release:auto 不會合併,也就不會發版;寫待辦點名不算數。',
+    '      怎麼清:把那一件改前改後的圖放進檢視頁「要你看」,給使用者看。他回了,在下一份交件草稿的 derivedShown 照抄那一件的包名與決定,寫「看過:哪一次、哪張圖」和他的原話,合回後就少一件。已經改回上一版、或畫面真的看不出來的,寫「看不到:為什麼」,ref 帶改回去的 commit 或正本的錨點句,一件寫一句。',
+  ]
+}
+/** 沒清完那一項發現的結尾:停下時印的處理方式是「修好或點名」,這一項點名不算。 */
+export const DERIVED_SHOWN_LOCKED = '(點名不能放行,BL-862:只有給使用者看過、或把畫面改回去才解)'
 
 /**
  * 每版目標覆蓋核對(C)題的讀數(純函式;holistic §5「防線健康」):goalLink 判 none 的比例與最常見的理由(待辦正本)、
@@ -713,6 +801,7 @@ export function alignmentReadings({ ledger, version, backlogItems }) {
       basisC: (table.packages ?? []).reduce((sum, pkg) => sum + (pkg?.basis?.c ?? 0), 0),
       consumerUnmeasured: (table.packages ?? []).filter((pkg) => pkg?.consumerImpact?.unmeasured).map((pkg) => pkg.pkg),
       conflicts: table.conflicts?.length ?? 0,
+      shown: derivedShownList(table.packages ?? []),
       rows: alignmentRows(table.packages ?? [], Array.isArray(backlogItems) ? new Map(backlogItems.map((item) => [item.id, item])) : null),
     } : null,
     tableMissing: !table && (ledger === null || ledger === undefined ? null : mergedThisVersion),
@@ -720,7 +809,7 @@ export function alignmentReadings({ ledger, version, backlogItems }) {
 }
 
 /** alignmentRows → release:status 的行(純函式):有要看的才印 ⚠️;量不到的包照列,不說成沒有。 */
-export function alignmentRowLines({ undated, goalGaps, stateCompare, overreach, derived = { decisions: [], unnamed: [] } }) {
+export function alignmentRowLines({ undated, goalGaps, stateCompare, overreach, derived = { decisions: [], unnamed: [], unmeasured: [] } }) {
   const list = (pkgs) => (pkgs.length ? `${pkgs.length} 包(${pkgs.join('、')})` : '0 包')
   const byGoal = Object.entries(Object.groupBy(goalGaps.open, (gap) => gap.goal)).sort((a, b) => Number(a[0].slice(1)) - Number(b[0].slice(1)))
     .map(([goal, gaps]) => `${goal}:${[...new Set(gaps.map((gap) => gap.item))].join('、')}`)
@@ -730,7 +819,7 @@ export function alignmentRowLines({ undated, goalGaps, stateCompare, overreach, 
     `   ${goalGaps.unresolved?.length ? '⚠️' : 'ⓘ'} 包 × 目標表:判部分 / 違反 ${goalGaps.total} 列,${open}${undated.length ? `;沒記時間(舊列)${list(undated)}` : ''}`,
     `   ${needsLook ? '⚠️' : 'ⓘ'} 逐狀態對照收據:改到畫面卻沒交 ${list(stateCompare.missing)}${stateCompare.unexplained.length ? `、有差異沒說明 ${list(stateCompare.unexplained)}` : ''}、量不到 ${list(stateCompare.unmeasured)}`,
     `   ${overreach.found.length ? '⚠️' : 'ⓘ'} 規格核對判做多:${overreach.found.length ? overreach.found.map((row) => `${row.pkg} ${row.count} 處${row.where ? `(${row.where.join('、')})` : '(帳本沒記報告檔名)'}`).join('、') : '沒有讀到'}、量不到 ${list(overreach.unmeasured)}、沒有核對報告 ${overreach.noReport.length} 包`,
-    `   ⓘ AI 推導的設計決定 ${derived.decisions.length} 個有記是哪一個${derived.decisions.length ? `(${derived.decisions.map((one) => `${one.pkg}「${one.decision.slice(0, 30)}」→${one.item ?? '沒指項'}${one.status ? ` ${one.status}` : ''}`).join('、')})` : ''}、只存個數的舊列 ${list(derived.unnamed)}`,
+    `   ⓘ AI 推導的設計決定 ${derived.decisions.length} 個有記是哪一個${derived.decisions.length ? `(${derived.decisions.map((one) => `${one.pkg}「${one.decision.slice(0, 30)}」→${one.item ?? '沒指項'}${one.status ? ` ${one.status}` : ''}`).join('、')})` : ''}、只存個數的舊列 ${list(derived.unnamed)}${derived.unmeasured?.length ? `、${lostText(derived.unmeasured)}` : ''}`,
   ]
 }
 
@@ -1318,6 +1407,9 @@ export function defenseFindings(health, backlogItems) {
       if (align.tableMissing === null) push('unmeasured', U(`alignments/${version ?? 'unknown'}`), `包 × 目標表:讀不到 ${MERGE_POINT_LEDGER}`)
       else if (align.tableMissing) push('unmeasured', U(`alignments/${version}`), `包 × 目標表:這一版有合回點,${MERGE_POINT_LEDGER} 卻沒有 alignments(merge-point --apply 寫)`)
       if (align.table?.consumerUnmeasured?.length) push('consumer-impact-unmeasured', `${FINDING_KEY_PREFIX}consumer-impact-unmeasured/${version}`, `使用端欄量不到 ${align.table.consumerUnmeasured.length} 包(${align.table.consumerUnmeasured.join('、')};收據豁免,改到哪些檔量不到)`)
+      // BL-862:鍵不帶件數 —— 點名本來就不算,件數變了也不用換鍵
+      const waiting = align.table ? align.table.shown.notYet.length + align.table.shown.unstated.length : 0
+      if (waiting) push('derived-shown', `${FINDING_KEY_PREFIX}derived-shown/${version}`, `AI 推的畫面還沒給使用者看過 ${waiting} 件(逐件與怎麼清見上面「AI 推的畫面」那幾行)${DERIVED_SHOWN_LOCKED}`, null, true)
     }
     // 檢查的帳(BL-338;C2):三種發現 + 量不到
     if (health.checkLedger !== undefined) for (const item of health.checkLedger?.findings || [{ kind: 'unmeasured', key: U('check-ledger'), detail: '檢查的帳沒有讀回' }]) push(item.kind, item.key, item.detail)
@@ -1776,7 +1868,7 @@ export function formatDefenseHealthLines(health) {
     const link = align.goalLink ? `goalLink 判 none ${align.goalLink.none}/${align.goalLink.total}${align.goalLink.topReasons.length ? `(最常見:${align.goalLink.topReasons.map(([reason, count]) => `「${reason.slice(0, 24)}」×${count}`).join('、')})` : ''}` : 'goalLink 量不到'
     const tbl = align.table ? `包 × 目標表 ${align.table.packages} 包:basis 判 c ${align.table.basisC} 個、使用端欄量不到 ${align.table.consumerUnmeasured.length} 包、同目標不同項 ${align.table.conflicts} 個` : align.tableMissing ? '包 × 目標表:這一版有合回點卻沒有' : align.tableMissing === null ? '包 × 目標表量不到' : '包 × 目標表:這一版還沒有合回點'
     lines.push(`   ${align.tableMissing !== false || align.table?.consumerUnmeasured?.length ? '⚠️' : 'ⓘ'} 每版目標覆蓋核對(C)讀數:${link};${tbl}`)
-    if (align.table) lines.push(...alignmentRowLines(align.table.rows))
+    if (align.table) lines.push(...alignmentRowLines(align.table.rows), ...derivedShownLines(align.table.shown))
   }
   if (health && 'preToolStops' in health) lines.push(formatPreToolStopLine(health.preToolStops), ...(health.hookLoadLines ?? []))
   const merges = health?.mergePoints
@@ -1787,7 +1879,7 @@ export function formatDefenseHealthLines(health) {
     if (!merges.ok) lines.push(`   ⚠️ 僅列已記錄的合回點，區間不完整${merges.partialFindings?.length ? '。觀察到 ' + merges.partialFindings.map((f) => f.key).join('、') : ''}`)
     const fmt = (value) => (Number.isFinite(value) ? value.toLocaleString('en-US') : '量不到')
     lines.push(`   ⓘ 合回點趨勢(${MERGE_POINT_LEDGER},最近 ${merges.trend.length} 個;token = 新處理的 / 四項合計):` +
-      merges.trend.map((point) => `${point.id} ${fmt(point.fresh)} / ${fmt(point.total)}、產品類 ${point.productShare === null ? '量不到' : `${point.productShare}%`}、必修 ${fmt(point.requiredFixes)}、CI 首讀 ${point.ciFirst ?? '量不到'}${rounds(point)}${point.ciMachine === null ? '' : `、CI 機器 ${point.ciMachine} 分${point.ciSameJobsDelta === null ? '' : `(同 job 比合回前 ${point.ciSameJobsDelta >= 0 ? '+' : ''}${point.ciSameJobsDelta})`}`}`).join(' → '))
+      merges.trend.map((point) => `${point.id} ${fmt(point.fresh)} / ${fmt(point.total)}、產品類 ${point.productShare === null ? '量不到' : `${point.productShare}%`}、必修 ${fmt(point.requiredFixes)}、CI 首讀 ${point.ciFirst ?? '量不到'}${rounds(point)}${point.ciMachine === null ? '' : `、CI 機器 ${point.ciMachine} 分${point.ciSameJobsDelta === null ? '' : `(同 job 比合回前 ${point.ciSameJobsDelta >= 0 ? '+' : ''}${point.ciSameJobsDelta})`}`}`).join(' → '), ...formatMergePointCounts(merges.counts))
   }
   const place = merges?.placement
   if (place) {
@@ -1805,8 +1897,9 @@ export function formatDefenseHealthLines(health) {
   else {
     const untracked = findings.filter((item) => !(Array.isArray(item.trackedBy) && item.trackedBy.length))
     const tracked = findings.length - untracked.length
-    const locked = untracked.filter((item) => item.untrackable).length
-    lines.push(`   ${untracked.length ? '🚫' : 'ⓘ'} 發現 ${findings.length} 項:有未結待辦點名 ${tracked} 項、沒有 ${untracked.length} 項${untracked.length ? ' —— release:auto 不合併;修好,或在 governance/backlog/items.json 未結項的 evidence 加一條整條等於下列鍵的字串(寫在 title / 敘述裡、只寫檔名都不算)' : ''}${locked ? `;其中 ${locked} 項是每版目標覆蓋核對,點名不能放行,只能修好(BL-719)` : ''}`)
+    const unseen = untracked.some((item) => item.kind === 'derived-shown')
+    const locked = untracked.filter((item) => item.untrackable && item.kind !== 'derived-shown').length
+    lines.push(`   ${untracked.length ? '🚫' : 'ⓘ'} 發現 ${findings.length} 項:有未結待辦點名 ${tracked} 項、沒有 ${untracked.length} 項${untracked.length ? ' —— release:auto 不合併;修好,或在 governance/backlog/items.json 未結項的 evidence 加一條整條等於下列鍵的字串(寫在 title / 敘述裡、只寫檔名都不算)' : ''}${locked ? `;其中 ${locked} 項是每版目標覆蓋核對,點名不能放行,只能修好(BL-719)` : ''}${unseen ? ';AI 推的畫面還沒給使用者看過那一項,點名也不能放行(BL-862)' : ''}`)
     for (const item of untracked) lines.push(`      ${item.key}:${item.detail}${item.trackedBy === null ? '(待辦讀不到)' : ''}`)
   }
 
@@ -3414,6 +3507,29 @@ export function formatReleaseCadenceLines(cadence) {
   ]
 }
 /**
+ * 有沒有趕上說好的時間(純函式;G-09;只印不擋)。promises = 合回點帳本 promises(寫入者與形狀 → scripts/tools/agent-token-readback.mjs 檔頭「說好的時間」)。
+ * 每一筆照它自己的 due.to 判;同一件事改過期的,真的做完的時間寫在最後一筆,前面每一筆都用它判 —— 改期不會讓舊的那次變成沒說過。
+ * 做完:不晚於 due.to = 趕上,晚了記差幾分鐘;沒做完:還沒過 due.to = 還沒到,過了 = 晚了(算到現在、done: false)。
+ * 這一版一筆都沒有 → null(讀者印量不到,不當成趕上)。
+ */
+export function promiseReadings({ promises, version, now = new Date() }) {
+  const rows = (Array.isArray(promises) ? promises : []).filter((row) => row?.version === version)
+  if (!rows.length) return null
+  const judged = rows.map((row) => {
+    const doneAt = rows.findLast((item) => item.id === row.id)?.doneAt ?? null
+    const minutes = Math.round(((doneAt ? Date.parse(doneAt) : now.getTime()) - Date.parse(row.due.to)) / 60_000)
+    return { id: row.id, what: row.what, done: Boolean(doneAt), minutes, state: minutes > 0 ? 'late' : doneAt ? 'kept' : 'waiting' }
+  })
+  const late = judged.filter((row) => row.state === 'late').sort((a, b) => b.minutes - a.minutes)
+  return { total: rows.length, moved: rows.length - new Set(rows.map((row) => row.id)).size, kept: judged.filter((row) => row.state === 'kept').length, waiting: judged.filter((row) => row.state === 'waiting').length, late }
+}
+function formatPromiseLine(readings) {
+  if (!readings) return '      說好的時間:量不到(這一版沒有紀錄)'
+  const { late } = readings
+  const span = (minutes) => (minutes < 60 ? `${minutes} 分` : `${Math.round(minutes / 6) / 10} 小時`)
+  return `      說好的時間:說好 ${readings.total} 次(其中改期 ${readings.moved} 次)、趕上 ${readings.kept} 次、晚了 ${late.length} 次${late.length ? `(${late.map((row) => `${row.what} 晚 ${span(row.minutes)}${row.done ? '' : ',還沒做完'}`).join('、')})` : ''}、還沒到 ${readings.waiting} 次`
+}
+/**
  * 這一版走到哪(純函式;G-09;只印不擋)。全部從既有資料算,不多要人填:releasedAt = 上一版 tag 的時間;待辦正本(排這一版的 = scheduledVersionLabel、
  * 做完的 = doneRef);合回點帳本;health.handins / ciRedUnread。四段:等使用者 = 未結又要 user 決定的;等實作 = 其餘未結;
  * 等核對 = 交件沒派核對 + 每包最後一次合回沒有核對結果;等 CI = 最後一筆合回點那一輪還沒跑完,或這條分支最新一次推送還在跑。卡在哪 = 實作 → 核對 → CI → 使用者
@@ -3444,6 +3560,7 @@ export function versionProgress({ version, backlogItems, ledger, releasedAt, spa
     slowest: timed.slice(0, 3).map((pkg) => ({ name: pkg.name, hours: round(pkg.wall / 60) })), untimed: packages.length - timed.length,
     ci: { merges: merges.length, waitHours: ciRows.length ? round(ciRows.reduce((sum, merge) => sum + merge.ci.rounds * merge.ciCost.after.wallMinutes, 0) / 60) : null, cancelled: merges.filter((merge) => merge.ci?.roundsRead?.state === 'cancelled').length, unmeasured: merges.filter((merge) => !ciRows.includes(merge) && merge.ci?.roundsRead?.state !== 'cancelled').length },
     etaDays: perDay && open.length ? round(open.length / perDay) : null,
+    promises: promiseReadings({ promises: ledger.promises, version, now }),
     cadence: spans ? { current: releaseCadence({ span: spans.current, version, backlogItems, ledger, now }), previous: spans.previous ? releaseCadence({ span: spans.previous, version: spans.previous.version, backlogItems, ledger, now }) : null } : null,
   }
 }
@@ -3457,6 +3574,7 @@ export function formatVersionProgressLines(progress) {
     `   ⓘ 這一版走到哪(${progress.version}):上一版發布後第 ${n(progress.days)} 天,做完 ${progress.done} 項、還有 ${progress.open} 項;現在卡在${progress.at ? label[progress.at] : '沒有未結的,可以收尾'}(等實作 ${stages.implement} 項、等核對 ${stages.review} 包、等 CI ${stages.ci} 輪、等使用者 ${stages.user} 項${progress.userItems.length ? `:${progress.userItems.join('、')}` : ''})`,
     `      未結的從提出到現在:中位 ${n(asked.medianDays, ' 天')}${asked.oldest ? `、最久 ${asked.oldest.id} ${asked.oldest.days} 天` : ''}${asked.undated ? `、提出日期量不到 ${asked.undated} 項` : ''};最久的三包(含暫停):${progress.slowest.length ? progress.slowest.map((pkg) => `${pkg.name} ${pkg.hours} 小時`).join('、') : '量不到'}${progress.untimed ? `(另 ${progress.untimed} 包沒有時間,可能更久)` : ''}`,
     `      為什麼久:合回 ${ci.merges} 次、等 CI 合計至少 ${n(ci.waitHours, ' 小時')}(沒加的:整輪被下一次推送取消 ${ci.cancelled} 次、量不到 ${ci.unmeasured} 次);照這一版到現在的速度,未結的還要約 ${progress.open ? n(progress.etaDays, ' 天') : '0 天'}(推估,不含等 CI 與等使用者)`,
+    formatPromiseLine(progress.promises),
     ...formatReleaseCadenceLines(progress.cadence),
   ]
 }

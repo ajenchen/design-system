@@ -137,7 +137,7 @@ Avatar **固定 48px square**,不隨 content 高度變化。content(label + desc
 
 | Mode × surface | 容器視覺 | Rationale |
 |------|---------|-----------|
-| **rich + `surface=form`**(預設,表單/訊息附件)| `border border-divider rounded-md bg-surface` | Rich = 「檔案 card」自立輪廓 —— 附件夾在表單或訊息內容中間,邊框讓每 row 視覺獨立、不跟周圍文字混在一起 |
+| **rich + `surface=form`**(預設,表單/訊息附件)| `border border-border rounded-md bg-surface`(卡片外框一律 `--border`:`../../tokens/color/color.spec.md`「何時 outer = `--border` vs `--divider`」;user 2026-12-23「原本規格不是border color token?」,BL-882。修前自己寫了淺一階的 `--divider`)| Rich = 「檔案 card」自立輪廓 —— 附件夾在表單或訊息內容中間,邊框讓每 row 視覺獨立、不跟周圍文字混在一起 |
 | **rich + `surface=upload-manager`**（背景上傳進度面板）| **無邊框 + 無 bg + 直角**(2026-09-25 B12 起列鋪滿面板寬,圓角碰到面板直邊會缺角,AI 推導;縮圖切角是 Avatar `shape="square"` 自己的圓角,不靠列);avatar 作每筆 item 視覺邊界 | box 自身已是容器 → card border 多餘＝雙層容器；avatar thumbnail 提供「每筆檔案」邊界節奏。2026-06-03 codify（`surface` prop 機械化）|
 | **compact + 有 status**（uploading / error / upload-manager completed，有 progress bar）| 無背景、無邊框,只靠 progress bar 提供 affordance | 「正在發生」/「剛發生」的動態 narrative,progress 本身就是視覺焦點 |
 | **compact + 無 progress**(form attachment 靜態態) | `bg-secondary rounded-md`(= neutral-3 色) | 靜態清單(form / 訊息附件)背景色區隔出「檔案 row」邊界,跟純文字內容區分。**為何 `bg-secondary` 不 `bg-neutral-3`**:`--secondary` 是 semantic token 經 `@theme inline` 橋接成合法 Tailwind utility,`--color-neutral-3` 是 primitive token(僅 `:root` CSS var)不生成 utility,寫 `bg-neutral-3` 會 silent 失效。對齊 Badge low / ProgressBar track SSOT(同色) |

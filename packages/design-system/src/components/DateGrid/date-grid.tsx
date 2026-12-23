@@ -8,6 +8,7 @@ import { DayPicker, Nav } from 'react-day-picker'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import 'react-day-picker/style.css'
 
+import { formatCount } from '@/design-system/lib/format-count'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { DEFAULT_DATE_LOCALE, resolveWeekStartsOn } from '@/design-system/lib/date-locale'
@@ -202,7 +203,7 @@ const DEFAULT_DATE_GRID_TEXT: DateGridText = {
   selectedSuffix: ',已選取',
   monthDropdown: '選擇月份',
   yearDropdown: '選擇年份',
-  weekNumber: (weekNumber) => `第 ${weekNumber} 週`,
+  weekNumber: (weekNumber) => `第 ${formatCount(weekNumber)} 週`,
   weekNumberHeader: '週數',
 }
 

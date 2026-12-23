@@ -28,7 +28,7 @@
  *   紅(L14): --selftest L14(拿掉箭頭的 z-index = 修前)只紅 a / b,c / d 當對照列必綠;修前建置(479a36c2 + 這則量測頁、沒修)三張表 a / b 都紅
  *   紅(L13): --selftest L13shift 只紅 c / d / f;L13stretch 只紅 g;L13click 只紅 b / g / h;L13first 只紅 e;L13center 只紅 p;L13paint 只紅 g;L13swatch 只紅 h;L13name 只紅 n;其餘當對照列必綠。
  *       35ab987a8 的建置沒有這則量測頁 → 開不起來 = 儀器失效(exit 2),不讀成通過
- *   紅(L12): --selftest L12color(字靜止就是連結色)只紅 a;L12stretch(拿掉延伸區)只紅 b / c / h2;L12href(拿掉 href = 只剩回呼)只紅 j / l / m;
+ *   紅(L12): --selftest L12color(字靜止就是連結色)只紅 a;L12hover(滑過色打回 --primary)只紅 b;L12stretch(拿掉延伸區)只紅 b / c / h2;L12href(拿掉 href = 只剩回呼)只紅 j / l / m;
  *       L12plain(一般左鍵沒交給 onRowOpen)只紅 k;L12intercept(攔下所有點擊的預設 = 不能另開分頁)只紅 l / m;L12underline(滑過加底線 = 跟網址格長一樣)只紅 q;其餘當對照列必綠
  *   紅(L11): --selftest 六種破法(圖示搬到連結外面 / 圖示改色 / 間距改 4 / 截斷時圖示會縮 / 連結撐滿 / 空值與打字狀態塞圖示)各只紅自己那幾項,其餘當對照列必綠;
  *       eb985952 的建置沒有這則量測頁 → 開不起來 = 儀器失效(exit 2),不讀成通過
@@ -190,7 +190,9 @@ async function injectBreaks(kind) {
   // L14(樹狀表的展開箭頭):拿掉箭頭的 z-index(= 修前:箭頭排在延伸區之前,照樹的順序被延伸區的 ::before 蓋住)
   if (kind === 'L14') await page.addStyleTag({ content: '[data-dt-expander]{z-index:auto!important}' })
   if (kind === 'L12underline') await page.addStyleTag({ content: 'button[data-link-stretch]:hover, button[data-link-stretch]:hover *{text-decoration:underline!important}' })
-  if (kind === 'L12color') await page.addStyleTag({ content: 'button[data-link-stretch]{color:var(--primary)!important}' })
+  if (kind === 'L12color') await page.addStyleTag({ content: 'button[data-link-stretch]:not(:hover){color:var(--primary)!important}' })
+  // L12hover:滑過的字色打回平常的藍(= 2026-12-23 前;BL-882)
+  if (kind === 'L12hover') await page.addStyleTag({ content: 'button[data-link-stretch]:hover{color:var(--primary)!important}' })
   if (kind === 'L12stretch') await page.addStyleTag({ content: 'button[data-link-stretch]::before{display:none!important}' })
   // L12href:有網址的標題格拿掉 href(= 修前:只能是按鈕、不能另開分頁);L12plain:一般左鍵在捕獲階段吞掉(= 沒交給 onRowOpen);
   // L12intercept:Cmd / Ctrl+點與中鍵也擋下預設(= 攔下所有點擊,不能另開分頁)。三種都只碰「任務(有網址)」那一欄
@@ -1161,12 +1163,12 @@ currentBreak = null
 //   (2026-11-29 深夜加,欄 titleLink 同時有 onRowOpen 與 getRowHref)j 有網址 = 真連結(<a href="/ops/tasks/OPS-118">、同一分頁)
 //   k 一般左鍵點空白處 = 呼叫 onRowOpen、不導覽、不進編輯  l Cmd / Ctrl+點 = 不呼叫 onRowOpen、瀏覽器開新分頁(網址 = href)
 //   m 中鍵 = 同 l  o 只有回呼的 title 欄 = 按鈕(不是連結)
-// --selftest:L12color 字靜止就是連結色 → a 紅;L12stretch 拿掉延伸區 → b c h2 紅;L12href 拿掉 href → j l m 紅;
+// --selftest:L12color 字靜止就是連結色 → a 紅;L12hover 滑過色打回 --primary → b 紅;L12stretch 拿掉延伸區 → b c h2 紅;L12href 拿掉 href → j l m 紅;
 //   L12plain 一般左鍵沒交給 onRowOpen → k 紅;L12intercept 擋下 Cmd / Ctrl+點與中鍵的預設 → l m 紅;
 //   L12underline 滑過畫底線(= 跟網址格看不出差別)→ q 紅;其餘當對照列必綠。
 //   q(BL-259,user 2026-12-05「1. 可以」):可開啟的標題欄滑過只變連結色、不畫底線;網址格滑過照舊畫底線(L2 / L10 的 underlineAt 量),兩者分得開。
 const TITLE_PROBE = DT('openable-title-probe')
-const L12_TARGETS = { L12color: 'a', L12stretch: 'bch', L12href: 'jlm', L12plain: 'k', L12intercept: 'lm', L12underline: 'q' }
+const L12_TARGETS = { L12color: 'a', L12hover: 'b', L12stretch: 'bch', L12href: 'jlm', L12plain: 'k', L12intercept: 'lm', L12underline: 'q' }
 const openLog = () => page.evaluate(() => document.querySelector('[data-title-open-log]')?.getAttribute('data-title-open-log') ?? null)
 const titleCellReport = (probe, r, col) => page.evaluate(([probe, r, col]) => {
   const cell = document.querySelector(`[data-probe="${probe}"] [role="row"][data-row-index="${r}"] [data-column-id="${col}"][data-cell-id]`)
@@ -1178,7 +1180,7 @@ const titleCellReport = (probe, r, col) => page.evaluate(([probe, r, col]) => {
   const colorOf = (v) => { const s = document.createElement('span'); s.style.color = `var(${v})`; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c }
   return {
     id: cell.getAttribute('data-cell-id'), cell: rect(cell), btn: btn ? rect(btn) : null, pencil: pencil ? rect(pencil) : null,
-    color: btn ? getComputedStyle(btn).color : null, fg: colorOf('--foreground'), primary: colorOf('--primary'),
+    color: btn ? getComputedStyle(btn).color : null, fg: colorOf('--foreground'), primary: colorOf('--primary'), hoverBlue: colorOf('--primary-hover'),
     hovered: btn?.matches(':hover') ?? false, cellTab: cell.tabIndex, btnTab: btn?.tabIndex ?? null,
   }
 }, [probe, r, col])
@@ -1201,7 +1203,7 @@ for (const brk of SELFTEST ? Object.keys(L12_TARGETS) : [null]) {
   await page.mouse.move(p.x, p.y); await settle()
   const hv = await titleCellReport('normal', 0, 'title')
   const cursor = await page.evaluate(({ x, y }) => { const h = document.elementFromPoint(x, y); return h ? getComputedStyle(h).cursor : null }, p)
-  check('L12', `${tag}b 滑過空白處 = 滑過標題、字換連結色、手形`, hv.hovered && hv.color === hv.primary && cursor === 'pointer', JSON.stringify({ hovered: hv.hovered, color: hv.color, cursor }), ctl('b'))
+  check('L12', `${tag}b 滑過空白處 = 滑過標題、字換 hover 藍(--primary-hover)、手形`, hv.hovered && hv.color === hv.hoverBlue && hv.hoverBlue !== hv.primary && cursor === 'pointer', JSON.stringify({ hovered: hv.hovered, color: hv.color, cursor }), ctl('b'))
   // q 自己滑到標題字上量(不借 b 的空白處:L12stretch 拿掉延伸區後空白處不算滑過按鈕,但 q 量的是字的底線,跟延伸區無關)
   await page.mouse.move(g.btn.x + Math.min(8, g.btn.w / 2), g.btn.y + g.btn.h / 2); await settle()
   const noUnderline = await page.evaluate(() => { const b = document.querySelector('[data-probe="normal"] [role="row"][data-row-index="0"] [data-column-id="title"] [data-link-stretch]'); return !!b && b.matches(':hover') && ![b, ...b.querySelectorAll('*')].some((e) => getComputedStyle(e).textDecorationLine.includes('underline')) })

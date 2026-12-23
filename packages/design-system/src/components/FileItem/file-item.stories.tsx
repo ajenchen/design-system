@@ -28,11 +28,11 @@ export default meta
 // 讓鈕置中溢出、不撐高列,命中區仍 24(命中 ≡ 可視,ds-canonical/references/hit-area-canonical.md);
 // 判準住 item-anatomy.spec.md「結構:四個獨立 slot」的 suffix 表(Inline Action 列:點擊靶子 ≤ 24px)。
 
-// 同一張人像照(圖片檔,縮圖就是照片本身)的三種狀態;上傳中 40% = 3.0 / 7.5 MB,完成後 7.5 MB,前後對得上(之前上傳中寫 5.7 MB of 7.5MB、完成後寫 5.7 MB)
+// 一次上傳三位新同仁的照片(都是圖片檔,縮圖就是照片本身;2026-12-23 前三列是同一張,真實情境不會這樣,BL-891);上傳中 40% = 3.0 / 7.5 MB,對得上
 const RICH_FILES: DemoFile[] = [
-  { uid: 'rich-uploading', name: 'Alan Profile.png', mimeType: 'image/png', status: 'uploading', progress: 40, uploadingText: '3.0 MB / 7.5 MB', size: '7.5 MB', thumbnailSrc: ALAN_PROFILE_PNG },
+  { uid: 'rich-uploading', name: 'Bob Lin Profile.png', mimeType: 'image/png', status: 'uploading', progress: 40, uploadingText: '3.0 MB / 7.5 MB', size: '7.5 MB', thumbnailSrc: demoPersonPhoto('Bob Lin', 96) },
   { uid: 'rich-completed', name: 'Alan Profile.png', mimeType: 'image/png', status: 'completed', size: '7.5 MB', thumbnailSrc: ALAN_PROFILE_PNG, url: demoPersonPhoto('Alan Chen', 800) },
-  { uid: 'rich-error', name: 'Alan Profile.png', mimeType: 'image/png', status: 'error', progress: 65, size: '7.5 MB', thumbnailSrc: ALAN_PROFILE_PNG },
+  { uid: 'rich-error', name: 'Carol Lee Profile.png', mimeType: 'image/png', status: 'error', progress: 65, size: '1.2 MB', thumbnailSrc: demoPersonPhoto('Carol Lee', 96) },
 ]
 
 export const Rich = {

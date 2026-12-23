@@ -10,6 +10,7 @@ import type { CalendarViewOption, CalendarView } from './calendar-toolbar-contex
 import type { CalendarEventSource } from './calendar-event-source'
 import type { CalendarEventSegment } from './calendar-layout'
 import type { CalendarEventDetail, CalendarEventDetailLabels } from './calendar-event-detail'
+import { formatCount } from '@/design-system/lib/format-count'
 
 /**
  * ── 消費的 SSOT ──(與 calendar.tsx 檔頭同一份,這裡只列本檔用到的)
@@ -276,16 +277,16 @@ const DEFAULT_LABELS: CalendarLabels = {
   // 2026-11-25 前寫死在格陣上
   grid: (monthTitle) => `月行事曆,${monthTitle}`,
   // 2026-11-25 前是「2026-07-15,N 個事件」(yyyy-MM-dd,不念星期、不分今天)
-  day: (fullDate, eventCount) => `${fullDate},${eventCount} 個事件`,
+  day: (fullDate, eventCount) => `${fullDate},${formatCount(eventCount)} 個事件`,
   // 同 DateGrid 的日期鈕名稱(date-grid.tsx labelDayButton「今天,」前綴)
   todayPrefix: '今天,',
   // 2026-11-25 加(週數欄):欄頭「週」照規格字面;週數格念「第 27 週」(只念數字聽不出是週數)
   weekNumberHeader: '週',
-  weekNumber: (week) => `第 ${week} 週`,
+  weekNumber: (week) => `第 ${formatCount(week)} 週`,
   // 2026-11-25 前寫死在事件方塊上「事件:{標題}」(只有標題,聽不到時間與日期)
   event: (title, when, allDay) => `${title},${when}${allDay ? ',全天' : ''}`,
   // 2026-11-26 加(「+N」改成按鈕):規格字面「{日期},還有 {N} 個事件」;日期用日期停靠點同一個完整日期【AI 推導】
-  more: (fullDate, count) => `${fullDate},還有 ${count} 個事件`,
+  more: (fullDate, count) => `${fullDate},還有 ${formatCount(count)} 個事件`,
   // 同 Popover × 的 DS 預設(popover.tsx PopoverCloseButton「關閉」);浮層本身的名稱 = 標題日期,讀屏先念到是哪一天的清單【AI 推導】
   moreListClose: '關閉',
   // 2026-11-26 加(事件詳情浮層):× 同 Popover 預設「關閉」;欄位名與佔位字【AI 推導】(佔位照 InlineEdit 空值的「加上…」寫法,inline-edit.spec.md「空值」)
@@ -318,17 +319,17 @@ const DEFAULT_LABELS: CalendarLabels = {
   weekNext: '下一週',
   dayPrev: '前一天',
   dayNext: '後一天',
-  agendaPrev: (days) => `前 ${days} 天`,
-  agendaNext: (days) => `後 ${days} 天`,
+  agendaPrev: (days) => `前 ${formatCount(days)} 天`,
+  agendaNext: (days) => `後 ${formatCount(days)} 天`,
   viewNav: (viewName) => `行事曆${viewName}導覽`,
   weekGrid: (title) => `週行事曆,${title}`,
   dayGrid: (title) => `日行事曆,${title}`,
   agenda: (title) => `議程,${title}`,
   slot: (fullDate, time) => `${fullDate} ${time}`,
   allDay: '全天',
-  allDayCell: (fullDate, eventCount) => `${fullDate},全天,${eventCount} 個事件`,
+  allDayCell: (fullDate, eventCount) => `${fullDate},全天,${formatCount(eventCount)} 個事件`,
   goToDay: (fullDate) => `${fullDate},切到日檢視`,
-  goToWeek: (week) => `第 ${week} 週,切到週檢視`,
+  goToWeek: (week) => `第 ${formatCount(week)} 週,切到週檢視`,
   agendaEmpty: '沒有事件',
 }
 

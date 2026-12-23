@@ -40,7 +40,12 @@ const FILES = ['名稱', '最後修改', '修改者']
 const DUE_SOON = 'Due soon'
 export const CASES = [
   { story: 'icon-collapse', steps: [{ click: null, h1: DUE_SOON, ...PENDING }] },
-  { story: 'group-action', steps: [{ click: null, h1: '結帳流程改版', table: '進行中的議題', headers: PENDING.headers, rows: 3, dl: false }] },
+  { story: 'group-action', steps: [{ click: null, h1: '結帳流程改版', table: '進行中的議題', headers: PENDING.headers, rows: 4, dl: false }] },
+  { story: 'nav-count-badge', steps: [
+    { click: null, h1: '結帳流程改版', table: '進行中的議題', headers: PENDING.headers, rows: 4, dl: false },
+    { click: '付款頁', h1: '付款頁', table: '進行中的議題', headers: PENDING.headers, rows: 2, dl: false },
+    { click: DUE_SOON, h1: DUE_SOON, ...PENDING },
+  ] },
   { story: 'offcanvas', steps: [{ click: null, h1: DUE_SOON, ...PENDING }] },
   { story: 'integration-sidebar', steps: [{ click: null, h1: DUE_SOON, ...PENDING }] },
   { story: 'mixed-content', steps: [

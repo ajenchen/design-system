@@ -85,7 +85,7 @@ benchmark:
 ### Slot
 
 - **`actions`**:consumer 提供 **md** Buttons(放不下時自動收進「⋯」,見上方「寬度邊界」;size rationale 見「Size canonical」);**一律 `variant=tertiary`**(含 destructive — `Trash` 等 icon + label 已辨識危險)— **不用 primary、destructive 不上 danger 紅填色**(2026-07-17 da3 決策清單第 19 題記為定案、查無 user 原話 —— 2026-12-06 knowledge-prune 改標 AI 推導;理由:批次刪除鈕點下去是**開確認 dialog**非直接刪,紅色強調留給 dialog 內確認最終不可逆 action;對齊 UX Movement / GitLab Pajamas「紅留給不可逆最終確認」;原指標『Inline destructive 不用高強調』在 button.spec.md 查無此節,來源不明)
-- **count 區**:`已選 {N} 項`(內建)。N 一律是選取的總數:`totalSelected` 是數字時用它,否則 `selection.length`;DataTable 開 `preserveSelectionOnFilter` 時,篩選後看不到的已選列也算在 N 裡(例:5 列已選、篩選後只看得到其中 3 列 → 照樣「已選 5 項」),不另標被篩選隱藏幾個(拿掉的依據與升版對照見「API」程式碼下方 `hiddenByFilter` 那段)
+- **count 區**:`已選 {N} 項`(內建,N 加千分位:`../../lib/i18n/README.md`「帶參數的句子 = 函式」)。N 一律是選取的總數:`totalSelected` 是數字時用它,否則 `selection.length`;DataTable 開 `preserveSelectionOnFilter` 時,篩選後看不到的已選列也算在 N 裡(例:5 列已選、篩選後只看得到其中 3 列 → 照樣「已選 5 項」),不另標被篩選隱藏幾個(拿掉的依據與升版對照見「API」程式碼下方 `hiddenByFilter` 那段)
 - **clear**:`<Button iconOnly size=md variant=text dismiss />`(內建,觸發 `onClearSelection`)
 
 #### Size canonical(2026-05-04 升 SSOT)

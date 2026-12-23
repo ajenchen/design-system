@@ -60,7 +60,7 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li><StoryLink kind="Design System/Components/Button/展示" name="預設">送出申請或儲存草稿</StoryLink>時，先決定哪個動作最重要。</li>
           <li>動作圖示放文字前，展開箭頭放最後。<StoryLink kind="Design System/Components/Button/展示" name="純圖示">純圖示按鈕</StoryLink>省略箭頭，另給讀屏名稱。<StoryLink kind="Design System/Components/Button/展示" name="顯示通知與待辦數量">計數</StoryLink>放文字旁，沒有文字才疊在圖示右上角。</li>
-          <li>刪除按鈕加 <code>danger</code>。還要確認時用 <code>secondary</code>，工具列用 <code>text</code>。<StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">確認後無法復原</StoryLink>才用 <code>primary</code>。</li>
+          <li>按下去就直接刪除時，用紅底的 <code>primary</code> 加 <code>danger</code>，例如<StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">確認框的最後一顆</StoryLink>。還會再確認的刪除按鈕預設用一般顏色，想先提醒使用者時再加 <code>danger</code>。</li>
           <li>尚未符合條件時<StoryLink kind="Design System/Components/Button/展示" name="停用">說明原因</StoryLink>。送出後仍在處理時，顯示<StoryLink kind="Design System/Components/Button/展示" name="載入中">載入進度</StoryLink>。</li>
         </TutorialList>
       </UsageSection>

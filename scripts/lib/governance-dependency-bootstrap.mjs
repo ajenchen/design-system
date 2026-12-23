@@ -691,6 +691,8 @@ export const NPM_BUNDLED_TRIAGED_FINDINGS = Object.freeze({
   'postcss-selector-parser': Object.freeze({
     advisories: Object.freeze([
       Object.freeze({ source: 1243380, range: '>=7.0.0 <7.1.6', url: 'https://github.com/advisories/GHSA-rj75-hqrm-r3gf', severity: 'moderate' }),
+      // 11.21.3 內建的 7.1.6 也在範圍內(修在 7.1.8,沒有任何 npm 11 帶);npm 12.2.3 內建的也是 7.1.6
+      Object.freeze({ source: 1254466, range: '>=7.0.0 <7.1.8', url: 'https://github.com/advisories/GHSA-67xj-gfww-g738', severity: 'moderate' }),
     ]),
   }),
   // 還沒有修正版(最新 4.0.0 也在範圍內)。條件是「呼叫端把外來的屬性名當 context 傳進去」;npm 只有 `npm init` 經 init-package-json 用它,

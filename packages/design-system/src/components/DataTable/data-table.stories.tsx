@@ -35,7 +35,6 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { DataTableRowMoveItems } from './data-table-row-move'
 import { Field, FieldLabel, FieldDescription, FieldError, useFormValidation } from '@/design-system/components/Field/field'
 import { Slider } from '@/design-system/components/Slider/slider'
-import { UNFREEZE_MIN_SCROLL_AREA_PX } from './lib/pinned-fit'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
 import { Toolbar, ToolbarOverflowMenu } from '@/design-system/patterns/action-bar/toolbar'
@@ -506,15 +505,14 @@ const TEAM_DOCS: TeamDoc[] = [
   { id: 'DOC-4', title: '舊版 API 淘汰時程', owner: '吳承恩', updatedAt: '2026/10/15' },
 ]
 function CellHoverActionsDemo() {
-  const [log, setLog] = React.useState<string[]>([])
   const cols = React.useMemo<DataTableColumnDef<TeamDoc>[]>(() => [
     { id: 'title', header: '文件', meta: { width: 260 }, cell: ({ row }) => (
       // flex-1:整格寬,鈕貼在格的右緣(短標題不被蓋住);被鈕蓋住的那一格撐滿、掛 hover-reveal-overlay-content(鈕出現時第一行字尾淡出)
       <DataTableCellContent className="flex-1">
         <span className="min-w-0 flex-1 break-words hover-reveal-overlay-content">{row.original.title}</span>
         <ItemSuffix hoverReveal hoverGroup="cell">
-          <Button variant="text" size="xs" iconOnly startIcon={Eye} aria-label={`在側邊預覽「${row.original.title}」`} onClick={() => setLog((prev) => [...prev, `預覽 ${row.original.id}`])} />
-          <Button variant="text" size="xs" iconOnly startIcon={Copy} aria-label={`複製「${row.original.title}」的連結`} onClick={() => setLog((prev) => [...prev, `複製連結 ${row.original.id}`])} />
+          <Button variant="text" size="xs" iconOnly startIcon={Eye} aria-label={`在側邊預覽「${row.original.title}」`} onClick={() => toast({ title: '正在側邊預覽', description: row.original.title })} />
+          <Button variant="text" size="xs" iconOnly startIcon={Copy} aria-label={`複製「${row.original.title}」的連結`} onClick={() => toast({ title: '已複製連結', description: row.original.title })} />
         </ItemSuffix>
       </DataTableCellContent>
     ) },
@@ -522,10 +520,10 @@ function CellHoverActionsDemo() {
     { accessorKey: 'updatedAt', header: '更新於', meta: { type: 'string', width: 140 } },
   ], [])
   return (
-    <div className="flex max-w-3xl flex-col gap-[var(--layout-space-loose)]">
+    <div className="max-w-3xl">
+      <Toaster />
       {/* 標題會換行:每一列從第一行對齊比較好讀(自訂格不算換行欄,不寫會整列置中) */}
       <DataTable columns={cols} data={TEAM_DOCS} maxHeight="none" verticalAlign="top" getRowId={(r) => r.id} />
-      <output><SpecLabel>{log.length ? log.join('、') : '還沒有按過鈕'}</SpecLabel></output>
     </div>
   )
 }
@@ -1032,16 +1030,15 @@ export const PinnedColumns: Story = {
 }
 
 /* ── 凍結欄自動解凍(2026-12-08,BL-363;規則 data-table.spec.md 三區域架構「Left / Right 區」的「凍結欄 RWD」句,BL-005)──
-   表格外框寬由範例自己的拉桿控制(不是 DataTable 的參數)。讀數只為了讓讀者看見門檻:表格框寬 = 根節點內容寬(不含外框線),
-   可捲動區 = 表格框寬 − 表頭左區 − 表頭右區(含垂直捲軸,跟規格的量法同一個;2026-12-14 起不讀表頭中間區的寬 —— 單盒結構下它跟著捲動、等於中間各欄寬總和),
-   門檻讀 lib/pinned-fit.ts 的常數,不另寫數字。產品用不到這段量測 —— 凍結 / 解凍是 DataTable 自己做的。 */
+   表格外框寬由範例自己的拉桿控制(不是 DataTable 的參數)。拉桿下只寫現在哪幾欄釘著,讓讀者對得上畫面;
+   門檻與可捲動區的量法住規格與閘(data-table-invariants I55),不放進給讀者看的範例(BL-891)。 */
 const UNFREEZE_DEMO_MIN = 240
 const UNFREEZE_DEMO_MAX = 880
 function PinnedAutoUnfreezeDemo() {
   const { rows, editButton, moreMenu, dialogs } = useProductRowActions(sampleData)
   const [width, setWidth] = React.useState(UNFREEZE_DEMO_MAX)
   const frameRef = React.useRef<HTMLDivElement>(null)
-  const [reading, setReading] = React.useState<{ frame: number; scroll: number; frozen: string[] } | null>(null)
+  const [pinned, setPinned] = React.useState<string[] | null>(null)
   React.useLayoutEffect(() => {
     const host = frameRef.current
     const root = host?.querySelector<HTMLElement>('[data-data-table-outer]')
@@ -1049,10 +1046,7 @@ function PinnedAutoUnfreezeDemo() {
     if (!root || !center) return
     const read = () => {
       const left = root.querySelector<HTMLElement>('[data-datatable-header-panel="left"]')
-      const right = root.querySelector<HTMLElement>('[data-datatable-header-panel="right"]')
-      const frozen = left ? [...left.querySelectorAll<HTMLElement>('[role="columnheader"]')].map((h) => h.textContent?.trim() ?? '').filter(Boolean) : []
-      // 單盒結構(2026-12-14,BL-011)下表頭中間區跟著捲動、寬 = 中間各欄寬總和,不再等於可捲動區 → 照規格的量法用框寬扣掉兩側凍結區
-      setReading({ frame: root.clientWidth, scroll: root.clientWidth - (left?.offsetWidth ?? 0) - (right?.offsetWidth ?? 0), frozen })
+      setPinned(left ? [...left.querySelectorAll<HTMLElement>('[role="columnheader"]')].map((h) => h.textContent?.trim() ?? '').filter(Boolean) : [])
     }
     read()
     // 解凍 / 恢復只改左區與中間區的分界(表格框寬不變)→ 看表頭中間區的寬;框寬由拉桿改 → 看根節點
@@ -1071,9 +1065,7 @@ function PinnedAutoUnfreezeDemo() {
             <FieldLabel>表格寬度</FieldLabel>
             <Slider value={[width]} onValueChange={(v) => setWidth(v[0] ?? UNFREEZE_DEMO_MAX)} min={UNFREEZE_DEMO_MIN} max={UNFREEZE_DEMO_MAX} step={1} />
             <FieldDescription>
-              {reading
-                ? `表格框寬 ${reading.frame} px:可捲動區 ${reading.scroll} px / 門檻 ${UNFREEZE_MIN_SCROLL_AREA_PX} px;凍結中:${reading.frozen.join('、') || '無(全部解凍)'}`
-                : `門檻 ${UNFREEZE_MIN_SCROLL_AREA_PX} px`}
+              {pinned?.length ? `目前釘選：${pinned.join('、')}` : '目前沒有釘選的資料欄'}
             </FieldDescription>
           </Field>
           <div ref={frameRef} data-unfreeze-demo-frame="" style={{ width, maxWidth: '100%' }}>
@@ -1097,7 +1089,7 @@ export const PinnedAutoUnfreeze: Story = {
   parameters: {
     docs: {
       description: {
-        story: '縮窄表格，觀察哪些欄位會暫時解除釘選。滑桿和寬度讀數只供這個範例使用。',
+        story: '縮窄表格，觀察哪些欄位會暫時解除釘選。滑桿只供這個範例使用。',
       },
     },
   },
@@ -1347,7 +1339,7 @@ export const BooleanControlSpreadsheet: Story = {
 
 // ── 可開啟的文字欄(type: 'title' + meta.onRowOpen;user 2026-11-27 H7;data-table.spec.md「Navigate-valued cell 通用類別」)──
 // 任務標題點了開這一筆的詳情(產品自己決定怎麼開,這裡是對話框);能編輯時滑過出現鉛筆,按鉛筆才改標題。
-// 字靜止是主文字色、滑過整格才換連結色。scripts/gates/browser/data-table-link-cell-invariant.mjs L12 量「量測頁」那一則。
+// 字靜止是主文字色、滑過整格才換 hover 藍。scripts/gates/browser/data-table-link-cell-invariant.mjs L12 量「量測頁」那一則。
 interface OpsTaskRow { id: string; title: string; status: string; owner: string; summary: string }
 const TASK_STATUS_OPTIONS = [
   { value: 'todo', label: '未開始' },

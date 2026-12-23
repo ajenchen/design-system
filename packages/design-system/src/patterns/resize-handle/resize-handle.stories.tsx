@@ -57,16 +57,14 @@ function ColumnSizeDemo() {
         <SegmentedControlItem value="limited">上限 320px</SegmentedControlItem>
         <SegmentedControlItem value="disabled">停用</SegmentedControlItem>
       </SegmentedControl>
-      <ExampleGroup align="start" className="max-w-sm">
-        <ColumnDemo key={mode} disabled={mode === 'disabled'} max={mode === 'limited' ? 320 : undefined} />
-        <ExampleCaption>
-          {mode === 'disabled'
-            ? '只保留分隔線。無法拖曳，按 Tab 也會略過。'
-            : '拖曳右側邊線，或聚焦後按左右鍵，每次移動 16px。按 Home 回到 120px。'}
-          {mode === 'limited' && '按 End 跳到 320px。'}
-          {mode === 'free' && '沒有上限時，按 End 不會改變欄寬。'}
-        </ExampleCaption>
-      </ExampleGroup>
+      <DocText>
+        {mode === 'disabled'
+          ? '只保留分隔線。無法拖曳，按 Tab 也會略過。'
+          : '拖曳右側邊線，或聚焦後按左右鍵，每次移動 16px。按 Home 回到 120px。'}
+        {mode === 'limited' && '按 End 跳到 320px。'}
+        {mode === 'free' && '沒有上限時，按 End 不會改變欄寬。'}
+      </DocText>
+      <ColumnDemo key={mode} disabled={mode === 'disabled'} max={mode === 'limited' ? 320 : undefined} />
     </div>
   )
 }

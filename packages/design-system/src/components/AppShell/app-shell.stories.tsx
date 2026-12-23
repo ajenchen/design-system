@@ -8,7 +8,7 @@ import { userEvent, within } from 'storybook/test'
 import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import { Search, Filter, ArrowUpDown, Info, ListChecks, FileText, CalendarDays, List, SquareKanban, Link2, ExternalLink, MessageSquare, type LucideIcon } from 'lucide-react'
 import { AppShell, AppShellAside, SkipToMain, useAppShell } from './app-shell'
-import { AcmeSidebar, PageHeader, GlobalHeader, PlatformAppBar, ActiveSprintView, navLabel, ISSUES, ISSUE_DETAIL_WIDTH, IssueDetail, type Issue } from './_demo-helpers'
+import { AcmeSidebar, PageHeader, GlobalHeader, PlatformAppBar, ActiveSprintView, navLabel, ISSUES, ISSUE_DETAIL_WIDTH, IssueDetail, type DemoProject, type Issue } from './_demo-helpers'
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 import {
   AgentPanel,
@@ -516,12 +516,12 @@ const BOARD_PAGE_VIEWS: { value: string; label: string; icon: LucideIcon }[] = [
 ]
 
 // 側欄「Projects」群組:頁面是某一個專案 → 側欄選中那個專案、標頭 = 專案名(sidebar.spec.md「選中項的字 = 那一頁標頭的字」;
-// 寫法同 ../Sidebar/sidebar.stories.tsx「所有專案」:標頭 = 選中的專案 ?? navLabel)。看板資料是 Mobile App v2 的,另外兩個專案只放一句說明。
-const BOARD_PROJECTS = [
-  { id: 'proj-mobile-v2', label: 'Mobile App v2' },
+// 寫法同 ../Sidebar/sidebar.stories.tsx「所有專案」:標頭 = 選中的專案 ?? navLabel)。看板資料是 Mobile App v2 的,其他專案只放一句說明。
+const BOARD_PROJECTS: DemoProject[] = [
+  { id: 'proj-mobile-v2', label: 'Mobile App v2', children: [{ id: 'proj-mobile-ios', label: 'iOS' }, { id: 'proj-mobile-android', label: 'Android' }] },
   { id: 'proj-web-checkout', label: 'Web Checkout' },
   { id: 'proj-payments-api', label: 'Payments API' },
-] as const
+]
 const BOARD_PROJECT = BOARD_PROJECTS[0]
 
 /** 範例沒有內容可放的頁:一句說明(同下方「另外兩個分頁」的寫法);主內容區 / 分頁內容沒有外框 → 靠上(empty.spec.md「垂直定位」無框)。
@@ -533,7 +533,7 @@ const BoardPageNote = ({ icon, children }: { icon: LucideIcon; children: string 
 
 function BoardViewPage({ initialPrefs }: { initialPrefs?: React.ComponentProps<typeof BoardView>['initialPrefs'] }) {
   const [activeId, setActiveId] = React.useState<string>(BOARD_PROJECT.id)
-  const project = BOARD_PROJECTS.find((p) => p.id === activeId)
+  const project = BOARD_PROJECTS.flatMap((p) => [p, ...(p.children ?? [])]).find((p) => p.id === activeId)
   return (
     <I18nProvider labels={EN_US_LABELS}>
       <Tabs defaultValue="board">

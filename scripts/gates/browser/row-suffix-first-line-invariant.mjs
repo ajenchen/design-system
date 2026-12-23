@@ -13,14 +13,14 @@
  *   32 的下拉對第一行 = 紅 / 對兩行中間 = 綠」兩格,「列後面的三個位置」那一則加通知設定三列並要求量到 ≥ 3 處(minTallRowEnd)。
  *   item-anatomy.spec.md「24px 閾值對齊規則」核心原則同步一句(列尾大也照「> 24px」兩列算),公式與文字塊中心那句未改。
  *   MenuItem 那條加「有第二行行尾的列」怎麼排,DropdownMenu `badge` 改放第一行行尾,「尚未提供」只剩成組切換;本檔宣告實作的三句一字未改,判定不用改。
- *   量測跟著加:位置段加 Command「跳到對話」(名字後面 × 2 / 第一行行尾 × 5 / 第二行行尾 × 3)、DropdownMenu「大頭像選項的 Badge」(badge 在第一行行尾 × 2 + 列尾 × 1;
+ *   量測跟著加:位置段加 Command「跳到對話」(名字後面 × 2 / 第一行行尾 × 5 / 第二行行尾 × 3)、DropdownMenu「大頭像選項的 Badge」(2026-12-22 起:成員數 + 未讀數分在第一 / 第二行行尾 × 1、沒有說明時合在第一行 × 1、列尾 × 3;
  *   修前 badge 組進列尾 → 這一則第一行行尾 0 個 = 儀器失效)、MenuItem 探針第五 / 六列;水平段加「跳到對話」的行尾(兩條排法都量)
  *   (`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 的大頭像 + 說明列走成組切換)、「一條限制」倒數第二列拿掉「尚未提供」;menu-item.spec.md
  *   「後綴的位置與對齊」第一條末尾加同一句例外、「仍未提供」改成成組切換的寫法;本檔宣告實作的句子一字未改,
  *   本檔量的範例沒有滑過才出現的列尾,判定不用改。成組切換本身由 hover-reveal-no-reserve-invariant 的 swap 表面量(滑過 / 鍵盤,對照組 --control-swap)
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 名字後面 | `<ItemContent labelEndContent>` | `labelEndContent`(同名轉給 ItemContent;0.1.0-beta.168) |」
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第一行行尾 | `<ItemContent labelLineEndContent>` | `tag`(DropdownMenu 的 `badge` 跟 `tag` 同時有時也在這裡」
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | `descriptionLineEndContent`(同名轉給 ItemContent,要有 `description`;0.1.0-beta.168) |」
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第一行行尾 | `<ItemContent labelLineEndContent>` | `tag`(DropdownMenu 的 `badge` 跟 `tag` 同時有、又沒有說明時也在這裡」
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | `descriptionLineEndContent`(同名轉給 ItemContent,要有 `description`;0.1.0-beta.168);DropdownMenu 的 `badge` 跟 `tag`、`description` 同時有時自動放這裡 |」
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 列尾 | `<ItemSuffix>` | `endContent`、`switchIndicator`(DropdownMenu 的 `endIcon` / `shortcut`、單獨的 `badge` 組進 `endContent`) |」
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「**有第二行行尾(`descriptionLineEndContent`)的列**:右邊一定看得到第 3 題的東西 → 大頭像 + 說明的列 `endContent` / 開關排在第一行行尾的最右邊、不放列尾(不論有沒有 `tag`,第 1 題);小前綴的列列尾照舊在第一行,和兩個行尾並存。」
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「這種列的第一行行尾(`tag` 與排在它右邊的操作)跟第二行行尾一起由 `ItemContent` 排,右緣對成一直線、與字的最小距離照下一條;」
@@ -1036,8 +1036,8 @@ const S_TARGETS = [
   { id: 'design-system-patterns-item-anatomy--menu-item-row-end-probe', min: { 'label-line-end': 4, 'description-line-end': 2, 'row-end': 3 }, minBlock: 1, minFirstLine: 2, waitFor: ['[data-item-slot]'] },
   // MenuItem 的名字後面與第二行行尾(BL-370):Command「跳到對話」—— 名字後面「外部」× 2、第一行行尾時間 × 5、第二行行尾未讀數 × 3,沒有列尾
   { id: 'design-system-internal-command-展示--conversation-switcher', min: { 'label-end': 2, 'label-line-end': 5, 'description-line-end': 3 }, waitFor: ['[data-item-slot="description-line-end"]'] },
-  // DropdownMenu 大頭像 + 說明的選項:只有 `badge` 的兩列與只有外部連結箭頭的那一列 = 列尾、跟頭像同一條線;`tag` + `badge` 那一列 = 第一行行尾。badge 一律放第一行行尾時列尾只剩 1 個 = 這一則儀器失效(紅)
-  { id: 'design-system-components-dropdownmenu-展示--badge-on-avatar-rows-open', scope: '[role="menu"]', min: { 'label-line-end': 1, 'row-end': 3 }, minBlock: 3, waitFor: ['[role="menu"] [data-item-slot]'] },
+  // DropdownMenu 大頭像 + 說明的選項:只有 `badge` 的兩列與只有外部連結箭頭的那一列 = 列尾、跟頭像同一條線;`tag` + `badge` + 說明那一列 = 人數第一行、未讀數第二行(badge 排回第一行時第二行行尾 0 個 = 紅);沒有說明那一列兩者都在第一行行尾。badge 一律放第一行行尾時列尾只剩 1 個 = 這一則儀器失效(紅)
+  { id: 'design-system-components-dropdownmenu-展示--badge-on-avatar-rows-open', scope: '[role="menu"]', min: { 'label-line-end': 2, 'description-line-end': 1, 'row-end': 3 }, minBlock: 3, waitFor: ['[role="menu"] [data-item-slot]'] },
   // 對齊容器(24px 閾值):小圖示 + 說明 + tag(第一行行尾)× 2、大頭像 + 說明 + 列尾箭頭 × 2
   { id: 'design-system-patterns-item-anatomy--alignment-threshold', min: { 'label-line-end': 2, 'row-end': 2 }, waitFor: ['[data-item-slot]'] },
   // FileItem 大縮圖版(2026-12-09 user 定;file-item.spec.md「Suffix 24px 閾值」):48 縮圖在內容外一層、自己靠上,列尾(百分比 / 狀態 / 刪除)照通則 ——
@@ -1300,8 +1300,8 @@ async function runSlots(page, sv, sabotage) {
 const R_TARGETS = [
   // Command「跳到對話」:五個選項,三個有第二行行尾(未讀數),兩個沒有(時間住後綴容器、念在說明後面)
   { id: 'design-system-internal-command-展示--conversation-switcher', option: '[cmdk-item]', min: 5, minInContent: 3, waitFor: ['[data-item-slot="description-line-end"]'] },
-  // DropdownMenu「大頭像選項的 Badge」:三個選項都沒有第二行行尾(badge 住後綴容器,念在說明後面)
-  { id: 'design-system-components-dropdownmenu-展示--badge-on-avatar-rows-open', option: '[role="menu"] [role="menuitem"]', min: 3, minInContent: 0, waitFor: ['[role="menu"] [data-item-slot]'] },
+  // DropdownMenu「大頭像選項的 Badge」:「Orion 設計團隊」有第二行行尾(未讀數),其餘沒有(badge 住後綴容器,念在說明後面)
+  { id: 'design-system-components-dropdownmenu-展示--badge-on-avatar-rows-open', option: '[role="menu"] [role="menuitem"]', min: 5, minInContent: 1, waitFor: ['[role="menu"] [data-item-slot]'] },
 ]
 function measureReading({ sabotage, option }) {
   const errors = []
@@ -1315,7 +1315,7 @@ function measureReading({ sabotage, option }) {
     const inContent = !!content.querySelector('[data-item-slot="description-line-end"]')
     if (sabotage === 'line-end-after-desc' && inContent) {
       const le = content.querySelector('[data-item-slot="label-line-end"]')
-      if (le) { const r = le.getBoundingClientRect(); le.style.cssText += `;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;padding:0`; o.appendChild(le) }
+      if (le) { const r = le.getBoundingClientRect(); le.style.cssText += `;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;padding:0`; o.appendChild(le); const r2 = le.getBoundingClientRect(); le.style.left = `${2 * r.left - r2.left}px`; le.style.top = `${2 * r.top - r2.top}px` } // 選單外框帶 transform 時 fixed 的原點不是視窗,量回來再修一次
     }
     if (sabotage === 'focusable-in-slot') for (const s of o.querySelectorAll('[data-item-slot]')) s.firstElementChild?.setAttribute('tabindex', '0')
     const hidden = (n) => !!(n.nodeType === 1 ? n : n.parentElement)?.closest('[aria-hidden="true"]')

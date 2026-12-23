@@ -105,7 +105,9 @@ function runHook(hookFile, toolName, filePath, content) {
   const r = hookFile.endsWith('.py')
     ? spawnSync('python3', args, options)
     : spawnSync('bash', args, options)
-  if (r.error) return { exit: 127, stderr: String(r.error.message || r.error) }
+  // EPIPE = hook 沒讀輸入就先結束(例:_log-fire.sh 只給別支 source),機器忙時才會遇到;有結束碼就照結束碼判,
+  // 同 scripts/run-provider-hook.mjs 對 child stdin 的處理。啟動不了、逾時、被殺掉都沒有結束碼,照舊算 127。
+  if (r.error && !(r.error.code === 'EPIPE' && r.status !== null)) return { exit: 127, stderr: String(r.error.message || r.error) }
   return { exit: r.status == null ? 127 : r.status, stderr: (r.stderr || '') + (r.stdout || '') }
 }
 

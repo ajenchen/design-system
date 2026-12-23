@@ -28,6 +28,24 @@
 - 我們的用法:全庫(含範本、使用端腳本、文件、workflow)搜 `npm init` / `npm create` / `npx create-*` 與陣列寫法,只有 `scripts/gates/static/dogfood-prepublish-verify.mjs` 一處跑 `npm init -y`(同一種寫法搜 `ci` / `pack` 找得到 469 處 = 搜法沒壞)。那一處只是要一個空的 package.json,同一個 commit 改成直接寫檔,之後沒有任何地方跑它。
 - 結論:打不到,列 exposure-0(工程判定)。只認 npm 內建那一份;專案自己的相依出現 promzard、範圍或嚴重度改變,照擋。上游出修正版、npm 帶上之後這一列就不再被報出。
 
+## postcss-selector-parser GHSA-67xj-gfww-g738(2026-12-22 認列,exposure-0)
+
+- 通報:moderate、CVE-2026-144684、CWE-407 / CWE-1333,標題 `Quadratic complexity in selector parsing allows CPU exhaustion`;範圍 `>=7.0.0 <7.1.8` 與 6.x 線 `<6.1.6`,修在 7.1.8 / 6.1.6。registry 紀錄號 1254466。GitHub 頁面寫 2026-11-08 公布、2026-12-22 更新;npm registry 的稽核端點 2026-12-22T20:29Z 起開始回這一則(同一時間三次查詢,一次還是空的 = 各節點還沒同步),設計系統 CI 之後開始的 job 全部停在安裝步驟(run 51159616694)。
+- 為什麼不能換成修正版:npm 11.21.3(最新的 11.x)與 12.2.3(最新版)內建的都是 7.1.6,都在範圍內;npm 內建的套件不受專案的 overrides 管。
+- 誰會走到:npm 內只有 `@npmcli/query` 載入它,`@npmcli/arborist/lib/query-selector-all.js` 再載入 `@npmcli/query`,所以多數指令會**載入**它;真的拿字串去解析的只有 `npm query` 與 `npm sbom`。
+- 實跑(2026-12-22T20:44Z,Linux、Node 24.14.0,npm 11.19.0 與 11.21.3 各一輪;以 `--require` 包住它的 `processor` 每個入口、記錄收到的字串;專案的 config 名與 keywords 帶長串選擇器樣子的字):
+
+| 指令 | 解析了選擇器嗎 |
+|---|---|
+| `install --ignore-scripts`、`ci --ignore-scripts`、`audit --json --package-lock-only`、`audit signatures`、`pack --dry-run`、`publish --dry-run`、`ls` | 沒有(只載入) |
+| `view` | 沒有(連載入都沒有) |
+| `sbom --package-lock-only` | 有,固定字串 `:root,:root *,:extraneous`(25 字) |
+| `sbom --workspaces --package-lock-only`(發版唯一的用法,argv 鎖在 `scripts/tools/run-verified-npm.mjs`) | 有,由 npm 依我們自己的 workspace 資料夾名稱組出;本 repo 實跑是 123 字 |
+| 對照組:`query '.workspace'` | 有,就是傳進去的字串 |
+
+- 量得到慢的對照組(同一台、同一個 Node):7.1.6 解析 `/**/ ` 重複 4000 / 8000 / 16000 次(2 / 4 / 8 萬字)是 39 / 60 / 342 毫秒,7.1.8 是 11 / 19 / 10 毫秒;我們的 123 字兩版都是 1.3 毫秒。
+- 結論:外來的字串進不到解析器,打不到,列 exposure-0(工程判定)。只認 npm 內建那一份;專案自己的相依出現它、範圍或嚴重度改變,照擋。npm 帶上 7.1.8 以後這一列就不再被報出。
+
 ## 2026-12-22 消費端政策補上「中間那一層」
 
 - 政策(user 2026-12-16 採甲)是「發版後才公布、使用端自己處理不了的新通報只提醒」。原本的判式只認「自己帶新通報」的發現與 npm 那一筆;新通報打在 npm 內建樹更裡面一層時,夾在中間的套件(自己沒有通報,例:init-package-json)判不到新的一則 → 使用端照樣被擋。promzard 對沒認列它的版本就是這個形狀;2026-12-22 產品端用 0.1.0-beta.168 候選實跑 `setup:all` 就停在 init-package-json。

@@ -188,8 +188,16 @@ const PENDING_ISSUES: IssueRow[] = [
 const PROJECT_ISSUES: Record<string, IssueRow[]> = {
   結帳流程改版: [
     { key: 'ENG-1042', title: '結帳頁 Apple Pay 按鈕在 Safari 17 不出現', assignee: TEAM.林雅婷, due: '2026/11/10' },
+    { key: 'ENG-1041', title: '退款成功後訂單狀態沒有更新', assignee: TEAM.陳柏翰, due: '2026/11/10' },
     { key: 'ENG-1035', title: '運費試算在離島地址回傳錯誤', assignee: TEAM.陳柏翰, due: '2026/11/14' },
     { key: 'ENG-1031', title: '折扣碼欄位按 Enter 會直接送出訂單', assignee: TEAM.林雅婷, due: '2026/11/18' },
+  ],
+  付款頁: [
+    { key: 'ENG-1042', title: '結帳頁 Apple Pay 按鈕在 Safari 17 不出現', assignee: TEAM.林雅婷, due: '2026/11/10' },
+    { key: 'ENG-1031', title: '折扣碼欄位按 Enter 會直接送出訂單', assignee: TEAM.林雅婷, due: '2026/11/18' },
+  ],
+  退款流程: [
+    { key: 'ENG-1041', title: '退款成功後訂單狀態沒有更新', assignee: TEAM.陳柏翰, due: '2026/11/10' },
   ],
   對帳批次: [
     { key: 'ENG-1037', title: '對帳報表匯出 CSV 金額少了千分位', assignee: TEAM.張詠晴, due: '2026/11/11' },
@@ -422,15 +430,16 @@ export const ActionHoverState: Story = {
 // `ItemInlineActionButton`,API 從 children 改成 icon prop,刻意不留 children 後備(sidebar.spec.md「API 破壞性變更」,M23(f));
 // 尺寸(16 圖示 / 18 懸停底色)由那顆 primitive 決定;位置 = 標題列自己的列尾槽(ItemSuffix,h-[1lh]),跟收合箭頭同一套公式,icon 收合模式整顆隱藏。
 // 專案名稱取自代理整頁示範同一個假資料世界(結帳流程改版 …),「建立專案」把待排程的下一個專案加進群組。
-const PROJECTS_SEED = [
-  { id: 'checkout', label: '結帳流程改版' },
+// 專案由使用者建立、底下可以再放子專案 → TreeView(sidebar.spec.md「判斷規則」;user 2026-12-23,BL-876)。
+const PROJECTS_SEED: { id: string; label: string; children?: { id: string; label: string }[] }[] = [
+  { id: 'checkout', label: '結帳流程改版', children: [{ id: 'payment-page', label: '付款頁' }, { id: 'refund', label: '退款流程' }] },
   { id: 'reconcile', label: '對帳批次' },
   { id: 'notify', label: '支付失敗通知' },
 ]
 const PROJECTS_BACKLOG = ['會員等級重算', '發票寄送']
 export const GroupAction: Story = {
   name: '群組動作',
-  parameters: { docs: { description: { story: '按「所有專案」旁的加號，清單會新增一筆專案。收合側欄時，加號隨標題一起隱藏。' } } },
+  parameters: { docs: { description: { story: '按「所有專案」旁的加號，清單會新增一筆專案。專案底下可以再放子專案，所以用樹狀清單。收合側欄時，整組一起隱藏。' } } },
   render: function GroupActionStory() {
     const [activeId, setActiveId] = React.useState<string>('checkout')
     const [projects, setProjects] = React.useState(PROJECTS_SEED)
@@ -439,7 +448,7 @@ export const GroupAction: Story = {
       if (!next) return
       setProjects((list) => [...list, { id: `p${list.length + 1}`, label: next }])
     }
-    const currentProject = projects.find((p) => p.id === activeId)
+    const currentProject = projects.flatMap((p) => [p, ...(p.children ?? [])]).find((p) => p.id === activeId)
     return (
       <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
         <Sidebar collapsible="icon">
@@ -460,19 +469,17 @@ export const GroupAction: Story = {
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
-            <SidebarGroup>
+            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
               <SidebarGroupLabel>所有專案</SidebarGroupLabel>
               <SidebarGroupAction icon={Plus} aria-label="建立專案" onClick={createProject} />
               <SidebarGroupContent>
-                <SidebarMenu>
+                <TreeView aria-label="所有專案" defaultExpandedIds={['checkout']} selectedIds={new Set(currentProject ? [activeId] : [])} onSelectedChange={(ids) => { const first = Array.from(ids)[0]; if (first) setActiveId(first) }}>
                   {projects.map((p) => (
-                    <SidebarMenuItem key={p.id}>
-                      <SidebarMenuButton id={p.id} startIcon={Folder} tooltip={p.label}>
-                        {p.label}
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
+                    <TreeItem key={p.id} id={p.id} icon={Folder} label={p.label}>
+                      {p.children?.map((child) => <TreeItem key={child.id} id={child.id} icon={Folder} label={child.label} />)}
+                    </TreeItem>
                   ))}
-                </SidebarMenu>
+                </TreeView>
               </SidebarGroupContent>
             </SidebarGroup>
           </SidebarContent>
@@ -480,7 +487,7 @@ export const GroupAction: Story = {
             <UserFooter />
           </SidebarFooter>
         </Sidebar>
-        <PageContent title={projects.find((p) => p.id === activeId)?.label ?? navLabel(activeId)}>
+        <PageContent title={currentProject?.label ?? navLabel(activeId)}>
           {currentProject ? <ProjectIssuesView project={currentProject.label} /> : <PendingIssuesView />}
         </PageContent>
       </SidebarProvider>
@@ -488,9 +495,10 @@ export const GroupAction: Story = {
   },
 }
 
+// 只給量測閘用(test-only):真實側欄的群組標題只有幾個字(「所有專案」「收藏」),這麼長只為了量截斷與滑過看全文(可收合、不可收合兩種)。(BL-891)
 export const LongGroupTitles: Story = {
   name: '群組標題過長',
-  parameters: { docs: { description: { story: '兩個群組的標題都比側欄寬，會截成一行。滑鼠移到標題上可以看全文，能不能收合都一樣。' } } },
+  tags: ['test-only'],
   render: function LongGroupTitlesStory() {
     const [activeId, setActiveId] = React.useState<string>('checkout')
     const groups = [
@@ -506,18 +514,12 @@ export const LongGroupTitles: Story = {
           </SidebarHeader>
           <SidebarContent>
             {groups.map((group) => (
-              <SidebarGroup key={group.title} {...group.props}>
+              <SidebarGroup key={group.title} {...group.props} className="group-data-[collapsible=icon]:hidden">
                 <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
                 <SidebarGroupContent>
-                  <SidebarMenu>
-                    {group.items.map((p) => (
-                      <SidebarMenuItem key={p.id}>
-                        <SidebarMenuButton id={p.id} startIcon={Folder} tooltip={p.label}>
-                          {p.label}
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    ))}
-                  </SidebarMenu>
+                  <TreeView aria-label={group.title} selectedIds={new Set(group.items.some((p) => p.id === activeId) ? [activeId] : [])} onSelectedChange={(ids) => { const first = Array.from(ids)[0]; if (first) setActiveId(first) }}>
+                    {group.items.map((p) => <TreeItem key={p.id} id={p.id} icon={Folder} label={p.label} />)}
+                  </TreeView>
                 </SidebarGroupContent>
               </SidebarGroup>
             ))}
@@ -534,23 +536,74 @@ export const LongGroupTitles: Story = {
   },
 }
 
-// ── 1c. 導覽計數徽章(SidebarMenuBadge)──────────────────────────────────
-// 列尾的計數徽章:Inbox 未讀、Notifications、各專案的待處理議題數(2026-12-03 BL-067;下游 workspace 已用)。
-// 徽章絕對定位在列尾,列鈕替它讓出 loose + 徽章寬 + loose(row-suffix.spec.md「列的右端後綴與內容的最小距離」)——
-// 長專案名在徽章前截斷、不跑到徽章底下;數字變寬(3 → 99+)讓出的寬跟著變。level 照 badge.spec.md「選 level 的流程」:
-// 未讀 / 通知 = 有感影響的待辦 → high;專案的議題數 = 次級計數 → medium。徽章是列鈕的同層兄弟、不在按鈕裡,
-// 所以數字併進列鈕的讀屏名、徽章本身 aria-hidden(badge.spec.md「aria-label 模式」:由父層整合主內容 + 計數,不念兩次)。
-const NAV_UNREAD: Partial<Record<string, number>> = { inbox: 12, notifications: 128 }
+// ── 1c. 收件匣未讀數(SidebarMenuBadge)──────────────────────────────────
+// 側欄只有「要你處理的未讀」標數量,其他列不放(sidebar.spec.md「側欄的數量徽章」)。level 照 badge.spec.md「選 level 的流程」:未讀 = 有感影響的待辦 → high。
+// 徽章是列鈕的同層兄弟、不在按鈕裡,所以數字併進列鈕的讀屏名、徽章本身 aria-hidden(badge.spec.md「aria-label 模式」:由父層整合主內容 + 計數,不念兩次)。
+export const NavCountBadge: Story = {
+  name: '收件匣未讀數',
+  parameters: { docs: { description: { story: '只有收件匣標未讀數，其他列不放。收合側欄後，讀屏仍能讀出數量。' } } },
+  render: function NavCountBadgeStory() {
+    const [activeId, setActiveId] = React.useState<string>('checkout')
+    const project = PROJECTS_SEED.flatMap((p) => [p, ...(p.children ?? [])]).find((p) => p.id === activeId)
+    return (
+      <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
+        <Sidebar collapsible="icon">
+          <SidebarHeader>
+            <WorkspaceBrand />
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarGroup>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {MAIN_NAV.map((item) => (
+                    <SidebarMenuItem key={item.id}>
+                      <SidebarMenuButton id={item.id} startIcon={item.icon} tooltip={item.label} aria-label={item.id === 'inbox' ? 'Inbox, 12 unread' : undefined}>
+                        {item.label}
+                      </SidebarMenuButton>
+                      {item.id === 'inbox' && <SidebarMenuBadge count={12} max={99} variant="high" aria-hidden />}
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+              <SidebarGroupLabel>所有專案</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <TreeView aria-label="所有專案" defaultExpandedIds={['checkout']} selectedIds={new Set(project ? [activeId] : [])} onSelectedChange={(ids) => { const first = Array.from(ids)[0]; if (first) setActiveId(first) }}>
+                  {PROJECTS_SEED.map((p) => (
+                    <TreeItem key={p.id} id={p.id} icon={Folder} label={p.label}>
+                      {p.children?.map((child) => <TreeItem key={child.id} id={child.id} icon={Folder} label={child.label} />)}
+                    </TreeItem>
+                  ))}
+                </TreeView>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </SidebarContent>
+          <SidebarFooter>
+            <UserFooter />
+          </SidebarFooter>
+        </Sidebar>
+        <PageContent title={project?.label ?? navLabel(activeId)}>
+          {project ? <ProjectIssuesView project={project.label} /> : <PendingIssuesView />}
+        </PageContent>
+      </SidebarProvider>
+    )
+  },
+}
+
+// 只給量測閘用(test-only):量長名稱在徽章前截斷、不跑到徽章底下,數字變寬(3 → 99+)讓出的寬跟著變(row-suffix.spec.md「列的右端後綴與內容的最小距離」)。
+// 不是建議用法 —— 真實側欄不會每列都放徽章、也不會混兩種(user 2026-12-23「真實設計不會有人在sidebar放那麼多種類的badge好嗎？？？？？」)。
+const NAV_BADGE_PROBE: Partial<Record<string, number>> = { inbox: 12, notifications: 128 }
 const PROJECT_OPEN_ISSUES = [
   { id: 'checkout', label: '結帳流程改版:第四季付款頁與退款流程整合', open: 8 },
   { id: 'reconcile', label: '對帳批次', open: 23 },
   { id: 'notify', label: '支付失敗通知', open: 3 },
 ]
 const badgeCount = (n: number) => (n > 99 ? '99+' : String(n))
-export const NavCountBadge: Story = {
-  name: '導覽計數徽章',
-  parameters: { docs: { description: { story: '專案名稱太長時會先截短，右側數量仍看得見。超過 99 顯示「99+」。收合側欄後，讀屏仍能讀出數量。' } } },
-  render: function NavCountBadgeStory() {
+export const NavBadgeTruncationProbe: Story = {
+  name: '長名稱與寬徽章',
+  tags: ['test-only'],
+  render: function NavBadgeTruncationProbeStory() {
     const [activeId, setActiveId] = React.useState<string>('inbox')
     const project = PROJECT_OPEN_ISSUES.find((p) => p.id === activeId)
     return (
@@ -564,7 +617,7 @@ export const NavCountBadge: Story = {
               <SidebarGroupContent>
                 <SidebarMenu>
                   {MAIN_NAV.map((item) => {
-                    const unread = NAV_UNREAD[item.id]
+                    const unread = NAV_BADGE_PROBE[item.id]
                     return (
                       <SidebarMenuItem key={item.id}>
                         <SidebarMenuButton id={item.id} startIcon={item.icon} tooltip={item.label} aria-label={unread ? `${item.label}, ${badgeCount(unread)} unread` : undefined}>
@@ -578,7 +631,7 @@ export const NavCountBadge: Story = {
               </SidebarGroupContent>
             </SidebarGroup>
             <SidebarGroup>
-              <SidebarGroupLabel>所有專案</SidebarGroupLabel>
+              <SidebarGroupLabel>收藏</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {PROJECT_OPEN_ISSUES.map((p) => (

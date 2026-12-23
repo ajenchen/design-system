@@ -1,0 +1,77 @@
+{
+  "source": "設計系統自己做的對照成品,不是產品回報:同一份需求,裝 0.1.0-beta.167 與 0.1.0-beta.168 候選版各由 AI 做一份,兩位不知道版本的評審看截圖與原始碼找錯。放在 workspace 之下,是因為成品照這個產品的骨架做;產品本身沒有回報這兩件;只收兩處嚴重的,其餘 97 條評語(兩位評審合計、有重複)沒有逐條判該由哪一支檢查擋。已知至少一條是現有檢查漏的:標籤之間寫 12px 的間距代號,規格是 4px,check_layout_space_magic_numbers.sh 放行",
+  "receivedAt": "2026-12-22",
+  "items": [
+    {
+      "id": "C1",
+      "class": "功能缺口",
+      "source": "自己做的對照成品(不是產品回報)",
+      "facts": [
+        {
+          "claim": "深色手機的整批操作列半透明,底下訂單的字透上來,「已選 3 張」讀不出來",
+          "verdict": "屬實",
+          "evidence": "orders/OrderBulkActions.tsx:96(0.1.0-beta.167 那一份);兩位評審都判嚴重,引 tokens/color/color.spec.md"
+        }
+      ],
+      "rootCause": "會蓋住內容的列要用不透明的底;規格寫了,但沒有任何檢查看「黏住或浮起的元素配半透明的底」。症狀在產品程式,修在出貨檢查",
+      "duplicateOf": "BL-885",
+      "generality": {
+        "consumers": 1,
+        "worldClass": [],
+        "composable": false,
+        "decision": "backlog"
+      },
+      "fix": {
+        "files": [
+          "packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh",
+          "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md"
+        ],
+        "how": "同一個元素同時有 sticky / fixed / absolute 與 bg-surface 就報;規格補一句自己包外層時底色用什麼",
+        "verify": "這一處要報;不蓋內容的 bg-surface 不報"
+      },
+      "options": null,
+      "recommend": "排 0.1.0-beta.169,由 BL-885 做",
+      "notes": "0.1.0-beta.168 那一份沒有犯同一個錯",
+      "escapedDrift": {
+        "drift": "orders/OrderBulkActions.tsx:96 黏在底部的操作列用 bg-surface,深色下半透明,底下的字透上來",
+        "shouldHaveBlocked": "none",
+        "why": "沒有任何一道檢查管這種組合。用 0.1.0-beta.168(aeaf96419)出貨的寫入檢查把這個檔重餵一次,每一支都放行;同一個檔改成已知會擋的寫法就會擋。做的當下五項檢查也全過(用 0.1.0-beta.167)。無障礙檢查只看入口頁,不會先勾選資料"
+      }
+    },
+    {
+      "id": "C2",
+      "class": "功能缺口",
+      "source": "自己做的對照成品(不是產品回報)",
+      "facts": [
+        {
+          "claim": "客服案件的附件點了沒反應,打不開(兩處)",
+          "verdict": "屬實",
+          "evidence": "support/CaseConversation.tsx:32、support/CaseInfo.tsx:71(0.1.0-beta.167 那一份);一位評審判嚴重、一位判一般,引 components/FileItem/file-item.spec.md"
+        }
+      ],
+      "rootCause": "表單與訊息裡的附件,點擊是主要動作;規格寫了,但元件沒接點擊也畫得出來,沒有任何檢查看有沒有接。症狀在產品程式,修在出貨檢查",
+      "duplicateOf": "BL-886",
+      "generality": {
+        "consumers": 1,
+        "worldClass": [],
+        "composable": false,
+        "decision": "backlog"
+      },
+      "fix": {
+        "files": [
+          "packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh"
+        ],
+        "how": "沒有 status 的 FileItem 又沒有 onClick 就提醒,教接 FileViewer;真的只給看的可以寫理由放行",
+        "verify": "這兩處要報;有接 onClick 的不報"
+      },
+      "options": null,
+      "recommend": "排 0.1.0-beta.169,由 BL-886 做",
+      "notes": "0.1.0-beta.168 那一份有接點擊",
+      "escapedDrift": {
+        "drift": "support/CaseConversation.tsx:32、support/CaseInfo.tsx:71 附件沒有接 onClick,點了沒反應",
+        "shouldHaveBlocked": "none",
+        "why": "沒有任何一道檢查看附件有沒有接點擊。用 0.1.0-beta.168(aeaf96419)出貨的寫入檢查把這個檔重餵一次,每一支都放行;同一個檔改成已知會擋的寫法就會擋。做的當下五項檢查也全過(用 0.1.0-beta.167)"
+      }
+    }
+  ]
+}

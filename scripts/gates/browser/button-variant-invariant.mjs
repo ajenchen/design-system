@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `primary` + `danger` | **立即且不可逆**」
-// @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `secondary` + `danger` | 有警示意圖，但點下去**還可以反悔**——後面還有一層確認」
+// @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `secondary` + `danger` | 還會再跳確認，而且產品想在按下去之前就提醒」
 // @implements packages/design-system/src/components/Button/button.spec.md#Button 設計原則 「- ❌ `danger` 僅支援 `primary`、`secondary`、`text`——`tertiary` + danger 無對應 compoundVariant,會靜默渲染成一般 tertiary」
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「| **Standalone / labeled** sole state carrier(toolbar 外 / 單獨 filter UI 非 DataTable context) | `tertiary` + pressed |」
 // @font-independent: R8 用 Range 取「查看全部」與上一段內文的字左緣、比盒寬與字寬;兩者都靠左排、盒寬跟著字縮,字多寬左緣都不變、盒寬差都是 0;拿掉 w-fit text-start 的對照組只要字寬大於 0 就被撐滿置中而差出幾百 px,不依賴中文字寬
@@ -39,7 +39,7 @@
  *
  * 規則來源(逐字):
  *   button.spec.md frontmatter variants.primary.when「主要 action / CTA。**必 explicit `variant="primary"`,不靠預設**」
- *   button.spec.md「danger prop — 語意意圖」表「`primary` + `danger` | 立即且不可逆」、「`secondary` + `danger` | 還有一層確認」
+ *   button.spec.md「danger prop — 語意意圖」表「`primary` + `danger` | 立即且不可逆」、「`secondary` + `danger` | 還會再跳確認，而且產品想在按下去之前就提醒」
  *   button.spec.md「禁止事項」「`danger` 僅支援 primary / secondary / text —— tertiary + danger 靜默渲染成一般 tertiary」
  *   button.tsx defaultVariants:沒給 variant 的 labeled Button = tertiary(2026-06-06 起)
  *   dialog.principles.stories.tsx#FooterActionRule「確認類動作用 primary…primary 在最右」與同一則的「刪除 / 永久移除等動作用 primary + danger」

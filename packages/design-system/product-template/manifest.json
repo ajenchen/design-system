@@ -525,7 +525,7 @@
     },
     {
       "path": ".agents/skills/propose-options/SKILL.md",
-      "sha256": "9f363d25b4865b4d2ab6c02da62d7581d84ecf1d88e58ecd2419727daf8b8643",
+      "sha256": "06885e86f30d65e0a87f69a3684af9129f12d05492cbbe242fdca7fdf7805849",
       "mode": "644"
     },
     {
@@ -1140,7 +1140,7 @@
     },
     {
       "path": ".claude/skills/propose-options/SKILL.md",
-      "sha256": "b985d7eca79bea379f582b6b1525f293ded3539ffdedd9f12e44e62e282a7d45",
+      "sha256": "bbeeef0c17e3646c638683e7ed385706fef2fad3787f1ff4d7fb70f2b04e0f5e",
       "mode": "644"
     },
     {
@@ -1415,7 +1415,7 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "1f5e9846c34adcaef291071adecb23b7f0895c1a0192fee42cbc0b4d7d6cc3b3",
+      "sha256": "a29823034ef55851582a0ce3dd46b455db29cf4eae1ec456a0fb3f8e8c17c021",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "a4b07655730f7263679c9bfe3e6544e006eca98e81f81383c97f66bbab627dad",
+      "sha256": "e70497b5a7eacf582348144780389a410d7a1d44887b865d358b54886e93346f",
       "mode": "644"
     },
     {
@@ -1645,7 +1645,7 @@
     },
     {
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "sha256": "f3881419bf028e339e80615d91feec91b6015a72792453e0f408343f032cb2ce",
+      "sha256": "87dae5666b44e3bd8b10c33114104481e60b9328f7bde0b4e0609ed582bbc34d",
       "mode": "644"
     },
     {

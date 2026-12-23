@@ -2157,19 +2157,17 @@ export const RowEndPositions = {
 
       <TutorialRule
         title="整列的操作跟頭像對齊"
-        note="移除會影響整列，所以把 × 放在列尾，對齊頭像中心。邀請欄和名單放在同一個有框的面板裡,名單本身不另外包框，以免看起來像選單。"
+        note="移除會影響整列，所以把 × 放在列尾，對齊頭像中心。邀請欄和名單放在同一個有框的面板裡,名單本身不另外包框，以免看起來像選單。按 × 不會直接移除，這裡沒有草稿可以反悔，必須先確認。"
       >
         <MemberListPanel />
-        <ExampleCaption>按 × 不會直接移除:這裡沒有草稿可以反悔，必須先確認。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
         title="時間和操作都要顯示時，放在同一行"
-        note="把 24px 的「更多」按鈕放在時間右邊。即使說明換行，按鈕也不會移到兩行中間。"
+        note="把 24px 的「更多」按鈕放在時間右邊。即使說明換行，按鈕也不會移到兩行中間。比較第二列與其他列的時間和按鈕位置。"
       >
         {/* 面板同第一段(示意用的通知欄:搜尋與名單一個框);列同第一段(通知內容是要讀的句子 → 閱讀)。時間包一層 span:行尾盒裡每一樣東西各是一個元素(量測閘逐樣量) */}
         <NotificationPanel />
-        <ExampleCaption>比較第二列與其他列的時間和按鈕位置。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
@@ -2269,18 +2267,16 @@ export const RowEndRevealSwap = {
     <TutorialPage>
       <TutorialRule
         title="操作和時間不同高時，交替顯示"
-        note="滑過對話或用 Tab 移到「更多」，時間與未讀數會暫時隱藏，讀屏軟體仍可讀出。若操作必須常駐，請把它放在時間右邊。"
+        note="滑過對話或用 Tab 移到「更多」，時間與未讀數會暫時隱藏，移開後再出現，讀屏軟體仍可讀出。若操作必須常駐，請把它放在時間右邊。"
       >
         <ConversationActionsPanel />
-        <ExampleCaption>移開游標和鍵盤焦點，時間和未讀數就會再出現。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
         title="操作和未讀數同高時，可以並排"
-        note="頻道的小圖示和操作都對齊第一行。滑過時可以直接在未讀數旁顯示「更多」。"
+        note="頻道的小圖示和操作都對齊第一行。滑過時可以直接在未讀數旁顯示「更多」。滑過不同頻道，確認未讀數一直可見。"
       >
         <ChannelActionsPanel />
-        <ExampleCaption>滑過不同頻道，確認未讀數一直可見。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),

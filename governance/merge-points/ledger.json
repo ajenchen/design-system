@@ -913,7 +913,37 @@
       "ci": {
         "runId": "47986541857",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 2,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 2,
+          "green": false,
+          "runs": [
+            {
+              "id": "47986541857",
+              "sha": "18e6a26097f4b121c5ca159f653cfb94fc52ba9c",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "47994470964",
+              "sha": "3d8b02a15f50a613f1a19c81c5e6382e6941870a",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "18e6a26097f4b121c5ca159f653cfb94fc52ba9c",
+            "7b57331f3a70fde88a604d0be6608b898b18e372",
+            "c1c227156ab227ec033779f8e52660a78ad2b3ac",
+            "8586b337316efe9a1d65787678c1cff73daa74e8",
+            "3d8b02a15f50a613f1a19c81c5e6382e6941870a",
+            "bfff21f1ba1f030a5390b15d6ab61f25c309af55"
+          ],
+          "closed": true,
+          "pull": 190,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -2535,7 +2565,94 @@
       "ci": {
         "runId": "48395683119",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 2,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 2,
+          "green": false,
+          "runs": [
+            {
+              "id": "48395683119",
+              "sha": "d35379ddc43d26dd53805d05fbe858f88e68349f",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48419971110",
+              "sha": "94439a2fc09e26ef528c36e1c9071200c5cf5270",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "d35379ddc43d26dd53805d05fbe858f88e68349f",
+            "94439a2fc09e26ef528c36e1c9071200c5cf5270"
+          ],
+          "closed": true,
+          "pull": 190,
+          "earlier": [
+            {
+              "id": "48080114709",
+              "sha": "50072befafe0034b876bdea2947a2ba3845ed5a7",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48123080810",
+              "sha": "eefd50dc6f4a32d58bd65c0b92f83be806a875f1",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48134607415",
+              "sha": "89b84eac6c307c80a165d5b3a51c971829e5062b",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48154705957",
+              "sha": "49da24eb68dfacfb2e9eb34c1d726555335062b4",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48179778002",
+              "sha": "a777ce0e049ba8c496030e009eea2bdf0abce1cd",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48204062598",
+              "sha": "47d568b48d86550d188a7f689702580782e9223f",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48215335970",
+              "sha": "97482f79a352074f7846b19d5d73cda92d1a2216",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48221666036",
+              "sha": "f82ac3932fbcc1e7fb85c02e84cb8ab54f5fff1d",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48253336977",
+              "sha": "ab59e744db72cb42dbdfe02015b41be34e5bdb45",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48294900654",
+              "sha": "98223118dafe81419e3918eda9861171bc18b7d0",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ]
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -3297,7 +3414,33 @@
       "ci": {
         "runId": "48584607442",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 2,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 2,
+          "green": true,
+          "runs": [
+            {
+              "id": "48584607442",
+              "sha": "7999fcfd08695b421259eb982335cdf6b990d1f5",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48596719132",
+              "sha": "7528f84b8f8246c79c050cafd433fdd2312babc7",
+              "attempts": 1,
+              "conclusion": "success"
+            }
+          ],
+          "shas": [
+            "7999fcfd08695b421259eb982335cdf6b990d1f5",
+            "7528f84b8f8246c79c050cafd433fdd2312babc7"
+          ],
+          "closed": true,
+          "pull": 190,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "unmeasured",
           "reason": "run 48584607442 第 1 次跑的 job 清單:2 個 job 還沒跑完"
@@ -4052,7 +4195,63 @@
       "ci": {
         "runId": "48791892221",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "48791892221",
+              "sha": "62e47c1c3f13e16a78424d8f0b4df06e7bcbf2ad",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "62e47c1c3f13e16a78424d8f0b4df06e7bcbf2ad"
+          ],
+          "closed": true,
+          "pull": 190,
+          "earlier": [
+            {
+              "id": "48689831127",
+              "sha": "414d7a6e3752bd6deb49c68ca659bf4bff7f9688",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48722950807",
+              "sha": "64f6d5f438c6d30f2232c3c8bd012f16ee406ce1",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48727944324",
+              "sha": "2eb5ae436dd5687dd5181b7ef72086d09a5842ee",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48736256031",
+              "sha": "a1e4f9fafe618708b735ce3d525410b7adf8cb4b",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48743741475",
+              "sha": "d11d0a368d7a8cf55b7edc4fb82b3a5ae4bac0f2",
+              "attempts": 1,
+              "conclusion": "success"
+            },
+            {
+              "id": "48758080645",
+              "sha": "aeefdc39dd74f7fd4c220466d27ce961f18c8d44",
+              "attempts": 1,
+              "conclusion": "success"
+            }
+          ]
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -4443,7 +4642,31 @@
       "ci": {
         "runId": "48819974653",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "48819974653",
+              "sha": "6ff7bd826db0b7b887bc4ca5ccfad6986b8a5707",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "6ff7bd826db0b7b887bc4ca5ccfad6986b8a5707",
+            "637188ea7a4cde9f454ed47c5125b4db1ed6816f",
+            "500125a95c17abc34673fb46ca1ed72a716294b4",
+            "40661c9bd9ea4112ee04f5bce6fe4ea529241ec3",
+            "2740c0158c831eef1715eb728ec8c9f29b0fddbe",
+            "b1ac15ed5e413aaa061822645cf083778d632c8c"
+          ],
+          "closed": true,
+          "pull": 190,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -4951,7 +5174,137 @@
       "ci": {
         "runId": "48956254584",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 9,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 9,
+          "green": false,
+          "runs": [
+            {
+              "id": "48956254584",
+              "sha": "aff4804a1269c8ec268457b9eb6745bd29171e38",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48962287599",
+              "sha": "93cdccff70b39aacb17f3fd31cd4be8c29c978a7",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48966674453",
+              "sha": "73fbf0821d9e392bd55f0e057d659e7d3bf109df",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48977415919",
+              "sha": "86c6c5e30cecec84d3ae1a263523ccd65ad6e681",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48982112112",
+              "sha": "c4c92721d38cc17114236953c72f2502cd190693",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48985560945",
+              "sha": "1f6798dc62a4889bad861c64a0df7622775331af",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48988408198",
+              "sha": "521d280070453b920c2c20ed9297360fc1b45a64",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48993023284",
+              "sha": "471a13c23f91e9ed483470326bf057522d180c7d",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "48997555746",
+              "sha": "98eb4a4aeab84cc50fc1d745223da73ec81c0299",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "cancelled": [
+            "48961599905",
+            "48976126844",
+            "48976611156",
+            "48976887854",
+            "48979732200",
+            "48979908219",
+            "48980829487",
+            "48987453117",
+            "48987940744",
+            "48990202560",
+            "48990319477",
+            "48990364672",
+            "48990796192",
+            "48991197098",
+            "48991443286",
+            "48992320405",
+            "48992746062"
+          ],
+          "shas": [
+            "aff4804a1269c8ec268457b9eb6745bd29171e38",
+            "99c0e1d38cfcb5ec65864c091c06e4722f455b89",
+            "93cdccff70b39aacb17f3fd31cd4be8c29c978a7",
+            "45440d0ad76b8f2acfdd74541908d3d1d8cd90ad",
+            "d3063b007f3b59a3f25f2522523cf540119ecbdf",
+            "df810a945f6b81c65c796f4b08e1c712953dcace",
+            "7ab29658097cf138c94399588f8bf8537b9bbcee",
+            "73aea11853aaff46bdba49f27702a354ba8c92af",
+            "73fbf0821d9e392bd55f0e057d659e7d3bf109df",
+            "02a27444c76e807a38f3521fb49a31138ff4a5d8",
+            "42e871597db15ca716944270e48af9e850e947a1",
+            "d1779efeb547dfb1e7effaa92a6110ab029abb25",
+            "33359a29cb696df9397cd48b5203cd8e276ebafc",
+            "b806f00d990f3ac3bed3ecc01a4fb4151a7e5cda",
+            "3a8ea4f6921b57e8d2e5c0669fbefcb48d700f60",
+            "f5d383876f02f8c0b56824532558f333bad463da",
+            "887e6f83c0b654574cbcf56a9f5aeab0f85026de",
+            "86c6c5e30cecec84d3ae1a263523ccd65ad6e681",
+            "5e436488a0f897301951faabbf2f4724c607d324",
+            "a0efc2dcb82da6027992d6881652ba8c980d4275",
+            "eaa6788238ed38347be92c8dc653122dff1ddc0e",
+            "c4c92721d38cc17114236953c72f2502cd190693",
+            "1f6798dc62a4889bad861c64a0df7622775331af",
+            "0b0ee5eda24fc6df68cf13e651e0664b94dfcf67",
+            "8c7f43ac732271beb46438528d13d43d773581e1",
+            "521d280070453b920c2c20ed9297360fc1b45a64",
+            "946c11a29aa0fe2d027158f72f822936d3d7f1ae",
+            "fd5a2bf766889a0ea45497bc7d6b817363c861c3",
+            "44226ab308af20271c3c2250e59527293588c02b",
+            "6b318ffaceba8ecc2cc936d3c8a189446c52f8b7",
+            "4daf79997759c39c613f1dc8b79e0140e693c54d",
+            "96ec1a28700b20180351581eb30c9478018fd4f8",
+            "f4de5cade50d7317b8764381725d98b1c61b4225",
+            "a02daba547b1dcd14874e1a757fa2f22f802930d",
+            "471a13c23f91e9ed483470326bf057522d180c7d",
+            "57813714282bc12eace0706d1e1fc4bf8c4d4af6",
+            "98eb4a4aeab84cc50fc1d745223da73ec81c0299",
+            "68e38cc729a8601fde2a239f7f9121ebb2c84e65"
+          ],
+          "closed": true,
+          "pull": 190,
+          "earlier": [
+            {
+              "id": "48868423056",
+              "sha": "cd20bed37adb1f91a3ee67df686d3b4cb2404c2d",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ]
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -5640,7 +5993,82 @@
       "ci": {
         "runId": "49010005778",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 3,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 3,
+          "green": false,
+          "runs": [
+            {
+              "id": "49015900911",
+              "sha": "d48a86eceac691a215ae4a6fb77ee1e8241dc5a8",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49024810131",
+              "sha": "57f54eb09713b47a84ecd09b5061f346ba4d97e8",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49034784341",
+              "sha": "183361e66f64875d0d8a7234f8fbd8469fe97b94",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "cancelled": [
+            "49010005778",
+            "49013132522",
+            "49015580097",
+            "49031419021",
+            "49032611281",
+            "49033714858"
+          ],
+          "shas": [
+            "7f2043b70ae4576ee4f0d515bbbd9598cf2f45eb",
+            "c1bb9c5093d935ab9272df1e59f932b0791b0e66",
+            "78c9f6638676e383527b19bb282f3572c2b6c52c",
+            "d719f7907556559f5c0a268d13ee31720806f166",
+            "e536bccd70b9f06aff1fadb8f6d7c517529887a3",
+            "d01587fe7e10ef9b9d3cd9eb22484e9d9f64c963",
+            "6c6239c71e4d129bf15af2bfa9c8fc1f1e36b4d0",
+            "173a2b158b62445187f0e9d2957cdc65416ffac5",
+            "43f4f67f3683c605485e283eab1a44b8312a101b",
+            "e67e907e22a494f0717b7a531a7d412fb144f763",
+            "1db5af865ee55f7adb17543b5a513f3b15b69efe",
+            "42222aeb261091e0a2057ceac9c2487001379a0b",
+            "d48a86eceac691a215ae4a6fb77ee1e8241dc5a8",
+            "9da9551c646e993715d198c74bb0cbccdc81a45b",
+            "efd670f9ac8e3d6e67423731843ec86b0b756b7e",
+            "28120206c691ad0d2426f6ca5d0961f42f19d259",
+            "373a139ef97282f6d474c14eae189534d37cf26b",
+            "25f7f4ab6b48ce8bc5ff9df35e6346f272ed33d2",
+            "6150ee6c2d7877df9ee9ceff05b8878f20ca3324",
+            "acfcf8e4b960f699a122dcd0d6770a65aad95ea9",
+            "57f54eb09713b47a84ecd09b5061f346ba4d97e8",
+            "16a431c1dfcb5bdcf3912325f16dab1e6e394dd6",
+            "cbc179d4a7ff8a914e51b07b19b3741e90e8697e",
+            "0d0affa33e5d13054cdaf863bdc26265e278bfa9",
+            "ee86201d1c9d74a84c31fba7a20fd6f834288aa9",
+            "1c13cb28e958ca4dee6b50436fd00116701c7b3b",
+            "dd20d68279b95a64adfd985bea1b256b9aac9833",
+            "3e65ecf45aff632069958cab1a6b58bf370630fa",
+            "0ec6f466d4e513a71790f32a25f86f237f4ee5d3",
+            "183361e66f64875d0d8a7234f8fbd8469fe97b94"
+          ],
+          "closed": true,
+          "pull": 190,
+          "earlier": [
+            {
+              "id": "49004325561",
+              "sha": "260d5fa1de4858bebfb7e678e6f2c324e6fcfaa5",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ]
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -5822,7 +6250,39 @@
       "ci": {
         "runId": "49222774287",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": true,
+          "runs": [
+            {
+              "id": "49226583650",
+              "sha": "62f2fb01b03c63d07b5c990c601c959ddbe2cddf",
+              "attempts": 1,
+              "conclusion": "success"
+            }
+          ],
+          "cancelled": [
+            "49222774287",
+            "49223544927",
+            "49223660684",
+            "49223833179",
+            "49226308923"
+          ],
+          "shas": [
+            "de48336507e3e3b7ac135c97d408404765db4adc",
+            "0603431d4cddbf7ac16e606d0ede0e13f3c999e4",
+            "50376a0eab29f55212937dde33b4a1f1ce9ffa67",
+            "9243e88ac7d333ad41d930325f8a5f0cd4600659",
+            "569f90686d5704aa2f252eb4305b676482e17fd7",
+            "7584a996bae9bb55296eef3b8a3984d145221646",
+            "62f2fb01b03c63d07b5c990c601c959ddbe2cddf"
+          ],
+          "closed": true,
+          "pull": 196,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -6018,7 +6478,59 @@
       "ci": {
         "runId": "49331633863",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 5,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 5,
+          "green": false,
+          "runs": [
+            {
+              "id": "49331633863",
+              "sha": "a91c2746f210400df8f08919383ff46d1abe2258",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49339568801",
+              "sha": "930be02b5976651dcc3091629eb077419c82b029",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49349452077",
+              "sha": "930be02b5976651dcc3091629eb077419c82b029",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49360455650",
+              "sha": "8c3d50ae99ff8f24d3a8844c91f358090c1ecdf2",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49368837830",
+              "sha": "19825f4a143f2e1b057ca51a57ff8079144006e5",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "cancelled": [
+            "49339387594"
+          ],
+          "shas": [
+            "a91c2746f210400df8f08919383ff46d1abe2258",
+            "e5eda8c5ef2bb015c861b4c11f466b906bb6f4ff",
+            "930be02b5976651dcc3091629eb077419c82b029",
+            "8c3d50ae99ff8f24d3a8844c91f358090c1ecdf2",
+            "a2ceea462323f4e535284708316da4e72fee6a17",
+            "5c00b8613a0cbf65ea089709ec9662eb5455c9c1",
+            "19825f4a143f2e1b057ca51a57ff8079144006e5"
+          ],
+          "closed": true,
+          "pull": 197,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -6383,7 +6895,135 @@
       "ci": {
         "runId": "49411655405",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 3,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 3,
+          "green": true,
+          "runs": [
+            {
+              "id": "49411655405",
+              "sha": "26897a968876fe10e278e673cb9f2a1560affb03",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49421964108",
+              "sha": "83af2bcbcc9091960eeda186ce529099403d650c",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49447111083",
+              "sha": "fa7ba2d71f3483a348de93dc80e839f209002d57",
+              "attempts": 1,
+              "conclusion": "success"
+            }
+          ],
+          "cancelled": [
+            "49420228063",
+            "49430477571",
+            "49437876685",
+            "49446066232"
+          ],
+          "shas": [
+            "26897a968876fe10e278e673cb9f2a1560affb03",
+            "4f83c704c4fc3535eacce1c7577003d6267d5c4c",
+            "82f6af57de1d304e71e2e8282578a4ac3b3fd3fb",
+            "0153170ff2fa44507955d8f737bde40b2699803b",
+            "681984c7579954fb6217d888678394d5716f47a2",
+            "ef3f602195882e76bd3508b18d34d4d173ee131a",
+            "36a0433d048a6f5ed1b78dfcf457c3d27b70b310",
+            "17e3ab49aa1996241a3015a874a6292470bd1970",
+            "71dae05a716d82dab991727092ae3096c4f0d747",
+            "ac0b78694066bb76a3b1178a4f81b7da6508b7ae",
+            "83af2bcbcc9091960eeda186ce529099403d650c",
+            "6de7b166dc502d37d16a0e89ed2e6c4abb47c913",
+            "4f6a97eb5ad96752586bc9cf6c3d731d61d50e9f",
+            "d2ff22205cde4f3a7cdf429d8f18b4711604ff8f",
+            "783a096e52c52b655a60887909e83e27690f4bfa",
+            "3e1a92aecc4f0b048c761ca50d4fa6c3e1b3ca84",
+            "9418dc1dac9dc1d6b589ccce8273076867b977dd",
+            "cfa514347f8334d19da44390770de690e5173344",
+            "fa7ba2d71f3483a348de93dc80e839f209002d57"
+          ],
+          "closed": true,
+          "pull": 195,
+          "earlier": [
+            {
+              "id": "49106365936",
+              "sha": "55d5a3012c3cda1c0750e46faeaabedbeb3f0da0",
+              "attempts": 1,
+              "conclusion": "success"
+            },
+            {
+              "id": "49111895716",
+              "sha": "ff73b1e22a837be41638c45da62ace3a1a039532",
+              "attempts": 1,
+              "conclusion": "success"
+            },
+            {
+              "id": "49122516736",
+              "sha": "741be31077801dbe77f92e4935f126aa07fd34f5",
+              "attempts": 1,
+              "conclusion": "success"
+            },
+            {
+              "id": "49127963848",
+              "sha": "9e9f6b8f4bb120e4af0ae705d2feccbec5885872",
+              "attempts": 1,
+              "conclusion": "success"
+            },
+            {
+              "id": "49136191676",
+              "sha": "a5914f1954f22c3a1ef2c42741dcf8634f188799",
+              "attempts": 1,
+              "conclusion": "success"
+            },
+            {
+              "id": "49159243587",
+              "sha": "0112b61d50158ed96bf75989bf35f58b08451d61",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49165517807",
+              "sha": "e34fd632c7419dc373198037e259dce514456db6",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49172200572",
+              "sha": "1b27b221cbab8b36989c633035e67cbc7bcd0837",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49176130669",
+              "sha": "003dca975db274c53a27fbc26b4602ed053e48d2",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49186749923",
+              "sha": "83c0c97579719a5b7aba6ee87a76cadd03d6198c",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49191818948",
+              "sha": "4341eb36754a315ecaf8915c735169e306b066d3",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49207885909",
+              "sha": "ab1512e93c0150fb02dbd56abd0142b6b7bdc8b7",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ]
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -6554,7 +7194,38 @@
       "ci": {
         "runId": "49486621687",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 2,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 2,
+          "green": true,
+          "runs": [
+            {
+              "id": "49486621687",
+              "sha": "fbe92b957441406e02fd4b6a04c1e35ece5b7aee",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49494370757",
+              "sha": "a56957c15b095105dee4fceb0258c479ed893da2",
+              "attempts": 1,
+              "conclusion": "success"
+            }
+          ],
+          "cancelled": [
+            "49489317629",
+            "49489520160"
+          ],
+          "shas": [
+            "fbe92b957441406e02fd4b6a04c1e35ece5b7aee",
+            "107f16ca22018274181ee98810b9ec2105b56921",
+            "a56957c15b095105dee4fceb0258c479ed893da2"
+          ],
+          "closed": true,
+          "pull": 200,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -7591,7 +8262,64 @@
       "ci": {
         "runId": "49618034074",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "49618034074",
+              "sha": "f8c8f66c6086679a8a5dcd15359a4ccbaeff6e0f",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "f8c8f66c6086679a8a5dcd15359a4ccbaeff6e0f",
+            "1a7a4f40bf44ab84e1eaabbf035b4ae523c73b27"
+          ],
+          "closed": true,
+          "pull": 199,
+          "earlier": [
+            {
+              "id": "49540502356",
+              "sha": "677f4612309d956bc57de746bd335fba08d71fc0",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49554259587",
+              "sha": "940e04a1efce15ceb503abc1251d8f28beefcba4",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49564809454",
+              "sha": "505dc343e03c6bbd109b3600017bcfd28150fa6f",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49575397770",
+              "sha": "2edd131eb56d5076c75b48c6f7709c25645b68ba",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49591396198",
+              "sha": "9cc61f026022903c912c86546039f53aec3b3b4f",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49599643585",
+              "sha": "0e08d650c237ad315cf7a28f93ab5f2cfcc3c292",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ]
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -8299,7 +9027,64 @@
       "ci": {
         "runId": "49687256901",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 2,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 2,
+          "green": true,
+          "runs": [
+            {
+              "id": "49687256901",
+              "sha": "63d2394fb72a881f4fc8b6a20a9214417ed728f0",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49694224264",
+              "sha": "3acbb9f88a6ad429ecd7846a60b07104ca79487d",
+              "attempts": 1,
+              "conclusion": "success"
+            }
+          ],
+          "cancelled": [
+            "49693730264",
+            "49698190900",
+            "49699942051",
+            "49700937908",
+            "49703544070",
+            "49709640919"
+          ],
+          "shas": [
+            "63d2394fb72a881f4fc8b6a20a9214417ed728f0",
+            "0d0695362d9dd9eec92bbfe9c84586c71fb6fc7a",
+            "29cddd8c9df42011b1ebfce0fa403fba45d65ef5",
+            "a593f389fd712bc9902f9d3c5de0b3cfb7e31b3c",
+            "5fbb1f83abe5f98e0dbd3fdb95bb30e905d0c3a0",
+            "3acbb9f88a6ad429ecd7846a60b07104ca79487d",
+            "c73491b5ca04418b67b5c34d81bfe67ed78268ae",
+            "d17650bc1592b410889b1d823a9a9560b307f0fc",
+            "6421e723d57f7af6826d683e343a223836931437",
+            "39de111bd484d3b39b463fca6a35de506676c9a3",
+            "df58b4bea1ecc555cbf83eb20fed37a158060960",
+            "7d512f1ef2358ffdc93d4f41103fd29d1ca5b352"
+          ],
+          "closed": true,
+          "pull": 199,
+          "earlier": [
+            {
+              "id": "49650032851",
+              "sha": "4d02350fc52e4b17089b32b82f75e7d29e95cac8",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49678596793",
+              "sha": "2cdac9d03b112383cd5a35b483027ed7392e1986",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ]
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -8560,7 +9345,33 @@
       "ci": {
         "runId": "49730870440",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 2,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 2,
+          "green": false,
+          "runs": [
+            {
+              "id": "49730870440",
+              "sha": "d2e5f391d96a4634462daf02ce60d8f755976868",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49737395438",
+              "sha": "f7410ddd847dd33d07babd7de9213bb83d24f1eb",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "d2e5f391d96a4634462daf02ce60d8f755976868",
+            "f7410ddd847dd33d07babd7de9213bb83d24f1eb"
+          ],
+          "closed": true,
+          "pull": 199,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -8797,7 +9608,32 @@
       "ci": {
         "runId": "49774180772",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "49774180772",
+              "sha": "a9b0b7936ee21b91d16048e492b4685840705ac7",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "a9b0b7936ee21b91d16048e492b4685840705ac7"
+          ],
+          "closed": true,
+          "earlier": [
+            {
+              "id": "49758589747",
+              "sha": "cc2a6314bdf6075dcf92adb83fae5873e7485d58",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ]
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -9112,7 +9948,27 @@
       "ci": {
         "runId": "49777724142",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "49777724142",
+              "sha": "196f179969cfad66475f3dd6b37d52d7d5c02a80",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "196f179969cfad66475f3dd6b37d52d7d5c02a80",
+            "9bcc98b26c60386695ea431670f2ca02c2ce867e",
+            "5d43d2be87070865624ea43e532d73d45e6ce1d9"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -9572,7 +10428,28 @@
       "ci": {
         "runId": "153425280867",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "49792743445",
+              "sha": "d9a553ead58921e9040d879f71123e6c29d8ea0f",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "d9a553ead58921e9040d879f71123e6c29d8ea0f",
+            "f18bf791a38adb0ffbd330492b05e5743b2e04e1"
+          ],
+          "closed": true,
+          "pull": 201,
+          "runOfJob": "49792743445",
+          "earlier": []
+        },
         "firstFailures": {
           "state": "unmeasured",
           "reason": "讀不到 run 153425280867(HTTP 404;過期或沒有權限)"
@@ -10109,7 +10986,26 @@
       "ci": {
         "runId": "49810753845",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "49810753845",
+              "sha": "2b55fa96bf875ac8bea60fb688fd5c7506de0228",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "2b55fa96bf875ac8bea60fb688fd5c7506de0228",
+            "af2d56f337843c5172b575ead04ab9b10808f257"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -10401,7 +11297,25 @@
       "ci": {
         "runId": "49837526090",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "49837526090",
+              "sha": "e4ad936f48f9d44d934c7ca25b02cb11ce98828f",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "e4ad936f48f9d44d934c7ca25b02cb11ce98828f"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -10668,7 +11582,27 @@
       "ci": {
         "runId": "49846361118",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "49846361118",
+              "sha": "df2a4fa716b4b0aebb0af22be1c454ff9bcc22f8",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "df2a4fa716b4b0aebb0af22be1c454ff9bcc22f8",
+            "a7e2d2b108c75faff8cd761ba13961b5519803a3",
+            "9e276a6ba61faafc06472d51946468cb95d54a30"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -10924,7 +11858,40 @@
       "ci": {
         "runId": "49907116669",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 2,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 2,
+          "green": false,
+          "runs": [
+            {
+              "id": "49907116669",
+              "sha": "da47966e0ad071e765632524f491e5a2c2e0f0f0",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "49945554315",
+              "sha": "5464f7ab2185f7301d8cf1d1d90de8a9c94f394c",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "da47966e0ad071e765632524f491e5a2c2e0f0f0",
+            "f396cbbbc385da52232bb4027508a28cbb015890",
+            "5464f7ab2185f7301d8cf1d1d90de8a9c94f394c"
+          ],
+          "closed": true,
+          "earlier": [
+            {
+              "id": "49893275708",
+              "sha": "9c0f193dea4e101caa52ffdbcbca10409659a312",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ]
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -11287,7 +12254,25 @@
       "ci": {
         "runId": "49951656755",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "49951656755",
+              "sha": "f9c61f3fc8eed26927e592554274554c6f6bd949",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "f9c61f3fc8eed26927e592554274554c6f6bd949"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -11546,7 +12531,25 @@
       "ci": {
         "runId": "49957306521",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "49957306521",
+              "sha": "36756542a4f6d470288df089115f0c5a31041c64",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "36756542a4f6d470288df089115f0c5a31041c64"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -11844,7 +12847,26 @@
       "ci": {
         "runId": "49960124029",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "49960124029",
+              "sha": "403adb2d0308bb4d639b140262a6b0bb3a82bf5f",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "403adb2d0308bb4d639b140262a6b0bb3a82bf5f",
+            "bbb8bff42c74778ae44d60b6e57773507ca5ccfa"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -12131,7 +13153,28 @@
       "ci": {
         "runId": "49967371502",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "49967371502",
+              "sha": "fbd4245bc4b8dc9a85f193cb2487a706f0b1c175",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "fbd4245bc4b8dc9a85f193cb2487a706f0b1c175",
+            "5a503112efa0ef5627fcd33bd9a81cf930e29aad",
+            "c1193a138e39be3988c4ba38400dd64969518c5f",
+            "56f2ff4315b48c915b944f858c9a836cf0ce172e"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -12421,7 +13464,27 @@
       "ci": {
         "runId": "49973544844",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "49973544844",
+              "sha": "e43a6a897b16bdee1de08ebedbb4d477183b8499",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "e43a6a897b16bdee1de08ebedbb4d477183b8499",
+            "3d45cc1839285a4fbfe2868d66b74f0e365f7750",
+            "d41e270b0a08c817dedc38a4022a634ea7410591"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -12645,7 +13708,27 @@
       "ci": {
         "runId": "49979309252",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "49979309252",
+              "sha": "dec342f8d21deb3c4a5715de83ab39d9d0a7d784",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "dec342f8d21deb3c4a5715de83ab39d9d0a7d784",
+            "925e8edd7114b8097855392704996bb655257bc2",
+            "0563db764fc7b3ba2ba8c5a74bfddebdf5a99bd1"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -12862,7 +13945,26 @@
       "ci": {
         "runId": "49984041308",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "49984041308",
+              "sha": "9a711e999292010d1edf0863dd9302b80cd98f54",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "9a711e999292010d1edf0863dd9302b80cd98f54",
+            "c655a3f9bc36bca53ecaf7d2f77768ff2d230cb3"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -13108,7 +14210,25 @@
       "ci": {
         "runId": "49986529271",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "49986529271",
+              "sha": "27ad90be0db0678f37a68271dccd7c8aeff8331f",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "27ad90be0db0678f37a68271dccd7c8aeff8331f"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -13330,7 +14450,27 @@
       "ci": {
         "runId": "49993570117",
         "firstReadback": "success",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": true,
+          "runs": [
+            {
+              "id": "49993570117",
+              "sha": "93ff025691f5a5f78d97e70c262dd7cccd38d25e",
+              "attempts": 1,
+              "conclusion": "success"
+            }
+          ],
+          "shas": [
+            "93ff025691f5a5f78d97e70c262dd7cccd38d25e",
+            "9b0f35a20c07fc8599dde8d0b11756e0581f8230",
+            "4bd7130add5b6e96ee0c8cdadee0862236968022"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -13567,7 +14707,28 @@
       "ci": {
         "runId": "49996630577",
         "firstReadback": "success",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": true,
+          "runs": [
+            {
+              "id": "49996630577",
+              "sha": "196de4fbf7dca0b7f15921d86e5d2f23b7a39b59",
+              "attempts": 1,
+              "conclusion": "success"
+            }
+          ],
+          "shas": [
+            "196de4fbf7dca0b7f15921d86e5d2f23b7a39b59",
+            "604eed5e7e80cc9aba742857cacccd6498b5d21b",
+            "e7fdf325b16ef312bd97723c79e05f286bc5a7bf",
+            "0860ffa64521d89ddb2f053d0d3ab966dd2bcba9"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -13829,7 +14990,26 @@
       "ci": {
         "runId": "50008954315",
         "firstReadback": "success",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": true,
+          "runs": [
+            {
+              "id": "50008954315",
+              "sha": "a7fe3f162c3f8930f0f5b707c51133307ceacbc6",
+              "attempts": 1,
+              "conclusion": "success"
+            }
+          ],
+          "shas": [
+            "a7fe3f162c3f8930f0f5b707c51133307ceacbc6",
+            "1f2a7bdfc6e8bf7d338fa93509736aebf78496b9"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -14091,7 +15271,29 @@
       "ci": {
         "runId": "50015529091",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": true,
+          "runs": [
+            {
+              "id": "50022456179",
+              "sha": "0093df42af3d6ec98b67fd6edefdf7e68c97752b",
+              "attempts": 1,
+              "conclusion": "success"
+            }
+          ],
+          "cancelled": [
+            "50015529091"
+          ],
+          "shas": [
+            "a09ac940ce6dc6fc0cab3ade0dc790cb0f8ad91f",
+            "0093df42af3d6ec98b67fd6edefdf7e68c97752b"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -14350,7 +15552,26 @@
       "ci": {
         "runId": "50025969255",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "50025969255",
+              "sha": "d676e6ea0a15ea86eaccc3089dd0767b8a62f28f",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "d676e6ea0a15ea86eaccc3089dd0767b8a62f28f",
+            "73fadd5ac662439a7ca859071af63667778c1404"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -14628,7 +15849,26 @@
       "ci": {
         "runId": "50049847487",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "50049847487",
+              "sha": "28ebe970c27808256581d539d9803079ec2ea2da",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "28ebe970c27808256581d539d9803079ec2ea2da",
+            "9c189a99998030577ba1d14df478afc2e5c4ad59"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -14872,6 +16112,22 @@
         "runId": "50074915326",
         "firstReadback": "failure",
         "rounds": null,
+        "roundsRead": {
+          "state": "cancelled",
+          "rounds": null,
+          "green": false,
+          "runs": [],
+          "reason": "run 50074915326 被取消(通常是下一次推送取代),沒有結論",
+          "cancelled": [
+            "50074915326"
+          ],
+          "shas": [
+            "3405f79d2bf3f031a2d28997d43a9d9815e8117f",
+            "4bcf245579ee9f6155f98a51c99e2b629bf85a35"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -15121,7 +16377,26 @@
       "ci": {
         "runId": "50079800496",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "50079800496",
+              "sha": "cd291fa6cf654f8ccc01ccb828945ed22c6bdd36",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "cd291fa6cf654f8ccc01ccb828945ed22c6bdd36",
+            "a43324825e7581f6b8a290b96394194c147b68dc"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -15407,7 +16682,25 @@
       "ci": {
         "runId": "50116041794",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "50116041794",
+              "sha": "1b557ff39293dd7cc07e24049e740a39cfce9ae6",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "1b557ff39293dd7cc07e24049e740a39cfce9ae6"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -15693,7 +16986,25 @@
       "ci": {
         "runId": "50126798998",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "50126798998",
+              "sha": "e8562c157ebe94aa9b93d8f4a42c25e8f09a42ca",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "e8562c157ebe94aa9b93d8f4a42c25e8f09a42ca"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -18942,7 +20253,25 @@
       "ci": {
         "runId": "50282532561",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "50282532561",
+              "sha": "35f8d26c13ab8c3c0a5e3c0aad08def01c44b477",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "35f8d26c13ab8c3c0a5e3c0aad08def01c44b477"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -19217,7 +20546,25 @@
       "ci": {
         "runId": "50288233054",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "50288233054",
+              "sha": "2438fe472325b438387bf5ea709d8062d91f191f",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "2438fe472325b438387bf5ea709d8062d91f191f"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -19493,7 +20840,25 @@
       "ci": {
         "runId": "50294166088",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "50294166088",
+              "sha": "929586ded2a630f4b13714684eeb26ddb0b4f22b",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "929586ded2a630f4b13714684eeb26ddb0b4f22b"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -19759,7 +21124,25 @@
       "ci": {
         "runId": "50340831184",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "50340831184",
+              "sha": "e6435c5fe523dbfa791b3420eeb6ae16354d17f8",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "e6435c5fe523dbfa791b3420eeb6ae16354d17f8"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -20009,7 +21392,25 @@
       "ci": {
         "runId": "50347317898",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "50347317898",
+              "sha": "b8219921adae4d5529fc11d8feef2b92abfd4222",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "b8219921adae4d5529fc11d8feef2b92abfd4222"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -20293,7 +21694,25 @@
       "ci": {
         "runId": "50351393931",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "50351393931",
+              "sha": "d2b31c8863f2b1b71a8d69b01a846327d0aad54e",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "d2b31c8863f2b1b71a8d69b01a846327d0aad54e"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -20669,7 +22088,25 @@
       "ci": {
         "runId": "50358138297",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "50358138297",
+              "sha": "5c38897f4f804c82bf90e8382565979a4b9dbe50",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "5c38897f4f804c82bf90e8382565979a4b9dbe50"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -20937,7 +22374,25 @@
       "ci": {
         "runId": "50361953487",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "50361953487",
+              "sha": "fb42ef9be98b09845912eb4acd64aca32d82f0be",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "fb42ef9be98b09845912eb4acd64aca32d82f0be"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -21236,7 +22691,25 @@
       "ci": {
         "runId": "50365870283",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "50365870283",
+              "sha": "e724aa741d75599ab78072c7dee5c97ba55ec284",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "e724aa741d75599ab78072c7dee5c97ba55ec284"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -21512,7 +22985,25 @@
       "ci": {
         "runId": "50372546715",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "50372546715",
+              "sha": "6796adf5462b5ab2005c371a2c29d470decb1fc9",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "6796adf5462b5ab2005c371a2c29d470decb1fc9"
+          ],
+          "closed": true,
+          "earlier": []
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -21957,7 +23448,76 @@
       "ci": {
         "runId": "50393262551",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 4,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 4,
+          "green": false,
+          "runs": [
+            {
+              "id": "50393262551",
+              "sha": "c99f1a2f651dc71cdf32272ca027f80f02ec47e4",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50425031562",
+              "sha": "8f89df0499565f1853095a8b79569c8e0a45e815",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50428164674",
+              "sha": "b11002be8ac076e67ce75dd8a714d91bf48cacbf",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50430871501",
+              "sha": "6c806ba1c7d81bcf6d71739fd0c13302475b524b",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "cancelled": [
+            "50427163890",
+            "50433630027",
+            "50434925669",
+            "50435683077"
+          ],
+          "shas": [
+            "c99f1a2f651dc71cdf32272ca027f80f02ec47e4",
+            "8f89df0499565f1853095a8b79569c8e0a45e815",
+            "6fd22189cde7e5dc5572e48f9f1080b8957c28f7",
+            "b11002be8ac076e67ce75dd8a714d91bf48cacbf",
+            "6c806ba1c7d81bcf6d71739fd0c13302475b524b",
+            "2041c8cabcabd974ca918fab53b548e1658ae17c",
+            "532f655cd04521901587055c8db12a8d09fe7ee3",
+            "4417c1935564eb761e8a2511ffb667bc345ef89c",
+            "eb37ebc78a2977c381a57b87d8073e69e68a3728"
+          ],
+          "closed": true,
+          "earlier": [
+            {
+              "id": "50378455895",
+              "sha": "d0e65dfe802f543d7cd0d0e0ac639a9f2fa6bdb3",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50381200923",
+              "sha": "5484a24c310292bde588950f8802f251f841566a",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50387342127",
+              "sha": "5f2865fe1c4be6cb4718071385e6222a223181b9",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ]
+        },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
@@ -22650,7 +24210,87 @@
           "shas": [
             "e203c5f51de4cc1cba888002ab562d192775ffdc"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": [
+            {
+              "id": "50437429678",
+              "sha": "271e7611740bb52fd1402525591750e55ff9fcfd",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50450840863",
+              "sha": "eefa980ab241e28c7fe77f446f8a8e93e45b86da",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50452740336",
+              "sha": "19fe9da914df2abfba87f2e1bf6f4d0db520e257",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50461745630",
+              "sha": "e2f29ae24fff62f1cb6423f354a60e7eeff93f50",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50466154402",
+              "sha": "74cf5e6d9d5d7b3daa72fa168f74dec03d9e9119",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50476873558",
+              "sha": "794ff5b106f30dcd0f0ed158df38c9f3ff08f60d",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50503828911",
+              "sha": "2bd587149820280a3017263666ae59594c698fcb",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50511684236",
+              "sha": "9945271021a7f1e111af57393cf91e4bab54273f",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50529790574",
+              "sha": "6acb0a9ffd6f8f617f708ccb3f0284d1b9511124",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50538094607",
+              "sha": "301691e22e55efa80657b35d4dc1ed41ae43fb38",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50548088693",
+              "sha": "ce3dfad60293be469979e291c702442ca85cef89",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50556044507",
+              "sha": "73fa2b4586564922195df38e7a7b13b2bce1c743",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50567441418",
+              "sha": "9e2305a7683163358dfd012f1eef7b57985df203",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ]
         },
         "firstFailures": {
           "state": "measured",
@@ -23143,7 +24783,8 @@
             "967026409ab546541194b373c374beaebdf05dae",
             "fd33235e93bdfb128fa73a9194c4040c4e83e83d"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -23612,7 +25253,8 @@
             "ab2d02d757838863051b7ddf9443bb444daad0fd",
             "9117fab0b593be99a8511360629cf2ef20ac8611"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -24020,7 +25662,8 @@
           "shas": [
             "e355d12f8258923a963b2505e7f0ed987608c4fa"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -24882,7 +26525,8 @@
           "shas": [
             "6c8cf94e63119d6dc0e9864ea2d982fbe3339169"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -25274,7 +26918,8 @@
           "shas": [
             "2a45d7cb27e46a857a06868bbc2c161e3c18e9f3"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -25753,7 +27398,8 @@
           "shas": [
             "34fc0bb2defebd11c3e928762e9080cd009d9798"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -25965,7 +27611,8 @@
           "shas": [
             "af17f2220f95fd6106c8c2d3c5c6f06b13ae690d"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -26139,7 +27786,8 @@
             "a91d823438f296ecdc65214cea7c574da89a6df0",
             "8f089ca6b92a5b6b212a82a6b2254cfe37c9e4c4"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -26405,7 +28053,8 @@
             "7121cecba0ed532859a05a50aa27e1b7f51a70fc",
             "3bd1f5ff5d7238c9d857161d4f66a1882aa94f46"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -26638,7 +28287,21 @@
           "shas": [
             "5ef85a9e3884d043457c4acce585ce5f442aeeb8"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": [
+            {
+              "id": "50945770659",
+              "sha": "79a493e0576922b0a3aa883a01d2adfe19af6d34",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "50950536808",
+              "sha": "f58ac16441bd6c1a52008bafea4c19d2a68f0ea3",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ]
         },
         "firstFailures": {
           "state": "measured",
@@ -27298,7 +28961,8 @@
           "shas": [
             "c52b02b82ccf7d7582c854f3df9e5f6d4f788d5e"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -27888,7 +29552,8 @@
             "b2f664d8f8f28c40a1736176fab73f5fa967eba6",
             "097434184b499e23cb32521de8d126676c8238b0"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -28634,7 +30299,8 @@
           "shas": [
             "862f0e0337e73db7aab435d5ddffac26b49a29d5"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "unmeasured",
@@ -29045,7 +30711,8 @@
             "6d5bff68de31e7a9f86a149e3e096dfbe79a0589",
             "d28d03ea8d8306aed5619adf623fdf79905d5d8e"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -29488,7 +31155,8 @@
             "ee154a26112180782e86f817d1402abdc1068be3",
             "2e6ac14d2721201d15e7d040867244ce74136e33"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "unmeasured",
@@ -29887,7 +31555,8 @@
           "shas": [
             "f7877f4d0e5330bfad494b4290e2cc26165d0410"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "unmeasured",
@@ -30329,7 +31998,8 @@
           "shas": [
             "802148e29cc5e25189ae83de22b8d3f16a1bf2a3"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -30683,7 +32353,8 @@
             "da500eb63bbbd346d17866a0179e572473c0811a",
             "082e8ffc732b1b0bce8660858fad401e19804afe"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -30993,7 +32664,8 @@
           "shas": [
             "9de11fabc284c275a253acfc06fb2e625be1fdc1"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "unmeasured",
@@ -31385,7 +33057,8 @@
           "shas": [
             "6edc26860abc3f52f18702bb063eb547aeb46b02"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -31864,7 +33537,8 @@
           "shas": [
             "4177cac4e752f5d268bd5fcbb4e04b3a8af92764"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -32380,7 +34054,8 @@
           "shas": [
             "4d4b015a0f80bd2d7dd8c217abba77183c713a2d"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "unmeasured",
@@ -32672,7 +34347,8 @@
             "068f9db4485e8018934c43387497e97303876af3",
             "f3b9305f4228f837151e0ba584ddc7d589cba6b3"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "unmeasured",
@@ -33118,7 +34794,8 @@
           "shas": [
             "26b345d3aca8547ce113f44ccecd0937709c5e8a"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -33752,7 +35429,8 @@
           "shas": [
             "f9febe3c67ba6410176cfb3fe4cf5d5b6eb93c4a"
           ],
-          "closed": true
+          "closed": true,
+          "earlier": []
         },
         "firstFailures": {
           "state": "measured",
@@ -34552,10 +36230,10 @@
       "ci": {
         "runId": "51145298797",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
         "roundsRead": {
-          "state": "pending",
-          "rounds": null,
+          "state": "measured",
+          "rounds": 1,
           "green": false,
           "runs": [
             {
@@ -34565,11 +36243,10 @@
               "conclusion": "failure"
             }
           ],
-          "reason": "還沒綠,這個合回點之後還可能再推",
           "shas": [
             "a33d3c33fc6c989dc0eb196169702391b3cdbe22"
           ],
-          "closed": false
+          "closed": true
         },
         "firstFailures": {
           "state": "measured",
@@ -34656,6 +36333,926 @@
               "step": "Every verify job must have succeeded"
             }
           ]
+        }
+      }
+    },
+    {
+      "id": "168-mp-next17",
+      "at": "2026-12-22T20:46:48.394Z",
+      "version": "0.1.0-beta.168",
+      "head": "1944b5225e1efe4f49b110ea91d3fbf0724af6b3",
+      "covers": [
+        "cdeee0573ce7cb26766d53db1245bc8252bb1f2a",
+        "15cbda70a62032a99bd59c09607cd5f4c7bd23d7",
+        "a2c4555aff3bd7a527008954891504793b968d71",
+        "0f87c30a5292a4784644448f039dd85ae8300831",
+        "7d44554f6a808cbfde1c19ef9be8005dcc7636ae",
+        "c242d3dd5de7f6af071f5e3cea78124333279057",
+        "93f0da612de33b7230c6575d0e706dd46a653054",
+        "c78652ae85989af1c687f9af7ea110dde05d4545"
+      ],
+      "packages": [
+        {
+          "name": "first-pick",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 400000,
+            "metric": "fresh",
+            "wallMinutes": 60,
+            "governanceSharePercent": 15,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 1,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        },
+        {
+          "name": "bl857",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 250000,
+            "metric": "total",
+            "wallMinutes": 68,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        },
+        {
+          "name": "spacing-msg",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "nightly-limits",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "ci-red3",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "協調者照紅燈修正,沒有派核對"
+        },
+        {
+          "name": "mobile-doc-table",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "tabs-restore",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "還原兩支範例,核對以逐狀態對照為準"
+        },
+        {
+          "name": "local-gate-fixes",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "協調者照紅燈修正,沒有派核對"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 6783,
+          "output": 2980542,
+          "cacheRead": 929987831,
+          "cacheWrite": 24008511,
+          "total": 956983667,
+          "fresh": 26995836
+        },
+        "since": null,
+        "until": null,
+        "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+        "models": [],
+        "stops": {
+          "untagged": {
+            "blocks": 2,
+            "amended": 0,
+            "acted": 2,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 5662273
+          }
+        },
+        "preToolStops": {}
+      },
+      "coordinatorAgents": [
+        "a38c21ab06e1db24c",
+        "a40d92852c8d9cd46",
+        "a7cfd153569c4af51",
+        "ab414f869bf80ce42",
+        "aed88cc8173852c1a",
+        "af83d85c6e02525d1"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 12021,
+        "toolCalls": 18309,
+        "contextTokens": 3257231480,
+        "over300kTokens": 157037000,
+        "subagentContextTokens": 2303228355,
+        "fixedLoad": {
+          "at": "2026-12-22T20:41:26.934Z",
+          "files": [
+            "~/design-system/CLAUDE.md",
+            "~/design-system/AGENTS.md",
+            "~/design-system/.claude/rules/meta-patterns.md",
+            "~/design-system/.claude/rules/work-process.md",
+            "~/workspace/CLAUDE.md",
+            "~/workspace/AGENTS.md"
+          ],
+          "instructionsChars": 68288,
+          "instructionsCjk": 13604,
+          "skillListingChars": 28275,
+          "skillListingCjk": 1023,
+          "estTokens": 59143
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": {
+          "calls": 289,
+          "p50Ms": 11,
+          "p90Ms": 25,
+          "byEvent": {
+            "SessionStart": {
+              "calls": 289,
+              "p50Ms": 11,
+              "p90Ms": 25
+            }
+          }
+        },
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": [
+            "51159616694"
+          ],
+          "wallMinutes": 24.83,
+          "machineMinutes": 670.92,
+          "jobs": {
+            "build-browser-artifact": 1.83,
+            "build-reference-artifact": 2.92,
+            "container-closed-git": 1.62,
+            "governance-control-plane": 7.62,
+            "hooks-ci-replay": 19.13,
+            "hooks-linux": 15.4,
+            "pack-release-candidate": 2.43,
+            "verify-authority-candidate": 0.98,
+            "verify-browser-a11y": 8.32,
+            "verify-browser-agent": 24,
+            "verify-browser-calendar-month": 39.83,
+            "verify-browser-control-groups": 20.4,
+            "verify-browser-cursor": 5.98,
+            "verify-browser-datatable": 24.05,
+            "verify-browser-datatable-baseline": 6.08,
+            "verify-browser-datatable-dpr2": 6.37,
+            "verify-browser-datatable-handles": 19.9,
+            "verify-browser-datatable-perception": 12.88,
+            "verify-browser-datatable-pinned": 11.52,
+            "verify-browser-datepicker-range-underline": 6.25,
+            "verify-browser-doc-headings": 12.82,
+            "verify-browser-escape-focus-control": 31.02,
+            "verify-browser-field-dialog-steps": 13.17,
+            "verify-browser-field-edges": 7.12,
+            "verify-browser-film": 13.82,
+            "verify-browser-focus-inputs": 24.1,
+            "verify-browser-footer-gutter": 1.52,
+            "verify-browser-horizontal-overflow": 5.82,
+            "verify-browser-interaction": 15.73,
+            "verify-browser-layout": 18.33,
+            "verify-browser-layout-edges": 11.03,
+            "verify-browser-nested-dismiss": 67.68,
+            "verify-browser-overlay": 11.15,
+            "verify-browser-overlay-rows": 5.95,
+            "verify-browser-overlay-rows-control": 8.75,
+            "verify-browser-range-latest": 21.77,
+            "verify-browser-searchable-fields": 41.37,
+            "verify-browser-searchable-menu-focus": 16.73,
+            "verify-browser-select-all": 1.32,
+            "verify-browser-sidebar-keyboard": 8.03,
+            "verify-browser-sweeps": 16.07,
+            "verify-browser-tree-navigation": 11.68,
+            "verify-fresh-consumer": 2.63,
+            "verify-nightly-harness-for-changes": 47.18,
+            "verify-static": 16.98
+          },
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next16"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "51159616694",
+        "firstReadback": "failure",
+        "rounds": 3,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 3,
+          "green": true,
+          "runs": [
+            {
+              "id": "51159616694",
+              "sha": "1944b5225e1efe4f49b110ea91d3fbf0724af6b3",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "51165835121",
+              "sha": "da0d8f2c6f65d2a780a12dc56c5f80a4c440b205",
+              "attempts": 2,
+              "conclusion": "success"
+            }
+          ],
+          "shas": [
+            "1944b5225e1efe4f49b110ea91d3fbf0724af6b3",
+            "5aab876b40b944d20fed2ec79b14a88310910e22",
+            "9dc354d966bb6404a7cfe6c036a01bdf239647a6",
+            "da0d8f2c6f65d2a780a12dc56c5f80a4c440b205",
+            "f16344ab6d30174aef75f93e061f3fa27d7d89d1"
+          ],
+          "closed": true,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "verify-browser-a11y",
+              "jobName": "Verify browser(a11y axe baseline gate) (0/3)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-a11y",
+              "jobName": "Verify browser(a11y axe baseline gate) (1/3)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (0/6)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (1/6)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (2/6)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (3/6)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (4/6)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-datatable-baseline",
+              "jobName": "Verify browser(DataTable pixel baseline gate) (5/6)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-doc-headings",
+              "jobName": "Verify browser(doc heading inventory sweep) (b)",
+              "step": "Radius usage sweep —— 每一則 story 的每個有圓角的元素照 radius.spec.md「四檔」的用途(browser,全 story)"
+            },
+            {
+              "job": "verify-browser-doc-headings",
+              "jobName": "Verify browser(doc heading inventory sweep) (c)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-doc-headings",
+              "jobName": "Verify browser(doc heading inventory sweep) (d)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-field-edges",
+              "jobName": "Verify browser(field edges + combobox single path + field open border) (b)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-layout-edges",
+              "jobName": "Verify browser(layout body edges sweep) (0/5)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-layout-edges",
+              "jobName": "Verify browser(layout body edges sweep) (1/5)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-layout-edges",
+              "jobName": "Verify browser(layout body edges sweep) (3/5)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-layout-edges",
+              "jobName": "Verify browser(layout body edges sweep) (4/5)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-select-all",
+              "jobName": "Verify browser(multi-select footer) (a)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-select-all",
+              "jobName": "Verify browser(multi-select footer) (b)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-footer-gutter",
+              "jobName": "Verify browser(overlay footer gutter) (a)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-footer-gutter",
+              "jobName": "Verify browser(overlay footer gutter) (b)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-browser-searchable-fields",
+              "jobName": "Verify browser(searchable field keys + tag overflow room) (d)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-fresh-consumer",
+              "jobName": "Verify fresh consumer(packed release → setup:all → build) (http-closed, fresh)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-fresh-consumer",
+              "jobName": "Verify fresh consumer(packed release → setup:all → build) (http-closed, upgrade)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-fresh-consumer",
+              "jobName": "Verify fresh consumer(packed release → setup:all → build) (https-open, fresh)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify-fresh-consumer",
+              "jobName": "Verify fresh consumer(packed release → setup:all → build) (https-open, upgrade)",
+              "step": "Install locked dependencies once"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "168-mp-next18",
+      "at": "2026-12-22T21:58:41.644Z",
+      "version": "0.1.0-beta.168",
+      "head": "bf8fcf76e7a39b90af3954edd830f3b331fa090f",
+      "covers": [
+        "c54cfaa1d532e8550df6e0e297b04188beb8f4a3",
+        "9e3be445d63c13096a7607ab37f0c155aecd343f",
+        "d5f6b1eb1abdacbc4f695523f2c4e4179a4babdf",
+        "2970c97470fbee1fa7c863178735de9d54865f13",
+        "73c10119de8a555baf8a0357b27805f9c50ba884",
+        "0c1c98cb27148b1421793307188cb20d556b5b29",
+        "f6f3e023efc29a9ed7d651542100bbd8b26f810d",
+        "e8c3f69b501e1c40eff9d8d21636bddb32747720",
+        "86d0c3973636b30e1efb796380b7b44eab21219c",
+        "93b221d3f7cc43e54674a377f1e0d042509843e1"
+      ],
+      "packages": [
+        {
+          "name": "shown",
+          "agents": [
+            "fbdc862f-c107-5476-aa04-19bedead5ad3"
+          ],
+          "tokens": {
+            "input": 87,
+            "output": 70541,
+            "cacheRead": 12684861,
+            "cacheWrite": 580471,
+            "total": 13335960,
+            "fresh": 651099
+          },
+          "wallMinutes": 18.27,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 651099,
+              "total": 13335960
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 651099,
+            "readOnly": 0
+          },
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 600000,
+            "metric": "fresh",
+            "wallMinutes": 95,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [
+            "tokens"
+          ],
+          "unmeasured": [],
+          "requiredFixes": 2,
+          "returns": 1
+        },
+        {
+          "name": "bl883",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 250000,
+            "metric": "total",
+            "wallMinutes": 90,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 1,
+          "returns": 1,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        },
+        {
+          "name": "bl869",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {
+            "agents": 0,
+            "tokens": 625000,
+            "metric": "fresh",
+            "wallMinutes": 97,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0,
+          "returns": null,
+          "returnsUnmeasured": "交件草稿沒寫退回重做幾次(returns),也沒給 --returns",
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        },
+        {
+          "name": "gapclose",
+          "agents": [
+            "a5007de947dc0c18c"
+          ],
+          "tokens": {
+            "input": 90,
+            "output": 79292,
+            "cacheRead": 9127198,
+            "cacheWrite": 651133,
+            "total": 9857713,
+            "fresh": 730515
+          },
+          "wallMinutes": 23.75,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 730515,
+              "total": 9857713,
+              "models": []
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0,
+              "models": []
+            }
+          },
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "budget": {
+            "agents": 0,
+            "tokens": 600000,
+            "metric": "fresh",
+            "wallMinutes": 80,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [
+            "tokens"
+          ],
+          "unmeasured": [],
+          "requiredFixes": 9,
+          "returns": 2
+        },
+        {
+          "name": "g22-rounds",
+          "agents": [
+            "a8c1b6b4b44d81c9c",
+            "aaec399b7cb82ed82"
+          ],
+          "tokens": {
+            "input": 136,
+            "output": 130884,
+            "cacheRead": 14087285,
+            "cacheWrite": 811413,
+            "total": 15029718,
+            "fresh": 942433
+          },
+          "wallMinutes": 49.47,
+          "roles": {
+            "implement": 1,
+            "review": 1
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 673870,
+              "total": 11815710,
+              "models": []
+            },
+            "review": {
+              "fresh": 268563,
+              "total": 3214008,
+              "models": []
+            }
+          },
+          "split": null,
+          "backlog": [
+            "BL-313"
+          ],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "budget": {
+            "agents": 1,
+            "tokens": 600000,
+            "metric": "fresh",
+            "wallMinutes": 60,
+            "governanceSharePercent": 100,
+            "from": "draft"
+          },
+          "over": [
+            "tokens"
+          ],
+          "unmeasured": [],
+          "requiredFixes": 1,
+          "returns": 0
+        },
+        {
+          "name": "ci-fix4",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "協調者照紅燈修正,沒有派核對",
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 7057,
+          "output": 3053642,
+          "cacheRead": 967675547,
+          "cacheWrite": 24660730,
+          "total": 995396976,
+          "fresh": 27721429
+        },
+        "since": null,
+        "until": null,
+        "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+        "models": [],
+        "stops": {
+          "untagged": {
+            "blocks": 2,
+            "amended": 0,
+            "acted": 2,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 6387866
+          }
+        },
+        "preToolStops": {}
+      },
+      "coordinatorAgents": [
+        "a38c21ab06e1db24c",
+        "a40d92852c8d9cd46",
+        "a7cfd153569c4af51",
+        "ab414f869bf80ce42",
+        "aed88cc8173852c1a",
+        "af83d85c6e02525d1"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 12205,
+        "toolCalls": 18577,
+        "contextTokens": 3309732817,
+        "over300kTokens": 160574501,
+        "subagentContextTokens": 2317389483,
+        "fixedLoad": {
+          "at": "2026-12-22T21:38:08.001Z",
+          "files": [
+            "~/design-system/CLAUDE.md",
+            "~/design-system/AGENTS.md",
+            "~/design-system/.claude/rules/meta-patterns.md",
+            "~/design-system/.claude/rules/work-process.md",
+            "~/workspace/CLAUDE.md",
+            "~/workspace/AGENTS.md"
+          ],
+          "instructionsChars": 68288,
+          "instructionsCjk": 13604,
+          "skillListingChars": 28275,
+          "skillListingCjk": 1023,
+          "estTokens": 59143
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": {
+          "calls": 292,
+          "p50Ms": 11,
+          "p90Ms": 25,
+          "byEvent": {
+            "SessionStart": {
+              "calls": 292,
+              "p50Ms": 11,
+              "p90Ms": 25
+            }
+          }
+        },
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": [
+            "51174850920"
+          ],
+          "wallMinutes": 27.72,
+          "machineMinutes": 803.47,
+          "jobs": {
+            "build-browser-artifact": 1.68,
+            "build-reference-artifact": 2.75,
+            "container-closed-git": 2.02,
+            "governance-control-plane": 6.07,
+            "hooks-ci-replay": 21.85,
+            "hooks-linux": 14.73,
+            "pack-release-candidate": 3.18,
+            "verify-authority-candidate": 1.15,
+            "verify-browser-a11y": 23.83,
+            "verify-browser-agent": 21.3,
+            "verify-browser-calendar-month": 37.9,
+            "verify-browser-control-groups": 21.62,
+            "verify-browser-cursor": 5.83,
+            "verify-browser-datatable": 30.1,
+            "verify-browser-datatable-baseline": 35.67,
+            "verify-browser-datatable-dpr2": 5.77,
+            "verify-browser-datatable-handles": 18.38,
+            "verify-browser-datatable-perception": 13.32,
+            "verify-browser-datatable-pinned": 10.15,
+            "verify-browser-datepicker-range-underline": 6.1,
+            "verify-browser-doc-headings": 22.83,
+            "verify-browser-escape-focus-control": 31.72,
+            "verify-browser-field-dialog-steps": 14,
+            "verify-browser-field-edges": 11.65,
+            "verify-browser-film": 15.58,
+            "verify-browser-focus-inputs": 26.83,
+            "verify-browser-footer-gutter": 8.97,
+            "verify-browser-horizontal-overflow": 5.7,
+            "verify-browser-interaction": 15.25,
+            "verify-browser-layout": 18.2,
+            "verify-browser-layout-edges": 43.83,
+            "verify-browser-nested-dismiss": 67.93,
+            "verify-browser-overlay": 9.93,
+            "verify-browser-overlay-rows": 5.87,
+            "verify-browser-overlay-rows-control": 8.22,
+            "verify-browser-range-latest": 20.63,
+            "verify-browser-searchable-fields": 53.7,
+            "verify-browser-searchable-menu-focus": 17.33,
+            "verify-browser-select-all": 14.13,
+            "verify-browser-sidebar-keyboard": 8.68,
+            "verify-browser-sweeps": 12.4,
+            "verify-browser-tree-navigation": 13.13,
+            "verify-fresh-consumer": 12.73,
+            "verify-nightly-harness-for-changes": 37.77,
+            "verify-static": 21.45
+          },
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next17"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "51174850920",
+        "firstReadback": "success",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": true,
+          "runs": [
+            {
+              "id": "51174850920",
+              "sha": "bf8fcf76e7a39b90af3954edd830f3b331fa090f",
+              "attempts": 1,
+              "conclusion": "success"
+            }
+          ],
+          "shas": [
+            "bf8fcf76e7a39b90af3954edd830f3b331fa090f"
+          ],
+          "closed": false,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": []
         }
       }
     }
@@ -34885,7 +37482,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 17,
@@ -35091,6 +37689,64 @@
             "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
           },
           "at": "2026-12-22T15:44:44.690Z"
+        },
+        {
+          "pkg": "asks-final",
+          "goals": {
+            "G1": "不適用",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足",
+            "G19": "滿足",
+            "G20": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0,
+            "derived": []
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 1500000,
+            "metric": "total",
+            "wallMinutes": 60,
+            "governanceSharePercent": 100,
+            "source": "派工單沒有寫預算;這裡是實作者事後填的估計,不是量到的花費"
+          },
+          "returns": {
+            "count": 0
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+          },
+          "at": "2026-12-22T22:00:14.145Z"
         },
         {
           "pkg": "asks2",
@@ -35373,7 +38029,14 @@
           "basis": {
             "a": 0,
             "b": 2,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "規格沒寫、這一包自己定的四處:關掉議程詳情後的焦點順序(calendar-views.spec.md)、「現在的時間不可選」這句字(time-picker.spec.md)、決策卡放不下時選項區自己捲(agent-decision-card.spec.md)、同名的人每一位都要給 id(people-picker.spec.md);四處規格都標了 AI 推導",
+                "item": "BL-830",
+                "shown": "還沒:關掉議程詳情後鍵盤停在那一則(確認頁「打開或關掉之後，鍵盤停在哪」)、時間選單多一句「現在的時間不可選」(「日期和時間」)、提問卡太矮時選項自己捲(「AI 提問卡太矮時，題目和關閉鈕留在上面」);同名的人要給 id 這一處畫面不變"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 186,
@@ -35437,7 +38100,29 @@
           "basis": {
             "a": 0,
             "b": 2,
-            "c": 4
+            "c": 4,
+            "derived": [
+              {
+                "decision": "並排面板打開後焦點進輸入框,同浮層形態(前一版規格寫並排不移焦,這一包改的)",
+                "item": "BL-834",
+                "shown": "還沒:打開旁邊的面板後鍵盤直接停在輸入框;圖在確認頁「打開或關掉之後，鍵盤停在哪」"
+              },
+              {
+                "decision": "部分勾選在唯讀與檢視畫橫槓,同可以改時的符號(規格那一句是這一包寫的)",
+                "item": "BL-834",
+                "shown": "還沒:只勾一部分又不能改時,叉改成橫槓;圖在確認頁「勾選框、開關、圓鈕」"
+              },
+              {
+                "decision": "已存的時間欄條件看得到欄名,但不能新選",
+                "item": "BL-834",
+                "shown": "還沒:篩選選欄位時少了時間欄,已存的條件看得到欄名;圖在確認頁「表格的選單和篩選，少了選不到的欄」"
+              },
+              {
+                "decision": "藏著時打開、之後才露出來的面板不搶焦點",
+                "item": "BL-834",
+                "shown": "看不到:上一版並排面板本來就不搬焦點,這種打開方式兩版都停在原處"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 66,
@@ -36032,9 +38717,8 @@
             "source": "派工單沒有訂 token 上限;時間主要是整套檢查在跑"
           },
           "review": {
-            "reports": 0,
-            "overreach": null,
-            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+            "reports": 1,
+            "overreach": 0
           },
           "at": "2026-12-22T19:16:07.353Z"
         },
@@ -36181,7 +38865,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 2
+            "c": 2,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 4,
@@ -36296,7 +38981,8 @@
             "derived": [
               {
                 "decision": "白話接在代碼同一行後面,不另起一行",
-                "item": "BL-857"
+                "item": "BL-857",
+                "shown": "看不到:只有檢查的錯誤訊息多一句,畫面沒變"
               }
             ]
           },
@@ -36318,11 +39004,75 @@
             "source": "協調者 2026-12-22 派工:預算 25 萬 token,目標 19:50Z"
           },
           "review": {
-            "reports": 0,
-            "overreach": null,
-            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+            "reports": 1,
+            "overreach": 0
           },
           "at": "2026-12-22T19:16:01.473Z"
+        },
+        {
+          "pkg": "bl869",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "滿足",
+            "G7": "滿足",
+            "G8": "滿足",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "滿足",
+            "G16": "滿足",
+            "G17": "滿足",
+            "G18": "滿足",
+            "G19": "不適用",
+            "G20": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 2,
+            "derived": [
+              {
+                "decision": "別檔的列元件看不到內容:要那一格標成清單,而且一次畫很多個或同名兩個以上才放行",
+                "item": "BL-869",
+                "shown": "看不到:只影響寫程式當下的檢查放不放行,畫面不變"
+              },
+              {
+                "decision": "零件列裡直接放輸入元件的,要兩列以上或一次畫很多列才算清單",
+                "item": "BL-869",
+                "shown": "看不到:只影響寫程式當下的檢查放不放行,畫面不變"
+              }
+            ]
+          },
+          "consumerImpact": {
+            "files": 4,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 625000,
+            "metric": "fresh",
+            "wallMinutes": 97,
+            "governanceSharePercent": 100,
+            "source": "實際值,從對話紀錄算:2026-12-22 18:42 UTC 動工起到交件;代幣是這段時間新讀與輸出的合計(不含快取重讀)。沒有派出別的 agent。"
+          },
+          "review": {
+            "reports": 3,
+            "overreach": 0
+          },
+          "at": "2026-12-22T20:23:26.689Z"
         },
         {
           "pkg": "bl872",
@@ -36356,11 +39106,13 @@
             "derived": [
               {
                 "decision": "長型別不換行,最後一欄的說明至少 160;放元件示範的格子不加寬,短表照舊放得下",
-                "item": "BL-872"
+                "item": "BL-872",
+                "shown": "看不到:只動說明頁的表格排版,元件與產品畫面不變(propose-options「給 user 的決策頁」做法第 2 點:說明頁版寬 / 間距小調整不上頁)"
               },
               {
                 "decision": "Calendar 範例維持最小寬 480、橫向捲",
-                "item": "BL-872"
+                "item": "BL-872",
+                "shown": "還沒:手機寬看這一則範例時日期欄不再擠在一起,改成左右捲;圖在 shots/after/calendar.png"
               }
             ]
           },
@@ -36497,11 +39249,70 @@
             }
           },
           "review": {
-            "reports": 0,
-            "overreach": null,
-            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+            "reports": 1,
+            "overreach": 0
           },
           "at": "2026-12-22T19:44:44.979Z"
+        },
+        {
+          "pkg": "bl883",
+          "goals": {
+            "G1": "滿足",
+            "G2": "不適用",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "不適用",
+            "G18": "不適用",
+            "G19": "滿足",
+            "G20": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 0,
+            "c": 1,
+            "derived": [
+              {
+                "decision": "每次遇到都通知,不做「同一 session 只說一次」",
+                "item": "BL-883",
+                "shown": "看不到:只有給 AI 的通知多一則,畫面沒變"
+              }
+            ]
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 250000,
+            "metric": "total",
+            "wallMinutes": 90,
+            "governanceSharePercent": 100,
+            "source": "協調者 2026-12-22 派工:21:15Z 前交;沒另給 token 數,沿用 BL-857 那份的 25 萬"
+          },
+          "review": {
+            "reports": 2,
+            "overreach": 0
+          },
+          "at": "2026-12-22T20:03:54.229Z"
         },
         {
           "pkg": "browser-red",
@@ -36806,7 +39617,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 2
+            "c": 2,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 7,
@@ -36863,7 +39675,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 0,
@@ -36918,7 +39731,19 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 2
+            "c": 2,
+            "derived": [
+              {
+                "decision": "已接受的安全公告清單當上限:少一則放行,多一則 / 範圍變了 / 變嚴重照擋",
+                "item": "BL-220",
+                "shown": "看不到:只決定裝相依時遇到安全公告放不放行"
+              },
+              {
+                "decision": "裝相依的逾時維持 15 分,不縮短",
+                "item": "BL-190",
+                "shown": "看不到:只是裝相依最多等多久"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 2,
@@ -37210,6 +40035,64 @@
           "at": "2026-12-20T13:02:14.836Z"
         },
         {
+          "pkg": "closeout",
+          "goals": {
+            "G1": "不適用",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足",
+            "G19": "滿足",
+            "G20": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 0,
+            "derived": []
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 250000,
+            "metric": "total",
+            "wallMinutes": 80,
+            "governanceSharePercent": 100,
+            "source": "協調者派工單:預算 25 萬 token、目標 23:00Z"
+          },
+          "returns": {
+            "count": 0
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+          },
+          "at": "2026-12-22T22:10:54.973Z"
+        },
+        {
           "pkg": "compare",
           "goals": {
             "G1": "滿足",
@@ -37320,9 +40203,8 @@
             "source": "派工只寫交件時間(2026-12-22 18:18Z 派、約 19:45Z 前交),沒寫 token 上限;token 是事後補的估計"
           },
           "review": {
-            "reports": 0,
-            "overreach": null,
-            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+            "reports": 1,
+            "overreach": 0
           },
           "at": "2026-12-22T19:16:01.473Z"
         },
@@ -38394,7 +41276,8 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 2
+            "c": 2,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 0,
@@ -39071,7 +41954,14 @@
           "basis": {
             "a": 0,
             "b": 0,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "Dev Mode 與流程畫布由一個 session 在獨立機器上做",
+                "item": "BL-809",
+                "shown": "看不到:只是工作怎麼分給不同機器"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 2,
@@ -39175,7 +42065,14 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "名片檢查用一定存在的「傳訊息」按鈕辨認",
+                "item": "BL-828",
+                "shown": "看不到:只是檢查怎麼認出名片,名片本身沒變"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 1,
@@ -39282,7 +42179,14 @@
           "basis": {
             "a": 1,
             "b": 1,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "npm 內建套件的通報認列當上限(觀察到的是子集就放行,多一則就擋)",
+                "item": "BL-807",
+                "shown": "看不到:只決定安裝檢查遇到 npm 內建套件的通報放不放行"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 5,
@@ -39366,6 +42270,77 @@
             "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
           },
           "at": "2026-12-22T17:18:39.971Z"
+        },
+        {
+          "pkg": "derived77",
+          "goals": {
+            "G1": "部分",
+            "G2": "滿足",
+            "G3": "部分",
+            "G4": "滿足",
+            "G5": "部分",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用",
+            "G19": "滿足",
+            "G20": "滿足"
+          },
+          "items": {
+            "G1": "BL-862",
+            "G3": "BL-862",
+            "G5": "BL-862"
+          },
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 1,
+            "derived": [
+              {
+                "decision": "補不回來的包不另外擋發版,跟只存個數的舊包同一個做法",
+                "item": "BL-862",
+                "shown": "看不到:只多 release:status 的一段文字,產品與範例畫面不變"
+              }
+            ]
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 200000,
+            "metric": "fresh",
+            "wallMinutes": 30,
+            "governanceSharePercent": 100,
+            "source": "派工單:30 分鐘、20 萬 token。代理 1、治理 100% 與花費種類派工單沒寫,是實作者照內容填的;實際超過這個預算"
+          },
+          "usage": {
+            "unmeasured": "讀回工具把整個工作階段 65 個代理都算進這一包(實作 34 支、核對 31 支),這一包只有 1 支;分不開,不寫數字"
+          },
+          "returns": {
+            "count": 0
+          },
+          "review": {
+            "reports": 0,
+            "overreach": null,
+            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+          },
+          "at": "2026-12-22T22:05:09.569Z"
         },
         {
           "pkg": "devmode",
@@ -39463,7 +42438,19 @@
           "basis": {
             "a": 1,
             "b": 0,
-            "c": 2
+            "c": 2,
+            "derived": [
+              {
+                "decision": "以套件公開匯出的元件本身比對,不比對名稱字串",
+                "item": "BL-809",
+                "shown": "看不到:只是開發檢視怎麼認出元件,面板上寫的名稱一樣"
+              },
+              {
+                "decision": "等待約 0.4 秒後才顯示提示",
+                "item": "BL-809",
+                "shown": "還沒:開發檢視等超過 0.4 秒才出現一句提示;圖在確認頁「流程畫布的備註，和開發檢視的提示」"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 1,
@@ -39641,7 +42628,8 @@
           "basis": {
             "a": 1,
             "b": 0,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 0,
@@ -39756,7 +42744,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 5,
@@ -39811,7 +42800,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 9,
@@ -39926,11 +42916,13 @@
             "derived": [
               {
                 "decision": "第一次點選以降速 4 倍 0.2 秒為目標",
-                "item": "BL-809"
+                "item": "BL-809",
+                "shown": "看不到:量測用的目標數字,畫面不因它改變"
               },
               {
                 "decision": "面板從空的變成有內容時,先出現名稱與尺寸,其餘屬性下一格補上",
-                "item": "BL-809"
+                "item": "BL-809",
+                "shown": "還沒:點選流程畫布上的元件時,面板先出現名稱與尺寸,其餘屬性下一格補上;會放進最後候選的確認頁"
               }
             ]
           },
@@ -39958,9 +42950,8 @@
             "source": "沒有派工上限:使用者說 token 沒有上限但要有效率使用。數字是到交件為止的估計"
           },
           "review": {
-            "reports": 0,
-            "overreach": null,
-            "reason": "沒有規格核對報告(manifest noReport:規格核對報告在私有交接區;協調者轉知必修 0)"
+            "reports": 2,
+            "overreach": 0
           },
           "at": "2026-12-22T19:16:07.353Z"
         },
@@ -40420,6 +43411,186 @@
           "at": "2026-12-22T07:15:01.909Z"
         },
         {
+          "pkg": "g22-rounds",
+          "goals": {
+            "G1": "部分",
+            "G2": "滿足",
+            "G3": "部分",
+            "G4": "部分",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用",
+            "G19": "滿足",
+            "G20": "滿足"
+          },
+          "items": {
+            "G1": "BL-313",
+            "G3": "BL-313",
+            "G4": "BL-313"
+          },
+          "basis": {
+            "a": 0,
+            "b": 2,
+            "c": 2,
+            "derived": [
+              {
+                "decision": "說好的時間記在合回點帳本,改期加一筆、舊的照它自己的時間判",
+                "item": "BL-313",
+                "shown": "看不到:只多帳本一欄與 release:status 一行,產品與範例畫面不變"
+              },
+              {
+                "decision": "同一批合回在記帳那個 commit 之前讀回過的輪另外印,不加進到綠的輪數",
+                "item": "BL-313",
+                "shown": "看不到:只影響帳本與 release:status 的文字,產品與範例畫面不變"
+              }
+            ]
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 600000,
+            "metric": "fresh",
+            "wallMinutes": 60,
+            "governanceSharePercent": 100,
+            "source": "派工單:新處理 60 萬 token、牆鐘 60 分鐘(加派 G-09 後目標改 21:25Z)。代理 1 與治理 100% 派工單沒寫,是實作者照內容填的"
+          },
+          "returns": {
+            "count": 0
+          },
+          "review": {
+            "reports": 1,
+            "overreach": 1,
+            "where": [
+              "g22-rounds.md"
+            ]
+          },
+          "at": "2026-12-22T20:58:24.152Z"
+        },
+        {
+          "pkg": "gapclose",
+          "goals": {
+            "G1": "不適用",
+            "G2": "不適用",
+            "G3": "不適用",
+            "G4": "不適用",
+            "G5": "不適用",
+            "G6": "不適用",
+            "G7": "部分",
+            "G8": "不適用",
+            "G9": "不適用",
+            "G10": "不適用",
+            "G11": "不適用",
+            "G12": "不適用",
+            "G13": "不適用",
+            "G14": "不適用",
+            "G15": "不適用",
+            "G16": "不適用",
+            "G17": "部分",
+            "G18": "不適用",
+            "G19": "不適用",
+            "G20": "不適用"
+          },
+          "items": {
+            "G7": "BL-719",
+            "G17": "BL-711"
+          },
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 2,
+            "derived": [
+              {
+                "decision": "抽樣 0 件加上範例逐筆讀完,就算 G-10、G-11 補好;沒判完的存量寫在手段句,不另留缺口",
+                "item": "BL-311",
+                "shown": "看不到:只改缺口表,畫面不變"
+              },
+              {
+                "decision": "自己做的對照成品找到的 2 筆漏擋可以當第一份分流紀錄,來源欄寫明不是產品回報",
+                "item": "BL-711",
+                "shown": "看不到:只多一份紀錄,畫面不變"
+              }
+            ]
+          },
+          "consumerImpact": {
+            "files": 0,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 0,
+            "tokens": 600000,
+            "wallMinutes": 80,
+            "governanceSharePercent": 100,
+            "source": "協調者派工:新處理 60 萬內,21:15Z 前交",
+            "metric": "fresh"
+          },
+          "usage": {
+            "agents": [
+              "3790a6b8-d88b-555e-899d-51bc387879b4",
+              "a17fdfe639054804c",
+              "ae761f7ea158a79e9"
+            ],
+            "tokens": {
+              "input": 663,
+              "output": 402911,
+              "cacheRead": 79249170,
+              "cacheWrite": 2663513,
+              "total": 82316257,
+              "fresh": 3067087
+            },
+            "wallMinutes": 368.7,
+            "roles": {
+              "implement": 3,
+              "review": 0
+            },
+            "perRole": {
+              "implement": {
+                "fresh": 3067087,
+                "total": 82316257
+              },
+              "review": {
+                "fresh": 0,
+                "total": 0
+              }
+            },
+            "split": {
+              "product": 0,
+              "tool": 3067087,
+              "readOnly": 0
+            },
+            "stops": {},
+            "preToolStops": {}
+          },
+          "review": {
+            "reports": 2,
+            "overreach": 0
+          },
+          "at": "2026-12-22T20:38:57.292Z"
+        },
+        {
           "pkg": "goal",
           "goals": {
             "G1": "滿足",
@@ -40448,7 +43619,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 2,
@@ -40736,7 +43908,14 @@
           "basis": {
             "a": 1,
             "b": 1,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "重複主判定併進配對測試,不另跑一次",
+                "item": "BL-804",
+                "shown": "看不到:只是重複主判定的檢查併到哪裡跑"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 1,
@@ -40788,7 +43967,8 @@
           "basis": {
             "a": 0,
             "b": 5,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 14,
@@ -40846,7 +44026,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 3
+            "c": 3,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 30,
@@ -40903,7 +44084,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 7
+            "c": 7,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 10,
@@ -40955,7 +44137,8 @@
           "basis": {
             "a": 0,
             "b": 5,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 10,
@@ -41065,7 +44248,14 @@
           "basis": {
             "a": 0,
             "b": 5,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "說明圖的標註框可以用原料色",
+                "item": "BL-317",
+                "shown": "看不到:只有色彩規格多一條、註解改指那一條,說明圖的顏色沒動"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 3,
@@ -41177,7 +44367,14 @@
           "basis": {
             "a": 0,
             "b": 11,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "自己選的縮放比例不被重算、點內容不關檢視器",
+                "item": "BL-841",
+                "shown": "還沒:檔案檢視器裡自己放大後打開資訊面板,比例不再掉回符合頁面;點內文或選字不再關掉檢視器;確認頁沒有這一件"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 10,
@@ -41243,7 +44440,8 @@
           "basis": {
             "a": 0,
             "b": 2,
-            "c": 2
+            "c": 2,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 1,
@@ -41295,7 +44493,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 1,
@@ -41401,7 +44600,8 @@
           "basis": {
             "a": 0,
             "b": 10,
-            "c": 2
+            "c": 2,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 20,
@@ -41460,7 +44660,29 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 4
+            "c": 4,
+            "derived": [
+              {
+                "decision": "新元件不要逐狀態對照的改前畫面,改要它的範例在無障礙基線裡;改名與既有元件照舊要收據",
+                "item": "BL-008",
+                "shown": "看不到:只是新元件交件時要附哪一種對照"
+              },
+              {
+                "decision": "治理佔比的預設上限暫取 164、166、167 三版讀數的中位數 32.2%",
+                "item": "BL-338",
+                "shown": "看不到:只是治理佔比的上限數字"
+              },
+              {
+                "decision": "本機 / GitHub 分工的門檻維持看最近 3 輪的中位數",
+                "item": "BL-567",
+                "shown": "看不到:只決定檢查在本機還是 GitHub 跑"
+              },
+              {
+                "decision": "零捕獲與檢查重疊判「留」記進判定紀錄,那一步的指令沒變就不再列",
+                "item": "BL-490",
+                "shown": "看不到:只是檢查判「留」之後要不要再列"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 0,
@@ -41574,7 +44796,14 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "整組的寬等於兩半的寬,直向容器裡不撐開",
+                "item": "BL-032",
+                "shown": "還沒:分割按鈕放在直的版面裡不會被拉寬;圖在確認頁「兩組新元件的三個細節」"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 4,
@@ -41634,7 +44863,8 @@
           "basis": {
             "a": 0,
             "b": 3,
-            "c": 2
+            "c": 2,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 0,
@@ -41796,7 +45026,8 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 4,
@@ -42033,7 +45264,14 @@
           "basis": {
             "a": 0,
             "b": 2,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "M14 五層寫明是 spec / code / hook / AGENTS 與 rules、skills / memory,對標與驗證不算一層",
+                "item": "BL-808",
+                "shown": "看不到:只是治理規則裡五層怎麼寫"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 359,
@@ -42140,7 +45378,14 @@
           "basis": {
             "a": 0,
             "b": 0,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "公開元件的場景檢查放進既有靜態閘,不另開閘",
+                "item": "BL-757",
+                "shown": "看不到:只是元件場景的檢查放在哪一支閘"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 0,
@@ -43057,7 +46302,8 @@
           "basis": {
             "a": 0,
             "b": 5,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 15,
@@ -43203,6 +46449,579 @@
           "at": "2026-12-22T17:18:39.971Z"
         },
         {
+          "pkg": "shown",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "滿足",
+            "G9": "滿足",
+            "G10": "滿足",
+            "G11": "不適用",
+            "G12": "滿足",
+            "G13": "滿足",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "不適用",
+            "G19": "不適用",
+            "G20": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 2,
+            "derived": [
+              {
+                "decision": "只存個數的舊包照印件數,不擋發版",
+                "item": "BL-862",
+                "shown": "看不到:只動發版狀態的文字,元件畫面沒有變"
+              },
+              {
+                "decision": "使用者看過的畫面,帶原話才能從清單拿掉;兩件不能寫同一張圖",
+                "item": "BL-862",
+                "shown": "看不到:只動交件檢查,元件畫面沒有變"
+              }
+            ]
+          },
+          "derivedShown": [
+            {
+              "decision": "浮層裡沒寫尺寸的輸入框和按鈕矮一號",
+              "shown": "還沒:輸入框高 32 變 28,按鈕 64×32 變 62×28;圖在確認頁「浮層和標頭裡的輸入框、按鈕變矮」",
+              "item": "BL-682"
+            },
+            {
+              "decision": "滑出小卡裡沒寫尺寸的輸入框和按鈕矮一號",
+              "shown": "還沒:輸入框和按鈕高 32 變 28;圖還沒上頁(同一條規則的浮層圖在頁上)",
+              "item": "BL-688"
+            },
+            {
+              "decision": "表格「欄位顯示」面板的搜尋框矮一號",
+              "shown": "還沒:搜尋框高 32 變 28;圖在確認頁「浮層和標頭裡的輸入框、按鈕變矮」",
+              "item": "BL-682"
+            },
+            {
+              "decision": "標頭裡沒寫尺寸的輸入框和按鈕矮一號",
+              "shown": "還沒:搜尋框和「新增」高 32 變 28;圖在確認頁「浮層和標頭裡的輸入框、按鈕變矮」",
+              "item": "BL-688"
+            },
+            {
+              "decision": "滑過一列時,時間和未讀數讓位給操作鈕",
+              "shown": "還沒:滑過時先藏起時間和未讀數,移開就回來;圖在確認頁「滑過一列時，時間和未讀數讓位給按鈕」",
+              "item": "BL-370"
+            },
+            {
+              "decision": "右側面板的標題離按鈕更遠",
+              "shown": "還沒:間距 8 變 16,長標題早一點被截掉;圖在確認頁「右側面板的標題，離按鈕更遠」",
+              "item": "BL-737"
+            },
+            {
+              "decision": "附件欄位不能改時只剩檔案清單,沒檔案就一槓",
+              "shown": "還沒:拖放區不見了;確認頁「不能改的欄位，只留下內容」那張是傳完樣式改之前拍的,要重拍",
+              "item": "BL-878"
+            },
+            {
+              "decision": "必填的附件欄位沒放檔案時虛線框變紅",
+              "shown": "還沒:框由灰變紅;確認頁把它放進「不能改的欄位，只留下內容」那張卡,放錯了,要另外給圖",
+              "item": "BL-878"
+            },
+            {
+              "decision": "不能改的密碼只畫固定八個圓點",
+              "shown": "還沒:以前直接看得到密碼;圖在確認頁「不能改的欄位，只留下內容」",
+              "item": "BL-862"
+            },
+            {
+              "decision": "日期打錯時框變紅",
+              "shown": "還沒:框由藍變紅;圖在確認頁「不能改的欄位，只留下內容」",
+              "item": "BL-862"
+            },
+            {
+              "decision": "空的唯讀期間只剩一槓",
+              "shown": "還沒:「開始日期 → 結束日期」變成「-」;圖在確認頁「不能改的欄位，只留下內容」",
+              "item": "BL-862"
+            },
+            {
+              "decision": "滑桿和分段按鈕不能改時,值外面畫灰框",
+              "shown": "還沒:只顯示值是使用者說的,灰框是推的;圖在確認頁「不能改的欄位，只留下內容」",
+              "item": "BL-862"
+            },
+            {
+              "decision": "側欄分組標題太長時截成一行",
+              "shown": "還沒:以前換成兩行,現在滑過看全文;圖在確認頁「側欄分組標題太長時，只留一行」",
+              "item": "BL-862"
+            },
+            {
+              "decision": "大尺寸欄位裡的勾選框、開關、圓鈕跟著變大",
+              "shown": "還沒:16 變 20,開關 40×20 變 48×24;圖在確認頁「大尺寸欄位裡的勾選框、開關、圓鈕跟著變大」",
+              "item": "BL-862"
+            },
+            {
+              "decision": "頭像的狀態點往內靠到圓邊上",
+              "shown": "還沒:大頭像的點以前浮在圓外面;大小上限改成 28 之後要重拍",
+              "item": "BL-758"
+            },
+            {
+              "decision": "名片上狀態文字往右移 6",
+              "shown": "還沒:「線上」兩個字離點更遠;圖在確認頁「頭像的狀態點往內靠到圓邊上」",
+              "item": "BL-758"
+            },
+            {
+              "decision": "分頁和籤條一路捲到下拉鈕旁邊",
+              "shown": "還沒:以前離下拉鈕 12 和 8 就被切掉;圖在確認頁「分頁和籤條一路切到下拉鈕旁」",
+              "item": "BL-632"
+            },
+            {
+              "decision": "列裡的小按鈕,自己的選單開著時一直有淡底色",
+              "shown": "還沒:以前開著時沒有底色;圖在確認頁「幾個小地方的顏色」",
+              "item": "BL-850"
+            },
+            {
+              "decision": "深色模式的格線跟外框一樣暗",
+              "shown": "還沒:以前格線比外框亮;圖在確認頁「幾個小地方的顏色」",
+              "item": "BL-814"
+            },
+            {
+              "decision": "停用的選單列,右邊的字不再特別淡",
+              "shown": "還沒:只淡一次,以前淡兩次;確認頁「幾個小地方的顏色」那張是行尾字級改之前拍的,要重拍",
+              "item": "BL-862"
+            },
+            {
+              "decision": "只勾一部分又不能改時,叉改成橫槓",
+              "shown": "還沒:跟可以改的時候同一個符號;圖在確認頁「勾選框和開關的特殊狀態」",
+              "item": "BL-834"
+            },
+            {
+              "decision": "停用欄位裡又寫了唯讀的勾選和開關,畫成停用的樣子",
+              "shown": "還沒:以前畫成唯讀的樣子;圖在確認頁「勾選框和開關的特殊狀態」",
+              "item": "BL-413"
+            },
+            {
+              "decision": "提問卡的面板太矮時,題目和關閉鈕留在上面",
+              "shown": "還沒:以前題目被切在外面;圖在確認頁「AI 提問卡：面板太矮時，題目和關閉鈕還看得到」",
+              "item": "BL-830"
+            },
+            {
+              "decision": "批次操作列放不下時,從最後一顆開始收進「⋮」",
+              "shown": "還沒:以前最右邊的按鈕超出畫面;圖在確認頁「手機上批次操作放不下時，收進「⋮」」",
+              "item": "BL-633"
+            },
+            {
+              "decision": "表格載入中的灰條由表格自己畫",
+              "shown": "還沒:有分頁畫一頁的筆數,沒有就畫 10 列;圖在確認頁「表格載入中的灰條，由表格自己畫」",
+              "item": "BL-723"
+            },
+            {
+              "decision": "詳情列的標籤和內容重新對齊",
+              "shown": "還沒:左右排同一條線;上下排時頭像離標籤多 1.5;圖在確認頁「詳情列的標籤和內容重新對齊」",
+              "item": "BL-642"
+            },
+            {
+              "decision": "檔案檢視器滾一格只放大一點",
+              "shown": "還沒:以前滾一格就放大到兩倍多;確認頁只有一行字、沒放圖",
+              "item": "BL-862"
+            },
+            {
+              "decision": "檔案檢視器選了「符合寬度」再換下一個檔,回到整張",
+              "shown": "還沒:換檔後的縮放比例跟上一版不同;確認頁只有一行字、沒放圖",
+              "item": "BL-862"
+            },
+            {
+              "decision": "檔案檢視器到最後一個檔時,箭頭留著、變停用",
+              "shown": "還沒:以前箭頭不見;確認頁只有一行字、沒放圖",
+              "item": "BL-862"
+            },
+            {
+              "decision": "檔案檢視器縮放的下拉鈕多一個提示",
+              "shown": "還沒:滑過會出現說明;確認頁只有一行字、沒放圖",
+              "item": "BL-862"
+            },
+            {
+              "decision": "在對話框裡拖曳一列,拖著的影子不再被切掉",
+              "shown": "還沒:影子畫在最上層;確認頁只有一行字、沒放圖",
+              "item": "BL-023"
+            },
+            {
+              "decision": "表格寬度貼內容時,總寬少 3",
+              "shown": "還沒:不再超過設定的寬度;確認頁只有一行字、沒放圖",
+              "item": "BL-862"
+            },
+            {
+              "decision": "清單列的頭像換大一號時,列跟著變高",
+              "shown": "還沒:頭像不再頂到列的上下邊;確認頁只有一行字、沒放圖",
+              "item": "BL-620"
+            },
+            {
+              "decision": "頭像、星星放進一段文字時不再撐高那一行",
+              "shown": "還沒:行高 30 變 24;確認頁只有一行字、沒放圖",
+              "item": "BL-609"
+            },
+            {
+              "decision": "表格靠上對齊、標題換兩行時,第一行跟同列對齊",
+              "shown": "還沒:差 1 到 2;確認頁只有一行字、沒放圖",
+              "item": "BL-755"
+            },
+            {
+              "decision": "檔案檢視器縮圖列的非圖片檔往下半格",
+              "shown": "還沒:差 0.5;確認頁只有一行字、沒放圖",
+              "item": "BL-647"
+            },
+            {
+              "decision": "滑到下一列時,上一列的拖曳把手直接消失",
+              "shown": "還沒:以前會慢慢淡出;確認頁只有一行字、沒放圖",
+              "item": "BL-862"
+            },
+            {
+              "decision": "左右兩半的按鈕:外框由哪一半畫、寬度不撐開",
+              "shown": "還沒:元件使用者看過並說可以,這兩點沒寫給使用者看;確認頁只有一行字、沒放圖",
+              "item": "BL-862"
+            },
+            {
+              "decision": "寬度容器旁邊那一欄怎麼放",
+              "shown": "還沒:元件使用者看過並說可以,這一點沒寫給使用者看;確認頁只有一行字、沒放圖",
+              "item": "BL-862"
+            },
+            {
+              "decision": "並排面板打開後,焦點直接進輸入框",
+              "shown": "還沒:以前打開後焦點留在原處;圖還沒上頁",
+              "item": "BL-834"
+            },
+            {
+              "decision": "藏著時打開、之後才露出來的面板不搶焦點",
+              "shown": "還沒:鍵盤焦點留在原處;圖還沒上頁",
+              "item": "BL-834"
+            },
+            {
+              "decision": "已經存好的時間欄篩選條件看得到欄名,但不能新選",
+              "shown": "還沒:篩選欄位的清單少了時間欄;圖還沒上頁",
+              "item": "BL-834"
+            },
+            {
+              "decision": "關掉議程詳情後,焦點回到那一則;那一則不在了就給下一則",
+              "shown": "還沒:鍵盤操作的落點;圖還沒上頁",
+              "item": "BL-830"
+            },
+            {
+              "decision": "時間選單裡不能選現在時,寫「現在的時間不可選」",
+              "shown": "還沒:多一句提示字;圖還沒上頁",
+              "item": "BL-830"
+            },
+            {
+              "pkg": "calendar-add-source",
+              "decision": "點一個來源就直接加進側欄並收起選單,不用再按確認",
+              "shown": "看過:確認頁「新增來源」那張卡的第 2 張圖與「點一項就加入」那一點",
+              "quote": "可以",
+              "ref": "確認頁留言 2026-12-22T17:18:46Z「行事曆「新增來源」：照這三張圖可以嗎」那張卡"
+            },
+            {
+              "pkg": "calendar-add-source",
+              "decision": "選單底部保留「新增來源」,開原本的名稱與顏色對話框",
+              "shown": "看過:確認頁「新增來源」那張卡的第 1、4 張圖與「最下面留一個新增來源」那一點",
+              "quote": "可以",
+              "ref": "確認頁留言 2026-12-22T17:18:46Z「行事曆「新增來源」：照這三張圖可以嗎」那張卡"
+            },
+            {
+              "pkg": "calendar-add-source",
+              "decision": "從選單挑的也跳「已新增」提示,跟對話框建立完一樣",
+              "shown": "看過:確認頁「新增來源」那張卡第 2 張圖的圖說「並跳一則已新增」",
+              "quote": "可以",
+              "ref": "確認頁留言 2026-12-22T17:18:46Z「行事曆「新增來源」：照這三張圖可以嗎」那張卡"
+            },
+            {
+              "pkg": "findbar",
+              "decision": "紀錄卡內距上下 tight、左右 loose",
+              "shown": "看過:尋找欄整張範例圖,含下面那張紀錄卡",
+              "quote": "「4. 尋找欄照這張圖可以嗎? 我建議照這張,1/3 比較短,窄框也放得下。」0/0和箭頭inline action也是距離8px就照你建議",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T16:22:20.546Z"
+            },
+            {
+              "pkg": "audit-final",
+              "decision": "畫面看得到:浮層打開時焦點落在清單(修前落在底部按鈕)。改前改後 visual/7a-list-focus.png",
+              "shown": "還沒:打開浮層時焦點停在清單上;圖在確認頁「視窗裡只有一份清單時，打開就停在清單上」",
+              "item": "BL-874"
+            },
+            {
+              "pkg": "audit-final",
+              "decision": "畫面看得到:日期打完,框裡換回顯示寫法(打 2026-4-2 → 2026/04/02;修前停在 2026-4-2)。改前改後 visual/7a-typed-date.png",
+              "shown": "還沒:打完日期按 Enter 換成統一寫法;圖在確認頁「打完日期，框裡換成統一的寫法」",
+              "item": "BL-874"
+            },
+            {
+              "pkg": "audit-final",
+              "decision": "畫面看得到:表頭選單不列篩選面板選不到的欄",
+              "shown": "還沒:表頭選單少了不能篩選的欄;確認頁只有一行字、沒放圖",
+              "item": "BL-874"
+            },
+            {
+              "pkg": "audit-final",
+              "decision": "畫面看得到:單獨的圓形 +N 是完整的圓(修前第二顆起左邊缺一塊)。改前改後 visual/7a-plus-n.png",
+              "shown": "還沒:圓形 +N 左邊不再缺一塊;確認頁只有一行字、沒放圖",
+              "item": "BL-874"
+            },
+            {
+              "pkg": "audit-final",
+              "decision": "畫面看得到:手機寬度下時間欄排在月曆下面(修前在右邊、被切掉)。改前改後 visual/8-date-time-narrow.png",
+              "shown": "還沒:手機上時間欄排到月曆下面;圖還沒上頁",
+              "item": "BL-877"
+            },
+            {
+              "pkg": "doc-words",
+              "decision": "三則範例的內容換了:行內提醒五則變一則加按鈕、商品圖三張變兩張加一張還沒載入、通知偏好四個選項變兩個",
+              "shown": "還沒:三則範例的內容換了;圖還沒上頁",
+              "item": "BL-862"
+            },
+            {
+              "pkg": "eng47",
+              "decision": "已經畫在畫面上的浮層不硬拔,讓它照舊自己收;Menu 收完還開著的換版面那一份接著畫",
+              "shown": "看不到:換版面那一瞬間的內部處理,正常打開與關上的畫面一樣"
+            },
+            {
+              "pkg": "tooltip",
+              "decision": "外層完全沒有 TooltipProvider 時就地補一份;有外層就一律用外層的",
+              "shown": "看不到:提示照樣出現、樣子一樣,只是少包一層時不會壞掉"
+            },
+            {
+              "pkg": "coord-722",
+              "decision": "不另外輸出 aria-keyshortcuts",
+              "shown": "看不到:只跟報讀軟體有關,畫面一樣"
+            },
+            {
+              "pkg": "b168-hooks",
+              "decision": "桌機看得到的變化只有 TimePicker 兩頁:色彩對照表改 padded 版面(由置中變靠左、三個欄位變寬)、尺寸對照表標籤欄加寬。DataTable 容器高度只改窄畫面",
+              "shown": "看不到:只動說明頁的表格排版,元件本身的畫面沒有變"
+            },
+            {
+              "pkg": "devmode",
+              "decision": "等待約 0.4 秒後才顯示提示",
+              "shown": "還沒:開發檢視面板等超過 0.4 秒才出現一句提示;圖還沒上頁",
+              "item": "BL-809"
+            },
+            {
+              "pkg": "ui-flow-notes",
+              "decision": "縮小時只留編號,放大才展開文字",
+              "shown": "還沒:流程畫布縮小時備註只剩編號;圖還沒上頁",
+              "item": "BL-815"
+            },
+            {
+              "pkg": "ui-flow-notes",
+              "decision": "編號小標超過 24×17 像素就算太大",
+              "shown": "看不到:只是檢查用的上限,畫布上的編號大小沒有變"
+            },
+            {
+              "pkg": "rules",
+              "decision": "空狀態範例卡片的左右內距改照版面間距",
+              "shown": "還沒:只有手機寬度換行位置不同,寬螢幕一樣;圖還沒上頁",
+              "item": "BL-311"
+            },
+            {
+              "pkg": "audit-pages",
+              "decision": "列了就全量,不依改動挑",
+              "shown": "看不到:只決定每次檢查跑幾頁"
+            },
+            {
+              "pkg": "bl338",
+              "decision": "認不得的改檔指令記進既有待辦,不另開一項",
+              "shown": "看不到:只是待辦怎麼登記"
+            },
+            {
+              "pkg": "bl844",
+              "decision": "怎樣才算一句理由:去掉套話後至少剩 6 個不同的字",
+              "shown": "看不到:只是交件檢查怎麼判一句理由"
+            },
+            {
+              "pkg": "devmode",
+              "decision": "以套件公開匯出的元件本身比對,不比對名稱字串",
+              "shown": "看不到:只是面板怎麼認出元件,顯示的內容一樣"
+            },
+            {
+              "pkg": "doc-words",
+              "decision": "推的決定要不要寫 shown,只在交件時擋;合回舊草稿不補紅",
+              "shown": "看不到:只是交件檢查什麼時候擋"
+            },
+            {
+              "pkg": "fix3",
+              "decision": "出貨的 shell 檢查用同一份遮罩,樣式檔另用一支不認 // 的",
+              "shown": "看不到:只是檢查怎麼判,出貨的元件沒有變"
+            },
+            {
+              "pkg": "fix3",
+              "decision": "巢狀必填鍵只在父層是消費端自己寫的物件時報;出口常數的資料不報",
+              "shown": "看不到:只是檢查怎麼判,出貨的元件沒有變"
+            },
+            {
+              "pkg": "goalrev-bl807",
+              "decision": "每日掃描等 0.1.0-beta.168 合併後才進主線",
+              "shown": "看不到:只是每日掃描什麼時候上線"
+            },
+            {
+              "pkg": "goalrev-tar",
+              "decision": "先延期、不自己換 npm 內建的 tar",
+              "shown": "看不到:只是安裝工具的例外延期"
+            },
+            {
+              "pkg": "hookroot",
+              "decision": "從 git 根找檢查程式,不用相對路徑",
+              "shown": "看不到:只是檢查程式怎麼找到自己"
+            },
+            {
+              "pkg": "hooks-836",
+              "decision": "寫入後改用磁碟上的整份檔確認",
+              "shown": "看不到:只是檢查讀哪一份檔"
+            },
+            {
+              "pkg": "pin",
+              "decision": "釘選欄停在舊列號算錯、直接紅,不拿它跟上一版比快慢",
+              "shown": "看不到:只是效能檢查怎麼判紅"
+            },
+            {
+              "pkg": "product-40",
+              "decision": "不必寫標記的檔,寫法認不出就不擋;寫法認得出卻指到從來沒有的範例照擋",
+              "shown": "看不到:只是檢查與說明檔怎麼縮"
+            },
+            {
+              "pkg": "product-40",
+              "decision": "舊的範例名寫進一份對照表,不要求產品改標記",
+              "shown": "看不到:只是檢查與說明檔怎麼縮"
+            },
+            {
+              "pkg": "product-40",
+              "decision": "說明太長時依序縮待辦、範例、出處,條目本身不縮",
+              "shown": "看不到:只是檢查與說明檔怎麼縮"
+            },
+            {
+              "pkg": "readout",
+              "decision": "卡在哪一段取第一個不是 0 的(實作、核對、CI、使用者)",
+              "shown": "看不到:只是帳本的讀數怎麼算"
+            },
+            {
+              "pkg": "readout",
+              "decision": "再送時剝掉註解、空白、引號後相同就算只換寫法",
+              "shown": "看不到:只是帳本的讀數怎麼算"
+            },
+            {
+              "pkg": "readout",
+              "decision": "沒載入 hook 的舊筆要四個條件都成立才推定",
+              "shown": "看不到:只是帳本的讀數怎麼算"
+            },
+            {
+              "pkg": "readout",
+              "decision": "產品收據只留數字與檢查名,原檔不進公開的 repo",
+              "shown": "看不到:只是帳本的讀數怎麼算"
+            },
+            {
+              "pkg": "readout",
+              "decision": "這一版治理上限寫 32.2%,沿用預設、不放寬;總量寫量不到",
+              "shown": "看不到:只是帳本的讀數怎麼算"
+            },
+            {
+              "pkg": "readout",
+              "decision": "草稿沒帶花費只提醒、不紅",
+              "shown": "看不到:只是帳本的讀數怎麼算"
+            },
+            {
+              "pkg": "readout2",
+              "decision": "三問只答得出兩問的缺口照實留著,不改成達標",
+              "shown": "看不到:只是目標缺口怎麼記"
+            },
+            {
+              "pkg": "schedule-cause",
+              "decision": "誤擋提醒線 10%",
+              "shown": "看不到:只是排程紅燈怎麼算"
+            },
+            {
+              "pkg": "schedule-cause",
+              "decision": "連續 3 次、紅因 = job 加步驟",
+              "shown": "看不到:只是排程紅燈怎麼算"
+            },
+            {
+              "pkg": "three-fixes",
+              "decision": "標題列裡的按鈕對既有產品只提醒、不擋",
+              "shown": "看不到:只是產品檢查提醒或擋、放行哪個資料夾"
+            },
+            {
+              "pkg": "three-fixes",
+              "decision": "影片資料夾只放行 docs/film/<片名>/video/,不整個 docs/film 都放行",
+              "shown": "看不到:只是產品檢查提醒或擋、放行哪個資料夾"
+            },
+            {
+              "pkg": "thresholds-1",
+              "decision": "「應該關掉」的等待上限 3000 毫秒",
+              "shown": "看不到:只是效能檢查的等待上限"
+            },
+            {
+              "pkg": "thresholds-2",
+              "decision": "門檻取在好壞兩側之間的哪一點",
+              "shown": "看不到:只是效能檢查的門檻"
+            },
+            {
+              "pkg": "thresholds-3",
+              "decision": "19 個門檻的位置",
+              "shown": "看不到:只是檢查的門檻"
+            }
+          ],
+          "consumerImpact": {
+            "files": 2,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": false,
+            "submitted": false,
+            "receipts": []
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 600000,
+            "wallMinutes": 95,
+            "governanceSharePercent": 100,
+            "source": "協調者 2026-12-22 18:42 派工:預算 60 萬 token、目標 20:15"
+          },
+          "usage": {
+            "agents": [
+              "fbdc862f-c107-5476-aa04-19bedead5ad3"
+            ],
+            "tokens": {
+              "input": 87,
+              "output": 70541,
+              "cacheRead": 12684861,
+              "cacheWrite": 580471,
+              "total": 13335960,
+              "fresh": 651099
+            },
+            "wallMinutes": 18.27,
+            "roles": {
+              "implement": 1,
+              "review": 0
+            },
+            "perRole": {
+              "implement": {
+                "fresh": 651099,
+                "total": 13335960
+              },
+              "review": {
+                "fresh": 0,
+                "total": 0
+              }
+            },
+            "split": {
+              "product": 0,
+              "tool": 651099,
+              "readOnly": 0
+            },
+            "stops": {},
+            "preToolStops": {}
+          },
+          "review": {
+            "reports": 1,
+            "overreach": 0
+          },
+          "at": "2026-12-22T19:56:20.993Z"
+        },
+        {
           "pkg": "small5",
           "goals": {
             "G1": "滿足",
@@ -43228,7 +47047,19 @@
           "basis": {
             "a": 7,
             "b": 0,
-            "c": 2
+            "c": 2,
+            "derived": [
+              {
+                "decision": "「此刻」停用時附的那句原因",
+                "item": "BL-830",
+                "shown": "還沒:時間選單的「此刻」停用時多一句原因;圖在確認頁「日期和時間」"
+              },
+              {
+                "decision": "面板掛上時就開著不搶焦點",
+                "item": "BL-834",
+                "shown": "看不到:上一版並排面板掛上時就開著本來就不搬焦點,兩版一樣"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 5,
@@ -43398,7 +47229,14 @@
           "basis": {
             "a": 0,
             "b": 8,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "自己選的縮放比例不被重算、點內容不關檢視器",
+                "item": "BL-841",
+                "shown": "還沒:檔案檢視器自己選的比例留得住、點內容不關,跟 landing-spec 那一件是同一個畫面;確認頁沒有這一件"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 21,
@@ -43460,7 +47298,19 @@
           "basis": {
             "a": 3,
             "b": 2,
-            "c": 2
+            "c": 2,
+            "derived": [
+              {
+                "decision": "選單以整組為基準、最窄 = max(180, 整組寬)",
+                "item": "BL-008",
+                "shown": "還沒:按箭頭打開的選單至少跟整組按鈕一樣寬、最窄 180;確認頁「兩組新元件的三個細節」沒有畫打開的選單"
+              },
+              {
+                "decision": "只提供整組停用、不提供載入中",
+                "item": "BL-008",
+                "shown": "看不到:少的是「載入中」這個參數,沒有現有畫面因此不同"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 13,
@@ -43514,7 +47364,14 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "註解判讀自己逐字讀,對不起來才問 TypeScript",
+                "item": "BL-817",
+                "shown": "看不到:只是檢查怎麼讀註解"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 5,
@@ -43566,7 +47423,14 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "註解判讀自己逐字讀,對不起來才問 TypeScript",
+                "item": "BL-817",
+                "shown": "看不到:只是檢查怎麼讀註解,跟 strip 那一件同一個做法"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 5,
@@ -43618,7 +47482,14 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "讀修改內容的寫法收成一處,各支不再各寫一份",
+                "item": "BL-818",
+                "shown": "看不到:只是寫入前檢查怎麼讀修改內容"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 7,
@@ -43670,7 +47541,19 @@
           "basis": {
             "a": 0,
             "b": 1,
-            "c": 2
+            "c": 2,
+            "derived": [
+              {
+                "decision": "全庫只留一支剝註解,另加守衛擋第二支",
+                "item": "BL-817",
+                "shown": "看不到:只是檢查程式共用哪一支剝註解"
+              },
+              {
+                "decision": "approval-evidence.mjs 不改用共用零件,只加第二種看法",
+                "item": "BL-817",
+                "shown": "看不到:只是核准紀錄的檢查多一種讀法"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 6,
@@ -43731,7 +47614,19 @@
           "basis": {
             "a": 2,
             "b": 0,
-            "c": 2
+            "c": 2,
+            "derived": [
+              {
+                "decision": "選單與 Popover 剛打開就按在外面也算;Dialog / Sheet 不補",
+                "item": "BL-305",
+                "shown": "還沒:選單或浮層剛打開就按外面,現在會收起來,以前偶爾留著不關;確認頁沒有這一件"
+              },
+              {
+                "decision": "豁免標記只認註解記號後面緊接的那一個",
+                "item": "BL-289",
+                "shown": "看不到:只決定程式裡的豁免標記認哪一個"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 3,
@@ -43897,7 +47792,8 @@
           "basis": {
             "a": 0,
             "b": 4,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 8,
@@ -44006,7 +47902,8 @@
           "basis": {
             "a": 2,
             "b": 3,
-            "c": 2
+            "c": 2,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 12,
@@ -44417,7 +48314,14 @@
           "basis": {
             "a": 0,
             "b": 0,
-            "c": 1
+            "c": 1,
+            "derived": [
+              {
+                "decision": "焦點列與停靠點移出共用 context、每列只訂閱自己",
+                "item": "BL-819",
+                "shown": "看不到:只少重畫,焦點框的位置與樹的樣子不變"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 2,
@@ -44653,7 +48557,19 @@
           "basis": {
             "a": 1,
             "b": 4,
-            "c": 2
+            "c": 2,
+            "derived": [
+              {
+                "decision": "行尾沒寫顏色的元素跟著弱化色",
+                "item": "BL-787",
+                "shown": "還沒:選單列右邊放沒寫顏色的元素時,字跟旁邊的字一樣變淡;確認頁沒有這一件"
+              },
+              {
+                "decision": "九支靠 ref / 掛載 effect 的閘加跑使用端開發模式,其餘寫理由",
+                "item": "BL-666",
+                "shown": "看不到:只決定哪幾支檢查多跑一次開發模式"
+              }
+            ]
           },
           "consumerImpact": {
             "files": 13,
@@ -44845,7 +48761,8 @@
           "basis": {
             "a": 0,
             "b": 3,
-            "c": 3
+            "c": 3,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 34,
@@ -44955,7 +48872,8 @@
           "basis": {
             "a": 0,
             "b": 2,
-            "c": 1
+            "c": 1,
+            "derivedUnmeasured": "GitHub 上找不到這一包當時的交件草稿,認不出是哪幾個決定"
           },
           "consumerImpact": {
             "files": 9,
@@ -45096,6 +49014,10 @@
               "item": "BL-807"
             },
             {
+              "pkg": "g22-rounds",
+              "item": "BL-313"
+            },
+            {
               "pkg": "goals",
               "item": "BL-279"
             },
@@ -45186,6 +49108,14 @@
               "item": "BL-525"
             },
             {
+              "pkg": "derived77",
+              "item": "BL-862"
+            },
+            {
+              "pkg": "g22-rounds",
+              "item": "BL-313"
+            },
+            {
               "pkg": "prod",
               "item": "BL-626"
             },
@@ -45225,6 +49155,10 @@
             {
               "pkg": "coord-v3b",
               "item": "BL-803"
+            },
+            {
+              "pkg": "derived77",
+              "item": "BL-862"
             },
             {
               "pkg": "devmode",
@@ -45394,6 +49328,10 @@
               "item": "BL-844"
             },
             {
+              "pkg": "gapclose",
+              "item": "BL-719"
+            },
+            {
               "pkg": "hook3a",
               "item": "BL-699"
             },
@@ -45446,6 +49384,14 @@
             {
               "pkg": "coord-mpalign",
               "item": "BL-773"
+            },
+            {
+              "pkg": "derived77",
+              "item": "BL-862"
+            },
+            {
+              "pkg": "g22-rounds",
+              "item": "BL-313"
             },
             {
               "pkg": "menus",
@@ -45520,6 +49466,31 @@
           ]
         }
       ]
+    }
+  ],
+  "promises": [
+    {
+      "version": "0.1.0-beta.168",
+      "id": "release-decision",
+      "what": "台灣時間早上 7–9 點請你決定要不要發版",
+      "due": {
+        "from": "2026-12-22T23:00Z",
+        "to": "2026-12-23T01:00Z"
+      },
+      "saidAt": "2026-12-22T17:55Z",
+      "doneAt": null
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "release-decision",
+      "what": "台灣時間約 9–10 點請你決定要不要發版",
+      "due": {
+        "from": "2026-12-23T01:00Z",
+        "to": "2026-12-23T02:00Z"
+      },
+      "saidAt": "2026-12-22T20:08Z",
+      "doneAt": null,
+      "reason": "表格包修快速捲動多花時間,延到 2026-12-22T22:15Z"
     }
   ]
 }

@@ -160,7 +160,7 @@ search 列放 body 外(不跟清單捲),自帶 `px-loose pt-tight`、下方不�
   <Input search />
 </div>
 <DialogBody className="!px-0">  {/* body 撤左右;上下由容器自判(清單在頭尾 → 0)*/}
-  <div data-layout-region="unbounded" className="py-2">{items.map(...)}</div>  {/* list outer:自帶 8 */}
+  <div data-layout-region="unbounded" className="py-2">{members.map((m) => <MemberRow key={m.id} member={m} />)}</div>  {/* list outer:自帶 8 */}
 </DialogBody>
 ```
 

@@ -30,6 +30,7 @@
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「元件畫面或互動有變、依據是 AI 從原話推的(不是 user 直接說的,也不是上一版就有的規則)→ 一定放進「要你看」,寫明「這是推的」與推的那一句。」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「新的範例頁也要跟上一版同一個元件比,有變就寫出來。」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每張「之後」圖附量到的數字對規則」
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「圖只從讀者看得到的正式範例拍,圖旁寫是哪一則範例」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「候選與分類由 `node scripts/gates/static/user-review-page.mjs` 從 PR 對上一個發布 tag 的差異機器算出,不給看的理由寫在帳本條目 `reviewPage` 欄、驗得過才不上頁(欄位 → `references/props-naming.md`「相容政策」發版說明登記規則第 6 條)。」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「查證頁 / 對照頁 / 研究頁同一條範圍」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「基準圖候選也由同一支 `scripts/gates/static/user-review-page.mjs` 算(上一個發布 tag 以來有變的每一張),不給看的理由同樣寫帳本 `reviewPage`。」
@@ -1259,6 +1260,18 @@ export function cropPng(buf, { x, y, w, h }) {
  */
 export const FIGURES_PER_ITEM = 4
 export const REVIEW_IMAGE_DIR = 'img'
+/**
+ * 卡片與決策題的圖拍的是哪一則範例(這一版 Storybook 建置的 index.json entries)。回 { label } 或 { problem }。
+ * 只給自動檢查用的(test-only)、不在建置裡的(自己另做的畫面)都不算正式範例(BL-889)。
+ */
+export function exampleOf(entries, id) {
+  if (!id) return { problem: '沒寫拍的是哪一則範例(story: "<範例 id>")—— 另外做的畫面不能給 user 看' }
+  if (!entries) return { problem: '沒寫 storybook(這一版建置的目錄),查不出拍的是不是正式範例' }
+  const e = entries[id]
+  if (!e || e.type !== 'story') return { problem: `「${id}」不在這一版的 Storybook —— 圖只從正式範例拍,拍不到就不放圖` }
+  if ((e.tags ?? []).includes('test-only')) return { problem: `「${id}」是只給自動檢查用的畫面,不是範例 —— 換一則讀者看得到的,拍不到就不放圖` }
+  return { label: `${String(e.title).split('/').slice(-2)[0]}「${e.name}」` }
+}
 export const imageAsset = (bytes) => ({ src: `${REVIEW_IMAGE_DIR}/${createHash('sha256').update(bytes).digest('hex')}.png`, bytes })
 export function pageFigures(items, ctx) {
   const figures = {}
@@ -2055,6 +2068,7 @@ export const CARD_DECISION_MAX = 200
 /**
  * 卡片頁(--page --cards=<json>):一張卡 = 一件看得見的改動,同一個原因的改動併成一張。要你決定(最上)→ 請你說「可以改」的基準圖 → 要你看 → 頁尾。
  * 樣式、標記、圖檔規則跟逐項頁同一套(PAGE_STYLE、ds-review-page、img/<sha256>.png),所以發布前的檢查不用另寫一套。
+ * 清單檔另寫 storybook(這一版建置的目錄);shots 每一組寫 story(範例 id),由 exampleOf 驗是讀者看得到的範例。
  * card = { id, title, where, now, change, why?, basis(依據,見 cardJudge), compared?(新範例沒有前後圖時,跟上一版同一個元件比出什麼), measured?(量到的數字對哪一條規則,白話), noBefore?, shots: [{ before?, after, caption, beforeLabel?, afterLabel?, width?(圖畫幾像素寬;圖比手機寬就縮到頁寬) }], source: [字串] };
  * before 不給 = 上一版沒有得比,只放一張(noBefore 寫原因,預設「那時還沒有這個」)。
  * nowLabel / changeLabel = 兩段開頭的字;決策題比兩個做法時寫「甲」「乙」,圖的 beforeLabel / afterLabel 也用同一組字。
@@ -2066,9 +2080,10 @@ export function renderCards({ heading, version = '', base = '', head = '', repo 
   const size = (s) => (Number.isFinite(s.width) && s.width > 0 ? ` width="${Math.round(s.width)}"` : '')
   // 標籤一律在圖的上方:手機上前後圖上下排,寫在下方會像是下一張的標題
   const cap = (text) => `<p class="cap">${esc(text)}</p>`
+  const from = (s) => (s.example ? cap(`範例：${s.example}`) : '')
   const figure = (s) => (s.before
-    ? `<figure class="shot" data-review-shot="${esc(s.file)}">${s.caption ? `<figcaption><strong>${esc(s.caption)}</strong></figcaption>` : ''}<div class="pair"><div>${cap(s.beforeLabel ?? '改之前(上一版)')}<img src="${esc(s.before.src)}" alt="${esc(s.beforeLabel ?? '改之前')}"${size(s)}></div><div>${cap(s.afterLabel ?? '改之後(這一版)')}<img src="${esc(s.after.src)}" alt="${esc(s.afterLabel ?? '改之後')}"${size(s)}></div></div></figure>`
-    : `<figure class="shot" data-new-shot="${esc(s.file)}"><figcaption><strong>${esc(s.caption ?? '這一版新增')}</strong></figcaption><img src="${esc(s.after.src)}" alt="${esc(s.caption ?? '這一版新增')}"${size(s)}></figure>`)
+    ? `<figure class="shot" data-review-shot="${esc(s.file)}">${s.caption ? `<figcaption><strong>${esc(s.caption)}</strong></figcaption>` : ''}${from(s)}<div class="pair"><div>${cap(s.beforeLabel ?? '改之前(上一版)')}<img src="${esc(s.before.src)}" alt="${esc(s.beforeLabel ?? '改之前')}"${size(s)}></div><div>${cap(s.afterLabel ?? '改之後(這一版)')}<img src="${esc(s.after.src)}" alt="${esc(s.afterLabel ?? '改之後')}"${size(s)}></div></div></figure>`
+    : `<figure class="shot" data-new-shot="${esc(s.file)}"><figcaption><strong>${esc(s.caption ?? '這一版新增')}</strong></figcaption>${from(s)}<img src="${esc(s.after.src)}" alt="${esc(s.caption ?? '這一版新增')}"${size(s)}></figure>`)
   const card = (c, decision = false) => `<section ${'data-review-item'}="${esc(c.id)}" ${decision === true ? 'data-card data-decision' : 'data-card'}>
 <h3>${esc(c.title ?? '(標題待補)')}</h3>
 ${decision === true ? `<p class="hint">目標版本：${esc(c.version ?? `${version}(這一版)`)}</p>` : ''}
@@ -2210,7 +2225,7 @@ const cardBacklogId = (d) => String(d.backlog ?? d.id)
  * 讀卡片清單與圖(圖的路徑相對清單檔),比過前後圖再組頁。前後一樣的圖不放(touched = 有像素變)。
  * 回 { html, assets, manifest, coverage, problems }。
  */
-export function buildCards({ spec, readImage, items, version, base, head, repo, sameMachine, judge }) {
+export function buildCards({ spec, readImage, items, version, base, head, repo, sameMachine, judge, stories = null }) {
   const all = [...(spec.approve ?? []), ...(spec.cards ?? [])]
   const asked = spec.decisions ?? []
   const problems = []
@@ -2225,7 +2240,10 @@ export function buildCards({ spec, readImage, items, version, base, head, repo, 
     return { src, buf }
   }
   const touched = {}
-  const place = (c) => ({ ...c, shots: (c.shots ?? []).flatMap((s, i) => {
+  // 標準圖那一區不驗範例:圖就是那個標準圖場景本身
+  const place = (c, i0, all0, baseline = false) => ({ ...c, shots: (c.shots ?? []).flatMap((s, i) => {
+    const example = baseline ? {} : exampleOf(stories, s.story)
+    if (example.problem) problems.push(`「${c.id}」第 ${i + 1} 組圖:${example.problem}`)
     const after = put(s.after)
     const before = s.before ? put(s.before) : undefined
     if (!after || before === null) return []
@@ -2233,13 +2251,13 @@ export function buildCards({ spec, readImage, items, version, base, head, repo, 
     const d = before ? pngDiffOf(before.buf, after.buf) : null
     touched[file] = before ? d.verdict === 'dimension-mismatch' || d.diffPixels > 0 : null
     if (touched[file] === false) problems.push(`卡片「${c.id}」第 ${i + 1} 組圖前後一樣 —— 不放`)
-    return [{ file, caption: s.caption, beforeLabel: s.beforeLabel, afterLabel: s.afterLabel, width: s.width, after: { src: after.src }, ...(before ? { before: { src: before.src } } : {}) }]
+    return [{ file, caption: s.caption, example: example.label, beforeLabel: s.beforeLabel, afterLabel: s.afterLabel, width: s.width, after: { src: after.src }, ...(before ? { before: { src: before.src } } : {}) }]
   }) })
-  const decisions = asked.map(place)
+  const decisions = asked.map((d) => place(d))
   problems.push(...asked.filter((d) => !BACKLOG_REF.test(cardBacklogId(d))).map((d) => `決策題「${d.id}」沒寫是哪一項待辦 —— id 用 BL-###,或另寫 backlog(清點靠它認出使用者答過沒有)`))
   problems.push(...asked.filter((d) => !(d.shots ?? []).length && !d.noFigure).map((d) => `決策題「${d.id}」沒有圖也沒寫為什麼沒有(noFigure)`))
-  const approve = (spec.approve ?? []).map(place)
-  const cards = (spec.cards ?? []).map(place)
+  const approve = (spec.approve ?? []).map((c, i, a) => place(c, i, a, true))
+  const cards = (spec.cards ?? []).map((c) => place(c))
   const byId = new Map(items.map((i) => [i.id, i]))
   if (spec.alsoApprove?.length) problems.push('alsoApprove 不收了:外觀沒變、只有說明字變的標準圖由 AI 自己換,不放上頁、也不順便問')
   for (const c of spec.approve ?? []) {
@@ -2511,7 +2529,9 @@ export function run({ base = null, head = 'HEAD', ledgerFile = null, backlogFile
 function writeCardPage(r, cardsFile, out, { asks, single, manifest = manifestFile() }) {
   const spec = JSON.parse(readFileSync(cardsFile, 'utf8'))
   const readImage = (f) => { const file = resolve(dirname(cardsFile), f); return existsSync(file) ? readFileSync(file) : null }
-  const page = buildCards({ spec, readImage, items: r.items, version: r.version, base: r.base, head: r.head, repo: ROOT, sameMachine: { base: r.base, head: r.head }, judge: cardJudge({ ctx: r.ctx, rows: r.rows }) })
+  const index = spec.storybook ? join(resolve(dirname(cardsFile), spec.storybook), 'index.json') : null
+  const stories = index && existsSync(index) ? JSON.parse(readFileSync(index, 'utf8')).entries : null
+  const page = buildCards({ spec, readImage, stories, items: r.items, version: r.version, base: r.base, head: r.head, repo: ROOT, sameMachine: { base: r.base, head: r.head }, judge: cardJudge({ ctx: r.ctx, rows: r.rows }) })
   const problems = [...askedBefore((spec.decisions ?? []).map(cardBacklogId), { asks, single }), ...page.problems, ...cardProblems(page.html, page.manifest)]
   for (const p of problems) console.error(`✘ ${p}`)
   if (problems.length) return false
@@ -3390,22 +3410,29 @@ function selftest() {
     const B = paint([TEXT, COMP, [60, 115, 60, 20]])
     const files = { 'a.png': A, 'b.png': B, 'same.png': A, 'wide.png': framedCrop(A, { x: 0, y: 0, w: 20, h: 20 }) }
     const items = [{ id: 'X', candidates: [{ type: 'file', path: TSX }] }, { id: 'Y', candidates: [{ type: 'spec', path: 'packages/design-system/src/components/Tag/tag.spec.md' }] }]
-    const good = { id: 'c1', items: ['X'], title: '標籤的叉叉變大', where: '標籤,有叉叉的那一種', now: '叉叉 12', change: '叉叉 16', why: '跟其他行尾圖示一樣大', shots: [{ before: 'a.png', after: 'b.png', caption: '同一個範例' }], source: ['tag.spec.md:12'], basis: { said: B1, quote: '高度改成 28 就對了' } }
+    const S = 'x-components-tag-展示--default'
+    const stories = { [S]: { type: 'story', title: 'X/Components/Tag/展示', name: '預設', tags: ['dev'] }, 'x--probe': { type: 'story', title: 'X/Components/Tag/展示', name: '量測', tags: ['test-only'] } }
+    const good = { id: 'c1', items: ['X'], title: '標籤的叉叉變大', where: '標籤,有叉叉的那一種', now: '叉叉 12', change: '叉叉 16', why: '跟其他行尾圖示一樣大', shots: [{ story: S, before: 'a.png', after: 'b.png', caption: '同一個範例' }], source: ['tag.spec.md:12'], basis: { said: B1, quote: '高度改成 28 就對了' } }
     // 依據判定用正本那一支(cardJudge),看得見 / 上一版有沒有 / 標準圖這三件由各格指定
     const by = (id) => cardJudge({ ctx: ctx({ commitsTouching: () => [{ sha: 'a'.repeat(40), date: '2026-12-07T15:00', message: `高度(${id})` }] }) })
     const judge = { ...by(B1), unseen: () => false, existed: () => false, baseline: () => ({ show: true }) }
-    const make = (over = {}, spec = {}) => buildCards({ spec: { cards: [{ ...good, ...over }], ...spec }, readImage: (f) => files[f] ?? null, items, version: '9.9.9', base: 'v9', head: 'c'.repeat(40), repo: '/r', sameMachine: { base: 'v9', head: 'c'.repeat(40) }, judge: { ...judge, ...(spec.judge ?? {}) } })
+    const make = (over = {}, spec = {}) => buildCards({ spec: { cards: [{ ...good, ...over }], ...spec }, readImage: (f) => files[f] ?? null, stories: 'stories' in spec ? spec.stories : stories, items, version: '9.9.9', base: 'v9', head: 'c'.repeat(40), repo: '/r', sameMachine: { base: 'v9', head: 'c'.repeat(40) }, judge: { ...judge, ...(spec.judge ?? {}) } })
     const check = (r) => [...r.problems, ...cardProblems(r.html, r.manifest), ...pageProblems(r.html, r.manifest, { currentHead: 'c'.repeat(40), readImage: (src) => r.assets.get(src) ?? null })]
     const red = (r, word, why) => eq(check(r).some((p) => p.includes(word)), true, why)
     eq(check(make()), [], '好卡 → 綠(檔名只在出處)')
     eq(make().coverage.left.map((x) => [x.id, x.by]), [['Y', 'machine']], '只改規格文字的項目 → 機器寫理由,不擋')
+    eq(make().html.includes('範例：Tag「預設」'), true, '圖旁寫是哪一則範例')
+    red(make({ shots: [{ ...good.shots[0], story: undefined }] }), '沒寫拍的是哪一則範例', '沒寫範例(另外做的畫面)→ 紅')
+    red(make({ shots: [{ ...good.shots[0], story: 'x--gone' }] }), '不在這一版的 Storybook', '範例不在建置裡 → 紅')
+    red(make({ shots: [{ ...good.shots[0], story: 'x--probe' }] }), '只給自動檢查用', '拿自動檢查用的畫面當範例 → 紅')
+    red(make({}, { stories: null }), '沒寫 storybook', '沒帶建置 → 查不出,紅')
     red(make({ change: '' }), '要寫「現在」和「改成」', '沒寫改成 → 紅')
     red(make({ where: '' }), '沒寫在哪裡看', '沒寫位置 → 紅')
     red(make({ why: '見 avatar.spec.md' }), '檔案路徑', '出處以外有檔名 → 紅')
     red(make({ why: '很長'.repeat(60) }), '正文', '正文超過上限 → 紅')
-    red(make({ shots: [{ before: 'a.png', after: 'same.png' }] }), '前後一樣', '前後同一張圖 → 紅')
-    red(make({ shots: [{ before: 'a.png', after: 'none.png' }] }), '讀不到圖', '圖檔不在 → 紅')
-    eq(check(make({ shots: [{ before: 'a.png', after: 'wide.png' }] })), [], '前後尺寸不同 = 有變 → 綠')
+    red(make({ shots: [{ story: S, before: 'a.png', after: 'same.png' }] }), '前後一樣', '前後同一張圖 → 紅')
+    red(make({ shots: [{ story: S, before: 'a.png', after: 'none.png' }] }), '讀不到圖', '圖檔不在 → 紅')
+    eq(check(make({ shots: [{ story: S, before: 'a.png', after: 'wide.png' }] })), [], '前後尺寸不同 = 有變 → 綠')
     red(make({ shots: [...good.shots, ...good.shots] }), '出現 2 次', '同一張圖兩次 → 紅')
     red(make({ measured: '很長'.repeat(40) }), '「量到」那一行', '量到那一行超過上限 → 紅')
     red(make({}, { cards: [{ ...good, items: undefined }], left: { X: '看不出' } }), '沒寫涵蓋哪幾項', '卡片沒寫對到哪一項 → 紅')
@@ -3428,10 +3455,10 @@ function selftest() {
     red(make({ basis: undefined }), '沒寫依據', '卡片沒寫依據 → 紅')
     const guess = make({ basis: { inferred: '線要跟側欄連成一線,所以畫滿整個頁首' } })
     eq([check(guess), guess.html.includes('<strong>這是推的，不是你說的</strong> 線要跟側欄連成一線')], [[], true], '推的放上頁 → 綠,而且頁上寫明是推的')
-    red(make({ shots: [{ after: 'b.png' }] }, { judge: { existed: () => true } }), '元件上一版就有', '新範例沒跟上一版的元件比 → 紅')
-    eq(check(make({ shots: [{ after: 'b.png' }], compared: '分隔線 28 變 48，其他一樣' }, { judge: { existed: () => true } })), [], '寫了跟上一版比出什麼 → 綠')
+    red(make({ shots: [{ story: S, after: 'b.png' }] }, { judge: { existed: () => true } }), '元件上一版就有', '新範例沒跟上一版的元件比 → 紅')
+    eq(check(make({ shots: [{ story: S, after: 'b.png' }], compared: '分隔線 28 變 48，其他一樣' }, { judge: { existed: () => true } })), [], '寫了跟上一版比出什麼 → 綠')
     // BL-540:「請你說可以改」整組都不該給看 → 擋,不是照放;順便一起問的那種寫法也不收
-    const ask = (over = {}, spec = {}) => make({}, { approve: [{ ...good, id: 'a1', items: undefined, baseline: ['chip-x.png'], shots: [{ after: 'wide.png' }], ...over }], ...spec })
+    const ask = (over = {}, spec = {}) => make({}, { approve: [{ ...good, id: 'a1', items: undefined, baseline: ['chip-x.png'], shots: [{ story: S, after: 'wide.png' }], ...over }], ...spec })
     eq(check(ask()), [], '範例真的變了的標準圖 → 綠')
     red(ask({}, { judge: { baseline: (f) => ({ show: false, detail: `${f} 不用問 user` }) } }), '不用問 user', '機器判得出不用問 → 紅')
     red(ask({ baseline: undefined, items: ['X'] }), '沒寫是哪幾張標準圖', '沒列檔名 → 紅')
@@ -3440,7 +3467,7 @@ function selftest() {
     eq(real({}).show, false, '正本判定:看不出差別的標準圖 → 不問')
     eq(real({ sameMachine: { records: [rec(BASE_SHA, img(0)), rec(HEAD_SHA, img(4000))] } }).show, true, '正本判定:真的變了、證不出只有說明字 → 給看')
     eq([real({ sameMachine: null }).show, cardJudge({ ctx: ctx() }).baseline('沒這張.png').show], [false, false], '正本判定:沒帶同機量測、檔名不對 → 擋')
-    eq(check(make({ shots: [{ after: 'b.png', caption: '新元件' }] })), [], '這一版新增、沒有上一版 → 綠(寫明沒有得比)')
+    eq(check(make({ shots: [{ story: S, after: 'b.png', caption: '新元件' }] })), [], '這一版新增、沒有上一版 → 綠(寫明沒有得比)')
     eq(/\.shot img\{max-width:100%\}/.test(make().html), true, '只放一張的圖也縮到頁寬(手機不橫向捲動)')
     const asked = { id: 'd1', backlog: B5, title: '要不要', now: '甲', change: '乙', suggest: '甲', ask: '回甲或乙', noFigure: '跟畫面無關' }
     const decide = (over = {}) => make({}, { decisions: [{ ...asked, ...over }] })
@@ -3450,7 +3477,7 @@ function selftest() {
     red(decide({ backlog: undefined }), '沒寫是哪一項待辦', '決策題認不出是哪一項待辦 → 紅')
     red(decide({ noFigure: undefined }), '沒有圖也沒寫為什麼沒有', '決策題沒圖又沒說原因 → 紅')
     red(decide({ change: '很長'.repeat(110) }), '正文', '決策題超過上限 → 紅')
-    const two = make({ shots: [{ after: 'wide.png', caption: '新元件' }] }, { decisions: [{ ...asked, nowLabel: '甲', changeLabel: '乙', noFigure: undefined, shots: [{ before: 'a.png', after: 'b.png', beforeLabel: '甲:直接開', afterLabel: '乙:先出選單' }] }] })
+    const two = make({ shots: [{ story: S, after: 'wide.png', caption: '新元件' }] }, { decisions: [{ ...asked, nowLabel: '甲', changeLabel: '乙', noFigure: undefined, shots: [{ story: S, before: 'a.png', after: 'b.png', beforeLabel: '甲:直接開', afterLabel: '乙:先出選單' }] }] })
     eq(check(two), [], '決策題比兩個做法:文字與圖都標甲、乙 → 綠')
     eq([two.html.includes('<strong>甲</strong> 甲'), two.html.includes('<strong>乙</strong> 乙'), two.html.includes('alt="甲:直接開"'), two.html.includes('alt="改之前"')], [true, true, true, false], '甲、乙的字與圖的替代文字照給的寫,不寫成「改之前」')
     eq(make().html.indexOf('改之前(上一版)') < make().html.indexOf('alt="改之前"'), true, '前後標籤寫在圖的上方')

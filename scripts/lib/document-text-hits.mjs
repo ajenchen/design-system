@@ -38,6 +38,12 @@ const OWN_STYLE_KEY = /^(?:font(?:Weight|Size|Family)?|lineHeight|letterSpacing|
 /** 教學頁的骨架:底下直接寫的段落與清單就是這一頁的說明(規則框 = createTutorialRule 做出來的那幾個名字) */
 const TUTORIAL_PART = /^(?:TutorialPage|TutorialSection|UsageSection)$/
 const STACK_GAP = /^(?:gap(?:-y)?|space-y)-(?!0$)/
+/**
+ * 圖說只說「這是什麼」;開頭就要讀者動手或比較的句子是內文 —— 淡色小字又貼著範例,讀起來像範例自己的字
+ * (2026-12-22:步驟那一則的操作說明貼在最後一步底下)。「按鈕」「按鍵」「選擇器」這類名詞不算。
+ */
+const OPERATION_LEAD = /^(?:試著|點(?![數陣])|按(?![鈕鍵])|拖|切換|比較|滑過|移開|用 Tab|選擇(?!器))/
+const CAPTION_MARK = /^[\s↑↓←→✅❌]+/
 /** 文件樣式的 class 只給共用小工具套:頁面自己套,標籤、捲動、標題級數就不是小工具給的那一套 */
 const DOCUMENT_CLASS = /^document-/
 const HELPER_OF_CLASS = [[/^document-pre/, 'DocPre'], [/^document-(?:flow|figure)$/, 'ExampleSection'], [/^document-(?:h\d|heading)$/, 'SectionTitle'], [/^document-list$/, 'TutorialList'], [/^document-table/, 'DocTable'], [/^document-caption$/, 'ExampleCaption'], [/^document-label$/, 'SpecLabel']]
@@ -225,9 +231,22 @@ export function documentTextHits(sf, { layer, documentPage = false, excluded = (
     }
     return null
   }
+  /** 圖說的第一段字(含大括號裡的字串與條件式的第一個字串) */
+  const captionLead = (n) => {
+    let text = ''
+    const read = (x) => {
+      if (text) return
+      if (ts.isJsxText(x) || ts.isStringLiteralLike(x) || ts.isTemplateHead(x)) text = x.text.replace(CAPTION_MARK, '')
+      else if (!ts.isJsxOpeningElement(x)) ts.forEachChild(x, read)
+    }
+    if (ts.isJsxElement(n) && tagOf(n) === 'ExampleCaption') n.children.forEach(read)
+    return text
+  }
   const visit = (n) => {
     if (isElement(n)) {
       if (excluded(n.getStart(sf))) return
+      const lead = captionLead(n)
+      if (OPERATION_LEAD.test(lead)) hits.push({ pos: n.getStart(sf), token: '<ExampleCaption>', use: 'DocText', note: `<ExampleCaption> 只說「這是什麼」;「${lead.trim().slice(0, 8)}…」是要讀者操作或比較的句子,寫進規則的 note 或 <ExampleSection> 的 description` })
       const faded = fadesDocumentText(n)
       const restyled = faded ? null : restylesDocumentText(n)
       const use = faded ?? restyled?.helper ?? judge(n)

@@ -1273,6 +1273,8 @@ test('account 指令:還有沒交代的結束碼 1、交代完 0;--dry-run 不�
   }
   assert.equal(cli('--dry-run'), 1)
   assert.equal(readFileSync(join(root, ACCOUNT_PATH), 'utf8'), before)
+  assert.throws(() => cli('--report', '../outside.md'), /output must be a file below --root/)
+  assert.equal(readFileSync(join(root, ACCOUNT_PATH), 'utf8'), before, '報告路徑指到專案外 → 紀錄也不能先寫進去')
   assert.equal(cli(), 1)
   answer(root, Object.fromEntries(recordAt(root).dsUpgrade.entries.map((row) => [row.id, { outcome: 'not-applicable', note: '這一頁沒有這種畫面' }])))
   assert.equal(cli(), 0)

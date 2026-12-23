@@ -3,8 +3,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { OverflowIndicator } from './overflow-indicator'
 import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { Avatar, AVATAR_STACK_CLASS, AVATAR_STACK_ITEM_CLASS, avatarStackItemStyle } from '@/design-system/components/Avatar/avatar'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
 import { samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
+import { DEMO_PERSON_PHOTO, type DemoPersonName } from '@/design-system/stories-helpers/data/people'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 /** Person avatar hover canonical helper — 對齊 avatar.spec.md DS-wide rule:
@@ -214,6 +216,37 @@ export const TableRowAssignees: Story = {
   render: () => (
     <div className="max-w-2xl">
       <DataTable columns={assigneeColumns} data={rows} getRowId={(r) => r.title} maxHeight="none" />
+    </div>
+  ),
+}
+
+// 只給量測閘用(test-only):收起十人以上 —— 頭像後面接幾個、欄位窄到只放得下一兩顆。
+// scripts/gates/browser/overflow-indicator-containment.mjs 量「恆為正圓、最多寫 9+」與「單獨那顆不缺一塊」(最窄那一欄連一顆頭像都放不下)。
+const WATCHERS = (Object.keys(DEMO_PERSON_PHOTO) as DemoPersonName[]).slice(0, 16).map((name) => ({ name, avatarUrl: demoPersonPhoto(name, 48) }))
+export const TenOrMoreProbe: Story = {
+  name: '收起十人以上',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-col items-start gap-[var(--layout-space-tight)]">
+      {(['sm', 'md'] as const).map((size) => (
+        <div key={size} className="flex items-center gap-[var(--layout-space-loose)]">
+          {[9, 10, 12, 128].map((count) => (
+            <div key={count} className={`flex items-center ${AVATAR_STACK_CLASS}`}>
+              <span className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(0, 2)}>
+                <Avatar src={WATCHERS[0].avatarUrl} alt={WATCHERS[0].name} size={size === 'sm' ? 20 : 24} stacked />
+              </span>
+              <span className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(1, 2)}>
+                <OverflowIndicator count={count} shape="circle" size={size}>{`其他 ${count} 人`}</OverflowIndicator>
+              </span>
+            </div>
+          ))}
+        </div>
+      ))}
+      {[52, 96, 128].map((width) => (
+        <div key={width} style={{ width }}>
+          <PeoplePicker mode="readonly" value={WATCHERS} aria-label={`關注者(寬 ${width})`} />
+        </div>
+      ))}
     </div>
   ),
 }

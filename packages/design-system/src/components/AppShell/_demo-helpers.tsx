@@ -29,6 +29,7 @@ import {
   SidebarMenuButton,
   SidebarFooter,
   SidebarTrigger,
+  useSidebar,
   useSidebarSurface,
 } from '@/design-system/components/Sidebar/sidebar'
 import { useAppShell, type PanelWidthRange } from '@/design-system/components/AppShell/app-shell'
@@ -38,6 +39,7 @@ import {
   ItemAvatar,
   ItemContent,
 } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { Empty } from '@/design-system/components/Empty/empty'
@@ -81,11 +83,13 @@ export const MAIN_NAV = [
 export const navLabel = (id: string): string => MAIN_NAV.find((n) => n.id === id)?.label ?? ''
 
 // ── 專案(可收合群組;「版面規則」示範頁用)────────────────────────────
+/** 側欄專案的一筆;`children` = 底下的子專案(可有可無)。 */
+export type DemoProject = { id: string; label: string; children?: { id: string; label: string }[] }
 /** Acme 的進行中專案(側欄的「專案」區段;示範資料)。 */
-export const ACME_PROJECTS = [
-  { id: 'proj-checkout', label: 'Q4 結帳改版' },
+export const ACME_PROJECTS: DemoProject[] = [
+  { id: 'proj-checkout', label: 'Q4 結帳改版', children: [{ id: 'proj-checkout-payment', label: '付款頁' }, { id: 'proj-checkout-refund', label: '退款流程' }] },
   { id: 'proj-mobile', label: '行動版 App 3.0' },
-] as const
+]
 
 // ── WorkspaceBrand(對齊 sidebar.stories.tsx)────────────────────────────
 
@@ -211,21 +215,21 @@ export function AcmeSidebar({
    * 換一份「專案」群組(給了就不看 `includeProjects`;一直展開、不可收合,同 sidebar.stories.tsx「所有專案」)。
    * 看板檢視頁用:頁面是某一個專案,側欄要有那個專案可以選中(sidebar.spec.md「選中項的字 = 那一頁標頭的字」)。
    */
-  projects?: { label: string; items: ReadonlyArray<{ id: string; label: string }> }
+  projects?: { label: string; items: DemoProject[] }
   /** 版面上那一份 Menu 的底色(Sidebar `backgroundColor`;省略 = `--surface`)。「版面規則」示範頁用它量 Menu 浮層不吃這個值(sidebar.spec.md「底色(`backgroundColor`)」)。 */
   backgroundColor?: string
 } = {}) {
-  const projectItems = (items: ReadonlyArray<{ id: string; label: string }>) => (
+  // 專案由使用者建立、底下可以再放子專案 → TreeView(sidebar.spec.md「判斷規則」;user 2026-12-23,BL-876);選中項跟主導覽同一個 activeId
+  const { activeId, setActiveId } = useSidebar()
+  const projectItems = (label: string, items: DemoProject[]) => (
     <SidebarGroupContent>
-      <SidebarMenu>
+      <TreeView aria-label={label} selectedIds={new Set(items.flatMap((project) => [project, ...(project.children ?? [])]).some((project) => project.id === activeId) ? [activeId as string] : [])} onSelectedChange={(ids) => { const first = Array.from(ids)[0]; if (first) setActiveId(first) }}>
         {items.map((project) => (
-          <SidebarMenuItem key={project.id}>
-            <SidebarMenuButton id={project.id} startIcon={FolderKanban} tooltip={project.label}>
-              {project.label}
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+          <TreeItem key={project.id} id={project.id} icon={FolderKanban} label={project.label}>
+            {project.children?.map((child) => <TreeItem key={child.id} id={child.id} icon={FolderKanban} label={child.label} />)}
+          </TreeItem>
         ))}
-      </SidebarMenu>
+      </TreeView>
     </SidebarGroupContent>
   )
   return (
@@ -256,12 +260,12 @@ export function AcmeSidebar({
           {projects ? (
             <SidebarGroup className="group-data-[collapsible=icon]:hidden">
               <SidebarGroupLabel>{projects.label}</SidebarGroupLabel>
-              {projectItems(projects.items)}
+              {projectItems(projects.label, projects.items)}
             </SidebarGroup>
           ) : includeProjects && (
             <SidebarGroup collapsible value="projects" defaultOpen={false} className="group-data-[collapsible=icon]:hidden">
               <SidebarGroupLabel>專案</SidebarGroupLabel>
-              {projectItems(ACME_PROJECTS)}
+              {projectItems('專案', ACME_PROJECTS)}
             </SidebarGroup>
           )}
         </nav>

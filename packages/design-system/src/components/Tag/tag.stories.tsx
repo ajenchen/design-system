@@ -4,7 +4,7 @@ import { within } from 'storybook/test'
 import { Tag } from './tag'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
-import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<typeof Tag> = {
   title: 'Design System/Components/Tag/展示',
@@ -84,12 +84,11 @@ export const DismissHoverState: Story = {
 export const Truncation: Story = {
   name: '截斷 + Tooltip',
   render: () => (
-    <ExampleGroup style={{ maxWidth: 300 }}>
-      <div className="flex flex-col gap-[var(--layout-space-loose)]">
+    <ExampleSection description="只有超過 160px 的標籤會截斷，滑過或按 Tab 聚焦可讀取全文。">
+      <div className="flex max-w-[300px] flex-col gap-[var(--layout-space-loose)]">
         <Tag color="neutral">Bug</Tag>
         <Tag color="blue">Q3 Checkout Funnel Redesign — Payment Step</Tag>
       </div>
-      <ExampleCaption>只有超過 160px 的標籤會截斷，滑過或按 Tab 聚焦可讀取全文。</ExampleCaption>
-    </ExampleGroup>
+    </ExampleSection>
   ),
 }

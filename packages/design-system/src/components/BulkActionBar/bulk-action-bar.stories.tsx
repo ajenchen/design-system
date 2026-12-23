@@ -102,9 +102,8 @@ export const CollapsesWhenNarrow: Story = {
   },
 }
 
-// 千分位:提示列、「已選 N 項」與通知同一種寫法(元件預設的 count 不加千分位,由 labels 換)
+// 千分位:提示列與通知的數字跟元件預設字「已選 5,370 項」同一種寫法
 const formatCount = (n: number) => n.toLocaleString('zh-TW')
-const EXTEND_HINT_LABELS = { count: (n: number) => `已選 ${formatCount(n)} 項` }
 
 // 擴選提示列(bulk-action-bar.spec.md「擴選提示列」是唯一住處;DataTable「選取 + 批次操作」同一種寫法,閘 scripts/gates/static/bulk-select-hint-invariant.mjs):
 // 灰底 Alert(neutral)+ 前綴 Info 圖示 + 句中的動作連結 Button variant="link" inline(user 2026-12-10「提示改成灰底加句中連結，然後提示要有前綴 info icon」)。
@@ -148,7 +147,6 @@ export const WithExtendDatasetHint: Story = {
         <BulkActionBar
           selection={selection}
           totalSelected={allSelected ? TOTAL : undefined}
-          labels={EXTEND_HINT_LABELS}
           onClearSelection={clear}
           actions={
             <Button variant="tertiary" size="md" startIcon={Download} onClick={() => toast({ title: `正在下載 ${formatCount(count)} 個項目` })}>下載</Button>

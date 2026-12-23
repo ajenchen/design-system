@@ -12,6 +12,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from './hover-card'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { OverflowIndicator } from '@/design-system/components/OverflowIndicator/overflow-indicator'
+import { Tag } from '@/design-system/components/Tag/tag'
 import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { SAMPLE_PEOPLE, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
 import { demoNavigate } from '@/design-system/stories-helpers/scene/demo-actions'
@@ -107,7 +108,10 @@ export const VisualVariants: Story = {
       >
         {/* 消費元件本身(M23(d) 最相近的同目的 canonical):2026-10-20 前這裡手仿一張深色卡,連同 OverflowIndicator 一起漏了字色,
             淺色頁上清單 1.92:1(獨立驗證 OV-02) */}
-        <div className="flex items-center gap-6">
+        {/* 「+N」前面一定有東西(overflow-indicator.spec.md「邊界案例」):這裡是審核人員標籤放不下的那幾位 */}
+        {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」) */}
+        <div className="flex items-center gap-1">
+          <Tag>王怡君</Tag>
           <OverflowIndicator count={3} shape="tag" size="md">
             {/* 清單內容照正規用法直排、每人一列(hover-card.stories.tsx「溢出清單」、overflow-indicator.stories.tsx 頭像堆疊同一個寫法) */}
             {/* @layout-space-magic-ok: +N 浮層內人員列之間 4px = 已發布版展示頁「溢出清單」同一份清單的值(F-S8),規格沒寫(放行章 (d)) */}

@@ -65,7 +65,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="whenNot">
         <TutorialRule
           title="❌ 固定平分寬度"
-          note="同樣的面板若強制並排，扣除間距後每欄只剩約 150px，長選項會頻繁換行。"
+          note="同樣的面板若強制並排，扣除間距後每欄只剩約 150px，長選項會頻繁換行。比較「每週摘要」的寄送時間在哪裡換行。"
         >
           <Region width={320}>
             {/* @columns-allow: 設計原則頁「何時不用」示範寫死各占一半的反例;2026-12-20 複查:這一格仍是「❌ 兩個 w-1/2 寫死各占一半」的反例,理由成立 */}
@@ -74,7 +74,6 @@ export const UsageGuidance: Story = {
               <div className="w-1/2"><InAppGroup /></div>
             </div>
           </Region>
-          <ExampleCaption warn>比較「每週摘要」的寄送時間在哪裡換行。</ExampleCaption>
         </TutorialRule>
         <DocText>Columns 只處理兩塊內容。三張以上的卡片或放不下的操作按鈕，應另外安排版面。</DocText>
       </UsageSection>

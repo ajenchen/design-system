@@ -189,7 +189,7 @@ export const Overview = {
                 <SpecLabel mono className="w-16 shrink-0">{v}</SpecLabel>
                 <div className="w-28 shrink-0"><Button variant={v} danger size="sm" startIcon={Trash2}>{DANGER_LABEL[v]}</Button></div>
                 <SpecLabel>
-                  {v === 'primary' ? '立即不可逆——點下去就執行' : v === 'secondary' ? '有警示意圖，後面還有確認' : '低強調的危險操作'}
+                  {v === 'primary' ? '立即不可逆——點下去就執行' : v === 'secondary' ? '還會再確認，想先提醒時用' : '同上，低強調的位置'}
                 </SpecLabel>
               </div>
             ))}

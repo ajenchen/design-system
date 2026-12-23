@@ -9,7 +9,6 @@ import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import '@/design-system/components/DataTable/column-types'
-import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof NumberInput> = {
   title: 'Design System/Components/NumberInput/展示',
@@ -131,10 +130,9 @@ export const InDataTable: Story = {
     ]
 
     return (
-      <ExampleGroup>
-        <ExampleCaption>在欄位的 <code>meta</code> 設定數字類型、<code>prefix</code> 或 <code>suffix</code>，表格就會顯示千分位、幣別或百分比，不必自己寫儲存格。</ExampleCaption>
+      <ExampleSection description={<>在欄位的 <code>meta</code> 設定數字類型、<code>prefix</code> 或 <code>suffix</code>，表格就會顯示千分位、幣別或百分比，不必自己寫儲存格。</>}>
         <DataTable columns={columns} data={data} maxHeight="none" />
-      </ExampleGroup>
+      </ExampleSection>
     )
   },
 }

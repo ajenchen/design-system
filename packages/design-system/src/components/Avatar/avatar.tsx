@@ -10,6 +10,7 @@ import { useResolvedFieldDisabled, useTableIsScrolling } from '@/design-system/c
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { PresenceDotShape, presenceDotInsetOnAvatar, presenceDotSizeOnAvatar, type PresenceStatus } from './avatar-presence'
+import { formatCount } from '@/design-system/lib/format-count'
 
 /**
  * Avatar — 頭像元件
@@ -62,7 +63,7 @@ function getInitial(text: string): string {
 // DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— 未讀數走 `badgeAriaLabel` → I18nProvider `avatar.badgeAriaLabel`、
 // 名字走 `alt` → I18nProvider `avatar.hoverTriggerLabel`。
 // 2026-10-20 前是英文 `N unread` / `View profile`(獨立驗證 OV-10 同族:DS 預設文案語言)。
-const defaultBadgeLabel = (count: number) => `${count} 則未讀`
+const defaultBadgeLabel = (count: number) => `${formatCount(count)} 則未讀`
 /** 帶 hoverCard 但沒給 alt 時,可聚焦頭像的讀屏名稱 */
 const DEFAULT_HOVER_TRIGGER_LABEL = '查看個人資訊'
 

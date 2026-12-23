@@ -62,6 +62,7 @@
 import * as React from 'react'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { claimEscape, escapeLayerProps, type EscapeLayerProps } from '@/design-system/lib/overlay-escape'
+import { formatCount } from './format-count'
 
 /**
  * 被拖的東西是什麼:DS 認得的五種(字經 I18nProvider `drag-announcements.kindRow` / `kindColumn` / `kindSort` / `kindItem` / `kindTab` 換),
@@ -170,17 +171,17 @@ export const DRAG_ANNOUNCEMENT_DEFAULT_LABELS: DragAnnouncementLabels = {
   // 算不出前後時念「的位置」【AI 推導 2026-12-01,BL-171】
   movedOver: ({ name, position, placement }) => {
     const where = placement === 'before' ? '之前' : placement === 'after' ? '之後' : '的位置' // i18n-allow: DS 預設
-    return name ? `移到『${name}』${where}` : position ? `移到第 ${position} 項${where}` : '移到可放置的位置' // i18n-allow: DS 預設
+    return name ? `移到『${name}』${where}` : position ? `移到第 ${formatCount(position)} 項${where}` : '移到可放置的位置' // i18n-allow: DS 預設
   },
   notOverTarget: '目前不在可放置的位置', // i18n-allow: DS 預設
   unchanged: '未變更順序', // i18n-allow: DS 預設
   // 放到另一個容器念「到『X』」(BL-184);同 React Aria 中文字表 dropOnItem「放置在「{itemText}」上」以落點容器名稱為句子的受詞
   //(https://github.com/adobe/react-spectrum/blob/cdffc68fd13db922ddbf497d94d1c6d83e0bb1c5/packages/react-aria/intl/dnd/zh-TW.json#L21)【AI 推導 2026-12-03】
   moved: ({ kind, name, destination, position, count }) =>
-    `已移動${kind}${name ? `『${name}』` : ''}${destination ? `到『${destination}』` : ''}${position && count ? `,第 ${position} 項,共 ${count} 項` : ''}`, // i18n-allow: DS 預設
+    `已移動${kind}${name ? `『${name}』` : ''}${destination ? `到『${destination}』` : ''}${position && count ? `,第 ${formatCount(position)} 項,共 ${formatCount(count)} 項` : ''}`, // i18n-allow: DS 預設
   // 換了上層才念上層:放到某一列底下念它的名字(沒有名字念「另一列底下」)、放到最上層念「最上層」【AI 推導 2026-12-04,BL-084】
   movedToParent: ({ kind, name, parent, topLevel, position, count }) =>
-    `已移動${kind}${name ? `『${name}』` : ''}到${topLevel ? '最上層' : parent ? `『${parent}』底下` : '另一列底下'}${position && count ? `,第 ${position} 項,共 ${count} 項` : ''}`, // i18n-allow: DS 預設
+    `已移動${kind}${name ? `『${name}』` : ''}到${topLevel ? '最上層' : parent ? `『${parent}』底下` : '另一列底下'}${position && count ? `,第 ${formatCount(position)} 項,共 ${formatCount(count)} 項` : ''}`, // i18n-allow: DS 預設
   canceled: ({ kind, name }) => `已取消移動${kind}${name ? `『${name}』` : ''},回到原位`, // i18n-allow: DS 預設
   instructions: '按空白鍵或 Enter 提起,用方向鍵移動,再按空白鍵或 Enter 放下;按 Esc 取消。', // i18n-allow: DS 預設
   tabListInstructions: '按 Ctrl+Shift+Page Up 把分頁往左移,按 Ctrl+Shift+Page Down 往右移。', // i18n-allow: DS 預設

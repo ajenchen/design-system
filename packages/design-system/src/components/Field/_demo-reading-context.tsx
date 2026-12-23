@@ -133,7 +133,8 @@ function LockedToggle({ initial, label }: { initial: boolean; label: string }) {
   return <InlineEdit<boolean> value={initial} onCommit={() => {}} label={label} editable={false} renderRead={(v) => <Switch mode="view" checked={v} />} />
 }
 
-const CARD = 'rounded-md border border-border bg-surface p-[var(--layout-space-loose)]'
+// 最上面是標題的卡片:上 tight、左右下 loose(同 inline-edit.stories.tsx 的詳情卡;user 2026-12-22「文字在最上面時（靠上對齊），預設建議可以距離上方tight」)
+const CARD = 'rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]'
 
 /** 真實情境:工作項目詳情(標籤在左)+ 行事曆事件詳情(標籤在上) */
 export function ReadingContextDemo({ size }: { size?: FieldSize }) {

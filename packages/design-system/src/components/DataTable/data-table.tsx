@@ -79,6 +79,7 @@ import { relayFocusFromDetachingRow } from './data-table-removal-focus'
 import { DEFAULT_ROW_MOVE_ACTIONS, ROW_TREE_ROOT, buildRowTree, createRowWriteTrips, isRowMoveNoop, isRowMoveStructurallyValid, rowDropZone, rowMoveLanding, rowSiblingStep, type DataTableRowMoveAction, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
 import { DataTableAutoRowMoveMenu, DataTableRowIdContext, DataTableRowMoveControllerContext, DataTableRowMoveDialog, rowMoveParentCandidates, type RowMoveController, type RowMoveDialogLabels, type RowMoveItemState, type RowMoveMenuLabels } from './data-table-row-move-dialog'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
+import { formatCount } from '@/design-system/lib/format-count'
 
 export type { DataTableRowMoveAction, DataTableRowMovePosition } from './lib/row-move'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
@@ -281,11 +282,11 @@ export const DATA_TABLE_DEFAULT_LABELS: DataTableLabels = {
   moveRowNoParent: '沒有上層', // i18n-allow: DS 預設
   moveRowParentDescription: (parent) => `在「${parent}」底下`, // i18n-allow: DS 預設
   moveRowPositionLabel: '位置', // i18n-allow: DS 預設
-  moveRowPositionBefore: (name, position) => (name ? `「${name}」之前` : `第 ${position} 個`), // i18n-allow: DS 預設
+  moveRowPositionBefore: (name, position) => (name ? `「${name}」之前` : `第 ${formatCount(position)} 個`), // i18n-allow: DS 預設
   moveRowPositionLast: '最後', // i18n-allow: DS 預設
   moveRowCancel: '取消', // i18n-allow: DS 預設
   moveRowSubmit: '移動', // i18n-allow: DS 預設
-  moveRowUnnamed: (position) => `第 ${position} 列`, // i18n-allow: DS 預設
+  moveRowUnnamed: (position) => `第 ${formatCount(position)} 列`, // i18n-allow: DS 預設
 }
 
 /**

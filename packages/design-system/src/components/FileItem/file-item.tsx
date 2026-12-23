@@ -407,7 +407,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
               // 不加圓角:列鋪滿面板寬,圓角碰到面板的直邊會缺角(同 MenuItem 滿版列;AI 推導)。
               // 左右內距不寫在 class:讀 fileItemRowPadX(下方 style),與列尾後綴的最小距離同一個來源
               ? 'py-[calc(var(--layout-space-tight)/2)]'
-              : 'py-3 border border-divider rounded-md bg-surface',
+              : 'py-3 border border-border rounded-md bg-surface',
             onClick && 'cursor-pointer',
             // 滑過(B12,見上方「滑過底色」段):上傳列平常透明 → 換成 neutral-hover;表單卡片平常是「底」bg-surface → 疊一層
             onClick && (surface === 'upload-manager' ? 'hover:bg-neutral-hover' : 'hover:bg-interaction-hover'),

@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-22T16:23:23.119Z"
+    "generatedAt": "2026-12-23T00:50:21.587Z"
   },
   "components": {
     "accordion": {
@@ -221,7 +221,8 @@
     "badge": {
       "tiers": {
         "展示": [
-          "design-system-components-badge-展示--max-count"
+          "design-system-components-badge-展示--max-count",
+          "design-system-components-badge-展示--update-dot"
         ],
         "設計規格": [
           "design-system-components-badge-設計規格--overview",
@@ -1298,7 +1299,8 @@
         "展示": [
           "design-system-internal-overflowindicator-展示--combobox-tag-overflow",
           "design-system-internal-overflowindicator-展示--avatar-stack-overflow",
-          "design-system-internal-overflowindicator-展示--table-row-assignees"
+          "design-system-internal-overflowindicator-展示--table-row-assignees",
+          "design-system-internal-overflowindicator-展示--ten-or-more-probe"
         ],
         "設計規格": [
           "design-system-internal-overflowindicator-設計規格--overview",
@@ -1688,6 +1690,7 @@
           "design-system-components-sidebar-展示--group-action",
           "design-system-components-sidebar-展示--long-group-titles",
           "design-system-components-sidebar-展示--nav-count-badge",
+          "design-system-components-sidebar-展示--nav-badge-truncation-probe",
           "design-system-components-sidebar-展示--mixed-content",
           "design-system-components-sidebar-展示--offcanvas",
           "design-system-components-sidebar-展示--integration-sidebar",
@@ -2095,5 +2098,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1143
+  "totalStories": 1146
 }

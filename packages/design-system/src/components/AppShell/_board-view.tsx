@@ -332,12 +332,12 @@ export function BoardView({
                     }
                   />
                   {lane.taskGroup ? (
-                    // Task group 的圖示 + 編號｜標題 = 那個 Task group 本身:點了打開它的詳情;滑過整塊變連結色,不加底線
+                    // Task group 的圖示 + 編號｜標題 = 那個 Task group 本身:點了打開它的詳情;滑過整塊變 hover 藍,不加底線
                     <h2 className="flex min-w-0">
                       <button type="button" className={cn('group/lane-title', BOARD_LAYOUT.laneTitle)} onClick={() => onOpenItem(lane.taskGroup!)}>
                         {laneType && <TypeIcon type={laneType} size="md" />}
-                        <span className="truncate text-body font-medium text-foreground group-hover/lane-title:text-primary">
-                          <span className="font-normal tabular-nums text-fg-secondary group-hover/lane-title:text-primary">{lane.taskGroup.index}｜</span>
+                        <span className="truncate text-body font-medium text-foreground group-hover/lane-title:text-primary-hover">
+                          <span className="font-normal tabular-nums text-fg-secondary group-hover/lane-title:text-primary-hover">{lane.taskGroup.index}｜</span>
                           {title}
                         </span>
                       </button>

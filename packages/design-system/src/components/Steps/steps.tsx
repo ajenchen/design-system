@@ -9,6 +9,7 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { STEP_STATUS_TEXT } from './step-status-text'
 import { useI18n, useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
+import { formatCount } from '@/design-system/lib/format-count'
 
 // ── 消費的 SSOT ──
 // - patterns/element-anatomy/item-anatomy(ItemPrefix):indicator 欄 h-[1lh] 對齊 label 第一行
@@ -509,7 +510,7 @@ function StepItemHeader({ children, className, style }: { children: React.ReactN
   // sr-only 讀屏文字:I18nProvider `steps.stepPosition`(句子)與 `steps.status<狀態>`(狀態字)→ DS 預設
   const { t } = useI18n()
   const statusText = useI18nLabels('steps', STEP_STATUS_TEXT, undefined, { keyPrefix: 'status' })
-  const stepPosition = t('steps', 'stepPosition', (step: number, total: number, status: string) => `第 ${step} 步,共 ${total} 步,${status}`)
+  const stepPosition = t('steps', 'stepPosition', (step: number, total: number, status: string) => `第 ${formatCount(step)} 步,共 ${formatCount(total)} 步,${status}`)
   // 「你就在這裡」= 不可點但不是鎖住(目前那一步;見 isClickable)。純追蹤(readOnly)沒有「跳過來」這件事,不需要持有焦點
   const isHere = !steps.readOnly && !item.clickable && !item.locked
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {

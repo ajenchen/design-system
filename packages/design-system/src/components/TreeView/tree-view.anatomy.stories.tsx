@@ -465,7 +465,6 @@ function StateBehaviorDemo() {
     <ExampleStack>
       <ExampleSection title="Selected vs Expanded 語意分離" description={<>Chevron 負責展開/收合,label 負責選取——兩者獨立(除非 consumer 顯式 opt-in <code>expandOnSelect</code>)。分開才能「只選不展開」——選一個資料夾看它的資訊,不必連帶把整串子項攤開。現在選取中的是「Resume.pdf」;Documents、Photos 點箭頭可以展開 / 收合。</>}>
         {/* 來源:https://github.com/microsoft/vscode/blob/37a810122e886264b40e69a0c505b5a92e6f3a18/src/vs/platform/list/browser/listService.ts#L1478-L1482 */}
-        <ExampleGroup>
         <div className="border border-border rounded-md p-4 max-w-md">
           <TreeView aria-label="選取與展開範例" selectedIds={selected} onSelectedChange={setSelected} defaultExpandedIds={['docs', 'photos']}>
             <TreeItem id="docs" label="Documents" icon={Folder}>
@@ -476,8 +475,6 @@ function StateBehaviorDemo() {
             </TreeItem>
           </TreeView>
         </div>
-        <ExampleCaption>↑ 點 chevron 只展開 / 點 label 只選取,兩個獨立互動區</ExampleCaption>
-        </ExampleGroup>
       </ExampleSection>
 
       <ExampleSection

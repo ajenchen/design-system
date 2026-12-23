@@ -2,7 +2,7 @@ import * as React from 'react'
 import LinkTo from '@storybook/addon-links/react'
 import { cn } from '@/lib/utils'
 import { CaptionedExamples, type CaptionedExamplesProps } from './example-captions'
-import { DocumentHeading, DocumentLevelProvider, SectionTitle, SectionDescription, useParentLevel, useRuleLevel, useSectionLevel } from './section-heading'
+import { DocumentHeading, DocumentLevelProvider, SectionTitle, SectionDescription, useParentLevel, useSectionLevel, type DocumentLevel } from './section-heading'
 
 /**
  * 教學頁的共用版面(2026-10-14):頁 → 段落 → 規則 → 範例。全 DS 的教學頁(設計原則頁 `*.principles.stories.tsx`,
@@ -12,7 +12,7 @@ import { DocumentHeading, DocumentLevelProvider, SectionTitle, SectionDescriptio
  * - 文字、標題、清單、連結與它們的上下距:stories-helpers/document.css(文件樣式的唯一正本),這裡只套樣式名、不寫數值
  *   (user 2026-12-22「一律全部換成文件樣式，確保樣式SSOT」;取代 2026-10-07 / 10-27 / 11-11 / 11-12 對說明頁標題與間距的決定,
  *   原話 → ds-canonical/skills/design-system-audit/references/historical-bugs.md「規格搬出的經過原文」)
- * - 標題幾級:./section-heading.tsx(單頁:段落 = 標題 2、規則 = 標題 3;嵌進自動文件頁時各往下一級)
+ * - 標題幾級:./section-heading.tsx(單頁:第一層 = 標題 2、段落裡的規則 = 標題 3;嵌進自動文件頁時各往下一級)
  * - 範例彼此的距離:layoutSpace.spec.md 規則 3(loose),由 `CaptionedExamples` 與 `ExampleSection` 擁有 —— 那是範例的排法,不是文件文字
  *
  * 寬度(2026-11-05,BA-tutorial-width):說明文字最寬由文件樣式決定;頁根不設寬、各頁不自訂(`TutorialPage` 不收 className),
@@ -109,8 +109,15 @@ export function StoryLink({ kind, name, children }: StoryLinkProps) {
  * `className` 只放寬度 / 對齊。
  */
 export function ExampleStack({ className, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
-  const level = useRuleLevel()
-  return <div data-example-stack="" className={cn('document-flow', level === 4 ? '[&>:where(*+*)]:document-gap-h4' : '[&>:where(*+*)]:document-gap-h3', className)} {...rest} />
+  return <div data-example-stack="" className={cn('document-flow', STACK_GAP[useSectionLevel()], className)} {...rest} />
+}
+
+/** 一則範例的上方 = 它的小標那一級的標題距離。 */
+const STACK_GAP: Record<DocumentLevel, string> = {
+  1: '[&>:where(*+*)]:document-gap-h1',
+  2: '[&>:where(*+*)]:document-gap-h2',
+  3: '[&>:where(*+*)]:document-gap-h3',
+  4: '[&>:where(*+*)]:document-gap-h4',
 }
 
 export type ExampleSectionProps = Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> & {
@@ -139,12 +146,12 @@ const contentBlocks = (children: React.ReactNode) =>
  * `TutorialRule` 就是它加上範例區。
  */
 export function ExampleSection({ title, description, paragraph, className, children, ...rest }: ExampleSectionProps) {
-  const ruleLevel = useRuleLevel()
+  const level = useSectionLevel()
   const parentLevel = useParentLevel()
   return (
     <div
       data-example-section=""
-      data-document-level={title ? ruleLevel : undefined}
+      data-document-level={title ? level : undefined}
       // 第一塊內容離標題區照文件的塊距,第二塊起是範例之間的 loose
       className={cn('document-flow', !paragraph && '[&>:where(:nth-child(n+3))]:mt-[var(--layout-space-loose)]', className)}
       {...rest}
@@ -153,7 +160,7 @@ export function ExampleSection({ title, description, paragraph, className, child
         {title && <SectionTitle>{title}</SectionTitle>}
         {description && <SectionDescription>{description}</SectionDescription>}
       </div>
-      <DocumentLevelProvider level={title ? ruleLevel : parentLevel}>{contentBlocks(children)}</DocumentLevelProvider>
+      <DocumentLevelProvider level={title ? level : parentLevel}>{contentBlocks(children)}</DocumentLevelProvider>
     </div>
   )
 }
