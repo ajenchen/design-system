@@ -348,16 +348,19 @@ try {
             clientX: x,
             clientY: y,
             ctrlKey,
-            deltaY: ctrlKey ? -500 : 8,
+            deltaY: ctrlKey ? -20 : 8,
             cancelable: true,
             bubbles: true,
           }),
         )
-      for (let i = 0; i < 24; i++) send(true)
+      // Small samples, as from fingers. Whole notches at one instant count as one.
+      for (let i = 0; i < 60; i++) send(true)
       await new Promise(requestAnimationFrame)
       for (let i = 0; i < 90 && el.dataset.animating; i++) await new Promise(requestAnimationFrame)
       const rect = () => el.querySelector('.uf-world').getBoundingClientRect()
       const before = rect()
+      const scale = () => new DOMMatrix(el.querySelector('.uf-world').style.transform).a
+      const top = scale()
       let starts = 0
       el.addEventListener('uf-viewstart', () => starts++)
       send(true)
@@ -365,8 +368,9 @@ try {
       send(false)
       await new Promise(requestAnimationFrame)
       const after = rect()
-      return { limit, starts, dy: after.top - before.top, dw: after.width - before.width }
+      return { top, limit, starts, dy: after.top - before.top, dw: after.width - before.width }
     }, pos)
+    assert(result.top > 3.999, '沒有放到最大，後面量的不算數')
     assert.equal(result.limit, 0, '倍率不變時不該中斷背景準備')
     assert.equal(result.starts, 1, '同一幀內的平移仍要中止背景載入')
     assert.ok(Math.abs(result.dy + 8) < 0.1 && Math.abs(result.dw) < 0.1)
@@ -581,8 +585,13 @@ try {
     Array(7).fill([80, 0, notch]),
     'ctrlKey',
   ])
+  // Fingers on Linux and on ChromeOS, with a first sample large enough for a notch.
+  const swipe = [30, 47, 52, 41, 33, 26, 20, 15, 11, 8, 6, 4, 3, 2, 1, 1].map((v) => [frame, 0, v])
   const devices = [
     ...notches,
+    ['Linux 滑鼠', Array(7).fill([80, 0, 120]), 'ctrlKey'],
+    ['Linux 滑鼠轉快', [2, 1, 1, 2, 3, 2, 1].map((n) => [18, 0, 120 * n, 120 * n]), 'ctrlKey'],
+    ['舊版 Linux 滑鼠', Array(7).fill([80, 0, 53]), 'ctrlKey'],
     ['Mac 滑鼠慢轉', Array(6).fill([110, 0, 4]), 'metaKey'],
     ['Mac 滑鼠一般轉', spin.map((n) => [60, 0, 4 * n]), 'metaKey'],
     // A fast spin arrives closer together than fingers do, yet stays a wheel.
@@ -591,6 +600,8 @@ try {
     ['Mac 滑鼠實錄', recorded, 'metaKey'],
     ['Mac 滑鼠實錄，螢幕快一倍', halved, 'metaKey'],
     ['觸控板捏合', push(30, 4).map((v) => [frame, 0, v]), 'ctrlKey', { fingers: true }],
+    // A busy page hears the first samples as one, large like a notch. Small ones follow.
+    ['電腦剛忙完的觸控板捏合', [36, ...push(20, 4)].map((v) => [frame, 0, v]), 'ctrlKey', { fingers: true }],
     // The key is let go while the page still coasts. That tail must not turn into a pan.
     [
       '觸控板兩指滑',
@@ -598,11 +609,15 @@ try {
       'metaKey',
       { fingers: true, hold: 24 },
     ],
+    ['Linux 觸控板兩指滑', swipe, 'metaKey', { fingers: true, per: 1 }],
+    ['ChromeOS 觸控板兩指滑', swipe, 'metaKey', { fingers: true, per: 120 / 53 }],
     ['一般滑鼠捲動', Array(6).fill([90, 0, 100])],
+    ['Linux 滑鼠捲動', Array(6).fill([90, 0, 120])],
     ['Mac 滑鼠捲動', spin.map((n) => [60, 0, 4 * n])],
     ['觸控板兩指捲動', [...push(16, 30), ...coast(24, 20)].map((v) => [frame, v / 3, v]), '', { fingers: true }],
+    ['Linux 觸控板兩指捲動', swipe, '', { fingers: true, per: 1 }],
   ]
-  for (const [name, samples, key, { fingers, hold = Infinity, busy = 0 } = {}] of devices)
+  for (const [name, samples, key, { fingers, hold = Infinity, busy = 0, per = 3 } = {}] of devices)
     await test(name + (key ? '縮放' : '') + '：連續、跟手、不倒退，游標下的位置不動', async ({ page, box }) => {
       const a = await box()
       const at = { x: Math.round(a.x + a.width * 0.4), y: Math.round(a.y + a.height * 0.45) }
@@ -611,7 +626,7 @@ try {
       const held = key === 'ctrlKey' && !fingers
       if (held) await page.keyboard.down('Control')
       const run = await page.evaluate(
-        async ({ at, samples, key, fingers, hold, busy }) => {
+        async ({ at, samples, key, fingers, hold, busy, per }) => {
           const pane = document.querySelector('.uf-scroll')
           const world = pane.querySelector('.uf-world')
           const read = () => {
@@ -625,8 +640,8 @@ try {
             while (performance.now() < free);
             return time
           }
-          // Chromium counts a notch or a pinch as 120, and a finger's pixel as 3.
-          const ticks = (v, count = 120) => (fingers && key !== 'ctrlKey' ? Math.round(-3 * v) : -count * Math.sign(v))
+          // Chromium counts a notch or a pinch as 120, and a finger's pixel as 3 on a Mac.
+          const ticks = (v, count = 120) => (fingers && key !== 'ctrlKey' ? Math.round(-per * v) : -count * Math.sign(v))
           const steps = []
           const first = read()
           let before = first
@@ -638,6 +653,7 @@ try {
           let spot = at.x
           for (let quiet = 0; quiet < 12;) {
             // A busy machine paints late. The hand does not wait for it.
+            const heard = sent
             while (sent < samples.length && time >= due - 4) {
               const [, deltaX, amount, count] = samples[sent]
               const deltaY = key ? -amount : amount
@@ -672,7 +688,8 @@ try {
               step: key ? Math.log(now.scale / before.scale) : before.top - now.top,
               turning: sent > 1 && sent < samples.length,
               done: sent === samples.length,
-              smooth: time - prior < 34,
+              took: time - prior,
+              arrived: sent - heard,
             })
             const moved = now.scale !== before.scale || now.top !== before.top
             quiet = sent === samples.length && !moved ? quiet + 1 : 0
@@ -686,7 +703,7 @@ try {
             side: first.left - before.left,
           }
         },
-        { at, samples, key, fingers, hold, busy },
+        { at, samples, key, fingers, hold, busy, per },
       )
       if (held) await page.keyboard.up('Control')
       // One paint of a wheel covers part of a notch. Fingers already move in small steps.
@@ -708,7 +725,12 @@ try {
           : steps.map((one) => stepped(one.steps))
       const total = wanted.reduce((sum, v) => sum + v)
       const turning = run.steps.filter((s) => s.turning).map((s) => s.step)
-      const smooth = run.steps.filter((s) => s.smooth).map((s) => s.step)
+      // What one paint in time covers of one notch. A paint that skips one covers twice as
+      // much, and notches that arrive at once after a hang are caught up together.
+      const smooth = run.steps.flatMap((s, i) => {
+        const together = Math.max(1, ...run.steps.slice(Math.max(0, i - 9), i + 1).map((one) => one.arrived))
+        return s.took < 34 ? [s.step / together / Math.max(1, Math.round(s.took / frame))] : []
+      })
       const tail = run.steps.filter((s) => s.done && s.step > total * 0.001).length
       const unit = (v) => (key ? (100 * v).toFixed(1) + '%' : v.toFixed(1) + 'px')
       console.log(
@@ -737,6 +759,74 @@ try {
       assert(run.drift < 0.1, '游標下的位置跑掉 ' + run.drift.toFixed(2) + ' px')
       assert(!run.layered, '移動中畫的是縮放前的貼圖，停下時文字會再挪一次')
     })
+  // One notch reads differently on every system, and enlarging the page divides
+  // what it reads. It must zoom by a quarter all the same, and fingers never like it.
+  const readings = [
+    ['Windows 滑鼠', { delta: 100, count: 120 }],
+    // The page hears of no key while the address bar has the focus.
+    ['Windows 滑鼠，焦點在網址列', { delta: 100, count: 120, unheard: true }],
+    ['Windows 滑鼠，螢幕 250%', { delta: 40, count: 120 }],
+    ['Linux 滑鼠', { delta: 120, count: 120 }],
+    ['舊版 Linux 滑鼠', { delta: 53, count: 120 }],
+    ['Mac 滑鼠慢轉', { delta: 4, count: 120 }],
+    ['Linux 觸控板兩指滑', { delta: 9, count: 9, fingers: true }],
+    ['ChromeOS 觸控板兩指滑', { delta: 9, count: (9 * 120) / 53, fingers: true }],
+    ['Mac 觸控板兩指滑', { delta: 9, count: 27, fingers: true }],
+    ['觸控板捏合', { delta: 2.5, count: 120, fingers: true, pinch: true }],
+  ]
+  await test('每種滾輪在任何網頁縮放下，一格都放大約四分之一，手指不受影響', async ({ page, button, box }) => {
+    const table = {}
+    for (const [name, { delta, count, fingers, pinch, unheard = pinch }] of readings)
+      for (const enlarged of [1, 1.1, 1.25, 1.5]) {
+        await button('全圖').click()
+        const a = await box()
+        const at = { x: Math.round(a.x + a.width / 2), y: Math.round(a.y + a.height / 2) }
+        await page.mouse.move(at.x, at.y)
+        if (!unheard) await page.keyboard.down('Control')
+        const zoomed = await page.evaluate(
+          async ({ at, delta, count, wait, samples }) => {
+            const pane = document.querySelector('.uf-scroll')
+            const scale = () => new DOMMatrix(pane.querySelector('.uf-world').style.transform).a
+            const first = scale()
+            let due = performance.now()
+            for (let i = 0; i < samples; i++) {
+              const event = new WheelEvent('wheel', {
+                clientX: at.x,
+                clientY: at.y,
+                deltaY: -delta,
+                wheelDeltaY: count,
+                ctrlKey: true,
+                bubbles: true,
+                cancelable: true,
+              })
+              Object.defineProperty(event, 'timeStamp', { value: (due += wait) })
+              pane.dispatchEvent(event)
+              while (performance.now() < due) await new Promise(requestAnimationFrame)
+            }
+            while (pane.dataset.animating) await new Promise(requestAnimationFrame)
+            return Math.log(scale() / first) / samples
+          },
+          {
+            at,
+            // Chromium keeps the fraction of a delta and drops that of a count.
+            delta: delta / enlarged,
+            count: Math.trunc(count / enlarged),
+            ...(fingers ? { wait: frame, samples: 12 } : { wait: 100, samples: 4 }),
+          },
+        )
+        if (!unheard) await page.keyboard.up('Control')
+        const percent = 100 * (Math.exp(zoomed) - 1)
+        ;(table[name] ??= []).push(percent.toFixed(1) + '%')
+        const where = name + '，網頁 ' + Math.round(100 * enlarged) + '%'
+        if (!fingers) assert(percent > 25 && percent < 30, where + '，一格放大 ' + percent.toFixed(1) + '%')
+        else {
+          const wanted = 100 * (Math.exp((delta / enlarged) * 0.01) - 1)
+          assert(Math.abs(percent - wanted) < 0.1, where + '，每次放大 ' + percent.toFixed(2) + '%，應為 ' + wanted.toFixed(2) + '%')
+        }
+      }
+    console.log('每格或每次放大，網頁 100% / 110% / 125% / 150%')
+    for (const [name, row] of Object.entries(table)) console.log(' ', name, row.join(' / '))
+  })
   await test('兩指捲到一半才按 ⌘，從那一下起就縮放', async ({ page, box }) => {
     const a = await box()
     const at = { x: Math.round(a.x + a.width * 0.4), y: Math.round(a.y + a.height * 0.45) }
@@ -1115,14 +1205,18 @@ try {
   // on one must keep it under the pointer, not the plane that lies behind it.
   await test('指著標題、編號或動作縮放，指著的東西留在游標下', async ({ page, pane, button }) => {
     const labels = { 流程標題: '.uf-summary h2', 畫面標題: '.uf-frame h3 .uf-title', 編號: '.uf-pin .uf-number', 動作: '.uf-action' }
+    const pointed = new Set()
     for (const [name, selector] of Object.entries(labels))
       for (const view of ['全圖', '原尺寸']) {
         await button(view).click()
-        await pane.evaluate(async (el) => {
+        await pane.evaluate(async (el, selector) => {
           while (el.dataset.animating) await new Promise(requestAnimationFrame)
+          // At its real size the plane shows one screen and few of the labels.
+          if (selector) el.querySelector(selector)?.scrollIntoView({ block: 'center', inline: 'center' })
+          await new Promise(requestAnimationFrame)
           // Titles make room for their numbers in a short transition of its own.
           await Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished))
-        })
+        }, view === '原尺寸' && selector)
         const at = await pane.evaluate((el, selector) => {
           const v = el.getBoundingClientRect()
           for (const label of el.querySelectorAll(selector)) {
@@ -1138,7 +1232,11 @@ try {
             return { x, y }
           }
         }, selector)
-        if (!at) continue
+        if (!at) {
+          console.log('略過', view + '的' + name + '，畫面裡沒有指得到的')
+          continue
+        }
+        pointed.add(name)
         await page.mouse.move(at.x, at.y)
         const away = () =>
           pane.evaluate(
@@ -1161,7 +1259,10 @@ try {
         await page.keyboard.down('Control')
         for (const step of [-100, 100]) {
           // Its text now lies beside the number, which is no longer pointed at.
-          if (name === '編號' && step > 0 && (await pane.locator('[data-notes=text]').count())) break
+          if (name === '編號' && step > 0 && (await pane.locator('[data-notes=text]').count())) {
+            console.log('略過', view + '的編號縮小，文字已在編號旁展開')
+            break
+          }
           const moved = away()
           for (let i = 0; i < 9; i++) await page.mouse.wheel(0, step)
           const px = await moved
@@ -1170,6 +1271,8 @@ try {
         }
         await page.keyboard.up('Control')
       }
+    for (const [name, selector] of Object.entries(labels))
+      if (await pane.locator(selector).count()) assert(pointed.has(name), name + '一次都沒量到')
   })
   await test('全圖收起的說明文字不當成標籤', async ({ page, pane, box, button }) => {
     await button('全圖').click()
@@ -1293,7 +1396,7 @@ try {
     { hasTouch: true },
   )
   await test('點連線標示只沿線移動，不開啟原型', async ({ page, button }) => {
-    if (Object.keys(graph.nodes).length < 2) return
+    if (Object.keys(graph.nodes).length < 2) return console.log('略過，只有一張畫面，沒有連線')
     await button('適合視窗').click()
     if (await page.locator('.uf-world[data-overview=true]').count()) await button('原尺寸').click()
     const action = page.locator('button.uf-action').first()
@@ -1308,7 +1411,7 @@ try {
   })
   for (const touch of [false, true]) {
     await test(
-      (touch ? '輕觸' : '點擊') + '標題只開一個 Storybook 分頁，返回保留視野',
+      (touch ? '輕觸' : '點擊') + '外開按鈕只開一個 Storybook 分頁，返回保留視野',
       async ({ page, box }) => {
         const context = page.context()
         // Catch input leaking through the opening click into the product.
@@ -1324,12 +1427,12 @@ try {
             )
           }
         })
-        const title = page.locator('[data-step="' + graph.start + '"] a.uf-play').first()
-        await title.scrollIntoViewIfNeeded()
+        const link = page.locator('[data-step="' + graph.start + '"] a.uf-play').first()
+        await link.scrollIntoViewIfNeeded()
         const a = await box()
         const [child] = await Promise.all([
           context.waitForEvent('page', { timeout: 6000 }),
-          touch ? title.tap() : title.click(),
+          touch ? link.tap() : link.click(),
         ])
         try {
           const frame = await (await child.waitForSelector('#storybook-preview-iframe')).contentFrame()

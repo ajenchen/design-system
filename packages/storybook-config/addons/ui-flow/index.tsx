@@ -34,8 +34,7 @@ function Prototype({ App }: { App: ComponentType }) {
 
 // Storybook can leave a failed play function on its last intermediate screen.
 // Bound both the loader and the play phase. Never let a late result mark it ready.
-// Waiting and failing are shown around the example (ds-devmode/Opening.tsx), so
-// what opens here is exactly the story that the list opens.
+// A tab of its own is an ordinary story. Storybook alone shows that it loads.
 async function timedEntry<T>(signal: AbortSignal, run: (active: AbortSignal) => Promise<T>) {
   const timeout = new AbortController()
   const active = AbortSignal.any([signal, timeout.signal])

@@ -4,6 +4,8 @@
  * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#視覺 token 「顏色在所有瀏覽器都是 `auto`,由 `color-scheme` 決定,不與 ScrollArea 共用 token」
  * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「Firefox 原本還吃這組 token(深色滑塊灰階 100、軌道半透明),2026-12-23 起同樣是 `auto`」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「表身、表頭與釘選欄同樣要是「容器的顏色上疊一層 surface」」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「也跟著變,有漸變的一路跟到走完」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「沒宣告就照上面幾條」
  * DataTable 原生捲軸的顏色:跟著主題翻,而且**交會方塊與軌道同色**(2026-09-14)
  *
  * user 2026-09-14 問兩件事:暗色模式的捲軸有沒有照 SSOT 變、右下角 V/H 交會方塊要不要跟軌道一致。
@@ -31,19 +33,22 @@
  *   S5 data-table.css 裡每一條 `scrollbar-color` 都是 `auto`(2026-12-23):Firefox 不吃 `@supports selector(::-webkit-scrollbar)`,它走的那一條在
  *      這支閘用的 Chromium 上看不到、量不到像素,只能讀原始碼。修前它是 `--border` / `--muted`:深色滑塊灰階 100、軌道半透明
  *
- *   S6 暗色主題,表格放在不同底色的容器裡(頁面、灰底、灰底裡的卡片、自訂底色、開著換主題、開著換底色、漸層底由產品宣告 `--dt-underlay`),
+ *   S6 暗色主題,表格放在不同底色的容器裡(頁面、灰底、灰底裡的卡片、自訂底色、開著換主題、開著換底色、容器底色漸變到一半、漸層底由產品宣告 `--dt-underlay`),
  *      表身、左右釘選欄、表頭(含直捲軸上方那一格)的底色 == 拿掉表格自己墊的實底後看到的顏色(= 容器的顏色上疊半透明的 --surface);
  *      橫捲一段之後釘選欄與表頭的顏色不變(底下的內容沒有透出來);捲動盒的底是不透明純色(透明底在 1 倍螢幕不交給合成器,S0b 的條件)。
  *      2026-12-23:捲動盒墊了實底之後只認得頁面、卡片、浮層,
- *      灰底容器裡的表身由灰階 47 變成 30,跟容器同色;靜止截圖只從那之後起算,所以沒抓到
+ *      灰底容器裡的表身由灰階 47 變成 30,跟容器同色;靜止截圖只從那之後起算,所以沒抓到。
+ *      漸層底而產品沒有宣告:沒有單一顏色可墊,要跟放在頁面上一模一樣(data-table.spec.md「Header」底色那段;透出漸層會讓黏住的部分透明)
  *
- * 對照組 `--selftest`(五組,各自只准紅在它該紅的那一條):
+ * 對照組 `--selftest`(七組,各自只准紅在它該紅的那一條):
  *   (甲) 強制 `color-scheme: light` 於暗色主題 → S1 必須紅(捲軸沒跟著主題翻);
  *   (乙) 把交會方塊藏起來(= 2026-12-17 修前的形狀)→ 暗色的 S2 必須紅(29 對 43)、S1 / S3 不紅;亮色那一條差 5 階(255 對 250),
  *       在 S2 的容許差 6 以內,紅不紅都不算答錯(容許差是為了原生捲軸的邊緣取樣,沒有為這個對照組改);
  *   (丙) 直捲軸改成自訂色(黑滑塊)→ 兩個主題的 S4 都必須紅(軌道也跟著換色,S1 / S2 紅不紅不算答錯);
  *   (丁) 原始碼換回修前的自訂色 → S5 必須紅(只讀字,不開瀏覽器);
- *   (戊) 實底寫死成頁面底色(= 修前)→ S6 除了「頁面」以外每一種容器都必須紅。
+ *   (戊) 實底寫死成頁面底色(= 修前)→ S6 除了該是頁面顏色的那兩種(頁面、漸層底沒有宣告)以外,每一種容器都必須紅;
+ *   (己) 漸變一開始就把 `transitionrun` 攔下來(= 只在漸變走完時看)→ S6 只有「漸變到一半」紅;
+ *   (庚) 實底換成漸層裡的顏色(= 跟著漸層走)→ S6「漸層底,產品沒有宣告」必須紅。
  *
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
  * Storybook 回報渲染完成(含 play)+ render-health + 捲動區 `[data-datatable-hscroll]` 本身出現 → 切 theme(beforeSettle)
@@ -174,7 +179,8 @@ async function measure(sabotage) {
   return red
 }
 
-/** S6 的容器:表格的外一層(再外一層)換底色,在範例掛上之前就寫好;`later` = 掛上時是亮色,開著才換成暗色;`restyle` = 掛上之後才改容器的 style */
+/** S6 的容器:表格的外一層(再外一層)換底色,在範例掛上之前就寫好;`later` = 掛上時是亮色,開著才換成暗色;`restyle` = 掛上之後才改容器的 style;
+ * `fade` = 換主題時容器底色漸變,停在正中間量(漸變拉長到十萬秒再跳到正中間,前後兩張圖之間顏色動不到一階);`pageLike` = 該跟放在頁面上同色 */
 const HOLDER = 'div:has(> [data-data-table-outer])'
 const GROUNDS = [
   { id: '頁面', css: '' },
@@ -183,17 +189,32 @@ const GROUNDS = [
   { id: '自訂底色', css: `${HOLDER}{background:#2a3f5f !important}` },
   { id: '開著換底色', css: '', restyle: '#2a3f5f' },
   { id: '漸層底,產品宣告實底', css: `${HOLDER}{background:linear-gradient(#2a3f5f,#2a3f5f) !important;--dt-underlay:#2a3f5f}` },
+  { id: '漸層底,產品沒有宣告', css: `${HOLDER}{background:linear-gradient(#8a3f5f,#8a3f5f) !important}`, pageLike: true },
+  { id: '漸變到一半', css: `${HOLDER}{background-color:var(--canvas) !important;transition:background-color 100000s linear !important}`, later: true, fade: true },
   { id: '自訂底色,開著換主題', css: `[data-theme="dark"] ${HOLDER}{background:#5f2a3f !important}`, later: true },
 ]
 /** 拿掉表格自己墊的實底,只留根節點那層半透明的 --surface 與表頭那層 --muted:捲在最前面時底下沒有別的東西,看到的就是該有的顏色 */
 const BARE_CSS = `[data-datatable-hscroll], .dtScrollBackdrop, .dtHeaderBand, .dtStickyLane, [data-datatable-vscroll-proxy], [data-datatable-vscroll-start] { background: none !important; box-shadow: none !important }
 [data-datatable-header-panel].dtStickyLane { background: var(--muted) !important }`
+/** 除了容器那一段漸變,其他動畫都走完、又過了兩格 */
+const othersSettled = async (page) => {
+  await page.waitForFunction(() => {
+    const holder = document.querySelector('[data-data-table-outer]').parentElement
+    return document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.target === holder || a.effect?.getComputedTiming().endTime === Infinity)
+  }, null, { timeout: 10_000 }).catch(() => { throw new StoryRenderInstrumentError({ storyId: STORY, kind: 'wait-for-timeout', reason: 'S6「漸變到一半」:其他動畫 10 秒內沒有停' }) })
+  await page.evaluate(async () => { for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done)) })
+}
 const FIXED_CSS = '[data-data-table-outer]{--dt-underlay:var(--canvas) !important;--dt-underlay-tint:none !important;--dt-underlay-tint-color:transparent !important}'
 
-/** @returns {Promise<string[]>} 紅掉的容器 */
-async function measureGrounds(sabotage) {
+const GRADIENT_CSS = '[data-data-table-outer]{--dt-underlay:#8a3f5f !important}'
+
+/**
+ * @param {{ css?: string, blockRun?: boolean, only?: string }} [sabotage] 對照組:加一段樣式 / 攔下 transitionrun / 只量一種容器
+ * @returns {Promise<string[]>} 紅掉的容器
+ */
+async function measureGrounds(sabotage = {}) {
   const red = []
-  for (const ground of GROUNDS) {
+  for (const ground of GROUNDS.filter((g) => !sabotage.only || g.id === sabotage.only)) {
     const browser = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'] }) // 直捲軸要佔位,才量得到它上方那一格
     try {
       const page = await browser.newPage({ viewport: { width: 1200, height: 700 }, deviceScaleFactor: 1 })
@@ -201,10 +222,12 @@ async function measureGrounds(sabotage) {
         const style = document.createElement('style'); style.textContent = css
         const put = () => { if (document.documentElement) document.documentElement.append(style); else requestAnimationFrame(put) }
         put()
-      }, ground.css + (sabotage ? FIXED_CSS : ''))
+      }, ground.css + (sabotage.css ?? ''))
+      if (sabotage.blockRun) await page.addInitScript(() => document.addEventListener('transitionrun', (e) => e.stopImmediatePropagation(), true))
       await openStory(page, `${base}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story${ground.later ? '' : '&globals=theme:dark'}`, {
         waitFor: '[data-cell-id]',
-        beforeSettle: (p) => p.evaluate(async (color) => {
+        // 漸變那一種等範例靜止之後才換主題:它要走十萬秒,等不到靜止
+        beforeSettle: ground.fade ? undefined : (p) => p.evaluate(async (color) => {
           document.documentElement.setAttribute('data-theme', 'dark')
           if (!color) return
           for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done)) // 換主題那一次先算完,這一次只換底色
@@ -213,6 +236,18 @@ async function measureGrounds(sabotage) {
         settleFrames: 10,
         notFound: server.notFound,
       })
+      const quiet = (label) => (ground.fade ? othersSettled(page) : untilSettled(page, label, { pendingTimers: false })) // 只換底色或捲動,沒有計時器要等
+      if (ground.fade) {
+        await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+        await othersSettled(page)
+        const fading = await page.evaluate(async () => {
+          const fade = document.querySelector('[data-data-table-outer]').parentElement.getAnimations().find((a) => a.transitionProperty === 'background-color')
+          if (fade) fade.currentTime = 50_000_000
+          return fade?.playState === 'running'
+        })
+        if (!fading) throw new StoryRenderInstrumentError({ storyId: STORY, kind: 'wait-for-timeout', reason: 'S6「漸變到一半」:容器的底色沒有在漸變,量不到這一種' })
+        await othersSettled(page)
+      }
       // 每個點都取格子左上角內距裡的空白;直捲軸上方那一格取正中央
       const at = await page.evaluate(() => {
         const corner = (el) => { const r = el?.getBoundingClientRect(); return r && { x: Math.round(r.x) + 3, y: Math.round(r.y) + 4 } }
@@ -238,18 +273,18 @@ async function measureGrounds(sabotage) {
         box.scrollLeft = 137
         return color
       })
-      await untilSettled(page, '橫捲一段', { pendingTimers: false })
+      await quiet('橫捲一段')
       const scrolled = PNG.sync.read(await page.screenshot())
       await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollLeft = 0 })
-      await page.addStyleTag({ content: BARE_CSS })
-      await untilSettled(page, '拿掉實底', { pendingTimers: false }) // 只換底色,沒有計時器要等
+      await page.addStyleTag({ content: BARE_CSS + (ground.pageLike ? `html ${HOLDER}{background:none !important}` : '') })
+      await quiet('拿掉實底')
       const want = PNG.sync.read(await page.screenshot())
       const rows = Object.entries(at).map(([name, p]) => ({ name, p, got: p && px(seen, p.x, p.y), exp: p && px(want, p.x, p.y) }))
       const missing = rows.filter((r) => !r.p).map((r) => r.name)
       const leaks = rows.filter((r) => r.p && !['表身', '表頭'].includes(r.name) && !same(px(scrolled, r.p.x, r.p.y), r.got, 2)).map((r) => r.name)
       const solid = !/^rgba|\//.test(boxColor)
       const ok = !missing.length && !leaks.length && solid && rows.every((r) => same(r.got, r.exp, 2))
-      console.log(`${ok ? '✓' : '✗'} S6 暗色、${ground.id}:表格的底色 = 容器的顏色上疊一層 surface | ${missing.length ? `找不到 ${missing.join('、')}` : rows.map((r) => `${r.name} ${show(r.got)} / 該是 ${show(r.exp)}`).join(';')}${leaks.length ? `;橫捲後變色 ${leaks.join('、')}` : ''}${solid ? '' : `;捲動盒的底是透明的 ${boxColor}`}`)
+      console.log(`${ok ? '✓' : '✗'} S6 暗色、${ground.id}:表格的底色 = ${ground.pageLike ? '放在頁面上時的底色' : '容器的顏色上疊一層 surface'} | ${missing.length ? `找不到 ${missing.join('、')}` : rows.map((r) => `${r.name} ${show(r.got)} / 該是 ${show(r.exp)}`).join(';')}${leaks.length ? `;橫捲後變色 ${leaks.join('、')}` : ''}${solid ? '' : `;捲動盒的底是透明的 ${boxColor}`}`)
       if (!ok) red.push(ground.id)
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
@@ -293,14 +328,23 @@ try {
     }
     if (!instrumentFailure) {
       console.log('\n── 對照組 戊 實底寫死成頁面底色(修前)──')
-      const red = await measureGrounds(true), want = GROUNDS.map((g) => g.id).filter((id) => id !== '頁面')
+      const red = await measureGrounds({ css: FIXED_CSS }), want = GROUNDS.filter((g) => g.id !== '頁面' && !g.pageLike).map((g) => g.id)
       const ok = sameSet(red, want)
       if (!instrumentFailure) console.log(`${ok ? '✓' : '✗'} 對照組 戊:應紅 ${want.join('、')} / 實際紅 ${red.join('、') || '(沒有)'}`)
       if (!ok) exitCode = 1
     }
-    if (!instrumentFailure) console.log(exitCode ? '\n✗ 對照組:量具該紅的沒紅,或紅錯了條' : '\n✓ 對照組:五組都只紅在該紅的那一條(量具有效)')
+    for (const [name, sabotage, want] of [['己 只在漸變走完時看', { blockRun: true }, '漸變到一半'], ['庚 實底跟著漸層的顏色走', { css: GRADIENT_CSS, only: '漸層底,產品沒有宣告' }, '漸層底,產品沒有宣告']]) {
+      if (instrumentFailure) break
+      console.log(`\n── 對照組 ${name} ──`)
+      const red = await measureGrounds(sabotage)
+      if (instrumentFailure) break
+      const ok = sameSet(red, [want])
+      console.log(`${ok ? '✓' : '✗'} 對照組 ${name.slice(0, 1)}:應紅 ${want} / 實際紅 ${red.join('、') || '(沒有)'}`)
+      if (!ok) exitCode = 1
+    }
+    if (!instrumentFailure) console.log(exitCode ? '\n✗ 對照組:量具該紅的沒紅,或紅錯了條' : '\n✓ 對照組:七組都只紅在該紅的那一條(量具有效)')
   } else {
-    const red = [...await measure(null), ...checkSource(TABLE_CSS), ...(instrumentFailure ? [] : await measureGrounds(false)).map((id) => `S6 ${id}`)]
+    const red = [...await measure(null), ...checkSource(TABLE_CSS), ...(instrumentFailure ? [] : await measureGrounds()).map((id) => `S6 ${id}`)]
     if (!instrumentFailure) {
       console.log(red.length ? `\n✗ ${red.length} 項未通過` : '\n✓ 捲軸跟著主題翻,交會方塊與軌道同色,滑塊與原生同色;表格在各種底色的容器裡都不變色')
       exitCode = red.length ? 1 : 0

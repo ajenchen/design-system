@@ -60,16 +60,31 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
       root.style.setProperty(VARS[2], 'transparent')
     }
     sync()
-    // 外面每一層的屬性(class、style、data-theme、狀態屬性)變了就重看;底色有漸變的,漸變完再看一次
+    // 外面每一層的屬性(class、style、data-theme、狀態屬性)變了就重看
     const observer = new MutationObserver(sync)
-    for (let el = root.parentElement; el; el = el.parentElement) observer.observe(el, { attributes: true })
-    const onTransitionEnd = (e: TransitionEvent) => {
-      if (e.propertyName === 'background-color' && e.target instanceof Element && e.target !== root && e.target.contains(root)) sync()
+    const outer: Element[] = []
+    for (let el = root.parentElement; el; el = el.parentElement) {
+      outer.push(el)
+      observer.observe(el, { attributes: true })
     }
-    document.addEventListener('transitionend', onTransitionEnd)
+    // 外面有任何一層的底色在漸變,每一格重看一次,全部走完才停(只在走完時看,漸變期間表格會停在舊顏色:亮換暗時整張表一片白)。
+    // 停不停看瀏覽器當下還有沒有在走的漸變,不數事件:幾層一起變、同一層中途改去別的顏色,事件的先後都不影響。平常不跑。
+    const fading = (el: Element) => el.getAnimations().some((a) => a.playState === 'running' && 'transitionProperty' in a && a.transitionProperty === 'background-color')
+    let frame = 0
+    const follow = () => {
+      sync()
+      frame = outer.some(fading) ? requestAnimationFrame(follow) : 0
+    }
+    const onFade = (e: TransitionEvent) => {
+      if (!frame && e.propertyName === 'background-color' && outer.includes(e.target as Element)) follow()
+    }
+    document.addEventListener('transitionrun', onFade)
+    document.addEventListener('transitionend', onFade)
     return () => {
       observer.disconnect()
-      document.removeEventListener('transitionend', onTransitionEnd)
+      cancelAnimationFrame(frame)
+      document.removeEventListener('transitionrun', onFade)
+      document.removeEventListener('transitionend', onFade)
     }
   }, [rootRef])
 }
