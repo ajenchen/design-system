@@ -4,6 +4,10 @@
 // 規格:`../data-table.spec.md`「Cell errors」;閘:`scripts/gates/browser/data-table-invariants.mjs` I62。
 // 依據:AG Grid 把新出現的錯誤合併後送進一個 polite 區、不用 alert
 // (https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/edit/utils/validationAnnouncements.ts#L206)。
+// ────────────────────────────── 消費的 SSOT ──────────────────────────────
+// - 這支不畫畫面:只有一個 `role="status"` 的播報區(藏起來的外框在 data-table.tsx `liveRegions`)與「哪幾格掛 alert」的判斷,沒有自己的顏色、尺寸、間距。
+// - 播報字串:`DataTableLabels.cellErrorCount`(../../../lib/i18n),由呼叫端傳入
+// - 格錯誤的畫面與 `aria-describedby`:../data-table.spec.md「Cell errors」(表格的格自己畫)
 import * as React from 'react'
 
 type CellErrors = Record<string, string | string[]> | undefined
