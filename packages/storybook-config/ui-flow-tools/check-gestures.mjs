@@ -348,16 +348,19 @@ try {
             clientX: x,
             clientY: y,
             ctrlKey,
-            deltaY: ctrlKey ? -500 : 8,
+            deltaY: ctrlKey ? -20 : 8,
             cancelable: true,
             bubbles: true,
           }),
         )
-      for (let i = 0; i < 24; i++) send(true)
+      // Small samples, as from fingers. Whole notches at one instant count as one.
+      for (let i = 0; i < 60; i++) send(true)
       await new Promise(requestAnimationFrame)
       for (let i = 0; i < 90 && el.dataset.animating; i++) await new Promise(requestAnimationFrame)
       const rect = () => el.querySelector('.uf-world').getBoundingClientRect()
       const before = rect()
+      const scale = () => new DOMMatrix(el.querySelector('.uf-world').style.transform).a
+      const top = scale()
       let starts = 0
       el.addEventListener('uf-viewstart', () => starts++)
       send(true)
@@ -365,8 +368,9 @@ try {
       send(false)
       await new Promise(requestAnimationFrame)
       const after = rect()
-      return { limit, starts, dy: after.top - before.top, dw: after.width - before.width }
+      return { top, limit, starts, dy: after.top - before.top, dw: after.width - before.width }
     }, pos)
+    assert(result.top > 3.999, '沒有放到最大，後面量的不算數')
     assert.equal(result.limit, 0, '倍率不變時不該中斷背景準備')
     assert.equal(result.starts, 1, '同一幀內的平移仍要中止背景載入')
     assert.ok(Math.abs(result.dy + 8) < 0.1 && Math.abs(result.dw) < 0.1)
