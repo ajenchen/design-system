@@ -390,7 +390,7 @@ DatePicker **不是**例外 —— footer 對齊日曆第一格,寫法見 `../..
 (`TearsheetShell.js` 先建 `ModalHeader`、之後才在 `__body` 裡放 `__influencer`;
 <https://cdn.jsdelivr.net/npm/@carbon/ibm-products@2.104.0/es/components/Tearsheet/TearsheetShell.js>)。
 
-**範例**:`../../components/Dialog/dialog.stories.tsx#SettingsSubPage`(「個人設定」,右欄用寫法 (a))、`#ExtraLargeSettings`(「超大檔位:兩欄個人設定」,右欄用寫法 (b))。
+**範例**:`../../components/Dialog/dialog.stories.tsx#SettingsSubPage`(「個人設定」,右欄用寫法 (a))、`#ExtraLargeSettings`(「超大檔位:兩欄個人設定」,右欄用寫法 (b);側欄看不到,只供量測)。
 **閘**:`scripts/gates/browser/overlay-story-contract-invariant.mjs` R21–R25 量本節與上方工作項詳情類的兩則範例(標題列跨全寬、× 在標題列右端、兩欄各自捲動、右欄用寫法 (b)、右欄內容上方 = `tight`)。
 
 ## 不屬本 primitive 的職責

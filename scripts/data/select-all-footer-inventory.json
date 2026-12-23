@@ -1,8 +1,8 @@
 {
   "note": "select-all-footer-invariant 的覆蓋清單:每則 story 開到幾個帶全選 footer 的面板。只准由本閘 --write-inventory 全掃重寫;少量就紅。",
   "generatedBy": "node scripts/gates/browser/select-all-footer-invariant.mjs --write-inventory",
-  "storyCount": 37,
-  "footerCount": 91,
+  "storyCount": 38,
+  "footerCount": 92,
   "stories": {
     "design-system-components-combobox-展示--field-keys-contract": 2,
     "design-system-components-combobox-展示--groups-and-min-width": 1,
@@ -27,6 +27,7 @@
     "design-system-components-datatable-展示--filter-panel-states": 8,
     "design-system-components-field-展示--inline-search-yield-width-contract": 18,
     "design-system-components-field-展示--value-instead-of-control": 1,
+    "design-system-components-peoplepicker-展示--async-directory-load": 1,
     "design-system-components-peoplepicker-展示--disabled-person": 1,
     "design-system-components-peoplepicker-展示--multi": 3,
     "design-system-components-peoplepicker-展示--multi-inline-search": 4,
