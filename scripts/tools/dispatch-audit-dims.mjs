@@ -14,7 +14,7 @@
 // **Consumer**:
 //   - deep-audit-cross-codex Phase A.1 dispatch prompt reads this(non-hardcoded)
 //   - audit-preflight.mjs can chain for coverage matrix
-//   - sync-governance-counters.mjs cross-verifies count
+// 總數沒有跟別處比對:sync-governance-counters.mjs 自己數 SKILL.md 同一張表、比對各文件寫死的總數,不讀這份輸出。
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -151,7 +151,7 @@ if (argv.includes('--summary') || argv.includes('-s')) {
   }
   console.log(`\nFull plan written to: ${OUT_FILE}`)
 } else if (argv.includes('--check')) {
-  // CI mode:exit 1 if any dim missing group OR count drift vs governance-counters
+  // --check:有一面沒有分組就 exit 1(只查這件事,不比總數)
   const ungrouped = dims.filter((d) => !d.group)
   if (ungrouped.length > 0) {
     console.error(`✗ ${ungrouped.length} dims missing group`)

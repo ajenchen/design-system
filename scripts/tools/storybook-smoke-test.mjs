@@ -95,14 +95,13 @@ try {
   const index = await indexRes.json()
   const allStoryIds = Object.keys(index.entries || {}).filter((id) => index.entries[id].type === 'story')
 
-  // Mode selection:
-  //   `node storybook-smoke-test.mjs`              → SAMPLE(~100 stories,daily CI fast lane)
-  //   `node storybook-smoke-test.mjs --full`       → FULL 947 stories(weekly / release pre-publish)
-  //   `node storybook-smoke-test.mjs --full --shard=N/M`  → shard N of M(full sweep parallel via CI matrix)
+  // 模式(都由人手動跑;沒有 workflow 或 npm script 叫這支,見檔頭):
+  //   `node storybook-smoke-test.mjs`              → SAMPLE(下面 CRITICAL_PREFIXES 的全部 + 其他元件各一則)
+  //   `node storybook-smoke-test.mjs --full`       → FULL(index.json 列的全部 story)
+  //   `node storybook-smoke-test.mjs --full --shard=N/M`  → 全部 story 排序後分成 M 份,只跑第 N 份
   //
   // 2026-05-26 sharding 升級(user 永久 directive「不要抽樣要全盤驗證」):
-  //   release.yml GitHub matrix N=4 parallel jobs,each handles ~237 stories,wall time ~3-5 min
-  //   全 947 stories cover(不 sample)+ 20-min job budget 不再 timeout
+  //   當時由 release.yml 平行跑 4 份;那個 job 2026-08-01(8c595fcf6)拿掉了,分份的參數還在。
   //   對齊 Jest --shard / Playwright --shard / Vitest --shard canonical
   const FULL_MODE = process.argv.includes('--full')
   const SHARD_ARG = process.argv.find(a => a.startsWith('--shard='))
@@ -125,7 +124,7 @@ try {
     if (shardTotal > 1) {
       console.log(`  FULL mode shard ${shardIndex + 1}/${shardTotal}: ${storyIds.length}/${allStoryIds.length} stories`)
     } else {
-      console.log(`  FULL mode: ${storyIds.length} stories(weekly / pre-publish gate)`)
+      console.log(`  FULL mode: ${storyIds.length} stories`)
     }
   } else {
     // Sample = 1 story per component family(by title prefix)+ guarantee critical components
@@ -153,7 +152,7 @@ try {
     const sampled = [...new Set([...critical, ...byComponent.values()])]
     storyIds = sampled
     console.log(`  SAMPLE mode: ${storyIds.length}/${allStoryIds.length} stories(critical + 1/component overview)`)
-    console.log(`  Use --full flag for full scan(weekly / pre-publish)`)
+    console.log(`  Use --full flag for full scan`)
   }
 
   // Playwright probe(import lazily,parallelize with concurrency)
