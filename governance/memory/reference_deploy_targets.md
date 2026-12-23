@@ -43,7 +43,7 @@ current runtime 是地端還是雲端,不得從 provider 專屬環境變數、�
 
 ## Rule 1 — Netlify 免費密碼 = Edge Function Basic Auth(Dashboard / _headers 都是 Pro)
 
-方案與價格是 2026-06-05 讀官方文件的結果;要改這一段、或要照它做付費決定之前先重查。
+方案與價格是 2026-06-05 讀官方文件的結果;要改這一段、或要照它做付費決定之前先重查【AI 推導 2026-12-23】。
 
 | 方法 | 方案 | 來源 |
 |---|---|---|
@@ -74,9 +74,9 @@ macOS 會刪掉 `/private/tmp` 底下約 4 天沒修改的檔(2026-12-13 實測;
 
 **規則**:
 1. 每段工作完成**當下**推上 PR 分支;多包一起跑時照 `packages/design-system/ds-canonical/rules/work-process.md`「合回點」的時機推,等的時候先照第 2 點另存。驗證通過的批次**當天**整合進唯一工作分支。scratch clone 裡的 commit 不算保存。
-2. 還推不上去的,補丁另存 /tmp 以外的持久位置(repo 工作目錄下不進版控的 `tmp/work-*`);預期停工超過 1 天(額度、等 user)前,每份副本的 diff 都要這樣存好或推到分支。
-3. 研究結論落在 repo 的正本;/tmp 的來源快取與截圖視為可拋,交付用的對照圖立刻 SendUserFile 或放進 repo 可寫區。
-4. 同時派幾條照 `feedback_orchestration_verify_before_scale.md` 的上限與負載門檻,不把額度燒到所有線同時停在 /tmp。
+2. 補丁另存一份在 /tmp 以外的持久位置(repo 工作目錄下不進版控的 `tmp/work-*`);預期停工超過 1 天(額度、等 user)前,先把每份副本的 diff 存成補丁推到分支。
+3. 研究結論必落在 repo 的正本,或 provider 的持久 workflow 紀錄(可重建、不是正本;不在 /tmp);/tmp 的來源快取與截圖視為可拋,交付用的對照圖立刻 SendUserFile 或放進 repo 可寫區。
+4. 同時派幾條照 `feedback_orchestration_verify_before_scale.md` 的上限與負載門檻;那裡沒有條數時,平行工作線最多 2–3 條,不把額度燒到所有線同時停在 /tmp。
 
 **已經被清掉時的救法**:(a) `.git/HEAD` 不見就寫回一行 `ref: refs/heads/<分支>`;(b) `git ls-files -d -z | git checkout-index -z --stdin`(只補缺、不覆蓋);(c) `npm ci --cache "$TMPDIR/npm-cache"`;(d) 預防再被清 = 對修改時間超過 1 天的檔 `touch -c`。`.git/config` 被刪時推送改帶完整遠端網址;沙箱鎖住的 `.git/config`、`.git/worktrees/*` 與 generated adapter(`.claude/{skills,agents,settings.json}`)補不回,只影響之後直接在這個資料夾開的新 session。
 

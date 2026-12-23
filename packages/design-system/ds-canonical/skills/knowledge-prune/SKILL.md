@@ -10,7 +10,7 @@ description: Prune governance sprawl across provider-neutral instructions / spec
 
 **目的**:讓下一個人或另一個 AI 讀最少的字就找到唯一正確的規則,遇到沒寫過的情境也推得出同一個答案。照 `design-system-audit/references/rule-placement.md` 的 Level 1–9 與 provider registry 枚舉規則的住處,找出重複、矛盾、過期、太長的,逐項處置;`.claude/**` / `.agents/**` 是產生的檢視,不參與判斷。
 
-**🔒 核心前提(每次必遵,不需 user 提醒 — mindset #6「tell me once」)**:prune 唯一目的是**移除噪音以銳化 signal、提升遵循正確率**,**絕不以犧牲品質換行數 / 條目下降**。每次跑同時必滿足:(a) 品質不可因 prune 打折;(b) 以**提升品質**(清晰度↑ / drift 風險↓ / recall 精度↑)為目標。故:① 只 retire 真冗餘 / stale / 已被上游完整吸收的條目(這類本身是噪音,清掉反提升正確率);② consolidate 重複(同概念多 home → 選 SSOT + pointer);③ **每條真實 invariant / 機械防線必完整保留 — retire 前必 grep 確認保護已被別處覆蓋,否則不動**;④ distinct 條目強合成大條目會降 recall 精度 = 反 pattern,不做;⑤ **使用者原話不刪、不改寫**,搬家時跟著走;⑥ 不得靠放寬檢查、調高上限或更新基準來變少;⑦ 會改到 user 已核准的畫面或行為就從本輪拆出去,記明是規格誤記、實作缺陷還是未決的取捨。②③⑤⑥ 的做法住 references/scope-and-proof.md。**retire rate 是結果指標非目標**:湊 % 傷品質 = 違本前提;寧可 retire rate < 5% + report 明寫「成熟無冗餘」rationale,也不強刪真保護。本前提 override 下方所有 Phase / Checkpoint 的數值 target。
+**🔒 核心前提(每次必遵,不需 user 提醒 — mindset #6「tell me once」)**:prune 唯一目的是**移除噪音以銳化 signal、提升遵循正確率**,**絕不以犧牲品質換行數 / 條目下降**。每次跑同時必滿足:(a) 品質不可因 prune 打折;(b) 以**提升品質**(清晰度↑ / drift 風險↓ / recall 精度↑)為目標。故:① 只 retire 真冗餘 / stale / 已被上游完整吸收的條目(這類本身是噪音,清掉反提升正確率);② consolidate 重複(同概念多 home → 選 SSOT + pointer);③ **每條真實 invariant / 機械防線必完整保留 — retire 前必 grep 確認保護已被別處覆蓋,否則不動**;④ distinct 條目強合成大條目會降 recall 精度 = 反 pattern,不做;⑤ **使用者原話不刪、不改寫**,搬家時跟著走;⑥ 不得靠放寬檢查、調高上限或更新基準來變少;⑦ 會改到 user 已核准的畫面或行為就從本輪拆出去,記明是規格誤記、實作缺陷還是未決的取捨【AI 推導 2026-12-23】。②③⑤⑥ 的做法住 references/scope-and-proof.md。**retire rate 是結果指標非目標**:湊 % 傷品質 = 違本前提;寧可 retire rate < 5% + report 明寫「成熟無冗餘」rationale,也不強刪真保護。本前提 override 下方所有 Phase / Checkpoint 的數值 target。
 
 **對齊 `AGENTS.md` `# 治理 canonical`**:本 skill 是 L3(Periodic deep);L1 是寫入前 hook,L2 是觸發紀錄(預設關,見 D2「遙測前提」)。
 
@@ -28,6 +28,8 @@ description: Prune governance sprawl across provider-neutral instructions / spec
   - 檢查的總量比上一個發布點多時(鍵 `defense-health/check-total/<對象>/<現在的數>`):scripts 下 `.mjs` 支數、`ci.yml` 頂層 job 數、規則檔的段數,多 1 個就列;判新加的有沒有既有的可併或該退場。
   - 列出 CI 貴又零捕獲的 job 時(鍵 `defense-health/ci-cost`):機器分鐘在所有 job 的中位數以上、而且零捕獲;依牆鐘影響排序(BL-526)。
   - 判完每一支記一列:`node scripts/lib/defense-health.mjs --record-verdict=<zero-catch|overlap|ci-cost> --key=<鍵> --verdict=<keep|merge|retire|move|remind> --reason=<理由> --prs=<窗的 PR 數> --runs=<窗的 run 數>`(寫進 `governance/defense-verdicts/verdicts.json`,commit 與指令指紋由程式算;BL-490 (1));判 keep 而指令沒變的,下次不再列。
+- **D1、D4,只回報不處置**:`/design-system-audit` 沒帶 `--deep` 時 Phase 4.5 串來的。
+- **只跑對到的那一維**:這次動了 Meta-Pattern → D3;hook 六個月 0 fire → D2(先過「遙測前提」);這次新增稽核項、或 `audit-prompts.md` 沒涵蓋全部維度 → D1;待處理的糾正超過 10 筆 → 先跑 `/codify-corrections`【觸發條件原本就有,對到哪一維是 AI 推導 2026-12-23】。
 - **只做「整理 goals」**:防線健康列出 `defense-health/skill-due/knowledge-prune/goals-<句數>`(`governance/backlog/goal-coverage.json` 現行目標句超過 `goalLimit`),照 references/prune-dimensions-d5-d10.md「整理 goals」。
 
 ## Non-goals
@@ -73,14 +75,14 @@ hooks             N scripts      數法 = hooks/lib/_hook_count.sh
 
 ### Phase 1 — 10 維 scan(D1–D10,並行 sub-agent)
 
-候選由 Phase 0 的 `--inventory` 與各維指名的指令列,AI 只判候選;各維共用那一份,不各自重讀。**先判「常讀的大塊」與「叫到才讀的大塊」**,逐段問「少了這一段,做這類任務的人會做錯什麼」,答不出就是候選;再判其餘。能平行時才分 sub-agent,不能就依序做(D5–D10 細節在 references/prune-dimensions-d5-d10.md);全盤輪**每一維都要回報「有候選 / 無候選 / 儀器全盲」三選一**,不得因本節只展開 D1–D4 就略過 D5–D10:
+候選由 Phase 0 的 `--inventory` 與各維指名的指令列,AI 只判候選;各維共用那一份,不各自重讀。**先判「常讀的大塊」與「叫到才讀的大塊」**,逐段問「少了這一段,做這類任務的人會做錯什麼」,答不出就是候選;再判其餘【AI 推導 2026-12-23】。能平行時才分 sub-agent,不能就依序做(D5–D10 細節在 references/prune-dimensions-d5-d10.md);全盤輪**每一維都要回報「有候選 / 無候選 / 儀器全盲」三選一**,不得因本節只展開 D1–D4 就略過 D5–D10:
 
 #### D1 — Duplicate across homes(Rule-of-3)
 <!-- @implements AGENTS.md#治理 canonical 「(2) **Rule-of-3**:同概念 ≥ 3 處 → 選 SSOT 其他 pointer」 -->
 
 Scan:同概念(同 keyword / 同 canonical)出現在 ≥ 3 個不同 home 寫完整 rule?一字不差的由 `--inventory` 列;換句話說的照概念找。
 
-**檢查版(同一件事由兩道檢查守 = 檢查的 Rule-of-3)**:規則文字以外,CI 檢查也會重複。讀 `npm run release:status`「防線健康」的檢查重疊候選(判法 `scripts/lib/defense-overlap.mjs`):與零捕獲同一窗的 PR CI(含被取代的 run)與排程裡,A 新抓到東西時 B 也新抓到,**一起新紅至少 2 次、A 從沒單獨紅過**(B 有跑完而且綠的那幾次 = A 單獨紅)→ A 是被 B 涵蓋的候選。候選不是判決:先看同一行的突變確認(A 的突變組套上後 B 全紅才算涵蓋;沒有突變組 = 量不到,不判重疊),再逐項判合併、退場或留著(寫理由);判退場照 `design-system-audit/references/rule-placement.md` 的退場程序,不自動刪。
+**檢查版(同一件事由兩道檢查守 = 檢查的 Rule-of-3)**:規則文字以外,CI 檢查也會重複。讀 `npm run release:status`「防線健康」的檢查重疊候選(判法 `scripts/lib/defense-overlap.mjs`):與零捕獲同一窗的 PR CI(含被取代的 run)與排程裡,A 新抓到東西時 B 也新抓到,**一起新紅至少 2 次、A 從沒單獨紅過**(B 有跑完而且綠的那幾次 = A 單獨紅)→ A 是被 B 涵蓋的候選。候選不是判決:先看同一行的突變確認(A 的突變組套上後 B 全紅才算涵蓋;沒有突變組 = 量不到,不判重疊),再逐項判合併、退場或留著(寫理由);判退場照下面「Retire rules(執行規則)」,不自動刪。
 
 **Output**:duplicate cluster 清單 + 建議 SSOT home。
 
@@ -116,7 +118,7 @@ Scan:Meta-Pattern / spec / memory 條目是「單次 bug 敘述」而非「meta 
 
 Scan:`AGENTS.md` canonical vs spec.md vs skill reference 描述同概念時**語義衝突**(非表達差異)?
 
-誰讓步:使用者原話 > 有出處的規格或規則 > 現行畫面與程式;同一層的取日期較新、適用範圍較窄的那一句。現行畫面只是證據,偶然的實作細節與已知缺陷不得升格成規則。這樣還判不出來才是未決的取捨(P2H)。
+誰讓步:使用者原話跟規格或規則相反,照 `propose-options/SKILL.md`「引原話或規格行當依據前,先比原題與所在段落」最後一段判;有出處的規格或規則 > 現行畫面與程式;同一層的取日期較新、適用範圍較窄的那一句。現行畫面只是證據,偶然的實作細節與已知缺陷不得升格成規則。這樣還判不出來才是未決的取捨(P2H)。
 
 **Output**:matrix of 衝突點 + 誰該讓步與依據
 
@@ -140,7 +142,7 @@ Priority:
 - 降成提醒:只有建議價值 → 不再擋(已上線的檢查與 hook 只走 `rule-placement.md`「檢查的帳」被點名後的三選一,要有誤擋讀數)
 - 退場:證明拿掉後保障沒變低才做
 
-Execution receipt:P0/P1/P2E 的分組、evidence、review binding、rollback；P2H 若有,題目備妥就先送、其餘照做不等(`propose-options`「給 user 的決策頁」)。
+Execution receipt:P0/P1/P2E 的分組、evidence、review binding、rollback；P2H 若有,題目備妥就先送、其餘照做不等(`propose-options`「給 user 的決策頁」);整庫稽核串來的那一輪,併進它最後一次列的清單。
 「要 user 決定」只准出現在 P2H。遙測開關、要讀主資料夾(user 本機、代理不准讀)才能判的東西,寫進「量不到 / 外部前提」,不寫成要 user 決定。
 ```
 
@@ -152,7 +154,7 @@ Execution receipt:P0/P1/P2E 的分組、evidence、review binding、rollback；P
 - 每個 prune commit(含 Phase 4 的 P2 commit)訊息末尾都要帶 `Prune-Items: <Phase 1 ID>` 與 `Phase0-After: <bootstrap 行數>/<hook 數>/<meta-patterns 字數>/<memory 索引條數>`;P2 項再加 `Prune-Priority: P2E|P2H` 且只准 1 個 ID;全盤輪的收尾 commit 再加 `Prune-Scope: full`(「超過 180 天」只認它)。四格怎麼量、哪一格是哪個 Check 的基準:references/phase5-report-template.md「prune commit 訊息」,`validate-knowledge-prune-run.mjs --commits-only` 會驗;歷史不改寫,漏了事後補不回來。分給多個代理做時派工單要寫明這兩行;漏帶的由收尾那個 prune commit 列出全部 ID 與各自的 commit,並在報告寫明是補記
 - 每個 commit:跑跟這個 commit 改到的檔有關的檢查,並重量 Phase 0(確認 size 有下降)
 - 合併或改寫規則、檢查之後,用四個案例驗行為沒變:舊錯例仍會紅、合法例外仍放行、無關案例不變、規則沒列出的近似情境推得出同一個答案。少一個就不算做完;規則還要答得出 references/scope-and-proof.md 的「四件事」
-- **近似情境要盲讀**:剛讀過舊版的人自己作答驗不出東西。先寫下預期答案,再請沒讀過舊版的人(子代理、另一個對話、另一個 AI)只讀新規則作答,問原題、再換一個關鍵條件問一次,並請他指出哪裡是猜的。答錯或要猜 = 規則少了條件:補條件再找沒讀過的人重問,不加示範、不改預期答案
+- **近似情境要盲讀**:剛讀過舊版的人自己作答驗不出東西。先寫下預期答案,再請沒讀過舊版的人(子代理、另一個對話、另一個 AI)只讀新規則作答,問原題、再換一個關鍵條件問一次,並請他指出哪裡是猜的。答錯或要猜 = 規則少了條件:補條件再找沒讀過的人重問,不加示範、不改預期答案【AI 推導 2026-12-23】
 - 全套(`npm run governance:generate` 後 `npm run governance:check` + `node scripts/tools/validate-memory-contract.mjs` + `npm run test:reciprocal-pointers`)在最終狀態跑一次,再推 CI(要防的是治理檔與指標斷鏈);本機 / CI 各跑什麼照 `rules/work-process.md`
 
 ### Phase 4 — P2 resolution + apply
@@ -200,7 +202,7 @@ Update `${GOVERNANCE_STATE_DIR}/metric-snapshots.jsonl`(provider-neutral Git tel
 ## Authority gates(禁止把 milestone 變成人類工程核准)
 
 - **動 Meta-Pattern(P2)**:撤／合併／改寫依全 repo evidence、tests 與 rollback 決定;分 P2E / P2H 照檔頭「分權」那句。
-- **抽新 canonical**:D3 發現 ≥ 3 條下游條目可被新 meta 吸收 → 建立新 Meta-Pattern 前走命名三 test + world-class benchmark(對齊 meta-patterns M8 / M12),工程 governance 直接落地。
+- **抽新 canonical**:D3 發現 ≥ 3 條下游條目可被新 meta 吸收(門檻同 `rules/meta-patterns.md`「單 M-rule 必吸收 ≥ 3 prior bugs」)→ 建立新 Meta-Pattern 前走命名三 test + world-class benchmark(對齊 meta-patterns M8 / M12),工程 governance 直接落地。
 
 ## Retire rules(執行規則)
 

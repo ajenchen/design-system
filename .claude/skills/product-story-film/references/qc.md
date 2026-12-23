@@ -8,7 +8,7 @@
 |---|---|---|
 | 每個 take 拍完 | `python3 scripts/filmcheck.py events cap/out/<take>` | 產品自己的瞬變、捲動跳動、閃爍、單格雜訊 |
 | 每個 take 拍完 | `python3 scripts/filmcheck.py cadence cap/out/<take>` | 游標、轉圈、影片動得不規律 |
-| 全部拍完 | `python3 scripts/filmcheck.py layout cap/out` | 產品的版面錯。exit 2 = 有沒檢查到的時刻，不能當成通過 |
+| 每個 take 拍完，全部拍完再跑一次 | `python3 scripts/filmcheck.py layout cap/out` | 產品的版面錯。exit 2 = 有沒檢查到的時刻，不能當成通過 |
 | 每次改鏡頭 | `node scripts/lint.cjs --jumps out/jumps.json`，再跑 `python3 scripts/filmcheck.py jumps out/jumps.json cap/out` | 鏡頭太快、卡頓、殘影、播放太快或跳格、淡入淡出太短或太長（每條規則見 edit.md「camlint」） |
 | 混音 | `mix_vo.py` 內建 | 旁白重疊、間隔不足 0.15 秒、最後一句超出片尾 |
 | 修一段之後 | `bash scripts/clip.sh <開始> <結束> out/clip.mp4`，再對它跑 `motioncheck.py` 和 `filmcheck.py events` | 只看改到的那一段 |

@@ -21,7 +21,7 @@ Before reading conclusions:
 
 ## 3. Read canonical sources
 
-Read all applicable material directly from its owner:
+Read all applicable material directly from its owner; never skip an input because it looks unchanged:
 
 - `packages/governance/canonical/**` for cross-provider governance contracts;
 - `packages/design-system/ds-canonical/rules/**` and `references/**` for shared rules;

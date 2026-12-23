@@ -29,14 +29,14 @@ paths:
 **放哪裡、怎麼標**:
 - public:`components/<Name>/` 或 `patterns/<name>/`,storybook title `Design System/Components/<Name>/...` 或 `Design System/Patterns/<Name>`
 - internal:放同樣的地方,在 spec frontmatter 標記:元件在 `traits` 加 `- isInternal`,pattern 寫 `internal: true`(寫成別的樣子不算,會照樣進根入口;也支援 `components/Internal/<Name>/`,目前沒有元件用),storybook title `Design System/Internal/<Name>/...` OR `Design System/Internal Patterns/<Name>`(設計師預設看不到)
-- 只有給 DS 自己用的 export 才在 JSDoc 加 `@internal`(使用端的編輯器會顯示提醒)
+- internal 單元的 export,以及 public 元件裡只給 DS 自己用的 export,都在 JSDoc 加 `@internal`(使用端的編輯器會顯示提醒)
 - **Root barrel front-door 排除(2026-06-05,user Q2 拍板)**:internal 元件/pattern **不進** `packages/design-system/src/index.ts`(套件根入口),**只**經 per-component subpath `@qijenchen/design-system/{components,patterns}/<Dir>` 取用 —— 對應 user 原則「internal 要**另外包裝過 + 自行確認**才可用,不得直接 front-door 使用;public 才可直接用」。分類以 spec frontmatter 為準,產生器照它排除;改分類 → 改 frontmatter 再重產。**重產時機**(DS repo 專用,消費端沒有 barrel 要重產):增刪元件 / pattern 目錄、改元件主檔或目錄的 `index.ts`、增刪 `hooks/` 或 `lib/` 的檔、改 `tokens/` 的 `.ts` 之後,先重產元件 index 再重產 root barrel(`gen-component-indexes.mjs` → `gen-design-system-barrel.mjs`),Claude 端由 PostToolUse hook `auto_regen_ds_barrel.sh` 寫入當下自動重跑、其他 agent 手動跑這兩支,CI 重跑兩支、產物有差就紅。兩支的完整路徑:`scripts/gates/static/gen-component-indexes.mjs`、`scripts/gates/static/gen-design-system-barrel.mjs`。
   - **符號級 `@internal` 排除(2026-07-18)**:public 元件裡的私有 context / helper,在它的 JSDoc 行首標 `/** @internal */`,就不進根入口(subpath 仍拿得到)。`//` 註解或說明文字裡提到 `@internal` 不算。
   - **tokens / hooks / lib(`export *` 來源)同一條**:標在符號上 → 只排除那個符號。檔頭第一段 JSDoc 標了,而且它跟第一行程式碼之間空了一行或隔著別段註解(例 `lib/roving-list-keyboard.ts`)→ 整個模組不進根入口;每個出口都標也一樣。檔頭那段緊接著第一行程式碼時,只算那一行自己的註解。tokens / hooks 另有 subpath;**lib 沒有 subpath**,排除後使用端就拿不到。
 
 ## 建立 UI 前必讀
 
-**先 `ls packages/design-system/src/{components,patterns}/`**,再讀跟這次有關的 spec(路徑都在 `packages/design-system/src/` 底下):
+**先 `ls packages/design-system/src/{components,patterns}/`**。必查 spec(路徑都在 `packages/design-system/src/` 底下):
 - Token → `tokens/{color|typography|density|uiSize|layoutSpace|elevation|radius|opacity|motion}/*.spec.md`。**先判斷元素是哪一種東西,再查那一類的用途表**,不照 Tailwind 名字猜(例:`rounded-sm` 在本系統是 2px,只給短邊 ≤ 10px 的指示;見 `radius.spec.md`「四檔」)
 - 列 / 清單項 → `item-anatomy.spec.md`(Family 1+2);欄位 → `components/Field/*.spec.md`;動作列 / 放不下 / 浮層 → `patterns/{action-bar,horizontal-overflow,overlay-surface}/*.spec.md`
 
@@ -47,7 +47,7 @@ paths:
 user 2026-12-23 原話(逐字):「不是說過不要管手機了嗎？我們的設計系統不是為手機特別做的，我們頂多支援桌機的rwd到較小尺寸的螢幕而已，有講過吧？」(2026-09-18 那次的原話在 `packages/design-system/src/components/Combobox/combobox.spec.md`「單一路徑（不分裝置）」)
 
 - **窄寬只處理一種情況**:桌機的版面縮到比較小的螢幕。怎麼收照各元件規格,只看自己有多寬,不看是什麼裝置。
-- **不為手機另做元件、變體、參數、樣式或行為**。手機上看到的就是桌機那一套。
+- **不為手機另做元件、變體、參數、樣式或行為**。手機上看到的就是桌機那一套。早就有的兩處照舊、不當先例:表格的浮動捲軸在主要用手指操作的裝置上不接指標(跟瀏覽器自己的捲軸一樣),右下角浮層離視窗邊的距離照 sonner 的預設(Toast 用的就是它)。〔例外這一句是 AI 推導 2026-12-23〕
 - **手機寬的樣子不列成要 user 選的題**,維持現在的做法。產品真的要在手機上用,由產品從既有的元件與參數挑合適的(例:步驟多就用直式的 `Steps`)。
 
 ## UI 開發 4 條核心
@@ -111,7 +111,7 @@ user 2026-12-23 原話(逐字):「不是說過不要管手機了嗎？我們的�
 
 **Badge 命名按放置**:`badge`(同一行)/ `overlayBadge`(疊在 icon 上)/ `badgeCount`(Avatar 數字)/ `status`(在線狀態點;FileItem 等的 `status` 是另一組值)→ `props-naming.md`「Badge 類 prop 名 canonical」。
 
-**Icon canonical**:更多動作 `MoreVertical` / 中間省略一段(麵包屑、頁碼)`MoreHorizontal` / 關閉 `X` / 結果成功 `CircleCheck`(勾選才用 `Check`)/ 警告 `TriangleAlert` / 資訊 `Info`;其他的 → `props-naming.md`「常用 icon canonical」。
+**Icon canonical**:更多動作 `MoreVertical` / 中間省略一段(麵包屑、頁碼)`MoreHorizontal` / 關閉 `X` / 結果成功 `CircleCheck`(勾選與步驟的完成節點用 `Check`)/ 警告 `TriangleAlert` / 資訊 `Info`;其他的 → `props-naming.md`「常用 icon canonical」。
 
 ## shadcn 元件規範
 
@@ -122,6 +122,6 @@ user 2026-12-23 原話(逐字):「不是說過不要管手機了嗎？我們的�
 **元件不得自包全域 Provider**(Tooltip / Theme / Toast / Portal)— 由應用層統一設定;元件自己包會蓋掉應用層的設定(劫持全站)。**判斷**:Context 是行為狀態(open / size)→ 可包;全域外觀配置(delay / theme / portal / variant defaults)→ 禁止。唯一例外:`Tooltip` 在外層完全沒有 `TooltipProvider` 時就地補(沒有設定可蓋;`tooltip.spec.md`「邊界狀態」)。
 
 **shadcn 目錄後續新增元件 vs DS 既有**:「遵循 shadcn 框架」指寫法(forwardRef / Slot / data-* / cva),不是它目錄裡的元件都要換過去。shadcn 是把原始碼複製進來,換過去也收不到上游更新。先看 DS 有沒有等價物(「有等價物又帶來新行為」與「沒有、只是組合」兩種的做法是 2026-12-23 AI 推導):
-- 有(Empty、FileItem、Field、CircularProgress、FieldControlGroup…)→ 不論它只是組合、還是帶來新的行為,都**不換架構、不改名**(`meta-patterns.md` M23);值得的狀態、寫法或行為逐項評估成 DS prop(規格寫的行為會變 → 先問 user),在該元件 spec 補一行對照(同檔 M22)與還缺什麼(只補這一行不用問)
+- 有(Empty、FileItem、Field、CircularProgress、FieldControlGroup…)→ 不論它只是組合、還是帶來新的行為,都**不換架構、不改名**(`meta-patterns.md` M23);值得的狀態、寫法或行為逐項評估成 DS prop(會動到正本 → 先問 user),在該元件 spec 補一行對照(同檔 M22)與還缺什麼(只補這一行不用問)
 - 沒有,而它帶來新的行為(Radix 核心、新的互動模型)→ 走 `/new-component` 近親評估
 - 沒有,而它只是組合 → 照 `packages/design-system/ds-canonical/references/build-ui-canonicals.md` 先查,兩張表都沒命中才自建

@@ -33,7 +33,9 @@ description: Performance audit by measurement for design-system components and p
 | 新元件合併前 | Phase 1 到 Phase 3 全部 |
 | 元件加新功能 | 三段都看,只看新的屬性與變體 |
 | 產品要給人看之前 | 常用的那幾頁 |
-| 日常小修 | 型別過,而且檔案大小沒有明顯變大 |
+| 日常小修 | 型別過,檔案大小沒超過 `npm run check:bundle-size` 的上限(DS repo 專用;使用端寫出比改之前差多少) |
+
+前三列必做。
 
 ## Preconditions
 
@@ -47,9 +49,11 @@ description: Performance audit by measurement for design-system components and p
 用 React DevTools Profiler 錄一次真實操作,先看哪些元件重畫、重畫幾次,再回程式找原因:
 
 1. **不該重畫卻重畫**:改的東西跟它無關,它卻跟著重畫。
-2. **每次都是新的物件或函式**:`style={{…}}`、`onClick={() => …}` 傳給有記憶化的子元件,記憶化就沒用。子元件沒有記憶化時不算問題。
+2. **每次都是新的物件或函式**:`style={{…}}`、`onClick={() => …}` 傳給有記憶化的子元件,記憶化就沒用。子元件沒有記憶化時不算問題【AI 推導 2026-12-23】。
 3. **context 太大包**:常變的值(例:現在打開的是哪個選單)跟不變的值放同一個 context,整棵都重畫 → 拆開。
-4. **清單的 key 不穩定**:會增減或換順序的清單用索引當 `key`,會整列重建。
+4. **清單的 key 不穩定**:會增減或換順序的清單用索引當 `key`,後面每一列都跟著重畫,輸入到一半的內容也會留在錯的列。固定不變的清單不算【AI 推導 2026-12-23】。
+
+`why-did-you-render` 還沒裝;下次遇到大量重畫的 bug 時一併引入。
 
 要加記憶化就附修前修後的數字,照上面「改善的界線」。
 
@@ -81,7 +85,7 @@ description: Performance audit by measurement for design-system components and p
 | P1 | P2E | src/app/orders/OrderTable.tsx:88 | 搜尋框打一個字,120 列全部重畫(Profiler) | 把搜尋字移出表格的 context |
 ```
 
-- 每條都要有量到的數字與量法。相差 10ms 以下不報:雜訊太大,分不出真假。
+- 重畫、重算與檔案大小的發現,每條都要有量到的數字與量法;少寫相依這種讀程式就看得出的錯,寫檔案與行號。相差 10ms 以下不報:雜訊太大,分不出真假。
 - 修法不能動到看得見的樣子,照上面「改善的界線」。嚴重度與誰決定(P2E 自己修、P2H 交使用者)都照 `packages/design-system/ds-canonical/skills/product-ui-audit/references/report-template.md`「Severity 分類」。報告交回呼叫的人接著修。
 
 ## 相關

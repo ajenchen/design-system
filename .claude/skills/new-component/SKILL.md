@@ -24,7 +24,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 ## When to invoke
 
 - 使用者說要做新元件,或即將建立 `packages/design-system/src/components/Xyz/`。
-- 改既有元件(加變體、加尺寸、重構)→ 直接改,改完跑 `/component-quality-gate`。
+- 改既有元件(加變體、加尺寸、重構)→ 不走這支;會讓人看得出不同的,先照共同 bootstrap `canonical-decision-authority` 區塊分類,改完跑 `/component-quality-gate`。
 - 還在比稿的探索畫面 → `/prototype`,不進 DS。
 
 ## Preconditions
@@ -114,7 +114,7 @@ traits: [hasVariants, hasSizes]  # 可用的值見 `packages/design-system/ds-ca
 
 1. 看元件的行為與 `cva`,列出它有哪些特性(有變體、可以關閉、會載入……)。照 `packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md`,把對應的 `traits` 寫進規格檔頭。哪一項適不適用容易看錯時,才在規格補一句說明。
 2. 執行 `/story-writing` 寫頁面。公開元件寫三種頁面,分工照 `packages/design-system/ds-canonical/rules/story-rules.md`「三層定位」。內部元件依 `src/story-governance/category-matrix.json` 提供參考。那個檔在 `packages/design-system/` 底下,內部元件看 `internal` 那一類要哪些頁面。
-3. 出三個頁面沒直接示範過的問題,只看寫好的頁面回答:該不該用它、怎麼操作、為什麼是這個結果。答不出來,就補在該回答的那一頁;不用每個條件各寫一例。
+3. 拿頁面沒有直接示範過的新問題,只看寫好的頁面回答:該不該用它、怎麼操作、為什麼是這個結果。答不出來,就補在該回答的那一頁;不用每個條件各寫一例。
 4. 公開元件在 `scripts/data/visual-assertions.json` 補至少一個視覺場景,再跑一次 `node scripts/gates/static/compile-stories.mjs <Name> --check`。沒有紅才進 Phase 6。
 
 ### Phase 6 — Self quality-gate(exit check)

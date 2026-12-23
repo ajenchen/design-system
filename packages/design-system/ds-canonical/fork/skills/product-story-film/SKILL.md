@@ -39,7 +39,7 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 
 - **這個 skill 是設計系統擁有、鏡像到每個產品 repo 的。** 產品 repo 裡的 skill 資料夾在升級時整份覆蓋，`governance:check` 也會整份比對雜湊：不要在裡面改檔、裝套件或放產出。skill 本身要改，回報給設計系統。
 - **產品專屬的事只住在產品 repo 的 `docs/film/`**，鏡像不會碰：
-  - `docs/film/product-facts.md`：產品名稱、觀眾、旁白、已經認可的成片等已定案的事。還沒有這份檔案，就照 [product-facts-template](references/product-facts-template.md) 建一份，交給 repo 擁有者確認。
+  - `docs/film/product-facts.md`：名稱、logo、tagline 的預設（可以換），以及觀眾、旁白、已經認可的成片等已定案的事。還沒有這份檔案，就照 [product-facts-template](references/product-facts-template.md) 建一份，交給 repo 擁有者確認。
   - `docs/film/<片名>/`：每支片的文字原始碼（旁白稿、回饋紀錄、take 腳本、故事檔）。
 - **工具**：Node（跟產品 repo 同一版）、Playwright 的 Chromium、ffmpeg 和 ffprobe、python3 加上 numpy 和 Pillow；旁白要 `edge-tts==7.4.1`。會開瀏覽器的工具（capture、lint、stills、cues、render）都經 `scripts/playwright_launch.cjs` 開 Chromium：依序找工作資料夾（從目前目錄往上）、全域模組資料夾（`NODE_PATH`）、skill 所在的 repo，用第一份瀏覽器真的裝好的 Playwright；都沒裝時，錯誤訊息列出每一份試過的。
 - 下文的 `scripts/…`、`assets/…`、`references/…` 都是這個 skill 資料夾裡的路徑。雲端容器的注意事項見 [environment](references/environment.md)。
@@ -80,7 +80,7 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 負責人這次有說的，照負責人說的。沒說就用下面的預設：
 
 - **尺寸**：1920×1080、60fps，只做一個版本。負責人要 9:16 或 1:1 時，改故事檔的 `output`（edit.md「畫面尺寸」）。
-- **長度**：由旁白決定，一般 45–75 秒。負責人指定了長度，或這支片沒有旁白時，先定長度，再決定放得下幾個段落；放不下就刪段落，不加快播放。
+- **長度**：由旁白決定，一般 45–75 秒。負責人指定了長度，或這支片沒有旁白時，先定長度，再決定放得下幾個段落；放不下就刪段落，不加快播放【AI 推導】。
 - **旁白**：用負責人的語言（中文預設 zh-TW），服務照 sound.md「旁白服務」目前的決定。負責人說不要旁白時，做法見 sound.md「沒有旁白的片」。
 - **字幕**：做成可開關的軌道，預設不顯示。只有負責人要社群靜音版時，才另外燒一份（sound.md「字幕」）。
 - **風格**：沒有固定的預設，每支片從 2–3 個方向選定（story.md 第 6 節）。

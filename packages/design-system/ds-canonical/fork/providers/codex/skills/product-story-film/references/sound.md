@@ -44,7 +44,7 @@ bash scripts/mux.sh out/r out/mix.wav out/film.mp4 out/film.srt
 
 - 時間點來自剪輯匯出的 cue 和每一句實際的音檔長度，所以和混音對得上。每句顯示到唸完後 0.25 秒，會跟下一句重疊時就提早結束。
 - 剪輯用到的旁白 id 在 `narration.json` 找不到時會直接停下來，不會少一句。
-- 字幕做成可開關的軌道，預設不顯示。只有負責人要社群靜音版時，才另外燒一份，燒完抽一格看有沒有缺字、擋到畫面：
+- 字幕做成可開關的軌道，預設不顯示。只有負責人要社群靜音版時，才另外燒一份，燒完抽一格看有沒有缺字、擋到畫面【AI 推導 2026-12-23】：
   ```
   ffmpeg -y -i out/film.mp4 -vf "subtitles=out/film.srt" -sn -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -c:a copy -movflags +faststart out/film-social.mp4
   ```
@@ -87,7 +87,7 @@ python3 scripts/mix_vo.py out/cues.json out/bed.wav vo out/mix.wav
 
 ## 沒有旁白的片
 
-故事改由畫面上的字和動作講：每一段要說的話，寫成開場大字或章節字卡，停到讀得完。`narration.json`、錄音和字幕都不用做，配樂和音效照做。不要錄，也不要用字幕軌代替畫面上的字，因為字幕預設不顯示。
+【AI 推導 2026-12-23】故事改由畫面上的字和動作講：每一段要說的話，寫成開場大字或章節字卡，停到讀得完。`narration.json`、錄音和字幕都不用做，配樂和音效照做。不要錄，也不要用字幕軌代替畫面上的字，因為字幕預設不顯示。
 
 混音跳過 `mix_vo.py`（它至少要有一句旁白才跑得動），把配樂調到交付的響度。要先量、再套用量到的值（`mix_vo.py` 也是這樣做）；只跑一次 `loudnorm`，強弱差很大的配樂會被壓平，響度也可能超標：
 

@@ -16,7 +16,7 @@
 | 分頁列 | TabsList `enableReorder`(`components/Tabs/tabs.spec.md`「拖曳排序」) |
 | 樹的節點 | TreeView(`components/TreeView/tree-view.spec.md`) |
 | 表格的列 / 欄 | DataTable(`components/DataTable/data-table.spec.md`「Row drag」) |
-| 以上都不是(看板這類跨容器的搬移;要虛擬捲動、又不是表格或樹的長清單) | `@dnd-kit/core` 自己組,外觀與播報用根出口的 `drag-visual`、`useDragAccessibility`;範例 `components/AppShell/_board-drag.tsx`(找落點那一段照「Collision canonical」寫,不照抄) |
+| 以上都不是(看板這類跨容器的搬移;要虛擬捲動、又不是表格或樹的長清單) | `@dnd-kit/core` 自己組【AI 推導,照看板範例】:自己裝,版本範圍跟 DS 一致(頁面上有兩份時拖曳沒有反應);外觀與播報用根出口的 `drag-visual`、`useDragAccessibility`;範例 `components/AppShell/_board-drag.tsx`(找落點那一段照「Collision canonical」寫,不照抄) |
 
 TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,但哪裡能放、放在哪個位置是各元件的業務語意,不硬抽成同一支落點函式。
 
@@ -59,11 +59,11 @@ TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,�
    descendant 等限制先過濾，再做幾何 collision。
 4. **視覺只消費共享 primitive**：source opacity、row/column indicator、把手游標、ghost 重建與
    no-op helper 由 `drag-visual.ts` 提供；元件不可另造平行 class。
-5. **會捲動、會被裁切的目標,落點看畫面,不用 dnd-kit 的矩形**(用 `closestCenter` 的小清單與表格的欄頭不在內,見「Collision canonical」)【AI 推導,工程修正】:指標底下由上往下的元素(`elementsFromPoint`)略過拖影,
+5. **虛擬捲動的列與樹(看不見的列不能被選中),落點看畫面,不用 dnd-kit 的矩形**【AI 推導,工程修正】:指標底下由上往下的元素(`elementsFromPoint`)略過拖影,
    最上面那個元素在哪一列裡,那一列就是落點(要是這張表、這棵樹自己的列);被裁掉、被蓋住、不在這張表的都不算。
    原因:dnd-kit 量矩形時不看裁切(拖出容器下緣,會落在看不見的那一列),也扣掉元素自己的 transform(靠 transform 定位的列全部疊在最頂那一列,量幾次都一樣)。
    所以不用 `MeasuringStrategy.Always` 補救(每捲一步重量全部,量法沒有變),也不做 document-wide、只看 Y 軸的 target 搜尋。
-6. **Pointer 與鍵盤都要可完成合法操作**:鍵盤拖不了,就給另一條做得到同一個結果的路(⋯ 選單的搬移項),單指標不拖曳也做得到(WCAG 2.5.7)。
+6. **Pointer 與鍵盤都要可完成合法操作**:鍵盤拖不了,就給另一條做得到同一個結果的路(⋯ 選單的搬移項)。表格列與樹的 ⋯ 選單,單指標不拖曳也做得到(WCAG 2.5.7);`SortableList` 沒有內建,由產品決定(`sortable-list.spec.md`「拖曳的替代方式」)。
    - 掛 dnd-kit `KeyboardSensor` 前先看兩件事:啟動鍵(Enter / 空白鍵)是不是項目自己的動作鍵 —— 是就不能用(樹的「選取目前列」、分頁的「啟用」);
      被拖起的那顆把手在不在某個落點的矩形裡 —— 不在就解不出落點,按方向鍵、放下都沒有作用,是假路徑(DataTable 列:把手是貼著表格左緣的浮層)。
    - DataTable 無 `SortableContext`，不可誤套 `sortableKeyboardCoordinates`。
@@ -99,9 +99,9 @@ TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,�
 
    | 什麼時候 | 念什麼 |
    |---|---|
-   | 移過某一項 | 可排序清單(`sortable: true`)「移到『X』之前 / 之後」;其他「移到『X』的位置」;落點是被拖的那一項自己 → 不念(會蓋掉提起句) |
+   | 移過某一項 | 可排序清單(`sortable: true`)「移到『X』之前 / 之後」;其他「移到『X』的位置」【AI 推導】;落點是被拖的那一項自己 → 不念(會蓋掉提起句) |
    | 放下,同一層換順序 | 「已移動〈種類〉『名』,第 n 項,共 m 項」(〈種類〉= 列、欄位、項目這類字) |
-   | 放下到另一個容器(看板的欄) | `DragOutcome.destination` 給那個容器的名字 → 「已移動〈種類〉『名』到『容器名』,第 n 項,共 m 項」;同一個容器裡重排、或容器沒有名字就不給 |
+   | 放下到另一個容器(看板的欄) | `DragOutcome.destination` 給那個容器的名字 → 「已移動〈種類〉『名』到『容器名』,第 n 項,共 m 項」;同一個容器裡重排、或容器沒有名字就不給【AI 推導】 |
    | 換了上層(樹、樹狀表格) | `destination: { parent }`(`parent: { name }` = 那一列底下,`parent: null` = 最上層)→ `movedToParent`「已移動〈種類〉『名』到『上層名』底下,第 n 項,共 m 項」;移到最上層念「已移動〈種類〉『名』到最上層,第 n 項,共 m 項」。不分元件、不分指標或鍵盤只有這一句(2026-12-06 BL-250 乙,user「可以，TreeView 和 drag-announcements 的 BL-250 照乙進 160」) |
 
    **寫回要等結果**【AI 推導,工程】:產品的寫回回呼回 Promise 時,`getOutcome` 回 `'pending'`,放下那一刻不念;結果出來,寫進去了念 `announceMoved(outcome)`,
@@ -116,7 +116,7 @@ TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,�
 |---|---|
 | 緊密的小清單,永遠要選最近的一項(每一項都畫在頁面上;放在會捲動的面板裡也是這一列) | `closestCenter` |
 | 指標離開合法 target 就要取消(有 gap、跨範圍;表格的欄頭也是這一種) | 先用 `pointerWithin`;鍵盤、沒有指標座標時再以 `rectIntersection` fallback(下面的範例) |
-| 虛擬捲動的列、樹(看不見的列不能被選中) | 看畫面找落點(invariant 5);指標不在任何一列上 → 沒有落點;沒有指標座標才用 `rectIntersection`。例:`data-table.tsx` `rowDropCollisionDetection`。TreeView 多一步:指標在樹的空白處或外緣時改看拖影(上面矩陣),放哪裡照指標算(在那一列上方 = 之前,下方 = 之後;比資料夾更靠右 = 放進去,比一般項目更靠左 = 放到上一層)。只有 TreeView 這樣做,新元件要不要照做還沒有人定,遇到先問 |
+| 虛擬捲動的列、樹(看不見的列不能被選中) | 看畫面找落點(invariant 5);指標不在任何一列上 → 沒有落點;沒有指標座標才用 `rectIntersection`。例:`data-table.tsx` `rowDropCollisionDetection`。TreeView 多一步:指標在樹的空白處或外緣時改看拖影(上面矩陣),放哪裡照指標算(在那一列上方 = 之前,下方 = 之後;比資料夾更靠右 = 放進去,比一般項目更靠左 = 放到上一層)。只有 TreeView 這樣做;新元件照自己的業務語意決定 |
 
 ```ts
 const collisionDetection = (args) => {

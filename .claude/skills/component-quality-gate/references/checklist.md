@@ -27,6 +27,7 @@
 
 - [ ] 以 shadcn 為基底,forwardRef / displayName / asChild / ...props spread 齊全;檔案結構照 `ui-development.md`「shadcn 元件規範」
 - [ ] 變體寫法照 `packages/design-system/ds-canonical/references/cva-patterns.md`「變體 × 實作模式對照」,不條件拼字串
+- [ ] 同時 export 元件本體 + cva(供外部組合)
 - [ ] 保留 Radix `data-state` / `data-disabled` / `data-orientation` 等 attribute
 - [ ] 樣式優先用 `data-*` selector,而非自訂 class 模擬狀態
 - [ ] 無硬寫顏色 / 字體 / padding / radius / 高度——全用 design token

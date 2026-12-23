@@ -144,7 +144,7 @@ $(echo "$USED" | sed 's/^/    /')
     (a) 加 \`defaultOpen\` prop OR controlled \`open={true}\` OR Storybook \`play\` interaction
         click trigger before screenshot
     (b) Escape per-story:\`// @overlay-open-skip: <rationale>\` 寫在那一則正上方或裡面(寫在檔頭 = 整檔;eg. behavior-only
-        test) OR \`// @story-trait-allow: missing-opensnapshot — <理由>\`(整檔放行;滑過才開、截圖拍不到的元件用,現有的例子是 HoverCard)
+        test) OR \`// @story-trait-allow: missing-opensnapshot — <理由>\`(整檔放行;只給 HoverCard 的範例用,要寫理由)
 EOF
   exit 2
 fi

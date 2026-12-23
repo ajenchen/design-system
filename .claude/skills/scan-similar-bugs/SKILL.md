@@ -20,6 +20,7 @@ description: 一批 bug 修完後跑一次:從每個修正 commit 抽出根因�
 跑完在 commit 訊息加獨立一行 `Similar-Bugs-Scan: <範圍與結果>`,只提到技能名不算掃過。
 
 **不跑**:
+- 純視覺小修(user 列幾個都一樣;沒動規格、API、跨元件)→ 照共同 bootstrap「Scope classifier — Surgical visual bug」
 - 純重構、只改文件、錯字、import 整理
 
 **不是本 skill 的事**:全面稽核用 `/design-system-audit`(DS repo 專用;使用端用 `/product-ui-audit`);一張畫面的像素對齊用 `/visual-audit`。
@@ -69,7 +70,7 @@ grep -rnE "$ANTI_PATTERN" packages/design-system/src/ --include="*.tsx"
 - **同一個錯** → 這次全部修
 - **像、但規格寫明是例外** → 不修,附規格的 檔:行
 - **是錯、但不在這次範圍** → 記進待辦,附證據與理由;在範圍內的不准用「之後再修」推掉
-- **每一筆都違反同一條規則,像是規則過時** → 先查那條規則。工程或治理的規則自己改;改了會變動產品／UI／UX SSOT、而且仍有真取捨的,題目備妥就先送 user(`propose-options`「給 user 的決策頁」;類別照共同 bootstrap `canonical-decision-authority` 區塊)
+- **每一筆都違反同一條規則,像是規則過時** → 先查那條規則。工程或治理的規則照 `/ensure-canonical` 的步驟自己改(DS repo 專用;使用端回報 DS repo);改了會變動產品／UI／UX SSOT、而且仍有真取捨的,題目備妥就先送 user(`propose-options`「給 user 的決策頁」;類別照共同 bootstrap `canonical-decision-authority` 區塊)
 
 ### Phase 2 — 批量 / 個別 fix
 

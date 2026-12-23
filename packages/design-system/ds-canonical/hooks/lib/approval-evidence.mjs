@@ -1679,7 +1679,7 @@ function targetDecision(message, target, operationEvidenceSha256 = '') {
 }
 
 // bug 回報語彙(2026-09-16):user 說「壞掉 / 改壞 / 一不小心就 / 本來好好的 / root cause」是在報缺陷、要求修回既有行為,
-// 依 AGENTS.md「canonical-decision-authority」的「Bug fix / clean / refactor」列 = AUTO,屬工程 remediation,不是 UI/UX 取捨。root cause 容錯常見誤拼(cuase / casue)。
+// 依 AGENTS.md「# 自主執行 canonical」的「Bug fix / clean / refactor」列 = AUTO,屬工程 remediation,不是 UI/UX 取捨。root cause 容錯常見誤拼(cuase / casue)。
 const BUG_REPORT_PATTERNS = [
   // 「不要改壞 / 別弄壞」是 user 的常態叮嚀,不是回報 → 否定詞後的「改壞 / 弄壞」不算
   /(?:壞掉|壞了|(?<!不要|不能|不可|不會|不得|別|禁止|避免)改壞|(?<!不要|不能|不可|不會|不得|別|禁止|避免)弄壞|失效|誤觸|誤開|一不小心就|明明(?:就)?只是|本來好好的|原本好好的|退化|報錯|閃退|崩潰|卡死|卡住)/u,

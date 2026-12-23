@@ -44,7 +44,7 @@ description: Clean code 量化稽核 — `any`、沒人用的 export、檔案太
 | `any` | 寫出真正的型別。真的寫不出來才加 `// any-allow: {rationale}` | 不寫理由就留著 |
 | 檔案或函式太長 | 照責任拆開,測試與公開 API 不變 | 沒有測試就硬拆 |
 | 循環相依 | 把兩邊都要用的部分抽到第三個檔 | — |
-| 沒人用的 export | 先確認套件出口與其他 repo 沒用到,再刪 | 只看這個 repo 就刪公開 API |
+| 沒人用的 export | 先確認套件出口沒有它,再刪;有它的是公開 API,照相容政策走(DS repo 專用:`node_modules/@qijenchen/design-system/ds-canonical/references/props-naming.md`「相容政策」) | 只看這個 repo 就刪公開 API |
 
 這些都是工程決定,自己修完並驗證。只有修法會改變公開元件的意思、流程或畫面,而且有真的取捨時,才交使用者決定。
 

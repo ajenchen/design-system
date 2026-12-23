@@ -31,9 +31,9 @@
 1. **它是一個 composite 小工具** —— 樹、選單、選項清單、試算表模式的表格(一般表格不算)、單選組、`Tabs`、工具列…(「五條判準」「套到本 DS」「工具列」)。
 2. **一串項目的列上帶小按鈕**(⋯ / ＋)—— 每一項、每一顆按鈕都各佔一站的話,鍵盤使用者會被困在清單裡。**只限四種元件**:`SidebarMenu`、`TreeView`、`FileUpload` 的檔案清單、`Command` 清單(「列上有小按鈕的一串」的「適用範圍」);別的清單就算列上有按鈕,也不能直接照收。
 
-兩種都不是的一排東西(頁面導覽連結、頁碼列 `Pagination`、對話框底部的按鈕)每個各自一站。
+兩種都不是的一排東西(頁面導覽連結、頁碼列 `Pagination`、對話框底部的按鈕)每個各自一站。拿不準使用者認不認得時,可以兩種都支援:每顆照舊一站,同時也吃方向鍵(WinUI `ContentDialog`:「While arrow keys can be used to navigate between buttons, each button is also a tab stop.」,<https://learn.microsoft.com/en-us/windows/apps/develop/input/keyboard-interactions>)。
 
-**快捷鍵要顯示在那個東西上(選單項用 `shortcut`),不能只寫在說明頁**【AI 依 APG 推導】:「The primary means of making functions and their shortcuts discoverable is by making the target elements focusable and revealing key assignments on the element itself.」(<https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/>)。
+**快捷鍵寫在那個東西上(選單項用 `shortcut`)最容易被發現,只寫在說明頁不夠**【AI 依 APG 類比】:「The primary means of making functions and their shortcuts discoverable is by making the target elements focusable and revealing key assignments on the element itself.」(<https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/>)。
 
 兩種並存時按鍵不同,是因為一段是 N 個元件、另一段是 1 個元件。但收成一站要同時成立兩件事,少一個就不收:
 
@@ -46,7 +46,7 @@
 - VS Code:「To avoid having too many tab stops, workbench toolbars and tab lists each have only one. Once a toolbar or a tab list has focus, you can use the arrow keys to navigate within them.」(<https://github.com/microsoft/vscode-docs/blob/f54680b98bd1c3da7227cf0fa837b3c4c90f5075/docs/configure/accessibility/accessibility.md#L129>)。它的側邊區同一個畫面就有三段:活動列一站 + 方向鍵(<https://github.com/microsoft/vscode/blob/c94d3d7ed24463a41ab03d629b4ee76f6cd901f2/src/vs/workbench/browser/parts/compositeBar.ts#L308>)、區段標題每條一站(<https://github.com/microsoft/vscode/blob/c94d3d7ed24463a41ab03d629b4ee76f6cd901f2/src/vs/base/browser/ui/splitview/paneview.ts#L260-L262>)、檔案樹一站 + 方向鍵(<https://github.com/microsoft/vscode/blob/c94d3d7ed24463a41ab03d629b4ee76f6cd901f2/src/vs/base/browser/ui/list/listWidget.ts#L2081>)。
 - WCAG 3.2.3 的一致要求只管跨頁(「within a set of web pages」),沒有要求同一頁內鍵盤模型一致。
 
-**還沒做**:區段層級的導覽鍵(F6 那一類,一鍵跳出整個側欄)—— 待辦 BL-009。
+**還沒做**:區段層級的導覽鍵(F6 那一類,一鍵跳出整個側欄)—— 要不要做是產品層決策,不在本檔決定(待辦 BL-009)。
 
 ## 判準
 
@@ -156,7 +156,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 
 ### 規則
 
-適用:宣告 `role="toolbar"` 的一列操作 —— `Toolbar`(`../../src/patterns/action-bar/toolbar.tsx`)、`BulkActionBar`、`Calendar` 的工具列。**一般並排的按鈕不是工具列**(對話框底部的取消 / 確定、表單送出列),照舊每顆一站。一排按鈕什麼時候**該**宣告成工具列,沒有規定;沒宣告就照預設各自一站。
+適用:宣告 `role="toolbar"` 的一列操作 —— `Toolbar`(`../../src/patterns/action-bar/toolbar.tsx`)、`BulkActionBar`、`Calendar` 的工具列。**一般並排的按鈕不是工具列**(對話框底部的取消 / 確定、表單送出列),照舊每顆一站。會收合的操作列用 `Toolbar`(`action-bar.spec.md`「預設接口」);其他沒宣告的一排按鈕照預設各自一站。
 
 | 鍵 | 行為 |
 |---|---|
@@ -169,7 +169,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 - **控件 = 工具列裡此刻走得到的元素**(沒有原生停用、不在 inert / aria-hidden 裡、畫得出來;被收合藏起的不算)。給了原因的停用停得到(「一串裡停用、但說明原因的項目」)。
 - **至少 3 顆才是工具列**:少於 3 顆(例:批次操作列只有「清除」與一個動作)= `role="group"`、每顆一站、不接方向鍵。
 - **工具列裡不放自己用 `←` `→` 的控件**(文字輸入、`Tabs` 列、清單…):搜尋框放工具列外面(`action-bar.spec.md` 第七節「搜尋框 / 標題」)。真的避不開:**只放一個、放在最後**。
-  它整個算工具列的**一顆**控件:`→` / `End` 到得了它;進去以後方向鍵與 `Home` / `End` 歸它;`Tab` / `Shift+Tab` 從它裡面一下離開整條【AI 推導】。再進來仍停在它,**鍵盤回不到前面的按鈕**;怎麼回去還沒有人定,遇到先問。
+  它整個算工具列的**一顆**控件:`→` / `End` 到得了它;進去以後方向鍵與 `Home` / `End` 歸它;`Tab` / `Shift+Tab` 從它裡面一下離開整條【AI 推導】。再進來仍停在它,**鍵盤回不到前面的按鈕**【AI 依 `src/lib/toolbar-keyboard.ts` 現況補,已知缺口】。
   這種控件除了文字輸入,程式看根元素的角色認:`radiogroup` / `toolbar`(Radix ToggleGroup 多選的根元素就是 `role="toolbar"`)/ `tablist` / `listbox` / `menubar` / `grid` / `tree` / `treegrid` / `slider` / `spinbutton`;交給工具列管的單選分段除外(下一條)。
 - **單選分段(`SegmentedControl`)放在工具列裡**(例:行事曆的檢視切換):分段的每一項是工具列的控件 —— `←` `→` / `Home` / `End` 照工具列走(分段最後一項按 `→` 到組外下一顆)、
   `↑` `↓` 在同一組裡移、到頭繞回,只移焦點、選取照舊是 `Enter` / 空白鍵;整條仍只有一個 Tab 停點。照 APG 工具列範例裡的 radio group,這跟要不要換成下拉鈕(`menuFallback`)無關,那件事照舊只看寬度【AI 推導】。
@@ -371,17 +371,18 @@ import { focusAfterCollectionRemoval } from '@qijenchen/design-system'
 **(1) 這一格裡裝的是文字還是一個控件?** 決定焦點放哪。
 **(2) 焦點上那個東西被 `Enter` 啟動時做什麼?** 那就是 `Enter` 的意思。
 
-> **焦點放哪**:格裡是文字/圖形 → 焦點放格;格裡是一個不需要方向鍵的控件 → 焦點放那個控件(APG 兩種最優設計)。兩個以上的控件、或那個控件自己要用方向鍵 → 焦點放格(現行例:`DataTable` 試算表模式的連結格)。
+> **焦點放哪**:格裡是文字/圖形 → 焦點放格;格裡是一個不需要方向鍵的控件 → 焦點放那個控件(APG 兩種最優設計)。兩個以上的控件、或那個控件自己要用方向鍵 → 焦點放格【AI 推導】(現行例:`DataTable` 試算表模式的連結格)。
 >
 > **`F2` 恆為「進到格裡的控件」,再按一次回到格導覽。** 進去落在第一個控件;格裡沒有別的東西可進時不做事(例:月檢視沒有事件的那一天,焦點已經在格裡唯一的日期鈕上)。
-> 格裡幾個控件之間怎麼走:`Calendar` 用方向鍵,`DataTable` 用 `Tab`;新元件用哪一種還沒有人定,遇到先問。
+> 格裡幾個控件之間怎麼走:`Calendar` 用方向鍵,`DataTable` 用 `Tab`(各照自己的規格)。
 > **`Enter` 恆為「啟動焦點上的東西」** —— 焦點在格上時那就等於進格,焦點在控件上時那就是控件自己的動作。格自己有主要動作、格裡又沒有控件在做它時(週 / 日檢視的時段格 = 在這個時刻新增,user 拍板),啟動這一格就是做那個動作,進格只剩 `F2`;由格裡控件做的(連結、「開啟」鈕)不算,`Enter` 照樣是進格。
 >
 > 出格一律 `Escape`(APG 逐字:"Escape: restores grid navigation."),`F2` 亦可。
 >
-> **「焦點放哪」的例外,只有兩處**:
+> **不照「焦點放哪」那句的,目前有這幾處**【AI 推導:照現行程式列】:
 > - **試算表模式的開關格**:只有一個勾選框,焦點仍放格 —— 試算表模式整張表只有一個格游標,唯讀格、開關格、連結格都一樣停得到(`DataTable/data-table.spec.md`「試算表模式」)。
 > - **月檢視的日期格**:裡面除了日期鈕還有事件方塊,焦點仍放日期鈕 —— 點這一格就等於按它(在這一天新增),跟 APG 日期選擇器把 `Enter` 給日期是同一種;事件方塊用 `F2` 進去。
+> - **事件時多時少的格**(月檢視的唯讀日期格、週 / 日檢視的時段格與全天格):剛好只有一筆事件時,焦點仍放格。
 
 依據:APG Grid Pattern(<https://www.w3.org/WAI/ARIA/apg/patterns/grid/>)「Whether to Focus on a Cell Or an Element Inside It」的兩種最優設計 —— "A cell contains one widget whose operation does not require arrow keys and grid navigation keys set focus on that widget."、"A cell contains text or a single graphic and grid navigation keys set focus on the cell."
 
@@ -403,7 +404,7 @@ import { focusAfterCollectionRemoval } from '@qijenchen/design-system'
 | `Calendar` 月檢視,日期格唯讀(`readOnlyDates`)| **格**(日期數字不是按鈕)| 進格(格沒有主要動作)| 進格 | 同上 |
 | `Calendar` 週 / 日檢視(2026-11-28【VIEW-KB(定)】選項甲 = 一個停靠點、方向鍵走得到每個時段,user「照你建議」)| **時段格 / 全天格本身** | 在這個時刻 / 這一天新增 —— 格的主要動作佔走 `Enter`;`readOnlyDates` 時 = 進格 | 進格,焦點落到蓋住這個時段的第一筆(沒有就之後的第一筆;AI 推導)| `Escape` / `F2`,回進格那一格 |
 
-`Calendar` 的完整按鍵表(含隱藏週末時的落點)住 `Calendar/calendar.spec.md`「A11y 預設」與 `Calendar/calendar-views.spec.md`「鍵盤」。**新元件照「規則」判(兩處例外只限寫出的那兩處),不要再逐案挑鍵。**
+`Calendar` 的完整按鍵表(含隱藏週末時的落點)住 `Calendar/calendar.spec.md`「A11y 預設」與 `Calendar/calendar-views.spec.md`「鍵盤」。**新元件照「規則」判,不要再逐案挑鍵。**
 
 ## 鐵律:宣告了 composite 角色,就必須真的實作那套鍵盤
 

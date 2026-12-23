@@ -19,8 +19,10 @@
 | D5 畫面 | 每個狀態截圖後跑 `/visual-audit` | 對比不足和幾何錯誤一定要修；其他明顯問題要修，或在 `notes.md` 寫理由 |
 | D6 設計原則 | 照 `node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` 的每一個子維，檢查畫面和 `notes.md` 寫的理由 | 有依據能判定的直接修；真的是產品取捨的，列出選項問使用者 |
 
-P1 不擋：能修就修，不修的在 `notes.md` 寫理由。超過三筆時一次修完再重跑。
+P1 不擋：能修就修。超過三筆時一次修完再重跑。
+
+六個面向做完，把這次才發現、規則還沒寫的問題寫回該寫的地方（設計系統 repo 改規則；產品 repo 回報設計系統）。
 
 ## 可以進 Phase 4 的條件
 
-上表「一定要修」都清空，其餘問題在 `notes.md` 有理由。
+上表「一定要修」都清空；D5 沒修的明顯問題在 `notes.md` 有理由。

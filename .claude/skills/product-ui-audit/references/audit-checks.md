@@ -1,6 +1,6 @@
 # Audit Checks — 7 維的查法、嚴重度、修法
 
-- **機器**:寫著哪支檢查已經判了。產品 repo 讀 `npm run verify:consumer` 的結果,只查「剩下」那一句。沒寫機器的,自己查。
+- **機器**:寫著哪支檢查已經判了。產品 repo 讀 `npm run verify:consumer` 的結果,再查「剩下」那一句;沒寫「剩下」的,機器沒報也照 grep 看一眼(機器只認得固定寫法)。沒寫機器的,自己查。
 - DS repo 的探索稿沒有 `verify:consumer`,每一條都用下面的 grep 自己查。
 - 命中不等於違規:先看最後一節「合法例外(documented)」。
 - 只寫檔名的規格(例:`popover.spec.md`)都在 `packages/design-system/src/` 底下,檔名不重複,用檔名找。
@@ -83,6 +83,8 @@ grep -nE 'flex.*items-center.*gap-2' {target}
 grep -nE 'border-[bt] border-divider.*px-\[var\(--layout-space-loose\)\]' {target}
 ```
 
+只算寫在 Dialog、Popover、Sheet 裡的;頁面內不能關閉的有框區塊標頭不算。
+
 **Severity**: P1。**機器**:同 1.1。**Fix**: 用 `<SurfaceHeader>`、`<SurfaceBody>`、`<SurfaceFooter>`,或 Dialog 自己的子元件。
 
 ### Check 2.4: native overflow-(auto|scroll) → 應用 ScrollArea
@@ -127,7 +129,7 @@ grep -nE 'h-(12|14|\[)[^"]*items-center[^"]*border-b|flex[^"]*gap-2[^"]*justify-
 grep -nE '(iconOnly|ItemInlineAction)' {target}
 ```
 
-**Severity**: P0。**機器**:`npm run audit:a11y` 判得到入口頁與 `audit-states.json` 列出的狀態;剩下:沒列進去的頁與狀態。**Fix**: 加 `aria-label`,寫「做什麼」(「刪除付款方式」),不寫圖示的名字。
+**Severity**: P0。**機器**:`npm run audit:a11y` 判得到入口頁、`audit-pages.json` 列出的頁、`audit-states.json` 列出的狀態;剩下:沒列進去的頁與狀態。**Fix**: 加 `aria-label`,寫「做什麼」(「刪除付款方式」),不寫圖示的名字。
 
 ### Check 3.2: Primary Button 堆疊
 
@@ -152,6 +154,8 @@ grep -nE '<(Dialog|Popover|Sheet)Content' {target}
 ```
 grep -nE '<(Accordion|Tabs|Carousel)' {target}
 ```
+
+同一種元件自己包自己(兩層以上)才算。
 
 **Severity**: P1。**Fix**: 攤平;真的有階層就用 TreeView。
 
@@ -254,7 +258,7 @@ grep -nE '<(div|span)[^>]*onClick=' {target}
 
 - 同一種操作出現在好幾頁,只判一次。
 - 兩種做法都說得通時,不另外開一份文件,就在這次的報告裡寫:實際情境、規格怎麼說、哪個條件變了就該換做法。
-- 畫面裡有東西蓋住別的東西、或有動畫時,實際打開、關閉、再操作一次,並在系統開了「減少動態效果」時再走一遍,確認焦點與點擊都到得了目標。
+- `lint:imports` 印出動效提示(`motion-review`)、或這次改到會蓋住別的東西的層時,實際打開、關閉、再操作一次,並在系統開了「減少動態效果」時再走一遍,確認焦點與點擊都到得了目標。
 - 沒有實測、或規格互相衝突,寫「待確認」。規格或範例查得到,不代表這個畫面就是對的。
 
 ## 合法例外(documented)

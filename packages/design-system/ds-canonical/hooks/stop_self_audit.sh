@@ -1338,7 +1338,7 @@ NOTIFICATION_AVAILABLE=0
 # **能力要看「這一個 agent」的工具清單,不是 provider 宣告(2026-12-14,BL-338 evidence[14];M37:provider 有 ≠ 這個 runtime 有)**。
 # providers.json 的 capabilities.pushNotification 是整個 provider 的宣告,Claude 的每個 runtime(協調者、子代理、headless、雲端子 session)
 # 都會拿到 GOVERNANCE_PUSH_NOTIFICATION_AVAILABLE=1;沒有這個工具的 runtime 照樣被要求呼叫,而它根本呼叫不了
-# (feedback_push_always_call.md:「registry／adapter 沒宣告或 runtime 不提供」= nonblocking)。
+# (feedback_push_always_call.md:「registry／adapter 沒宣告、runtime 不提供、或證明不了有沒有」= nonblocking)。
 # 工具清單從對話紀錄讀:deferred_tools_delta 的 addedNames / removedNames 依序累加(push_tool_surface)。
 #   present → 照舊要求;unknown(紀錄裡沒有清單)→ 照舊(provider 宣告或觀察到的呼叫)。
 # 子代理:hook 輸入帶 agent_id(scripts/run-provider-hook.mjs 轉交)→ 讀它自己的紀錄 <主紀錄去掉 .jsonl>/subagents/agent-<id>.jsonl;

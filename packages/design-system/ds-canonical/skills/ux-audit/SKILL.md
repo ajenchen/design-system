@@ -16,7 +16,9 @@ description: Behavior audit by operating the screen — keyboard, focus, ARIA st
 | 新元件合併前 | 全部 5 段 |
 | 元件加新功能 | 只走新的操作,5 段都看 |
 | 產品要給人看之前 | 從頭到尾只用鍵盤走完整個流程 |
-| 日常小修 | 改到的那條操作用鍵盤走一次 |
+| 日常小修 | 主要操作用鍵盤走一次 |
+
+前三列必做。
 
 ## Preconditions
 
@@ -27,9 +29,9 @@ description: Behavior audit by operating the screen — keyboard, focus, ARIA st
 
 ### Phase 0 — 先讀機器結果
 
-機器已經判的只引用結果,不再手查:
+機器已經判的只引用結果,不再手查;`lint:imports` 只認得固定寫法,它沒報的,Phase 1 照樣走:
 
-- 產品 repo:`npm run audit:a11y`(名稱、角色、對比、對話框焦點)與 `npm run lint:imports`(正數 `tabIndex`、拿掉焦點框、可點的 `<div>`、對話框標題、只靠顏色)。`audit:a11y` 只看入口頁與 `audit-states.json` 列出的狀態,沒列到的頁與狀態自己走。
+- 產品 repo:`npm run audit:a11y`(名稱、角色、對比、對話框焦點)與 `npm run lint:imports`(正數 `tabIndex`、拿掉焦點框、可點的 `<div>`、對話框標題、只靠顏色)。`audit:a11y` 只看入口頁、`audit-pages.json` 列出的頁、`audit-states.json` 列出的狀態,沒列到的頁與狀態自己走。
 - DS 元件:同一個 commit 的 PR CI 無障礙檢查結果。
 
 ### Phase 1 — Keyboard navigation
@@ -70,10 +72,10 @@ description: Behavior audit by operating the screen — keyboard, focus, ARIA st
 
 1. **缺值**:沒有標籤、空陣列、表情符號、超長單字、由右到左的文字,都不當掉、不撐破版面。
 2. **沒有資料**:用 `Empty`,看得出下一步要做什麼。
-3. **載入中**:該讓人繼續打字的欄位不鎖住。連按兩下不會送出兩次,按鈕載入時焦點留在原處(`packages/design-system/src/components/Button/button.spec.md`「loading」)。
-4. **出錯**:區塊載入失敗用 `<Alert variant="error">` 加重試;欄位填錯用 `<FieldError>`。非同步失敗也要看得到,不能沒反應。整頁載入失敗的版面 DS 還沒決定(`packages/design-system/src/components/Empty/empty.spec.md`「500(載入失敗)的版面尚未定」),遇到就記成規格缺口。
+3. **載入中**:該讓人繼續打字的欄位不鎖住。連按兩下不會送出兩次,按鈕載入時焦點留在原處(`packages/design-system/src/components/Button/button.spec.md`「loading」)。產品自己畫的載入區塊要有 `aria-busy`(DS 元件自己會加)。
+4. **出錯**:區塊載入失敗用 `<Alert variant="error">` 加重試;欄位填錯用 `<FieldError>`。非同步失敗也要看得到,不能沒反應。整頁載入失敗的版面 DS 還沒決定(`packages/design-system/src/components/Empty/empty.spec.md`「500(載入失敗)的版面尚未定」),遇到就記成規格缺口並問 user。
 5. **成功**:看得到結果(提示訊息、行內打勾、狀態改變)。
-6. **變動中的資料**:選項代號重複;已選的項目被刪掉;停用時外部改了值;中途從不受控變成受控;超過 50 筆;關掉對話框後非同步才回來。都不當掉、不留舊值。
+6. **變動中的資料**:選項代號重複;已選的項目被刪掉;停用時外部改了值;中途從不受控變成受控(元件規格寫明不支援的除外);超過 50 筆;關掉對話框後非同步才回來。都不當掉、不留舊值。
 
 ### Phase F — Report and route
 
@@ -84,7 +86,7 @@ description: Behavior audit by operating the screen — keyboard, focus, ARIA st
 
 | 嚴重度 | 誰決定 | 操作步驟 | 看到什麼 | 應該怎樣 | 規則 |
 |---|---|---|---|---|---|
-| P0 | P2E | 只用鍵盤打開「篩選」再按 Esc | 焦點跑到頁首 | 回到「篩選」按鈕 | Phase 1 第 7 項 |
+| P1 | P2E | 只用鍵盤打開「篩選」再按 Esc | 焦點跑到頁首 | 回到「篩選」按鈕 | Phase 1 第 7 項 |
 ```
 
 嚴重度與誰決定(P2E 自己修、P2H 交使用者)都照 `packages/design-system/ds-canonical/skills/product-ui-audit/references/report-template.md`「Severity 分類」。報告交回呼叫的人接著修,不停下來等確認。

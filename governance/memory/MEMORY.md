@@ -11,7 +11,7 @@
 ## Feedback (workflow / collaboration discipline)
 - [feedback_audit_discipline_full_sweep_deterministic_preflight.md](feedback_audit_discipline_full_sweep_deterministic_preflight.md) — 派稽核之前先看:NO-SAMPLE 全盤 / 必 chain deterministic script / 先 preflight;哪幾條有機器擋、哪幾條只靠照做
 - [feedback_solo_dev_workflow.md](feedback_solo_dev_workflow.md) — 1 chat = 1 branch + 1 PR;合併前要 user 說「發版」(綁**user 看過的預覽內容**);開口要「發版」前先跑 `release-self-audit.mjs record`;user 要做的只有四件(M28)
-- [feedback_ship_then_revert_anti_pattern.md](feedback_ship_then_revert_anti_pattern.md) — 產品／UI／UX SSOT 真取捨需 exact target-bound decision;單獨一個「可以 / OK」怎麼算;工程 remediation AUTO;unknown fail closed
+- [feedback_ship_then_revert_anti_pattern.md](feedback_ship_then_revert_anti_pattern.md) — 產品／UI／UX SSOT 真取捨需 exact target-bound decision;工程 remediation AUTO;單獨一個「可以 / OK」怎麼算看 M36(a);unknown fail closed
 - [feedback_propose_discipline.md](feedback_propose_discipline.md) — 回 user、提方案、引規格或原話之前先看:中文人話、claim 附 file:line、引文先讀它所在的段落、待決題先 grep 既有立場、token 只花在 user 要的任務、下游回報走 `/consumer-feedback-triage`
 - [feedback_codex_full_access_standing_auth.md](feedback_codex_full_access_standing_auth.md) — user 明確要 codex / 比稿 / 2nd opinion 時看:常設授權、地端入口 `codex-exec.mjs`、沒成功就停、最強禁降檔、dual-track 三層禁 pass-through
 - [feedback_push_always_call.md](feedback_push_always_call.md) — runtime 有 PushNotification capability 時 substantive turn 結尾必 call、同一段回覆不送兩次;能力缺席 = nonblocking/unobserved

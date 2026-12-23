@@ -96,7 +96,7 @@ module.exports = {
 
 **鎖不住，會印 `SELF-CLOCKED`**（也寫進 meta.json 的 `selfClocked`）：GIF、APNG、動態 WebP／AVIF、裡面有動畫的 SVG 圖檔、沒有值的 `<progress>`。
 
-**鎖不住也偵測不到**，靠 `cadence` 和人工抽查：Web Worker 裡的動畫、跟著 `AudioContext` 走的動畫、用滑鼠滾輪或鍵盤捲動、網址 `#片段` 導覽的平滑捲動、別的網域樣式表裡的動態背景圖。
+**鎖不住也偵測不到**，靠 `cadence` 和人工抽查：Web Worker 裡的動畫、跟著 `AudioContext` 走的動畫、用滑鼠滾輪或鍵盤捲動、網址 `#片段` 導覽的平滑捲動、別的網域樣式表裡的動態背景圖、先畫進 canvas 再顯示的動態圖。
 
 寫 take 時要避開的四件事：
 - 要捲動就用 `scrollTo`／`scrollIntoView`；逐格設定位置時用 `scrollTo({ top, behavior: 'instant' })`。

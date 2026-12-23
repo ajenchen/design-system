@@ -41,7 +41,8 @@ Before considering conclusions, verify:
 3. context isolation and read-only enforcement are evidenced;
 4. worktree fingerprints are unchanged;
 5. every required dimension and inventory partition is accounted for;
-6. every material claim has primary evidence.
+6. every material claim has primary evidence; labels, comments, and generated prose are not proof;
+7. the peer challenged the primary hypothesis rather than voting for it.
 
 Reject partial, mutated, same-provider, framed, or identity-free responses.
 

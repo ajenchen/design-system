@@ -30,7 +30,7 @@ description: Generate stakeholder-ready handoff documentation when a product / f
 
 ### Phase 0 — Scope & audience
 
-先從使用者的話、需求文件和程式找出下面三件事。範圍和讀者找不到才問，一次問完；格式不必問，沒說就用預設。
+先從使用者的話、需求文件和程式找出下面三件事。範圍和讀者找不到才問，一次問完；格式沒說就用預設，並在回報寫明用了哪一種、可以換成什麼【AI 推導 2026-12-23】。
 
 1. **範圍**：一個畫面、一條完整流程，還是整個模組。
 2. **給誰**：這會決定重點，判定不出來就一定要問。工程和 QA 看實作參考、錯誤與邊界狀態；PM 看業務規則與邊界情況；設計看做法的理由；其他團隊看怎麼開始用。
@@ -45,11 +45,11 @@ description: Generate stakeholder-ready handoff documentation when a product / f
 
 ### Phase 2 — UI flow 圖生成
 
-先看這條流程能不能在瀏覽器裡實際操作：
+先看這條流程有沒有現成的 `/ui-flow` 流程畫布：
 
-- **能操作**：用 `/ui-flow` 產生流程畫布，交付頁連過去，不另畫一張。Markdown 要附圖時，從同一份流程資料匯出 Mermaid。
-- **不能操作**，例如跨系統、後端時序、還沒有畫面的步驟：照 [flow-diagram](references/flow-diagram.md) 手寫 Mermaid。
-- **一半能、一半不能**：兩種圖都放，各畫自己的那一段，寫明從哪一步接過去。
+- **有畫布**：交付頁連過去，不另畫一張。Markdown 要附圖時，從同一份流程資料匯出 Mermaid。
+- **沒有**，或跨系統、後端時序、還沒有畫面的步驟：照 [flow-diagram](references/flow-diagram.md) 手寫 Mermaid。使用者要能操作的流程圖時才跑 `/ui-flow`。
+- **一半有、一半沒有**：兩種圖都放，各畫自己的那一段，寫明從哪一步接過去。
 
 圖上的每一步都要有依據，不一致時改圖。能操作的步驟對回程式裡的路由、點擊處理或導頁；不能操作的步驟對回規格，或程式裡的排程與 API。
 

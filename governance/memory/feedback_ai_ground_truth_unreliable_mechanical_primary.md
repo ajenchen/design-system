@@ -6,7 +6,7 @@ originSessionId: 41fa83c2-f951-431e-911e-ed3ceb185903
 ---
 # AI Ground-Truth Canonical — Self-Audit Unreliable, Mechanical Primary
 
-**規則正本**:機械判斷先於 AI 判斷 = `packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md`「觸發層級」決策表依序問(T4 確定性 → PR CI 先於 T5 AI 判斷)與三條補充(第 3 條:AI 判斷只當補充,兩個 AI 得出同一個答案也不算機械證據);新 layer always expand never replace(新加一層不是拿掉舊一層的理由),拿掉只走同檔「檢查的帳」(退場照 `/knowledge-prune`「只移除有證據的噪音」);新量具先證明會紅 = meta-patterns.md M32;產品／UI／UX 真取捨交 user = `AGENTS.md`「自主執行 canonical」,要 user 看的畫面附截圖 = `propose-options` SKILL「給 user 的決策頁」。
+**規則正本**:機械判斷先於 AI 判斷 = `packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md`「觸發層級」決策表依序問(T4 確定性 → PR CI 先於 T5 AI 判斷)與三條補充(第 3 條:AI 判斷只當補充,兩個 AI 得出同一個答案也不算機械證據);新 layer always expand never replace(新加一層不是拿掉舊一層的理由),拿掉只走同檔「檢查的帳」(退場照 `/knowledge-prune`「Retire rules(執行規則)」);新量具先證明會紅 = meta-patterns.md M32;產品／UI／UX 真取捨交 user = `AGENTS.md`「自主執行 canonical」,要 user 看的畫面附截圖 = `propose-options` SKILL「給 user 的決策頁」。
 
 ## Specific application 1 — Composition fidelity(pixel vs structural)
 

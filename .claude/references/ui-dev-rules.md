@@ -76,7 +76,7 @@ Icon 尺寸按 context 分三類:
 2. 元件自己寫 `strokeWidth` → 直接生效,補粗用這個
 3. **不用 `absoluteStrokeWidth`**(那是鎖絕對 px;我們要的是小尺寸**相對**更粗)。唯一例外:Pill 家族後綴的下拉箭頭(`tokens/uiSize/icon-size.ts` `DISCLOSURE_INDICATOR_SIZE` / `DISCLOSURE_INDICATOR_STROKE_PX`,盒縮小線不變細),規則住 `components/Button/button.spec.md`「下拉箭頭的尺寸」(user 2026-11-28 核准 C,BL-043)
 
-線條粗細要量畫面上算出來的值,不能只看參數:全域 CSS 曾經蓋掉參數,補粗的寫法兩個月沒有真的生效(經過見 `styles/base.css` 那一段註解)。
+線條粗細要量算出來的樣式值和畫面像素,不能只看參數:全域 CSS 曾經蓋掉參數,補粗的寫法兩個月沒有真的生效(經過見 `styles/base.css` 那一段註解)。那段期間「3.5 跟 3 看不出差別」的比較,兩邊其實都畫成 0.875px,不能當這組值的證據。
 
 **三個 bucket**(邊界判準 = 「控件內的裸線條 state glyph」才補償):
 
@@ -90,4 +90,4 @@ fill-only shape(Rating Star `stroke="none"`、Radio dot `fill-current`)無此規
 
 **世界級對照**:SF Symbols(WWDC19 #206)與 Material Symbols(<https://developers.google.com/fonts/docs/material_symbols>)縮小時線條都相對加粗;Carbon 平常等比縮,只為 16px 的勾與箭頭另外重畫(github.com/carbon-design-system/carbon 的 icons 原始碼)。
 
-**值的 SSOT**:`checkbox-box.tsx` `checkStrokeWidth {sm:3, md:3, lg:2.5}`(2026-05-18 user 視覺證拍板);Switch `SPECS.checkStroke` / Steps `strokeWidth={2.5}` / PeoplePicker dismiss X 對齊此表。改值先改 checkbox-box.tsx 再同步全家族(M17)。
+**值的 SSOT**:`checkbox-box.tsx` `checkStrokeWidth {sm:3, md:3, lg:2.5}`(2026-05-18 user 視覺證拍板;當時補粗還沒生效,2026-06-12 修好後才真的畫出來);Switch `SPECS.checkStroke` / Steps `strokeWidth={2.5}` / PeoplePicker dismiss X 對齊此表。改值先改 checkbox-box.tsx 再同步全家族(M17)。

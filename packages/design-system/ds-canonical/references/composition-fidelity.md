@@ -37,7 +37,7 @@ node scripts/gates/browser/composition-fidelity-visual-diff.mjs \
 ## 不該做的事
 
 - ❌ 拿產品範本當 pixel 比對的對象(理由見檔頭)
-- ❌ baseline story 用 `Math.random()` 等非確定性產值(render 不可重現 → 任何 diff 都是 noise)
+- ❌ baseline story 用 `Math.random()` 等非確定性產值(render 不可重現 → 任何 diff 都是 noise);會變的區塊(時間、動畫)先遮掉再比
 - ❌ 把 baseline 截圖 commit 進使用端 repo(會過期)—— 兩邊都從同一個 commit 現場 build
 - ❌ 標了 `@composition-fidelity-mode` 的範例只抽幾個比 —— 標了的每一個都要比,沒標的本來就不比
 - ❌ 拿舊的 build 產物下結論:2026-05-27 Avatar + Label 看起來跑掉,其實是展示頁在修正之前就 build 好了

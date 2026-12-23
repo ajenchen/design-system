@@ -1,6 +1,6 @@
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份,清單寫 `postSubmitWhy`,紅照 T3 升級」
 # @implements AGENTS.md#稽核 canonical 「| 2 Daily dev | bug / refactor / 文字改 | git diff + direct consumer |」
-# @implements AGENTS.md#稽核 canonical 「| 3 Periodic deep | release / token 大改 / 季度 | full DS |」
+# @implements AGENTS.md#稽核 canonical 「| 3 Periodic deep | user 說要發版或稽核 / token 大改 / 超過 90 天沒跑 | full DS |」
 name: Focus and drag deep gates
 
 # 全 DS 掃描等級的焦點／溢出稽核。它們**不在 PR 閘裡**:

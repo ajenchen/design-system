@@ -1,10 +1,10 @@
 # Meta-Pattern 合併 / 降級歷史分析(從 rules/meta-patterns.md 搬出)
 
-> 2026-11-17 knowledge-prune(A40 第 7 筆)從 `rules/meta-patterns.md` 開頭搬來,原文不改。那份檔每個 session 都要讀,這幾段是 2026-05 的歷史分析、不是規則本身;現行 `@watch` 規則仍留在 meta-patterns.md 分群表下方。數字(25 skills、本季 net add 12 等)是當時的量測,現值以 `scripts/tools/sync-governance-counters.mjs` 與 skills 目錄實數為準。
+> 2026-11-17 knowledge-prune(A40 第 7 筆)從 `rules/meta-patterns.md` 開頭搬來,原文不改。那份檔每個 session 都要讀,這幾段是 2026-05 的歷史分析、不是規則本身;現行 `@watch` 規則住 `prune-dimensions-d5-d10.md`「D3 補充 — @watch 判法」。數字(25 skills、本季 net add 12 等)是當時的量測,現值以 `scripts/tools/sync-governance-counters.mjs` 與 skills 目錄實數為準。
 
 ## 規則分群表(2026-05-10 分、2026-05-22 更新;2026-12-23 從 rules/meta-patterns.md 搬來)
 
-併規則時先看同一群裡有沒有同一件事;新增或退場一條 M 規則時,這張表一起改。
+併規則時先看同一群裡有沒有同一件事;新增或退場一條 M 規則時,這張表一起改【AI 推導 2026-12-23】。
 
 | Cluster | M-rules |
 |---|---|
@@ -31,9 +31,9 @@
 |---|---|---|
 | Core audit | design-system-audit / visual-audit / component-quality-gate / knowledge-prune | 各 sharp trigger,invoke logs 顯示高頻(design-system-audit 6 / knowledge-prune 7) |
 | Domain audit | ux-audit / performance-audit / code-quality-audit / product-ui-audit | D2/D3/D4/consumer-code dim 已 chain 進 design-system-audit |
-| Workflow | prototype / new-component / delivery-handoff / story-writing / bug-fix-rhythm / governance-status | create / prototype / final-handoff / story / multi-fix rhythm / read-only status 各 phase distinct |
+| Workflow | prototype / new-component / delivery-handoff / story-writing / bug-fix-rhythm / governance-status(已併掉) | create / prototype / final-handoff / story / multi-fix rhythm / read-only status 各 phase distinct |
 | Discipline | ensure-canonical / propose-options / codify-corrections / scan-similar-bugs / governance-health | trigger phrase / 4-Q gate / 5-layer artifact gen / batch log / post-fix scan / monthly metric 各 unique |
-| Review / collaboration | codex-collab / canonical-reviewer / independent-review / deep-audit-cross-codex | 一般 cross-provider synthesis / canonical-only review / product-consumer review / no-sample deep audit 的 scope 與證據契約不同 |
+| Review / collaboration | codex-collab(已併掉) / canonical-reviewer / independent-review / deep-audit-cross-codex | 一般 cross-provider synthesis / canonical-only review / product-consumer review / no-sample deep audit 的 scope 與證據契約不同 |
 
 **2026-12-22 合併**:`codify-principle` 併進 `ensure-canonical`(兩支都把一句原則落到規格、檢查與記憶);`story-auto-compile-migrate` 的 72 支元件都遷完,寫法住 `new-component` Phase 3、4。
 
@@ -41,7 +41,7 @@
 
 ## 2026-11-21 @watch 判定:M25 升 sharp keep、M21 併入 M18(knowledge-prune WP-META)
 
-判法照 `prune-dimensions-d5-d10.md`「D3 補充 — @watch 判法」,在 0fec5f18 上跑 `git log 0fec5f18 --since=2026-05-15 -F --grep=<M-ID> --format='%h %s'`(起算日 = `@watch` 標記日),判準照 meta-patterns 分群表下方那句:觀察期內有沒有「新 bug 被這條吸收」。
+判法照 `prune-dimensions-d5-d10.md`「D3 補充 — @watch 判法」,在 0fec5f18 上跑 `git log 0fec5f18 --since=2026-05-15 -F --grep=<M-ID> --format='%h %s'`(起算日 = `@watch` 標記日),判準照同一節那句:觀察期內有沒有「新 bug 被這條吸收」。
 
 - 對照:同一條指令換成 M37 → 63 筆,拿得到資料,下面的筆數才可信。
 - **M21:6 筆,逐筆讀 commit 訊息,0 筆是新 bug 被 M21 吸收** → 降成所屬 cluster(E. Propose-time discipline)母規則 M18 的子規則。規則句、3-test、hook `check_naming_and_abstraction.sh` D.1 與第 3 欄錨例整段併進 M18 那一列(一個字都沒刪),M-rule 數 33 → 32,分群表與 counters 同一個 commit 改。
