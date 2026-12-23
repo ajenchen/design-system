@@ -10,7 +10,7 @@
   "contractDigest": "sha256:5fdaa766eefacc54090e4ddbc93f3f7ba573d05507f06981df50e12ed8b71ae5",
   "files": [
     {
-      "hash": "sha256:8783cd9c8243a4b5b981cbefdda9c1a4bbc3de8110a409eceaa629d2f1214a1a",
+      "hash": "sha256:ee7218cc868e5a2de2fd16737a2bde804d74b73472265ac95dca585f996e21ab",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55563,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:4c8f63d5554bae4b77411308ef58520f0412b375dc3179bbb3b541e5e28f1bcf",
+      "hash": "sha256:b468dea6b4a2ee2b09750ae6b97babd2a02b6fed4020dcf05f79520f20359c3c",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 134567,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:bb1937463137c4dab13292986b6532e2dabbecc885b7e0660dcb2a1e7fd23966",
+  "inputDigest": "sha256:6cedef7982d5c0c180d1cec990edef672e8f2687253ad8d13397c3aa217d316b",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:5a892cb599205be96f64a237c75a10a63b9f50b1c2d65c0cec80153a66a41aca",
+  "snapshotDigest": "sha256:0419b2c879d7610f585ad4c9234ac2ae567de606d61ae9d9761260170d420277",
   "sources": [
     {
       "hash": "sha256:d450abc7dd2dce9bb24849ab8e2862560ae9dab3e205cf7b4ef75609e64a3893",
@@ -999,12 +999,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:881f6898dbabf87e3dfa88ceaa5477d2d40d289debf570f7d54be20a523f4c15",
+      "hash": "sha256:867520ffd88fb50717e4a5a04c921e2f58013973d6633c2957804b66c895935d",
       "id": "deep-audit-coverage-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/tools/test-verify-deep-audit-coverage.mjs",
-      "size": 51114,
+      "size": 51243,
       "type": "file"
     },
     {
@@ -1062,12 +1062,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a964ffe66a8c386ffd4e62501f593405019bbd24df1f4a8623d2de0be994defb",
+      "hash": "sha256:8a575145793dd3ad1334cf5efa9f6205bd14a6bb7275b97278ee8dcd1b416e33",
       "id": "deep-audit-evidence-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/deep-audit-evidence-contract.mjs",
-      "size": 126040,
+      "size": 124916,
       "type": "file"
     },
     {
@@ -3419,7 +3419,7 @@
         "scripts/generated/"
       ],
       "files": 1013,
-      "hash": "sha256:4da964346ff435e0ddb0b3367e675ef5a2ed2acd9de80eb49e77ca248b500850",
+      "hash": "sha256:8c8379be1a3ef445bfa52053152272cfe375f91b5afbf85f070ad18c0a2abfb5",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

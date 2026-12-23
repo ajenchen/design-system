@@ -35,7 +35,6 @@ import {
   validateDeepAuditRunManifest,
   validateDeepAuditRunProviderBindings,
   validateDeepAuditEvidenceEnvelope,
-  writeDeepAuditEvidenceEnvelope,
   writeDeepAuditEvidenceEnvelopeBatch,
 } from '../../lib/deep-audit-evidence-contract.mjs'
 import {
@@ -640,11 +639,13 @@ try {
   }), /CI trust receipt.*invalid or open shape/)
   console.log('✓ judgment/A1b reject generic and uncertified concrete providers even with complete-looking JSON')
 
-  const written = writeDeepAuditEvidenceEnvelope({ repoRoot: fixture, relativePath: 'deterministic/dim-1.json', envelope })
-  assert(existsSync(written.path))
+  const items = [{ relativePath: 'deterministic/dim-1.json', envelope }]
+  const written = writeDeepAuditEvidenceEnvelopeBatch({ repoRoot: fixture, items })
+  assert(existsSync(written.paths[0]))
+  throwsBlocked(() => writeDeepAuditEvidenceEnvelopeBatch({ repoRoot: fixture, items }), /publish root already exists/)
   throwsBlocked(
-    () => writeDeepAuditEvidenceEnvelope({ repoRoot: fixture, relativePath: 'deterministic/dim-1.json', envelope }),
-    /cannot be created exclusively/,
+    () => writeDeepAuditEvidenceEnvelopeBatch({ repoRoot: fixture, items, appendExistingCategory: true }),
+    /would overwrite existing evidence:dim-1\.json/,
   )
 
   const waived = prepareDeepAuditRun({

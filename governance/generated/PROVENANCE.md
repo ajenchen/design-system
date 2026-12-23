@@ -60,14 +60,14 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | consumer-upgrade-protocol-schema | `infra/governance/schemas/consumer-upgrade-protocol.schema.json` | `sha256:b443dbcf314f50e315b2d5376416b57e1b1c1f1a6231ddc8983283219c62dfad` |
 | deep-audit-ci-attestation-schema | `scripts/schemas/ci-evidence-attestation.schema.json` | `sha256:c363649634f5c5b73d240c317da6e27f36b6e4bd32ecb0e5273a19ba36d76b86` |
 | deep-audit-ci-observation-schema | `scripts/schemas/ci-evidence-observation.schema.json` | `sha256:770f54aecf0426a7dfce16b326c151a6b16f14015d138ac7323d552e9b367e70` |
-| deep-audit-coverage-tests | `scripts/tests/tools/test-verify-deep-audit-coverage.mjs` | `sha256:881f6898dbabf87e3dfa88ceaa5477d2d40d289debf570f7d54be20a523f4c15` |
+| deep-audit-coverage-tests | `scripts/tests/tools/test-verify-deep-audit-coverage.mjs` | `sha256:867520ffd88fb50717e4a5a04c921e2f58013973d6633c2957804b66c895935d` |
 | deep-audit-coverage-verifier | `scripts/tools/verify-deep-audit-coverage.mjs` | `sha256:3906e794a43ac7e5613b8840bc9ba86b51c692700166d6cb615c7f0d5e13b0de` |
 | deep-audit-deterministic-plan | `scripts/data/deep-audit-deterministic-plan.json` | `sha256:37dbc709319c5c9f209fd2c2dba987fc08ffb3dbc04fe5a26a62d2dd7e47c246` |
 | deep-audit-deterministic-plan-library | `scripts/lib/deep-audit-deterministic-plan.mjs` | `sha256:f1c32d2a5c61ba317d40bd3a4ef81888e115c5356f1bd22783e0931ee30152d0` |
 | deep-audit-deterministic-plan-schema | `scripts/schemas/deep-audit-deterministic-plan.schema.json` | `sha256:f9bba1dc63dc13b631b04b426f65e4a6e94851ba6ca378173d371d08647d39a0` |
 | deep-audit-deterministic-runner | `scripts/tools/run-deterministic-deep-audit.mjs` | `sha256:acf15539923bc901458fd94dbf0abdfeae8c1456f65be864120aff95b5d2e13f` |
 | deep-audit-deterministic-tests | `scripts/tests/tools/test-run-deterministic-deep-audit.mjs` | `sha256:e6d373a77962b43c8482f4cfcb75b4015bc2d65e09db56d8668b4a47a50560b8` |
-| deep-audit-evidence-contract | `scripts/lib/deep-audit-evidence-contract.mjs` | `sha256:a964ffe66a8c386ffd4e62501f593405019bbd24df1f4a8623d2de0be994defb` |
+| deep-audit-evidence-contract | `scripts/lib/deep-audit-evidence-contract.mjs` | `sha256:8a575145793dd3ad1334cf5efa9f6205bd14a6bb7275b97278ee8dcd1b416e33` |
 | deep-audit-evidence-contract-schema | `scripts/schemas/deep-audit-evidence-contract.schema.json` | `sha256:ffbd93d25060af6ba9fdf38f5667cd00c31dd3b200e2292b2e69d6a39e4de92c` |
 | deep-audit-evidence-schema-parity-tests | `scripts/tests/test-deep-audit-evidence-schema-parity.mjs` | `sha256:61a34f883c939c1d2391580e56c4724d9fa14c9529caf35166da6109c279a3b2` |
 | deep-audit-hook-evidence-plan | `infra/governance/hook-evidence-plan.json` | `sha256:4d80436199f00f2f18e15a72f9df8702b34025181ca08ed2ffa1fc577ee69172` |
@@ -323,7 +323,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:08e4d2a094a7f3e1bac92fbad96ecd1f4cf54501bbed95a27ae768eb44304827` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:0e2cf6c6ee2b03ca15a61f346aec4ab7ea20096a9a91cc5d7a0ae87c35caf0ec` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:bab38130fd195c8bb260fcfc0e924d7f53f5e79e14e489147113b62fb6396cda` |
-| repository-automation-corpus | `scripts` | `sha256:4da964346ff435e0ddb0b3367e675ef5a2ed2acd9de80eb49e77ca248b500850` |
+| repository-automation-corpus | `scripts` | `sha256:8c8379be1a3ef445bfa52053152272cfe375f91b5afbf85f070ad18c0a2abfb5` |
 | repository-ignore-boundary | `.gitignore` | `sha256:bce0640208138660a8bd367b881b5fa0051edd0f1b6227832522e55ed6c53151` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |
