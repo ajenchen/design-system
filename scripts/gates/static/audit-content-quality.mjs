@@ -26,10 +26,14 @@
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「側欄與文件頁不顯示，清單、直接網址、無障礙與互動測試仍保留。」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「不得以 `!autodocs` 取代，也不得搭配 `!dev` 或 `!test`。」
 // @implements packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md#為什麼強制 `name:` 覆寫 「側欄用中文 `name:` 顯示章名，不加序號。」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality(2026-05-15 user-mandated,gap 補) 「| 40 | **Title 命名 quality** | 依 `story-rules.md`「Title 命名」區分類別。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「可能放不下的表格包 `ScrollArea` 加一條橫向 `ScrollBar`，不手寫 `overflow-x-auto`。」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 41 | **Story name jargon**」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 42 | **範例佔位符 / 抽象代號**」
 // Periodic content-quality audit for Storybook stories.
 /**
  * @gate-contract
- *   保證: Storybook story 的內容品質不漂移 —— 非 anatomy 的序號名、literal Markdown / 反引號(棘輪只准往下)、Autodocs 缺說明、
+ *   保證: Storybook story 的內容品質不漂移 —— 非 anatomy 的序號名、literal Markdown / 反引號、Autodocs 缺說明、
  *         anatomy 顯示名漂移、兩個 CSF 共用 title、複製到剪貼簿的 Toast 用了 success 等(下面 Detects 清單逐條),
  *         --check 在 PR 必過跑(2026-11-04 起,原本只在夜間 meta lane)
  *   紅: 注入任一條違規(序號名、literal 反引號、缺 Autodocs 說明、複製類 Toast 寫 success…)→ --check 必須指名該檔並 exit 1;
@@ -50,9 +54,7 @@
 //   5. Storybook technical-probe visibility drift(`test-only` semantics);清單 scripts/data/storybook-probe-inventory.json
 //      裡的每一則都要在、標籤恰好是 test-only。範本的頁不開文件頁,匯入檢查頁的元件數要取自實際匯出。
 //      同頁範例同名或僅改名複製、展示頁重放規格矩陣、以隱藏測試充當公開範例。
-//   6. Literal Markdown in JSX canvas: **emphasis** everywhere; `code` backticks on every story page
-//      (teaching pages = principles + Tokens / Patterns doc pages: always 0, 2026-10-20 teaching audit T12;
-//       design-spec / showcase pages since 2026-10-21 r1b fields F8, ratcheted by scripts/data/content-quality-backtick-baseline.json —— the canvas shows the backticks as-is)
+//   6. Literal Markdown in JSX canvas: **emphasis** and `code` backticks on every story page —— the canvas shows them as-is
 //   7. 複製到剪貼簿的 Toast 用了 success(2026-11-26):toast.spec.md 變體表 neutral 那一列的例子就是「已複製到剪貼簿」,
 //      toast.stories.tsx 檔頭「複製類一律 neutral」。範圍 = story 檔 + stories-helpers(範例共用的 done / DemoMenu 也會畫進 story)。
 //      認三種寫法:toast({ variant: 'success', title }) / done(title)(stories-helpers/examples/demo-actions.tsx 的 done 預設 success,
@@ -63,6 +65,9 @@
 //      範圍 = packages/design-system/src 底下的規格(.md)、story 與元件原始碼(.tsx / .ts / .css,含註解 —— 註解也是下一個人讀到的說法)。
 //      白名單 = RETIRED_DENSITY_ALLOW:user 逐字原話引文與 density.spec.md 的歷史說明,各以「檔案 + 那一行必有的一段原文」認,
 //      不認行號(上面加一行就漂);同一行另寫一個沒被白名單包住的舊用字照樣紅。
+//   9. story 名稱讀者看不懂:內部代號、佔位文字、整個英文、夾了不是元件名或品牌的英文、驗證備註、CSS 術語。
+//  10. 手寫的表格捲動區:`overflow-x-auto` 包 `<table>` → 改用 ScrollArea + 橫向 ScrollBar(BL-780;停點由元件量)。
+//      9、10 原是 audit-story-quality.mjs(2026-05-23),2026-12-23 併進來。
 //
 // Usage from Stop hook: `node scripts/gates/static/audit-content-quality.mjs --check` (silent if OK, warn if drift).
 
@@ -87,15 +92,11 @@ function* walk(dir) {
 }
 
 const markdownEmphasisPattern = /\*\*[^*\s](?:(?!\*\*)[\s\S])*?\*\*/g;
-// 2026-10-20(T12):Markdown 反引號在 canvas 一樣原樣顯示。範圍 = 教學頁(設計原則頁 + Tokens / Patterns 文件頁),
-// 與 CI 的 scripts/gates/static/tutorial-page-invariant.mjs R10 同一個範圍;規格頁 / 展示頁的同類字樣另由各自的稽核處理(見 report)。
+// 2026-10-20(T12):Markdown 反引號在 canvas 一樣原樣顯示。每一頁都是 0 個,沒有既有欠債。
 const markdownCodePattern = /`[^`\n]+`/g;
 const isTeachingPage = file => /\.principles\.stories\.tsx$/.test(file) || /\/src\/(?:tokens|patterns)\//.test(file);
-// 非教學頁的反引號棘輪(2026-10-21 r1b fields F8):範圍擴到全 DS 時既有的檔與字樣數;只准往下(新檔 / 數字變大 = 紅)
-const BACKTICK_BASELINE_FILE = 'scripts/data/content-quality-backtick-baseline.json';
-const updateBacktickBaseline = process.argv.includes('--update-backtick-baseline');
-const backtickBaseline = JSON.parse(readFileSync(BACKTICK_BASELINE_FILE, 'utf8')).files ?? {};
-const backtickCounts = {};
+// 不會顯示在畫面上的屬性(class / 識別 / 值)。只用在教學頁 <code> 裡面的屬性:其他地方的屬性一律看
+const nonRenderedAttribute = /^(?:className|class|kind|name|key|id|src|href|value|defaultValue|variant|size|type|align|side|mode|layout|role|style|data-.*)$/;
 
 function propertyName(node) {
   if (!node.name) return null;
@@ -172,10 +173,19 @@ function findLiteralMarkdownEmphasis(file, content, pattern = markdownEmphasisPa
  */
 function findLiteralMarkdownCode(file, content) {
   const sourceFile = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const samples = new Set();
+  const hits = [];
+  // 教學頁只認直接包著這段字的那一層 <code> / <pre>:中間再隔一個元素、或寫在會顯示的屬性上,都是給人讀的字
+  //(原 tutorial-page-invariant R10 的判法,2026-12-23 併進來)。其他頁整個 <code> 裡都算程式碼。
   const inCode = node => {
+    let nearestOnly = isTeachingPage(file);
     for (let p = node.parent; p; p = p.parent) {
-      if (ts.isJsxElement(p) && /^(?:code|pre)$/.test(p.openingElement.tagName.getText(sourceFile))) return true;
+      if (nearestOnly && ts.isJsxAttribute(p)) {
+        if (!nonRenderedAttribute.test(p.name.getText(sourceFile))) return false;
+        nearestOnly = false;
+      }
+      if (!ts.isJsxElement(p)) continue;
+      if (/^(?:code|pre)$/.test(p.openingElement.tagName.getText(sourceFile))) return true;
+      if (nearestOnly) return false;
     }
     return false;
   };
@@ -197,7 +207,8 @@ function findLiteralMarkdownCode(file, content) {
   const add = (node, value) => {
     if (renderedAsMarkdownOrCode(node) || inCode(node)) return;
     if (/^(?:className|class|style|data-.*)$/.test(owningJsxAttribute(node) ?? '')) return;
-    for (const match of value.matchAll(markdownCodePattern)) samples.add(match[0].slice(0, 100));
+    const { line } = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile));
+    for (const match of value.matchAll(markdownCodePattern)) hits.push({ line: line + 1, sample: match[0].slice(0, 100) });
   };
   const visit = node => {
     if (ts.isJsxText(node)) add(node, node.text);
@@ -206,7 +217,7 @@ function findLiteralMarkdownCode(file, content) {
     ts.forEachChild(node, visit);
   };
   visit(sourceFile);
-  return [...samples];
+  return hits;
 }
 
 // Detects 7:複製到剪貼簿的 Toast 不得用 success(說明見檔頭)
@@ -257,6 +268,99 @@ function findCopyToastSuccess(file, content) {
   visit(sourceFile);
   return hits;
 }
+// Detects 9:story 名稱。一行一行讀 `name:`,每一則都看,不抽樣 —— 2026-05-23 永久 anti-sample mechanism per user verbatim「我他媽你確定 deep audit cross codex
+// 跑完了?我不信現在所有的範例都有講具體言簡意賅的中文任何也不相信所有範例標題都有合規,你他媽如果
+// 又被發現你他媽又再偷懶又再抽樣他媽該怎麼幹死你避免你下次再犯?」
+const NAME_JARGON = [
+  ['layer-code', /\bL[1-9]\b/],
+  ['canonical-leak', /\bcanonical\b/i],
+  ['spec-code', /\bspec\s+[A-Z0-9]/i],
+  ['stream-code', /\bStream\s[A-Z]/],
+  ['phase-code', /\bPhase\s+\d/i],
+  ['w-rule', /\bW[1-9]\b/],
+  ['dim-code', /\bDim\s*[0-9]+/i],
+  ['m-rule', /\bM[0-9]+\b(?!\w)/],
+];
+const NAME_PLACEHOLDER = [
+  ['lorem-ipsum', /Lorem\s*ipsum/i],
+  ['hello-world', /Hello\s*World/i],
+  ['option-letter', /Option\s+[ABC]\b/],
+  ['foo-bar', /\b(Foo|Bar|Baz)\b/],
+  ['chinese-numeric-button', /按鈕[一二三四五六]/],
+  ['test-numeric', /\bTest\s+\d\b/],
+];
+// 驗證備註(2026-07-16,user 抓「(Tag 對齊)」):story name 是 reader-facing 場景標籤,**不是**寫給自己看的驗證備註。
+// 對照 / vs 是合法的比較情境,不收;失焦驗證 / 表單驗證 / 驗證時機是真的表單功能,前綴詞不在清單所以不中。
+const NAME_VERIFICATION_NOTE = [
+  ['paren-verify-note', /[(（][^)）]{0,24}(驗證|測試|檢查|確認|零跳|零偏|pixel|zero[- ]?jump|regression)[^)）]{0,10}[)）]/i],
+  ['paren-element-align-note', /[(（]\s*(Tag|標籤|Avatar|頭像|Icon|icon|文字|baseline|prefix|前綴|value|值)\s*(對齊|置中|偏移)\s*[)）]/],
+  ['qa-verify-compound', /(對齊|位置|結構|公式|尺寸|視覺|行高|置中|間距|互動|排版)(驗證|測試)/],
+  ['verify-verb-name', /^\s*(測試|驗證|檢查|對齊測試|回歸|regression)\s*$/],
+];
+// CSS 術語(2026-07-16,user 抓「禁 CSS 術語當 caption」):story name 是給設計師看的人話,不塞 Tailwind class / CSS 屬性名。
+const NAME_CSS = [
+  ['tailwind-class', /(?:^|\s|[(（])(!?p[xytrbl]?-\d|!?px-\[|items-(?:center|start|end)|justify-\w+|gap-\d|flex-\w+|min-h-|max-w-|leading-\[|text-\[|rounded-(?:md|lg|sm|full)|bg-(?:surface|transparent|neutral))/],
+  ['css-property', /\b(white-space|box-sizing|line-height|padding-(?:top|left|right|bottom)|margin-(?:top|left|right|bottom))\b/i],
+];
+// 整個名稱就是這幾個字可以全英文(只看展示頁)
+const ENGLISH_NAMES = new Set(['Default', 'Primary', 'Secondary', 'FAQ', 'AppShell', 'MenuItem', 'Avatar', 'Tooltip', 'Button', 'API', 'UI', 'UX', 'URL', 'OK', 'PDF', 'CSV', 'JSON', 'XML', 'HTML', 'CSS', 'JS', 'TS', 'React']);
+// 中文名稱裡可以夾的英文(2026-06-05 反抽樣 gap closure,user 抓 Compact 混合 / Upload manager):
+// 元件名、零件名、格式縮寫、品牌、真的 prop / token 名、示範人名;駝峰字與 Q1–Q4、版號也放行。
+const NAME_WORDS = new Set([
+  ...readdirSync(join(STORIES_DIR, 'components')).filter(entry => entry !== 'README.md'),
+  'MenuItem', 'SidebarMenu', 'SidebarMenuButton', 'FieldGroup', 'FieldControlGroup', 'ChartConfig', 'PersonValue', 'DateGrid', 'SelectMenu', 'ButtonGroup', 'AppShell', 'ItemAnatomy', 'ChromeHeader', 'SurfaceHeader', 'OverflowTagList', 'ResizeHandle', 'ActionBar', 'Link', 'Ellipsis', 'Thumb', 'Affix', 'Filmstrip', 'Prefix',
+  'API', 'ARIA', 'FAQ', 'MVP', 'PR', 'UI', 'UX', 'URL', 'URI', 'ID', 'PDF', 'CSV', 'JSON', 'XML', 'HTML', 'CSS', 'JS', 'TS', 'JSX', 'TSX', 'SVG', 'PNG', 'JPG', 'WebP', 'HTTP', 'HTTPS', 'OK', 'CTA', 'SEO', 'N', 'X', 'A11y', 'a11y', 'RTL', 'LTR', 'DOM', 'px',
+  'Figma', 'GitHub', 'Gmail', 'Jira', 'Linear', 'Notion', 'Slack', 'Stripe', 'Google', 'Apple', 'Spotify', 'Trello', 'Asana', 'Dropbox', 'Outlook', 'Zoom', 'Shopify', 'Airtable', 'Polaris', 'Carbon', 'Material', 'Atlassian', 'Ant', 'Radix', 'React', 'Storybook', 'Tailwind', 'Vite', 'Next', 'js', 'Router',
+  'files', 'bordered', 'true', 'ratio', 'children', 'Rows', 'rows', 'Wrap', 'wrap', 'Side', 'side', 'right', 'Locale', 'locale', 'Media', 'media', 'field', 'divider', 'border', 'muted', 'tree', 'vs',
+  'Ada', 'Chen', 'Alice', 'Bob', 'Lin', 'Charlie', 'Wu', 'Diana', 'Huang', 'Eric', 'Tsai', 'Fiona', 'Lee',
+]);
+const isNameWord = word => NAME_WORDS.has(word) || /^Q[1-4]$/.test(word) || /[a-z][A-Z]/.test(word) || /^v?\d+$/.test(word);
+// 檔名、樣板字串、兩個字的英文人名、單一英文代號 = 範例資料的 name 欄,不是 story 名稱
+const isDataName = name =>
+  /\.(png|jpe?g|pdf|csv|json|zip|docx?|xlsx?|svg|gif|webp|mp4|txt|md|ts|tsx)$/i.test(name)
+  || /\$\{/.test(name) || /^[A-Z][a-z]+ [A-Z][a-z]+$/.test(name) || /^[a-z0-9-]+$/i.test(name);
+// `export const X … { … }` 佔的行(數大括號)
+function exportedBlockLines(lines) {
+  const inside = new Set();
+  let start = -1;
+  let depth = 0;
+  lines.forEach((line, i) => {
+    if (/^export const \w+\s*(:|=)/.test(line)) start = i;
+    if (start < 0) return;
+    for (const ch of line) {
+      if (ch === '{') depth++;
+      if (ch !== '}') continue;
+      depth--;
+      if (depth !== 0 || start < 0) continue;
+      for (let n = start; n <= i; n++) inside.add(n);
+      start = -1;
+    }
+  });
+  return inside;
+}
+function findStoryNameIssues(content, showcase) {
+  const lines = content.split('\n');
+  const inStory = showcase ? exportedBlockLines(lines) : new Set();
+  const hits = [];
+  lines.forEach((line, i) => {
+    const name = line.match(/^\s*name:\s*['"`]([^'"`]+)['"`]/)?.[1];
+    if (!name) return;
+    const flag = issue => hits.push({ line: i + 1, name, issue });
+    if (inStory.has(i)) {
+      for (const [rule, re] of NAME_JARGON) if (re.test(name)) flag(`內部代號(${rule})`);
+      for (const [rule, re] of NAME_PLACEHOLDER) if (re.test(name)) flag(`佔位文字(${rule})`);
+      if (!/[\u4e00-\u9fff]/.test(name) && !ENGLISH_NAMES.has(name.trim()) && name.length < 30) flag('整個名稱只有英文');
+    }
+    if (isDataName(name)) return;
+    const mixed = (name.match(/[A-Za-z][A-Za-z0-9]*/g) ?? []).filter(word => !isNameWord(word));
+    if (mixed.length) flag(`夾了英文 ${mixed.join('、')}(不是元件名、格式縮寫或品牌)`);
+    for (const [rule, re] of NAME_VERIFICATION_NOTE) if (re.test(name)) flag(`寫成驗證備註(${rule})`);
+    for (const [rule, re] of NAME_CSS) if (re.test(name)) flag(`塞了 CSS 術語(${rule})`);
+  });
+  return hits;
+}
+// Detects 10(BL-780):<div … overflow-x-auto …> 裡第一個東西就是 <table>。停點寫不寫死都只在量到的那個寬度成立
+const HAND_WRITTEN_TABLE_SCROLL = /<div\b(?=[^>]*\boverflow-(?:x-)?(?:auto|scroll)\b)[^>]*>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)*<table\b/g;
 // Detects 8(BL-165):退役的密度用字。白名單每筆 = 檔案 + 那一行裡被允許的原文片段(片段本身含舊用字);
 // 判法:把該行裡每個白名單片段挖掉後,還剩舊用字 → 紅。
 const RETIRED_DENSITY_WORDING = /一般密度|大密度/g;
@@ -542,11 +646,13 @@ const violations = {
   thinDescription: [],      // parameters.docs.description.{component,story} stub / 太短 / 缺
   abstractName: [],         // story name 抽象代號(無描述性)
   literalMarkdownEmphasis: [], // JSX canvas 會原樣顯示 **星號**,不是 Markdown renderer
-  literalMarkdownCode: [],  // 教學頁 JSX canvas 會原樣顯示 `反引號`(2026-10-20 T12)
+  literalMarkdownCode: [],  // JSX canvas 會原樣顯示 `反引號`(2026-10-20 T12)
   storyContract: [],
   storyVisibility: [],     // technical probes 必保留 index/test 但退出 sidebar + Autodocs
   copyToastSuccess: [],    // 複製到剪貼簿的 Toast 用了 success(Detects 7,2026-11-26)
   retiredDensityWording: [], // 「一般密度 / 大密度」舊用字(Detects 8,2026-12-11 BL-165)
+  storyName: [],           // story 名稱讀者看不懂(Detects 9)
+  tableScroll: [],         // 手寫的表格捲動區(Detects 10,BL-780)
 };
 let autoFixed = 0;
 
@@ -767,6 +873,8 @@ for (const file of walk(STORIES_DIR)) {
   const readerExports = [...readerStories.keys()];
   checkReaderStories(file, readerStories);
   for (const hit of findCopyToastSuccess(file, content)) violations.copyToastSuccess.push({ file, ...hit });
+  for (const hit of findStoryNameIssues(content, !isAnatomy && !isPrinciples)) violations.storyName.push({ file, ...hit });
+  for (const m of content.matchAll(HAND_WRITTEN_TABLE_SCROLL)) violations.tableScroll.push({ file, line: content.slice(0, m.index).split('\n').length });
   const csfTitle = meta.title;
   if (csfTitle) filesByTitle.set(csfTitle, [...(filesByTitle.get(csfTitle) ?? []), file]);
 
@@ -849,15 +957,7 @@ for (const file of walk(STORIES_DIR)) {
     });
   }
   // === Check 4f: JSX canvas 中的 literal Markdown 反引號 ===
-  // 教學頁(T12)一律 0;設計規格 / 展示頁(2026-10-21 r1b fields F8:欄位家族的規格頁畫面上出現 `--field-height-*` 這種字)照棘輪,只准往下
-  {
-    const markdownCodeSamples = findLiteralMarkdownCode(file, content);
-    const allowed = isTeachingPage(file) ? 0 : (backtickBaseline[file] ?? 0);
-    if (markdownCodeSamples.length > 0 && !isTeachingPage(file)) backtickCounts[file] = markdownCodeSamples.length;
-    if (markdownCodeSamples.length > allowed) {
-      violations.literalMarkdownCode.push({ file: basename(file), count: markdownCodeSamples.length, allowed, samples: markdownCodeSamples.slice(0, 3) });
-    }
-  }
+  for (const hit of findLiteralMarkdownCode(file, content)) violations.literalMarkdownCode.push({ file, ...hit });
 
   const forbiddenPatterns = [
     { re: /Option\s+[A-Z](?:\s|<|"|')/g, label: 'Option A/B/C' },
@@ -1191,30 +1291,24 @@ if (violations.literalMarkdownEmphasis.length > 0) {
 }
 
 if (violations.literalMarkdownCode.length > 0) {
-  console.log(`\n[P1] Literal Markdown backticks visible on the story canvas(use <code>): ${violations.literalMarkdownCode.length} files(教學頁一律 0;其他頁超過 ${BACKTICK_BASELINE_FILE} 的數字)`);
-  violations.literalMarkdownCode.slice(0, 10).forEach(v =>
-    console.log(`  • ${v.file}: ${v.count}×(允許 ${v.allowed})${v.samples.map(s => `"${s}"`).join(', ')}`)
-  );
-}
-{
-  // 棘輪只准往下:修掉之後提示收緊;--update-backtick-baseline 重記(只會變小 —— 變大的檔上面已經紅)
-  const shrunk = Object.entries(backtickBaseline).filter(([f, n]) => (backtickCounts[f] ?? 0) < n);
-  if (shrunk.length && !updateBacktickBaseline) console.log(`\nⓘ 反引號棘輪可收緊 ${shrunk.length} 檔(跑 --update-backtick-baseline):${shrunk.slice(0, 5).map(([f]) => basename(f)).join(', ')}`);
-  if (updateBacktickBaseline) {
-    const doc = JSON.parse(readFileSync(BACKTICK_BASELINE_FILE, 'utf8'));
-    const files = Object.fromEntries(Object.entries(backtickCounts).filter(([f, n]) => n <= (backtickBaseline[f] ?? 0)).sort(([a], [b]) => (a < b ? -1 : 1)));
-    doc.files = files;
-    doc._meta.files = Object.keys(files).length;
-    doc._meta.samples = Object.values(files).reduce((a, n) => a + n, 0);
-    writeFileSync(BACKTICK_BASELINE_FILE, JSON.stringify(doc, null, 2) + '\n');
-    console.log(`\n✅ 反引號棘輪已重記:${doc._meta.files} 檔 / ${doc._meta.samples} 個字樣`);
-  }
+  console.log(`\n[P1] 畫面上會原樣顯示的 Markdown 反引號(改用 <code>;title / note 都收 ReactNode): ${violations.literalMarkdownCode.length}`);
+  violations.literalMarkdownCode.forEach(v => console.log(`  • ${v.file}:${v.line} ${v.sample}`));
 }
 
 for (const { file, issue } of violations.storyContract) console.log('  • ' + file + ': ' + issue);
 if (violations.storyVisibility.length > 0) {
   console.log(`\n[P0] Storybook technical-probe visibility drift: ${violations.storyVisibility.length}`);
   violations.storyVisibility.slice(0, 10).forEach(v => console.log(`  • ${v.file}: ${v.issue}`));
+}
+
+if (violations.storyName.length > 0) {
+  console.log(`\n[P0] Story 名稱讀者看不懂(改成中文的使用情境,內部代號、佔位文字、驗證備註、CSS 術語都不寫): ${violations.storyName.length}`);
+  violations.storyName.forEach(v => console.log(`  • ${v.file}:${v.line}「${v.name}」${v.issue}`));
+}
+
+if (violations.tableScroll.length > 0) {
+  console.log(`\n[P0] 手寫捲動區包表格(改用 <ScrollArea>…<ScrollBar orientation="horizontal" /></ScrollArea>): ${violations.tableScroll.length}`);
+  violations.tableScroll.forEach(v => console.log(`  • ${v.file}:${v.line}`));
 }
 
 if (violations.retiredDensityWording.length > 0) {

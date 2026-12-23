@@ -34,7 +34,7 @@
     "size": "size-limit",
     "a11y:check": "node scripts/gates/browser/audit-a11y.mjs",
     "a11y:check:tag": "node scripts/gates/browser/audit-a11y.mjs --tag",
-    "story-quality:check": "node scripts/gates/static/audit-story-quality.mjs --check",
+    "story-quality:check": "node scripts/gates/static/audit-content-quality.mjs --check",
     "typecheck:stories": "tsc -p packages/design-system/tsconfig.stories.json",
     "release:auto": "node scripts/tools/release-orchestrator.mjs auto",
     "release:status": "node scripts/tools/release-orchestrator.mjs status",

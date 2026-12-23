@@ -561,9 +561,7 @@ jobs:
           # 「閘要有對照組」共用跑法自己的判定表:略過只認閘明確印出的標記,不看退出碼 —— 沒有 storybook-static 時各閘退出碼不一致(1 與 2 都有),
           # 把 exit 2 一律讀成略過又會把儀器失效(INSTRUMENT-FAIL,也是 exit 2)印成「略過」。
           node scripts/tests/lib/test-gate-selftest-meta.mjs
-          # story 命名紀律(標題 canonical / 禁 jargon / 禁中英夾雜 / 禁驗證備註當名字)。
-          npm run --silent story-quality:check
-          # Storybook 內容品質:非 anatomy 的序號名、literal Markdown / 反引號(棘輪 content-quality-backtick-baseline.json 只准往下)、Autodocs 缺說明、anatomy 顯示名漂移、兩個 CSF 共用 title 等(清單與對照組見閘檔頭)。
+          # Storybook 內容品質:story 標題與名稱(內部代號、佔位文字、夾英文、驗證備註、CSS 術語、序號)、literal Markdown / 反引號、Autodocs 缺說明、anatomy 顯示名漂移、兩個 CSF 共用 title 等(清單與對照組見閘檔頭)。
           npm run test:content-quality
           # 尺寸參數只有一套名字(user 2026-11-11「尺寸:甲」;規則 ds-canonical/references/props-naming.md「尺寸參數」):撐滿 / 跟內容只叫 width="fill" / "hug"、size 只當檔位、
           # 欄位家族不漏原生 width / height、DS 自己不用已停用的舊名。
