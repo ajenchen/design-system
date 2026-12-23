@@ -232,7 +232,7 @@ export const PresenceDotPlacementRule: Story = {
             </div>
           ))}
         </div>
-        <ExampleCaption>一般選單的狀態點為 14 px，大選單為 18 px。比較下方的「個人檔案」，文字都從同一欄開始。</ExampleCaption>
+        <ExampleCaption>一般選單的狀態點為 14 px，大選單為 18 px。「個人檔案」前面沒有狀態點，文字仍和其他選項從同一欄開始。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),

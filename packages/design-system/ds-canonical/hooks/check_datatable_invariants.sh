@@ -12,7 +12,7 @@
 #   B.1(enableRowDrag 沒 getRowId)、B.2(欄定義用 TanStack `size: <數字>`)由只出聲升為擋(exit 2),只擋這次新增的命中;
 #   逐行豁免 `// @datatable-row-drag-skip: <理由>` / `// @datatable-column-size-skip: <理由>`(該行或上一行)。
 #   改準:① 先遮註解再判(舊判式全樹唯一命中 data-table-row-move.tsx:13 是註解裡的 enableRowDrag、
-#   AppShell/_demo-helpers.tsx:107 是註解裡的 `--chrome-header-avatar-size: 1.5rem`,兩筆都是誤判);
+#   AppShell/_demo-helpers.tsx:111 是註解裡的 `--chrome-header-avatar-size: 1.5rem`,兩筆都是誤判);
 #   ② B.2 只比欄定義物件(有 accessorKey / accessorFn,或 helper.accessor / display / group 的參數物件)第一層的 `size: <數字>`,
 #   不再拿整段文字裡任何 `size: 數字`(含 pageSize、icon size)去比;③ B.1 不把 `enableRowDrag={false}` 與型別宣告算成開了拖曳。
 #   r2 併進 B.2 後刪除:r2 與 B.2 判同一件事(兩份 = M17),而且 r2 的修法寫錯(`meta: { width: 'sm'|'md'|'lg' }`;

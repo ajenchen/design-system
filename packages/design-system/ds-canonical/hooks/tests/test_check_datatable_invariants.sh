@@ -300,7 +300,7 @@ fi
 # ── BL-760 hook3b(2026-12-20):B.1 / B.2 升為擋後的判準改準 —— 兩面對照(本段獨立)──
 echo ""
 echo "=== H3B B.1 / B.2 改準 ==="
-# 舊判式全樹兩筆唯一命中,兩筆都是註解(data-table-row-move.tsx:13、AppShell/_demo-helpers.tsx:107)→ 現在不出聲
+# 舊判式全樹兩筆唯一命中,兩筆都是註解(data-table-row-move.tsx:13、AppShell/_demo-helpers.tsx:111)→ 現在不出聲
 run_hook "/r/src/app/row-move.tsx" '
 /** 拖曳的單指標替代路徑:開了 `enableRowDrag` 又傳了 `rowActions` 時,⋯ 選單裡要放它 */
 export function RowMove() { return null }

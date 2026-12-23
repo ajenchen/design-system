@@ -74,8 +74,8 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="whenNot">
-        {/* 理由換成桌機事實(F8 甲:不拿觸控當理由,登記簿 C27 / C28)。反例照稽核 M019 改寫、不拿掉:觸發鈕 secondary + danger
-            (登記簿 E14 破壞性按鈕不用 primary;DS 沒有 tertiary + danger),卡片內容用 DS 的 ItemContent、不再手刻紅框;
+        {/* 理由換成桌機事實(F8 甲:不拿觸控當理由,登記簿 C27 / C28)。反例照稽核 M019 改寫、不拿掉:按下去就直接刪除 → primary + danger
+            (button.spec.md「danger prop — 語意意圖」,BL-890),卡片內容用 DS 的 ItemContent、不再手刻紅框;
             按下去照反例的情境直接刪掉、跳 Toast(登記簿 A16:看得到的按鈕都要能動)—— 警告只在滑過的卡裡,沒停下來看的人就這樣刪了 */}
         <TriggerRule
           title="❌ 刪除警告只藏在預覽裡"
@@ -83,7 +83,7 @@ export const UsageGuidance: Story = {
         >
           <HoverCard>
             <HoverCardTrigger asChild>
-              <Button variant="secondary" danger onClick={() => toast({ variant: 'success', title: '帳號已刪除' })}>刪除帳號</Button>
+              <Button variant="primary" danger onClick={() => toast({ variant: 'success', title: '帳號已刪除' })}>刪除帳號</Button>
             </HoverCardTrigger>
             <HoverCardContent className={cn(HOVER_CARD_SURFACE_CLASS, 'px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]')}>
               <ItemContent className="w-64" label="永久刪除警告" description="此動作會永久刪除所有資料" mode="scanning" />

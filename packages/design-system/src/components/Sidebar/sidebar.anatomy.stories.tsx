@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useArgs } from 'storybook/preview-api'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { LayoutDashboard, Inbox, Folder, Plus } from 'lucide-react'
+import { LayoutDashboard, Inbox, Folder, Hash, Plus } from 'lucide-react'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import {
   SidebarProvider,
@@ -591,17 +591,20 @@ export const VariantMatrix: Story = {
         </div>
       </ExampleSection>
 
-      <ExampleSection title="群組命令（meta）" description="「新增專案」和「查看更多」放在群組末端，文字顏色較淡、字重較輕。執行命令時保留原本的頁面選取。">
+      <ExampleSection title="群組命令（meta）" description="「新增頻道」和「查看更多」放在群組末端，文字顏色較淡、字重較輕。執行命令時保留原本的頁面選取。">
         <div className="border border-border rounded-md p-3 bg-surface">
           <SidebarProvider style={{ minHeight: 'auto' }}>
             <div className="flex flex-col w-full">
-              <TreeView aria-label="專案">
-                <TreeItem id="checkout" icon={Folder} label="Checkout Revamp" />
-                <TreeItem id="billing" icon={Folder} label="Billing Migration" />
-              </TreeView>
+              {/* 頻道只有一層,不會再放子頻道 → 一般選單(sidebar.spec.md「判斷規則」);會長成樹的清單,新增放群組標題右邊(展示「群組動作」) */}
               <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton variant="meta" startIcon={Plus}>新增專案</SidebarMenuButton>
+                  <SidebarMenuButton id="product" startIcon={Hash}>產品討論</SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton id="support" startIcon={Hash}>客服回報</SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton variant="meta" startIcon={Plus}>新增頻道</SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
                   <SidebarMenuButton variant="meta">查看更多</SidebarMenuButton>

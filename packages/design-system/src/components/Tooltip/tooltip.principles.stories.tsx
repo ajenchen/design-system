@@ -47,7 +47,7 @@ export const UsageGuidance: Story = {
             <Tooltip>
               <DialogTrigger asChild>
                 <TooltipTrigger asChild>
-                  <Button variant="secondary" danger>刪除帳號</Button>
+                  <Button variant="secondary">刪除帳號</Button>
                 </TooltipTrigger>
               </DialogTrigger>
               <TooltipContent>此動作會永久刪除所有資料且無法復原</TooltipContent>

@@ -150,7 +150,7 @@ export const CustomLabel: Story = {
   name: '自訂顯示文字',
   render: () => (
     <ExampleGroup className="max-w-sm">
-      <ExampleCaption>同一個網站有多份文件時，用名稱區分連結。點名稱即可開啟原網址。</ExampleCaption>
+      <ExampleCaption>同一個網站有多份文件時，用名稱區分連結，不必讀網址。</ExampleCaption>
       <LinkInput mode="view" value="https://github.com/acme/storefront" label="前台網站原始碼" />
     </ExampleGroup>
   ),

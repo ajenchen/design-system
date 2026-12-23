@@ -44,11 +44,19 @@
  */
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { registerHooks } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
-import * as real from '../../packages/design-system/src/components/DataTable/lib/sort-cycle.ts'
-import * as columnMenu from '../../packages/design-system/src/components/DataTable/lib/column-menu.ts'
-import { canStartColumnFilter } from '../../packages/design-system/src/components/DataTable/lib/column-meta.ts'
+
+// 原始碼用 `@/design-system/…` 引共用小工具(sort-cycle.ts 的 formatCount):純 node 不認得這個別名,照 tsconfig 的 paths 轉成原始檔
+registerHooks({
+  resolve: (specifier, context, next) => (specifier.startsWith('@/design-system/')
+    ? next(new URL(`../../packages/design-system/src/${specifier.slice('@/design-system/'.length)}.ts`, import.meta.url).href, context)
+    : next(specifier, context)),
+})
+const real = await import('../../packages/design-system/src/components/DataTable/lib/sort-cycle.ts')
+const columnMenu = await import('../../packages/design-system/src/components/DataTable/lib/column-menu.ts')
+const { canStartColumnFilter } = await import('../../packages/design-system/src/components/DataTable/lib/column-meta.ts')
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const SELFTEST = process.argv.includes('--selftest')

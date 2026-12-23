@@ -208,7 +208,6 @@ export const Structure: Story = {
             <DemoMenu items={[{ label: '複製連結', done: '已複製連結', doneVariant: 'neutral' }, '移動到資料夾']}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
           </ButtonGroup>
         </ToolbarFrame>
-        <ExampleCaption>開啟「更多」可複製連結。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),
@@ -235,8 +234,8 @@ export const Dividers: Story = {
               <Button variant="text" size="sm" iconOnly startIcon={Edit} aria-label="編輯" />
               <Button variant="text" size="sm" iconOnly startIcon={Download} aria-label="匯出" onClick={done('已匯出檔案')} />
               <ButtonDivider />
-              {/* 列上看得見的 danger 只准「高頻且可逆」(action-bar.spec.md「danger 可見性」)→ 移到垃圾桶、可還原;2026-12-10 BL-379 M-09 前是不可復原的刪除 */}
-              <ConfirmTrash noun="檔案" target="「2026 Q3 營收報告.pdf」">{(open) => <Button variant="text" danger size="sm" iconOnly startIcon={Trash2} aria-label="移到垃圾桶" onClick={open} />}</ConfirmTrash>
+              {/* 列上看得見的破壞性操作只准「高頻且可逆」(action-bar.spec.md「danger 可見性」)→ 移到垃圾桶、可還原(BL-379 M-09);還會再確認 → 不加 danger(button.spec.md「danger prop — 語意意圖」,BL-890) */}
+              <ConfirmTrash noun="檔案" target="「2026 Q3 營收報告.pdf」">{(open) => <Button variant="text" size="sm" iconOnly startIcon={Trash2} aria-label="移到垃圾桶" onClick={open} />}</ConfirmTrash>
             </ButtonGroup>
           </ToolbarFrame>
           <ExampleCaption>移到垃圾桶與其他操作分開。</ExampleCaption>
@@ -612,7 +611,7 @@ export const DismissVsDanger: Story = {
         note="常用且可以復原的操作，才直接顯示垃圾桶按鈕。永久刪除放在「更多」裡。按下後先確認要移除的草稿。"
       >
         <ToolbarFrame title="草稿整理">
-          <ConfirmTrash noun="草稿" target="「季度報告」">{(open) => <Button iconOnly variant="text" danger size="sm" startIcon={Trash2} aria-label="移到垃圾桶" onClick={open} />}</ConfirmTrash>
+          <ConfirmTrash noun="草稿" target="「季度報告」">{(open) => <Button iconOnly variant="text" size="sm" startIcon={Trash2} aria-label="移到垃圾桶" onClick={open} />}</ConfirmTrash>
         </ToolbarFrame>
       </TutorialRule>
     </TutorialPage>

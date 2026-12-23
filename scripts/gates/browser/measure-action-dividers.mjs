@@ -55,7 +55,7 @@ const RATIO_MAX = 0.8
 const CASES = [
   { label: 'Alert 角落 action 群', id: 'design-system-components-alert-展示--corner-action-group' },
   { label: 'BulkActionBar', id: 'design-system-components-bulkactionbar-展示--default' },
-  { label: 'Toast', id: 'design-system-components-toast-展示--interactive', click: '儲存專案' },
+  { label: 'Toast', id: 'design-system-components-toast-展示--interactive', click: '匯入資料' },
   // DataTable 的三個面板(篩選/排序/欄位顯示)走同一個 ButtonDivider,且它們的列高與
   // Notice 一樣是 21px 的 chrome slot —— 也就是「容器比自身內容矮 → 地板生效」那條路徑,
   // 已由上面的 Alert 與 Toast 實測涵蓋(16px / 0.67)。面板本身要靠 Popover 互動開啟,

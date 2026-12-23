@@ -51,7 +51,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <TutorialList>
           <li>需要估算工作量時寫出筆數。只需知道有更新時用圓點。</li>
-          <li>收件匣可限制顯示位數，報表保留確切數字。試著調整<StoryLink kind="Design System/Components/Badge/展示" name="數量上限與更新提醒">未讀數量</StoryLink>，觀察形狀和上限。若常超過上限，考慮提高上限或改用圓點。</li>
+          <li>收件匣可限制顯示位數，報表保留確切數字。試著調整<StoryLink kind="Design System/Components/Badge/展示" name="未讀數量">未讀數量</StoryLink>，觀察形狀和上限。若常超過上限，考慮提高上限或改用圓點。</li>
         </TutorialList>
       </UsageSection>
 

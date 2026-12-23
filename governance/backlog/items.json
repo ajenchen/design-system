@@ -11799,7 +11799,7 @@
         }
       ],
       "order": 52,
-      "orderReason": "排 0.1.0-beta.168(goals 包);剩下的 12 句由 BL-719 的目標覆蓋核對一起判。延後理由(user 原話):「所有北極星目標及其必要改善均屬於 beta.168 的工作範圍。不得擅自延期、縮減目標或把尚未驗證的項目算作完成。」(出處:session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T00:32:38.545Z)",
+      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「兩題都照妳建議」(出處:新成品頁「有 4 件事這一版補不齊，留到下一版可以嗎？」的留言 2026-12-23T01:51:25Z)",
       "suggestion": "user 類待辦加「原話逐句覆蓋」欄:source 每一句逐字對到落地處(檔:行)或寫明不在範圍的理由,機器驗每一句都有對到、對到的路徑存在;規格核對以 source 與這張表為基準(work-process 第 2 點)。",
       "evidence": [
         "tmp/work-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G2 與 4.4 第 5 點",
@@ -12997,7 +12997,7 @@
           "text": "版預算與上限:開工在 ledger.json caps 寫這一版的版預算,162 收尾有第三筆實測後定預設上限(步驟 C3)"
         }
       ],
-      "orderReason": "排 0.1.0-beta.168。依 BL-804 source[7]，與其餘已併入的治理工作同版處理。"
+      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「兩題都照妳建議」(出處:新成品頁「有 4 件事這一版補不齊，留到下一版可以嗎？」的留言 2026-12-23T01:51:25Z)"
     },
     {
       "id": "BL-339",
@@ -29262,6 +29262,12 @@
           "quote": "我問tt:「如果內容有設定最大寬度，那內容是否預設水平置中於 body，且確保內容與左右邊距最小要保持 loose?」",
           "ref": "session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T07:13:52.495Z user 訊息逐字(DS 0.1.0-beta.168 協調者 session;user 說明這是問 TT 的問句,不是定案)",
           "goal": false
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "這東西不是屬於 docs rich text 的定義的部分嗎？為何這一版要拿進來？而且那邊也不是這樣定義的啊？你這樣不就是會飄移？？？？？root cause",
+          "ref": "轉述自看圖頁第三版 https://claude.ai/artifact/524abd8b-b16c-4d1f-b40b-ef4acb345480 的留言 2026-12-23T00:06:35Z(user 親口,逐字)",
+          "goal": false
         }
       ],
       "evidence": [
@@ -29272,10 +29278,141 @@
         "2026-12-17 同族字句逐處判(ec8c32996):改 width-container.tsx 檔頭定位句、width-container.stories.tsx 元件說明、width-container.principles.stories.tsx「和其他寬度設定怎麼選」、ssot-index.md「內容最大寬」列,只改文字;不改 layoutSpace.spec.md 規則 1 與 app-shell.spec.md「相關 spec」那兩句 —— 是 BL-586 user 問「body 的內容是表單內容」那幾句在 layoutSpace 與 AppShell 的落地處(BL-586 覆蓋表的兩個錨字),回答的是表單情境,兩句都指向 width-container.spec.md(ec8c32996 的 commit 訊息把理由寫成「記的是 user 採納的範圍」,不實,以這裡為準);帳本 0.1.0-beta.168/WidthContainer 的 added 條目 note 仍以表單為主,是共用檔既有條目、草稿改不到,交合回時改。",
         "2026-12-17 本機檢查 exit 0:gate-reachability、governance:check、owner-claims --base=604eed5e7、code-pointer-liveness、audit-spec-deadlinks、implements-trace --check-files(規格)、check:llms-txt、test:reciprocal-pointers(重產前紅 1 筆 header-canonical 缺回指,重產後綠);同族改動後再跑 backlog --check、gate-reachability、governance:check、owner-claims、implements-trace(四個改到的檔)、check:llms-txt、release-notes-coverage、code-pointer-liveness 全 exit 0,build:lib 帶鎖。",
         "2026-12-17 規格核對兩輪:r1 必修 3 條(帳本條目段落、同族字句沒列全、consumerImpact 一句查無根據)修於 ec8c32996 與草稿;r2 必修 2 條(不改那兩句的理由不實、stories 兩列寫不隨套件出貨不實)只改草稿文字。報告 tmp/merge168/reports/bl629-review-r1.md、bl629-review-r2.md。",
-        "2026-12-23 更正:「旁邊的目錄跟內容一起包、整組置中」是 2026-12-17 AI 推導,跟 user 2026-12-19 在 workspace 定的「目錄靠右、文章自己置中」相反。user 2026-12-23T00:06:35Z 在看圖頁上指出(逐字)「這東西不是屬於 docs rich text 的定義的部分嗎？為何這一版要拿進來？而且那邊也不是這樣定義的啊？你這樣不就是會飄移？？？？？root cause」。規格改成只包主內容、旁邊那一欄由產品定;workspace 升級時 maxWidth 只放文章的寬"
+        "2026-12-23 更正:「旁邊的目錄跟內容一起包、整組置中」是 2026-12-17 AI 推導,跟 user 2026-12-19 在 workspace 定的「目錄靠右、文章自己置中」相反。user 2026-12-23T00:06:35Z 在看圖頁上指出(逐字)「這東西不是屬於 docs rich text 的定義的部分嗎？為何這一版要拿進來？而且那邊也不是這樣定義的啊？你這樣不就是會飄移？？？？？root cause」。規格改成只包主內容、旁邊那一欄由產品定;workspace 升級時 maxWidth 只放文章的寬",
+        "found-by/user-followup"
       ],
       "verifiedAt": "2f991b841",
-      "doneRef": "0.1.0-beta.168"
+      "doneRef": "0.1.0-beta.168",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "如果內容有設定最大寬度，那內容預設水平置中於 body,且確保內容與左右邊距最小要保持 loose?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:18",
+              "anchor": "只要是內容區裡要最大寬的那一整塊都照這一條"
+            }
+          ],
+          "reason": "「如果內容有設定最大寬度，那內容預設水平置中於 body,且確保內容與左右邊距最小要保持 loose?」:規格寫成不分內容種類,置中、左右至少 loose",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "這樣才是一致的設計語言？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:18",
+              "anchor": "只要是內容區裡要最大寬的那一整塊都照這一條"
+            }
+          ],
+          "reason": "「這樣才是一致的設計語言？」:同上一句,全部內容同一套",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "我問tt:「如果內容有設定最大寬度，那內容是否預設水平置中於 body，且確保內容與左右邊距最小要保持 loose?」",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:18",
+              "anchor": "只要是內容區裡要最大寬的那一整塊都照這一條"
+            }
+          ],
+          "reason": "「我問tt:「如果內容有設定最大寬度，那內容是否預設水平置中於 body，且確保內容與左右邊距最小要保持 loose?」」:同 source[0] 那一題的原問句",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "這東西不是屬於 docs rich text 的定義的部分嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:172",
+              "anchor": "旁邊那一欄放哪裡、怎麼收合由產品的規則定"
+            }
+          ],
+          "reason": "「這東西不是屬於 docs rich text 的定義的部分嗎？」:目錄怎麼放由產品的富文字規定,DS 規格改成只包主內容",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "為何這一版要拿進來？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:172",
+              "anchor": "旁邊那一欄放哪裡、怎麼收合由產品的規則定"
+            }
+          ],
+          "reason": "「為何這一版要拿進來？」:這一版的推導撤掉,DS 不另訂",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "而且那邊也不是這樣定義的啊？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:172",
+              "anchor": "旁邊那一欄放哪裡、怎麼收合由產品的規則定"
+            }
+          ],
+          "reason": "「而且那邊也不是這樣定義的啊？」:照 workspace 已定的「目錄靠右、文章自己置中」,DS 不再寫另一種",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "你這樣不就是會飄移？？？？？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:172",
+              "anchor": "旁邊那一欄放哪裡、怎麼收合由產品的規則定"
+            }
+          ],
+          "reason": "「你這樣不就是會飄移？？？？？」:兩邊各寫一套才會漂移,現在只剩產品那一份",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "root cause",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:172",
+              "anchor": "旁邊那一欄放哪裡、怎麼收合由產品的規則定"
+            }
+          ],
+          "reason": "「root cause」:AI 由「同一塊內容」自己推出要一起包,沒有先查產品已經定過的做法",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
+        }
+      ]
     },
     {
       "id": "BL-630",
@@ -38399,6 +38536,14 @@
           "goal": {
             "notTaken": "同 source[1]"
           }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "這張圖看起來文件樣式沒有套好？此外為何有些標題粗有些標題沒粗？",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T23:43:11.337Z(雲端 session,附步驟頁截圖;user 親口,逐字)",
+          "goal": {
+            "notTaken": "同 source[1],範例頁的文字樣式這一件事"
+          }
         }
       ],
       "suggestion": "① 統一重拍視覺基準;② 給 user 看成品圖,說明「其他範例」那行標題拿掉與表格換樣式兩件事。兩件都完才結項",
@@ -38520,6 +38665,38 @@
           "sentence": "這個問題就是全部storybook都要套用",
           "state": "open",
           "reason": "「這個問題就是全部storybook都要套用」:頁面自己寫的說明字樣式已從 400 處降到 0,測試不准任何一頁再留數字;18 句圖說與輪播都已改完合回,剩重拍視覺基準與給 user 看成品圖。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 4,
+          "sentence": "這張圖看起來文件樣式沒有套好？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/static/story-layer-drift-invariant.mjs:183",
+              "anchor": "2026-12-22:步驟那一則的操作說明貼在最後一步底下"
+            }
+          ],
+          "reason": "「這張圖看起來文件樣式沒有套好？」:操作說明被當成圖說,改成內文放在範例上面;檢查加「操作說明不得寫成圖說」",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
+        },
+        {
+          "source": 4,
+          "sentence": "此外為何有些標題粗有些標題沒粗？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/stories-helpers/examples/section-heading.tsx:33",
+              "anchor": "export const useSectionLevel"
+            }
+          ],
+          "reason": "「此外為何有些標題粗有些標題沒粗？」:998 頁裡 498 頁的第一個標題從標題 3 開始所以不粗;改成每頁最外層一律標題 2,段落底下才是標題 3",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理"
+          }
         }
       ],
       "verifiedAt": "2f991b841"
@@ -42980,7 +43157,7 @@
         "DS 既有立場:packages/design-system/src/components/Rating/rating.spec.md:55「唯讀時接在數值後、括號內的評論數，加千分位」,英文字表也一律加(packages/design-system/src/lib/i18n/en-us.ts:32),但都只管自己那一格,沒有一句管中文預設字。為什麼收斂不了:加 → 每個中文產品的批次操作列從「已選 5370 項」變「已選 5,370 項」、分頁從「共 5370 筆」變「共 5,370 筆」,產品比對字串的測試要跟著改;不加 → 同一個畫面會有兩種寫法(評分、圖表、數字欄位有逗號,批次操作列、分頁、字數沒有),Carbon 與 Polaris 的分頁和字數就是不加",
         "2026-12-23 user 選加。改 18 個檔;i18n-hardcoded-cjk-invariant.mjs 加「數字直接插進預設字 → 紅」,對照組兩格(t() 預設、預設字物件)都紅;第一次跑就抓到漏改的排序順位兩處"
       ],
-      "verifiedAt": "0e51560b9",
+      "verifiedAt": "2f991b841",
       "order": 150,
       "source": [
         {
@@ -43038,7 +43215,7 @@
         "根因:規格早有答案,範例沒照做;核對時把「範例跟規格不一樣」當成還沒決定,變成一題多餘的決策題",
         "2026-12-23 改「群組動作」「群組標題過長」兩則範例、設計規格頁兩處、版面範例共用的側欄(專案群組);「導覽計數徽章」改成「收件匣未讀數」(BL-891)"
       ],
-      "verifiedAt": "0e51560b9",
+      "verifiedAt": "2f991b841",
       "order": 151,
       "source": [
         {
@@ -43594,7 +43771,7 @@
         "根因:三處都是單一元件的寫法跟通則不同(卡片外框在 color.spec.md、連結滑過在 color.spec.md),核對時當成兩份規格互相矛盾,沒有先當成沒照規格的錯",
         "(3) 查到的現況:button.spec.md 規定不再確認的用 primary + danger;還會確認的照位置分,批次操作列與列尾不紅是 AI 推導;設定面板標題列沒寫到,範例裡設定面板用黑、任務面板用紅"
       ],
-      "verifiedAt": "0e51560b9",
+      "verifiedAt": "2f991b841",
       "order": 152,
       "source": [
         {
@@ -43803,7 +43980,7 @@
     {
       "id": "BL-889",
       "oldIds": [],
-      "verifiedAt": "0e51560b9",
+      "verifiedAt": "2f991b841",
       "title": "給 user 看的圖只從正式範例拍,另外做的測試畫面不給看",
       "kind": "user-directed",
       "status": "in-progress",
@@ -43949,7 +44126,7 @@
       "kind": "user-decision",
       "scope": "product-ui-ux-decision",
       "status": "in-progress",
-      "verifiedAt": "0e51560b9",
+      "verifiedAt": "2f991b841",
       "order": 153,
       "rootCause": "danger-red-by-position-not-by-confirm",
       "title": "刪除鈕:點下去還會跳確認的,預設黑字,產品可以改成紅字",
@@ -44060,7 +44237,7 @@
     {
       "id": "BL-888",
       "oldIds": [],
-      "verifiedAt": "0e51560b9",
+      "verifiedAt": "2f991b841",
       "title": "頭像後面的「+N」恆為正圓、最多寫「9+」,而且只接在頭像或標籤後面",
       "kind": "user-directed",
       "status": "in-progress",
@@ -44291,7 +44468,7 @@
     {
       "id": "BL-891",
       "oldIds": [],
-      "verifiedAt": "0e51560b9",
+      "verifiedAt": "2f991b841",
       "title": "給讀者看的範例只放真實情境:極端狀況改測試專用,一個側欄只用一種數量徽章",
       "kind": "user-directed",
       "status": "in-progress",
@@ -44398,7 +44575,7 @@
     {
       "id": "BL-892",
       "oldIds": [],
-      "verifiedAt": "0e51560b9",
+      "verifiedAt": "2f991b841",
       "title": "派工的投入程度照工作內容定、模型不高於協調者;核對者打開範例看",
       "kind": "user-directed",
       "status": "in-progress",
@@ -44473,7 +44650,7 @@
     {
       "id": "BL-893",
       "oldIds": [],
-      "verifiedAt": "0e51560b9",
+      "verifiedAt": "2f991b841",
       "title": "下拉選單的徽章跟時間、人數同一列時,預設放第二行行尾;產品可以自己換位置",
       "kind": "user-directed",
       "status": "in-progress",
@@ -44555,6 +44732,55 @@
             }
           ],
           "reason": "「預期的結果會是照妳建議的樣子，但這些消費者都是有能力再進行客製化調整的」:建議 = 第二行行尾當預設;產品自己放的三個位置寫進規格"
+        }
+      ]
+    },
+    {
+      "id": "BL-894",
+      "oldIds": [],
+      "verifiedAt": "2f991b841",
+      "title": "留到下一版的兩件量測:換成 Codex 做同一組題目的品質對照,和寫入前檢查擋錯幾次",
+      "kind": "user-directed",
+      "status": "open",
+      "order": 157,
+      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「兩題都照妳建議」(出處:新成品頁「有 4 件事這一版補不齊，留到下一版可以嗎？」的留言 2026-12-23T01:51:25Z)",
+      "rootCause": "measurement-needs-owner-login-or-hooked-session",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-write"
+      },
+      "source": [
+        {
+          "date": "2026-12-23",
+          "quote": "兩題都照妳建議",
+          "ref": "轉述自新成品頁 https://claude.ai/artifact/3PcFfBiG4AJaErp9FgfcX4 的留言 2026-12-23T01:51:25Z(留在「有 4 件事這一版補不齊，留到下一版可以嗎？」那一題;建議 = 同意留到下一版;user 親口,逐字;原文存 handoff evidence/review-page-comments.md)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        }
+      ],
+      "suggestion": "(1) 使用者在自己的電腦登入 Codex 後,跑同一組 6 題各 2 次與兩邊的盲評(G-35);(2) 在開著全部檢查、對話紀錄從頭讀得到的工作階段做完一包並記帳,補「擋錯幾次」與「沒啟動幾次」(G-21)",
+      "evidence": [
+        "同一題的另外兩件:花費占比(G-04、G-05)由 BL-338 接手,8 則只存前 60 字的原話(G-28)由 BL-314 接手,都改排下一版",
+        "Claude 那一半 12 次都過設計系統的檢查;Codex 那一半要使用者先登入",
+        "在雲端開一個載入全部檢查的獨立工作階段被自動權限檢查擋下,沒有換別的做法"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "兩題都照妳建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "governance/backlog/goal-coverage.json:536",
+              "anchor": "換一家 AI 做同一件事,品質是不是幾近等價,還"
+            },
+            {
+              "at": "governance/backlog/goal-coverage.json:530",
+              "anchor": "寫入當下會擋的 hook 擋了幾次有數,誤擋幾次"
+            }
+          ],
+          "reason": "「兩題都照妳建議」:同意留到下一版,寫進目標缺口表;同一則留言的第二題(刪掉這台機器上的暫存檔)當場做完"
         }
       ]
     }

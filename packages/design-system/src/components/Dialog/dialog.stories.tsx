@@ -338,7 +338,7 @@ export const LongContent = {
   render: () => <LongMemberListDialog />,
 }
 
-// 觸發鈕後面還有一層確認 → secondary + danger(button.spec.md「danger prop — 語意意圖」;登記簿 E14);
+// 觸發鈕後面還有一層確認 → 預設樣式、不加 danger,紅色留給確認框最後那一顆(button.spec.md「danger prop — 語意意圖」;user 2026-12-23 改,之前是登記簿 E14 的 secondary + danger);
 // 標題一行寫出動作(登記簿 E17「header 只需要寫"是否刪除任務"之類的文案就好了吧?」)、內文寫出對象;確認後跳 Toast 再關閉
 export const Destructive = {
   name: '危險操作',
@@ -347,7 +347,7 @@ export const Destructive = {
       <Toaster />
       <Dialog>
         <DialogTrigger asChild>
-          <Button variant="secondary" danger>刪除專案</Button>
+          <Button variant="secondary">刪除專案</Button>
         </DialogTrigger>
         {/* 確認刪除:單一決策的確認框,開啟期間內容高度不會變 → hug(spec「高度軸」判準);只有一件事 → sm(spec「寬度檔位」);
             後果句綁成說明(aria-describedby,讀屏開啟時連同標題念出;dialog.spec.md「A11y 預設」確認框的後果句) */}
