@@ -82,7 +82,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { expectedCiJobNames } from './ci-full-suite.mjs'
 import { registeredHookNames } from './hook-fire-observability.mjs'
-import { candidateMutantSources, ciJobKeys, ciStepRoles, formatOverlapLines, jobFamily, measureOverlap, scheduledRunsToRead, STEP_SEPARATOR, zeroCatchSteps } from './defense-overlap.mjs'
+import { candidateMutantSources, ciJobKeys, ciStepRoles, commandLines, formatOverlapLines, jobFamily, measureOverlap, scheduledRunsToRead, STEP_SEPARATOR, zeroCatchSteps } from './defense-overlap.mjs'
 import { failureClassFindings, formatFailureClassCoverageLines, readFailureClassCoverage as readFailureClassCoverageAt } from './failure-class-coverage.mjs'
 import { formatConsumerLedgerLines, readConsumerLedger as readConsumerLedgerAt } from './consumer-exemptions.mjs'
 import { FROZEN_LIST_DUE_KEY, judgeDue, locateList, splitListId, listAmount } from './frozen-list-due.mjs'
@@ -3100,10 +3100,11 @@ export function localVsCiSteps({ stepSeconds, jobs, doc, top = 10 }) {
  *   zero-catch —— 零捕獲退場候選的步驟(zeroCatchSteps candidates;鍵 = job 鍵 › 步驟名;定義 = 那一步整段:run / uses / with / env / if);
  *   overlap   —— 檢查重疊的候選 A 步驟(overlapVerdict candidates 的 a;鍵 = job 顯示名去後綴 › 步驟名,同 defense-health/overlap/<鍵>;定義同上)。
  * 一列 = { kind, key, verdict: keep / merge / retire / move(放錯時機)/ remind(降成提醒), reason, window: { prs, runs }(判定時的窗), commit(判定時 HEAD,40 碼),
- *   fingerprint(判定時那一段定義的雜湊前 16 碼,verdictFingerprint), at }。
+ *   fingerprint(判定時那一段定義的雜湊前 16 碼,verdictFingerprint;run 的整行註解與空行不算), at }。
  * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲、檢查重疊、貴又零捕獲判「留」記進 `governance/defense-verdicts/verdicts.json`,被判的那一段沒變就不再列。」
  * 寫入者只有 `node scripts/lib/defense-health.mjs --record-verdict=<ci-cost|zero-catch|overlap> --key=<鍵> --verdict=<keep|merge|retire|move|remind> --reason=<理由> --prs=<n> --runs=<n>`
- *(commit 與 fingerprint 由程式算,不手填;定義在現在的 ci.yml 找不到 → 不寫)。同一個鍵多列 → 最後一列算。只有 keep 會讓候選不再列:
+ *(commit 與 fingerprint 由程式算,不手填;定義在現在的 ci.yml 找不到 → 不寫)。寫入時同一個鍵的舊列拿掉(舊判定在 git 歷史);
+ * 兩條分支各記一列合在一起時最後一列算。只有 keep 會讓候選不再列:
  * 其他四種判了要做,那一段還在且沒變 = 還沒做,照列。紀錄讀不到或形狀錯、現在的 ci.yml 讀不到 → 一列都不拿掉(讀不到 ≠ 都判過)。
  */
 export const DEFENSE_VERDICTS_FILE = 'governance/defense-verdicts/verdicts.json'
@@ -3115,10 +3116,17 @@ const canonicalJson = (value) => (Array.isArray(value) ? `[${value.map(canonical
     : JSON.stringify(value ?? null))
 const shortHash = (value) => createHash('sha256').update(canonicalJson(value)).digest('hex').slice(0, 16)
 
-/** 一個 CI job 在 ci.yml(已 parse)的整段定義 → 雜湊前 16 碼(純函式;鍵順序不影響)。job 不在 → null。 */
+/**
+ * 一步的定義裡會影響執行的部分(純函式):run 的空行與整行註解不算 —— 只改說明不是「定義變了」,不必重判。
+ * run 裡有 here-document(`<<`)→ 照原文:裡面以 # 開頭的一行可能是資料,認不準就當成變了(多判一次,不會少判)。
+ */
+const stepDefinition = (step) => (typeof step?.run !== 'string' || step.run.includes('<<') ? step : { ...step, run: commandLines(step.run).join('\n') })
+
+/** 一個 CI job 在 ci.yml(已 parse)的整段定義 → 雜湊前 16 碼(純函式;鍵順序、run 裡的註解不影響)。job 不在 → null。 */
 export function ciJobFingerprint(doc, key) {
   const job = doc?.jobs?.[key]
-  return job && typeof job === 'object' ? shortHash(job) : null
+  if (!job || typeof job !== 'object') return null
+  return shortHash(Array.isArray(job.steps) ? { ...job, steps: job.steps.map(stepDefinition) } : job)
 }
 
 /** 步驟鍵(job 鍵或 job 顯示名去後綴 › 步驟名)→ 現在 ci.yml 裡那一步(純函式)。對不到 → null。 */
@@ -3145,7 +3153,7 @@ function stepOfKey(doc, key) {
 export function verdictFingerprint(kind, doc, key) {
   if (kind === 'ci-cost') return ciJobFingerprint(doc, key)
   const found = stepOfKey(doc, String(key ?? ''))
-  return found ? shortHash({ job: found.jobKey, step: found.step }) : null
+  return found ? shortHash({ job: found.jobKey, step: stepDefinition(found.step) }) : null
 }
 
 /** 判定紀錄的形狀問題(純函式;寫入前與讀者共用)。空陣列 = 對。 */
@@ -3239,7 +3247,7 @@ export function recordDefenseVerdict({ repoRoot, kind, key, verdict, reason, prs
   const file = join(repoRoot, DEFENSE_VERDICTS_FILE)
   const record = JSON.parse(readFileSync(file, 'utf8'))
   const row = { kind, key, verdict, reason: String(reason ?? '').trim(), window: { prs: Number(prs), runs: Number(runs) }, commit, fingerprint, at: now.toISOString() }
-  const next = { ...record, verdicts: [...(record.verdicts || []), row] }
+  const next = { ...record, verdicts: [...(record.verdicts || []).filter((item) => item?.kind !== kind || item?.key !== key), row] }
   const errors = verdictRecordProblems(next)
   if (errors.length) throw new Error(`判定紀錄不寫:${errors.join(';')}`)
   writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`)

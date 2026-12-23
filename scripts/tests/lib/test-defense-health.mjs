@@ -2224,6 +2224,17 @@ test('S4 判定紀錄:判過 keep 且被判的定義沒變 → 不再列、發�
   assert.ok(verdictFingerprint('overlap', sharded, 'Pixel › Only A'))
   assert.equal(verdictFingerprint('overlap', sharded, 'Pixel › Gate'), null)
   assert.notEqual(verdictFingerprint('zero-catch', COST_DOC, 'cheap › Lint'), stepFp)
+  // 只改 run 裡的整行註解 / 空行 = 說明變了、定義沒變,判過的不必重判;指令、if、env 變了才算。here-document 裡 # 開頭的一行可能是資料 → 照原文算
+  const stepWith = (step) => ({ jobs: { ...COST_DOC.jobs, slow: { ...COST_DOC.jobs.slow, steps: [{ name: 'Gate', ...step }] } } })
+  const prints = (step) => [verdictFingerprint('zero-catch', stepWith(step), 'slow › Gate'), ciJobFingerprint(stepWith(step), 'slow')]
+  const plain = prints({ run: 'node a.mjs\nnode b.mjs' })
+  assert.deepEqual(prints({ run: '# 為什麼先跑 a\nnode a.mjs\n\n  # 改了一行說明\nnode b.mjs\n' }), plain, '只改註解 / 空行 → 指紋不變')
+  for (const [label, step] of Object.entries({
+    '指令換旗標': { run: 'node a.mjs --all\nnode b.mjs' }, '少一行指令': { run: 'node a.mjs' }, '指令被註解掉': { run: 'node a.mjs\n# node b.mjs' }, '換順序': { run: 'node b.mjs\nnode a.mjs' },
+    '加 if': { run: 'node a.mjs\nnode b.mjs', if: "matrix.part == 'a'" }, '加 env': { run: 'node a.mjs\nnode b.mjs', env: { X: '1' } },
+  })) prints(step).forEach((value, index) => assert.notEqual(value, plain[index], `${label} → 指紋要變`))
+  const heredoc = (line) => prints({ run: `cat > x.conf <<'EOF'\n${line}\nEOF\nnode a.mjs` })
+  heredoc('# a=1').forEach((value, index) => assert.notEqual(value, heredoc('# a=2')[index], 'here-document 裡的 # 可能是資料,不當註解'))
   const row = (overrides = {}) => ({ kind: 'ci-cost', key: 'slow', verdict: 'keep', reason: '唯一擋 Windows 捲軸幾何的閘', window: { prs: 3, runs: 48 }, commit: 'c'.repeat(40), fingerprint: fp, at: '2026-12-15T05:00:00Z', ...overrides })
   const record = (...rows) => ({ schemaVersion: 1, verdicts: rows })
   const zeroCatch = { ok: true, candidates: ['cheap › Lint', 'slow › Gate'] }
@@ -2269,8 +2280,11 @@ test('S4 判定紀錄:判過 keep 且被判的定義沒變 → 不再列、發�
     const written = recordDefenseVerdict({ repoRoot: dir, kind: 'ci-cost', key: 'slow', verdict: 'keep', reason: ' 唯一擋 Windows 捲軸幾何 ', prs: '3', runs: '48', git, readDoc: () => COST_DOC, now: new Date('2026-12-15T06:00:00Z') })
     assert.deepEqual(written, { kind: 'ci-cost', key: 'slow', verdict: 'keep', reason: '唯一擋 Windows 捲軸幾何', window: { prs: 3, runs: 48 }, commit: 'd'.repeat(40), fingerprint: fp, at: '2026-12-15T06:00:00.000Z' })
     assert.equal(recordDefenseVerdict({ repoRoot: dir, kind: 'overlap', key: 'Slow browser › Gate', verdict: 'keep', reason: 'B 不涵蓋 A 的捲軸量測', prs: 3, runs: 48, git, readDoc: () => COST_DOC }).fingerprint, stepFp)
+    // 重判同一個鍵:舊的那一列換掉,別的鍵(與同名、不同種類的)不動
+    recordDefenseVerdict({ repoRoot: dir, kind: 'ci-cost', key: 'slow', verdict: 'keep', reason: '重判:仍是唯一擋捲軸幾何的', prs: 3, runs: 60, git, readDoc: () => COST_DOC })
     const saved = JSON.parse(readFileSync(join(dir, DEFENSE_VERDICTS_FILE), 'utf8'))
     assert.deepEqual(verdictRecordProblems(saved), [])
+    assert.deepEqual(saved.verdicts.map((item) => [item.kind, item.key, item.reason]), [['overlap', 'Slow browser › Gate', 'B 不涵蓋 A 的捲軸量測'], ['ci-cost', 'slow', '重判:仍是唯一擋捲軸幾何的']])
     assert.deepEqual(applyDefenseVerdicts({ ciCost: cost, overlap }, { record: saved, doc: COST_DOC }).ciCost.due, [])
     assert.throws(() => recordDefenseVerdict({ repoRoot: dir, kind: 'ci-cost', key: 'gone', verdict: 'keep', reason: 'x', prs: 3, runs: 1, git, readDoc: () => COST_DOC }), /找不到「gone」/)
     assert.throws(() => recordDefenseVerdict({ repoRoot: dir, kind: 'ci-cost', key: 'slow', verdict: 'maybe', reason: 'x', prs: 3, runs: 1, git, readDoc: () => COST_DOC }), /verdict 要是/)

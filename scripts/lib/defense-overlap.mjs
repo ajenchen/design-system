@@ -73,7 +73,8 @@ const SETUP_LINE = /^(?:npm run --silent setup:dependencies|npx --no-install pla
 const BUILD_PREREQUISITE_LINE = /^(?:npm run build:lib|npm run build-storybook|node scripts\/lib\/browser-build-artifact\.mjs --(?:pack|restore)=\S+)$/
 
 const lower = (value) => String(value ?? '').toLowerCase()
-const commandLines = (run) => String(run ?? '').split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
+/** 一步 run 裡真的會跑的那幾行(去空行與整行註解)。「是不是同一步」(零捕獲對回現行步驟、判定指紋)只看這幾行。 */
+export const commandLines = (run) => String(run ?? '').split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
 
 /** 步驟鍵:`<job 身分> › <步驟名>`。job 身分 = 顯示名去後綴(jobFamily);零捕獲傳 ci.yml 的 job 鍵(沒有後綴,jobFamily 不動它)—— 同一支函式、同一種鍵。 */
 export const stepKey = (jobName, stepName) => `${jobFamily(jobName)}${STEP_SEPARATOR}${stepName}`
