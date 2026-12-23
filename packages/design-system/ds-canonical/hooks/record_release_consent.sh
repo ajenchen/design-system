@@ -28,8 +28,9 @@
 # 收據照樣落地、提示送不到。
 #
 # ── main 上記「待綁定」(BL-228)────────────────────────────────────────────────
-# session 停在 main、工作在暫存副本時,user 就是在 main 上說「發版」。main 上判成同意 → orchestrator 記 pending.json
-#(不寫 current.json,待綁定本身不覆蓋任何內容);release:auto 讀到這份工作唯一的 PR 時,綁到 user 說「發版」當下
+# session 停在 main、工作在暫存副本時,user 就是在 main 上說「發版」。main 上判成同意 → 記「待綁定」pending.json
+#(不寫 current.json,待綁定本身不覆蓋任何內容;平常分兩步:先只寫暫存,release:auto 核對過是 user 打的才轉成 pending.json,
+# 見下方「不是 user 打的 prompt 也會觸發本 hook」);release:auto 讀到這份工作唯一的 PR 時,綁到 user 說「發版」當下
 # 那條預覽顯示的那一版(綁的仍是產品內容指紋)。判準、撤回、問句 / 條件不落地與工作分支上完全相同。
 #
 # ── 代理訊息 / 背景通知不算 user 說的(BL-014)──────────────────────────────────

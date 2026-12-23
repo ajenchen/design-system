@@ -1504,7 +1504,7 @@ for (const [list, bad] of [
   // BL-340「閘的輸入縮到真的讀的」(0.1.0-beta.167):瀏覽器閘的輸入縮到它真的讀的 —— 治理文件(ds-canonical、變更帳本、provider-lifecycle 帳本、範本 package.json)
   // 修前選到 2–8 個瀏覽器 job,全是閘原文裡過寬的路徑字面(整個 packages / DS 套件 / template)或別棵樹的程式被算成候選的
   check('閘的輸入縮到真的讀的(BL-340):只改 ds-canonical 文件 / 變更帳本 / provider-lifecycle 帳本 / 範本 package.json → 瀏覽器 job 一個都不選;對照組:閘真的讀的檔照選、指名該選的 job', () => {
-    for (const file of ['packages/design-system/ds-canonical/rules/work-process.md', 'packages/design-system/ds-canonical/references/ssot-index.md', 'packages/design-system/ds-canonical/fork/consumer/lock.json',
+    for (const file of ['packages/design-system/ds-canonical/rules/work-process.md', 'packages/design-system/ds-canonical/references/ssot-consultation.md', 'packages/design-system/ds-canonical/fork/consumer/lock.json',
       'packages/design-system/ds-changes.json', 'packages/governance/canonical/provider-lifecycle.json', 'template/ds-product-template/package.json', 'template/ds-product-template/README.md']) {
       const r = sel([file])
       assert.equal(r.mode, 'selective', `${file}:${r.fullReasons.join(' / ')}`)

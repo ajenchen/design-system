@@ -2,12 +2,12 @@
 # PostToolUse hook: validate `/design-system-audit` final report quality.
 # 2026-05-17 ship — codex Q4 verdict「post-audit stop hook / final report validator」最合理 trigger 位置。
 #
-# Triggers: 任何 Write/Edit 到 `audit-report-*.json` report artifact OR `governance/memory/project_audit_progress.md`
+# Triggers: 任何 Write/Edit 到 `audit-report-*.json` report artifact OR 檔名 `project_audit_progress.md`(稽核進度檔;現在的流程不寫它)
 #           OR `*/C1-final-report*.md`(2026-07-14 加:C.1 決策清單真實載體,原 scope 漏 = Validator H/K 永不 fire)
 #
-# 驗證:
-#   (a) NO-SAMPLE invariant — report 不含「sample top N / subset / pick top X」keyword
-#   (b) matrix-derived full dispatch — report 應列齊當前 dim coverage 紀錄(或明示 N/A 跳過理由)
+# 驗證(其餘會擋的條件見下方各 Validator 段):
+#   (a) NO-SAMPLE invariant — report 不含「sample top N / subset / pick top X」keyword(只提醒,不擋)
+#   (b) 維度涵蓋 — 報告提到的維度號比清單少就記一筆;只有這一筆時不擋也不印,有別的項目一起出現才看得到
 #   (c) audit-prompts.md coverage — 若 missing dim prompt → 擋
 #   (d) deep final report 必須記錄 same-run knowledge-prune + governance-coverage receipt;
 #       progress artifact 缺 receipt 時不擋,當場把提醒交給模型(governanceContext)
@@ -146,7 +146,7 @@ elif [ "$REVIEW_MODE" = unspecified ] && [ "$_HAS_DECISION_ITEMS" -eq 1 ]; then
 fi
 
 # ─ Validator A: NO-SAMPLE ─────────────────────────────────────────────────
-# 清單 = design-system-audit/SKILL.md「禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」」全部 + sampled top / too many to scan;與 stop_self_audit.sh SAMPLE_RE 同一組(2026-12-07 BL-311 對齊,原本少後三項)
+# 清單 = design-system-audit/SKILL.md「禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」」全部 + sampled top / too many to scan
 if grep -qE 'sample top [0-9]+|sampled top|subset|pick top [0-9]+|top hot|sampled components|sample evidence allowed|heavy agent needed|full sweep deferred|too many to scan' "$FILE_PATH" 2>/dev/null; then
   SAMPLE_HIT=1
   WARNINGS="${WARNINGS}\n  ❌ [A] NO-SAMPLE violation:report 含 sample subset keyword,違反 audit-full-sweep canonical(governance/memory/feedback_audit_discipline_full_sweep_deterministic_preflight.md「Sub-rule 1 — NO-SAMPLE 全盤掃」)"
@@ -199,7 +199,7 @@ fi
 # ─ Validator F: A.1b story-vs-code adversarial pass recorded(2026-05-30 403-finding 偷懶 anchor)─
 #   deep-audit report 必含「每 component 讀 .tsx 逐句比對宣稱」的 story-vs-code verdict。缺 = 該 pass
 #   沒跑/沒記 = 前期偷懶 failure mode。偵測 report 是否含 story-vs-code 證據 keyword;deep-audit 規模
-#   report(提 ≥ 10 dim)卻無此 pass = BLOCKER-class warning(走 prune-chain inject 提醒補跑)。
+#   report(提 ≥ 10 dim)卻無此 pass = 直接擋(exit 2),訊息叫人補跑。
 if [ "$DIM_COUNT" -ge 10 ]; then   # 只對 full/deep-audit 規模 report 要求(小 scoped report 豁免)
   if ! grep -qiE 'story-vs-code|FALSE_CLAIM|claimsVerified|宣稱.*(真實|code)|A\.1b|逐句比對' "$FILE_PATH" 2>/dev/null; then
     WARNINGS="${WARNINGS}\n  🔴 [F] Story-vs-code adversarial pass 缺席:deep-audit report(${DIM_COUNT} dim)無 A.1b per-component story-vs-code verdict 證據。202 FALSE_CLAIM(2026-05-30)正是此 pass 沒跑 → 補跑 A.1b(讀每元件 .tsx + wrap lib 逐句驗 anatomy/a11y/spec 宣稱)再出 report。"

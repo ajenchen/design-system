@@ -29,7 +29,7 @@ description: 一批 bug 修完後跑一次:從每個修正 commit 抽出根因�
 
 ---
 
-## Workflow(5 phases)
+## Workflow
 
 ### Phase 0 — 抓 root-cause anti-pattern
 

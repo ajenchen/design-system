@@ -20,17 +20,17 @@
 # @implements packages/design-system/ds-canonical/rules/self-verify.md#Anti-pattern 「❌ 宣告「全做完 / 全部完成」前沒自己掃全庫有沒有指到舊名、舊檔的地方(AGENTS.md mindset 第 3 條)」
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「判的對象先是交付物(檔案差異、工具呼叫紀錄、待辦正本、頁面清單)」
 set -uo pipefail
-# Stop hook: AI self-audit — detect 3 anti-patterns + inject corrective context.
+# Stop hook:收尾時的自我檢查。每一項判什麼、擋不擋,寫在下面各自的「Mechanism」段;這裡只列最早的三項。
 #
-# 1. Claim-verification gap:assistant claimed「verified / done / 全部 / pass / 完成」
-#    in transcript but no verify cmd(tsc / hook test / compile / audit)ran this turn
+# 1. Claim-verification gap:回覆說 verified / 0 errors / done. 之類(字面 = CLAIM_RE),本回合卻沒跑過算數的驗證
+#    (= VERIFY_RE;裸 `tsc -b` 不算)→ 擋
 # 2. Auto-prune trigger:spec > transition cap(case 表)→ inject(開場檔行數只由 session_start_governance_check.sh Check 1 判)
 #    /knowledge-prune chain reminder
-# 3. Repeated-topic detector:user 問同 topic ≥ 3 turns within session → inject
-#    /ensure-canonical reminder(M19 trigger phrase auto-pipeline)
+# 3. Repeated-topic detector:user 在同一個 session 說觸發詞累計 ≥ 5 次、或同一個詞累計 > 10 次(門檻見 Mechanism 3)
+#    → 提醒 /ensure-canonical(M19 trigger phrase auto-pipeline)
 #
 # Why: M14 / M19 markdown rules rely on AI memory(unreliable). 本 hook 是 mechanical
-# 落地 — AI 不需要記得自我審查,hook 強制 inject 反思 prompt to next turn。
+# 落地 — AI 不需要記得自我審查:該擋的當場擋,只提醒的由 inject_pending_self_audit.sh 下一輪送出。
 #
 # Triggers: every Stop event(low cost ~50ms per turn)。
 
@@ -204,7 +204,7 @@ if [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ]; then
     # 型別證明 = `npm run build:lib`(或 `tsc -p <project>`);其餘真驗證:測試、閘、稽核、hook 測試。
     VERIFY_RE='(npm run (build|test|typecheck|hooks:test|governance:check|check:|story-quality|a11y)|tsc -p |bash packages/design-system/ds-canonical/hooks/tests|compile-stories|design-system-audit|visual-audit)'
     if ! grep -qE "$VERIFY_RE" <<< "$THIS_TURN_TOOLS"; then
-      WARNINGS="${WARNINGS}\n  • Claim-verify gap:你說 verified / done / 完成 等,但本 turn 沒有任何真驗證(型別 = npm run build:lib;測試 / 閘 / 稽核;tsc -b 不算)。下輪實跑驗證或撤回 claim。"
+      WARNINGS="${WARNINGS}\n  • Claim-verify gap:你說 verified / all pass / 0 errors / done. 之類,但本 turn 沒有任何真驗證(型別 = npm run build:lib;測試 / 閘 / 稽核;tsc -b 不算)。下輪實跑驗證或撤回 claim。"
       # 標記 CRITICAL — Mechanism 1 升 BLOCKER(2026-04-30 升級):AI claim done 但無驗證
       # = 100+ 次重複 failure mode。不再 silent log,exit `decision: block` 強制 turn 不結束。
       CRITICAL_CLAIM_VERIFY=1
@@ -403,7 +403,7 @@ ANSWERED_TEXT_JQ='def sentence_count: [splits("[。！？!?\n]+") | select(test(
 #      交辦管道只看「這一則回覆」(REPLY_START_LINE 之後):說出口的話收不回來,被擋之後只看補正那一則,否則永遠擋。
 #   ② 強交辦(以「! 」開頭的一行、行內 `! 、對話框 + 貼上 / 輸入 / 執行 / 打 + 指令代稱、貼到 / 貼進對話框):被擋紀錄從
 #      「上一則真 user 提問」起算,即本輪加上一輪 —— 涵蓋 (b)(c)。不拿掉「有被擋」這個前提:M36(b) 管的是被擋之後把動作
-#      丟回 user,沒被擋時教 user 用 `!` 不在這條規則內(Test 66)。
+#      丟回 user。沒被擋時,交出 git / npm / node / sh 指令照樣擋,由下方「2026-11-28 擴充」那一段判(Test 66)。
 #   ③ 一般交辦(在終端機打、你(要)(自己)跑 / 打 … + 指令、英文 run that command / waiting for you to …):被擋紀錄從「最後一則真 user
 #      提問」起算。真 user 提問 = lib/_turn_boundary.sh 的 human(Stop hook 回饋 / 背景工作通知 / system-reminder /
 #      `!` 指令的輸入輸出 / 對話接續摘要都不是;有 origin 欄位時只認 origin.kind = human)。2026-11-21 前這裡另有一份
@@ -1514,7 +1514,7 @@ fi
 # | 工具 | Threshold 哲學 | 對應本 hook |
 # |------|---------------|-------------|
 # | Bugsnag | occurrence count = 5 before alerting | trigger ≥ 5 |
-# | PagerDuty | time-window dedup = 5 min | dedup window 30m(below) |
+# | PagerDuty | time-window dedup = 5 min | 不用時間窗:最近 5 筆都是同一段提醒就不再寫(WARN_REPEATED)|
 # | Datadog Watchdog | mean + 2σ outlier detection | dynamic threshold(≥ 100 baseline samples) |
 # | ESLint | max-warnings = 10 | topic > 10 |
 # | Sentry | alert frequency = 10 events/hour | topic > 10 |
@@ -1671,7 +1671,7 @@ stop_block_allowed() { # <id> <text> <最多擋幾次>;0 = 可以擋(並記一�
 if [ "${CRITICAL_CLAIM_VERIFY:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
   if stop_block_allowed M1 "$LAST_ASSISTANT" 1; then
     REASON=$(printf '%s' \
-      "🚨 CLAIM-VERIFY GAP BLOCKER:你 claim「verified / done / 完成」但本 turn 沒跑任何真驗證(型別 / 測試 / 閘 / 稽核 / 視覺)。立刻 (a) 跑對應驗證(型別證明 = npm run build:lib;本 repo 的 tsc -b 不檢查 DS 原始碼,不算),OR (b) 在本 turn 明確撤回 claim(打「撤回 claim」/「未驗證」)。否則 turn 不結束。" \
+      "🚨 CLAIM-VERIFY GAP BLOCKER:你 claim「verified / all pass / 0 errors / done.」之類,但本 turn 沒跑任何真驗證(型別 / 測試 / 閘 / 稽核 / 視覺)。立刻 (a) 跑對應驗證(型別證明 = npm run build:lib;本 repo 的 tsc -b 不檢查 DS 原始碼,不算),OR (b) 在本 turn 明確撤回 claim(打「撤回 claim」/「未驗證」)。否則 turn 不結束。" \
       "本機制 = M20 100+ 次 failure mode 升 BLOCKER(原 silent inject → block)。")
     governance_stop_block M1 "$REASON"
   fi

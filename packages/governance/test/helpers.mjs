@@ -43,7 +43,7 @@ export async function makeRepository() {
     'packages/design-system/ds-canonical/hooks/registrations.json': '{"schemaVersion":1,"hooks":{}}\n',
     'packages/design-system/ds-canonical/hooks/registrations.schema.json': '{"type":"object"}\n',
     'packages/design-system/ds-canonical/rules/meta-patterns.md': '# Fixture meta patterns\n',
-    'packages/design-system/ds-canonical/references/ssot-index.md': '# Fixture references\n',
+    'packages/design-system/ds-canonical/references/ssot-consultation.md': '# Fixture references\n',
     'packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md': auditSkill,
     'packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md': '# Fixture rubric\n',
     'packages/design-system/ds-canonical/skills/shared-tool/SKILL.md': sharedSkill,

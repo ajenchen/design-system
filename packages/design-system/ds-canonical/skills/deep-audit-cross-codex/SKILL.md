@@ -67,10 +67,10 @@ The bundle must enumerate the current coverage-matrix `PURE-JUDGMENT` dimensions
 frozen manifest component; the importer binds it to the exact run/manifest/Git/inventory/
 rubric/provider identities at `review/waived-self-review.json`. `PASS`, `FINDINGS`, and
 `UNOBSERVED` are explicit records. This route is always `independent=false` and
-`assurance=self-attested`; coverage may be complete, and `unverifiedModelCoverage` remains a
-loudly-visible trust downgrade(`complianceStatus=blocked` + counts)。`promotionEligible` 自
-2026-08-04 起是可達 gate:complete coverage + 零 open findings 即通過——trust downgrade 是誠實
-註記而非結構性永假(永遠同值的 gate 零資訊量;`governance/planning/2026-08-02-cloud-compat-and-deep-audit-baton.md` §7 第 9 項)。
+`assurance=self-attested`, so `complianceStatus` always reads `blocked`: a label meaning no
+independent reviewer checked this run, not a stop. Whether the run passes is `promotionEligible`:
+complete coverage and zero open findings(`scripts/tools/verify-deep-audit-coverage.mjs`; why:
+`governance/planning/2026-08-02-cloud-compat-and-deep-audit-baton.md` §7 第 9 項)。
 
 ## Owner composition
 

@@ -94,7 +94,7 @@ description: Audit product UI code (not the design system itself) for correct de
 
 ### Checkpoint 1 — Triage evidence receipt
 
-先分類再動手。嚴重度與「誰決定」是兩件事,兩個都照 [references/report-template.md](references/report-template.md)「Severity 分類」。P0、P1、P2E 自己修,只有 P2H 交使用者決定。
+先分類再動手。嚴重度與「誰決定」是兩件事,兩個都照 [references/report-template.md](references/report-template.md)「Severity 分類」。P2E 自己修,P2H 交使用者決定。
 
 **產品端結束前收據**(2026-12-19 BL-714 (a)):產品 repo 改到畫面檔時,出貨的 `check_fork_product_quality.sh` 在結束前擋一次、要綁這次改動的收據(本技能在產品端的機械觸發);範圍、逐類判的判斷類與收據格式 → `references/audit-checks.md`「判斷類逐類判」。
 

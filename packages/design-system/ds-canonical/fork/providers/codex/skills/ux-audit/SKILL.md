@@ -65,7 +65,7 @@ description: Behavior audit by operating the screen — keyboard, focus, ARIA st
 1. **動畫時間**:照 `node_modules/@qijenchen/design-system/src/tokens/motion/motion.spec.md`「產品怎麼寫動效」的情境表(150 / 200 / 250ms)。更長的要有 `@motion-allow` 理由,播放時不擋輸入。
 2. **減少動態**:系統要求減少動態時,會移動或縮放的不播(同一節)。
 3. **縮放一格**:照 `../visual-audit/references/visual-checklist.md`「10. Zoom / step 幅度」。
-4. **滑過延遲**:提示 500ms、滑過卡片 700ms(`tokens/motion/motion.spec.md`)。
+4. **滑過延遲**:提示 500ms、滑過卡片 700ms(`node_modules/@qijenchen/design-system/src/tokens/motion/motion.spec.md`)。
 5. **拖曳**:指標拖出範圍仍跟著走,放開或失去焦點就停。
 
 ### Phase 5 — 狀態與髒資料
@@ -89,7 +89,7 @@ description: Behavior audit by operating the screen — keyboard, focus, ARIA st
 | P0 | P2E | 只用鍵盤打開「篩選」再按 Esc | 焦點跑到頁首 | 回到「篩選」按鈕 | Phase 1 第 7 項 |
 ```
 
-嚴重度與誰決定(P2E 自己修、P2H 交使用者)都照 `../product-ui-audit/references/report-template.md`「Severity 分類」。例:按鈕按空白鍵沒反應,違反寫明的規則 → P0。報告交回呼叫的人接著修,不停下來等確認。
+嚴重度與誰決定(P2E 自己修、P2H 交使用者)都照 `../product-ui-audit/references/report-template.md`「Severity 分類」。報告交回呼叫的人接著修,不停下來等確認。
 
 ## 相關
 

@@ -31,7 +31,7 @@ description: 把累積的 user 糾正紀錄(user-corrections.jsonl)去重、分�
 
 ---
 
-## Workflow(5 phases)
+## Workflow
 
 ### Phase 0 — Scan + dedup
 

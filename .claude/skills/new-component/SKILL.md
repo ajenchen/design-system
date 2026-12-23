@@ -55,7 +55,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 - Family 1、2:列的結構照 `packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md`,用 `<MenuItem>` 與插槽元件,不重寫。
 - Family 3:照 `packages/design-system/src/components/Button/button.spec.md` 的 Pill Layout。
 - Family 4:照 `packages/design-system/src/components/Field/field-controls.spec.md`。
-- 都不是:寫 3-5 行理由,說明為什麼不是前四種。規格檔頭的 `family`:自己一種結構的填 `self-contained`(例:Switch、Slider);由好幾個區塊組成的填 `composite`(例:Dialog、DataTable)。
+- 都不是:在規格的「定位」段寫 3-5 行理由,說明為什麼不是前四種。規格檔頭的 `family`:自己一種結構的填 `self-contained`(例:Switch、Slider);由好幾個區塊組成的填 `composite`(例:Dialog、DataTable)。
 
 ### Phase 3 — 寫 spec.md(先 spec 後 code,spec 是 judgment home)
 

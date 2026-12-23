@@ -31,7 +31,6 @@
 | `third-party-licenses.md` | 加相依之前、改公開 Storybook 或 npm 產物時:要附哪些授權聲明 |
 | `engineering-check-rules.md` | 改安裝、CI 環境、視覺基準、豁免時:沒有別的正本的工程要求 |
 | `scenario-definition.md` | 兩種使用方式(直接 fork DS / 用範本開產品)各由哪些檔與流程負責 |
-| `certified-surfaces.md` | 要把某個 AI 執行環境標成「已認證」時;狀態只看 `infra/governance/providers/certifications.json` |
 | `governance-audit-coverage.md` | 每個治理檔由哪個稽核看、多久看一次 |
 | `meta-patterns-enforcement.md` | meta-patterns 各條由哪支 hook / 閘擋 |
 | `runtime-evidence-retention.md` | 本機的稽核 / 審查證據與 `infra/governance/runtime/` 留多久、怎麼清 |

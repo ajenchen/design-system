@@ -94,7 +94,7 @@ Scan:同概念(同 keyword / 同 canonical)出現在 ≥ 3 個不同 home 寫完
 - **Stale memories**:只枚舉 repository SSOT `governance/memory/*.md`；以 `git log -- governance/memory/<file>`、`governance/memory/MEMORY.md` index 與 `governance/memory/contract.json` 判斷。不得讀取或回寫任何 provider home/cache 來決定 authority。
 - **Unused skills**:`skill-invokes.jsonl` 3 月 0 invoke(除非是 rare-event skill,例 `delivery-handoff`)。
 - **Commands / context-fork agents**(2026-07-10 hunt 補,原零掃描):先讀 `packages/governance/canonical/providers.json` 的 `canonical.roots.commands` 與 `canonical.roots.contextForkAgents`,再對這兩個 canonical tree 做 enumeration。Commands 對照 `skill-invokes.jsonl`(命令同走 registered skill invocation log);context-fork agents 無 invoke log → 用 canonical file 的 git log recency + 讀者清單判 dead(對話紀錄每家 agent 格式不同、換機器就沒有,不當證據)。Provider views 只驗 generated projection,不參與 dead/retire 決策。
-- **References orphan**:候選是 `--inventory`「沒有別的檔提到」那一段,照 references/scope-and-proof.md「列完整的讀者清單」查整個 repo,扣掉檔案自己與 README 索引。執行與指引的讀者都是 0 才是候選。不自己挑資料夾:2026-11-17 只搜 skills / AGENTS / spec / hooks,把 drag-canonical、certified-surfaces、tailwind-gotchas 誤報成孤兒。Provider views 只驗交付完整性,不能反向證明 canonical 在使用。
+- **References orphan**:候選是 `--inventory`「沒有別的檔提到」那一段,照 references/scope-and-proof.md「列完整的讀者清單」查整個 repo,扣掉檔案自己與 README 索引。執行與指引的讀者都是 0 才是候選。不自己挑資料夾:2026-11-17 只搜 skills / AGENTS / spec / hooks,把 drag-canonical、tailwind-gotchas 誤報成孤兒。Provider views 只驗交付完整性,不能反向證明 canonical 在使用。
 - **斷掉的段名指標**:`--inventory`「段名指標斷掉」逐個判:段落改名了 → 改指標;內容已不在 → 找到現在的住處改指,找不到就連那句指引一起判。
 - **Stale marker 兌現**(2026-07-10 hunt 補):`marker='stale''-pending-prune'; git grep -lF -e "$marker" -- packages/design-system/ds-canonical governance AGENTS.md` → 命中即列 update/retire 候選；命令與教學文字不得直接含 marker literal 造成自命中；generated provider view 的同源命中不重複計數。
 

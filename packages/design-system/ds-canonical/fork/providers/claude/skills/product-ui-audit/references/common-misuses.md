@@ -24,7 +24,7 @@
 | 用 `Coachmark` 講錯誤 | 要使用者處理的用 `<Alert variant="error">`;欄位填錯用欄位自己的錯誤訊息 | `alert.spec.md`「何時用」 |
 | 寬內容用原生 `overflow-x-auto` | `<ScrollArea>` 裡加 `<ScrollBar orientation="horizontal" />`。`DataTable` 自己會捲,外面不包 | `scroll-area.spec.md`「Orientation」 |
 | 圖片或影片容器寫 `aspect-video` | `<AspectRatio ratio={16 / 9}>` | `aspect-ratio.spec.md`「何時用」 |
-| 用品牌主色標狀態(`<Tag className="bg-primary">進行中</Tag>`) | `<Tag color="blue">進行中</Tag>`,意思由文字講 | `tag.spec.md`「禁止事項」 |
+| 用互動色標狀態(`<Tag className="bg-primary">進行中</Tag>`) | `<Tag color="blue">進行中</Tag>`,意思由文字講 | `tag.spec.md`「禁止事項」 |
 | 寫 Tailwind 預設色(`text-red-500`、`bg-blue-100`) | 語意色(`text-error`、`bg-info-subtle`) | `color.spec.md` |
 
 ### ❌ 自寫 flex+icon+title+desc 垂直居中
@@ -50,7 +50,7 @@
 />
 ```
 
-圖示大小、字級、間距與上下位置都由 `Empty` 擺。`placement` 照 `components/Empty/empty.spec.md`「垂直定位(DS 擺,消費端不寫上下 class)」那張表選。原本包層的 `py-12` 與置中 class 拿掉,不搬到 `Empty` 上(寫入時的檢查會擋)。
+圖示大小、字級、間距與上下位置都由 `Empty` 擺。`placement` 照 `empty.spec.md`「垂直定位(DS 擺,消費端不寫上下 class)」那張表選。原本包層的 `py-12` 與置中 class 拿掉,不搬到 `Empty` 上(寫入時的檢查會擋)。
 
 ## 加一列之前
 

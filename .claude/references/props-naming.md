@@ -19,7 +19,7 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「元件
 
 | 這個 prop 在做什麼 | 名字的形狀 | 哪個條件一變,就換別的形狀 |
 |---|---|---|
-| 放一顆圖示(`LucideIcon`) | 在一段字或值的前 / 後 → `startIcon` / `endIcon`(只開放一邊也叫這個) | 零件本身就是那顆圖示、同一行沒有字(頭像、空狀態的大圖、純圖示的動作鈕)→ `icon`;兩個不同的部位各有一顆 → 部位名放最前面(`headerStartIcon`、`footerStartIcon`;同 `labelEndContent` 的組法) |
+| 放一顆圖示(`LucideIcon`) | 在一段字或值的前 / 後 → `startIcon` / `endIcon`(只開放一邊也叫這個) | 零件本身就是那顆圖示、同一行沒有字(頭像、空狀態的大圖、純圖示的動作鈕)→ `icon`;兩個不同的部位各有一顆 → 部位名放最前面:`<部位>StartIcon` / `<部位>EndIcon`(組法同 `labelEndContent`;圖示還沒有現成的例子) |
 | 放內容(`ReactNode`) | 內容的身分固定 → 用身分:`avatar`、`actions`、`footer`、`emptyState` | 放什麼由產品決定、只知道放在哪 → `startContent` / `endContent`;要指明哪一行 → 「列後面的位置」 |
 | 讓產品整塊自己畫 | `render` + 東西(`renderEventTile`) | 只在 DS 畫好的版面裡補一塊 → 上一列 |
 | 受控狀態 | 名詞 + `default` + 名詞 + `on` + 名詞 + `Change`(`page` / `defaultPage` / `onPageChange`) | 一塊東西開或關、展開或收合 → `open` / `defaultOpen` / `onOpenChange`,不另取 `collapsed` / `expanded`;元件自己關不了、只能請外層關 → 關閉的回呼改用 `onClose`(分法見「關閉 / 移除類 callback canonical」);一次記很多個 → `expandedIds`;能不能收合是另一件事 → `collapsible` |
@@ -31,7 +31,7 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「元件
 | 布林:現在的狀態 | 形容詞,不加 `is`(`disabled`、`loading`、`selected`) | 逐列才知道 → 「逐列函式」 |
 | 幾種樣子擇一 | 開一個列舉,不開好幾個布林:外觀 `variant`、放在哪種環境 `surface`、直排橫排 `orientation`、整個元件換一種做事方式(編輯 / 唯讀這類)`mode` | 只有大小不同 → `size`;新造的多字值用 kebab-case(`'move-to'`),`status` 兩族的現成值照原樣寫(`'inProgress'` 不改) |
 | 逐列 / 逐項取值、准不准某個動作 | 「逐列函式」「列的搬移」 | — |
-| 通知產品發生了什麼 | `on` + 受詞 + 動詞(`onRowMove`);受詞只有一種時省略(`onRetry`) | 關閉、取消、移除、刪除、清空 → 下一段;移除與刪除的字序相反,動詞在前、東西在後(`onRemoveAttachment`) |
+| 通知產品發生了什麼 | `on` + 受詞 + 動詞(`onRowMove`);受詞只有一種時省略(`onRetry`) | 關閉、取消、移除、刪除、清空 → 「關閉 / 移除類 callback canonical」;移除與刪除的字序相反,動詞在前、東西在後(`onRemoveAttachment`) |
 | 介面上的字 | 整組一個 `labels` 物件 | 只有一句讀屏名稱 → `<東西>AriaLabel`(`closeAriaLabel`) |
 | 傳 DOM 元素 / 寬高 | 「傳元素的參數」 / 「尺寸參數」 | — |
 
@@ -110,19 +110,19 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 
 | 要表達的事 | 名字 | 值 | 例 |
 |---|---|---|---|
-| 寬怎麼長(撐滿 / 跟內容 / 固定) | `width` | `'fill'`(撐滿容器)\|`'hug'`(跟內容)\|數字(px,固定寬)—— **每個元件只列自己支援的值**。Dialog 收寬度檔名或數字,兩種都是最大寬(`../../src/components/Dialog/dialog.spec.md`「寬度檔位」) | `<Select width={160}>`、`<Button width="fill">`、`<Input width="hug">`、`<DialogContent width="lg">` |
+| 寬怎麼長(撐滿 / 跟內容 / 固定) | `width` | `'fill'`(撐滿容器)\|`'hug'`(跟內容)\|數字(px,固定寬)—— **每個元件只列自己支援的值**。Dialog 收寬度檔名或數字:平常就是那麼寬,螢幕放不下才往內縮(`../../src/components/Dialog/dialog.spec.md`「寬度檔位」) | `<Select width={160}>`、`<Button width="fill">`、`<Input width="hug">`、`<DialogContent width="lg">` |
 | 高怎麼長 | `height` | 同上(Dialog:`'fill' \| 'hug'`;Textarea:只有 `'fill'` = 撐滿所在 flex 直欄剩下的高度,`../../src/components/Textarea/textarea.spec.md`「Rows / 高度控制」)。產品自己做的控件要同一個行為 → 根出口的 hook `useFieldFillHeight()`,不是參數(`../../src/components/Field/field.spec.md`「產品自己寫的控件怎麼撐滿剩下的高度」) | `<DialogContent height="hug">`、`<Textarea height="fill">` |
 | 表格一行內容的列有多高(標準列高) | `standardRowHeight` | 數字(px)。它可以調得比該檔矮,所以不是下限、不叫 `minRowHeight`。怎麼算 → `../../src/components/DataTable/data-table.spec.md`「四、行高模式」 | `<DataTable standardRowHeight={56}>` |
-| 上下限 | `minWidth` / `maxWidth` / `minHeight` / `maxHeight` | 數字(px);需要 CSS 單位或關鍵字時另收字串(例:`'100%'`、`'none'` = 沒有上限)。`minWidth` 只能把元件自己的下限往上拉(第 8 條) | `<DataTable maxHeight={400}>`、`maxHeight="none"` |
+| 上下限 | `minWidth` / `maxWidth` / `minHeight` / `maxHeight` | 數字(px);只有最大高另收 CSS 字串(`'none'` = 沒有上限)。`minWidth` 只能把元件自己的下限往上拉(第 8 條) | `<DataTable maxHeight={400}>`、`maxHeight="none"` |
 | 大小檔位(跟密度一起變的高度 / 字級 / 內距) | `size` | `'sm' \| 'md' \| 'lg'`(Button / SegmentedControl 多一檔 `xs`) | `<Select size="sm">` |
 | 子部位的寬 | `<部位>Width`;同一個寬度寫在哪個元件上都用同一個名字 | 數字(px)\|CSS 長度字串(比例寬) | Field / FieldGroup 的 `labelWidth` |
-| 子部位的下限 | `<部位>MinWidth` | 數字(px)。**第 8 條的例外**:傳入值就是有效下限、可以比預設小;不傳 = 元件給的預設值。理由:可壓縮的標題任何寬都畫得出來、只是截斷,這個下限只是「縮到多窄就開始收別的零件」的界線,越小越好、各處可以不同(`../../src/patterns/action-bar/action-bar.spec.md` 第七節「下限」列)。依據:user 2026-12-04 D13 原話(問句)「…標題這種東西的最小寬度感覺就是因地制宜，但預設可以 160,要改都可以改？應該是這樣？」 | `<Calendar titleMinWidth={120}>`(預設 128) |
+| 子部位的下限 | `<部位>MinWidth` | 數字(px)。**第 8 條的例外**:傳入值就是有效下限、可以比預設小;不傳 = 元件給的預設值。理由:這種部位再窄也畫得出來、只是截斷(例:標題),這個下限只是「縮到多窄就開始收別的零件」的界線,越小越好、各處可以不同(`../../src/patterns/action-bar/action-bar.spec.md` 第七節「下限」列)。依據:user 2026-12-04 D13 原話(問句)「…標題這種東西的最小寬度感覺就是因地制宜，但預設可以 160,要改都可以改？應該是這樣？」 | `<Calendar titleMinWidth={120}>`(預設 128) |
 | 使用者可拖寬的面板 | `widthRange`(能拖的範圍)/ `defaultWidth`(起始寬)/ `width`(受控) | `widthRange` = `{ min, initial, max }`(px),上下限就寫在這裡,這三個元件沒有 `minWidth` / `maxWidth`;另外兩個是數字(px) | Sidebar / AppShellAside / AgentPanel |
 
 **規則**:
 1. **撐滿 / 跟內容只准用 `width="fill"` / `width="hug"`**。禁止 `fullWidth` / `block` / `autoWidth` / `autoHeight` / `fluid` / `stretch` / `shouldFitContainer` 這類同義名(外部各家的名字,M23:DS 已有 canonical 就不採外部名)。
-2. **數字一律是 px**。只有需要比例或 CSS 關鍵字的地方才另收字串(`labelWidth="30%"`、`maxHeight="100%"`)。rem 固定寬(跟使用者字級縮放)沒有參數管道,刻意要 rem 的地方用 class(DataTable 篩選列兩格,`field-control-group.spec.md`「禁止事項」末條)。
-3. **名字要說行為**:是上限就叫 `max*`,不叫 `height` / `width`;`fill` 只表示「永遠撐滿」,「依內容、上限是格子」不能叫 `fill`。
+2. **數字一律是 px**。另收 CSS 字串的只有 `labelWidth`(`"30%"`)與最大高(`maxHeight="100%"`);`width`、`minWidth`、`maxWidth` 不收(`maxWidth="40rem"` 不行)。rem 固定寬(跟使用者字級縮放)沒有參數管道,刻意要 rem 的地方用 class(DataTable 篩選列兩格,`field-control-group.spec.md`「禁止事項」末條)。
+3. **名字要說行為**:是上限就叫 `max*`,不叫 `height` / `width`(浮層的 `width` 不算上限:Dialog、Sheet、Popover 平常就是那麼寬,螢幕放不下才內縮);`fill` 只表示「永遠撐滿」,「依內容、上限是格子」不能叫 `fill`。
 4. **`size` 只表示檔位**,不得拿來當寬度或長度。**只管寬的檔位放在 `width`、不另開 `size`**(Dialog;user 2026-11-15 回「其他的部分照你建議我沒有意見」採納):一個元件只有一個寬度參數,檔名與數字是同一個軸上的值。例外(已存在,不擴張):正方形媒體的 `size` = 邊長 px(Avatar / CircularProgress / AgentLogo;Avatar 另收 `'fill'`)。資料欄位與複合字不受這條管(`FileInfo.size` 位元組、`pageSize` / `maxSize` 是數量 / 位元組)。DataTable 欄定義用 `meta.width` 不用 TanStack `size`,理由同。
 5. **改名 / 移除照下方「相容政策」**,不留舊名。舊名與新寫法的對照在變更帳本(`../../ds-changes.json` 的 `0.1.0-beta.149` 與 `0.1.0-beta.160` 兩節),本檔不抄。
 6. **拿掉漏出來的 HTML 原生 `width` / `height`**:欄位家族(Input / NumberInput / LinkInput)的 `<input type="text">` 原生 width / height 沒有作用,型別上必須 Omit,改走 DS 的 `width` 軸;否則 `<Input width="hug">` 型別會過、畫面毫無反應。
@@ -263,7 +263,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
    | `text-only` | 只動註解 | 不帶欄位:拿掉註解後前後相同 |
 
    **機械閘**:`scripts/gates/static/user-review-page.mjs`(`npm run test:review-page`,CI 必跑)守欄位形狀與判定,頁面只准由它產生(`--page`);發布當下 hook `check_review_page_publish.sh` 比對頁面項目 ⊆ 機器算的給看集合;形狀判定住 `../../tools/changes/ledger.mjs` 的 `reviewPageProblems`。
-7. **範例改名、併掉或拿掉**(2026-12-22,BL-837;沒登記,產品的 `@story-baseline` 標記會變成「指到不存在的範例」而被擋):同一個 commit 把舊名寫進套件根目錄的 `ds-story-moves.json`「下一版」那一節,值是現在看哪一則(整則拿掉就寫最接近的那一則)。產品標記寫舊名照樣算數(`../hooks/lib/_story_baseline_target.sh`),GitHub Release 說明列出這一版的舊名 → 新名。新名後來又被拿掉 → 把舊的那幾筆改指現在看的那一則。漏登記、新名不存在、舊名又出現,都由第 4 條那支機械閘判紅。
+7. **範例改名、併掉或拿掉**(2026-12-22,BL-837;沒登記,產品的 `@story-baseline` 標記會變成「指到不存在的範例」而被擋):同一個 commit 把舊名寫進套件根目錄的 `ds-story-moves.json`,放在下一個版本號底下(跟變更帳本同一個鍵),值是現在看哪一則(整則拿掉就寫最接近的那一則)。產品標記寫舊名照樣算數(`../hooks/lib/_story_baseline_target.sh`),GitHub Release 說明列出這一版的舊名 → 新名。新名後來又被拿掉 → 把舊的那幾筆改指現在看的那一則。漏登記、新名不存在、舊名又出現,都由第 4 條那支機械閘判紅。
 8. **說明的長度**(2026-12-22,BL-837):GitHub Release 說明最多 125,000 字元,超過要到 npm 發布之後才失敗。說明超過 118,000 字元時產生器依序縮:「解掉的待辦」只列編號 → 「範例改名或併掉」只留則數 → 條目後面的規格出處拿掉;縮過的段都寫明完整清單在哪、附連結,條目本身不縮。縮到底還是太長 → 第 4 條那支機械閘紅(草稿 PR 就看得到),`npm run release:status` 也印同一個判定。
 
 **機械閘**:`scripts/gates/static/compat-policy-invariant.mjs`(`npm run test:compat-policy`,CI 必跑):NC1 0.x 下 DS 原始碼不得有 `@deprecated`;NC2 DS 原始碼與規格不得拿「向後相容 / backward compat / 保留一個版本」當理由(「」引文與指回本段的句子除外);NC3 規則 1「`fix` 的修法」那一行列的修法與 `LEDGER_FIX_OPS` 逐項相同(多寫、少寫都紅)。`scripts/gates/static/public-surface-invariant.mjs`(`npm run test:public-surface`,CI 必跑):跟上一個發布 tag 比整個公開介面(exports 子路徑與出口、出口走得到的型別成員、出貨 CSS 自訂屬性、@utility、預設值),每個破壞性差異都要對到帳本一條,寫了卻沒發生、改名的 to 不存在、spec 不是出貨檔都紅,已發布的節逐位元不改。另外 `scripts/gates/static/sizing-props-invariant.mjs` R1 / R2 與 `scripts/gates/static/token-creation-invariant.mjs` C10 依同一支政策判。

@@ -5,10 +5,10 @@
 Classify the target from evidence, not provider identity:
 
 - **source repository**: owns `packages/design-system/src` and canonical governance sources;
-- **consumer repository**: consumes the design-system package and owns product code;
+- **consumer repository**: consumes the design-system package and owns product code. Product repositories use the independent-review skill; this one stops here;
 - **out of scope**: neither condition is true; return `REVIEW-BLOCKED`.
 
-For a source repository, include canonical governance, package sources, specifications, stories, tests, template sources, and the product canary. For a consumer repository, include the installed immutable governance snapshot, local product code, local governance overlays, and upgrade evidence. Never propose edits inside installed dependencies.
+For a source repository, include canonical governance, package sources, specifications, stories, tests, template sources, and the product canary. Never propose edits inside installed dependencies.
 
 ## 2. Freeze inputs
 

@@ -68,7 +68,7 @@ description: Pre-merge gate for a new or heavily refactored design-system compon
 
 跑完後:
 
-1. 發現逐條分嚴重度與「誰決定」(P2E 自己修、P2H 交使用者),都照 `packages/design-system/ds-canonical/skills/product-ui-audit/references/report-template.md`「Severity 分類」。P2H:先做完不受影響的部分,收尾時一次列給使用者;決定之前,那一項不改,也不簽結。
+1. 發現逐條分嚴重度與「誰決定」(P2E 自己修、P2H 交使用者),都照 `packages/design-system/ds-canonical/skills/product-ui-audit/references/report-template.md`「Severity 分類」。P2H:題目備妥就先送,其餘照做不等(`propose-options`「給 user 的決策頁」);決定之前,那一項不改,也不簽結。
 2. 寫下這次學到的:新的誤報、新的模式、使用者的糾正。格式見 `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md`「Phase 4 — Final report + memory + Self-improvement(強制)」。
 
 ### Phase 5 — 簽結(receipt，不是 approval checkpoint)

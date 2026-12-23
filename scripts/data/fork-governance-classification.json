@@ -71,12 +71,10 @@
             "knowledge-prune",
             "governance-health",
             "canonical-reviewer",
-            "governance-status",
             "standard-release",
             "codify-corrections",
             "consumer-feedback-triage",
             "ensure-canonical",
-            "codex-collab",
             "deep-audit-cross-codex"
           ],
           "bucket": "DROP",

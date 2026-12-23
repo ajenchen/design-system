@@ -39,10 +39,10 @@ PR 已經由 CI 對改到的元件跑過渲染與斷言,同一個 commit 有結�
 |---|---|
 | 浮層打開 | `test-only` 的 `OpenSnapshot` 範例(`node_modules/@qijenchen/design-system/ds-canonical/rules/story-rules.md`「預設開啟的模態浮層 story」) |
 | 滑過 | 場景寫 `interaction: { action: "hover", selector }`(`scripts/lib/visual-audit-interaction.mjs`,目前唯一支援的 action;其他 story 仍需 `play()` + `userEvent.hover()`;這支互動程式是 DS repo 專用,使用端用自己的瀏覽器截圖流程)。要拍滑過的底色與邊框,一律用前一種:`userEvent.hover()` 只觸發程式事件,不會出現 CSS 的滑過樣式 |
-| 鍵盤焦點、提示出現 | `play()` 把焦點移到觸發元件,並設 `demoFocus: 'keep'`(`rules/story-rules.md`「示範時的焦點」) |
+| 鍵盤焦點、提示出現 | `play()` 把焦點移到觸發元件,並設 `demoFocus: 'keep'`(`story-rules.md`「示範時的焦點」) |
 | 按下 | `play()` 加 `userEvent.pointer()` |
 
-`play()` 的工具從檔頭靜態匯入(`rules/story-rules.md`「Storybook 版本與匯入路徑」):
+`play()` 的工具從檔頭靜態匯入(`story-rules.md`「Storybook 版本與匯入路徑」):
 
 ```tsx
 import type { StoryObj } from '@storybook/react-vite'

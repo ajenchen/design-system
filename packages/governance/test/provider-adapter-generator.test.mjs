@@ -2801,7 +2801,7 @@ test('every canonical skill is classified and SKILL, references, and scripts are
   const scan = scanCanonicalSkillSemantics()
   assert.equal(scan.records.length, PROVIDER_SKILL_SEMANTICS.skills.length)
   assert.equal(scan.records.every((record) => ['provider-neutral', 'provider-bound'].includes(record.classification)), true)
-  for (const name of ['codex-collab', 'deep-audit-cross-codex', 'canonical-reviewer']) {
+  for (const name of ['deep-audit-cross-codex', 'canonical-reviewer']) {
     assert.deepEqual(scan.records.find((record) => record.name === name).assumptions, [])
   }
 

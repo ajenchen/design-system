@@ -140,7 +140,6 @@ const mRuleTextFiles = [
   'CLAUDE.md',
   `${CANONICAL}/rules/README.md`,
   `${CANONICAL}/rules/meta-patterns.md`,
-  `${CANONICAL}/skills/codex-collab/references/brief-template.md`,
   `${CANONICAL}/skills/deep-audit-cross-codex/references/phase-a-workflow.md`,
   `${CANONICAL}/skills/deep-audit-cross-codex/references/phase-b-codex-brief.md`,
   '.claude-plugin/plugin.json',

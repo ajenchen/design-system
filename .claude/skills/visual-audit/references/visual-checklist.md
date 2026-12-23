@@ -5,7 +5,7 @@
 **共同規則**
 
 - 座標以截圖左上角為 0,0,單位 px。同一項的量測點用同一張圖、同一個縮放比例。
-- 容差:距離 ±1px(截圖的次像素誤差),比例 ±5%;第 1 項四邊內距不給容差。第 10 項的區間已經含容差,不再加 5%。
+- 容差:距離 ±1px(截圖的次像素誤差),比例 ±5%,下面每一項的「相等」「等於」都含;只有第 1 項四邊內距不給容差。第 10 項的區間已經含了,不再加 5%。
 - 合格線的順序:元件規格 → token 與 pattern 規格 → 本檔。規格寫了什麼值就照什麼值(包含寫明不對稱),不必附理由。
 - 三處都沒寫合格線 → 不判 FAIL,記「規格缺口」。要拿世界級做法當建議時,當場查官方文件或原始碼並附連結;沒有連結的產品名不能當依據。
 - 機器已經量的(第一層 `report.json` 的對比與幾何斷言、`audit:a11y`、`lint:imports`)讀結果,不再用眼睛估。
@@ -46,7 +46,7 @@
 
 - **量**:同一份清單每一列,圖示右緣到文字左緣的距離。
 - **合格**:每一列都相等。
-- **判準住**:`patterns/element-anatomy/item-anatomy.spec.md`。
+- **判準住**:`packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md`。
 - **例**:五列裡四列 8px、一列 12px → FAIL。
 
 ## 7. 容器寬度 fill
@@ -80,7 +80,7 @@
 
 - **量**:同一個元件、同一個狀態,亮暗各一張。對比讀第一層 `report.json`,不用眼睛估;眼睛看框線、分隔線、陰影還在不在。
 - **合格**:文字對比 ≥ 4.5:1,大字 ≥ 3:1;框線與陰影在深色下仍看得到;規格寫明固定深色的區塊(例:檔案檢視器)在亮色主題下仍是深色。
-- **判準住**:`packages/design-system/src/tokens/color/color.spec.md`、`tokens/elevation/elevation.spec.md`「層級」;陰影只用 `--elevation-*`:`packages/design-system/ds-canonical/rules/ui-development.md`「Tailwind 5 條核心」第 3 條。
+- **判準住**:`packages/design-system/src/tokens/color/color.spec.md`、`packages/design-system/src/tokens/elevation/elevation.spec.md`「層級」;陰影只用 `--elevation-*`:`packages/design-system/ds-canonical/rules/ui-development.md`「Tailwind 5 條核心」第 3 條。
 - **例**:浮層在深色主題下陰影不見 → FAIL。
 
 ## 12. Overflow indicator 遮擋
@@ -92,7 +92,7 @@
 ## 13. 箭頭按鈕定位(Carousel / ImageViewer)
 
 - **量**:左箭頭到左邊、右箭頭到右邊的距離;箭頭的垂直位置;有沒有壓到文字。
-- **合格**:左右距離相等,而且是 token 值(例:`--layout-space-tight`);垂直置中;可以蓋在圖片上,不得壓在文字上(`packages/design-system/src/components/Carousel/carousel.spec.md`「箭頭覆蓋範圍(canonical)」)。
+- **合格**:左右距離相等,離邊多遠照元件規格或它的設計規格頁(輪播:`packages/design-system/src/components/Carousel/carousel.anatomy.stories.tsx`「離 slide 邊緣 12px」);垂直置中;可以蓋在圖片上,不得壓在文字上(`packages/design-system/src/components/Carousel/carousel.spec.md`「箭頭覆蓋範圍(canonical)」)。
 - **例**:左 8px、右 16px → FAIL。
 
 ## 不在 13 項裡的

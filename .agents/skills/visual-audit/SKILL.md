@@ -43,7 +43,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 1. **定目標**:從使用者指的畫面、這次改到的檔、第一層的 `report.json` 與 story 清單找。查得到就不問使用者。
 2. **沒有截圖就自己拍**:用既有的 Storybook 或產品截圖流程。視窗大小、密度、主題、元件尺寸取自同一次拍攝的紀錄,不用猜的。
 3. **真的拿不到圖**(沒有瀏覽器,或擋在只有本人能做的事,例:要本人登入;完整清單在 `AGENTS.md` 的 `canonical-decision-authority` 區塊「Human-only boundaries」):先做完其他準備,只請使用者做那一件事。拿到之前,量不到的項目記「無法判定」並寫缺哪張圖,結論寫「證據不足」,不寫通過。不需要畫面的稽核照跑。
-4. **規格沒寫這個值**:這一項記「規格缺口」,交給規格的主人補,算 P2E;補哪個值會造成產品／UI／UX 真取捨時才算 P2H。P2E 是自己修,P2H 是交使用者決定,判法見 `packages/design-system/ds-canonical/skills/product-ui-audit/references/report-template.md`「Severity 分類」。
+4. **規格沒寫這個值**:這一項記「規格缺口」,由接手修的人補進該寫它的那份規格,算 P2E(使用端缺的是 DS 的規格 → 回報 DS repo);補哪個值會造成產品／UI／UX 真取捨時才算 P2H。P2E 是自己修,P2H 是交使用者決定,判法見 `packages/design-system/ds-canonical/skills/product-ui-audit/references/report-template.md`「Severity 分類」。
 
 「看起來有點歪」不是稽核結論,每一條都要有量到的數字或指得出來的位置。
 
@@ -104,7 +104,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 - 額外觀察:{規格沒寫、只是看起來怪的:截圖座標 + 描述}
 
 ## 下一步
-- 先修幾何類(1、3、4),再修文字類
+- 先修第 1、3、4 項,再修其他項
 - 無法判定的要補:{哪張圖};規格缺口要補:{哪份規格、哪個值}
 - 第一層缺的:{哪個元件、哪個狀態的場景,或哪個數字的斷言}
 ```
@@ -114,10 +114,9 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 把報告位置、每種結果的數字與 FAIL 摘要交回呼叫的人,由接手的人做:
 
 1. FAIL 有現成規則可循,或只是工程／治理原因還沒查清 → P2E,自己修完再驗。查不清就回報卡在哪裡,不把它標成通過。
-2. 要改產品／UI／UX SSOT、而且收斂後仍有真取捨 → P2H:先做完不受影響的部分,收尾時一次列給使用者;決定之前,那一項不改(哪些算,照 `AGENTS.md` 的 `canonical-decision-authority` 區塊)。
-3. 額外觀察如果只是清單或場景少了一項,補上去不改變任何規則 → P2E,接手的人補;要變成新規則才照第 2 點判。
+2. 要改產品／UI／UX SSOT、而且收斂後仍有真取捨 → P2H:題目備妥就先送,其餘照做不等(`propose-options`「給 user 的決策頁」);決定之前,那一項不改(哪些算,照 `AGENTS.md` 的 `canonical-decision-authority` 區塊)。
+3. 「第一層缺的」場景與斷言 → P2E,接手的人補。額外觀察留在報告裡;要加成新的查核項時,照第 2 點判。
 
 ## 相關
 
-- 哪一支稽核報哪一種問題 → `packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md`「同一個問題誰報」。
 - 像素差比對由 `visual-regression` CI 做(DS repo 專用;使用端用自己的截圖基準),本技能不取代它。

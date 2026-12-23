@@ -15,9 +15,9 @@ originSessionId: a689a78e-f264-4c1f-b881-0859a7a12135
 - exact UI/UX choice(顏色、尺寸、interaction、文案、pattern 等)
 - 明確 directive(採用／保留／改成哪一個具體選擇)
 
-`OK`／`push`／`ship`／`全部做完`／Standing Engineering Delegation 等 generic workflow 語句都不是產品決策。工程 remediation 不需這些字；產品／UI／UX 真取捨缺 exact decision → 中文具體列選項與 tradeoff,題目備妥就先送、其餘照做不等(`propose-options` SKILL「給 user 的決策頁」)；unknown fail closed。
+`push`／`ship`／`全部做完`／Standing Engineering Delegation 等 generic workflow 語句都不是產品決策。產品／UI／UX 真取捨缺 exact decision → 中文具體列選項與 tradeoff,題目備妥就先送、其餘照做不等(`propose-options` SKILL「給 user 的決策頁」)；unknown fail closed。
 
-單獨一個「可以 / OK」「做完 / 繼續」怎麼算,規則正本 = `AGENTS.md#canonical-decision-authority`(exact target + choice)與 `packages/design-system/ds-canonical/rules/meta-patterns.md` M36(a)。
+單獨一句「可以 / OK」:上一則訊息裡只有一個講明對象與做法的提案 → 算核准它;同時開著好幾個、沒指名哪一個 → 不算。「做完 / 繼續」只算把已經同意的做完。規則正本 = `AGENTS.md#canonical-decision-authority`(exact target + choice)與 `packages/design-system/ds-canonical/rules/meta-patterns.md` M36(a)。
 
 ## User 原話 SSOT(2026-05-15)
 
@@ -38,5 +38,5 @@ originSessionId: a689a78e-f264-4c1f-b881-0859a7a12135
 
 本體只住 `AGENTS.md#canonical-decision-authority` 與 `packages/design-system/ds-canonical/skills/standard-release/SKILL.md`(五步與 1.5 合併前的發版同意),本檔不重述。那兩處沒寫、仍有效的兩條:
 
-- operation digest 為可選佐證——有引且相符可加強、有引但不符 fail-closed、未引不阻擋(強制引 digest 屬已拆除的 per-PR 簽章同族儀式,835b519e 先例)。
+- operation digest(綁定這次改動內容的雜湊)可引可不引:引了且相符 = 加強佐證,引了但不符 = fail-closed,沒引 = 不阻擋(強制引它的 per-PR 簽章已拆除)。
 - 額外 release 的 incident 證據:只有另有 evidence ref 綁定 incident ID、failure class、published version 的 post-publish blocker 或 security incident 才可額外 release。
