@@ -672,10 +672,12 @@ export function auditWorkflowSources(sources, {
     add(baseVerifierFile, 'WF-BASE-VERIFIER', `verify-authority-candidate (protected-base verifiers on pull_request) is incomplete: ${baseVerifierFailures.join('; ')}`)
   }
 
-  const composition = sources['.github/workflows/composition-fidelity.yml'] || ''
-  if (!/--require-mappings\b/.test(composition)) add('.github/workflows/composition-fidelity.yml', 'WF-NONVACUOUS', 'composition required check must reject zero executable mappings')
-
   const ci = sources['.github/workflows/ci.yml'] || ''
+  // 樣板複製品比對:CI 至少跑一次,而且每一次(--selftest 除外)都帶 --require-mappings —— 一組對照都沒有要紅,不是安靜通過
+  const fidelityRuns = executableSource(ci).replace(/\\\r?\n/g, ' ').split(/\r?\n/).filter((line) => /\bcomposition-fidelity-visual-diff\.mjs\b/.test(line) && !/\s--selftest\b/.test(line))
+  if (!fidelityRuns.length || !fidelityRuns.every((line) => /\s--require-mappings(?=\s|$)/.test(line))) {
+    add('.github/workflows/ci.yml', 'WF-NONVACUOUS', 'composition required check must run in CI and reject zero executable mappings')
+  }
   if (/always\(\).*pages_ready/.test(ci)) add('.github/workflows/ci.yml', 'WF-DEPLOY-ON-FAILURE', 'production deploy may not bypass a failed Verify job')
   if (/(?:pages|id-token):\s*write|actions\/deploy-pages@|actions\/upload-pages-artifact@/.test(ci)) {
     add('.github/workflows/ci.yml', 'WF-CI-PRIVILEGE', 'PR/manual CI must remain read-only and may not build, upload, or deploy with Pages/OIDC authority')

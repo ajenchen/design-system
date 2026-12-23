@@ -332,6 +332,9 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['layer-order', 'coachmark-corner']) treeNavigation.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     treeNavigation.onlyIn(/^node scripts\/gates\/browser\/composition-fidelity-visual-diff\.mjs --selftest$/, 'b')
     treeNavigation.onlyIn(/^node scripts\/gates\/browser\/composition-fidelity-visual-diff\.mjs \\$/, 'b')
+    // 圖放在 .git/ 底下(隱藏路徑):少了 include-hidden-files 會靜靜傳出空的
+    assert.deepEqual(treeNavigation.raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => [s.if, s.with?.name, s.with?.['include-hidden-files']]),
+      [["failure() && matrix.part == 'b'", 'composition-fidelity-artifacts', true]], 'verify-browser-tree-navigation:樣板複製品比對失敗時,第 b 格要上傳兩邊的圖與差異圖')
     // 2026-12-10(BL-046,0.1.0-beta.162 合回點 2):verify-browser-focus-inputs(CI 48469919164 瀏覽器閘那一步跑到第 17 支撞 25 分上限被取消)拆三格,
     // 切法照第一次讀回 CI 48482228311 的逐支秒數(記在 ci.yml 該 job 檔頭):a 拖曳 + DatePicker 打字開啟(CI 788 秒那一支)、b 焦點指示 + 區間預覽 + LinkInput 兩支 + Textarea + 共用承擔者焦點、c 選單 / 滑過後綴 / 殼層等十一支。
     const focusInputs = splitJob('verify-browser-focus-inputs', ['a', 'b', 'c'])

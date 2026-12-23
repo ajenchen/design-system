@@ -1515,7 +1515,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 20,
-      "hash": "sha256:330642d01d284c0e113ae16f0056300797b9668eee985ac90b7f630a127943ef",
+      "hash": "sha256:5667da4cf202d2468ebcf7af6b2e52b8a49beb732ce06863ca4daf2ec2b410d7",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1633,7 +1633,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:6d112813e9e931ffc81eb341e57a9525f253ae5d7a35310b83653bd1d91aaf4b",
+      "hash": "sha256:f2105f9eba9441fddb3bf630dde25a51596277ebc6bd8171cc6624900feaff53",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2878,21 +2878,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:7b6bc2d45a059a3b3608d9d6feb1bb69ccbf99d0fed91ce42faecad064d19bba",
+      "hash": "sha256:20932c6ac44514c322ff86d310835f26bd8aaa8164176b2223471fca4b45fbce",
       "id": "release-workflow-security-auditor",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/audit-workflow-security.mjs",
-      "size": 50947,
+      "size": 51274,
       "type": "file"
     },
     {
-      "hash": "sha256:bab38130fd195c8bb260fcfc0e924d7f53f5e79e14e489147113b62fb6396cda",
+      "hash": "sha256:9a4cbd1ddf687ae645e470099b458e1eac9d1a123a8a85f82a3ec303c5d42fe0",
       "id": "release-workflow-security-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-workflow-security.mjs",
-      "size": 89392,
+      "size": 90612,
       "type": "file"
     },
     {
@@ -2902,7 +2902,7 @@
         "scripts/generated/"
       ],
       "files": 1013,
-      "hash": "sha256:a875715b520dcdcb518d7754f2c53b70c008f3e72393236f39a9f8a1e80ab635",
+      "hash": "sha256:3b421a0fb22492057043ee8c960616bfbaa5356ff62ba746924b6bfd9b35baed",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
