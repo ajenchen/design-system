@@ -5,12 +5,12 @@
 #   依 user 2026-05-27 永久指令 governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md);
 #   各自的判定(執法等級 + 理由)只寫在該 helper 檔頭第 2 行,這裡不重抄。
 # 退場、不再加回來的四支(偵測判不出規格說的那件事,規則回規格當指引):
-#   _layout_space_canonical.sh —— 教的是 v1 的 block 相鄰判法;間距看 layoutSpace.spec.md 規則 3 親疏。
-#   _hardcoded_strings.sh —— 規範是「文案可被覆寫」(packages/design-system/src/lib/i18n/README.md「Fallback chain」),它量的是有沒有中文字串沒標
+#   _layout_space_canonical.sh(檔案已不存在)—— 教的是 v1 的 block 相鄰判法;間距看 layoutSpace.spec.md 規則 3 親疏。
+#   _hardcoded_strings.sh(檔案已不存在)—— 規範是「文案可被覆寫」(packages/design-system/src/lib/i18n/README.md「Fallback chain」),它量的是有沒有中文字串沒標
 #     i18n-allow:有後備的預設字串照樣被抓,標了卻不能覆寫的照樣放行。
-#   _person_data_richness.sh —— 規範(packages/design-system/src/components/ProfileCard/profile-card.spec.md「DS-wide PersonData 預設展示一致 canonical」)
+#   _person_data_richness.sh(檔案已不存在)—— 規範(packages/design-system/src/components/ProfileCard/profile-card.spec.md「DS-wide PersonData 預設展示一致 canonical」)
 #     講的是展示 ProfileCard 時要給什麼;它只看單行 `{ name, avatarUrl }` 字面值,判不出是否會展示 ProfileCard。
-#   _cva_default_sync.sh —— 碰到 cva 就印同一句「去核對三方」,沒有偵測;三方漂移(cva ↔ spec ↔ anatomy)由 design-system-audit dim 1 稽核。
+#   _cva_default_sync.sh(檔案已不存在)—— 碰到 cva 就印同一句「去核對三方」,沒有偵測;三方漂移(cva ↔ spec ↔ anatomy)由 design-system-audit dim 1 稽核。
 #
 # 輸出契約(registrations.json outputMode = governance-context-or-block):
 #   - 每支 helper:exit 0 不出聲 / exit 0 + stdout 一個 PostToolUse governanceContext(既有違規清單)/
