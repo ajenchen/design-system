@@ -117,7 +117,7 @@ function ComboboxTagStack({
       // multiSelect 動態 +N」+ `data-table.spec.md`「禁止事項」「Tag 不可被外層 overflow-hidden 裁掉邊框」)。
       // Trade-off:長 tag 觸發 +N 提前(160 + gap + overflowW > available 較 quick)— acceptable per user。
       // Round 2 dynamic slot maxWidth 提案經 user + codex 共識撤回(3 chicken-and-egg fatal,KISS 勝)。
-      renderTag={(item) => <Tag size={tagSize} className={cn('shrink-0', disabledClass)}>{item.label}</Tag>} />
+      renderTag={(item) => <Tag size={tagSize} className={disabledClass}>{item.label}</Tag>} />
   )
 
   if (bare) return content
@@ -805,7 +805,7 @@ function CustomCombobox({
             renderTag={(item) => (
               tagRenderer
                 ? tagRenderer(item, () => handleRemove(item.value), tagState)
-                : <Tag size={size} className="shrink-0 relative z-10"
+                : <Tag size={size} className="relative z-10"
                     onRemove={() => handleRemove(item.value)}>{item.label}</Tag>
             )}
             renderHiddenTag={renderHiddenTag}

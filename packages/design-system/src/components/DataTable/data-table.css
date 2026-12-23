@@ -390,6 +390,11 @@
      每次開始捲都要等主執行緒。用 opacity 不用 transform:transform 會讓分數倍率的線落到不同的裝置像素。 */
   will-change: opacity;
 }
+/* 對話框裡不給這一層:對話框置中時常停在半個像素,這一圈自己一層會各自對齊,上緣那條線就不見了。對話框本身有圓角裁切,
+   開始捲本來就要等主執行緒,給了也沒有好處。 */
+:is([role='dialog'], [role='alertdialog']) [data-data-table-outer]::after {
+  will-change: auto;
+}
 /* 捲動區的焦點框(data-table.tsx `.dtScrollStopRing`):捲動區的 Tab 停點在捲動盒裡、0 大小,框畫在盒外同 main 中間捲動區的位置,
    只在停點 :focus-visible 時出現(停點的 focus / blur / keydown 標 data-visible;不用 :has(),見 data-table.tsx scrollStopRingRef)。 */
 .dtScrollStopRing {

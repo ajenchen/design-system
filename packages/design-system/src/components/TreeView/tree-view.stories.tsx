@@ -877,6 +877,8 @@ export const RowActions: Story = {
 type WikiNode = { id: string; label: string; children?: WikiNode[] }
 const dropNode = (nodes: WikiNode[], id: string): WikiNode[] =>
   nodes.filter((n) => n.id !== id).map((n) => (n.children ? { ...n, children: dropNode(n.children, id) } : n))
+// @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句)
+const TreeFrame = ({ children }: { children: React.ReactNode }) => <div className="w-[320px] border border-divider rounded-md bg-surface overflow-hidden py-2">{children}</div>
 const DeleteHandoffTree = () => {
   const [nodes, setNodes] = React.useState<WikiNode[]>([
     { id: 'handbook', label: '員工手冊', children: [
@@ -897,24 +899,20 @@ const DeleteHandoffTree = () => {
     // 前後兩顆 sr-only 鈕絕對定位、不佔版位 → 版面上只有樹框一個子節點,不設 gap(原本的 8px 不作用)
     <div className="flex flex-col">
       <button type="button" className="sr-only">樹狀清單之前</button>
-      {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
-      <div className="w-[320px] border border-divider rounded-md bg-surface overflow-hidden py-2">
-        <TreeView aria-label="知識庫" defaultExpandedIds={['handbook']}>{renderNodes(nodes)}</TreeView>
-      </div>
+      <TreeFrame><TreeView aria-label="知識庫" defaultExpandedIds={['handbook']}>{renderNodes(nodes)}</TreeView></TreeFrame>
       <button type="button" className="sr-only">樹狀清單之後</button>
-      {/* @layout-space-magic-ok: 同上一個有框容器 */}
-      <div className="w-[320px] border border-divider rounded-md bg-surface overflow-hidden py-2">
+      <TreeFrame>
         <TreeView aria-label="客服指引">
           {guides.map((n) => (
             <TreeItem key={n.id} id={n.id} icon={FileText} label={n.label} inlineActionsSlot={
               <DropdownMenu>
                 <DropdownMenuTrigger asChild><ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" /></DropdownMenuTrigger>
-                <DropdownMenuContent align="end"><DropdownMenuItem className="text-error" onSelect={() => setGuides((prev) => dropNode(prev, n.id))}>刪除</DropdownMenuItem></DropdownMenuContent>
+                <DropdownMenuContent align="end"><DropdownMenuItem startIcon={Trash2} className="text-error" onSelect={() => setGuides((prev) => dropNode(prev, n.id))}>刪除</DropdownMenuItem></DropdownMenuContent>
               </DropdownMenu>
             } />
           ))}
         </TreeView>
-      </div>
+      </TreeFrame>
     </div>
   )
 }

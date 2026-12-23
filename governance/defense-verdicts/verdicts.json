@@ -10,253 +10,6 @@
         "prs": 3,
         "runs": 48
       },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "dbd8fcc21569e5ec",
-      "at": "2026-12-15T23:53:45.242Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-sweeps",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "e0874860a545f61c",
-      "at": "2026-12-15T23:53:45.318Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-layout",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "02a34137f22ffd48",
-      "at": "2026-12-15T23:53:45.387Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-overlay-rows",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "f0cde7dd5e3e4258",
-      "at": "2026-12-15T23:53:45.456Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-datepicker-range-underline",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "6b84451c3995d7db",
-      "at": "2026-12-15T23:53:45.524Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-a11y",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "b764bc343b29e8cf",
-      "at": "2026-12-15T23:53:45.593Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-layout-edges",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "48540e283cd92739",
-      "at": "2026-12-15T23:53:45.661Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-calendar-month",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "324a6a4f608339ee",
-      "at": "2026-12-15T23:53:45.729Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-interaction",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "f4dd8cc283866ffc",
-      "at": "2026-12-15T23:53:45.797Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-field-dialog-steps",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "3353c809d7553bdf",
-      "at": "2026-12-15T23:53:45.865Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-doc-headings",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "cb92eebeff902f96",
-      "at": "2026-12-15T23:53:45.934Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-nested-dismiss",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "509e215a01a95c63",
-      "at": "2026-12-15T23:53:46.004Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-datatable-handles",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "1ad6b0710dbbf4fd",
-      "at": "2026-12-15T23:53:46.072Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-focus-inputs",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "799bae07a4a70f3f",
-      "at": "2026-12-15T23:53:46.140Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-overlay",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "21839579d3f826a0",
-      "at": "2026-12-15T23:53:46.209Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-control-groups",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "3f5779d6e2e48e34",
-      "at": "2026-12-15T23:53:46.277Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-sidebar-keyboard",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)只改到它守的 story,機會少 = 量不到,不據以退場;突變組證明不了另有檢查會紅 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "5e69c70eab82091f",
-      "at": "2026-12-15T23:53:46.346Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-searchable-fields",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)只改到它守的 story,機會少 = 量不到,不據以退場;突變組證明不了另有檢查會紅 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "8faceb30875a38b8",
-      "at": "2026-12-15T23:53:46.415Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "hooks-ci-replay",
-      "verdict": "keep",
-      "reason": "必要:write-time hook 在 CI 的唯一重播(AGENTS.md:強制層是受保護 CI,本機 hook 不構成保證);窗內改了 26 支 hook 仍零捕獲 = 沒有回歸漏進 CI;離最長路徑 30.1 分、開跑後 3.8 分結束(那段同時 job 數到 40,不是不到 40;cost 讀數),牆鐘影響約 0 → keep",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "6f25cceb445561fa03e9821b65d7c7814967fb37",
-      "fingerprint": "86469381baef107d",
-      "at": "2026-12-15T23:53:46.483Z"
-    },
-    {
-      "kind": "ci-cost",
-      "key": "verify-browser-escape-focus-control",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
       "commit": "19b188663de8405107470cad976b9cadf602e214",
       "fingerprint": "dbd8fcc21569e5ec",
       "at": "2026-12-16T00:45:15.348Z"
@@ -492,7 +245,7 @@
         "runs": 48
       },
       "commit": "19b188663de8405107470cad976b9cadf602e214",
-      "fingerprint": "86469381baef107d",
+      "fingerprint": "f52b423184b6d5d1",
       "at": "2026-12-16T00:45:16.605Z"
     },
     {
@@ -557,7 +310,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "ab3ab1245cb2b3a2",
+      "fingerprint": "7ba4c35bb4aaae34",
       "at": "2026-12-22T02:20:29.503Z"
     },
     {
@@ -570,7 +323,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "b6b1090f8edefc19",
+      "fingerprint": "1dd6546da48c78ef",
       "at": "2026-12-22T02:20:29.673Z"
     },
     {
@@ -596,7 +349,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "ff514026c5ed5fcc",
+      "fingerprint": "1fb6d408b3d5645f",
       "at": "2026-12-22T02:20:29.993Z"
     },
     {
@@ -609,7 +362,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "cde1f2fd0892ace3",
+      "fingerprint": "30227858dbc92853",
       "at": "2026-12-22T02:20:30.188Z"
     },
     {
@@ -622,7 +375,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "40579b58887d1a92",
+      "fingerprint": "b4a9ebc12f62c942",
       "at": "2026-12-22T02:20:30.381Z"
     },
     {
@@ -635,7 +388,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "90dd9ddb5bed9934",
+      "fingerprint": "d906ac33399f2215",
       "at": "2026-12-22T02:20:30.579Z"
     },
     {
@@ -648,7 +401,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "c2a9edf5a8f62a5c",
+      "fingerprint": "3c2b941d14fcef3a",
       "at": "2026-12-22T02:20:30.744Z"
     },
     {
@@ -674,7 +427,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "a97577b280c89707",
+      "fingerprint": "8f5b141f5462482f",
       "at": "2026-12-22T02:20:31.074Z"
     },
     {
@@ -700,7 +453,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "42c8a67419fb3a9e",
+      "fingerprint": "bb802c6763fbc970",
       "at": "2026-12-22T02:20:31.504Z"
     },
     {
@@ -713,7 +466,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "90f166b69fa4878b",
+      "fingerprint": "0cefd8a04e905be5",
       "at": "2026-12-22T02:20:31.681Z"
     },
     {
@@ -726,7 +479,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "adcf3bf19da491e8",
+      "fingerprint": "c5bd57c448e6a0c9",
       "at": "2026-12-22T02:20:31.854Z"
     },
     {
@@ -739,7 +492,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "4f6bc22f971d5644",
+      "fingerprint": "78b7588b1871ef23",
       "at": "2026-12-22T02:20:32.083Z"
     },
     {
@@ -752,7 +505,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "5a9d66c5028d63c8",
+      "fingerprint": "79d95e0f56bf5258",
       "at": "2026-12-22T02:20:32.245Z"
     },
     {
@@ -765,7 +518,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "4badd96c5a621ac6",
+      "fingerprint": "c659083be666ca7a",
       "at": "2026-12-22T02:20:32.402Z"
     },
     {
@@ -778,7 +531,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "c870ed6110f63485",
+      "fingerprint": "0f09b8fc73f7945a",
       "at": "2026-12-22T02:20:32.547Z"
     },
     {
@@ -791,7 +544,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "e38a0ac310175c67",
+      "fingerprint": "b0c43afc4733e8a6",
       "at": "2026-12-22T02:20:32.691Z"
     },
     {
@@ -804,7 +557,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "47d37ba0859b21a0",
+      "fingerprint": "0995c001eb4fb78b",
       "at": "2026-12-22T02:20:32.828Z"
     },
     {
@@ -817,34 +570,8 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "c0dafbeed94146fb",
+      "fingerprint": "abc997bc17ac9f75",
       "at": "2026-12-22T02:20:32.969Z"
-    },
-    {
-      "kind": "zero-catch",
-      "key": "verify-browser-datatable › Build the reference (main) Storybook the blank ratio compares against",
-      "verdict": "keep",
-      "reason": "前置步驟,不是檢查:它備直譯器、相依、參照建置或打包內容,拿掉它同一個 job 後面的步驟就跑不起來或沒有東西可比;零捕獲是它該有的樣子(D6)",
-      "window": {
-        "prs": 3,
-        "runs": 163
-      },
-      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "45372e1e94fc0d81",
-      "at": "2026-12-22T02:20:33.127Z"
-    },
-    {
-      "kind": "zero-catch",
-      "key": "verify-browser-datatable-baseline › Build the reference (main) Storybook the pixel baseline compares against",
-      "verdict": "keep",
-      "reason": "前置步驟,不是檢查:它備直譯器、相依、參照建置或打包內容,拿掉它同一個 job 後面的步驟就跑不起來或沒有東西可比;零捕獲是它該有的樣子(D6)",
-      "window": {
-        "prs": 3,
-        "runs": 163
-      },
-      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "8227c6e0f8ca23d1",
-      "at": "2026-12-22T02:20:33.289Z"
     },
     {
       "kind": "zero-catch",
@@ -856,7 +583,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "6d25794f05920e3c",
+      "fingerprint": "7ffc9964c9fbe3c1",
       "at": "2026-12-22T02:20:33.445Z"
     },
     {
@@ -869,21 +596,8 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "dcacb3be25b32607",
+      "fingerprint": "e5fc2a7dce3aed5d",
       "at": "2026-12-22T02:20:33.654Z"
-    },
-    {
-      "kind": "zero-catch",
-      "key": "verify-browser-datatable-pinned › Build the reference (main) Storybook the blank ratio compares against",
-      "verdict": "keep",
-      "reason": "前置步驟,不是檢查:它備直譯器、相依、參照建置或打包內容,拿掉它同一個 job 後面的步驟就跑不起來或沒有東西可比;零捕獲是它該有的樣子(D6)",
-      "window": {
-        "prs": 3,
-        "runs": 163
-      },
-      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "b65c4a6e07e40b41",
-      "at": "2026-12-22T02:20:33.881Z"
     },
     {
       "kind": "zero-catch",
@@ -895,7 +609,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "662e33e2f5b35448",
+      "fingerprint": "efd50f759c18db34",
       "at": "2026-12-22T02:20:34.135Z"
     },
     {
@@ -908,7 +622,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "0fecd4a0b4837419",
+      "fingerprint": "a32b1e3b61e359a5",
       "at": "2026-12-22T02:20:34.420Z"
     },
     {
@@ -921,7 +635,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "5c4f5a41302fea98",
+      "fingerprint": "aa73b87db7b9f3b0",
       "at": "2026-12-22T02:20:34.638Z"
     },
     {
@@ -934,7 +648,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "0b99433e4e5575c5",
+      "fingerprint": "b1b5f716be7de27d",
       "at": "2026-12-22T02:20:34.901Z"
     },
     {
@@ -947,7 +661,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "14780ba70c089aa6",
+      "fingerprint": "3cb6bfa939ae0f80",
       "at": "2026-12-22T02:20:35.122Z"
     },
     {
@@ -960,7 +674,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "d0468edfb39dec99",
+      "fingerprint": "5d70ba258c846e4b",
       "at": "2026-12-22T02:20:35.388Z"
     },
     {
@@ -973,7 +687,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "88542fb2d1cab561",
+      "fingerprint": "276ac862d6fe1ffc",
       "at": "2026-12-22T02:20:35.571Z"
     },
     {
@@ -986,7 +700,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "14f97bbcae57974a",
+      "fingerprint": "024934ae2d9d2350",
       "at": "2026-12-22T02:20:35.853Z"
     },
     {
@@ -999,7 +713,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "f5ffc95b77be0afb",
+      "fingerprint": "1320424e69cfe6a3",
       "at": "2026-12-22T02:20:36.051Z"
     },
     {
@@ -1012,7 +726,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "e029fa9cfb25caec",
+      "fingerprint": "fba26a90041fd390",
       "at": "2026-12-22T02:20:36.254Z"
     },
     {
@@ -1025,7 +739,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "21de2cadfcb24c25",
+      "fingerprint": "71de34d7a4d4e70f",
       "at": "2026-12-22T02:20:36.373Z"
     },
     {
@@ -1038,7 +752,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "5886e6cfab7d948b",
+      "fingerprint": "3bbf5bc774e7b007",
       "at": "2026-12-22T02:20:36.496Z"
     },
     {
@@ -1051,7 +765,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "1e1719cc3aed2db0",
+      "fingerprint": "dbfed321420bb45a",
       "at": "2026-12-22T02:20:36.599Z"
     },
     {
@@ -1064,7 +778,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "b5b28e1abce877c7",
+      "fingerprint": "3ec25f3da0407c72",
       "at": "2026-12-22T02:20:36.719Z"
     },
     {
@@ -1077,7 +791,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "8c4212ee8a233be1",
+      "fingerprint": "9b341534df52726e",
       "at": "2026-12-22T02:20:36.961Z"
     },
     {
@@ -1090,7 +804,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "c47024134d7b8931",
+      "fingerprint": "365d36ba56d76e77",
       "at": "2026-12-22T02:20:37.230Z"
     },
     {
@@ -1103,7 +817,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "1ef70cc8431be482",
+      "fingerprint": "f1856e77b7cecc67",
       "at": "2026-12-22T02:20:37.397Z"
     },
     {
@@ -1116,7 +830,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "14fab83fad1da30f",
+      "fingerprint": "6f4ebda4c25444fa",
       "at": "2026-12-22T02:20:37.621Z"
     },
     {
@@ -1129,7 +843,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "265692e8c7722fd9",
+      "fingerprint": "f5747495d10d8c0b",
       "at": "2026-12-22T02:20:37.833Z"
     },
     {
@@ -1142,7 +856,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "a255ee27ff0a139b",
+      "fingerprint": "97b075fbc605f7e6",
       "at": "2026-12-22T02:20:38.010Z"
     },
     {
@@ -1155,7 +869,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "e15701192dc7a4b8",
+      "fingerprint": "f6eb9cdbad4626da",
       "at": "2026-12-22T02:20:38.126Z"
     },
     {
@@ -1168,7 +882,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "09190b9529a39671",
+      "fingerprint": "656411ba2d5a2c14",
       "at": "2026-12-22T02:20:38.219Z"
     },
     {
@@ -1181,7 +895,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "f9d53e6e7fee8467",
+      "fingerprint": "1ecd542b4cfc8111",
       "at": "2026-12-22T02:20:38.444Z"
     },
     {
@@ -1194,7 +908,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "eb67b16ea11ea687",
+      "fingerprint": "011b10ac53e831f4",
       "at": "2026-12-22T02:20:38.656Z"
     },
     {
@@ -1207,21 +921,8 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "9bb8d3f4c883d948",
+      "fingerprint": "3e5da20736d118c8",
       "at": "2026-12-22T02:20:38.810Z"
-    },
-    {
-      "kind": "zero-catch",
-      "key": "verify-browser-searchable-fields › Tag rows show no +N while there is room, in every painted frame (browser, shard 1/2)",
-      "verdict": "keep",
-      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(tag-overflow-room-invariant.mjs)、它守的元件改過(Combobox、DataTable、PeoplePicker、Field、AgentPanel 等 6 個),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 163
-      },
-      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "42c3db3454be73d7",
-      "at": "2026-12-22T02:20:38.957Z"
     },
     {
       "kind": "zero-catch",
@@ -1233,7 +934,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "fea7ce38ad633570",
+      "fingerprint": "8d5bc06d03aed497",
       "at": "2026-12-22T02:20:39.131Z"
     },
     {
@@ -1246,7 +947,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "b2132c44fcb213e7",
+      "fingerprint": "76714e021a13d690",
       "at": "2026-12-22T02:20:39.383Z"
     },
     {
@@ -1259,21 +960,8 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "cc19307ff3f35dcb",
+      "fingerprint": "d93b7cefa18995cb",
       "at": "2026-12-22T02:20:39.539Z"
-    },
-    {
-      "kind": "zero-catch",
-      "key": "verify-browser-sidebar-keyboard › Field open border control group (browser)",
-      "verdict": "keep",
-      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(field-open-border-invariant.mjs)、它守的元件改過(Field、SelectMenu、Select、Combobox、PeoplePicker 等 7 個),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 163
-      },
-      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "46665cca8fec1ba6",
-      "at": "2026-12-22T02:20:39.734Z"
     },
     {
       "kind": "zero-catch",
@@ -1285,7 +973,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "721b7b3d1e9dc9bc",
+      "fingerprint": "1d80588b07861e06",
       "at": "2026-12-22T02:20:39.922Z"
     },
     {
@@ -1298,7 +986,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "a9f4d29403132f54",
+      "fingerprint": "da3ccdfe2931146c",
       "at": "2026-12-22T02:20:40.094Z"
     },
     {
@@ -1311,7 +999,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "2879a72c36348491",
+      "fingerprint": "08f4f456baaf24b9",
       "at": "2026-12-22T02:20:40.266Z"
     },
     {
@@ -1324,7 +1012,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "a0af8971495f0379",
+      "fingerprint": "b78404d9c3998948",
       "at": "2026-12-22T02:20:40.439Z"
     },
     {
@@ -1337,7 +1025,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "4fe10ee66c703c02",
+      "fingerprint": "d3999f62b69b2e26",
       "at": "2026-12-22T02:20:40.609Z"
     },
     {
@@ -1363,7 +1051,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "c41a33cdbfac9aa0",
+      "fingerprint": "39345791af410a1c",
       "at": "2026-12-22T02:20:40.963Z"
     },
     {
@@ -1402,7 +1090,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "a49f3650c38ce83f",
+      "fingerprint": "16c172b7a9ad9223",
       "at": "2026-12-22T02:20:41.625Z"
     },
     {
@@ -1428,21 +1116,8 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "d5d6755217c16331",
+      "fingerprint": "b5a06e0192007ce3",
       "at": "2026-12-22T02:20:41.950Z"
-    },
-    {
-      "kind": "overlap",
-      "key": "Verify static(tsc + tests + build) › Focus and drag invariants (static)",
-      "verdict": "keep",
-      "reason": "讀了一起紅的 run:這邊紅在動畫 SSOT、開場檔體積、spec 反向引用、owner 宣告與自測基準,那邊紅在引用段落沒著落、新閘沒宣告、對照缺來源 —— 沒有一次指同一個問題;一起紅是同一次推送帶了多個沒收乾淨的包 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 163
-      },
-      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "6c119dd52d9dc8cc",
-      "at": "2026-12-22T02:20:42.067Z"
     },
     {
       "kind": "overlap",
@@ -1454,7 +1129,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "1d22a08f3ea24307",
+      "fingerprint": "9965fcbbf9a44fb3",
       "at": "2026-12-22T02:20:42.162Z"
     },
     {
@@ -1480,21 +1155,8 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "9925f985b5ac9e0d",
+      "fingerprint": "7ed730ed0dd67e8b",
       "at": "2026-12-22T02:20:42.568Z"
-    },
-    {
-      "kind": "overlap",
-      "key": "Verify browser(escape and focus contract control group) › Escape and focus contract — control group (browser)",
-      "verdict": "keep",
-      "reason": "讀了一起紅的 4 個 run:這邊每次都是「版面 10000ms 內等不到靜止」的儀器失效,同一次推送的表格選單改動讓好幾支瀏覽器閘一起紅;其中 range-latest 那一步跑的是同一支閘、換成消費端會裝到的相依版本,判的是不同東西(版本漂移),不能互代 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 163
-      },
-      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "a773f24e1e5c712d",
-      "at": "2026-12-22T02:20:42.684Z"
     },
     {
       "kind": "overlap",
@@ -1506,47 +1168,8 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "12f58b4435a43ead",
+      "fingerprint": "f57766a81b5985ba",
       "at": "2026-12-22T02:20:42.762Z"
-    },
-    {
-      "kind": "overlap",
-      "key": "Verify browser(layout spacing and density gates) › Layout spacing and density invariants (browser, part b)",
-      "verdict": "keep",
-      "reason": "讀了一起紅的 2 個 run:這邊紅在 tableName 登記與巢狀面板收尾的自測,對面紅在 sync-all 交易測試與 harness 可審清單 —— 沒有共同問題 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 163
-      },
-      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "b4e7edb1a6bc35eb",
-      "at": "2026-12-22T02:20:42.853Z"
-    },
-    {
-      "kind": "overlap",
-      "key": "Verify browser(overlay + theme gates) › Overlay and theme invariants (browser, part b)",
-      "verdict": "keep",
-      "reason": "讀了一起紅的 4 個 run:這邊每次都紅在 S3(深色主題佔位捲軸量到 0px),對面分別紅在虛擬捲動緩衝、版面等不到靜止、突變錨點過期 —— 同一次推送帶多個問題,各指各的 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 163
-      },
-      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "5649d8089d53c778",
-      "at": "2026-12-22T02:20:42.945Z"
-    },
-    {
-      "kind": "overlap",
-      "key": "Verify browser(range-latest dependencies) › Source-harness gates on range-latest dependencies (browser)",
-      "verdict": "keep",
-      "reason": "讀了一起紅的 5 個 run:這邊紅在消費端版本範圍裝到的相依上 DS 行為不符(escape / 錨點),對面是靜態的引用段落沒著落 —— 沒有重疊;它是唯一用「範圍內最新依賴」跑的一步 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 163
-      },
-      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "9dc29b25cad4fc16",
-      "at": "2026-12-22T02:20:43.056Z"
     },
     {
       "kind": "overlap",
@@ -1558,7 +1181,7 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "c619dae09861d885",
+      "fingerprint": "4712c483336ca208",
       "at": "2026-12-22T02:20:43.133Z"
     },
     {
@@ -1571,34 +1194,8 @@
         "runs": 163
       },
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "42ca014eefa9c37f",
+      "fingerprint": "5897e2a26f47b276",
       "at": "2026-12-22T02:20:43.221Z"
-    },
-    {
-      "kind": "overlap",
-      "key": "Verify browser(layout spacing and density gates) › Layout spacing and density invariants (browser, part b)",
-      "verdict": "keep",
-      "reason": "那一步加了分割按鈕的畫面檢查(test:split-button)所以重列。一起紅的次數跟上次判定一樣是 2 次(2026-12-22 讀過:這邊紅在 tableName 登記與巢狀面板收尾的自測,對面紅在 sync-all 交易測試與 harness 可審清單,沒有共同問題),新加的那一支量的是分割按鈕的接縫、箭頭與鍵盤,對面那一步(只在晚上跑的 harness 測試)量不到 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 164
-      },
-      "commit": "87f5c4ae1f92d768ae46d189b752c94fc6377fbc",
-      "fingerprint": "dc6aa82056ce3e31",
-      "at": "2026-12-22T03:09:21.397Z"
-    },
-    {
-      "kind": "overlap",
-      "key": "Verify browser(focus, drag, date picker and link input gates) › Menu, hover reveal, pointer focus and shell invariants (browser)",
-      "verdict": "keep",
-      "reason": "必要:這一步的 12 支閘(捲動區 Tab 停點、右鍵選單、滑過才出現的鈕、指標焦點框、側欄首次掛上、看板捲動邊、分頁拖曳、訊息溢出等)沒有一支在那兩步裡跑:套件範圍最新版那一步換依賴版本重跑少數夾具,安裝驗證那一步量安裝與打包。兩次同紅是同一輪共同原因,不是涵蓋;a 只有 2 次,拿掉這一步會少掉這些行為的唯一檢查。突變組跨不過去,不當成證明",
-      "window": {
-        "prs": 3,
-        "runs": 168
-      },
-      "commit": "28c3b7173e9025e7368f6108a7ed7dd0c6910cca",
-      "fingerprint": "33e81ad029ac85e2",
-      "at": "2026-12-22T09:05:56.825Z"
     },
     {
       "kind": "overlap",
@@ -1623,7 +1220,7 @@
         "runs": 179
       },
       "commit": "5a42f149e6cabbbbb4747dda158fac8c2973114d",
-      "fingerprint": "d805c0bbd8fc2f8a",
+      "fingerprint": "b9aae8c9058a575f",
       "at": "2026-12-22T16:52:59.629Z"
     },
     {
@@ -1636,7 +1233,7 @@
         "runs": 179
       },
       "commit": "5a42f149e6cabbbbb4747dda158fac8c2973114d",
-      "fingerprint": "14ac422efd053631",
+      "fingerprint": "65bf81279a34c71e",
       "at": "2026-12-22T16:52:59.753Z"
     },
     {
@@ -1649,7 +1246,7 @@
         "runs": 179
       },
       "commit": "5a42f149e6cabbbbb4747dda158fac8c2973114d",
-      "fingerprint": "367c48bd17907de5",
+      "fingerprint": "da18ad50effe002f",
       "at": "2026-12-22T16:52:59.887Z"
     },
     {
@@ -1662,7 +1259,7 @@
         "runs": 179
       },
       "commit": "5a42f149e6cabbbbb4747dda158fac8c2973114d",
-      "fingerprint": "4fa39f51b7c3d111",
+      "fingerprint": "2515b52e581a8975",
       "at": "2026-12-22T16:53:00.017Z"
     },
     {
@@ -1675,7 +1272,7 @@
         "runs": 179
       },
       "commit": "5a42f149e6cabbbbb4747dda158fac8c2973114d",
-      "fingerprint": "a1506009bae81215",
+      "fingerprint": "b91f9fa08ba8f1ad",
       "at": "2026-12-22T16:53:00.152Z"
     },
     {
@@ -1688,7 +1285,7 @@
         "runs": 179
       },
       "commit": "5a42f149e6cabbbbb4747dda158fac8c2973114d",
-      "fingerprint": "213889f01b0e51ca",
+      "fingerprint": "f945c05f08b0c811",
       "at": "2026-12-22T16:53:00.278Z"
     },
     {
@@ -1701,7 +1298,7 @@
         "runs": 179
       },
       "commit": "5a42f149e6cabbbbb4747dda158fac8c2973114d",
-      "fingerprint": "62ab2f5cbb048adc",
+      "fingerprint": "260944e6e8c71a65",
       "at": "2026-12-22T16:53:00.408Z"
     }
   ]

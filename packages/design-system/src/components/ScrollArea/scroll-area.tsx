@@ -79,8 +79,8 @@ const ScrollArea = React.forwardRef<
       // Root 自己不加 `isolate`(2026-12-17):捲軸是 Root 的子代,consumer 給它的 z 值要能跟 Root 外面的鄰居比 —— 側欄直捲軸 `z-[2]`
       // 疊在右緣調寬把手 `z-[1]` 上面、重疊那段由捲軸收(elevation.spec.md「疊放順序」第 1 列;閘 sidebar-handle-scrollbar-hit-invariant.mjs H1)。
       // Root 一圈住,捲軸的 z 值出不去,那一段就變成把手收(加了 isolate 的那一版 H1 實測 x235–239 打到把手)。
-      'after:pointer-events-none after:invisible after:absolute after:inset-0 after:z-[1] after:rounded-[inherit]',
-      'has-[>[data-radix-scroll-area-viewport]:focus-visible]:after:visible has-[>[data-radix-scroll-area-viewport]:focus-visible]:after:focus-ring-inset',
+      'after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-[inherit]',
+      'has-[>[data-radix-scroll-area-viewport]:focus-visible]:after:focus-ring-inset',
       className,
     )}
     {...(ownRole ? { role, ...names } : undefined)}

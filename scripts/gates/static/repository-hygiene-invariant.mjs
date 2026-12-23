@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Dim 14 mechanical repository-hygiene core. Canonical rationale and exemptions live in
 // packages/design-system/ds-canonical/references/repository-hygiene{,-policy.json}.
-// 2026-11-20 起由 ci.yml verify-static 直呼 `--profile=authority --check`(knowledge-prune WP-21),原本只經配對測試在夜間 harness 跑。
+// 誰跑:ci.yml verify-static 的配對測試 test-repository-hygiene-invariant.mjs,它先對現況完整跑一次 `--profile=authority --check`(必須綠),再驗兩面。
 //
 // @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Mechanical core 「R1: temporary/editor/OS artifacts are not repository content;」
 // @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Mechanical core 「R3: every tracked symlink and target is declared;」
