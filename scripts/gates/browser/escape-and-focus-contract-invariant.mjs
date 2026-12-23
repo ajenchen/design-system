@@ -4728,12 +4728,12 @@ async function runChecks(page, only) {
   // ── F-hovercard-press(卡片開著時點觸發點;hover-card.spec.md「A11y 預設」)──
   await scene('hoverCardReturn')
   await page.hover('[data-plain]'); await waitSel('[data-card-plain]', '滑過沒開卡')
-  await d.click('[data-plain]'); await page.waitForTimeout(1500)
+  await d.click('[data-plain]'); await page.waitForTimeout(1500) // 固定等待:要證明卡片「沒有關掉」,只能等滿關卡延遲再看
   const plain = await page.evaluate(() => !!document.querySelector('[data-card-plain]'))
   await page.mouse.move(2, 700)
   await scene('hoverCardReturn')
   await page.hover('[data-open]'); await waitSel('[data-card]', '滑過沒開卡')
-  await d.click('[data-open]'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await page.waitForTimeout(1500)
+  await d.click('[data-open]'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await page.waitForTimeout(1500) // 固定等待:要證明卡片「沒有蓋在對話框上」,只能等滿開關卡的延遲再看
   const overDialog = await page.evaluate(() => !!document.querySelector('[data-card]'))
   await scene('hoverCardReturn')
   const at = await page.locator('[data-plain]').boundingBox()
@@ -4743,7 +4743,7 @@ async function runChecks(page, only) {
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await page.waitForFunction(() => !!document.activeElement?.matches('[data-plain]'), null, { timeout: 1500 }).catch(() => {})
   const tapFocused = await page.evaluate(() => !!document.activeElement?.matches('[data-plain]'))
-  await page.waitForTimeout(1500)
+  await page.waitForTimeout(1500) // 固定等待:卡片可能先開又關,等滿開關卡的延遲後才算數
   const tapped = await page.evaluate(() => !!document.querySelector('[data-card-plain]'))
   await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false })
   await touch.detach()

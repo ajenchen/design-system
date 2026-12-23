@@ -2116,7 +2116,7 @@ export const sidebarMeta = {
     meta: { when: 'Section 底部命令 row(Show more / 新增),不參與 selection' },
   },
   sizes: {
-    sm: { px: 28, when: '次導覽 / 設定頁 / 緊湊空間' },
+    sm: { px: 28, when: '緊湊空間:用 md 真的放不下時;頁面內的次導覽平常也用 md' },
     md: { px: 32, when: '預設 — 應用程式主導覽' },
     lg: { px: 36, when: '重要主導覽 / icon-prominent workspace switcher' },
   },
