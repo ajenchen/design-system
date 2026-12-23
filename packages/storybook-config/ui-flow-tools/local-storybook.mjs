@@ -59,6 +59,8 @@ export async function localPage(browser, input, { cached = false, ...options }, 
   const files = new Set()
   loaded.set(page, files)
   const base = new URL('.', storyUrl(input)).pathname
+  // Playwright 沒有替這種錯誤取名，name 只寫 Error，要看訊息才認得。
+  const closing = (error) => page.isClosed() || /context or browser has been closed/.test(error?.message)
   await context.route('**/*', async (route) => {
     const task = serve(route)
     pending.add(task)
@@ -92,7 +94,7 @@ export async function localPage(browser, input, { cached = false, ...options }, 
       files.add(decodeURIComponent(url.pathname.slice(base.length)))
     } catch (error) {
       // 頁面關閉時還在路上的請求沒有人要用，不算讀取失敗。
-      if (error?.name === 'TargetClosedError' || page.isClosed()) return
+      if (closing(error)) return
       errors.push('無法讀取本機資源 ' + url.pathname + '，' + String(error?.message).split('\n')[0].slice(0, 160))
       await route.abort().catch(() => {})
     } finally {
@@ -103,8 +105,7 @@ export async function localPage(browser, input, { cached = false, ...options }, 
         // disposes the entire request context, including this response.
         // The protocol can report a closed context before the page's close
         // event arrives. Cleanup must not mask the original rendering error.
-        if (error?.name !== 'TargetClosedError' && !page.isClosed())
-          errors.push('本機資源釋放失敗 ' + url.pathname)
+        if (!closing(error)) errors.push('本機資源釋放失敗 ' + url.pathname)
       }
     }
   }

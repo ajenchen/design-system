@@ -152,20 +152,22 @@ test('頁面離開時釋放回應的競爭不能蓋掉 Storybook 顯示的錯誤
     errors,
   )
   await assert.rejects(waitForStory(page, '[data-ready]', 1), /Missing prototype/)
-  const release = async (name) =>
+  // 照 Playwright 真正丟出的樣子。它沒有替這種錯誤取名，name 是 Error。
+  const closed = 'Target page, context or browser has been closed'
+  const release = async (message) =>
     handle({
       request: () => ({ url: () => 'http://localhost/preload.js', method: () => 'GET' }),
       fetch: async () => ({
         ok: () => true,
         dispose: async () => {
-          throw Object.assign(new Error(), { name })
+          throw new Error(message)
         },
       }),
       fulfill: async () => {},
     })
-  await release('TargetClosedError')
+  await release('apiResponse.dispose: ' + closed)
   assert.deepEqual(errors, [])
-  await release('Error')
+  await release('Protocol error')
   assert.deepEqual(errors, ['本機資源釋放失敗 /preload.js'])
   // 頁面關閉而放棄的讀取不算錯，逾時與 404 要留下紀錄。
   const read = async (fetch) => {
@@ -178,11 +180,11 @@ test('頁面離開時釋放回應的競爭不能蓋掉 Storybook 顯示的錯誤
     })
     return errors.join()
   }
-  const fail = (name, message) => async () => {
-    throw Object.assign(new Error(message), { name })
+  const fail = (message) => async () => {
+    throw new Error(message)
   }
-  assert.equal(await read(fail('TargetClosedError', 'closed')), '')
-  assert.match(await read(fail('TimeoutError', 'Timeout 15000ms exceeded')), /無法讀取本機資源 \/a.js，Timeout/)
+  assert.equal(await read(fail('route.fetch: ' + closed)), '')
+  assert.match(await read(fail('Timeout 15000ms exceeded')), /無法讀取本機資源 \/a.js，Timeout/)
   assert.match(
     await read(async () => ({ ok: () => false, status: () => 404, dispose: async () => {} })),
     /本機資源讀取失敗 404/,
