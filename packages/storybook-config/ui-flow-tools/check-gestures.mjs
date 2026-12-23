@@ -173,14 +173,17 @@ async function pan(page, x, y, button, key) {
 }
 
 try {
+  // The hand moves once every 16 milliseconds. A busy machine hears of some of it late,
+  // here one or two samples around the turn. The way back still leads to the start.
+  const late = [{}, { 12: 60 }, { 12: 250 }, { 11: 60, 12: 60 }, { 11: 250, 12: 60 }]
   await test(
     '跨全圖和細節的縮放只移動畫布，來回保持錨點',
     async ({ page, image, button }) => {
-      for (const width of [1440, 320]) {
+      for (const [width, wait] of [...late.map((wait) => [1440, wait]), [320, {}]]) {
         await page.setViewportSize({ width, height: 860 })
         await page.waitForFunction((w) => document.querySelector('.uf-world').offsetWidth === w, width)
         await button('全圖').click()
-        const probe = await image.evaluate(async (img) => {
+        const probe = await image.evaluate(async (img, wait) => {
           const pane = img.closest('.uf-scroll'),
             world = pane.querySelector('.uf-world')
           const frame = () => new Promise(requestAnimationFrame)
@@ -195,20 +198,21 @@ try {
           ]
           const point = ([a, b]) =>
             window.besideLabels(Math.round(v.left + a * v.width), Math.round(v.top + b * v.height))
+          let due = performance.now()
           for (let i = 0; i < 24; i++) {
             const grow = i < 12
             const { x, y } = point(anchors[(grow ? i : 23 - i) % 2])
             const r = img.getBoundingClientRect()
-            pane.dispatchEvent(
-              new WheelEvent('wheel', {
-                clientX: x,
-                clientY: y,
-                deltaY: grow ? -25 : 25,
-                ctrlKey: true,
-                bubbles: true,
-                cancelable: true,
-              }),
-            )
+            const event = new WheelEvent('wheel', {
+              clientX: x,
+              clientY: y,
+              deltaY: grow ? -25 : 25,
+              ctrlKey: true,
+              bubbles: true,
+              cancelable: true,
+            })
+            Object.defineProperty(event, 'timeStamp', { value: (due += wait[i] ?? 16) })
+            pane.dispatchEvent(event)
             await frame()
             const next = img.getBoundingClientRect()
             const k = next.width / r.width
@@ -221,8 +225,8 @@ try {
           for (let i = 0; i < 90 && pane.dataset.animating; i++) await frame()
           const last = img.getBoundingClientRect()
           return { width: initial.width, end: last.width, worst }
-        })
-        console.log('跨倍率', width, probe)
+        }, wait)
+        console.log('跨倍率', width, '晚到', JSON.stringify(wait), probe)
         assert.ok(probe.worst < 0.1, '切換標示造成位移')
         assert.ok(Math.abs(probe.width - probe.end) < 0.1, '無法縮回全圖')
       }
@@ -243,17 +247,20 @@ try {
         el.addEventListener('uf-viewend', () => metrics.ends++, options)
         const observer = new MutationObserver((rows) => (metrics.writes += rows.length))
         observer.observe(extent, { attributes: true, attributeFilter: ['style'] })
-        const zoom = (deltaY) =>
-          el.dispatchEvent(
-            new WheelEvent('wheel', {
-              clientX: x,
-              clientY: y,
-              ctrlKey: true,
-              deltaY,
-              cancelable: true,
-              bubbles: true,
-            }),
-          )
+        let due = performance.now()
+        const zoom = (deltaY) => {
+          const event = new WheelEvent('wheel', {
+            clientX: x,
+            clientY: y,
+            ctrlKey: true,
+            deltaY,
+            cancelable: true,
+            bubbles: true,
+          })
+          // One sample for each paint of the screen, however late this machine paints.
+          Object.defineProperty(event, 'timeStamp', { value: (due += 16) })
+          el.dispatchEvent(event)
+        }
         // Delay the next paint without blocking timers. The reverse input is
         // already queued when the previous sample's idle deadline arrives.
         let release
