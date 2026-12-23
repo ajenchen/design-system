@@ -406,8 +406,8 @@ const densityFaces = [
   { red: false, rel: 'packages/design-system/src/components/Field/field.spec.md', what: '同一句改「寬鬆密度」', edit: (t) => t + '\n寬鬆密度下欄位高 40。\n' },
   { red: true, rel: 'packages/design-system/src/components/Button/button.stories.tsx', what: 'story 字串寫「一般密度」', edit: (t) => t + "\nexport const InjectedDensityWording = {\n  name: '一般密度的按鈕',\n};\n" },
   { red: true, rel: 'packages/design-system/src/components/AppShell/_board-layout.ts', what: '元件註解改回「一般密度」(2026-12-11 修好的那一處)', edit: (t) => t.replace('鎖標準密度,見 _board-card.tsx', '鎖一般密度,見 _board-card.tsx') },
-  { red: false, rel: 'packages/design-system/src/components/Field/field-group.spec.md', what: '白名單的 user 原話原封不動', edit: (t) => t },
-  { red: true, rel: 'packages/design-system/src/components/Field/field-group.spec.md', what: '白名單那一行另加一個「一般密度」', edit: (t) => t.replace('列距從 16(大密度 24)改成 12(大密度 16)', '列距從 16(大密度 24)改成 12(大密度 16)(一般密度另計)') },
+  { red: false, rel: 'packages/design-system/src/tokens/density/density.spec.md', what: '白名單的原句原封不動', edit: (t) => t },
+  { red: true, rel: 'packages/design-system/src/tokens/density/density.spec.md', what: '白名單那一行另加一個「一般密度」', edit: (t) => t.replace('「大密度」字面讀起來是更擠', '「大密度」字面讀起來是更擠(一般密度另計)') },
 ]
 for (const face of densityFaces) {
   const realTarget = fixtureFile(face.rel)
