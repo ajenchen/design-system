@@ -6,7 +6,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { FileUpload, type FileUploadStatus } from './file-upload'
 import { LiveFileUpload } from './_file-upload-demo'
 import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
@@ -59,7 +59,7 @@ export const Overview: Story = {
               </tr>
             </thead>
             <tbody>
-              {[
+              {([
                 ['onUpload', '(files: File[]) => void', '—', '收到通過檢查的檔案。'],
                 ['onReject', "(files: File[], reason: 'size' | 'type') => void", '—', '依原因分批回報被拒絕的檔案。'],
                 ['multiple', 'boolean', 'false', '單檔模式只取第一個通過檢查的檔案。'],
@@ -67,7 +67,7 @@ export const Overview: Story = {
                 ['maxSize', 'number', '—', '單檔上限，單位為位元組。'],
                 ['disabled', 'boolean', 'false', '停用選檔及拖曳操作。'],
                 ['variant', "'dropzone' | 'button'", "'dropzone'", '拖放區支援拖曳或點擊，按鈕只支援選檔。'],
-                ['buttonLabel', 'string', "'選擇檔案'", "按鈕文字，也可透過 I18nProvider 設定。"],
+                ['buttonLabel', 'string', "'選擇檔案'", <>按鈕文字，也可透過 <StoryLink kind="Design System/Components/Pagination/展示" name="換成其他語言">I18nProvider</StoryLink> 設定。</>],
                 ['title', 'string', "'拖曳檔案到這裡,或點擊選取'", '拖放區的主標題，也可透過 I18nProvider 設定。'],
                 ['description', 'string', '單/多檔字串自動切換', '拖放區的說明文字。'],
                 ['children', 'ReactNode', '—', '取代整個拖放區內容，按鈕模式不使用。'],
@@ -79,7 +79,7 @@ export const Overview: Story = {
                 ['openRef', 'React.Ref<() => void>', '—', '讓外部按鈕開啟選檔視窗，停用或載入時不會開啟。'],
                 ['fileActions', '(file: FileUploadStatus) => ReactNode', '—', '在移除按鈕之前加入下載等操作。移除仍由 onRemove 處理。'],
                 ['removeAriaLabel', '(name: string) => string', '移除 {name}', '自訂每個移除按鈕的無障礙名稱。'],
-              ].map(([p, t, d, desc]) => (
+              ] as const).map(([p, t, d, desc]) => (
                 <tr key={p}>
                   <Td mono>{p}</Td>
                   <Td mono>{t}</Td>

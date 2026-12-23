@@ -89,8 +89,8 @@ export const SizeMatrix: Story = {
               <tr><Td>標頭、主體和頁尾的左右內距</Td><Td mono>--layout-space-loose</Td><Td>16 / 24 px</Td></tr>
               <tr><Td>標頭與頁尾的上下內距</Td><Td mono>--layout-space-tight</Td><Td>12 / 16 px</Td></tr>
               <tr><Td>主體頂部與底部的預設留白</Td><Td mono>--layout-space-tight / --layout-space-bottom</Td><Td>頂部 12 / 16 px，底部 48 px</Td></tr>
-              <tr><Td>有框表格靠近的邊，或撐滿高度的欄位下方</Td><Td mono>--layout-space-loose</Td><Td>16 / 24 px</Td></tr>
-              <tr><Td>自帶內距的無框清單靠近的邊</Td><Td mono>0</Td><Td>0 px</Td></tr>
+              <tr><Td>有框表格靠近的邊，或撐滿剩餘高度的多行輸入框下方</Td><Td mono>--layout-space-loose</Td><Td>16 / 24 px</Td></tr>
+              <tr><Td>自帶內距的無框清單四周</Td><Td mono>0</Td><Td>0 px，滑過的底色貼齊對話框左右邊</Td></tr>
               <tr><Td>底部為表格分頁列</Td><Td mono>--layout-space-tight</Td><Td>12 / 16 px</Td></tr>
               <tr><Td>對話框到視窗四邊</Td><Td mono>--layout-space-viewport-inset</Td><Td>48 px</Td></tr>
               <tr><Td>頁尾按鈕間距</Td><Td mono>gap-2</Td><Td>8 px</Td></tr>
