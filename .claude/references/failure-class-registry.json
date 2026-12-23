@@ -235,19 +235,6 @@
    "retire": "已達成(size-limit 在 PR CI),刪除本 workflow"
   },
   {
-   "id": "workflow:composition-fidelity.yml",
-   "trigger": "on-demand",
-   "reason": "service",
-   "humanDue": {
-    "when": "requested",
-    "source": {
-     "file": ".github/workflows/composition-fidelity.yml",
-     "quote": "PR 那一步失敗時不上傳差異圖,要看圖在這裡按一次"
-    }
-   },
-   "retire": "PR CI 那一步(ci.yml「Composition fidelity」)失敗時也上傳差異圖後退場;排程那份 2026-12-07 已退場(與 PR CI 逐字重複 = T6)"
-  },
-  {
    "id": "workflow:governance-harnesses.yml",
    "trigger": "scheduled",
    "reason": "T4",
