@@ -1448,6 +1448,32 @@ test('G-22 舊筆回填(真 git + 假 GitHub):head 已不在現在這條分支 �
   } finally { rmSync(repo, { recursive: true, force: true }) }
 })
 
+test('合回點帳本只有一種排版(兩面):每包每欄一行、更深的收成一行;每個寫入處都走 ledgerText', () => {
+  const sample = { schemaVersion: 1, merges: [{ id: 'm', packages: [{ name: 'a', tokens: { input: 1, output: [2, 3] }, roles: {} }] }], promises: [] }
+  assert.equal(ledgerText(sample), `{
+  "schemaVersion": 1,
+  "merges": [
+    {
+      "id": "m",
+      "packages": [
+        {
+          "name": "a",
+          "tokens": {"input":1,"output":[2,3]},
+          "roles": {}
+        }
+      ]
+    }
+  ],
+  "promises": []
+}
+`)
+  for (const [file, target, writers] of [[READBACK_CLI, 'ledgerFile', 8], [resolve(import.meta.dirname, '../../gates/static/merge-point.mjs'), 'join(repo, MERGE_POINT_LEDGER_PATH)', 1]]) {
+    const calls = readFileSync(file, 'utf8').split(`writeFileSync(${target}, `).slice(1)
+    assert.equal(calls.length, writers, '寫入處的數目變了:新的那一處也要走 ledgerText,再改這個數')
+    assert.deepEqual(calls.filter((call) => !call.startsWith('ledgerText(')).map((call) => call.split('\n')[0]), [], '這幾處自己排版')
+  }
+})
+
 test('G-22 退回重做幾次(兩面):草稿或 --returns 有寫才有數;沒寫、舊草稿、寫 0 卻有必修都記量不到並寫理由', () => {
   const row = (pkg, returns, at = '2026-12-22T02:00:00Z') => ({ pkg, at, ...(returns ? { returns } : {}) })
   const ledger = { merges: [{ id: 'm1', version: 'v', at: '2026-12-22T01:00:00Z', packages: [{ name: 'again' }, { name: 'stale' }] }],
