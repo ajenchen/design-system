@@ -381,6 +381,7 @@ function selftest() {
   const p10Before = ['<DropdownMenuItem startIcon={Trash2} onClick={() => setDeleting(row)}>刪除</DropdownMenuItem>', '<DropdownMenuItem', '  startIcon={Trash2}', '  onSelect={() => remove()}', '>刪除</DropdownMenuItem>', '<DropdownMenuItem startIcon={Pencil}>編輯</DropdownMenuItem>'].join('\n')
   expect(destructiveMenuItemHits('x', p10Before).map((h) => h.line).join() === '1,2', `P10 修前兩種寫法(:1 :2)應各紅一次,實得 ${JSON.stringify(destructiveMenuItemHits('x', p10Before))}`)
   expect(destructiveMenuItemHits('x', '<DropdownMenuItem startIcon={Trash2} className="text-error" onClick={() => setDeleting(row)}>刪除</DropdownMenuItem>\n<DropdownMenuItem onSelect={() => remove()} startIcon={Trash2} className="text-error">刪除</DropdownMenuItem>\n<Button startIcon={Trash2} danger>刪除</Button>').length === 0, 'P10 修後寫法(與不是選單項的按鈕)應 0 筆')
+  expect(destructiveMenuItemHits('x', '<DropdownMenuItem startIcon={Trash2}>移到垃圾桶</DropdownMenuItem>\n<DropdownMenuItem startIcon={Trash2}>永久刪除</DropdownMenuItem>\n<DropdownMenuItem startIcon={Trash2}>從垃圾桶刪除</DropdownMenuItem>').map((h) => h.line).join() === '2,3', 'P10 只放過可以還原的「移到垃圾桶」,其他刪除照紅')
   return problems
 }
 
