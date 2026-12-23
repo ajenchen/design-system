@@ -52,7 +52,7 @@ export const Overview: Story = {
                 ['  badge', 'ReactNode', '—', 'label 右側 badge(計數指示器,如「全部 12」)'],
                 ['  aria-label', 'string', '(iconOnly 必填)', '提供讀屏名稱與提示文字'],
                 ['  disabled', 'boolean', 'false', '停用個別選項，避免停用目前的值'],
-                ['  disabledReason', 'string', '—', '搭配 disabled，說明停用原因，方向鍵可停留查看'],
+                ['  disabledReason', 'string', '—', '說明停用原因，方向鍵可停留查看'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -253,7 +253,7 @@ export const Accessibility = {
       <TutorialList>
         <li>按 Tab 進入選中項目。方向鍵只移動焦點，按 Enter 或空白鍵才會選取。</li>
         <li>在 Toolbar 內，左右鍵沿工具列移動，上下鍵在組內循環。</li>
-        <li>有停用原因的選項能聚焦並讀出原因，不能選取。沒有原因的停用項會被略過。</li>
+        <li>停用選項時，同時設 <code>disabled</code> 和 <code>disabledReason</code>。這樣的選項能聚焦並讀出原因，但不能選取。只設 <code>disabled</code> 的選項會被略過。</li>
       </TutorialList>
       <DocText>鍵盤焦點框向外延伸 2px，並以 <code>focus-visible:z-20</code> 顯示在相鄰選項上方。</DocText>
     </ExampleSection>
