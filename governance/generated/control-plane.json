@@ -293,12 +293,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:41ad03d32fef6be3af27ab9bcadd4e169f35a5b2873388cc1e2377895bb21159",
+      "hash": "sha256:55929035ea710e9ffd5651a046087e05b33d86f3f73c309badf6d4afba9e3e4e",
       "id": "consumer-control-plane-policy-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/consumer-control-plane-policy.mjs",
-      "size": 10981,
+      "size": 11090,
       "type": "file"
     },
     {
@@ -882,12 +882,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:43a51a90b76852f73dc314da4e045be3c86dfbe7b57f80643890564752912fd3",
+      "hash": "sha256:8d40ea638f77a8c85efa6eac73ea7d419f399403276c3c437a5cda83a8c06dd7",
       "id": "exact-fleet-reconcile-mirror-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/lib/fleet-reconcile-mirror.mjs",
-      "size": 17306,
+      "size": 18397,
       "type": "file"
     },
     {
@@ -1584,7 +1584,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 26,
-      "hash": "sha256:fe6b7784e92d21cdde065fb6234dc55d416421d6eacf5f4d7e1c8cf488a05969",
+      "hash": "sha256:754e774ad4f3173ad7b5f72b3c47dd7fb6cabca0bba1322b58ad8949716d188e",
       "id": "governance-control-plane-libraries",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1606,7 +1606,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:6514ec81486aea120f6965c4ab3d867206cb9c38a60c0db2693d346e8b1e7878",
+      "hash": "sha256:dcf15a8f87e3e29914a971327590b913856bf9b05a0ae8e4ed343ec904209a38",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 861,
-      "hash": "sha256:309eeb9a5c6905c2a67b18d03ca3a0c451bab980437b9821c697ee484dfecd0d",
+      "hash": "sha256:3415c9ba3b2bd50da6bb58e88db870b2900e5378a3bf4f9cba5ea1ddf4691d0f",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2929,21 +2929,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:9461c46d43e8da3e711cac61cb779af7477822ee24c86a62ac6acef9da607740",
+      "hash": "sha256:77683201c8ed1570a61720580a9e1ee440e131c29816882d2723bc46dba06733",
       "id": "signed-release-tag-adversarial-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/signed-release-tag.test.mjs",
-      "size": 5124,
+      "size": 5490,
       "type": "file"
     },
     {
-      "hash": "sha256:d081048b17171cc3f469f2e460fb254023d3c866d35033cb689b366d2ddb8230",
+      "hash": "sha256:5c273ef444446af3b86ba8e1bd508c68e00d8eae7bae15cbe953cf4e51087e38",
       "id": "signed-release-tag-verifier",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/lib/signed-release-tag.mjs",
-      "size": 6560,
+      "size": 7705,
       "type": "file"
     },
     {

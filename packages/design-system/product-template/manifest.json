@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "7406b709ebca30d0ce902b6e73a14042a26433281f370e533418e5307fb57144",
+      "sha256": "b6b4f43822075803086e1aa6049cca1d229ca3b868c41c91e6da2e46de6a3756",
       "mode": "644"
     },
     {
@@ -1615,7 +1615,7 @@
     },
     {
       "path": "scripts/lib/consumer-control-plane-policy.mjs",
-      "sha256": "41ad03d32fef6be3af27ab9bcadd4e169f35a5b2873388cc1e2377895bb21159",
+      "sha256": "55929035ea710e9ffd5651a046087e05b33d86f3f73c309badf6d4afba9e3e4e",
       "mode": "644"
     },
     {
