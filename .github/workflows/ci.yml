@@ -261,6 +261,9 @@ jobs:
       - name: Verify the shipped Storybook manifest
         if: matrix.part == 'a'
         run: |
+          # 隨 npm 出貨的 llms.txt / llms-full.txt 不准過期(沒接進 CI 時曾過期 14 版沒人知道)。要排在建置之前:build-storybook 鏈尾會重寫
+          # 這兩個檔,排在後面比的是剛重寫的那一份,永遠綠。
+          npm run check:llms-txt
           npm run build-storybook
           /usr/bin/git diff --exit-code -- packages/design-system/ds-story-manifest.json
           # a11y 基線的 story 清單 = 這次建置的清單:加 / 刪 / 改名 story 沒重生基線,這裡一秒就紅。只有這一支守這條規則 ——
@@ -269,8 +272,6 @@ jobs:
           # 對外 Storybook 打包的每個第三方套件與字型,THIRD_PARTY_NOTICES.txt 都要有一節(BL-417;規則見 ds-canonical/references/third-party-licenses.md,
           # 判法見 scripts/gates/browser/storybook-third-party-notices-invariant.mjs 檔頭)。讀建置留下的模組清單,所以接在上面那次建置之後。
           npm run test:storybook-third-party-notices
-          # 隨 npm 出貨的 llms.txt / llms-full.txt 不准過期:建置鏈尾已重生,這裡驗提交的檔沒有漂移(沒接進 CI 時曾過期 14 版沒人知道)。
-          npm run check:llms-txt
           # 開了哪些 ESLint 規則、各擋什麼,見 eslint.config.mjs 檔頭。React hooks 漏相依在畫面上是「有時候不更新」,沒有像素閘量得到;
           # 要逐處判斷著修,不准整批 disable。
           npm run check:react-hooks
