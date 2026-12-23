@@ -42,7 +42,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | consumer-bootstrap-snapshot-verification-schema | `infra/governance/schemas/consumer-bootstrap-snapshot-verification.schema.json` | `sha256:bb3e702c64f9c9e63a75fa33c3b597254d6bf12330b8ef244940cfbd76d36d44` |
 | consumer-control-plane-baseline-receipt-schema | `infra/governance/schemas/consumer-control-plane-baseline-receipt.schema.json` | `sha256:5466f1de7457698d336ef174d55624c521d997deb3cd67733798742708274af9` |
 | consumer-control-plane-cli | `infra/governance/bin/consumerctl.mjs` | `sha256:0fc5c33dc20a67377c65d025585dac7c144c559e574cbd7ecc0e805524b3ef6a` |
-| consumer-control-plane-policy-library | `scripts/lib/consumer-control-plane-policy.mjs` | `sha256:41ad03d32fef6be3af27ab9bcadd4e169f35a5b2873388cc1e2377895bb21159` |
+| consumer-control-plane-policy-library | `scripts/lib/consumer-control-plane-policy.mjs` | `sha256:55929035ea710e9ffd5651a046087e05b33d86f3f73c309badf6d4afba9e3e4e` |
 | consumer-control-plane-tests | `infra/governance/test/consumerctl.test.mjs` | `sha256:ae61ef1dda847d8af37afd95fb6ffbdd575e27fcb1f35f1963870a172e8fcb6d` |
 | consumer-control-plane-update-acceptance-proposal-schema | `infra/governance/schemas/consumer-control-plane-update-acceptance-proposal.schema.json` | `sha256:54c62a3e2405814cfd03725e9e9697ad519cc1ee73ef34ea3fe9e5716beeb609` |
 | consumer-control-plane-update-plan-schema | `infra/governance/schemas/consumer-control-plane-update-plan.schema.json` | `sha256:2edfd440b4bf67175de3236d33f1308f7ce0adb9b103a3c277053be4c5abb137` |
@@ -323,7 +323,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:08e4d2a094a7f3e1bac92fbad96ecd1f4cf54501bbed95a27ae768eb44304827` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:779c815392fd78d42a9e8d516d1a3e87bcd74cb8d1bbc7cfdfa13f1886c55b25` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:1f89ebd44f6f1a066fc81f5915b1ac73ce66f889aa6419dc443292a92a026fea` |
-| repository-automation-corpus | `scripts` | `sha256:97252263a4c614ed004257193d6b086f6ca807b47ba71dbf04be77866f8cb699` |
+| repository-automation-corpus | `scripts` | `sha256:04c705b668c3f38ede8b1ac3ebe7e24bc41f52f849489d40c903e4e60da875db` |
 | repository-ignore-boundary | `.gitignore` | `sha256:bce0640208138660a8bd367b881b5fa0051edd0f1b6227832522e55ed6c53151` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

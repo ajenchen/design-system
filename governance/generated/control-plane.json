@@ -293,12 +293,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:41ad03d32fef6be3af27ab9bcadd4e169f35a5b2873388cc1e2377895bb21159",
+      "hash": "sha256:55929035ea710e9ffd5651a046087e05b33d86f3f73c309badf6d4afba9e3e4e",
       "id": "consumer-control-plane-policy-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/consumer-control-plane-policy.mjs",
-      "size": 10981,
+      "size": 11090,
       "type": "file"
     },
     {
@@ -2875,7 +2875,7 @@
         "scripts/generated/"
       ],
       "files": 863,
-      "hash": "sha256:97252263a4c614ed004257193d6b086f6ca807b47ba71dbf04be77866f8cb699",
+      "hash": "sha256:04c705b668c3f38ede8b1ac3ebe7e24bc41f52f849489d40c903e4e60da875db",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
