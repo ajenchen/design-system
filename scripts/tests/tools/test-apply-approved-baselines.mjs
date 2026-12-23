@@ -19,7 +19,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
-import { ApprovalRefused, affirmativeApproval, applyApprovedBaselines, captureProgramClosure, isQuestion, listsBacklogId, lockDependencyEntries, verbatimOnRecord } from '../../tools/apply-approved-baselines.mjs'
+import { ApprovalRefused, affirmativeApproval, applyApprovedBaselines, captureProgramClosure, listsBacklogId, lockDependencyEntries } from '../../tools/apply-approved-baselines.mjs'
+import { isQuestion, verbatimOnRecord } from '../../lib/user-verbatim.mjs'
 import { buildReviewPackage, compareToCommitted, sha256 } from '../../gates/static/visual-baseline-review-package.mjs'
 import { classifyDiff, exactChangedPixels, rgbaDigest } from '../../gates/static/visual-baseline-diff-report.mjs'
 
@@ -421,6 +422,8 @@ try {
     ]) assert.equal(verbatimOnRecord({ status: 'done', evidence: [text] }, quoted).ok, false, `evidence 不算原話:${text}`)
     assert.equal(verbatimOnRecord({ source: [{ quote: `${DECIDED},對吧？` }] }, DECIDED).ok, false, '所在那一句是問句')
     assert.equal(verbatimOnRecord({ source: [{ quote: `這是什麼？${DECIDED}。` }] }, DECIDED).ok, true, '別句的問號不連坐')
+    assert.equal(verbatimOnRecord({ source: [{ quote: `${DECIDED}？` }] }, DECIDED).ok, false, '只問過、沒講定')
+    assert.deepEqual(verbatimOnRecord({ source: [{ quote: `${DECIDED}？` }, { quote: DECIDED }] }, DECIDED), { ok: true, where: 'source[1].quote', index: 1 }, '先問後答:答的那一則算,出處指到答的那一則')
     // 感知差異% 是代理(M37):已提交基準在門檻下落後參考樹時,兩邊的感知差異% 相等 —— 舊判法會放行,所以改成直接比像素指紋
     const lagging = png(faint(ink(1)))
     assert.equal(compareToCommitted(dCommitted['x.png'], dFresh['x.png']).perceptualPct, compareToCommitted(lagging, dFresh['x.png']).perceptualPct, '對照組:門檻下的落後,感知差異% 相等')
