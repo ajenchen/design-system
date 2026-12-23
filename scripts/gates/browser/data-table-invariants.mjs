@@ -2400,6 +2400,14 @@ const perRowErrorVerdict = (m0, m1, m2) => {
   const e = await collect({ size: 'md', hug: true, cols: ['t_string', 'c_span', 'f_assignee'], rows: 'single', rowCount: 3, editable: true, inlineEdit: true, verticalAlign: 'middle', label: 'Approvals' })
   const eOk = !!e.records && e.records.length === 1 && e.records[0].code === 'datatable/middle-on-editable' && e.records[0].subject === 'Approvals' && registry.get(e.records[0].code)?.kind === 'misuse'
   record('I52', `提醒收集|可編輯的表明寫 middle → 一則 datatable/middle-on-editable(寫錯類),記下 Approvals(得 ${e.records ? codesOf(e) : '沒有收集器'})`, eOk, !e.records ? noCollector : JSON.stringify(e.records))
+  // 標準列高夾到下限的提醒:只在真的被夾時印(寬鬆密度的下限與生效值都 +8,所以 32–39 沒被夾;修前拿原值比寬鬆的 40,合法的值也印,而且這一類不能認領)
+  for (const [density, x, want, warns] of [['lg', 36, 44, false], ['lg', 32, 40, false], ['lg', 30, 40, true], [null, 32, 32, false], [null, 30, 32, true]]) {
+    const s = await collect({ size: 'md', hug: false, cols: ['t_string'], rows: 'single', rowCount: 2, standardRowHeight: x, label: 'Approvals', ...(density ? { density } : {}) })
+    const hs = heightsOf(s.m)
+    const wantCodes = warns ? [['datatable/standard-row-height-below-min', 'Approvals']] : []
+    record('I50', `提醒|standardRowHeight ${x}${density ? '、寬鬆密度' : ''}:列高 ${want},${warns ? '被夾到下限 → 印一則 datatable/standard-row-height-below-min' : '沒被夾 → 0 則'}(得 ${s.records ? codesOf(s) : '沒有收集器'};列高 ${hs.join('/')})`,
+      !!s.records && hs.length === 2 && hs.every((h) => Math.abs(h - want) <= 0.5) && codesOf(s) === JSON.stringify(wantCodes), !s.records ? noCollector : JSON.stringify(s.records))
+  }
   // 消費端判定兩面(scripts/audit-consumer-a11y.mjs 同一支 parseDsDevWarningClaims + evaluateDsDevWarnings;認領檔一行 = 代號 | 哪一個 | 理由)
   const CLAIM = 'datatable/middle-row-height-varies | Approvals | 擁有者決定置中:事由換行的那幾列往下漂是已知代價'
   const judgeApp = (records, claimText) => {

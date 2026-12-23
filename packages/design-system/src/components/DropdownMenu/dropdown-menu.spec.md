@@ -297,7 +297,6 @@ Item-level default / hover / focused / selected / disabled **色彩**由 MenuIte
 - `calendar-parts.spec.md`
 - `command.spec.md`
 - `context-menu.spec.md`
-- `data-table.spec.md`
 - `file-viewer.spec.md`
 - `menu-item.spec.md`
 - `popover.spec.md`

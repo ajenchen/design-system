@@ -17,7 +17,6 @@ import {
   FilterRow,
   GroupBlock,
   getDefaultOperator,
-  datePrecisionOf,
   weekStartsOnOf,
   type FilterColumn,
 } from './data-table-filter-group'
@@ -26,6 +25,7 @@ import {
   isFilterTreeActive,
   isFilterTreeEqual,
   evaluateTree,
+  datePrecisionOf,
   type Conjunction,
   type FilterCondition,
   type FilterGroup,

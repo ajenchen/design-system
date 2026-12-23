@@ -5,7 +5,8 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { dsDevWarn, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
-import { radixTriggerOf, replaceRemovedOpener } from '@/design-system/lib/overlay-focus-return'
+import { focusableContainer } from '@/design-system/lib/collection-removal-focus'
+import { hasProductRemovedOpenerReplacement, isFocusLost, radixTriggerOf, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import {
   DndContext,
@@ -1780,16 +1781,18 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     }, [isFocused])
 
     // ── 列被刪掉時焦點去下一列(2026-09-29 待辦總帳 N46「刪除 / 消失後焦點去下一項」)──
-    // consumer 從資料裡拿掉這個節點時,焦點若在這一列或它的按鈕上,搬到**下一列**;沒有下一列 → **上一列**(上一列可能就是父節點)。
+    // consumer 從資料裡拿掉這個節點時,焦點若在這一列或它的按鈕上,搬到**下一列**;沒有下一列 → **上一列**(上一列可能就是父節點);刪到一個不剩 → **樹本身**(2026-12-23;修前掉到 body)。
     // 落點順序同 FileUpload focusAfterFileRemoval(下一個 → 上一個 → 擁有者)。用 layout effect 的 cleanup:它在 React 把這棵子樹從 DOM
     // 拆掉之前跑,鄰列都還在、焦點還在列上;passive effect 的 cleanup 跑的時候節點已不在 DOM、焦點早掉到 body。真正搬焦點放到 microtask
     //(commit 同步結束之後):那時列真的不在 DOM 了才搬 —— StrictMode 開發模式會多跑一次 cleanup 再 re-mount,那一次列還在,不搬。
     // 收合中的分支(Collapsible 關閉動畫結束後才卸載、期間 data-state="closed")不算候選:整段子樹都在拆,落點是上一列(= 收合的父節點)。
-    // 整棵樹一起卸載時候選全空 / 目標也已離線,focus() 是 no-op。
+    // 從列上的 ⋯ 選單 / 確認框刪除(2026-12-23;修前每次都掉到 body):焦點此刻在浮層裡,以浮層關閉後要回去的那一顆為準;浮層還握著焦點就交給
+    // 浮層關閉那一步(同 DataTable 內建接力)。這一列只是搬到別層(⋯ 選單的移入 / 移出)、或產品自己登記了落點 → 不管。
+    // 整棵樹一起卸載時樹與目標都已離線,focus() 是 no-op;產品在清空後另外畫空狀態的,自己把焦點放到空狀態的主要動作(下面「有人已經接走」不搶)。
     React.useLayoutEffect(() => () => {
       const row = rowRef.current
-      const active = document.activeElement
-      if (!row || !active || !row.contains(active)) return
+      const resting = row && restingFocusOf(document.activeElement, row)
+      if (!row || !resting) return
       const tree = row.closest<HTMLElement>('[role="treegrid"]')
       const wrapper = row.closest<HTMLElement>('[data-tree-id]')
       if (!tree || !wrapper) return
@@ -1798,12 +1801,15 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       const after = rows.find((r) => (wrapper.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)
       const before = [...rows].reverse().find((r) => (wrapper.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_PRECEDING) !== 0)
       const target = after ?? before
-      if (!target) return
       queueMicrotask(() => {
-        if (row.isConnected) return
+        if (row.isConnected || !tree.isConnected) return
+        const { element, layers } = resting
+        if (layers.length > 0 && (tree.querySelector(rowSelector(row.dataset.treeRow ?? '')) || hasProductRemovedOpenerReplacement(element))) return
+        const landing = () => (target?.isConnected ? target : focusableContainer(tree))
         const now = document.activeElement
-        if (now && now !== document.body && now.isConnected) return // 有人(consumer 的對話框等)已經接走焦點
-        target.focus({ preventScroll: true })
+        if (isFocusLost(now, tree)) landing().focus({ preventScroll: true })
+        else if (layers.some((layer) => layer.contains(now))) replaceRemovedOpener([element, ...layers], landing, 'builtin')
+        // 其餘 = 有人(consumer 的對話框等)已經接走焦點
       })
     }, [])
 

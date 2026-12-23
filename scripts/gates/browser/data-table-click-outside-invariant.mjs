@@ -27,6 +27,9 @@
  *   T-inner-range-click-outer  出貨單表第 1 列的格子裡裝著零件表:零件表選區間 → 點出貨單表第 2 列的格 → 零件表清掉
  *   C-a-range-click-blank  [對照] 台北倉選區間 → 點頁面標題空白處 → 清掉(修前就對;證明量具看得到「清掉」)
  *   C-a-shift-extend       [對照] 台北倉選區間 → Shift+點台北倉第 3 列 → 區間延伸成 3×2(按在本表上不是外面;證明量具看得到「區間長大」)
+ *   X-shift-click-no-text    點台北倉第 1 列品名 → Shift+點第 3 列品名 → 三格範圍,瀏覽器沒有同時反白文字(2026-12-23)
+ *   X-shift-click-focus      格游標還在、焦點在表外 → Shift+點格 → 範圍延伸、焦點回到表格(方向鍵接得上)
+ *   C-plain-text-drag        [對照] 一般表格按著拖過一格的字 → 選得到字、Shift+點另一格 → 選字照瀏覽器延伸(可以複製)
  *   S-collapse-keeps-child   勾一個子任務 → 收合父列 → 選取還在(再展開,勾選框還是勾著)
  *   S-page-keeps-selection   第 1 頁勾一列 → 換到第 2 頁再勾一列 → 兩列都還選著
  *   S-filter-clears          勾兩列 → 篩選把其中一列篩掉 → 只剩看得到的那一列
@@ -39,6 +42,8 @@
  *   篩選時完全不清 → S-filter-clears / S-filter-clears-child
  *   網址格不回報正在打的字(修前的寫法)→ E-url-tab-commits
  *   點外清除回到「按在任何一張表的外框裡都不是外面」(修前的寫法)→ T-a-range-click-b / T-b-range-click-a / T-inner-range-click-outer
+ *   Shift+點格不擋瀏覽器的延伸選字(修前的寫法)→ X-shift-click-no-text
+ *   擋了延伸選字卻沒把焦點交回表格 → X-shift-click-focus
  *   (反方向的錯 ——「不看按在哪、一律清」—— 不列突變:那樣連本表 Shift+點都會被清,每一列「建區間」那一步就建不起來,
  *    整支閘以 INSTRUMENT-FAIL 紅,不會綠;2026-11-03 實測過一次,訊息「a 表的 2×2 區間沒建起來:{"range":0,"cursor":true}」)
  *
@@ -120,6 +125,20 @@ const MUTANTS = [
     file: 'components/DataTable/cell-registry.tsx',
     expectRed: ['E-url-tab-commits'],
     apply: (src) => replaceOnce(src, URL_DRAFT_ANCHOR, '$1'),
+  },
+  {
+    id: 'shift-click-selects-text',
+    what: 'Shift+點格不擋瀏覽器的延伸選字(2026-12-23 前的寫法)',
+    file: DATA_TABLE,
+    expectRed: ['X-shift-click-no-text'],
+    apply: (src) => replaceOnce(src, /\n {8}onMouseDown=\{onSpreadsheetCellMouseDown\}/, ''),
+  },
+  {
+    id: 'shift-click-drops-focus',
+    what: '擋了延伸選字,卻沒把焦點交回表格',
+    file: DATA_TABLE,
+    expectRed: ['X-shift-click-focus'],
+    apply: (src) => replaceOnce(src, /if \(document\.activeElement !== tableRef\.current\) tableRef\.current\?\.focus\(\{ preventScroll: true \}\)/, ''),
   },
 ]
 
@@ -232,6 +251,7 @@ function App() {
     <TooltipProvider>
       <main data-scene={String(key)} key={key} style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16, width: 760 }}>
         <p data-blank style={{ margin: 0 }}>各倉庫存(本週)</p>
+        <button data-outside type="button">匯出</button>
         <Sheet id="a" rows={TAIPEI} label="台北倉" />
         <Sheet id="b" rows={TAOYUAN} label="桃園倉" />
         <section data-sheet="outer" aria-label="出貨單">
@@ -337,6 +357,48 @@ async function runChecks(page, label) {
   await makeRange('a', ['TP-001', 'TP-002'])
   await pressCell('a', 'TP-003:qty', { shift: true })
   check('C-a-shift-extend', 'control', '台北倉選了 2×2 區間 → Shift+點台北倉第 3 列 → 區間延伸成 3×2(本表的格不是外面)', await becomes('a', { range: 6, cursor: true }), { a: await sheet('a') })
+
+  // X-shift-click-no-text / X-shift-click-focus / C-plain-text-drag
+  const selectedText = () => page.evaluate(() => String(window.getSelection()))
+  const clearText = () => page.evaluate(() => window.getSelection().removeAllRanges())
+  await fresh()
+  await clearText()
+  await pressCell('a', 'TP-001:name')
+  await pressCell('a', 'TP-003:name', { shift: true })
+  if (!(await becomes('a', { range: 3, cursor: true }))) throw new InstrumentError(`台北倉的 3 格範圍沒建起來:${JSON.stringify(await sheet('a'))}`)
+  {
+    const text = await selectedText()
+    check('X-shift-click-no-text', 'contract', 'Shift+點格選了 3 格範圍 → 瀏覽器沒有同時反白文字', text === '', { text })
+  }
+  await shoot('a-shift-click')
+  await fresh()
+  await pressCell('a', 'TP-001:name')
+  await page.focus('[data-outside]')
+  await pressCell('a', 'TP-003:name', { shift: true })
+  {
+    const ranged = await becomes('a', { range: 3, cursor: true })
+    const focus = await page.evaluate(() => document.activeElement?.closest('[data-sheet]')?.getAttribute('data-sheet') ?? document.activeElement?.tagName)
+    check('X-shift-click-focus', 'contract', '焦點在表外時 Shift+點格 → 範圍延伸、焦點回到這張表', ranged && focus === 'a', { focus, a: await sheet('a') })
+  }
+  await fresh()
+  await clearText()
+  {
+    const cell = (id) => page.locator(`[data-sheet="paged"] [data-cell-id="${id}:title"]`).boundingBox()
+    const [from, to] = [await cell('INV-1'), await cell('INV-2')]
+    if (!from || !to) throw new InstrumentError('一般表格(paged)的格量不到位置')
+    await page.mouse.move(from.x + 14, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(from.x + 60, from.y + from.height / 2, { steps: 6 })
+    await page.mouse.up()
+    await d.settle()
+    const dragged = await selectedText()
+    await page.keyboard.down('Shift')
+    await page.mouse.click(to.x + 40, to.y + to.height / 2)
+    await page.keyboard.up('Shift')
+    await d.settle()
+    const extended = await selectedText()
+    check('C-plain-text-drag', 'control', '一般表格拖得到字、Shift+點另一格照瀏覽器延伸', dragged.length > 0 && extended.length > dragged.length, { dragged, extended })
+  }
 
   // C-a-range-click-blank
   await fresh()

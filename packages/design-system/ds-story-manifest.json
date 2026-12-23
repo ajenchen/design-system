@@ -7,7 +7,7 @@
       "scripts/gates/browser/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-23T18:27:14.546Z"
+    "generatedAt": "2026-12-23T18:48:46.212Z"
   },
   "components": {
     "accordion": {
@@ -614,8 +614,8 @@
     "datatable": {
       "tiers": {
         "展示": [
-          "design-system-components-datatable-展示--column-resize",
           "design-system-components-datatable-展示--column-reorder",
+          "design-system-components-datatable-展示--column-resize",
           "design-system-components-datatable-展示--row-auto-height-inline-edit",
           "design-system-components-datatable-展示--row-auto-height-modes",
           "design-system-components-datatable-展示--row-auto-height-custom-cells",
@@ -684,11 +684,7 @@
           "design-system-components-datatable-設計規格--inspector",
           "design-system-components-datatable-設計規格--column-types",
           "design-system-components-datatable-設計規格--row-height-matrix",
-          "design-system-components-datatable-設計規格--alignment-rule",
-          "design-system-components-datatable-設計規格--features",
           "design-system-components-datatable-設計規格--color-matrix",
-          "design-system-components-datatable-設計規格--empty-state",
-          "design-system-components-datatable-設計規格--bordered-prop",
           "design-system-components-datatable-設計規格--accessibility"
         ],
         "設計原則": [
@@ -746,7 +742,6 @@
           "design-system-components-datepicker-展示--range-preview-extend",
           "design-system-components-datepicker-展示--range-preview-shrink",
           "design-system-components-datepicker-展示--range-preview-start",
-          "design-system-components-datepicker-展示--view",
           "design-system-components-datepicker-展示--clearable",
           "design-system-components-datepicker-展示--size-alignment",
           "design-system-components-datepicker-展示--show-time",
@@ -759,7 +754,6 @@
           "design-system-components-datepicker-設計規格--overview",
           "design-system-components-datepicker-設計規格--inspector",
           "design-system-components-datepicker-設計規格--color-matrix",
-          "design-system-components-datepicker-設計規格--size-matrix",
           "design-system-components-datepicker-設計規格--state-behavior",
           "design-system-components-datepicker-設計規格--calendar-tokens",
           "design-system-components-datepicker-設計規格--accessibility"
@@ -783,22 +777,20 @@
     "descriptionlist": {
       "tiers": {
         "展示": [
-          "design-system-components-descriptionlist-展示--user-profile",
           "design-system-components-descriptionlist-展示--detail-panel",
           "design-system-components-descriptionlist-展示--ticket-detail",
-          "design-system-components-descriptionlist-展示--expense-approval"
+          "design-system-components-descriptionlist-展示--expense-approval",
+          "design-system-components-descriptionlist-展示--user-profile"
         ],
         "設計規格": [
           "design-system-components-descriptionlist-設計規格--overview",
           "design-system-components-descriptionlist-設計規格--inspector",
-          "design-system-components-descriptionlist-設計規格--cols-matrix",
           "design-system-components-descriptionlist-設計規格--state-behavior",
           "design-system-components-descriptionlist-設計規格--accessibility"
         ],
         "設計原則": [
           "design-system-components-descriptionlist-設計原則--usage-guidance",
-          "design-system-components-descriptionlist-設計原則--layout-rule",
-          "design-system-components-descriptionlist-設計原則--no-interaction-rule"
+          "design-system-components-descriptionlist-設計原則--layout-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -807,13 +799,11 @@
     "dialog": {
       "tiers": {
         "展示": [
-          "design-system-components-dialog-展示--default",
           "design-system-components-dialog-展示--with-form",
           "design-system-components-dialog-展示--long-content",
           "design-system-components-dialog-展示--destructive",
           "design-system-components-dialog-展示--list-body",
           "design-system-components-dialog-展示--empty-body",
-          "design-system-components-dialog-展示--header-actions",
           "design-system-components-dialog-展示--large-with-table",
           "design-system-components-dialog-展示--extra-large-two-column",
           "design-system-components-dialog-展示--extra-large-settings",
@@ -821,6 +811,7 @@
           "design-system-components-dialog-展示--settings-sub-page",
           "design-system-components-dialog-展示--resize-while-open",
           "design-system-components-dialog-展示--with-tabs-in-header",
+          "design-system-components-dialog-展示--default",
           "design-system-components-dialog-展示--open-snapshot",
           "design-system-components-dialog-展示--long-content-open",
           "design-system-components-dialog-展示--list-body-open",
@@ -838,8 +829,7 @@
           "design-system-components-dialog-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-dialog-設計原則--usage-guidance",
-          "design-system-components-dialog-設計原則--footer-action-rule"
+          "design-system-components-dialog-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [
@@ -896,12 +886,10 @@
           "design-system-components-empty-設計規格--overview",
           "design-system-components-empty-設計規格--inspector",
           "design-system-components-empty-設計規格--scenario-matrix",
-          "design-system-components-empty-設計規格--slot-combinations",
           "design-system-components-empty-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-empty-設計原則--usage-guidance",
-          "design-system-components-empty-設計原則--structure-rule"
+          "design-system-components-empty-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -920,8 +908,6 @@
           "design-system-components-field-展示--horizontal-label-alignment",
           "design-system-components-field-展示--mixed-control-alignment",
           "design-system-components-field-展示--segmented-control-in-field",
-          "design-system-components-field-展示--button-as-control",
-          "design-system-components-field-展示--with-slider",
           "design-system-components-field-展示--slider-aligns-with-other-fields",
           "design-system-components-field-展示--form-validation",
           "design-system-components-field-展示--inline-search-yield-width-contract",
@@ -936,7 +922,6 @@
           "design-system-components-field-設計規格--size-matrix",
           "design-system-components-field-設計規格--state-behavior",
           "design-system-components-field-設計規格--color-matrix",
-          "design-system-components-field-設計規格--field-group-behavior",
           "design-system-components-field-設計規格--custom-control-wiring",
           "design-system-components-field-設計規格--accessibility"
         ],
@@ -953,7 +938,6 @@
       "tiers": {
         "展示": [
           "design-system-components-fieldcontrolgroup-展示--phone-number",
-          "design-system-components-fieldcontrolgroup-展示--currency-amount",
           "design-system-components-fieldcontrolgroup-展示--search-submit",
           "design-system-components-fieldcontrolgroup-展示--filter-row"
         ],
@@ -964,8 +948,7 @@
           "design-system-components-fieldcontrolgroup-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-fieldcontrolgroup-設計原則--usage-guidance",
-          "design-system-components-fieldcontrolgroup-設計原則--size-rule"
+          "design-system-components-fieldcontrolgroup-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -986,15 +969,12 @@
           "design-system-components-fileitem-設計規格--overview",
           "design-system-components-fileitem-設計規格--inspector",
           "design-system-components-fileitem-設計規格--color-matrix",
-          "design-system-components-fileitem-設計規格--mode-matrix",
           "design-system-components-fileitem-設計規格--size-matrix",
           "design-system-components-fileitem-設計規格--state-behavior",
           "design-system-components-fileitem-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-fileitem-設計原則--usage-guidance",
-          "design-system-components-fileitem-設計原則--status-progress-rule",
-          "design-system-components-fileitem-設計原則--actions-rule"
+          "design-system-components-fileitem-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1004,7 +984,6 @@
       "tiers": {
         "展示": [
           "design-system-components-fileupload-展示--resume-upload",
-          "design-system-components-fileupload-展示--bulk-image-upload",
           "design-system-components-fileupload-展示--with-file-list",
           "design-system-components-fileupload-展示--open-from-page-and-file-actions",
           "design-system-components-fileupload-展示--open-and-file-actions-contract",
@@ -1018,13 +997,11 @@
           "design-system-components-fileupload-設計規格--overview",
           "design-system-components-fileupload-設計規格--inspector",
           "design-system-components-fileupload-設計規格--color-matrix",
-          "design-system-components-fileupload-設計規格--size-matrix",
           "design-system-components-fileupload-設計規格--state-behavior",
           "design-system-components-fileupload-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-fileupload-設計原則--usage-guidance",
-          "design-system-components-fileupload-設計原則--division-of-labor-rule"
+          "design-system-components-fileupload-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [
@@ -1058,9 +1035,7 @@
           "design-system-components-fileviewer-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-fileviewer-設計原則--usage-guidance",
-          "design-system-components-fileviewer-設計原則--filmstrip-rule",
-          "design-system-components-fileviewer-設計原則--read-only-rule"
+          "design-system-components-fileviewer-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [
@@ -1111,7 +1086,6 @@
           "design-system-components-inlineedit-展示--task-title",
           "design-system-components-inlineedit-展示--metadata-fields",
           "design-system-components-inlineedit-展示--states",
-          "design-system-components-inlineedit-展示--select-tag-field",
           "design-system-components-inlineedit-展示--empty-delegated-read-contract",
           "design-system-components-inlineedit-展示--commit-on-host-unmount"
         ],
@@ -1121,7 +1095,6 @@
           "design-system-components-inlineedit-設計規格--color-matrix",
           "design-system-components-inlineedit-設計規格--size-matrix",
           "design-system-components-inlineedit-設計規格--state-behavior",
-          "design-system-components-inlineedit-設計規格--in-field-cascade",
           "design-system-components-inlineedit-設計規格--accessibility"
         ],
         "設計原則": [
@@ -1134,16 +1107,14 @@
     "input": {
       "tiers": {
         "展示": [
+          "design-system-components-input-展示--error-state",
           "design-system-components-input-展示--modes",
           "design-system-components-input-展示--size-alignment",
-          "design-system-components-input-展示--end-action",
-          "design-system-components-input-展示--error-state"
+          "design-system-components-input-展示--end-action"
         ],
         "設計規格": [
           "design-system-components-input-設計規格--overview",
           "design-system-components-input-設計規格--inspector",
-          "design-system-components-input-設計規格--color-matrix",
-          "design-system-components-input-設計規格--size-matrix",
           "design-system-components-input-設計規格--state-behavior",
           "design-system-components-input-設計規格--accessibility"
         ],
@@ -1170,7 +1141,6 @@
           "design-system-components-linkinput-設計規格--overview",
           "design-system-components-linkinput-設計規格--inspector",
           "design-system-components-linkinput-設計規格--color-matrix",
-          "design-system-components-linkinput-設計規格--size-matrix",
           "design-system-components-linkinput-設計規格--accessibility"
         ],
         "設計原則": [
@@ -1228,16 +1198,13 @@
     "numberinput": {
       "tiers": {
         "展示": [
-          "design-system-components-numberinput-展示--modes",
-          "design-system-components-numberinput-展示--with-error",
           "design-system-components-numberinput-展示--format-options",
+          "design-system-components-numberinput-展示--modes",
           "design-system-components-numberinput-展示--in-data-table"
         ],
         "設計規格": [
           "design-system-components-numberinput-設計規格--overview",
           "design-system-components-numberinput-設計規格--inspector",
-          "design-system-components-numberinput-設計規格--color-matrix",
-          "design-system-components-numberinput-設計規格--size-matrix",
           "design-system-components-numberinput-設計規格--state-behavior",
           "design-system-components-numberinput-設計規格--accessibility"
         ],
@@ -1275,14 +1242,13 @@
         "展示": [
           "design-system-components-pagination-展示--default",
           "design-system-components-pagination-展示--localized-page-size",
-          "design-system-components-pagination-展示--narrow-ladder",
           "design-system-components-pagination-展示--full-bar"
         ],
         "設計規格": [
           "design-system-components-pagination-設計規格--overview",
           "design-system-components-pagination-設計規格--inspector",
-          "design-system-components-pagination-設計規格--color-matrix",
           "design-system-components-pagination-設計規格--state-behavior",
+          "design-system-components-pagination-設計規格--narrow-ladder",
           "design-system-components-pagination-設計規格--accessibility"
         ],
         "設計原則": [
@@ -1305,7 +1271,6 @@
           "design-system-components-peoplepicker-展示--stack-remove-overlay-probe",
           "design-system-components-peoplepicker-展示--sole-person-parity-contract",
           "design-system-components-peoplepicker-展示--overflow-remove-focus-contract",
-          "design-system-components-peoplepicker-展示--clearable",
           "design-system-components-peoplepicker-展示--async-directory-load",
           "design-system-components-peoplepicker-展示--loading-first-open",
           "design-system-components-peoplepicker-展示--value-loading",
@@ -1315,17 +1280,12 @@
         "設計規格": [
           "design-system-components-peoplepicker-設計規格--overview",
           "design-system-components-peoplepicker-設計規格--inspector",
-          "design-system-components-peoplepicker-設計規格--mode-matrix",
           "design-system-components-peoplepicker-設計規格--size-matrix",
-          "design-system-components-peoplepicker-設計規格--color-matrix",
           "design-system-components-peoplepicker-設計規格--state-behavior",
-          "design-system-components-peoplepicker-設計規格--person-value-type",
           "design-system-components-peoplepicker-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-peoplepicker-設計原則--usage-guidance",
-          "design-system-components-peoplepicker-設計原則--single-vs-multi-rule",
-          "design-system-components-peoplepicker-設計原則--empty-state-rule"
+          "design-system-components-peoplepicker-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [
@@ -2004,5 +1964,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1052
+  "totalStories": 1012
 }

@@ -2494,7 +2494,7 @@ export const WithBulkActions: Story = {
                 setSorting(typeof updater === 'function' ? updater(sorting) : updater)
               },
               onGlobalFilterChange: setFilterTree,
-              globalFilterFn: (row, _columnId, t: FilterTree) => evaluateTree(t, row.original),
+              globalFilterFn: (row, _columnId, t: FilterTree) => evaluateTree(t, row.original, baseColumns),
             }}
           />
         </div>
@@ -4026,7 +4026,7 @@ export const RoadmapAllInOne: Story = {
                 setSorting(typeof updater === 'function' ? updater(sorting) : updater)
               },
               onGlobalFilterChange: setFilterTree,
-              globalFilterFn: (row, _columnId, t: FilterTree) => evaluateTree(t, row.original),
+              globalFilterFn: (row, _columnId, t: FilterTree) => evaluateTree(t, row.original, baseColumns),
               // Issue 7 nested rows:tree-table 啟用
               getSubRows: (row: RoadmapItem) => row.children,
               getRowCanExpand: (row) => Boolean(row.original.children?.length),
