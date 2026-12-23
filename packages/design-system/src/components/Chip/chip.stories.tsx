@@ -5,6 +5,7 @@ import { Badge } from '@/design-system/components/Badge/badge'
 import { AgentMessage } from '@/design-system/components/AgentPanel/agent-panel'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import type { FileInfo } from '@/design-system/components/FileViewer/file-viewer-types'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
 
 const meta: Meta<typeof ChipGroup> = {
   title: 'Design System/Components/Chip/展示',
@@ -86,10 +87,13 @@ const ATTACHMENTS: FileInfo[] = [
   { id: 'rules', url: 'https://picsum.photos/seed/schedule-rules/1200/800', name: '排程規則.md', mimeType: 'text/markdown', size: 3_200 },
 ]
 
+// 附件在別的網域 → 必須自己接 onDownload(file-viewer.spec.md「右 Action」);預設做法只會另開分頁。範例沒有真的檔案可存,跳通知代替(同 FileViewer 範例)。
+const startDownload = (file: FileInfo) => { toast({ title: `已開始下載 ${file.name}` }) }
+
 export const AssistAttachments: Story = {
   name: '按鈕語意附件',
   parameters: {
-    docs: { description: { story: '按一下附件即可預覽檔案，沒有選取狀態。' } },
+    docs: { description: { story: '按一下附件即可預覽檔案，沒有選取狀態。下載以通知模擬。' } },
   },
   render: () => {
     const [open, setOpen] = useState(false)
@@ -106,7 +110,8 @@ export const AssistAttachments: Story = {
         >
           把這份待辦按優先級重排,衝突的排程幫我標出來。
         </AgentMessage>
-        <FileViewer files={ATTACHMENTS} open={open} onOpenChange={setOpen} index={index} onIndexChange={setIndex} />
+        <FileViewer files={ATTACHMENTS} open={open} onOpenChange={setOpen} index={index} onIndexChange={setIndex} onDownload={startDownload} />
+        <Toaster />
       </div>
     )
   },

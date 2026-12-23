@@ -1,5 +1,5 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
-// @anatomy-rationale:
+// @anatomy-rationale: 複查 2026-12-23
 //   StateBehavior N/A — 只有連結與省略按鈕會變色,五種狀態的顏色在 ColorMatrix,Tab 停在哪裡在 Accessibility,收合在 Inspector。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { House } from 'lucide-react'
@@ -81,13 +81,6 @@ export const Overview: Story = {
 
 export const Inspector: InspectorStory = {
   name: '元件檢閱器',
-  parameters: {
-    docs: {
-      description: {
-        story: '調整路徑層數和收合門檻，檢查選單收進了哪些項目。超過 maxItems（預設四層）就收起中段，預設頭尾各留一層。',
-      },
-    },
-  },
   args: {
     size: 'md',
     showHomeIcon: true,
@@ -136,15 +129,17 @@ export const Inspector: InspectorStory = {
       }
     })
     return (
-      <Breadcrumb>
-        <BreadcrumbList
-          size={args.size}
-          items={items}
-          maxItems={args.maxItems}
-          itemsBeforeCollapse={args.itemsBeforeCollapse}
-          itemsAfterCollapse={args.itemsAfterCollapse}
-        />
-      </Breadcrumb>
+      <ExampleSection title="元件檢閱器" description={<>超過 <code>maxItems</code>（預設四層）就收起中段，預設頭尾各留一層。點省略按鈕，看選單收進了哪些項目。</>}>
+        <Breadcrumb>
+          <BreadcrumbList
+            size={args.size}
+            items={items}
+            maxItems={args.maxItems}
+            itemsBeforeCollapse={args.itemsBeforeCollapse}
+            itemsAfterCollapse={args.itemsAfterCollapse}
+          />
+        </Breadcrumb>
+      </ExampleSection>
     )
   },
 }

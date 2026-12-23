@@ -1,4 +1,4 @@
-// @anatomy-rationale:
+// @anatomy-rationale: 複查 2026-12-23
 //   SizeMatrix N/A — Accordion 沒有 size:字級、上下內距、箭頭都是固定值,不隨密度變,五個值都在「元件檢閱器」的 Inspect 面板。
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'

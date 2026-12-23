@@ -129,10 +129,12 @@ function StepTour({ steps, kind }: { steps: typeof tourSteps; kind: 'new-feature
 // 卡片本身的行為(放得下時高度貼內容、放不下時內容區捲動)見 coachmark.spec.md「高度與捲動」。
 const stepTourParameters = { layout: 'padded' as const }
 
-export const MultiStepTour: Story = {
+export const MultiStepTour: StoryObj<{ kind: 'new-features' | 'tips' }> = {
   name: '多步新手導覽',
-  parameters: { ...stepTourParameters, docs: { description: { story: '按「下一步」，卡片會移到對應功能旁。也可以直接按任一按鈕查看該步驟。' } } },
-  render: () => <StepTour steps={tourSteps} kind="new-features" />,
+  args: { kind: 'new-features' },
+  argTypes: { kind: { name: '標題列', options: ['new-features', 'tips'], control: { type: 'radio', labels: { 'new-features': '新功能介紹', tips: '使用技巧' } } } },
+  parameters: { ...stepTourParameters, controls: { include: ['標題列'] }, docs: { description: { story: '按「下一步」，卡片會移到對應功能旁。也可以直接按任一按鈕查看該步驟。教熟悉的功能怎麼用得更快時，標題列改用「使用技巧」。' } } },
+  render: ({ kind }) => <StepTour steps={tourSteps} kind={kind} />,
 }
 
 // ── Multi-step Tips: 鍵盤快捷鍵教學 ───────────────────
@@ -161,7 +163,7 @@ const tipSteps = [
   },
 ]
 
-// 只供量測(視覺標準圖、overlay-story-contract-invariant.mjs R19 量 3 行說明):讀者看「多步新手導覽」,差別只有 kind 換了標題列的字
+// 只供量測(視覺標準圖、overlay-story-contract-invariant.mjs R19 量 3 行說明):讀者在「多步新手導覽」切換標題列,差別只有 kind 換了那一行字
 export const TipsMultiStep: Story = {
   name: '多步提示',
   tags: ['test-only'],

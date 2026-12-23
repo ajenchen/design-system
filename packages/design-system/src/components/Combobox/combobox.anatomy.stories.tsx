@@ -161,10 +161,14 @@ export const Overview = {
                 ['wrap', 'boolean', 'false', '標籤換行，欄位隨內容增高'],
                 ['clearable', 'boolean', 'false', '有值或欄位內有搜尋文字時，顯示清除按鈕'],
                 ['loading', 'boolean', 'false', '讀取、驗證或儲存目前值時，欄位顯示進度與 aria-busy'],
-                ['optionsLoading', 'boolean', 'false', '讀取選項時，清單內顯示載入提示'],
-                ['suggestions', 'ComboboxOption[]', '—', '遠端搜尋尚未輸入時顯示的建議項目'],
+                ['minWidth', 'number', '—', '欄位比選項窄時，拉高選單的最小寬度（px），只能往上調'],
                 ['searchable', 'boolean', 'false', '開啟搜尋，位置由 searchIn 決定'],
                 ['searchIn', "'menu' | 'trigger'", "'menu'", 'menu 在選單內搜尋，勾選後保留關鍵字。trigger 在欄位內搜尋，勾選後清空關鍵字'],
+                ['searchPlaceholder', 'string', "'搜尋…'", '搜尋框的提示文字'],
+                ['onSearchChange', '(value: string) => void', '—', '搜尋文字改變時呼叫，清空也會呼叫'],
+                ['filterOption', 'boolean', 'true', '選項由伺服器篩好時設為 false，元件不再自己篩'],
+                ['suggestions', 'ComboboxOption[]', '—', '遠端搜尋尚未輸入時顯示的建議項目'],
+                ['optionsLoading', 'boolean', 'false', '讀取選項時，清單內顯示載入提示'],
                 ['creatable', 'boolean', 'false', '可以新增選項。輸入文字且沒有完全同名的選項時，清單多一列「直接使用…」'],
                 ['onCreate', '(value: string) => void', '—', '按下新增那一列時，傳出輸入的文字'],
                 ['createLabel', '(query: string) => string', '—', '改寫新增那一列的文字'],
@@ -175,6 +179,7 @@ export const Overview = {
               ))}
             </tbody>
           </DocTable>
+        <DocText>選項在伺服器上時，<code>onSearchChange</code>、<code>filterOption</code>、<code>suggestions</code> 和 <code>optionsLoading</code> 一起用，單選與多選相同，畫面見 Select 的<StoryLink kind="Design System/Components/Select/展示" name="從伺服器搜尋">從伺服器搜尋</StoryLink>。</DocText>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -184,12 +189,16 @@ export const Overview = {
    2. 元件檢閱器
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/** 搜尋框在哪裡:不搜尋 / 選單裡 / 欄位裡(`searchable` + `searchIn`) */
+type SearchKey = 'off' | 'menu' | 'trigger'
+
 const InspectorInner = () => {
   const [mode, setMode] = useState<ModeKey>('edit')
   const [size, setSize] = useState<SizeKey>('md')
   const [error, setError] = useState(false)
   const [wrap, setWrap] = useState(false)
   const [clearable, setClearable] = useState(false)
+  const [search, setSearch] = useState<SearchKey>('off')
   const [value, setValue] = useState<string[]>(['electronics', 'food', 'lifestyle'])
 
   const isEdit = mode === 'edit'
@@ -242,6 +251,14 @@ const InspectorInner = () => {
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
+          <SpecLabel className="w-16 shrink-0">SearchIn</SpecLabel>
+          <SegmentedControl size="sm" aria-label="SearchIn" value={search} onValueChange={(v) => setSearch(v as SearchKey)}>
+            <SegmentedControlItem value="off">off</SegmentedControlItem>
+            <SegmentedControlItem value="menu">menu</SegmentedControlItem>
+            <SegmentedControlItem value="trigger">trigger</SegmentedControlItem>
+          </SegmentedControl>
+        </div>
+        <div className="flex items-center gap-2">
           <SpecLabel className="w-16 shrink-0">Value</SpecLabel>
           {/* 「有值 (3)」再點一次 = 還原成 3 筆(預覽裡移除過 tag 時);已選中項再點不會觸發 onValueChange(spec「點擊已選中 item:不取消選取」),故另掛 onClick */}
           <SegmentedControl size="sm" aria-label="Value" value={value.length > 0 ? 'filled' : 'empty'} onValueChange={(v) => setValue(v === 'filled' ? ['electronics', 'food', 'lifestyle'] : [])}>
@@ -262,6 +279,9 @@ const InspectorInner = () => {
               error={error}
               wrap={wrap}
               clearable={clearable}
+              searchable={search !== 'off'}
+              searchIn={search === 'trigger' ? 'trigger' : 'menu'}
+              searchPlaceholder="搜尋分類"
               options={categoryOptions}
               value={value}
               onChange={setValue}
@@ -366,7 +386,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description={<>切換模式、尺寸和換行設定，對照實際欄位與標籤間距。高度、外框顏色與模式是所有輸入欄位共用的，顏色見 <StoryLink kind="Design System/Components/Field/設計規格" name="色彩對照表">Field 色彩對照表</StoryLink>，純顯示的樣子到 <StoryLink kind="Design System/Components/Field/設計規格" name="元件檢閱器">Field 元件檢閱器</StoryLink>切換。</>}>
+    <ExampleSection title="元件檢閱器" description={<>切換模式、尺寸、換行和搜尋位置，對照實際欄位與標籤間距。高度、外框顏色與模式是所有輸入欄位共用的，顏色見 <StoryLink kind="Design System/Components/Field/設計規格" name="色彩對照表">Field 色彩對照表</StoryLink>，四種模式怎麼選看 <StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}>
       <InspectorInner />
     </ExampleSection>
   ),

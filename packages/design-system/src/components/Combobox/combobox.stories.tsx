@@ -1,5 +1,5 @@
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#WithBulkActions
-// @story-trait-rationale: isInputLike -> UnrestrictedOption — 清空指定分類就看得到錯誤外框與修正提示,補選類別或「不限」後消失。
+// @story-trait-rationale: isInputLike -> UnrestrictedOption — 清空指定分類就看得到錯誤外框與修正提示,補選類別或「不限」後消失。複查 2026-12-23
 // Combobox 為主元件;當 stories 內 wrap DataTable 演示 cell-context,baseline = DataTable WithBulkActions(per .claude/references/story-baseline-registry.json#DataTable)
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -32,6 +32,44 @@ function LiveCombobox({ value: initial, ...rest }: React.ComponentProps<typeof C
   return <Combobox {...rest} value={value} onChange={setValue} />
 }
 
+
+/* ── 搜尋 ── */
+// 兩格都用下方內容後台的文章標籤(articleTagOptions,中文);2026-11-18 前用共用的英文商品類別(Electronics / Food…),
+// 範例夾英文、說明寫程式寫法(searchable / searchIn='trigger')—— 稽核 A113(AGENTS.md「範例必真實業務場景」「單一檔案不中英夾雜」)。
+// 「打『設計』可以連勾」要有兩個以上標籤含同一段字:設計系統 / 介面設計 / 互動設計。
+export const Searchable: Story = {
+  name: '搜尋',
+  parameters: { docs: { description: { story: '在兩個欄位分別輸入「設計」，選取「介面設計」，再試著加上「互動設計」。' } } },
+  render: () => {
+    const [value, setValue] = React.useState<string[]>(['frontend'])
+    const [value2, setValue2] = React.useState<string[]>(['frontend'])
+    return (
+      <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
+        <ExampleGroup>
+          <ExampleCaption>在選單搜尋，勾選後保留關鍵字</ExampleCaption>
+          <Combobox
+            options={articleTagOptions}
+            value={value}
+            onChange={setValue}
+            searchable
+            aria-label="文章標籤(浮層內搜尋)"
+          />
+        </ExampleGroup>
+        <ExampleGroup>
+          <ExampleCaption>在欄位搜尋，勾選後清空關鍵字</ExampleCaption>
+          <Combobox
+            options={articleTagOptions}
+            value={value2}
+            onChange={setValue2}
+            searchable
+            searchIn="trigger"
+            aria-label="文章標籤(欄位內搜尋)"
+          />
+        </ExampleGroup>
+      </div>
+    )
+  },
+}
 
 /* ── 四模式 ── */
 // 純展示:四個模式各放同一組已選值。這裡不放任何 play(),也不放為了復原而生的「重設」假 UI ——
@@ -113,7 +151,7 @@ function ComboboxErrorExample() {
   )
 }
 
-// 只供量測(field-open-border、視覺標準圖):讀者在「不限」清空指定分類就看得到;錯誤怎麼寫看 Field
+// 只供量測(field-open-border):讀者在「不限」清空指定分類就看得到;錯誤怎麼寫看 Field
 export const WithError: Story = {
   name: '驗證錯誤',
   tags: ['test-only'],
@@ -121,7 +159,7 @@ export const WithError: Story = {
 }
 
 const SIZE_NAME = { sm: '小', md: '標準', lg: '大' } as const
-// 只供量測(tag-overflow-room、視覺標準圖):讀者看設計規格「尺寸對照表」三種尺寸的預覽
+// 只供量測(tag-overflow-room):讀者看設計規格「尺寸對照表」三種尺寸的預覽
 export const SizeAlignment: Story = {
   name: '相同寬度能放幾個標籤',
   tags: ['test-only'],
@@ -133,44 +171,6 @@ export const SizeAlignment: Story = {
         {(['sm', 'md', 'lg'] as const).map(size => (
           <Combobox key={size} size={size} options={categoryOptions} value={value} onChange={setValue} className="max-w-xs" aria-label={`商品分類(${SIZE_NAME[size]}尺寸)`} />
         ))}
-      </div>
-    )
-  },
-}
-
-/* ── 搜尋 ── */
-// 兩格都用下方內容後台的文章標籤(articleTagOptions,中文);2026-11-18 前用共用的英文商品類別(Electronics / Food…),
-// 範例夾英文、說明寫程式寫法(searchable / searchIn='trigger')—— 稽核 A113(AGENTS.md「範例必真實業務場景」「單一檔案不中英夾雜」)。
-// 「打『設計』可以連勾」要有兩個以上標籤含同一段字:設計系統 / 介面設計 / 互動設計。
-export const Searchable: Story = {
-  name: '搜尋',
-  parameters: { docs: { description: { story: '在兩個欄位分別輸入「設計」，選取「介面設計」，再試著加上「互動設計」。' } } },
-  render: () => {
-    const [value, setValue] = React.useState<string[]>(['frontend'])
-    const [value2, setValue2] = React.useState<string[]>(['frontend'])
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
-        <ExampleGroup>
-          <ExampleCaption>在選單搜尋，勾選後保留關鍵字</ExampleCaption>
-          <Combobox
-            options={articleTagOptions}
-            value={value}
-            onChange={setValue}
-            searchable
-            aria-label="文章標籤(浮層內搜尋)"
-          />
-        </ExampleGroup>
-        <ExampleGroup>
-          <ExampleCaption>在欄位搜尋，勾選後清空關鍵字</ExampleCaption>
-          <Combobox
-            options={articleTagOptions}
-            value={value2}
-            onChange={setValue2}
-            searchable
-            searchIn="trigger"
-            aria-label="文章標籤(欄位內搜尋)"
-          />
-        </ExampleGroup>
       </div>
     )
   },

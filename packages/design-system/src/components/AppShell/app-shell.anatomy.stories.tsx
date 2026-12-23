@@ -54,13 +54,6 @@ const OVERVIEW_ISSUE = ISSUES[0]
 // 右欄 = 同一張表其中一筆的議題詳情(展示頁同一份 IssueDetail;key / value 用 DescriptionList,稽核 M085)。
 export const Overview: Story = {
   name: '元件總覽',
-  parameters: {
-    docs: {
-      description: {
-        story: '主內容和右側面板都不預留內距。比較表格與議題詳情的內容起點，留白由各區的內容決定。',
-      },
-    },
-  },
   render: () => {
     const [activeId, setActiveId] = React.useState<string>('active-sprint')
     const [asideOpen, setAsideOpen] = React.useState(true)
@@ -104,7 +97,7 @@ export const LayoutModeDiagram: Story = {
             {/* 示意方塊的底 = bg-muted(2026-12-04 由 bg-surface-strong 改 —— 那顆當時是 PeoplePicker 頭像移除鈕專用的填色;
                 user 2026-12-04 原話「可以」,核准的是協調者提的「說明圖改用一般中性灰、不借移除鈕的色」,提案文字不是 user 原話):
                 color.spec.md「Static Subtle Background」核心問句「這個元素是『還沒準備好 / 不可操作 / placeholder』嗎?」—— 示意圖的區塊
-                不可操作、只佔位 → bg-muted;同目的前例:FileViewer 設計規格頁示意圖的縮圖佔位、AspectRatio 原則頁「灰底占位與 Skeleton 的分界」。
+                不可操作、只佔位 → bg-muted;同目的前例:FileViewer 設計規格頁示意圖的縮圖佔位、AspectRatio 設計原則「使用指引」。
                 --muted 是半透明色,所以分隔線改畫在方塊自己的邊框(border-divider),不再讓容器的 bg-divider 從 gap-px 透出來 ——
                 否則方塊會疊在分隔線色上、變成比 --muted 深的另一個灰。 */}
             <div className="flex border border-divider rounded overflow-hidden">
@@ -116,7 +109,7 @@ export const LayoutModeDiagram: Story = {
               <SpecLabel as="div" className="w-24 bg-muted px-2 py-8 text-center border-l border-divider">詳情</SpecLabel>
               <SpecLabel as="div" className="w-24 bg-muted px-2 py-8 text-center border-l border-divider">任務助理</SpecLabel>
             </div>
-            <ExampleCaption>頁面工具列只在主內容上方，側欄從畫面頂部開始。</ExampleCaption>
+            <ExampleCaption>頁面工具列只在主內容上方，側欄從畫面頂部開始。主內容和右側面板都不預留內距，留白由各區的內容決定。</ExampleCaption>
           </ExampleGroup>
         </ExampleSection>
         <ExampleSection title="主標頭（primary-header）">

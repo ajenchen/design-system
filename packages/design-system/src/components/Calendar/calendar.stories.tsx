@@ -23,12 +23,12 @@ import {
   CalendarViewSwitch,
   type CalendarEvent,
   type CalendarEventSource,
-  type CalendarLabels,
+  type CalendarProps,
 } from './calendar'
 import { cn } from '@/lib/utils'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { SelectMenu, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
-import { CalendarDemo, TASK_STATUSES } from './_calendar-demo'
+import { CalendarDemo, ENGLISH_CALENDAR_LABELS, TASK_STATUSES } from './_calendar-demo'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { Button } from '@/design-system/components/Button/button'
 import { AppShell } from '@/design-system/components/AppShell/app-shell'
@@ -72,6 +72,7 @@ type DemoArgs = {
   frame?: 'flush' | 'framed'
   readOnlyDates?: boolean
   eventDateFormat?: DateFormatOptions
+  weekComingSoon?: boolean
 }
 type Story = StoryObj<DemoArgs>
 const customTileActivated = fn()
@@ -158,6 +159,8 @@ const teamEvents: CalendarEvent[] = [
 // —— 欄寬放不下時讓出一道放「+N」(calendar-views.spec.md「重疊與「+N」」);全天列有發布週長條與請假;週四晚上的資料庫遷移值班過夜到週五凌晨(分兩天畫)。
 const viewsNow = new Date(2026, 6, 15, 10, 20)
 const ALL_VIEWS = ['day', 'week', 'month', 'agenda'] as const
+/** 週檢視還沒開放:停用並說明原因,位置留著(calendar-views.spec.md「API」`views`) */
+const VIEWS_WEEK_LATER: CalendarProps['views'] = ['day', { view: 'week', disabled: true, disabledReason: '即將推出' }, 'month', 'agenda']
 const weekEvents: CalendarEvent[] = [
   { id: 'w1', title: 'v2.0 發布週', start: `${thisMonth}-13`, end: `${thisMonth}-18`, color: 'blue', allDay: true, categoryId: 'meeting' },
   { id: 'w2', title: '王小明請假', start: `${thisMonth}-16`, end: `${thisMonth}-17`, color: 'yellow', allDay: true, categoryId: 'leave' },
@@ -190,17 +193,21 @@ const weekEvents: CalendarEvent[] = [
  */
 export const TeamWeekView: Story = {
   name: '團隊行事曆:切換日、週、月、議程',
+  args: { weekComingSoon: false },
+  argTypes: { weekComingSoon: { name: '週檢視還沒開放', control: 'boolean' } },
   parameters: {
+    controls: { include: ['週檢視還沒開放'] },
     docs: {
       description: {
         story:
-          '週三 9:30 有四場會議重疊。週檢視的欄寬放不下時，按「+N」查看同時段的事件。切到「日」，重疊的會議有更多空間並排。切到「議程」，從今天起依序列出七天內的行程，跳過沒有事件的日子。',
+          '週三 9:30 有四場會議重疊。週檢視的欄寬放不下時，按「+N」查看同時段的事件。切到「日」，重疊的會議有更多空間並排。切到「議程」，從今天起依序列出七天內的行程，跳過沒有事件的日子。某種檢視還沒開放時先停用，滑過或聚焦會說明原因。',
       },
     },
   },
-  render: () => (
+  render: ({ weekComingSoon }) => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
-      <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={ALL_VIEWS} defaultView="week" />
+      {/* 換一種就重新掛載:一開始停在哪個檢視只在掛載時讀一次;週檢視停用時停在日檢視 */}
+      <CalendarDemo key={String(weekComingSoon)} defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={weekComingSoon ? VIEWS_WEEK_LATER : ALL_VIEWS} defaultView={weekComingSoon ? 'day' : 'week'} />
     </div>
   ),
 }
@@ -1338,7 +1345,7 @@ export const SourceStripWeekBaselineProbe: Story = {
 /**
  * 檢視先開一種、其他擺出來停用並說明原因(BL-096;下游 Tasks 行事曆先只有月檢視)
  */
-// 只供量測(disabled-reason-invariant.mjs 量停用檢視的說明):讀者看設計原則「使用指引」未開放的檢視那一條
+// 只供量測(disabled-reason-invariant.mjs 量停用檢視的說明):讀者在「團隊行事曆:切換日、週、月、議程」切換「週檢視還沒開放」,何時這樣做看設計原則「使用指引」
 export const ViewsComingSoon: Story = {
   name: '檢視先開一種:週 / 日即將推出',
   tags: ['test-only'],
@@ -1507,7 +1514,7 @@ function PlatformDateFormatCalendar({ eventDateFormat }: { eventDateFormat?: Dat
         locale="en-US"
         eventTimeFormat={PLATFORM_TIME_FORMAT}
         eventDateFormat={eventDateFormat}
-        labels={ENGLISH_LABELS}
+        labels={ENGLISH_CALENDAR_LABELS}
         prevAriaLabel="Previous month"
         nextAriaLabel="Next month"
         navAriaLabel="Month navigation"
@@ -1546,7 +1553,7 @@ function PlatformDateFormatCalendar({ eventDateFormat }: { eventDateFormat?: Dat
 /**
  * 英文介面、平台統一日期寫法 — 產品是英文介面,但平台規定日期一律 2026/07/15(BL-069 / BL-095 產品回報的情境)
  */
-// 只供量測(calendar-month-invariant.mjs  DF1 / DF2 量兩種日期寫法):讀者在設計規格「元件總覽」查 eventDateFormat,「元件檢閱器」切換語系
+// 只供量測(calendar-month-invariant.mjs  DF1 / DF2 量兩種日期寫法):讀者在設計規格「元件檢閱器」切換語系與日期寫法,參數在「元件總覽」
 export const EnglishUiPlatformDateFormat: Story = {
   name: '英文介面、平台統一日期寫法',
   tags: ['test-only'],
@@ -1739,54 +1746,6 @@ export const DetailChangeLog: Story = {
 // 已有個別參數的字串(‹ › / 月份導覽 / 今天 / 新事件)照用那些參數。play 斷言覆寫真的生效、沒有一句預設中文漏出來;
 // scripts/gates/browser/calendar-month-invariant.mjs 也開這一則量(對照組:把名稱改回預設中文 → 紅)。
 // 同一則也是 `eventTimeFormat` 的夾具:英文產品要 24 小時制(10:00,不是 en-US 預設的 10:00 AM;calendar.spec.md「資料語意」時間顯示「eventTimeFormat 可覆寫」)。
-const ENGLISH_LABELS: CalendarLabels = {
-  grid: (monthTitle) => `Calendar, ${monthTitle}`,
-  day: (fullDate, count) => `${fullDate}, ${count} ${count === 1 ? 'event' : 'events'}`,
-  todayPrefix: 'Today, ',
-  weekNumberHeader: 'W',
-  weekNumber: (week) => `Week ${week}`,
-  event: (title, when, allDay) => `${title}, ${when}${allDay ? ', all day' : ''}`,
-  more: (fullDate, count) => `${fullDate}, ${count} more ${count === 1 ? 'event' : 'events'}`,
-  moreListClose: 'Close',
-  // 事件詳情的字(這一則用 onEventClick、不開內建詳情;CalendarLabels 是整份型別,英文產品照樣要給)
-  detailClose: 'Close',
-  detailTitle: 'Title',
-  detailStart: 'Start',
-  detailEnd: 'End',
-  detailErrorEndBeforeStart: 'End can’t be before start',
-  detailAllDay: 'All day',
-  detailLocation: 'Location',
-  detailLocationPlaceholder: 'Add location…',
-  detailDescription: 'Description',
-  detailDescriptionPlaceholder: 'Add description…',
-  detailCategory: 'Category',
-  detailCategoryPlaceholder: 'Choose a category…',
-  // 週 / 日 / 議程的字(2026-11-28 第二段加;這一則只開月檢視,CalendarLabels 是整份型別,英文產品照樣要給)
-  viewMonth: 'Month',
-  viewWeek: 'Week',
-  viewDay: 'Day',
-  viewAgenda: 'Agenda',
-  viewSwitch: 'View',
-  weekPrev: 'Previous week',
-  weekNext: 'Next week',
-  dayPrev: 'Previous day',
-  dayNext: 'Next day',
-  agendaPrev: (days) => `Previous ${days} days`,
-  agendaNext: (days) => `Next ${days} days`,
-  viewNav: (viewName) => `${viewName} navigation`,
-  weekGrid: (title) => `Week calendar, ${title}`,
-  dayGrid: (title) => `Day calendar, ${title}`,
-  agenda: (title) => `Agenda, ${title}`,
-  slot: (fullDate, time) => `${fullDate} ${time}`,
-  allDay: 'All day',
-  allDayCell: (fullDate, count) => `${fullDate}, all day, ${count} ${count === 1 ? 'event' : 'events'}`,
-  goToDay: (fullDate) => `${fullDate}, open day view`,
-  goToWeek: (week) => `Week ${week}, open week view`,
-  agendaEmpty: 'No events',
-  viewSwitchMenu: (viewName) => `${viewName}, View`,
-  toolbarMore: 'More actions',
-  toolbar: 'Calendar toolbar',
-}
 const ENGLISH_EVENTS: CalendarEvent[] = [
   { id: 'en1', title: 'Design review', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue' },
   // 長條用字與淡底對比 ≥ 4.5 的色相(green 長條的字 3.71,不在範例新增 color-contrast 違規;同「內容發佈月曆」的選色)
@@ -1804,7 +1763,7 @@ export const EnglishLabelsOverride: Story = {
         events={ENGLISH_EVENTS}
         locale="en-US"
         eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }}
-        labels={ENGLISH_LABELS}
+        labels={ENGLISH_CALENDAR_LABELS}
         prevAriaLabel="Previous month"
         nextAriaLabel="Next month"
         navAriaLabel="Month navigation"
