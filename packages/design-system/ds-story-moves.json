@@ -115,7 +115,7 @@
       "components/Sheet/sheet.principles.stories.tsx#HeaderFooterStructureRule": "components/Sheet/sheet.principles.stories.tsx#UsageGuidance",
       "components/Sheet/sheet.principles.stories.tsx#SidePropRule": "components/Sheet/sheet.principles.stories.tsx#UsageGuidance",
       "components/Sidebar/sidebar.principles.stories.tsx#ActiveState": "components/Sidebar/sidebar.principles.stories.tsx#UsageGuidance",
-      "components/Sidebar/sidebar.principles.stories.tsx#GroupHeaderRules": "components/Sidebar/sidebar.principles.stories.tsx#SettingsScenario",
+      "components/Sidebar/sidebar.principles.stories.tsx#GroupHeaderRules": "components/Sidebar/sidebar.principles.stories.tsx#UsageGuidance",
       "components/Sidebar/sidebar.principles.stories.tsx#IconModeRules": "components/Sidebar/sidebar.principles.stories.tsx#UsageGuidance",
       "components/Skeleton/skeleton.principles.stories.tsx#DurationRule": "components/Skeleton/skeleton.principles.stories.tsx#UsageGuidance",
       "components/Skeleton/skeleton.stories.tsx#UserProfileCard": "components/Skeleton/skeleton.stories.tsx#CardGridLoading",
@@ -161,7 +161,11 @@
       "components/Sheet/sheet.anatomy.stories.tsx#SideMatrix": "components/Sheet/sheet.anatomy.stories.tsx#Overview",
       "components/Toast/toast.anatomy.stories.tsx#ContainerArchitecture": "components/Toast/toast.anatomy.stories.tsx#Overview",
       "components/Toast/toast.principles.stories.tsx#ActionRule": "components/Toast/toast.principles.stories.tsx#UsageGuidance",
-      "components/RadioGroup/radio-group.principles.stories.tsx#MustBeInGroupRule": "components/RadioGroup/radio-group.principles.stories.tsx#UsageGuidance"
+      "components/RadioGroup/radio-group.principles.stories.tsx#MustBeInGroupRule": "components/RadioGroup/radio-group.principles.stories.tsx#UsageGuidance",
+      "components/Sidebar/sidebar.anatomy.stories.tsx#VariantMatrix": "components/Sidebar/sidebar.anatomy.stories.tsx#ColorMatrix",
+      "components/Sidebar/sidebar.anatomy.stories.tsx#ChromeTokens": "components/Sidebar/sidebar.anatomy.stories.tsx#SizeMatrix",
+      "components/Sidebar/sidebar.principles.stories.tsx#ContentTypeChoice": "components/Sidebar/sidebar.principles.stories.tsx#UsageGuidance",
+      "components/Sidebar/sidebar.principles.stories.tsx#SettingsScenario": "components/Sidebar/sidebar.principles.stories.tsx#UsageGuidance"
     }
   }
 }
