@@ -626,7 +626,7 @@ jobs:
           node scripts/tests/gates/static/test-exemption-expiry-invariant.mjs
           # 刻意沒接進 PR 的(接紅閘等於讓每個 PR 一起紅):
           #   要瀏覽器 —— audit-consumer-a11y 的真瀏覽器對照(判定表在上面「Registered test scripts nothing was running」跑)。
-          #   要網路或本機環境的真查 —— check-branch-protection(GitHub API,由 release:status / release:auto 每輪讀)、check-src-republish(npm registry)、check-codex-freshness(讀寫本機 Codex 設定)。
+          #   要網路或本機環境的真查 —— check-branch-protection(GitHub API,由 release:status / release:auto 每輪讀)、check-codex-freshness(讀寫本機 Codex 設定)。
           #   工具 / 報告 —— audit-hook-quality、dispatch-audit-dims、prepare-deep-audit-run、check-plugin-installed,以及夜間執行器本身 run-gate-meta-tests。
           #   後兩類除了 run-gate-meta-tests,配對 meta-test(不連網)都在 governance-control-plane 的「Deterministic checks that used to run only in skills / weekly / hooks」每個 PR 跑。
           # audit-coverage-matrix 的主判定在下面「Focused governance…」那一步經 governance-build-graph --check → generate-governance-metadata.mjs 跑(gate-reachability 看不到資料驅動的呼叫)。
@@ -3706,7 +3706,7 @@ jobs:
           # 深度稽核讀同一個 commit 的 PR CI 結果(BL-279,--from-ci):接受規則兩面、收據綁 commit 與被驗的那棵樹。
           node --test scripts/tests/lib/test-deep-audit-ci-attestation.mjs
           # 以下幾支是夜間才跑的閘的配對 meta-test(BL-279),不連網;放 PR,改壞判法當下就紅、不等隔天。
-          # 其中三支的真查要網路或本機環境(GitHub API / npm registry / 本機 ~/.codex),仍不在 PR。
+          # 其中兩支的真查要網路或本機環境(GitHub API / 本機 ~/.codex),仍不在 PR。
           # 不要把 run-gate-meta-tests 的隔離測試也接進來:gate-reachability 把「執行器可達」當成「它探索到的每支 meta-test 都可達」,
           # 接了會把全部夜間 meta-test 誤算成 PR 可達(M37)。
           node scripts/tests/tools/test-audit-hook-quality.mjs
@@ -3716,7 +3716,6 @@ jobs:
           node scripts/tests/tools/test-check-codex-freshness.mjs
           node scripts/tests/test-check-codex-freshness-authorization.mjs
           node scripts/tests/test-check-plugin-installed.mjs
-          node scripts/tests/tools/test-check-src-republish.mjs
           node scripts/tests/test-neutral-audit-evidence.mjs
           node scripts/tests/tools/test-verify-deep-audit-coverage.mjs
 

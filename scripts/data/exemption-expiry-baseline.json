@@ -3,9 +3,9 @@
   "generatedBy": "scripts/gates/static/exemption-expiry-invariant.mjs --update-baseline",
   "reviewAfterDays": 180,
   "recordedAt": "2026-12-22",
-  "count": 335,
+  "count": 334,
   "byKind": {
-    "unanchored": 324,
+    "unanchored": 323,
     "expired": 11
   },
   "entries": [
@@ -2664,14 +2664,6 @@
       "marker": "ALLOWLIST.LOOKBACK",
       "kind": "unanchored",
       "hint": "LOOKBACK: '兩支不相干腳本各自的回看視窗(focus-suppression 8 / hover-instant 3),語意不同',"
-    },
-    {
-      "key": "registry|scripts/data/gate-meta-test-exclusions.json|check-src-republish|10897f0fbe64",
-      "family": "registry",
-      "file": "scripts/data/gate-meta-test-exclusions.json",
-      "marker": "check-src-republish",
-      "kind": "unanchored",
-      "hint": "The harness requires a pre-version-bump Git fixture, while release preflight may invoke the auto-run"
     },
     {
       "key": "registry|scripts/data/gate-meta-test-exclusions.json|codex-run-guarded|56b8b7cbc416",
