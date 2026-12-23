@@ -4138,11 +4138,11 @@ function DataTableInner<TData extends RowData>(
    * 滑鼠停在捲軸上滾**另一個方向**:代理是捲動盒的兄弟、只捲得動自己那一軸,另一軸瀏覽器會往上找祖先,找不到這張表 —— 不帶就是完全不動
    * (原生捲軸長在捲動盒上,兩個方向都捲得動)。只在另一軸真的有量、捲動盒那一軸也還捲得動時接手,其餘(自己那一軸、已經到底、Ctrl 縮放)
    * 照舊由瀏覽器處理,捲到底再捲就輪到頁面。原生監聽 + `passive: false`:React 的 `onWheel` 是 passive,擋不掉頁面一起捲。
-   * 只掛在捲動盒外面這幾塊(捲軸、交會方塊、列首把手、拖曳影子),不掛外層 —— 掛外層會讓表身上的每一次滾輪都等主執行緒。
+   * 只掛在捲動盒外面這幾塊(捲軸、交會方塊、列首把手;拖曳影子只在拖著時聽),不掛外層 —— 掛外層會讓表身上的每一次滾輪都等主執行緒。
    * `own` = 自己捲得動的那一軸(只有兩條捲軸有)。把手與影子在 beta.167 也沒有轉,停在上面整張表不動(2026-12-23 一起修)。
    * 橫向捲到底不攔,跟停在表身上一樣交給瀏覽器(理由見捲動盒上方 overscroll-behavior 那段)。
    */
-  const [hProxyBind, vProxyBind, vStartBind, cornerBind, handleBind, ghostBind] = React.useMemo(() => {
+  const [hProxyBind, vProxyBind, vStartBind, cornerBind, handleBind, forwardWheel] = React.useMemo(() => {
     const forward = (e: WheelEvent, own: 'x' | 'y' | null) => {
       const cb = centerBodyRef.current
       if (!cb || e.ctrlKey) return false
@@ -4186,7 +4186,7 @@ function DataTableInner<TData extends RowData>(
         off = () => { release?.(); el.removeEventListener('wheel', onWheel) }
       }
     }
-    return [bind('x', hProxyRef), bind('y', vProxyRef), bind(null), bind(null), bind(null, undefined, true), bind(null)]
+    return [bind('x', hProxyRef), bind('y', vProxyRef), bind(null), bind(null), bind(null, undefined, true), forward] as const
   }, [])
   // 浮層宿主裡會接指標的只有列首把手,掛一次就涵蓋每一列
   const overlayHostBind = React.useCallback((el: HTMLDivElement | null) => { handleBind(el); setOverlayHost(el) }, [handleBind])
@@ -7708,8 +7708,6 @@ function DataTableInner<TData extends RowData>(
   // 閘:scripts/gates/browser/data-table-invariants.mjs G1–G7。詳 packages/design-system/ds-canonical/references/drag-canonical.md「Collision canonical」。
   // 拖影的複製品(DragOverlay 裡那一層);落點判定靠它認出 dnd-kit 包在外面的定位層
   const dragGhostRef = React.useRef<HTMLDivElement | null>(null)
-  // 接指標的是 dnd-kit 包在外面的定位層(見 rowDropCollisionDetection),拖著時滾輪從那裡轉給捲動盒
-  const ghostRefBind = React.useCallback((el: HTMLDivElement | null) => { dragGhostRef.current = el; ghostBind(el?.parentElement ?? null) }, [ghostBind])
   // 樹狀搬移(onRowMove;2026-12-04 BL-084):落點列照上面同一套找,只把「同一層」那道過濾換成「指標在那一列的哪一段 + 判斷回呼」
   // (rowDropOnRow;判斷 / 子孫 / 原位都在 ./lib/row-move.ts),算好的位置放進 collision 的 data.position,拖曳中與放下時讀它。
   // 這支回呼身分要穩定(DndContext 的 collisionDetection),最新的樹 / 判斷 / 展開狀態經 ref 讀(同 drag-announcements.ts argsRef)。
@@ -7800,6 +7798,14 @@ function DataTableInner<TData extends RowData>(
   // you will absolutely want to use a drag overlay, since the original drag source can unmount
   // while dragging as the virtualized container is scrolled.」(issue 1674 / docs/api-documentation/draggable/drag-overlay)
   const [dragOverlayHtml, setDragOverlayHtml] = React.useState<string | null>(null)
+  // 拖著時滾輪落在影子上(接指標的是 dnd-kit 包在影子外面的定位層,掛在 body)→ 轉給捲動盒;沒在拖就不聽
+  const dragging = dragOverlayHtml != null
+  React.useEffect(() => {
+    if (!dragging) return
+    const onWheel = (e: WheelEvent) => { if (dragGhostRef.current?.parentElement?.contains(e.target as Node)) forwardWheel(e, null) }
+    window.addEventListener('wheel', onWheel, { passive: false, capture: true })
+    return () => window.removeEventListener('wheel', onWheel, true)
+  }, [dragging, forwardWheel])
   const [dragOverlayWidth, setDragOverlayWidth] = React.useState<number | null>(null)
   // 2026-05-06 v11:column reorder 共用 drag overlay state — `dragType` 區分 row vs column
   // **v15.9 移除 dragType state**:之前用來條件套 row drag modifier,現在三 scenario
@@ -8157,7 +8163,7 @@ function DataTableInner<TData extends RowData>(
           {dragOverlayHtml ? (
             <div
               // 列的落點判定(rowDropCollisionDetection)靠這個節點認出拖影、略過它;不加任何屬性或樣式,長相不變
-              ref={ghostRefBind}
+              ref={dragGhostRef}
               // 2026-09-07 C5:overlay 是**純視覺** ghost,內容是 source 的 outerHTML 完整複製 ——
               // 連 `role="row"` / `role="columnheader"` / `aria-*` / id 一起複製。不藏起來的話,
               // 拖曳中無障礙樹會多出一整列或一個欄位(實測:7 欄的表格查得到 8 個 columnheader),
