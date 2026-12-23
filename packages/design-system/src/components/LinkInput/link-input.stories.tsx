@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { FileCheck, FileText } from 'lucide-react'
 import { LinkInput } from './link-input'
 import { Field, FieldGroup, FieldLabel, FieldError } from '@/design-system/components/Field/field'
+import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
 import { DocText, ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -43,7 +44,7 @@ export const Default: Story = {
 // 外面存進來的值一掛上不驗、離開欄位後才出現。兩欄只差說明的字;不放 FieldDescription(user 確認頁留言:這則主要展示錯誤狀態怎麼顯示,化繁為簡)。
 export const ErrorText: Story = {
   name: '錯誤說明',
-  parameters: { docs: { description: { story: '點進欄位再按 Tab 查看錯誤。開始輸入就會清除提示，離開時再檢查。公司網站用內建的說法。會議連結用 `errorText` 換成自己的說法，告訴填寫的人去哪裡找。' } } },
+  parameters: { layout: 'fullscreen', docs: { description: { story: '點進欄位再按 Tab 查看錯誤。開始輸入就會清除提示，離開時再檢查。公司網站用內建的說法。會議連結用 `errorText` 換成自己的說法，告訴填寫的人去哪裡找。' } } },
   render: () => <ErrorTextDemo />,
 }
 
@@ -51,16 +52,18 @@ function ErrorTextDemo() {
   const [website, setWebsite] = React.useState('官網還在架設中')
   const [meetingLink, setMeetingLink] = React.useState('週三下午三點 3F 會議室')
   return (
-    <FieldGroup className="max-w-sm">
-      <Field>
-        <FieldLabel>公司網站</FieldLabel>
-        <LinkInput value={website} onChange={setWebsite} />
-      </Field>
-      <Field>
-        <FieldLabel>線上會議連結</FieldLabel>
-        <LinkInput value={meetingLink} onChange={setMeetingLink} errorText="請貼上會議邀請裡的連結" />
-      </Field>
-    </FieldGroup>
+    <WidthContainer maxWidth={384} data-layout-body="hug">
+      <FieldGroup>
+        <Field>
+          <FieldLabel>公司網站</FieldLabel>
+          <LinkInput value={website} onChange={setWebsite} />
+        </Field>
+        <Field>
+          <FieldLabel>線上會議連結</FieldLabel>
+          <LinkInput value={meetingLink} onChange={setMeetingLink} errorText="請貼上會議邀請裡的連結" />
+        </Field>
+      </FieldGroup>
+    </WidthContainer>
   )
 }
 
