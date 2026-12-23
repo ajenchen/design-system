@@ -318,7 +318,7 @@ Checkbox 靠它知道自己在不在群組裡:
 
 **Focus**:
 - **可以改時**:焦點框 = `styles/base.css` 的全域 `:focus-visible` 外描邊(往外);`checkbox.tsx` 不寫任何焦點 class。握著焦點時被停用,照瀏覽器原生行為失去焦點,本元件不接手。
-- **Field 內的唯讀灰框**(`<div role="checkbox" tabIndex={0}>`):跟可編輯欄位同一種 —— 鍵盤聚焦時 1px 透明邊框轉主色,滑鼠點不變(`../Field/field-controls.spec.md`「Focus 行為」readonly 段;長相 user 2026-09-10 拍板)。
+- **Field 內的唯讀灰框**(`<div role="checkbox" tabIndex={0}>`):跟可編輯欄位同一種 —— 鍵盤聚焦時 1px 透明邊框轉主色,滑鼠點不變(`../Field/field-controls.spec.md`「Focus 行為」readonly 段;長相照 user 2026-09-10 的原話,全文在 `../Field/field-wrapper.tsx` 檔頭)。
 - **單獨用的唯讀**:`tabIndex={-1}`,Tab 停不到。
 
 框怎麼畫 → `ds-canonical/references/focus-canonical.md`「框怎麼畫」。

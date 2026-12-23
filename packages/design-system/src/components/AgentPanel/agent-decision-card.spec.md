@@ -26,7 +26,7 @@
   卡片收起,代理停下、等使用者下一則訊息(接 AI 的產品端怎麼做見本檔末「接 AI 的產品端」)。footer 沒有跳過 / 取消鈕。方向來自 user 2026-11-11(問句,AI 同意並照做):「我覺得不要取決於我們的文字來定義我們的功能吧？ 我覺得我們的x其實才是取消和esc之類的吧？跟claude code比較像吧」;[MCP 徵詢規格](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-06-18/client/elicitation.mdx)也把 `cancel` 跟回答分開。
   **Esc = 同一個動作**:焦點在卡片裡按 Esc → 取消。照 `../../../ds-canonical/references/keyboard-model-canonical.md`「`Esc` 一次只關最內層」算一層:焦點不在卡片裡不算(Esc 照面板原本的規則);卡片裡開著更內層(滑過 × 浮出的提示)先關那一層;輸入法組字中只取消選字;取消卡片之後再按 Esc,並排時什麼都不關,浮層時才關面板(`./agent-panel.spec.md`「Esc 與關閉語意」)。機制:卡片根宣告 `data-escape-layer`(`../../lib/overlay-escape.ts`;`agent-panel.tsx` `onCardKeyDown`)。
   **點外面不關**【AI 推導 2026-11-15】:卡片不是浮層,只蓋住輸入區;使用者回頭捲對話、點訊息工具列是在讀,不是要取消。
-  `onCancel` / `onSubmit` 為**必填** prop:卡片沒有內建行為,沒傳 = 按了沒反應、使用者離不開這張卡(閘 `scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs`,同一支也守 `onCancel` 不帶參數)。
+  `onCancel` / `onSubmit` 為必填 prop:卡片沒有內建行為,沒傳 = 按了沒反應、使用者離不開這張卡(閘 `scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs`,同一支也守 `onCancel` 不帶參數)。
   **為什麼叫 `onCancel`**:同 DS 既有的「放棄、不提交」(`../Field/field-edit-keys.ts`、`../DataTable/cell-registry.tsx`)與 [Ant Design Modal](https://github.com/ant-design/ant-design/blob/master/components/modal/index.en-US.md)、[React Spectrum AlertDialog](https://react-spectrum.adobe.com/react-spectrum/AlertDialog.html)。`onDismiss` 是忽略通知、不影響流程(這裡會讓代理停下),`onClose` 是關閉浮層(卡片不是浮層),都不合。舊名 `onSkip` / `labels.skip` 是「拿建議繼續」,語意不同,**不留舊名當別名**。
 - **收起後的焦點**:送出 / 取消之後 consumer 卸載卡片 —— 焦點在卡片裡時交給**面板的對話輸入框**(`AgentPromptInput` 的輸入格),不掉到 body(`../../../ds-canonical/references/keyboard-model-canonical.md`「焦點不可因 DOM unmount 掉到 body」)。落點【AI 推導】:卡片收起後露出來的就是輸入框,使用者下一步是看代理怎麼接、或自己再打一句。
   不動的情況:焦點本來就不在卡片裡;consumer 送出後沒有卸載卡片(例如換成讀取中);面板外單獨用卡片、或面板裡沒有輸入框。

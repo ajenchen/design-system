@@ -133,7 +133,7 @@ const form = useFormValidation({
 
 - **(1) 離開欄位才驗,不邊打邊驗**:Carbon 指引同樣在離開欄位時驗(「should happen as soon as the field loses focus」,[forms pattern](https://www.carbondesignsystem.com/building-blocks/core/patterns/forms))。不跟 Ant Design 的預設(`validateTrigger` 是 `'onChange'`,[form/index.en-US.md#L91](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/form/index.en-US.md#L91)):才打到「user@」就跳錯,打斷思路。代價是打的當下看不到錯;邊打邊看得到的只有字數計數(`./field-controls.spec.md`「字數計數」,是提示、不是錯誤)。
 - **(2) 出錯後改了就清、離開再驗**:「修改」是過程,「離開欄位」才是動作完成的界線;在界線上評斷一次,比每打一個字評斷一次尊重使用者。
-- **(3) 新建一律可按、更新沒改就停用**:新建要填完才亮的話,第一次打開表單的人會困惑「為什麼按不了」,所以讓他按,按了再說明缺什麼;更新沒改就沒有東西可存,停用表達「等你改」。需要填的欄位只有一個時例外,理由見「Submit Button 狀態」。
+- **(3) 新建一律可按、更新沒改就停用(Create always-enabled / Update disabled-until-dirty 不對稱)**:新建要填完才亮的話,第一次打開表單的人會困惑「為什麼按不了」,所以讓他按,按了再說明缺什麼;更新沒改就沒有東西可存,停用表達「等你改」。需要填的欄位只有一個時例外,理由見「Submit Button 狀態」。
 - **(4) 格式在離開時驗、業務在送出時驗**:單看這一格就知道對錯的(email 格式、必填)離開就能判;要查 API 或跨欄位的(名稱重複、結束日 ≥ 開始日)如果離開就查,每換一格就打一次 API。兩種錯誤長相一樣,使用者不需要分辨是哪一種。
 
 ## 禁止事項

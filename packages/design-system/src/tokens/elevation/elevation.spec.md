@@ -256,7 +256,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 | 上 | 下 | 依據 | 怎麼驗 |
 |---|---|---|---|
 | Tooltip | Toast | user 2026-10-13 採納建議「所有提示都蓋在 Toast 上面,並把 Toast 和提示補進 DS 的層級表」,原話「確保符合世界級的設計且符合我們一致的設計語言與規範就照你建議做並自行驗證到完美無瑕」;WCAG 2.2 SC 1.4.13(下方「為什麼選 Tooltip 在上」) | 閘 A 入口鈕提示、閘 B Dialog 裡的提示:提示內多點 `elementFromPoint` 全命中提示 |
-| AI agent 浮層遮罩 | 並存 modal | 第 5 列說明裡 user 2026-12-03 的採納 | `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS3 / AS5(層級與像素)、`scripts/gates/browser/layer-order-invariant.mjs` S5 靜態序 |
+| AI agent 浮層遮罩 | 並存 modal | 第 5 列說明(含 user 2026-12-03 的原話) | `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS3 / AS5(層級與像素)、`scripts/gates/browser/layer-order-invariant.mjs` S5 靜態序 |
 | Toast | 第 1–7 列(局部、常駐框架、並存遮罩、並存 modal、AI agent 浮層遮罩、AI agent 浮層、一般 modal 與錨定浮層) | Toast 是非阻斷通知,modal 開著時操作結果仍要看得到 | 閘 C:Toast 蓋在一般 Dialog 的遮罩與本體(`z-50`)、AI agent 浮層(`z-[45]`)之上;閘 E:並存 modal 本體(Dialog、FileViewer)是 `z-40`;閘 D:第 1 列的變數值都被那一列圈住;其餘由靜態序保證 |
 | Tooltip | 第 1–7 列 | 嚴格在上,不靠掛上順序 | 靜態序;第 1 列的變數值由閘 D(同上) |
 | 拖曳影像 | Tooltip | 理由同下一列;兩者都經 portal 掛到 `body`,拖曳元件放在哪個容器裡都成立 | 靜態序(表上的值);閘 S6(元件不直接寫 `<DragOverlay>`)、F(對話框裡拖一列) |

@@ -55,7 +55,7 @@ Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定�
 | 專案 milestone | sprint 截止日、上線日、程式碼凍結 |
 | 唯讀的參考月曆 | 公司假日行事曆(日期格與事件都唯讀,新增仍走右上角「新事件」) |
 
-**放在哪裡**(2026-11-27 user 有條件同意,條件查證成立):月檢視是主區的主角(預設佔滿主區);側欄 / 窄容器不放月檢視 —— 只要選日期用 `<DatePicker>`、要逐筆看用 `<DataTable>`(見下方「何時不用」;議程檢視見 `./calendar-views.spec.md`「議程」)。不寫「佔畫面幾成」這種數字(沒有出處)。行事曆頁側欄要放導覽用的小月曆,用 `CalendarDateNavigator`(`./calendar-parts.spec.md`「導覽小月曆」),不是縮小的月檢視。展示「填滿主畫面」「窄視窗(分割畫面)」都是住在 AppShell 主區的行事曆頁。世界級:Ant Design Calendar 的 `fullscreen`「Whether to display in full-screen」預設 `true`,放進窄處的是另一則 Card 範例「Nested inside a container element for rendering in limited space.」(<https://ant.design/components/calendar>);Appian「Use the month view when users need to see the overall distribution of events and navigate across a longer time range.」、「The month view supports a detail panel alongside the calendar grid」(<https://docs.appian.com/suite/help/26.10/sail/calendar.html>)。
+**放在哪裡**(AI 建議,user 2026-11-27 有條件同意,條件查證成立):月檢視是主區的主角(預設佔滿主區);側欄 / 窄容器不放月檢視 —— 只要選日期用 `<DatePicker>`、要逐筆看用 `<DataTable>`(見下方「何時不用」;議程檢視見 `./calendar-views.spec.md`「議程」)。不寫「佔畫面幾成」這種數字(沒有出處)。行事曆頁側欄要放導覽用的小月曆,用 `CalendarDateNavigator`(`./calendar-parts.spec.md`「導覽小月曆」),不是縮小的月檢視。展示「填滿主畫面」「窄視窗(分割畫面)」都是住在 AppShell 主區的行事曆頁。世界級:Ant Design Calendar 的 `fullscreen`「Whether to display in full-screen」預設 `true`,放進窄處的是另一則 Card 範例「Nested inside a container element for rendering in limited space.」(<https://ant.design/components/calendar>);Appian「Use the month view when users need to see the overall distribution of events and navigate across a longer time range.」、「The month view supports a detail panel alongside the calendar grid」(<https://docs.appian.com/suite/help/26.10/sail/calendar.html>)。
 
 ## 何時不用
 

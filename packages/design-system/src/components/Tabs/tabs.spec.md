@@ -297,7 +297,7 @@ Tabs 是 navigation container，不是 form control。field-height 的 scale（2
 | 放法 | 左邊界 | 右邊界 |
 |---|---|---|
 | menu,在 header `tabsSlot` 裡 | header 邊 | ⌄ / 尾端插槽的左緣 |
-| menu,單獨放在有內距的容器裡 | 灰線左端;容器內距在灰線外面,不算放錯層(2026-12-18 BL-651,user 選維持原狀,原話在 `governance/backlog/items.json` BL-651 的 evidence) | 同上 |
+| menu,單獨放在有內距的容器裡 | 灰線左端;容器內距在灰線外面,不算放錯層(user 2026-12-18 對「BL-651 要定成「維持原狀」嗎?」選維持原狀,紀錄在 `governance/backlog/items.json` BL-651) | 同上 |
 | scroll | 左箭頭 | 右箭頭(箭頭蓋在捲動區兩端,內容在箭頭底下淡出) |
 
 - menu 模式的捲動區左邊撐到容器邊(`tabs.tsx` `TABS_MENU_SCROLLER_ROOM_CLASS`;header 的內距經 `--tab-inset` 傳進來)、右邊撐到 ⌄ / 尾端插槽的左緣(`TABS_LIST_END_BEFORE_TRAILING`;`tabs-trailing.tsx` `TABS_TRAILING_AFTER_SCROLLER_CLASS`)。
