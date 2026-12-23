@@ -4,6 +4,8 @@
  * renders redline overlay.
  */
 import { addons } from 'storybook/preview-api'
+import { CONFIG_ERROR, DOCS_RENDERED, STORY_MISSING, STORY_RENDER_PHASE_CHANGED } from 'storybook/internal/core-events'
+import { followLoading } from './loading'
 import { componentsFailed, componentsReady, identify, loadComponents } from './utils/component'
 import { sameBox } from './utils/dom-geometry'
 import { measureSpec } from './utils/spec'
@@ -156,6 +158,8 @@ const isTouchDevice = (): boolean => {
 }
 
 const channel = addons.getChannel()
+channel.on(STORY_RENDER_PHASE_CHANGED, ({ newPhase }: { newPhase: string }) => followLoading(newPhase))
+for (const name of [DOCS_RENDERED, STORY_MISSING, CONFIG_ERROR]) channel.on(name, () => followLoading())
 
 let pickMode: PickMode = 'component'
 let page = 0

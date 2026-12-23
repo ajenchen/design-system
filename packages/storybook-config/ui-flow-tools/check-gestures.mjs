@@ -17,6 +17,13 @@ const errors = []
 const start = '[data-step="' + graph.start + '"] img'
 const viewport = { width: 1440, height: 840 }
 
+// Chromium makes the window as many times wider than the page as the page is enlarged.
+const enlarge = (page, times) =>
+  page.evaluate((times) => {
+    Object.defineProperty(window, 'outerWidth', { configurable: true, value: innerWidth * times })
+    Object.defineProperty(window, 'outerHeight', { configurable: true, value: innerHeight * times + 120 })
+  }, times)
+
 async function test(name, run, { hasTouch = false, initial = false, tabs = 0, cached = false, deaf = false } = {}) {
   const page = await localPage(browser, url, { viewport, locale: 'zh-TW', hasTouch, cached }, errors)
   await page.addInitScript((deaf) => {
@@ -597,8 +604,11 @@ try {
     // A fast spin arrives closer together than fingers do, yet stays a wheel.
     ['Mac 滑鼠轉快', spin.map((n) => [18, 0, 4 * n]), 'metaKey'],
     ['電腦很忙時 Mac 滑鼠一般轉', spin.map((n) => [60, 0, 4 * n]), 'metaKey', { busy: 45 }],
-    ['Mac 滑鼠實錄', recorded, 'metaKey'],
-    ['Mac 滑鼠實錄，螢幕快一倍', halved, 'metaKey'],
+    ['Mac 滑鼠實錄', recorded, 'metaKey', { enlarged: 1.5 }],
+    ['Mac 滑鼠實錄，螢幕快一倍', halved, 'metaKey', { enlarged: 1.5 }],
+    // A gaming wheel reports a notch in parts, which must add up to that notch.
+    ['一格分 4 筆的滑鼠', Array(20).fill([16, 0, 25, 30]), 'ctrlKey'],
+    ['一格分 8 筆的滑鼠', Array(40).fill([16, 0, 12.5, 15]), 'ctrlKey'],
     ['觸控板捏合', push(30, 4).map((v) => [frame, 0, v]), 'ctrlKey', { fingers: true }],
     // A busy page hears the first samples as one, large like a notch. Small ones follow.
     ['電腦剛忙完的觸控板捏合', [36, ...push(20, 4)].map((v) => [frame, 0, v]), 'ctrlKey', { fingers: true }],
@@ -610,6 +620,7 @@ try {
       { fingers: true, hold: 24 },
     ],
     ['Linux 觸控板兩指滑', swipe, 'metaKey', { fingers: true, per: 1 }],
+    ['Mac 觸控板兩指甩', swipe, 'metaKey', { fingers: true }],
     ['ChromeOS 觸控板兩指滑', swipe, 'metaKey', { fingers: true, per: 120 / 53 }],
     ['一般滑鼠捲動', Array(6).fill([90, 0, 100])],
     ['Linux 滑鼠捲動', Array(6).fill([90, 0, 120])],
@@ -617,11 +628,12 @@ try {
     ['觸控板兩指捲動', [...push(16, 30), ...coast(24, 20)].map((v) => [frame, v / 3, v]), '', { fingers: true }],
     ['Linux 觸控板兩指捲動', swipe, '', { fingers: true, per: 1 }],
   ]
-  for (const [name, samples, key, { fingers, hold = Infinity, busy = 0, per = 3 } = {}] of devices)
+  for (const [name, samples, key, { fingers, hold = Infinity, busy = 0, per = 3, enlarged = 1 } = {}] of devices)
     await test(name + (key ? '縮放' : '') + '：連續、跟手、不倒退，游標下的位置不動', async ({ page, box }) => {
       const a = await box()
       const at = { x: Math.round(a.x + a.width * 0.4), y: Math.round(a.y + a.height * 0.45) }
       await page.mouse.move(at.x, at.y)
+      await enlarge(page, enlarged)
       // A pinch claims Ctrl without the key. A wheel zooms with the key held.
       const held = key === 'ctrlKey' && !fingers
       if (held) await page.keyboard.down('Control')
@@ -710,19 +722,20 @@ try {
       const pinched = (v) => Math.min(v * 0.01, 0.14 + v * 0.003, 0.5)
       const slid = (v) => Math.min(v * 0.003, 0.1 + v * 0.001, 0.4)
       // Whatever the system makes of a notch, each zooms by about the same.
-      const stepped = (steps) => Math.min(steps * 0.36, 0.22 + steps * 0.03, 0.32)
-      const steps = samples.reduce((all, [wait, , , count = 120]) => {
-        const one = all.at(-1)
-        if (one && one.time + wait < 30)
-          Object.assign(one, { time: one.time + wait, steps: one.steps + count / 120 })
-        else all.push({ time: 0, steps: count / 120 })
-        return all
-      }, [])
+      const stepped = (steps) => Math.min(steps * 0.25, 0.22 + steps * 0.03, 0.32)
+      let last = { steps: 0, by: 0 }
+      const steps = samples.map(([wait, , , count = 120], i) => {
+        const shared = i ? Math.max(0, 1 - wait / 30) : 0
+        const steps = last.steps * shared + (count * enlarged) / 120
+        const by = stepped(steps) - last.by * shared
+        last = { steps, by: stepped(steps) }
+        return by
+      })
       const wanted = !key
         ? samples.map(([, , v]) => v)
         : fingers
           ? samples.map(([, , v]) => (key === 'metaKey' ? slid : pinched)(v))
-          : steps.map((one) => stepped(one.steps))
+          : steps
       const total = wanted.reduce((sum, v) => sum + v)
       const turning = run.steps.filter((s) => s.turning).map((s) => s.step)
       // What one paint in time covers of one notch. A paint that skips one covers twice as
@@ -751,9 +764,7 @@ try {
         // So does a spin that brings a notch with every paint.
         if (samples[0][0] > 2 * frame) assert(Math.max(0, ...smooth) < Math.max(...wanted) * 0.7, '一格滾輪在單一畫面內跳完')
       }
-      // Until a second sample follows closely, fingers look like a wheel and zoom by its larger share.
-      const opening = fingers && key === 'metaKey' ? samples[0][2] * 0.007 : 0
-      assert(run.total > total * 0.98 && run.total < total * 1.02 + opening, '沒有走到該到的位置')
+      assert(run.total > total * 0.98 && run.total < total * 1.02, '沒有走到該到的位置')
       if (fingers) assert(tail <= 4, '手指停了畫面還在滑')
       if (!key) near(run.side - samples.reduce((sum, [, v]) => sum + v, 0), 0, '左右捲動')
       assert(run.drift < 0.1, '游標下的位置跑掉 ' + run.drift.toFixed(2) + ' px')
@@ -777,7 +788,8 @@ try {
   await test('每種滾輪在任何網頁縮放下，一格都放大約四分之一，手指不受影響', async ({ page, button, box }) => {
     const table = {}
     for (const [name, { delta, count, fingers, pinch, unheard = pinch }] of readings)
-      for (const enlarged of [1, 1.1, 1.25, 1.5]) {
+      for (const enlarged of [0.67, 1, 1.1, 1.25, 1.5, 2, 3, 5]) {
+        await enlarge(page, enlarged)
         await button('全圖').click()
         const a = await box()
         const at = { x: Math.round(a.x + a.width / 2), y: Math.round(a.y + a.height / 2) }
@@ -824,7 +836,7 @@ try {
           assert(Math.abs(percent - wanted) < 0.1, where + '，每次放大 ' + percent.toFixed(2) + '%，應為 ' + wanted.toFixed(2) + '%')
         }
       }
-    console.log('每格或每次放大，網頁 100% / 110% / 125% / 150%')
+    console.log('每格或每次放大，網頁 67% / 100% / 110% / 125% / 150% / 200% / 300% / 500%')
     for (const [name, row] of Object.entries(table)) console.log(' ', name, row.join(' / '))
   })
   await test('兩指捲到一半才按 ⌘，從那一下起就縮放', async ({ page, box }) => {
@@ -1273,6 +1285,57 @@ try {
       }
     for (const [name, selector] of Object.entries(labels))
       if (await pane.locator(selector).count()) assert(pointed.has(name), name + '一次都沒量到')
+  })
+  // The number turns into a dot further off once the text unfolds. The reader still
+  // points at the same note, before a pause and after it.
+  await test('指著備註編號放大到文字展開，停一下再縮放，指著的還是那則備註', async ({ page, pane, button, box }) => {
+    const pins = page.locator('.uf-pin')
+    let measured = 0
+    for (let i = 0; i < (await pins.count()); i++) {
+      await button('全圖').click()
+      await box()
+      const at = await pins.nth(i).evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        const [x, y] = [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)]
+        return el.contains(document.elementFromPoint(x, y)) && { x, y }
+      })
+      if (!at) {
+        console.log('略過編號', i + 1, '被別的標籤蓋住')
+        continue
+      }
+      await page.mouse.move(at.x, at.y)
+      const rests = []
+      await page.keyboard.down('Control')
+      for (const step of [-100, -100, -100, 100, 100, 100]) {
+        for (let n = 0; n < 4; n++) {
+          await page.mouse.wheel(0, step)
+          await page.waitForTimeout(60) // 固定等待：滾輪每格之間的間隔
+        }
+        await box()
+        const { away, notes } = await pins.nth(i).evaluate((el, { x, y }) => {
+          const r = el.getBoundingClientRect()
+          const away = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom))
+          return { away, notes: el.closest('.uf-world').dataset.notes }
+        }, at)
+        rests.push([notes, away])
+      }
+      await page.keyboard.up('Control')
+      console.log(
+        '編號',
+        i + 1,
+        rests.map(([notes, away]) => (notes === 'text' ? '文字 ' : '編號 ') + away.toFixed(1)).join(' → '),
+        'px',
+      )
+      assert(rests.some(([notes]) => notes === 'text') && rests.at(-1)[0] !== 'text', '沒有經過文字展開再收起')
+      for (const [notes, away] of rests)
+        assert(
+          away < 1.5,
+          `指著編號 ${i + 1}，${notes === 'text' ? '文字展開後' : ''}停下時離游標 ${away.toFixed(0)} px`,
+        )
+      measured++
+    }
+    if (await pins.count()) assert(measured, '沒有一個編號量得到')
+    else console.log('略過', '流程沒有備註')
   })
   await test('全圖收起的說明文字不當成標籤', async ({ page, pane, box, button }) => {
     await button('全圖').click()
