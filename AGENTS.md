@@ -14,7 +14,7 @@
 3. **改一處必看三處**——code / spec / story 三方聯動。改 cva `defaultVariants`／variant／token 前先 grep 該元件所有檔案,一次改完。
 4. **範例必真實業務場景**——Jira / Stripe / Notion / Figma 可辨識情境;禁 `Option A/B/C`、「按鈕一」、極端不現實、ASCII art。
 5. **先證據、再分權**——證據照 `# 遇不確定時的協議`,分權照 `#canonical-decision-authority`;**不得用問 user 代替工程判斷**,禁憑直覺造新 pattern。
-6. **大原則吸收瑣碎**——同類 bug 反覆糾正 = meta 層沒抓住。**權威清單與各條完整內容只有一個住所**:`packages/design-system/ds-canonical/rules/meta-patterns.md`(本行不重述條號,三處列舉必然漂移)。**AI 不需 user 提醒才找 root invariant**;**視覺／結構 propose 前必 grep DS spec.md 找 owner SSOT 並出 3-column 表,否則提案不被接受**。使用者 tell me once 不該要 tell me twice。
+6. **大原則吸收瑣碎**——同類 bug 反覆糾正 = meta 層沒抓住。**權威清單與各條完整內容只有一個住所**:`packages/design-system/ds-canonical/rules/meta-patterns.md`(本行不重述條號)。**AI 不需 user 提醒才找 root invariant**;**視覺／結構 propose 前必 grep DS spec.md 找 owner SSOT 並出 3-column 表,否則提案不被接受**。使用者 tell me once 不該要 tell me twice。
 
 # Rule Index(編對應檔案前必先讀)
 
@@ -27,7 +27,7 @@
 | `packages/design-system/ds-canonical/rules/story-rules.md` | 編任何 `*.stories.tsx`(三層定位 / Title / 範例準則)|
 | `packages/design-system/ds-canonical/rules/self-verify.md` | 編任何檔案(Pre/Mid/Post/Pre-commit 4 階段自驗)|
 | `packages/design-system/ds-canonical/references/ssot-consultation.md` | 視覺 / 結構 propose 前、寫視覺 code 前(哪件事的正本在哪 + tsx 檔頭宣告)|
-| `packages/design-system/ds-canonical/references/naming-conventions.md` | 命名新檔 / 變數;prop 的名字看同夾 `props-naming.md` |
+| `packages/design-system/ds-canonical/references/naming-conventions.md` | 命名新檔/變數;prop 看同夾 `props-naming.md` |
 | `packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md` | 判斷類稽核項的判準(全部項目 → 同技能 `SKILL.md`)|
 
 (`.claude/rules/` 是 build graph 生成的 adapter view,Claude 依 paths 自動載入;其他 agent 依本表讀 canonical,不得把它當第二份 SSOT。)
@@ -36,9 +36,9 @@
 
 **規則放哪裡**:本檔只做每 session 導航,不是 home taxonomy 的第二份 SSOT。Level 1–9 的唯一 owner／scope／flowchart 是 `skills/design-system-audit/references/rule-placement.md`。Provider views 只作 discovery/delivery,不得反向成為 semantic owner。
 
-**行數預算**(數值不在本檔重述):各檔上限 = `check_file_size_budget.sh` 的 case 表;開場檔總行數、hook 數、memory 筆數門檻 = `session_start_governance_check.sh` 檔頭「Checks + thresholds」與 Check 1 / 7 / 8;memory 的 CI 正本 = `governance/memory/contract.json`;動態值以 `scripts/tools/sync-governance-counters.mjs` 跑出為準。
+**行數預算**:各檔上限 = `check_file_size_budget.sh` 的 case 表;開場檔總行數、hook 數、memory 筆數門檻 = `session_start_governance_check.sh` 檔頭「Checks + thresholds」與 Check 1 / 7 / 8;memory 的 CI 正本 = `governance/memory/contract.json`;動態值以 `scripts/tools/sync-governance-counters.mjs` 跑出為準。
 
-**Anti-bloat** 三層(L1 檔案大小閘 / L2 fire log / L3 `/knowledge-prune`)的 owner、觸發條件、遙測開關與「只移除有證據的噪音」鐵律 → `skills/knowledge-prune/SKILL.md`,本檔不重述。
+**Anti-bloat** 三層(L1 檔案大小閘 / L2 fire log / L3 `/knowledge-prune`)的 owner、觸發條件、遙測開關與「只移除有證據的噪音」鐵律 → `skills/knowledge-prune/SKILL.md`。
 
 **加規則前必過 3 題**:(1) 既有 Meta-Pattern／近親 spec／canonical chapter 命中 → append pointer 不新寫;(2) **Rule-of-3**:同概念 ≥ 3 處 → 選 SSOT 其他 pointer;(3) 7 天後還會 fire 嗎?不確定 → 不寫。
 
@@ -52,11 +52,11 @@
 | 2 Daily dev | bug / refactor / 文字改 | git diff + direct consumer | `visual-audit --scope=changed`(default) |
 | 3 Periodic deep | release / token 大改 / 季度 | full DS | `/design-system-audit --deep` |
 
-**6 維度 → skill**:D1 設計語言 / D2 程式語言 / D3 效能 / D4 UX / D5 視覺 / D6 原則自檢,各維對應的 skill 與判準 owner 在 `skills/design-system-audit/`(含 `references/audit-prompts.md` 判準 SSOT),本檔不重述對照表。
+**6 維度 → skill**:D1 設計語言 / D2 程式語言 / D3 效能 / D4 UX / D5 視覺 / D6 原則自檢,各維對應的 skill 與判準 owner 在 `skills/design-system-audit/`(含 `references/audit-prompts.md` 判準 SSOT)。
 
 **Consistency 類稽核必 Phase 0 全掃再判**。**Deep audit 全掃優先 + 決策 batch-at-end 鐵律**(2026-07-11;來源不明):先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板;**禁**途中逐元件問。
 
-**Audit-vs-execute 分權**:照 `# 自主執行 canonical`(不重述)。對齊／表達統一／清 duplicate／補 pointer 一律 AUTO。
+**Audit-vs-execute 分權**:照 `# 自主執行 canonical`。對齊／表達統一／清 duplicate／補 pointer 一律 AUTO。
 
 **Scope classifier — Surgical visual bug**:user 列 N 個 visual defects + 無新 canonical／無新 API contract／無跨元件語意改動 → **Surgical scope**(batch fix + 最後一次 pixel-quantified verify,不開 audit report);其餘回上一段的 audit-vs-execute 分權。
 
@@ -65,7 +65,7 @@
 **只有 task／deliverable 明確要求時才啟動**(optional review 缺席不阻擋一般工程、deep audit 或 standard release)。
 判準 = 同一份 rubric(`audit-prompts.md`);author ≠ reviewer;雙方 provider/model/version 與 waiver 都入 receipt,waived 的 run 不得冒充已做 review。**Binding 不可用 → 只把該 claim 標 `REVIEW-BLOCKED`,不阻擋其他事**;
 禁同一 agent 假扮另一 provider。
-**完整條文不在本檔重述**,owner 是 `packages/governance/canonical/providers.json`(selection policy)+ `packages/governance/src/provider-review-binding.mjs` 的 `resolveProviderReviewBinding` +
+**完整條文** owner 是 `packages/governance/canonical/providers.json`(selection policy)+ `packages/governance/src/provider-review-binding.mjs` 的 `resolveProviderReviewBinding` +
 `packages/design-system/ds-canonical/skills/independent-review/SKILL.md`(產品第二意見)與 `packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md`(重大 governance/release);
 啟動後的五步 → 後一支技能的 `references/phase-a-workflow.md`「M31 五步」。禁從 skill 名稱推斷 peer。
 

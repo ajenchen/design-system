@@ -783,11 +783,11 @@ End: `N header surfaces checked, M violations.` Under 400 words. Don't fix.
 
 **Type**: Absolute / **Canonical**: 整份 `<X>.spec.md` 對 `<X>.tsx` 真實 className / **Home**: 該 component spec.md(rationale 段)
 
-抓「程式已經改用 token,規格還寫著已知落差」。hook `check_spec_class_drift.sh` 只認「固定 h-NN / h-NN 寫死 / h-NN 硬寫」這種寫法。
+抓「程式已經改用 token,規格還寫著已知落差」。hook `check_spec_class_drift.sh` 只認字在前面的「固定 h-NN / 寫死 h-NN / 硬寫 h-NN」,「h-NN 寫死」認不到,也不讀範例檔。
 
 ```
 Your job: for each component in `packages/design-system/src/components/*/`:
-1. 整份讀 `<X>.spec.md`,找「程式還沒用 token」這個意思的句子。常見說法:`known drift` / `hardcoded` / `寫死` / `不消費 token` / `w-NN 硬寫` / `未對齊 token` / `TODO migrate` / `interim hardcode`。這些只是舉例,不限這些字;hook 只認「h-NN 寫死」那幾種,其他說法逐份判
+1. 整份讀 `<X>.spec.md`,找「程式還沒用 token」這個意思的句子。常見說法:`known drift` / `hardcoded` / `寫死` / `不消費 token` / `w-NN 硬寫` / `未對齊 token` / `TODO migrate` / `interim hardcode`。這些只是舉例,不限這些字;hook 只認「寫死 h-NN」那幾種,其他說法逐份判
 2. 找到 → 開 `<X>.tsx` 看對應的 className
 3. 程式已經是 token(`h-[var(--chrome-header-height)]` / `px-loose` 等),規格卻還寫落差 = reverse drift。例:file-viewer 規格寫「h-14 硬寫不消費 token」,程式早已改用 `--chrome-header-height`
 

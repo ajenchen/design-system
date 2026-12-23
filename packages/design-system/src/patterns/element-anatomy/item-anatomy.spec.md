@@ -497,7 +497,7 @@ import { ItemAvatar, ItemContent, ItemIcon } from "@/design-system/patterns/elem
 
 - **為什麼不讓列直接吃 `--field-px`**:同一個浮層可能同時有欄位與列(欄位顯示面板:搜尋框 12、列 16),直接吃會變成調列就把欄位一起拉走。
 - **怎麼改**:在**清單容器**設一次,整棵子樹的列一起換。清單列要跟浮層內文同一條線時,用 `Command` 的 **`gutter="surface"`**(= `--layout-space-loose`,16 / 寬鬆 24;何時用見 `../overlay-surface/overlay-surface.spec.md`),預設 `gutter="field"`。SortableList、Calendar 日期導覽的容器自己設好了。產品改列的內距走 `gutter`,不直接寫這個變數。
-- **禁止寫在單列的 `className`**:`CommandItem` 這種兩層結構會讓外層與本層相加(16 + 12 = 28)。閘 `scripts/gates/browser/overlay-list-as-region-invariant.mjs`。
+- **禁止寫在單列的 `className`**:`CommandItem` 這種兩層結構會讓外層與本層相加(16 + 12 = 28)。閘 `scripts/gates/browser/overlay-footer-gutter-invariant.mjs`「列前緣對齊標題」。
 - **誰吃它**:`menuItemVariants`、`treeItemVariants` 的 `menu` 檔位、選單底部的 `SurfaceFooter`(讓底部按鈕的左緣跟列前緣同一條線;`../overlay-surface/overlay-surface.spec.md`「要對齊誰」,閘 `overlay-footer-gutter-invariant.mjs`)。
 - **不管**:Button / Chip / SegmentedControl 的左右內距跟著角色走(`components/Button/button.spec.md`「padding 跟著 role」)。
 

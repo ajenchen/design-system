@@ -76,7 +76,7 @@ RadioGroup 是**互斥單選且全選項可見**的表單控件——從 2-5 個
 
 繼承 Field family:`../Field/field-controls.spec.md` + `../Field/form-validation.spec.md`。
 
-**view**:不畫 radio 圈,只畫選中項的 label 純文字(沒有值時顯示 Field 的空值符號)。字級走家族「(e) View typography canonical」,與 edit 選項 label 同字級;**禁**裸 span,會吃到瀏覽器預設 16px(閘 `scripts/gates/browser/field-view-typography-invariant.mjs`)。
+**view**:不畫 radio 圈,只畫選中項的 label 純文字(沒有值時顯示 Field 的空值符號)。字級走家族「(e) View typography canonical」,與 edit 選項 label 同字級;**禁**裸 span,會吃到瀏覽器預設 16px(閘 `scripts/gates/browser/field-view-font-size-invariant.mjs`)。
 
 **readonly**:放在 Field 裡 → 唯讀灰框 + 選中項 label(同 Select 唯讀);單獨用 → 長相不變、鎖互動。規則 → `../SelectionControl/selection-item.spec.md`「唯讀」。
 

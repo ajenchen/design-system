@@ -413,7 +413,7 @@ col.accessor('status', {
 
 **(d) View×default = edit 幾何減 chrome 與左內距**:規則、實作與閘見上方「軸一 `view` mode」;InlineEdit read↔edit 零跳由 `fieldViewGeometry` 外包補位。(hook `_field_controls_contracts.sh` 的 contract (d) 是 field-px token 檢查,不是這一條。)
 
-**(e) View typography canonical**(2026-05-14 user I2):Field family view path **必** consume `fieldWrapperStyles` size variants typography token — `sm/md → text-body`(14px line-height 1.5)/ `lg → text-body-lg`(16px)。不包 wrapper 的裸 span(LinkInput / Select / Combobox / DatePicker / TimePicker / PeoplePicker 的預設 view)沒寫字級就會吃外層的字級,所以**必**套 helper `fieldDisplayTextClass`。機械鎖:`scripts/gates/browser/field-view-font-size-invariant.mjs`(六個元件 × `showDisplayEndIcon` 兩值 × 三種 size × 有值 / 空值)+ `scripts/gates/browser/field-view-typography-invariant.mjs`(view 字級 = edit 字級)。
+**(e) View typography canonical**(2026-05-14 user I2):Field family view path **必** consume `fieldWrapperStyles` size variants typography token — `sm/md → text-body`(14px line-height 1.5)/ `lg → text-body-lg`(16px)。不包 wrapper 的裸 span(LinkInput / Select / Combobox / DatePicker / TimePicker / PeoplePicker 的預設 view)沒寫字級就會吃外層的字級,所以**必**套 helper `fieldDisplayTextClass`。機械鎖:`scripts/gates/browser/field-view-font-size-invariant.mjs`(六個元件 × `showDisplayEndIcon` 兩值 × 三種 size × 有值 / 空值);同一支也原樣畫 8 則四模式範例,量 view 字級 = edit 字級。
 
 ## 字數計數(`maxLength` / `showCount`;2026-11-26,本段是唯一住所)
 

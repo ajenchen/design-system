@@ -411,6 +411,17 @@ function leadLine(lines, index) {
   return first
 }
 
+/**
+ * HEAD 每一個檔的內容接成一塊,一次讀進來找:幾千句各跑一次 git grep 要十幾分鐘,這樣幾秒。
+ * 檔與檔之間夾著 git 的「編號 blob 大小」那一行,一句話不會跨兩個檔接起來。
+ */
+function headBytes() {
+  const ids = git(['ls-tree', '-r', 'HEAD']).split('\n').filter((line) => line.startsWith('100')).map((line) => line.split(/\s+/)[2])
+  const result = spawnSync('git', ['cat-file', '--batch'], { cwd: process.cwd(), input: `${ids.join('\n')}\n`, maxBuffer: 1024 * 1024 * 1024 })
+  if (result.error || result.status !== 0) throw new InstrumentError(`讀不到 HEAD 的檔:${result.error?.message || result.stderr}`)
+  return result.stdout
+}
+
 /** 區間裡從治理檔刪掉、而且那一行或帶出它的那一行提到 user 的引文;還在 HEAD 任何一個追蹤檔裡的不算消失。 */
 function vanishedQuotes(base) {
   const quotes = new Map()
@@ -431,7 +442,8 @@ function vanishedQuotes(base) {
     }
     for (const [, quote] of line.matchAll(/「([^「」]+)」/g)) if (squash(quote).length >= MIN_QUOTE && !quotes.has(quote)) quotes.set(quote, file)
   }
-  const missing = [...quotes].filter(([quote]) => !gitResult(['grep', '-qF', '-e', quote, 'HEAD', '--']).ok)
+  const tree = quotes.size ? headBytes() : null
+  const missing = [...quotes].filter(([quote]) => !tree.includes(Buffer.from(quote)))
   if (!missing.length) return { total: quotes.size, missing }
   // 搬家時只換了行或空白的,不算消失:對這個區間改過的檔去空白再比一次
   const changed = git(['diff', '--name-only', '--no-renames', '--diff-filter=AM', '-z', `${base}..HEAD`]).split('\0').filter(Boolean)

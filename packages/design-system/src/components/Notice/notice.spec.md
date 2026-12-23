@@ -168,4 +168,5 @@ Notice **不**管 Esc 關閉,也不管關閉後焦點去哪(沒有 keydown handl
 
 - `alert.spec.md`
 - `bulk-action-bar.spec.md`
+- `header-canonical.spec.md`
 - `toast.spec.md`
