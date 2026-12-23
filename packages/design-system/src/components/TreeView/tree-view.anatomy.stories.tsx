@@ -64,7 +64,7 @@ export const Overview: Story = {
                 ['  id', 'string', '必填', '唯一識別碼'],
                 ['  label', 'ReactNode', '必填', 'node 名稱'],
                 ['  icon', 'LucideIcon', '—', 'Prefix icon（資料夾 / 檔案類型）'],
-                ['  checkbox', 'ReactNode', '—', 'multiple 模式 selection checkbox（通常自動帶入）'],
+                ['  checkbox', 'ReactNode', '—', 'multiple 模式的勾選框，通常自動帶入。上層要顯示半選時自己傳 Checkbox，checked 設為 indeterminate'],
                 ['  inlineActions', 'InlineActionConfig[]', '—', '右側 inline actions（宣告式 config，內部用 <ItemInlineAction> 渲染）'],
                 ['  inlineActionsSlot', 'ReactNode', '—', 'escape-hatch slot（放自訂元素，跟 inlineActions 互斥）'],
                 ['  actionsReveal', "false | 'hover'", "'hover'", 'inline actions 顯示時機（hover reveal；false=常駐）'],

@@ -1252,6 +1252,11 @@
       "reason": "【B 單盒結構,看起來一樣】差 1–2 共 567 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265)。實量(對 ff73b1e2):元素 536 → 549、幾何 408、class 357、style 173、像素 567、最大差 2;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
     },
     {
+      "key": "stories|design-system-components-scrollarea-設計規格--orientation-behavior",
+      "change": "0.1.0-beta.168 ScrollArea 範例收斂",
+      "reason": "範例內容換了,不是表格或捲動區變了:「同一個區域內雙向捲動」原本放商品表格,改放不能換行的匯入記錄(說明同步改寫,捲動區高度跟著內容從 218px 變 178px),所以這一則不再畫資料表。實量(對 80b4c0c30):元素 523 → 150、幾何 53、class 42、style 27、像素 130372、最大差 217"
+    },
+    {
       "key": "stories|design-system-components-scrollarea-展示--horizontal-product-table",
       "change": "0.1.0-beta.168 BL-011 B 單盒結構",
       "reason": "【B 單盒結構,看起來一樣】差 1–2 共 781 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265)。實量(對 ff73b1e2):元素 485 → 498、幾何 380、class 335、style 173、像素 781、最大差 1;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"

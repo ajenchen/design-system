@@ -52,7 +52,7 @@ export const Overview: Story = {
                 ['  badge', 'ReactNode', '—', 'label 右側 badge(計數指示器,如「全部 12」)'],
                 ['  aria-label', 'string', '(iconOnly 必填)', '提供讀屏名稱與提示文字'],
                 ['  disabled', 'boolean', 'false', '停用個別選項，避免停用目前的值'],
-                ['  disabledReason', 'string', '—', '說明停用原因，方向鍵可停留查看'],
+                ['  disabledReason', 'string', '—', '搭配 disabled，說明停用原因，方向鍵可停留查看'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}

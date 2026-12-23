@@ -20,7 +20,7 @@ export const UsageGuidance: Story = {
         <DocText>使用者需要在收件匣、團隊和設定等頁面之間來回切換時，把主要入口放在側欄。</DocText>
         <TutorialList>
           <li>頻繁切換頁面，收合後仍<StoryLink kind="Design System/Components/Sidebar/展示" name="完整佈局">保留導覽圖示</StoryLink>。每個圖示直達一頁，滑過或聚焦時只提示名稱。</li>
-          <li>收成圖示時，隱藏群組標題和整棵專案樹。按側欄開關或 Cmd/Ctrl+B 展開後再瀏覽階層。</li>
+          <li>收成圖示時，群組標題和整棵專案樹會隱藏，有圖示的入口都留著。按側欄開關或 Cmd/Ctrl+B 展開後再瀏覽階層。</li>
           <li>需要更大的編輯空間，收合時讓<StoryLink kind="Design System/Components/Sidebar/設計規格" name="狀態行為">整個側欄移出畫面</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
