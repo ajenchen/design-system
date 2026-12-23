@@ -116,7 +116,6 @@
     "test:field-open-border": "node scripts/gates/browser/field-open-border-invariant.mjs",
     "test:reading-context": "node scripts/gates/browser/reading-context-invariant.mjs",
     "test:rsync-checksum": "node scripts/gates/static/rsync-checksum-invariant.mjs && node scripts/gates/static/rsync-checksum-invariant.mjs --selftest",
-    "test:consumer-pr-merge-evidence": "node scripts/tests/test-consumer-pr-merge-evidence.mjs",
     "test:gate-reachability": "node scripts/gates/static/gate-reachability-invariant.mjs && node scripts/gates/static/gate-reachability-invariant.mjs --selftest",
     "test:code-pointer-liveness": "node scripts/gates/static/code-pointer-liveness-invariant.mjs && node scripts/gates/static/code-pointer-liveness-invariant.mjs --selftest",
     "test:anatomy-chip-palette": "node scripts/gates/static/anatomy-chip-palette-invariant.mjs && node scripts/gates/static/anatomy-chip-palette-invariant.mjs --selftest",

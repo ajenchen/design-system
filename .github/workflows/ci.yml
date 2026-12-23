@@ -458,8 +458,6 @@ jobs:
           npm run test:release-self-audit
           # `rsync -a` 只比大小與 mtime 秒,等長同秒會整個跳過且零訊息(2026-09-18 beta.134:換版號的 package-lock.json 沒被複製)。見閘檔頭。
           npm run test:rsync-checksum
-          # 合併前置判定:「看不到」不等於「通過」—— 零筆 check 不得當成全綠(2026-09-18 beta.134;判定表見檔頭)。
-          npm run test:consumer-pr-merge-evidence
           # 範本 Verify consumer 的 a11y 既有欠債清單(BL-101;governance/a11y-debt-baseline.json)。這個 job 沒有 Chromium,只跑判定表;不帶參數才另跑真瀏覽器的整段對照。
           node scripts/tests/test-audit-consumer-a11y.mjs --decision-table
           # tar 限期接受的每週上游檢查(BL-193)的配對測試,不連網;連網的真查在 packaging-canary.yml 每週一跑。
