@@ -55,7 +55,7 @@
     & tr { border: 0; background: none; }
     & :is(td, th) a { @apply document-link; }
 
-    /* Storybook 給行內程式碼的外框、外距與上下內距 */
-    & :not(pre) > code { border: 0; margin: 0; padding-block: 0; }
+    /* Storybook 給行內程式碼的外框、外距、上下內距,與寫死的淺色主題字色(深色主題下看不見)→ 字色跟著所在的句子 */
+    & :not(pre) > code { border: 0; margin: 0; padding-block: 0; color: inherit; }
   }
 }

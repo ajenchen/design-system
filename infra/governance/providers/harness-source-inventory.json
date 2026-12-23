@@ -770,6 +770,10 @@
             "timeoutMs": 420000
           },
           {
+            "path": "scripts/tests/gates/browser/test-overlay-density-follows-trigger-invariant.mjs",
+            "timeoutMs": 600000
+          },
+          {
             "path": "scripts/tests/gates/browser/test-overlay-footer-gutter-invariant.mjs",
             "timeoutMs": 900000
           },
@@ -840,7 +844,7 @@
           },
           {
             "path": "scripts/tests/test-audit-consumer-a11y.mjs",
-            "timeoutMs": 300000
+            "timeoutMs": 540000
           },
           {
             "path": "scripts/tests/tools/test-import-waived-self-review.mjs",

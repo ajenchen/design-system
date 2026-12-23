@@ -777,7 +777,7 @@ Chain `node scripts/gates/static/code-quality-audit.mjs --scope=all`(`--deep`)or
 
 **Type**: Absolute / **Canonical**: `overlay-surface.spec.md`「List-as-region in overlay body」+ `tokens/layoutSpace/layoutSpace.spec.md`(v6;原 memory `feedback_layout_v6_canonical.md` 已退役)/ **Home**: 同一行或上一行 `// overlay-body-stripped-variant-allow: <理由>`(逐行;2026-11-18 D4-02 前是檔頭整檔放行;必含 ≥ 3 家世界級對照 + multi-row hold)
 
-Per-overlay grep `components/(Dialog|Sheet|Popover)/*.tsx`(非 stories)反 pattern:`(flush|naked|bare|stripped|unpadded|noPadding|paddingless)\?:\s*boolean` 在 body component。對齊 Material/Atlassian/Mantine/shadcn 主流。違反 = list-as-region 該 consumer override(`!px-0 !pt-0`)+ 自管 list outer wrapper。Hook `lib/_overlay_handcraft.sh` Check 6 同源(`post_edit_dispatcher.sh` 消費)。
+Per-overlay grep `components/(Dialog|Sheet|Popover)/*.tsx`(非 stories)反 pattern:`(flush|naked|bare|stripped|unpadded|noPadding|paddingless)\?:\s*boolean` 在 body component。對齊 Material/Atlassian/Mantine/shadcn 主流。違反 = list-as-region 場景該由 consumer 只撤左右內距(`!px-0`)+ 清單外層標 `data-layout-region="unbounded"`(上下由容器自己判,不寫 `!pt-0` / `!pb-0`)。Hook `lib/_overlay_handcraft.sh` Check 6 同源(`post_edit_dispatcher.sh` 消費)。
 
 ## 32. Filter operator registry SSOT consumption
 

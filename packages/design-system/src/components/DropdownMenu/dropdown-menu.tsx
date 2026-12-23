@@ -434,7 +434,7 @@ interface DropdownMenuItemProps
   description?: React.ReactNode
   /** 第一行行尾的 Tag(ReactNode;同 MenuItem `tag`) */
   tag?: React.ReactNode
-  /** Badge(未讀數、計數)。右邊只有它 → 列尾;同一列還有 `tag` 或第二行行尾 → 排在 `tag` 右邊、一起在第一行行尾(row-suffix.spec.md「一翻兩瞪眼:這樣東西放哪」第 3 題)。同一份選單有的列有 `tag`、有的沒有時,整份的 Badge 都傳給 `tag`,才會上下對齊 */
+  /** Badge(未讀數、計數)。右邊只有它 → 列尾;同一列還有 `tag` → 有說明就在第二行行尾,沒有說明就排在 `tag` 右邊;`descriptionLineEndContent` 已有東西 → 第一行行尾(row-suffix.spec.md「一翻兩瞪眼:這樣東西放哪」第 3 題)。要放別處,把 Badge 直接傳給 `tag` 或 `descriptionLineEndContent` */
   badge?: React.ReactNode
   /** 後綴指示型 icon（LucideIcon），fg-muted */
   endIcon?: LucideIcon

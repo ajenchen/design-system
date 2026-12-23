@@ -19,7 +19,7 @@ export const Default: Story = {
   args: { total: 128 },
   argTypes: { total: { name: '工單總筆數', options: [15, 128, 10000], control: 'select' } },
   parameters: {
-    controls: { include: ['total'] },
+    controls: { include: ['工單總筆數'] },
     docs: { description: { story: '改成每頁 50 筆，確認頁碼回到第一頁。在 Controls 選 15 筆看單頁結果，或選 10,000 筆試著跳到末頁。' } },
   },
   render: ({ total }) => (

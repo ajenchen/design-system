@@ -20,7 +20,7 @@
  *        2026-11-29 深夜起(user「為何不能另開新分頁？我覺得要可以吧？」):有 meta.getRowHref = 真連結(href 正確、同一分頁),一般左鍵呼叫 onRowOpen、
  *        中鍵 / Cmd·Ctrl+點不呼叫 onRowOpen、瀏覽器開新分頁;只有回呼 = 按鈕(L12 j / k / l / m / o)
  *        0.1.0-beta.160 起(BL-201):標題欄字前的前置節點(meta.getRowStartContent)在字左邊、間距 8、跟第一行字置中;點它 = 點字(有目標開、沒目標進編輯);
- *        BL-201 續(user D11 乙、D12、「為何編輯時還會有前置圖示？？？？？」):有目標時在開詳情的連結 / 按鈕裡、單色圖示跟字一起變連結色、自帶顏色的不變;
+ *        BL-201 續(user D11 乙、D12、「為何編輯時還會有前置圖示？？？？？」):有目標時在開詳情的連結 / 按鈕裡、單色圖示跟字一起變 hover 藍、自帶顏色的不變;
  *        打字狀態不畫、字從原本前置節點的位置開始、格高不變;meta.wrap 的標題欄(可開 / 不可開)換行、前置節點與鉛筆對第一行、編輯 = Textarea;連結名字 = 看得到的標題 + 類型(標題在前,核對必修 4)(L13 a–h、n、p)
  *        —— 「打字狀態不畫」的全家族 DOM 判定在 scripts/tools/link-input-url-display-invariant.mjs judgeTypingPrefix(一支閘),本檔量真瀏覽器的幾何與顏色
  *        0.1.0-beta.160 起(BL-258,workspace 回報「連結鋪滿整格的點擊區可能疊在展開箭頭上」):樹狀表第一欄是可開的標題欄時,展開箭頭中心命中箭頭本身、
@@ -1156,7 +1156,7 @@ currentBreak = null
 // ── L12:可開啟的文字欄(type: 'title' + meta.onRowOpen;user 2026-11-27 H7,2026-11-29 實作;data-table.spec.md「Navigate-valued cell 通用類別」)──
 // 量測頁兩張表:一般模式(data-probe=normal)與試算表(data-probe=sheet);欄 title 有 onRowOpen、titleNoOpen 沒有;第 4 列(index 3)標題是空的。
 // 開了哪一筆寫在 [data-title-open-log](逗號分隔的列 id)。
-//   a 字靜止 = 主文字色(不是連結色)  b 滑過格裡空白處 = 按鈕被滑過、字換連結色、手形  c 點空白處 = 呼叫 onRowOpen、不進編輯
+//   a 字靜止 = 主文字色(不是連結色)  b 滑過格裡空白處 = 按鈕被滑過、字換 hover 藍、手形  c 點空白處 = 呼叫 onRowOpen、不進編輯
 //   d 鉛筆 = 進編輯、不呼叫 onRowOpen  e 格本身不是 Tab 停靠點、按鈕是;焦點在按鈕上 Enter = 呼叫 onRowOpen
 //   f 沒傳 onRowOpen 的 title 格 = 文字格(是 Tab 停靠點、點格進編輯)  g 空標題的格 = 點格進編輯
 //   h 試算表沒選中的格點空白處第一下只選格、再點一下才呼叫 onRowOpen  i 試算表格游標在這格按 Enter = 焦點進到按鈕
@@ -1166,7 +1166,7 @@ currentBreak = null
 // --selftest:L12color 字靜止就是連結色 → a 紅;L12hover 滑過色打回 --primary → b 紅;L12stretch 拿掉延伸區 → b c h2 紅;L12href 拿掉 href → j l m 紅;
 //   L12plain 一般左鍵沒交給 onRowOpen → k 紅;L12intercept 擋下 Cmd / Ctrl+點與中鍵的預設 → l m 紅;
 //   L12underline 滑過畫底線(= 跟網址格看不出差別)→ q 紅;其餘當對照列必綠。
-//   q(BL-259,user 2026-12-05「1. 可以」):可開啟的標題欄滑過只變連結色、不畫底線;網址格滑過照舊畫底線(L2 / L10 的 underlineAt 量),兩者分得開。
+//   q(BL-259,user 2026-12-05「1. 可以」):可開啟的標題欄滑過只變 hover 藍、不畫底線;網址格滑過照舊畫底線(L2 / L10 的 underlineAt 量),兩者分得開。
 const TITLE_PROBE = DT('openable-title-probe')
 const L12_TARGETS = { L12color: 'a', L12hover: 'b', L12stretch: 'bch', L12href: 'jlm', L12plain: 'k', L12intercept: 'lm', L12underline: 'q' }
 const openLog = () => page.evaluate(() => document.querySelector('[data-title-open-log]')?.getAttribute('data-title-open-log') ?? null)
@@ -1207,7 +1207,7 @@ for (const brk of SELFTEST ? Object.keys(L12_TARGETS) : [null]) {
   // q 自己滑到標題字上量(不借 b 的空白處:L12stretch 拿掉延伸區後空白處不算滑過按鈕,但 q 量的是字的底線,跟延伸區無關)
   await page.mouse.move(g.btn.x + Math.min(8, g.btn.w / 2), g.btn.y + g.btn.h / 2); await settle()
   const noUnderline = await page.evaluate(() => { const b = document.querySelector('[data-probe="normal"] [role="row"][data-row-index="0"] [data-column-id="title"] [data-link-stretch]'); return !!b && b.matches(':hover') && ![b, ...b.querySelectorAll('*')].some((e) => getComputedStyle(e).textDecorationLine.includes('underline')) })
-  check('L12', `${tag}q 滑過標題 = 不畫底線(只變連結色;網址格才畫底線)`, noUnderline, `無底線 ${noUnderline}`, ctl('q'))
+  check('L12', `${tag}q 滑過標題 = 不畫底線(只變 hover 藍;網址格才畫底線)`, noUnderline, `無底線 ${noUnderline}`, ctl('q'))
   await page.mouse.move(0, 0); await settle()
   const log0 = await openLog()
   await page.mouse.click(p.x, p.y); await settle()
@@ -1307,7 +1307,7 @@ currentBreak = null
 //   e 換行欄(兩欄):字真的換成兩行以上、前置節點跟**第一行**字置中(data-table.spec.md 第一行規則);有目標的那欄前置節點在連結裡
 //   p 換行欄有目標的格:滑過出現的鉛筆跟第一行字置中(外殼靠上)
 //   f 換行欄進編輯 = 多行輸入框(Textarea)、不畫前置節點、字從原本前置節點的位置開始
-//   g 單色圖示(currentColor):靜止 = 字色;滑過 = 連結色(跟字一起變,而且真的變了)
+//   g 單色圖示(currentColor):靜止 = 字色;滑過 = hover 藍(跟字一起變,而且真的變了)
 //   h 自帶顏色的類型方塊:滑過前後底色與裡面圖示的顏色都不變(不被連結色蓋掉)
 //   n 讀屏名字(瀏覽器自己算的,CDP Accessibility):第 0 / 1 列開詳情的連結 = 看得到的標題 + 空格 + 節點的 aria-label(標題在前;data-table.spec.md「前置節點」讀屏名字)
 // --selftest:L13shift 把輸入框往右推 → c d f 紅;L13stretch 拿掉延伸區 → g 紅(滑過格裡連結盒以外的地方不再是滑過連結);
@@ -1387,7 +1387,7 @@ for (const brk of SELFTEST ? Object.keys(L13_TARGETS) : [null]) {
   const stretchY = above >= below ? v.cell.y + above / 2 : v.openBox.y + v.openBox.h + below / 2
   await page.mouse.move(v.cell.x + v.cell.w / 2, stretchY); await settle()
   const vh = await startContentReport(0, 'title')
-  check('L13', `${tag}g 單色圖示:靜止 = 字色、滑過 = 連結色(跟字一起變)`, v.iconColor === v.openColor && vh.iconColor === vh.openColor && vh.openColor !== v.openColor,
+  check('L13', `${tag}g 單色圖示:靜止 = 字色、滑過 = hover 藍(跟字一起變)`, v.iconColor === v.openColor && vh.iconColor === vh.openColor && vh.openColor !== v.openColor,
     `靜止 圖示 ${v.iconColor} / 字 ${v.openColor};滑過 圖示 ${vh.iconColor} / 字 ${vh.openColor}`, ctl('g'))
   await page.mouse.move(s1.text.x + 4, s1.text.cy); await settle()
   const sh = await startContentReport(1, 'title')
