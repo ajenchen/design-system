@@ -190,13 +190,14 @@ The upgrade transaction does not edit product files. Make these changes in the u
 1. **Move `vite` to 6.4.6.** Until then `npm run setup:all` stops with `npm audit contains an unremediated critical finding:vite` and prints the command for your repository. It has to cover the root and every app that declares `vite` at once, for example `npm install --save-exact --save-dev --workspace=apps/template --workspace=apps/<app> --include-workspace-root vite@6.4.6`. Do not follow npm's own suggestion to run `npm audit fix --force`: it changes the npm version that the design system pins, and `setup:all` then stops.
 2. **Add the third-party notices plugin** to each app's `vite.config.ts` ("Check the product build after an upgrade" below). Without it `audit:a11y` fails with `third-party-notices`.
 3. **Make truncated header titles readable.** `lint:imports` reports `truncated-label` for a header title that has `truncate` and no way to read the full text. Import `TruncatedText` from `@qijenchen/design-system`, replace `truncate` with a minimum width, and wrap the text: `<h1 className="text-body-lg font-medium flex-1 min-w-40"><TruncatedText display="block">{title}</TruncatedText></h1>`. Without the minimum width the title pushes the header wider instead of being shortened.
-4. **Add ten labels if you maintain a complete label catalog**, that is, an object that ends with `satisfies I18nLabelCatalog`. Products that use `EN_US_LABELS`, the built-in Traditional Chinese, or only a few labels (`I18nLabels`) change nothing. TypeScript reports the labels in two rounds: first the five that belong to existing components, then `slider`, `split-button`, and `toolbar`. Copy your language from the block below and merge each entry into the component of the same name.
+4. **Add eleven labels if you maintain a complete label catalog**, that is, an object that ends with `satisfies I18nLabelCatalog`. Products that use `EN_US_LABELS`, the built-in Traditional Chinese, or only a few labels (`I18nLabels`) change nothing. TypeScript reports the labels in two rounds: first the six that belong to existing components, then `slider`, `split-button`, and `toolbar`. Copy your language from the block below and merge each entry into the component of the same name.
 5. **Update tests that find an upload button by its full accessible name.** Inside a `Field`, the name of `FileUpload` is now the field label followed by the button text, for example `CSV file Choose file`.
 
 ```ts
 export const zhHant = {
   'boolean-value': { mixed: '部分勾選' },
   calendar: { toolbar: '行事曆工具列' },
+  'date-picker': { today: '今天' },
   'file-viewer': { previewUnavailableNoDownload: (mimeType) => `無法在瀏覽器中預覽此檔案類型（${mimeType}）。` },
   'profile-card': { statusDoNotDisturb: '請勿打擾' },
   slider: { maximum: '最大', minimum: '最小', thumb: (position, total) => `第 ${position} 個值，共 ${total} 個` },
@@ -208,6 +209,7 @@ export const zhHant = {
 export const zhHans = {
   'boolean-value': { mixed: '部分选中' },
   calendar: { toolbar: '日历工具栏' },
+  'date-picker': { today: '今天' },
   'file-viewer': { previewUnavailableNoDownload: (mimeType) => `无法在浏览器中预览此文件类型（${mimeType}）。` },
   'profile-card': { statusDoNotDisturb: '请勿打扰' },
   slider: { maximum: '最大值', minimum: '最小值', thumb: (position, total) => `第 ${position} 个值，共 ${total} 个` },
@@ -219,6 +221,7 @@ export const zhHans = {
 export const ja = {
   'boolean-value': { mixed: '一部選択' },
   calendar: { toolbar: '予定表のツールバー' },
+  'date-picker': { today: '今日' },
   'file-viewer': { previewUnavailableNoDownload: (mimeType) => `このファイルの種類（${mimeType}）はブラウザーでプレビューできません。` },
   'profile-card': { statusDoNotDisturb: '応答不可' },
   slider: { maximum: '最大値', minimum: '最小値', thumb: (position, total) => `値 ${position}/${total}` },
@@ -230,6 +233,7 @@ export const ja = {
 export const de = {
   'boolean-value': { mixed: 'Teilweise ausgewählt' },
   calendar: { toolbar: 'Kalendersymbolleiste' },
+  'date-picker': { today: 'Heute' },
   'file-viewer': { previewUnavailableNoDownload: (mimeType) => `Für diesen Dateityp (${mimeType}) ist im Browser keine Vorschau möglich.` },
   'profile-card': { statusDoNotDisturb: 'Nicht stören' },
   slider: { maximum: 'Maximum', minimum: 'Minimum', thumb: (position, total) => `Wert ${position} von ${total}` },

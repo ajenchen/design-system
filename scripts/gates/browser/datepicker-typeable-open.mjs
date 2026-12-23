@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#行為 「面板跟欄位同一份 12 / 24」
+// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#行為 「只選日期寫「今天」(`labels.today`,英文字表 Today),帶時間寫「此刻」(`labels.now`,Now)。只給了 `now` 的產品,兩種面板都照它的字」
 // @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Popover 行為 「**作用端已選的那天**也一樣(送同一天、照常前進 / 關閉),不是清空」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「Parser `parseDateInput(input, { allowTime, locale })` 接 ISO YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD + native `Date.parse` fallback(RFC 'Mar 12 2026';年、月、日三段要齊、讀回的要正是打的那一天,「7/15」「5」「02/30/2026」這種缺一段或不存在的日子一律不合法,不讓瀏覽器自己補年或進位);時間段可以是 24 小時 `HH:MM[:SS]`(照舊),或這個語系 12 小時制的上下午寫法(zh-TW「2026/07/05 下午2:30」、en-US「2:30 PM」,大小寫不分)—— 顯示跟語系之後(下方「格式化」)輸入框裡就是這種寫法,打回去必須認得;上下午的字從 Intl `formatToParts` 反推、不寫死任何語言,「下午13:00」、認不得的字一律不合法(`range-format.ts` `parseTimeText`,判定表 `scripts/tests/test-date-range-format.mjs` Q 列含三個語系 × 0–23 點的往返)【AI 推導 2026-11-26,DATE-TIME(定)的落地細節】。」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「Partial input allow;`Enter`/`Blur` commit(字沒改就不解析、不送 `onChange`,不論語系寫法;`needConfirm` 時框裡是面板的草稿,離開欄位不等於按「確定」;提交後框裡換成這個值的顯示寫法,重打同一天也一樣 —— 修前值沒變就停在打的樣子,2026-12-22);`Esc` reset(**草稿 ≠ 顯示值或格式錯時,那一下 Esc 歸輸入框還原草稿、不關外層浮層**:放在 Dialog 裡第一下只還原草稿、第二下才輪到表單回復 / 關對話框;日曆開著時日曆才是最內層 —— 只關日曆、草稿不動,2026-10-01 前同一下又關日曆又還原;`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」);接 `useFormValidation` 時 consumer 的 `onKeyDown` / `onBlur` 先跑再走元件的、`name` 掛在這個 `<input>`(規則 8 聚焦),輸入框 + 日曆浮層算同一個欄位(`../../lib/composite-field-focus.ts`:焦點搬進日曆不算離開,2026-10-01 待辦總帳 N83;哪些情形算離開一次只住 `../Field/form-validation.spec.md`「可執行層:`useFormValidation`」v1 邊界 (a);不可打字的觸發欄位同一條);IME 組字中不誤觸發(鍵盤 `Enter` / `Esc` / `↓` 走全 DS 一支 `../../lib/ime-composition.ts` `isImeComposing` —— 2026-09-30 前這裡只看 `compositionstart/end` 記的旗標,Safari 注音按 `Enter` 選字時 `compositionend` 先到,那一下被當成提交;失焦不是鍵盤事件,仍靠那個旗標)。」
-// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#不可選日期 「不帶時間的「此刻」(單日 `needConfirm`、`DatePicker.Range` 不帶時間 —— 區間的「不可選」照上面 Range 那條,順序不合也算)同樣停用、同一個原因(`DatePicker.Range` 也收 `labels`):同一顆鈕、同一個停用規則(`../Tooltip/tooltip.spec.md`「觸發點是停用的控件」),修前按下會把不可選的今天寫進值(bug 修正,不是 user 原話)。」
+// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#不可選日期 「不帶時間的「今天」(單日 `needConfirm`、`DatePicker.Range` 不帶時間 —— 區間的「不可選」照上面 Range 那條,順序不合也算)同樣停用、同一個原因(`DatePicker.Range` 也收 `labels`):同一顆鈕、同一個停用規則(`../Tooltip/tooltip.spec.md`「觸發點是停用的控件」),修前按下會把不可選的今天寫進值(bug 修正,不是 user 原話)。」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#不可選日期 「還沒選日就先選時間、而今天不可選時,時間先記著等選日,不拿今天湊成值(同一個 bug 的時間欄那一側)。」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#驗證時機 「- Typed input(`typeable=true`):`parseDateInput` 失敗 → `aria-invalid` + error border(欄位自己掛;說明文字由外層 Field 給),blur 觸發;解析成功但落在 `disabledDate` 回 `true` 的日子,同樣處理(見「不可選日期」)」
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#鍵盤 「| Esc | 關 Panel(已選的值留著 —— 選取當下就送出了,不是放棄) |」
@@ -42,7 +43,7 @@
 //   2026-12-09 前檔頭寫的「焦點用開啟後下一幀 refocus 拿回來、onOpenAutoFocus 沒被派發」已撤:那是日期格 autoFocus 先搶走焦點,FocusScope 見焦點已在裡面就不派;
 //   現在指標打開時日期格不 autoFocus、onOpenAutoFocus 擋預設,焦點從頭到尾沒離開輸入框。
 // H 段(2026-12-22):日期 / 時間欄**寫出去的值**。不看 story,直接打包 DS 原始碼(lib/ds-source-harness.mjs),固定時刻 2026-12-22 12:39:45、固定時區,
-//   記下每一次 onChange。守的是「沒打字就不改值、缺一段的日期不收、打錯看得見、不可選的日子與時刻不寫出去、此刻對齊步進」;列見 H_ROWS。
+//   記下每一次 onChange。守的是「沒打字就不改值、缺一段的日期不收、打錯看得見、不可選的日子與時刻不寫出去、此刻對齊步進、面板左下那顆鈕寫對字」;列見 H_ROWS。
 //   `--selftest` 對每一條各造回修前形狀(H_MUTANTS),必須剛好紅它宣告的那幾列。`--source` = 只跑 H 段(不需要 Storybook 建置);`--root=<dir>` 改量另一棵樹。
 //
 // Run: `node scripts/gates/browser/datepicker-typeable-open.mjs [--selftest] [--source [--root=<dir>]]`
@@ -61,6 +62,9 @@ import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
+import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
+import { EN_US_LABELS } from '@/design-system/lib/i18n/en-us'
+const DICTS = { en: EN_US_LABELS, nowOnly: { 'date-picker': { now: 'Jetzt' } } }
 const RULES = {
   today: { disabledDate: (d) => d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() === 22 },
   noon: { disabledTime: () => ({ disabledHours: [12] }) },
@@ -71,7 +75,8 @@ const KINDS = { date: DatePicker, range: DatePicker.Range, time: TimePicker }
 function Case({ spec }) {
   const [value, setValue] = React.useState(spec.value ?? null)
   const Cmp = KINDS[spec.kind]
-  return <Cmp {...spec.props} {...(spec.rule ? RULES[spec.rule] : null)} aria-label="欄位" value={value} onChange={(next) => { window.__calls.push(next); setValue(next) }} />
+  const field = <Cmp {...spec.props} {...(spec.rule ? RULES[spec.rule] : null)} aria-label="欄位" value={value} onChange={(next) => { window.__calls.push(next); setValue(next) }} />
+  return spec.dict ? <I18nProvider labels={DICTS[spec.dict]}>{field}</I18nProvider> : field
 }
 function App() {
   const [spec, setSpec] = React.useState(null)
@@ -140,10 +145,25 @@ const H_ROWS={
   'H-no-confirm':{title:'不需確認的日期加時間:先選日再選時 → 時間寫在選的那天,不是今天',run:async(h)=>{
     await h.show({kind:'date',props:{showTime:true,needConfirm:false,locale:'en-GB'}}); await h.d.click(hField); await h.d.click(hDay('2026-12-25')); await h.d.click(hOption('時','05'))
     return h.expect(['2026-12-25T00:00:00','2026-12-25T05:00:00']) }},
-  'H-range-now':{title:'區間選開始日、結束日已在今天之前:「此刻」按不得',run:async(h)=>{
+  'H-now-words':{title:'面板左下那顆鈕:只選日期(單日、區間)寫「今天」,帶時間寫「此刻」;英文字表 Today / Now',run:async(h)=>{
+    const bad=[]
+    for(const [name,want,spec] of [
+      ['單日','今天',{kind:'date',props:{needConfirm:true}}],['區間','今天',{kind:'range',props:{needConfirm:true}}],['帶時間','此刻',{kind:'date',props:{showTime:true}}],
+      ['英文單日','Today',{kind:'date',dict:'en',props:{needConfirm:true}}],['英文區間','Today',{kind:'range',dict:'en',props:{needConfirm:true}}],['英文帶時間','Now',{kind:'date',dict:'en',props:{showTime:true}}],
+    ]){ const got=await h.nowWord(spec); if(got!==want) bad.push(`${name}「${got}」,要「${want}」`) }
+    return bad.join(';')||null }},
+  'H-now-own-words':{title:'產品自己換過這顆鈕的字:只給 now 時兩種面板都照它(labels 勝過英文字表、字表只有 now 也算);給 today 只管只選日期',run:async(h)=>{
+    const bad=[]
+    for(const [name,want,spec] of [
+      ['labels.now 單日','填現在',{kind:'date',props:{needConfirm:true,labels:{now:'填現在'}}}],['labels.now 區間 + 英文字表','填現在',{kind:'range',dict:'en',props:{needConfirm:true,labels:{now:'填現在'}}}],['labels.now 帶時間','填現在',{kind:'date',props:{showTime:true,labels:{now:'填現在'}}}],
+      ['字表只有 now 單日','Jetzt',{kind:'date',dict:'nowOnly',props:{needConfirm:true}}],['字表只有 now 區間','Jetzt',{kind:'range',dict:'nowOnly',props:{needConfirm:true}}],
+      ['labels.today 單日','選今天',{kind:'date',props:{needConfirm:true,labels:{today:'選今天'}}}],['labels.today 帶時間','此刻',{kind:'date',props:{showTime:true,labels:{today:'選今天'}}}],
+    ]){ const got=await h.nowWord(spec); if(got!==want) bad.push(`${name}「${got}」,要「${want}」`) }
+    return bad.join(';')||null }},
+  'H-range-now':{title:'區間選開始日、結束日已在今天之前:「今天」按不得',run:async(h)=>{
     await h.show({kind:'range',value:[null,'2026-12-01'],props:{needConfirm:true}}); await h.d.click('#field [data-range-end="start"]')
     // 停用鈕帶 aria-disabled,Playwright 會一直等它可按 → force:照樣按在它身上,看值有沒有被寫
-    await h.page.click(hButton('此刻'),{force:true}); await h.d.settle(); const text=await h.page.locator('#field [data-range-end="start"]').innerText()
+    await h.page.click(hButton('今天'),{force:true}); await h.d.settle(); const text=await h.page.locator('#field [data-range-end="start"]').innerText()
     return text.includes('2026')?`開始端被寫成「${text}」`:null }},
   'H-range-time-first':{title:'區間帶時間、今天晚於結束日:先選時間不把開始日寫成今天',run:async(h)=>{
     await h.show({kind:'range',value:[null,'2026-12-01T10:00:00'],props:{showTime:true,locale:'en-GB'}}); await h.d.click('#field [data-range-end="start"]')
@@ -181,7 +201,10 @@ const H_MUTANTS=[
   {title:'日期加時間「此刻」不對齊步進',file:H_DP,red:['H-now-step'],run:['H-time-first'],apply:(s)=>replaceOnce(s,/nowTimeParts\(now, steps\)/,'{ hours: now.getHours(), minutes: now.getMinutes(), seconds: now.getSeconds() }')},
   {title:'單日:今天不可選仍拿今天湊值',file:H_DP,red:['H-time-first'],run:['H-range-time-first','H-no-confirm'],apply:(s)=>replaceOnce(s,/if \(!displayDate && todayUnavailable\) \{ setPendingTime\(time\); return \}/,'')},
   {title:'單日:時間欄讀草稿(不需確認時拿不到剛選的日)',file:H_DP,red:['H-no-confirm'],run:['H-time-first','H-now-step'],apply:(s)=>replaceOnce(s,/combineDateAndTime\(displayDate \?\? new Date\(\), time\)/,'combineDateAndTime(isoToDate(draft) ?? new Date(), time)')},
-  {title:'區間「此刻」只看不可選清單、不看順序',file:H_DP,red:['H-range-now'],run:['H-range-time-first'],apply:(s)=>replaceOnce(s,/unavailable=\{isDayDisabled\(new Date\(\)\)\}/,'unavailable={Boolean(disabledDate?.(new Date()))}')},
+  {title:'單日只選日期仍寫「此刻」',file:H_DP,red:['H-now-words','H-now-own-words'],run:['H-now-step'],apply:(s)=>replaceOnce(s,/label=\{showTime \? labels\.now : labels\.today\}/,'label={labels.now}')},
+  {title:'區間只選日期仍寫「此刻」',file:H_DP,red:['H-now-words'],run:['H-now-own-words'],apply:(s)=>replaceOnce(s,/unavailable=\{isDayDisabled\(new Date\(\)\)\} label=\{labels\.today\}/,'unavailable={isDayDisabled(new Date())} label={labels.now}')},
+  {title:'產品只給了 now,只選日期時還是冒出預設的字',file:H_DP,red:['H-now-own-words'],run:['H-now-words'],apply:(s)=>replaceOnce(s,/return \{ \.\.\.labels, today \}/,'return labels')},
+  {title:'區間「今天」只看不可選清單、不看順序',file:H_DP,red:['H-range-now'],run:['H-range-time-first'],apply:(s)=>replaceOnce(s,/unavailable=\{isDayDisabled\(new Date\(\)\)\}/,'unavailable={Boolean(disabledDate?.(new Date()))}')},
   {title:'區間:今天不可選仍拿今天湊值',file:H_DP,red:['H-range-time-first'],run:['H-time-first','H-range-now'],apply:(s)=>replaceOnce(s,/if \(!activeDate && isDayDisabled\(new Date\(\)\)\) \{ setPendingTime\(time\); return \}/,'')},
   {title:'時間欄「此刻」不看停用',file:H_TP,red:['T-now'],run:['T-enabled-start'],apply:(s)=>replaceOnce(replaceOnce(replaceOnce(s,/unavailable=\{nowUnavailable\}/,'unavailable={false}'),/if \(isTimeDisabled\(next, disabledAt, showSeconds\)\) return\n/,'\n'),/      commitDraft\(next\)\n      setOpen\(false\)/,'      onChange?.(timePartsToString(next, showSeconds))\n      setOpen(false)')},
   {title:'時間欄「此刻」停用時不說原因',file:H_NOWBTN,red:['T-now'],run:['T-enabled-start'],apply:(s)=>replaceOnce(s,/<TooltipContent>\{reason\}<\/TooltipContent>/,'')},
@@ -216,6 +239,9 @@ async function runH(ids,mutant){
         state:()=>page.evaluate((f)=>{ const input=document.querySelector('#field input'); const border=(el)=>getComputedStyle(el).borderTopColor
           return {calls:window.__calls,open:!!document.querySelector('[data-radix-popper-content-wrapper]'),text:input?.value??null,invalid:input?.getAttribute('aria-invalid')==='true',border:border(document.querySelector(f)),errorBorder:border(document.querySelector('#error-sample [data-field-mode]'))} },hField),
         typed:async(text,props={},rule)=>{ await h.show({kind:'date',rule,props:{typeable:true,...props}}); await d.focus('#field input'); await d.type(text); await d.press('Tab'); return h.state() },
+        // 面板左下那顆鈕的字 = 底列最後一顆(確定 / 關閉)前面那一顆
+        nowWord:async(spec)=>{ await h.show(spec); await d.click(spec.kind==='range'?'#field [data-range-end="start"]':hField)
+          return page.evaluate(()=>[...document.querySelectorAll('[data-radix-popper-content-wrapper] button')].at(-1)?.previousElementSibling?.textContent.trim()??null) },
         expect:async(want,extra=null)=>{ const {calls}=await h.state(); return JSON.stringify(calls)===JSON.stringify(want)?extra:`送出 ${JSON.stringify(calls)},要 ${JSON.stringify(want)}${extra?`;${extra}`:''}` },
       }
       for(const id of mine){ try { res[id]=await H_ROWS[id].run(h) } catch(e) { if(e instanceof InstrumentError) throw new InstrumentError(`${id}:${e.message}`); throw e } }

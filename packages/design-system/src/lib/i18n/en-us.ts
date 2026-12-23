@@ -400,6 +400,7 @@ export const EN_US_LABELS = {
     rangePanelLabel: 'Choose date range',
     rangeStartDateTimePlaceholder: 'Start date time',
     rangeStartPlaceholder: 'Start date',
+    today: 'Today',
   },
   'date-grid': {
     monthDropdown: 'Choose a month',
