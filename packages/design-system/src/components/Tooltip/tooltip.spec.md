@@ -27,7 +27,7 @@ Tooltip 的判斷標準是：**畫面上的資訊是否已經足夠讓使用者�
 
 - **畫面不夠清楚 → 用 tooltip 補充。** 例如：icon-only 按鈕沒有文字 label，使用者需要 tooltip 才能確認這個 icon 代表什麼操作
 - **畫面已經清楚 → 不需要 tooltip。** 例如：按鈕已有完整的文字 label（「儲存」「刪除」），tooltip 重複同樣的文字沒有價值
-- **截斷文字 → 用 tooltip 顯示完整內容。** 但只有當文字實際被截斷時才顯示——tooltip 是補救機制，不是裝飾(怎麼量截斷、用哪個零件 → `../../patterns/element-anatomy/truncated-text.spec.md`)
+- **截斷文字 → 用 tooltip 顯示完整內容。** 但只有當文字實際被截斷時才顯示——tooltip 是補救機制，不是裝飾(怎麼量截斷、用哪個零件 → `../../patterns/element-anatomy/truncated-text.spec.md`)。只管一行的截斷;兩行以上被截斷的(說明、卡片標題)不出提示,點進詳情看全文【AI 推導】
 
 ## 出現時機
 
@@ -146,7 +146,7 @@ Tooltip 是**單一職責 hover 提示 primitive**(一句話補充),刻意無變
 - **無 SizeMatrix**:Tooltip 無 size prop,尺寸由內容 + max-width 常數決定(本 spec「最大寬度」段)。不提供 sm/md/lg tier——短文字 hint 不需要尺寸變體。
 - **無 StateBehavior**:Tooltip 是 passive 出現 / 消失(hover / focus 觸發,見「出現時機」段),無 hover / selected / active / disabled 這類互動元件 state。開 / 關行為由 Radix primitive 處理,寫在 `Overview` 的 usage 說明已足夠。
 
-對應 anatomy story:保留 `Overview` + `Inspector`(side 切換 + token 對照) + 元件特有 `PlacementReference`(4 種 side 方向對照 + side-aware 動畫表;Tooltip 走 `align="center"` 輕量浮層例外,見「Align 對齊」段,無 align 軸矩陣)。
+對應 anatomy story:保留 `Overview` + `Inspector`(side 切換 + token 對照 + 換邊與動畫;Tooltip 走 `align="center"` 輕量浮層例外,見「Align 對齊」段,無 align 軸矩陣)。
 
 ---
 

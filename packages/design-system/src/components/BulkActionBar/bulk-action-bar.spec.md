@@ -82,7 +82,7 @@ benchmark:
 
 ### Slot
 
-- **`actions`**:產品給 **md** 的 `<Button>`(為什麼是 md 見「Size canonical」),**一律 `variant=tertiary`**:
+- **`actions`**:產品給 **md** 的 `<Button>`(為什麼是 md 見「Size canonical」),**一律 `variant=tertiary`**【AI 推導】:
   - 不用 primary:primary 留給確認對話框裡最後那一顆。
   - 刪除等危險動作也一樣,不上 danger 紅底:這裡按下去是**開確認對話框**、不是直接刪,紅色留給對話框裡不可逆的那一步;圖示(`Trash`)加字已經看得出危險【AI 推導】。
 - **count 區**:`已選 {N} 項`(內建,N 加千分位:`../../lib/i18n/README.md`「帶參數的句子 = 函式」)。N 一律是選取的總數:`totalSelected` 是數字時用它,否則 `selection.length`。DataTable 開 `preserveSelectionOnFilter` 時,篩選後看不到的已選列也算在 N 裡(例:5 列已選、篩選後只看得到其中 3 列 → 照樣「已選 5 項」),不另標被篩選隱藏幾個(為什麼見「API」`hiddenByFilter` 那段)
@@ -232,7 +232,7 @@ interface BulkActionBarLabels {
 
 - **方向鍵**(3 顆以上):第一次 Tab 進來停在清除(×),之後停在上次那一顆;← → 在清除、看得見的動作與「⋯」之間換,Home / End 到頭尾、不繞回,Tab / Shift+Tab 一下離開。「已選 N 項」是純文字,不是停點
 - **`actions` 不放自己要用 ← → 的控件**(文字輸入、單選分段):APG「Avoid including controls whose operation requires the pair of arrow keys used for toolbar navigation.」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
-- **不能用的動作**(例:沒有權限)照樣顯示、不藏起來:用 Button 的 `disabled` + `disabledReason="…"`,提示、讀屏、Tab 停得到都由 Button 做好(`../Button/button.spec.md`「disabled」)。不要自己在停用鈕外面包 Tooltip —— 原生停用鈕 Tab 停不到,鍵盤與讀屏使用者拿不到說明
+- **不能用的動作**(例:沒有權限)照樣顯示、不藏起來:用 Button 的 `disabled` + `disabledReason="…"`,提示、讀屏、鍵盤走得到都由 Button 做好(`../Button/button.spec.md`「disabled」)。走到它的方式跟其他動作一樣:3 顆以上用 ← →(整條仍只停一次 Tab),少於 3 顆用 Tab。不要自己在停用鈕外面包 Tooltip —— 原生停用鈕鍵盤走不到,鍵盤與讀屏使用者拿不到說明
 - **本列消失時還焦點**:焦點正停在列內(×、動作鈕、從「⋯」選單按的也算)→ 元件把焦點還給「進入本列之前」的元素(通常是列的勾選框或表格),同 Dialog 關閉後還焦點;那個元素已不在頁面上就不動。產品不用接,但**本列要一直掛著**(沒有選取時它自己不畫),外層把它拆掉就還不了。閘:`bulk-action-bar.stories.tsx`「清除後焦點回到勾選框」
 
 ---

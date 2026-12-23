@@ -27,7 +27,7 @@ benchmark:
 
 ## 何時用
 
-- **批次任務進度**：CSV 匯入、批量同步、報表生成(範例:展示「批次任務進度」—— 按鈕打開對話框,只顯示百分比,跑完關閉並跳 Toast)
+- **批次任務進度**(整批一條;逐檔列出的用 `FileItem`)：CSV 匯入、批量同步、報表生成(範例:展示「批次任務進度」—— 按鈕打開對話框,只顯示百分比,跑完關閉並跳 Toast)
 - **單檔下載 / 匯出**（不是檔案上傳列表）
 - **多步驟流程的整體進度**：「步驟 3/5 = 60%」（**步驟結構本身**用 `Steps`）
 - **一格裡的比例**：DataTable 的「配額使用率 45%」、「完成度 78%」
@@ -37,7 +37,7 @@ benchmark:
 | 場景 | 改用 | 原因 |
 |------|------|------|
 | 等待、載入,或小空間裡的進度 | 照 `../CircularProgress/circular-progress.spec.md`「定位 + 姊妹元件分界(SSOT)」選 | 選哪一種載入樣子只住那裡 |
-| **檔案上傳 / 下載列表** | `FileItem` | 見下方「與 FileItem 的分界」 |
+| **檔案上傳列表** | `FileItem` | 見下方「與 FileItem 的分界」 |
 | 步驟導覽(顯示 step 1/2/3 結構) | `Steps` | Steps 說每一步是什麼,ProgressBar 只說整體百分比 |
 | 評分(例:「★ 4.7」) | `Rating`(唯讀精簡版) | 評分是一格一格的刻度 |
 | 不在進行中的容量 / 配額比例 | 可以用 ProgressBar(預設 `inProgress`) | 只是裝飾比例時,改用長條圖(Chart) |
@@ -46,7 +46,7 @@ benchmark:
 
 ## 與 CircularProgress 的分界(SSOT)
 
-兩個條件**都**成立才用 ProgressBar:**算得出百分比**,而且放在**頁面級、表單級或大區塊**。算不出來,或放在按鈕、欄位、圖示位置、表格格內的小空間,用 `CircularProgress`。
+兩個條件**都**成立才用 ProgressBar:**算得出百分比**,而且放在**頁面級、表單級、大區塊,或放得下長條的儲存格**(例:「配額使用率」欄)。算不出來,或放在按鈕、欄位、圖示位置、只剩圖示寬度的儲存格,用 `CircularProgress`。
 
 一開始不知道進度、中途才算得出來時怎麼辦,見 `../CircularProgress/circular-progress.spec.md`「同一個操作不從轉圈換成長條」。
 
@@ -75,7 +75,7 @@ export interface ProgressBarProps {
 | `success` | 完成 / 成功 | `--success` | `value` 到 100% 而且操作成功 |
 | `error` | 失敗 / 中斷 | `--error` | 處理中斷、配額超出警示 |
 
-**不加 `warning`**:這裡只有進行中、成功、失敗。要提醒配額快滿(例 90%):長條畫的就是配額 → 使用端依 `value` 切成 `error`;長條畫的是別的操作(例:匯入進度)→ 不動它的顏色(變紅會讀成匯入失敗),另外放 `Alert`。
+**不加 `warning`**:這裡只有進行中、成功、失敗。要提醒配額快滿(例 90%):長條畫的就是配額 → 使用端依 `value` 切成 `error`;長條畫的是別的操作(例:匯入進度)→ 不動它的顏色(變紅會讀成匯入失敗),另外放 `Alert`【AI 推導】。
 
 ### 單一高度 4px(2026-04-20 決策)
 
@@ -83,7 +83,7 @@ export interface ProgressBarProps {
 
 ### 與 FileItem 的分界(consumer 選哪個)
 
-**檔案上傳與下載一律用 `FileItem`**(檔名、圖示、進度、狀態、操作都在裡面),不自己拼 ProgressBar、檔名與按鈕。不是檔案的進度(CSV 匯入、批次處理、多步驟、配額)才直接用 ProgressBar。
+**檔案上傳一律用 `FileItem`**(檔名、圖示、進度、狀態、操作都在裡面),不自己拼 ProgressBar、檔名與按鈕。不是檔案上傳的進度(單檔下載 / 匯出、CSV 匯入、批次處理、多步驟、配額)直接用 ProgressBar;FileItem 不做下載進度(`../FileItem/file-item.spec.md`「何時不用」)。
 
 ### Affix 選擇
 
@@ -131,9 +131,9 @@ Radix `Progress.Root` 自動提供：
 
 ## 為何無 StateBehavior
 
-它只顯示百分比,沒有互動狀態;`value` 改變時填色變寬是資料更新。三種 status 的顏色與 `affix` 行為在 `ColorMatrix` 與 `AffixBehavior`。
+它只顯示百分比,沒有互動狀態;`value` 改變時填色變寬是資料更新。三種 status 的顏色在 `ColorMatrix`,`affix` 在 `Inspector` 切換著看。
 
-對應 anatomy story:保留 `Overview` + `Inspector`(value 試玩) + `ColorMatrix` + 元件特有 `AffixBehavior`。無 `SizeMatrix`(高度固定 4px)。
+對應 anatomy story:`Overview` + `Inspector`(切 value / status / affix)+ `ColorMatrix` + `Accessibility`。無 `SizeMatrix`(高度固定 4px)。
 
 ---
 

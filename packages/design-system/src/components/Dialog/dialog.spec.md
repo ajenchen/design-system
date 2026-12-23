@@ -158,7 +158,7 @@ Ant Design(不宣告高度,超出時由外層 `-wrap` 的 `overflow: 'auto'` 捲
 - 確認框沒有獨立元件,走 `width="sm"`;確認文字超過兩句或帶欄位時升 `md`。疊在別的對話框上的確認框(「禁止事項」第一條允許的那種)也用 `sm`。
 - **打開後內容會變多的,照最多的那一刻選**【AI 推導】:先只有一個下拉、選了才多出一份清單 → 一開始就 `md`,不先 `sm` 再換檔;開著換寬是整份內容換成另一種時用的(「動畫」的「開著換寬」那一列)。
 - `xl` 不放長流程:超過 3 步或接近全螢幕的流程照「禁止事項」改獨立頁面。
-- 範例:展示頁「大檔位:對話框裡放表格」「超大檔位:兩欄記錄詳情」「超大檔位:兩欄個人設定」;確認框、一欄表單散在展示與設計原則頁。設定對話框(左分類導覽 + 右內容,標題列與 × 跨全寬)的版面規則不在本檔:見 `../../patterns/overlay-surface/overlay-surface.spec.md`「兩欄 dialog 組合 canonical」的「左導覽 + 右內容」。
+- 範例:展示頁「開著換寬度:新增事件或任務」(切到「任務」多一張表格,寬度換成 lg)「超大檔位:兩欄記錄詳情」「個人設定」;確認框、一欄表單散在展示與設計原則頁。設定對話框(左分類導覽 + 右內容,標題列與 × 跨全寬)的版面規則不在本檔:見 `../../patterns/overlay-surface/overlay-surface.spec.md`「兩欄 dialog 組合 canonical」的「左導覽 + 右內容」。
 
 **最大寬、四邊 48、沒有下限**:檔位與數字都是**最大寬** —— 實際寬 = min(檔位或數字, 所在區塊寬 − 2 × `--layout-space-viewport-inset`(48))。窄了往內縮、四邊至少 48;**沒有下限**(過小值不擋,內容溢出走 body 捲動,由 consumer 自負)。所在區塊是誰、高度怎麼吃同一條留白,見「Viewport Inset」。
 - 開始內縮的視窗寬 = 檔位 + 96:sm < 496、md < 576、lg < 736、xl < 1056。例:1024 寬的筆電上 xl = 928(近乎滿版);375 寬時每一檔都是 279【AI 推導 2026-11-15,公式換算】。
@@ -374,7 +374,7 @@ Radix Dialog 自動處理：
 - **確認框的後果句要綁成說明**:確認 / 危險操作框的後果句(例「刪除後無法復原」)寫在 body、不是 `DialogDescription` 時,給那一句一個 `id`、`DialogContent` 傳 `aria-describedby` 指向它 —— 讀屏開啟時連同標題一起念出後果,畫面不變(Radix 誤報缺說明的警告由 DS 消掉)。只綁那一句短的;body 是清單、表格或好幾段時不綁(W3C APG 對話框「Optionally, the aria-describedby property is set on the element with the dialog role」,同一條接著說這幾種要省略,<https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/>)。範例:展示「危險操作」、AgentPanel 刪除對話框(`../AgentPanel/agent-panel.tsx`)。閘 `scripts/gates/browser/overlay-story-contract-invariant.mjs` R7。
 - **Esc 關閉**：**一次只少一層,而焦點所在的控件自己那一層也算一層**(規則與出處 `ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」):對話框裡改過的欄位(接 `useFormValidation`)/ 就地編輯中 / 表格的格游標 / 拖曳中 → 第一下 Esc 由控件撤銷,對話框不關,第二下才關;乾淨的控件按 Esc 直接關〔UD-U1021-28〕。**輸入法組字中的 Esc 不關**(那一下是在取消選字)。控件收下的那一下,consumer 的 `onEscapeKeyDown` 不會被呼叫(`../../lib/overlay-escape.ts` `withOverlayEscape`)。
 - **Focus return**：關閉的那一刻(不等 250ms 收起動畫;時機規則住 `ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」)焦點返回開啟它的元素,同時撤掉這次開啟加在頁面上的 `aria-hidden`、把淡出中的對話框設成 `inert`。DS 預設就做(`../../lib/overlay-focus-return.ts`,FileViewer 同一支),consumer 不必自己記:
-  - 有 `DialogTrigger` → 還給它;**受控 `open`、沒有 `DialogTrigger`**(普通按鈕 / 列上動作 / 快捷鍵開的)→ 還給開啟那一刻記下的開啟者。按遮罩收起也還。
+  - 有 `DialogTrigger` → 還給它;**受控 `open`、沒有 `DialogTrigger`**(普通按鈕 / 列上動作 / 快捷鍵開的)→ 還給開啟那一刻記下的開啟者。一般 modal 按遮罩收起也還;並存(`persistentElements`)時按外面收起不還(不搶焦點)。
   - 開啟者住在一個會跟著關掉的選單 / 浮層裡(列上的 ⋯ 選單項開了對話框)→ 還給那個選單的觸發鈕(W3C dialog 關閉後焦點「回到打開它的那個元素,或在它消失時合理的替代」,<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/dialog-modal/dialog-modal-pattern.html#L96-L101>)。
   - **從疊在上面的確認框關掉整個對話框**(例:按 × 問「要放棄未儲存的修改?」→「不儲存並關閉」)→ 回這個對話框的開啟者,同直接按 × 關的去處。寫法:確認框在自己的 `onCloseAutoFocus` 先 `preventDefault()` 再把對話框關掉(Sheet 同)。
   - 要送去別處 → 在 `onCloseAutoFocus` 先 `preventDefault()` 再自己 focus。
@@ -395,7 +395,7 @@ Consumer 必須保留 `<DialogTitle>`——即使視覺不顯示，也要用 `Vi
 - **長相 = DialogHeader 的同一條標頭**:同一個 `SurfaceHeader`(`../../patterns/overlay-surface/overlay-surface.tsx`)—— 高度、內距、底線、右側操作位(`actions`)、標題列下的分頁(`tabsSlot`)同一份,不另寫值;標題用 `DialogPaneTitle`(字樣同 `DialogTitle`,單行截斷、截斷時滑過出全文)。跨家族規則(header 內控件一律 `sm`、tabsSlot 連動)→ `../../patterns/header-canonical/header-canonical.spec.md`。
 - **要不要 ×,看這一欄能不能單獨關掉**:× 關的是它所在的那個容器,每個能被單獨關掉的容器各有一顆,放在那個容器自己的標頭(對話框、Sheet、Popover 最上面那條;可獨立收起的欄)。
   - **不能單獨關的欄沒有 ×**(左導覽的右欄):關閉只在跨全寬的那條 `DialogHeader`。理由:user 2026-11-27 問句,逐字「主要是因為這個 header 不是像 overlay 那種放在最上面可以關閉容器的header，而是放在內容區塊裡面才不放 close 吧？應該要先確認理由，你才能在未來的判斷正確吧？」。要沒有 × 的標頭就用本元件,`DialogHeader` 的 × 不做成可省略(`ds-canonical/rules/meta-patterns.md` M23(f))【AI 推導:做法由 AI 選】。
-  - **能單獨關掉的並排面板 → `closable`**:對話框標頭以下、佔一個欄位(不是浮層)、可以單獨收起的編輯面板(例:任務類型設定裡編輯某個狀態的面板)。× 只關這一欄,對話框標頭的 × 照留。寫法 `<DialogPaneHeader closable onClose={…} closeAriaLabel="關閉狀態設定" actions={…}>`:`onClose` 此時型別上必填(開關狀態在產品端);`closeAriaLabel` 說出關的是哪一欄(不給 = `I18nProvider` 的 `dialog.closePane` → 「關閉面板」),因為對話框另有一顆「關閉」、同名讀屏分不出來。情境依據:user 2026-11-29 逐字「…下游那個產品是以在對話框標頭以下的右側開啟右側側邊欄面板，其實沒有下一頁的設計啊？那個編輯器長得就很像sheet，只是它會佔據一個位置不是浮層…」。佔版面的側欄在自己的標頭右端放自己的 ×,世界級同:[Fluent UI v9 InlineDrawer](https://github.com/microsoft/fluentui/blob/2040560d6b6805333e5d4d512e916ed49b208f72/packages/react-components/react-drawer/stories/src/Drawer/InlineDrawer.stories.tsx#L68-L82)、[Material 3 standard side sheet](https://github.com/material-components/material-components-android/blob/ca5b9e4ca22b23adc8f50e178f267793ac741ca4/docs/components/SideSheet.md#L30-L37)、[Carbon SidePanel](https://github.com/carbon-design-system/ibm-products/blob/e5915cc933cc7b00b6a66cf2f616ea2772f294c1/packages/ibm-products/src/components/SidePanel/SidePanel.tsx#L921-L944)。
+  - **能單獨關掉的並排面板 → `closable`**:對話框標頭以下、佔一個欄位(不是浮層)、可以單獨收起的編輯面板(例:任務類型設定裡編輯某個狀態的面板)。× 只關這一欄,對話框標頭的 × 照留。寫法 `<DialogPaneHeader closable onClose={…} closeAriaLabel="關閉狀態設定" actions={…}>`:`onClose` 此時型別上必填(開關狀態在產品端);`closeAriaLabel` 說出關的是哪一欄(不給 = `I18nProvider` 的 `dialog.closePane` → 「關閉面板」),因為對話框另有一顆「關閉」、同名讀屏分不出來。情境依據:user 2026-11-29 逐字「…下游那個產品是以在對話框標頭以下的右側開啟右側側邊欄面板，其實沒有下一頁的設計啊？那個編輯器長得就很像sheet，只是它會佔據一個位置不是浮層…」【AI 判讀:「像sheet」→ 標頭長相沿用 SheetHeader 那一條(標題、操作、分隔線、×)】。佔版面的側欄在自己的標頭右端放自己的 ×,世界級同:[Fluent UI v9 InlineDrawer](https://github.com/microsoft/fluentui/blob/2040560d6b6805333e5d4d512e916ed49b208f72/packages/react-components/react-drawer/stories/src/Drawer/InlineDrawer.stories.tsx#L68-L82)、[Material 3 standard side sheet](https://github.com/material-components/material-components-android/blob/ca5b9e4ca22b23adc8f50e178f267793ac741ca4/docs/components/SideSheet.md#L30-L37)、[Carbon SidePanel](https://github.com/carbon-design-system/ibm-products/blob/e5915cc933cc7b00b6a66cf2f616ea2772f294c1/packages/ibm-products/src/components/SidePanel/SidePanel.tsx#L921-L944)。
   - 並排面板的放法照 `../../patterns/overlay-surface/overlay-surface.spec.md`「兩欄 dialog 組合 canonical」第 1–3 條:面板 = `<aside>` 自持 `border-l border-divider`、自己的 `<ScrollArea>`、欄底按鈕列放在面板裡;寬度照內容定(同構先例 FileViewer InfoPanel 320)。
   - 操作與 × 之間的分隔線由 DS 畫;只有操作、沒有 × 時不畫(`../../patterns/action-bar/action-bar.spec.md`「五、分隔線規則」第 3 條)。
 - **子頁的返回鈕 → `onBack`**:欄裡換成下一層(子頁)時,返回鈕放在標題**同一列、最前面**;`onBack` 給了才畫(上一層本身不給)。鈕 = `Button variant="text" size="sm" iconOnly` + `ArrowLeft`,讀屏名 `backAriaLabel`(不給 = `dialog.back` → 「返回」);位子與佔位(標頭不變高、對齊標題第一行、與標題相距 8)住 `../../patterns/overlay-surface/overlay-surface.spec.md`「SurfaceHeader」標題前的返回鈕位。
@@ -412,7 +412,7 @@ Consumer 必須保留 `<DialogTitle>`——即使視覺不顯示，也要用 `Vi
 
 ## anatomy story 結構
 
-Dialog 是 modal 浮層元件,關鍵決策維度是 `width`(寬度檔位 sm 400 / md 480 / lg 640 / xl 960,見「寬度檔位」)× `height`(fill / hug)× open/close 行為。設計規格頁只放表格(登記簿 A32「dialog 的設計規格的範例給我拿掉」;Inspector N/A,理由寫在 anatomy 檔頭),開起來的樣子在展示頁(含「大檔位:對話框裡放表格」「超大檔位:兩欄記錄詳情」)。
+Dialog 是 modal 浮層元件,關鍵決策維度是 `width`(寬度檔位 sm 400 / md 480 / lg 640 / xl 960,見「寬度檔位」)× `height`(fill / hug)× open/close 行為。設計規格頁只放表格(登記簿 A32「dialog 的設計規格的範例給我拿掉」;Inspector N/A,理由寫在 anatomy 檔頭),開起來的樣子在展示頁(含「開著換寬度:新增事件或任務」「超大檔位:兩欄記錄詳情」)。
 
 對應 anatomy story:`Overview`(Props 速查)+ `SizeMatrix`(四檔寬度表)+ `StateBehavior` + `ColorMatrix` + `Accessibility`。
 

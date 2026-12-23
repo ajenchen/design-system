@@ -116,7 +116,7 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 ## 邊界案例
 
 - **停用**:`<ContextMenuTrigger disabled>` 右鍵 / 長按 / 選單鍵都不開,瀏覽器自己的右鍵選單照常出現;觸發區帶 `data-context-menu-disabled`。
-- **不能用的項目(條件還沒到,或這個人沒有權限 —— 同 `../BulkActionBar/bulk-action-bar.spec.md`「a11y 預設」)= 停用並說明原因**(`disabled` + `disabledReason`),不藏起來:照 `../DropdownMenu/dropdown-menu.spec.md`「邊界案例」停用項的原因。Apple 對右鍵選單的建議相反(「Hide unavailable menu items, don't dim them.」,<https://developer.apple.com/design/human-interface-guidelines/context-menus.md>),與 DS 既有規則衝突時 DS 優先(meta-patterns M23)。
+- **暫時不能用的項目(條件還沒到)= 停用並說明原因**(`disabled` + `disabledReason`),不藏起來:照 `../DropdownMenu/dropdown-menu.spec.md`「邊界案例」停用項的原因。Apple 對右鍵選單的建議相反(「Hide unavailable menu items, don't dim them.」,<https://developer.apple.com/design/human-interface-guidelines/context-menus.md>),與 DS 既有規則衝突時 DS 優先(meta-patterns M23)。
 - **觸發區的狀態**:開著時觸發區帶 `data-context-menu-state="open"`(關著 `closed`);被右鍵的那一列在選單開著時要不要顯示成「目前這一列」,由產品自己決定。**觸發區不寫 `data-state` / `data-disabled`**:合到分頁鈕、切換鈕這類自帶狀態的元件上時,會蓋掉那個元件的選中 / 停用記號;同一個思路見 `../../lib/toggle-under-tooltip.tsx`(Tooltip 的狀態改掛 `data-tooltip-state`)。
 - **長按之後放開手指**:那一下 click 不算點擊(不開檔、不切分頁);下一次按下才恢復。
 - **打開選單的那一下放開,不選項目**:macOS / Linux 的右鍵在按下時就打開選單、觸控長按打開時手指還在,放開時可能剛好落在選單的項目上。看放開的點離按下的點有沒有到「開始拖曳」的距離(`lib/drag-visual.ts` `DRAG_ACTIVATION_DISTANCE_PX`)【AI 推導 2026-12-07,同 DS「拖曳 vs 點擊以放開點離按下點的距離判」】:
@@ -127,7 +127,8 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 - **鍵盤打開的位置**:焦點元素很寬(整列可聚焦)時開在那一列的左下,不是滑鼠所在的地方。
 - **選了項目之後那一列被刪掉**:焦點接力照 `../../lib/collection-removal-focus.ts` / DataTable 的列接力(選單關閉時,開啟者不在了 → 還給接力落點),跟從 `⋯` 選單刪除同一條路。
 - **從選單項開對話框**(重新命名):對話框關閉後焦點回到右鍵當下的那個開啟者(`../../lib/overlay-focus-return.ts` 把透明錨點換成開啟者)。
-- **Loading / Empty / Dark mode / density**:照 DropdownMenu;density 跟觸發區那一區(觸發區登記成這個選單的錨點區,`../../lib/overlay-density.tsx`)。
+- **載入中 / 沒有可用動作**:照 `../DropdownMenu/dropdown-menu.spec.md`「邊界案例」的 Loading、Empty —— 放一列停用的項目寫「載入中…」或「無可用動作」,不開空選單。
+- **Dark mode / density**:照 DropdownMenu;density 跟觸發區那一區(觸發區登記成這個選單的錨點區,`../../lib/overlay-density.tsx`)。
 
 ---
 

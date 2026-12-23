@@ -17,7 +17,7 @@ benchmark:
 
 # TreeView 設計原則
 
-> **Foundational SSOT rationale**(2026-04-24 approved,cap 800):樹的層級行為(縮排、展開收合、鍵盤、多選、拖曳、列上動作)跟 MenuItem 的平面清單本質不同,所以 TreeView 有自己的 `treeItemVariants` 與這份規格;能跟 menuItemVariants 共用的只有視覺底座(內距、字級、高度)。評估見 `governance/planning/row-primitive-consolidation.md.rejected.20260424.md` Phase 0。
+> **Foundational SSOT rationale**(2026-04-24 approved):樹的層級行為(縮排、展開收合、鍵盤、多選、拖曳、列上動作)跟 MenuItem 的平面清單本質不同,所以 TreeView 有自己的 `treeItemVariants` 與這份規格;能跟 menuItemVariants 共用的只有視覺底座(內距、字級、高度)。評估見 `governance/planning/row-primitive-consolidation.md.rejected.20260424.md` Phase 0。
 
 ## 定位
 
@@ -170,7 +170,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon。箭頭本身就是共用
 **是什麼**:左邊一棵步驟樹、右邊是目前那一步的內容 —— user 2026-10-01 原話見上方「選取」(「…這個巢狀步驟的元件用途通常是作為左側菜單來被使用，點擊左側菜單選項右側body就會有對應內容」);巢狀步驟交給 TreeView 是 user 2026-10-01 的決定(`../Steps/steps.spec.md`「何時不用」)。灰底 = 你在哪(目前那一步);列尾 = 步驟結果(見「步驟結果」)。
 
 - **開法**:`stepNavigation`,只用在單選(`selectionMode="single"`,預設就是單選);它包含 `expandOnSelect`。
-- **只有這種樹**有本段與「步驟結果」的行為(灰底代顯、列尾結果、`aria-current="step"`、點大步驟的文字開合);沒開 `stepNavigation` 的樹(檔案樹、側欄樹;只開 `expandOnSelect` 也不算)一個像素、一個行為都不變。
+- **只有這種樹**有灰底代顯、列尾結果、`aria-current="step"`,以及沒有自己頁面的大步驟(`selectable={false}`,點了到它的子步驟);檔案樹、側欄樹沒開 `stepNavigation`,這四樣都沒有。只開 `expandOnSelect` 的樹跟步驟導覽樹共用兩條:點文字何時展開、何時收合(「點大步驟的文字」那一句話),與同一列的連點只算一下(「連點保護」)。
 - **右半邊的「上一步 / 下一步」放右半邊置底的 footer**:只在右半邊,左邊的樹全高;內容長就在內容區裡捲,「下一步」每一步同一個位置。用 `SurfaceFooter` 的按鈕列(`../../patterns/overlay-surface/overlay-surface.spec.md`「底部區域:按鈕列 vs 列式」),靠右、`[上一步][下一步]`、第一步不放上一步;內容區是沒有標題列的 body(上 tight、左右 loose、下 bottom)。來源:user 2026-10-20「Q1照建議」,採 AI 建議甲「右半邊置底 footer」;範例 = 展示「步驟引導」。
 
 ### 兩種大步驟(有子步驟的列)
@@ -293,7 +293,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon。箭頭本身就是共用
 
 | 按鍵 | 行為 |
 |---|---|
-| `↑` / `↓` | 上 / 下一個可見、未停用的列 |
+| `↑` / `↓` | 上 / 下一個可見、未停用的列;到頭尾停住,不繞回(`../../../ds-canonical/references/keyboard-model-canonical.md`「套到本 DS」) |
 | `Home` / `End` | 第一個 / 最後一個可見、未停用的列 |
 | `→` | 收著的資料夾 → 展開(焦點不動);已展開的資料夾或葉節點 → 進**這一列**的第一顆按鈕;沒有按鈕 → 不動 |
 | `←` | 展開的資料夾 → 收合;收著的資料夾或葉節點 → 回上一層;最外層 → 不動 |
@@ -304,7 +304,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon。箭頭本身就是共用
 
 **打字跳位**:焦點移到**下一個**名字以該字開頭的可見列(從目前這一列的下一列往後找,到底繞回第一列;折疊大小寫)。1 秒內連打多個字 = 以整串比對(「fr」→ Frontend);連打同一個字母而沒有名字以「bb」開頭時,退回在同字母的列之間輪流。`Space` 不算(它是選取)。依據 W3C APG Tree View(<https://www.w3.org/WAI/ARIA/apg/patterns/treeview/>)與 `ds-canonical/references/keyboard-model-canonical.md` 五條判準第 2 條;1 秒的累積窗與同字母退回是 AI 推導。
 
-**列被刪掉時焦點接力**:consumer 從資料裡拿掉節點時,焦點若在那一列、它的按鈕、或從它打開的 ⋯ 選單 / 確認框裡,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」,以畫面順序的可見列計(下一個可能是頂層節點、上一個可能就是父節點)。一次少掉好幾列(整個父節點不見、這一列與下一列同時不見)→ 從原本那一列往下找第一個還在的,往下都沒有才往上找。收合中的分支不算候選(整段子樹一起卸載,落點是收合的那個父節點)。刪到一個不剩 → 落在樹本身(平常不可聚焦,只在這一刻接住);產品清空後另外畫空狀態的,自己把焦點放到空狀態的主要動作,樹不搶。**不接力的兩種**:那一列只是搬到別層(⋯ 選單的移入 / 移出),或產品自己用 `focusAfterCollectionRemoval` 指定了落點。範例與驗證 = `tree-view.stories.tsx`「刪除後焦點接力」。
+**列被刪掉時焦點接力**:consumer 從資料裡拿掉節點時,焦點若在那一列、它的按鈕、或從它打開的 ⋯ 選單 / 確認框裡,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」,以畫面順序的可見列計(下一個可能是頂層節點、上一個可能就是父節點)。一次少掉好幾列(整個父節點不見、這一列與下一列同時不見)→ 從原本那一列往下找第一個還在的,往下都沒有才往上找。收合中的分支不算候選(整段子樹一起卸載,落點是收合的那個父節點)。刪到一個不剩 → 落在樹本身(平常不可聚焦,只在這一刻接住);產品清空後另外畫空狀態的,自己把焦點放到空狀態的主要動作,樹不搶。**不接力的兩種**:那一列只是搬到別層(⋯ 選單的移入 / 移出),或產品自己用 `focusAfterCollectionRemoval` 指定了落點。驗證 = `tree-view.stories.tsx`「刪除後焦點接力」(測試專用)。
 
 焦點在**列上的按鈕**上:`→` / `←` 換下一顆 / 上一顆(最後一顆再按 `→` 不動,第一顆再按 `←` 回到這一列);`↑` / `↓` 回到上 / 下一列、`Home` / `End` 到第一 / 最後一列,會開選單的按鈕也一樣(開選單用 `Enter` / `Space`);`Enter` / `Space` = 按鈕自己的動作;`Tab` / `Shift+Tab` 一下就離開整棵樹。跟側欄、檔案清單同一張表,正本與決定來源 = `../../../ds-canonical/references/keyboard-model-canonical.md`「列上有小按鈕的一串」(user 2026-09-25 拍板)。
 
@@ -396,7 +396,7 @@ TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]`
 **Uniform 規則**:同一棵樹每一列滑過出現的操作都一樣(停用列例外、狀態型按鈕常駐;判準與出處只住 `../../patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」第一段)。樹這邊的落地:
 - **⋯ (more menu)**:所有 node 統一有,menu 內容由 consumer 依 node type 動態(rename / delete / duplicate)。開了拖曳時 ⋯ 裡另有搬移項,沒有自己動作的列由 DS 補 ⋯(見「點得到的替代路徑」)
 - **1 個 shortcut**(如 ＋ 新增子頁):每一列都有才放在列上,只有某些 type 能用 → 收進 ⋯(資料夾有 ＋、檔案沒有 = 同一棵樹滑過有的列多一顆)
-- **最多 2 個 hover action**(⋯ 必有 + 最多 1 shortcut),超過 → 全塞 ⋯ menu
+- **最多 2 個 hover action**(⋯ 必有 + 最多 1 shortcut),超過 → 列上仍是 ⋯ 加最多一個捷徑,其餘收進 ⋯ 選單
 - **狀態 toggle**(visibility eye / lock):永遠可見:這一列設 `actionsReveal={false}`,同列的 ⋯ 一起常駐(理由同上述 row-suffix 那一段「狀態型按鈕一律常駐」)
 
 ### Inline action 視覺 + API
@@ -527,7 +527,7 @@ TreeItem props slots(consumer 決定 node 視覺):
 
 ## Anatomy story 涵蓋
 
-關鍵決策維度是 selection × expanded × indent × size × context(`'sidebar'` / `'menu'`)。`Inspector` 用 Controls 即時切換 size / context / selectionMode / expandOnSelect / stepNavigation;`Overview`、`SizeMatrix`、`ColorMatrix`、元件特有的 `IndentMatrix`(縮排規則)、`StateBehavior`(selected 與 expanded 是兩件事)、`KeyboardMatrix`、`Accessibility` 以靜態矩陣呈現。單節點看不出樹形,所以範例一律用多層巢狀的真實資料。
+關鍵決策維度是 selection × expanded × indent × size × context(`'sidebar'` / `'menu'`)。`Inspector` 用 Controls 即時切換 size / context / selectionMode / expandOnSelect / stepNavigation;`Overview`、`SizeMatrix`(含每層縮排)、`ColorMatrix`、`StateBehavior`(selected 與 expanded 是兩件事)、`Accessibility`(含按鍵表)以靜態矩陣呈現。單節點看不出樹形,所以範例一律用多層巢狀的真實資料。
 
 ---
 
@@ -569,7 +569,7 @@ TreeItem props slots(consumer 決定 node 視覺):
 
 **「單一 Tab 停靠點」包含列上的按鈕**:auto-render checkbox 與 consumer 傳入的 `checkbox` element 由 TreeItem 正規化為 `aria-hidden` + `tabIndex={-1}`(只鏡像列的 `aria-selected`);`inlineActions` / `inlineActionsSlot` 裡每一個可聚焦元素也都是 `tabIndex={-1}`,只能用 `→` / `←` 從自己那一列走到 —— 所以不論幾列有按鈕,Tab 一下就離開整棵樹。
 
-**驗證**:導覽 / 選取 / 展開收合 / 列上按鈕 / **拖曳重排**都可只用鍵盤完成。鍵盤路線的機械驗證:`scripts/tests/test-roving-list-keyboard.mjs` + `scripts/tests/test-tree-keyboard-route.mjs`(判定表)+ `scripts/gates/browser/tree-view-keyboard-route-invariant.mjs`(瀏覽器實按,含對照組)+ 展示頁「列上的動作」story 的 play。
+**驗證**:導覽 / 選取 / 展開收合 / 列上按鈕 / **拖曳重排**都可只用鍵盤完成。鍵盤路線的機械驗證:`scripts/tests/test-roving-list-keyboard.mjs` + `scripts/tests/test-tree-keyboard-route.mjs`(判定表)+ `scripts/gates/browser/tree-view-keyboard-route-invariant.mjs`(瀏覽器實按,含對照組)+ `tree-view.stories.tsx`「列上的動作 — 鍵盤路線」(測試專用)的 play。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

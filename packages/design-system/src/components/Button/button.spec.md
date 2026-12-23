@@ -50,7 +50,7 @@ benchmark:
 ---
 
 
-> **Foundational SSOT rationale**(2026-04-25 approved;行數上限與當年「cap 800」的來歷 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
+> **Foundational SSOT rationale**(2026-04-25 approved;行數上限 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
 > Family 3 (Pill Layout) SSOT owner。SegmentedControlItem / Chip / Tag 繼承 Pill 結構;Dismiss canonical(X icon 色處理)cascade 到全 DS inline actions;Button sm/md/lg 與 Field sm/md/lg size pairing 是系統級 invariant。scope 本質 > 單一元件。
 
 # Button 設計原則
@@ -227,7 +227,7 @@ Variant 控制**視覺強調等級**（visual weight），不決定語意意圖�
 | `secondary` + `danger` | 還會再跳確認，而且產品想在按下去之前就提醒 |
 | `text` + `danger` | 同上，用在工具列的刪除圖示這類低強調的位置 |
 
-**還會再跳確認的,黑字或紅字由產品決定**:DS 預設黑字,不限制改成紅字(user 2026-12-23 逐字「會再跳確認的預設黑字類型按鈕，不限制消費者自行改為紅字類型按鈕？」)。兩個位置建議留在預設:批次操作列(`../BulkActionBar/bulk-action-bar.spec.md`「Slot」)、清單與表格列尾的刪除圖示(每一列都有一顆,加了整欄都紅)【AI 推導】。每一筆都有一顆的刪除(列尾、卡片角落)按下去當下就生效的,先跳確認框(`../../patterns/element-anatomy/row-suffix.spec.md`「列尾移除:要不要先確認」),鈕就照預設,不會整頁都是 `primary` + `danger`【卡片角落是 AI 推導】。
+**還會再跳確認的,黑字或紅字由產品決定**:DS 預設黑字,不限制改成紅字(user 2026-12-23 逐字「會再跳確認的預設黑字類型按鈕，不限制消費者自行改為紅字類型按鈕？」)。三種建議留在預設:批次操作列(`../BulkActionBar/bulk-action-bar.spec.md`「Slot」)、清單與表格列尾的刪除圖示(每一列都有一顆,加了整欄都紅)、救得回來的刪除(例:移到垃圾桶;紅色留給救不回來的那一下)【AI 推導】。每一筆都有一顆的刪除(列尾、卡片角落)按下去當下就生效的,先跳確認框(`../../patterns/element-anatomy/row-suffix.spec.md`「列尾移除:要不要先確認」),鈕就照預設,不會整頁都是 `primary` + `danger`【卡片角落是 AI 推導】。
 
 ## 常見配對模式
 
@@ -255,7 +255,7 @@ icon-only 不是獨立尺寸——加上 `iconOnly` prop 讓任何尺寸變正�
 | `xs` | 列內操作（表格列、檔案列、卡片裡的 ⋯ / 刪除）、編輯器工具列的圖示鈕。固定尺寸，不隨 density 縮放 |
 | `sm` | 一般工具列 |
 | `md` | **預設**。表單、對話框 |
-| `lg` | 選用:頁面上要特別醒目的那一顆(例:對外的介紹頁)。平常的主要動作不用它 —— 內容區的主要動作、空狀態正中間那顆都照預設 `md`(DS 的畫面都是這樣)【AI 推導】;頁首與浮層標題列裡的鈕不論輕重一律 `sm`(`../../patterns/header-canonical/header-canonical.spec.md`「4. Dismiss icon button(close X)」) |
+| `lg` | 頁面主要 CTA(DS 自己的畫面目前都用 `md`);頁首與浮層標題列裡的鈕不論輕重一律 `sm`(`../../patterns/header-canonical/header-canonical.spec.md`「4. Dismiss icon button(close X)」) |
 
 ## Icon
 

@@ -120,15 +120,15 @@ Badge 是通知計數指示器，用於未讀數量、待辦計數、狀態紅�
 | secondary / tertiary（淺底帶邊框，含 secondary+danger） | `low` | 照內容用 |
 | checked（按下的狀態，通常淺灰或 subtle 底） | `low` / `medium` | 多數照內容用；底色較深時下限提高 |
 | primary（飽和深底） | `critical` | low / medium / high 都會被逼上去（high 跟按鈕同一個藍,只剩白字、看不出徽章形狀）；critical 直接用 |
-| primary+danger（紅底） | 不放徽章 | critical 跟按鈕同一個紅 |
+| primary+danger（紅底） | 不放徽章 | critical 跟按鈕同一個顏色(deep-orange-6) |
 
 ### Case 2 是設計錯配訊號
 
-內容是 low、容器卻逼到 critical(差兩級以上),代表 **badge 放錯地方**,不是該升級。依序考慮:
+內容是 low、容器卻逼到 critical(差兩級以上),代表 **badge 放錯地方**,不是該升級。可以這樣改:
 
 1. **換容器**:primary 強調動作,被動計數跟它矛盾 → 按鈕降成 tertiary,badge 回到 low。
-2. **移到外面**:計數放在按鈕旁邊的標籤,不疊在按鈕上。
-3. **用圓點代替數字**:只說「有東西」,不搶主要動作。
+2. **用圓點代替數字**:只說「有東西」,不搶主要動作。
+3. **移到外面**:計數放在按鈕旁邊的標籤,不疊在按鈕上。
 4. **乾脆不放**:被動資訊在強調的按鈕上本來就次要。
 
 內容本身就急(Case 1、Case 3)時,level 高永遠合法。
@@ -291,14 +291,14 @@ Badge 預設 `role="status"`:數字改變時讀屏自動念出來。外層自己
 
 Badge 不能互動,沒有 hover / focus / active / selected / disabled;依附的元件(Button / Nav Item)才有自己的狀態。數字改變是資料更新,不是狀態切換。
 
-對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix` + `SizeMatrix` + `Accessibility`。
+對應 anatomy story:`Overview` + `Inspector` + `ColorMatrix` + `Accessibility`。無 `SizeMatrix`:數字與圓點兩種模式的尺寸都固定,在 `Inspector` 看。
 
 ---
 
 ## 相關
 
 - `../Tag/tag.spec.md` — 分類標籤、狀態標記（三者分界住本 spec「何時不用」）
-- `../Avatar/avatar.spec.md` — `badgeCount` 內部消費 `<Badge variant="critical">`（遵循本 spec）;`status` 是 Avatar 自有 presence dot（內部 `span` + inline backgroundColor,非 Badge 系統）,兩者可並存,詳該 spec
+- `../Avatar/avatar.spec.md` — `badgeCount` 內部消費 `<Badge variant="critical">`（遵循本 spec）;`status` 是 Avatar 自有 presence dot（內部 SVG,非 Badge 系統）,兩者可並存,詳該 spec
 - `../Button/button.spec.md` — iconOnly Button + Badge overlay 通知 icon 的組合模式
 - `../Chip/chip.spec.md` — 可互動 filter（不是 Badge 的用途）
 - `../CircularProgress/circular-progress.spec.md` — Loading 狀態指示(取代 Spinner)

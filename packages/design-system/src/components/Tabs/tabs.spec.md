@@ -48,14 +48,16 @@ Tabs 用於在**同一個上下文底下切換平行的視圖**——每個 tab 
 | 只有兩個狀態的開關 | `Switch` / `Button pressed` | 兩態用 toggle 直接，不需要 tab 視覺 |
 | 規模較小的局部內容變體切換 | `SegmentedControl` | compact control 更適合，見下「Tabs 與 SegmentedControl 的分界」 |
 
+**主功能(例:電商後台的訂單 / 顧客 / 產品)放哪,看產品有沒有側欄**【AI 推導】:有側欄 → 主功能放側欄,Tabs 只切側欄選中那一項底下的內容;沒有側欄、只有這一排當主導覽 → `size="lg"` 的 Tabs(見「Size」)。產品要不要有側欄:主功能 3 個以上就用側欄(`../Sidebar/sidebar.spec.md`「何時不用」)。
+
 ---
 
 ## Tabs 與 SegmentedControl 的分界
 
-「該用 Tabs、SegmentedControl 還是 Steps」只寫在這一段,另外兩份規格指過來。依序問:
+「該用 Tabs、SegmentedControl 還是 Steps」只寫在這一段,另外兩份規格指過來。依序問【AI 推導】:
 
 1. **有固定的先後順序、又有「目前做到哪一步」嗎?** 有 → `Steps`(`../Steps/steps.spec.md`「何時用」)。沒有就往下。
-2. **換的是同一個對象的內容嗎?** 換到別的對象或別的主功能 → 導覽,三個都不用(上面「何時不用」)。
+2. **換的是同一個對象的內容嗎?** 換到別的對象或別的主功能 → 導覽,三個都不用;例外是沒有側欄的產品(上面「何時不用」)。
 3. **換的是一整塊,還是一個控件管得到的局部?** 一整塊(自己有標題、工具列、好幾個區段)→ `Tabs`;局部 → `SegmentedControl`。
 
 第 3 題看下表,任何一列明確傾向哪邊就選哪邊。不要用「切 view vs 切 value」判,那**是過度簡化**——SegmentedControl 切表單欄位 / chart 維度 / list 排序都正當,下方內容一樣會變:
@@ -75,7 +77,7 @@ Tabs 用於在**同一個上下文底下切換平行的視圖**——每個 tab 
 | 付款方式（信用卡 / 銀行轉帳 / 現金）+ 下方跟著變欄位 | **SegmentedControl** | 下方內容雖然會變,但它是 form field,值會送出 |
 | Dashboard「本週 / 本月 / 本季」切換 KPI | **SegmentedControl** | 切的是 chart 的時間維度,不是結構;行事曆 Day / Week / Month、篩選列「全部 / 進行中 / 已完成」同理 |
 | Dialog 內「一般 / 進階」設定 | **Tabs** | 每個 view 是一整組表單 |
-| 電商後台「訂單 / 顧客 / 產品」 | **Tabs** | 同一個工作區底下,每個 view 有自己的 toolbar、filters、table |
+| 電商後台「訂單 / 顧客 / 產品」 | **側欄**;產品沒有側欄 → **Tabs** `size="lg"` | 這三個是主功能,不是同一個對象的平行內容(上面「何時不用」) |
 
 ---
 
@@ -277,7 +279,7 @@ Tabs 是 navigation container，不是 form control。field-height 的 scale（2
 
 **結果**:平常畫面(未聚焦)字、徽章、底線、action 的位置與長度跟沒有這 4px 時**一個像素都不差**;只有鍵盤聚焦時框離字 2px。框放不下時由元件改自己的尺寸,不另外發明框的畫法【AI 推導】;最接近的原文是 `focus-canonical.md`「那是設計問題不是幾何問題,單獨處理」。
 
-**為什麼框內緣要離字至少 2px**:WCAG 沒有「框不能壓到元件自己的字」這一條,依據是 user 2026-09-23 在日期格焦點框 C / D 兩案之間選 D 的理由:「我會想要選D,因為 c的白線幾乎要切到文字了，你覺得呢？」(`focus-canonical.md`「這條規則的來源總帳(M36)」逐字);D 案每邊淨空 2px,與全域焦點框的縫同一個 token `--stack-gap`。Atlassian 的分頁同樣是內距 + 底線貼字寬 + 整排往外借(8px,[來源](https://cdn.jsdelivr.net/npm/@atlaskit/tabs@21.3.1/dist/esm/components/tab-list.compiled.css));本 DS 只取框 2 + 縫 2 = 4px,因為往外借的寬度、捲動容器外推、滑過範圍多出的寬度都跟著它變大。【AI 推導】
+**為什麼框內緣要離字至少 2px**:WCAG 沒有「框不能壓到元件自己的字」這一條,依據是 user 2026-09-23 在日期格焦點框 C / D 兩案之間選 D 的理由:「我會想要選D,因為 c的白線幾乎要切到文字了，你覺得呢？」(`ds-canonical/references/focus-sources.md`「這條規則的來源總帳(M36)」逐字);D 案每邊淨空 2px,與全域焦點框的縫同一個 token `--stack-gap`。Atlassian 的分頁同樣是內距 + 底線貼字寬 + 整排往外借(8px,[來源](https://cdn.jsdelivr.net/npm/@atlaskit/tabs@21.3.1/dist/esm/components/tab-list.compiled.css));本 DS 只取框 2 + 縫 2 = 4px,因為往外借的寬度、捲動容器外推、滑過範圍多出的寬度都跟著它變大。【AI 推導】
 
 **來源**:user 2026-11-26 在畫面確認卡 E13 選了「A:零位移補內距(推薦)」;4px 的拆法、借位、溢出模式的外推與 `inlineAction` 退位是【AI 推導】。**閘**:`scripts/gates/browser/focus-indicator-invariants.mjs` F7(框內緣到字 ≥ `--stack-gap`、溢出模式第一個 tab 的框不被切、平常畫面不變)。
 
@@ -375,7 +377,7 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 
 - ❌ **固定分頁組至少兩個;有尾端新增入口的分頁組至少一個;0 個不畫**(2026-11-29 改寫)——固定的分頁組只剩一個 tab 沒有切換語意,應直接顯示內容;分頁是使用者自己建的、尾端有「+」(`endContent`)時可以只剩一個:「+」還在,看得出這裡能再建(下游產品「至少要有一個檢視,剩最後一個時不能刪」)。依據:user 2026-11-29 核准「「1 可以、2 乙」」(1 含「有尾端插槽時可只剩一個分頁」);Carbon 原文「There are always at least two tabs in non-dismissible tab groups and at least one in dismissible tab groups.」([來源](https://carbondesignsystem.com/components/tabs/usage/))
 - ❌ 不得用 Tabs 做表單單選（值會跟著表單送出）——改用 SegmentedControl（判準見「Tabs 與 SegmentedControl 的分界」）
-- ❌ 不得用 Tabs 換到別的對象或別的主功能——改用 navigation（判準見「何時不用」）
+- ❌ 不得用 Tabs 換到別的對象或別的主功能——改用 navigation（判準與沒有側欄時的例外見「何時不用」）
 - ❌ Trigger `startIcon` 不得超過一個
 - ❌ **同一組 Tabs 內 `startIcon` 全有或全無**(2026-05-18 加;user 抓到截圖裡同一組 tabs 圖示混用)——禁止「總覽無 icon / 成員 + 通知 + 設定 有 icon」這種視覺重心散亂的混用。Scope **限縮 `startIcon`** — `endIcon`(badge / chevron-down 等狀態 indicator)可獨立判斷,因屬狀態 affordance 非語意 label icon
 - ❌ `endIcon` 不得放動詞性 icon（Download、Trash2）——tab 是視圖切換，不是觸發動作
@@ -388,13 +390,13 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 
 ## Anatomy story 結構
 
-Tabs anatomy 採 DS 標準結構 + 元件特有矩陣:
+Tabs anatomy 採 DS 標準結構:
 
 - `Overview` —— 預設視覺概覽
 - `Inspector`(`元件檢閱器`)—— 互動式 prop 試玩(`size` × `overflow` × `value` 即時切換),對齊全部同類元件「單組合即時試玩 prop」的 DS 慣例
 - 標準 `SizeMatrix` / `ColorMatrix` / `StateBehavior`(selected / hover / disabled)—— 結構性對照,呈現 underline / selected border 與 TabsList border 的視覺關係(見「Underline 與 TabsList border 的視覺關係」段),單組合 Inspector 無法並列呈現
-- 元件特有 `OverflowMatrix`(scroll / menu 兩種放不下的做法)—— 「tabs 放不下時怎麼處理」是設計決策題,需並排比較,Inspector 單組合無法呈現
-- `SpacingTokens` —— 間距 token 對照
+- 「tabs 放不下時怎麼處理」(選單 / 捲動)在展示 `OverflowMenu` 並排操作,規格頁不另開對照
+- 間距 token 對照在 `SizeMatrix` 第二節「三種尺寸共用的間距」
 - `Accessibility`(`無障礙`)—— Radix tabs a11y 預設摘要 + Keyboard 行為對照(詳「A11y 預設」段)
 
 ---
@@ -413,7 +415,7 @@ Tabs anatomy 採 DS 標準結構 + 元件特有矩陣:
 **Keyboard 行為**:
 
 - Tab — 進入 TabList
-- ←/→ — 切 tab,到頭繞回(Radix `loop` 預設 `true`,本元件沒有改)
+- ←/→ — 切 tab,到頭繞回(Radix `loop` 預設 `true`,本元件沒有改;哪些元件繞回、哪些停住 → `../../../ds-canonical/references/keyboard-model-canonical.md`「套到本 DS」)
 - Home/End — 第一 / 最後 tab
 - Enter / Space — activate
 - 開了拖曳排序(`enableReorder`)時:Ctrl+Shift+Page Up / Page Down — 把焦點所在的分頁往左 / 往右移一格(上面幾個鍵不變;見「拖曳排序」)

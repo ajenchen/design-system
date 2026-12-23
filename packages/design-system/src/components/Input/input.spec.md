@@ -176,9 +176,9 @@ Input 有**一個公開** visual chrome variant `default`(+ 一個 `@internal` �
 
 **透傳**:在 `<Field variant="default">` 內自動繼承 context variant,per-prop override(code:`useResolvedFieldVariant`)。
 
-> **內部 variant `naked`(@internal,非公開)**:剝除內距、底色與圓角,**edit 態仍自己畫邊框與 focus 藍框**;給表格格用,正被 `FieldSurfaceContext='table-cell'` 取代。單獨使用沒有視覺邊界,**不可 standalone**,consumer 只用 `default`。規則住 `../Field/field.spec.md`「Naked variant」。
+> **內部 variant `naked`(@internal,非公開)**:剝除內距、底色與圓角,**edit 態仍自己畫邊框與 focus 藍框**;給表格格用,正被 `FieldSurfaceContext='table-cell'` 取代。單獨使用沒有視覺邊界,**不可 standalone**,consumer 只用 `default`;不公開是對齊 `ds-canonical/rules/ui-development.md`「Public component vs Internal primitive canonical」的唯一判準。規則住 `../Field/field.spec.md`「Naked variant」。
 
-> **沒有「透明外殼、滑過才顯邊框」的 variant**(原 `bare`,2026-07-09 user 拍板退役):全庫沒有真實使用處;工具列的小輸入用 `default`,格子用 `naked`。[Ant Input](https://github.com/ant-design/ant-design/blob/master/components/input/index.en-US.md) 有 `variant="borderless"`,我們沒有這種場景,不留純預留的 variant。
+> **沒有「透明外殼、滑過才顯邊框」的 variant**(原 `bare`,2026-07-09 user 拍板退役):邊框留給能操作的東西,輸入框就該看得到邊框;全庫也沒有真實使用處。工具列的小輸入用 `default`,格子用 `naked`。[Ant Input](https://github.com/ant-design/ant-design/blob/master/components/input/index.en-US.md) 有 `variant="borderless"`,我們沒有這種場景,不留純預留的 variant。
 
 ---
 

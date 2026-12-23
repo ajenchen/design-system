@@ -80,7 +80,7 @@ SelectMenu 是 **Popover + Command 組成的完整下拉選單浮層**——提�
 | 6–50 | 建議開 |
 | > 50 | 一定要開 |
 
-數量是起點;選項名稱是代碼、編號這類捲著找不到的,再少也開(判準住 `../Select/select.spec.md`「Searchable 開啟判斷」)。
+數量是起點;選項名稱是代碼、編號這類捲著找不到的,再少也開;名稱是一般詞、順著捲就掃得完的(例:12 個月份)可以不開(判準住 `../Select/select.spec.md`「Searchable 開啟判斷」)。
 
 ## 架構
 
@@ -311,7 +311,7 @@ SelectMenu 的顏色全部來自既有的語意 token、不新增。要改色,�
 | 單選已選的列 | `bg-neutral-selected`;與滑過、鍵盤框疊加時照 `item-anatomy.spec.md`「選中 × 互動疊加」格 | 同上 |
 | 列裡的內容 | 內層 `MenuItem` 強制 `!bg-transparent`,只管排版 | `../Command/command.tsx#CommandItem` |
 
-所以設計規格頁不做 ColorMatrix(只會重複 MenuItem / DropdownMenu / Popover 的矩陣):保留 `Overview` / `Inspector` / `SizeMatrix` / `StateBehavior`,另加 `ModeMatrix`(single / multi / searchable / creatable / grouped 的功能組合 —— 這才是 SelectMenu 的決策面向)。
+所以設計規格頁不做 ColorMatrix(只會重複 MenuItem / DropdownMenu / Popover 的矩陣):只有 `Overview` / `Inspector` / `SizeMatrix` / `Accessibility`。功能組合(single / multi / searchable / creatable / grouped —— 這才是 SelectMenu 的決策面向)在 `Inspector` 切換;清單訊息與停用原因看展示 `OptionStates`,全選與底部按鈕看展示 `ButtonTrigger`。
 
 ## 元件封裝慣例例外說明(稽核第 9 維)
 
@@ -376,7 +376,7 @@ SelectMenu 是 **composite**(觸發點 + 搜尋框 + 捲動清單 + 浮動面),�
 
 **Keyboard 行為**(選單開著時;為什麼這樣分、一手依據住 `ds-canonical/references/keyboard-model-canonical.md`「彈出框開著時的 Tab 與 Esc」):
 
-- ↑/↓ — 移動反白;`Home` / `End` 到頭尾
+- ↑/↓ — 移動反白;`Home` / `End` — 到頭尾(焦點在浮層裡時;搜尋框在觸發欄位裡時移的是輸入游標、不動反白)
 - Enter — 選反白的那一項,與滑鼠點選結果相同;輸入法組字中的 Enter 是選字,不選(見下方「輸入法組字中」)
 - 字母鍵、空白鍵(可打字時)— 打進搜尋框
 - Space(menu 開啟 + **單選、不可打字**)— **選這一項**,與 Enter 相同:選定反白那一項 → 收起 → 焦點回觸發欄位
@@ -408,7 +408,7 @@ SelectMenu 是 **composite**(觸發點 + 搜尋框 + 捲動清單 + 浮動面),�
 
 - 刪完焦點不動、清單開關不變。**按住連發不連刪**:刪到關鍵字空了之後的連發不接著刪值,放開再按一下才刪(`KeyboardEvent.repeat`);組字中不刪。
 - 刪掉時讀屏念「已移除『X』」(polite 播報區 `select-menu-removal-status.tsx`):焦點沒動,不念就聽不到少了一個。值又變了、焦點離開欄位就清空那句話,免得念到過期的內容。
-- 「單選只在 `clearable` 時清值」「按住不連刪」「念『已移除「X」』」三項是 AI 依三家原始碼推導,user 沒有表示同意或反對(待辦總帳 K1 / R2)。實作 `select-menu-keyboard.ts` `isRemoveLastValueKey`。
+- 「單選只在 `clearable` 時清值」「按住不連刪」「念『已移除「X」』」三項是 AI 依三家原始碼推導,user 沒有表示同意或反對(待辦總帳 K1 / R2)。浮層內搜尋(預設 `searchIn='menu'`)與不可搜尋的欄位,清單關著、焦點在觸發欄位本身時也刪:這一格歸到 user 2026-10-06 那一句是 AI 依情境判讀,不是 user 另外說過(待辦 K1b,2026-10-13)。實作 `select-menu-keyboard.ts` `isRemoveLastValueKey`。
 
 **觸發欄位宣告的彈出型別**(由 Select / Combobox 各自宣告)必須等於「開著時 Tab 怎麼走」:
 

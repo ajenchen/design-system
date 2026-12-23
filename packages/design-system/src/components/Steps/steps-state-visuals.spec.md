@@ -51,7 +51,7 @@ Per-item `state="error"` 是 **escape hatch**,只用在 inline JSX 想直接宣�
 
 - **Bounding box 固定**:focus 外環以 outline 表達,不改變 indicator 的 bounding box——focused / non-focused 佔用完全相同的寬高(md=24px,lg=32px,sm=24px 排版盒)
 - **透明間隙 + 外環**:`outline` 2px、`outline-offset` 2px —— indicator 與環之間那 2px 是**透明**的,露出底下真正的背景,形成「indicator 外有一圈帶間隙的環」;數值見 steps.tsx `getOuterRingStyle`(`RING_GAP_PX` / `RING_WIDTH_PX`),與全 DS 焦點框(`styles/base.css` `:focus-visible` 的 `outline: 2px solid var(--ring); outline-offset: 2px`)同一組粗細與間隙。outline 不改變 bounding box,因此不會推動連接線或文字。
-- **Ring 色由 state 決定**:`error` → `--error-hover`;non-linear `current` → `--border-hover`;其餘(linear `current`、`completed`)→ `--info-hover`。`value` 指到的那一步只會是這三種 state(推導順序見上),所以 `upcoming` / `reachable` 永遠沒有外環
+- **Ring 色由 state 決定**:`error` → `--error-hover`;non-linear `current` → `--border-hover`;其餘(linear `current`、`completed`)→ `--info-hover`。`value` 指到的那一步只會是這三種 state(推導順序見上),所以 `upcoming` / `reachable` 永遠沒有外環。三種都取「滑過」那一階:「持續的狀態不用滑過那一階」在這裡是例外(`../../tokens/color/color.spec.md`「邊框 / 分隔」)【AI 推導】
 
 ### State × Focus 視覺矩陣(md/lg)
 

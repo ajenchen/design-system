@@ -21,12 +21,12 @@ Elevation 定義陰影層級，區分內容層（Card）和浮層（Modal/Popove
 | Token | 用途 | 對應元件 |
 |-------|------|----------|
 | `--elevation-100` | 頁面內容層，靜止 | Card 類內容容器(DS 不提供 Card 元件,有框區塊由消費者自組,見 `patterns/header-canonical/header-canonical.spec.md`「何時不用」;現行唯一 DS consumer = Slider thumb hover 陰影,per `slider.spec.md` 互動 canonical) |
-| `--elevation-100-hover` | 頁面內容層，hover / 拖拽 lift | 看板卡滑過(AppShell 看板範例) |
+| `--elevation-100-hover` | 頁面內容層，滑過 | 看板卡滑過(AppShell 看板範例) |
 | `--elevation-200` | 浮層，靜止 | Modal、popover、dropdown、overlay drawer |
 | `--elevation-200-hover` | 浮層，hover | AI 入口鈕滑過(`../../components/AgentPanel/agent-panel-fab.spec.md`) |
 <!-- elevation-scale:end -->
 
-elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是靜止 token 的「抬升一階」:元素被滑過 / 拖起時切換,幾何不變、只加深陰影。例外:Slider 把手靜止無陰影,滑過 100、按住 200。
+elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是靜止 token 的「抬升一階」:元素被滑過時切換,幾何不變、只加深陰影。拖起來跟著指標走的那一份(拖影)不用這兩枚,帶 `--elevation-200`(下方「與 Surface 的配對規則」)。例外:Slider 把手靜止無陰影,滑過 100、按住 200。
 
 陰影的值(唯一住處 `../color/primitives.css`,淺色 / 深色各一組,切主題時自動換;深色主題主要靠底色分出層次,陰影是輔助):
 
@@ -266,7 +266,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 **畫在遮罩上面的就能操作,遮罩底下的不能**(2026-12-16 修正,BL-481):modal(Dialog、Sheet、FileViewer 的一般 modal)開著時,擋外部指標的是遮罩本身 —— 遮罩底下的(頁面內容、第 1–6 列)點不到、滑過沒有反應;畫在遮罩上面的 DS 元素(Toast、Tooltip、從 modal 裡開的浮層)照常可點、可滑過(Toast 滑過暫停倒數),按它們也不算「點外面」、不關 modal。
 
 - **使用端自己疊在遮罩上的元素也一樣**(照常可點、按了不關)—— 不是新外推,DS 既有正本早有:`../../components/Dialog/dialog.spec.md`「並存」遮罩那一條「洞裡沒有遮罩像素也沒有命中區,常駐區域照常可見可點」—— 遮罩只擋它畫到的地方;Toast 另有 `../../components/Toast/toast.spec.md`「落點」〔UD-H31〕user 原話「而且又不是關不掉toast」(前提是 Toast 隨處可關)。
-- **鍵盤另外算**:焦點照舊鎖在 modal 裡,`Tab` 走不到使用端疊在遮罩上的元素;只有 Toast 走得到(⌥T / Alt+T,`../../components/Toast/toast.spec.md`「A11y 預設」);整塊區域要跟對話框並存(例:代理面板)走 `../../components/Dialog/dialog.spec.md`「並存(`persistentElements`)」。
+- **鍵盤另外算**:焦點照舊鎖在 modal 裡,`Tab` 走不到使用端疊在遮罩上的元素;只有 Toast 走得到(⌥T / Alt+T,`../../components/Toast/toast.spec.md`「A11y 預設」);整塊區域要跟對話框並存(例:代理面板)走 `../../components/Dialog/dialog.spec.md`「並存(`persistentElements`)」。【AI 推導:照程式現在的行為寫下】
 - **不套用**:(1) 使用端自選 modal 的 DropdownMenu / ContextMenu / Popover(`modal={true}`)沒有遮罩。(2) 遮罩傳到 `portalContainer` 舞台時只蓋舞台;舞台外既不在遮罩上、也不在遮罩下,照舊整頁點不到(含 Toast)【AI 推導:沒有規格說舞台外該不該可操作,不擴大】。
 - **出處** = user 2026-12-16 原話「對話框開著的時候又再出現 toast,那 toast 不是應該算是疊在對話框上面嗎？那 toast 不是應該要可以正常被點擊嗎？？到底你問我這個問題是哪裡有毛病？？？我們ds有漂移還是我有誤會你的意思？？？？」(BL-481 source[3]):上表「Toast 在第 1–7 列之上」就是畫在最上層、看得到也操作得到。改動前不一致(漂移):Radix 讓 body `pointer-events: none`(會繼承),Toast 看得到卻點不到、點它反而把 modal 關掉;層級閘當時只量誰畫在上面、沒量能不能點。
 - **對照**:MUI 只靠遮罩擋,疊在遮罩上的一律可點([useModal.ts#L146-L155](https://github.com/mui/material-ui/blob/v9.6.0/packages/mui-material/src/Modal/useModal.ts#L146-L155));React Aria 只豁免標了 top layer 的元素([ariaHideOutside.ts#L95-L100](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/overlays/ariaHideOutside.ts#L95-L100)),其餘設 inert。DS 跟 MUI 一樣,理由就是第一點那兩句正本。

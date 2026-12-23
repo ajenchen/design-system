@@ -30,7 +30,7 @@ benchmark:
 
 # Sidebar 設計原則
 
-> **Foundational SSOT rationale**(2026-04-24 approved,cap 800):
+> **Foundational SSOT rationale**(2026-04-24 approved):
 > Sidebar 有獨立 `sidebarMenuButtonVariants` cva(列高與字級跟 MenuItem 同消費 `ROW_PADDING_BY_SIZE`,改一處全同步;hover 色彩等其餘 class 各自寫,改動時兩邊一起看)+ 20+ Sidebar-specific features SSOT(Chrome header/footer 高度 / Collapsible / Icon 模式 / SidebarTrigger 位置 / 放不下時 / 持久化 / 快捷鍵 / Group 收合 / Single selection / Inline actions / Keyboard shortcuts),scope > 單一 MenuItem consumer。Full cva consume 提案經二次評估 declined(2026-04-24,詳 `governance/planning/row-primitive-consolidation.md.rejected.20260424.md`)— ROW_PADDING_BY_SIZE token SSOT 已是 practical best。
 
 ## 定位
@@ -57,10 +57,10 @@ benchmark:
 | 場景 | 改用 | 原因 |
 |------|------|------|
 | 頁面頂部水平導覽（單頁品牌、行銷站、電商）| 自訂 Nav / NavigationMenu | Sidebar 專於垂直結構、持續存在 |
-| 同層切換內容（總覽 / 成員 / 設定）| `Tabs` | Tabs 切換的是平行視圖，不是跨頁導覽 |
+| 同一個對象底下的平行內容（總覽 / 成員 / 設定）| `Tabs` | 換的是同一個對象的內容;換到別的主功能才是 Sidebar(只有兩個以下主功能的,見最後一列)|
 | 暫時性的側邊面板（看完就關的 detail pane；與主區並用 → `AppShellAside`）| `Sheet` | Sheet 可以被關閉消失，Sidebar 持續存在 |
 | 跨頁搜尋 / 快速跳轉 | `Command`（Cmd+K palette）| Sidebar 是持久清單，Command 是即時查詢 |
-| 少於 3 個頂層項目的 app | 頂部 tab bar 或直接頁面 | Sidebar 的視覺成本對小 app 過高 |
+| 少於 3 個頂層項目的 app | 頂部 tab bar（`size="lg"` 的 Tabs，`../Tabs/tabs.spec.md`「何時不用」）或直接頁面 | Sidebar 的視覺成本對小 app 過高 |
 
 ---
 
@@ -142,10 +142,10 @@ Sidebar 有兩種內容形態，可以混用：
 
 ### 判斷規則
 
-> **確定永遠只有 1 層 → SidebarMenu；有子層、或說不準會不會長出子層 → TreeView。**
+> **確定永遠只有 1 層 → SidebarMenu；有子層、或說不準會不會長出子層 → TreeView。**【AI 推導,依下方「『Projects > A / B』這類」的 user 問句,BL-876】
 
 - 設計時就列得完的目的地（收件匣、看板、設定）→ SidebarMenu
-- 捷徑清單（收藏、釘選、最近看過）→ SidebarMenu：只是指到別處的一層捷徑，使用者能增減、系統自動排都一樣
+- 捷徑清單（收藏、釘選、最近看過）→ SidebarMenu：只是指到別處的一層捷徑，使用者能增減、系統自動排都一樣【AI 推導】
 - 使用者建立的資料（專案、資料夾、頁面、客戶名單）→ **一律 TreeView**，不論現在幾筆、看起來平不平（下方「Projects > A / B」）
 
 ### 為什麼只有 1 層
@@ -164,14 +164,14 @@ User-generated data **一律 TreeView**——即使現在只有 3 個 project，
 
 Sidebar 只放一顆 `Settings`，進去後在 **Settings 頁面內部**用左側 rail 或 Tabs 切子頁。子頁再多都屬於「設定」這一個目的地，不佔 sidebar 位置。
 
-**左 rail(頁內子頁選單)的長相 = 沿用 Sidebar 列樣式**(2026-11-26 定):同樣的列高(不傳 `size` = 預設 md;位置真的緊才傳 `sm`)、圖示與文字排法、滑過與目前所在頁的樣子,不另做一套。依據:user 2026-11-26 第五輪決策卡 C15 留言(逐字,含問句)「我不確定你程式上想要怎麼做比較 ssot,但視覺上肯定是要 ssot 的吧？類似概念或是操作應該都會跟 sidebar 長得很像？」。
+**左 rail(頁內子頁選單)的長相 = 沿用 Sidebar 列樣式**(2026-11-26 定):同樣的列高(不傳 `size` = 預設 md;位置真的緊才傳 `sm`【AI 推導:由「同樣的列高」與範例「頁內子頁選單」不傳 `size` 推出,user 沒有講過尺寸】)、圖示與文字排法、滑過與目前所在頁的樣子,不另做一套。依據:user 2026-11-26 第五輪決策卡 C15 留言(逐字,含問句)「我不確定你程式上想要怎麼做比較 ssot,但視覺上肯定是要 ssot 的吧？類似概念或是操作應該都會跟 sidebar 長得很像？」。
 
 **程式給法 = 直接消費 Sidebar 的選單零件,不另開元件**(2026-12-01,BL-002;AI 定 —— 原話把程式做法交給 AI):
 - **外層** `<nav aria-label="<這組子頁的名字>">`:寬 `w-[var(--sidebar-width)]`,與內容之間的線由這一欄畫 `border-r border-divider`。欄裡另放固有寬、不能縮的內容(例:行事曆左欄的導覽小月曆,`../Calendar/calendar-parts.spec.md`「導覽小月曆」)→ 寬改成「至少」`min-w-[var(--sidebar-width)]`,由那個內容撐開【2026-12-04 AI 推導,依 `../DateGrid/date-grid.spec.md`「邊界案例」Density 條「容器(Popover / parent)以內容寬呈現」】。這一欄不是子頁選單時,外層用一般容器、不套 `<nav>`(例:`../Calendar/calendar.stories.tsx`)。
 - **裡面** `SidebarProvider`(只給列要的 `activeId` / `onActiveChange` / `size`;寫 `className="min-h-0"`,蓋掉給 app 外殼的 `min-h-svh`)+ `SidebarGroup` / `SidebarGroupContent` / `SidebarMenu` / `SidebarMenuItem` / `SidebarMenuButton id`;列太多、直向放不下時包 `ScrollArea`(`viewportTabIndex={-1}`,捲動區不當 Tab 停靠點),不是改傳 `sm`。
 - **不放 `<Sidebar>` 外框**:它在 AppShell 裡會登記成 Menu、接收合與 ⌘B。沒有 `<Sidebar>` 的 Provider 不接 ⌘B、不寫 `sidebar_state`(下方「持久化與快捷鍵」)。
 - **為什麼不開新元件**:列的長相與鍵盤本來就住在 `SidebarMenuButton`,多包一層只多一份要跟著改的 API。GitHub Primer NavList 也是同一個列元件兩邊用:「NavList renders a vertical list of navigation links.」「It is typically used as a sidebar that changes what is rendered in the main content area.」(<https://primer.style/product/components/nav-list/>)。
-- 範例:本檔 stories「頁內子頁選單」、`../Dialog/dialog.stories.tsx`「超大檔位:兩欄個人設定」的 `SettingsSectionNav`、`../ScrollArea/scroll-area.stories.tsx`、`../ScrollArea/scroll-area.principles.stories.tsx`。
+- 範例:本檔 stories「頁內子頁選單」、`../Dialog/dialog.stories.tsx`「個人設定」的 `SettingsSectionNav`、`../ScrollArea/scroll-area.stories.tsx`。
 
 #### 路徑 B：SidebarGroup 扁平化
 
@@ -262,7 +262,7 @@ Modal header 不走這個:它可能多一行小標 / 說明,固定高度會切�
 
 | Mode | 說明 | 適合 |
 |------|------|------|
-| **`offcanvas`**（預設，不傳就是它） | 整個 sidebar 滑出畫面 | 內容優先、低頻導覽；`icon` 的前提有一項不成立時也用它 |
+| **`offcanvas`**（預設，不傳就是它） | 整個 sidebar 滑出畫面 | 內容優先、低頻導覽；`icon` 的前提有一項不成立時也用它【AI 推導】 |
 | **`icon`** | 收合為 icon-only 細列，頂層 icon 仍可見可點 | 扁平導覽、高頻跨頁切換。**前提：所有 SidebarMenuItem 必須有 icon + 可導覽** |
 | **`none`** | 不可收合 | 超簡單應用或 sidebar 是頁面核心（file explorer）。**不能用在 AppShell 的 Menu 位置**（`../AppShell/app-shell.spec.md`「版面規則」§12） |
 
@@ -437,7 +437,7 @@ variant=meta 把這三件事做成結構性保證:樣式自動退、selection �
 
 ## 側欄的數量徽章
 
-**建議**一個側欄只用**一種**數量徽章:同一個意思(例:都是未讀數)、同一個 level(`../Badge/badge.spec.md`「選 level 的流程」),而且只放在有這個數量要告訴使用者的列,不是每列都放。未讀數、議題數、通知數各放一種,讀者分不出哪個要先處理。來源:user 2026-12-23(逐字)「真實設計不會有人在sidebar放那麼多種類的badge好嗎？？？？？」;「同一個意思、同一個 level」是把「種類」講清楚【AI 推導】。產品有自己的理由可以不同(例:只有「等我簽核」用高等級、其他用低等級),檢查不擋;同日 user 對簽核側欄兩種等級的回覆(逐字):「ds做的是建議的樣貌，但不阻止消費者合理的客製化」。DS 自己的範例照建議做。範例:展示「收件匣未讀數」。
+**建議**一個側欄只用**一種**數量徽章:同一個意思(例:都是未讀數)、同一個 level(`../Badge/badge.spec.md`「選 level 的流程」),而且只放在有這個數量要告訴使用者的列,不是每列都放。未讀數、議題數、通知數各放一種,讀者分不出哪個要先處理。來源:user 2026-12-23(逐字)「真實設計不會有人在sidebar放那麼多種類的badge好嗎？？？？？」;「同一個意思、同一個 level」是把「種類」講清楚【AI 推導】。產品有自己的理由可以不同(例:只有「等我簽核」用高等級、其他用低等級),檢查不擋;同日 user 對簽核側欄兩種等級的回覆(逐字):「ds做的是建議的樣貌，但不阻止消費者合理的客製化」。DS 自己的範例照建議做。範例:展示「新增專案與未讀數」。
 
 ---
 
@@ -480,7 +480,7 @@ variant=meta 把這三件事做成結構性保證:樣式自動退、selection �
 
 **世界級對照**:同字 —— Windows App 的 NavigationView 標頭「Its purpose is to hold the page title of the selected navigation category.」,官方範例直接拿選中項的內容當標頭(<https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/navigationview>「Header」段);GOV.UK「Consider using the title of the page the link goes to as your link text.」(<https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/add-links/>)。允許縮短 —— USWDS 側欄導覽「Keep the navigation links short. They can be shorter derivatives of page titles themselves.」(<https://designsystem.digital.gov/components/side-navigation/>),本 DS 不採(user 說的是「一樣」)。
 
-**閘**:`scripts/gates/browser/sidebar-label-matches-header-invariant.mjs`(同一個 `SidebarProvider` 裡的選中項與頁面標頭比字;標頭裡的麵包屑前面某一層 = 側欄選中項、末位 = 標頭 → 當詳細頁跳過)。
+**閘**:`scripts/gates/browser/sidebar-label-matches-header-invariant.mjs`(同一個 `SidebarProvider` 裡的選中項與頁面標頭比字;標頭裡的麵包屑前面某一層 = 側欄選中項、末位 = 標頭 → 當詳細頁跳過【AI 推導 2026-11-15】)。
 
 ---
 
@@ -537,7 +537,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 - 指定 icon 尺寸(host 從 row size 查 `ICON_SIZE`)
 - 寫 hover background span 的絕對定位 JSX(`ItemInlineAction` 內部封裝)
 - 處理 Tooltip / `aria-label` / `cursor-pointer`(宣告式 config 自動帶)
-- 計算列要讓出的右內距:動作與字的最小距離 = 列的右內距(`../../patterns/element-anatomy/row-suffix.spec.md`「列的右端後綴與內容的最小距離」);`SidebarMenuAction`、`SidebarMenuBadge`(寬隨數字變)同一條,範例「收件匣未讀數」
+- 計算列要讓出的右內距:動作與字的最小距離 = 列的右內距(`../../patterns/element-anatomy/row-suffix.spec.md`「列的右端後綴與內容的最小距離」);`SidebarMenuAction`、`SidebarMenuBadge`(寬隨數字變)同一條,範例:展示「新增專案與未讀數」
 
 **規格**(完全繼承 `inline-action.spec.md`):
 

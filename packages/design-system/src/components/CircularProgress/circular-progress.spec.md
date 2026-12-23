@@ -26,7 +26,7 @@ benchmark:
 | 順序 | 情況 | 用什麼 |
 |---|---|---|
 | 1 | 那個元件有自己的載入樣子 | 用它的:Button、欄位、Select 的 `loading`;選單的 `CommandLoading`;DataTable 的 `loading`;檔案的 `FileItem`。不自己拼 |
-| 2 | 算得出百分比 | 放在頁面級、表單級、大區塊 → `ProgressBar`;放在按鈕、圖示位置、表格格內的小空間 → `CircularProgress` 傳 `value` |
+| 2 | 算得出百分比 | 放在頁面級、表單級、大區塊,或放得下長條的儲存格(例:「配額使用率」欄)→ `ProgressBar`;放在按鈕、圖示位置、只剩圖示寬度的儲存格 → `CircularProgress` 傳 `value`。儲存格看放不放得下長條,是【AI 推導】 |
 | 3 | 第一次載入,而且知道版面長怎樣(清單、卡片、儀表板) | `Skeleton`,形狀照內容 |
 | 4 | 整頁或整塊都在等 | 有一句話說明在載入什麼 → `<Empty icon={<CircularProgress size={48}/>} description="正在載入訂單…" />`;只有轉圈 → 具名的 `role="status"` 包 `<CircularProgress>`,**不用 Empty**(`empty.spec.md`「禁止事項」:Empty 是「確定沒有」) |
 | 5 | 其他等待 | `CircularProgress` 不傳 `value`;超過 10 秒再加一句說明 |
@@ -34,7 +34,7 @@ benchmark:
 時間長短與中途變化:
 
 - **1 秒內就會好** → 轉圈與長條都不顯示,只會閃一下。不受這一條管的有兩種:骨架(換頁、換分頁的短暫載入本來就用它),與元件自己的載入樣子(第 1 列;例:Button 的 `loading` 同時擋住重複點擊,一按就要開【AI 推導】)。
-- **骨架超過 3 秒** → 換成第 4 列有說明的載入畫面。超過 10 秒還用骨架是違規:使用者會懷疑是不是卡住。
+- **骨架超過 3 秒** → 建議換成第 4 列有說明的載入畫面。超過 10 秒還用骨架是違規:使用者會懷疑是不是卡住。
 - **同一個操作不從轉圈換成長條**(看起來像兩個步驟):一開始不知道進度、中途才算得出來的,維持轉圈到底,或由上層容器換掉整個畫面(例:對話框從「檢查檔案」那一步換到「匯入中」那一步,新的一步直接用長條);不在原地把圓圈換成長條。
 - **完成或失敗** → 整個換掉,見「Determinate 達 100% 的 canonical」與「不設 `status` prop」。
 
@@ -48,10 +48,10 @@ benchmark:
 
 選哪一種先看上一段。確定用轉圈時,放的地方決定誰來畫:
 
-- **Button / Inline Action**:傳 Button 的 `loading`,它自己畫
+- **Button**:傳 `loading`,它自己畫。Inline Action 沒有 loading,由那一列表示(`../../patterns/element-anatomy/inline-action.spec.md`「互動狀態」)
 - **欄位**(Input / NumberInput / Combobox / Select):傳 `loading={true}`。欄位**保持可編輯**,讀取時仍能繼續改;轉圈在尾端、帶 `aria-busy="true"`,與 `endAction` 互斥(`field-controls.spec.md`「Loading state」,[Ant 的做法](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/index.en-US.md#L126))
-- **表格格內 / 列上的局部進度**(這一格正在上傳或抓資料):自己放,16–20
-- **行內的小進度**(倒數計時、表格格內的完成 %;檔案上傳走 `FileItem`):自己放,傳 `value`
+- **表格格內 / 列上的局部進度**(這一格正在儲存或抓資料):自己放,16–20
+- **行內的小進度**(倒數計時、只剩圖示寬度的儲存格裡的完成 %;檔案上傳走 `FileItem`):自己放,傳 `value`
 
 ## 何時不用
 
@@ -93,10 +93,10 @@ export interface CircularProgressProps extends React.HTMLAttributes<HTMLSpanElem
 | Button startIcon loading | `iconSize`(16 / 20) | Button 自己傳 |
 | Field endAction loading | `ICON_SIZE[size]`(16 / 16 / 20) | 欄位自己傳(`loading` prop) |
 | 選單訊息列(`CommandLoading`,載入列前綴) | `ICON_SIZE[size]`(sm/md 16 / lg 20) | Command 自己傳(`command.tsx#CommandLoading`);與同列選項的圖示同大 |
-| Select・Combobox・PeoplePicker 觸發點 loading | `iconSize`(16 / 20) | 觸發點自己傳(`select.tsx#Select`、`combobox.tsx#chevronEl`)。欄位右側的轉圈只表示欄位自己的值在讀取或驗證;選單的讀取只在選單裡顯示,搜尋列不轉圈(理由見 `command.tsx#CommandInput` 的註解) |
+| Select・Combobox・PeoplePicker 觸發點 loading | `iconSize`(16 / 20) | 觸發點自己傳(`select.tsx#Select`、`combobox.tsx#chevronEl`)。欄位右側的轉圈只表示欄位自己的值在讀取或驗證;選單的讀取只在選單裡顯示,搜尋列不轉圈【AI 推導,BL-269;user 2026-09-09 只有問句提案】(理由見 `command.tsx#CommandInput` 的註解) |
 | 取代 Avatar | 與 Avatar size 相同 | 使用端傳 |
 | Empty overlay 全頁 loading(有 description) | **48** | 使用端傳。下拉選單不用 48,走上方 16 / 20 |
-| 大型 card 中央 | 32–48 | 使用端判 |
+| 大型 card 中央 | 32–48 | 使用端判。小卡片(例:儀表板上只放一個數字的卡)照「獨立使用」用 24;第一次載入先用骨架(「定位」表第 3 列),這裡指之後重新抓【AI 推導】 |
 
 包在別的元件裡(Button / Input 的 `loading`)由那個元件決定大小,使用端不傳;獨立放(Empty、自組卡片)才由使用端傳。
 
@@ -122,7 +122,7 @@ export interface CircularProgressProps extends React.HTMLAttributes<HTMLSpanElem
 
 ```tsx
 // ✅ canonical — consumer 端 swap
-{uploading
+{saving
   ? <CircularProgress />
   : done
   ? <><Check /> 已完成</>
@@ -200,16 +200,16 @@ Track 色鎖 `var(--secondary)`(= neutral-3,與 ProgressBar track 一致)。
 
 ---
 
-## 為何僅保留 Overview + 兩 consumer context + Accessibility stories
+## 為何僅保留 Overview + Accessibility stories
 
 它只有一個會變的地方(有沒有 `value`),所以:
 
-- **無 Inspector**:`UsageInButton` / `UsageInline` 已經示範兩態。
+- **無 Inspector**:兩態在展示頁「儲存格局部載入」一次看得到。
 - **ColorMatrix N/A**:弧固定 `text-info`(或跟著外層的字色)、底軌固定 `var(--secondary)`,不隨狀態變色。
-- **SizeMatrix N/A**:`size` 是任意數字,由容器決定;`UsageInButton` / `UsageInline` 示範 16 / 20 / 24,48 見展示層 `FullScreenOverlay`。
+- **SizeMatrix N/A**:`size` 是任意數字,由容器決定;各情境用多大列在 `Overview` 的 props 表,48 見展示層 `FullScreenOverlay`。
 - **無 StateBehavior**:不能互動,唯一會變的是 `value`。
 
-對應 anatomy story:`Overview` + `UsageInButton` + `UsageInline` + `Accessibility`(story-rules 6-canonical)。
+對應 anatomy story:`Overview` + `Accessibility`;放進儲存格與整頁的樣子在展示頁。
 
 ---
 

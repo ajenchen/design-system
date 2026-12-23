@@ -111,7 +111,7 @@ Action 區**永遠等寬均分容器寬度**:每個 Button 取相同 `1fr`,只�
 
 只在傳入 `onViewMore` callback 時顯示。滑過頭像浮出的名片恆傳、恆顯示(`../Avatar/avatar.spec.md`「`onViewMore` 為 hover context 必含」)。
 
-**個別停用動作**:`ProfileCardDefaultActions` 的 `actionStates`(鍵 `chat` / `call`)與 ProfileCard 的 `viewMoreState`,欄位照 Button 的 `disabled` + `disabledReason`;經 PersonDisplay / PeoplePicker 浮出的名片由 `PersonData.actionStates`(鍵 `chat` / `call` / `viewMore`)轉入。給原因 = 按了不做事、滑過出 Tooltip 說原因、讀屏念原因;沒原因照舊原生停用。規則 `../../../ds-canonical/references/keyboard-model-canonical.md`「單獨的按鈕與 assist chip」,差別只有一個:名片浮層裡的按鈕鍵盤本來就到不了(「A11y 預設」)。
+**個別停用動作**:`ProfileCardDefaultActions` 的 `actionStates`(鍵 `chat` / `call`)與 ProfileCard 的 `viewMoreState`,欄位照 Button 的 `disabled` + `disabledReason`;經 PersonDisplay / PeoplePicker 浮出的名片由 `PersonData.actionStates`(鍵 `chat` / `call` / `viewMore`)轉入。給原因 = 按了不做事、滑過出 Tooltip 說原因、讀屏念原因;沒原因照舊原生停用。規則 `../../../ds-canonical/references/keyboard-model-canonical.md`「單獨的按鈕與 assist chip」:名片直接放在頁面上時,Tab 停得到這顆、聚焦也出原因;滑過開的名片,鍵盤到不了裡面(「A11y 預設」)。
 
 ## 文案(DS 預設 = 中文,全部可覆寫)
 
@@ -133,7 +133,7 @@ DS 預設文案的語言照 `../../lib/i18n/README.md`「Fallback chain」:1 con
 
 - **Name / Subtitle 超長**:自然換行撐高 header,不截斷(text column 最小高度對齊 avatar,見「Profile Header」)
 - **欄位值超長**:值在自己那一欄內斷行,不畫進旁邊那一欄;有空白的值(「Engineering / Platform」)只在空白處斷,沒有空白的長字串(email / URL)放不下時才在字中斷 —— 值外包 `break-words`(`overflow-wrap: break-word`),不用 `break-all`(它會讓多字值從字中間斷)。依據 `../DescriptionList/description-list.spec.md`「無障礙」長值換行的直式兩條;閘 `scripts/gates/browser/overlay-story-contract-invariant.mjs` R13 / R14
-- **Status 缺值**:整塊隱藏(「結構」)。有狀態、沒有狀態訊息時,「狀態訊息」那一列照畫,值顯 `-`(同下一條的 placeholder)。ProfileCard **無整卡 loading prop**,資料未到時整張卡怎麼呈現由 consumer 決定
+- **Status 缺值**:整塊隱藏(「結構」)。有狀態、沒有狀態訊息時,「狀態訊息」那一列照畫,值顯 `-`(同下一條的 placeholder)。ProfileCard **無整卡 loading prop**,資料未到時整張卡怎麼呈現由 consumer 決定;用骨架的,等同一個人的姓名、職稱、頭像到齊再換成 ProfileCard(`../Skeleton/skeleton.spec.md`「何時用」),只有在線狀態可以晚到【AI 推導】
 - **Info fields 缺值**:default fields 永遠 render,缺資料(沒給、`null` 或空字串;consumer `fields` 的值同一個判斷)顯半形 `-` placeholder(`text-foreground`——對齊 DS 空值顯示 canonical:不可編輯供檢視的空值同 readonly 值色;section 結構不收合);consumer `fields` label 撞 default 時 consumer 值 win(dedup canonical,詳 `profile-card.tsx`)
 - **內容過長**:超過可用高度時 Body 以 ScrollArea 捲動,不 clamp 行數
 
@@ -153,7 +153,7 @@ DS 預設文案的語言照 `../../lib/i18n/README.md`「Fallback chain」:1 con
 ## A11y 預設
 
 - **Trigger 整合**:Avatar 作為 HoverCard trigger 時,`onFocus` / `onBlur` 與 mouseenter/leave 同時觸發由 Radix HoverCard 管理——鍵盤使用者 Tab 到 avatar 可自動顯示 card,Escape 關閉
-- **Focus 順序**:HoverCard **不抓取 focus 進入浮層**(機制見 `../HoverCard/hover-card.spec.md`「A11y 預設」):鍵盤使用者 Tab 只停在 trigger(Avatar),**無法 Tab 逐一聚焦浮層內的 action / view more**。這些動作要另有鍵盤可達的入口,或整個改用 Popover / Dialog
+- **Focus 順序**:HoverCard **不抓取 focus 進入浮層**(機制見 `../HoverCard/hover-card.spec.md`「A11y 預設」):鍵盤使用者 Tab 只停在 trigger(Avatar),**無法 Tab 逐一聚焦浮層內的 action / view more**。這些動作要另有鍵盤可達的入口,或整個改用 Popover / Dialog(改成點開時點哪裡 → `../HoverCard/hover-card.spec.md`「與 Tooltip 的分界」)
 - **Live region 語意**:ProfileCard 是展示內容,非 announcement,不套 `aria-live`
 - **DL 語意**:Info Fields 使用 DescriptionList(`<dl>/<dt>/<dd>`),詳見 `../DescriptionList/description-list.spec.md`「無障礙」段
 - **CTA button aria-label**:icon-only action button 必須帶 `aria-label`(「傳訊息給 {name}」「加入 {name} 為好友」),不只是 icon 視覺
@@ -163,7 +163,7 @@ DS 預設文案的語言照 `../../lib/i18n/README.md`「Fallback chain」:1 con
 
 ## 為何無 SizeMatrix
 
-固定 320px 寬(「寬度」),Section 高度由內容撐開,沒有 size tier。設計規格頁 = `Overview` + `Inspector`(section 開關)+ `SectionMatrix`(唯一那一種完整結構)+ `ColorMatrix`(Status 色)+ `HoverCardIntegration` + `StateBehavior`(空值 / 過長文字)+ `Accessibility`。
+固定 320px 寬(「寬度」),Section 高度由內容撐開,沒有 size tier。設計規格頁 = `Overview` + `Inspector`(section 開關)+ `ColorMatrix`(Status 色)+ `StateBehavior`(空值 / 過長文字)+ `Accessibility`;從頭像開卡的用法看展示 `Default`。`SectionMatrix`(完整結構)只給瀏覽器檢查量。
 
 ---
 

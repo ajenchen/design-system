@@ -92,7 +92,7 @@ benchmark:
 
 **Aside body padding(內容自帶,刻意 Pattern B)**:面板 body **不給任何內距**,由放進去的內容自己帶(`layoutSpace.spec.md` 規則 1B)。理由:內容種類不一 —— 清單要滑過貼邊滿版、表格要貼齊,只有表單與文字要留白,框架統一加會弄壞前兩種(Dialog / Sheet body 內容較單一,才自帶內距,是刻意不同)。
 - **要留白的內容**(表單、文字)→ 包一層 `<div data-layout-body="fill" className="px-[var(--layout-space-loose)]">`:上 `tight`,底由容器依最後一個東西自己給 —— 一般元素 `bottom` 48、有框的表格 `loose`、自帶內距的清單 0(`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4「容器自己判」)。這一層放在捲動內容**裡面**(`../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界」,BL-632)。例:`_demo-helpers.tsx` IssueDetail。
-- **主體只放一個 Empty**(例:還沒選資料)→ 不包這一層、不傳 `placement`,左右 `className` 寫 `loose`:沒有底部區時靠上、上下各 2 × `bottom`(面板下緣是視窗底、不算邊);有底部區(`footer`)時在標頭與底部區之間置中(底部區上緣是框線)(BL-392;`../Empty/empty.spec.md`「垂直定位」;範例「右側面板還沒選議題」、「右側面板主體只有空狀態(有底部區)」)。
+- **主體只放一個 Empty**(例:還沒選資料)→ 不包這一層、不傳 `placement`,左右 `className` 寫 `loose`:沒有底部區時靠上、上下各 2 × `bottom`(面板下緣是視窗底、不算邊);有底部區(`footer`)時在標頭與底部區之間置中(底部區上緣是框線)(BL-392;`../Empty/empty.spec.md`「垂直定位」;範例「主側欄佈局 — Linear 式議題追蹤」(說明寫了還沒選議題時的樣子);量測用「右側面板還沒選議題」、test-only「右側面板主體只有空狀態(有底部區)」)。
 
 **Aside 開關控制(刻意單向;AI 推導,BL-269)**:`asideOpen` / `onAsideOpenChange` = 受控;不傳時一開始**固定關閉**,**不提供 `defaultAsideOpen`** —— 詳情面板幾乎都由網址或選取狀態決定開不開。真有「不受控但一開始就開」的需求再加(純新增,不破壞)。
 
@@ -255,7 +255,7 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 使用者**主動要求** Right panel 顯示內容(打開它,或切換它目前顯示的內容)時,Main 最小寬 + Right panel「新內容」最小寬 + 已開啟 AI agent 的最小寬(+ 細列,第 6 點;不含 Menu 的最小寬,U:12 只列這三區)合計超過視窗寬 → 關閉 AI agent(U:12、U:15;判定表 U1、U23)。例:視窗 1100,最小 600 / 300 / 300,合計 1200 → 關閉(U:13)。
 - 主動要求 = 開關鈕、⌘.、使用者切換 Right 的內容;內容自己更新不算(U:11;判定表 U24)。AI agent 並排或浮層,開著就算(U:16 浮層「不關閉」= 仍開著)。接法(工程決定):Right 從關變開一律算要求(已關閉的面板不會自動重開,U:11);開著時使用者要看別的內容 → 同一個事件裡呼叫 `useAppShell().requestAside(內容類型)`(同類型換一筆資料也算,省略參數);`<AppShellAside contentType>` 換了卻沒有對應的 `requestAside` = 內容自己變,不連帶關閉。
 - 只開 AI agent、或只是視窗變窄 → 什麼都不關;兩者原本並排、只因視窗縮小 → AI agent 改右側浮層(U:16)。
-- 「唯一會連帶關閉其他面板」指**面板之間**;AI agent 浮層時從 agent 導向 Main 而自己收起,不在此列(AI 建議,D:23 核准;規則住 `../AgentPanel/agent-panel.spec.md`「浮層時從代理導向 Main」)。接法(工程決定):AI agent 裡導向 Main 的連結 / 按鈕在同一個事件裡呼叫 `useAppShell().navigateFromAgent()` —— 浮層時收起 AI agent、焦點在它裡面時回 `#app-shell-main`(目標是 modal 時 Dialog 自己聚焦,AppShell 不搶);並排時不動。示範:展示「四區版面」「任務助理放不下時 — 右側浮層」裡 AI agent 回覆中的「Active sprint」連結;機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` S21(浮層收起)、S22(並排不動)。
+- 「唯一會連帶關閉其他面板」指**面板之間**;AI agent 浮層時從 agent 導向 Main 而自己收起,不在此列(AI 建議,D:23 核准;規則住 `../AgentPanel/agent-panel.spec.md`「浮層時從代理導向 Main」)。接法(工程決定):AI agent 裡導向 Main 的連結 / 按鈕在同一個事件裡呼叫 `useAppShell().navigateFromAgent()` —— 浮層時收起 AI agent、焦點在它裡面時回 `#app-shell-main`(目標是 modal 時 Dialog 自己聚焦,AppShell 不搶);並排時不動。示範:展示「四區版面 — 議題追蹤 + 詳情 + 任務助理」裡 AI agent 回覆中的「Active sprint」連結(縮窄視窗,AI agent 就變成浮層);機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` S21(浮層收起)、S22(並排不動)。
 - 結果(AI 推導,判定表 P2 窮舉):要求 Right 之後 AI agent 只會並排或被關,**不會變成蓋住 Right 的浮層**。
 
 ### 5. 可拉上限(並排面板)
@@ -368,7 +368,7 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 - 出處:user 2026-11-11 在 Insights 頁(當時表格上方有區段標題 + 一句說明)留言(逐字):「標題距離上方標頭和描述距離下方表格的距離都是一樣的？按照layout space設計原則都是tight? 此外我覺得其實大部分的情境根本不用在主內容區又放上標題和描述，因為通常的情境是標頭的標題就可以完整表示這個頁面要幹嘛了吧」。
 - 範例:AppShell `_demo-helpers.tsx` ActiveSprintView、Sidebar 展示的主區、範本 `apps/template/src/App.tsx` DashboardPage(= `ds-canonical/templates/dashboard-app.tsx`);閘 `scripts/gates/browser/header-first-gap-invariant.mjs`(第一個內容要是有框的那一塊)+ `scripts/gates/browser/sidebar-main-follows-selection-invariant.mjs`(Sidebar 展示每一步主區都不得有區段標題)。
 
-**整頁 404 / 403**:打開的那一頁不存在或沒有權限看時,主內容區只放一個 Empty、貼上方(不傳 `placement`),導覽照常。組法(h1、動作、位置、本頁標頭)與出處只住 `../Empty/empty.spec.md`「整頁狀態」;範例:展示「整頁 404 — 打開已刪除的專案連結」「整頁 403 — 沒有權限的私人專案」。
+**整頁 404 / 403**:打開的那一頁不存在或沒有權限看時,主內容區只放一個 Empty、貼上方(不傳 `placement`),導覽照常。組法(h1、動作、位置、本頁標頭)與出處只住 `../Empty/empty.spec.md`「整頁狀態」;範例:展示「整頁打不開 — 已刪除或沒有權限」(兩種原因用控制項切換)。
 
 **Scroll ownership**(per Atlassian Layout 慣例 <https://atlassian.design/components/navigation-system>):
 - 垂直:Main 自帶 scroll(`overflow-y: auto` + `min-h-0`),Right panel / Menu / AI agent 各自帶 scroll;AppShell 根節點垂直不捲
@@ -382,7 +382,7 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 - 長相都照 `overlay-surface.spec.md`。Dialog / Sheet 是 modal,遮罩蓋整個 AppShell(包含 sidebar + header + aside + main);Popover / HoverCard 不擋背景、沒有遮罩
 - **並存 modal**(有網址、與 AI agent 並存;`../Dialog/dialog.spec.md`「並存」;2026-11-28)—— 遮罩與本體**分開定位**,把 `useAppShell().coexistence` 的三個值傳給同名參數就成立:
   - **遮罩範圍 = 整個宿主**(`coexistence.maskContainer`,含 AppShell 外的平台 App Bar;下游擁有者原話「要蓋過 app bar」):它對宿主其餘部分仍然是 modal,只替常駐節點(AI agent 面板 / 浮層遮罩 / 入口鈕)挖洞,點遮罩(含 App Bar)= 外部點擊 → 關。App Bar 在 AppShell 左側時用「API skeleton」的 `coexistence` 參數指定宿主。
-  - **置中範圍 = 並存定位框**(`coexistence.portalContainer`)= AppShell 根節點看得到的範圍扣掉**並排中**的 AI agent 欄寬(沒有並排 = 全寬)【AI 推導:`governance/planning/2026-09-06-agent-principles-v14.md` 條 B「寬螢幕讓具資格的內容與 agent 並列可操作」】:本體在框裡置中、寬高上限以框計;殼水平捲時框不跟著跑,框本身不接指標。
+  - **置中範圍 = 並存定位框**(`coexistence.portalContainer`)= AppShell 根節點看得到的範圍扣掉**並排中**的 AI agent 欄寬(沒有並排 = 全寬)【AI 推導:`governance/planning/2026-09-06-agent-principles-v14.md` 條 B「寬螢幕讓具資格的內容與 agent 並列可操作」;已知待確認】:本體在框裡置中、寬高上限以框計;殼水平捲時框不跟著跑,框本身不接指標。
   - **上下**:框 = `z-40`(層級表第 4 列)—— 在並存遮罩 `z-30` 之上、AI agent 浮層的遮罩 `z-[42]` 與面板 `z-[45]` 之下(「版面規則」§9「遮罩與關閉」,BL-218)。宿主比定位框大時遮罩分兩段畫,本體仍在遮罩之上;做法與理由住 `../Dialog/dialog.spec.md`「並存」`maskContainer`。
   - 示範:展示「並存對話框」兩則;閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS 段
 - Z-index:AppShell 根節點**不設 z-index**(只有「跳到主要內容」`focus:z-50` 與上一條的並存定位框 `z-40`);AppShell 自己的浮層上下照「版面規則」§9,其餘照 `../../tokens/elevation/elevation.spec.md`「疊放順序(z-index 層級表)」,用 Tailwind `z-*`、**不發明 `--z-overlay` token**

@@ -185,7 +185,7 @@ Avatar 支援兩個 overlay API(`status` 右下 presence / `badgeCount` 右上 c
 | Overlay | Prop | 元件本體 | 位置 | 語義 | 世界級對照 |
 |---------|------|---------|------|------|-----------|
 | Status dot(presence)| `status="online"/"busy"/"do-not-disturb"/"away"/"offline"` | **Avatar 內部 SVG**(`avatar-presence.tsx` `PresenceDotShape`;非 Badge;五種形狀見「Status 形狀(五態)」;字前面那一格用公開零件 `PresenceDot`,見「PresenceDot(公開零件)」) | **右下角**(circle avatar 圓周 45°) | 此人現在線上狀態 | Fluent 2 Avatar `badge` slot 右下([useAvatarStyles.styles.ts#L181-L186](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/useAvatarStyles.styles.ts#L181-L186)) |
-| Count badge(通知)| `badgeCount={N}` | **`<Badge variant="critical">`**(此 anchor 唯一 Badge) | **右上角** | 頭像代表的那個對話、使用者或專案 / 群組有 N 條新事件 | 無一手來源(DS 自己的判斷:右下跟著臉看狀態,右上是掃一排頭像找未讀時先落的角) |
+| Count badge(通知)| `badgeCount={N}` | **`<Badge variant="critical">`**(此 anchor 唯一 Badge) | **右上角** | 頭像代表的那個對話、使用者或專案 / 群組有 N 條新事件 | 無一手來源(DS 自己的判斷【AI 推導】:右下跟著臉看狀態,右上是掃一排頭像找未讀時先落的角) |
 
 **為什麼 status 做 Avatar 內部 SVG 而不是 `<Badge dot>`**:兩者語義完全不同——presence 是「這個人的狀態」,Badge 是「計數 / 通知緊急度」。用 Badge 承載,色 token 會混用(Badge 的 low / medium / high / critical 對不上五種狀態),brand 也無法只調 presence 色。Fluent 2 同樣不拿計數用的 Badge,另做 `PresenceBadge` 掛在 Avatar 上([Avatar.types.ts#L49](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/Avatar.types.ts#L49))。
 
@@ -245,7 +245,7 @@ Avatar `badgeCount` 內部消費 DS `<Badge variant="critical" max={99}>`,加上
 
 **編輯態人員標籤的移除 ×**(`PeoplePicker` 堆疊模式,`person-display.tsx` AvatarDismissOverlay)也疊在頭像右上,同樣挖空:Avatar `dismissCutout`(`@internal`)在標籤被滑過 / 焦點在標籤內時(與 × 顯示的條件相同)才打開那個洞,平常頭像完整;× 的位置與大小只有一個住所 `AVATAR_DISMISS_OVERLAY_PX`。
 
-**為什麼固定 `critical`(紅)**:頭像上的計數就是「待處理未讀」,用最醒目的那一級(我們的做法)。只有紅色、不開 prop:縫要從圓上挖,只有元件內建的計數做得到;自己疊一顆 `<Badge>` 沒有縫,不要這樣做。
+**為什麼固定 `critical`**(深橘底白字,`../Badge/badge.spec.md`「層級（Variant）」):頭像上的計數就是「待處理未讀」,用最醒目的那一級(我們的做法)。只有這一級、不開 prop:縫要從圓上挖,只有元件內建的計數做得到;自己疊一顆 `<Badge>` 沒有縫,不要這樣做。
 
 ## 頭像堆疊(疊在一起時)
 
@@ -295,7 +295,7 @@ Avatar `badgeCount` 內部消費 DS `<Badge variant="critical" max={99}>`,加上
 ## A11y 預設
 
 - **`alt` 必傳**:即使有 `src`,`alt` 是 image fallback / SR 訊號雙重來源。Person avatar `alt` 應含名字,有傳 `status` 時加上狀態(例 `"陳怡君(線上)"`,字照「Status 形狀(五態)」表),entity avatar 用品牌 / 專案名,旁邊已經寫出同一個名字、不想重複讀時用空字串 `alt=""`(`aria-hidden`)。
-- **無 `alt` 時 fallback**:image 模式自動降級 initials / icon;**看得到、讀不到** —— 元件不會補名稱,所以必傳。
+- **無 `alt` 時 fallback**:照片載不出來時畫 `icon`,沒給 `icon` 就畫通用人像,**出不了首字**(首字取自 `alt`);**看得到、讀不到** —— 元件不會補名稱,所以必傳。
 - **Status dot SR 處理**:status dot(`PresenceDotShape` 的 SVG;公開零件 `PresenceDot` 的外框也是)`aria-hidden`(presence 訊號整合進 parent `alt`),避免 `role="status"` live region 在 member list 造成 SR 洪水(Fluent 2 同做法:presence badge 併進頭像自己的名稱 —— [useAvatar.tsx#L142-L150](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/useAvatar.tsx#L142-L150))。
 - **`badgeCount` 語意**:內部消費 `<Badge variant="critical">`,由 Avatar 傳入 `aria-label="N 則未讀"` 提供計數語義(DS 預設文案 = 中文〔UD-U1021-20〕,consumer 經 `badgeAriaLabel` 或 I18nProvider `avatar.badgeAriaLabel`(函式,帶 count)換語言)(Badge 本身只有 `role="status"`,不自產 aria-label);`badgeCount <= 0` 不渲染避免空 announce。
 - **HoverCard 整合**:可聚焦、角色與焦點框見「Keyboard 可達 canonical」。**與 `badgeCount` 並用時 count 併入同一 aria-label** — `role="img"` 使子孫 presentational、內層 Badge 計數語義被壓平,外層 label = `${alt},${badgeAriaLabel ?? 'N 則未讀'}`(沒給 `alt` 時名字是「查看個人資訊」,I18nProvider `avatar.hoverTriggerLabel` 可換;兩段之間的接字 = I18nProvider `avatar.nameWithBadge(name, badge)`,中文預設「,」不加空白、同 DS 其他讀屏句,BL-087),讓讀屏一次念完「誰 + 幾則未讀」、不必再往子孫找第二個名稱(2026-07-14 補修)。

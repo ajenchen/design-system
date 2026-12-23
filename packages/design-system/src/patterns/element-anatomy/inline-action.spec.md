@@ -28,7 +28,7 @@
 | 宿主 disabled | 不渲染 inline action | — |
 | 自身停用(宿主可用、這一顆不能按:原生 `disabled` 或 `aria-disabled`,例:欄位顯示面板鎖住的欄)| 圖示 `text-fg-disabled`、游標 `not-allowed`;滑過 / 按住**不變色、不出底色**(釘在靜止,consumer 傳的 `hoverBgClassName` 也不掛)。同 `components/Button/button.spec.md`「停用不給互動回饋」、`components/Menu/menu-item.spec.md`「disabled item 不可有 hover 效果」;實作 `item-anatomy.tsx` `ItemInlineActionButton` 停用時不掛 hover / active class | — |
 
-**沒有 loading 樣子**(不轉圈、不設 `aria-busy`):圖示這麼小的位置放不下轉圈,換掉還會位移。非同步的操作走兩條路:(a) 由宿主呈現進行中(那一列變成處理中的樣子、Toast、先更新畫面);(b) 使用者一定要看到這顆鈕在跑 → 不用 inline action,改用 `<Button loading>`(`components/Button/button.spec.md`「loading」段)。防連點由使用端的處理函式負責(`form-validation.spec.md`「Double-submit 防護」)。
+**沒有 loading 樣子**(不轉圈、不設 `aria-busy`):圖示這麼小的位置放不下轉圈,換掉還會位移。操作要等幾秒時,由宿主表示進行中:結果猜得到的(改名、加星號)先更新畫面,失敗再還原;猜不到的(重新同步)讓那一列變成處理中的樣子;畫面上看不出做完了的,完成時出 Toast。側欄、樹的列尾一律由宿主表示(那裡不能放 `Button`,見下方「Escape hatch」),這兩處還沒有現成的「處理中」列樣子(已知缺口),目前用另外兩種;`<Button loading>`(`components/Button/button.spec.md`「loading」段)只用在列尾本來就是 `Button` 的地方:頁面清單、檔案列、表格動作欄(下方「決策樹(2 步)」)【AI 推導 2026-12-23】。防連點由使用端的處理函式負責(`form-validation.spec.md`「Double-submit 防護」)。
 
 **Overlay trigger canonical**:用這顆鈕打開浮層時,**浮層開著就維持滑過的樣子**,關了才恢復(不為「開著」另開一個顏色)。**滑過才出現的 trigger(`ItemSuffix hoverReveal`)在浮層開著時也維持看得見**:指標離開那一列,⋯ 不消失(閘 `scripts/gates/browser/hover-reveal-open-menu-invariant.mjs`)。
 
@@ -250,7 +250,7 @@ Q2. 位置在哪?
 - `disabled / readonly` 模式 / Sidebar `collapsible=icon` 模式跟 config 一致(slot 也要被相同條件隱藏)
 - Reveal 模式(`actionsReveal="hover"`)、絕對定位 chrome 跟 config 共用,consumer 不需重做
 - Padding budget(Sidebar)slot mode 量插槽實際寬度預留(2026-12-03 起;之前的做法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段),consumer 不再補
-- **slot 裡的框內小鈕用公開的 `ItemInlineAction`(一般一顆:按鈕 + 提示 + aria-label 全內建)/ `ItemInlineActionButton`(要接 Radix `asChild` 的觸發鈕;沒有提示,使用端包 Tooltip,TooltipTrigger 放最內側 —— 放外側它的 `data-state` 蓋掉選單的那一份,`../../lib/toggle-under-tooltip.tsx` 檔頭),都不傳 `size`**:宿主把 slot 包在 `RowSizeProvider` 裡(Field 傳欄位的 size;Row 宿主整棵子樹本來就有),尺寸、右緣距離、色、滑過、焦點框跟宿主自己畫的那幾顆同一套。**`Button` 不放進宿主的這兩種 slot(`endSlot` / `inlineActionsSlot`)**:長相不同一套(滑過底色、圖示色都不同,上方「Same-row consistency rule」),不是視覺一致的替代品。
+- **slot 裡的框內小鈕用公開的 `ItemInlineAction`(一般一顆:按鈕 + 提示 + aria-label 全內建)/ `ItemInlineActionButton`(要接 Radix `asChild` 的觸發鈕;沒有提示,使用端包 Tooltip,TooltipTrigger 放最內側 —— 放外側它的 `data-state` 蓋掉選單的那一份,`../../lib/toggle-under-tooltip.tsx` 檔頭),都不傳 `size`**:宿主把 slot 包在 `RowSizeProvider` 裡(Field 傳欄位的 size;Row 宿主整棵子樹本來就有),尺寸、右緣距離、色、滑過、焦點框跟宿主自己畫的那幾顆同一套。**`Button` 不放進宿主的這兩種 slot(`endSlot` / `inlineActionsSlot`)**:長相不同一套(滑過底色、圖示色都不同,上方「Same-row consistency rule」),不是視覺一致的替代品。要等幾秒的操作也不例外:由宿主表示進行中(上方「互動狀態」)【AI 推導 2026-12-23】。
 - **app-code 不可直接 import 宿主的接線零件**(`RowSizeProvider` 與 `item-anatomy.tsx` 其他標 `@internal` 的符號,root 入口不匯出;生成的排除清單 = `../../index.ts` 的 `patterns/element-anatomy:` 註解列),由 `check_canonical_propagation.sh` E.2(原 `check_l3_primitive_import`,已 folded,P0 BLOCK)攔截;刻意使用走檔頭 `// @l3-import-allow: <理由>`(`ds-canonical/rules/ui-development.md`「Root barrel front-door 排除」的「另外包裝過 + 自行確認」)
 
 **不適用清單**:DatePicker / Combobox / Select / TimePicker / LinkInput 的右邊由元件自己佔著(日曆、箭頭、時鐘;LinkInput 是編輯入口),沒有 `endAction` / `endSlot`。要清除 → 內建的 `clearable`(LinkInput 只在打字框裡有字時出現,`../../components/LinkInput/link-input.spec.md`「可清除(clearable)」);要別的操作 → `<Button iconOnly />` 放在欄位外面。

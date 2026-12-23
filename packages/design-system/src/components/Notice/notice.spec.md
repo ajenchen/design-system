@@ -46,7 +46,7 @@ Notice 是純視覺 primitive，不是獨立使用的元件。消費者：
 
 相同 body 字級,層級靠 font-weight / color 區分（不靠 font-size,亦不靠 compact 行高）。
 
-> **為何 reading-md 而非 compact**:compact 行高加 reading 間距,是 ItemContent 四個合法 mode 之外的組合(`item-anatomy.spec.md`)。reading-md 的 14px 標題與 Ant Design、MUI 的通知標題一致([Ant](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/alert/style/index.ts#L71-L72)、[MUI](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/Alert/Alert.js#L48));說明維持 14px 才看得清楚(scanning-md 的 12px 對通知太小),標題與說明的層級由 `font-medium` 分出來。
+> **為何 reading-md 而非 compact**:compact 行高加 reading 間距,是 ItemContent 四個合法 mode 之外的組合(`item-anatomy.spec.md`)。reading-md 的 14px 標題,與 Ant Design、MUI 只有標題時的字級一致([Ant](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/alert/style/index.ts#L71-L72)、[MUI](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/Alert/Alert.js#L48));說明維持 14px 才看得清楚(scanning-md 的 12px 對通知太小),標題與說明的層級由 `font-medium` 分出來。
 
 ## Padding（固定）
 
@@ -59,7 +59,7 @@ Notice 是純視覺 primitive，不是獨立使用的元件。消費者：
 
 不隨 density 變——Toast/Alert 是通知，不是工作區域元件。
 
-**例外——Alert `placement="fixed"` 的左右內距隨密度變**:Alert 傳 `className='[--notice-px:var(--layout-space-loose)]'`,換的是 Notice 的 `--notice-px`(md 16 / lg 24px,右側操作區的最小距離跟著一起變),讓整條 bar 跟周圍 loose 內距的內容(Toolbar / BulkActionBar / DataTable)左右對齊。上下 `py-3` 仍固定。別的 DS 元件要換左右內距也用同一種做法:寫 `--notice-px`、不直接寫 `px-*`,並把那個檔加進 `../../tokens/token-registry.json` 裡 `--notice-px` 那一筆的 `home`(寫入端都列在那裡)。
+**例外——Alert `placement="fixed"` 的左右內距隨密度變**:Alert 傳 `className='[--notice-px:var(--layout-space-loose)]'`,換的是 Notice 的 `--notice-px`(md 16 / lg 24px,右側操作區的最小距離跟著一起變),讓整條 bar 跟周圍 loose 內距的內容(Toolbar / BulkActionBar / DataTable)左右對齊。上下 `py-3` 仍固定。別的 DS 元件要換左右內距也用同一種做法:寫 `--notice-px`、不直接寫 `px-*`,並把那個檔加進 `../../tokens/token-registry.json` 裡 `--notice-px` 那一筆的 `home`(寫入端都列在那裡)【AI 推導】。
 
 ## Layout
 

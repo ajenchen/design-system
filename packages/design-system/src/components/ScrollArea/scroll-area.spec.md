@@ -123,7 +123,7 @@ Radix primitive + 本 DS a11y 橋接:
 - **Scrollbar 非 tab stop**:scrollbar thumb 不搶焦點,使用鍵盤的使用者透過 viewport 捲動(Radix 內建)
 - **Pointer 支援**:thumb 可拖曳,track 可 click-to-jump(Radix 內建)(例外:Sidebar 收成細列時軌道不接指標、只有 thumb 接,`../Sidebar/sidebar.spec.md`「收起後的寬」)
 - **捲軸疊在捲動內容上面**:捲軸浮出時畫在所有捲動內容上面:內容裡黏頂、帶 z 值的列(看板範例的欄頭列)也在它底下,滑塊整條拖得到 —— 與原生捲軸相同【AI 推導 2026-12-17:上一條框圖層把捲動內容收成一層(Viewport `isolate`)的連帶結果;在那之前這種列會蓋掉直捲軸最上面那一段。閘 `scripts/gates/browser/board-scroll-edge-invariant.mjs` 量得到(headerUnderBar),只印不擋】。Root 自己不自成疊放脈絡:捲軸的 z 值要能跟 Root 外面的鄰居比(側欄直捲軸疊在調寬把手上面,`../../tokens/elevation/elevation.spec.md`「疊放順序」第 1 列;閘 `scripts/gates/browser/sidebar-handle-scrollbar-hit-invariant.mjs`)
-- **名稱與角色**:捲動區有具體語意(如「留言列表」「程式碼區塊」)時,consumer 應給名稱,直接傳給 `<ScrollArea aria-label="…">`(或 `aria-labelledby`),不用自己寫 `role`:元件把它跟 `role="region"` 一起掛在真正捲動、會聚焦的 Viewport 上,只在捲得動時掛,放得下時兩者都不掛(不是捲動區,不多一個地標)。沒給名稱時,讀屏只報「可捲動區域」、沒有內容描述;純視覺裝飾容器可省略。明傳 region 以外的 `role` 時,`role` 與名稱照原樣留在根層。
+- **名稱與角色**:捲動區有具體語意(如「留言列表」「程式碼區塊」)時,consumer 應給名稱,直接傳給 `<ScrollArea aria-label="…">`(或 `aria-labelledby`),不用自己寫 `role`:元件把它跟 `role="region"` 一起掛在真正捲動、會聚焦的 Viewport 上,只在捲得動時掛,放得下時兩者都不掛(不是捲動區,不多一個地標)。沒給名稱時,讀屏只報「可捲動區域」、沒有內容描述;純視覺裝飾容器可省略。明傳 region 以外的 `role` 時,`role` 與名稱照原樣留在根層【AI 推導,BL-781】。
   - 為什麼掛在 Viewport【AI 推導 2026-12-22 BL-781】:沒有角色的 div 不准有名稱(<https://www.w3.org/TR/wai-aria-1.2/#generic>),而且鍵盤停的是 Viewport,名稱掛在根層念不到。世界級:Primer `ScrollableRegion` 捲得動時才在捲動元素上同時給 `role="region"`、名稱、`tabIndex={0}`(<https://github.com/primer/react/blob/main/packages/react/src/ScrollableRegion/ScrollableRegion.tsx>);Mantine 以 `viewportProps` 傳給捲動元素(<https://github.com/mantinedev/mantine/blob/master/packages/@mantine/core/src/components/ScrollArea/ScrollArea.tsx>);Radix 的 Viewport 本身收 div 屬性(<https://github.com/radix-ui/primitives/blob/main/packages/react/scroll-area/src/scroll-area.tsx>);shadcn 只展在根層(<https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/scroll-area.tsx>)、不採。
 - **閘**:停點、焦點框、名稱掛在哪一層 = `scripts/gates/browser/scroll-area-tab-stop-invariant.mjs`。
 
@@ -151,7 +151,7 @@ Radix primitive + 本 DS a11y 橋接:
 
 ScrollArea 是**捲動容器 primitive**,本身**無互動狀態**(見「邊界案例」段:無 disabled,內容捲動由瀏覽器原生處理)。唯一的 state 是「scrollbar visible / hidden」,但這由 Radix 依 overflow 自動偵測,非 consumer 或元件 prop 可控。重寫 StateBehavior 會讓 consumer 誤以為有 hover / focus / disabled prop 可切。orientation(水平 / 垂直 / 雙向)的結構變化由元件特有 `OrientationBehavior` own。
 
-對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix`(scrollbar track / thumb 色) + `SizeMatrix` + `Accessibility` + 元件特有 `OrientationBehavior`。
+對應 anatomy story:`Overview` + `Inspector`(含捲軸厚度與內距) + `ColorMatrix`(scrollbar track / thumb 色)+ `Accessibility` + 元件特有 `OrientationBehavior`。
 
 ---
 

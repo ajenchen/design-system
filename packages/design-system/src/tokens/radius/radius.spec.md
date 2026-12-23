@@ -131,7 +131,7 @@ CSS `border-radius` 只畫得出單一半徑,連續曲率得靠 SVG path,多出�
 
 ## 歷史(照實記)
 
-2026-11-15 前多一檔同值的:`rounded-sm` 是 4px、跟 `rounded-md` 一樣,2px 叫 `rounded-xs`。收成四檔的依據是 user 2026-11-15(逐字):「難道不是我們的 token 變成只有sm(2px),md(4px),lg(8px)和full,然後其他不准用？所以就是把sm退場然後把xs改名sm？」。
+2026-11-15 前多一檔同值的:`rounded-sm` 是 4px、跟 `rounded-md` 一樣,2px 叫 `rounded-xs`。收成四檔的依據是 user 2026-11-15 同一則訊息(逐字):「難道不是我們的 token 變成只有sm(2px),md(4px),lg(8px)和full,然後其他不准用？所以就是把sm退場然後把xs改名sm？」與「目前整個ds都沒有實際消費者，所以不用顧及改名會造成breaking change」【AI 判讀 2026-11-16:反問句 + 「不用顧及改名」= 要做】。
 
 不為了「留給以後」多開一檔:同值的別名只要還在允許清單上,改掉的寫法就會一再被寫回來(這一檔被寫回過 9 次)。經過 → `governance/archive/2026-12-23-spec-moved/radius.md`。
 

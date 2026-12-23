@@ -191,7 +191,7 @@ indicator 容器(垂直 / 水平)一律用 `patterns/element-anatomy` 的 `<Item
 
 同向做法:[MUI `StepContent.js#L90-L118`](https://github.com/mui/material-ui/blob/daaa525c3af0bd99329da1f1ab0d2bd64648ea79/packages/mui-material/src/StepContent/StepContent.js#L90-L118) 內容隨 `active` 顯示(它另留的 app 層 `expanded` 本 DS 不提供);Carbon([`ProgressIndicator.tsx#L313-L348`](https://github.com/carbon-design-system/carbon/blob/7e1d5e5492fd70ab8ec901114898c12a374cea98/packages/react/src/components/ProgressIndicator/ProgressIndicator.tsx#L313-L348))、Cloudscape([`wizard-navigation.tsx#L137-L144`](https://github.com/cloudscape-design/components/blob/163e9b6f557905e06fdeced4dfeeedcb7564bbdb/src/wizard/wizard-navigation.tsx#L137-L144))的步也沒有展開狀態。
 
-內容區放「要使用者照抄的值」時,用 `FieldGroup` + `<Field mode="readonly">` 的 `Input` / `Textarea`,不手刻灰底方塊(設計規格「方向」的 DKIM 設定精靈):唯讀有值仍是原生 input / textarea,保留選取 / 複製(`../Field/field-controls.spec.md`「null / undefined 值」段)。長的值給 `autoSize`,全文看得到、不在三行高的框裡捲(user 2026-10-21「Q4 照你建議」)。
+內容區放「要使用者照抄的值」時,用 `FieldGroup` + `<Field mode="readonly">` 的 `Input` / `Textarea`,不手刻灰底方塊(設計規格「元件總覽」的 DKIM 設定精靈):唯讀有值仍是原生 input / textarea,保留選取 / 複製(`../Field/field-controls.spec.md`「null / undefined 值」段)。長的值給 `autoSize`,全文看得到、不在三行高的框裡捲(user 2026-10-21「Q4 照你建議」)。
 
 ### 目前那一步底下的按鈕(2026-10-20)
 
@@ -299,7 +299,7 @@ indicator 容器(垂直 / 水平)一律用 `patterns/element-anatomy` 的 `<Item
 
 ## Inspector 與矩陣分工
 
-Steps 要一整條鏈才看得出設計,所以主路徑是並排矩陣:`OrientationMatrix` / `ColorMatrix`(含 4 狀態色)/ `SizeMatrix` / `StateBehavior`(進度流轉 / linear / error interrupt)/ 元件特有 `IndentAlignment`;`Inspector`(元件檢閱器)另給單一互動 playground。
+Steps 要一整條鏈才看得出設計,所以主路徑是並排對照:`Overview`(結構與垂直內容)/ `ColorMatrix`(各狀態色)/ `SizeMatrix`(含指示點與標題對齊)/ `StateBehavior`(進度流轉 / linear / error interrupt);`Inspector`(元件檢閱器)另給單一互動 playground。
 
 ## StateBehavior 說明(Steps 層級特有)
 

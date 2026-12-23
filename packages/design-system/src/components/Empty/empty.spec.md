@@ -29,7 +29,7 @@ benchmark:
 
 - **Table / list / grid 空狀態**：DataTable 查無資料、搜尋無結果
 - **Page section 無內容**：dashboard widget 暫無資料、設定頁未建立任何項目
-- **初次引導**：讓使用者首次使用時知道「這裡會放什麼」+ 有 CTA 建立
+- **初次引導**：讓使用者首次使用時知道「這裡會放什麼」+ 有 CTA 建立(同一個畫面已經有同一顆新增按鈕時不再放,見「Slots」)
 - **容器級無權限提示**【AI 推導】：卡片 / 區塊 / 面板內容因權限不可見 — **必附 request-access 類 action**（對齊 Atlassian「Request access」empty state 官方範例([empty-state examples](https://atlassian.design/components/empty-state/examples)「You don't have access to this work item … Request access」)+ Carbon error-management scenario([empty states pattern](https://www.carbondesignsystem.com/building-blocks/core/patterns/empty-states)「Permissions issue … Suggest steps or process to request access.」);皆 2026-11-05 讀回）；整頁 403 同樣必附這類 action，組法見「整頁狀態」
 - **整頁 404 / 403**:打開的那一頁不存在、或沒有權限看 —— Empty 放在 AppShell 主內容區、靠上(「垂直定位」那一張表「整頁 404 / 403」那一列),見「整頁狀態」
 
@@ -56,7 +56,7 @@ benchmark:
 - **Icon**(`icon?: LucideIcon | ReactElement`,預設無):LucideIcon 會自動包 48px neutral Avatar + 28px icon;ReactElement 原樣渲染(consumer 可自帶 Illustration、ColorAvatar、CircularProgress)
 - **Title**(`title?: string`,預設無):主要標題,foreground + medium 字重,居中;標籤預設 `span`,要 heading 時 `titleAs`(見「A11y 預設」Title slot heading level)
 - **Description**(`description: string`,必填且不得為空):說明「缺什麼／為何空／下一步」的文字,次要色、居中。Icon、title、action 都不能取代 description
-- **Action**(`action?: ReactNode`,預設無):CTA Button 或任何操作,居中;按鈕照預設 `md`,不因為放在正中間就用 `lg`(`../Button/button.spec.md`「Size（各檔用在哪）」)
+- **Action**(`action?: ReactNode`,預設無):CTA Button 或任何操作,居中;按鈕照預設 `md`(`../Button/button.spec.md`「Size（各檔用在哪）」)。同一個畫面已經有同一顆新增按鈕時,空狀態不再放一顆,說明寫出第一步和按鈕的位置(範例 `empty.stories.tsx#NoTasks`);沒有才放進 Action(範例 `data-table.stories.tsx#EmptyState`)【AI 推導,0.1.0-beta.168】。同類:GitLab 寫頁首那顆在空狀態出現時可能要藏起來(<https://design.gitlab.com/regions/empty-states>);Carbon 列的三種寫法,有一種就是用文字指向畫面上那個元件(<https://carbondesignsystem.com/patterns/empty-states-pattern/>);Primer 鼓勵放一個主要動作(<https://primer.style/product/ui-patterns/empty-states/>)
 
 ## 間距
 
@@ -73,7 +73,7 @@ Empty **外面**的上下(上下留白、置中或靠上)也由 DS 擺,消費端
 - **Title**:body-lg + medium 字重 / foreground 色(主要閱讀重量)
 - **Description**:字級跟 `RowSizeContext` 對齊——standalone(無 context,fallback `md`)或 `sm`/`md` row 子樹 = body tier(14px);渲染在 `lg` 的 `RowSizeContext` 子樹內時自動升 body-lg(16px),跟那一區的字級對齊(實際放 Empty 的地方:DataTable、FileViewer、FileUpload、看板,見「現有消費者」)。色彩條件式:有 title / action 時走 **`fg-secondary`**(次要閱讀色,與 title 形成主次層級);孤身 description(無 title / action)時走 **`fg-muted` placeholder 等級色**(跟 input placeholder 同色,提示「這裡暫時沒內容」);disabled context 時走 `fg-disabled`
 
-完整 slot / gap / typography 的 class 與 px 對照見 anatomy `Overview`(Slot 與 Spacing)+ `SlotCombinations`(Slot 間距規則)stories。
+完整 slot / gap / typography 的 class 與 px 對照見 anatomy `Overview`(「內容與間距」)。
 
 ## 文字不限寬
 
@@ -111,7 +111,7 @@ Empty 自己水平居中;**上下的位置也由 DS 擺**:照下面的判準和�
 
 - **表格**:空狀態放進 DataTable 的 `emptyState`,表格自己擺:空狀態格上下各 `--layout-space-bottom`(「現有消費者」DataTable 那一列)。
 - **對話框 / 側滑面板的主體只有空狀態**:不用寫 class,由 `layoutSpace.css` 擺。
-  - 主體至少撐滿看得到的高,Empty 在看得到的範圍正中、上下同值(範例 Dialog、Sheet 展示「主體只有空狀態」)。兩種設定對話框一樣算:**標頭內含分頁**的某一頁只放一個 Empty(沒選中的分頁是藏起來的,不算);**左導覽 + 右內容**的右欄只放一個 Empty,右欄的 ScrollArea 要 `fillY` + 內層 `min-h-full`(`../../patterns/overlay-surface/overlay-surface.spec.md`「Body overflow canonical」模板)。
+  - 主體至少撐滿看得到的高,Empty 在看得到的範圍正中、上下同值。兩種設定對話框一樣算:**標頭內含分頁**的某一頁只放一個 Empty(沒選中的分頁是藏起來的,不算);**左導覽 + 右內容**的右欄只放一個 Empty,右欄的 ScrollArea 要 `fillY` + 內層 `min-h-full`(`../../patterns/overlay-surface/overlay-surface.spec.md`「Body overflow canonical」模板)。
   - `height="hug"` 的對話框跟內容一樣高、沒有多出來的空間 → 主體上下內距各 `--layout-space-bottom`(`layoutSpace.css`「跟著內容高的對話框」)。
   - **沒有底部列的側滑面板**(`SheetContent` 裡沒有 `SheetFooter`)→ 主體上下內距歸 0、Empty 上下各 `calc(var(--layout-space-bottom) * 2)`(`layoutSpace.css`「側滑面板沒有底部列」)。
   - 整個表單的儲存 / 還原這類按鈕放 `DialogFooter` 或該欄欄底,不是 Empty 的動作(`../Dialog/dialog.spec.md`「Footer 按鈕」)。
@@ -176,7 +176,7 @@ Empty 自己水平居中;**上下的位置也由 DS 擺**:照下面的判準和�
 
 世界級:Atlassian EmptyState 把整頁與錯誤頁放進同一個空狀態元件([usage](https://atlassian.design/components/empty-state/usage)「An empty state can appear as a full screen message or within panels, tables, and other containers.」「Some error messages, such as not found errors, may also fit this component layout.」);Adobe Spectrum IllustratedMessage 同樣兼顧空狀態與錯誤頁([IllustratedMessage](https://react-spectrum.adobe.com/react-spectrum/IllustratedMessage.html)「An IllustratedMessage displays an illustration and a message, usually for an empty state or an error page.」,範例「Error 404: Page not found」「Error 403: Access not allowed」);皆 2026-11-26 讀回。
 
-範例:AppShell 展示「整頁 404 — 打開已刪除的專案連結」「整頁 403 — 沒有權限的私人專案」(`../AppShell/app-shell.stories.tsx#UnreachablePageShell`;組法 = 同檔 `FullPageState`:`<Empty titleAs="h1" title description action className="px-[var(--layout-space-loose)]" />`,直接當主內容區唯一的內容)。閘:`scripts/gates/browser/header-first-gap-invariant.mjs` 的 `appshell-full-page-404` / `appshell-full-page-403`(全域標頭底 → 狀態頂 = 2 × `--layout-space-bottom`、頁面唯一的 h1 = 狀態標題、有動作)。
+範例:AppShell 展示「整頁打不開 — 已刪除或沒有權限」(`../AppShell/app-shell.stories.tsx#FullPageNotFound`;組法 = 同檔 `FullPageState`:`<Empty titleAs="h1" title description action className="px-[var(--layout-space-loose)]" />`,直接當主內容區唯一的內容)。閘:`scripts/gates/browser/header-first-gap-invariant.mjs` 的 `appshell-full-page-404` / `appshell-full-page-403`(全域標頭底 → 狀態頂 = 2 × `--layout-space-bottom`、頁面唯一的 h1 = 狀態標題、有動作)。
 
 ## 邊界案例
 
@@ -272,7 +272,7 @@ Empty primitive 不自帶 role；consumer 擁有 table、search region 或 initi
 - ❌ 把 Empty 拿來顯示 error state(只有 description)— error 需明確 action(重試 / 報告 / 聯絡支援),用 `<Alert>` + 重試 button
 - ❌ Empty title / description 文案太抽象(「Nothing here」「No data」)— 應描述「缺什麼資料」+「為什麼空」+「下一步動作」，讓空狀態本身可以指引恢復路徑
 - ❌ Action button 用 destructive variant — Empty 是引導 onboarding 心境,destructive 視覺敵意衝突
-- ❌ 整頁 Empty 但無 action — user 困惑「我該做什麼」;若該頁本質無 action(等待後台 invite),改用 `Alert` 解釋
+- ❌ 整頁 Empty 但無 action(畫面上已經有同一顆的不算,見「Slots」的 Action)— user 困惑「我該做什麼」;若該頁本質無 action(等待後台 invite),改用 `Alert` 解釋
 
 ## 為何無 ColorMatrix / SizeMatrix / StateBehavior
 
@@ -284,7 +284,7 @@ Empty 是 **pure layout primitive**(排列 icon / title / description / action �
 
 **Inspector**:提供互動切換式 Inspector(右側 Controls 面板切換 icon / title / description / action),讓 consumer 即時查看 Empty 在不同 slot 組合下的呈現——slot 組合(description only → full)是 Empty 唯一的關鍵決策。
 
-對應 anatomy story:`Overview` + `Inspector`(互動切換)+ `Accessibility` + 元件特有 `ScenarioMatrix`(常見業務場景)+ 元件特有 `SlotCombinations`(slot 組合對照)。
+對應 anatomy story:`Overview` + `Inspector`(互動切換)+ `Accessibility` + 元件特有 `ScenarioMatrix`(上下位置)。
 
 ---
 

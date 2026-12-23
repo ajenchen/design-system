@@ -41,7 +41,7 @@ OverflowIndicator 是 **`+N` 溢出指示器 + HoverCard 顯示隱藏內容**:�
 
 溢出內容**可能需要互動**:名單裡的 Tag 可以個別移除、滑到某個人再看他的 ProfileCard、把滑鼠移到浮層上慢慢讀。Tooltip 純文字、不可互動(停留行為見 `../HoverCard/hover-card.spec.md`「與 Tooltip 的分界」)。
 
-**注意**:浮層內的互動只是**滑鼠增強**,鍵盤進不去(見「A11y 預設」),不要把唯一的操作入口放在浮層裡。名單裡的操作也要讓鍵盤做得到 → 那顆「+N」換成真的按鈕、點開 `Popover`:原生 `<button>`、`aria-haspopup="dialog"`、`aria-expanded`、讀屏名稱說出還有幾個(先例 = 月曆格的「+N」,`../Calendar/calendar.spec.md`「每格筆數與「+N」」)【AI 推導】。
+**注意**:浮層內的互動只是**滑鼠增強**,鍵盤進不去(見「A11y 預設」),不要把唯一的操作入口放在浮層裡。名單裡的操作也要讓鍵盤做得到 → 那顆「+N」換成真的按鈕、點開 `Popover`:原生 `<button>`、`aria-haspopup="dialog"`、`aria-expanded`、讀屏名稱說出還有幾個(先例 = 月曆格的「+N」,`../Calendar/calendar.spec.md`「每格筆數與「+N」」);長相照舊(頭像列仍是正圓、最多寫「9+」),不換成月曆格那種文字按鈕【AI 推導】。
 
 ### trigger 不用 Tag 元件
 
@@ -104,7 +104,7 @@ sm / md 跟 Tag 同階（20/24px），lg 對齊 md（尺寸需求一致，不需
 - **無 ColorMatrix**:trigger 只有一種底色(見「底色與 circle 形狀在頭像堆疊裡」);要色相由消費者在外面包。
 - **無 StateBehavior**:滑過 / 聚焦只觸發 HoverCard 開啟(見 `hover-card.spec.md`),本身沒有 hover / active / disabled / selected 變化。
 
-anatomy story 因此是 `Overview` / `Inspector` / `SizeMatrix`,加上元件特有的 `ShapeMatrix`(circle vs tag)。
+規格頁留 `Overview`、`Inspector`、`SizeMatrix`、`Accessibility`;形狀(circle / tag)的對照是 `SizeMatrix` 的其中一段,取代 ColorMatrix。
 
 ---
 

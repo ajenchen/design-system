@@ -26,7 +26,7 @@ AspectRatio 是**固定長寬比容器** primitive——確保內部 children(�
 - **圖片載入前保留比例**:src 尚未 ready 時先保留已知 media geometry，降低 cumulative layout shift
 - **Coachmark / Tour media 區**:onboarding 截圖 / illustration 統一 ratio
 - **Carousel item 圖像**:輪播各張圖保持一致高度
-- **Chart / 圖表 preview**:圖表要 16:9 以外的比例時(預設已自帶 16:9,`../Chart/chart.spec.md`)
+- **Chart / 圖表 preview**:圖表要 16:9 以外的比例時可以包它,也可以直接給圖表 `className`,兩種都行(預設已自帶 16:9;寫法住 `../Chart/chart.spec.md`「定位」)
 
 ## 何時不用
 
@@ -52,11 +52,13 @@ AspectRatio 是純結構 layout 元件:只建立比例 box,不擁有 media styli
 
 | Ratio | 用途 |
 |-------|------|
-| `16/9`(寬螢幕) | onboarding / tour 截圖(Coachmark 預設)、video embed、hero banner |
+| `16/9`(寬螢幕) | onboarding / tour 截圖(Coachmark 預設)、video embed |
 | `4/3`(傳統) | 產品照片、screenshot |
 | `1/1`(方形) | Avatar、icon preview、Instagram-style 貼文 |
 | `3/4`(直式) | 人物 portrait 照、手機截圖 |
 | `21/9`(ultrawide) | hero section banner、儀表板頂部公告橫幅 |
+
+**主視覺橫幅(hero banner)用 `21/9`,不用 `16/9`**:橫幅撐滿整頁寬,16:9 會高到占滿第一屏【AI 推導】。同類也用扁的:Sky UI 標準主視覺在桌機是 21:9(<https://sky-ui.cf.sky.com/sections/hero/image-sizes>)、馬里蘭大學 2000 × 720(<https://designsystem.umd.edu/components/image-hero>)、加拿大亞伯達省最寬 1920、最高 600(<https://www.alberta.ca/hero-banner>)。
 
 **數值計算**:consumer 傳 `ratio={16/9}`(= 1.7777...),高 = 寬 ÷ ratio(16:9 = 寬的 56.25%)。
 
@@ -72,7 +74,7 @@ import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio
 </AspectRatio>
 ```
 
-children 通常要 `className="w-full h-full object-cover"` 讓圖填滿容器。不寫的話圖照自己的比例、寬度撐滿:比容器矮就在下方留空,比容器高就往下溢出(見「邊界案例」)。
+children 通常要 `className="w-full h-full object-cover"` 讓圖填滿容器。不寫的話圖照自己的比例、最寬到容器寬:比容器小就留空,比容器高就往下溢出(見「邊界案例」)。
 
 ---
 
@@ -102,10 +104,10 @@ children 通常要 `className="w-full h-full object-cover"` 讓圖填滿容器�
 AspectRatio 只鎖比例,所以:
 
 - **無 color token** → 不建 `ColorMatrix`:背景色由 consumer 用 className 給(慣例 `bg-muted` 作 image placeholder)
-- **無 size prop** → 不建 `SizeMatrix`:寬度由 parent / className 控制、高度由 `ratio` 推導,不同尺寸靠外層容器寬度;視覺對照改為 `StandardRatios`(DS 慣用 5 種 ratio)
+- **無 size prop** → 不建 `SizeMatrix`:寬度由 parent / className 控制、高度由 `ratio` 推導,不同尺寸靠外層容器寬度;DS 慣用的 5 種 ratio 在 `Inspector` 切換著看
 - **無互動狀態**(hover / focus / active / selected / disabled)→ 不建 `StateBehavior`
 
-對應 anatomy story:`Overview` + `Inspector`(ratio 切換互動)+ `StandardRatios` + `Accessibility`。
+對應 anatomy story:`Overview` + `Inspector`(ratio 切換互動)+ `Accessibility`。
 
 ---
 

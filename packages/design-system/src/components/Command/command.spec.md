@@ -43,7 +43,7 @@ Command 是**搜尋 + 鍵盤導覽的指令清單**——提供搜尋框、分�
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 按鈕彈出、不需要搜尋的短選單（幾項算短 → `../SelectMenu/select-menu.spec.md`「何時開搜尋」）| `DropdownMenu` | DropdownMenu 是操作選單，不含搜尋 |
+| 按鈕彈出、勾了 / 點了就生效、不需要搜尋的短選單（幾項算短 → `../SelectMenu/select-menu.spec.md`「何時開搜尋」）| `DropdownMenu` | DropdownMenu 是操作選單，不含搜尋。要按「套用」才生效的是面板,不算這一列(見「何時用」的「浮層主體裡的一份可選清單」) |
 | 表單內的單選下拉 | `Select` | 它的清單就是 SelectMenu |
 | 表單內的多選下拉 | `Combobox` | 同上 |
 | 人員選擇 | `PeoplePicker` | 專用人員選擇器（內部會消費 Command）|
@@ -63,7 +63,7 @@ Command 是**搜尋 + 鍵盤導覽的指令清單**——提供搜尋框、分�
 
 ## 禁止事項
 
-- ❌ **按鈕彈出、不需要搜尋的短選單不用 Command**:改用 DropdownMenu 或 RadioGroup
+- ❌ **按鈕彈出、勾了 / 點了就生效、不需要搜尋的短選單不用 Command**:改用 DropdownMenu;不彈出、直接攤在頁面或表單裡的幾個選項用 RadioGroup。要按「套用」才生效的面板不在此限(見「何時用」)
 - ❌ **Command 不當 form input**:它是選值浮層而非輸入框——表單內選值用 Select / Combobox
 - ❌ **搜尋列不得另寫一份樣式**:三種形態都用同一個 `CommandInput`,不是獨立規格(2026-09-08 撤回原「Command 搜尋框不是 Field Control,走自身尺寸規格」—— 那句就是兩份樣式漂移的許可證)
 - ⚠️ **Inline 嵌頁面 = 次要用法,必須自帶邊框容器**(2026-06-12 原記 user 拍板放寬〔UD-J38〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;原為全面禁止):主用法仍是浮層。允許 inline(cmdk README「Render this to show the command menu inline」),但**必須自己包有邊框的容器**(rounded + border),圓角照 `../../tokens/radius/radius.spec.md`(不浮起來的容器 = `rounded-md`)【AI 推導 2026-11-18】,且不可拿來替代 SelectMenu / Select([來源](https://github.com/pacocoursey/cmdk/blob/dd2250ed608443e8f32bafc5fa2d1d07a3746aa3/README.md#L88)、[來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/examples/command-demo.tsx#L23))
@@ -128,7 +128,7 @@ Consumer 保留 cmdk 原結構、使用 `<CommandInput>` / `<CommandList>` / `<C
 - **Group heading 不可選中**:heading 是 `aria-hidden` 裝飾 div(group container `role="presentation"`),不參與導覽與選取;SR 經 items wrapper `role="group"` + `aria-labelledby` 取得群組語意。
 - **Empty 後持續打字**:cmdk 每個 keystroke 重新過濾(`filtered.count` 驅動),`<CommandEmpty>` 持續顯示直到有 match;input 不鎖、不清空。
 - **有可選項時保持一列反白**(2026-09-30):沒有反白時 `Enter` 沒有東西可選,所以清單換一批結果、反白列被拿掉而還有可選項時,Command 根放回第一項(`moveCursorToFirstOption`;這一下不算使用者按了鍵盤,不畫鍵盤框)。**例外**:上一條「滑鼠移到停用項上:清掉反白」清掉的反白不補,直到使用者按鍵(指標移回可選項則由 cmdk 自己選那一項);判準 = 清掉之後還沒有新的鍵盤輸入(`command-pointer-release.ts` `cursorStaysReleased`)。
-- **Loading**:Command 本身不管載入,由 consumer 在 `<CommandEmpty>` 裡放 `<CommandLoading label="載入選項中" />`,只在清單裡沒有任何可顯示的選項時看得到;搜尋列仍可打字、不轉圈。長相與理由住 `../SelectMenu/select-menu.spec.md`「Loading」。
+- **Loading**:Command 本身不管載入,由 consumer 在 `<CommandEmpty>` 裡放 `<CommandLoading label="載入選項中" />`,只在清單裡沒有任何可顯示的選項時看得到;搜尋列仍可打字、不轉圈【AI 推導,BL-269】。長相與理由住 `../SelectMenu/select-menu.spec.md`「Loading」。
 - **Empty(no results)**:過濾後 0 筆時 `<CommandEmpty>` 出現,字串 children 自動包成一列訊息;長相、高度、取捨住 `../SelectMenu/select-menu.spec.md`「Empty state」。0 筆的讀屏播報由 Command 根自動渲一份 `CommandEmptyStatus`,消費端不再另放(放了會播兩次)。
 - **清單捲動上限(半列原則)**(2026-11-24 前叫「清單捲動上限 300px」):內容超過上限就在清單內部捲動,**上限讓最後一列切在半列** —— 一眼看得出下面還有、要捲,也不會為了幾 px 出一條捲軸。
   - 一次看幾列固定,像素跟密度與尺寸走:公式 = 群組上內距 + N 列 + 半列。單行列 N = 9(md 312px、sm 274、lg 350;寬鬆密度 md 350),帶說明的兩行列 N = 5(md 280.8px)。N 取標準密度、md 尺寸時最接近 300px 的那個【AI 推導 2026-11-24】。

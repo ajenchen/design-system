@@ -51,7 +51,7 @@ Toast 是**短暫的浮動通知，自動消失**,用於操作結果回饋(成�
 
 ## 何時不用
 
-判準表在 `../Alert/alert.spec.md`「與 Toast / Notice 的分界」。最容易誤用 Toast 的兩種:
+判準表在 `../Alert/alert.spec.md`「與 Toast / Notice 的分界」(匯入失敗、權限不足這種兩邊都可能的失敗,分法也在那裡)。最容易誤用 Toast 的兩種:
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
@@ -83,7 +83,7 @@ Toast 是**短暫的浮動通知，自動消失**,用於操作結果回饋(成�
 2. **疊放上限會把等人處理的那則藏起來**:sonner 只顯示最近 3 則(預設 `visibleToasts` 3,DS 的 `ToasterProps` 不開放改),其餘 `opacity:0; pointer-events:none`,滑鼠移上去展開也看不到、點不到(https://cdn.jsdelivr.net/npm/sonner@2.0.8/dist/index.mjs)。所以就算把一則開成不消失,後面再來 3 則「已儲存」,它就從畫面上不見了。
 3. **不消失的 Toast 會一直蓋著東西**:「落點」不避讓〔UD-H31〕的一條理由是 Toast 會自己消失;等人處理、不消失的那則會一直蓋在代理面板的輸入框這類東西上,直到使用者按 × 關掉。「可關」仍然成立,所以這是削弱那條理由,不是推翻不避讓。
 
-由 user 決定的只有:落點不避讓(「落點」〔UD-H31〕)、需要處理的通知只當入口(「何時用」C17)、「查看」可以放在 Toast 上(「禁止事項」第 4 條)。其餘是 AI 推導,依據就是上面三點。
+這一段的規則裡,由 user 決定的只有:落點不避讓(「落點」〔UD-H31〕)、需要處理的通知只當入口(「何時用」C17)、「查看」可以放在 Toast 上(「禁止事項」第 4 條)。其餘是 AI 推導,依據就是上面三點。
 
 ---
 
@@ -148,7 +148,7 @@ toast({
 })
 ```
 
-- `variant`（選填）：預設 `neutral`（無圖示）；`success` 加綠勾，`info` / `warning` / `error` 換底色和圖示，各自什麼時候用見檔頭 `variants`。「做完了」的回饋（儲存、送出、建立）要不要加綠勾由消費者決定 —— user 2026-11-26 提案原話「我覺得目前可以由消費者決定？預設無圖示，若要加可由消費者自行加？如何？」，同日畫面確認第一批選『A:規格寫明「預設無圖示，要綠勾由消費者自己加」，範例不動』。DS 範例裡儲存類用 `success` 的，就是「自己選擇加綠勾」的示範。
+- `variant`（選填）：預設 `neutral`（無圖示）；`success` 加綠勾，`info` / `warning` / `error` 換底色和圖示，各自什麼時候用見檔頭 `variants`。一次做好幾筆、有成功也有失敗（「已匯入 12 筆，3 筆失敗」）用 `error`:失敗的那幾筆一定要處理【AI 推導】。「做完了」的回饋（儲存、送出、建立）要不要加綠勾由消費者決定 —— user 2026-11-26 提案原話「我覺得目前可以由消費者決定？預設無圖示，若要加可由消費者自行加？如何？」，同日畫面確認第一批選『A:規格寫明「預設無圖示，要綠勾由消費者自己加」，範例不動』。DS 範例裡儲存類用 `success` 的，就是「自己選擇加綠勾」的示範。
 - `title`（必填）：主要訊息
 - `description`（選填）：補充說明，自然換行
 - `action`（選填）：tertiary xs 按鈕
@@ -205,7 +205,7 @@ Toast 固定 **360px**(視窗 600px 以下改整列滿寬),值住 `toast.tsx`,�
 - **Inspector(函式觸發形態)**:Toast 透過 `toast()` **函式觸發**,不是 JSX 元件——anatomy `Inspector` story 以 Controls 編 ToastOptions + 觸發按鈕即時跳出對應通知,取代典型 JSX prop 面板;ToastOptions schema 另完整列於 `Overview` 表格。
 - **無 SizeMatrix**:沒有 `size`;寬度見「寬度(元件級常數)」,字級與內距固定(`../Notice/notice.spec.md`)。
 
-對應 anatomy story:`Overview` + `Inspector` + 元件特有 `ContainerArchitecture`(三層結構解 shadow 陰影 bug) + `ColorMatrix`(Variant × Theme 策略) + `StateBehavior`(dismiss / stacking / pause / swipe) + `Accessibility`。
+對應 anatomy story:`Overview`(含三層容器,解 shadow 陰影 bug) + `Inspector` + `ColorMatrix`(Variant × Theme 策略) + `StateBehavior`(dismiss / stacking / pause / swipe) + `Accessibility`。
 
 ---
 

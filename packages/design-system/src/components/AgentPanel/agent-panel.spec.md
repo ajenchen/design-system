@@ -13,6 +13,7 @@ traits:
 
 > 來源:提案規格 v4(2026-09-01 核心互動全數定案 + 2026-09-02 各單項拍板;設計稿「Task-Desktop」
 > 智慧代理頁 30:306094 六畫面 + 54:174061 附件,間距皆節點實測)。本檔是面板本體的正本;決策卡 / 標誌 / 入口鈕見 `agent-decision-card.spec.md` / `agent-panel-logo.spec.md` / `agent-panel-fab.spec.md`。
+> 先讀 `governance/planning/2026-09-06-agent-principles-v14.md`;2026-08-11 舊規格不得引用。
 
 ## 定位
 
@@ -59,9 +60,9 @@ traits:
 | 靜態說明/導覽提示 | Coachmark / Tooltip | 無對話回合 |
 | 全螢幕沉浸式對話產品 | 產品自建頁面 | 面板定位=側欄輔助,非主畫面 |
 | 一般表單輸入 | Field 家族 | AgentPromptInput 是代理複合輸入盒,非通用欄位 |
-| 代理面板以外的訊息預覽(例:簡訊預覽,呈現收件人手機上的樣子) | 產品用 DS token 自己組;DS 不提供通用訊息氣泡 | AgentMessage 是代理家族的訊息,帶代理語意,我方氣泡一掛上就淡入下滑(「4. AgentMessage」);拿去做非代理畫面會把兩者一起帶進去 |
+| 代理面板以外的訊息預覽(例:簡訊預覽,呈現收件人手機上的樣子) | 產品用 DS token 自己組;DS 不提供通用訊息氣泡 | AgentMessage 是代理家族的訊息,帶代理語意,我方氣泡一掛上就淡入、從下方往上滑(「4. AgentMessage」);拿去做非代理畫面會把兩者一起帶進去 |
 
-最後一列的由來:user 2026-11-26 對「DS 要不要提供代理面板以外用的公開訊息氣泡」(選項由 AI 撰寫,推薦不提供)回覆(逐字)「這些東西是消費者自己要定義的東西吧？」。這是問句,讀成「不提供」是【AI 推導 2026-11-26】,user 有不同意見就改這一列。
+最後一列的由來:user 2026-11-26 對「DS 要不要提供代理面板以外用的公開訊息氣泡」(選項由 AI 撰寫,推薦不提供)回覆(逐字)「這些東西是消費者自己要定義的東西吧？」。這是問句,讀成「不提供」是【AI 推導 2026-11-26】,user 有不同意見就改這一列;例子裡「呈現收件人手機上的樣子」也是 AI 依一般用途推的,沒讀產品程式。
 
 ## 元件規格
 
@@ -71,7 +72,7 @@ traits:
 - 全高;面 = `bg-surface`(浮層的底見下方形態表)。左緣分隔線**只有一個 owner**:可拖時是 ResizeHandle 的 1px line(idle divider / hover border-hover / 拖曳中 primary,同 DataTable 欄間),`resizable=false` 才由容器畫 `border-l border-divider`(同 app-shell aside)。兩者並存會疊成 2px 粗線(2026-09-02 user 抓到「ai agent的為何特別粗」)。
 - Anatomy:`[AgentPanelHeader][AgentConversation flex-1][AgentPromptInput]`;
   AgentDecisionCard 出現時絕對定位貼底覆蓋輸入區。
-- 開合=淡入+自右滑入 `--motion-duration-surface`(模態面板級);減動作停。
+- 開啟=淡入+自右滑入 `--motion-duration-surface`(模態面板級);減動作停。關閉直接收起,沒有退場動畫。
 - **可調寬**(`resizable`,預設開):左緣 `<ResizeHandle direction="horizontal" position="start">`(`patterns/resize-handle`:熱區 7、線 1,與 DataTable 欄寬把手同一顆);**並排與浮層都可拖**(user 2026-10-14 規格 U:4、U:55)。
   - 受控 `width` + `onWidthChange`(拖曳中每格都發,受控端才有即時回饋)/ `onWidthCommit`(一次調整結束發一次:拖曳放開且有位移、鍵盤每按一下;只點一下不發;要落地儲存接這個);或非受控 `defaultWidth`。
   - **無雙擊重設**(2026-09-02 user 拍板;原話(逐字)「第四題,我認為最小寬度設360px,不用做雙擊」,對話紀錄 b1e3fe19 第 55337 行)。
@@ -137,7 +138,7 @@ traits:
 ### 4. AgentMessage(訊息)
 
 - 我方:氣泡 `bg-secondary`、`rounded-md`、內距 8/12、max-width 85%、靠右;
-  進場=淡入+下滑 8、0.15s。代理:無氣泡、全寬、text-body;內文連結由代理層樣式提供(`text-primary` / hover `text-primary-hover` + 底線,長文閱讀需要底線可掃描),**不是** Button link variant。
+  進場=淡入+從下方 8px 往上滑到定位、0.15s。代理:無氣泡、全寬、text-body;內文連結由代理層樣式提供(`text-primary` / hover `text-primary-hover` + 底線,長文閱讀需要底線可掃描),**不是** Button link variant。
 - 附件列(氣泡內文字上方):**`<Chip variant="assist">`**(按鈕語意;位置距氣泡緣左 12 / 上 8、與文字距 8;**chip 相互垂直/水平間距 4** = 與 Combobox 內 Tag 區一致,不是 ChipGroup filter 的 gap-2 —— 2026-09-02 user 拍板,原話(逐字)「我認為bubble內的附件chip之間的垂直與水平間距可以改成4px」「跟 combobox 內的 tag 的間距一致」(原文兩行),對話紀錄 b1e3fe19 第 54454 行)。A11y:`aria-label="附件:{檔名}"`。
 - **長內容不撐破**(2026-12-01,BL-146;下游 workspace 回報):氣泡與代理回覆內文 `break-words`(長網址 / 長字串在最寬處斷行,同 InlineEdit 多行 view);附件長檔名照 Chip 的「長標籤」:chip 最寬 = 附件列(= 氣泡內寬)、標籤截斷、截斷了才用 Tooltip 補全(`../Chip/chip.spec.md`「長標籤」)。閘 `scripts/gates/browser/agent-message-overflow-invariant.mjs`(test-only 範例「長網址與長檔名:泡泡不撐破」)。
 - **代理回覆的內文**(2026-11-26 立):產品把回覆直接放成**不加 class** 的 `p` / `ul` / `ol` / `blockquote`(markdown 轉出來的樣子),當代理那一則的**直接子節點**;間距、項目符號、引用線由代理那一側給,產品不自己加。外面多包一層 `div` 時只有段距會消失,項目符號與引用線還在(見下方「範圍」)。由來:user 2026-11-26 第六輪決策卡 E1 選「A:AgentMessage 代理那一側自帶內文樣式,產品直接放不加 class 的 p / ul / ol / blockquot」(回覆紀錄只存到這裡;選項文字由 AI 撰寫),附意見(逐字)「要確認樣式符合 ds 一致的設計語言且不違背世界級的設計」。下表的值是 AI 依這句意見查 DS 既有值與世界級對照後定的【AI 推導 2026-11-26】,對照與判讀見下一條。
@@ -182,7 +183,7 @@ traits:
   禁自刻(2026-09-02 user 問「此外為何 prompt input的互動跟 text area 不一樣？」→ 收斂為單一住所)。
 - 內距=欄位家族:上 `--field-control-py-md`、左右 `--field-px`、text-body;
   單行=32 等高鐵律。總高驗算:1+28(附件列)+32+40(工具列)+1=102=稿。打的字變多就跟著長高,最高 160(`max-h-40`),再多在框內捲。
-- 附件列=**Tag md 恆帶 ×**(`onRemoveAttachment` 必填;相互間距 4、距內緣 4;user 2026-09-02「prompt input的附件tag都應該要有x吧?」,對話紀錄 b1e3fe19 第 55233 行);單列不換行,
+- 附件列=**Tag md 恆帶 ×**(`onRemoveAttachment` 必填;相互間距 4、距內緣 4;恆帶 × 是【AI 推導,BL-269】,最接近的是 user 2026-09-02 問句「prompt input的附件tag都應該要有x吧?」,對話紀錄 b1e3fe19 第 55233 行);單列不換行,
   超寬=`../OverflowIndicator/overflow-tag-list.tsx` `OverflowTagList`(+N,浮層列出被藏 Tag)—— 與 Combobox 多選的 Tag 列同一份量測(規則 `../Combobox/combobox.spec.md`「單行溢出」)。
   分工:輸入中 Tag(可 dismiss)、送出後 Chip assist —— 送出後用 Chip 有 user 2026-09-02 原話「我就是要用chip在此」(登記簿 UD-I08);輸入中用 Tag 是 AI 推導(BL-269)。
 - 鍵盤:`Enter` 送出、`Shift+Enter` 換行;**輸入法組字中的 `Enter` 是選字,不送出**(判準全 DS 一支 `../../lib/ime-composition.ts` `isImeComposing`,不能只看 `isComposing`:Safari 用注音按 Enter 選字的那一顆 `isComposing` 已是 false、只剩 `keyCode` 229)。
@@ -200,7 +201,7 @@ traits:
 
 - 決策完成後在對話流中的靜態回執:`border-border rounded-md`;問題=fg-secondary、
   答案=foreground。無互動。只用在**送出**;決策卡**取消**時沒有答案可列,對話只記一行取消(`./agent-decision-card.spec.md`「接 AI 的產品端」第 3 點;
-  展示頁「決策回執」兩種都畫,2026-11-15)。
+  test-only 範例「決策回執」兩種都畫,2026-11-15)。
 
 ### 附:歷史浮層(消費現成,不新增公開元件)
 
@@ -234,9 +235,9 @@ traits:
 
 | 場景 | 動畫 | 級距 |
 |---|---|---|
-| 面板開合 | 淡入+右滑 | `--motion-duration-surface` 250ms |
+| 面板開啟(關閉沒有退場動畫) | 淡入+自右滑入 | `--motion-duration-surface` 250ms |
 | 浮層遮罩(AI agent 為浮層時)| 淡入,與面板同相 | `--motion-duration-surface` 250ms;減動作停 |
-| 訊息/決策卡 進場 | 淡入 + 8px 位移(值由元件的 tw-animate-css 幾何 class 帶) | `--motion-duration-overlay` 150ms |
+| 我方氣泡/決策卡 進場 | 淡入 + 從下方 8px 往上滑到定位(值由元件的 tw-animate-css 幾何 class 帶) | `--motion-duration-overlay` 150ms |
 | 送出↔停止 切換 | 淡入,不位移 | `--motion-duration-overlay` 150ms |
 | 非最後一則的工具列(懸停/聚焦才出現) | 瞬間出現(滑過造成的變化不做過渡) | 0 |
 | 思考塊開合 | Radix Collapsible + disclosureMotion | `--motion-duration-disclosure` 200ms standard |
@@ -278,7 +279,7 @@ traits:
 | 浮層 | 在面板內,裡面沒有任何浮層 | **關閉面板**(= ×:開關紀錄變關;對話、草稿、閱讀位置保留,見「關閉不等於卸載」;決策卡關掉 ≠ 回答,重開時還在);焦點回入口鈕 | — |
 | 浮層 | 底下壓著有網址的 modal、焦點在面板 | 關閉面板,modal 留著(與點遮罩的 a 案同一個結果) | 交給露出來的 modal |
 | 浮層 | 輸入法組字中 | 只取消組字,什麼都不關(`../../lib/ime-composition.ts`) | 照上列 |
-| 任一 | 焦點在決策卡裡(**先於上面兩列「裡面沒有任何浮層」**—— 卡片自己算一層) | **取消決策卡**(= 卡片的 ×:不送答案;規則與由來見 `./agent-decision-card.spec.md`「關閉」條);焦點回對話輸入框,面板不動 | 照上列(焦點已在輸入框) |
+| 任一 | 焦點在決策卡裡(**先於上面兩列「裡面沒有任何浮層」**—— 卡片自己算一層) | **取消決策卡**(= 卡片的 ×:不送答案;規則與由來見 `./agent-decision-card.spec.md`「關閉」條);焦點回對話輸入框,面板不動。【AI 推導 2026-11-15,不在上方「決定來源」那次核准裡】 | 照上列(焦點已在輸入框) |
 | 任一 | 焦點在面板裡改過、還沒存的欄位 | 欄位自己那一層先(`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」;宣告了卻沒認領的那一下照常往下關,不困住使用者) | 照上列 |
 | 任一 | 焦點在面板外(Menu / Main / Dialog)且那裡開著浮層 | 關該區自己的浮層,不跨區碰面板(作用域封閉在焦點所在區) | — |
 

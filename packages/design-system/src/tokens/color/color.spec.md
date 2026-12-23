@@ -23,7 +23,7 @@
 | 中性底、狀態色淡底 | placeholder、caption、弱化圖示 | `text-fg-muted` |
 | 中性底 | 可以點的文字 | `text-primary`,滑過 `text-primary-hover`、按住 `text-primary-active`;危險操作 `text-error` |
 | 中性底、狀態色淡底 | 有顏色的說明文字(錯誤訊息、狀態描述) | `text-{info,success,warning,error}-text`,滑過不換色 |
-| 中性底 | 單獨表示結果的圖示(完成、失敗) | `text-success` / `text-error`(唯一來源 `../../components/FileItem/file-item-status.ts`) |
+| 中性底 | 單獨表示結果的圖示(完成、失敗) | `text-success` / `text-error`(FileItem 與 TreeView 共用 `../../components/FileItem/file-item-status.ts`;ProgressBar 自己寫一份,圖示與顏色相同,`../../components/ProgressBar/progress-bar.tsx` 的 `STATUS_ICON`) |
 | 類別色淡底 | 任何文字、圖示 | `--color-{hue}-7` |
 | 飽和的實心底 | 任何文字、圖示 | `text-on-emphasis`;亮色底(`--warning`、yellow、amber、lime)用 `text-on-emphasis-dark` |
 | 中性實心底(neutral-9) | 任何文字、圖示 | `text-inverse-fg` |
@@ -100,7 +100,7 @@
 | Badge 層級(high / medium) | **Semantic**(`--info`、`--info-subtle`、`--info-text`) | 資訊狀態,不是操作 |
 | 錯誤訊息、驗證錯誤 | **Semantic**(`--error`、`--error-text`) | 系統出了問題 |
 
-- **類別色 `red` 跟錯誤色沒有關係**:`red` = `--color-red-*`(色相 25,跟 `--brand` 同族),`--error` = `--color-deep-orange-6`(色相 38)。類別色名一律 1:1 對 `--color-{hue}-*`,主人是 `../categorical-color.ts`。
+- **類別色 `red` 跟錯誤色沒有關係**:`red` = `--color-red-*`(色相 25,跟 `--brand` 同族),`--error` = `--color-deep-orange-6`(色相 38)。類別色名一律 1:1 對 `--color-{hue}-*`,主人是 `../categorical-color.ts`。各規格說的「紅字、紅色」都是 `--error`(看起來偏橘)。
 - 語意 token 經 `@theme inline` 變成 class,元件寫 `bg-primary`、`bg-error`;Tag / Avatar 讀原料用任意值 `bg-[var(--color-blue-6)]`。
 
 ## Surface 分層（非常重要）
@@ -363,7 +363,7 @@ Semantic token 按**畫的是什麼**分家,**不同家的 token 不能互借**,
 - 為什麼不直接用 `--foreground`:它是中性底的主文字,淺色時是深色,放在飽和底上不會變白。
 - 做成一對而不是一個固定的白,同 Material 的 `on-primary`([深色](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-sys-color.scss#L34)、[淺色](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-sys-color.scss#L93))、Polaris `color-text-brand-on-bg-fill`([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-tokens/src/themes/base/color.ts#L747))。
 - ❌ 淡底(step-1)上不用這一對,用 `--foreground` 或 `--color-{hue}-7`。
-- ❌ 不當底色用,它們是文字 token。例外是站在填色底上、用 CSS 底色畫出來的白色標記:Switch 與 Slider 的把手(深色的 `--surface` 半透明,拿來畫會露出底下的軌道;user 2026-06-12 拍板,`../../components/Slider/slider.spec.md`「常見錯誤(避免)」)、日期格選中日的今天短桿(`../../components/DateGrid/date-grid.spec.md`)。
+- ❌ 不當底色用,它們是文字 token。例外是站在填色底上、用 CSS 底色畫出來的白色標記:Switch 與 Slider 的把手(深色的 `--surface` 半透明,拿來畫會露出底下的軌道,`../../components/Slider/slider.spec.md`「常見錯誤(避免)」;Slider 2026-06-12 改成這樣、Switch 本來就是這樣,兩者都查無使用者逐字原話【AI 推導】)、日期格選中日的今天短桿(`../../components/DateGrid/date-grid.spec.md`)。
 - 閘:`scripts/gates/static/categorical-color-invariants.mjs` I4(該白卻深、該深卻白都紅)、I6(擋元件自己寫死實心底的字色)。
 
 ### `--inverse-*` namespace：inverse surface 上的內容色
@@ -392,6 +392,8 @@ Semantic token 按**畫的是什麼**分家,**不同家的 token 不能互借**,
 | **滑過 / 按住** | 連結滑過、Tag 移除鈕滑過 | `--{名}-hover` / `--{名}-active` | 兩個主題都是滑過較亮、按住較暗 |
 
 - 站在 step-6 實心底上的字不用 step-7,用 on-emphasis 配對。
+- **狀態圖示用哪一階,看它站在什麼底上**【AI 推導】:白底、灰底上用 step-6(`text-info` / `text-success` / `text-error`;例:FileItem 與 TreeView 的結果圖示、ProgressBar 結束時的圖示、CircularProgress 的圓弧);同色淡底上用 step-7 `--{status}-text`(例:Alert 淡底的圖示)。
+- **錯誤訊息有兩個顏色,要不要統一還沒有定**【AI 推導】:表單照上表用 `text-error-text`;資料表格子裡的用 `text-error`(`../../components/DataTable/data-table.spec.md`「Overlay + cell error SSOT(Phase 9)」)。
 - `-active` 與 step-7 在淺色同值、深色方向相反:按住要壓暗,閱讀要拉開對比。不可互相代替。
 - **已定案維持**:淡底上 yellow / lime / amber / green / orange 的 step-7 文字對比 2.46–3.82,未達 AA;user 2026-09-29「要我拍板的第一題就照舊規格」,a11y 基線記為已知。
 
@@ -636,7 +638,7 @@ muted / secondary 的唯一住所。兩顆都是**平常就在**的淡灰底,差
 | `border-divider` | neutral-4(淺 9% / 深 15%) | 分隔線,與相接的外框(下一段) |
 | `border-[var(--border-opaque)]` | neutral-5 不透明 | 旁邊的底不是白的時候用(停用的灰底、巢狀容器),才不會跟底混出別的顏色 |
 
-持續選中的框線與文字用語意本體(`border-primary text-primary`),不用 hover 階:持續的狀態用最穩定的那一階,一閃而過的才用 hover 階,兩者才分得開【AI 推導】。
+持續選中的框線與文字用語意本體(`border-primary text-primary`),不用 hover 階:持續的狀態用最穩定的那一階,一閃而過的才用 hover 階,兩者才分得開【AI 推導】。例外:Steps 目前那一步的外環與 sm 的空心圈一直都用 hover 階(例:`--info-hover`),不是滑過的回饋;哪種狀態用哪一顆 → `../../components/Steps/steps-state-visuals.spec.md`「Focus marker — Outer ring」【AI 推導:照現在的畫面維持】。
 
 ### T-junction connectivity 原則(2026-05-04 升 SSOT)
 

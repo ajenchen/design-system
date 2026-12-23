@@ -74,12 +74,12 @@ Accordion 是**垂直堆疊、可收合的多區塊容器**——每個 item 由
 - **Content 文字**:次要閱讀色—— 主資訊在 trigger,展開內容是補充
 - **焦點框**:鍵盤 focus 畫內描邊(`focus-visible:focus-ring-inset`,往內 2px)—— trigger 撐滿標題列高,往外 +2px 會壓到下方內容區;幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」
 - **焦點框不壓字**:trigger 左右各補一個焦點框的位置 = 框寬 2px + `--stack-gap` 2px = 4px,再以同寬的負外距借回(`accordion.tsx` `ACCORDION_TRIGGER_FOCUS_ROOM_CLASS`)。結果:框內緣離字與箭頭 **2px**;平常畫面字的左緣仍對齊項目底線左端、箭頭右緣仍對齊底線右端,**零位移**,只有鍵盤聚焦時框落在字外 2px、左右比底線各寬出 4px
-  - 依據:user 2026-09-23 在日期格焦點框選 D 的理由「我會想要選D,因為 c的白線幾乎要切到文字了，你覺得呢？」(`focus-canonical.md`「這條規則的來源總帳(M36)」段逐字);手風琴標題照做 = user 2026-11-26 選「A:零位移補內距(推薦)」;4px 的拆法與負外距借回是 AI 推導。與分頁同一條(`../Tabs/tabs.spec.md`「焦點框不壓字」)
+  - 依據:user 2026-09-23 在日期格焦點框選 D 的理由「我會想要選D,因為 c的白線幾乎要切到文字了，你覺得呢？」(`ds-canonical/references/focus-sources.md`「這條規則的來源總帳(M36)」段逐字);手風琴標題照做 = user 2026-11-26 選「A:零位移補內距(推薦)」;4px 的拆法與負外距借回是 AI 推導。與分頁同一條(`../Tabs/tabs.spec.md`「焦點框不壓字」)
   - 閘:`scripts/gates/browser/focus-indicator-invariants.mjs` F7(框內緣到字 ≥ `--stack-gap`、字左緣 / 箭頭右緣 = 項目兩端;對照組 `--selftest-focus-room`)
 
 **為什麼 hover 不用底線**:shadcn 預設 trigger 帶 `hover:underline`(<https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/accordion.tsx#L37>),但 trigger 是就地展開本頁區塊、不是跳轉,不借用連結的底線訊號。改用文字色 tint 弱化仍保留可點擊提示 —— 完全不變色會讓使用者不確定能否點擊,「失去可點擊提示」的風險大於「被誤以為是 link」。
 
-完整 class / token 對照見 anatomy story(`ColorMatrix` + `SizeMatrix`)。
+完整 class / token 對照見 anatomy story(`ColorMatrix`;尺寸在 `Inspector`)。
 
 ---
 

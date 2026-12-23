@@ -126,7 +126,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 | **inline-trigger**(= 觸發欄位內的搜尋框,`searchIn='trigger'`) | 單選 + 需快速 type-and-pick(選完收起);多選 opt-in 時每選一位清空關鍵字、接著打下一位 | `<Select searchable />` / `<Combobox searchable searchIn='trigger' />` / `<PeoplePicker value={person} />` / `<PeoplePicker value={[...]} searchIn='trigger' />`(沒有 `multi` prop,見「單選 vs 多選」)|
 | **panel-top**(= 浮層內搜尋框,`searchIn='menu'`) | 多選 + 連續勾同一批結果(選完關鍵字保留、焦點留在搜尋框) | `<Combobox searchable searchIn='menu' />` / `<PeoplePicker value={[...]} />`(multi default menu)|
 
-關鍵字去留與選完焦點的單一住所 = `../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」與「A11y 預設」Focus 段;本表只標型態。範例 = `people-picker.stories.tsx`「多人 × 欄位內搜尋」(閘 `scripts/gates/browser/searchable-menu-focus-invariant.mjs` 從 index 讀到它)。
+關鍵字去留與選完焦點的單一住所 = `../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」與「A11y 預設」Focus 段;本表只標型態。範例 = `people-picker.stories.tsx`「多人」(上面在選單裡搜尋,最下面兩個欄位在欄位裡搜尋);閘 `scripts/gates/browser/searchable-menu-focus-invariant.mjs` 從 Storybook index 找出每一個可搜尋的選單來量。
 
 ### Trigger display SSOT canonical table(2026-05-15 v3 user verbatim 整理)
 
@@ -281,12 +281,15 @@ interface PersonData {
 
 ## Anatomy story 結構
 
-PeoplePicker 是 **composite Field Control**(Field shell + Avatar + SelectMenu),anatomy 採 DS 標準結構 + 元件特有矩陣:
+PeoplePicker 是 **composite Field Control**(Field shell + Avatar + SelectMenu),規格頁留:
 
-- `Overview` —— 預設視覺概覽
-- `Inspector` —— 互動式 prop 試玩(`mode` × `size` × `disabled` 即時切換,搭 `SAMPLE_PEOPLE` fixture)
-- 元件特有 `ModeMatrix`(single / multi)+ `PersonValueType`(value 結構)—— Inspector 單一組合無法同時並列的跨模式 / 多值對照,由矩陣補齊
-- 標準 `SizeMatrix` / `ColorMatrix` / `StateBehavior`(真實 Assignee picker 場景)
+- `Overview` —— 單人與多人的樣子、值與回傳格式、人員資料、常用屬性
+- `Inspector` —— 即時切換 `mode` × `variant` × `size` 與載入
+- `SizeMatrix` —— 單行高度與頭像尺寸
+- `StateBehavior` —— 頭像放不下、唯讀時看名片
+- `Accessibility`
+
+不另做 ColorMatrix:外框色與四種模式的顏色是輸入欄位共用的(`../Field/field-controls.spec.md`)。
 
 ---
 
@@ -315,7 +318,7 @@ PeoplePicker 是 **composite 元件**(包 `<Select>` / `<Combobox>`),主 API 是
 - **停用某一位(`PersonData.disabled` + `disabledReason`)**:例:休假中不可指派。user 2026-11-29「人員要可以停用吧？記得這個要做不要漏掉，但不一定要這版上」。
   - 行為與長相照選單停用項同一套:帶原因的方向鍵停得到、不能選,停到或滑過時原因出在選項右側(Tooltip),讀屏固定念;沒原因的照舊跳過;原因不寫進 `description`(`../SelectMenu/select-menu.spec.md`「邊界案例」Disabled option,行為 owner `../Command/command.spec.md`「邊界案例」Disabled item)。
   - 只影響選單裡那一列:已選值的顯示不變。
-  - 頭像照既有規則:不變暗(`../Menu/menu-item.spec.md` `startContent` 段「與 `avatar` 不變暗的分界」)、滑過照出名片(`../Avatar/avatar.spec.md`「Avatar HoverCard 原則」)【AI 推導:兩條既有規則套到停用列】。範例 `people-picker.stories.tsx`「停用某位成員」。
+  - 頭像照既有規則:不變暗(`../Menu/menu-item.spec.md` `startContent` 段「與 `avatar` 不變暗的分界」)、滑過照出名片(`../Avatar/avatar.spec.md`「Avatar HoverCard 原則」)【AI 推導:兩條既有規則套到停用列】。範例 `people-picker.stories.tsx`「單人」的「重新指派負責人」,休假中的 Eric Tsai。
 - **Loading(async people fetch)**:用 `optionsLoading`,見「Loading」段。
 - **Empty(no search results)**:`emptyText`,見「搜尋」段;只在真的沒有任何可選時 —— 遠端搜尋還沒打字是建議群組或「輸入關鍵字搜尋」;無 creatable mode(人員不可建立)。
 - **Empty(no value selected)**:trigger 顯 placeholder「請選擇人員」(多選 `value=[]` 同,不畫頭像堆疊);詳「Trigger display SSOT canonical table」B-D 段。
@@ -359,7 +362,7 @@ PeoplePicker 是 **composite 元件**(包 `<Select>` / `<Combobox>`),主 API 是
 - **單選選完(Enter / 點選)收起後**觸發器拿回焦點,同樣只有邊框轉色、**不畫外框**(Field 家族一致;起因是 user 問「people picker 明明是可以打字的輸入框，按照畫框原則在此情境是要畫成外框的嗎？」與「Combobox 和 select 這兩大類的鍵盤焦點是否設計不一致？」)。多選收起前焦點留在搜尋框。
 - 閘:`virtual-cursor-modality-invariant.mjs` G 段。
 
-移除已選人員後的 focus order 消費 Combobox collection contract：下一個 remove control → 前一個 → owner combobox trigger，禁止 focus 掉到 `body`(實作全 DS 一支 `../../lib/collection-removal-focus.ts`)。Stack avatar remove button 必保留 `data-collection-remove` marker 供 owner 統一接管。移到只剩 1 位時那一位降階成單人樣子、沒有 ×(§C「互動」列),下一個 / 前一個都沒有 → 焦點回欄位(範例 `people-picker.stories.tsx`「移除焦點接力驗證」)。
+移除已選人員後的 focus order 消費 Combobox collection contract：下一個 remove control → 前一個 → owner combobox trigger，禁止 focus 掉到 `body`(實作全 DS 一支 `../../lib/collection-removal-focus.ts`)。Stack avatar remove button 必保留 `data-collection-remove` marker 供 owner 統一接管。移到只剩 1 位時那一位降階成單人樣子、沒有 ×(§C「互動」列),下一個 / 前一個都沒有 → 焦點回欄位(由 `people-picker.stories.tsx`「移除焦點接力驗證」的 play 量)。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

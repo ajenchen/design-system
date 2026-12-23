@@ -222,7 +222,7 @@ const openRef = React.useRef<(() => void) | null>(null)
 - 身分:容器 `role="grid"`(`aria-label="已上傳的檔案"`)、每列 `role="row"`(可聚焦,焦點框 = 內描邊 `focus-visible:focus-ring-inset`,同 FileItem 整列焦點框的幾何,`focus-canonical.md`「框怎麼畫」;**compact 清單裡有進度條的列**(傳送中 / 失敗,進度條貼列底)框改畫在列自己的 `::before` 框圖層、在進度條那一段連同兩端各 2px 的縫挖空,列本身不畫全域外描邊 —— 框圖層與遮罩都由 FileItem 提供(`FILE_ITEM_RING_LAYER_CLASS` / `fileItemRingCutoutStyle`,挖的位置與進度條同源),規則與理由見 `../FileItem/file-item.spec.md`「焦點框 × 貼著列底的進度條」)、列的唯一子元素 FileItem `role="gridcell"`。
 - 為什麼是 grid / row / gridcell:W3C listbox 模式明說選項裡不能互動,「To present a list of interactive elements, see the Grid Pattern」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/listbox/listbox-pattern.html#L31-L33>);列上多動作的清單這樣標:Fluent List「the list item roles should be `grid`, and `row` … each direct child of the `ListItem` component has a role `gridcell`」(<https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-list/stories/src/List/ListDescription.md#L58>)。容器與列用 `div`,不用 `ul` / `li`:它們不准換成這些角色(W3C ARIA in HTML,<https://www.w3.org/TR/html-aria/#el-ul>、<https://www.w3.org/TR/html-aria/#el-li>)。
 - **沒有 `onRemove`、也沒有任何一列有產品動作(`fileActions` 全部回傳 `null` 或沒傳)的唯讀清單維持純 `ul` / `li`,不是焦點站**:列上沒有可操作的東西(`focus-canonical.md`「問題一」:不可操作 → 不可聚焦)。只有 `fileActions`、沒有 `onRemove` 時,清單照上表是一個停靠點。
-- 按鈕上的 `↑` `↓`、「先回到本列再離開」、唯讀清單不收成一站:AI 推導(`keyboard-model-canonical.md` 來源總帳);`Esc` 不規定(同該檔)。
+- 誰定的:按鈕上的 `↑` `↓` = AI 推導、user 2026-09-26 整批同意(`../../../ds-canonical/references/keyboard-model-sources.md`);「先回到本列再離開」、唯讀清單不收成一站 =【AI 推導】。`Esc` 不規定(`keyboard-model-canonical.md`「列上有小按鈕的一串」)。
 - 驗證:`file-upload.stories.tsx`「檔案清單鍵盤走法驗證」與「頁首開檔與列上動作驗證」。
 
 ---

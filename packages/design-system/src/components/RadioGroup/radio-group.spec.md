@@ -48,7 +48,7 @@ RadioGroup 是**互斥單選且全選項可見**的表單控件——從 2-5 個
 
 **與 SegmentedControl 的分界**(唯一住處;【AI 推導】,兩邊原本的例子都成立):選項要讀描述、價格或互相比較才選得下去 → RadioGroup;選項只有短標籤、選了只是換下方欄位或檢視 → SegmentedControl。例:付款方式只有「信用卡 / 銀行轉帳 / 現金」三個名稱 → SegmentedControl;每個付款方式帶手續費與入帳時間說明 → RadioGroup。
 
-其他情境照 `../Checkbox/checkbox.spec.md`「該用哪一個」:超過 5 個或空間不夠 → `Select`;選項多到要搜尋 → `Select` + `searchable`(RadioGroup 不支援搜尋);可以選好幾個 → `Checkbox`;一件事的是 / 否 → `Switch`(立刻生效)或單個 `Checkbox`(隨送出)。
+其他情境照 `../Checkbox/checkbox.spec.md`「該用哪一個」:超過 5 個或空間不夠 → `Select`,要逐項比較也一樣(說明放進選項的第二行)【AI 推導】;選項多到要搜尋 → `Select` + `searchable`(RadioGroup 不支援搜尋);可以選好幾個 → `Checkbox`;一件事的是 / 否 → `Switch`(立刻生效)或單個 `Checkbox`(隨送出)。
 
 ---
 
@@ -78,7 +78,7 @@ RadioGroup 是**互斥單選且全選項可見**的表單控件——從 2-5 個
 
 **view**:不畫 radio 圈,只畫選中項的 label 純文字(沒有值時顯示 Field 的空值符號)。字級走家族「(e) View typography canonical」,與 edit 選項 label 同字級;**禁**裸 span,會吃到瀏覽器預設 16px(閘 `scripts/gates/browser/field-view-typography-invariant.mjs`)。
 
-**readonly**:放在 Field 裡 → 唯讀灰框 + 選中項 label(同 Select 唯讀);單獨用 → 長相不變、鎖互動。規則 → `../SelectionControl/selection-item.spec.md`「唯讀」。
+**readonly**:放在 Field 裡 → 唯讀灰框 + 選中項 label(同 Select 唯讀)【AI 推導,BL-269】;單獨用 → 長相不變、鎖互動。規則 → `../SelectionControl/selection-item.spec.md`「唯讀」。
 
 ---
 

@@ -44,9 +44,9 @@ SegmentedControl 是**互斥多選一的 compact control**——從 2–5 個選
 ## 何時用
 
 - **表單內的互斥選項**：對齊（左 / 中 / 右）
-- **Filter / toolbar 的分段切換**：全部 / 進行中 / 已完成、日 / 週 / 月、檢視模式（清單 / 看板 / 行事曆）—— 限工具列尺度（跟其他控件並排）；頁面層級、使用者自建的檢視分頁（尾端「+」新增一個檢視）用 `Tabs`，見下「與 Tabs 的分界」
+- **Filter / toolbar 的分段切換**：全部 / 進行中 / 已完成、日 / 週 / 月、檢視模式（清單 / 看板 / 行事曆）—— 限工具列尺度（跟其他控件並排）；使用者自己建、擺在頁面最上面當分頁的檢視（尾端「+」新增一個檢視）用 `Tabs`，見下「與 Tabs 的分界」
 - **Chart 的資料維度切換**：本週 / 本月 / 本季
-- **「選了之後下方欄位跟著變」的 form section**：只有名稱的付款方式、配送方式（要讀描述 / 價格才能選 → `RadioGroup`，分界見 `../RadioGroup/radio-group.spec.md`「何時不用」）
+- **「選了之後下方欄位跟著變」的 form section**：只有名稱的付款方式、配送方式（要讀描述 / 價格才能選 → 5 個以內 `RadioGroup`、超過用 `Select`，分界見 `../RadioGroup/radio-group.spec.md`「何時不用」）
 
 ## 何時不用
 
@@ -232,7 +232,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 - **最少 2 個 item**——只有 1 個沒有選擇語意，應直接用 `Button pressed`
 - **最多 5 個 item**——超過 5 個視覺會過窄、label 被截斷，改用 `Select`（`RadioGroup` 自己的上限也是 5 個）
 - **不支援 overflow / scroll**——若選項可能超出容器寬度，代表選錯元件了(工具列變窄才放不下的不算:換成選單鈕,見「何時不用」工具列變窄那列;其他東西放不下怎麼辦 → `../../patterns/horizontal-overflow/horizontal-overflow.spec.md`「一排東西放不下時怎麼辦」)
-- **未傳 `value` / `defaultValue`**：初始無選中 item，違反 radio 語意——不允許，consumer 必提供 default value。本元件沒有「還沒選」這種狀態:題目要先空著等使用者選 → `RadioGroup`(`value=null` 合法,`../RadioGroup/radio-group.spec.md`「邊界案例」)。Dialog 寫的「沒有選中的落第一個可用項」(`../Dialog/dialog.spec.md`「A11y 預設」)是漏給值時的焦點保底,不代表可以不給
+- **未傳 `value` / `defaultValue`**：初始無選中 item，違反 radio 語意——不允許，consumer 必提供 default value。本元件沒有「還沒選」這種狀態:題目要先空著等使用者選 → `RadioGroup`(`value=null` 合法,`../RadioGroup/radio-group.spec.md`「邊界案例」)【AI 推導】。Dialog 寫的「沒有選中的落第一個可用項」(`../Dialog/dialog.spec.md`「A11y 預設」)是漏給值時的焦點保底,不代表可以不給【AI 推導】
 - **點擊已選中 item**：不取消選取——wrapper 忽略 Radix single ToggleGroup 的 deselect（空字串），維持「恆有一值」的 radio 語意
 - **個別 item disabled**：方向鍵停不停看有沒有給原因,見「狀態 › disabled」
 - **所有 item disabled**：整組無可聚焦 item，Radix roving focus 將 group 的 tab 停留點設為 `tabIndex=-1`，Tab 直接跳過
@@ -254,7 +254,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 
 SegmentedControl 只有「選中 / 未選」兩種 **state**、沒有強調層級 variant,逐 variant 列色的 ColorMatrix 不適用;狀態色由 `StateBehavior` 覆蓋。
 
-對應 anatomy story:`Overview` + `Inspector`(Controls 即時切 `size` × `width` × `iconOnly`)+ `SizeMatrix` + `StateBehavior` + 元件特有 `FullWidthMatrix` + `IconOnlyMatrix` + `Accessibility`。
+對應 anatomy story:`Overview` + `Inspector`(Controls 即時切 `size` × `width` × `iconOnly`)+ `SizeMatrix`(四種尺寸與兩種寬度)+ `StateBehavior` + `Accessibility`;撐滿與純圖示在 `Inspector` 切換著看。
 
 ---
 

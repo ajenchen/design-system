@@ -47,7 +47,7 @@ Chart 把一組數列(時間、類別、比例)畫成折線 / 柱狀 / 圓餅 / 
 | 單一大數字 KPI（今日營收 $12,345）| 大字數字（純文字） | 單值不需要視覺化 |
 | 2-3 個小數字對照 | `DescriptionList` / table | 數字本身就夠清楚 |
 | 列表式資料 | `DataTable` | 要逐列看、排序、篩選;圖表看不到細節 |
-| 即時系統狀態指示(online/offline) | `Tag`(文字寫出狀態) | 狀態不是數據 |
+| 即時狀態指示(online/offline) | 系統、服務 → `Tag`(文字寫出狀態);人在不在線 → Avatar 的 `status` | 狀態不是數據 |
 
 ## 近親元件分界
 
@@ -164,7 +164,7 @@ const config = {
 - **無 SizeMatrix**:高度由比例或 `className` 決定(見「定位」)。
 - **無 StateBehavior**:圖表不能操作(鍵盤聚焦時有全域焦點框);滑過時出現的提示與滑過指示是給人看的資訊,不是元件狀態。
 
-對應 anatomy story:`Overview`(多種 chart 類型實例)+ `Inspector`(chart-type playground)+ `CategoryTokens`(元件特有 5 色 categorical token)+ `ColorMatrix`(tooltip/legend/grid 視覺 token)+ `Accessibility`(無障礙)。
+對應 anatomy story:`Overview`(多種 chart 類型實例)+ `Inspector`(chart-type playground)+ `ColorMatrix`(5 色 categorical token 與 tooltip/legend/grid 視覺 token)+ `Accessibility`(無障礙)。
 
 ---
 

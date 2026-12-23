@@ -51,6 +51,8 @@ benchmark:
 
 **為什麼兩家族?** 因 overlay 標題區可能附小標 / 說明(Dialog / Sheet 標題 + 說明、決策卡小標 + 題目)— 剛性高度會切掉。Chrome 家族 永遠 single-row(toolbar / nav),高度要跟側欄、工具列對齊 — 剛性高度給 layout 預測性。
 
+標頭裡的按鈕、欄位、分段控制,兩家族都一律 `sm`(規則在「4. Dismiss icon button(close X)」)。
+
 ## Chrome header 選型 canonical(2026-04-22 v5 整合;2026-12-22 自 uiSize.spec.md 搬來)
 
 **先用上面「選哪個 header」判這條標頭坐在常駐 chrome 還是浮層上;這一段講高度怎麼做。** 現成的兩個元件已經照這裡做好:常駐 chrome 用 `ChromeHeader`(固定高),浮層用 `SurfaceHeader`(上下內距撐高),不用再選。要做一種新的 surface、兩個元件都套不上時,才自己跑下面這題。
@@ -330,7 +332,7 @@ ChromeHeader 內部用 `<header>` element(非 `<div>`)。HTML5 spec 允許 secti
 
 **`leadingRail` 左格 —— 右邊線跟鈕同高,不撐滿頁首**:左格寬 = `--sidebar-width-icon`、內容水平置中(跟側欄收合後的圖示同一條垂直線)。左格高 = 鈕高(md 28 / lg 32)、中線 = 總高 ÷ 2(「3. Vertical rhythm」B 家族),右邊線只有這一段,不碰頁首頂、也不碰底線;左右位置跟側欄收合後的右邊線同一條垂直線,展開與收合都一樣。依據:user 2026-12-22 看過兩種畫法的對照圖後的原話(逐字)「不要撐滿這樣主header的視覺完整性才比較高吧」;這取代 2026-12-18 由 AI 從 user 2026-05-21「toggle button的容器右側應該要有分隔線吧該分隔線在sidebar收合時，會跟sidebar右側的分隔線連成一線」(8329015a1 commit 訊息逐字)推出的「從頁首頂畫到底線」。閘:`scripts/gates/browser/header-tabs-slot-invariants.mjs` H4。
 
-**不開**:`density?: 'md'|'lg'` 或只鎖標題列密度的 prop(M21:任意 density 等於把密度做成樣式變體)。ChromeHeader 一律跟所在那一塊的密度;要鎖密度就鎖整塊(`density.spec.md`「Canonical 情境 3 — 局部覆蓋」),只鎖標題列,標題會跟下面內容的左緣對不齊(同檔 Anti-patterns「把 density/layout-space lock 設在 header primitive」)。標題列元件上不准直接寫 `data-density` / `data-ui-size` / `data-layout-space`(閘 `scripts/gates/browser/overlay-density-lock-invariant.mjs` L3)。
+**不開**:`density?: 'md'|'lg'` 或只鎖標題列密度的 prop(M21:任意 density 等於把密度做成樣式變體)。ChromeHeader 一律跟所在那一塊的密度;要鎖密度就鎖整塊(`density.spec.md`「Canonical 情境 3 — 局部覆蓋」),只鎖標題列,標題會跟下面內容的左緣對不齊(同檔 Anti-patterns「把 density/layout-space lock 設在 header primitive」)【AI 推導 2026-11-14】。標題列元件上不准直接寫 `data-density` / `data-ui-size` / `data-layout-space`(閘 `scripts/gates/browser/overlay-density-lock-invariant.mjs` L3)。
 
 ### 空 children / action state 契約(rendering contract)
 

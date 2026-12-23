@@ -134,9 +134,9 @@ col.accessor('price', {
 - **edit**:原生 `<input>`,consumer 的 `aria-*` 與其他屬性轉到它身上;`aria-invalid` / `aria-required` / `aria-describedby` / `aria-errormessage` 由它自己從 Field 接(`../Field/field.spec.md`「驗證與 aria 屬性」)。
 - **view / readonly / disabled**:畫的是格式化後的文字,沒有原生 input,三者讀屏語意不同:
   - `view` = 純展示文字,不宣告角色。
-  - `readonly` = **可 Tab、不可編輯**:外框 `tabIndex=0` + `role="textbox"` + `aria-readonly`,名字取 consumer 的 `aria-label`、沒傳就接 Field 標籤(規則住 `../Field/field-controls.spec.md`「Focus 行為」readonly 那段)。
+  - `readonly` = **可 Tab、不可編輯**:外框 `tabIndex=0` + `role="textbox"` + `aria-readonly`,名字依序取 consumer 的 `aria-label`、`aria-labelledby`,都沒傳就接 Field 標籤(規則住 `../Field/field-controls.spec.md`「Focus 行為」readonly 那段)。
   - `disabled` = 不可聚焦,外框帶 `aria-disabled`。
-  - 除了 readonly 的 `aria-label` 外,不轉發 consumer 其他 `aria-*`。
+  - 除了 readonly 的 `aria-label` / `aria-labelledby` 外,不轉發 consumer 其他 `aria-*`。
 
 **Keyboard 行為**:
 

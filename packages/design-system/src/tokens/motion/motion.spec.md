@@ -42,7 +42,7 @@ benchmark:
 | `MOTION_DELAY_CLOSE_MS` | `200ms` | 滑過打開的內容卡關閉(HoverCard、Avatar 名片、+N 溢出清單;Tooltip 與點擊打開的浮層沒有這段延遲) | 不小心滑出去又回來時不會關掉;不比打開的等待長 |
 | `MOTION_DELAY_SKIP_MS` | `300ms` | Tooltip 掃描窗口(Provider `skipDelayDuration`) | 剛關掉一個提示後的這段時間內滑到下一個觸發點,下一個提示不再等、立即出現(`../../components/Tooltip/tooltip.spec.md`「出現時機」)。值沿用 Radix 的預設([Radix Tooltip API Reference · Provider](https://www.radix-ui.com/primitives/docs/components/tooltip#provider));由 DS 給,產品的 `<TooltipProvider>` 不帶數字 |
 
-> **2026-11-15 起這三個值只住程式常數** `tokens/motion/motion.ts`;2026-12-01 加的 `MOTION_DELAY_SKIP_MS` 同樣只住那裡(根出口公開)。寫程式一律 import 常數,不寫 `var(--motion-delay-*)`:同值的 CSS 名 `--motion-delay-plain` / `--motion-delay-rich` / `--motion-delay-close` 已退場(沒有任何 CSS 讀它們),寫了讀不到值。
+> **2026-11-15 起這三個值只住程式常數** `tokens/motion/motion.ts`;2026-12-01 加的 `MOTION_DELAY_SKIP_MS` 同樣只住那裡(根出口公開)。寫程式一律 import 常數,不寫 `var(--motion-delay-*)`:同值的 CSS 名 `--motion-delay-plain` / `--motion-delay-rich` / `--motion-delay-close` 已退場(沒有任何 CSS 讀它們),寫了讀不到值。【AI 推導 2026-11-15】
 
 ## 為何不用單一值 / 為何不沿用過去 200ms
 
@@ -89,7 +89,7 @@ benchmark:
 | MUI Tooltip | 100ms(`enterDelay = 100`)| —([來源](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/Tooltip/Tooltip.js#L247)) |
 | **DS canonical(本 spec)** | **500ms** | **700ms** |
 
-各家從 0 到 700ms 都有,沒有共同的值。500 與 700 是我們自己選的:plain 取中間 —— 100ms 一路滑過就一路跳,700ms 對一句提示太久;rich 再多 200ms,因為打開它要抓資料。
+各家從 0 到 700ms 都有,沒有共同的值。500 與 700 是我們自己選的【AI 推導:原記 user 拍板、查無原話】:plain 取中間 —— 100ms 一路滑過就一路跳,700ms 對一句提示太久;rich 再多 200ms,因為打開它要抓資料。
 
 ## 進出場動畫 token(2026-07-11 加;記為 user 拍板、查無原話 —— 2026-12-06 knowledge-prune 改標 AI 推導)
 
@@ -145,7 +145,7 @@ benchmark:
 
 (1)**「打開」的判準是「不是 closed」**(`not-data-[state=closed]`),不寫 `data-[state=open]`。Radix Tooltip 打開時的 `data-state` 是 `delayed-open` 或 `instant-open`,從來不是 `open`,寫 open 就播不到進場。Tooltip 兩種打開都播(shadcn 也是:<https://github.com/shadcn-ui/ui/blob/968d8cb9dc42ae5d52e8fd356cf84596ec832a26/apps/v4/registry/new-york-v4/ui/tooltip.tsx#L44>)。
 
-(2)**`PopoverPrimitive.Portal` 與 Content 之間不夾別的元件**(例 context 的 Provider)。Portal 靠直接子元素拿到節點才知道有收起動畫;夾了一層就讀不到,關閉當下整個卸載。Provider 放在 Portal 外面。
+(2)**`PopoverPrimitive.Portal` 與 Content 之間不夾別的元件**(例 context 的 Provider)。Portal 靠直接子元素拿到節點才知道有收起動畫;夾了一層就讀不到,關閉當下整個卸載。Provider 放在 Portal 外面。【AI 推導 2026-10-13】
 
 (3)**展開箭頭與內容同時長、同曲線**,見下一段。
 
@@ -218,6 +218,7 @@ benchmark:
 
 - 2026-12-01 決策頁 Q1,選項甲畫面欄原文(逐字):「側欄、手風琴、樹、AI 思考塊、表格展開列、側欄群組箭頭,全部「慢起、快中、慢停」,跟對話框換寬同一條」。user 沒有在這一題留言;依 user 原話「我把有意見的部分都留言在成品裡面了」照 AI 建議甲【AI 解讀,user 未逐題表態】。
 - 輪播指示點不在選項甲原文裡,是同族一起判的【AI 推導】:它的寬度也在畫面上變化。
+- 時長各自的出處:原地展開 200ms = user 2026-10-07 採納的選項寫的(原話與選項原文住「展開箭頭跟它打開的東西同步」的「來源」);對話框換寬 250ms = user 2026-11-29 採納的選項寫的(上一段「來源」);側欄 200ms、輪播指示點 150ms 沿用元件原本的值【AI 推導】。
 - 別家的實作:MUI 收成細列的側欄用兩頭緩的 `sharp`(<https://github.com/mui/material-ui/blob/5855b60ccd5c4f901de0203fe6bee5f53c4a902d/docs/data/material/components/drawers/demos/mini/MiniDrawer.tsx#L28-L38>);原地展開 Angular Material `cubic-bezier(0.4, 0, 0.2, 1)`(<https://github.com/angular/components/blob/196fd792c9812c370c531fc6562977bbf4a898fb/src/material/expansion/expansion-panel.scss#L73>)、Ant Design `motionEaseInOut`(<https://github.com/ant-design/ant-design/blob/3117ecc1aa1f4f91a378fba6ec2fefebdc3c50d2/components/style/motion/collapse.ts#L6-L13>)、Polaris `--p-motion-ease-in-out`(<https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Collapsible/Collapsible.tsx#L32-L35>)。
 
 **不在此段**:AgentPanel 入口鈕形態切換(`../../components/AgentPanel/agent-panel-fab.spec.md`「動作」2026-09-03 另定 150ms + 進場曲線);進度條填色寬度(`ProgressBar` 的 `transition-all duration-300`)這一題沒有判,維持現狀【AI 推導:不在選項甲範圍】;開關的圓(`Switch` 圓的 `transition-all duration-150`)寬高是尺寸檔位的固定值,切換時只有位移,不是尺寸變化【AI 推導:讀 `components/Switch/switch.tsx` 的 Thumb,寬高取自尺寸表、開關只改 translate】。

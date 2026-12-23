@@ -124,7 +124,7 @@ DropdownMenu                    ← Radix Root，管理開關狀態
 
 CheckboxItem 和 RadioItem 雖然涉及「選擇」，但它們控制的是**即時生效的設定**（toggle），不是「選一個值填回 field」。互斥單選用 RadioItem 還是 Item + `selected`,只看選了之後要不要留在選單裡(判準住 `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」(d))。
 
-**勾選框染色(`checkboxColor`)**:勾選外觀的 CheckboxItem 收 `checkboxColor`(12 色相之一),與 CommandItem、SelectMenu 選項同一個參數(owner `../Menu/menu-item.spec.md`「選中指示器」)。**只給「勾選框同時是顏色圖例」用**:行事曆來源收進工具列「⋯」後,子選單裡放與工具列上同一份選項,每一列的勾選框照樣是來源色(`../Calendar/calendar-parts.spec.md`「工具列」窄寬那條「子選單裡放同一份選項」);一般多選不染色(`../Checkbox/checkbox.spec.md`「類別色」)。開關外觀(`indicator="switch"`)沒有勾選框可染,型別不收。範例「勾選框當顏色圖例:行事曆來源收進更多操作」。
+**勾選框染色(`checkboxColor`)**:勾選外觀的 CheckboxItem 收 `checkboxColor`(12 色相之一),與 CommandItem、SelectMenu 選項同一個參數(owner `../Menu/menu-item.spec.md`「選中指示器」)。**只給「勾選框同時是顏色圖例」用**:行事曆來源收進工具列「⋯」後,子選單裡放與工具列上同一份選項,每一列的勾選框照樣是來源色(`../Calendar/calendar-parts.spec.md`「工具列」窄寬那條「子選單裡放同一份選項」);一般多選不染色(`../Checkbox/checkbox.spec.md`「類別色」)。開關外觀(`indicator="switch"`)沒有勾選框可染,型別不收。範例:`../Calendar/calendar.stories.tsx`「多個來源:會議、任務與公司活動」(打開工具列的「來源」,勾選框就是來源色)。
 
 ---
 
@@ -225,7 +225,7 @@ user 附條件同意的三句原話、逐家出處,與「Radix 按 `Tab` 不動�
 
 ## 破壞性動作
 
-刪除等不可逆動作的 **prefix icon 和 label 都使用 `text-error`**——prefix icon 是 label 的視覺延伸，與 label 同色。做法:`<DropdownMenuItem className="text-error">`(沒有 `danger` 參數)。可以復原的動作(登出、封存)不用紅字,只分到自己的一組。Suffix shortcut 維持 `fg-muted`。
+刪除等不可逆動作的 **prefix icon 和 label 都使用 `text-error`**——prefix icon 是 label 的視覺延伸，與 label 同色。做法:`<DropdownMenuItem className="text-error">`(沒有 `danger` 參數)。可以復原的動作(登出、封存)不用紅字,只分到自己的一組;移到垃圾桶救得回來,也照這一條,紅色留給救不回來的那一下(例:在垃圾桶裡永久刪除)【AI 推導】。「可以復原」= 自己一步就救得回原狀;要別人重新同意的不算(例:從分享名單移除一個人,之後得重新邀請)→ 紅字。選單項只看這一題;按鈕另外看後面有沒有確認框(`../Button/button.spec.md`「danger prop — 語意意圖」),同一個動作兩邊可以不同色【AI 推導】。Suffix shortcut 維持 `fg-muted`。
 
 ---
 
@@ -242,7 +242,7 @@ user 附條件同意的三句原話、逐家出處,與「Radix 按 `Tab` 不動�
 
 ## StateBehavior(DropdownMenu 層級特有)
 
-列的 default / hover / focused / selected / disabled **色彩**由 MenuItem 擁有(`patterns/element-anatomy/item-anatomy.spec.md`「選擇 / 狀態視覺規則」),本元件的 `ColorMatrix` story 直接引用 MenuItem token。
+列的 default / hover / focused / selected / disabled **色彩**由 MenuItem 擁有(`patterns/element-anatomy/item-anatomy.spec.md`「選擇 / 狀態視覺規則」),對照看 Menu 設計規格的 `ColorMatrix`;本元件的 `ColorMatrix` 只放危險項目、列尾、群組標題與浮層的顏色。
 
 **反白(Radix `data-highlighted`)是選單裡唯一的游標**,長相看是誰搬來的(owner `../../../ds-canonical/references/focus-canonical.md` 規則一「兩類元件」+ 規則二;跟選中疊在一起時的 owner = `item-anatomy.spec.md`「選中 × 互動疊加」格):
 

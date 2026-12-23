@@ -129,7 +129,7 @@ benchmark:
 - **值以比一行高的頭像開頭**:`PersonDisplay` / `MultiPersonDisplay` 的頭像在一行高的格子裡,md / lg 頭像 24px 比一行字(21px)高,上下各溢出 1.5px。上面那一截不得吃掉標籤 → 值的 2px:那一項往下推上溢出量 (24px − 1lh)/2(`description-list.tsx` `VALUE_PREFIX_TOP`)—— 頭像頂到標籤行框仍是 2px,值那一行仍是一行字高、不撐高,下面那一截落在 item 之間的間距裡。
   - 直接放進 dd 的 Tag 與頭像是行框裡的行內盒,靠行頂(`description-list.tsx` `VALUE_INLINE_TOP`):頂在 2px,值那一格的高 = 它本身的高(Tag、頭像都是 24px),底下不多出照基線放時字母下伸那一截。不像水平那樣上下收:上面那一截會吃掉標籤 → 值的 2px。
   - 只認值的第一個子項,而且它的第一個子項就是一行高格子、格子裡是 24px 頭像(sm 頭像 20px 不溢出)。外面再包一層的照一般排法,頭像頂離標籤行框只剩 0.5px。
-  - 量測:瀏覽器閘 `scripts/gates/browser/description-item-first-line-invariant.mjs` 量展示頁「費用申請單」每一格,另插一格直接放進 dd 的頭像:標籤行框底到值第一行的頂與 2px 差 ≤ 0.5px;值以頭像開頭的兩格(人員、多人頭像疊),值那一行(值的第一個子項,不含往下推的那一截)的高與一行字差 ≤ 0.5px;值是 Tag 或頭像的格,dd 底比值裡頭像 / Tag 的底多出的那一截 ≤ 0.5px。
+  - 量測:瀏覽器閘 `scripts/gates/browser/description-item-first-line-invariant.mjs` 量 test-only 範例「費用申請單」每一格,另插一格直接放進 dd 的頭像:標籤行框底到值第一行的頂與 2px 差 ≤ 0.5px;值以頭像開頭的兩格(人員、多人頭像疊),值那一行(值的第一個子項,不含往下推的那一截)的高與一行字差 ≤ 0.5px;值是 Tag 或頭像的格,dd 底比值裡頭像 / Tag 的底多出的那一截 ≤ 0.5px。
 - **items 之間垂直 gap**:`gap-y-[var(--layout-space-tight)]`——density-aware,跟隨系統密度設定
 - **columns 之間水平 gap**:`gap-x-4`(16px)
 
@@ -215,6 +215,7 @@ DL 沒有 heading prop:需要分組時由 consumer 自包,並遵守上方 gap �
 - **DT / DD 配對**:每個 `<dt>` 必須有對應的 `<dd>`(不可孤立),否則 SR 敘事會中斷;元件內建一組 `DescriptionItem` 強制配對,不分開暴露 `<dt>` / `<dd>` primitive
 - **空值呈現**:value 空(`children` 沒傳、`null` / `undefined` / `false`、空字串或只有空白)時**元件自動顯示**半形 hyphen `-`,consumer 不用自己傳;`0` 與其他 ReactNode 照原樣畫。色同 value `text-foreground`(「-」是不可編輯供檢視的值,非 placeholder 提示)。
   - 符號與顏色照 DS-wide 空值規則(user 2026-07-08 / 07-09 拍板,原話見 `../Field/field-controls.spec.md`「null / undefined 值」〔UD-J35〕〔UD-J02〕),符號取 `../Field/field-wrapper.tsx` 的 `EMPTY_DISPLAY`。**不經** `useFieldEmptyDisplay()`:那支在可編輯表格格子裡回空白,DescriptionList 放進格子開出來的浮層(人員格 → 名片)時 context 會穿過 Portal,就會畫成空白。
+  - **「是 / 否」由產品寫成字**(例:「已開啟」/「未開啟」):直接給 `false` 會顯示成「-」,跟沒填一樣;直接給 `true`,那一格是空的(React 不畫 `true`)【AI 推導】。
   - 由元件顯示、不由消費端傳:各自傳會漏傳或改用別的字(AI 推導,2026-11-26 user 點選「甲」時一併採用)。
   - **a11y known follow-up**:裸 `-` SR 敘事弱(半形連字號多被 SR 略過),宜補 `<span className="sr-only">無資料</span>` 或 `aria-label`。
 - **多欄 `cols > 1`**:視覺為 grid 欄位,但 DOM 順序為 item 順序——SR 仍依 DOM 敘事(term1 → desc1 → term2 → desc2),不依視覺欄位;設計時確保 DOM 順序符合語意分組
@@ -230,7 +231,7 @@ DescriptionList 是**唯讀 label / value 資料呈現**(非互動 / 非 variant
 - **無 ColorMatrix**:固定 semantic token(label `text-fg-secondary` / value `text-foreground`),無自己的色彩變體(DL 是資訊展示,非狀態載體)。
 - **無 SizeMatrix**:無 size prop——垂直間距隨 `layout-space` token 感知 density,typography 固定。
 
-實際 5 個 anatomy story:`Overview`(anatomy + typography + 間距)、`Inspector`(切 `cols` / `orientation` / `divided`)、`ColsMatrix`(1 / 2 / 3 欄對照)、`StateBehavior`(空值 `-` / 長值 / 多行 / ReactNode value)、`Accessibility`。
+實際 4 個 anatomy story:`Overview`(anatomy + typography + 間距)、`Inspector`(切 `cols` / `orientation` / `divided`)、`StateBehavior`(空值 `-` / 長值 / 多行 / ReactNode value)、`Accessibility`。
 
 ---
 

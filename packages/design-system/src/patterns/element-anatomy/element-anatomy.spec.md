@@ -117,7 +117,7 @@ CheckboxGroup / RadioGroup / FieldGroup(若建)
 2. 這是頁面內多區塊 layout 嗎? → **Page-composite**
 3. 這本身無視覺、只是 context / state wrapper 嗎? → **Pure-wrapper**
 
-三題全否 → 應該是 Family 1/2/3/4 或 Self-contained primitive,而不是 composite。
+三題全否 → 應該是 Family 1/2/3/4 或 Self-contained primitive,而不是 composite;前四種都裝不進時,照下方「新元件判斷流程」第 4 題。
 
 ---
 
@@ -182,7 +182,7 @@ CheckboxGroup / RadioGroup / FieldGroup(若建)
 1. **垂直列表裡的一列?** → 選單容器裡是 Family 1、頁面與對話框裡是 Family 2(分界看容器;字是快速找還是閱讀另看說明那一行,`item-anatomy.spec.md`「兩種閱讀模式」)
 2. **單行、可以按或拿來讀的 pill?** → Family 3(action trigger 或 data indicator)
 3. **單行、可以編輯的資料?** → Family 4(必須視覺對齊 Family 1)
-4. **都不是?** → 不進 family:照上方「判斷新 composite 時的流程」歸類;三題全否又裝不進 Family 1–4 → Self-contained primitive,在「定位」段寫為什麼不是前四種;要新增一種 family 才停下來討論
+4. **都不是?** → 先照上方「判斷新 composite 時的流程」看是不是 composite;也不是 → **停下來討論**:是 Self-contained primitive,還是要新增一種 family。結論寫進規格的「定位」段(為什麼不是前四種)
 
 ---
 
