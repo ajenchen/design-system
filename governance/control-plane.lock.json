@@ -10,7 +10,7 @@
   "contractDigest": "sha256:45bcac6c260b223692c27492acd95df08d7c280a713670b313110c8678b88b43",
   "files": [
     {
-      "hash": "sha256:466227a783bcdc178c9f1477a2453a71c6ac7f435bd8bc4f063f9f3afc71d567",
+      "hash": "sha256:e73efbfec0e0bca186137787600638eb0637262785577110e8a2807498fcc9a0",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 56101,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:20da08eaf9ab355a04b181f1fde7fbb05477f494c15b3b683a45aa187a92c27e",
+      "hash": "sha256:ca8587561bcfe46933d005206bafa8976d214b661aafec58ee09eca3ef03d73e",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 135554,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:d2b9d089f7e080e0cbcbd6aed9fa0d0c1992bc769abef81b478b46ec32268976",
+  "inputDigest": "sha256:2a6981175d149cc322ee981b7e4c6aaac7cf59e9534a34dfa00accac6d99332e",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:c6e10742511a774a2925d23509bb88c25b00ce29e02ff954a14a1f3c47241283",
+  "snapshotDigest": "sha256:e56e2f2e96ec87d5c5a70e3b1bd3e769ea689ef543812a9b7190406b1d845fc9",
   "sources": [
     {
       "hash": "sha256:d450abc7dd2dce9bb24849ab8e2862560ae9dab3e205cf7b4ef75609e64a3893",
@@ -699,7 +699,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 30,
-      "hash": "sha256:291b83aca0d23f7f8e80943a496dcd93ff424a607f986048f618a6b5db859388",
+      "hash": "sha256:067f33d58ce44bafcf626a4ca5c1b8a85b12698ed2d15c0ccb282c867fefeef0",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1471,12 +1471,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e32f6184fcb83b77017d3fe7a05cba3012c034e47117817673a6242acffd1ec7",
+      "hash": "sha256:953033d3da4364bb0f785f17960210d6b86f3d8b64ef60194f43a879a638a705",
       "id": "exact-gate-meta-test-baseline",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/data/audit-gate-meta-test-coverage.baseline.json",
-      "size": 1536,
+      "size": 1498,
       "type": "file"
     },
     {
@@ -2059,7 +2059,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 20,
-      "hash": "sha256:fb4f9086457923e87089c85492398e03703b9a4cec22a6b708c37dd2416630a4",
+      "hash": "sha256:74dfa06108c713d6c5f50b19e27f1dd576921226f6ee72a927e9746ea1dca298",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2177,7 +2177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:e580611e62b9cf67474b311c10cd061508d369ed1968f0ae70a2666e3ed8dfee",
+      "hash": "sha256:18a9647570178d4f8eee2e50a2110f718f54aa7262dfc46b8ab126eda6f56778",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3446,7 +3446,7 @@
         "scripts/generated/"
       ],
       "files": 1014,
-      "hash": "sha256:4481531f5b9044336f33cce4d3808f475bfe1edb176041125fda8efd8c2471eb",
+      "hash": "sha256:212bac2eb07f860e3e298b011e954167dc0c92e992bcb604007d8a3144dd4e12",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

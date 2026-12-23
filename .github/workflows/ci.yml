@@ -486,6 +486,8 @@ jobs:
           # 欄位元件不分裝置:原始碼不得再長出觸控專用的第二條路(錨:2026-08-05 PeoplePicker 在手機上掉回純文字);
           # 觸控下真的長什麼樣由 test:combobox-single-path 量(verify-browser-field-edges)。
           node scripts/tests/test-native-custom-renderer-parity.mjs
+          # 間距說明頁手寫的 md / lg 數字要等於 layoutSpace.css(錨:2026-06-15 說明頁 tight 寫 8/12、bottom 寫 24/32,實際是 12/16、48/48)。
+          node scripts/tests/tools/test-layout-space-story-coherence.mjs
 
       - name: Registered test scripts nothing was running
         if: matrix.part == 'a'

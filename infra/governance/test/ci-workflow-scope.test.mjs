@@ -370,6 +370,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       'npm run test:roving-list-keyboard',
       'node --test scripts/tests/test-agent-fab-drag-zones.mjs',
       'node scripts/tests/test-native-custom-renderer-parity.mjs',
+      'node scripts/tests/tools/test-layout-space-story-coherence.mjs',
     ]) {
       assert.equal(verifyStatic.commands.b.filter((line) => line === command).length, 1, `verify-static 第 b 格必須剛好一行「${command}」`)
       assert.equal(source.split('\n').filter((line) => line.trim() === command).length, 1, `ci.yml 只准一處跑「${command}」(不需要瀏覽器,不放瀏覽器 job;兩處都跑 = 一次 CI 跑兩次)`)
