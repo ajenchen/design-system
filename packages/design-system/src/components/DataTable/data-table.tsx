@@ -65,6 +65,7 @@ import { nextSorting, columnMenuSortItems, sortPriorityLabel, sortPriorityDescri
 import { columnAllowsFilter, columnAllowsResize, columnMenuGroups, type ColumnMenuItem } from './lib/column-menu'
 import { cellEditId, editingRowIndexesOf } from './lib/editing-rows'
 import { useMeasuredState } from './lib/use-measured-state'
+import { useTableUnderlay } from './lib/use-table-underlay'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
 import { rowDataSnapshot, rowStructureSignature, sameRowData, sameRowStructure } from './lib/row-cache-key'
 import { nextScrollOutrun, trailingRowsToKeep } from './lib/scroll-outrun'
@@ -2816,6 +2817,7 @@ function DataTableInner<TData extends RowData>(
   // Refs
   const tableRef = React.useRef<HTMLDivElement | null>(null)
   const composedTableRef = useComposedRefs<HTMLDivElement>(tableRef, ref)
+  useTableUnderlay(tableRef)
   const bodyRef = React.useRef<HTMLDivElement>(null)
   const centerHeaderRef = React.useRef<HTMLDivElement>(null)
   const centerBodyRef = React.useRef<HTMLDivElement>(null)
