@@ -2,6 +2,10 @@
 /**
  * @implements packages/design-system/src/components/Select/select.spec.md#單一路徑（不分裝置） 「Select **只有一條實作**」
  * test-native-custom-renderer-parity.mjs — 欄位元件不分裝置:原始碼裡不得再長出觸控專用的第二條路。
+ * @gate-contract
+ *   保證: Select / Combobox / PeoplePicker 的原始碼沒有依觸控裝置分流,也沒有原生 <select>(註解裡提到不算)。
+ *   紅: 在 select.tsx 加一行 `useIsTouchDevice()` → 指名 Select/select.tsx 並紅;判定式壞了由對照組先紅(exit 2)。
+ *   綠: 三支檔都沒有第二條路時必綠;只讀原始碼,同一份輸入永遠同一個結果,沒有抽籤成分。
  *
  * Anchor(2026-08-05):手機那條原生分支漏接 renderer,PeoplePicker 在手機上掉回純文字。當時的防線是「兩條分支同步」;
  * Combobox(2026-09-18)與 Select(2026-12-22)先後移除原生分支,防線改成「沒有第二條」。

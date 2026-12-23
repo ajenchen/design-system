@@ -1,5 +1,5 @@
 {
-  "$schema": "./schemas/provider-skill-semantics.schema.json",
+  "$schema": "../schemas/provider-skill-semantics.schema.json",
   "schemaVersion": 3,
   "policy": {
     "unknownProviderOutcome": "ADAPTER-BLOCKED",

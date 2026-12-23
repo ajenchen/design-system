@@ -727,9 +727,9 @@ Sub-agent 對每 benchmark cite 反查 DS 內既有 codified canonical;有 → c
    automation；reader-facing scenario 被標 test-only = P0。Technical probe 用 `!autodocs` 或再搭
    `!dev` / `!test` 導致 direct/index/test surface 消失 = P0。
 
-`audit-content-quality.mjs` 機械驗存在、非 stub、最低資訊量與 visibility role；
-`test-storybook-test-only-semantics.mjs` 驗 shared sidebar/Autodocs filter + known probe inventory。
-兩者 PASS 不得取代上述逐段語意與分類判讀。
+`audit-content-quality.mjs` 機械驗存在、非 stub、最低資訊量、visibility role、shared sidebar/Autodocs filter，
+以及測試範例清單 `scripts/data/storybook-probe-inventory.json`（刪除或改名 test-only 範例要一起改清單）。
+它 PASS 不得取代上述逐段語意與分類判讀。
 
 ## 44. Public vs Internal 分類(intent-based)
 

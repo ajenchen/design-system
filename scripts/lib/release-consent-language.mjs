@@ -238,7 +238,7 @@ export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
   //    **「…做完了就發版」這一類判 consent,原因只是清單裡沒有它的字**(例:「現在該做的任務都做完了就發版」)。
   //    2026-11-17 自查(交接 logs/self-audit-2026-11-17.json)提議把它加進清單,不採
   //    (該次工作交接 OPEN-ITEMS B1、規劃 ND1),5e 鎖住。查得到的依據只有一句 user 原話,
-  //    governance/memory/feedback_solo_dev_workflow.md:12(同句在 scripts/tools/release-orchestrator.mjs#productContentDigest 的檔頭說明):
+  //    governance/memory/feedback_solo_dev_workflow.md「Invariants」(同句在 scripts/tools/release-orchestrator.mjs#productContentDigest 的檔頭說明):
   //    「你他媽我從頭到尾就這樣要求,也沒有新增任何設計需求?你他媽到底是要我說發版說到何時?」
   //    —— 那句是 2026-09-20 針對「同意綁 commit／分支、切一次工作就要重講」說的;
   //    拿來套到這一類(改判 deferred 會逼 user 再講一次「發版」)是 AI 推導。
@@ -302,7 +302,7 @@ export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
   //    (base f87872c8 本來就判 consent,不是新放寬)。引號 / 括號後面還接著字(「發版」流程、發版（beta.140）)仍是 mention。
   //    2026-11-22(工作包 N1-PREP,帳本 J-b989803a2d):同意詞後面只接空白 / 標點 + 禮貌或附和詞(courtesyTails:謝謝 / 感謝 /
   //    OK / 好的 …)一路到訊息結尾 → consent。RC-LANG-FP 之後「可以改，發版 謝謝」「發版 謝謝」「發版 OK」判 mention,hook 不落地、
-  //    要 user 再說一次「發版」;user 明說過不要一再要他說(governance/memory/feedback_solo_dev_workflow.md:12)。
+  //    要 user 再說一次「發版」;user 明說過不要一再要他說(governance/memory/feedback_solo_dev_workflow.md「Invariants」)。
   //    詞表不分大小寫;👍 / 🙏 這類 emoji 不必列,directiveEndings 本來就把 emoji 當語助詞。只放寬這一類(N1-PREP 審查必修 1 收窄):
   //    禮貌詞後面還接著別的字的,不論中間有沒有標點 ——「發版 謝謝，但先不要」「發版 OK，開玩笑的」「發版 謝謝，算了」
   //    「發版 謝謝你們之前的幫忙,但先不要」—— 照原文比對,判定與沒有詞表時相同(mention);同意詞後面先接受詞(「發版到 npm 謝謝」)也是 mention。

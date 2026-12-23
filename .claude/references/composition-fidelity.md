@@ -29,7 +29,7 @@ node scripts/gates/browser/composition-fidelity-visual-diff.mjs \
   --threshold-pct=0.5
 ```
 
-兩個地方跑同一份指令:(a) PR CI `.github/workflows/ci.yml` 的「Composition fidelity —— 樣板複製品 vs DS canonical(像素 + DOM)」步驟;(b) `.github/workflows/composition-fidelity.yml`,手動執行,失敗時上傳差異圖。兩條都帶 `--require-mappings`:一組可執行的對照都沒有或標記寫壞 → exit 2(不帶這個參數時 0 個標記 = exit 0)。
+只有一個地方跑:PR CI `.github/workflows/ci.yml` 的「Composition fidelity —— 樣板複製品 vs DS canonical(像素 + DOM)」步驟(每個 PR 都跑,失敗時上傳兩邊的圖與差異圖);不開 PR 也想比一次,在本機跑 `npm run composition-fidelity`。都帶 `--require-mappings`:一組可執行的對照都沒有或標記寫壞 → exit 2(不帶這個參數時 0 個標記 = exit 0)。
 
 - **build-storybook 前必先 `build:lib`**,否則 storybook-config 找不到 `@qijenchen/design-system` 的型別(TS2307)。
 - 目前唯一標記的範例是 `apps/template/src/CompositionFidelityReplica.stories.tsx`(Button#IconOnly 的忠實複製),拿掉它兩條都會紅。

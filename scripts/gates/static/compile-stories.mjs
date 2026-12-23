@@ -4,12 +4,10 @@
 /**
  * Story Auto-Compile — Phase 4(2026-04-24)
  *
- * 讀 tsx `*Meta` export + spec.md YAML frontmatter,驗 key 一致性,
- * 產出 canonical story rows(6-story anatomy:Overview / Inspector /
- * Color / Size / State / A11y + Do-Don't + See also)。
+ * 讀 tsx `*Meta` export + spec.md YAML frontmatter,驗 key 一致、欄位形狀齊。只驗,不產出頁面內容。
  *
  * Usage:
- *   node scripts/gates/static/compile-stories.mjs <ComponentName>         # default: print to stdout
+ *   node scripts/gates/static/compile-stories.mjs <ComponentName>         # 只看一個元件
  *   node scripts/gates/static/compile-stories.mjs <ComponentName> --check # drift detection(exit 1 若 spec/tsx key 不齊)
  *   node scripts/gates/static/compile-stories.mjs --all                   # 全 components
  *   node scripts/gates/static/compile-stories.mjs --all --check --migration-debt-ratchet  # PR CI:另驗略過的元件正好是凍結名單(只准縮)
@@ -17,8 +15,6 @@
  * Phase 4 變更 vs Phase 3:
  * - eval() → vm.runInNewContext(sandbox {}),防 arbitrary code execution
  * - 加 --check / --all flags
- * - 加 6-story A11y placeholder(對齊 2026-04-24 canonical)
- * - 加 See also cross-link section
  * - 非 zero exit 時明確錯誤訊息,供 pre-commit hook / audit skill 消費
  *
  * @gate-contract
@@ -148,80 +144,22 @@ function compileOne(componentName) {
     if (tsxVariants.length === 0) errors.push(`hasVariants trait declared but tsx componentMeta.variants empty(M14 violation)`)
   }
 
+  // 欄位的形狀(2026-12-23 前要靠產生 Markdown 時當掉才看得出來,現在指名元件與欄位)
+  for (const [key, row] of Object.entries(specMeta.variants || {})) {
+    if (row == null) errors.push(`spec.variants.${key} 沒有內容`)
+    else if (row['world-class'] && !Array.isArray(row['world-class'])) errors.push(`spec.variants.${key}.world-class 要是清單`)
+  }
+  if (specMeta['禁止事項'] && !(Array.isArray(specMeta['禁止事項']) && specMeta['禁止事項'].every(Boolean))) errors.push('spec 的「禁止事項」要是清單,每一條都要有內容')
+  if (tsxMeta.sizes == null) errors.push('componentMeta.sizes 沒寫(沒有尺寸就寫 {})')
+  for (const [key, row] of Object.entries(tsxMeta.sizes || {})) if (row == null) errors.push(`componentMeta.sizes.${key} 沒有內容`)
+  if (!Array.isArray(tsxMeta.states)) errors.push('componentMeta.states 要是清單')
+  if (tsxMeta.tokens == null || Object.values(tsxMeta.tokens).some((list) => !Array.isArray(list))) errors.push('componentMeta.tokens 每一類要是清單')
+
   if (errors.length) {
     return { component: componentName, drift: true, errors }
   }
 
-  // Generate canonical rendering(POC markdown)
-  const lines = []
-  lines.push('=== AUTO-COMPILED anatomy section ===\n')
-  lines.push(`# ${componentName} 元件總覽\n`)
-  lines.push(`**Layout Family**: ${tsxMeta.family}`)
-  lines.push(`**Default**: variant=\`${tsxMeta.defaultVariant}\` / size=\`${tsxMeta.defaultSize}\`\n`)
-  lines.push('## Variants\n')
-  lines.push('| Variant | When | World-class 對照 |')
-  lines.push('|---------|------|-----------------|')
-  for (const [key, specV] of Object.entries(specMeta.variants || {})) {
-    const wc = (specV['world-class'] || []).join(' / ')
-    lines.push(`| \`${key}\` | ${specV.when} | ${wc} |`)
-  }
-  lines.push('\n## Sizes\n')
-  lines.push('| Size | Field Height | Icon | Typography | When |')
-  lines.push('|------|-------------|------|-----------|------|')
-  for (const [key, tsxS] of Object.entries(tsxMeta.sizes)) {
-    const specS = specMeta.sizes[key] || {}
-    lines.push(`| \`${key}\` | ${tsxS.fieldHeight}px | ${tsxS.iconSize}px | ${tsxS.typography} | ${specS.when || '—'} |`)
-  }
-  lines.push('\n## States\n')
-  tsxMeta.states.forEach(s => lines.push(`- ${s}`))
-  lines.push('\n## Tokens consumed\n')
-  for (const [cat, tokens] of Object.entries(tsxMeta.tokens)) {
-    lines.push(`- **${cat}**: ${tokens.map(t => `\`${t}\``).join(', ')}`)
-  }
-
-  if (specMeta['禁止事項']) {
-    lines.push('\n## Do / Don\'t(auto from spec 禁止事項)\n')
-    specMeta['禁止事項'].forEach((d, i) => {
-      lines.push(`**${i + 1}. ❌ ${d.rule}**`)
-      lines.push(`   - Why: ${d.reason}`)
-      lines.push(`   - 反例: \`${d['反例']}\``)
-      lines.push('')
-    })
-  }
-
-  lines.push('## 6. 無障礙與鍵盤(Accessibility & Keyboard)\n')
-  lines.push('> 2026-04-24 6-story canonical(對齊 Material/Polaris/Atlassian 專章)。')
-  lines.push('> Phase 4 加 spec `a11y:` frontmatter 欄位後自動產 ARIA 對照 / Keyboard map / Focus order / WCAG AA 對比 snapshot。\n')
-
-  lines.push('## See also(三層 stories 互聯)\n')
-  lines.push(`- **展示**(${lowerKebab}.stories.tsx)— 真實業務場景`)
-  lines.push(`- **設計規格**(${lowerKebab}.anatomy.stories.tsx)— 6-matrix inspect(本檔)`)
-  lines.push(`- **設計原則**(${lowerKebab}.principles.stories.tsx)— do/don't + 情境選擇`)
-  lines.push('\n=== END AUTO-COMPILED ===')
-
-  const output = lines.join('\n')
-  // Dim 45 is a structural generator check, not merely a spec/tsx key diff.
-  // Validate every generated variant/size row plus the mandatory accessibility
-  // and reciprocal navigation sections before --check may report alignment.
-  const structuralErrors = []
-  for (const key of specVariants) {
-    if (!output.includes(`| \`${key}\` |`)) structuralErrors.push(`generated Variants row missing:${key}`)
-  }
-  for (const key of tsxSizes) {
-    if (!output.includes(`| \`${key}\` |`)) structuralErrors.push(`generated Sizes row missing:${key}`)
-  }
-  for (const required of [
-    '## 6. 無障礙與鍵盤(Accessibility & Keyboard)',
-    '## See also(三層 stories 互聯)',
-    `${lowerKebab}.stories.tsx`,
-    `${lowerKebab}.anatomy.stories.tsx`,
-    `${lowerKebab}.principles.stories.tsx`,
-  ]) {
-    if (!output.includes(required)) structuralErrors.push(`generated structural section missing:${required}`)
-  }
-  if (structuralErrors.length) return { component: componentName, drift: true, errors: structuralErrors }
-
-  return { component: componentName, ok: true, output }
+  return { component: componentName, ok: true }
 }
 
 // ─── Main ────────────────────────────────────────
@@ -285,11 +223,6 @@ if (isCheck) {
   process.exit(0)
 }
 
-// Default mode:print compiled output + summary
-if (!isAll && ok.length > 0) {
-  console.log(ok[0].output)
-  console.log('')
-}
 if (skipped.length > 0) {
   console.log(`ℹ️  Skipped(${skipped.length}): ${skipped.map(s => `${s.component}(${s.reason})`).join(', ')}`)
 }

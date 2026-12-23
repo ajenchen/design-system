@@ -28,7 +28,7 @@
     "schemaPath": "infra/governance/schemas/harness-authority-contracts.schema.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-authority-contracts",
-    "sha256": "556b0b52a857fb904d9c7a11c81fef2b57c88a98db5991133989b0ae85ccc2bf",
+    "sha256": "643c2f29f937d62b0a5d989756c8cff6fdbbd9946c22d8e79cbdc0cbf0b2c621",
     "schemaSha256": "bba73861c87bc3047b70376e891a9464d525e9648fadd6e7d8fb406b57d10dce",
     "projectionPolicy": "registry-authority-and-claim-fields-are-exact-derived-projections"
   },
@@ -37,7 +37,7 @@
     "path": "infra/governance/providers/harness-source-inventory.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-source-inventory",
-    "sha256": "3fa5e4b60ac34e848d1846e29cac00e469a72e16b0f0ae6f36d1f8d2f70fbab5",
+    "sha256": "6466a9d5f5095411bb44e1c1639180cf928a3dc8bff532abca48b2c224754a66",
     "closurePolicy": "every-discovered-source-exactly-one-execution-or-reviewed-exclusion"
   },
   "runner": {
@@ -667,10 +667,6 @@
         ],
         [
           "node",
-          "scripts/tests/tools/test-check-src-republish.mjs"
-        ],
-        [
-          "node",
           "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "core"
@@ -680,8 +676,7 @@
         "scripts/tests/test-release-bom.mjs",
         "scripts/tests/gates/static/test-install-candidate-dependencies.mjs",
         "scripts/tests/test-workflow-security.mjs",
-        "infra/governance/test/signed-release-tag.test.mjs",
-        "scripts/tests/tools/test-check-src-republish.mjs"
+        "infra/governance/test/signed-release-tag.test.mjs"
       ],
       "authorityPaths": [
         ".github/workflows/release.yml",

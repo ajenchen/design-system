@@ -76,7 +76,7 @@
  *         pre-commit 不在本機跑別名或其中任一條(註解、echo / printf 的提醒文字不算)
  *   紅: ci.yml 拿掉其中一條 / 那個 job 只在 push 跑 / 只改某支觸發檔時不選它 / pre-commit 又在本機跑別名或其中一條 →
  *       各自指名那一條或那一行;觸發樣式對不到檔、或找不到那一行 → 紅(量具拿不到資料不算過)
- *   綠: 真 repo 三支觸發檔、別名五條都在 verify-browser-datatable;純讀 repo,本機約 5 秒
+ *   綠: 真 repo 三支觸發檔;別名五條裡要瀏覽器的三條在 verify-browser-datatable、不進瀏覽器的兩條在 verify-static(每個 PR 都跑);純讀 repo,本機約 5 秒
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -2243,11 +2243,19 @@ for (const [list, bad] of [
   const scripts = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts
   const tracked = spawnSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout.split('\n').filter(Boolean)
   const real = precommitHandoffProblems({ handoff, hookText, scripts, doc: ciDoc, tracked })
+  // 不進瀏覽器的兩條住 verify-static(2026-12-23 搬過去;那個 job 不依改動略過),其餘三條要瀏覽器,住 verify-browser-datatable
+  const staticLines = ['node scripts/tests/test-distribute-column-widths.mjs', 'node scripts/gates/static/data-table-row-cache-deps-invariant.mjs']
+  const browserLines = real.commands.map((c) => c.command).filter((command) => !staticLines.includes(command))
+  const namesExactly = (problems, commands) => {
+    assert.equal(problems.length, commands.length, JSON.stringify(problems))
+    for (const command of commands) assert.ok(problems.some((p) => p.includes(`「${command}」`)), `沒有指名 ${command}`)
+  }
   check('真 repo:pre-commit 交出去的每一條都在 PR CI、改到每一支觸發檔都選中那個 job;pre-commit 本機不跑(提醒文字裡寫到不算)', () => {
     assert.deepEqual(real.problems, [])
     assert.equal(real.files.length, 3, `量具前提:觸發檔應該是 DataTable 三支,拿到 ${JSON.stringify(real.files)}`)
     assert.equal(real.commands.length, scripts[handoff.alias].split('&&').length, '量具前提:別名拆出的指令數對不上')
-    for (const { command, jobs } of real.commands) assert.ok(jobs.includes('verify-browser-datatable'), `${command} 不在 verify-browser-datatable`)
+    for (const { command, jobs } of real.commands) assert.deepEqual(jobs, [staticLines.includes(command) ? 'verify-static' : 'verify-browser-datatable'], `${command} 住錯 job`)
+    assert.deepEqual([browserLines.length, real.commands.length], [3, 5], '量具前提:別名是三條要瀏覽器的加兩條不進瀏覽器的')
     assert.match(hookText, /npm run test:datatable-invariants/, '量具前提:提醒文字確實寫到別名(否則「echo 不算」這格沒驗到)')
   })
   // 對照組一:ci.yml 拿掉其中一條 → 指名那一條「在 CI 消失」
@@ -2262,15 +2270,17 @@ for (const [list, bad] of [
   // 對照組二:那個 job 改成只在 push 跑 → 同樣算消失(PR 上不跑)
   const pushOnly = structuredClone(ciDoc)
   pushOnly.jobs['verify-browser-datatable'].if = "github.event_name == 'push'"
-  check('對照組:verify-browser-datatable 只在 push 跑 → 每一條都指名在 PR 上消失', () => {
-    const r = precommitHandoffProblems({ handoff, hookText, scripts, doc: pushOnly, tracked })
-    assert.equal(r.problems.length, real.commands.length, JSON.stringify(r.problems))
+  check('對照組:verify-browser-datatable / verify-static 只在 push 跑 → 住那個 job 的每一條都指名在 PR 上消失', () => {
+    namesExactly(precommitHandoffProblems({ handoff, hookText, scripts, doc: pushOnly, tracked }).problems, browserLines)
+    const staticPushOnly = structuredClone(ciDoc)
+    staticPushOnly.jobs['verify-static'].if = "github.event_name == 'push'"
+    namesExactly(precommitHandoffProblems({ handoff, hookText, scripts, doc: staticPushOnly, tracked }).problems, staticLines)
   })
   // 對照組三:依改動選 job 改 column-types.ts 時不選它 → 指名那支觸發檔
-  check('對照組:只改 column-types.ts 時依改動選 job 不選 verify-browser-datatable → 每一條都指名那支檔', () => {
+  check('對照組:只改 column-types.ts 時依改動選 job 不選 verify-browser-datatable → 住那裡的每一條都指名那支檔', () => {
     const selectFor = (file) => (file.endsWith('column-types.ts') ? { mode: 'selective', run: [] } : { mode: 'full', run: [] })
     const r = precommitHandoffProblems({ handoff, hookText, scripts, doc: ciDoc, tracked, selectFor })
-    assert.equal(r.problems.length, real.commands.length, JSON.stringify(r.problems))
+    namesExactly(r.problems, browserLines)
     for (const p of r.problems) assert.match(p, /只改 packages\/design-system\/src\/components\/DataTable\/column-types\.ts 時依改動選 job 不選它/)
   })
   // 對照組四:pre-commit 回到修前那樣在本機跑別名(或直接跑其中一條)→ 指名那一行

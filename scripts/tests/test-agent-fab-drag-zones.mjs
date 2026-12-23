@@ -11,7 +11,7 @@
 // 測到的是 source 本身,不會因為忘了 build:lib 而測到舊的。只碰 `AGENT_FAB_DRAG_INTERNALS`(@internal 純函式),
 // 不渲染任何 React。
 //
-// Run: `node --test scripts/tests/test-agent-fab-drag-zones.mjs`(CI 的 browser step 直接呼叫)
+// Run: `node --test scripts/tests/test-agent-fab-drag-zones.mjs`(CI 的 verify-static 直接呼叫)
 
 import assert from 'node:assert/strict'
 import test from 'node:test'

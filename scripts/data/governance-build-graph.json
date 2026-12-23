@@ -1,5 +1,5 @@
 {
-  "$schema": "./schemas/governance-build-graph.schema.json",
+  "$schema": "../schemas/governance-build-graph.schema.json",
   "schemaVersion": 5,
   "stages": [
     {
@@ -193,9 +193,11 @@
         "infra/governance/lib/managed-repository-ownership.mjs",
         "infra/governance/lib/repository-path-topology.mjs",
         "infra/governance/providers/compatibility-matrix.json",
+        "infra/governance/providers/harness-authority-contracts.json",
         "infra/governance/providers/harness-non-governance-exclusions.json",
         "infra/governance/providers/harness-registry.json",
         "infra/governance/providers/harness-source-inventory.json",
+        "infra/governance/schemas/harness-authority-contracts.schema.json",
         "packages/design-system/ds-canonical/hooks/lib/",
         "packages/design-system/ds-canonical/hooks/tests/",
         "packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs",
@@ -539,7 +541,6 @@
         "infra/governance/providers/",
         "infra/governance/providers/certifications.json",
         "infra/governance/providers/compatibility-matrix.json",
-        "infra/governance/providers/github-mutation-boundary-contract.json",
         "infra/governance/providers/harness-authority-contracts.json",
         "infra/governance/providers/harness-non-governance-exclusions.json",
         "infra/governance/providers/harness-registry.json",
@@ -561,7 +562,6 @@
         "infra/governance/schemas/consumer-fanout-dispatch-evidence.schema.json",
         "infra/governance/schemas/consumer-fanout-review.schema.json",
         "infra/governance/schemas/consumer-upgrade-protocol.schema.json",
-        "infra/governance/schemas/github-mutation-boundary-contract.schema.json",
         "infra/governance/schemas/harness-authority-contracts.schema.json",
         "infra/governance/schemas/harness-non-governance-exclusions.schema.json",
         "infra/governance/schemas/harness-registry.schema.json",
@@ -602,7 +602,6 @@
         "scripts/lib/consumer-control-plane-policy.mjs",
         "scripts/lib/deep-audit-deterministic-plan.mjs",
         "scripts/lib/deep-audit-evidence-contract.mjs",
-        "scripts/lib/github-mutation-boundary.mjs",
         "scripts/lib/governance-dependency-bootstrap.mjs",
         "scripts/lib/hook-evidence-plan.mjs",
         "scripts/lib/model-api-transport.mjs",
@@ -665,7 +664,6 @@
         "root-provider-views"
       ],
       "sourceExcludes": [
-        "packages/design-system/ds-canonical/fork/preamble.md",
         "scripts/.gate-bundles/"
       ],
       "outputs": [

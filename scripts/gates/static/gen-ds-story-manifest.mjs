@@ -1,8 +1,13 @@
 #!/usr/bin/env node
 /**
- * @takes-over packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md#Phase 1 「Component / story 母集 = `node scripts/gates/static/gen-ds-story-manifest.mjs` 產出的 manifest(禁憑記憶列)」
+ * @takes-over packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md#Phase 1 「Component / story 母集 = `node scripts/gates/static/gen-ds-story-manifest.mjs` 產出的 manifest(禁憑記憶列)。」
  * @implements packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md#Phase 1 「Component / story 母集 = `node scripts/gates/static/gen-ds-story-manifest.mjs` 產出的 manifest」
  * gen-ds-story-manifest.mjs — SSOT generator(per 2026-05-27 M31 codex synthesis)
+ *
+ * @gate-contract
+ *   保證: 出貨的 ds-story-manifest.json 就是這次建置的 story 清單(元件 × 展示 / 設計規格 / 設計原則)
+ *   紅: 加、刪、改名一則 story 沒重生 → `--check` 紅;ci.yml 建完 Storybook 後對這份檔跑 git diff --exit-code,也紅
+ *   綠: 內容沒變就沿用原本的時間戳、逐字相同 → 綠,重跑也一樣
  *
  * Reads `storybook-static/index.json`(produced by `npm run build-storybook`)
  * → emits `packages/design-system/ds-story-manifest.json`(shipped via npm).

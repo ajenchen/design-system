@@ -258,7 +258,8 @@ const ringCheck = async (label, sel) => {
     `${m.name} outline ${f2(m.w)}@${f2(m.off)} focus-visible=${m.fv} 左 ${f2(g?.left)} 右 ${f2(g?.right)} 上 ${f2(g?.top)} 下 ${f2(g?.bottom)}`)
   return m
 }
-{
+// F7、J2g、F6 不看焦點框有沒有畫出來,--selftest(抹掉焦點框)的判定也不讀它們,那一趟不開(F7 自己的對照組是 --selftest-focus-room)
+if (!SELFTEST) {
   const TAB = '[role="tab"]', ACC = 'h3[data-orientation] > button'
   // ── Tabs 預設(none 模式):F7-距離(聚焦的是第一個分頁 = 往外借位的那一個)+ F7-零位移 ──
   await go('design-system-components-tabs-展示--default', { waitFor: TAB })
@@ -449,7 +450,7 @@ else{
 // 先前這裡抄了一份 `min(640, ⌊視窗/2⌋)`,G3 把幾何改成由容器推導之後就整組假紅 ——
 // **閘不該複製被測對象的公式**,那等於把同一件事寫兩遍,改一邊就壞。
 // 上限本身怎麼算是 AppShell「版面規則」的事(`layout-model.ts`;判定表 test-app-shell-layout-model.mjs、真頁面 scripts/gates/browser/app-shell-layout-invariant.mjs)。
-for(const vw of [1600,1280,1080]){
+if(!SELFTEST)for(const vw of [1600,1280,1080]){
   await pg.setViewportSize({width:vw,height:800})
   // 等面板本身(量的是它的寬度);調寬把手在不在是這一條的產品裁決,不拿來當 waitFor
   await go('design-system-components-agentpanel-展示--task-assistant',{waitFor:'[role="complementary"]'})
@@ -514,7 +515,7 @@ await go('design-system-components-slider-設計規格--overview',{waitFor:'[rol
 // 把它們一起掃只會產生大量合法噪音,閘一吵就沒人看。
 // 唯一合法的 tabIndex < 0 是「唯讀或停用」:那時它本來就不該在 Tab 順序裡。
 // 2026-09-07 全 DS 465 個 story 掃過一次,除 Slider 外沒有第二處違規。
-for (const story of ['design-system-components-switch-展示--modes',
+if (!SELFTEST) for (const story of ['design-system-components-switch-展示--modes',
                      'design-system-components-checkbox-展示--modes',
                      'design-system-components-slider-設計規格--overview']) {
   await go(story,{waitFor:'[role="switch"],[role="checkbox"],[role="slider"]'})

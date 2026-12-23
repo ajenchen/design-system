@@ -51,8 +51,8 @@
  *                                                               不是標題、不在程式碼框);程式 / 範例檔 / 基準圖要引所屬元件的規格(同元件目錄或 @split-from 來源),
  *                                                               而且這一版新增或改到的行裡寫了規則句(或規格檔名與「段名」)或規則句指名該元件;共用檔只驗改動本身
  *   decided        { skip, backlog: "BL-###", quote, seen }     user 已拍板、而且看過成品:待辦正本那一項 done;quote 逐字、完整子句出現在它的
- *                                                               source[].quote 或 evidence 裡 user 的引號內,而且不是問句(引文後面接問號也算,
- *                                                               scripts/lib/user-verbatim.mjs,與 apply-approved-baselines.mjs 同一支);seen = user
+ *                                                               source[].quote,而且所在那一句不是問句(scripts/lib/user-verbatim.mjs,與
+ *                                                               apply-approved-baselines.mjs 同一支;寫在 evidence 的引號不算);seen = user
  *                                                               看過改動後畫面時說的原話(同一項、出處指向頁面或預覽,或寫明圖檔的對話截圖、日期晚於改到該檔的最後一個
  *                                                               commit;同一天要有時刻)—— 已拍板 ≠ 看過成品(SKILL 第 4 點)
  *   docs-only      { skip }                                     說明頁(非元件非範例):每個候選檔都是 *.anatomy / *.principles.stories.tsx /
@@ -140,7 +140,7 @@ import { lastReleaseTag, resolveCurrentVersion } from './public-surface-invarian
 import { decisionCandidates } from '../../generators/backlog.mjs'
 import { scheduledVersionLabel } from '../../lib/schedule-deferral.mjs'
 import { mayContainTestOnlyStory, readerVisibleStorySource } from '../../lib/reader-visible-story.mjs'
-import { hasAnswerClause, isQuestion, isQuestionInContext, verbatimOnRecord } from '../../lib/user-verbatim.mjs'
+import { hasAnswerClause, verbatimOnRecord } from '../../lib/user-verbatim.mjs'
 import { beforeAskingProblems, readAskFiles } from '../../lib/session-asks.mjs'
 import { examplesKept } from '../../lib/example-kept.mjs'
 import { decisionScope, pictureCommits } from '../../tools/apply-approved-baselines.mjs'
@@ -717,12 +717,8 @@ function verifyDocsBaseline(candidate, ctx) {
  *  對話裡傳的成品截圖也是看過成品的管道;只寫「對話」不算 —— 要寫出是哪幾張 .png,證得出看的是畫面、不是聽描述)。 */
 const PAGE_REF = /https?:\/\/|檢視頁|發版前檢視|確認頁|總覽頁|預覽|審核頁|查證頁|對照頁|研究頁|deploy-preview|artifact|對話截圖[^\n]*?\.png/i
 function placeOf(item, found) {
-  if (found.kind === 'source') {
-    const s = item.source[found.index]
-    return { date: typeof s.date === 'string' ? s.date : null, text: `${s.ref ?? ''}` }
-  }
-  const e = item.evidence[found.index]
-  return { date: (/^(\d{4}-\d{2}-\d{2})/.exec(e) ?? [])[1] ?? null, text: e }
+  const s = item.source[found.index]
+  return { date: typeof s.date === 'string' ? s.date : null, text: `${s.ref ?? ''}` }
 }
 
 /**
@@ -764,8 +760,7 @@ function verifyDecided(reviewPage, candidate, ctx) {
   if (!item) return { ok: false, detail: `待辦正本沒有 ${reviewPage.backlog}` }
   if (item.status !== 'done') return { ok: false, detail: `${reviewPage.backlog} 狀態是 ${item.status},不是 done` }
   const said = verbatimOnRecord(item, reviewPage.quote)
-  if (!said.ok) return { ok: false, detail: `${reviewPage.backlog}:${said.reason}` }
-  if (isQuestionInContext(said.text, reviewPage.quote)) return { ok: false, detail: `${reviewPage.backlog} 的原話「${reviewPage.quote.slice(0, 30)}…」是問句(句中或緊接著有問句標記)—— 問句 ≠ 拍板(M36)` }
+  if (!said.ok) return { ok: false, detail: `${reviewPage.backlog} 的原話「${reviewPage.quote.slice(0, 30)}…」:${said.reason}` }
   // 已拍板 ≠ 看過成品(propose-options SKILL 第 4 點):要有 user 看過改動後畫面時的原話,而且那時改動已經在
   if (typeof reviewPage.seen !== 'string') {
     const unseen = `${reviewPage.backlog} 已拍板,但沒有 user 看過成品的證據(seen:user 看改動後畫面 / 預覽時說的原話)—— 已拍板 ≠ 看過成品`
@@ -791,7 +786,8 @@ function verifyDecided(reviewPage, candidate, ctx) {
   const [lastDay, lastTime] = String(last).split('T')
   if (place.date < lastDay) return { ok: false, detail: `user 看的時候(${place.date})這個改動還沒做完(改到 ${candidate.path} 的最後一個 commit 在 ${last})—— 沒看過成品` }
   if (place.date === lastDay) {
-    const tm = /(\d{1,2}):(\d{2})/.exec(place.text.slice(place.text.indexOf(place.date) + 10))
+    const dated = place.text.indexOf(place.date)
+    const tm = /(\d{1,2}):(\d{2})/.exec(dated < 0 ? place.text : place.text.slice(dated + 10))
     const seenTime = tm ? `${tm[1].padStart(2, '0')}:${tm[2]}` : null
     if (!seenTime || seenTime < lastTime) return { ok: false, detail: `user 看的那天(${place.date})也是最後一個改動 commit 的日子(${last}),${seenTime ? `${seenTime} 早於它` : '原話沒有時刻'} —— 證不了看過成品` }
   }
@@ -2180,7 +2176,6 @@ export function cardJudge({ ctx, rows = [] }) {
         if (!item) return `依據寫的 ${b.said} 不在待辦正本`
         const said = verbatimOnRecord(item, b.quote)
         if (!said.ok) return `${b.said}:${said.reason}`
-        if (isQuestionInContext(said.text, b.quote)) return `${b.said} 的「${b.quote.slice(0, 20)}…」是問句,不是拍板`
         // 別項的原話不能拿來當這一項的依據:帳本條目寫了那個編號,或改到這些檔的 commit 寫了
         const named = (text) => new RegExp(`${b.said}(?!\\d)`).test(text)
         // 只有標準圖的項目沒有程式檔可查 commit:原話那一項的標題或佐證要提到圖上那個元件
@@ -2614,17 +2609,18 @@ function selftest() {
     [ANAT]: 'export const A = () => <p>新說明</p>\n',
   }
   const backlog = new Map([
-    [B1, { id: B1, title: 'Chip 的高度', status: 'done', source: [{ date: '2026-12-07', quote: '高度改成 28 就對了', ref: '對話' }],
-      evidence: ['2026-12-08 檢視頁 https://claude.ai/artifact/x 第 2 項:user 回「28 看起來對了」(10:30)', '2026-12-08 對話:user 說「這個高度我同意」(10:00)',
-        '2026-12-08 對話截圖(協調者傳的 shots/after-28.png,拍改動後的建置):user 回「圖改後沒問題」(10:40)', '2026-12-08 對話截圖:user 回「截圖都看了」(10:45)'] }],
+    [B1, { id: B1, title: 'Chip 的高度', status: 'done', source: [{ date: '2026-12-07', quote: '高度改成 28 就對了', ref: '對話' },
+      { date: '2026-12-08', quote: '28 看起來對了', ref: '檢視頁 https://claude.ai/artifact/x 第 2 項(10:30)' }, { date: '2026-12-08', quote: '這個高度我同意', ref: '對話(10:00)' },
+      { date: '2026-12-08', quote: '圖改後沒問題', ref: '對話截圖(協調者傳的 shots/after-28.png,拍改動後的建置;10:40)' }, { date: '2026-12-08', quote: '截圖都看了', ref: '對話截圖(10:45)' },
+      { date: '2026-12-08', quote: '先看過了', ref: '10:50 檢視頁 https://claude.ai/artifact/x' }],
+      evidence: ['2026-12-08 檢視頁 https://claude.ai/artifact/x 第 3 項:user 不同意「高度維持 24」(10:50)'] }],
     [B2, { id: B2, status: 'done', evidence: ['2026-12-06 決定:user 回「箭頭跟旁邊主圖示同粗就沒問題」(00:12)'] }],
     [B3, { id: B3, status: 'in-progress', source: [{ quote: '高度改成 28 就對了' }] }],
     [B5, { id: B5, status: 'open', kind: 'engineering', askUser: true, title: '不能搬的列:不出把手 vs 停用把手帶原因', source: [{ date: '2026-12-06', quote: '高度改成 28 就對了', ref: '對話' }] }],
     [B6, { id: B6, status: 'open', kind: 'engineering', title: '還沒決定要不要問' }],
     [B8, { id: B8, status: 'open', kind: 'user-directed', title: '不能搬的列改成停用把手帶原因', orderReason: '排 0.1.0-beta.10', source: [{ date: '2026-12-07', quote: '可以照你建議，但是b其實也是可以在選單出現移動的選項同時 disable並在hover選原因吧？所以沒啥代價？', ref: '對話' }] }],
     [B9, { id: B9, status: 'open', kind: 'user-directed', title: '只有問句', source: [{ date: '2026-12-07', quote: '這樣會不會像壞掉？選單也要停用嗎？', ref: '對話' }] }],
-    [B4, { id: B4, status: 'done', source: [{ date: '2026-12-07', quote: '高度改成 28 就對了吧？你再研究一下', ref: '對話' }],
-      evidence: ['2026-12-08 檢視頁 https://claude.ai/artifact/x:user 回「28 看起來對了」'] }],
+    [B4, { id: B4, status: 'done', source: [{ date: '2026-12-07', quote: '高度改成 28 就對了吧？你再研究一下', ref: '對話' }, { date: '2026-12-08', quote: '28 看起來對了', ref: '檢視頁 https://claude.ai/artifact/x' }] }],
   ])
   // 同機量測夾具:200×200 白圖塗黑 n 個像素(門檻 0.5% = 200 像素)
   const img = (n, size = 200) => { const p = new PngImage({ width: size, height: size }); p.data.fill(255); for (let i = 0; i < n; i++) { const k = i * 4; p.data[k] = p.data[k + 1] = p.data[k + 2] = 0 } return PngImage.sync.write(p) }
@@ -2833,6 +2829,9 @@ function selftest() {
     eq(verdicts({ ...ok, backlog: B3 }).spec, 'show', 'in-progress')
     eq(verdicts({ ...ok, quote: '高度改成 30 就對了' }).spec, 'show', '原話不符')
     eq(verdicts({ ...ok, quote: '改成 28 就對了' }).spec, 'show', '半句(不是完整子句)')
+    eq(verdicts({ ...ok, quote: '高度維持 24' }).spec, 'show', 'user 不同意的那句寫在 evidence 引號裡 → 不算拍板')
+    eq(verdicts({ ...ok, seen: '高度維持 24' }).spec, 'show', '同一句也不能當「看過成品」')
+    eq(verdicts({ ...ok, seen: '先看過了' }, ctx({ commitsTouching: () => [{ sha: 'b'.repeat(40), date: '2026-12-08T10:45', message: 'x' }] })).spec, 'skip', '同一天、時刻寫在出處最前面 → 讀得到')
     eq(verdicts({ ...ok, seen: '高度改成 28 就對了' }).spec, 'show', 'seen 的出處沒指向頁面或預覽')
     // 上頁的理由要對(不只結果對):每一道檢查各自擋得住,不靠後面那道兜底
     const why = (rp) => classify({ candidates: cands.filter((c) => c.path === SPEC_PATH), rows: rowsWith(rp), ctx: ctx() }).candidates[0].checks.map((k) => k.detail).join(' ; ')
@@ -3447,6 +3446,7 @@ function selftest() {
     red(make({ items: ['Y'] }, { left: { X: '線補滿(修錯)' } }), '沒寫依據', '只寫理由不寫依據 → 紅(主頁首分隔線就是這樣漏掉的)')
     red(leave({ inferred: '線要從頂畫到底' }), '依據寫的是推的', '推的不給看 → 紅')
     red(leave({ said: B1, quote: '線要撐滿' }), '原話不在該項', '原話對不上 → 紅')
+    red(leave({ said: B1, quote: '高度維持 24' }), '原話不在該項', 'user 不同意的那句(寫在 evidence)→ 紅')
     red(leave({ said: B4, quote: '高度改成 28 就對了吧' }), '是問句', '問句不是拍板 → 紅')
     eq(by(B2).basis({ said: B1, quote: '高度改成 28 就對了' }, [items[0]])?.includes('跟這一項對不起來'), true, '拿別項的原話當依據 → 紅')
     eq(['tree-default.png', 'date-default.png'].map((path) => by(B1).basis({ said: B1, quote: '高度改成 28 就對了' }, [{ id: 'z', candidates: [{ type: 'baseline', path }] }])?.includes('對不到')), [true, true], '只有標準圖、圖上的元件跟那句原話無關(撞到欄位名也不算有關)→ 紅')
