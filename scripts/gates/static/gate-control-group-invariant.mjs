@@ -3,7 +3,7 @@
  * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅** —— 把被驗的東西弄壞一次,看它是否指名該處,再還原。」
  * @gate-contract
  *   保證: 進 required CI 的每一支閘,都明確宣告了它保證什麼、以及紅綠兩側的對照組怎麼做
- *   紅: 把任一支閘的 @gate-contract 宣告刪掉(或只留紅那一側)→ 本閘必須指名該檔並紅
+ *   紅: 把任一支閘的 @gate-contract 宣告刪掉(或只留紅那一側)→ 本閘必須指名該檔並紅;閘藏在幾層 npm script 底下都算
  *   綠: 宣告齊全時必須綠;selftest 以合成腳本雙向驗(齊全→放行、缺任一鍵→抓出來),不靠關鍵字猜
  *
  * 另保證一件(BL-821):瀏覽器檢查等畫面時不睡固定毫秒。固定毫秒是「畫面已經停下來」的代理,機器忙時會提早量,
@@ -42,7 +42,9 @@ import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { scriptPathsByName } from '../../lib/script-placement.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { readWorkspaceScripts, resolveWorkflowInvocationSurface, workflowRunText } from '../../lib/workflow-invocation-surface.mjs'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 const BASELINE = join(ROOT, 'scripts/data/gate-control-group-baseline.json')
@@ -94,11 +96,17 @@ export function readGateContract(source) {
   return { ok: true }
 }
 
+/** ci.yml 經任意層 npm script 跑到的 scripts/gates/** 檔。只展開一層時漏看 15 支閘,其中 9 支沒宣告(2026-12-23)。測試檔不在這一條,仍只看下面 (a)(b) 直接點名的。 */
+export function gatesBehindNpmScripts({ ci, packageScripts, workspaceScripts = {}, pathsByName }) {
+  const surface = resolveWorkflowInvocationSurface({ packageScripts, workspaceScripts, extraSurfaces: [workflowRunText(ci)] })
+  return [...surface.scripts].map((file) => pathsByName.get(file)).filter((path) => path?.startsWith('scripts/gates/')).sort()
+}
+
 /** required CI 實際呼叫到的閘 → 腳本路徑。沿用「誰呼叫它」而不是「檔名像閘」。 */
 function gatesInRequiredCi() {
   const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8')
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts || {}
-  const out = new Map()
+  const out = new Map(gatesBehindNpmScripts({ ci, packageScripts: pkg, workspaceScripts: readWorkspaceScripts(ROOT), pathsByName: scriptPathsByName(ROOT) }).map((path) => [path, 'ci.yml 經 npm script']))
   // (a) 經 npm script 呼叫
   for (const name of new Set([...ci.matchAll(/npm run (test:[a-z0-9-]+)/g)].map((m) => m[1]))) {
     for (const m of `${pkg[name] || ''}`.matchAll(/scripts\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9._-]+\.mjs/g)) {
@@ -197,7 +205,14 @@ function selftest() {
     if (!pass) ok = false
     console.log(`${pass ? '✓' : '✗'} 對照組:${why}(預期${expectPass ? '放行' : '抓出來'},實得${got ? '放行' : '抓出來'})`)
   }
-  return ok
+  const found = gatesBehindNpmScripts({
+    ci: 'on: pull_request\njobs:\n  a:\n    steps:\n      # npm run check:noted\n      - run: npm run check:outer\n',
+    packageScripts: { 'check:outer': 'npm run check:inner && node scripts/tests/test-near.mjs', 'check:inner': 'node scripts/gates/static/deep.mjs', 'check:noted': 'node scripts/gates/static/noted.mjs' },
+    pathsByName: new Map([['deep.mjs', 'scripts/gates/static/deep.mjs'], ['noted.mjs', 'scripts/gates/static/noted.mjs'], ['test-near.mjs', 'scripts/tests/test-near.mjs']]),
+  })
+  const nested = JSON.stringify(found) === JSON.stringify(['scripts/gates/static/deep.mjs'])
+  console.log(`${nested ? '✓' : '✗'} 對照組:藏在兩層 check: 指令底下的閘 → 算進來;只在 workflow 註解裡的閘、測試檔 → 不算(實得 ${JSON.stringify(found)})`)
+  return ok && nested
 }
 
 function main() {

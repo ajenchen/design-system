@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 // @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「候選版的每一份規則來源都要在受保護範圍內;信任設定有改時,形狀要合格、一次性啟用不得重開,簽發者紀錄只能新增或撤銷,不得刪除、改寫或把已撤銷的恢復。」
+// @gate-contract
+//   保證: 候選版的每一份規則來源都在受保護範圍內;簽發者名單與政策只能往後接,不能改寫歷史、不能重開一次性啟用
+//   紅: 新的規則來源沒進受保護範圍、路徑夾著連結、撤銷過的簽發者又被啟用 → 指名並紅
+//   綠: 沒動到信任設定 → 綠;動到受保護的檔就逐個列出改了哪幾個(test-privileged-change-authorization.mjs 兩面都跑)
 
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'

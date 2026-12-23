@@ -504,10 +504,7 @@ jobs:
           # test:governance-evidence-control-plane 組合指令已經跑,同一次 CI 不跑兩次(infra/governance/README.md 記的也是它)。
           npm run test:privileged-change-authorization
           npm run test:setup-netlify
-          # 守「宣稱有閘、其實沒人跑」本身:凡註冊成 test:* / check:* 的,CI 就必須觸達得到,否則紅。
-          node scripts/gates/browser/ci-gate-coverage.mjs
-          node scripts/gates/browser/ci-gate-coverage.mjs --selftest
-          # 每一支 checker gate 都必須有一支 meta-test 證明它「在該紅的時候會紅」;紅面只在排程跑的配對名單只准變短。
+          # 每一支 checker gate 都必須有一支 meta-test 證明它「在該紅的時候會紅」;紅面只在排程跑的配對名單只准變短;沒裝 Chromium 的 job 跑到瀏覽器閘的 meta-test 就紅。
           node scripts/gates/static/audit-gate-meta-test-coverage.mjs --check
           # 上一行自己的紅面:這支棘輪要守的病(對照組只在夜間跑)不能發生在它自己身上。
           node scripts/tests/gates/static/test-audit-gate-meta-test-coverage.mjs
@@ -2111,8 +2108,9 @@ jobs:
           npm run test:header-tabs-slot-invariants
           # 對照組:造回壞的樣子必須變紅(清單見檔頭)
           node scripts/gates/browser/header-tabs-slot-invariants.mjs --selftest
-          # 選單訊息列(2026-09-08 user 拍板):「沒有選項 / 載入中」都是一列 MenuItem 的列幾何(md 48 = 8 + 32 + 8);對照組在 focus-deep-gates.yml
+          # 選單訊息列(2026-09-08 user 拍板):「沒有選項 / 載入中」都是一列 MenuItem 的列幾何(md 48 = 8 + 32 + 8);第二條是對照組
           npm run test:menu-message-row
+          node scripts/gates/browser/menu-message-row-invariant.mjs --selftest
           # Steps 連接線幾何(2026-09-29 待辦總帳 N52;steps.spec.md「Connector 幾何」):線長不能是列高的餘數 —— 修前 md 只有 2.2px、lg 是 0
           npm run test:steps-connector-geometry
           # Steps 內容只出現在目前那一步、header 不是開合鈕(2026-09-30 退役「可同時打開多步」模式;steps.spec.md「內容跟著目前那一步」)
@@ -3640,7 +3638,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # 治理套件與比較慢的靜態檢查。獨立 job、不塞進 verify-static:平行跑,不在 PR 關鍵路徑上(2026-12-07 main run 47612195089:本 job 205 秒、verify-static 600 秒)。
-    # 第一步那幾支曾以「目前是紅的」列成 PR 例外(ci-gate-coverage.mjs 的 NOT_A_PR_GATE),沒人跑,紅了就一直沒人修(2026-09-21 修好接回)。
+    # 第一步那幾支曾以「目前是紅的」列成 PR 例外,沒人跑,紅了就一直沒人修(2026-09-21 修好接回)。
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4

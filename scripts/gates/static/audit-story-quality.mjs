@@ -6,6 +6,11 @@
 /**
  * audit-story-quality.mjs — Deterministic DS-wide story title + name + jargon scan
  *
+ * @gate-contract
+ *   保證: 每一支 story 檔的標題格式、範例名(代號、佔位字)與表格捲動區都照 story-rules.md
+ *   紅: 把一個範例名換成「Lorem ipsum…」、或把一處 DocTable 換回手寫的 overflow-x-auto → 指名該檔該行並紅
+ *   綠: 現況 0 筆、還原後必綠(配對測試 test-audit-story-quality.mjs 兩處各弄壞再還原)
+ *
  * 2026-05-23 永久 anti-sample mechanism per user verbatim「我他媽你確定 deep audit cross codex
  * 跑完了?我不信現在所有的範例都有講具體言簡意賅的中文任何也不相信所有範例標題都有合規,你他媽如果
  * 又被發現你他媽又再偷懶又再抽樣他媽該怎麼幹死你避免你下次再犯?」
