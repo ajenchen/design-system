@@ -82,7 +82,7 @@ export const CollapsesWhenNarrow: Story = {
 }
 
 // BL-452 已把 hiddenByFilter / labels.hiddenSuffix 整個拿掉。選取數量一律用總數，篩選結果不另計。
-// 只供量測(measure-action-dividers.mjs 量清除鈕與動作的間距):讀者看「表格的批次操作」
+// 只供量測(overlay-header-actions-invariant.mjs 量清除鈕與動作的間距):讀者看「表格的批次操作」
 export const Default: Story = {
   name: '選取與清除郵件',
   tags: ['test-only'],
