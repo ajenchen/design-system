@@ -404,7 +404,8 @@ const TabsList = React.forwardRef<
         <div className="relative" style={TABS_FOCUS_ROOM_STYLE}>
           {listNode}
           {/* inline-action overlay:sibling of tablist(非其 DOM 子代)→ 修 axe aria-required-children */}
-          <div ref={setOverlayEl} className="pointer-events-none absolute inset-0 z-10" />
+          {/* 蓋滿整條分頁列、自己不畫東西 → 平常 invisible、放進來的動作 visible(focus-canonical.md「看不見的框圖層」) */}
+          <div ref={setOverlayEl} className="pointer-events-none invisible absolute inset-0 z-10 *:visible" />
         </div>
       </TabsActionOverlayContext.Provider>
     </TabsContext.Provider>

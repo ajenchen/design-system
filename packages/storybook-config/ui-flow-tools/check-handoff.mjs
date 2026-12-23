@@ -778,6 +778,14 @@ try {
     await emit(...order.map(([renderId, newPhase]) => ['storyRenderPhaseChanged', { renderId, newPhase, storyId: '第 ' + renderId + ' 則' }]))
     count += await heard('很快換三次', '第 3 則', 'last')
     await page.waitForLoadState('networkidle')
+    // Storybook 自己的設定頁沒有範例要等，從頭就照瀏覽器放大。
+    await page.goto(new URL('?path=/settings/about', manager).href)
+    await page.getByRole('tab', { name: 'About' }).waitFor()
+    const caught = await page.evaluate(() => {
+      const turn = { deltaY: -100, ctrlKey: true, bubbles: true, cancelable: true, view: window, clientX: 900, clientY: 500 }
+      return !document.elementFromPoint(900, 500).dispatchEvent(new WheelEvent('wheel', turn))
+    })
+    assert.equal(caught, false, 'Storybook 的設定頁攔住 Ctrl 加滾輪')
     await page.close()
     console.log('PASS 載入時外框與預覽都攔 Ctrl 加滾輪，出來後都放手', count, '個階段')
   }

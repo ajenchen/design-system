@@ -245,7 +245,7 @@ registerFileRenderer({
 - **縮圖列高 96(`h-24`)含上框線,補 `pt-px`**:置中格變 94(偶數),64 的縮圖上緣落在整數像素(離列頂 17);不補時非影像縮圖(圖示 + 副檔名)的內容會比自己的框高 1px。補在框線同一邊、跟頁首相反(頁首補在框線對面):縮圖列跟表格的列一樣以看得到的區域置中(縮圖中線離列頂 49,不是總高 ÷ 2 的 48),頁首為什麼用含線的整框見 `../../patterns/header-canonical/header-canonical.spec.md`「3. Vertical rhythm」。anatomy 的兩張示意圖照抄同一組 class
 - **thumb gap `gap-[var(--layout-space-tight)]`**:縮圖列是一整條導覽,緊密間距讓它讀成一組
 - **當前 thumb**:`ring-2 ring-primary`(明顯 outline);其他 `ring-1 ring-border` + `hover:ring-border-hover`
-- **鍵盤焦點框往內畫**(`focus-ring-inset`):縮圖列捲到邊時,邊上那張緊貼裁切邊、淨空 0;判準與實測 → `ds-canonical/references/focus-canonical.md`「驗算」
+- **鍵盤焦點框往內畫**(`focus-ring-inset`):縮圖列捲到邊時,邊上那張緊貼裁切邊、淨空 0;判準 → `ds-canonical/references/focus-canonical.md`「問題二:畫在外面還是裡面?」
 - **選到就露出來**:目前那張(`aria-current`)置中 —— 切換檔案(點縮圖、← →、程式改 index)、Tab 鍵焦點移到縮圖、視窗縮放都觸發,兩端到底時夾住;用 `horizontal-overflow` 的 `useRevealSelected`(契約與 user 選 B 的原話見 `horizontal-overflow.spec.md`「選到就露出來」)
 - **捲動區到邊**:縮圖列左右的 loose 放在捲動內容裡(內層群組),捲動區、箭頭與淡出遮罩都貼縮圖列左右邊 —— 靜止時第一張照樣離左邊 loose,縮圖捲到一半時一路到邊才被切,捲到最左 / 最右才露出 loose(`../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界」)
 - **消費 `horizontal-overflow` pattern**:隱藏 native scrollbar + fade-mask + scroll arrows(canScroll 時);箭頭的讀屏名稱走 `labels.scrollLeft` / `labels.scrollRight`(預設「向左捲動」/「向右捲動」,住 `horizontal-overflow.tsx` `OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS`)。FileViewer 的 `labels` 逐鍵解析:prop → I18nProvider `file-viewer.<鍵>` → DS 預設(BL-087)

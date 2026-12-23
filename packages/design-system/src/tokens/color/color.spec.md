@@ -609,8 +609,6 @@ Semantic token 按**畫的是什麼**分家,**不同家的 token 不能互借**,
 </button>
 ```
 
-### 禁止事項
-
 - ❌ 用 `bg-neutral-active` 表達持續選中,或用 `bg-neutral-selected` 當按下瞬間的回饋
 - ❌ 不得因為目前同值就合併成一個 token
 
