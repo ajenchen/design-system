@@ -178,6 +178,10 @@ try {
       '取消選取後不應殘留量距標示',
     )
   }
+  const shown = () => {
+    const { theme, density } = document.documentElement.dataset
+    return { theme, density }
+  }
   async function visit(activate, tryInspect = false) {
     const before = await origin.boundingBox()
     const [child] = await Promise.all([p.context().waitForEvent('page', { timeout: 6000 }), activate()])
@@ -191,6 +195,7 @@ try {
       assert.equal(link.searchParams.get('args'), 'node:' + graph.start)
       assert.equal(link.searchParams.get('uf'), 'play')
       assert.equal(link.searchParams.get('singleStory'), 'true')
+      assert.deepEqual(await frame.evaluate(shown), await top.evaluate(shown), '新分頁的主題或密度和畫布不同')
       assert(await child.evaluate(() => window.opener === null && window.top === window))
       assert.equal(await frame.locator('.uf-app, .uf-stage').count(), 0)
       assert.equal(await embedded.count(), 0, '進入原型不應在畫布內另開檢視器')
@@ -283,8 +288,21 @@ try {
   await visit(() => origin.click(), true)
   assert(await origin.evaluate((el) => el.ownerDocument.activeElement === el), '滑鼠返回保留入口位置')
   assert(!(await origin.evaluate(cue)), '滑鼠返回不顯示鍵盤框')
-  assert.equal(opened, 2)
-  console.log('PASS 鍵盤與滑鼠各開一個原型分頁，返回保留視野與焦點')
+  // Storybook's own way to open a story alone keeps what was picked in the toolbar.
+  const dress = async (look) => {
+    await p.evaluate((globals) => window.__STORYBOOK_ADDONS_CHANNEL__.emit('updateGlobals', { globals }), look)
+    await top.waitForFunction(
+      ({ theme, density }) =>
+        document.documentElement.dataset.theme === theme && document.documentElement.dataset.density === density,
+      look,
+    )
+  }
+  const before = await top.evaluate(shown)
+  await dress({ theme: 'dark', density: 'lg' })
+  await visit(() => origin.click())
+  await dress(before)
+  assert.equal(opened, 3)
+  console.log('PASS 鍵盤與滑鼠各開一個原型分頁，返回保留視野與焦點，也帶著工具列的主題與密度')
   assert.deepEqual(specs, [], '一般瀏覽不應下載檢閱資料')
   // The steps need the room they were captured in, and so does the product.
   // A phone gets that same screen, made small enough to be seen as a whole.

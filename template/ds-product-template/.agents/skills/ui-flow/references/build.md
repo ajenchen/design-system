@@ -34,7 +34,7 @@ Storybook 建索引時只讀取靜態宣告。保持 name 與 graph.title 相同
 
 原型負責產品邏輯與樣式。`composeStories` 可保留原有裝飾器，仍需核對路由、資料、載入器及互動初始化。須展示平台殼時，改從平台內的原型進入。只提供截圖或跨來源網頁時，無法量測元素，應先取得同來源可重播的原型。
 
-標題後方的外開連結由畫布產生。分享可操作的節點時，複製該連結，保留部署子路徑與 `?path=/story/<story-id>&args=node:<node-id>&singleStory=true&uf=play`。新分頁有 Storybook 工具列，沒有其他範例的目錄。手機等窄視窗照取景尺寸排版，再縮小到看得見整張。`iframe.html` 只開預覽。取景與正式重播沿用下方不帶 `uf=play` 的網址。
+標題後方的外開連結由畫布產生。分享可操作的節點時，複製該連結，保留部署子路徑與 `?path=/story/<story-id>&args=node:<node-id>&singleStory=true&uf=play`。新分頁有 Storybook 工具列，沒有其他範例的目錄。工具列換過主題或密度時，連結多帶 `globals`，新分頁照著開。手機等窄視窗照取景尺寸排版，再縮小到看得見整張。`iframe.html` 只開預覽。取景與正式重播沿用下方不帶 `uf=play` 的網址。
 
 ## 流程資料與操作
 

@@ -37,6 +37,8 @@ type Props = {
   storyId: string
   status?: string
   initialMap?: Promise<MapData | null>
+  /** The toolbar's theme and density, for a state opened in a tab of its own. */
+  look?: string
 }
 
 export async function loadMap(base: string, signal?: AbortSignal): Promise<MapData | null> {
@@ -61,9 +63,9 @@ type Wire = ReturnType<typeof scene>['lines'][number]
 // Slugs can contain hyphens. Keep the old labels, but never parse them as a pair of IDs.
 const edgeId = ({ from, to, action }: Anchor) => JSON.stringify([from, to, action])
 
-function external(story: string, node: string) {
+function external(story: string, node: string, look?: string) {
   return {
-    href: playUrl(location.href, story, node),
+    href: playUrl(location.href, story, node, look),
     target: '_blank',
     rel: 'noopener noreferrer',
   }
@@ -124,7 +126,7 @@ function ZoomButtons({ view }: { view: ReturnType<typeof useViewport> }) {
   )
 }
 
-export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
+export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) {
   useFlowFocus()
   const label = status?.trim()
   const badge = label && !['原型', '流程', '檢閱規格'].includes(label) ? label : undefined
@@ -422,7 +424,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
                       </Control>
                       <a
                         className="uf-play"
-                        {...external(storyId, f.id)}
+                        {...external(storyId, f.id, look)}
                         draggable={false}
                         aria-label={state.title + '，在新分頁開啟原型'}
                         title="在新分頁開啟原型"
@@ -620,6 +622,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap }: Props) {
       attempt,
       picked,
       annotated,
+      look,
     ],
   )
   return (

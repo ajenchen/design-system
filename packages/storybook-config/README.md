@@ -155,7 +155,7 @@ notes: [
 
 ### 直接進入任一畫面
 
-每個功能只建一則 story。預設顯示流程，狀態由 [Storybook args](https://storybook.js.org/docs/10.6/writing-stories/args#setting-args-through-the-url) 指定。標題後方的外開按鈕是原生連結，可從瀏覽器選單複製網址，部署於子目錄也會保留對應位置。
+每個功能只建一則 story。預設顯示流程，狀態由 [Storybook args](https://storybook.js.org/docs/10.6/writing-stories/args#setting-args-through-the-url) 指定。標題後方的外開按鈕是原生連結，可從瀏覽器選單複製網址，部署於子目錄也會保留對應位置。工具列換過主題或密度時，新分頁照著開，和 Storybook 自己的「Open in isolation mode」相同。
 
 - `?path=/story/apps-chat-flow--manage` 開啟畫布。目錄不會多出各節點的 story。
 - `?path=/story/apps-chat-flow--manage&args=node:invalid&singleStory=true&uf=play` 在 Storybook 開啟名稱驗證狀態。`singleStory` 是 Storybook 內建的單一範例模式，新分頁只有工具列和這個畫面，沒有其他範例的目錄，電腦寬度時也沒有「展開下方面板」的按鈕，其餘和開啟一般 story 相同。Storybook 切換範例的快速鍵（如 Alt+→）在這裡停用，免得換到別的範例又沒有目錄可以回來。帶 `uf` 的舊連結會自動改用這個模式。重新整理回到指定狀態。避免讓不同分頁共用示範草稿。
