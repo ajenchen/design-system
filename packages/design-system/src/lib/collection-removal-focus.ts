@@ -5,7 +5,7 @@
  * 焦點會跟著被移除的東西一起消失(焦點在被移除的那一項裡,或在清單容器裡別的東西上)→ 下一項的落點 → 上一項的落點 → 退路 `fallback`
  * (Combobox:欄位內搜尋框或觸發區;FileUpload:上傳鈕 / 拖放區;AgentPanel 輸入盒:textarea;產品自組清單:清單上方的新增 / 搜尋欄位);
  * 焦點不在這些地方(浮層內搜尋框握著焦點、Safari 點按鈕不給焦點、焦點已被別處接走)→ **不搶**。焦點不可因 DOM unmount 掉到 `body`。
- * 順序判斷只有一支 `removalRelayTarget`:本檔的公開做法、浮層關閉時的延後接力(下段)、DataTable 內建(`components/DataTable/data-table-removal-focus.ts`)都呼叫它。
+ * 順序判斷只有一支 `removalRelayTarget`:本檔的公開做法、浮層關閉時的延後接力(下段)、DataTable 內建(`components/DataTable/data-table-removal-focus.ts`)、TreeView 的列(`components/TreeView/tree-view.tsx`)都呼叫它。
  *
  * 落點 = 容器裡符合 `selector` 的元素,每一項一個。預設是每一項的移除鈕(`data-collection-remove` 記號):DS 的 Tag ×、PeoplePicker 頭像 ×、
  * FileUpload 檔案列 ×、AgentPanel 輸入盒附件 ×,以及產品自組清單的列尾 ×、DataTable `rowActions` 裡的 × 都掛這個記號。
@@ -26,7 +26,7 @@
  *
  * 2026-10-01 之前的三份:`combobox.tsx` `focusAfterTagRemoval`(最完整:只在焦點會消失時才動 + rAF 重套)、
  * `file-upload.tsx` `focusAfterFileRemoval`(不看焦點在哪一律搬)、AgentPanel 輸入盒附件 ×(一份都沒有,焦點掉到 body —— 待辦總帳 OE30)。
- * 第三份出現 → Rule-of-3,抽到這裡。TreeView 的列接力(`tree-view.tsx`)順序相同,但它在列卸載的那一刻自己做(列是 DS 渲染的),只借本檔的 `focusableContainer`。
+ * 第三份出現 → Rule-of-3,抽到這裡。TreeView 的列接力(`tree-view.tsx`)在列卸載的那一刻自己做(列是 DS 渲染的),順序與退路都用本檔的 `removalRelayTarget`、`focusableContainer`。
  * 2026-11-29 公開(下游工作區 11-27 回報 H15:產品端只好照規則自己寫一份 `removeFocus.ts`;H19:側欄沒有規定刪掉一列後焦點去哪):
  * 清空時的落點改必填(Combobox 原本的預設落點 `role="combobox"` 搬回 Combobox 自己的呼叫處)、加 `selector`、`removed` 可傳那一項裡的任何元素、
  * 落點加看 visibility / disabled、「焦點在任何一顆移除鈕上就動」收窄成「沒傳 `removed` 時」(傳了 `removed` 就只看它與容器)。
@@ -52,7 +52,7 @@ const canTakeFocus = (el: HTMLElement) =>
 const allTargets = (container: Element, selector: string) => Array.from(container.querySelectorAll<HTMLElement>(selector))
 
 /**
- * @internal 唯一的接力順序(不進 root 出口;公開做法、浮層關閉時的延後接力、DataTable 內建共用):
+ * @internal 唯一的接力順序(不進 root 出口;公開做法、浮層關閉時的延後接力、DataTable 內建、TreeView 的列共用):
  * `all` = 每一項的落點(原順序,被移除的那一項也在裡面;某一項沒有落點就是 null),`index` = 被移除的那一項;
  * 下一項 → 上一項 → `fallback`。**呼叫當下**才看誰接得住焦點 —— 在移除之後呼叫時,已卸載的落點沒有盒子、自動跳過(批次移除:後面幾項也一起走了)。
  */
