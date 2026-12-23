@@ -552,7 +552,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.equal(suite?.env?.SHARD, '${{ matrix.shard }}')
   }
   // 2026-09-21:governance-control-plane 進 fan-in。這四支治理套件從 2026-09-08 起就被
-  // ci-gate-coverage 的 NOT_A_PR_GATE 明列為「目前是紅的」—— 而正因為沒人跑,紅了就沒人修。
+  // PR 例外名單明列為「目前是紅的」—— 而正因為沒人跑,紅了就沒人修。
   assert.equal(workflow.jobs['governance-control-plane'].name, 'Governance control plane(套件測試 + provider-neutral 殘留)')
   assert.equal(workflow.jobs['governance-control-plane'].timeoutMinutes, 15)
   assert.match(source, /npm run hooks:test/)

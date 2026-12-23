@@ -2,6 +2,11 @@
 // @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「workflow 引用外部 action 要釘完整 commit SHA、簽出不留憑證、`npm ci` 關掉安裝腳本,必過的 workflow 不得設成失敗也放行。」
 // Dependency-free, fail-closed GitHub Actions policy. Provider hooks are advisory;
 // this repository check keeps workflow trust boundaries enforceable in CI.
+//
+// @gate-contract
+//   保證: 本 repo 與產品範本的 workflow 守住信任邊界:外部 action 釘完整 commit SHA、PR 拿不到寫入權與密鑰、必過的檢查真的會擋、發版一定先驗簽章
+//   紅: 夾具把任一條弄壞(PR job 拿到寫入權、必過的 PR workflow 加路徑過濾、發版少驗簽章…)→ 印規則代號與檔名並紅
+//   綠: 夾具沒弄壞的那一份、與本 repo 現況 → 綠(scripts/tests/test-workflow-security.mjs 兩面都跑)
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'

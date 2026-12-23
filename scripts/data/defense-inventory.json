@@ -321,7 +321,6 @@
     "gate:scripts/gates/browser/calendar-outside-dismiss-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/calendar-side-column-align-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/calendar-toolbar-parts-invariant.mjs": "ui-render",
-    "gate:scripts/gates/browser/ci-gate-coverage.mjs": "gov-reach",
     "gate:scripts/gates/browser/coachmark-corner-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/color-scheme-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/combobox-single-path-invariant.mjs": "ui-render",

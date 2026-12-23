@@ -1,10 +1,8 @@
 {
   "_note": "Gate mutation coverage is discovery-derived and zero-debt; this file may never whitelist a missing pair.",
-  "knownDebt": [],
-  "debtReasons": {},
   "redSurface": {
     "_note": "紅面只在排程(夜間 / 每週)跑的配對名單,只准變短。--write-baseline 只刪不加;新配對的紅面若真的只能在排程跑,手動加一筆並在 commit 訊息寫理由。",
-    "nightlyOnly": 31,
+    "nightlyOnly": 30,
     "nightlyOnlyPairs": [
       "agent-logo-brand-scale-invariant",
       "agent-panel-dismissable-layer-invariant",
@@ -25,7 +23,6 @@
       "field-label-binding-invariant",
       "governance-build-graph",
       "install-candidate-dependencies",
-      "menu-message-row-invariant",
       "naming-structure-invariant",
       "product-template-scaffold-lock",
       "propose-provider-cli-package-content",

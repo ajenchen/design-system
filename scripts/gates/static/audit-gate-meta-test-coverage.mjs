@@ -5,12 +5,16 @@
  * @gate-contract
  *   保證: (1) 每一支 checker gate 都有一支 `scripts/test-<閘名>.mjs`,證明它「在該紅的時候會紅」(zero debt);
  *         (2) 每一組配對的紅面(配對 meta-test,或閘自己的 `--selftest`)由哪個執行面跑,逐組量出 redSurface = pr / nightly / none;
- *             「只在排程跑」(nightly)的配對名單只准變短,沒有任何執行面跑的(none)必須是 0。
+ *             「只在排程跑」(nightly)的配對名單只准變短,沒有任何執行面跑的(none)必須是 0;
+ *             包了瀏覽器閘的 meta-test(runGateSelftestMeta)連名單都放行不了 —— 它的紅面一定要在 PR 必過的 workflow;
+ *         (3) 沒裝 Chromium 的 workflow job 不跑「包了會開瀏覽器的閘」的 meta-test —— 本機有瀏覽器照綠,到 CI 那個 job 開不起來就紅。
  *   紅: 新增一支 checker gate 而沒有配對的 meta-test;新增一組紅面只在排程跑的配對(不在 baseline 名單);
- *       baseline 名單裡有已經不是 nightly 的配對(上限過期,要降);有配對的紅面沒有任何執行面跑 → 逐一指名並 exit 1(--check)。
+ *       baseline 名單裡有已經不是 nightly 的配對(上限過期,要降);有配對的紅面沒有任何執行面跑;
+ *       瀏覽器閘的對照組只在排程跑(列進名單也一樣);
+ *       沒裝瀏覽器的 job(直接或經 npm script)跑到包了瀏覽器閘的 meta-test(指名 job、meta-test、閘)→ 逐一指名並 exit 1(--check)。
  *   綠: 配對齊全、nightly 名單與 baseline 逐筆相同、none = 0 時綠。母體與執行面都由檔名 / workflow / harness 宣告機械導出,
  *       沒有取樣、沒有時間相依;兩面對照在 scripts/tests/gates/static/test-audit-gate-meta-test-coverage.mjs(合成 repo:只在 harness → nightly、
- *       加進必過 workflow → pr、名單多一筆 / 少一筆 / 無人跑各自紅)。
+ *       加進必過 workflow → pr、名單多一筆 / 少一筆 / 無人跑各自紅;瀏覽器閘掛到沒裝瀏覽器的 job 紅、裝了或純靜態閘綠)。
  *   註: 2026-09-21 之前這支**沒有任何執行面呼叫它**,於是 87 支閘裡 41 支沒有 meta-test 而沒人看見。
  */
 // Gate meta-test coverage(2026-07-11 user「把能機械化的都收掉」— governance 弱軸 #1)。
@@ -24,7 +28,7 @@
 // 豁免(明寫):gen-*(generator,--check 驗 drift = 自帶 self-check)/ test-*(本身是 test)/
 //   sync-*(sync 工具)/ 純 helper。
 // Ratchet:checker inventory 與 paired mutation test 必須維持零 debt。新 gate 或移除 test 皆立即 fail closed;
-//   baseline 僅固定「空 debt」政策，不是新增豁免的通道。
+//   baseline 沒有放行缺配對的欄位。
 //
 // ── 第二層:紅面在哪個執行面跑(2026-11-18,knowledge-prune D10-03)──
 //
@@ -48,8 +52,9 @@
 // Ratchet:baseline 的 redSurface.nightlyOnlyPairs 是名單、nightlyOnly 是它的長度。--check 逐筆比對:
 //   多一筆(新配對的紅面只在排程跑)→ 紅;少一筆(已接進 PR 必過面或已移除)→ 也紅,跑 --write-baseline 把上限降下來 ——
 //   不降的話,之後有人把那支從 ci.yml 拿掉,它掉回 nightly 也照樣綠。
-//   --write-baseline 只會刪名單、不會加名單:新配對的紅面若真的只能在排程跑(要開瀏覽器、超出 PR 預算),
-//   在 baseline 手動加那一筆並在 commit 訊息寫理由 —— 讓它成為一個看得見、要審的動作。
+//   --write-baseline 只會刪名單、不會加名單:新配對的紅面若真的只能在排程跑(超出 PR 預算),
+//   在 baseline 手動加那一筆並在 commit 訊息寫理由 —— 讓它成為一個看得見、要審的動作。包了瀏覽器閘的不收:
+//   夜間一晚一次、只在 main 上,PR 改壞的對照組要在 PR 就看得到。
 //
 // 用法:node scripts/gates/static/audit-gate-meta-test-coverage.mjs [--check] [--write-baseline] [--json] [--root <dir>]
 //   --root 只給對照組用(合成 repo);CI 與 harness 一律不帶。
@@ -58,12 +63,14 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from
 import { fileURLToPath } from 'node:url'
 import { basename, dirname, join, resolve } from 'node:path'
 import { MANAGED_REPOSITORY_ROLE_POLICY } from '../../../infra/governance/lib/common.mjs'
-import { discoverCheckerGates, discoverGateMetaTestPairs, isGateMetaLaneCommand } from '../../lib/gate-meta-test-inventory.mjs'
+import { discoverCheckerGates, discoverGateMetaTestPairs, gateMetaSelftestTargets, isGateMetaLaneCommand } from '../../lib/gate-meta-test-inventory.mjs'
 import {
+  npmScriptReferences,
   readWorkflowSources,
   readWorkspaceScripts,
   resolveWorkflowInvocationSurface,
   selftestScriptInvocations,
+  workflowJobRunTexts,
   workflowRunText,
   workflowTriggers,
 } from '../../lib/workflow-invocation-surface.mjs'
@@ -99,6 +106,35 @@ export function classifyRedSurfaces(pairs, surfaces) {
     return { stem: pair.stem, metaTest, redSurface: 'none', via: null }
   })
 }
+
+// 「會開瀏覽器」= 真的呼叫開瀏覽器(或走 ds-source-rows 代開);只從 launch-browser 匯入標記字串的(只做伺服器端渲染)不算
+const startsBrowser = (source) => /\b(?:launchBrowser\w*|chromium\.launch\w*)\(|\/ds-source-rows\.mjs/.test(source)
+/**
+ * 沒裝 Chromium 的 job 跑到包了瀏覽器閘的 meta-test。一支 meta-test 可以連跑同一族的幾支閘;把瀏覽器閘掛進 verify-static 跑的那一支,
+ * 本機有 Chromium 照綠,CI 那個 job 開不起來就紅(2026-12-22 批次操作列那支掛錯過一次)。
+ * 只判 meta-test(現況與 --selftest 兩趟都真的開瀏覽器);直接點名一支閘、只跑它的靜態段不在此列。
+ * @param {Record<string,string>} jobs job 名稱 → 它的 run 文字
+ */
+export function browserMetaTestsInBrowserlessJobs(jobs, { packageScripts, readScript }) {
+  const problems = []
+  for (const [job, text] of Object.entries(jobs)) {
+    if (/playwright install/.test(text)) continue
+    const seen = new Set()
+    let surface = text
+    for (let queue = [...npmScriptReferences(text).rootScripts]; queue.length;) {
+      const script = queue.pop()
+      if (seen.has(script) || !packageScripts[script]) continue
+      seen.add(script); surface += `\n${packageScripts[script]}`
+      queue.push(...npmScriptReferences(packageScripts[script]).rootScripts)
+    }
+    for (const meta of new Set(surface.match(/scripts\/tests\/(?:[\w-]+\/)*[\w.-]+\.mjs/g) ?? [])) {
+      for (const gate of gateMetaSelftestTargets(readScript(meta))) if (startsBrowser(readScript(gate))) problems.push({ job, meta, gate })
+    }
+  }
+  return problems
+}
+
+const scriptReader = (root) => (path) => (existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : '')
 
 function readJson(root, path) {
   try {
@@ -170,7 +206,11 @@ export function collectRedSurfaceExecution(root) {
     workspaceScripts,
     harness,
   })
+  const readScript = scriptReader(root)
+  const jobs = Object.fromEntries(Object.entries(workflows).flatMap(([file, source]) => Object.entries(workflowJobRunTexts(source)).map(([name, text]) => [`${file} ${name}`, text])))
   return {
+    jobCount: Object.keys(jobs).length,
+    browserless: browserMetaTestsInBrowserlessJobs(jobs, { packageScripts, readScript }),
     workflows: { pr: prNames.map((name) => `${WORKFLOW_DIR}/${name}`), nightly: nightlyNames.map((name) => `${WORKFLOW_DIR}/${name}`) },
     pr: surface(prNames),
     nightly: surface(nightlyNames),
@@ -215,6 +255,8 @@ function main(argv) {
   const records = classifyRedSurfaces(pairs, execution)
   const by = Object.fromEntries(RED_SURFACES.map((name) => [name, records.filter((record) => record.redSurface === name)]))
   const nightlyStems = by.nightly.map((record) => record.stem).sort()
+  const readScript = scriptReader(root)
+  const browserNightly = by.nightly.filter((record) => gateMetaSelftestTargets(readScript(record.metaTest)).some((gate) => /launch-browser\.mjs|["']playwright(?:-core)?["']/.test(readScript(gate))))
   const baselineDocument = readBaseline(root)
 
   if (WRITE_BASELINE) {
@@ -239,34 +281,15 @@ function main(argv) {
     mkdirSync(dirname(join(root, BASELINE_PATH)), { recursive: true })
     writeFileSync(join(root, BASELINE_PATH), `${JSON.stringify({
       _note: BASELINE_NOTE,
-      knownDebt: [],
-      debtReasons: {},
       redSurface: { _note: RED_SURFACE_NOTE, nightlyOnly: nightlyStems.length, nightlyOnlyPairs: nightlyStems },
     }, null, 2)}\n`)
     console.log(`✅ zero-debt baseline 已重建;nightly 配對上限 ${previous.list ? `${previous.list.length} → ` : ''}${nightlyStems.length}`)
     return 0
   }
 
-  const baseline = Array.isArray(baselineDocument.knownDebt) ? baselineDocument.knownDebt : []
-  const debtReasons = baselineDocument.debtReasons && typeof baselineDocument.debtReasons === 'object'
-    ? baselineDocument.debtReasons
-    : {}
-  const newGaps = missing.filter((f) => !baseline.includes(f))
-  const staleDebt = baseline.filter((f) => !missing.includes(f))
-  const duplicateDebt = baseline.filter((f, index) => baseline.indexOf(f) !== index)
-  const missingReasons = baseline.filter((f) => typeof debtReasons[f] !== 'string' || !debtReasons[f].trim())
-  const extraReasons = Object.keys(debtReasons).filter((f) => !baseline.includes(f))
   const red = redSurfaceBaselineProblems(baselineDocument)
   const nightlyAdded = red.list ? nightlyStems.filter((stem) => !red.list.includes(stem)) : []
   const nightlyStale = red.list ? red.list.filter((stem) => !nightlyStems.includes(stem)) : []
-  const baselineProblems = [
-    ...baseline.map((f) => `zero-debt baseline may not whitelist:${f}`),
-    ...staleDebt.map((f) => `stale known debt:${f}`),
-    ...duplicateDebt.map((f) => `duplicate known debt:${f}`),
-    ...missingReasons.map((f) => `known debt lacks reason:${f}`),
-    ...extraReasons.map((f) => `reason has no known debt:${f}`),
-    ...red.problems,
-  ]
   const covered = gates.length - missing.length
   const viaCount = (via) => by.pr.filter((record) => record.via === via).length
 
@@ -278,23 +301,21 @@ function main(argv) {
       harness: { pr: { reached: execution.pr.harness, lanes: execution.pr.lanes }, nightly: { reached: execution.nightly.harness, lanes: execution.nightly.lanes } },
       counts: { pairs: records.length, pr: by.pr.length, prViaMetaTest: viaCount('meta-test'), prViaSelftest: viaCount('selftest'), nightly: by.nightly.length, none: by.none.length },
       baselineNightlyOnly: red.list ? red.list.length : null,
+      browserlessJobs: execution.browserless,
       pairs: records,
     }, null, 2))
   } else {
     console.log(`=== Gate meta-test coverage ===`)
-    console.log(`checker gate: ${gates.length} / 有 meta-test: ${covered} / 缺: ${missing.length}(zero-debt baseline ${baseline.length})`)
+    console.log(`checker gate: ${gates.length} / 有 meta-test: ${covered} / 缺: ${missing.length}`)
     console.log(`紅面執行面(配對 ${records.length}):pr ${by.pr.length}(配對 meta-test ${viaCount('meta-test')} + 閘自己的 --selftest ${viaCount('selftest')})/ 只在排程 nightly ${by.nightly.length}(baseline 上限 ${red.list ? red.list.length : '未設'})/ 無人跑 none ${by.none.length}`)
     console.log(`  PR 必過 workflow:${execution.workflows.pr.join(', ')};排程 workflow:${execution.workflows.nightly.join(', ')}(harness runner ${execution.nightly.harness ? `可達,lane ${execution.nightly.lanes.join('/')}` : '不可達'})`)
+    console.log(`  workflow job ${execution.jobCount} 個;沒裝 Chromium 卻跑到瀏覽器閘的 meta-test ${execution.browserless.length} 處`)
   }
   // --json 時 stdout 只放 JSON;人讀的診斷改走 stderr,免得把 JSON 弄壞
   const say = JSON_OUT ? console.error : console.log
   if (missing.length) {
-    say(`\n❌ zero-debt policy 下不可存在的 checker gaps:`)
-    missing.filter((f) => baseline.includes(f)).forEach((f) => say(`  - ${f} → 需 scripts/test-${f}`))
-  }
-  if (newGaps.length) {
-    say(`\n🚨 新 checker gate 無 meta-test(必補):`)
-    newGaps.forEach((f) => say(`  - ${f} → 需 scripts/test-${f}(注入違規→確認 exit≠0→revert)`))
+    say(`\n🚨 checker gate 無 meta-test(必補):`)
+    missing.forEach((f) => say(`  - ${f} → 需 scripts/test-${f}(注入違規→確認 exit≠0→revert)`))
   }
   if (by.none.length) {
     say(`\n🚨 有 meta-test 但沒有任何執行面跑它的配對(none):`)
@@ -304,18 +325,27 @@ function main(argv) {
     say(`\n🚨 新增紅面只在排程跑的配對(nightly 只准往下):`)
     nightlyAdded.forEach((stem) => say(`  - ${stem} → 把 scripts/test-${stem}.mjs 或 \`node scripts/${stem}.mjs --selftest\` 接進 PR 必過 workflow`))
   }
+  if (browserNightly.length) {
+    say('\n🚨 瀏覽器閘的對照組只在排程跑(夜間一晚一次、只在 main;baseline 名單放行不了):')
+    browserNightly.forEach((record) => say(`  - ${record.stem} → 在跑它現況的那個 PR 必過瀏覽器 job 加上 \`node <閘> --selftest\``))
+  }
   if (nightlyStale.length) {
     say(`\n🚨 baseline 的 nightly 上限過期(這幾組已不是 nightly)—— 跑 --write-baseline 把上限 ${red.list.length} 降到 ${nightlyStems.length}:`)
     nightlyStale.forEach((stem) => say(`  - ${stem}`))
   }
-  if (baselineProblems.length) {
+  if (red.problems.length) {
     say(`\n🚨 baseline 與實際 coverage 不一致:`)
-    baselineProblems.forEach((problem) => say(`  - ${problem}`))
+    red.problems.forEach((problem) => say(`  - ${problem}`))
+  }
+  if (execution.browserless.length) {
+    say('\n🚨 沒裝 Chromium(沒有 `playwright install`)的 job 跑到會開瀏覽器的閘 —— 本機有瀏覽器會綠,CI 開不起來就紅:')
+    execution.browserless.forEach(({ job, meta, gate }) => say(`  - ${job}:${meta} → ${gate}`))
+    say('  修法:把那支閘掛到 scripts/tests/gates/browser/ 底下的同族 meta-test(夜間瀏覽器分道會跑),或在這個 job 先裝 Chromium')
   }
 
-  const redCount = newGaps.length + baselineProblems.length + by.none.length + nightlyAdded.length + nightlyStale.length
+  const redCount = missing.length + red.problems.length + by.none.length + nightlyAdded.length + nightlyStale.length + browserNightly.length + execution.browserless.length
   if (CHECK && redCount) {
-    console.error(`\n❌ gate meta-test coverage inventory 未閉合:new gaps ${newGaps.length},baseline problems ${baselineProblems.length},none ${by.none.length},nightly 新增 ${nightlyAdded.length} / 過期 ${nightlyStale.length}`)
+    console.error(`\n❌ gate meta-test coverage inventory 未閉合:缺配對 ${missing.length},baseline problems ${red.problems.length},none ${by.none.length},nightly 新增 ${nightlyAdded.length} / 過期 ${nightlyStale.length},瀏覽器閘只在排程 ${browserNightly.length},沒裝瀏覽器的 job ${execution.browserless.length}`)
     return 1
   }
   if (!JSON_OUT && !redCount) console.log('\n✅ discovery-derived paired mutation coverage 全數閉合，zero debt;nightly 名單與 baseline 一致、none 0')
