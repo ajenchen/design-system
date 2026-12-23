@@ -1562,14 +1562,14 @@ for (const [list, bad] of [
     assert.deepEqual(picks('template/ds-product-template/src/app/page.tsx'), ['verify-browser-overlay'])
     // 會逐支讀 scripts 底下程式內容的三支(overlay 契約找 DialogContent 帶已移除的高度屬性、range-latest 的 lane 歸類、openStory 找寫基準圖的程式):改任一支 .mjs 照選
     assert.deepEqual(picks('scripts/tools/release-orchestrator.mjs').sort(), ['verify-browser-control-groups', 'verify-browser-field-dialog-steps', 'verify-browser-range-latest'])
-    // DataTable 的閘本身(跑它的三個 job)與參考建置用的候選程式(--root 那一行的 import 閉包,DataTable 三個 job)
+    // DataTable 的閘本身(跑它的三個 job)與參考建置用的候選程式(--root 那一行的 import 閉包;它在 build-reference-artifact,等它的 DataTable 三個 job 都要選到)
     for (const job of ['verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-dpr2']) assert.ok(picks('scripts/gates/browser/data-table-fast-scroll.mjs').includes(job), job)
     for (const job of ['verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-baseline']) {
       assert.ok(sel(['infra/governance/lib/harness-registry.mjs']).reasons[job]?.some((w) => /腳本本身或它 import 的 infra\/governance\/lib\/harness-registry\.mjs/.test(w)), `${job}:--root 那一行的程式閉包照算`)
     }
   })
   check('對照組:修前的量法(一行找不到腳本 = 保守)對參考建置 / film 的 shell 行判成對不出;逐指令判讀(lineFacts)判得出', () => {
-    const lines = ['verify-browser-datatable-dpr2', 'verify-browser-film', 'verify-browser-datatable'].flatMap((job) => ciDoc.jobs[job].steps.flatMap((step) => commandLines(step.run).map((line) => ({ job, line, functions: new Set([...String(step.run ?? '').matchAll(/(?:^|[\s;{(])([A-Za-z_][\w-]*)\s*\(\)\s*\{/gm)].map((m) => m[1])) }))))
+    const lines = ['verify-browser-datatable-dpr2', 'verify-browser-film', 'build-reference-artifact'].flatMap((job) => ciDoc.jobs[job].steps.flatMap((step) => commandLines(step.run).map((line) => ({ job, line, functions: new Set([...String(step.run ?? '').matchAll(/(?:^|[\s;{(])([A-Za-z_][\w-]*)\s*\(\)\s*\{/gm)].map((m) => m[1])) }))))
       .filter(({ line }) => !PREP.some((re) => re.test(line)))
     const oldUnresolved = lines.filter(({ line }) => scriptsOfCommand(line).unresolved && !scriptsOfCommand(line).files.length)
     assert.ok(oldUnresolved.length >= 3, `修前量法判成對不出的行只有 ${oldUnresolved.length} 行 —— 對照組不再代表修前`)
@@ -1689,7 +1689,7 @@ for (const [list, bad] of [
   check('真 ci.yml(BL-499):還原共用建置的 job 都等 build-browser-artifact、都是可略過的瀏覽器 job;建置 job 自己沒有 needs / if、不裝瀏覽器', () => {
     assert.ok(consumers.length >= 30, `還原共用建置的 job 只有 ${consumers.length} 個 —— 量具沒拿到資料`)
     for (const key of consumers) {
-      assert.deepEqual(buildUpstreams(ciDoc, ciDoc.jobs[key]), key === 'verify-browser-datatable-baseline' ? [BUILD_JOB, 'build-reference-artifact'] : [BUILD_JOB], key)
+      assert.deepEqual(buildUpstreams(ciDoc, ciDoc.jobs[key]), ['verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-baseline'].includes(key) ? [BUILD_JOB, 'build-reference-artifact'] : [BUILD_JOB], key)
       assert.ok(selectable.includes(key), `${key} 不是可略過的瀏覽器 job`)
       // 候選自己的建置行(整行就是 npm run build:lib / build-storybook);參考(main)建置在 tmp/ref-src 裡 `(cd … && npm run build:lib …)`,不算
       assert.ok(!(ciDoc.jobs[key].steps ?? []).some((step) => commandLines(step.run).some((line) => /^npm run (build:lib|build-storybook)$/.test(line))), `${key} 還自己建置`)
@@ -2069,7 +2069,7 @@ for (const [list, bad] of [
     assert.ok(readsOfLine(`cd tmp/ref-src && node "$GITHUB_WORKSPACE/${gen}"`).files.includes(gen), '對照組:cd 出去之後跑 $GITHUB_WORKSPACE 的 = 候選的檔')
     // 用候選的程式裝別棵樹(DataTable 參考建置、候選改了 lock 時):程式閉包照算,閉包寫的路徑(fork 鎖檔、範本鎖檔、整個 packages/governance)讀的是 --root 那棵樹
     const foreignLines = Object.values(ciDoc.jobs).flatMap((job) => (job.steps ?? []).flatMap((step) => commandLines(step.run))).filter((line) => FOREIGN_TREE_PROGRAM.test(line.trim()))
-    assert.equal(foreignLines.length, 3, `真 ci.yml 逐字是這個形狀的行 = DataTable 三個 job 各一行;實得 ${foreignLines.length}(形狀改了 → 這條紅,不是靜默變回全算)`)
+    assert.equal(foreignLines.length, 1, `真 ci.yml 逐字是這個形狀的行 = build-reference-artifact 一行(2026-12-23 前 DataTable 三個 job 各一行);實得 ${foreignLines.length}(形狀改了 → 這條紅,不是靜默變回全算)`)
     const foreign = readsOfLine(foreignLines[0])
     const own = readsOfLine('node scripts/gates/static/setup-authority-governance.mjs --dependencies-only')
     assert.ok(footprintHit('scripts/lib/npm-registry-mirror.mjs', foreign.fp) && footprintHit('infra/governance/lib/harness-registry.mjs', foreign.fp), '程式閉包照算')

@@ -829,7 +829,7 @@ export const footprintHit = (file, fp) => {
  * whole = 掃整個 repo 的腳本;unknown = 對不出它讀什麼的指令;changeDriven = 自己依改動挑要跑什麼(BL-291)。
  */
 /**
- * 用候選(HEAD)的程式裝「別棵樹」的那一行(BL-340「閘的輸入縮到真的讀的」,0.1.0-beta.167):DataTable 三個 job 的參考建置在候選改了 lock 時跑
+ * 用候選(HEAD)的程式裝「別棵樹」的那一行(BL-340「閘的輸入縮到真的讀的」,0.1.0-beta.167):參考(main)建置(build-reference-artifact;DataTable 三個 job 等它)在候選改了 lock 時跑
  * `node "$GITHUB_WORKSPACE/scripts/gates/static/setup-authority-governance.mjs" --dependencies-only --root=tmp/ref-src …`。
  * 程式本身(import 閉包)是候選的 → 照算;它讀的資料在 --root 那棵樹(main)→ 閉包裡寫的路徑字面(fork 鎖檔、範本鎖檔、整個 scripts/ …)
  * 指的不是候選的檔,不算。實測(fs 追蹤,證據檔 governance/planning/2026-12-15-work-process-evidence-v17.md「閘的輸入縮到它真的讀的」):
