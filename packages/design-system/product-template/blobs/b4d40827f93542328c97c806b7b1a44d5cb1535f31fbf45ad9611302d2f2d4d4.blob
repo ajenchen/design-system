@@ -773,6 +773,12 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
   const exemptions = uiExemptions(ts, source)
   const markers = exemptions.filter(m => m.kind === 'footer-cancel-variant-ok')
   const globalMisuse = exemptions.some(m => m.kind === 'ds-misuse-allow')
+  // A hand-made field or dialog the components cannot cover (e.g. the browser's own full screen) keeps with a reason on that line or the line above. An empty reason, or one for the whole file, does not count.
+  const keptLines = new Set(content.includes('@ds-misuse-allow') ? commentLines(ts, source, /@ds-misuse-allow:\s*\S.{7,}/) : [])
+  const addUnlessKept = (n, rule, fix) => {
+    const line = source.getLineAndCharacterOfPosition(n.getStart(source)).line + 1
+    if (!keptLines.has(line) && !keptLines.has(line - 1)) add(n, rule, `${fix}(有理由保留:上一行寫 @ds-misuse-allow: <理由>)`)
+  }
   const cancel = /^(?:Cancel|取消)$/i
   const attr = (n, key) => opening(n).attributes.properties.findLast(p => ts.isJsxSpreadAttribute(p) || p.name.text === key)
   function inline(n) {
@@ -983,13 +989,13 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       (inputClass.includes('hidden') || (inputClass.includes('sr-only') && always('aria-hidden'))))
     if (raw === 'input' && !hiddenInput && !spread(n) && !attr(n, 'ref') && !/(?:^|\s)bg-transparent(?:\s|$)/.test(attr(n, 'className')?.getText(source).replace(/[`"'{}]/g, ' ') ?? '') && !content.includes('fieldWrapperStyles')) {
       const type = prop(n, 'type')
-      if (!attr(n, 'type') || textInputs.has(str(type))) add(n, 'raw-input', '文字輸入用 <Input>、<NumberInput> 或 <DatePicker>，有標籤時外面包 <Field>(build-ui-canonicals.md「Input 欄位」列)。')
+      if (!attr(n, 'type') || textInputs.has(str(type))) addUnlessKept(n, 'raw-input', '文字輸入用 <Input>、<NumberInput> 或 <DatePicker>，有標籤時外面包 <Field>(build-ui-canonicals.md「Input 欄位」列)。')
     }
     if (/^(?:alert)?dialog$/.test(str(prop(n, 'role')) ?? '')) {
       for (let p = n; p; p = p.parent) {
         const cls = opening(p) ? classText(prop(p, 'className')) ?? '' : ''
         if (/(?:^|\s)fixed(?:\s|$)/.test(cls) && /(?:^|\s)inset-0(?:\s|$)/.test(cls)) {
-          add(n, 'raw-dialog', '遮罩加對話框用 <Dialog> 與 <DialogContent>，焦點圈、Esc 與返回焦點由元件處理(build-ui-canonicals.md「確認對話框」列)。')
+          addUnlessKept(n, 'raw-dialog', '遮罩加對話框用 <Dialog> 與 <DialogContent>，焦點圈、Esc 與返回焦點由元件處理(build-ui-canonicals.md「確認對話框」列)。')
           break
         }
       }
