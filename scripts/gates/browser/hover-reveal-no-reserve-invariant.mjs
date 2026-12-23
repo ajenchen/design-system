@@ -66,7 +66,7 @@
 //     按下落在泡泡上、選單打不開(2026-12-20 實測:原版 `--control` 跑 8 次失敗 4 次;在指標移到鈕上與按下之間多一次頁面往返的加印版 6 次 0 次失敗);所以先等頁面沒有 [role=tooltip] / [role=menu],
 //     指標移到鈕上後再等「那一點就是鈕」才按,都是等元素,不固定睡。選單沒打開 = 儀器失效(紅),印按下那一刻的狀態與事件。
 //   `--control-menu-dead`:擋掉列尾鈕的按下(鈕的 onPointerDown 收不到)→ 每個有 menu 的表面 O 必紅(選單打不開時閘不能綠)。
-// Run: `node scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs [--selftest | --control | --control-squeeze | --control-mask | --control-swap | --control-swap-opacity | --control-vcursor | --control-menu-dead]`(要 storybook-static)
+// Run: `node scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs [--selftest | --control | --control-squeeze | --control-mask | --control-swap | --control-swap-opacity | --control-vcursor | --control-menu-dead]`(要 storybook-static;--control 各組由 npm run test:hover-reveal-no-reserve 在 CI 跑)
 //
 // @gate-contract
 //   保證: 側欄列尾 ⋯ / +(含 SidebarMenuAction showOnHover)、樹狀列尾動作、選單項列尾(AI 對話列改名 / 刪除)、DataTable 表頭 ⌄
@@ -76,7 +76,7 @@
 //         成組切換:大前綴 + 說明的列,列尾出現(滑過 / 鍵盤)時同一列的行尾藏起(寬 0 + 透明、讀屏念得到)、列高不變、列尾跟前綴那條線,
 //         收起時行尾回來;小圖示的列兩者並存。
 //   紅: --selftest 判定表各形狀必紅、兩處寫法不一致必紅;--control / --control-squeeze / --control-mask 在真建置上注入 CSS,
-//       對應的每個表面必紅(證明量得到佔位、擠字、沒遮罩);--control-swap 拔掉切換記號,每個 swap 表面必紅(量得到行尾沒藏起);meta-test scripts/tests/gates/browser/test-hover-reveal-no-reserve-invariant.mjs 跑 --selftest 與現況兩面。
+//       對應的每個表面必紅(證明量得到佔位、擠字、沒遮罩);--control-swap 拔掉切換記號,每個 swap 表面必紅(量得到行尾沒藏起);現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 修後建置必綠;先等 story 裡的後綴本身(openStory waitFor),量 computed 寬 / opacity 與 getBoundingClientRect、截圖比像素
 //       (hover 回饋不做過渡,兩幀後即穩態),重跑結果相同;找不到後綴 / 內容格 = 儀器失效(exit 1),不是產品裁決。
 //       量之前先確認中文由真的中文字型畫(probeCjkFont),不成立 = 儀器失效;mustCover 的表面字伸不到鈕底下 = 判定裡的儀器項紅。

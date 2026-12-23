@@ -35,8 +35,11 @@
  *     38c6e99db 改 run-all.sh 讓 test-hook-test-fixture-guard-invariant B1 紅,PR 全綠、夜間才看到。單支預算超過預設的照
  *     rule-placement.md「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份」留夜間(nightlyOnlyRemainder 算出理由)。
  *   減掉 ci.yml 任何一行指令(npm 別名展開後)已經點名的 —— 那些 PR 本來就每次跑;再減掉 NIGHTLY_ONLY(逐支附理由留夜間)。
+ *   core lane 的成員可以是閘自己(沒有另寫測試檔,經共用跑法 scripts/lib/gate-selftest-meta.mjs 跑現況與對照組):它的檔名在 ci.yml 出現
+ *   多半只是跑現況,所以「已經點名」只認共用跑法的指令點名它。
  * 挑選(selectNightlyHarness,純函式):改到的檔在候選的 import 閉包裡(scripts/gates/static/ci-steps-for-changes.mjs 的 importClosure,
- *   同一份掃描器;含測試檔本身),或是候選自己原始碼寫名字跑的腳本(spawnedScripts:字串字面寫的 .sh / .mjs / .py … 對到的已追蹤檔;
+ *   同一份掃描器;含測試檔本身;候選是閘自己時 = 那支閘的檔 + 共用跑法的閉包,memberClosure),或是候選自己原始碼寫名字跑的腳本
+ *  (spawnedScripts:字串字面寫的 .sh / .mjs / .py … 對到的已追蹤檔;
  *   BL-743,test-hook-test-fixture-guard-invariant 以 join(repo, TESTS, 'run-all.sh') 跑 run-all.sh)。不認一般路徑字面:路徑字面讓每個版本都會改的帳本(items.json /
  *   ds-changes.json / package.json)把候選幾乎全選進來(2026-12-08 回放 main 最近 25 個 commit:路徑字面版每次 49–88 支、
  *   import 閉包版 0–70 支);161 讀回的 6 支在觸發它們的 eae97767 上 import 閉包版全部選中。
@@ -68,9 +71,10 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { changedFiles, ciSteps, importClosure, scannableSource } from './ci-steps-for-changes.mjs'
-import { gateMetaLaneMemberBudgets } from '../../lib/gate-meta-test-inventory.mjs'
+import { gateMetaLaneMemberBudgets, gateMetaMemberArgs, gateMetaMemberReported, isGateMember } from '../../lib/gate-meta-test-inventory.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
+import { GATE_META_ENTRYPOINT, gateMetaCommandTargets } from '../../lib/script-placement.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const INVENTORY = 'infra/governance/providers/harness-source-inventory.json'
@@ -87,6 +91,8 @@ export function expandedCiCommandText(doc, scripts) {
 }
 
 const mentionedIn = (text, path) => new RegExp(`(^|[\\s'"=])(?:\\./)?${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[\\s'";]|$)`, 'm').test(text)
+/** ci.yml 的指令已經把這個成員整支跑過:測試檔 = 點名它;閘自己 = 共用跑法的指令點名它(只跑現況不算) */
+const ranInCi = (text, path) => (isGateMember(path) ? gateMetaCommandTargets(text).includes(path) : mentionedIn(text, path))
 
 /**
  * 留在夜間、不進 PR 的成員(BL-291 協調者判定 (b),2026-12-08):PR 閘守 ci-workflow-scope.test.mjs「CI is the only PR/push gate and stays
@@ -119,19 +125,20 @@ export function nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciComman
   }
   for (const path of inventory.direct ?? []) if (!out.has(path)) out.set(path, { path, part: 'direct', timeoutMs: null, suiteMember: false })
   for (const c of coreLaneMembers(inventory, nightlyOnlyPairs)) if (c.fits && !out.has(c.path)) out.set(c.path, { path: c.path, part: 'gate-meta core', timeoutMs: c.budgetMs, suiteMember: false })
-  return [...out.values()].filter((c) => !mentionedIn(ciCommandText, c.path) && !excluded.has(c.path)).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+  return [...out.values()].filter((c) => !ranInCi(ciCommandText, c.path) && !excluded.has(c.path)).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
 }
 
 /**
  * core lane 成員 → [{ path, budgetMs, fits, pair }]:pair = nightlyOnlyPairs 點名(閘自己的紅面只在排程跑;不論預算都收,BL-291 原規則);
  * fits = 單支預算放得進 PR(coreLaneFitsPr)。配對 meta-test 住 scripts/tests/<受測閘的子資料夾>/(BL-315),stem 只對得到檔名 → 由 lane 成員的檔名找實際路徑
+ *(成員是 test-<stem>.mjs,或閘自己 <stem>.mjs)
  */
 function coreLaneMembers(inventory, nightlyOnlyPairs) {
   const core = (inventory.pairedMeta?.lanes ?? []).find((lane) => lane.id === 'core')
   if (!core) return []
-  const pairStems = new Set(nightlyOnlyPairs.map((stem) => `test-${stem}.mjs`))
+  const pairNames = new Set(nightlyOnlyPairs.flatMap((stem) => [`test-${stem}.mjs`, `${stem}.mjs`]))
   return gateMetaLaneMemberBudgets(core).map(({ path, budgetMs }) => {
-    const pair = pairStems.has(path.split('/').at(-1))
+    const pair = pairNames.has(path.split('/').at(-1))
     return { path, budgetMs, pair, fits: pair || coreLaneFitsPr(core, budgetMs) }
   })
 }
@@ -160,7 +167,7 @@ export function nightlyOnlyRemainder({ inventory, nightlyOnlyPairs, ciCommandTex
       out.set(path, { path, reason: `${lane.id} lane 成員(storybook: ${lane.storybook ?? '未宣告'}),夜間先建 Storybook 才跑;PR 這一格只收不需建置的 core lane,照 rule-placement.md「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份」` })
     }
   }
-  return [...out.values()].filter((c) => !mentionedIn(ciCommandText, c.path)).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+  return [...out.values()].filter((c) => !ranInCi(ciCommandText, c.path)).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
 }
 
 /** 字串字面寫的可執行檔名 / 路徑('run-all.sh'、'scripts/x.mjs'、`./y.sh`) */
@@ -183,10 +190,16 @@ export function spawnedScripts(path, { readText, tracked }) {
 }
 
 /**
+ * 候選的 import 閉包(含自己)。候選是閘自己時 = 共用跑法的閉包 + 那支閘的檔:跑的程式是共用跑法,閘由它另開行程跑 ——
+ * 跟測試檔叫閘一樣只認閘的檔本身,閘再 import 的模組不算。
+ */
+export const memberClosure = (path) => (isGateMember(path) ? new Set([...importClosure(GATE_META_ENTRYPOINT), path]) : importClosure(path))
+
+/**
  * 挑選:改到的檔落在候選的 import 閉包(含自己)或它寫名字跑的腳本 → 選中,理由列出是哪幾個檔(hits;其中寫名字跑的另記 spawnedHits)。
  * closureOf 預設用 ci-steps-for-changes 的掃描器;spawnedOf 預設讀 repo(spawnedScripts + git ls-files)
  */
-export function selectNightlyHarness(files, candidates, { closureOf = (path) => importClosure(path), spawnedOf = defaultSpawnedOf } = {}) {
+export function selectNightlyHarness(files, candidates, { closureOf = memberClosure, spawnedOf = defaultSpawnedOf } = {}) {
   const changed = new Set(files)
   const picked = []
   for (const candidate of candidates) {
@@ -201,6 +214,7 @@ export function selectNightlyHarness(files, candidates, { closureOf = (path) => 
 let trackedCache = null
 const spawnedCache = new Map()
 function defaultSpawnedOf(path) {
+  if (isGateMember(path)) return new Set() // 跑的是共用跑法那條指令,閘自己寫到的腳本名不是這條指令跑的
   if (!spawnedCache.has(path)) {
     trackedCache ??= splitNulPaths(execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }))
     const readText = (p) => { try { return readFileSync(join(ROOT, p), 'utf8') } catch { return null } }
@@ -266,7 +280,7 @@ export function runNightlyHarnessMember(candidate, { harnessEnv, removeHome, roo
   if (candidate.suiteMember) env.GOVERNANCE_HARNESS_SUITE_ACTIVE = '1'
   // 夜間 non-meta 那一格沒設、core lane 明文拿掉(run-gate-meta-tests.mjs:storybook 不是 lane-build 就 delete);PR job 層為了 ci-workflow-scope 宣告了,這裡照夜間拿掉
   delete env.GOVERNANCE_BROWSER_REQUIRED
-  const argv = candidate.path.endsWith('.test.mjs') ? ['--test', candidate.path] : [candidate.path]
+  const argv = candidate.path.endsWith('.test.mjs') ? ['--test', candidate.path] : gateMetaMemberArgs(candidate.path)
   const started = Date.now()
   const groups = process.platform !== 'win32'
   const r = spawnSync(process.execPath, argv, {
@@ -282,8 +296,9 @@ export function runNightlyHarnessMember(candidate, { harnessEnv, removeHome, roo
   }
   const seconds = Number(((Date.now() - started) / 1000).toFixed(1))
   const timedOut = r.error?.code === 'ETIMEDOUT'
-  const status = r.status === 0 && !r.error && !cleanupError ? 'OK' : 'FAIL'
-  const output = `${r.stdout ?? ''}${r.stderr ?? ''}${r.error && !timedOut ? `\n${r.error.message}` : ''}${cleanupError ? `\n${cleanupError}` : ''}`
+  const unreported = r.status === 0 && !gateMetaMemberReported(candidate.path, r.stdout ?? '') ? '結束碼 0,但沒印出對照組的結果 —— 共用跑法沒有真的跑,不算通過' : null
+  const status = r.status === 0 && !r.error && !cleanupError && !unreported ? 'OK' : 'FAIL'
+  const output = `${r.stdout ?? ''}${r.stderr ?? ''}${[r.error && !timedOut ? r.error.message : null, cleanupError, unreported].filter(Boolean).map((line) => `\n${line}`).join('')}`
   return { status, seconds, timedOut, exit: r.status ?? `signal:${r.signal}`, output, cleanupError }
 }
 
@@ -325,9 +340,10 @@ if (isDirectRun(import.meta.url)) {
     console.log(`留夜間、PR 不跑的 ${remainder.length} 支裡,這次改動碰到 ${untouched.length} 支(結果要等夜間 Governance harnesses;本機可先跑):`)
     for (const p of untouched) {
       const reason = remainder.find((r) => r.path === p.path)?.reason ?? ''
-      console.log(`  ◦ ${p.path}:${hitText(p)} —— 留夜間:${reason}(本機:node ${p.path})`)
+      const command = `node ${gateMetaMemberArgs(p.path).join(' ')}`
+      console.log(`  ◦ ${p.path}:${hitText(p)} —— 留夜間:${reason}(本機:${command})`)
       if (process.env.GITHUB_ACTIONS === 'true') {
-        const body = `${hitText(p)}。它只在夜間 Governance harnesses 跑(${reason}),這次 PR 看不到它的結果;本機先跑:node ${p.path}`.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
+        const body = `${hitText(p)}。它只在夜間 Governance harnesses 跑(${reason}),這次 PR 看不到它的結果;本機先跑:${command}`.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
         console.log(`::warning file=${p.path},title=夜間才跑的測試被這次改動碰到(BL-743)::${body}`)
       }
     }

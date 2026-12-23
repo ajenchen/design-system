@@ -34,7 +34,7 @@
  *        量「四模式」範例的那一支:它只比檢視與編輯相等,外層剛好是規格字級時,繼承來的也會相等;這裡另外比規格值。
  *
  * 用法:
- *   node scripts/gates/browser/field-view-font-size-invariant.mjs                判定(現行原始碼)
+ *   node scripts/gates/browser/field-view-font-size-invariant.mjs                判定(現行原始碼;不需要 storybook 建置,只需要 Chromium)
  *   node scripts/gates/browser/field-view-font-size-invariant.mjs --selftest     對照組(全部單一根因突變)
  *   node scripts/gates/browser/field-view-font-size-invariant.mjs --root=<dir>   改量另一棵原始碼(例:修改前的基準樹)
  *   node scripts/gates/browser/field-view-font-size-invariant.mjs --shot=<dir>   另存示範區塊(頁面預設外層、md、淺色、2 倍)的畫面(前後圖用;不影響判定)

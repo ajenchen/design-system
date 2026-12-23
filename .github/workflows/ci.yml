@@ -401,11 +401,11 @@ jobs:
           # DS 內建文字一律可換(BL-087,workspace 回報「為何思考過程是中文?」;lib/i18n/README.md「全部可換的鍵」):出貨原始碼不得寫死中文;
           # 鍵清單與型別要跟原始碼一致(紅了跑 scripts/gates/static/i18n-label-catalog.mjs --write 重產)。
           # 這兩行與下面 en-US 那一行帶 GOVERNANCE_BROWSER_REQUIRED=1:缺建置或環境而略過 = 失敗。
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-i18n-hardcoded-cjk-invariant.mjs
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-i18n-label-catalog.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/static/i18n-hardcoded-cjk-invariant.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/static/i18n-label-catalog.mjs
           # DS 提供的英文字表 EN_US_LABELS(BL-128;lib/i18n/en-us.ts):每個鍵都有英文、畫面與讀屏沒有中文;
           # 篩選運算子逐字照 AG Grid(user 定整套照一家),AG Grid 沒有、DS 自補的只准兩個鍵。
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/browser/test-i18n-en-us-labels-invariant.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/browser/i18n-en-us-labels-invariant.mjs
           # 以下彼此獨立,同時跑 3 支(4 核的機器;規則:scripts/lib/ci-parallel-lines.mjs)
           # ci-parallel: 3
           # 教學頁共用元件(user 2026-10-07 拍板段落層級 ②;待辦總帳 P7):設計原則頁與 Patterns 教學框一律由 stories-helpers/examples/tutorial-page.tsx 組成。
@@ -450,7 +450,7 @@ jobs:
           # DatePicker.Range 檢視模式 formatRange 只有一份判定(components/DatePicker/range-format.ts;date-picker.spec.md「區間檢視合併(formatRange)」)。
           npm run test:date-range-format
           # 日期段寫法函式(BL-095;date-picker.spec.md「格式化」、calendar.spec.md「事件詳情浮層」):英文介面用「2026/07/15」寫法時,畫面與讀屏不得夾中文。
-          node scripts/tests/tools/test-date-segment-format-invariant.mjs
+          node scripts/lib/gate-selftest-meta.mjs scripts/tools/date-segment-format-invariant.mjs
           # 以下都不進瀏覽器(純函式判定表與讀原始碼的閘),所以在這裡跑:紅得早,也不佔瀏覽器 job 的時間。改壞版 / 對照組見各檔檔頭。
           # 快速捲動閘的判定政策:拿真實 CI 數字當判定表。
           node scripts/tests/lib/test-fast-scroll-gate-policy.mjs
@@ -638,7 +638,7 @@ jobs:
           # InlineEdit 多行 view 與 Textarea edit 逐尺寸同一個 py token、uiSize.css 公式扣掉一個 --field-border-width(read↔edit 零跳)。
           node scripts/tests/gates/static/test-inline-edit-view-geometry-invariant.mjs
           # 元件內建的 ChromeHeader / SurfaceHeader 不自畫底色(header-canonical.spec.md「6. Background ownership」nested = transparent;BL-200:dark 下疊兩層半透明 → 比內容亮)。
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-nested-header-background-invariant.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/static/nested-header-background-invariant.mjs
           # 擴選提示列只有一種寫法、只住一處(bulk-action-bar.spec.md「擴選提示列(唯一住處)」,BL-411):同時渲染 <Alert 與 <BulkActionBar 的檔裡,提到「選取」的 Alert 照那一節寫。
           env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-bulk-select-hint-invariant.mjs
           # repo 衛生與資訊架構(repository-hygiene-policy.json;BL-315 protected-root-classification.json repositoryAreas):暫存殘留、未分類的路徑、沒宣告的 symlink 與相同內容的檔、
@@ -2388,7 +2388,7 @@ jobs:
         if: always() && matrix.shard == '2/4'
         run: |
           # 上一支閘的對照組:在 DS 原始碼上各造一個根因突變,每個必須剛好紅它負責的列(清單 = 腳本 MUTANTS;
-          # audit-gate-meta-test-coverage 的配對 = scripts/tests/gates/browser/test-calendar-detail-viewport-invariant.mjs)。
+          # 夜間分道也直接列這支閘)。
           # 不需要 storybook,放第 2/4 片(本機約 35 秒;判定在第 3/4 片)。
           node scripts/gates/browser/calendar-detail-viewport-invariant.mjs --selftest
 
@@ -2406,7 +2406,7 @@ jobs:
         run: |
           # 量測頁(scripts/lib/ds-source-harness.mjs compileDsCss)要產出原始碼用 var(--x) 讀的每個主題變數,沒照片的頭像圓角與 Storybook 相等(BL-394)。
           # 一次跑現況(必綠)與 --selftest(修前候選法必紅);兩趟都讀同一份 storybook-static。
-          node scripts/tests/tools/test-ds-harness-theme-vars-invariant.mjs
+          node scripts/lib/gate-selftest-meta.mjs scripts/tools/ds-harness-theme-vars-invariant.mjs
 
   verify-browser-sidebar-keyboard:
     # 側欄鍵盤閘,加欄位開啟外框閘的對照組(判定在 verify-browser-field-edges,疊在那裡會超過它的 15 分上限)。

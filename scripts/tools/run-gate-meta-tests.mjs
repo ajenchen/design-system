@@ -17,6 +17,7 @@
  * `pairedMeta.lanes` 裡恰好一個 lane(契約與驗證:scripts/lib/gate-meta-test-inventory.mjs)。harness 逐 lane 呼叫
  *   node scripts/tools/run-gate-meta-tests.mjs --lane <id>
  * 每個 lane 一個快照、一個明文 lane 預算(含建快照 / build storybook / 收尾保留),每支一個明文單支預算。
+ * 成員是測試檔就直接跑;是閘自己(沒有另寫測試檔)就經共用跑法跑:`node scripts/lib/gate-selftest-meta.mjs <閘>` = 現況必綠 + 對照組必紅。
  * 每支開始與結束(含用時)**當下**就印出;超過單支預算 → 終止那支的整個行程群組並點名;lane 預算用完 →
  * 點名當時在跑的那支與沒跑到的清單。harness 外層上限 = lane 預算 + 60 秒,所以外層砍殺不會比這裡的判定先到。
  * 不帶 --lane = 依序跑全部 lane(本機用)。
@@ -45,6 +46,8 @@ import {
   createGateMetaTestInventory,
   GATE_META_LANE_CLEANUP_RESERVE_MS,
   gateMetaLaneMemberBudgets,
+  gateMetaMemberArgs,
+  gateMetaMemberReported,
   validateGateMetaLanes,
 } from '../lib/gate-meta-test-inventory.mjs'
 import { ANNOTATION_LIMIT } from '../lib/visual-audit-annotations.mjs'
@@ -560,7 +563,8 @@ export async function runGateMetaTests({
       const stopReason = timeoutMs < budgetMs ? 'lane-deadline' : 'member-budget'
       log(`${position} ▶ ${file}(單支預算 ${formatDuration(budgetMs)}${stopReason === 'lane-deadline' ? `;lane 只剩 ${formatDuration(remaining)}` : ''})`)
       verifyDisposableSnapshotToolProfile(snapshot)
-      const child = await runChild(process.execPath, [join(snapshot.snapshotRoot, 'scripts', file)], {
+      const [entry, ...operands] = gateMetaMemberArgs(path)
+      const child = await runChild(process.execPath, [join(snapshot.snapshotRoot, entry), ...operands], {
         cwd: snapshot.snapshotRoot,
         env: environment,
         timeoutMs,
@@ -589,6 +593,9 @@ export async function runGateMetaTests({
       } else if (child.exitCode === 0 && child.skipLines.length) {
         status = 'skipped'
         message = `${position} · ${file} ${formatDuration(child.durationMs)} 略過(計在 pass,但沒驗到東西):${child.skipLines[0]}`
+      } else if (child.exitCode === 0 && !gateMetaMemberReported(path, child.tail)) {
+        status = 'failed'
+        message = `${position} ✗ ${file} ${formatDuration(child.durationMs)} 結束碼 0,但沒印出對照組的結果 —— 共用跑法沒有真的跑,不算通過`
       } else if (child.exitCode === 0) {
         status = 'passed'
         message = `${position} ✓ ${file} ${formatDuration(child.durationMs)}`
@@ -615,6 +622,7 @@ export async function runGateMetaTests({
       if (diagnosticsTrigger) logMemberDiagnostics({ log, position, file, trigger: diagnosticsTrigger, probe: diagnosticProbe, environment: callerEnvironment })
       failed.push({
         stem,
+        file,
         status,
         code: status === 'timed-out' || status === 'lane-deadline' ? status : (child.exitCode ?? child.signal ?? child.launchError?.code ?? 'unknown'),
         durationMs: child.durationMs,
@@ -696,7 +704,7 @@ export async function runGateMetaTests({
 export function gateMetaFailureAnnotations(result) {
   const lane = result.lane?.id ?? '?'
   const items = result.failed.map((failure) => ({
-    title: `gate-meta ${lane} test-${failure.stem}.mjs`,
+    title: `gate-meta ${lane} ${basename(failure.file)}`,
     head: `${failure.status}${failure.status === 'failed' ? ` exit ${failure.code}` : ''}(${formatDuration(failure.durationMs)} / 單支預算 ${formatDuration(failure.budgetMs)}${failure.afterTimeout ? ';緊接上一支 ⏱ 之後' : ''}${failure.escapedNote ? `;${failure.escapedNote}` : ''})`,
     tail: (() => {
       const last = String(failure.detail ?? '').split('\n').filter(line => line.trim())
@@ -726,7 +734,7 @@ export function printResult(result, { out = line => console.log(line), err = lin
   console.log(`gate meta-tests(snapshot, lane=${result.lane.id}): discoverable=${result.discoverable} lane-members=${result.total} ran=${result.ran} pass=${result.pass} skipped=${skipped.length} failed=${result.failed.length} not-run=${result.notRun.length} duration=${formatDuration(result.durationMs)}/${formatDuration(result.lane.totalTimeoutMs)} excluded-by-class={${excluded}}`)
   if (skipped.length) {
     console.log('· 略過(計在 pass 但沒驗到任何東西;它們的對照組由 ci.yml 瀏覽器 job 跑,scripts/gates/static/audit-gate-meta-test-coverage.mjs 守):')
-    console.log(`  ${skipped.map((stem) => `test-${stem}.mjs`).join(', ')}`)
+    console.log(`  ${result.timings.filter(({ status }) => status === 'skipped').map(({ file }) => basename(file)).join(', ')}`)
   }
   if (result.callerDrift.length) {
     console.error('❌ caller repository changed while disposable meta-tests ran:')
@@ -735,7 +743,7 @@ export function printResult(result, { out = line => console.log(line), err = lin
   if (result.failed.length) {
     console.error(`❌ ${result.failed.length} gate meta-test(s) failed in lane ${result.lane.id}:`)
     for (const failure of result.failed) {
-      console.error(`   - test-${failure.stem}.mjs(${failure.status}${failure.status === 'failed' ? ` ${failure.code}` : ''};${formatDuration(failure.durationMs)} / 單支預算 ${formatDuration(failure.budgetMs)}${failure.afterTimeout ? ';緊接上一支 ⏱ 之後' : ''})`)
+      console.error(`   - ${basename(failure.file)}(${failure.status}${failure.status === 'failed' ? ` ${failure.code}` : ''};${formatDuration(failure.durationMs)} / 單支預算 ${formatDuration(failure.budgetMs)}${failure.afterTimeout ? ';緊接上一支 ⏱ 之後' : ''})`)
     }
   }
   if (result.notRun.length) console.error(`❌ ${result.notRun.length} gate meta-test(s) never ran in lane ${result.lane.id}:${result.notRun.join(', ')}`)

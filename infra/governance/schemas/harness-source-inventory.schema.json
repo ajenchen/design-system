@@ -98,7 +98,7 @@
     },
     "pairedMeta": {
       "type": "object",
-      "description": "Canonical isolated meta-test owner, partitioned into lanes. Every runnable gate meta-test belongs to exactly one lane; each lane runs as `node scripts/tools/run-gate-meta-tests.mjs --lane <id>` in its own disposable snapshot with explicit per-test and per-lane budgets (registry outer deadline = totalTimeoutMs + 60 seconds). Exactly one lane has membership \"remainder\" (generated: runnable minus the declared lanes) and it must be storybook \"absent\"; \"lane-build\" lanes build Storybook once in the snapshot and require a browser. A member may also appear in direct when the registry intentionally owns an additional exact leaf command. The partition and budget rules are enforced by scripts/lib/gate-meta-test-inventory.mjs validateGateMetaLanes.",
+      "description": "Canonical isolated meta-test owner, partitioned into lanes. A member is a paired mutation test, or a checker gate that has no test file of its own and is run through scripts/lib/gate-selftest-meta.mjs (baseline must pass, its --selftest control group must be caught). Every runnable gate meta-test belongs to exactly one lane; each lane runs as `node scripts/tools/run-gate-meta-tests.mjs --lane <id>` in its own disposable snapshot with explicit per-test and per-lane budgets (registry outer deadline = totalTimeoutMs + 60 seconds). Exactly one lane has membership \"remainder\" (generated: runnable minus the declared lanes) and it must be storybook \"absent\"; \"lane-build\" lanes build Storybook once in the snapshot and require a browser. A member may also appear in direct when the registry intentionally owns an additional exact leaf command. The partition and budget rules are enforced by scripts/lib/gate-meta-test-inventory.mjs validateGateMetaLanes.",
       "additionalProperties": false,
       "required": ["runner", "lanes"],
       "properties": {
@@ -125,7 +125,7 @@
   },
   "$defs": {
     "gateMetaLaneBudgetMs": {"type": "integer", "minimum": 1000, "maximum": 21540000},
-    "gateMetaLaneMemberPath": {"type": "string", "pattern": "^scripts/tests/(?:[a-z]+/)*test-[A-Za-z0-9._-]+\\.mjs$"},
+    "gateMetaLaneMemberPath": {"type": "string", "description": "A paired mutation test, or a checker gate that pairs with its own --selftest (run through scripts/lib/gate-selftest-meta.mjs).", "pattern": "^scripts/(?:tests/(?:[a-z]+/)*test-|gates/(?:browser|static)/|tools/)[A-Za-z0-9._-]+\\.mjs$"},
     "gateMetaLaneId": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
     "gateMetaLaneMembership": {"enum": ["declared", "remainder"]},
     "gateMetaLaneOverrides": {
