@@ -143,12 +143,13 @@ export const Overview: Story = {
 
 // ── 2. 元件檢閱器 ────────────────────────────────────────────────────────────
 // 介面文字元件不從 locale 推(calendar-props.tsx `todayLabel`、`labels` 那兩段),由使用端傳。檢閱器換語系時一起傳,讀者看得到要換的是哪些字:
-// 工具列兩顆鈕四個語系都有,檢視名稱與詳情欄位(`labels`)示範英文那一份。控制面板自己填了就以填的為準。
-const TOOLBAR_WORDS: Record<string, Pick<CalendarProps, 'todayLabel' | 'createLabel'>> = {
-  'en-US': { todayLabel: 'Today', createLabel: 'New event' },
-  'en-GB': { todayLabel: 'Today', createLabel: 'New event' },
-  'en-IL': { todayLabel: 'Today', createLabel: 'New event' },
-  'ja-JP': { todayLabel: '今日', createLabel: '新しい予定' },
+// 工具列的字與月檢視箭頭的名稱四個語系都有,檢視名稱與詳情欄位(`labels`)示範英文那一份。控制面板自己填了就以填的為準。
+const ENGLISH_TOOLBAR = { todayLabel: 'Today', createLabel: 'New event', prevAriaLabel: 'Previous month', nextAriaLabel: 'Next month', navAriaLabel: 'Month navigation' }
+const TOOLBAR_WORDS: Record<string, Pick<CalendarProps, 'todayLabel' | 'createLabel' | 'prevAriaLabel' | 'nextAriaLabel' | 'navAriaLabel'>> = {
+  'en-US': ENGLISH_TOOLBAR,
+  'en-GB': ENGLISH_TOOLBAR,
+  'en-IL': ENGLISH_TOOLBAR,
+  'ja-JP': { todayLabel: '今日', createLabel: '新しい予定', prevAriaLabel: '前の月', nextAriaLabel: '次の月', navAriaLabel: '月の移動' },
 }
 /** 平台規定每個語系都寫 2026/07/15(給 DatePicker 的同一份 `format`) */
 const PLATFORM_DATE = { format: (date: Date) => `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}` }
@@ -219,6 +220,9 @@ export const Inspector: Story = {
         locale={args.locale}
         todayLabel={args.todayLabel || TOOLBAR_WORDS[args.locale ?? LOCALE]?.todayLabel}
         createLabel={args.createLabel || TOOLBAR_WORDS[args.locale ?? LOCALE]?.createLabel}
+        prevAriaLabel={TOOLBAR_WORDS[args.locale ?? LOCALE]?.prevAriaLabel}
+        nextAriaLabel={TOOLBAR_WORDS[args.locale ?? LOCALE]?.nextAriaLabel}
+        navAriaLabel={TOOLBAR_WORDS[args.locale ?? LOCALE]?.navAriaLabel}
         labels={args.locale?.startsWith('en') ? ENGLISH_CALENDAR_LABELS : undefined}
         eventTimeFormat={args.eventTimeFormat}
         eventDateFormat={args.eventDateFormat}

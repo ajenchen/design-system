@@ -53,7 +53,7 @@ export const States: Story = {
   },
 }
 
-// 只供量測(field-view-typography、layer-order 等檢查與 ci.yml 直接開這一則量四種模式):讀者看 Field 的四種模式對照,勾選框的顏色在設計規格「元件檢閱器」切
+// 只供量測(field-view-font-size、layer-order 等檢查與 ci.yml 直接開這一則量四種模式):讀者看 Field 的四種模式對照,勾選框的顏色在設計規格「元件檢閱器」切
 export const Modes: Story = {
   name: '四模式',
   tags: ['test-only'],

@@ -71,7 +71,7 @@ export const FormatOptions: Story = {
 }
 
 /* ── 四模式 ── */
-// 量測依據:scripts/gates/browser/field-view-typography-invariant.mjs、readonly-focus-pointer-invariant.mjs 與視覺標準圖;
+// 量測依據:scripts/gates/browser/field-view-font-size-invariant.mjs、readonly-focus-pointer-invariant.mjs 與視覺標準圖;
 // 讀者看 Field 展示「四種模式怎麼選」;編輯是原始數字、其他模式才加幣別與千分位看「格式化選項」。
 export const Modes: Story = {
   name: '四模式',
