@@ -464,7 +464,6 @@
     "gate:scripts/gates/static/audit-data-table-row-mode-ssot.mjs": "ui-source",
     "gate:scripts/gates/static/audit-failure-class-coverage.mjs": "gov-reach",
     "gate:scripts/gates/static/audit-gate-meta-test-coverage.mjs": "gov-reach",
-    "gate:scripts/gates/static/audit-hook-test-coverage.mjs": "gov-reach",
     "gate:scripts/gates/static/audit-layout-family-frontmatter.mjs": "ui-source",
     "gate:scripts/gates/static/audit-linkto-integrity.mjs": "spec-links",
     "gate:scripts/gates/static/audit-motion-delay-invariants.mjs": "ui-source",
