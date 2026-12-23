@@ -127,6 +127,21 @@ test('拒絕同時取景與途中換版，舊站不變，釋放後仍能繼續',
   await write()
 })
 
+test('不攔截時，瀏覽器自己取消的讀取不算失敗，斷線才算', async () => {
+  const { localPage } = await import('./local-storybook.mjs')
+  const events = {}
+  const errors = []
+  const context = { routeWebSocket: () => {}, on: (name, fn) => (events[name] = fn) }
+  const page = { on: () => {}, context: () => context, isClosed: () => false }
+  await localPage({ newPage: async () => page }, 'http://localhost/iframe.html?id=a--b', { cached: true }, errors)
+  const failed = (errorText) =>
+    events.requestfailed({ url: () => 'http://localhost/a.js', failure: () => ({ errorText }) })
+  failed('net::ERR_ABORTED')
+  assert.deepEqual(errors, [])
+  failed('net::ERR_CONNECTION_RESET')
+  assert.deepEqual(errors, ['無法讀取本機資源 /a.js，net::ERR_CONNECTION_RESET'])
+})
+
 test('頁面離開時釋放回應的競爭不能蓋掉 Storybook 顯示的錯誤', async () => {
   const { waitForStory, localPage } = await import('./local-storybook.mjs')
   let handle
@@ -152,8 +167,8 @@ test('頁面離開時釋放回應的競爭不能蓋掉 Storybook 顯示的錯誤
     errors,
   )
   await assert.rejects(waitForStory(page, '[data-ready]', 1), /Missing prototype/)
-  // Playwright 關頁時丟出來的錯誤：名稱就是一般的 Error，只有這句訊息。
-  const closed = 'route.fetch: Target page, context or browser has been closed'
+  // 照 Playwright 真正丟出的樣子。它沒有替這種錯誤取名，name 是 Error。
+  const closed = 'Target page, context or browser has been closed'
   const release = async (message) =>
     handle({
       request: () => ({ url: () => 'http://localhost/preload.js', method: () => 'GET' }),
@@ -165,7 +180,7 @@ test('頁面離開時釋放回應的競爭不能蓋掉 Storybook 顯示的錯誤
       }),
       fulfill: async () => {},
     })
-  await release(closed)
+  await release('apiResponse.dispose: ' + closed)
   assert.deepEqual(errors, [])
   await release('Protocol error')
   assert.deepEqual(errors, ['本機資源釋放失敗 /preload.js'])
@@ -180,11 +195,25 @@ test('頁面離開時釋放回應的競爭不能蓋掉 Storybook 顯示的錯誤
     })
     return errors.join()
   }
-  const fail = (name, message) => async () => {
-    throw Object.assign(new Error(message), { name })
+  const fail = (message) => async () => {
+    throw new Error(message)
   }
-  assert.equal(await read(fail('Error', closed)), '')
-  assert.match(await read(fail('TimeoutError', 'Timeout 15000ms exceeded')), /無法讀取本機資源 \/a.js，Timeout/)
+  assert.equal(await read(fail('route.fetch: ' + closed)), '')
+  // 關到一半：內容讀到了，交給頁面時已被 Playwright 丟掉，分頁還沒通知關了。
+  const discarded = { ok: () => true, status: () => 200, dispose: async () => {} }
+  const deliver = async (message) => {
+    errors.length = 0
+    await handle({
+      request: () => ({ url: () => 'http://localhost/a.js', method: () => 'GET' }),
+      fetch: async () => discarded,
+      fulfill: fail(message),
+      abort: async () => {},
+    })
+    return errors.join()
+  }
+  assert.equal(await deliver('route.fulfill: Fetch response has been disposed'), '')
+  assert.match(await deliver('route.fulfill: Protocol error'), /無法讀取本機資源 \/a.js，route.fulfill: Protocol error/)
+  assert.match(await read(fail('Timeout 15000ms exceeded')), /無法讀取本機資源 \/a.js，Timeout/)
   assert.match(
     await read(async () => ({ ok: () => false, status: () => 404, dispose: async () => {} })),
     /本機資源讀取失敗 404/,

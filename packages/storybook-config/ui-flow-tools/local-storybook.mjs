@@ -30,9 +30,6 @@ export async function finishReads(page) {
   }
 }
 
-// 頁面關閉後才回來的讀取。Playwright 沒有替這個錯誤設名稱，只有訊息認得出來。
-const isClosed = (error) => /(page|context|browser) has been closed/.test(error?.message)
-
 // 頁面載入前裝好攔截。即使原型自行吞掉讀取錯誤，量測結果仍要列出缺測。
 // 攔截會讓瀏覽器停用快取，讀過的圖也要重抓。要量圖片換得順不順時帶 cached，只核對來源，不攔截。
 export async function localPage(browser, input, { cached = false, ...options }, errors) {
@@ -52,8 +49,11 @@ export async function localPage(browser, input, { cached = false, ...options }, 
     context.on('response', (res) => {
       if (res.status() >= 400) errors.push('本機資源讀取失敗 ' + res.status() + ' ' + new URL(res.url()).pathname)
     })
+    // ERR_ABORTED 是瀏覽器自己不讀了：換成更清楚的圖，或分頁正在關。連不上、斷線會是別的錯誤。
     context.on('requestfailed', (req) => {
-      if (!page.isClosed()) errors.push('無法讀取本機資源 ' + new URL(req.url()).pathname + '，' + req.failure()?.errorText)
+      const reason = req.failure()?.errorText
+      if (!page.isClosed() && reason !== 'net::ERR_ABORTED')
+        errors.push('無法讀取本機資源 ' + new URL(req.url()).pathname + '，' + reason)
     })
     return page
   }
@@ -62,6 +62,11 @@ export async function localPage(browser, input, { cached = false, ...options }, 
   const files = new Set()
   loaded.set(page, files)
   const base = new URL('.', storyUrl(input)).pathname
+  // Playwright 沒有替這種錯誤取名，name 只寫 Error，要看訊息才認得。
+  // 關到一半時，它會先丟掉已經讀到的內容，再通知分頁關了，那時的訊息是 response has been disposed。
+  // 我們自己要等交出去之後才釋放，所以交出去時遇到這句，一定是分頁正在關。
+  const closing = (error) =>
+    page.isClosed() || /context or browser has been closed|response has been disposed/.test(error?.message)
   await context.route('**/*', async (route) => {
     const task = serve(route)
     pending.add(task)
@@ -95,7 +100,7 @@ export async function localPage(browser, input, { cached = false, ...options }, 
       files.add(decodeURIComponent(url.pathname.slice(base.length)))
     } catch (error) {
       // 頁面關閉時還在路上的請求沒有人要用，不算讀取失敗。
-      if (isClosed(error) || page.isClosed()) return
+      if (closing(error)) return
       errors.push('無法讀取本機資源 ' + url.pathname + '，' + String(error?.message).split('\n')[0].slice(0, 160))
       await route.abort().catch(() => {})
     } finally {
@@ -106,8 +111,7 @@ export async function localPage(browser, input, { cached = false, ...options }, 
         // disposes the entire request context, including this response.
         // The protocol can report a closed context before the page's close
         // event arrives. Cleanup must not mask the original rendering error.
-        if (!isClosed(error) && !page.isClosed())
-          errors.push('本機資源釋放失敗 ' + url.pathname)
+        if (!closing(error)) errors.push('本機資源釋放失敗 ' + url.pathname)
       }
     }
   }
