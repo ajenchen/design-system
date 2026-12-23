@@ -141,10 +141,7 @@ export const Overview: Story = {
 // ── 2. 元件檢閱器 ────────────────────────────────────────────────────────────
 export const Inspector: Story = {
   name: '元件檢閱器',
-  parameters: {
-    docs: { description: { story: '切換 views 比較工具列，選兩種以上才會顯示檢視切換。週與日可設定起始時刻，議程可調整列出的天數。' } },
-    layout: 'fullscreen',
-  },
+  parameters: { layout: 'fullscreen' },
   // weekStartsOn 預設不傳 = 從語系推(zh-TW / en-US / ja-JP / en-IL 週日、en-GB 週一;calendar.spec.md「資料語意」週起始日【WS(定)】)。
   // 三個選用設定預設關(calendar.spec.md「API(第一段)」);en-IL = 週末是週五、週六的語系(CLDR),開 hideWeekends 時藏的是那兩天。
   // readOnlyEvents:事件方塊整個唯讀(長條與有時段的列都不亮、不是按鈕;calendar.spec.md「日期格與事件方塊:可點或唯讀」)。
@@ -164,10 +161,11 @@ export const Inspector: Story = {
     agendaDayCount: 7,
   },
   argTypes: {
-    views: { control: 'check', options: ['day', 'week', 'month', 'agenda'] },
+    // 月曆占滿整頁、放不下說明文字:什麼時候看得出差別寫在控制項的名稱裡(Controls 表不顯示 description)
+    views: { name: 'views（選兩種以上才顯示檢視切換）', control: 'check', options: ['day', 'week', 'month', 'agenda'] },
     defaultView: { control: 'select', options: ['month', 'week', 'day', 'agenda'] },
-    scrollTime: { control: 'select', options: ['00:00', '07:00', '09:00', '13:00'] },
-    agendaDayCount: { control: { type: 'number', min: 1, max: 31, step: 1 } },
+    scrollTime: { name: 'scrollTime（週與日的起始時刻）', control: 'select', options: ['00:00', '07:00', '09:00', '13:00'] },
+    agendaDayCount: { name: 'agendaDayCount（議程列出的天數）', control: { type: 'number', min: 1, max: 31, step: 1 } },
     readOnlyEvents: { control: 'boolean' },
     // 外殼(calendar.spec.md「外殼」【FRAME-FLUSH(定)】):flush = 貼邊(容器那三邊不給內距、工具列自己帶 loose、不畫框);關 = 有框
     flush: { control: 'boolean' },

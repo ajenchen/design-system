@@ -48,19 +48,12 @@ type Story = StoryObj<typeof AppShell>
 const OVERVIEW_ISSUE = ISSUES[0]
 
 // Slot 結構 + landmark role 對照(使用 baseline AcmeSidebar / PageHeader 完整 production-grade)。
-// Main 放真實頁面內容(Active sprint 頁,與展示頁同一份),原本畫在 Main 裡的說明搬到 docs(稽核 L117);
+// Main 放真實頁面內容(Active sprint 頁,與展示頁同一份),整頁框架放不下說明文字,「各區不預留內距」寫在「尺寸對照表」(稽核 L117);
 // 側欄選中 Active sprint、標頭讀同一份字(navLabel;sidebar.spec.md「選中項的字 = 那一頁標頭的字」)——
 // 2026-11-15 前側欄選中 Dashboard、標頭寫死「Dashboard」、主區卻是 Insights 那張表,點別的項目標頭也不跟著換;
 // 右欄 = 同一張表其中一筆的議題詳情(展示頁同一份 IssueDetail;key / value 用 DescriptionList,稽核 M085)。
 export const Overview: Story = {
   name: '元件總覽',
-  parameters: {
-    docs: {
-      description: {
-        story: '主內容和右側面板都不預留內距。比較表格與議題詳情的內容起點，留白由各區的內容決定。',
-      },
-    },
-  },
   render: () => {
     const [activeId, setActiveId] = React.useState<string>('active-sprint')
     const [asideOpen, setAsideOpen] = React.useState(true)
@@ -418,6 +411,7 @@ export const SizeMatrix: Story = {
         <ExampleSection title="各區寬度（最小、初始、最大，單位 px）" paragraph>
           <TutorialList>
             <li>主內容只指定最小寬 <code>mainMinWidth</code>，其餘空間自動填滿。</li>
+            <li>主內容和詳情面板都不預留內距，留白由放進去的內容決定。</li>
             <li>側欄最小與初始寬預設為 240，初始值取自 <code>--sidebar-width</code>。最大寬由產品指定。</li>
             <li>詳情面板的 <code>widthRange</code> 預設為 240、320、640。</li>
             <li>任務助理預設為 360、400、640，依序對應 <code>AGENT_PANEL_WIDTH_MIN</code>、<code>AGENT_PANEL_WIDTH_DEFAULT</code>、<code>AGENT_PANEL_WIDTH_MAX</code>。</li>
