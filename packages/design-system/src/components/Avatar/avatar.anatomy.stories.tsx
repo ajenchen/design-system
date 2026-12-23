@@ -646,7 +646,7 @@ export const Accessibility = {
   render: () => (
     <ExampleSection title="無障礙設計" paragraph>
       <TutorialList>
-        <li>用 <code>alt</code> 提供姓名、組織或專案名稱。旁邊已寫出同一個名字時，才使用空字串。</li>
+        <li>用 <code>alt</code> 提供姓名、組織或專案名稱。旁邊已寫出同一個名字、不想重複朗讀時，才使用空字串。空字串沒有首字可用，圖片失效時會變成通用人像。</li>
         <li>狀態點不會單獨朗讀。請把狀態寫入 <code>alt</code>，例如「陳冠霖（線上）」。未讀數由元件另行提供，不用重複填寫。</li>
         <li>帶名片的頭像可以用 Tab 聚焦並開啟預覽。頭像保留圖像語意，Enter 和空白鍵不會切換名片。鍵盤按不到名片裡的按鈕，聊天和通話要在名片外另放入口。</li>
       </TutorialList>

@@ -30,7 +30,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <TutorialRule title="清單一起載入時，只顯示一次進度" note="整份清單在等同一個回應，第一次載入用 Skeleton。已經有資料時，讓資料變淡留在原處，中央放一個指示器。">
+        <TutorialRule title="清單一起載入時，只顯示一次進度" note="整份清單在等同一個回應，第一次載入用 Skeleton。已經有資料時，讓資料變淡留在原處，中央放一個 CircularProgress。">
           {/* 一串同質的載入列(語意清單 ul / li;列距 8px 由 micro 分類器認得的清單結構擁有) */}
           <ul aria-label="載入中的項目" className="flex flex-col gap-2 w-72">
             {['本月訂單', '上月訂單'].map((label, i) => (
@@ -67,7 +67,7 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="siblings">
-        <DocText>已知清單或卡片的版面時，用 Skeleton 預留空間。要讓人讀取整批工作的完成比例，用 ProgressBar。</DocText>
+        <DocText>第一次載入、已知清單或卡片的版面時，用 Skeleton 預留空間。要讓人讀取整批工作的完成比例，用 ProgressBar。</DocText>
       </UsageSection>
     </TutorialPage>
   ),

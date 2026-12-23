@@ -298,7 +298,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description={<>切換勾選狀態，查看方框、邊框與圖示的顏色。唯讀、純顯示與停用的外框和底色，見 <StoryLink kind="Design System/Components/Field/設計規格" name="色彩對照表">Field 設計規格</StoryLink>。</>}>
+    <ExampleSection title="元件檢閱器" description={<>切換勾選狀態，查看方框、邊框與圖示的顏色。編輯、純顯示、唯讀與停用的差別是所有欄位共用的，到 <StoryLink kind="Design System/Components/Field/設計規格" name="元件檢閱器">Field 設計規格</StoryLink>切換模式查看。</>}>
       <InspectorInner />
     </ExampleSection>
   ),

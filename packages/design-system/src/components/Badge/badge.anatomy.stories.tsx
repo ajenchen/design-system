@@ -128,7 +128,7 @@ export const Overview = {
               {[
                 ['variant', "'low'|'medium'|'high'|'critical'", "'low'", '計數預設 low，圓點只支援 high 或 critical'],
                 ['dot', 'boolean', 'false', '6×6px 圓點，預設 critical，須提供 aria-label'],
-                ['count', 'number', '—', '計數模式必填。傳 0 就顯示 0，不傳則整顆不出現，歸零後要不要顯示由產品決定。圓點不接受 count 或 max。'],
+                ['count', 'number', '—', '計數模式用。傳 0 就顯示 0，不傳時整顆不出現，歸零後要不要顯示由產品決定。圓點不接受 count 或 max。'],
                 ['max', 'number', '—', '數量上限，超過時顯示 "max+"'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>

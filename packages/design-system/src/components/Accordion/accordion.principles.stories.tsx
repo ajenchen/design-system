@@ -68,7 +68,7 @@ export const UsageGuidance: Story = {
         </TutorialRule>
 
         <TutorialRule
-          title="在原處查閱條款，用 Accordion"
+          title="只查其中一條，用 Accordion"
           note="展開退款政策後，仍能保留付款週期，方便對照。"
         >
           <Accordion type="multiple" defaultValue={['pricing']}>

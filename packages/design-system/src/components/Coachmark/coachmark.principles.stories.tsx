@@ -100,7 +100,7 @@ export const UsageGuidance: Story = {
         <DocText>使用者可能還不知道新功能在哪裡時，在入口旁主動介紹。讀完就能試，略過也能繼續工作。</DocText>
         <TutorialList>
           <li>只介紹一件事時，讓<StoryLink kind="Design System/Components/Coachmark/展示" name="單步驟新功能介紹">卡片指向那個按鈕</StoryLink>，在使用者第一次用到時顯示。<StoryLink kind="Design System/Components/Coachmark/展示" name="固定在畫面右下角的新功能介紹">沒有按鈕可指</StoryLink>時，才固定在右下角。</li>
-          <li>有先後順序時，<StoryLink kind="Design System/Components/Coachmark/展示" name="多步新手導覽">每一步指向當下要用的功能</StoryLink>。一段最多五步，內容更多時，拆到下一次需要時再介紹。</li>
+          <li>有先後順序時，<StoryLink kind="Design System/Components/Coachmark/展示" name="多步新手導覽">每一步指向當下要用的功能</StoryLink>。一段最多五步，內容更多時改用說明頁面。</li>
           <li>第一步可略過，第二步起改成「上一步」，最後一步用「完成」。按 Esc 可以中途退出。固定在右下角時，要先把焦點移進卡片，Esc 才有用，所以多步導覽傳 <code>kind</code>，讓每一步都有關閉按鈕。</li>
           <li>圖片展示結果，文字說明怎麼做。圖片只供觀看，按鈕放在頁腳。各步使用相同比例，換步時按鈕位置較穩定。</li>
         </TutorialList>
@@ -131,7 +131,7 @@ export const MultiStepBestPracticesRule: Story = {
         <TourExample startAt={0} />
       </TutorialRule>
       <TutorialList>
-        <li>一段導覽最多五步。內容更多時，拆到下一次需要時再介紹。</li>
+        <li>一段導覽最多五步。內容更多時改用說明頁面。</li>
         <li>第一步可略過。第二步起提供「上一步」，仍可用 Esc 退出。</li>
         <li>最後一步用「完成」，讓人知道按下就會結束。</li>
       </TutorialList>

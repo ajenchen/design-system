@@ -17,7 +17,7 @@ const meta: Meta<typeof Columns> = {
   component: Columns,
   parameters: {
     layout: 'fullscreen',
-    docs: { description: { component: '兩組獨立的內容要並排時，用 Columns。它依容器的可用寬度切換成一欄。同一筆資料的屬性要分欄顯示時，改用 DescriptionList。' } },
+    docs: { description: { component: '兩組獨立的內容要並排時，用 Columns。它依容器的可用寬度切換成一欄。只供閱讀的一筆資料要分欄時，改用 DescriptionList。' } },
   },
 }
 export default meta
