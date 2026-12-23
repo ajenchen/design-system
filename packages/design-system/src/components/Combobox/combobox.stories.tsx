@@ -606,9 +606,9 @@ export const UnrestrictedOffInert: Story = {
 
 
 /* ── 分組與浮層寬度(2026-11-26,產品 canary 回報 C1 / C24)── */
-// 通知訂閱(combobox.spec.md「何時用」列的多選場景):可訂閱的通知分三類。`groups` 與選項的 `group` 配對(轉給 SelectMenu「分組」);
+// 通知訂閱:選項超過 5 個,用 Combobox(combobox.spec.md「與 Checkbox stack 的分界」第 2 條)。可訂閱的通知分三類。`groups` 與選項的 `group` 配對(轉給 SelectMenu「分組」);
 // 通知名稱比欄位寬,`minWidth` 把浮層下限拉到 320px(只能往上拉,select-menu.spec.md「視覺 vs 語意」)。
-// 情境不用權限設定:權限類多選一律 Checkbox 清單(combobox.spec.md「與 Checkbox stack 的分界」Fallback、「禁止事項」)。
+// 情境不用權限設定:權限類多選一律 Checkbox 清單(combobox.spec.md「與 Checkbox stack 的分界」第 1 條、「禁止事項」)。
 const NOTIFICATION_GROUPS = [
   { key: 'issue', label: '議題' },
   { key: 'project', label: '專案' },
