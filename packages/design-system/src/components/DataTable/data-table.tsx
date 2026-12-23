@@ -4138,36 +4138,58 @@ function DataTableInner<TData extends RowData>(
    * 滑鼠停在捲軸上滾**另一個方向**:代理是捲動盒的兄弟、只捲得動自己那一軸,另一軸瀏覽器會往上找祖先,找不到這張表 —— 不帶就是完全不動
    * (原生捲軸長在捲動盒上,兩個方向都捲得動)。只在另一軸真的有量、捲動盒那一軸也還捲得動時接手,其餘(自己那一軸、已經到底、Ctrl 縮放)
    * 照舊由瀏覽器處理,捲到底再捲就輪到頁面。原生監聽 + `passive: false`:React 的 `onWheel` 是 passive,擋不掉頁面一起捲。
-   * 只掛在捲軸這幾塊,不掛外層 —— 掛外層會讓表身上的每一次滾輪都等主執行緒。`own` = 自己捲得動的那一軸(直捲軸上方那一段沒有)。
+   * 只掛在捲動盒外面這幾塊(捲軸、交會方塊、列首把手、拖曳影子),不掛外層 —— 掛外層會讓表身上的每一次滾輪都等主執行緒。
+   * `own` = 自己捲得動的那一軸(只有兩條捲軸有)。把手與影子在 beta.167 也沒有轉,停在上面整張表不動(2026-12-23 一起修)。
    * 橫向捲到底不攔,跟停在表身上一樣交給瀏覽器(理由見捲動盒上方 overscroll-behavior 那段)。
    */
-  const [hProxyBind, vProxyBind, vStartBind] = React.useMemo(() => {
-    const bind = (own: 'x' | 'y' | null, ref?: React.MutableRefObject<HTMLDivElement | null>) => {
+  const [hProxyBind, vProxyBind, vStartBind, cornerBind, handleBind, ghostBind] = React.useMemo(() => {
+    const forward = (e: WheelEvent, own: 'x' | 'y' | null) => {
+      const cb = centerBodyRef.current
+      if (!cb || e.ctrlKey) return false
+      const shifted = e.shiftKey && e.deltaX === 0
+      const dx = shifted ? e.deltaY : e.deltaX
+      const dy = shifted ? 0 : e.deltaY
+      const maxX = cb.scrollWidth - cb.clientWidth
+      const canX = maxX > 1 && dx !== 0 && (dx < 0 ? cb.scrollLeft > 0 : cb.scrollLeft < maxX - 1)
+      const canY = dy < 0 ? cb.scrollTop > 0 : dy > 0 && cb.scrollTop < cb.scrollHeight - cb.clientHeight - 1
+      if (!((own !== 'x' && canX) || (own !== 'y' && canY))) return false
+      e.preventDefault()
+      cb.scrollBy({ left: dx, top: dy, behavior: 'instant' })
+      return true
+    }
+    const bind = (own: 'x' | 'y' | null, ref?: React.MutableRefObject<HTMLDivElement | null>, sticky = false) => {
       let off: (() => void) | null = null
-      return (el: HTMLDivElement | null) => {
+      return (el: HTMLElement | null) => {
         off?.()
         off = null
-        if (ref) ref.current = el
+        if (ref) ref.current = el as HTMLDivElement | null
         if (!el) return
-        const onWheel = (e: WheelEvent) => {
+        let release: (() => void) | null = null
+        // 列首把手一捲就藏起來、不再接指標,而它有一半在表格外面:指標停在那一半時,停手後再滾就落到頁面上,要動一下滑鼠才捲得動。
+        // 所以指標移動之前繼續轉給這張表。只收落在表格祖先上的滾輪(指標底下換成別的東西就不搶);停在表身裡的那一半瀏覽器自己會捲,不掛。
+        const hold = (at: WheelEvent) => {
           const cb = centerBodyRef.current
-          if (!cb || e.ctrlKey) return
-          const shifted = e.shiftKey && e.deltaX === 0
-          const dx = shifted ? e.deltaY : e.deltaX
-          const dy = shifted ? 0 : e.deltaY
-          const maxX = cb.scrollWidth - cb.clientWidth
-          const canX = maxX > 1 && dx !== 0 && (dx < 0 ? cb.scrollLeft > 0 : cb.scrollLeft < maxX - 1)
-          const canY = dy < 0 ? cb.scrollTop > 0 : dy > 0 && cb.scrollTop < cb.scrollHeight - cb.clientHeight - 1
-          if (!((own !== 'x' && canX) || (own !== 'y' && canY))) return
-          e.preventDefault()
-          cb.scrollBy({ left: dx, top: dy, behavior: 'instant' })
+          const box = cb?.getBoundingClientRect()
+          if (release || !cb || !box || (at.clientX >= box.left && at.clientX < box.right)) return
+          const onHeldWheel = (e: WheelEvent) => { if (e.target instanceof Node && e.target !== cb && e.target.contains(cb)) forward(e, null) }
+          const onMove = (e: PointerEvent) => { if (e.clientX !== at.clientX || e.clientY !== at.clientY) release?.() }
+          window.addEventListener('wheel', onHeldWheel, { passive: false, capture: true })
+          window.addEventListener('pointermove', onMove, true)
+          release = () => {
+            window.removeEventListener('wheel', onHeldWheel, true)
+            window.removeEventListener('pointermove', onMove, true)
+            release = null
+          }
         }
+        const onWheel = (e: WheelEvent) => { if (forward(e, own) && sticky) hold(e) }
         el.addEventListener('wheel', onWheel, { passive: false })
-        off = () => el.removeEventListener('wheel', onWheel)
+        off = () => { release?.(); el.removeEventListener('wheel', onWheel) }
       }
     }
-    return [bind('x', hProxyRef), bind('y', vProxyRef), bind(null)]
+    return [bind('x', hProxyRef), bind('y', vProxyRef), bind(null), bind(null), bind(null, undefined, true), bind(null)]
   }, [])
+  // 浮層宿主裡會接指標的只有列首把手,掛一次就涵蓋每一列
+  const overlayHostBind = React.useCallback((el: HTMLDivElement | null) => { handleBind(el); setOverlayHost(el) }, [handleBind])
   // 對話框裡 Shift+滾輪橫捲(2026-12-23):對話框鎖住背景捲動的那一層(react-remove-scroll,在 document 上攔滾輪)只看 `deltaY`,Shift+滾輪被當成直向、
   // 表格直向捲不動就整個擋掉。這裡自己橫捲。只在對話框裡掛 —— 那裡的滾輪本來就等主執行緒,不多花;頁面上的表格照舊由瀏覽器原生捲。
   React.useEffect(() => {
@@ -7374,7 +7396,8 @@ function DataTableInner<TData extends RowData>(
         </div>
         {/* 水平捲軸 = 原生代理捲動元素(AG Grid 37.0.0 `.ag-body-horizontal-scroll`,aria-hidden:
             https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/fakeHScrollComp.ts#L11-L20)。
-            寬 = 整表寬扣掉直捲軸,跨過左右釘選區、不分段;內層寬 = 捲動盒內容寬,所以可捲範圍與捲動盒相同。拖曳、點軌道、外觀都是瀏覽器原生的。
+            寬 = 整表寬扣掉直捲軸,跨過左右釘選區、不分段;內層寬 = 三區欄寬總和(捲動盒的內容另外多一段直捲軸寬,這條自己已經窄掉那一段,
+            再加一次就會多捲一個直捲軸寬、滑塊到不了最右),所以可捲範圍與捲動盒相同。拖曳、點軌道、外觀都是瀏覽器原生的。
             `aria-hidden` + `tabIndex={-1}`:鍵盤捲動走捲動區的 Tab 停點與格游標,這條只給指標用。
             傳統捲軸(厚度 > 0)排在表身下方佔版面;overlay 捲軸(厚度 0,macOS 預設)疊在表身底部 16px(AG `INVISIBLE_SCROLLBAR_SIZE = 16`),
             平常看不見也不接指標,正在橫捲、滑鼠停在上面或正被拖時才接(syncOverlayProxy,AG `.ag-apple-scrollbar`)。 */}
@@ -7393,19 +7416,20 @@ function DataTableInner<TData extends RowData>(
             onPointerEnter={hScrollThickness === 0 ? onOverlayProxyHover('x') : undefined}
             onPointerLeave={hScrollThickness === 0 ? onOverlayProxyHover('x') : undefined}
           >
-            <div style={{ width: (isEmpty ? leftWidth + centerColsWidth + rightWidth : (hasLeft ? leftWidth : 0) + centerColsWidth + (hasRight ? rightWidth : 0)) + vScrollbarSpacer, height: 1 }} />
+            <div style={{ width: isEmpty ? leftWidth + centerColsWidth + rightWidth : (hasLeft ? leftWidth : 0) + centerColsWidth + (hasRight ? rightWidth : 0), height: 1 }} />
           </div>
         )}
         {/* 直 / 橫捲軸交會處(右下角那一小塊)= 一個空的原生捲動元素:兩軸都 `overflow: scroll`、大小正好是兩條捲軸的厚度,
             所以整塊就是瀏覽器自己畫的交會方塊 —— 顏色與軌道同一個主人(跟著 `color-scheme`),不另外上色
             (`../ScrollArea/scroll-area.spec.md`「邊界案例」;閘 scripts/gates/browser/data-table-scrollbar-color.mjs S2「交會方塊與軌道同色」)。
             單盒結構把捲軸搬到兩條代理之後,這一塊原本露出表格底色(實測淺色 255 對軌道 250、深色 29 對 43;2026-12-17 補上)。
-            只在兩條佔版面的捲軸都出現時才有;不接指標、不進無障礙樹、沒有內容所以捲不動也不是 Tab 停點。 */}
+            只在兩條佔版面的捲軸都出現時才有;不進無障礙樹、沒有內容所以捲不動也不是 Tab 停點。停在上面滾要捲整張表(原生的交會處也是),滾輪轉給捲動盒。 */}
         {hasHOverflow && hScrollThickness > 0 && vScrollbarSpacer > 0 && (
           <div
             aria-hidden
+            ref={cornerBind}
             data-datatable-scroll-corner=""
-            className="pointer-events-none absolute bottom-0 right-0 overflow-scroll" // @native-overflow-ok: DataTable 原生捲軸交會方塊(空的原生捲動元素,只為了讓瀏覽器畫交會處),scroll-area.spec.md「何時用」DataTable 例外
+            className="absolute bottom-0 right-0 overflow-scroll" // @native-overflow-ok: DataTable 原生捲軸交會方塊(空的原生捲動元素,只為了讓瀏覽器畫交會處),scroll-area.spec.md「何時用」DataTable 例外
             style={{ width: vScrollbarSpacer, height: hScrollThickness }}
           />
         )}
@@ -7684,6 +7708,8 @@ function DataTableInner<TData extends RowData>(
   // 閘:scripts/gates/browser/data-table-invariants.mjs G1–G7。詳 packages/design-system/ds-canonical/references/drag-canonical.md「Collision canonical」。
   // 拖影的複製品(DragOverlay 裡那一層);落點判定靠它認出 dnd-kit 包在外面的定位層
   const dragGhostRef = React.useRef<HTMLDivElement | null>(null)
+  // 接指標的是 dnd-kit 包在外面的定位層(見 rowDropCollisionDetection),拖著時滾輪從那裡轉給捲動盒
+  const ghostRefBind = React.useCallback((el: HTMLDivElement | null) => { dragGhostRef.current = el; ghostBind(el?.parentElement ?? null) }, [ghostBind])
   // 樹狀搬移(onRowMove;2026-12-04 BL-084):落點列照上面同一套找,只把「同一層」那道過濾換成「指標在那一列的哪一段 + 判斷回呼」
   // (rowDropOnRow;判斷 / 子孫 / 原位都在 ./lib/row-move.ts),算好的位置放進 collision 的 data.position,拖曳中與放下時讀它。
   // 這支回呼身分要穩定(DndContext 的 collisionDetection),最新的樹 / 判斷 / 展開狀態經 ref 讀(同 drag-announcements.ts argsRef)。
@@ -8103,7 +8129,7 @@ function DataTableInner<TData extends RowData>(
       <>
         {/* 浮層宿主:零尺寸、絕對定位(不佔版面),**排在表格外框之前**;把手 / 探針 / dnd-kit 讀屏節點都 portal 進來。不加 aria-hidden:
             dnd-kit 的 LiveRegion 在裡面,藏起來就整趟拖曳無聲 */}
-        <div ref={setOverlayHost} data-dt-overlay-host="" style={{ position: 'absolute', width: 0, height: 0 }} />
+        <div ref={overlayHostBind} data-dt-overlay-host="" style={{ position: 'absolute', width: 0, height: 0 }} />
         {/* v15.0 Path B:無 SortableContext(useDraggable + useDroppable 各自獨立,不需 sort context)。
             無 auto-shift visual reorder — source 留原位,indicator 顯 drop preview。 */}
         <DataTableOverlayHostCtx.Provider value={overlayHost}>{node}</DataTableOverlayHostCtx.Provider>
@@ -8131,7 +8157,7 @@ function DataTableInner<TData extends RowData>(
           {dragOverlayHtml ? (
             <div
               // 列的落點判定(rowDropCollisionDetection)靠這個節點認出拖影、略過它;不加任何屬性或樣式,長相不變
-              ref={dragGhostRef}
+              ref={ghostRefBind}
               // 2026-09-07 C5:overlay 是**純視覺** ghost,內容是 source 的 outerHTML 完整複製 ——
               // 連 `role="row"` / `role="columnheader"` / `aria-*` / id 一起複製。不藏起來的話,
               // 拖曳中無障礙樹會多出一整列或一個欄位(實測:7 欄的表格查得到 8 個 columnheader),
