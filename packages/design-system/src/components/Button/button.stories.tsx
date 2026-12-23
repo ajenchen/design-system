@@ -125,6 +125,7 @@ const SETTINGS_MENU = ['通知設定', '帳號設定']
 
 export const IconOnly: Story = {
   name: '純圖示',
+  parameters: { docs: { description: { story: '滑過或用 Tab 停在按鈕上，會出現它的名稱。名稱寫在 `aria-label`，讀屏念的也是這一句。' } } },
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       <ExampleGroup>
@@ -164,6 +165,7 @@ export const IconOnly: Story = {
 
 export const Disabled: Story = {
   name: '停用',
+  parameters: { docs: { description: { story: '滑過或用 Tab 停在按鈕上，會說明為什麼還不能按。原因寫在 `disabledReason`。' } } },
   render: () => (
     <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
       <Button variant="primary" disabled disabledReason="請先填寫請假日期">送出申請</Button>
