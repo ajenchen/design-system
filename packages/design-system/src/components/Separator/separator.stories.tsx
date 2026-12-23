@@ -69,7 +69,9 @@ export const Vertical: Story = {
 // @story-history: 選單內的分隔由 DropdownMenuSeparator 負責，見 DropdownMenu 展示。
 
 /* ── 在 DescriptionList 之間 ────────────────────────────────────────── */
+// 只給檢查量:線上下各一份 loose(scripts/gates/browser/section-gap-invariant.mjs)。公開頁看「水平」
 export const BetweenSections: Story = {
+  tags: ['test-only'],
   name: '在 DescriptionList 區塊之間',
   render: () => (
     <div className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md flex flex-col gap-[var(--layout-space-loose)]">

@@ -149,7 +149,13 @@
       "components/Select/select.principles.stories.tsx#DisplayModeRule": "components/Select/select.principles.stories.tsx#UsageGuidance",
       "components/SegmentedControl/segmented-control.anatomy.stories.tsx#FullWidthMatrix": "components/SegmentedControl/segmented-control.anatomy.stories.tsx#SizeMatrix",
       "components/SegmentedControl/segmented-control.principles.stories.tsx#FullWidthRule": "components/SegmentedControl/segmented-control.principles.stories.tsx#UsageGuidance",
-      "components/SegmentedControl/segmented-control.principles.stories.tsx#IconOnlyRule": "components/SegmentedControl/segmented-control.principles.stories.tsx#UsageGuidance"
+      "components/SegmentedControl/segmented-control.principles.stories.tsx#IconOnlyRule": "components/SegmentedControl/segmented-control.principles.stories.tsx#UsageGuidance",
+      "components/ScrollArea/scroll-area.stories.tsx#BothDirections": "components/ScrollArea/scroll-area.anatomy.stories.tsx#OrientationBehavior",
+      "components/ScrollArea/scroll-area.anatomy.stories.tsx#SizeMatrix": "components/ScrollArea/scroll-area.anatomy.stories.tsx#Inspector",
+      "components/ScrollArea/scroll-area.principles.stories.tsx#OrientationChoice": "components/ScrollArea/scroll-area.principles.stories.tsx#UsageGuidance",
+      "components/ScrollArea/scroll-area.principles.stories.tsx#SolvesDataTableBug": "components/ScrollArea/scroll-area.principles.stories.tsx#UsageGuidance",
+      "components/ScrollArea/scroll-area.principles.stories.tsx#OutOfScopeRule": "components/ScrollArea/scroll-area.principles.stories.tsx#UsageGuidance",
+      "components/Separator/separator.anatomy.stories.tsx#TokenMatrix": "components/Separator/separator.anatomy.stories.tsx#Overview"
     }
   }
 }
