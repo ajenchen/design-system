@@ -1561,10 +1561,6 @@
         {
           "kind": "test-path",
           "path": "infra/governance/test/signed-release-tag.test.mjs"
-        },
-        {
-          "kind": "test-path",
-          "path": "scripts/tests/tools/test-check-src-republish.mjs"
         }
       ],
       "claims": [
@@ -1597,10 +1593,6 @@
             {
               "kind": "test-path",
               "path": "infra/governance/test/signed-release-tag.test.mjs"
-            },
-            {
-              "kind": "test-path",
-              "path": "scripts/tests/tools/test-check-src-republish.mjs"
             }
           ]
         },
@@ -1619,10 +1611,6 @@
             {
               "kind": "test-path",
               "path": "scripts/tests/gates/static/test-install-candidate-dependencies.mjs"
-            },
-            {
-              "kind": "test-path",
-              "path": "scripts/tests/tools/test-check-src-republish.mjs"
             }
           ]
         },
