@@ -4,8 +4,8 @@
  * @gate-contract
  *   保證: 本 commit 打包的 DS + storybook-config 在全新、**不鎖版**的最小專案(react@19 / vite@7 / tailwind@4)裝得起來、
  *         vite build 過;出貨檔含 ds-canonical 與 scoped AGENTS/CLAUDE、bin qijenchen-ds-init 可執行且開出的產品 repo 釘剛打包的版號
- *         —— 抓「裝完才發現少宣告的 peer」(beta.1–10 的 lucide-react / react-is 類)。2026-12-07 起每個 PR 在 ci.yml
- *         verify-fresh-consumer 跑(BL-279 規格 (4);原本只在叫 deep audit 時才跑,第 87 項)。
+ *         —— 抓「裝完才發現少宣告的 peer」(beta.1–10 的 lucide-react / react-is 類)。每個 PR 在 ci.yml
+ *         pack-release-candidate 跑(BL-279 規格 (4);也是 deep audit 第 87 項)。
  *         Step 6(2026-12-11 BL-429 s0 / s6,協調者採乙案):DS 開發提醒走消費端整條路 —— 裝好的 DS(dist/lib/dev-warnings.js)、
  *         消費端自己的 Vite 建置、消費端認領檔:正式建置不帶提醒的收集器名與登記表字句、開發模式建置帶;只存在暫存資料夾的夾具 app
  *         (明寫置中、換行欄、列高會變的一張表)經 scripts/audit-consumer-a11y.mjs 四面判定。
@@ -344,7 +344,7 @@ async function verifyDevWarningsConsumerPath() {
     mkdirSync(dirname(join(consumerDir, rel)), { recursive: true })
     copyFileSync(join(REPO_ROOT, rel), join(consumerDir, rel))
   }
-  // 量測工具沿用 DS repo 鎖定的那一份(符號連結,不另外裝、不漂版)。瀏覽器由這裡自己確保:verify-fresh-consumer job 沒有裝瀏覽器的步驟
+  // 量測工具沿用 DS repo 鎖定的那一份(符號連結,不另外裝、不漂版)。瀏覽器由這裡自己確保:pack-release-candidate job 沒有裝瀏覽器的步驟
   //(ci.yml 裝 Chromium 的 job 會被當成「依改動略過」的瀏覽器 job —— ci-steps-for-changes.mjs browserJobsToScope;這個 job 每個 PR 都要跑,
   // 發版自稽核逐字讀它的 check run)—— 先用稽核同一組沙箱參數開一次,開得起來就不動;開不起來才跑其他 CI job 同一個 `playwright install chromium`
   //(本機沙箱寫不進瀏覽器快取,已裝好時去跑 install 會卡在快取鎖,所以不無條件跑)。
