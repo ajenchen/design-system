@@ -544,8 +544,8 @@ export function extractSourceVars(el: Element, decls = extractAllAuthorDecls(el)
 // A shadow can be drawn by a ::before on the same box instead of by the element
 // (base.css `elevation-200-apart`). On screen it is still the element's shadow.
 export function apartShadow(el: Element): string | undefined {
-  const { content, position, inset, boxShadow } = getComputedStyle(el, '::before')
-  if (content !== 'none' && position === 'absolute' && inset === '0px' && boxShadow !== 'none') return boxShadow
+  const { content, position, inset, opacity, boxShadow } = getComputedStyle(el, '::before')
+  if (content !== 'none' && opacity !== '0' && position === 'absolute' && inset === '0px' && boxShadow !== 'none') return boxShadow
 }
 
 // Name its token from the rule that draws it, only when the element turned its own shadow off.

@@ -183,7 +183,7 @@
    這一格要捲誰,每次開始捲都要等主執行緒(頁面忙 1.2 秒就等 1.2 秒)。拆成自己一層、不接指標,就直接捲。
    什麼時候拆:上一層是浮層的定位外框(Radix 的外框,或自己標 `data-shadow-apart` 的定位框)才拆 —— 以那個框為準,才不會
    被本體的 overflow 裁掉。直接套在一般元素上照舊畫在本體上。
-   開合那 150ms 本體有 transform,會改以本體為準而被裁掉,所以那段時間由本體自己畫(overlay-own-shadow),這一塊先藏起來
+   開合那 150ms 本體有 transform,會改以本體為準而被裁掉,所以那段時間由本體自己畫(overlay-own-shadow、overlay-exit-shadow),這一塊先藏起來
    (overlay-shadow-wait)—— 多一層會讓動畫中途的線差幾階,藏起來就跟沒拆開時逐像素相同。
    用 `will-change: opacity`,不用 transform(分數倍率時線會落到別的裝置像素)。底色與 2px 內縮照抄本體,圓角邊才接得起來。 */
 @utility elevation-200-apart {
@@ -211,13 +211,18 @@
         &::before { animation: inherit; animation-name: overlay-shadow-wait; }
       }
       &[data-state='closed'][data-state='closed'] {
-        animation-name: overlay-exit, overlay-own-shadow;
+        animation-name: overlay-exit, overlay-exit-shadow;
         &::before { visibility: hidden; }
       }
     }
   }
 }
+/* 開、關內容一樣也要各用一個名字:動畫換了狀態、名字沒換,瀏覽器就不重播,只接著原本那支跑。共用的話,剛開就關時
+   陰影那支會提早跑完,浮層還沒淡完就被拿掉;關到一半又開時,陰影會少 150ms。 */
 @keyframes overlay-own-shadow {
+  from, to { box-shadow: var(--elevation-200); }
+}
+@keyframes overlay-exit-shadow {
   from, to { box-shadow: var(--elevation-200); }
 }
 @keyframes overlay-shadow-wait {
