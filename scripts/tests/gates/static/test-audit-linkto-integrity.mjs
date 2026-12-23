@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @gate-contract
 //   保證: 在暫存目錄驗證跨頁更名、隱藏與刪除,以及 LinkTo / StoryLink 只認 Storybook 實際收錄的顯示名。測試不會改寫工作中的範例。
-//   紅: 斷鏈未被攔下、未指出來源或一般連結被誤擋、錯收資料名稱 / 隱藏目標 / 漏掉換行或順序不同的連結時退出 1。
+//   紅: 斷鏈未被攔下、未指出來源或一般連結被誤擋、錯收資料名稱 / 隱藏目標 / 漏掉換行或順序不同的連結、文件頁會消失卻沒指名或誤擋時退出 1。
 //   綠: 原名、改名後同步連結、還原後都能通過，退出 0。
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -151,4 +151,40 @@ export const Second = { name: '同名', tags: ['test-only'] }
 } finally {
   rmSync(namesCwd, { recursive: true, force: true })
 }
-console.log('✓ 跨頁連結能偵測更名、隱藏與移除;兩種連結都只接受可見範例的顯示名')
+
+// 文件頁的標籤只看第一則：第一則是 test-only，整頁文件就從側欄消失。每組左邊會消失，要指名檔案、那一則與那一頁；右邊不會，要放行。
+const docsCwd = mkdtempSync(join(tmpdir(), 'story-docs-'))
+const docsDir = join(docsCwd, 'packages/design-system/src/components/Order')
+const save = "export const Save = { name: '儲存變更' }\n"
+const snapshot = "export const Snapshot = { name: '開啟快照', tags: ['test-only'] }\n"
+const docsPage = (name, body, tags = "'autodocs'", group = 'Components') => `export default { title: 'Design System/${group}/${name}/展示', tags: [${tags}] }\n${body}`
+const docsPages = {
+  // 測試範例排第一 → 移到後面
+  OrderForm: [docsPage('OrderForm', snapshot + save), docsPage('OrderForm', save + snapshot)],
+  // 標籤寫成同檔常數 → 內部零件照既有例外
+  OrderHistory: [docsPage('OrderHistory', "const probe = ['test-only']\n" + snapshot.replace("['test-only']", 'probe') + save), docsPage('OrderHistory', snapshot + save, "'autodocs'", 'Internal')],
+  // 排序清單決定誰是第一則，兩個方向都要對
+  InvoiceList: [docsPage('InvoiceList', save + snapshot + "export const __namedExportsOrder = ['Snapshot', 'Save']\n"), docsPage('InvoiceList', snapshot + save + "export const __namedExportsOrder = ['Save', 'Snapshot']\n")],
+  // 事後指定標籤 → 第一則是 !dev 時，文件頁照樣列在側欄
+  MemberList: [docsPage('MemberList', "export const Snapshot = { name: '開啟快照' }\nSnapshot.tags = ['test-only']\n" + save), docsPage('MemberList', snapshot.replace('test-only', '!dev') + save)],
+  // 只有後面那一則開文件頁 → 每一則都關掉，就沒有文件頁
+  RefundPanel: [docsPage('RefundPanel', snapshot + save.replace(' }', ", tags: ['autodocs'] }"), ''), docsPage('RefundPanel', snapshot.replace("'test-only'", "'test-only', '!autodocs'") + save.replace(' }', ", tags: ['!autodocs'] }"))],
+}
+function checkDocsPages(pick) {
+  for (const [name, variants] of Object.entries(docsPages)) writeFileSync(join(docsDir, `${name}.stories.tsx`), variants[pick])
+  const { status, stdout, stderr } = spawnSync(process.execPath, ['--', gate, '--check'], { cwd: docsCwd, encoding: 'utf8' })
+  assert.equal(status, pick ? 0 : 1, stderr + stdout)
+  return stdout.split('\n').filter(line => line.includes('從側欄消失')).sort()
+}
+
+try {
+  mkdirSync(docsDir, { recursive: true })
+  const hidden = checkDocsPages(0)
+  const names = Object.keys(docsPages).sort()
+  assert.equal(hidden.length, names.length, hidden.join('\n'))
+  names.forEach((name, index) => assert.ok(hidden[index].includes(`/${name}.stories.tsx  第一則 Snapshot 是 test-only，「Design System/Components/${name}/展示」的文件頁`), hidden[index]))
+  assert.deepEqual(checkDocsPages(1), [])
+} finally {
+  rmSync(docsCwd, { recursive: true, force: true })
+}
+console.log('✓ 跨頁連結能偵測更名、隱藏與移除;兩種連結都只接受可見範例的顯示名;文件頁會從側欄消失時指名第一則')
