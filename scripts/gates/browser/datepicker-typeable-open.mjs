@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#行為 「面板跟欄位同一份 12 / 24」
-// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#行為 「只選日期寫「今天」(`labels.today`,英文字表 Today),帶時間寫「此刻」(`labels.now`,Now)。只給了 `now` 的產品,兩種面板都照它的字」
+// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#行為 「只選日期寫「今天」(`labels.today`,英文字表 Today),帶時間寫「此刻」(`labels.now`,Now)」
+// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#行為 「只給了 `now`、沒給 `today` 的產品,兩種面板都照 `now` 的字」
 // @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Popover 行為 「**作用端已選的那天**也一樣(送同一天、照常前進 / 關閉),不是清空」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「Parser `parseDateInput(input, { allowTime, locale })` 接 ISO YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD + native `Date.parse` fallback(RFC 'Mar 12 2026';年、月、日三段要齊、讀回的要正是打的那一天,「7/15」「5」「02/30/2026」這種缺一段或不存在的日子一律不合法,不讓瀏覽器自己補年或進位);時間段可以是 24 小時 `HH:MM[:SS]`(照舊),或這個語系 12 小時制的上下午寫法(zh-TW「2026/07/05 下午2:30」、en-US「2:30 PM」,大小寫不分)—— 顯示跟語系之後(下方「格式化」)輸入框裡就是這種寫法,打回去必須認得;上下午的字從 Intl `formatToParts` 反推、不寫死任何語言,「下午13:00」、認不得的字一律不合法(`range-format.ts` `parseTimeText`,判定表 `scripts/tests/test-date-range-format.mjs` Q 列含三個語系 × 0–23 點的往返)【AI 推導 2026-11-26,DATE-TIME(定)的落地細節】。」
