@@ -63,6 +63,9 @@ const filterOptions = Object.keys(FILTERS)
 
 export const Inspector: InspectorStory = {
   name: '元件檢閱器',
+  parameters: {
+    docs: { description: { story: '切換單選與多選，再從範例或 Controls 選取商品條件。兩種模式各自保留選取結果。' } },
+  },
   args: {
     type: 'multiple',
     singleValue: 'featured',
@@ -107,22 +110,20 @@ export const Inspector: InspectorStory = {
     const frameInset = args.layout === 'wrap' ? 'p-[var(--layout-space-loose)]' : args.layout === 'menu' ? 'py-[var(--layout-space-loose)] pr-[var(--layout-space-loose)]' : 'py-[var(--layout-space-loose)]'
     const groupInset = args.layout === 'scroll' ? 'px-[var(--layout-space-loose)]' : args.layout === 'menu' ? 'pl-[var(--layout-space-loose)]' : undefined
     return (
-      <ExampleSection description="切換單選與多選，再從範例或 Controls 選取商品條件。兩種模式各自保留選取結果。">
-        <div className={`max-w-md border border-border rounded-md ${frameInset}`}>
-          <ChipGroup aria-label="商品篩選" layout={args.layout} className={groupInset} {...groupProps}>
-            {Object.entries(FILTERS).map(([value, label]) => (
-              <Chip
-                key={value}
-                value={value}
-                startIcon={args.withStartIcon ? (value === 'featured' ? Star : TagIcon) : undefined}
-                disabled={value === 'discontinued' && args.disabled}
-              >
-                {label}
-              </Chip>
-            ))}
-          </ChipGroup>
-        </div>
-      </ExampleSection>
+      <div className={`max-w-md border border-border rounded-md ${frameInset}`}>
+        <ChipGroup aria-label="商品篩選" layout={args.layout} className={groupInset} {...groupProps}>
+          {Object.entries(FILTERS).map(([value, label]) => (
+            <Chip
+              key={value}
+              value={value}
+              startIcon={args.withStartIcon ? (value === 'featured' ? Star : TagIcon) : undefined}
+              disabled={value === 'discontinued' && args.disabled}
+            >
+              {label}
+            </Chip>
+          ))}
+        </ChipGroup>
+      </div>
     )
   },
 }

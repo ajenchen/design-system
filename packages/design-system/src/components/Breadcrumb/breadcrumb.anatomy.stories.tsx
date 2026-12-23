@@ -81,6 +81,13 @@ export const Overview: Story = {
 
 export const Inspector: InspectorStory = {
   name: '元件檢閱器',
+  parameters: {
+    docs: {
+      description: {
+        story: '調整路徑層數和收合門檻，檢查選單收進了哪些項目。超過 maxItems（預設四層）就收起中段，預設頭尾各留一層。',
+      },
+    },
+  },
   args: {
     size: 'md',
     showHomeIcon: true,
@@ -129,17 +136,15 @@ export const Inspector: InspectorStory = {
       }
     })
     return (
-      <ExampleSection description={<>在 Controls 調整路徑層數和收合門檻，檢查選單收進了哪些項目。超過 <code>maxItems</code>（預設四層）就收起中段，預設頭尾各留一層。</>}>
-        <Breadcrumb>
-          <BreadcrumbList
-            size={args.size}
-            items={items}
-            maxItems={args.maxItems}
-            itemsBeforeCollapse={args.itemsBeforeCollapse}
-            itemsAfterCollapse={args.itemsAfterCollapse}
-          />
-        </Breadcrumb>
-      </ExampleSection>
+      <Breadcrumb>
+        <BreadcrumbList
+          size={args.size}
+          items={items}
+          maxItems={args.maxItems}
+          itemsBeforeCollapse={args.itemsBeforeCollapse}
+          itemsAfterCollapse={args.itemsAfterCollapse}
+        />
+      </Breadcrumb>
     )
   },
 }

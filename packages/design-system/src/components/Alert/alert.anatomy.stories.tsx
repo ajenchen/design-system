@@ -65,6 +65,13 @@ export const Overview: Story = {
 
 export const Inspector: InspectorStory = {
   name: '元件檢閱器',
+  parameters: {
+    docs: {
+      description: {
+        story: '切換外觀和位置，觀察邊框與圓角的變化。關閉後調整任一設定即可再顯示。',
+      },
+    },
+  },
   args: {
     variant: 'warning',
     appearance: 'subtle',
@@ -94,11 +101,7 @@ export const Inspector: InspectorStory = {
     dismissible: { control: 'boolean', description: '提供 onDismiss 時可顯示關閉按鈕' },
   },
   // × 只在傳 onDismiss 時渲染;這裡由 DismissibleAlert 接上「按下就移除」,切任何 control 會重新掛上(key)
-  render: (args) => (
-    <ExampleSection description="在 Controls 切換外觀和位置，觀察邊框與圓角的變化。關閉後調整任一設定即可再顯示。">
-      <DismissibleAlert key={[args.variant, args.appearance, args.placement, args.title, args.description, String(args.dismissible)].join('|')} {...args} />
-    </ExampleSection>
-  ),
+  render: (args) => <DismissibleAlert key={[args.variant, args.appearance, args.placement, args.title, args.description, String(args.dismissible)].join('|')} {...args} />,
 }
 
 export const ColorMatrix: Story = {
