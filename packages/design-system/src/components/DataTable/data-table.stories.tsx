@@ -2307,10 +2307,9 @@ export const TreeOpenableTitleProbe: Story = {
   render: () => <TreeTitleProbeTables />,
 }
 
-/* ── 虛擬捲動（大量資料）── 讀者看的在「容器高度」;這一則 1 萬筆給捲動效能與虛擬捲動的檢查量。 */
+/* ── 虛擬捲動（大量資料）── 1 萬筆,讀者在這裡試捲動;捲動效能與虛擬捲動的檢查也量這一則。 */
 export const VirtualScroll: Story = {
   name: '大量資料',
-  tags: ['test-only'],
   render: () => {
     const largeData = React.useMemo(() => generateLargeData(10000), [])
     return (
