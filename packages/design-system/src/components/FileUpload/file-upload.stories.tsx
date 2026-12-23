@@ -15,7 +15,7 @@ const meta: Meta<typeof FileUpload> = {
   component: FileUpload,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '把本機檔案加入表單或工作區時，用 FileUpload。已有附件只需列出時，用 FileItem。以下範例只在頁面上模擬上傳結果。' } },
+    docs: { description: { component: '把本機檔案加入表單或工作區時，用 FileUpload。頁面不用上傳、只要列出附件時，用 FileItem。以下範例只在頁面上模擬上傳結果。' } },
   },
 }
 export default meta

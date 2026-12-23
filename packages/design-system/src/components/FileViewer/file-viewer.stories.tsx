@@ -6,6 +6,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { SimulatedBrowser } from '@/design-system/stories-helpers/scene/simulated-browser'
 // 設計稿按鈕用 PenTool:lucide-react 1.x 移除了所有品牌圖示(BL-195 升 1.x,原本用的品牌圖示已不存在)
 import { Paperclip, Camera, PenTool } from 'lucide-react'
@@ -23,7 +24,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
-    docs: { description: { component: '需要全螢幕檢視或放大細節時，用 FileViewer。只要在頁面上列出附件時，用 FileItem。' } },
+    docs: { description: { component: '需要全螢幕檢視或放大細節時，用 FileViewer。只要在頁面上列出附件時，用 FileItem。範例中照片的下載以通知模擬。' } },
   },
 }
 export default meta
@@ -32,6 +33,9 @@ type Story = StoryObj
 // 真實圖源:picsum.photos 可直連(seed 讓圖片固定)
 const img = (seed: string, w = 1200, h = 800) =>
   `https://picsum.photos/seed/${seed}/${w}/${h}`
+
+// 照片在別的網域 → 必須自己接 onDownload(file-viewer.spec.md「右 Action」);預設做法只會另開分頁。範例沒有真的檔案可存,跳通知代替(同 FileItem 範例)。
+const startDownload = (file: FileInfo) => { toast({ title: `已開始下載 ${file.name}` }) }
 
 // ── Story 1:工單附件檢視(商品頁圖片與說明欄)─────────────────────────
 
@@ -59,6 +63,7 @@ export const JiraAttachments: Story = {
 
     return (
       <>
+        <Toaster />
         <Button
           variant="tertiary"
           startIcon={Paperclip}
@@ -73,6 +78,7 @@ export const JiraAttachments: Story = {
           files={files}
           open={open}
           onOpenChange={setOpen}
+          onDownload={startDownload}
           index={index}
           onIndexChange={setIndex}
           onDescriptionChange={handleDescriptionChange}
@@ -102,6 +108,7 @@ export const NotionGallery: Story = {
 
     return (
       <>
+        <Toaster />
         {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md「List wrapper canonical(多 item 間距)」 Rich + surface=form 那一列 gap-2) */}
         <div className="flex flex-col gap-2 w-full max-w-md">
           {notionInlinePics.map((f, i) => (
@@ -122,6 +129,7 @@ export const NotionGallery: Story = {
           files={notionInlinePics}
           open={open}
           onOpenChange={setOpen}
+          onDownload={startDownload}
           index={index}
           onIndexChange={setIndex}
           readOnly
@@ -160,6 +168,7 @@ export const FigmaDesignReview: Story = {
 
     return (
       <>
+        <Toaster />
         <Button variant="tertiary" startIcon={PenTool} onClick={() => setOpen(true)}>
           檢視夏季專刊封面
         </Button>
@@ -167,6 +176,7 @@ export const FigmaDesignReview: Story = {
           files={figmaDesignFile}
           open={open}
           onOpenChange={setOpen}
+          onDownload={startDownload}
           readOnly
         />
       </>

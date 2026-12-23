@@ -1,6 +1,5 @@
-import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Field, FieldLabel, FieldGroup } from './field'
+import { Field, FieldError, FieldLabel, FieldGroup, useFormValidation } from './field'
 import { Input } from '@/design-system/components/Input/input'
 import { Select } from '@/design-system/components/Select/select'
 import { Button } from '@/design-system/components/Button/button'
@@ -69,28 +68,35 @@ export const NotForFormActionsRule: Story = {
 }
 
 function NotForFormActionsDemo() {
-  // 儲存 = 寫回並跳 Toast;取消 = 還原到上次儲存的值(同 field.stories.tsx 更新表單的接法,只取最小結果)
-  const [saved, setSaved] = React.useState({ name: '', desc: '' })
-  const [draft, setDraft] = React.useState(saved)
+  // 更新既有資料 → intent: 'update'(form-validation.spec.md「Submit Button 狀態」):沒改過時「儲存」停用;取消 = reset() 回到上次儲存的值
+  const form = useFormValidation({
+    initialValues: { name: '官網改版', desc: '更新首頁與結帳流程' },
+    intent: 'update',
+    validate: { name: (v) => (String(v).trim() ? undefined : '專案名稱必填') },
+    onSubmit: () => {
+      toast({ variant: 'success', title: '專案已儲存' })
+    },
+  })
   return (
     <TutorialPage>
-      <TutorialRule title="整份表單一起儲存" note="修改專案名稱和描述後，按「儲存」保留兩欄的變更。再修改任一欄，按「取消」會回到上次儲存的內容。">
-        <div className="max-w-sm">{/* width-container-allow: 設計原則頁的規則示意框(寬寫在示意框上,示意靠左對齊說明) */}
+      <TutorialRule title="整份表單一起儲存" note="修改專案名稱和描述後，按「儲存」保留兩欄的變更。再修改任一欄，按「取消」會回到上次儲存的內容。清空專案名稱再儲存，原因會寫在那一欄下方。">
+        <form onSubmit={form.handleSubmit} aria-label="編輯專案" className="max-w-sm">{/* width-container-allow: 設計原則頁的規則示意框(寬寫在示意框上,示意靠左對齊說明) */}
           <FieldGroup>
-            <Field required>
+            <Field required invalid={!!form.errors.name}>
               <FieldLabel>專案名稱</FieldLabel>
-              <Input value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
+              <Input {...form.getInputProps('name')} />
+              <FieldError>{form.errors.name}</FieldError>
             </Field>
             <Field>
               <FieldLabel>描述</FieldLabel>
-              <Input value={draft.desc} onChange={(e) => setDraft((d) => ({ ...d, desc: e.target.value }))} />
+              <Input {...form.getInputProps('desc')} />
             </Field>
           </FieldGroup>
           <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
-            <Button variant="primary" onClick={() => { setSaved(draft); toast({ variant: 'success', title: '專案已儲存' }) }}>儲存</Button>
-            <Button variant="tertiary" onClick={() => setDraft(saved)}>取消</Button>
+            <Button type="submit" variant="primary" loading={form.isSubmitting} disabled={form.submitDisabled}>儲存</Button>
+            <Button variant="tertiary" onClick={() => form.reset()}>取消</Button>
           </ButtonGroup>
-        </div>
+        </form>
       </TutorialRule>
 
       <TutorialList>

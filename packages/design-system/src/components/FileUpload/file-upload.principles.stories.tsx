@@ -64,10 +64,10 @@ export const UsageGuidance: Story = {
         </TutorialRule>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <DocText>要打開附件看內容時，用 FileViewer。只需列出檔名、進度或提供移除操作時，用 FileItem。表單裡這一欄不能再改時，不用換元件，把<StoryLink kind="Design System/Components/FileUpload/設計規格" name="狀態行為">欄位設成唯讀</StoryLink>，就只留檔案清單。</DocText>
+        <DocText>要打開附件看內容時，用 FileViewer。頁面不用上傳，只列出檔名、進度或提供移除操作時，用 FileItem。表單裡這一欄不能再改時，不用換元件，把<StoryLink kind="Design System/Components/FileUpload/設計規格" name="狀態行為">欄位設成唯讀</StoryLink>，就只留檔案清單。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
-        <DocText>一般附件把檔案清單交給 FileUpload 就會列出來，也能移除。想在列上直接重試、點一下就開啟，或把照片和文件分開排，就自己用 FileItem 排清單。</DocText>
+        <DocText>一般附件把檔案清單交給 FileUpload 就會列出來，也能移除。照片要靠縮圖辨認時，把 <code>fileListMode</code> 設成 <code>rich</code>。想在列上直接重試、點一下就開啟，或把照片和文件分開排，就自己用 FileItem 排清單。</DocText>
       </UsageSection>
     </TutorialPage>
   ),

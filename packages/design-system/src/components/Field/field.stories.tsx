@@ -306,7 +306,7 @@ const LABEL_OPTIONS = [
 const FIELD_MODES = [
   { mode: 'edit', title: '編輯（edit）', use: '可以修改。沒有值時顯示提示文字。' },
   { mode: 'readonly', title: '唯讀（readonly）', use: '表單裡這一欄不能修改，但還要能選取、複製或點開連結。仍然佔一個欄位的位置，有值時可用鍵盤聚焦。' },
-  { mode: 'view', title: '檢視（view）', use: '只顯示資料，沒有外框，也不佔鍵盤停留點。' },
+  { mode: 'view', title: '檢視（view）', use: '只顯示資料，沒有外框，也不佔鍵盤停留點。整塊資料都不會編輯時，改用 DescriptionList。' },
   { mode: 'disabled', title: '停用（disabled）', use: '條件還沒滿足，暫時不能修改。原因和怎麼解除寫在欄位下方。' },
 ] as const
 
