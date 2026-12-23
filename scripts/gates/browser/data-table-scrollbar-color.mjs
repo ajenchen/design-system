@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「所以 Chrome / Edge 的捲軸配色**完全由 `color-scheme` 決定**。」
+ * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#視覺 token 「顏色在所有瀏覽器都是 `auto`,由 `color-scheme` 決定,不與 ScrollArea 共用 token」
+ * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「Firefox 原本還吃這組 token(深色滑塊灰階 100、軌道半透明),2026-12-23 起同樣是 `auto`」
  * DataTable 原生捲軸的顏色:跟著主題翻,而且**交會方塊與軌道同色**(2026-09-14)
  *
  * user 2026-09-14 問兩件事:暗色模式的捲軸有沒有照 SSOT 變、右下角 V/H 交會方塊要不要跟軌道一致。

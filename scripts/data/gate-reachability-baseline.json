@@ -118,7 +118,7 @@
     "packages/design-system/src/components/ProgressBar/progress-bar.spec.md": 12,
     "packages/design-system/src/components/RadioGroup/radio-group.spec.md": 5,
     "packages/design-system/src/components/Rating/rating.spec.md": 10,
-    "packages/design-system/src/components/ScrollArea/scroll-area.spec.md": 7,
+    "packages/design-system/src/components/ScrollArea/scroll-area.spec.md": 6,
     "packages/design-system/src/components/SegmentedControl/segmented-control.spec.md": 9,
     "packages/design-system/src/components/Select/select.spec.md": 19,
     "packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md": 8,
@@ -161,7 +161,7 @@
     "packages/design-system/src/tokens/typography/typography.spec.md": 8,
     "packages/design-system/src/tokens/uiSize/uiSize.spec.md": 22
   },
-  "valueRolesCount": 26,
+  "valueRolesCount": 27,
   "valueRoles": [
     "agent-logo-continuity-invariant.mjs:STALL_MS=control-injection",
     "calendar-detail-viewport-invariant.mjs:PREMISE_MARGIN=fixture",
@@ -182,6 +182,7 @@
     "overflow-reveal-selected-invariant.mjs:REVEAL_SHRINK_PX=fixture",
     "overflow-reveal-selected-invariant.mjs:REVEAL_WHEEL_DELTA_PX=fixture",
     "overlay-scroll-handoff-invariant.mjs:STEP_PX=fixture",
+    "overlay-scroll-handoff-invariant.mjs:EDGE_RUN_PX=fixture",
     "release-self-audit.mjs:MAX_LISTED_PATHS=output-cap",
     "lib/anchored-ref.mjs:LOCATE_INDEX_MAX_BYTES=output-cap",
     "lib/launch-browser.mjs:BROWSER_CLOSE_CAP_MS=output-cap",

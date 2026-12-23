@@ -50,6 +50,7 @@ A4 有餘裕時機制必須真的動(沒餘裕的機器明白標為不適用,不
 
 **捲動的結構不變條件(2026-09-08,fiber 歸因實測後 codify)**:虛擬捲動每一步**只准新掛載的列與它自己的副作用執行**,步前就存在的列與表頭不得有任何元件 render。修前 `RoadmapAllInOne` 每步舊列 2754 + 表頭 593 個元件重繪;修後舊列 ≈2(Avatar 圖片載入失敗的 fallback state,沙箱擋外網)、表頭 0。同一支 canonical 儀器(上表,1x CPU)前後:RoadmapAllInOne 平均每幀 57.3 → 17.7ms、p95 66.7 → 33.3、最長任務 87 → 0;VirtualScroll 39.5 → 16.5;RoadmapPerfBudget 21.3 → 16.7;RowDrag 19.9 → 16.6。三個根因與對應的守法(Codex R7 對抗審查校正後):
 - **dnd-kit sensor options 必須身分穩定**:`useSensor(Sensor, options)` 是 `useMemo(…, [sensor, options])`,options 寫成 render 內的字面值就每次換新 → `useSensors` → DndContext activators → 每列 `useDraggable().listeners` → 每列 ctxValue → render-prop `children(ctxValue)` 重產整列。守法 = `dndSensorOptions` useMemo + Provider 內 `useMemo(() => children(ctxValue), [children, ctxValue])`。(useDraggable / useDroppable 整個消費 InternalContext、無 selector;列掛卸造成的 droppable 集合換身分是 PublicContext 那條鏈,列層不得訂閱它。)
+- **沒有人在拖的時候,捲動不得讓拖曳容器(dnd-kit 的 DndContext)重跑**(2026-12-23):它重跑一次,React 就把底下整張表的每一個節點走一遍(兩三萬個),捲動每一步都付這筆錢。兩件事一起守:列只在有一趟列拖曳時才登記成落點(`RowDropTarget`);DndContext 的 props 與 children 身分固定,會變的內容另外經 `DndContentCtx` 交進去。修前 20 步重跑 40 次,修後 0 次。閘:`scripts/gates/browser/data-table-scroll-cost.mjs` R7(同一頁真的拖起一列當對照組)。
 - **用指標拖欄寬時,別的列不重畫**(2026-12-22):欄寬是列元素快取的全表依賴,每動一步重畫整張表掛著的列。所以拖曳期間列照開始拖那一刻的欄寬快取,被拖那一欄的格寬由 layout effect 直接寫到掛著的格(量列高之前;拖曳中捲動新掛上的列也寫到),放開才整張重畫一次;表頭只重畫被拖那一格(把手的 `aria-valuenow` 要跟上)。AG Grid 37 也只對那一欄的格寫 `width`(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/cell/cellPositionFeature.ts)。鍵盤調整與自動調整寬度一次一步,照舊重畫。用 CSS 變數寫欄寬試過不採用:變數一改,整個表身的樣式都要重算。
 - **從畫面量回來的值沒變就不呼叫 setState**(2026-12-22,`lib/use-measured-state.ts`):`set((prev) => 同值就回 prev)` 仍會讓整個元件函式空跑一次才發現沒變(https://react.dev/reference/react/useState#setstate)。
 - **送出一格編輯時,表頭不重畫**(2026-12-22):可選列的 id 清單是表頭快取的依賴,資料陣列一換它就換身分,內容多半沒變;內容沒變就沿用上一個陣列。
@@ -419,6 +420,8 @@ A/A 那份量不到或兩份參考機制不同 → 地板只看 ref。
 - 根節點有外框時**不裁切**:只留外框的位置(透明的 border)與圓角底色(只畫到外框內緣),另補 `min-width: 0; min-height: 0`(原本的裁切順帶讓根節點在 flex / grid 父層裡可以被壓得比內容小,拿掉後由這兩個補回)。
 - 內容由 body-viewport 做**方形**裁切(`overflow: clip`,不產生捲動盒),裁切範圍 = 根節點的內容盒,與原本只差四個圓角。
 - 看得見的外框那一圈改由根節點最上層畫(與根節點焦點框的疊畫同一層):先墊回表格底下原本的底(`--dt-underlay` → `--dt-underlay-tint-color` → `--surface`,與黏住的面板同一套),再畫 `--divider`。內容方形四角壓到外框弧線的那幾個像素被這一圈蓋住。這一圈只由這一層畫一次 —— `--divider` 與深色的 `--surface` 是半透明色,根節點再畫一次會疊深。
+- **列首拖曳把手自己一個合成層**(`will-change: transform`;2026-12-23)。滑鼠停在列上時,把手會浮出來接指標;沒有自己的層,瀏覽器會把它跟上面那一圈外框(蓋滿整張表、不接指標)併成同一層,那一層就變成「整張表的範圍、有的地方接有的地方不接」,合成執行緒判不出要捲哪一個盒,每次捲動開始又回主執行緒。使用者的 Mac(1 倍螢幕、沒有顯示卡加速、放在內嵌頁裡)12 段對照:把手與外框都在的 9 段,滾輪一直來、表格最長 1.1–3.8 秒不動;拿掉其中任一樣的都在 0.32 秒以內,修好後同一台 0.37 秒、上一版 0.34 秒。之後要在表格上面浮出任何接指標的東西,照同一條。
+- **捲動盒自己有不透明的純色底**(`data-table.css` `[data-datatable-hscroll]` 的 `background-color`;2026-12-23)。底是透明的,1 倍螢幕上 Chromium 為了字的清晰度不讓它在合成執行緒上捲,每一格滾輪都要等主執行緒重畫。只寫在裡面那層沒有用,寫成漸層則畫磚變慢(同機 1112–1119ms,純色 723–855ms,上一版 655–690ms),所以拆兩層:捲動盒墊不透明的底,裡面的 `.dtScrollBackdrop` 疊半透明的 `--surface`。
 
 **已知限制**:
 
@@ -426,7 +429,7 @@ A/A 那份量不到或兩份參考機制不同 → 地板只看 ref。
 - 表格外面的容器自己是「圓角 + 裁切」時(使用端把表格放進這樣的卡片、對話框),同樣每次回主執行緒 —— 表格管不到外層;閘紅的時候會把那一層指名出來。
 - 四個角的畫法換了(原本是邊框 + 圓角裁切,現在是最上層疊一圈),每個角有 2–3 個像素與原本差 1–8 階(放大才看得出來);底下墊的底只認最近一層不透明底與它上面最近一層 `bg-surface`,與黏住的面板同一個限制(data-table.spec.md「Header」底色那段的已知限制)。
 
-**閘**:`scripts/gates/browser/data-table-scroll-cost.mjs` S0 —— 兩則範例各送 6 格滾輪(每格等捲動位置真的變了才送下一格),追蹤裡 PostingHitTestToMainThread 事件必須 0 筆;滾輪沒捲動、或追蹤裡沒有 6 次捲動開始 = 儀器失效,不當成通過。每一趟另跑對照組(注入「圓角 + `overflow: hidden`」),必須量到回主執行緒,量不到 = 這支閘看不見它要防的事,同樣紅。
+**閘**:`scripts/gates/browser/data-table-scroll-cost.mjs` S0 —— 兩則範例各送 6 格滾輪(每格等捲動位置真的變了才送下一格),追蹤裡 PostingHitTestToMainThread 事件必須 0 筆;滾輪沒捲動、或追蹤裡沒有 6 次捲動開始 = 儀器失效,不當成通過。每一趟另跑對照組(注入「圓角 + `overflow: hidden`」),必須量到回主執行緒,量不到 = 這支閘看不見它要防的事,同樣紅。 S0b —— 在內嵌頁裡把滑鼠真的停到列上、等把手亮了再滾 4 次,一樣必須 0 筆;捲動盒的底必須是不透明純色;兩個對照組(把手併回外框那一層、拿掉捲動盒的底)任一抓不到 = 紅。頂層頁面量不出 S0b 這件事(把手併回去也是 0 筆),所以一定要在內嵌頁裡量。
 
 ### 捲得比重畫快時不多掛(2026-12-17,BL-011)【AI 推導 2026-12-17,依同機實測】
 

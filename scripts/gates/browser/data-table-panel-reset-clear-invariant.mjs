@@ -2,6 +2,7 @@
 /**
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「兩顆按鈕是兩件事、兩個位置。「恢復預設」= 回到**產品存的那一份**」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「「清除全部」= 清掉全部條件(篩選回到 `createEmptyFilterTree(mode)`、排序回到 `[]`),「加篩選 / 加排序」那一排**靠最右**(左右兩端對齊,右緣貼 SurfaceBody 內距右緣)」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「跟 `width="hug"` 一起用 = 跟內容、但至少這麼寬」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#v3 變動 changelog 「**`time` 欄不進篩選面板的欄位清單**」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「**鍵盤刪掉一條後焦點**(篩選面板、排序面板同一條;順序的 owner = `ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」):下一條的刪除鈕 → 上一條的 → 刪光 =「加篩選 / 加排序」;巢狀只在同一個群組裡接,群組刪光 = 那個群組的「加入巢狀篩選」;移除空群組 = 下一個群組(→ 上一個)的第一顆刪除鈕 →「加入篩選器」。」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「篩選值的標籤 × 不是落點」

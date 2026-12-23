@@ -1291,6 +1291,8 @@ function SortableRowProvider(props: {
   role: 'primary' | 'mirror'
   /** mirror 列用:這一列是否正在被拖(父層 activeDragId === id)。不讓 mirror 列訂閱整個 dnd PublicContext(Codex R6 2026-09-08)。 */
   isDragging?: boolean
+  /** primary 列用:此刻有沒有一列正在被拖(父層 activeDragId != null)。只有這時才登記成落點,見 RowDropTarget。 */
+  dragActive?: boolean
   children: (ctx: SortableRowCtxValue) => React.ReactNode
 }) {
   // **v15.4 final architectural split**:multi-instance same-id 是 dnd-kit anti-pattern。
@@ -1304,30 +1306,55 @@ function SortableRowProvider(props: {
   return props.role === 'primary' ? <SourceRowProvider {...props} /> : <MirrorRowProvider {...props} />
 }
 
+const ROW_DND_DATA = { type: 'row' } as const
+/**
+ * 把一列登記成 dnd-kit 的落點 —— **只在有一趟列拖曳時掛**(2026-12-23,真滑鼠滾輪的卡頓根因之一)。
+ * dnd-kit 的 `useDroppable` 掛上 / 卸下各 dispatch 一次,DndContext 就整個重跑、`PublicContext` 換身分;React 18 換一個 context 的值會把
+ * Provider 底下**每一個**節點走一遍找誰在讀。虛擬捲動每一幀都有列掛上卸下 → 沒有人在拖,每一幀也把整張表(兩三萬個節點)走兩遍。
+ * 落點只有拖曳中才讀(rowDropCollisionDetection、dnd-kit 自動捲動找容器、鍵盤座標),所以拖起時才一起登記、放開就卸下。
+ */
+function RowDropTarget({ id, disabled, nodeRef, attachRef }: {
+  id: string
+  disabled?: boolean
+  nodeRef: React.RefObject<HTMLElement | null>
+  attachRef: React.MutableRefObject<((el: HTMLElement | null) => void) | null>
+}) {
+  const { setNodeRef } = useDroppable({ id, disabled, data: ROW_DND_DATA })
+  React.useLayoutEffect(() => {
+    attachRef.current = setNodeRef
+    setNodeRef(nodeRef.current)
+    return () => { attachRef.current = null; setNodeRef(null) }
+  }, [attachRef, nodeRef, setNodeRef])
+  return null
+}
+
 function SourceRowProvider({
   id,
   disabled,
   role,
+  dragActive = false,
   children,
 }: {
   id: string
   disabled?: boolean
   role: 'primary' | 'mirror'
+  dragActive?: boolean
   children: (ctx: SortableRowCtxValue) => React.ReactNode
 }) {
-  const draggable = useDraggable({ id, disabled, data: { type: 'row' } })
-  const droppable = useDroppable({ id, disabled, data: { type: 'row' } })
+  const draggable = useDraggable({ id, disabled, data: ROW_DND_DATA })
   // **v15.6 button-only drag**:setActivatorNodeRef 不接 row,改由 RowDragHandle Button 接(via ctx)。
-  // setNodeRef = primary row(source DOM,ghost 抓這個);droppable.setNodeRef = same row(droppable target)。
-  // setNodeRef 先解構再呼叫:dnd-kit 的 setNodeRef 是 `useCallback(…, [])` 的穩定函式、不讀 this,但 useDraggable / useDroppable
+  // setNodeRef = primary row(source DOM,ghost 抓這個);落點(RowDropTarget)登記的也是同一個節點。
+  // setNodeRef 先解構再呼叫:dnd-kit 的 setNodeRef 是 `useCallback(…, [])` 的穩定函式、不讀 this,但 useDraggable
   // 每次 render 都回新物件。寫成 `draggable.setNodeRef(el)` 會被 exhaustive-deps 視為「方法呼叫依賴接收者」而要求列整個 draggable,
   // 列了 setRefs 就每 render 換身分 → React 每 render 先用 null 再用元素呼叫 ref → dnd-kit 每次都重登記節點。
   const { setNodeRef: setDraggableNodeRef } = draggable
-  const { setNodeRef: setDroppableNodeRef } = droppable
+  const rowNodeRef = React.useRef<HTMLElement | null>(null)
+  const attachDropTargetRef = React.useRef<((el: HTMLElement | null) => void) | null>(null)
   const setRefs = React.useCallback((el: HTMLElement | null) => {
+    rowNodeRef.current = el
     setDraggableNodeRef(el)
-    setDroppableNodeRef(el)
-  }, [setDraggableNodeRef, setDroppableNodeRef])
+    attachDropTargetRef.current?.(el)
+  }, [setDraggableNodeRef])
   const isDragging = draggable.isDragging
   // a11y(2026-05-07 v15.10 codex P1 fix):button-only drag mode 下,row 本身不該成為
   // keyboard tab stop。dnd-kit `useDraggable.attributes` 含 `role="button" tabIndex=0
@@ -1363,7 +1390,12 @@ function SourceRowProvider({
   // 集合換身分是另一條鏈(PublicContext),舊版 MirrorRowProvider 用 useDndContext 訂閱它,已改由父層傳 boolean。
   // children 函式(來自快取元素,身分穩定)與 ctxValue(已 memo)沒變就不重產。閘:`scripts/gates/browser/data-table-scroll-cost.mjs` R4。
   const content = React.useMemo(() => children(ctxValue), [children, ctxValue])
-  return <SortableRowCtx.Provider value={ctxValue}>{content}</SortableRowCtx.Provider>
+  return (
+    <SortableRowCtx.Provider value={ctxValue}>
+      {content}
+      {dragActive && <RowDropTarget id={id} disabled={disabled} nodeRef={rowNodeRef} attachRef={attachDropTargetRef} />}
+    </SortableRowCtx.Provider>
+  )
 }
 
 // mirror 列不向 dnd-kit 註冊任何節點,ref 收不收都一樣;模組層一份、身分穩定(ctxValue 的 memo 不因它失效)
@@ -1935,6 +1967,12 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
         // 閂鎖期間隱藏是瞬時的(捲動中留一顆停在舊座標淡出的把手就是殘影);鬆開後回到 150ms 淡入
         transitionDuration: latched ? '0s' : undefined,
         transform: 'translate(-50%, -50%)',
+        // 自己一個圖層(2026-12-23;使用者:「我感覺我只要滑鼠停在會觸發反應的地方就幾乎捲不動」)。
+        // 沒有的話,瀏覽器會把這顆接指標的把手跟前面那一整片蓋住表格、不接指標的外框層(data-table.css `[data-data-table-outer]::after`)
+        // 併成同一個圖層 —— 範圍 = 整張表,「這裡要不要捲」就不確定,每一格滾輪都得等程式回答;使用者那台 Mac(1 倍螢幕、沒有顯示卡加速)
+        // 上是整串滾輪不動(同一台 12 段對照:把手與外框層都在的 9 段全卡,拿掉其中一樣的都順)。
+        // 有自己的圖層時範圍就是這 24px,其餘地方照瀏覽器自己的節奏捲。閘:`scripts/gates/browser/data-table-scroll-cost.mjs` S0b。
+        willChange: 'transform',
         // 層級不寫在這裡:className 的 `z-20` = elevation.spec.md 層級表第 2 列「舞台常駐框架」(浮在頁面內容上、在所有浮層之下)。
         // 2026-12-01 前寫死 50(第 7 列一般 modal 與錨定浮層)—— 表格在頁面裡、並存對話框打開時,把手畫在並存遮罩 z-30 與並存本體 z-40 上面
         // (BL-099,workspace 觸控點列後開並存對話框重現)。表格在 Dialog / Sheet / AgentPanel 浮層裡時,宿主跟著表格在那一層的疊放脈絡裡,照樣蓋在表格內容(第 1 列,≤ 20)之上。
@@ -2265,6 +2303,21 @@ function treeDropFromCollisions(collisions: ReadonlyArray<{ id: string | number;
 const SCROLL_STOP_RING_CLASS = 'dtScrollStopRing pointer-events-none absolute bottom-0 z-[3] focus-ring-inset'
 /** 拖曳容器(DndContext)的自動捲動設定:只關掉版面位移補償(理由在用到 `DND_AUTO_SCROLL` 那一行的註解);放模組層,身分固定。 */
 const DND_AUTO_SCROLL = { layoutShiftCompensation: false } as const
+/** 拖影對齊游標的 modifier(理由在用到它的那一行);放模組層,身分固定。 */
+const DND_MODIFIERS = [snapToCursorModifier]
+/**
+ * 拖曳容器(DndContext)與表格內容分開更新(2026-12-23,真滑鼠滾輪的卡頓根因之一)。
+ * DndContext 每重跑一次,`ActiveDraggableContext` 的值就是一個新物件(@dnd-kit/core 6.3.1 `adjustScale` 每次回新的),React 18 於是把它底下
+ * 每一個節點走一遍。內容若直接當 DndContext 的 children,表格每次捲動重畫都換 children → DndContext 跟著重跑 → 每一幀走一遍整張表。
+ * 所以 DndContext 的 props 全部身分固定、children 是模組層的同一個元素;會變的內容經這個 context 交給 DndContentSlot。
+ * DndContentSlot 自己再包一層同一種 Provider:React 找讀者時遇到同一種 Provider 就不往下走,所以交內容這一步也不會走過表格。
+ */
+const DndContentCtx = React.createContext<React.ReactNode>(null)
+function DndContentSlot() {
+  const content = React.useContext(DndContentCtx)
+  return <DndContentCtx.Provider value={null}>{content}</DndContentCtx.Provider>
+}
+const DND_CONTENT_SLOT = <DndContentSlot />
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 function DataTableInner<TData extends RowData>(
@@ -4086,7 +4139,7 @@ function DataTableInner<TData extends RowData>(
    * (原生捲軸長在捲動盒上,兩個方向都捲得動)。只在另一軸真的有量、捲動盒那一軸也還捲得動時接手,其餘(自己那一軸、已經到底、Ctrl 縮放)
    * 照舊由瀏覽器處理,捲到底再捲就輪到頁面。原生監聽 + `passive: false`:React 的 `onWheel` 是 passive,擋不掉頁面一起捲。
    * 只掛在捲軸這幾塊,不掛外層 —— 掛外層會讓表身上的每一次滾輪都等主執行緒。`own` = 自己捲得動的那一軸(直捲軸上方那一段沒有)。
-   * 橫向捲到底:捲動盒是 `overscroll-x-contain`(不觸發瀏覽器的上一頁),這裡以橫滑為主時同樣攔下。
+   * 橫向捲到底不攔,跟停在表身上一樣交給瀏覽器(理由見捲動盒上方 overscroll-behavior 那段)。
    */
   const [hProxyBind, vProxyBind, vStartBind] = React.useMemo(() => {
     const bind = (own: 'x' | 'y' | null, ref?: React.MutableRefObject<HTMLDivElement | null>) => {
@@ -4103,7 +4156,7 @@ function DataTableInner<TData extends RowData>(
           const dx = shifted ? e.deltaY : e.deltaX
           const dy = shifted ? 0 : e.deltaY
           const maxX = cb.scrollWidth - cb.clientWidth
-          const canX = maxX > 1 && dx !== 0 && (Math.abs(dx) > Math.abs(dy) || (dx < 0 ? cb.scrollLeft > 0 : cb.scrollLeft < maxX - 1))
+          const canX = maxX > 1 && dx !== 0 && (dx < 0 ? cb.scrollLeft > 0 : cb.scrollLeft < maxX - 1)
           const canY = dy < 0 ? cb.scrollTop > 0 : dy > 0 && cb.scrollTop < cb.scrollHeight - cb.clientHeight - 1
           if (!((own !== 'x' && canX) || (own !== 'y' && canY))) return
           e.preventDefault()
@@ -4114,6 +4167,21 @@ function DataTableInner<TData extends RowData>(
       }
     }
     return [bind('x', hProxyRef), bind('y', vProxyRef), bind(null)]
+  }, [])
+  // 對話框裡 Shift+滾輪橫捲(2026-12-23):對話框鎖住背景捲動的那一層(react-remove-scroll,在 document 上攔滾輪)只看 `deltaY`,Shift+滾輪被當成直向、
+  // 表格直向捲不動就整個擋掉。這裡自己橫捲。只在對話框裡掛 —— 那裡的滾輪本來就等主執行緒,不多花;頁面上的表格照舊由瀏覽器原生捲。
+  React.useEffect(() => {
+    const root = tableRef.current
+    if (!root?.closest('[role="dialog"], [role="alertdialog"]')) return
+    const onWheel = (e: WheelEvent) => {
+      const cb = centerBodyRef.current
+      if (!cb || !e.shiftKey || e.ctrlKey || e.deltaX !== 0 || e.defaultPrevented) return
+      const before = cb.scrollLeft
+      cb.scrollBy({ left: e.deltaY, behavior: 'instant' })
+      if (cb.scrollLeft !== before) e.preventDefault()
+    }
+    root.addEventListener('wheel', onWheel, { passive: false })
+    return () => root.removeEventListener('wheel', onWheel)
   }, [])
   // (單盒結構:表身上的滾輪 / 觸控橫滑不再轉發 —— 表頭、釘選 lane、中間區都在同一個 `overflow:auto` 捲動盒裡,直 / 橫都由瀏覽器原生捲;
   // 原本的 `makeBindWheelForward` / `onHeaderScroll` / `onSecondaryScroll` 隨表頭自己的捲動盒與面板一起退場。)
@@ -6565,7 +6633,7 @@ function DataTableInner<TData extends RowData>(
       if (dragRowWrap) {
         // code-quality-allow: long-function — 此 const 之下的整個 if-block 含 dnd-kit hooks + SortableRowProvider + baseRowDiv composition;audit 把 const 誤認為 function entry,實 long body 在 closure 內 dnd-kit + per-row state 多 capture,拆會破壞 hook order invariant
         return (
-          <SortableRowProvider key={row.id} id={row.id} disabled={dragDisabled} role={regionRole} isDragging={isThisRowDragging}>
+          <SortableRowProvider key={row.id} id={row.id} disabled={dragDisabled} role={regionRole} isDragging={isThisRowDragging} dragActive={anyDragActive}>
             {(ctx) => baseRowDiv({
               // primary 掛 useDraggable+useDroppable 合成 ref;mirror 的 ref 是空函式
               // (v15.4 split + 2026-12-04 — mirror 不進 dnd-kit 任何 store,isDragging 由父層傳)
@@ -7207,12 +7275,14 @@ function DataTableInner<TData extends RowData>(
           // 這個盒子裡恆有表頭(可聚焦的排序 / 選單 / 欄寬把手)與列,沒有可聚焦元素時另有 scrollStopRef 這一站。
           onFocus={(e) => { revealFocusedCenterCell(e); onBodyFocusIn(e) }}
           onMouseDown={focusScrollStopOnCellPointer}
-          // overscroll-behavior-x: contain(橫向捲得動時)—— 橫滑捲到邊界不傳給頁面(macOS 兩指橫滑 = 上一頁)。
+          // **不設 overscroll-behavior-x**(2026-12-23 拿掉 `contain`,回到 beta.167):Chromium 沿捲動鏈往上找誰來捲,碰到這一軸設了 contain、
+          // 手勢又帶一點這一軸的量,就整條鏈斷在這裡 —— 觸控板往下捲頁面時手指微偏一點,表格橫向已經到底,連直向也不傳出去,整頁停住。
+          // 要擋「橫滑到底 = 上一頁」的產品在 `html` 設(那裡是鏈的終點,直向照捲)。
           // scroll-padding:瀏覽器的焦點捲動(Tab 到被表頭 / 釘選 lane 蓋住的格內控件)要讓過黏頂表頭與兩側 sticky lane。
           // data-covered-edges:同一組數字也告訴浮層「格子躲到那底下 = 看不到」,開著的選單跟著收(lib/overlay-anchor-visibility.ts)。
           data-covered-edges=""
           // 對齊不靠補償:欄寬由 `distributeColumnWidths` 算一次、header 與 body 寫同一個整數。
-          className={cn('min-w-0 overflow-auto', hasHOverflow && 'overscroll-x-contain')} // @native-overflow-ok: DataTable 表身捲動盒(scroll-area.spec.md「何時用」DataTable 例外)
+          className="min-w-0 overflow-auto" // @native-overflow-ok: DataTable 表身捲動盒(scroll-area.spec.md「何時用」DataTable 例外)
           // 高度:表頭在盒裡,所以盒高 = 表身上限 + 表頭高。isFillHeight 用 JS 算的 px(bodyMaxHeight,這時已不扣表頭);
           // 代理捲軸佔版面時(傳統捲軸)從高度上限扣掉它,整個表格高度與 main 相同。
           style={{
@@ -7237,7 +7307,7 @@ function DataTableInner<TData extends RowData>(
           {/* 可捲內容(AG `.ag-grid-scrollable-area`:直向 flex、min-width / min-height 100%,
               https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyComp.ts#L38-L100)。
               寬 = 左 + 中 + 右 + 直捲軸寬(右 lane 讓過直捲軸,見 renderLaneBody)。 */}
-          <div className="relative flex flex-col" style={{ minWidth: '100%', width: (hasLeft ? leftWidth : 0) + centerColsWidth + (hasRight ? rightWidth : 0) + vScrollbarSpacer }}>
+          <div className="dtScrollBackdrop relative flex flex-col" style={{ minWidth: '100%', width: (hasLeft ? leftWidth : 0) + centerColsWidth + (hasRight ? rightWidth : 0) + vScrollbarSpacer }}>
             {/* 表頭:在捲動盒裡黏頂(AG 把 `.ag-header` 放進 `.ag-grid-pinned-top-rows`,那一區 `position:sticky; top:0; z-index:2`、不透明底:
                 https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/headerRendering/gridHeaderComp.ts#L27-L28、
                 https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/theming/core/css/_general.css#L481-L494)。
@@ -7315,7 +7385,7 @@ function DataTableInner<TData extends RowData>(
             tabIndex={-1}
             data-datatable-hscroll-proxy=""
             {...(hScrollThickness === 0 ? { 'data-overlay': '' } : {})}
-            className={cn('overflow-x-scroll overflow-y-hidden overscroll-x-contain', hScrollThickness === 0 && 'absolute bottom-0 left-0 z-[2]')} // @native-overflow-ok: DataTable 原生橫向代理捲軸,scroll-area.spec.md「何時用」DataTable 例外
+            className={cn('overflow-x-scroll overflow-y-hidden', hScrollThickness === 0 && 'absolute bottom-0 left-0 z-[2]')} // @native-overflow-ok: DataTable 原生橫向代理捲軸,scroll-area.spec.md「何時用」DataTable 例外
             style={{ width: `calc(100% - ${vScrollbarSpacer}px)`, height: hScrollThickness === 0 ? OVERLAY_HSCROLL_PX : hScrollThickness }}
             onScroll={onHProxyScroll}
             onMouseDown={onProxyMouseDown}
@@ -7353,7 +7423,7 @@ function DataTableInner<TData extends RowData>(
               tabIndex={-1}
               data-datatable-vscroll-proxy=""
               {...(hScrollThickness === 0 ? { 'data-overlay': '' } : {})}
-              className={cn('pointer-events-auto min-h-0 flex-1 overflow-y-scroll overflow-x-hidden', hasHOverflow && 'overscroll-x-contain')} // @native-overflow-ok: DataTable 原生直向代理捲軸,scroll-area.spec.md「何時用」DataTable 例外
+              className="pointer-events-auto min-h-0 flex-1 overflow-y-scroll overflow-x-hidden" // @native-overflow-ok: DataTable 原生直向代理捲軸,scroll-area.spec.md「何時用」DataTable 例外
               onScroll={onVProxyScroll}
               onMouseDown={onProxyMouseDown}
               onPointerDown={hScrollThickness === 0 ? onOverlayProxyPointerDown('y') : undefined}
@@ -8028,45 +8098,9 @@ function DataTableInner<TData extends RowData>(
       </DataTableCellLayoutContext.Provider>
     )
     if (!enableRowDrag && !enableColumnReorder) return node
-    return (
-      <DndContext
-        sensors={dndSensors}
-        // 量測策略用 dnd-kit 預設 `WhileDragging`(2026-09-08 撤回 v15.8 的 `Always`):
-        // `Always` 讓 dnd-kit 在**沒有拖曳**時也於每次 droppable 集合變動(虛擬捲動每步都有列
-        // 掛載/卸載)重量全部 droppable —— 實測 roadmap story 每捲一步 41 次 getBoundingClientRect。
-        // v15.8 想用它解「虛擬列的矩形不對」,但 `Always` 只改**多常量**,不改**怎麼量**:dnd-kit 預設量法扣掉列自己的
-        // transform(`getTransformAgnosticClientRect`,@dnd-kit/core 6.3.1 core.esm.js:646-650),虛擬列的位置正是 transform,
-        // 量幾次都疊在內容最頂那一列。所以列的落點根本不讀 dnd-kit 的矩形,改問瀏覽器指標底下是哪一列
-        // (`rowDropCollisionDetection` 註解,2026-12-02 BL-177),量測策略與列的落點無關;
-        // 量法(`measuring`)也維持預設,不換成不扣 transform 的量法(見同一段註解)。閘:`scripts/gates/browser/data-table-scroll-cost.mjs`。
-        collisionDetection={dndCollisionDetection}
-        // 自動捲動照 dnd-kit 預設,只關掉「版面位移補償」(`layoutShiftCompensation`,@dnd-kit/core 6.3.1 core.esm.js `useLayoutShiftScrollCompensation`
-        // :2778-2840):它在「被拖的那個節點出現」時比對當下位置與拖起時的位置,差多少就把最近的捲動容器 `scrollBy` 多少,而且每次節點從沒有變成有都重來一次。
-        // 虛擬捲動的表,被拖的列捲出預掛範圍就卸載、再捲回範圍內又掛上 —— 那一刻它把整個表身拉回「那一列回到拖起時的畫面位置」:
-        // 2026-12-17 實測(60 列自動行高、從最底拖起、往上捲 900px):列一重新掛上就 `scrollBy(+1012)` 回到最底(閘 I53 (e) 因此量不到新掛上的列)。
-        // 拖起那一刻本來就沒有位移要補(拖影是 DragOverlay,來源列留在原位、高度不變),關掉只少了這個回拉。閘:data-table-invariants.mjs I53「拖曳中捲動的位置沒有被拉回去」。
-        autoScroll={DND_AUTO_SCROLL}
-        // **v15.11 Ghost-cursor SSOT 復活**:
-        // - `snapToCursorModifier`(drag-visual.ts):ghost top-left 永遠對齊 cursor 位置,
-        //   保證「ghost 跟 cursor 維持初始 mousedown 時的相對位置」(M17 SSOT idea)。
-        //   v15.7 → v15.8 撤回原因是 `rectIntersection` collision 用 transform 後的
-        //   active.rect 找不到 over → 拖不動。列的落點現在只問瀏覽器指標底下是哪一列
-        //   (`rowDropCollisionDetection`,不讀 active.rect),modifier 偏移 transform 不影響
-        //   列的落點,可安全再用。
-        // - 三 drag scenario(row / column / TreeView)現在都 ghost-跟-cursor 對齊,
-        //   user directive:ghost-cursor SSOT(轉述)一致。
-        modifiers={[snapToCursorModifier]}
-        onDragStart={handleDragStart}
-        onDragOver={handleDragOver}
-        onDragMove={treeMove ? handleDragMove : undefined}
-        onDragCancel={handleDragCancel}
-        onDragEnd={handleDragEnd}
-        // 繁中播報 + 誠實回報結果(C1/B2 修,2026-09-07)。
-        // 先前四個 DndContext 全都沒傳 accessibility(全 DS grep = 0 命中),於是吃 dnd-kit
-        // 的英文預設,而且是從它自己的生命週期發的 —— 會在我們根本沒重排時播「已放到 X」。
-        // dnd-kit 的讀屏節點(HiddenText + LiveRegion)portal 進表格外框之前的浮層宿主,不接在外框後面(DataTableOverlayHostCtx 註解)
-        accessibility={drag.accessibility}
-      >
+    // 內容(每次重畫都換)與拖曳容器(捲動時不重跑)分開,理由見 DndContentCtx
+    const dndContent = (
+      <>
         {/* 浮層宿主:零尺寸、絕對定位(不佔版面),**排在表格外框之前**;把手 / 探針 / dnd-kit 讀屏節點都 portal 進來。不加 aria-hidden:
             dnd-kit 的 LiveRegion 在裡面,藏起來就整趟拖曳無聲 */}
         <div ref={setOverlayHost} data-dt-overlay-host="" style={{ position: 'absolute', width: 0, height: 0 }} />
@@ -8121,7 +8155,51 @@ function DataTableInner<TData extends RowData>(
             />
           ) : null}
         </DragOverlayPortal>
-      </DndContext>
+      </>
+    )
+    return (
+      <DndContentCtx.Provider value={dndContent}>
+        <DndContext
+          sensors={dndSensors}
+          // 量測策略用 dnd-kit 預設 `WhileDragging`(2026-09-08 撤回 v15.8 的 `Always`):
+          // `Always` 讓 dnd-kit 在**沒有拖曳**時也於每次 droppable 集合變動(虛擬捲動每步都有列
+          // 掛載/卸載)重量全部 droppable —— 實測 roadmap story 每捲一步 41 次 getBoundingClientRect。
+          // v15.8 想用它解「虛擬列的矩形不對」,但 `Always` 只改**多常量**,不改**怎麼量**:dnd-kit 預設量法扣掉列自己的
+          // transform(`getTransformAgnosticClientRect`,@dnd-kit/core 6.3.1 core.esm.js:646-650),虛擬列的位置正是 transform,
+          // 量幾次都疊在內容最頂那一列。所以列的落點根本不讀 dnd-kit 的矩形,改問瀏覽器指標底下是哪一列
+          // (`rowDropCollisionDetection` 註解,2026-12-02 BL-177),量測策略與列的落點無關;
+          // 量法(`measuring`)也維持預設,不換成不扣 transform 的量法(見同一段註解)。閘:`scripts/gates/browser/data-table-scroll-cost.mjs`。
+          collisionDetection={dndCollisionDetection}
+          // 自動捲動照 dnd-kit 預設,只關掉「版面位移補償」(`layoutShiftCompensation`,@dnd-kit/core 6.3.1 core.esm.js `useLayoutShiftScrollCompensation`
+          // :2778-2840):它在「被拖的那個節點出現」時比對當下位置與拖起時的位置,差多少就把最近的捲動容器 `scrollBy` 多少,而且每次節點從沒有變成有都重來一次。
+          // 虛擬捲動的表,被拖的列捲出預掛範圍就卸載、再捲回範圍內又掛上 —— 那一刻它把整個表身拉回「那一列回到拖起時的畫面位置」:
+          // 2026-12-17 實測(60 列自動行高、從最底拖起、往上捲 900px):列一重新掛上就 `scrollBy(+1012)` 回到最底(閘 I53 (e) 因此量不到新掛上的列)。
+          // 拖起那一刻本來就沒有位移要補(拖影是 DragOverlay,來源列留在原位、高度不變),關掉只少了這個回拉。閘:data-table-invariants.mjs I53「拖曳中捲動的位置沒有被拉回去」。
+          autoScroll={DND_AUTO_SCROLL}
+          // **v15.11 Ghost-cursor SSOT 復活**:
+          // - `snapToCursorModifier`(drag-visual.ts):ghost top-left 永遠對齊 cursor 位置,
+          //   保證「ghost 跟 cursor 維持初始 mousedown 時的相對位置」(M17 SSOT idea)。
+          //   v15.7 → v15.8 撤回原因是 `rectIntersection` collision 用 transform 後的
+          //   active.rect 找不到 over → 拖不動。列的落點現在只問瀏覽器指標底下是哪一列
+          //   (`rowDropCollisionDetection`,不讀 active.rect),modifier 偏移 transform 不影響
+          //   列的落點,可安全再用。
+          // - 三 drag scenario(row / column / TreeView)現在都 ghost-跟-cursor 對齊,
+          //   user directive:ghost-cursor SSOT(轉述)一致。
+          modifiers={DND_MODIFIERS}
+          onDragStart={handleDragStart}
+          onDragOver={handleDragOver}
+          onDragMove={treeMove ? handleDragMove : undefined}
+          onDragCancel={handleDragCancel}
+          onDragEnd={handleDragEnd}
+          // 繁中播報 + 誠實回報結果(C1/B2 修,2026-09-07)。
+          // 先前四個 DndContext 全都沒傳 accessibility(全 DS grep = 0 命中),於是吃 dnd-kit
+          // 的英文預設,而且是從它自己的生命週期發的 —— 會在我們根本沒重排時播「已放到 X」。
+          // dnd-kit 的讀屏節點(HiddenText + LiveRegion)portal 進表格外框之前的浮層宿主,不接在外框後面(DataTableOverlayHostCtx 註解)
+          accessibility={drag.accessibility}
+        >
+          {DND_CONTENT_SLOT}
+        </DndContext>
+      </DndContentCtx.Provider>
     )
   }
 
