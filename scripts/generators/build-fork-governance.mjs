@@ -948,15 +948,17 @@ const pathBase = (token) => {
 const isGlob = (token) => /[*{]/.test(cleanToken(token))
 // 只有一段(`scripts/*.mjs`)時,萬用字元後要點名檔案(最後一段有副檔名)才算路徑;`apps/**`、`apps/` 是版面描述
 const judgedPath = (token) => pathBase(token).includes('/') || (isGlob(token) && /\.[A-Za-z0-9]+$/.test(cleanToken(token).split('/').pop()))
-/** 萬用字元 → 整串比對的正規式(`**` 可跨資料夾、`*` 不跨、`{a,b}` 擇一;`<x>` 這類佔位當成一段任意名)。 */
+/** 萬用字元 → 整串比對的正規式(`**` 可跨資料夾、收尾的 `**` = 底下每一支檔、`*` 不跨、`{a,b}` 擇一;`<x>` 這類佔位當成一段任意名)。 */
 export function pathGlobRegExp(glob) {
   return new RegExp(`^${cleanToken(glob).replace(/\/+$/, '')
     .replace(/[.+^$()|[\]\\]/g, '\\$&')
     .replace(/\{([^}]+)\}/g, (_, alts) => `(?:${alts.split(',').join('|')})`)
     .replace(/<[^>/]*>/g, '[^/]+')
+    .replace(/\*\*$/, '\u0001')
     .replace(/\*\*\/?/g, '\u0000')
     .replace(/\*/g, '[^/]*')
-    .replace(/\u0000/g, '(?:.*/)?')}(?:/.*)?$`)
+    .replace(/\u0000/g, '(?:.*/)?')
+    .replace(/\u0001/g, '.*')}(?:/.*)?$`)
 }
 /**
  * 「DS repo 專用」放過的範圍(BL-564;純函式):每個記號一段 [起, 迄)。tokenStarts = 這一行每個 DS 路徑 / npm run / 套件指標的起點。
