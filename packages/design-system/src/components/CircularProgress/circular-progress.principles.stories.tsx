@@ -67,7 +67,7 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="siblings">
-        <DocText>第一次載入、已知清單或卡片的版面時，用 Skeleton 預留空間。要讓人讀取整批工作的完成比例，用 ProgressBar。</DocText>
+        <DocText>第一次載入、已知清單或卡片的版面時，用 Skeleton 預留空間。要讓人讀取整批工作的完成比例，用 ProgressBar。儲存格一開始就算得出比例，而且<StoryLink kind="Design System/Components/ProgressBar/展示" name="DataTable 儲存格內進度">放得下長條</StoryLink>，也用 ProgressBar。</DocText>
       </UsageSection>
     </TutorialPage>
   ),
