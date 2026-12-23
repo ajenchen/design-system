@@ -82,10 +82,10 @@ const chipVariants = cva(
     // selected: 文字 + 邊框都用 primary base,底色維持 bg-surface 不變
     //   ── pill 風格 canonical 選中規則,跟 SegmentedControl 完全一致(SSOT = semantic.css「選中狀態」段):
     //      primary base 同時染文字和線條;底色不改 (不用 primary-subtle)。
-    //   2026-07-06 user 拍板:持續選中 hover 階 → base —「瞬時弱、持續強」;
+    //   2026-07-06 原記 user 拍板(查無原話 —— 2026-12-19 改標 AI 推導,BL-269):持續選中 hover 階 → base —「瞬時弱、持續強」;
     //   hover 階專屬瞬時態(hover/預覽),持續選中站 base。
     'data-[state=on]:border-primary data-[state=on]:text-primary',
-    // 選中之上的 hover = 同色相升 hover 階(2026-07-06 user 拍板;Button pressed hover
+    // 選中之上的 hover = 同色相升 hover 階(2026-07-06 原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;Button pressed hover
     // data-[state=on]:hover:text-primary-hover 家族
     // 同一條)。原本靠 CSS 平手 source-order 讓選中「碰巧」贏過未選 hover(靜止無回饋)= 脆弱,
     // 顯式宣告一併解掉。
@@ -498,7 +498,7 @@ export const chipMeta = {
     // 單一尺寸:h-field-sm(28/32 依 density)、icon 16、text-body、px-3(cva 真值)
     sm: { fieldHeight: 28, iconSize: 16, typography: 'body' },
   },
-  states: ['default', 'hover', 'selected', 'focus-visible', 'disabled'], // selected = data-[state=on](primary base,2026-07-06 拍板);cva 無 active 樣式
+  states: ['default', 'hover', 'selected', 'focus-visible', 'disabled'], // selected = data-[state=on](primary base,2026-07-06 起;AI 推導,BL-269);cva 無 active 樣式
   tokens: {
     bg: ['bg-surface'],
     fg: ['text-fg-disabled', 'text-fg-secondary', 'text-foreground', 'text-primary'],

@@ -23,9 +23,9 @@ const para = { marginBlock: '0 var(--layout-space-loose)' } as const
  * 捲動區:錨點在第三段,前後都有內容可捲。
  * 一定要有不透明底色(產品的捲動區都有):透明的捲動區,Chromium 有些合成方式會自己穿過浮層捲到它,同一格有時捲有時不捲,量不出是誰捲的。
  */
-function Pane({ children }: { children: ReactNode }) {
+function Pane({ children, height = 420 }: { children: ReactNode; height?: number }) {
   return (
-    <div id="pane" style={{ height: 420, overflowY: 'auto', padding: 'var(--layout-space-loose)', backgroundColor: 'var(--surface-raised)' }}>
+    <div id="pane" style={{ height, overflowY: 'auto', padding: 'var(--layout-space-loose)', backgroundColor: 'var(--surface-raised)' }}>
       {NOTES.slice(0, 2).map((n) => <p key={n} style={para}>{n}</p>)}
       {children}
       {NOTES.slice(2).map((n) => <p key={n} style={para}>{n}</p>)}
@@ -70,6 +70,8 @@ const LAYERS: Record<string, ReactNode> = {
       <div id="footer" style={text}>共 40 週</div>
     </SelectionLayer>
   ),
+  // 矮的捲動區 + 底下一列:浮層下半截蓋在那一列上,捲一下浮層就離開指標
+  leave: <SelectionLayer><div style={{ ...text, height: 90 }}>改寫這一段</div><div id="layer-foot" style={text}>用在這一段</div></SelectionLayer>,
   'touch-none': <SelectionLayer>{drag}</SelectionLayer>,
   nested: (
     <Popover open>
@@ -132,7 +134,12 @@ const LAYERS: Record<string, ReactNode> = {
 }
 
 const [place, layer] = kase.split(':')
-const pane = <Pane>{LAYERS[layer]}</Pane>
+const pane = layer === 'leave'
+  ? <><Pane height={150}>{LAYERS[layer]}</Pane><div style={{ height: 220 }}>新增留言</div></>
+  // 整頁直向捲、錨點住在只有橫向捲得動的區塊(寬表格)裡
+  : place === 'document'
+    ? <div style={{ height: 2400 }}><div id="pane" style={{ height: 420, overflowX: 'auto', backgroundColor: 'var(--surface-raised)' }}><div style={{ width: 1600 }}>{NOTES.slice(0, 2).map((n) => <p key={n} style={para}>{n}</p>)}{LAYERS[layer]}</div></div></div>
+    : <Pane>{LAYERS[layer]}</Pane>
 const root = createRoot(document.getElementById('fixture-root')!)
 Object.assign(window, { unmountFixture: () => root.unmount() })
 root.render(

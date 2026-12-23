@@ -19,8 +19,8 @@ function zoomFactor(delta: number) {
 // scale, so a notch reported as 100 at 100% is only 50 at 200% and 33 at 300%.
 // A trackpad pinch sends far smaller samples and has to stay under the fingers.
 const notch = 32
-// Lets a notch start at once, come to rest within about 150 ms, and run into
-// the next one without stopping when the wheel keeps turning.
+// Lets a notch start at once, cover most of its step within about 150 ms (at rest
+// after about 300 ms), and run into the next one without stopping when the wheel keeps turning.
 const settling = 35
 
 const zoomKeys = ['+', '=', '-', '0', '1']

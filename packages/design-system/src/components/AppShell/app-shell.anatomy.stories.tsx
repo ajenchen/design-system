@@ -101,7 +101,7 @@ export const LayoutModeDiagram: Story = {
         <TutorialSection title="頁首與導覽的位置">
         <ExampleSection title="主側欄（primary-sidebar）">
           <ExampleGroup>
-            {/* 示意方塊的底 = bg-muted(2026-12-04 由 bg-surface-strong 改 —— 那顆是 PeoplePicker 頭像移除鈕專用的填色;
+            {/* 示意方塊的底 = bg-muted(2026-12-04 由 bg-surface-strong 改 —— 那顆當時是 PeoplePicker 頭像移除鈕專用的填色;
                 user 2026-12-04 原話「可以」,核准的是協調者提的「說明圖改用一般中性灰、不借移除鈕的色」,提案文字不是 user 原話):
                 color.spec.md「Static Subtle Background」核心問句「這個元素是『還沒準備好 / 不可操作 / placeholder』嗎?」—— 示意圖的區塊
                 不可操作、只佔位 → bg-muted;同目的前例:FileViewer 設計規格頁示意圖的縮圖佔位、AspectRatio 原則頁「灰底占位與 Skeleton 的分界」。

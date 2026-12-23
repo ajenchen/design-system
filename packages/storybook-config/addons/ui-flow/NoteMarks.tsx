@@ -28,7 +28,7 @@ function useHint(anchor: { current: HTMLElement | null }) {
   useEffect(() => {
     if (!open) return
     const canvas = pane()
-    const resume = () => anchor.current?.matches(':hover') && setOpen(true)
+    const resume = () => anchor.current?.matches(':hover, :focus-visible') && setOpen(true)
     const close = () => {
       setOpen(false)
       canvas?.addEventListener('uf-viewend', resume, { once: true })

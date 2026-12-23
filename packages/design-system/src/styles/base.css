@@ -107,6 +107,13 @@
   }
 }
 
+/* 浮層的定位外殼自己一層合成圖層(規則與理由:`tokens/elevation/elevation.spec.md`「浮層開著時底下照常捲動」)。
+ * floating-ui 只在 devicePixelRatio >= 1.5 時替外殼寫 `will-change: transform`;1 倍螢幕沒有,有圓角的浮層開著時底下的捲動區可能捲不動。
+ * 外殼本來就有 transform,定位基準與疊放都不變。 */
+[data-radix-popper-content-wrapper] {
+  will-change: transform;
+}
+
 /* `disabled:` 變體也認「可聚焦的停用」(2026-10-01;規則 `ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」)。
  *
  * Button 忙碌(loading)時、或在握有焦點的那一刻被停用時,不轉成原生 `disabled`(WHATWG focus fixup:握著焦點的元素被停用,焦點被重設到

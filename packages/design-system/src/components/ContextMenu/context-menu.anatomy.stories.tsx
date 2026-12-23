@@ -6,7 +6,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Archive, FolderInput, Link } from 'lucide-react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from './context-menu'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { DocPre, DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocPre, DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -37,6 +37,7 @@ export const Overview: Story = {
               <tr><Td mono>ContextMenu</Td><Td mono>onOpenChange</Td><Td mono>—</Td><Td>開關變化時通知。開啟位置由操作決定，不提供 open 或 defaultOpen。</Td></tr>
               <tr><Td mono>ContextMenu</Td><Td mono>modal</Td><Td mono>false</Td><Td>點選單外的按鈕會同時收起選單並觸發該按鈕。</Td></tr>
               <tr><Td mono>ContextMenuTrigger</Td><Td mono>asChild</Td><Td mono>false</Td><Td>將觸發行為加到唯一的子元素上，預設包一層 span。</Td></tr>
+              <tr><Td mono>ContextMenuTrigger</Td><Td mono>anchor</Td><Td mono>pointer</Td><Td>選單對齊什麼。列、卡片用 pointer，開在指標旁；按鈕、分頁用 trigger，位置和左鍵選單一樣。</Td></tr>
               <tr><Td mono>ContextMenuTrigger</Td><Td mono>disabled</Td><Td mono>false</Td><Td>停用自訂選單，保留瀏覽器原有的右鍵選單。</Td></tr>
               <tr><Td mono>ContextMenuContent</Td><Td mono>size / minWidth / maxHeight</Td><Td mono>同 DropdownMenuContent</Td><Td>位置由元件決定，無法指定 side、align 或 sideOffset。</Td></tr>
             </tbody>
@@ -60,6 +61,7 @@ export const StateBehavior: Story = {
               <tr><Td>Shift+F10 / 選單鍵</Td><Td>焦點元素的起始邊</Td><Td mono>side=bottom · sideOffset=8 · align=start</Td><Td>第一項</Td></tr>
             </tbody>
           </DocTable>
+          <DocText>上表是 <code>anchor="pointer"</code>。按鈕、分頁用 <code>anchor="trigger"</code>，不論怎麼打開，選單都對齊它自己。</DocText>
       </ExampleSection>
 
       <ExampleSection title="收起" description="選擇一般動作、點擊外部或在外部捲動，都會收起選單。捲動時收起能避免選單停在原處，指向另一筆資料。">

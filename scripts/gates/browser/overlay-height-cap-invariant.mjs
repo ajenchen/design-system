@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#浮層高度上限 「全 DS 只有一條公式 `capHeight(可用高, maxHeight)`:有 `maxHeight` 取兩者小的、沒有就是可用高」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#浮層開著時底下照常捲動 「**錨定浮層的定位外殼一律自己一層合成圖層(`will-change: transform`),每一種螢幕解析度都一樣**」
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「**上限讓最後一列切在半列**」
  * @implements packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md#A11y 預設 「**Focus**:trigger 是 tab stop(keyboard 可達 + focus-visible ring,讓鍵盤使用者也能 focus 開啟 HoverCard 看溢出內容);HoverCard 內展開的內容**不接受鍵盤 focus**——Radix 強制 content 內 tabbable node 為 `tabindex="-1"`(見上方「互動行為」鍵盤限制 + `hover-card.spec.md`「A11y 預設」);名單要捲時焦點仍留在 trigger,由 trigger 接 `↑` `↓` / `PageUp` `PageDown` / `Home` `End` 捲名單(`../ScrollArea/scroll-area.spec.md`「鍵盤捲動」列的鍵),捲動區不當 Tab 停點,鍵盤等效操作由主列可見項承擔;需鍵盤可操作的互動浮層改用 Popover(click 觸發)。」
  * @implements packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md#邊界案例 「- **名單比可用高還長**:卡片停在可用高(`hover-card.spec.md`「邊界案例 / 空值」),名單在卡片裡捲;放得下時不捲、外觀不變。鍵盤見「A11y 預設」Focus。」
@@ -23,6 +24,7 @@
  *                    對照列:同一份選項在 1280 寬 → 面板比上限窄(上限不作用)、字不截斷(一般寬度畫面不變)。
  *         (Calendar「+N」清單的半列上限 —— 標題列 + N 列 + 半列、上限寫在 PopoverContent 外殼上 —— 由 scripts/gates/browser/calendar-month-invariant.mjs
  *          ML-half 在真的月曆上量「捲在頂端時可見底邊切在第 N + 1 列的一半」,對照組 = maxHeight 不設;公式 halfRowCap 與本閘 L 列同一支。2026-11-26)
+ *         每一格另外量定位外殼:1 倍螢幕上 computed `will-change` 是 transform(自己一層合成圖層;沒有這一層,1 倍螢幕上底下的捲動區可能捲不動)。
  *         量的是夾具裡真的渲染出來的浮層(getComputedStyle + getBoundingClientRect),期望值由本檔照規格算、不 import 元件常數 ——
  *         讀元件常數就成了自己驗自己(同 dialog-width-invariant)。
  *   紅: 任一格上限或實際高不符(容差 0.5px / 1px)。
@@ -37,6 +39,7 @@
  *       (d) submenu    DropdownMenuSubContent 拿掉 maxHeight(修前的缺口)           → S 紅
  *       (e) select-menu-width  SelectMenu 面板拿掉 maxWidth(修前:沒有視窗上限,360 寬時面板 665、右緣超出 313)→ W-select-menu-narrow 紅(W-select-menu-wide 是對照列,照綠)
  *       (f) overflow-names-*  「+N」名單拿掉捲動區 / 觸發點不捲 / 捲動區自己當 Tab 停點  → N-overflow-long 紅
+ *       (g) own-layer  樣式表拿掉外殼的 will-change(修前:只有 1.5 倍以上螢幕由 floating-ui 寫) → 每一格都紅
  *       任一種沒改寫到 / 改寫了卻沒紅 = 儀器失效,exit 1。
  *       夾具打包失敗、找不到建置 CSS、浮層沒開起來、可用高讀不到(NaN)= INSTRUMENT-FAIL(exit 1),不是通過也不是產品裁決;
  *       沒有 storybook 建置 = MISSING-BUILD(exit 2)。
@@ -98,7 +101,7 @@ const CASES = [
 /** W 列第一個選項的字(= 夾具 LONG_ISSUES[0];量它所在的元素有沒有截斷) */
 const LONG_LABEL = 'PLAT-1204 匯出報表在資料量超過十萬筆時逾時並回傳空白檔案,需調整查詢分頁與背景佇列'
 
-/** 對照組:同一份夾具打包檔上的四種破法(esbuild 未壓縮的 IIFE;regex 打在常數 / 函式上;改寫數必須正好 1) */
+/** 對照組:同一份夾具打包檔上的破法(esbuild 未壓縮的 IIFE;regex 打在常數 / 函式上;改寫數必須正好 1) */
 const MUTATIONS = [
   { name: 'available', what: 'OVERLAY_AVAILABLE_HEIGHT 改成 100vh', re: /(OVERLAY_AVAILABLE_HEIGHT\d*\s*=\s*)"var\(--radix-popper-available-height, 100vh\)"/g, to: '$1"100vh"', mustFail: ['P-available', 'P-cap-over', 'H-available', 'D-available', 'C-profile'] },
   { name: 'cap', what: 'capHeight 不理會使用端的 cap', re: /(function capHeight\d*\((\w+), (\w+)\) \{\s*)if \(\3 == null \|\| \3 === ""\) return \2;/g, to: '$1return $2;', mustFail: ['P-cap-px', 'P-cap-string', 'H-cap', 'D-cap-px', 'D-cap-string'] },
@@ -111,6 +114,7 @@ const MUTATIONS = [
   { name: 'overflow-names-keys', what: '「+N」觸發點不捲名單(只有滑鼠捲得到)', re: /onKeyDown: scrollNames/g, to: 'onKeyDown: undefined', mustFail: ['N-overflow-long'] },
   { name: 'overflow-names-tab-stop', what: '「+N」名單的捲動區自己當 Tab 停點', re: /(ref: namesRef, fillX: true, )viewportTabIndex: -1, /g, to: '$1', mustFail: ['N-overflow-long'] },
   { name: 'select-menu-width', what: 'SelectMenu 面板拿掉 maxWidth(修前:沒有視窗上限)', re: /(: "max\(var\(--radix-popover-trigger-width\), 15rem\)"),\s*maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH\d*/g, to: '$1', mustFail: ['W-select-menu-narrow'] },
+  { name: 'own-layer', css: true, what: '樣式表拿掉定位外殼的 will-change(修前)', re: /(\[data-radix-popper-content-wrapper\]\s*\{\s*)will-change:\s*transform;?/g, to: '$1', mustFail: CASES.map((c) => c.id) },
 ]
 
 requireStorybookBuild(join(STATIC, 'index.json'))
@@ -127,7 +131,8 @@ const browser = await launchBrowserOrSkip({}, { cleanup: () => fx.stop() })
 const urlOf = (q) => `${fx.url}?${new URLSearchParams(q).toString()}`
 const near = (a, b, tol) => Math.abs(a - b) <= tol
 // 整支閘只開一個分頁:沙箱參數 --single-process 下關掉最後一個分頁會連瀏覽器一起收掉(同 dialog-width-invariant);各輪之間換路由攔截,不換分頁
-const page = await browser.newPage({ viewport: VIEWPORT, reducedMotion: 'reduce' })
+// 1 倍螢幕:1.5 倍以上 floating-ui 自己會替外殼寫 will-change,量不出樣式表那一條在不在
+const page = await browser.newPage({ viewport: VIEWPORT, reducedMotion: 'reduce', deviceScaleFactor: 1 })
 
 const MEASURE = (longLabel) => {
   const c = document.getElementById('oh-content')
@@ -156,7 +161,8 @@ const MEASURE = (longLabel) => {
     const b = el.getBoundingClientRect()
     return { right: b.right, truncated: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1, ellipsis: s.textOverflow === 'ellipsis' || s.webkitLineClamp === '1' }
   })()
-  return { avail: px(cs.getPropertyValue('--radix-popper-available-height')), maxH: px(cs.maxHeight), maxHraw: cs.maxHeight, h: r.height, inner: c.clientHeight, top: r.top, bottom: r.bottom,
+  const shell = c.closest('[data-radix-popper-content-wrapper]')
+  return { layer: shell && getComputedStyle(shell).willChange, dpr: window.devicePixelRatio, avail: px(cs.getPropertyValue('--radix-popper-available-height')), maxH: px(cs.maxHeight), maxHraw: cs.maxHeight, h: r.height, inner: c.clientHeight, top: r.top, bottom: r.bottom,
     left: r.left, right: r.right, w: r.width, vw: window.innerWidth,
     vh: window.innerHeight, rootFs: px(getComputedStyle(document.documentElement).fontSize), list, standalone, label }
 }
@@ -191,11 +197,11 @@ async function runAll(mutation = null) {
   await page.unrouteAll({ behavior: 'wait' })
   let rewrites = 0
   if (mutation) {
-    await page.route((u) => u.pathname.endsWith('/fixture.js'), async (route) => {
+    await page.route((u) => u.pathname.endsWith(mutation.css ? '.css' : '/fixture.js'), async (route) => {
       const res = await route.fetch()
       const body = await res.text()
       rewrites = (body.match(mutation.re) ?? []).length
-      return route.fulfill({ response: res, body: body.replace(mutation.re, mutation.to), headers: { ...res.headers(), 'content-type': 'application/javascript' } })
+      return route.fulfill({ response: res, body: body.replace(mutation.re, mutation.to), headers: { ...res.headers(), 'content-type': mutation.css ? 'text/css' : 'application/javascript' } })
     })
   }
   const rows = []
@@ -207,7 +213,9 @@ async function runAll(mutation = null) {
     if (!Number.isFinite(m.avail) || m.avail <= 0) {
       throw new StoryRenderInstrumentError({ storyId: `夾具 ${c.id}`, url: urlOf(c.q), kind: 'no-available-height', reason: `浮層上讀不到 --radix-popper-available-height(實得 ${m.avail})—— 不在 Radix popper 裡,量不到「可用高」`, failedRequests: [] })
     }
+    if (m.dpr !== 1) throw new StoryRenderInstrumentError({ storyId: `夾具 ${c.id}`, url: urlOf(c.q), kind: 'precondition', reason: `要在 1 倍螢幕量,實得 ${m.dpr}`, failedRequests: [] })
     const problems = []
+    if (m.layer !== 'transform') problems.push(`定位外殼的 will-change 是 ${m.layer}(應為 transform:沒有自己的圖層,1 倍螢幕上底下的捲動區可能捲不動)`)
     const cp = capPx(c.cap, m.rootFs)
     const want = cp == null ? m.avail : Math.min(m.avail, cp)
     if (!near(m.maxH, want, 0.5)) problems.push(`上限 ${m.maxHraw} ≠ ${want.toFixed(1)}px(可用高 ${m.avail}${cp == null ? '' : `、maxHeight ${cp}px`})`)
@@ -313,7 +321,7 @@ try {
       console.error(`\n✗ overlay-height-cap-invariant --selftest:${broken.length} 種破法沒有套上或沒讓該紅的格紅 —— 這支閘量的不是它宣稱的東西`)
       exitCode = 1
     } else {
-      printSelftestLine(`\n✓ overlay-height-cap-invariant --selftest:${MUTATIONS.length} 種破法(可用高改 100vh / 不理會 cap / 單行列的 N 改 12 / 兩行列的 N 改 7 / 少了半列 / CommandList 不理會 maxHeight / 子選單拿掉上限 / SelectMenu 拿掉寬的視窗上限 / 「+N」名單拿掉捲動區、不用鍵盤捲、多一個 Tab 停點)各自讓指定的格紅`)
+      printSelftestLine(`\n✓ overlay-height-cap-invariant --selftest:${MUTATIONS.length} 種破法(可用高改 100vh / 不理會 cap / 單行列的 N 改 12 / 兩行列的 N 改 7 / 少了半列 / CommandList 不理會 maxHeight / 子選單拿掉上限 / SelectMenu 拿掉寬的視窗上限 / 「+N」名單拿掉捲動區、不用鍵盤捲、多一個 Tab 停點 / 定位外殼沒有自己的圖層)各自讓指定的格紅`)
     }
   }
 } catch (error) {

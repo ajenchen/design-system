@@ -72,7 +72,7 @@ import {
  *   slot 間 gap-2，suffix 內 gap-1
  *
  * ── Selected underline ──
- *   使用 ::after 絕對定位在 bottom: -1px，2px primary（2026-07-06 拍板:持續選中站 base），
+ *   使用 ::after 絕對定位在 bottom: -1px，2px primary（2026-07-06 起:持續選中站 base;AI 推導,BL-269），
  *   蓋住 TabsList 的 1px gray border（單一視覺線條，不雙線）。
  *   溢出模式(scroll / menu)的灰線改由外層 TabsOverflowBaseline 畫(遮罩外),TabsList border 只留 1px 透明列給選中底線疊合,
  *   見下方 TabsOverflowBaseline 註解。
@@ -646,7 +646,7 @@ const tabsTriggerVariants = cva(
     'data-[action-hover]:text-foreground',
     // selected
     'data-[state=active]:text-foreground data-[state=active]:font-medium',
-    // 2026-07-06 user 拍板:選中底線 hover 階 → primary base(持續選中站 base)
+    // 2026-07-06 原記 user 拍板(查無原話 —— 2026-12-19 改標 AI 推導,BL-269):選中底線 hover 階 → primary base(持續選中站 base)
     'data-[state=active]:after:bg-primary',
     // disabled：cursor-not-allowed + 不吃 hover 色
     // 不用 pointer-events-none，否則 cursor 不會改變；button[disabled] 本身就擋 click

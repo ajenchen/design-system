@@ -221,11 +221,11 @@ const itemVariants = cva(
     // selected: 文字 + 邊框都用 primary base,底色維持 bg-surface 不變 (跟 Chip 一致)
     //   ── 這是 pill 風格元件 (Chip / SegmentedControl) 的 canonical 選中規則(SSOT = semantic.css「選中狀態」段):
     //      primary base 同時染文字和線條;底色不改 (不用 primary-subtle)。
-    //      2026-07-06 user 拍板:持續選中 hover 階 → base(三家世界級「瞬時弱、持續強」實錘)。
+    //      2026-07-06 原記 user 拍板(查無原話 —— 2026-12-19 改標 AI 推導,BL-269):持續選中 hover 階 → base(三家世界級「瞬時弱、持續強」實錘)。
     //      Tabs 是 underline 風格,規則不同 (文字 foreground + 底線 primary)。
     //   z-10 讓 border 浮在相鄰 item 之上
     'data-[state=on]:text-primary data-[state=on]:border-primary data-[state=on]:z-10',
-    // 選中之上的 hover = 同色相升 hover 階(2026-07-06 user 拍板;Button pressed hover 家族;
+    // 選中之上的 hover = 同色相升 hover 階(2026-07-06 原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;Button pressed hover 家族;
     // 跟 Chip 一致,顯式宣告解掉 CSS 平手 source-order 脆弱性)
     'data-[state=on]:hover:text-primary-hover data-[state=on]:hover:border-primary-hover',
     // disabled × selected 疊加(2026-07-07 user 拍板統一;M24 disabled 全滅,同 Chip)

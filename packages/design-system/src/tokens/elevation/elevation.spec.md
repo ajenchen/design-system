@@ -88,6 +88,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 - **為什麼**:浮層通常比觸發點寬。align 錯方向會 (1) 溢出容器邊緣 / 被視窗裁切、(2) 視覺上浮層「沒黏在觸發點那一側」產生 disconnect,使用者以為兩者無關。因此觸發點靠哪邊,浮層就跟著靠哪邊。
 - **適用範圍**(2026-04-20):「結構化浮層」—— Popover / DropdownMenu / Coachmark / SelectMenu(寬度通常比觸發點寬、有結構化內容)。**輕量浮層例外**:Tooltip / HoverCard 不套 —— hover 觸發、純展示、寬度隨內容,置中即可;強套觸發點位置對齊會破壞 Tooltip 與觸發點置中的輕量感。**蓋在錨點上**(Popover `coverAnchor`)不套:水平、垂直都置中於錨點(`../../components/Popover/popover.spec.md`「蓋在錨點上(展開型)」)。
 - **由 DS 判的(欄位類選單,2026-12-08 BL-352)**:觸發點是欄位的選單 —— SelectMenu(與經它的 Select / Combobox / PeoplePicker)、DatePicker 與區間、TimePicker —— 不開 `align` 讓使用端選,由 DS 量了判(`fieldMenuAlign`),只在 `start` / `end` 兩值裡選、不置中(出處:c41bc9cd `../../components/SelectMenu/select-menu.spec.md:86`(2026-04-20 精緻化)「寬度相等時 `start` / `end` 兩種 align 呈現視覺相同；popover 寬於 trigger 時，align 差異才會顯現，並嚴格遵守 structured overlay canonical(trigger 在左 → start / 右 → end)。(SelectMenu `align` prop 僅暴露 `'start' | 'end'`,不開放底層的 `center`。)」):浮層**不比欄位寬** → `start`(與改動前逐像素相同;等寬時 start / end 看不出差別 = 上句出處;**比欄位窄**也 `start`(例:右欄撐滿的 DatePicker,日曆 246 < 欄位 288)【AI 推導 2026-12-08,BL-352】:出處只講等寬與較寬,較窄維持改動前的 start、畫面不變);**比欄位寬** → 欄位中心在容器右三分之一 → `end`(浮層右緣 = 欄位右緣),其餘 `start`(兩值規則沒有置中,中間三分之一不算「右」)。開著時浮層變寬(搜尋結果變長)會重判。SelectMenu 的 `align` 參數仍收:傳了一律照傳的值;不傳 = DS 判,量不到版面(錨點沒有寬高)時 `start`;Select / Combobox / PeoplePicker / DatePicker / TimePicker 不開。
+- **對齊觸發區的右鍵選單也用同一支判**(`ContextMenuTrigger` 的 `anchor="trigger"`,2026-12-23):觸發點由元件自己認得,不必請使用端傳 `align`;同樣只取 `start` / `end`。
 - **容器(第 2 條)**:觸發點所在的那一區 —— 頁首、工具列、一列、對話框(照上表的例子:page header、toolbar、overflow menu 是觸發點所在那一條列,「modal 內」是對話框)。使用端照它判觸發點靠哪邊、傳 `align`;下方「寫死的值」表的理由也這樣量(列尾 / 欄頭的「更多」溢出鈕 → `end`)。
 - **DS 自動判欄位類選單時量的範圍**【AI 推導 2026-12-08,BL-352】:最近一層對話框 / 側板 / 浮層面板(`role="dialog"` / `"alertdialog"`:Dialog、Sheet、PopoverContent;夾在視窗內),不在任何一層裡 = 視窗(`../../lib/overlay-placement.ts` `placementContainerOf`);第 3 條改擺時的 align 用同一個量法。依據:第 2 條本文把容器與視窗分開講(「溢出容器邊緣 / 被視窗裁切」),表例「modal 內置中按鈕」= 對話框是容器。**三等分**(中心在左三分之一 start、中間 center、右三分之一 end)是 BL-351 的 AI 推導,`anchorAlign` 一支給第 2、3 條共用;欄位類選單只取兩值(上一點),中間三分之一 → `start`。
 - **其他浮層由使用端照上表傳 `align`**:Popover / DropdownMenu / Coachmark 的觸發點位置由版面決定,DS 內部每一處寫死的值登記在下方「寫死的值」表並寫理由。
@@ -116,7 +117,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 | `components/Calendar/calendar-toolbar.tsx` | `DropdownMenuContent` | `align="end"` | 檢視切換在行事曆工具列右側 → 第 2 條「右側 / 右上」 |
 | `components/Chip/chip.tsx` | `DropdownMenuContent` | `align="end"` | 收合的 +N 在一排標籤的尾端 → 第 2 條「右側」(相對於那一排) |
 | `components/Command/command-disabled-reason.tsx` | `TooltipContent` | `side="right"` | 停用原因開在選項右側,不蓋住清單裡的其他選項(輕量浮層,第 2 條不套) |
-| `components/ContextMenu/context-menu.tsx` | `DropdownMenuContent` | `side="right"` `side="bottom"` `align="start"` | 指標打開:左上角貼在指標右邊(`right` + `start`,Radix ContextMenu 預設);鍵盤打開:同 DropdownMenu 首選(`bottom` + `start`)——`../../components/ContextMenu/context-menu.spec.md` |
+| `components/ContextMenu/context-menu.tsx` | `DropdownMenuContent` | `side="right"` `side="bottom"` `align="start"` | 指標打開:左上角貼在指標右邊(`right` + `start`,Radix ContextMenu 預設);鍵盤打開:同 DropdownMenu 首選(`bottom` + `start`);`anchor="trigger"` 時左右由 DS 量了判(第 2 條,`FieldMenuAlignScope`)——`../../components/ContextMenu/context-menu.spec.md`「開在哪裡」 |
 | `components/DataTable/data-table-row-move-dialog.tsx` | `DropdownMenuContent` | `align="end"` | 列尾的更多動作 → 第 2 條「右側」(相對於那一列) |
 | `components/DataTable/data-table.tsx` | `DropdownMenuContent` | `align="end"` | 欄位選單鈕在欄頭右緣 → 第 2 條「右側」(相對於那一格) |
 | `components/DropdownMenu/dropdown-menu-disabled-reason.tsx` | `TooltipContent` | `side="right"` | 停用原因開在選項右側,不蓋住選單裡的其他選項(同 Command;輕量浮層,第 2 條不套) |
@@ -131,13 +132,25 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 
 **機械檢查**:`scripts/gates/browser/overlay-placement-ssot-invariant.mjs`(靜態:每個 Radix `*Content` 的 side / align / sideOffset / collisionPadding 只從 `overlay-geometry.ts` 來、都經 `useOverlayPlacement`;DS 元件寫死的 side / align 都在上表)、`scripts/gates/browser/overlay-placement-invariant.mjs`(瀏覽器:各浮層家族在小視窗左右都放不下時整塊留在視窗內、欄位類選單在容器右側時右緣 = 欄位右緣、不比欄位寬時與改動前相同、HoverCard 貼邊離視窗 8)、`scripts/gates/browser/calendar-detail-viewport-invariant.mjs`(行事曆事件詳情 × 六種視窗)。
 
+## 浮層開著時底下照常捲動
+
+**錨定浮層的定位外殼一律自己一層合成圖層(`will-change: transform`),每一種螢幕解析度都一樣** —— Popover、DropdownMenu 與子選單、HoverCard、Tooltip 共用同一個外殼,寫在 `../../styles/base.css` 一處。
+
+理由:floating-ui 只在 `devicePixelRatio >= 1.5` 時替外殼寫這個值(<https://github.com/floating-ui/floating-ui/blob/%40floating-ui/react-dom%402.1.9/packages/react-dom/src/useFloating.ts#L182>)。1 倍螢幕上外殼沒有自己的圖層,有圓角的浮層開著時,Chrome 156(macOS)實機量到底下的捲動區完全捲不動,指標離浮層很遠也一樣;外殼自己一層就恢復。外殼本來就有 `transform`,定位基準與疊放不變。代價:自己一層的內容,瀏覽器改用灰階平滑文字(<https://chromium.googlesource.com/chromium/src/+/refs/tags/156.0.8078.159/cc/layers/picture_layer_impl.cc#710>),1 倍的 Windows 螢幕上浮層裡的字邊緣會跟以前略有不同;1.5 倍以上本來就是這樣。
+
+**機械檢查**:`scripts/gates/browser/overlay-height-cap-invariant.mjs` 每一格同時量定位外殼(1 倍螢幕)。
+
 ## 在浮層上捲動
 
 **指標停在浮層上捲動、浮層自己沒得捲時,捲的是錨點所在的捲動區** —— 滾輪、觸控板與手指同一條;Popover(含 Select / DatePicker 等欄位浮層)、DropdownMenu 與子選單、HoverCard、Tooltip 都適用,對話框內外一樣。理由:浮層貼著錨點,在使用者眼中屬於那一塊內容;最容易遇到的是跟著選取文字走的小浮層,捲著捲著它移到指標底下,不接手畫面就停住。
 
 - 浮層自己有東西可捲 → 先捲浮層自己,那個方向到底了就接著捲錨點所在的捲動區(同瀏覽器對巢狀捲動區的預設)。理由:視窗矮時浮層被可用高壓矮,自己常只剩一小截可捲,到底就停等於整個畫面捲不動。捲動區宣告 `overscroll-behavior: contain` 就不外流。只算指標停在那個捲動區(含它的捲軸)上;停在浮層的標題列、底列、搜尋框上,捲的是錨點所在的捲動區。
 - 從錨點所在的捲動區開始的那次捲動,浮層中途移到指標底下 → 繼續捲原本那個,不改捲浮層。
-- 指標停在浮層的圓角上、或邊緣外側一圈 → 一樣捲得動,不靠瀏覽器自己判。理由:瀏覽器送事件與決定捲誰是兩套判定,在浮層邊緣會差不到 1px,事件給了底下的內容、捲動卻找上浮層;浮層不動,之後每一下都落在同一點,就永遠捲不動。
+- 指標停在浮層的圓角上 → 一樣捲得動。
+- 指標停在浮層左緣、上緣外側不到 1px → 最多少第一下,之後捲底下的內容。理由:瀏覽器送事件與決定捲誰是兩套判定,在這條線上事件給了底下的內容、捲動卻找上浮層,不接手就永遠捲不動。除此之外指標不在浮層上時照瀏覽器的,DS 不補捲。
+- **不拖慢別處的捲動**:會擋的滾輪監聽只掛在浮層自己身上,整份文件只掛不擋的;正在接手的那一次手勢(停手就拿掉)與指標停在上一條那條線上(指標一動就拿掉)例外。理由:瀏覽器遇到會擋的監聽,每一下都要先等程式跑完才捲;提示與名片跟著指標開關,掛在整份文件上等於滑到哪裡卡到哪裡(2026-12-23 Windows 實機回報)。
+- 從浮層上開始的那次捲動,浮層跟著內容離開指標、底下變成捲動區以外的東西 → 照樣捲完這一次。
+- 那次捲動的第一下沒得捲(偏左右、位移是 0)→ 也先接下來,後面才接得了手。整頁自己捲得動時不接,留給整頁捲。
 - 使用者本來就捲不了的背景(模態浮層擋住的、`inert` 的)→ 不替他捲。
 - 右鍵選單 → DS 不接手,照瀏覽器原本的:它的錨點是視窗上的一點(`../../components/ContextMenu/context-menu.spec.md`「怎麼收起」)。
 - 手指落在自己管手勢的零件上(滑桿、拖曳把手)→ 歸那個零件。

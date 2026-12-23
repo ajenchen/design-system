@@ -31,7 +31,8 @@ export async function finishReads(page) {
 }
 
 // 頁面載入前裝好攔截。即使原型自行吞掉讀取錯誤，量測結果仍要列出缺測。
-export async function localPage(browser, input, options, errors) {
+// 攔截會讓瀏覽器停用快取，讀過的圖也要重抓。要量圖片換得順不順時帶 cached，只核對來源，不攔截。
+export async function localPage(browser, input, { cached = false, ...options }, errors) {
   const { origin } = storyUrl(input)
   const page = await browser.newPage({ ...options, serviceWorkers: 'block' })
   const context = page.context()
@@ -40,6 +41,19 @@ export async function localPage(browser, input, options, errors) {
     errors.push('未預期的 WebSocket')
     return socket.close()
   })
+  if (cached) {
+    context.on('request', (req) => {
+      const url = new URL(req.url())
+      if (/^https?:$/.test(url.protocol) && url.origin !== origin) errors.push('未預期的資源 ' + url.origin)
+    })
+    context.on('response', (res) => {
+      if (res.status() >= 400) errors.push('本機資源讀取失敗 ' + res.status() + ' ' + new URL(res.url()).pathname)
+    })
+    context.on('requestfailed', (req) => {
+      if (!page.isClosed()) errors.push('無法讀取本機資源 ' + new URL(req.url()).pathname + '，' + req.failure()?.errorText)
+    })
+    return page
+  }
   const pending = new Set()
   reads.set(page, pending)
   const files = new Set()

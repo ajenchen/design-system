@@ -251,7 +251,7 @@ function ViewTabsDemo() {
         <TabsList ref={listRef} data-probe="view-tabs">
           {views.map((v) => (
             <ContextMenu key={v.id}>
-              <ContextMenuTrigger asChild>
+              <ContextMenuTrigger asChild anchor="trigger">
                 <TabsTrigger
                   value={v.id}
                   inlineAction={

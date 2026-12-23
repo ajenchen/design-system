@@ -125,7 +125,7 @@ Tabs trigger = **item-layout 橫向變體 + Button 高度系統**。對標 item-
 
 **Tabs 目前只有一種視覺**：底線標示型（underline indicator）。
 
-選中 trigger 底部有 2px 的 `bg-primary` 底線（2026-07-06 拍板：持續選中站 base），未選 trigger 僅文字色變化。未來若需要「填色型」或「pill 型」tabs，應先評估是否真的是 Tabs 的語意（通常是 SegmentedControl 或 Button group 的偽裝）再考慮擴充。
+選中 trigger 底部有 2px 的 `bg-primary` 底線（2026-07-06 起：持續選中站 base【AI 推導：原標「拍板」，查無 user 原話】），未選 trigger 僅文字色變化。未來若需要「填色型」或「pill 型」tabs，應先評估是否真的是 Tabs 的語意（通常是 SegmentedControl 或 Button group 的偽裝）再考慮擴充。
 
 ---
 

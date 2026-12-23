@@ -16,18 +16,19 @@
  * 2. 浮層自己沒得捲 → 從錨點往外找第一個「這個方向還捲得動」的捲動區捲它;錨點住在另一層浮層裡就接著從那一層的錨點往外找。
  *    找不到 → 不接手,照瀏覽器原本的走(接到文件)。
  * 3. **使用者把指標移到那個捲動區上也捲不了的,不替他捲**:`inert`、`pointer-events: none`(模態浮層的背景)。
- * 4. 指標在浮層上:同一次手勢捲到底不換到更外面的捲動區(同瀏覽器的捲動鎖定,scroll latching)。第 7 條那一圈沒有這個鎖定,到底就接著捲外面那個。
+ * 4. 同一次手勢捲到底不換到更外面的捲動區;浮層跟著內容捲走、指標落到別的東西上,也繼續捲原本那個(同瀏覽器的捲動鎖定,scroll latching)。
  * 5. 內容根掛 `data-scroll-handoff="off"` → 不接手(右鍵選單:錨點是視窗上的一點,在外面捲動就收起)。
  * 6. 觸控落在自己管手勢的元件(`touch-action: none`,例:滑桿、拖曳把手)→ 不接手。
- * 7. 指標在浮層**邊緣外側一圈**、事件打到的是底下的內容 → 由這裡捲底下那個捲動區,不交給瀏覽器(原因見 `EDGE_PX`)。
+ * 7. 停在浮層上的第一下沒得捲、但這次手勢之後可能由這裡接手 → 也先擋下來(原因見 `holdsGesture`);整頁自己捲得動時不擋,那一下要留給整頁。
+ * 8. 指標停在浮層左緣、上緣外側不到 1px 的那條線上 → 由這裡接手捲底下的內容(原因見 `watchEdge`)。
+ * 除此之外,指標不在浮層上的捲動完全照瀏覽器的,這裡不管(1 倍螢幕上浮層開著就捲不動,是圖層的事,修在 `styles/base.css`,規則住同一份規格「浮層開著時底下照常捲動」)。
+ *
+ * ── 不能拖慢別處的捲動 ──────────────────────────────────────────────────
+ * 會擋的(非 passive)滾輪監聽讓瀏覽器每一下都先等主執行緒,滑鼠滾輪一格一格地停。所以**只掛在浮層自己身上**;整份文件只掛不擋的,
+ * 例外是這裡正在接手的那一次手勢(停手就拿掉)與規則 8(指標一動就拿掉)。提示、名片一直跟著指標開開關關,整份文件掛會擋的 = 滑到哪裡卡到哪裡
+ * (user 2026-12-23 在 Windows 回報;第二、三版就是這樣)。
  */
 
-/**
- * 浮層邊緣外側多寬由這裡接手(px)。瀏覽器有兩套「指標底下是誰」:送事件的那套,跟決定捲誰的那套;在浮層邊緣兩套會差不到 1px ——
- * 事件給了底下的內容(沒有人擋),捲動卻找上浮層,浮層沒東西可捲就什麼都不動。浮層跟著錨點走,錨點不動它也不動,
- * 之後每一下都落在同一點 → 永遠捲不動。取到陰影外緣,不去賭各家瀏覽器差多少。
- */
-const EDGE_PX = 24
 /** 滾輪停多久算下一次手勢(毫秒):一次滑動的事件間隔在一兩個影格內,放開再滑一次遠大於它 */
 const WHEEL_GESTURE_GAP_MS = 200
 /** `deltaMode` = 行(Firefox 的滑鼠滾輪)時一行幾 px;Firefox 用捲動區的行高,這裡取內文一行 */
@@ -38,68 +39,147 @@ type Axis = 'x' | 'y'
 /** 浮層內容根 → 它的錨點(同一個節點重掛只換錨點,監聽只掛一次;節點卸載後 WeakMap 自動放掉) */
 const anchors = new WeakMap<Element, () => Element | null>()
 
-/** 每份文件目前這次滾輪手勢:從哪個元素開始、最近一下是什麼時候 */
-const gestures = new WeakMap<Document, { start: EventTarget | null; at: number }>()
+/** 這次滾輪手勢 */
+interface WheelGesture {
+  /** 從哪個元素開始 */
+  start: EventTarget | null
+  /** 最近一下是什麼時候 */
+  at: number
+  /** 已經由這裡接手在捲哪一個 */
+  taken: { scroller: Element; axis: Axis } | null
+  /** 接手期間才掛的那支會擋的監聽,停手多久後拿掉的計時 */
+  release: ReturnType<typeof setTimeout> | null
+}
+/** 一份文件上正在看的東西 */
+interface Watch {
+  gesture: WheelGesture
+  /** 開著的浮層(聽的範圍,見 `listenedBox`);同一個浮層重複登記就有重複的項 */
+  boxes: HTMLElement[]
+  onWheel: (event: WheelEvent) => void
+  /** 規則 8 正在等下一下時,拿掉那支會擋的監聽 */
+  leaveEdge: (() => void) | null
+}
+const watches = new WeakMap<Document, Watch>()
 
-/** 記下手勢從哪裡開始(捕獲階段,早於浮層自己的監聽;只讀不擋) */
-function trackGestures(doc: Document): void {
-  if (gestures.has(doc)) return
-  const gesture = { start: null as EventTarget | null, at: Number.NEGATIVE_INFINITY }
-  gestures.set(doc, gesture)
-  doc.addEventListener('wheel', (event) => {
-    if (event.timeStamp - gesture.at >= WHEEL_GESTURE_GAP_MS) gesture.start = event.target
-    gesture.at = event.timeStamp
-  }, { capture: true, passive: true })
+/** 有浮層開著時才看(捕獲階段,早於其他監聽;只讀不擋);最後一個浮層關掉就全部拿掉 */
+function watch(doc: Document, box: HTMLElement): { gesture: WheelGesture; release: () => void } {
+  let current = watches.get(doc)
+  if (!current) {
+    const gesture: WheelGesture = { start: null, at: Number.NEGATIVE_INFINITY, taken: null, release: null }
+    const created: Watch = {
+      gesture,
+      boxes: [],
+      leaveEdge: null,
+      onWheel: (event) => {
+        if (event.timeStamp - gesture.at >= WHEEL_GESTURE_GAP_MS) { gesture.start = event.target; gesture.taken = null }
+        gesture.at = event.timeStamp
+        if (!created.leaveEdge && !gesture.taken && onEdge(event, created.boxes)) watchEdge(doc, created)
+      },
+    }
+    watches.set(doc, created)
+    current = created
+  }
+  const { gesture, boxes, onWheel } = current
+  if (!boxes.length) doc.addEventListener('wheel', onWheel, { capture: true, passive: true })
+  boxes.push(box)
+  return {
+    gesture,
+    release: () => {
+      boxes.splice(boxes.indexOf(box), 1)
+      if (boxes.length) return
+      doc.removeEventListener('wheel', onWheel, { capture: true })
+      watches.get(doc)?.leaveEdge?.()
+    },
+  }
+}
+
+/** 指標在某個浮層左緣或上緣外側那 1px 裡,而且事件沒有給那個浮層。滾輪事件的座標會被捨去小數,差 0.1px 也報成差 1px → 含等於 */
+function onEdge({ target, clientX: x, clientY: y }: WheelEvent, boxes: HTMLElement[]): boolean {
+  return target instanceof Element && boxes.some((box) => {
+    if (box.contains(target)) return false
+    const { left, top, right, bottom } = box.getBoundingClientRect()
+    return x >= left - 1 && x < right && y >= top - 1 && y < bottom && (x < left || y < top)
+  })
 }
 
 /**
- * 每份文件目前開著的浮層:定位框 → 內容根。關掉就拿掉,空了連監聽一起拿掉:非 passive 的 wheel 監聽會讓獨立的一下滾輪等主執行緒
- * (連續滑動從第二下起交回瀏覽器),沒有浮層開著時不能留著。
+ * 規則 8:瀏覽器有兩套「指標底下是誰」。指標座標帶小數(高解析度螢幕、觸控板)又停在浮層左緣、上緣外側不到 1px 時,
+ * 事件給了底下的內容、捲動卻找上浮層;浮層不動,之後每一下都落在同一點 → 永遠捲不動。
+ * 不讓擋的監聽攔不住第一下(攔了就要每一下都先等),所以第一下照瀏覽器的,從下一下起接手;指標一動、或浮層離開了就放掉。
  */
-const openBoxes = new WeakMap<Document, { boxes: Map<HTMLElement, HTMLElement>; stop: () => void }>()
-
-/** 邊緣外側那一圈(EDGE_PX):事件打到底下的內容(頁面,或外層浮層)→ 捲從那裡往外第一個捲得動的,跟瀏覽器本來該做的一樣。回傳拿掉這一個的函式 */
-function trackEdges(box: HTMLElement, root: HTMLElement): () => void {
-  const doc = box.ownerDocument
-  const opened = openBoxes.get(doc) ?? listenEdges(doc)
-  opened.boxes.set(box, root)
-  return () => {
-    opened.boxes.delete(box)
-    if (!opened.boxes.size) opened.stop()
-  }
-}
-
-function listenEdges(doc: Document) {
-  const boxes = new Map<HTMLElement, HTMLElement>()
+function watchEdge(doc: Document, current: Watch): void {
   const onWheel = (event: WheelEvent) => {
-    const { target, clientX: x, clientY: y } = event
-    // 停在 ScrollArea 的捲軸上:由 Radix 自己捲,沒有「瀏覽器找錯對象」這回事
-    if (event.defaultPrevented || !event.cancelable || event.ctrlKey || !(target instanceof Element) || onScrollbar(target)) return
-    let near = false
-    for (const [open, content] of boxes) {
-      // 只看疊在這個目標上面的浮層:浮層依開啟順序接在 body 最後,文件順序在目標後面、又不包著它的才是
-      if (open.contains(target) || !(target.compareDocumentPosition(open) & Node.DOCUMENT_POSITION_FOLLOWING) || isOff(content)) continue
-      const rect = open.getBoundingClientRect()
-      near ||= x > rect.left - EDGE_PX && x < rect.right + EDGE_PX && y > rect.top - EDGE_PX && y < rect.bottom + EDGE_PX
-    }
-    if (!near) return
+    if (event.defaultPrevented || event.ctrlKey || !event.cancelable) return
+    if (!onEdge(event, current.boxes)) { leave(); return }
     const { axis, raw } = mainDelta(event)
-    if (!raw) return
-    for (let el: Element | null = target; el && el !== doc.body && el !== doc.documentElement; el = el.parentElement) {
+    for (let el = event.target as Element | null; raw && el && el !== doc.body && el !== doc.documentElement; el = el.parentElement) {
       if (!overflows(el, axis)) continue
-      if (canScroll(el, axis, raw)) {
-        event.preventDefault()
-        scrollAxis(el, axis, raw * wheelUnit(event, el, axis))
-        return
-      }
+      if (canScroll(el, axis, raw)) { take(event, current.gesture, el, axis, raw); return }
       if (containsOverscroll(el, axis)) return
     }
   }
-  doc.addEventListener('wheel', onWheel, { passive: false })
-  const opened = { boxes, stop: () => { doc.removeEventListener('wheel', onWheel); openBoxes.delete(doc) } }
-  openBoxes.set(doc, opened)
-  return opened
+  const leave = () => {
+    doc.removeEventListener('wheel', onWheel, { capture: true })
+    doc.removeEventListener('pointermove', leave, { capture: true })
+    current.leaveEdge = null
+  }
+  current.leaveEdge = leave
+  // 掛上的這一刻瀏覽器還在派這一下:下一輪才掛,免得同一下就由這裡捲(瀏覽器也在捲 = 兩倍)
+  setTimeout(() => {
+    if (current.leaveEdge !== leave) return
+    doc.addEventListener('wheel', onWheel, { capture: true, passive: false })
+    doc.addEventListener('pointermove', leave, { capture: true, passive: true })
+  }, 0)
 }
+
+/** 這次手勢從現在起歸這個捲動區:之後的每一下(指標落到哪裡都算)由 `onHeld` 接著捲,停手就放掉 */
+function hold(doc: Document, gesture: WheelGesture, scroller: Element, axis: Axis): void {
+  gesture.taken = { scroller, axis }
+  if (gesture.release) clearTimeout(gesture.release)
+  else doc.addEventListener('wheel', onHeld, { capture: true, passive: false })
+  gesture.release = setTimeout(() => {
+    doc.removeEventListener('wheel', onHeld, { capture: true })
+    gesture.release = null
+  }, 2 * WHEEL_GESTURE_GAP_MS)
+}
+
+function onHeld(event: WheelEvent): void {
+  const gesture = event.currentTarget instanceof Document ? watches.get(event.currentTarget)?.gesture : undefined
+  const taken = gesture?.taken
+  // 不能取消 = 瀏覽器可能正在捲它鎖定的那個,再捲就是兩倍
+  if (!gesture || !taken?.scroller.isConnected || event.ctrlKey || !event.cancelable) return
+  const { axis, raw } = mainDelta(event)
+  if (raw && axis === taken.axis) take(event, gesture, taken.scroller, axis, raw)
+}
+
+/** 由這裡捲這一下,並記住這次手勢歸這個捲動區 */
+function take(event: WheelEvent, gesture: WheelGesture, scroller: Element, axis: Axis, raw: number): void {
+  hold(scroller.ownerDocument, gesture, scroller, axis)
+  event.preventDefault()
+  // Radix 在 document 上把捲軸上的滾輪轉給它的 viewport,而且不看 defaultPrevented → 接手了就別讓它也收到(不然兩邊同一下一起動)
+  if (event.target instanceof Element && onScrollbar(event.target)) event.stopPropagation()
+  scrollAxis(scroller, axis, raw * wheelUnit(event, scroller, axis))
+}
+
+/** 整頁(文件本身)現在捲得動。鎖住背景的浮層把 html / body 設成 overflow: hidden,那時不算 */
+function pageScrolls(doc: Document): boolean {
+  const page = doc.scrollingElement
+  if (!page) return false
+  return (['x', 'y'] as const).some((axis) => {
+    const extent = axis === 'y' ? page.scrollHeight - page.clientHeight : page.scrollWidth - page.clientWidth
+    return extent > 1 && [doc.documentElement, doc.body].every((el) => !/hidden|clip/.test(getComputedStyle(el)[axis === 'y' ? 'overflowY' : 'overflowX']))
+  })
+}
+
+/**
+ * 這一下沒得捲,但換個方向就會由這裡接手 → 也要擋下來。
+ * 觸控板的第一下常常偏左右或是 0;Safari 看第一下有沒有被擋決定整次手勢還能不能擋,放過它,後面每一下都接不了手。
+ * 整頁自己捲得動 → 不擋:那一下照瀏覽器原本的該去捲整頁(例:橫向捲得動的表格開出的浮層、頁面往下捲),擋了整頁就停住。
+ */
+const holdsGesture = (target: Element, root: HTMLElement): boolean =>
+  !pageScrolls(root.ownerDocument)
+  && (['x', 'y'] as const).every((axis) => [1, -1].every((delta) => !scrollsItself(target, root, axis, delta)))
+  && (['x', 'y'] as const).some((axis) => [1, -1].some((delta) => anchorScroller(root, axis, delta)))
 
 /** 這一下主要往哪個方向、多少(原始單位) */
 function mainDelta(event: WheelEvent): { axis: Axis; raw: number } {
@@ -179,6 +259,13 @@ function anchorScroller(root: Element, axis: Axis, delta: number): Element | nul
   return null
 }
 
+/** 指標停在浮層上的這一下該交給誰;浮層自己還有得捲、或沒有地方可交 → null */
+function handoffTo(root: HTMLElement, target: Element, axis: Axis, raw: number, gesture: WheelGesture): Element | null {
+  const scroller = anchorScroller(root, axis, raw)
+  const startedOutside = gesture.start instanceof Node && !!scroller?.contains(gesture.start)
+  return !startedOutside && scrollsItself(target, root, axis, raw) ? null : scroller
+}
+
 const scrollAxis = (el: Element, axis: Axis, delta: number) =>
   el.scrollBy({ left: axis === 'x' ? delta : 0, top: axis === 'y' ? delta : 0, behavior: 'instant' })
 
@@ -196,29 +283,18 @@ export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Elem
   const known = anchors.has(root)
   anchors.set(root, anchor)
   const box = listenedBox(root)
-  trackGestures(root.ownerDocument)
-  const release = trackEdges(box, root)
+  const { gesture, release } = watch(root.ownerDocument, box)
   if (known) return release
 
-  let wheel: { scroller: Element; axis: Axis; at: number } | null = null
   box.addEventListener('wheel', (event) => {
-    // 不能取消 = 瀏覽器已經在捲這次手勢鎖定的捲動區,再捲就是兩倍
+    // 不能取消 = 瀏覽器可能正在捲這次手勢鎖定的捲動區,再捲就是兩倍
     if (!event.cancelable) return
-    // ctrlKey = 縮放(觸控板捏合也是它);defaultPrevented = 裡面的元件自己處理了
+    // ctrlKey = 縮放(觸控板捏合也是它);defaultPrevented = 裡面的元件自己處理了,或這次手勢已經由 onHeld 接著捲
     if (event.defaultPrevented || event.ctrlKey || isOff(root) || !(event.target instanceof Element)) return
     const { axis, raw } = mainDelta(event)
-    if (!raw) return
-    const latched = wheel && wheel.axis === axis && event.timeStamp - wheel.at < WHEEL_GESTURE_GAP_MS ? wheel.scroller : null
-    const scroller = latched ?? anchorScroller(root, axis, raw)
-    if (!scroller) return
-    const start = gestures.get(root.ownerDocument)?.start
-    const startedOutside = start instanceof Node && scroller.contains(start)
-    if (!latched && !startedOutside && scrollsItself(event.target, root, axis, raw)) return
-    wheel = { scroller, axis, at: event.timeStamp }
-    event.preventDefault()
-    // Radix 在 document 上把捲軸上的滾輪轉給它的 viewport,而且不看 defaultPrevented → 接手了就別讓它也收到(不然兩邊同一下一起動)
-    if (onScrollbar(event.target)) event.stopPropagation()
-    scrollAxis(scroller, axis, raw * wheelUnit(event, scroller, axis))
+    const scroller = raw ? handoffTo(root, event.target, axis, raw, gesture) : null
+    if (scroller) take(event, gesture, scroller, axis, raw)
+    else if (holdsGesture(event.target, root)) event.preventDefault()
   }, { passive: false })
 
   let touch: { x: number; y: number; scroller?: Element; axis?: Axis } | null = null

@@ -17,8 +17,8 @@ const errors = []
 const start = '[data-step="' + graph.start + '"] img'
 const viewport = { width: 1440, height: 840 }
 
-async function test(name, run, { hasTouch = false, initial = false, tabs = 0 } = {}) {
-  const page = await localPage(browser, url, { viewport, locale: 'zh-TW', hasTouch }, errors)
+async function test(name, run, { hasTouch = false, initial = false, tabs = 0, cached = false } = {}) {
+  const page = await localPage(browser, url, { viewport, locale: 'zh-TW', hasTouch, cached }, errors)
   try {
     page.setDefaultTimeout(24000)
     let opened = 0
@@ -462,7 +462,7 @@ try {
     const size = () => image.evaluate((el) => el.getBoundingClientRect().width / el.getAttribute('width'))
     for (let i = 0; i < 40 && (await size()) < 1.2; i++) {
       await page.mouse.wheel(0, -120)
-      await page.waitForTimeout(40)
+      await page.waitForTimeout(40) // 固定等待：滾輪每格之間的間隔
     }
     await page.keyboard.up('Control')
     await box()
@@ -470,7 +470,7 @@ try {
       (el) => !el.dataset.thumb || el.getAttribute('src') === el.dataset.full,
       await image.elementHandle(),
     )
-    await page.waitForTimeout(300)
+    await page.waitForTimeout(300) // 固定等待：換上清晰圖之後還會不會再換一次
     for (const swap of await page.evaluate(() => swaps))
       assert.deepEqual(swap, { ready: true, decoding: 'sync' }, '清晰圖還沒解碼就換上，會閃一格空白')
     // Read the frame the browser is really presenting. A screenshot may repaint
@@ -506,7 +506,7 @@ try {
     }, picture)
     console.log('畫面銳利度', shown.toFixed(2), '原圖', source.toFixed(2))
     assert(shown > source * 0.7, '停下後的畫面仍是放大的舊貼圖')
-  })
+  }, { cached: true })
   // A display scale of 100%, 200% and 300% reports one notch as 100, 50 and 33.
   for (const notch of [100, 50, 33])
     await test('滾輪一格一格轉（每格 ' + notch + '）時連續放大，不停頓、不跳格、不事後校正', async ({ page, box }) => {
@@ -599,13 +599,22 @@ try {
     const seen = []
     for (let i = 0; i < 12; i++) {
       await page.mouse.wheel(0, i < 6 ? -40 : 40)
-      await page.waitForTimeout(40)
+      await page.waitForTimeout(40) // 固定等待：滾輪每格之間的間隔
       if (i) seen.push(await page.locator('.uf-scroll[data-animating]').count(), await hint.count())
     }
     await page.keyboard.up('Control')
     assert.deepEqual(seen, seen.map((_, i) => (i % 2 ? 0 : 1)), '縮放途中提示擋住畫面')
     await box()
     if (await pin.evaluate((el) => el.matches(':hover'))) await hint.waitFor()
+    // 鍵盤停在編號上按 + 縮放：途中收起，停下後要回來（只看滑鼠會讓提示一去不回）
+    await page.mouse.move(2, 2)
+    await pin.focus()
+    await page.keyboard.press('Shift')
+    await hint.waitFor()
+    await page.keyboard.press('+')
+    await box()
+    await hint.waitFor()
+    assert.ok(await pin.evaluate((el) => el.getAttribute('aria-describedby')), '縮放後讀屏讀不到備註提示')
   })
   for (const key of ['Control', 'Meta']) {
     await test(key + ' + 滾輪以指標放大', async ({ page, box }) => {

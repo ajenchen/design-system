@@ -114,7 +114,7 @@
     DropdownMenu 依狀態只給一項(家:「縮小按鈕」`ArrowRightToLine` / 貼邊:「放大按鈕」`ArrowLeftFromLine` —— 線 = 右緣、
     箭頭方向 = 鍵盤 → / ← 等價路徑,[lucide 官方 tags collapse / expand 鏡像對](https://github.com/lucide-icons/lucide/blob/main/icons/arrow-right-to-line.json);
     Maximize2 家族在 DS = 全螢幕、Panel 家族 = 面板本身,故不用;2026-09-03 user 拍板「縮小按鈕與放大按鈕
-    + 前綴 icon」——「按鈕」點名對象,與 FileViewer 內容縮放的「放大 / 縮小」不混淆;選單 = DS `ContextMenu`(`../ContextMenu/context-menu.spec.md`,0.1.0-beta.158 BL-077 起:右鍵開在指標旁、右邊放不下翻到指標左側;Shift+F10 / 選單鍵開在鈕旁 —— 在家時下方放不下、在鈕上方,被推到離視窗右緣 8px;觸控長按也能開);
+    + 前綴 icon」——「按鈕」點名對象,與 FileViewer 內容縮放的「放大 / 縮小」不混淆;選單 = DS `ContextMenu`(`../ContextMenu/context-menu.spec.md`,`anchor="trigger"`:右鍵、長按、Shift+F10 / 選單鍵都對齊這顆鈕 —— 在家時下方放不下、開在鈕上方,右緣對齊鈕。0.1.0-beta.158 到 167 右鍵是開在指標旁,會蓋住鈕;user 2026-12-23 看圖後改);
     拖曳中 Esc 取消回原位。Tooltip 兩態不同:家「問我或推走我」(2026-09-03 user 文案,邀請拖曳)/ 貼邊
     「開啟智慧代理」(2026-09-03 user 留言:小鈕只寫開啟;= aria-label);拖曳中不顯示。
   - **動作**(依 motion.spec.md;2026-09-03 對照四家後定):形態切換 `--motion-duration-overlay` 150ms

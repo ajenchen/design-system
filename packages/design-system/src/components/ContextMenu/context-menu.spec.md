@@ -71,16 +71,29 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 - **一個 ContextMenu 一個觸發區**。一長串列各自要選單時,每一列一個 ContextMenu;或整張表一個 ContextMenu,在 `ContextMenuTrigger` 的 `onContextMenu` / `onKeyDown` 記下是哪一列(範例「表格列右鍵」)。
 - **同一份項目另放一個看得到的入口**(見「禁止事項」第一條):列尾 `⋯`(`MoreVertical`)開的 DropdownMenu、表格 `rowActions`、分頁 `inlineAction`,項目寫成一個元件、兩個選單共用 —— 鍵盤停得到那顆 `⋯` 就能完成同樣的動作(三則範例都這樣寫)。
 - **沒有 `open` / `defaultOpen`**:右鍵選單一定是使用者在某個位置打開的(同 Radix ContextMenu 的 Root 參數,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L51>);要知道開關用 `onOpenChange`。
-- `ContextMenuContent` 不收 `side` / `align` / `sideOffset` / `alignOffset`:開在哪裡由下一節決定。
+- `ContextMenuContent` 不收 `side` / `align` / `sideOffset` / `alignOffset`:開在哪裡由下一節決定,產品只選對齊什麼(`ContextMenuTrigger` 的 `anchor`)。
 
 ## 開在哪裡
+
+先看觸發區的大小,選 `ContextMenuTrigger` 的 `anchor`:
+
+| 觸發區 | `anchor` | 為什麼 |
+|---|---|---|
+| 大片的內容:檔案列、表格列、卡片 | `pointer`(預設) | 對齊整列的話,選單會離滑鼠很遠 |
+| 一顆小東西:按鈕、分頁 | `trigger` | 位置跟左鍵開的 `DropdownMenu` 一樣,不隨點在哪個像素跳動,也不蓋住被點的那一顆 |
+
+**來源**:user 2026-12-23 看浮動鈕的右鍵選單改前改後的圖時留言(逐字)「但也是可以跟 tab item 一樣定義點擊右鍵的話選單可以跟點擊左鍵是相同的長法吧？」。大片的內容照舊開在指標旁【AI 推導,已回覆 user】。外部:macOS 的 Dock 是一顆顆圖示,右鍵選單從圖示長出來(<https://developer.apple.com/design/human-interface-guidelines/dock-menus.md>:「A stylized representation of a menu extending from an icon in the Dock.」);Radix 與 Fluent 的右鍵選單一律跟著指標,沒有這個選項(Radix 出處見下表,Fluent `setContextTarget` <https://github.com/microsoft/fluentui/blob/0cc3a83af4754cfdf76136371b6b89ff800e1a52/packages/react-components/react-menu/library/src/components/Menu/useMenu.tsx#L173-L174>)。
+
+**`anchor="trigger"`**:右鍵、長按、`Shift+F10` 都開在同一個位置 —— 觸發區下方(下面放不下開上方),間距同一般浮層(`OVERLAY_SIDE_OFFSET`);左緣對齊,觸發區在容器右三分之一時改右緣對齊(`../../tokens/elevation/elevation.spec.md`「擺放」第 2 條,由 DS 量了判)。
+
+**`anchor="pointer"`**:
 
 | 怎麼打開 | 錨點 | 選單位置 |
 |---|---|---|
 | 右鍵 / 觸控長按 | 指標那一個點 | 選單左上角在指標右邊 2px、上緣對齊指標;右邊放不下翻到左邊,左右都放不下照 `../../tokens/elevation/elevation.spec.md`「擺放」第 3 條,下面放不下往上推進視窗(Radix ContextMenu 預設 `side="right"` `sideOffset={2}` `align="start"`,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L254-L256>;常數 `tokens/elevation/overlay-geometry.ts` `OVERLAY_POINTER_OFFSET`) |
 | `Shift+F10` / 選單鍵 | 焦點元素的起始邊 | 焦點元素左下方,間距同一般浮層(`OVERLAY_SIDE_OFFSET`;MDN:「the context menu is displayed at the bottom left of the focused element」,<https://developer.mozilla.org/en-US/docs/Web/API/Element/contextmenu_event>) |
 
-- 選單開著時在觸發區別處再按右鍵:先收起,再在新的位置打開。
+- 選單開著時在觸發區別處再按右鍵:先收起,再打開(`pointer` 時在新的位置)。
 - 寬度、高度上限、捲動、密度(跟觸發區那一區)、深淺色全照 DropdownMenu。
 
 ## 怎麼收起

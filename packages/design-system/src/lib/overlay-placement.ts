@@ -8,7 +8,7 @@
  * 兩件事(各浮層用到哪幾件由參數決定,畫面與改前相同的情況一律回 null = 交給 Radix 的值原樣):
  * 1. **左右兩側都放不下**(`sideFallbackPlacement`;擺放第 3 條):side 是 left / right、沒關碰撞、collisionPadding 是數字時。
  *    side 被 Radix 鎖死的子選單(`lockedSide`)改交位移(`lockedSideOffsets`)。
- * 2. **欄位類選單的 align 跟著欄位位置**(`fieldMenuAlign`;擺放第 2 條):包在 `FieldMenuAlignScope` 裡的 PopoverContent(SelectMenu / DatePicker / TimePicker)。
+ * 2. **欄位類選單的 align 跟著欄位位置**(`fieldMenuAlign`;擺放第 2 條):包在 `FieldMenuAlignScope` 裡的 PopoverContent(SelectMenu / DatePicker / TimePicker),與對齊觸發區的右鍵選單(ContextMenu 的 DropdownMenuContent)。
  *
  * 何時判:內容掛上的那一刻(提交階段,畫出來之前 —— setState 在同一輪同步重繪)、Radix 每次重算位置(寫在 popper 外殼 style 上 —— 捲動、縮放視窗、
  * 錨點或浮層變大小都會)、浮層自己變大小、視窗縮放。判定只看錨點、寬、自然高、視窗與容器,與改到哪一側無關,不會來回跳。
@@ -30,10 +30,10 @@ export interface ResolvedOverlayPlacement { side: OverlaySide; align: OverlayAli
  */
 export interface OverlayReference { rect: OverlayRect; element: Element | null; laidOut: boolean }
 
-/** 欄位類選單:包在這裡面的 PopoverContent 的 align 跟著欄位位置(`fieldMenuAlign`)。PopoverContent 對自己的內容重設成 false,不往下傳。 */
+/** 包在這裡面的 PopoverContent(欄位類選單)/ DropdownMenuContent(右鍵選單對齊觸發區)的 align 跟著觸發點位置(`fieldMenuAlign`)。Content 對自己的內容重設成 false,不往下傳。 */
 export const FieldMenuAlignContext = React.createContext(false)
 
-/** SelectMenu / DatePicker / TimePicker 用:把自己的 PopoverContent 包起來(`enabled={false}` = 使用端指定了 align,照指定) */
+/** SelectMenu / DatePicker / TimePicker / ContextMenu 用:把自己的 Content 包起來(`enabled={false}` = 使用端指定了 align,照指定) */
 export function FieldMenuAlignScope({ enabled = true, children }: { enabled?: boolean; children?: React.ReactNode }) {
   return React.createElement(FieldMenuAlignContext.Provider, { value: enabled }, children)
 }

@@ -405,20 +405,19 @@ function MultiPersonDisplay({
 MultiPersonDisplay.displayName = 'MultiPersonDisplay'
 
 // ── AvatarDismissOverlay ────────────────────────────────────────────────────
-// SSOT for「person avatar overlay dismiss」(2026-05-07 v15.12,user spec confirmed)。
+// SSOT for「person avatar overlay dismiss」(2026-05-07 v15.12;原標「user confirmed」,查無 user 原話 → AI 推導)。
 //
-// **Visual canonical**(對齊 DS new token `--surface-strong`):
+// **Visual canonical**(跟同一排的「+N」同一組灰):
 //   - **12×12 圓**(固定,不隨 field size 變)
-//   - **bg `--surface-strong`**(neutral-6-opaque),hover → `--surface-strong-hover`(自己的配對 = 下一階,
-//     color.spec.md「Hover 換色配對總則」)。兩個主題都是靜止 neutral-6-opaque、滑過 neutral-7-opaque:淺 #BFBFBF→#8C8C8C 變深、
-//     深 #737373→#A6A6A6 變亮(semantic.css Surface 段)。2026-09-25 更正:原註解寫「light=neutral-5」與實值不符;
-//     2026-12-04 再更正:原句寫「兩個主題都是 neutral-7-opaque」把滑過那階寫成靜止。
-//   - **X icon size=12 strokeWidth=3**(icon 跟底色一樣大,對齊 checkbox checkmark
-//     sm/md stroke 規格;2026-06-12 同步 checkbox 2026-05-18 簡化 3.5→3,SSOT →
+//   - **內層圓 `--secondary`**,hover → `--secondary-hover`(下一階,color.spec.md「Hover 換色配對總則」);淺 #F0F0F0→#E8E8E8、深約 #3A3A3A→#404040。
+//     **外層墊 `--surface-raised`**:× 有一截壓在隔壁頭像的照片上,半透明的灰會透出照片。
+//   - **text-foreground**(深 ×;深色主題自動變淺)。user 2026-12-23 要求試「灰底黑字的版本」、底「可能可以選淺一點的」、「灰底還是維持一樣的面積，但看x需不需要調小」,
+//     看過對照表與圖解後在那一頁回「照你建議」= 這一組。沿革:0.1.0-beta.161 以前中灰底白 ×(淺色看不清楚);162 到 167 中灰底深 ×
+//     (AI 把只講類別色的「實心底字色原則」套過來,沒問過 user;深色看不清楚)。要再換 = 產品 / UI / UX 決策,先問 user。
+//   - **X icon size=10 strokeWidth=3**(比 12 的底小一圈,四周各留 1px;粗細規則 SSOT →
 //     packages/design-system/ds-canonical/references/ui-dev-rules.md「小尺寸 icon stroke 補償」)
-//   - **text-on-emphasis-dark**(深 ×;2026-12-11 由白 × 改,BL-248):照 color.spec.md「實心底字色原則」—— 中性 step-6 實心底同樣適用,白 × 對淺色 #BFBFBF 只有 1.84,低於綠色 2.47 → 深;兩個模式同一桶(深色 #737373 上深 × 約 3.98)
 //   - **位置 `absolute -top-px -right-1`**(top -1px / right -4px,右緣凸出 avatar 外 4px —
-//     v15.15 user-confirmed asymmetric canonical,rationale 見下方 className 內註解)
+//     v15.15 起上下左右不對稱【AI 推導:原標「user-confirmed」,查無 user 原話】,理由見下方註解)
 //
 // **a11y**(codex P1 fix):`opacity-0` 而非 `display:none` — element 在 DOM/tab-order,
 // keyboard tab 可達。滑過頭像,或鍵盤焦點在頭像群組裡(`:focus-visible`)時 `opacity-100`(條件只寫在下方 className 一處)。
@@ -435,7 +434,7 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
       data-collection-remove
       // 讀屏名稱:I18nProvider `people-picker.remove` → DS 預設(只換字的來源;× 的出現條件照 people-picker.spec.md §D)
       aria-label={t('people-picker', 'remove', (name: string) => `移除 ${name}`)(label)}
-      // **Position(2026-05-07 v15.15 user-confirmed)**:asymmetric top -1px / right -4px — field padding-y
+      // **Position(2026-05-07 v15.15)**:asymmetric top -1px / right -4px — field padding-y
       // (4px sm/md)緊 → top 只 -1px 安全;padding-x 12px 寬鬆 → right 凸 4px 達 badge canonical visual。
       // 兩軸不同的位移 = 由頭像與欄位尺寸的限制決定。
       // 幾何只有一個住所 `AVATAR_DISMISS_OVERLAY_PX`(avatar.tsx):Avatar 用同一組數字在頭像上挖 × 底下的洞。
@@ -448,9 +447,8 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
         // 挖空露出真正的底,不需要知道底色(同 avatar.tsx 狀態圓點 / 計數徽章 / 頭像堆疊)。
         // 聚焦時的藍框由全域 `:focus-visible` 外描邊畫,不再與白環搶同一個 box-shadow 屬性。
         'rounded-full',
-        // bg-surface-strong = neutral-6-opaque / hover = neutral-7-opaque(both modes,
-        // step-7 dark 公式自動 lighter → engaged 跨 mode 對稱);× 用深色前景(上方「Visual canonical」第四點)
-        'bg-surface-strong text-on-emphasis-dark hover:bg-surface-strong-hover',
+        // 配色見上方「Visual canonical」
+        'group/dismiss bg-surface-raised text-foreground',
         // a11y(codex P1 fix):opacity 而非 display:none — element 在 DOM/tab-order,
         // keyboard 可達。滑過頭像,或鍵盤焦點在頭像群組裡(`:focus-visible`)時出現 ——
         // 用 has-[:focus-visible] 不用 focus-within:滑鼠點過頭像(打開名片)也會讓 focus-within 成立,
@@ -464,7 +462,9 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
         // 瞬間出現,不寫 transition-opacity(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 延伸到滑過才出現的按鈕,待辦總帳 L9 / N4(3))。
       ].join(' ')}
     >
-      <X size={12} strokeWidth={3} aria-hidden />
+      <span className="inline-flex size-full items-center justify-center rounded-full bg-secondary group-hover/dismiss:bg-secondary-hover">
+        <X size={10} strokeWidth={3} aria-hidden />
+      </span>
     </button>
   )
 }
