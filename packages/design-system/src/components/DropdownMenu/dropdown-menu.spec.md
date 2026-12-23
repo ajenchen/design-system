@@ -225,7 +225,7 @@ user 附條件同意的三句原話、逐家出處,與「Radix 按 `Tab` 不動�
 
 ## 破壞性動作
 
-刪除等不可逆動作的 **prefix icon 和 label 都使用 `text-error`**——prefix icon 是 label 的視覺延伸，與 label 同色。做法:`<DropdownMenuItem className="text-error">`(沒有 `danger` 參數)。可以復原的動作(登出、封存)不用紅字,只分到自己的一組;移到垃圾桶救得回來,也照這一條,紅色留給救不回來的那一下(例:在垃圾桶裡永久刪除)【AI 推導】。「可以復原」= 自己一步就救得回原狀;要別人重新同意的不算(例:從分享名單移除一個人,之後得重新邀請)→ 紅字。選單項只看這一題;按鈕另外看後面有沒有確認框(`../Button/button.spec.md`「danger prop — 語意意圖」),同一個動作兩邊可以不同色【AI 推導】。Suffix shortcut 維持 `fg-muted`。
+刪除等不可逆動作的 **prefix icon 和 label 都使用 `text-error`**——prefix icon 是 label 的視覺延伸，與 label 同色。做法:`<DropdownMenuItem className="text-error">`(沒有 `danger` 參數)。可以復原的動作(登出、封存)不用紅字,只分到自己的一組;移到垃圾桶救得回來,也照這一條,紅色留給救不回來的那一下(例:在垃圾桶裡永久刪除)【AI 推導】。「可以復原」= 過後自己還救得回原狀(再按一次、重新登入、從封存或垃圾桶還原);要別人重新同意的不算(例:從分享名單移除一個人,之後得重新邀請)→ 紅字。Toast 上那幾秒的「復原」也不算,錯過就救不回來,照樣紅字【AI 推導,照現有範例與檢查】。選單項只看這一題;按鈕另外看後面有沒有確認框(`../Button/button.spec.md`「danger prop — 語意意圖」),同一個動作兩邊可以不同色【AI 推導】。Suffix shortcut 維持 `fg-muted`。
 
 ---
 
