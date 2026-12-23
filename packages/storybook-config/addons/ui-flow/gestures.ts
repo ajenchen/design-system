@@ -34,9 +34,10 @@ const perPixel = [1, 120 / 53, 3]
 const wholeNotch = [39, 90]
 // How far the reader enlarged the page. The window is as many times wider, and
 // a panel beside the page or below it adds to one side only. Within the page of
-// another site nobody can tell, so take a middle that suits 100% as well as 200%.
-function enlarged(page: Window) {
-  if (page !== page.top) return 1.5
+// another site nobody can tell. A turn that begins with 80 to 120 there begins with
+// one notch at 150% to 100%. Otherwise take a middle that suits 100% as well as 200%.
+function enlarged(page: Window, count: number) {
+  if (page !== page.top) return Math.min(Math.max(1, 120 / count), 1.5)
   return Math.min(page.outerWidth / page.innerWidth, page.outerHeight / page.innerHeight) || 1
 }
 
@@ -509,7 +510,7 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
       if (since === Infinity) {
         sure = false
         whole = 0
-        large = enlarged(owner ?? window)
+        large = enlarged(owner ?? window, count)
       }
       // Some wheels do count like fingers: 120 for 120 pixels on Linux, 120 for 40
       // on a Windows screen at 250%. Nor does the page hear of a held key while the

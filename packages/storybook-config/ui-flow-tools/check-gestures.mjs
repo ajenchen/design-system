@@ -785,6 +785,39 @@ try {
     ['Mac 觸控板兩指滑', { delta: 9, count: 27, fingers: true }],
     ['觸控板捏合', { delta: 2.5, count: 120, fingers: true, pinch: true }],
   ]
+  // Turns the wheel or slides the fingers, and tells how far each notch or sample zooms.
+  const zoomedBy = (canvas, at, { delta, count, fingers }, enlarged) =>
+    canvas.evaluate(
+      async ({ at, delta, count, wait, samples }) => {
+        const pane = document.querySelector('.uf-scroll')
+        const scale = () => new DOMMatrix(pane.querySelector('.uf-world').style.transform).a
+        const first = scale()
+        let due = performance.now()
+        for (let i = 0; i < samples; i++) {
+          const event = new WheelEvent('wheel', {
+            clientX: at.x,
+            clientY: at.y,
+            deltaY: -delta,
+            wheelDeltaY: count,
+            ctrlKey: true,
+            bubbles: true,
+            cancelable: true,
+          })
+          Object.defineProperty(event, 'timeStamp', { value: (due += wait) })
+          pane.dispatchEvent(event)
+          while (performance.now() < due) await new Promise(requestAnimationFrame)
+        }
+        while (pane.dataset.animating) await new Promise(requestAnimationFrame)
+        return Math.log(scale() / first) / samples
+      },
+      {
+        at,
+        // Chromium keeps the fraction of a delta and drops that of a count.
+        delta: delta / enlarged,
+        count: Math.trunc(count / enlarged),
+        ...(fingers ? { wait: frame, samples: 12 } : { wait: 100, samples: 4 }),
+      },
+    )
   await test('每種滾輪在任何網頁縮放下，一格都放大約四分之一，手指不受影響', async ({ page, button, box }) => {
     const table = {}
     for (const [name, { delta, count, fingers, pinch, unheard = pinch }] of readings)
@@ -795,37 +828,7 @@ try {
         const at = { x: Math.round(a.x + a.width / 2), y: Math.round(a.y + a.height / 2) }
         await page.mouse.move(at.x, at.y)
         if (!unheard) await page.keyboard.down('Control')
-        const zoomed = await page.evaluate(
-          async ({ at, delta, count, wait, samples }) => {
-            const pane = document.querySelector('.uf-scroll')
-            const scale = () => new DOMMatrix(pane.querySelector('.uf-world').style.transform).a
-            const first = scale()
-            let due = performance.now()
-            for (let i = 0; i < samples; i++) {
-              const event = new WheelEvent('wheel', {
-                clientX: at.x,
-                clientY: at.y,
-                deltaY: -delta,
-                wheelDeltaY: count,
-                ctrlKey: true,
-                bubbles: true,
-                cancelable: true,
-              })
-              Object.defineProperty(event, 'timeStamp', { value: (due += wait) })
-              pane.dispatchEvent(event)
-              while (performance.now() < due) await new Promise(requestAnimationFrame)
-            }
-            while (pane.dataset.animating) await new Promise(requestAnimationFrame)
-            return Math.log(scale() / first) / samples
-          },
-          {
-            at,
-            // Chromium keeps the fraction of a delta and drops that of a count.
-            delta: delta / enlarged,
-            count: Math.trunc(count / enlarged),
-            ...(fingers ? { wait: frame, samples: 12 } : { wait: 100, samples: 4 }),
-          },
-        )
+        const zoomed = await zoomedBy(page, at, { delta, count, fingers }, enlarged)
         if (!unheard) await page.keyboard.up('Control')
         const percent = 100 * (Math.exp(zoomed) - 1)
         ;(table[name] ??= []).push(percent.toFixed(1) + '%')
@@ -838,6 +841,36 @@ try {
       }
     console.log('每格或每次放大，網頁 67% / 100% / 110% / 125% / 150% / 200% / 300% / 500%')
     for (const [name, row] of Object.entries(table)) console.log(' ', name, row.join(' / '))
+  })
+  // Within the page of another site the canvas cannot tell how far the reader enlarged it.
+  await test('嵌在別的網頁裡，網頁 100% 到 150% 一格也放大約四分之一', async ({ page }) => {
+    await page.evaluate((url) => {
+      const inner = document.createElement('iframe')
+      Object.assign(inner, { src: url, name: 'inner' })
+      Object.assign(inner.style, { border: 0, width: '100vw', height: '100vh' })
+      document.body.append(inner)
+      inner.scrollIntoView()
+    }, url.href)
+    const box = page.locator('iframe[name=inner]')
+    const inner = page.frameLocator('iframe[name=inner]')
+    await inner.locator(start).first().waitFor()
+    const canvas = await (await box.elementHandle()).contentFrame()
+    for (const [name, reading] of readings)
+      for (const enlarged of reading.fingers ? [1] : [1, 1.1, 1.5]) {
+        await inner.getByRole('button', { name: '全圖', exact: true }).click()
+        await inner.locator('.uf-scroll[data-animating]').waitFor({ state: 'detached' })
+        const at = { x: viewport.width / 2, y: viewport.height / 2 }
+        const { x, y } = await box.boundingBox()
+        await page.mouse.move(x + at.x, y + at.y)
+        const heard = !reading.unheard && !reading.pinch
+        if (heard) await page.keyboard.down('Control')
+        const percent = 100 * (Math.exp(await zoomedBy(canvas, at, reading, enlarged)) - 1)
+        if (heard) await page.keyboard.up('Control')
+        const where = name + '，嵌在網頁 ' + Math.round(100 * enlarged) + '%'
+        const wanted = 100 * (Math.exp((reading.delta / enlarged) * 0.01) - 1)
+        if (reading.fingers) assert(Math.abs(percent - wanted) < 0.1, where + '，每次放大 ' + percent.toFixed(2) + '%')
+        else assert(percent > 28 && percent < 29, where + '，一格放大 ' + percent.toFixed(1) + '%')
+      }
   })
   await test('兩指捲到一半才按 ⌘，從那一下起就縮放', async ({ page, box }) => {
     const a = await box()
