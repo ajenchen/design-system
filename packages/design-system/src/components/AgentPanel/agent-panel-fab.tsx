@@ -41,6 +41,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/compone
 import { ArrowLeftFromLine, ArrowRightToLine } from 'lucide-react'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
+import { ESCAPE_PASS_PROPS } from '@/design-system/lib/overlay-escape'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { AgentPanelDockContext, type AgentPanelDockLink } from './agent-panel-dock-context'
@@ -148,6 +149,7 @@ const AgentFab = React.forwardRef<HTMLButtonElement, AgentFabProps>(
         <button
           ref={ref}
           type="button"
+          {...ESCAPE_PASS_PROPS}
           aria-label={ariaLabel ?? t('agent-panel', 'fabOpen', '開啟智慧代理')}
           className={cn(
             'inline-flex size-10 cursor-pointer items-center justify-center rounded-full border-none p-[2px]',
@@ -729,6 +731,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
               <ContextMenuTrigger asChild anchor="trigger">
               <button
                 type="button"
+                {...ESCAPE_PASS_PROPS}
                 className={cn(
                   // touch-none:觸控上不讓瀏覽器把 pointerdown 解讀成捲動(同 resize-handle canonical),否則拖曳在手機不可用。
                   // **寫上 `spec.radius`,讓命中形狀 = 可視形狀**(2026-09-04 user 拍板:

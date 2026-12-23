@@ -42,7 +42,7 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「不可打字時清單 `[cmdk-list]`(`handleNonSearchableAutoFocus`),讓 cmdk 內建方向鍵 / Enter / Home / End 導覽生效,而且反白的 `aria-activedescendant` 就寫在握著焦點的這個元素上,讀屏一打開就念得出反白的是哪一項」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#A11y 預設 「點 / Tab 到下一欄 — 提交,焦點在那一欄;輸入框等焦點落定才換回連結(`../../lib/focus-landing.ts`,InlineEdit 同一支)」
  * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#互動模型（view ↔ edit 二態 canonical;hover 是 view 子態） 「點的是別的欄位時,輸入框等焦點落到那一欄才換回 view(`../../lib/focus-landing.ts`;失焦當下就換,放在 Dialog 裡焦點會落到對話框外框)」
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「在常駐區按不關這一層、留給那一區的控件;焦點回到這一層再按才關」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「在常駐區按不關這一層、留給那一區的控件;焦點回到這一層再按才關;AI agent 的入口鈕除外 —— 面板收起後焦點在它上面,按了照舊關這一層」
  * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「focus 只認看得見的焦點(`:focus-visible`):滑鼠關掉對話框後由程式還回來的焦點、滑鼠點下去的焦點都不開卡」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#分組（group） 「`group` 對不到任何一個 key 的選項跟沒填一樣:列在最前面、沒有標題那一組」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract(2026-05-12 Stream C — Selected renderer / Placeholder vocabulary / Cell surface) 「`Combobox.tagRenderer` / `renderHiddenTag`(4 mode 全接;只有 edit 收得到 `onRemove`」
@@ -204,6 +204,7 @@
  *   S-fragment-*           RadioGroup / ChipGroup / Field / AgentConversation / StepItem 的子項用 Fragment 包、夾著沒成立的條件渲染 → 跟直接寫長得一樣
  *   F-toast-coexist-esc    不擋背景的對話框開著、焦點在通知裡按 Esc → 先離開通知,再按一下才關
  *   S-breadcrumb-fragment  用 Fragment 包的 BreadcrumbItem 每一層都在、超過上限照樣收進 ⋯(修前整段消失)
+ *   E-coexist-launcher-esc 同一種畫面、焦點在常駐區的 AI agent 入口鈕按 Esc → 照舊關(面板收起後交給露出來的那一層)
  *   E-coexist-aside-esc    不擋背景的 Dialog / FileViewer 開著、焦點在旁邊常駐區的輸入框按 Esc → 不關、焦點留在原處;焦點回到浮層裡再按才關(修前直接關掉)
  *   F-hovercard-return     觸發點同時是對話框的開啟鈕:滑鼠開、滑鼠點 × 關 → 開著時與關掉後卡片都不自己跳出來;鍵盤 Esc 關掉、焦點還回來 → 照開
  *   S-group-unmatched      選項的 group 對不到任何分組 → 照樣列出來(歸到沒有標題的那一組);看得到的 = 「全選」選得到的
@@ -1270,7 +1271,14 @@ const MUTANTS = [
     what: '並存浮層不看焦點在不在常駐區(2026-12-23 前:在旁邊那一區按 Esc 把對話框 / 檢視器關掉)',
     file: 'lib/overlay-escape.ts',
     expectRed: ['E-coexist-aside-esc'],
-    apply: (src) => replaceOnce(src, /if \(isOutsideLayer\?\.\(event\)\) \{/, 'if (false) {'),
+    apply: (src) => replaceOnce(src, /if \(isOutsideLayer\?\.\(event\) && !\([^\n]*\)\) \{/, 'if (false) {'),
+  },
+  {
+    id: 'coexist-launcher-escape-stuck',
+    what: '入口鈕也算常駐區的內容(2026-12-23 第一版:面板用 Esc 收起後,再按 Esc 關不掉露出來的對話框)',
+    file: 'lib/overlay-escape.ts',
+    expectRed: ['E-coexist-launcher-esc'],
+    apply: (src) => replaceOnce(src, /if \(isOutsideLayer\?\.\(event\) && !\([^\n]*\)\) \{/, 'if (isOutsideLayer?.(event)) {'),
   },
   {
     id: 'hovercard-opens-on-any-focus',
@@ -1363,6 +1371,7 @@ import { DataTableSortManager } from '@/design-system/components/DataTable/data-
 import { Calendar } from '@/design-system/components/Calendar/calendar'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { AgentPromptInput, AgentPanelHeader, AgentPanel, AgentConversation, AgentDecisionCard, AgentMessage, AgentToolbar } from '@/design-system/components/AgentPanel/agent-panel'
+import { AgentFab, AgentFabDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { AppShell, AppShellAside, useAppShell } from '@/design-system/components/AppShell/app-shell'
 import { MixedContent } from '@/design-system/components/Sidebar/sidebar.stories'
 import { LayersInsideMenu, LayersOutsideMenu } from '@/design-system/components/AppShell/app-shell.stories'
@@ -2643,7 +2652,7 @@ function CoexistAsideScene({ kind }) {
       {kind === 'dialog'
         ? <Dialog open={open} onOpenChange={setOpen} persistentElements={keep}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>任務 #4821</DialogTitle></DialogHeader><DialogBody><label>標題<input name="title" /></label></DialogBody></DialogContent></Dialog>
         : <FileViewer id="scene-dialog" open={open} onOpenChange={setOpen} persistentElements={keep} files={[{ id: 'f1', url: 'about:blank', name: '合約.zip', mimeType: 'application/zip', size: 2048 }]} />}
-      <aside ref={aside}><label>新增評論<input name="comment" /></label></aside>
+      <aside ref={aside} style={{ position: 'relative', height: 240 }}><label>新增評論<input name="comment" /></label><AgentFab id="aside-fab" /><AgentFabDock id="aside-dock" /></aside>
     </div>
   )
 }
@@ -4679,6 +4688,20 @@ async function runChecks(page, only) {
   }
   check('E-coexist-aside-esc', 'contract', '不擋背景的 Dialog / FileViewer 開著、焦點在旁邊常駐區的輸入框按 Esc → 不關、焦點留在原處;焦點回到浮層裡再按一下 → 關',
     Object.values(asideEsc).every((r) => r.first.open && r.first.inAside && r.backInside && !r.backInside.open), asideEsc)
+  // ── E-coexist-launcher-esc(同一區只剩 AI agent 入口鈕、焦點在它上面 → 照舊關;agent-panel.spec.md「Esc 與關閉語意」浮層列的第二下)──
+  // AgentFabDock 的提示開著時先收提示 → 最多兩下
+  const launcherEsc = {}
+  for (const kind of ['Dialog', 'Viewer']) for (const id of ['aside-fab', 'aside-dock']) {
+    await scene(`coexistAside${kind}`); await openDialog()
+    await page.evaluate((fab) => document.getElementById(fab)?.focus(), id); await d.settle()
+    const isOpen = () => page.evaluate(() => !!document.querySelector('#scene-dialog[data-state="open"]'))
+    needs(await isOpen() && await page.evaluate((fab) => document.activeElement?.id === fab, id), `${kind}:焦點放不到入口鈕 ${id}`)
+    let presses = 0
+    while (presses < 2 && await isOpen()) { await d.press('Escape'); presses += 1 }
+    launcherEsc[`${kind}/${id}`] = { presses, open: await isOpen() }
+  }
+  check('E-coexist-launcher-esc', 'contract', '不擋背景的 Dialog / FileViewer 開著、焦點在常駐區的 AI agent 入口鈕按 Esc → 照舊關(提示開著時多一下)',
+    Object.values(launcherEsc).every((r) => !r.open), launcherEsc)
   })
 
   await part(async () => {
