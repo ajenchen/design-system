@@ -186,7 +186,7 @@ export const StateBehavior: Story = {
           </DocTable>
       </ExampleSection>
 
-      <ExampleSection title="多則通知堆疊" description="四件不相關的事，每秒傳來一則。畫面只留最近三則，滑鼠移入可展開這三則。最早的核准請求已經看不到，所以待辦清單也要有同一筆。">
+      <ExampleSection title="多則通知堆疊" description="四件不相關的事，每秒傳來一則。畫面只留最近三則，滑鼠移入可展開這三則。第四則傳來時，最早的核准請求就被藏起來，很容易錯過，所以待辦清單也要有同一筆。">
         {/* 四則各是不同的工作:同一件工作的多個結果要合成一則(toast.spec.md「禁止事項」) */}
         <Button
           variant="tertiary"

@@ -78,7 +78,7 @@ export const Overview: Story = {
               ['value', 'string | null', '—', '「09:00」，選到秒時是「09:00:00」'],
               ['minuteStep', '1 | 5 | 10 | 15 | 30', '1', '分鐘欄每隔幾分鐘一格'],
               ['showSeconds', 'boolean', 'false', '面板多一欄秒，欄位也寫到秒'],
-              ['disabledTime', '(parts) => { disabledHours?, … }', '—', '不能選的時、分、秒變灰，仍列在原位'],
+              ['disabledTime', '(parts) => { disabledHours?, … }', '—', '不能選的時、分、秒變灰，仍列在原位。小時填 0–23'],
               ['clearable', 'boolean', 'false', '允許留空時才開啟'],
               ['locale', 'string', "'zh-TW'", '決定 12 或 24 小時制，以及欄位和面板的寫法'],
             ].map(([name, type, fallback, desc]) => (
