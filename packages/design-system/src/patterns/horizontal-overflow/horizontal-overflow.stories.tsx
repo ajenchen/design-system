@@ -1,4 +1,4 @@
-// @story-baseline: components/Tabs/tabs.stories.tsx#OverflowScroll + #OverflowMenu — scroll / menu 兩模式的正式 consumer 視覺基準;本頁只組 scroll 模式(horizontal-overflow.spec.md「典型 scroll 模式組裝」);menu 模式的畫面看 Tabs
+// @story-baseline: components/Tabs/tabs.stories.tsx#OverflowMenu — scroll / menu 兩模式的正式 consumer 視覺基準;本頁只組 scroll 模式(horizontal-overflow.spec.md「典型 scroll 模式組裝」);menu 模式的畫面看 Tabs
 //
 // Internal Pattern 參照 story。本 module 是「樂高」utility primitives(非組裝好的 UI 元件):
 // Tabs / ChipGroup / FileViewer filmstrip 等 consumer 自組 outer wrapper,
@@ -85,7 +85,7 @@ export const ScrollMode: Story = {
   name: '捲動模式',
   render: () => (
     <ExampleSection
-      description={<>淡出的邊緣表示還有縮圖。按箭頭捲動約八成寬度，到底後該側箭頭消失。看<StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — 水平捲動">分頁捲動</StoryLink>。</>}
+      description={<>淡出的邊緣表示還有縮圖。按箭頭捲動約八成寬度，到底後該側箭頭消失。看<StoryLink kind="Design System/Components/Tabs/展示" name="放不下時用選單或捲動">分頁捲動</StoryLink>。</>}
     >
       <div className="max-w-[480px]"><FilmstripScrollDemo /></div>
     </ExampleSection>

@@ -163,7 +163,10 @@
       "tokens/density/density.stories.tsx#PageLayout": "tokens/density/density.stories.tsx#Overview",
       "tokens/density/density.stories.tsx#UISize": "tokens/uiSize/uiSize.stories.tsx#ProductAlignment",
       "tokens/typography/typography.stories.tsx#FontWeight": "tokens/typography/typography.stories.tsx#TypeScale",
-      "tokens/typography/typography.stories.tsx#LineHeight": "tokens/typography/typography.stories.tsx#TypeScale"
+      "tokens/typography/typography.stories.tsx#LineHeight": "tokens/typography/typography.stories.tsx#TypeScale",
+      "components/Tabs/tabs.anatomy.stories.tsx#OverflowMatrix": "components/Tabs/tabs.stories.tsx#OverflowMenu",
+      "components/Tabs/tabs.anatomy.stories.tsx#SpacingTokens": "components/Tabs/tabs.anatomy.stories.tsx#SizeMatrix",
+      "components/Tabs/tabs.principles.stories.tsx#TriggerSlots": "components/Tabs/tabs.principles.stories.tsx#UsageGuidance"
     }
   }
 }

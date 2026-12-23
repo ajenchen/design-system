@@ -40,7 +40,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '依內容選單列或雙列標頭。分頁放不下時，可讓讀者左右捲動，或從選單直接跳到目標。' } },
+    docs: { description: { component: '依內容選單列或雙列標頭。分頁多到一列放不下時，要用選單還是捲動看 Tabs 的展示。' } },
   },
 }
 export default meta
