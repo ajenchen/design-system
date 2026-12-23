@@ -186,9 +186,14 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 | 屬性 | Token | 值 |
 |------|-------|-----|
 | 背景 | `bg-surface-raised` | 不透明，避免底層透出 |
-| 陰影 | `--elevation-200` | 浮層陰影 |
+| 陰影 | `--elevation-200` | 浮層陰影;提示泡泡、名片與 AI 決策卡的陰影自己一層(見下) |
 | 圓角 | `rounded-lg` | 8px(**Tooltip 例外 = `rounded-md` 4px**,圓角的唯一住處 `../radius/radius.spec.md`「四檔」;閘 `scripts/gates/browser/radius-usage-invariant.mjs` 照那張表量)|
 | 邊框 | `border border-border` | 1px |
+
+**蓋在捲動內容旁邊的浮層,陰影自己一層**(2026-12-23)【AI 推導 2026-12-23,依同機實測】:提示泡泡、名片、AI 決策卡用 `elevation-200-apart`,不用 `shadow-[var(--elevation-200)]`;樣子一樣。
+陰影往外暈 32–48px,滑鼠停在旁邊的內容上常常就落在陰影底下;陰影跟接指標的本體同一層時,瀏覽器判不出要捲誰,每次開始捲都要等主執行緒。
+上一層要是定位框才會拆開:Radix 浮層本來就有;自己寫的在外面包一層標 `data-shadow-apart` 的定位框。直接套在一般元素上,陰影照舊畫在本體上。
+做法與理由 → `../../styles/base.css`「浮層陰影自己一層」;數字 → `../../components/DataTable/data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」。
 
 ## 疊放順序(z-index 層級表)
 

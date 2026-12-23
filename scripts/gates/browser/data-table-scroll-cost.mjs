@@ -30,7 +30,7 @@
  *   保證: DataTable 捲動時只建拆換進換出的列;舊列與表頭零重繪;1px 步進不做強制版面讀取
  *         (捲動引發的 getBoundingClientRect 每步 ≤ 12,已扣掉與捲動無關的背景速率);
  *         在表格上開始捲動時合成執行緒自己判得出捲哪個盒(S0:追蹤裡 PostingHitTestToMainThread 0 筆)。
- *         滑鼠停在列上、列首把手亮著時開始捲也一樣(S0b,在內嵌框裡量;S0c,螢幕倍率 0.9–1.5),表格上面疊了別的東西、放進外殼加入口鈕的整頁、從 Storybook 外殼裡看也一樣(S0d、S0e、S0f),而且捲動盒自己有不透明的純色底。
+ *         滑鼠停在列上、列首把手亮著時開始捲也一樣(S0b,在內嵌框裡量;S0c,螢幕倍率 0.9–1.5),表格上面疊了別的東西、放進外殼加入口鈕的整頁、從 Storybook 外殼裡看、旁邊開著提示泡泡也一樣(S0d、S0e、S0f、S0g),而且捲動盒自己有不透明的純色底。
  *         試算表模式用方向鍵把格游標移出可視範圍(每按一下捲一列)時只動換進來的那一列(S1:原本掛著的列節點增刪 0 筆、單次樣式重算 ≤ 300 個元素)。
  *   紅: 任一結構斷言 R0–R6 超預算(R6 = 勾一列 / 點一格進編輯 / 送出一格編輯只重算那一列的元素;試算表範例的方向鍵移格游標、Shift+方向鍵拉範圍、Shift+點格
  *        只重算答案變了的那幾列,同一趟的對照組(拿掉「格層級狀態」那一項每列依賴)必須紅)、1px 段超 12、或 1px 段開始前等不到穩態(儀器失效,不指控產品)
@@ -51,6 +51,8 @@
  *        少了表格 / 側欄 / 右側面板任一個捲動區、入口鈕沒出現、滾了沒動 = 儀器失效(紅);把入口鈕換成沒有自己一層的普通按鈕再滾,一樣要 0 筆;三個對照組各還原一個看不見的滿版框,任一個量不到 = 紅,--selftest 車道也紅。
  *        S0f:同一則從 Storybook 外殼裡看(1 倍),滑鼠停在表格上滾 2 次,有任何一筆回主執行緒 → 紅;外殼沒有地標、滾了沒動 = 儀器失效(紅);
  *        對照組(外殼的地標焦點框平常看得見)量不到 = 紅,--selftest 車道也紅。
+ *        S0g:滑鼠停在放不下的格子上、提示泡泡開著(1 倍、格子落在泡泡陰影底下)時滾一格,有任何一筆回主執行緒 → 紅;泡泡沒開、格子不在陰影範圍、滾了沒動 = 儀器失效(紅);
+ *        對照組(陰影畫回本體上)量不到 = 紅,--selftest 車道也紅。
  *        S7:一列一列捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        對照組(每一步改骨架底的高度)量不到超標 = 紅,--selftest 車道也紅。
  *        S1:原本掛著的列裡有節點被增刪、或單次樣式重算超過 300 個元素、或新換進來的列掛上之後裡面又有節點被增刪(= 先畫輕量版、停下再換成完整版;
@@ -349,6 +351,42 @@ const pageScrollStart = async (page, browser, at, frame = page) => {
       mainHitTests += events.filter((e) => e.name === 'PostingHitTestToMainThread').length
     }
     return { moved, begins, mainHitTests, measured: moved === 2 && begins >= 2 }
+  } finally { await cdp.detach().catch(() => {}) }
+}
+
+// ── S0g 旁邊開著提示泡泡時開始捲(2026-12-23;同一節「旁邊的浮層,陰影自己一層」)──
+// 滑鼠停在放不下的格子上,提示泡泡就開在旁邊 8px,格子落在它往外暈 32–48px 的陰影底下。陰影跟接指標的本體同一層就要等主執行緒;
+// 自己一層(styles/base.css `elevation-200-apart`)就不用。名片與 AI 決策卡用的是同一個 utility。
+const TIP_STORY = 'design-system-components-datatable-展示--container-height'
+const SHADOW_ON_BODY_CSS = '.elevation-200-apart{box-shadow:var(--elevation-200) !important}.elevation-200-apart::before{display:none !important}'
+const tipScrollStart = async (page, browser) => {
+  const cdp = await page.context().newCDPSession(page)
+  try {
+    await page.mouse.move(2, 2); await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop = 0 }); await untilSettled(page)
+    const at = await page.evaluate(() => {
+      const box = document.querySelector('[data-datatable-hscroll]'), b = box.getBoundingClientRect()
+      for (const e of box.querySelectorAll('[role="cell"] *, [role="gridcell"] *')) {
+        if (e.children.length || e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).textOverflow !== 'ellipsis') continue
+        const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2
+        if (y > b.top + 48 && y < b.bottom - 24 && e.contains(document.elementFromPoint(x, y))) return { x, y }
+      }
+      return null
+    })
+    if (!at) return { error: '可視範圍裡找不到放不下的格子' }
+    await page.mouse.move(at.x - 6, at.y); await page.mouse.move(at.x, at.y)
+    if (!await page.waitForSelector('[data-radix-popper-content-wrapper] > [data-state]', { timeout: 5000 }).catch(() => null)) return { error: '停在放不下的格子上,提示泡泡沒有開' }
+    await untilSettled(page)
+    const seen = await page.evaluate(({ x, y }) => {
+      const tip = document.querySelector('[data-radix-popper-content-wrapper] > [data-state]'), r = tip?.getBoundingClientRect()
+      return { top: document.querySelector('[data-datatable-hscroll]').scrollTop, under: !!r && x > r.left - 32 && x < r.right + 32 && y > r.top - 16 && y < r.bottom + 48 && !(x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) }
+    }, at)
+    if (!seen.under) return { error: '格子不在提示泡泡的陰影範圍裡' }
+    const tracer = await startTrace(browser, { categories: ['input', 'cc', 'latencyInfo'] })
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.x, y: at.y, deltaX: 0, deltaY: 120 })
+    const moved = await page.waitForFunction((prev) => document.querySelector('[data-datatable-hscroll]').scrollTop !== prev, seen.top, { timeout: 5000, polling: 'raf' }).then(() => true).catch(() => false)
+    await untilSettled(page)
+    const events = await tracer.stop(), begins = events.filter((e) => e.name === 'InputHandler::ScrollBegin').length
+    return !moved || !begins ? { error: `滾了一格,${moved ? '有動' : '沒動'}、追蹤裡的捲動開始 ${begins} 次` } : { mainHitTests: events.filter((e) => e.name === 'PostingHitTestToMainThread').length }
   } finally { await cdp.detach().catch(() => {}) }
 }
 
@@ -1089,6 +1127,28 @@ try {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailures.push('S0f'); console.log(`✗ ${error.message}`)
     } finally { await shell.close() }
+  }
+  // S0g:旁邊開著提示泡泡
+  {
+    const tip = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--force-device-scale-factor=1', '--window-size=1400,520'] })
+    try {
+      const page = await (await tip.newContext({ viewport: null })).newPage()
+      await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(TIP_STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
+      const real = await tipScrollStart(page, tip)
+      if (real.error) instrument('S0g', `:${real.error}`)
+      else {
+        const ok = real.mainHitTests === 0
+        if (!ok) failed++
+        console.log(`${ok ? '✓' : '✗'} S0g 提示泡泡開著時滾一格:回主執行緒問捲動目標 ${real.mainHitTests} 次(要 0)${ok ? '' : ';先看浮層的陰影有沒有自己一層(styles/base.css「elevation-200-apart」)'}`)
+        await page.addStyleTag({ content: SHADOW_ON_BODY_CSS })
+        const ctrl = await tipScrollStart(page, tip), ctrlOk = !ctrl.error && ctrl.mainHitTests > 0
+        console.log(`${ctrlOk ? '✓' : '✗'} S0g 對照組(陰影畫回本體上):回主執行緒 ${ctrl.error ?? ctrl.mainHitTests} 次(要 > 0;量不到 = 這條的綠燈不構成證據)`)
+        if (!ctrlOk) { failed++; controlBad++ }
+      }
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrumentFailures.push('S0g'); console.log(`✗ ${error.message}`)
+    } finally { await tip.close() }
   }
   if (!dndMeasured) instrument(STORIES.join('、'), ':R7 每一則都沒量到拖曳容器 —— 找不到可拖曳的列或把手沒出現,不是「不適用」')
   // R6 三項的下限(每一趟都驗)+ 對照組:選擇器全部對不到 → 三項都要被指名;有一則量到就不報
