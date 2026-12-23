@@ -491,13 +491,13 @@ jobs:
           # 教學頁共用元件(2026-10-14,user 2026-10-07 拍板段落層級 ②;待辦總帳 P7):設計原則頁與 Patterns 教學框一律由
           # stories-helpers/examples/tutorial-page.tsx 組成 —— 自抄 Rule / Section、手寫 <h2> / <section>、規則被別的容器包著、
           # 「loose × 2」寫在別處、共用元件被改成借 --layout-space-bottom 都紅。對照組 = c6c192a1 的真檔 + 合成違規。純靜態,約 1 秒。
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-i18n-hardcoded-cjk-invariant.mjs
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-i18n-label-catalog.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/static/i18n-hardcoded-cjk-invariant.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/static/i18n-label-catalog.mjs
           # DS 提供的英文字表 EN_US_LABELS(2026-12-01 BL-128;lib/i18n/en-us.ts):每個鍵都有英文;篩選運算子 = 覆蓋表 lib/i18n/en-us-filter-operators.json
           # = 記錄的 AG Grid release-36.3.0 advancedFilter 原文(user 定整套照一家),AG Grid 沒有、DS 自補的只准兩個鍵;字串與函式樣本呼叫都沒有中文、
           # 包 <I18nProvider labels={EN_US_LABELS}> SSR 一批元件畫面與讀屏屬性沒有中文(對照組:不包 provider 每個場景都看得到中文);
           # meta-test 跑 --selftest(值改中文 / 少鍵 / 多鍵 / 運算子改一個字 / 多一個沒列的例外 / 覆蓋表與 AG Grid 原文不符 / 寫死不經 t() 各自紅)。
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/browser/test-i18n-en-us-labels-invariant.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/browser/i18n-en-us-labels-invariant.mjs
           # 以下彼此獨立,同時跑 3 支(4 核的機器;0.1.0-beta.168)
           # ci-parallel: 3
           npm run test:tutorial-page
@@ -584,7 +584,7 @@ jobs:
           # 傳 format + en-US → 畫面沒有中文、日期段是函式寫的字;不傳 = 現況不變;DateGrid 讀屏日期跟 locale;
           # DatePicker.Range 端點鈕有值時讀屏名稱 = 端點名 + 值(2026-12-01 修:修前 aria-label 蓋掉已選的日期)。每一趟都先證明「只借 zh-TW」
           # 判得出「至」(量具有眼睛);meta-test 再跑 --selftest 的根因突變(修前寫法、連接字寫死、預設被改…)各自剛好紅該紅的格。不需 storybook,約 25 秒。
-          node scripts/tests/tools/test-date-segment-format-invariant.mjs
+          node scripts/lib/gate-selftest-meta.mjs scripts/tools/date-segment-format-invariant.mjs
           # DS 內建文字一律可換(2026-12-01 BL-087;lib/i18n/README.md「全部可換的鍵」):修前 357 處畫面 / 讀屏看得到的中文沒有換字管道或只能每個呼叫點傳參數,
           # 英文產品默默出現中文(workspace 回報「為何思考過程是中文?」)。兩支共用 scripts/lib/i18n-catalog.mjs(TypeScript 型別檢查器讀 t() / useI18nLabels 呼叫):
           # (b) 出貨原始碼裡寫死、不在任何鍵預設位置的中文 → 紅(stories / demo / console / Error / componentMeta 不算);
@@ -818,7 +818,7 @@ jobs:
           node scripts/tests/gates/static/test-layout-space-utility-invariant.mjs
           # 元件內建的 ChromeHeader / SurfaceHeader 不自畫底色(header-canonical.spec.md「6. Background ownership」nested = transparent;
           # BL-200:AgentPanel 標頭自畫 bg-surface,dark 下疊兩層半透明 → 比內容亮)。純原始碼掃描,不需 storybook,本機 < 1 秒。
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/tests/gates/static/test-nested-header-background-invariant.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/static/nested-header-background-invariant.mjs
           # 擴選提示列只有一種寫法、只住一處(bulk-action-bar.spec.md「擴選提示列(唯一住處)」,BL-411):同時渲染 <Alert 與 <BulkActionBar 的檔裡,
           # 標題提到「選取」的 Alert 必須是 neutral + icon={Info} + placement="fixed" + dismissible={false}、句中用 <Button variant="link" inline>、
           # 不用 endContent / 原生 <button>;四個範例住處都要找得到;data-table.spec.md 第七節只放指向。純靜態(TypeScript AST),本機 < 1 秒。
@@ -3210,7 +3210,7 @@ jobs:
       - name: Calendar event detail stays in viewport —— control group (browser)
         if: always() && matrix.shard == '2/4'
         run: |
-          # 上一支閘的對照組(證明它該紅的時候會紅;audit-gate-meta-test-coverage 的配對 scripts/tests/gates/browser/test-calendar-detail-viewport-invariant.mjs):
+          # 上一支閘的對照組(證明它該紅的時候會紅;夜間分道也直接列這支閘):
           # DS 原始碼連同一頁行事曆範例打包進空白頁、同一組判定,原始碼上各造一個根因突變(拿掉整條改擺 = 修前、左右放不下直接推回首選側、
           # 推回不留 8、上下側不留間隔、下方放不下不試上方、首選側放得下也改擺、內文區不捲),每個必須剛好紅它負責的列;清單以腳本 MUTANTS 為準。
           # 不需要 storybook,放第 2/4 片(本機約 35 秒;判定那一步在第 3/4 片)。
@@ -3233,7 +3233,7 @@ jobs:
           # 量測頁(scripts/lib/ds-source-harness.mjs compileDsCss)產出原始碼用 var(--x) 讀的每個主題變數,沒照片的頭像圓角與 Storybook 相等
           #(2026-12-12 BL-394:修前只在 TS 字串裡用 var(--radius-full) 的變數沒被產出,量測頁上的頭像變方形)。
           # meta-test 一次跑現況(必綠)與 --selftest(修前候選法必紅);兩趟都用上一步建好的 storybook-static,本機各約 3 秒。
-          node scripts/tests/tools/test-ds-harness-theme-vars-invariant.mjs
+          node scripts/lib/gate-selftest-meta.mjs scripts/tools/ds-harness-theme-vars-invariant.mjs
 
   verify-browser-sidebar-keyboard:
     # 2026-11-05 拆自 verify-browser-field-dialog-steps(照主題拆平行 job、不調高上限,上限沿用原 job 的 25;同 2026-10-14 待辦總帳 G10 的拆法)。

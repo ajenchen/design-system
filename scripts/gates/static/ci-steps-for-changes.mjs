@@ -102,7 +102,7 @@
  * 印出來的「本機指令」照 CI 原文(--run 的 hook 測試例外,見上一段);帶 matrix 變數($SHARD 等)的行另外給一行不分片的跑法(本機一次跑完同一份判定)。
  */
 import { gateMetaSelftestTargets } from '../../lib/gate-meta-test-inventory.mjs'
-import { stripCodeCommentLines } from '../../lib/script-placement.mjs'
+import { gateMetaCommandTargets, stripCodeCommentLines } from '../../lib/script-placement.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -858,6 +858,10 @@ export function readsOfLine(line, functions = new Set()) {
     for (const gate of gateMetaSelftestTargets(text)) {
       if (/^scripts\/gates\/[\w/-]+\.mjs$/.test(gate) && !files.includes(gate)) files.push(gate)
     }
+  }
+  // 共用跑法的指令直接點名閘(沒有測試檔):同一條規則 —— 宣告必需瀏覽器的那幾行照閘的讀取範圍選跑;其餘的行只看那支閘的檔本身(這一行寫出的路徑)
+  if (line.startsWith('env GOVERNANCE_BROWSER_REQUIRED=1 ')) {
+    for (const gate of gateMetaCommandTargets(line)) if (gate.startsWith('scripts/gates/') && !files.includes(gate)) files.push(gate)
   }
   const aliases = [...new Set([...facts.aliases, ...legacy.aliases])]
   const base = footprint(new Set(files))

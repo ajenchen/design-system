@@ -3,10 +3,10 @@
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」
 /**
  * @gate-contract
- *   保證: (1) 每一支 checker gate 都有一支 `scripts/test-<閘名>.mjs`,證明它「在該紅的時候會紅」(zero debt);
+ *   保證: (1) 每一支 checker gate 都配得到對照組(閘自己處理 `--selftest`,或一支 `test-<閘名>.mjs`),證明它「在該紅的時候會紅」(zero debt);
  *         (2) 每一組配對的紅面(配對 meta-test,或閘自己的 `--selftest`)由哪個執行面跑,逐組量出 redSurface = pr / nightly / none;
  *             「只在排程跑」(nightly)的配對名單只准變短,沒有任何執行面跑的(none)必須是 0。
- *   紅: 新增一支 checker gate 而沒有配對的 meta-test;新增一組紅面只在排程跑的配對(不在 baseline 名單);
+ *   紅: 新增一支 checker gate 而兩種對照組都沒有(`--selftest` 只出現在註解或字串裡也算沒有);新增一組紅面只在排程跑的配對(不在 baseline 名單);
  *       baseline 名單裡有已經不是 nightly 的配對(上限過期,要降);有配對的紅面沒有任何執行面跑 → 逐一指名並 exit 1(--check)。
  *   綠: 配對齊全、nightly 名單與 baseline 逐筆相同、none = 0 時綠。母體與執行面都由檔名 / workflow / harness 宣告機械導出,
  *       沒有取樣、沒有時間相依;兩面對照在 scripts/tests/gates/static/test-audit-gate-meta-test-coverage.mjs(合成 repo:只在 harness → nightly、
@@ -17,10 +17,11 @@
 //
 // 為何存在:governance-audit-coverage.md 弱軸 #1 =「多數 .mjs gate 無 meta-test(注入違規→確認 exit 1)」。
 //   audit-hook-test-coverage 對 .sh hook 做了;.mjs gate 一直沒對應閘 → 本 script 補上。
-//   鏡射 hook-test-coverage 模式:第一層只驗「meta-test 檔存在」= 可靠機械 fact。
+//   鏡射 hook-test-coverage 模式:第一層只驗「對照組存在」= 可靠機械 fact。
 //
-// 規則:fail-closed checker gate(audit-*/check-*/*-invariant/*-coherence.mjs,有 --check 或 exit≠0 語意)
-//   必有 `scripts/test-<basename>.mjs` meta-test。
+// 規則:fail-closed checker gate(audit-*/check-*/*-invariant/*-coherence.mjs,有 --check 或 exit≠0 語意)必有對照組。
+//   閘自己處理 `--selftest` 就算(夜間分道直接列這支閘,經 scripts/lib/gate-selftest-meta.mjs 跑現況與對照組);要多驗別的才另寫
+//   `test-<basename>.mjs`。怎麼配對只有一份:scripts/lib/gate-meta-test-inventory.mjs discoverGateMetaTestPairs。
 // 豁免(明寫):gen-*(generator,--check 驗 drift = 自帶 self-check)/ test-*(本身是 test)/
 //   sync-*(sync 工具)/ 純 helper。
 // Ratchet:checker inventory 與 paired mutation test 必須維持零 debt。新 gate 或移除 test 皆立即 fail closed;
@@ -37,6 +38,8 @@
 //             (requiredEvents 含 pull_request 的 workflow;現況只有 ci.yml)。**不是**「on: 有 pull_request」——
 //             focus-deep-gates.yml 有 pull_request 觸發,但不是 required、而且 changed-scope 常整段 skip;
 //             拿「有 PR 觸發」代替「紅了會擋 PR」就是代理。
+//             沒有另寫測試檔的閘,配對的檔名就是閘的檔名:PR 只跑過現況也會看到那個檔名 —— 那不算。
+//             要共用跑法點名它(`node scripts/lib/gate-selftest-meta.mjs <閘>`)或它帶 `--selftest` 跑才算。
 //   nightly = 不是 pr,但出現在有 `schedule` 觸發的 workflow 裡;那些 workflow 若跑到 harness runner
 //             (harness-registry.json 的 runner),registry 登錄的每一條指令也算 —— `run-gate-meta-tests.mjs --lane <id>`
 //             展開成 harness-source-inventory.json 那條 lane 的成員。
@@ -58,7 +61,8 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from
 import { fileURLToPath } from 'node:url'
 import { basename, dirname, join, resolve } from 'node:path'
 import { MANAGED_REPOSITORY_ROLE_POLICY } from '../../../infra/governance/lib/common.mjs'
-import { discoverCheckerGates, discoverGateMetaTestPairs, isGateMetaLaneCommand } from '../../lib/gate-meta-test-inventory.mjs'
+import { discoverCheckerGates, discoverGateMetaTestPairs, isGateMember, isGateMetaLaneCommand } from '../../lib/gate-meta-test-inventory.mjs'
+import { gateMetaCommandTargets } from '../../lib/script-placement.mjs'
 import {
   readWorkflowSources,
   readWorkspaceScripts,
@@ -80,13 +84,15 @@ const RED_SURFACE_NOTE = '紅面只在排程(夜間 / 每週)跑的配對名單,
 
 /**
  * 純函式:每組配對的紅面落在哪個執行面。
- * @param {{ file: string, stem: string }[]} pairs discoverGateMetaTestPairs 的結果(file = test-<stem>.mjs)
- * @param {{ pr: Surface, nightly: Surface }} surfaces Surface = { scripts: Set<檔名>, selftests: Set<檔名> }
+ * @param {{ file: string, stem: string }[]} pairs discoverGateMetaTestPairs 的結果(file = test-<stem>.mjs;沒有另寫測試檔的閘 = <stem>.mjs)
+ * @param {{ pr: Surface, nightly: Surface }} surfaces Surface = { scripts: Set<檔名>, selftests: Set<檔名>, metaRuns: Set<檔名> }
+ *   scripts = 有跑到的腳本;selftests = 帶 `--selftest` 跑的;metaRuns = 經共用跑法跑的閘(指令點名,或是分道的成員)
  * @returns {{ stem: string, metaTest: string, redSurface: 'pr'|'nightly'|'none', via: 'meta-test'|'selftest'|null }[]}
  */
 export function classifyRedSurfaces(pairs, surfaces) {
   const on = (surface, { file, stem }) => {
-    if (surface.scripts.has(file)) return 'meta-test'
+    // file 就是閘的檔名(自己配自己):它出現在執行面只代表跑過現況,要看 metaRuns
+    if ((file === `${stem}.mjs` ? surface.metaRuns : surface.scripts).has(file)) return 'meta-test'
     if (surface.selftests.has(`${stem}.mjs`)) return 'selftest'
     return null
   }
@@ -108,13 +114,14 @@ function readJson(root, path) {
   }
 }
 
-/** 一組 workflow 的 run 文字 → 可達腳本 / 帶 --selftest 的腳本;跑到 harness runner 就把 registry 指令再展開一層。 */
+/** 一組 workflow 的 run 文字 → 可達腳本 / 帶 --selftest 的腳本 / 經共用跑法跑的閘;跑到 harness runner 就把 registry 指令再展開一層。 */
 function resolveSurface({ runText, packageScripts, workspaceScripts, harness }) {
   const first = resolveWorkflowInvocationSurface({ packageScripts, workspaceScripts, extraSurfaces: [runText] })
   const runnerScript = harness.runner[1]
   const reachesHarness = new RegExp(`(?:^|[\\s/"'])${runnerScript.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(first.corpus)
+  const metaRunsIn = (corpus) => new Set(gateMetaCommandTargets(corpus).map((path) => basename(path)))
   if (!reachesHarness) {
-    return { scripts: first.scripts, selftests: selftestScriptInvocations(first.corpus), harness: false, lanes: [] }
+    return { scripts: first.scripts, selftests: selftestScriptInvocations(first.corpus), metaRuns: metaRunsIn(first.corpus), harness: false, lanes: [] }
   }
   const lanes = []
   const commandTexts = []
@@ -124,12 +131,13 @@ function resolveSurface({ runText, packageScripts, workspaceScripts, harness }) 
   }
   const second = resolveWorkflowInvocationSurface({ packageScripts, workspaceScripts, extraSurfaces: [runText, ...commandTexts] })
   const scripts = new Set(second.scripts)
+  const metaRuns = metaRunsIn(second.corpus)
   for (const id of new Set(lanes)) {
     const lane = harness.lanes.get(id)
     if (!lane) throw new Error(`harness registry 登錄了 lane ${id},但 ${HARNESS_SOURCE_INVENTORY} 的 pairedMeta 沒有這條 lane`)
-    for (const member of lane) scripts.add(basename(member))
+    for (const member of lane) (isGateMember(member) ? metaRuns : scripts).add(basename(member))
   }
-  return { scripts, selftests: selftestScriptInvocations(second.corpus), harness: true, lanes: [...new Set(lanes)].sort() }
+  return { scripts, selftests: selftestScriptInvocations(second.corpus), metaRuns, harness: true, lanes: [...new Set(lanes)].sort() }
 }
 
 /** 讀 repo 的執行面宣告 → { pr, nightly } 兩個 Surface 與它們是由哪些 workflow 組成的。 */
@@ -290,11 +298,11 @@ function main(argv) {
   const say = JSON_OUT ? console.error : console.log
   if (missing.length) {
     say(`\n❌ zero-debt policy 下不可存在的 checker gaps:`)
-    missing.filter((f) => baseline.includes(f)).forEach((f) => say(`  - ${f} → 需 scripts/test-${f}`))
+    missing.filter((f) => baseline.includes(f)).forEach((f) => say(`  - ${f} → 需要對照組`))
   }
   if (newGaps.length) {
-    say(`\n🚨 新 checker gate 無 meta-test(必補):`)
-    newGaps.forEach((f) => say(`  - ${f} → 需 scripts/test-${f}(注入違規→確認 exit≠0→revert)`))
+    say(`\n🚨 新 checker gate 沒有對照組(必補):`)
+    newGaps.forEach((f) => say(`  - ${f} → 讓它處理 \`--selftest\`(程式裡 process.argv.includes('--selftest'):弄壞一次、必須抓到),或另寫 test-${f}`))
   }
   if (by.none.length) {
     say(`\n🚨 有 meta-test 但沒有任何執行面跑它的配對(none):`)
@@ -302,7 +310,7 @@ function main(argv) {
   }
   if (nightlyAdded.length) {
     say(`\n🚨 新增紅面只在排程跑的配對(nightly 只准往下):`)
-    nightlyAdded.forEach((stem) => say(`  - ${stem} → 把 scripts/test-${stem}.mjs 或 \`node scripts/${stem}.mjs --selftest\` 接進 PR 必過 workflow`))
+    nightlyAdded.forEach((stem) => say(`  - ${stem} → 把它的對照組(\`node <閘> --selftest\` 或配對測試)接進 PR 必過 workflow`))
   }
   if (nightlyStale.length) {
     say(`\n🚨 baseline 的 nightly 上限過期(這幾組已不是 nightly)—— 跑 --write-baseline 把上限 ${red.list.length} 降到 ${nightlyStems.length}:`)

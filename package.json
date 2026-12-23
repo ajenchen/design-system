@@ -149,7 +149,7 @@
     "test:calendar-render-contract": "node scripts/gates/static/calendar-render-contract-invariant.mjs && node scripts/gates/static/calendar-render-contract-invariant.mjs --selftest",
     "test:hover-own-pair": "node scripts/gates/static/hover-own-pair-invariant.mjs && node scripts/gates/static/hover-own-pair-invariant.mjs --selftest",
     "test:motion-ssot": "node scripts/tests/tools/test-motion-ssot-invariant.mjs",
-    "test:open-close-motion": "node scripts/tests/tools/test-open-close-motion-invariant.mjs",
+    "test:open-close-motion": "node scripts/lib/gate-selftest-meta.mjs scripts/tools/open-close-motion-invariant.mjs",
     "test:design-system-barrel": "node scripts/tests/gates/static/test-gen-design-system-barrel.mjs",
     "test:story-layer-drift": "node scripts/tests/gates/static/test-story-layer-drift-invariant.mjs && node scripts/gates/static/story-layer-drift-invariant.mjs && npm run test:data-table-tree-view-doc",
     "test:data-table-tree-view-doc": "node scripts/gates/static/data-table-tree-view-doc-invariant.mjs && node scripts/gates/static/data-table-tree-view-doc-invariant.mjs --selftest",
