@@ -10,10 +10,7 @@ import {
 } from './provider-runtime-contract.mjs'
 
 export {
-  assertAdapterOutputPath,
-  assertRepositoryPath,
   buildProviderDiscoveryPolicy,
-  buildProviderLifecycle,
   compareUtf8Bytes,
   hasUsableVersionedTranscript,
   projectProviderNativeEvent,

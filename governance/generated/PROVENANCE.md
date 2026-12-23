@@ -139,14 +139,14 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | exact-provider-cli-package-content-proposer | `scripts/tools/propose-provider-cli-package-content.mjs` | `sha256:6e2dd1a99a9218518192952b31c634961b5cf79dd52828442ebe3466a847925e` |
 | exact-provider-cli-proposal-verifier-fixture | `scripts/test-fixtures/provider-cli-proposal-verifier-child.mjs` | `sha256:a268ff3e2ce6482c66e6122cfa109c7b0be5a4a9b52b6aa71a438b56dd39e835` |
 | exact-provider-cli-toolchain-setup | `scripts/setup-provider-cli-toolchain.mjs` | `sha256:dda6aea918a1822f53c7a9a6f01c7bf888fb235b7a091831376bb3b1b50f88ec` |
-| exact-provider-contract-validation-library | `scripts/lib/provider-contract-validation.mjs` | `sha256:660422874f125256764df38c717241772444f5329e272b3f67bb4f2bbfc379a9` |
+| exact-provider-contract-validation-library | `scripts/lib/provider-contract-validation.mjs` | `sha256:394d88c876dd3caf2c5ec7a61e320dea96a967d9393c0cff82227d47ab488338` |
 | exact-provider-hook-normalization-module | `packages/governance/src/provider-hook-normalization.mjs` | `sha256:3092e6c6e375a1dca82b6db86571546d1ad8ad18eeac9584029e53308523e889` |
 | exact-provider-projection-contract-library | `scripts/lib/provider-projection-contract.mjs` | `sha256:32b999c41783fab874b912463862b792ce4958b926bdda6a843333f5c04dea56` |
 | exact-provider-registry | `packages/governance/canonical/providers.json` | `sha256:0af40861efdddec6aa3d1ba807b98f1dc1e437e536bcbc2927298ba778533c8a` |
 | exact-provider-registry-schema | `packages/governance/canonical/schemas/providers.schema.json` | `sha256:df9f4f9bdeb5924de0ec9939af818ad4da49c9134aa80b426aed7643f374d36c` |
 | exact-provider-runtime-conformance-library | `infra/governance/lib/provider-runtime-conformance.mjs` | `sha256:fc9b3b6d798fdbce2babcba56cf89aaecb2ab22f6976886446c68775a9be9e82` |
-| exact-provider-runtime-contract-library | `scripts/lib/provider-runtime-contract.mjs` | `sha256:e4810d791df2c3ad390a4601e8d3bec09657433c1a594f4e1d64e9515086919f` |
-| exact-provider-runtime-validation-library | `scripts/lib/provider-runtime-validation.mjs` | `sha256:461d50f3b27d73b4ae42fd89c6f03b9b3197345bf8059e29378decae70075103` |
+| exact-provider-runtime-contract-library | `scripts/lib/provider-runtime-contract.mjs` | `sha256:62ca7e119d99228a3f0cbd5c1e09fde04021374c4ef8997104e327c12d088a82` |
+| exact-provider-runtime-validation-library | `scripts/lib/provider-runtime-validation.mjs` | `sha256:dabe72f9ff12cddc26676e79b5a08a85b3a687c3b821ebfe1e5ef32c6c465031` |
 | exact-published-template-mirror-builder | `scripts/tools/build-published-template-mirror.mjs` | `sha256:1832a18c9c5d416dc2dbe4d1ff13878c3bd4e87ace67ad46ade56e279e005d29` |
 | exact-published-template-mirror-policy | `scripts/data/published-template-mirror-policy.json` | `sha256:01341d651d6508e3f00bfeeb2975cf42ecf3e8b4ecf03b92c6685e4f8f8dbc7e` |
 | exact-release-version-sync-entrypoint | `scripts/generators/sync-version-to-all-manifests.mjs` | `sha256:243313ccf9bdbd51e84bba1fd2e8f71b532223683b476beb37410c105c0031ee` |
@@ -270,7 +270,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | protected-root-classification-schema | `infra/governance/schemas/protected-root-classification.schema.json` | `sha256:95c51eb244a955e64a1ba32b8e2010621ce38bab69c16051f45baf394478e53f` |
 | protected-root-classification-tests | `scripts/tests/lib/test-governance-protected-roots.mjs` | `sha256:c6fa64a8c1505f0a7e09ee4048970db6115337be6a5a0ba4871241d6afbbe903` |
 | protected-root-classification-validator | `scripts/lib/governance-protected-roots.mjs` | `sha256:c16dba04362638a28cf411434d28db33ef7437efea8b5164e5d6c3824e03f53a` |
-| provider-adapter-generator | `scripts/tools/gen-codex-adapter.mjs` | `sha256:b977176e62bd874eed043b1eaed880daeaf536515e61a7dec1db6d415533792b` |
+| provider-adapter-generator | `scripts/tools/gen-codex-adapter.mjs` | `sha256:75404da39b5691f24ffe865064f5509b37bf6d31378bd3fa9a440391524b7752` |
 | provider-cli-toolchain-authority | `infra/governance/providers/provider-cli-toolchain.json` | `sha256:5280bc83de46486d6fd13e29349eee849d347970ed5fdf32412d463629124170` |
 | provider-cli-toolchain-exact-lock | `infra/governance/providers/provider-cli-toolchain.package-lock.json` | `sha256:d0a5fceebe21101b67848e7ace1856e9bc35f6532e4ba4deaf64462fe4fc81bb` |
 | provider-cli-toolchain-schema | `infra/governance/schemas/provider-cli-toolchain.schema.json` | `sha256:7e5c6c14c8a9295373f56df968afdb8cb8888764ce1b060993a655ccec8ac61d` |
@@ -323,7 +323,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:08e4d2a094a7f3e1bac92fbad96ecd1f4cf54501bbed95a27ae768eb44304827` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:779c815392fd78d42a9e8d516d1a3e87bcd74cb8d1bbc7cfdfa13f1886c55b25` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:1f89ebd44f6f1a066fc81f5915b1ac73ce66f889aa6419dc443292a92a026fea` |
-| repository-automation-corpus | `scripts` | `sha256:d8ae1fa02413a52d59be152f99ec4efbe85229514d9fc9dac6bf499c2f4113a9` |
+| repository-automation-corpus | `scripts` | `sha256:27250eaf50ab8f85244e0f80237fa693b844d2ed5ad3d993f3dc305b4a066a98` |
 | repository-ignore-boundary | `.gitignore` | `sha256:bce0640208138660a8bd367b881b5fa0051edd0f1b6227832522e55ed6c53151` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

@@ -687,10 +687,6 @@ export function measureSurface(treeRoot, repoRoot) {
 }
 
 // ── 比對:舊快照 → 新快照的破壞性差異(新增不算)──────────────────────────────────────
-const coveredBy = (lit, shape) => (shape.lits.includes(lit))
-  || (shape.str && lit.startsWith('"'))
-  || (shape.num && /^-?\d/.test(lit))
-
 /**
  * 純函式:兩份 measureSurface() 結果 → [{ surface, target, change, detail, at }]。
  * surface ∈ subpath / export / prop / type / token / class / default;change ∈ removed / required / narrowed / default。
