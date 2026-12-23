@@ -347,7 +347,7 @@ export const Destructive = {
       <Toaster />
       <Dialog>
         <DialogTrigger asChild>
-          <Button variant="secondary">刪除專案</Button>
+          <Button variant="tertiary">刪除專案</Button>
         </DialogTrigger>
         {/* 確認刪除:單一決策的確認框,開啟期間內容高度不會變 → hug(spec「高度軸」判準);只有一件事 → sm(spec「寬度檔位」);
             後果句綁成說明(aria-describedby,讀屏開啟時連同標題念出;dialog.spec.md「A11y 預設」確認框的後果句) */}

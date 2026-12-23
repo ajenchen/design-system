@@ -131,6 +131,19 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 
 **機械檢查**:`scripts/gates/browser/overlay-placement-ssot-invariant.mjs`(靜態:每個 Radix `*Content` 的 side / align / sideOffset / collisionPadding 只從 `overlay-geometry.ts` 來、都經 `useOverlayPlacement`;DS 元件寫死的 side / align 都在上表)、`scripts/gates/browser/overlay-placement-invariant.mjs`(瀏覽器:各浮層家族在小視窗左右都放不下時整塊留在視窗內、欄位類選單在容器右側時右緣 = 欄位右緣、不比欄位寬時與改動前相同、HoverCard 貼邊離視窗 8)、`scripts/gates/browser/calendar-detail-viewport-invariant.mjs`(行事曆事件詳情 × 六種視窗)。
 
+## 在浮層上捲動
+
+**指標停在浮層上捲動、浮層自己沒東西可捲時,捲的是錨點所在的捲動區** —— 滾輪、觸控板與手指同一條;Popover(含 Select / DatePicker 等欄位浮層)、DropdownMenu 與子選單、HoverCard、Tooltip 都適用,對話框內外一樣。理由:浮層貼著錨點,在使用者眼中屬於那一塊內容;最容易遇到的是跟著選取文字走的小浮層,捲著捲著它移到指標底下,不接手畫面就停住。
+
+- 浮層自己有東西可捲(那個方向的內容比框長)→ 只捲浮層自己,捲到底也不帶著背景跑。
+- 使用者本來就捲不了的背景(模態浮層擋住的、`inert` 的)→ 不替他捲。
+- 右鍵選單 → 不捲背景:它的錨點是視窗上的一點(`../../components/ContextMenu/context-menu.spec.md`「怎麼收起」)。
+- 手指落在自己管手勢的零件上(滑桿、拖曳把手)→ 歸那個零件。
+
+**為什麼要 DS 自己接**:浮層畫在 `document.body` 底下,瀏覽器的捲動只沿祖先往外接,接不到錨點所在的捲動區;錨點在 Dialog / Sheet 裡時,對話框的捲動鎖還會把鎖外的捲動整個擋掉(`react-remove-scroll`,<https://github.com/theKashey/react-remove-scroll>)。實作 `../../lib/overlay-scroll-handoff.ts`,接在浮層登記處(`overlay-nesting.ts`),新的浮層登記了就有。
+
+**機械檢查**:`scripts/gates/browser/overlay-scroll-handoff-invariant.mjs`(瀏覽器:真滾輪與手指,四種浮層 × 對話框內外,加上四種不該捲的)。
+
 ## 浮層高度上限
 
 **SSOT** → `tokens/elevation/overlay-geometry.ts`(2026-11-24 收成一份;收成前的狀況 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。

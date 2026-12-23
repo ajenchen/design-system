@@ -492,7 +492,7 @@
             "timeoutMs": 3600000
           }
         ],
-        "totalTimeoutMs": 14460000,
+        "totalTimeoutMs": 14760000,
         "members": [
           "scripts/tests/gates/browser/test-a11y-corpus-invariant.mjs",
           "scripts/tests/gates/browser/test-agent-decision-card-clear-invariant.mjs",
@@ -511,6 +511,7 @@
           "scripts/tests/gates/browser/test-menu-message-row-invariant.mjs",
           "scripts/tests/gates/browser/test-overlay-height-cap-invariant.mjs",
           "scripts/tests/gates/browser/test-overlay-placement-invariant.mjs",
+          "scripts/tests/gates/browser/test-overlay-scroll-handoff-invariant.mjs",
           "scripts/tests/gates/browser/test-pagination-narrow-ladder-invariant.mjs",
           "scripts/tests/gates/browser/test-sidebar-handle-scrollbar-hit-invariant.mjs",
           "scripts/tests/gates/browser/test-storybook-third-party-notices-invariant.mjs",

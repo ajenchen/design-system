@@ -3499,12 +3499,11 @@ function DataTableInner<TData extends RowData>(
   // 表頭在捲動盒裡黏頂,虛擬化器的可視高含表頭那一段:最下面有幾列其實在可視窗下緣之外(被表頭頂下去),它們本來就是緩衝,從緩衝裡扣掉。
   const rowsBelowFold = Math.floor(agHeaderH / Math.max(1, resolvedEstimate))
   const laneRangeExtractor = React.useMemo(() => (range: { startIndex: number; endIndex: number; overscan: number; count: number }) => {
-    void scrollingNow // 只用來在停捲時換掉這個函式(TanStack 才會當場重算);捲動中的值一律從 ref 讀最新的
     const S = shellRef.current
-    const lead = !S.scrolling ? range.overscan : outrunNow ? Math.min(range.overscan, SCROLL_OUTRUN_ROW_BUFFER) : Math.max(range.overscan, SCROLL_LEAD_ROW_BUFFER)
+    const lead = !scrollingNow ? range.overscan : outrunNow ? Math.min(range.overscan, SCROLL_OUTRUN_ROW_BUFFER) : Math.max(range.overscan, SCROLL_LEAD_ROW_BUFFER)
     const down = S.aheadDir >= 0
-    const trailMax = S.scrolling && outrunNow ? 0 : range.overscan
-    const trail = !S.scrolling ? trailMax : trailingRowsToKeep({
+    const trailMax = scrollingNow && outrunNow ? 0 : range.overscan
+    const trail = !scrollingNow ? trailMax : trailingRowsToKeep({
       edgeIndex: down ? range.startIndex : range.endIndex, step: down ? -1 : 1, maxRows: trailMax, belowFold: down ? 0 : rowsBelowFold,
       isMounted: (i) => mountedRowIndexesRef.current.has(i),
     })

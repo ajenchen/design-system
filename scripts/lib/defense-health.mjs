@@ -29,11 +29,11 @@
 // 每版目標覆蓋核對綁最終 head、目標達標才放行的 M37 三問(BL-719 (1)(2);readGoalReviewBase / goalReviewVerdicts / goalGapHandover):
 // (1) 要保證的性質(BL-719 source[0] 逐字):「請務必確保任務完成後，我原話的所有目標都會達標」。拆成兩件:
 //     (a) 這一版最後那次覆蓋核對看過這一版每一包的成果 —— 核對的基準 commit 包含這一版每一個包的合回 merge commit(協調者記帳與核對自己那一輪除外);
-//     (b) goals 裡每一句現行目標(合理 / 部分合理、沒被取代)在那次核對判「滿足」,判部分 / 違反的指到這一版已 done 的項;
+//     (b) goals 裡每一句現行目標(合理 / 部分合理、沒被取代)在那次核對判「滿足」,判部分 / 違反的指到這一版已 done、或 user 原話同意延後而且登記在缺口表的項;
 //         目標缺口表每一列的接手項這一版 done,或帶 user 原話同意延後。
 // (2) 實際拿來判的值:(a) review.base(40 碼,核對者寫)→ git:是 commit、是 HEAD 的祖先、`rev-list --merges <base>..HEAD` 裡第二個 parent
 //     不在 origin/main 上的 merge commit 全部是「核對自己那一輪」(被合進來那一側 `M^1...M^2` 只改了 goal-coverage.json);協調者記帳是一般 commit,
-//     不在 --merges 裡,所以不用另列。(b) review.verdicts 每一列的 verdict 字樣 + 指到的項在 HEAD 的待辦正本 status / doneRef(done 且 doneRef 等於這一版版號);
+//     不在 --merges 裡,所以不用另列。(b) review.verdicts 每一列的 verdict 字樣 + 指到的項在 HEAD 的待辦正本 status / doneRef(done 且 doneRef 等於這一版版號;沒做完的走下面缺口接手項同一支延後判法);
 //     gaps[].backlog 每一項在 HEAD 的 status / doneRef,沒做完的照 scripts/lib/schedule-deferral.mjs deferrals 判延後:把它當成原本排這一版,
 //     問它現在排的版本有沒有合格延後理由(判法整支重用,不另寫);三種合格理由裡只收「user 原話」那一種(GOAL_GAP_DEFERRAL —— 依賴 / human-only
 //     是排程理由,不是 user 同意這一版目標不達標;BL-719 suggestion (2)「寫明 user 原話同意延後的出處」)。
@@ -44,7 +44,7 @@
 //     (e) done 是正本的 status / doneRef 字樣,不驗那項真的做完(那是規格核對與 CI 的事);(f) 延後用的原話只驗「逐字出現在正本 source / 記憶檔標明
 //     user 原話的引號 / DEFER_TRANSCRIPT_FILES」(同 schedule-deferral.mjs),不驗那句話當初是在同意這一項延後。
 // 鍵(都點名不能放行,見上方「例外(BL-719)」):defense-health/goal-review/stale-<版號>(基準沒寫 / 不是 commit / 不在 HEAD 歷史上 / 之後還有合回)、
-// goal-review/verdicts-<版號>(沒有逐句判定 = 舊格式,或格式不對)、goal-review/unmet-<版號>/<G#>(那一句沒判、或判部分 / 違反而指到的項不是這一版 done)、
+// goal-review/verdicts-<版號>(沒有逐句判定 = 舊格式,或格式不對)、goal-review/unmet-<版號>/<G#>(那一句沒判、或判部分 / 違反而指到的項不是這一版 done、也沒有 user 原話延後)、
 // goal-review/gap-<版號>/<G-##>(那一列有接手項沒做完也沒有 user 原話延後)、unmeasured/goal-review-base|goal-review-verdicts|goal-review-gaps/<版號>(量不到)。
 // 舊紀錄(review 沒有 base / verdicts 兩欄,infra/governance/schemas/goal-coverage.schema.json 收,但兩欄要嘛都寫、要嘛都不寫)照上面判 stale 與 verdicts,不冒充新格式。
 //
@@ -495,7 +495,7 @@ export function goalCoverageHealth({ head, base = null, baseState = 'read', vers
     // BL-719 (1):核對的基準要包含這一版每一包的合回 merge commit(review 不是這一版 → 由 version- 那一項管,這裡不判)
     reviewBase: reviewHere ? reviewBase : undefined,
     // BL-719 (2):逐句判定(review 是這一版才判)與缺口接手項(有版號就判 —— 缺口是 HEAD 的現況,跟核對做了沒無關)
-    verdicts: reviewHere && backlogItems !== undefined ? goalReviewVerdicts({ head, version, backlogItems }) : undefined,
+    verdicts: reviewHere && backlogItems !== undefined ? goalReviewVerdicts({ head, version, backlogItems, corpusTexts: deferralCorpus }) : undefined,
     gapHandover: version && backlogItems !== undefined ? goalGapHandover({ head, version, backlogItems, corpusTexts: deferralCorpus }) : undefined,
     goals,
   }
@@ -564,10 +564,11 @@ function describeItem(byId, id) {
  * 回 { ok: true, format: 'old', active }(review 沒有 verdicts = 舊格式,證明不了每句都判過)
  *  | { ok: true, format: 'new', active, counts, unmet: [{ goal, verdict, reason }], malformed: [字串] }
  *  | { ok: false, reason }(新格式但待辦讀不到,判不了指到的項做完沒)。
- * 每句現行目標(isActiveGoal)恰好一列;「滿足」過;「部分 / 違反」要有 items 且每一項 done、doneRef 等於這一版版號;其餘(沒判、判兩次、判了不是現行的句、
- * 判定不是三種之一)進 unmet / malformed。
+ * 每句現行目標(isActiveGoal)恰好一列;「滿足」過;「部分 / 違反」要有 items 且每一項這一版做完(done、doneRef 等於這一版版號),或 user 原話同意延後
+ * 而且登記在缺口表(gaps[].backlog)裡 —— 判法跟 goalGapHandover 同一支(handoverStates);其餘(沒判、判兩次、判了不是現行的句、判定不是三種之一)進 unmet / malformed。
+ * 判定照實寫「部分」:延後放行不把它算成「滿足」(counts 照實,deferred 另列)。
  */
-export function goalReviewVerdicts({ head, version, backlogItems }) {
+export function goalReviewVerdicts({ head, version, backlogItems, corpusTexts = [] }) {
   const active = (Array.isArray(head?.goals) ? head.goals : []).filter(isActiveGoal).map((goal) => goal.id)
   const verdicts = head?.review?.verdicts
   if (verdicts === undefined) return { ok: true, format: 'old', active: active.length }
@@ -575,6 +576,10 @@ export function goalReviewVerdicts({ head, version, backlogItems }) {
   if (!Array.isArray(backlogItems)) return { ok: false, reason: '待辦正本讀不到,判不了判部分 / 違反的句指到的項這一版做完沒' }
   const byId = new Map(backlogItems.map((item) => [item?.id, item]))
   const doneHere = (id) => byId.get(id)?.status === 'done' && byId.get(id).doneRef === version
+  // 缺口表登記過的項才問延後:沒登記成缺口的延後,目標缺口那一行看不到
+  const gapIds = new Set((Array.isArray(head?.gaps) ? head.gaps : []).flatMap((gap) => (Array.isArray(gap?.backlog) ? gap.backlog : [])))
+  const handover = versionNumber(version) === null || !Array.isArray(corpusTexts) ? new Map() : handoverStates({ head, version, backlogItems, corpusTexts, ids: gapIds })
+  const deferredHere = (id) => handover.get(id)?.deferred === true
   const malformed = []
   const byGoal = new Map()
   for (const entry of verdicts) {
@@ -585,6 +590,7 @@ export function goalReviewVerdicts({ head, version, backlogItems }) {
   }
   const counts = Object.fromEntries(GOAL_REVIEW_VERDICTS.map((verdict) => [verdict, 0]))
   const unmet = []
+  const deferred = new Set()
   for (const id of active) {
     const entry = byGoal.get(id)
     if (!entry) { unmet.push({ goal: id, verdict: null, reason: '最後那次核對沒有判這一句(goals 新加的句也要重判)' }); continue }
@@ -592,11 +598,37 @@ export function goalReviewVerdicts({ head, version, backlogItems }) {
     counts[entry.verdict]++
     if (entry.verdict === '滿足') continue
     const items = Array.isArray(entry.items) ? entry.items : []
-    const notDone = items.filter((itemId) => !doneHere(itemId))
+    const notDone = items.filter((itemId) => !doneHere(itemId) && !deferredHere(itemId))
     if (!items.length) unmet.push({ goal: id, verdict: entry.verdict, reason: `判${entry.verdict},沒有指到這一版已 done 的項` })
-    else if (notDone.length) unmet.push({ goal: id, verdict: entry.verdict, reason: `判${entry.verdict},指到的 ${notDone.map((itemId) => describeItem(byId, itemId)).join('、')} 不是這一版(${version})done` })
+    else if (notDone.length) unmet.push({ goal: id, verdict: entry.verdict, reason: `判${entry.verdict},指到的 ${notDone.map((itemId) => describeItem(byId, itemId)).join('、')} 不是這一版(${version})done,也沒有 user 原話同意延後` })
+    else for (const itemId of items) if (!doneHere(itemId)) deferred.add(itemId)
   }
-  return { ok: true, format: 'new', active: active.length, counts, unmet, malformed }
+  return { ok: true, format: 'new', active: active.length, counts, unmet, malformed, deferred: [...deferred].sort() }
+}
+
+/**
+ * 一組待辦項這一版的交代(純函式;缺口接手項與逐句判定共用同一支):Map(id → { done: true } | { deferred: true } | { state: 字串 })。
+ * 延後 = 把它當成原本排這一版,問 schedule-deferral.mjs deferrals 它現在排的版本有沒有合格理由,再只收 GOAL_GAP_DEFERRAL(user 原話)。
+ */
+function handoverStates({ head, version, backlogItems, corpusTexts, ids }) {
+  const byId = new Map(backlogItems.map((item) => [item?.id, item]))
+  const before = { items: backlogItems.map((item) => (ids.has(item?.id) ? { ...item, orderReason: `排 ${version}` } : item)) }
+  const rows = new Map(deferrals({ before, after: { items: backlogItems }, coverage: head, corpusTexts }).filter((row) => ids.has(row.id)).map((row) => [row.id, row]))
+  const stateOf = (id) => {
+    const item = byId.get(id)
+    if (!item) return { state: '正本沒有這一項' }
+    if (item.status === 'done' && item.doneRef === version) return { done: true }
+    if (item.status === 'done' || item.status === 'dropped') return { state: `${item.status}${item.doneRef ? ` ${item.doneRef}` : ''},不是這一版做完` }
+    const label = scheduledVersionLabel(item)
+    const where = `${item.status},${label ? `排 ${label}` : '沒排版本'}`
+    const row = rows.get(id)
+    if (!row) return { state: `${where},這一版還沒做完` }
+    if (row.problems.length) return { state: `${where},延後理由不合格:${row.problems.join(';')}` }
+    const kind = reasonOf(item)?.kind ?? ''
+    if (!GOAL_GAP_DEFERRAL.test(kind)) return { state: `${where},延後理由是「${kind}」—— 缺口接手項只收 user 原話同意延後` }
+    return { deferred: true }
+  }
+  return new Map([...ids].map((id) => [id, stateOf(id)]))
 }
 
 /**
@@ -612,26 +644,15 @@ export function goalGapHandover({ head, version, backlogItems, corpusTexts = [] 
   if (!Array.isArray(corpusTexts)) return { ok: false, reason: '延後原話的語料(記憶檔標明 user 原話的引號片段)讀不到,判不了延後理由的原話是不是真的' }
   const gaps = Array.isArray(head?.gaps) ? head.gaps : []
   const ids = new Set(gaps.flatMap((gap) => (Array.isArray(gap?.backlog) ? gap.backlog : [])))
-  const byId = new Map(backlogItems.map((item) => [item?.id, item]))
-  const before = { items: backlogItems.map((item) => (ids.has(item?.id) ? { ...item, orderReason: `排 ${version}` } : item)) }
-  const rows = new Map(deferrals({ before, after: { items: backlogItems }, coverage: head, corpusTexts }).filter((row) => ids.has(row.id)).map((row) => [row.id, row]))
+  const states = handoverStates({ head, version, backlogItems, corpusTexts, ids })
   const deferred = new Set()
   const open = []
   for (const gap of gaps) {
     const problems = []
     for (const id of Array.isArray(gap?.backlog) ? gap.backlog : []) {
-      const item = byId.get(id)
-      if (!item) { problems.push({ id, state: '正本沒有這一項' }); continue }
-      if (item.status === 'done' && item.doneRef === version) continue
-      if (item.status === 'done' || item.status === 'dropped') { problems.push({ id, state: `${item.status}${item.doneRef ? ` ${item.doneRef}` : ''},不是這一版做完` }); continue }
-      const label = scheduledVersionLabel(item)
-      const where = `${item.status},${label ? `排 ${label}` : '沒排版本'}`
-      const row = rows.get(id)
-      if (!row) { problems.push({ id, state: `${where},這一版還沒做完` }); continue }
-      if (row.problems.length) { problems.push({ id, state: `${where},延後理由不合格:${row.problems.join(';')}` }); continue }
-      const kind = reasonOf(item)?.kind ?? ''
-      if (!GOAL_GAP_DEFERRAL.test(kind)) { problems.push({ id, state: `${where},延後理由是「${kind}」—— 缺口接手項只收 user 原話同意延後` }); continue }
-      deferred.add(id)
+      const state = states.get(id)
+      if (state.deferred) deferred.add(id)
+      else if (!state.done) problems.push({ id, state: state.state })
     }
     if (problems.length) open.push({ gap: gap?.id ?? '?', block: gap?.block ?? null, problems })
   }
@@ -668,7 +689,7 @@ export function goalReviewBindingText(goal) {
   if (verdicts !== undefined) {
     const text = !verdicts?.ok ? `量不到(${verdicts?.reason ?? '沒有讀回'})`
       : verdicts.format === 'old' ? '沒有(舊格式)'
-        : `${GOAL_REVIEW_VERDICTS.map((verdict) => `${verdict} ${verdicts.counts?.[verdict] ?? 0}`).join(' / ')},沒達標 ${verdicts.unmet.length} 句${verdicts.malformed.length ? `,格式不對 ${verdicts.malformed.length} 處` : ''}`
+        : `${GOAL_REVIEW_VERDICTS.map((verdict) => `${verdict} ${verdicts.counts?.[verdict] ?? 0}`).join(' / ')},沒達標 ${verdicts.unmet.length} 句${verdicts.deferred?.length ? `(user 原話同意延後 ${verdicts.deferred.join('、')})` : ''}${verdicts.malformed.length ? `,格式不對 ${verdicts.malformed.length} 處` : ''}`
     red ||= !(verdicts?.ok && verdicts.format === 'new' && !verdicts.unmet.length && !verdicts.malformed.length)
     parts.push(`逐句判定 ${text}`)
   }

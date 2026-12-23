@@ -409,6 +409,7 @@
     "gate:scripts/gates/browser/overlay-nested-dismiss-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/overlay-placement-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/overlay-placement-ssot-invariant.mjs": "ui-render",
+    "gate:scripts/gates/browser/overlay-scroll-handoff-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/overlay-shortcut-scope-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/overlay-story-contract-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/pagination-narrow-ladder-invariant.mjs": "ui-render",

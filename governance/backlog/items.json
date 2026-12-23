@@ -32520,7 +32520,8 @@
         "同族併入(goal 原佔號 BL-NEW-1):每版覆蓋核對「跑過的證據」(goalReviewRun)讀這一版合回點紀錄裡任何一個 goal-review 包,不綁「產出最終紀錄那一次」:最終 head 的核對沒記進合回點紀錄時,舊的那一包照樣算跑過(v24 起不再比模型,只剩這一個讀數)",
         "同族建議(goal):goalReviewRun 只收合回點紀錄裡 head 是 review.base 後代(或等於它)的那一筆合回點裡的 goal-review 包(readDefenseHealth 用 git merge-base --is-ancestor <review.base> <merge.head> 判,純函式收一個判斷式);沒有 → unmeasured/goal-review-model/<版號>(點名不能放行)。判定表加「舊的 goal-review 包、基準在之後 → 量不到」兩面",
         "2026-12-20 0.1.0-beta.168 goal 包同族逐一判(基底 6824384a1):scripts/lib/defense-health.mjs goalReviewRun 以 merge?.version === version 收這一版所有 goal-review 包,defenseFindings 只看 run.found(v24 BL-753 ① 已拿掉模型比對,work-process.md 版本紀錄 v24「每版目標覆蓋核對不指定模型(拿掉 reviewerModel)」);168 的那一包在 168-mp55(head c99f1a2f6),基準 921df5f5 之後若在最終 head 重做而沒記合回點,「核對跑過的證據」仍讀 168-mp55 那一包 → 過",
-        "2026-12-22 缺口預清(底 f92ef7e18):22 列逐列判,做完的 10 列刪掉並補手段,留 12 列:G-04、G-05、G-09、G-14、G-17、G-21、G-22、G-23、G-28、G-30、G-33、G-35,各缺哪一件寫在 goal-coverage.json 的 gaps。最後候選上還要再判一次差額,並寫 review"
+        "2026-12-22 缺口預清(底 f92ef7e18):22 列逐列判,做完的 10 列刪掉並補手段,留 12 列:G-04、G-05、G-09、G-14、G-17、G-21、G-22、G-23、G-28、G-30、G-33、G-35,各缺哪一件寫在 goal-coverage.json 的 gaps。最後候選上還要再判一次差額,並寫 review",
+        "2026-12-23 目標核對指出:缺口表收 user 同意的延後、逐句判定不收,同一個 user 決定兩支判得不一樣。已改:goalReviewVerdicts 與 goalGapHandover 共用同一支判法(handoverStates);判「部分」的句指到的項,這一版做完、或有合格的 user 原話延後而且登記在缺口表,才放行;判定照實仍寫部分、不算滿足。對照組:假原話、依賴理由、沒登記成缺口、同句另一項沒做完、語料讀不到,五種照紅"
       ],
       "source": [
         {
@@ -44021,7 +44022,8 @@
         "根因:看圖頁 58 張圖有 47 張是為了示範某個狀態另外做的畫面。範例規範只管正式範例,沒有人照規範看過這些畫面,產生器也不問圖從哪裡來",
         "同一批留言另有四張也是同一個原因:批次操作的按鈕沒用 tertiary、滑過名稱的小卡沒有內距、匯出報表的卡片上方沒用 tight、檔案檢視器的底頁沒設計過",
         "對照組:沒寫範例、範例不在建置裡、拿自動檢查用的畫面、沒帶建置,四種都紅;好的一張綠,圖旁印「範例：Tag「預設」」(user-review-page.mjs --selftest)",
-        "2026-12-23 在對話裡直接附的前後對照圖又犯一次(已讀 / 尚未讀後面接「+N」,是手寫的測試畫面;user 指出已讀未讀該用 Badge):附在對話裡的圖也只從正式範例拍"
+        "2026-12-23 在對話裡直接附的前後對照圖又犯一次(已讀 / 尚未讀後面接「+N」,是手寫的測試畫面;user 指出已讀未讀該用 Badge):附在對話裡的圖也只從正式範例拍",
+        "2026-12-23 目標核對指出:標 !dev、不在側欄的內部零件範例也放行(HoverCard、Menu、Notice、OverflowIndicator、SelectionItem 共 24 則)。已改:user-review-page.mjs exampleOf 要求建置的 tags 有 dev,對照組「側欄看不到的內部範例 → 紅」,selftest 44/44"
       ],
       "quoteCoverage": [
         {
@@ -44793,24 +44795,97 @@
     },
     {
       "id": "BL-895",
-      "kind": "engineering",
-      "status": "open",
       "oldIds": [],
-      "title": "浮層貼著可捲內容、自己又捲不動時,滑鼠停在浮層上滾輪沒反應;要不要由 DS 的浮層把滾輪交給它貼著的那一塊",
+      "verifiedAt": "2f991b841",
+      "title": "滑鼠或手指停在浮層上捲動、浮層自己沒東西可捲時,改捲浮層貼著的那一塊內容",
+      "kind": "user-directed",
+      "status": "in-progress",
+      "order": 158,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-23 在對話:「確認知道root cause然後追根究底解決」)",
       "rootCause": "portaled-overlay-swallows-wheel",
-      "valueGate": "recordOnly",
       "goalLink": {
-        "block": "no-miss",
-        "component": "miss-similar"
+        "none": "元件操作行為的修正;八塊量的是治理與檢查本身,沒有這個組成"
       },
-      "orderReason": "排 0.1.0-beta.169(2026-12-23 產品任務詳情回報的根因查完後登記;產品那一處先在產品的共用編輯器修,DS 的浮層一起改會影響所有 Popover 的捲動手感,要先對照別家再做)",
-      "suggestion": "先量再定:(1) 在對話框裡與一般頁面各開一次 Popover、HoverCard、Tooltip、下拉選單,滑鼠停在浮層上滾輪,記內容捲了多少;(2) 對照至少三家怎麼處理貼著內容的浮層;(3) 決定由 packages/design-system/src/components/Popover/popover.tsx 統一處理,還是維持瀏覽器原生、由產品自己接。會改變所有產品的捲動手感,做之前要給 user 看",
+      "source": [
+        {
+          "date": "2026-12-23",
+          "quote": "Workspace task任務詳情似乎有一個bug,我在rich text editor區塊用滑鼠中鍵捲動的時候沒有反應，離開該區塊就可以捲",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T02:52:08Z(產品的任務詳情;user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的回報與修法,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "等等，我感覺可能是選取文字後出現 edit with ai 造成的，在這種情況就無法捲動",
+          "ref": "session 01HSRtrD4MnNqRBGhDCnP6pg 2026-12-23T03:18Z(在合併預備機那台;轉述,user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的回報與修法,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "確認知道root cause然後追根究底解決",
+          "ref": "session 01HSRtrD4MnNqRBGhDCnP6pg 2026-12-23T03:24Z(在合併預備機那台,聽完根因後;轉述,user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的回報與修法,不是長期目標"
+          }
+        }
+      ],
+      "suggestion": "由 DS 的浮層統一接手,產品不用改程式:滾輪與手指都算;浮層自己有清單可捲、背景被擋住、右鍵選單、自己管手勢的零件都維持原樣",
       "evidence": [
-        "2026-12-23 產品的任務詳情:在描述裡選字後,AI 編輯小條畫在對話框外、跟著選取移動,捲 30–60px 就跑到滑鼠底下,之後滾輪落在小條上被對話框的捲動鎖擋掉;0.1.0-beta.167 的產品就有,不是這一版造成的",
-        "試修(小條自己捲不動就捲編輯區所在的捲動區)由停在 30 變成捲到 270,根因成立;觸控與其他浮層還沒量",
+        "found-by/user-followup",
+        "根因:浮層畫在 document.body 底下,瀏覽器的捲動接不到它貼著的那一塊;在對話框裡時還會被捲動鎖擋掉。選字後的小條跟著選取移動,捲 30–60px 就跑到滑鼠底下,內容就停住。0.1.0-beta.167 就有,不是這一版造成的",
+        "量測:產品的流程畫布原型換上修正後的設計系統、產品程式沒改,選字後原地捲 0 → 240(修前停在 30 或 60);手指在小浮層上滑 240 → 321(修前不動)",
+        "沒量到:Safari、Firefox、真手機;手指放開後沒有慣性滑行",
         "同一個產品畫面,釘在欄底的留言框上滾輪也沒反應,是另一個原因(留言框不在捲動區裡),由產品自己修"
       ],
-      "verifiedAt": "2f991b841"
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "Workspace task任務詳情似乎有一個bug,我在rich text editor區塊用滑鼠中鍵捲動的時候沒有反應，離開該區塊就可以捲",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:136",
+              "anchor": "**指標停在浮層上捲動、浮層自己沒東西可捲時,捲的是錨點所在的捲動區**"
+            }
+          ],
+          "reason": "「Workspace task任務詳情似乎有一個bug,我在rich text editor區塊用滑鼠中鍵捲動的時候沒有反應，離開該區塊就可以捲」:重現後查到是選字後的小浮層擋住滾輪,照規則改成捲它貼著的那一塊"
+        },
+        {
+          "source": 1,
+          "sentence": "等等，我感覺可能是選取文字後出現 edit with ai 造成的，在這種情況就無法捲動",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:136",
+              "anchor": "**指標停在浮層上捲動、浮層自己沒東西可捲時,捲的是錨點所在的捲動區**"
+            },
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:143",
+              "anchor": "**為什麼要 DS 自己接**"
+            }
+          ],
+          "reason": "「等等，我感覺可能是選取文字後出現 edit with ai 造成的，在這種情況就無法捲動」:查證成立,原因寫進規格"
+        },
+        {
+          "source": 2,
+          "sentence": "確認知道root cause然後追根究底解決",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:143",
+              "anchor": "**為什麼要 DS 自己接**"
+            },
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:136",
+              "anchor": "**指標停在浮層上捲動、浮層自己沒東西可捲時,捲的是錨點所在的捲動區**"
+            }
+          ],
+          "reason": "「確認知道root cause然後追根究底解決」:在浮層的共用登記處修,四種浮層一次解決"
+        }
+      ]
     }
   ],
   "nonTaskPrompts": [

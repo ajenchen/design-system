@@ -2291,6 +2291,9 @@ jobs:
           node scripts/gates/browser/dialog-width-invariant.mjs
           node scripts/gates/browser/overlay-height-cap-invariant.mjs --selftest
           node scripts/gates/browser/overlay-height-cap-invariant.mjs
+          # 指標停在浮層上捲動 → 捲錨點所在的捲動區(elevation.spec.md「在浮層上捲動」);夾具從原始碼打包,約 1 分鐘。
+          node scripts/gates/browser/overlay-scroll-handoff-invariant.mjs --selftest
+          node scripts/gates/browser/overlay-scroll-handoff-invariant.mjs
           # 浮層快捷鍵的作用域:焦點在檢視器外時方向鍵不得切換檔案,
           # 「靜止時同色的顏色配對,hover 後必須還是同色」全 DS 掃描(2026-09-11;user 截圖:
           # Switch hover 時白色圓浮出一圈灰邊)。根因是 spec 要求 thumb 邊框「與 OFF track 同色」,

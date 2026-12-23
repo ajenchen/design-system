@@ -7,11 +7,12 @@ import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETAC
 import { MOTION_DELAY_PLAIN_MS, MOTION_DELAY_SKIP_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { composeRefs, useComposedRefs } from "@/design-system/lib/compose-refs"
-import { OverlayAnchorScope, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
+import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
 import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
+import { attachOverlayScrollHandoff } from "@/design-system/lib/overlay-scroll-handoff"
 
 // ── 外層完全沒有 TooltipProvider 時就地補一份(2026-12-22,BL-816;tooltip.spec.md「邊界狀態」)──
 // Radix Root 找不到 Provider 就丟錯、整棵樹卸掉。愈來愈多元件自己帶提示(圖示鈕、截斷文字、唯讀與停用的 Input),
@@ -643,8 +644,10 @@ const TooltipContentImpl = React.forwardRef<
     densityRef(node)
     attachAnchorVisibility(node)
     attachPlacement(node)
+    // 提示不登記進浮層疊(不收點擊、不參與 Esc 的層序),捲動交接在這裡自己接
+    if (node) attachOverlayScrollHandoff(node, () => regionSourceNode(registry))
     if (node) compareWithTriggerName()
-  }, [densityRef, attachAnchorVisibility, attachPlacement, compareWithTriggerName])
+  }, [densityRef, attachAnchorVisibility, attachPlacement, compareWithTriggerName, registry])
   React.useLayoutEffect(compareWithTriggerName)
   if (isEmptyTooltipContent(children)) return null
   return (
