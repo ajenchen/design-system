@@ -24,7 +24,7 @@ benchmark:
 - `SortableList`:清單本身 —— 誰能拖、拖完的新順序、讀屏念什麼、拖曳中 `Esc` 只取消拖曳。
 - `SortableListItem`:選單列樣式的一列 `[把手][圖示?][名稱][後綴?]`。後綴可以不要、可以標選中、可以點整列。
 
-**實作基礎**:自建,把 dnd-kit(`DndContext` + `SortableContext`)、DS 既有的感測器與把手接線(`lib/drag-sortable-list.ts`)、播報與 `Esc` 層(`lib/drag-announcements.ts`)、列(`MenuItem`)組在一起。Radix 沒有可排序清單,dnd-kit 只給零件([dnd-kit Sortable](https://dndkit.com/presets/sortable))。**產品不 import `@dnd-kit`**:自己裝一份、版本又跟 DS 不同時,頁面上會有兩份,拖曳會沒有反應。
+**實作基礎**:自建,把 dnd-kit(`DndContext` + `SortableContext`)、DS 既有的感測器與把手接線(`lib/drag-sortable-list.ts`)、播報與 `Esc` 層(`lib/drag-announcements.ts`)、列(`MenuItem`)組在一起。Radix 沒有可排序清單,dnd-kit 只給零件([dnd-kit Sortable](https://dndkit.com/presets/sortable))。用本元件的產品不必 import `@dnd-kit`。本元件做不到、要直接用 dnd-kit 時(看板這類,見 `../../../ds-canonical/references/drag-canonical.md`),自己裝,版本範圍跟 DS 一致:頁面上有兩份時,拖曳會沒有反應。
 
 **現在用它的地方**:DataTable 欄位顯示面板(`../DataTable/data-table-column-visibility-panel.tsx`)、DataTable 排序面板(`../DataTable/data-table-sort-manager.tsx`)、Tabs 展示「專案檢視分頁」的 ⌄ 面板(`../Tabs/tabs.stories.tsx`)。
 
