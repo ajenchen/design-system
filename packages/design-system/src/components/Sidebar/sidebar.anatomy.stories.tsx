@@ -552,7 +552,7 @@ function CollapseModeFrame({ label, collapsible, open }: { label: string; collap
             </SidebarContent>
           </Sidebar>
           <div className="flex-1 flex flex-col min-w-0">
-            {/* 主內容標頭消費 ChromeHeader,與 SidebarHeader 共用 --chrome-header-height(sidebar.spec.md「Chrome header 的高度不跟 size 變」) */}
+            {/* 主內容標頭消費 ChromeHeader,與 SidebarHeader 共用 --chrome-header-height(sidebar.spec.md「Chrome header / footer 高度」) */}
             <ChromeHeader className="bg-surface">
               <SidebarTrigger />
               <span className="text-body-lg font-medium">{navLabel(activeId)}</span>
