@@ -26,7 +26,7 @@
  *
  * 2026-10-01 之前的三份:`combobox.tsx` `focusAfterTagRemoval`(最完整:只在焦點會消失時才動 + rAF 重套)、
  * `file-upload.tsx` `focusAfterFileRemoval`(不看焦點在哪一律搬)、AgentPanel 輸入盒附件 ×(一份都沒有,焦點掉到 body —— 待辦總帳 OE30)。
- * 第三份出現 → Rule-of-3,抽到這裡。TreeView 的列接力(`tree-view.tsx`)順序相同,但它在列卸載的那一刻自己做(列是 DS 渲染的),不呼叫本檔。
+ * 第三份出現 → Rule-of-3,抽到這裡。TreeView 的列接力(`tree-view.tsx`)順序相同,但它在列卸載的那一刻自己做(列是 DS 渲染的),只借本檔的 `focusableContainer`。
  * 2026-11-29 公開(下游工作區 11-27 回報 H15:產品端只好照規則自己寫一份 `removeFocus.ts`;H19:側欄沒有規定刪掉一列後焦點去哪):
  * 清空時的落點改必填(Combobox 原本的預設落點 `role="combobox"` 搬回 Combobox 自己的呼叫處)、加 `selector`、`removed` 可傳那一項裡的任何元素、
  * 落點加看 visibility / disabled、「焦點在任何一顆移除鈕上就動」收窄成「沒傳 `removed` 時」(傳了 `removed` 就只看它與容器)。
