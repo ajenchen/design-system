@@ -23,13 +23,12 @@ import {
   CalendarViewSwitch,
   type CalendarEvent,
   type CalendarEventSource,
-  type CalendarLabels,
   type CalendarProps,
 } from './calendar'
 import { cn } from '@/lib/utils'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { SelectMenu, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
-import { CalendarDemo, TASK_STATUSES } from './_calendar-demo'
+import { CalendarDemo, ENGLISH_CALENDAR_LABELS, TASK_STATUSES } from './_calendar-demo'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { Button } from '@/design-system/components/Button/button'
 import { AppShell } from '@/design-system/components/AppShell/app-shell'
@@ -1515,7 +1514,7 @@ function PlatformDateFormatCalendar({ eventDateFormat }: { eventDateFormat?: Dat
         locale="en-US"
         eventTimeFormat={PLATFORM_TIME_FORMAT}
         eventDateFormat={eventDateFormat}
-        labels={ENGLISH_LABELS}
+        labels={ENGLISH_CALENDAR_LABELS}
         prevAriaLabel="Previous month"
         nextAriaLabel="Next month"
         navAriaLabel="Month navigation"
@@ -1747,54 +1746,6 @@ export const DetailChangeLog: Story = {
 // 已有個別參數的字串(‹ › / 月份導覽 / 今天 / 新事件)照用那些參數。play 斷言覆寫真的生效、沒有一句預設中文漏出來;
 // scripts/gates/browser/calendar-month-invariant.mjs 也開這一則量(對照組:把名稱改回預設中文 → 紅)。
 // 同一則也是 `eventTimeFormat` 的夾具:英文產品要 24 小時制(10:00,不是 en-US 預設的 10:00 AM;calendar.spec.md「資料語意」時間顯示「eventTimeFormat 可覆寫」)。
-const ENGLISH_LABELS: CalendarLabels = {
-  grid: (monthTitle) => `Calendar, ${monthTitle}`,
-  day: (fullDate, count) => `${fullDate}, ${count} ${count === 1 ? 'event' : 'events'}`,
-  todayPrefix: 'Today, ',
-  weekNumberHeader: 'W',
-  weekNumber: (week) => `Week ${week}`,
-  event: (title, when, allDay) => `${title}, ${when}${allDay ? ', all day' : ''}`,
-  more: (fullDate, count) => `${fullDate}, ${count} more ${count === 1 ? 'event' : 'events'}`,
-  moreListClose: 'Close',
-  // 事件詳情的字(這一則用 onEventClick、不開內建詳情;CalendarLabels 是整份型別,英文產品照樣要給)
-  detailClose: 'Close',
-  detailTitle: 'Title',
-  detailStart: 'Start',
-  detailEnd: 'End',
-  detailErrorEndBeforeStart: 'End can’t be before start',
-  detailAllDay: 'All day',
-  detailLocation: 'Location',
-  detailLocationPlaceholder: 'Add location…',
-  detailDescription: 'Description',
-  detailDescriptionPlaceholder: 'Add description…',
-  detailCategory: 'Category',
-  detailCategoryPlaceholder: 'Choose a category…',
-  // 週 / 日 / 議程的字(2026-11-28 第二段加;這一則只開月檢視,CalendarLabels 是整份型別,英文產品照樣要給)
-  viewMonth: 'Month',
-  viewWeek: 'Week',
-  viewDay: 'Day',
-  viewAgenda: 'Agenda',
-  viewSwitch: 'View',
-  weekPrev: 'Previous week',
-  weekNext: 'Next week',
-  dayPrev: 'Previous day',
-  dayNext: 'Next day',
-  agendaPrev: (days) => `Previous ${days} days`,
-  agendaNext: (days) => `Next ${days} days`,
-  viewNav: (viewName) => `${viewName} navigation`,
-  weekGrid: (title) => `Week calendar, ${title}`,
-  dayGrid: (title) => `Day calendar, ${title}`,
-  agenda: (title) => `Agenda, ${title}`,
-  slot: (fullDate, time) => `${fullDate} ${time}`,
-  allDay: 'All day',
-  allDayCell: (fullDate, count) => `${fullDate}, all day, ${count} ${count === 1 ? 'event' : 'events'}`,
-  goToDay: (fullDate) => `${fullDate}, open day view`,
-  goToWeek: (week) => `Week ${week}, open week view`,
-  agendaEmpty: 'No events',
-  viewSwitchMenu: (viewName) => `${viewName}, View`,
-  toolbarMore: 'More actions',
-  toolbar: 'Calendar toolbar',
-}
 const ENGLISH_EVENTS: CalendarEvent[] = [
   { id: 'en1', title: 'Design review', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue' },
   // 長條用字與淡底對比 ≥ 4.5 的色相(green 長條的字 3.71,不在範例新增 color-contrast 違規;同「內容發佈月曆」的選色)
@@ -1812,7 +1763,7 @@ export const EnglishLabelsOverride: Story = {
         events={ENGLISH_EVENTS}
         locale="en-US"
         eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }}
-        labels={ENGLISH_LABELS}
+        labels={ENGLISH_CALENDAR_LABELS}
         prevAriaLabel="Previous month"
         nextAriaLabel="Next month"
         navAriaLabel="Month navigation"

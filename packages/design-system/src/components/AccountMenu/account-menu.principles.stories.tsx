@@ -19,9 +19,9 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li>以標頭為主時，品牌靠左，<StoryLink kind="Design System/Components/AccountMenu/展示" name="全域標頭帳號入口">頭像靠右</StoryLink>。左側選單蓋住標頭時，把入口移到選單右上角，關閉後回到標頭。</li>
           <li>以側欄為主時，用<StoryLink kind="Design System/Components/AppShell/展示" name="主側欄佈局 — Linear 式議題追蹤">側欄底部的帳號列</StoryLink>，點整列都能開啟選單。</li>
-          <li>換成英文介面時，用字表翻譯動作，姓名在上、登出獨立一組的排法不變。</li>
-            <li>預設三項一定都會出現。只接上一部分時，沒接的那項點了沒有反應，開發時也不會有警告。產品沒有其中一頁，或要加入切換帳號等新動作時，自訂選單內容，只留能用的。</li>
-            <li>入口沒有停用狀態。沒有權限時，只停用選單裡的那一項。</li>
+          <li>換成英文介面時，用 <code>I18nProvider</code> 的 <code>account-menu</code> 字表翻譯動作，姓名在上、登出獨立一組的排法不變。</li>
+          <li>預設三項一定都會出現。只接上一部分時，沒接的那項點了沒有反應，開發時也不會有警告。產品沒有其中一頁，或要加入切換帳號等新動作時，自訂選單內容，只留能用的。</li>
+          <li>入口沒有停用狀態。沒有權限時，只停用選單裡的那一項。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">

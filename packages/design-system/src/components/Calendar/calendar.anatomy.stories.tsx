@@ -5,7 +5,7 @@ import { Fragment } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { Calendar, type CalendarEvent, type CalendarEventDetail, type CalendarProps } from './calendar'
-import { CalendarDemo } from './_calendar-demo'
+import { CalendarDemo, ENGLISH_CALENDAR_LABELS } from './_calendar-demo'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 import { CATEGORICAL_HUES, type CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
@@ -94,10 +94,11 @@ const OVERVIEW_PROPS: [string, string][] = [
   ['loading', '載入時在格內顯示骨架，預設關閉。'],
   ['hideWeekends / showWeekNumbers', '隱藏週末或顯示左側週數，兩者預設都關閉。'],
   ['moreListMaxHeight', '「+N」清單最多顯示九列半，只能調低。'],
+  ['defaultReferenceDate / referenceDate / onReferenceDateChange', '一開始停在哪個月，預設今天。要跟側欄小月曆同步時，改由外部控制。'],
   ['locale / weekStartsOn', '語系預設為 zh-TW，決定月份、星期與日期的寫法。每週第一天依語系決定，也可單獨指定。'],
   ['todayLabel / createLabel', '工具列「今天」與「新事件」的字。locale 不會改這些字，換語言時要一起傳。'],
   ['prevAriaLabel / nextAriaLabel / navAriaLabel', '前後箭頭與導覽區的讀屏名稱，換語言時一起傳。'],
-  ['labels', '其餘的讀屏和浮層文字。例如 labels.more 決定如何念出未顯示的事件數。'],
+  ['labels', '其餘的介面文字，例如檢視名稱、詳情欄位名稱，以及讀屏念出的事件數。到元件檢閱器把 locale 換成 en-US，看整套英文字。'],
   ['eventTimeFormat', '開始時間依語系顯示，繁中預設採 12 小時制。產品統一用 24 小時制時傳這個。'],
   ['eventDateFormat', '詳情和跨日議程的日期格式預設沿用 DatePicker 與目前語系。各語系都要寫成 2026/07/15 時傳這個。'],
   ['moreLabel', '決定畫面上如何顯示剩餘的事件數，預設為「+N」。'],
@@ -141,8 +142,8 @@ export const Overview: Story = {
 }
 
 // ── 2. 元件檢閱器 ────────────────────────────────────────────────────────────
-// 工具列的字元件不從 locale 推(calendar-props.tsx `todayLabel` 那一段),由使用端傳。檢閱器換語系時一起傳,讀者看得到要換的是哪幾個字;
-// 控制面板自己填了就以填的為準。
+// 介面文字元件不從 locale 推(calendar-props.tsx `todayLabel`、`labels` 那兩段),由使用端傳。檢閱器換語系時一起傳,讀者看得到要換的是哪些字:
+// 工具列兩顆鈕四個語系都有,檢視名稱與詳情欄位(`labels`)示範英文那一份。控制面板自己填了就以填的為準。
 const TOOLBAR_WORDS: Record<string, Pick<CalendarProps, 'todayLabel' | 'createLabel'>> = {
   'en-US': { todayLabel: 'Today', createLabel: 'New event' },
   'en-GB': { todayLabel: 'Today', createLabel: 'New event' },
@@ -218,6 +219,7 @@ export const Inspector: Story = {
         locale={args.locale}
         todayLabel={args.todayLabel || TOOLBAR_WORDS[args.locale ?? LOCALE]?.todayLabel}
         createLabel={args.createLabel || TOOLBAR_WORDS[args.locale ?? LOCALE]?.createLabel}
+        labels={args.locale?.startsWith('en') ? ENGLISH_CALENDAR_LABELS : undefined}
         eventTimeFormat={args.eventTimeFormat}
         eventDateFormat={args.eventDateFormat}
         titleAs={args.titleAs}
