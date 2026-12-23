@@ -47,6 +47,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, readFileSync, readlinkSync, statSync } from 'node:fs'
 import { basename, dirname, join, posix, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+// glob:`**` 跨資料夾、`*` 不跨、`?` 一個字元
+import { globToRegExp } from '../../../infra/governance/lib/managed-repository-ownership.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { GENERATED_OUTPUT_IGNORE_PATH } from '../../lib/governance-protected-roots.mjs'
 
@@ -208,21 +210,6 @@ function gitUntracked(root) {
 // ── 資訊架構(BL-315)──────────────────────────────────────────────────────────
 
 const under = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`)
-
-/** 簡單 glob:`**` 跨資料夾、`*` 不跨、`?` 一個字元。純函式。 */
-function globToRegExp(glob) {
-  let out = ''
-  for (let index = 0; index < glob.length; index += 1) {
-    const char = glob[index]
-    if (char === '*' && glob[index + 1] === '*') {
-      index += 1
-      if (glob[index + 1] === '/') { index += 1; out += '(?:.*/)?' } else out += '.*'
-    } else if (char === '*') out += '[^/]*'
-    else if (char === '?') out += '[^/]'
-    else out += char.replace(/[.+^${}()|[\]\\]/g, '\\$&')
-  }
-  return new RegExp(`^${out}$`)
-}
 
 /** findings 的 paths 每一項:含 * 或 ? 的當 glob,否則是精確路徑。 */
 const findingCovers = (finding, path) => finding.paths.some((entry) => (/[*?]/.test(entry) ? globToRegExp(entry).test(path) : entry === path))

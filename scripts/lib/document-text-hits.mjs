@@ -1,6 +1,7 @@
 // 「頁面自己寫說明文字的樣式」的判法(story-layer-drift 的第 (f) 條;判的對象、放行與理由寫在那支閘的檔頭,這裡只放判斷式)。
 // 純函式:吃一份 TypeScript AST,回命中;不讀檔、不看時間。
 import ts from 'typescript'
+import { utilityBase } from './class-token.mjs'
 
 /**
  * 說明文字的共用小工具(stories-helpers/anatomy、stories-helpers/examples 的出口)。它們對「是不是在示範畫面裡」是透明的:
@@ -52,18 +53,6 @@ const isElement = (n) => ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)
 const openingOf = (n) => (ts.isJsxElement(n) ? n.openingElement : n)
 const tagOf = (n) => openingOf(n).tagName.getText()
 const attributeOf = (n, name) => openingOf(n).attributes.properties.find((p) => ts.isJsxAttribute(p) && p.name.getText() === name)
-/** 去掉 variant 前綴(md: / hover:)與前後的 ! */
-const baseOf = (word) => {
-  let depth = 0
-  let cut = 0
-  for (let i = 0; i < word.length; i++) {
-    if (word[i] === '[') depth++
-    else if (word[i] === ']') depth--
-    else if (word[i] === ':' && depth === 0) cut = i + 1
-  }
-  return word.slice(cut).replace(/^!|!$/g, '')
-}
-
 /**
  * @param {import('typescript').SourceFile} sf
  * @param {{ layer: 'showcase' | 'principles' | 'anatomy', documentPage?: boolean, excluded?: (pos: number) => boolean }} where
@@ -97,7 +86,7 @@ export function documentTextHits(sf, { layer, documentPage = false, excluded = (
     }
     const attr = attributeOf(n, name)
     if (attr?.initializer) visit(attr.initializer)
-    const words = out.join(' ').split(/\s+/).filter(Boolean).map(baseOf)
+    const words = out.join(' ').split(/\s+/).filter(Boolean).map(utilityBase)
     classCache[name].set(n, words)
     return words
   }

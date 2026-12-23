@@ -75,6 +75,7 @@ import ts from 'typescript'
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, relative, resolve, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { splitVariants } from '../../lib/class-token.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 
@@ -189,19 +190,6 @@ const isHoverish = (seg) => HOVERISH.some((re) => re.test(seg))
 /** 按住類前綴(只認 `active`;`group-active` 之類不在 DS 用法裡,不猜) */
 const isPressish = (seg) => seg === 'active'
 
-/** 依 `:` 切變體前綴,略過 [] 與 () 內的冒號 */
-function splitVariants(cls) {
-  const parts = []
-  let depth = 0, cur = ''
-  for (const ch of cls) {
-    if (ch === '[' || ch === '(') depth++
-    else if (ch === ']' || ch === ')') depth = Math.max(0, depth - 1)
-    if (ch === ':' && depth === 0) { parts.push(cur); cur = '' } else cur += ch
-  }
-  parts.push(cur)
-  return parts
-}
-
 /**
  * 解析一個 class。回 null = 不是底色 class。
  * @returns {{ raw:string, segs:string[], state:'hover'|'press'|null, hoverish:boolean, rest:string[], group:'color'|'image',
@@ -210,13 +198,12 @@ function splitVariants(cls) {
  *   group:twMerge 群組 —— 底色 = color;「底」疊層寫的是 background-image = image(lib/utils.ts 登記在 bg-image)
  */
 function parseBgClass(cls, table) {
-  const parts = splitVariants(cls)
-  let util = parts.pop()
-  if (!util) return null
-  util = util.replace(/^!/, '').replace(/!$/, '')
+  const { variants, utility } = splitVariants(cls)
+  if (!utility) return null
+  const util = utility.replace(/^!|!$/g, '')
   if (!util.startsWith('bg-')) return null
   const name = util.slice(3)
-  const segs = parts.filter(Boolean)
+  const segs = variants.filter(Boolean)
   const hoverish = segs.some(isHoverish)
   const state = hoverish ? 'hover' : segs.some(isPressish) ? 'press' : null
   const rest = segs.filter((s) => !isHoverish(s) && !isPressish(s)).sort()
