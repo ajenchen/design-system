@@ -1,11 +1,12 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { X, Download, RotateCw } from 'lucide-react'
+import { X, Download } from 'lucide-react'
 import { FileItem } from './file-item'
 import { useFileDemo, type DemoFile } from './_demo-files'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster } from '@/design-system/components/Toast/toast'
-import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 
@@ -25,21 +26,23 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="檔案列結構" description="左側顯示圖示或縮圖，中間放檔名、說明和進度。右側放狀態與可執行的操作。">
-        <div className="flex flex-col gap-2 max-w-lg">
-          <FileItem
-            name="Q1-report.pdf"
-            description="2.4 MB · 上傳中 75%"
-            status="uploading"
-            progress={75}
-            mode="rich"
-          />
-          <FileItem
-            name="Alan Profile.png"
-            description="7.5 MB"
-            mode="rich"
-            thumbnailSrc={ALAN_PROFILE_PNG}
-          />
+      <ExampleSection title="檔案列結構" description="豐富樣式用縮圖辨認檔案，大小與說明一直顯示。緊湊樣式用迴紋針，只在失敗時顯示說明。兩種樣式的列尾都放狀態與操作。">
+        <div className="grid grid-cols-2 gap-6 max-md:grid-cols-1">
+          <ExampleGroup>
+            <SpecLabel as="div">豐富樣式</SpecLabel>
+            <div className="flex flex-col gap-2">
+              <FileItem name="Q1-report.pdf" description="2.4 MB · 上傳中 75%" status="uploading" progress={75} mode="rich" />
+              <FileItem name="Alan Profile.png" description="7.5 MB" mode="rich" thumbnailSrc={ALAN_PROFILE_PNG} />
+            </div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <SpecLabel as="div">緊湊樣式</SpecLabel>
+            <div className="flex flex-col gap-1">
+              <FileItem name="本月訂單.csv" status="uploading" progress={42} />
+              <FileItem name="客戶名單.csv" status="error" description="網路連線逾時。" />
+              <FileItem name="上月訂單.csv" />
+            </div>
+          </ExampleGroup>
         </div>
       </ExampleSection>
 
@@ -54,11 +57,12 @@ export const Overview: Story = {
                 ['status', "'uploading' | 'completed' | 'error'", '—', '上傳狀態(不傳=已上傳靜態)'],
                 ['progress', 'number', '0', '範圍 0 到 100。完成時固定為 100。'],
                 ['description', 'ReactNode', '—', '豐富樣式皆可顯示，緊湊樣式僅在失敗時顯示。'],
-                ['thumbnailSrc', 'string', '—', 'rich mode 的縮圖 URL(圖片類檔案)'],
+                ['thumbnailSrc', 'string', '—', '豐富樣式的縮圖網址。沒有提供或載入失敗時，顯示檔名第一個字。'],
                 ['actions', 'ReactNode', '—', '列尾操作，例如取消或移除。'],
                 ['onDownload', '() => void', '—', '完成時，移入指標或聚焦後可下載。'],
                 ['onRetry', '() => void', '—', '失敗時，移入指標或聚焦後可重試。'],
                 ['onClick', '() => void', '—', '讓整列可開啟檔案。可點擊的列才會在滑過時改變底色。'],
+                ['actionAriaLabel', 'string', '開啟 {name}', '整列可以點開時，讀屏念出的名稱。'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -71,9 +75,6 @@ export const Overview: Story = {
 
 export const Inspector: Story = {
   name: '元件檢閱器',
-  parameters: {
-    docs: { description: { story: '切換顯示模式和上傳狀態，再調整進度。完成時無論輸入多少，進度條都會填滿。' } },
-  },
   args: {
     name: 'Alan Profile.png',
     mode: 'rich',
@@ -91,9 +92,11 @@ export const Inspector: Story = {
     thumbnailSrc: { control: 'text' },
   },
   render: (args) => (
-    <div className="max-w-lg">
-      <FileItem {...args} />
-    </div>
+    <ExampleSection title="切換樣式與狀態" description="在 Controls 切換顯示模式和上傳狀態，再調整進度。完成時無論輸入多少，進度條都會填滿。">
+      <div className="max-w-lg">
+        <FileItem {...args} />
+      </div>
+    </ExampleSection>
   ),
 }
 
@@ -125,7 +128,7 @@ export const ColorMatrix: Story = {
                 <Td><TokenCell token="--foreground" /></Td>
                 <Td><TokenCell token="--fg-secondary" /></Td>
                 <Td><TokenCell token="--info" display="--info(inProgress)" /></Td>
-                <Td>—(只顯示 bar)</Td>
+                <Td>豐富樣式顯示百分比 <TokenCell token="--fg-secondary" />，緊湊樣式只有進度條</Td>
               </tr>
               <tr>
                 <Td mono>completed</Td>
@@ -154,7 +157,7 @@ export const ColorMatrix: Story = {
               <tr><Th>Mode / State</Th><Th>Background</Th><Th>Rationale</Th></tr>
             </thead>
             <tbody>
-              <tr><Td mono>rich + surface=form(all status)</Td><Td><TokenCell token="--surface" /> + border</Td><Td>card(border + rounded + bg-surface)—— 附件在表單 / 訊息裡要自成一張卡,邊框讓每個檔案視覺獨立</Td></tr>
+              <tr><Td mono>rich + surface=form(all status)</Td><Td><TokenCell token="--surface" /> + <TokenCell token="--border" /></Td><Td>附件放在表單或訊息裡，靠邊框讓每個檔案各自成一張卡片。</Td></tr>
               <tr><Td mono>rich + surface=upload-manager(all status)</Td><Td><code>無邊框無 bg、直角(列鋪滿面板寬)</code></Td><Td>面板自身是容器,avatar 作 item 邊界。詳 spec「邊框 / 背景」表</Td></tr>
               <tr><Td mono>compact 無 status</Td><Td><TokenCell token="--secondary" /> (= neutral-3)</Td><Td>靜態 pill,對齊 Badge low / ProgressBar track SSOT</Td></tr>
               <tr><Td mono>compact 有 status</Td><Td><code>transparent</code></Td><Td>底部 progress bar 作 permanent affordance(分隔線型)</Td></tr>
@@ -166,31 +169,6 @@ export const ColorMatrix: Story = {
             </tbody>
           </DocTable>
       </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-export const ModeMatrix: Story = {
-  name: '模式對照（緊湊 vs 豐富）',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="豐富樣式" description="左側保留縮圖位置，檔名下方可放檔案大小與上傳說明。">
-        <div className="flex flex-col gap-2 max-w-lg">
-          <FileItem name="Q1-report.pdf" description="2.4 MB · 已上傳" mode="rich" />
-          <FileItem name="Alan Profile.png" description="7.5 MB" mode="rich" thumbnailSrc={ALAN_PROFILE_PNG} />
-          <FileItem name="contract.pdf" description="1.2 MB · 上傳中 45%" status="uploading" progress={45} mode="rich" />
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="緊湊樣式（預設）" description="以迴紋針取代縮圖，只在錯誤時顯示說明。">
-        <div className="flex flex-col gap-1 max-w-lg">
-          <FileItem name="users.csv" mode="compact" status="completed" progress={100} />
-          <FileItem name="orders.json" mode="compact" status="uploading" progress={42} />
-          <FileItem name="products.xlsx" mode="compact" status="error" description="檔案格式不支援" />
-          <FileItem name="logs.txt" mode="compact" status="completed" progress={100} />
-        </div>
-      </ExampleSection>
-
     </ExampleStack>
   ),
 }
@@ -224,14 +202,13 @@ export const SizeMatrix: Story = {
   ),
 }
 
-// 狀態行為的四張卡各自接上真的反應(原本這些鈕都沒有 onClick;錯誤列兩顆鈕原本自己包一層 gap-1 只剩 4px):
-// 取消 / 移除 = 那一列拿掉;重試 = 回到上傳中、跑完變完成;已完成的列滑過時綠勾換成下載(hover-swap,不再另放一顆下載鈕);
-// static.pdf 點列用 FileViewer 開,它的下載鈕跳通知。
+// 狀態行為的四張卡各自接上真的反應:取消 / 移除 = 那一列拿掉;完成、失敗的狀態圖示在滑過 / 聚焦時換成下載、重試(不另放一顆);
+// 重試 = 回到上傳中、跑完變完成;「報名須知.pdf」點列用 FileViewer 開,它的下載鈕跳通知。
 const STATE_FILES: DemoFile[] = [
-  { uid: 'state-uploading', name: 'uploading.pdf', mimeType: 'application/pdf', status: 'uploading', progress: 60, uploadingText: '2.4 MB · 上傳中 60%', size: '2.4 MB' },
-  { uid: 'state-completed', name: 'completed.pdf', mimeType: 'application/pdf', status: 'completed', size: '2.4 MB', description: '2.4 MB · 已上傳' },
-  { uid: 'state-error', name: 'error.pdf', mimeType: 'application/pdf', status: 'error', size: '2.4 MB', errorText: '網路中斷，請重試', errorLog: false },
-  { uid: 'state-static', name: 'static.pdf', mimeType: 'application/pdf', size: '1.2 MB', description: '已儲存 · 1.2 MB' },
+  { uid: 'state-uploading', name: '場地平面圖.pdf', mimeType: 'application/pdf', status: 'uploading', progress: 60, uploadingText: '2.4 MB · 上傳中 60%', size: '2.4 MB' },
+  { uid: 'state-completed', name: '活動企劃書.pdf', mimeType: 'application/pdf', status: 'completed', size: '2.4 MB', description: '2.4 MB · 已上傳' },
+  { uid: 'state-error', name: '場地租借合約.pdf', mimeType: 'application/pdf', status: 'error', size: '2.4 MB', errorText: '網路中斷，請重試。', errorLog: false },
+  { uid: 'state-static', name: '報名須知.pdf', mimeType: 'application/pdf', size: '1.2 MB', description: '已儲存 · 1.2 MB' },
 ]
 
 export const StateBehavior: Story = {
@@ -243,7 +220,7 @@ export const StateBehavior: Story = {
         <Toaster />
         {/* 兩則有標題的範例上下疊:距離由標題級數決定(共用 ExampleStack;typography.spec.md「文件樣式」) */}
         <ExampleStack className="max-w-lg">
-          <ExampleSection title="上傳中、完成、失敗與已儲存" description="只有最後一列提供開檔操作。試著把指標從檔名移到下載鈕，觀察整列和按鈕分別如何回應。">
+          <ExampleSection title="上傳中、完成、失敗與已儲存" description="把指標移到完成的檔案，勾號會換成下載。移到失敗的檔案，叉號會換成重試。沒有提供下載或重試時，圖示維持原樣。只有最後一列能點開，所以只有它會整列變色。">
             <div className="flex flex-col gap-2">
               {demo.files.map((f) => {
                 const base = demo.itemProps(f)
@@ -252,14 +229,7 @@ export const StateBehavior: Story = {
                 }
                 if (f.status === 'completed') return <FileItem key={f.uid} mode="rich" {...base} actions={undefined} />
                 if (f.status === 'error') {
-                  // 兩顆動作鈕直接交給 actions 槽:槽距由元件的 ItemSuffix 擁有(8px),不自己包一層 flex
-                  return (
-                    <FileItem key={f.uid} mode="rich" {...base} onRetry={undefined}
-                      actions={<>
-                        <Button variant="text" size="xs" iconOnly startIcon={RotateCw} aria-label={`重試 ${f.name}`} onClick={() => demo.retry(f.uid)} />
-                        <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={`移除 ${f.name}`} onClick={() => demo.remove(f.uid)} />
-                      </>} />
-                  )
+                  return <FileItem key={f.uid} mode="rich" {...base} actions={<Button variant="text" size="xs" iconOnly startIcon={X} aria-label={`移除 ${f.name}`} onClick={() => demo.remove(f.uid)} />} />
                 }
                 return (
                   <FileItem key={f.uid} mode="rich" {...base} onClick={() => demo.open(f.uid)}

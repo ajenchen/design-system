@@ -17,41 +17,6 @@ const meta: Meta = {
 }
 export default meta
 
-// 同一則通知在兩種頁面主題下的外觀。欄標供 overlay-story-contract-invariant.mjs R6 讀取。
-function StaticToast({ pageTheme }: { pageTheme: 'light' | 'dark' }) {
-  const [shown, setShown] = useState(true)
-  return (
-    <ExampleGroup>
-      <SpecLabel strong>{pageTheme} mode</SpecLabel>
-      {/* @layout-space-magic-ok: 依 layoutSpace.spec.md「刻意固定」的視覺平衡原則，示範框留 32px 內距展示陰影，陰影來源見 toast.spec.md「Container 架構」。 */}
-      <div data-theme={pageTheme} className="p-8 rounded-md bg-canvas text-foreground border border-divider">
-        <div className="w-[360px]">
-          {shown && (
-            <ToastSurface
-              variant="success"
-              title="報表已匯出"
-              description="「第三季營收.csv」已下載到這部裝置"
-              onDismiss={() => setShown(false)}
-              inverseTheme={pageTheme === 'light' ? 'dark' : 'light'}
-            />
-          )}
-        </div>
-      </div>
-    </ExampleGroup>
-  )
-}
-
-export const WithDescription = {
-  name: '有標題與描述',
-  parameters: { docs: { description: { story: '兩則靜態範例顯示同一份報表的匯出結果。標題交代結果，說明補上檔名和位置。' } } },
-  render: () => (
-    <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
-      <StaticToast pageTheme="light" />
-      <StaticToast pageTheme="dark" />
-    </div>
-  ),
-}
-
 function ResultNotifications() {
   const [report, setReport] = useState<'none' | 'ready' | 'open'>('none')
   return (
@@ -79,7 +44,44 @@ function ResultNotifications() {
 
 export const Interactive = {
   name: '點擊觸發通知',
+  parameters: { docs: { description: { story: '一件工作只報一次結果。「匯入資料」處理 120 筆，也合成一則，寫出成功和略過的筆數。按「查看」看是哪幾筆。通知消失後，按頁面上的「查看匯入紀錄」也看得到。' } } },
   render: () => <ResultNotifications />,
+}
+
+// 同一則通知在兩種頁面主題下的外觀。欄標供 overlay-story-contract-invariant.mjs R6 讀取。
+function StaticToast({ pageTheme }: { pageTheme: 'light' | 'dark' }) {
+  const [shown, setShown] = useState(true)
+  return (
+    <ExampleGroup>
+      <SpecLabel strong>{pageTheme} mode</SpecLabel>
+      {/* @layout-space-magic-ok: 依 layoutSpace.spec.md「刻意固定」的視覺平衡原則，示範框留 32px 內距展示陰影，陰影來源見 toast.spec.md「Container 架構」。 */}
+      <div data-theme={pageTheme} className="p-8 rounded-md bg-canvas text-foreground border border-divider">
+        <div className="w-[360px]">
+          {shown && (
+            <ToastSurface
+              variant="success"
+              title="報表已匯出"
+              description="「第三季營收.csv」已下載到這部裝置"
+              onDismiss={() => setShown(false)}
+              inverseTheme={pageTheme === 'light' ? 'dark' : 'light'}
+            />
+          )}
+        </div>
+      </div>
+    </ExampleGroup>
+  )
+}
+
+// 只給檢查看(test-only):淺、深兩種頁面各畫一則;讀者看的對照在設計規格頁「色彩對照表」
+export const WithDescription = {
+  name: '有標題與描述',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
+      <StaticToast pageTheme="light" />
+      <StaticToast pageTheme="dark" />
+    </div>
+  ),
 }
 
 // 朗讀區域互動 —— 只給閘看(test-only):Sonner 寫死的 polite 視覺區塊與 DS 自己的兩個朗讀區,連續相同訊息也要每次播報。

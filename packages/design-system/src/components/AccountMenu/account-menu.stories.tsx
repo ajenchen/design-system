@@ -5,6 +5,7 @@ import * as React from 'react'
 import { fn } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AccountMenu } from './account-menu'
+import { I18nProvider, type I18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
@@ -56,15 +57,25 @@ function GlobalHeaderWithAccount({ user }: { user: React.ComponentProps<typeof A
   )
 }
 
-export const GlobalHeaderEntry: StoryObj<{ showStatus: boolean }> = {
+/** 英文產品的選單用字:整個 app 根包一次 I18nProvider(這裡只包這一則),沒給的維持中文 */
+const ENGLISH_MENU: I18nLabels = {
+  'account-menu': { triggerAriaLabel: 'Account and settings', profile: 'Profile', settings: 'Settings', signOut: 'Sign out' },
+}
+
+export const GlobalHeaderEntry: StoryObj<{ showStatus: boolean; english: boolean }> = {
   name: '全域標頭帳號入口',
-  args: { showStatus: true },
-  argTypes: { showStatus: { name: '顯示線上狀態', control: 'boolean' } },
-  parameters: {
-    docs: { description: { story: '點右側頭像核對帳號。顯示線上狀態時，讀屏也會讀出「線上」。選單只記錄操作，不會真的登出。' } },
+  args: { showStatus: true, english: false },
+  argTypes: {
+    showStatus: { name: '顯示線上狀態', control: 'boolean' },
+    english: { name: '英文介面', control: 'boolean' },
   },
-  render: ({ showStatus }) => (
-    <GlobalHeaderWithAccount user={showStatus ? { ...DEMO_USER, avatar: { ...DEMO_USER.avatar, status: 'online' } } : DEMO_USER} />
+  parameters: {
+    docs: { description: { story: '點右側頭像核對帳號。顯示線上狀態時，讀屏也會讀出「線上」。換成英文介面時只換用字，姓名在上、登出獨立一組的排法不變。選單只記錄操作，不會真的登出。' } },
+  },
+  render: ({ showStatus, english }) => (
+    <I18nProvider labels={english ? ENGLISH_MENU : {}}>
+      <GlobalHeaderWithAccount user={showStatus ? { ...DEMO_USER, avatar: { ...DEMO_USER.avatar, status: 'online' } } : DEMO_USER} />
+    </I18nProvider>
   ),
 }
 

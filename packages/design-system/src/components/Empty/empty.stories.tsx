@@ -31,11 +31,7 @@ type Story = StoryObj<typeof Empty>
 
 // 每一則的按鈕都做它說的那件事(稽核 L020:清除篩選 → 清單恢復、建立 → 開 Dialog;user 2026-09-08 F-S2 看得到的按鈕都要能動)。
 // 前兩則放在 Empty 真正的住處 —— DataTable 的空狀態(empty.spec.md「現有消費者」DataTable 列)。
-// 動作放在表格上方(搜尋框的清除鈕、工具列的「建立任務」),空狀態只寫說明 —— 同 DataTable 設計原則「空 / 錯誤 / 載入中的對應元件」
-// 那則正例的寫法(emptyState 的說明指向上方的「新增商品」)。
-// 為什麼不把按鈕放進空狀態:這是 2026-10-28 a11y 閘的實測結果(AI 量的,不是規格原文)—— 按鈕放進 DataTable 空狀態,axe 判
-// aria-required-children。data-table.spec.md 的 ARIA 段只寫到空表時 Empty 塊不掛 rowgroup、也不帶 tabIndex / 名稱,沒有講按鈕;
-// 根因(空狀態能不能放動作)交 data 家族處理。
+// 這兩則的動作放在表格上方(搜尋框的清除鈕、工具列的「建立任務」),空狀態只寫說明。DataTable 的空狀態裡也能放按鈕,見 DataTable 展示「空狀態」。
 
 /* ── 搜尋無結果:訂單表搜客戶,清除搜尋 → 清單回來 ─────────────────────────── */
 function OrderSearch() {
@@ -56,25 +52,29 @@ function OrderSearch() {
           endAction={query ? { icon: X, label: '清除搜尋', onClick: () => setQuery('') } : undefined}
         />
       </div>
-      <DataTable
-        columns={orderColumns}
-        data={rows}
-        getRowId={(r) => r.id}
-        maxHeight="none"
-        emptyState={
-          <Empty
-            icon={SearchX}
-            title="找不到相符的訂單"
-            description="換個客戶名稱，或清除搜尋查看全部訂單。"
-          />
-        }
-      />
+      {/* aria-live + 標題帶搜尋詞:結果變空時讀屏念得出來(empty.spec.md「A11y 預設」搜尋無結果那一列) */}
+      <div aria-live="polite">
+        <DataTable
+          columns={orderColumns}
+          data={rows}
+          getRowId={(r) => r.id}
+          maxHeight="none"
+          emptyState={
+            <Empty
+              icon={SearchX}
+              title={`找不到符合「${query.trim()}」的訂單`}
+              description="換個客戶名稱，或清除搜尋查看全部訂單。"
+            />
+          }
+        />
+      </div>
     </div>
   )
 }
 
 export const SearchNoResults: Story = {
   name: '搜尋無結果',
+  parameters: { docs: { description: { story: '標題寫出搜尋詞，讓人確認自己找的是什麼。清除搜尋後，訂單會回來。' } } },
   render: () => <OrderSearch />,
 }
 
@@ -151,6 +151,7 @@ function SprintBacklog() {
 
 export const NoTasks: Story = {
   name: '空清單',
+  parameters: { docs: { description: { story: '說明寫出第一步和按鈕的位置。建立任務後，提示就換成清單。' } } },
   render: () => (
     <>
       {/* Toaster:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個) */}

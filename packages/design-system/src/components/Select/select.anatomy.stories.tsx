@@ -1,8 +1,5 @@
-// @anatomy-rationale:
-//   StateBehavior covered by ColorMatrix「Mode x State 色彩對照」段(3 mode ×
-//     4 state + edit error 3 sub-states + text vs tag 模式色彩差異)。Select
-//     的狀態本身就是 mode × state 的色彩 token 組合,集中於 ColorMatrix 比拆
-//     5. 更直觀。
+// @anatomy-rationale: (2026-12-23 複查)
+//   StateBehavior N/A — 四種模式、滑過、聚焦與錯誤的外觀是輸入欄位共用的(正本 ../Field/field-controls.spec.md「Mode」),看 Field 展示「四種模式怎麼選」與 Field 設計規格「色彩對照表」;打開清單與鍵盤在本頁「無障礙與鍵盤」。
 import type { Meta } from '@storybook/react-vite'
 import { expect } from 'storybook/test'
 import { useState, useEffect } from 'react'
@@ -10,8 +7,8 @@ import { Flag } from 'lucide-react'
 import { Select, type SelectOption } from './select'
 import { CATEGORICAL_HUES, CAT_SUBTLE_TOKENS, type CategoricalColor, type CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -27,7 +24,6 @@ export default meta
 type ModeKey = 'edit' | 'readonly' | 'disabled'
 type DisplayKey = 'plain' | 'tag'
 type SizeKey = 'sm' | 'md' | 'lg'
-type StateKey = 'default' | 'hover' | 'focus' | 'error' | 'disabled'
 
 const MODES: ModeKey[] = ['edit', 'readonly', 'disabled']
 const DISPLAYS: DisplayKey[] = ['plain', 'tag']
@@ -41,43 +37,16 @@ const statusOptions = [
 
 interface ColorSpec { bg: string; text: string; border: string; icon: string }
 
-// ── Token map: mode x state ────────────────────────────────────────────────
+// ── Token map(靜止狀態;滑過、聚焦與錯誤的外框色是欄位共用的,見 Field 設計規格「色彩對照表」)──
 // Traced from field-wrapper.tsx cva (fieldWrapperStyles) + select.tsx
-const TOKEN_MAP: Record<ModeKey, Record<StateKey, ColorSpec>> = {
-  edit: {
-    default:  { bg: '--surface',     text: '--foreground',  border: '--border',       icon: '--fg-muted' },
-    hover:    { bg: '--surface',     text: '--foreground',  border: '--border-hover', icon: '--fg-muted' },
-    focus:    { bg: '--surface',     text: '--foreground',  border: '--primary',      icon: '--fg-muted' },
-    error:    { bg: '--surface',     text: '--foreground',  border: '--error',        icon: '--fg-muted' },
-    disabled: { bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent',    icon: '--fg-disabled' },
-  },
-  // readonly wrapper 為 bg-readonly、無 hover;focus 欄 = **鍵盤**聚焦 → 透明邊框轉主色(field-wrapper.tsx readonly compound;
-  // 滑鼠點不變,2026-11-11 field-controls.spec.md「Focus 行為」readonly 段;2026-09-10 起就該是主色,本表原寫透明已過時)。mode prop 勝 disabled
-  readonly: {
-    default:  { bg: '--bg-readonly', text: '--foreground',  border: 'transparent', icon: '—' },
-    hover:    { bg: '--bg-readonly', text: '--foreground',  border: 'transparent', icon: '—' },
-    focus:    { bg: '--bg-readonly', text: '--foreground',  border: '--primary',   icon: '—' },
-    error:    { bg: '--bg-readonly', text: '--foreground',  border: 'transparent', icon: '—' },
-    disabled: { bg: '--bg-readonly', text: '--foreground',  border: 'transparent', icon: '—' },
-  },
-  disabled: {
-    default:  { bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent', icon: '--fg-disabled' },
-    hover:    { bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent', icon: '--fg-disabled' },
-    focus:    { bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent', icon: '--fg-disabled' },
-    error:    { bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent', icon: '--fg-disabled' },
-    disabled: { bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent', icon: '--fg-disabled' },
-  },
-}
-
-// Error state tokens (edit only) — traced from select.tsx#Select(trigger)
-// border-error hover:border-error-hover, focus-within:border-error
-const ERROR_TOKENS: Record<StateKey, ColorSpec> = {
-  default:  { bg: '--surface', text: '--foreground', border: '--error',       icon: '--fg-muted' },
-  hover:    { bg: '--surface', text: '--foreground', border: '--error-hover', icon: '--fg-muted' },
-  focus:    { bg: '--surface', text: '--foreground', border: '--error',       icon: '--fg-muted' },
-  error:    { bg: '--surface', text: '--foreground', border: '--error',       icon: '--fg-muted' },
+const TOKEN_MAP: Record<ModeKey, ColorSpec> = {
+  edit:     { bg: '--surface',     text: '--foreground',  border: '--border',   icon: '--fg-muted' },
+  readonly: { bg: '--bg-readonly', text: '--foreground',  border: 'transparent', icon: '—' },
   disabled: { bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent', icon: '--fg-disabled' },
 }
+
+// 錯誤只在 edit 模式看得到 — traced from select.tsx#Select(trigger)
+const ERROR_TOKENS: ColorSpec = { bg: '--surface', text: '--foreground', border: '--error', icon: '--fg-muted' }
 
 interface SizeSpec {
   heightToken: string; height: string
@@ -182,7 +151,14 @@ export const Overview = {
                 ['onChange', '(value: string) => void', '—', '值變更回呼'],
                 ['placeholder', 'string', '—', '未選值時的提示文字'],
                 ['clearable', 'boolean', 'false', '有值時顯示 clear 按鈕（僅 edit 模式）'],
-                ['searchable', 'boolean', 'false', '啟用搜尋(desktop 時 field 變 input，打字即篩選)'],
+                ['width', "'fill' | 'hug' | number", "'fill'", '撐滿容器、貼合內容，或固定寬度（px）'],
+                ['minWidth', 'number', '—', '清單最小寬度，只能比預設的 240px 和欄位寬更寬'],
+                ['maxHeight', 'number | string', '—', '清單高度上限，預設讓最後一列露出一半'],
+                ['virtualScroll', 'boolean', 'false', '只畫看得到的選項，上千個時才開'],
+                ['creatable', 'boolean', 'false', '搜尋不到同名選項時，清單底部可直接建立。需搭配 searchable'],
+                ['onCreate', '(value: string) => void', '—', '建立新選項時呼叫，帶入打的字'],
+                ['createLabel', '(query: string) => string', "直接使用「{query}」", '建立那一列的文字'],
+                ['searchable', 'boolean', 'false', '在欄位裡打字篩選清單'],
                 ['loading', 'boolean', 'false', '讀取、驗證或儲存目前值。在箭頭左側顯示進度並標記 aria-busy，仍可選取'],
                 ['optionsLoading', 'boolean', 'false', '讀取清單。無可顯示的選項時顯示載入列，本機保留舊選項，遠端清空舊結果'],
                 ['filterOption', 'boolean', 'true', '遠端搜尋傳 false，直接列出回傳結果'],
@@ -227,7 +203,7 @@ const InspectorInner = () => {
   useEffect(() => { if (mode !== 'edit') setError(false) }, [mode])
 
   const s = SIZE_SPECS[size]
-  const colors = error ? ERROR_TOKENS.default : TOKEN_MAP[mode].default
+  const colors = error ? ERROR_TOKENS : TOKEN_MAP[mode]
   const isTag = display === 'tag'
 
   return (
@@ -437,17 +413,15 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="切換尺寸、模式與圖示，對照欄位實際使用的外觀和間距。">
+    <ExampleSection title="元件檢閱器" description={<>切換尺寸、顯示方式與圖示，對照實際的高度與內距。高度、外框色與四種模式是輸入欄位共用的，對照見 <StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">Field 設計規格</StoryLink>。標籤的 12 種顏色見 <StoryLink kind="Design System/Components/Tag/設計規格" name="色彩對照表">Tag 設計規格</StoryLink>。</>}>
       <InspectorInner />
     </ExampleSection>
   ),
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   3. 色彩對照表 — Mode × State Token Matrix
+   3. 色彩對照表 — 停用時標籤的顏色(外框色各狀態共用,見 Field 設計規格「色彩對照表」)
    ═══════════════════════════════════════════════════════════════════════════ */
-
-const COLOR_STATES: StateKey[] = ['default', 'hover', 'focus', 'disabled']
 
 // ── tag 模式 × 全部類別色(2026-11-25)──────────────────────────────────────
 // 消費的 SSOT:tokens/categorical-color.ts `CATEGORICAL_HUES` / `CategoricalColor` / `CAT_SUBTLE_TOKENS`(Tag 淡底 = step-1、字 = step-7);
@@ -474,81 +448,30 @@ void ({ value: 'growth', label: '成長', tagVariant: 'pink' } satisfies SelectO
 export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
+    <ExampleSection title="停用時標籤的顏色" description="欄位停用時底色變灰，標籤維持原本的顏色，仍認得出狀態。純文字的值則跟著變淡。">
+      <DocTable align="middle">
+        <thead><tr><Th>模式</Th><Th>標籤</Th><Th>純文字</Th></tr></thead>
+        <tbody>
+          {MODES.map((m) => (
+            <tr key={m}>
+              <Td mono>{m}</Td>
+              <Td><Select aria-label={`議題標籤(${m} · 標籤)`} mode={m} display="tag" options={issueLabelOptions} value="red" size="sm" /></Td>
+              <Td><Select aria-label={`議題標籤(${m} · 純文字)`} mode={m} options={issueLabelOptions} value="red" size="sm" /></Td>
+            </tr>
+          ))}
+        </tbody>
+      </DocTable>
+    </ExampleSection>
+  ),
+}
+
+// 回歸鎖(play 斷言),不是給讀者看的範例:選項的 tagVariant 有沒有照樣轉到欄位上的標籤(select.tsx optionTagColor)。
+// 12 種顏色本身的對照表在 Tag 設計規格「色彩對照表」。
+export const TagColorContract = {
+  name: '標籤顏色對照(回歸鎖)',
+  tags: ['test-only'],
+  render: () => (
     <ExampleStack>
-      <ExampleSection title="各模式的欄位色彩" description="plain 與 tag 共用欄位外框色彩。hover 與 focus 要把滑鼠移到欄位上，或用 Tab 停到欄位才會顯示。切換主題可對照實際顏色。">
-        {/* ── Normal: mode x state ── */}
-        <DocTable>
-            <thead><tr><Th>Mode</Th>{COLOR_STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
-            <tbody>
-              {MODES.map((m) => (
-                <tr key={m}>
-                  <Td mono>{m}</Td>
-                  {COLOR_STATES.map((st) => {
-                    const stateKey = m === 'disabled' ? 'disabled' : st
-                    const resolvedMode = m === 'disabled' ? 'disabled' : m
-                    return (
-                      <Td key={st} className="min-w-[180px]">
-                        <Select aria-label={`狀態(${resolvedMode} · ${st})`}
-                          // edit 列的停用欄:不寫 mode、只傳 disabled(寫了 mode 就照 mode,disabled 不生效;Field/field-context.ts useResolvedFieldMode)
-                          mode={m === 'edit' && st === 'disabled' ? undefined : resolvedMode}
-                          options={statusOptions}
-                          value="active"
-                          size="sm"
-                          disabled={m === 'disabled' || st === 'disabled'}
-                        />
-                        <TokenAnnotation colors={TOKEN_MAP[resolvedMode][stateKey]} />
-                      </Td>
-                    )
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </DocTable>
-
-        {/* ── Error state (edit only) ── */}
-      </ExampleSection>
-      <ExampleSection title="error = true（僅 edit 模式有視覺效果）">
-        <DocTable>
-            <thead><tr><Th>State</Th>{(['default', 'hover', 'focus'] as const).map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
-            <tbody>
-              <tr>
-                <Td mono>edit + error</Td>
-                {(['default', 'hover', 'focus'] as const).map((st) => (
-                  <Td key={st} className="min-w-[180px]">
-                    <Select aria-label={`狀態(edit + error · ${st})`} options={statusOptions} value="active" size="sm" error />
-                    <TokenAnnotation colors={ERROR_TOKENS[st]} />
-                  </Td>
-                ))}
-              </tr>
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-
-      {/* ── Tag mode color comparison ── */}
-      <ExampleSection title="純文字與標籤的色彩差異">
-        <DocTable align="middle">
-            <thead><tr><Th>Mode</Th><Th>plain 模式</Th><Th>tag 模式</Th><Th>差異說明</Th></tr></thead>
-            <tbody>
-              {MODES.map((m) => (
-                <tr key={m}>
-                  <Td mono>{m}</Td>
-                  <Td>
-                    <Select aria-label={`狀態(${m} · text 模式)`} mode={m} display="plain" options={statusOptions} value="active" size="sm" disabled={m === 'disabled'} />
-                  </Td>
-                  <Td>
-                    <Select aria-label={`狀態(${m} · tag 模式)`} mode={m} display="tag" options={statusOptions} value="active" size="sm" disabled={m === 'disabled'} />
-                  </Td>
-                  <Td>
-                    {m === 'edit' && '標籤依 tagVariant 取色'}
-                    {m === 'readonly' && '欄位背景改為 bg-readonly'}
-                    {m === 'disabled' && '欄位背景改為 bg-disabled，標籤維持原色'}
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-
       {/* ── tag 模式 × 全部類別色 ── */}
       <ExampleSection title="標籤色票" description="tagVariant 接受 neutral 或 12 種類別色。未指定或無法辨識時，欄位顯示中性標籤，清單顯示純文字。">
         <DocTable align="middle">
@@ -604,130 +527,33 @@ export const ColorMatrix = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   4. 尺寸對照表 — Size Token Comparison
+   4. 尺寸對照表 — 標籤離邊框多遠
    ═══════════════════════════════════════════════════════════════════════════ */
 
+// 高度、左右內距、間距、字級與圖示跟同尺寸的輸入欄位相同,不在這裡重列(Field 設計規格「尺寸對照表」);檢閱器切尺寸看得到實際值。
+// 三種尺寸的標籤置中與四邊等距由 tag-field-vertical-inset.mjs 開這一則量,拿掉前先換量測對象。
 export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
-    <ExampleStack>
-      <ExampleSection title="Size Token 對照" description="每個 size 對應的 token 一覽。Field 高度使用 --field-height-* semantic token（rem），與 Button 共用。density 切換由系統自動處理。">
-        {/* ── text mode token table ── */}
-      </ExampleSection>
-      <ExampleSection title="text 模式">
-        <DocTable>
-            <thead><tr>
-              <Th>屬性</Th>
-              {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
-            </tr></thead>
-            <tbody>
-              {([
-                { label: '高度', get: (s: SizeSpec) => ({ token: s.heightToken, sub: s.height }) },
-                { label: '左右內距', get: (s: SizeSpec) => ({ token: s.pxToken, sub: s.px }) },
-                { label: '元素間距', get: (s: SizeSpec) => ({ token: s.gapToken, sub: s.gap }) },
-                { label: '字體', get: (s: SizeSpec) => ({ token: s.fontToken, sub: s.font }) },
-                { label: 'Icon 尺寸', get: (s: SizeSpec) => ({ token: undefined, sub: `${s.icon}px` }) },
-              ]).map((row) => (
-                <tr key={row.label}>
-                  <Td>{row.label}</Td>
-                  {SIZES.map((sz) => {
-                    const { token, sub } = row.get(SIZE_SPECS[sz])
-                    return (
-                      <Td key={sz} mono>
-                        {token && <div className="text-fg-secondary">{token}</div>}
-                        {sub && <SpecLabel as="div">{sub}</SpecLabel>}
-                      </Td>
-                    )
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-
-      {/* ── tag mode additional tokens ── */}
-      <ExampleSection title="tag 模式額外 token" description={<>tag 模式的 padding 用 calc() 公式讓 Tag 四邊等距：px = (field-height − 2px 邊框 − tag-height) / 2（sm/md 3px、lg 5px）。右側 paddingRight 固定 12px（--field-px token）。</>}>
-        <DocTable>
-            <thead><tr>
-              <Th>屬性</Th>
-              {SIZES.map((sz) => <Th key={sz}>{sz}</Th>)}
-            </tr></thead>
-            <tbody>
-              <tr>
-                <Td>Tag 尺寸</Td>
-                {SIZES.map((sz) => (
-                  <Td key={sz} mono>
-                    <div className="text-fg-secondary">{sz === 'sm' ? 'tag-sm' : sz === 'md' ? 'tag-md' : 'tag-lg'}</div>
-                    <SpecLabel as="div">{SIZE_SPECS[sz].tagHeight}</SpecLabel>
-                  </Td>
-                ))}
-              </tr>
-              <tr>
-                <Td>tagPadding (px)</Td>
-                {SIZES.map((sz) => (
-                  <Td key={sz} mono>
-                    <div className="text-fg-secondary">calc()</div>
-                    <SpecLabel as="div">{SIZE_SPECS[sz].tagPaddingFormula}</SpecLabel>
-                  </Td>
-                ))}
-              </tr>
-              <tr>
-                <Td>paddingRight</Td>
-                {SIZES.map((sz) => (
-                  <Td key={sz} mono>
-                    <div className="text-fg-secondary">var(--field-px)</div>
-                    <SpecLabel as="div">12px（固定）</SpecLabel>
-                  </Td>
-                ))}
-              </tr>
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-
-      {/* ── Visual preview: text mode ── */}
-      <ExampleSection title="預覽 — text 模式">
-        <DocTable align="middle">
-            <thead><tr>
-              <Th>Mode</Th>
-              {SIZES.map((sz) => <Th key={sz}>{sz}</Th>)}
-            </tr></thead>
-            <tbody>
+    <ExampleSection title="標籤離邊框多遠" description="標籤離上緣、下緣和左緣一樣遠，右側固定留 12px 給箭頭。欄位高度、字級與圖示大小，在元件檢閱器切換尺寸就看得到。">
+      <DocTable align="middle">
+        <thead><tr><Th>尺寸</Th><Th>標籤高度</Th><Th>離邊框的距離</Th>{MODES.map((m) => <Th key={m}>{m}</Th>)}</tr></thead>
+        <tbody>
+          {SIZES.map((sz) => (
+            <tr key={sz}>
+              <Td mono>{sz}</Td>
+              <Td mono>{SIZE_SPECS[sz].tagHeight}</Td>
+              <Td mono>{SIZE_SPECS[sz].tagPaddingFormula}</Td>
               {MODES.map((m) => (
-                <tr key={m}>
-                  <Td mono>{m}</Td>
-                  {SIZES.map((sz) => (
-                    <Td key={sz}>
-                      <Select aria-label={`狀態(${m} · ${sz} · text 模式)`} mode={m} display="plain" size={sz} options={statusOptions} value="active" disabled={m === 'disabled'} />
-                    </Td>
-                  ))}
-                </tr>
+                <Td key={m}>
+                  <Select aria-label={`狀態(${m} · ${sz} · 標籤)`} mode={m} display="tag" size={sz} options={statusOptions} value="active" />
+                </Td>
               ))}
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-
-      {/* ── Visual preview: tag mode ── */}
-      <ExampleSection title="預覽 — tag 模式">
-        <DocTable align="middle">
-            <thead><tr>
-              <Th>Mode</Th>
-              {SIZES.map((sz) => <Th key={sz}>{sz}</Th>)}
-            </tr></thead>
-            <tbody>
-              {MODES.map((m) => (
-                <tr key={m}>
-                  <Td mono>{m}</Td>
-                  {SIZES.map((sz) => (
-                    <Td key={sz}>
-                      <Select aria-label={`狀態(${m} · ${sz} · tag 模式)`} mode={m} display="tag" size={sz} options={statusOptions} value="active" disabled={m === 'disabled'} />
-                    </Td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-    </ExampleStack>
+            </tr>
+          ))}
+        </tbody>
+      </DocTable>
+    </ExampleSection>
   ),
 }
 
@@ -748,7 +574,6 @@ export const Accessibility = {
         <li>啟用 clearable 且搜尋字為空時，Backspace 清除選取並朗讀移除訊息。不可搜尋時須先收起清單。</li>
       </TutorialList>
       <DocText><b>焦點</b>　Field 以主色邊框標示聚焦。</DocText>
-      <DocText><b>驗證</b>:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。</DocText>
     </ExampleSection>
   ),
 }

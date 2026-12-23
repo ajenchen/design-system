@@ -1,14 +1,7 @@
-// @anatomy-rationale: 規則主人 = packages/design-system/src/components/Tooltip/tooltip.spec.md
-//   ColorMatrix N/A — Tooltip 色彩固定(--tooltip bg + white text,內部 wrapper
-//     強制 data-theme="dark"),無 variant × state 色彩矩陣。所有色彩 token 已
-//     於 Inspector「Token Details」面板列出。
-//   SizeMatrix N/A — Tooltip 不提供 size prop;尺寸固定 text-body(14px)+
-//     px-3 py-2 + max-w-[280px]
-//     ——tooltip 是 micro UI、不縮放。
-//   StateBehavior represented as PlacementReference + Inspector — Tooltip 無
-//     hover / focus / active(自身就是 hover affordance);實際行為差異在
-//     placement(top / right / bottom / left + 動畫方向)由 PlacementReference(3.)
-//     涵蓋,warm-up timing 由 Overview 段落涵蓋。
+// @anatomy-rationale: 規則主人 = packages/design-system/src/components/Tooltip/tooltip.spec.md(2026-12-23 複查)
+//   ColorMatrix N/A — 只有一種顏色(--tooltip 底、內層固定 data-theme="dark"),淺色與深色的色值列在 Inspector 的 Token Details。
+//   SizeMatrix N/A — 沒有 size prop;字級、內距與 280px 上限列在 Inspector 的 Token Details。
+//   StateBehavior N/A — 只有出現與消失:方向、換邊與動畫在 Inspector 切 side 就看得到,首次等待與連續查看寫在 Overview「連續查看提示」。
 import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { Download, Settings } from 'lucide-react'
@@ -17,8 +10,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 import { Button } from '../Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, DocText, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Tooltip/設計規格',
@@ -166,11 +159,12 @@ const InspectorInner = () => {
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[340px]">
           {/* @layout-space-magic-ok: 上下 64px 是留給展開的提示框的位置(提示框浮在按鈕外面),左右照 layoutSpace.spec.md 規則 1 */}
           <div className="px-[var(--layout-space-loose)] py-16 rounded-md bg-canvas border border-divider flex items-center justify-center">
-            <Tooltip defaultOpen>
+            {/* key:換方向就重新掛上,提示才會在新的一側打開(defaultOpen 只看第一次掛上) */}
+            <Tooltip key={side} defaultOpen>
               <TooltipTrigger asChild>
                 <Button variant="tertiary" startIcon={Settings} size="sm" onClick={fn().mockName('開啟欄位設定')}>欄位設定</Button>
               </TooltipTrigger>
-              <TooltipContent side={side}>調整資料表的欄位顯示與排序</TooltipContent>
+              <TooltipContent side={side}>顯示與排序</TooltipContent>
             </Tooltip>
           </div>
 
@@ -239,6 +233,12 @@ const InspectorInner = () => {
             <PropRow label="sideOffset">
               <TkVal token="sideOffset={8}" value="8px" />
             </PropRow>
+            <PropRow label="collision">
+              <TkVal token="collisionPadding={8}" value="離視窗邊緣 8px，不夠就換到對側" />
+            </PropRow>
+            <PropRow label="motion">
+              <TkVal token="fade-in-0 zoom-in-95" value="從觸發點那一側滑入 8px，離場淡出縮小" />
+            </PropRow>
             <PropRow label="shadow">
               <TkVal token="--elevation-200" />
             </PropRow>
@@ -258,71 +258,13 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="切換 side 預覽位置，右側列出顏色和尺寸。">
+    <ExampleSection
+      title="切換方向"
+      description={<>切換 side，提示會在新的一側打開。靠近視窗邊緣放不下時，自動換到對側。控制項停用時要說明原因，見 Button 的<StoryLink kind="Design System/Components/Button/展示" name="停用">停用</StoryLink>。</>}
+    >
       <InspectorInner />
     </ExampleSection>
   ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   3. 方向與間距
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-export const PlacementReference = {
-  name: '方向與間距',
-  render: () => {
-    // 四方向以工具列常見操作示範,方位由外部 mono 標籤標示,Tooltip 提供對應說明。
-    const placementDemo: Record<SideKey, { label: string; tip: string }> = {
-      top: { label: '複製連結', tip: '複製此頁面的公開分享連結' },
-      right: { label: '封存專案', tip: '封存後可還原' },
-      bottom: { label: '重新整理', tip: '重新載入最新資料' },
-      left: { label: '更多操作', tip: '檢視其他操作' },
-    }
-    return (
-    <ExampleStack>
-      <ExampleSection title="四個方向" description="side 指定優先方向。預設與視窗邊緣至少相隔 8px，空間不足時自動換邊。">
-      <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] max-w-3xl md:grid-cols-2">
-        {(['top', 'right', 'bottom', 'left'] as const).map((s) => (
-          <div key={s} className="flex flex-col gap-2 items-start">
-            <SpecLabel strong mono>side="{s}"</SpecLabel>
-            {/* @layout-space-magic-ok: 上下 64px 是留給展開的提示框的位置(提示框浮在按鈕外面),左右照 layoutSpace.spec.md 規則 1 */}
-            <div className="px-[var(--layout-space-loose)] py-16 rounded-md bg-canvas border border-divider flex items-center justify-center w-full">
-              <Tooltip defaultOpen>
-                <TooltipTrigger asChild>
-                  {/* 工具列的真實動作:按了記到 Storybook「Actions」面板 */}
-                  <Button variant="tertiary" size="sm" onClick={fn().mockName(placementDemo[s].label)}>{placementDemo[s].label}</Button>
-                </TooltipTrigger>
-                <TooltipContent side={s}>{placementDemo[s].tip}</TooltipContent>
-              </Tooltip>
-            </div>
-          </div>
-        ))}
-      </div>
-      </ExampleSection>
-
-      {/* Animation */}
-      <ExampleSection title="動畫" description="依實際顯示方向滑入。">
-        <ExampleGroup>
-          <DocTable>
-            <thead><tr><Th>Side</Th><Th>進場動畫</Th><Th>出場動畫</Th></tr></thead>
-            <tbody>
-              {[
-                ['top', 'slide-in-from-bottom-2', '同「共通」'],
-                ['right', 'slide-in-from-left-2', '同「共通」'],
-                ['bottom', 'slide-in-from-top-2', '同「共通」'],
-                ['left', 'slide-in-from-right-2', '同「共通」'],
-              ].map(([side, enter, exit]) => (
-                <tr key={side}><Td mono>{side}</Td><Td mono>{enter}</Td><Td>{exit}</Td></tr>
-              ))}
-              <tr><Td mono>共通</Td><Td mono>fade-in-0 + zoom-in-95</Td><Td mono>fade-out-0 + zoom-out-95</Td></tr>
-            </tbody>
-          </DocTable>
-          <ExampleCaption>縮放原點由 <code>--radix-tooltip-content-transform-origin</code> 決定。</ExampleCaption>
-        </ExampleGroup>
-      </ExampleSection>
-    </ExampleStack>
-    )
-  },
 }
 
 // ── Accessibility ─────────────────────────────────────────────────────────
@@ -332,9 +274,9 @@ export const Accessibility = {
   render: () => (
     <ExampleSection title="鍵盤與讀屏" paragraph>
       <TutorialList>
-        <li>按 Tab 聚焦時顯示提示，焦點和焦點框都留在觸發點。按 Esc 關閉，或按 Tab 移往下一項。</li>
+        <li>按 Tab 聚焦時立刻顯示提示，不用等待，焦點和焦點框都留在觸發點。按 Esc 關閉，或按 Tab 移往下一項。</li>
+        <li>在觸控螢幕上按住觸發點，等同滑鼠停在上面。點一下則直接執行，不出現提示。</li>
         <li>觸發點以 <code>aria-describedby</code> 連到 <code>role="tooltip"</code>。若提示與讀屏名稱相同，省略這份描述，保留原有描述。</li>
-        <li>文字對比至少 4.5:1，介面元素至少 3:1（WCAG AA）。</li>
       </TutorialList>
       <DocText><a href="https://www.radix-ui.com/primitives/docs/components/tooltip#accessibility" target="_blank" rel="noreferrer">Radix 鍵盤操作說明</a></DocText>
     </ExampleSection>

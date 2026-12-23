@@ -97,7 +97,7 @@ DatePicker 用**本 DS 自建的 DateGrid** + Popover,不用瀏覽器原生 `<in
 
 月份標題、‹ › 按鈕與星期列的樣式見 `../DateGrid/date-grid.spec.md`「Nav button canonical」與「Weekday header canonical」。
 
-完整 class 對照見 anatomy `CalendarTokens` story(class 欄直接 import `../DateGrid/date-grid.tsx` 的 `DATE_GRID_CLASSNAMES` 等,不手抄)。
+完整 class 對照見 anatomy 的 test-only `CalendarTokens` story(class 欄直接 import `../DateGrid/date-grid.tsx` 的 `DATE_GRID_CLASSNAMES` 等,不手抄)。
 
 ### Spacing canonical(2026-04-21 對齊 user 附圖)
 
@@ -360,7 +360,7 @@ View / readonly / disabled 模式(含 DataTable cell)與 Edit 模式 trigger 文
 - **Range**:「順序不合」與 `disabledDate` 任一成立就不可選(同一支判斷,`date-picker.tsx` `isDayDisabled`)。順序不合 = 選結束日時早於開始日、選開始日時晚於結束日;同一天不算。起訖兩端都不能落在不可選的日子;區間中間跨過不可選的日子不另擋(本參數只管「能不能點那一天」)。
 - **可打字**(`typeable`):打進一個不可選的日期 = 跟解析失敗同一條路(`aria-invalid`、保留草稿讓使用者修,見「驗證時機」)【AI 推導 2026-11-26】。
 - **後端給清單**:在函式裡查那份清單;清單還在抓時怎麼辦見「邊界案例」Loading 那條。
-- **範例**:`date-picker.stories.tsx`「不可選日期:門市維修預約」(週末與 12/25 不可選,可打字)。
+- **範例**:`date-picker.stories.tsx`「不可選日期:門市維修預約」(週末、12/25 與今天不可選,可打字)。
 - **命名**:不叫 `disabled`,那是整個欄位停用。與 [Ant DatePicker](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/date-picker/index.en-US.md) 同名同義「disabledDate — Specify the date that cannot be selected」;DataTable 日期欄的 `meta.disabledDate` 照這支再多傳一個列。
 - **「此刻」在今天不可選時停用**(user 2026-11-28 對「日期時間選擇面板底下的「此刻」鈕，在今天不能選的時候要不要變成停用」回「好」):`disabledDate(今天)` 為真時走 Button `aria-disabled`(長相照 `../Button/button.spec.md`「狀態疊加」表 `aria-disabled` 列、按了不做事、Tab 停得到),Tooltip 說明原因,字走 `labels.nowDisabledReason`,預設「今天不可選」【AI 推導】。
   - 不帶時間的「今天」(單日 `needConfirm`、`DatePicker.Range` 不帶時間 —— 區間的「不可選」照上面 Range 那條,順序不合也算)同樣停用、同一個原因(`DatePicker.Range` 也收 `labels`):同一顆鈕、同一個停用規則(`../Tooltip/tooltip.spec.md`「觸發點是停用的控件」),修前按下會把不可選的今天寫進值(bug 修正,不是 user 原話)。

@@ -99,7 +99,7 @@ Checkbox 和 Radio 是**選擇控件**:長相共用一套,差別只有形狀和�
 | (a) 單獨一個即時生效的設定,跟一般動作並列:聊天室選單「全寬顯示」、任務列表 ⋮「隱藏已完成和已取消」 | 開關外觀(user 定):`indicator="switch"`,開關畫在列尾 | 字是功能名,心裡想的是「開 / 關它」 |
 | (b) 從一組裡挑幾個:顯示哪幾欄、篩選哪幾個狀態、多選的 Chip 溢出選單 | 預設 `indicator="checkbox"`(前綴勾選框) | 字是成員名,心裡想的是「選這幾個」 |
 | (c) 勾了還要按「套用」才生效 | 不放選單 → 面板(`Popover`):一份可勾的清單走清單列(`Command`)、底部「取消 / 套用」(判準 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」);只有表單裡的欄位(跟別的欄位一起隨送出生效)才用 `Checkbox` | 選單項點了就生效,裝不下這個流程 |
-| (d) 互斥選一個 | 選了要留在選單裡看結果、可能再改(列密度、排序方式、變更類型)→ `DropdownMenuRadioItem`;選了就完成、回到頁面(切分頁、單選的 Chip 溢出選單、設定狀態)→ `DropdownMenuItem` + `selected` | 不是布林,不用勾選框(`../../patterns/element-anatomy/item-anatomy.spec.md` 規則 B「選擇語意必須對應指示器視覺」)。留不留的差別 = `../DropdownMenu/dropdown-menu.spec.md`「Item 類型」兩者選中後關不關。例:DropdownMenu 展示「選項前綴:工作項類型」 |
+| (d) 互斥選一個 | 選了要留在選單裡看結果、可能再改(列密度、排序方式、變更類型)→ `DropdownMenuRadioItem`;選了就完成、回到頁面(切分頁、單選的 Chip 溢出選單、設定狀態)→ `DropdownMenuItem` + `selected` | 不是布林,不用勾選框(`../../patterns/element-anatomy/item-anatomy.spec.md` 規則 B「選擇語意必須對應指示器視覺」)。留不留的差別 = `../DropdownMenu/dropdown-menu.spec.md`「Item 類型」兩者選中後關不關。例:Tabs 展示「放不下時用選單或捲動」 |
 
 - 不要把 `<Switch>` / `<Checkbox>` 放進 `DropdownMenuItem`(`../DropdownMenu/dropdown-menu.spec.md`「禁止事項」;產品 repo 由寫入檢查擋)。
 - DataTable 欄位顯示面板不是選單:它是浮層裡可拖曳排序的清單,顯示 / 隱藏是列上的眼睛圖示鈕(`../DataTable/data-table.spec.md`「欄位顯示面板的固定零件」)。

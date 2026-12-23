@@ -23,11 +23,6 @@ const meta: Meta = {
   title: 'Design System/Internal Patterns/Overlay Surface',
   parameters: {
     layout: 'padded',
-    docs: {
-      description: {
-        component: '浮層分為標題、內容和操作列。這裡示範共用結構，實際組裝請用各元件提供的標題與內容區。',
-      },
-    },
   },
 }
 
@@ -56,8 +51,11 @@ function Shell({ children, className, inert }: { children: ReactNode; className?
 // 三段式結構:Header(border-b)/ Body / Footer(border-t)各自的 padding 契約。
 // 對標 Dialog「邀請成員」場景;header title = modal-tier typography(text-body-lg font-medium)。
 // 這一則只示範版面:整個外殼 inert(不可互動的示意,按鈕不會假裝能按);可操作的版本見 Dialog 展示。
+// 測試專用:讀者看「內文捲動」就有同樣三段;內容短、不捲的這個狀態留給 header-first-gap、layout-body-edges 與
+// overlay-footer-gutter 三支閘量。
 export const ThreePartStructure: Story = {
   name: '三段式結構',
+  tags: ['test-only'],
   render: () => (
     <ExampleSection description="這是靜態示意。標題與操作列各自帶分隔線，內容區不必再加線。">
       <Shell className="w-[420px] max-w-full" inert>
@@ -90,7 +88,7 @@ export const ThreePartStructure: Story = {
 // 鍵盤焦點的驗證搬到下面 test-only 的「內文捲動(鍵盤)」,展示這則不再留著程式造出的焦點。
 function BodyScrollDemo() {
   return (
-    <ExampleSection description="用 Tab 移到條款，再按方向鍵捲動。標題與操作列會留在原位，按鈕僅供示意。">
+    <ExampleSection description="標題與操作列留在原位，各自帶一條分隔線，內容區不必再加線。用 Tab 移到條款後，按方向鍵捲動。按鈕僅供示意，實際組裝請用各元件提供的標題與內容區。">
       <Shell className="flex h-[280px] w-[420px] max-w-full flex-col">
         <SurfaceHeader {...INERT_SPREAD}>
           <h2 className="flex-1 min-w-0 text-body-lg font-medium text-foreground"><TruncatedText display="block">服務條款更新</TruncatedText></h2>

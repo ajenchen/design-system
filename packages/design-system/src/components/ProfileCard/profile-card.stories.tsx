@@ -31,6 +31,9 @@ function ProfileCardHover({ person }: { person: SamplePerson }) {
 
 export const Default = {
   name: '懸停展開 ProfileCard',
+  parameters: {
+    docs: { description: { story: '滑鼠停在頭像上，或用 Tab 移到頭像，約 0.7 秒後展開名片。移開或按 Esc 就收起。換人時名片一樣寬，長的狀態訊息自動換行。把名片傳給 Avatar 的 `hoverCard` 就有這些行為。開關、位置和外框由 HoverCard 處理，ProfileCard 只排卡裡的內容。' } },
+  },
   render: () => (
     // @layout-space-magic-ok: 四周 64px 畫布留白是範例原值(與已發布版同值,F-S8),讓開著的人員卡落在 story 畫布內;規格沒寫這個值(放行章 (d))
     <div className="p-16 flex flex-col gap-[var(--layout-space-loose)]">
@@ -46,9 +49,7 @@ export const Default = {
 // 開著的樣子直接放在浮層外殼裡(同設計規格頁的外殼寫法:HOVER_CARD_SURFACE_CLASS,不另加內距或框),截圖看得到(M15)。
 export const ActionDisabledWithReason = {
   name: '暫時不能通話(說明原因)',
-  parameters: {
-    docs: { description: { story: 'Bella 離線時仍可傳訊息。這張名片直接展開，滑過「語音通話」或按 Tab 聚焦即可查看停用原因。' } },
-  },
+  tags: ['test-only'],
   render: () => (
     <div className={cn(HOVER_CARD_SURFACE_CLASS, 'w-fit overflow-hidden')}>
       {buildPersonProfileCard({

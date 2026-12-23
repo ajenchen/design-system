@@ -69,7 +69,9 @@ export const Vertical: Story = {
 // @story-history: 選單內的分隔由 DropdownMenuSeparator 負責，見 DropdownMenu 展示。
 
 /* ── 在 DescriptionList 之間 ────────────────────────────────────────── */
+// 只給檢查量:線上下各一份 loose(scripts/gates/browser/section-gap-invariant.mjs)。公開頁看「水平」
 export const BetweenSections: Story = {
+  tags: ['test-only'],
   name: '在 DescriptionList 區塊之間',
   render: () => (
     <div className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md flex flex-col gap-[var(--layout-space-loose)]">
@@ -85,7 +87,8 @@ export const BetweenSections: Story = {
           <DescriptionItem label="Email">ada.chen@example.com</DescriptionItem>
         </DescriptionList>
       </div>
-      <Separator decorative={false} />
+      {/* 兩區各有標題 → 線只是視覺(separator.spec.md「A11y 預設」判斷),用預設的 decorative */}
+      <Separator />
       <div>
         <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">團隊資訊</h3>
         <DescriptionList cols={1}>

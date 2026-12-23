@@ -8,15 +8,9 @@ import { Toaster, toast } from '@/design-system/components/Toast/toast'
 const meta: Meta<typeof Notice> = {
   title: 'Design System/Internal/Notice/展示',
   component: Notice,
-  tags: ['!dev'],
+  tags: ['!dev'], // 內部元件不進側欄:產品拿不到它,讀者看設計原則和用到它的元件頁
   parameters: {
     layout: 'padded',
-    docs: {
-      description: {
-        component:
-          'Alert 和 Toast 共用 Notice。下方示範操作後如何更新通知，或改用 Toast 回報結果。',
-      },
-    },
   },
 }
 export default meta
@@ -35,7 +29,9 @@ function StorageAlert() {
   )
 }
 
+// 測試專用:給 visual-assertions.json 的基準圖。通知隨結果換內容的用法,讀者看 Alert 展示頁。
 export const InlineVariants: Story = {
+  tags: ['test-only'],
   name: '上傳超過容量的檔案',
   render: () => (
     <div className="max-w-2xl">

@@ -141,7 +141,7 @@ sm 和 md 視覺相同。沒寫 `size` 時跟著 `<Field>`。規則 → `../Sele
 ### 設定列 vs 水平 Field(2026-04-20;2026-10-21 S1 甲改)
 
 - **設定列**(一列一個開關,有沒有說明都一樣):用自帶標題的 `<Switch label description>`,標題靠左、開關在列尾,列與列對齊、好掃描。列與列之間照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 3「跨範疇 + parallel」= `loose`(每列各管一件事)。
-- **`<Field orientation="horizontal">` 裡**:跟其他控件同起點,**不自動靠右,不需要 consumer 傳 className**;同一張表單混著 Input / SegmentedControl 等控件時就是這一種(例:`field.stories.tsx`「SegmentedControl 作為 Field 控制元件」混合表單段)。同一畫面有好幾個水平 Field → 搭配 `FieldGroup labelWidth={...}`,否則標籤長短不一、開關左緣參差(`../Field/field-group.spec.md`「FieldGroup `labelWidth` cascade」)。
+- **`<Field orientation="horizontal">` 裡**:跟其他控件同起點,**不自動靠右,不需要 consumer 傳 className**;同一張表單混著 Input / SegmentedControl 等控件時就是這一種(例:`field.stories.tsx`「SegmentedControl 作為 Field 控制元件」(test-only)混合表單段)。同一畫面有好幾個水平 Field → 搭配 `FieldGroup labelWidth={...}`,否則標籤長短不一、開關左緣參差(`../Field/field-group.spec.md`「FieldGroup `labelWidth` cascade」)。
 - **閱讀情境**(同一組裡有就地編輯,例:詳情面板):標籤在左時開關往右內縮到同一欄就地編輯框內的字線(`--field-bleed`),跟看得見的值在同一條線;標籤在上時不動。範圍與理由住 `../Field/field.spec.md`「閱讀情境」(唯一住所);Switch 只負責在 Field 裡掛「沒有框的值」記號(`fieldFramelessValueProps`)。
 
 ### 對齊情境:Settings list vs Form edit(2026-04-20)
@@ -172,7 +172,7 @@ sm 和 md 視覺相同。沒寫 `size` 時跟著 `<Field>`。規則 → `../Sele
 
 ## 為何無 ColorMatrix
 
-Switch 只有一套色彩(ON / OFF / 停用),全部在 `StateBehavior` story;另做 ColorMatrix 就是複製一份。設計規格頁 = `Overview` + `Inspector` + `SizeMatrix` + `StateBehavior` + `LabelIntegration`(Field 包裝後的 label / description)+ `Accessibility`。
+Switch 只有一套色彩(ON / OFF / 停用),全部在 `StateBehavior` story;另做 ColorMatrix 就是複製一份。設計規格頁 = `Overview` + `Inspector` + `SizeMatrix` + `StateBehavior` + `Accessibility`。
 
 ---
 

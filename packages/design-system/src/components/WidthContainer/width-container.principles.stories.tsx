@@ -1,5 +1,5 @@
 // @principles-rationale:(依據 width-container.spec.md)單一 `UsageGuidance`(何時用 / 何時不用 / 和相近元件怎麼選)。WidthContainer 只有一個決策維度
-// (這塊內容要不要最大寬、掛在哪一層),寬窄的版面關係住設計規格頁「寬窄對照」,不另開原則 story。
+// (這塊內容要不要最大寬、掛在哪一層),寬窄的版面關係在設計規格頁「元件檢閱器」切換,不另開原則 story。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { WidthContainer } from './width-container'
@@ -20,9 +20,9 @@ type Story = StoryObj
 
 const TutorialRule = createTutorialRule({ examples: true })
 
-/** 一個內容區(虛線框 = 區塊邊,模擬主區或右側面板的寬)。 */
+/** 一個內容區(虛線框 = 區塊邊,模擬主區或右側面板的寬)。`width` 是上限:畫面比它窄時跟著縮,不讓整頁左右捲。 */
 const Region = ({ width, children }: { width: number; children: React.ReactNode }) => (
-  <div style={{ width }} className="rounded-md border border-dashed border-border py-[var(--layout-space-loose)]">{children}</div>
+  <div style={{ maxWidth: width }} className="w-full rounded-md border border-dashed border-border py-[var(--layout-space-loose)]">{children}</div>
 )
 
 const ProfileFields = () => (
@@ -73,9 +73,10 @@ export const UsageGuidance: Story = {
               </FieldGroup>
             </div>
           </Region>
-          <ExampleCaption warn>同樣是 400px，表單右側留下大片空白。</ExampleCaption>
+          <ExampleCaption warn>同樣是 400px，畫面較寬時右側會留下大片空白。</ExampleCaption>
         </TutorialRule>
         <DocText>主區或面板已用 WidthContainer 時，拿掉外層另加的左右內距，避免窄處重複留白。</DocText>
+        <DocText>整頁的表格與看板要用滿寬度，不要包 WidthContainer。同一個對話框裡可以<StoryLink kind="Design System/Components/WidthContainer/展示" name="同一個對話框裡的窄表單與寬表格">表格填滿、表單限寬</StoryLink>。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>
@@ -83,7 +84,7 @@ export const UsageGuidance: Story = {
           <li>整個對話框都太寬，調整對話框的 <code>width</code>。若只有某個分頁的表單需要較窄，僅在該頁加 WidthContainer，會沿用對話框已有的兩側內距。</li>
           <li>要改主區或側邊面板本身的寬度，改用 AppShell 的寬度設定。</li>
         </TutorialList>
-        <StoryLink kind="Design System/Components/WidthContainer/設計規格" name="寬窄對照">查看有無寬度上限的差別</StoryLink>
+        <StoryLink kind="Design System/Components/WidthContainer/設計規格" name="元件檢閱器">查看有無寬度上限的差別</StoryLink>
       </UsageSection>
     </TutorialPage>
   ),

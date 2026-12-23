@@ -194,7 +194,7 @@ import { WidthContainer } from '@qijenchen/design-system'
 ## 為何無 ColorMatrix / SizeMatrix / StateBehavior
 
 - **無 color token**:本身不畫任何東西(沒有底色、邊框)。
-- **無 size**:唯一的尺寸是使用端給的 `maxWidth` 數字;loose 跟密度走,不是元件檔位。版面關係用設計規格頁「寬窄對照」呈現。
+- **無 size**:唯一的尺寸是使用端給的 `maxWidth` 數字;loose 跟密度走,不是元件檔位。版面關係在設計規格頁「元件檢閱器」切換。
 - **無互動狀態**:不可聚焦、不可點。
 
 ## A11y 預設

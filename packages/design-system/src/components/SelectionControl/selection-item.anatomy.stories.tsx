@@ -1,8 +1,8 @@
-// @anatomy-rationale:
-//   ColorMatrix represented as PrefixAlignment — SelectionItem 是 layout
+// @anatomy-rationale: 複查 2026-12-23
+//   ColorMatrix represented as SizeMatrix — SelectionItem 是 layout
 //     primitive,本身無色彩變體;label / description 色彩繼承 foreground /
 //     fg-secondary,disabled 統一 fg-disabled。實際視覺決策面向是 prefix 對齊
-//     規則(24px 閾值,inline vs block),由 PrefixAlignment(3.)涵蓋。
+//     規則(24px 閾值,inline vs block),由 SizeMatrix「圖示和頭像對齊哪一行」涵蓋。
 //   StateBehavior N/A — disabled 是唯一視覺狀態(已於 Inspector 切換),hover /
 //     focus 由 control(Checkbox / Radio)承擔,不在 SelectionItem layout 範疇。
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -311,113 +311,18 @@ function SelectionInspector() {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   3. PrefixAlignment — 元件特有(取代 ColorMatrix,見 spec「為何無 ColorMatrix」)
+   3. SizeMatrix — 尺寸 + 前綴對齊(元件特有的結構規則,取代 ColorMatrix,見 spec「為何無 ColorMatrix」)
+   「圖示和頭像對齊哪一行」由 scripts/gates/browser/row-suffix-first-line-invariant.mjs 量(小頭像對第一行、大頭像對兩行中間)
    ═══════════════════════════════════════════════════════════════════════════ */
 
-export const PrefixAlignment: Story = {
-  name: '圖示和頭像對齊哪一行',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection
-        title="勾選框跟著圖示或頭像對齊"
-        description={<>
-          高度不超過 24px 時對齊第一行，較大的頭像有說明時才對齊兩行文字的中心。同組只要有人有說明，全組都用大頭像，沒有說明的列仍對齊第一行。下表依 sm、md、lg 排列。
-        </>}
-      >
-        <DocTable aria-label="勾選框對齊方式表">
-            <thead>
-              <tr>
-                <Th>條件</Th>
-                <Th>尺寸</Th>
-                <Th>對齊模式</Th>
-                <Th>勾選框對齊</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <Td>圖示</Td>
-                <Td mono>{SIZES.map((s) => ICON_SIZE[s]).join(' / ')}px</Td>
-                <Td mono>inline</Td>
-                <Td>標籤第一行</Td>
-              </tr>
-              <tr>
-                <Td>小頭像</Td>
-                <Td mono>{SIZES.map((s) => AVATAR_SIZE.inline[s]).join(' / ')}px</Td>
-                <Td mono>inline</Td>
-                <Td>標籤第一行</Td>
-              </tr>
-              <tr>
-                <Td>大頭像（快速找，有說明）</Td>
-                <Td mono>{SIZES.map((s) => blockAvatarSize('scanning', s)).join(' / ')}px</Td>
-                <Td mono>block</Td>
-                <Td>兩行文字中心</Td>
-              </tr>
-              <tr>
-                <Td>大頭像（閱讀，有說明）</Td>
-                <Td mono>{SIZES.map((s) => blockAvatarSize('reading', s)).join(' / ')}px</Td>
-                <Td mono>block</Td>
-                <Td>兩行文字中心</Td>
-              </tr>
-            </tbody>
-          </DocTable>
-      </ExampleSection>
+const adaAvatar = (px: number) => ({ src: demoPersonPhoto('Ada Chen', px), alt: 'Ada Chen', color: 'indigo' as const, hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) })
 
-      <ExampleSection title="同一人的兩種顯示方式（md）">
-        <div className="grid grid-cols-2 gap-6 max-w-4xl">
-          <div className="flex flex-col gap-2">
-            <SpecLabel mono>
-              姓名 · {AVATAR_SIZE.inline.md}px
-            </SpecLabel>
-            <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
-              <Checkbox
-                defaultChecked
-                avatar={{ src: demoPersonPhoto('Ada Chen', 48), alt: 'Ada Chen', color: 'indigo', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) }}
-                label="Ada Chen"
-              />
-            </div>
-          </div>
-          <div className="flex flex-col gap-2">
-            <SpecLabel mono>
-              姓名和職稱 · {blockAvatarSize('reading', 'md')}px
-            </SpecLabel>
-            <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
-              <Checkbox
-                defaultChecked
-                avatar={{ src: demoPersonPhoto('Ada Chen', 64), alt: 'Ada Chen', color: 'indigo', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) }}
-                label="Ada Chen"
-                description="Design Engineer · Frontend team"
-              />
-            </div>
-          </div>
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="圖示不隨說明移動">
-        <div className="grid grid-cols-2 gap-6 max-w-4xl">
-          <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
-            <Checkbox
-              defaultChecked
-              icon={Folder}
-              label="存取 Drive 檔案"
-            />
-          </div>
-          <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">
-            <Checkbox
-              defaultChecked
-              icon={Folder}
-              label="存取 Drive 檔案"
-              description="讀取並修改你授權的資料夾"
-            />
-          </div>
-        </div>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   4. SizeMatrix
-   ═══════════════════════════════════════════════════════════════════════════ */
+const ALIGNMENT_SAMPLES = [
+  { caption: `圖示 · ${ICON_SIZE.md}px · 第一行`, sample: <Checkbox defaultChecked icon={Folder} label="存取 Drive 檔案" description="讀取並修改你授權的資料夾" /> },
+  { caption: `小頭像 · ${AVATAR_SIZE.inline.md}px · 第一行`, sample: <Checkbox defaultChecked avatar={adaAvatar(48)} label="Ada Chen" /> },
+  { caption: `大頭像（快速找）· ${blockAvatarSize('scanning', 'md')}px · 兩行中心`, sample: <Checkbox defaultChecked avatar={adaAvatar(64)} label="Ada Chen" description="Design Engineer · Frontend team" readingMode="scanning" /> },
+  { caption: `大頭像（閱讀）· ${blockAvatarSize('reading', 'md')}px · 兩行中心`, sample: <Checkbox defaultChecked avatar={adaAvatar(80)} label="Ada Chen" description="這週值班，通常一小時內回覆" /> },
+]
 
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
@@ -435,6 +340,7 @@ export const SizeMatrix: Story = {
                 <Th>Text tier</Th>
                 <Th>Icon</Th>
                 <Th>小頭像</Th>
+                <Th>大頭像（快速找）</Th>
                 <Th>大頭像（閱讀）</Th>
               </tr>
             </thead>
@@ -448,12 +354,27 @@ export const SizeMatrix: Story = {
                     <Td mono>{spec.text} · {spec.textPx}px</Td>
                     <Td mono>{ICON_SIZE[s]}px</Td>
                     <Td mono>{AVATAR_SIZE.inline[s]}px</Td>
+                    <Td mono>{blockAvatarSize('scanning', s)}px</Td>
                     <Td mono>{blockAvatarSize('reading', s)}px</Td>
                   </tr>
                 )
               })}
             </tbody>
           </DocTable>
+      </ExampleSection>
+
+      <ExampleSection
+        title="圖示和頭像對齊哪一行"
+        description="以 md 為例。圖示和小頭像不超過 24px，勾選框跟著對齊第一行。大頭像有說明時，才一起對齊兩行文字的中心。同組只要有一人有說明，全組都用大頭像，沒有說明的列仍對齊第一行。"
+      >
+        <div className="grid max-w-4xl grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-[var(--layout-space-loose)]">
+          {ALIGNMENT_SAMPLES.map(({ caption, sample }) => (
+            <div key={caption} className="flex flex-col gap-2">
+              <SpecLabel mono>{caption}</SpecLabel>
+              <div className="border border-divider rounded-md p-[var(--layout-space-loose)] bg-muted">{sample}</div>
+            </div>
+          ))}
+        </div>
       </ExampleSection>
 
       <ExampleSection title="各尺寸的單行與雙行選項">

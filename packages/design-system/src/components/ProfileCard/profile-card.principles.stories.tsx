@@ -36,9 +36,12 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <TutorialRule title="回覆留言前先確認協作者的狀態" note="滑過 Alice 的頭像，看看現在適合通話還是留言。">
+        <TutorialRule title="回覆留言前先確認協作者的狀態" note="滑過 Alice 的頭像，看看現在適合通話還是留言。再滑過旁邊的姓名，一般文字不會開卡，以免閱讀時遮住內文。">
           <InlineHoverExample />
         </TutorialRule>
+        <TutorialList>
+          <li>帶連結的人名或提及也可以附名片，點下去仍要直接開啟個人頁。</li>
+        </TutorialList>
       </UsageSection>
 
       <UsageSection kind="whenNot">
@@ -46,8 +49,8 @@ export const UsageGuidance: Story = {
           <PersonDisplay value={samplePersonData(alice)} />
         </TutorialRule>
         <TutorialList>
-          <li>點姓名要前往個人頁，請提供直接連結。編輯角色或權限用 Dialog 或專用頁面。</li>
-          <li>切換自己的帳號或登出，用 AccountMenu。</li>
+          <li>需要常駐的介紹，直接排在頁面上。名片的外框和定位來自浮層，單獨放會缺少這些樣式。</li>
+          <li>編輯角色或權限用 Dialog 或專用頁面。切換自己的帳號或登出，用 AccountMenu。</li>
         </TutorialList>
       </UsageSection>
 
@@ -57,60 +60,6 @@ export const UsageGuidance: Story = {
           <li>只補一句提示用 Tooltip。鍵盤需要操作卡內按鈕時，改用 Popover。</li>
         </TutorialList>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const TriggerContextRule: Story = {
-  name: '觸發點:頭像懸停(不作獨立使用)',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="頭像和連結可預覽，內文姓名保持純文字"
-        note="試著滑過頭像，再滑過旁邊的姓名。一般文字不會開卡，以免閱讀時意外遮住內文。"
-      >
-        <InlineHoverExample />
-      </TutorialRule>
-      <TutorialList>
-        <li>人員頭像附上名片。帶連結的人名或提及也可以提供預覽，但仍要能直接開啟個人頁。</li>
-        <li>需要常駐的介紹時，直接排在頁面上。名片的外框和定位來自浮層，單獨放在頁面上會缺少這些樣式。</li>
-      </TutorialList>
-    </TutorialPage>
-  ),
-}
-
-// ── 寬度固定 ────────────────────────────────────────────────────────────────
-
-export const FixedWidthRule: Story = {
-  name: '寬度固定 320px',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="換人時讓卡片保持同寬"
-        note="依序滑過兩個頭像。狀態訊息長短不同，長文字會換行，無須另設浮層寬度。"
-      >
-        <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Avatar src={SAMPLE_PEOPLE.bob.avatarSrc} alt={SAMPLE_PEOPLE.bob.name} size={32} hoverCard={samplePersonCard(SAMPLE_PEOPLE.bob)} />
-          <Avatar src={alice.avatarSrc} alt={alice.name} size={32} hoverCard={samplePersonCard(alice)} />
-        </div>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-// ── 結構選擇 ────────────────────────────────────────────────────────────
-
-export const SectionRule: Story = {
-  name: '區段的出現規則',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule title="狀態尚未載入時，先隱藏狀態區" note="滑過 Ada 的頭像。狀態未知時不顯示離線，仍可查看她的部門和員工編號。">
-        <PersonDisplay value={{ ...samplePersonData(SAMPLE_PEOPLE.ada), status: undefined, statusMessage: undefined }} />
-      </TutorialRule>
-      <TutorialList>
-        <li>頭像、姓名、ID 和員工編號一律顯示，缺值的欄位以「-」表示。</li>
-        <li>保留「傳訊息」、「語音通話」及「查看更多」。只有一項暫時不可用時，<StoryLink kind="Design System/Components/ProfileCard/展示" name="暫時不能通話(說明原因)">只停用該項並說明原因</StoryLink>。</li>
-      </TutorialList>
     </TutorialPage>
   ),
 }

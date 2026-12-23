@@ -231,7 +231,7 @@ try {
     + 'MutationObserver.prototype.observe=function(t,o){if(o&&o.attributeFilter&&o.attributeFilter.indexOf("data-density")>=0)return;return mop.call(this,t,o)}}</script>'
   const iframeNow = readFileSync(iframeHtml, 'utf8')
   writeFileSync(iframeHtml, iframeNow.replace('<head>', '<head>' + FREEZE_JS))
-  // ㉕(2026-12-02,G1–G7;BL-177 列拖曳的落點):只打展示「列拖曳 × 虛擬捲動」與第一行夾具(依 story id 分;其他範例不受影響),
+  // ㉕(2026-12-02,G1–G7;BL-177 列拖曳的落點):只打展示「列拖曳重排」與第一行夾具(依 story id 分;其他範例不受影響),
   //   拖曳中(浮影在)document.elementsFromPoint 一律回空 = 落點判定看不到指標底下的列 →
   //   G1 / G2 / G6 / G7(該有落點的情境)紅在「沒有落點」—— 不是儀器失效:G 組的儀器只量元素外框,不呼叫 elementsFromPoint;
   //   G3–G5(表頭上 / 表格外 / 原位放開,本來就該沒有落點)照綠,原始碼規則式照綠。判定在下方「㉕ 的判定」那一段。

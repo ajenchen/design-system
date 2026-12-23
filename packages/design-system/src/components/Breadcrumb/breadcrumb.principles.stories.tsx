@@ -50,8 +50,10 @@ export const UsageGuidance: Story = {
           </Breadcrumb>
         </TutorialRule>
         <TutorialList>
-          <li>圖示可標出起點。最後一項和<StoryLink kind="Design System/Components/Breadcrumb/展示" name="用路徑確認目前頁面">頁面標題</StoryLink>同名，只有上層可點擊。按 Tab 應<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="狀態行為">略過目前頁面</StoryLink>。</li>
-          <li>路徑太長時<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="長路徑收合（Ellipsis）">收起中間層級</StoryLink>，保留能分辨位置的上層。例如多個頁面都叫「編輯角色」，就多保留「權限」。</li>
+          <li>圖示可標出起點。最後一項和<StoryLink kind="Design System/Components/Breadcrumb/展示" name="用路徑確認目前頁面">頁面標題</StoryLink>同名，只有上層可點擊。頁首已有路徑時，最後一項就是頁名，內容區預設不再放大標題，要放就用相同的文字。按 Tab 應<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="無障礙與鍵盤">略過目前頁面</StoryLink>。</li>
+          <li>超過四層時<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="元件檢閱器">收起中間層級</StoryLink>，保留能分辨位置的上層。例如多個頁面都叫「編輯角色」，就多保留「權限」。</li>
+          <li>路徑一律維持一行。放不下時最上層先變窄，目前頁面最後才縮，被截斷的字滑過可看全文。</li>
+          <li>路徑還在查詢時，用 Skeleton 取代整條，元件沒有載入狀態。</li>
         </TutorialList>
       </UsageSection>
 
@@ -60,7 +62,7 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="siblings">
-        <DocText>訂單、顧客和產品沒有上下層關係，切換這些並列的內容用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink>。</DocText>
+        <DocText>同一個專案的總覽、成員和設定沒有上下層關係，切換這些並列的內容用 <StoryLink kind="Design System/Components/Tabs/設計原則" name="使用指引">Tabs</StoryLink>。</DocText>
         <DocText>跨區導覽用 Sidebar，標示結帳進度用 Steps。</DocText>
       </UsageSection>
     </TutorialPage>

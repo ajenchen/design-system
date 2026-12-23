@@ -104,7 +104,7 @@ sm / md 跟 Tag 同階（20/24px），lg 對齊 md（尺寸需求一致，不需
 - **無 ColorMatrix**:trigger 只有一種底色(見「底色與 circle 形狀在頭像堆疊裡」);要色相由消費者在外面包。
 - **無 StateBehavior**:滑過 / 聚焦只觸發 HoverCard 開啟(見 `hover-card.spec.md`),本身沒有 hover / active / disabled / selected 變化。
 
-anatomy story 因此是 `Overview` / `Inspector` / `SizeMatrix`,加上元件特有的 `ShapeMatrix`(circle vs tag)。
+anatomy story 因此是 `Overview` / `Inspector` / `SizeMatrix`(circle 與 tag 兩種形狀並排)。
 
 ---
 

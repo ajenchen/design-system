@@ -5,7 +5,6 @@ import { Tag } from '@/design-system/components/Tag/tag'
 import { CATEGORICAL_HUES } from '@/design-system/tokens/categorical-color'
 import { CheckboxGroup } from './checkbox-group'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
@@ -19,30 +18,9 @@ const meta: Meta<typeof Checkbox> = {
 }
 
 export default meta
-type Story = StoryObj<typeof Checkbox>
-
-export const Modes: Story = {
-  name: '四模式',
-  parameters: {
-    docs: { description: { story: '同一筆同意紀錄，檢視時只顯示勾或叉。獨立的唯讀項保留原色，停用時則變灰。' } },
-  },
-  render: () => (
-    <ExampleStack className="max-w-sm">
-      <ExampleSection title="edit">
-        <Checkbox defaultChecked label="我同意服務條款" />
-      </ExampleSection>
-      <ExampleSection title="view">
-        <Checkbox mode="view" checked aria-label="已同意服務條款" />
-      </ExampleSection>
-      <ExampleSection title="readonly">
-        <Checkbox readOnly checked label="我同意服務條款" />
-      </ExampleSection>
-      <ExampleSection title="disabled">
-        <Checkbox disabled checked label="我同意服務條款" />
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
+/** 只給展示用的開關(Controls 切同一個畫面的條件):群組的排列方向 */
+type DemoArgs = { orientation?: 'vertical' | 'horizontal' }
+type Story = StoryObj<DemoArgs>
 
 export const States: Story = {
   name: '全選與部分勾選',
@@ -75,29 +53,40 @@ export const States: Story = {
   },
 }
 
-export const PartialReadOnly: Story = {
-  name: '唯讀的部分勾選',
+// 只供量測(field-view-typography、layer-order 等檢查與 ci.yml 直接開這一則量四種模式):讀者看 Field 的四種模式對照,勾選框的顏色在設計規格「元件檢閱器」切
+export const Modes: Story = {
+  name: '四模式',
+  tags: ['test-only'],
   parameters: {
-    docs: { description: { story: '五項通知只開了兩項。欄位可以改、唯讀、純檢視時，部分勾選都是同一條橫槓。' } },
+    docs: { description: { story: '同一筆同意紀錄，檢視時只顯示勾或叉。獨立的唯讀項保留原色，停用時則變灰。' } },
   },
   render: () => (
-    <ExampleStack className="max-w-sm">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明) */}
+    <ExampleStack className="max-w-sm">
       <ExampleSection title="edit">
-        <Field><FieldLabel>專案通知</FieldLabel><Checkbox defaultChecked="indeterminate" /></Field>
-      </ExampleSection>
-      <ExampleSection title="readonly">
-        <Field mode="readonly"><FieldLabel>專案通知</FieldLabel><Checkbox checked="indeterminate" /></Field>
+        <Checkbox defaultChecked label="我同意服務條款" />
       </ExampleSection>
       <ExampleSection title="view">
-        <Field mode="view"><FieldLabel>專案通知</FieldLabel><Checkbox checked="indeterminate" /></Field>
+        <Checkbox mode="view" checked aria-label="已同意服務條款" />
+      </ExampleSection>
+      <ExampleSection title="readonly">
+        <Checkbox readOnly checked label="我同意服務條款" />
+      </ExampleSection>
+      <ExampleSection title="disabled">
+        <Checkbox disabled checked label="我同意服務條款" />
       </ExampleSection>
     </ExampleStack>
   ),
 }
 
 export const VerticalGroup: Story = {
-  name: '直式群組',
-  render: () => (
+  name: '一組可複選的項目',
+  args: { orientation: 'vertical' },
+  argTypes: { orientation: { name: '新增類別的排列', control: { type: 'inline-radio', labels: { vertical: '直排', horizontal: '橫排' } }, options: ['vertical', 'horizontal'] } },
+  parameters: {
+    controls: { include: ['新增類別的排列'] },
+    docs: { description: { story: '項目附說明時直排，讀者可以逐項往下讀。只有幾個短選項時，切到橫排比較占用的高度。' } },
+  },
+  render: ({ orientation }) => (
     <ExampleStack className="max-w-md">
       <ExampleSection title="目前販售">
         <CheckboxGroup aria-label="商品類別">
@@ -106,7 +95,7 @@ export const VerticalGroup: Story = {
         </CheckboxGroup>
       </ExampleSection>
       <ExampleSection title="申請新增類別">
-        <CheckboxGroup aria-label="商品類別">
+        <CheckboxGroup aria-label="商品類別" orientation={orientation}>
           <Checkbox label="文具用品" />
           <Checkbox label="辦公家具" description="桌椅、收納櫃與屏風" />
           <Checkbox label="清潔用品" />
@@ -116,8 +105,10 @@ export const VerticalGroup: Story = {
   ),
 }
 
+// 只供量測(radio-group-tab-stop-invariant.mjs 量橫排時的 Tab 順序):讀者在「一組可複選的項目」切橫排
 export const Horizontal: Story = {
   name: '水平排列',
+  tags: ['test-only'],
   render: () => (
     <CheckboxGroup orientation="horizontal" aria-label="通知方式" className="max-w-md">
       <Checkbox label="電子郵件" defaultChecked />

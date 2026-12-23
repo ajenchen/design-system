@@ -2,11 +2,10 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { DescriptionList, DescriptionItem } from './description-list'
 import { Input } from '@/design-system/components/Input/input'
-import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
 import { Button } from '@/design-system/components/Button/button'
 import { DataTable, createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import '@/design-system/components/DataTable/column-types' // ColumnMeta declaration merging
-import { createTutorialRule, DocText, StoryLink, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/DescriptionList/設計原則',
@@ -71,7 +70,22 @@ export const UsageGuidance: Story = {
         </div>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <DocText>若按下「編輯」就會原地變成表單，平時用 <code>Field mode="view"</code>，切換時能保留同一組欄位。</DocText>
+        <TutorialList>
+          <li>整塊資料按「編輯」就原地變成表單，平時用 <code>Field mode="view"</code>，切換時能保留同一組欄位（<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">四種模式怎麼選</StoryLink>）。</li>
+          <li>點一下值就能改，用 <StoryLink kind="Design System/Components/InlineEdit/設計原則" name="使用指引">InlineEdit</StoryLink>。同一塊裡有幾個值不能改，也留在原位，設成 <code>{'editable={false}'}</code>，不要另外拆成一份 DescriptionList。</li>
+        </TutorialList>
+        <TutorialRule
+          title="❌ 把編輯按鈕放進資料值"
+          note="即使按鈕能改值，清單裡的標籤也不會和輸入框建立關聯。人員、Tag 和連結可以放進值裡。"
+        >
+          <div className="max-w-md">
+            <DescriptionList cols={1}>
+              <DescriptionItem label="Email">
+                <EditInDdCounterExample />
+              </DescriptionItem>
+            </DescriptionList>
+          </div>
+        </TutorialRule>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialRule
@@ -92,14 +106,14 @@ export const LayoutRule: Story = {
   name: '直式與橫式怎麼選',
   render: () => (
     <TutorialPage>
-      <TutorialRule title="先看最長的一個值" note={<>直式讓長地址使用整行寬度。若要像<StoryLink kind="Design System/Components/DescriptionList/展示" name="費用申請單">費用申請單</StoryLink>分成兩欄，先確認最長的值仍讀得完。</>}>
+      <TutorialRule title="先看最長的一個值" note={<>直式讓長地址使用整行寬度。若要像<StoryLink kind="Design System/Components/DescriptionList/展示" name="按用途分組的訂單詳情">按用途分組的訂單詳情</StoryLink>分成兩欄，先確認最長的值仍讀得完。</>}>
         <div className="max-w-xs">
           <DescriptionList>
             <DescriptionItem label="收件地址">台北市信義區忠孝東路五段 68 號 18 樓</DescriptionItem>
           </DescriptionList>
         </div>
       </TutorialRule>
-      <TutorialRule title="數值短、需要逐列核對時用橫式" note={<>金額靠右方便比較。內容換行或含頭像時，標籤仍對齊第一行，見<StoryLink kind="Design System/Components/DescriptionList/展示" name="工單詳情">工單詳情</StoryLink>。</>}>
+      <TutorialRule title="數值短、需要逐列核對時用橫式" note={<>金額靠右方便比較。這裡只有三列，不加分隔線。四列以上、標籤長短差很多，或像檔案資訊要逐列查時，打開列間分隔線，見<StoryLink kind="Design System/Components/DescriptionList/展示" name="工單詳情">工單詳情</StoryLink>。</>}>
         <div className="max-w-xs">
           <DescriptionList orientation="horizontal">
             <DescriptionItem label="商品金額">NT$ 1,280</DescriptionItem>
@@ -107,45 +121,6 @@ export const LayoutRule: Story = {
             <DescriptionItem label="應付總額">NT$ 1,340</DescriptionItem>
           </DescriptionList>
         </div>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const NoInteractionRule: Story = {
-  name: '何時改用可編輯欄位',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="需要修改資料時，用 Field 綁定標籤和輸入框"
-        note="試著點擊標籤，焦點會移到對應的輸入框。"
-      >
-        {/* width-container-allow: 設計原則頁的規則示意框 —— 示意框寬跟本頁 DescriptionList 示意同一個(max-w-md);寬度不寫在 FieldGroup 上(field-group.spec.md「表單寬度不歸 FieldGroup」) */}
-        <div className="max-w-md">
-          <FieldGroup>
-            <Field>
-              <FieldLabel>Email</FieldLabel>
-              <Input defaultValue="ada.chen@example.com" />
-            </Field>
-            <Field>
-              <FieldLabel>職稱</FieldLabel>
-              <Input defaultValue="Design Engineer" />
-            </Field>
-          </FieldGroup>
-        </div>
-      </TutorialRule>
-      <TutorialRule
-        title="❌ 把編輯按鈕放進資料值"
-        note="即使按鈕能改值，清單裡的標籤也不會因此和輸入框建立關聯。"
-      >
-        <div className="max-w-md">
-          <DescriptionList cols={1}>
-            <DescriptionItem label="Email">
-              <EditInDdCounterExample />
-            </DescriptionItem>
-          </DescriptionList>
-        </div>
-        <DocText>需要原地修改一個值時，使用 InlineEdit。</DocText>
       </TutorialRule>
     </TutorialPage>
   ),

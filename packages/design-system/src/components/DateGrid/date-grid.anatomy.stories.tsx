@@ -1,9 +1,12 @@
+// @anatomy-rationale: 複查 2026-12-23
+//   Inspector N/A — 月曆沒有可切換的外觀設定(選法、並排月數、語系都由呼叫端固定),原本那頁的尺寸、字級與狀態色
+//     就是下面「尺寸對照表」和「色彩對照表」的同一份資料,留一份。
 import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { zhTW } from 'date-fns/locale/zh-TW'
 import type { DateRange } from 'react-day-picker'
 import { DateGrid, DATE_GRID_CLASSNAMES } from './date-grid'
-import { DocTable, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell, ZONE_COLORS, DocText } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, SpecLabel, Td, Th, TokenCell, DocText } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -48,7 +51,7 @@ const PARTS: Record<PartKey, PartSpec> = {
   weekday:      { label: '星期標頭',    bg: 'transparent',     text: '--foreground',  border: 'transparent', extra: 'text-body font-medium · h-field-sm(28/32 隨 density)' },
   day:          { label: '日格(default)', bg: 'transparent',   text: '--foreground',  border: 'transparent', extra: 'h-field-sm w-[var(--field-height-sm)] rounded-full' },
   daySelected:  { label: 'Selected',     bg: '--primary',       text: '--on-emphasis',   border: 'transparent' },
-  dayToday:     { label: 'Today(未選)', bg: 'transparent',     text: '--foreground',  border: 'transparent', extra: '數字下方藍色底線(underline bar)' },
+  dayToday:     { label: 'Today(未選)', bg: 'transparent',     text: '--foreground',  border: 'transparent', extra: '數字下方 --primary 底線(underline bar)' },
   dayHover:     { label: 'Hover',        bg: 'transparent',     text: '--foreground',  border: '--primary-hover', extra: '未選日外圈 1.5px，背景透明' },
   dayOutside:   { label: 'Outside 月份', bg: 'transparent',     text: '--fg-muted',    border: 'transparent' },
   dayDisabled:  { label: 'Disabled',     bg: '--bg-disabled',   text: '--fg-disabled', border: 'transparent', extra: 'bg-disabled · cursor-not-allowed · native disabled' },
@@ -171,105 +174,7 @@ export const Overview = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   2. 元件檢閱器
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const Z = {
-  pad:   ZONE_COLORS.lime,
-  grid:  ZONE_COLORS.blue,
-  head:  ZONE_COLORS.amber,
-  cell:  ZONE_COLORS.purple,
-}
-
-const Legend = ({ c, label }: { c: typeof Z.pad; label: string }) => (
-  <SpecLabel className="inline-flex items-center gap-1">
-    <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-    <SpecLabel strong style={{ color: c.text }}>{label}</SpecLabel>
-  </SpecLabel>
-)
-
-export const Inspector = {
-  name: '元件檢閱器',
-  render: () => {
-    return (
-      <ExampleSection title="元件檢閱器" description="選另一個日期，比較今天的底線與選取底色。切換密度時，日格與星期標頭一起縮放。">
-        <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
-          <div className="flex flex-col items-start gap-[var(--layout-space-loose)]">
-            <div className="bg-surface-raised border border-border rounded-md">
-              <SelectableMonth initialDay={15} />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Legend c={Z.pad} label="月曆內距" />
-              <Legend c={Z.head} label="月份標題" />
-              <Legend c={Z.cell} label="星期標頭" />
-              <Legend c={Z.grid} label="日格" />
-            </div>
-            <div
-              aria-hidden
-              className="inline-flex flex-col gap-3 rounded-md px-[var(--item-px,var(--field-px))] py-[var(--field-px)]"
-              style={{ background: Z.pad.bg }}
-            >
-              <div className="flex h-field-xs items-center justify-center text-caption" style={{ background: Z.head.bg, color: Z.head.text }}>
-                2026 年 7 月
-              </div>
-              <SpecLabel as="div" className="grid grid-cols-7 gap-1">
-                {['日', '一', '二', '三', '四', '五', '六'].map((d) => (
-                  <div key={d} className="grid size-[var(--field-height-sm)] place-items-center" style={{ background: Z.cell.bg, color: Z.cell.text }}>{d}</div>
-                ))}
-                {Array.from({ length: 7 }, (_, i) => (
-                  <div key={i} className="grid size-[var(--field-height-sm)] place-items-center" style={{ background: Z.grid.bg, color: Z.grid.text }}>{12 + i}</div>
-                ))}
-              </SpecLabel>
-            </div>
-          </div>
-
-          {/* Right: Inspect panel */}
-          <div className="w-[340px] max-w-full border border-divider rounded-md bg-surface overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-              <SpecLabel tone="foreground" strong>日期格規格</SpecLabel>
-            </div>
-
-            <div className="px-4 py-1">
-              <PropGroupTitle>尺寸與間距</PropGroupTitle>
-              <PropRow label="每張月曆內距">左右 --item-px、上下 --field-px · md 12</PropRow>
-              <PropRow label="月份並排">不設 gap · 兩張各自的內距相加(md 24)</PropRow>
-              <PropRow label="日格尺寸">h-field-sm · 28×28 (md) / 32×32 (lg)</PropRow>
-              <PropRow label="星期標頭">與日格共用 --field-height-sm</PropRow>
-              <PropRow label="換月按鈕">size=xs iconOnly · 24×24</PropRow>
-              <PropRow label="格距">border-spacing-1 · 水平與垂直各 4px</PropRow>
-            </div>
-
-            <div className="px-4 py-1">
-              <PropGroupTitle>字體</PropGroupTitle>
-              <PropRow label="月份標題">text-body · font-medium</PropRow>
-              <PropRow label="星期標頭">text-body · font-medium</PropRow>
-              <PropRow label="日格">text-body · font-normal</PropRow>
-            </div>
-
-            <div className="px-4 py-1">
-              <PropGroupTitle>狀態色</PropGroupTitle>
-              <PropRow label="選取底色"><TokenCell token={PARTS.daySelected.bg} /></PropRow>
-              <PropRow label="選取文字"><TokenCell token={PARTS.daySelected.text} /></PropRow>
-              <PropRow label="今天底線"><TokenCell token="--primary" /></PropRow>
-              <PropRow label="滑過外圈"><TokenCell token={PARTS.dayHover.border} /></PropRow>
-              <PropRow label="鄰月文字"><TokenCell token={PARTS.dayOutside.text} /></PropRow>
-            </div>
-
-            <div className="px-4 py-1 pb-3">
-              <PropGroupTitle>外觀</PropGroupTitle>
-              <PropRow label="日格圓角">rounded-full · 圓形</PropRow>
-              <PropRow label="鍵盤焦點">一般格內描邊 2px，選中格向內 3px 畫 1px 白線</PropRow>
-              <PropRow label="滑過時">立即換色</PropRow>
-            </div>
-          </div>
-        </div>
-      </ExampleSection>
-    )
-  },
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   3. 色彩對照 — Part × State Token Matrix
+   2. 色彩對照 — Part × State Token Matrix
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const ColorMatrix = {
@@ -337,7 +242,7 @@ export const ColorMatrix = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   4. 尺寸對照 — DateGrid 固定尺寸說明
+   3. 尺寸對照 — DateGrid 固定尺寸說明
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const SizeMatrix = {
@@ -359,13 +264,13 @@ export const SizeMatrix = {
                 <Td mono>每張月曆(month)</Td>
                 <Td mono>左右 --item-px、上下 --field-px(md 12)</Td>
                 <Td mono>{DATE_GRID_CLASSNAMES.month.split(' ').filter((c) => /^p[xy]-/.test(c)).join(' ')}</Td>
-                <Td>每張月曆自己四周留白;單張時就是面板邊到第一格的距離</Td>
+                <Td>每張月曆自己四周留白。單張時就是面板邊到第一格的距離。</Td>
               </tr>
               <tr>
                 <Td mono>月份 caption</Td>
                 <Td mono>h 24px</Td>
                 <Td mono>h-field-xs</Td>
-                <Td>單行。單月:年月靠左、‹ › 兩顆相鄰一起靠右;多月並排:年月置中、‹ 在第一張左、› 在最後一張右(date-grid.spec.md「Nav button canonical」)</Td>
+                <Td>單月時年月靠左，‹ › 一起靠右。多月並排時年月置中，‹ 在第一張左邊，› 在最後一張右邊。</Td>
               </tr>
               <tr>
                 <Td mono>Nav 按鈕</Td>
@@ -383,13 +288,19 @@ export const SizeMatrix = {
                 <Td mono>日格</Td>
                 <Td mono>28×28 (md) / 32×32 (lg)</Td>
                 <Td mono>h-field-sm w-[var(--field-height-sm)]</Td>
-                <Td>隨 density 縮放</Td>
+                <Td>隨 density 縮放，數字用 text-body 一般字重</Td>
+              </tr>
+              <tr>
+                <Td mono>格距</Td>
+                <Td mono>水平與垂直各 4px</Td>
+                <Td mono>{DATE_GRID_CLASSNAMES.month_grid.split(' ').filter((c) => c.startsWith('border-spacing')).join(' ')}</Td>
+                <Td>不隨 density 改變</Td>
               </tr>
               <tr>
                 <Td mono>月份之間</Td>
                 <Td mono>不設 gap(兩份內距,md 24)</Td>
                 <Td mono>{DATE_GRID_CLASSNAMES.months}</Td>
-                <Td>多月並排時(numberOfMonths ≥ 2);間距來自每張月曆自己的左右內距(date-grid.spec.md「Spacing canonical」)</Td>
+                <Td>多月並排時（numberOfMonths ≥ 2），間距就是每張月曆自己的左右內距。</Td>
               </tr>
             </tbody>
           </DocTable>
@@ -414,7 +325,7 @@ export const SizeMatrix = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   5. Mode 行為 — single / multiple / range
+   4. Mode 行為 — single / multiple / range
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const ModeDemo = () => {
@@ -493,7 +404,7 @@ export const StateBehavior = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   6. Accessibility — react-day-picker 內建 grid pattern
+   5. Accessibility — react-day-picker 內建 grid pattern
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const Accessibility = {

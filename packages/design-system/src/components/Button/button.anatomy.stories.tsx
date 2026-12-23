@@ -105,7 +105,7 @@ const VARIANT_DESC: Record<VariantKey, string> = {
   secondary: '正面與負面選項並存時，代表正面那個',
   tertiary: '最常用——取消、關閉、一般輔助操作',
   text: '低視覺權重，不需強調的輔助動作',
-  link: '外觀像連結的按鈕，不用於操作列',
+  link: '外觀像連結，放在內容區的按鈕旁、句子裡或獨立一行，工具列不用',
 }
 
 // variant 名稱只放在左側 mono 標籤欄；按鈕本體用真實動作文案（禁 variant 名當 label）
@@ -206,7 +206,7 @@ export const Overview = {
                 ['danger', 'boolean', 'false', '套用紅色，與 variant 正交'],
                 ['pressed', 'boolean', '—', 'Toggle 按下狀態（aria-pressed + data-state），僅 secondary/tertiary/text 有視覺效果'],
                 ['pressedTone', "'emphasis'|'neutral'", "'emphasis'", 'pressed 視覺色調:emphasis 藍底 / neutral 灰底,context 決定'],
-                ['size', "'xs'|'sm'|'md'|'lg'", "'md'", 'xs 固定 24px，只放圖示，用在編輯器工具列與列內操作（表格列、檔案列、卡片裡的 ⋯ / 刪除）。sm、md、lg 跟 Field 同高'],
+                ['size', "'xs'|'sm'|'md'|'lg'", "'md'", 'xs 固定 24px，主要放圖示，用在編輯器工具列與列內操作（表格列、檔案列、卡片裡的 ⋯ / 刪除）。sm、md、lg 跟 Field 同高'],
                 ['startIcon', 'LucideIcon', '—', '左側 icon，loading 時替換為 spinner'],
                 ['endIcon', 'LucideIcon', '—', '右側 icon（方向指示，如 ChevronDown）'],
                 ['badge', 'ReactNode', '—', '右側 badge（通知計數）'],
@@ -710,7 +710,7 @@ function NeutralToggleLadder() {
       </ExampleSection>
       <ExampleSection
         title="白底(secondary)切換鈕 — 已按下三階疊在 --surface 上(不換底)"
-        description="白底鈕的底是「底」(--surface),已按下依配對總則第 2 列疊層而不換底:淺色看起來與換底相同,深色 --surface 與 --neutral-selected 都是白 8%,換底的話已按下會跟未按下一模一樣 —— 切到深色主題看這一表就看得出差別。"
+        description="白底按鈕的底色是 --surface。已按下時在上面疊一層灰，不換掉底色。深色主題裡 --surface 和 --neutral-selected 都是白 8%，換底就看不出有沒有按下，切到深色主題可以比較。"
       >
         <NeutralToggleLadderTable variant="secondary" ladder={NEUTRAL_TOGGLE_LADDER_SECONDARY} idPrefix="neutral-toggle-secondary" />
       </ExampleSection>
@@ -790,7 +790,6 @@ export const Accessibility = {
         <li>純圖示按鈕用 <code>aria-label</code> 說明動作。切換鈕以 <code>aria-pressed</code> 表達開關狀態。</li>
         <li>原生 <code>disabled</code> 會跳過 Tab 順序。加上 <code>disabledReason</code> 後改用 <code>aria-disabled</code>，保留焦點以便讀取原因。</li>
         <li>載入時同時設定 <code>aria-disabled</code>、<code>data-disabled-focusable</code> 和 <code>aria-busy</code>，保留焦點且不重複執行。</li>
-        <li>文字對比至少 4.5:1，介面元素至少 3:1（WCAG AA）。</li>
       </TutorialList>
     </ExampleSection>
   ),

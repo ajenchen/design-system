@@ -2,7 +2,7 @@
 // @overlay-open-skip: 本檔為設計原則頁 —— 範例的 Coachmark 卡片不預設打開、點錨點才出現(與 Popover / Sheet / HoverCard / DropdownMenu 設計原則頁同一個慣例)。打開的卡片 portal 到 body、320 寬約 300 高,畫在範例框外,靜止時就蓋住相鄰規則的標題與說明,捲動時還會翻到另一側蓋住別段(待辦總帳 P7b,2026-10-14 量到 6 張卡片在 18 個捲動位置全部蓋字);開著的樣子由 coachmark.stories.tsx(單步驟新功能介紹 / 多步新手導覽 / 多步提示,useState(true))與 coachmark.anatomy.stories.tsx Overview 負責。
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Bot, Sparkles, Users, FolderPlus } from 'lucide-react'
+import { Sparkles, Users, FolderPlus } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Coachmark } from './coachmark'
 import { MediaGradient, WORKSPACE_MEDIA } from './coachmark-story-helpers'
@@ -25,31 +25,6 @@ const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap' })
 // 連寫著「使用者可按略過退出 tour」的那張,略過也沒反應(範例反證自己的規則)。
 // 這裡照展示頁「多步新手導覽」的寫法(coachmark.stories.tsx MultiStepTour):只有目前那一步的錨點包 Coachmark,
 // 知道了 / 略過 / 完成 → 關卡片;下一步 / 上一步 → 換到那一步的錨點。卡片預設不開(本檔 @overlay-open-skip)。
-
-/** 單步驟範例:按錨點打開,「知道了」關閉。 */
-function SingleCoachmarkExample({ image, title, description, anchor }: {
-  image: React.ReactNode
-  title: string
-  description: string
-  anchor: React.ReactElement
-}) {
-  const [open, setOpen] = React.useState(false)
-  return (
-    <Coachmark
-      open={open}
-      onOpenChange={setOpen}
-      image={image}
-      title={title}
-      description={description}
-      isLastStep
-      onNext={() => setOpen(false)}
-      side="bottom"
-      align="start"
-    >
-      {anchor}
-    </Coachmark>
-  )
-}
 
 /** 三步新手導覽(同展示頁的三步):每步錨定在自己的功能上。`startAt` = 範例要講的那一步(按該步的錨點打開)。 */
 const TOUR: { anchor: string; icon: LucideIcon; media: { from: string; to: string; label: string }; title: string; description: string }[] = [
@@ -123,14 +98,12 @@ export const UsageGuidance: Story = {
     <TutorialPage>
       <UsageSection kind="when">
         <DocText>使用者可能還不知道新功能在哪裡時，在入口旁主動介紹。讀完就能試，略過也能繼續工作。</DocText>
-        <TutorialRule title="指出新功能的位置" note="試按「AI 助理」預覽卡片。實際產品可在使用者首次開啟文件時顯示。">
-          <SingleCoachmarkExample
-            image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Bot} label="AI 助理" />} // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
-            title="試試新的 AI 助理"
-            description="選取會議記錄，按「AI 助理」整理待辦事項。"
-            anchor={<Button variant="tertiary" startIcon={Bot}>AI 助理</Button>}
-          />
-        </TutorialRule>
+        <TutorialList>
+          <li>只介紹一件事時，讓<StoryLink kind="Design System/Components/Coachmark/展示" name="單步驟新功能介紹">卡片指向那個按鈕</StoryLink>，在使用者第一次用到時顯示。<StoryLink kind="Design System/Components/Coachmark/展示" name="固定在畫面右下角的新功能介紹">沒有按鈕可指</StoryLink>時，才固定在右下角。</li>
+          <li>有先後順序時，<StoryLink kind="Design System/Components/Coachmark/展示" name="多步新手導覽">每一步指向當下要用的功能</StoryLink>。一段最多五步，內容更多時改用說明頁面。</li>
+          <li>第一步可略過，第二步起改成「上一步」，最後一步用「完成」。按 Esc 可以中途退出。固定在右下角時，要先把焦點移進卡片，Esc 才有用，所以多步導覽傳 <code>kind</code>，讓每一步都有關閉按鈕。</li>
+          <li>圖片展示結果，文字說明怎麼做。圖片只供觀看，按鈕放在頁腳。各步使用相同比例，換步時按鈕位置較穩定。</li>
+        </TutorialList>
       </UsageSection>
 
       <UsageSection kind="whenNot">
@@ -139,7 +112,8 @@ export const UsageGuidance: Story = {
 
       <UsageSection kind="siblings">
         <TutorialList>
-          <li>使用者主動開啟工具，用 Popover，例如<StoryLink kind="Design System/Components/Popover/展示" name="篩選面板">設定篩選條件</StoryLink>。</li>
+          <li>滑過才看的一句用途說明，用 Tooltip。導覽卡是系統主動跳出來的。</li>
+            <li>使用者主動開啟工具，用 Popover，例如<StoryLink kind="Design System/Components/Popover/展示" name="篩選面板">設定篩選條件</StoryLink>。</li>
           <li>必須先做選擇才能繼續，用 Dialog，例如<StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">確認刪除專案</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
@@ -147,30 +121,20 @@ export const UsageGuidance: Story = {
   ),
 }
 
+// 只供量測(overlay-story-contract-invariant.mjs R5 逐顆按卡片上的按鈕):讀者看「使用指引」與展示「多步新手導覽」
 export const MultiStepBestPracticesRule: Story = {
   name: '安排多步導覽',
+  tags: ['test-only'],
   render: () => (
     <TutorialPage>
       <TutorialRule title="每一步指向當下要用的功能" note="從「建立工作區」開始，按「下一步」看卡片移到邀請成員和建立專案的入口。">
         <TourExample startAt={0} />
       </TutorialRule>
       <TutorialList>
-        <li>一段導覽最多五步。內容更多時，拆到下一次需要時再介紹。</li>
+        <li>一段導覽最多五步。內容更多時改用說明頁面。</li>
         <li>第一步可略過。第二步起提供「上一步」，仍可用 Esc 退出。</li>
         <li>最後一步用「完成」，讓人知道按下就會結束。</li>
       </TutorialList>
-    </TutorialPage>
-  ),
-}
-
-export const MediaContentRule: Story = {
-  name: '如何選用示意圖',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule title="圖片展示結果，文字說明怎麼做" note="介紹看板泳道時，先讓人看見按負責人分組後的排列，再說明在哪裡切換。">
-        <StoryLink kind="Design System/Components/Coachmark/展示" name="固定在畫面右下角的新功能介紹">查看看板分組示意圖</StoryLink>
-      </TutorialRule>
-      <DocText>示意圖只供觀看，導覽按鈕放在頁腳。各步使用相同比例，換步時按鈕位置較穩定。</DocText>
     </TutorialPage>
   ),
 }

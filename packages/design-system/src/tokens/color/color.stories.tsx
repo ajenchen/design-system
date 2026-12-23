@@ -209,7 +209,7 @@ export const Text: Story = {
   parameters: {
     docs: {
       description: {
-        story: '用同一句話比較主要、次要、弱化與停用文字。深色底上的文字另用 `text-on-emphasis`。',
+        story: '用同一句話比較主要、次要、弱化與停用文字。飽和底色上的文字另用 `text-on-emphasis`；底色是黃色這類亮色時，改用 `text-on-emphasis-dark`。',
       },
     },
   },

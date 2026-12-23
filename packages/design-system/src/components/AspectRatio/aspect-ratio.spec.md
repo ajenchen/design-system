@@ -102,10 +102,10 @@ children 通常要 `className="w-full h-full object-cover"` 讓圖填滿容器�
 AspectRatio 只鎖比例,所以:
 
 - **無 color token** → 不建 `ColorMatrix`:背景色由 consumer 用 className 給(慣例 `bg-muted` 作 image placeholder)
-- **無 size prop** → 不建 `SizeMatrix`:寬度由 parent / className 控制、高度由 `ratio` 推導,不同尺寸靠外層容器寬度;視覺對照改為 `StandardRatios`(DS 慣用 5 種 ratio)
+- **無 size prop** → 不建 `SizeMatrix`:寬度由 parent / className 控制、高度由 `ratio` 推導,不同尺寸靠外層容器寬度;視覺對照改為 `Inspector` 的比例切換(DS 慣用 5 種 ratio)
 - **無互動狀態**(hover / focus / active / selected / disabled)→ 不建 `StateBehavior`
 
-對應 anatomy story:`Overview` + `Inspector`(ratio 切換互動)+ `StandardRatios` + `Accessibility`。
+對應 anatomy story:`Overview` + `Inspector`(ratio 切換互動,DS 慣用 5 種 ratio)+ `Accessibility`。
 
 ---
 

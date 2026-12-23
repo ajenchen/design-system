@@ -74,7 +74,7 @@ export const Overview: Story = {
             <MotionRow label="對話框、側板進出或對話框變寬" token="--motion-duration-surface" />
           </tbody>
         </DocTable>
-        <DocText>系統開啟「減少動態」時，略過這些動畫。</DocText>
+        <DocText>系統開啟「減少動態」時，略過這些動畫。滑過時的底色、字色和外框直接切換，不加動畫。</DocText>
       </TutorialSection>
       <TutorialSection title="速度怎麼變">
         <DocTable aria-label="速度怎麼變">
@@ -106,7 +106,7 @@ export const DelayFeel: Story = {
       <TutorialRule
         paragraph={false}
         title="文字提示"
-        note={`快速滑過下載按鈕，再停留 ${MOTION_DELAY_PLAIN_MS}ms，看看提示何時出現。`}
+        note={`快速滑過下載按鈕，再停留 ${MOTION_DELAY_PLAIN_MS}ms，看看提示何時出現。用鍵盤移到按鈕時不用等。`}
       >
         <div>
           <Button

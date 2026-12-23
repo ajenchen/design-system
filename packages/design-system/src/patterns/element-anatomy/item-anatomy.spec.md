@@ -746,7 +746,7 @@ const slotStyle = getUniformPrefixSlotStyle(size)
 | 閱讀模式 | 看說明那一行:成員名單 = 快速找;對話、通知、設定列 = 閱讀 | 「兩種閱讀模式」 |
 | 名字粗細 | 名單裡的名字 `font-medium`;設定列一般 | 「名字粗細」 |
 | 列尾移除(產品自組清單:專案成員、收件人) | `ItemSuffix` 裡一顆 `<Button variant="text" size="xs" iconOnly startIcon={X} aria-label="移除 {名字}">`,掛 `data-collection-remove`;步驟見下方「列尾移除的寫法」 | 鈕的選法與同列不混用見 `inline-action.spec.md`「Same-row consistency rule(防混用)」;從集合移除不套 `dismiss`(`../../components/Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」) |
-| 列尾改權限(分享名單) | 角色選擇器(`Button variant="text" size="sm"` + `ChevronDown` 開 DropdownMenu:檢視者 / 編輯者單選,最下面隔一條線放紅字「移除」→ 先確認);移除後焦點接到下一列的角色選擇器(`focusAfterCollectionRemoval` 的 `selector` 指到選擇器) | 分享名單的常見做法是用角色選擇器取代 ×(出處見下方);範例 `Patterns/Item Anatomy`「分享名單:角色選擇器與移除確認」。頁面上要排序、篩選的成員管理改用表格(DataTable「專案成員（整列置中）」),兩種都合法,由產品選一種統一 |
+| 列尾改權限(分享名單) | 角色選擇器(`Button variant="text" size="sm"` + `ChevronDown` 開 DropdownMenu:檢視者 / 編輯者單選,最下面隔一條線放紅字「移除」→ 先確認);移除後焦點接到下一列的角色選擇器(`focusAfterCollectionRemoval` 的 `selector` 指到選擇器) | 分享名單的常見做法是用角色選擇器取代 ×(出處見下方);範例 `Patterns/Item Anatomy`「分享名單:角色選擇器與移除確認」。頁面上要排序、篩選的成員管理改用表格(DataTable test-only「專案成員（整列置中）」),兩種都合法,由產品選一種統一 |
 
 - **頭像到文字照規格就寫 `gap-3`**:固定 12、不隨密度變(列內的距離是刻意固定值,`../../tokens/layoutSpace/layoutSpace.spec.md`「該用 token(縮放)vs 刻意固定」)。`gap-[var(--layout-space-tight)]` 標準密度剛好同值,寬鬆密度會變 16,不是這一格的值。
 - **列尾移除的寫法**:

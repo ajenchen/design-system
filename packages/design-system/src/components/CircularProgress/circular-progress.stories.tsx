@@ -1,9 +1,7 @@
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#WithBulkActions
 // (per .claude/references/story-baseline-registry.json#DataTable)
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Search } from 'lucide-react'
 import { CircularProgress } from './circular-progress'
-import { Input } from '@/design-system/components/Input/input'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
 
@@ -17,21 +15,6 @@ const meta: Meta = {
 }
 export default meta
 type Story = StoryObj
-
-export const InlineAction: Story = {
-  name: '欄位內載入',
-  render: () => (
-    <div className="max-w-sm">
-      <Input
-        startIcon={Search}
-        loading
-        defaultValue="季度報表"
-        placeholder="輸入檔名"
-        aria-label="搜尋檔案"
-      />
-    </div>
-  ),
-}
 
 type SyncRow = { file: string; modified: string; sync: 'connecting' | 'synced' | number }
 

@@ -1,17 +1,10 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
-// @overlay-open-skip: 本檔絕大多數 story 直接 render ProfileCard(內容不藏在浮層,snapshot 可見);
-//   唯一 HoverCard demo 只示範「hover 整合」消費方式,open-state 內容已由同檔直接 render 的
-//   stories 完整快照,forced defaultOpen 反而讓浮層蓋住旁邊的說明。
-// @anatomy-rationale:
-//   SizeMatrix N/A — ProfileCard 是固定寬度(320px)hover content template,
-//     不提供 size prop;所有尺寸 token 已於 Overview「Layout Token」段列出
-//     (avatar 64px / padding / gap)。ProfileCard 只有一種結構(spec「取消「精簡版」變體」),
-//     SectionMatrix 只畫那一種完整結構。
-import type { ReactNode } from 'react'
+// @anatomy-rationale: 規則主人 = packages/design-system/src/components/ProfileCard/profile-card.spec.md(2026-12-23 複查)
+//   SizeMatrix N/A — 沒有 size prop,卡寬固定 320px;頭像、內距與間距列在 Overview「Layout Token」。
+import type { CSSProperties, ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ProfileCard, ProfileCardDefaultActions } from './profile-card'
 import { PresenceDot } from '@/design-system/components/Avatar/avatar-presence-dot'
-import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SAMPLE_PEOPLE, demoPersonActions, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
@@ -29,9 +22,11 @@ const ada = SAMPLE_PEOPLE.ada
  * 2026-11-29 前卡片包在 `border rounded-md p-4`(元件總覽)/ 虛線框 + 內距(其餘)裡,user 在審核頁(逐字):
  * 「我知道這個元件沒有問題，但是這個範例把這個元件的內容另外包在一個有內距又有邊框的卡片裡面在視覺上會很容易讓人誤會會不會 profile card的內距是否就是長這樣？但我知道不是」
  * (profile-card.spec.md「禁止事項」:它不是獨立卡片,缺浮層外殼)。
+ * `availableHeight` = 模擬視窗較矮:真的浮層由 Radix 量好可用高度、寫進同一個 CSS 變數,ProfileCard 的最大高度讀它。
  */
-function InHoverCardShell({ children }: { children: ReactNode }) {
-  return <div className={cn(HOVER_CARD_SURFACE_CLASS, 'w-fit overflow-hidden')}>{children}</div>
+function InHoverCardShell({ children, availableHeight }: { children: ReactNode; availableHeight?: number }) {
+  const style = availableHeight ? ({ '--radix-popper-available-height': `${availableHeight}px` } as CSSProperties) : undefined
+  return <div className={cn(HOVER_CARD_SURFACE_CLASS, 'w-fit overflow-hidden')} style={style}>{children}</div>
 }
 
 type InspectorArgs = {
@@ -40,6 +35,7 @@ type InspectorArgs = {
   status: 'none' | 'online' | 'busy' | 'do-not-disturb' | 'away' | 'offline'
   withStatusMessage: boolean
   withActions: boolean
+  withCallDisabled: boolean
   withFields: boolean
   withViewMore: boolean
 }
@@ -89,11 +85,12 @@ export const Overview: Story = {
                 ['avatar', 'AvatarData', '—', 'alt 必填。未傳 avatar 時取 name。尺寸和狀態由名片決定，不再開啟另一張名片'],
                 ['status', "'online' | 'busy' | 'do-not-disturb' | 'away' | 'offline'", '—', '同時更新頭像狀態點和狀態區'],
                 ['statusMessage', 'ReactNode', '—', '狀態說明，過長時可捲動'],
-                ['actions', 'ReactNode', '—', '聯絡按鈕，預設兩個 sm 按鈕等寬排列'],
+                ['actions', 'ReactNode', '—', '聯絡按鈕，預設兩個 sm 按鈕等寬排列。只停用其中一顆並說明原因時，用 ProfileCardDefaultActions 或 PersonData 的 actionStates'],
                 ['fields', '{ label: string; value: ReactNode }[]', '—', '在預設欄位後追加信箱、電話等資料'],
                 ['defaultFieldValues', "Partial<Record<'id' | 'employeeNumber', ReactNode>>", '—', '填入 ID 與員工編號，避免在 fields 重複傳入同名欄位'],
                 ['onViewMore', '() => void', '—', '按「查看更多」時執行'],
                 ['viewMoreLabel', 'string', "'查看更多'", '查看更多按鈕文字'],
+                ['viewMoreState', "Pick<ButtonProps, 'disabled' | 'disabledReason'>", '—', '停用「查看更多」並說明原因，例如沒有權限看個人頁'],
                 ['labels', "Partial<ProfileCardLabels>(status 可只給部分)", '線上 / 忙碌 / 請勿打擾 / 離開 / 離線、狀態訊息、ID / 員工編號', '覆寫狀態和欄名，聯絡按鈕文案另由 ProfileCardDefaultActions.labels 指定'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
@@ -127,25 +124,19 @@ export const Overview: Story = {
 
 export const Inspector: InspectorStory = {
   name: '元件檢閱器',
-  parameters: {
-    docs: {
-      description: {
-        story: '在 Controls 切換狀態或欄位，檢查各區段的顯示條件。',
-      },
-    },
-  },
   args: {
     name: ada.name,
     subtitle: ada.subtitle,
     status: ada.status,
     withStatusMessage: true,
     withActions: true,
+    withCallDisabled: false,
     withFields: true,
     withViewMore: true,
   },
   argTypes: {
     name: { control: 'text', description: '姓名' },
-    subtitle: { control: 'text', description: '職稱 / 描述' },
+    subtitle: { control: 'text', description: '依序是部門、ID、員工編號，後兩項和下方欄位相同' },
     status: {
       control: 'select',
       options: ['none', 'online', 'busy', 'do-not-disturb', 'away', 'offline'],
@@ -153,6 +144,7 @@ export const Inspector: InspectorStory = {
     },
     withStatusMessage: { control: 'boolean', description: '是否提供狀態訊息（需搭配 status）' },
     withActions: { control: 'boolean', description: '是否顯示「傳訊息 + 語音通話」預設動作列' },
+    withCallDisabled: { control: 'boolean', description: '用 actionStates 只停用「語音通話」，滑過看原因' },
     withFields: { control: 'boolean', description: '是否在 ID 和員工編號後追加信箱、時區' },
     withViewMore: { control: 'boolean', description: '是否顯示「查看更多」' },
   },
@@ -160,26 +152,31 @@ export const Inspector: InspectorStory = {
     const status = args.status === 'none' ? undefined : args.status
     const { onChat, onCall, onViewProfile } = demoPersonActions(args.name)
     return (
-      <InHoverCardShell>
-        <ProfileCard
-          name={args.name}
-          subtitle={args.subtitle}
-          status={status}
-          avatar={{ src: ada.avatarSrc, alt: args.name }}
-          statusMessage={args.withStatusMessage && status ? ada.statusMessage : undefined}
-          actions={args.withActions ? <ProfileCardDefaultActions onChat={onChat} onCall={onCall} /> : undefined}
-          fields={
-            args.withFields
-              ? [
-                  { label: 'Email', value: 'ada.chen@example.com' },
-                  { label: '時區', value: 'UTC+8' },
-                ]
-              : undefined
-          }
-          defaultFieldValues={{ id: ada.id, employeeNumber: ada.employeeNumber }}
-          onViewMore={args.withViewMore ? onViewProfile : undefined}
-        />
-      </InHoverCardShell>
+      <ExampleSection
+        title="切換狀態與區段"
+        description={<>在 Controls 切換狀態，頭像的點和狀態標籤會一起變。關掉區段，看名片怎麼收合。打開 <code>withCallDisabled</code>，只有「語音通話」停用，滑過看原因。</>}
+      >
+        <InHoverCardShell>
+          <ProfileCard
+            name={args.name}
+            subtitle={args.subtitle}
+            status={status}
+            avatar={{ src: ada.avatarSrc, alt: args.name }}
+            statusMessage={args.withStatusMessage && status ? ada.statusMessage : undefined}
+            actions={args.withActions ? <ProfileCardDefaultActions onChat={onChat} onCall={onCall} actionStates={args.withCallDisabled ? { call: { disabled: true, disabledReason: '對方沒有開放語音通話' } } : undefined} /> : undefined}
+            fields={
+              args.withFields
+                ? [
+                    { label: 'Email', value: 'ada.chen@example.com' },
+                    { label: '時區', value: 'UTC+8' },
+                  ]
+                : undefined
+            }
+            defaultFieldValues={{ id: ada.id, employeeNumber: ada.employeeNumber }}
+            onViewMore={args.withViewMore ? onViewProfile : undefined}
+          />
+        </InHoverCardShell>
+      </ExampleSection>
     )
   },
 }
@@ -194,6 +191,7 @@ export const Inspector: InspectorStory = {
 // (狀態還沒讀到)放在「狀態行為」。
 export const SectionMatrix: Story = {
   name: '完整結構',
+  tags: ['test-only'],
   render: () => (
     <ExampleSection title="核對同一人的資料" description="副標依序列出部門、ID 和員工編號。後兩項應與下方欄位一致，頭像的狀態點也應和狀態標籤相符。">
       <InHoverCardShell>
@@ -204,7 +202,7 @@ export const SectionMatrix: Story = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   4. ColorMatrix — 4 status × avatar dot + bg color mapping
+   4. ColorMatrix — 五種 status 的狀態點 + 文字與標籤的顏色
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const ColorMatrix: Story = {
@@ -243,42 +241,7 @@ export const ColorMatrix: Story = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   5. HoverCardIntegration — 標準用法範例
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-export const HoverCardIntegration: Story = {
-  name: 'HoverCard 整合（觸發行為）',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="從頭像開啟名片" description={<>把名片傳給 Avatar 的 <code>hoverCard</code>。滑過或按 Tab 聚焦，確認名片和頭像的狀態一致。</>}>
-        <div className="border border-border rounded-md p-[var(--layout-space-loose)] flex items-center gap-8">
-          {/* 2026-10-28 前這裡手組 HoverCard + 可聚焦 span + ProfileCard(稽核 M078):Avatar hoverCard 已內建同一組
-              (可聚焦、外殼、延遲),手組一份就多一個會漂的地方;名片內容走全 DS 同一支建構器 */}
-          {/* alt 帶狀態字:狀態點本身 aria-hidden,狀態由 alt 念出(avatar.spec.md「A11y 預設」Status dot SR 處理) */}
-          {([[SAMPLE_PEOPLE.ada, '線上'], [SAMPLE_PEOPLE.alice, '離開'], [SAMPLE_PEOPLE.bob, '忙碌']] as const).map(([p, label]) => (
-            <Avatar key={p.id} src={p.avatarSrc} alt={`${p.name}(${label})`} size={40} status={p.status} hoverCard={samplePersonCard(p)} />
-          ))}
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="互動分工">
-        <DocTable>
-            <thead><tr><Th>行為</Th><Th>負責元件</Th></tr></thead>
-            <tbody>
-              <tr><Td>開啟與關閉延遲</Td><Td mono>HoverCard(openDelay / closeDelay)</Td></tr>
-              <tr><Td>浮層定位(align / side / sideOffset)</Td><Td mono>HoverCardContent</Td></tr>
-              <tr><Td>淡入淡出與縮放</Td><Td mono>HoverCardContent</Td></tr>
-              <tr><Td>五個區段的排版</Td><Td mono>ProfileCard</Td></tr>
-              <tr><Td>固定 320px 寬</Td><Td mono>ProfileCard</Td></tr>
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   6. StateBehavior — edge cases (empty, overflow, multiline)
+   5. StateBehavior — 長姓名、長訊息、狀態還沒載入、欄位缺值
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const loadingActions = demoPersonActions(ada.name)
@@ -297,8 +260,8 @@ export const StateBehavior: Story = {
         </InHoverCardShell>
       </ExampleSection>
 
-      <ExampleSection title="長訊息可捲動" description="狀態訊息不截斷。捲動中間區域時，姓名和底部動作維持在原位。">
-        <InHoverCardShell>
+      <ExampleSection title="長訊息可捲動" description="視窗較矮時，狀態訊息不截斷，改成中間捲動。姓名、聯絡按鈕和「查看更多」留在原位。">
+        <InHoverCardShell availableHeight={320}>
           <ProfileCard
             name={ada.name}
             subtitle={ada.subtitle}
@@ -312,7 +275,7 @@ export const StateBehavior: Story = {
         </InHoverCardShell>
       </ExampleSection>
 
-      <ExampleSection title="狀態載入中" description="未取得 status 前先隱藏整個狀態區，其他區段照常顯示。">
+      <ExampleSection title="狀態載入中" description="未取得 status 前先隱藏整個狀態區，其他區段照常顯示。不要先顯示「離線」，否則會被當成對方不在。">
         {/* 2026-10-28 前這則是「無 status、只有 actions」+ 自訂「傳訊 / 加入團隊」(稽核 H06):規格說 status 沒值只會是載入空檔,
             動作一律用預設的傳訊息 + 語音通話(spec「Status section v12 conditional rule」「Action 行」) */}
         <InHoverCardShell>
@@ -327,7 +290,7 @@ export const StateBehavior: Story = {
         </InHoverCardShell>
       </ExampleSection>
 
-      <ExampleSection title="預設欄位缺值" description="未傳 defaultFieldValues 時，ID 與員工編號仍保留欄名，值顯示半形「-」。">
+      <ExampleSection title="預設欄位缺值" description="頭像、姓名、ID 和員工編號一律顯示。未傳 defaultFieldValues 時，欄名仍保留，值顯示半形「-」。">
         <InHoverCardShell>
           <ProfileCard name="Bob Chen" subtitle="Guest User" status="offline" fields={[]} />
         </InHoverCardShell>
@@ -346,10 +309,10 @@ export const Accessibility = {
       <TutorialList>
         <li>滑過頭像或按 Tab 聚焦就會展開名片。移開滑鼠、移走焦點或按 Esc 可關閉。</li>
         <li>焦點留在頭像。浮層內的按鈕設為 <code>tabindex="-1"</code>，若需鍵盤操作，改用 Popover 或 Dialog。</li>
-        <li>預覽名片時無須主動播報，省略 <code>aria-live</code></li>
-        <li>資訊欄位用 DescriptionList(<code>{'<dl> / <dt> / <dd>'}</code>),讀屏器讀成「欄名、值」</li>
-        <li>只有圖示的動作鈕必帶讀屏名稱(例:「傳訊息給 Ada Chen」)</li>
-        <li>狀態以形狀及文字輔助辨識，對比應符合 WCAG AA。</li>
+        <li>預覽名片時無須主動播報，省略 <code>aria-live</code>。</li>
+        <li>資訊欄位用 DescriptionList（<code>{'<dl> / <dt> / <dd>'}</code>），讀屏器讀成「欄名、值」。</li>
+        <li>只有圖示的動作鈕必帶讀屏名稱，例如「傳訊息給 Ada Chen」。</li>
+        <li>狀態以形狀及文字輔助辨識。</li>
       </TutorialList>
     </ExampleSection>
   ),

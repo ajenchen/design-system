@@ -24,7 +24,7 @@ const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'ma
 // (或同樣沒有圖)。2026-10-28 前本頁只有「Avatar + ProfileCard 整合」那一顆接了名片(稽核 L001)。
 // 照片一律走照片名冊(stories-helpers/data/people.ts):2026-11-15 前「後備順序」第一顆 Ada Chen 寫死 img=1(兩人同框),
 // 與本檔其他 story 的 Ada Chen(名冊的臉)不是同一張臉(A14)。
-const { ada, alice, alex, ben, bella, dave } = SAMPLE_PEOPLE
+const { ada, alex, ben, bella, dave } = SAMPLE_PEOPLE
 
 // ── Stories ───────────────────────────────────────────────────────────────────
 
@@ -36,7 +36,9 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li>在<StoryLink kind="Design System/Components/Avatar/展示" name="成員選單">成員選單</StoryLink>或留言旁用圓形頭像，方便認出同事。</li>
           <li>辨識組織或專案時，改用<StoryLink kind="Design System/Components/Avatar/展示" name="頭像內容與缺少資料時的顯示">方形標誌</StoryLink>。</li>
-          <li>沒有照片或<StoryLink kind="Design System/Components/Avatar/展示" name="備援顯示">圖片失效</StoryLink>時，保留姓名讓頭像顯示首字。</li>
+          <li>沒有照片或<StoryLink kind="Design System/Components/Avatar/設計規格" name="狀態行為">圖片失效</StoryLink>時，保留姓名讓頭像顯示首字。兩個人的首字可能一樣，旁邊仍要寫出姓名。</li>
+          <li>人員頭像把 <StoryLink kind="Design System/Components/ProfileCard/展示" name="懸停展開 ProfileCard">名片</StoryLink>傳給 <code>hoverCard</code>，滑過或按 Tab 聚焦就看得到聯絡方式，但鍵盤按不到名片裡的按鈕。團隊、組織和專案不接名片。</li>
+          <li>一排頭像放不下時，其餘的人收成最後一個<StoryLink kind="Design System/Components/PeoplePicker/設計規格" name="狀態行為">「+N」</StoryLink>。滑過會浮出這些人的清單，再滑過其中一人就看得到他的名片。</li>
         </TutorialList>
       </UsageSection>
 
@@ -107,26 +109,6 @@ export const UsageGuidance: Story = {
   ),
 }
 
-export const FallbackRule: Story = {
-  name: '後備順序',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="姓名首字相同時，保留完整姓名"
-        note={<>圖片載入失敗時，Avatar 優先顯示指定的圖示。沒有圖示才會取 <code>alt</code> 的第一個字，英文字母轉為大寫。</>}
-      >
-        {/* 同樣以 A 開頭的兩人都沒有照片時，需要旁邊的姓名才能分辨。 */}
-        <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
-          <Avatar alt={ada.name} size={40} src={demoPersonPhoto('Ada Chen', 80)} hoverCard={samplePersonCard(ada)} />
-          <Avatar alt={ada.name} size={40} hoverCard={samplePersonCard({ ...ada, avatarSrc: undefined })} />
-          <Avatar alt={alice.name} size={40} hoverCard={samplePersonCard({ ...alice, avatarSrc: undefined })} />
-        </div>
-        <ExampleCaption>左邊是 Ada Chen 的照片。沒有照片時，Ada Chen 和 Alice Chen 都只顯示 A。</ExampleCaption>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
 export const WithBadgeOverlayRule: Story = {
   name: '頭像疊加層:在線小點 / 計數徽章',
   render: () => (
@@ -165,22 +147,6 @@ export const WithBadgeOverlayRule: Story = {
           <Avatar src={ben.avatarSrc} alt={`${ben.name}(離開)`} size={40} status={ben.status} badgeCount={128} hoverCard={samplePersonCard(ben)} />
         </div>
       </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const HoverCardIntegrationRule: Story = {
-  name: 'Avatar + ProfileCard 整合',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="人員頭像附上名片"
-        note={<>將 ProfileCard 傳給 <code>hoverCard</code>。滑過頭像或按 Tab 聚焦，即可查看聯絡方式和狀態。</>}
-      >
-        <Avatar src={ada.avatarSrc} alt={ada.name} size={40} hoverCard={samplePersonCard(ada)} />
-      </TutorialRule>
-      {/* 2026-10-28 拿掉「❌ 關鍵資訊只靠 hover 顯示(觸控裝置看不到)」這則(D3 甲「D3照你建議」):這條規則只留在 HoverCard,
-          理由照 F8 甲換成桌機事實 */}
     </TutorialPage>
   ),
 }

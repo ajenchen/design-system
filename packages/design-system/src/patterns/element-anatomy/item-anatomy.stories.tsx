@@ -5,7 +5,7 @@ import { useId, useRef, useState } from 'react'
 import type { MouseEvent, Ref } from 'react'
 import {
   Mail, Bell, Settings, Star, ChevronRight, Globe, Lock,
-  Trash2, MoreVertical, Download, RotateCw, Share2, RefreshCw, X, ChevronDown, Search, SearchX, Hash, Folder,
+  Trash2, MoreVertical, Download, RotateCw, Share2, X, ChevronDown, Search, SearchX, Hash, Folder,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
@@ -23,10 +23,9 @@ const avatarSrc = (name: DemoPersonName, px = 96) => demoPersonPhoto(name, px)
 // 人員名片樣本 = stories-helpers/scene/person-card.tsx(全 DS story 一份)
 const personHover = (name: DemoPersonName, subtitle?: string) => samplePersonCard({ name, subtitle, avatarSrc: avatarSrc(name) })
 import { Button } from '@/design-system/components/Button/button'
-import { Alert } from '@/design-system/components/Alert/alert'
 import { ItemInlineActionButton, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { cn } from '@/lib/utils'
-import { TutorialPage, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { TutorialPage, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -748,8 +747,8 @@ const InspectorInner = () => {
             <div className="rounded-md px-3 py-2 text-caption bg-muted border border-divider flex flex-col gap-1">
               {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
               <div className="flex items-center gap-2 flex-wrap">
-                <SpecLabel strong>Clamp 政策</SpecLabel>
-                <SpecLabel>由 consumer 透過 prop 決定(每個 consumer 有預設,可 per-instance override)</SpecLabel>
+                <SpecLabel strong>最多幾行</SpecLabel>
+                <SpecLabel>每種清單有自己的預設，也可以單次改</SpecLabel>
               </div>
               {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
               <SpecLabel as="div" mono className="flex flex-wrap gap-x-4">
@@ -777,7 +776,7 @@ const InspectorInner = () => {
                 </SpecLabel>
               )}
               <DocText>
-                行數是 <strong>內容長度 + 容器寬 + clamp</strong> 三者共同決定,不是固定的設定值。左側 live preview 和右側藍圖同步反映相同的 clamp—改 toggle 兩邊一起變。
+                實際幾行看內容多長、容器多寬，最多到這個上限，超過就省略。
               </DocText>
             </div>
 
@@ -1184,11 +1183,11 @@ export const ReadingModes = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   4. Icon 色彩 + 消費元件預設
+   4. 圖示什麼時候要淡
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const IconColorsAndPresets = {
-  name: '圖示色彩 + 消費元件預設',
+  name: '圖示什麼時候要淡',
   render: () => (
     <TutorialPage>
       <TutorialRule
@@ -1226,7 +1225,7 @@ export const IconColorsAndPresets = {
               <tr>
                 <Td>disabled</Td>
                 <Td><TokenCell token="--fg-disabled" display="text-fg-disabled" /></Td>
-                <Td>全部統一</Td>
+                <Td>文字和圖示一起變淡；清空按鈕直接不出現</Td>
               </tr>
             </tbody>
           </DocTable>
@@ -1236,10 +1235,10 @@ export const IconColorsAndPresets = {
         paragraph={false}
         title="視覺參考"
       >
-        <div className="flex gap-[var(--layout-space-loose)] items-start">
+        <div className="flex flex-wrap gap-[var(--layout-space-loose)] items-start">
           {/* Prefix icons: inherit foreground */}
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <SpecLabel strong>Prefix icon = foreground（代表內容）</SpecLabel>
+            <SpecLabel strong>代表內容：跟文字同色</SpecLabel>
             <MenuFrame width={260}>
               <MenuItem role="presentation" size="md" startIcon={Mail}>電子郵件</MenuItem>
               <MenuItem role="presentation" size="md" startIcon={Settings}>設定</MenuItem>
@@ -1249,7 +1248,7 @@ export const IconColorsAndPresets = {
 
           {/* Suffix indicator: fg-muted */}
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <SpecLabel strong>Suffix indicator = fg-muted（指示方向）</SpecLabel>
+            <SpecLabel strong>指示方向：淡一階</SpecLabel>
             <MenuFrame width={280}>
               <MenuItem role="presentation"
                 size="md"
@@ -1278,91 +1277,9 @@ export const IconColorsAndPresets = {
             </MenuFrame>
           </div>
 
-          {/* Danger: same color as label */}
+          {/* 頁面清單的箭頭:同一條規則;列尾的位置由 row-suffix-first-line 量(列自己 px-4、列距 gap-3) */}
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <SpecLabel strong>危險操作 = 與文字同色（text-error）</SpecLabel>
-            <MenuFrame width={260}>
-              <MenuItem role="presentation" size="md" startIcon={Trash2} className="text-error">
-                刪除專案
-              </MenuItem>
-            </MenuFrame>
-          </div>
-        </div>
-      </TutorialRule>
-      {/* Consumer preset comparison */}
-      <TutorialRule
-        paragraph={false}
-        title="各種清單的預設間距"
-        note="比較列內留白，以及圖示與文字之間的距離。"
-      >
-
-        <DocTable>
-            <thead>
-              <tr>
-                <Th>屬性</Th>
-                <Th>MenuItem</Th>
-                <Th>SelectionItem</Th>
-                <Th>ListItem</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                { label: '場景', k: 'desc' as const },
-                { label: '閱讀模式', k: 'mode' as const },
-                { label: 'padding-y', k: 'py' as const },
-                { label: 'padding-x', k: 'px' as const },
-                { label: 'prefix-content gap', k: 'gap' as const },
-                { label: 'suffix gap', k: 'suffixGap' as const },
-              ].map(({ label, k }) => (
-                <tr key={label}>
-                  <Td>{label}</Td>
-                  <Td mono>{CONSUMERS.MenuItem[k]}</Td>
-                  <Td mono>{CONSUMERS.SelectionItem[k]}</Td>
-                  <Td mono>{CONSUMERS.ListItem[k]}</Td>
-                </tr>
-              ))}
-            </tbody>
-          </DocTable>
-      </TutorialRule>
-      {/* Live consumer examples */}
-      <TutorialRule
-        paragraph={false}
-        title="中尺寸實例"
-      >
-        <div className="flex gap-[var(--layout-space-loose)] items-start">
-          <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <SpecLabel strong>MenuItem</SpecLabel>
-            <MenuFrame width={280}>
-              <MenuItem role="presentation" size="md" startIcon={Mail} description="每日寄送摘要信件">
-                電子郵件通知
-              </MenuItem>
-              <MenuItem role="presentation" size="md" startIcon={Bell}>
-                推送通知
-              </MenuItem>
-            </MenuFrame>
-          </div>
-
-          <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <SpecLabel strong>SelectionItem</SpecLabel>
-            <div className="w-[280px]">
-              <SelectionItem
-                size="md"
-                htmlFor="item-anatomy-email"
-                control={<Checkbox id="item-anatomy-email" size="md" defaultChecked aria-label="電子郵件通知" />}
-                label="電子郵件通知"
-                description="每日寄送摘要信件"
-              />
-              <SelectionItem
-                size="md"
-                htmlFor="item-anatomy-push"
-                control={<Checkbox id="item-anatomy-push" size="md" aria-label="推送通知" />}
-                label="推送通知"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <SpecLabel strong>ListItem（模擬）</SpecLabel>
+            <SpecLabel strong>頁面清單的箭頭也淡一階</SpecLabel>
             <div className="w-[280px] rounded-md border border-divider overflow-hidden bg-surface">
               <ListItemPreview
                 size="md"
@@ -1378,6 +1295,16 @@ export const IconColorsAndPresets = {
                 suffix={<ChevronRight size={16} className="text-fg-muted" />}
               />
             </div>
+          </div>
+
+          {/* Danger: same color as label */}
+          <div className="flex flex-col gap-[var(--layout-space-tight)]">
+            <SpecLabel strong>危險操作：跟紅字同色</SpecLabel>
+            <MenuFrame width={260}>
+              <MenuItem role="presentation" size="md" startIcon={Trash2} className="text-error">
+                刪除專案
+              </MenuItem>
+            </MenuFrame>
           </div>
         </div>
       </TutorialRule>
@@ -1472,27 +1399,8 @@ function FolderRowActions({ name }: { name: string }) {
   )
 }
 
-/** 「新版本可用」通知:重新整理 = 載入最新版(通知收起 + Toast);× = 收起通知;收起後原位留「重新顯示通知」 */
-function NewVersionAlert() {
-  const [open, setOpen] = useState(true)
-  if (!open) return <Button variant="tertiary" size="sm" className="self-start" onClick={() => setOpen(true)}>重新顯示通知</Button>
-  return (
-    <Alert
-      variant="info"
-      appearance="subtle"
-      title="新版本可用"
-      description="點擊重新整理載入最新版。"
-      onDismiss={() => setOpen(false)}
-      endContent={
-        <Button variant="text" size="xs" iconOnly startIcon={RefreshCw} aria-label="重新整理" onClick={() => { setOpen(false); done('已載入最新版本')() }} />
-      }
-      className="max-w-lg"
-    />
-  )
-}
-
 export const IconActionPrimitiveDecision = {
-  name: '圖示動作通用零件決策',
+  name: '圖示能不能點、用哪種按鈕',
   render: () => (
     <TutorialPage>
       <TutorialRule
@@ -1535,7 +1443,7 @@ export const IconActionPrimitiveDecision = {
             </tbody>
           </DocTable>
         <DocText>
-          <strong>核心原則:Row dedicated action 永遠 &le; 24px cap</strong>,不隨 row tier 放大——超過 24 的 action 會搶 content 視覺焦點,違反「資料 &gt; 行動」的視覺階層。
+          列尾的按鈕最多 24px，列再高也不放大。按鈕比資料大，讀者會先看到按鈕。
         </DocText>
       </TutorialRule>
       {/* Real case table */}
@@ -1569,7 +1477,7 @@ export const IconActionPrimitiveDecision = {
       <TutorialRule
         paragraph={false}
         title="關閉、刪除和清空有什麼差別？"
-        note="關閉視窗或忽略訊息才用 dismiss。即使同樣畫成 ×，清空欄位和移除項目仍要用各自的操作。"
+        note={<>關閉視窗或忽略訊息才用 dismiss。即使同樣畫成 ×，清空欄位和移除項目仍要用各自的操作。按下後的差別見<StoryLink kind="Design System/Patterns/Action Bar" name="關閉通知或移除資料">關閉通知或移除資料</StoryLink>。</>}
       >
         <DocTable>
             <thead>
@@ -1587,18 +1495,6 @@ export const IconActionPrimitiveDecision = {
               <tr><Td>移除項目</Td><Td mono>X / Trash2</Td><Td mono>onRemove</Td><Td>依位置選擇</Td></tr>
             </tbody>
           </DocTable>
-      </TutorialRule>
-      {/* Live case: Alert chrome corner action group */}
-      <TutorialRule
-        paragraph={false}
-        title="把重新整理和關閉放在一起"
-        note="Alert 會替這兩個按鈕加上分隔線。同一組用相同大小的按鈕，間距才會一致。"
-      >
-        {/* 稽核 L036:「分享」對「新版本可用」說不通 → 拿掉;重新整理與 × 真的有作用(重新整理 = 載入最新版、通知收起;× = 收起通知) */}
-        <NewVersionAlert />
-        {/* 2026-10-20 T6:原本是手寫的 <p>(caption 字級 + 720 限寬,長得像規則說明)把 ✅ / ❌ 兩句用 <br /> 接在一起;範例的說明一律 ExampleCaption */}
-        <ExampleCaption>兩個操作都用 xs 圖示按鈕。</ExampleCaption>
-        <ExampleCaption warn>如果只把關閉換成行內操作，兩個按鈕的間距會不一致。</ExampleCaption>
       </TutorialRule>
       {/* Same-row consistency */}
       <TutorialRule
@@ -2158,7 +2054,7 @@ export const RowEndPositions = {
 
       <TutorialRule
         title="整列的操作跟頭像對齊"
-        note="移除會影響整列，所以把 × 放在列尾，對齊頭像中心。邀請欄和名單放在同一個有框的面板裡,名單本身不另外包框，以免看起來像選單。按 × 不會直接移除，這裡沒有草稿可以反悔，必須先確認。"
+        note="移除會影響整列，所以把 × 放在列尾，對齊頭像中心。邀請欄和名單放在同一個有框的面板裡,名單本身不另外包框，以免看起來像選單。按 × 不會直接移除，這裡沒有草稿可以反悔，必須先確認。要按「儲存」才生效的表單，就直接拿掉、不跳確認。"
       >
         <MemberListPanel />
       </TutorialRule>

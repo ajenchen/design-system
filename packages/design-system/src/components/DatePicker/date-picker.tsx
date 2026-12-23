@@ -70,7 +70,7 @@ export interface DateFormatOptions {
   locale?: string
   /**
    * 日期段的寫法(函式):收到那一天的 `Date`,回日期段的字 —— 給語系沒有的寫法用,例英文介面、平台規定日期一律 `2026/07/15`:
-   * 傳一支回「年 / 兩位數月 / 兩位數日」的函式,配 `locale="en-US"`(範例:Calendar 展示「英文介面、平台統一日期寫法」)。
+   * 傳一支回「年 / 兩位數月 / 兩位數日」的函式,配 `locale="en-US"`(範例:Calendar 設計規格「元件檢閱器」切 eventDateFormat)。
    * **只寫日期段**:`showTime` 的時間段、日期與時間之間的字(en-US「, 」)、`DatePicker.Range` 合併顯示的區間連接字(en-US「 – 」)仍照 `locale` 交給 Intl,
    * 與沒給時同一套(不會因為借別的語系的日期寫法,連接字跟著變成「至」—— BL-095);給了它,`formatOptions` 只剩時間欄位有作用。
    * 可打字時(`typeable`)打進去的字照既有解析(`YYYY-MM-DD` / `YYYY/MM/DD` / 瀏覽器解析),不拿這支函式反解;它寫出來的字沒改就失焦 = 值不變。

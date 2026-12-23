@@ -60,12 +60,12 @@ Skeleton 是**載入中的內容佔位符**——在資料載入完成前，用�
 
 Skeleton 只是一塊會脈動的占位,刻意沒有變體:
 
-- **無 Inspector**:Skeleton 唯一變因是「形狀」(w / h / rounded),由 consumer 透過 className 決定;怎麼畫出像內容的形狀看 `CommonShapes`。
+- **無 Inspector**:Skeleton 唯一變因是「形狀」(w / h / rounded),由 consumer 透過 className 決定;怎麼畫出像內容的形狀看 `Overview`。
 - **無 ColorMatrix**:底色固定 `bg-muted`(照 `color.spec.md`「Static Subtle」段「placeholder / 退化」),深色主題由 token 自動切換。載入中沒有好壞,不加顏色變體。
 - **無 SizeMatrix**:沒有 size prop,尺寸要跟內容一樣,由 className(`w-32 h-4`)或外層決定。
 - **無 StateBehavior**:只有顯示與不顯示,不能互動。
 
-對應 anatomy story:保留 `Overview` + 元件特有 `CommonShapes`(避免漂移的標準形狀庫)+ `DesignPrinciple`(與 CircularProgress 的分界)+ `Accessibility`(2026-05-17 加)。
+對應 anatomy story:保留 `Overview`(含頭像、段落、封面的標準形狀,避免漂移)+ `Accessibility`(含什麼時候關掉脈動)。與 CircularProgress 的分界在設計原則 `UsageGuidance`。
 
 ---
 

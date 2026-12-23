@@ -1,4 +1,4 @@
-// @story-trait-rationale: isInputLike -> SingleSelect — 單選範例用 Select 開啟清單。欄位錯誤由觸發器顯示，見 ../Select/select.stories.tsx 與 ../Combobox/combobox.stories.tsx 的 WithError。
+// @story-trait-rationale: isInputLike -> OptionStates — 清單沒有自己的驗證錯誤，錯誤由打開它的欄位顯示，見 ../Select/select.stories.tsx「可清除」的必填那一段。這一則示範清單裡的訊息與不能選的原因(2026-12-23)
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import React, { useState } from 'react'
 import { Select } from '@/design-system/components/Select/select'
@@ -9,6 +9,7 @@ import { ChevronDown, Settings, Tag as TagIcon } from 'lucide-react'
 import { SelectMenu } from './select-menu'
 import { Button } from '@/design-system/components/Button/button'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 // 2026-12-03 BL-213 起公開(按鈕觸發時直接用):tags 由 '!dev'(內部元件不進側欄)改 'autodocs',同其他公開元件的展示頁
 const meta: Meta<typeof SelectMenu> = {
@@ -22,71 +23,6 @@ const meta: Meta<typeof SelectMenu> = {
 }
 export default meta
 type Story = StoryObj<typeof meta>
-
-// ── 單選（Select 觸發）──
-
-const statusOptions = [
-  { value: 'in_stock', label: 'In stock' },
-  { value: 'low_stock', label: 'Low stock' },
-  { value: 'out_of_stock', label: 'Out of stock' },
-]
-
-const SingleSelectDemo = () => {
-  const [value, setValue] = useState<string>('in_stock')
-  return (
-    <ExampleGroup className="max-w-xs">
-      <ExampleCaption>庫存狀態</ExampleCaption>
-      <Select options={statusOptions} value={value} onChange={setValue} aria-label="庫存狀態" />
-    </ExampleGroup>
-  )
-}
-
-export const SingleSelect: StoryObj = {
-  name: '單選',
-  render: () => <SingleSelectDemo />,
-}
-
-// ── 單選 + 搜尋 ──
-
-const countries = [
-  { value: 'tw', label: '台灣' }, { value: 'jp', label: '日本' },
-  { value: 'us', label: '美國' }, { value: 'gb', label: '英國' },
-  { value: 'de', label: '德國' }, { value: 'fr', label: '法國' },
-  { value: 'kr', label: '韓國' }, { value: 'sg', label: '新加坡' },
-  { value: 'au', label: '澳洲' }, { value: 'ca', label: '加拿大' },
-]
-
-const SearchableDemo = () => {
-  const [value, setValue] = useState<string>('jp')
-  return (
-    <ExampleGroup className="max-w-xs">
-      <ExampleCaption>出貨國家</ExampleCaption>
-      <Select aria-label="國家" options={countries} value={value} onChange={setValue} searchable clearable placeholder="選擇國家…" />
-    </ExampleGroup>
-  )
-}
-
-export const Searchable: StoryObj = {
-  name: '搜尋',
-  parameters: { docs: { description: { story: '在桌機搜尋「國」，選一個國家取代日本。清單會關閉，再次打開會回到完整名單。' } } },
-  render: () => <SearchableDemo />,
-}
-
-export const MultiSelect: StoryObj<{ searchable: boolean }> = {
-  name: '多選',
-  args: { searchable: true },
-  argTypes: { searchable: { name: '可搜尋', control: 'boolean' } },
-  parameters: { docs: { description: { story: '輸入 F，依序勾選 Food 和 Furniture。選單保持開啟，關鍵字也會保留。' } } },
-  render: ({ searchable }) => {
-    const [value, setValue] = useState<string[]>(['electronics'])
-    return (
-      <ExampleGroup className="max-w-sm">
-        <ExampleCaption>商品分類（可複選）</ExampleCaption>
-        <Combobox options={categoryOptions} value={value} onChange={setValue} searchable={searchable} aria-label="商品分類" />
-      </ExampleGroup>
-    )
-  },
-}
 
 // ── 按鈕觸發(2026-12-03 BL-213 起直接用)──
 // 議題清單工具列的「標籤」篩選:勾了就生效(清單立刻只剩那些標籤的議題)、要搜尋、底部要「管理標籤」→ SelectMenu 型清單
@@ -134,7 +70,7 @@ export const ButtonTrigger: StoryObj = {
   parameters: {
     docs: {
       description: {
-        story: '勾選標籤，按鈕下方的篩選條件會立即更新。輸入關鍵字後，「全選」會隱藏，「管理標籤」仍可用。',
+        story: '勾選標籤，按鈕下方的篩選條件會立即更新。底部的「全選」勾滿後變成「取消全選」，輸入關鍵字時隱藏，「管理標籤」仍可用。',
       },
     },
   },
@@ -153,7 +89,7 @@ export const ButtonTrigger: StoryObj = {
 //   (搜尋 / 多選 / creatable / 選項狀態),不重演 wrapper 的 field feature。principles 頁對應 LinkTo 同步移除。
 // @story-history: AllSizes retired per F migration 2026-05-15 — anatomy.stories.tsx SizeMatrix auto-compile owns size showcase。
 // @story-history: 原 States(edit/readonly/disabled/error 觸發器狀態)retired 2026-06-11 —
-//   trigger field state 由 Select.stories.tsx「四模式」owns(SelectMenu 是 internal popover surface,
+//   trigger field state 由 Field 展示「四種模式怎麼選」示範(SelectMenu 是 internal popover surface,
 //   不 own input state,見檔頭 rationale)。本層改示範浮層自己 own 的選項狀態。
 // ── 選項狀態(浮層內)──
 
@@ -167,26 +103,155 @@ const deployTargetOptions = [
   { value: 'production', label: '正式環境', description: '使用者實際連線的環境', disabled: true, disabledReason: '凍結期間不開放部署' },
 ]
 
+// 部署設定的四個欄位。部署環境排第一:virtual-cursor-modality-invariant 用第一個欄位量「滑過停用列」。
+const releaseOptions = [
+  { value: '4.18.0', label: '4.18.0', description: '今天 10:20 建置，尚未部署' },
+  { value: '4.17.2', label: '4.17.2', description: '目前在預備環境' },
+  { value: '4.17.1', label: '4.17.1', description: '目前在正式環境' },
+]
+
+const releaseIssueOptions = [
+  { value: '2381', label: '#2381 登入頁在平板上跑版' },
+  { value: '2397', label: '#2397 登入後沒有回到原本的頁面' },
+  { value: '2402', label: '#2402 匯出的報表缺少小計' },
+]
+
+/** 選項在伺服器上:打開或打字時才去拿,`delay` 毫秒後回來(選項載入的指示只在清單裡,select-menu.spec.md「Loading」) */
+function useServerOptions<T>(delay: number) {
+  const [options, setOptions] = useState<T[]>([])
+  const [loading, setLoading] = useState(false)
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const request = (result: T[] | null) => {
+    if (timer.current) clearTimeout(timer.current)
+    if (!result) { setOptions([]); setLoading(false); return }
+    setLoading(true)
+    timer.current = setTimeout(() => { setOptions(result); setLoading(false) }, delay)
+  }
+  return { options, loading, request }
+}
+
 const OptionStatesDemo = () => {
   const [value, setValue] = React.useState<string>('staging')
+  const releases = useServerOptions<(typeof releaseOptions)[number]>(2000)
+  const issues = useServerOptions<(typeof releaseIssueOptions)[number]>(800)
   return (
-    <ExampleGroup className="max-w-xs">
-      <ExampleCaption>部署環境（移到正式環境查看停用原因）</ExampleCaption>
-      <Select
-        options={deployTargetOptions}
-        value={value}
-        onChange={setValue}
-        searchable
-        placeholder="選擇部署環境…"
-        aria-label="部署環境"
-      />
-    </ExampleGroup>
+    <ExampleStack>
+      <ExampleSection title="不能選的選項寫出原因" description="滑過「正式環境」，或用方向鍵移到那一列，右側會說明為什麼不能選。">
+        <div className="max-w-xs">
+          <Select options={deployTargetOptions} value={value} onChange={setValue} searchable placeholder="選擇部署環境…" aria-label="部署環境" />
+        </div>
+      </ExampleSection>
+      <ExampleSection title="選項還在讀取" description="第一次打開時，清單裡先顯示「載入選項中」。版本回來後，同一份清單直接換成選項。">
+        <div className="max-w-xs">
+          <Select
+            options={releases.options}
+            optionsLoading={releases.loading}
+            onOpenChange={(open) => { if (open && releases.options.length === 0) releases.request(releaseOptions) }}
+            defaultValue={null}
+            placeholder="選擇版本…"
+            aria-label="部署版本"
+          />
+        </div>
+      </ExampleSection>
+      <ExampleSection title="一個選項都沒有" description="還沒有人建立部署範本，打開只有一列「沒有選項」。這句話可以換，選人員時寫的是「沒有人員」。">
+        <div className="max-w-xs">
+          <Select options={[]} defaultValue={null} placeholder="選擇部署範本…" aria-label="部署範本" />
+        </div>
+      </ExampleSection>
+      <ExampleSection title="要先打字才去找" description="工單太多，打開時先請人「輸入關鍵字搜尋」。輸入「登入」會找到兩張。找不到時才顯示「沒有選項」。">
+        <div className="max-w-xs">
+          <Select
+            options={issues.options}
+            optionsLoading={issues.loading}
+            onSearchChange={(q) => {
+              const keyword = q.trim()
+              issues.request(keyword ? releaseIssueOptions.filter((issue) => issue.label.includes(keyword)) : null)
+            }}
+            filterOption={false}
+            searchable
+            defaultValue={null}
+            placeholder="選擇相關工單…"
+            aria-label="相關工單"
+          />
+        </div>
+      </ExampleSection>
+    </ExampleStack>
   )
 }
 
 export const OptionStates: StoryObj = {
   name: '選項狀態',
+  parameters: { docs: { description: { story: '清單裡暫時沒有東西可選時，用一列字說明是哪一種情況。Select、Combobox 和 PeoplePicker 打開的清單都照這樣寫。' } } },
   render: () => <OptionStatesDemo />,
+}
+
+// ── 單選（Select 觸發）──
+
+const statusOptions = [
+  { value: 'in_stock', label: 'In stock' },
+  { value: 'low_stock', label: 'Low stock' },
+  { value: 'out_of_stock', label: 'Out of stock' },
+]
+
+const SingleSelectDemo = () => {
+  const [value, setValue] = useState<string>('in_stock')
+  return (
+    <ExampleGroup className="max-w-xs">
+      <ExampleCaption>庫存狀態</ExampleCaption>
+      <Select options={statusOptions} value={value} onChange={setValue} aria-label="庫存狀態" />
+    </ExampleGroup>
+  )
+}
+
+// 量測用:virtual-cursor-modality-invariant 與 visual-assertions.json 都開這一則。讀者看 Select 展示「可清除」。
+export const SingleSelect: StoryObj = {
+  name: '單選',
+  tags: ['test-only'],
+  render: () => <SingleSelectDemo />,
+}
+
+// ── 單選 + 搜尋 ──
+
+const countries = [
+  { value: 'tw', label: '台灣' }, { value: 'jp', label: '日本' },
+  { value: 'us', label: '美國' }, { value: 'gb', label: '英國' },
+  { value: 'de', label: '德國' }, { value: 'fr', label: '法國' },
+  { value: 'kr', label: '韓國' }, { value: 'sg', label: '新加坡' },
+  { value: 'au', label: '澳洲' }, { value: 'ca', label: '加拿大' },
+]
+
+const SearchableDemo = () => {
+  const [value, setValue] = useState<string>('jp')
+  return (
+    <ExampleGroup className="max-w-xs">
+      <ExampleCaption>出貨國家</ExampleCaption>
+      <Select aria-label="國家" options={countries} value={value} onChange={setValue} searchable clearable placeholder="選擇國家…" />
+    </ExampleGroup>
+  )
+}
+
+// 量測用:virtual-cursor-modality-invariant 量打字後的反白。讀者看 Select 展示「搜尋」。
+export const Searchable: StoryObj = {
+  name: '搜尋',
+  tags: ['test-only'],
+  render: () => <SearchableDemo />,
+}
+
+// 量測用:overlay-story-contract-invariant 與 tag-overflow-room-invariant 都開這一則。讀者看 Combobox 展示「搜尋」。
+export const MultiSelect: StoryObj<{ searchable: boolean }> = {
+  name: '多選',
+  tags: ['test-only'],
+  args: { searchable: true },
+  argTypes: { searchable: { name: '可搜尋', control: 'boolean' } },
+  render: ({ searchable }) => {
+    const [value, setValue] = useState<string[]>(['electronics'])
+    return (
+      <ExampleGroup className="max-w-sm">
+        <ExampleCaption>商品分類（可複選）</ExampleCaption>
+        <Combobox options={categoryOptions} value={value} onChange={setValue} searchable={searchable} aria-label="商品分類" />
+      </ExampleGroup>
+    )
+  },
 }
 
 // field-text-left-edge-inventory.json、select-all-footer-inventory.json 固定量測這個案例。

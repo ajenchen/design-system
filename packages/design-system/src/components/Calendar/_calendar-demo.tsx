@@ -13,7 +13,7 @@ import * as React from 'react'
 import { addDays, addHours, format } from 'date-fns'
 import { DEFAULT_DATE_LOCALE } from '@/design-system/lib/date-locale'
 import { MoreVertical, Trash2 } from 'lucide-react'
-import { Calendar, type CalendarCategory, type CalendarEvent, type CalendarEventDetailField, type CalendarProps } from './calendar'
+import { Calendar, type CalendarCategory, type CalendarEvent, type CalendarEventDetailField, type CalendarLabels, type CalendarProps } from './calendar'
 import { normalizeEvents, parseEventDate } from './calendar-layout'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { DescriptionItem, DescriptionList } from '@/design-system/components/DescriptionList/description-list'
@@ -79,6 +79,56 @@ const eventWhen = (event: CalendarEvent, locale: string) => {
   const s = dayText.format(entry.firstDay)
   const e = dayText.format(entry.lastDay)
   return `${s === e ? s : `${s} – ${e}`}${entry.allDay ? ' · 全天' : ''}`
+}
+
+/** 英文產品給 `labels` 的整份字(已有個別參數的字串 —— ‹ › / 月份導覽 / 今天 / 新事件 —— 不在這裡;calendar.spec.md「A11y 預設」字串可覆寫) */
+export const ENGLISH_CALENDAR_LABELS: CalendarLabels = {
+  grid: (monthTitle) => `Calendar, ${monthTitle}`,
+  day: (fullDate, count) => `${fullDate}, ${count} ${count === 1 ? 'event' : 'events'}`,
+  todayPrefix: 'Today, ',
+  weekNumberHeader: 'W',
+  weekNumber: (week) => `Week ${week}`,
+  event: (title, when, allDay) => `${title}, ${when}${allDay ? ', all day' : ''}`,
+  more: (fullDate, count) => `${fullDate}, ${count} more ${count === 1 ? 'event' : 'events'}`,
+  moreListClose: 'Close',
+  // 事件詳情的字
+  detailClose: 'Close',
+  detailTitle: 'Title',
+  detailStart: 'Start',
+  detailEnd: 'End',
+  detailErrorEndBeforeStart: 'End can’t be before start',
+  detailAllDay: 'All day',
+  detailLocation: 'Location',
+  detailLocationPlaceholder: 'Add location…',
+  detailDescription: 'Description',
+  detailDescriptionPlaceholder: 'Add description…',
+  detailCategory: 'Category',
+  detailCategoryPlaceholder: 'Choose a category…',
+  // 週 / 日 / 議程的字(2026-11-28 第二段加)
+  viewMonth: 'Month',
+  viewWeek: 'Week',
+  viewDay: 'Day',
+  viewAgenda: 'Agenda',
+  viewSwitch: 'View',
+  weekPrev: 'Previous week',
+  weekNext: 'Next week',
+  dayPrev: 'Previous day',
+  dayNext: 'Next day',
+  agendaPrev: (days) => `Previous ${days} days`,
+  agendaNext: (days) => `Next ${days} days`,
+  viewNav: (viewName) => `${viewName} navigation`,
+  weekGrid: (title) => `Week calendar, ${title}`,
+  dayGrid: (title) => `Day calendar, ${title}`,
+  agenda: (title) => `Agenda, ${title}`,
+  slot: (fullDate, time) => `${fullDate} ${time}`,
+  allDay: 'All day',
+  allDayCell: (fullDate, count) => `${fullDate}, all day, ${count} ${count === 1 ? 'event' : 'events'}`,
+  goToDay: (fullDate) => `${fullDate}, open day view`,
+  goToWeek: (week) => `Week ${week}, open week view`,
+  agendaEmpty: 'No events',
+  viewSwitchMenu: (viewName) => `${viewName}, View`,
+  toolbarMore: 'More actions',
+  toolbar: 'Calendar toolbar',
 }
 
 /** 月曆 + 三個點擊目標的結果 + 這一則 story 自己的 Toaster(toast.spec.md「app-level-one」允許 Storybook 每個 story root 一個) */

@@ -131,9 +131,9 @@ Radix `Progress.Root` 自動提供：
 
 ## 為何無 StateBehavior
 
-它只顯示百分比,沒有互動狀態;`value` 改變時填色變寬是資料更新。三種 status 的顏色與 `affix` 行為在 `ColorMatrix` 與 `AffixBehavior`。
+它只顯示百分比,沒有互動狀態;`value` 改變時填色變寬是資料更新。三種 status 的顏色與 `affix` 行為在 `ColorMatrix` 與 `Inspector`。
 
-對應 anatomy story:保留 `Overview` + `Inspector`(value 試玩) + `ColorMatrix` + 元件特有 `AffixBehavior`。無 `SizeMatrix`(高度固定 4px)。
+對應 anatomy story:保留 `Overview` + `Inspector`(進度、狀態、右側內容試玩) + `ColorMatrix` + `Accessibility`。無 `SizeMatrix`(高度固定 4px)。
 
 ---
 

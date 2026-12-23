@@ -1,4 +1,4 @@
-// @story-trait-rationale: hasInteractiveStates -> ProjectViews — 列的狀態只有三種且各自屬於一個情境:可點列的滑過與選中在「專案檢視清單」、鎖定在「看板欄位順序」、不可點列(無滑過)在「帶後綴的列」;另開狀態矩陣會把同一份清單再畫一次(sortable-list.spec.md「結構」「參數」)。
+// @story-trait-rationale: hasInteractiveStates -> ProjectViews — 列的狀態只有三種且各自屬於一個情境:可點列的滑過與選中在「專案檢視清單」、鎖定與不可點列(無滑過)在「看板欄位順序」;另開狀態矩陣會把同一份清單再畫一次(sortable-list.spec.md「結構」「參數」)。
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#ColumnVisibilityPanelStates
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -31,7 +31,7 @@ export default meta
 type Story = StoryObj<typeof SortableList>
 
 // 三則都是「觸發鈕 + 浮層面板」。單獨開這一則時面板先打開:畫面比對(scripts/data/visual-assertions.json)拍的是面板。
-// 文件頁把三則畫在同一頁,同時打開會搶焦點、互相關掉 → 文件頁按了才開(story-rules.md「預設開啟的模態浮層 story」同一個理由)。
+// 文件頁把公開的兩則畫在同一頁,同時打開會搶焦點、互相關掉 → 文件頁按了才開(story-rules.md「預設開啟的模態浮層 story」同一個理由)。
 interface PanelProps { defaultOpen: boolean }
 
 // ── 專案檢視清單:可點、選中、底部新增 ──
@@ -169,7 +169,7 @@ export const BoardColumns: Story = {
   render: (_args, { viewMode }) => <BoardColumnsPanel defaultOpen={viewMode !== 'docs'} />,
 }
 
-// ── 帶後綴:每一列一顆顯示 / 隱藏 ──
+// ── 帶後綴:每一列一顆顯示 / 隱藏(只給畫面比對,scripts/data/visual-assertions.json;列尾放什麼看 Item Anatomy「列後面的三個位置」)──
 const DASHBOARD_WIDGETS = [
   { id: 'revenue', name: '本月營收' },
   { id: 'new-signups', name: '新註冊' },
@@ -226,15 +226,8 @@ function DashboardWidgetsPanel({ defaultOpen }: PanelProps) {
 }
 
 export const WithEndContent: Story = {
+  tags: ['test-only'],
   name: '帶後綴的列',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '按「編輯小工具」打開面板。拖曳把手調整儀表板順序，按眼睛圖示切換顯示或隱藏。按名稱不會切換狀態。',
-      },
-    },
-  },
   render: (_args, { viewMode }) => <DashboardWidgetsPanel defaultOpen={viewMode !== 'docs'} />,
 }
 

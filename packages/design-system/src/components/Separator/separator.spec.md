@@ -85,9 +85,9 @@ Consumer 在 JSX 裡明確放置分隔線的場景：
 
 ## 為何無 Inspector / ColorMatrix / SizeMatrix / StateBehavior
 
-它就是一條固定 1px、固定 `--divider`、不能互動的線,長度由容器決定(`w-full` / `h-full`)。唯一會變的是 `orientation`(horizontal / vertical),由 `TokenMatrix` 示範。不加顏色變體:分隔是中性的,上了色會被當成「狀態訊號」。
+它就是一條固定 1px、固定 `--divider`、不能互動的線,長度由容器決定(`w-full` / `h-full`)。唯一會變的是 `orientation`(horizontal / vertical),由 `Overview` 示範。不加顏色變體:分隔是中性的,上了色會被當成「狀態訊號」。
 
-對應 anatomy story:保留 `Overview` + `TokenMatrix`(horizontal × vertical + `--divider` vs `--border` 用法對照)。
+對應 anatomy story:保留 `Overview`(horizontal × vertical + `--divider` vs `--border` 用法對照)+ `Accessibility`。
 
 ---
 

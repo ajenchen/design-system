@@ -17,7 +17,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <TutorialList>
           <li>工具列的<StoryLink kind="Design System/Components/SelectMenu/展示" name="按鈕觸發">標籤篩選</StoryLink>若要勾選後立即生效，還能搜尋或管理標籤，就用 SelectMenu。</li>
-          <li>要連選同一批結果，把搜尋框放在選單內。試著<StoryLink kind="Design System/Components/SelectMenu/展示" name="多選">搜尋商品分類</StoryLink>，勾選後關鍵字仍在。每次都要找下一個值時，把搜尋框放進多選欄位，選完就清空關鍵字。</li>
+          <li>要連選同一批結果，把搜尋框放在選單內，勾選後關鍵字仍在。每次都要找下一個值時，把搜尋框放進多選欄位，選完就清空關鍵字。兩種可以在 Combobox <StoryLink kind="Design System/Components/Combobox/展示" name="搜尋">並排操作</StoryLink>。</li>
           <li>「全選」只涵蓋目前可選項目，搜尋時隱藏。若未來新增的項目也要納入，用「不限」。底部的「管理標籤」在搜尋時仍可使用。</li>
         </TutorialList>
       </UsageSection>
@@ -27,7 +27,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <TutorialList>
           <li>按鈕打開的清單只有動作或開關，例如匯出、顯示欄位，用 DropdownMenu。</li>
-          <li>結果要填回表單欄位時，用 Select <StoryLink kind="Design System/Components/SelectMenu/展示" name="搜尋">單選後關閉</StoryLink>、Combobox 多選，選人員則用 PeoplePicker。這些欄位會處理標籤、清除與錯誤提示。</li>
+          <li>結果要填回表單欄位時，用 Select <StoryLink kind="Design System/Components/Select/展示" name="搜尋">單選後關閉</StoryLink>、Combobox 多選，選人員則用 PeoplePicker。這些欄位會處理標籤、清除與錯誤提示。</li>
         </TutorialList>
       </UsageSection>
     </TutorialPage>

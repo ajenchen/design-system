@@ -612,7 +612,7 @@ const ROWS = {
   R13: 'ProfileCard 欄位值在自己那一欄內斷行,不畫進旁邊那一欄(description-list.spec.md「長值換行」;2026-10-20 視覺稽查同族)',
   R14: 'ProfileCard 多字欄位值只在空白處斷(description-list.spec.md「長值換行」直式自然流文字依字詞換行;只有比整欄還寬的字才准在字中斷;覆核 2026-10-21)',
   R16: 'Coachmark 頁腳(單步 / 多步)按鈕群靠右、primary 在最右(overlay-surface.spec.md SurfaceFooter + action-bar.spec.md「全局排序」;覆核 2026-10-21 題 3)',
-  R15: '深色溢出清單每人一列(同 hover-card.stories.tsx「溢出清單」/ overflow-indicator.stories.tsx 正規用法 flex-col;覆核 2026-10-21)',
+  R15: '深色溢出清單每人一列(同 hover-card.anatomy.stories.tsx「使用方的兩種常見視覺」/ overflow-indicator.stories.tsx 正規用法 flex-col;覆核 2026-10-21)',
   R17: 'Coachmark 媒體區上緣貼齊:有標題列貼標題列的分隔線、沒有貼外殼頂(coachmark.spec.md「Media 區規則」位置;layoutSpace.spec.md 規則 2 結構分區不套表【AI 推導 2026-11-13】)',
   R18: 'Coachmark 媒體區左右貼齊外殼內緣(滿版;coachmark.spec.md「Media 區規則」位置)',
   R19: 'Coachmark 放得下時高度貼內容:1280×800「多步提示」第 1 步(3 行說明)說明底不低於頁腳頂、內容區不是 Tab 停點(coachmark.spec.md「高度與捲動」;user 2026-11-22「丙」)',
@@ -718,7 +718,6 @@ async function runRuntime({ mutateRow = null } = {}) {
   try {
     // R1 深色溢出清單對比
     const DARK_LISTS = [
-      ['design-system-internal-hovercard-展示--overflow-list', 'HoverCard 展示「溢出清單」'],
       ['design-system-internal-overflowindicator-展示--avatar-stack-overflow', 'OverflowIndicator 展示「頭像堆疊」'],
       ['design-system-internal-hovercard-設計規格--visual-variants', 'HoverCard 設計規格「深色 Tooltip 樣式」'],
     ]
@@ -760,11 +759,11 @@ async function runRuntime({ mutateRow = null } = {}) {
       }
     }
 
-    // R2 亮色卡陰影(TriggerShowcase「觸發延遲」)
+    // R2 亮色卡陰影(HoverCard 展示「人員頭像 ProfileCard」,test-only;2026-12-23 前量的「觸發延遲」是同一顆頭像、同一張名片,那則已併掉)
     // 2026-10-28 稽核 M017(overlay 0ea107d1):這則只留 DS 實際用到的那一種觸發點(人員頭像),「Button / 文字連結」兩個
     // 觸發點與三則 trigger: 說明一起拿掉 → R3「並排說明同一條線」在這則已無對象(R3 仍由下方 HoverCard 原則頁與 CircularProgress 原則頁量);
     // R2 照量剩下的頭像觸發點
-    await open('design-system-internal-hovercard-展示--trigger-showcase')
+    await open('design-system-internal-hovercard-展示--person-profile-card')
     for (const [sel, what] of [
       ['#storybook-root [role="img"][aria-label="Ada Chen"], #storybook-root button[aria-label="Ada Chen 個人資訊"]', 'trigger: Avatar'],
     ]) {
@@ -772,7 +771,7 @@ async function runRuntime({ mutateRow = null } = {}) {
       await mutate('R2')
       const shadow = await page.evaluate(shadowOfCard)
       if (shadow == null) fail(`${what} 卡片不見了`)
-      rec('R2', hasShadow(shadow), `TriggerShowcase ${what}:box-shadow ${shadow}`)
+      rec('R2', hasShadow(shadow), `HoverCard 展示 ${what}:box-shadow ${shadow}`)
       await closeHoverCards()
     }
 
@@ -838,7 +837,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     const CLOSE = ['知道了', '完成', '略過', 'Done', 'Skip']
     const STEP = ['下一步', '上一步', 'Next', 'Previous']
     let coachTried = 0
-    for (const id of ['design-system-components-coachmark-設計原則--usage-guidance', 'design-system-components-coachmark-設計原則--multi-step-best-practices-rule', 'design-system-components-coachmark-設計原則--media-content-rule']) {
+    for (const id of ['design-system-components-coachmark-設計原則--usage-guidance', 'design-system-components-coachmark-設計原則--multi-step-best-practices-rule']) {
       await open(id)
       const triggerCount = await page.evaluate(() => document.querySelectorAll('#storybook-root button[aria-haspopup="dialog"]').length)
       for (let ti = 0; ti < triggerCount; ti++) {
@@ -896,7 +895,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     }
 
     // R7 aria-describedby
-    for (const id of ['design-system-components-dialog-展示--open-snapshot', 'design-system-components-dialog-展示--list-body', 'design-system-components-dialog-展示--header-actions', 'design-system-components-sheet-展示--open-snapshot', 'design-system-components-fileviewer-展示--open-snapshot']) {
+    for (const id of ['design-system-components-dialog-展示--open-snapshot', 'design-system-components-dialog-展示--list-body', 'design-system-components-dialog-展示--extra-large-two-column', 'design-system-components-sheet-展示--open-snapshot', 'design-system-components-fileviewer-展示--open-snapshot']) {
       await open(id)
       // 展示 story 按了才開(D2 甲,2026-10-28):沒有開著的對話框就點 story 裡第一顆看得見的鈕(= 觸發鈕);open-snapshot 本來就開著
       if (!(await page.locator('[role="dialog"][data-state="open"]').count())) await page.locator('#storybook-root button:visible').first().click({ timeout: 10_000 }).catch(() => {})
@@ -1271,7 +1270,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     // 選擇器只認 role=dialog、[data-dialog-body](兩欄區;dialog.tsx 開啟焦點的標記)、[data-slot="surface-header"]、[data-dismiss](×)、Radix 捲動區 viewport。
     const TWO_PANE = [
       ['design-system-components-dialog-展示--extra-large-settings', '個人設定', '兩欄個人設定'],
-      ['design-system-components-dialog-展示--extra-large-two-column', '開啟任務詳情(兩欄)', '兩欄記錄詳情'],
+      ['design-system-components-dialog-展示--extra-large-two-column', '開啟任務詳情', '兩欄記錄詳情'],
     ]
     for (const [storyId, trigger, what] of TWO_PANE) {
       for (const density of ['md', 'lg']) {

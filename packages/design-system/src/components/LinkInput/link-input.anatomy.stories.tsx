@@ -1,11 +1,12 @@
 // @anatomy-rationale:
 //   StateBehavior 集中在 Overview「互動流程」與 ColorMatrix。前者說明開啟網址、編輯和驗證，
-//   後者對照各狀態的用色。共用欄位狀態見 link-input.spec.md「為何無 StateBehavior」。
+//   後者對照各模式的連結文字色。共用欄位狀態見 link-input.spec.md「為何無 StateBehavior」。
+//   SizeMatrix N/A — 高度、內距、字級和圖示是輸入欄位共用的尺寸(field-controls.spec.md「Size」)，對照見 Field 設計規格「尺寸對照表」。
 import type { Meta } from '@storybook/react-vite'
 import { useState, useEffect, type ComponentProps } from 'react'
 import { LinkInput } from './link-input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenCell, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -26,12 +27,12 @@ function LiveLinkInput({ value: initial, ...rest }: ComponentProps<typeof LinkIn
    Types & Data
    ═══════════════════════════════════════════════════════════════════════════ */
 
-type ModeKey = 'edit' | 'readonly' | 'disabled'
+type ModeKey = 'edit' | 'view' | 'readonly' | 'disabled'
 type EditStateKey = 'link' | 'input' | 'error'
 type SizeKey = 'sm' | 'md' | 'lg'
 type ColorSpec = { bg: string; text: string; border: string }
 
-const MODES: ModeKey[] = ['edit', 'readonly', 'disabled']
+const MODES: ModeKey[] = ['edit', 'view', 'readonly', 'disabled']
 const EDIT_STATES: EditStateKey[] = ['link', 'input', 'error']
 const SIZES: SizeKey[] = ['sm', 'md', 'lg']
 
@@ -64,6 +65,15 @@ const COLOR_MAP: Record<ModeKey, Partial<Record<EditStateKey, ModeStateColors>>>
     error: {
       wrapper: { bg: '--surface', text: '--foreground', border: '--error' },
       value: '--foreground',
+      placeholder: '--fg-muted',
+      pencil: '—',
+      pencilHover: '—',
+    },
+  },
+  view: {
+    link: {
+      wrapper: { bg: 'transparent', text: '--foreground', border: 'transparent' },
+      value: '--primary',
       placeholder: '--fg-muted',
       pencil: '—',
       pencilHover: '—',
@@ -122,9 +132,9 @@ export const Overview = {
     <ExampleStack>
       <ExampleSection paragraph title="網址與編輯按鈕">
         <TutorialList>
-          <li>可開啟的網址顯示網域或<StoryLink kind="Design System/Components/LinkInput/展示" name="自訂顯示文字">自訂名稱</StoryLink>。編輯模式在右端提供鉛筆。</li>
+          <li>可開啟的網址顯示網域或<StoryLink kind="Design System/Components/LinkInput/設計原則" name="使用指引">自訂名稱</StoryLink>。編輯模式在右端提供鉛筆。</li>
           <li>空白、修改中或格式錯誤時顯示輸入框。選填欄位可加上<StoryLink kind="Design System/Components/LinkInput/展示" name="可清除">清除按鈕</StoryLink>。</li>
-          <li>檢視與唯讀模式可開啟連結。停用時無法開啟。<StoryLink kind="Design System/Components/LinkInput/展示" name="四模式">比較四種模式</StoryLink></li>
+          <li>檢視與唯讀模式可開啟連結。停用時無法開啟。<StoryLink kind="Design System/Components/LinkInput/設計規格" name="色彩對照表">比較各模式的連結</StoryLink>。</li>
         </TutorialList>
       </ExampleSection>
 
@@ -185,7 +195,7 @@ const InspectorInner = () => {
   const [editState, setEditState] = useState<EditStateKey>('link')
   const [size, setSize] = useState<SizeKey>('md')
 
-  // readonly/disabled only have link state
+  // view/readonly/disabled only have link state
   useEffect(() => {
     if (mode !== 'edit') setEditState('link')
   }, [mode])
@@ -193,6 +203,8 @@ const InspectorInner = () => {
   const s = SIZE_SPECS[size]
   const colors = COLOR_MAP[mode][editState]
   const showPencil = mode === 'edit' && editState === 'link'
+  // 檢視模式沒有外框:高度跟文字行高、左右不留內距(link-input.spec.md「View 模式幾何」)
+  const framed = mode !== 'view'
 
   return (
     <ExampleStack>
@@ -242,6 +254,9 @@ const InspectorInner = () => {
               {mode === 'edit' && editState === 'error' && (
                 <LiveLinkInput mode="edit" size={size} value="" error />
               )}
+              {mode === 'view' && (
+                <LinkInput mode="view" size={size} value="https://github.com" />
+              )}
               {mode === 'readonly' && (
                 <LinkInput mode="readonly" size={size} value="https://github.com" />
               )}
@@ -255,7 +270,7 @@ const InspectorInner = () => {
           <div className="flex flex-col gap-2">
             <SpecLabel as="div" className="flex items-center gap-4">
               {[
-                { c: Z.pad, l: '左右內距' },
+                ...(framed ? [{ c: Z.pad, l: '左右內距' }] : []),
                 ...(showPencil ? [{ c: Z.label, l: '連結' }, { c: Z.gap, l: '間距' }, { c: Z.action, l: '鉛筆' }] : [{ c: Z.label, l: editState === 'link' ? '網址' : '輸入區' }]),
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
@@ -266,7 +281,7 @@ const InspectorInner = () => {
             </SpecLabel>
             <div className="flex items-center overflow-x-auto">
               <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
-                <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
+                {framed && <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />}
                 {showPencil ? (
                   <>
                     <BpZone w={80} color={Z.label} label="連結" sub="超長截斷" />
@@ -274,9 +289,9 @@ const InspectorInner = () => {
                     <BpZone w={40} color={Z.action} label={`${s.icon}px`} sub="鉛筆" />
                   </>
                 ) : (
-                  <BpZone w={140} color={Z.label} label={editState === 'link' ? '網址' : '輸入區'} sub="剩餘寬度" />
+                  <BpZone w={140} color={Z.label} label={editState === 'link' ? '網址' : '輸入區'} sub={framed ? '剩餘寬度' : '依文字寬度'} />
                 )}
-                <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
+                {framed && <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />}
               </div>
               <div className="ml-3 flex items-center" style={{ height: 52 }}>
                 <svg width="10" height="52" className="shrink-0">
@@ -284,7 +299,7 @@ const InspectorInner = () => {
                   <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
                   <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
                 </svg>
-                <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
+                <div className="ml-1.5">{framed ? <TkVal token={s.heightToken} value={s.height} /> : <SpecLabel>依文字行高</SpecLabel>}</div>
               </div>
             </div>
             <ExampleCaption>示意圖依選取的狀態繪製，數值以密度 md 為準。</ExampleCaption>
@@ -317,8 +332,8 @@ const InspectorInner = () => {
           {/* LAYOUT */}
           <div className="px-4 py-1">
             <PropGroupTitle>尺寸</PropGroupTitle>
-            <PropRow label="高度" dot={Z.dim.text}><TkVal token={s.heightToken} value={s.height} /></PropRow>
-            <PropRow label="左右內距" dot={Z.pad.text}><TkVal token={s.pxToken} value={`${s.px}px`} /></PropRow>
+            <PropRow label="高度" dot={Z.dim.text}>{framed ? <TkVal token={s.heightToken} value={s.height} /> : '依文字行高'}</PropRow>
+            <PropRow label="左右內距" dot={Z.pad.text}>{framed ? <TkVal token={s.pxToken} value={`${s.px}px`} /> : '0px'}</PropRow>
             {showPencil && <PropRow label="元素間距" dot={Z.gap.text}><TkVal token={s.gapToken} value={`${s.gap}px`} /></PropRow>}
             {showPencil && <PropRow label="鉛筆圖示" dot={Z.action.text}>{s.icon}px</PropRow>}
             {showPencil && <PropRow label="移入底色直徑">{s.actionHover}px</PropRow>}
@@ -332,12 +347,14 @@ const InspectorInner = () => {
           </div>
 
           {/* STYLE */}
-          <div className="px-4 py-1 pb-3">
-            <PropGroupTitle>外框</PropGroupTitle>
-            <PropRow label="圓角"><TkVal token="rounded-md" value="4px" /></PropRow>
-            <PropRow label="框寬"><TkVal token="--field-border-width" value="1px" /></PropRow>
-            {mode === 'edit' && <PropRow label="聚焦邊框"><TkVal token={editState === 'error' ? 'border-error' : 'border-primary'} value="1px" /></PropRow>}
-          </div>
+          {framed && (
+            <div className="px-4 py-1 pb-3">
+              <PropGroupTitle>外框</PropGroupTitle>
+              <PropRow label="圓角"><TkVal token="rounded-md" value="4px" /></PropRow>
+              <PropRow label="框寬"><TkVal token="--field-border-width" value="1px" /></PropRow>
+              {mode === 'edit' && <PropRow label="聚焦邊框"><TkVal token={editState === 'error' ? 'border-error' : 'border-primary'} value="1px" /></PropRow>}
+            </div>
+          )}
         </div>
       </div>
     </ExampleStack>
@@ -347,7 +364,10 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="選擇模式、初始狀態和尺寸，對照預覽與規格。操作預覽不會改變選取的初始規格。">
+    <ExampleSection
+      title="元件檢閱器"
+      description={<>選擇模式、初始狀態和尺寸，對照預覽與規格。操作預覽不會改變選取的初始規格。高度、外框色與四種模式是輸入欄位共用的，對照見 Field 的<StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>、<StoryLink kind="Design System/Components/Field/設計規格" name="色彩對照表">色彩對照表</StoryLink>和<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">四種模式怎麼選</StoryLink>。</>}
+    >
       <InspectorInner />
     </ExampleSection>
   ),
@@ -360,227 +380,27 @@ export const Inspector = {
 export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
-    <ExampleStack>
-      <ExampleSection title="編輯（edit）" description="連結用主色，輸入中的文字用一般文字色。格式錯誤時邊框改用 --error。">
-        <DocTable>
-            <thead>
-              <tr>
-                <Th>狀態</Th>
-                <Th>預覽</Th>
-                <Th>外框</Th>
-                <Th>文字</Th>
-                <Th>鉛筆</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {EDIT_STATES.map((st) => {
-                const c = COLOR_MAP.edit[st]!
-                return (
-                  <tr key={st}>
-                    <Td mono>{st}</Td>
-                    <Td className="min-w-[200px]">
-                      {st === 'link' && <LiveLinkInput mode="edit" value="https://github.com" />}
-                      {st === 'input' && <LiveLinkInput mode="edit" value="" />}
-                      {st === 'error' && <LiveLinkInput mode="edit" value="" error />}
-                    </Td>
-                    <Td>
-                      <TokenAnnotation colors={c.wrapper} />
-                    </Td>
-                    <Td>
-                      <SpecLabel className="inline-flex items-center gap-1">
-                        <Swatch value={c.value} size="sm" />
-                        <SpecLabel mono>{c.value}</SpecLabel>
-                      </SpecLabel>
-                    </Td>
-                    <Td>
-                      {c.pencil !== '—' ? (
-                        <div className="flex flex-col gap-0.5">
-                          <SpecLabel className="inline-flex items-center gap-1">
-                            <Swatch value={c.pencil} size="sm" />
-                            <SpecLabel mono>{c.pencil}</SpecLabel>
-                            <span>預設</span>
-                          </SpecLabel>
-                          <SpecLabel className="inline-flex items-center gap-1">
-                            <Swatch value={c.pencilHover} size="sm" />
-                            <SpecLabel mono>{c.pencilHover}</SpecLabel>
-                            <span>移入</span>
-                          </SpecLabel>
-                        </div>
-                      ) : (
-                        <SpecLabel>—</SpecLabel>
-                      )}
-                    </Td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-
-      {/* readonly + disabled */}
-      <ExampleSection title="唯讀與停用">
-        <DocTable>
-            <thead>
-              <tr>
-                <Th>模式</Th>
-                <Th>預覽</Th>
-                <Th>外框</Th>
-                <Th>文字</Th>
-                <Th>說明</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {(['readonly', 'disabled'] as const).map((m) => {
-                const c = COLOR_MAP[m].link!
-                return (
-                  <tr key={m}>
-                    <Td mono>{m}</Td>
-                    <Td className="min-w-[200px]">
-                      <LinkInput mode={m} value="https://github.com" />
-                    </Td>
-                    <Td>
-                      <TokenAnnotation colors={c.wrapper} />
-                    </Td>
-                    <Td>
-                      <SpecLabel className="inline-flex items-center gap-1">
-                        <Swatch value={c.value} size="sm" />
-                        <SpecLabel mono>{c.value}</SpecLabel>
-                      </SpecLabel>
-                    </Td>
-                    <Td>
-                      {m === 'readonly' ? '可開啟連結，隱藏鉛筆' : '顯示停用文字，無法開啟連結'}
-                    </Td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-
-      {/* Hover states detail */}
-      <ExampleSection title="滑鼠移入與按下">
-        <DocTable>
-            <thead><tr><Th>元素</Th><Th>預設</Th><Th>移入</Th><Th>按下</Th></tr></thead>
-            <tbody>
-              <tr>
-                <Td>編輯邊框</Td>
-                <Td><TokenValue value="--border" /></Td>
-                <Td><TokenValue value="--border-hover" /></Td>
-                <Td>—</Td>
-              </tr>
-              <tr>
-                <Td>連結文字</Td>
-                <Td><TokenValue value="--primary" /></Td>
-                <Td>
-                  <span className="inline-flex items-center gap-2">
-                    <TokenValue value="--primary-hover" />
-                    <SpecLabel>加底線</SpecLabel>
-                  </span>
-                </Td>
-                <Td>—</Td>
-              </tr>
-              <tr>
-                <Td>鉛筆圖示</Td>
-                <Td><TokenValue value="--fg-muted" /></Td>
-                <Td><TokenValue value="--fg-secondary" /></Td>
-                <Td><TokenValue value="--fg-secondary" /></Td>
-              </tr>
-              <tr>
-                <Td>鉛筆底色</Td>
-                <Td><TokenValue value="transparent" /></Td>
-                <Td><TokenValue value="--neutral-hover" /></Td>
-                <Td><TokenValue value="--neutral-active" /></Td>
-              </tr>
-              <tr>
-                <Td>錯誤邊框</Td>
-                <Td><TokenValue value="--error" /></Td>
-                <Td><TokenValue value="--error-hover" /></Td>
-                <Td>—</Td>
-              </tr>
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   4. 尺寸對照表
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-export const SizeMatrix = {
-  name: '尺寸對照表',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="欄位與鉛筆尺寸" description="表中高度對應密度 md。密度 lg 時，sm、md、lg 分別為 32、36、40 px。鉛筆底色直徑比圖示大 2 px。">
-        {/* Token comparison table */}
-        <DocTable>
-            <thead><tr>
-              <Th>屬性</Th>
-              {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
-            </tr></thead>
-            <tbody>
-              {([
-                { label: '高度', key: 'heightToken' as const, subKey: 'height' as const },
-                { label: '左右內距', key: 'pxToken' as const, subFn: (s: SizeSpec) => `${s.px}px` },
-                { label: '元素間距', key: 'gapToken' as const, subFn: (s: SizeSpec) => `${s.gap}px` },
-                { label: '字體', key: 'fontToken' as const, subFn: (s: SizeSpec) => s.font },
-                { label: '鉛筆圖示', subFn: (s: SizeSpec) => `${s.icon}px` },
-                { label: '移入底色直徑', subFn: (s: SizeSpec) => `${s.actionHover}px` },
-              ]).map((row) => (
-                <tr key={row.label}>
-                  <Td>{row.label}</Td>
-                  {SIZES.map((sz) => {
-                    const spec = SIZE_SPECS[sz]
-                    const token = row.key ? spec[row.key] as string : undefined
-                    const sub = 'subKey' in row && row.subKey ? spec[row.subKey] as string : row.subFn?.(spec)
-                    return (
-                      <Td key={sz} mono>
-                        {token && <div className="text-fg-secondary">{token}</div>}
-                        {sub && <SpecLabel as="div">{sub}</SpecLabel>}
-                      </Td>
-                    )
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </DocTable>
-
-        {/* Visual preview */}
-      </ExampleSection>
-      <ExampleSection title="連結">
-        <div className="flex flex-col gap-3">
-          {SIZES.map((sz) => (
-            <div key={sz} className="flex items-center gap-4">
-              <SpecLabel mono className="w-8 shrink-0">{sz}</SpecLabel>
-              <LiveLinkInput mode="edit" size={sz} value="https://github.com" className="max-w-xs" />
-            </div>
+    <ExampleSection title="連結文字" description="有網址時文字用主色。滑過時換成滑過色並加底線，點下去在新分頁開啟。停用時改用停用色，無法開啟。">
+      <DocTable aria-label="連結文字色彩對照表" align="middle">
+        <thead><tr><Th>模式</Th><Th>預覽</Th><Th>文字</Th><Th>滑過</Th><Th>開啟連結</Th></tr></thead>
+        <tbody>
+          {([
+            { mode: 'edit', text: '--primary', hover: '--primary-hover', open: '可以，修改時按右端的鉛筆' },
+            { mode: 'view', text: '--primary', hover: '--primary-hover', open: '可以' },
+            { mode: 'readonly', text: '--primary', hover: '--primary-hover', open: '可以' },
+            { mode: 'disabled', text: '--fg-disabled', hover: undefined, open: '不可以' },
+          ] as const).map(({ mode, text, hover, open }) => (
+            <tr key={mode}>
+              <Td mono>{mode}</Td>
+              <Td className="min-w-[200px]"><LiveLinkInput mode={mode} value="https://github.com" /></Td>
+              <Td><TokenCell token={text} /></Td>
+              <Td>{hover ? <TokenCell token={hover} /> : '不變'}</Td>
+              <Td>{open}</Td>
+            </tr>
           ))}
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="輸入框">
-        <div className="flex flex-col gap-3">
-          {SIZES.map((sz) => (
-            <div key={sz} className="flex items-center gap-4">
-              <SpecLabel mono className="w-8 shrink-0">{sz}</SpecLabel>
-              <LiveLinkInput mode="edit" size={sz} value="" className="max-w-xs" />
-            </div>
-          ))}
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="唯讀與停用">
-        <div className="flex flex-col gap-3">
-          {(['readonly', 'disabled'] as const).map((m) => (
-            <div key={m} className="flex items-center gap-4">
-              <SpecLabel mono className="w-16 shrink-0">{m}</SpecLabel>
-              <LinkInput mode={m} value="https://github.com" className="max-w-xs" />
-            </div>
-          ))}
-        </div>
-      </ExampleSection>
-    </ExampleStack>
+        </tbody>
+      </DocTable>
+    </ExampleSection>
   ),
 }
 

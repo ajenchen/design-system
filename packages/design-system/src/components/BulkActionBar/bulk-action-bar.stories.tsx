@@ -1,4 +1,4 @@
-// @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#WithBulkActions(「表格批次操作放不下時收進選單」的表格照它:勾選欄 + 受控 selection,批次操作列接在表格下面)
+// @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#WithBulkActions(「表格的批次操作」的表格照它:勾選欄 + 受控 selection,批次操作列接在表格下面)
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, within } from 'storybook/test'
@@ -20,38 +20,11 @@ const meta: Meta<typeof BulkActionBar> = {
   },
 }
 export default meta
-type Story = StoryObj<typeof BulkActionBar>
+/** 只給展示用的開關(Controls 切同一個畫面的條件):表格區塊的寬度 */
+type DemoArgs = { tableWidth?: 'narrow' | 'wide' }
+type Story = StoryObj<DemoArgs>
 
 const READ_MAIL = ['mail-1', 'mail-2', 'mail-3']
-
-// BL-452 已把 hiddenByFilter / labels.hiddenSuffix 整個拿掉。選取數量一律用總數，篩選結果不另計。
-export const Default: Story = {
-  name: '選取與清除郵件',
-  render: () => {
-    const [selected, setSelected] = useState(true)
-    const clear = () => setSelected(false)
-    const archive = () => {
-      clear()
-      toast({ variant: 'success', title: `已封存 ${READ_MAIL.length} 封郵件` })
-    }
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <Checkbox checked={selected} onCheckedChange={(checked) => setSelected(checked === true)} label="選取所有已讀郵件（3 封）" />
-        <BulkActionBar
-          selection={selected ? READ_MAIL : []}
-          onClearSelection={clear}
-          actions={
-            <>
-              <Button variant="tertiary" size="md" startIcon={Download} onClick={() => toast({ title: `正在下載 ${READ_MAIL.length} 封郵件` })}>下載</Button>
-              <Button variant="tertiary" size="md" startIcon={Archive} onClick={archive}>封存</Button>
-            </>
-          }
-        />
-        <Toaster />
-      </div>
-    )
-  },
-}
 
 interface Issue { id: string; title: string; assignee: string }
 const ISSUES: Issue[] = [
@@ -69,15 +42,21 @@ const ISSUE_COLUMNS: DataTableColumnDef<Issue>[] = [
 
 // 放不下就收進「⋯」(bulk-action-bar.spec.md「寬度邊界」):actions 照平常寫一串 Button,不用另外設定
 export const CollapsesWhenNarrow: Story = {
-  name: '表格批次操作放不下時收進選單',
-  render: () => {
+  name: '表格的批次操作',
+  args: { tableWidth: 'narrow' },
+  argTypes: { tableWidth: { name: '表格寬度', control: { type: 'inline-radio', labels: { narrow: '窄', wide: '寬' } }, options: ['narrow', 'wide'] } },
+  parameters: {
+    controls: { include: ['表格寬度'] },
+    docs: { description: { story: '勾選議題才會出現操作列，全部取消就收起。放不下的動作從最後一顆起收進「⋯」，重要的排在前面。把「表格寬度」切到寬，就能看到全部動作。' } },
+  },
+  render: ({ tableWidth }) => {
     const [selection, setSelection] = useState<string[]>(['WEB-218', 'WEB-221', 'WEB-224'])
     const run = (done: string) => () => {
       toast({ variant: 'success', title: `已將 ${selection.length} 個議題${done}` })
       setSelection([])
     }
     return (
-      <div className="flex flex-col w-full max-w-[400px]">
+      <div className={tableWidth === 'wide' ? 'flex flex-col w-full max-w-[960px]' : 'flex flex-col w-full max-w-[400px]'}>
         {/* 表格左右與底部各留 loose,操作列橫跨整寬(layoutSpace.spec.md「Page 情境」) */}
         <div className="mx-[var(--layout-space-loose)] mb-[var(--layout-space-loose)]">
           <DataTable data={ISSUES} columns={ISSUE_COLUMNS} getRowId={(row) => row.id} selectable selection={{ mode: 'include', ids: selection }} onSelectionChange={(next) => setSelection(next.mode === 'include' ? next.ids : ISSUES.map((issue) => issue.id).filter((id) => !next.excluded.includes(id)))} maxHeight="none" />
@@ -93,6 +72,37 @@ export const CollapsesWhenNarrow: Story = {
               <Button variant="tertiary" size="md" startIcon={Download} onClick={() => toast({ title: `正在下載 ${selection.length} 個議題` })}>下載</Button>
               <Button variant="tertiary" size="md" startIcon={Archive} onClick={run('封存')}>封存</Button>
               <Button variant="tertiary" size="md" startIcon={Trash2} disabled disabledReason="只有專案管理員可以刪除議題">刪除</Button>
+            </>
+          }
+        />
+        <Toaster />
+      </div>
+    )
+  },
+}
+
+// BL-452 已把 hiddenByFilter / labels.hiddenSuffix 整個拿掉。選取數量一律用總數，篩選結果不另計。
+// 只供量測(measure-action-dividers.mjs 量清除鈕與動作的間距):讀者看「表格的批次操作」
+export const Default: Story = {
+  name: '選取與清除郵件',
+  tags: ['test-only'],
+  render: () => {
+    const [selected, setSelected] = useState(true)
+    const clear = () => setSelected(false)
+    const archive = () => {
+      clear()
+      toast({ variant: 'success', title: `已封存 ${READ_MAIL.length} 封郵件` })
+    }
+    return (
+      <div className="flex flex-col gap-[var(--layout-space-tight)]">
+        <Checkbox checked={selected} onCheckedChange={(checked) => setSelected(checked === true)} label="選取所有已讀郵件（3 封）" />
+        <BulkActionBar
+          selection={selected ? READ_MAIL : []}
+          onClearSelection={clear}
+          actions={
+            <>
+              <Button variant="tertiary" size="md" startIcon={Download} onClick={() => toast({ title: `正在下載 ${READ_MAIL.length} 封郵件` })}>下載</Button>
+              <Button variant="tertiary" size="md" startIcon={Archive} onClick={archive}>封存</Button>
             </>
           }
         />

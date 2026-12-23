@@ -225,7 +225,7 @@ Select 的值什麼時候套用,由 `onChange` 做什麼決定,不是 Select 本
 - readonly：Tag 顯示，**ChevronDown 不顯示**（純值、不可開選單）；disabled：Tag 顯示 + **ChevronDown 保留**（類型身份 indicator，fg-disabled），不可開選單
 - **選項顏色 `tagVariant`** = Tag 的 `color`,只收 `CategoricalColor` —— `'neutral'` 或 12 個類別色相(唯一住所 `../../tokens/categorical-color.ts`)。欄位上(編輯 / 唯讀 / 停用 / 檢視)與選單列都從同一個取值處拿顏色(`select.tsx` `optionTagColor`);沒給或認不得的值(JS、`as` 繞過型別):欄位上是 neutral Tag、選單列是純文字。
 - `tagVariant` 只有 Select 有,**不上擴到 SelectMenu primitive**(Combobox / PeoplePicker 的 Tag 不畫類別色)【AI 推導 2026-11-25】。
-- 對照表:`select.anatomy.stories.tsx` 色彩對照表「tag 模式的選項顏色(全部類別色)」,play 量每列 Tag 的底色 / 字色 = 該色 token;型別放寬回 string,同檔的 `@ts-expect-error` 就編不過(`npm run typecheck:stories`)。
+- 對照表:Tag 設計規格「色彩對照表」;選項顏色有沒有轉到標籤由 `select.anatomy.stories.tsx` `TagColorContract` 的 play 量(每列 Tag 的底色 / 字色 = 該色 token);型別放寬回 string,同檔的 `@ts-expect-error` 就編不過(`npm run typecheck:stories`)。
 
 ---
 

@@ -5,7 +5,7 @@ import { CheckboxGroup } from './checkbox-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { WideFigure } from '@/design-system/stories-helpers/examples/document'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -113,20 +113,6 @@ export const Overview = {
         </div>
       </ExampleSection>
 
-      {/* Size catalog */}
-      <ExampleSection title="尺寸一覽" description="sm 和 md 的方框同為 16px，搭配標籤時列高跟著欄位尺寸變化。">
-        <div className="flex flex-col gap-3">
-          {SIZES.map((sz) => (
-            <div key={sz} className="flex items-center gap-4">
-              <div className="w-12 shrink-0 flex justify-center">
-                <Checkbox size={sz} defaultChecked aria-label={`${sz} 尺寸已勾選 Checkbox`} />
-              </div>
-              <SpecLabel>{SIZE_SPECS[sz].label}</SpecLabel>
-            </div>
-          ))}
-        </div>
-      </ExampleSection>
-
       {/* Props table */}
       <ExampleSection title="Props">
         <DocTable>
@@ -137,6 +123,7 @@ export const Overview = {
                 ['checked', "boolean | 'indeterminate'", '—', '受控值，部分勾選用 indeterminate'],
                 ['defaultChecked', "boolean | 'indeterminate'", 'false', '非受控模式的初始選取狀態'],
                 ['onCheckedChange', "(checked: boolean | 'indeterminate') => void", '—', '勾選變更時回傳新狀態'],
+                ['mode', "'edit'|'view'|'readonly'|'disabled'", "'edit'", '與其他輸入欄位共用的四種模式，明確指定時優先於 disabled'],
                 ['disabled', 'boolean', 'false', '禁止互動'],
                 ['required', 'boolean', 'false', '必填標記'],
                 ['name', 'string', '—', '表單欄位名稱'],
@@ -312,7 +299,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="切換勾選狀態，查看方框、邊框與圖示的顏色。">
+    <ExampleSection title="元件檢閱器" description={<>切換勾選狀態，查看方框、邊框與圖示的顏色。編輯、純顯示、唯讀與停用（<code>mode</code>）的差別是所有欄位共用的，看 Field 展示的<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">四種模式怎麼選</StoryLink>。</>}>
       <InspectorInner />
     </ExampleSection>
   ),

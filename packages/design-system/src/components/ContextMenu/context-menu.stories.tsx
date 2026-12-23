@@ -1,5 +1,5 @@
 // @story-baseline: packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx#Default
-// 打開方式 × 位置 × 收起住設計規格層 context-menu.anatomy.stories.tsx StateBehavior;項目的停用等狀態是 DropdownMenu 的(本檔「檢視分頁右鍵」示範停用原因)。
+// 打開方式 × 位置住設計規格層 context-menu.anatomy.stories.tsx StateBehavior,收起與焦點住同檔 Accessibility;項目的停用等狀態是 DropdownMenu 的(本檔「檢視分頁右鍵」示範停用原因)。
 // 三則都照 context-menu.spec.md「禁止事項」第一條:同一份項目另有看得到的入口(列尾 ⋯ / 表格 rowActions / 分頁 inlineAction),項目寫成一個元件、兩個選單共用。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useRef, useState } from 'react'
@@ -25,7 +25,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          '在檔案、訂單列或分頁上按右鍵，試試與「更多」按鈕相同的操作。觸控可長按，鍵盤可按 Shift+F10 或選單鍵。只要用按鈕開選單時，用 DropdownMenu。',
+          '在檔案、訂單列或分頁上按右鍵，試試與「更多」按鈕相同的操作。觸控可長按，鍵盤可按 Shift+F10 或選單鍵。點一下按鈕就要打開選單時，用 DropdownMenu。',
       },
     },
   },
@@ -119,6 +119,7 @@ function FileListDemo() {
 
 export const FileList: Story = {
   name: '檔案清單右鍵',
+  parameters: { docs: { description: { story: '點一下檔案會開啟。在檔案上按右鍵，選單開在指標旁，內容和列尾「更多」相同。' } } },
   render: () => <FileListDemo />,
 }
 
@@ -200,6 +201,7 @@ function TableRowsDemo() {
 
 export const TableRows: Story = {
   name: '表格列右鍵',
+  parameters: { docs: { description: { story: '整張表共用一個右鍵選單，標題會寫出訂單編號。選單開著時，在另一列按右鍵會換成那一列。在表頭按右鍵不會打開。' } } },
   render: () => <TableRowsDemo />,
 }
 
@@ -286,6 +288,7 @@ function ViewTabsDemo() {
 
 export const ViewTabs: Story = {
   name: '檢視分頁右鍵',
+  parameters: { docs: { description: { story: '不論在分頁的哪個位置按右鍵，選單都對齊那個分頁。刪到只剩一個檢視時，「刪除檢視」會停用並說明原因。' } } },
   render: () => <ViewTabsDemo />,
 }
 

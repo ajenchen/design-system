@@ -311,7 +311,7 @@ SelectMenu 的顏色全部來自既有的語意 token、不新增。要改色,�
 | 單選已選的列 | `bg-neutral-selected`;與滑過、鍵盤框疊加時照 `item-anatomy.spec.md`「選中 × 互動疊加」格 | 同上 |
 | 列裡的內容 | 內層 `MenuItem` 強制 `!bg-transparent`,只管排版 | `../Command/command.tsx#CommandItem` |
 
-所以設計規格頁不做 ColorMatrix(只會重複 MenuItem / DropdownMenu / Popover 的矩陣):保留 `Overview` / `Inspector` / `SizeMatrix` / `StateBehavior`,另加 `ModeMatrix`(single / multi / searchable / creatable / grouped 的功能組合 —— 這才是 SelectMenu 的決策面向)。
+所以設計規格頁不做 ColorMatrix(只會重複 MenuItem / DropdownMenu / Popover 的矩陣):保留 `Overview` / `Inspector` / `SizeMatrix` / `Accessibility`。功能組合(single / multi / searchable / creatable / grouped)在 `Inspector` 切換 —— 這才是 SelectMenu 的決策面向;清單訊息與停用原因看展示 `OptionStates`,全選與底部按鈕看展示 `ButtonTrigger`。
 
 ## 元件封裝慣例例外說明(稽核第 9 維)
 

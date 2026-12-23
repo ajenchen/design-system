@@ -10,7 +10,7 @@
  *         移出換了上層、列重掛 = 搬過去之後那一列的 ⋯);在選單項上按住拖動,不會拖起那一列(選單是 portal,按下照元件樹冒到列上)。
  *   紅: 任一項點了沒動 / 動得跟鍵盤不一樣 / 移入、移出念的不是換了上層的共用句 / 停用項沒有原因或原因跟鍵盤念的不同 / DS 該補的 ⋯ 沒補、不該補的多補 / 焦點掉到別處 /
  *       在選單項上按住拖動就拖起了列。
- *       `--selftest` 在頁面上逐一注入八種壞法(四項各自「點了沒反應」、停用項的原因被拿掉、DS 補的 ⋯ 被拿掉、
+ *       `--selftest` 在頁面上逐一注入九種壞法(四項各自「點了沒反應」、停用項的原因被拿掉、DS 補的 ⋯ 被拿掉、有自己選單的列又多一顆 DS 補的 ⋯、
  *       選單關掉後焦點被列搶走(2026-12-04 修前的實況)、選單項上的按下轉給列(修前的實況)),
  *       每一種都必須讓指定那一條紅、其他指定的條維持綠(指名);少一條 → exit 1。
  *   綠: 沒弄壞時全綠。故事經 openStory 等「那個元素本身」出現(waitFor)+ 版面靜止才量;點擊前等 ⋯ / 選單項真的出現,
@@ -32,6 +32,8 @@ const BUILD = resolve(ROOT, arg('build', 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
 
 const DRAG = { id: 'design-system-components-treeview-展示--drag-and-drop', tree: '[role="treegrid"][aria-label="拖曳排序"]' }
+// 「拖曳排序」裡只有這一列用產品自己的選單(搬移項在第二組),其他列由 DS 補 ⋯
+const OWN_ROW_IN_DRAG = 'guide'
 const WIKI = { id: 'design-system-components-treeview-展示--move-from-row-menu', tree: '[role="treegrid"][aria-label="團隊知識庫"]' }
 const WIKI_OPEN = { id: 'design-system-components-treeview-展示--move-from-row-menu-open', tree: WIKI.tree }
 
@@ -60,17 +62,18 @@ const BLOCKED = [
   { action: 'out', row: 'pages', key: 'Control+Shift+ArrowLeft' },
 ]
 
-// ── 對照組:八種壞法(addInitScript,每次導覽重新套用)──
+// ── 對照組:九種壞法(addInitScript,每次導覽重新套用)──
 const BREAKS = {
   // 那一項「點了沒反應」:在 document 捕獲階段吞掉落在它上面的按下 / 放開 / 點擊 / Enter / 空白鍵(React 的監聽在根節點,收不到)
   ...Object.fromEntries(ITEMS.map((it) => [`block-${it.action}`, { expectRed: [it.id], expectGreen: ITEMS.filter((o) => o !== it).map((o) => o.id) }])),
   'strip-reason': { expectRed: ['D-reason'], expectGreen: ITEMS.map((o) => o.id) },
   // D-reason 的停用項量在 DS 補的 ⋯ 上:⋯ 被拿掉時它也要紅(量不到原因 ≠ 有原因,不得讀成通過)
   'no-auto-menu': { expectRed: ['A-auto', 'D-reason'], expectGreen: ['A-own'] },
+  'extra-auto-menu': { expectRed: ['A-auto'], expectGreen: ['A-own'] },
   'steal-focus-to-row': { expectRed: ['F-focus'], expectGreen: [] },
   'portal-press-to-row': { expectRed: ['P-drag'], expectGreen: [] },
 }
-const BREAK_SCRIPT = (which) => {
+const BREAK_SCRIPT = ({ which, ownRow }) => {
   // 打開選單的那一列(⋯ 觸發鈕此刻 aria-expanded="true")
   const openerRow = () => document.querySelector('[data-tree-row] [aria-haspopup="menu"][aria-expanded="true"]')?.closest('[data-tree-row]') ?? null
   if (which === 'steal-focus-to-row') {
@@ -110,13 +113,19 @@ const BREAK_SCRIPT = (which) => {
       for (const el of document.querySelectorAll('[data-tree-move-item][aria-describedby]')) el.removeAttribute('aria-describedby')
     }
     if (which === 'no-auto-menu') for (const el of document.querySelectorAll('[data-tree-move-menu]')) el.remove()
+    if (which === 'extra-auto-menu') for (const row of document.querySelectorAll(`[data-tree-row="${ownRow}"]`)) {
+      if (row.querySelector('[data-tree-move-menu]')) continue
+      const extra = document.createElement('button')
+      extra.setAttribute('data-tree-move-menu', ''); extra.setAttribute('aria-label', '更多操作'); extra.tabIndex = -1
+      row.append(extra)
+    }
   }
   new MutationObserver(apply).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-describedby'] })
 }
 
 const server = await startA11yStaticServer({ rootDirectory: BUILD, defaultFile: 'iframe.html' })
 
-// 每一輪(基準 + 八種壞法)各開一次瀏覽器、一個 page 走完:launchBrowser 是 --single-process,
+// 每一輪(基準 + 九種壞法)各開一次瀏覽器、一個 page 走完:launchBrowser 是 --single-process,
 // 同一個瀏覽器開第二個 page / context 不穩(lib/launch-browser.mjs 檔頭);init script 也無法從 page 上拿掉。
 const runAll = async (breakName) => {
   const browser = await launchBrowser()
@@ -131,7 +140,7 @@ const runAll = async (breakName) => {
 const runOn = async (browser, breakName, only) => {
   const want = (...ids) => !only || ids.some((id) => only.has(id))
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-  if (breakName) await page.addInitScript(BREAK_SCRIPT, breakName)
+  if (breakName) await page.addInitScript(BREAK_SCRIPT, { which: breakName, ownRow: OWN_ROW_IN_DRAG })
   const results = []
   const ck = (id, 名, 通過, 細節 = '') => results.push({ id, 名, 通過, 細節 })
 
@@ -180,11 +189,13 @@ const runOn = async (browser, breakName, only) => {
       const tree = document.querySelector(treeSel)
       return [...tree.querySelectorAll('[data-tree-row]')].map((row) => {
         const menus = row.querySelectorAll('[data-tree-move-menu]')
-        return { id: row.dataset.treeRow, n: menus.length, name: menus[0]?.getAttribute('aria-label') ?? null, tab: menus[0]?.tabIndex ?? null }
+        const triggers = row.querySelectorAll('[data-tree-actions] [aria-haspopup="menu"]').length
+        return { id: row.dataset.treeRow, n: menus.length, triggers, name: menus[0]?.getAttribute('aria-label') ?? null, tab: menus[0]?.tabIndex ?? null }
       })
     }, DRAG.tree)
-    ck('A-auto', 'A-auto 沒有自己動作的列(「拖曳排序」每一列)各有一顆 DS 補的 ⋯,讀屏名「更多操作」、不在 Tab 路上',
-      auto.length === 8 && auto.every((r) => r.n === 1 && r.name === '更多操作' && r.tab === -1), JSON.stringify(auto))
+    ck('A-auto', 'A-auto 「拖曳排序」八列裡,沒有自己動作的七列各有一顆 DS 補的 ⋯,讀屏名「更多操作」、不在 Tab 路上;有自己選單的那一列 DS 不補,只有產品那一顆',
+      auto.length === 8 && auto.filter((r) => r.id === OWN_ROW_IN_DRAG).length === 1 &&
+      auto.every((r) => r.triggers === 1 && (r.id === OWN_ROW_IN_DRAG ? r.n === 0 : r.n === 1 && r.name === '更多操作' && r.tab === -1)), JSON.stringify(auto))
     await open(WIKI, 'meeting-notes')
     const own = await page.evaluate((treeSel) => {
       const tree = document.querySelector(treeSel)

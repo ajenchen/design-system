@@ -164,7 +164,7 @@ const config = {
 - **無 SizeMatrix**:高度由比例或 `className` 決定(見「定位」)。
 - **無 StateBehavior**:圖表不能操作(鍵盤聚焦時有全域焦點框);滑過時出現的提示與滑過指示是給人看的資訊,不是元件狀態。
 
-對應 anatomy story:`Overview`(多種 chart 類型實例)+ `Inspector`(chart-type playground)+ `CategoryTokens`(元件特有 5 色 categorical token)+ `ColorMatrix`(tooltip/legend/grid 視覺 token)+ `Accessibility`(無障礙)。
+對應 anatomy story:`Overview`(多種 chart 類型實例)+ `Inspector`(chart-type playground)+ `ColorMatrix`(元件特有 5 色 categorical token,以及 tooltip/legend/grid 視覺 token)+ `Accessibility`(無障礙)。
 
 ---
 

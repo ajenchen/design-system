@@ -129,7 +129,7 @@ benchmark:
 - **值以比一行高的頭像開頭**:`PersonDisplay` / `MultiPersonDisplay` 的頭像在一行高的格子裡,md / lg 頭像 24px 比一行字(21px)高,上下各溢出 1.5px。上面那一截不得吃掉標籤 → 值的 2px:那一項往下推上溢出量 (24px − 1lh)/2(`description-list.tsx` `VALUE_PREFIX_TOP`)—— 頭像頂到標籤行框仍是 2px,值那一行仍是一行字高、不撐高,下面那一截落在 item 之間的間距裡。
   - 直接放進 dd 的 Tag 與頭像是行框裡的行內盒,靠行頂(`description-list.tsx` `VALUE_INLINE_TOP`):頂在 2px,值那一格的高 = 它本身的高(Tag、頭像都是 24px),底下不多出照基線放時字母下伸那一截。不像水平那樣上下收:上面那一截會吃掉標籤 → 值的 2px。
   - 只認值的第一個子項,而且它的第一個子項就是一行高格子、格子裡是 24px 頭像(sm 頭像 20px 不溢出)。外面再包一層的照一般排法,頭像頂離標籤行框只剩 0.5px。
-  - 量測:瀏覽器閘 `scripts/gates/browser/description-item-first-line-invariant.mjs` 量展示頁「費用申請單」每一格,另插一格直接放進 dd 的頭像:標籤行框底到值第一行的頂與 2px 差 ≤ 0.5px;值以頭像開頭的兩格(人員、多人頭像疊),值那一行(值的第一個子項,不含往下推的那一截)的高與一行字差 ≤ 0.5px;值是 Tag 或頭像的格,dd 底比值裡頭像 / Tag 的底多出的那一截 ≤ 0.5px。
+  - 量測:瀏覽器閘 `scripts/gates/browser/description-item-first-line-invariant.mjs` 量 test-only 範例「費用申請單」每一格,另插一格直接放進 dd 的頭像:標籤行框底到值第一行的頂與 2px 差 ≤ 0.5px;值以頭像開頭的兩格(人員、多人頭像疊),值那一行(值的第一個子項,不含往下推的那一截)的高與一行字差 ≤ 0.5px;值是 Tag 或頭像的格,dd 底比值裡頭像 / Tag 的底多出的那一截 ≤ 0.5px。
 - **items 之間垂直 gap**:`gap-y-[var(--layout-space-tight)]`——density-aware,跟隨系統密度設定
 - **columns 之間水平 gap**:`gap-x-4`(16px)
 
@@ -230,7 +230,7 @@ DescriptionList 是**唯讀 label / value 資料呈現**(非互動 / 非 variant
 - **無 ColorMatrix**:固定 semantic token(label `text-fg-secondary` / value `text-foreground`),無自己的色彩變體(DL 是資訊展示,非狀態載體)。
 - **無 SizeMatrix**:無 size prop——垂直間距隨 `layout-space` token 感知 density,typography 固定。
 
-實際 5 個 anatomy story:`Overview`(anatomy + typography + 間距)、`Inspector`(切 `cols` / `orientation` / `divided`)、`ColsMatrix`(1 / 2 / 3 欄對照)、`StateBehavior`(空值 `-` / 長值 / 多行 / ReactNode value)、`Accessibility`。
+實際 4 個 anatomy story:`Overview`(anatomy + typography + 間距)、`Inspector`(切 `cols` / `orientation` / `divided`)、`StateBehavior`(空值 `-` / 長值 / 多行 / ReactNode value)、`Accessibility`。
 
 ---
 

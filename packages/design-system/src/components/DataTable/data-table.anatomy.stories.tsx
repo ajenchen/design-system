@@ -5,7 +5,7 @@
 //     不套用 compact / cozy / comfortable 等外部密度命名)。lg 同時連動字級放大
 //     (sm/md → text-body / lg → text-body-lg,對齊 Field,SSOT fieldDisplayTextClass)。
 //   StateBehavior covered by ColorMatrix「資料列」段(default / hover /
-//     selected / disabled)+ Features「單欄與多欄排序」段。Row 互動是 row-level
+//     selected / disabled);排序的操作在展示「調整欄位」。Row 互動是 row-level
 //     而非元件 level,集中於 Row 色彩展示更直觀。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { createDataTableColumnHelper } from './data-table'
@@ -14,7 +14,7 @@ import type { SelectOption } from '@/design-system/components/Select/select'
 import './column-types'
 import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { productCatalog, type ProductRow as Product } from '@/design-system/stories-helpers/data/product-catalog'
+import type { ProductRow as Product } from '@/design-system/stories-helpers/data/product-catalog'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -37,6 +37,11 @@ const STATUS_OPTIONS: SelectOption[] = [
   { value: 'low_stock', label: 'Low stock', tagVariant: 'yellow' },
   { value: 'out_of_stock', label: 'Out of stock', tagVariant: 'red' },
 ]
+
+/** 毛利率(%),欄位類型那張表的數字欄用 */
+const GROSS_MARGIN: Record<string, number> = {
+  'Wireless Headphones': 38, 'Office Chair': 27.5, 'Green Tea 100 Bags': 52, 'USB-C Hub': 41, 'Linen Shirt': 46.5,
+}
 
 const CATEGORY_OPTIONS = [
   { value: 'electronics', label: 'Electronics' },
@@ -73,7 +78,7 @@ export const Overview: Story = {
                 <tr><Td>表頭</Td><Td>和表身共用捲動區。上下捲動時，表頭固定在頂端。</Td><Td mono>maxHeight</Td></tr>
                 <tr><Td>資料列</Td><Td>以標準列高為起點，內容換行時整列一起長高。</Td><Td mono>size / standardRowHeight</Td></tr>
                 <tr><Td>儲存格</Td><Td>依欄位類型決定格式、對齊方式與編輯器。</Td><Td mono>meta.type / meta.editable</Td></tr>
-                <tr><Td>釘選欄</Td><Td>左右捲動時，保留兩側指定的欄位。空間不足時可自動解除釘選。</Td><Td mono>pinnedLeftColumns / pinnedRightColumns</Td></tr>
+                <tr><Td>釘選欄</Td><Td>左右捲動時，保留兩側指定的欄位。空間不足時會自動解除釘選。</Td><Td mono>pinnedLeftColumns / pinnedRightColumns</Td></tr>
               </tbody>
             </DocTable>
         </ExampleSection>
@@ -95,14 +100,6 @@ interface InspectorArgs {
 
 export const Inspector: Story = {
   name: '元件檢閱器',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '在控制面板調整列高與外框。縮窄預覽區再橫向捲動，比較釘選前後哪些欄位會保持可見。',
-      },
-    },
-  },
   args: {
     size: 'md',
     bordered: true,
@@ -118,7 +115,7 @@ export const Inspector: Story = {
       // tier 直接寫 sm / md / lg(元件只有這三個值;compact / cozy / comfortable 是外部密度命名,本檔檔頭與 data-table.spec.md 都說不套用)
       description: 'sm 適合快速比對，md 為預設，lg 放大字級與列高。',
     },
-    bordered: { control: 'boolean', description: '顯示表格外框。外層容器已有框線時可關閉。' },
+    bordered: { control: 'boolean', description: '顯示表格外框。表格放在已有外框的卡片內，且資料少到不必捲動時可關閉，以免出現兩層框線。' },
     pinnedLeft: { control: 'boolean', description: '將品名欄固定在左側。' },
     pinnedRight: { control: 'boolean', description: '將上架日期欄固定在右側。' },
     inlineEdit: { control: 'boolean', description: '顯示欄間分隔線。範例各欄仍為唯讀，編輯權限由 meta.editable 決定。' },
@@ -140,16 +137,19 @@ export const Inspector: Story = {
       col.accessor('launchDate', { header: 'Launch', meta: { type: 'date', width: 140 } }),
     ]
     return (
-      <DataTable
-        columns={columns}
-        data={SAMPLE_DATA}
-        size={size}
-        bordered={bordered}
-        inlineEdit={inlineEdit}
-        maxHeight={maxHeight}
-        pinnedLeftColumns={pinnedLeft ? ['name'] : undefined}
-        pinnedRightColumns={pinnedRight ? ['launchDate'] : undefined}
-      />
+      // 設計規格沒有文件頁,說明要寫在畫面上,讀者才看得到
+      <ExampleSection description="在 Controls 調整列高與外框。縮窄預覽區再橫向捲動，比較釘選前後哪些欄位會保持可見。">
+        <DataTable
+          columns={columns}
+          data={SAMPLE_DATA}
+          size={size}
+          bordered={bordered}
+          inlineEdit={inlineEdit}
+          maxHeight={maxHeight}
+          pinnedLeftColumns={pinnedLeft ? ['name'] : undefined}
+          pinnedRightColumns={pinnedRight ? ['launchDate'] : undefined}
+        />
+      </ExampleSection>
     )
   },
 }
@@ -161,6 +161,7 @@ export const ColumnTypes: Story = {
     const columns = [
       col.accessor('name', { header: 'string', meta: { type: 'string', width: 200 } }),
       col.accessor('price', { header: 'currency', meta: { type: 'currency', prefix: '$', width: 120 } }),
+      col.accessor((row) => GROSS_MARGIN[row.name], { id: 'grossMargin', header: 'number', meta: { type: 'number', suffix: '%', width: 100 } }),
       // display:'tag' opt-in 讓 demo 與 header「select(Tag)」名實相符(SelectCell 預設 plain 純文字)
       col.accessor('stock', { header: 'select(Tag)', meta: { type: 'select', options: STATUS_OPTIONS, width: 140, display: 'tag' } }),
       col.accessor('available', { header: 'boolean', meta: { type: 'boolean', width: 100 } }),
@@ -170,19 +171,22 @@ export const ColumnTypes: Story = {
     return (
       <ExampleStack>
         <ExampleSection
-          title="同一列的五種格式"
-          description={<>用 <code>meta.type</code> 指定欄位類型。這裡的庫存欄另設 <code>meta.display="tag"</code>，以顏色區分缺貨與有貨。</>}
+          title="同一列的六種格式"
+          description={<>用 <code>meta.type</code> 指定欄位類型。幣別寫在 <code>meta.prefix</code>，單位寫在 <code>meta.suffix</code>，例如毛利率的 %。庫存欄另設 <code>meta.display="tag"</code>，以顏色區分缺貨與有貨。</>}
         >
           <DataTable columns={columns} data={SAMPLE_DATA} maxHeight="none" />
         </ExampleSection>
 
-        <ExampleSection title="欄位類型與檢視元件">
+        <ExampleSection
+          title="欄位類型與檢視元件"
+          description={<>數量與金額靠右，方便逐列比較大小。其他欄位靠左，方便從頭閱讀。要調整某一欄時，用 <code>meta.align</code> 指定對齊方式。</>}
+        >
           <DocTable>
               <thead><tr><Th>meta.type</Th><Th>檢視元件</Th><Th>預設對齊</Th><Th>用途</Th></tr></thead>
               <tbody>
                 <tr><Td mono>string</Td><Td>Input，換行時用 Textarea</Td><Td>靠左</Td><Td>品名、備註</Td></tr>
                 <tr><Td mono>title</Td><Td>可開啟詳情時用 LinkInput，否則同 string</Td><Td>靠左</Td><Td>任務標題</Td></tr>
-                <tr><Td mono>number</Td><Td>NumberInput</Td><Td>靠右</Td><Td>數量</Td></tr>
+                <tr><Td mono>number</Td><Td>NumberInput</Td><Td>靠右</Td><Td>數量、百分比</Td></tr>
                 <tr><Td mono>currency</Td><Td>NumberInput，預設加上 $</Td><Td>靠右</Td><Td>單價、金額</Td></tr>
                 <tr><Td mono>date</Td><Td>DatePicker</Td><Td>靠左</Td><Td>上架日期</Td></tr>
                 <tr><Td mono>time</Td><Td>TimePicker</Td><Td>靠左</Td><Td>提醒時間</Td></tr>
@@ -228,76 +232,6 @@ export const RowHeightMatrix: Story = {
           ))}
         </div>
       </ExampleSection>
-    )
-  },
-}
-
-export const AlignmentRule: Story = {
-  name: '欄位對齊',
-  render: () => {
-    const col = createDataTableColumnHelper<Product>()
-    const columns = [
-      col.accessor('name', { header: 'Product(string)', meta: { type: 'string', width: 200 } }),
-      col.accessor('price', { header: 'Price(currency)', meta: { type: 'currency', prefix: '$', width: 120 } }),
-      col.accessor('stock', { header: 'Stock(select)', meta: { type: 'select', options: STATUS_OPTIONS, width: 120 } }),
-      col.accessor('available', { header: 'Available(boolean)', meta: { type: 'boolean', width: 100 } }),
-    ]
-    return (
-      <ExampleStack>
-        <ExampleSection
-          title="先看單價，再看品名"
-          description={<>金額靠右方便逐列比較大小，品名靠左方便從頭閱讀。要調整某一欄時，可用 <code>meta.align</code> 指定對齊方式。</>}
-        >
-          <DataTable columns={columns} data={SAMPLE_DATA} maxHeight="none" />
-        </ExampleSection>
-
-        <ExampleSection title="預設對齊方式">
-          <DocTable>
-              <thead><tr><Th>資料類型</Th><Th>對齊</Th><Th>理由</Th></tr></thead>
-              <tbody>
-                <tr><Td mono>number / currency</Td><Td mono>right</Td><Td>方便比較數字位數</Td></tr>
-                <tr><Td>其他欄位類型，含勾與叉</Td><Td mono>left</Td><Td>每列從相同位置開始閱讀</Td></tr>
-                <tr><Td mono>rowActions</Td><Td>固定在右側</Td><Td>橫向捲動時仍能操作這一列</Td></tr>
-              </tbody>
-            </DocTable>
-        </ExampleSection>
-      </ExampleStack>
-    )
-  },
-}
-
-export const Features: Story = {
-  name: '功能特性（排序 / 虛擬捲動）',
-  render: () => {
-    const col = createDataTableColumnHelper<Product>()
-    const columns = [
-      col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 }, enableSorting: true }),
-      col.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, width: 140 } }),
-      col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 120 }, enableSorting: true }),
-    ]
-    // 500 筆商品:商品目錄的單一住所 = stories-helpers/data/product-catalog.ts(確定性 —— 每次載入、每次截圖都是同一份資料)。
-    // 2026-10-20 N3:原本 `Product 0001…0500` 佔位名稱 + Math.random 價格。類別只取本頁 select 選項有的三類,值對應選項的 value。
-    const virtualData: Product[] = productCatalog(500, { categories: ['Electronics', 'Furniture', 'Food'] }).map((c) => ({
-      name: c.name,
-      category: c.category.toLowerCase(),
-      stock: 'in_stock',
-      price: c.price,
-      available: c.index % 3 !== 0,
-      launchDate: '2026-04-18',
-    }))
-    return (
-      <ExampleStack>
-        <ExampleSection
-          title="單欄與多欄排序"
-          description={<>開啟 <code>enableSorting</code> 後，點 Product 依品名升冪排列，再按住 Shift 點 Price 加入第二個排序條件。箭頭表示方向，數字表示順位，超過第九順位顯示「9+」。點已排序的欄只會切換方向。要移除該欄，從欄位選單選「取消排序」。直接點未排序的欄則改用該欄單獨排序。</>}
-        >
-          <DataTable columns={columns} data={SAMPLE_DATA} maxHeight="none" />
-        </ExampleSection>
-
-        <ExampleSection title="虛擬捲動" description="這張表有 500 筆商品，表身高度上限為 400px。未分頁、有高度上限且超過 30 筆時，表格只繪製畫面內及附近的列。">
-          <DataTable columns={columns} data={virtualData} maxHeight={400} />
-        </ExampleSection>
-      </ExampleStack>
     )
   },
 }
@@ -402,52 +336,6 @@ export const ColorMatrix: Story = {
       </ExampleSection>
     </ExampleStack>
   ),
-}
-
-export const EmptyState: Story = {
-  name: '空狀態',
-  render: () => {
-    const col = createDataTableColumnHelper<Product>()
-    const columns = [
-      col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 } }),
-      col.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, width: 140 } }),
-      col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 120 } }),
-    ]
-    return (
-      <ExampleSection
-        title="保留表頭，讓人知道缺少哪種資料"
-        description={<>預設由 <code>Empty</code> 顯示「沒有資料」。正式頁面可用 <code>emptyState</code> 說明原因和下一步。</>}
-      >
-        <DataTable columns={columns} data={[]} maxHeight="none" />
-      </ExampleSection>
-    )
-  },
-}
-
-export const BorderedProp: Story = {
-  name: '表格外框',
-  render: () => {
-    const col = createDataTableColumnHelper<Product>()
-    const columns = [
-      col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 } }),
-      col.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, width: 140 } }),
-      col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 120 } }),
-    ]
-    return (
-      <ExampleSection title="何時隱藏外框" description="表格放在已有外框的卡片內，且資料少到不必捲動時，可關閉外框以免出現兩層框線。">
-        <div className="flex flex-col gap-[var(--layout-space-loose)]">
-          <ExampleGroup>
-            <SpecLabel as="div" mono>bordered=&#123;true&#125;（預設）</SpecLabel>
-            <DataTable columns={columns} data={SAMPLE_DATA.slice(0, 3)} maxHeight="none" />
-          </ExampleGroup>
-          <ExampleGroup>
-            <SpecLabel as="div" mono>bordered=&#123;false&#125;</SpecLabel>
-            <DataTable bordered={false} columns={columns} data={SAMPLE_DATA.slice(0, 3)} maxHeight="none" />
-          </ExampleGroup>
-        </div>
-      </ExampleSection>
-    )
-  },
 }
 
 // ── Accessibility ─────────────────────────────────────────────────────────

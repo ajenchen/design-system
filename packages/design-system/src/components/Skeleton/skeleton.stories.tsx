@@ -1,6 +1,4 @@
-// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#AlignmentRule
-import { useState } from 'react'
-import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#ColumnTypes
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Skeleton } from './skeleton'
 import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
@@ -17,45 +15,9 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-// 讓 DataTable 從欄位定義產生表頭與骨架，欄位數量、寬度及對齊才會一致。
-interface TaskRow {
-  id: string
-  key: string
-  title: string
-  hours: number
-  assignee: string
-}
-
-const taskColumns: DataTableColumnDef<TaskRow>[] = [
-  { accessorKey: 'key', header: '編號', meta: { width: 110 } },
-  { accessorKey: 'title', header: '標題', meta: { width: 280 } },
-  { accessorKey: 'assignee', header: '負責人', meta: { width: 100 } },
-  { accessorKey: 'hours', header: '工時', meta: { width: 120, align: 'right' } },
-]
-
-function TaskListPreview() {
-  const [phase, setPhase] = useState('loading')
-  return (
-    <div className="flex flex-col items-start gap-[var(--layout-space-loose)] max-w-2xl">
-      <SegmentedControl aria-label="任務查詢狀態" value={phase} onValueChange={setPhase}>
-        <SegmentedControlItem value="loading">查詢中</SegmentedControlItem>
-        <SegmentedControlItem value="empty">查無任務</SegmentedControlItem>
-      </SegmentedControl>
-      <div className="w-full">
-        <DataTable columns={taskColumns} data={[]} loading={phase === 'loading'} getRowId={(r) => r.id} maxHeight={240} />
-      </div>
-    </div>
-  )
-}
-
-export const TaskListLoading: Story = {
-  name: '任務列表載入',
-  parameters: { docs: { description: { story: '查詢時，工時欄的表頭靠左，骨架依數值欄設定靠右。查詢結束後才顯示空白狀態。' } } },
-  render: () => <TaskListPreview />,
-}
-
 export const DocumentLoading: Story = {
   name: '文件載入',
+  parameters: { docs: { description: { story: '載入後會有標題、作者和內文，就照位置各留一塊。內文最後一行短一點，看得出是一段文字。' } } },
   render: () => (
     // 標題區(標題 + 作者列)→ 內文 = loose:標題是整份文件的標題,不是第一段的小標(user 2026-10-21 A4 甲;
     // layoutSpace.spec.md 規則 3「標題區 → 內容」:兩段以上並列 = loose);段與段並列 = loose。
@@ -75,27 +37,6 @@ export const DocumentLoading: Story = {
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-4/5" />
       </div>
-    </div>
-  ),
-}
-
-export const CardGridLoading: Story = {
-  name: '成員卡片載入',
-  parameters: { docs: { description: { story: '先留出封面、頭像和兩行文字的位置。調整視窗寬度，觀察卡片如何換行。' } } },
-  render: () => (
-    <div aria-busy="true" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[var(--layout-space-loose)] max-w-4xl">
-      {Array.from({ length: 3 }).map((_, i) => (
-        <div key={i} className="border border-border rounded-md p-[var(--layout-space-loose)] flex flex-col gap-[var(--layout-space-tight)]">
-          <Skeleton className="h-32 w-full rounded-md" />
-          <div className="flex items-center gap-[var(--layout-space-tight)]">
-            <Skeleton className="h-12 w-12 shrink-0 rounded-full" />
-            <div className="flex flex-1 flex-col gap-[var(--layout-space-tight)]">
-              <Skeleton className="h-4 w-1/2" />
-              <Skeleton className="h-3 w-3/4" />
-            </div>
-          </div>
-        </div>
-      ))}
     </div>
   ),
 }

@@ -59,7 +59,7 @@ Sheet 是**從畫面邊緣滑入的浮層面板**。**消費者 API = 右側滑�
 
 `Inspector` 切換 SheetContent 兩個關鍵維度:`width`(default / 384 / 512)、`showFooter`(是否顯示底部 CTA 列);`side` 固定 `right`(消費者 API 只有右側,見「定位」)。
 
-對應 anatomy story:`Overview` + `Inspector` + 元件特有 `SideMatrix`(消費者只用 `right`) + `ColorMatrix` + `SizeMatrix` + `StateBehavior`。
+對應 anatomy story:`Overview`(屬性表寫明消費者只用 `right`) + `Inspector` + `ColorMatrix` + `SizeMatrix` + `StateBehavior`。
 
 ---
 

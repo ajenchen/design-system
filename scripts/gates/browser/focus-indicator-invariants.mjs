@@ -351,7 +351,7 @@ if (SELFTEST_ROOM) {
 // ══ J2d / C14 FileViewer 縮圖 ══
 let opened=false
 const clickMisses=[]
-for (const sid of ['design-system-components-fileviewer-設計規格--inspector','design-system-components-fileviewer-設計原則--filmstrip-rule','design-system-components-fileviewer-展示--notion-gallery','design-system-components-fileviewer-展示--event-photos-collection']) {
+for (const sid of ['design-system-components-fileviewer-設計規格--inspector','design-system-components-fileviewer-展示--notion-gallery','design-system-components-fileviewer-展示--event-photos-collection']) {
   // 候選 story 本身開不起來 = 儀器失效(go 內 exit 2);只有「渲染完成、但點不出縮圖列」才換下一支
   await go(sid)
   // story 的觸發鈕位置不固定(Inspector 有 3 顆 control 鈕在前),逐顆試到縮圖出現為止。

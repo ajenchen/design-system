@@ -149,7 +149,7 @@ Subtle vs Solid 的完整 variant × theme class 對照見 anatomy `ColorMatrix`
 
 **為什麼兩種 placement 的圓角不同**:inline 是 content-level card(rounded-md = 4px,對齊 Alert 的 inline 容器身份,與 Card 同 tier — 見 `tokens/radius/radius.spec.md`「一般元件」;Dialog 屬浮層走 rounded-lg);fixed 是 page-level bar(無 radius,橫跨畫面形成整條)。Toast 是浮層用 `rounded-lg`(8px,浮層慣例),跟 Alert 區分。
 
-完整 placement 對照見 anatomy `PlacementMatrix` story。
+完整 placement 對照見 anatomy `Overview` 的 `placement` 那一列。
 
 ## 前綴圖示(`icon`)
 
@@ -168,7 +168,7 @@ Subtle vs Solid 的完整 variant × theme class 對照見 anatomy `ColorMatrix`
 
 - **無 SizeMatrix**:Alert 沒有 `size`,尺寸全部來自 Notice(14px 字、16px 圖示、`py-3`,不隨密度變);只有 `placement="fixed"` 的左右內距走 `--layout-space-loose`,跟周圍 loose 內距的內容對齊。
 
-對應 anatomy story:`Overview` + `Inspector` + `ColorMatrix` + `PlacementMatrix` + `StateBehavior` + `Accessibility`(6-canonical;Alert 的 `Inspector` 互動切換 variant × appearance × placement × dismissible,SizeMatrix N/A 見上)。
+對應 anatomy story:`Overview` + `Inspector` + `ColorMatrix` + `StateBehavior` + `Accessibility`(6-canonical;Alert 的 `Inspector` 互動切換 variant × appearance × placement × dismissible,SizeMatrix N/A 見上)。
 
 ---
 

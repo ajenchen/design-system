@@ -1,7 +1,11 @@
 // @anatomy-exempt: 設計規格 anatomy 文件用 token-matrix / props doc 表格(教學對照,非 list-item raw-table 反 pattern)
+// @anatomy-rationale:(依據 file-upload.spec.md)
+// SizeMatrix N/A — 沒有尺寸選項,四周內距、圓角與框線粗細列在元件檢閱器的「拖放區尺寸」。
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { FileUpload, type FileUploadStatus } from './file-upload'
 import { LiveFileUpload } from './_file-upload-demo'
+import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
@@ -38,8 +42,9 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="選檔入口" description="預設拖放區可點擊，也能接收檔案。按鈕模式只開啟選檔視窗。兩者共用同一套格式和大小檢查。">
-        <div className="max-w-lg">
+        <div className="flex max-w-lg flex-col gap-[var(--layout-space-loose)]">
           <LiveFileUpload />
+          <LiveFileUpload variant="button" />
         </div>
       </ExampleSection>
 
@@ -54,7 +59,7 @@ export const Overview: Story = {
               </tr>
             </thead>
             <tbody>
-              {[
+              {([
                 ['onUpload', '(files: File[]) => void', '—', '收到通過檢查的檔案。'],
                 ['onReject', "(files: File[], reason: 'size' | 'type') => void", '—', '依原因分批回報被拒絕的檔案。'],
                 ['multiple', 'boolean', 'false', '單檔模式只取第一個通過檢查的檔案。'],
@@ -62,7 +67,7 @@ export const Overview: Story = {
                 ['maxSize', 'number', '—', '單檔上限，單位為位元組。'],
                 ['disabled', 'boolean', 'false', '停用選檔及拖曳操作。'],
                 ['variant', "'dropzone' | 'button'", "'dropzone'", '拖放區支援拖曳或點擊，按鈕只支援選檔。'],
-                ['buttonLabel', 'string', "'選擇檔案'", "按鈕文字，也可透過 I18nProvider 設定。"],
+                ['buttonLabel', 'string', "'選擇檔案'", <>按鈕文字，也可透過 <StoryLink kind="Design System/Components/Pagination/展示" name="換成其他語言">I18nProvider</StoryLink> 設定。</>],
                 ['title', 'string', "'拖曳檔案到這裡,或點擊選取'", '拖放區的主標題，也可透過 I18nProvider 設定。'],
                 ['description', 'string', '單/多檔字串自動切換', '拖放區的說明文字。'],
                 ['children', 'ReactNode', '—', '取代整個拖放區內容，按鈕模式不使用。'],
@@ -74,7 +79,7 @@ export const Overview: Story = {
                 ['openRef', 'React.Ref<() => void>', '—', '讓外部按鈕開啟選檔視窗，停用或載入時不會開啟。'],
                 ['fileActions', '(file: FileUploadStatus) => ReactNode', '—', '在移除按鈕之前加入下載等操作。移除仍由 onRemove 處理。'],
                 ['removeAriaLabel', '(name: string) => string', '移除 {name}', '自訂每個移除按鈕的無障礙名稱。'],
-              ].map(([p, t, d, desc]) => (
+              ] as const).map(([p, t, d, desc]) => (
                 <tr key={p}>
                   <Td mono>{p}</Td>
                   <Td mono>{t}</Td>
@@ -94,61 +99,75 @@ export const Inspector: Story = {
   render: function InspectorRender() {
     const [state, setState] = React.useState<StateKey>('idle')
     return (
-      <ExampleSection title="比較拖放區狀態" description="切換一般、拖入和停用三種狀態，對照邊框、文字與底色。停用時即使拖入檔案也不會接受。">
-        {/* 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項)。取代手刻 pill:
-            它在不透明的 bg-surface 上換成透明底專用的 neutral-hover,深色主題滑過反而變暗(#1D1D1D→#141414,
-            color.spec.md 成對 token 錯配);SegmentedControl 底色恆為 surface、滑過只換邊框與字色 */}
-        <SegmentedControl size="sm" aria-label="拖放區狀態" value={state} onValueChange={(v) => setState(v as StateKey)}>
-          {(['idle', 'drag-over', 'disabled'] as StateKey[]).map((s) => (
-            <SegmentedControlItem key={s} value={s}>{s}</SegmentedControlItem>
-          ))}
-        </SegmentedControl>
+      <ExampleStack>
+        <ExampleSection title="比較拖放區狀態" description="切換一般、拖入和停用三種狀態，對照邊框、文字與底色。停用時即使拖入檔案也不會接受。">
+          {/* 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項)。取代手刻 pill:
+              它在不透明的 bg-surface 上換成透明底專用的 neutral-hover,深色主題滑過反而變暗(#1D1D1D→#141414,
+              color.spec.md 成對 token 錯配);SegmentedControl 底色恆為 surface、滑過只換邊框與字色 */}
+          <SegmentedControl size="sm" aria-label="拖放區狀態" value={state} onValueChange={(v) => setState(v as StateKey)}>
+            {(['idle', 'drag-over', 'disabled'] as StateKey[]).map((s) => (
+              <SegmentedControlItem key={s} value={s}>{s}</SegmentedControlItem>
+            ))}
+          </SegmentedControl>
 
-        <div className="grid grid-cols-2 gap-6 max-md:grid-cols-1">
-          <ExampleGroup>
-            <SpecLabel as="div">預覽 ({STATE_DESC[state]})</SpecLabel>
-            <MockDropzone state={state} />
-          </ExampleGroup>
-          <ExampleGroup>
-            <SpecLabel as="div">Layout + Token 藍圖</SpecLabel>
-            <SpecLabel as="div" tone="foreground" mono className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] flex flex-col gap-1">
-              <div>wrapper: p-[var(--layout-space-loose)] rounded-md border-2 border-dashed</div>
-              <div>default children: &lt;Empty icon={'{Upload}'} title description /&gt;</div>
-              <div>&nbsp;&nbsp;icon: Avatar 48px neutral (via Empty)</div>
-              <div>&nbsp;&nbsp;title: text-body-lg font-medium (via Empty)</div>
-              <div>&nbsp;&nbsp;description: text-body (via Empty)</div>
-              <div>&nbsp;&nbsp;gaps: mb-4 / --item-gap-label-desc-reading-lg (via Empty)</div>
-              <hr className="my-2 border-divider" />
-              <div className="flex items-center gap-1.5 max-md:flex-wrap">
-                bg: <TokenCell token={state === 'disabled' ? '--bg-disabled' : '--surface'} />
-                <SpecLabel mono>(hover/drag-over 底維持 surface,不變)</SpecLabel>
-              </div>
-              <div className="flex items-center gap-1.5 max-md:flex-wrap">
-                border:{' '}
-                <TokenCell token={state === 'drag-over' ? '--primary-hover' : '--border'} />
-                <SpecLabel mono>(idle <code>--border</code> 元件邊框;hover=drag-over 統一 <code>--primary-hover</code>(blue-5),純 border-driven)</SpecLabel>
-              </div>
-              <div className="flex items-center gap-1.5 max-md:flex-wrap">
-                icon glyph: <TokenCell token={state === 'disabled' ? '--fg-disabled' : '--foreground'} />
-                <SpecLabel mono>(via Empty→Avatar neutral;disabled 時 glyph → fg-disabled)</SpecLabel>
-              </div>
-              <div className="flex items-center gap-1.5 max-md:flex-wrap">
-                icon bg circle: <TokenCell token="--muted" />
-                <SpecLabel mono>(disabled 時不變)</SpecLabel>
-              </div>
-              <div className="flex items-center gap-1.5 max-md:flex-wrap">
-                text(title): <TokenCell token={state === 'disabled' ? '--fg-disabled' : '--foreground'} />
-              </div>
-              <div className="flex items-center gap-1.5 max-md:flex-wrap">
-                text(desc): <TokenCell token={state === 'disabled' ? '--fg-disabled' : '--fg-secondary'} />
-              </div>
-              {state === 'disabled' && (
-                <SpecLabel as="div" mono>+ 語意 token disabled(bg-disabled,非 opacity)+ cursor-not-allowed(互動由 handler isBlocked guard 擋,非 pointer-events-none)</SpecLabel>
-              )}
-            </SpecLabel>
-          </ExampleGroup>
-        </div>
-      </ExampleSection>
+          <div className="grid grid-cols-2 gap-6 max-md:grid-cols-1">
+            <ExampleGroup>
+              <SpecLabel as="div">預覽 ({STATE_DESC[state]})</SpecLabel>
+              <MockDropzone state={state} />
+            </ExampleGroup>
+            <ExampleGroup>
+              <SpecLabel as="div">Layout + Token 藍圖</SpecLabel>
+              <SpecLabel as="div" tone="foreground" mono className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] flex flex-col gap-1">
+                <div>wrapper: p-[var(--layout-space-loose)] rounded-md border-2 border-dashed</div>
+                <div>default children: &lt;Empty icon={'{Upload}'} title description /&gt;</div>
+                <div>&nbsp;&nbsp;icon: Avatar 48px neutral (via Empty)</div>
+                <div>&nbsp;&nbsp;title: text-body-lg font-medium (via Empty)</div>
+                <div>&nbsp;&nbsp;description: text-body (via Empty)</div>
+                <div>&nbsp;&nbsp;gaps: mb-4 / --item-gap-label-desc-reading-lg (via Empty)</div>
+                <hr className="my-2 border-divider" />
+                <div className="flex items-center gap-1.5 max-md:flex-wrap">
+                  bg: <TokenCell token={state === 'disabled' ? '--bg-disabled' : '--surface'} />
+                  <SpecLabel mono>(hover/drag-over 底維持 surface,不變)</SpecLabel>
+                </div>
+                <div className="flex items-center gap-1.5 max-md:flex-wrap">
+                  border:{' '}
+                  <TokenCell token={state === 'drag-over' ? '--primary-hover' : '--border'} />
+                  <SpecLabel mono>(idle <code>--border</code> 元件邊框;hover=drag-over 統一 <code>--primary-hover</code>(blue-5),純 border-driven)</SpecLabel>
+                </div>
+                <div className="flex items-center gap-1.5 max-md:flex-wrap">
+                  icon glyph: <TokenCell token={state === 'disabled' ? '--fg-disabled' : '--foreground'} />
+                  <SpecLabel mono>(via Empty→Avatar neutral;disabled 時 glyph → fg-disabled)</SpecLabel>
+                </div>
+                <div className="flex items-center gap-1.5 max-md:flex-wrap">
+                  icon bg circle: <TokenCell token="--muted" />
+                  <SpecLabel mono>(disabled 時不變)</SpecLabel>
+                </div>
+                <div className="flex items-center gap-1.5 max-md:flex-wrap">
+                  text(title): <TokenCell token={state === 'disabled' ? '--fg-disabled' : '--foreground'} />
+                </div>
+                <div className="flex items-center gap-1.5 max-md:flex-wrap">
+                  text(desc): <TokenCell token={state === 'disabled' ? '--fg-disabled' : '--fg-secondary'} />
+                </div>
+                {state === 'disabled' && (
+                  <SpecLabel as="div" mono>+ 語意 token disabled(bg-disabled,非 opacity)+ cursor-not-allowed(互動由 handler isBlocked guard 擋,非 pointer-events-none)</SpecLabel>
+                )}
+              </SpecLabel>
+            </ExampleGroup>
+          </div>
+        </ExampleSection>
+
+        <ExampleSection title="拖放區尺寸" description="寬度與最小高度由外層決定，四周內距隨密度改變。">
+          <DocTable>
+            <thead><tr><Th>項目</Th><Th>尺寸</Th></tr></thead>
+            <tbody>
+              <tr><Td>四周內距</Td><Td>標準密度 16 px，寬鬆密度 24 px</Td></tr>
+              <tr><Td>圓角</Td><Td>4 px</Td></tr>
+              <tr><Td>框線</Td><Td>2 px 虛線</Td></tr>
+              <tr><Td>圖示、標題與說明</Td><Td>沿用 Empty 的尺寸</Td></tr>
+            </tbody>
+          </DocTable>
+        </ExampleSection>
+      </ExampleStack>
     )
   },
 }
@@ -229,49 +248,7 @@ export const ColorMatrix: Story = {
   ),
 }
 
-export const SizeMatrix: Story = {
-  name: '尺寸對照表',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection
-        title="拖放區尺寸"
-        description={<>外層控制寬度與最小高度，四周內距隨密度改變。圖示、標題和說明沿用 Empty 的尺寸。表單內空間有限時，可用<StoryLink kind="Design System/Components/FileUpload/設計原則" name="使用指引">按鈕模式</StoryLink>。</>}
-      >
-        <DocTable>
-            <thead>
-              <tr>
-                <Th>Token</Th>
-                <Th>值</Th>
-                <Th>作用</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <Td mono>p-[var(--layout-space-loose)]</Td>
-                <Td mono>md=16px / lg=24px(對稱四邊)</Td>
-                <Td>density-aware,對齊 DS chrome padding canonical(非固定值)</Td>
-              </tr>
-              <tr>
-                <Td mono>default children</Td>
-                <Td mono>&lt;Empty /&gt;</Td>
-                <Td>icon (Avatar 48px) / title / desc gap 由 Empty 擁有(主檔)</Td>
-              </tr>
-              <tr>
-                <Td mono>rounded-md</Td>
-                <Td mono>4px</Td>
-                <Td>對齊其他 surface 容器</Td>
-              </tr>
-              <tr>
-                <Td mono>border-2</Td>
-                <Td mono>2px dashed</Td>
-                <Td>dashed 暗示「暫時可放下」(spec 禁止改 solid)</Td>
-              </tr>
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
+const SIGNED_CONTRACT: FileUploadStatus[] = [{ id: 'signed', name: '簽署頁.pdf', size: 182_000, status: 'completed' }]
 
 export const StateBehavior: Story = {
   name: '狀態行為',
@@ -290,7 +267,7 @@ export const StateBehavior: Story = {
               <tr>
                 <Td mono>dragenter</Td>
                 <Td>檔案拖入區塊</Td>
-                <Td><code>data-state="drag-over"</code>(border-primary-hover;底色維持 surface,純 border-driven = hover)</Td>
+                <Td><code>data-state="drag-over"</code>，虛線變成藍色，底色不變。</Td>
               </tr>
               <tr>
                 <Td mono>dragleave</Td>
@@ -310,7 +287,7 @@ export const StateBehavior: Story = {
               <tr>
                 <Td mono>change(input)</Td>
                 <Td>使用者從浮窗選定檔案</Td>
-                <Td>同 drop 的 filter 流程</Td>
+                <Td>和放開檔案做同一套檢查。</Td>
               </tr>
             </tbody>
           </DocTable>
@@ -353,7 +330,31 @@ export const StateBehavior: Story = {
           </DocTable>
       </ExampleSection>
 
-      <ExampleSection title="停用與載入" description="停用或正在處理時，拖曳、點擊、鍵盤和外部按鈕都不能開啟選檔視窗。">
+      <ExampleSection title="停用、唯讀與出錯" description="停用或正在處理時，拖曳、點擊、鍵盤和外部按鈕都不能開啟選檔視窗。外層 Field 設成唯讀時，只留檔案清單，不能移除，下載這類列上動作照常可用。沒有檔案就顯示「-」。出錯時拖放區的虛線變紅，按鈕不變色，原因寫在欄位下方。">
+        <div className="flex max-w-lg flex-col gap-[var(--layout-space-loose)]">{/* width-container-allow: 只展示單一欄位的四種狀態(各自獨立,不是一張表單),欄寬是文件排版 */}
+          <Field disabled>
+            <FieldLabel>合約附件（停用）</FieldLabel>
+            <FileUpload />
+          </Field>
+          <Field mode="readonly">
+            <FieldLabel>已簽署的合約（唯讀）</FieldLabel>
+            <FileUpload files={SIGNED_CONTRACT} />
+          </Field>
+          <Field mode="readonly">
+            <FieldLabel>補充文件（唯讀，沒有檔案）</FieldLabel>
+            <FileUpload />
+          </Field>
+          <Field invalid>
+            <FieldLabel>身分證影本（出錯）</FieldLabel>
+            <LiveFileUpload />
+            <FieldError>請上傳身分證影本</FieldError>
+          </Field>
+          <Field invalid>
+            <FieldLabel>報價單（出錯，按鈕模式）</FieldLabel>
+            <LiveFileUpload variant="button" />
+            <FieldError>請上傳報價單</FieldError>
+          </Field>
+        </div>
       </ExampleSection>
     </ExampleStack>
   ),

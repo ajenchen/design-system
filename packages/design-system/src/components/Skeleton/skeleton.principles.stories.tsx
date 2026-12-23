@@ -23,7 +23,7 @@ export const UsageGuidance: Story = {
     <TutorialPage>
       <UsageSection kind="when">
         <DocText>如果知道載入後的內容會佔多少空間，先保留主要輪廓，讓文字或圖片出現時不會推動周圍內容。</DocText>
-        <DocText>等候超過 3 秒，建議說明正在做什麼。最晚到 10 秒時，改用<StoryLink kind="Design System/Components/CircularProgress/展示" name="全頁浮層">載入指示與文字</StoryLink>，讓人知道作業仍在進行。</DocText>
+        <DocText>等候超過 3 秒，建議換成<StoryLink kind="Design System/Components/CircularProgress/展示" name="全頁浮層">載入指示與文字</StoryLink>，說明正在載入什麼。最晚到 10 秒一定要換，否則會讓人以為卡住了。</DocText>
       </UsageSection>
       <UsageSection kind="whenNot">
         <TutorialRule
@@ -47,7 +47,7 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li>首次載入<StoryLink kind="Design System/Components/Skeleton/展示" name="文件載入">文件</StoryLink>時，預留標題、作者和段落的位置。</li>
           <li>確認沒有資料用 Empty，載入失敗用 Alert 說明原因和重試方式。</li>
-          <li>表格使用 DataTable 的 loading，讓表頭和每欄的骨架對齊。</li>
+          <li>表格使用 DataTable 的<StoryLink kind="Design System/Components/DataTable/展示" name="載入中">載入狀態</StoryLink>，讓表頭和每欄的骨架對齊。</li>
           <li>按鈕送出後等待回應，用 CircularProgress。能取得完成比例的批次工作用 ProgressBar。</li>
         </TutorialList>
       </UsageSection>

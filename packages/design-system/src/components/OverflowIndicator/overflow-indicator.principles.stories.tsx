@@ -15,9 +15,9 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <DocText>標籤或頭像放不下時，用 <code>+N</code> 告訴讀者還有幾項。滑過或聚焦數字就能查看收起的內容。</DocText>
         <TutorialList>
-          <li><StoryLink kind="Design System/Internal/OverflowIndicator/展示" name="Combobox 標籤溢出">任務標籤</StoryLink>和 PeoplePicker 皆依欄寬自動收起多餘項目。</li>
+          <li>Combobox 和 PeoplePicker 會依欄寬自動收起多餘項目，不必自己算要顯示幾項。</li>
           <li><StoryLink kind="Design System/Internal/OverflowIndicator/展示" name="人員頭像疊合與 +N">審查名單</StoryLink>六人中若顯示三人，就寫「+3」，預覽只列其餘三人。</li>
-          <li>計數外形跟著內容。標籤後接標籤形，<StoryLink kind="Design System/Internal/OverflowIndicator/展示" name="DataTable 人員欄位">人員欄位</StoryLink>用與頭像同高的圓形。</li>
+          <li>計數外形和高度跟著前面的內容，標籤後接標籤形，頭像後接圓形。各尺寸見<StoryLink kind="Design System/Internal/OverflowIndicator/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
 

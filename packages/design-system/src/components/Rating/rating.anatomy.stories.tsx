@@ -4,7 +4,7 @@ import { Rating } from './rating'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, PropGroupTitle, PropRow, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { WideFigure } from '@/design-system/stories-helpers/examples/document'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Rating/設計規格',
@@ -214,7 +214,10 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="先點選星數，再切換唯讀模式，查看星星大小、文字與無障礙屬性的變化。">
+    <ExampleSection
+      title="元件檢閱器"
+      description={<>先點選星數，再切換唯讀模式，查看星星大小、文字與無障礙屬性的變化。四種模式是欄位共用的，對照見<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}
+    >
       <InspectorInner />
     </ExampleSection>
   ),
@@ -344,7 +347,7 @@ export const StateBehavior = {
       <ExampleStack>
         <ExampleSection
           title="預覽與給分"
-          description="滑過星星只預覽，點選才更新分數。移到星星之間時仍可點選確認預覽值，移出整列則恢復原分數。"
+          description="滑過星星只預覽，點選才更新分數。移到星星之間時仍可點選確認預覽值，移出整列則恢復原分數。選填時，再點一次目前的星星會清除。必填欄位評分後不能清除。"
         >
           <div className="flex items-center gap-[var(--layout-space-loose)]">
             <Rating value={value} onChange={setValue} size="lg" aria-label="為這次體驗評分" />
@@ -354,9 +357,6 @@ export const StateBehavior = {
         <ExampleSection title="儲存中與停用" description="兩者都保留整排星星並暫停操作。儲存時用 loading，超過評分期限等限制用 disabled。">
           <Rating value={4} loading size="lg" aria-label="正在儲存 4 星評分" />
           <Rating value={4} disabled size="lg" aria-label="已超過評分期限，評分 4 星" />
-        </ExampleSection>
-        <ExampleSection title="唯讀結果">
-          <Rating value={4.5} count={8921} readOnly size="lg" aria-label="平均評分 4.5 星，共 5 星，8,921 則評論" />
         </ExampleSection>
       </ExampleStack>
     )

@@ -10,6 +10,8 @@ import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { Button } from '@/design-system/components/Button/button'
+import { ButtonGroup } from '@/design-system/components/Button/button-group'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
 
 const meta: Meta<typeof Columns> = {
   title: 'Design System/Components/Columns/展示',
@@ -17,7 +19,7 @@ const meta: Meta<typeof Columns> = {
   component: Columns,
   parameters: {
     layout: 'fullscreen',
-    docs: { description: { component: '兩組獨立的內容要並排時，用 Columns。它依容器的可用寬度切換成一欄。同一筆資料的屬性要分欄顯示時，改用 DescriptionList。' } },
+    docs: { description: { component: '兩組獨立的內容要並排時，用 Columns。它依容器的可用寬度切換成一欄。只供閱讀的一筆資料要分欄時，改用 DescriptionList。' } },
   },
 }
 export default meta
@@ -31,32 +33,39 @@ const MAIN_MIN_WIDTH = 600
 
 /**
  * 通知規則卡片:Email 通知 / 站內通知兩組勾選,用 Columns 並排(放不下時上下排)。
+ * 勾選框要按「儲存變更」才生效(checkbox.spec.md「情境對照表」:通知類型勾選 = form 設定,按儲存才套用),所以卡片就是一張表單、按鈕列在最後。
  * 卡片四邊有框 = 一整塊,根部宣告邊緣 bounded,外面的 WidthContainer(data-layout-body)自己給頂 / 底 loose
  * (layoutSpace.spec.md 規則 4「容器自己判」;實作只住 layoutSpace.css,這裡不寫上下內距的值)。
  */
 function NotificationRulesCard({ id, title, defaults }: { id: string; title: string; defaults: { email: string[]; inApp: string[] } }) {
   return (
-    <section aria-labelledby={id} data-layout-region="bounded" className="flex flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+    <form aria-labelledby={id} onSubmit={(e) => { e.preventDefault(); toast({ variant: 'success', title: `「${title}」已儲存` }) }} data-layout-region="bounded" className="flex flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
       <h2 id={id} className="text-h6 font-medium text-foreground">{title}</h2>
-      <Columns>
-        <Field>
-          <FieldLabel>Email 通知</FieldLabel>
-          <CheckboxGroup>
-            <Checkbox defaultChecked={defaults.email.includes('assigned')} label="有人指派議題給我" />
-            <Checkbox defaultChecked={defaults.email.includes('comment')} label="有人在我負責的議題留言" />
-            <Checkbox defaultChecked={defaults.email.includes('digest')} label="每週摘要(週一 09:00 寄出)" />
-          </CheckboxGroup>
-        </Field>
-        <Field>
-          <FieldLabel>站內通知</FieldLabel>
-          <CheckboxGroup>
-            <Checkbox defaultChecked={defaults.inApp.includes('assigned')} label="有人指派議題給我" />
-            <Checkbox defaultChecked={defaults.inApp.includes('mention')} label="有人在留言裡 @ 提及我" />
-            <Checkbox defaultChecked={defaults.inApp.includes('status')} label="我追蹤的議題狀態改變" />
-          </CheckboxGroup>
-        </Field>
-      </Columns>
-    </section>
+      <div>
+        <Columns>
+          <Field>
+            <FieldLabel>Email 通知</FieldLabel>
+            <CheckboxGroup>
+              <Checkbox defaultChecked={defaults.email.includes('assigned')} label="有人指派議題給我" />
+              <Checkbox defaultChecked={defaults.email.includes('comment')} label="有人在我負責的議題留言" />
+              <Checkbox defaultChecked={defaults.email.includes('digest')} label="每週摘要(週一 09:00 寄出)" />
+            </CheckboxGroup>
+          </Field>
+          <Field>
+            <FieldLabel>站內通知</FieldLabel>
+            <CheckboxGroup>
+              <Checkbox defaultChecked={defaults.inApp.includes('assigned')} label="有人指派議題給我" />
+              <Checkbox defaultChecked={defaults.inApp.includes('mention')} label="有人在留言裡 @ 提及我" />
+              <Checkbox defaultChecked={defaults.inApp.includes('status')} label="我追蹤的議題狀態改變" />
+            </CheckboxGroup>
+          </Field>
+        </Columns>
+        {/* 欄位 → 表單按鈕列 = loose × 2(layoutSpace.spec.md 規則 3「組 ↔ 組」;同 WidthContainer 展示「設定頁與面板共用表單寬度」) */}
+        <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
+          <Button type="submit" variant="primary">儲存變更</Button>
+        </ButtonGroup>
+      </div>
+    </form>
   )
 }
 
@@ -68,7 +77,7 @@ function NotificationRulesCard({ id, title, defaults }: { id: string; title: str
 export const SettingsPageAndPanel: Story = {
   name: '通知設定隨面板寬度換欄',
   parameters: {
-    docs: { description: { story: '比較主區與「專案通知」的兩組勾選項。拖寬右側面板，觀察電子郵件與站內通知何時能並排。' } },
+    docs: { description: { story: '比較主區與「專案通知」的兩組勾選項。拖寬右側面板，觀察電子郵件與站內通知何時能並排。勾選後按「儲存變更」才會生效。' } },
   },
   render: function SettingsPageAndPanelStory() {
     const [activeId, setActiveId] = React.useState<string>('settings')
@@ -99,6 +108,7 @@ export const SettingsPageAndPanel: Story = {
             <NotificationRulesCard id="workspace-rules" title="通知規則" defaults={{ email: ['assigned', 'comment', 'digest'], inApp: ['assigned', 'mention'] }} />
           </WidthContainer>
         </AppShell>
+        <Toaster />
       </SidebarProvider>
     )
   },

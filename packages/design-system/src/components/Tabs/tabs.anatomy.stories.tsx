@@ -5,7 +5,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs'
 import { Badge } from '@/design-system/components/Badge/badge'
 import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Tabs/設計規格',
@@ -46,9 +46,15 @@ export const Overview: Story = {
               {[
                 ['Tabs', '', '', ''],
                 ['  defaultValue / value', 'string', '—', '當前 tab 值(受控 / 非受控)'],
+                ['  onValueChange', '(value: string) => void', '—', '切換分頁時呼叫，受控時用它更新 value'],
                 ['TabsList', '', '', ''],
                 ['  size', "'sm' | 'md' | 'lg'", "'sm'", '分頁列高度'],
                 ['  overflow', "'none' | 'scroll' | 'menu'", "'none'", '水平溢出處理(捲動 / 下拉選單)'],
+                ['  endContent', 'ReactNode | ({ overflowing }) => ReactNode', '—', '接在最後一個分頁後面的內容，常見是新增按鈕'],
+                ['  renderOverflowMenu', '({ items, value, select, close }) => ReactNode', '—', '自訂溢出選單的內容，overflow="menu" 時才有作用'],
+                ['  labels', 'Partial<TabsListLabels>', '—', '溢出選單與左右箭頭的讀屏名稱'],
+                ['  enableReorder', 'boolean', 'false', '可以直接拖曳分頁排序'],
+                ['  onReorder', '(values: string[]) => void', '—', '順序改變時呼叫，開啟排序時必填'],
                 ['TabsTrigger', '', '', ''],
                 ['  value', 'string', '必填', '唯一識別碼,對應 TabsContent value'],
                 ['  startIcon', 'LucideIcon', '—', '前綴 icon(描述 tab 類型)'],
@@ -78,14 +84,6 @@ interface InspectorArgs {
 
 export const Inspector: Story = {
   name: '元件檢閱器',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '切換尺寸、圖示與計數。選擇捲動或選單時會縮窄容器，試著切換到最後一頁。',
-      },
-    },
-  },
   args: {
     size: 'sm',
     overflow: 'none',
@@ -118,38 +116,43 @@ export const Inspector: Story = {
     // 各模式共用同一批分頁。只改可用寬度，切回一般模式仍能看見原選項。
     const containerClass = overflow === 'none' ? 'max-w-2xl' : 'max-w-52'
     return (
-      <div className={`border border-border rounded-md p-[var(--layout-space-loose)] ${containerClass}`}>
-        <Tabs value={value} onValueChange={(next) => updateArgs({ value: next })}>
-          <TabsList size={size} overflow={overflow}>
-            <TabsTrigger value="overview" startIcon={withIcons ? FileText : undefined}>
-              專案總覽
-            </TabsTrigger>
-            <TabsTrigger
-              value="members"
-              startIcon={withIcons ? Users : undefined}
-              badge={withBadges ? <Badge count={3} variant="low" /> : undefined}
-            >
-              專案成員
-            </TabsTrigger>
-            <TabsTrigger
-              value="settings"
-              startIcon={withIcons ? Settings : undefined}
-              badge={withBadges ? <Badge count={12} variant="high" /> : undefined}
-            >
-              權限設定
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="overview" className=" text-body text-fg-secondary">
-            本週完成 18 個任務。
-          </TabsContent>
-          <TabsContent value="members" className=" text-body text-fg-secondary">
-            還有 3 位成員尚未接受邀請。
-          </TabsContent>
-          <TabsContent value="settings" className=" text-body text-fg-secondary">
-            有 12 項權限變更待確認。
-          </TabsContent>
-        </Tabs>
-      </div>
+      <ExampleSection
+        title="元件檢閱器"
+        description={<>切換尺寸、圖示與計數。選擇捲動或選單時會縮窄容器，試著切換到最後一頁。計數放在哪裡、用哪種強調程度，見 Badge 的<StoryLink kind="Design System/Components/Badge/設計原則" name="三種放置模式">三種放置模式</StoryLink>。</>}
+      >
+        <div className={`border border-border rounded-md p-[var(--layout-space-loose)] ${containerClass}`}>
+          <Tabs value={value} onValueChange={(next) => updateArgs({ value: next })}>
+            <TabsList size={size} overflow={overflow}>
+              <TabsTrigger value="overview" startIcon={withIcons ? FileText : undefined}>
+                專案總覽
+              </TabsTrigger>
+              <TabsTrigger
+                value="members"
+                startIcon={withIcons ? Users : undefined}
+                badge={withBadges ? <Badge count={3} variant="low" /> : undefined}
+              >
+                專案成員
+              </TabsTrigger>
+              <TabsTrigger
+                value="settings"
+                startIcon={withIcons ? Settings : undefined}
+                badge={withBadges ? <Badge count={12} variant="high" /> : undefined}
+              >
+                權限設定
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="overview" className="text-body text-fg-secondary">
+              本週完成 18 個任務。
+            </TabsContent>
+            <TabsContent value="members" className="text-body text-fg-secondary">
+              還有 3 位成員尚未接受邀請。
+            </TabsContent>
+            <TabsContent value="settings" className="text-body text-fg-secondary">
+              有 12 項權限變更待確認。
+            </TabsContent>
+          </Tabs>
+        </div>
+      </ExampleSection>
     )
   },
 }
@@ -157,12 +160,13 @@ export const Inspector: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <ExampleSection title={<>三種 Size — 對應 <code>--tab-height-*</code> token</>} description={<>分頁高度由 <code>--tab-height-*</code> 決定，隨密度切換。</>}>
+    <ExampleStack>
+      <ExampleSection title={<>三種 Size — 對應 <code>--tab-height-*</code> token</>} description={<>分頁高度由 <code>--tab-height-*</code> 決定，隨密度切換。</>}>
         <DocTable>
             <thead><tr><Th>Size</Th><Th>Token</Th><Th>字體</Th><Th>使用場景</Th></tr></thead>
             <tbody>
-              <tr><Td mono>sm ★default</Td><Td mono>--tab-height-sm</Td><Td mono>text-body</Td><Td>頁首或對話框</Td></tr>
-              <tr><Td mono>md</Td><Td mono>--tab-height-md</Td><Td mono>text-body</Td><Td>保留尺寸</Td></tr>
+              <tr><Td mono>sm ★default</Td><Td mono>--tab-height-sm</Td><Td mono>text-body</Td><Td>頁首、對話框、主內容區</Td></tr>
+              <tr><Td mono>md</Td><Td mono>--tab-height-md</Td><Td mono>text-body</Td><Td>保留尺寸，目前沒有建議用途</Td></tr>
               <tr><Td mono>lg</Td><Td mono>--tab-height-lg</Td><Td mono>text-body-lg</Td><Td>分頁列取代頁首</Td></tr>
             </tbody>
           </DocTable>
@@ -177,15 +181,29 @@ export const SizeMatrix: Story = {
                     <TabsTrigger value="b">成員</TabsTrigger>
                     <TabsTrigger value="c">設定</TabsTrigger>
                   </TabsList>
-                  <TabsContent value="a" className="text-body text-fg-secondary mt-2">專案的總覽資訊（KPI、最近活動）</TabsContent>
-                  <TabsContent value="b" className="text-body text-fg-secondary mt-2">專案成員列表(3 人待邀請)</TabsContent>
-                  <TabsContent value="c" className="text-body text-fg-secondary mt-2">專案設定(一般、權限、整合)</TabsContent>
+                  <TabsContent value="a" className="text-body text-fg-secondary">專案的總覽資訊（KPI、最近活動）</TabsContent>
+                  <TabsContent value="b" className="text-body text-fg-secondary">專案成員列表(3 人待邀請)</TabsContent>
+                  <TabsContent value="c" className="text-body text-fg-secondary">專案設定(一般、權限、整合)</TabsContent>
                 </Tabs>
               </div>
             </ExampleGroup>
           ))}
         </div>
-    </ExampleSection>
+      </ExampleSection>
+
+      <ExampleSection title="三種尺寸共用的間距" description="焦點框只在鍵盤操作時出現，出現時不會推動旁邊的分頁。">
+        <DocTable>
+            <thead><tr><Th>位置</Th><Th>Token</Th><Th>值</Th></tr></thead>
+            <tbody>
+              <tr><Td>分頁名稱之間</Td><Td mono>--layout-space-loose</Td><Td>隨密度切換</Td></tr>
+              <tr><Td>圖示、名稱和計數之間</Td><Td mono>gap-2</Td><Td>8px</Td></tr>
+              <tr><Td>計數和尾端圖示之間</Td><Td mono>gap-1</Td><Td>4px</Td></tr>
+              <tr><Td>名稱和焦點框之間</Td><Td mono>--stack-gap</Td><Td>2px</Td></tr>
+              <tr><Td>分頁列和內容之間</Td><Td mono>--layout-space-tight</Td><Td>隨密度切換，TabsContent 內建</Td></tr>
+            </tbody>
+          </DocTable>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -248,10 +266,10 @@ export const ColorMatrix: Story = {
               </TabsTrigger>
               <TabsTrigger value="settings" startIcon={Settings}>設定</TabsTrigger>
             </TabsList>
-            <TabsContent value="files" className="text-body text-fg-secondary mt-2">專案文件與附件清單</TabsContent>
-            <TabsContent value="members" className="text-body text-fg-secondary mt-2">成員名單（3 人待邀請）</TabsContent>
-            <TabsContent value="notifications" className="text-body text-fg-secondary mt-2">12 則未讀通知(提及、指派、留言回覆)</TabsContent>
-            <TabsContent value="settings" className="text-body text-fg-secondary mt-2">專案設定(一般、權限、整合)</TabsContent>
+            <TabsContent value="files" className="text-body text-fg-secondary">專案文件與附件清單</TabsContent>
+            <TabsContent value="members" className="text-body text-fg-secondary">成員名單（3 人待邀請）</TabsContent>
+            <TabsContent value="notifications" className="text-body text-fg-secondary">12 則未讀通知(提及、指派、留言回覆)</TabsContent>
+            <TabsContent value="settings" className="text-body text-fg-secondary">專案設定(一般、權限、整合)</TabsContent>
           </Tabs>
         </div>
       </ExampleSection>
@@ -262,8 +280,7 @@ export const ColorMatrix: Story = {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <ExampleSection title="互動狀態對照" description="選取「成員」或「通知」可移動底線。「設定」已停用，無法選取。">
-        <ExampleGroup>
+    <ExampleSection title="互動狀態對照" description="選取「成員」或「通知」，底線會跟著移動。「設定」已停用，點不到，用方向鍵切換時也會跳過。">
         <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
           <Tabs defaultValue="overview">
             <TabsList>
@@ -272,98 +289,13 @@ export const StateBehavior: Story = {
               <TabsTrigger value="notifications">通知</TabsTrigger>
               <TabsTrigger value="settings" disabled>設定</TabsTrigger>
             </TabsList>
-            <TabsContent value="overview" className="text-body text-fg-secondary mt-2">專案的總覽資訊（KPI、最近活動）</TabsContent>
-            <TabsContent value="members" className="text-body text-fg-secondary mt-2">專案成員列表(3 人待邀請)</TabsContent>
-            <TabsContent value="notifications" className="text-body text-fg-secondary mt-2">12 則未讀通知(提及、指派、留言回覆)</TabsContent>
+            <TabsContent value="overview" className="text-body text-fg-secondary">專案的總覽資訊（KPI、最近活動）</TabsContent>
+            <TabsContent value="members" className="text-body text-fg-secondary">專案成員列表(3 人待邀請)</TabsContent>
+            <TabsContent value="notifications" className="text-body text-fg-secondary">12 則未讀通知(提及、指派、留言回覆)</TabsContent>
+            <TabsContent value="settings" className="text-body text-fg-secondary">專案設定(一般、權限、整合)</TabsContent>
           </Tabs>
         </div>
-        <ExampleCaption>
-          Selected underline:<code className="max-md:whitespace-normal">::after bottom: -1px height: 2px bg: primary</code>——蓋住 TabsList 的 1px gray border
-        </ExampleCaption>
-        </ExampleGroup>
     </ExampleSection>
-  ),
-}
-
-/** 溢出對照的八個分頁內容(每個分頁點過去都有內容,不是空白;字同展示頁「溢出處理」的工作區設定頁)。 */
-const WORKSPACE_TAB_CONTENT = [
-  ['a', '工作區總覽（成員、方案、近期活動）'],
-  ['b', '成員名單與角色權限管理'],
-  ['c', '專案預設值與範本'],
-  ['d', '通知偏好與訂閱範圍'],
-  ['e', '已連接的第三方服務（Slack、Zoom、Google 日曆）'],
-  ['f', 'API 金鑰與 Webhook 設定'],
-  ['g', '訂閱方案與付款方式'],
-  ['h', '雙重驗證與登入裝置管理'],
-] as const
-
-function WorkspaceTabContents() {
-  return (
-    <>
-      {WORKSPACE_TAB_CONTENT.map(([value, text]) => (
-        <TabsContent key={value} value={value} className="text-body text-fg-secondary mt-2">{text}</TabsContent>
-      ))}
-    </>
-  )
-}
-
-export const OverflowMatrix: Story = {
-  name: '超出處理（捲動 / 選單）',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="水平捲動（scroll）" description="還有分頁可捲入時，該側顯示箭頭與漸層。">
-        {/* 2026-05-18 fix(user 抓 overflow demo 沒秀真實溢出):max-w-md (448px) 太寬
-            8 個短 Chinese tab 加總 < 448 不觸發 overflow。改 280px 強制觸發 + 視覺可見。*/}
-        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-[280px]">
-          <Tabs defaultValue="a">
-            <TabsList overflow="scroll">
-              <TabsTrigger value="a">總覽</TabsTrigger>
-              <TabsTrigger value="b">成員</TabsTrigger>
-              <TabsTrigger value="c">專案設定</TabsTrigger>
-              <TabsTrigger value="d">通知</TabsTrigger>
-              <TabsTrigger value="e">整合</TabsTrigger>
-              <TabsTrigger value="f">API</TabsTrigger>
-              <TabsTrigger value="g">計費</TabsTrigger>
-              <TabsTrigger value="h">安全性</TabsTrigger>
-            </TabsList>
-            <WorkspaceTabContents />
-          </Tabs>
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="選單跳轉（menu）" description="寬度不足時，右側按鈕會列出全部分頁。選取後，分頁列會捲到選中項目。">
-        {/* 2026-05-18 fix(user 抓 overflow demo 沒秀真實溢出):max-w-md (448px) 太寬
-            8 個短 Chinese tab 加總 < 448 不觸發 overflow。改 280px 強制觸發 + 視覺可見。*/}
-        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-[280px]">
-          <Tabs defaultValue="a">
-            <TabsList overflow="menu">
-              <TabsTrigger value="a">總覽</TabsTrigger>
-              <TabsTrigger value="b">成員</TabsTrigger>
-              <TabsTrigger value="c">專案設定</TabsTrigger>
-              <TabsTrigger value="d">通知</TabsTrigger>
-              <TabsTrigger value="e">整合</TabsTrigger>
-              <TabsTrigger value="f">API</TabsTrigger>
-              <TabsTrigger value="g">計費</TabsTrigger>
-              <TabsTrigger value="h">安全性</TabsTrigger>
-            </TabsList>
-            <WorkspaceTabContents />
-          </Tabs>
-        </div>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-export const SpacingTokens: Story = {
-  name: '間距設計變數',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="分頁之間的距離" description={<>字與字的距離 = <code>--layout-space-loose</code>(16px md / 24px lg density)——density-aware,跟著系統密度切換。TabsList 的 <code>gap</code> 本身是它減掉兩側焦點框的位置(各 4px),所以字與字仍是 16 / 24。</>} />
-
-      <ExampleSection title="分頁內的間距" description={<>[startIcon] → [label] → [suffix]:slot 之間 <code>gap-2</code>(8px)。suffix 內 badge 和 endIcon 之間 <code>gap-1</code>(4px)。</>} />
-
-      <ExampleSection title="焦點框留白" description={<>Trigger 左右各 4px(焦點框 2px + <code>--stack-gap</code> 2px),只為了鍵盤聚焦時往內畫的框離字 2px、不壓字;第一個 / 最後一個 trigger 往外借回 4px,selected underline(<code>::after</code> 兩端各縮 4px)仍剛好 fit label —— 平常畫面跟沒有這 4px 時一樣。trigger 之間的分隔靠 TabsList 的 gap,不是 padding(tabs.spec.md「焦點框不壓字」)。</>} />
-    </ExampleStack>
   ),
 }
 

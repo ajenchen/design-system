@@ -249,7 +249,7 @@ export const sliderMeta = {
   sizes: {
     sm: { fieldHeight: 28, when: 'Toolbar / inline 編輯' },
     md: { fieldHeight: 32, when: '預設 — Form / cell inline edit' },
-    lg: { fieldHeight: 36, when: 'Marketing / 高 touch 區' },
+    lg: { fieldHeight: 36, when: 'Marketing hero 互動' },
   },
   states: ['default', 'hover', 'active', 'focus-visible', 'disabled'],
   tokens: {

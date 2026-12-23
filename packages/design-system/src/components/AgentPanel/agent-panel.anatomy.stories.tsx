@@ -14,7 +14,7 @@ import { AgentThinking } from './agent-panel'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { Toaster } from '@/design-system/components/Toast/toast'
 import { DocTable, DocText, SpecLabel, Swatch, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { useAgentDemo, toolbarActions, DemoConversation } from '@/design-system/stories-helpers/scene/agent-demo'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -132,7 +132,7 @@ const InspectorView = () => {
       <ExampleSection
         className="min-w-0"
         title="寬度設定"
-        description="滑桿示範預設範圍 360–640 px。放入實際頁面時，還要扣掉其他區域的最小寬度。並排放不下就改用浮層，左側至少留 48 px。"
+        description="滑桿示範預設範圍 360–640 px。放入實際頁面時，還要扣掉其他區域的最小寬度。視窗變窄、並排放不下就改用浮層，左側至少留 48 px。使用者自己打開右側面板而放不下時，會直接關閉。"
       >
         <DocTable>
           <thead><tr><Th>屬性</Th><Th>用途</Th></tr></thead>
@@ -143,6 +143,19 @@ const InspectorView = () => {
             <tr><Td mono>onWidthChange</Td><Td>拖曳時同步更新畫面</Td></tr>
             <tr><Td mono>onWidthCommit</Td><Td>放開把手或按鍵調整後，儲存新寬度</Td></tr>
             <tr><Td mono>resizable</Td><Td>預設可調寬，設為 false 可隱藏把手</Td></tr>
+          </tbody>
+        </DocTable>
+      </ExampleSection>
+
+      <ExampleSection className="min-w-0 xl:col-span-2" title="標題列、工具列與標誌">
+        <DocTable>
+          <thead><tr><Th>元件</Th><Th>屬性</Th><Th>用途</Th></tr></thead>
+          <tbody>
+            <tr><Td>AgentPanelHeader</Td><Td mono>defaultHistoryOpen</Td><Td>進來就展開歷史對話，預設收起。到<StoryLink kind="Design System/Components/AgentPanel/展示" name="任務助理完整對話">任務助理完整對話</StoryLink>切換比較</Td></tr>
+            <tr><Td>AgentToolbar</Td><Td mono>actionStates</Td><Td>個別停用複製、讚或倒讚，並說明原因。到<StoryLink kind="Design System/Components/AgentPanel/展示" name="附件:氣泡內與輸入盒溢出">附件範例</StoryLink>切換「評分已關閉」</Td></tr>
+            <tr><Td>AgentToolbar</Td><Td mono>pinned</Td><Td>工具列是否常駐。對話區會自動讓最後一則回覆常駐，不必自己傳</Td></tr>
+            <tr><Td>AgentLogo</Td><Td mono>state</Td><Td>still 靜止、attract 有新訊息、think 思考中，畫面見<StoryLink kind="Design System/Components/AgentPanel/設計規格" name="入口鈕:位置與狀態">入口鈕的狀態</StoryLink></Td></tr>
+            <tr><Td>I18nProvider</Td><Td mono>agent-panel</Td><Td>介面<StoryLink kind="Design System/Components/Pagination/展示" name="換成其他語言">換語言</StoryLink>時，換掉三顆工具鈕等文字，沒給的維持中文</Td></tr>
           </tbody>
         </DocTable>
       </ExampleSection>
@@ -299,6 +312,13 @@ function StateBehaviorView() {
   )
 }
 
+/** 標誌的三種狀態(AgentLogo `state` = 入口鈕 `logoState`) */
+const LOGO_STATES = [
+  ['still', '閒置'],
+  ['attract', '有新訊息'],
+  ['think', '思考中'],
+] as const
+
 /** 拖曳或用右鍵選單切換位置。入口鈕的標誌反映代理當前的狀態。 */
 export const FabPlacements: Story = {
   name: '入口鈕:位置與狀態',
@@ -319,19 +339,24 @@ export const FabPlacements: Story = {
       </ExampleGroup>
       </div>
       <div className="flex items-start gap-12">
-        {(
-          [
-            ['still', '閒置'],
-            ['attract', '有新訊息'],
-            ['think', '思考中'],
-          ] as const
-        ).map(([state, label]) => (
+        {LOGO_STATES.map(([state, label]) => (
           <ExampleGroup key={state} align="center">
             <AgentFab logoState={state} />
             <SpecLabel>{label}</SpecLabel>
           </ExampleGroup>
         ))}
       </div>
+      <ExampleGroup>
+        <SpecLabel as="div">標誌單獨使用時，用 state 指定同一組狀態</SpecLabel>
+        <div className="flex items-start gap-12">
+          {LOGO_STATES.map(([state, label]) => (
+            <ExampleGroup key={state} align="center">
+              <AgentLogo state={state} size={40} label={label} />
+              <SpecLabel mono>{state}</SpecLabel>
+            </ExampleGroup>
+          ))}
+        </div>
+      </ExampleGroup>
     </ExampleStack>
   ),
 }

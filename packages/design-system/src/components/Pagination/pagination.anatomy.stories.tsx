@@ -1,11 +1,14 @@
 // @anatomy-rationale:
 //   SizeMatrix N/A — 無 size 軸(按鈕固定 size="sm",chrome 級導覽不隨密度縮放;詳 pagination.spec.md「SizeMatrix N/A rationale」)
+//   ColorMatrix N/A — 沒有自己的顏色:一般頁碼和箭頭 = Button text,目前頁 =
+//     Button secondary,各狀態的顏色查 Button 設計規格「色彩對照表」。
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { Pagination } from './pagination'
-import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 type InspectorArgs = {
   page: number
@@ -23,9 +26,35 @@ type InspectorStory = StoryObj<InspectorArgs>
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <ExampleSection title="分頁列" description="頁碼與前後箭頭用 sm 按鈕。一般頁碼用 text，目前頁用 secondary，最小寬度等於按鈕高度。showTotal 顯示資料範圍，pageSizeOptions 提供每頁筆數選單。">
-      <Pagination total={240} defaultPage={5} showTotal pageSizeOptions={[10, 20, 50]} />
-    </ExampleSection>
+    <ExampleStack>
+      <ExampleSection
+        title="分頁列"
+        description={<>左邊是筆數範圍，右邊是頁碼和每頁筆數選單。頁碼和前後箭頭都是 sm 的 Button，一般頁碼和箭頭用 text，目前頁用 secondary，各狀態的顏色見<StoryLink kind="Design System/Components/Button/設計規格" name="色彩對照表">Button 色彩對照表</StoryLink>。</>}
+      >
+        <Pagination total={240} defaultPage={5} showTotal pageSizeOptions={[10, 20, 50]} />
+      </ExampleSection>
+
+      <ExampleSection title="屬性與預設值">
+        <DocTable>
+          <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
+          <tbody>
+            {([
+              ['total', 'number', '必填', '總筆數。0 筆時不顯示分頁列'],
+              ['page / defaultPage', 'number', '1', '目前頁碼。超出範圍時顯示最近的一頁，傳入的值要自己改正'],
+              ['pageSize / defaultPageSize', 'number', '20', '每頁筆數'],
+              ['onPageChange', '(page: number) => void', '無', '換頁時呼叫。改每頁筆數也會呼叫，頁碼是 1'],
+              ['onPageSizeChange', '(pageSize: number) => void', '無', '改每頁筆數時呼叫'],
+              ['showTotal', 'boolean', 'false', '在左邊顯示筆數範圍'],
+              ['pageSizeOptions', 'number[]', '不顯示', '每頁筆數選單的選項'],
+              ['labels', '{ range, pageSizeOption }', '中文', <>只改這一列的兩段字時傳，兩個都是函式。整個產品換語言見<StoryLink kind="Design System/Components/Pagination/展示" name="換成其他語言">換成其他語言</StoryLink></>],
+              ['prevAriaLabel / nextAriaLabel', 'string', '上一頁 / 下一頁', '螢幕閱讀器讀出的箭頭名稱'],
+            ] as const).map(([prop, type, initial, note]) => (
+              <tr key={prop}><Td mono>{prop}</Td><Td mono>{type}</Td><Td mono>{initial}</Td><Td>{note}</Td></tr>
+            ))}
+          </tbody>
+        </DocTable>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -46,56 +75,30 @@ export const Inspector: InspectorStory = {
   },
 }
 
-export const ColorMatrix: Story = {
-  name: '色彩對照表',
-  render: () => (
-    <ExampleSection description="目前頁的文字和框線同色。一般頁碼預留透明框線，換頁時按鈕不會位移。">
-      {/* 選中樣式的出處:semantic.css「選中狀態」段 */}
-      <DocTable>
-        <thead>
-          <tr><Th>State</Th><Th>text</Th><Th>border</Th><Th>bg</Th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <Td>default</Td>
-            <Td><TokenCell token="--foreground" display="text-foreground" /></Td>
-            <Td mono>transparent</Td>
-            <Td mono>transparent</Td>
-          </tr>
-          <tr>
-            <Td>hover</Td>
-            <Td><TokenCell token="--foreground" display="text-foreground" /></Td>
-            <Td mono>transparent</Td>
-            <Td><TokenCell token="--neutral-hover" display="bg-neutral-hover" /></Td>
-          </tr>
-          <tr>
-            <Td>selected（目前頁）</Td>
-            <Td><TokenCell token="--primary" display="text-primary" /></Td>
-            <Td><TokenCell token="--primary" display="border-primary" /></Td>
-            <Td><TokenCell token="--surface" display="bg-surface" /></Td>
-          </tr>
-          <tr>
-            <Td>disabled（首尾箭頭）</Td>
-            <Td><TokenCell token="--fg-disabled" display="text-fg-disabled" /></Td>
-            <Td mono>transparent</Td>
-            <Td mono>transparent</Td>
-          </tr>
-        </tbody>
-      </DocTable>
-      <Pagination defaultPage={1} total={100} />
-    </ExampleSection>
-  ),
-}
-
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleSection
-      description={<>
-        一般頁碼和箭頭沿用 Button 的 text 互動色。目前頁移入用 primary-hover，按下用 primary-active。再按目前頁也會呼叫 onPageChange，頁碼維持不變。按上一頁到達首頁時，箭頭停用，焦點留在原處。末頁同理。
-      </>}
+      description="按上一頁到達首頁時，箭頭停用，焦點留在原處。末頁同理。再按目前頁也會呼叫 onPageChange，頁碼維持不變。資料刪到頁數變少時，顯示最近的一頁。0 筆時不顯示分頁列。"
     >
       <Pagination total={100} defaultPage={2} />
+    </ExampleSection>
+  ),
+}
+
+export const NarrowLadder: Story = {
+  name: '容器變窄時先收什麼',
+  render: () => (
+    <ExampleSection description="容器愈窄，先隱藏每頁筆數選單，再減少相鄰頁碼、隱藏筆數資訊，最後收起首尾頁碼。目前頁和翻頁箭頭始終可見，不用另外做窄版。">
+      {[600, 480, 400, 300, 200].map((w) => (
+        <ExampleGroup key={w}>
+          <ExampleCaption>容器 {w}px</ExampleCaption>
+          {/* @layout-space-magic-ok: 量測框內距 8px(外寬 = 標示的容器寬,內距固定每一格的可用寬才可預期)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值;2026-12-23 隨範例搬進設計規格時複查) */}
+          <div style={{ width: w }} className="rounded-md border border-divider p-2">
+            <Pagination total={240} defaultPage={5} showTotal pageSizeOptions={[10, 20, 50]} />
+          </div>
+        </ExampleGroup>
+      ))}
     </ExampleSection>
   ),
 }

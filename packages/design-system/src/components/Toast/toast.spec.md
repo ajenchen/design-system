@@ -205,7 +205,7 @@ Toast 固定 **360px**(視窗 600px 以下改整列滿寬),值住 `toast.tsx`,�
 - **Inspector(函式觸發形態)**:Toast 透過 `toast()` **函式觸發**,不是 JSX 元件——anatomy `Inspector` story 以 Controls 編 ToastOptions + 觸發按鈕即時跳出對應通知,取代典型 JSX prop 面板;ToastOptions schema 另完整列於 `Overview` 表格。
 - **無 SizeMatrix**:沒有 `size`;寬度見「寬度(元件級常數)」,字級與內距固定(`../Notice/notice.spec.md`)。
 
-對應 anatomy story:`Overview` + `Inspector` + 元件特有 `ContainerArchitecture`(三層結構解 shadow 陰影 bug) + `ColorMatrix`(Variant × Theme 策略) + `StateBehavior`(dismiss / stacking / pause / swipe) + `Accessibility`。
+對應 anatomy story:`Overview`(含三層容器,解 shadow 陰影 bug) + `Inspector` + `ColorMatrix`(Variant × Theme 策略) + `StateBehavior`(dismiss / stacking / pause / swipe) + `Accessibility`。
 
 ---
 

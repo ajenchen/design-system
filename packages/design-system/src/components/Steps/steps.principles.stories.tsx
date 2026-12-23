@@ -1,7 +1,6 @@
-import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Steps, StepItem, StepLabel, StepDescription } from './steps'
-import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { Steps } from './steps'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<typeof Steps> = {
   title: 'Design System/Components/Steps/設計原則',
@@ -12,14 +11,12 @@ export default meta
 
 type Story = StoryObj<typeof Steps>
 
-const TutorialRule = createTutorialRule({ examples: true })
-
 export const UsageGuidance: Story = {
   name: '使用指引',
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <DocText>流程有明確起點、終點和目前位置時使用。標題要能辨認步驟，有額外準備事項才補說明，見<StoryLink kind="Design System/Components/Steps/設計規格" name="指示點與標題對齊">商家開通範例</StoryLink>。</DocText>
+        <DocText>流程有明確起點、終點和目前位置時使用。標題要能辨認步驟，有額外準備事項才補說明，見<StoryLink kind="Design System/Components/Steps/設計規格" name="尺寸對照表">商家開通範例</StoryLink>。</DocText>
         <TutorialList>
           <li>
             <StoryLink kind="Design System/Components/Steps/展示" name="預設">申請帳號</StoryLink>要先填完聯絡資料，才能繼續設定帳號。
@@ -28,7 +25,11 @@ export const UsageGuidance: Story = {
             <StoryLink kind="Design System/Components/Steps/展示" name="非線性">建立廣告活動</StoryLink>可直接跳到預算。略過的工作仍未完成，只有已完成的步驟連到下一步的線會變藍。
           </li>
           <li>
-            <StoryLink kind="Design System/Components/Steps/展示" name="水平">結帳</StoryLink>時橫向顯示整段進度，方便回頭核對寄送地址。
+            <StoryLink kind="Design System/Components/Steps/展示" name="水平">結帳</StoryLink>不超過五步，每步的內容又放在步驟條外，可以橫向排列。手機上、超過五步，或要在步驟下方展開內容時，用垂直排列。
+          </li>
+          <li>物流追蹤只能查看進度，設成唯讀後每一步都不能點。</li>
+          <li>
+            <StoryLink kind="Design System/Components/Steps/設計規格" name="狀態行為">付款失敗</StoryLink>或資料被退回時，只把那一步標成錯誤，其他步驟的完成紀錄留著。
           </li>
         </TutorialList>
       </UsageSection>
@@ -48,43 +49,4 @@ export const UsageGuidance: Story = {
       </UsageSection>
     </TutorialPage>
   ),
-}
-
-export const ParentControlled: Story = {
-  name: '付款失敗時保留哪些進度？',
-  render: function PaymentProgress() {
-    const [value, setValue] = React.useState('payment')
-    return (
-      <TutorialPage>
-        <TutorialRule
-          title="回頭核對時保留先前的進度"
-          note="付款失敗時保留已完成的資料。只有修改後需要重新驗證，才移除該步驟的完成紀錄。點「基本資料」再回到「付款」，外環跟著目前位置移動，勾號和錯誤標記留在原本的步驟。"
-        >
-          <div className="w-full max-w-[360px]">
-            <Steps
-              aria-label="申請流程進度"
-              value={value}
-              onValueChange={setValue}
-              completedValues={['info', 'review']}
-              errorValues={['payment']}
-            >
-              <StepItem value="info">
-                <StepLabel>基本資料</StepLabel>
-              </StepItem>
-              <StepItem value="review">
-                <StepLabel>確認資料</StepLabel>
-              </StepItem>
-              <StepItem value="payment">
-                <StepLabel>付款</StepLabel>
-                <StepDescription>信用卡授權失敗，請確認卡號與有效期限。</StepDescription>
-              </StepItem>
-              <StepItem value="done">
-                <StepLabel>完成</StepLabel>
-              </StepItem>
-            </Steps>
-          </div>
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
 }

@@ -8,6 +8,7 @@
     "design-system-components-datatable-展示--focus-cell-probe": 2,
     "design-system-components-datatable-展示--in-field-width-contract": 2,
     "design-system-components-datatable-展示--inline-edit": 2,
+    "design-system-components-datatable-展示--loading": 2,
     "design-system-components-datatable-展示--no-focusable-header-probe": 2,
     "design-system-components-datatable-展示--pinned-auto-unfreeze": 2,
     "design-system-components-datatable-展示--pinned-columns": 5,
@@ -24,7 +25,6 @@
     "design-system-components-datatable-展示--spreadsheet-cursor-contract": 2,
     "design-system-components-datatable-展示--subtask-move-virtual-pinned": 3,
     "design-system-components-datatable-展示--virtual-scroll": 2,
-    "design-system-components-datatable-設計原則--virtual-scroll-rule": 2,
-    "design-system-components-datatable-設計規格--features": 2
+    "design-system-components-datatable-設計原則--virtual-scroll-rule": 2
   }
 }

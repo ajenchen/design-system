@@ -19,7 +19,7 @@ import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatom
  * 不同於 Input：
  *   - 沒有固定 field-height（高度由 rows 或 min-h 決定）
  *   - 沒有 startIcon / endAction（textarea 慣例不放 icon）
- *   - readonly 呈現保留邊框與 padding，只改底色，讓多行文字有合理閱讀區
+ *   - readonly 保留 padding、填上 bg-readonly 底色，不畫邊框（同 Input readonly），讓多行文字有清楚的閱讀區
  *   - view 渲染 <div> + white-space:pre-wrap 保留多行文本
  *
  * ── Padding 規則 ───────────────────────────────────────────────────────
@@ -423,7 +423,7 @@ export const textareaMeta = {
     md: { typography: 'body' },
     lg: { typography: 'body-lg' },
   },
-  // states 對齊 cva compoundVariants + anatomy ColorMatrix 真實 state 集合;
+  // states 對齊 cva compoundVariants + Field 規格 ColorMatrix 真實 state 集合;
   //   text input 無 'active'(按下)視覺態。
   //   'focus-visible' 泛指 focus 態:default chrome 實為 focus-within(滑鼠+鍵盤皆亮),naked chrome
   //   naked chrome 寫 focus-visible: 只因宿主是控件自己(textarea 滑鼠點擊也 match :focus-visible,與 default 等價);
