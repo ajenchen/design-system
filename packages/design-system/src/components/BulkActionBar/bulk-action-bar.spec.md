@@ -35,7 +35,7 @@ benchmark:
 | 對單一 item 操作 | Inline Action(item-anatomy)| 單項操作不該升 batch toolbar |
 | Page-level primary CTA(Save / Submit / Publish)| 一般 button + page footer | Page-level 不依賴 selection 狀態 |
 | 永遠顯示的 toolbar(filter / sort / search)| Action Bar pattern + Toolbar | 不依賴 selection,沒「批次」語意 |
-| 系統 notification | Notice / Toast / Alert | 通知 ≠ batch action |
+| 系統 notification | Toast / Alert(怎麼選 → `../Alert/alert.spec.md`「與 Toast / Notice 的分界」) | 通知 ≠ batch action |
 
 ---
 
@@ -46,9 +46,9 @@ benchmark:
 | **BulkActionBar** | `selection.length > 0` | 高(selection 期間浮現)|
 | **Action Bar pattern** | 永遠 | 中(常駐 chrome) |
 | **Toolbar**(action-bar 變體)| 永遠 | 中 |
-| **Notice / Toast / Alert** | 系統訊息 | 低-中 |
+| **Toast / Alert** | 系統訊息 | 低-中 |
 
-判斷:**「沒選取就消失嗎?」** 是 → BulkActionBar;否 → Action Bar / Toolbar / Notice。
+判斷:**「沒選取就消失嗎?」** 是 → BulkActionBar;否 → Action Bar / Toolbar;只是要告訴使用者一件事 → Toast / Alert。
 
 ## 常見誤解
 

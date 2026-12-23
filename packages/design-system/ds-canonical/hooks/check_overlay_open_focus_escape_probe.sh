@@ -131,7 +131,7 @@ fi
 
 if [ -z "$HAS_OPEN" ]; then
   cat >&2 << EOF
-🚨 OVERLAY-OPEN-PROBE BLOCKER(P0,codex M31 finding 2026-05-27 + user 7-bug 錨點)
+🚨 OVERLAY-OPEN-PROBE BLOCKER(P0,2026-05-27 user 7-bug 錨點)
 
   Story $FILE uses overlay primitive trigger but no open-state mechanism:
 $(echo "$USED" | sed 's/^/    /')
@@ -144,8 +144,7 @@ $(echo "$USED" | sed 's/^/    /')
     (a) 加 \`defaultOpen\` prop OR controlled \`open={true}\` OR Storybook \`play\` interaction
         click trigger before screenshot
     (b) Escape per-story:\`// @overlay-open-skip: <rationale>\` 寫在那一則正上方或裡面(寫在檔頭 = 整檔;eg. behavior-only
-        test) OR \`// @story-trait-allow: missing-opensnapshot\`(per codex
-        canonical exception list)
+        test) OR \`// @story-trait-allow: missing-opensnapshot — <理由>\`(整檔放行;滑過才開、截圖拍不到的元件用,現有的例子是 HoverCard)
 EOF
   exit 2
 fi

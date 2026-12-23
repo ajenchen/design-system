@@ -1051,11 +1051,9 @@ test('product-template classification keeps every DS-author workflow out of the 
     'knowledge-prune',
     'governance-health',
     'canonical-reviewer',
-    'governance-status',
     'codify-corrections',
     'consumer-feedback-triage',
     'ensure-canonical',
-    'codex-collab',
     'deep-audit-cross-codex',
   ]) {
     assert.equal(bucketFor.get(name), 'DROP', `${name} leaked across the product-consumer role boundary`)

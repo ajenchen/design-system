@@ -3,7 +3,7 @@
 // Gate 掃 packages/design-system/src/components/**/*.stories.tsx;無 --fix 時偵測到 violation 即 exit 1。
 // 注入:非 anatomy showcase story 加 deprecated 序號 name(`'1. …'`)→ trips Check 4a nonAnatomyNumbering。
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, unlinkSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve, sep } from 'node:path'
@@ -34,11 +34,12 @@ function fixtureFile(rel) {
   copyFileSync(join(repoRoot, rel), target)
   return target
 }
+// story 名稱裡可以夾元件名,閘從元件資料夾讀;只要資料夾名,不抄內容
+for (const name of readdirSync(join(repoRoot, 'packages/design-system/src/components'))) mkdirSync(join(fixtureRoot, 'packages/design-system/src/components', name), { recursive: true })
 mkdirSync(join(fixtureRoot, 'apps/template/src'), { recursive: true })
 mkdirSync(join(fixtureRoot, 'packages/design-system/src/stories-helpers'), { recursive: true })
-fixtureFile('packages/storybook-config/addons/ds-devmode/manager.tsx')
+const managerTarget = fixtureFile('packages/storybook-config/addons/ds-devmode/manager.tsx')
 const previewTarget = fixtureFile('packages/storybook-config/preview.tsx')
-const ratchetPath = fixtureFile('scripts/data/content-quality-backtick-baseline.json')
 const target = fixtureFile('packages/design-system/src/components/Button/button.stories.tsx')
 const anatomyTarget = fixtureFile('packages/design-system/src/components/Button/button.anatomy.stories.tsx')
 const principlesTarget = fixtureFile('packages/design-system/src/components/Button/button.principles.stories.tsx')
@@ -50,6 +51,14 @@ fixtureFile('packages/storybook-config/addons-preset.ts')
 const preset = fixtureFile('packages/storybook-config/addons/ds-devmode/preset.ts')
 const tokenTitle = fixtureFile('packages/design-system/src/tokens/layoutSpace/layoutSpace.stories.tsx')
 const patternTitle = fixtureFile('packages/design-system/src/patterns/action-bar/action-bar.stories.tsx')
+const appTarget = fixtureFile('apps/template/src/App.stories.tsx')
+const smokeTarget = fixtureFile('apps/template/src/DsImportSmoke.stories.tsx')
+// 測試範例清單取自正本,只留範本那兩個檔;Button 有幾題會整檔換掉,只在 11a 列
+const probeListPath = fixtureFile('scripts/data/storybook-probe-inventory.json')
+const probeList = JSON.parse(readFileSync(probeListPath, 'utf8')).stories
+const writeProbeList = files => writeFileSync(probeListPath, JSON.stringify({ stories: Object.fromEntries(files.map(file => [file, probeList[file]])) }))
+const probeFiles = ['apps/template/src/App.stories.tsx', 'apps/template/src/DsImportSmoke.stories.tsx']
+writeProbeList(probeFiles)
 const run = () => runOut(fixtureRoot).status
 if (run() !== 0) throw new Error('注入前的暫存樣本應通過檢查')
 
@@ -125,77 +134,68 @@ try {
   writeFileSync(target, orig)
 }
 
-// 3b) 教學頁 canvas 的 Markdown 反引號會原樣顯示(2026-10-20 T12),gate 必抓;<code> 裡的反引號是程式碼字樣,不算。
+// 3b) Markdown 反引號在畫面上會原樣顯示(2026-10-20 T12;規格頁與展示頁 2026-10-21 F8),每一頁都抓,逐個比對檔與行。
+//     字串先放進資料陣列再 map 出來(Props 表的說明欄)也會上畫面,一樣要抓(2026-10-21 複驗 D1)。
+//     教學頁的 <code> 裡再隔一層元素、或寫在屬性上,也是給人讀的字。這一面與兩個 be2f1324 舊版檔原由 tutorial-page-invariant R10 判,2026-12-23 併進來。
 const teachingOrig = readFileSync(teachingTarget, 'utf8')
+const specOrig = readFileSync(specTarget, 'utf8')
+const oldPages = [['AppShell/app-shell', 41], ['Badge/badge', 339]].map(([name, line]) => {
+  const page = join(fixtureRoot, `packages/design-system/src/components/${name}.principles.stories.tsx`)
+  copyFileSync(join(repoRoot, `scripts/test-fixtures/tutorial-page/${name.split('/')[1]}.principles.stories.be2f1324.tsx.txt`), page)
+  return [page, line]
+})
+const lineOf = (text, needle) => text.slice(0, text.indexOf(needle)).split('\n').length
 try {
-  writeFileSync(teachingTarget, teachingOrig + `\nexport const InjectedBacktickViolation = {\n  name: '注入反引號違規測試',\n  render: () => <p>啟用中加 \`pressed\`(不換 variant)</p>,\n};\n`)
-  const code = run()
-  if (code === 0) { console.error('✗ 教學頁注入 literal 反引號後 gate 未 FAIL'); ok = false }
-  else console.log('✓ 教學頁 literal 反引號被抓(exit ' + code + ')')
-  writeFileSync(teachingTarget, teachingOrig + `\nexport const InjectedBacktickInCode = {\n  name: '程式碼字樣不算',\n  render: () => <p><code>{'formatter={(v) => \`$\${v}\`}'}</code></p>,\n};\n`)
-  const codeInCode = run()
-  if (codeInCode !== 0) { console.error('✗ <code> 裡的樣板字串反引號被誤判'); ok = false }
-  else console.log('✓ <code> 裡的反引號不算(exit 0)')
+  const teaching = teachingOrig + `
+export const InjectedBacktick = {
+  name: '注入反引號',
+  render: () => (
+    <>
+      <p>適合 \`t1\` 的場景</p>
+      <p>{'適合 \`t2\` 的場景'}</p>
+      <TutorialRule title="規則" note="用 \`t3\` 標示啟用" />
+      <code><span>\`t4\`</span></code>
+      <code title="用 \`t5\`">x</code>
+    </>
+  ),
+}
+`
+  const spec = specOrig + `
+const injectedPropRows = [['variant', '2026-07-09 \`s1\` 退役']]
+export const InjectedSpecBacktick = {
+  name: '注入規格頁反引號',
+  render: () => <p>欄位高度跟 \`s2\` 走</p>,
+}
+`
+  writeFileSync(teachingTarget, teaching)
+  writeFileSync(specTarget, spec)
+  const r = runOut(fixtureRoot)
+  const expected = [
+    ...['`t1`', '`t2`', '`t3`', '`t4`', '`t5`'].map(sample => `tabs.principles.stories.tsx:${lineOf(teaching, sample)} ${sample}`),
+    ...['`s1`', '`s2`'].map(sample => `select.anatomy.stories.tsx:${lineOf(spec, sample)} ${sample}`),
+    ...oldPages.map(([page, line]) => `${page.split('/').at(-1)}:${line} \``),
+  ]
+  const missed = expected.filter(text => !r.stdout.includes(text))
+  if (r.status !== 1 || missed.length || !r.stdout.includes('改用 <code>')) { console.error('✗ literal 反引號沒被抓', missed); ok = false }
+  else console.log('✓ literal 反引號 ' + expected.length + ' 處都指名到行(教學頁五種寫法、規格頁兩種、舊版檔兩處)')
+
+  // 讀者看不到原字、或會被渲染成程式碼的位置不算:<code> 裡的樣板字串、docs.description、argTypes description、docs.source;規格頁的 <pre> 裡可以再分層
+  writeFileSync(teachingTarget, teachingOrig + `\nexport const InjectedBacktickInCode = {\n  name: '程式碼字樣不算',\n  render: () => <p><code>{'formatter={(v) => \`$\${v}\`}'}</code></p>,\n}\n`)
+  writeFileSync(specTarget, specOrig + `
+export const InjectedRenderedBacktick = {
+  name: '文件與程式碼區塊的反引號不算',
+  argTypes: { size: { description: '尺寸 \`sm\` / \`md\`' } },
+  parameters: { docs: { description: { story: '欄位高度跟 \`--field-height-md\` 走' }, source: { code: 'const label = \`已移除\`' } } },
+  render: () => <pre><span>\`尺寸\`</span></pre>,
+}
+`)
+  oldPages.forEach(([page]) => unlinkSync(page))
+  const green = runOut(fixtureRoot)
+  if (green.status !== 0) { console.error('✗ 程式碼或文件導讀裡的反引號被誤判', green.stdout); ok = false }
+  else console.log('✓ <code> / <pre>、docs.description、argTypes description、docs.source 裡的反引號不算')
 } finally {
   writeFileSync(teachingTarget, teachingOrig)
-}
-
-// 3c) 設計規格 / 展示頁也一樣(2026-10-21 r1b fields F8):不在棘輪表上的檔一出現反引號就 FAIL;
-//     棘輪表上的檔數字變大也 FAIL;docs.description(Autodocs 走 Markdown,反引號會變成 code)不算。
-const specOrig = readFileSync(specTarget, 'utf8')
-try {
-  writeFileSync(specTarget, specOrig + `\nexport const InjectedSpecBacktick = {\n  name: '注入規格頁反引號',\n  render: () => <p>欄位高度跟 \`--field-height-md\` 走</p>,\n};\n`)
-  const code = run()
-  if (code === 0) { console.error('✗ 規格頁(不在棘輪表)注入 literal 反引號後 gate 未 FAIL'); ok = false }
-  else console.log('✓ 規格頁 literal 反引號被抓(exit ' + code + ')')
-  writeFileSync(specTarget, specOrig + `\nexport const InjectedDocsDescriptionBacktick = {\n  name: '文件導讀的反引號不算',\n  parameters: { docs: { description: { story: '欄位高度跟 \`--field-height-md\` 走' } } },\n  render: () => <p>欄位高度示範</p>,\n};\n`)
-  const docsCode = run()
-  if (docsCode !== 0) { console.error('✗ docs.description 裡的反引號被誤判(那裡是 Markdown,會正確變成 code)'); ok = false }
-  else console.log('✓ docs.description 裡的反引號不算(exit 0)')
-  // 複驗 D1(2026-10-21):字串先放進資料陣列再 map 出來(Props 表的說明欄),畫面上一樣原樣顯示 —— 必抓
-  writeFileSync(specTarget, specOrig + `\nconst injectedPropRows = [['variant', '2026-07-09 \`bare\` 退役']];\nexport const InjectedArrayBacktick = {\n  name: '注入陣列字串反引號',\n  render: () => <table><tbody>{injectedPropRows.map(([p, d]) => <tr key={p}><td>{p}</td><td>{d}</td></tr>)}</tbody></table>,\n};\n`)
-  const arrayCode = run()
-  if (arrayCode === 0) { console.error('✗ 資料陣列裡的字串帶反引號(經 map 顯示在畫面上)gate 未 FAIL'); ok = false }
-  else console.log('✓ 資料陣列裡的字串反引號被抓(exit ' + arrayCode + ')')
-  // argTypes description 與 docs.source 由 Storybook 以 Markdown / 程式碼區塊渲染,反引號不會原樣顯示 —— 不算
-  writeFileSync(specTarget, specOrig + `\nexport const InjectedMarkdownRenderedBacktick = {\n  name: 'Markdown 與程式碼區塊的反引號不算',\n  argTypes: { size: { description: '尺寸 \`sm\` / \`md\`' } },\n  parameters: { docs: { source: { code: 'const label = \`已移除\`' } } },\n  render: () => <p>尺寸示範</p>,\n};\n`)
-  const renderedCode = run()
-  if (renderedCode !== 0) { console.error('✗ argTypes description / docs.source 裡的反引號被誤判(那裡會被渲染成 code)'); ok = false }
-  else console.log('✓ argTypes description / docs.source 裡的反引號不算(exit 0)')
-} finally {
   writeFileSync(specTarget, specOrig)
-}
-const ratchetRaw = readFileSync(ratchetPath, 'utf8')
-let ratchetFile = Object.keys(JSON.parse(ratchetRaw).files)[0]
-// 棘輪清零之後(2026-11-05 最後一檔 Sidebar 設計規格的 24 個收掉)表是空的,「表上的檔數字變大」這條規則仍在程式裡、
-// 沒有真資料可測 → 臨時登記一檔 allowed = 1 造對照組,兩面都驗:多 1 個字樣(= 1,沒超過)綠、多 2 個(> 1)紅;結束還原表。
-const synthetic = !ratchetFile
-if (synthetic) {
-  ratchetFile = 'packages/design-system/src/components/Sidebar/sidebar.anatomy.stories.tsx'
-  const table = JSON.parse(ratchetRaw)
-  table.files = { [ratchetFile]: 1 }
-  writeFileSync(ratchetPath, JSON.stringify(table, null, 2) + '\n')
-}
-{
-  const ratchetTarget = fixtureFile(ratchetFile)
-  const ratchetOrig = readFileSync(ratchetTarget, 'utf8')
-  const probe = (n) => ratchetOrig + Array.from({ length: n }, (_, i) =>
-    `\nexport const InjectedRatchetBacktick${i} = {\n  name: '棘輪表上的檔多一個反引號 ${i}',\n  render: () => <p>多了一個 \`zz-ratchet-probe-${i}\` 字樣</p>,\n};\n`).join('')
-  try {
-    if (synthetic) {
-      writeFileSync(ratchetTarget, probe(1))
-      const within = run()
-      if (within !== 0) { console.error(`✗ 臨時棘輪表 allowed = 1、檔裡 1 個字樣(沒超過)卻 FAIL(exit ${within})`); ok = false }
-      else console.log('✓ 臨時棘輪表:字樣數 = 上限時通過(exit 0)')
-    }
-    writeFileSync(ratchetTarget, probe(synthetic ? 2 : 1))
-    const code = run()
-    if (code === 0) { console.error(`✗ 棘輪表上的檔(${ratchetFile})反引號字樣變多後 gate 未 FAIL`); ok = false }
-    else console.log('✓ 棘輪表上的檔字樣變多被抓(exit ' + code + ')' + (synthetic ? '(臨時登記;正式表已清零)' : ''))
-  } finally {
-    writeFileSync(ratchetTarget, ratchetOrig)
-    if (synthetic) writeFileSync(ratchetPath, ratchetRaw)
-  }
 }
 
 // 4) Reader-facing Autodocs 缺 component 導讀時必 FAIL。
@@ -310,6 +310,36 @@ try {
   writeFileSync(previewTarget, previewOrig)
 }
 
+// 11a) 測試範例清單與側欄過濾:一次弄壞八處,每一處都要各自指名(訊息只會來自那一處);還原後回綠。
+const probeBreaks = [
+  [target, text => text.replace(/(export const DismissHoverState[\s\S]*?)tags: \['test-only'\]/, '$1tags: []'), 'DismissHoverState 是測試範例,標籤須恰好是 [\'test-only\'],現在是 []'],
+  [target, text => text.replace(/(export const HoverFocusState[\s\S]*?)tags: \['test-only'\]/, "$1tags: ['test-only', 'autodocs']"), 'HoverFocusState 是測試範例,標籤須恰好是 [\'test-only\'],現在是 ["test-only","autodocs"]'],
+  [target, text => text.replace('export const TooltipVisible', 'export const TooltipShown'), 'TooltipVisible 在測試範例清單裡,檔案卻沒有這一則'],
+  [target, text => `${text}\nconst hiddenBase = { tags: ['!autodocs'] }\n`, '共用設定不可用 !autodocs 取代 test-only'],
+  [managerTarget, text => text.replace("!item.tags?.includes('test-only')", 'true'), 'shared sidebar test-only filter missing'],
+  [appTarget, text => text.replace(/^( +)title: /m, "$1tags: ['autodocs'],\n$1title: "), 'App.stories.tsx: 範本的頁不開文件頁(autodocs)'],
+  [smokeTarget, text => text.replace('{allKeys.length}</span> exports', '63/63</span> exports'), 'DsImportSmoke.stories.tsx: 元件數寫死了,要取自實際匯出'],
+]
+const probeOriginals = new Map([target, managerTarget, appTarget, smokeTarget].map(file => [file, readFileSync(file, 'utf8')]))
+try {
+  for (const [file, mutate, expected] of probeBreaks) {
+    const before = readFileSync(file, 'utf8')
+    writeFileSync(file, mutate(before))
+    if (readFileSync(file, 'utf8') === before) { console.error('✗ 注入點不見了:' + expected); process.exit(1) }
+  }
+  writeProbeList([...probeFiles, ...['Button/button', 'Dialog/dialog'].map(name => `packages/design-system/src/components/${name}.stories.tsx`)])
+  const r = runOut(fixtureRoot)
+  for (const expected of [...probeBreaks.map(([, , message]) => message), 'Dialog/dialog.stories.tsx: 測試範例清單列了這個檔,實際沒有掃到']) {
+    if (r.status !== 0 && r.stdout.includes(expected)) console.log('✓ 被抓:' + expected)
+    else { console.error('✗ 沒抓到:' + expected); ok = false }
+  }
+} finally {
+  for (const [file, text] of probeOriginals) writeFileSync(file, text)
+  writeProbeList([...probeFiles, 'packages/design-system/src/components/Button/button.stories.tsx'])
+}
+if (run() !== 0) { console.error('✗ 檔案還原後(清單仍列 Button 三則)應回綠'); ok = false }
+writeProbeList(probeFiles)
+
 // 11b) 一個 title 只能有一個 CSF 檔(2026-10-13):另開一個與 Button 展示頁同 title 的檔(裡面有一則給人看的範例,
 //      其他規則都不會紅)→ 必須以「title 被兩個檔共用」紅 —— 只看 exit code 會被別條規則掩護,所以比對那一條的訊息。
 const dupFile = join(fixtureRoot, 'packages/design-system/src/components/Button/button-injected-duplicate-title.stories.tsx')
@@ -391,6 +421,71 @@ for (const face of densityFaces) {
     if (face.red && !hit) { console.error(`✗ ${face.what} 未被抓(exit ${r.status})`); ok = false }
     else if (!face.red && r.status !== 0) { console.error(`✗ ${face.what} 被誤判(exit ${r.status})`); ok = false }
     else console.log(`✓ ${face.what} → ${face.red ? '紅' : '綠'}(exit ${r.status})`)
+  } finally {
+    writeFileSync(realTarget, realOrig)
+  }
+}
+
+// 11d2) story 名稱與手寫的表格捲動區(Detects 9、10;原 test-audit-story-quality.mjs,2026-12-23 併進來)。
+//       每一條規則一個名稱,同一輪注入;逐條比對「檔:行「名稱」+ 哪一條」,避免另一條碰巧紅。合法的名稱另跑一輪,必須綠。
+const nameFaces = [
+  ['L2 階層', '內部代號(layer-code)'], ['canonical 寫法', '內部代號(canonical-leak)'], ['依 spec B 排列', '內部代號(spec-code)'],
+  ['Stream B 的版面', '內部代號(stream-code)'], ['Phase 3 之後', '內部代號(phase-code)'], ['W3 規則', '內部代號(w-rule)'],
+  ['Dim 12 的例子', '內部代號(dim-code)'], ['M17 規則', '內部代號(m-rule)'],
+  ['Lorem ipsum 佔位文字', '佔位文字(lorem-ipsum)'], ['Hello World', '佔位文字(hello-world)'], ['Option A 與其他', '佔位文字(option-letter)'],
+  ['Foo 與 Bar', '佔位文字(foo-bar)'], ['按鈕一', '佔位文字(chinese-numeric-button)'], ['Test 1', '佔位文字(test-numeric)'],
+  ['Upload manager', '整個名稱只有英文'], ['Compact 版面', '夾了英文 Compact'],
+  ['送出按鈕(確認 pixel 零偏)', '寫成驗證備註(paren-verify-note)'], ['低調標籤(Tag 對齊)', '寫成驗證備註(paren-element-align-note)'],
+  ['欄位對齊驗證', '寫成驗證備註(qa-verify-compound)'], ['測試', '寫成驗證備註(verify-verb-name)'],
+  ['items-center 置中', '塞了 CSS 術語(tailwind-class)'], ['調整 line-height', '塞了 CSS 術語(css-property)'],
+]
+const storyNamed = (name, i) => `\nexport const InjectedName${i} = {\n  name: '${name}',\n  render: () => <p>第 ${i} 則</p>,\n}\n`
+const scrollTable = '<div className="overflow-x-auto" tabIndex={0}>{/* 說明 */}<table><tbody /></table></div>'
+try {
+  const showcase = orig + nameFaces.map(([name], i) => storyNamed(name, i)).join('')
+  // 內部代號、佔位文字、全英文只看展示頁;夾英文、驗證備註、CSS 術語三種頁都看
+  const teaching = teachingOrig + storyNamed('Compact 的說明', 0)
+  const spec = specOrig + `\nconst injectedScroll = ${scrollTable}\n`
+  writeFileSync(target, showcase)
+  writeFileSync(teachingTarget, teaching)
+  writeFileSync(specTarget, spec)
+  const r = runOut(fixtureRoot)
+  const expected = [
+    ...nameFaces.map(([name, issue]) => `button.stories.tsx:${lineOf(showcase, `name: '${name}'`)}「${name}」${issue}`),
+    `tabs.principles.stories.tsx:${lineOf(teaching, "name: 'Compact 的說明'")}「Compact 的說明」夾了英文 Compact`,
+    `select.anatomy.stories.tsx:${lineOf(spec, scrollTable)}`,
+  ]
+  const missed = expected.filter(text => !r.stdout.includes(text))
+  if (r.status !== 1 || missed.length || !r.stdout.includes('手寫捲動區包表格')) { console.error('✗ story 名稱或手寫捲動區沒被抓', missed); ok = false }
+  else console.log(`✓ story 名稱 ${nameFaces.length} 條規則、教學頁夾英文、手寫捲動區包表格都指名到行`)
+
+  const legal = ['DataTable 的批次操作', '低調 vs 實心對照', '表單驗證時機', 'Q3 營收', '從 Figma 匯入', '含 loadingText 的送出']
+  writeFileSync(target, orig + legal.map(storyNamed).join(''))
+  writeFileSync(teachingTarget, teachingOrig + "\nconst people = [\n  {\n    name: 'Ada Chen',\n  },\n  {\n    name: 'report.pdf',\n  },\n]\n")
+  writeFileSync(specTarget, specOrig + '\nconst injectedScroll = <><ScrollArea><table><tbody /></table><ScrollBar orientation="horizontal" /></ScrollArea><div className="overflow-x-auto"><pre>x</pre></div></>\n')
+  const green = runOut(fixtureRoot)
+  if (green.status !== 0) { console.error('✗ 元件名、品牌、比較情境、人名與檔名資料、ScrollArea 表格被誤判', green.stdout); ok = false }
+  else console.log('✓ 元件名、品牌、比較情境、人名與檔名資料、ScrollArea 表格可通過')
+} finally {
+  writeFileSync(target, orig)
+  writeFileSync(teachingTarget, teachingOrig)
+  writeFileSync(specTarget, specOrig)
+}
+// 真檔兩處:展示頁的第一個名稱換成佔位文字、規格頁的共用表格(DocTable,自帶 ScrollArea)換回手寫捲動區 → 都要指名到行
+for (const [rel, from, to, tail] of [
+  ['packages/design-system/src/patterns/action-bar/action-bar.stories.tsx', /(^export const \w+[^=\n]*=\s*\{\s*name:\s*)['"][^'"\n]+['"]/m, "$1'Lorem ipsum 佔位文字'", '「Lorem ipsum 佔位文字」佔位文字(lorem-ipsum)'],
+  ['packages/design-system/src/components/Avatar/avatar.anatomy.stories.tsx', /<DocTable\b[^>]*>/, '<div className="overflow-x-auto" tabIndex={0}><table>', ''],
+]) {
+  const realTarget = fixtureFile(rel)
+  const realOrig = readFileSync(realTarget, 'utf8')
+  const edited = realOrig.replace(from, to)
+  if (edited === realOrig) { console.error(`✗ ${rel} 的注入錨點沒命中 — 注入基礎失效`); process.exit(1) }
+  try {
+    writeFileSync(realTarget, edited)
+    const r = runOut(fixtureRoot)
+    const place = `${rel}:${lineOf(edited, tail ? "'Lorem ipsum 佔位文字'" : '<div className="overflow-x-auto" tabIndex={0}><table>')}${tail}`
+    if (r.status !== 1 || !r.stdout.includes(place)) { console.error(`✗ ${place} 沒被抓(exit ${r.status})`); ok = false }
+    else console.log(`✓ ${place} 被抓`)
   } finally {
     writeFileSync(realTarget, realOrig)
   }

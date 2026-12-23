@@ -26,7 +26,9 @@
  *      因為它們只測 dialog **自己**的高度,沒測「dialog 與 body 之間夾了別的 wrapper」的情形。
  *      根因:Tabs Root 是裸 `display:block` + `min-height:auto`,在受限的 flex column 裡收縮不了。
  *
- * 對照組(`--selftest`):把送出的 bundle 裡的上限拿掉 → H2/H4 必須紅。
+ * 對照組(`--selftest`):把送出的 bundle 裡的上限拿掉 → 量「上限在」的三條(CAP_ROWS)必須**每一條**都紅,只紅其中一兩條不算。
+ *   只開 H1–H4 用的兩支 story:拿掉上限後 dialog 高 99904px,H5 的溢出條件永遠觸發不了,掃它什麼都判不出來(H5 自己的對照組 = `--selftest-h5`)。
+ *   H4 不在必紅清單:它在頁面內自己寫死 `min(calc(100svh - 96px), …)`,拿掉 bundle 的上限動不到它。
  *
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
  *   Storybook 回報渲染完成(含 play)+ render-health(+ 被點的觸發鈕本身 / H5 另等版面連續 5 影格靜止)才開始操作。
@@ -57,12 +59,16 @@ const INSET = 48
 /** --selftest 要從送出的 bundle 拿掉的那段高度上限字面(tokens/elevation/overlay-geometry.ts MODAL_BLOCK_HEIGHT,2026-11-24 前是 dialog.tsx DIALOG_BLOCK_HEIGHT;2026-11-15 前是 `calc(100svh - `) */
 const DIALOG_HEIGHT_CAP = 'min(100svh, 100%)'
 const AVAILABLE = VH - INSET * 2 // 704
+/** `--selftest` 拿掉上限之後必須紅的斷言(ck 名稱的開頭);少一條 = 那一條對「上限不見了」沒有判別力 */
+const CAP_ROWS = ['H2 上限', 'H3 fill', 'H2 兩種模式都沒有溢出視窗']
 
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記,gate-selftest-meta 認得)。原本直接 ENOENT 崩掉。
 requireStorybookBuild(join(BUILD, 'index.json'))
 const server = await startA11yStaticServer({ rootDirectory: BUILD, defaultFile: 'iframe.html' })
 const browser = await launchBrowser()
 let fail = 0
+/** 紅了的斷言名稱(對照組照名字對 CAP_ROWS) */
+const red = []
 let patchedChunks = 0
 let routeRetries = 0   // --selftest 轉送 .js 時重送的次數(印在結尾,讓「靠重送才過」看得見)
 let h5CheckedTotal = 0
@@ -71,7 +77,7 @@ let h5BadTotal = 0
 const instrumentFails = []
 /** 「兩支 story 的 dialog 都開得起來」前提;對照組模式下前提沒成立 = 什麼都沒驗到,不得算成「紅得對」。 */
 let preconditionOk = true
-const ck = (name, ok, detail = '') => { console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ' | ' + detail : ''}`); if (!ok) fail++ }
+const ck = (name, ok, detail = '') => { console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ' | ' + detail : ''}`); if (!ok) { fail++; red.push(name) } }
 const storyUrl = (id) => `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`
 const recordInstrument = (id, error) => {
   if (!(error instanceof StoryRenderInstrumentError)) throw error
@@ -184,8 +190,10 @@ try {
   // ── H5:視窗變矮 → body 內捲,不外溢、不失聯 ──
   // 掃全部 dialog / sheet story(不是只掃幾支範例):這個 bug 的形狀就是「某個 consumer 的組合
   // 在中間夾了一層不能收縮的 wrapper」,只有全掃才抓得到。
+  // `--selftest`(拿掉上限)不掃 H5:那一趟 H5 判不出東西(檔頭「對照組」)
+  const h5Skipped = SELFTEST && !SELFTEST_H5
   const index = JSON.parse(await (await fetch(`${server.origin}/index.json`)).text())
-  const overlayIds = Object.entries(index.entries)
+  const overlayIds = h5Skipped ? [] : Object.entries(index.entries)
     .filter(([id, e]) => e.type === 'story' && /(dialog|sheet)/i.test(id))
     .map(([id]) => id)
   let h5Checked = 0
@@ -313,9 +321,9 @@ try {
     }
   }
   await page.setViewportSize({ width: 1280, height: VH })
-  console.log(`   H5 沒開出 dialog 而不適用的 story(${h5NoDialog.length}):${h5NoDialog.map((x) => x.replace(/^design-system-[a-z]+-/, '')).join(', ') || '(無)'}`)
+  if (!h5Skipped) console.log(`   H5 沒開出 dialog 而不適用的 story(${h5NoDialog.length}):${h5NoDialog.map((x) => x.replace(/^design-system-[a-z]+-/, '')).join(', ') || '(無)'}`)
   h5CheckedTotal = h5Checked; h5BadTotal = h5Bad.length
-  ck(`H5 視窗變矮時內容不外溢且搆得到(掃 ${h5Checked} 個 dialog/sheet 場景)`, h5Checked > 0 && h5Bad.length === 0,
+  if (!h5Skipped) ck(`H5 視窗變矮時內容不外溢且搆得到(掃 ${h5Checked} 個 dialog/sheet 場景)`, h5Checked > 0 && h5Bad.length === 0,
      h5Checked === 0 ? '一個 dialog 都沒開起來 —— 這條什麼都沒驗到' : JSON.stringify(h5Bad.slice(0, 4)))
 } finally {
   await browser.close()
@@ -335,12 +343,13 @@ if (SELFTEST_H5) {
   process.exit(0)
 }
 if (SELFTEST) {
-  // 對照組要能宣稱「儀器有效」,必須同時成立:(a) 真的改寫到了 chunk (b) 改寫之後真的紅了。
-  // 少了 (a) 就只是「什麼都沒做所以沒紅」,那不是證據。
+  // 對照組要能宣稱「儀器有效」,必須同時成立:(a) 真的改寫到了 chunk (b) 改寫之後 CAP_ROWS 每一條都真的紅了。
+  // 少了 (a) 就只是「什麼都沒做所以沒紅」,那不是證據;(b) 只看「有紅」會讓別條的紅頂替(例:H5 自己壞了)。
   if (patchedChunks === 0) { console.log(`\n✗ 對照組沒有生效:沒有任何 chunk 含 \`${DIALOG_HEIGHT_CAP}\`(chunk 切法或 overlay-geometry.ts 的 modal 上限寫法變了?)——這次什麼都沒驗到`); process.exit(1) }
   if (!preconditionOk) { console.log(`\n✗ 對照組前提失敗:dialog 沒開起來 —— 紅的是前提不是 H2 / H4,什麼都沒驗到`); process.exit(1) }
-  if (fail === 0) { console.log(`\n✗ 對照組改寫了 ${patchedChunks} 個 chunk,但斷言全過 —— 儀器該紅卻沒紅`); process.exit(1) }
-  console.log(`\n✓ 對照組:改寫 ${patchedChunks} 個 chunk 拿掉上限後,${fail} 條斷言如預期紅(儀器有效)${routeRetries ? `;轉送 .js 重送 ${routeRetries} 次` : ''}`)
+  const stillGreen = CAP_ROWS.filter((row) => !red.some((name) => name.startsWith(row)))
+  if (stillGreen.length) { console.log(`\n✗ 對照組改寫了 ${patchedChunks} 個 chunk,這幾條該紅卻沒紅:${stillGreen.join(' / ')}`); process.exit(1) }
+  console.log(`\n✓ 對照組:改寫 ${patchedChunks} 個 chunk 拿掉上限後,該紅的 ${CAP_ROWS.length} 條都紅(儀器有效)${routeRetries ? `;轉送 .js 重送 ${routeRetries} 次` : ''}`)
   process.exit(0)
 }
 console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ Dialog 高度不變式:全通過`)

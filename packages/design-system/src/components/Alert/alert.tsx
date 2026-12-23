@@ -23,7 +23,7 @@ import { Notice, useInverseTheme, SUBTLE_ICON_COLOR, type NoticeVariant } from '
  * fixed: 無圓角,full-width,無 border
  */
 
-// border 用 `--{hue}-text`(= icon 同色,2026-06-15 user 拍板,登記簿 J16;直接共用 hue-text,不開新 token)。
+// border 用 `--{hue}-text`(= icon 同色,AI 推導,登記簿 J16;直接共用 hue-text,不開新 token)。
 // 原借 `--{hue}-hover`(互動狀態 token)當靜態 border 是語意 smell + 跟 icon 不同色;
 // 改共用 hue-text(SUBTLE_ICON_COLOR 用的同一顆,blue-7 等)→ 0 新 token + border/icon cohesion。
 const SUBTLE_CONTAINER: Record<NoticeVariant, string> = {
@@ -192,7 +192,7 @@ export const alertMeta = {
     error: { purpose: '錯誤但非阻斷(系統錯誤可重試、API 失敗摘要);aria-live=assertive' },
   },
   sizes: {},
-  states: ['default'], // 2026-06-11 R2:Alert 本體無互動 state(spec L183 明文無 disabled;dismiss 互動屬內部 Button),
+  states: ['default'], // 2026-06-11 R2:Alert 本體無互動 state(alert.spec.md「邊界案例」明文無 disabled;dismiss 互動屬內部 Button),
   tokens: {
     bg: ['bg-error', 'bg-error-subtle', 'bg-info', 'bg-info-subtle', 'bg-muted', 'bg-success', 'bg-success-subtle', 'bg-surface-raised', 'bg-warning', 'bg-warning-subtle'],
     fg: ['text-foreground'],

@@ -64,7 +64,7 @@
  *         合成的行尾(DropdownMenuItem `tag` + `badge`)逐層量,合成行尾裡直接裝字的那一層至少一處;對照組 x(整段當成元素)必紅。
  *   保證(200% 放大段,2026-12-20 BL-754 suggestion):頁面寬 640(= 1280 放大 200%)時同一組 story 的第一行行尾不溢出列、不壓名字、對名字第一行中線;
  *         判定表 zt 是純函式(本機不需要 storybook);對照組 y / z(往右推 / 往下移)必紅。
- *   保證: 列上的小圖形(列尾行內動作 / 收合箭頭 / 關閉鈕 / 開關(含選單列尾的開關外觀,2026-11-27 H41)/ 列首轉圈 / 月曆上下月箭頭 / 快捷鍵後綴 / Alert・Toast 的前置狀態圖示與
+ *   保證: 列上的小圖形(列尾行內動作 / 收合箭頭 / 關閉鈕 / 開關(含選單列尾的開關外觀,2026-11-27 H41)/ 列首轉圈 / 快捷鍵後綴 / Alert・Toast 的前置狀態圖示與
  *         右側操作區的動作鈕・分隔線・×)的中線,等於同一列**第一行文字**的中線
  *         (row-suffix.spec.md「列後面的東西:三個位置」:這些列都沒有大前綴或沒有說明,列尾對第一行;與「24px 閾值對齊規則」;Alert / Toast 經共用底座 Notice
  *         消費同一套規則,notice.spec.md「Layout」)。量的是**中線本身**
@@ -106,7 +106,7 @@
  * (`h-[1lh]` 的 1lh 取到外層字級,+1.5)、四則手刻 `items-center` 的示範列(+7.8 ~ +8.1)、Slider 原則頁 Switch 狀態矩陣
  * (`w-16` 小標換成兩行,開關落在兩行正中,+7.8)、DropdownMenu「元件檢閱器」預覽列的快捷鍵(槽上寫 text-caption,1lh 取 caption 行高,−1.3);
  * 目前為 0 但寫法同族的
- * SidebarMenuAction / 列尾 inlineActions / DateGrid 上下月箭頭也量,之後漂了會紅。
+ * SidebarMenuAction / 列尾 inlineActions 也量,之後漂了會紅(DateGrid 上下月箭頭由 date-grid-header-invariant 的 DH3 量)。
  *
  * 2026-11-04 納入 Alert / Toast(n1)。user 2026-10-28 原話(session 1920833e,2026-10-28T08:38:20Z):
  * 「此外,我想知道 alert和toast之類的元件的ssot
@@ -169,7 +169,6 @@ const TARGETS = [
   { id: 'design-system-patterns-item-anatomy--icon-action-primitive-decision', min: { 'item-suffix-row': 5 } },
   { id: 'design-system-components-progressbar-設計原則--usage-guidance', min: { 'row-spinner': 1 } },
   { id: 'design-system-components-slider-設計原則--position-as-state-rule', min: { 'state-switch': 4 } },
-  { id: 'design-system-internal-dategrid-展示--single', min: { 'month-nav': 2 } },
   { id: 'design-system-components-dropdownmenu-設計規格--inspector', min: { 'menu-shortcut': 2 } },
   // 選單裡開關外觀的項目(indicator="switch",2026-11-27 H41):列尾開關的中線 = 該列第一行字的中線(「全寬顯示」+ 停用且有說明的「自動翻譯訊息」)。
   // 選單要打開才量得到:story 的 play 會打開,沒開就按觸發鈕(openMenu)
@@ -196,7 +195,6 @@ const KIND_NAME = {
   'item-suffix-row': '列尾動作群(ItemSuffix 示範列)',
   'row-spinner': '列首轉圈(示範列)',
   'state-switch': 'Switch 狀態矩陣(小標 + 樣本)',
-  'month-nav': 'DateGrid 上 / 下月箭頭',
   'menu-shortcut': '快捷鍵後綴(DropdownMenu 元件檢閱器的預覽列)',
   'menu-switch': '選單列尾開關(DropdownMenuCheckboxItem indicator="switch")',
   'notice-prefix': 'Alert / Toast 前置狀態圖示',
@@ -225,7 +223,6 @@ function measurePage({ kinds, sabotage, threshold }) {
     'row-spinner': () => [...document.querySelectorAll('[aria-label="驗證信用卡中"]')],
     // Slider 原則頁「對照 Switch」那四格(Rest / Disabled × ON / OFF):小標 + 開關樣本
     'state-switch': () => [...document.querySelectorAll('button[role="switch"][aria-label^="啟用（"]')],
-    'month-nav': () => [...document.querySelectorAll('button[aria-label="上一個月"], button[aria-label="下一個月"]')],
     // 預覽列的快捷鍵:字以 ⌘ 開頭、自己沒有子元素的那個 span(修前它就是槽本身,修後是槽裡的 caption 字)
     'menu-shortcut': () => [...document.querySelectorAll('span')].filter((s) => !s.children.length && /^⌘/.test(s.textContent.trim())),
     'menu-switch': () => [...document.querySelectorAll('[role="menuitemcheckbox"] button[role="switch"]')],
@@ -353,7 +350,7 @@ const WAIT_FOR = {
   'menu-inline-action': ['[data-sidebar="menu-inline-actions"]'], 'menu-action': ['[data-sidebar="menu-action"]'],
   'switch-label': ['label button[role="switch"]'], 'hover-target': ['[data-visual-hover-target]'],
   'item-suffix-row': ['[data-example-actions="compact"] button'], 'row-spinner': ['[aria-label="驗證信用卡中"]'],
-  'state-switch': ['button[role="switch"][aria-label^="啟用（"]'], 'month-nav': ['button[aria-label="下一個月"]'],
+  'state-switch': ['button[role="switch"][aria-label^="啟用（"]'],
   'menu-shortcut': ['span', '⌘'],
   'notice-prefix': ['[role="status"]:not(.sr-only) svg, [role="alert"]:not(.sr-only) svg'],
 }
@@ -1661,8 +1658,6 @@ requireFreshStorybookBuild(S, [
   'packages/design-system/src/components/Button/button.stories.tsx',
   'packages/design-system/src/components/ProgressBar/progress-bar.principles.stories.tsx',
   'packages/design-system/src/components/Slider/slider.principles.stories.tsx',
-  'packages/design-system/src/components/DateGrid/date-grid.tsx',
-  'packages/design-system/src/components/DateGrid/date-grid.stories.tsx',
   'packages/design-system/src/components/DropdownMenu/dropdown-menu.anatomy.stories.tsx',
   'packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx',
   'packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx',

@@ -114,7 +114,7 @@ export const Overview = {
     <ExampleStack>
       {/* Anatomy */}
       <ExampleSection title="結構（Anatomy）" description={<>文字前可放圖示或頭像，兩者擇一。傳入 <code>onRemove</code> 時，尾端顯示移除鈕。</>}>
-        {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md:234)(layoutSpace.spec.md:166 同範疇 spec-own) */}
+        {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」 同範疇 spec-own) */}
         <div className="flex flex-wrap items-center gap-1">
           <Tag>客服信箱</Tag>
           <Tag color="blue" icon={Hash}>付款問題</Tag>

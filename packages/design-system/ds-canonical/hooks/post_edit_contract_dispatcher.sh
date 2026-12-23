@@ -1,17 +1,14 @@
 #!/bin/bash
 # post_edit_contract_dispatcher.sh — 寫入之後(PostToolUse Write|Edit|MultiEdit)跑 4 條「元件契約」規則,違反就擋(exit 2)
 #
-# 2026-11-21 knowledge-prune WP-14(D4-02 + H-M5):原本 4 支各自註冊、都只提醒不擋的 hook 合成這一支,並升為會擋。
-#   lib/_peoplepicker_ssot_drift.sh  ← 原 check_peoplepicker_ssot_drift.sh(people-picker.spec.md「Trigger display SSOT canonical table」)
-#   lib/_pixel_quantified_audit.sh   ← 原 check_pixel_quantified_audit.sh(meta-patterns M32 主句:visual-audit 腳本必量像素)
-#   lib/_field_controls_contracts.sh ← 原 check_field_controls_contracts.sh(field-controls.spec.md「共享 contract」(a)–(d))
-#   lib/_select_all_canonical.sh     ← 原 check_select_all_canonical.sh(src/lib/multi-select-ordering.ts `applySelectAll`)
-# 為什麼升為擋:四條都是寫進規格 / SSOT primitive、判得出來的規則;只提醒 = 嘴上說重要、執行是軟的
-#   (governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md「Decision tree」)。
-#   各條的執法等級、判法、豁免寫法與全樹掃描結果只寫在各 helper 檔頭第 2 行起,這裡不重抄。
-# 為什麼不併進 post_edit_dispatcher.sh:那支的 helper 由 WP-15a 管(它自己的審計、它自己的新增行判法擁有者 lib/_added_lines.sh);
-#   兩組規則的範圍與規格不同,分開註冊,一支 helper 出錯只讓自己那組 fail closed。
-# fork 分類:DROP(四支原本都是 DROP;規則全是 DS 作者端的元件內部契約,scripts/data/fork-hook-classification.json)。
+#   lib/_peoplepicker_ssot_drift.sh  — people-picker.spec.md「Trigger display SSOT canonical table」
+#   lib/_pixel_quantified_audit.sh   — meta-patterns M32 主句:visual-audit 腳本必量像素
+#   lib/_field_controls_contracts.sh — field-controls.spec.md「共享 contract」(a)–(d)
+#   lib/_select_all_canonical.sh     — src/lib/multi-select-ordering.ts `applySelectAll`
+# 四條都是寫進規格 / SSOT primitive、判得出來的規則,所以判到就擋(hooks/README.md「新 hook 的 criteria」第 5 條)。
+#   各條的執法等級、判法、豁免寫法只寫在各 helper 檔頭第 2 行起,這裡不重抄。
+# 不併進 post_edit_dispatcher.sh:兩組規則的範圍與規格不同,分開註冊,一支 helper 出錯只讓自己那組 fail closed。
+# fork 分類:DROP(規則全是 DS 作者端的元件內部契約,scripts/data/fork-hook-classification.json)。
 #
 # 輸出契約(registrations.json outputMode = governance-context-or-block;fail-closed 寫法照 chrome_header_dispatcher.sh):
 #   - 每支 helper:exit 0 不出聲 / exit 0 + stdout 恰好一個 PostToolUse governanceContext(既有違規清單)/

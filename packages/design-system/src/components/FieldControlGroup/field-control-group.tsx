@@ -79,7 +79,7 @@ const FieldControlGroup = React.forwardRef<HTMLDivElement, FieldControlGroupProp
         // ── 接合機制:
         //   [&>*]:relative — 子套 relative 才能 z-index 生效
         //   [&>*]:z-[2] — default z 2
-        //   [&>*+*]:-ml-px — 鄰接子 margin-left -1px 重疊 border
+        //   [&>*+*]:-ml-[var(--field-border-width)] — 後一格往左疊一個欄位框寬,兩條框疊成一條
         //   滑過 → z 3。聚焦 / 自己的浮層開著 → z 4,比滑過高一層:
         //   只把聚焦那一格抬到最高(連結與規則住 field-control-group.spec.md「States」)
         //   first/middle/last radii:只有外側兩端留圓角
@@ -92,7 +92,7 @@ const FieldControlGroup = React.forwardRef<HTMLDivElement, FieldControlGroupProp
           // 2026-09-07 刪 `[&>*:focus]:z-[3]` —— `:focus` 是 `:focus-within` 的子集(元素自己聚焦時
           // 它必然也 focus-within),下面 focus-within 那一條已完全涵蓋,純贅字。
           // 2026-11-12 加「開著」(2026-11-13 改認 `[&>*[data-field-open]]`):成員自己的浮層開著時焦點常在浮層裡(focus-within 不成立),
-          // 但它仍維持聚焦的藍框(field.spec.md「Field state machine」表)→ 一樣要浮到鄰居上面,否則藍框被 -ml-px 的鄰居蓋掉一邊。
+          // 但它仍維持聚焦的藍框(field.spec.md「Field state machine」表)→ 一樣要浮到鄰居上面,否則藍框被疊過來的鄰居蓋掉一邊。
           // 2026-11-13 聚焦 / 開著由 3 改 4、滑過留在 3(AI 建議、user 2026-11-13 採納;規則、原話與三家對照住 field-control-group.spec.md「States」)。
           // 改前三種同在 3,同層時 DOM 順序較後的在上 → 某一格聚焦 / 開著時滑過它右邊那格,兩格共用的那條線變成右邊那格滑過的灰。
           '[&>*:hover]:z-[3] [&>*:focus-within]:z-[4] [&>*[data-field-open]]:z-[4]',

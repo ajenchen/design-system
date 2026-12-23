@@ -77,14 +77,14 @@ export const TicketDetail: Story = {
           <Tag color="red">P1 緊急</Tag>
         </DescriptionItem>
         <DescriptionItem label="影響部門" data-alignment-cell="tag-row">
-          {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md:234)(layoutSpace.spec.md:166 同範疇 spec-own) */}
+          {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
           <div className="flex flex-wrap justify-end gap-1">
             <Tag>財務部</Tag>
             <Tag>業務部</Tag>
           </div>
         </DescriptionItem>
         <DescriptionItem label="標籤">
-          {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md:234)(layoutSpace.spec.md:166 同範疇 spec-own) */}
+          {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
           <div className="flex flex-wrap justify-end gap-1">
             {['匯出', '報表', '客戶回報'].map((label) => (
               <Tag key={label}>{label}</Tag>

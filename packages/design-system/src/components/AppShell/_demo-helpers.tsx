@@ -522,7 +522,7 @@ export function IssueDetail({ issue }: { issue: Issue | null }) {
             labelTruncate={false}
             labelClassName="font-medium text-foreground"
           />
-          {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md:234)(layoutSpace.spec.md:166 同範疇 spec-own) */}
+          {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
           <div className="flex flex-wrap gap-1">
             <Tag size="sm" color={STATUS_COLOR[issue.status]}>{issue.status}</Tag>
             <Tag size="sm" color={PRIORITY_COLOR[issue.priority]}>{issue.priority}</Tag>

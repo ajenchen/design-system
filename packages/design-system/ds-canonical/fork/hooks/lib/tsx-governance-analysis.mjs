@@ -597,7 +597,7 @@ function analyzeChromeHeaderHandcraft() {
 // 其餘原文照印;閘拿遮過的內容跑自己原本的 regex。條件全成立才遮:
 //   (a) 這個元素是 <div>,className 是純字串,含 px-[var(--layout-space-loose)] + border-divider + border-b 或 border-t;
 //   (b) 它直接寫在父元素底下(中間沒有 `{…}`、條件式或 callback),而且是父元素的第一個子元素(標頭在區塊最上方);
-//   (c) 父元素是原生元素、className 是純字串、含 rounded-md(radius.spec.md「不浮起來的容器(頁面上的卡片…)」)
+//   (c) 父元素是原生元素、className 是純字串、含 rounded-md(radius.spec.md「不浮起來的容器」)
 //       且含 border 或 shadow-[var(--elevation-100)](elevation.spec.md「頁面內容層」);
 //   (d) 父元素與往上所有祖先都不是浮層:元件名不含下方 OVERLAY_NAME 任一字;原生元素的 className(含條件式裡的字串)
 //       不含浮層記號(rounded-lg / bg-surface-raised / elevation-200 系 / fixed / absolute;radius.spec.md

@@ -977,6 +977,30 @@ test('consumer completion requires an Actions-bound producer matching the releas
   assert.equal(validateConsumerCheckProvenance(target, pullRequest, checkRun, workflowRun, integration), true)
   assert.equal(validateConsumerCheckProvenance(target, pullRequest, checkRun, { ...workflowRun, event: 'repository_dispatch' }, integration), false)
   assert.equal(validateConsumerCheckProvenance(target, pullRequest, checkRun, { ...workflowRun, head_sha: pullRequest.baseRefOid }, integration), false)
+  // 其他條件各弄錯一個也不認(原本只有上面兩格,把名字 / 結論 / 檔案的條件拿掉測試照樣綠)
+  for (const [why, check, run] of [
+    ['check 的名字不是必過的那一個(workflow 叫 Audit ≠ check 叫 Audit)', { name: 'Audit' }, {}],
+    ['check 自己是紅的', { conclusion: 'failure' }, {}],
+    ['check 還沒跑完', { status: 'in_progress', conclusion: null }, {}],
+    ['check 綁在別的 commit', { head_sha: pullRequest.baseRefOid }, {}],
+    ['check 是別的 App 發的', { app: { id: 1, slug: 'other-app' } }, {}],
+    ['別的 workflow 檔產生的', {}, { path: '.github/workflows/other.yml' }],
+    ['那一輪 workflow 是紅的', {}, { conclusion: 'failure' }],
+    ['那一輪 workflow 還沒跑完', {}, { status: 'in_progress', conclusion: null }],
+  ]) assert.equal(validateConsumerCheckProvenance(target, pullRequest, { ...checkRun, ...check }, { ...workflowRun, ...run }, integration), false, `不該認:${why}`)
+})
+
+test('合併 consumer 的 PR 之前:必過項紅就停、沒有結果就等、出處不對就停,而且只合讀到的那個 head', () => {
+  const start = ORCHESTRATOR_SOURCE.indexOf('const checks = checkRollupStatus(chainPullRequest.requiredChecks)')
+  assert.ok(start > 0, '合併 consumer PR 那一段要用 checkRollupStatus 判必過項(零筆 = pending,不是全綠)')
+  const block = ORCHESTRATOR_SOURCE.slice(start, ORCHESTRATOR_SOURCE.indexOf('\n      } else {', start))
+  const order = [
+    [/invariant\(checks !== 'failed', /, '必過項紅 → 停'],
+    [/if \(checks === 'pending'\) \{\n[^\n]+\n\s+continue\n/, '還沒有結果 → 等,不往下合'],
+    [/invariant\(\n\s+chainCheck\?\.trusted === true,/, '出處不對 → 停'],
+    [/'pr', 'merge', [^\n]+\n\s+'--squash', '--delete-branch', '--match-head-commit', chainPullRequest\.headRefOid,/, '合併要綁讀到的那個 head'],
+  ].map(([pattern, why]) => { const at = block.search(pattern); assert.ok(at > 0, why); return at })
+  assert.deepEqual(order, [...order].sort((left, right) => left - right), '停與等都要在合併之前')
 })
 
 test('consumer PR matching rejects a release identity copied onto the wrong branch or base', () => {

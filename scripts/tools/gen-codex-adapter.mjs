@@ -55,7 +55,7 @@ import {
 } from '../lib/provider-hook-output-transport.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 
-export { buildProviderDiscoveryPolicy, buildProviderLifecycle, projectProviderNativeEvent, resolveProviderMaterializer } from '../lib/provider-contract-validation.mjs'
+export { buildProviderDiscoveryPolicy, projectProviderNativeEvent, resolveProviderMaterializer } from '../lib/provider-contract-validation.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const REGISTRY_PATH = join(ROOT, 'packages/governance/canonical/providers.json')
@@ -420,8 +420,8 @@ export function validateProviderSkillSemantics(registry) {
     if (!skill?.name || names.has(skill.name)) throw new Error(`provider skill missing or duplicated:${skill?.name || '<empty>'}`)
     names.add(skill.name)
     for (const identifier of skill.declaredIdentifiers) {
-      if (identifier !== skill.name && !(skill.name === 'governance-status' && identifier === 'scripts/tools/gen-codex-adapter.mjs')) {
-        throw new Error(`${skill.name}:declared identifier may only mask its stable skill id or the committed legacy generator path:${identifier}`)
+      if (identifier !== skill.name) {
+        throw new Error(`${skill.name}:declared identifier may only mask its stable skill id:${identifier}`)
       }
     }
     const expectedSource = `packages/design-system/ds-canonical/skills/${skill.name}/SKILL.md`
@@ -714,11 +714,6 @@ export function scanCanonicalSkillSemantics({
 }
 
 function modeInstructions(skill, binding) {
-  if (skill.mode === 'cross-provider-collaboration') return [
-    'Complete the current provider analysis before seeing peer conclusions.',
-    'Dispatch the same evidence-complete brief through the bound transport.',
-    'Verify peer claims against primary evidence, preserve disagreements, and synthesize only supported conclusions.',
-  ]
   if (skill.mode === 'cross-provider-deep-audit') return [
     `Require explicit author provider identity; this binding is valid only when the author provider is ${binding.self}.`,
     'Freeze the inventory and run the complete no-sample primary audit first.',

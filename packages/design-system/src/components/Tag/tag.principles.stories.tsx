@@ -30,7 +30,7 @@ export const UsageGuidance: Story = {
         <TutorialRule title="顏色幫忙找，意思寫成文字" note="同樣是紅色，在部門清單是行銷部，在工單是已封鎖。拿掉顏色，光看文字也要分得出來。">
           <ExampleGroup>
             <ExampleCaption>部門</ExampleCaption>
-            {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md:234)(layoutSpace.spec.md:166 同範疇 spec-own) */}
+            {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」 同範疇 spec-own) */}
             <div className="flex items-center gap-1 flex-wrap">
               {/* 真實分類:部門標籤 —— 紅色是「行銷部」、綠色是「財務部」,跟狀態好壞無關(稽核 L063) */}
               <Tag color="red">行銷部</Tag>
@@ -40,7 +40,7 @@ export const UsageGuidance: Story = {
           </ExampleGroup>
           <ExampleGroup>
             <ExampleCaption>工單</ExampleCaption>
-            {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md:234)(layoutSpace.spec.md:166 同範疇 spec-own) */}
+            {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
             <div className="flex items-center gap-1 flex-wrap">
               <Tag color="red">已封鎖</Tag>
               <Tag color="green">已完成</Tag>
@@ -75,7 +75,7 @@ export const SubtleVsSolidRule: Story = {
         title="一般分類使用預設樣式"
         note="工單討論串裡，分類和來源只需方便辨識。"
       >
-        {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md:234)(layoutSpace.spec.md:166 同範疇 spec-own) */}
+        {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
         <div className="flex items-center gap-1 flex-wrap">
           <Tag color="blue">付款問題</Tag>
           <Tag color="neutral">客服信箱</Tag>
@@ -86,7 +86,7 @@ export const SubtleVsSolidRule: Story = {
         title="需要優先處理的項目才用實心"
         note="保留其他標籤的淡色底，讓「緊急」更容易被看見。"
       >
-        {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md:234)(layoutSpace.spec.md:166 同範疇 spec-own) */}
+        {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
         <div className="flex items-center gap-1 flex-wrap">
           <Tag color="red" solid>緊急</Tag>
           <Tag color="blue">付款問題</Tag>
@@ -105,7 +105,7 @@ export const IconRule: Story = {
         title="分類用圖示"
         note="圖示與文字同色，保留文字讓不熟悉圖示的人也能理解。"
       >
-        {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md:234)(layoutSpace.spec.md:166 同範疇 spec-own) */}
+        {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
         <div className="flex items-center gap-1 flex-wrap">
           <Tag color="blue" icon={TagIcon}>新功能</Tag>
           <Tag color="green" icon={TagIcon}>錯誤修正</Tag>
@@ -116,7 +116,7 @@ export const IconRule: Story = {
         title="人員用頭像"
         note="圖示和頭像共用文字前方的位置，只選一種。滑過頭像查看名片。即使圖片載入失敗，仍要能從姓名辨識成員。"
       >
-        {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md:234)(layoutSpace.spec.md:166 同範疇 spec-own) */}
+        {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
         <div className="flex items-center gap-1 flex-wrap">
           {/* 人員頭像帶名片(稽核 M073;同 PeoplePicker 的 <Avatar size={16} hoverCard> 寫法) */}
           <Tag color="neutral" avatar={<Avatar size={16} src={demoPersonPhoto('Ada Chen', 32)} alt="Ada Chen" hoverCard={samplePersonCard(SAMPLE_PEOPLE.ada)} />}>

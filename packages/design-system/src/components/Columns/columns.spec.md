@@ -70,9 +70,9 @@ Columns 是**左右兩塊內容並排、放不下就改上下排**的那一層:�
 
 | 候選 owner | 規範句 | 衝突 / 結論 |
 |---|---|---|
-| `../WidthContainer/width-container.spec.md`「版面規則」 | 原句「要不要另外處理窄螢幕是產品的事」 | 2026-12-19 改成指向本檔(BL-724):窄了兩塊並排放不下的處理由 DS 定,其餘照舊沒有下限 |
+| `../WidthContainer/width-container.spec.md`「版面規則」 | 「裡面左右並排的兩塊放不下時改上下排,住 `../Columns/columns.spec.md`」 | 一致:WidthContainer 管一整塊的最大寬與兩側 loose,裡面兩塊放不下怎麼排由本檔定 |
 | `../AppShell/app-shell.spec.md`「版面規則」§8 | 「Main 與已決定並排面板的最小寬(+ 細列)合計超過視窗寬 → 各自維持最小寬,**整個殼水平捲動**」 | 不衝突:§8 管四區,本檔管四區**裡面**的兩塊;同一個主區寬會因側欄、右側面板開關而變,所以判斷只能看那一區,不能看視窗 |
-| `../../tokens/layoutSpace/layoutSpace.spec.md`「總原則」 | 「並列、互不依賴(欄位 ↔ 欄位、卡片 ↔ 卡片)→ `loose`」 | 一致:兩塊是並列、互不依賴的兩塊,間距 = loose;上下排時仍是同一對,間距不變 |
+| `../../tokens/layoutSpace/layoutSpace.spec.md`「總原則」 | 「並列、互不依賴 → `loose`」 | 一致:兩塊是並列、互不依賴的兩塊,間距 = loose;上下排時仍是同一對,間距不變 |
 | `../Sidebar/sidebar.spec.md`「尺寸規範」 | 「產品沒設時 Menu 與 Right panel 的最小寬也是 240」 | 每塊下限取這個值;值的住處 = `../../lib/content-block-width.ts`,為什麼只有一個住處見 `../AppShell/app-shell.spec.md`【AI 推導 2026-12-19】 |
 
 ### 為什麼是獨立元件、名字叫 Columns(M21 三題、命名三重 test;AI 推導 2026-12-19)
@@ -80,13 +80,13 @@ Columns 是**左右兩塊內容並排、放不下就改上下排**的那一層:�
 M21 新元件三題:
 
 1. **既有元件加參數做得到嗎?** 做不到:候選 WidthContainer 只管一整塊的最大寬與兩側;DescriptionList 的 `cols` 排的是 key / value 對,不是任意兩塊內容;AppShell 只管四區。
-2. **世界級是獨立元件還是參數?** 獨立元件:Braid「The Columns component is used for laying out content horizontally, with fine-grained control of widths, spacing and alignment.」([Columns](https://seek-oss.github.io/braid-design-system/components/Columns));Mantine「Responsive grid in which each item takes equal amount of space」([SimpleGrid](https://mantine.dev/core/simple-grid/));WordPress 是一個獨立的 Columns 區塊([Columns block](https://wordpress.org/documentation/article/columns-block/))。
+2. **世界級是獨立元件還是參數?** 獨立元件:「世界級對照」表後三列都是(連結見該表)。
 3. **值的形狀不同嗎?** 只收兩個子元素,沒有任何數字參數。
 
 命名三重 test(`../../../ds-canonical/references/naming-conventions.md`「三重 test」):
 
 1. **對齊既有 DS 詞彙**:`DataTable` 的 `columns` 參數(`../DataTable/data-table.tsx`)是表格裡並排的直欄,元件名用同一個詞、同一個意思(並排的欄);`DescriptionList` 排幾欄用的是縮寫 `cols`(`../DescriptionList/description-list.tsx`),意思相同。
-2. **≥ 2 家用這個詞**:Braid 的元件就叫 `Columns`,窄了收成一欄:「Columns can be collapsed into a single vertical stack responsively using the collapseBelow prop」([Columns](https://seek-oss.github.io/braid-design-system/components/Columns));WordPress 的區塊也叫 Columns:「The Columns block allows you to insert text, media, and other types of content into columns.」([Columns block](https://wordpress.org/documentation/article/columns-block/))。
+2. **≥ 2 家用這個詞**:Braid 的元件與 WordPress 的區塊都叫 Columns(連結見「世界級對照」表)。
 3. **同字串在其他元件有不同意思嗎?** `DataTable` 的 `columns` 參數是表格每一欄的定義(`../DataTable/data-table.spec.md`),指的也是並排的直欄,只是那邊是參數值、這裡是元件名,不是同字不同義;`DescriptionList` 的 `cols` 是縮寫、同義。
 
 **為什麼只收兩塊**:user 核准的範圍是「左右兩塊」(決策頁題目「畫面變窄、左右兩塊放不下時:改成上下排」)。三塊以上要怎麼換排(3 → 2 + 1 → 1,還是直接 1)沒有人決定過,不先做(G16「沒有明確需求不需要做這種客製化」);放三塊以上開發階段提醒(代號 `columns/child-count`,寫錯類)。
@@ -152,7 +152,7 @@ import { Columns } from '@qijenchen/design-system'
 | Braid | 窄了收成一欄 | 「Columns can be collapsed into a single vertical stack responsively using the collapseBelow prop」([Columns](https://seek-oss.github.io/braid-design-system/components/Columns)) |
 | WordPress | 預設窄了上下疊;預設等高 | 「When enabled, columns stack vertically on smaller screens instead of remaining side by side.」「**Stretch to fill** is the default behavior and makes the column fill the available height of the Columns block.」([Columns block](https://wordpress.org/documentation/article/columns-block/)) |
 
-**讀法**:上表五家窄了都減少欄數或疊成一欄,沒有一家讓並排內容在窄時硬擠([Atlassian Grid](https://atlassian.design/foundations/grid)、[Carbon 2x Grid](https://carbondesignsystem.com/elements/2x-grid/overview/)、[Mantine SimpleGrid](https://mantine.dev/core/simple-grid/)、[Braid Columns](https://seek-oss.github.io/braid-design-system/components/Columns)、[WordPress Columns block](https://wordpress.org/documentation/article/columns-block/))。差別在依據:Atlassian、Carbon 明寫看視窗;本 DS 看那一區自己的寬(user 採納的決策頁原句),同 Mantine 的容器寫法 —— AppShell 的主區會因側欄、右側面板開關而變寬變窄,看視窗會在面板打開時判錯。
+**讀法**:上表五家窄了都減少欄數或疊成一欄,沒有一家讓並排內容在窄時硬擠。差別在依據:前兩列明寫看視窗;本 DS 看那一區自己的寬(user 採納的決策頁原句),同第三列的容器寫法 —— AppShell 的主區會因側欄、右側面板開關而變寬變窄,看視窗會在面板打開時判錯。
 
 ---
 
@@ -202,6 +202,7 @@ import { Columns } from '@qijenchen/design-system'
 - `../../tokens/layoutSpace/layoutSpace.spec.md` —— 總原則(並列 → loose)
 - `../Sidebar/sidebar.spec.md` —— 尺寸規範(240 的出處)
 - `../../lib/content-block-width.ts` —— 240 的住處
+- 搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/columns.md`
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

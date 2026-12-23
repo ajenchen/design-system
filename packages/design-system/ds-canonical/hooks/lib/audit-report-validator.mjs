@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Canonical static data operations used by check_audit_post_report_validator.sh.
-// Every command preserves the legacy hook fallback/output contract while keeping
-// JavaScript source out of shell arguments.
+// 清單或報告讀不到、壞了、欄位不對 → 原因寫 stderr、exit 3;呼叫端當成量具失效(exit 70)。
+// 不退回寫死的數字、也不印空字串:過期的數字會算錯還差幾個維度,空字串會被讀成「一個都沒缺」。
 
 import { readFileSync } from 'node:fs'
 
@@ -12,6 +12,11 @@ function exactArgs(count) {
   return args
 }
 
+function unreadable(error) {
+  console.error(error?.message ?? String(error))
+  process.exit(3)
+}
+
 function expectedDimensions() {
   const [matrixPath] = exactArgs(1)
   try {
@@ -20,8 +25,8 @@ function expectedDimensions() {
       throw new Error('invalid expected_dims')
     }
     console.log(matrix.expected_dims)
-  } catch {
-    console.log(91)
+  } catch (error) {
+    unreadable(error)
   }
 }
 
@@ -37,8 +42,8 @@ function missingJudgmentPrompts() {
       [...prompts.matchAll(/^##\s+(\d+)\./gm)].map((match) => +match[1]),
     )
     console.log(judgment.filter((dimension) => !present.has(dimension)).join(','))
-  } catch {
-    console.log('')
+  } catch (error) {
+    unreadable(error)
   }
 }
 
@@ -54,8 +59,8 @@ function pureJudgmentCount() {
         .filter((value) => value.tier === 'PURE-JUDGMENT')
         .length,
     )
-  } catch {
-    console.log(23)
+  } catch (error) {
+    unreadable(error)
   }
 }
 
@@ -94,8 +99,8 @@ function missingDecisionEvidence() {
       if (absent.length) missing.push(`決策${index + 1} 缺[${absent.join('/')}]`)
     })
     console.log(missing.join(';'))
-  } catch {
-    console.log('')
+  } catch (error) {
+    unreadable(error)
   }
 }
 

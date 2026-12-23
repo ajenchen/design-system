@@ -36,6 +36,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { utilityBase } from '../../lib/class-token.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -49,33 +50,24 @@ export const TAG_FILE = 'packages/design-system/src/components/Tag/tag.tsx'
 export const UTILITY_REGISTRY = 'packages/design-system/src/tokens/utility-registry.json'
 export const CATEGORICAL_FILE = 'packages/design-system/src/tokens/categorical-color.ts'
 /** calendar.spec.md「間距」:格內所有空隙 = 4 */
-// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md:258 「**格內所有空隙 = 4,事件列 = Tag md**」
+// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md 「**格內所有空隙 = 4,事件列 = Tag md**」
 export const SPEC_GAP_PX = 4
 /** calendar.spec.md「事件的兩種長相」色條【BAR-2PX(定)】:色條寬 2、離方塊左 / 上 / 下 2(兩者合起來佔 Tag 的「Tag px」那 4) */
-// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md:298 「寬 2(`--calendar-accent-w`)」
+// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md 「寬 2(`--calendar-accent-w`)」
 export const SPEC_ACCENT_PX = 2
-// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md:298 「離方塊左 / 上 / 下各 2(`--calendar-accent-inset`)」
+// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md 「離方塊左 / 上 / 下各 2(`--calendar-accent-inset`)」
 export const SPEC_ACCENT_INSET_PX = 2
 /** 色條的 class 一律讀這個元件內變數(值 = calendar-geometry.ts CALENDAR_ACCENT_WIDTH_PX) */
 export const ACCENT_WIDTH_CLASS = 'w-[var(--calendar-accent-w)]'
 /** 類別色表的色條只給顏色:每個 class 都是背景色 `bg-[var(--color-…)]` */
 const COLOR_ONLY_CLASS = /^bg-\[var\(--color-[a-z0-9-]+\)\]$/
 /** 格線 = Tailwind `border` 預設寬 1px(calendar.spec.md「每一週等高」格最小高算式的「格線」) */
-// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md:274 「空隙 4、文字內距 8、格線 1、格最小高 61」
+// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md 「空隙 4、文字內距 8、格線 1、格最小高 61」
 export const SPEC_GRID_LINE_PX = 1
 
 // ── class token 判定 ───────────────────────────────────────────────────────────
-/** 取掉變體前綴(`hover:` / `data-[x]:` / `[&>div]:`;方括號裡的冒號不算)與 `!`、負號,回傳 utility 本體 */
-export function utilityOf(token) {
-  let depth = 0, last = 0
-  for (let i = 0; i < token.length; i++) {
-    const c = token[i]
-    if (c === '[' || c === '(') depth++
-    else if (c === ']' || c === ')') depth--
-    else if (c === ':' && depth === 0) last = i + 1
-  }
-  return token.slice(last).replace(/^!/, '').replace(/!$/, '').replace(/^-/, '')
-}
+/** 去掉變體、`!` 與負號的 utility 本體 */
+export const utilityOf = (token) => utilityBase(token).replace(/^-/, '')
 const NUMERIC_SIZE = /^(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|start|end|h|w|size|min-h|min-w|max-h|max-w|translate-[xy]|scroll-[mp][xytrblse]?)-(\d+(?:\.\d+)?|px)$/
 const BORDER_WIDTH = /^(?:border|divide|outline|ring)(?:-[xytrblse])?-(\d+(?:\.\d+)?)$/
 const ARBITRARY_LENGTH = /\[[^\]]*?\d(?:\.\d+)?(?:px|rem|em)\b[^\]]*\]/

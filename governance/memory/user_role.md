@@ -1,6 +1,6 @@
 ---
-name: User role and design system expertise
-description: User is a design-oriented frontend engineer building a production design system with high standards for design correctness
+name: User role, design system expertise, and what this repo is for
+description: User is a design-oriented frontend engineer building a production design system with high standards for design correctness; the repo's goal is that AI faithfully executes the design principles every time
 type: user
 ---
 
@@ -8,4 +8,12 @@ The user is building a design system (design tokens + component library) with ve
 
 They value lean, precise projects — no unnecessary packages, no accumulated cruft, every file serving a clear purpose.
 
-**規則正本**(2026-12-20 BL-488 E-03:Claude Code 2.1.348 起 `MEMORY.md` 不再被當成必須照做的指示,Codex 本來就不讀;固定規則住下列正本,本檔只留狀態、偏好、決策紀錄與經過):本檔是 user 角色與偏好(`rule-placement.md` Level 6),不放固定規則;「提案前先對照世界級實例」的正本 = `AGENTS.md`「每次任務前的 6 條 mindset」第 1、2 條與 `packages/design-system/ds-canonical/rules/meta-patterns.md` M26。
+**What this repo is for** — a world-class design system where:
+1. **spec.md** defines human/AI decision-making design principles
+2. **tsx** codifies programmatic design rules
+3. **storybook** auto-generates three layers: design principles (do/don't), design specs (anatomy/tokens surpassing Figma), and variant showcase
+4. **AGENTS.md** ensures AI executes all principles faithfully every time — no drift, no shortcuts
+
+**Why:** The user wants Claude Code to produce pixel-perfect, principle-adherent UI without human supervision. Every component must reuse existing primitives, follow centralized specs, and maintain consistent design language.
+
+**規則正本**:提案前先對照世界級實例、先消費既有 = `AGENTS.md`「每次任務前的 6 條 mindset」第 1–3 條與 `packages/design-system/ds-canonical/rules/meta-patterns.md` M1 / M26 / M29。

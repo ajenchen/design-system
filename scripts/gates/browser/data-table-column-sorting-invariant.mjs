@@ -12,7 +12,7 @@
  *        狀態欄修前(8eb473c7 建置)照程式值排(受阻 → 取消 → 完成 → 進行中 → 未開始)→ 不照選項順序 → 紅。
  *        `--selftest`:把讀到的序列換掉相鄰一對(破法)必紅、原序列(對照列)必綠 —— 證明判定會紅;頁面讀不到列 / 捲不動 / 多人欄有 +N
  *        溢出(讀不到被藏起來的人)= INSTRUMENT-FAIL(exit 2),不當成通過。
- *   綠: 修好的建置三欄六次全部單調。
+ *   綠: 修好的建置三欄六次全部單調。出處:890fcb9f(各欄型排序比法),這支閘同包新建。
  *   node scripts/gates/browser/data-table-column-sorting-invariant.mjs [--build=<storybook 建置目錄>] [--selftest]
  */
 import { readFileSync } from 'node:fs'

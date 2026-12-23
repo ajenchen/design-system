@@ -56,7 +56,7 @@ import {
  *
  * ── 定位 ──
  *   同一上下文底下切換平行的 view。切 view（不是切 value）。
- *   切 value 用 SegmentedControl；切路由用 navigation。
+ *   局部內容或欄位的值用 SegmentedControl；有先後順序用 Steps；換到別的對象或別的主功能用 navigation(判準 tabs.spec.md「Tabs 與 SegmentedControl 的分界」)。
  *
  * ── Size ──
  *   sm   --tab-height-sm（32/40），★ 預設(2026-05-17 從 md 改),overlay / chrome / dense
@@ -465,7 +465,7 @@ const ScrollTabsList = React.forwardRef<
     //   不加 `pb-px`(list border 已接 -1px 部分,加 pb 多 1px 多餘空白)。
     // 2026-11-17 灰線本身改由 outer 的 TabsOverflowBaseline 畫(遮罩外,右箭頭底下也連著);TabsList border 只留透明的 1px 列。
     //   原本灰線就是 TabsList border,在帶 mask 的捲動容器裡,右側 箭頭 32 + 淡出 16px 連線一起淡掉(箭頭底下沒有線)。
-    //   同步 horizontal-overflow.spec.md「典型 scroll / menu 模式組裝」與 tabs.spec.md「TabsList 容器寬度」。
+    //   同步 horizontal-overflow.spec.md「典型 scroll 模式組裝」「典型 menu 模式組裝」與 tabs.spec.md「TabsList 容器寬度」。
     // 2026-11-29 有尾端插槽時:捲動區(含兩側箭頭)跟著內容寬、放不下才縮(flex 0 1 auto),插槽緊接在它後面;沒有時撐滿(flex-1)。
     //   灰線一律由外面那一列畫(延伸到插槽底下);那一列也是吃容器內距的那一層(TABS_INSET_ATTR):內距在這裡(箭頭的定位框)外面,
     //   箭頭貼捲動區的邊、不貼頁首的邊 —— 2026-11-29 前沒有尾端插槽時這裡就是最外層,頁首內距只能注入在 tablist(跟著內容捲走)。

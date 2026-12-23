@@ -50,7 +50,7 @@ export const UsageGuidance: Story = {
             note="試著改變勾選再按「取消」，兩項都會回復到上次儲存的選擇。"
           >
             <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
-              {/* @checkbox-group-handcraft-ok: checkbox.spec.md:49「單一同意」—— 同意條款和訂閱通知是獨立的決定。 */}
+              {/* @checkbox-group-handcraft-ok: checkbox.spec.md「單一同意」—— 同意條款和訂閱通知是獨立的決定。 */}
               <div className="flex flex-col gap-[var(--layout-space-loose)]">
                 <Checkbox
                   label="我同意服務條款與隱私政策"

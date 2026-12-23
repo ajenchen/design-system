@@ -11,16 +11,7 @@ import {
   validateProviderRegistrySemantics,
 } from './provider-runtime-contract.mjs'
 
-export {
-  assertAdapterOutputPath,
-  assertRepositoryPath,
-  buildProviderDiscoveryPolicy,
-  buildProviderLifecycle,
-  hasUsableVersionedTranscript,
-  resolveProviderMaterializer,
-  validateHookRegistrationSemantics,
-  validateProviderRegistrySemantics,
-} from './provider-runtime-contract.mjs'
+export { hasUsableVersionedTranscript } from './provider-runtime-contract.mjs'
 
 function schemaFailure(label, validator) {
   const failures = (validator.errors || []).map((item) => `${item.instancePath || '/'} ${item.message}`).join('; ')

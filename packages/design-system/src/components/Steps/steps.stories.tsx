@@ -138,7 +138,7 @@ export const Default: Story = {
       if (next) { focusStepAfterNav.current = true; setValue(next) }
     }
     // 送出:三步全部打勾、跳 Toast,畫面停在第三步,焦點留在「送出」(按鈕沒有卸載,焦點本來就在它身上)——
-    // 不把整個精靈換成成功卡(user 2026-10-21「D1照你建議」…「不要看到任何成功卡，根本沒有人會那樣做」;keyboard-model-canonical.md「送出成功一律用 Toast」;field.stories.tsx「表單驗證」同款)
+    // 不把整個精靈換成成功卡(user 2026-10-21「D1照你建議」…「不要看到任何成功卡，根本沒有人會那樣做」;keyboard-model-sources.md「送出成功一律用 Toast」;field.stories.tsx「表單驗證」同款)
     const submit = () => {
       setCompleted(['info', 'account', 'review'])
       toast({ variant: 'success', title: '帳號已建立' })

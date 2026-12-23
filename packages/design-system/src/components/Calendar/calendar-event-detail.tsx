@@ -28,7 +28,7 @@ import { endChangePatch, parseEventDate, startChangePatch } from './calendar-lay
  * - 資料: ./calendar-layout.ts(detailRangeOf / startChangePatch / endChangePatch / toggleAllDayPatch:開始 / 結束兩欄的值、改了一端另一端怎麼跟、
  *   全天 end 不含 ↔ 結束欄的日期含、全天切換)
  * - spec refs: calendar.spec.md「事件詳情浮層」(定位 / 外殼 / 標題列 / 內文欄位 / 位置 / 層次 / Esc / 點外面)、../Field/field.spec.md「閱讀情境」、
- *   ../InlineEdit/inline-edit.spec.md:54 / :142(同一場景不混放純顯示與就地編輯;不能改的值用 editable={false})、
+ *   ../InlineEdit/inline-edit.spec.md「editable 閘」(同一場景不混放純顯示與就地編輯;不能改的值用 editable={false})、
  *   ../../tokens/layoutSpace/layoutSpace.spec.md 規則 2(通則:標頭 → 第一個元素 tight;本元件客製 loose)/ 規則 4(hug 容器底,本元件 = tight)、
  *   ../../../ds-canonical/references/keyboard-model-canonical.md「Esc 一次只關最內層」、lib/overlay-focus-return.ts returnFocusToOpener
  */
@@ -76,7 +76,7 @@ const CALENDAR_EVENT_DETAIL_FIELDS: readonly CalendarEventDetailField[] = ['titl
 export interface CalendarEventDetail<E = unknown> {
   /** 詳情裡改了某一欄 → 交回這一筆與改到的欄位。必填(M23(f):沒有內建 fallback;事件資料是 consumer 的,calendar.spec.md「禁止事項」第 2 條) */
   onEventChange: (event: E, patch: CalendarEventPatch) => void
-  /** 這一筆能不能改(預設全部可改);false = 詳情照開、每一欄只能看,空的欄位不列,也不畫「全天」(時間欄已分得出全天;calendar.spec.md ALLDAY-VIEW(定)) */
+  /** 這一筆能不能改(預設全部可改);false = 詳情照開、每一欄只能看,空的欄位不列,也不畫「全天」(開始 / 結束兩欄已分得出全天;calendar.spec.md ALLDAY-VIEW(定)) */
   isEditable?: (event: E) => boolean
   /** 標題列右側操作位(〔操作〕〔分隔線〕〔×〕);刪除這類破壞性動作收進「⋯」選單(action-bar.spec.md「業務操作」) */
   actions?: (event: E) => React.ReactNode
@@ -217,7 +217,7 @@ export function CalendarEventDetailPopover<E>({
         >
           {/* 事件詳情的客製(calendar.spec.md「事件詳情浮層」外殼 / 標題列;只寫在本元件,不改 Popover / overlay-surface 通則 ——
               user 2026-11-27「…如果要客製化的部分是很niche的，其實用不著推回主幹吧？」):
-              版面間距大檔只動 layout-space 一軸,控制項大小照舊(density.spec.md:91「局部覆蓋」<div data-layout-space="lg">;
+              版面間距大檔只動 layout-space 一軸,控制項大小照舊(density.spec.md「Canonical 情境 3 — 局部覆蓋」<div data-layout-space="lg">;
               不寫在 PopoverContent 上 —— 浮層內容根元素只准鎖 md,scripts/gates/browser/overlay-density-lock-invariant.mjs L2)。
               這一層要把 flex-col / min-h-0 往下傳,內文才捲得動(M25 整鏈 forward:PopoverContent flex-col overflow-hidden → 這層 → PopoverBody flex-1 min-h-0)。 */}
           <div data-layout-space="lg" className="flex flex-col flex-1 min-h-0">
@@ -226,7 +226,7 @@ export function CalendarEventDetailPopover<E>({
                 標題列右側 = eventDetail.actions(沒有「儲存」鈕、沒有 footer —— 每一欄自己提交)。
                 客製(calendar.spec.md「事件詳情浮層」標題列):不畫底線(border-b-0,先例 calendar-more-list.tsx「+N」清單、agent-panel.tsx 決策卡);
                 標題 16px = text-body-lg(同 Dialog / Sheet 標題,user 2026-11-27「1. 照你建議」);右側按鈕佔位 = 標題那一行的高 24
-                (overlay-chrome-sizing.spec.md:201「slot = 標題那一行的高」;= Dialog 標題列 slot,overlay-surface.tsx CHROME_UNBOUNDED_SLOT 的預設
+                (overlay-chrome-sizing.spec.md「slot = 標題那一行的高」;= Dialog 標題列 slot,overlay-surface.tsx CHROME_UNBOUNDED_SLOT 的預設
                 calc(--font-body-lg-size × 1.5))→ ⋮ / × 中線 = 標題中線。標題字底 → 第一欄標籤頂 = loose,只由標題列的下內距給(內文頂 0;
                 同「+N」清單「只由標題列的下內距給」的寫法)。 */}
             {/* @layout-space-magic-ok: 標題列下內距 loose(通則 tight)= 事件詳情客製,user 2026-11-27「詳情感覺可以照你建議」(標題 → 第一欄 = loose,calendar.spec.md「事件詳情浮層」標題列) */}
@@ -250,7 +250,7 @@ const isEditableOf = <E,>(detail: CalendarEventDetail<E>, entry: CalendarEventDe
 /**
  * 內文欄位(calendar.spec.md「事件詳情浮層」內文欄位):**垂直排**(標籤在上;Field 預設方向)【FIELD-ORIENT(定)】,包在一個 FieldGroup 裡 ——
  * 組裡有就地編輯 = 閱讀情境(../Field/field.spec.md「閱讀情境」:標籤次要色、垂直外伸、同組同高,自動生效,本檔不另寫)。
- * 每一欄都是 Field;可改的值走 InlineEdit、不能改的值 InlineEdit editable={false}(不混放純顯示,inline-edit.spec.md:54 / :142);
+ * 每一欄都是 Field;可改的值走 InlineEdit、不能改的值 InlineEdit editable={false}(不混放純顯示,inline-edit.spec.md「editable 閘」);
  * 「全天」是自己一個 Field、Switch 直接切換【Q5(定)】,只能看時不畫【ALLDAY-VIEW(定)】。可改時第一欄是「標題」,只能看時不列【DT-TITLE(定)】。
  * 只能看時空欄位不列【AI 推導】。有哪幾欄另由產品的 `eventDetail.fields(event)` 挑(BL-353;順序不變,`renderExtra` 恆在最後、同一個 FieldGroup)。
  */
@@ -307,7 +307,7 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
           renderRead={(value) => (
             <DatePicker mode="view" value={value} showTime={showTime} locale={locale} formatOptions={formatOptions} format={dateFormat} />
           )}
-          // 編輯:一個 DatePicker,有時段時加 showTime(date-picker.spec.md:69;showTime 預設要按「確定」才交回)。
+          // 編輯:一個 DatePicker,有時段時加 showTime(date-picker.spec.md「何時不用」;showTime 預設要按「確定」才交回)。
           // defaultOpen:點一下進編輯就開日曆、焦點在日曆裡(同類別欄的 Select defaultOpen、DataTable 日期格)。
           // 結束欄的日曆:開始日之前畫成不可選(同 DatePicker.Range「選結束日時早於開始日不可選」,date-picker.spec.md showTime 行為「Range cell disable」)。
           // 同一天選了比開始早的時刻(DatePicker 沒有停用時刻的參數):不提交、留在編輯中,結束欄紅框 + 一句說明

@@ -6,6 +6,11 @@
 /**
  * audit-a11y.mjs — Run axe-core against every Storybook story headlessly
  *
+ * @gate-contract
+ *   保證: 每一則 story 在渲染完成、版面靜止之後,axe 的 WCAG 2 A / AA 違規與「表單控制項沒有名稱」都不比進版控的基線多
+ *   紅: 任一則多一個違規的元素、少掃或多掃一則、有一則等不到渲染完成 → 指名 story 與規則並紅
+ *   綠: 與基線逐筆相同 → 綠;配對測試 test-audit-a11y.mjs 用寫死的違規資料加一筆 → 紅、還原 → 綠
+ *
  * 2026-05-23 Decision 4 autonomous (per user verbatim「決策四你看怎樣世界級的做法就怎樣不以省工為前提，
  * 這種東西為何需要我決策?不是就是按照我規定的標準跑嗎?」)
  *

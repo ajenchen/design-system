@@ -76,7 +76,7 @@
  *         pre-commit 不在本機跑別名或其中任一條(註解、echo / printf 的提醒文字不算)
  *   紅: ci.yml 拿掉其中一條 / 那個 job 只在 push 跑 / 只改某支觸發檔時不選它 / pre-commit 又在本機跑別名或其中一條 →
  *       各自指名那一條或那一行;觸發樣式對不到檔、或找不到那一行 → 紅(量具拿不到資料不算過)
- *   綠: 真 repo 三支觸發檔、別名五條都在 verify-browser-datatable;純讀 repo,本機約 5 秒
+ *   綠: 真 repo 三支觸發檔;別名五條裡要瀏覽器的三條在 verify-browser-datatable、不進瀏覽器的兩條在 verify-static(每個 PR 都跑);純讀 repo,本機約 5 秒
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -95,9 +95,11 @@ import { PRECOMMIT_HANDOFFS, precommitHandoffProblems } from '../../../gates/sta
 import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, isHookSuiteLine, localCommand, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nodeTestGlobFiles, resolveExtensionless, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scannableSource, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
+import { isGateMember } from '../../../lib/gate-meta-test-inventory.mjs'
+import { gateMetaCommandTargets } from '../../../lib/script-placement.mjs'
 import { runNodeWherePermissionBitsBind } from '../../../lib/permission-bits.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
-import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyOnlyRemainder, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness, spawnedScripts } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
+import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyOnlyRemainder, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness, spawnedScripts } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 
@@ -1250,6 +1252,59 @@ for (const [list, bad] of [
     assert.ok(!paths.includes('scripts/test-a.mjs'), '名單裡的沒拿掉')
     assert.ok(paths.includes('scripts/test-brand-new.mjs'), '名單外的新成員沒成為候選')
   })
+  // 成員是閘自己(沒有另寫測試檔,經共用跑法跑現況與對照組):它的檔名在 ci.yml 出現多半只是跑現況,不能當成「PR 已經跑過對照組」
+  const OWN = 'scripts/gates/static/own-selftest-invariant.mjs'
+  const SHARED = 'scripts/lib/gate-selftest-meta.mjs'
+  check('成員是閘自己:ci.yml 只跑它的現況、只帶 --selftest、或共用跑法點名的是別支 → 照樣是候選(瀏覽器 lane:照樣留夜間);共用跑法點名它 → PR 已跑,都不列', () => {
+    const lists = (id, ciCommandText) => {
+      const args = { inventory: { suites: [], direct: [], pairedMeta: { lanes: [{ id, memberTimeoutMs: 2000, memberTimeoutOverrides: [], members: [OWN] }] } }, nightlyOnlyPairs: [], ciCommandText, exclusions: [] }
+      return [nightlyHarnessCandidates(args), nightlyOnlyRemainder(args)].map((list) => list.map((c) => c.path))
+    }
+    for (const line of ['', `node ${OWN}`, `node ${OWN} --selftest`, `node ${SHARED} scripts/gates/static/other-invariant.mjs`]) {
+      assert.deepEqual(lists('core', line), [[OWN], []], line)
+      assert.deepEqual(lists('browser-2', line), [[], [OWN]], line)
+    }
+    for (const id of ['core', 'browser-2']) assert.deepEqual(lists(id, `node ${SHARED} ${OWN}`), [[], []], id)
+  })
+  check('成員是閘自己:nightlyOnlyPairs 點名的不論預算都收(配對名對得到閘的檔名);沒點名又超過預設預算 → 留夜間', () => {
+    const lane = { id: 'core', memberTimeoutMs: 2000, memberTimeoutOverrides: [{ path: OWN, timeoutMs: 9000 }], members: [OWN] }
+    const inv = { suites: [], direct: [], pairedMeta: { lanes: [lane] } }
+    assert.deepEqual(nightlyHarnessCandidates({ inventory: inv, nightlyOnlyPairs: ['own-selftest-invariant'], ciCommandText: '' }).map((c) => [c.path, c.timeoutMs]), [[OWN, 9000]])
+    assert.deepEqual(nightlyHarnessCandidates({ inventory: inv, nightlyOnlyPairs: [], ciCommandText: '' }), [])
+    assert.deepEqual(nightlyOnlyRemainder({ inventory: inv, nightlyOnlyPairs: [], ciCommandText: '', exclusions: [] }).map((r) => r.path), [OWN])
+  })
+  check('成員是閘自己:經共用跑法跑;結束碼 0 但沒印出對照組的結果 → FAIL(全部閘走同一條指令,它默默不跑不能一起算通過);同樣沉默的測試檔照舊只看結束碼', () => {
+    const root = mkdtempSync(join(tmpdir(), 'nightly-gate-member-'))
+    try {
+      mkdirSync(join(root, 'scripts/lib'), { recursive: true })
+      mkdirSync(join(root, 'scripts/gates/static'), { recursive: true })
+      const run = (path) => runNightlyHarnessMember({ path, timeoutMs: 60_000, suiteMember: false }, { root, harnessEnv: (home) => ({ PATH: process.env.PATH, HOME: home }), removeHome: (home) => { rmSync(home, { recursive: true, force: true }); return { removed: true } } })
+      writeFileSync(join(root, OWN), "throw new Error('閘要經共用跑法跑,不是直接跑')\n")
+      writeFileSync(join(root, 'scripts/test-quiet.mjs'), '')
+      writeFileSync(join(root, SHARED), "console.log('✓ 對照組被抓到:' + process.argv.slice(2).join(' '))\n")
+      const ran = run(OWN)
+      assert.equal(ran.status, 'OK', ran.output)
+      assert.equal(ran.output, `✓ 對照組被抓到:${OWN}\n`)
+      writeFileSync(join(root, SHARED), '')
+      const silent = run(OWN)
+      assert.deepEqual([silent.status, silent.exit], ['FAIL', 0])
+      assert.match(silent.output, /沒印出對照組的結果/)
+      assert.equal(run('scripts/test-quiet.mjs').status, 'OK')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+  check('共用跑法的指令點名閘:宣告必需瀏覽器的那一行照閘讀的範圍選跑;沒宣告的那一行只看閘的檔本身', () => {
+    const gate = 'scripts/gates/static/bulk-select-hint-invariant.mjs'
+    const line = `node ${SHARED} ${gate}`
+    const reads = [...footprint(new Set([gate])).paths].filter((path) => !footprint(new Set([SHARED])).paths.includes(path))
+    assert.ok(reads.length > 0, '量具前提:這支閘讀得到共用跑法不讀的路徑')
+    const required = readsOfLine(`env GOVERNANCE_BROWSER_REQUIRED=1 ${line}`)
+    assert.ok(required.files.includes(gate) && reads.every((path) => required.fp.paths.includes(path)))
+    const plain = readsOfLine(line)
+    assert.ok(!plain.files.includes(gate) && !reads.some((path) => plain.fp.paths.includes(path)))
+    assert.ok(footprintHit(gate, plain.fp), '改到閘的檔本身照樣選到')
+  })
   const closures = { 'scripts/test-a.mjs': ['scripts/test-a.mjs', 'scripts/lib/a.mjs'], 'scripts/test-direct.mjs': ['scripts/test-direct.mjs'] }
   const cands = [{ path: 'scripts/test-a.mjs' }, { path: 'scripts/test-direct.mjs' }]
   const picked = selectNightlyHarness(['scripts/lib/a.mjs', 'README.md'], cands, { closureOf: (p) => closures[p] })
@@ -1337,18 +1392,30 @@ for (const [list, bad] of [
     assert.ok(slow.length > 0, '量具前提:core lane 有單支預算超過預設的成員')
     const browser = realInventory.pairedMeta.lanes.filter((l) => l.id !== 'core').flatMap((l) => l.members)
     assert.ok(browser.length > 100, `量具前提:瀏覽器 lane 成員拿得到資料(只有 ${browser.length} 支)`)
-    const want = [...new Set([...NIGHTLY_ONLY.map((e) => e.path), ...slow, ...browser])].filter((p) => !realText.includes(p)).sort()
+    // 成員是閘自己時,檔名在 ci.yml 出現多半只是跑現況;共用跑法點名它才算「已點名」
+    const inPr = gateMetaCommandTargets(realText)
+    const want = [...new Set([...NIGHTLY_ONLY.map((e) => e.path), ...slow, ...browser])].filter((p) => !(isGateMember(p) ? inPr.includes(p) : realText.includes(p))).sort()
     assert.deepEqual(realRemainder.map((r) => r.path), want)
     for (const r of realRemainder) assert.ok(!realCands.some((c) => c.path === r.path), `${r.path} 同時是候選`)
   })
   check('BL-743 真 repo(瀏覽器 lane):改到某支瀏覽器 lane meta-test 閉包裡的模組 → 留夜間清單點名它;對照組:修前的留夜間清單(拿掉瀏覽器 lane)同一個改動點名不到', () => {
     const lanes = realInventory.pairedMeta.lanes.filter((l) => l.id !== 'core')
-    const target = lanes.flatMap((l) => l.members).find((p) => realRemainder.some((r) => r.path === p) && [...importClosure(p)].some((f) => f !== p))
+    const target = lanes.flatMap((l) => l.members).find((p) => realRemainder.some((r) => r.path === p) && [...memberClosure(p)].some((f) => f !== p))
     assert.ok(target, '量具前提:找得到閉包裡有別的檔、而且在留夜間清單的瀏覽器 lane 成員')
-    const module = [...importClosure(target)].filter((f) => f !== target).sort()[0]
+    const module = [...memberClosure(target)].filter((f) => f !== target).sort()[0]
     assert.ok(selectNightlyHarness([module], realRemainder).some((p) => p.path === target), `改 ${module} 沒點名 ${target}`)
     const before = nightlyOnlyRemainder({ inventory: { ...realInventory, pairedMeta: { ...realInventory.pairedMeta, lanes: realInventory.pairedMeta.lanes.filter((l) => l.id === 'core') } }, nightlyOnlyPairs: realPairs, ciCommandText: realText })
     assert.equal(selectNightlyHarness([module], before).some((p) => p.path === target), false, '對照組(修前)竟然點名到')
+  })
+  check('真 repo(成員是閘自己):改到那支閘、或改到共用跑法 → 選中(core)/ 點名(瀏覽器 lane);對照組:改到閉包外的檔不選', () => {
+    for (const [list, name] of [[realCands, '候選'], [realRemainder, '留夜間清單']]) {
+      const own = list.filter((c) => isGateMember(c.path)).map((c) => c.path)
+      assert.ok(own.length > 0, `量具前提:${name}裡有閘自己當成員的`)
+      assert.deepEqual(selectNightlyHarness([own[0]], list).map((p) => p.path), [own[0]], name)
+      const viaShared = selectNightlyHarness([SHARED], list).map((p) => p.path)
+      assert.deepEqual(own.filter((path) => !viaShared.includes(path)), [], `${name}:改共用跑法沒選到全部閘成員`)
+      assert.deepEqual(selectNightlyHarness(['README.md'], list).map((p) => p.path), [], name)
+    }
   })
   const cli = (args) => spawnSync(process.execPath, ['--', 'scripts/gates/static/run-nightly-harness-for-changes.mjs', ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: 'true' } })
   check('BL-743 CLI:留夜間的被碰到 → 第 0 格印 ::warning 指名那一支(標題 BL-743)、結束碼 0;其他格不重複印;改閉包外的檔 → 不印', () => {
@@ -1504,7 +1571,7 @@ for (const [list, bad] of [
   // BL-340「閘的輸入縮到真的讀的」(0.1.0-beta.167):瀏覽器閘的輸入縮到它真的讀的 —— 治理文件(ds-canonical、變更帳本、provider-lifecycle 帳本、範本 package.json)
   // 修前選到 2–8 個瀏覽器 job,全是閘原文裡過寬的路徑字面(整個 packages / DS 套件 / template)或別棵樹的程式被算成候選的
   check('閘的輸入縮到真的讀的(BL-340):只改 ds-canonical 文件 / 變更帳本 / provider-lifecycle 帳本 / 範本 package.json → 瀏覽器 job 一個都不選;對照組:閘真的讀的檔照選、指名該選的 job', () => {
-    for (const file of ['packages/design-system/ds-canonical/rules/work-process.md', 'packages/design-system/ds-canonical/references/ssot-index.md', 'packages/design-system/ds-canonical/fork/consumer/lock.json',
+    for (const file of ['packages/design-system/ds-canonical/rules/work-process.md', 'packages/design-system/ds-canonical/references/ssot-consultation.md', 'packages/design-system/ds-canonical/fork/consumer/lock.json',
       'packages/design-system/ds-changes.json', 'packages/governance/canonical/provider-lifecycle.json', 'template/ds-product-template/package.json', 'template/ds-product-template/README.md']) {
       const r = sel([file])
       assert.equal(r.mode, 'selective', `${file}:${r.fullReasons.join(' / ')}`)
@@ -1642,7 +1709,7 @@ for (const [list, bad] of [
   const BUILD_JOB = 'build-browser-artifact'
   const consumers = Object.keys(ciDoc.jobs).filter((key) => buildUpstreams(ciDoc, ciDoc.jobs[key]).length)
   check('真 ci.yml(BL-499):還原共用建置的 job 都等 build-browser-artifact、都是可略過的瀏覽器 job;建置 job 自己沒有 needs / if、不裝瀏覽器', () => {
-    assert.ok(consumers.length >= 30, `還原共用建置的 job 只有 ${consumers.length} 個 —— 量具沒拿到資料`)
+    assert.ok(consumers.length >= 29, `還原共用建置的 job 只有 ${consumers.length} 個 —— 量具沒拿到資料`)
     for (const key of consumers) {
       assert.deepEqual(buildUpstreams(ciDoc, ciDoc.jobs[key]), ['verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-baseline'].includes(key) ? [BUILD_JOB, 'build-reference-artifact'] : [BUILD_JOB], key)
       assert.ok(selectable.includes(key), `${key} 不是可略過的瀏覽器 job`)
@@ -2243,11 +2310,19 @@ for (const [list, bad] of [
   const scripts = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts
   const tracked = spawnSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout.split('\n').filter(Boolean)
   const real = precommitHandoffProblems({ handoff, hookText, scripts, doc: ciDoc, tracked })
+  // 不進瀏覽器的兩條住 verify-static(2026-12-23 搬過去;那個 job 不依改動略過),其餘三條要瀏覽器,住 verify-browser-datatable
+  const staticLines = ['node scripts/tests/test-distribute-column-widths.mjs', 'node scripts/gates/static/data-table-row-cache-deps-invariant.mjs']
+  const browserLines = real.commands.map((c) => c.command).filter((command) => !staticLines.includes(command))
+  const namesExactly = (problems, commands) => {
+    assert.equal(problems.length, commands.length, JSON.stringify(problems))
+    for (const command of commands) assert.ok(problems.some((p) => p.includes(`「${command}」`)), `沒有指名 ${command}`)
+  }
   check('真 repo:pre-commit 交出去的每一條都在 PR CI、改到每一支觸發檔都選中那個 job;pre-commit 本機不跑(提醒文字裡寫到不算)', () => {
     assert.deepEqual(real.problems, [])
     assert.equal(real.files.length, 3, `量具前提:觸發檔應該是 DataTable 三支,拿到 ${JSON.stringify(real.files)}`)
     assert.equal(real.commands.length, scripts[handoff.alias].split('&&').length, '量具前提:別名拆出的指令數對不上')
-    for (const { command, jobs } of real.commands) assert.ok(jobs.includes('verify-browser-datatable'), `${command} 不在 verify-browser-datatable`)
+    for (const { command, jobs } of real.commands) assert.deepEqual(jobs, [staticLines.includes(command) ? 'verify-static' : 'verify-browser-datatable'], `${command} 住錯 job`)
+    assert.deepEqual([browserLines.length, real.commands.length], [3, 5], '量具前提:別名是三條要瀏覽器的加兩條不進瀏覽器的')
     assert.match(hookText, /npm run test:datatable-invariants/, '量具前提:提醒文字確實寫到別名(否則「echo 不算」這格沒驗到)')
   })
   // 對照組一:ci.yml 拿掉其中一條 → 指名那一條「在 CI 消失」
@@ -2262,15 +2337,17 @@ for (const [list, bad] of [
   // 對照組二:那個 job 改成只在 push 跑 → 同樣算消失(PR 上不跑)
   const pushOnly = structuredClone(ciDoc)
   pushOnly.jobs['verify-browser-datatable'].if = "github.event_name == 'push'"
-  check('對照組:verify-browser-datatable 只在 push 跑 → 每一條都指名在 PR 上消失', () => {
-    const r = precommitHandoffProblems({ handoff, hookText, scripts, doc: pushOnly, tracked })
-    assert.equal(r.problems.length, real.commands.length, JSON.stringify(r.problems))
+  check('對照組:verify-browser-datatable / verify-static 只在 push 跑 → 住那個 job 的每一條都指名在 PR 上消失', () => {
+    namesExactly(precommitHandoffProblems({ handoff, hookText, scripts, doc: pushOnly, tracked }).problems, browserLines)
+    const staticPushOnly = structuredClone(ciDoc)
+    staticPushOnly.jobs['verify-static'].if = "github.event_name == 'push'"
+    namesExactly(precommitHandoffProblems({ handoff, hookText, scripts, doc: staticPushOnly, tracked }).problems, staticLines)
   })
   // 對照組三:依改動選 job 改 column-types.ts 時不選它 → 指名那支觸發檔
-  check('對照組:只改 column-types.ts 時依改動選 job 不選 verify-browser-datatable → 每一條都指名那支檔', () => {
+  check('對照組:只改 column-types.ts 時依改動選 job 不選 verify-browser-datatable → 住那裡的每一條都指名那支檔', () => {
     const selectFor = (file) => (file.endsWith('column-types.ts') ? { mode: 'selective', run: [] } : { mode: 'full', run: [] })
     const r = precommitHandoffProblems({ handoff, hookText, scripts, doc: ciDoc, tracked, selectFor })
-    assert.equal(r.problems.length, real.commands.length, JSON.stringify(r.problems))
+    namesExactly(r.problems, browserLines)
     for (const p of r.problems) assert.match(p, /只改 packages\/design-system\/src\/components\/DataTable\/column-types\.ts 時依改動選 job 不選它/)
   })
   // 對照組四:pre-commit 回到修前那樣在本機跑別名(或直接跑其中一條)→ 指名那一行

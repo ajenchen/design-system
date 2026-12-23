@@ -52,11 +52,11 @@ case "$FILE_PATH" in
   *) exit 0 ;;
 esac
 
+governance_hook_use_after_image
 NEW_CONTENT=$(jq -r ".tool_input.new_string // .tool_input.content // $GOVERNANCE_JQ_EDITS_TEXT" <<<"$INPUT")
 
 # 寫完那份檔 + 豁免 + Check 2 命中,一次算(2026-12-20 BL-760 hook3b 規格核對必修 1):
-#   寫完的樣子:Write = content;Edit / 原生 MultiEdit = 磁碟檔逐筆把 old_string 換成 new_string;拼不出來才退回
-#   「磁碟檔 + 新片段」對「磁碟檔 + 舊片段」(與 check_canonical_propagation.sh E.1 同一個拼法)。
+#   寫完的樣子 = 上面 governance_hook_use_after_image 換好的整份 Write;拼不出來才退回「磁碟檔 + 新片段」對「磁碟檔 + 舊片段」。
 #   第一行印 FILE_EXEMPT(檔頭整檔豁免)或 JUDGE;其後每行一個這次新增、沒有逐行豁免的 Check 2 命中。
 #   Check 2 只擋這次新增的命中(寫入前那份檔已有的同一行不算);CI 靜態重播整份判。
 #   hook 輸入走 stdin(here-string),不放環境變數:Linux 單一環境字串上限 128 KiB、macOS 參數加環境合計 1 MiB,
@@ -83,18 +83,8 @@ if os.path.isfile(path):
 edits = ti.get("edits") if isinstance(ti.get("edits"), list) else None
 pairs = [(e.get("old_string") or "", e.get("new_string") or "") for e in edits] if edits else \
     [(ti.get("old_string") or "", ti.get("new_string") if isinstance(ti.get("new_string"), str) else (ti.get("content") or ""))]
-def after_image():
-    if tool == "Write" and isinstance(ti.get("content"), str):
-        return ti["content"]
-    text = disk
-    for old, new in pairs:
-        if not old or old not in text:
-            return None
-        text = text.replace(old, new, 1)
-    return text
-after = after_image()
-if after is not None:
-    before = disk
+if tool == "Write" and isinstance(ti.get("content"), str):
+    after, before = ti["content"], disk
 else:
     lead = disk + "\n" if disk else ""
     after = lead + "\n".join(n for _, n in pairs)

@@ -599,7 +599,7 @@ run_warning_case "Test 45: 問句(這頁你看過了嗎)→ 不提醒【2026-12-
   "$(quote_turn_transcript '收尾' '這頁你看過了嗎?')"
 
 # Tests 46-51: Mechanism 10b —— 分類器擋下卻沒在回覆講(稽核 #8;
-# governance/memory/reference_auto_mode_sandbox_boundaries.md:47「分類器擋下 = 停在該處並回報」)。
+# governance/memory/reference_auto_mode_sandbox_boundaries.md「分類器擋下 = 停在該處並回報」)。
 classifier_transcript() {
   # $1 = 工具結果文字;$2 = is_error(true / false);$3 = assistant reply;$4(可省)= 記錄層額外欄位(JSON 物件)
   local extra="${4:-}"
@@ -960,11 +960,11 @@ push_case() {
 }
 T93=$(printf '%s\n' "$(rec_user '收尾')" "$(rec_text "$LONG_REPLY")" \
   "$(rec_push '三個檔案都提交了')" "$(rec_result 'Terminal notification sent. Mobile push requested.')" \
-  "$(rec_stop_feedback '🚨 QUOTE-SCOPE BLOCKER(M36a / feedback_propose_discipline.md Sub-rule 8):補一行「原題:」')" \
+  "$(rec_stop_feedback '🚨 QUOTE-SCOPE BLOCKER(M36a / propose-options 技能「引原話或規格行當依據前」):補一行「原題:」')" \
   "$(rec_text "原題:B1 問留言框送出鈕要不要靠左。$LONG_REPLY")")
 push_case "Test 93: 推播 → 被別的 hook 擋 → 補正回覆(回饋不切回合,前面那次推播算數)→ no block" 0 "$T93"
 T94=$(printf '%s\n' "$(rec_user '收尾')" "$(rec_text "$LONG_REPLY")" \
-  "$(rec_stop_feedback '🚨 QUOTE-SCOPE BLOCKER(M36a / feedback_propose_discipline.md Sub-rule 8):補一行「原題:」')" \
+  "$(rec_stop_feedback '🚨 QUOTE-SCOPE BLOCKER(M36a / propose-options 技能「引原話或規格行當依據前」):補一行「原題:」')" \
   "$(rec_text "原題:B1 問留言框送出鈕要不要靠左。$LONG_REPLY")")
 push_case "Test 94: 整條鏈都沒推播 → block" 1 "$T94" "PUSH-NOTIFICATION"
 T95=$(printf '%s\n' "$(rec_user '收尾')" "$(rec_text "$LONG_REPLY")" \
@@ -1159,7 +1159,7 @@ ask_case_one() {
   fi
 }
 ask_case "Test 113: 「要你決定」沒有 scope id 與出處 → block" 1 '這兩種做法要你決定。'
-# 產品取捨的 scope 另要「DS 查過:<spec 檔>:<行>」(0.1.0-beta.168,BL-605;Tests 171a-171h)
+# 產品取捨的 scope 另要「DS 查過:<spec 檔>:<行>」(0.1.0-beta.168,BL-605;Tests 171a-171h)  @cite-fixture(下面兩個檔名加行號是測試資料)
 ASK_DS_CHECKED='DS 查過:packages/design-system/src/components/Dialog/dialog.spec.md:299、toast.spec.md:91,都沒有寫這件事。'
 # 同段另要「它改的規格:」(0.1.0-beta.168,BL-753 ⑤;Tests 180a-180h)
 ASK_SPEC_CHANGED='它改的規格:packages/design-system/src/components/Dialog/dialog.spec.md:299。'

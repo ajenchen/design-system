@@ -1,0 +1,11 @@
+# typography.spec.md 搬出的原文(2026-12-23 規格整理)
+
+> 紀錄,不是規則。這裡是從 `packages/design-system/src/tokens/typography/typography.spec.md` 逐字搬出來的經過、量測、使用者原話與當時的寫法;現行規則只看規格。每一件的第一行寫規則留在規格的哪一段。
+
+## 整頁預設字級的完整對照(兩派)與取捨(2026-11-24)
+
+規則留在 `typography.spec.md`「整頁預設字級(2026-11-24)」。
+
+- 整頁預設寫在 `body`、浮層內文繼承:MUI CssBaseline「Set the `theme.typography.body1` style on the `<body>` element.」([來源](https://raw.githubusercontent.com/mui/material-ui/master/docs/data/material/components/css-baseline/css-baseline.md)),Dialog 內文繼承它,要固定字級的 `DialogContentText` 自己指定 `variant="body1"`([來源](https://raw.githubusercontent.com/mui/material-ui/master/packages/mui-material/src/DialogContentText/DialogContentText.js));Primer CSS 的 body 寫 `font-size: var(--body-font-size, $body-font-size)`、`$body-font-size: 14px !default`([來源](https://raw.githubusercontent.com/primer/css/main/src/base/base.scss)),Primer React Dialog 的 `.Body` 不設字級([來源](https://raw.githubusercontent.com/primer/react/main/packages/react/src/Dialog/Dialog.module.css));Salesforce Lightning(SLDS)在 body 設 `font-size: 0.8125rem`,`.slds-modal__content` 不設、繼承 body([來源](https://cdn.jsdelivr.net/npm/@salesforce-ux/design-system@2.264.3/assets/styles/salesforce-lightning-design-system.css))。
+- 另一派(浮層元件根自己設字級):Ant Design 的 `.ant-modal-body` 寫 `fontSize: token.fontSize`([來源](https://raw.githubusercontent.com/ant-design/ant-design/master/components/modal/style/index.ts));Atlassian `modal-body` 宣告 `font: var(--ds-font-body)`([來源](https://cdn.jsdelivr.net/npm/@atlaskit/modal-dialog@17.3.0/dist/cjs/modal-body.compiled.css));Carbon 的 `.cds--modal-content` 套 `type-style('body-01')`([來源](https://raw.githubusercontent.com/carbon-design-system/carbon/main/packages/styles/scss/components/modal/_modal.scss)),它的 body 只設字重與字體、不設字級([來源](https://raw.githubusercontent.com/carbon-design-system/carbon/main/packages/type/scss/_reset.scss));Fluent 的 `DialogContent` 展開 `typographyStyles.body1`([來源](https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-dialog/library/src/components/DialogContent/useDialogContentStyles.styles.ts))。
+- 取捨【AI 推導 2026-11-24】:第一派一處設定,浮層、範例與產品頁裡沒設字級的文字全部一致;代價是要固定字級的元件得自己設 —— 本 DS 元件本來就各自帶 `text-*`(上方「設計原則」表:font-size 由 token 決定),所以改變的只有原本沒設字級的文字。

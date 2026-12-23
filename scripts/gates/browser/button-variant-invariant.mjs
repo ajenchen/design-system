@@ -413,7 +413,7 @@ function textLinkRenderSelftest(real) {
 // button.spec.md「連結的三種樣子」② ③ 共同的部分「任何容器都是字的盒」。量的是字形本身(Range)的左緣與盒寬,不是 class 有沒有出現(M37)。
 // 三種容器(480px 寬):會撐開子項的 flex flex-col、grid,與一般區塊(對照:本來就不會錯的那一種)。
 // 同一次量測裡另做一份「拿掉 w-fit text-start」的複本:flex / grid 至少一種必須紅並指名差值,否則儀器看不到這種錯 = INSTRUMENT-FAIL。
-// @value-source: packages/design-system/src/components/Button/button.spec.md:211 「三種容器裡字左緣與內文、盒寬與字寬各差 ≤ 1px」
+// @value-source: packages/design-system/src/components/Button/button.spec.md 「三種容器裡字左緣與內文、盒寬與字寬各差 ≤ 1px」
 export const TEXT_LINK_BOX_TOLERANCE_PX = 1
 export function judgeTextLinkBox(m) {
   const bad = []

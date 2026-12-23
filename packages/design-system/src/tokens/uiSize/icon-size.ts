@@ -2,7 +2,7 @@
  * Icon Size SSOT — token 層宣告
  *
  * Owner:本檔 `ICON_SIZE`(`patterns/element-anatomy/item-anatomy.tsx` 照舊 export 同一個 binding,row primitive 的 import 路徑不變)
- * Spec:`packages/design-system/src/tokens/uiSize/uiSize.spec.md` 「Icon Size Tier」段
+ * Spec:`packages/design-system/src/tokens/uiSize/uiSize.spec.md` 「Icon 尺寸 Tier」段
  *
  * ── 為什麼宣告住 token 層 ──
  * Row primitive(MenuItem / TreeView / Sidebar / DropdownMenu / SelectionItem / Item-anatomy 等)與
@@ -31,7 +31,7 @@
  * ```
  *
  * ── 防漂移 ──
- * 1. uiSize.spec.md「Icon Size Tier」段 codify 16/16/16/20 tier(text-based canonical)
+ * 1. uiSize.spec.md「Icon 尺寸 Tier」段 codify 16/16/16/20 tier(text-based canonical)
  * 2. 本 const 程式化 SSOT(type-safe Record<RowSize, number>)
  * 3. Audit Dim「Icon size literal compliance」DS-wide audit-time scan(write-time hook 尚未實作 — 改靠 audit-time + mindset)
  *
@@ -67,7 +67,7 @@ export const ICON_SIZE: Record<RowSize, number> = {
 }
 
 /**
- * Pill 家族(Button / Chip / TabsTrigger)後綴的**下拉箭頭**盒大小(px):xs / sm / md 10、lg 12;
+ * Pill 家族(Button / Chip / TabsTrigger)後綴與 SplitButton 箭頭鈕的**下拉箭頭**盒大小(px):xs / sm / md 10、lg 12;
  * 線粗 `DISCLOSURE_INDICATOR_STROKE_PX`(用 Lucide `absoluteStrokeWidth`,盒縮小線不變細)、顏色跟字同色(不另上色)。
  * 規則與出處住 `components/Button/button.spec.md`「下拉箭頭的尺寸」(user 2026-11-28 核准 C,待辦 BL-043;0.1.0-beta.154 起)。
  * 是 uiSize.spec.md「Icon 尺寸 Tier」的 carve-out:箭頭是附屬指示,比主圖示小一級(主圖示 16 / 20 照舊)。

@@ -2911,6 +2911,7 @@ export const RECOVER_DISPATCH_EVENT = 'recover-published-release'
  * publish 那一格(buildFiveStepStatus 的 staleVersion)判的是同一件事,只是在合併**之後**;這裡把它提前到合併前,
  * 來源同一份:這個版號的 GitHub Release(releasePublishedState,三值)+ 這個 tag 指向的 commit。
  *
+ * 錨:2026-06-08 user 質問「ds push main → template 自動同步」—— 改了出貨內容卻沒升版,產品端重裝到的還是同一版。
  * 要保證的性質:「這次要發的內容,用的是一個還沒發布過的版號」。判法:
  *   這個版號**還沒有** release(明確 404)                    → ok(版號已升,或首發)
  *   讀不到 release(非 404 的失敗)                           → unresolved(儀器失效;讀不到 ≠ 沒發過,M37 第八種形狀)

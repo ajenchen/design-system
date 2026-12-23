@@ -36,7 +36,7 @@ function ProductCategories() {
   }
   return (
     <div className="flex items-center gap-[var(--layout-space-tight)]">
-      {/* @layout-space-magic-ok: Tag ↔ Tag gap 4px(tag.spec.md:234,元件 spec own)(layoutSpace.spec.md:166 同範疇 spec-own) */}
+      {/* @layout-space-magic-ok: Tag ↔ Tag gap 4px(tag.spec.md「圓角與間距」,元件 spec own)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
       <div ref={listRef} role="group" aria-label="商品分類" className="flex flex-wrap gap-1">
         {categories.map((name) => (
           <Tag key={name} color="neutral" onRemove={() => remove(name)}>{name}</Tag>

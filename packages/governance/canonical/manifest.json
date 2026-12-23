@@ -95,12 +95,6 @@
       "required": true
     },
     {
-      "id": "governance-counter-metadata",
-      "ownerRepo": "design-system",
-      "path": "generated/governance/governance-counters.json",
-      "required": true
-    },
-    {
       "id": "audit-coverage-matrix-source",
       "ownerRepo": "design-system",
       "path": "scripts/tools/audit-coverage-matrix.mjs",
@@ -1364,24 +1358,6 @@
       "id": "managed-host-release-binding",
       "ownerRepo": "design-system",
       "path": "infra/governance/release-rings.json",
-      "required": true
-    },
-    {
-      "id": "github-mutation-boundary-contract",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/providers/github-mutation-boundary-contract.json",
-      "required": true
-    },
-    {
-      "id": "github-mutation-boundary-contract-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/github-mutation-boundary-contract.schema.json",
-      "required": true
-    },
-    {
-      "id": "github-mutation-boundary-library",
-      "ownerRepo": "design-system",
-      "path": "scripts/lib/github-mutation-boundary.mjs",
       "required": true
     },
     {

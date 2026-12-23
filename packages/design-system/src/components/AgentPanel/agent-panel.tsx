@@ -142,7 +142,7 @@ import './agent-panel.css'
  * 1. AgentPanel(容器;可拖拉寬度)
  * ──────────────────────────────────────────────────────────────────────── */
 
-/** 產品沒設時的寬度設定(spec「Token」節:面板寬只住這裡,2026-10-15 退役 `--agent-panel-width`)。範圍 / 紀錄 / 實際顯示寬的規則住 app-shell.spec.md「版面規則」§1、§5、§7、§9。 */
+/** 產品沒設時的寬度設定(spec「動畫的值」節:面板寬只住這裡,2026-10-15 退役 `--agent-panel-width`)。範圍 / 紀錄 / 實際顯示寬的規則住 app-shell.spec.md「版面規則」§1、§5、§7、§9。 */
 const PANEL_WIDTH_DEFAULT = 400
 const PANEL_WIDTH_MIN = 360
 const PANEL_WIDTH_MAX = 640
@@ -1061,7 +1061,7 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
         lastAgentIndex = index
       }
     })
-    // 自動捲到最新:掛載時與訊息數增加時捲到底(使用者若已往上捲離底部 > 40px 則不打擾;
+    // 自動捲到最新:掛載時與內容變高時捲到底(使用者若已往上捲離底部 > 40px 則不打擾;
     // 往上捲 = 正在讀舊訊息,不把人拉走);全家族一致,consumer 不自接。
     const logRef = React.useRef<HTMLDivElement | null>(null)
     React.useImperativeHandle(ref, () => logRef.current as HTMLDivElement)
@@ -1168,7 +1168,7 @@ export interface AgentMessageProps extends React.HTMLAttributes<HTMLDivElement> 
  * `flow-root` 讓外距留在這一則裡、量得到,不穿出去跟訊息之間的輪距疊在一起。
  */
 const AGENT_PROSE_CLASSES = [
-  '[&_a]:text-primary [&_a:hover]:text-primary-hover [&_a]:underline-offset-2 [&_a]:underline', // spec:151 長文閱讀需要底線可掃描(2026-09-08 從 hover 才畫改回恆畫)
+  '[&_a]:text-primary [&_a:hover]:text-primary-hover [&_a]:underline-offset-2 [&_a]:underline', // agent-panel.spec.md「4. AgentMessage(訊息)」:長文閱讀需要底線可掃描(2026-09-08 從 hover 才畫改回恆畫)
   'flow-root [&>:first-child]:mt-0 [&>:last-child]:mb-0',
   'break-words', // 長網址 / 長字串斷行,不把回覆撐出面板(BL-146,同使用者泡泡)
   '[&>*+*]:mt-[var(--layout-space-tight)]',
@@ -1452,7 +1452,7 @@ function PromptAttachmentRow({
     // 鍵盤停在 Tag / +N 時焦點框下緣被切掉(列底沒有內距)—— focus-canonical.md「框怎麼畫」:預設往外、四邊完整(SH-clip)。
     // 同 Combobox 單行 Tag 列的 `tagRowOverflowClass`(combobox.tsx:同一份 OverflowTagList、同一個理由;`clip` 不建捲動容器,
     // 不可改成 overflow-x-hidden —— 單軸 hidden 會把另一軸算成 auto)。
-    // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md:285「相互間距 4、距內緣 4」(「7. AgentPromptInput(複合輸入盒)」附件列那一行)
+    // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md「7. AgentPromptInput(複合輸入盒)」附件列「相互間距 4、距內緣 4」
     <div ref={rowRef} className={cn(TAG_ROW_CONTAINER_CLASS, 'flex items-center gap-1 overflow-x-clip px-1 pt-1')}>
       <OverflowTagList
         items={items}
@@ -1552,7 +1552,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
             // @disabled-color-allow: 這個輸入盒沒有 disabled 狀態,placeholder 的 muted 不會跟 disabled 疊在一起(M24 管的是 disabled 元件內的字)——
             // textarea(本檔 :1454)不帶 disabled;props(:1330 AgentPromptInputProps 只繼承 div 的 HTMLAttributes)沒有 disabled 可傳;
             // 外框寫死 fieldChromeVariants({ mode: 'edit' })(:1442);代理進行中(busy,:1337)只把送出鈕換成停止,輸入框照常可打字。
-            // 規格 agent-panel.spec.md:279 外框 =「Textarea edit×default 同一組字串」,沒有停用態。日後若加 disabled,
+            // 規格 agent-panel.spec.md「7. AgentPromptInput(複合輸入盒)」外框 =「Textarea edit×default 同一組字串」,沒有停用態。日後若加 disabled,
             // 照同族 `textarea.tsx#textareaVariants`(K10 那一行)的寫法補 disabled 時 placeholder 換 fg-disabled 的覆寫,並拿掉這段豁免。
             'placeholder:text-fg-muted',
             'field-sizing-content max-h-40',
@@ -2028,7 +2028,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     // 滑過:卡片 = 具名群組 `group/agent-option`,自己不掛任何滑過樣式,只帶動卡內控件(OPTION_RADIO_HOVER /
     // OPTION_CHECKBOX_HOVER,理由與鏡射來源見其上方註解)。命中區 = 整卡(pressOptionCard)= 滑過回饋的範圍。
     const cardClass = 'group/agent-option cursor-pointer rounded-md bg-secondary px-3 py-2'
-    return (
+    const card = (
       <div
         ref={composedRootRef}
         role="group"
@@ -2038,9 +2038,9 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
         onKeyDown={onCardKeyDown}
         className={cn(
           // 繼承 Popover surface:rounded-lg/border/elevation-200;改寫:無下圓角、貼底。
-          'absolute inset-x-0 bottom-0 z-10 flex flex-col overflow-hidden',
+          'flex flex-col overflow-hidden',
           'rounded-t-lg rounded-b-none border border-b-0 border-border bg-surface-raised',
-          'shadow-[var(--elevation-200)]',
+          'elevation-200-apart',
           'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none',
           className,
         )}
@@ -2198,6 +2198,8 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
         </SurfaceFooter>
       </div>
     )
+    // 定位交給外框:陰影自己一層時以它為準,才不會被卡片的 overflow 裁掉(styles/base.css「elevation-200-apart」)
+    return <div data-shadow-apart="" className="absolute inset-x-0 bottom-0 z-10">{card}</div>
   },
 )
 AgentDecisionCard.displayName = 'AgentDecisionCard'

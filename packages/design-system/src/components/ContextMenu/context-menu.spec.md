@@ -22,11 +22,9 @@ ContextMenu 是**在一塊內容上按右鍵打開的動作選單**:檔案列、
 
 **Layout Family**:本元件是 `../../patterns/element-anatomy/item-anatomy.spec.md` 所擁有的 **Family 1(Menu item layout)** 消費者 —— 選單裡的項目**就是** DropdownMenu 的項目(`DropdownMenuItem` / `DropdownMenuCheckboxItem` / `DropdownMenuRadioGroup` + `DropdownMenuRadioItem` / `DropdownMenuSub` 三件 / `DropdownMenuLabel` / `DropdownMenuSeparator` / `DropdownMenuGroup`),外觀、尺寸、狀態、停用原因、鍵盤全照 `../DropdownMenu/dropdown-menu.spec.md`,本元件不另寫一份。
 
-**實作基礎**:DS `DropdownMenu`(受控)+ 放在指標位置的透明錨點(當 `DropdownMenuTrigger`)+ `DropdownMenuContent`。**不另裝** `@radix-ui/react-context-menu`:它的項目零件跟 DropdownMenu 的不通用(兩個套件各自建一份選單 context),要用就得把 DS 的五種項目、停用原因、`Tab` / 子選單 `Esc` 的改寫再做一份(meta-patterns M23:DS 既有 canonical 優先,不另做一套選單外觀)。打開的手勢照 Radix ContextMenuTrigger:右鍵擋掉瀏覽器選單、開在指標位置,觸控 / 筆按住 700ms 算長按,巢狀的觸發區只開最內層(<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L109-L207>)。
+**實作基礎**:DS `DropdownMenu`(受控)+ 放在指標位置的透明錨點(當 `DropdownMenuTrigger`)+ `DropdownMenuContent`。**不另裝** `@radix-ui/react-context-menu`:它的項目零件跟 DropdownMenu 的不通用(兩個套件各自建一份選單 context),要用就得把 DS 的五種項目、停用原因、`Tab` / 子選單 `Esc` 的改寫再做一份。打開的手勢照 Radix ContextMenuTrigger:右鍵擋掉瀏覽器選單、開在指標位置,觸控 / 筆按住 700ms 算長按,巢狀的觸發區只開最內層(<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L109-L207>)。
 
-**為什麼做成元件**(user 2026-11-29 逐字:「我們要做的是通用元件」,整段原話記在待辦 BL-077 的證據;據此的判準「世界級普遍有 → 做進元件」【AI 推導】):右鍵選單在世界級是一個獨立零件或選單的一種打開方式 —— Radix 與 shadcn 有 `ContextMenu`(<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L51>、<https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/context-menu.tsx>);Ant Design 是 `Dropdown` 的 `trigger={['contextMenu']}`,而且這時自動對齊指標位置(`const alignPoint = !!triggerActions?.includes('contextMenu');`,<https://github.com/ant-design/ant-design/blob/cc3be0d7677e19addfa0a5b50557160b35275adb/components/dropdown/dropdown.tsx#L252>);Fluent 是 `Menu` 的 `openOnContext`(<https://github.com/microsoft/fluentui/blob/0cc3a83af4754cfdf76136371b6b89ff800e1a52/packages/react-components/react-menu/library/src/components/Menu/useMenu.tsx#L98>);MUI 用同一個 `Menu` 加 `anchorReference="anchorPosition"` 開在指標位置(<https://github.com/mui/material-ui/blob/e6780ad2aca4dffb311ada5f04ad071d255b4723/docs/data/material/components/menus/demos/context/ContextMenu.tsx#L58-L61>)。2026-12-01 之前 DS 沒有它,唯一的先例是 AgentPanel 入口鈕自組的受控 DropdownMenu + 透明錨點,下游(workspace 分頁右鍵「編輯 / 刪除」)因此做不了(待辦 BL-077)。
-
-**命名**(`../../../ds-canonical/references/naming-conventions.md` 三重測試)【AI 推導】:(1) 對齊既有詞彙:零件名照 DropdownMenu 那一套的形狀 —— `ContextMenu` / `ContextMenuTrigger` / `ContextMenuContent` 對 `DropdownMenu` / `DropdownMenuTrigger` / `DropdownMenuContent`;項目不另取 `ContextMenuItem` 這類別名,直接用 `DropdownMenu*` 項目(同一個元件不取兩個名字);(2) 世界級用這個詞:Radix 與 shadcn 的 `ContextMenu` / `ContextMenuTrigger` / `ContextMenuContent`(<https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/context-menu.tsx>、<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L51>),Ant Design 的觸發值也叫 `contextMenu`(<https://github.com/ant-design/ant-design/blob/cc3be0d7677e19addfa0a5b50557160b35275adb/components/dropdown/dropdown.tsx#L252>);(3) 不撞名:DS 裡 `ContextMenu` 先前只出現在「未來的 ContextMenu」註解,沒有別的意思。
+**命名**【AI 推導】:零件名照 DropdownMenu 那一套的形狀(`ContextMenu` / `ContextMenuTrigger` / `ContextMenuContent`),同 Radix 與 shadcn(<https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/context-menu.tsx>);項目直接用 `DropdownMenu*`,不另取 `ContextMenuItem` 這類別名(同一個元件不取兩個名字)。
 
 ### 與 DropdownMenu 的分界
 
@@ -53,7 +51,7 @@ ContextMenu 是**在一塊內容上按右鍵打開的動作選單**:檔案列、
 |------|------|------|
 | 動作**只**放在右鍵裡 | 同樣的動作另放一個看得到的入口(列上 `⋯` 的 DropdownMenu、工具列按鈕),右鍵當捷徑 | 右鍵選單平常看不到;Apple「Always make context menu items available in the main interface, too.」(<https://developer.apple.com/design/human-interface-guidelines/context-menus.md>) |
 | 觸發點是一顆專門開選單的鈕 | `DropdownMenu` | 見上方「與 DropdownMenu 的分界」 |
-| 選值(選完值留在欄位裡) | `Select` / `SelectMenu` | 同 DropdownMenu「何時不用」 |
+| 選值(值留在欄位裡) | `Select` / `Combobox` / `PeoplePicker` | 同 DropdownMenu「何時不用」 |
 | 很少用、進階的動作 | 放在頁面的「更多」選單或設定頁 | Apple「A context menu isn't for providing advanced or rarely used items」(<https://developer.apple.com/design/human-interface-guidelines/context-menus.md>) |
 | 頁面上一般文字、輸入框 | 不接 —— 留給瀏覽器自己的右鍵選單(複製、貼上、拼字) | 擋掉瀏覽器選單會拿走使用者習慣的功能 |
 
@@ -100,7 +98,7 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 
 同 DropdownMenu「鍵盤操作」與「A11y 預設」(`Esc` 只關最內層、`Tab` 收起全部並往下走、選了項目收起、點外面收起);多一條:
 
-- **在選單外面捲動(滾輪、手指拖)= 收起**。錨點是固定在視窗上的一個點,內容捲走之後選單會指著別的東西 —— DS 的錨定浮層在錨點不在畫面上時藏起來、不指著別處(`OVERLAY_HIDE_WHEN_DETACHED`,`../Popover/popover.spec.md`「錨點不在畫面上」、`../Tooltip/tooltip.spec.md`「邊界狀態」「錨點失去版面」),點錨點量不到「捲走」,改成收起。Fluent 的右鍵選單同一條(「only close on scroll for context」,<https://github.com/microsoft/fluentui/blob/0cc3a83af4754cfdf76136371b6b89ff800e1a52/packages/react-components/react-menu/library/src/components/Menu/useMenu.tsx#L375-L376>)。選單自己裡面捲動不算;`modal` 時背景本來就捲不動,不適用。【AI 推導 2026-12-01:非 modal 的右鍵選單只查到 Fluent 這一家的一手做法;Radix ContextMenu 預設 `modal = true`(<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L51>),modal 選單開著時背景不能捲(`ScrollLockWrapper = disableOutsideScroll ? RemoveScroll : React.Fragment`,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/menu/src/menu.tsx#L441>),不會遇到這一題】
+- **在選單外面捲動(滾輪、手指拖)= 收起**。理由:錨點是固定在視窗上的一個點,內容捲走之後選單會指著別的東西 —— DS 的錨定浮層在錨點不在畫面上時藏起來、不指著別處(`OVERLAY_HIDE_WHEN_DETACHED`,`../Popover/popover.spec.md`「錨點不在畫面上」、`../Tooltip/tooltip.spec.md`「邊界狀態」「錨點失去版面」),點錨點量不到「捲走」,改成收起。不適用:選單自己裡面捲動;傳了 `modal`(背景本來就捲不動)。【AI 推導 2026-12-01:非 modal 的右鍵選單只查到 Fluent 一家的一手做法「only close on scroll for context」,<https://github.com/microsoft/fluentui/blob/0cc3a83af4754cfdf76136371b6b89ff800e1a52/packages/react-components/react-menu/library/src/components/Menu/useMenu.tsx#L375-L376>;Radix ContextMenu 預設 modal,遇不到這一題】
 - 長按打開後手指沒放開就移動到「開始拖曳」的距離(`lib/drag-visual.ts` `DRAG_ACTIVATION_DISTANCE_PX`)= 收起(長按變成拖曳);還沒到長按時間就移動到這個距離 = 不開。
 
 ---
@@ -118,10 +116,14 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 ## 邊界案例
 
 - **停用**:`<ContextMenuTrigger disabled>` 右鍵 / 長按 / 選單鍵都不開,瀏覽器自己的右鍵選單照常出現;觸發區帶 `data-context-menu-disabled`。
-- **暫時不能用的項目 = 停用並說明原因**(`disabled` + `disabledReason`),不藏起來:照 DropdownMenu「邊界案例」停用項的原因(`../DropdownMenu/dropdown-menu.spec.md`,user 2026-11-28「若是變成 disable 狀態按照我們ds的一致設計語言本來就建議要有說明吧？」)。Apple 對右鍵選單的建議相反(「Hide unavailable menu items, don't dim them.」,<https://developer.apple.com/design/human-interface-guidelines/context-menus.md>),與 DS 既有規則衝突時 DS 優先(meta-patterns M23)。載入中 / 沒有可用動作同 DropdownMenu「邊界案例」。
-- **觸發區的狀態**:開著時觸發區帶 `data-context-menu-state="open"`(關著 `closed`),要讓被右鍵的那一列在選單開著時顯示「目前這一列」由產品自己決定要不要上樣式。**觸發區不寫 `data-state` / `data-disabled`**:合到分頁鈕、切換鈕這類自帶狀態的元件上時,那個元件的選中 / 停用記號照舊(0.1.0-beta.158 規格核對前寫了這兩個,分頁的選中記號被蓋成 `closed`、底線消失);同一個思路見 `../../lib/toggle-under-tooltip.tsx`(Tooltip 的狀態改掛 `data-tooltip-state`)。
+- **不能用的項目(條件還沒到,或這個人沒有權限 —— 同 `../BulkActionBar/bulk-action-bar.spec.md`「a11y 預設」)= 停用並說明原因**(`disabled` + `disabledReason`),不藏起來:照 `../DropdownMenu/dropdown-menu.spec.md`「邊界案例」停用項的原因。Apple 對右鍵選單的建議相反(「Hide unavailable menu items, don't dim them.」,<https://developer.apple.com/design/human-interface-guidelines/context-menus.md>),與 DS 既有規則衝突時 DS 優先(meta-patterns M23)。
+- **觸發區的狀態**:開著時觸發區帶 `data-context-menu-state="open"`(關著 `closed`);被右鍵的那一列在選單開著時要不要顯示成「目前這一列」,由產品自己決定。**觸發區不寫 `data-state` / `data-disabled`**:合到分頁鈕、切換鈕這類自帶狀態的元件上時,會蓋掉那個元件的選中 / 停用記號;同一個思路見 `../../lib/toggle-under-tooltip.tsx`(Tooltip 的狀態改掛 `data-tooltip-state`)。
 - **長按之後放開手指**:那一下 click 不算點擊(不開檔、不切分頁);下一次按下才恢復。
-- **打開選單的那一下放開,不選項目**:macOS / Linux 的右鍵在按下時就打開選單、觸控長按打開時手指還在 —— 放開時如果落在選單的項目上,而且離按下的點不到「開始拖曳」的距離(`lib/drag-visual.ts` `DRAG_ACTIVATION_DISTANCE_PX`),那只是放開,**不選項目、選單留著**;用滑鼠按住拖過這個距離到某一項再放開 = 選那一項(按住拖選;觸控長按打開後手指移動照上一條「長按打開後手指沒放開就移動…= 收起」,不是拖選)。不能靠「選單開在指標旁邊、不會蓋到指標」:選單進場時從起始邊滑進來 8px、靠視窗邊時又被往回推,剛打開的幾個影格項目就在指標底下。Radix 的選單項目對「不是在它身上按下」的放開會補一個 click(<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/menu/src/menu.tsx#L704-L709>),本元件在這一下放開時 `preventDefault` 讓它不補(`context-menu.tsx` `ignoreOpeningRelease`);放開、取消或下一次按下就不再攔(Windows 右鍵在放開後才打開,下一次按下就是新的一下)。【AI 推導 2026-12-07:由上一條「長按之後放開手指」、「開在哪裡」與 DS「拖曳 vs 點擊以放開點離按下點的距離判」推出。這不是照搬升版前的行為:0.1.0-beta.160 按右鍵立刻放開選單留著,但按住 30–60ms 再放開一樣會落在項目上並執行(升版前就有的隱患);0.1.0-beta.161 的依賴升版後,離視窗底 40px 處連按下立刻放開也落在「刪除」上並執行(BL-233 同族回歸)。本條兩種一併擋掉】
+- **打開選單的那一下放開,不選項目**:macOS / Linux 的右鍵在按下時就打開選單、觸控長按打開時手指還在,放開時可能剛好落在選單的項目上。看放開的點離按下的點有沒有到「開始拖曳」的距離(`lib/drag-visual.ts` `DRAG_ACTIVATION_DISTANCE_PX`)【AI 推導 2026-12-07,同 DS「拖曳 vs 點擊以放開點離按下點的距離判」】:
+  - 沒到 → 那只是放開,**不選項目、選單留著**。
+  - 到了 → 滑鼠按住拖到某一項再放開 = 選那一項(按住拖選)。觸控長按打開後手指移動這麼遠是收起(見「怎麼收起」),不是拖選。
+  - Windows 右鍵在放開後才打開,下一次按下就是新的一下,不攔。
+  - 不能只靠「選單開在指標旁邊、不會蓋到指標」:選單進場時從起始邊滑進來 8px、靠視窗邊時又被往回推,剛打開的幾個影格項目就在指標底下;Radix 的選單項目對「不是在它身上按下」的放開又會補一個 click(<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/menu/src/menu.tsx#L704-L709>),所以本元件在這一下放開時擋掉它(`context-menu.tsx` `ignoreOpeningRelease`)。
 - **鍵盤打開的位置**:焦點元素很寬(整列可聚焦)時開在那一列的左下,不是滑鼠所在的地方。
 - **選了項目之後那一列被刪掉**:焦點接力照 `../../lib/collection-removal-focus.ts` / DataTable 的列接力(選單關閉時,開啟者不在了 → 還給接力落點),跟從 `⋯` 選單刪除同一條路。
 - **從選單項開對話框**(重新命名):對話框關閉後焦點回到右鍵當下的那個開啟者(`../../lib/overlay-focus-return.ts` 把透明錨點換成開啟者)。
@@ -136,6 +138,7 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 - `../Tabs/tabs.spec.md` — 分頁鈕本身的 `inlineAction`(看得到的入口)
 - `../DataTable/data-table.spec.md` — 表格列的 `⋯` 動作欄(看得到的入口)
 - `../../../ds-canonical/references/keyboard-model-canonical.md` — 彈出框開著時的 `Tab` 與 `Esc`
+- 搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/context-menu.md`
 
 ## A11y 預設
 
@@ -148,7 +151,10 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 - `Esc` —— 只關最內層;關掉主選單時焦點回開啟者(右鍵 / 選單鍵當下的那個可聚焦元素)
 - `Tab` / `Shift+Tab` —— 收起全部層,焦點從開啟者往下 / 往上走一站;右鍵點在不能聚焦的地方時,從被點的元素在文件裡的位置算
 
-**Focus**:預設非 modal(同 DropdownMenu 的理由)。開啟時焦點進選單(鍵盤打開 → 第一項;指標打開 → 選單本身,不反白任何一項);關閉:`Esc` / 選了項目 → 回開啟者,點外面 → 留在點的地方,`Tab` → 下一站,在外面捲動 → 回開啟者但不把頁面捲回去。規則住 `../../lib/overlay-focus-return.ts`「沒有觸發點 + 非 modal」;還的時機與收起動畫中的 `inert` 同 DropdownMenu(`../DropdownMenu/dropdown-menu.spec.md`「A11y 預設」Focus,BL-415)。開啟者 = 右鍵點到的那個可聚焦元素(分頁鈕、列上的鈕;Radix Tabs 這類按下右鍵不會自己聚焦的也算),點到的地方不能聚焦(例:`FileItem` 整列可點、列本身不能聚焦)時取當下握著焦點的元素;兩者都沒有 = 沒有開啟者,`Esc` 後焦點不搬(停在右鍵前的地方)。
+**Focus**:預設非 modal、打開時焦點落在哪(鍵盤打開 → 第一項;指標打開 → 選單本身,不反白任何一項)、點外面留在點的地方、還的時機,全同 `../DropdownMenu/dropdown-menu.spec.md`「A11y 預設」Focus。本元件多兩條:
+
+- **開啟者是誰**:右鍵點到的那個可聚焦元素(分頁鈕、列上的鈕;Radix Tabs 這類按下右鍵不會自己聚焦的也算);點到的地方不能聚焦(例:`FileItem` 整列可點、列本身不能聚焦)時,取當下握著焦點的元素;兩者都沒有 = 沒有開啟者,`Esc` 後焦點不搬(停在右鍵前的地方)。
+- **在外面捲動而收起** → 焦點回開啟者,但不把頁面捲回去。規則住 `../../lib/overlay-focus-return.ts`「沒有觸發點 + 非 modal」。
 
 **觸控**:長按 700ms 打開;iOS 不出系統的連結 / 圖片選單(觸發區 `-webkit-touch-callout: none`,同 Radix,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L162>);Android 自己派的 `contextmenu` 也算長按。
 
@@ -159,5 +165,3 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `agent-panel-fab.spec.md`
-- `dropdown-menu.spec.md`
-- `menu-item.spec.md`

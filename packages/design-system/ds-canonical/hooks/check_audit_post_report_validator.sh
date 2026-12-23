@@ -2,12 +2,12 @@
 # PostToolUse hook: validate `/design-system-audit` final report quality.
 # 2026-05-17 ship — codex Q4 verdict「post-audit stop hook / final report validator」最合理 trigger 位置。
 #
-# Triggers: 任何 Write/Edit 到 `audit-report-*.json` report artifact OR `governance/memory/project_audit_progress.md`
+# Triggers: 任何 Write/Edit 到 `audit-report-*.json` report artifact OR 檔名 `project_audit_progress.md`(稽核進度檔;現在的流程不寫它)
 #           OR `*/C1-final-report*.md`(2026-07-14 加:C.1 決策清單真實載體,原 scope 漏 = Validator H/K 永不 fire)
 #
-# 驗證:
-#   (a) NO-SAMPLE invariant — report 不含「sample top N / subset / pick top X」keyword
-#   (b) matrix-derived full dispatch — report 應列齊當前 dim coverage 紀錄(或明示 N/A 跳過理由)
+# 驗證(其餘會擋的條件見下方各 Validator 段):
+#   (a) NO-SAMPLE invariant — report 不含「sample top N / subset / pick top X」keyword(只提醒,不擋)
+#   (b) 維度涵蓋 — 報告提到的維度號比清單少就記一筆;只有這一筆時不擋也不印,有別的項目一起出現才看得到
 #   (c) audit-prompts.md coverage — 若 missing dim prompt → 擋
 #   (d) deep final report 必須記錄 same-run knowledge-prune + governance-coverage receipt;
 #       progress artifact 缺 receipt 時不擋,當場把提醒交給模型(governanceContext)
@@ -146,7 +146,7 @@ elif [ "$REVIEW_MODE" = unspecified ] && [ "$_HAS_DECISION_ITEMS" -eq 1 ]; then
 fi
 
 # ─ Validator A: NO-SAMPLE ─────────────────────────────────────────────────
-# 清單 = design-system-audit/SKILL.md「禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」」全部 + sampled top / too many to scan;與 stop_self_audit.sh SAMPLE_RE 同一組(2026-12-07 BL-311 對齊,原本少後三項)
+# 清單 = design-system-audit/SKILL.md「禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」」全部 + sampled top / too many to scan
 if grep -qE 'sample top [0-9]+|sampled top|subset|pick top [0-9]+|top hot|sampled components|sample evidence allowed|heavy agent needed|full sweep deferred|too many to scan' "$FILE_PATH" 2>/dev/null; then
   SAMPLE_HIT=1
   WARNINGS="${WARNINGS}\n  ❌ [A] NO-SAMPLE violation:report 含 sample subset keyword,違反 audit-full-sweep canonical(governance/memory/feedback_audit_discipline_full_sweep_deterministic_preflight.md「Sub-rule 1 — NO-SAMPLE 全盤掃」)"
@@ -154,10 +154,12 @@ fi
 
 # ─ Validator B: dim coverage(2026-05-30 M2/M3 fix per laziness-hunt:原 regex `5[01]` 只到 dim 51,
 #   52-88 完全不計（含 PURE-JUDGMENT dim 62/66/68/72）+ 寫死 46。改動態讀 dispatch total + count UNIQUE dim 號）─
-DIM_TOTAL=$(
-  node -- "$HOOK_DIR/lib/audit-report-validator.mjs" \
-    expected-dimensions "$AUDIT_MATRIX" 2>/dev/null || echo 91
-)
+# 清單讀不到 → 量具失效(exit 70),不拿寫死的數字頂著、也不當成沒有缺
+audit_validator() {
+  node -- "$HOOK_DIR/lib/audit-report-validator.mjs" "$@" 2>/dev/null \
+    || governance_hook_integrity_fail "audit validator could not read its input for $1 (generated/governance/audit-coverage-matrix.json or the report)"
+}
+DIM_TOTAL=$(audit_validator expected-dimensions "$AUDIT_MATRIX") || exit 70
 # Counts every dimension notation the corpus actually uses: `dim N`, `維度 N`, `第N維`, and `DN`.
 # A report written in any single notation the counter did not know scored 0 unique dimensions,
 # which silently disabled every dim-gated validator below — including M (2026-08-04 adversarial
@@ -187,10 +189,7 @@ if [ -f "$AUDIT_PROMPTS" ]; then
   # `|| echo 0` 再 append → "0\n0" → 下方 `[ -lt ]` integer error → trigger 失效。改 `|| true` + 取首行。
   # 2026-05-31 fix(infra-audit self-finding):原 `[53 -lt 23]` 是 count-vs-count = 永遠 false = dead gate。
   # 改 SET-MEMBERSHIP:逐個 PURE-JUDGMENT dim 號檢查 audit-prompts.md 有無對應 `## N.` heading,列出缺的。
-  MISSING_PROMPTS=$(
-    node -- "$HOOK_DIR/lib/audit-report-validator.mjs" \
-      missing-judgment-prompts "$AUDIT_MATRIX" "$AUDIT_PROMPTS" 2>/dev/null || echo ""
-  )
+  MISSING_PROMPTS=$(audit_validator missing-judgment-prompts "$AUDIT_MATRIX" "$AUDIT_PROMPTS") || exit 70
   if [ -n "$MISSING_PROMPTS" ]; then
     WARNINGS="${WARNINGS}\n  🔴 [C] audit-prompts.md 缺 judgment dim prompt:dim ${MISSING_PROMPTS} 是 PURE-JUDGMENT 卻無 \`## N.\` rubric → sub-agent 派不出正確 prompt → 必被跳過。補這些 dim 的 prompt 進 audit-prompts.md。"
     TRIGGER_PRUNE=1; CRITICAL_FAIL=1
@@ -200,7 +199,7 @@ fi
 # ─ Validator F: A.1b story-vs-code adversarial pass recorded(2026-05-30 403-finding 偷懶 anchor)─
 #   deep-audit report 必含「每 component 讀 .tsx 逐句比對宣稱」的 story-vs-code verdict。缺 = 該 pass
 #   沒跑/沒記 = 前期偷懶 failure mode。偵測 report 是否含 story-vs-code 證據 keyword;deep-audit 規模
-#   report(提 ≥ 10 dim)卻無此 pass = BLOCKER-class warning(走 prune-chain inject 提醒補跑)。
+#   report(提 ≥ 10 dim)卻無此 pass = 直接擋(exit 2),訊息叫人補跑。
 if [ "$DIM_COUNT" -ge 10 ]; then   # 只對 full/deep-audit 規模 report 要求(小 scoped report 豁免)
   if ! grep -qiE 'story-vs-code|FALSE_CLAIM|claimsVerified|宣稱.*(真實|code)|A\.1b|逐句比對' "$FILE_PATH" 2>/dev/null; then
     WARNINGS="${WARNINGS}\n  🔴 [F] Story-vs-code adversarial pass 缺席:deep-audit report(${DIM_COUNT} dim)無 A.1b per-component story-vs-code verdict 證據。202 FALSE_CLAIM(2026-05-30)正是此 pass 沒跑 → 補跑 A.1b(讀每元件 .tsx + wrap lib 逐句驗 anatomy/a11y/spec 宣稱)再出 report。"
@@ -212,10 +211,7 @@ if [ "$DIM_COUNT" -ge 10 ]; then   # 只對 full/deep-audit 規模 report 要求
   #   judgment dim 無 deterministic script / hook,只能靠「report 含 per-dim 真跑證據」當 proxy。
   #   evidence marker = 「files scanned / DS-wide 全N / file:line cite / 0 findings after 全掃」。
   #   evidence 數 < PURE-JUDGMENT dim 數 → 部分 judgment dim 可能 mention-only(偷懶 risk)。
-  PJ_COUNT=$(
-    node -- "$HOOK_DIR/lib/audit-report-validator.mjs" \
-      pure-judgment-count "$AUDIT_MATRIX" 2>/dev/null || echo 23
-  )
+  PJ_COUNT=$(audit_validator pure-judgment-count "$AUDIT_MATRIX") || exit 70
   EVIDENCE_COUNT=$(grep -oiE 'files? scanned|DS-wide|全 ?[0-9]+ (file|stories|component|spec)|[a-z0-9_.-]+\.(tsx|ts|md):[0-9]+|0 findings|scanned: ?[0-9]+' "$FILE_PATH" 2>/dev/null | wc -l | tr -d ' ')
   EVIDENCE_COUNT=${EVIDENCE_COUNT:-0}
   if [ "$EVIDENCE_COUNT" -lt "$PJ_COUNT" ]; then
@@ -262,11 +258,7 @@ fi
 #   審查狀態由上面 [R] 整份報告判一次。只掃本 hook file scope(audit report / C1-final-report)
 #   的拍板 section;無決策 block(「無待拍板」)= 合法 pass。
 if [ "$_HAS_DECISION_ITEMS" -eq 1 ]; then
-  _K_MISSING=$(
-    node -- "$HOOK_DIR/lib/audit-report-validator.mjs" \
-      missing-decision-evidence "$FILE_PATH" \
-      2>/dev/null || echo ""
-  )
+  _K_MISSING=$(audit_validator missing-decision-evidence "$FILE_PATH") || exit 70
   if [ -n "$_K_MISSING" ]; then
     CRITICAL_FAIL=1
     WARNINGS="${WARNINGS}\n  🔴 [K] 決策品質要件不全:${_K_MISSING} — 每個送 user 拍板的決策必含 (1)SSOT-check(先 grep 既有 canonical/已拍板)(2)≥3 世界級 cite(真 source + URL)(3)設計語言/原則 fit。缺 = 該題不成熟,退回研究,禁送 user。"

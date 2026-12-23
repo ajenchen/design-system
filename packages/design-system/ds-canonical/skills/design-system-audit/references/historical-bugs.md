@@ -1,6 +1,6 @@
 # Bug Classes This Skill Prevents
 
-Curated from canonical governance history plus audit runs. Each entry names the bug class, how it originally slipped in, and which audit catches it.
+**這是紀錄,不是規則,也不整份讀。** 規則或規格指到哪一段,就讀那一段;沒有指標時,先搜元件名、M 編號或日期,再讀搜到的那一段。段裡寫的做法與現行規則不同時,照現行規則。
 
 ---
 
@@ -92,52 +92,6 @@ Curated from canonical governance history plus audit runs. Each entry names the 
 
 ---
 
-## Chart of audit → bug class（2026-04 歷史對照:當時 27-audit numbering,Groups A–K;現行 dim 編號與 Groups A–Q 以 `SKILL.md`「The audit dimensions」為準）
-
-### Group A — Correctness (P0)
-| Audit | Primary bug class | Secondary |
-|-------|-------------------|-----------|
-| 1. cva defaultVariants 三方漂移 | Three-way default drift | Family classification |
-| 2. SSOT dead link | Dead link pointers | Heading drift |
-| 3. SSOT reciprocal | Missing reverse pointer | Cross-spec inconsistency |
-| 4. Tailwind v4 / tailwind-merge grep | `[--foo]` silent fail | Unregistered utility strip |
-| 5. Token 消費紀律 | Hardcoded hex / rgba | Raw pixel values |
-
-### Group B — Spec hygiene (P1)
-| Audit | Primary bug class | Secondary |
-|-------|-------------------|-----------|
-| 6. Spec Rule A 文字品質 | Spec text pollution | Visual description leaks |
-| 7. Spec Rule B 邊界案例 | Missing boundary coverage | Scope misapplication |
-| 8. 7-維度 對標覆蓋 | Missing DS dimension | Thin spec |
-
-### Group C — Code conformance (P1)
-| Audit | Primary bug class | Secondary |
-|-------|-------------------|-----------|
-| 9. shadcn passthrough 完整度 | Missing forwardRef / displayName | Missing ...props / cva export |
-| 10. a11y 基本覆蓋 | Missing aria-label | Non-button onClick |
-
-### Group D — Story layer (P1)
-| Audit | Primary bug class | Secondary |
-|-------|-------------------|-----------|
-| 11. Story 三層齊全 | Missing stories layer | Internal vs Components 誤分 |
-| 12. Story 人話範例 | Placeholder / abstract labels | Extreme unrealistic |
-| 13. Anatomy Figma-inspect 完整度 | Missing sections / dev-lang | Density dual / no swatches |
-
-### Group E — System-level (P1)
-| Audit | Primary bug class | Secondary |
-|-------|-------------------|-----------|
-| 14. 命名一致性 | Folder/file case mismatch | H1 heading drift |
-| 15. Canonical governance + generated projection 一致性 | Internal contradictions | Dead internal references |
-
-### Group F — Architecture compliance (P1, session-learned)
-| Audit | Primary bug class | Secondary |
-|-------|-------------------|-----------|
-| 16. Layout Family 宣告 | 元件缺 Family declaration | 系統遊離 |
-| 17. Prop value 跨元件認知衝突 | 同 literal 不同語義 | 違反命名三重 test #3 |
-| 18. shadcn compat alias 回流 | `npx shadcn add` 遺留 alias | 硬寫 Tailwind shadow |
-
----
-
 ## Meta-Pattern layered index (2026-04-21 rebuild)
 
 After the 2026-04-21 governance rebuild, each historical bug maps to one of the Meta-Patterns in `packages/design-system/ds-canonical/rules/meta-patterns.md`. The index below is the canonical mapping; specific bug classes are kept below as historical context, but future bugs should be classified into a Meta-Pattern first.
@@ -148,6 +102,7 @@ After the 2026-04-21 governance rebuild, each historical bug maps to one of the 
 - **Input `variant="bare"`**(2026-04-20):FileViewer ZoomInput 發明新 variant 未先 grep 既有 Input variant 值;事後 codify 進 Input spec 但 discovery pattern 有誤(不該先發明)
 - **Row 硬刻 `<div><Icon/><span/><Button/></div>`**(反覆發生):應用 MenuItem + slot components
 - **Loading overlay 手刻 `<div absolute inset-0 flex center>`**(反覆發生):應用 `<Empty icon={<CircularProgress/>}/>` 或 Input `loading` prop(現行:loading 用 `<Skeleton>` 或 `role="status"` 包 `<CircularProgress>`,Empty 不當 spinner-only loading host —— `empty.spec.md`「禁止事項」)
+- 關閉鈕用 Button 還是 Inline Action 的分界 2026-04-22 定案,走 item-anatomy「Predicate」SSOT
 
 ### M2 — 消費 3rd-party lib 必驗 rendered DOM
 
@@ -159,6 +114,7 @@ After the 2026-04-21 governance rebuild, each historical bug maps to one of the 
 ### M3 — Portal 逃逸 subtree context
 
 - **FileViewer DropdownMenu dark subtree 變亮**(2026-04-20 / AR26):Portal 到 document body,不繼承 FileViewer `data-theme="dark"` subtree,需顯式 forward + 強制 `bg-surface-raised` 等 dark token class
+- **密度規則的演變**:早期部分 overlay(Popover / Tooltip)刻意 lock `md` 非 inherit(當時 density.spec.md 明訂);2026-11-11 起改為浮層預設不鎖、禁用 `data-density` master switch,見 `density.spec.md`「Canonical 情境 1」與 meta-patterns M3
 
 ### M4 — Group 元件必隔離 fieldCtx
 
@@ -169,6 +125,7 @@ After the 2026-04-21 governance rebuild, each historical bug maps to one of the 
 
 - **DateGrid today + selected bar 色隱形**(2026-04-21):today bar 用 `bg-primary` 藍色,selected cell bg 也是藍色 → bar 隱形;正解 `[&[data-selected=true]>button]:after:bg-on-emphasis` 在 selected 時切白
 - **DateGrid today bar 過於貼近 button 邊**(2026-04-21):`bottom-[2px]` 離 button 底太近,視覺「黏邊」;正解 `bottom-[5px]` 貼近數字行底
+- **DatePicker 另外兩種疊加**:`hover + disabled` 時 ring 仍顯示;`range + today` 時兩個指示器重疊
 
 ### M6 — Stakeholder gate 強制進階稽核
 
@@ -184,27 +141,9 @@ After the 2026-04-21 governance rebuild, each historical bug maps to one of the 
 
 ---
 
-## Meta-Pattern M1-M17 origins(2026-04-24 搬自舊 provider bootstrap 3rd column)
+## Meta-Pattern M7-M17 origins(2026-04-24 搬自舊 provider bootstrap 3rd column)
 
-Each Meta-Principle 起源於具體 bug 類型。Canonical `rules/meta-patterns.md` M-row 第 3 欄壓到 ≤80 字,完整歷史在這。
-
-### M1 — 視覺決策前必消費 SSOT
-自發明 `variant="bare"` / Sheet 表單 gap 沒用 layout-space token / Header 高度沒用 `--chrome-header-height` / Row 沒用 item-anatomy / Toolbar 按鈕群 gap 不對齊 action-bar canonical。2026-04-22 dismiss Button/Inline Action 分界後走 item-anatomy「Predicate」SSOT。
-
-### M2 — 消費 3rd-party lib 必驗 rendered DOM
-react-day-picker `data-range-*` attribute 不存在(我們 CSS selector 無效);react-zoom-pan-pinch fit-to-page 算錯(混淆 object-contain 跟 transform scale);wheel step 10% 太粗。任何 lib 升級可能 silent breakage。
-
-### M3 — Portal 逃逸 subtree context
-DropdownMenu 在 dark subtree 變亮(theme 未 forward);density 規則:部分 overlay(Popover / Tooltip)刻意 lock `md` 非 inherit(當時 density.spec.md 明訂;2026-11-11 起改為浮層預設不鎖、禁用 `data-density` master switch,見 `density.spec.md`「Canonical 情境 1」與 meta-patterns M3);未來任何 Portal 元件都要檢視。
-
-### M4 — _Group 元件必隔離單 item 的 fieldCtx
-Checkbox 在 CheckboxGroup 內所有 label 抑制(所有 item 共用 fieldCtx.id + hasFieldWrapper → label 重複被抑制 / 所有 item 共用 id 點擊只 toggle 第一個)。未來任何 `*Group` 類容易犯同樣模式。
-
-### M5 — 視覺 canonical 必 spec 聲明所有 state 疊加
-DatePicker `today + selected`:藍 bar 疊在藍底隱形;`hover + disabled`:ring 仍顯示;`range + today`:指示器重疊。單一 state 有定義不夠,必聲明所有兩兩 / 三疊加。
-
-### M6 — Stakeholder-visible 產出強制進階稽核
-2026-04-20 FileViewer 初版不看 action-bar spec / button 間距錯 / dismiss 用 Button / header 沒 token / 視覺不整齊就上給人看;被 user 發現 AR26-38 共 8+ 項。若 merge 前過 /component-quality-gate Phase 4.5 進階模式 + /visual-audit 兩層,多數應當場攔下。
+每一條起源於哪一種具體的錯。M1–M6 的在上面「Meta-Pattern layered index」。
 
 ### M7 — 新 protocol 必 cross-check 既有 Meta-Principle
 2026-04-21 `principle-audit-protocol.md` v1 寫完沒套 Phase 0 全掃到 D6b/D6c,被 user 抓到「這也是跟一致性有關」才補。AI 寫新東西時套用既有原則有盲點,寫完必反向檢視。
@@ -272,6 +211,9 @@ DatePicker `today + selected`:藍 bar 疊在藍底隱形;`hover + disabled`:ring
 - 2026-05-20 AppShell-vs-Sidebar drift:simplified mock + jargon + wrong variant + 不消費 primitive props(M23(d) 起源)。
 - 2026-06-04 upload-manager 面板手刻 header + 殼(`py-2`≠`py-tight` / `rounded-md`≠`lg` / `border-divider`≠`border` / `bg-surface`≠`raised`),既有 3 道網全漏(R1-C 要 absolute+dismiss / `_chrome_header_handcraft` skip stories / R7-R8 只比已註冊 primitive 名)→ adversarial workflow 抓 + 加 R9 補洞。Hook `check_datatable_invariants.sh`(r2 folded,2026-06-11)+ `check_story_invariants.sh` R8/R9。
 - forcing-function 教訓原文(2026-11-21 knowledge-prune WP-META,D3-06,從 meta-patterns.md M23 第 2 欄逐字搬來;規則句收成 meta-patterns「判斷 meta-principle 是否漏寫的 test」重犯那一條,M23 原處留指標):**forcing-function 教訓**:M1/M23(d) 是 mindset,但 mindset 沒有完整 hook 兜底 = 紙老虎(會憑印象手刻);新場景若既有 hook 無 antiPattern 覆蓋 → 補 hook rule 才算落地。
+- **2026-06-06 發明新分類框架**(原住 `feedback_consume_existing_classification_ssot.md`,2026-12-23 逐字搬來):2026-06-06 user 問 Storybook 分類是否完美無疑義,我連發明「intent-based 判準」→「4 組 Foundations + R1-R4」兩套新框架,疊在既有 `packages/design-system/src/story-governance/category-matrix.json` 上。對抗式 workflow 打爆我的版本:命名漂(我造的「Foundations」≠ codebase 實際 `Tokens`)、漏掉第 5 類 template、R1-R4 全落在 `category-classification-invariant.mjs` 明文排除的 judgment 區。既有 5-category SSOT(token/component/pattern/internal/template + folder/internal-flag/title 三訊號)本來就更簡單、77/77 PASS、零疑義。**「朝三暮四」的根因 = 沒先消費既有就發明。** user 多輪糾正「為何一個問題就讓你變來變去」。
+- **2026-06-06 沒讀規格就用元件**(同上):寫 Header Anatomy story 沒讀 `button.spec.md` 就擺按鈕 → 吃到 Button 預設(當時=primary 藍),截圖視覺稽核才抓到。
+- **2026-10-06 一致性問題跑去比別家**(同上):2026-10-06 anchor:user 問「不限」打字時的值顯示「難道不應該要一致?」,我派研究去比 Ant / MUI / react-select,user 原話:「你他媽給我去研究其他ds要幹嘛？應該是要確保我們DS自身有一致性才對」。改成只盤點 DS 內部後才看出真相:欄位上用文字顯示的值一碰到打字就讓位(Select 單選、PeoplePicker 單人),只有「不限」與多人只選 1 位兩處偏離。**How**:一致性類問題 → (a) 盤點 DS 內所有同型情境並實測;(b) 從規格歸納 DS 自己的規則;(c) 標出偏離者與其由來(git blame + 當時有無 user 原話);外部 benchmark 只在 DS 沉默、且 user 要的是「世界級怎麼做」時才查(M23 先於 M8)。
 
 ### M30 — Wrapper-vs-primitive schema unify
 2026-05-10 PeoplePicker multi-mode 漏 avatar:`Combobox.SelectOption = { value, label }` weak schema(跟 `Select.SelectOption` 同名不同 fields)+ `Combobox.menuOptions` mapping 只 forward 2 fields → dropdown rows 永遠純文字。user 抓「為什麼之前會把 people picker 改壞 + 還有沒有其他東西也改壞」。Round 1 commit `561945b` 修(Combobox extends + forward 全 field)+ Round 2 codify。
@@ -439,7 +381,7 @@ consumer 裝得上,由 beta.143 以 incident release 取代(帳本尾端改成 `
 
 - **2026-09-23 同一格再犯(儀器版)**:#161 併進 main 後 PR #160 與 main 衝突,GitHub 對有衝突的 PR **不啟動 pull_request workflow**,兩個 commit 只剩 Netlify 與 pull_request_target 的 4 個 check;我的 PR 監看腳本印「4/4 completed, red=[]」十輪,我照著回報「CI 都在跑」。「沒有紅」不是「有跑」:必過項**不存在**要以儀器失效紅,不是當綠燈等 —— 監看器改成「全部完成而必過項不存在 → MONITOR-BROKEN」。同根第二個:重拍 workflow 檔永遠來自 main、程式碼來自 target_ref,main 的 yml 呼叫 #161 才加的腳本,分支上沒有 → run #298 MODULE_NOT_FOUND;分支併 main 後才拍得成。判準:凡「拿 main 的流程跑分支的碼」,先問「流程引用的檔案在分支上有沒有」。
 
-- **2026-09-24 同一格再犯(產生檢視版,而且這次是 P0 批准閘整場消失)**:`check_substantive_edit_approval_preflight.sh` 從 PreToolUse 第 7 群搬到新的第 8 群,`registrations.json` 改對了、`git index` 裡的 claude 的產生 hook 設定檢視 也改對了,**但工作樹那份還停在 7 群** —— 而 Claude Code 在 session 開場就把工作樹那份讀進去凍住。結果:那道閘在舊群組已被移走、新群組沒有任何入口,**整場零覆蓋、零訊號**;事後還有 11 個受治理檔案被寫成「都過了 P0 閘」,實際上是「沒有任何東西攔它」。既有的兩支閘都看不到這裡 —— `gate-reachability-invariant.mjs` 查的是「腳本有沒有被執行面呼叫」(它有,registrations 有寫),`ci-gate-coverage.mjs` 查的是「npm script 有沒有接進 CI」(不相關)。斷的是**產生檢視**那一層。**拿 runtime 當儀器是全盲**:派工器是被那份過期檢視叫起來的,缺掉的那一群結構上不可能被觀察到。新閘 `scripts/gates/static/provider-view-group-reachability-invariant.mjs`(required CI)離線比對兩份文件,另在 `session_start_governance_check.sh` Check 12 補一層「你**現在這個 session** 手上的檢視有沒有缺群組」—— CI 那支擋的是「送出去的東西」,SessionStart 那支擋的是「你手上的東西」,兩者不可互相代替。
+- **2026-09-24 同一格再犯(產生檢視版,而且這次是 P0 批准閘整場消失)**:`check_substantive_edit_approval_preflight.sh` 從 PreToolUse 第 7 群搬到新的第 8 群,`registrations.json` 改對了、`git index` 裡的 claude 的產生 hook 設定檢視 也改對了,**但工作樹那份還停在 7 群** —— 而 Claude Code 在 session 開場就把工作樹那份讀進去凍住。結果:那道閘在舊群組已被移走、新群組沒有任何入口,**整場零覆蓋、零訊號**;事後還有 11 個受治理檔案被寫成「都過了 P0 閘」,實際上是「沒有任何東西攔它」。既有的兩支閘都看不到這裡 —— `gate-reachability-invariant.mjs` 查的是「腳本有沒有被執行面呼叫」(它有,registrations 有寫),`ci-gate-coverage.mjs`(2026-12-23 退場、檔案已不存在,由前者接手)查的是「npm script 有沒有接進 CI」(不相關)。斷的是**產生檢視**那一層。**拿 runtime 當儀器是全盲**:派工器是被那份過期檢視叫起來的,缺掉的那一群結構上不可能被觀察到。新閘 `scripts/gates/static/provider-view-group-reachability-invariant.mjs`(required CI)離線比對兩份文件,另在 `session_start_governance_check.sh` Check 12 補一層「你**現在這個 session** 手上的檢視有沒有缺群組」—— CI 那支擋的是「送出去的東西」,SessionStart 那支擋的是「你手上的東西」,兩者不可互相代替。
 
   **而新閘的第一版自己就犯了它要防的那條(M37)**:它拿「`registrations.json` 裡有幾群」當「這個 provider 該派工哪幾群」,於是對 codex 報假紅 —— codex 的 `runtime.transcript.stability` 是 `unstable-opaque`,而該群唯一的 hook 宣告 `transcript: "stable-required"`,依 `resolveProviderHookEligibility` 它對 codex **本來就不適用**,那一群在 codex 檢視裡不存在是正確的。修法是**逐 provider 呼叫產生器用的同一支適用性函式**,不自己重寫規則;selftest 為此加了第四格對照組(同一份過期檢視:對 claude 必紅、對 codex 必綠)。判準再記一次:**寫完閘立刻問「我拿來判斷的這個值,在它要防的那種事故裡還成立嗎」,而且要用一個不是拿來建構它的 provider / 元件去試打。**
 
@@ -664,8 +606,8 @@ meta-patterns.md 每個 session 都讀;M23 / M32 / M36 / M37 第 2 欄裡有日�
 ### feedback_propose_discipline.md Sub-rule 8 的 Anchor 2–4 與「規格行不做機械檢查」評估
 
 > **Anchor 2(2026-11-15,第四犯)**:原話「bulkactionbar原本就是正確正常的，你他媽不要給我改壞喔」(10-21 那份 user 回答原話檔第 18 行;工作資料夾不進版控)的原題是「B1 附圖 BulkActionBar」—— B1 問留言框送出鈕要不要靠左,BulkActionBar 只是對照圖;當時 AI 解讀欄寫成「BulkActionBar 一律不動」= 把範圍讀寬,11-11 因此擱置說明頁小標(C11);11-15 審查代理拿這筆摘要說 A13 的說明頁小標修正「跟 C11 擱置衝突」,主線沒核原題就撤回。user 11-15 第一則(‘…‘ 內是 user 引我的原句;〔…〕是本檔略去的不進版控檔案路徑,其餘逐字):「‘審查發現它跟交接清單 C11「擱置」那條衝突。我查到你 10-21 的原話：「bulkactionbar原本就是正確正常的，你他媽不要給我改壞喔」（〔原話檔路徑與行號〕）。‘我指的是元件本身或是範例本身，你確定你有理解我的意思？還是你又去脈絡化了？若是的話，真的是非常可惡，我已經警告過你多少次不要把我的回覆去脈絡化解讀，root cause 到底是什麼？？？」;第二則:「你要確保你他媽不會一直重蹈覆徹，之前有警告過你不要把我的回覆去脈絡化，然後就導致你不斷浪費我的token 做很多沒意義的回覆的查證，甚至導致每件任務的執行都變得很慢，你他媽可以先研究看看到底要怎麼取得平衡，到底怎樣最有效率嗎？？？不要一直重蹈覆轍，我要你不要去脈絡化也不要浪費我的token」。**為什麼重犯【AI 推導 2026-11-15】**:規則只住在這份檔;索引那一行沒提到它;沒有任何機械檢查;審查代理拿摘要(AI 解讀欄 + 交接清單)說「衝突」,主線沒核原題就照做。
-> **Anchor 3(2026-11-24,第五犯 —— 這次是規格行)**:問 user 行事曆的詳情浮層要怎麼編輯時,題目寫「DS 的就地編輯規範寫「單一欄位適合就地編輯，多欄位一次編輯用表單」(inline-edit.spec.md:132-143)」,並把「單一欄位就地改，日期時間開對話框」標成建議;那句是子代理的摘要,主線問之前沒讀過這份規格(主線第一次讀規格原文是 user 回這題之後;提問前只在子代理的研究檔讀過那句摘要,另有一次無關的 grep 順帶列出 `:48`,不是 :132-143 那兩段)。原文 `packages/design-system/src/components/InlineEdit/inline-edit.spec.md:135-136`(「何時用」段)「detail pane metadata 就地編輯」「這個值大部分時間是被閱讀的,偶爾才編輯」支持就地編輯;`:143`(「何時不用」段)「多欄位一次編輯 → 用表單(進入一次編輯全部欄位)」講的是一次進入、編輯全部欄位的表單,不適用閱讀優先的詳情。user 原話:「你指的設計系統寫的那個原則是我說的嗎？你是不是又不按照工作流程，然後去脈絡化亂解讀？整個內容是以檢視為主同時支援編輯的情況就會使用就地編輯這類元件吧？你仔細查證ds是否這樣說？以及這樣說是否合理？以及你他媽是否又去脈絡化？工作流程已經有明文規範怎麼做是有效率且可以同時避免去脈絡化的吧？」。**為什麼重犯【AI 推導 2026-11-24】**:本條原本只點名 user 原話與子代理的「引文推論」,規格行沒被點名,主線就把子代理的規格摘要當成可以直接轉述的事實,而摘要早把「何時用」「何時不用」兩段壓成一句,適用對象在轉述前就不見了。
-> **Anchor 4(2026-11-24,第六犯 —— 這次是子代理的題目框架)**:行事曆稽核子代理拿 390px(手機的寬度)實測,題名「窄螢幕」(G8);規格草稿照寫成「窄螢幕怎麼辦?」,主線派的世界級研究又把主題寫成「窄螢幕 / 手機月檢視」,最後整題轉成問題丟給 user;中間沒有任何一層比對 DS 既有立場 —— `packages/design-system/src/tokens/typography/typography.spec.md`「設計哲學」(1)「DS 主場景是 desktop」、`packages/design-system/ds-canonical/references/hit-area-canonical.md:195-202`(user 2026-09-24 裁示:本 DS 的目標裝置是滑鼠指標,不採納觸控尺寸建議)。user 原話:「我們ds難道沒說過我們是以支援桌機為主嗎？你是否忘記這件事？若是如此，root cuase?以及若有rwd也是以桌機的rwd為主吧？」。**為什麼重犯【AI 推導 2026-11-24】**:本條原本只點名「引文」(user 原話、規格行)要放回原題 / 原段落核對,子代理產出的題目本身(拿哪個寬度量、題名、選項)沒被點名,主線就把題目框架當成中性事實逐層照轉(稽核 → 草稿 → 研究題目 → 問 user),每一層都沒先查 DS 對這個主題的既有立場。
+> **Anchor 3(2026-11-24,第五犯 —— 這次是規格行)**:問 user 行事曆的詳情浮層要怎麼編輯時,題目寫「DS 的就地編輯規範寫「單一欄位適合就地編輯，多欄位一次編輯用表單」(inline-edit.spec.md,題目當時附了行號 132-143)」,並把「單一欄位就地改，日期時間開對話框」標成建議;那句是子代理的摘要,主線問之前沒讀過這份規格(主線第一次讀規格原文是 user 回這題之後;提問前只在子代理的研究檔讀過那句摘要,另有一次無關的 grep 順帶列出 `:48`,不是 :132-143 那兩段)。原文 `packages/design-system/src/components/InlineEdit/inline-edit.spec.md`(「何時用」段)「detail pane metadata 就地編輯」「這個值大部分時間是被閱讀的,偶爾才編輯」支持就地編輯;`:143`(「何時不用」段)「多欄位一次編輯 → 用表單(進入一次編輯全部欄位)」講的是一次進入、編輯全部欄位的表單,不適用閱讀優先的詳情。user 原話:「你指的設計系統寫的那個原則是我說的嗎？你是不是又不按照工作流程，然後去脈絡化亂解讀？整個內容是以檢視為主同時支援編輯的情況就會使用就地編輯這類元件吧？你仔細查證ds是否這樣說？以及這樣說是否合理？以及你他媽是否又去脈絡化？工作流程已經有明文規範怎麼做是有效率且可以同時避免去脈絡化的吧？」。**為什麼重犯【AI 推導 2026-11-24】**:本條原本只點名 user 原話與子代理的「引文推論」,規格行沒被點名,主線就把子代理的規格摘要當成可以直接轉述的事實,而摘要早把「何時用」「何時不用」兩段壓成一句,適用對象在轉述前就不見了。
+> **Anchor 4(2026-11-24,第六犯 —— 這次是子代理的題目框架)**:行事曆稽核子代理拿 390px(手機的寬度)實測,題名「窄螢幕」(G8);規格草稿照寫成「窄螢幕怎麼辦?」,主線派的世界級研究又把主題寫成「窄螢幕 / 手機月檢視」,最後整題轉成問題丟給 user;中間沒有任何一層比對 DS 既有立場 —— `packages/design-system/src/tokens/typography/typography.spec.md`「設計哲學」(1)「DS 主場景是 desktop」、`packages/design-system/ds-canonical/references/hit-area-canonical.md`「本 DS 不採納觸控尺寸建議」(user 2026-09-24 裁示:本 DS 的目標裝置是滑鼠指標,不採納觸控尺寸建議)。user 原話:「我們ds難道沒說過我們是以支援桌機為主嗎？你是否忘記這件事？若是如此，root cuase?以及若有rwd也是以桌機的rwd為主吧？」。**為什麼重犯【AI 推導 2026-11-24】**:本條原本只點名「引文」(user 原話、規格行)要放回原題 / 原段落核對,子代理產出的題目本身(拿哪個寬度量、題名、選項)沒被點名,主線就把題目框架當成中性事實逐層照轉(稽核 → 草稿 → 研究題目 → 問 user),每一層都沒先查 DS 對這個主題的既有立場。
 >
 > (Sub-rule 8「How to apply(效率版)」段尾原文:)**規格行這一款不做機械檢查(2026-11-24 評估)**:出事那句寫在問 user 的題目裡,8b 只在回合結束時看最後一則回覆,看不到,而且 user 當下已經看到;改成「回覆引 `*.spec.md:行號` + 同句有建議 / 撤回類字眼 + 回覆裡沒有該行所在段標題」,在 4 個真實 session 的 371 則回合結尾回覆上量,命中 4 則、出事那句 0 命中,命中的 1 則是回報剛改完的那一行,其餘 3 則要照抄的是「States」「Escape hatch — config 表達不出時的 10% case」這類段標題,照抄進回覆只多一道儀式,不會多比對一次情境;要抓到出事那種,得另掛提問前的攔截、再追蹤每段引文是主線自己讀的還是代理給的 —— 那是為流程另建工具(`packages/design-system/ds-canonical/rules/work-process.md`「每一包」第 7 點),而且「寫了段標題」≠「比對過情境」。
 

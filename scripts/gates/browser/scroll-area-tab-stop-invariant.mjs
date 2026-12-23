@@ -43,7 +43,7 @@
 //   保證: ScrollArea 的捲動區只有內容放不下(任一軸真的捲得動,scroll distance > 1px)時才是 Tab 停點 —— 放得下的對話框 / 側邊面板 /
 //         AgentPanel 新對話 / FileViewer 不多一站;放不下的「長內容」對話框主體仍是停點(鍵盤捲得到)。量的是 viewport 的 tabindex 與捲動距離本身,不讀 class。
 //   紅: 對照組 = 0.1.0-beta.157 建置(viewport 一律 tabindex=0):A 在四則範例都紅、各指名範例與 viewport(BL-042 commit dffbf398 訊息);
-//       --selftest 判定表:修前形狀、放不下卻沒有停點兩格必紅,meta-test scripts/tests/gates/browser/test-scroll-area-tab-stop-invariant.mjs 兩面都跑。
+//       --selftest 判定表:修前形狀、放不下卻沒有停點兩格必紅,現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //       (C)對照組 = 0.1.0-beta.168 修前建置(Root 沒有框圖層):ScrollArea「橫向產品表」淺色 1772 點、深色 721 點沒畫出,各指名蓋在上面的表頭格;
 //       --selftest 判定表另三格(被蓋、量不到、一則都沒量)必紅。
 //   綠: 修後建置必綠;量的是 DOM 的 tabindex 與 scrollHeight - clientHeight / scrollWidth - clientWidth(穩態值,不是時間取樣),每則先等被量的

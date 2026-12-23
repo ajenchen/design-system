@@ -59,11 +59,11 @@ packages/design-system/ds-canonical/references/ssot-consultation.md 強制:
 新元件 tsx 開頭必列本檔消費的 components / patterns / tokens / spec(沒列 = 自創 = mindset #2 違規)。
 
 修法 — 2 選 1:
-  (a) 檔頭補宣告段(格式見 ssot-consultation.md;近例:pagination.tsx 檔頭):
+  (a) 檔頭補宣告段(格式見 ssot-consultation.md「強制 Checklist — 新 tsx 檔 top-of-file 註解」;近例:pagination.tsx 檔頭):
         // ── 消費的 SSOT ──
         // - <primitive / token / spec 清單 + 消費點一句>
   (b) 真的零 SSOT 可消費(罕見,純 utility)→ 內容加 `// @ssot-header-exempt: <rationale>`
 
-對應:mindset #2 / M23 / 治理進化 roadmap 方向 3(planning/2026-07-07-governance-evolution-roadmap.md)
+對應:mindset #2 / meta-patterns.md M23
 EOF
 exit 2

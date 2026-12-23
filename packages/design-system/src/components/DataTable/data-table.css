@@ -534,7 +534,7 @@
    做法:**含區間格的列被滑過時,滑過色不畫在列上,改畫在這一列的非區間格上**。
    - 非區間格:同一層 `--neutral-hover` 疊在同一個底上,顏色與一般列相同(I31 的對照列逐像素比過)。
    - 區間格:底下不再有滑過層,兩個主題都是平常的區間色。
-   不新增 token(tokens/README.md「找不到現有 family 可鏡射 → 先質疑是否真需要」)、不在彩色底上疊一層
+   不新增 token(tokens/token-system.spec.md「判斷流程」)、不在彩色底上疊一層
    (color.spec.md「疊層只用在「底」」)。DS 內 `--primary-subtle` 被滑過時也從不換底(按下的 Button:
    button.tsx 的 `hover:bg-primary-subtle` 只換字色)。世界級兩派都有:MUI X 同列別格被滑過時選中格不變
    (GridRootStyles.ts `selectedStyles` 是實色,https://github.com/mui/mui-x/blob/c83b3dd6996f6913947b1be3e5d47655153ced60/packages/x-data-grid/src/components/containers/GridRootStyles.ts#L142-L151);

@@ -9,7 +9,7 @@
  *        收起的沒頁面大步驟替目前那一步代顯灰底與 aria-current="step"、有頁面的不代顯;列尾結果的圖示、顏色與讀屏說明照「步驟結果」表;
  *        鍵盤 Enter / 空白鍵只「到那一步」;沒開 stepNavigation 的一般樹(含單選 + expandOnSelect)不受影響;停用的列步驟結果一律停用色(S4,2026-10-21);
  *        展示層「步驟引導」:有紅叉的那一頁看得到錯誤(含範例一開始就有的那一格)、回到送出失敗的頁錯誤還在、頁面上的「下一步 / 上一步」
- *        換頁後焦點在樹上目前那一步、不掉到 <body>(V2–V4,2026-10-21,r1b TV-01 / TV-02)。規格:tree-view.spec.md「步驟導覽樹」「步驟結果」。
+ *        換頁後焦點在樹上目前那一步、不掉到 <body>(V2–V4,2026-10-21,r1b TV-01 / TV-02)。規格:tree-view.spec.md「步驟導覽樹」「步驟結果」;決策出處:governance/planning/2026-09-25-interaction-and-hover-remediation.md T1–T5。
  *   紅: 任一條不符 → exit 1;`--selftest` 在真建置上注入 10 種改壞版(擋連點失效、舊的一律開合、代顯消失、舊的 Tab 停靠點、結果圖示與說明消失、
  *       鍵盤也開合、焦點不跟過去、連點後焦點留在點的那一列、展開動畫結束後不再捲、停用列的結果改回語意色),每一種都必須讓它指定的條目紅,少一條 = 量具沒在量它宣稱的東西 → exit 1;
  *       V2–V4 的對照組 = a6390356 的建置(`--build=`;修前預設紅叉那一頁 0 個錯誤、回訪錯誤消失、按鈕換頁後焦點在 <body>,三條必紅);
@@ -65,7 +65,7 @@ const SELFTEST = process.argv.includes('--selftest')
 const FIXTURE = 'design-system-components-treeview-展示--step-navigation-contract'
 const SHOWCASE = 'design-system-components-treeview-展示--stepper'
 /** 連點保護的時間窗(tree-step-navigation.ts STEP_REPEAT_CLICK_WINDOW_MS)。每個手勢之前與上一下點擊隔開超過它,手勢彼此不會被當成同一串 */
-// @value-source: packages/design-system/src/components/TreeView/tree-view.spec.md:204 「離上一下不到 **500 毫秒**(`STEP_REPEAT_CLICK_WINDOW_MS`)」
+// @value-source: packages/design-system/src/components/TreeView/tree-view.spec.md 「離上一下不到 **500 毫秒**(`STEP_REPEAT_CLICK_WINDOW_MS`)」
 const WINDOW_MS = 500
 
 requireFreshStorybookBuild(BUILD, [

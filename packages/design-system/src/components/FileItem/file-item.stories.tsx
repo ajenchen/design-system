@@ -39,7 +39,7 @@ export const Rich = {
   name: '豐富樣式',
   // 示範焦點是本則的主題:鍵盤走進失敗那一列,叉號換成重試、焦點框落在重試鈕上。
   // 驗證用的 Enter / 點刪除斷言留在 test-only「整列鍵盤契約」;本則只用 Tab 造出焦點狀態,不按下去(按了會真的重傳)。
-  // @example-basis: packages/design-system/src/components/FileItem/file-item.spec.md:422「Primary button 與下載／重試／移除皆為 sibling」
+  // @example-basis: packages/design-system/src/components/FileItem/file-item.spec.md「Primary button 與下載／重試／移除皆為 sibling」
   parameters: {
     demoFocus: 'keep',
     docs: { description: { story: '照片靠縮圖辨認，傳送中看得到已經傳了多少。失敗時直接寫出原因，指標移到那一列或用鍵盤走到時，叉號會換成重試。傳完的檔案只留縮圖、檔名和大小，點一下就能開啟。' } },

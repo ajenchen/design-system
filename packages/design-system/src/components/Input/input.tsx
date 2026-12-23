@@ -67,8 +67,8 @@ export interface InputProps
    */
   endSlot?: React.ReactNode
   /**
-   * Loading 狀態(async 驗證 / debounce fetch 中)。
-   * - **input 保持可編輯**(user 可以邊改邊讀,debounce 場景 UX 最好)
+   * 這個值在讀取 / 驗證 / 儲存(不是「建議清單在抓」——那是 Select / Combobox 的 `optionsLoading`)。
+   * - **input 保持可編輯**(user 可以邊改邊讀)
    * - 自動在 endAction slot 塞 `<CircularProgress size={iconSize}/>`(與 endAction prop 互斥)
    * - 宣告 `aria-busy="true"` 讓 screen reader 感知處理中
    */

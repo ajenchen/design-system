@@ -105,4 +105,4 @@ Runtime telemetry 必須由 trusted adapter 明示設定 `GOVERNANCE_TELEMETRY_O
 
 ## 建立前必 Read
 
-本 README + 最接近的既有 canonical hook 當範本 + shared `AGENTS.md` 的 Hook 治理章節。
+本 README + 最接近的既有 canonical hook 當範本。

@@ -1,3 +1,14 @@
+// signed-release-tag.mjs — 由人手動用:沒有任何程式、CI 步驟或 npm 指令呼叫它,只有 signed-release-tag.test.mjs 匯入它。
+//
+// 什麼情況下用:要親手確認 GitHub 上一個附註標籤(git tag -a / -s 建的)沒被換過時 —— 名稱對、直接指到預期的 commit、標籤物件是同一個、
+//   核對期間沒被移動,而且 GitHub 判它的簽章有效。沒簽章的要明講 requireSignature: false 才收;壞簽章一律不收。
+// 怎麼用:沒有命令列入口 —— 寫一小段 node 匯入 resolveVerifiedReleaseTag(requestJson 由你帶:收 API 路徑、回 GitHub 的 JSON),
+//   結果再交給 assertVerifiedReleaseTag 比預期的 commit。
+// 不適用:現在發版建的是輕量標籤(附註標籤只到 v0.1.0-beta.96),拿來核對一定被擋,那不代表那一版壞了。
+//
+// 平常的路:發版由 .github/workflows/release.yml 的「Bind release tag to current protected main」、scripts/tools/release-npm-publish.mjs 與
+//   scripts/tools/release-github-release.mjs 核對標籤;產品端升級由 scripts/verify-upgrade-provenance.mjs 核對。都不經過這裡。
+
 import { invariant } from './common.mjs'
 
 const REPOSITORY = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/

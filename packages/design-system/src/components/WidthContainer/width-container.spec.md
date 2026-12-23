@@ -21,9 +21,9 @@ WidthContainer 是**內容區裡「有最大寬的內容」那一層**:只管三
 
 **實作基礎**:自建(native `<div>`)。這是一條版面規則,沒有既有 primitive 可包;形狀照 DS 唯一先例 Dialog「最大寬、四邊至少 48、窄了往內縮」(`../Dialog/dialog.spec.md`「寬度檔位」的「最大寬、四邊 48、沒有下限」),把 48 換成內容區的 `loose`、只管左右兩邊。
 
-**出處**:BL-586。user 2026-12-16 問「如果body的內容是表單內容，該表單內容會有最大寬度嗎？以及若有最大寬度，其水平對齊是與body水平置中同時確保內容與左右邊距至少loose嗎？」(問句),同日「我覺得表單內容若有設定最大寬度應該要置中但要確保距離左右兩邊邊距至少loose？⏎至於最大寬度則是消費者可以自行決定？」(問句 = 傾向);決策頁 `governance/planning/2026-12-16-bl586-form-content-width.md` 三題的甲 / A / 一是 AI 擬、AI 建議,user 2026-12-16(DS 0.1.0-beta.168 協調者 session 52112fe1)回「表單內容確保符合我們一致的設計語言且不違背世界級的設計就照你建議」採納。**元件名 `WidthContainer` 與「掛成一個排版容器」是落地時的工程判斷【AI 推導 2026-12-16】**(理由見「為什麼是一個容器、不是 AppShell 的屬性」)。
+**出處**(BL-586):user 2026-12-16「我覺得表單內容若有設定最大寬度應該要置中但要確保距離左右兩邊邊距至少loose？⏎至於最大寬度則是消費者可以自行決定？」(問句 = 傾向),看過決策頁(`governance/planning/2026-12-16-bl586-form-content-width.md`,三題的甲 / A / 一由 AI 擬、AI 建議)後回「表單內容確保符合我們一致的設計語言且不違背世界級的設計就照你建議」採納。**元件名 `WidthContainer` 與「掛成一個排版容器」是落地時的工程判斷【AI 推導 2026-12-16】**(理由見「為什麼是一個容器、不是 AppShell 的屬性」)。
 
-**浮層 body 那一條的出處**(BL-630,2026-12-19):2026-12-16 版在「禁止事項」寫了「用在 Dialog / Sheet / Popover 的 body 裡 —— 浮層的寬就是表單寬」,理由出自決策頁 AI 建議甲的附註「浮層(Dialog / Sheet / Popover)維持丙 —— 浮層的寬本身就是表單寬」(`governance/planning/2026-12-16-bl586-form-content-width.md:64`,AI 擬、user 以「照你建議」採納)。那句只對「寬度檔位照內容選的浮層」成立;同一份建議的適用範圍是「只用在『body 比表單寬很多』的地方」(同一行),寬浮層裡的窄頁正是這種地方,禁止事項卻改用「是不是浮層」來判 —— 跨類別外推(`ds-canonical/rules/meta-patterns.md` M8 子規則)。改成照 user 2026-11-15 對大對話框的原話(逐字節錄,全文住 `../Dialog/dialog.spec.md`「不加文字行寬上限」):「我認為這麼大的modal其中的內容要如何排版就是消費者基於layout space的原則去進行調整吧？」(問句)—— layoutSpace 規則 1 的「內容要最大寬時」就是本元件。下游情境:workspace 任務專案設定的兩個寬設定對話框,擁有者決定內容水平置中,程式註解記的原話(轉述,未在本 repo 對話紀錄逐字驗):「general 原本整個 body 的內容水平置中比較合理吧?」(問句);user 2026-12-17 要求「看是否要增刪改原則，來確保原則合理通用」(BL-586 source[3])。**浮層預設不包(決策一)不變**;「body 已給兩側 loose 時本元件不再多加一層」是規則 4「同一段距離只由一層給」的落地【AI 推導 2026-12-19】。
+**浮層 body 那一條的出處**(BL-630,2026-12-19):照 user 2026-11-15 對大對話框的原話(逐字節錄,全文住 `../Dialog/dialog.spec.md`「不加文字行寬上限」):「我認為這麼大的modal其中的內容要如何排版就是消費者基於layout space的原則去進行調整吧？」(問句)—— layoutSpace 規則 1 的「內容要最大寬時」就是本元件,所以判準是「區塊比內容寬很多」,不是「是不是浮層」。浮層預設不包(決策一)仍成立:寬度檔位本來就照內容選。「body 已給兩側 loose 時本元件不再多加一層」是規則 4「同一段距離只由一層給」的落地【AI 推導 2026-12-19】。
 
 ---
 
@@ -56,9 +56,9 @@ WidthContainer 是**內容區裡「有最大寬的內容」那一層**:只管三
 
 | 候選 owner | 規範句 | 衝突 / 結論 |
 |---|---|---|
-| `../AppShell/app-shell.spec.md`「Main slot」 | 「`<main>` landmark + padding=0。AppShell.Main 是空殼 layout primitive,**不發明任何內距規則**」「**禁止**:AppShell.Main 強制 padding」 | Main 不擁有左右內距 —— 最大寬掛在 Main 上就得替它補 loose,等於推翻這兩句;而且一頁主區常同時有整寬的區塊(表格、看板)與要限寬的表單,掛整個 Main 分不開 |
-| `../AppShell/app-shell.spec.md`「Aside body padding」 | 「body(ScrollArea 內)**不自帶 px/py**,由 consumer 塞入的 children 自行負責留白 …… 表單才需要 padding」 | 同上:面板內容的留白由內容那一層給;WidthContainer 就是「表單那一層」 |
-| `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 1 | 「任何內容左右 padding 最終 = `loose` …… **寫哪看元件本質**」;Notes「不抽 universal LayoutBody / FormLayout primitive」 | 一致:WidthContainer 是規則 1 的 B「父層管」那一層;它**不**決定誰是 body / header(那是被拒絕的 LayoutBody),只管寬與左右 |
+| `../AppShell/app-shell.spec.md`「Main slot」 | 「`<main>` landmark + padding=0。AppShell.Main 是空殼 layout primitive,**不發明任何內距規則**」「強制加會跟 DataTable、自帶內距的清單衝突」 | Main 不擁有左右內距 —— 最大寬掛在 Main 上就得替它補 loose,等於推翻這兩句;而且一頁主區常同時有整寬的區塊(表格、看板)與要限寬的表單,掛整個 Main 分不開 |
+| `../AppShell/app-shell.spec.md`「Aside body padding」 | 「面板 body **不給任何內距**,由放進去的內容自己帶 …… 只有表單與文字要留白」 | 同上:面板內容的留白由內容那一層給;WidthContainer 就是「表單那一層」 |
+| `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 1 | 「**左右內距由哪一層給，取決於哪一層要貼邊。** 讓內容對齊 `loose`，同一側只給一次」;Notes「不抽 universal LayoutBody / FormLayout primitive」 | 一致:WidthContainer 是規則 1 的 B「父層管」那一層;它**不**決定誰是 body / header(那是被拒絕的 LayoutBody),只管寬與左右 |
 | `../Field/field-group.spec.md`「FieldGroup」 | 只定欄位間距 `loose` 與水平排版的 label 欄寬 | 決策「一」明說不掛 FieldGroup:表單元件不決定版面 |
 | `../Dialog/dialog.spec.md`「寬度檔位」 | 「實際寬 = min(檔位或數字, 所在區塊寬 − 2 × `--layout-space-viewport-inset`(48))。窄了往內縮、四邊至少 48;**沒有下限**」 | 形狀先例:本元件同一條公式,留邊換成 loose |
 
@@ -69,13 +69,13 @@ WidthContainer 是**內容區裡「有最大寬的內容」那一層**:只管三
 M21 新元件三題:
 
 1. **既有元件加參數做得到嗎?** 做不到:候選只有 AppShell(上表:Main / Aside 都不發明內距,而且產品自己的分頁內容、Storybook 畫布不在 AppShell 裡)與 FieldGroup(決策「一」不掛表單元件)。
-2. **世界級是獨立元件還是參數?** 獨立容器:MUI `Container`([createContainer.tsx#L79-L82](https://github.com/mui/material-ui/blob/v7.3.2/packages/mui-system/src/Container/createContainer.tsx#L79-L82))、Chakra UI `Container`([container.ts#L5-L10](https://github.com/chakra-ui/chakra-ui/blob/4f61b0a9cef45f628e476ad81b4a16d6313785e4/packages/react/src/theme/recipes/container.ts#L5-L10))、Radix Themes `Container`([container.css#L8-L19](https://github.com/radix-ui/themes/blob/1faff10ac26ae17f09944d418c6949b93fc6b566/packages/radix-ui-themes/src/components/container.css#L8-L19))、Mantine `Container`([Container.module.css#L9-L12](https://github.com/mantinedev/mantine/blob/9.9.1/packages/@mantine/core/src/components/Container/Container.module.css#L9-L12))、GOV.UK `govuk-width-container`([_width-container.scss#L10-L25](https://github.com/alphagov/govuk-frontend/blob/a773f71a11a943dc92c8dd9b0b09ec377239e49c/packages/govuk-frontend/src/govuk/helpers/_width-container.scss#L10-L25));做成頁面元件參數的是 Primer `PageLayout.Content` 的 `width`([PageLayout.tsx#L459-L468](https://github.com/primer/react/blob/5e0e7037ac67b59cf8e629f14e5caf81b0bb7c6c/packages/react/src/PageLayout/PageLayout.tsx#L459-L468))與 Polaris `Page` 的 `narrowWidth`([Page.tsx#L14-L17](https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Page/Page.tsx#L14-L17))。
+2. **世界級是獨立元件還是參數?** 兩種都有,多數是獨立元件:「世界級對照」表七家裡,五家是獨立容器,兩家(前兩列)做成頁面元件的參數。
 3. **值的形狀不同嗎?** 只收一個數字 `maxWidth`,沒有既有元件的參數是這個意思。
 
 命名三重 test(`../../../ds-canonical/references/naming-conventions.md`「三重 test」):
 
 1. **對齊既有 DS 詞彙**:`Width` 是尺寸參數的詞(`props-naming.md`「尺寸參數」);DS 已有 `ChartContainer`(`../Chart/chart.tsx`,包住圖表的那一層元素)這種「〈用途〉+ Container」的元件名。
-2. **≥ 2 家世界級用這個詞**:GOV.UK 就叫 width container([_width-container.scss#L10-L25](https://github.com/alphagov/govuk-frontend/blob/a773f71a11a943dc92c8dd9b0b09ec377239e49c/packages/govuk-frontend/src/govuk/helpers/_width-container.scss#L10-L25));MUI([createContainer.tsx](https://github.com/mui/material-ui/blob/v7.3.2/packages/mui-system/src/Container/createContainer.tsx#L79-L82))、Chakra UI([container.ts](https://github.com/chakra-ui/chakra-ui/blob/4f61b0a9cef45f628e476ad81b4a16d6313785e4/packages/react/src/theme/recipes/container.ts#L5-L10))、Radix Themes([container.props.tsx](https://github.com/radix-ui/themes/blob/1faff10ac26ae17f09944d418c6949b93fc6b566/packages/radix-ui-themes/src/components/container.props.tsx#L11-L36))、Mantine([Container.tsx](https://github.com/mantinedev/mantine/blob/9.9.1/packages/@mantine/core/src/components/Container/Container.tsx#L23-L27))都叫 `Container`。
+2. **≥ 2 家世界級用這個詞**:「世界級對照」表七家裡,一家就叫 width container、四家都叫 `Container`。
 3. **同字串在其他元件有不同意思嗎?** `WidthContainer` 整個名字沒有。`container` 這個詞在 DS 參數裡是 `portalContainer` / `maskContainer`(`../AppShell/app-shell.tsx`、`../FileViewer/file-viewer.tsx`):值是一個 DOM 節點,意思是「浮層 / 遮罩掛進去的那個元素」。這裡的 WidthContainer 也是「裝內容的那個元素」,兩邊都指容納內容的元素,不是同字不同義;差別只在那邊是參數值、這裡是元件名。
 
 ---
@@ -136,7 +136,13 @@ import { WidthContainer } from '@qijenchen/design-system'
 
 - **多欄位表單(FieldGroup 或兩個以上 Field)要限寬** → `WidthContainer maxWidth={N}`,不在 FieldGroup / 外層 div 寫 `max-w-*` / `w-*`。
 - **Storybook 的畫布就是內容區**:用到 WidthContainer 的那則 story 設 `parameters: { layout: 'fullscreen' }`。padded / centered 版面的畫布外層自帶 1rem 內距,兩側會疊成 1rem + loose;centered 還會把畫布縮到內容寬,WidthContainer 的 `w-full` 跟著縮到比 maxWidth 還窄。上下內距由 WidthContainer 帶 `data-layout-body`(高度貼內容用 `hug`)給,不另寫 `py-*`。例外:WidthContainer 放在 Dialog / Sheet / Popover 裡、畫布上只有觸發鈕的那則用 `layout: 'centered'` —— 內容寬看浮層、不看畫布;`fullscreen` 會讓觸發鈕貼在畫布左上角。
-- **不動的六種**:浮層本身的寬(`DialogContent` / `SheetContent` / `PopoverContent` 這一層寫的 `max-w-*` / `w-*` 是浮層多寬,不是表單最大寬;浮層裡的表單預設不寫寬、跟著浮層寬)、只展示單一欄位或單一控件寬度行為的窄框、有框的卡片 / 標註圖框、並排對照的格子(`grid-cols-*`)、標 `test-only` 的量測範例、有說明文字的範例排版欄(設計原則頁的規則示意,與展示頁用 `ExampleStack` / `ExampleSection` 疊好幾段範例的那一欄:欄寬是文件排版,由 `createTutorialRule({ examplesClassName })`、示意框或那一欄給,範例靠左對齊說明文字,包 WidthContainer 置中會跟說明錯開;寬寫在示意框或那一欄上,不寫在 FieldGroup 上)。【整條六種是 AI 推導 2026-12-16:決策頁 `governance/planning/2026-12-16-bl586-form-content-width.md`「定案後的工作」第 2 點只分了「展示單一欄位的窄框(不動)」與「body 裡的表單(改用定案的做法)」兩種,其餘五種是 AI 依同一個判準(那個寬是不是 body 版面)細分的】
+- **不動的六種** —— 那個寬不是「body 裡一整塊內容的最大寬」【AI 推導 2026-12-16:決策頁「定案後的工作」第 2 點只分了「展示單一欄位的窄框(不動)」與「body 裡的表單(改用定案的做法)」兩種,其餘五種依同一個判準細分】:
+  - 浮層本身的寬:`DialogContent` / `SheetContent` / `PopoverContent` 這一層寫的 `max-w-*` / `w-*` 是浮層多寬;浮層裡的表單預設不寫寬、跟著浮層寬。
+  - 只展示單一欄位或單一控件寬度行為的窄框。
+  - 有框的卡片 / 標註圖框。
+  - 並排對照的格子(`grid-cols-*`)。
+  - 標 `test-only` 的量測範例。
+  - 有說明文字的範例排版欄(設計原則頁的規則示意,與展示頁用 `ExampleStack` / `ExampleSection` 疊好幾段範例的那一欄):欄寬是文件排版,由 `createTutorialRule({ examplesClassName })`、示意框或那一欄給,不寫在 FieldGroup 上;範例靠左對齊說明文字,包 WidthContainer 置中會跟說明錯開。
 - **範例外框代表「一個窄區塊」**(例:Select「任務詳情右欄」用 `w-72` 模擬右欄)不是表單最大寬 —— 照舊,不換成 WidthContainer。
 - **機器怎麼分**:靜態檢查(見「機械強制」)把浮層內容那一層本身(`*Content`;它裡面的寫法照常判,BL-630)、`<aside>`、有框(`border*`)、並排格子(`grid-cols-*`)、`test-only` story 裡的寫法直接放行;其餘例外在那一行或上一行寫 `width-container-allow: <屬於上面哪一種、為什麼>`,沒寫就紅,寫了卻沒有對應的寫法也紅。
 
@@ -154,7 +160,7 @@ import { WidthContainer } from '@qijenchen/design-system'
 | Radix Themes | `Container`:`size`「Controls the **max-width** of the content within the container.」1–4 = 448 / 688 / 880 / 1136px,預設 `'4'`([container.props.tsx#L11-L36](https://github.com/radix-ui/themes/blob/1faff10ac26ae17f09944d418c6949b93fc6b566/packages/radix-ui-themes/src/components/container.props.tsx#L11-L36)) | 外層 `align-items: center`、內層 `width: 100%` 再套 `max-width`([container.css#L8-L19](https://github.com/radix-ui/themes/blob/1faff10ac26ae17f09944d418c6949b93fc6b566/packages/radix-ui-themes/src/components/container.css#L8-L19)、[#L27-L42](https://github.com/radix-ui/themes/blob/1faff10ac26ae17f09944d418c6949b93fc6b566/packages/radix-ui-themes/src/components/container.css#L27-L42)) | 元件本身不給左右內距(只有 max-width) | 檔位 1–4 |
 | Mantine | `Container`:`size`「`max-width` of the container …… Numbers are converted to rem.」預設 `'md'`;`fluid`「the container takes 100% width of its parent」([Container.tsx#L23-L27](https://github.com/mantinedev/mantine/blob/9.9.1/packages/@mantine/core/src/components/Container/Container.tsx#L23-L27)) | `margin-inline: auto`([Container.module.css#L9-L12](https://github.com/mantinedev/mantine/blob/9.9.1/packages/@mantine/core/src/components/Container/Container.module.css#L9-L12)) | 兩側固定 `padding-inline: var(--mantine-spacing-md)`(同檔 #L11) | 檔位 xs–xl,**也收數字** |
 
-**讀法**:上表七家都把最大寬放在**內容區那一層**(一個獨立的容器或頁面元件)、不放在表單元件上;有最大寬時都置中;窄了除 Radix Themes 外都留固定的左右邊(GOV.UK 的門檻寫法 = 本元件的「最大寬 + 2 × loose」,[_width-container.scss#L10-L25](https://github.com/alphagov/govuk-frontend/blob/a773f71a11a943dc92c8dd9b0b09ec377239e49c/packages/govuk-frontend/src/govuk/helpers/_width-container.scss#L10-L25))。本 DS 的差別只有一處:**不給檔位、不給預設**(決策 A;其餘六家都有預設或檔位,Mantine 另外也收數字:[Container.tsx#L23-L27](https://github.com/mantinedev/mantine/blob/9.9.1/packages/@mantine/core/src/components/Container/Container.tsx#L23-L27)、[Container.module.css#L9-L12](https://github.com/mantinedev/mantine/blob/9.9.1/packages/@mantine/core/src/components/Container/Container.module.css#L9-L12)),值一律由使用端給數字。浮層與側板裡的表單預設跟著容器寬,出處見「何時不用」第一列;浮層裡比浮層窄很多的一頁照同一條規則,依據是 DS 自己的規格(本檔「出處」浮層 body 那一段),不另引外部。
+**讀法**:上表七家都把最大寬放在**內容區那一層**(一個獨立的容器或頁面元件)、不放在表單元件上;有最大寬時都置中;窄了除 Radix Themes 外都留固定的左右邊。第三列的門檻寫法 = 本元件的「最大寬 + 2 × loose」。本 DS 的差別只有一處:**不給檔位、不給預設**(決策 A),值一律由使用端給數字;其他家都有預設或檔位,最後一列另外也收數字。浮層與側板裡的表單預設跟著容器寬,出處見「何時不用」第一列。
 
 ---
 
@@ -169,7 +175,7 @@ import { WidthContainer } from '@qijenchen/design-system'
 ## 邊界案例
 
 - **內容比 maxWidth 窄**(短表單、一行字):內容在 WidthContainer 的內容框裡照自己的寬排(欄位預設 `width="fill"` 會撐到內容框寬);置中的是內容框,不是每一行字。
-- **內容旁有目錄、說明欄**:只包主內容、主內容自己置中,`maxWidth` 不含旁邊那一欄;旁邊那一欄放哪裡、怎麼收合由產品的規則定,DS 不另定(文件頁照產品的富文字原則:目錄貼在內容區右緣、文章自己置中,user 2026-12-19「你不是要把目錄靠右跟工具列的尋找與取代類似嗎」)。2026-12-17 AI 推導的「整組一起置中」跟這個決定相反,user 2026-12-23 指出「而且那邊也不是這樣定義的啊？你這樣不就是會飄移？？？？？」後撤回(BL-629)。
+- **內容旁有目錄、說明欄**:只包主內容、主內容自己置中,`maxWidth` 不含旁邊那一欄;旁邊那一欄放哪裡、怎麼收合由產品的規則定,DS 不另定(文件頁照產品的富文字原則:目錄貼在內容區右緣、文章自己置中,user 2026-12-19「你不是要把目錄靠右跟工具列的尋找與取代類似嗎」)。不把主內容和目錄整組一起置中(BL-629,user 2026-12-23 指出後撤回的 AI 推導)。
 - **區塊有捲軸**:捲軸佔的寬照瀏覽器算進區塊寬,置中以捲軸以外的可用寬為準。
 - **右側面板 body(ScrollArea)**:捲動區的包層是 `display: table; min-width: 100%`,WidthContainer 在裡面照樣是「區塊寬 − 2 × loose」與 maxWidth 取小;面板拖寬時跟著重算,不需要 JS。
 - **浮層 body 撤掉了左右內距**(清單當一整區:`className="!px-0"`,`../../patterns/overlay-surface/overlay-surface.spec.md`「List-as-region in overlay body」):body 不再給 loose,但 `--width-container-px` 仍是 0 —— 這種 body 裡**不要**包 WidthContainer(清單本來就要用滿寬)。
@@ -212,6 +218,7 @@ import { WidthContainer } from '@qijenchen/design-system'
 - `../Field/field-group.spec.md` —— FieldGroup 不管寬度
 - `../../../ds-canonical/references/props-naming.md` —— 尺寸參數(`maxWidth`)
 - `governance/planning/2026-12-16-bl586-form-content-width.md` —— 決策材料(BL-586)
+- 搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/width-container.md`
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

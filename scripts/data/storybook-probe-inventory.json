@@ -1,0 +1,22 @@
+{
+  "note": "只給自動量測開的範例。每一則都要在,標籤恰好是 [\"test-only\"]:側欄與文件頁不列,清單、直接網址、無障礙與互動測試照跑。少一則、改名、多掛或換掉標籤都是紅;空的清單 = 這個檔一定要在。讀的人:scripts/gates/static/audit-content-quality.mjs。",
+  "stories": {
+    "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx": ["InlineActionHoverState"],
+    "packages/design-system/src/components/FileUpload/file-upload.stories.tsx": ["RemoveHoverState", "FileListRemoveFocusContract", "FileListKeyboardContract"],
+    "packages/design-system/src/components/PeoplePicker/people-picker.stories.tsx": ["MultiRemoveFocusContract", "StackRemoveOverlayProbe"],
+    "packages/design-system/src/components/TreeView/tree-view.stories.tsx": ["ActionHoverState"],
+    "packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx": ["OpenSnapshot", "ItemHover"],
+    "packages/design-system/src/components/Sidebar/sidebar.stories.tsx": ["ActionHoverState"],
+    "packages/design-system/src/components/FileViewer/file-viewer.stories.tsx": ["OpenSnapshot"],
+    "packages/design-system/src/components/Popover/popover.stories.tsx": ["OpenSnapshot"],
+    "packages/design-system/src/components/DataTable/data-table.stories.tsx": ["NestedRowsExpanderHoverState", "RoadmapPerfBudget", "FilterPanelLabelsAndLimit"],
+    "packages/design-system/src/components/Dialog/dialog.stories.tsx": ["OpenSnapshot", "LongContentOpen", "ListBodyOpen"],
+    "packages/design-system/src/components/Tag/tag.stories.tsx": ["DismissHoverState"],
+    "packages/design-system/src/components/Button/button.stories.tsx": ["DismissHoverState", "HoverFocusState", "TooltipVisible"],
+    "packages/design-system/src/components/Sheet/sheet.stories.tsx": ["OpenSnapshot"],
+    "packages/design-system/src/components/Coachmark/coachmark.stories.tsx": ["LongContent"],
+    "apps/template/src/DsImportSmoke.stories.tsx": ["ImportSmoke"],
+    "apps/template/src/CompositionFidelityReplica.stories.tsx": ["IconOnlyReplica"],
+    "apps/template/src/App.stories.tsx": []
+  }
+}

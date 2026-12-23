@@ -34,7 +34,7 @@ export const CALENDAR_ROW_HEIGHT_PX = 24
 
 /**
  * 格內所有空隙(4):列距、格子四邊內距、日期框到第一列、事件文字兩層內距的每一層。
- * 依據:tag.spec.md:196-200 Tag md 的「Tag px」4、「Text px」4;item-anatomy.spec.md「對照表」standalone pill 清單 gap ≥ 4;
+ * 依據:tag.spec.md「尺寸」表 md 那一列的「Tag px」4、「Text px」4;item-anatomy.spec.md「對照表」standalone pill 清單 gap ≥ 4;
  * 也等於 Tag 與 Tag 之間 4(tag.spec.md「圓角與間距」)。格子內距與列距同值 → 格邊到事件列 = 事件列到事件列(四邊等距)。
  */
 export const CALENDAR_GAP_PX = 4
@@ -76,7 +76,7 @@ export const CALENDAR_CELL_MIN_HEIGHT_PX =
  * 值 60【AI 推導,實量後回報 user】:起點取 FullCalendar 的 micro 門檻(欄寬 ≤ 60 拿掉時間、星期縮一字、只顯示「+N」;
  * `dayMicroWidth = 60` 與 `cellIsMicro = measuredColWidth <= dayMicroWidth`,
  * <https://github.com/fullcalendar/fullcalendar/blob/main/packages/preact/src/daygrid/components/DayGridLayoutNormal.tsx#L78>)。
- * 2026-11-25 在 1280 × 900 實量現有範例的欄寬:展示 / 設計規格各則 178、設計原則三則 141.14、「與 DatePicker 的分工」那則(半寬)69.28 ——
+ * 2026-11-25 在 1280 × 900 實量現有範例的欄寬:展示 / 設計規格各則 178、設計原則三則 141.14、半寬的一則(現已不在)69.28 ——
  * 都沒有跨過,現有範例的畫面不變。只看欄寬、不看內容寬:欄是 `minmax(0, 1fr)`,縮內容不會讓欄寬變,旗標不會來回跳
  *(scripts/gates/browser/calendar-month-invariant.mjs 掃 20 個寬度量)。
  */

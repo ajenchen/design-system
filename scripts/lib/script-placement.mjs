@@ -17,7 +17,8 @@
 //   3. 產生器(governance-build-graph.json 某個 stage 的 generate 入口)→ generators/
 //   4. 閘(自動觸發的 workflow —— push / pull_request / pull_request_target / merge_group / schedule —— 的步驟提到它,
 //      或根 package.json 名字是 test / test:* / check / check:* 的指令呼叫它;npm run 逐層展開)
-//      這兩條入口跑配對測試時，共用入口明指的閘也算。只在未接線的測試提到不算。
+//      這兩條入口跑配對測試、或直接叫共用跑法(node scripts/lib/gate-selftest-meta.mjs <閘>)時,指名的 scripts/gates/ 底下的閘也算;
+//      只在未接線的測試提到不算,共用跑法點名的 tools/ 檔也不算(它自己沒有別的入口就還是工具,不因此搬家)。
 //      → 直接 import playwright(或直接 import「本身 import playwright 的 lib」)= gates/browser/,其餘 gates/static/
 //   5. 其餘(人或代理手動跑、被別的腳本呼叫、只在手動 / 發布 workflow 跑)→ tools/
 //
@@ -109,9 +110,19 @@ export function stripCodeCommentLines(text) {
 const SCRIPT_MENTION = /(?:^|[^A-Za-z0-9_.@-])scripts\/(?:[A-Za-z0-9_.@-]+\/)*([A-Za-z0-9_.@-]+\.(?:mjs|js|cjs|sh|py))(?![A-Za-z0-9_.@-])/g
 const NPM_RUN = /\bnpm\s+run(?:-script)?\s+(?:(?:--silent|-s|--if-present)\s+)*([A-Za-z0-9:_.@/-]+)/g
 
-/** 一段文字提到的 scripts/ 腳本檔名(不論它住哪個子資料夾) */
+/** 閘的共用跑法(現況必綠 + 對照組必紅)當指令用時的入口;夜間分道的閘成員與 CI 都這樣叫:`node <入口> <閘的路徑>` */
+export const GATE_META_ENTRYPOINT = 'scripts/lib/gate-selftest-meta.mjs'
+const GATE_META_COMMAND = new RegExp(String.raw`(^|[^A-Za-z0-9_.@-])${escapeRegExp(GATE_META_ENTRYPOINT)}[ \t]+(scripts\/(?:[A-Za-z0-9_.@-]+\/)*[A-Za-z0-9_.@-]+\.mjs)(?![A-Za-z0-9_.@/-])`, 'g')
+
+/** 一段指令文字經共用跑法跑的閘(repo 相對路徑,照出現先後、去重)。只提到閘、或閘自己帶 --selftest 跑,不算 */
+export function gateMetaCommandTargets(text) {
+  return [...new Set([...String(text ?? '').matchAll(GATE_META_COMMAND)].map((m) => m[2]))]
+}
+
+/** 一段文字提到的 scripts/ 腳本檔名(不論它住哪個子資料夾)。共用跑法點名的 tools/ 檔不算提到(判定第 4 條) */
 export function mentionedScriptNames(text) {
-  return new Set([...text.matchAll(SCRIPT_MENTION)].map((m) => m[1]))
+  const own = text.replace(GATE_META_COMMAND, (command, lead, gate) => (gate.startsWith('scripts/tools/') ? `${lead}${GATE_META_ENTRYPOINT}` : command))
+  return new Set([...own.matchAll(SCRIPT_MENTION)].map((m) => m[1]))
 }
 
 const SELFTEST_META_TARGET = /^[ \t]*runGateSelftestMeta\(\s*(?:['"]([^'"]+)['"]|([A-Za-z_$][\w$]*)\b)/gmu

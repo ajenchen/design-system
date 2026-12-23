@@ -42,8 +42,8 @@ import { HEADER_TABS_SLOT_WRAPPER_CLASS, HeaderSizeRegion } from '@/design-syste
  * 分隔線: `border-{b|t} border-divider`
  *
  * ── Body ──
- * Body padding-based(content area),`px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]`。
- * Dialog / Sheet body 走 ScrollArea + chrome padding(`px-loose pt-tight pb-bottom`)。
+ * Body 左右 `px-[var(--layout-space-loose)]`;上下由容器自己給(`data-layout-body="hug"`,值住 layoutSpace.spec.md 規則 4)。
+ * Dialog / Sheet body 走 ScrollArea + 左右 chrome padding,上下同樣由容器自己給(`data-layout-body="fill"`)。
  * List-as-region 場景(menu / Cmd+K)由 consumer 用 className override 撤 chrome padding +
  * 自管 list outer wrapper(詳 overlay-surface.spec.md「List-as-region in overlay body」)。
  */
@@ -306,7 +306,7 @@ function surfaceHeaderRow(children: React.ReactNode, actions: React.ReactNode, d
       {hasSlotContent(back) && <div data-slot="surface-header-back" className="flex shrink-0 self-start">{back}</div>}
       <div className="flex-1 min-w-0 mr-[var(--surface-title-bleed,0px)]">{children}</div>{/* 尾端讓位:見檔尾 EDITABLE_TITLE_HEADER_SLOT(預設 0,畫面不變) */}
       {hasSlotContent(actions) ? (
-        // @layout-space-magic-ok: gap-2 = packages/design-system/src/patterns/action-bar/action-bar.spec.md:285「自身兩端各 4px 於 `gap-2` 容器」(分隔線兩側 12px 對稱)
+        // @layout-space-magic-ok: gap-2 = packages/design-system/src/patterns/action-bar/action-bar.spec.md「分隔線幾何」的「自身兩端各 4px 於 `gap-2` 容器」(分隔線兩側 12px 對稱)
         <div data-slot="surface-header-actions" className={cn('flex items-center gap-2 shrink-0 self-start', ACTIONS_GROUP_SLOT)}>
           {actions}
           {hasSlotContent(dismiss) && <ButtonDivider />}

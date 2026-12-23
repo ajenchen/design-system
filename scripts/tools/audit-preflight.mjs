@@ -3,7 +3,7 @@
 /**
  * audit-preflight.mjs — DS audit 全面盤查 preflight(2026-05-15 user directive)
  *
- * Mandate(memory/feedback_audit_preflight_全盤查.md SSOT):
+ * Mandate(governance/memory/feedback_audit_discipline_full_sweep_deterministic_preflight.md SSOT):
  * - `/design-system-audit --deep` Phase 1 前必先跑本 script,確認 baseline
  * - 輸出 3 件:檔案 enumeration / 設計原則 enumeration / coverage matrix(gap 標記)
  * - 結果存 provider-neutral runtime evidence 供 Phase 1 sub-agent 引用

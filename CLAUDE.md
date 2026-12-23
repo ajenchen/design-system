@@ -4,22 +4,15 @@
 
 **跨模型 bootstrap 核心住在 `AGENTS.md`**(上方 import):共同原則、治理／infra 改動與標準發版(machine SSOT `infra/governance/release-workflow.json`)都只照它,Claude 不另有流程。機器可驗的 authority chain:`packages/governance/canonical/manifest.json` → `scripts/data/governance-build-graph.json` → `infra/governance/` 內的 evidence/release/rollout contracts。本檔只收 Claude Code 的 generated adapter 機制說明,不是另一份 authority。
 
-## Path-scoped rules(Claude 自動載入;2026 Anthropic 推薦)
+## Path-scoped rules(Claude 自動載入)
 
-僅在編對應 path 檔案時載入,降低每 session context 成本(其他 agent 依 AGENTS.md「Rule Index」在編對應檔案前主動讀**同一份檔案**):
-
-- `.claude/rules/meta-patterns.md` — active M-rules(always loads,fundamental;count is derived by governance counters)
-- `.claude/rules/work-process.md` — 多包 / 多步工作流程(always loads;generated adapter view of the canonical rule)
-- `.claude/rules/spec-rules.md` — paths: `**/*.spec.md` + `packages/design-system/**`
-- `.claude/rules/ui-development.md` — paths: `**/*.tsx` + `**/*.ts`
-- `.claude/rules/story-rules.md` — paths: `**/*.stories.tsx`
-- `.claude/rules/self-verify.md` — paths: `**/*`(開始處理任一 repo 檔案後載入，不佔純對話 session 的啟動 context)
+`.claude/rules/*.md` 依各檔 frontmatter 的 `paths` 在編對應檔案時自動載入;沒有 `paths` 的每次都載入(`rules/meta-patterns.md`、`rules/work-process.md`)。有哪幾份、各管什麼 → AGENTS.md「Rule Index」(其他 agent 照那張表主動讀**同一份檔案**)。
 
 ## Hooks(write-time 加速器,非信任邊界)
 
-`.claude/settings.json` 只登記單一入口 `scripts/run-provider-hook.mjs`,由它依 `packages/design-system/ds-canonical/hooks/registrations.json` 執行 canonical hooks(`packages/design-system/ds-canonical/hooks/`;`.claude/hooks/` 鏡像 2026-08-04 已退役),於 Claude Code lifecycle(PreToolUse / PostToolUse / Stop / SessionStart / UserPromptSubmit)提供**最早的回饋**(寫入當下攔截)。最終判定照 AGENTS.md 開頭「最終 authority 不是本檔」。Hook 計數/預算 SSOT = `session_start_governance_check.sh` Check 7。
+`.claude/settings.json` 只登記單一入口 `scripts/run-provider-hook.mjs`,由它依 `packages/design-system/ds-canonical/hooks/registrations.json` 執行 canonical hooks(`packages/design-system/ds-canonical/hooks/`;`.claude/hooks/` 鏡像 2026-08-04 已退役),於 Claude Code lifecycle(PreToolUse / PostToolUse / Stop / SessionStart / UserPromptSubmit)提供**最早的回饋**(寫入當下攔截)。最終判定照 AGENTS.md 開頭「最終 authority 不是本檔」。雲端工作階段只有**只接這一個 repo、中途不 `add_repo`** 時才載入這些 hook:要靠 hook 的工作(協調、合回、發版)照這樣開(實測 → `governance/memory/reference_cloud_governance_loading.md`)。Hook 計數/預算 SSOT = `session_start_governance_check.sh` Check 7。
 
-**推播(`PushNotification`)**:有能力時每個有實質產出的回合結尾都要推(`stop_self_audit.sh` 推播閘 M6 擋);先寫完正文再推播,正文只寫一次,推播之後最多一句、不重述;被 hook 擋下只補缺的那一步、只送更正的那一句,不重送整段。user 原話(2026-12-05)、偏好與閘的判準 → `governance/memory/feedback_push_always_call.md`。
+**推播(`PushNotification`)**:有能力時每個有實質產出的回合結尾都要推(`stop_self_audit.sh` Mechanism 6 擋);先寫完正文再推播,正文只寫一次,推播之後最多一句、不重述;被 hook 擋下只補缺的那一步、只送更正的那一句,不重送整段。user 原話(2026-12-05)、偏好與閘的判準 → `governance/memory/feedback_push_always_call.md`。
 
 ## Skills / Commands / Memory(Claude 專屬 discovery)
 

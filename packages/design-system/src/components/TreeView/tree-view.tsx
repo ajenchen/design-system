@@ -214,7 +214,7 @@ const INDENT_STEP: Record<SizeKey, number> = { sm: 24, md: 24, lg: 28 }
 // (世界級 cite 詳 tree-view.spec.md「鍵盤重排」段,M22)。
 // 名字是空字串(那一列沒有任何字)時不念『』、改念「項目」(2026-12-01;研究 158 D2 甲「沒有名稱只念種類 + 位置,永不念 id」——
 // 修前 `getNodeLabelText` 此時退回 id)【AI 推導】。
-// i18n-allow-block: DS default SR-only 播報文案,prop / I18nProvider 可覆寫(同 select-menu.tsx SelectMenuLiveStatus 先例)
+// i18n-allow-block: DS default SR-only 播報文案,prop / I18nProvider 可覆寫(同 command.tsx CommandEmptyStatus 先例)
 const DEFAULT_REORDER_ANNOUNCEMENTS: Required<TreeReorderAnnouncements> = {
   moved: ({ label, targetLabel, position, index, count }) =>
     `已將${label ? `『${label}』` : '項目'}移到${targetLabel ? `『${targetLabel}』` : '項目'}${position === 'before' ? '之前' : '之後'},第 ${formatCount(index)} 項,共 ${formatCount(count)} 項`,
@@ -498,7 +498,7 @@ export interface TreeViewProps extends Omit<React.HTMLAttributes<HTMLDivElement>
   defaultSelectedIds?: string[]
   /**
    * 啟用拖曳排序。預設 false。
-   * 啟用後整列可拖(無 grip handle;靠 distance:5 區分 click vs drag),
+   * 啟用後整列可拖(無 grip handle;靠移動距離(`DRAG_ACTIVATION_DISTANCE_PX`)區分 click vs drag),
    * 拖曳時顯示 drop indicator(before / after / inside 三種位置)。
    * Consumer 透過 `onDragEnd` callback 接收 reorder 事件,自行更新 data。
    */
@@ -650,7 +650,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     // ── 鍵盤重排 SR 播報(2026-07-14 v1;詳 spec「鍵盤重排」)──
     // 單一 polite live region 覆寫式更新(textContent 替換非 append → 快速連按天然只播最新)。
     // 不可借 dnd-kit DndContext 內建 live region — 它只播 dnd-kit 管理的 drag session,
-    // 自建鍵盤路徑觸不到。消費 select-menu.tsx SelectMenuLiveStatus role="status" 先例。
+    // 自建鍵盤路徑觸不到。照 command.tsx CommandEmptyStatus role="status" 先例。
     const [reorderAnnouncement, setReorderAnnouncement] = React.useState('')
     // reorderAnnouncements prop(逐鍵)→ I18nProvider `tree-view` → 預設(lib/i18n/README.md「Fallback chain」;BL-087)
     const announcements = useI18nLabels('tree-view', DEFAULT_REORDER_ANNOUNCEMENTS, reorderAnnouncementsProp)
@@ -1438,7 +1438,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
           {draggable && (
             <>
               {/* 鍵盤重排 SR 播報 — TreeView 自有 sr-only polite live region(單一節點覆寫式更新;
-                  消費 select-menu.tsx SelectMenuLiveStatus 先例)。渲染在 role="treegrid" 之外
+                  照 command.tsx CommandEmptyStatus 先例)。渲染在 role="treegrid" 之外
                   (treegrid 的合法 children 只有 row / rowgroup);dnd-kit DndContext 內建 live region
                   只播 dnd-kit drag session,自建鍵盤路徑觸不到,故必須自有。 */}
               <div role="status" aria-live="polite" className="sr-only">
@@ -1720,7 +1720,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     const indentPx = depth * INDENT_STEP[size]
 
     // ── Drag hooks ──
-    // 整列可拖(不用 grip handle,整列就是把手),靠 distance:5 區分 click vs drag
+    // 整列可拖(不用 grip handle,整列就是把手),靠移動距離(`DRAG_ACTIVATION_DISTANCE_PX`)區分 click vs drag
     const { attributes: dragAttrs, listeners: dragListeners, setNodeRef: setDragRef } = useDraggable({
       id, disabled: !draggable || disabled,
     })
