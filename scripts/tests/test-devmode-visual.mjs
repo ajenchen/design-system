@@ -406,7 +406,9 @@ function runTool(label, args) {
     child.on('error', reject)
     child.on('exit', (code) => {
       if (code === 0) return resolve(text)
-      reject(new AddonStepError(`${label} exit ${code}\n${text.trim().slice(-1500)}`))
+      // 工具用 2 表示情境沒有擺成(儀器失效),其他都是產品失敗。
+      const Failure = code === 2 ? InstrumentStepError : AddonStepError
+      reject(new Failure(`${label} exit ${code}\n${text.trim().slice(-1500)}`))
     })
   })
 }

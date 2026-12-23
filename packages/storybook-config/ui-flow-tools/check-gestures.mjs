@@ -14,6 +14,9 @@ const graph = JSON.parse(await readFile(file, 'utf8'))
 checkFlow(graph)
 const browser = await launchBrowser()
 const errors = []
+// 要驗的情境沒有擺成，不是畫布的問題，也不算通過。
+class NotMeasured extends Error {}
+const missed = []
 const start = '[data-step="' + graph.start + '"] img'
 const viewport = { width: 1440, height: 840 }
 
@@ -116,7 +119,8 @@ async function test(name, run, { hasTouch = false, initial = false, tabs = 0, ca
     assert.equal(opened, tabs, name + ' 開啟分頁數量錯誤')
     console.log('PASS', name)
   } catch (e) {
-    errors.push(name + ' ' + e.message)
+    if (e instanceof NotMeasured) missed.push(name + ' ' + e.message)
+    else errors.push(name + ' ' + e.message)
   } finally {
     await finishReads(page)
     await page.close()
@@ -275,8 +279,10 @@ try {
         const gate = new Promise((resolve) => (release = resolve))
         try {
           zoom(-12)
-          await new Promise(raf)
+          // Hold what the first paint schedules. After that paint the next one is
+          // already on its way, and on a slow machine it finishes the whole zoom.
           window.requestAnimationFrame = (cb) => raf((t) => gate.then(() => cb(t)))
+          await new Promise(raf)
           zoom(12)
           await new Promise((resolve) => setTimeout(resolve, 240)) // 固定等待：被驗的情境，停頓超過手勢的收尾時限
           const paused = { ...metrics }
@@ -296,6 +302,7 @@ try {
     )
     console.log('延遲繪製', JSON.stringify(result))
     assert(result.paused.changes > 0, '沒有開始縮放')
+    if (result.paused.changes > 1) throw new NotMeasured('停頓前就多更新了一次畫面，沒有延遲到')
     assert.deepEqual({ ...result.paused, changes: 0 }, { changes: 0, ends: 0, writes: 0 })
     assert(result.done.changes > result.paused.changes, '延遲後沒有繼續')
     assert.equal(result.done.ends, 1)
@@ -1622,7 +1629,9 @@ try {
       { hasTouch: touch, tabs: 1 },
     )
   }
+  for (const reason of missed) console.error('INSTRUMENT-FAIL ' + reason)
   assert.deepEqual(errors, [])
+  if (missed.length) process.exitCode = 2
 } finally {
   await browser.close()
 }
