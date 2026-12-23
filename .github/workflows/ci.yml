@@ -486,6 +486,12 @@ jobs:
           npm run test:roving-list-keyboard
           # 入口鈕拖曳磁吸的純函式單測:指標拖出視窗右緣那種座標,沒有 story 或瀏覽器閘造得出來(2026-09-05 稽核抓到;見腳本檔頭)。
           node --test scripts/tests/test-agent-fab-drag-zones.mjs
+          # 面板殼永不進 Radix 的 DismissableLayer 疊(agent-panel.spec.md「負向鐵律」):一進去,Esc 與點外面的行為會靜靜地變掉。
+          node scripts/gates/static/agent-panel-dismissable-layer-invariant.mjs
+          node scripts/gates/static/agent-panel-dismissable-layer-invariant.mjs --selftest
+          # 固定區塊的回呼必填、不得以「有沒有傳」決定渲染;標誌色逐階等於自家 light 色階。這兩支每次都先自測、再判現況,各一行就夠。
+          node scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs --selftest
+          node scripts/gates/static/agent-logo-brand-scale-invariant.mjs --selftest
           # 欄位元件不分裝置:原始碼不得再長出觸控專用的第二條路(錨:2026-08-05 PeoplePicker 在手機上掉回純文字);
           # 觸控下真的長什麼樣由 test:combobox-single-path 量(verify-browser-field-edges)。
           node scripts/tests/test-native-custom-renderer-parity.mjs
