@@ -2,6 +2,11 @@
 // @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「workflow 引用外部 action 要釘完整 commit SHA、簽出不留憑證、`npm ci` 關掉安裝腳本,必過的 workflow 不得設成失敗也放行。」
 // Dependency-free, fail-closed GitHub Actions policy. Provider hooks are advisory;
 // this repository check keeps workflow trust boundaries enforceable in CI.
+//
+// @gate-contract
+//   保證: 本 repo 與產品範本的 workflow 守住信任邊界:外部 action 釘完整 commit SHA、PR 拿不到寫入權與密鑰、必過的檢查真的會擋、發版一定先驗簽章
+//   紅: 夾具把任一條弄壞(PR job 拿到寫入權、必過的 PR workflow 加路徑過濾、發版少驗簽章…)→ 印規則代號與檔名並紅
+//   綠: 夾具沒弄壞的那一份、與本 repo 現況 → 綠(scripts/tests/test-workflow-security.mjs 兩面都跑)
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -231,6 +236,7 @@ export function auditWorkflowSources(sources, {
   rootNpmrc = '',
   releaseNpmPublisher = '',
   releaseGithubPublisher = '',
+  releaseOrchestrator = '',
   // 共用安裝驗證的模式表(測試注入;預設讀 registry-install-verification.mjs —— 受保護基底那一份跑時就是基底自己的表)。
   // previous = 退場第一階段放上一版模式表的地方;沒有退場在進行時等於現行表(0.1.0-beta.168 BL-565 第二階段做完)
   installModes = { current: INSTALL_MODE_IDS, previous: INSTALL_MODE_IDS, retired: RETIRED_INSTALL_MODE_IDS },
@@ -429,11 +435,12 @@ export function auditWorkflowSources(sources, {
     || /^\s{2}(?:push|workflow_dispatch|pull_request):/m.test(directRelease)
   ) add(releaseFile, 'WF-RELEASE-TRIGGER', 'release must load only from protected-default repository_dispatch')
   if (
-    directReleaseJobs.size !== 5 || !directResolve || !directPack || !directVerify || !directNpm || !directGithub
+    [...directReleaseJobs.keys()].join() !== 'resolve-release-request,pack-release,verify-release-install,publish-npm,publish-github-release'
+    || [...directReleaseJobs.values()].some(job => !/^    name:/m.test(job))
     || !/^\s{4}if:\s*github\.ref == 'refs\/heads\/main'\s*$/m.test(directResolve)
     || !/test "\$event_commit" = "\$main_commit"/.test(directResolve)
     || !/test "\$tag_commit" = "\$main_commit"/.test(directResolve)
-  ) add(releaseFile, 'WF-RELEASE-IDENTITY', 'release must have exactly five jobs (resolve-release-request, pack-release, verify-release-install, publish-npm, publish-github-release) and bind event SHA plus exact tag to current main')
+  ) add(releaseFile, 'WF-RELEASE-IDENTITY', 'release must have exactly five named jobs in order (resolve-release-request, pack-release, verify-release-install, publish-npm, publish-github-release) and bind event SHA plus exact tag to current main')
   if (
     !needsJob(directPack, 'resolve-release-request')
     || !/contents:\s*read/.test(directPack) || /id-token:\s*write|contents:\s*write|attestations:\s*write|^\s{4}environment:/m.test(directPack)
@@ -506,12 +513,17 @@ export function auditWorkflowSources(sources, {
     || !/for \(const item of context\.ordered\) await validateRegistryPackage/.test(releaseNpmPublisher)
     || !/readTagVersions\(npmCli, context\.ordered, context\.targetTag\)/.test(releaseNpmPublisher)
     || /\bstage\b|NPM_TOKEN|NODE_AUTH_TOKEN|_authToken/.test(executableSource(releaseNpmPublisher))
-  ) add(releaseFile, 'WF-TRUSTED-PUBLISH', 'release must use tokenless direct npm publish --provenance with resumable three-package readback')
+    || !/^\s*assertTokenlessNpmEnvironment\(process\.env\)/m.test(executableSource(releaseNpmPublisher))
+    // 發版標籤綁定之後 main 可以繼續前進:發布器不得再回頭比 main
+    || /git\/ref\/heads\/main|protected main moved/.test(releaseNpmPublisher)
+  ) add(releaseFile, 'WF-TRUSTED-PUBLISH', 'release must use tokenless direct npm publish --provenance with resumable three-package readback, bound to the release tag instead of a moving main')
   if (
     (directRelease.match(/node scripts\/tools\/run-verified-npm\.mjs -- pack \.\/packages\//g) || []).length !== 3
     || (directPack.match(/node scripts\/tools\/run-verified-npm\.mjs -- pack \.\/packages\//g) || []).length !== 3
-    || !/build-release-bom\.mjs/.test(directPack)
-    || !/product-template-scaffold-lock\.mjs/.test(directPack)
+    // 範本的鎖檔先做好,BOM 才綁它
+    || !(stepAt(directPack, /product-template-scaffold-lock\.mjs/) >= 0
+      && stepAt(directPack, /product-template-scaffold-lock\.mjs/) < stepAt(directPack, /build-release-bom\.mjs/))
+    || (directRelease.match(/node scripts\/tools\/release-sbom\.mjs/g) || []).length !== 1
     || !/release-set\.mjs[\s\S]*--github-output/.test(directPack)
     || !/release_set_sha256:\s*\$\{\{\s*steps\.release_set\.outputs\.sha256\s*\}\}/.test(directPack)
     || !/^\s{6}artifact:\s*release-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}\s*$/m.test(directPack)
@@ -530,7 +542,9 @@ export function auditWorkflowSources(sources, {
     || !/release', 'create'/.test(releaseGithubPublisher)
     || !/release', 'upload'/.test(releaseGithubPublisher)
     || !/release', 'edit'/.test(releaseGithubPublisher)
-  ) add(releaseFile, 'WF-RELEASE-EVIDENCE', 'the exact six-file release set must be built once in pack-release, re-verified by digest before every publication, and read back by name, size, and digest')
+    || !/state\.isImmutable !== true/.test(releaseGithubPublisher)
+    || !/repos\/\$\{repository\}\/immutable-releases/.test(releaseOrchestrator)
+  ) add(releaseFile, 'WF-RELEASE-EVIDENCE', 'the exact six-file release set must be built once in pack-release, re-verified by digest before every publication, and read back by name, size, digest, and immutability')
   if (/trust-preflight|release-finalize|stage\s+publish|release-npm-(?:approve|promote)|actions\/attest@|test:governance-harnesses|build-storybook/.test(executableSource(directRelease))) {
     add(releaseFile, 'WF-RELEASE-LEGACY', 'retired trust, staging, finalizer, attestation, and duplicate harness gates must stay off the release path')
   }
@@ -740,7 +754,9 @@ export function auditRepository(root = ROOT) {
   const releaseNpmPublisher = existsSync(publisher) ? readFileSync(publisher, 'utf8') : ''
   const githubPublisher = join(root, 'scripts/tools/release-github-release.mjs')
   const releaseGithubPublisher = existsSync(githubPublisher) ? readFileSync(githubPublisher, 'utf8') : ''
-  return [...auditWorkflowSources(sources, { rootNpmrc, releaseNpmPublisher, releaseGithubPublisher }), ...auditNpmPublishVerification(root)]
+  const orchestrator = join(root, 'scripts/tools/release-orchestrator.mjs')
+  const releaseOrchestrator = existsSync(orchestrator) ? readFileSync(orchestrator, 'utf8') : ''
+  return [...auditWorkflowSources(sources, { rootNpmrc, releaseNpmPublisher, releaseGithubPublisher, releaseOrchestrator }), ...auditNpmPublishVerification(root)]
     .sort((a, b) => compareUtf8Bytes(`${a.file}:${a.rule}:${a.message}`, `${b.file}:${b.rule}:${b.message}`))
 }
 

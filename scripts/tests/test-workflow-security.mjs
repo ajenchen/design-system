@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=release-supply-chain 「Release BOM and workflow identity are closed and digest-bound.」
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「從 protected main 自動發布 immutable exact version」
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import {
@@ -32,6 +33,7 @@ import {
 const npmrc = 'ignore-scripts=true\nlegacy-peer-deps=true\n'
 const trustedPublisher = readFileSync('scripts/tools/release-npm-publish.mjs', 'utf8')
 const trustedGithubPublisher = readFileSync('scripts/tools/release-github-release.mjs', 'utf8')
+const trustedOrchestrator = readFileSync('scripts/tools/release-orchestrator.mjs', 'utf8')
 const base = {
   '.github/workflows/ci.yml': 'on:\n  pull_request:\njobs:\n  test:\n    steps:\n      - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n        with:\n          persist-credentials: false\n      - run: npm ci --ignore-scripts\n      - run: npm audit signatures\n      - run: npm audit --audit-level=high\n      - run: npm run --silent test:governance-harnesses\n',
   '.github/workflows/a11y-and-size.yml': 'on:\n  pull_request:\njobs: {}\n',
@@ -99,10 +101,11 @@ base['.github/workflows/release.yml'] = readFileSync('.github/workflows/release.
 base['.github/workflows/mirror-to-published-template.yml'] = readFileSync('.github/workflows/mirror-to-published-template.yml', 'utf8')
 base['.github/workflows/release-recover.yml'] = readFileSync('.github/workflows/release-recover.yml', 'utf8')
 
-const audit = (sources, publisher = trustedPublisher, githubPublisher = trustedGithubPublisher) => auditWorkflowSources(sources, {
+const audit = (sources, publisher = trustedPublisher, githubPublisher = trustedGithubPublisher, orchestrator = trustedOrchestrator) => auditWorkflowSources(sources, {
   rootNpmrc: npmrc,
   releaseNpmPublisher: publisher,
   releaseGithubPublisher: githubPublisher,
+  releaseOrchestrator: orchestrator,
 })
 
 const projectionPackages = [
@@ -901,6 +904,41 @@ test('rejects GitHub release publication without digest readback', () => {
   assert.ok(audit(base, trustedPublisher, githubPublisher).some(finding => finding.rule === 'WF-RELEASE-EVIDENCE'))
 })
 
+// 發版流程與兩支發布器裡只看得到原文的條件:一次弄壞一處,就要由管它的那一條規則紅。
+test('release.yml and the publishers stay red for each missing release guarantee', () => {
+  const release = base['.github/workflows/release.yml']
+  const once = (source, from, to) => {
+    assert.equal(source.split(from).length, 2, `injection point must exist exactly once: ${from}`)
+    return source.replace(from, () => to)
+  }
+  const withRelease = source => [{ ...base, '.github/workflows/release.yml': source }]
+  const job = id => release.slice(release.indexOf(`\n  ${id}:\n`), [...release.matchAll(/^  [a-z][a-z0-9-]+:\n    name:/gm)].map(match => match.index - 1).find(at => at > release.indexOf(`\n  ${id}:\n`)))
+  const sbom = release.match(/^.*node scripts\/tools\/release-sbom\.mjs.*\n/m)[0]
+  const lockAndBom = release.replace(/product-template-scaffold-lock\.mjs([\s\S]*?)build-release-bom\.mjs/, 'build-release-bom.mjs$1product-template-scaffold-lock.mjs')
+  assert.notEqual(lockAndBom, release)
+  for (const [name, args, rule] of [
+    ['an extra manual trigger', withRelease(once(release, '  repository_dispatch:\n', '  workflow_dispatch:\n  repository_dispatch:\n')), 'WF-RELEASE-TRIGGER'],
+    ['a tag that is not current main', withRelease(once(release, 'test "$tag_commit" = "$main_commit"', 'true')), 'WF-RELEASE-IDENTITY'],
+    ['a sixth job', withRelease(`${release}\n  extra-job:\n    name: Extra\n    runs-on: ubuntu-24.04\n    steps: []\n`), 'WF-RELEASE-IDENTITY'],
+    ['publishing jobs out of order', withRelease(once(release, job('publish-npm') + release.slice(release.indexOf('\n  publish-github-release:\n')), release.slice(release.indexOf('\n  publish-github-release:\n')) + job('publish-npm'))), 'WF-RELEASE-IDENTITY'],
+    ['an unnamed job', withRelease(release.replace(/(\n  pack-release:\n) {4}name:.*\n/, '$1')), 'WF-RELEASE-IDENTITY'],
+    ['no software bill of materials', withRelease(once(release, sbom, '')), 'WF-RELEASE-EVIDENCE'],
+    ['the software bill of materials built twice', withRelease(once(release, sbom, sbom + sbom)), 'WF-RELEASE-EVIDENCE'],
+    ['the release bill of materials bound before the template lock', withRelease(lockAndBom), 'WF-RELEASE-EVIDENCE'],
+    ['the release set digest not exported', withRelease(once(release, 'release_set_sha256: ${{ steps.release_set.outputs.sha256 }}', "release_set_sha256: ''")), 'WF-RELEASE-EVIDENCE'],
+    ['a retired finalizer step', withRelease(`${release}      - run: node scripts/tools/release-npm-promote.mjs\n`), 'WF-RELEASE-LEGACY'],
+    ['the retired finalizer workflow', [{ ...base, '.github/workflows/release-finalize.yml': 'on:\n  workflow_dispatch:\njobs: {}\n' }], 'WF-RELEASE-LEGACY'],
+    ['a publisher that skips the token check', [base, once(trustedPublisher, '  assertTokenlessNpmEnvironment(process.env)\n', '')], 'WF-TRUSTED-PUBLISH'],
+    ['a publisher that compares with a moving main', [base, `${trustedPublisher}\nawait api('git/ref/heads/main')\n`], 'WF-TRUSTED-PUBLISH'],
+    ['a publisher that skips the tag readback', [base, trustedPublisher.replaceAll('readTagVersions(npmCli, context.ordered, context.targetTag)', 'new Map()')], 'WF-TRUSTED-PUBLISH'],
+    ['a GitHub Release that is still mutable', [base, trustedPublisher, once(trustedGithubPublisher, 'state.isImmutable !== true', 'false')], 'WF-RELEASE-EVIDENCE'],
+    ['a repository without immutable releases', [base, trustedPublisher, trustedGithubPublisher, once(trustedOrchestrator, 'repos/${repository}/immutable-releases', 'repos/${repository}')], 'WF-RELEASE-EVIDENCE'],
+  ]) {
+    const rules = audit(...args).filter(finding => /release(?:-finalize)?\.yml$/.test(finding.file)).map(finding => finding.rule)
+    assert.ok(rules.includes(rule), `${name}: expected ${rule}, got ${rules.join(', ') || 'nothing'}`)
+  }
+})
+
 // ── 0.1.0-beta.164 hotfix(BL-514 規格核對必修):release.yml 打包 → matrix 驗證(0.1.0-beta.166 起四格)→ 發布 ──────────────────────────
 // 兩面:現行 release.yml 綠;拿掉 publish-npm 對驗證 job 的 needs、發布 job 自己重新打包、matrix 少一格、驗證格拿到 id-token → 各自指名紅。
 // 「拿掉 needs」同時讓 GOV-NPM-PUBLISH-001(auditNpmPublishVerification,同一支判定)紅:見下方 DS release 那幾題。
@@ -977,7 +1015,7 @@ const legacyRelease = (release) => {
 const LEGACY_MODE_IDS = ['https-auth', 'http-closed', 'official-direct', 'official-proxy']
 const modesAs167 = { current: [...MODE_IDS], previous: LEGACY_MODE_IDS, retired: { ...RETIRED_MODE_IDS } }
 const verifyFindings = (sources, installModes) => auditWorkflowSources(sources, {
-  rootNpmrc: npmrc, releaseNpmPublisher: trustedPublisher, releaseGithubPublisher: trustedGithubPublisher, ...(installModes ? { installModes } : {}),
+  rootNpmrc: npmrc, releaseNpmPublisher: trustedPublisher, releaseGithubPublisher: trustedGithubPublisher, releaseOrchestrator: trustedOrchestrator, ...(installModes ? { installModes } : {}),
 }).filter(finding => finding.rule === 'WF-RELEASE-VERIFY')
 
 test('mode retirement phase 2: the current release.yml (two modes, no alias) passes this check and protected main (0.1.0-beta.167) as trusted', () => {

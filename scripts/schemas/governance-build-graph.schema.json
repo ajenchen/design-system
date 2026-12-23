@@ -10,7 +10,7 @@
   ],
   "properties": {
     "$schema": {
-      "const": "./schemas/governance-build-graph.schema.json"
+      "const": "../schemas/governance-build-graph.schema.json"
     },
     "schemaVersion": {
       "const": 5

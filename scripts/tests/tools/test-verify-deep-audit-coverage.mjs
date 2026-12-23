@@ -219,7 +219,7 @@ try {
     sourceOutputOverlaps: [],
   })
   write('scripts/data/governance-build-graph.json', `${JSON.stringify({
-    $schema: './schemas/governance-build-graph.schema.json',
+    $schema: '../schemas/governance-build-graph.schema.json',
     schemaVersion: 5,
     stages: [
       stage('audit-rubric', 'deep-audit-rubric', ['governance-manifest']),

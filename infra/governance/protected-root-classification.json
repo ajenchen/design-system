@@ -1208,7 +1208,7 @@
         ],
         "review": {
           "date": "2027-06-05",
-          "note": "追蹤中的證據紀錄、大多沒有任何地方引用(2026-12-22 已移除最大的 8 份逐字輸出,原話抽到 governance/archive);到期前判斷搬 governance/archive、壓成摘要或刪除"
+          "note": "追蹤中的證據紀錄、大多沒有任何地方引用(2026-12-22 已移除最大的 8 份逐字輸出,原話抽到 governance/archive);到期前判斷搬 governance/archive、壓成摘要或刪除。動之前先改 6 份的指向:failure-class-coverage-matrix.json ← failure-class-registry.json;D2-decision.txt ← select.spec.md、failure-class-registry.json;a11y-audit.json ← tabs.spec.md;treeview-keyboard-dnd-design.md ← tree-view.spec.md、tree-view.tsx;deep-audit-2026-07-03/enter-commit-navigation-benchmark.json ← data-table.spec.md;dim74-overlay-backlog.md ← scripts/generators/backlog.mjs。只剩這裡有的使用者原話先抽出來(位置:BL-808 證據「刪檔前要先抽出的原話」)"
         }
       },
       {

@@ -38,7 +38,7 @@ function fixtureFile(rel) {
 for (const name of readdirSync(join(repoRoot, 'packages/design-system/src/components'))) mkdirSync(join(fixtureRoot, 'packages/design-system/src/components', name), { recursive: true })
 mkdirSync(join(fixtureRoot, 'apps/template/src'), { recursive: true })
 mkdirSync(join(fixtureRoot, 'packages/design-system/src/stories-helpers'), { recursive: true })
-fixtureFile('packages/storybook-config/addons/ds-devmode/manager.tsx')
+const managerTarget = fixtureFile('packages/storybook-config/addons/ds-devmode/manager.tsx')
 const previewTarget = fixtureFile('packages/storybook-config/preview.tsx')
 const target = fixtureFile('packages/design-system/src/components/Button/button.stories.tsx')
 const anatomyTarget = fixtureFile('packages/design-system/src/components/Button/button.anatomy.stories.tsx')
@@ -51,6 +51,14 @@ fixtureFile('packages/storybook-config/addons-preset.ts')
 const preset = fixtureFile('packages/storybook-config/addons/ds-devmode/preset.ts')
 const tokenTitle = fixtureFile('packages/design-system/src/tokens/layoutSpace/layoutSpace.stories.tsx')
 const patternTitle = fixtureFile('packages/design-system/src/patterns/action-bar/action-bar.stories.tsx')
+const appTarget = fixtureFile('apps/template/src/App.stories.tsx')
+const smokeTarget = fixtureFile('apps/template/src/DsImportSmoke.stories.tsx')
+// 測試範例清單取自正本,只留範本那兩個檔;Button 有幾題會整檔換掉,只在 11a 列
+const probeListPath = fixtureFile('scripts/data/storybook-probe-inventory.json')
+const probeList = JSON.parse(readFileSync(probeListPath, 'utf8')).stories
+const writeProbeList = files => writeFileSync(probeListPath, JSON.stringify({ stories: Object.fromEntries(files.map(file => [file, probeList[file]])) }))
+const probeFiles = ['apps/template/src/App.stories.tsx', 'apps/template/src/DsImportSmoke.stories.tsx']
+writeProbeList(probeFiles)
 const run = () => runOut(fixtureRoot).status
 if (run() !== 0) throw new Error('注入前的暫存樣本應通過檢查')
 
@@ -301,6 +309,36 @@ try {
 } finally {
   writeFileSync(previewTarget, previewOrig)
 }
+
+// 11a) 測試範例清單與側欄過濾:一次弄壞八處,每一處都要各自指名(訊息只會來自那一處);還原後回綠。
+const probeBreaks = [
+  [target, text => text.replace(/(export const DismissHoverState[\s\S]*?)tags: \['test-only'\]/, '$1tags: []'), 'DismissHoverState 是測試範例,標籤須恰好是 [\'test-only\'],現在是 []'],
+  [target, text => text.replace(/(export const HoverFocusState[\s\S]*?)tags: \['test-only'\]/, "$1tags: ['test-only', 'autodocs']"), 'HoverFocusState 是測試範例,標籤須恰好是 [\'test-only\'],現在是 ["test-only","autodocs"]'],
+  [target, text => text.replace('export const TooltipVisible', 'export const TooltipShown'), 'TooltipVisible 在測試範例清單裡,檔案卻沒有這一則'],
+  [target, text => `${text}\nconst hiddenBase = { tags: ['!autodocs'] }\n`, '共用設定不可用 !autodocs 取代 test-only'],
+  [managerTarget, text => text.replace("!item.tags?.includes('test-only')", 'true'), 'shared sidebar test-only filter missing'],
+  [appTarget, text => text.replace(/^( +)title: /m, "$1tags: ['autodocs'],\n$1title: "), 'App.stories.tsx: 範本的頁不開文件頁(autodocs)'],
+  [smokeTarget, text => text.replace('{allKeys.length}</span> exports', '63/63</span> exports'), 'DsImportSmoke.stories.tsx: 元件數寫死了,要取自實際匯出'],
+]
+const probeOriginals = new Map([target, managerTarget, appTarget, smokeTarget].map(file => [file, readFileSync(file, 'utf8')]))
+try {
+  for (const [file, mutate, expected] of probeBreaks) {
+    const before = readFileSync(file, 'utf8')
+    writeFileSync(file, mutate(before))
+    if (readFileSync(file, 'utf8') === before) { console.error('✗ 注入點不見了:' + expected); process.exit(1) }
+  }
+  writeProbeList([...probeFiles, ...['Button/button', 'Dialog/dialog'].map(name => `packages/design-system/src/components/${name}.stories.tsx`)])
+  const r = runOut(fixtureRoot)
+  for (const expected of [...probeBreaks.map(([, , message]) => message), 'Dialog/dialog.stories.tsx: 測試範例清單列了這個檔,實際沒有掃到']) {
+    if (r.status !== 0 && r.stdout.includes(expected)) console.log('✓ 被抓:' + expected)
+    else { console.error('✗ 沒抓到:' + expected); ok = false }
+  }
+} finally {
+  for (const [file, text] of probeOriginals) writeFileSync(file, text)
+  writeProbeList([...probeFiles, 'packages/design-system/src/components/Button/button.stories.tsx'])
+}
+if (run() !== 0) { console.error('✗ 檔案還原後(清單仍列 Button 三則)應回綠'); ok = false }
+writeProbeList(probeFiles)
 
 // 11b) 一個 title 只能有一個 CSF 檔(2026-10-13):另開一個與 Button 展示頁同 title 的檔(裡面有一則給人看的範例,
 //      其他規則都不會紅)→ 必須以「title 被兩個檔共用」紅 —— 只看 exit code 會被別條規則掩護,所以比對那一條的訊息。

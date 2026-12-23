@@ -219,7 +219,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       return { raw, commands, onlyIn }
     }
     const handles = splitJob('verify-browser-datatable-handles')
-    for (const pattern of [/^export DT_PERCEPTION_DEADLINE_EPOCH=/, /^npm run test:data-table-sort-cycle$/, /^npm run test:data-table-multi-sort$/, /^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=\$dpr /, /^node scripts\/gates\/browser\/data-table-scroll-perception\.mjs --dpr=\$dpr --peak=\$peak /, /--profile=bursts --assert=on/, /--profile=bursts --input=wheel /]) handles.onlyIn(pattern, 'a')
+    for (const pattern of [/^export DT_PERCEPTION_DEADLINE_EPOCH=/, /^npm run test:data-table-multi-sort$/, /^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=\$dpr /, /^node scripts\/gates\/browser\/data-table-scroll-perception\.mjs --dpr=\$dpr --peak=\$peak /, /--profile=bursts --assert=on/, /--profile=bursts --input=wheel /]) handles.onlyIn(pattern, 'a')
     for (const pattern of [/^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=2 --selftest /, /^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=2 --hover=follow --selftest /, /^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=2 --hover=follow --out=/, /^node scripts\/gates\/browser\/data-table-handle-clip-invariant\.mjs$/, /^node scripts\/gates\/browser\/data-table-pinned-resize-invariant\.mjs$/, /^npm run test:data-table-header-scroll-sync$/, /^npm run test:data-table-column-sorting$/, /^npm run test:modifier-click-focus$/, /^npm run test:data-table-row-estimate-density$/]) handles.onlyIn(pattern, 'b')
     // 截止時刻在第 a 格那一步開頭、感知迴圈在最後:截止之後只留得下 bursts + wheel 與上傳(ci.yml 該步註解)
     assert.ok(handles.commands.a[0].startsWith('export DT_PERCEPTION_DEADLINE_EPOCH='), 'verify-browser-datatable-handles 第 a 格:截止時刻必須是那一步第一行')
@@ -244,8 +244,8 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     // 表格閘在第 a 格、快速捲動比值閘與它要的參考建置在第 b 格(參考建置只在 b 放回);證據 artifact 跟著比值閘走。
     {
       const dt = splitJob('verify-browser-datatable')
-      for (const pattern of [/^node scripts\/tests\/test-distribute-column-widths\.mjs$/, /^node scripts\/tests\/lib\/test-fast-scroll-gate-policy\.mjs$/, /^node scripts\/gates\/browser\/data-table-invariants\.mjs$/, /^npm run test:datatable-column-divider$/, /^node scripts\/gates\/browser\/data-table-scrollbar-visibility\.mjs --quick$/, /^node scripts\/gates\/browser\/data-table-scroll-cost\.mjs$/]) dt.onlyIn(pattern, 'a')
-      for (const pattern of [/^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=gesture --runs=3 /, /^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=gesture --runs=2 /, /^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=mouse --runs=3 /, /^node scripts\/gates\/static\/data-table-row-cache-deps-invariant\.mjs$/]) dt.onlyIn(pattern, 'b')
+      for (const pattern of [/^node scripts\/gates\/browser\/data-table-invariants\.mjs$/, /^npm run test:datatable-column-divider$/, /^node scripts\/gates\/browser\/data-table-scrollbar-visibility\.mjs --quick$/, /^node scripts\/gates\/browser\/data-table-scroll-cost\.mjs$/]) dt.onlyIn(pattern, 'a')
+      for (const pattern of [/^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=gesture --runs=3 /, /^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=gesture --runs=2 /, /^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=mouse --runs=3 /]) dt.onlyIn(pattern, 'b')
       assert.equal(dt.raw.steps.find((s) => s.name === 'Restore the shared reference Storybook')?.if, "matrix.part == 'b'", 'verify-browser-datatable:參考建置只在第 b 格放回(快速捲動比值閘那一格)')
       assert.deepEqual(dt.raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => [s.if, s.with?.name]), [["always() && matrix.part == 'b'", 'datatable-fast-scroll']], 'verify-browser-datatable:快速捲動證據只從第 b 格上傳')
     }
@@ -253,7 +253,6 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     // 對照:任一支放錯格(切法跟實測對不上)或兩格都跑(一次 CI 跑兩次),onlyIn 指名那一支紅。
     const interaction = splitJob('verify-browser-interaction')
     interaction.onlyIn(/^npm run test:agent-panel-invariants$/, 'a')
-    interaction.onlyIn(/^node --test scripts\/tests\/test-agent-fab-drag-zones\.mjs$/, 'a')
     for (const alias of ['app-shell-layout', 'dropdown-menu-keyboard', 'disabled-reason', 'date-grid-header', 'calendar-side-column-align', 'pagination-invariants']) interaction.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     const controlGroups = splitJob('verify-browser-control-groups')
     controlGroups.onlyIn(/^node scripts\/gates\/browser\/virtual-cursor-modality-invariant\.mjs --selftest$/, 'a')
@@ -351,6 +350,31 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     verifyStatic.onlyIn(/^npm run test:focus-suppression$/, 'b')
     verifyStatic.onlyIn(/^npx --no-install tsc -b$/, 'a')
     verifyStatic.onlyIn(/^npm run --silent build$/, 'a')
+    // 2026-12-23:不進瀏覽器的判定表與靜態閘從瀏覽器 job 搬到第 b 格(紅得早、不佔瀏覽器 job 的時間)。
+    // 守:每支在第 b 格剛好一行,而且整份 ci.yml 只有這一處 —— 掉了、搬回瀏覽器 job、兩邊都跑,都指名那一支紅。
+    for (const command of [
+      'node scripts/tests/lib/test-fast-scroll-gate-policy.mjs',
+      'npm run test:app-shell-layout-model',
+      'node scripts/gates/static/data-table-row-cache-deps-invariant.mjs',
+      'node scripts/tests/test-distribute-column-widths.mjs',
+      'node scripts/tests/test-data-table-editing-rows.mjs --selftest',
+      'node scripts/tests/test-data-table-scroll-outrun.mjs --selftest',
+      'node scripts/tests/lib/test-scroll-benchmark-target.mjs --selftest',
+      'node scripts/tests/lib/test-cdp-trace-summary.mjs --selftest',
+      'npm run test:hover-latency-policy',
+      'npm run test:data-table-range-hover',
+      'npm run test:data-table-sort-cycle',
+      'npm run test:range-preview',
+      'npm run test:tree-keyboard-route',
+      'npm run test:tree-step-navigation',
+      'npm run test:roving-list-keyboard',
+      'node --test scripts/tests/test-agent-fab-drag-zones.mjs',
+      'node scripts/tests/test-native-custom-renderer-parity.mjs',
+      'node scripts/tests/tools/test-layout-space-story-coherence.mjs',
+    ]) {
+      assert.equal(verifyStatic.commands.b.filter((line) => line === command).length, 1, `verify-static 第 b 格必須剛好一行「${command}」`)
+      assert.equal(source.split('\n').filter((line) => line.trim() === command).length, 1, `ci.yml 只准一處跑「${command}」(不需要瀏覽器,不放瀏覽器 job;兩處都跑 = 一次 CI 跑兩次)`)
+    }
   }
   // 2026-12-01(BL-046):verify-browser-escape-focus-control 三格 → 四格(第 0 格多一趟基準,三格時一直是最慢的一格:pkg/b158 四輪 84–87%)。
   // 2026-12-06(BL-046,0.1.0-beta.161)四格 → 六格:突變長到 71 個,第 0 格八輪 92–98%、第 1–3 格 75–84%(數字與估值記在 ci.yml 該 job 檔頭)。
@@ -478,6 +502,8 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.deepEqual(ref.env, { REFERENCE_WANTED: `\${{ ${REFERENCE_CONSUMERS.map((id) => `contains(fromJSON(needs.ci-scope.outputs.run), '${id}')`).join(' || ')} }}` })
     assert.ok(ref.steps.every((step) => step.if === "env.REFERENCE_WANTED == 'true'"), '每一步都只在選到要參考建置的 job 時跑')
     assert.equal(ref.steps.filter((step) => String(step.run ?? '').includes('git worktree add tmp/ref-src')).length, 1)
+    // 建的 commit 與下面放回時核對的 commit 用同一個算法。建的那一步改問 origin/main 的話,main 在這一輪中途前進,下載的三個 job 就對不上而紅
+    assert.deepEqual(ref.steps.flatMap((step) => String(step.run ?? '').match(/(?<=^REF_SHA=").+(?="$)/gm) ?? []), ['$(git merge-base HEAD origin/main)'], '參考版要建合併基底那一個 commit')
     assert.equal(ref.steps.at(-2).run.trim(), 'node scripts/lib/browser-build-artifact.mjs --pack-reference="$RUNNER_TEMP/reference-storybook"')
     const upload = ref.steps.at(-1).with
     assert.deepEqual([upload.name, upload.path, upload['if-no-files-found']], ['reference-storybook', '${{ runner.temp }}/reference-storybook', 'error'])
@@ -526,7 +552,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.equal(suite?.env?.SHARD, '${{ matrix.shard }}')
   }
   // 2026-09-21:governance-control-plane 進 fan-in。這四支治理套件從 2026-09-08 起就被
-  // ci-gate-coverage 的 NOT_A_PR_GATE 明列為「目前是紅的」—— 而正因為沒人跑,紅了就沒人修。
+  // PR 例外名單明列為「目前是紅的」—— 而正因為沒人跑,紅了就沒人修。
   assert.equal(workflow.jobs['governance-control-plane'].name, 'Governance control plane(套件測試 + provider-neutral 殘留)')
   assert.equal(workflow.jobs['governance-control-plane'].timeoutMinutes, 15)
   assert.match(source, /npm run hooks:test/)
@@ -851,6 +877,43 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   assert.match(source, /VISUAL_AUDIT_BASE: \$\{\{ github\.event\.pull_request\.base\.sha \|\| github\.event\.before \}\}/, 'base 必須是 PR base sha 或 push 的前一個 head,不得留給腳本猜')
   const withoutAllowedVisualAudit = source.split('\n').filter((line) => !(line.includes('visual-audit') && (line.includes(ALLOWED_VISUAL_AUDIT) || line.trimStart().startsWith('#')))).join('\n')
   assert.doesNotMatch(withoutAllowedVisualAudit, /setup:playwright|setup:provider-cli|test:governance-harnesses|test-governance-build-graph|@qijenchen\/governance test|storybook-smoke-test|visual-audit/)
+})
+
+/**
+ * `--check` 比的是「提交的檔」。同一個 job 裡先跑過會重寫它的產生器再 `--check`,就是拿剛寫好的跟自己比,永遠綠。
+ * 回傳先重寫才比的產生器(npm 別名展開後照執行順序看;重寫 = 同一支腳本不帶任何旗標跑)。重生之後要驗的,用 git diff 比。
+ */
+function checkedAfterRewrite(job, npmScripts) {
+  const expand = (line, depth = 0) => line.split(/&&|\|\||;/).flatMap((part) => {
+    const alias = /^\s*npm run (?:--silent )?([\w:.-]+)/.exec(part)?.[1]
+    return typeof npmScripts[alias] === 'string' && depth < 6 ? expand(npmScripts[alias], depth + 1) : [part]
+  })
+  const rewritten = new Set()
+  const problems = []
+  for (const command of job.steps.flatMap((step) => commandLines(step.run)).flatMap((line) => expand(line))) {
+    const file = /\bnode (scripts\/\S+\.mjs)/.exec(command)?.[1]
+    if (!file) continue
+    if (/\s--check\b/.test(command)) { if (rewritten.has(file)) problems.push(file) }
+    else if (!/\s--\S/.test(command)) rewritten.add(file)
+  }
+  return problems
+}
+
+test('產生檔先比提交的那一份、才准重寫:llms.txt 的 --check 排在 build-storybook 之前(兩面:排回後面要被抓到)', () => {
+  const npmScripts = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts
+  let jobs = 0
+  for (const file of readdirSync(resolve(ROOT, '.github/workflows')).filter((name) => name.endsWith('.yml'))) {
+    for (const [key, job] of Object.entries(loadYaml(readWorkflow(file)).jobs ?? {})) {
+      if (!job.steps) continue
+      jobs += 1
+      assert.deepEqual(checkedAfterRewrite(job, npmScripts), [], `${file} ${key}:先重寫了產生檔才 --check,提交的檔過期也不會紅 —— 把 --check 移到重寫之前,或改用 git diff 比`)
+    }
+  }
+  assert.ok(jobs > 40, `只讀到 ${jobs} 個 job(讀法壞了)`)
+  const lines = commandLines(loadYaml(readWorkflow('ci.yml')).jobs['verify-static'].steps.find((step) => step.name === 'Verify the shipped Storybook manifest').run)
+  assert.ok(lines.includes('npm run check:llms-txt') && lines.includes('npm run build-storybook'), 'verify-static 要同時有 check:llms-txt 與 build-storybook(沒有就沒在守)')
+  const moved = [...lines.filter((line) => line !== 'npm run check:llms-txt'), 'npm run check:llms-txt'].join('\n')
+  assert.deepEqual(checkedAfterRewrite({ steps: [{ run: moved }] }, npmScripts), ['scripts/gates/static/gen-llms-txt.mjs'], '對照組:排回建置之後 → 指名那一支')
 })
 
 for (const name of [

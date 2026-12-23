@@ -92,6 +92,7 @@ import { runClosedGit } from '../../packages/governance/src/closed-tool-executio
 import { GIT_OUTPUT_MAX_BYTES } from '../lib/git-output-cap.mjs'
 import { prepareVisualBaselineFile, resolveVisualBaselinePath } from '../lib/governance-visual-baselines.mjs'
 import { prepareRuntimeEvidenceFile } from '../lib/governance-runtime-evidence.mjs'
+import { QUESTION_MARKS, isQuestion, verbatimOnRecord } from '../lib/user-verbatim.mjs'
 import { PRODUCT_VISIBLE } from './release-orchestrator.mjs'
 import { SHARED_LAYER_DIRS, rgbaDigest } from '../gates/static/visual-baseline-diff-report.mjs'
 import {
@@ -185,7 +186,6 @@ export function captureProgramClosure(readFile) {
   return { files: [...files].sort(), missing: [...missing].sort() }
 }
 const NEGATIONS = ['不', '沒', '别', '別', '勿', '莫']
-const QUESTION_MARKS = ['?', '？', '嗎', '吗', '麼', '么', '呢']
 const CLAUSE_END = /[,，。.;；!！\n、]/u
 
 export class ApprovalRefused extends Error {
@@ -215,57 +215,6 @@ export function affirmativeApproval(verbatim) {
     return { ok: true, reason: '有一處肯定的「可以改」' }
   }
   return { ok: false, reason: `沒有一處肯定的「${APPROVAL_PHRASE}」(${reasons.join(';')})—— 問句與否定不算核准(M36)` }
-}
-
-/** 子句邊界:標點、空白、引號、括號。原話必須是一個(或數個)完整子句,不收半句。 */
-const CLAUSE_EDGE = /[\s,，。.;；:：!！?？、「」『』()（）]/u
-function clauseMatches(text, needle) {
-  const found = []
-  for (let i = text.indexOf(needle); i >= 0; i = text.indexOf(needle, i + 1)) {
-    const before = i === 0 ? '' : text[i - 1]
-    const after = text[i + needle.length] ?? ''
-    const startOk = before === '' || CLAUSE_EDGE.test(before) || CLAUSE_EDGE.test(needle[0])
-    const endOk = after === '' || CLAUSE_EDGE.test(after) || CLAUSE_EDGE.test(needle[needle.length - 1])
-    if (startOk && endOk) found.push(i)
-  }
-  return found
-}
-
-/** 原話所在的那一句(到句末標點為止,含問號):「…就沒問題,對吧？」裡的「…就沒問題」整句是在問,不算拍板。 */
-const SENTENCE_TERMINATOR = /[。！!？?\n]/u
-function sentenceAround(text, start, end) {
-  let from = start
-  while (from > 0 && !SENTENCE_TERMINATOR.test(text[from - 1])) from -= 1
-  let to = end
-  while (to < text.length && !SENTENCE_TERMINATOR.test(text[to])) to += 1
-  return text.slice(from, Math.min(text.length, to + 1))
-}
-
-/**
- * 原話在不在待辦項的紀錄裡(BL-310 (a)):只認該項 source 陣列 —— 待辦正本記 user 逐字原話的欄位
- *(governance/backlog/README.md 第 3 條:source = 逐字原話 + 日期 + 出處)。原話必須是某一則 source[].quote 的完整子句
- *(前後是標點或頭尾,不收半句 ——「不可以改」不能截成「可以改」),而且它所在的那一句不是問句(「…就沒問題,對吧？」裡的
- * 「…就沒問題」不算拍板,M36)。evidence 是 AI 寫的查證紀錄,裡面的引號可能是決策頁的 AI 文字、AI 推導或 user 否決的提案
- *(規格核對 BL-015 evidence 真例),一律不算 user 原話。回傳 { ok, where }(where = 'source[0].quote')。
- */
-export function verbatimOnRecord(item, verbatim) {
-  if (typeof verbatim !== 'string' || !verbatim.trim()) return { ok: false, reason: '原話是空的' }
-  const sources = Array.isArray(item?.source) ? item.source : []
-  let questionAt = null
-  for (const [index, source] of sources.entries()) {
-    if (typeof source?.quote !== 'string') continue
-    for (const at of clauseMatches(source.quote, verbatim)) {
-      if (!isQuestion(sentenceAround(source.quote, at, at + verbatim.length))) return { ok: true, where: `source[${index}].quote` }
-      questionAt ??= index
-    }
-  }
-  if (questionAt !== null) return { ok: false, reason: `原話在 source[${questionAt}].quote 裡所在的那一句是問句,不算拍板(M36:問句 ≠ 同意)` }
-  return { ok: false, reason: '原話不在該項 source[].quote 裡(只認 source 的逐字原話、完整子句;evidence 的引文、半句、AI 轉述都不算)' }
-}
-
-/** 決定那句是不是問句(與「可以改」那一路同一份問句標記;寧可錯擋,錯擋只是改回逐張給 user 看)。 */
-export function isQuestion(verbatim) {
-  return QUESTION_MARKS.some((mark) => verbatim.includes(mark))
 }
 
 /** commit 訊息有沒有列這個待辦編號(BL-27 不算 BL-270;BL-270 也不算 BL-2701)。 */
