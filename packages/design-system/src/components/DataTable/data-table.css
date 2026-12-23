@@ -260,6 +260,12 @@
 [data-datatable-vscroll-proxy][data-overlay]:not([data-active]) {
   pointer-events: none;
 }
+/* 直的那條浮動捲軸自己一個合成層(2026-12-23)。1 倍螢幕上沒有這一條,瀏覽器會把它跟橫的那條併成一張蓋住整個捲動盒的圖層;捲動中兩條都接指標,
+   合成執行緒判不出要捲哪一個盒,第二下起每次捲動開始都回主執行緒問。只有直的需要(只給橫的無效);佔寬的捲軸沒有這件事,不多開一層。
+   → data-table-scroll-performance.spec.md「捲動開始不回主執行緒」。 */
+[data-datatable-vscroll-proxy][data-overlay] {
+  will-change: transform;
+}
 /* 主要用手指操作的裝置(手機 / 平板):捲動中也不接 —— 那裡的捲軸只是指示,手指落在邊緣是要捲內容;接了的話,捲完馬上從邊緣往另一個方向滑,
    會落在只捲得動一軸的代理上、表格不動(2026-12-23,瀏覽器自己的自動隱藏捲軸同樣不接手指)。 */
 @media (pointer: coarse) {

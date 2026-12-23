@@ -685,6 +685,19 @@ export function advanceGapStats(shots, windowEndTs = null) {
   return { advanced, advanceGapMean: ((last - t0) * 1000) / advanced, advanceGapMax: gapMax }
 }
 
+/**
+ * 頁面在某一刻的可視內容(給 lib/cdp-trace-summary.mjs `castDrawTimes`):捲動位置 + 可視列全部掛上而且有字 → 一個鍵;還有列沒掛上、沒有字 → null(說不準)。
+ * `sinceUs` = 從哪一格取樣開始一直是這個樣子。讀的是頁內每一影格的取樣(`frames`),`toUs` 把頁面時鐘換成追蹤的時鐘。
+ */
+export function contentAtOf(frames, toUs) {
+  const spans = []
+  for (const f of frames) {
+    const key = f.visible > 0 && !f.missing && !f.empty ? `${f.st}|${f.lst}` : null
+    if (spans.at(-1)?.key !== key) spans.push({ key, sinceUs: toUs(f.t) })
+  }
+  return (us) => { const s = spans.filter((x) => x.sinceUs <= us).at(-1); return s?.key != null ? s : null }
+}
+
 /** 中央區的墨跡掉到開跑前那一張(整窗都是列)的幾成以下 = 這一張只剩骨架底。CI 2026-12-22 實測:只剩骨架底 0.18、列只補了一部分 0.41 以上 */
 export const SKELETON_ONLY_INK_SHARE = 0.3 // @value-role: fixture — 分辨「只剩骨架底」與「有列內容」的畫面,不是通過與否的門檻
 
