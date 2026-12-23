@@ -62,7 +62,7 @@ xargs -0 perl -0777 -ne '
 
 再跑 `npm run build` 和 `npm run audit:a11y`。它用 axe 量建置後的畫面，包含文字對比，但只量入口頁與 `apps/{app}/audit-pages.json`、`audit-states.json` 列出的畫面。這個功能的畫面沒列進去，就等於沒量。
 
-這兩份檔由產品自己寫，沒有就建一份，列進去再重跑：
+這兩份檔由產品自己寫。有畫面要列、檔還沒有就建一份，列進去再重跑；沒有要列的就不要建檔，空清單會被工具擋下：
 
 - `audit-pages.json` 列入口頁以外的頁面，例如 `[{"id":"projects","path":"#/projects","role":"heading","name":"Projects"}]`。`role` 和 `name` 填只有那一頁才有的元素，工具看到它才開始量。
 - `audit-states.json` 列入口頁上要操作才出現的畫面，例如 `[{"id":"search","trigger":"Search","role":"dialog","name":"Search"}]`。其他頁面的，寫進 `audit-pages.json` 那一筆的 `states`。

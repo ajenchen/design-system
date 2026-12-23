@@ -104,7 +104,7 @@ description: Pixel-level audit of a rendered screen — uneven padding, overlay 
 把報告位置、每種結果的數字與 FAIL 摘要交回呼叫的人,由接手的人做:
 
 1. FAIL 有現成規則可循,或只是工程／治理原因還沒查清 → P2E,自己修完再驗。查不清就回報卡在哪裡,不把它標成通過。
-2. 要改產品／UI／UX SSOT、而且收斂後仍有真取捨 → P2H:題目備妥就先送,其餘照做不等(`propose-options`「給 user 的決策頁」);決定之前,那一項不改(哪些算,照 `AGENTS.md` 的 `canonical-decision-authority` 區塊)。
+2. 要改產品／UI／UX SSOT、而且收斂後仍有真取捨 → P2H:題目備妥就先送(稽核還沒跑完也一樣),其餘照做不等(`propose-options`「給 user 的決策頁」);決定之前,那一項不改(哪些算,照 `AGENTS.md` 的 `canonical-decision-authority` 區塊)。
 3. 「第一層缺的」場景與斷言 → P2E,接手的人補。額外觀察留在報告裡;要加成新的查核項時,照第 2 點判。
 
 ## 相關

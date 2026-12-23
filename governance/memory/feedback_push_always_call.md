@@ -18,4 +18,4 @@ originSessionId: a689a78e-f264-4c1f-b881-0859a7a12135
 
 **User verbatim 2026-05-17**:「通知都先強制推,等到我覺得不好用再調整」
 
-**規則正本**:要不要呼叫由 `stop_self_audit.sh` 推播閘 M6 機械擋;推播的先後與不重送住 Claude 專屬的 provider-specific generated adapter `CLAUDE.md`「推播」那段(canonical `packages/design-system/ds-canonical/adapters/claude-root-instructions.md`)。本檔是 user 偏好與閘的判準說明。
+**規則正本**:要不要呼叫由 `stop_self_audit.sh` 的 Mechanism 6(推播)機械擋;推播的先後與不重送住 Claude 專屬的 provider-specific generated adapter `CLAUDE.md`「推播」那段(canonical `packages/design-system/ds-canonical/adapters/claude-root-instructions.md`)。本檔是 user 偏好與閘的判準說明。

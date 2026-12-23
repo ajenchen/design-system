@@ -115,7 +115,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 | 表格一行內容的列有多高(標準列高) | `standardRowHeight` | 數字(px)。它可以調得比該檔矮,所以不是下限、不叫 `minRowHeight`。怎麼算 → `../../src/components/DataTable/data-table.spec.md`「四、行高模式」 | `<DataTable standardRowHeight={56}>` |
 | 上下限 | `minWidth` / `maxWidth` / `minHeight` / `maxHeight` | 數字(px);只有最大高另收 CSS 字串(`'none'` = 沒有上限)。`minWidth` 只能把元件自己的下限往上拉(第 8 條) | `<DataTable maxHeight={400}>`、`maxHeight="none"` |
 | 大小檔位(跟密度一起變的高度 / 字級 / 內距) | `size` | `'sm' \| 'md' \| 'lg'`(Button / SegmentedControl 多一檔 `xs`) | `<Select size="sm">` |
-| 子部位的寬 | `<部位>Width`;同一個寬度寫在哪個元件上都用同一個名字 | 數字(px)\|CSS 長度字串(比例寬) | Field / FieldGroup 的 `labelWidth` |
+| 子部位的寬 | `<部位>Width`;同一個寬度寫在哪個元件上都用同一個名字 | 數字(px);只有 `labelWidth` 另收 CSS 長度字串(比例寬) | Field / FieldGroup 的 `labelWidth` |
 | 子部位的下限 | `<部位>MinWidth` | 數字(px)。**第 8 條的例外**:傳入值就是有效下限、可以比預設小;不傳 = 元件給的預設值。理由:這種部位再窄也畫得出來、只是截斷(例:標題),這個下限只是「縮到多窄就開始收別的零件」的界線,越小越好、各處可以不同(`../../src/patterns/action-bar/action-bar.spec.md` 第七節「下限」列)。依據:user 2026-12-04 D13 原話(問句)「…標題這種東西的最小寬度感覺就是因地制宜，但預設可以 160,要改都可以改？應該是這樣？」 | `<Calendar titleMinWidth={120}>`(預設 128) |
 | 使用者可拖寬的面板 | `widthRange`(能拖的範圍)/ `defaultWidth`(起始寬)/ `width`(受控) | `widthRange` = `{ min, initial, max }`(px),上下限就寫在這裡,這三個元件沒有 `minWidth` / `maxWidth`;另外兩個是數字(px) | Sidebar / AppShellAside / AgentPanel |
 
@@ -196,7 +196,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 | 第二行行尾 | `descriptionLineEndContent` | 同名 |
 | 列尾(整列的最右邊) | 沒有參數,放進 `ItemSuffix` | `endContent`;`DropdownMenuItem` 由 `badge` / `endIcon` / `shortcut` 組成 |
 
-間距參數用 CSS 屬性的名字,前面加它管的那一層,值是 CSS 長度字串(內距常是 `var(--item-px)` 這類 token,所以不收數字):`ItemContent` 的 `rowPaddingEnd`(列的右內距;只管結尾那一邊,不叫 `px`)、`ItemSuffix` 的 `rowColumnGap`(這一列的列距;不叫 `gap`,分不出是哪一層)。什麼時候傳 → 同檔「列的右端後綴與內容的最小距離」。`data-item-slot`、`data-prefix-align` 是給樣式與量測認位置的 DOM 記號,產品不讀、不寫。
+間距參數用 CSS 屬性的名字,前面加它管的那一層,值是 CSS 長度字串(內距常是 `var(--item-px)` 這類 token,所以不收數字):`ItemContent` 的 `rowPaddingEnd`(列的右內距;只管結尾那一邊,不叫 `px`)、`ItemSuffix` 的 `rowColumnGap`(這一列的列距;不叫 `gap`,分不出是哪一層)。什麼時候傳 → `row-suffix.spec.md`「列的右端後綴與內容的最小距離」。`data-item-slot`、`data-prefix-align` 是給樣式與量測認位置的 DOM 記號,產品不讀、不寫。
 
 ## 常用 icon canonical
 

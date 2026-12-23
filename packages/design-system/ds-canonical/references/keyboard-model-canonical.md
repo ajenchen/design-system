@@ -163,7 +163,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
   它整個算工具列的**一顆**控件:`→` / `End` 到得了它;進去以後方向鍵與 `Home` / `End` 歸它;`Tab` / `Shift+Tab` 從它裡面一下離開整條【AI 推導】。再進來仍停在它,**鍵盤回不到前面的按鈕**;怎麼回去還沒有人定,遇到先問。
   這種控件除了文字輸入,程式看根元素的角色認:`radiogroup` / `toolbar`(Radix ToggleGroup 多選的根元素就是 `role="toolbar"`)/ `tablist` / `listbox` / `menubar` / `grid` / `tree` / `treegrid` / `slider` / `spinbutton`;交給工具列管的單選分段除外(下一條)。
 - **單選分段(`SegmentedControl`)放在工具列裡**(例:行事曆的檢視切換):分段的每一項是工具列的控件 —— `←` `→` / `Home` / `End` 照工具列走(分段最後一項按 `→` 到組外下一顆)、
-  `↑` `↓` 在同一組裡移、到頭繞回,只移焦點、選取照舊是 `Enter` / 空白鍵;整條仍只有一個 Tab 停點。照 APG 工具列範例裡的 radio group,不是把分段收成下拉鈕 —— 窄寬時換成下拉鈕(`menuFallback`)照舊只看寬度【AI 推導】。
+  `↑` `↓` 在同一組裡移、到頭繞回,只移焦點、選取照舊是 `Enter` / 空白鍵;整條仍只有一個 Tab 停點。照 APG 工具列範例裡的 radio group,這跟要不要換成下拉鈕(`menuFallback`)無關,那件事照舊只看寬度【AI 推導】。
   控件不夠、變成 `role="group"` 時,分段照它自己的鍵盤(`../../src/components/SegmentedControl/segmented-control.spec.md`「Keyboard 行為」)。
 - **實作只有一份**:判定 `resolveToolbarKey` 與落點 / 執行器在 `../../src/lib/roving-list-keyboard.ts`(同上一節);宿主 `useToolbarKeyboard` 與告訴分段「此刻是工具列」的 `ToolbarRadiosContext` 在 `../../src/lib/toolbar-keyboard.ts`。只處理 DOM 上真的在工具列裡的目標(React 事件會穿過 portal 冒上來,選單裡按的鍵不算)。判定表 `scripts/tests/test-roving-list-keyboard.mjs`「工具列」段。
 - **宣告了就要有**:`role="toolbar"` 也受「鐵律」管;產品端由 `scripts/audit-consumer-a11y.mjs` 量。
@@ -216,7 +216,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 `Esc` 不是用來離開常駐區塊(側欄、樹、清單)的鍵。
 
 - **浮層形態的 AI agent 面板算一層**(裡面沒有更內層時 `Esc` 關閉它),並排形態不算、永不被 `Esc` 關(`components/AppShell/app-shell.spec.md`「版面規則」§10);面板裡的決策卡也算一層,先於關面板(`components/AgentPanel/agent-decision-card.spec.md`「關閉」)。
-- 機制:Radix DismissableLayer 只有最上層收 `Esc`;新的一層剛掛上、下面還沒重繪的空檔,以及不進那個疊的 AgentPanel(`useEscapeRegion`),都由 `lib/overlay-escape.ts` 判定。
+- 機制:Radix DismissableLayer 只有最上層收 `Esc`;新的一層剛掛上、下面還沒重繪的空檔,以及不用 DismissableLayer 的 AgentPanel(`useEscapeRegion`),都由 `lib/overlay-escape.ts` 判定。
 - 依據:W3C "Escape: Close the menu that contains focus and return focus to the element or context, e.g., menu button or parent `menuitem`, from which the menu was opened."(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/menubar/menu-and-menubar-pattern.html#L153>)。
   同派:Adobe(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/menu/useSubmenuTrigger.ts#L161-L171>)、Fluent(<https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-menu/library/src/components/Menu/Menu.cy.tsx#L952-L964>)、Primer(<https://github.com/primer/react/blob/f2c075a5d4d0b51a279c39effa18226ad909929d/packages/react/src/ActionMenu/ActionMenu.test.tsx#L626-L649>)、VS Code(<https://github.com/microsoft/vscode/blob/2ec783d855253a817b5787fb48bc6c3d8d31c0c5/src/vs/base/browser/ui/menu/menu.ts#L953-L957>)、Windows(<https://github.com/microsoft/microsoft-ui-xaml/blob/258a2e9b0852b69c98162e6daf9906ec8fe5161a/dxaml/xcp/dxaml/lib/MenuFlyoutPresenter_Partial.cpp#L232-L235>)、Chrome(<https://github.com/chromium/chromium/blob/c53fe9e04b2856967d1f2f716b99b0911251e521/ui/views/controls/menu/menu_controller.cc#L2155-L2167>)、Firefox(<https://github.com/mozilla-firefox/firefox/blob/0a5c5bffebd796cedba281419efd2f8f3cc7c85d/layout/xul/nsXULPopupManager.cpp#L2642-L2648>)。例外:Radix 的子選單 `Esc` 關整棵(<https://github.com/radix-ui/primitives/blob/f7ecd5ab16f5e1e820eb5786a1419a98a2d594ae/packages/react/menu/src/menu.tsx#L1262-L1266>),`DropdownMenu` 已改寫。
 
@@ -267,7 +267,7 @@ Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關�
 
 - **不算一層**(自己的彈出層關著時按 `Esc` 直接關外層):清單與指令面板的搜尋框;NumberInput(只是把顯示收回已提交的數值)、Select / Combobox / DatePicker / TimePicker 的觸發欄位,**中了上表任一列的除外**(例:接了 `useFormValidation` 而且改過)。
 - **沒有表單引擎的 `<Input>` 沒有「原值」可回復,`Esc` 直接關浮層**(AI 推導)。DS 自己的對話框 / 側板表單範例都接 `useFormValidation`;只示範版面的範例與 `test-only` 夾具刻意維持純輸入框。
-- **怎麼接**(全 DS 只有一個判定點,`packages/design-system/src/lib/overlay-escape.ts`):浮層的 `onEscapeKeyDown` 經 `withOverlayEscape`;控件在有東西可撤銷時宣告 `data-escape-layer`,`Esc` handler 在**要動作的那條路上**問 `isEscapeForControl`(只想看、自己不動作的用 `isEscapeTakenElsewhere`);拖曳用 `claimEscape` 獨占;輸入法組字中的 `Esc` 不關浮層。
+- **怎麼接**(全 DS 只有一個判定點,`packages/design-system/src/lib/overlay-escape.ts`):浮層的 `onEscapeKeyDown` 經 `withOverlayEscape`;控件在有東西可撤銷時宣告 `data-escape-layer`,`Esc` handler 在真的要撤銷東西之前問 `isEscapeForControl`(只想知道有沒有別人要處理、自己不動作的,用 `isEscapeTakenElsewhere`);拖曳用 `claimEscape` 獨占;輸入法組字中的 `Esc` 不關浮層。
   **宣告 ≠ 處理**:宣告了卻沒有控件認領時,守門把同一個 `Esc` 重新派一次、照常關這一層,不得變成鍵盤陷阱(WCAG 2.1.2;AI 推導)。判定放在浮層那一側,是因為 Radix 在 document **捕獲**階段收 `Esc`(<https://github.com/radix-ui/primitives/blob/d8b1ffadc6fe0bd2486816751953dfadf14b3357/packages/react/use-escape-keydown/src/use-escape-keydown.tsx#L19>),永遠早於控件的 React handler。
 - 依據:W3C dialog(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/dialog-modal/dialog-modal-pattern.html#L73>)、grid(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/grid/grid-pattern.html#L341-L344>)、combobox(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/combobox/combobox-pattern.html#L133-L136>);React Aria SearchField(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/searchfield/useSearchField.ts#L80-L89>)與 ComboBox(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/combobox/useComboBox.ts#L236-L243>)、MUI Autocomplete(<https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/useAutocomplete/useAutocomplete.js#L1072-L1089>)、Primer(<https://github.com/primer/react/blob/f2c075a5d4d0b51a279c39effa18226ad909929d/packages/react/src/hooks/useOnEscapePress.ts#L7-L15>)—— 同一條規則,各家機制不同。
 - 閘:`scripts/gates/browser/form-validation-contract-invariant.mjs`、`scripts/gates/browser/escape-and-focus-contract-invariant.mjs`(每個宣告的控件放進 Dialog,必須在剛好「層數 + 1」下關閉、焦點不落 body)。
@@ -296,7 +296,7 @@ Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關�
 
 **規則**:選單項、分段控制 / 工具列這類一串用方向鍵走的項目,**停用時給了原因(`disabledReason`)就停得到、按了不做事;沒給原因照舊跳過**。停到時立刻出 Tooltip 說原因,滑過照 Tooltip 的延遲;`Esc` 第一下只收提示;讀屏固定念原因(`aria-disabled` + 常駐 `aria-describedby`)。各自的做法住元件規格:選單 `../../src/components/DropdownMenu/dropdown-menu.spec.md`「停用項的原因」、分段控制 `../../src/components/SegmentedControl/segmented-control.spec.md`「狀態 › disabled」。
 
-- **單獨的按鈕與 assist chip(2026-12-04,BL-185)**:Button 與 Chip(assist)的 `disabled` 配 `disabledReason` 照同一條規則(擋法同上一節)。長相各照元件規格(Button 走「狀態疊加」表 `aria-disabled` 列,Chip 走原生停用的長相)。固定零件裡的鈕由宿主開出 `actionStates` / 資料欄位轉進來(AgentToolbar、AgentMessage 的附件、ProfileCard)。
+- **單獨的按鈕與 assist chip(2026-12-04,BL-185)**:Button 與 Chip(assist)的 `disabled` 配 `disabledReason` 照同一條規則(擋法同上一節)。長相各照元件規格(Button 走「狀態疊加」表 `aria-disabled` 列,Chip 走原生停用的長相)。包在現成零件裡、使用端碰不到的鈕(AgentToolbar、AgentMessage 的附件、ProfileCard),由那個零件開 `actionStates` 或資料欄位,讓使用端把停用與原因傳進去。
 - **不在範圍**:Tabs 的停用分頁照舊跳過;Chip filter 目前沒有產品要帶原因(哪天要帶,兩者都照本節);Button `asChild` 不適用(子元素由 consumer 給)。
 - 依據:APG「in circumstances where discoverability of a function is crucial, it may be helpful if disabled controls are focusable」(<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/>);單顆按鈕的同類見上一節「可聚焦的停用」。「給了原因 = 這個功能要讓人發現」是 AI 推導。
 - 閘:`scripts/gates/browser/disabled-reason-invariant.mjs`。
@@ -317,7 +317,7 @@ Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關�
 | 宿主 | 落點 | 退路(清單清空時) | 誰做 |
 |---|---|---|---|
 | Combobox / PeoplePicker 的 Tag ×、FileUpload 檔案列 ×(第 5 條的例外)、AgentPanel 輸入盒附件 × | 下一顆 × | 欄位內搜尋框或欄位本身 / 上傳鈕或拖放區 / textarea | DS 內建 |
-| AgentPanel 對話紀錄的一筆 | 標題觸發鈕(開刪除確認框時歷史浮層已收起) | 同左 | DS 內建 |
+| AgentPanel 對話紀錄的一筆 | 面板標題那顆打開對話紀錄的鈕(開刪除確認框時,紀錄的浮層已收起) | 同左 | DS 內建 |
 | `TreeView` 的列 | 下一個可見列(上一列可能是父節點) | **規格缺口**:整棵樹清空後焦點去哪,還沒有人定(`tree-view.spec.md` 只寫下一列 → 上一列;樹的容器不可聚焦,第 2 條的最後一步接不住)。遇到時先問,不要自己補 | DS 內建 |
 | 產品自組清單的列尾 ×(成員清單、收件人清單;`../../src/patterns/element-anatomy/item-anatomy.spec.md`「頁面列表（以 slot 零件組）」表的「列尾移除」列) | 下一列的 ×(從 ⋯ 選單 / 確認框移除:下一列的 ⋯) | 清單上方的新增 / 搜尋欄位 | 產品呼叫公開做法 |
 | `DataTable` 裡焦點所在的那一列被移除(`rowActions` 的 ×、⋯ 選單、確認框) | **下一列同一個控件 → 上一列同一個控件**(同一欄或操作格、格裡同一個位置的那一顆;同一列的「編輯」不算) | **表格本身**;要回搜尋 / 新增欄位 → 產品自己呼叫公開做法、帶 `fallback` | DS 內建(`../../src/components/DataTable/data-table-removal-focus.ts`)。資料真的不在了才接力,捲出虛擬範圍 / 換頁 / 篩掉不算;產品也呼叫時內建讓路 |

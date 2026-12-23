@@ -1604,7 +1604,7 @@ function targetDecision(message, target, operationEvidenceSha256 = '') {
       // 2026-08-04 user verbatim「我在這裡說可以就是可以,就是授權給你」: an in-chat clause that
       // names the exact target and says yes IS the approval. Requiring the user to also quote an
       // operation digest was the same removed-ceremony family as the per-PR Ed25519 signature
-      // (torn out in 835b519e) — cryptographic ritual with no consumer, punishing the owner for
+      // (since torn out) — cryptographic ritual with no consumer, punishing the owner for
       // approving in plain language. A digest is now optional corroboration: absent → approved on
       // the target-bound directive alone; present but wrong → still fails closed as an explicit
       // mismatch, because quoting a digest that does not match the pending operation is a real

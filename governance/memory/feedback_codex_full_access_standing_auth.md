@@ -33,7 +33,7 @@ originSessionId: b1e3fe19-f71f-4828-b483-cf3fe2323f47
 - **自查窮盡仍無根因的 bug**(CSS quirk / browser / async)→ 在回報裡建議 user 要求 second opinion,不苦撐,也不自行啟動。
 - **打擾 user 之前先三重驗證**(user:「到底是不是真的問題還是只是無病呻吟」):照 `propose-options` SKILL Q0(M18)。
 
-**Mechanical**:`check_audit_sample_escape.sh`(派工不得抽樣)/ `check_audit_post_report_validator.sh`(宣稱做過審查一律擋)/ `codex-run-guarded.mjs`(只用 `--classify` 判結果)。
+**Mechanical**:`check_audit_sample_escape.sh`(派工不得抽樣)/ `check_audit_post_report_validator.sh`(稽核報告宣稱做過獨立審查一律擋)/ `codex-run-guarded.mjs`(只用 `--classify` 判結果)。
 **Trigger**:user 明確說「比稿 / 2nd opinion / dual-track / codex」→ AGENTS.md「Independent second opinion」路由(`/independent-review`、`/deep-audit-cross-codex`;明確要求才啟動)。
 
 **規則正本**:何時啟動、peer 怎麼選、缺 peer 怎麼標 = `AGENTS.md`「Independent second opinion」+ meta-patterns.md M31 + `independent-review` / `deep-audit-cross-codex` SKILL。A 節是 user 授權紀錄(Level 6 決策紀錄),B 節是 provider 專屬操作紀錄,不是 SSOT。

@@ -30,7 +30,7 @@ metadata:
 ## 2026-06 point-in-time 實證(歷史證據)
 
 只綁定 2026-06-16/17 當時的 Claude Code 版本、cloud target、snapshot 與 prerelease,不能證明目前版本,也不能外推到其他 provider 或所有 cloud;引用前依目前版本重驗。
-- 當時 `/plugin install` 回報成功但第一個 cloud session 的 hooks 未 fire，且 project `enabledPlugins` 曾被忽略(anthropics/claude-code#63028/#62174)。這就是治理本體隨 npm 出貨、薄啟動檔 committed 在 `governance/bin/`、不靠 plugin 的理由;不是「plugin 永遠不可用」。
+- 當時 `/plugin install` 回報成功但第一個 cloud session 的 hooks 未 fire，且 project `enabledPlugins` 曾被忽略(anthropics/claude-code#63028/#62174)。這就是治理本體隨 npm 出貨、薄啟動檔 committed 在產品 repo 的 `governance/bin/`、不靠 plugin 的理由;不是「plugin 永遠不可用」。
 - 2026-06-17 的單一 claude.ai/code 真機 session 同時看到 proactive 指引、且手刻 `<table>` 時收到 BLOCKER。只證明那個 target/snapshot 的兩條路徑，**不得再描述為「cloud 100% 蓋章」或所有環境無條件生效**。
 
 ## Mid-session reload(2026-06-18 歷史行為筆記)

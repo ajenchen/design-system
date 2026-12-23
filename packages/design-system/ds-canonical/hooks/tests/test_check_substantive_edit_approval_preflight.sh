@@ -230,7 +230,7 @@ expect_pass_silent "7. exact Button UI choice + matching operation digest → pa
 
 # 2026-08-04 user verbatim「我在這裡說可以就是可以,就是授權給你」: a target-bound directive
 # approves WITHOUT quoting an operation digest — the digest requirement was the removed per-PR
-# signature family (835b519e). A quoted-but-WRONG digest still fails closed (next case).
+# signature family. A quoted-but-WRONG digest still fails closed (next case).
 TX_APPROVAL_MISSING_OPERATION="$TMP_DIR/tx_approval_missing_operation.jsonl"
 build_transcript "$TX_APPROVAL_MISSING_OPERATION" \
   "Button hover 顏色採用藍色並請修改 Button"

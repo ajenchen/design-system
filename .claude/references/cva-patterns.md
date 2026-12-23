@@ -6,7 +6,7 @@
 
 | 變體是哪一種 | 怎麼寫 |
 |---------|---------|
-| 要產生 inline style(例:`style={{ backgroundColor: 'var(--...)' }}`) | 對照表物件 —— cva 產不出 style 物件 |
+| 要產生 inline style(例:`style={{ backgroundColor: 'var(--...)' }}`) | 對照表物件(值沒有固定幾種,例:使用者自己挑的色碼 → 直接寫在 `style`)—— cva 產不出 style 物件 |
 | 不同模式是不同的結構,不只換 class | 條件分支 / 子元件 —— 硬塞進同一棵 JSX 會長滿 `{mode === 'rich' && ...}` |
 
 ## 當前系統 documented 例外

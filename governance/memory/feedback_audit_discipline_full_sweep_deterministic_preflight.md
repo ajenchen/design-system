@@ -36,7 +36,7 @@ Dim 40/41/42(title canonical / name jargon / placeholder)**必跑** `node script
 ## Mechanical enforcement
 
 - **會擋**:派工單含抽樣字樣 → `check_audit_sample_escape.sh` 派工前後都攔(exit 2);story 品質 → PR CI 的 `npm run story-quality:check`。
-- **只提醒**:稽核報告檔含抽樣字樣 → `check_audit_post_report_validator.sh` 當場提醒,本身不擋。
+- **只提醒**:稽核報告檔含抽樣字樣 → `check_audit_post_report_validator.sh` 當場提醒,這一項不擋(同一支也看別的項目,那些會擋,例:缺回執、宣稱做過獨立審查)。
 - **沒有機器擋**:preflight 有沒有真的跑,沒有任何 hook 檢查,只靠照 SKILL Phase 0.5 做。
 
 原 Sub-rule 4(rerun 收斂)、5(audit-FIX 分權)、5b(magic number ≠ 違規)已被上游吸收,住處與原文(含 user 原話)→ `packages/design-system/ds-canonical/skills/design-system-audit/references/historical-bugs.md`「核心規則與記憶搬出的經過原文」。

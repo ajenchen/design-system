@@ -48,7 +48,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 - 不刪歷史 commit / git log
 - 不 rewrite spec.md 內容(只刪 duplicate / 提議合併,實質改寫走 `/design-system-audit`)
 
-## Workflow(5 phases)
+## Workflow
 
 ### Phase 0 — Baseline scan(AUTO)
 
