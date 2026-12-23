@@ -132,7 +132,7 @@ expect_block "P5. SubagentStop event claim「spec 寫」無 cite → BLOCK" "$NE
 # NEGATIVE cases — should NOT trigger (silent exit 0)
 # ─────────────────────────────────────────────────────────────────────────────
 
-# N1. near-miss:claim keyword「規定」但同 reply 附合法 .spec.md:line cite  @cite-fixture(下面的檔名加行號是測試資料)
+# N1. near-miss:claim keyword「規定」但同 reply 附合法 .spec.md:line cite  @cite-fixture(下面的檔名加行號是測試資料)  @cite-fixture(下面的檔名加行號是測試資料)
 #     → 不該 fire (guard over-broad regex)
 run_stop_with_reply "DS 規定 caption 配 muted,見 field-controls.spec.md:138 的 state 段落。"
 expect_pass_silent "N1. claim + .spec.md:142 cite → silent (over-broad guard)"
