@@ -424,7 +424,7 @@ interface CalendarEvent {
 
 - DS 以桌機為主(`../../tokens/typography/typography.spec.md`「DS 主場景是 desktop」;`../../../ds-canonical/references/hit-area-canonical.md`「本 DS 不採納觸控尺寸建議」)。只做桌機 RWD:容器變窄時**縮減內容**,不換版面、也不自動切議程【AI 推導】;不做手機版面與「月格 + 當天清單」。
 - **欄寬 ≤ 60 = 窄**(`calendar-geometry.ts` `CALENDAR_NARROW_COLUMN_MAX_PX`;起點取 FullCalendar 的 micro 門檻 60)【AI 推導】。看**欄寬**、不看視窗寬:欄寬 = 一個日期格的外框寬,ResizeObserver 量版面上的寬,不量畫面上被祖先縮放後的寬(Dialog / Popover 開場有 `zoom-in-95`,欄寬 62 會被量成 58.9);欄是 `minmax(0, 1fr)`,縮內容不改欄寬,旗標不會來回跳。**縮什麼**:(1) 有時段列拿掉時間,只留色條 + 標題(滿 24 小時的有時段長條第一段的開始時間也拿掉【AI 推導】);(2) 星期縮一字(`Intl` `weekday: 'narrow'`,zh-TW「日」);(3) 計數本來就是「+N」;(4) 筆數照「每格筆數」依格高;(5) 1 號只顯示「1」。工具列另外看自己的寬(「工具列」窄寬那條)。
-- **欄寬 61 到約 100 時,有時段的事件只看得到時間、看不到標題**(已知,還沒有定:門檻照現值 60【AI 推導】,要不要調高要先看過圖):一列可放字的寬 = 欄寬 − 25(格線 1 + 格子左右內距 8 + 色條與間隔 8 + 右內距 8),zh-TW 時間字連間隔約 62–68 → 欄寬 61 起時間字就出現,標題要到約 101–107 才放得下一個中文字、約 115–121 放得下兩個。範例「行事曆頁:填滿主畫面或留外框」把「視窗」切成「分割畫面的窄視窗」,看得到欄寬 ≤ 60 的樣子。
+- **欄寬 61 到約 100 時,有時段的事件只看得到時間、看不到標題**(已知,還沒有定(BL-966):門檻照現值 60【AI 推導】,要不要調高要先看過圖):一列可放字的寬 = 欄寬 − 25(格線 1 + 格子左右內距 8 + 色條與間隔 8 + 右內距 8),zh-TW 時間字連間隔約 62–68 → 欄寬 61 起時間字就出現,標題要到約 101–107 才放得下一個中文字、約 115–121 放得下兩個。範例「行事曆頁:填滿主畫面或留外框」把「視窗」切成「分割畫面的窄視窗」,看得到欄寬 ≤ 60 的樣子。
 - 世界級同類(只縮內容):FullCalendar 欄寬 ≤ 60px 為 micro,拿掉時間、只顯示「+N」、星期縮成一個字(<https://github.com/fullcalendar/fullcalendar/blob/main/packages/preact/src/daygrid/components/DayGridLayoutNormal.tsx#L78>、<https://github.com/fullcalendar/fullcalendar/blob/main/packages/preact/src/daygrid/components/DayGridRow.tsx#L541>);MUI X 窄寬主要縮字級、月格仍放事件(<https://github.com/mui/mui-x/blob/master/docs/data/scheduler/event-calendar/responsiveness/responsiveness.md>)。
 
 ## 選取與拖拉【Q14(定)】

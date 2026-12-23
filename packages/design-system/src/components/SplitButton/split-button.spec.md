@@ -76,7 +76,7 @@ SplitButton 是**一顆做主動作的鈕 + 一顆開選單的箭頭鈕,併成�
 ## 選單
 
 - **只有箭頭那一半開選單**;主鈕永遠做主動作,不開選單、也不因為「上次選了哪一項」改成開選單。開關狀態(`aria-haspopup` / `aria-expanded` / `data-state`)只在箭頭鈕上。
-- **以整組為基準**:DS 動作選單的預設方向(下方、起始邊對齊,`OVERLAY_PREFERRED_PLACEMENT.dropdownMenu`),**起始邊對齊整組的起始邊**(不是箭頭鈕的起始邊);與整組的間距 = `OVERLAY_SIDE_OFFSET` 8;空間不夠照 DropdownMenu 既有的翻轉與推回視窗內。沒有 `align` 參數:放在標題列右側時一樣對齊起始邊,不照 `../../tokens/elevation/elevation.spec.md`「擺放」第 2 條的對齊表【現況,AI 推導】;要不要改對右緣,等產品真的這樣放、看過畫面再定。
+- **以整組為基準**:DS 動作選單的預設方向(下方、起始邊對齊,`OVERLAY_PREFERRED_PLACEMENT.dropdownMenu`),**起始邊對齊整組的起始邊**(不是箭頭鈕的起始邊);與整組的間距 = `OVERLAY_SIDE_OFFSET` 8;空間不夠照 DropdownMenu 既有的翻轉與推回視窗內。沒有 `align` 參數:放在標題列右側時一樣對齊起始邊,不照 `../../tokens/elevation/elevation.spec.md`「擺放」第 2 條的對齊表【現況,AI 推導】;要不要改對右緣,等產品真的這樣放、看過畫面再定(BL-967)。
 - **寬度照 DS 動作選單的規則、基準換成整組**:最窄 = max(180, 整組寬),內容長再變寬(180 = `DROPDOWN_MENU_MIN_WIDTH_PX`,規則住 `../DropdownMenu/dropdown-menu.spec.md`「浮層規格」最小寬度那一列)。【AI 推導:「寬度就是按照ds規則」+「與整組為定為基準」合起來的讀法;Carbon 同一型的做法是選單寬 = 整組寬、整組最窄 160([來源](https://github.com/carbon-design-system/carbon/blob/main/packages/react/src/components/ComboButton/index.tsx#L120-L131)、[來源](https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/combo-button/_combo-button.scss#L30-L35))】
 - **實作**:Radix 選單只能拿觸發鈕(箭頭)定位,本元件量整組與箭頭鈕的位置,用 DS 動作選單的預設對齊(`start`),再傳 `alignOffset` = −(箭頭鈕離整組起始邊的距離;`../../tokens/elevation/overlay-geometry.ts` `groupAlignOffset`)、`minWidth` = 整組寬給 `DropdownMenuContent`;整組大小一變(字變長、版面縮)就重量。
 - 選單裡放 `DropdownMenuItem` / `DropdownMenuRadioGroup` 等,規則照 DropdownMenu。工具列「換樣式」那一型用 `DropdownMenuRadioGroup`,勾選目前的樣式。

@@ -382,7 +382,7 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 - 長相都照 `overlay-surface.spec.md`。Dialog / Sheet 是 modal,遮罩蓋整個 AppShell(包含 sidebar + header + aside + main);Popover / HoverCard 不擋背景、沒有遮罩
 - **並存 modal**(有網址、與 AI agent 並存;`../Dialog/dialog.spec.md`「並存」;2026-11-28)—— 遮罩與本體**分開定位**,把 `useAppShell().coexistence` 的三個值傳給同名參數就成立:
   - **遮罩範圍 = 整個宿主**(`coexistence.maskContainer`,含 AppShell 外的平台 App Bar;下游擁有者原話「要蓋過 app bar」):它對宿主其餘部分仍然是 modal,只替常駐節點(AI agent 面板 / 浮層遮罩 / 入口鈕)挖洞,點遮罩(含 App Bar)= 外部點擊 → 關。App Bar 在 AppShell 左側時用「API skeleton」的 `coexistence` 參數指定宿主。
-  - **置中範圍 = 並存定位框**(`coexistence.portalContainer`)= AppShell 根節點看得到的範圍扣掉**並排中**的 AI agent 欄寬(沒有並排 = 全寬)【AI 推導:`governance/planning/2026-09-06-agent-principles-v14.md` 條 B「寬螢幕讓具資格的內容與 agent 並列可操作」;已知待確認】:本體在框裡置中、寬高上限以框計;殼水平捲時框不跟著跑,框本身不接指標。
+  - **置中範圍 = 並存定位框**(`coexistence.portalContainer`)= AppShell 根節點看得到的範圍扣掉**並排中**的 AI agent 欄寬(沒有並排 = 全寬)【AI 推導:`governance/planning/2026-09-06-agent-principles-v14.md` 條 B「寬螢幕讓具資格的內容與 agent 並列可操作」;已知待確認,BL-966】:本體在框裡置中、寬高上限以框計;殼水平捲時框不跟著跑,框本身不接指標。
   - **上下**:框 = `z-40`(層級表第 4 列)—— 在並存遮罩 `z-30` 之上、AI agent 浮層的遮罩 `z-[42]` 與面板 `z-[45]` 之下(「版面規則」§9「遮罩與關閉」,BL-218)。宿主比定位框大時遮罩分兩段畫,本體仍在遮罩之上;做法與理由住 `../Dialog/dialog.spec.md`「並存」`maskContainer`。
   - 示範:展示「並存對話框」兩則;閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS 段
 - Z-index:AppShell 根節點**不設 z-index**(只有「跳到主要內容」`focus:z-50` 與上一條的並存定位框 `z-40`);AppShell 自己的浮層上下照「版面規則」§9,其餘照 `../../tokens/elevation/elevation.spec.md`「疊放順序(z-index 層級表)」,用 Tailwind `z-*`、**不發明 `--z-overlay` token**

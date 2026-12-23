@@ -393,7 +393,7 @@ Semantic token 按**畫的是什麼**分家,**不同家的 token 不能互借**,
 
 - 站在 step-6 實心底上的字不用 step-7,用 on-emphasis 配對。
 - **狀態圖示用哪一階,看它站在什麼底上**【AI 推導】:白底、灰底上用 step-6(`text-info` / `text-success` / `text-error`;例:FileItem 與 TreeView 的結果圖示、ProgressBar 結束時的圖示、CircularProgress 的圓弧);同色淡底上用 step-7 `--{status}-text`(例:Alert 淡底的圖示)。
-- **錯誤訊息有兩個顏色,要不要統一還沒有定**【AI 推導】:表單照上表用 `text-error-text`;資料表格子裡的用 `text-error`(`../../components/DataTable/data-table.spec.md`「Overlay + cell error SSOT(Phase 9)」)。
+- **錯誤訊息有兩個顏色,要不要統一還沒有定(BL-966)**【AI 推導】:表單照上表用 `text-error-text`;資料表格子裡的用 `text-error`(`../../components/DataTable/data-table.spec.md`「Overlay + cell error SSOT(Phase 9)」)。
 - `-active` 與 step-7 在淺色同值、深色方向相反:按住要壓暗,閱讀要拉開對比。不可互相代替。
 - **已定案維持**:淡底上 yellow / lime / amber / green / orange 的 step-7 文字對比 2.46–3.82,未達 AA;user 2026-09-29「要我拍板的第一題就照舊規格」,a11y 基線記為已知。
 

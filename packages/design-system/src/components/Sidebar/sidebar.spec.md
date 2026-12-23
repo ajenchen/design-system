@@ -589,7 +589,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 `SidebarGroupAction` / `SidebarMenuAction` **委派 `ItemInlineActionButton`**(`patterns/element-anatomy/item-anatomy.tsx`):尺寸與顏色照 `patterns/element-anatomy/inline-action.spec.md` 的尺寸表,命中區照 `ds-canonical/references/hit-area-canonical.md`,本檔不重述數值。
 
 - **命中區 = 懸停底色,外面沒有任何隱形帶。** 想放大命中區,就把**可視形狀**一起放大(讓底色真的變大)。
-- **垂直位置由宿主那一列決定**:`SidebarGroupAction` 住 `SidebarGroupLabel` 的列尾槽(`ItemSuffix`,`../../patterns/element-anatomy/row-suffix.spec.md`「列後面的東西:三個位置」的列尾)。同一個群組同時可收合又有群組動作時:群組動作在左、收合箭頭在最右(每個可收合群組的箭頭維持同一欄),Tab 順序 = 畫面由左到右(2026-10-27 AI 推導;user 未裁示)。
+- **垂直位置由宿主那一列決定**:`SidebarGroupAction` 住 `SidebarGroupLabel` 的列尾槽(`ItemSuffix`,`../../patterns/element-anatomy/row-suffix.spec.md`「列後面的東西:三個位置」的列尾)。同一個群組同時可收合又有群組動作時:群組動作在左、收合箭頭在最右(每個可收合群組的箭頭維持同一欄),Tab 順序 = 畫面由左到右(2026-10-27 AI 推導;user 未裁示,BL-967)。
 - **API 破壞性變更**:`SidebarMenuAction` / `SidebarGroupAction` 從 children 改成 `icon` prop(`icon={MoreVertical}`),並移除 `asChild`;**刻意不留 children 後備**。當選單或浮層的觸發鈕時從外面包:`<DropdownMenuTrigger asChild><SidebarMenuAction icon={MoreVertical} aria-label="…" /></DropdownMenuTrigger>`(`PopoverTrigger` 同);開著時自動維持滑過的底色(`../../patterns/element-anatomy/inline-action.spec.md`「Overlay trigger canonical」)。
 - **為什麼可以小於 24**:`../../tokens/uiSize/uiSize.spec.md`「元件高度地板」的 24px 只管**可獨立存在**的互動元件,元件內部的行內動作由上面那張尺寸表定;觸控尺寸建議不是依據(`../../../ds-canonical/references/hit-area-canonical.md`「本 DS 不採納觸控尺寸建議」)。
 

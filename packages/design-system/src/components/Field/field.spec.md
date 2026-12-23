@@ -453,7 +453,7 @@ Field 內的資料輸入控件共用的三 mode、size、focus、endAction、vie
 **Error × focus 疊加 canonical**(2026-07-05;查無 user 原話,AI 推導,BL-269):錯誤欄位聚焦時**視覺完全不變**(紅框同色同寬,無加深 / 加粗 / ring / 暈)。
 
 - **依據**:DS 的聚焦 =「邊框換 primary、沒有第二個訊號」,同款機制的 Mantine 在這題也選不變([Input.module.css#L208-L215](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/packages/@mantine/core/src/components/Input/Input.module.css#L208-L215))。聚焦時保留紅再加訊號的三家(MUI 加粗 [OutlinedInput.js#L63-L65](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/OutlinedInput/OutlinedInput.js#L63-L65) / Ant 暈 [input/style/variants.ts#L99-L105](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/style/variants.ts#L99-L105) / Bootstrap 暈 [v5.3.8 mixins/_forms.scss#L24-L76](https://github.com/twbs/bootstrap/blob/v5.3.8/scss/mixins/_forms.scss#L24-L76)),一般聚焦本來就有第二個訊號可以染紅,DS 沒有。聚焦切成藍的 Carbon 靠框內紅 icon 補償([_text-input.scss#L72-L75](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/text-input/_text-input.scss#L72-L75)、[#L122-L124](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/text-input/_text-input.scss#L122-L124)),DS 沒有這個通道,所以也不採。
-- **已知,還沒有定,這一版畫面不改**【AI 推導】:驗證錯誤、關著的下拉類欄位,鍵盤走到時看不出焦點在哪 —— 框照上面維持 `--error`,欄位裡又沒有閃動的插入點,畫面跟沒聚焦時一樣。
+- **已知,還沒有定(BL-966),這一版畫面不改**【AI 推導】:驗證錯誤、關著的下拉類欄位,鍵盤走到時看不出焦點在哪 —— 框照上面維持 `--error`,欄位裡又沒有閃動的插入點,畫面跟沒聚焦時一樣。
   - **會這樣的**:Select、Combobox、PeoplePicker、TimePicker、不能打字的 DatePicker。**看得出來的**:焦點在打字處的欄位有閃動的插入點(Input、可打字的 DatePicker);日期區間的起、迄兩顆各自畫焦點框。
   - **之後**:怎麼補還沒定。全 DS 的聚焦要加第二個訊號時一起處理(錯誤時把那個訊號染紅)。
 
