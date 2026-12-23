@@ -827,7 +827,7 @@ const PROXY_SABOTAGE = {
   tint: { css: '[data-datatable-vscroll-proxy],[data-datatable-hscroll-proxy]{background-color:var(--surface) !important}' },
   touch: { css: '[data-datatable-vscroll-proxy][data-active],[data-datatable-hscroll-proxy][data-active]{pointer-events:auto !important}' },
 }
-const PROXY_SEL = '[data-datatable-hscroll-proxy],[data-datatable-vscroll-proxy],[data-datatable-vscroll-start]'
+const PROXY_SEL = '[data-datatable-hscroll-proxy],[data-datatable-vscroll-proxy],[data-datatable-vscroll-start],[data-datatable-vscroll-start-hit]'
 const proxyGeometry = () => {
   const box = document.querySelector('[data-datatable-hscroll]'), root = box.parentElement
   const rect = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom } }
@@ -960,7 +960,7 @@ async function runProxyLane(page, name, { touch = false } = {}) {
   const strangers = await page.evaluate(() => {
     const box = document.querySelector('[data-datatable-hscroll]'), root = box.closest('[data-data-table-outer]'), r = root.getBoundingClientRect(), out = new Map()
     const own = [root, document.querySelector('[data-dt-overlay-host]')] // 提示、選單掛在 body,它們自己把滾輪交給錨點的捲動區(lib/overlay-scroll-handoff.ts)
-    const known = '[data-datatable-hscroll-proxy],[data-datatable-vscroll-proxy],[data-datatable-vscroll-start],[data-datatable-scroll-corner],[data-row-drag-handle]'
+    const known = '[data-datatable-hscroll-proxy],[data-datatable-vscroll-proxy],[data-datatable-vscroll-start-hit],[data-datatable-scroll-corner],[data-row-drag-handle]'
     for (let y = r.top + 2; y < Math.min(r.bottom - 2, innerHeight); y += 5) for (let x = Math.max(r.left + 2, 0); x < Math.min(r.right - 2, innerWidth); x += 5) {
       const e = document.elementFromPoint(x, y)
       if (!e || box.contains(e) || e.closest(known) || !own.some((o) => o?.contains(e))) continue
