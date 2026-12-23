@@ -15,6 +15,8 @@
  * @implements packages/design-system/src/components/Slider/slider.spec.md#鍵盤操作(Radix 原生,免手工) 「- **Tab**:在多個 thumb 間切換焦點(range mode);停用時 thumb 不佔 Tab 停留點」
  * @implements packages/design-system/src/components/Rating/rating.spec.md#A11y 預設 「- **disabled / loading**：`aria-disabled="true"` / `aria-busy="true"` + 星 `pointer-events-none`(容器 `cursor-not-allowed`,見「視覺 Token」Disabled 列)。`role="img"` 沒有 `aria-valuetext`,分數同 readOnly 要在名稱裡:`Field` 內自動念成「滿意度 3 星,共 5 星」;standalone 沒給 `aria-label` 時念「3 星,共 5 星」,有給就照給的念(要自己說出分數)」
  * @implements packages/design-system/src/components/Rating/rating.spec.md#A11y 預設 「- **說明**：`Field` 內自動 `aria-describedby` 接 `FieldDescription`,四種狀態都接」
+ * @implements packages/design-system/src/components/Rating/rating.spec.md#邊界案例 「游標維持一般箭頭,不用禁止符號:唯讀的值本來就不能操作,不是「停用的控件」」
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#A11y 預設 「傳其他角色(例:`role="menuitemcheckbox"`)時只掛 `aria-disabled`,不掛 `aria-selected`」
  * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#A11y 預設 「**Field 內**:說明、錯誤、必填自動接(`../Field/field.spec.md`「驗證與 aria 屬性」;閘 `scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)):」
  * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#A11y 預設 「單一 Checkbox:`aria-describedby`、`aria-invalid`、`aria-errormessage`、`aria-required`,唯讀灰框同樣接。」
  * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#A11y 預設 「CheckboxGroup:群組帶名稱、說明與 `aria-invalid`;`aria-errormessage` 由每個方框各自帶(`role="group"` 不在它的適用角色)。必填不接:`group` 不支援 `aria-required`,每格各帶會變成「每一項都要勾」。」
@@ -56,6 +58,8 @@
  *        SegmentedControl 與 ChipGroup(換行 / 捲動 / 選單三種排法)的群組名稱同樣接欄位標籤,自己給了 aria-label / aria-labelledby 就不蓋。
  *        FileUpload 兩種觸發外觀的名稱 = 欄位標籤 + 自己的字,同一格前面還有輸入框時也一樣(file-upload.spec.md「放進 Field」名稱與說明列)。
  *        評分、選項群組、唯讀的 Checkbox / Switch 自己給了 aria-label 也不被欄位標籤蓋掉(field.spec.md「一個 Field 放一組控件」)。
+ *        選單項(MenuItem)的 aria-selected 只給 role=option;換成別的角色(可打勾的列)或巢在外層選單裡都不帶(BL-962)。
+ *        評分停用時的游標:可以點的 = 禁止符號,唯讀的值 = 一般箭頭(BL-960)。
  *        一格兩個控件掛載後的 id 與名稱要真的跑效果,由 scripts/gates/browser/form-validation-contract-invariant.mjs 的 G- 四列量。
  *   紅(六): 任一格不符 → 指名哪一格 exit 1;--selftest 逐一造回修前的寫法(CONTROL_MUTANTS),各自必紅在它負責的那一條。
  *   保證(七) 直接用 `<SelectionItem>` 的地方要給 `htmlFor`(selection-item.spec.md「A11y 預設」:點文字會觸發控件),沒給 = 點名字沒反應。
@@ -369,6 +373,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/design-system/componen
 import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { Input } from '@/design-system/components/Input/input'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
+import { MenuItem } from '@/design-system/components/Menu/menu-item'
 const TOGGLES = {
   segmented: (props) => <SegmentedControl type="single" defaultValue="list" {...props}><SegmentedControlItem value="list">清單</SegmentedControlItem></SegmentedControl>,
   ...Object.fromEntries(['wrap', 'scroll', 'menu'].map((layout) => ['chip-' + layout,
@@ -392,6 +397,12 @@ globalThis.__fieldControls = {
   sliderDisabled: render(<Slider aria-label="音量" defaultValue={[60]} disabled />),
   ratingLabelled: inField(<Rating value={3} disabled aria-label="欄位" />), ratingLoading: inField(<Rating value={3} loading />), ratingAlone: render(<Rating value={3} disabled />),
   ratingNamed: render(<Rating value={3} disabled aria-label="已超過評分期限，評分 3 星" />),
+  ratingReadonlyDisabled: render(<Rating value={4.7} readOnly disabled aria-label="平均評分 4.7 星，共 5 星" />),
+  menuItem: {
+    option: render(<MenuItem selected>每日摘要</MenuItem>),
+    checkable: render(<MenuItem role="menuitemcheckbox" aria-checked switchIndicator checked selected disabled>每日摘要</MenuItem>),
+    nested: render(<MenuItem role="presentation" selected disabled>每日摘要</MenuItem>),
+  },
   viewEmptyRadio: inField(<RadioGroup><RadioGroupItem value="email" label="電子郵件" /></RadioGroup>, { mode: 'view' }),
   viewNamed: inField(<Checkbox checked aria-label="已同意服務條款" />, { mode: 'view' }),
   viewAlone: render(<Checkbox checked mode="view" />),
@@ -494,11 +505,18 @@ export function controlAriaProblems(cases) {
     ['唯讀的 RadioGroup', cases.readonlyError.radio, 'group', { 'aria-describedby': 'f-description', 'aria-invalid': 'true' }],
     ['唯讀的評分', cases.readonlyError.rating, 'img', { 'aria-describedby': 'f-description' }],
     ['停用的評分', cases.disabled.rating, 'img', { 'aria-describedby': 'f-description' }],
+    ['自己是選項的選單項', cases.menuItem.option, 'option', { 'aria-selected': 'true' }],
+    ['換成可打勾角色的選單項', cases.menuItem.checkable, 'menuitemcheckbox', { 'aria-selected': undefined, 'aria-checked': 'true', 'aria-disabled': 'true' }],
+    ['巢在外層選單裡的選單項', cases.menuItem.nested, 'presentation', { 'aria-selected': undefined, 'aria-disabled': undefined }],
     ...[['slider', 'slider'], ['checkbox', 'checkbox'], ['switch', 'switch'], ['radio', 'radiogroup']].map(([key, role]) => [
       `沒出錯、非必填的 ${key}`, cases.plain[key], role, { 'aria-invalid': undefined, 'aria-errormessage': undefined, ...(key === 'radio' ? { 'aria-required': 'false' } : { 'aria-required': undefined }) }]),
   ]
   for (const [where, html, role, want] of states) for (const tag of roleTags(html, role, where)) for (const [name, value] of Object.entries(want)) {
     if (attrOf(tag, name) !== value) problems.push(`(六)${where} 的 ${name} 應為 ${value ?? '未設定'},實際 ${attrOf(tag, name) ?? '未設定'}`)
+  }
+  for (const [where, html, blocked] of [['可以點的評分停用時', cases.ratingAlone, true], ['唯讀的評分停用時', cases.ratingReadonlyDisabled, false]]) {
+    const cursor = (attrOf(roleTags(html, 'img', where)[0], 'class') ?? '').split(' ').includes('cursor-not-allowed')
+    if (cursor !== blocked) problems.push(`(六)${where}的游標應是${blocked ? '禁止符號' : '一般箭頭'}`)
   }
   const mixed = attrOf(roleTags(cases.mixed, 'checkbox', '唯讀半選')[0], 'aria-checked')
   if (mixed !== 'mixed') problems.push(`(六)唯讀半選的 aria-checked 應為 mixed,實際 ${mixed}`)
@@ -524,6 +542,10 @@ const CONTROL_MUTANTS = [
   ['停用 / 載入的評分只指欄位標籤', controlMutant('components/Rating/rating.tsx', /const nameProps = isInteractive\n/u, 'const nameProps = true\n'),
     ['停用的評分 的讀屏名稱', '停用的評分(欄位裡又自帶 aria-label)', '載入中的評分', '停用的評分(沒有任何名稱)']],
   ['欄位裡的停用評分被自帶的 aria-label 蓋掉分數', controlMutant('components/Rating/rating.tsx', / +\{\.\.\.\(!isInteractive && fieldCtx\?\.labelId \? [^\n]+\n/u, ''), ['停用的評分(欄位裡又自帶 aria-label) 的讀屏名稱']],
+  ['唯讀的評分停用時也掛禁止符號', controlMutant('components/Rating/rating.tsx', /'opacity-disabled pointer-events-none'/u, "'opacity-disabled cursor-not-allowed'"), ['唯讀的評分停用時的游標']],
+  ['可以點的評分停用時沒有禁止符號', controlMutant('components/Rating/rating.tsx', /opacity-disabled cursor-not-allowed \[&>\*\]/u, 'opacity-disabled [&>*]'), ['可以點的評分停用時的游標']],
+  ['選單項換成別的角色照樣帶 aria-selected', controlMutant('components/Menu/menu-item.tsx', /const isOption = [^\n]+/u, 'const isOption = !isPresentation'), ['換成可打勾角色的選單項 的 aria-selected']],
+  ['選單項自己是選項時不帶 aria-selected', controlMutant('components/Menu/menu-item.tsx', /const isOption = [^\n]+/u, 'const isOption = false'), ['自己是選項的選單項 的 aria-selected']],
   ['Checkbox 不接錯誤與必填', controlMutant('components/Checkbox/checkbox.tsx', /const fieldStateAria: React\.AriaAttributes = \{/u, 'const fieldStateAria: React.AriaAttributes = {}; void {'),
     ['Checkbox 的 aria-invalid', 'Checkbox 的 aria-errormessage', 'Checkbox 的 aria-required', 'CheckboxGroup 的選項 的 aria-invalid', 'CheckboxGroup 的選項 的 aria-errormessage',
       '唯讀的 Checkbox 的 aria-invalid', '唯讀的 Checkbox 的 aria-errormessage', '唯讀的 Checkbox 的 aria-required']],

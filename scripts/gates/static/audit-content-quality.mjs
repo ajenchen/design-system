@@ -30,11 +30,15 @@
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「可能放不下的表格包 `ScrollArea` 加一條橫向 `ScrollBar`，不手寫 `overflow-x-auto`。」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 41 | **Story name jargon**」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 42 | **範例佔位符 / 抽象代號**」
+// @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `primary` + `danger` | **立即且不可逆**」
+// @implements packages/design-system/src/tokens/color/color.spec.md#文字色 Step 原則 「白底、灰底上用 step-6(`text-info` / `text-success` / `text-error`」
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#何時不用 「沒有側欄、只有這一排當主導覽 → `size="lg"` 的 Tabs(見「Size」)」
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#何時不用 「產品要不要有側欄:主功能 3 個以上就用側欄」
 // Periodic content-quality audit for Storybook stories.
 /**
  * @gate-contract
  *   保證: Storybook story 的內容品質不漂移 —— 非 anatomy 的序號名、literal Markdown / 反引號、Autodocs 缺說明、
- *         anatomy 顯示名漂移、兩個 CSF 共用 title、複製到剪貼簿的 Toast 用了 success 等(下面 Detects 清單逐條),
+ *         anatomy 顯示名漂移、兩個 CSF 共用 title、複製到剪貼簿的 Toast 用了 success、範例的做法跟規格相反等(下面 Detects 清單逐條),
  *         --check 在 PR 必過跑(2026-11-04 起,原本只在夜間 meta lane)
  *   紅: 注入任一條違規(序號名、literal 反引號、缺 Autodocs 說明、複製類 Toast 寫 success…)→ --check 必須指名該檔並 exit 1;
  *       對照組在 scripts/tests/gates/static/test-audit-content-quality.mjs
@@ -69,7 +73,7 @@
 //  10. 手寫的表格捲動區:`overflow-x-auto` 包 `<table>` → 改用 ScrollArea + 橫向 ScrollBar(BL-780;停點由元件量)。
 //      9、10 原是 audit-story-quality.mjs(2026-05-23),2026-12-23 併進來。
 //  11. 範例的做法跟規格相反(BL-968)。範圍 = src 底下的 story 檔、`_*.tsx` 示範檔與 stories-helpers,三種:
-//      a. 救得回來的刪除(文案提到垃圾桶,或「可以…還原 / 復原」)確認鈕用紅底主按鈕:`<ConfirmAction>` 沒寫 `danger={false}`、
+//      a. 救得回來的刪除(文案寫移到垃圾桶,或「可以…還原 / 復原」)確認鈕用紅底主按鈕:`<ConfirmAction>` 沒寫 `danger={false}`、
 //         或 `<Button variant="primary" danger>` 的字就是移到垃圾桶。紅底留給救不回來的(button.spec.md「danger prop — 語意意圖」)。
 //      b. 狀態圖示用了字的顏色:同一個物件有 `icon` 又有 `text-{狀態}-text`,而且沒有同色淡底(`-subtle`)。白底、灰底上用 `text-{狀態}`
 //         (color.spec.md「文字色 Step 原則」)。
@@ -276,7 +280,7 @@ function findCopyToastSuccess(file, content) {
   return hits;
 }
 // Detects 11:範例的做法跟規格相反(說明見檔頭)
-const RECOVERABLE = /垃圾桶|可以.{0,8}(?:還原|復原)/;
+const RECOVERABLE = /移(?:到|至|入|進)垃圾桶|(?<!不)可以.{0,8}(?:還原|復原)/; // 「清空垃圾桶」救不回來,不算
 const STATUS_TEXT_COLOR = /(?:^|\s)text-(?:info|success|warning|error)-text(?:\s|$)/;
 const MAIN_FEATURES = new Set(['訂單', '顧客', '產品', '商品']);
 const jsxOpening = node => (ts.isJsxElement(node) ? node.openingElement : ts.isJsxSelfClosingElement(node) ? node : null);
@@ -317,13 +321,14 @@ function findAgainstSpecExamples(file, content) {
       const collect = child => { if (jsxTag(child) === 'TabsTrigger') labels.push(jsxText(child).trim()); else ts.forEachChild(child, collect); };
       ts.forEachChild(node, collect);
       if (labels.filter(label => MAIN_FEATURES.has(label)).length >= 2) {
-        let rule = node.parent;
-        while (rule && jsxTag(rule) !== 'TutorialRule') rule = rule.parent;
-        if (!rule || !jsxPropText(rule, 'title').startsWith('❌')) {
+        let rule = node.parent; // 沒有教學外框就看整則 story 的字
+        while (jsxTag(rule) !== 'TutorialRule' && rule.parent !== sourceFile) rule = rule.parent;
+        const isRule = jsxTag(rule) === 'TutorialRule';
+        if (!isRule || !jsxPropText(rule, 'title').startsWith('❌')) {
           const missing = [
             jsxPropText(node, 'size') !== 'lg' && '用 size="lg"',
             labels.length > 2 && `主功能不到 3 個(現在 ${labels.length} 個;3 個以上用側欄)`,
-            !/沒有側欄/.test(rule ? jsxPropText(rule, 'note') + jsxPropText(rule, 'title') : '') && '在說明寫「沒有側欄」',
+            !/沒有側欄/.test(isRule ? jsxPropText(rule, 'note') + jsxPropText(rule, 'title') : rule.getText(sourceFile)) && '在說明寫「沒有側欄」',
           ].filter(Boolean);
           if (missing.length) record(node, `主功能當頁籤,要${missing.join('、')}`);
         }

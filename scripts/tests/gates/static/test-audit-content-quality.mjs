@@ -398,6 +398,51 @@ for (const { rel, from, to } of [
   }
 }
 
+// 11e) 範例的做法跟規格相反(Detects 11,BL-968)。紅面比對該條的標題、檔名與原因;綠面同一種寫法照規格 → exit 0。
+const AGAINST_SPEC = /範例的做法跟規格相反/
+const demoActionsTarget = fixtureFile('packages/design-system/src/stories-helpers/examples/demo-actions.tsx')
+const boardMetaTarget = fixtureFile('packages/design-system/src/components/AppShell/_board-meta.tsx')
+const swapOnce = (text, from, to) => {
+  if (text.split(from).length !== 2) { console.error(`✗ 注入錨點「${from}」應剛好一處 — 注入基礎失效`); process.exit(1) }
+  return text.replace(from, () => to)
+}
+const injectExample = render => text => text + `\nexport const InjectedAgainstSpec = {\n  name: '注入跟規格相反的做法',\n  render: () => ${render},\n};\n`
+const mainTabs = (rule, list, labels) => `<TutorialRule ${rule}><Tabs><TabsList${list}>${labels.map(label => `<TabsTrigger value="${label}">${label}</TabsTrigger>`).join('')}</TabsList></Tabs></TutorialRule>`
+const againstSpecFaces = [
+  // 真檔:三處各改回修前的寫法
+  { red: '加 danger={false}', file: demoActionsTarget, what: '「移到垃圾桶」的確認鈕改回紅底', edit: t => swapOnce(t, '<ConfirmAction danger={false} ', '<ConfirmAction ') },
+  { red: '狀態圖示用了字的顏色', file: boardMetaTarget, what: '看板進行中圖示改回字的顏色', edit: t => swapOnce(t, "{ icon: CircleFadingCheck, colorClass: 'text-info' }", "{ icon: CircleFadingCheck, colorClass: 'text-info-text' }") },
+  { red: '狀態圖示用了字的顏色', file: boardMetaTarget, what: '看板等待中圖示改回字的顏色', edit: t => swapOnce(t, "Pending: { icon: RefreshCw, colorClass: 'text-info' }", "Pending: { icon: RefreshCw, colorClass: 'text-info-text' }") },
+  { red: '用 size="lg"', file: teachingTarget, what: '主功能頁籤改回小尺寸', edit: t => swapOnce(t, '<TabsList size="lg">', '<TabsList>') },
+  { red: '在說明寫「沒有側欄」', file: teachingTarget, what: '主功能頁籤的說明拿掉前提', edit: t => swapOnce(t, '沒有側欄、主功能不到 3 個時', '主功能不到 3 個時') },
+  { red: '主功能不到 3 個(現在 3 個', file: teachingTarget, what: '主功能頁籤加回第三個', edit: t => swapOnce(t, '<TabsTrigger value="customers">顧客</TabsTrigger>', '<TabsTrigger value="customers">顧客</TabsTrigger><TabsTrigger value="products">產品</TabsTrigger>') },
+  // 合成:不經共用元件、自己寫的
+  { red: '拿掉 danger', file: specTarget, what: '自己寫的「移到垃圾桶」紅底主按鈕', edit: injectExample('<Button variant="primary" danger>移到垃圾桶</Button>') },
+  { red: '拿掉 danger', file: specTarget, what: '只有圖示的「移到垃圾桶」紅底主按鈕', edit: injectExample('<Button variant="primary" danger iconOnly aria-label="移到垃圾桶" />') },
+  { red: '', file: specTarget, what: '救不回來的刪除用紅底主按鈕', edit: injectExample('<Button variant="primary" danger>永久刪除</Button>') },
+  { red: '', file: specTarget, what: '「清空垃圾桶」的確認框用紅底', edit: injectExample('<ConfirmAction title="是否清空垃圾桶" body="清空後不可以還原。" confirmLabel="清空垃圾桶">{() => null}</ConfirmAction>') },
+  { red: '', file: specTarget, what: '「刪除後無法復原」的確認框用紅底', edit: injectExample('<ConfirmAction title="是否刪除檔案" body="刪除後無法復原。" confirmLabel="刪除">{() => null}</ConfirmAction>') },
+  { red: '', file: specTarget, what: '「移到垃圾桶」寫 danger={false}', edit: injectExample('<Button variant="primary" danger={false}>移到垃圾桶</Button>') },
+  { red: '', file: specTarget, what: '同色淡底上的圖示用字的顏色', edit: injectExample("[{ icon: Info, colorClass: 'bg-info-subtle text-info-text' }]") },
+  { red: '', file: specTarget, what: '沒有側欄、兩個主功能、大尺寸', edit: injectExample(mainTabs('title="主導覽" note="沒有側欄時"', ' size="lg"', ['訂單', '顧客'])) },
+  { red: '', file: specTarget, what: '沒有教學外框、字寫在圖說裡', edit: injectExample('<><Tabs><TabsList size="lg"><TabsTrigger value="a">訂單</TabsTrigger><TabsTrigger value="b">顧客</TabsTrigger></TabsList></Tabs><ExampleCaption>沒有側欄時的主導覽。</ExampleCaption></>') },
+  { red: '', file: specTarget, what: '標題是 ❌ 的反例', edit: injectExample(mainTabs('title="❌ 把網站導覽做成分頁"', '', ['訂單', '顧客', '產品'])) },
+  { red: '', file: specTarget, what: '同一個對象的平行內容', edit: injectExample(mainTabs('title="專案"', '', ['總覽', '成員', '設定'])) },
+]
+for (const face of againstSpecFaces) {
+  const prev = readFileSync(face.file, 'utf8')
+  try {
+    writeFileSync(face.file, face.edit(prev))
+    const r = runOut(fixtureRoot)
+    const line = r.stdout.split('\n').find(l => l.includes(face.file.slice(fixtureRoot.length + 1)) && face.red && l.includes(face.red))
+    if (face.red && !(r.status !== 0 && AGAINST_SPEC.test(r.stdout) && line)) { console.error(`✗ ${face.what} 未被抓(exit ${r.status})`); ok = false }
+    else if (!face.red && r.status !== 0) { console.error(`✗ ${face.what} 被誤判(exit ${r.status})\n${r.stdout}`); ok = false }
+    else console.log(`✓ ${face.what} → ${face.red ? '紅' : '綠'}(exit ${r.status})`)
+  } finally {
+    writeFileSync(face.file, prev)
+  }
+}
+
 // 11d) 退役的密度用字「一般密度 / 大密度」(Detects 8,2026-12-11 BL-165)。紅面比對該條訊息 + 檔名 + 行號;
 //      綠面:同一處改寫成「標準 / 寬鬆」、白名單原文片段原封不動 → exit 0;白名單那一行另加一個舊用字 → 仍紅(白名單只包住原文片段)。
 const DENSITY_RULE = /退役的密度用字/
