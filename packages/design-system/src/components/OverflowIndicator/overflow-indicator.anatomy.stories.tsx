@@ -40,7 +40,7 @@ const SIZES: SizeKey[] = ['sm', 'md', 'lg']
 const SHAPES: ShapeKey[] = ['circle', 'tag']
 
 // 真實隱藏項目池(reviewer / assignee 溢出情境)。數量滑桿的上限 = 這兩份的長度:收起幾個,名單就列幾個(overflow-indicator.spec.md「大數值」「名單比可用高還長」)
-const HIDDEN_REVIEWERS = ['林思妤', '陳柏宇', 'Aisha Khan', '黃冠霖', 'Diego Santos', '王品澄', 'Nadia Petrova', '張哲瑋', '黃怡君', '王文彬', '李思妤', '吳冠霆', '蔡佳芸', '陳俊宇', '周思涵', '林雅婷']
+const HIDDEN_REVIEWERS = ['林思妤', '陳柏宇', 'Aisha Khan', '黃冠霖', 'Diego Santos', '王品澄', 'Nadia Petrova', '張哲瑋', '黃怡君', '王文彬', '李思妤', '吳冠霆', '蔡佳芸', '陳俊宇', '周思涵', '許庭瑋']
 
 // 規格頁的 +N 浮層裡放真的內容(稽核 L085「換成真實內容(隱藏的人名 / 標籤…)」),不寫「預覽」「N 人隱藏」這種佔位字。
 // 圓形 = 隱藏的人:每人一列的名字,與已發布版(main ec7466f5)元件檢閱器同一份寫法 —— 人員清單長相(每人一列 / 人員 Tag 橫排)
