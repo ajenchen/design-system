@@ -64,7 +64,7 @@
       "components/Empty/empty.principles.stories.tsx#NextActionRule": "components/Empty/empty.principles.stories.tsx#UsageGuidance",
       "components/Field/field.stories.tsx#BlockControlRadioGroup": "components/Field/field.stories.tsx#Horizontal",
       "components/Field/field.stories.tsx#LabelWidth": "components/Field/field.stories.tsx#Horizontal",
-      "components/Field/field.stories.tsx#SliderWithLiveNumberInput": "components/Slider/slider.stories.tsx#SizeAlignment",
+      "components/Field/field.stories.tsx#SliderWithLiveNumberInput": "components/Slider/slider.stories.tsx#WithNumberInput",
       "components/FieldControlGroup/field-control-group.principles.stories.tsx#ContentGuidelines": "components/FieldControlGroup/field-control-group.principles.stories.tsx#UsageGuidance",
       "components/FileItem/file-item.principles.stories.tsx#ModeRule": "components/FileItem/file-item.principles.stories.tsx#UsageGuidance",
       "components/FileItem/file-item.stories.tsx#CompactMixed": "components/FileItem/file-item.stories.tsx#Compact",
@@ -118,8 +118,8 @@
       "components/Sidebar/sidebar.principles.stories.tsx#GroupHeaderRules": "components/Sidebar/sidebar.principles.stories.tsx#UsageGuidance",
       "components/Sidebar/sidebar.principles.stories.tsx#IconModeRules": "components/Sidebar/sidebar.principles.stories.tsx#UsageGuidance",
       "components/Skeleton/skeleton.principles.stories.tsx#DurationRule": "components/Skeleton/skeleton.principles.stories.tsx#UsageGuidance",
-      "components/Skeleton/skeleton.stories.tsx#UserProfileCard": "components/Skeleton/skeleton.stories.tsx#CardGridLoading",
-      "components/Slider/slider.principles.stories.tsx#HoverUsesShadowRule": "components/Slider/slider.principles.stories.tsx#ThumbBindingRule",
+      "components/Skeleton/skeleton.stories.tsx#UserProfileCard": "components/Skeleton/skeleton.principles.stories.tsx#ShapeMatchRule",
+      "components/Slider/slider.principles.stories.tsx#HoverUsesShadowRule": "components/Slider/slider.anatomy.stories.tsx#StateBehavior",
       "components/Slider/slider.stories.tsx#MinMaxStep": "components/Slider/slider.stories.tsx#OnCommit",
       "components/Steps/steps.principles.stories.tsx#BlueConnectorLogic": "components/Steps/steps.principles.stories.tsx#UsageGuidance",
       "components/Steps/steps.principles.stories.tsx#ColumnRhythm": "components/Steps/steps.principles.stories.tsx#UsageGuidance",
@@ -168,7 +168,19 @@
       "components/Sidebar/sidebar.principles.stories.tsx#SettingsScenario": "components/Sidebar/sidebar.principles.stories.tsx#UsageGuidance",
       "components/Steps/steps.anatomy.stories.tsx#OrientationMatrix": "components/Steps/steps.anatomy.stories.tsx#Overview",
       "components/Steps/steps.anatomy.stories.tsx#IndentAlignment": "components/Steps/steps.anatomy.stories.tsx#SizeMatrix",
-      "components/Steps/steps.principles.stories.tsx#ParentControlled": "components/Steps/steps.anatomy.stories.tsx#StateBehavior"
+      "components/Steps/steps.principles.stories.tsx#ParentControlled": "components/Steps/steps.anatomy.stories.tsx#StateBehavior",
+      "components/ProgressBar/progress-bar.anatomy.stories.tsx#AffixBehavior": "components/ProgressBar/progress-bar.anatomy.stories.tsx#Inspector",
+      "components/Skeleton/skeleton.stories.tsx#TaskListLoading": "components/DataTable/data-table.stories.tsx#Loading",
+      "components/Skeleton/skeleton.stories.tsx#CardGridLoading": "components/Skeleton/skeleton.principles.stories.tsx#ShapeMatchRule",
+      "components/Skeleton/skeleton.anatomy.stories.tsx#CommonShapes": "components/Skeleton/skeleton.anatomy.stories.tsx#Overview",
+      "components/Skeleton/skeleton.anatomy.stories.tsx#DesignPrinciple": "components/Skeleton/skeleton.anatomy.stories.tsx#Accessibility",
+      "components/TreeView/tree-view.anatomy.stories.tsx#IndentMatrix": "components/TreeView/tree-view.anatomy.stories.tsx#SizeMatrix",
+      "components/TreeView/tree-view.anatomy.stories.tsx#KeyboardMatrix": "components/TreeView/tree-view.anatomy.stories.tsx#Accessibility",
+      "components/TreeView/tree-view.principles.stories.tsx#IndentRule": "components/TreeView/tree-view.principles.stories.tsx#UsageGuidance",
+      "components/Slider/slider.stories.tsx#SizeAlignment": "components/Slider/slider.stories.tsx#WithNumberInput",
+      "components/Slider/slider.anatomy.stories.tsx#ColorBindingRule": "components/Slider/slider.anatomy.stories.tsx#StateBehavior",
+      "components/Slider/slider.anatomy.stories.tsx#KeyboardMatrix": "components/Slider/slider.anatomy.stories.tsx#Accessibility",
+      "components/Slider/slider.principles.stories.tsx#ThumbBindingRule": "components/Slider/slider.anatomy.stories.tsx#StateBehavior"
     }
   }
 }

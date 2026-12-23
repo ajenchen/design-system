@@ -30,7 +30,7 @@ function SyncedVolume() {
   )
 }
 
-export const SizeAlignment: Story = {
+export const WithNumberInput: Story = {
   name: '拖曳或輸入音量',
   parameters: { docs: { description: { story: '拖動滑桿，再輸入 43，確認音量同步改變。輸入 150 後按 Tab，數值會回到上限 100。' } } },
   render: () => (

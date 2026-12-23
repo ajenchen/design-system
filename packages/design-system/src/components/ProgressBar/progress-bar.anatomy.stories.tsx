@@ -1,11 +1,6 @@
-// @anatomy-rationale: 規則主人 = packages/design-system/src/components/ProgressBar/progress-bar.spec.md
-//   SizeMatrix N/A — Track 高度固定 4px(無 size prop)
-//     (progress bar 是 micro-indicator,size 由 affix 文字 /
-//     icon 決定行高,track 本體不縮放)。
-//   StateBehavior represented as AffixBehavior — ProgressBar 的非互動元件,沒
-//     有 hover / focus / active / disabled。實際「狀態」是 status prop(inProgress /
-//     success / error)的色彩切換已於 ColorMatrix 展示;affix 三種模式(value /
-//     status-icon / ReactNode)的行為差異由 AffixBehavior(4.)涵蓋。
+// @anatomy-rationale: (2026-12-23 複查)
+//   SizeMatrix N/A — 軌道高度固定 4px、沒有尺寸可選,寫在 Overview 的說明與 Inspector 的面板。
+//   StateBehavior N/A — 進度條不能互動:三種狀態的顏色在 ColorMatrix,右側四種內容在 Inspector 切換。
 import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { X } from 'lucide-react'
@@ -27,7 +22,7 @@ export default meta
    ═══════════════════════════════════════════════════════════════════════════ */
 
 type StatusKey = 'inProgress' | 'success' | 'error'
-type AffixKey = 'none' | 'value' | 'status-icon'
+type AffixKey = 'none' | 'value' | 'status-icon' | 'cancel'
 
 const STATUSES: StatusKey[] = ['inProgress', 'success', 'error']
 
@@ -47,19 +42,6 @@ export const Overview = {
     <ExampleStack>
       <ExampleSection title="軌道、填色與右側內容" description={<>軌道高 4px，填色寬度依 value 決定。有右側內容時，進度條占用扣除內容和 <code>gap-2</code> 後的剩餘寬度。</>}>
         <ProgressBar value={45} affix="value" aria-label="報表匯出進度" />
-      </ExampleSection>
-      <ExampleSection title="Status 一覽">
-        <div className="flex flex-col gap-3">
-          {STATUSES.map((s) => (
-            <div key={s} className="flex items-center gap-4">
-              <div className="w-28 shrink-0">
-                <ProgressBar value={s === 'success' ? 100 : s === 'error' ? 60 : 45} status={s} aria-label={STATUS_TOKEN[s].desc} />
-              </div>
-              <SpecLabel mono className="w-20">{s}</SpecLabel>
-              <SpecLabel>{STATUS_TOKEN[s].desc}</SpecLabel>
-            </div>
-          ))}
-        </div>
       </ExampleSection>
       {/* Props 速查 */}
       <ExampleSection title="Props">
@@ -100,14 +82,16 @@ const InspectorInner = () => {
   const [status, setStatus] = useState<StatusKey>('inProgress')
   const [affix, setAffix] = useState<AffixKey>('value')
   const [value, setValue] = useState(45)
+  const [cancelled, setCancelled] = useState(false) // 按過取消鈕;改任一項設定就重來
 
   const sTok = STATUS_TOKEN[status]
   const hasIcon = affix === 'status-icon' && status !== 'inProgress'
-  const hasAffix = affix === 'value' || hasIcon
+  const hasAffix = affix === 'value' || affix === 'cancel' || hasIcon
   const trackHeightPx = 4  // 固定(無 size prop)
   const affixNode =
     affix === 'value' ? ('value' as const) :
     affix === 'status-icon' ? ('status-icon' as const) :
+    affix === 'cancel' ? <Button variant="text" size="xs" iconOnly startIcon={X} aria-label="取消匯出" onClick={() => setCancelled(true)} /> :
     undefined
 
   return (
@@ -117,22 +101,23 @@ const InspectorInner = () => {
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
           <SpecLabel className="w-16 shrink-0">狀態</SpecLabel>
-          <SegmentedControl size="sm" aria-label="狀態" value={status} onValueChange={(v) => setStatus(v as StatusKey)}>
+          <SegmentedControl size="sm" aria-label="狀態" value={status} onValueChange={(v) => { setStatus(v as StatusKey); setCancelled(false) }}>
             {STATUSES.map((s) => <SegmentedControlItem key={s} value={s}>{s}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <SpecLabel className="w-16 shrink-0">右側內容</SpecLabel>
-          <SegmentedControl size="sm" aria-label="右側內容" value={affix} onValueChange={(v) => setAffix(v as AffixKey)}>
+          <SegmentedControl size="sm" aria-label="右側內容" value={affix} onValueChange={(v) => { setAffix(v as AffixKey); setCancelled(false) }}>
             <SegmentedControlItem value="none">none</SegmentedControlItem>
             <SegmentedControlItem value="value">value</SegmentedControlItem>
             <SegmentedControlItem value="status-icon">status-icon</SegmentedControlItem>
+            <SegmentedControlItem value="cancel">取消按鈕</SegmentedControlItem>
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
           <SpecLabel className="w-16 shrink-0">進度</SpecLabel>
           {/* 原生 range 換 DS Slider(稽核 E1 native-control:story 不用原生控件) */}
-          <Slider min={0} max={100} value={[value]} onValueChange={([v]) => setValue(v ?? 0)} className="w-[240px] min-w-0" aria-label="調整進度值" />
+          <Slider min={0} max={100} value={[value]} onValueChange={([v]) => { setValue(v ?? 0); setCancelled(false) }} className="w-[240px] min-w-0" aria-label="調整進度值" />
           <SpecLabel mono className="tabular-nums w-10">{value}%</SpecLabel>
         </div>
       </div>
@@ -142,15 +127,19 @@ const InspectorInner = () => {
         {/* Left: preview */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] w-[360px] max-w-full">
           <div className="p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider">
-            <ProgressBar value={value} status={status} affix={affixNode} aria-label="即時預覽進度" />
+            {cancelled
+              ? <span className="text-caption text-fg-secondary">已取消匯出</span>
+              : <ProgressBar value={value} status={status} affix={affixNode} aria-label="即時預覽進度" />}
           </div>
 
           <DocText>
-            {hasAffix
-              ? '先扣除右側內容和間距，再依剩餘寬度計算進度。'
-              : affix === 'status-icon'
-                ? '進行中沒有狀態圖示，軌道會占滿整行。'
-                : '軌道占滿整行。'}
+            {cancelled
+              ? '改任一項設定，進度條就會回來。'
+              : hasAffix
+                ? '先扣除右側內容和間距，再依剩餘寬度計算進度。'
+                : affix === 'status-icon'
+                  ? '進行中沒有狀態圖示，軌道會占滿整行。'
+                  : '軌道占滿整行。'}
           </DocText>
         </div>
 
@@ -187,7 +176,7 @@ const InspectorInner = () => {
             <PropRow label="過渡動畫">寬度與顏色 300ms，偏好減少動態效果時取消</PropRow>
             <PropRow label="朗讀">role=progressbar · aria-valuenow={value}</PropRow>
             {affix === 'value' && (
-              <PropRow label="百分比">text-caption · tabular-nums · text-foreground</PropRow>
+              <PropRow label="百分比">四捨五入為整數 · text-caption · tabular-nums · text-foreground</PropRow>
             )}
             {hasIcon && (
               <PropRow label="圖示">16px · shrink-0</PropRow>
@@ -202,7 +191,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="拖動滑桿調整進度，再切換狀態，觀察填色寬度與顏色。">
+    <ExampleSection title="元件檢閱器" description="拖動滑桿調整進度，再切換狀態和右側內容，觀察填色寬度與顏色。選「取消按鈕」後可以直接按下它。">
       <InspectorInner />
     </ExampleSection>
   ),
@@ -250,37 +239,6 @@ export const ColorMatrix = {
       </ExampleSection>
 
     </ExampleStack>
-  ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   4. Affix 行為
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-/** Affix 行為的取消鈕:真的取消(稽核 E1:互動示範本來就要能動;user 2026-09-08 F-S2) */
-function CancellableUpload() {
-  const [cancelled, setCancelled] = useState(false)
-  if (cancelled) return <span className="text-caption text-fg-secondary">已取消下載</span>
-  return (
-    <ProgressBar
-      value={42}
-      status="inProgress"
-      aria-label="下載報表進度"
-      affix={<Button variant="text" size="xs" iconOnly startIcon={X} aria-label="取消下載" onClick={() => setCancelled(true)} />}
-    />
-  )
-}
-
-export const AffixBehavior = {
-  name: '進度條右側的內容',
-  render: () => (
-    <ExampleSection title="百分比、狀態圖示與自訂操作" description="affix 設為 value 時，讀數四捨五入為整數。設為 status-icon 時，成功與失敗分別顯示 16px 的勾與叉，進行中則省略圖示和間距。">
-      <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
-        <ProgressBar value={45.6} affix="value" aria-label="報表匯出進度" />
-        <ProgressBar value={100} status="success" affix="status-icon" aria-label="報表匯出完成" />
-        <CancellableUpload />
-      </div>
-    </ExampleSection>
   ),
 }
 
