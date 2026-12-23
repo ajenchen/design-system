@@ -19,7 +19,7 @@
     "unknown-typography": 0,
     "document-text": 0,
     "story-counter-example": 0,
-    "layout-space-magic-ok": 165,
+    "layout-space-magic-ok": 162,
     "story-product-text": 1
   },
   "files": {
@@ -123,14 +123,12 @@
     },
     "packages/design-system/src/components/DatePicker/date-picker.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 6,
+        "count": 4,
         "hits": [
-          "033b5aac9313",
-          "033b5aac9313",
-          "3057f162bad8",
-          "3057f162bad8",
-          "3057f162bad8",
-          "9b714200fa0b"
+          "4b7a82b47ab6",
+          "4b7a82b47ab6",
+          "8b788b006c76",
+          "c2d6fc91968d"
         ]
       }
     },
@@ -162,14 +160,6 @@
           "2e050b08ce98",
           "2e050b08ce98",
           "636d860773c4"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Pagination/pagination.stories.tsx": {
-      "layout-space-magic-ok": {
-        "count": 1,
-        "hits": [
-          "b5fbdd3ec1bb"
         ]
       }
     },

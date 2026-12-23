@@ -1,4 +1,4 @@
-// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#AlignmentRule
+// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#ColumnTypes
 import { useState } from 'react'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import type { Meta, StoryObj } from '@storybook/react-vite'

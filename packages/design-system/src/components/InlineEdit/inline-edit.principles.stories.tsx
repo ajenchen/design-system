@@ -28,10 +28,13 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <TutorialList>
           <li>資料以閱讀為主，偶爾才改一欄，點選該欄就能修改。<StoryLink kind="Design System/Components/InlineEdit/展示" name="任務標題就地編輯">編輯標題</StoryLink>時保留標題層級。</li>
-          <li><StoryLink kind="Design System/Components/InlineEdit/展示" name="詳情欄位就地編輯">空白備註</StoryLink>用「新增測試備註」提示可以編輯，另給欄位名稱供螢幕閱讀器朗讀。</li>
-          <li><StoryLink kind="Design System/Components/InlineEdit/展示" name="變更任務狀態">狀態標籤</StoryLink>和選單共用一份選項，避免文字或顏色對不上。</li>
+          <li><StoryLink kind="Design System/Components/InlineEdit/展示" name="詳情欄位就地編輯">空白備註</StoryLink>用「新增測試備註」提示可以編輯，另給欄位名稱供螢幕閱讀器朗讀。不能編輯時，<StoryLink kind="Design System/Components/InlineEdit/設計規格" name="狀態行為">空白欄位顯示「-」</StoryLink>。</li>
+          <li><StoryLink kind="Design System/Components/InlineEdit/展示" name="詳情欄位就地編輯">狀態標籤</StoryLink>和選單共用一份選項，避免文字或顏色對不上。</li>
         </TutorialList>
-        <TutorialRule title="系統編號固定，任務名稱可改" note="按 Tab 會略過編號。點名稱修改，按 Enter 儲存。">
+        <TutorialRule
+          title="系統編號固定，任務名稱可改"
+          note={<>按 Tab 會略過編號。點名稱修改，按 Enter 儲存。想說明編號為什麼不能改，在標籤旁加上<StoryLink kind="Design System/Components/Field/展示" name="標籤旁的說明圖示">說明圖示</StoryLink>。</>}
+        >
           <Stateful value="PROJ-482" label="任務編號" editable={false} />
           <Stateful value="確認退款入帳時間" label="任務名稱" />
         </TutorialRule>
@@ -44,7 +47,7 @@ export const UsageGuidance: Story = {
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>
-          <li>整區只供查閱，用 DescriptionList 排列名稱和值。</li>
+          <li>整塊資料都不會編輯時，用 <StoryLink kind="Design System/Components/DescriptionList/設計原則" name="使用指引">DescriptionList</StoryLink> 排列名稱和值。</li>
           <li>在表格內逐格修改時，用 DataTable 的儲存格編輯功能，由表格管理焦點。</li>
         </TutorialList>
       </UsageSection>

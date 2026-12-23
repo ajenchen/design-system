@@ -6,7 +6,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
-    docs: { description: { component: '按一下就能在原處調整篩選條件。若每個選項一按就生效，可用 DropdownMenu。若必須先確認才能繼續，請用 Dialog。' } },
+    docs: { description: { component: '按一下就能在原處調整篩選條件。只有幾個選項、勾了就生效時，用 DropdownMenu。必須先確認才能繼續時，用 Dialog。' } },
   },
 }
 export default meta

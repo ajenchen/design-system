@@ -2252,7 +2252,8 @@
         {"backlog":["BL-385"],"reason":"只改設計系統自己合回時的本機檢查收據;產品裝到的元件與公開介面不變。"},
         {"backlog":["BL-808"],"reason":"整理規則、技能、記憶、規格文字、工具與待辦,只留一個住處;產品裝到的元件畫面與公開介面不變。"},
         {"backlog":["BL-789"],"reason":"只整理設計系統自己的範例頁;元件與公開介面不變,順帶改到的規格只改寫說法。"},
-        {"paths":["packages/design-system/src/components/OverflowIndicator/overflow-tag-list.tsx"],"reason":"表格格子裡的標籤列改成先全部量完再一起收,排序、篩選、換頁、拖欄寬時瀏覽器少重排;看得見幾顆、「+N」、畫面與公開介面都不變。"}
+        {"paths":["packages/design-system/src/components/OverflowIndicator/overflow-tag-list.tsx"],"reason":"表格格子裡的標籤列改成先全部量完再一起收,排序、篩選、換頁、拖欄寬時瀏覽器少重排;看得見幾顆、「+N」、畫面與公開介面都不變。"},
+        {"paths":["packages/design-system/src/components/FieldControlGroup/_field-control-group-demo.tsx"],"reason":"只給設計系統自己的範例頁用的商品搜尋示範;元件的畫面、操作與公開介面不變。"}
       ],
       "productAwaiting": [
         {"repository":"ajenchen/workspace","ref":"AI 推導(協調者依各項 source 判,可改成 none 加理由):workspace 2026-12-16 / 2026-12-18 回報的 BL-596(使用端 setup 卡住)、BL-669(Breadcrumb 自訂連結被硬切)、BL-682(Popover 內欄位尺寸)與 TT 轉述擁有者對產品的要求 BL-703(尋找列放進框內)都在這一版做完,workspace 等這一版升級;BL-751(Pagination 每頁筆數選單換長字被截斷,workspace Message Center 因此不能改用 DS Pagination;2026-12-20 TT 回報、已回覆排 168)也在這一版做完,協調者在合回點 mp-bl751 加進 waitsFor","waitsFor":["BL-596","BL-669","BL-682","BL-703","BL-751"]}

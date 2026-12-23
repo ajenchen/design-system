@@ -152,11 +152,6 @@
       "reason": "【B 單盒結構,看起來一樣】差 1–2 共 6092 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 18 點 6 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 400 → 421、幾何 271、class 260、style 151、像素 6110、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
     },
     {
-      "key": "stories-lg|design-system-components-datatable-設計規格--empty-state",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 2090 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 161 → 164、幾何 58、class 43、style 35、像素 2096、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
-    },
-    {
       "key": "stories-lg|design-system-components-datatable-設計原則--column-type-rule",
       "change": "0.1.0-beta.168 BL-011 B 單盒結構",
       "reason": "【B 單盒結構,看起來一樣】差 1–2 共 1319 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 314 → 323、幾何 206、class 181、style 103、像素 1325、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
@@ -417,11 +412,6 @@
       "reason": "【B 單盒結構,看起來一樣】差 1–2 共 5043 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 18 點 6 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 400 → 421、幾何 271、class 260、style 151、像素 5061、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
     },
     {
-      "key": "stories|design-system-components-datatable-設計規格--empty-state",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 1742 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 161 → 164、幾何 58、class 43、style 35、像素 1748、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
-    },
-    {
       "key": "stories|design-system-components-datatable-設計原則--column-type-rule",
       "change": "0.1.0-beta.168 BL-011 B 單盒結構",
       "reason": "【B 單盒結構,看起來一樣】差 1–2 共 1096 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 314 → 323、幾何 206、class 181、style 103、像素 1102、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
@@ -540,16 +530,6 @@
       "key": "stories-lg|design-system-components-datatable-設計規格--overview",
       "change": "0.1.0-beta.168 BL-011 B 單盒結構",
       "reason": "【B 單盒結構,看起來一樣】差 1–2 共 2080 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 345 → 356、幾何 241、class 226、style 115、像素 2086、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
-    },
-    {
-      "key": "stories-lg|design-system-components-datatable-設計規格--alignment-rule",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 1910 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 295 → 306、幾何 192、class 179、style 81、像素 1916、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
-    },
-    {
-      "key": "stories-lg|design-system-components-datatable-設計規格--bordered-prop",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 4182 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 305 → 319、幾何 185、class 174、style 100、像素 4188、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
     },
     {
       "key": "stories-lg|design-system-components-datatable-設計原則--virtual-scroll-rule",
@@ -787,16 +767,6 @@
       "reason": "【B 單盒結構,看起來一樣】差 1–2 共 1732 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 345 → 356、幾何 241、class 226、style 115、像素 1738、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
     },
     {
-      "key": "stories|design-system-components-datatable-設計規格--alignment-rule",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 1566 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 295 → 306、幾何 192、class 179、style 81、像素 1572、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
-    },
-    {
-      "key": "stories|design-system-components-datatable-設計規格--bordered-prop",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 3480 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 305 → 319、幾何 185、class 174、style 100、像素 3486、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
-    },
-    {
       "key": "stories|design-system-components-datatable-設計原則--virtual-scroll-rule",
       "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-723 規格核對 N1 骨架色條照欄對齊",
       "reason": "【B 單盒結構,看起來一樣】差 1–2 共 2096 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 10 點 4 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 497 → 646、幾何 393、class 363、style 202、像素 2106、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變;【BL-723 規格核對 N1】(2026-12-20)未掛載區的骨架帶照欄的對齊畫色條(`resolveColumnAlign`,與表身格子同一份):這一則有置右欄,骨架帶多一個置右群組(data-right;探針 tmp/probe/n1-groups.mjs 量到 1 個),置右欄的色條從靠左群組移過去、改對格子右緣,元素 +1;只有靠左欄的表一個元素都不變。實量(main 2f991b841 建置 → r3 修正工作樹建置,同一台機器,2026-12-20,本機基準閘全跑 exit 0):元素 497 → 630、幾何 393、class 362、style 190、像素 2158"
@@ -910,11 +880,6 @@
       "key": "stories-lg|design-system-components-datatable-設計規格--inspector",
       "change": "0.1.0-beta.168 BL-011 B 單盒結構",
       "reason": "【B 單盒結構,看起來一樣】差 1–2 共 3329 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 9 點 3 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 319 → 333、幾何 222、class 204、style 112、像素 3338、最大差 8;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
-    },
-    {
-      "key": "stories-lg|design-system-components-datatable-設計規格--features",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-723 規格核對 N1 骨架色條照欄對齊",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 5234 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 10 點 4 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 487 → 636、幾何 385、class 354、style 196、像素 5244、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變;【BL-723 規格核對 N1】(2026-12-20)未掛載區的骨架帶照欄的對齊畫色條(`resolveColumnAlign`,與表身格子同一份):這一則有置右欄,骨架帶多一個置右群組(data-right;探針 tmp/probe/n1-groups.mjs 量到 1 個),置右欄的色條從靠左群組移過去、改對格子右緣,元素 +1;只有靠左欄的表一個元素都不變。實量(main 2f991b841 建置 → r3 修正工作樹建置,同一台機器,2026-12-20,本機基準閘全跑 exit 0):元素 487 → 620、幾何 385、class 369、style 196、像素 5290"
     },
     {
       "key": "stories-lg|design-system-components-datatable-設計原則--empty-state-rule",
@@ -1175,11 +1140,6 @@
       "key": "stories|design-system-components-datatable-設計規格--inspector",
       "change": "0.1.0-beta.168 BL-011 B 單盒結構",
       "reason": "【B 單盒結構,看起來一樣】差 1–2 共 2736 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 9 點 3 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 319 → 333、幾何 222、class 204、style 112、像素 2745、最大差 8;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
-    },
-    {
-      "key": "stories|design-system-components-datatable-設計規格--features",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-723 規格核對 N1 骨架色條照欄對齊",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 4539 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 10 點 4 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 502 → 653、幾何 400、class 367、style 203、像素 4549、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變;【BL-723 規格核對 N1】(2026-12-20)未掛載區的骨架帶照欄的對齊畫色條(`resolveColumnAlign`,與表身格子同一份):這一則有置右欄,骨架帶多一個置右群組(data-right;探針 tmp/probe/n1-groups.mjs 量到 1 個),置右欄的色條從靠左群組移過去、改對格子右緣,元素 +1;只有靠左欄的表一個元素都不變。實量(main 2f991b841 建置 → r3 修正工作樹建置,同一台機器,2026-12-20,本機基準閘全跑 exit 0):元素 502 → 636、幾何 400、class 384、style 203、像素 4601"
     },
     {
       "key": "stories|design-system-components-datatable-設計原則--empty-state-rule",

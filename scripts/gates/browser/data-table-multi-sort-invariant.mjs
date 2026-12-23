@@ -22,7 +22,7 @@
  *          —— 全 DS 像素 / a11y 閘只拍 story 初始狀態,而沒有任何 story 一開始就多重排序,這個狀態只有本閘看得到;
  *        S 與排序面板雙向同步:表頭改 → 面板列序與方向相同;面板改方向 / 刪除 → 表頭跟著變;只從面板加排序時列把手不可拖;
  *        U 不受控的表格(內部 state)同一套行為;
- *        D 桌機(有滑過能力的環境)靜止時 ⌄ 欄位選單收起(2026-11-14 加,A7 ⑥):設計規格「功能特性」第一張表點 Price 排序、指標移開、版面靜止後,
+ *        D 桌機(有滑過能力的環境)靜止時 ⌄ 欄位選單收起(2026-11-14 加,A7 ⑥):展示「調整欄位（排序、順序與寬度）」點 Price 排序、指標移開、版面靜止後,
  *          D1 每個沒排序的表頭 ⌄ 外層寬 0 而且透明;D2 已排序的那一欄也一樣 —— data-table.spec.md「Multi-sort header」列
  *          「桌機維持現況:已排序欄的 ⌄ 仍是滑過才出現」(user 2026-11-12 逐字「第四批成品的問題都照你建議，但清除全部的按鈕用TERTIARY」,
  *          那一頁「排序取消」題的建議選項是「甲：維持現況」)。「⌄ 收著沒」的量法只有一份:lib/data-table-column-menu-state.mjs
@@ -83,7 +83,7 @@ requireStorybookBuild(join(STATIC, 'index.json'))
 if (!buildArg) requireFreshStorybookBuild(STATIC, ['packages/design-system/src/components/DataTable'])
 
 const ROADMAP = `iframe.html?id=${encodeURIComponent('design-system-components-datatable-展示--roadmap-all-in-one')}&viewMode=story`
-const FEATURES = `iframe.html?id=${encodeURIComponent('design-system-components-datatable-設計規格--features')}&viewMode=story`
+const COLUMNS = `iframe.html?id=${encodeURIComponent('design-system-components-datatable-展示--column-reorder')}&viewMode=story`
 // 設計規格「元件檢閱器」:size 是 story 的 args(sm / md / lg),用網址的 args 切 —— 全 DS 只有這則可排序的表能切尺寸
 const INSPECTOR = (size) => `iframe.html?id=${encodeURIComponent('design-system-components-datatable-設計規格--inspector')}&viewMode=story&args=size:${size}`
 const HEADERS_READY = () => document.querySelectorAll('[role="columnheader"][data-column-id] [role="button"]').length >= 3
@@ -742,8 +742,8 @@ if (await open(ROADMAP, [])) {
   }
 }
 
-// ═══ U 不受控的表格(設計規格「功能特性」:Product / Category / Price,state 在 DataTable 內部)═════════
-if (await open(FEATURES, ['shift-dropped'])) {
+// ═══ U 不受控的表格(展示「調整欄位（排序、順序與寬度）」:排序的 state 在 DataTable 內部)═════════
+if (await open(COLUMNS, ['shift-dropped'])) {
   await act('click', 'price')
   const r1 = await readHeaders()
   check('U', '不受控 / 數字欄(Price)第一下升冪(修前降冪)', r1.state === 'price↑', `實得「${r1.state}」`, { control: true })
@@ -770,7 +770,7 @@ for (const [name, state, want] of [
   ['找不到 ⌄ → 不算收起(呼叫端另判儀器失效)', { found: false }, false],
 ]) check('D', `判定表:${name}`, isColumnMenuCollapsed(state) === want, `實得 ${isColumnMenuCollapsed(state)}`, { control: true })
 for (const breaks of SELFTEST ? [['chevron-sorted-always'], ['chevron-always']] : [[]]) {
-  if (!(await open(FEATURES, breaks))) continue
+  if (!(await open(COLUMNS, breaks))) continue
   // 地板:這一段保證的是「有滑過能力的環境」。不成立 = 量的不是桌機(例:瀏覽器被設成觸控模擬)→ 儀器失效,不讀成通過
   if (!(await page.evaluate(() => matchMedia('(hover: hover)').matches))) { instrument('D 桌機環境', '(hover: hover) 不成立 —— 量的不是有滑過能力的環境'); continue }
   // 一般點擊第一張表的 Price(act 會把指標停到中性位置、等版面靜止);焦點留在排序區上,但那是滑鼠點出來的(data-pointer-focus),不算鍵盤焦點

@@ -1,11 +1,8 @@
 import type { Meta } from '@storybook/react-vite'
 import { useState, useEffect } from 'react'
-import { Copy, Pencil, Trash2, Download, Monitor, ChevronDown, ChevronRight, Check, type LucideIcon } from 'lucide-react'
-import { fn } from 'storybook/test'
+import { Copy, Pencil, Trash2, Monitor, ChevronDown, ChevronRight, Check, type LucideIcon } from 'lucide-react'
 import {
-  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
-  DropdownMenuSeparator, DropdownMenuCheckboxItem,
-  DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent,
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup, DropdownMenuCheckboxItem,
 } from './dropdown-menu'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
@@ -31,9 +28,7 @@ type ColorSpec = { bg: string; text: string; border: string }
 
 const STATES: StateKey[] = ['default', 'hover', 'active/selected', 'disabled']
 
-/** 已勾選的那一格多一列勾選框的顏色 */
-const CHECKED_ROWS = [['bg', 'bg'], ['text', 'text'], ['border', 'bdr'], ['checkbox', 'checkbox']] as const
-
+// 只給「元件檢閱器」畫預覽用;一般列的顏色對照在 Menu 設計規格「色彩對照表」
 const ITEM_TOKEN_MAP: Record<'item' | 'checkbox', Record<StateKey, ColorSpec>> = {
   item: {
     default:          { bg: '--surface-raised', text: '--foreground', border: 'transparent' },
@@ -58,17 +53,16 @@ const DANGER_ITEM_MAP: Record<StateKey, ColorSpec> = {
 
 interface SizeSpec {
   heightToken: string; height: string
-  paddingFormula: string
   fontToken: string; font: string
-  lineHeight: string
   icon: number
   checkboxSize: string
+  switchSize: string
 }
 
 const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
-  sm: { heightToken: '--field-height-sm', height: '28px', paddingFormula: '(field-height-sm − 一行文字高度) / 2', fontToken: 'text-body', font: '14px', lineHeight: 'leading-compact (1.3)', icon: 16, checkboxSize: 'sm (16px)' },
-  md: { heightToken: '--field-height-md', height: '32px', paddingFormula: '(field-height-md − 一行文字高度) / 2', fontToken: 'text-body', font: '14px', lineHeight: 'leading-compact (1.3)', icon: 16, checkboxSize: 'md (16px)' },
-  lg: { heightToken: '--field-height-lg', height: '36px', paddingFormula: '(field-height-lg − 一行文字高度) / 2', fontToken: 'text-body-lg', font: '16px', lineHeight: 'leading-compact (1.3)', icon: 20, checkboxSize: 'lg (20px)' },
+  sm: { heightToken: '--field-height-sm', height: '28 / 32 px', fontToken: 'text-body', font: '14px', icon: 16, checkboxSize: '16px', switchSize: '20 × 40px' },
+  md: { heightToken: '--field-height-md', height: '32 / 36 px', fontToken: 'text-body', font: '14px', icon: 16, checkboxSize: '16px', switchSize: '20 × 40px' },
+  lg: { heightToken: '--field-height-lg', height: '36 / 40 px', fontToken: 'text-body-lg', font: '16px', icon: 20, checkboxSize: '20px', switchSize: '24 × 48px' },
 }
 
 const ITEM_TYPE_DESC: Record<ItemTypeKey, string> = {
@@ -93,7 +87,7 @@ export const Overview = {
   render: () => (
     <ExampleStack>
       {/* Anatomy — Trigger -> Content -> Items */}
-      <ExampleSection title="按鈕、浮層與選項" description="Trigger 開啟 Content。所有選項沿用浮層的尺寸，選單列由 MenuItem 排版。">
+      <ExampleSection title="按鈕、浮層與選項" description="Trigger 開啟 Content。所有選項沿用浮層的尺寸，選單列由 MenuItem 排版。上下幾項要固定、中間的清單自己捲動時，用 ScrollArea 包住中間那一段，上下各放一條分隔線。">
         <div className="flex gap-8 items-start max-md:flex-wrap">
           {/* Trigger -> Content flow */}
           <div className="flex flex-col gap-3">
@@ -166,9 +160,10 @@ export const Overview = {
               {[
                 ['Content', 'size', "'sm'|'md'|'lg'", "'md'", '統一設定選單項目的尺寸'],
                 ['Content', 'sideOffset', 'number', '8', '浮層與觸發元件的間距 (px)'],
-                ['Content', 'align', "'start'|'center'|'end'", "'start'", '浮層對齊方式'],
+                ['Content', 'align', "'start'|'center'|'end'", "'start'", '對齊觸發元件的哪一側。觸發元件在容器左側用 start，置中用 center，右側用 end'],
                 ['Content', 'minWidth', 'number', 'max(180px, trigger-width)', '只能提高下限，至少與觸發按鈕等寬'],
                 ['Content', 'maxHeight', 'number | string', '—', '上限取指定高度和可用高度的較小值。超出時捲動'],
+                ['Content / SubContent', 'virtualScroll', 'boolean', 'false', '上千項、開得慢時才開。只畫看得到的列，瀏覽器的頁內搜尋找不到還沒畫的列'],
                 ['Item', 'startIcon', 'LucideIcon', '—', '前置圖示，預設與名稱同色'],
                 ['Item', 'startIconClassName', 'string', '—', '調整圖示樣式，例如狀態色'],
                 ['Item', 'avatar', 'AvatarData', '—', '人員頭像，與 startIcon、startContent 三選一'],
@@ -180,7 +175,8 @@ export const Overview = {
                 ['Item', 'descriptionLineEndContent', 'ReactNode', '—', '說明首行的行尾'],
                 ['Item', 'endIcon', 'LucideIcon', '—', '列尾圖示（fg-muted）'],
                 ['Item', 'shortcut', 'string', '—', '列尾快捷鍵提示，按鍵行為由應用程式處理'],
-                ['Item', 'disabledReason', 'string', '—', '滑過或用方向鍵移到停用項目時顯示原因'],
+                ['Item / CheckboxItem / RadioItem', 'disabled', 'boolean', 'false', '不能選。沒有寫原因時，方向鍵會跳過'],
+                ['Item / CheckboxItem / RadioItem', 'disabledReason', 'string', '—', '停用的原因。滑過或用方向鍵停到該項時顯示，按 Enter 不會執行'],
                 ['Item', 'selected', 'boolean', '—', '單選選中（bg-neutral-selected）'],
                 ['SubTrigger', 'startIcon', 'LucideIcon', '—', '左側 icon'],
                 ['SubTrigger', 'value', 'string', '—', '子選單目前狀態文字（如 "深色"）'],
@@ -303,7 +299,7 @@ const InspectorInner = () => {
               )}
               {itemMode === 'checkbox' && (
                 <>
-                  <CheckboxPreview size={size} label="狀態" checked={isCheckboxChecked || true} state={state} />
+                  <CheckboxPreview size={size} label="狀態" checked={isCheckboxChecked} state={state} />
                   <CheckboxPreview size={size} label="最近活動" checked={false} state="default" />
                 </>
               )}
@@ -484,7 +480,7 @@ const CheckboxPreview = ({ size, label, checked, state }: {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="切換尺寸與項目類型，查看對應的 token。上下內距各為欄位高度減去一行文字高度後的一半。">
+    <ExampleSection title="元件檢閱器" description={<>切換尺寸與項目類型，查看對應的 token。Item 高度依密度 md、lg 排列。選單列的高度、字級和狀態色是所有選單共用的，對照見 Menu 的<StoryLink kind="Design System/Internal/Menu/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>和<StoryLink kind="Design System/Internal/Menu/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>}>
       <InspectorInner />
     </ExampleSection>
   ),
@@ -498,96 +494,56 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleStack>
-        <ExampleSection title="選項的狀態色彩" description="對照各種選項的背景和文字色。切換深色模式時，色塊會一起更新。">
-    {/* Item / Checkbox */}
-    <DocTable>
-        <thead><tr><Th>Item 類型</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
-        <tbody>
-          {(['item', 'checkbox'] as const).map((type) => (
-            <tr key={type}>
-              <Td mono>{type}</Td>
-              {STATES.map((st) => {
-                const isCheckboxSelected = type === 'checkbox' && st === 'active/selected'
-                return (
+      <ExampleSection title="危險項目" description={<>圖示和文字都用 <code>text-error</code>，停用時改用 <code>fg-disabled</code>。</>}>
+        <DocTable>
+            <thead><tr><Th>Item 類型</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
+            <tbody>
+              <tr>
+                <Td mono>item + danger</Td>
+                {STATES.map((st) => (
                   <Td key={st} className="min-w-[160px]">
-                    {/* aria-disabled:disabled 那一格畫的是停用中的項目,明告 inactive 才不會被 axe 當一般文字誤報 color-contrast(2026-09-29,待辦總帳 OE21) */}
                     {/* @layout-space-magic-ok: 畫的是選單裡的一列(各狀態的底色與字色樣本),不是框住示範的外框(layoutSpace.spec.md 規則 1);左右 12px、上下 6px 是列自己的內距 */}
                     <div className="rounded px-3 py-1.5 text-body leading-compact border border-border flex items-center gap-2"
                       aria-disabled={st === 'disabled' || undefined}
                       style={{
-                        backgroundColor: `var(${ITEM_TOKEN_MAP[type][st].bg})`,
-                        color: `var(${ITEM_TOKEN_MAP[type][st].text})`,
+                        backgroundColor: `var(${DANGER_ITEM_MAP[st].bg})`,
+                        color: `var(${DANGER_ITEM_MAP[st].text})`,
                       }}>
-                      {type === 'checkbox' && (
-                        <div className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
-                          isCheckboxSelected ? 'bg-primary border-primary' : 'border-border'
-                        }`}>
-                          {isCheckboxSelected && <Check size={10} className="text-white" strokeWidth={3} />}
-                        </div>
-                      )}
-                      {st === 'active/selected' ? (type === 'checkbox' ? 'checked' : 'selected') : type}
+                      <Trash2 size={16} />
+                      刪除
                     </div>
-                    {isCheckboxSelected
-                      ? <TokenAnnotation colors={{ ...ITEM_TOKEN_MAP[type][st], checkbox: '--primary' }} rows={CHECKED_ROWS} />
-                      : <TokenAnnotation colors={ITEM_TOKEN_MAP[type][st]} />}
+                    <TokenAnnotation colors={DANGER_ITEM_MAP[st]} />
                   </Td>
-                )
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </DocTable>
+                ))}
+              </tr>
+            </tbody>
+          </DocTable>
+      </ExampleSection>
 
-    {/* Danger */}
-        </ExampleSection>
-    <ExampleSection title="danger item (text-error)">
-      <DocTable>
-          <thead><tr><Th>Item 類型</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
-          <tbody>
-            <tr>
-              <Td mono>item + danger</Td>
-              {STATES.map((st) => (
-                <Td key={st} className="min-w-[160px]">
-                  {/* @layout-space-magic-ok: 畫的是選單裡的一列(各狀態的底色與字色樣本),不是框住示範的外框(layoutSpace.spec.md 規則 1);左右 12px、上下 6px 是列自己的內距 */}
-                  <div className="rounded px-3 py-1.5 text-body leading-compact border border-border flex items-center gap-2"
-                    aria-disabled={st === 'disabled' || undefined}
-                    style={{
-                      backgroundColor: `var(${DANGER_ITEM_MAP[st].bg})`,
-                      color: `var(${DANGER_ITEM_MAP[st].text})`,
-                    }}>
-                    <Trash2 size={16} />
-                    刪除
-                  </div>
-                  <TokenAnnotation colors={DANGER_ITEM_MAP[st]} />
-                </Td>
-              ))}
-            </tr>
-          </tbody>
-        </DocTable>
-    </ExampleSection>
-      </ExampleStack>
-
-      {/* Icon color rules */}
-      <ExampleSection title="Icon 色彩原則">
+      <ExampleSection title="列尾與群組標題" description={<>停用時，列尾的圖示和文字改用 <code>fg-disabled</code>。</>}>
         <DocTable>
-            <thead><tr><Th>Icon 角色</Th><Th>顏色 Token</Th><Th>範例</Th></tr></thead>
+            <thead><tr><Th>元素</Th><Th>顏色</Th><Th>範例</Th></tr></thead>
             <tbody>
               {[
-                ['prefix icon (content)', '--foreground', 'Mail, Settings, Copy — follows label color'],
-                ['prefix icon (danger)', '--error', 'Trash2 — follows label text-error'],
-                ['suffix icon (direction)', '--fg-muted', 'ChevronRight, ExternalLink — via endIcon prop'],
-                ['suffix value text', '--fg-muted', '"深色", "已啟用"'],
-                ['shortcut text', '--fg-muted', '⌘C, ⌘E — via shortcut prop'],
-                ['prefix icon / label (disabled)', '--fg-disabled', 'startIcon 與 label 同步切 disabled'],
-                ['suffix icon / shortcut (disabled)', '--fg-disabled', '跟 label 同步切 disabled'],
-              ].map(([role, token, ex], i) => (
-                <tr key={i}>
-                  <Td>{role}</Td>
-                  <Td mono><span className="inline-flex items-center gap-1.5"><Swatch value={token} size="sm" />{token}</span></Td>
-                  <Td>{ex}</Td>
-                </tr>
+                ['箭頭與外開圖示', '--fg-muted', '子選單的箭頭、另開視窗'],
+                ['目前的值', '--fg-muted', '「列密度」右側的值'],
+                ['快捷鍵', '--fg-muted', '⌘C、⌘E'],
+                ['群組標題', '--fg-secondary', '「可見欄位」'],
+              ].map(([role, token, ex]) => (
+                <tr key={role}><Td>{role}</Td><Td mono><TokenValue value={token} /></Td><Td>{ex}</Td></tr>
               ))}
+            </tbody>
+          </DocTable>
+      </ExampleSection>
+
+      <ExampleSection title="浮層" description="背景不透明，避免底層透出。">
+        <DocTable>
+            <thead><tr><Th>元素</Th><Th>Token</Th></tr></thead>
+            <tbody>
+              <tr><Td>背景</Td><Td mono><TokenValue value="--surface-raised" /></Td></tr>
+              <tr><Td>邊框</Td><Td mono><TokenValue value="--border" /></Td></tr>
+              <tr><Td>分隔線</Td><Td mono><TokenValue value="--divider" /></Td></tr>
+              <tr><Td>陰影</Td><Td mono>--elevation-200</Td></tr>
             </tbody>
           </DocTable>
       </ExampleSection>
@@ -601,100 +557,82 @@ export const ColorMatrix = {
 
 const SIZES: SizeKey[] = ['sm', 'md', 'lg']
 
+/** 一個尺寸一份選單;勾選框和開關都能切,選單維持開啟 */
+const ControlSizePreview = ({ size }: { size: SizeKey }) => {
+  const [showPriority, setShowPriority] = useState(true)
+  const [showDueDate, setShowDueDate] = useState(false)
+  const [fullWidth, setFullWidth] = useState(true)
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="tertiary" size={size} endIcon={ChevronDown}>檢視</Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent size={size}>
+        <DropdownMenuGroup>
+          <DropdownMenuCheckboxItem checked={showPriority} onCheckedChange={setShowPriority}>優先順序</DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem checked={showDueDate} onCheckedChange={setShowDueDate}>截止日</DropdownMenuCheckboxItem>
+        </DropdownMenuGroup>
+        <DropdownMenuGroup>
+          <DropdownMenuCheckboxItem indicator="switch" checked={fullWidth} onCheckedChange={setFullWidth}>全寬顯示</DropdownMenuCheckboxItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 // @overlay-open-skip: 規格表頁,各尺寸的選單按了才開;選單打開的樣子由 dropdown-menu.stories.tsx 的 OpenSnapshot(defaultOpen)負責,三個同時打開會互相蓋住也蓋住表
 export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="尺寸與間距" description="Content 的 size 統一控制選項尺寸，列高隨密度調整。">
-        {/* Token comparison table */}
+      <ExampleSection title="勾選框與開關" description={<>勾選框在列首，開關在列尾，尺寸跟著 Content 的 <code>size</code>。單選沒有控件，用底色標示選中的那一項。</>}>
         <DocTable>
             <thead><tr>
-              <Th>屬性</Th>
+              <Th>控件</Th>
               {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
             </tr></thead>
             <tbody>
+              <tr><Td>勾選框（邊長）</Td>{SIZES.map((sz) => <Td key={sz} mono>{SIZE_SPECS[sz].checkboxSize}</Td>)}</tr>
+              <tr><Td>開關（高 × 寬）</Td>{SIZES.map((sz) => <Td key={sz} mono>{SIZE_SPECS[sz].switchSize}</Td>)}</tr>
+            </tbody>
+          </DocTable>
+      </ExampleSection>
+
+      <ExampleSection title="浮層寬高與間距" description="三種尺寸共用。">
+        <DocTable>
+            <thead><tr><Th>屬性</Th><Th>Token</Th><Th>值</Th></tr></thead>
+            <tbody>
               {[
-                { label: 'Item 高度 (single-line)', key: 'heightToken' as const, sub: 'height' as const },
-                { label: 'Padding-y', key: 'paddingFormula' as const, sub: undefined },
-                { label: 'Label 字體', key: 'fontToken' as const, subFn: (sp: SizeSpec) => sp.font },
-                { label: '行高', key: 'lineHeight' as const, sub: undefined },
-                { label: 'Icon', key: undefined, subFn: (sp: SizeSpec) => `${sp.icon}px` },
-                { label: 'Checkbox 控件', key: 'checkboxSize' as const, sub: undefined },
-              ].map((row) => (
-                <tr key={row.label}>
-                  <Td>{row.label}</Td>
-                  {SIZES.map((sz) => {
-                    const spec = SIZE_SPECS[sz]
-                    const token = row.key ? spec[row.key] as string : undefined
-                    const sub = row.sub ? spec[row.sub] as string : row.subFn?.(spec)
-                    return (
-                      <Td key={sz} mono>
-                        {token && <div className="text-fg-secondary">{token}</div>}
-                        {sub && <SpecLabel as="div">{sub}</SpecLabel>}
-                      </Td>
-                    )
-                  })}
-                </tr>
+                ['最小寬度', 'max(180px, trigger-width)', '觸發元件寬度，至少 180px'],
+                ['高度上限', 'maxHeight', '不超過可用高度，超出時捲動'],
+                ['距離觸發器', 'sideOffset', '8px'],
+                ['容器內距', 'py-2', '上下各 8px'],
+                ['圓角', 'rounded-lg', '8px'],
+                ['邊框', 'border', '1px'],
+                ['分隔線', 'my-2 h-px', '上下各留 8px，粗 1px'],
+              ].map(([attr, token, val]) => (
+                <tr key={attr}><Td>{attr}</Td><Td mono>{token}</Td><Td>{val}</Td></tr>
               ))}
             </tbody>
           </DocTable>
-
-        {/* Floating layer shared specs */}
       </ExampleSection>
-    <ExampleSection title="浮層規格（所有 size 共用）">
-      <DocTable>
-          <thead><tr><Th>屬性</Th><Th>Token</Th><Th>值</Th></tr></thead>
-          <tbody>
-            {[
-              ['背景', 'bg-surface-raised', '不透明，避免底層透出'],
-              ['陰影', '--elevation-200', 'elevation level 2'],
-              ['圓角', 'rounded-lg', '8px'],
-              ['邊框', 'border border-border', '1px solid'],
-              ['距離觸發器', 'sideOffset', '8px'],
-              ['容器內距', 'py-2', '8px (top + bottom)'],
-              ['最小寬度', 'max(180px, trigger-width)', 'follows trigger'],
-              ['分隔線', 'my-2 h-px bg-divider', 'separator'],
-            ].map(([attr, token, val], i) => (
-              <tr key={i}><Td>{attr}</Td><Td mono>{token}</Td><Td>{val}</Td></tr>
-            ))}
-          </tbody>
-        </DocTable>
-    </ExampleSection>
 
-    {/* Visual preview: all sizes side by side */}
-    <ExampleSection title="預覽">
-      <div className="flex gap-6 items-start max-md:flex-wrap">
-        {SIZES.map((sz) => (
-          <div key={sz} className="flex flex-col gap-2 items-start">
-            <SpecLabel strong mono>{sz}</SpecLabel>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="tertiary" size={sz} endIcon={ChevronDown}>操作</Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent size={sz}>
-                <DropdownMenuItem startIcon={Copy}>
-                  複製
-                </DropdownMenuItem>
-                <DropdownMenuItem startIcon={Pencil}>
-                  編輯
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem startIcon={Trash2} className="text-error">
-                  刪除
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        ))}
-      </div>
-    </ExampleSection>
+      <ExampleSection title="預覽" description="打開選單，對照勾選框和開關的大小。">
+        <div className="flex gap-6 items-start max-md:flex-wrap">
+          {SIZES.map((sz) => (
+            <div key={sz} className="flex flex-col gap-2 items-start">
+              <SpecLabel strong mono>{sz}</SpecLabel>
+              <ControlSizePreview size={sz} />
+            </div>
+          ))}
+        </div>
+      </ExampleSection>
     </ExampleStack>
   ),
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   5. 狀態行為 — Overlay Open/Close + Submenu + Checkbox Toggle
+   5. 狀態行為 — 開合動畫、選完是否收起
    ═══════════════════════════════════════════════════════════════════════════ */
 
 // Visual simulator of animation state frames
@@ -740,106 +678,25 @@ const AnimationFrame = ({
   )
 }
 
-// @overlay-open-skip: 教的是開啟與收起、子選單展開、連續勾選,要從關著開始操作;選單打開的樣子由 dropdown-menu.stories.tsx 的 OpenSnapshot(defaultOpen)負責
-const StateBehaviorInner = () => {
-  const [showBudget, setShowBudget] = useState(true)
-  const [showSpent, setShowSpent] = useState(false)
-  const [showOwner, setShowOwner] = useState(true)
-
-  return (
-    <ExampleStack>
-      <ExampleSection
-      title="狀態行為"
-      description={<>查看浮層開關、子選單和連續勾選。各選項的狀態顏色見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>}>
-        {/* Overlay open/close animation */}
-      </ExampleSection>
-    <ExampleSection title="開啟與收起" description={<>開啟時淡入，從 95% 放大至原尺寸，依方向滑入 8 px。收起時淡出並縮至 95%。兩者都用 <code>--motion-duration-overlay</code>（150 ms），縮放原點為 <code className="max-md:whitespace-normal">--radix-dropdown-menu-content-transform-origin</code>。</>}>
-      <div className="flex gap-6 pt-2 max-md:flex-wrap">
-        <AnimationFrame label='data-state="closed"' state="closed" desc="透明度 0，縮放 95%" />
-        <AnimationFrame label="opening" state="opening" desc="淡入並滑入" />
-        <AnimationFrame label='data-state="open"' state="open" desc="透明度 1，縮放 100%" />
-        <AnimationFrame label="closing" state="closing" desc="淡出並縮小" />
-      </div>
-    </ExampleSection>
-
-    {/* Submenu expansion */}
-    <ExampleSection title="展開子選單" description="滑過子選單入口約 100 ms 後展開。上一層保持開啟，右箭頭標示還有下一層。">
-      <div className="flex gap-6 items-start max-md:flex-wrap">
-        <div className="flex items-center justify-center p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider min-w-[280px]">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="tertiary" size="sm" endIcon={ChevronDown}>檔案操作</Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              {/* 選了就做:範例在 Storybook「Actions」面板記一筆 */}
-              <DropdownMenuItem startIcon={Copy} onSelect={fn().mockName('複製連結')}>複製連結</DropdownMenuItem>
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger startIcon={Download}>匯出為</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  <DropdownMenuItem onSelect={fn().mockName('匯出 PDF')}>PDF</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={fn().mockName('匯出 Excel')}>Excel (.xlsx)</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={fn().mockName('匯出 CSV')}>CSV</DropdownMenuItem>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem startIcon={Trash2} className="text-error" onSelect={fn().mockName('刪除檔案')}>刪除</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        <ExampleSection paragraph className="max-w-[280px]" description="打開「檔案操作」，滑過「匯出為」。">
-          <DocText>用右方向鍵展開，左方向鍵或 Esc 返回「匯出為」。</DocText>
-        </ExampleSection>
-      </div>
-    </ExampleSection>
-
-    {/* CheckboxItem toggle */}
-    <ExampleSection title="連續勾選" description="每次勾選都會觸發 onCheckedChange，選單保持開啟。">
-      <div className="flex gap-6 items-start max-md:flex-wrap">
-        <div className="flex items-center justify-center p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider min-w-[280px]">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="tertiary" size="sm" endIcon={ChevronDown}>
-                欄位({[showBudget, showSpent, showOwner].filter(Boolean).length})
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuCheckboxItem
-                checked={showBudget}
-                onCheckedChange={setShowBudget}
-              >
-                預算
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem
-                checked={showSpent}
-                onCheckedChange={setShowSpent}
-              >
-                實際支出
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem
-                checked={showOwner}
-                onCheckedChange={setShowOwner}
-              >
-                負責人
-              </DropdownMenuCheckboxItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        <div className="max-w-[280px]">
-          <DocText>連續勾選兩項，觀察「欄位」按鈕上的數字。</DocText>
-        </div>
-      </div>
-    </ExampleSection>
-
-    <ExampleSection title="選完是否收起" paragraph>
-      <DocText>執行一般動作後收起選單。勾選、開關和單選都立即生效，選單維持開啟。各種關閉方式的焦點移動見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="無障礙與鍵盤">鍵盤操作</StoryLink>。</DocText>
-    </ExampleSection>
-    </ExampleStack>
-  )
-}
-
 export const StateBehavior = {
   name: '狀態行為',
-  render: () => <StateBehaviorInner />,
+  render: () => (
+    <ExampleStack>
+      <ExampleSection title="開啟與收起" description={<>開啟時淡入，從 95% 放大至原尺寸，依方向滑入 8 px。收起時淡出並縮至 95%。兩者都用 <code>--motion-duration-overlay</code>（150 ms），縮放原點為 <code className="max-md:whitespace-normal">--radix-dropdown-menu-content-transform-origin</code>。</>}>
+        <div className="flex gap-6 pt-2 max-md:flex-wrap">
+          <AnimationFrame label='data-state="closed"' state="closed" desc="透明度 0，縮放 95%" />
+          <AnimationFrame label="opening" state="opening" desc="淡入並滑入" />
+          <AnimationFrame label='data-state="open"' state="open" desc="透明度 1，縮放 100%" />
+          <AnimationFrame label="closing" state="closing" desc="淡出並縮小" />
+        </div>
+      </ExampleSection>
+
+      <ExampleSection title="選完是否收起" paragraph>
+        <DocText>執行一般動作後收起選單。<StoryLink kind="Design System/Components/DropdownMenu/展示" name="勾選項">勾選</StoryLink>、開關和單選都立即生效，選單維持開啟。滑過<StoryLink kind="Design System/Components/DropdownMenu/展示" name="子選單">子選單入口</StoryLink>約 100 ms 後展開，上一層保持開啟。</DocText>
+        <DocText>各種關閉方式的焦點移動見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="無障礙與鍵盤">鍵盤操作</StoryLink>。</DocText>
+      </ExampleSection>
+    </ExampleStack>
+  ),
 }
 
 // ── Accessibility ─────────────────────────────────────────────────────────
@@ -852,6 +709,7 @@ export const Accessibility = {
         <li>用 Tab 移到觸發按鈕，按 Enter、空白鍵或向下鍵開啟。</li>
         <li>上下鍵移動，輸入首字跳到相符項目。Home、End 移到第一項或最後一項，PageUp、PageDown 也可以。</li>
         <li>按 Enter 或空白鍵選擇。執行一般動作後，焦點回到觸發按鈕。</li>
+        <li>停用的項目有寫原因時，方向鍵會停在上面並顯示原因，按 Enter 不會執行。沒寫原因就直接跳過。</li>
         <li>向右鍵進入子選單，向左鍵回到上一層的入口。</li>
         <li>Esc 每次只關閉一層，關閉主選單後焦點回到觸發按鈕。</li>
         <li>Tab 或 Shift+Tab 一次收起所有層，移到觸發按鈕的下一站或上一站。點選單外部則把焦點留在點擊處。</li>

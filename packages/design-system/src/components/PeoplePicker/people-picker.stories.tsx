@@ -64,13 +64,19 @@ const samplePeople = [
   },
 ]
 
+/* 休假中的 Eric Tsai 不能被指派:人員資料帶 disabled + disabledReason,選單裡那一列不能選,方向鍵停到或滑過時原因出在列的右側、讀屏固定念;
+ * 原因不寫進職稱那一行(people-picker.spec.md「邊界案例」停用某一位;BL-059)。「單人」與下方「停用某位成員」同一份名單。 */
+const assignablePeople = samplePeople.map((p) =>
+  p.name === 'Eric Tsai' ? { ...p, disabled: true, disabledReason: '休假中，下週二回來前不能指派' } : p,
+)
+
 /* ── 單人（互動） ── */
 const SinglePicker = () => {
   const [val, setVal] = React.useState<PersonValue | null>(samplePeople[0])
   return (
     <ExampleStack className="max-w-xs">
       <ExampleSection title="重新指派負責人">
-        <PeoplePicker value={val} people={samplePeople} onChange={(v) => setVal(v[0] ?? null)} aria-label="負責人(edit mode demo)" />
+        <PeoplePicker value={val} people={assignablePeople} onChange={(v) => setVal(v[0] ?? null)} aria-label="負責人(edit mode demo)" />
       </ExampleSection>
       <ExampleSection title="任務清單">
         <PeoplePicker mode="view" value={val} />
@@ -87,7 +93,7 @@ const SinglePicker = () => {
 
 export const Single: Story = {
   name: '單人',
-  parameters: { docs: { description: { story: '改選負責人，查看同一筆指派在清單、唯讀欄位與停用欄位中的顯示方式。' } } },
+  parameters: { docs: { description: { story: '改選負責人，選單會收起，新的人取代原本那位，下面三段跟著換。Eric Tsai 正在休假，滑過他的名字或用方向鍵移到該列，可查看不能指派的原因。' } } },
   render: () => <SinglePicker />,
 }
 
@@ -112,13 +118,7 @@ export const WithError: Story = {
   render: () => <PeoplePickerErrorExample />,
 }
 
-/* ── 停用某位成員(BL-059)──
- * 休假中的 Eric Tsai 不能被指派:人員資料帶 disabled + disabledReason,選單裡那一列不能選,
- * 方向鍵停到或滑過時原因出在列的右側、讀屏固定念;原因不寫進職稱那一行(people-picker.spec.md「邊界案例」停用某一位)。 */
-const assignablePeople = samplePeople.map((p) =>
-  p.name === 'Eric Tsai' ? { ...p, disabled: true, disabledReason: '休假中,下週二回來前不能指派' } : p,
-)
-
+/* ── 停用某位成員(BL-059)── */
 function DisabledPersonExample() {
   const [owner, setOwner] = React.useState<PersonValue | null>(null)
   const [reviewers, setReviewers] = React.useState<PersonValue[]>(assignablePeople.slice(1, 3))
@@ -134,14 +134,16 @@ function DisabledPersonExample() {
   )
 }
 
+// 量測依據 avatar-anchor-box-inventory.json、select-all-footer-inventory.json(多選「全選」跳過不能選的人);讀者看的在「單人」
 export const DisabledPerson: Story = {
   name: '停用某位成員',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: 'Eric Tsai 正在休假。打開選單，用方向鍵移到他的名字或將滑鼠移到該列，就能看到無法指派的原因。' } } },
   render: () => <DisabledPersonExample />,
 }
 
-/* ── 多人（互動） ── */
-const MultiPicker = () => {
+/* ── 多人（互動） ── 前兩段也給下方兩支焦點驗證用;「多人」那一則多接一段欄位內搜尋(children) */
+const MultiPicker = ({ children }: { children?: React.ReactNode }) => {
   const [val, setVal] = React.useState<PersonValue[]>(samplePeople.slice(0, 4))
   return (
     <ExampleStack className="max-w-xs">
@@ -151,14 +153,43 @@ const MultiPicker = () => {
       <ExampleSection title="唯讀名單">
         <PeoplePicker mode="readonly" value={val} />
       </ExampleSection>
+      {children}
     </ExampleStack>
+  )
+}
+
+/* 欄位內搜尋(searchIn='trigger')的兩種顯示:頭像堆疊(預設)與每人一個標籤(multiDisplay='pill');選填的那一格才有清空鈕 */
+const InlineSearchSection = () => {
+  const [required, setRequired] = React.useState<PersonValue[]>(samplePeople.slice(0, 3))
+  const [cc, setCc] = React.useState<PersonValue[]>(samplePeople.slice(3, 5))
+  return (
+    <ExampleSection title="直接在欄位內搜尋" description="上面堆疊頭像，下面每人一個標籤。">
+      <FieldGroup>
+        <Field required>
+          <FieldLabel>必要出席者</FieldLabel>
+          <PeoplePicker searchIn="trigger" value={required} people={samplePeople} onChange={setRequired} />
+        </Field>
+        <Field>
+          <FieldLabel>副本</FieldLabel>
+          <PeoplePicker searchIn="trigger" multiDisplay="pill" clearable value={cc} people={samplePeople} onChange={setCc} />
+        </Field>
+      </FieldGroup>
+    </ExampleSection>
   )
 }
 
 export const Multi: Story = {
   name: '多人',
-  parameters: { docs: { description: { story: '逐一移除協作者，觀察名單從多個頭像縮成一人，再變成空值。' } } },
-  render: () => <MultiPicker />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '勾選或取消協作者，選單會保持開啟。只剩一位時，欄位改為頭像加姓名。全部移除後，變回「請選擇人員」。名單還沒載入完時，已選的人照常顯示。' +
+          '會議的「必要出席者」和「副本」改成直接在欄位內打姓名，只有這種做法會在選完一位後清空搜尋詞，方便接著找下一位。「副本」可以沒有人，所以多一顆清空按鈕。',
+      },
+    },
+  },
+  render: () => <MultiPicker><InlineSearchSection /></MultiPicker>,
 }
 
 /* ── 多人 × 欄位內搜尋(searchIn='trigger')──
@@ -204,8 +235,10 @@ const InlineSearchAttendees = () => {
   )
 }
 
+// 量測依據 visual-assertions.json、searchable-field-keys-invariant.mjs(四格:已有人 / 還沒選 × 兩種顯示);讀者看的在「多人」
 export const MultiInlineSearch: Story = {
   name: '多人 × 欄位內搜尋',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '輸入姓名邀請與會者。選完一位，搜尋詞會清空，游標留在欄位內，可接著找下一位。手機同樣保留所選的頭像或標籤樣式。' } } },
   render: () => <InlineSearchAttendees />,
 }
@@ -347,29 +380,6 @@ export const OverflowRemoveFocusContract: Story = {
   render: () => <OverflowRemovePickers />,
 }
 
-/* ── 一鍵清空(選填欄位) ── */
-// X 在 ChevronDown 左(family SSOT field-controls.spec.md「下拉箭頭」段)。「無選擇是有效
-// 狀態」的選填欄位才開 clearable(select.spec.md「何時開」)——代理人 / 觀察者是典型選填人員欄位。
-const ClearablePicker = () => {
-  const [delegate, setDelegate] = React.useState<PersonValue | null>(samplePeople[1])
-  const [watchers, setWatchers] = React.useState<PersonValue[]>(samplePeople.slice(2, 5))
-  return (
-    <ExampleStack className="max-w-xs">
-      <ExampleSection title="代理人（選填一位）">
-        <PeoplePicker clearable value={delegate} people={samplePeople} onChange={(v) => setDelegate(v[0] ?? null)} aria-label="代理人(選填)" />
-      </ExampleSection>
-      <ExampleSection title="觀察者（可選多位）">
-        <PeoplePicker clearable value={watchers} people={samplePeople} onChange={setWatchers} aria-label="觀察者(選填)" />
-      </ExampleSection>
-    </ExampleStack>
-  )
-}
-
-export const Clearable: Story = {
-  name: '一鍵清空(選填欄位)',
-  render: () => <ClearablePicker />,
-}
-
 /* ── 人員清單非同步載入（已選值先到、名錄後到;前 1.5 秒 optionsLoading） ── */
 const AsyncDirectoryPicker = () => {
   const [people, setPeople] = React.useState<PersonValue[]>([])
@@ -386,15 +396,19 @@ const AsyncDirectoryPicker = () => {
   )
 }
 
+// 量測依據 menu-message-row-invariant.mjs;讀者看的在「多人」的說明與設計規格「元件總覽」的 people
 export const AsyncDirectoryLoad: Story = {
   name: '人員清單非同步載入',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '重新載入後立即展開欄位。已選的協作者會先顯示，約 1.5 秒後就能從完整名錄加人。' } } },
   render: () => <AsyncDirectoryPicker />,
 }
 
 /* ── 選項載入中(首次開啟;開啟態快照,defaultOpen 讓瀏覽器閘不用點擊就看得到) ── */
+// 量測依據 menu-message-row-invariant.mjs;讀者看的在 Select「從伺服器搜尋」與設計規格「元件檢閱器」的 optionsLoading
 export const LoadingFirstOpen: Story = {
   name: '選項載入中(首次開啟)',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '第一次開啟選單，名錄還沒載入。載入提示只出現在清單裡。' } } },
   render: () => (
     <div className="max-w-xs">
@@ -403,8 +417,10 @@ export const LoadingFirstOpen: Story = {
   ),
 }
 
+// 量測依據 menu-message-row-invariant.mjs;讀者看的在 Select「儲存選取結果」與設計規格「元件檢閱器」的 loading
 export const ValueLoading: Story = {
   name: '值處理中(儲存)',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '負責人已改成 Bob Lin。儲存期間，載入圖示顯示在欄位右側。' } } },
   render: () => (
     <div className="max-w-xs">
@@ -438,8 +454,10 @@ const RemoteDirectoryPicker = () => {
   )
 }
 
+// 量測依據 menu-message-row-invariant.mjs、field-text-left-edge-inventory.json;讀者看的在 Select「從伺服器搜尋」
 export const RemoteSearch: Story = {
   name: '遠端搜尋名錄(建議 → 載入 → 結果)',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '展開後先看最近指派的兩位成員，再輸入 Alice 搜尋。等待時顯示「載入選項中」，清空搜尋詞即可回到建議名單。' } } },
   render: () => <RemoteDirectoryPicker />,
 }

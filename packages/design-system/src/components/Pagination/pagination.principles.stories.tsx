@@ -1,9 +1,7 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Pagination } from './pagination'
-import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Button } from '@/design-system/components/Button/button'
-import { TutorialPage, UsageSection, TutorialList, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Pagination/設計原則',
@@ -44,43 +42,27 @@ function NotificationFeed() {
 
 export const UsageGuidance: Story = {
   name: '使用指引',
-  render: () => {
-    const [view, setView] = React.useState('list')
-    return (
-      <TutorialPage>
-        <UsageSection kind="when">
-          <TutorialRule
-            title="需要記住位置或回到某一頁"
-            note="客服核對訂單時，可以從最新一頁跳回先前查到的頁碼。若清單永遠放得進一頁，就省略分頁列。"
-          >
-            <Pagination total={128} defaultPage={2} showTotal aria-label="訂單分頁" />
-          </TutorialRule>
-        </UsageSection>
-        <UsageSection kind="whenNot">
-          <TutorialRule
-            title="通知只要接著讀"
-            note="在末尾載入較早的通知，保留已讀內容，方便回頭對照。若採用虛擬捲動，同一份資料就不要再分頁。"
-          >
-            <NotificationFeed />
-          </TutorialRule>
-        </UsageSection>
-        <UsageSection kind="siblings">
-          <TutorialRule
-            title="切換同一批資料的呈現方式"
-            note="工具列用 SegmentedControl 切換固定檢視。頁面層級或使用者自訂的檢視用 Tabs。"
-          >
-            <SegmentedControl value={view} onValueChange={(v) => v && setView(v)} aria-label="檢視切換">
-              <SegmentedControlItem value="list">清單</SegmentedControlItem>
-              <SegmentedControlItem value="board">看板</SegmentedControlItem>
-              <SegmentedControlItem value="timeline">時間軸</SegmentedControlItem>
-            </SegmentedControl>
-          </TutorialRule>
-          <TutorialList>
-            <li>資料表用 DataTable 內建分頁，讓表格同步管理頁碼和資料。</li>
-            <li>註冊流程有必填步驟，用 Steps 顯示進度，搭配按鈕前進或返回。</li>
-          </TutorialList>
-        </UsageSection>
-      </TutorialPage>
-    )
-  },
+  render: () => (
+    <TutorialPage>
+      <UsageSection kind="when">
+        <DocText>需要記住位置或回到某一頁時，用頁碼。客服核對訂單，可以從最新一頁跳回先前查到的頁碼，見<StoryLink kind="Design System/Components/Pagination/展示" name="客服工單翻頁">客服工單翻頁</StoryLink>。</DocText>
+        <DocText>清單會變多時，只有一頁也照樣顯示。永遠放得進一頁，才省略分頁列。</DocText>
+      </UsageSection>
+      <UsageSection kind="whenNot">
+        <TutorialRule
+          title="通知只要接著讀"
+          note="在末尾載入較早的通知，保留已讀內容，方便回頭對照。若採用虛擬捲動，同一份資料就不要再分頁。"
+        >
+          <NotificationFeed />
+        </TutorialRule>
+      </UsageSection>
+      <UsageSection kind="siblings">
+        <TutorialList>
+          <li>資料表用 DataTable 內建的<StoryLink kind="Design System/Components/DataTable/展示" name="分頁">分頁</StoryLink>，讓表格同步管理頁碼和資料。</li>
+          <li>切換清單、看板這類檢視，工具列用 SegmentedControl，頁面層級用 Tabs。</li>
+          <li>註冊流程有必填步驟，用 Steps 顯示進度，搭配按鈕前進或返回。</li>
+        </TutorialList>
+      </UsageSection>
+    </TutorialPage>
+  ),
 }

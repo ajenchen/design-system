@@ -25,18 +25,24 @@ const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'ma
 export const UsageGuidance: Story = {
   name: '使用指引',
   render: () => {
-    const [website, setWebsite] = React.useState('https://github.com')
     const [slug, setSlug] = React.useState('my-design-system')
     return (
       <TutorialPage>
         <UsageSection kind="when">
           <TutorialList>
             <li>填好後還要直接開啟個人網站或專案文件，用 LinkInput。網址不完整時仍顯示輸入框。</li>
-            <li>網址很長時，可以<StoryLink kind="Design System/Components/LinkInput/展示" name="自訂顯示文字">用文件名稱顯示連結</StoryLink>。</li>
-            <li>選填網址可以<StoryLink kind="Design System/Components/LinkInput/展示" name="可清除">清空後重填</StoryLink>。<StoryLink kind="Design System/Components/LinkInput/展示" name="四模式">唯讀欄位未填時</StoryLink>只顯示短橫線。</li>
+            <li>網址很長時，可以用文件名稱顯示連結。</li>
+            <li>選填網址可以<StoryLink kind="Design System/Components/LinkInput/展示" name="可清除">清空後重填</StoryLink>。<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">唯讀欄位未填時</StoryLink>只顯示短橫線。</li>
           </TutorialList>
-          <TutorialRule title="個人網站" note="點網址在新分頁開啟網站。要換網址，按右側鉛筆。">
-            <LinkInput value={website} onChange={setWebsite} aria-label="網站網址" />
+          <TutorialRule title="同一個網站有多份文件" note="用文件名稱顯示連結，不必讀網址。沒有給名稱時只顯示網域。">
+            <ExampleGroup>
+              <ExampleCaption>有文件名稱</ExampleCaption>
+              <LiveLinkInput value="https://github.com/acme/storefront" label="前台網站原始碼" aria-label="有名稱的文件連結" />
+            </ExampleGroup>
+            <ExampleGroup>
+              <ExampleCaption>沒有文件名稱</ExampleCaption>
+              <LiveLinkInput value="https://github.com/acme/storefront" aria-label="沒有名稱的文件連結" />
+            </ExampleGroup>
           </TutorialRule>
         </UsageSection>
 
@@ -56,7 +62,7 @@ export const UsageGuidance: Story = {
         <UsageSection kind="siblings">
           <TutorialList>
             <li>輸入信箱、站內路徑與一般文字用 Input。</li>
-            <li>需要檢查網址格式時，用 LinkInput。<StoryLink kind="Design System/Components/LinkInput/展示" name="錯誤說明">格式錯誤</StoryLink>在按 Enter 或離開欄位時提醒，<StoryLink kind="Design System/Components/LinkInput/展示" name="儲存時查出的錯">網址是否重複</StoryLink>則可在儲存時檢查。</li>
+            <li>需要檢查網址格式時，用 LinkInput。<StoryLink kind="Design System/Components/LinkInput/展示" name="錯誤說明">格式錯誤</StoryLink>在按 Enter 或離開欄位時提醒，<StoryLink kind="Design System/Components/Field/展示" name="建立與更新時的表單驗證">網址是否重複</StoryLink>則可在儲存時檢查。</li>
           </TutorialList>
         </UsageSection>
       </TutorialPage>

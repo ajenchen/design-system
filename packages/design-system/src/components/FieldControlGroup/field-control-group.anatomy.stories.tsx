@@ -10,7 +10,7 @@ import { Select } from '@/design-system/components/Select/select'
 import { Input } from '@/design-system/components/Input/input'
 import { Button } from '@/design-system/components/Button/button'
 import { OPERATOR_REGISTRY } from '@/design-system/components/DataTable/filter-operators'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<typeof FieldControlGroup> = {
   title: 'Design System/Components/FieldControlGroup/設計規格',
@@ -38,6 +38,7 @@ export const Overview: Story = {
         <li>整組預設用 <code>width="hug"</code> 配合內容寬度，用 <code>width="fill"</code> 填滿容器。</li>
         <li>每格保有自己的邊框，相鄰的邊框重疊一個 <code>--field-border-width</code>，只有整組外側保留圓角。</li>
         <li>可直接接合 Input、NumberInput、Select、Combobox、DatePicker、DatePickerRange 和 Button。</li>
+        <li>每一格要直接放進來，中間不要再包一層 <code>div</code>，否則外側圓角會破掉。</li>
       </TutorialList>
       <ExampleSection title="共用邊框" description="打開中間的選單，再將滑鼠移到右側輸入框。選單開著或欄位聚焦時，四邊仍完整可見。">
         <FieldControlGroup width="fill">
@@ -55,6 +56,7 @@ export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack className="max-w-[420px]">
+      <DocText>FieldControlGroup 沒有 <code>size</code> 屬性。放在表單欄位裡時，只在外層 Field 設定一次。單獨使用時，每一格都要設成同一個尺寸，上下邊框才會對齊。</DocText>
       {(['sm', 'md', 'lg'] as const).map(size => (
         <ExampleSection key={size} title={size}>
           <FieldControlGroup width="fill">

@@ -73,7 +73,7 @@ Empty **外面**的上下(上下留白、置中或靠上)也由 DS 擺,消費端
 - **Title**:body-lg + medium 字重 / foreground 色(主要閱讀重量)
 - **Description**:字級跟 `RowSizeContext` 對齊——standalone(無 context,fallback `md`)或 `sm`/`md` row 子樹 = body tier(14px);渲染在 `lg` 的 `RowSizeContext` 子樹內時自動升 body-lg(16px),跟那一區的字級對齊(實際放 Empty 的地方:DataTable、FileViewer、FileUpload、看板,見「現有消費者」)。色彩條件式:有 title / action 時走 **`fg-secondary`**(次要閱讀色,與 title 形成主次層級);孤身 description(無 title / action)時走 **`fg-muted` placeholder 等級色**(跟 input placeholder 同色,提示「這裡暫時沒內容」);disabled context 時走 `fg-disabled`
 
-完整 slot / gap / typography 的 class 與 px 對照見 anatomy `Overview`(Slot 與 Spacing)+ `SlotCombinations`(Slot 間距規則)stories。
+完整 slot / gap / typography 的 class 與 px 對照見 anatomy `Overview`(Slot 與 Spacing)story。
 
 ## 文字不限寬
 
@@ -289,7 +289,7 @@ Empty 是 **pure layout primitive**(排列 icon / title / description / action �
 
 **Inspector**:提供互動切換式 Inspector(右側 Controls 面板切換 icon / title / description / action),讓 consumer 即時查看 Empty 在不同 slot 組合下的呈現——slot 組合(description only → full)是 Empty 唯一的關鍵決策。
 
-對應 anatomy story:`Overview` + `Inspector`(互動切換)+ `Accessibility` + 元件特有 `ScenarioMatrix`(常見業務場景)+ 元件特有 `SlotCombinations`(slot 組合對照)。
+對應 anatomy story:`Overview` + `Inspector`(互動切換)+ `Accessibility` + 元件特有 `ScenarioMatrix`(上下位置)。
 
 ---
 

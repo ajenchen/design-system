@@ -25,15 +25,17 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <TutorialList>
           <li>填寫<StoryLink kind="Design System/Components/DatePicker/展示" name="設定專案截止日">截止日</StoryLink>可選完就套用。只有能留空且可編輯的日期才提供清除。</li>
-          <li><StoryLink kind="Design System/Components/DatePicker/展示" name="確認合約生效日">合約生效日</StoryLink>會影響計費，讓使用者核對後再按「確定」。</li>
+          <li><StoryLink kind="Design System/Components/DatePicker/展示" name="確認合約生效日">合約生效日</StoryLink>會影響計費，讓使用者核對後再按「確定」。起訖日期也能這樣設，兩端都選好才按一次。</li>
           <li>入住與退房要一起選<StoryLink kind="Design System/Components/DatePicker/展示" name="訂機票與住宿的起訖日期">起訖日期</StoryLink>。還要指定幾點時，改選<StoryLink kind="Design System/Components/DatePicker/展示" name="選擇活動起訖時間">起訖時間</StoryLink>。</li>
+          <li>記得日期的人要直接打，開放<StoryLink kind="Design System/Components/DatePicker/展示" name="可直接輸入日期">直接輸入</StoryLink>。要對照星期的人仍可點圖示開月曆。</li>
+          <li>門市公休這類不能選的日子，<StoryLink kind="Design System/Components/DatePicker/展示" name="不可選日期:門市維修預約">在月曆上停用</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <DocText>要安排一整週的會議，用 Calendar 瀏覽事件。只要原樣保留日期字串時，用 Input。</DocText>
+        <DocText>要安排一整週的會議，用 <StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:週檢視">Calendar</StoryLink> 瀏覽事件。只要原樣保留日期字串時，用 Input。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
-        <DocText>每天固定時間提醒，用 TimePicker。只在某一天提醒，用 DatePicker <StoryLink kind="Design System/Components/DatePicker/展示" name="選擇會議開始時間">同時設定日期和時間</StoryLink>。</DocText>
+        <DocText>每天固定時間提醒，用 <StoryLink kind="Design System/Components/TimePicker/展示" name="店家營業時間">TimePicker</StoryLink>。只在某一天提醒，用 DatePicker <StoryLink kind="Design System/Components/DatePicker/展示" name="選擇會議開始時間">同時設定日期和時間</StoryLink>。</DocText>
       </UsageSection>
     </TutorialPage>
   ),

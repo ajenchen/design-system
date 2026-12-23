@@ -169,65 +169,6 @@ const meta: Meta = {
 }
 export default meta
 
-// 邀請成員:說明寫「輸入 Email 即可邀請」就要真的有 Email 欄(2026-10-28 前只有一段字,「寄出邀請」點了沒反應;稽核 M096)。
-// 表單接 useFormValidation、送出成功 → Toast 再關閉、每次打開回到空白(同下方「表單」的寫法與理由)。
-// 需要填的只有 Email → 空白時「寄出邀請」停用;格式不對照樣可按,按下在欄位下方報錯(form-validation.spec.md「Submit Button 狀態」第三列)。
-function InviteMemberDialog() {
-  const [open, setOpen] = useState(false)
-  const form = useFormValidation({
-    initialValues: { email: '' },
-    soleRequiredField: 'email',
-    validate: {
-      email: (v) => (!String(v).trim() ? 'Email 必填' : /^\S+@\S+\.\S+$/.test(String(v)) ? undefined : 'Email 格式不正確'),
-    },
-    onSubmit: (values) => {
-      toast({ variant: 'success', title: '邀請已寄出', description: `已寄給 ${String(values.email).trim()}` })
-      setOpen(false)
-    },
-  })
-  const handleOpenChange = (next: boolean) => {
-    if (next) form.reset()
-    setOpen(next)
-  }
-  return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button>邀請成員加入專案</Button>
-      </DialogTrigger>
-      {/* 邀請成員:一個欄位的短表單,開啟期間內容高度不會變 → hug(spec「高度軸」判準);只有一個控制項 → sm(spec「寬度檔位」) */}
-      <DialogContent height="hug" width="sm">
-        <DialogHeader>
-          <DialogTitle>邀請成員到「Q3 設計改版」</DialogTitle>
-        </DialogHeader>
-        <DialogBody>
-          <Field required invalid={!!form.errors.email}>
-            <FieldLabel>Email</FieldLabel>
-            <Input type="email" placeholder="name@company.com" {...form.getInputProps('email')} />
-            <FieldDescription>被邀請者會收到通知信,接受後加入專案</FieldDescription>
-            <FieldError>{form.errors.email}</FieldError>
-          </Field>
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="tertiary">取消</Button>
-          </DialogClose>
-          <Button variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>寄出邀請</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-export const Default = {
-  name: '基本',
-  render: () => (
-    <>
-      <Toaster />
-      <InviteMemberDialog />
-    </>
-  ),
-}
-
 /**
  * 對話框裡的表單走 `useFormValidation`(2026-10-01;form-validation.spec.md 可執行層):改過的欄位第一下 Esc 回復、第二下才關對話框
  * (keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」);沒有表單引擎的 `<Input>` 沒有「原值」可回復,Esc 直接關 ——
@@ -286,6 +227,11 @@ function CreateProjectDialogForm() {
 
 export const WithForm = {
   name: '表單',
+  parameters: {
+    docs: {
+      description: { story: '名稱留白時，離開欄位或按「建立」都會在下方說明原因。改過的欄位按一次 Esc 先還原，再按一次才關閉。建立成功後對話框關閉，並跳出提示。' },
+    },
+  },
   // Toast 的 Toaster:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個)
   render: () => (
     <>
@@ -295,7 +241,8 @@ export const WithForm = {
   ),
 }
 
-// 「長內容」的對話框。initiallyOpen 只給 test-only「長內容:開啟狀態」用(視覺基準 dialog-long-content 拍它);
+// 「長內容」的「查看成員」。名單打開後不會增減 → hug(spec「高度軸」判準);26 人比畫面高,外框停在上限、由主體捲動。
+// initiallyOpen 只給 test-only「長內容:開啟狀態」用:視覺基準 dialog-long-content 驗的是撐滿 + 主體捲動,所以那一則維持 fill。
 // 讀者看的「長內容」不傳 = 按了才開(D2 甲)。同一支元件兩處共用,寫法同 stories-helpers/scene/status-filter-popover.tsx 的 StatusFilterPopover。
 // 參數不叫 defaultOpen:dialog-coexistence-invariant 的靜態段會把 `defaultOpen={defaultOpen}` 右邊那個字讀成「預設開著」,
 // 誤判讀者版「長內容」(它不傳,是關著的);讀者版真的開著與否由同一支閘的瀏覽器段量 docs 頁 [role=dialog] 可見數
@@ -303,9 +250,9 @@ function LongMemberListDialog({ initiallyOpen = false }: { initiallyOpen?: boole
   return (
     <Dialog defaultOpen={initiallyOpen}>
       <DialogTrigger asChild>
-        <Button>開啟成員列表</Button>
+        <Button variant="tertiary">查看成員</Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent height={initiallyOpen ? 'fill' : 'hug'}>
         <DialogHeader>
           <DialogTitle>成員列表</DialogTitle>
         </DialogHeader>
@@ -313,7 +260,7 @@ function LongMemberListDialog({ initiallyOpen = false }: { initiallyOpen?: boole
             wrapper 自帶 `py-2`(menu group 8px breathing)+ item 自帶 `px-loose`(前緣對齊 header 標題)。
             上下:清單外框標 data-layout-region="unbounded",body 頂與底由容器自己判成 0(layoutSpace.css;2026-11-27 起頂部也自判,不再寫 !pt-0 / !pb-0)。
             成員列不可點,沒有 hover 底色(overlay-surface.spec.md:底色有無不是 List-as-region 的判定條件)。
-            26 筆(MEMBERS 全名冊)超出 viewport → 驗證預設高度(填滿)+ body 區捲動。 */}
+            26 筆(MEMBERS 全名冊)超出 viewport → body 區捲動,標題列與頁尾留在原位。 */}
         <DialogBody className="!px-0">
           {/* List-as-region 清單外框上下 8px 由清單自己帶(overlay-surface.spec.md「List-as-region in overlay body」判定條件「list outer wrapper 自帶 `py-2`」;規格登記的寫法 overlay-list-region,間距分類器認得,不需豁免) */}
           <div role="list" data-layout-region="unbounded" className="flex flex-col py-2">
@@ -334,14 +281,29 @@ function LongMemberListDialog({ initiallyOpen = false }: { initiallyOpen?: boole
 
 export const LongContent = {
   name: '長內容',
+  parameters: {
+    docs: {
+      description: { story: '「查看成員」只能看，名單比畫面高時只捲中間，標題和頁尾留在原位。「選擇標籤」勾選後按「套用」才生效，按「取消」或直接關閉都會保留原本的標籤。' },
+    },
+  },
   // 按了才開(D2 甲:不要一進頁就開著);開著的畫面由 test-only「長內容:開啟狀態」那則給截圖與閘
-  render: () => <LongMemberListDialog />,
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)] items-start">
+      <LongMemberListDialog />
+      <TagPickerDialog />
+    </div>
+  ),
 }
 
 // 觸發鈕後面還有一層確認 → 預設樣式、不加 danger,紅色留給確認框最後那一顆(button.spec.md「danger prop — 語意意圖」;user 2026-12-23 改,之前是登記簿 E14 的 secondary + danger);
 // 標題一行寫出動作(登記簿 E17「header 只需要寫"是否刪除任務"之類的文案就好了吧?」)、內文寫出對象;確認後跳 Toast 再關閉
 export const Destructive = {
   name: '危險操作',
+  parameters: {
+    docs: {
+      description: { story: '按下「刪除專案」後還會再確認，所以入口鈕不用紅色。確認框寫出要刪哪個專案、刪除後無法復原，紅色只給真的會刪除的那一顆。按 Esc、點遮罩或按「取消」都不會刪除。' },
+    },
+  },
   render: () => (
     <>
       <Toaster />
@@ -433,7 +395,7 @@ function TagPickerDialog() {
 // list wrapper 自帶 py-2、item 自帶 px-loose(可點的列另帶 hover 底色;成員列不可點,不帶)。三則對應三種清單密度(item-anatomy Family 2 / 選單列)。
 // (2026-10-28 前這段寫在 JSDoc,Autodocs 會把它當說明顯示給讀者;稽核 L136)
 // membersOpen 只給 test-only「主體放清單:開啟狀態」用(視覺基準 dialog-list-body 拍它:「查看成員」那一則開著);
-// 讀者看的「主體放清單」不傳 = 三則都按了才開(D2 甲)。寫法同 stories-helpers/scene/status-filter-popover.tsx 的 StatusFilterPopover
+// 「主體放清單」不傳 = 三則都按了才開(D2 甲)。寫法同 stories-helpers/scene/status-filter-popover.tsx 的 StatusFilterPopover
 function ListBodyDialogs({ membersOpen = false }: { membersOpen?: boolean }) {
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)] items-start">
@@ -479,8 +441,10 @@ function ListBodyDialogs({ membersOpen = false }: { membersOpen?: boolean }) {
   )
 }
 
+// 量測依據:scripts/gates/browser/layout-body-edges-invariant.mjs(「通知設定」三列開關)、scripts/gates/browser/overlay-story-contract-invariant.mjs(成員名片、讀屏描述);讀者看「長內容」。
 export const ListBody = {
   name: '主體放清單',
+  tags: ['test-only'],
   // 三則範例對應三種清單密度(觸發鈕寫使用者會按的動作,密度註記住這裡 —— 2026-10-20 前寫在觸發鈕上,獨立驗證 OV-14);
   // 三則都是按了才開(D2 甲:不要一進頁就開著)
   parameters: {
@@ -518,88 +482,16 @@ function TaskNotFoundDialog() {
   )
 }
 
+// 量測依據:scripts/gates/browser/header-first-gap-invariant.mjs、scripts/data/layout-body-edges-exceptions.json;讀者看設計規格「狀態行為」。
 export const EmptyBody = {
   name: '主體只有空狀態',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: { story: '開啟一筆已不存在的任務。對話框裡只有空狀態時，訊息會自動置中。' },
     },
   },
   render: () => <TaskNotFoundDialog />,
-}
-
-// 標頭操作(actions slot,2026-07-08 WM 戰役 codify — 關閉鈕分隔線 SSOT 化)
-// 真實場景:任務詳情 modal — header 級 上一筆 / 下一筆 + ⋮ 更多操作,操作對象是「dialog 承載的這筆任務」本身。
-// - `<DialogHeader actions={…}>`:DS 自動在 actions 與內建 Close X 之間放 `<ButtonDivider>`(action-bar.spec.md「五、分隔線規則」第 3 條誤觸保護);
-//   Consumer 禁自刻 cluster + divider。按鈕 = `variant="text" iconOnly`(不撐高 48px chrome header;action-bar「溢出按鈕一律最低視覺重量」)。
-// - 2026-10-28 前三顆都沒有行為(稽核 M097):上一筆 / 下一筆真的換任務(到頭到尾停用)、⋮ 打開 DropdownMenu;
-//   選單項目做完跳 Toast(複製連結 = neutral、不帶 action,toast.spec.md 變體表;封存 = 關閉對話框 + success)。
-// - 按了才開(D2 甲:不要一進頁就開著);這則的 Autodocs 說明 / JSDoc 改成一般註解(稽核 L136)
-const SAMPLE_TASKS = [
-  { key: 'WM-142', title: '結帳流程改版', desc: '重新設計結帳步驟,將付款方式與發票資訊合併為單一步驟,預期提升轉換率。', assignee: 'Alan Chen', status: '進行中', due: '2026-07-18' },
-  { key: 'WM-143', title: '發票資訊欄位驗證', desc: '統一編號與載具條碼在送出前先驗格式,錯誤訊息貼在欄位下方。', assignee: 'Betty Wu', status: '待處理', due: '2026-07-22' },
-  { key: 'WM-144', title: '付款失敗重試流程', desc: '付款被拒時保留購物車內容,提供換卡重試,不必重新填寫收件資料。', assignee: 'Charlie Lee', status: '待處理', due: '2026-07-29' },
-] as const
-
-function TaskDetailDialog() {
-  const [open, setOpen] = useState(false)
-  const [index, setIndex] = useState(0)
-  const task = SAMPLE_TASKS[index]
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="tertiary">開啟任務詳情</Button>
-      </DialogTrigger>
-      {/* 一段說明 + 三列屬性疊成一欄 → 預設 md(spec「寬度檔位」;要並排一欄資訊時才到 xl,見下方「超大:兩欄記錄詳情」) */}
-      <DialogContent height="hug">
-        <DialogHeader
-          actions={
-            <>
-              <Button variant="text" iconOnly size="sm" startIcon={ChevronUp} aria-label="上一筆任務" disabled={index === 0} onClick={() => setIndex((i) => i - 1)} />
-              <Button variant="text" iconOnly size="sm" startIcon={ChevronDown} aria-label="下一筆任務" disabled={index === SAMPLE_TASKS.length - 1} onClick={() => setIndex((i) => i + 1)} />
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="text" iconOnly size="sm" startIcon={MoreVertical} aria-label="更多操作" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => toast({ title: '已複製任務連結' })}>複製任務連結</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => { setOpen(false); toast({ variant: 'success', title: `${task.key} 已封存` }) }}>封存任務</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
-          }
-        >
-          <DialogTitle>{task.key} {task.title}</DialogTitle>
-        </DialogHeader>
-        <DialogBody>
-          <div className="flex flex-col gap-[var(--layout-space-loose)]">
-            <p className="text-body">{task.desc}</p>
-            {/* 2026-09-08:key / value 用 DescriptionList(owner:description-list.spec.md),不再手刻字級與欄寬 */}
-            <DescriptionList orientation="horizontal">
-              <DescriptionItem label="指派人">{task.assignee}</DescriptionItem>
-              <DescriptionItem label="狀態">{task.status}</DescriptionItem>
-              <DescriptionItem label="截止日">{task.due}</DescriptionItem>
-            </DescriptionList>
-          </div>
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="tertiary">關閉</Button>
-          </DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-export const HeaderActions = {
-  name: '標頭操作',
-  render: () => (
-    <>
-      <Toaster />
-      <TaskDetailDialog />
-    </>
-  ),
 }
 
 // 大檔位 lg —— 有一件東西本身就寬:這裡是一張表格(dialog.spec.md「寬度檔位」選檔規則「有一件很寬 → lg」)。
@@ -654,8 +546,10 @@ function ImportPreviewDialog() {
   )
 }
 
+// 量測依據:scripts/gates/browser/layout-body-edges-invariant.mjs 的對照組;讀者看設計規格「尺寸對照表」與「開著換寬度:新增事件或任務」。
 export const LargeWithTable = {
   name: '大檔位:對話框裡放表格',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: { story: '匯入前先預覽表格。欄位要能同時看清楚，放不下時再加寬對話框。' },
@@ -675,55 +569,122 @@ export const LargeWithTable = {
 // 消費 DialogFooter(= SurfaceFooter chrome);④ header 全寬,分欄從 body 才開始。Archetype:WM WorkItemDetailDialog / file-viewer.tsx InfoPanel(spec 同段)。
 // 右欄寬 288(w-72)= WM 工作項詳情同一欄寬。留言會增加 → 預設高度 fill(spec「高度軸」判準)。
 // 送出鈕在留言空白時停用:同 FileViewer 展示「評論側欄」的送出鈕(file-viewer.stories.tsx)。
-const DETAIL_ACCEPTANCE = [
-  '付款方式與發票資訊在同一步填完',
-  '統一編號與載具條碼送出前先驗格式,錯誤貼在欄位下方',
-  '行動版單手可完成付款(主要按鈕在拇指可及範圍)',
-]
-const DETAIL_PROPERTIES = [
-  { label: '狀態', value: '進行中' },
-  { label: '指派人', value: 'Alan Chen' },
-  { label: '優先度', value: '高' },
-  { label: 'Sprint', value: 'Sprint 42' },
-  { label: '截止日', value: '2026-07-18' },
-  { label: '標籤', value: '結帳、付款' },
+// 標題列的操作(actions slot,dialog.spec.md「Header actions slot」):操作對象是對話框承載的這筆任務本身 —— 上一筆 / 下一筆 / ⋮。
+// DS 自動在操作與內建 × 之間放分隔線(action-bar.spec.md「五、分隔線規則」第 3 條);按鈕 = `variant="text" iconOnly`(action-bar「溢出按鈕一律最低視覺重量」)。
+// 換筆時標題、兩欄內容與留言一起換,兩欄捲回頂端(key);留言草稿跟著各自那一筆,切走再回來還在。到頭到尾時停用。
+const DETAIL_TASKS = [
+  {
+    key: 'WM-142',
+    title: '結帳流程改版',
+    desc: '重新設計結帳步驟，將付款方式與發票資訊合併為單一步驟，預期提升轉換率。',
+    acceptance: [
+      '付款方式與發票資訊在同一步填完',
+      '統一編號與載具條碼送出前先驗格式，錯誤貼在欄位下方',
+      '行動版單手可完成付款（主要按鈕在拇指可及範圍）',
+    ],
+    properties: [
+      { label: '狀態', value: '進行中' },
+      { label: '指派人', value: 'Alan Chen' },
+      { label: '優先度', value: '高' },
+      { label: 'Sprint', value: 'Sprint 42' },
+      { label: '截止日', value: '2026-07-18' },
+      { label: '標籤', value: '結帳、付款' },
+    ],
+    comments: [
+      'Betty Wu：發票欄位的驗證文案我週三前補上。',
+      'Charlie Lee：Apple Pay 的沙盒帳號已申請好，測試卡號放在團隊雲端。',
+    ],
+  },
+  {
+    key: 'WM-143',
+    title: '發票資訊欄位驗證',
+    desc: '統一編號與載具條碼在送出前先驗格式，錯誤訊息貼在欄位下方。',
+    acceptance: [
+      '統一編號不是 8 碼時，說明正確的碼數',
+      '載具條碼開頭不是斜線時，提示正確格式',
+    ],
+    properties: [
+      { label: '狀態', value: '待處理' },
+      { label: '指派人', value: 'Betty Wu' },
+      { label: '優先度', value: '中' },
+      { label: 'Sprint', value: 'Sprint 42' },
+      { label: '截止日', value: '2026-07-22' },
+      { label: '標籤', value: '結帳、發票' },
+    ],
+    comments: ['Alan Chen：結帳頁和訂單明細頁要用同一份錯誤文案。'],
+  },
+  {
+    key: 'WM-144',
+    title: '付款失敗重試流程',
+    desc: '付款被拒時保留購物車內容，提供換卡重試，不必重新填寫收件資料。',
+    acceptance: [
+      '換卡重試時，收件資料與發票資訊都還在',
+      '連續失敗三次，改為提供其他付款方式',
+    ],
+    properties: [
+      { label: '狀態', value: '待處理' },
+      { label: '指派人', value: 'Charlie Lee' },
+      { label: '優先度', value: '高' },
+      { label: 'Sprint', value: 'Sprint 43' },
+      { label: '截止日', value: '2026-07-29' },
+      { label: '標籤', value: '付款' },
+    ],
+    comments: ['Diana Kim：銀行回傳的錯誤代碼已整理成對照表，放在團隊雲端。'],
+  },
 ]
 
 function TaskDetailTwoColumnDialog() {
-  const [open, setOpen] = useState(false)
-  const [comments, setComments] = useState<string[]>([
-    'Betty Wu:發票欄位的驗證文案我週三前補上。',
-    'Charlie Lee:Apple Pay 的沙盒帳號已申請好,測試卡號放在團隊雲端。',
-  ])
-  const [draft, setDraft] = useState('')
+  const [index, setIndex] = useState(0)
+  const [sent, setSent] = useState<Record<string, string[]>>({})
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const task = DETAIL_TASKS[index]
+  const comments = [...task.comments, ...(sent[task.key] ?? [])]
+  const draft = drafts[task.key] ?? ''
+  const setDraft = (text: string) => setDrafts((all) => ({ ...all, [task.key]: text }))
   const send = () => {
     const text = draft.trim()
     if (!text) return
-    setComments((list) => [...list, `你:${text}`])
+    setSent((all) => ({ ...all, [task.key]: [...(all[task.key] ?? []), `你：${text}`] }))
     setDraft('')
   }
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog>
       <DialogTrigger asChild>
-        <Button variant="tertiary">開啟任務詳情(兩欄)</Button>
+        <Button variant="tertiary">開啟任務詳情</Button>
       </DialogTrigger>
       <DialogContent width="xl">
-        <DialogHeader>
-          <DialogTitle>WM-142 結帳流程改版</DialogTitle>
+        <DialogHeader
+          actions={
+            <>
+              <Button variant="text" iconOnly size="sm" startIcon={ChevronUp} aria-label="上一筆任務" disabled={index === 0} onClick={() => setIndex((i) => i - 1)} />
+              <Button variant="text" iconOnly size="sm" startIcon={ChevronDown} aria-label="下一筆任務" disabled={index === DETAIL_TASKS.length - 1} onClick={() => setIndex((i) => i + 1)} />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="text" iconOnly size="sm" startIcon={MoreVertical} aria-label="更多操作" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => toast({ title: '已複製任務連結' })}>複製任務連結</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => toast({ title: `已複製編號 ${task.key}` })}>複製任務編號</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          }
+        >
+          <DialogTitle>{task.key} {task.title}</DialogTitle>
         </DialogHeader>
         {/* data-dialog-body:開啟時焦點落在兩欄區第一個互動元素(dialog.tsx onOpenAutoFocus 只認這個標記);DialogBody 自帶單一 ScrollArea,兩欄要各自捲動,所以兩欄區自己組 */}
         <div data-dialog-body className="flex min-h-0 flex-1">
           <div className="flex min-w-0 flex-1 flex-col">
-            <ScrollArea fillX fillY className="min-h-0 flex-1">
+            <ScrollArea key={task.key} fillX fillY className="min-h-0 flex-1">
               <div data-layout-body="fill" className="min-h-full px-[var(--layout-space-loose)]">
                 <DescriptionList>
-                  <DescriptionItem label="描述">重新設計結帳步驟,將付款方式與發票資訊合併為單一步驟,預期提升轉換率。</DescriptionItem>
+                  <DescriptionItem label="描述">{task.desc}</DescriptionItem>
                   <DescriptionItem label="驗收條件">
                     <ul className="list-disc ps-[var(--layout-space-loose)]">
-                      {DETAIL_ACCEPTANCE.map((item) => <li key={item}>{item}</li>)}
+                      {task.acceptance.map((item) => <li key={item}>{item}</li>)}
                     </ul>
                   </DescriptionItem>
-                  <DescriptionItem label={`留言(${comments.length})`}>
+                  <DescriptionItem label={`留言（${comments.length}）`}>
                     <ul className="flex flex-col gap-[var(--layout-space-tight)]">
                       {comments.map((c, i) => <li key={i}>{c}</li>)}
                     </ul>
@@ -733,17 +694,17 @@ function TaskDetailTwoColumnDialog() {
             </ScrollArea>
             <DialogFooter>
               <div className="min-w-0 flex-1">
-                <Input aria-label="留言" placeholder="寫下留言,按送出" value={draft} onChange={(e) => setDraft(e.target.value)} />
+                <Input aria-label="留言" placeholder="寫下留言，按送出" value={draft} onChange={(e) => setDraft(e.target.value)} />
               </div>
               {/* @submit-intent: composer — 這是留言輸入盒,不是建立表單;沒寫字時送出沒有東西可送,停用與 AgentPanel 對話輸入同一種做法 */}
               <Button variant="primary" disabled={!draft.trim()} onClick={send}>送出</Button>
             </DialogFooter>
           </div>
           <aside aria-label="任務屬性" className="flex w-72 shrink-0 flex-col border-l border-divider">
-            <ScrollArea fillX fillY className="min-h-0 flex-1">
+            <ScrollArea key={task.key} fillX fillY className="min-h-0 flex-1">
               <div data-layout-body="fill" className="min-h-full px-[var(--layout-space-loose)]">
                 <DescriptionList>
-                  {DETAIL_PROPERTIES.map((p) => <DescriptionItem key={p.label} label={p.label}>{p.value}</DescriptionItem>)}
+                  {task.properties.map((p) => <DescriptionItem key={p.label} label={p.label}>{p.value}</DescriptionItem>)}
                 </DescriptionList>
               </div>
             </ScrollArea>
@@ -758,10 +719,15 @@ export const ExtraLargeTwoColumn = {
   name: '超大檔位:兩欄記錄詳情',
   parameters: {
     docs: {
-      description: { story: '左側讀任務、寫留言，右側查看屬性。縮小視窗，觀察兩欄如何分配可用寬度。' },
+      description: { story: '左側讀任務、寫留言，右側查看屬性，兩欄各自捲動。標題右側放對整筆任務的操作：上一筆、下一筆和更多。留言會一直增加，所以高度固定，不跟著內容長高。' },
     },
   },
-  render: () => <TaskDetailTwoColumnDialog />,
+  render: () => (
+    <>
+      <Toaster />
+      <TaskDetailTwoColumnDialog />
+    </>
+  ),
 }
 
 // 超大檔位 xl —— 左導覽 + 右內容(設定類):從帳號選單打開的「個人設定」(sidebar.spec.md「A 和 C 並用」路徑 C:只影響自己、低頻的偏好)。
@@ -858,7 +824,7 @@ function PersonalSettingsSection({ section, values, onChange }: {
   )
 }
 
-/** 左欄分類導覽:本則與「設定子頁:專案通知」共用(列 = Sidebar 的列元件,寫法與理由見上方 ②) */
+/** 左欄分類導覽:本則與「個人設定」共用(列 = Sidebar 的列元件,寫法與理由見上方 ②) */
 function SettingsSectionNav({ section, onSectionChange }: { section: SettingsSectionId; onSectionChange: (next: SettingsSectionId) => void }) {
   return (
     <nav aria-label="設定分類" className="flex w-[var(--sidebar-width)] shrink-0 flex-col border-r border-divider">
@@ -913,8 +879,10 @@ function PersonalSettingsDialog() {
   )
 }
 
+// 量測依據:scripts/gates/browser/overlay-story-contract-invariant.mjs R21–R25(右欄用文字標題的寫法);讀者看「個人設定」。
 export const ExtraLargeSettings = {
   name: '超大檔位:兩欄個人設定',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: { story: '在左欄切換設定分類，右欄標題跟著更新。兩欄各自捲動，頂端的標題列和關閉鈕保持可見。' },
@@ -1225,7 +1193,7 @@ export const SidePanelInDialog = {
   ),
 }
 
-// 設定子頁 —— 欄裡換成下一層時的返回鈕(dialog.spec.md「欄內標頭(DialogPaneHeader)」的「子頁的返回鈕 → onBack」,待辦 BL-038;
+// 個人設定 —— 左欄分類、右欄內容,欄裡換成下一層時的返回鈕(dialog.spec.md「欄內標頭(DialogPaneHeader)」的「子頁的返回鈕 → onBack」,待辦 BL-038;
 // overlay-surface.spec.md「左導覽 + 右內容」最後一條)。真實場景:個人設定的「通知」可以依專案另外選通知管道,
 // 點專案名稱進那個專案的子頁。版面 = 上一則「超大檔位:兩欄個人設定」(同一個 SettingsSectionNav、
 // 同一份 PersonalSettingsSection),右欄差在用欄內標頭(overlay-surface.spec.md「左導覽 + 右內容」右欄寫法 (a)):這一欄有子頁,
@@ -1325,7 +1293,7 @@ function ProjectNotificationSettingsDialog() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="tertiary">通知設定</Button>
+        <Button variant="tertiary">個人設定</Button>
       </DialogTrigger>
       <DialogContent width="xl">
         <DialogHeader>
@@ -1357,12 +1325,13 @@ function ProjectNotificationSettingsDialog() {
 }
 
 export const SettingsSubPage = {
-  name: '設定子頁:專案通知',
+  name: '個人設定',
   parameters: {
     docs: {
       description: {
         story:
-          '在「通知」點專案名稱，焦點會移到右欄的子頁標題。設定立即生效。按標題旁的返回箭頭，焦點會回到原本的專案。',
+          '左欄切換設定分類，右欄標題跟著更新，兩欄各自捲動。在「通知」點專案名稱會進入子頁，按標題旁的返回箭頭，焦點會回到原本的專案。' +
+          '開關一按就生效，所以沒有頁尾，按右上角的 × 關閉。',
       },
     },
   },
@@ -1457,7 +1426,7 @@ export const ResizeWhileOpen = {
   name: '開著換寬度:新增事件或任務',
   parameters: {
     docs: {
-      description: { story: '在「事件」和「任務」之間切換。任務多了子任務表，對話框會從中央往兩側展開。系統開啟「減少動態」時，寬度直接切換。' },
+      description: { story: '在「事件」和「任務」之間切換。事件只有幾個欄位，用 md。任務多了一張表格，換成 lg，每一欄才看得清楚。高度固定，切換時上下不會跳動。系統開啟「減少動態」時，寬度直接切換。' },
     },
   },
   render: () => (
@@ -1478,73 +1447,160 @@ export const ResizeWhileOpen = {
 //   (對齊 AppShell 前例 app-shell.stories.tsx#PrimarySidebarWithTabs + tabs.spec.md「出現在 Dialog」段;Hook `check_tabs_content_chrome_body_double_gap.sh` 機械強制)。
 // 2026-10-28:補 footer「取消 / 儲存」—— 分頁裡有可以改的欄位與開關,沒有存的地方 = 改了也帶不走(稽核 M097);儲存 → Toast 再關閉。
 // (2026-10-28 前這段寫在 JSDoc,Autodocs 會把它當說明顯示給讀者;稽核 L136)
+// 更新既有資料 → useFormValidation 的 intent: 'update'(form-validation.spec.md「Submit Button 狀態」):沒改過時「儲存」停用;
+// 儲存過的值成為下一次打開看到的值,取消、Esc、× 關掉的修改不留(打開那一刻 reset() 回到上次儲存的值)。
+const PROJECT_INTEGRATIONS = [
+  { key: 'slack', label: 'Slack 通知' },
+  { key: 'github', label: 'GitHub PR 同步' },
+  { key: 'linear', label: 'Linear issue 連動' },
+] as const
+
+function ProjectSettingsDialog() {
+  const [open, setOpen] = useState(false)
+  const form = useFormValidation({
+    initialValues: { name: 'Q3 設計改版', summary: '改善結帳流程體驗與轉換率', slack: true, github: true, linear: false },
+    intent: 'update',
+    onSubmit: () => {
+      toast({ variant: 'success', title: '專案設定已儲存' })
+      setOpen(false)
+    },
+  })
+  const handleOpenChange = (next: boolean) => {
+    if (next) form.reset()
+    setOpen(next)
+  }
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger asChild>
+        <Button variant="tertiary">專案設定</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <Tabs defaultValue="general">
+          <DialogHeader
+            tabsSlot={
+              <TabsList>
+                <TabsTrigger value="general">一般</TabsTrigger>
+                <TabsTrigger value="members">成員</TabsTrigger>
+                <TabsTrigger value="integrations">整合</TabsTrigger>
+              </TabsList>
+            }
+          >
+            <DialogTitle>專案設定</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            {/* mt-0:DialogBody pt-tight 已擁有 header→content gap,TabsContent 預設 mt-tight 會雙重(見上方說明)*/}
+            <TabsContent value="general" className="mt-0">
+              <div className="flex flex-col gap-[var(--layout-space-loose)]">
+                <Field>
+                  <FieldLabel>專案名稱</FieldLabel>
+                  <Input {...form.getInputProps('name')} />
+                </Field>
+                <Field>
+                  <FieldLabel>專案簡介</FieldLabel>
+                  <Input {...form.getInputProps('summary')} />
+                </Field>
+              </div>
+            </TabsContent>
+            <TabsContent value="members" className="mt-0">
+              <DescriptionList orientation="horizontal">
+                <DescriptionItem label="Alan Chen">管理員</DescriptionItem>
+                <DescriptionItem label="Betty Wu">編輯者</DescriptionItem>
+                <DescriptionItem label="Charlie Lee">檢視者</DescriptionItem>
+              </DescriptionList>
+            </TabsContent>
+            <TabsContent value="integrations" className="mt-0">
+              {/* 設定列:與本檔「通知設定」同一個寫法 —— 自帶標題的 <Switch label>(switch.spec.md「設定列 vs 水平 Field」),列與列之間 loose */}
+              <div className="flex flex-col gap-[var(--layout-space-loose)]">
+                {PROJECT_INTEGRATIONS.map((it) => (
+                  <Switch key={it.key} label={it.label} checked={form.values[it.key]} onCheckedChange={(on) => form.setFieldValue(it.key, on)} />
+                ))}
+              </div>
+            </TabsContent>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="tertiary">取消</Button>
+            </DialogClose>
+            <Button variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>儲存</Button>
+          </DialogFooter>
+        </Tabs>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 export const WithTabsInHeader = {
   name: '標頭內含分頁',
+  parameters: {
+    docs: {
+      description: { story: '設定只有三類，一排放得下，就把分頁放在標題下方。分類更多時，改用左欄切換，參考「個人設定」。欄位和開關要按「儲存」才生效，所以頁尾放「取消」和「儲存」。' },
+    },
+  },
   render: () => (
     <>
       <Toaster />
-      <Dialog>
-        <DialogTrigger asChild>
-          <Button variant="tertiary">專案設定</Button>
-        </DialogTrigger>
-        <DialogContent>
-          <Tabs defaultValue="general">
-            <DialogHeader
-              tabsSlot={
-                <TabsList>
-                  <TabsTrigger value="general">一般</TabsTrigger>
-                  <TabsTrigger value="members">成員</TabsTrigger>
-                  <TabsTrigger value="integrations">整合</TabsTrigger>
-                </TabsList>
-              }
-            >
-              <DialogTitle>專案設定</DialogTitle>
-            </DialogHeader>
-            <DialogBody>
-              {/* mt-0:DialogBody pt-tight 已擁有 header→content gap,TabsContent 預設 mt-tight 會雙重(見上方 JSDoc)*/}
-              <TabsContent value="general" className="mt-0">
-                <div className="flex flex-col gap-[var(--layout-space-loose)]">
-                  <Field>
-                    <FieldLabel>專案名稱</FieldLabel>
-                    <Input defaultValue="Q3 設計改版" />
-                  </Field>
-                  <Field>
-                    <FieldLabel>專案簡介</FieldLabel>
-                    <Input defaultValue="改善結帳流程體驗與轉換率" />
-                  </Field>
-                </div>
-              </TabsContent>
-              <TabsContent value="members" className="mt-0">
-                <DescriptionList orientation="horizontal">
-                  <DescriptionItem label="Alan Chen">管理員</DescriptionItem>
-                  <DescriptionItem label="Betty Wu">編輯者</DescriptionItem>
-                  <DescriptionItem label="Charlie Lee">檢視者</DescriptionItem>
-                </DescriptionList>
-              </TabsContent>
-              <TabsContent value="integrations" className="mt-0">
-                {/* 設定列:與本檔「通知設定」同一個寫法 —— 自帶標題的 <Switch label>(switch.spec.md「設定列 vs 水平 Field」),列與列之間 loose */}
-                <div className="flex flex-col gap-[var(--layout-space-loose)]">
-                  {[
-                    { key: 'slack', label: 'Slack 通知', on: true },
-                    { key: 'github', label: 'GitHub PR 同步', on: true },
-                    { key: 'linear', label: 'Linear issue 連動', on: false },
-                  ].map((it) => (
-                    <Switch key={it.key} label={it.label} defaultChecked={it.on} />
-                  ))}
-                </div>
-              </TabsContent>
-            </DialogBody>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="tertiary">取消</Button>
-              </DialogClose>
-              <DialogClose asChild>
-                <Button variant="primary" onClick={() => toast({ variant: 'success', title: '專案設定已儲存' })}>儲存</Button>
-              </DialogClose>
-            </DialogFooter>
-          </Tabs>
-        </DialogContent>
-      </Dialog>
+      <ProjectSettingsDialog />
+    </>
+  ),
+}
+
+// 邀請成員:說明寫「輸入 Email 即可邀請」就要真的有 Email 欄(2026-10-28 前只有一段字,「寄出邀請」點了沒反應;稽核 M096)。
+// 表單接 useFormValidation、送出成功 → Toast 再關閉、每次打開回到空白(同「表單」的寫法與理由)。
+// 需要填的只有 Email → 空白時「寄出邀請」停用;格式不對照樣可按,按下在欄位下方報錯(form-validation.spec.md「Submit Button 狀態」第三列)。
+function InviteMemberDialog() {
+  const [open, setOpen] = useState(false)
+  const form = useFormValidation({
+    initialValues: { email: '' },
+    soleRequiredField: 'email',
+    validate: {
+      email: (v) => (!String(v).trim() ? 'Email 必填' : /^\S+@\S+\.\S+$/.test(String(v)) ? undefined : 'Email 格式不正確'),
+    },
+    onSubmit: (values) => {
+      toast({ variant: 'success', title: '邀請已寄出', description: `已寄給 ${String(values.email).trim()}` })
+      setOpen(false)
+    },
+  })
+  const handleOpenChange = (next: boolean) => {
+    if (next) form.reset()
+    setOpen(next)
+  }
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger asChild>
+        <Button>邀請成員加入專案</Button>
+      </DialogTrigger>
+      {/* 邀請成員:一個欄位的短表單,開啟期間內容高度不會變 → hug(spec「高度軸」判準);只有一個控制項 → sm(spec「寬度檔位」) */}
+      <DialogContent height="hug" width="sm">
+        <DialogHeader>
+          <DialogTitle>邀請成員到「Q3 設計改版」</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <Field required invalid={!!form.errors.email}>
+            <FieldLabel>Email</FieldLabel>
+            <Input type="email" placeholder="name@company.com" {...form.getInputProps('email')} />
+            <FieldDescription>被邀請者會收到通知信,接受後加入專案</FieldDescription>
+            <FieldError>{form.errors.email}</FieldError>
+          </Field>
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="tertiary">取消</Button>
+          </DialogClose>
+          <Button variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>寄出邀請</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+// 量測依據:scripts/data/visual-assertions.json、scripts/gates/browser/dialog-coexistence-invariant.mjs、scripts/tools/open-close-motion-invariant.mjs;讀者看「表單」。
+export const Default = {
+  name: '基本',
+  tags: ['test-only'],
+  render: () => (
+    <>
+      <Toaster />
+      <InviteMemberDialog />
     </>
   ),
 }
@@ -1718,7 +1774,7 @@ export const EmptyTabPanel: Story = {
   ),
 }
 
-// ② 左導覽 + 右內容(右欄寫法同「設定子頁:專案通知」:欄內標頭 + 自己的 ScrollArea fillY、內層 min-h-full):「通知」這一類還沒有追蹤任何專案,右欄只有一個 Empty。
+// ② 左導覽 + 右內容(右欄寫法同「個人設定」:欄內標頭 + 自己的 ScrollArea fillY、內層 min-h-full):「通知」這一類還沒有追蹤任何專案,右欄只有一個 Empty。
 //    換到其他分類時右欄照「超大檔位:兩欄個人設定」的內容。
 function EmptySettingsColumnDialog() {
   const [section, setSection] = useState<SettingsSectionId>('notifications')

@@ -5,7 +5,6 @@ import type { PersonValue } from './person-display'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { Select } from '@/design-system/components/Select/select'
 import { Combobox } from '@/design-system/components/Combobox/combobox'
-import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -14,12 +13,6 @@ const meta: Meta = {
 }
 export default meta
 type Story = StoryObj
-
-// 規格頁 / 原則頁 / 展示頁的樣本也要能操作(F-S2「畫面上看得到的按鈕都要能動」):受控元件自帶一份 state,改值會真的改
-function LivePeoplePicker({ value: initial, ...rest }: React.ComponentProps<typeof PeoplePicker>) {
-  const [value, setValue] = React.useState(initial)
-  return <PeoplePicker {...rest} value={value} onChange={(next) => setValue(Array.isArray(initial) ? next : next[0] ?? null)} />
-}
 
 const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'max-w-md' })
 
@@ -44,8 +37,10 @@ export const UsageGuidance: Story = {
       <TutorialPage>
         <UsageSection kind="when">
           <TutorialList>
-            <li>指派一位負責人用<StoryLink kind="Design System/Components/PeoplePicker/展示" name="單人">單選</StoryLink>。邀請審核者用<StoryLink kind="Design System/Components/PeoplePicker/展示" name="多人">多選</StoryLink>。</li>
-            <li>若要連續輸入不同人名，讓使用者<StoryLink kind="Design System/Components/PeoplePicker/展示" name="多人 × 欄位內搜尋">直接在欄位內搜尋</StoryLink>，選完一位就能接著找下一位。</li>
+            <li>指派一位負責人用<StoryLink kind="Design System/Components/PeoplePicker/展示" name="單人">單選</StoryLink>，選新的人會取代原本那位。邀請審核者用<StoryLink kind="Design System/Components/PeoplePicker/展示" name="多人">多選</StoryLink>，每選一位就加入名單，再點一次取消。</li>
+            <li>若要連續輸入不同人名，讓使用者<StoryLink kind="Design System/Components/PeoplePicker/展示" name="多人">直接在欄位內搜尋</StoryLink>，選完一位就能接著找下一位。</li>
+            <li>人太多、只能向伺服器找時，還沒打字先列建議名單（例如最近指派過的人），做法同 Select 的<StoryLink kind="Design System/Components/Select/展示" name="從伺服器搜尋">從伺服器搜尋</StoryLink>。</li>
+            <li>可以沒有人的欄位加上清空按鈕，例如選填的<StoryLink kind="Design System/Components/PeoplePicker/展示" name="多人">副本</StoryLink>。必填的欄位不加，只能改選別人。沒有人時，可編輯的欄位顯示「請選擇人員」，唯讀欄位顯示「-」。</li>
           </TutorialList>
         </UsageSection>
 
@@ -67,7 +62,7 @@ export const UsageGuidance: Story = {
         </UsageSection>
 
         <UsageSection kind="siblings">
-          <TutorialRule title="選人用 PeoplePicker" note="指派任務時，從頭像、姓名和部門辨識同名成員。">
+          <TutorialRule title="選人用 PeoplePicker" note="指派任務時，從頭像、姓名和部門辨識同名成員。名單裡有同名的人時，每一位都要給 id。">
             <PeoplePicker
               value={assignee}
               onChange={(v) => setAssignee(Array.isArray(v) ? v[0] : v)}
@@ -94,53 +89,3 @@ export const UsageGuidance: Story = {
     )
   },
 }
-
-// ── 單選 vs 多選 ──────────────────────────────────────────────────────────
-
-export const SingleVsMultiRule: Story = {
-  name: '單選 vs 多選',
-  render: () => {
-    const [assignee, setAssignee] = React.useState<PersonValue | null>(team[0])
-    const [reviewers, setReviewers] = React.useState<PersonValue[]>([team[1], team[2]])
-    return (
-      <TutorialPage>
-        <TutorialRule title="一位負責人" note="重新指派任務時，選取新成員會取代原本的負責人。">
-          <PeoplePicker
-            value={assignee}
-            onChange={(v) => setAssignee(Array.isArray(v) ? v[0] : v)}
-            people={team}
-            aria-label="task 負責人(單選)"
-          />
-        </TutorialRule>
-
-        <TutorialRule title="多位審核者" note="每選一位就加入名單。再點已選的人即可取消。">
-          <PeoplePicker
-            value={reviewers}
-            onChange={(v) => setReviewers(Array.isArray(v) ? v : [v])}
-            people={team}
-            aria-label="PR reviewers(多選)"
-          />
-          <ExampleCaption>已選 {reviewers.length} 人</ExampleCaption>
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
-}
-
-// ── 空值呈現 ────────────────────────────────────────────────────────────
-
-export const EmptyStateRule: Story = {
-  name: '空值呈現',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule title="等待指派" note={<>點「請選擇人員」即可搜尋。允許取消指派時，可加上<StoryLink kind="Design System/Components/PeoplePicker/展示" name="一鍵清空(選填欄位)">清除按鈕</StoryLink>。</>}>
-        <LivePeoplePicker value={null} people={team} aria-label="指派人員(空值 placeholder demo)" />
-      </TutorialRule>
-
-      <TutorialRule title="查看未指派的任務" note="唯讀欄位以「-」表示目前沒有負責人。">
-        <PeoplePicker mode="readonly" value={null} />
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-

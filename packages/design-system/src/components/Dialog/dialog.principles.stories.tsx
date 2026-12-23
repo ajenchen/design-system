@@ -15,9 +15,12 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <DocText>必須先完成或取消眼前的事，才能回到原頁時，用 Dialog。</DocText>
         <TutorialList>
-          <li>資料會陸續載入或展開，保留預設高度 <code>fill</code>。捲動<StoryLink kind="Design System/Components/Dialog/展示" name="長內容">成員清單</StoryLink>時，標題和頁尾留在原位。</li>
-          <li>確認框、短表單或<StoryLink kind="Design System/Components/Dialog/展示" name="主體放清單">項目固定的清單</StoryLink>用 <code>hug</code> 貼合內容。超過可用高度時只捲動中間區域。</li>
-          <li>請使用者建立或刪除資料時，<StoryLink kind="Design System/Components/Dialog/設計原則" name="頁尾按鈕配對">按鈕要說明按下去的結果</StoryLink>。</li>
+          <li>打開後內容會變多或變少時，保留預設高度 <code>fill</code>，外框不會跟著跳動。例如<StoryLink kind="Design System/Components/Dialog/展示" name="開著換寬度:新增事件或任務">切換事件與任務</StoryLink>。</li>
+          <li>確認框、短表單或<StoryLink kind="Design System/Components/Dialog/展示" name="長內容">項目固定的清單</StoryLink>用 <code>hug</code> 貼合內容。超過可用高度時只捲動中間區域。</li>
+          <li>頁尾右側放主要動作，左側放「取消」，按鈕寫出按下去的結果。<StoryLink kind="Design System/Components/Dialog/展示" name="表單">建立專案</StoryLink>用「建立」，<StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">刪除專案</StoryLink>用紅色的「刪除」。</li>
+          <li>改了就生效的設定不放頁尾，例如<StoryLink kind="Design System/Components/Dialog/展示" name="個人設定">個人設定</StoryLink>。</li>
+          <li>確認刪除也用 Dialog，寬度用 <code>sm</code>，沒有另外的確認框元件。</li>
+          <li>開著時旁邊還有一塊要能操作，也用 Dialog，例如<StoryLink kind="Design System/Components/AppShell/展示" name="並存對話框 — 議題詳情 + 任務助理並排">議題詳情與任務助理並排</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
@@ -29,19 +32,6 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <DocText>要對照原清單時，用 <StoryLink kind="Design System/Components/Sheet/展示" name="編輯成員詳情（右側滑入）">Sheet 從側邊編輯成員</StoryLink>。只需在按鈕旁調整幾項設定時，用 Popover。</DocText>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const FooterActionRule: Story = {
-  name: '頁尾按鈕配對',
-  render: () => (
-    <TutorialPage>
-      <DocText>主要動作放最右邊，左側保留「取消」。按鈕文字寫出按下去的結果。</DocText>
-      <TutorialList>
-        <li><StoryLink kind="Design System/Components/Dialog/展示" name="表單">建立專案</StoryLink>用「建立」。若名稱沒填，送出後在欄位旁說明原因。</li>
-        <li><StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">刪除專案</StoryLink>用紅色的「刪除」，內文寫出專案名稱和無法復原的後果。</li>
-      </TutorialList>
     </TutorialPage>
   ),
 }

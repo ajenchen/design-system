@@ -15,9 +15,9 @@ import { SegmentedControl, SegmentedControlItem } from '@/design-system/componen
 import { Slider } from '@/design-system/components/Slider/slider'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'
 import { Select } from '@/design-system/components/Select/select'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Rating } from '@/design-system/components/Rating/rating'
-import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { InlineSearchYieldWidthProbe, ViewAlignmentProbe } from './_field-contract-probes'
@@ -294,20 +294,60 @@ export const StateCascade: Story = {
   ),
 }
 
-/** 評分、滑桿、分段控制:唯讀與純顯示是同一個值,差別只有灰底框與停點(field-controls.spec.md「Mode」)。 */
-export const ValueInsteadOfControl: Story = {
-  name: '唯讀與純顯示用同一個值',
-  render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-loose)]">
-      {(['edit', 'readonly', 'view'] as const).map((mode) => (
-        <div key={mode} data-row={mode} className="flex flex-wrap gap-[var(--layout-space-loose)]">
-          <Field mode={mode} className="w-44"><FieldLabel>滿意度</FieldLabel><Rating defaultValue={4} /></Field>
-          <Field mode={mode} className="w-44"><FieldLabel>完成度(%)</FieldLabel><Slider defaultValue={[40]} /></Field>
-          <Field mode={mode} className="w-44"><FieldLabel>年齡範圍</FieldLabel><Slider defaultValue={[20, 60]} /></Field>
-          <Field mode={mode} className="w-44"><FieldLabel>計費週期</FieldLabel><SegmentedControl defaultValue="year"><SegmentedControlItem value="month">月繳</SegmentedControlItem><SegmentedControlItem value="year">年繳</SegmentedControlItem></SegmentedControl></Field>
-        </div>
-      ))}
+// ── 四種模式怎麼選 ──────────────────────────────────────────────────────
+// 編輯 / 唯讀 / 檢視 / 停用的正本是 field-controls.spec.md「Mode」「View — 值呈現」;各輸入元件的說明都連到這一則。
+// 後四格(評分、兩種滑桿、分段控制)放在 data-row 裡:下方 play 逐一核對三種模式的值與鍵盤停點,其餘格子在 data-row 外,不影響數到的停點。
+const LABEL_OPTIONS = [
+  { value: 'design', label: '設計' },
+  { value: 'marketing', label: '行銷' },
+  { value: 'legal', label: '法務' },
+]
+
+const FIELD_MODES = [
+  { mode: 'edit', title: '編輯（edit）', use: '可以修改。沒有值時顯示提示文字。' },
+  { mode: 'readonly', title: '唯讀（readonly）', use: '表單裡這一欄不能修改，但還要能選取、複製或點開連結。仍然佔一個欄位的位置，有值時可用鍵盤聚焦。' },
+  { mode: 'view', title: '檢視（view）', use: '只顯示資料，沒有外框，也不佔鍵盤停留點。' },
+  { mode: 'disabled', title: '停用（disabled）', use: '條件還沒滿足，暫時不能修改。原因和怎麼解除寫在欄位下方。' },
+] as const
+
+function FieldsInMode({ mode }: { mode: (typeof FIELD_MODES)[number]['mode'] }) {
+  const [labels, setLabels] = React.useState(['design', 'marketing'])
+  const state = mode === 'disabled' ? { disabled: true } : { mode }
+  return (
+    <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
+      <Field {...state} className="w-44">
+        <FieldLabel>負責人</FieldLabel>
+        <Input defaultValue="王小明" />
+        {mode === 'disabled' && <FieldDescription>專案鎖定中，解除鎖定後才能更換負責人</FieldDescription>}
+      </Field>
+      <Field {...state} className="w-44"><FieldLabel>優先級</FieldLabel><Select options={CASCADE_PRIORITY} defaultValue="high" /></Field>
+      <Field {...state} className="w-44"><FieldLabel>標籤</FieldLabel><Combobox options={LABEL_OPTIONS} value={labels} onChange={setLabels} /></Field>
+      <Field {...state} className="w-44"><FieldLabel>同意條款</FieldLabel><Checkbox defaultChecked /></Field>
+      <Field {...state} className="w-44"><FieldLabel>專案通知（部分開啟）</FieldLabel><Checkbox defaultChecked="indeterminate" /></Field>
+      <Field {...state} className="w-44"><FieldLabel>公開專案</FieldLabel><Switch defaultChecked /></Field>
+      <Field {...state} className="w-44"><FieldLabel>付款方式</FieldLabel><RadioGroup defaultValue="card"><RadioGroupItem value="card" label="信用卡" /><RadioGroupItem value="cash" label="貨到付款" /></RadioGroup></Field>
+      <Field {...state} className="w-44"><FieldLabel>備註（未填）</FieldLabel><Input placeholder="例如週五前完成" /></Field>
+      <div data-row={mode} className="contents">
+        <Field {...state} className="w-44"><FieldLabel>滿意度</FieldLabel><Rating defaultValue={4} /></Field>
+        <Field {...state} className="w-44"><FieldLabel>完成度（%）</FieldLabel><Slider defaultValue={[40]} /></Field>
+        <Field {...state} className="w-44"><FieldLabel>年齡範圍</FieldLabel><Slider defaultValue={[20, 60]} /></Field>
+        <Field {...state} className="w-44"><FieldLabel>計費週期</FieldLabel><SegmentedControl defaultValue="year"><SegmentedControlItem value="month">月繳</SegmentedControlItem><SegmentedControlItem value="year">年繳</SegmentedControlItem></SegmentedControl></Field>
+      </div>
     </div>
+  )
+}
+
+export const ValueInsteadOfControl: Story = {
+  name: '四種模式怎麼選',
+  parameters: { docs: { description: { story: '四段是同一組欄位，往下對照同一格的變化。唯讀和檢視時，勾選與開關改用圖示表示，單選、滑桿和分段控制只顯示選到的值。評分顯示一顆星和分數，唯讀時也沒有灰底。除了編輯，沒有值的欄位都顯示短橫線。' } } },
+  render: () => (
+    <ExampleStack>
+      {FIELD_MODES.map(({ mode, title, use }) => (
+        <ExampleSection key={mode} title={title} description={use}>
+          <FieldsInMode mode={mode} />
+        </ExampleSection>
+      ))}
+    </ExampleStack>
   ),
   play: async ({ canvasElement }) => {
     const row = (mode: string) => canvasElement.querySelector(`[data-row="${mode}"]`)!
@@ -363,14 +403,14 @@ export const HorizontalLabelAlignment: Story = {
       <ExampleSection title="驗證：單行 label 與 input 中線對齊" description={<>Label 是單行時，文字應與 input 的文字中線完全對齊。這是 padding-top: calc((field-height - 1lh) / 2) 的基本情境。</>}>
         <Field orientation="horizontal" labelWidth="160px">
           <FieldLabel>職稱</FieldLabel>
-          <Input placeholder="如:資深產品設計師" />
+          <Input placeholder="例如資深產品設計師" />
         </Field>
       </ExampleSection>
 
       <ExampleSection title="驗證：多行 label 第一行對齊 input 中線" description={<>Label 換行時，第一行仍然與 input 中線對齊，後續行往下流。視覺上 label 從 input 中線往下延伸，而不是從 input 頂部開始。</>}>
         <Field orientation="horizontal" labelWidth="160px">
           <FieldLabel>緊急聯絡人手機(發生狀況時優先撥打)</FieldLabel>
-          <Input placeholder="如:0912-345-678" />
+          <Input placeholder="例如 0912-345-678" />
         </Field>
       </ExampleSection>
 
@@ -517,7 +557,7 @@ export const SegmentedControlInField: Story = {
         <FieldGroup labelWidth={120}>
           <Field orientation="horizontal">
             <FieldLabel>名稱</FieldLabel>
-            <Input placeholder="如:Q3 行銷看板" />
+            <Input placeholder="例如 Q3 行銷看板" />
           </Field>
           <Field orientation="horizontal">
             <FieldLabel>檢視模式</FieldLabel>
@@ -548,68 +588,6 @@ export const SegmentedControlInField: Story = {
       </ExampleSection>
     </ExampleStack>
   ),
-}
-
-// ── Button as Data Input Affordance ─────────────────────────────────────
-
-export const ButtonAsControl: Story = {
-  name: '用按鈕選取附件',
-  render: () => {
-    // 附件欄位的控件 = FileUpload 的按鈕樣式(file-upload.principles「填寫表單時，用按鈕附檔」):
-    // 點「上傳檔案」開檔案選擇器,選好的檔案列在按鈕下方、可移除(同 file-upload.stories 內建 files 清單的接法)
-    const [files, setFiles] = React.useState<{ id: string; name: string; size?: number; status?: 'completed' }[]>([])
-    return (
-      <ExampleStack className="max-w-3xl">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明) */}
-        <ExampleSection title="選取附件" description="按「上傳檔案」挑選文件。選取的檔案會列在附件欄。">
-          <FieldGroup labelWidth={120}>
-            <Field orientation="horizontal" required>
-              <FieldLabel>專案名稱</FieldLabel>
-              <Input placeholder="如:Q2 行銷活動" />
-            </Field>
-            <Field orientation="horizontal">
-              <FieldLabel>合約附件</FieldLabel>
-              <FileUpload
-                variant="button"
-                buttonLabel="上傳檔案"
-                accept=".pdf,.docx"
-                maxSize={10_000_000}
-                files={files}
-                fileListMode="compact"
-                onRemove={(id) => setFiles((prev) => prev.filter((f) => f.id !== id))}
-                onUpload={(accepted) =>
-                  setFiles((prev) => [...prev, ...accepted.map((f, k) => ({ id: `contract-${Date.now()}-${k}`, name: f.name, size: f.size, status: 'completed' as const }))]) // @nondeterministic-ok: 使用者操作後才產生,初次渲染和截圖都不會有(見 check_story_determinism.sh)
-                }
-              />
-              <FieldDescription>PDF / DOCX,最大 10 MB</FieldDescription>
-            </Field>
-            <Field orientation="horizontal">
-              <FieldLabel>備註</FieldLabel>
-              <Input placeholder="選填" />
-            </Field>
-          </FieldGroup>
-        </ExampleSection>
-      </ExampleStack>
-    )
-  },
-}
-
-export const WithSlider: Story = {
-  name: '用滑桿選取價格區間',
-  parameters: { layout: 'fullscreen' },
-  render: () => {
-    const [priceRange, setPriceRange] = React.useState([2000, 8000])
-    return (
-      <WidthContainer maxWidth={384} data-layout-body="hug">
-        <Field>
-          <FieldLabel>價格區間</FieldLabel>
-          <Slider value={priceRange} onValueChange={setPriceRange} min={0} max={10000} step={100} />
-          <FieldDescription>
-            NT$ {priceRange[0].toLocaleString('zh-TW')} – NT$ {priceRange[1].toLocaleString('zh-TW')}
-          </FieldDescription>
-        </Field>
-      </WidthContainer>
-    )
-  },
 }
 
 // ── Slider 跟 Input 並排:驗證 field-height 對齊 ─────────────────────────
@@ -708,7 +686,10 @@ function CreateProjectForm() {
       name: (v) => (String(v).trim() ? undefined : '專案名稱必填'),
       ownerEmail: (v) => (/^\S+@\S+\.\S+$/.test(String(v)) ? undefined : 'Email 格式不正確'),
     },
-    onSubmit: () => { toast({ variant: 'success', title: '專案已建立' }) }, // 送出成功 → Toast(同上方更新表單;新建不重設基準,consumer 要清空自己 reset())
+    onSubmit: (values) => {
+      if (EXISTING_PROJECT_NAMES.includes(String(values.name).trim())) return { name: '此專案名稱已存在' } // 同上方更新表單
+      toast({ variant: 'success', title: '專案已建立' }) // 送出成功 → Toast(同上方更新表單;新建不重設基準,consumer 要清空自己 reset())
+    },
   })
   return (
     // 表單放進卡片:同上方更新表單

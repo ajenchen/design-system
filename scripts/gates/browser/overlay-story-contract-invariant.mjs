@@ -896,7 +896,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     }
 
     // R7 aria-describedby
-    for (const id of ['design-system-components-dialog-展示--open-snapshot', 'design-system-components-dialog-展示--list-body', 'design-system-components-dialog-展示--header-actions', 'design-system-components-sheet-展示--open-snapshot', 'design-system-components-fileviewer-展示--open-snapshot']) {
+    for (const id of ['design-system-components-dialog-展示--open-snapshot', 'design-system-components-dialog-展示--list-body', 'design-system-components-dialog-展示--extra-large-two-column', 'design-system-components-sheet-展示--open-snapshot', 'design-system-components-fileviewer-展示--open-snapshot']) {
       await open(id)
       // 展示 story 按了才開(D2 甲,2026-10-28):沒有開著的對話框就點 story 裡第一顆看得見的鈕(= 觸發鈕);open-snapshot 本來就開著
       if (!(await page.locator('[role="dialog"][data-state="open"]').count())) await page.locator('#storybook-root button:visible').first().click({ timeout: 10_000 }).catch(() => {})
@@ -1271,7 +1271,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     // 選擇器只認 role=dialog、[data-dialog-body](兩欄區;dialog.tsx 開啟焦點的標記)、[data-slot="surface-header"]、[data-dismiss](×)、Radix 捲動區 viewport。
     const TWO_PANE = [
       ['design-system-components-dialog-展示--extra-large-settings', '個人設定', '兩欄個人設定'],
-      ['design-system-components-dialog-展示--extra-large-two-column', '開啟任務詳情(兩欄)', '兩欄記錄詳情'],
+      ['design-system-components-dialog-展示--extra-large-two-column', '開啟任務詳情', '兩欄記錄詳情'],
     ]
     for (const [storyId, trigger, what] of TWO_PANE) {
       for (const density of ['md', 'lg']) {

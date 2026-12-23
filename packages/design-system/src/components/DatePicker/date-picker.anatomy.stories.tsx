@@ -1,4 +1,6 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
+// @anatomy-rationale:
+//   SizeMatrix N/A — 高度、內距、字級與圖示是輸入欄位共用的(field-controls.spec.md)，對照見 Field 設計規格「尺寸對照表」。
 import type { Meta } from '@storybook/react-vite'
 import { useState, useEffect, type ComponentProps } from 'react'
 import { DatePicker } from './date-picker'
@@ -9,7 +11,7 @@ import {
   dateGridHeaderClassNames,
 } from '@/design-system/components/DateGrid/date-grid'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, DocDetails, DocTable, DocText, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocDetails, DocTable, DocText, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -31,21 +33,17 @@ function LiveDatePicker({ value: initial, ...rest }: ComponentProps<typeof DateP
    ═══════════════════════════════════════════════════════════════════════════ */
 
 type ModeKey = 'edit' | 'readonly' | 'disabled'
-type StateKey = 'default' | 'hover' | 'focus' | 'error' | 'disabled'
+type StateKey = 'default' | 'error'
 type SizeKey = 'sm' | 'md' | 'lg'
 type ColorSpec = { bg: string; text: string; border: string; icon: string }
 
 const MODES: ModeKey[] = ['edit', 'readonly', 'disabled']
-const EDIT_STATES: StateKey[] = ['default', 'hover', 'focus', 'error', 'disabled']
 const SIZES: SizeKey[] = ['sm', 'md', 'lg']
 
 const COLOR_MAP: Record<ModeKey, Partial<Record<StateKey, ColorSpec>>> = {
   edit: {
     default:  { bg: '--surface',     text: '--foreground',  border: '--border',       icon: '--fg-muted' },
-    hover:    { bg: '--surface',     text: '--foreground',  border: '--border-hover',  icon: '--fg-muted' },
-    focus:    { bg: '--surface',     text: '--foreground',  border: '--primary',       icon: '--fg-muted' },
     error:    { bg: '--surface',     text: '--foreground',  border: '--error',         icon: '--fg-muted' },
-    disabled: { bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent',     icon: '--fg-disabled' },
   },
   readonly: {
     default:  { bg: '--bg-readonly', text: '--foreground',  border: 'transparent',     icon: '—' },
@@ -183,6 +181,12 @@ export const Overview = {
                 <SpecLabel>{MODE_DESC[m]}</SpecLabel>
               </div>
             ))}
+            <div className="flex items-center gap-4">
+              <div className="w-64 shrink-0">
+                <DatePicker mode="view" value="2026-04-02" />
+              </div>
+              <SpecLabel>只有日期文字，沒有外框與圖示。用在表格、點了才編輯的欄位，以及按「編輯」才變成表單的區塊。</SpecLabel>
+            </div>
           </div>
           <div className="border-t border-divider pt-2 mt-1 flex flex-col gap-2">
             <SpecLabel strong>+ error prop（僅 edit 模式生效）</SpecLabel>
@@ -190,7 +194,7 @@ export const Overview = {
               <div className="w-64 shrink-0">
                 <LiveDatePicker error value="2026-04-02" />
               </div>
-              <SpecLabel>border-error — 錯誤訊息由 Form help text 提供</SpecLabel>
+              <SpecLabel>框線變紅。原因寫在欄位下方，由 Field 提供。</SpecLabel>
             </div>
           </div>
         </div>
@@ -202,12 +206,20 @@ export const Overview = {
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", "顯示模式；view 為純內容輸出（DataTable cell 用）。優先序：顯式 mode prop 永遠最優先，未傳 mode 時 disabled 才升 disabled（useResolvedFieldMode）；disabled 以 aria-disabled 表達（trigger 為 div role=combobox，非原生 disabled 屬性）"],
+                ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", '顯示模式。view 只畫日期文字。同時給了 mode 和 disabled 時，以 mode 為準。'],
                 ['error', 'boolean', 'false', '紅色邊框 + aria-invalid，僅 edit 模式生效'],
                 ['size', "'sm' | 'md' | 'lg'", "'md'", '高度與字體，與 Button 共用 field-height token'],
-                ['value', 'string | null', '—', 'ISO date string（YYYY-MM-DD）'],
+                ['value', 'string | null', '—', '日期寫成 YYYY-MM-DD，連同時間寫成 YYYY-MM-DDTHH:MM:SS。DatePicker.Range 傳 [開始, 結束]，沒填的一端是 null。'],
                 ['onChange', '(value: string) => void', '—', '值變更回調'],
                 ['clearable', 'boolean', 'false', '有值時顯示 X 清除按鈕，僅 edit 模式'],
+                ['typeable', 'boolean', 'false', '讓使用者直接打日期。預設只能從月曆選，要不要開放依填寫情境決定。'],
+                ['disabledDate', '(date: Date) => boolean', '—', '回傳 true 的日子不能選，直接輸入也不行。'],
+                ['showTime', 'boolean', 'false', '連同時間一起選。'],
+                ['needConfirm', 'boolean', '同 showTime', '按「確定」才套用。只有日期時也能單獨開啟，期間的兩端都選好後，按一次「確定」就套用並關閉。'],
+                ['minuteStep', '1 | 5 | 10 | 15 | 30', '1', '每幾分鐘一格。'],
+                ['showSeconds', 'boolean', 'false', '多一欄選秒，用 secondStep 設定每幾秒一格。'],
+                ['placeholder', 'string', 'YYYY/MM/DD', '沒有值時的提示字。DatePicker.Range 傳兩個，分別給開始和結束。'],
+                ['onOpenChange', '(open: boolean) => void', '—', '月曆打開或關閉時通知。'],
                 ['formatOptions', 'Intl.DateTimeFormatOptions', '—', '未傳 → 預設 YYYY/MM/DD 直接組（locale-independent）；傳此 prop / locale 才走 Intl.DateTimeFormat（內部 fallback options 為 year:numeric / month,day:2-digit）'],
                 ['locale', 'string', "'zh-TW'", '文字格式只在傳 formatOptions / locale 啟用 Intl 時生效（沒傳 = zh-TW）；未傳任何格式 prop 時直接組 YYYY/MM/DD。日曆面的週首日也由它推（語系的 CLDR）'],
                 ['weekStartsOn', '0 | 1 | 2 | 3 | 4 | 5 | 6', '由 locale 推', '日曆面一週從哪天開始（0 = 週日）；沒傳 = 語系的 CLDR（zh-TW = 週日）'],
@@ -238,10 +250,7 @@ const InspectorInner = () => {
   useEffect(() => { if (!isEdit) { setError(false); setClearable(false) } }, [isEdit])
 
   const s = SIZE_SPECS[size]
-  const colorState: StateKey = !isEdit ? 'default' : error ? 'error' : 'default'
-  const colors = mode === 'disabled'
-    ? COLOR_MAP.edit.disabled!
-    : COLOR_MAP[mode][colorState]!
+  const colors = COLOR_MAP[mode][isEdit && error ? 'error' : 'default']!
 
   const showClear = clearable && !!value && isEdit
 
@@ -425,294 +434,156 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="切換模式、尺寸與清除設定，查看對應的顏色和間距。">
+    <ExampleSection
+      title="元件檢閱器"
+      description={<>
+        切換模式、尺寸與清除設定，查看對應的顏色和間距。高度、外框色與四種模式是輸入欄位共用的，對照見 Field 的<StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>、<StoryLink kind="Design System/Components/Field/設計規格" name="色彩對照表">色彩對照表</StoryLink>和「<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">四種模式怎麼選</StoryLink>」。
+      </>}
+    >
       <InspectorInner />
     </ExampleSection>
   ),
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   3. 色彩對照表 — Mode × State Token Matrix
+   3. 色彩對照表 — 期間在月曆上的顏色
    ═══════════════════════════════════════════════════════════════════════════ */
 
+// 只列 DateGrid 色彩對照表沒有的兩列;完整的 class 清單在測試專用的「月曆與日期格配色」
 export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
-    <ExampleStack>
-      <ExampleSection title="Mode × State 色彩對照" description="唯讀時，鍵盤聚焦會讓框線轉為主色，滑鼠點選則保持原色。">
-        {/* Edit mode states */}
-      </ExampleSection>
-      <ExampleSection title="edit 模式 — 狀態變化">
-        <DocTable>
-            <thead><tr><Th>State</Th><Th>預覽</Th><Th>色彩 Token</Th></tr></thead>
-            <tbody>
-              {EDIT_STATES.map((st) => {
-                const colors = st === 'disabled' ? COLOR_MAP.edit.disabled! : COLOR_MAP.edit[st]!
-                return (
-                  <tr key={st}>
-                    <Td className="w-24" mono>{st}</Td>
-                    <Td className="min-w-[240px]">
-                      <LiveDatePicker
-                        mode={st === 'disabled' ? 'disabled' : 'edit'}
-                        error={st === 'error'}
-                        value="2026-04-02"
-                      />
-                    </Td>
-                    <Td>
-                      <TokenAnnotation colors={colors} />
-                    </Td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-
-      {/* readonly & disabled */}
-      <ExampleSection title="readonly / disabled — 單一視覺狀態">
-        <DocTable>
-            <thead><tr><Th>Mode</Th><Th>預覽</Th><Th>色彩 Token</Th></tr></thead>
-            <tbody>
-              {(['readonly', 'disabled'] as const).map((m) => (
-                <tr key={m}>
-                  <Td className="w-24" mono>{m}</Td>
-                  <Td className="min-w-[240px]">
-                    <DatePicker mode={m} value="2026-04-02" />
-                  </Td>
-                  <Td>
-                    <TokenAnnotation colors={COLOR_MAP[m].default!} />
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-
-      {/* Icon color rules */}
-      <ExampleSection title="Icon 色彩規則">
-        <DocTable>
-            <thead><tr><Th>元素</Th><Th>角色</Th><Th>default</Th><Th>hover</Th><Th>disabled</Th></tr></thead>
-            <tbody>
-              <tr>
-                <Td mono>Calendar</Td>
-                <Td>指示用途（開啟 picker）</Td>
-                <Td><TokenCell token="--fg-muted" /></Td>
-                <Td><span className="text-fg-muted">不變</span></Td>
-                <Td><TokenCell token="--fg-disabled" /></Td>
-              </tr>
-              <tr>
-                <Td mono>X clear</Td>
-                <Td>清除已選日期</Td>
-                <Td><TokenCell token="--fg-muted" /></Td>
-                <Td><TokenCell token="--fg-secondary" /></Td>
-                <Td><span className="text-fg-muted">不渲染</span></Td>
-              </tr>
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-    </ExampleStack>
+    <ExampleSection
+      title="期間在月曆上的顏色"
+      description={<>
+        灰底是目前的期間，藍色細框是改完後的期間，今天固定有底線。期間連同時間一起選時不畫灰底，只把正在改的那一端畫成藍底。其他日期格見 DateGrid 的<StoryLink kind="Design System/Internal/DateGrid/設計規格" name="色彩對照表">色彩對照表</StoryLink>與<StoryLink kind="Design System/Internal/DateGrid/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>。
+      </>}
+    >
+      <DocTable aria-label="期間配色對照表" align="middle">
+          <thead><tr><Th>部位</Th><Th>樣子</Th><Th>色彩 Token</Th></tr></thead>
+          <tbody>
+            <tr>
+              <Td>期間的灰底</Td>
+              <Td>灰色橫條，兩端接著藍底圓</Td>
+              <Td><TokenCell token="--neutral-selected" /></Td>
+            </tr>
+            <tr>
+              <Td>改完後的期間</Td>
+              <Td>藍色細框，滑過的那天是半圓端點</Td>
+              <Td><TokenCell token="--primary-hover" /></Td>
+            </tr>
+          </tbody>
+        </DocTable>
+    </ExampleSection>
   ),
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   4. 尺寸對照表 — Size Token Comparison
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-export const SizeMatrix = {
-  name: '尺寸對照表',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="Size Token 對照" description="欄位與同尺寸按鈕等高。lg 的圖示從 16px 增至 20px。">
-        {/* Token comparison table */}
-        <DocTable>
-            <thead><tr>
-              <Th>屬性</Th>
-              {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
-            </tr></thead>
-            <tbody>
-              {([
-                { label: '高度', key: 'heightToken' as const, subKey: 'height' as const },
-                { label: '左右內距', key: 'pxToken' as const, subFn: (sp: SizeSpec) => `${sp.px}px` },
-                { label: '元素間距', key: 'gapToken' as const, subFn: (sp: SizeSpec) => `${sp.gap}px` },
-                { label: '字體', key: 'fontToken' as const, subFn: (sp: SizeSpec) => sp.font },
-                { label: 'Icon 尺寸（Calendar / X）', subFn: (sp: SizeSpec) => `${sp.icon}px` },
-                { label: 'Clear hover 背景', subFn: (sp: SizeSpec) => `${sp.clearHover}px (icon+2)` },
-              ] as const).map((row) => (
-                <tr key={row.label}>
-                  <Td>{row.label}</Td>
-                  {SIZES.map((sz) => {
-                    const spec = SIZE_SPECS[sz]
-                    const token = 'key' in row && row.key ? spec[row.key] as string : undefined
-                    const sub = 'subKey' in row && row.subKey ? spec[row.subKey] as string : 'subFn' in row ? row.subFn?.(spec) : undefined
-                    return (
-                      <Td key={sz} mono>
-                        {token && <div className="text-fg-secondary">{token}</div>}
-                        {sub && <SpecLabel as="div">{sub}</SpecLabel>}
-                      </Td>
-                    )
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </DocTable>
-
-        {/* Visual preview — all sizes × all modes */}
-      </ExampleSection>
-      <ExampleSection title="預覽 — Size × Mode">
-        <DocTable align="middle">
-            <thead><tr>
-              <Th>Size</Th>
-              {MODES.map((m) => <Th key={m}>{m}</Th>)}
-              <Th>edit + clearable</Th>
-            </tr></thead>
-            <tbody>
-              {SIZES.map((sz) => (
-                <tr key={sz}>
-                  <Td mono>{sz}</Td>
-                  {MODES.map((m) => (
-                    <Td key={m}>
-                      <LiveDatePicker mode={m} size={sz} value="2026-04-02" width={192} />
-                    </Td>
-                  ))}
-                  <Td>
-                    <LiveDatePicker size={sz} value="2026-04-02" clearable width={192} />
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   5. 狀態行為 — Clearable / Format / Empty
+   4. 狀態行為 — Format / Empty
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const StateBehavior = {
   name: '狀態行為',
-  render: () => {
-    const [clearVal, setClearVal] = useState('2026-05-15')
+  render: () => (
+    <ExampleStack>
+      {/* Format options */}
+      <ExampleSection title="日期格式與語系">
+        <DocTable align="middle">
+            <thead><tr><Th>設定</Th><Th>readonly 預覽</Th><Th>view 預覽</Th></tr></thead>
+            <tbody>
+              <tr>
+                <Td>預設（YYYY/MM/DD）</Td>
+                <Td><DatePicker mode="readonly" value="2026-04-02" /></Td>
+                <Td><DatePicker mode="view" value="2026-04-02" /></Td>
+              </tr>
+              <tr>
+                <Td mono>month: 'short' · locale: 'en-US'</Td>
+                <Td>
+                  <DatePicker mode="readonly" value="2026-04-02" locale="en-US" formatOptions={{ year: 'numeric', month: 'short', day: 'numeric' }} />
+                </Td>
+                <Td>
+                  <DatePicker mode="view" value="2026-04-02" locale="en-US" formatOptions={{ year: 'numeric', month: 'short', day: 'numeric' }} />
+                </Td>
+              </tr>
+              <tr>
+                <Td mono>month: 'long' · locale: 'en-US'</Td>
+                <Td>
+                  <DatePicker mode="readonly" value="2026-04-02" locale="en-US" formatOptions={{ year: 'numeric', month: 'long', day: 'numeric' }} />
+                </Td>
+                <Td>
+                  <DatePicker mode="view" value="2026-04-02" locale="en-US" formatOptions={{ year: 'numeric', month: 'long', day: 'numeric' }} />
+                </Td>
+              </tr>
+              <tr>
+                <Td mono>locale: 'zh-TW'</Td>
+                <Td>
+                  <DatePicker mode="readonly" value="2026-04-02" locale="zh-TW" formatOptions={{ year: 'numeric', month: 'long', day: 'numeric' }} />
+                </Td>
+                <Td>
+                  <DatePicker mode="view" value="2026-04-02" locale="zh-TW" formatOptions={{ year: 'numeric', month: 'long', day: 'numeric' }} />
+                </Td>
+              </tr>
+            </tbody>
+          </DocTable>
+      </ExampleSection>
 
-    return (
-      <ExampleStack>
-        {/* Clearable behavior */}
-        <ExampleSection title="Clearable — 有值時顯示 X，清除後消失">
-          <div className="flex flex-col gap-3 max-w-sm">
-            <DatePicker value={clearVal} onChange={setClearVal} clearable />
-            <SpecLabel mono>value: {clearVal ? `"${clearVal}"` : 'empty'}</SpecLabel>
+      {/* DatePicker.Range view:formatRange(date-picker.spec.md「區間檢視合併(formatRange)」) */}
+      <ExampleSection
+        title="用 formatRange 把起訖寫成一段"
+        description="formatRange 僅在 view 且兩端都有值時合併。相同的日期只顯示一次，跨日保留兩個日期。"
+      >
+        <DocTable align="middle">
+            <thead><tr><Th>行程</Th><Th>預設（兩段）</Th><Th>formatRange</Th></tr></thead>
+            <tbody>
+              {RANGE_VIEW_SAMPLES.map(({ label, value, showTime, locale }) => (
+                <tr key={label}>
+                  <Td>{label}</Td>
+                  <Td><DatePicker.Range mode="view" value={value} showTime={showTime} locale={locale} placeholder={RANGE_VIEW_PLACEHOLDER} /></Td>
+                  <Td><DatePicker.Range mode="view" value={value} showTime={showTime} locale={locale} placeholder={RANGE_VIEW_PLACEHOLDER} formatRange /></Td>
+                </tr>
+              ))}
+            </tbody>
+          </DocTable>
+        <DocText>日期一律寫成兩位數的月和日。時間用 12 還是 24 小時跟著語系：繁中寫「上午10:00」，美式英文寫「10:00 AM」。期間包含結束那一天。</DocText>
+      </ExampleSection>
+
+      {/* Empty value display */}
+      <ExampleSection title="沒有填寫時顯示「-」" description="期間兩端都沒填，只顯示一個「-」。只填一端時，空的那端顯示「-」，不放「結束日期」這類提示字。">
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-3">
+            <SpecLabel className="w-20 shrink-0">readonly</SpecLabel>
+            <DatePicker mode="readonly" value={null} width={192} />
           </div>
-        </ExampleSection>
-
-        {/* Clearable only in edit */}
-        <ExampleSection title="Clearable — 僅 edit 模式渲染">
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-3">
-              <LiveDatePicker value="2026-04-02" clearable width={224} />
-              <SpecLabel>→</SpecLabel>
-              <DatePicker mode="readonly" value="2026-04-02" width={224} />
-              <SpecLabel>→</SpecLabel>
-              <DatePicker mode="disabled" value="2026-04-02" width={224} />
-            </div>
-            <ExampleCaption>左：edit（有 X）→ 中：readonly（無 X、無 Calendar，純文字）→ 右：disabled（無 X，保留 Calendar，與文字切 fg-disabled）</ExampleCaption>
+          <div className="flex items-center gap-3">
+            <SpecLabel className="w-20 shrink-0">disabled</SpecLabel>
+            <DatePicker mode="disabled" value={null} width={192} />
           </div>
-        </ExampleSection>
-
-        {/* Trigger opens Calendar Popover */}
-        <ExampleSection title="點日期或圖示展開月曆">
-          <LiveDatePicker value="2026-05-15" className="max-w-sm" aria-label="專案截止日" />
-        </ExampleSection>
-
-        {/* Format options */}
-        <ExampleSection title="日期格式與語系">
-          <DocTable align="middle">
-              <thead><tr><Th>設定</Th><Th>readonly 預覽</Th><Th>view 預覽</Th></tr></thead>
-              <tbody>
-                <tr>
-                  <Td>預設（YYYY/MM/DD）</Td>
-                  <Td><DatePicker mode="readonly" value="2026-04-02" /></Td>
-                  <Td><DatePicker mode="view" value="2026-04-02" /></Td>
-                </tr>
-                <tr>
-                  <Td mono>month: 'short' · locale: 'en-US'</Td>
-                  <Td>
-                    <DatePicker mode="readonly" value="2026-04-02" locale="en-US" formatOptions={{ year: 'numeric', month: 'short', day: 'numeric' }} />
-                  </Td>
-                  <Td>
-                    <DatePicker mode="view" value="2026-04-02" locale="en-US" formatOptions={{ year: 'numeric', month: 'short', day: 'numeric' }} />
-                  </Td>
-                </tr>
-                <tr>
-                  <Td mono>month: 'long' · locale: 'en-US'</Td>
-                  <Td>
-                    <DatePicker mode="readonly" value="2026-04-02" locale="en-US" formatOptions={{ year: 'numeric', month: 'long', day: 'numeric' }} />
-                  </Td>
-                  <Td>
-                    <DatePicker mode="view" value="2026-04-02" locale="en-US" formatOptions={{ year: 'numeric', month: 'long', day: 'numeric' }} />
-                  </Td>
-                </tr>
-                <tr>
-                  <Td mono>locale: 'zh-TW'</Td>
-                  <Td>
-                    <DatePicker mode="readonly" value="2026-04-02" locale="zh-TW" formatOptions={{ year: 'numeric', month: 'long', day: 'numeric' }} />
-                  </Td>
-                  <Td>
-                    <DatePicker mode="view" value="2026-04-02" locale="zh-TW" formatOptions={{ year: 'numeric', month: 'long', day: 'numeric' }} />
-                  </Td>
-                </tr>
-              </tbody>
-            </DocTable>
-        </ExampleSection>
-
-        {/* DatePicker.Range view:formatRange(date-picker.spec.md「區間檢視合併(formatRange)」) */}
-        <ExampleSection
-          title="區間檢視 — formatRange 把起訖寫成一段（同一天合併）"
-          description="formatRange 僅在 view 且兩端都有值時合併。相同的日期只顯示一次，跨日保留兩個日期。"
-        >
-          <DocTable align="middle">
-              <thead><tr><Th>行程</Th><Th>預設（兩段）</Th><Th>formatRange</Th></tr></thead>
-              <tbody>
-                {RANGE_VIEW_SAMPLES.map(({ label, value, showTime, locale }) => (
-                  <tr key={label}>
-                    <Td>{label}</Td>
-                    <Td><DatePicker.Range mode="view" value={value} showTime={showTime} locale={locale} placeholder={RANGE_VIEW_PLACEHOLDER} /></Td>
-                    <Td><DatePicker.Range mode="view" value={value} showTime={showTime} locale={locale} placeholder={RANGE_VIEW_PLACEHOLDER} formatRange /></Td>
-                  </tr>
-                ))}
-              </tbody>
-            </DocTable>
-          <DocText>合併與退回兩段時日期都寫成兩位數月日（瀏覽器在區間裡丟掉的零補回）、時間 12 / 24 小時跟語系（zh-TW「上午10:00」、en-US「10:00 AM」）—— 與預設兩段同一套寫法；判定表見 date-picker.spec.md「區間檢視合併（formatRange）」。結束日照舊是「含」。</DocText>
-        </ExampleSection>
-
-        {/* Empty value display */}
-        <ExampleSection title="空值 — 統一半形 hyphen（-）+ foreground">
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-3">
-              <SpecLabel className="w-20 shrink-0">readonly</SpecLabel>
-              <DatePicker mode="readonly" value={null} width={192} />
-            </div>
-            <div className="flex items-center gap-3">
-              <SpecLabel className="w-20 shrink-0">disabled</SpecLabel>
-              <DatePicker mode="disabled" value={null} width={192} />
-            </div>
-            <div className="flex items-center gap-3">
-              <SpecLabel className="w-20 shrink-0">view</SpecLabel>
-              <DatePicker mode="view" value={null} />
-            </div>
+          <div className="flex items-center gap-3">
+            <SpecLabel className="w-20 shrink-0">view</SpecLabel>
+            <DatePicker mode="view" value={null} />
           </div>
-        </ExampleSection>
-      </ExampleStack>
-    )
-  },
+          <div className="flex items-center gap-3">
+            <SpecLabel className="w-20 shrink-0">期間未填</SpecLabel>
+            <DatePicker.Range mode="readonly" value={[null, null]} width={256} aria-label="簽約期間" />
+          </div>
+          <div className="flex items-center gap-3">
+            <SpecLabel className="w-20 shrink-0">只填開始</SpecLabel>
+            <DatePicker.Range mode="readonly" value={['2026-07-15', null]} width={256} aria-label="保固期間" />
+          </div>
+        </div>
+      </ExampleSection>
+    </ExampleStack>
+  ),
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   6. Calendar 內部 token — Popup 視覺規格
+   5. Calendar 內部 token — Popup 視覺規格
    ═══════════════════════════════════════════════════════════════════════════ */
 
+// 量測依據:state-compare 的自我檢查,規格也引用這份對照;讀者看的在「色彩對照表」與 DateGrid 的設計規格。
 export const CalendarTokens = {
   name: '月曆與日期格配色',
+  tags: ['test-only'],
   render: () => {
     const [deadline, setDeadline] = useState<string>('2026-05-15') // 專案截止日
     return (
@@ -736,7 +607,7 @@ export const CalendarTokens = {
               </>}
             >
               <DocText>
-                選取範圍時，灰底表示已選日期，細框表示<StoryLink kind="Design System/Components/DatePicker/展示" name="範圍預覽｜提早結束">套用後的新範圍</StoryLink>。今天如果是端點，底線會換成 on-emphasis。
+                選取範圍時，灰底表示已選日期，細框表示<StoryLink kind="Design System/Components/DatePicker/展示" name="訂機票與住宿的起訖日期">套用後的新範圍</StoryLink>。今天如果是端點，底線會換成 on-emphasis。
               </DocText>
               <DocDetails summary="查看 DateGrid 實際套用的樣式">
                 <ExampleStack>
@@ -849,7 +720,7 @@ export const CalendarTokens = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   7. Accessibility — ARIA roles + keyboard map
+   6. Accessibility — ARIA roles + keyboard map
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const Accessibility = {

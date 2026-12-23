@@ -3,27 +3,23 @@
 //   ColorMatrix N/A — Empty 是純 layout pattern,色彩固定(title foreground、
 //     description fg-secondary / fg-muted、Avatar 48px neutral),無 variant ×
 //     state 色彩。
-//   SizeMatrix N/A — 不提供 size prop;由 slot 組合決定外觀,SlotCombinations
-//     已涵蓋 4 種強度從 minimal 到 full。
+//   SizeMatrix N/A — 不提供 size prop;外觀由有沒有圖示、標題、按鈕決定,在
+//     Inspector 切換。
 //   StateBehavior N/A — Empty 是純展示 layout,本身無 hover / focus / active /
 //     selected 互動狀態。互動由 action slot 的 Button 提供,屬 Button 元件範疇。
 //     例外:disabled context state(disabled prop,2026-06-03 加)非互動但元件支援——
 //     title / description / icon glyph 轉 text-fg-disabled(供 FileUpload disabled 消費)。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Inbox, Search, SearchX, FileText, FolderOpen, Bell, Users } from 'lucide-react'
+import { Inbox, Search, FileText, FolderOpen, Bell, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Empty } from './empty'
 import { Button } from '@/design-system/components/Button/button'
-import { DataTable } from '@/design-system/components/DataTable/data-table'
-import { orderColumns, type OrderRow } from '@/design-system/stories-helpers/data/order-table'
 import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 
 // 範例裡的按鈕做它說的那件事(稽核 L020;user 2026-09-08 F-S2 看得到的按鈕都要能動)
 const done = (title: string) => () => toast({ variant: 'success', title })
-/** 「常見場景」Table 空資料:一筆訂單都沒有的訂單表(欄位同展示頁的訂單表) */
-const NO_ORDERS: OrderRow[] = []
 const copyInviteLink = async () => {
   try {
     await navigator.clipboard.writeText('https://app.example.com/invite/acme-design')
@@ -113,13 +109,6 @@ export const Overview: Story = {
 
 export const Inspector: InspectorStory = {
   name: '元件檢閱器',
-  parameters: {
-    docs: {
-      description: {
-        story: '切換圖示與操作，或清空標題，觀察說明的字色和間距。',
-      },
-    },
-  },
   args: {
     iconKey: 'Inbox',
     title: '收件匣已清空',
@@ -133,43 +122,53 @@ export const Inspector: InspectorStory = {
       options: ['none', 'Inbox', 'Search', 'FileText', 'FolderOpen', 'Bell', 'Users'],
       description: '選 none 隱藏圖示',
     },
-    title: { control: 'text', description: '主要標題(留白則不渲染)' },
+    title: { control: 'text', description: '標題。清空就不顯示' },
     description: { control: 'text', description: '說明文字（必填）' },
-    withAction: { control: 'boolean', description: '是否顯示 操作按鈕' },
-    actionLabel: { control: 'text', description: '操作按鈕 文字' },
+    withAction: { control: 'boolean', description: '顯示操作按鈕' },
+    actionLabel: { control: 'text', description: '操作按鈕的文字' },
   },
   render: (args) => {
     const icon = ICON_OPTIONS[args.iconKey]
     return (
-      <div className="border border-border rounded-md px-[var(--layout-space-loose)] max-w-md">
-        <Empty
-          placement="framed"
-          icon={icon}
-          title={args.title || undefined}
-          description={args.description}
-          action={args.withAction ? <Button variant="primary" onClick={done(`已完成「${args.actionLabel}」`)}>{args.actionLabel}</Button> : undefined}
-        />
-      </div>
+      <ExampleSection description="切換圖示和按鈕，或清空標題。標題和按鈕都拿掉時，說明改用較淡的 fg-muted，有沒有圖示不影響。">
+        <div className="border border-border rounded-md px-[var(--layout-space-loose)] max-w-md">
+          <Empty
+            placement="framed"
+            icon={icon}
+            title={args.title || undefined}
+            description={args.description}
+            action={args.withAction ? <Button variant="primary" onClick={done(`已完成「${args.actionLabel}」`)}>{args.actionLabel}</Button> : undefined}
+          />
+        </div>
+      </ExampleSection>
     )
   },
 }
 
 export const ScenarioMatrix: Story = {
-  name: '常見場景',
+  name: '上下位置',
   render: () => (
     <ExampleStack>
-      {/* 上下的位置由 DS 擺(empty.spec.md「垂直定位」那一張表,BL-357)。下面兩則各是表裡的一列:
-          表格沒有資料 → 置中,DataTable emptyState,表格擺;頁面區段 → 靠上,placement="page",Empty 擺。兩則都不寫上下 class。 */}
+      {/* 位置的正本是 empty.spec.md「垂直定位」那一張表,這裡只列讀者要選的寫法 */}
       <ExampleSection
-        title="Table 空資料"
-        description={<>空狀態那一塊的四邊是表頭和表格的框,都是表格自己的邊 → 置中。寫法:放進 DataTable 的 <code>emptyState</code>,上下由表格給。</>}
+        title="先看那一塊的上下兩邊"
+        description="上下都是畫出來的邊，提示放正中間。有一邊不是，就靠上。上下留白由 Empty 或外層元件給，不要自己再加。"
       >
-        <DataTable columns={orderColumns} data={NO_ORDERS} getRowId={(r) => r.id} maxHeight="none" emptyState="還沒有訂單" />
+        <DocTable>
+          <thead><tr><Th>放在哪裡</Th><Th>位置</Th><Th>寫法</Th></tr></thead>
+          <tbody>
+            <tr><Td>高度固定的區域，上下都有框線</Td><Td>正中間</Td><Td><code>placement="framed"</code></Td></tr>
+            <tr><Td>上方還有搜尋框、邀請欄或表單</Td><Td>靠上</Td><Td><code>placement="page"</code></Td></tr>
+            <tr><Td>沒有外框的頁面區段</Td><Td>靠上</Td><Td><code>placement="page"</code></Td></tr>
+            <tr><Td>表格、區塊卡片</Td><Td>高度跟著內容，上下留白相同</Td><Td>表格放進 <code>emptyState</code>，卡片用 <code>placement="framed"</code></Td></tr>
+            <tr><Td>對話框、側邊面板、整頁 404 或 403，裡面只有空狀態</Td><Td>由外層決定</Td><Td>直接放 Empty，不用寫 <code>placement</code></Td></tr>
+          </tbody>
+        </DocTable>
       </ExampleSection>
 
       <ExampleSection
         title="頁面區段的初次引導"
-        description={<>無框區域靠上排列，使用 <code>placement="page"</code>，上下各留 2 × <code>--layout-space-bottom</code>。</>}
+        description={<>沒有外框的區段靠上排列，用 <code>placement="page"</code>，上下各留 2 × <code>--layout-space-bottom</code>。</>}
       >
         <Empty
           placement="page"
@@ -183,33 +182,6 @@ export const ScenarioMatrix: Story = {
   ),
 }
 
-export const SlotCombinations: Story = {
-  name: '說明與圖示的組合',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="省略標題時，圖示直接接說明" description={<>加上圖示而沒有標題或按鈕時，說明仍使用 <code>fg-muted</code>。</>}>
-        <Empty placement="page" icon={SearchX} description="找不到「運費明細」，請縮短關鍵字再試一次。" />
-      </ExampleSection>
-      <ExampleSection title="內容間距">
-        <DocTable>
-            <thead>
-              <tr>
-                <Th>關係</Th>
-                <Th>間距來源</Th>
-                <Th>數值</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><Td>icon → 文字</Td><Td mono>mb-4</Td><Td>固定 16px(展示性元件,不隨密度變)</Td></tr>
-              <tr><Td>title → description</Td><Td mono>--item-gap-label-desc-reading-lg</Td><Td>2px(緊密配對,title=body-lg 16 + desc=body 14)</Td></tr>
-              <tr><Td>description → action</Td><Td mono>mt-6</Td><Td>固定 24px(展示性元件,不隨密度變)</Td></tr>
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
 // ── Accessibility ─────────────────────────────────────────────────────────
 // 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
 export const Accessibility = {
@@ -218,7 +190,7 @@ export const Accessibility = {
     <ExampleSection title="無障礙設計" paragraph>
       <TutorialList>
         <li>整頁 404 或 403 用 <code>titleAs="h1"</code>，頁面區段可用 <code>titleAs="h2"</code>。需要區域名稱時，替外層 section 加上 aria-label。</li>
-        <li>搜尋結果變動時，可在結果容器設定 <code>aria-live="polite"</code>，說明中帶上搜尋詞。表格也可以用 aria-describedby 連到空狀態文字。</li>
+        <li>搜尋或篩選讓結果變空時，替結果外層加上 <code>aria-live="polite"</code>，並在標題寫出搜尋詞。</li>
         <li>空狀態本身不取得焦點，按 Tab 可以移到操作按鈕。</li>
       </TutorialList>
     </ExampleSection>

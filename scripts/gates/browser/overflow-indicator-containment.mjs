@@ -258,7 +258,7 @@ if (SELFTEST) {
   // ── F. 圓形「+N」缺一塊的判準 ─────────────────────────────────────────
   {
     const tally = { lone: 0, stacked: 0, clean: 0, 'cut-lone': 0, 'fill-stacked': 0 }
-    for (const id of IDS.filter((i) => /overflowindicator-設計規格--|overflowindicator-展示--ten-or-more-probe$|peoplepicker-展示--multi$|peoplepicker-設計規格--mode-matrix$/.test(i))) {
+    for (const id of IDS.filter((i) => /overflowindicator-設計規格--|overflowindicator-展示--ten-or-more-probe$|peoplepicker-展示--multi$/.test(i))) {
       for (const kind of [null, 'cut-lone', 'fill-stacked']) {
         const r = await visit(storyUrl(id), WIDTHS[0])
         if (!r.ok) { broken.push(`${short(id)}:${r.why}`); break }

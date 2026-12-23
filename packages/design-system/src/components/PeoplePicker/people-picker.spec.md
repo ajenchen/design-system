@@ -279,12 +279,12 @@ interface PersonData {
 
 ## Anatomy story 結構
 
-PeoplePicker 是 **composite Field Control**(Field shell + Avatar + SelectMenu),anatomy 採 DS 標準結構 + 元件特有矩陣:
+PeoplePicker 是 **composite Field Control**(Field shell + Avatar + SelectMenu),anatomy 採 DS 標準結構:
 
-- `Overview` —— 預設視覺概覽
+- `Overview` —— 組成、值與回傳格式、人員資料、常用屬性
 - `Inspector` —— 互動式 prop 試玩(`mode` × `size` × `disabled` 即時切換,搭 `SAMPLE_PEOPLE` fixture)。對齊全部同類 composite Field Control(Combobox / Select / SelectMenu / DatePicker / TimePicker / NumberInput / LinkInput 皆有 Inspector)的 DS 慣例,單組合即時試玩 prop。
-- 元件特有 `ModeMatrix`(single / multi)+ `PersonValueType`(value 結構)—— Inspector 單一組合無法同時並列的跨模式 / 多值對照,由矩陣補齊
-- 標準 `SizeMatrix` / `ColorMatrix` / `StateBehavior`(真實 Assignee picker 場景)
+- 標準 `SizeMatrix` / `StateBehavior`(頭像放不下、唯讀時查看名片)/ `Accessibility`
+- 省略 `ColorMatrix`:欄位外框的顏色看 Field 設計規格、選單列看 Menu 設計規格的同名對照表(§A 繼承表),理由寫在 anatomy 檔首;四種模式看 Field 展示 `ValueInsteadOfControl`
 
 ---
 

@@ -1,4 +1,4 @@
-// @story-trait-rationale: isInputLike -> ErrorText — 「錯誤說明」示範網址不合法時的紅框與框下一行說明,「儲存時查出的錯」示範使用端自己給的錯(link-input.spec.md「錯誤說明」,2026-11-23 展示頁範例稽核);另開 WithError 會重複同一情境。
+// @story-trait-rationale: isInputLike -> ErrorText — 離開欄位後,不是網址的內容會出現紅框與下方一行修正提示,開始輸入就先消失(link-input.spec.md「錯誤說明」)。
 // @story-history: isInputLike WithError 由 Field 消費者處理(LinkInput 在 Field 內透過 fieldCtx.invalid 自動套 error border);showcase 不重複 Field state machine 覆蓋的 case。
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -40,30 +40,20 @@ export const Default: Story = {
 
 /* ── 錯誤說明:不是網址時框下那一行 ── */
 // link-input.spec.md「錯誤說明」:網址不合法時框下自帶一行說明,`errorText` 換字;照 blur 驗證(form-validation.spec.md「驗證時機」),
-// 外面存進來的值一掛上不驗、離開欄位後才出現。兩則只差說明的字,其他一樣;不放 FieldDescription(user 確認頁留言:這則主要展示錯誤狀態怎麼顯示,化繁為簡)。
+// 外面存進來的值一掛上不驗、離開欄位後才出現。不放 FieldDescription(user 確認頁留言:這則主要展示錯誤狀態怎麼顯示,化繁為簡)。
 export const ErrorText: Story = {
   name: '錯誤說明',
+  parameters: { docs: { description: { story: '點進欄位再按 Tab 查看錯誤。開始輸入就會清除提示，離開時再檢查。需要更具體的說法時，用 `errorText` 換掉這句，例如「請貼上會議邀請裡的連結」。' } } },
   render: () => <ErrorTextDemo />,
 }
 
 function ErrorTextDemo() {
   const [website, setWebsite] = React.useState('官網還在架設中')
-  const [meetingLink, setMeetingLink] = React.useState('週三下午三點 3F 會議室')
   return (
-    <ExampleStack className="max-w-sm">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明) */}
-      <ExampleSection title="提示網址格式" description="點進欄位再按 Tab 查看錯誤。開始輸入就會清除提示，離開時再檢查。">
-        <Field>
-          <FieldLabel>公司網站</FieldLabel>
-          <LinkInput value={website} onChange={setWebsite} />
-        </Field>
-      </ExampleSection>
-      <ExampleSection title="提示去哪裡找連結" description="同樣按 Tab 離開。這一欄會提醒你從會議邀請複製連結。">
-        <Field>
-          <FieldLabel>線上會議連結</FieldLabel>
-          <LinkInput value={meetingLink} onChange={setMeetingLink} errorText="請貼上會議邀請裡的連結" />
-        </Field>
-      </ExampleSection>
-    </ExampleStack>
+    <Field className="max-w-sm">
+      <FieldLabel>公司網站</FieldLabel>
+      <LinkInput value={website} onChange={setWebsite} />
+    </Field>
   )
 }
 
@@ -94,8 +84,10 @@ function ClearableDemo() {
 // link-input.spec.md「錯誤說明」「跟使用端的錯誤誰優先」、「可清除」「按下」:LinkInput 只檢查是不是網址;其他規則由使用端查,
 // 錯誤照 Field 家族的寫法交給 Field(`invalid` + `<FieldError>`)。一開始編輯就收掉(form-validation.spec.md 規則 5):
 // 打字與按 × 都送出 input 事件,接 onInput 當下清(onChange 要等離開欄位結算才呼叫)。
+// 量測依據:scripts/gates/browser/link-input-clear-invariant.mjs(按 × 時使用端的錯跟著收掉);讀者看 Field 展示「建立與更新時的表單驗證」。
 export const SaveError: Story = {
   name: '儲存時查出的錯',
+  tags: ['test-only'],
   render: () => <SaveErrorDemo />,
 }
 
@@ -118,8 +110,10 @@ function SaveErrorDemo() {
 /* ── 四模式 ── */
 // mode 四個值並排對照;段標題 = mode 的值,Field 家族各展示頁「四模式」同一套(field-view-typography-invariant 以 edit / view 段標題找段落、
 // 拿 edit 段當 view 段字級的對照組)。2026-11-23 範例稽核:這則不動;它的 view 段讓原本的「檢視樣式」只剩 label 這件新事(改成「自訂顯示文字」)。
+// 量測依據:上面那支與 readonly-focus-pointer-invariant.mjs、data-table-link-cell-invariant.mjs;讀者看 Field 展示「四種模式怎麼選」,連結的顏色與能不能開啟看設計規格「色彩對照表」。
 export const Modes: Story = {
   name: '四模式',
+  tags: ['test-only'],
   render: () => <ModesDemo />,
 }
 
@@ -146,8 +140,10 @@ function ModesDemo() {
   )
 }
 
+// 量測依據:scripts/gates/browser/data-table-link-cell-invariant.mjs(檢視模式 + label 的連結範圍);讀者看設計原則「使用指引」的「同一個網站有多份文件」。
 export const CustomLabel: Story = {
   name: '自訂顯示文字',
+  tags: ['test-only'],
   render: () => (
     <ExampleGroup className="max-w-sm">
       <ExampleCaption>同一個網站有多份文件時，用名稱區分連結，不必讀網址。</ExampleCaption>

@@ -21,7 +21,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <DocText>別把動作只藏在右鍵裡。一般文字和輸入框要保留瀏覽器的複製、貼上和拼字選單。</DocText>
+        <DocText>別把動作只藏在右鍵裡。很少用的進階動作也不放，留在頁面的「更多」選單或設定頁。一般文字和輸入框要保留瀏覽器的複製、貼上和拼字選單。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <DocText>在列尾或分頁上放「更多」按鈕，用 <StoryLink kind="Design System/Components/DropdownMenu/展示" name="基本">DropdownMenu</StoryLink> 開啟。兩個入口共用同一組選單項目，停用原因和鍵盤操作也會一致。</DocText>

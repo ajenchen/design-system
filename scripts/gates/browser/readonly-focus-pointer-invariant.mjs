@@ -53,7 +53,7 @@ const STORIES = [
   { id: 'design-system-components-datepicker-展示--modes', readonly: 1 },
   { id: 'design-system-components-timepicker-展示--modes', readonly: 1 },
   { id: 'design-system-components-linkinput-展示--modes', readonly: 1 },
-  { id: 'design-system-components-peoplepicker-設計規格--mode-matrix', readonly: 1 },
+  { id: 'design-system-components-peoplepicker-展示--single', readonly: 1 },
   { id: 'design-system-components-field-展示--state-cascade', readonly: 5 },
 ]
 const HOST = '[data-field-mode]:not([data-field-orientation])'
