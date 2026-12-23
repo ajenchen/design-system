@@ -1095,7 +1095,7 @@ jobs:
 
       - name: Restore the shared reference Storybook
         if: matrix.part == 'b'
-        run: node scripts/lib/browser-build-artifact.mjs --restore-reference="$RUNNER_TEMP/reference-storybook"
+        run: node scripts/lib/browser-build-artifact.mjs --restore-reference="$RUNNER_TEMP/reference-storybook" --expect-commit="$(git merge-base HEAD origin/main)"
 
       - name: DataTable pixel invariants (browser)
         if: matrix.part == 'a'
@@ -1288,7 +1288,7 @@ jobs:
           path: ${{ runner.temp }}/reference-storybook
 
       - name: Restore the shared reference Storybook
-        run: node scripts/lib/browser-build-artifact.mjs --restore-reference="$RUNNER_TEMP/reference-storybook"
+        run: node scripts/lib/browser-build-artifact.mjs --restore-reference="$RUNNER_TEMP/reference-storybook" --expect-commit="$(git merge-base HEAD origin/main)"
 
       - name: DataTable pinned wheel ratio gate (browser)
         run: |
@@ -1392,7 +1392,7 @@ jobs:
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
       # 參考建置(合併基底的 Storybook)在 build-reference-artifact 建一次,六片下載同一份(2026-12-22 前六片各建一份)。
-      # 逐檔核對後才放到 tmp/ref-storybook;它是不是合併基底由下面的閘讀 build-info.json 判。
+      # 逐檔核對、確認就是合併基底建的,才放到 tmp/ref-storybook;不是就在放回這一步紅(下面的閘也再讀一次 build-info.json)。
       - name: Download the shared reference Storybook artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -1400,7 +1400,7 @@ jobs:
           path: ${{ runner.temp }}/reference-storybook
 
       - name: Restore the shared reference Storybook
-        run: node scripts/lib/browser-build-artifact.mjs --restore-reference="$RUNNER_TEMP/reference-storybook"
+        run: node scripts/lib/browser-build-artifact.mjs --restore-reference="$RUNNER_TEMP/reference-storybook" --expect-commit="$(git merge-base HEAD origin/main)"
 
       - name: DataTable pixel baseline gate (browser)
         env:
